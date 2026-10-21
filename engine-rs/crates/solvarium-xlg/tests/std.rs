@@ -1,4 +1,4 @@
-//! Golden test: the report standard cores (RS-XLG.18) equal the JS on every case of `golden/xlg-std.json`
+//! Golden test: the report standard cores (RS-XLG.19) equal the JS on every case of `golden/xlg-std.json`
 //! (regenerate with `node app/scripts/gen-engine-golden.mjs`).
 #![allow(
     clippy::expect_used,
