@@ -90,6 +90,10 @@ export const FAST = [
   'test:registry',
   'test:xlg-tracks', // XLG-8 vessel tracks core
   'test:xlg-cd', // XLG-171..173 CD rule engine
+  'test:xlg-cdregister', // XLG-167..170 CD register, NTP register, scope, bases, history
+  'test:xlg-cdmonitor', // XLG-175..178 time to CD per source, driving path, interfaces
+  'test:xlg-cdrisk', // XLG-179..182 risk to CD, LD exposure, disputes, EoT time bars, payments
+  'test:xlg-excchecks', // XLG-183..186 Exhibit C checks, submissions, look-ahead
   'test:xlg-field', // XLG-100..139 field reports and daily monitoring cores
   'test:xlg-dsvgantt', // XLG-20..23 DSV hourly Gantt core
   'test:xlg-dsvrevisions', // XLG-24..31 DSV cut-offs and revision diff

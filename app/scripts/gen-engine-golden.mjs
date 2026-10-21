@@ -21,6 +21,7 @@ import { xlgGolden } from './golden-xlg.mjs';
 import { xlgTracksGolden } from './golden-xlg-tracks.mjs';
 import { xlgCdGolden } from './golden-xlg-cd.mjs';
 import { xlgFieldGolden } from './golden-xlg-field.mjs';
+import { xlgContractGolden } from './golden-xlg-contract.mjs';
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'engine-rs', 'golden');
 const check = process.argv.includes('--check');
@@ -533,6 +534,7 @@ files['xlg.json'] = xlgGolden(); // RS-XLG.1-3
 files['xlg-tracks.json'] = xlgTracksGolden(); // RS-XLG.4
 files['xlg-cd.json'] = xlgCdGolden(); // RS-XLG.8
 files['xlg-field.json'] = xlgFieldGolden(); // RS-XLG.9
+files['xlg-contract.json'] = xlgContractGolden(); // RS-XLG.10
 mkdirSync(OUT, { recursive: true });
 let stale = 0;
 for (const [name, data] of Object.entries(files)) {
