@@ -1,0 +1,85 @@
+// F119 DSV logbook and charter (XLG-32..39): the start-only Logbook (End = the next Start, the last 7 days by default), the 24 h day check
+// with the 00:00 split, the activity type picker from the lookup, log rows to schedule actuals, breakdowns and the Grey-area note; the
+// Charter summary: type to category, hours and day-rate cost per category per month, allowances, the charter period and the standby
+// claim sheet as .xlsx. Numbers: workspace/logic/dsvStore.js logModel over analysis/xlg/dsvLog.js.
+import React from 'react';
+import { Sec, Kpi, Chip, Btn, Tabs, Radio } from './c04kit.jsx';
+import { useDsv, BookBar, DsvEmpty, Msg, SrcNote, Tbl, fm, hh, n0 } from './dsvkit.jsx';
+import { logModel } from '../logic/dsvStore.js';
+import { writeXlsx, download } from '../../analysis/quality/xlsx.js';
+
+export default function F119Window({ api }) {
+  const t = api.t, pf = api.prefs('F119');
+  const [st, save, held] = useDsv(api);
+  const [tab, setTab] = React.useState(() => pf.get('tab', 'log'));
+  const [days, setDays] = React.useState(() => pf.get('days', '7')), [msg, setMsg] = React.useState(null), [month, setMonth] = React.useState(null);
+  const m = React.useMemo(() => (st ? logModel(st, held) : null), [st, held]);
+  if (!st) return <DsvEmpty t={t} save={save} testid="f119" />;
+  const go = (v) => { pf.set('tab', v); setTab(v); setMsg(null); };
+  const rows = days === '7' ? m.last7.rows.map((i) => m.D[i]) : m.D;
+  const tb = m.charter, cats = tb ? Object.keys(tb.cat) : [];
+  const exportSheet = () => { download('Charter summary.xlsx', writeXlsx([{ name: 'Charter summary', rows: m.sheet() }]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); setMsg({ ok: true, text: t('ws.xlgdsv.charter_saved') }); };
+  const perDay = tb && month ? tb.perDay(month) : null;
+
+  return (
+    <div className="c4" data-testid="f119">
+      <BookBar t={t} api={api} title={t('ws.xlgdsv.f119')} testid="f119" save={save} held={held} setMsg={setMsg} />
+      <Tabs value={tab} onChange={go} tabs={['log', 'charter'].map((v) => ({ v, label: t('ws.xlgdsv.tab_' + v) }))} />
+      <div className="c4-body">
+        <Msg msg={msg} testid="f119-msg" />
+        <SrcNote t={t} src={m.src} held={held} testid="f119-src" />
+        {tab === 'log' ? (<>
+          <div className="c4-kpis">
+            <Kpi label={t('ws.xlgdsv.log_rows')} value={n0(m.D.length)} sub={t('ws.xlgdsv.log_to', { end: fm(m.end) })} testid="f119-rows" />
+            <Kpi label={t('ws.xlgdsv.days_flagged')} value={m.dayCheck.flagged.length} sub={t('ws.xlgdsv.split_plan', { n: m.fix.splits, e: m.fix.endFixed })} testid="f119-flagged" />
+            <Kpi label={t('ws.xlgdsv.types')} value={m.picker.error ? '—' : m.picker.types.length} sub={m.picker.error || t('ws.xlgdsv.types_ok')} testid="f119-types" />
+            <Kpi label={t('ws.xlgdsv.linked')} value={`${n0(m.toSchedule.linked)} / ${n0(m.toSchedule.total)}`} sub={t('ws.xlgdsv.linked_sub')} testid="f119-linked" />
+            <Kpi label={t('ws.xlgdsv.grey')} value={hh(m.grey.min)} sub={t('ws.xlgdsv.grey_sub', { n: m.grey.rows.length, missing: m.grey.missing.length })} testid="f119-grey" />
+          </div>
+          <Sec title={t('ws.xlgdsv.log_title')} testid="f119-log" right={<Radio value={days} onChange={(v) => { pf.set('days', v); setDays(v); }} testid="f119-days" options={[{ v: '7', label: t('ws.xlgdsv.last7') }, { v: 'all', label: t('ws.xlgdsv.all_days') }]} />}>
+            <Tbl testid="f119-log-tbl" rows={rows.slice(0, 200)} rowKey={(r) => r.i} rowClass={(r) => (r.band ? 'c4-alt' : undefined)} cols={[
+              { k: 'day', label: t('ws.xlgdsv.date'), f: (r) => fm(r.day, { time: false }) }, { k: 's', label: t('ws.xlgdsv.start'), f: (r) => fm(r.start) },
+              { k: 'e', label: t('ws.xlgdsv.end'), f: (r) => (r.nextDay ? t('ws.xlgdsv.next_day') : fm(r.end)) }, { k: 'd', label: t('ws.xlgdsv.dur_h'), num: true, f: (r) => hh(r.dur) },
+              { k: 'type', label: t('ws.xlgdsv.type') }, { k: 'cat', label: t('ws.xlgdsv.category'), f: (r) => <Chip>{m.catOf(r.type) || t('ws.xlgdsv.no_category')}</Chip> },
+              { k: 'desc', label: t('ws.xlgdsv.desc') }, { k: 'sealine', label: t('ws.xlgdsv.sealine') }, { k: 'platform', label: t('ws.xlgdsv.platform') }, { k: 'spool', label: t('ws.xlgdsv.spool') }, { k: 'note', label: t('ws.xlgdsv.note') }]} />
+            {rows.length > 200 ? <div className="c4-note">{t('ws.xlgdsv.more', { n: rows.length - 200 })}</div> : null}
+          </Sec>
+          <Sec title={t('ws.xlgdsv.daycheck_title')} testid="f119-daycheck">
+            <div className="c4-note">{t('ws.xlgdsv.daycheck_note')}</div>
+            <Tbl testid="f119-daycheck-tbl" rows={m.dayCheck.flagged} rowKey={(d) => d.day} cols={[{ k: 'day', label: t('ws.xlgdsv.date'), f: (d) => fm(d.day, { time: false }) },
+              { k: 'h', label: t('ws.xlgdsv.typed_h'), num: true, f: (d) => hh(d.typedMin) }, { k: 'cause', label: t('ws.xlgdsv.cause'), f: (d) => <Chip kind="warn">{d.cause}</Chip> }]} />
+          </Sec>
+          <Sec title={t('ws.xlgdsv.breakdowns_title', { n: m.breakdowns.length })} testid="f119-bd">
+            <Tbl testid="f119-bd-tbl" rows={m.breakdowns} rowKey={(b) => b.i} cols={[{ k: 's', label: t('ws.xlgdsv.start'), f: (b) => fm(m.D[b.i].start) }, { k: 'type', label: t('ws.xlgdsv.type'), f: (b) => m.D[b.i].type },
+              { k: 'p', label: t('ws.xlgdsv.platform'), f: (b) => m.D[b.i].platform }, { k: 'h', label: t('ws.xlgdsv.down_h'), num: true, f: (b) => hh(b.min) },
+              { k: 'c', label: t('ws.xlgdsv.closed_by'), f: (b) => (b.close == null ? <Chip kind="bad">{t('ws.xlgdsv.open')}</Chip> : fm(m.D[b.close].start)) }]} />
+          </Sec>
+        </>) : null}
+        {tab === 'charter' ? (m.charterError ? <div className="c4-note c4-bad" role="alert" data-testid="f119-charter-error">{t('ws.xlgdsv.charter_error', { why: m.charterError })}</div> : (<>
+          <div className="c4-kpis">
+            <Kpi label={t('ws.xlgdsv.total_h')} value={hh(tb.totalMin)} sub={t('ws.xlgdsv.days_n', { n: m.days })} testid="f119-total" />
+            <Kpi label={t('ws.xlgdsv.usd')} value={n0(tb.usd)} testid="f119-usd" />
+            <Kpi label={t('ws.xlgdsv.claim')} value={hh(tb.claim.min)} sub={t('ws.xlgdsv.claim_usd', { usd: n0(tb.claim.usd) })} testid="f119-claim" />
+            <Kpi label={t('ws.xlgdsv.allow_bd')} value={`${hh(m.allow.breakdown.used)} / ${hh(m.allow.breakdown.allow)}`} testid="f119-allow-bd" />
+            <Kpi label={t('ws.xlgdsv.allow_sb')} value={`${hh(m.allow.standby.used)} / ${hh(m.allow.standby.allow)}`} testid="f119-allow-sb" />
+            <Kpi label={t('ws.xlgdsv.outside')} value={hh(m.period.outsideMin)} sub={t('ws.xlgdsv.outside_sub')} testid="f119-outside" />
+          </div>
+          <Sec title={t('ws.xlgdsv.types_title', { n: m.types.unmapped.length })} testid="f119-map">
+            <Tbl testid="f119-map-tbl" rows={Object.entries(m.types.counts)} rowKey={(r) => r[0]} cols={[{ k: 'c', label: t('ws.xlgdsv.category'), f: (r) => r[0] }, { k: 'n', label: t('ws.xlgdsv.types'), num: true, f: (r) => r[1] }]} />
+            {m.types.unmapped.length ? <div className="c4-note c4-bad" data-testid="f119-unmapped">{t('ws.xlgdsv.unmapped', { list: m.types.unmapped.join(', ') })}</div> : null}
+          </Sec>
+          <Sec title={t('ws.xlgdsv.charter_title')} testid="f119-charter" right={<Btn kind="primary" onClick={exportSheet} title={t('ws.xlgdsv.charter_export_tip')} data-help={t('ws.xlgdsv.charter_export_tip')} data-testid="f119-export">{t('ws.xlgdsv.charter_export')}</Btn>}>
+            <Tbl testid="f119-charter-tbl" rows={cats} rowKey={(c) => c} cols={[{ k: 'c', label: t('ws.xlgdsv.category'), f: (c) => c },
+              ...tb.months.map((mo, i) => ({ k: mo, label: mo, num: true, f: (c) => hh(tb.cat[c].byMonth[i]) })),
+              { k: 'h', label: t('ws.xlgdsv.total_h'), num: true, f: (c) => hh(tb.cat[c].min) }, { k: 'u', label: t('ws.xlgdsv.usd'), num: true, f: (c) => n0(tb.cat[c].usd) }]} />
+            <div className="c4-note" data-testid="f119-unpaid">{t('ws.xlgdsv.unpaid', { usd: n0(tb.unpaid.usd) })}</div>
+          </Sec>
+          <Sec title={t('ws.xlgdsv.perday_title')} testid="f119-perday" right={<Radio value={month} onChange={setMonth} testid="f119-month" options={tb.months.map((v) => ({ v, label: v }))} />}>
+            {perDay ? <Tbl testid="f119-perday-tbl" rows={perDay} rowKey={(d) => d.day} cols={[{ k: 'day', label: t('ws.xlgdsv.date'), f: (d) => fm(d.day, { time: false }) },
+              ...cats.map((c) => ({ k: c, label: c, num: true, f: (d) => hh(d[c] || 0) }))]} /> : <div className="c4-note">{t('ws.xlgdsv.pick_month')}</div>}
+          </Sec>
+        </>)) : null}
+      </div>
+    </div>
+  );
+}

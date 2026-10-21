@@ -1010,6 +1010,42 @@ export const CATALOG = [
   "cluster": "xlg-13"
  },
  {
+  "id": "F118",
+  "name": "DSV schedule: 4 h Gantt sheet with status codes, links read from formulas, cut-offs from a folder of books, revision diff by stable ID",
+  "short": "DSV schedule",
+  "category": "control",
+  "tier": 3,
+  "stories": 12,
+  "cluster": "xlg-6"
+ },
+ {
+  "id": "F119",
+  "name": "DSV logbook and charter: start-only Logbook, 24 h day check, breakdowns, Grey-area hours, charter hours and cost per category per month",
+  "short": "DSV logbook",
+  "category": "control",
+  "tier": 3,
+  "stories": 8,
+  "cluster": "xlg-6"
+ },
+ {
+  "id": "F120",
+  "name": "DSV dashboard and S-curve: live sealine blocks and DPR text, stale typed values, spool counts, S-curve with forecast",
+  "short": "DSV dashboard",
+  "category": "control",
+  "tier": 3,
+  "stories": 10,
+  "cluster": "xlg-7"
+ },
+ {
+  "id": "F121",
+  "name": "DSV registers and book health: spools register with removals and lift check, punch list and certificates, repair fragnet, workbook health",
+  "short": "DSV registers",
+  "category": "resources",
+  "tier": 3,
+  "stories": 10,
+  "cluster": "xlg-7"
+ },
+ {
   "id": "F122",
   "name": "HLV book: hourly Gantt with baseline, actual and forecast layers, legacy midnight files, period close, print plan, reissue control, dashboard tiles",
   "short": "HLV book",
