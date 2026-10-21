@@ -1,4 +1,4 @@
-//! Report standard v1.0, the DPR core (RS-XLG.18): `app/src/analysis/xlg/stdCore.js` (`coreCheck`, `coreCoverage`, `ledger`,
+//! Report standard v1.0, the DPR core (RS-XLG.19): `app/src/analysis/xlg/stdCore.js` (`coreCheck`, `coreCoverage`, `ledger`,
 //! `reportDay`, `fileName`, `parseFileName`, `issue`, `sign`, `toDate`, `parseCode`, `classRollup`, `rowMin`, `opMinutes`,
 //! `dayCheck`, `pickSource`), with the day / clock helpers of `fieldUtil.js` and `fieldPob.js` `isIdentity` it uses.
 //! Same JSON in and out, same refusal values and error texts; golden-tested against the JS (`golden/xlg-std.json`).

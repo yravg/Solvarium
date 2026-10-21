@@ -1,4 +1,4 @@
-//! Report standard, DSV profile (RS-XLG.18): `app/src/analysis/xlg/stdDsv.js` (`diveLog`, `satStatus`, `spoolProgress`,
+//! Report standard, DSV profile (RS-XLG.19): `app/src/analysis/xlg/stdDsv.js` (`diveLog`, `satStatus`, `spoolProgress`,
 //! `simopsConflicts`, `dsvKpis`). Clock times 'hh:mm' on the report day that starts at the cut-off, minutes as integers,
 //! weights in work days to 0.1. Same JSON in and out; golden-tested against the JS (`golden/xlg-std.json`).
 

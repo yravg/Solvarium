@@ -1,4 +1,4 @@
-//! Report standard, PLV profile (RS-XLG.18): `app/src/analysis/xlg/stdPlv.js` (`production`, `lineQuantity`, `balanceDays`,
+//! Report standard, PLV profile (RS-XLG.19): `app/src/analysis/xlg/stdPlv.js` (`production`, `lineQuantity`, `balanceDays`,
 //! `specialOps`, `anchorPattern`, `bdTotals`, `plvKpis`, `heronPrints`). Lengths as integer metres or decimetres (joint length
 //! 12.2 m = 122 dm), rates half up. Same JSON in and out; golden-tested against the JS (`golden/xlg-std.json`).
 
