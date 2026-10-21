@@ -209,12 +209,12 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-60 | Standard hourly sheet: 6 h columns on minute data, 06:00 report day, cut-off line, 24/7 (F-GNT-01, 04-06, F-CAL-01, F-HUC-08) | a midnight legacy file opens on a 06:00 cut-off with its 00:00-06:00 gap filled or flagged |
-| XLG-61 | One row, three layers; import pairs Plan / Actual / Forecast rows, rebuilds links from Q formulas, reads h/24 durations, fills and day / shift headers (F-GNT-07..12, F-IMP-01, 02, F-LOG-03) | the 260201 book gives 370 activities and every unpaired row is listed |
-| XLG-62 | Close period replaces the freeze macro; closed rows collapse (F-GNT-13, 18, 20, F-LOG-01, 02) | closing DPR-111 pastes no values and an upstream edit cannot move a closed date |
-| XLG-63 | Bilingual text, narrative to notes, parties, interface rows, transit nm / kn (F-GNT-15..17, 21, 22) | EN / Local / Both switches the column and 1,620 nm at 9 kn shows 180 h |
-| XLG-64 | 2WLA window and print preset, filters, % bar (F-GNT-02, 03, 14, 19) | Print preview gives 3 A3 pages of 64 columns with header rows and sign-off |
-| XLG-165 | Timescale bands and calendar shading: midnight separators, month / day-name / day / hour bands, non-working shading from calendar exceptions, HLV default calendar 24/7 | a 6 h scale shows 4 cells per day and a holiday shades only on a 5-day calendar (book F-GNT-05, 06) |
+| XLG-60 | Standard hourly sheet: 6 h columns on minute data, 06:00 report day, cut-off line, 24/7 (F-GNT-01, 04-06, F-CAL-01, F-HUC-08) | a midnight legacy file opens on a 06:00 cut-off with its 00:00-06:00 gap filled or flagged (built 84a06cb8, 39b66513) |
+| XLG-61 | One row, three layers; import pairs Plan / Actual / Forecast rows, rebuilds links from Q formulas, reads h/24 durations, fills and day / shift headers (F-GNT-07..12, F-IMP-01, 02, F-LOG-03) | the 260201 book gives 370 activities and every unpaired row is listed (built 84a06cb8, 39b66513) |
+| XLG-62 | Close period replaces the freeze macro; closed rows collapse (F-GNT-13, 18, 20, F-LOG-01, 02) | closing DPR-111 pastes no values and an upstream edit cannot move a closed date (built 84a06cb8, 39b66513) |
+| XLG-63 | Bilingual text, narrative to notes, parties, interface rows, transit nm / kn (F-GNT-15..17, 21, 22) | EN / Local / Both switches the column and 1,620 nm at 9 kn shows 180 h (built 84a06cb8, 39b66513, ab167d72) |
+| XLG-64 | 2WLA window and print preset, filters, % bar (F-GNT-02, 03, 14, 19) | Print preview gives 3 A3 pages of 64 columns with header rows and sign-off (built 84a06cb8, 39b66513) |
+| XLG-165 | Timescale bands and calendar shading: midnight separators, month / day-name / day / hour bands, non-working shading from calendar exceptions, HLV default calendar 24/7 | a 6 h scale shows 4 cells per day and a holiday shades only on a 5-day calendar (book F-GNT-05, 06) (built 84a06cb8, 39b66513) |
 
 **Board 37 Lift and pile registers** (`LiftRegister.dc.html`). Must show:
 - Lift Register: item, dry and rigging weight, DAF, contingency, hook load, hook, radius, capacity, utilisation %, limits, MWS CoA, status, done time
@@ -225,10 +225,10 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-65 | Lift Register with computed hook load and utilisation check (F-HLV-09, HLV 6.1.3) | changing DAF on a row recomputes hook load and the 90 % flag |
-| XLG-66 | Pile Log per platform: leg, pile, penetration, blows, refusal, re-strike, grout; pile steps from a template (F-HLV-01..03, F-DPR-17, HLV 6.1.4) | a refusal row needs a sign-off reference before it closes |
-| XLG-67 | Lift to Gantt bar link and MWS CoA gate (F-HLV-10, F-GATE-01) | a lift without CoA keeps its bar out of Ready and the done time follows the bar actual finish |
-| XLG-68 | Register counts feed the KPIs: lifts and tonnes per day, piles driven, h per pile, plan vs actual per operation (F-KPI-05, F-LOG-04) | DPR-111 shows 3 lifts, 10.4 t on the dashboard |
+| XLG-65 | Lift Register with computed hook load and utilisation check (F-HLV-09, HLV 6.1.3) | changing DAF on a row recomputes hook load and the 90 % flag (built 84a06cb8, 39b66513) |
+| XLG-66 | Pile Log per platform: leg, pile, penetration, blows, refusal, re-strike, grout; pile steps from a template (F-HLV-01..03, F-DPR-17, HLV 6.1.4) | a refusal row needs a sign-off reference before it closes (built 84a06cb8, 39b66513) |
+| XLG-67 | Lift to Gantt bar link and MWS CoA gate (F-HLV-10, F-GATE-01) | a lift without CoA keeps its bar out of Ready and the done time follows the bar actual finish (built 84a06cb8, 39b66513) |
+| XLG-68 | Register counts feed the KPIs: lifts and tonnes per day, piles driven, h per pile, plan vs actual per operation (F-KPI-05, F-LOG-04) | DPR-111 shows 3 lifts, 10.4 t on the dashboard (built 84a06cb8, 39b66513) |
 
 **Board 38 Hook-up tracker** (`HookupTracker.dc.html`). Must show:
 - One row per item, a tick and a date per step: Fit-up, Weld, Visual, NDT, Paint, Others; blank = not applicable
@@ -239,10 +239,10 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-69 | Tracker grid: items x steps, tick + date, green when done, EN + local text, every platform with its own Rev (F-HUC-01, 03, 06, F-HLV-06, HLV 6.1 sheet 10) | a tick writes the cut-off date and the platform count moves |
-| XLG-70 | Painting detail block with the coat order (F-HUC-02) | a coat cannot be ticked before the coat before it |
-| XLG-71 | Computed delay, step links with lags, generated step plan (F-HUC-04, 05, 07) | an open step past target turns red, lists what it holds up and comes first in the plan |
-| XLG-72 | Roll-up to the Gantt bars and import of the legacy remaining-works sheets (F-HUC-01, 08) | the 260201 Rev.1 sheet gives 20 items, 6 coat rows and P5-HUC at 61 % |
+| XLG-69 | Tracker grid: items x steps, tick + date, green when done, EN + local text, every platform with its own Rev (F-HUC-01, 03, 06, F-HLV-06, HLV 6.1 sheet 10) | a tick writes the cut-off date and the platform count moves (built 84a06cb8, 39b66513) |
+| XLG-70 | Painting detail block with the coat order (F-HUC-02) | a coat cannot be ticked before the coat before it (built 84a06cb8, 39b66513) |
+| XLG-71 | Computed delay, step links with lags, generated step plan (F-HUC-04, 05, 07) | an open step past target turns red, lists what it holds up and comes first in the plan (built 84a06cb8, 39b66513) |
+| XLG-72 | Roll-up to the Gantt bars and import of the legacy remaining-works sheets (F-HUC-01, 08) | the 260201 Rev.1 sheet gives 20 items, 6 coat rows and P5-HUC at 61 % (built 84a06cb8, 39b66513) |
 
 **Board 39 SIMOPS shifts and sea-fastening** (`HlvSimops.dc.html`). Must show:
 - Diving matrix: leg x depth plus the horizontal groutline cut, each cell a shift
@@ -253,10 +253,10 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-73 | Shift matrix, shift calendar and computed SIMOPS hours (F-SIM-01..03) | moving a cut to another shift updates the cut counts and the 28 h diving total |
-| XLG-74 | Task-sheet register with condition and SIMOPS class, Main = no diving rule (F-SIM-04) | a Main task placed in a diving part is flagged and offered the next b-part |
-| XLG-75 | Barge and sea-fastening log, transit from nm / kn, barge scenario (HLV 6.1.5, F-CMP-01, 03, F-GNT-22) | a barge with welded points cannot be released and the 3 → 2 scenario shows its barge-days |
-| XLG-166 | Shared vessel pool and bunkering: a portfolio view of vessels booked on several projects with overlap warnings, and a fuel model (t / day by transit / DP / anchored) that raises a bunkering activity | HLV Aurora on Package 1 and Package 3 in the same week shows one clash and the fuel model asks for bunkering at 20 % (hlv F-CMP-02, 04) |
+| XLG-73 | Shift matrix, shift calendar and computed SIMOPS hours (F-SIM-01..03) | moving a cut to another shift updates the cut counts and the 28 h diving total (built 84a06cb8, 39b66513) |
+| XLG-74 | Task-sheet register with condition and SIMOPS class, Main = no diving rule (F-SIM-04) | a Main task placed in a diving part is flagged and offered the next b-part (built 84a06cb8, 39b66513) |
+| XLG-75 | Barge and sea-fastening log, transit from nm / kn, barge scenario (HLV 6.1.5, F-CMP-01, 03, F-GNT-22) | a barge with welded points cannot be released and the 3 → 2 scenario shows its barge-days (built 84a06cb8, 39b66513) |
+| XLG-166 | Shared vessel pool and bunkering: a portfolio view of vessels booked on several projects with overlap warnings, and a fuel model (t / day by transit / DP / anchored) that raises a bunkering activity | HLV Aurora on Package 1 and Package 3 in the same week shows one clash and the fuel model asks for bunkering at 20 % (hlv F-CMP-02, 04) (built 84a06cb8, 39b66513) |
 
 **Board 40 HLV dashboard and change log** (`HlvDashboard.dc.html`). Must show:
 - KPI tiles: structures, overall % and SPI, finish variance, hook-up, lifts and piles, punch and deliverables
@@ -267,10 +267,10 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-76 | HLV dashboard tiles and vessel time breakdown (HLV 6.1.6, 6.1.8, r-hlv-rep 6.2, F-KPI-04) | every tile opens the register or Logbook rows behind it and none can be typed |
-| XLG-77 | Weighted WBS from the jacket and topside templates, S-curve weights (HLV 6.1.7, F-HLV-04, 05) | weights sum to 1.000 and a tracker tick moves the overall % |
-| XLG-78 | Change log written on every issue; a reissue with no change is refused (F-REV-02, HLV 6.0) | 260201 R1 with an equal content hash offers only Keep R0 |
-| XLG-79 | File name from cut-off and Rev, cut-off mismatch checks on import (F-REV-01, 03, HLV 4.2) | the 260129 file is flagged for its 30 Jan cut-off cell |
+| XLG-76 | HLV dashboard tiles and vessel time breakdown (HLV 6.1.6, 6.1.8, r-hlv-rep 6.2, F-KPI-04) | every tile opens the register or Logbook rows behind it and none can be typed (built 84a06cb8, 39b66513) |
+| XLG-77 | Weighted WBS from the jacket and topside templates, S-curve weights (HLV 6.1.7, F-HLV-04, 05) | weights sum to 1.000 and a tracker tick moves the overall % (built 84a06cb8, 39b66513) |
+| XLG-78 | Change log written on every issue; a reissue with no change is refused (F-REV-02, HLV 6.0) | 260201 R1 with an equal content hash offers only Keep R0 (built 84a06cb8, 39b66513) |
+| XLG-79 | File name from cut-off and Rev, cut-off mismatch checks on import (F-REV-01, 03, HLV 4.2) | the 260129 file is flagged for its 30 Jan cut-off cell (built 84a06cb8, 39b66513) |
 
 ### 9. PLV book: the new standard
 
@@ -284,11 +284,11 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-80 | PLV standard book: 13 sheets, Settings, KES-Sch. DD-MMM, file name with cut-off and R<n>, Change Log | New book > PLV writes the 13 sheets and a reissue with no change is refused (hlv-book 6.0, 6.2 sheets 1, 2, 13) |
-| XLG-81 | KP Gantt rows Sealine > Phase with KP, km, joints and a generated label | editing KP to relabels the bar (F-PLB-03, F-PL-06) |
-| XLG-82 | Lay duration = km / joint length / rate, scenarios plan 60, target 80, rolling 7-day | the scenario moves the end of lay to 27 Dec / 31 Dec / 25 Dec (F-PLB-01, plv F-DPR-14) |
-| XLG-83 | Heads, crossings, A&R ticks; baseline / actual / forecast on one row, plan dates never retyped; CoA and RFI gate each start-up | L3 start-up shows its open CoA and RFI (plv F-DPR-19, F-GATE-01, F-GATE-02, F-KPI-06) |
-| XLG-84 | KP strip per sealine: actual KP against baseline KP at the cut-off | L2 reads 10.394 of 13.054 with the baseline mark at 13.054 (hlv-book 6.2 KP strip, plv F-DPR-03) |
+| XLG-80 | PLV standard book: 13 sheets, Settings, KES-Sch. DD-MMM, file name with cut-off and R<n>, Change Log | New book > PLV writes the 13 sheets and a reissue with no change is refused (hlv-book 6.0, 6.2 sheets 1, 2, 13) (built 581f7707, 39b66513) |
+| XLG-81 | KP Gantt rows Sealine > Phase with KP, km, joints and a generated label | editing KP to relabels the bar (F-PLB-03, F-PL-06) (built 581f7707, 39b66513) |
+| XLG-82 | Lay duration = km / joint length / rate, scenarios plan 60, target 80, rolling 7-day | the scenario moves the end of lay to 27 Dec / 31 Dec / 25 Dec (F-PLB-01, plv F-DPR-14) (built 581f7707, 39b66513) |
+| XLG-83 | Heads, crossings, A&R ticks; baseline / actual / forecast on one row, plan dates never retyped; CoA and RFI gate each start-up | L3 start-up shows its open CoA and RFI (plv F-DPR-19, F-GATE-01, F-GATE-02, F-KPI-06) (built 581f7707, 39b66513) |
+| XLG-84 | KP strip per sealine: actual KP against baseline KP at the cut-off | L2 reads 10.394 of 13.054 with the baseline mark at 13.054 (hlv-book 6.2 KP strip, plv F-DPR-03) (built 581f7707, 39b66513) |
 
 **Board 42 Lay log per shift** (`LayLog.dc.html`). Must show:
 - Per line and shift: KP from / to, joints welded and laid, length = joints x the line's joint length, FJC, anchor moves
@@ -299,10 +299,10 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-85 | Lay log per line per shift, b/f and to date derived, length from the joint length of the line | L2 reads 852 jts and KP 10.394 at 27 Nov 24:00 without a typed b/f (plv F-DPR-13, hlv F-PL-01..03, F-PL-07, hlv-book 6.2 sheet 6, plv 6.1 section 5) |
-| XLG-86 | Weld repair list and NDT: joint no, cause, shots, cut-outs, repair rate per line with a threshold | the total reads 47 / 2,602 = 1.8 % and L1 at 2.8 % turns red (plv F-DPR-16, F-KPI-03, hlv F-PL-05) |
-| XLG-87 | Lay rate against 60 / 80 j/d, production hours from O > PL time-log rows, joints per production hour, joint cycle from per-joint rows | 27 Nov shows 78 j/d, 22.4 h, 3.48 j/h, 18 min (plv F-DPR-12, F-DPR-15, F-KPI-01, F-KPI-02, hlv F-PL-04, F-PL-09, F-ACT-10) |
-| XLG-88 | PLV mode of the Logbook: Code > WPK > SubCode list, standby W / CS / CTS / MDT, anchor moves and DMA anchor record, PLB downtime causes, versioned line quantity | a 0-joint shift needs a standby code before it posts (hlv F-ACT-01..05, F-ACT-13, F-DPR-05, F-PL-08, plv F-DPR-04, F-DPR-11, F-DPR-14) |
+| XLG-85 | Lay log per line per shift, b/f and to date derived, length from the joint length of the line | L2 reads 852 jts and KP 10.394 at 27 Nov 24:00 without a typed b/f (plv F-DPR-13, hlv F-PL-01..03, F-PL-07, hlv-book 6.2 sheet 6, plv 6.1 section 5) (built 581f7707, 39b66513) |
+| XLG-86 | Weld repair list and NDT: joint no, cause, shots, cut-outs, repair rate per line with a threshold | the total reads 47 / 2,602 = 1.8 % and L1 at 2.8 % turns red (plv F-DPR-16, F-KPI-03, hlv F-PL-05) (built 581f7707, 39b66513) |
+| XLG-87 | Lay rate against 60 / 80 j/d, production hours from O > PL time-log rows, joints per production hour, joint cycle from per-joint rows | 27 Nov shows 78 j/d, 22.4 h, 3.48 j/h, 18 min (plv F-DPR-12, F-DPR-15, F-KPI-01, F-KPI-02, hlv F-PL-04, F-PL-09, F-ACT-10) (built 581f7707, 39b66513) |
+| XLG-88 | PLV mode of the Logbook: Code > WPK > SubCode list, standby W / CS / CTS / MDT, anchor moves and DMA anchor record, PLB downtime causes, versioned line quantity | a 0-joint shift needs a standby code before it posts (hlv F-ACT-01..05, F-ACT-13, F-DPR-05, F-PL-08, plv F-DPR-04, F-DPR-11, F-DPR-14) (built 581f7707, 39b66513) |
 
 **Board 43 Pipe tally and cargo** (`PipeTally.dc.html`). Must show:
 - One row per joint: pipe ID, heat, measured length, cumulative length, shipment, bay, status, weld number, KP, DPR
@@ -313,9 +313,9 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-89 | Per-joint pipe tally with heat search and measured against nominal joint length | joint 852 shows SH03-0264, its heat, cum tally and KP 10.394, and heat H-41825 lists 10 laid + 1 rejected (hlv-book 6.2 sheet 7, hlv F-PL-02, plv F-DPR-13) |
-| XLG-90 | Cargo and shipments per barge: shipped, rejected, laid, returned, on deck, x of y bar, ETA changes | SH-01 balances 520 and utilisation reads 92.9 % to date, 95.8 % planned (F-PLB-02, hlv-book 6.2 sheet 8) |
-| XLG-91 | Pipe-on-board constraint and shortfall warning with owner and code, MOM material and weld summary | the warning gives 29 Nov 12:00, joint 926, KP 11.297, 28 h gap to SH-04, and MOM reads 1,347 / 1,255 (F-PLB-02, hlv F-PL-10, F-PL-11) |
+| XLG-89 | Per-joint pipe tally with heat search and measured against nominal joint length | joint 852 shows SH03-0264, its heat, cum tally and KP 10.394, and heat H-41825 lists 10 laid + 1 rejected (hlv-book 6.2 sheet 7, hlv F-PL-02, plv F-DPR-13) (built 581f7707, 39b66513) |
+| XLG-90 | Cargo and shipments per barge: shipped, rejected, laid, returned, on deck, x of y bar, ETA changes | SH-01 balances 520 and utilisation reads 92.9 % to date, 95.8 % planned (F-PLB-02, hlv-book 6.2 sheet 8) (built 581f7707, 39b66513) |
+| XLG-91 | Pipe-on-board constraint and shortfall warning with owner and code, MOM material and weld summary | the warning gives 29 Nov 12:00, joint 926, KP 11.297, 28 h gap to SH-04, and MOM reads 1,347 / 1,255 (F-PLB-02, hlv F-PL-10, F-PL-11) (built 581f7707, 39b66513) |
 
 **Board 44 Crossings, A&R and risers** (`CrossingsAR.dc.html`). Must show:
 - Crossings: ID, KP design and as-laid, crossed asset, protection, separation design and as-laid, date, DPR, status
@@ -325,10 +325,10 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-92 | Crossing register, design against as-laid KP and separation, SubCode SLEEPER | CX-02 at 296 of 300 mm opens NCR-07 and its KP comes from the Lay Log (hlv-book 6.2 sheet 9, plv 6.1 section 6) |
-| XLG-93 | A&R log with reason, abandon / recover, head, hours, code, party and agreed / critical flags | 4 events total 81.6 h and AR-03 books to Operator B, agreed (hlv-book 6.2 sheet 10, plv F-DPR-20, F-DPR-21, hlv F-ACT-05) |
-| XLG-94 | Heads against the target box, MWS CoA per head, riser and spool links (WPK Post_Installed_Riser) | L3 end +12 m reads out and sends S-03B metrology as a proposal (plv 6.1 section 6, F-GATE-01) |
-| XLG-95 | Final deliverables and punch list with handover certificate | deliverables read 6 issued / 3 due and the handover, effective 06 Jan, carries the 3 open items (hlv-book 6.2 sheets 11-12, plv F-GATE-05, F-GATE-06) |
+| XLG-92 | Crossing register, design against as-laid KP and separation, SubCode SLEEPER | CX-02 at 296 of 300 mm opens NCR-07 and its KP comes from the Lay Log (hlv-book 6.2 sheet 9, plv 6.1 section 6) (built 581f7707, 39b66513) |
+| XLG-93 | A&R log with reason, abandon / recover, head, hours, code, party and agreed / critical flags | 4 events total 81.6 h and AR-03 books to Operator B, agreed (hlv-book 6.2 sheet 10, plv F-DPR-20, F-DPR-21, hlv F-ACT-05) (built 581f7707, 39b66513) |
+| XLG-94 | Heads against the target box, MWS CoA per head, riser and spool links (WPK Post_Installed_Riser) | L3 end +12 m reads out and sends S-03B metrology as a proposal (plv 6.1 section 6, F-GATE-01) (built 581f7707, 39b66513, b4011735) |
+| XLG-95 | Final deliverables and punch list with handover certificate | deliverables read 6 issued / 3 due and the handover, effective 06 Jan, carries the 3 open items (hlv-book 6.2 sheets 11-12, plv F-GATE-05, F-GATE-06) (built 581f7707, 39b66513) |
 
 **Board 45 PLV dashboard** (`PlvDashboard.dc.html`). Must show:
 - KPI tiles: km and joints laid, joints per lay day and per production hour, km per lay day, repair rate, downtime and weather %
@@ -339,10 +339,10 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-96 | PLV KPI tiles computed from the Lay Log and Logbook | the tiles read 31.74 km, 43 j/d, 1.79 j/h, 0.53 km/d, 1.8 %, 18.2 % / 1.6 % (hlv-book 6.2 PLV KPIs, plv 6.5, F-KPI-01..04) |
-| XLG-97 | S-curve by km with weights on the sheet | line weights read 19.0 / 41.1 / 13.1 / 26.8 % and actual and baseline both reach 100 % (hlv-book 6.2 sheet 4) |
-| XLG-98 | Forecast end of lay from the rolling rate plus history and scenarios | 27 Nov reads 31 Dec, plan 27 Dec, target 25 Dec, against baseline 03 Dec and actual 06 Jan (plv F-KPI-06, hlv-book 6.2) |
-| XLG-99 | Vessel time breakdown, downtime by cause and party, sign-off | vessel time sums 2,424 h, downtime 441 h by party, and DPR-101 shows 3 PAdES signatures (hlv F-ACT-09, F-PL-08, plv F-DPR-20, F-DPR-29, hlv-book 6.0 sign-off) |
+| XLG-96 | PLV KPI tiles computed from the Lay Log and Logbook | the tiles read 31.74 km, 43 j/d, 1.79 j/h, 0.53 km/d, 1.8 %, 18.2 % / 1.6 % (hlv-book 6.2 PLV KPIs, plv 6.5, F-KPI-01..04) (built 581f7707, 39b66513) |
+| XLG-97 | S-curve by km with weights on the sheet | line weights read 19.0 / 41.1 / 13.1 / 26.8 % and actual and baseline both reach 100 % (hlv-book 6.2 sheet 4) (built 581f7707, 39b66513) |
+| XLG-98 | Forecast end of lay from the rolling rate plus history and scenarios | 27 Nov reads 31 Dec, plan 27 Dec, target 25 Dec, against baseline 03 Dec and actual 06 Jan (plv F-KPI-06, hlv-book 6.2) (built 581f7707, 39b66513) |
+| XLG-99 | Vessel time breakdown, downtime by cause and party, sign-off | vessel time sums 2,424 h, downtime 441 h by party, and DPR-101 shows 3 PAdES signatures (hlv F-ACT-09, F-PL-08, plv F-DPR-20, F-DPR-29, hlv-book 6.0 sign-off) (built 581f7707, 39b66513) |
 
 ### 10. Field reports into Solvarium: PDFcraft, GridCraft, WordCraft
 
