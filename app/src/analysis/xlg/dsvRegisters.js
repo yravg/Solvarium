@@ -9,7 +9,8 @@
 // spoolStatus(spools, steps) -> Map(id -> { status installed | in progress | planned | recovered | wet stored | no step, pct, date, steps })
 //   read from the Gantt row(s) linked by spool ID; a removal at 1..99 % is wet stored.
 // gasketOf(flange, rules = GASKET_RULES) -> 'R70' | 'R71' | 'CHECK' | null (no flange: weld, mech. conn., existing, blank)
-// register(spools, steps) -> rows [{ ...spool, gskUp, gskDown, status, pct, date, style removal | closing | gn | new }] + byLine + total
+// register(spools, steps) -> rows [{ ...spool, gskUp, gskDown, status, pct, date, style removal | closing | gn | new }] + byLine + total; a spool
+//   with no export / receiving side (a book without the Side column) counts in the scope only
 // tieInCounts(spools, rules) -> { total, newFlanges, existing, R70, R71, CHECK, risers, plems, bySealine }
 // removalLog(spool) -> { events (sorted), weightTbc }
 // mergeVariants(mentions, spools) -> Map(registerId -> { spellings: [{ sheet, text, rows }], rows }) a mention goes to the spool of ITS sealine
@@ -54,7 +55,7 @@ export function register(spools, steps, rules = GASKET_RULES) {
   for (const r of rows) {
     const b = byLine.get(r.sealine) || { scope: 0, done: 0, export: [0, 0], receiving: [0, 0], removals: [0, 0] };
     if (r.kind === 'removal') { b.removals[1]++; if (r.status === 'recovered') b.removals[0]++; }
-    else { const d = r.status === 'installed'; b.scope++; if (d) b.done++; const s = b[r.side]; s[1]++; if (d) s[0]++; }
+    else { const d = r.status === 'installed'; b.scope++; if (d) b.done++; const s = r.side === 'export' || r.side === 'receiving' ? b[r.side] : null; if (s) { s[1]++; if (d) s[0]++; } }
     byLine.set(r.sealine, b);
   }
   const total = { scope: 0, done: 0, export: [0, 0], receiving: [0, 0], removals: [0, 0] };
