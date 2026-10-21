@@ -5,7 +5,7 @@
 //
 // readTemplate(book) -> { activities, log, types, spools, punch, shutdowns, dashBlocks, missing } every table found by its anchor text, not a
 //   fixed address: activities = the header row with 'Task' and 'Progress' on the latest cut-off sheet, to the first row without a task; log =
-//   the Logbook header 'Date' in column A to the 'Last Row' text (rows in the dsvLog.js shape, endRef from the End formula); types = the
+//   the Logbook header 'Date' in column A to the 'Last Row' text (rows in the dsvLog.js shape, endRef from the End formula: 0 when it reads its own row or one above); types = the
 //   rows under 'Category Drop Down List.'; spools = Spools header row 3 to 'Total Tie-in Points ='; punch = Punch List header row 1 to the
 //   first blank row; shutdowns = shapes 'Shutdown (dd - dd Mon yyyy)'; dashBlocks = Dashboard column H cells 'SL-nn'. A missing anchor is
 //   listed in `missing`, never guessed.
@@ -17,7 +17,7 @@
 // decide(findings, decisions) -> decisions checked: an Ignore needs a reason.
 // reportSheet(findings, decisions, { maxCells = 20 }) -> 2D values of the 'Solvarium Report' sheet, one row per finding.
 import { dayCheck } from './dsvLog.js';
-import { parseSheetName, similarity } from './dsvRevisions.js';
+import { parseSheetName } from './dsvRevisions.js';
 import { mergeVariants } from './dsvRegisters.js';
 
 const col = (c) => { let s = ''; for (let n = c + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s; return s; };
@@ -52,9 +52,9 @@ export function readTemplate(book) {
   else {
     const h = lg.rows[lh].map(txt), ci = (n) => h.indexOf(n), rows = [];
     for (let r = lh + 1; r < last; r++) {
-      const row = lg.rows[r], m = /^=B(\d+)$/.exec(fx(row[ci('End')]) || '');
+      const row = lg.rows[r], m = /^=B(\d+)$/.exec(fx(row[ci('End')]) || ''), t = m ? +m[1] - 1 : null; // t: the row the End formula reads
       rows.push({ row: r, start: val(row[ci('Start')]), type: txt(row[ci('Activity type')]), desc: txt(row[ci('Work description')]), sealine: txt(row[ci('Sealine')]),
-        platform: txt(row[ci('Platform')]), spool: txt(row[ci('Spool No.')]), note: txt(row[ci('Note')]), endRef: m ? +m[1] - 1 - r : 1 });
+        platform: txt(row[ci('Platform')]), spool: txt(row[ci('Spool No.')]), note: txt(row[ci('Note')]), endRef: t == null ? 1 : t > r ? t - r : 0 });
     }
     out.log = { sheet: 'Logbook', headerRow: lh, rows, end: val(lg.rows[last][ci('Start')]), typeCol: ci('Activity type') };
   }
@@ -108,8 +108,8 @@ export function bookHealth(book, read, { dashStale = null, mentions = [], spools
     const dc = dayCheck(read.log.rows, { end: read.log.end });
     if (dc.flagged.length) add({ id: 'days', severity: 'warning', title: 'Log days not 24 h', where: 'Logbook, by Date', count: dc.flagged.length, action: 'open', writes: 'A flag column only; each day is fixed in Logbook',
       detail: { days: dc.flagged, gapMin: dc.flagged.reduce((a, d) => a + d.typedMin - 1440, 0) } });
-    const two = read.log.rows.filter((r) => r.endRef === 2);
-    if (two.length) add({ id: 'end', severity: 'warning', title: 'End points two rows down', where: 'Logbook C', count: two.length, cells: two.map((r) => ref(r.row, 2)), action: 'fix', writes: 'End computed from the next Start, never stored',
+    const two = read.log.rows.filter((r) => r.endRef !== 1);
+    if (two.length) add({ id: 'end', severity: 'warning', title: 'End formula not on the next Start', where: 'Logbook C', count: two.length, cells: two.map((r) => ref(r.row, 2)), action: 'fix', writes: 'End computed from the next Start, never stored',
       detail: { rows: two.map((r) => r.row) } });
   }
   const mv = mergeVariants(mentions, spools), variants = [...mv.bySpool.values()].filter((e) => e.spellings.length > 1).reduce((a, e) => a + e.spellings.length, 0);
