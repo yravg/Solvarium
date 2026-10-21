@@ -4,7 +4,7 @@
 //! [`crate::dsv_gantt::place_hours`]) and the deliverables sheet. The JS file header is the contract.
 //!
 //! A `Map` result is a list of `[key, value]` entries. Not covered (refused, the JS answers): a text where the JS reads a number, a
-//! register `side` other than export / receiving / removals, a gasket rule named `bySealine`.
+//! gasket rule named `bySealine`.
 
 use serde_json::{Map, Value, json};
 use solvarium_fields::js;
@@ -233,17 +233,16 @@ pub fn register(spools: &[Value], steps: &[Value], rules: Option<&Value>) -> Out
             if d {
                 inc(b, "done");
             }
-            // b[r.side]: a key of the counts that is not a pair is refused, any other side reads undefined as the JS does
-            let side = match r.get("side").and_then(Value::as_str) {
-                Some(x @ ("export" | "receiving" | "removals")) => x,
-                Some(x @ ("scope" | "done")) => {
-                    return Err(format!("register side {x} is not export or receiving"));
+            // a spool with no export / receiving side counts in the scope only (as the JS)
+            if let Some(side) = r
+                .get("side")
+                .and_then(Value::as_str)
+                .filter(|s| *s == "export" || *s == "receiving")
+            {
+                bump(b, side, 1);
+                if d {
+                    bump(b, side, 0);
                 }
-                _ => return Err("Cannot read properties of undefined (reading '1')".into()),
-            };
-            bump(b, side, 1);
-            if d {
-                bump(b, side, 0);
             }
         }
     }
