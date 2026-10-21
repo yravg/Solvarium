@@ -108,6 +108,8 @@ fallback (`engineApi`).
    monitoring and the report standard per vessel type. PRD `docs/plans/xlg-field.prd.md`.
 7. Solvarium Contract (boards 61-70, cards XLG-167..206): contract completion dates, Exhibit C checks and add-in standards
    as Rules. PRD `docs/plans/xlg-contract.prd.md`.
+8. Profiles (boards 71-76, cards XLG-207..230): vessel profiles and production-rate curves read from field reports, fed into
+   schedules, risk and the forecast to CD. PRD `docs/plans/xlg-rates.prd.md`.
 
 ## Cards
 
