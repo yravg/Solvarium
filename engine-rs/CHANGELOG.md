@@ -241,3 +241,11 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
 - RS-XLG.6 (2026-10-19): `tracks` SIMOPS follows the owner decision on standby: a platform-day with a working vessel and another vessel
   working or standing by (idle) there; `Simop` gains `kind` (`work` = two or more work, `standby` = one works) and `standby` (the idle ids).
   `golden/xlg-tracks.json` regenerated from the JS (the campaign now has a d4 standby entry); the other golden files are byte-identical.
+- RS-XLG.7 (2026-10-21): `ntp` evaluates EDATE(serial, months) like `io/xlsxNtp.js` (month-end clamp through `cd`, months truncated, a
+  non-number argument #VALUE!, a serial below 1, a date past 9999 or a result before serial 1 #NUM!; the JS now returns #NUM! there instead
+  of throwing). `golden/xlg.json` gains `ntp/edate` (28 formulas: 31 Jan + 1 m, leap years, negative and fractional months, errors). All equal.
+- RS-XLG.8 (2026-10-21): module `cd` = `analysis/xlg/cdRules.js` (`edate`, `cdFromNtp`, `ntpChain`, `timeToCd`, `DEFAULT_ADJ`) and the pure
+  part of `io/xlsxCdBook.js` `readCdBook` (cells in, NTP groups out: term split, named constants, borrowed refs, recompute and match), same
+  JSON and error texts. `golden/xlg-cd.json` (`app/scripts/golden-xlg-cd.mjs`, synthetic PC-nn only): 58 edate, 41 cdFromNtp, 5 chain,
+  10 timeToCd, 24 book cases (20 seeded books). All equal. edate now refuses a result outside 0000-9999; readCdBook lists a CD the rule
+  engine refuses (a fractional constant) as an issue instead of failing the import. The workbook XML glue stays in JS.

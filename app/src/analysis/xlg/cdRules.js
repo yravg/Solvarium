@@ -1,7 +1,8 @@
 // XLG-171 / 172 / 173 contract completion date (CD) rule engine. Pure: ISO dates in, ISO dates and term lists out.
 // CDs are CALENDAR days with month arithmetic, never working days (forensics/eot.js extends in working days; this does not).
 //
-// edate(iso, months): Excel EDATE. Same day number in the target month, clamped to the month end (31 Jan + 1 m = 28 / 29 Feb).
+// edate(iso, months): Excel EDATE. Same day number in the target month, clamped to the month end (31 Jan + 1 m = 28 / 29 Feb);
+//   throws when the result leaves the years 0000-9999.
 // catalogue: { [code]: { label, days, unit } }, days per unit. DEFAULT_ADJ is the CD book's columns O-X; a Standard passes its own
 //   (a disputed reading is another catalogue, e.g. total reuse R: 14 Operator reading vs 21 Contractor reading).
 // item: { code, qty, platform?, struck? ('INS-39': kept as a term, counts 0 days) }
@@ -45,8 +46,10 @@ export function edate(iso, months) {
   checkInt(months, 'edate months');
   const [y, m, d] = iso.split('-').map(Number);
   const idx = y * 12 + (m - 1) + months, y2 = Math.floor(idx / 12), m2 = idx - y2 * 12;
-  const last = new Date(Date.UTC(y2, m2 + 1, 0)).getUTCDate();
-  return new Date(Date.UTC(y2, m2, Math.min(d, last))).toISOString().slice(0, 10);
+  if (y2 < 0 || y2 > 9999) throw new Error(`edate: ${iso} + ${months} months is outside the years 0000-9999`);
+  const leap = (y2 % 4 === 0 && y2 % 100 !== 0) || y2 % 400 === 0;
+  const last = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m2];
+  return `${String(y2).padStart(4, '0')}-${String(m2 + 1).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`;
 }
 
 export const daysBetween = (a, b) => Math.round((checkIso(b, 'daysBetween') - checkIso(a, 'daysBetween')) / DAY_MS);
