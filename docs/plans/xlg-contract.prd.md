@@ -75,10 +75,10 @@ the connection to the core. A standard must apply like a Spider Project rule set
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-167 | CD register: project > phase / NTP > platform > part, one record per CD code (CD1 / CD2, PFDD CD1A..CD2C) with basis, required, stated, LD rate ref, mapped milestone (F-CD-01) | PFCC lists 18 CDs, 9 NTPs, and NTP#5 CD2 shows required 31 Jul 2026, stated 03 Mar 2026, +150 |
-| XLG-168 | Scope-of-work tree with adjustment quantities per platform (km, WYE, riser, cold cut, reuse) mapped to P6 / Spider codes (F-CD-25) | removing PC-25 riser via INS-39 changes NTP#5 CD2 by −4 d and the tree shows it struck |
-| XLG-169 | NTP register (issued, stated, chain-computed effective, delta, sequence) and key dates register NTP + months (F-CD-02, 17) | E#5 shows +152 d, the 5-day E#3 to E#5 interval is flagged, and KD2 22 Sep 2026 is late against 13 Sep |
-| XLG-170 | Audit trail per CD: dated entry with source document for every change, exportable CD history (F-CD-29) | NTP#5 CD2 lists its 5 entries and a new INS adds a 6th without editing the earlier ones |
+| XLG-167 (built 7b6af24f, f3b2616a) | CD register: project > phase / NTP > platform > part, one record per CD code (CD1 / CD2, PFDD CD1A..CD2C) with basis, required, stated, LD rate ref, mapped milestone (F-CD-01) | PFCC lists 18 CDs, 9 NTPs, and NTP#5 CD2 shows required 31 Jul 2026, stated 03 Mar 2026, +150 |
+| XLG-168 (built 7b6af24f, f3b2616a) | Scope-of-work tree with adjustment quantities per platform (km, WYE, riser, cold cut, reuse) mapped to P6 / Spider codes (F-CD-25) | removing PC-25 riser via INS-39 changes NTP#5 CD2 by −4 d and the tree shows it struck |
+| XLG-169 (built 7b6af24f, f3b2616a) | NTP register (issued, stated, chain-computed effective, delta, sequence) and key dates register NTP + months (F-CD-02, 17) | E#5 shows +152 d, the 5-day E#3 to E#5 interval is flagged, and KD2 22 Sep 2026 is late against 13 Sep |
+| XLG-170 (built 7b6af24f, f3b2616a) | Audit trail per CD: dated entry with source document for every change, exportable CD history (F-CD-29) | NTP#5 CD2 lists its 5 entries and a new INS adds a 6th without editing the earlier ones |
 
 **Board 62 CD calculation from NTPs** (`CdCalc.dc.html`). Must show:
 - The planner's book as it is: Option 2 table, NTP effective (D), interval (E), EDATE base (G), CD1 / CD2 computed (K / L) beside stated (M / N), adjustment columns O-X
@@ -89,10 +89,10 @@ the connection to the core. A standard must apply like a Spider Project rule set
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-171 | CD rule engine: EDATE month arithmetic (month end clamps: 31 Jan + 1 m = 28 Feb) plus calendar-day adjustments, each term shown; adjustment catalogue O-X as standard rule data with unit and clause (F-CD-03, 04) | NTP#1 gives CD1 20 May 2025 and CD2 11 Aug 2025 from 08 Mar 2024 and the terms list sums to 83 |
-| XLG-172 | Continuous-campaign chain in sequence order (#1 > #2 > #4 > #3 > #5 > #6, then Phase F and G) and named bases side by side with one contract basis (F-CD-05, 06) | NTP#2 effective is 26 Jun 2024 (08 Mar + 110) and the four-basis table shows NTP#5 CD2 14 Jun / 22 Jun / 03 Mar / 31 Jul 2026 |
-| XLG-173 | Stated vs computed per CD with the differing term; extension lines (CO / EoT, days, CD, status) and scope instructions that strike an adjustment (F-CD-07, 08, 09) | NTP#5 shows Δ +150 from the effective date, INS-39 strikes the PC-25 riser, and EOT-11 stays out of the required date until approved |
-| XLG-174 | Import / export of the CD book: tables and columns B-X mapped, constants in formulas become named lines, write-back with live formulas (F-CD-28) | the 4 constants (K26, K34, N14, N19) import as CO-02, CO-15, CO-21, CO-38, K47 is flagged, and the exported book recalculates in Excel without the add-in |
+| XLG-171 (built 655b44a9) | CD rule engine: EDATE month arithmetic (month end clamps: 31 Jan + 1 m = 28 Feb) plus calendar-day adjustments, each term shown; adjustment catalogue O-X as standard rule data with unit and clause (F-CD-03, 04) | NTP#1 gives CD1 20 May 2025 and CD2 11 Aug 2025 from 08 Mar 2024 and the terms list sums to 83 |
+| XLG-172 (built 7b6af24f, f3b2616a) | Continuous-campaign chain in sequence order (#1 > #2 > #4 > #3 > #5 > #6, then Phase F and G) and named bases side by side with one contract basis (F-CD-05, 06) | NTP#2 effective is 26 Jun 2024 (08 Mar + 110) and the four-basis table shows NTP#5 CD2 14 Jun / 22 Jun / 03 Mar / 31 Jul 2026 |
+| XLG-173 (built 7b6af24f, f3b2616a) | Stated vs computed per CD with the differing term; extension lines (CO / EoT, days, CD, status) and scope instructions that strike an adjustment (F-CD-07, 08, 09) | NTP#5 shows Δ +150 from the effective date, INS-39 strikes the PC-25 riser, and EOT-11 stays out of the required date until approved |
+| XLG-174 (built 603ed93e, import only; export with live formulas open) | Import / export of the CD book: tables and columns B-X mapped, constants in formulas become named lines, write-back with live formulas (F-CD-28) | the 4 constants (K26, K34, N14, N19) import as CO-02, CO-15, CO-21, CO-38, K47 is flagged, and the exported book recalculates in Excel without the add-in |
 
 **Board 63 Time to CD per schedule** (`CdMonitor.dc.html`). Must show:
 - One row per open CD: required date, forecast from P6, Spider, Excel and AIRL, float to the CD, days left, time used vs physical progress
@@ -103,10 +103,10 @@ the connection to the core. A standard must apply like a Spider Project rule set
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-175 | Time to CD per CD: days left, time used % against progress %, and countdown bands with overdue (F-CD-10, 11) | F#2 CD2 shows 189 d left, 68 % used against 44 % progress, and E#5 CD2 shows −45 overdue |
-| XLG-176 | Forecast per source P6 / Spider / Excel / AIRL with float to CD and calc stamp; Driver picker defaults to the latest approved DWTS (F-CD-12, 13) | F#2 CD2 reads 26 / 28 / 24 Mar / 01 Apr 2027 with float −4 / −6 / −2 / −10 and changing the driver rewrites the Float and Left columns |
-| XLG-177 | Driving path to a CD from the driver (longest path) with drag per activity (F-CD-14) | F#2 CD2 lists HUC PC-33 back to PC-32 fabrication, TF −4 on each, drag 1-4 d, and a click selects the activity in the schedule |
-| XLG-178 | Interfaces: interchange RFT, storage free period, seasonal window (F-CD-24, 26, 27) | RFT 12 May 2027 shows 6 d margin, PC-34 storage shows 70 d paid after 27 Nov 2026, and F#1 CD1 18 Feb 2027 is flagged inside the 01 Nov-28 Feb window as draft |
+| XLG-175 (built 7b6af24f, f3b2616a) | Time to CD per CD: days left, time used % against progress %, and countdown bands with overdue (F-CD-10, 11) | F#2 CD2 shows 189 d left, 68 % used against 44 % progress, and E#5 CD2 shows −45 overdue |
+| XLG-176 (built 7b6af24f, f3b2616a) | Forecast per source P6 / Spider / Excel / AIRL with float to CD and calc stamp; Driver picker defaults to the latest approved DWTS (F-CD-12, 13) | F#2 CD2 reads 26 / 28 / 24 Mar / 01 Apr 2027 with float −4 / −6 / −2 / −10 and changing the driver rewrites the Float and Left columns |
+| XLG-177 (built 7b6af24f, f3b2616a) | Driving path to a CD from the driver (longest path) with drag per activity (F-CD-14) | F#2 CD2 lists HUC PC-33 back to PC-32 fabrication, TF −4 on each, drag 1-4 d, and a click selects the activity in the schedule |
+| XLG-178 (built 7b6af24f, f3b2616a) | Interfaces: interchange RFT, storage free period, seasonal window (F-CD-24, 26, 27) | RFT 12 May 2027 shows 6 d margin, PC-34 storage shows 70 d paid after 27 Nov 2026, and F#1 CD1 18 Feb 2027 is flagged inside the 01 Nov-28 Feb window as draft |
 
 **Board 64 Risk, LDs and payments per CD** (`CdRisk.dc.html`). Must show:
 - P50 / P80 / P90 and the probability to meet each CD, from Acumen Risk on the driver schedule
@@ -117,10 +117,10 @@ the connection to the core. A standard must apply like a Spider Project rule set
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-179 | Risk to CD: P-dates and P(meet) per CD from the driver, the standard counting P80 (F-CD-15) | F#2 CD2 shows P50 30 Mar / P80 09 Apr / P90 15 Apr 2027 and P(meet) 21 % from 1,000 iterations, seed 42 |
-| XLG-180 | LD exposure per CD code, deterministic and P80, with the cap and a draft flag (F-CD-16) | E#5 CD2 shows 53 d = USD 2.39 M deterministic and 62 d = USD 2.79 M at P80, and the cap USD 42.0 M carries draft |
-| XLG-181 | Dispute readings both ways with LD at stake (F-CD-21) | D-02 shows 14 d (CD2 31 Jul 2026) and 21 d (07 Aug 2026) and 7 d × 45,000 = USD 315 k at stake |
-| XLG-182 | EoT notice / time-bar tracker and payment milestones that move with the CDs (F-CD-22, 23) | EV-07 shows time-barred, EV-13 due 15 Sep, and PM-4 moves from 05 Jun to 13 Jun 2027 with provisional acceptance 04 Aug to 12 Aug 2027 |
+| XLG-179 (built 7b6af24f, f3b2616a) | Risk to CD: P-dates and P(meet) per CD from the driver, the standard counting P80 (F-CD-15) | F#2 CD2 shows P50 30 Mar / P80 09 Apr / P90 15 Apr 2027 and P(meet) 21 % from 1,000 iterations, seed 42 |
+| XLG-180 (built 7b6af24f, f3b2616a) | LD exposure per CD code, deterministic and P80, with the cap and a draft flag (F-CD-16) | E#5 CD2 shows 53 d = USD 2.39 M deterministic and 62 d = USD 2.79 M at P80, and the cap USD 42.0 M carries draft |
+| XLG-181 (built 7b6af24f, f3b2616a) | Dispute readings both ways with LD at stake (F-CD-21) | D-02 shows 14 d (CD2 31 Jul 2026) and 21 d (07 Aug 2026) and 7 d × 45,000 = USD 315 k at stake |
+| XLG-182 (built 7b6af24f, f3b2616a) | EoT notice / time-bar tracker and payment milestones that move with the CDs (F-CD-22, 23) | EV-07 shows time-barred, EV-13 due 15 Sep, and PM-4 moves from 05 Jun to 13 Jun 2027 with provisional acceptance 04 Aug to 12 Aug 2027 |
 
 **Board 65 Exhibit C compliance** (`ExcChecks.dc.html`). Must show:
 - Every Exhibit C requirement as one check citing its ExC4-nn clause, automatic or manual, with its result and the value or evidence behind it
@@ -131,10 +131,10 @@ the connection to the core. A standard must apply like a Spider Project rule set
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-183 | Automatic Exhibit C check pack on the driver schedule, one check per ExC4-nn requirement (F-CD-18) | C-01..C-15 run on PFDD_DWTS_R03.xer and give 11 pass, 2 warn, 2 fail, with C-11 failing PD-03 at 22 d against 30 d |
-| XLG-184 | Manual checks with evidence and the ExC4 citation on every check (F-CD-18) | C-16..C-22 each cite their clause, C-20 holds two evidence files and stays warn with 31 of 34 items, and no manual check passes without a file |
-| XLG-185 | Submission calendar from EFFECTIVE DATE / NTP with status (F-CD-19) | E/P/S DWTS and the interface register for Phase 2 show due 09 Sep 2026 and late 5 d, and the full DWTS shows due 09 Oct 2026 in 25 d |
-| XLG-186 | 60-day look-ahead in Exhibit C format (F-CD-20) | the 14 Sep-12 Nov 2026 window lists 11 rows under categories a-k with required dates, open / overdue / completed and remarks, and exports as the A4 Excel sheet |
+| XLG-183 (built 7b6af24f, f3b2616a) | Automatic Exhibit C check pack on the driver schedule, one check per ExC4-nn requirement (F-CD-18) | C-01..C-15 run on PFDD_DWTS_R03.xer and give 11 pass, 2 warn, 2 fail, with C-11 failing PD-03 at 22 d against 30 d |
+| XLG-184 (built 7b6af24f, f3b2616a) | Manual checks with evidence and the ExC4 citation on every check (F-CD-18) | C-16..C-22 each cite their clause, C-20 holds two evidence files and stays warn with 31 of 34 items, and no manual check passes without a file |
+| XLG-185 (built 7b6af24f, f3b2616a) | Submission calendar from EFFECTIVE DATE / NTP with status (F-CD-19) | E/P/S DWTS and the interface register for Phase 2 show due 09 Sep 2026 and late 5 d, and the full DWTS shows due 09 Oct 2026 in 25 d |
+| XLG-186 (built 7b6af24f, f3b2616a) | 60-day look-ahead in Exhibit C format (F-CD-20) | the 14 Sep-12 Nov 2026 window lists 11 rows under categories a-k with required dates, open / overdue / completed and remarks, and exports as the A4 Excel sheet |
 
 ### 14. Add-in standards as Rules (apply in one step)
 
