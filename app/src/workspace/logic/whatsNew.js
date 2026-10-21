@@ -21,6 +21,16 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'xlg-field', date: '2026-10-21', title: 'Solvarium Field: field reports and daily monitoring', entries: [
+    e('XLG-100', 'new', 'Field reports inbox and review', 'Pick the vessel report folder: every file is classified by its name and folder, personal-data files are excluded and never opened. Review shows the extracted values a person must see in 7 queues; a decision needs a reason and keeps both values.',
+      s('F126', 'f126', 'Field reports window: Inbox and Review.')),
+    gap(e('XLG-105', 'new', 'Extract from PDF, Excel and Word', 'Read a field report in place: PDF text layer and signature integrity, vessel DPR workbooks with totals recomputed, MOM Word files with items, actions and tracked changes. Only values are kept; findings go to Review.',
+      s('F127', 'f127-files', 'Read PDF, Excel or Word field reports.')), 'No OCR engine: values of a scan go to Review for a person.'),
+    e('XLG-120', 'new', 'DPR to schedule and downtime', 'Paste a DPR time log: proposed Logbook rows, the day closes at 24.00 h, only a confirmed DPR is posted. Paste downtime rows: hours by cause per vessel and claimable standby.',
+      s('F128', 'f128', 'DPR to schedule window.')),
+    e('XLG-128', 'new', 'POB, actions and gates', 'POB against beds from a POB list without its name, passport or ID columns; the action register from the MOMs read; the MWS chain holds an install without its certificate.',
+      s('F129', 'f129', 'POB, actions and gates window.')),
+  ] },
   { id: 'xlg', date: '2026-10-19', title: 'Excel Gantt Studio', entries: [
     e('XLG-1', 'new', 'Excel sync', 'Push a bar of the imported vessel workbook; the row ripples, standard-sequence breaks show as notes, and Save workbook writes it back with names and milestone sheets in step.',
       s('F114', 'f114', 'Excel sync window.')),

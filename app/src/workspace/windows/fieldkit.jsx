@@ -1,0 +1,68 @@
+// Shared bits of the field windows F126-F129 (XLG-100..139): tabs, a plain table, a file / folder picker and a paste box. Strings ws.xlgfield.*.
+import React from 'react';
+import { Btn } from './c08kit.jsx';
+import { addStrings } from '../../i18n/index.js';
+import xlgfield from '../../i18n/ws/xlgfield.js';
+addStrings(xlgfield);
+export { Btn };
+
+export const ROOT = { display: 'grid', gridTemplateRows: 'auto 1fr', gap: 8, height: '100%', minHeight: 0 };
+export const muted = { fontSize: 11, color: '#5C6B60' };
+
+export function Tabs({ t, tabs, tab, setTab, id }) {
+  return (
+    <div role="tablist" aria-label={t('ws.xlgfield.tabs')} style={{ display: 'flex', gap: 6 }}>
+      {tabs.map(k => (
+        <button key={k} type="button" role="tab" aria-selected={tab === k} data-testid={id + '-tab-' + k} title={t('ws.xlgfield.d_' + k)} onClick={() => setTab(k)}
+          style={{ padding: '4px 10px', border: '1px solid ' + (tab === k ? '#2F5347' : '#CFC6B2'), borderRadius: 6, background: tab === k ? '#EFE8D6' : '#FFF', cursor: 'pointer', fontSize: 12 }}>
+          {t('ws.xlgfield.t_' + k)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** cols: [[key, label]]; rows: objects. Empty rows show `empty`. */
+export function Table({ cols, rows, testid, empty, caption, onRow, sel }) {
+  if (!rows.length) return <div style={muted} data-testid={testid + '-empty'}>{empty}</div>;
+  return (
+    <table data-testid={testid} style={{ borderCollapse: 'collapse', fontSize: 11, width: '100%' }}>
+      {caption ? <caption style={{ textAlign: 'left', fontWeight: 600, padding: '2px 0' }}>{caption}</caption> : null}
+      <thead><tr>{cols.map(([k, l]) => <th key={k} scope="col" style={{ textAlign: 'left', borderBottom: '1px solid #CFC6B2', padding: '2px 6px' }}>{l}</th>)}</tr></thead>
+      <tbody>{rows.map((r, i) => (
+        <tr key={i} data-testid={testid + '-row'} onClick={onRow ? () => onRow(r, i) : undefined} aria-selected={onRow ? sel === i : undefined}
+          style={{ cursor: onRow ? 'pointer' : 'default', background: sel === i ? '#EFE8D6' : 'transparent' }}>
+          {cols.map(([k]) => <td key={k} style={{ borderBottom: '1px solid #EEE7D8', padding: '2px 6px' }}>{r[k] == null || r[k] === '' ? '-' : String(r[k])}</td>)}
+        </tr>))}</tbody>
+    </table>
+  );
+}
+
+/** a hidden file input behind a button; dir = pick a whole folder (paths only are used unless onFiles reads them) */
+export function FilePick({ label, title, accept, multiple, dir, onFiles, testid }) {
+  const ref = React.useRef(null);
+  const extra = dir ? { webkitdirectory: '', directory: '' } : {};
+  return (
+    <>
+      <Btn onClick={() => ref.current && ref.current.click()} data-testid={testid} title={title}>{label}</Btn>
+      <input ref={ref} type="file" accept={accept} multiple={multiple || dir} {...extra} style={{ display: 'none' }} aria-label={label} data-testid={testid + '-input'}
+        onChange={e => { const f = [...(e.target.files || [])]; e.target.value = ''; if (f.length) onFiles(f); }} />
+    </>
+  );
+}
+
+/** a paste box: the text stays in this box only until Read; onRead(text) gets it and the box clears */
+export function Paste({ t, label, hint, onRead, testid }) {
+  const [v, setV] = React.useState('');
+  return (
+    <div style={{ display: 'grid', gap: 4 }}>
+      <label style={{ fontSize: 11, fontWeight: 600 }} htmlFor={testid + '-box'}>{label}</label>
+      <textarea id={testid + '-box'} value={v} onChange={e => setV(e.target.value)} rows={4} placeholder={hint} data-testid={testid + '-box'} title={hint}
+        style={{ fontFamily: 'monospace', fontSize: 11, width: '100%', boxSizing: 'border-box' }} />
+      <span><Btn kind="primary" disabled={!v.trim()} onClick={() => { const text = v; setV(''); onRead(text); }} data-testid={testid + '-read'} title={t('ws.xlgfield.read_tip')}>{t('ws.xlgfield.read')}</Btn></span>
+    </div>
+  );
+}
+
+export const Err = ({ msg, testid }) => (msg ? <div role="alert" data-testid={testid} style={{ color: '#9B2C2C', fontSize: 12 }}>{msg}</div> : null);
+export const Note = ({ msg, testid }) => (msg ? <div role="status" data-testid={testid} style={{ fontSize: 11 }}>{msg}</div> : null);

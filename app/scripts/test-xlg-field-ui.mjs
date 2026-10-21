@@ -1,0 +1,105 @@
+// F126-F129 field windows UI smoke in the workspace harness (dev server, UI_URL). Synthetic files built here: a MOM .docx and a scanned
+// DPR .pdf read in F127, their findings decided in F126 Review (no reason refused, reason accepted), the Inbox on picked files, a time log
+// and downtime rows pasted in F128, a POB workbook in F129 whose name and passport cells never reach the page, and the MWS chain.
+// Usage: node node_modules/vite/bin/vite.js --port 33043 --strictPort &  UI_URL=http://localhost:33043 node scripts/test-xlg-field-ui.mjs
+import { chromium } from 'playwright';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { xlsx, pdf, docx } from './xlg-field-synth.mjs';
+
+const BASE = process.env.UI_URL || 'http://localhost:33043';
+let fails = 0;
+const ok = (c, m, got) => { console.log((c ? '  ok   ' : '  FAIL ') + m + (!c && got !== undefined ? '  [got ' + JSON.stringify(got) + ']' : '')); if (!c) fails++; };
+const T = (id) => '[data-testid="' + id + '"]';
+const file = (name, bytes, mimeType = 'application/octet-stream') => ({ name, mimeType, buffer: Buffer.from(bytes) });
+const NAMES = /Zed Quorra|Yvo Pell|X1234567/;
+const browser = await chromium.launch();
+const errors = [];
+
+const mom = docx([{ table: [['DOC NO.', 'OPB-PFBB-AUR-MOM-052', 'REV', 'R0'], ['DATE', '11 December 2025', 'TIME', '09:00 - 09:40']] },
+  { table: [['COMPANY', 'ROLE', 'NAME'], ['Contractor A', 'OCM', 'Zed Quorra']] }, '1. SAFETY', 'Nil.',
+  'ACTION ITEMS', { table: [['NO.', 'ACTION', 'BY', 'DUE', 'STATUS'], ['052-01', 'Submit lift plan rev B', 'OCM', 'by Friday', 'Open']] }]);
+const scan = await pdf({ pages: [{ image: true }] });
+const pob = xlsx([{ name: 'POB', cells: { A1: 'ID', B1: 'Name', C1: 'Passport No', D1: 'Role', E1: 'Company', F1: 'Arrived', A2: 'P-001', B2: 'Zed Quorra', C2: 'X1234567', D2: 'OCM', E2: 'Contractor A', F2: '2026-02-01', A3: 'P-002', B3: 'Yvo Pell', C3: 'X7654321', D3: 'Master', E3: 'Contractor A', F3: '2026-02-03' } }]);
+
+async function open(pg, id) {
+  await pg.goto(BASE + '/ws-harness.html?f=' + id);
+  await pg.waitForFunction(() => window.__wsApi && window.__wsApp && window.__wsApp.state.ready, null, { timeout: 30000 });
+  await pg.waitForSelector(T(id.toLowerCase()), { timeout: 20000 });
+}
+
+try {
+  const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  const pg = await ctx.newPage();
+  pg.on('pageerror', e => errors.push(e.message));
+
+  // F127 extract, then F126 review in the same page (the field data lives on the project)
+  await open(pg, 'F127');
+  ok(await pg.locator(T('f127-list-empty')).count() === 1, 'F127: empty list before a read');
+  await pg.fill(T('f127-vessel'), 'HLV Aurora');
+  await pg.setInputFiles(T('f127-files-input'), [file('OPB-PFBB-AUR-MOM-052.docx', mom), file('250612 OPB-CA-PFCC-PL-DPR-0060.pdf', scan, 'application/pdf')]);
+  await pg.waitForSelector(T('f127-msg'), { timeout: 20000 });
+  ok(await pg.locator(T('f127-list-row')).count() === 2 && /2 read/.test(await pg.innerText(T('f127-msg'))), 'F127: two reports read, findings sent to Review');
+  ok(!NAMES.test(await pg.innerText(T('f127'))), 'F127: no attendee name on the page');
+  await pg.setInputFiles(T('f127-files-input'), [file('crew passport copy.pdf', scan, 'application/pdf')]);
+  ok(/never opened/.test(await pg.innerText(T('f127-error'))), 'F127: a personal-data file is refused with a visible alert');
+
+  // the harness shows one window: carry the field data the project holds into a fresh F126 harness
+  const field = await pg.evaluate(() => window.__wsApi.ext('F126'));
+  await open(pg, 'F126');
+  await pg.evaluate((d) => window.__wsApi.setExt('F126', d, 'carried'), field);
+  await pg.click(T('f126-tab-review'));
+  ok(/open/.test(await pg.innerText(T('f126-open'))) && await pg.locator(T('f126-queue')).count() === 7, 'F126 Review: 7 queues with the open count');
+  await pg.locator(T('f126-items-row')).first().click();
+  await pg.click(T('f126-decide'));
+  ok(/reason is required/.test(await pg.innerText(T('f126-error'))), 'F126: a decision without a reason is refused');
+  await pg.fill(T('f126-reason'), 'Checked against the vessel log');
+  await pg.click(T('f126-decide'));
+  await pg.waitForSelector(T('f126-decided'), { timeout: 5000 });
+  ok(await pg.locator(T('f126-decided-row')).count() === 1, 'F126: the decision is recorded with its audit lines');
+  await pg.click(T('f126-tab-inbox'));
+  const root = mkdtempSync(join(tmpdir(), 'xlg-field-')), heron = join(root, 'Field', 'PLB Heron');
+  mkdirSync(heron, { recursive: true });
+  writeFileSync(join(heron, '250612 OPB-CA-PFCC-PL-DPR-0060.pdf'), scan); writeFileSync(join(heron, 'crew passport copy.pdf'), scan); writeFileSync(join(heron, 'readme.txt'), 'x');
+  try { await pg.setInputFiles(T('f126-folder-input'), join(root, 'Field')); } finally { rmSync(root, { recursive: true, force: true }); }
+  await pg.waitForSelector(T('f126-totals'), { timeout: 5000 });
+  ok(/^2 files/.test(await pg.innerText(T('f126-totals'))) && /1 excluded/.test(await pg.innerText(T('f126-totals'))), 'F126 Inbox: files classified, the personal-data file excluded', await pg.innerText(T('f126-totals')));
+
+  // F128 logbook and downtime
+  await open(pg, 'F128');
+  await pg.fill(T('f128-dpr'), 'DPR-112'); await pg.fill(T('f128-date'), '2026-02-13');
+  await pg.fill(T('f128-log-box'), 'From\tTo\tType\tDescription\tActivity\n06:00\t18:00\tLAY\tPipelay\tA-1\n18:00\t06:00\tWOW\tStandby\tA-1');
+  await pg.click(T('f128-log-read'));
+  ok(/24 h logged, the day closes/.test(await pg.innerText(T('f128-total'))) && await pg.locator(T('f128-rows-row')).count() === 2, 'F128: time log as 2 Logbook rows, the day closes at 24.00 h', await pg.innerText(T('f128-total')));
+  ok(await pg.locator(T('f128-post')).isDisabled(), 'F128: an unconfirmed DPR cannot be posted');
+  await pg.check(T('f128-confirmed')); await pg.click(T('f128-post'));
+  ok(/2 rows posted/.test(await pg.innerText(T('f128-msg'))), 'F128: confirmed DPR posted');
+  await pg.click(T('f128-tab-downtime'));
+  await pg.fill(T('f128-dt-box'), 'Vessel\tDate\tFrom\tTo\tCause\tCritical\tWeather\nPLB Heron\t2025-06-12\t06:00\t12:30\tWOW\tY\tAgreed');
+  await pg.click(T('f128-dt-read'));
+  await pg.waitForSelector(T('f128-campaigns-row'), { timeout: 5000 });
+  ok(await pg.locator(T('f128-campaigns-row')).count() === 1 && /6\.5/.test(await pg.innerText(T('f128-campaigns'))), 'F128: one vessel, 6.5 h of downtime');
+
+  // F129 POB without identity data, gates
+  await open(pg, 'F129');
+  await pg.fill(T('f129-vessel'), 'PLB Kestrel'); await pg.fill(T('f129-beds'), '1'); await pg.fill(T('f129-date'), '2026-02-05');
+  await pg.setInputFiles(T('f129-pobfile-input'), [file('POB 05 Feb.xlsx', pob)]);
+  await pg.waitForSelector(T('f129-read'), { timeout: 5000 });
+  ok(/2 on the list/.test(await pg.innerText(T('f129-read'))) && /Name, Passport No/.test(await pg.innerText(T('f129-read'))), 'F129: 2 on the list, the Name and Passport columns not read');
+  ok(!NAMES.test(await pg.innerText(T('f129'))) && !NAMES.test(JSON.stringify(await pg.evaluate(() => window.__wsApi.ext('F129')))), 'F129: no name or passport number on the page or on the project');
+  await pg.click(T('f129-tab-gates'));
+  await pg.fill(T('f129-installs-box'), 'Platform\tPlanned\tDate\tCoA\nPF-03\t2026-03-01\t\tC2974');
+  await pg.click(T('f129-installs-read'));
+  ok(/Held/.test(await pg.innerText(T('f129-chain'))), 'F129: a planned install without its CoA is held');
+  await pg.click(T('f129-tab-actions'));
+  ok(await pg.locator(T('f129-register-empty')).count() === 1, 'F129: the action register asks for MOMs read in F127');
+} catch (e) {
+  fails++; console.log('  FAIL ' + e.message);
+} finally {
+  await browser.close();
+}
+ok(errors.length === 0, 'no page errors', errors);
+console.log(fails ? `\nxlg-field-ui: ${fails} failed` : '\nxlg-field-ui: all passed');
+process.exit(fails ? 1 : 0);
