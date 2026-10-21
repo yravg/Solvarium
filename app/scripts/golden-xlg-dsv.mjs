@@ -6,16 +6,23 @@
 import * as T from '../src/analysis/xlg/dsvTime.js';
 import * as G from '../src/analysis/xlg/dsvGantt.js';
 import * as V from '../src/analysis/xlg/dsvRevisions.js';
+import * as L from '../src/analysis/xlg/dsvLog.js';
 import { tmin } from '../src/analysis/xlg/dsvTime.js';
-import { dsvChain, chainSheet, dsvGanttSheets, CUTOFFS, SCROLL, CAMPAIGN_START } from './xlg-dsv-synth.mjs';
+import { dsvChain, chainSheet, dsvGanttSheets, CUTOFFS, SCROLL, CAMPAIGN_START, dsvLog, CATEGORIES } from './xlg-dsv-synth.mjs';
 
 const J = (x) => JSON.parse(JSON.stringify(x, (k, v) => (v instanceof Map ? [...v] : v instanceof Set ? [...v] : typeof v === 'function' ? undefined : v)) ?? 'null');
 function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
 
 // the JS side of a name: the module function, or an adapter that turns the JSON forms back into what the function takes
-const FN = { ...T, ...G, ...V };
+const FN = { ...T, ...G, ...V, ...L };
+const cat = (tab) => (t) => (Object.hasOwn(tab, t) ? tab[t] : undefined);
 const ADAPT = {
   revDiff: (o) => V.revDiff({ ...o, waiting: o.waiting === undefined ? undefined : new Set(o.waiting) }),
+  breakdowns: (d, tab) => L.breakdowns(d, cat(tab)),
+  logToSchedule: (d, tab, acts) => L.logToSchedule(d, cat(tab), acts),
+  pickLists: (reg, sl) => { const p = L.pickLists(reg); return { ...p, spools: p.spools(sl) }; },
+  hoursBy: (d, k) => L.hoursBy(d, (r) => r[k]),
+  charterTable: (d, o) => { const t = L.charterTable(d, o); return { ...t, perDay: t.months.map((m) => [m, t.perDay(m)]) }; },
 };
 
 function cases() {
@@ -166,6 +173,67 @@ function cases() {
   add('pickBaseline', 'named', R.cutoffs.slice(0, 3), { name: 'Rev B', key: R.cutoffs[2].key });
   add('pickBaseline', 'gone', R.cutoffs.slice(0, 3), { name: 'Old' , key: 5 });
   add('pickBaseline', 'none', []);
+
+  // ---- dsvLog (windows of the synthetic 1,880-row Logbook keep the file small; the day check and the fix read it whole)
+  const LG = dsvLog(), D = L.deriveLog(LG.rows, { end: LG.end }), tab = Object.fromEntries(LG.lookup.map((t) => [t.type, t.category]));
+  const win = (a, i, j) => a.slice(i, j);
+  const slim = (a) => a.map(({ i, start, end, dur, day, type, platform, act, note }) => ({ i, start, end, dur, day, type, platform, act, note }));
+  const DT = slim(win(D, -80)), DW = slim(win(D, 600, 800));
+  add('deriveLog', 'tail', win(LG.rows, -60), { end: LG.end });
+  add('deriveLog', 'short', [{ start: tmin('2026-02-15 21:00') }, { start: tmin('2026-02-16 01:30') }], { end: tmin('2026-02-16 06:00') });
+  add('deriveLog', 'after', [{ start: 100 }, { start: 50 }], { end: 200 });
+  add('deriveLog', 'lastafter', [{ start: 100 }], { end: 50 });
+  add('deriveLog', 'empty', [], { end: 0 });
+  const DY = DT.map(({ i, day }) => ({ i, day }));
+  add('lastDays', 'tail', DY);
+  for (const n of [1, 3, 30, 0, -2, null]) add('lastDays', 'n' + n, DY, n);
+  add('lastDays', 'empty', []);
+  const RW = win(LG.rows, 0, 160), RE = { end: LG.rows[160].start }, RT = win(LG.rows, -120);
+  add('dayCheck', 'head', RW, RE);
+  add('dayCheck', 'tail', RT, { end: LG.end });
+  add('dayCheck', 'fixed', L.fixDays(RW, RE).rows, RE);
+  add('fixDays', 'head', RW, RE);
+  add('fixDays', 'tail', RT, { end: LG.end });
+  add('fixDays', 'gap', [{ start: tmin('2026-01-01 22:00'), type: 'WOW', note: 'x', endRef: 0 }, { start: tmin('2026-01-04 03:00'), endRef: 1 }], { end: tmin('2026-01-04 05:00') });
+  const tiny = [{ start: 0, endRef: 2 }, { start: 600 }, { start: 600 }, { start: 1500, endRef: 3 }];
+  add('dayCheck', 'tiny', tiny, { end: 3000 });
+  add('fixDays', 'tiny', tiny, { end: 3000 });
+  add('dayCheck', 'empty', [], { end: 0 });
+  add('breakdowns', 'tail', DT, tab);
+  add('breakdowns', 'window', DW, tab);
+  add('breakdowns', 'open', L.deriveLog([{ start: 0, type: 'Breakdown - Crane', platform: 'PB-01' }, { start: 60, type: 'WOW', platform: 'PB-01' }, { start: 120, type: 'Bell run', platform: 'PB-02' }], { end: 240 }), tab);
+  add('typePicker', 'lookup', LG.lookup);
+  add('typePicker', 'ref', [{ type: '#REF!', category: '' }, { type: 'x', category: 'Weather' }, { type: 'N/A #n/a', category: 'W' }, { category: 'W' }]);
+  add('typePicker', 'empty', []);
+  const regs = { sealines: ['SL-01', 'SL-02', 'SL-03', 'SL-04', 'SL-05'].map((id) => ({ id })), platforms: ['PB-01', 'PB-02', 'PB-03', 'PB-04', 'PB-05', 'PB-06'],
+    spools: [{ id: 'SP-04-01', sealine: 'SL-04' }, { id: 'SP-04-02', sealine: 'SL-04' }, { id: 'SP-02-02', sealine: 'SL-02' }] };
+  for (const sl of ['SL-04', '', 'SL-09', undefined]) add('pickLists', String(sl), regs, sl);
+  add('logToSchedule', 'tail', DT, tab, LG.acts);
+  add('logToSchedule', 'window', DW, tab);
+  add('logToSchedule', 'mixed', [{ i: 0, start: 0, end: 60, dur: 60, act: 7, type: 'Bell run' }, { i: 1, start: 60, end: 90, dur: 30, act: '7', type: 'Breakdown - ROV' }, { i: 2, start: 90, end: 90, dur: 0, act: '' },
+    { i: 3, start: 90, end: 200, dur: 110, act: 7, type: 'Breakdown - ROV' }, { i: 4, start: 200, end: 210, dur: 10, act: null }], tab, { 7: { plannedMin: 0 }, '8': 5 });
+  for (const k of ['type', 'platform', 'act', 'spool', 'nothing']) add('hoursBy', k, DT, k);
+  add('mapTypes', 'lookup', LG.lookup, CATEGORIES.map(([c]) => c));
+  add('mapTypes', 'partial', [...LG.lookup.slice(0, 5), { type: 'WOW', category: 'Typhoon', account: '' }, { type: 'X', category: 'Weather' }], ['Weather', 'Operational', 'Nope']);
+  const lean = D.map(({ i, start, end, type, note, platform }) => ({ i, start, end, type, note, platform }));
+  const greys = lean.filter((r, i) => r.type === 'Grey area' || i % 16 === 0);
+  add('greyArea', 'book', greys);
+  add('greyArea', 'noted', greys.map((r) => (r.type === 'Grey area' ? { ...r, note: r.note || 'noted' } : r)));
+  add('greyArea', 'noend', LG.rows.filter((r, i) => r.type === 'Grey area' || i % 16 === 0));
+  add('greyArea', 'typed', [{ start: 0, type: 'G', note: '  a ' }, { start: 30, type: 'G', end: 45, platform: 'PB-01', note: 5 }, { start: 90, type: 'G' }], { firstRow: 10, type: 'G' });
+  add('greyArea', 'nullopt', [], null);
+  const shares = Object.fromEntries(CATEGORIES);
+  add('charterTable', 'book', lean, { lookup: LG.lookup, rateDay: 48000, shares });
+  add('charterTable', 'window', DW, { lookup: LG.lookup, rateDay: 41000, shares: { Weather: 0.5 }, claimCats: ['Weather', 'Breakdown', 'Nope'] });
+  add('charterTable', 'missing', [{ i: 4, start: 0, end: 10, type: 'Unknown' }], { lookup: LG.lookup, rateDay: 1, shares });
+  add('charterTable', 'cross', [{ i: 0, start: tmin('2026-01-31 20:00'), end: tmin('2026-02-02 03:00'), type: 'WOW' }, { i: 1, start: tmin('2026-02-02 03:00'), end: tmin('2026-02-02 03:00'), type: 'Bell run' }],
+    { lookup: [...LG.lookup, { type: 'WOW', category: '7', account: 'Operator B' }], rateDay: 30000, shares: { 7: 0.25 } });
+  const tb = ADAPT.charterTable(D, { lookup: LG.lookup, rateDay: 48000, shares });
+  for (const [label, o] of [['book', { days: 114 }], ['opts', { days: 60, breakdownH: 12, perDays: 7, standbyDays: 3 }], ['nodays', {}]]) add('allowances', label, J({ ...tb, perDay: undefined }), o);
+  add('allowances', 'empty', { cat: {} }, { days: 30 });
+  for (const [label, o] of [['open', { onHire: tmin('2025-10-25 00:00') }], ['window', { onHire: tmin('2025-10-25 06:00'), offHire: tmin('2026-02-15 21:00') }], ['none', {}]]) add('charterPeriod', label, DT, o);
+  add('charterSheet', 'book', J({ ...tb, perDay: undefined }), { title: 'Charter summary · DSV Petrel', categories: CATEGORIES.map(([c]) => c) });
+  add('charterSheet', 'names', J({ ...tb, perDay: undefined }), { title: 'S', categories: ['Weather', 'Nope'], claimFrom: 'Contractor C', claimTo: 'Operator D' });
   return out;
 }
 
