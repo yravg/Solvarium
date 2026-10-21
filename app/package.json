@@ -105,6 +105,7 @@
     "test:xlg-dsvlog": "node scripts/test-xlg-dsvlog.mjs",
     "test:xlg-dsvregisters": "node scripts/test-xlg-dsvregisters.mjs",
     "test:xlg-dsvdash": "node scripts/test-xlg-dsvdash.mjs",
+    "test:xlg-rules": "node scripts/test-xlg-rules.mjs",
     "test:scenario-xlsx": "node scripts/test-scenario-xlsx.mjs",
     "test:xlsx-templates": "node scripts/test-xlsx-templates.mjs",
     "test:xlg-reports": "node scripts/test-xlg-reports.mjs",

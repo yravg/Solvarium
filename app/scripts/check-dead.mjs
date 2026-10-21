@@ -25,6 +25,8 @@ export const KEEP = {
   'src/analysis/xlg/dsvRegisters.js': 'XLG-20..59 DSV book core; pure model landed before its F118-F121 windows (test-xlg-dsv*)',
   'src/analysis/xlg/dsvRevisions.js': 'XLG-20..59 DSV book core; pure model landed before its F118-F121 windows (test-xlg-dsv*)',
   'src/analysis/xlg/dsvTime.js': 'XLG-20..59 DSV book core; pure model landed before its F118-F121 windows (test-xlg-dsv*)',
+  'src/analysis/xlg/rulesDemo.js': 'XLG-187..206 standards as Rules core; pure model landed before its F137-F139 windows (test-xlg-rules)',
+  'src/analysis/xlg/rulesStd.js': 'XLG-187..206 standards as Rules core; pure model landed before its F137-F139 windows (test-xlg-rules)',
   'src/io/xlsxCdBook.js': 'XLG-174 CD book import; pure reader landed before its Contract add-in screens (test-xlg-cd)',
   'src/agent/progressAttach.js': 'FEAT-12 progress return from the chat paperclip; hook point onAgAttach written down, not wired yet (test-progress-attach)',
   'src/i18n/fontFaces.eager.js': 'eager twin of fontFaces.lazy.js: perf.config.mjs aliases it in (single-file build, a loader not in lazyModules)',
