@@ -197,9 +197,12 @@ export function evalNtp({ sheet, cells, names, gantt }) {
       case 'EDATE': {
         const d = num(ev(arg(0))), m = num(ev(arg(1)));
         if (isErr(d)) return d; if (isErr(m)) return m;
-        if (d < 1) return E('#NUM!');
-        const iso = new Date((Math.floor(d) - 25569) * 86400000).toISOString().slice(0, 10);
-        return Math.round(Date.parse(edate(iso, Math.trunc(m)) + 'T00:00:00Z') / 86400000) + 25569;
+        if (!(d >= 1)) return E('#NUM!');
+        try { // a date outside 0000-9999 or a result before serial 1 is #NUM!, as in Excel
+          const iso = new Date((Math.floor(d) - 25569) * 86400000).toISOString().slice(0, 10);
+          const out = Math.round(Date.parse(edate(iso, Math.trunc(m)) + 'T00:00:00Z') / 86400000) + 25569;
+          return out < 1 ? E('#NUM!') : out;
+        } catch { return E('#NUM!'); }
       }
       case 'IFNA': { const v = ev(arg(0)); return isErr(v) && v.err === '#N/A' ? ev(arg(1)) : v; }
       case 'ADDRESS': {

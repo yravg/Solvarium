@@ -1,6 +1,6 @@
 //! The milestone (NTP) sheet's formulas, equal to `app/src/io/xlsxNtp.js` `evalNtp` (RS-XLG.3).
 //!
-//! A formula outside the covered set, or one in a cycle, keeps its cached value (`how: 'kept'`), exactly as the JS does.
+//! EDATE (RS-XLG.7) goes through [`crate::cd::edate`]. A formula outside the covered set, or one in a cycle, keeps its cached value (`how: 'kept'`), exactly as the JS does.
 
 use std::collections::{HashMap, HashSet};
 
@@ -701,6 +701,17 @@ impl Ctx<'_> {
                 } else {
                     Ok(v)
                 }
+            }
+            "EDATE" => {
+                let d = num(self.ev(arg(0))?);
+                let m = num(self.ev(arg(1))?);
+                let (d, m) = match (d, m) {
+                    (e @ V::E(_), _) | (_, e @ V::E(_)) => return Ok(e),
+                    (V::N(d), V::N(m)) => (d, m),
+                    _ => return Err(Stop::Unsupported),
+                };
+                // a date outside 0000-9999 or a result before serial 1 is #NUM!, as in Excel
+                Ok(crate::cd::edate_serial(d, m).map_or_else(|| err("#NUM!"), V::N))
             }
             "IFNA" => {
                 let v = self.ev(arg(0))?;
