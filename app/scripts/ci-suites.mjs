@@ -104,6 +104,7 @@ export const FAST = [
   'test:xlg-rules', // XLG-187..195, 204, 205 standards as Rules: library, merge, editor, tests, packs
   'test:xlg-std', // XLG-140..159 report standard cores
   'test:xlg-hlv', // XLG-60..79, 165, 166 HLV book cores
+  'test:xlg-plv', // XLG-80..99 PLV book cores
 ];
 
 const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs test-analysis-*.mjs) in the e2e job';
