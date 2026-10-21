@@ -7,14 +7,15 @@ import * as T from '../src/analysis/xlg/dsvTime.js';
 import * as G from '../src/analysis/xlg/dsvGantt.js';
 import * as V from '../src/analysis/xlg/dsvRevisions.js';
 import * as L from '../src/analysis/xlg/dsvLog.js';
+import * as RG from '../src/analysis/xlg/dsvRegisters.js';
 import { tmin } from '../src/analysis/xlg/dsvTime.js';
-import { dsvChain, chainSheet, dsvGanttSheets, CUTOFFS, SCROLL, CAMPAIGN_START, dsvLog, CATEGORIES } from './xlg-dsv-synth.mjs';
+import { dsvChain, chainSheet, dsvGanttSheets, CUTOFFS, SCROLL, CAMPAIGN_START, dsvLog, CATEGORIES, dsvSteps, dsvSpools, SPOOL_MENTIONS, PUNCH, CERTIFICATES, FRAGNET, dsvDeliverables } from './xlg-dsv-synth.mjs';
 
 const J = (x) => JSON.parse(JSON.stringify(x, (k, v) => (v instanceof Map ? [...v] : v instanceof Set ? [...v] : typeof v === 'function' ? undefined : v)) ?? 'null');
 function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
 
 // the JS side of a name: the module function, or an adapter that turns the JSON forms back into what the function takes
-const FN = { ...T, ...G, ...V, ...L };
+const FN = { ...T, ...G, ...V, ...L, ...RG };
 const cat = (tab) => (t) => (Object.hasOwn(tab, t) ? tab[t] : undefined);
 const ADAPT = {
   revDiff: (o) => V.revDiff({ ...o, waiting: o.waiting === undefined ? undefined : new Set(o.waiting) }),
@@ -234,6 +235,46 @@ function cases() {
   for (const [label, o] of [['open', { onHire: tmin('2025-10-25 00:00') }], ['window', { onHire: tmin('2025-10-25 06:00'), offHire: tmin('2026-02-15 21:00') }], ['none', {}]]) add('charterPeriod', label, DT, o);
   add('charterSheet', 'book', J({ ...tb, perDay: undefined }), { title: 'Charter summary · DSV Petrel', categories: CATEGORIES.map(([c]) => c) });
   add('charterSheet', 'names', J({ ...tb, perDay: undefined }), { title: 'S', categories: ['Weather', 'Nope'], claimFrom: 'Contractor C', claimTo: 'Operator D' });
+
+  // ---- dsvRegisters
+  const steps = dsvSteps(), spools = dsvSpools(steps);
+  add('spoolStatus', 'book', spools, steps);
+  add('spoolStatus', 'edges', [{ id: 'A', kind: 'removal' }, { id: 'B', kind: 'removal' }, { id: 'C' }, { id: 'D' }, { id: 'A', kind: 'new' }],
+    [{ spool: 'A', weight: 2, prog14: 100, aFinish: 50, sealine: 'SL-01', code: 'x1' }, { spool: 'A', weight: 1, prog14: 100, aFinish: null, code: 2 },
+      { spool: 'B', weight: 1, prog14: 30, fFinish: 70 }, { spool: 'C', weight: 0, prog14: 0 }, { spool: 'D', weight: 3, prog14: 99.96, fFinish: 9 }]);
+  for (const fl of ['18" SW 900#', '1500# RTJ', ' weld ', 'Existing', 'mech. conn.', 'MECH CONN', 'mechconn.', 'mech.  conn', '-', '', null, undefined, '2500#', '600# x 900#']) add('gasketOf', String(fl), fl);
+  add('gasketOf', 'rules', '1500# RTJ', [['15', 'A'], ['1500#', 'B']]);
+  add('gasketOf', 'norule', '1500# RTJ', []);
+  add('register', 'book', spools, steps);
+  add('register', 'rules', spools, steps, [['900#', 'R70']]);
+  add('register', 'styles', [{ id: 'X', sealine: 1, kind: 'new', side: 'export', fab: 'Closing spool' }, { id: 'Y', sealine: 1, kind: 'new', side: 'receiving', fab: 'gn' },
+    { id: 'Z', sealine: 2, kind: 'removal', fab: null }], []);
+  add('register', 'noside', [{ id: 'X', sealine: 'SL-01', kind: 'new' }], []);
+  add('tieInCounts', 'book', spools);
+  add('tieInCounts', 'rules', spools, [['900#', 'R70']]);
+  add('tieInCounts', 'custom', spools, [['900#', 'R72'], ['1500#', 'total']]);
+  for (const sp of spools.filter((x) => x.kind === 'removal')) add('removalLog', sp.id, sp);
+  add('removalLog', 'nan', { kind: 'removal', dry: 0, events: [{ at: 5, e: 'a' }, { e: 'b' }, { at: 1, e: 'c' }, { at: null, e: 'd' }, { at: 5, e: 'e' }] });
+  add('mergeVariants', 'book', SPOOL_MENTIONS, spools);
+  const sv = ['Spool 3', 'SP-03', 'spool #03 (CS)', '3 sp', '3spool', 'sp3spool', 'spool', 'CS spool 3', 'Spool 3 cs', 'Sp.3', '003', 'spool 3x', 'cs3', 'Sp_3 (cs)', 'Spool\t3', '3 sp spool'];
+  add('mergeVariants', 'names', sv.map((text, i) => ({ sealine: 'SL-04', text, rows: i, sheet: 'S' + (i % 3), register: i % 5 === 0 })), [{ id: 'SP-04-03', sealine: 'SL-04', kind: 'new', name: 'Spool 3' }, { id: 'SP-04-03b', sealine: 'SL-04', kind: 'new', name: 'spool 03' }]);
+  for (const sl of ['SL-01', 'SL-02', 'SL-03', 'SL-04', 'SL-05', 'SL-09']) add('spoolChain', sl, spools, sl);
+  add('spoolChain', 'loop', [{ id: 'SP-09-01', sealine: 'SL-09', kind: 'new', from: '09-02', to: '09-02' }, { id: 'SP-09-02', sealine: 'SL-09', kind: 'new', from: '09-01', to: '09-01' }], 'SL-09');
+  add('liftCheck', 'book', spools, { swl: 50 });
+  add('liftCheck', 'none', [{ kind: 'removal', dry: 3, id: 'R' }, { kind: 'new', id: 'N' }], { swl: 10 });
+  add('liftCheck', 'tie', [{ kind: 'new', dry: 4, id: 'A' }, { kind: 'new', dry: 4, id: 'B' }, { kind: 'new', dry: 0 }], { swl: 0 });
+  add('punchSummary', 'book', PUNCH, { dueBy: tmin('2026-02-22') });
+  add('punchSummary', 'nodue', PUNCH, {});
+  const p1 = PUNCH[0];
+  for (const [label, o] of [['ok', { evidence: 'survey 15-02.pdf', by: 'R-1', at: tmin('2026-02-15') }], ['noev', { evidence: '', by: 'R-1', at: 0 }], ['noname', { evidence: 'x', by: ' ', at: 0 }],
+    ['nodate', { evidence: 'x', by: 'R-1' }], ['numev', { evidence: 5, by: 'R-1', at: 1.5 }]]) add('closePunch', label, p1, o);
+  add('certificates', 'book', PUNCH, CERTIFICATES);
+  add('fragnet', 'book', FRAGNET, { predecessorFinish: FRAGNET.predecessorFinish });
+  add('fragnet', 'later', FRAGNET, { predecessorFinish: FRAGNET.predecessorFinish + 1440 });
+  add('fragnet', 'ss', { inLagH: 2, steps: [['a', 4], ['b', 3, 'SS'], ['c', 2], ['d', 1, 'SS'], ['e', 5]] }, { predecessorFinish: 600 });
+  add('fragnet', 'empty', { steps: [] }, { predecessorFinish: 0 });
+  add('deliverables', 'book', dsvDeliverables());
+  add('archiveSheet', 'name', 'DSV-Sch. 31-JAN');
   return out;
 }
 

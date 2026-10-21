@@ -23,24 +23,25 @@ fn day_of(t: f64) -> f64 {
     (t / MIN_DAY).floor() * MIN_DAY
 }
 
-/// A JS `Map` in insertion order (`set` on a known key keeps its place)
-struct OrdMap<T> {
-    keys: Vec<(String, Value)>,
-    vals: Vec<T>,
+/// A JS `Map` in insertion order (`set` on a known key keeps its place). ponytail: linear key lookup, add a `HashMap` index if a
+/// book ever holds thousands of distinct keys
+pub(crate) struct OrdMap<T> {
+    pub(crate) keys: Vec<(String, Value)>,
+    pub(crate) vals: Vec<T>,
 }
 
 impl<T> OrdMap<T> {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self {
             keys: Vec::new(),
             vals: Vec::new(),
         }
     }
-    fn find(&self, k: Option<&Value>) -> Option<usize> {
+    pub(crate) fn find(&self, k: Option<&Value>) -> Option<usize> {
         let kk = key(k);
         self.keys.iter().position(|(x, _)| *x == kk)
     }
-    fn set(&mut self, k: Option<&Value>, v: T) -> usize {
+    pub(crate) fn set(&mut self, k: Option<&Value>, v: T) -> usize {
         if let Some(i) = self.find(k) {
             if let Some(slot) = self.vals.get_mut(i) {
                 *slot = v;
