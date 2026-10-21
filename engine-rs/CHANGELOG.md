@@ -273,3 +273,8 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
   through `solvarium_airl::timsort`). 66 cases over 13 functions. All equal. Refused where the JS hangs or coerces: a sheet named with a
   day its month never has (`DSV-Sch. 31-Feb`: the JS `readCutoffs` loops forever, dsvRevisions.js:80), `decisions: null`, more than
   25,000,000 match cells.
+- RS-XLG.14 (2026-10-21): module `dsv_log` = `analysis/xlg/dsvLog.js` (`deriveLog`, `lastDays`, `dayCheck`, `fixDays`, `breakdowns`,
+  `typePicker`, `pickLists`, `logToSchedule`, `hoursBy`, `mapTypes`, `greyArea`, `charterTable`, `allowances`, `charterPeriod`,
+  `charterSheet`). Callbacks as data: `catOf` = a `{ type: category }` table, `hoursBy` key = a field name, `pickLists` takes the sealine
+  of `spools(sl)`, `charterTable` `perDay` = `[[month, rows], ...]`. 60 cases over 15 functions (4 refusals) on windows of the synthetic
+  1,880-row Logbook. All equal. Refused: a text where a number is read, an `endRef` that points to no row, more than 10,000,000 days.
