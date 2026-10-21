@@ -1,6 +1,9 @@
 // XLG-183..186 Exhibit C compliance (src/analysis/xlg/excChecks.js) on the synthetic PFDD pack (contractDemo.js): automatic checks C-01..C-15,
 // manual checks with evidence C-16..C-22, the submission calendar from EFFECTIVE DATE / NTP, the 60-day look-ahead in contract format. Board 65.
 import { PFDD } from '../src/analysis/xlg/contractDemo.js';
+import { unzipSync, strFromU8 } from 'fflate';
+import { writeXlsx } from '../src/analysis/quality/xlsx.js';
+import { lookAheadSheet } from '../src/workspace/logic/xlgContract.js';
 import { autoChecks, manualChecks, manualResult, attachEvidence, markPass, checkSummary, submissionCalendar, lookAhead } from '../src/analysis/xlg/excChecks.js';
 
 let pass = 0, fail = 0;
@@ -46,6 +49,9 @@ eq([la.from, la.to, la.rows.length, la.overdue], ['2026-09-14', '2026-11-12', 11
 eq(la.rows.map((r) => r.cat + ':' + r.status), ['a:completed', 'b:completed', 'c:completed', 'd:open', 'e:open', 'f:completed', 'g:overdue', 'h:open', 'i:overdue', 'i:open', 'j:open'], 'categories a-k with open / overdue / completed');
 eq([la.emptyCats, la.rows[6].remarks], [['k'], 'IF-08, 19, 27 open'], 'category k empty, remarks kept');
 ok(!la.rows.some((r) => r.activity === 'MDDR rev 4' || r.activity === 'Jacket PD-05 fabrication start'), 'finished non-early work and work after the window stay out');
+
+const sheet = strFromU8(unzipSync(writeXlsx([lookAheadSheet(la, 'PFDD 60-day look-ahead')]))['xl/worksheets/sheet1.xml']);
+ok(sheet.includes('<pageSetup paperSize="9" orientation="landscape"/>') && (sheet.match(/<row /g) || []).length === 4 + 11, 'look-ahead exports as one A4 landscape sheet: title, window, blank, header and 11 rows');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

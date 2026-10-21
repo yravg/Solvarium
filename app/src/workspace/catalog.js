@@ -974,6 +974,42 @@ export const CATALOG = [
   "cluster": "xlg-11"
  },
  {
+  "id": "F130",
+  "name": "Contract dates: CD register, NTP register and key dates, CD history, scope tree with struck items, CD terms beside the four bases",
+  "short": "Contract dates",
+  "category": "control",
+  "tier": 3,
+  "stories": 7,
+  "cluster": "xlg-13"
+ },
+ {
+  "id": "F131",
+  "name": "Time to CD: days left per open CD, forecast and float per schedule with the Driver picker, driving path with drag, interfaces",
+  "short": "Time to CD",
+  "category": "control",
+  "tier": 3,
+  "stories": 4,
+  "cluster": "xlg-13"
+ },
+ {
+  "id": "F132",
+  "name": "CD risk: P-dates and P(meet) per CD, LD exposure against the cap, dispute readings, EoT time bars, payment milestones",
+  "short": "CD risk",
+  "category": "risk",
+  "tier": 3,
+  "stories": 4,
+  "cluster": "xlg-13"
+ },
+ {
+  "id": "F133",
+  "name": "Exhibit C: automatic and manual compliance checks with evidence, submission calendar, 60-day look-ahead with A4 export",
+  "short": "Exhibit C",
+  "category": "control",
+  "tier": 3,
+  "stories": 4,
+  "cluster": "xlg-13"
+ },
+ {
   "id": "U01",
   "name": "Project Window: every feature in one categorised launcher",
   "short": "Project Window",

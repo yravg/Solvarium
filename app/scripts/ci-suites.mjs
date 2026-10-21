@@ -122,6 +122,7 @@ export const NOT_IN_CI = {
   'test:agent-dock-ui': UI, 'test:ws-c11-ui': UI, 'test:ws-c12-ui': UI, 'test:uia-ui': UI, 'test:ws-pls-ui': UI, 'test:ws-w1-ui': UI, 'test:ws-w2-ui': UI, 'test:ws-w3-ui': UI,
   'test:gantt-views-ui': UI,
   'test:xlg-ui': UI,
+  'test:xlg-contract-ui': UI,
   'test:fin-lev-ui': UI,
   'test:fin-rep-ui': UI,
   'test:varload-ui': UI + '; Playwright smoke, needs a served app (UI_URL)',

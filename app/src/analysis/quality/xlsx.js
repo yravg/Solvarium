@@ -6,7 +6,7 @@ const x = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '
 const col = n => { let s = ''; for (n++; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s; return s; };
 export const sheetName = s => String(s).replace(/[[\]:*?/\\]/g, ' ').slice(0, 31) || 'Sheet';
 
-/** sheets: [{ name, rows: [[cell…]…], fills?: { 'row,col': '#rrggbb' } }] → Uint8Array of an .xlsx workbook. fills (0-based row and column, the header is row 0) colour a cell: signal colours in a table export. */
+/** sheets: [{ name, rows: [[cell…]…], fills?: { 'row,col': '#rrggbb' }, page?: 'A4' (landscape print setup) }] → Uint8Array of an .xlsx workbook. fills (0-based row and column, the header is row 0) colour a cell: signal colours in a table export. */
 export function writeXlsx(sheets) {
   const names = [], fillColors = []; // distinct cell fills, in order of first use (xf k + 1 = fill k)
   const files = {
@@ -19,7 +19,7 @@ export function writeXlsx(sheets) {
     names.push(n);
     const sAt = (ri, ci) => { const f = sh.fills && sh.fills[ri + ',' + ci]; if (!f || !/^#[0-9a-fA-F]{6}$/.test(f)) return ''; const k = f.slice(1).toUpperCase(); let j = fillColors.indexOf(k); if (j < 0) { fillColors.push(k); j = fillColors.length - 1; } return ` s="${j + 1}"`; };
     const rows = sh.rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => v == null || v === '' ? (sAt(ri, ci) ? `<c r="${col(ci)}${ri + 1}"${sAt(ri, ci)}/>` : '') : typeof v === 'number' && isFinite(v) ? `<c r="${col(ci)}${ri + 1}"${sAt(ri, ci)}><v>${v}</v></c>` : `<c r="${col(ci)}${ri + 1}"${sAt(ri, ci)} t="inlineStr"><is><t>${x(v)}</t></is></c>`).join('')}</row>`).join('');
-    files[`xl/worksheets/sheet${i + 1}.xml`] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rows}</sheetData></worksheet>`;
+    files[`xl/worksheets/sheet${i + 1}.xml`] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rows}</sheetData>${sh.page === 'A4' ? '<pageSetup paperSize="9" orientation="landscape"/>' : ''}</worksheet>`;
   });
   if (fillColors.length) { // a styles part only when a cell is coloured: a workbook without fills is byte for byte what it was
     files['[Content_Types].xml'] = files['[Content_Types].xml'].replace('</Types>', '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>');

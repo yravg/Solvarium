@@ -31,6 +31,16 @@ export const RELEASES = [
     e('XLG-128', 'new', 'POB, actions and gates', 'POB against beds from a POB list without its name, passport or ID columns; the action register from the MOMs read; the MWS chain holds an install without its certificate.',
       s('F129', 'f129', 'POB, actions and gates window.')),
   ] },
+  { id: 'xlg-contract', date: '2026-10-21', title: 'Solvarium Contract: completion dates, time to CD, risk and Exhibit C', entries: [
+    e('XLG-167', 'new', 'Contract dates', 'The CD register of the contract: every CD with basis, required and stated date, delta, actual or driver forecast, LD reference and the milestones it maps to; the NTP register with the chain and the broken campaign interval, key dates, a dated and sourced CD history, the scope tree with struck items, and one CD as terms beside the four bases. Export to Excel.',
+      s('F130', 'f130', 'Contract dates window.', {})),
+    e('XLG-175', 'new', 'Time to CD', 'Days left to every open CD, time used against progress, countdown bands, the forecast and float of P6, Spider, Excel, AIRL and the open schedule with the Driver picker, the driving path into the CD with drag, and the interfaces that move a CD.',
+      s('F131', 'f131', 'Time to CD window.', {})),
+    e('XLG-179', 'new', 'CD risk, LDs and payments', 'P50, P80, P90 and the chance to meet each CD, LD exposure deterministic and at P80 against the cap with draft flags, a disputed term both ways with the amount at stake, EoT notice time bars and the payment milestones that move with the CDs.',
+      s('F132', 'f132', 'CD risk window.', {})),
+    e('XLG-183', 'new', 'Exhibit C compliance', 'Every Exhibit C requirement as one check with its clause: automatic checks on the schedule, manual checks that pass only with evidence, the submission calendar with late items in red, and the 60-day look-ahead with an A4 Excel export.',
+      s('F133', 'f133', 'Exhibit C window.', {})),
+  ] },
   { id: 'xlg', date: '2026-10-19', title: 'Excel Gantt Studio', entries: [
     e('XLG-1', 'new', 'Excel sync', 'Push a bar of the imported vessel workbook; the row ripples, standard-sequence breaks show as notes, and Save workbook writes it back with names and milestone sheets in step.',
       s('F114', 'f114', 'Excel sync window.')),
