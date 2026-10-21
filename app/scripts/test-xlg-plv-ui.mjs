@@ -72,6 +72,7 @@ try {
   ok(/S-03B metrology/.test(await p5.innerText(T('f125-heads'))), 'F125: the head proposes the S-03B metrology job');
   await p5.click(T('f125-propose'));
   ok(/Proposal sent/.test(await p5.innerText(T('f125-heads'))), 'F125: proposal sent, the DSV book is not edited');
+  ok(await p5.evaluate(() => (window.__wsApi.ext('F124').proposals || []).length === 1), 'F125: the proposal is kept on the PLV book');
   await shot(p5, 'f125-cross');
   await tab(p5, 'f125', 'handover');
   ok(/Handover certificate effective/.test(await p5.innerText(T('f125-cert'))), 'F125: handover certificate carries the open items');
