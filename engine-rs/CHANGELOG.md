@@ -249,3 +249,9 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
   JSON and error texts. `golden/xlg-cd.json` (`app/scripts/golden-xlg-cd.mjs`, synthetic PC-nn only): 58 edate, 41 cdFromNtp, 5 chain,
   10 timeToCd, 24 book cases (20 seeded books). All equal. edate now refuses a result outside 0000-9999; readCdBook lists a CD the rule
   engine refuses (a fractional constant) as an issue instead of failing the import. The workbook XML glue stays in JS.
+- RS-XLG.9 (2026-10-21): crate `solvarium-field` (field reports, rows 10-11, PRD `docs/plans/xlg-field.prd.md`): `util` = `analysis/xlg/fieldUtil.js`
+  (`dayNo`, `isoOf`, `clock`, `span`, `momentIso`, `atMoment`, `h2`, `r1`), `downtime` = `fieldDowntime.js` (`mapCause`, `downtimeEvents`,
+  `downtimeSummary`), `gates` = `fieldGates.js` (`mwsChain`, `passagePlans`, `handover`, `gateWarnings`, `lookahead`); `run(name, json)` calls
+  one by its JS name. `golden/xlg-field.json` (`app/scripts/golden-xlg-field.mjs`, synthetic vessels and platforms, seed 1011): 249 cases over
+  16 functions (9 refusals). All equal. Limit: two or more dates to sort where one is not text are refused (`Unsortable`). The readers, inbox,
+  review queue, DPR actuals, POB and action register stay in JS; no WASM export yet.
