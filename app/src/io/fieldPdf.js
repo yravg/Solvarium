@@ -1,0 +1,131 @@
+// XLG-105..108 PDFcraft extract (board 47): the PDF of a field report read in place. Trust boundary: an imported file. The size is checked
+// first (uploadGuard limit) and the header must be %PDF; the text and annotations come from pdf.js (unpdf, loaded only when a PDF is opened).
+// The PDF is never edited, flattened or re-saved, so its signatures stay valid.
+// probeLayer(bytes) -> 'text' | 'image' | 'mixed' | 'none' (fonts and image XObjects named in the file; ponytail: a font hidden inside an
+//   object stream reads as none, upgrade to a pdf.js operator list if that shows up).
+// readSignatures(bytes) -> { signatures: [{ field, name, when, intact, coversToEnd }], unchangedSinceLast }: every /ByteRange signature
+//   dictionary; `when` from /M with its UTC offset as signed ('2025-11-24T10:05+06:30'); `intact` = the SHA-256 of the signed byte ranges
+//   equals the CMS messageDigest. Integrity only: the signer's certificate chain is not checked.
+// readPdf(bytes) -> { pages: [{ words: [{ str, x, y }] }], comments: [{ page, author, text }] }
+// anchorMap(words, profile) -> { anchors, missing, columns, values }: pure, on positional words (x right, y up, PDF points).
+//   profile: { anchors: [label], right: { field: label }, table: { headers: [label], rows: [label] }, timelog: label }
+// crossCheck(pdfVals, twinVals) -> { equal, rounding, differ, total }; grade(field) -> 'A' | 'B' | 'C'
+// ocrPlan({ name, twin, pages: [{ ink, sigBoxes }], zones }) -> { mode, review, dropped, signatures }: the plan for an image-only scan
+//   (OCR itself is not built: every zone value goes to Review for a person to enter or confirm).
+import { MAX_UPLOAD_BYTES } from './uploadGuard.js';
+
+const u8of = (b) => (b instanceof Uint8Array ? b : new Uint8Array(b));
+function guard(bytes) {
+  const u8 = u8of(bytes);
+  if (u8.length > MAX_UPLOAD_BYTES) throw new Error('the PDF is larger than ' + Math.round(MAX_UPLOAD_BYTES / 1048576) + ' MB');
+  if (!(u8[0] === 0x25 && u8[1] === 0x50 && u8[2] === 0x44 && u8[3] === 0x46)) throw new Error('not a PDF file');
+  return u8;
+}
+const latin1 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return s; };
+
+export function probeLayer(bytes) {
+  const raw = latin1(guard(bytes)), font = /\/Font\b/.test(raw), img = /\/Subtype\s*\/Image\b/.test(raw);
+  return font && img ? 'mixed' : font ? 'text' : img ? 'image' : 'none';
+}
+
+const MD_OID = [0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x09, 0x04];
+function messageDigest(der) {
+  for (let i = 0; i + MD_OID.length + 36 <= der.length; i++) {
+    if (!MD_OID.every((b, k) => der[i + k] === b)) continue;
+    const j = i + MD_OID.length; // SET { OCTET STRING (32) }
+    if (der[j] === 0x31 && der[j + 2] === 0x04 && der[j + 3] === 0x20) return der.subarray(j + 4, j + 36);
+  }
+  return null;
+}
+const pdfDate = (s) => { const m = /D:(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(?:\d{2})?(?:([+-])(\d{2})'?(\d{2})'?|Z)?/.exec(s || ''); return m ? `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}${m[6] ? m[6] + m[7] + ':' + m[8] : 'Z'}` : null; };
+const pdfStr = (s) => (s == null ? '' : s.replace(/\\([()\\])/g, '$1'));
+
+export async function readSignatures(bytes) {
+  const u8 = guard(bytes), raw = latin1(u8), out = [], re = /\/ByteRange\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]/g;
+  for (let m; (m = re.exec(raw));) {
+    const [a, b, c, d] = m.slice(1, 5).map(Number);
+    if (a !== 0 || b > c || c + d > u8.length) { out.push({ field: 'Signature' + (out.length + 1), name: '', when: null, intact: false, coversToEnd: false }); continue; }
+    const start = raw.lastIndexOf('<<', m.index), end = raw.indexOf('>>', Math.max(c, m.index));
+    const dict = raw.slice(start, end < 0 ? raw.length : end);
+    const hex = raw.slice(b + 1, c - 1).replace(/[^0-9a-f]/gi, ''), der = new Uint8Array(hex.length >> 1);
+    for (let i = 0; i < der.length; i++) der[i] = parseInt(hex.substr(i * 2, 2), 16);
+    const signed = new Uint8Array(b + d); signed.set(u8.subarray(0, b)); signed.set(u8.subarray(c, c + d), b);
+    const want = messageDigest(der), got = new Uint8Array(await crypto.subtle.digest('SHA-256', signed));
+    out.push({ field: 'Signature' + (out.length + 1), name: pdfStr((/\/Name\s*\(((?:\\.|[^\\)])*)\)/.exec(dict) || [])[1]),
+      when: pdfDate((/\/M\s*\(([^)]*)\)/.exec(dict) || [])[1]), intact: !!want && want.every((x, i) => x === got[i]), coversToEnd: c + d === u8.length });
+  }
+  return { signatures: out, unchangedSinceLast: out.length > 0 && out[out.length - 1].coversToEnd };
+}
+
+export async function readPdf(bytes, { maxPages = 60 } = {}) {
+  const u8 = guard(bytes);
+  const { getDocumentProxy } = await import('unpdf');
+  const doc = await getDocumentProxy(new Uint8Array(u8)), pages = [], comments = [];
+  for (let n = 1; n <= Math.min(doc.numPages, maxPages); n++) {
+    const p = await doc.getPage(n), tc = await p.getTextContent();
+    pages.push({ words: tc.items.filter(i => i.str && i.str.trim()).map(i => ({ str: i.str.trim(), x: Math.round(i.transform[4]), y: Math.round(i.transform[5]) })) });
+    for (const a of await p.getAnnotations()) if (a.subtype === 'Text' || a.subtype === 'FreeText') comments.push({ page: n, author: (a.titleObj && a.titleObj.str) || '', text: (a.contentsObj && a.contentsObj.str) || '' });
+  }
+  return { pages, comments, numPages: doc.numPages };
+}
+
+const norm = (s) => String(s).trim().toUpperCase().replace(/\s+/g, ' ');
+const sameLine = (a, b) => Math.abs(a.y - b.y) <= 3;
+export function anchorMap(words, profile) {
+  const find = (label) => words.find(w => norm(w.str) === norm(label)) || null;
+  const anchors = [], missing = [];
+  for (const l of profile.anchors || []) { const w = find(l); if (w) anchors.push({ label: l, x: w.x, y: w.y }); else missing.push(l); }
+  const values = {};
+  for (const [field, label] of Object.entries(profile.right || {})) {
+    const w = find(label);
+    const v = w && words.filter(o => o !== w && sameLine(o, w) && o.x > w.x).sort((p, q) => p.x - q.x)[0];
+    values[field] = v ? v.str : null;
+  }
+  const columns = {};
+  if (profile.table) {
+    const heads = profile.table.headers.map(h => ({ h, w: find(h) })).filter(c => c.w);
+    for (const c of heads) columns[c.h] = c.w.x;
+    for (const r of profile.table.rows) {
+      const lab = find(r); if (!lab) continue;
+      const cells = words.filter(o => o !== lab && sameLine(o, lab) && o.x > lab.x);
+      values[r] = heads.map(c => { const hit = cells.filter(o => Math.abs(o.x - c.w.x) < 40).sort((p, q) => Math.abs(p.x - c.w.x) - Math.abs(q.x - c.w.x))[0]; return hit ? hit.str : null; });
+    }
+  }
+  if (profile.timelog) {
+    const t = find(profile.timelog), rows = [];
+    if (t) {
+      const below = words.filter(o => o.y < t.y && /^\d{2}:\d{2}$/.test(o.str)).sort((p, q) => q.y - p.y || p.x - q.x);
+      const lines = []; for (const w of below) { const l = lines.find(L => sameLine(L[0], w)); if (l) l.push(w); else lines.push([w]); }
+      for (const l of lines) if (l.length >= 2) rows.push({ from: l[0].str, to: l[1].str, text: words.filter(o => sameLine(o, l[0]) && o.x > l[1].x && !/^\d+(\.\d+)?$/.test(o.str)).map(o => o.str).join(' ') });
+    }
+    values.timelog = rows;
+  }
+  return { anchors, missing, columns, values };
+}
+
+const num = (v) => { const s = String(v == null ? '' : v).replace(/,/g, '').trim(); return s !== '' && isFinite(+s) ? +s : null; };
+export function crossCheck(pdfVals, twinVals) {
+  let equal = 0, rounding = 0, differ = 0;
+  for (const k of Object.keys(twinVals)) {
+    const a = pdfVals[k], b = twinVals[k], na = num(a), nb = num(b);
+    if (na != null && nb != null) {
+      if (na === nb) equal++;
+      else { const dp = (String(a).split('.')[1] || '').length; if (Math.round(nb * 10 ** dp) / 10 ** dp === na) rounding++; else differ++; }
+    } else if (norm(a ?? '') === norm(b ?? '')) equal++; else differ++;
+  }
+  return { equal, rounding, differ, total: Object.keys(twinVals).length };
+}
+/** A automatic; B automatic and a person confirms (format drift, rounding against the twin, read from text only); C OCR or manual */
+export function grade({ source, drift, rounding }) {
+  if (source === 'ocr' || source === 'manual') return 'C';
+  return drift || rounding || source === 'file name' ? 'B' : 'A';
+}
+
+export function ocrPlan({ name, twin, pages = [], zones = [] }) {
+  if (twin) return { mode: 'twin', review: [], dropped: 0, signatures: 0 };
+  const dropped = pages.filter(p => p.ink < 0.002).length, signatures = pages.reduce((s, p) => s + (p.sigBoxes || 0), 0);
+  const review = zones.map(z => ({ field: z.field || z, page: z.page || null, value: null, source: 'ocr', needsConfirmation: true }));
+  const coa = /\b(C\d{4,5})\b/.exec(name);
+  if (/coa/i.test(name) && coa) review.push({ field: 'CoA number', value: coa[1], source: 'file name', needsConfirmation: true });
+  return { mode: zones.length ? 'ocr' : 'name', review, dropped, signatures };
+}
