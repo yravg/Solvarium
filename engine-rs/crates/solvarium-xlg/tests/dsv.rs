@@ -110,5 +110,22 @@ fn refusals() {
         )
         .contains("locale")
     );
+    // bookHealth: a text cacheRows (JS concatenates it), a fractional maxCells, a row that is no list under the activity header
+    let book = r#"{"sheets":[],"names":[],"links":[],"pivots":[{"cacheRows":"3"}],"charts":[]}"#;
+    assert!(err("bookHealth", &format!("[{book},{{}}]")).contains("cacheRows"));
+    assert!(
+        err(
+            "reportSheet",
+            r#"[[{"cells":["a"],"count":1}],{},{"maxCells":1.5}]"#
+        )
+        .contains("maxCells")
+    );
+    assert!(
+        err(
+            "readTemplate",
+            r#"[{"sheets":[{"name":"DSV-Sch. 01-Mar","rows":[["Task","Progress"],null]}]}]"#
+        )
+        .contains("row")
+    );
     assert!(solvarium_xlg::dsv("noSuchCore", &Value::Null).is_none());
 }
