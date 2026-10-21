@@ -46,6 +46,7 @@ jobs:
       - run: npm run test:xlg-tracks
       - run: npm run test:xlg-cd
       - run: npm run test:xlg-field
+      - run: npm run test:xlg-dsvgantt
       - run: npm run test:scenario-xlsx
       - run: npm run test:progress
       - run: npm run test:projects
