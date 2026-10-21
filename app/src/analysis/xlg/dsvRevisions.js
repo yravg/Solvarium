@@ -30,6 +30,7 @@
 import { decodeRows } from './dsvGantt.js';
 import { MIN_DAY } from './dsvTime.js';
 
+const MAX_DAY = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
 export function parseSheetName(name) {
@@ -38,7 +39,7 @@ export function parseSheetName(name) {
   const m = /^DSV-Sch\.?\s*\(?\s*(\d{1,2})[-\s]?([A-Za-z]{3})[A-Za-z]*\s*\)?$/i.exec(s);
   if (!m) return null;
   const mon = MONTHS.indexOf(m[2].toLowerCase()) + 1;
-  return mon && +m[1] >= 1 && +m[1] <= 31 ? { day: +m[1], mon } : null;
+  return mon && +m[1] >= 1 && +m[1] <= MAX_DAY[mon - 1] ? { day: +m[1], mon } : null; // 31-Feb is no cut-off (29-Feb waits for a leap year)
 }
 export function fileStamp(name) {
   const m = /_(\d{2})(\d{2})(\d{2})(?:_(\d{2})(\d{2}))?(?=[^\d]|$)/.exec(String(name));
