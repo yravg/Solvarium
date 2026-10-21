@@ -57,18 +57,19 @@ ok(grade({ source: 'ocr' }) === 'C' && grade({ source: 'file name' }) === 'B', '
 
 // --- XLG-107 signatures and comments
 const dpr073 = await pdf({ pages: [{ words: [['DAILY PROGRESS REPORT', 50, 800]] }], signatures: [
-  { name: 'Planner, Contractor A', when: '2025-12-15T10:05+06:30' }, { name: 'OCM, Contractor A', when: '2025-12-15T13:22+08:00' }, { name: 'CSR, Operator B', when: '2025-12-16T09:41+07:00' }] });
+  { name: 'Zed Quorra', when: '2025-12-15T10:05+06:30' }, { name: 'Yvo Pell', when: '2025-12-15T13:22+08:00' }, { name: 'Uma Rask', when: '2025-12-16T09:41+07:00' }] });
 const S = await readSignatures(dpr073);
 ok(S.signatures.length === 3 && S.signatures.every(s => s.intact) && S.unchangedSinceLast, 'DPR-073 (no suffix) shows 3 valid signatures, unchanged since the last');
-ok(S.signatures.map(s => s.field + ' ' + s.name + ' ' + s.when).join('; ') === 'Signature1 Planner, Contractor A 2025-12-15T10:05+06:30; Signature2 OCM, Contractor A 2025-12-15T13:22+08:00; Signature3 CSR, Operator B 2025-12-16T09:41+07:00', 'signer and signing time with the UTC offset as signed');
+ok(S.signatures.map(s => s.field + ' ' + s.when).join('; ') === 'Signature1 2025-12-15T10:05+06:30; Signature2 2025-12-15T13:22+08:00; Signature3 2025-12-16T09:41+07:00', 'signing time with the UTC offset as signed');
+ok(!/Zed Quorra|Yvo Pell|Uma Rask/.test(JSON.stringify(S)), 'the signer name (a person) is never read');
 const bad = new Uint8Array(dpr073); bad[40] ^= 1;
 const S2 = await readSignatures(bad);
 ok(S2.signatures.every(s => !s.intact), 'a changed byte inside the signed ranges breaks every signature');
 const S3 = await readSignatures(new Uint8Array([...dpr073, ...new TextEncoder().encode('\n% added later\n')]));
 ok(S3.signatures.every(s => s.intact) && !S3.unchangedSinceLast, 'bytes added after the last signature: still intact, not unchanged since the last');
-const dpr001 = await pdf({ pages: [{ words: [['DAILY PROGRESS REPORT', 50, 800]], annots: Array.from({ length: 4 }, (_, i) => ({ author: 'Operator B', text: 'Comment ' + (i + 1) })) }, { words: [['page 2', 50, 800]], annots: [{ author: 'Operator B', text: 'Hs at 1800 reads 1.4 m' }, { author: 'CSR', text: 'Check joint count' }] }] });
+const dpr001 = await pdf({ pages: [{ words: [['DAILY PROGRESS REPORT', 50, 800]], annots: Array.from({ length: 4 }, (_, i) => ({ author: 'Zed Quorra', text: 'Comment ' + (i + 1) })) }, { words: [['page 2', 50, 800]], annots: [{ author: 'Yvo Pell', text: 'Hs at 1800 reads 1.4 m' }, { author: 'Uma Rask', text: 'Check joint count' }] }] });
 const C = (await readPdf(dpr001)).comments;
-ok(C.length === 6 && C[4].page === 2 && C[4].text === 'Hs at 1800 reads 1.4 m' && C[4].author === 'Operator B', 'DPR-001_Comment shows 6 comments with page and author');
+ok(C.length === 6 && C[4].page === 2 && C[4].text === 'Hs at 1800 reads 1.4 m' && !/Zed Quorra|Yvo Pell|Uma Rask/.test(JSON.stringify(C)), 'DPR-001_Comment shows 6 comments with page; the author name is never read');
 
 // --- XLG-108 layers and OCR plan
 const scan = await pdf({ pages: [{ image: true }] }), mixed = await pdf({ pages: [{ image: true, words: [['RFI', 50, 800]] }] });

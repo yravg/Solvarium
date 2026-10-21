@@ -3,10 +3,11 @@
 // The PDF is never edited, flattened or re-saved, so its signatures stay valid.
 // probeLayer(bytes) -> 'text' | 'image' | 'mixed' | 'none' (fonts and image XObjects named in the file; ponytail: a font hidden inside an
 //   object stream reads as none, upgrade to a pdf.js operator list if that shows up).
-// readSignatures(bytes) -> { signatures: [{ field, name, when, intact, coversToEnd }], unchangedSinceLast }: every /ByteRange signature
+// readSignatures(bytes) -> { signatures: [{ field, when, intact, coversToEnd }], unchangedSinceLast }: every /ByteRange signature
 //   dictionary; `when` from /M with its UTC offset as signed ('2025-11-24T10:05+06:30'); `intact` = the SHA-256 of the signed byte ranges
 //   equals the CMS messageDigest. Integrity only: the signer's certificate chain is not checked.
-// readPdf(bytes) -> { pages: [{ words: [{ str, x, y }] }], comments: [{ page, author, text }] }
+// readPdf(bytes) -> { pages: [{ words: [{ str, x, y }] }], comments: [{ page, text }] }
+//   The signer /Name and the comment author are person names: never read.
 // anchorMap(words, profile) -> { anchors, missing, columns, values }: pure, on positional words (x right, y up, PDF points).
 //   profile: { anchors: [label], right: { field: label }, table: { headers: [label], rows: [label] }, timelog: label }
 // crossCheck(pdfVals, twinVals) -> { equal, rounding, differ, total }; grade(field) -> 'A' | 'B' | 'C'
@@ -38,20 +39,19 @@ function messageDigest(der) {
   return null;
 }
 const pdfDate = (s) => { const m = /D:(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(?:\d{2})?(?:([+-])(\d{2})'?(\d{2})'?|Z)?/.exec(s || ''); return m ? `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}${m[6] ? m[6] + m[7] + ':' + m[8] : 'Z'}` : null; };
-const pdfStr = (s) => (s == null ? '' : s.replace(/\\([()\\])/g, '$1'));
 
 export async function readSignatures(bytes) {
   const u8 = guard(bytes), raw = latin1(u8), out = [], re = /\/ByteRange\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]/g;
   for (let m; (m = re.exec(raw));) {
     const [a, b, c, d] = m.slice(1, 5).map(Number);
-    if (a !== 0 || b > c || c + d > u8.length) { out.push({ field: 'Signature' + (out.length + 1), name: '', when: null, intact: false, coversToEnd: false }); continue; }
+    if (a !== 0 || b > c || c + d > u8.length) { out.push({ field: 'Signature' + (out.length + 1), when: null, intact: false, coversToEnd: false }); continue; }
     const start = raw.lastIndexOf('<<', m.index), end = raw.indexOf('>>', Math.max(c, m.index));
     const dict = raw.slice(start, end < 0 ? raw.length : end);
     const hex = raw.slice(b + 1, c - 1).replace(/[^0-9a-f]/gi, ''), der = new Uint8Array(hex.length >> 1);
     for (let i = 0; i < der.length; i++) der[i] = parseInt(hex.substr(i * 2, 2), 16);
     const signed = new Uint8Array(b + d); signed.set(u8.subarray(0, b)); signed.set(u8.subarray(c, c + d), b);
     const want = messageDigest(der), got = new Uint8Array(await crypto.subtle.digest('SHA-256', signed));
-    out.push({ field: 'Signature' + (out.length + 1), name: pdfStr((/\/Name\s*\(((?:\\.|[^\\)])*)\)/.exec(dict) || [])[1]),
+    out.push({ field: 'Signature' + (out.length + 1),
       when: pdfDate((/\/M\s*\(([^)]*)\)/.exec(dict) || [])[1]), intact: !!want && want.every((x, i) => x === got[i]), coversToEnd: c + d === u8.length });
   }
   return { signatures: out, unchangedSinceLast: out.length > 0 && out[out.length - 1].coversToEnd };
@@ -64,7 +64,7 @@ export async function readPdf(bytes, { maxPages = 60 } = {}) {
   for (let n = 1; n <= Math.min(doc.numPages, maxPages); n++) {
     const p = await doc.getPage(n), tc = await p.getTextContent();
     pages.push({ words: tc.items.filter(i => i.str && i.str.trim()).map(i => ({ str: i.str.trim(), x: Math.round(i.transform[4]), y: Math.round(i.transform[5]) })) });
-    for (const a of await p.getAnnotations()) if (a.subtype === 'Text' || a.subtype === 'FreeText') comments.push({ page: n, author: (a.titleObj && a.titleObj.str) || '', text: (a.contentsObj && a.contentsObj.str) || '' });
+    for (const a of await p.getAnnotations()) if (a.subtype === 'Text' || a.subtype === 'FreeText') comments.push({ page: n, text: (a.contentsObj && a.contentsObj.str) || '' });
   }
   return { pages, comments, numPages: doc.numPages };
 }

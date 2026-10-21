@@ -1,8 +1,8 @@
 // XLG-114..117 WordCraft MOM extract (board 49). Trust boundary: an imported .docx. The size is checked first (uploadGuard limit), the
 // file must be a zip, and only word/document.xml and word/comments.xml are inflated, through safeUnzip.
 // readDocx(bytes) -> { blocks: [{ kind: 'p', text, before, changes, comments } | { kind: 'table', rows: [[text]] }], comments: { id: text } }
-//   text = the current text (insertions in, deletions out); before = the text before the tracked changes; changes = [{ from, to, label,
-//   author }] (a deletion followed by an insertion); comments = ids of the comments anchored in the paragraph.
+//   text = the current text (insertions in, deletions out); before = the text before the tracked changes; changes = [{ from, to, label }] (a deletion followed by an insertion; the w:author
+//   person name is never read); comments = ids of the comments anchored in the paragraph.
 // momFromDocx(doc) -> { no, rev, date, from, to, venue, attendees, parties, items, actions, changes }: pure, on the blocks.
 //   Attendees keep company and role only; a name column is never read (fieldPob isIdentity). Headings map to the 9 standard items by
 //   their variant wording; an item no heading maps to is 'missing'. Tables are read by their header row.
@@ -21,10 +21,10 @@ function paragraph(px) {
   const changes = [], comments = [...px.matchAll(/<w:commentRangeStart w:id="(\d+)"/g)].map(m => m[1]);
   let pendingDel = null;
   for (const m of px.matchAll(/<w:(del|ins)\b([^>]*)>([\s\S]*?)<\/w:\1>|<w:r\b[^>]*>([\s\S]*?)<\/w:r>/g)) {
-    if (m[1] === 'del') { const t = runs(m[3], 'delText'); before += t; pendingDel = { from: t, author: (/w:author="([^"]*)"/.exec(m[2]) || [])[1] || '', at: text.length }; continue; }
+    if (m[1] === 'del') { const t = runs(m[3], 'delText'); before += t; pendingDel = { from: t, at: text.length }; continue; }
     if (m[1] === 'ins') {
       const t = runs(m[3], 't');
-      if (pendingDel) { const seg = text.slice(0, pendingDel.at).split(/[;(,]/).pop().trim(); changes.push({ from: pendingDel.from, to: t, label: seg.split(/\s+/)[0] || '', author: pendingDel.author }); pendingDel = null; }
+      if (pendingDel) { const seg = text.slice(0, pendingDel.at).split(/[;(,]/).pop().trim(); changes.push({ from: pendingDel.from, to: t, label: seg.split(/\s+/)[0] || '' }); pendingDel = null; }
       text += t; continue;
     }
     const t = runs(m[4], 't'); text += t; before += t; pendingDel = null;
