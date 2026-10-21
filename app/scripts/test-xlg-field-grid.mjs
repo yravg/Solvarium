@@ -31,7 +31,7 @@ function dprSheet(day, v, { prevCol, nameNo }) {
   put(q + 6, 'B', 'GRAND TOTAL'); put(q + 6, t[0], { f: `SUM(${t[0]}${q + 2}:${t[0]}${q + 5})`, v: day === 52 ? 2.0 : today });
   if (prevCol) put(q + 6, t[1], day === 52 ? 224.0 : accumTo(day - 1));
   put(q + 6, t[2], day === 52 ? 226.5 : accumTo(day));
-  put(q + 64, 'B', 'GRAND-TOTAL POB'); put(q + 64, 'I', 236); put(q + 92, 'B', 'PREPARED BY'); put(q + 92, v, 'Planner, Contractor A');
+  put(q + 64, 'B', 'GRAND-TOTAL POB'); put(q + 64, 'I', 236); put(q + 92, 'B', 'PREPARED BY'); put(q + 92, v, 'Zed Quorra'); // a synthetic person name: must never come out
   return { cells: c, sect: p };
 }
 const book = (day, v, opt) => { const s = dprSheet(day, v, opt); return { sect: s.sect, bytes: xlsx([{ name: 'DPR', cells: s.cells }, { name: 'KES-10.02', hidden: true, cells: { B2: PLANT[0], C2: PLANT[1] } }]) }; };
@@ -51,6 +51,7 @@ ok(P[0].m.profile === 'DSV-0' && P.slice(1).every(f => f.m.profile === 'DSV-1') 
 const d12 = K[11], d52 = K[51];
 ok(d12.sect === 171 && d52.sect === 208 && d12.m.fields.joints === 58 && d52.m.fields.joints === 58 && d12.m.fields.length === 707.6 && d52.m.fields.jointsToDate === 1012, 'DPR-012 and DPR-052 extract the same fields although 03.1 moved from row 171 to 208');
 ok(JSON.stringify(Object.keys(d12.m.fields)) === JSON.stringify(Object.keys(d52.m.fields)) && d52.m.fields.no === 'OPB-CA-PFBB-PL-DPR-052' && d52.m.fields.pob === 236, 'same field set, header and POB by their anchors');
+ok([...K, ...A, ...P].every(f => !JSON.stringify(f.m).includes('Zed Quorra')), 'the PREPARED BY name is never read from any of the 318 workbooks');
 ok(d52.m.totals.today.f && d52.m.totals.today.value === 2 && d52.m.missingCache.length === 0, 'a formula cell keeps its formula and its cached value; 0 cells without a cache');
 const nc = mapTemplate(openWorkbook(xlsx([{ name: 'DPR', cells: { B3: 'FILE NO.', F3: { f: 'A1', v: null } } }])), { id: 'x', anchorCols: ['B'], fields: [{ field: 'no', anchor: 'FILE NO.', col: 'F' }] });
 ok(nc.missingCache.join() === 'F3' && nc.fields.no === null, 'a formula saved without its cached value is warned (F3)');
