@@ -1010,6 +1010,24 @@ export const CATALOG = [
   "cluster": "xlg-13"
  },
  {
+  "id": "F134",
+  "name": "Report standards: DPR core, DSV / HLV / PLV blocks, MOM and POB, file naming and revisions",
+  "short": "Report standards",
+  "category": "control",
+  "tier": 3,
+  "stories": 19,
+  "cluster": "xlg-12"
+ },
+ {
+  "id": "F135",
+  "name": "New book: project, vessels with their profile and the R0 file names",
+  "short": "New book",
+  "category": "control",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "xlg-12"
+ },
+ {
   "id": "U01",
   "name": "Project Window: every feature in one categorised launcher",
   "short": "Project Window",
