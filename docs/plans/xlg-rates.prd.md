@@ -87,10 +87,10 @@ Rust: every pure core is ported to `engine-rs/crates/solvarium-xlg` with golden 
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-207 | Vessel profile library and profile record E.1 with versions frozen per tender (F-RATE-01, 37) | the library lists 6 vessels / 41 curves, PLB Kestrel v3 reads frozen for T-07, and an import of new actuals writes v4 while T-07 still cites v3 |
-| XLG-208 | Rate curve record E.2 with basis, unit, normalisers and source trace (F-RATE-02, 42) | R-K02 reads calendar day, jts/day, full days only, n 47, P10 24 / P50 46 / P90 70, ×1.9, and its trace opens the DPR rows it came from |
-| XLG-209 | Activity-type taxonomy per vessel type with the free-text mapping (F-RATE-03) | 6,412 DPR lines map to the PLV types, 38 below confidence 0.80 sit in the confirm list, and a confirmed mapping is reused on the next import |
-| XLG-210 | Synthetic export and the personal-data filter (F-RATE-41, 44) | the export replaces vessel, project, line and file names (PLV-01, PKG-A, LINE-1..4, SRC-nnn), and the library holds zero POB, diver or signature names |
+| XLG-207 | Vessel profile library and profile record E.1 with versions frozen per tender (F-RATE-01, 37) | the library lists 6 vessels / 41 curves, PLB Kestrel v3 reads frozen for T-07, and an import of new actuals writes v4 while T-07 still cites v3 (built 22e769fc, 5711ea39) |
+| XLG-208 | Rate curve record E.2 with basis, unit, normalisers and source trace (F-RATE-02, 42) | R-K02 reads calendar day, jts/day, full days only, n 47, P10 24 / P50 46 / P90 70, ×1.9, and its trace opens the DPR rows it came from (built 22e769fc, 5711ea39) |
+| XLG-209 | Activity-type taxonomy per vessel type with the free-text mapping (F-RATE-03) | 6,412 DPR lines map to the PLV types, 38 below confidence 0.80 sit in the confirm list, and a confirmed mapping is reused on the next import (built 22e769fc, 5711ea39) |
+| XLG-210 | Synthetic export and the personal-data filter (F-RATE-41, 44) | the export replaces vessel, project, line and file names (PLV-01, PKG-A, LINE-1..4, SRC-nnn), and the library holds zero POB, diver or signature names (built 22e769fc, 5711ea39) |
 
 **Board 72 Rates from field reports** (`RateImport.dc.html`). Must show:
 - The report folder as read: per source the files, the template detected, the method (cell reads, PDF text, OCR, Word tables) and the rows made
@@ -102,10 +102,10 @@ Rust: every pure core is ported to `engine-rs/crates/solvarium-xlg` with golden 
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-211 | Template detection per DPR layout and the one-per-day rule (F-RATE-04, 07) | the Package 3 folder detects T1, T2, T3 and T5, the 211 Heron C2 files give 157 report days, and the 54 skipped copies (31 old/, 23 duplicates) are listed |
-| XLG-212 | PDF text with an OCR queue for image-only PDFs, and Word close-out tables (F-RATE-05, 06) | DSV Shearwater shows 1 text PDF read and 378 queued, OCR values arrive as confirm fields, and DOC-CO-01 tables 4.2 / 4.5 / 9.1 make 4 + 4 + 30 rows |
-| XLG-213 | Data checks with severity and action, unit and joint-length check (F-RATE-08, 43) | the 9 checks list 2 high / 4 medium / 3 low, a high check blocks its curve until accepted, and L3-14 shows 5.103 km from 412 joints × 12.387 m beside the DPR 5.120 |
-| XLG-214 | Minutes, not rounded hours, and cell remarks in the project store (F-RATE-09, 10) | an 11-minute pad change stays 11 min (not 1 h), DPR-153 keeps 325 production min, and its remark shows author and date to every user of the project |
+| XLG-211 | Template detection per DPR layout and the one-per-day rule (F-RATE-04, 07) | the Package 3 folder detects T1, T2, T3 and T5, the 211 Heron C2 files give 157 report days, and the 54 skipped copies (31 old/, 23 duplicates) are listed (built 22e769fc, 5711ea39) |
+| XLG-212 | PDF text with an OCR queue for image-only PDFs, and Word close-out tables (F-RATE-05, 06) | DSV Shearwater shows 1 text PDF read and 378 queued, OCR values arrive as confirm fields, and DOC-CO-01 tables 4.2 / 4.5 / 9.1 make 4 + 4 + 30 rows (built 22e769fc, 5711ea39) |
+| XLG-213 | Data checks with severity and action, unit and joint-length check (F-RATE-08, 43) | the 9 checks list 2 high / 4 medium / 3 low, a high check blocks its curve until accepted, and L3-14 shows 5.103 km from 412 joints × 12.387 m beside the DPR 5.120 (built 22e769fc, 5711ea39) |
+| XLG-214 | Minutes, not rounded hours, and cell remarks in the project store (F-RATE-09, 10) | an 11-minute pad change stays 11 min (not 1 h), DPR-153 keeps 325 production min, and its remark shows author and date to every user of the project (built 22e769fc, 5711ea39) |
 
 **Board 73 Production-rate curves** (`RateCurves.dc.html`). Must show:
 - The close-out dashboard look: eyebrow, title, basis box, vessel tabs, KPI cards, then charts; every panel carries its basis chip
@@ -116,11 +116,11 @@ Rust: every pure core is ported to `engine-rs/crates/solvarium-xlg` with golden 
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-215 | Daily rate series with P10 / P50 / P90, mean, cv and day flags (F-RATE-11, 12, 18) | PLB Kestrel shows 69 report days, all-day P50 42 / P90 68.3 / cv 0.64, and the full-days filter gives P10 24 / P50 46 with the 22 flagged days out |
-| XLG-216 | Learning curve with factor and S-curve by count and hours with the plan (F-RATE-13, 14) | the first 3 days read 24.6 against 46.3 (×1.9), the fit across lines is y = 1.61 · n^0.33, and the plan at 80 jts/day finishes on day 33 against day 69 |
-| XLG-217 | Rate vs normaliser, productive vs downtime by cause, repair rate (F-RATE-15, 16, 19) | the scatter reports r with line length and with campaign order, the four windows split 433 h into 5 causes (weather 36 h), and PL-18 reads 2.8 % repairs, PL-16 1.1 % |
-| XLG-218 | Event-duration histogram and direct vs support Pareto (F-RATE-20, 36) | DSV Petrel bins read 531 / 313 / 355 / 207 / 57 / 12 and the Pareto sorts 7 support categories to 1,451.6 h with the cumulative line |
-| XLG-219 | Activity × location matrix with fastest / slowest flags and spread, any vessel (F-RATE-35) | HLV Albatross totals 214 / 142 / 238 / 429 h = 1,023 h, painting spread 161 h, ties flag both, and the held D-02 cells carry their check |
+| XLG-215 | Daily rate series with P10 / P50 / P90, mean, cv and day flags (F-RATE-11, 12, 18) | PLB Kestrel shows 69 report days, all-day P50 42 / P90 68.3 / cv 0.64, and the full-days filter gives P10 24 / P50 46 with the 22 flagged days out (built 22e769fc, 5711ea39) |
+| XLG-216 | Learning curve with factor and S-curve by count and hours with the plan (F-RATE-13, 14) | the first 3 days read 24.6 against 46.3 (×1.9), the fit across lines is y = 1.61 · n^0.33, and the plan at 80 jts/day finishes on day 33 against day 69 (built 22e769fc, 5711ea39) |
+| XLG-217 | Rate vs normaliser, productive vs downtime by cause, repair rate (F-RATE-15, 16, 19) | the scatter reports r with line length and with campaign order, the four windows split 433 h into 5 causes (weather 36 h), and PL-18 reads 2.8 % repairs, PL-16 1.1 % (built 22e769fc, 5711ea39) |
+| XLG-218 | Event-duration histogram and direct vs support Pareto (F-RATE-20, 36) | DSV Petrel bins read 531 / 313 / 355 / 207 / 57 / 12 and the Pareto sorts 7 support categories to 1,451.6 h with the cumulative line (built 22e769fc, 5711ea39) |
+| XLG-219 | Activity × location matrix with fastest / slowest flags and spread, any vessel (F-RATE-35) | HLV Albatross totals 214 / 142 / 238 / 429 h = 1,023 h, painting spread 161 h, ties flag both, and the held D-02 cells carry their check (built 22e769fc, 5711ea39) |
 
 **Board 74 Rates into the schedule and the risk model** (`RateFeeds.dc.html`). Must show:
 - Rate to duration step by step: quantity, rate with its basis, conversion factor, result with its unit and source
@@ -131,10 +131,10 @@ Rust: every pure core is ported to `engine-rs/crates/solvarium-xlg` with golden 
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-220 | Rate to duration with basis conversion, and template expansion (F-RATE-21, 27) | L3-14 reads 1,179 joints ÷ 2.2 = 536 production h ÷ u 0.89 = 602 h = 25.1 d, the cross-check 1,179 ÷ 47 agrees, and "Lay L3-14 14.6 km 18 in" expands to 5 activities, 27.7 d |
-| XLG-221 | Feed to P6 and to Spider (F-RATE-22, 23) | the P6 preview writes 25.1 d and the rate, basis and source UDFs into an R15 draft copy (R14 untouched), and Spider gets 1.96 jts / h on volume 1,179 = 601.5 h |
-| XLG-222 | Feed to AIRL as a vessel resource with learning (F-RATE-24) | PLB Heron is one vessel unit on 24 h × u 0.89 and the ×1.7 ramp gives 3 days at 29.1 then 49.4 jts / day with the 25.1 d total unchanged |
-| XLG-223 | Acumen Risk 3-point, correlation and a weather risk event (F-RATE-25, 26) | the 3-point reads 19.3 / 25.1 / 38.0 d from the P90 / P50 / P10 rates, ρ 0.6 ties every Heron lay activity, and turning the Hs event on switches to u 0.94 (ML 23.8 d) so weather is not counted twice |
+| XLG-220 | Rate to duration with basis conversion, and template expansion (F-RATE-21, 27) | L3-14 reads 1,179 joints ÷ 2.2 = 536 production h ÷ u 0.89 = 602 h = 25.1 d, the cross-check 1,179 ÷ 47 agrees, and "Lay L3-14 14.6 km 18 in" expands to 5 activities, 27.7 d (built 22e769fc, 5711ea39) |
+| XLG-221 | Feed to P6 and to Spider (F-RATE-22, 23) | the P6 preview writes 25.1 d and the rate, basis and source UDFs into an R15 draft copy (R14 untouched), and Spider gets 1.96 jts / h on volume 1,179 = 601.5 h (built 22e769fc, 5711ea39) |
+| XLG-222 | Feed to AIRL as a vessel resource with learning (F-RATE-24) | PLB Heron is one vessel unit on 24 h × u 0.89 and the ×1.7 ramp gives 3 days at 29.1 then 49.4 jts / day with the 25.1 d total unchanged (built 22e769fc, 5711ea39) |
+| XLG-223 | Acumen Risk 3-point, correlation and a weather risk event (F-RATE-25, 26) | the 3-point reads 19.3 / 25.1 / 38.0 d from the P90 / P50 / P10 rates, ρ 0.6 ties every Heron lay activity, and turning the Hs event on switches to u 0.94 (ML 23.8 d) so weather is not counted twice (built 22e769fc, 5711ea39) |
 
 **Board 75 Forecast from the rate** (`RateForecast.dc.html`). Must show:
 - Earned against planned per report day, from the DPRs, with the day flags
@@ -145,10 +145,10 @@ Rust: every pure core is ported to `engine-rs/crates/solvarium-xlg` with golden 
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-224 | Earned vs planned from the DPRs (F-RATE-28) | L3-14 reads 412 earned against 560 planned (74 %) on 13 Sep, every day shows its DPR, production minutes and flag, and 34.9 % of 1,179 joints is complete |
-| XLG-225 | Forecast to completion by rolling 7 and by profile P50, with the P10 / P90 band (F-RATE-29, 30) | 767 remaining joints give 19 d (03 Oct) at 41 and 17 d (01 Oct) at 47, the band runs 27 Sep to 09 Oct, and HO-PC33 moves to 31 / 29 Mar 2027 against 22 Mar required |
-| XLG-226 | Rate alarm KPI strip (F-RATE-31) | the 3-day average under the P10 31 raises the alarm on 10 Sep (21.3), clears it on 12 Sep (39.0), and the strip shows 3-day 61.7, rolling 7 41, earned 74 %, HO-PC33 −7 d |
-| XLG-227 | Weekly rate report and DPR actuals to the schedule (F-RATE-32, 33) | week 37 reports 287 joints, 41.0 per calendar day and 2.61 per production hour with their bases, and Send actuals writes actual start 04 Sep, 34.9 % and 17 d remaining into an R15 draft only |
+| XLG-224 | Earned vs planned from the DPRs (F-RATE-28) | L3-14 reads 412 earned against 560 planned (74 %) on 13 Sep, every day shows its DPR, production minutes and flag, and 34.9 % of 1,179 joints is complete (built 22e769fc, 5711ea39) |
+| XLG-225 | Forecast to completion by rolling 7 and by profile P50, with the P10 / P90 band (F-RATE-29, 30) | 767 remaining joints give 19 d (03 Oct) at 41 and 17 d (01 Oct) at 47, the band runs 27 Sep to 09 Oct, and HO-PC33 moves to 31 / 29 Mar 2027 against 22 Mar required (built 22e769fc, 5711ea39) |
+| XLG-226 | Rate alarm KPI strip (F-RATE-31) | the 3-day average under the P10 31 raises the alarm on 10 Sep (21.3), clears it on 12 Sep (39.0), and the strip shows 3-day 61.7, rolling 7 41, earned 74 %, HO-PC33 −7 d (built 22e769fc, 5711ea39) |
+| XLG-227 | Weekly rate report and DPR actuals to the schedule (F-RATE-32, 33) | week 37 reports 287 joints, 41.0 per calendar day and 2.61 per production hour with their bases, and Send actuals writes actual start 04 Sep, 34.9 % and 17 d remaining into an R15 draft only (built 22e769fc, 5711ea39) |
 
 **Board 76 Benchmark and tender from the profile** (`RateBenchmark.dc.html`). Must show:
 - Weather-adjusted rate by month: rate per production hour × production hours per day of the month
@@ -159,9 +159,9 @@ Rust: every pure core is ported to `engine-rs/crates/solvarium-xlg` with golden 
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-228 | Weather-adjusted rate by month and cross-project benchmark with blocked pairs (F-RATE-17, 34) | Mar reads 22.1 × 2.10 = 46.4 jts / day, Kestrel 42 against Heron 47 runs on calendar day, Petrel direct against window shows ×1.4 inferred, and Albatross hook-up against Condor install stays blocked |
-| XLG-229 | Tender estimator from the frozen profile (F-RATE-38) | T-07 on PLB Kestrel v3 turns 26.1 km into 2,139 joints at 12.2 m, prices 3 lines at 77.1 d and USD 12.7 M at 165k / day, and shows the range 53.5 to 96.5 d from the line averages |
-| XLG-230 | Lessons tagged to rates and agent questions on the profile (F-RATE-39, 40) | LL-04 / 07 / 12 / 15 each name the rate they touch and the evidence, only LL-04 changes T-07, and the agent answers the metrology spool (25.8 h window) and L3-14 (03 Oct 2026, HO-PC33 31 Mar 2027) with basis and source |
+| XLG-228 | Weather-adjusted rate by month and cross-project benchmark with blocked pairs (F-RATE-17, 34) | Mar reads 22.1 × 2.10 = 46.4 jts / day, Kestrel 42 against Heron 47 runs on calendar day, Petrel direct against window shows ×1.4 inferred, and Albatross hook-up against Condor install stays blocked (built 22e769fc, 5711ea39) |
+| XLG-229 | Tender estimator from the frozen profile (F-RATE-38) | T-07 on PLB Kestrel v3 turns 26.1 km into 2,139 joints at 12.2 m, prices 3 lines at 77.1 d and USD 12.7 M at 165k / day, and shows the range 53.5 to 96.5 d from the line averages (built 22e769fc, 5711ea39) |
+| XLG-230 | Lessons tagged to rates and agent questions on the profile (F-RATE-39, 40) | LL-04 / 07 / 12 / 15 each name the rate they touch and the evidence, only LL-04 changes T-07, and the agent answers the metrology spool (25.8 h window) and L3-14 (03 Oct 2026, HO-PC33 31 Mar 2027) with basis and source (built 22e769fc, 5711ea39) |
 
 ## Test gates
 
