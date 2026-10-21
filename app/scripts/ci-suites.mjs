@@ -106,6 +106,7 @@ export const FAST = [
   'test:xlg-hlv', // XLG-60..79, 165, 166 HLV book cores
   'test:xlg-plv', // XLG-80..99 PLV book cores
   'test:xlg-bookhealth', // DSV template reader and workbook health check (XLG-58..59)
+  'test:xlg-dsvbook-xlsx', // DSV book read from a real xlsx package (XLG-20..59 reader)
 ];
 
 const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs test-analysis-*.mjs) in the e2e job';
