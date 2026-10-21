@@ -69,7 +69,7 @@ function Actions({ api, t }) {
 function Gates({ api, t }) {
   const d = data129(api), [err, setErr] = React.useState('');
   const rows = (text) => pickRows(parsePaste(text)).rows;
-  const readCerts = (text) => { setErr(''); try { save(api, t, setErr, { ...d, certs: rows(text).map(r => ({ id: r.id, type: r.type || 'MWS CoA', platform: r.platform, date: textDate(r.date) || r.date, scan: /y|scan/i.test(r.scan || '') })) }, t('ws.xlgfield.certs_label')); } catch (e) { setErr(e.message); } };
+  const readCerts = (text) => { setErr(''); try { save(api, t, setErr, { ...d, certs: rows(text).map(r => ({ id: r.id, type: r.type || 'MWS CoA', platform: r.platform, date: textDate(r.date) || r.date, scan: /^(y|yes|true|1|x|scan)/i.test(String(r.scan || '').trim()) })) }, t('ws.xlgfield.certs_label')); } catch (e) { setErr(e.message); } };
   const readInstalls = (text) => { setErr(''); try { save(api, t, setErr, { ...d, installs: rows(text).map(r => ({ platform: r.platform, planned: textDate(r.planned) || r.planned || null, date: textDate(r.date) || null, coa: r.coa || null })) }, t('ws.xlgfield.installs_label')); } catch (e) { setErr(e.message); } };
   const chain = mwsChain({ certs: d.certs, installs: d.installs }), warn = gateWarnings({ chain, certs: d.certs });
   return (

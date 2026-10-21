@@ -119,7 +119,7 @@ const plv = (v) => [F('no', 'FILE NO.', v), F('date', 'DATE', v), F('vessel', 'V
   ...['D', 'E', 'F', 'G'].map((c, i) => F('wind' + i, '01. POSITION AND WEATHER REPORTS:', c, { label: 'WIND' })), ...['D', 'E', 'F', 'G'].map((c, i) => F('sea' + i, '01. POSITION AND WEATHER REPORTS:', c, { label: 'SEA' })),
   F('fac', '2.1. HSE STATISTICS:', 'F', { label: 'FIRST AID CASE (FAC)' }), F('hrc', '2.1. HSE STATISTICS:', 'F', { label: 'HAZARD REPORT (HRC)' }),
   F('joints', '03.1 PIPELAY PRODUCTION TABLE', 'D', { label: 'TOTAL' }), F('length', '03.1 PIPELAY PRODUCTION TABLE', 'E', { label: 'TOTAL' }), F('jointsToDate', '03.1 PIPELAY PRODUCTION TABLE', 'D', { label: 'TO DATE' }),
-  F('pob', 'GRAND-TOTAL POB', 'I'), F('prepared', 'PREPARED BY', v)];
+  F('pob', 'GRAND-TOTAL POB', 'I')]; // PREPARED BY holds a person's name: never read
 const totals = (today, prev, accum) => ({ anchor: '06. DOWN-TIME / BREAK-DOWN:', end: 'GRAND TOTAL', causeCol: 'C', today, prev, accum });
 export const PROFILES = {
   'PLV-1': { id: 'PLV-1', anchorCols: ['B', 'C'], fields: plv('F'), totals: totals('F', 'G', 'H') },
