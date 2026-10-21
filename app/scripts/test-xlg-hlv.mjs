@@ -151,14 +151,14 @@ const CUT = day('2026-02-01');
   ok(vt.total === 2664 && vt.last24 === 24 && vt.utilisation === 64.3, 'XLG-76 vessel time 2,664 h to date, 24.0 h last 24 h, utilisation 64.3 %');
   ok(r.Productive.toDate === 1712 && r.WOW.toDate === 392 && r.WOW.last24 === 3 && r['Standby Operator'].last24 === 1.5 && r.Productive.last24 === 19.5, 'XLG-76 Productive 1,712 h (19.5 h last 24 h), WOW 392 h (3.0), Standby Operator 1.5 h last 24 h');
   const hu = rollup(p5, { paintBar: 'P5-HUC-PNT', summary: 'P5-HUC' }).summary;
-  const cur = { id: 'PB-05', weight: 0.25, actual: { Launch: 1, Upend: 1, 'Set-down': 1, 'Pile stab': 1, Piling: 1, Grouting: 1, 'Pile cut': 1, Boatlanding: 1, 'Jacket survey': 1, Lift: 1 }, plan: { Launch: 1, Upend: 1, 'Set-down': 1, 'Pile stab': 1, Piling: 1, Grouting: 1, 'Pile cut': 1, Boatlanding: 1, 'Jacket survey': 1, Lift: 1, 'Hook-up': 1, 'Post-survey': 1 }, hookup: hu };
+  const cur = { id: 'PB-05', weight: 0.25, actual: S.PB05_ACTUAL, plan: S.PB05_PLAN, hookup: hu };
   const plats = ['PB-02', 'PB-03', 'PB-04'].map(id => ({ id, weight: 0.25, complete: true }));
   const w = weightedProgress(wbsRows({ platforms: plats, current: cur }));
   ok(w.weights === 1 && w.overall === 98.4 && w.plan === 99.6 && w.spi === 0.988, 'XLG-77 weights sum to 1.000, overall 98.4 %, plan 99.6 %, SPI 0.988');
   const w2 = weightedProgress(wbsRows({ platforms: plats, current: { ...cur, hookup: counts(tick(p5, { no: 12, key: 'V' }, CUT).platform) } }));
   ok(w2.overall > w.overall, `XLG-77 a tracker tick moves the overall % (${w.overall} -> ${w2.overall}, earned +0.020 / 83)`);
   ok(throws(() => weightedProgress([{ id: 'a', weight: 0.6, progress: 1, plan: 1 }]), /not 1.000/), 'XLG-77 weights not summing to 1.000 are refused');
-  const tiles = hlvTiles({ wbs: w, hookup: { ...hu, late: 4, platform: 'PB-05' }, lifts: liftKpis({ lifts: S.lifts(), bars: S.liftBars(), piles: S.piles(), from: m('2026-01-31 06:00'), to: S.CUTOFF }), piles: { platforms: 4, platformsDone: 4, driven: 32, total: 32 }, time: vesselTime({ rows: S.timeRows(), cutoff: S.CUTOFF }), finish: { varDays: 1, forecast: '05 Feb 12:00', base: '04 Feb 12:00' }, punch: { open: 7, a: 2, b: 5 } });
+  const tiles = hlvTiles({ wbs: w, hookup: { ...hu, late: 4, platform: 'PB-05' }, lifts: liftKpis({ lifts: S.lifts(), bars: S.liftBars(), piles: S.piles(), from: m('2026-01-31 06:00'), to: S.CUTOFF }), piles: { platforms: 4, platformsDone: 4, driven: 32, total: 32 }, time: vesselTime({ rows: S.timeRows(), cutoff: S.CUTOFF }), finish: S.FINISH, punch: S.PUNCH });
   ok(tiles.length === 7 && tiles.every(t => t.readOnly && t.source && t.source.sheet), 'XLG-76 every tile opens the register or Logbook rows behind it and none can be typed');
 }
 // --- XLG-78..79 change log, reissue, file names

@@ -1008,6 +1008,40 @@ export const CATALOG = [
   "tier": 3,
   "stories": 4,
   "cluster": "xlg-13"
+  "id": "F122",
+  "name": "HLV book: hourly Gantt with baseline, actual and forecast layers, legacy midnight files, period close, print plan, reissue control, dashboard tiles",
+  "short": "HLV book",
+  "category": "control",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "xlg-8"
+ },
+ {
+  "id": "F123",
+  "name": "HLV registers: lift register with DAF and sign-off, pile log, hook-up tracker, SIMOPS matrix, barges, vessel pool and fuel",
+  "short": "HLV registers",
+  "category": "resources",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "xlg-8"
+ },
+ {
+  "id": "F124",
+  "name": "PLV book: KP Gantt, lay log close-out, day rate, zero-joint shifts, S-curve, vessel time and sign-off",
+  "short": "PLV book",
+  "category": "control",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "xlg-9"
+ },
+ {
+  "id": "F125",
+  "name": "PLV registers: pipe tally with heat search, cargo and shipments, crossings, A&R log, heads and handover",
+  "short": "PLV registers",
+  "category": "resources",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "xlg-9"
  },
  {
   "id": "F134",

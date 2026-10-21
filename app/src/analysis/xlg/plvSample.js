@@ -58,6 +58,7 @@ export const repairCause = (line) => CAUSE[line];
 // Time log (Logbook, PLV mode): 24 h every day from mobilisation to the close-out, 2,424 h. Lay (O > PL > PL) hours per line on its laying
 // days, pinned 27 Nov 22.4 h; downtime by cause filled into the rest of each day; other operations take what is left.
 const LAY_H = { L1: 3960, L2: 5472, L3: 1848, L4: 3220 }; // tenths of an hour
+export const LAY_HOURS = Object.fromEntries(Object.entries(LAY_H).map(([k, v]) => [k, v / 10]));
 export const DOWNTIME = [
   ['AHT Tern anchors', 'spread vessel', 'S>CTS', 98], ['Tensioner', 'Contractor A', 'S>MDT', 62], ['Anchor winch', 'Contractor A', 'S>MDT', 41], ['Weather', 'weather', 'S>W', 39],
   ['Weld repair, Sub C', 'subcontractors', 'S>MDT', 36], ['Welding machines', 'Contractor A', 'S>MDT', 33], ['Line pipe late SH-04', 'Operator B', 'S>CS', 32], ['Others', 'Contractor A', 'S>MDT', 29],
@@ -96,7 +97,7 @@ export function timeLog() {
 /** Per-joint rows of 27 Nov from the time log: 78 joints, cycle minutes around 18 */
 export const jointCycles = () => Array.from({ length: 78 }, (_, i) => ({ day: d('2025-11-27'), joint: 775 + i, min: 18 + ((i * 7) % 9) - 4 }));
 
-// KP Gantt rows of board 41 (the phases of each line) and the fixed hours of the non-lay operations
+// KP Gantt rows of board 41 (the phases of each line)
 export const ROWS = [
   ['M-010', null, 'mob', 'Mob, 8-point anchor spread at PB-01'], ['M-020', null, 'pipe', 'SH-01 on deck, LPB-1, 520 jts'],
   ...[['L1', [3.61]], ['L2', [6.42, 9.88]], ['L3', [1.27]], ['L4', [2.15, 5.93]]].flatMap(([line, cx]) => {
@@ -110,7 +111,6 @@ export const ROWS = [
   }),
   ['C-010', null, 'survey', 'Post-lay survey, all lines'], ['C-020', null, 'demob', 'Demob, anchors up, sail to base P1'],
 ].map(([id, line, kind, text, kpFrom, kpTo]) => ({ id, line, kind, text, kpFrom: kpFrom ?? null, kpTo: kpTo ?? null }));
-export const FIXED_H = { startup: 18, laydown: 18, crossing: 12, change: 24, laydownLast: 12 };
 
 export const shipments = () => [
   { id: 'SH-01', barge: 'LPB-1', line: 'L1', shipped: 520, rejected: 6, returned: 19, arrived: d('2025-10-08'), eta: [] },

@@ -77,7 +77,7 @@ const log = layLog({ shifts: sh, line: 'L2', jointLen: 12.2, from: day('2025-11-
 }
 
 // --- XLG-86 close-out, repairs, threshold
-const close = closeOut({ lines: S.LINES, shifts: sh, layHours: { L1: 396, L2: 547.2, L3: 184.8, L4: 322 } });
+const close = closeOut({ lines: S.LINES, shifts: sh, layHours: S.LAY_HOURS });
 {
   const [a, b, c, d] = close.rows, T = close.total;
   ok(T.repairs === 47 && T.joints === 2602 && T.repairRate === 1.8 && !T.red, 'XLG-86 total 47 / 2,602 = 1.8 %');
