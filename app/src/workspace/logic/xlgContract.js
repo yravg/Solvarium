@@ -3,6 +3,7 @@
 // (analysis/xlg/cdRegister.js, cdMonitor.js, cdRisk.js, excChecks.js); nothing here computes a CD.
 import { PFCC, PFDD } from '../../analysis/xlg/contractDemo.js';
 import { drivingPath } from '../../analysis/xlg/cdMonitor.js';
+import { defaultDriver } from '../../analysis/xlg/cdRegister.js';
 import { isoAddDays } from '../../util/dates.js';
 
 // the user's additions, kept on the project (api.setExt: saved with the version, undoable): { history: [entry], driver, evidence: { [check]: [file] }, ticks: { [check]: who } }
@@ -13,6 +14,8 @@ export function contractOf(api) {
   const p = api.project();
   return { contract: (p && p.contract) || PFCC, pack: (p && p.exhibitC) || PFDD, demo: !(p && p.contract), packDemo: !(p && p.exhibitC), state: api.ext(EXT) || {} };
 }
+/** the saved driver while the contract still has that source (the open schedule can drop out), else the contract's default */
+export const driverOf = (c, state) => ((c.sources || []).some((s) => s.id === state.driver) ? state.driver : defaultDriver(c));
 export const saveState = (api, state, patch, label) => api.setExt(EXT, { ...state, ...patch }, label);
 
 const finishIso = (cpm, day0, id) => isoAddDays(day0, Math.max(cpm.S[id], cpm.F[id] - 1));

@@ -97,6 +97,7 @@ const S = {
   'ws.xlgcd.ls_submitted': ['submitted', 'diajukan'],
   'ws.xlgcd.ls_instruction': ['instruction', 'instruksi'],
   'ws.xlgcd.submitted_tip': ['Stays out of the required date until approved', 'Tidak masuk tanggal wajib sampai disetujui'],
+  'ws.xlgcd.no_cds': ['This contract has no CD yet: no NTP is issued.', 'Kontrak ini belum memiliki CD: belum ada NTP yang diterbitkan.'],
   'ws.xlgcd.no_open': ['Every CD of this contract is achieved.', 'Semua CD kontrak ini telah tercapai.'],
   'ws.xlgcd.driver': ['Driver schedule', 'Jadwal penggerak'],
   'ws.xlgcd.driver_set': ['CD driver set to {d}', 'Penggerak CD diatur ke {d}'],

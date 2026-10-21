@@ -1,8 +1,9 @@
 // XLG-175..178 time to CD per schedule (src/analysis/xlg/cdMonitor.js) on the synthetic PFCC contract: days left, time used against progress,
 // countdown bands, forecast and float per source with the driver, the driving path with drag, the interfaces. Hand-computed from board 63.
 import { PFCC } from '../src/analysis/xlg/contractDemo.js';
+import { defaultDriver } from '../src/analysis/xlg/cdRegister.js';
 import * as E from '../src/engine/engine.js';
-import { withOpenSchedule, liveTarget, livePath } from '../src/workspace/logic/xlgContract.js';
+import { withOpenSchedule, liveTarget, livePath, driverOf } from '../src/workspace/logic/xlgContract.js';
 import { monitorRows, sourceSpread, drivingPath, interfaces } from '../src/analysis/xlg/cdMonitor.js';
 
 let pass = 0, fail = 0;
@@ -52,6 +53,7 @@ eq([live.sources.length, live.sources[4].id, live.forecasts['F#2/CD2'].open, liv
 eq(withOpenSchedule(PFCC, fig1, cpm1, '2027-03-01', {}), PFCC, 'no mapped milestone: the contract as it was');
 eq(monitorRows(live, { driver: 'open' }).rows.find((x) => x.key === 'F#2/CD2').float, 12, 'driver open: F#2 CD2 float 22 Mar - 10 Mar = 12');
 eq(livePath(E, fig1, cpm1, '2027-03-01', 'C').map((a) => [a.id, a.drag]), [['C', 2], ['B', 5], ['A', 3]], 'live path C <- B <- A with drag to C (B 5, not the project drag 3)');
+eq([driverOf(live, { driver: 'open' }), driverOf(PFCC, { driver: 'open' }), driverOf(PFCC, {})], ['open', defaultDriver(PFCC), defaultDriver(PFCC)], 'saved driver kept only while the contract has that source, else the default (F130 / F131 / F132 agree)');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

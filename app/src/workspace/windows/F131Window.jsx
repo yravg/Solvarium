@@ -5,13 +5,20 @@
 // Numbers: analysis/xlg/cdMonitor.js; live path: workspace/logic/xlgContract.js livePath on the engine's CPM.
 import React from 'react';
 import { monitorRows, sourceSpread, drivingPath, interfaces } from '../../analysis/xlg/cdMonitor.js';
-import { defaultDriver } from '../../analysis/xlg/cdRegister.js';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/xlgcd.js';
-import { contractOf, saveState, withOpenSchedule, liveTarget, livePath, dmy } from '../logic/xlgContract.js';
+import { contractOf, saveState, withOpenSchedule, driverOf, liveTarget, livePath, dmy } from '../logic/xlgContract.js';
 import { useAppRev, Sec, Kpi, Chip, Radio, Bar, signed, showInGantt } from './c08kit.jsx';
 
 addStrings(strings);
+// one CPM re-solve per path activity: keep the path per solved CPM and target, so a re-render does not re-solve
+const PATHS = new WeakMap();
+const cachedPath = (E, project, cpm, day0, target) => {
+  const per = PATHS.get(cpm) || new Map(), k = day0 + '|' + target;
+  if (!per.has(k)) per.set(k, livePath(E, project, cpm, day0, target));
+  PATHS.set(cpm, per);
+  return per.get(k);
+};
 const BAND = { overdue: ['bad', 'overdue'], '<=30': ['warn', 'le30'], '31-90': ['na', 'mid'], '>90': ['good', 'gt90'] };
 
 export default function F131Window({ api }) {
@@ -21,7 +28,7 @@ export default function F131Window({ api }) {
   const [sel, setSel] = React.useState('F#2/CD2');
   const [err, setErr] = React.useState('');
   const [, bump] = React.useReducer((n) => n + 1, 0); // setExt is not React state: re-read the saved driver
-  const known = (contract.sources || []).some((s) => s.id === state.driver), driver = known ? state.driver : defaultDriver(contract);
+  const driver = driverOf(contract, state);
   let m;
   try { m = monitorRows(contract, { driver }); } catch (e) { m = { error: (e && e.message) || String(e) }; }
   const wrap = (body) => <div className="c4" data-testid="f131" data-help="F131"><div className="c4-body">{body}</div></div>;
@@ -30,7 +37,7 @@ export default function F131Window({ api }) {
   const cur = m.rows.find((r) => r.key === sel) || m.rows[0], spread = sourceSpread([cur])[0], ifc = interfaces(contract, { driver });
   const target = liveTarget(contract, project, cur.key);
   let path = null, pathErr = '';
-  try { path = target && cpm ? livePath(api.engine(), project, cpm, day0, target) : contract.paths && contract.paths[cur.key] ? drivingPath(contract.paths[cur.key], contract.paths[cur.key][0].id) : null; }
+  try { path = target && cpm ? cachedPath(api.engine(), project, cpm, day0, target) : contract.paths && contract.paths[cur.key] ? drivingPath(contract.paths[cur.key], contract.paths[cur.key][0].id) : null; }
   catch (e) { pathErr = (e && e.message) || String(e); }
   const pickDriver = (v) => { const r = saveState(api, state, { driver: v }, t('ws.xlgcd.driver_set', { d: v })); setErr(r && r.ok === false ? r.error : ''); bump(); };
   const pct = (v) => (v == null ? '—' : Math.round(v * 100) + ' %');
