@@ -278,3 +278,8 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
   `charterSheet`). Callbacks as data: `catOf` = a `{ type: category }` table, `hoursBy` key = a field name, `pickLists` takes the sealine
   of `spools(sl)`, `charterTable` `perDay` = `[[month, rows], ...]`. 60 cases over 15 functions (4 refusals) on windows of the synthetic
   1,880-row Logbook. All equal. Refused: a text where a number is read, an `endRef` that points to no row, more than 10,000,000 days.
+- RS-XLG.15 (2026-10-21): module `dsv_registers` = `analysis/xlg/dsvRegisters.js` (`spoolStatus`, `gasketOf`, `register`, `tieInCounts`,
+  `removalLog`, `mergeVariants`, `spoolChain`, `liftCheck`, `punchSummary`, `closePunch`, `certificates`, `fragnet` through the hour pass of
+  `dsv_gantt`, `deliverables`, `archiveSheet`; Maps as `[key, value]` entries, V8 sort for the removal events). 58 cases over 14 functions
+  (5 refusals) on the synthetic registers plus spool-name, gasket-text and fragnet edges. All equal. Refused: a text where a number is read,
+  a register side that names a count (`scope`, `done`), a gasket rule named `bySealine`.
