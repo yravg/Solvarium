@@ -27,7 +27,7 @@ export function momItems(rec) {
   const v = [
     `${sum(hse.counters)} events · SORC ${sum(sorc)} · ${(hse.drills || []).length} drills`, `WX ${classRollup(rec.log || []).hours.WX} h`,
     `${(rec.spread || []).length} spread vessels`, `${(rec.progress || []).length} activities`, '-', `${(hse.ptw || []).length} permits`,
-    `POB ${(rec.pob || {}).count} · in ${(rec.movement || {}).in} / out ${(rec.movement || {}).out}`, `${(rec.spread || []).length} units`,
+    `POB ${(rec.pob || {}).count ?? '-'} · in ${(rec.movement || {}).in ?? '-'} / out ${(rec.movement || {}).out ?? '-'}`, `${(rec.spread || []).length} units`,
     `${(rec.concerns || []).filter(c => c.mom).length} concerns`];
   return MOM_ITEMS.map((it, i) => ({ ...it, value: v[i] }));
 }

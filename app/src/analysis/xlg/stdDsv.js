@@ -14,7 +14,7 @@
 import { clock, dayNo } from './fieldUtil.js';
 import { classRollup } from './stdCore.js';
 
-const off = (t, d0) => (clock(t) - d0 + 1440) % 1440;
+const off = (t, d0) => { const c = clock(t); return c == null ? NaN : (c - d0 + 1440) % 1440; };
 export const GASKET = { '900#': 'R70', '1500#': 'R71' };
 
 export function diveLog(dives, { dayStart = '06:00', surdMin = 62, minIntervalMin = 600 } = {}) {
