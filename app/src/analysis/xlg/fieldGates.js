@@ -1,0 +1,72 @@
+// XLG-136..139 Gates on the look-ahead (board 55): MWS chain, passage plans, platform handover, gate warnings. Pure.
+// A gate is a document, not a date: every date here comes from a register or a signed document, and nothing here marks a gate passed.
+// mwsChain({ certs, rfis, installs }) -> [{ platform, coa, rfi, install, planned, complete, held }]
+//   certs: [{ id, type: 'MWS CoA', platform, date: ISO, scan }], rfis: [{ platform, date }], installs: [{ platform, date (done) | planned, coa: the CoA id it waits for }]
+//   An install is held while its platform has no CoA in the register, whatever the plan says.
+// passagePlans(plans, { leadMin = 720 }) -> { routes, approved, pending, cancelled, plans: [{ id, done, steps, approved, transit, neededBy }] }
+//   plans: [{ id, route, status ('Cancelled' or none), steps: [{ who, date | null }], transit: '2026-02-04 06:00' }]. The transit needs
+//   every step; the last approval is due `leadMin` minutes before the transit (12 h by default). A cancelled route counts in routes only.
+// handover(h, { firstNo }) -> { platform, effective, rows, siteLag, qcLag, qcPending }
+//   h: { platform, effective: ISO, punch: [text], vessel: 'CSV Meridian', prefix: 'A-M-', siteMemo: ISO, qcMemo: ISO | null }
+// gateWarnings({ chain, handovers, certs }) -> { missing: [{ kind, id, for }], scans: [{ id, file }] }
+// lookahead(activities, reg) -> [{ id, gate, status, held, open }] for the activities that name a gate.
+import { dayNo, atMoment, momentIso } from './fieldUtil.js';
+
+const by = (k) => (a, b) => (a[k] < b[k] ? -1 : a[k] > b[k] ? 1 : 0);
+const isCoa = (c) => /coa|certificate of approval/i.test(c.type || '') || /^COA-/i.test(c.id || '');
+
+export function mwsChain({ certs = [], rfis = [], installs = [] }) {
+  const plats = [...new Set([...certs.filter(isCoa), ...rfis, ...installs].map(x => x.platform).filter(Boolean))].sort();
+  return plats.map(p => {
+    const coa = certs.filter(c => isCoa(c) && c.platform === p).sort(by('date'))[0] || null;
+    const rfi = rfis.filter(r => r.platform === p).sort(by('date'))[0] || null;
+    const ins = installs.find(i => i.platform === p) || null;
+    const install = ins && ins.date ? ins.date : null, planned = ins && !ins.date ? ins.planned || null : null;
+    return { platform: p, coaId: (coa && coa.id) || (ins && ins.coa) || null, coa: coa && { id: coa.id, date: coa.date, scan: !!coa.scan }, rfi: rfi && rfi.date, install, planned,
+      complete: !!(coa && rfi && install), held: !!planned && !coa };
+  });
+}
+
+export function passagePlans(plans = [], { leadMin = 720 } = {}) {
+  const out = plans.map(pl => {
+    const steps = (pl.steps || []).length, done = (pl.steps || []).filter(s => s.date).length, cancelled = /cancel/i.test(pl.status || '');
+    const t = atMoment(pl.transit);
+    return { id: pl.id, route: pl.route, cancelled, steps, done, approved: !cancelled && steps > 0 && done === steps,
+      pendingWith: cancelled ? null : ((pl.steps || []).find(s => !s.date) || {}).who || null,
+      transit: t == null ? null : momentIso(t), neededBy: t == null ? null : momentIso(t - leadMin) };
+  });
+  return { routes: out.length, approved: out.filter(p => p.approved).length, cancelled: out.filter(p => p.cancelled).length,
+    pending: out.filter(p => !p.cancelled && !p.approved).length, plans: out };
+}
+
+export function handover(h, { firstNo = 1 } = {}) {
+  const lag = (d) => d && h.effective ? dayNo(d) - dayNo(h.effective) : null;
+  const rows = (h.punch || []).map((text, i) => ({ id: (h.prefix || 'A-F-') + String(firstNo + i).padStart(3, '0'), name: `Punch ${i + 1}: ${text}`, vessel: h.vessel || '', from: h.effective, gate: 'HO-' + h.platform }));
+  return { platform: h.platform, effective: h.effective, rows, siteLag: lag(h.siteMemo), qcLag: lag(h.qcMemo), qcPending: !h.qcMemo };
+}
+
+export function gateWarnings({ chain = [], handovers = [], certs = [] }) {
+  const missing = [];
+  for (const c of chain) if (c.planned) {
+    if (!c.coa) missing.push({ kind: 'CoA', id: c.coaId || null, for: c.platform });
+    if (!c.rfi) missing.push({ kind: 'RFI', id: null, for: c.platform });
+  }
+  for (const h of handovers) if (h.qcPending) missing.push({ kind: 'QC memo', id: null, for: h.platform });
+  const scans = certs.filter(c => c.scan).map(c => ({ id: c.id, file: c.file || '' }));
+  return { missing, scans };
+}
+
+/** activities: [{ id, gate }]; reg: { certs, chain, pp (passagePlans result), handovers (handover results) } */
+export function lookahead(activities = [], { certs = [], chain = [], pp = { plans: [] }, handovers = [] }) {
+  return activities.filter(a => a.gate && a.gate !== '-').map(a => {
+    const plan = pp.plans.find(p => p.id === a.gate);
+    if (plan) return { id: a.id, gate: a.gate, status: `${plan.done} / ${plan.steps}`, held: !plan.approved, open: !plan.approved };
+    const ho = handovers.find(h => 'HO-' + h.platform === a.gate);
+    if (ho) return a.punch ? { id: a.id, gate: a.gate, status: `${ho.rows.length} open`, held: false, open: ho.rows.length > 0 } : { id: a.id, gate: a.gate, status: 'Effective', held: false, open: false };
+    const cert = certs.find(c => c.id === a.gate);
+    const link = chain.find(c => c.coaId === a.gate || (c.coa && c.coa.id === a.gate));
+    if (!cert && link && link.held) return { id: a.id, gate: a.gate, status: 'Blocked', held: true, open: true };
+    if (cert) return { id: a.id, gate: a.gate, status: link && link.complete ? 'Complete' : 'In register', held: false, open: !(link && link.complete) };
+    return { id: a.id, gate: a.gate, status: 'Not in register', held: true, open: true };
+  });
+}
