@@ -1,4 +1,4 @@
-//! Excel Gantt Studio cores, ported from the JavaScript of `app/` (RS-XLG.1..15, RS-XLG.20; PRD `docs/plans/excel-gantt-studio.prd.md`).
+//! Excel Gantt Studio cores, ported from the JavaScript of `app/` (RS-XLG.1..16, RS-XLG.20; PRD `docs/plans/excel-gantt-studio.prd.md`).
 //!
 //! The JavaScript modules stay the reference and the fallback; every function here takes and returns the same JSON and is
 //! golden-tested against it (`golden/xlg.json`, `golden/xlg-tracks.json`, `golden/xlg-cd.json`,
@@ -16,7 +16,8 @@
 //!   open CD, risk / LDs / disputes / EoT / payments per CD, and the Exhibit C compliance checks of the Contract windows.
 //! - [`dsv`] = the DSV book cores by JS name (`golden/xlg-dsv.json`): [`dsv_time`] (`dsvTime.js`), [`dsv_gantt`] (`dsvGantt.js`, the
 //!   hour Gantt and hour CPM), [`dsv_revisions`] (`dsvRevisions.js`, cut-offs and the revision diff), [`dsv_log`] (`dsvLog.js`, the
-//!   Logbook and the Charter summary), [`dsv_registers`] (`dsvRegisters.js`, spools, Punch List, fragnet, deliverables).
+//!   Logbook and the Charter summary), [`dsv_registers`] (`dsvRegisters.js`, spools, Punch List, fragnet, deliverables), [`dsv_dash`] (`dsvDash.js`, the
+//!   Dashboard cells, the stale-value check and the S-curve).
 //! - [`std_core`], [`std_dsv`], [`std_hlv`], [`std_plv`], [`std_mom`] = `analysis/xlg/stdCore.js`, `stdDsv.js`, `stdHlv.js`,
 //!   `stdPlv.js`, `stdMomPob.js` (RS-XLG.19, `golden/xlg-std.json`): report standard v1.0, the DPR core, the vessel profiles,
 //!   MOM and POB; [`std_core::call`] runs any of them by its JS name.
@@ -27,6 +28,7 @@
 
 pub mod cd;
 pub mod contract;
+pub mod dsv_dash;
 pub mod dsv_gantt;
 pub mod dsv_log;
 pub mod dsv_registers;
@@ -46,7 +48,7 @@ pub mod tracks;
 
 pub use names::remap_names;
 
-/// One DSV book core (`analysis/xlg/dsv*.js`, `bookHealth.js`) by its JS name over its argument list as JSON; `None` for another name.
+/// One DSV book core (`analysis/xlg/dsv*.js`) by its JS name over its argument list as JSON; `None` for another name.
 /// A `Map` is a list of `[key, value]` entries both ways, a `Set` a list, and a callback the table it reads (see each module).
 pub fn dsv(name: &str, args: &serde_json::Value) -> Option<dsv_time::Out> {
     dsv_time::call(name, args)
@@ -54,6 +56,7 @@ pub fn dsv(name: &str, args: &serde_json::Value) -> Option<dsv_time::Out> {
         .or_else(|| dsv_revisions::call(name, args))
         .or_else(|| dsv_log::call(name, args))
         .or_else(|| dsv_registers::call(name, args))
+        .or_else(|| dsv_dash::call(name, args))
 }
 pub use ntp::eval_ntp;
 pub use sequence::{phase_of, platform_of, sequence_check};

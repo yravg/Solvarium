@@ -429,7 +429,7 @@ mod tests {
 
 /// RS-XLG.5: one Excel Gantt Studio core of `solvarium_xlg` by its JS name (`sequenceCheck`, `remapNames`, `evalNtp`) over the same JSON:
 /// `{"rows":[out]}` (one result, so engineApi's `fieldsVia` door carries it), or `{"error":..,"unsupported":true}` (the JS function answers,
-/// and throws its own error for a refused input). RS-XLG.11-17: a DSV book core (`solvarium_xlg::dsv`, e.g. `parseDuration`, `readCutoffs`)
+/// and throws its own error for a refused input). RS-XLG.11-16: a DSV book core (`solvarium_xlg::dsv`, e.g. `parseDuration`, `readCutoffs`)
 /// takes its JS argument list as a JSON array.
 #[wasm_bindgen]
 pub fn xlg(name: &str, input: &str) -> String {

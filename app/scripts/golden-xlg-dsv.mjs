@@ -1,5 +1,5 @@
-// RS-XLG.11-17 golden cases of the DSV book cores (analysis/xlg/dsvTime.js, dsvGantt.js, dsvRevisions.js, dsvLog.js, dsvRegisters.js,
-// dsvDash.js, bookHealth.js) for engine-rs/golden/xlg-dsv.json (gen-engine-golden.mjs). Each case is { name, fn, args, out | error }: the
+// RS-XLG.11-16 golden cases of the DSV book cores (analysis/xlg/dsvTime.js, dsvGantt.js, dsvRevisions.js, dsvLog.js, dsvRegisters.js,
+// dsvDash.js) for engine-rs/golden/xlg-dsv.json (gen-engine-golden.mjs). Each case is { name, fn, args, out | error }: the
 // arguments as JSON (a Map as [key, value] entries, a Set as a list, a catOf callback as a { type: category } table), the JS result through
 // the same JSON (Maps as entries, functions dropped). Inputs come from the synthetic book of scripts/xlg-dsv-synth.mjs plus hand-made edges
 // and seeded fuzz (seed 2026). Synthetic data only.
@@ -8,14 +8,16 @@ import * as G from '../src/analysis/xlg/dsvGantt.js';
 import * as V from '../src/analysis/xlg/dsvRevisions.js';
 import * as L from '../src/analysis/xlg/dsvLog.js';
 import * as RG from '../src/analysis/xlg/dsvRegisters.js';
+import * as DB from '../src/analysis/xlg/dsvDash.js';
 import { tmin } from '../src/analysis/xlg/dsvTime.js';
-import { dsvChain, chainSheet, dsvGanttSheets, CUTOFFS, SCROLL, CAMPAIGN_START, dsvLog, CATEGORIES, dsvSteps, dsvSpools, SPOOL_MENTIONS, PUNCH, CERTIFICATES, FRAGNET, dsvDeliverables } from './xlg-dsv-synth.mjs';
+import { dsvChain, chainSheet, dsvGanttSheets, CUTOFFS, SCROLL, CAMPAIGN_START, dsvLog, CATEGORIES, dsvSteps, dsvSpools, SPOOL_MENTIONS, PUNCH, CERTIFICATES, FRAGNET, dsvDeliverables,
+  SEALINES, DATA_DATE, PREV_DATE, SNAPSHOT_PCT, dsvDashSheet } from './xlg-dsv-synth.mjs';
 
 const J = (x) => JSON.parse(JSON.stringify(x, (k, v) => (v instanceof Map ? [...v] : v instanceof Set ? [...v] : typeof v === 'function' ? undefined : v)) ?? 'null');
 function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
 
 // the JS side of a name: the module function, or an adapter that turns the JSON forms back into what the function takes
-const FN = { ...T, ...G, ...V, ...L, ...RG };
+const FN = { ...T, ...G, ...V, ...L, ...RG, ...DB };
 const cat = (tab) => (t) => (Object.hasOwn(tab, t) ? tab[t] : undefined);
 const ADAPT = {
   revDiff: (o) => V.revDiff({ ...o, waiting: o.waiting === undefined ? undefined : new Set(o.waiting) }),
@@ -24,7 +26,16 @@ const ADAPT = {
   pickLists: (reg, sl) => { const p = L.pickLists(reg); return { ...p, spools: p.spools(sl) }; },
   hoursBy: (d, k) => L.hoursBy(d, (r) => r[k]),
   charterTable: (d, o) => { const t = L.charterTable(d, o); return { ...t, perDay: t.months.map((m) => [m, t.perDay(m)]) }; },
+  weighted: (items, k) => DB.weighted(items, (s) => s[k]),
+  dashKpis: (o) => DB.dashKpis({ ...o, catOf: cat(o.catOf) }),
+  dprBlock: (o) => DB.dprBlock({ ...o, catOf: cat(o.catOf) }),
+  dprText: (b) => DB.dprText(dprIn(b)),
+  dashboardCells: (o) => DB.dashboardCells({ ...o, register: { ...o.register, byLine: new Map(o.register.byLine) }, dpr: dprIn(o.dpr) }),
+  staleCheck: (sh, c, o) => DB.staleCheck(new Map(sh), c, o),
+  writePlan: (sh, c, o) => DB.writePlan(new Map(sh), c, o),
+  logCharts: (d, tab, o) => DB.logCharts(d, cat(tab), o),
 };
+const dprIn = (b) => ({ ...b, past: { ...b.past, byCat: new Map(b.past.byCat) } });
 
 function cases() {
   const out = [];
@@ -275,9 +286,100 @@ function cases() {
   add('fragnet', 'empty', { steps: [] }, { predecessorFinish: 0 });
   add('deliverables', 'book', dsvDeliverables());
   add('archiveSheet', 'name', 'DSV-Sch. 31-JAN');
+
+  // ---- dsvDash (the log compacted: adjacent rows of one type and platform merged, so every sum stays exact)
+  {
+  const lg = dsvLog(), D0 = L.deriveLog(lg.rows, { end: lg.end }), C = [];
+  for (const x of D0) {
+    const l = C.at(-1);
+    if (l && l.type === x.type && l.platform === x.platform && l.end === x.start) { l.end = x.end; l.dur += x.dur; } else C.push({ start: x.start, end: x.end, dur: x.dur, type: x.type, platform: x.platform });
+  }
+  const cot = Object.fromEntries(lg.lookup.map((x) => [x.type, x.category]));
+  const near = C.filter((x) => x.end > DATA_DATE - 2880 && x.start < DATA_DATE + 1440);
+  const reg = RG.register(spools, steps), rgl = J({ byLine: reg.byLine, total: reg.total });
+  for (const k of ['prog14', 'prog10', 'nope']) add('weighted', k, steps.slice(0, 12), k);
+  add('weighted', 'empty', [], 'prog14');
+  add('weighted', 'nullw', [{ weight: null, p: 5 }, { weight: 2, p: null }, { weight: 2, p: 50 }], 'p');
+  const TB = DB.stepTable(steps, SEALINES);
+  add('stepTable', 'book', steps, SEALINES);
+  add('stepTable', 'edges', [{ sealine: 'A', weight: 2, prog10: 0, prog14: 50, aStart: 0, aFinish: null, fStart: 10, start: 'kept', prev: 'x' },
+    { sealine: 'A', weight: 0, prog10: null, prog14: 100, aStart: 100, aFinish: 1540 }, { weight: 1, prog14: 10, fFinish: 5 }], [{ id: 'A', name: 'a' }, { id: 'B' }, {}]);
+  add('stepTable', 'noweight', [{ sealine: 'A', weight: 0, prog10: 0, prog14: 0 }], [{ id: 'A' }]);
+  for (const [a, b] of [[DATA_DATE, D0[0].start], [tmin('2025-10-25 18:00'), D0[0].start], [0, 1439], [-1, 0], [null, 5], [undefined, 0]]) add('dprNo', String(a), a, b);
+  const cur = CUTOFFS.at(-1), prev = CUTOFFS.at(-2);
+  const kin = { table: J({ total: TB.total }), cutoff: cur, prevCutoff: prev, derived: C, catOf: cot, logEnd: lg.end };
+  const K = DB.dashKpis({ ...kin, catOf: cat(cot) });
+  add('dashKpis', 'book', kin);
+  add('dashKpis', 'near', { ...kin, derived: near, prevCutoff: null });
+  add('dashKpis', 'empty', { ...kin, derived: [] });
+  add('dashKpis', 'unknown', { ...kin, derived: [{ start: 0, end: 60, type: 'X' }, { start: 60, end: 30, type: 'WOW' }], catOf: {} });
+  const pin = { derived: near, catOf: cot, table: J(TB), punch: PUNCH, dataDate: DATA_DATE, dueBy: tmin('2026-02-22') };
+  const P = DB.dprBlock({ ...pin, catOf: cat(cot) });
+  add('dprBlock', 'book', pin);
+  add('dprBlock', 'nodue', { ...pin, dueBy: undefined, dataDate: tmin('2026-02-18 06:00') });
+  add('dprBlock', 'tie', { derived: [], catOf: {}, table: { blocks: [{ steps: [{ code: 'a', weight: 2, today: 5, cum: 50 }, { code: 'b', weight: 1, today: 10, cum: 60 },
+    { code: 'c', weight: 5, today: 1, cum: 100 }, { code: 'd', weight: 1, today: 10, cum: 20, fStart: 0, fFinish: 10 }] }] }, punch: [], dataDate: 0 });
+  add('dprText', 'book', J(P));
+  add('dprText', 'empty', { past: { byCat: [], mover: null }, next: [], lookahead: [], concerns: { open: 0, dueBy: [null] } });
+  add('dprText', 'mover', { past: { byCat: [['Operational', 61], ['Weather', 0]], mover: { code: 'S', prev: 0, cum: 12.5 } }, next: [{ sealine: 'SL-01', code: 'x' }], lookahead: [],
+    concerns: { open: 2, dueBy: ['P-01', 'P-02'] } });
+  const din = { table: J(TB), register: rgl, kpis: J(K), dpr: J(P), dataDate: DATA_DATE };
+  const cells = DB.dashboardCells({ ...din, register: { ...rgl, byLine: new Map(rgl.byLine) }, dpr: dprIn(J(P)) });
+  add('dashboardCells', 'book', din);
+  add('dashboardCells', 'nosl4', { ...din, table: { blocks: [] } });
+  const sheet = J(dsvDashSheet(steps));
+  add('staleCheck', 'book', sheet, cells);
+  add('staleCheck', 'tol', sheet, cells, { tolMin: 600 });
+  add('staleCheck', 'kinds', [['A', { v: ' x ' }], ['B', { v: '12.04' }], ['C', { v: 0, f: '=now()' }], ['D', { v: '' }], ['E', null], ['F', { v: 100, f: 5 }], ['G', { v: 'b' }], ['G', { v: 3 }]],
+    [{ ref: 'A', v: 'x', topic: 't', kind: 'text' }, { ref: 'B', v: 12, topic: 'n', kind: 'number' }, { ref: 'C', v: 0, topic: 't', kind: 'number' }, { ref: 'D', v: 1, topic: 't' },
+      { ref: 'E', v: 1, topic: 't' }, { ref: 'F', v: 160, topic: 'd', kind: 'date' }, { ref: 'G', v: 3, topic: 'n', kind: 'number' }, { ref: 'H', topic: 'x' }, { ref: 'A', v: 'y', kind: 'text' }]);
+  add('writePlan', 'book', sheet, cells);
+  add('writePlan', 'keep', sheet, cells, { decisions: { dates: 'keep', today: 'use', span: 1 } });
+  add('writePlan', 'kinds', [['A', { v: 'a' }], ['B', { v: 2, f: '=TODAY()' }]],
+    [{ ref: 'A', v: 'b', topic: 't', kind: 'text' }, { ref: 'B', v: 2, topic: 'u', kind: 'number' }, { ref: 'C', v: 7, topic: 't' }, { ref: 'C', v: 8, topic: 't' }], { decisions: { u: 'keep' }, tolMin: 0 });
+  const E = DB.periodEnds({ firstDay: D0[0].start, dataDate: DATA_DATE, finish: cur.finish });
+  add('periodEnds', 'book', { firstDay: D0[0].start, dataDate: DATA_DATE, finish: cur.finish });
+  add('periodEnds', 'early', { firstDay: tmin('2025-10-10 06:00'), dataDate: tmin('2025-12-31 00:00'), finish: tmin('2025-12-01') });
+  add('periodEnds', 'stub', { firstDay: tmin('2025-12-17'), dataDate: tmin('2026-01-01 00:00'), finish: tmin('2026-01-01 00:00') });
+  add('periodEnds', 'year50', { firstDay: tmin('0050-11-20'), dataDate: tmin('0051-01-10'), finish: tmin('0051-03-01') });
+  const PL = DB.plannedCurve(steps, E);
+  add('plannedCurve', 'book', steps, E);
+  add('plannedCurve', 'nobase', steps.slice(0, 3).map(({ pStart, ...x }) => x), E);
+  add('plannedCurve', 'empty', [], E);
+  add('plannedCurve', 'null', null, E);
+  add('plannedCurve', 'flat', [{ weight: 1, pStart: 10, pFinish: 10 }, { weight: 3, pStart: 0, pFinish: 40 }], [{ at: 5 }, { at: 10 }, { at: 30 }, {}]);
+  const pts = [{ at: D0[0].start, pct: 0 }, ...CUTOFFS.slice(0, 10).map((c, k) => ({ at: c.dataDate, pct: SNAPSHOT_PCT[k] })), { at: PREV_DATE, pct: TB.total.prevPct }, { at: DATA_DATE, pct: TB.total.pct }];
+  const AC = DB.actualCurve(pts, E, DATA_DATE);
+  add('actualCurve', 'book', pts, E, DATA_DATE);
+  add('actualCurve', 'shuffled', [...pts].reverse(), E, DATA_DATE);
+  add('actualCurve', 'edges', [{ at: 100, pct: 50 }, { at: 50, pct: 10 }], [{ at: 0 }, { at: 50 }, { at: 75 }, { at: 200 }, { at: 400 }], 300);
+  add('actualCurve', 'none', [], [{ at: 0 }], -1);
+  add('actualCurve', 'empty', [], [{ at: 0 }], 10);
+  const FC = DB.forecastCurve(steps, E, DATA_DATE);
+  add('forecastCurve', 'book', steps, E, DATA_DATE);
+  add('forecastCurve', 'finish', steps, [{ at: cur.finish }, { at: cur.finish - 60 }], DATA_DATE);
+  add('forecastCurve', 'edges', [{ weight: 1, prog14: 40, fStart: null, fFinish: 100 }, { weight: 1, prog14: 100 }, { weight: 2, prog14: 0, fStart: 50 }], [{ at: 0 }, { at: 25 }, { at: 60 }, { at: 100 }], 0);
+  const SC = DB.spoolCurve(reg.rows, E, DATA_DATE);
+  add('spoolCurve', 'book', J(reg.rows.map(({ status, date }) => ({ status, date }))), E, DATA_DATE);
+  add('spoolCurve', 'late', [{ status: 'installed', date: 1e9 }, { status: 'recovered', date: null }, { status: 'open' }], [{ at: 0 }, { at: 10 }], 5);
+  add('spoolCurve', 'noends', [{ status: 'installed', date: 1 }], [], 5);
+  add('logCharts', 'book', C, cot);
+  add('logCharts', 'transit', near, cot, { transitType: 'Bell run' });
+  add('logCharts', 'keys', [{ type: 'a', platform: 'PB 2', dur: 5 }, { type: 'a', platform: 'PB-2', dur: 1 }, { type: 'a', platform: 'P', dur: 2 }, { type: 'b', platform: 'Z9', dur: 3 },
+    { type: 'a', platform: 7, dur: 1 }, { type: 'a', platform: 'PB-2' }, { type: 'a', platform: 'PB-2', dur: 4 }], { a: 'Operational', b: 'Operational' }, { transitType: 'b' });
+  const si = { ends: E, planned: PL, actual: AC, forecast: FC, spools: SC, baseLabel: '05 Dec', dataLabel: '14 Feb' };
+  const VS = DB.scurveSheet(si);
+  add('scurveSheet', 'book', si);
+  add('scurveSheet', 'nobase', { ...si, planned: null, baseLabel: '-' });
+  add('scurveSheet', 'short', { ends: [{ label: 'a', kind: 'data' }, { kind: 'forecast' }], planned: [10, null], actual: [5, null], forecast: [], spools: { done: [1], forecast: 4, cum: [1, 5] } });
+  add('scurveSheet', 'long', { ...si, ends: [...E, E[0]], planned: [...PL, 1], actual: [...AC, 1], forecast: [...FC, 1], spools: { ...SC, done: [...SC.done, 0], cum: [...SC.cum, 0] } });
+  add('scurveWrite', 'old', ['DSV-Sch. 14-FEB', 'Dashboard', 'S-Curve'], VS);
+  add('scurveWrite', 'new', ['Dashboard'], [[1]]);
+  add('scurveWrite', 'typed', ['S-Curve', 'S-Curve (typed)'], VS);
+  }
   return out;
 }
 
 export function xlgDsvGolden() {
-  return { source: 'app/src/analysis/xlg/dsv*.js + bookHealth.js', seed: 2026, cases: cases() };
+  return { source: 'app/src/analysis/xlg/dsv*.js', seed: 2026, cases: cases() };
 }
