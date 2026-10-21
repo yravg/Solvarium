@@ -1,8 +1,8 @@
-//! Excel Gantt Studio cores, ported from the JavaScript of `app/` (RS-XLG.1..16, RS-XLG.20; PRD `docs/plans/excel-gantt-studio.prd.md`).
+//! Excel Gantt Studio cores, ported from the JavaScript of `app/` (RS-XLG.1..16, RS-XLG.18..22; PRD `docs/plans/excel-gantt-studio.prd.md`).
 //!
 //! The JavaScript modules stay the reference and the fallback; every function here takes and returns the same JSON and is
-//! golden-tested against it (`golden/xlg.json`, `golden/xlg-tracks.json`, `golden/xlg-cd.json`,
-//! `golden/xlg-contract.json`):
+//! golden-tested against it (`golden/xlg.json`, `golden/xlg-tracks.json`, `golden/xlg-cd.json`, `golden/xlg-contract.json`,
+//! `golden/xlg-hlv.json`, `golden/xlg-plv.json`):
 //!
 //! - [`sequence::sequence_check`] = `analysis/xlg/sequence.js` `sequenceCheck` (with [`sequence::phase_of`] and
 //!   [`sequence::platform_of`]): platforms where the standard installation order is broken.
@@ -23,6 +23,12 @@
 //!   MOM and POB; [`std_core::call`] runs any of them by its JS name.
 //! - [`rules`] = `analysis/xlg/rulesStd.js` (`semverCmp`, `effectiveRules`, `sectionCounts`, `ruleState`, `validate`, `kmQty`):
 //!   the standards library's inheritance and rule validation (`golden/xlg-rules.json`).
+//! - [`field_time`] = `analysis/xlg/fieldTime.js` and [`field_issue`] = `analysis/xlg/fieldIssue.js`: field-book moments in minutes,
+//!   rounding, issue file and sheet names, issue checks, content hashes, change log and reissue.
+//! - [`hlv_gantt`], [`hlv_lifts`], [`hlv_hookup`], [`hlv_simops`], [`hlv_dash`] = `analysis/xlg/hlv*.js` (RS-XLG.21): the HLV book (cut-off,
+//!   timescale, lift register, hook-up progress, SIMOPS dive shifts, barges, fuel, dashboard tiles).
+//! - [`plv_kp`], [`plv_lay_log`], [`plv_tally`], [`plv_cross`], [`plv_dash`] = `analysis/xlg/plv*.js` (RS-XLG.22): the PLV book (KP Gantt and lay
+//!   forecast, Lay Log close-out, pipe tally and cargo, crossings, A&R log, heads, handover, S-curve, vessel time, tiles, sign-off).
 //!
 //! The workbook XML glue (reading cells, expanding shared formulas, writing cached values and `workbook.xml`) stays in JS.
 
@@ -34,8 +40,21 @@ pub mod dsv_log;
 pub mod dsv_registers;
 pub mod dsv_revisions;
 pub mod dsv_time;
+pub mod field_issue;
+pub mod field_time;
+pub mod hlv_dash;
+pub mod hlv_gantt;
+pub mod hlv_hookup;
+pub mod hlv_lifts;
+pub mod hlv_simops;
+mod js;
 pub mod names;
 pub mod ntp;
+pub mod plv_cross;
+pub mod plv_dash;
+pub mod plv_kp;
+pub mod plv_lay_log;
+pub mod plv_tally;
 pub mod rates;
 pub mod rules;
 pub mod sequence;
