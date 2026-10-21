@@ -31,15 +31,15 @@ const VERBS = ['Diver survey', 'Metrology', 'Install', 'Bolt tensioning', 'Leak 
   'Lower and align', 'Recover rigging', 'Bell run', 'CP reading', 'Post-lay survey', 'Clamp install', 'Seabed prep'];
 // the 9 renames between 31-JAN and 14-FEB: [old text, new text, decision] (decision: 'auto' = scores >= 0.85, 'confirmed' = stored, 'wait')
 export const RENAMES = [
-  ['PB-03 riser clamp rectification', 'PB-03 riser clamp rectification and survey', 'auto'],
+  ['PB-03 riser clamp rectification', 'PB-03 riser clamp rectifications', 'auto'],
   ['Leak test SL-02 spool 6 (Operator)', 'Leak test SL-02 spool 6 (Operator B)', 'auto'],
   ['Bolt tensioning SL-01 spool 3 flange', 'Bolt tensioning SL-01 spool 3 flanges', 'auto'],
-  ['CP reading SL-03 PB-03 riser', 'CP reading SL-03 PB-03 riser base', 'confirmed'],
-  ['Metrology PB-02 riser flange', 'Metrology PB-02 riser flange (ROV)', 'confirmed'],
+  ['CP reading SL-03 PB-03 riser', 'CP reading at PB-03 riser base, SL-03', 'confirmed'],
+  ['Metrology PB-02 riser flange', 'ROV metrology, PB-02 flange', 'confirmed'],
   ['Spool 2 removal clamp fabrication', 'Fabricate spool 2 clamp on deck', 'wait'],
   ['Remove temporary brace, blind flange SL-03', 'Remove temporary brace SL-03', 'wait'],
   ['Survey PLEM-B approach and landing', 'PLEM-B landing survey', 'wait'],
-  ['Transfer spool baskets to AHT Tern', 'Spool basket transfer to AHT Tern', 'wait'],
+  ['Transfer spool baskets to AHT Tern', 'Backload spool baskets to AHT Tern', 'wait'],
 ];
 const MOVE = 'Move to PB-04 (92.5m)';
 
