@@ -13,8 +13,9 @@ export default function F125Window({ api }) {
   const t = api.t, pf = api.prefs('F125');
   const [st, save] = useBook(api, 'F124');
   const [tab, setTab] = React.useState(() => pf.get('tab', 'tally'));
-  const [heat, setHeat] = React.useState('H-41825'), [from, setFrom] = React.useState(837), [sent, setSent] = React.useState([]);
+  const [heat, setHeat] = React.useState('H-41825'), [from, setFrom] = React.useState(837);
   const md = React.useMemo(() => (st ? plvModel(st) : null), [st]);
+  const sent = (st && st.proposals) || [];
   const go = (v) => { pf.set('tab', v); setTab(v); };
   if (!md) return <div className="c4" data-testid="f125"><div className="c4-body"><Empty t={t} what={t('ws.fieldbook.plv_book')} testid="f125" onLoad={() => save({ loaded: true }, t('ws.fieldbook.load'))} /></div></div>;
 
@@ -61,7 +62,7 @@ export default function F125Window({ api }) {
           <Sec title={t('ws.fieldbook.heads', { n: md.heads.inBox, of: md.heads.total })} testid="f125-heads">
             <Tbl testid="f125-heads-tbl" rows={md.heads.rows} rowKey={h => h.line + h.end} cols={[{ k: 'end', label: t('ws.fieldbook.head') }, { k: 'line', label: t('ws.fieldbook.line') }, { k: 'at', label: t('ws.fieldbook.at') }, { k: 'iface', label: t('ws.fieldbook.interface') }, { k: 'along', label: t('ws.fieldbook.along_m'), num: true }, { k: 'across', label: t('ws.fieldbook.across_m'), num: true },
               { k: 'box', label: t('ws.fieldbook.in_box'), f: h => (h.inBox ? '✓' : <Chip kind="bad">{t('ws.fieldbook.out_by', { m: h.outside })}</Chip>) }, { k: 'coa', label: t('ws.fieldbook.coa') }]} />
-            {md.heads.proposals.map(p => <div key={p.text} className="c4-note c4-bad" data-testid="f125-proposal">{p.why}. {sent.includes(p.text) ? t('ws.fieldbook.proposal_sent', { to: p.to }) : <Btn onClick={() => setSent(s => [...s, p.text])} title={t('ws.fieldbook.propose_tip')} data-testid="f125-propose">{t('ws.fieldbook.propose', { text: p.text })}</Btn>}</div>)}
+            {md.heads.proposals.map(p => <div key={p.text} className="c4-note c4-bad" data-testid="f125-proposal">{p.why}. {sent.includes(p.text) ? t('ws.fieldbook.proposal_sent', { to: p.to }) : <Btn onClick={() => save({ ...st, proposals: [...sent, p.text] }, t('ws.fieldbook.propose', { text: p.text }))} title={t('ws.fieldbook.propose_tip')} data-testid="f125-propose">{t('ws.fieldbook.propose', { text: p.text })}</Btn>}</div>)}
           </Sec>
         </>) : null}
         {tab === 'handover' ? (<>
