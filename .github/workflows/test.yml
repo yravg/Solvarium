@@ -49,6 +49,7 @@ jobs:
       - run: npm run test:xlg-cdmonitor
       - run: npm run test:xlg-cdrisk
       - run: npm run test:xlg-excchecks
+      - run: npm run test:xlg-rates
       - run: npm run test:xlg-field
       - run: npm run test:xlg-dsvgantt
       - run: npm run test:xlg-dsvrevisions
