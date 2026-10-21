@@ -20,6 +20,7 @@ export const KEEP = {
   'src/agent/liveTrain.js': 'Node-only pack versioning (node:fs), used by scripts/train-apply.mjs',
   'src/agent/lookaheadChat.js': 'FEAT-25 chat lookahead; written with its hook point for agentChat.agentSend, not wired yet (test-lookahead)',
   'src/analysis/xlg/bookHealth.js': 'XLG-20..59 DSV book core; pure model landed before its F118-F121 windows (test-xlg-dsv*)',
+  'src/io/xlsxDsvBook.js': 'XLG-20..59 DSV book xlsx reader; lands before its F118-F121 windows (test-xlg-dsvbook-xlsx)',
   'src/analysis/xlg/dsvDash.js': 'XLG-20..59 DSV book core; pure model landed before its F118-F121 windows (test-xlg-dsv*)',
   'src/analysis/xlg/dsvGantt.js': 'XLG-20..59 DSV book core; pure model landed before its F118-F121 windows (test-xlg-dsv*)',
   'src/analysis/xlg/dsvLog.js': 'XLG-20..59 DSV book core; pure model landed before its F118-F121 windows (test-xlg-dsv*)',

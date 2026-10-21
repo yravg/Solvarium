@@ -61,6 +61,7 @@ jobs:
       - run: npm run test:xlg-hlv
       - run: npm run test:xlg-plv
       - run: npm run test:xlg-bookhealth
+      - run: npm run test:xlg-dsvbook-xlsx
       - run: npm run test:scenario-xlsx
       - run: npm run test:progress
       - run: npm run test:projects

@@ -1,6 +1,6 @@
 // XLG-58..59 the DSV book template reader and workbook health check (board 35). Pure; works on a book model the xlsx reader builds:
 //   book = { sheets: [{ name, hidden, rows: [[value | { v, f }]] (0-based), shapes: [text], cf: [{ range, formula }], validations: [{ range, list }] }],
-//            names: [{ name, ref }], links: [{ target, found }], pivots: [{ sheet, name, cacheRows }], charts: [{ sheet, title }] }
+//            names: [{ name, ref }], links: [{ target, found (true | false | null = not checked) }], pivots: [{ sheet, name, cacheRows }], charts: [{ sheet, title }] }
 //   dates are integer minutes (dsvTime.js); a formula cell is { v (cached), f }.
 //
 // readTemplate(book) -> { activities, log, types, spools, punch, shutdowns, dashBlocks, missing } every table found by its anchor text, not a
@@ -92,8 +92,10 @@ export function bookHealth(book, read, { dashStale = null, mentions = [], spools
   const F = [], add = (f) => F.push({ cells: [], detail: null, ...f });
   const bad = book.names.filter((n) => /#REF/i.test(n.ref));
   if (bad.length) add({ id: 'names', severity: 'error', title: 'Broken defined names (#REF)', where: 'Name Manager', count: bad.length, cells: bad.map((n) => n.name), action: 'fix', writes: 'Deletes them; the list stays on Solvarium Report' });
-  const dead = book.links.filter((l) => !l.found);
+  // found: false = the linked file is missing; null = not checked (a browser cannot see the file), reported only when none is known dead
+  const dead = book.links.filter((l) => l.found === false), unchecked = book.links.filter((l) => l.found == null);
   if (dead.length) add({ id: 'links', severity: 'error', title: 'Dead external links', where: 'External links', count: dead.length, cells: dead.map((l) => l.target), action: 'fix', writes: 'Breaks the links; cached values stay' });
+  else if (unchecked.length) add({ id: 'links', severity: 'warning', title: 'External links (not checked)', where: 'External links', count: unchecked.length, cells: unchecked.map((l) => l.target), action: 'fix', writes: 'Breaks the links; cached values stay' });
   const lg = sheetOf(book, 'Logbook');
   if (lg && read.log) {
     const v = (lg.validations || []).filter((x) => /#REF/i.test(x.list)), na = read.log.rows.filter((r) => /^#N\/A$/i.test(r.type));

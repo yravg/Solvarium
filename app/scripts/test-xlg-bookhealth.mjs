@@ -55,6 +55,10 @@ ok(by.cf.detail.rules.map((r) => r.formula).join() === '=#REF!>0,=$A63="TBC"', '
 ok(by.leftovers.cells.some((c) => /Final Deliverables \(hidden\)/.test(c)) && by.leftovers.cells.some((c) => /2023-24 charter/.test(c)) && by.leftovers.cells.some((c) => /Inspection chart 3.*Inspection chart 4/.test(c)), 'leftovers: Final Deliverables, the 2023-24 charter block, inspection charts 3 and 4');
 ok(by.leftovers.action === 'archive' && by.rownums.action === 'none', 'leftovers archive, row numbers need nothing');
 
+const unk = dsvBook(); unk.links = unk.links.map((l) => ({ ...l, found: null }));
+const lu = bookHealth(unk, readTemplate(unk), { dashStale, mentions: SPOOL_MENTIONS, spools }).find((f) => f.id === 'links');
+ok(lu && lu.severity === 'warning' && lu.count === 16 && /not checked/.test(lu.title), 'links the browser cannot check: 16 listed as not checked, not as dead');
+
 // Fix selected changes only the 5 ticked findings
 const fixable = F.filter((f) => f.action === 'fix').map((f) => f.id);
 ok(fixable.join() === 'names,links,dropdown,end,cf', 'the 5 fixable findings');
