@@ -23,7 +23,7 @@ const aur = (no, rev, date, pob, actions) => docx([
   '8. SUBCON', 'Diving Contractor C on shift.', '9. ANY OTHER BUSINESS', 'Crew change by CSV Meridian on 14 Dec.',
   'ACTION ITEMS', { table: [['NO.', 'ACTION', 'BY', 'DUE', 'STATUS'], ...actions] },
 ], { comments: { 7: 'As per Operator B comment' } });
-const ca = { author: 'Contractor A' };
+const ca = { author: 'Zed Quorra' };
 const pobR2 = { p: [{ comment: 7 }, 'POB ', { del: '262', ...ca }, { ins: '261', ...ca }, ' (previous ', { del: '263', ...ca }, { ins: '262', ...ca }, '; in 0, out ', { del: '0', ...ca }, { ins: '1', ...ca }, '); bunks free ', { del: '38', ...ca }, { ins: '39', ...ca }, ' of 300.'] };
 const acts052 = [['049-04', 'Repair crane No.2 limit switch', 'MS', '10 Dec', 'Closed'], ['051-02', 'Close NCR-031 grout bag repair', 'QA/QC', '15/12/25', 'Open'],
   ['052-01', 'Submit lift plan rev B, PB-03 topside', 'OCM', 'by Friday', 'Open'], ['052-02', 'Update POB list after crew change', 'MS', 'before crew change', 'Open']];
@@ -58,7 +58,7 @@ ok(r0502.length === 1 && r0502[0].history.map(h => h.mom).join() === 'MOM-051,MO
 // --- XLG-117 revision diff
 const ch = M.changes.map(c => `${c.label} ${c.from} to ${c.to}`).join(', ');
 ok(ch === 'POB 262 to 261, previous 263 to 262, out 0 to 1, bunks 38 to 39', 'MOM-052 shows ' + ch);
-ok(M.changes.every(c => c.reason === 'As per Operator B comment' && c.author === 'Contractor A' && c.item === 'Personnel'), 'the reason "As per Operator B comment", by Contractor A, on the Personnel item');
+ok(M.changes.every(c => c.reason === 'As per Operator B comment' && !('author' in c) && c.item === 'Personnel'), 'the reason "As per Operator B comment" on the Personnel item; the change author name is never read');
 ok(D52.blocks.find(b => b.kind === 'p' && b.before.startsWith('POB 262')).text.startsWith('POB 261'), 'before and after text both kept');
 const R0 = momFromDocx(readDocx(aur('052', 'R0', '11 December 2025', 'POB 262 (previous 263; in 0, out 0); bunks free 38 of 300.', acts052)));
 const R2plain = momFromDocx(readDocx(aur('052', 'R2', '11 December 2025', 'POB 261 (previous 262; in 0, out 1); bunks free 39 of 300.', acts052)));
