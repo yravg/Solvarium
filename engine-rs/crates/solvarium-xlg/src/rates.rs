@@ -1,4 +1,4 @@
-//! Vessel profiles and production rates (RS-XLG.25): the numeric cores of `app/src/analysis/xlg/rateProfile.js`, `rateImport.js`
+//! Vessel profiles and production rates (RS-XLG.20): the numeric cores of `app/src/analysis/xlg/rateProfile.js`, `rateImport.js`
 //! (`kmFromJoints`), `rateCurves.js`, `rateFeeds.js`, `rateForecast.js` and `rateBench.js`. Same JSON in and out, same error texts;
 //! golden-tested against the JS (`golden/xlg-rates.json`). [`run`] takes the JS function name and its one input object.
 //!

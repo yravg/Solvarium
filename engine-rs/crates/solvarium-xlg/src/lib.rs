@@ -1,4 +1,4 @@
-//! Excel Gantt Studio cores, ported from the JavaScript of `app/` (RS-XLG.1..15, RS-XLG.25; PRD `docs/plans/excel-gantt-studio.prd.md`).
+//! Excel Gantt Studio cores, ported from the JavaScript of `app/` (RS-XLG.1..15, RS-XLG.20; PRD `docs/plans/excel-gantt-studio.prd.md`).
 //!
 //! The JavaScript modules stay the reference and the fallback; every function here takes and returns the same JSON and is
 //! golden-tested against it (`golden/xlg.json`, `golden/xlg-tracks.json`, `golden/xlg-cd.json`,
@@ -9,7 +9,7 @@
 //! - [`names::remap_names`] = `io/xlsxNames.js` `remapNames`: workbook defined names that follow their bars.
 //! - [`tracks::vessel_tracks`] = `analysis/xlg/tracks.js` `vesselTracks`: daily vessel positions, transits and SIMOPS.
 //! - [`ntp::eval_ntp`] = `io/xlsxNtp.js` `evalNtp`: the milestone sheet's formulas worked out after a rewrite (EDATE included).
-//! - [`rates`] = `analysis/xlg/rate*.js` (RS-XLG.25): rate statistics, learning, dashboard panels, feeds, forecast and tender.
+//! - [`rates`] = `analysis/xlg/rate*.js` (RS-XLG.20): rate statistics, learning, dashboard panels, feeds, forecast and tender.
 //! - [`cd`] = `analysis/xlg/cdRules.js` (`edate`, `cdFromNtp`, `ntpChain`, `timeToCd`) and `io/xlsxCdBook.js` `readCdBook`:
 //!   contract completion dates from NTPs and the planner's CD book.
 //! - [`contract`] = `analysis/xlg/cdRegister.js`, `cdMonitor.js`, `cdRisk.js` and `excChecks.js`: the CD register, time to each
