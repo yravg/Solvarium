@@ -1,4 +1,4 @@
-// RS-XLG.1..3 golden cases of the Excel Gantt Studio cores for engine-rs/golden/xlg.json (gen-engine-golden.mjs):
+// RS-XLG.1..3 and .7 (EDATE) golden cases of the Excel Gantt Studio cores for engine-rs/golden/xlg.json (gen-engine-golden.mjs):
 // sequence.js (phaseOf, platformOf, sequenceCheck), xlsxNames.js (remapNames) and xlsxNtp.js (evalNtp). Synthetic only, never client data.
 import { phaseOf, platformOf, sequenceCheck, DEFAULT_RULES } from '../src/analysis/xlg/sequence.js';
 import { remapNames } from '../src/io/xlsxNames.js';
@@ -93,9 +93,21 @@ function ntpCases() {
   put('C3', null, null); put('C4', null, 'txt'); put('C5', null, { err: '#N/A' }); put('C6', null, true); put('B9', null, 'text');
   put('E1', 'F1+1', 3); put('F1', 'E1+1', 4); put('D2', 'C2', 9);
   const two = { sheet: 'Plan', cells: [{ ref: 'A1', f: 'B1*2', v: 0 }, { ref: 'B1', f: null, v: 21 }, { ref: 'C1', f: "INDIRECT(ADDRESS(1,2,,,\"Plan\"))", v: 0 }], names: [], gantt: { sheet: 'G', cells: [], merges: [] } };
+  // RS-XLG.7 EDATE: month-end clamp (31 Jan + 1 m), leap years, negative and fractional months, non-number arguments, #NUM! range
+  const ser = (iso) => Math.round(Date.parse(iso + 'T00:00:00Z') / 86400000) + 25569;
+  const ed = { sheet: 'CD', names: [], gantt: { sheet: 'G', cells: [], merges: [] }, cells: [
+    { ref: 'A1', v: ser('2024-01-31') }, { ref: 'A2', v: ser('2025-01-31') }, { ref: 'A3', v: ser('2024-02-29') }, { ref: 'A4', v: ser('2024-03-31') },
+    { ref: 'A5', v: 'x' }, { ref: 'A6', v: { err: '#N/A' } }, { ref: 'A7', v: ser('2024-03-08') + 0.75 }, { ref: 'A8', v: '14' },
+    ...['EDATE(A1,1)', 'EDATE(A2,1)', 'EDATE(A3,12)', 'EDATE(A3,48)', 'EDATE(A4,-1)', 'EDATE(A4,-13)', 'EDATE(A1,1.9)', 'EDATE(A1,-1.9)', 'EDATE(A7,A8)',
+      'EDATE(A2,1)+5', 'EDATE(A5,1)', 'EDATE(A1,A5)', 'EDATE(A6,1)', 'EDATE(A1,"2")', 'EDATE(A1)', 'EDATE(TRUE,1)', 'EDATE(0,1)', 'EDATE(1,-1)', 'EDATE(61,0)',
+      'EDATE(3000000,1)', 'EDATE(A1,-1500000)', 'EDATE(A1,1E300)', 'EDATE(A1,1/0)', 'EDATE("2024-01-31",1)', 'EDATE(A3,-24)', 'IFERROR(EDATE(0,1),"bad")', 'EDATE(B30,1)', 'MAX(EDATE(A1,1),A2)',
+    ].map((f, i) => ({ ref: 'B' + (i + 1), f, v: 0 })),
+    { ref: 'B30', f: 'A1+0', v: 0 },
+  ] };
   return [
     { name: 'ntp/sheet', input: { sheet: 'NTP', cells, names, gantt }, ...ex(() => evalNtp({ sheet: 'NTP', cells, names, gantt })) },
     { name: 'ntp/own-sheet', input: two, ...ex(() => evalNtp(two)) },
+    { name: 'ntp/edate', input: ed, ...ex(() => evalNtp(ed)) },
   ];
 }
 

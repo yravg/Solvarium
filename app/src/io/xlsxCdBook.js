@@ -9,7 +9,7 @@
 // K / L / M / N formulas are split into top-level + / - terms: a cell ref, SUM(range) or a number. A number typed into a formula is a
 // constant: it becomes a named line when a remark (Y / Z, the group's rows or the row above) names a CO / COP / VO / INS / EOT with that number of days (else `named: false`).
 // A ref outside the group's rows is an issue ('K47 borrows U46'); so is a term the split does not cover. Nothing is guessed: a group
-// with an issue on K / L is not recomputed (engine null, match null).
+// with an issue on K / L, or one the CD rule engine refuses (its message as the issue), is not recomputed (engine null, match null).
 
 import { cdFromNtp, DEFAULT_ADJ } from '../analysis/xlg/cdRules.js';
 
@@ -124,7 +124,9 @@ function build(grp, v, f, catalogue) {
   if (!first || !further) return out;
   const extensions = constants.filter((c) => c.cell[0] === 'K' || c.cell[0] === 'L')
     .map((c) => ({ id: c.id, days: c.days, cd: c.cell[0] === 'K' ? 'CD1' : 'CD2', status: 'approved' }));
-  const e = cdFromNtp({ effective: out.effective, months: out.months, first, further, extensions }, catalogue);
+  let e;
+  try { e = cdFromNtp({ effective: out.effective, months: out.months, first, further, extensions }, catalogue); }
+  catch (err) { issues.push(err.message); return out; } // e.g. a fractional constant: an issue, not a failed import
   out.engine = { cd1: e.cd1, cd2: parsed.L ? e.cd2 : null, terms: e.terms };
   out.match = e.cd1 === out.book.cd1 && (!parsed.L || e.cd2 === out.book.cd2);
   return out;

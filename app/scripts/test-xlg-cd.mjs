@@ -112,6 +112,10 @@ const ser = (iso) => Math.round(Date.parse(iso + 'T00:00:00Z') / 86400000) + 255
   const by = Object.fromEntries(r.cells.map((c) => [c.ref, c]));
   ok(by.B1.how === 'computed' && by.B1.value === ser('2025-05-08'), `EDATE(08 Mar 2024, 14) as a serial = ${by.B1.value} (want ${ser('2025-05-08')})`);
   ok(by.B2.value === ser('2025-03-05'), 'EDATE(31 Jan 2025, 1) + 5 = 05 Mar 2025 (28 Feb + 5)');
+  const n = evalNtp({ sheet: 'S', names: [], gantt: { sheet: 'G', cells: [], merges: [] }, cells: [
+    { ref: 'A1', v: ser('2024-01-31') }, { ref: 'B1', f: 'EDATE(1,-1)', v: 0 }, { ref: 'B2', f: 'EDATE(3000000,1)', v: 0 }, { ref: 'B3', f: 'EDATE(A1,-1500000)', v: 0 },
+  ] });
+  ok(n.cells.every((c) => c.how === 'computed' && c.value.err === '#NUM!'), 'EDATE before serial 1 / past 9999 is #NUM!, as in Excel (no throw)');
 }
 
 // --- CD book import (XLG-174): synthetic sheet in the book's layout
@@ -148,6 +152,9 @@ const ser = (iso) => Math.round(Date.parse(iso + 'T00:00:00Z') / 86400000) + 255
   const z = readCdBook([{ ref: 'J1', v: 'PLATFORM' }, { ref: 'H2', v: 'NTP#1' }, { ref: 'J2', v: 'PC-01' }, { ref: 'D2', v: ser('2024-01-01') },
     { ref: 'G2', f: 'EDATE(D2,14)', v: 0 }, { ref: 'K2', f: 'G2+Z2', v: 0 }]);
   ok(z[0].engine === null && z[0].issues.some((s) => /not an adjustment column/.test(s)), 'a non-adjustment column is an issue, not a crash');
+  const q = readCdBook([{ ref: 'J1', v: 'PLATFORM' }, { ref: 'H2', v: 'NTP#1' }, { ref: 'J2', v: 'PC-01' }, { ref: 'D2', v: ser('2024-01-01') },
+    { ref: 'G2', f: 'EDATE(D2,14)', v: 0 }, { ref: 'K2', f: 'G2+1.5', v: 0 }, { ref: 'Y2', v: 'EOT-4 is 1.5 days' }]);
+  ok(q[0].engine === null && q[0].issues.includes('EOT-4 days: not a whole number: 1.5'), 'a fractional constant the CD engine refuses is an issue, not a failed import');
 }
 
 // --- optional: the owner's CD book (fixtures.local.json key xlsx-client-cd) prints counts only; every recomputed CD must equal the book
