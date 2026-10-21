@@ -114,7 +114,6 @@ export const remainingWorks = () => ({
   rows: ITEMS.map(([no, text, bar, cells], i) => ({ row: 8 + i, no, text, bar, cells })),
   coatRows: COAT_ROWS.map(([no, text, cells], i) => ({ row: 30 + i, no, text, bar: 'P5-HUC-PNT', cells })),
 });
-export const DONE_PLATFORMS = [{ id: 'PB-02', rev: 'Rev.0', done: 68, total: 68, complete: '06 Dec' }, { id: 'PB-03', rev: 'Rev.0', done: 71, total: 71, complete: '08 Jan' }, { id: 'PB-04', rev: 'Rev.0', done: 74, total: 74, complete: '27 Jan', frozen: true }];
 
 // Board 39
 export const DEPTHS = ['0 m', '-2 m', '-4 m', '-6 m', '-8 m', '-10 m', '-12 m', '-14 m', '-16 m', 'Horiz.'];
@@ -177,3 +176,10 @@ export function issues() {
   ];
   return v.map(([k, rev, content, cell], i) => ({ name: `P1-HLV_Aurora_2WLA_${k}_R${rev}.xlsx`, sheet: `Aurora-Sch. ${k.slice(4, 6)}-${['JAN', 'FEB'][+k.slice(2, 4) - 1]}`, cutoffCell: m(cell), content: content || v[i - 1][2] }));
 }
+
+// PB-05 template steps at the cut-off for the weighted progress (board 40) and the dashboard's finish and punch tiles
+const STEPS_DONE = ['Launch', 'Upend', 'Set-down', 'Pile stab', 'Piling', 'Grouting', 'Pile cut', 'Boatlanding', 'Jacket survey', 'Lift'];
+export const PB05_ACTUAL = Object.fromEntries(STEPS_DONE.map(s => [s, 1]));
+export const PB05_PLAN = Object.fromEntries([...STEPS_DONE, 'Hook-up', 'Post-survey'].map(s => [s, 1]));
+export const FINISH = { varDays: 1, forecast: '05 Feb 12:00', base: '04 Feb 12:00' };
+export const PUNCH = { open: 7, a: 2, b: 5 };
