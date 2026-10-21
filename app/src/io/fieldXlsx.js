@@ -109,3 +109,83 @@ export const ROSTER_COLS = ['ID', 'Role', 'Company', 'Group', 'Vessel', 'Arrived
 export function writeRoster(rows, { date, status = () => 'OK' } = {}) {
   return writeXlsx([{ name: 'Roster ' + (date || ''), rows: [ROSTER_COLS, ...rows.map(r => [r.id, r.role, r.company, r.group, r.vessel, r.arrived || '', r.days == null ? '' : r.days, r.bed, r.bosiet || '', r.medical || '', status(r)])] }]);
 }
+
+// --- XLG-109..113 GridCraft: DPR templates mapped by column B anchors + offsets, never by a fixed row.
+// A profile: { id, anchorCols: [col], fields: [{ field, anchor, label?, dr?, col }], totals: { anchor, today, prev, accum, causes } }.
+// `anchor` matches the start of a cell text in an anchor column; `label` finds the first row under the anchor whose anchor-column text
+// equals it; `dr` is a row offset from the anchor (or the label row). Columns are letters.
+const F = (field, anchor, col, o = {}) => ({ field, anchor, col, ...o });
+const plv = (v) => [F('no', 'FILE NO.', v), F('date', 'DATE', v), F('vessel', 'VESSEL', v), F('mode', 'MODE', v), F('depth', 'WATER DEPTH', v),
+  ...['D', 'E', 'F', 'G'].map((c, i) => F('wind' + i, '01. POSITION AND WEATHER REPORTS:', c, { label: 'WIND' })), ...['D', 'E', 'F', 'G'].map((c, i) => F('sea' + i, '01. POSITION AND WEATHER REPORTS:', c, { label: 'SEA' })),
+  F('fac', '2.1. HSE STATISTICS:', 'F', { label: 'FIRST AID CASE (FAC)' }), F('hrc', '2.1. HSE STATISTICS:', 'F', { label: 'HAZARD REPORT (HRC)' }),
+  F('joints', '03.1 PIPELAY PRODUCTION TABLE', 'D', { label: 'TOTAL' }), F('length', '03.1 PIPELAY PRODUCTION TABLE', 'E', { label: 'TOTAL' }), F('jointsToDate', '03.1 PIPELAY PRODUCTION TABLE', 'D', { label: 'TO DATE' }),
+  F('pob', 'GRAND-TOTAL POB', 'I'), F('prepared', 'PREPARED BY', v)];
+const totals = (today, prev, accum) => ({ anchor: '06. DOWN-TIME / BREAK-DOWN:', end: 'GRAND TOTAL', causeCol: 'C', today, prev, accum });
+export const PROFILES = {
+  'PLV-1': { id: 'PLV-1', anchorCols: ['B', 'C'], fields: plv('F'), totals: totals('F', 'G', 'H') },
+  'HLV-1': { id: 'HLV-1', anchorCols: ['B', 'C'], fields: plv('G'), totals: totals('G', 'H', 'I') },
+  'DSV-1': { id: 'DSV-1', anchorCols: ['B', 'C'], fields: plv('H'), totals: totals('H', 'I', 'J') },
+  'DSV-0': { id: 'DSV-0', anchorCols: ['B', 'C'], fields: plv('H'), totals: totals('H', null, 'J') }, // first day: no Previous column
+};
+/** profile from the file-name scheme (xlsx and xlsm alike); null = coded tables or unknown */
+export function profileFor(name) {
+  if (/C-\d{4}-.*-DPR-/i.test(name)) return 'coded';
+  if (/-PL-DPR-/i.test(name)) return 'PLV-1';
+  if (/-HLV-DPR-/i.test(name)) return 'HLV-1';
+  const m = /-DSV-DPR-(\d+)/i.exec(name);
+  if (m) return +m[1] === 1 ? 'DSV-0' : 'DSV-1';
+  return null;
+}
+const nrm = (s) => String(s == null ? '' : s).trim().toUpperCase().replace(/\s+/g, ' ');
+/** wb from openWorkbook -> { profile, fields, unmatched, missingCache, totals, sheet } (the first visible sheet unless profile.sheet) */
+export function mapTemplate(wb, profile) {
+  const s = profile.sheet ? wb.sheets.find(x => x.name === profile.sheet) : wb.sheets.find(x => !x.excluded);
+  if (!s) throw new Error('no readable sheet');
+  const sh = wb.read(s.name), rowNos = [...sh.rows.keys()].sort((a, b) => a - b), acols = profile.anchorCols.map(colToIdx);
+  const labelAt = (r) => acols.map(c => nrm(text(sh, r, c))).find(Boolean) || '';
+  const anchorRow = new Map(), unmatched = [];
+  const find = (a) => { if (!anchorRow.has(a)) anchorRow.set(a, rowNos.find(r => labelAt(r).startsWith(nrm(a))) ?? null); return anchorRow.get(a); };
+  const fields = {};
+  for (const f of profile.fields) {
+    let r = find(f.anchor);
+    if (r != null && f.label) r = rowNos.find(x => x > r && labelAt(x) === nrm(f.label)) ?? null;
+    if (r == null) { if (!unmatched.includes(f.label || f.anchor)) unmatched.push(f.label || f.anchor); fields[f.field] = null; continue; }
+    fields[f.field] = value(sh, r + (f.dr || 0), colToIdx(f.col));
+  }
+  let tot = null;
+  if (profile.totals) {
+    const t = profile.totals, a = find(t.anchor), e = a == null ? null : rowNos.find(r => r > a && labelAt(r).startsWith(nrm(t.end)));
+    if (a == null || e == null) unmatched.push(a == null ? t.anchor : t.end);
+    else {
+      const causes = rowNos.filter(r => r > a + 1 && r < e).map(r => ({ cause: text(sh, r, colToIdx(t.causeCol)), today: value(sh, r, colToIdx(t.today)) })).filter(c => c.cause);
+      const at = (col) => (col ? { value: value(sh, e, colToIdx(col)), ref: ref(e, colToIdx(col)), f: formula(sh, e, colToIdx(col)) } : null);
+      tot = { causes, today: at(t.today), prev: at(t.prev), accum: at(t.accum) };
+    }
+  }
+  return { profile: profile.id, sheet: s.name, fields, unmatched, missingCache: sh.missingCache, totals: tot };
+}
+/** coded DPR (XLG-111): its named tables by name and header, no cell address */
+export function readCoded(wb) { return Object.fromEntries(wb.tables().map(t => [t.name, { header: t.header, rows: t.rows }])); }
+
+/** XLG-112 running totals, recomputed and never trusted. days: [{ day, totals }] (mapTemplate totals) in day order ->
+ *  { days: [{ day, today, prev, accum }], mismatches: [{ day, ref, typed, computed, what }] } */
+export function runningTotals(days) {
+  const out = [], mismatches = [];
+  let acc = 0;
+  for (const d of [...days].sort((a, b) => a.day - b.day)) {
+    const t = d.totals, today = Math.round(t.causes.reduce((s, c) => s + (+c.today || 0), 0) * 100) / 100, prev = acc;
+    acc = Math.round((prev + today) * 100) / 100;
+    const chk = (cell, computed, what) => { if (cell && cell.value != null && Math.abs(cell.value - computed) > 0.001) mismatches.push({ day: d.day, ref: cell.ref, typed: cell.value, computed, what, formula: !!cell.f }); };
+    chk(t.prev, prev, 'previous'); chk(t.today, today, 'today'); chk(t.accum, acc, 'accumulated');
+    out.push({ day: d.day, today, prev, accum: acc });
+  }
+  return { days: out, mismatches };
+}
+
+/** XLG-113 units on the way in: 'NE/ 14-18KNOT' -> 'NE 14-18 kn', 'MODERATE /1.2m' -> 'Moderate 1.2 m', '64 M' -> '64 m' */
+export function normUnits(v) {
+  if (typeof v !== 'string') return v;
+  let s = v.trim().replace(/\s*\/\s*/g, ' ').replace(/\s+/g, ' ');
+  s = s.replace(/(\d)\s*(?:KNOTS?|KTS?|KN)\b/gi, '$1 kn').replace(/(\d(?:[\d.]*))\s*M\b/gi, '$1 m').replace(/(\d)\s*NM\b/gi, '$1 NM');
+  return s.replace(/^(MODERATE|SLIGHT|ROUGH|CALM|SMOOTH|FINE|CLOUDY)\b/i, w => w[0].toUpperCase() + w.slice(1).toLowerCase());
+}
