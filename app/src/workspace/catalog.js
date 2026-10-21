@@ -938,6 +938,42 @@ export const CATALOG = [
   "cluster": "xlgmap"
  },
  {
+  "id": "F126",
+  "name": "Field reports: inbox of the vessel report folders classified by name and folder, review queue with decisions, reasons and audit trail",
+  "short": "Field reports",
+  "category": "exchange",
+  "tier": 3,
+  "stories": 7,
+  "cluster": "xlg-10"
+ },
+ {
+  "id": "F127",
+  "name": "Field report extract: PDF text layer and signatures, vessel DPR workbooks, MOM Word files; values to Review",
+  "short": "Field extract",
+  "category": "exchange",
+  "tier": 3,
+  "stories": 13,
+  "cluster": "xlg-10"
+ },
+ {
+  "id": "F128",
+  "name": "DPR to schedule and downtime: time log as Logbook rows, downtime by cause across vessels, claimable standby",
+  "short": "DPR to schedule",
+  "category": "control",
+  "tier": 3,
+  "stories": 8,
+  "cluster": "xlg-11"
+ },
+ {
+  "id": "F129",
+  "name": "POB, actions and gates: POB against beds without identity data, action register from MOMs, MWS chain",
+  "short": "POB and gates",
+  "category": "control",
+  "tier": 3,
+  "stories": 12,
+  "cluster": "xlg-11"
+ },
+ {
   "id": "U01",
   "name": "Project Window: every feature in one categorised launcher",
   "short": "Project Window",
