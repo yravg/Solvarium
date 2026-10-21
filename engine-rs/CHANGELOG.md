@@ -301,3 +301,9 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
   library of `rulesDemo.js` once plus 25 seeded chains, seed 1407): 14 semver, 44 effectiveRules, 36 ruleState / validate, 48 kmQty
   cases. All equal. `ruleState` now reads a range as [lo, hi] only when both bounds are numbers (else a list of options). Refused where
   the JS would go on: `rules` not a list, a rule not an object, a rule id not text. Test vectors, edits, `.solstd` and Apply stay in JS.
+- RS-XLG.16 (2026-10-21): module `dsv_dash` = `analysis/xlg/dsvDash.js` (`weighted` by field name, `stepTable`, `dprNo`, `dashKpis`,
+  `dprBlock`, `dprText`, `dashboardCells`, `staleCheck`, `writePlan`, `periodEnds`, `plannedCurve`, `actualCurve`, `forecastCurve`, `spoolCurve`,
+  `logCharts`, `scurveSheet`, `scurveWrite`; `catOf` as its table, Maps as entries, V8 sort for the mover, the snapshots and the platforms).
+  62 cases over 17 functions (5 refusals) on the synthetic Dashboard and S-curve plus stale-check, curve and sheet edges; the 1,880-row log
+  is compacted (adjacent rows of one type and platform merged) so the golden stays at 1.8 MB. All equal. Refused: a text where a number is
+  read, a `logCharts` platform outside A-Z, 0-9, space and hyphen (byte order = `localeCompare` only there), more than 12,000 period ends.

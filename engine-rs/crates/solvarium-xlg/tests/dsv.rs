@@ -100,5 +100,12 @@ fn refusals() {
         )
         .contains("decisions")
     );
+    assert!(
+        err(
+            "logCharts",
+            r#"[[{"type":"a","platform":"pb-01","dur":1},{"type":"a","platform":"PB-02","dur":1}],{"a":"Operational"}]"#
+        )
+        .contains("locale")
+    );
     assert!(solvarium_xlg::dsv("noSuchCore", &Value::Null).is_none());
 }
