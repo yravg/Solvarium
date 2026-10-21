@@ -73,6 +73,7 @@ const chk2 = eff.rules.find((r) => r.id === 'CHK-02');
 ok(chk2.value === 'Operator B DWTS 2026' && chk2.replaces.value === 'Contractor A default', 'CHK-02 names scheme Operator B DWTS 2026 (overrides Contractor A default)');
 ok(S.ruleState({ ...chk2, clause: '' }).state === 'draft', 'a check without a clause is draft');
 ok(S.ruleState(eff.rules.find((r) => r.id === 'CHK-01')).state === 'draft', 'CHK-01 (clause of another package) is draft');
+ok(S.ruleState({ ...chk2, value: 14, range: [6, 'x'] }).reason === '14 not one of 6, x', 'a range with a text bound is a list of options');
 
 // --- XLG-194 validation: 53 confirmed, 10 draft, 1 out of range (SUB-02 600 d) blocks save
 const v = S.validate(eff.rules);

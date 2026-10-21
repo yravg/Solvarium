@@ -80,7 +80,7 @@ function checkRule(r) {
 export function ruleState(r) {
   checkRule(r);
   const g = r.range;
-  if (g && g.length === 2 && typeof g[0] === 'number') {
+  if (g && g.length === 2 && typeof g[0] === 'number' && typeof g[1] === 'number') {
     if (typeof r.value !== 'number' || r.value < g[0] || r.value > g[1]) return { state: 'out', reason: `${r.value} outside ${g[0]}-${g[1]}` };
   } else if (g && g.length && !g.includes(r.value)) return { state: 'out', reason: `${r.value} not one of ${g.join(', ')}` };
   if (r.draft) return { state: 'draft', reason: r.draft };
@@ -175,7 +175,7 @@ export const upgradePin = (pins, project, version) => pins.map((p) => (p.project
 
 export const SOLSTD = 'solvarium.standard';
 export function toSolstd(lib, std) {
-  return { format: SOLSTD, version: 1, standard: { id: std.id, name: std.name, level: std.level, version: std.version, effective: std.effective, owner: std.owner,
+  return { format: SOLSTD, version: 1, standard: { id: std.id, name: std.name, level: std.level, kind: std.kind || '', field: std.field || '', version: std.version, effective: std.effective, owner: std.owner,
     sources: std.sources || [], from: { tenant: std.tenant, chain: effectiveRules(lib, std).chain.map((c) => `${c.name} ${c.version}`) } },
   rules: effectiveRules(lib, std).rules.map(plain), bindings: effectiveBindings(lib, std).map(plain), tests: chainTests(lib, std) };
 }
@@ -187,6 +187,6 @@ export function fromSolstd(obj, tenant, user) {
   if (!Array.isArray(obj.rules) || !Array.isArray(obj.bindings) || !Array.isArray(obj.tests)) throw new Error('rules, bindings and tests must be lists');
   const ids = new Set();
   for (const r of obj.rules) { checkRule(r); if (ids.has(r.id)) throw new Error(`rule ${r.id} twice`); ids.add(r.id); }
-  return { id: s.id, name: s.name, level: s.level || 'project', tenant, version: s.version, effective: s.effective || '', owner: s.owner || '', sources: s.sources || [],
+  return { id: s.id, name: s.name, level: s.level || 'project', ...(s.kind ? { kind: String(s.kind) } : {}), ...(s.field ? { field: String(s.field) } : {}), tenant, version: s.version, effective: s.effective || '', owner: s.owner || '', sources: s.sources || [],
     importedFrom: s.from || null, rights: { editors: user ? [user] : [], viewers: [] }, rules: obj.rules, bindings: obj.bindings, tests: obj.tests };
 }
