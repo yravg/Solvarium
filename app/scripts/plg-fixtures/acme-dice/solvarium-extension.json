@@ -1,0 +1,9 @@
+{
+  "key": "acme.dice",
+  "name": "Acme dice",
+  "version": "1.0.0",
+  "apps": ["solvarium"],
+  "author": { "name": "Acme Planning" },
+  "scopes": ["schedule:read", "schedule:propose"],
+  "commands": [{ "id": "roll", "name": "Propose a random duration", "kind": "js", "file": "roll.js", "placements": [{ "at": "palette" }] }]
+}
