@@ -7,6 +7,7 @@ import { addStrings } from '../../i18n/index.js';
 import xlgstd from '../../i18n/ws/xlgstd.js';
 import { canEdit, issue, parseFileName, ROLES, SECTIONS, sign } from '../../analysis/xlg/stdCore.js';
 import { coreView, dsvView, hlvView, plvView, momView, SAMPLES } from '../../analysis/xlg/stdView.js';
+import { useHostView } from '../logic/hostView.js';
 addStrings(xlgstd);
 
 const TABS = ['core', 'dsv', 'hlv', 'plv', 'mom', 'files'];
@@ -180,9 +181,9 @@ function Files({ api, t }) {
   );
 }
 
-export default function F134Window({ api }) {
+export default function F134Window({ api, props }) {
   const t = api.t; useAppRev(api);
-  const [tab, setTab] = React.useState('core');
+  const [tab, setTab] = useHostView(props, TABS, 'core');
   const View = { core: Core, dsv: Dsv, hlv: Hlv, plv: Plv, mom: Mom, files: Files }[tab];
   return (
     <div className="c4" data-testid="f134" data-help="F134" style={ROOT}>

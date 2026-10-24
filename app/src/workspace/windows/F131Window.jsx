@@ -9,6 +9,7 @@ import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/xlgcd.js';
 import { contractOf, saveState, withOpenSchedule, driverOf, liveTarget, livePath, dmy } from '../logic/xlgContract.js';
 import { useAppRev, Sec, Kpi, Chip, Radio, Bar, signed, showInGantt } from './c08kit.jsx';
+import { useHostScroll } from '../logic/hostView.js';
 
 addStrings(strings);
 // one CPM re-solve per path activity: keep the path per solved CPM and target, so a re-render does not re-solve
@@ -21,8 +22,11 @@ const cachedPath = (E, project, cpm, day0, target) => {
 };
 const BAND = { overdue: ['bad', 'overdue'], '<=30': ['warn', 'le30'], '31-90': ['na', 'mid'], '>90': ['good', 'gt90'] };
 
-export default function F131Window({ api }) {
+const SECTIONS = { countdown: 'f131-count', forecast: 'f131-mon', driver: 'f131-driver', path: 'f131-path' };
+
+export default function F131Window({ api, props }) {
   useAppRev(api);
+  const box = useHostScroll(props, SECTIONS);
   const t = api.t, { contract: base, demo, state } = contractOf(api), app = api.app || {}, project = api.project(), cpm = api.cpm(), day0 = app.day0ISO && app.day0ISO();
   const contract = React.useMemo(() => withOpenSchedule(base, project, cpm, day0, { label: t('ws.xlgcd.open_src'), stamp: app.calcStamp ? app.calcStamp() : '' }), [base, project, cpm, day0]); // eslint-disable-line react-hooks/exhaustive-deps
   const [sel, setSel] = React.useState('F#2/CD2');
@@ -31,7 +35,7 @@ export default function F131Window({ api }) {
   const driver = driverOf(contract, state);
   let m;
   try { m = monitorRows(contract, { driver }); } catch (e) { m = { error: (e && e.message) || String(e) }; }
-  const wrap = (body) => <div className="c4" data-testid="f131" data-help="F131"><div className="c4-body">{body}</div></div>;
+  const wrap = (body) => <div className="c4" data-testid="f131" data-help="F131" ref={box}><div className="c4-body">{body}</div></div>;
   if (m.error) return wrap(<div className="c4-note c4-bad" role="alert" data-testid="f131-error">{m.error}</div>);
   if (!m.rows.length) return wrap(<div className="c4-note" data-testid="f131-empty">{t('ws.xlgcd.no_open')}</div>);
   const cur = m.rows.find((r) => r.key === sel) || m.rows[0], spread = sourceSpread([cur])[0], ifc = interfaces(contract, { driver });
@@ -42,7 +46,7 @@ export default function F131Window({ api }) {
   const pickDriver = (v) => { const r = saveState(api, state, { driver: v }, t('ws.xlgcd.driver_set', { d: v })); setErr(r && r.ok === false ? r.error : ''); bump(); };
   const pct = (v) => (v == null ? '—' : Math.round(v * 100) + ' %');
   return (
-    <div className="c4" data-testid="f131" data-help="F131">
+    <div className="c4" data-testid="f131" data-help="F131" ref={box}>
       <div className="c4-head">
         <span className="c4-title">{t('ws.xlgcd.f131_title')}</span>
         <span className="c4-sub">{contract.name} · {t('ws.xlgcd.data_date', { d: dmy(m.dataDate) })}</span>

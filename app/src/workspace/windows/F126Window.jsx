@@ -7,6 +7,7 @@ import { ROOT, muted, Tabs, Table, FilePick, Btn, Err, Note } from './fieldkit.j
 import { inbox, records, CLASSES } from '../../analysis/xlg/fieldInbox.js';
 import { reviewQueue, openBy, decide, downstream, recordValue } from '../../analysis/xlg/fieldReview.js';
 import { vesselFolders, fieldData } from '../logic/fieldView.js';
+import { useHostView } from '../logic/hostView.js';
 
 const TABS = ['inbox', 'review'];
 const now = () => new Date().toISOString().slice(0, 16).replace('T', ' ');
@@ -56,7 +57,7 @@ function Review({ api, t }) {
   };
   const ds = item ? downstream(item) : null, decided = Object.values(data.decided);
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '250px 1fr', gap: 10, minHeight: 0, overflow: 'auto' }} data-testid="f126-review">
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: 10, minHeight: 0, overflow: 'auto' }} data-testid="f126-review">
       <div style={{ display: 'grid', gap: 4, alignContent: 'start' }}>
         <div style={{ fontSize: 12, fontWeight: 600 }} data-testid="f126-open">{t('ws.xlgfield.open_n', { n: Q.openCount, auto: Q.closed.length })}</div>
         {Q.queues.map(q => (
@@ -94,9 +95,9 @@ function Review({ api, t }) {
   );
 }
 
-export default function F126Window({ api }) {
+export default function F126Window({ api, props }) {
   const t = api.t; useAppRev(api);
-  const [tab, setTab] = React.useState('inbox');
+  const [tab, setTab] = useHostView(props, TABS, 'inbox');
   return (
     <div className="c4" data-testid="f126" data-help="F126" style={ROOT}>
       <Tabs t={t} tabs={TABS} tab={tab} setTab={setTab} id="f126" />

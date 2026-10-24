@@ -8,13 +8,16 @@ import { hlvModel, HLV_WINDOW } from '../logic/fieldBooks.js';
 import { textOf, isInterface, closePeriod } from '../../analysis/xlg/hlvGantt.js';
 import { reissue, fileName } from '../../analysis/xlg/fieldIssue.js';
 import { DAY } from '../../analysis/xlg/fieldTime.js';
+import { useHostView } from '../logic/hostView.js';
 
 const W = 360;
 
-export default function F122Window({ api }) {
+const VIEWS = ['gantt', 'dash', 'log'];
+
+export default function F122Window({ api, props }) {
   const t = api.t, pf = api.prefs('F122');
   const [st, save] = useBook(api, 'F122');
-  const [tab, setTab] = React.useState(() => pf.get('tab', 'gantt'));
+  const [tab, setTab] = useHostView(props, VIEWS, () => pf.get('tab', 'gantt'));
   const [mode, setMode] = React.useState(() => pf.get('text', 'en'));
   const [msg, setMsg] = React.useState(null), [print, setPrint] = React.useState(false), [reason, setReason] = React.useState('');
   const md = React.useMemo(() => (st ? hlvModel(st) : null), [st]);
@@ -39,7 +42,7 @@ export default function F122Window({ api }) {
         <span className="c4-grow" />
         <Btn onClick={() => save({ loaded: true }, t('ws.fieldbook.reset'))} title={t('ws.fieldbook.reset_tip')} data-help={t('ws.fieldbook.reset_tip')} data-testid="f122-reset">{t('ws.fieldbook.reset')}</Btn>
       </div>
-      <Tabs value={tab} onChange={go} tabs={[{ v: 'gantt', label: t('ws.fieldbook.tab_gantt') }, { v: 'dash', label: t('ws.fieldbook.tab_dash') }, { v: 'log', label: t('ws.fieldbook.tab_log') }]} />
+      <Tabs value={tab} onChange={go} tabs={VIEWS.map(v => ({ v, label: t('ws.fieldbook.tab_' + v) }))} />
       <div className="c4-body">
         {msg ? <div className={'c4-note' + (msg.ok ? '' : ' c4-bad')} role={msg.ok ? 'status' : 'alert'} data-testid="f122-msg">{msg.text}</div> : null}
         {tab === 'gantt' ? (<>

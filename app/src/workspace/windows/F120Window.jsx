@@ -8,6 +8,7 @@ import { Sec, Kpi, Chip, Btn, Tabs, Radio } from './c04kit.jsx';
 import { useDsv, BookBar, DsvEmpty, Msg, SrcNote, Tbl, fm, hh, n1 } from './dsvkit.jsx';
 import { dashModel } from '../logic/dsvStore.js';
 import { writeXlsx, download } from '../../analysis/quality/xlsx.js';
+import { useHostView } from '../logic/hostView.js';
 
 const show = (v) => (typeof v === 'number' && v > 2e7 ? fm(v) : v == null ? '—' : String(v));
 const LINE = { planned: '#7A8594', actual: '#2F6FB0', forecast: '#C98A1B' };
@@ -26,10 +27,12 @@ function Curve({ d, t }) {
   );
 }
 
-export default function F120Window({ api }) {
+const VIEWS = ['dash', 'scurve'];
+
+export default function F120Window({ api, props }) {
   const t = api.t, pf = api.prefs('F120');
   const [st, save, held] = useDsv(api);
-  const [tab, setTab] = React.useState(() => pf.get('tab', 'dash'));
+  const [tab, setTab] = useHostView(props, VIEWS, () => pf.get('tab', 'dash'));
   const [msg, setMsg] = React.useState(null);
   const d = React.useMemo(() => (st ? dashModel(st) : null), [st]);
   if (!st) return <DsvEmpty t={t} save={save} testid="f120" />;
@@ -43,7 +46,7 @@ export default function F120Window({ api }) {
   return (
     <div className="c4" data-testid="f120">
       <BookBar t={t} api={api} title={t('ws.xlgdsv.f120')} testid="f120" save={save} held={held} setMsg={setMsg} />
-      <Tabs value={tab} onChange={go} tabs={['dash', 'scurve'].map((v) => ({ v, label: t('ws.xlgdsv.tab_' + v) }))} />
+      <Tabs value={tab} onChange={go} tabs={VIEWS.map((v) => ({ v, label: t('ws.xlgdsv.tab_' + v) }))} />
       <div className="c4-body">
         <Msg msg={msg} testid="f120-msg" />
         <SrcNote t={t} src="sample" held={held} testid="f120-src" />

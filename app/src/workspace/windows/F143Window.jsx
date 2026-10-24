@@ -7,6 +7,7 @@ import { ROOT, PANE, GRID2, Tabs, Kpis, Kpi, Sec, Table, Btn, Basis, BASIS, Err,
 import { earnedVsPlanned, rateAlarm, forecastFinish, weeklyReport, actualsToDraft } from '../../analysis/xlg/rateForecast.js';
 import { monthRate, benchmark, tenderEstimate, lessonsForTender, askProfile } from '../../analysis/xlg/rateBench.js';
 import { L314_DAYS, L314, HERON, R14, PROD_H_BY_MONTH, FACTORS, BENCH_PAIRS, TENDER_T07, LESSONS, KESTREL_LINE_TABLE, WEEK37_DSV, RISK_MODEL_ROW13, demoLibrary } from '../../analysis/xlg/rateDemo.js';
+import { useHostView } from '../logic/hostView.js';
 
 const TABS = ['forecast', 'benchmark'];
 const DATA_DATE = '2026-09-14';
@@ -112,7 +113,7 @@ function Benchmark({ t }) {
 
 export default function F143Window({ api, props }) {
   const t = api.t; useAppRev(api);
-  const [tab, setTab] = React.useState(props && props.tab === 'benchmark' ? 'benchmark' : 'forecast');
+  const [tab, setTab] = useHostView(props, TABS, props && props.tab === 'benchmark' ? 'benchmark' : 'forecast');
   return (
     <div className="c4" data-testid="f143" data-help="F143" style={ROOT}>
       <Tabs t={t} tabs={TABS} tab={tab} setTab={setTab} id="f143" />

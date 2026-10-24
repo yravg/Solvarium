@@ -8,11 +8,14 @@ import { useBook, Empty, Tbl, fmt, fmtDay, n0, n1 } from './F122kit.jsx';
 import { plvModel } from '../logic/fieldBooks.js';
 import { heatSearch } from '../../analysis/xlg/plvTally.js';
 import { DAY } from '../../analysis/xlg/fieldTime.js';
+import { useHostView } from '../logic/hostView.js';
 
-export default function F125Window({ api }) {
+const VIEWS = ['tally', 'cargo', 'cross', 'handover'];
+
+export default function F125Window({ api, props }) {
   const t = api.t, pf = api.prefs('F125');
   const [st, save] = useBook(api, 'F124');
-  const [tab, setTab] = React.useState(() => pf.get('tab', 'tally'));
+  const [tab, setTab] = useHostView(props, VIEWS, () => pf.get('tab', 'tally'));
   const [heat, setHeat] = React.useState('H-41825'), [from, setFrom] = React.useState(837);
   const md = React.useMemo(() => (st ? plvModel(st) : null), [st]);
   const sent = (st && st.proposals) || [];
@@ -25,7 +28,7 @@ export default function F125Window({ api }) {
   return (
     <div className="c4" data-testid="f125">
       <div className="c4-head"><span className="c4-title">{t('ws.fieldbook.plv_registers')}</span><Chip>{md.book.name}</Chip></div>
-      <Tabs value={tab} onChange={go} tabs={['tally', 'cargo', 'cross', 'handover'].map(v => ({ v, label: t('ws.fieldbook.tab_' + v) }))} />
+      <Tabs value={tab} onChange={go} tabs={VIEWS.map(v => ({ v, label: t('ws.fieldbook.tab_' + v) }))} />
       <div className="c4-body">
         {tab === 'tally' ? (<>
           {w ? <div className="c4-note c4-bad" role="alert" data-testid="f125-warning">{t('ws.fieldbook.stock_out', { n: md.cargo.deck, rate: n1(md.roll.rate, 0), d: w.days, at: fmt(w.stockOut), j: w.joint, kp: w.kp.toFixed(3), next: w.next, arr: fmt(w.arrives), gap: w.gapH, owner: w.owner, code: w.code })}</div> : null}
