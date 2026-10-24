@@ -8,7 +8,7 @@ import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 import { sanitise } from '../../server/community.mjs';
 import { buildConstruction } from '../src/engine/engine.js';
-import { buildReproPack } from '../src/community/repro.js';
+import { buildReproPack, packHash } from '../src/community/repro.js';
 import { RELEASES } from '../src/workspace/logic/whatsNew.js';
 
 let fails = 0, n = 0;
@@ -74,6 +74,9 @@ try {
   ok(calc.status === 200 && calc.body.repro.activities === 30 && calc.body.repro.resultHash === pack.resultHash, 'with the pack: list row shows 30 activities and the result hash');
   const changed = JSON.parse(JSON.stringify(pack)); changed.project.activities[2].dur += 2;
   ok((await post(ana, { type: 'calc', title: 'Changed pack', repro: changed })).status === 400, 'a pack changed after it was built: 400');
+  const huge = JSON.parse(JSON.stringify(pack)); huge.project.horizon = 3e8; huge.packHash = packHash(huge);
+  const hr = await post(ana, { type: 'calc', title: 'Resealed huge pack', repro: huge });
+  ok(hr.status === 400 && /horizon/.test(JSON.stringify(hr.body)), 'a resealed pack with a 3e8-day horizon: 400 (validatePack)');
   const full = (await call('GET', C + '/posts/' + calc.body.id, null, bo)).body;
   ok(full.post.reproPack && full.post.reproPack.packHash === pack.packHash, 'the post detail carries the whole pack to open in a sandbox');
 
@@ -296,6 +299,9 @@ try {
   ok(Object.keys((await call('GET', C + '/test-it', null, vi)).body.switches).length === 0, 'only for that person');
   ok((await call('PUT', C + '/test-it', { feature: 'XLG-999', on: true }, bo)).status === 409, 'a feature that is not ready to test: 409');
   ok((await call('PUT', C + '/test-it', { feature: 'no way', on: true }, bo)).status === 400, 'a bad code: 400');
+  const own = await post(ana, { org: A, type: 'feature', title: 'Unlock it ourselves', card: 'ZZT-001' });
+  ok((await call('PUT', C + '/posts/' + own.body.id + '/status', { status: 'Ready to test' }, ana)).body.status === 'Ready to test', 'an org owner sets Ready to test on a company post by hand');
+  ok((await call('PUT', C + '/test-it', { feature: 'ZZT-001', on: true }, ana)).status === 409, 'a company post set by hand never unlocks Test It: 409');
   ok(Object.keys((await call('PUT', C + '/test-it', { feature: 'PLG-031', on: false }, bo)).body.switches).length === 0, 'one click back');
   ok((await sync([{ code: 'PLG-031', state: 'done' }], { 'PLG-031': true })).body.moved.every(x => x.to === 'Completed'), 'the switch default flips on -> Completed');
 
@@ -314,6 +320,23 @@ try {
   const relFull = (await call('GET', C + '/posts/' + rel.find(p => p.title.startsWith(RELEASES[0].title)).id, null, bo)).body.post;
   ok(RELEASES[0].entries.every(e => relFull.body.includes('(' + e.id + ')')) && sanitise(relFull.body) === relFull.body, 'the newest release lists every entry and is already clean HTML');
   ok((await call('GET', C + '/notifications', null, vi)).body.notifications.filter(x => /^Release notes/.test(x.text)).length === RELEASES.length, 'followers of Release notes are told');
+
+  console.log('plain-text fields, hidden replies, former members');
+  const ent = await post(vi, { title: 'Entity', body: '<p>&lt;img src=x onerror=alert(1)&gt;</p>' });
+  ok(ent.body.excerpt === '<img src=x onerror=alert(1)>' && (await call('GET', C + '/posts/' + ent.body.id, null, vi)).body.post.body === '<p>&lt;img src=x onerror=alert(1)&gt;</p>',
+    'the excerpt is plain text (PRD 7.1: render it as text); only body is sanitised HTML');
+  const coF = await post(ana, { org: A, title: 'Company thread to leave' });
+  const par = await call('POST', C + '/posts/' + coF.body.id + '/comments', { body: 'to hide' }, ana);
+  await call('POST', C + '/comments/' + par.body.id + '/mod', { action: 'hide', reason: 'Off topic' }, ana);
+  ok((await call('POST', C + '/posts/' + coF.body.id + '/comments', { body: 'answer', parentId: par.body.id }, ed)).status === 404, 'a hidden reply is no reply parent: 404');
+  ok((await call('POST', C + '/posts/' + coF.body.id + '/react', { kind: 'helpful', commentId: par.body.id }, ed)).status === 404, 'a hidden reply takes no helpful: 404');
+  await call('POST', C + '/subscriptions', { target: 'post:' + coF.body.id }, vi);
+  const viId = (await db.get('SELECT id FROM users WHERE email = ?', 'vi@acme.test')).id;
+  await db.run('DELETE FROM members WHERE user_id = ? AND account_id = ?', viId, A);
+  tick(61);
+  await call('POST', C + '/posts/' + coF.body.id + '/comments', { body: 'After vi left' }, ana);
+  await call('PUT', C + '/posts/' + coF.body.id + '/status', { status: 'Planned' }, ana);
+  ok(!(await call('GET', C + '/notifications', null, vi)).body.notifications.some(x => x.postId === coF.body.id), 'a follower who left the organisation hears nothing more of its post');
 } catch (e) { console.error(e); fails++; }
 srv.close(); await db.close();
 console.log(fails ? `\n${fails} of ${n} failed` : `\nall ${n} passed`);

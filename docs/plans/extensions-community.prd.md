@@ -311,6 +311,10 @@ title, excerpt, body (sanitised HTML, detail only), status, author, authorId, co
 card, repro: { activities, profile, stamp, resultHash } | null, replies, staffReplied, accepted, locked, hidden, mergedInto,
 reactions: { same, helpful }, createdAt, updatedAt }`, comment `{ id, postId, parentId, author, authorId, body, system, hidden, staff,
 reactions: { helpful }, createdAt }`.
+Rendering: post and comment `body` is the only HTML (already sanitised by the allow-list); every other field (title, excerpt,
+author, company, card, repro.stamp, notification text, system comment text in the audit detail) is plain text and must be rendered as
+text (React children, `textContent`), never through `innerHTML` or a Markdown renderer. A repro pack is checked by `validatePack`
+(`community/repro.js`: horizon at most 20,000 days, bounded counts, 7-day weeks, links to activities in the pack) on post and on Open in sandbox.
 
 | Method and path | Body / query | Answer | Who |
 |---|---|---|---|

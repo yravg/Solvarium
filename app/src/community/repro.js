@@ -5,10 +5,12 @@
 //   openInSandbox(pack)            a sandbox project from the pack (never synced back), solved; `same` = it gives the poster's hash
 //   leaks(pack, project)           the original names and codes that would leave the computer (empty = safe to post)
 //   packHash(pack)                 the content hash the server checks (server/community.mjs)
+//   validatePack(pack)             throws unless the pack is well formed and small enough to solve (server create() and openInSandbox)
 // Scope: 'whole' | 'selection' (opts.ids) | 'driving' (opts.target, default the activity that finishes last, the later one on a tie: the target and every
-// predecessor ancestor with the target's total float, i.e. the critical chain into it). Links to activities left out are dropped
+// ancestor reached through driving links, the same drivingPreds() test the F14 longest path uses). Links to activities left out are dropped
 // and counted in `counts.cutLinks`.
 import { makeCalendar, solveCPM } from '../engine/engine.js';
+import { drivingPreds } from '../analysis/forensics/windows.js';
 
 export const FORMAT = 'solvarium-repro';
 const EPOCH = '2000-01-03'; // a Monday; day 0 of an anonymised pack falls on the calendar's own weekday after it
@@ -36,8 +38,8 @@ function resultHash(project, cpm) {
 function drivingSet(project, cpm, target) {
   const byId = new Map(project.activities.map(a => [a.id, a]));
   const t = target && byId.has(target) ? target : project.activities.reduce((m, a) => (m == null || cpm.EF[a.id] >= cpm.EF[m] ? a.id : m), null);
-  const keep = new Set([t]), tf = cpm.TF[t], todo = [t];
-  while (todo.length) for (const p of (byId.get(todo.pop()).preds || [])) if (!keep.has(p.id) && byId.has(p.id) && cpm.TF[p.id] === tf) { keep.add(p.id); todo.push(p.id); }
+  const keep = new Set([t]), todo = [t], rev = { project, cpm, byId };
+  while (todo.length) for (const id of drivingPreds(rev, todo.pop())) if (!keep.has(id)) { keep.add(id); todo.push(id); }
   return keep;
 }
 
@@ -112,10 +114,52 @@ function projectFromBody(body) {
   return p;
 }
 
+// packHash is a plain content hash anyone can recompute, so the shape and size are checked before a reader's tab solves a pack
+export const LIMITS = { horizon: 20000, activities: 20000, links: 100000, resources: 2000, calendars: 200 };
+const LINK_TYPES = new Set(['FS', 'SS', 'FF', 'SF']);
+const num = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
+const days = (v) => v == null || (Array.isArray(v) && v.length <= LIMITS.horizon + 2 && v.every(t => Number.isInteger(t) && t >= 0 && t <= LIMITS.horizon + 1));
+
+/** Throws an Error naming the first problem; returns the pack when it is a well-formed repro pack within LIMITS. */
+export function validatePack(pack) {
+  const bad = (why) => { throw new Error('This is not a valid repro pack: ' + why + '.'); };
+  if (!pack || typeof pack !== 'object' || pack.format !== FORMAT) bad('wrong format');
+  const p = pack.project;
+  if (!p || typeof p !== 'object' || !Array.isArray(p.activities) || !p.activities.length) bad('no activities');
+  if (!Number.isInteger(p.horizon) || p.horizon < 1 || p.horizon > LIMITS.horizon) bad('horizon must be 1 to ' + LIMITS.horizon + ' days');
+  if (p.activities.length > LIMITS.activities) bad('more than ' + LIMITS.activities + ' activities');
+  const cals = p.calendars && typeof p.calendars === 'object' && !Array.isArray(p.calendars) ? Object.values(p.calendars) : bad('no calendars');
+  if (!cals.length || cals.length > LIMITS.calendars) bad('1 to ' + LIMITS.calendars + ' calendars');
+  for (const c of cals) {
+    if (!c || !Array.isArray(c.week) || c.week.length !== 7 || !c.week.every(w => typeof w === 'boolean' || w === 0 || w === 1)) bad('a calendar week must be 7 booleans');
+    if (!Number.isInteger(c.day0) || c.day0 < 0 || c.day0 > 6) bad('a calendar day0 must be 0 to 6');
+    if (!Number.isInteger(c.horizon) || c.horizon < 1 || c.horizon > LIMITS.horizon) bad('a calendar horizon must be 1 to ' + LIMITS.horizon + ' days');
+    if (!days(c.exceptions) || !days(c.workExceptions)) bad('calendar exceptions must be day numbers inside the horizon');
+  }
+  if (!Array.isArray(p.resources || []) || (p.resources || []).length > LIMITS.resources) bad('more than ' + LIMITS.resources + ' resources');
+  for (const r of p.resources || []) if (!r || typeof r.id !== 'string' || !num(r.cap, 0, 1e6)) bad('a resource needs an id and a capacity');
+  const ids = new Set(p.activities.map(a => a && a.id));
+  if (ids.size !== p.activities.length || [...ids].some(id => typeof id !== 'string' || !id)) bad('activity ids must be distinct strings');
+  let links = 0;
+  for (const a of p.activities) {
+    if (!num(a.dur, 0, LIMITS.horizon)) bad('activity ' + a.id + ' needs a duration of 0 to ' + LIMITS.horizon + ' days');
+    if (a.cal != null && !(p.calendars[a.cal])) bad('activity ' + a.id + ' uses a calendar the pack does not have');
+    if (!Array.isArray(a.preds || [])) bad('activity ' + a.id + ' has bad links');
+    for (const l of a.preds || []) {
+      if (!l || !ids.has(l.id) || !LINK_TYPES.has(l.type || 'FS') || !num(l.lag || 0, -LIMITS.horizon, LIMITS.horizon)) bad('activity ' + a.id + ' has a link to a missing activity or a bad type or lag');
+      if (++links > LIMITS.links) bad('more than ' + LIMITS.links + ' links');
+    }
+    if (a.req != null && (typeof a.req !== 'object' || !Object.values(a.req).every(n => num(n, 0, 1e6)))) bad('activity ' + a.id + ' has a bad resource demand');
+  }
+  if (p.defaultCal != null && !p.calendars[p.defaultCal]) bad('the default calendar is missing');
+  return pack;
+}
+
 /** -> { project, cpm, resultHash, same } ; throws on a file that is not a repro pack or was changed after it was built. */
 export function openInSandbox(pack) {
   if (!pack || pack.format !== FORMAT || !pack.project || !Array.isArray(pack.project.activities)) throw new Error('This is not a Solvarium repro pack.');
   if (pack.packHash !== packHash(pack)) throw new Error('The repro pack was changed after it was built: its hash does not match.');
+  validatePack(pack);
   const project = { ...projectFromBody(pack.project), key: 'repro-sandbox', name: 'Sandbox: repro pack', sandbox: true };
   const cpm = solveCPM(project), h = resultHash(project, cpm);
   return { project, cpm, resultHash: h, same: h === pack.resultHash };
