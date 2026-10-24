@@ -19,6 +19,7 @@ const S = {
   'ws.plg.sc_reports_write': ['Add report layouts to the project.', 'Menambahkan tata letak laporan ke proyek.'],
   'ws.plg.sc_files_export': ['Save files on your computer when you click.', 'Menyimpan berkas di komputer Anda saat Anda mengeklik.'],
   'ws.plg.sc_files_import': ['Read a file you pick.', 'Membaca berkas yang Anda pilih.'],
+  'ws.plg.sc_connector': ['Call the {name} connector your administrator set up, from the server on a schedule. Data leaves the app.', 'Memanggil konektor {name} yang disiapkan administrator Anda, dari server sesuai jadwal. Data keluar dari aplikasi.'],
   'ws.plg.sc_community_compose': ['Open the Community composer with a prefilled post. You preview and send it.', 'Membuka penyusun Komunitas dengan kiriman terisi. Anda meninjau dan mengirimnya.'],
   // the extension window (workspace/windows/XFrameWindow.jsx)
   'ws.plg.frame_title': ['Extension {name}', 'Ekstensi {name}'],

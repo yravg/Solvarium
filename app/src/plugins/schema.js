@@ -12,7 +12,7 @@
 //   mcpTools()         -> [{ name, description, inputSchema }]   (reads and propose only: no write, no UI, no deploy)
 //   scopeText(scopes, lang) -> [{ scope, tier, text }]   en | id, from i18n/ws/plg.js
 import PLG from '../i18n/ws/plg.js';
-import { SCOPES, scopeTier } from './manifest.js';
+import { SCOPES, scopeTier, isConnectorScope } from './manifest.js';
 
 // arg: [name, type, optional?]; type is JSON-ish ('string', 'number', 'boolean', 'string[]', 'object', 'function') or a named type of TYPES_DTS
 const a = (name, type, optional = false) => ({ name, type, optional });
@@ -202,5 +202,6 @@ const scopeKey = (s) => 'ws.plg.sc_' + s.replace(':', '_'); // i18n key shape ws
 /** The install dialog's plain-language list of what the extension may do. Unknown scopes are skipped (the validator refuses them first). */
 export function scopeText(scopes, lang = 'en') {
   const t = PLG[lang] || PLG.en;
-  return (scopes || []).filter(s => SCOPES.includes(s)).map(s => ({ scope: s, tier: scopeTier(s), text: t[scopeKey(s)] || PLG.en[scopeKey(s)] }));
+  const conn = (s) => (t['ws.plg.sc_connector'] || PLG.en['ws.plg.sc_connector']).replace('{name}', s.slice(11)); // PLG-063 connectors:<name>
+  return (scopes || []).filter(s => SCOPES.includes(s) || isConnectorScope(s)).map(s => ({ scope: s, tier: scopeTier(s), text: isConnectorScope(s) ? conn(s) : t[scopeKey(s)] || PLG.en[scopeKey(s)] }));
 }

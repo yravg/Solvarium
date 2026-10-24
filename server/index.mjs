@@ -33,6 +33,7 @@ import { createTriggers, triggerRoutes } from './triggers.mjs';
 import { createShare, shareRoutes } from './share.mjs';
 import { createExtensions, extensionRoutes } from './extensions.mjs';
 import { createPublicStore, publicStoreRoutes, verifiedKey } from './publicStore.mjs';
+import { createConnectors, connectorRoutes } from './connectors.mjs';
 import { licenceRoutes } from './licence.mjs';
 import { releaseRoutes } from './releases.mjs';
 import { createLimiter, ruleFor, emailRuleFor, clientKey, securityHeaders, posture, trustProxyFrom } from './hardening.mjs';
@@ -66,7 +67,7 @@ const send = (res, status, data, headers = {}) => {
 /** The request handler, so tests and a host process can mount it. db: an opened database (`await openDb(...)`, db/index.mjs). */
 export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts = {},
   operators = (process.env.SCHEDMATE_OPERATORS || '').split(','), admins = (process.env.SCHEDMATE_ADMIN_EMAILS || '').split(','),
-  billing: billingOpts = {}, sso: ssoOpts = {}, inbound: inboundOpts = {}, collab: collabOpts = {}, webhooks: webhookOpts = {}, baseDomain, backupDir = process.env.SCHEDMATE_BACKUP_DIR || null,
+  billing: billingOpts = {}, sso: ssoOpts = {}, connectors: connectorOpts = {}, inbound: inboundOpts = {}, collab: collabOpts = {}, webhooks: webhookOpts = {}, baseDomain, backupDir = process.env.SCHEDMATE_BACKUP_DIR || null,
   limiter = null, trustProxy = trustProxyFrom(), triggerSecret = process.env.SCHEDMATE_TRIGGER_SECRET || '', env = process.env } = {}) {
   if (!db) throw new Error('createApp needs an opened database: createApp({ db: await openDb(...) })');
   const auth = createAuth({ db, mailer, now, appUrl });
@@ -89,6 +90,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
   const community = createCommunity({ db, auth, audit, collab, now, staff: admins });
   const extensions = createExtensions({ db, auth, audit, now, admins, verifiedOf: (key) => verifiedKey(db, key) }); // PLG-040 / PLG-041: org extension store and policy
   const publicStore = createPublicStore({ db, auth, audit, extensions, now, admins }); // PLG-060: public store, review queue, ratings, verified authors
+  const connectors = createConnectors({ db, auth, audit, now, ...connectorOpts }); // PLG-063: admin-held connector secrets, scheduled server runs
   const sso = createSso({ db, auth, now, ...ssoOpts });
   const inbound = createInbound({ db, auth, now, onMail: (org, id) => triggers.add(org, 'email', 'mail:' + id), ...inboundOpts });
   const webhooks = createPublicApi({ db, auth, now, ...webhookOpts });
@@ -152,6 +154,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ...transportRoutes({ auth, env }), // FTP/SFTP upload connectors (toftp.exe / tosftp.exe counterparts)
     ...ssoRoutes(sso, { cookie: cookieOf }), // SEC-002: OIDC sign-in per organisation
     ...inboundRoutes(inbound), // INT-002 / ALR-010: inbound alert mail webhook, the inbox of an organisation
+    ...connectorRoutes(connectors, triggers), // PLG-063: connectors, Run now, POST /api/triggers/extensions (before the generic /api/triggers/:kind)
     ...triggerRoutes(triggers, { audit }), // ENG-004: cadence / schedule-update / email trigger events for the routines of an organisation
     ...licenceRoutes({ env, now }), // E-02: licence key check with the vendor public key (SCHEDMATE_LICENCE_PUBLIC_KEY), stateless
     ...releaseRoutes({ env }), // RS-SVC.1: public release feed GET /v1/apps/release_info for the desktop launcher (releases.json in SCHEDMATE_DATA_DIR)
@@ -230,7 +233,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
       console.error(e);
     }
   };
-  handler.auth = auth; handler.ai = ai; handler.audit = audit; handler.webhooks = webhooks; handler.routes = routes; handler.limiter = lim; handler.triggers = triggers; handler.spiderManager = spiderManager; handler.community = community; handler.extensions = extensions; handler.publicStore = publicStore;
+  handler.auth = auth; handler.ai = ai; handler.audit = audit; handler.webhooks = webhooks; handler.routes = routes; handler.limiter = lim; handler.triggers = triggers; handler.spiderManager = spiderManager; handler.community = community; handler.extensions = extensions; handler.publicStore = publicStore; handler.connectors = connectors;
   return handler;
 }
 
