@@ -1136,6 +1136,15 @@ export const CATALOG = [
   "cluster": "xlg-15"
  },
  {
+  "id": "F144",
+  "name": "Solvarium for Excel: the add-in ribbon over the linked workbook, every command in a task pane, dialog or sheet",
+  "short": "Solvarium for Excel",
+  "category": "compare",
+  "tier": 3,
+  "stories": 2,
+  "cluster": "xlg"
+ },
+ {
   "id": "U01",
   "name": "Project Window: every feature in one categorised launcher",
   "short": "Project Window",
