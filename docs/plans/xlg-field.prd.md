@@ -71,7 +71,7 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-24 | Folder import and sheet-name revisions (F-REV-01, 02, 10; §4.4 step 1; standard 6.1) | the 23-file folder gives exactly 12 cut-offs in date order, the visible active sheet is the current revision and Mech. Connector / Post-PSD land as fragments (partly built 7bef9ffc, cfb71bac: the window reads the sample folder; importing a folder of books is open) |
+| XLG-24 | Folder import and sheet-name revisions (F-REV-01, 02, 10; §4.4 step 1; standard 6.1) | the 23-file folder gives exactly 12 cut-offs in date order, the visible active sheet is the current revision and Mech. Connector / Post-PSD land as fragments (built 7bef9ffc, cfb71bac, 927096da) |
 | XLG-25 | Data date and year (F-REV-03; §4.4 step 2) | Dec reads 2025 and Jan / Feb 2026 from the 12-Oct-25 start, a bare "DSV-Sch." takes the file-name date, an hhmm in the file name sets the time and a scroll offset more than 1 d off is marked (built 7bef9ffc, 4223a706, cfb71bac) |
 | XLG-26 | Duplicates and edited-in-place cut-offs (F-REV-09; §4.4 step 7) | each cut-off names its kept file, 06-FEB shows the warning with its 3 states, and a revision exports as a new sheet named DSV-Sch. 2026-02-14 (built 7bef9ffc, cfb71bac) |
 | XLG-27 | Finish trend (F-REV-06) | the chart plots the 12 forecast finishes with the 06-Mar 19:00 peak at 03-Jan and 28-Feb 10:00 now, and the bars show tasks complete 9 to 188 (built 7bef9ffc, cfb71bac) |
@@ -102,7 +102,7 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 | Card | What | Done when |
 |---|---|---|
 | XLG-32 | Start-only log grid (F-LOG-01, 06, 08; standard 6.3) | typing a Start fills the row above's End and Dur, midnight adds a day, rows zebra by day and the view opens on the last 7 days (built 85a05fb5, cfb71bac) |
-| XLG-33 | 24 h day check and the 00:00 split (F-LOG-02, 09) | the 17 days list their cause, Fix adds 8 splits and repairs 1 End formula, every day reads 24.0 h, and a breakdown row closes only at an Operational row on the same location (partly built 85a05fb5, cfb71bac: the 00:00 splits and End fixes are listed, not written into the book) |
+| XLG-33 | 24 h day check and the 00:00 split (F-LOG-02, 09) | the 17 days list their cause, Fix adds 8 splits and repairs 1 End formula, every day reads 24.0 h, and a breakdown row closes only at an Operational row on the same location (built 85a05fb5, cfb71bac, 490b402d) |
 | XLG-34 | Activity type picker and structured fields (F-LOG-03, 04, 07) | the type drop-down offers the 38 contract types (no #REF), sealine / platform / spool pick from the registers and each row colours by its charter category (built 85a05fb5, cfb71bac) |
 | XLG-35 | Log rows to schedule actuals, live stats (F-LOG-05, 10) | a row takes an activity ID, activity 170 shows 02:00 / 20:00 / 16.0 h, Mob/Demob reads 136 h and the hours panel equals the log total 2,736 h (built 85a05fb5, cfb71bac) |
 
@@ -119,7 +119,7 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 | XLG-36 | Type to category lookup, account and the Grey-area note (F-PAY-01, 02, 03) | all 38 types map to a category and an account, and a Grey-area row without a note blocks the claim (built 85a05fb5, cfb71bac) |
 | XLG-37 | Hours and day-rate cost per category per day and month (F-PAY-04) | the month columns add up to 2,736 h and USD 5,142,800 at USD 48,000 a day with the paid share per category (built 85a05fb5, cfb71bac) |
 | XLG-38 | Allowances and the charter period (F-PAY-05, 06) | breakdown shows 64 of 91.2 h, Operator standby 236 of 288 h, and no log hour falls outside on hire 25-Oct-25 00:00 to off hire (built 85a05fb5, cfb71bac) |
-| XLG-39 | Standby claim summary sheet | Write charter sheet rewrites the Charter summary in place with values only: claim 548 h, USD 962,800, by month, and the Logbook is unchanged (partly built 85a05fb5, cfb71bac: the sheet downloads as .xlsx; rewriting it in place in the book is open) |
+| XLG-39 | Standby claim summary sheet | Write charter sheet rewrites the Charter summary in place with values only: claim 548 h, USD 962,800, by month, and the Logbook is unchanged (built 85a05fb5, cfb71bac, 490b402d) |
 
 ### 7. DSV dashboard, registers and checks
 
@@ -137,7 +137,7 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 | XLG-41 | Snapshots per cut-off: previous + today = cumulative from two revisions; report date and DPR No. from the data date (F-DASH-01, -03) | Step-8 shows 50 + 30 = 80 % and DPR 113 (built 1fde7761, cfb71bac) |
 | XLG-42 | KPI cards and live spool counts per sealine from Logbook and Spools (F-DASH-07, -08) | the cards add to the 2,736 log hours and counts equal the register (built 1fde7761, cfb71bac) |
 | XLG-43 | Stale-value check: typed cells vs the Gantt, dates over 1 h flagged, Use computed / Keep typed + note (F-QA-07) | 5 findings list and Use computed rewrites only them (built 1fde7761, cfb71bac) |
-| XLG-44 | DPR block fed by the book + write-back in the same layout (F-DASH-11, F-IO-02) | Write changes 64 cells, keeps CF and columns, block shows 5 open punch items (partly built 1fde7761, cfb71bac: the writes are listed; writing them into the book is open) |
+| XLG-44 | DPR block fed by the book + write-back in the same layout (F-DASH-11, F-IO-02) | Write changes 64 cells, keeps CF and columns, block shows 5 open punch items (built 1fde7761, cfb71bac, 490b402d) |
 
 **Board 32 S-curve planned vs actual** (`DsvSCurve.dc.html`). Must show:
 - Weights in planned work days (92.5 d), the same weights the Dashboard uses
@@ -153,7 +153,7 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 | XLG-46 | Actual curve from cut-off snapshots and the forecast from the current cut-off (F-SC-01) | actual = 91.2 % at 14 Feb and the forecast reaches 100 % on 28 Feb 10:00 (built 1fde7761, cfb71bac) |
 | XLG-47 | Spools-completed count curve beside the % curve (F-SC-02) | the counts are 4 / 16 / 27 / 30 and equal the installed + recovered spools in the register (built 1fde7761, cfb71bac) |
 | XLG-48 | Log charts, live: operational days per platform and time by charter category, no pivot cache (F-SC-04, F-QA-05) | the bars add to 78.75 d and the split to 2,736 h (built 1fde7761, cfb71bac) |
-| XLG-49 | Write the S-Curve sheet: data table + native chart in the book, the typed sheet kept hidden (F-IO-02) | the chart is a native Excel chart over A2:F10 and S-Curve (typed) still exists (partly built 1fde7761, cfb71bac: the data table downloads as .xlsx; the native chart in the book is open) |
+| XLG-49 | Write the S-Curve sheet: data table + native chart in the book, the typed sheet kept hidden (F-IO-02) | the chart is a native Excel chart over A2:F10 and S-Curve (typed) still exists (built 1fde7761, cfb71bac, 490b402d) |
 
 **Board 33 Spool register** (`SpoolRegister.dc.html`). Must show:
 - The Spools sheet as a register: one row per spool (30 new + 6 removals), segment, flow from / to, flanges, gaskets, dry weight, fabrication type
@@ -183,7 +183,7 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 |---|---|---|
 | XLG-55 | Punch list linked to location / spool / activity, owner, due, open / closed counts for the Dashboard, close with the sealine handover (F-PUN-01) | P-03 opens Gantt row 171 and the Dashboard shows 5 open, 2 due before 22 Feb (built 1fde7761, cfb71bac) |
 | XLG-56 | Repair sub-schedule as a fragnet: 14 chained steps read from the hidden sheet, own 4 h zoom, summary bar and FS links in the main Gantt (F-MECH-01) | the summary reads 70 h and moving its predecessor moves all 14 steps (built 1fde7761, cfb71bac) |
-| XLG-57 | Deliverables register from the leftover sheet: item, format, due and received per scope, or archive (F-DEL-01) | Use as deliverables list shows the 64 rows with 1 received and Archive hides the sheet without deleting it (partly built 1fde7761, cfb71bac: the archive steps are listed, not applied to the book) |
+| XLG-57 | Deliverables register from the leftover sheet: item, format, due and received per scope, or archive (F-DEL-01) | Use as deliverables list shows the 64 rows with 1 received and Archive hides the sheet without deleting it (built 1fde7761, cfb71bac, 490b402d) |
 
 **Board 35 Workbook health check** (`BookHealth.dc.html`). Must show:
 - One dialog over the open book listing every problem the reader found, worst first, with a count and where it is
@@ -195,7 +195,7 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-58 | Workbook health check with Fix / Ignore per finding and what is written (F-QA-01, -02, -03, -05, -06, -08, -09) | the DSV book lists 12 findings with these counts and Fix selected changes only the 5 ticked findings (partly built c9e3877c, cfb71bac: the fixes are listed as writes, not applied to the book) |
+| XLG-58 | Workbook health check with Fix / Ignore per finding and what is written (F-QA-01, -02, -03, -05, -06, -08, -09) | the DSV book lists 12 findings with these counts and Fix selected changes only the 5 ticked findings (built c9e3877c, cfb71bac, 490b402d) |
 | XLG-59 | Template reader + import report: tables found by anchors, logbook to the Last Row sentinel, type lookup, report sheet (F-IO-01, F-IO-03; extraction map 6.4) | the anchors read 205 / 1,880 / 38 / 36 / 5 rows and Solvarium Report lists every finding (built c9e3877c, f82d42d1, cfb71bac) |
 
 ### 8. HLV book: the new standard
@@ -428,9 +428,9 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 | Card | What | Done when |
 |---|---|---|
 | XLG-120 | Time log to Logbook rows: parse each DPR stream, merge to one stream by priority, propose activity type, spool, location and payment lookup, person confirms (dsv F-DPR-14, 15, F-LOG-01, 02; hlv F-DPR-15, 16, F-ACT-01..04; plv F-DPR-11) | DPR-112 gives 9 rows that sum to 24.00 h and the 2 unsure types wait for confirmation (built e7538b53, 11bc4d16) |
-| XLG-121 | Actuals onto the Gantt: actual start / finish = first start / last end of the activity's log rows, progress and remaining from hours, status enum (dsv F-DPR-20; hlv F-DPR-20, 23; plv F-DPR-19; book F-LOG-05) | A-170..172 read 1 and A-173 reads 0.75 with 1.5 h left |
-| XLG-122 | Forecast re-run at cut-off with "what moved": drivers per DPR line, buffer absorbed, rows shifted, weighted completion (dsv F-DPR-19, 21; hlv F-DPR-19, 21, 22; plv F-DPR-18, F-KPI-06) | the finish moves 27 Feb 14:00 to 28 Feb 10:00 and the 5 driver lines add up to +20 h |
-| XLG-123 | Write back to the vessel book: 36 Logbook rows appended, progress and actual cells set, forecast bars redrawn, formulas left intact, stable-ID matching (dsv 6.6 DPR to Logbook) | the book shows 188 / 205 complete and 0 formula cells were overwritten |
+| XLG-121 | Actuals onto the Gantt: actual start / finish = first start / last end of the activity's log rows, progress and remaining from hours, status enum (dsv F-DPR-20; hlv F-DPR-20, 23; plv F-DPR-19; book F-LOG-05) | A-170..172 read 1 and A-173 reads 0.75 with 1.5 h left (built 88f4a73d) |
+| XLG-122 | Forecast re-run at cut-off with "what moved": drivers per DPR line, buffer absorbed, rows shifted, weighted completion (dsv F-DPR-19, 21; hlv F-DPR-19, 21, 22; plv F-DPR-18, F-KPI-06) | the finish moves 27 Feb 14:00 to 28 Feb 10:00 and the 5 driver lines add up to +20 h (built 88f4a73d) |
+| XLG-123 | Write back to the vessel book: 36 Logbook rows appended, progress and actual cells set, forecast bars redrawn, formulas left intact, stable-ID matching (dsv 6.6 DPR to Logbook) | the book shows 188 / 205 complete and 0 formula cells were overwritten (built 88f4a73d; shortcut: the stable ID is the book No equal to the activity ID) |
 
 **Board 52 Downtime by cause across vessels** (`DowntimeBoard.dc.html`). Must show:
 - One event table for every vessel: vessel, date, from, to, hours, cause as reported, group, account, critical, weather agreed / not agreed, platform, source DPR
@@ -456,7 +456,7 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 | Card | What | Done when |
 |---|---|---|
 | XLG-128 | POB roster per day: one row per person per vessel from the POB list, crew sheet and manifest, company groups, bed, days on board (dsv F-DPR-07, 08, F-POB-01, 02; hlv F-DPR-08, 09, F-POB-01, 02; plv F-DPR-07, F-POB-01, 02) | 29 Jan reads as 432 people on 4 vessels (built e7538b53, 11bc4d16) |
-| XLG-129 | POB against beds and movements: per vessel and company, in and out per day, crew change forecast, manhours from POB (dsv F-DPR-24, 25, F-POB-03; hlv F-DPR-10, 31, 32, F-POB-03, 04, F-ACT-07, 08; plv F-DPR-25, 26, F-POB-03, 04) | 03 Feb shows Aurora 304 over 300 beds |
+| XLG-129 | POB against beds and movements: per vessel and company, in and out per day, crew change forecast, manhours from POB (dsv F-DPR-24, 25, F-POB-03; hlv F-DPR-10, 31, 32, F-POB-03, 04, F-ACT-07, 08; plv F-DPR-25, 26, F-POB-03, 04) | 03 Feb shows Aurora 304 over 300 beds (built ae7d61c6) |
 | XLG-130 | Certificates and duplicates: BOSIET and medical expiry, expired on board, the same ID twice or on two vessels (dsv F-DPR-26, 29, 30; hlv F-DPR-33, 34, 35, F-POB-05, F-ACT-12; plv F-POB-05, 06) | the 7 expiries, 1 expired and 2 duplicates list (built e7538b53, 11bc4d16) |
 | XLG-131 | Identity data excluded: name, passport, birth date and ID expiry are dropped at import, hidden embarkation sheets never opened, attendee lists by role only (dsv F-MOM-01, 07; hlv F-DPR-41, F-MOM-12) | no excluded column reaches the workbook Solvarium writes (built e7538b53, 7e70917e, 11bc4d16) |
 
@@ -472,7 +472,7 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 | XLG-132 | Action register from MOMs: one row per action with a stable ID, owner company, raised and closed MOM, info items apart, fleet totals per vessel (dsv F-MOM-02, 08, F-DPR-27; hlv F-MOM-03, 08; plv F-MOM-03, 05) | Petrel reads as 146 actions from 108 MOMs and the fleet as 312 from 247 (built e7538b53, 11bc4d16) |
 | XLG-133 | Due dates from text: day / month by the book format, weekday and week-ending words, event words tied to a linked activity, the rest to confirm or set (dsv F-MOM-09; hlv F-MOM-09; plv F-MOM-06) | "end of Feb" shows 28 Feb to confirm and "ASAP" asks for a date (built e7538b53, 11bc4d16) |
 | XLG-134 | Action history and carry-over: every MOM that names an action in date order, open actions carried into the next MOM with overdue first (dsv F-MOM-12, 13; hlv F-MOM-10, F-DPR-36; plv F-MOM-07) | ACT-P-131 shows 5 MOMs and MOM-109 opens with 4 overdue (built e7538b53, 11bc4d16) |
-| XLG-135 | Actions on the Gantt: an open action linked to the activity it holds, shown on that row and red once the due passes the start (dsv F-DPR-27; plv F-DPR-28) | 11 of 19 open Petrel actions sit on their activities |
+| XLG-135 | Actions on the Gantt: an open action linked to the activity it holds, shown on that row and red once the due passes the start (dsv F-DPR-27; plv F-DPR-28) | 11 of 19 open Petrel actions sit on their activities (partly built ca91ebd0: the open actions list their activity and Show on the Gantt selects it; the marker on the Gantt row is open) |
 
 **Board 55 Gates: MWS, RFI, passage plans, handover** (`GatesCerts.dc.html`). Must show:
 - Every gate on the look-ahead row it holds: MWS CoA, RFI, passage plan, handover
@@ -484,8 +484,8 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 | Card | What | Done when |
 |---|---|---|
 | XLG-136 | MWS chain: certificate of approval, RFI and install per platform, the install held until the CoA is in the register (plv F-GATE-01, 02; hlv F-HLV-10) | PB-04 and PB-05 show complete chains and the PB-06 lift is held (built e7538b53, 11bc4d16, 767c761f) |
-| XLG-137 | Passage plans: register of routes, approval steps per plan with who and when, the transit bar gated by the last step (plv F-GATE-03, 04; hlv F-HLV-11) | PP-021 shows 2 / 3 on the 04 Feb transit and the register counts 21 / 24 |
-| XLG-138 | Platform handover: effective date, punch items carried to the follow-up vessel as rows, site and QC memo dates with their lag (plv F-GATE-05, F-DPR-27, F-MOM-09; dsv F-MEMO-01) | PB-04 gives 4 Meridian rows and a 7 day memo lag |
+| XLG-137 | Passage plans: register of routes, approval steps per plan with who and when, the transit bar gated by the last step (plv F-GATE-03, 04; hlv F-HLV-11) | PP-021 shows 2 / 3 on the 04 Feb transit and the register counts 21 / 24 (built ae7d61c6) |
+| XLG-138 | Platform handover: effective date, punch items carried to the follow-up vessel as rows, site and QC memo dates with their lag (plv F-GATE-05, F-DPR-27, F-MOM-09; dsv F-MEMO-01) | PB-04 gives 4 Meridian rows and a 7 day memo lag (built ae7d61c6) |
 | XLG-139 | Gate warnings: missing certificate or RFI for a planned operation, certificate known only from a scan file name, to confirm (plv F-GATE-06; hlv F-HLV-12) | the 3 missing items and 1 scan list (built e7538b53, 11bc4d16) |
 
 ### 12. One report standard per vessel type
@@ -520,7 +520,7 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 | XLG-146 | SAT variant: bell-run record, saturation roster (storage depth, days in sat, decompression), heliox gas ledger, ROV dives; switch per vessel | DSV Shearwater shows 2 / 61 bell runs, team A 19 days with a warning at 28 and 9.4 d of heliox cover; gas ledger 5E per mix (O2, heliox 2 / 5 / 13 / 20 %): opening + received - used = remaining, cover days, so O2 shows 1,628 m3 and 7.7 d (r-dsv-rep 6.1 sec 5-7, F-SAT-01..03, dsv F-DPR-16..18) (built 931d5a45, e5856ecf) |
 | XLG-147 | Tie-in / spool progress and diving SIMOPS blocks: spools new / removal per sealine, flange class and gasket, punch, weights in work days; zone x shift exclusions | the 5 sealines total 27 / 30 installed, 6 / 6 removed and 84.0 of 92.5 d earned (r-dsv-book 6.1-6.2, r-dsv-rep 6.6) (built 931d5a45, e5856ecf) |
 | XLG-148 | DSV KPIs on the DPR: dives, diver hours, spools, weighted %, forecast finish, class hours, punch | the KPI card of DPR-0113 equals the dashboard numbers of the same cut-off (r-dsv-book 6.2 KPIs) (built 931d5a45, e5856ecf) |
-| XLG-164 | DPR number and spread equipment: file name file number <PRJ>-<VSL>-DPR-NNN from the project code and day numberlt;PRJfile number <PRJ>-<VSL>-DPR-NNN from the project code and day numbergt;-file number <PRJ>-<VSL>-DPR-NNN from the project code and day numberlt;VSLfile number <PRJ>-<VSL>-DPR-NNN from the project code and day numbergt;_DPR-NNNN_file number <PRJ>-<VSL>-DPR-NNN from the project code and day numberlt;YYMMDDfile number <PRJ>-<VSL>-DPR-NNN from the project code and day numbergt;_Rfile number <PRJ>-<VSL>-DPR-NNN from the project code and day numberlt;nfile number <PRJ>-<VSL>-DPR-NNN from the project code and day numbergt; with the campaign day as number, gaps and duplicates rejected; equipment-on-board register with arrive / depart dates, the DPR lists the set on board that day | DPR-0115 is refused while DPR-0114 is missing and 14 Feb lists the ROV spread but not the demobilised saturation chamber (dsv F-DPR-02, 13) |
+| XLG-164 | DPR number and spread equipment: file number <PRJ>-<VSL>-DPR-NNN from the project code and day number, file name <PRJ>-<VSL>_DPR-NNNN_<YYMMDD>_R<n> with the campaign day as number, gaps and duplicates rejected; equipment-on-board register with arrive / depart dates, the DPR lists the set on board that day | DPR-0115 is refused while DPR-0114 is missing and 14 Feb lists the ROV spread but not the demobilised saturation chamber (dsv F-DPR-02, 13) (built 593e4d70) |
 
 **Board 58 HLV profile** (`StdHlvDpr.dc.html`). Must show:
 - Section 5 of the DPR for a heavy lift vessel, rendered for HLV Aurora DPR-0042 (31 Jan 06:00 - 01 Feb 06:00)
@@ -535,8 +535,8 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 | XLG-150 | Pile register and topside / hook-up checklist blocks: step status C / P / L, target and true penetration, blow count, refusal; items x fit-up / weld / visual / NDT / paint / others | PB-06 counts 4 / 8 driven and PB-04 87.9 % of steps done (F-HLV-01..03, 06, 08, r-hlv-book 6.1.4, 6.1.6) (built 931d5a45, e5856ecf) |
 | XLG-151 | Weighted WBS templates and sea state / crane limits: jacket and topside step weights, platform 0.25, limits per operation against the forecast | the 4 platforms give 81.2 % and the topside lift shows go only inside 03 Feb 18:00 - 05 Feb 06:00 (F-HLV-04, 05, 07, r-hlv-book 6.1.7, r-hlv-rep 6.1) (built 931d5a45, e5856ecf) |
 | XLG-152 | HLV KPIs and the Condor 2026 additions: lifts and tonnes per day, piles per day and to date, h per pile, hook-up open, critical / non-critical and weather agreed / not agreed downtime, vessel movement | Condor 2025 re-totals to 1,150 h with 870 h weather (75.7 %) (r-hlv-rep 6.2, r-plv-rep 6.2, F-HLV-11, 12) (built 931d5a45, e5856ecf) |
-| XLG-160 | Report number, issue and sign-off: number per vessel per campaign with gaps flagged, fixed issue timestamp per revision (never a live NOW()), changed-since-yesterday highlight from a diff, prepared / OIM / CSR sign-off with digital approval, the signed PDF recorded as the final | the set flags DPR-0038 without a final and a reprint keeps the issue time (hlv F-DPR-02, 37..39, 42) |
-| XLG-161 | Spread and asset register: vessel and helicopter movement (name, role, on / off-hire, status, ETA) and an asset table that maps the PLANT tag prefix to its field by lookup, not nested IF | AHT Tern shows on-hire 02 Feb with ETA 06:00 and tag PB-04-xx resolves to PFBB (hlv F-DPR-30, F-ACT-06) |
+| XLG-160 | Report number, issue and sign-off: number per vessel per campaign with gaps flagged, fixed issue timestamp per revision (never a live NOW()), changed-since-yesterday highlight from a diff, prepared / OIM / CSR sign-off with digital approval, the signed PDF recorded as the final | the set flags DPR-0038 without a final and a reprint keeps the issue time (hlv F-DPR-02, 37..39, 42) (partly built 593e4d70: the prepared / OIM / CSR role set is open; the final needs a signed revision) |
+| XLG-161 | Spread and asset register: vessel and helicopter movement (name, role, on / off-hire, status, ETA) and an asset table that maps the PLANT tag prefix to its field by lookup, not nested IF | AHT Tern shows on-hire 02 Feb with ETA 06:00 and tag PB-04-xx resolves to PFBB (hlv F-DPR-30, F-ACT-06) (built 593e4d70) |
 
 **Board 59 PLV profile** (`StdPlvDpr.dc.html`). Must show:
 - Section 5 of the DPR for a pipelay vessel, rendered for PLB Kestrel DPR-0057 (27 Nov 06:00 - 28 Nov 06:00), the 78-joint peak day on L2
@@ -564,8 +564,8 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 | XLG-157 | Standard MOM with 9 items and an action table: owner, due date, status, carried from MOM no. | MOM-0113 shows A-0109-03 carried open and A-0111-02 closed, and no action without an owner role can be saved (F-MOM-01..04, r-dsv-rep 6.3, r-dsv-book 6.4, F-ACT-11..13) (built 931d5a45, e5856ecf) |
 | XLG-158 | POB roster without identity data: person ref, role, company, group, country code, cabin, shift, movement, days on board, cert status; 4 snapshot checks | no template has a name, DOB, passport, client ID or medical column and the hidden embarkation sheet of an old DPR is skipped (F-POB-01..05, r-plv-rep 6.6, r-dsv-rep 6.5) (built 931d5a45, e5856ecf) |
 | XLG-159 | Template builder, New book: project, time zone, cut-off, first cut-off, vessels with profiles, writes DPR, MOM, POB and book per vessel | P2 writes exactly 12 files named P2-<VSL>_<DOC>_270301_R0 and lane-only vessels get none (r-hlv-book 6.0, F-GATE, F-LC-06, 07, r-plv-rep 6.6) (built 931d5a45, e5856ecf) |
-| XLG-162 | MOM HSE, health and weather blocks: HSE stats, PTW, SORC and man-hours from the previous day's DPR with the man-hours per SORC ratio against target, health matters (drug and alcohol tests, medical, hygiene, water sampling), weather from the forecast import, prepared / reviewed / acknowledged sign table | the ratio reads 1:304 against the 1:300 target (hlv F-MOM-05..07, 13) |
-| XLG-163 | MOM spread, cargo, permits and subcontractors: spread vessels with MGO / FW / food endurance days from the consumables ledger, cargo moved yesterday / today, permit counters carried forward as remaining = open + new - closed - handback, subcontractor bullets and AOB, consumable stock Stock / Today / Prev / Cum / Remaining | permits carry 12 + 4 - 5 - 2 = 9 into the next MOM (dsv F-MOM-05, 06, 10, 11; plv F-MOM-08) |
+| XLG-162 | MOM HSE, health and weather blocks: HSE stats, PTW, SORC and man-hours from the previous day's DPR with the man-hours per SORC ratio against target, health matters (drug and alcohol tests, medical, hygiene, water sampling), weather from the forecast import, prepared / reviewed / acknowledged sign table | the ratio reads 1:304 against the 1:300 target (hlv F-MOM-05..07, 13) (partly built 593e4d70: the HSE block; health matters, the weather import and the sign table are open) |
+| XLG-163 | MOM spread, cargo, permits and subcontractors: spread vessels with MGO / FW / food endurance days from the consumables ledger, cargo moved yesterday / today, permit counters carried forward as remaining = open + new - closed - handback, subcontractor bullets and AOB, consumable stock Stock / Today / Prev / Cum / Remaining | permits carry 12 + 4 - 5 - 2 = 9 into the next MOM (dsv F-MOM-05, 06, 10, 11; plv F-MOM-08) (partly built 593e4d70: spread endurance, permits and stock; cargo moved, subcontractor bullets and AOB are open) |
 
 ## Test gates
 
