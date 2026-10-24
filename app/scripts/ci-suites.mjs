@@ -120,6 +120,7 @@ export const FAST = [
   'test:plg-schema', // PLG-002 one schema of sol.*: host methods = rows, backings exist, sol.d.ts / AI guide / MCP list, host on a stub app
   'test:server-ext', // PLG-040 org extension store: versions, deploy, rollback, fork licence, update notices, retention, stranger 404
   'test:plg-policy', // PLG-041 F172 policy: each switch refuses or hides what it says, static scan, boot honours policy and kill list
+  'test:plg-hooks', // PLG-042 extension hooks and routines: once per event, no re-entry, stop at T1 with a card, warn only, cadence from triggers
 ];
 
 const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs test-analysis-*.mjs) in the e2e job';
