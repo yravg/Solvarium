@@ -4,13 +4,14 @@
 // pasted certificate register and install list; a planned install without its CoA is held. Nothing here marks a gate passed.
 // POB movements (XLG-129): pasted in / out per vessel and day run from the roster POB, a day over the beds is flagged. Passage plans
 // (XLG-137): one pasted row per approval step, the transit needs every step 12 h ahead. Handover (XLG-138): one row per punch item, carried
-// to the follow-up vessel as rows, with the site and QC memo lag.
+// to the follow-up vessel as rows, with the site and QC memo lag. Actions on the Gantt (XLG-135): an open action linked to an activity of
+// the open schedule, red once its due passes the activity start; Show on the Gantt selects that row.
 import React from 'react';
 import { useAppRev } from './c08kit.jsx';
-import { ROOT, muted, Tabs, Table, FilePick, Paste, Err, Note } from './fieldkit.jsx';
+import { ROOT, muted, Tabs, Table, FilePick, Paste, Btn, Err, Note } from './fieldkit.jsx';
 import { readPobSheets } from '../../io/fieldXlsx.js';
 import { pobRoster, pobCapacity, certChecks, pobForecast } from '../../analysis/xlg/fieldPob.js';
-import { actionRegister } from '../../analysis/xlg/fieldActions.js';
+import { actionRegister, onGantt } from '../../analysis/xlg/fieldActions.js';
 import { mwsChain, gateWarnings, passagePlans, handover } from '../../analysis/xlg/fieldGates.js';
 import { textDate } from '../../analysis/xlg/fieldUtil.js';
 import { sizeProblem } from '../../io/uploadGuard.js';
@@ -89,7 +90,29 @@ function Actions({ api, t }) {
         cols={[['id', 'ID'], ['vessel', t('ws.xlgfield.vessel')], ['text', t('ws.xlgfield.action')], ['owner', t('ws.xlgfield.owner')], ['dueText', t('ws.xlgfield.due')], ['status', t('ws.xlgfield.status')], ['late', t('ws.xlgfield.late')]]}
         rows={reg.actions.map(a => ({ ...a, dueText: a.due && a.due.iso ? a.due.iso + (a.due.confirm ? ' ?' : '') : (a.written || '-') }))} />
       <span style={muted}>{t('ws.xlgfield.actions_note')}</span>
+      <OnGantt api={api} t={t} actions={reg.actions} />
     </div>
+  );
+}
+
+// XLG-135 the open actions that name an activity of the open schedule, on that row; red once the due passes its start
+function OnGantt({ api, t, actions }) {
+  const cpm = api.cpm(), day0 = api.app.startUTC ? api.app.startUTC() : Date.UTC(2024, 6, 15), dd = today();
+  const starts = cpm && cpm.S ? Object.fromEntries(api.project().activities.filter(a => cpm.S[a.id] != null).map(a => [a.id, new Date(day0 + cpm.S[a.id] * 86400000).toISOString().slice(0, 10)])) : {};
+  const G = onGantt(actions, starts, dd), [pick, setPick] = React.useState('');
+  const why = (g) => (!g.due ? t('ws.xlgfield.og_nodue') : g.due > g.start ? t('ws.xlgfield.og_after') : g.due < dd ? t('ws.xlgfield.og_overdue') : t('ws.xlgfield.og_ok'));
+  const show = () => { const g = G.find(x => x.action === pick); if (g) { api.select([g.activity]); api.goTab('gantt'); } };
+  return (
+    <section style={{ display: 'grid', gap: 6 }} aria-label={t('ws.xlgfield.og_title')}>
+      <span style={{ fontSize: 12 }} data-testid="f129-og-n">{t('ws.xlgfield.og_n', { n: G.length, open: actions.filter(a => a.status === 'Open').length, red: G.filter(g => g.red).length })}</span>
+      <Table testid="f129-og" caption={t('ws.xlgfield.og_title')} empty={t('ws.xlgfield.og_empty')}
+        cols={[['action', 'ID'], ['vessel', t('ws.xlgfield.vessel')], ['activity', t('ws.xlgfield.activity')], ['start', t('ws.xlgfield.og_start')], ['due', t('ws.xlgfield.due')], ['state', t('ws.xlgfield.status')]]}
+        rows={G.map(g => ({ ...g, state: (g.red ? t('ws.xlgfield.og_red') + ': ' : '') + why(g) }))} />
+      {G.length ? <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 11 }}>
+        <label>{t('ws.xlgfield.og_pick')} <select value={pick} onChange={e => setPick(e.target.value)} data-testid="f129-og-pick"><option value="">-</option>{G.map(g => <option key={g.action} value={g.action}>{g.action + ' / ' + g.activity}</option>)}</select></label>
+        <Btn disabled={!pick} onClick={show} data-testid="f129-og-show">{t('ws.xlgfield.og_show')}</Btn>
+      </div> : null}
+    </section>
   );
 }
 

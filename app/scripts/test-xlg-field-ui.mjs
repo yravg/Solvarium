@@ -110,6 +110,13 @@ try {
   ok(await pg.locator(T('f129-ho-rows-row')).count() === 2 && /7 days after/.test(await pg.innerText(T('f129-ho'))) && /QC memo/.test(await pg.innerText(T('f129-missing'))), 'F129 Gates: the handover carries 2 rows, the 7 day site memo lag, the QC memo listed missing', await pg.innerText(T('f129-gates')));
   await pg.click(T('f129-tab-actions'));
   ok(await pg.locator(T('f129-register-empty')).count() === 1, 'F129: the action register asks for MOMs read in F127');
+  ok(await pg.locator(T('f129-og-empty')).count() === 1, 'F129: no action on the Gantt before a MOM is read');
+  const aid = await pg.evaluate(() => { const api = window.__wsApi, a = api.project().activities.find(x => !x.children) || api.project().activities[0];
+    api.setExt('F126', { ...(api.ext('F126') || {}), extracts: [{ name: 'MOM-103.docx', vessel: 'DSV Petrel', mom: { no: '103', date: '2026-02-09', actions: [{ no: '1', text: 'Confirm spool 2-1 rigging', owner: 'Superintendent', due: '', status: 'Open', link: a.id }] } }] }, 'test MOM'); return a.id; });
+  await pg.waitForSelector(T('f129-og'), { timeout: 5000 });
+  ok(await pg.locator(T('f129-og-row')).count() === 1 && /Red: no due date/.test(await pg.innerText(T('f129-og'))) && /1 of 1 open actions/.test(await pg.innerText(T('f129-og-n'))), 'F129: an open MOM action sits on its activity, red without a due date', await pg.innerText(T('f129-actions')));
+  await pg.selectOption(T('f129-og-pick'), { index: 1 }); await pg.click(T('f129-og-show'));
+  ok(JSON.stringify(await pg.evaluate(() => window.__wsApi.selection())) === JSON.stringify([aid]), 'F129: Show on the Gantt selects the activity of the action');
 } catch (e) {
   fails++; console.log('  FAIL ' + e.message);
 } finally {
