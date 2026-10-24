@@ -134,7 +134,7 @@ export const FAST = [
   'test:server-ext', // PLG-040 org extension store: versions, deploy, rollback, fork licence, update notices, retention, stranger 404
   'test:plg-policy', // PLG-041 F172 policy: each switch refuses or hides what it says, static scan, boot honours policy and kill list
   'test:plg-hooks', // PLG-042 extension hooks and routines: once per event, no re-entry, stop at T1 with a card, warn only, cadence from triggers
-  'test:community-model', // COM-002/004/006 community model, client on the REST contract (fake server), offline copy, drafts, pack view, Ask drafts, installable posts
+  'test:community-model', // COM-002/004/006 community model, client against server/community.mjs on SQLite, offline copy, drafts, repro pack cards, Ask drafts, installable posts
 ];
 
 const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs test-analysis-*.mjs) in the e2e job';
