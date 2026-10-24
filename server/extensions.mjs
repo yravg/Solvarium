@@ -20,7 +20,8 @@ export const MAX_VALUE = 64 * 1024, MAX_EXT_DATA = 5 * 1024 * 1024;
 const B64 = /^[A-Za-z0-9+/]*={0,2}$/;
 const WRITERS = ['owner', 'editor'];
 
-export function createExtensions({ db, auth, audit = null, now = () => Date.now(), admins = [] }) {
+// verifiedOf(key) -> Promise<boolean>: PLG-060, whether the public store listing of that key has a verified author (server/publicStore.mjs)
+export function createExtensions({ db, auth, audit = null, now = () => Date.now(), admins = [], verifiedOf = null }) {
   const admin = new Set(admins.map(e => String(e).trim().toLowerCase()).filter(Boolean));
   const iso = () => new Date(now()).toISOString();
   const role = async (user, org) => { const r = await auth.roleIn(user.id, org); if (!r) throw new HttpError(404, 'Not found.'); return r; };
@@ -36,9 +37,9 @@ export function createExtensions({ db, auth, audit = null, now = () => Date.now(
   // PLG-041: the organisation's F172 policy and the instance-wide kill list
   const policyOf = async (h, org) => { const r = await h.get('SELECT data FROM ext_policy WHERE account_id = ?', Number(org)); return normalizePolicy(r ? JSON.parse(r.data) : null); };
   const killList = async (h = db) => (await h.all('SELECT key, version, reason, added_at FROM ext_kill ORDER BY key, version')).map(r => ({ key: r.key, version: r.version || '', reason: r.reason || '', at: r.added_at }));
-  // company = made in this store (a fork keeps its upstream's imported mark); verified never comes from the uploaded manifest.
-  // shortcut: no verified-author record exists yet, so 'verified only' admits the company's own only; the public store review (P7) sets it
-  const trust = (p, kill) => ({ company: !Number(p.imported), verified: false, killList: kill });
+  // company = made in this store (a fork keeps its upstream's imported mark); verified never comes from the uploaded manifest: only a package
+  // installed from the public store (source 'public', PLG-060) whose author an instance admin verified. A fork is not the author's: not verified.
+  const trust = async (p, kill) => ({ company: !Number(p.imported), verified: p.source === 'public' && !!verifiedOf && (await verifiedOf(p.key)) === true, killList: kill });
   // the kill list is instance-wide, so a kill / unkill is written to the trail of every organisation that holds that extension
   const killAudit = async (user, what, key, version, reason) => {
     if (!audit) return;
@@ -68,10 +69,10 @@ export function createExtensions({ db, auth, audit = null, now = () => Date.now(
   const view = async (p, ctx = null) => {
     const versions = await versionsOf(db, p.account_id, p.key);
     const out = { key: p.key, name: p.name, live: p.live_version || null, liveAt: p.live_at || null, liveBy: p.live_by || null, versions, latest: latest(versions),
-      imported: !!Number(p.imported), removedAt: p.removed_at || null, createdBy: p.created_by, createdAt: p.created_at };
+      imported: !!Number(p.imported), source: p.source || null, removedAt: p.removed_at || null, createdBy: p.created_by, createdAt: p.created_at };
     if (p.live_version && ctx) {
       const lm = JSON.parse((await db.get('SELECT manifest FROM ext_versions WHERE account_id = ? AND key = ? AND version = ?', p.account_id, p.key, p.live_version)).manifest);
-      out.refused = refusal(lm, ctx.policy, trust(p, ctx.kill));
+      out.refused = refusal(lm, ctx.policy, await trust(p, ctx.kill));
     }
     if (p.removed_at) out.purgeAt = new Date(Date.parse(p.removed_at) + KEEP_DAYS * 86400000).toISOString();
     if (p.upstream_key) {
@@ -88,8 +89,9 @@ export function createExtensions({ db, auth, audit = null, now = () => Date.now(
       const ctx = { policy: await policyOf(db, org), kill: await killList() };
       return { packages: await Promise.all(rows.map(p => view(p, ctx))), policy: ctx.policy };
     },
-    /** body { manifest, files: { path: base64 }, notes?, imported? } -> { key, version } */
-    async createVersion(user, org, key, body = {}) {
+    /** body { manifest, files: { path: base64 }, notes?, imported? } -> { key, version }. opts.source is the server's own mark ('public' from a
+     *  publicStore.mjs install), never read from the request body. */
+    async createVersion(user, org, key, body = {}, opts = {}) {
       await writer(user, org); keyOf(key);
       const m = body.manifest;
       if (!m || typeof m !== 'object' || m.key !== key) throw new HttpError(400, 'The manifest key must be ' + key + '.');
@@ -112,7 +114,9 @@ export function createExtensions({ db, auth, audit = null, now = () => Date.now(
         const vs = await versionsOf(t, org, key);
         if (vs.includes(m.version)) return new HttpError(409, key + '@' + m.version + ' exists: a version never changes. Give the new one a higher number.');
         if (vs.length && semverCmp(m.version, latest(vs)) < 0) return new HttpError(409, 'The new version must be higher than ' + latest(vs) + '.');
-        if (!p) await t.run('INSERT INTO ext_packages (account_id, key, name, imported, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)', Number(org), key, String(m.name).slice(0, 80), body.imported ? 1 : 0, user.email || String(user.id), iso());
+        const source = opts.source === 'public' ? 'public' : null;
+        if (p && (p.source || null) !== source) return new HttpError(409, source ? 'Your organisation has its own ' + key + ': the public one cannot be installed over it.' : key + ' came from the public store: its new versions come from there.');
+        if (!p) await t.run('INSERT INTO ext_packages (account_id, key, name, imported, source, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)', Number(org), key, String(m.name).slice(0, 80), body.imported || source ? 1 : 0, source, user.email || String(user.id), iso());
         else await t.run('UPDATE ext_packages SET name = ? WHERE account_id = ? AND key = ?', String(m.name).slice(0, 80), Number(org), key);
         const enc = Object.fromEntries(Object.entries(files).map(([p2, b]) => [p2, Buffer.from(b).toString('base64')]));
         await t.run('INSERT INTO ext_versions (account_id, key, version, manifest, files, size, notes, scan, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -149,7 +153,7 @@ export function createExtensions({ db, auth, audit = null, now = () => Date.now(
         if (!r) return new HttpError(404, key + '@' + (version || '?') + ' is not a version of this extension.');
         const m = JSON.parse(r.manifest);
         const was = p.live_version ? JSON.parse((await t.get('SELECT manifest FROM ext_versions WHERE account_id = ? AND key = ? AND version = ?', Number(org), key, p.live_version)).manifest) : { scopes: [] };
-        const no = refusal(m, await policyOf(t, org), trust(p, await killList(t))); // PLG-041
+        const no = refusal(m, await policyOf(t, org), await trust(p, await killList(t))); // PLG-041
         if (no) return new HttpError(403, no.message, { code: no.code });
         const added = (m.scopes || []).filter(s => !(was.scopes || []).includes(s));
         if (added.length && body.consent !== true) return new HttpError(409, key + '@' + version + ' asks for new permissions: ' + added.join(', ') + '. An owner must consent before it goes live.', { consent: true, added, tiers: added.map(scopeTier) });
