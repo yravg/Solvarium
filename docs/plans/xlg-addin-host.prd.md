@@ -33,7 +33,7 @@ features stay where Excel has them (Name Manager and Trace precedents on Formula
 | XLG-234 (built 7b9fce41) | Scenario and vessel panes (boards 12-20): F152 Scenarios from chat, F153 Scenario compare, F154 Scenario book export, F155 Weather windows, F156 Vessel utilisation, F157 SIMOPS board (permit + checklist), F158 Transit calculator; new pure cores ported to Rust | hand-computed cases; Rust = JS golden |
 | XLG-235 (built 2471ca36) | Report panes (boards 21-25): F116 Report builder / PDF / Deck by cmd, F159 Export center, F160 Activity log | builder sections equal the screens; export center lists every writer; log lists every add-in write |
 | XLG-236 (built 16567749, 5a91e17c) | Row 14 standards as Rules windows F137-F139 (finish the row 14 build) | XLG-187..206 ticked with commits |
-| XLG-237 | Field cards left open or partly built (XLG-24, 33, 39, 44, 49, 57, 58, 108, 121-123, 129, 135, 137, 138, 160-164) | each ticked with a commit, or stated why it stays open |
+| XLG-237 (built 517cfc05, 593e4d70, d47c95fd, 9298eade; open: 108 OCR needs an owner decision on tesseract.js, 135 Gantt marker waits for the GanttTab claim) | Field cards left open or partly built (XLG-24, 33, 39, 44, 49, 57, 58, 108, 121-123, 129, 135, 137, 138, 160-164) | each ticked with a commit, or stated why it stays open |
 | XLG-238 (built 81b9ded4) | Demo projects: synthetic vessel campaign book (.xlsm), DSV, HLV and PLV books, CD book, loadable from Projects; `test:xlg-demos` runs every XLG core on each; `test-xlg-addin-ui.mjs` opens every ribbon command on each demo | all demos open, every command renders without an error boundary |
 
 ## Feature id plan (reserved, so parallel builders never collide)

@@ -163,5 +163,6 @@ Source code comments that say "HANDOFF.md, '<section>'" mean the section of that
 | 2026-10-w3 | 2026-10-17, engine-rs slice 1 |
 | 2026-10-w3 | 2026-10-18, accuracy and proof wave |
 | 2026-10-w3 | 2026-10-18, audit v2 |
+| 2026-10-w3 | 2026-10-24, Solvarium for Excel add-in host |
 
 Original preamble: written 2026-07-12 at the end of a Claude Code cloud session so work could continue locally; updated 2026-09-24 for the v1.1.0 release (see "Since the first handoff" in 2026-09.md and CHANGELOG.md).
