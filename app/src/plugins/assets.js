@@ -24,6 +24,7 @@ import { importScheme } from '../analysis/quality/metrics.js';
 import { checkField, TYPES } from '../workspace/logic/userFields.js';
 import { newWiki } from '../workspace/logic/wiki.js';
 import { ASSET_KINDS } from './manifest.js';
+import { STORAGE_KEYS } from '../ids.js';
 
 const dec = (b) => (typeof b === 'string' ? b : new TextDecoder().decode(b));
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -92,7 +93,7 @@ const LOCAL = {
   templates: { key: 'airl.templates.v1', empty: () => [], get: (s) => s, put: (s, l) => l, cap: 20 },
   layouts: { key: 'schedmate.gantt.layouts.v1', empty: () => [], get: (s) => s, put: (s, l) => l },
   checks: { key: 'schedmate.schemes', empty: () => ({ format: 'schedmate.schemes', version: 1, sets: [], attach: {} }), get: (s) => s.sets || [], put: (s, l) => ({ ...s, sets: l }) },
-  wiki: { key: 'airl.wiki.v1', empty: (now) => newWiki(new Date(now).toISOString()), get: (s) => s.pages || [], put: (s, l) => ({ ...s, pages: l }) },
+  wiki: { key: STORAGE_KEYS.wiki, empty: (now) => newWiki(new Date(now).toISOString()), get: (s) => s.pages || [], put: (s, l) => ({ ...s, pages: l }) },
 };
 export const LOCAL_KINDS = Object.keys(LOCAL);
 export const PROJECT_KINDS = ASSET_KINDS.filter(k => !LOCAL[k]);
