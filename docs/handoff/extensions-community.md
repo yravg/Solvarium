@@ -10,9 +10,9 @@ ambitious"). It owns this file until a build wave starts.
 | Phase | Cards | State | Evidence |
 |---|---|---|---|
 | Plan, goals, design | PRD + design board | done (draft 1, waits for owner review) | this commit; design board link above |
-| P0 foundations | PLG-001 manifest + .solx + local registry | done (branch `plg/p0-foundation`, not on main) | f01e5d46, test:plg-manifest 77 pass |
-| P0 foundations | PLG-002 one `sol.*` schema + host | done (branch `plg/p0-foundation`, not on main) | 47dfd63a, test:plg-schema 474 pass |
-| P0 foundations | PLG-003 runtime `x:` descriptors + sandboxed frame window | done (branch `plg/p0-foundation`, not on main) | cf0ab0f3, test:plg-runtime 38 pass; main chunk +366 B gzip |
+| P0 foundations | PLG-001 manifest + .solx + local registry | done (on main, review fixed) | dbd14fa8 + fix 8039a016, test:plg-manifest 86 pass |
+| P0 foundations | PLG-002 one `sol.*` schema + host | done (on main, review fixed) | 12e0ed3d + fix 6d937b93, test:plg-schema 487 pass |
+| P0 foundations | PLG-003 runtime `x:` descriptors + sandboxed frame window | done (on main, review fixed) | a9ea750d + fix b347411d, test:plg-runtime 43 pass; main chunk +366 B gzip |
 | P1 data packs and Spider-script commands | PLG-010..013 | open | |
 | P2 windows, JS commands, Dev Tools, test kit | PLG-020..024 | open | |
 | P3 engine extension points | PLG-030..033 | open | |
@@ -28,5 +28,8 @@ Known failures: none. Known limits of P0: the IndexedDB backend of the local reg
 window layout that holds an `x:` window can drop it when extensions boot after the layout loads; the frame has no bridge yet (PLG-020), so
 an extension window shows its HTML but cannot call `sol.*`; `storage.collection` is one localStorage value (64 KB).
 
-Next step: review and merge `plg/p0-foundation` (PLG-001..003, module map in `app/src/plugins/README.md`); then P1 (PLG-010..013) and the
-bridge PLG-020, which wires `plugins/host.js` `createHost(...).call` to the frame.
+PLG-020 must, before it passes project data: answer only messages whose `event.source` is the frame (origin `null`), close
+self-navigation and WebRTC (PRD 6.3; the host already removes a frame that loads a second page), forward the user click to
+`files.download` (`createHost(..., { userGesture })`), and proxy the tx / collection handles.
+
+Next step: P1 (PLG-010..013) and the bridge PLG-020, which wires `plugins/host.js` `createHost(...).call` to the frame.
