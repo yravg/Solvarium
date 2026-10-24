@@ -129,11 +129,11 @@ export default function WindowHost({ app, v, children }) {
   useEffect(() => { const P = getPanels(), last = P.get('header').last, n = HN.rememberLast(last, app.state.tab); if (n !== last && n[HN.groupOf(app.state.tab)] !== last[HN.groupOf(app.state.tab)]) P.patch('header', { last: n }); }, [app.state.tab]);
   // browser unload guard while dirty (F02 SP-04-10) and the tab name the unsaved prompt lists
   useEffect(() => { app.wsInstallUnloadGuard(); }, []);
-  // PLG-003: installed extensions register their x: windows after the first paint (a lazy chunk; with none installed nothing changes)
+  // PLG-003 / PLG-011: installed extensions register their x: windows and commands after the first paint (a lazy chunk; with none installed nothing changes)
   useEffect(() => {
     let stop = null, gone = false;
     const off = onRuntimeChange((e) => app.wsRuntimeChanged(e));
-    import('../plugins/boot.js').then(m => m.bootExtensions(app)).then(b => { if (gone) b.off(); else stop = b.off; }).catch(() => { /* no extension store (blocked storage): the app runs without extensions */ });
+    import('../plugins/extBoot.js').then(m => m.bootAll(app)).then(b => { if (gone) b.off(); else stop = b.off; }).catch(() => { /* no extension store (blocked storage): the app runs without extensions */ });
     return () => { gone = true; off(); if (stop) stop(); };
   }, []);
   app._wsTabMap = () => Object.fromEntries([...((vRef.current && vRef.current.mainTabs) || []), ...((vRef.current && vRef.current.labTabs) || [])].map(t => [t.key, t]));

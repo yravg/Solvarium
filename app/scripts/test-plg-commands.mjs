@@ -1,13 +1,13 @@
 // PLG-011: Spider-script commands of an extension (plugins/commands.js descriptors and placements, plugins/cmdRun.js the run). A command is a
 // runtime descriptor x:<key>:<command> in the palette, on its ribbon group and on the activity row menu; Run is a dry run on a copy (the input
 // project never changes), the proposal lists what changes before -> after with the project duration, Accept is ONE api.commit (one undo step)
-// and Undo gives back the project byte for byte; a viewer is refused; a JS command says it waits for PLG-021; uninstall removes the command.
+// and Undo gives back the project byte for byte; a viewer is refused; a JS command is left to the worker (PLG-021); uninstall removes the command.
 //   node scripts/test-plg-commands.mjs
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { validateManifest } from '../src/plugins/manifest.js';
-import { activate, deactivate } from '../src/plugins/runtime.js';
-import { commandDescriptors, placedAt, placementLabel } from '../src/plugins/commands.js';
+import { commandDescriptors, placedAt, placementLabel, activateCommands, deactivateCommands, bootCommands, cmdRecordOf } from '../src/plugins/commands.js';
+import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.js';
 import { dryRun, accept, diffProject } from '../src/plugins/cmdRun.js';
 import { runtimeFeatures } from '../src/workspace/registry.js';
 import { makeApi } from '../src/workspace/api.js';
@@ -35,19 +35,21 @@ const record = { key: MANIFEST.key, version: MANIFEST.version, enabled: true, ma
 {
   const v = validateManifest(MANIFEST, { files: FILES });
   ok(v.ok, 'the command manifest is valid: ' + v.errors.join('; '));
-  const clash = { ...MANIFEST, scopes: [...MANIFEST.scopes, 'ui:dialogs'], windows: [{ id: 'slip', entry: 'w.html' }] };
-  const r = validateManifest(clash, { files: { ...FILES, 'w.html': enc('<p>x</p>') } });
-  ok(!r.ok && r.errors.some(e => /also a window id/.test(e)), 'a command id that is also a window id is refused: ' + r.errors.join('; '));
+  const clash = { ...record, manifest: { ...MANIFEST, windows: [{ id: 'slip', entry: 'w.html' }] } };
+  ok(!commandDescriptors(clash).some(d => d.id === 'x:acme.slip:slip'), 'a command with the id of a window is not registered (the window keeps x:<key>:<id>)');
 }
 
 // ---------- descriptors and placements ----------
 {
   const d = commandDescriptors(record);
-  ok(d.length === 4 && d.every(x => /^x:acme\.slip:/.test(x.id)), 'one descriptor x:<key>:<command> per command');
+  ok(d.length === 3 && d.every(x => /^x:acme\.slip:/.test(x.id)), 'one descriptor x:<key>:<command> per Spider-script command');
+  ok(!d.some(x => x.id === 'x:acme.slip:jsx'), 'a JS command is not registered here: it runs in the extension worker (PLG-021)');
+  ok(d.every(x => x.ext.pack === 'acme.slip' && !x.ext.key), 'the descriptors carry ext.pack, so the window runtime never drops them on its sync');
   ok(d[0].name === 'Slip 5 days' && d[1].name === 'Slip check: ms', 'the name is the command name, else the extension name and id');
   ok(d.every(x => x.category === 'automation' && typeof x.load === 'function'), 'commands sit in Automation and load the command window lazily');
-  const before = runtimeFeatures().length, reg = activate(record);
-  ok(reg.length === 4 && runtimeFeatures().length === before + 4, 'activate registers every command (the palette lists runtime features)');
+  const before = runtimeFeatures().length, reg = activateCommands(record);
+  ok(reg.length === 3 && runtimeFeatures().length === before + 3, 'activateCommands registers every command (the palette lists runtime features)');
+  ok(cmdRecordOf('acme.slip') === record, 'the command window finds the record behind the command');
   const all = runtimeFeatures();
   const rib = placedAt(all, 'ribbon.group', { gid: 'schedule' }).map(f => f.id);
   ok(rib.length === 2 && rib.includes('x:acme.slip:slip') && rib.includes('x:acme.slip:noop'), 'ribbon group schedule: the slip command (tab schedule) and the one with no tab: ' + rib);
@@ -67,7 +69,8 @@ const record = { key: MANIFEST.key, version: MANIFEST.version, enabled: true, ma
   ok(/placedAt\(runtimeFeatures\(\), 'gantt\.rowMenu'/.test(src('state/ganttEdit.js')), 'the Gantt row menu lists gantt.rowMenu commands');
   ok(/item\.ext\) ed\.openFeature\(item\.ext, \{ activity: id \}\)/.test(src('views/GanttInteract.jsx')), 'a row-menu command opens on the activity of the row');
   ok(/placedAt\(runtimeFeatures\(\), 'ribbon\.group', \{ gid \}\)/.test(src('workspace/shell/Ribbon.jsx')), 'the ribbon shows ribbon.group commands of the open group');
-  ok(/commandDescriptors\(record/.test(src('plugins/runtime.js')), 'runtime activate registers the commands');
+  ok(src('workspace/WindowHost.jsx').includes("import('../plugins/extBoot.js').then(m => m.bootAll(app))"), 'the window host boots windows and commands on one registry');
+  ok(src('plugins/extBoot.js').includes('bootExtensions(app, { registry }), bootCommands(app, { registry })'), 'extBoot runs both boots on the shared registry');
 }
 
 // ---------- dry run -> proposal ----------
@@ -114,10 +117,19 @@ const r = dryRun({ E, project: P, startDate: '2024-07-15', record, command: 'sli
 
 // ---------- uninstall removes the commands ----------
 {
-  const n = deactivate(MANIFEST.key);
-  ok(n === 4 && !runtimeFeatures().some(f => f.ext && f.ext.key === MANIFEST.key), 'deactivate removes every command of the extension');
+  const n = deactivateCommands(MANIFEST.key);
+  ok(n === 3 && !runtimeFeatures().some(f => f.ext && f.ext.pack === MANIFEST.key), 'deactivate removes every command of the extension');
   ok(placedAt(runtimeFeatures(), 'ribbon.group', { gid: 'schedule' }).length === 0, 'and the ribbon and row menu no longer list them');
-  ok(activate({ ...record, enabled: false }).length === 0, 'a disabled extension registers no command');
+  ok(activateCommands({ ...record, enabled: false }).length === 0, 'a disabled extension registers no command');
+  // the registry drives them: install, disable, enable, uninstall
+  const reg = openRegistry({ backend: memoryBackend() }), boot = await bootCommands({}, { registry: reg });
+  const tick = () => new Promise(r => setTimeout(r, 5)), has = () => runtimeFeatures().filter(f => f.ext && f.ext.pack === MANIFEST.key).length;
+  const ins = await reg.install({ manifest: MANIFEST, files: FILES }); await tick();
+  ok(ins.ok && has() === 3, 'an install registers the commands at once: ' + JSON.stringify(ins.errors || ''));
+  await reg.setEnabled(MANIFEST.key, false); await tick(); ok(has() === 0, 'disable drops them');
+  await reg.setEnabled(MANIFEST.key, true); await tick(); ok(has() === 3, 'enable brings them back');
+  await reg.uninstall(MANIFEST.key); await tick(); ok(has() === 0 && !cmdRecordOf(MANIFEST.key), 'uninstall drops them and the record');
+  boot.off();
 }
 
 console.log(fail ? 'FAIL ' + fail + ' of ' + (pass + fail) : 'ok ' + pass + ' pass, 0 fail');
