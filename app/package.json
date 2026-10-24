@@ -502,6 +502,8 @@
     "test:community-repro": "node scripts/test-community-repro.mjs",
     "test:community-status": "node scripts/test-community-status.mjs",
     "test:plg-engine": "node scripts/test-plg-engine.mjs",
+    "test:plg-engine-app": "node scripts/test-plg-engine-app.mjs",
+    "test:plg-engine-ui": "node scripts/test-plg-engine-ui.mjs",
     "test:plg-schema": "node scripts/test-plg-schema.mjs",
     "test:motion": "node scripts/test-motion.mjs",
     "test:motion-ui": "node scripts/test-motion-ui.mjs",

@@ -18,7 +18,7 @@ export function textHash(text) {
   return (h >>> 0).toString(16).padStart(8, '0');
 }
 export const ruleHash = (code) => textHash(String(code).replace(/\r\n/g, '\n'));
-export const ruleRef = (r) => 'x:' + r.key + '/' + r.id + '@' + r.version + '#' + r.hash;
+export { ruleRef } from '../analysis/parity/stamp.js'; // one definition: the calc stamp's (PLG-033)
 
 function browserWorker() {
   try { return typeof Worker === 'undefined' ? null : new Worker(new URL('./engineRule.worker.js', import.meta.url), { type: 'module' }); } catch { return null; }

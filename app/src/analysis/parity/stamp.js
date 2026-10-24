@@ -23,3 +23,14 @@ export function stamped(name, data) {
   const line = stampLine();
   return /\.csv$/i.test(name) ? '# ' + line + '\r\n' + data : /\.md$/i.test(name) ? '> ' + line + '\n\n' + data : data;
 }
+
+// PLG-033: the engine rules behind the plan, for the calc stamp. order = the priority rule that made the order on screen ({ key, id, version,
+// hash, fallback }); used = the rules recorded on the version (project.ext.PLG.engine); missing = those not installed here. One item per rule:
+// { ref: 'x:<key>/<id>@<version>#<hash>', state: 'ok' | 'fallback' | 'missing' }.
+export const ruleRef = (r) => 'x:' + r.key + '/' + r.id + '@' + r.version + '#' + r.hash;
+export function ruleStampItems(order, used = [], missing = []) {
+  const out = [], seen = new Set(), add = (r, state) => { const ref = ruleRef(r); if (!seen.has(ref)) { seen.add(ref); out.push({ ref, state }); } };
+  if (order) add(order, order.fallback ? 'fallback' : 'ok');
+  for (const u of used) if (missing.includes(u)) add(u, 'missing'); else if (u.point !== 'priority.rule') add(u, 'ok'); // a recorded priority rule shows only while its order is on screen
+  return out;
+}
