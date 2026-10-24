@@ -133,6 +133,7 @@ export const FAST = [
   'test:plg-guard', // PLG-022 scope guard: SCOPE_DENIED, ROLE_DENIED, VIEWER, READ_ONLY_PROJECT, RATE_LIMITED, VALIDATION reached; audit rows x:key@version
   'test:server-ext', // PLG-040 org extension store: versions, deploy, rollback, fork licence, update notices, retention, stranger 404
   'test:plg-public-store', // PLG-060 public store: author profile, submission checks, admin review queue, verified authors, org install, ratings, updates
+  'test:plg-connectors', // PLG-063 connectors: owner-held sealed secrets, server runs on routine.cadence in the sandbox, connector is the only network, audit per call, kill list
   'test:plg-policy', // PLG-041 F172 policy: each switch refuses or hides what it says, static scan, boot honours policy and kill list
   'test:plg-hooks', // PLG-042 extension hooks and routines: once per event, no re-entry, stop at T1 with a card, warn only, cadence from triggers
   'test:community-model', // COM-002/004/006 community model, client against server/community.mjs on SQLite, offline copy, drafts, repro pack cards, Ask drafts, installable posts
