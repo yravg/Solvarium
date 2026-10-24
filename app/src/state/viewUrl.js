@@ -39,9 +39,11 @@ export const viewUrlActions = {
     if (Array.isArray(cols) && cols.length) v.cols = cols;
     if (st.agent && st.agent.sessionId) v.thread = st.agent.sessionId;
     if (right === 'F87' && this._viewWiki) v.wiki = this._viewWiki;
+    if ((right === 'F174' || right === 'F175') && this._viewCm) v.cm = this._viewCm;
     return v;
   },
   viewWiki(id) { this._viewWiki = id || null; this.viewUrlWrite(); }, // F87 reports the page it shows
+  viewCommunity(s) { this._viewCm = s || null; this.viewUrlWrite(); }, // F174 / F175 report the channel, tab, search and post they show
   viewUrlWrite() {
     if (typeof window === 'undefined' || !window.history || !this._viewUrlLive) return;
     const h = encodeView(this.currentView());
@@ -81,7 +83,8 @@ export const viewUrlActions = {
     if (view.cols) this.gtSet(this.viewColsKey(), view.cols);
     if (view.thread) this.agentSessionOpen(view.thread);
     if (view.wiki) this._viewWiki = view.wiki;
-    if (view.right && this.wsFeature(view.right) && (frontWin(this.state.ws) !== view.right || view.wiki)) this.wsOpen(view.right);
+    if (view.cm) this._viewCm = view.cm;
+    if (view.right && this.wsFeature(view.right) && (frontWin(this.state.ws) !== view.right || view.wiki || view.cm)) this.wsOpen(view.right, view.cm ? { cm: view.cm } : undefined);
   },
   viewUrlScenario(id) {
     if (id && (this.scenarios || []).some(s => s.id === id) && this.activeScenarioId !== id) this.restoreScenario(id);
