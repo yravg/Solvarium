@@ -10,6 +10,7 @@
 //   writebackOf(raw, bytes) -> writebackDiff of the linked book against the bytes Solvarium writes
 //   rowsOf(project, cpm, meta) -> [{ id, label, vessel, start, end }]   the vessel bars (xlgSync.vesselRows) flat, for ripplePreview
 //   rippleOf(E, project, cpm, edited, meta) -> ripplePreview of the bars now against the edited project solved, or { error } when it does not solve
+//   readersOf(ntp, name) -> the bookFacts ntp cells whose formula reads the defined name (a whole token outside strings, any case)
 //   detectBook(bytes, sheet?) -> the F147 layout: { sheets, sheet, dateRow, startDate, dayCol (the first day column), bodyStart, lastRow,
 //       bars, vessels, names, barNames, unnamed: [{ label, row }], ntp: [{ sheet, formulas, merge }], vba, coords }
 import { strFromU8 } from 'fflate';
@@ -68,6 +69,11 @@ export function writebackOf(raw, bytes) {
 }
 
 export const rowsOf = (project, cpm, meta) => vesselRows(project, cpm, meta).flatMap(r => r.bars.map(b => ({ id: b.id, label: b.label, vessel: r.name, start: b.start, end: b.end })));
+
+export function readersOf(ntp, name) {
+  const k = name.toLowerCase();
+  return ntp.filter(c => (String(c.f || '').replace(/"(?:[^"]|"")*"|'(?:[^']|'')*'/g, ' ').match(/[A-Za-z_\\][A-Za-z0-9_.]*/g) || []).some(w => w.toLowerCase() === k));
+}
 
 export function rippleOf(E, project, cpm, edited, meta) {
   const after = E.solveCPM(edited);

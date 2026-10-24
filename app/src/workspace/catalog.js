@@ -1190,6 +1190,69 @@ export const CATALOG = [
   "cluster": "xlg"
  },
  {
+  "id": "F145",
+  "name": "Sequence: standard sequence rules with min gaps and platform exceptions, resolve a break by link, note or pull",
+  "short": "Sequence",
+  "category": "compare",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "xlg"
+ },
+ {
+  "id": "F146",
+  "name": "Write back: every cell the save writes into the linked workbook, then save and download the copy",
+  "short": "Write back",
+  "category": "compare",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "xlg"
+ },
+ {
+  "id": "F147",
+  "name": "Link a workbook: pick the vessel Gantt, check the detected layout, names and milestone formulas, link or re-link",
+  "short": "Link a workbook",
+  "category": "compare",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "xlg"
+ },
+ {
+  "id": "F148",
+  "name": "Names: the Name Manager entries and the bar each one follows, with the cells that read it",
+  "short": "Names",
+  "category": "compare",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "xlg"
+ },
+ {
+  "id": "F149",
+  "name": "NTP milestones: every milestone formula computed against its cached value, explained step by step",
+  "short": "NTP milestones",
+  "category": "compare",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "xlg"
+ },
+ {
+  "id": "F150",
+  "name": "Trace: precedents past INDIRECT and the merged bar, and dependents of a milestone cell",
+  "short": "Trace",
+  "category": "compare",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "xlg"
+ },
+ {
+  "id": "F151",
+  "name": "Revisions: two revisions of the vessel workbook compared, bars, durations and milestone deltas",
+  "short": "Revisions",
+  "category": "compare",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "xlg"
+ },
+ {
   "id": "U01",
   "name": "Project Window: every feature in one categorised launcher",
   "short": "Project Window",
