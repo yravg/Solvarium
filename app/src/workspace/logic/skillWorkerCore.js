@@ -1,6 +1,9 @@
 // The message handler behind the skill sandbox worker (AST-008, SKL-002, AGT-001). Kept apart from the worker file so node tests can drive it from
 // a worker_threads wrapper (scripts/lib-skill-worker.mjs), the way analysis/risk/mcWorkerCore.js is.
 //   in:  { type:'run', code, project, config, budgetMs } | { type:'cancel' }
+//        | { type:'run', code, sol: init, budgetMs }  PLG-021: an extension JS command; the code sees ONE object, sol (plugins/sdk/sol.js), and no ctx
+//        | { type:'sol-reply', msg }                  the host's answer to a sol call
+//   out (sol mode): { type:'sol', msg } (a sol call for the host's guard) | { type:'done', result } | { type:'error', error }
 //   out: { type:'best', result } (anytime, many) | { type:'proposal', changeSet } | { type:'commit-request', changeSet } | { type:'log', text }
 //        | { type:'done', result } | { type:'error', error }
 // Isolation: a dedicated worker has no DOM; the network and storage globals are removed before the skill code runs, and the code is scanned for
@@ -11,6 +14,7 @@
 import * as E from '../../engine/engine.js';
 import { ENGINES } from './skillEngines.js';
 import { validateChangeSet } from '../../agent/scheduleApi.js';
+import { makeSol } from '../../plugins/sdk/sol.js';
 
 export { validateChangeSet };
 
@@ -70,10 +74,20 @@ export function makeSkillHandler(post, opts = {}) {
   return async function handle(msg) {
     if (!msg) return;
     if (msg.type === 'cancel') { state.cancelled = true; return; }
+    if (msg.type === 'sol-reply') { if (state.sol) state.sol._receive(msg.msg); return; }
     if (msg.type !== 'run') return;
     const scan = scanSkillCode(msg.code);
     if (!scan.ok) { post({ type: 'error', error: scan.error }); return; }
     if (opts.lockdown !== false) lockdown(globalThis);
+    if (msg.sol) { // PLG-021: an extension's JS command. Every sol call is a message to the host's guard; nothing here reaches the app directly.
+      try {
+        const sol = state.sol = makeSol((m) => post({ type: 'sol', msg: m }), { timeoutMs: Math.max(1, +msg.budgetMs || 30000) });
+        sol._receive({ v: 1, init: msg.sol });
+        const fn = new Function('sol', '"use strict";return (async()=>{\n' + msg.code + '\n})()');
+        post({ type: 'done', result: plain(await fn(sol)) });
+      } catch (e) { post({ type: 'error', error: (e && e.code ? e.code + ': ' : '') + String((e && e.message) || e) }); }
+      return;
+    }
     try {
       const ctx = makeContext(msg.project, msg.config, Math.max(1, +msg.budgetMs || 1000), post, state);
       const fn = new Function('ctx', '"use strict";return (async()=>{\n' + msg.code + '\n})()');

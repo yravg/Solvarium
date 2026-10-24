@@ -502,6 +502,7 @@
     "test:plg-bridge": "node scripts/test-plg-bridge.mjs",
     "test:plg-sandbox": "node scripts/test-plg-sandbox.mjs",
     "test:plg-guard": "node scripts/test-plg-guard.mjs",
+    "test:plg-jscmd": "node scripts/test-plg-jscmd.mjs",
     "test:motion": "node scripts/test-motion.mjs",
     "test:motion-ui": "node scripts/test-motion-ui.mjs",
     "test:aud2-nav": "node scripts/test-aud2-nav.mjs",
