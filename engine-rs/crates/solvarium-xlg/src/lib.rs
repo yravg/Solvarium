@@ -71,6 +71,8 @@ pub mod std_hlv;
 pub mod std_mom;
 pub mod std_plv;
 pub mod tracks;
+pub mod vessels;
+pub mod weather;
 
 pub use names::remap_names;
 

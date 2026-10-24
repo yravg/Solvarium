@@ -19,6 +19,7 @@ import { riskGolden } from './golden-fields-risk.mjs';
 import { fuseGolden } from './golden-fuse.mjs';
 import { xlgGolden } from './golden-xlg.mjs';
 import { xlgTracksGolden } from './golden-xlg-tracks.mjs';
+import { xlgVesselsGolden } from './golden-xlg-vessels.mjs';
 import { xlgCdGolden } from './golden-xlg-cd.mjs';
 import { xlgFieldGolden } from './golden-xlg-field.mjs';
 import { xlgContractGolden } from './golden-xlg-contract.mjs';
@@ -551,6 +552,7 @@ files['xlg-rules-apply.json'] = xlgRulesApplyGolden(); // RS-XLG.23
 files['xlg-hlv.json'] = xlgHlvGolden(); // RS-XLG.21
 files['xlg-plv.json'] = xlgPlvGolden(); // RS-XLG.22
 files['xlg-book.json'] = xlgBookGolden(); // RS-XLG.24
+files['xlg-vessels.json'] = xlgVesselsGolden(); // RS-XLG.25 (XLG-234)
 mkdirSync(OUT, { recursive: true });
 let stale = 0;
 for (const [name, data] of Object.entries(files)) {

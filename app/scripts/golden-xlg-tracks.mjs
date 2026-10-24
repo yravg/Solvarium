@@ -8,7 +8,7 @@ const run = (input) => { try { return vesselTracks(input); } catch (e) { return 
 
 const LABELS = [(p) => `${p} JKT`, (p) => `Touch Up Paint ${p}`, (p) => `Remove TS (${p})`, (p) => `${p} Hook Up`, (p) => `${p}JKT`, () => 'WOW', () => 'Transit', () => 'Field move'];
 
-function synth(seed) {
+export function synth(seed) {
   const r = rng(seed), int = (lo, hi) => lo + Math.floor(r() * (hi - lo + 1));
   const nP = int(3, 8), coords = [];
   for (let i = 1; i <= nP; i++) {

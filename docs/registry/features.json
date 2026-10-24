@@ -9300,6 +9300,173 @@
    "basis": "descriptor + window file; XLG-233 add-in pane (canvas boards 3-11), cores checked by test:xlg-book on the synthetic vessel book"
   },
   {
+   "id": "F152",
+   "kind": "window",
+   "title": "Scenarios from chat",
+   "area": "compare",
+   "code": [
+    "app/src/workspace/features/F152.js",
+    "app/src/workspace/windows/F152Window.jsx",
+    "app/src/workspace/logic/xlgVessel.js",
+    "app/src/workspace/logic/chatWire.js"
+   ],
+   "tests": [
+    "test:xlg-vessels"
+   ],
+   "windowId": "F152",
+   "gaps": [],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/plans/xlg-addin-host.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window file; add-in board 12 (XLG-234), glue checked by test:xlg-vessels"
+  },
+  {
+   "id": "F153",
+   "kind": "window",
+   "title": "Scenario compare",
+   "area": "compare",
+   "code": [
+    "app/src/workspace/features/F153.js",
+    "app/src/workspace/windows/F153Window.jsx",
+    "app/src/workspace/logic/xlgVessel.js"
+   ],
+   "tests": [
+    "test:xlg-vessels"
+   ],
+   "windowId": "F153",
+   "gaps": [],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/plans/xlg-addin-host.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window file; add-in board 13 (XLG-234), glue checked by test:xlg-vessels"
+  },
+  {
+   "id": "F154",
+   "kind": "window",
+   "title": "Scenario book",
+   "area": "compare",
+   "code": [
+    "app/src/workspace/features/F154.js",
+    "app/src/workspace/windows/F154Window.jsx",
+    "app/src/workspace/logic/xlgVessel.js",
+    "app/src/workspace/logic/chatWire.js"
+   ],
+   "tests": [
+    "test:xlg-vessels"
+   ],
+   "windowId": "F154",
+   "gaps": [],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/plans/xlg-addin-host.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window file; add-in board 14 (XLG-234), glue checked by test:xlg-vessels"
+  },
+  {
+   "id": "F155",
+   "kind": "window",
+   "title": "Weather windows",
+   "area": "resources",
+   "code": [
+    "app/src/workspace/features/F155.js",
+    "app/src/workspace/windows/F155Window.jsx",
+    "app/src/workspace/logic/xlgVessel.js",
+    "app/src/analysis/xlg/weather.js"
+   ],
+   "tests": [
+    "test:xlg-vessels"
+   ],
+   "windowId": "F155",
+   "gaps": [],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/plans/xlg-addin-host.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window file; add-in board 15 (XLG-234), hand-computed cores in test:xlg-vessels, Rust port RS-XLG.23"
+  },
+  {
+   "id": "F156",
+   "kind": "window",
+   "title": "Vessel utilisation",
+   "area": "resources",
+   "code": [
+    "app/src/workspace/features/F156.js",
+    "app/src/workspace/windows/F156Window.jsx",
+    "app/src/workspace/logic/xlgVessel.js",
+    "app/src/analysis/xlg/vesselUse.js"
+   ],
+   "tests": [
+    "test:xlg-vessels"
+   ],
+   "windowId": "F156",
+   "gaps": [],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/plans/xlg-addin-host.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window file; add-in board 16 (XLG-234), hand-computed cores in test:xlg-vessels, Rust port RS-XLG.23"
+  },
+  {
+   "id": "F157",
+   "kind": "window",
+   "title": "SIMOPS board",
+   "area": "resources",
+   "code": [
+    "app/src/workspace/features/F157.js",
+    "app/src/workspace/windows/F157Window.jsx",
+    "app/src/workspace/logic/xlgVessel.js",
+    "app/src/analysis/xlg/vesselUse.js"
+   ],
+   "tests": [
+    "test:xlg-vessels"
+   ],
+   "windowId": "F157",
+   "gaps": [],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/plans/xlg-addin-host.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window file; add-in board 17 (XLG-234), hand-computed cores in test:xlg-vessels, Rust port RS-XLG.23"
+  },
+  {
+   "id": "F158",
+   "kind": "window",
+   "title": "Transit calculator",
+   "area": "resources",
+   "code": [
+    "app/src/workspace/features/F158.js",
+    "app/src/workspace/windows/F158Window.jsx",
+    "app/src/workspace/logic/xlgVessel.js",
+    "app/src/analysis/xlg/tracks.js"
+   ],
+   "tests": [
+    "test:xlg-vessels"
+   ],
+   "windowId": "F158",
+   "gaps": [],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/plans/xlg-addin-host.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window file; add-in board 18 (XLG-234), hand-computed cores in test:xlg-vessels, Rust port RS-XLG.23"
+  },
+  {
    "id": "F159",
    "kind": "window",
    "title": "Export center",

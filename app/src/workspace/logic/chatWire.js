@@ -8,6 +8,7 @@
 //                             (workspace/logic/generative.js) both land here; a name that does not resolve is a question, never a guess.
 //   chatGenerate(app, intent) "generate 5 strategies" -> the Pareto front of lever strategies (workspace/logic/generate.js) as a table, kept on
 //                             app._genStrategies; chatSaveTop: "save the top 3" turns them into scenarios.
+//   addScenario(app, s)       XLG-234: a scenario made by a pane (F155 weather), lodged like a what-if
 //   chatTlChart(app, msg)     "make a TL chart [from 0 to 1200 in 12 spans]" -> a NEW chart in the library, the mapping used, what was left off, and a
 //                             report (Markdown) with the chart embedded as an SVG image
 import { promptScenarios } from './optRun.js';
@@ -74,6 +75,13 @@ const lodge = (app, list, s, live, note) => {
   return { ...meta, note, prompt: s.prompt, intent: s.intent || null, project: app.cloneProject(s.project), base: app.cloneProject(live).activities, order: (s.order || app.order || []).slice(), orderRule: app.orderRule, changeBaseline: app.changeBaseline || null, wasLeveled: false };
 };
 const bump = (app) => { app.saveScenarios(); app.setState(s => ({ scenRev: (s.scenRev || 0) + 1 })); };
+/** XLG-234: one scenario from a pane (F155 weather), lodged like a chat what-if and booked as the last what-if (the F154 book takes it) */
+export function addScenario(app, { name, project, note }) {
+  const live = app.project, e = lodge(app, app.scenarios || [], { name, project, prompt: note }, live, note);
+  app.scenarios = [...(app.scenarios || []), e]; bump(app);
+  app._lastWhatIf = { project: live, ids: [e.id] };
+  return e;
+}
 
 export function chatScenarios(app, msg) {
   const live = app.project, big = live.activities.length >= BIG, sv = solverOf(app);
