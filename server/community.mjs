@@ -8,6 +8,7 @@
 // organisation for collab's comments table. A company post's events go out on collab's stream of that organisation.
 import { HttpError } from './auth.mjs';
 import { mentionsIn } from './collab.mjs';
+import { out as auditOut } from './audit.mjs';
 import { FORMAT, packHash } from '../app/src/community/repro.js';
 
 export const APP = 'solvarium';
@@ -362,6 +363,92 @@ export function createCommunity({ db, auth, audit, collab = null, now = () => Da
       await db.run('UPDATE community_notifications SET read_at = ? WHERE user_id = ? AND app = ? AND read_at IS NULL' + (ids ? ' AND id IN (' + ids.map(() => '?').join(', ') + ')' : ''), iso(), user.id, app, ...(ids || []));
       return c.notifications(user, q);
     },
+
+    // ---- moderation (COM-007): every action is an audit row 'community.mod' and tells the author
+    /** Open (or resolved) reports staff sees for the app; an organisation owner sees the reports on that organisation's posts. */
+    async modReports(user, q = {}) {
+      const app = appOf(q), status = q.status === 'resolved' ? 'resolved' : 'open';
+      const owned = (await auth.orgsOf(user)).filter(o => o.role === 'owner').map(o => Number(o.id));
+      if (!isStaff(user) && !owned.length) throw new HttpError(403, 'Only a moderator sees reports.');
+      const scope = isStaff(user) ? '' : ' AND p.org_id IN (' + owned.map(() => '?').join(', ') + ')';
+      const rows = await db.all('SELECT r.*, p.title, p.org_id, p.channel, u.email FROM community_reports r JOIN community_posts p ON p.id = r.post_id JOIN users u ON u.id = r.user_id WHERE r.app = ? AND r.status = ?' + scope + ' ORDER BY r.id DESC LIMIT 200',
+        app, status, ...(isStaff(user) ? [] : owned));
+      return { reports: rows.map(r => ({ id: Number(r.id), postId: Number(r.post_id), commentId: N(r.comment_id), title: r.title, channel: r.channel, org: N(r.org_id), reason: r.reason, by: r.email, status: r.status, note: r.note || null, at: r.created_at, resolvedAt: r.resolved_at || null })) };
+    },
+
+    async modPost(user, q, id, b = {}) {
+      const app = appOf(q), { p, mod } = await readable(user, app, id);
+      if (!mod) throw new HttpError(403, 'Only a moderator does that.');
+      const reason = b.reason ? String(b.reason).slice(0, 300) : '';
+      const t = iso();
+      let set = null, args = [], text = '', detail = { action: b.action, reason };
+      switch (b.action) {
+        case 'hide': case 'unhide': set = 'hidden = ?'; args = [b.action === 'hide' ? 1 : 0]; text = b.action === 'hide' ? 'hidden by a moderator' : 'visible again'; break;
+        case 'lock': case 'unlock': set = 'locked = ?'; args = [b.action === 'lock' ? 1 : 0]; text = b.action === 'lock' ? 'locked: no new replies' : 'open for replies again'; break;
+        case 'move': {
+          const to = CHANNELS.get(b.channel);
+          if (!to) throw new HttpError(400, 'Move to which channel?');
+          if (to.id === p.channel) return postOut(p);
+          set = 'channel = ?'; args = [to.id]; text = 'moved from ' + CHANNELS.get(p.channel).name + ' to ' + to.name; detail = { ...detail, from: p.channel, to: to.id };
+          break;
+        }
+        case 'merge': {
+          const into = Number(b.into) || 0;
+          if (into === Number(p.id)) throw new HttpError(400, 'A post is not a duplicate of itself.');
+          if (p.merged_into != null) throw new HttpError(409, 'This post was already merged.');
+          const { p: target } = await readable(user, app, into);
+          if (N(target.org_id) !== N(p.org_id)) throw new HttpError(400, 'Merge only into a post of the same community or company.');
+          if (target.merged_into != null) throw new HttpError(409, 'That post was merged itself: merge into #' + target.merged_into + '.');
+          set = 'merged_into = ?, locked = 1'; args = [into]; text = 'merged as a duplicate of #' + into + ' ' + target.title; detail = { ...detail, into };
+          await db.run('INSERT INTO community_subscriptions (user_id, app, target, created_at) SELECT user_id, app, ?, ? FROM community_subscriptions WHERE app = ? AND target = ? ON CONFLICT DO NOTHING', 'post:' + into, t, app, 'post:' + p.id);
+          await systemComment(target, 'A duplicate was merged here: #' + p.id + ' ' + p.title + '.');
+          break;
+        }
+        default: throw new HttpError(400, 'The action is hide, unhide, lock, unlock, move or merge.');
+      }
+      const r = await db.get('UPDATE community_posts SET ' + set + ', updated_at = ? WHERE id = ? RETURNING *', ...args, t, p.id);
+      await trail(user, p, { action: 'community.mod', message: b.action + (reason ? ': ' + reason : ''), detail });
+      if (b.action !== 'hide') await systemComment(p, 'This post was ' + text + (reason ? '. ' + reason : '.'));
+      await notify([p.author_id], app, 'moderation', p.id, p.title + ' was ' + text, user.id);
+      await live(p, { moderation: b.action });
+      return postOut(r);
+    },
+
+    async modComment(user, q, cid, b = {}) {
+      const app = appOf(q);
+      const cm = await db.get('SELECT * FROM community_comments WHERE id = ?', Number(cid) || 0);
+      if (!cm) throw new HttpError(404, 'Reply not found.');
+      const { p, mod } = await readable(user, app, cm.post_id);
+      if (!mod) throw new HttpError(403, 'Only a moderator does that.');
+      if (!['hide', 'unhide'].includes(b.action)) throw new HttpError(400, 'The action is hide or unhide.');
+      if (Number(cm.system)) throw new HttpError(400, 'A system note stays.');
+      const r = await db.get('UPDATE community_comments SET hidden = ? WHERE id = ? RETURNING *', b.action === 'hide' ? 1 : 0, cm.id);
+      if (b.action === 'hide' && N(p.accepted_id) === Number(cm.id)) await db.run('UPDATE community_posts SET accepted_id = NULL WHERE id = ?', p.id);
+      await trail(user, p, { action: 'community.mod', message: b.action + ' reply ' + cm.id + (b.reason ? ': ' + String(b.reason).slice(0, 300) : ''), detail: { action: b.action, comment: Number(cm.id) } });
+      if (cm.user_id) await notify([cm.user_id], app, 'moderation', p.id, 'Your reply on ' + p.title + ' was ' + (b.action === 'hide' ? 'hidden' : 'shown again') + ' by a moderator', user.id);
+      return outComment(r);
+    },
+
+    async resolveReport(user, q, rid, b = {}) {
+      const app = appOf(q);
+      const r = await db.get('SELECT * FROM community_reports WHERE id = ? AND app = ?', Number(rid) || 0, app);
+      if (!r) throw new HttpError(404, 'Report not found.');
+      const { p, mod } = await readable(user, app, r.post_id);
+      if (!mod) throw new HttpError(403, 'Only a moderator resolves a report.');
+      if (r.status === 'resolved') throw new HttpError(409, 'This report was already resolved.');
+      const note = b.note ? String(b.note).slice(0, 300) : null;
+      await db.run("UPDATE community_reports SET status = 'resolved', resolved_by = ?, note = ?, resolved_at = ? WHERE id = ?", user.id, note, iso(), r.id);
+      await trail(user, p, { action: 'community.mod', message: 'resolve report ' + r.id + (note ? ': ' + note : ''), detail: { action: 'resolve', report: Number(r.id) } });
+      await notify([r.user_id], app, 'moderation', p.id, 'Your report on ' + p.title + ' was handled' + (note ? ': ' + note : ''), user.id);
+      return { resolved: true };
+    },
+
+    /** The community trail (public posts) for staff, newest first. */
+    async auditRows(user, q = {}) {
+      if (!isStaff(user)) throw new HttpError(403, 'Only the Solvarium team reads the community trail.');
+      const acc = await account(appOf(q)), n = Math.min(Math.max(parseInt(q.limit, 10) || 100, 1), 500);
+      return { rows: (await db.all('SELECT * FROM audit_log WHERE account_id = ? ORDER BY id DESC LIMIT ?', acc, n)).map(auditOut) };
+    },
   };
   return c;
 }
@@ -386,5 +473,11 @@ export function communityRoutes(c) {
     ['POST', re('\\/reports'), ({ req, user, body }) => c.report(user, q(req), body), true],
     ['GET', re('\\/notifications'), ({ req, user }) => c.notifications(user, q(req)), true],
     ['POST', re('\\/notifications\\/read'), ({ req, user, body }) => c.readNotifications(user, q(req), body), true],
+    // COM-007 moderation
+    ['GET', re('\\/mod\\/reports'), ({ req, user }) => c.modReports(user, q(req)), true],
+    ['POST', re('\\/posts\\/(\\d+)\\/mod'), ({ req, user, m, body }) => c.modPost(user, q(req), m[1], body), true],
+    ['POST', re('\\/comments\\/(\\d+)\\/mod'), ({ req, user, m, body }) => c.modComment(user, q(req), m[1], body), true],
+    ['POST', re('\\/reports\\/(\\d+)\\/resolve'), ({ req, user, m, body }) => c.resolveReport(user, q(req), m[1], body), true],
+    ['GET', re('\\/audit'), ({ req, user }) => c.auditRows(user, q(req)), true],
   ];
 }
