@@ -49,6 +49,9 @@ export function deactivate(key) {
 // has an opaque origin: no cookies, no storage, no parent DOM.
 export const FRAME_CSP = "default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'";
 export const FRAME_SANDBOX = 'allow-scripts';
+/** onLoad of the frame: the first load is the srcdoc; any later one means the frame navigated itself (connect-src does not stop that),
+ *  so kill() removes it before the page it reached can talk to the host. The bridge (PLG-020) must also check event.source. */
+export function frameGuard(kill) { let loads = 0; return () => { if (++loads > 1) kill(); }; }
 /** The srcdoc of an extension window: the CSP meta, then the entry file of the package (its own doctype dropped). */
 export function frameDoc(record, entry) {
   const b = record && record.files && record.files[entry];
