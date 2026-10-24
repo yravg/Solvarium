@@ -10,6 +10,7 @@ import { HttpError } from './auth.mjs';
 import { mentionsIn } from './collab.mjs';
 import { out as auditOut } from './audit.mjs';
 import { FORMAT, packHash } from '../app/src/community/repro.js';
+import { statusFor, nextStatus, entryFor, releaseNotePosts } from '../app/src/community/statusSync.js';
 
 export const APP = 'solvarium';
 const RATE = { post: [5, 3600e3], comment: [30, 3600e3], report: [20, 3600e3] };
@@ -155,6 +156,15 @@ export function createCommunity({ db, auth, audit, collab = null, now = () => Da
   const systemComment = async (post, text) => {
     await db.run('INSERT INTO community_comments (post_id, parent_id, user_id, author, body, system, staff, created_at) VALUES (?, NULL, NULL, ?, ?, 1, 1, ?)', post.id, 'Solvarium', escapeHtml(text), iso());
     await db.run('UPDATE community_posts SET replies = replies + 1, updated_at = ? WHERE id = ?', iso(), post.id);
+  };
+
+  const applyStatus = async (user, p, to, note, via) => {
+    const r = await db.get('UPDATE community_posts SET status = ?, updated_at = ? WHERE id = ? RETURNING *', to, iso(), p.id);
+    await trail(user, p, { action: via ? 'community.sync' : 'community.status', message: (p.status || 'none') + ' -> ' + (to || 'none'), detail: { from: p.status, to, note, via } });
+    await systemComment(p, 'Status moved from ' + (p.status || 'none') + ' to ' + (to || 'none') + (via ? ': ' + via : ' by ' + (user.name || user.email)) + (note ? '. ' + note : '.'));
+    await notify(await followers(p.app, 'post:' + p.id), p.app, 'status', p.id, p.title + ' is now ' + (to || 'without status'), user.id);
+    await live(p, { status: to });
+    return postOut(r);
   };
 
   const c = {
@@ -306,19 +316,65 @@ export function createCommunity({ db, auth, audit, collab = null, now = () => Da
     },
 
     /** Status by hand (staff; a company post: its owners too). Audited, a system comment says who moved it. */
-    async setStatus(user, q, id, b = {}, via = null) {
+    async setStatus(user, q, id, b = {}) {
       const app = appOf(q), { p, mod } = await readable(user, app, id);
-      if (!via && !(isStaff(user) || (p.org_id != null && mod))) throw new HttpError(403, 'Only the Solvarium team sets the status of a public post.');
+      if (!(isStaff(user) || (p.org_id != null && mod))) throw new HttpError(403, 'Only the Solvarium team sets the status of a public post.');
       const to = b.status == null ? '' : String(b.status);
       if (to && !STATUSES.includes(to)) throw new HttpError(400, 'Status is one of ' + STATUSES.join(', ') + '.');
-      if (to === p.status) return postOut(p);
-      const r = await db.get('UPDATE community_posts SET status = ?, updated_at = ? WHERE id = ? RETURNING *', to, iso(), p.id);
-      const note = b.note ? String(b.note).slice(0, 300) : '';
-      await trail(user, p, { action: via ? 'community.sync' : 'community.status', message: (p.status || 'none') + ' -> ' + (to || 'none'), detail: { from: p.status, to, note, via } });
-      await systemComment(p, 'Status moved from ' + (p.status || 'none') + ' to ' + (to || 'none') + (via ? ': ' + via : ' by ' + (user.name || user.email)) + (note ? '. ' + note : '.'));
-      await notify(await followers(app, 'post:' + p.id), app, 'status', p.id, p.title + ' is now ' + (to || 'without status'), user.id);
-      await live(p, { status: to });
-      return postOut(r);
+      return to === p.status ? postOut(p) : applyStatus(user, p, to, b.note ? String(b.note).slice(0, 300) : '', null);
+    },
+
+    // ---- status from the board (COM-005)
+    /** cards: [{ code, state }] from the board; switches: { code: defaultOn } for features that ship behind a switch. Staff only. */
+    async sync(user, q, b = {}) {
+      const app = appOf(q);
+      if (!isStaff(user)) throw new HttpError(403, 'Only the Solvarium team syncs the board.');
+      if (!Array.isArray(b.cards) || b.cards.length > 1000) throw new HttpError(400, 'Send cards: [{ code, state }] (at most 1000).');
+      const sw = b.switches && typeof b.switches === 'object' ? b.switches : {}, moved = [];
+      for (const card of b.cards) {
+        const code = String((card && card.code) || '').trim().toUpperCase();
+        if (!CARD.test(code)) continue;
+        const computed = statusFor({ state: card.state, entry: entryFor(code), switchOn: sw[code] == null ? undefined : !!sw[code] });
+        for (const p of await db.all('SELECT * FROM community_posts WHERE app = ? AND card = ? AND merged_into IS NULL ORDER BY id', app, code)) {
+          const to = nextStatus(p.status, computed);
+          if (to === p.status) continue;
+          await applyStatus(user, p, to, '', 'board card ' + code + ' is ' + String(card.state).slice(0, 40));
+          moved.push({ post: Number(p.id), card: code, from: p.status, to });
+        }
+      }
+      return { moved };
+    },
+    /** One Release notes post per What's new release, created once (ref release:<id>). Staff only. */
+    async releaseNotes(user, q) {
+      const app = appOf(q);
+      if (!isStaff(user)) throw new HttpError(403, 'Only the Solvarium team publishes release notes.');
+      let created = 0;
+      for (const r of releaseNotePosts()) {
+        const t = iso();
+        const row = await db.get("INSERT INTO community_posts (app, org_id, channel, type, title, body, status, author_id, author, ref, created_at, updated_at) VALUES (?, NULL, 'rel', 'announcement', ?, ?, '', ?, 'Solvarium', ?, ?, ?) ON CONFLICT DO NOTHING RETURNING *",
+          app, r.title.slice(0, MAX.title), sanitise(r.body), user.id, r.ref, t, t);
+        if (!row) continue;
+        created++;
+        await notify(await followers(app, 'channel:rel'), app, 'post', row.id, 'Release notes: ' + r.title, user.id);
+      }
+      return { created };
+    },
+    /** Test It: the features this person switched on for themselves. */
+    async testIt(user, q) {
+      const app = appOf(q);
+      return { switches: Object.fromEntries((await db.all('SELECT feature FROM community_switches WHERE user_id = ? AND app = ? ORDER BY feature', user.id, app)).map(r => [r.feature, true])) };
+    },
+    /** Switch on only a feature whose request is Ready to test (and that this person may see); switching off always works. */
+    async setTestIt(user, q, b = {}) {
+      const app = appOf(q), feature = String(b.feature || '').trim().toUpperCase();
+      if (!CARD.test(feature)) throw new HttpError(400, 'Name the feature by its board code.');
+      if (b.on) {
+        const orgs = await orgIds(user);
+        const ready = await db.get("SELECT id FROM community_posts WHERE app = ? AND card = ? AND status = 'Ready to test' AND hidden = 0 AND (org_id IS NULL" + (orgs.length ? ' OR org_id IN (' + orgs.map(() => '?').join(', ') + ')' : '') + ') LIMIT 1', app, feature, ...orgs);
+        if (!ready) throw new HttpError(409, feature + ' is not ready to test.');
+        await db.run('INSERT INTO community_switches (user_id, app, feature, at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING', user.id, app, feature, iso());
+      } else await db.run('DELETE FROM community_switches WHERE user_id = ? AND app = ? AND feature = ?', user.id, app, feature);
+      return c.testIt(user, q);
     },
 
     async subscriptions(user, q) {
@@ -479,5 +535,10 @@ export function communityRoutes(c) {
     ['POST', re('\\/comments\\/(\\d+)\\/mod'), ({ req, user, m, body }) => c.modComment(user, q(req), m[1], body), true],
     ['POST', re('\\/reports\\/(\\d+)\\/resolve'), ({ req, user, m, body }) => c.resolveReport(user, q(req), m[1], body), true],
     ['GET', re('\\/audit'), ({ req, user }) => c.auditRows(user, q(req)), true],
+    // COM-005 status from the board, release notes, Test It
+    ['POST', re('\\/sync'), ({ req, user, body }) => c.sync(user, q(req), body), true],
+    ['POST', re('\\/release-notes\\/sync'), ({ req, user }) => c.releaseNotes(user, q(req)), true],
+    ['GET', re('\\/test-it'), ({ req, user }) => c.testIt(user, q(req)), true],
+    ['PUT', re('\\/test-it'), ({ req, user, body }) => c.setTestIt(user, q(req), body), true],
   ];
 }

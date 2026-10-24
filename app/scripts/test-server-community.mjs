@@ -9,6 +9,7 @@ import { memoryMailer } from '../../server/auth.mjs';
 import { sanitise } from '../../server/community.mjs';
 import { buildConstruction } from '../src/engine/engine.js';
 import { buildReproPack } from '../src/community/repro.js';
+import { RELEASES } from '../src/workspace/logic/whatsNew.js';
 
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -270,6 +271,49 @@ try {
   ok(trailRows.some(r => r.action === 'community.status') && trailRows.every(r => r.user === STAFF), 'the status row is there too, each with who did it');
   let blocked = false; try { await db.run("UPDATE audit_log SET message = 'x' WHERE action = 'community.mod'"); } catch { blocked = true; }
   ok(blocked, 'the trail is append-only');
+
+  console.log('status from the board (COM-005)');
+  tick(61);
+  const fr1 = await post(ana, { channel: 'idea', type: 'feature', title: 'Priority rule: finish trade packages in sequence', card: 'plg-031' });
+  const fr2 = await post(vi, { channel: 'idea', type: 'feature', title: 'Reports in the Excel add-in', card: 'XLG-235' });
+  const fr3 = await post(ed, { channel: 'idea', type: 'feature', org: A, title: 'Our own trade rule', card: 'PLG-031' });
+  ok(fr1.body.card === 'PLG-031', 'a card link is stored as its board code');
+  const sync = (cards, switches, s = st) => call('POST', C + '/sync', { cards, switches }, s);
+  ok((await sync([{ code: 'PLG-031', state: 'doing' }], null, ana)).status === 403, 'a member cannot sync the board');
+  const s1r = (await sync([{ code: 'PLG-031', state: 'in progress' }])).body.moved;
+  ok(s1r.length === 2 && s1r.every(x => x.to === 'In progress' && x.from === ''), 'card PLG-031 in progress moves both linked posts, the company one too');
+  const fr1d = (await call('GET', C + '/posts/' + fr1.body.id, null, bo)).body;
+  ok(fr1d.post.status === 'In progress' && fr1d.comments.some(x => x.system && x.body === 'Status moved from none to In progress: board card PLG-031 is in progress.'), 'the chip moved and a system comment says what moved it');
+  ok((await call('GET', C + '/notifications', null, ana)).body.notifications.some(x => x.kind === 'status' && x.postId === fr1.body.id), 'the poster hears of it');
+  ok((await sync([{ code: 'PLG-031', state: 'in progress' }])).body.moved.length === 0, 'the same state again moves nothing');
+  const syncRows = (await call('GET', C + '/audit', null, st)).body.rows.filter(r => r.action === 'community.sync');
+  ok(syncRows.length === 1 && syncRows[0].subject === 'post:' + fr1.body.id && syncRows[0].detail.via === 'board card PLG-031 is in progress', 'the move is a community.sync audit row');
+  ok((await call('GET', `/api/orgs/${A}/audit?action=community.sync`, null, ana)).body.rows.length === 1, 'the company post\'s move is in A\'s trail');
+  ok((await sync([{ code: 'PLG-031', state: 'done' }], { 'PLG-031': false })).body.moved.every(x => x.to === 'Ready to test'), 'done behind an off switch -> Ready to test');
+
+  console.log('Test It');
+  ok((await call('PUT', C + '/test-it', { feature: 'PLG-031', on: true }, bo)).body.switches['PLG-031'] === true, 'a reader switches a Ready to test feature on for themselves');
+  ok(Object.keys((await call('GET', C + '/test-it', null, vi)).body.switches).length === 0, 'only for that person');
+  ok((await call('PUT', C + '/test-it', { feature: 'XLG-999', on: true }, bo)).status === 409, 'a feature that is not ready to test: 409');
+  ok((await call('PUT', C + '/test-it', { feature: 'no way', on: true }, bo)).status === 400, 'a bad code: 400');
+  ok(Object.keys((await call('PUT', C + '/test-it', { feature: 'PLG-031', on: false }, bo)).body.switches).length === 0, 'one click back');
+  ok((await sync([{ code: 'PLG-031', state: 'done' }], { 'PLG-031': true })).body.moved.every(x => x.to === 'Completed'), 'the switch default flips on -> Completed');
+
+  ok((await sync([{ code: 'XLG-235', state: 'review' }], { 'XLG-235': false })).body.moved[0].to === 'Ready to test', 'XLG-235 is shipped in What\'s new behind an off switch -> Ready to test');
+  await call('PUT', C + '/posts/' + fr2.body.id + '/status', { status: 'Closed', note: 'Covered by the add-in host.' }, st);
+  ok((await sync([{ code: 'XLG-235', state: 'done' }])).body.moved.length === 0, 'a post closed by hand stays Closed');
+
+  console.log('Release notes from What\'s new');
+  await call('POST', C + '/subscriptions', { target: 'channel:rel' }, vi);
+  ok((await call('POST', C + '/release-notes/sync', {}, ana)).status === 403, 'a member cannot publish release notes');
+  const rn = (await call('POST', C + '/release-notes/sync', {}, st)).body;
+  ok(rn.created === RELEASES.length, 'one post per What\'s new release: ' + rn.created);
+  ok((await call('POST', C + '/release-notes/sync', {}, st)).body.created === 0, 'run again: nothing new');
+  const rel = (await call('GET', C + '/posts?channel=rel&limit=50', null, bo)).body.posts.filter(p => p.author === 'Solvarium');
+  ok(rel.length === RELEASES.length && rel.every(p => p.type === 'announcement'), 'the Release notes channel lists them as announcements');
+  const relFull = (await call('GET', C + '/posts/' + rel.find(p => p.title.startsWith(RELEASES[0].title)).id, null, bo)).body.post;
+  ok(RELEASES[0].entries.every(e => relFull.body.includes('(' + e.id + ')')) && sanitise(relFull.body) === relFull.body, 'the newest release lists every entry and is already clean HTML');
+  ok((await call('GET', C + '/notifications', null, vi)).body.notifications.filter(x => /^Release notes/.test(x.text)).length === RELEASES.length, 'followers of Release notes are told');
 } catch (e) { console.error(e); fails++; }
 srv.close(); await db.close();
 console.log(fails ? `\n${fails} of ${n} failed` : `\nall ${n} passed`);
