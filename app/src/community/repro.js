@@ -11,6 +11,7 @@
 // and counted in `counts.cutLinks`.
 import { makeCalendar, solveCPM } from '../engine/engine.js';
 import { drivingPreds } from '../analysis/forensics/windows.js';
+import { isoAddDays } from '../util/dates.js';
 
 export const FORMAT = 'solvarium-repro';
 const EPOCH = '2000-01-03'; // a Monday; day 0 of an anonymised pack falls on the calendar's own weekday after it
@@ -43,7 +44,6 @@ function drivingSet(project, cpm, target) {
   return keep;
 }
 
-const isoAdd = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 
 /**
  * opts: { scope = 'whole', ids, target, anonymise = true, calendars = true, resources = true, costs = false, notes = false,
@@ -85,7 +85,7 @@ export function buildReproPack(project, opts = {}) {
   const day0 = (project.calendars && project.calendars[project.defaultCal] || cals[0] || { day0: 0 }).day0 || 0;
   const body = {
     key: 'repro', name: 'Repro pack', unit: project.unit || 'wd', horizon: project.horizon, defaultCal: calId.get(project.defaultCal) || project.defaultCal,
-    dataDate: project.dataDate | 0, startDate: anon || !o.startDate ? isoAdd(EPOCH, day0) : o.startDate,
+    dataDate: project.dataDate | 0, startDate: anon || !o.startDate ? isoAddDays(EPOCH, day0) : o.startDate,
     ...(project.deadlineWd != null ? { deadlineWd: project.deadlineWd } : {}),
     ...(o.costs ? { dayCost: project.dayCost || 0, penaltyPerDay: project.penaltyPerDay || 0, currency: project.currency } : {}),
     ...(project.ext && project.ext.F69 ? { ext: { F69: JSON.parse(JSON.stringify(project.ext.F69)) } } : {}), // the interruption option the CPM reads
