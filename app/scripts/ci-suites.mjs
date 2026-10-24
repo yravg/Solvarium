@@ -200,6 +200,7 @@ export const NOT_IN_CI = {
   'test:whatsnew-ui': UI + '; what is new tour: start on the 1km road #5 demo, walk five updates, Esc closes, the unseen counter drops',
   'test:plg-engine-ui': UI + '; engine rules on the construction demo: Level menu rules, calc stamp, Compare rules (F179), extension checks on Validation',
   'test:plg-devtools-ui': UI + '; G1 timed walk: Dev Tools Build with AI (scripted model), test kit, version, Store install, a colleague opens it (port 34171 default)',
+  'test:extensions-ui': UI + '; QA walk of the extensions + community boards (Dev Tools, Store, Install, Engine rules, Community, post, composer): checks, a click sweep, screenshots in shots/plg-qa (port 34191 default)',
   'test:mcp-ui': UI + '; F173 connection, Allow in this tab, an outside agent reads and proposes over /mcp, an extension agent tool in chat and MCP, Revoke (port 34171 default)',
   'test:plg-install-ui': UI + '; F171 Store: All nav, consent dialog, install, uninstall on the road demo (port 34111 default)',
   'test:props-windows-ui': UI + '; wave B: resource properties and a department on the Resource Gantt in the 1km road demo, the edit sticks and Undo reverts it',
