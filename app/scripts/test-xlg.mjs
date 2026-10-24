@@ -38,12 +38,19 @@ console.log('— XLG-2 sequence check —');
   ];
   eq(sequenceCheck({ acts, platforms }), {
     violations: [
-      { platform: 'PFAA', before: { id: 'r1', phase: 'REMOVE', end: 5 }, after: { id: 'j1', phase: 'JKT', start: 4 }, overlap: 1 },
-      { platform: 'PFAA', before: { id: 't1', phase: 'TS', end: 13 }, after: { id: 'h1', phase: 'HKP', start: 12 }, overlap: 1 },
+      { platform: 'PFAA', before: { id: 'r1', phase: 'REMOVE', end: 5 }, after: { id: 'j1', phase: 'JKT', start: 4 }, overlap: 1, gap: 0 },
+      { platform: 'PFAA', before: { id: 't1', phase: 'TS', end: 13 }, after: { id: 'h1', phase: 'HKP', start: 12 }, overlap: 1, gap: 0 },
     ], checked: { acts: 7, skipped: 2 },
   }, 'two violations on PFAA (removal 1 d into the jacket, hookup 1 d before the topside ends), PFAB in order, 2 skipped');
   const two = [{ id: 'a', label: 'PFAB TS', start: 0, end: 4 }, { id: 'b', label: 'PFAB TS', start: 6, end: 9 }, { id: 'c', label: 'PFAB Hook Up', start: 7, end: 8 }, { id: 'd', label: 'PFAB Hook Up', start: 2, end: 3 }];
-  eq(sequenceCheck({ acts: two, platforms }).violations, [{ platform: 'PFAB', before: { id: 'b', phase: 'TS', end: 9 }, after: { id: 'd', phase: 'HKP', start: 2 }, overlap: 7 }], 'two of a phase: the last-ending before against the first-starting after');
+  eq(sequenceCheck({ acts: two, platforms }).violations, [{ platform: 'PFAB', before: { id: 'b', phase: 'TS', end: 9 }, after: { id: 'd', phase: 'HKP', start: 2 }, overlap: 7, gap: 0 }], 'two of a phase: the last-ending before against the first-starting after');
+  // F145 gaps and exceptions: hookup ends 15, paint starts 15 (in order at gap 0); gap 2 -> overlap 0 + 2 = 2; PFAB jacket ends 25, topside starts 25
+  const gapRules = [{ before: 'HKP', after: 'PAINT', gap: 2 }, { before: 'JKT', after: 'TS', gap: 1 }];
+  eq(sequenceCheck({ acts, platforms, rules: gapRules }).violations.map(v => [v.platform, v.before.phase, v.overlap, v.gap]), [['PFAA', 'HKP', 2, 2], ['PFAA', 'JKT', 1, 1], ['PFAB', 'JKT', 1, 1]],
+    'gap 2 after hook-up: paint at 15 is 2 d early; gap 1 jacket -> topside: 1 d early on PFAA (10 vs 10) and PFAB (25 vs 25)');
+  eq(sequenceCheck({ acts, platforms, rules: gapRules, exceptions: [{ platform: 'PFAA', before: 'HKP', after: 'PAINT', skip: true }, { platform: 'PFAB', before: 'JKT', after: 'TS', gap: 0, reason: 'x' }] }).violations.map(v => [v.platform, v.before.phase, v.overlap]),
+    [['PFAA', 'JKT', 1]], 'exceptions: PFAA paint step skipped, PFAB jacket -> topside back to gap 0');
+  throws(() => sequenceCheck({ acts, platforms, rules: [{ before: 'JKT', after: 'TS', gap: -1 }] }), /bad gap/, 'a negative gap is refused');
   eq(sequenceCheck({ acts: [{ id: 'a', label: 'PFAA Hook Up', start: 0, end: 2 }], platforms }).violations, [], 'a platform with no topside yet is not judged');
   throws(() => sequenceCheck({ acts, platforms, rules: [{ before: 'JKT', after: 'NOPE' }] }), /unknown phase/, 'a rule with an unknown phase is refused');
   throws(() => sequenceCheck({ acts: [{ id: 'a', label: 'x', start: 0.5, end: 2 }], platforms }), /bad act/, 'a fractional day is refused');

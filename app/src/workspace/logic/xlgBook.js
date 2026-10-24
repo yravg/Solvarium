@@ -1,0 +1,100 @@
+// XLG-233 glue of the Sync and Workbook panes (F114, F145-F151): the linked vessel workbook as facts the pure cores read
+// (analysis/xlg/xlgBook.js, io/xlsxNtp.js traceNtp / ntpDependents). Node-testable, no React.
+//   linkedBook(app) -> { c, meta, raw } | null        the open import when it is a vessel Gantt workbook (raw = its bytes, null for a CSV)
+//   writeBook({ project, res, meta, raw, base }) -> { bytes, name, report, warnings }   the F114 / F146 save: the Gantt sheet rewritten in the
+//       original package with names following and milestone sheets computed (xlsxGantt.js), name = '<base>-solvarium.xlsm'
+//   bookFacts(bytes) -> { sheet, bodyStart, merges, names, ntp, bars, inputs }   sheet = the Gantt sheet; merges = its body merges with the
+//       bar text [{ ref, label }]; names = defined names [{ name, ref }]; ntp = the milestone sheets' formula cells [{ sheet, ref, f, v, label }]
+//       (label = the nearest text to the left on the row); bars = [{ label, vessel, start, end }] (date serials); inputs = per milestone
+//       sheet the evalNtp input ({ sheet, cells, names, gantt })
+//   writebackOf(raw, bytes) -> writebackDiff of the linked book against the bytes Solvarium writes
+//   rowsOf(project, cpm, meta) -> [{ id, label, vessel, start, end }]   the vessel bars (xlgSync.vesselRows) flat, for ripplePreview
+//   rippleOf(E, project, cpm, edited, meta) -> ripplePreview of the bars now against the edited project solved, or { error } when it does not solve
+//   detectBook(bytes, sheet?) -> the F147 layout: { sheets, sheet, dateRow, startDate, dayCol (the first day column), bodyStart, lastRow,
+//       bars, vessels, names, barNames, unnamed: [{ label, row }], ntp: [{ sheet, formulas, merge }], vba, coords }
+import { strFromU8 } from 'fflate';
+import { safeUnzip } from '../../io/safeZip.js';
+import { toU8, listSheets, parseSharedStrings, readGanttWorkbook, projectToGanttWorkbook, isoToSerial, colToIdx, idxToCol } from '../../io/xlsxGantt.js';
+import { parseDefinedNames } from '../../io/xlsxNames.js';
+import { ntpSheetCells } from '../../io/xlsxNtp.js';
+import { ripplePreview, writebackDiff } from '../../analysis/xlg/xlgBook.js';
+import { vesselRows } from './xlgSync.js';
+
+export function linkedBook(app) {
+  const project = app && app.project, c = app && app._custom;
+  if (!c || !project || project.key !== 'custom' || !c.meta || !c.meta.layout || !c.meta.layout.vessels) return null;
+  return { c, meta: c.meta, raw: c.kind === 'XLSX' && c.raw ? c.raw : null };
+}
+
+export function writeBook({ project, res, meta, raw, base }) {
+  const report = {}, warnings = [];
+  const buf = projectToGanttWorkbook(project, res, { day0: meta.day0, meta, template: raw || null, report, warnings });
+  return { bytes: new Uint8Array(buf), name: (base || 'schedule') + '-solvarium.xlsm', report, warnings };
+}
+
+const MERGE = /<mergeCell ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"\/>/g;
+const pos = (ref) => { const m = /^([A-Z]+)(\d+)$/.exec(ref); return { row: +m[2], col: colToIdx(m[1]) }; };
+export function bookFacts(bytes) {
+  const pkg = safeUnzip(toU8(bytes)), str = (k) => (pkg[k] ? strFromU8(pkg[k]) : '');
+  const g = readGanttWorkbook(bytes), sheets = listSheets(pkg).filter(s => pkg[s.path]);
+  const gs = sheets.find(s => s.name === g.sheetName), sst = parseSharedStrings(str('xl/sharedStrings.xml'));
+  const gx = str(gs.path), gcells = ntpSheetCells(gx, sst), byRef = new Map(gcells.map(c => [c.ref, c.v]));
+  const bodyStart = g.meta.bodyStartRow, mergesAll = [...gx.matchAll(MERGE)];
+  const merges = mergesAll.filter(m => +m[2] >= bodyStart).map(m => ({ ref: `${m[1]}${m[2]}:${m[3]}${m[4]}`, label: String(byRef.get(m[1] + m[2]) ?? '') }));
+  const names = parseDefinedNames(str('xl/workbook.xml')).map(n => ({ name: n.name, ref: n.ref }));
+  const gantt = { sheet: gs.name, cells: gcells.filter(c => pos(c.ref).row < bodyStart).map(c => ({ ref: c.ref, v: c.v })), merges: mergesAll.map(m => ({ r1: +m[2], c1: colToIdx(m[1]), r2: +m[4], c2: colToIdx(m[3]) })) };
+  const inputs = [], ntp = [];
+  for (const s of sheets) {
+    const x = str(s.path);
+    if (s.path === gs.path || !/ColumnOfMerge\(/i.test(x)) continue;
+    const cells = ntpSheetCells(x, sst);
+    inputs.push({ sheet: s.name, cells: cells.map(({ ref, f, v }) => ({ ref, f, v })), names, gantt });
+    const text = new Map(cells.filter(c => typeof c.v === 'string' && c.f == null).map(c => [c.ref, c.v]));
+    for (const c of cells.filter(c => c.f != null)) {
+      const p = pos(c.ref);
+      let label = '';
+      for (let col = p.col - 1; col >= 1 && !label; col--) label = text.get(idxToCol(col) + p.row) || '';
+      ntp.push({ sheet: s.name, ref: c.ref, f: c.f, v: c.v === undefined ? null : c.v, label });
+    }
+  }
+  const bars = g.rows.filter(r => r.kind === 'vessel').flatMap(r => r.spans.map(s => ({ label: s.label, vessel: r.label, start: isoToSerial(s.start), end: isoToSerial(s.end) })));
+  return { sheet: gs.name, bodyStart, merges, names, ntp, bars, inputs, gantt: g };
+}
+
+export function writebackOf(raw, bytes) {
+  const a = bookFacts(raw), b = bookFacts(bytes), now = new Map(b.ntp.map(c => [c.sheet + '!' + c.ref, c.v]));
+  return writebackDiff({ sheet: a.sheet, before: { merges: a.merges, names: a.names }, after: { merges: b.merges, names: b.names },
+    ntp: a.ntp.map(c => ({ sheet: c.sheet, ref: c.ref, f: c.f, before: c.v, after: now.has(c.sheet + '!' + c.ref) ? now.get(c.sheet + '!' + c.ref) : c.v })) });
+}
+
+export const rowsOf = (project, cpm, meta) => vesselRows(project, cpm, meta).flatMap(r => r.bars.map(b => ({ id: b.id, label: b.label, vessel: r.name, start: b.start, end: b.end })));
+
+export function rippleOf(E, project, cpm, edited, meta) {
+  const after = E.solveCPM(edited);
+  if (!after || !after.ok) return { error: 'unsolved' };
+  return ripplePreview({ before: rowsOf(project, cpm, meta), after: rowsOf(edited, after, meta) });
+}
+
+export function detectBook(bytes, sheet) {
+  const pkg = safeUnzip(toU8(bytes));
+  const g = readGanttWorkbook(bytes, sheet ? { sheet } : {});
+  const f = bookFacts(bytes);
+  const vessels = g.rows.filter(r => r.kind === 'vessel');
+  const named = new Set(), barNames = [];
+  for (const n of f.names) {
+    const m = /!\$?([A-Z]+)\$?(\d+)/.exec(n.ref), sh = n.ref.split('!')[0].replace(/^=?'?|'$/g, '').replace(/''/g, "'");
+    if (!m || sh.toLowerCase() !== f.sheet.toLowerCase()) continue;
+    const row = +m[2], col = colToIdx(m[1]);
+    const bar = vessels.find(r => r.row === row && r.spans.some(s => s.col <= col && col <= s.colEnd));
+    if (bar) { barNames.push(n.name); named.add(row + ':' + bar.spans.find(s => s.col <= col && col <= s.colEnd).col); }
+  }
+  const unnamed = vessels.flatMap(r => r.spans.filter(s => !named.has(r.row + ':' + s.col)).map(s => ({ label: s.label, row: r.row })));
+  const lastRow = vessels.reduce((m, r) => Math.max(m, r.row), 0);
+  return {
+    sheets: listSheets(pkg).map(s => s.name), sheet: g.sheetName, dateRow: g.dateHeader.row, startDate: g.dateHeader.startDate,
+    dayCol: idxToCol(g.dateHeader.startCol), bodyStart: f.bodyStart, lastRow,
+    bars: vessels.reduce((n, r) => n + r.spans.length, 0), vessels: vessels.length, names: f.names.length, barNames: barNames.length, unnamed,
+    ntp: f.inputs.map(i => ({ sheet: i.sheet, formulas: i.cells.filter(c => c.f != null).length, merge: i.cells.filter(c => /ColumnOfMerge\(/i.test(c.f || '')).length })),
+    vba: !!pkg['xl/vbaProject.bin'], coords: (g.meta.fieldCoords || []).length,
+  };
+}

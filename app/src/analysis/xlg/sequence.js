@@ -1,18 +1,20 @@
 // XLG-2 standard installation sequence check (port target RS-XLG.1, crate solvarium-xlg `sequence`).
 //   phaseOf(label) -> 'REMOVE' | 'HYDRO' | 'TIEIN' | 'PIPELAY' | 'PAINT' | 'HKP' | 'JKT' | 'TS' | null
 //   platformOf(label, platforms) -> code | null
-//   sequenceCheck({ acts, platforms, rules }) -> { violations, checked }
+//   sequenceCheck({ acts, platforms, rules, exceptions }) -> { violations, checked }
 // Input:  acts = [{ id, label, start, end }] (engine days, end exclusive), platforms = [{ code, donor }] (donor = the platform a
-//         topside / jacket is taken from, or null), rules = [{ before, after }] over phase keys (default DEFAULT_RULES).
-// Output: { violations: [{ platform, before: { id, phase, end }, after: { id, phase, start }, overlap }],
+//         topside / jacket is taken from, or null), rules = [{ before, after, gap }] over phase keys (default DEFAULT_RULES; gap = the
+//         least whole days from the before end to the after start, default 0), exceptions = [{ platform, before, after, skip, gap }]
+//         (F145: on that platform the rule is not judged when skip is true, else the exception's gap holds; default none, first match wins).
+// Output: { violations: [{ platform, before: { id, phase, end }, after: { id, phase, start }, overlap, gap }],
 //           checked: { acts, skipped } }   (key order as written; violations sorted by platform order, then rule order)
 // Per platform and rule: the `before` activity that ends last against the `after` activity that starts first (ties: lower id);
-// a violation when after.start < before.end, overlap = before.end - after.start (days). A platform with no activity of one of the
-// two phases is not judged. An activity with no platform or no phase is skipped (counted in checked.skipped).
+// a violation when after.start < before.end + gap, overlap = before.end + gap - after.start (days). A platform with no activity of
+// one of the two phases is not judged. An activity with no platform or no phase is skipped (counted in checked.skipped).
 // Labels: phase keywords on the ASCII-lowercased label, checked in PHASES order (removal first: "Remove TS & JKT" is a removal);
 // a platform is its code or its donor's code (a removal names the donor) as a case-sensitive token, longest token first,
 // code before donor at equal length; a token is not preceded by [A-Za-z0-9] and not followed by [a-z0-9] ("PFAAJKT" matches).
-// Refuses (throws): an act without a string id / label or with non-integer start / end, a rule naming an unknown phase.
+// Refuses (throws): an act without a string id / label or with non-integer start / end, a rule naming an unknown phase, a gap that is not a whole number >= 0.
 
 export const PHASES = ['REMOVE', 'HYDRO', 'TIEIN', 'PIPELAY', 'PAINT', 'HKP', 'JKT', 'TS'];
 export const DEFAULT_RULES = [
@@ -62,8 +64,12 @@ function platformBy(label, toks) {
 }
 export const platformOf = (label, platforms) => platformBy(String(label), tokens(platforms));
 
-export function sequenceCheck({ acts, platforms, rules = DEFAULT_RULES }) {
-  for (const r of rules) if (!PHASES.includes(r.before) || !PHASES.includes(r.after)) throw new Error(`sequenceCheck: unknown phase in rule ${r.before} -> ${r.after}`);
+const badGap = (g) => g != null && !(Number.isInteger(g) && g >= 0);
+export function sequenceCheck({ acts, platforms, rules = DEFAULT_RULES, exceptions = [] }) {
+  for (const r of [...rules, ...exceptions]) {
+    if (!PHASES.includes(r.before) || !PHASES.includes(r.after)) throw new Error(`sequenceCheck: unknown phase in rule ${r.before} -> ${r.after}`);
+    if (badGap(r.gap)) throw new Error(`sequenceCheck: bad gap ${JSON.stringify(r.gap)} in rule ${r.before} -> ${r.after}`);
+  }
   const toks = tokens(platforms);
   const order = new Map(); platforms.forEach((p, i) => { if (!order.has(p.code)) order.set(p.code, i); });
   const by = new Map(); // platform -> phase -> [act]
@@ -83,9 +89,12 @@ export function sequenceCheck({ acts, platforms, rules = DEFAULT_RULES }) {
     for (const r of rules) {
       const B = m.get(r.before), A = m.get(r.after);
       if (!B || !A) continue;
+      const x = exceptions.find((e) => e.platform === pf && e.before === r.before && e.after === r.after);
+      if (x && x.skip) continue;
+      const gap = (x && x.gap != null ? x.gap : r.gap) || 0;
       const b = B.reduce((best, x) => (x.end > best.end || (x.end === best.end && idCmp(x, best) < 0) ? x : best));
       const a = A.reduce((best, x) => (x.start < best.start || (x.start === best.start && idCmp(x, best) < 0) ? x : best));
-      if (a.start < b.end) violations.push({ platform: pf, before: { id: b.id, phase: r.before, end: b.end }, after: { id: a.id, phase: r.after, start: a.start }, overlap: b.end - a.start });
+      if (a.start < b.end + gap) violations.push({ platform: pf, before: { id: b.id, phase: r.before, end: b.end }, after: { id: a.id, phase: r.after, start: a.start }, overlap: b.end + gap - a.start, gap });
     }
   }
   return { violations, checked: { acts: acts.length - skipped, skipped } };
