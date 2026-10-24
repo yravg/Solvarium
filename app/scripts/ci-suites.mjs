@@ -118,6 +118,7 @@ export const FAST = [
   'test:plg-manifest', // PLG-001 extension manifest validator, .solx read / write, local registry
   'test:plg-runtime', // PLG-003 runtime x: descriptors in the palette, Project Window and hotkey sheet; uninstall removes them
   'test:plg-schema', // PLG-002 one schema of sol.*: host methods = rows, backings exist, sol.d.ts / AI guide / MCP list, host on a stub app
+  'test:community-repro', // COM-003 repro pack: no original name, sandbox CPM equals the source, stable hashes, scopes and options
 ];
 
 const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs test-analysis-*.mjs) in the e2e job';
