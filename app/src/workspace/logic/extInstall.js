@@ -51,7 +51,7 @@ export async function installPackage(ctx, pkg) {
   // all or nothing: a refused project commit (viewer, archived) or a failing browser store puts the registry and the stores back as they were
   const rollback = async (error) => {
     try { uninstallLocal(storage, key); if (old) installLocal(storage, old, lctx); } catch (e) { bestEffort('the store is already failing; the registry still goes back')(e); }
-    if (old) await registry.install({ manifest: old.manifest, files: old.files || {} }, { allowDowngrade: true, now: old.installedAt }); else await registry.uninstall(key);
+    if (old) await registry.install({ manifest: old.manifest, files: old.files || {} }, { allowDowngrade: true, now: old.installedAt, origin: old.origin || null }); else await registry.uninstall(key);
     return { ok: false, errors: [error], key, skipped, committed: false };
   };
   try {
