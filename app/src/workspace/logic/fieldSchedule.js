@@ -74,8 +74,9 @@ export function writeOps(dsv, plan, logbook) {
   const a = read.activities, rows = inputs.gantt ? bookRows(read, inputs.gantt) : [], byId = new Map(rows.map((r) => [r.id, r]));
   for (const cell of plan.cells) {
     const r = byId.get(cell.id);
-    if (!r) continue;
-    const k = cell.col.replace(/^solvarium /, ''), name = cell.col === 'progress' ? 'Progress' : r.cols[k], ref = col(a.cols[name]) + r.row;
+    const k = cell.col.replace(/^solvarium /, ''), name = r && (cell.col === 'progress' ? 'Progress' : r.cols[k]);
+    if (!r || a.cols[name] == null) continue; // a column the book does not have: nothing to write there
+    const ref = col(a.cols[name]) + r.row;
     const v = cell.col === 'progress' ? cell.value : { d: minOf(cell.value) };
     if (/^solvarium /.test(cell.col)) ops.push({ op: 'note', sheet: a.sheet, ref, note: `Actual ${k} ${cell.value} (the cell keeps its formula)` });
     else ops.push({ op: 'set', sheet: a.sheet, ref, v });
