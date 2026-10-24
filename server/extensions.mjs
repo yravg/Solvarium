@@ -6,17 +6,22 @@
 // Tenancy: every route is signed in and checks membership of THIS organisation first; a stranger gets 404, never 403 (records.mjs rule).
 // Roles: any member reads; an owner or an editor creates versions, forks and writes org storage; only an owner deploys, rolls back, removes,
 // restores and exports. Every write is a row in the append-only audit trail (action 'extension', subject '<what> <key>@<version>').
+// PLG-041: the F172 policy of the organisation (plugins/policy.js, the same rules the app applies at start) refuses a deploy it does not allow
+// (kill list, disabled, pin, company / verified only, block T3, scope ceiling); the static scan (plugins/scan.js) refuses a version with a
+// forbidden API (422). The kill list is instance-wide: every signed-in app reads it, only SCHEDMATE_ADMIN_EMAILS edit it (others get 404).
 // Manifests are checked by the app's own validator (app/src/plugins/manifest.js), so the server and the install dialog say the same thing.
 import { HttpError } from './auth.mjs';
 import { validateManifest, filesError, isKey, isSemver, semverCmp, scopeTier, MAX_PACKAGE_BYTES } from '../app/src/plugins/manifest.js';
-import { licencePermitsFork } from '../app/src/plugins/policy.js';
+import { licencePermitsFork, normalizePolicy, refusal } from '../app/src/plugins/policy.js';
+import { scanPackage } from '../app/src/plugins/scan.js';
 
 export const KEEP_DAYS = 30;
 export const MAX_VALUE = 64 * 1024, MAX_EXT_DATA = 5 * 1024 * 1024;
 const B64 = /^[A-Za-z0-9+/]*={0,2}$/;
 const WRITERS = ['owner', 'editor'];
 
-export function createExtensions({ db, auth, audit = null, now = () => Date.now() }) {
+export function createExtensions({ db, auth, audit = null, now = () => Date.now(), admins = [] }) {
+  const admin = new Set(admins.map(e => String(e).trim().toLowerCase()).filter(Boolean));
   const iso = () => new Date(now()).toISOString();
   const role = async (user, org) => { const r = await auth.roleIn(user.id, org); if (!r) throw new HttpError(404, 'Not found.'); return r; };
   const writer = async (user, org) => { const r = await role(user, org); if (!WRITERS.includes(r)) throw new HttpError(403, 'Only an owner or an editor changes extensions.'); return r; };
@@ -28,6 +33,10 @@ export function createExtensions({ db, auth, audit = null, now = () => Date.now(
   const pkgRow = (h, org, key) => h.get('SELECT * FROM ext_packages WHERE account_id = ? AND key = ?', Number(org), key);
   const versionsOf = async (h, org, key) => (await h.all('SELECT version FROM ext_versions WHERE account_id = ? AND key = ?', Number(org), key)).map(r => r.version).sort(semverCmp);
   const latest = (vs) => vs[vs.length - 1] || null;
+  // PLG-041: the organisation's F172 policy and the instance-wide kill list
+  const policyOf = async (h, org) => { const r = await h.get('SELECT data FROM ext_policy WHERE account_id = ?', Number(org)); return normalizePolicy(r ? JSON.parse(r.data) : null); };
+  const killList = async (h = db) => (await h.all('SELECT key, version, reason, added_at FROM ext_kill ORDER BY key, version')).map(r => ({ key: r.key, version: r.version || '', reason: r.reason || '', at: r.added_at }));
+  const instanceAdmin = (user) => { if (!admin.has(String(user.email || '').toLowerCase())) throw new HttpError(404, 'Not found.'); };
   const decode = (files) => {
     if (files == null) return {};
     if (!files || typeof files !== 'object' || Array.isArray(files)) throw new HttpError(400, 'files must be an object of path -> base64.');
@@ -46,10 +55,14 @@ export function createExtensions({ db, auth, audit = null, now = () => Date.now(
     }
     return gone.length;
   };
-  const view = async (p) => {
+  const view = async (p, ctx = null) => {
     const versions = await versionsOf(db, p.account_id, p.key);
     const out = { key: p.key, name: p.name, live: p.live_version || null, liveAt: p.live_at || null, liveBy: p.live_by || null, versions, latest: latest(versions),
       imported: !!Number(p.imported), removedAt: p.removed_at || null, createdBy: p.created_by, createdAt: p.created_at };
+    if (p.live_version && ctx) {
+      const lm = JSON.parse((await db.get('SELECT manifest FROM ext_versions WHERE account_id = ? AND key = ? AND version = ?', p.account_id, p.key, p.live_version)).manifest);
+      out.refused = refusal(lm, ctx.policy, { company: !Number(p.imported), killList: ctx.kill });
+    }
     if (p.removed_at) out.purgeAt = new Date(Date.parse(p.removed_at) + KEEP_DAYS * 86400000).toISOString();
     if (p.upstream_key) {
       const up = await pkgRow(db, p.account_id, p.upstream_key), upNow = up && !up.removed_at ? (up.live_version || latest(await versionsOf(db, p.account_id, up.key))) : null;
@@ -62,7 +75,8 @@ export function createExtensions({ db, auth, audit = null, now = () => Date.now(
     async list(user, org, { removed } = {}) {
       await role(user, org); await purge(org);
       const rows = await db.all('SELECT * FROM ext_packages WHERE account_id = ?' + (removed ? '' : ' AND removed_at IS NULL') + ' ORDER BY key', Number(org));
-      return { packages: await Promise.all(rows.map(view)) };
+      const ctx = { policy: await policyOf(db, org), kill: await killList() };
+      return { packages: await Promise.all(rows.map(p => view(p, ctx))), policy: ctx.policy };
     },
     /** body { manifest, files: { path: base64 }, notes?, imported? } -> { key, version } */
     async createVersion(user, org, key, body = {}) {
@@ -75,6 +89,11 @@ export function createExtensions({ db, auth, audit = null, now = () => Date.now(
       if (!v.ok) throw new HttpError(400, v.errors[0], { errors: v.errors });
       const size = Object.values(files).reduce((n, b) => n + b.length, 0);
       if (size > MAX_PACKAGE_BYTES) throw new HttpError(413, 'The package is too large.');
+      const scan = scanPackage(m, files); // PLG-041: forbidden APIs refuse the version before anything is stored
+      if (!scan.ok) {
+        await log(user, org, 'refused', key, m.version, { findings: scan.findings.slice(0, 20) });
+        throw new HttpError(422, 'The static scan refused ' + key + '@' + m.version + ': ' + scan.findings.map(f => f.rule + ' in ' + f.file + ' line ' + f.line).slice(0, 3).join('; ') + '.', { findings: scan.findings });
+      }
       const notes = body.notes == null ? null : String(body.notes).slice(0, 4000);
       const blocked = await db.tx(async (t) => {
         await t.lockAccount(Number(org));
@@ -87,7 +106,7 @@ export function createExtensions({ db, auth, audit = null, now = () => Date.now(
         else await t.run('UPDATE ext_packages SET name = ? WHERE account_id = ? AND key = ?', String(m.name).slice(0, 80), Number(org), key);
         const enc = Object.fromEntries(Object.entries(files).map(([p2, b]) => [p2, Buffer.from(b).toString('base64')]));
         await t.run('INSERT INTO ext_versions (account_id, key, version, manifest, files, size, notes, scan, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-          Number(org), key, m.version, JSON.stringify(m), JSON.stringify(enc), size, notes, null, user.email || String(user.id), iso());
+          Number(org), key, m.version, JSON.stringify(m), JSON.stringify(enc), size, notes, JSON.stringify({ ok: true, scanned: scan.scanned, at: iso() }), user.email || String(user.id), iso());
         return null;
       });
       if (blocked) throw blocked;
@@ -120,6 +139,8 @@ export function createExtensions({ db, auth, audit = null, now = () => Date.now(
         if (!r) return new HttpError(404, key + '@' + (version || '?') + ' is not a version of this extension.');
         const m = JSON.parse(r.manifest);
         const was = p.live_version ? JSON.parse((await t.get('SELECT manifest FROM ext_versions WHERE account_id = ? AND key = ? AND version = ?', Number(org), key, p.live_version)).manifest) : { scopes: [] };
+        const no = refusal(m, await policyOf(t, org), { company: !Number(p.imported), killList: await killList(t) }); // PLG-041
+        if (no) return new HttpError(403, no.message, { code: no.code });
         const added = (m.scopes || []).filter(s => !(was.scopes || []).includes(s));
         if (added.length && body.consent !== true) return new HttpError(409, key + '@' + version + ' asks for new permissions: ' + added.join(', ') + '. An owner must consent before it goes live.', { consent: true, added, tiers: added.map(scopeTier) });
         await t.run('UPDATE ext_packages SET live_version = ?, live_at = ?, live_by = ? WHERE account_id = ? AND key = ?', version, iso(), user.email || String(user.id), Number(org), key);
@@ -222,6 +243,33 @@ export function createExtensions({ db, auth, audit = null, now = () => Date.now(
         ON CONFLICT (account_id, key, name) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = excluded.updated_at`, Number(org), key, String(name), json, user.email || String(user.id), iso());
       return { saved: true };
     },
+    // ---- PLG-041 policy (F172) and kill list
+    async policy(user, org) { await role(user, org); return { policy: await policyOf(db, org), killList: await killList() }; },
+    async setPolicy(user, org, body = {}) {
+      await owner(user, org);
+      const before = await policyOf(db, org), next = normalizePolicy(body.policy || body);
+      await db.run(`INSERT INTO ext_policy (account_id, data, updated_by, updated_at) VALUES (?, ?, ?, ?)
+        ON CONFLICT (account_id) DO UPDATE SET data = excluded.data, updated_by = excluded.updated_by, updated_at = excluded.updated_at`, Number(org), JSON.stringify(next), user.email || String(user.id), iso());
+      const changed = Object.keys(next).filter(k => JSON.stringify(next[k]) !== JSON.stringify(before[k]));
+      await log(user, org, 'policy', changed.join(',') || 'unchanged', null, { before: Object.fromEntries(changed.map(k => [k, before[k]])), after: Object.fromEntries(changed.map(k => [k, next[k]])) });
+      return { policy: next, changed };
+    },
+    killList: async () => ({ killList: await killList() }),
+    /** instance admins only (SCHEDMATE_ADMIN_EMAILS); anyone else gets 404. body { key, version?, reason } */
+    async kill(user, body = {}) {
+      instanceAdmin(user);
+      if (!isKey(body.key)) throw new HttpError(400, 'Name the extension key.');
+      if (body.version && !isSemver(String(body.version))) throw new HttpError(400, 'The version must be semver, or empty for every version.');
+      await db.run(`INSERT INTO ext_kill (key, version, reason, added_by, added_at) VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT (key, version) DO UPDATE SET reason = excluded.reason, added_by = excluded.added_by, added_at = excluded.added_at`, body.key, String(body.version || ''), String(body.reason || '').slice(0, 300), user.email || String(user.id), iso());
+      return { killList: await killList() };
+    },
+    async unkill(user, key, version = '') {
+      instanceAdmin(user);
+      const r = await db.run('DELETE FROM ext_kill WHERE key = ? AND version = ?', String(key), String(version || ''));
+      if (!r.changes) throw new HttpError(404, 'Not found.');
+      return { killList: await killList() };
+    },
     purge,
   };
   return x;
@@ -234,6 +282,8 @@ export function extensionRoutes(x) {
   const q = (req) => new URL(req.url, 'http://x').searchParams;
   return [
     ['GET', re(''), ({ user, m, req }) => x.list(user, m[1], { removed: q(req).get('removed') === '1' }), true],
+    ['GET', re('\\/policy'), ({ user, m }) => x.policy(user, m[1]), true],
+    ['PUT', re('\\/policy'), ({ user, m, body }) => x.setPolicy(user, m[1], body), true],
     ['GET', re('\\/updates'), ({ user, m, req }) => x.updates(user, m[1], q(req).get('installed')), true],
     ['GET', re('\\/' + K + '\\/versions'), ({ user, m }) => x.versions(user, m[1], m[2]), true],
     ['POST', re('\\/' + K + '\\/versions'), ({ user, m, body }) => x.createVersion(user, m[1], m[2], body), true],
@@ -246,5 +296,9 @@ export function extensionRoutes(x) {
     ['DELETE', re('\\/' + K), ({ user, m }) => x.remove(user, m[1], m[2]), true],
     ['GET', re('\\/' + K + '\\/storage\\/([\\w.:-]{1,80})'), ({ user, m }) => x.getData(user, m[1], m[2], m[3]), true],
     ['PUT', re('\\/' + K + '\\/storage\\/([\\w.:-]{1,80})'), ({ user, m, body }) => x.putData(user, m[1], m[2], m[3], body), true],
+    // the instance-wide kill list: every signed-in app reads it at start; instance admins edit it
+    ['GET', /^\/api\/extensions\/kill-list$/, () => x.killList(), true],
+    ['POST', /^\/api\/extensions\/kill-list$/, ({ user, body }) => x.kill(user, body), true],
+    ['DELETE', new RegExp('^\\/api\\/extensions\\/kill-list\\/' + K + '$'), ({ user, m, req }) => x.unkill(user, m[1], q(req).get('version')), true],
   ];
 }

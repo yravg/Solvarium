@@ -1,6 +1,7 @@
 // PLG-040 / PLG-041: the organisation's extension store over real HTTP on a throwaway database (SQLite in memory, or PostgreSQL through
 // test:server-pg when DATABASE_URL is set): versions, deploy, rollback, Customize fork with the licence check, update notices, retention
-// (removed = kept 30 days, then purged), org storage quotas, roles, and a stranger who gets 404 on every route.
+// (removed = kept 30 days, then purged), org storage quotas, roles, and a stranger who gets 404 on every route. PLG-041: the static scan at
+// version create, every F172 policy switch that refuses a deploy, the instance kill list (instance admins only) and the policy audit rows.
 // Usage: npm run test:server-ext
 import { createServer } from 'node:http';
 import { openTestDb } from '../../server/db/index.mjs';
@@ -140,12 +141,77 @@ try {
   const left = await db.all("SELECT key FROM ext_versions WHERE account_id = ? AND key = 'acme.lookahead' UNION ALL SELECT key FROM ext_data WHERE account_id = ? AND key = 'acme.lookahead'", A, A);
   ok(left.length === 0, 'its versions and data are gone from the database');
 
+  console.log('static scan at version create (PLG-041)');
+  const bad = (name, code) => ({ manifest: { ...pkg('5.0.0').manifest, key: 'acme.scan-' + name, name: 'Scan ' + name }, files: { 'board/index.html': b64('<!doctype html><script>\nlet a = 1;\n' + code + '\n</script>') } });
+  for (const [name, code, rule] of [['eval', 'eval("2+2")', 'eval'], ['func', 'new Function("return 1")()', 'Function constructor'], ['imp', 'import("https://x.test/a.js")', 'dynamic import'],
+    ['ctor', '(()=>{}).constructor("x")', 'constructor trick'], ['top', 'top.location = "https://x.test"', 'parent / top access'], ['parent', 'window.parent.postMessage(1, "*")', 'parent / top access'],
+    ['blob', 'const z = "' + 'QUJD'.repeat(18000) + '";', 'base64 blob over 50 KB']]) {
+    const res = await call('POST', X + '/acme.scan-' + name + '/versions', bad(name, code), ed);
+    ok(res.status === 422 && res.body.findings.some(f => f.rule === rule && f.file === 'board/index.html' && f.line === 3), 'the scan refuses ' + rule + ' (422, file and line named)');
+  }
+  ok((await call('POST', X + '/acme.scan-ok/versions', bad('ok', 'const parent = document.body; parent.appendChild(document.createElement("p"));'), ed)).status === 200, 'DOM code with a local variable named parent passes the scan');
+  ok((await call('GET', X + '/acme.scan-ok/versions', null, vi)).body.versions[0].scan.ok === true, 'the version keeps its scan result');
+  ok((await call('GET', `/api/orgs/${A}/audit?action=extension`, null, ana)).body.rows.some(x => x.subject === 'refused acme.scan-eval@5.0.0'), 'a refused version is an audit row');
+
+  console.log('policy F172 (PLG-041)');
+  const P = X + '/policy';
+  r = await call('GET', P, null, vi);
+  ok(r.status === 200 && r.body.policy.allow === 'all' && r.body.policy.engineRules === true && r.body.killList.length === 0, 'a member reads the default policy (everything allowed) and the empty kill list');
+  ok((await call('PUT', P, { policy: { blockT3: true } }, ed)).status === 403, 'an editor cannot change the policy');
+  const T3 = (k, ver) => ({ manifest: { ...pkg(ver).manifest, key: k, name: k, scopes: ['schedule:read', 'files:export'] }, files: pkg(ver).files });
+  await call('POST', X + '/acme.exporter/versions', T3('acme.exporter', '1.0.0'), ed);
+  await call('POST', X + '/acme.exporter/versions', T3('acme.exporter', '1.1.0'), ed);
+  const deploy = (k, v) => call('POST', X + '/' + k + '/deploy', { version: v, consent: true }, ana);
+  const setP = (policy) => call('PUT', P, { policy }, ana);
+  r = await setP({ blockT3: true, nonsense: 1, allow: 'nobody' });
+  ok(r.status === 200 && r.body.policy.blockT3 === true && !('nonsense' in r.body.policy) && r.body.policy.allow === 'all' && r.body.changed.join() === 'blockT3', 'the owner sets block T3; unknown keys and bad values are dropped');
+  r = await deploy('acme.exporter', '1.0.0');
+  ok(r.status === 403 && r.body.code === 'blocked_t3', 'block T3 refuses a deploy that asks for files:export');
+  await setP({ scopeCeiling: 'T2' });
+  ok((await deploy('acme.exporter', '1.0.0')).body.code === 'scope_ceiling', 'a scope ceiling of T2 refuses a T3 extension');
+  await setP({});
+  ok((await deploy('acme.exporter', '1.0.0')).status === 200, 'with the switches off the same deploy goes through');
+  await setP({ pins: { 'acme.exporter': '1.0.0' } });
+  r = await deploy('acme.exporter', '1.1.0');
+  ok(r.status === 403 && r.body.code === 'pinned', 'a pinned extension cannot deploy another version');
+  await setP({ disabled: ['acme.exporter'] });
+  ok((await deploy('acme.exporter', '1.1.0')).body.code === 'disabled', 'an extension switched off (emergency disable) cannot deploy');
+  r = await call('GET', X, null, vi);
+  ok(r.body.packages.find(p => p.key === 'acme.exporter').refused.code === 'disabled' && r.body.policy.disabled.join() === 'acme.exporter', 'the store list says why the live version may not run, with the policy');
+  await call('POST', X + '/vendor.gantt-pack/versions', vendor('2.2.0', 'MIT'), ed);
+  await setP({ allow: 'company' });
+  ok((await deploy('vendor.gantt-pack', '2.2.0')).body.code === 'company_only', 'company only refuses an imported package');
+  ok((await deploy('acme.gantt-pack', '2.1.0')).status === 200, "company only lets the company's own (forked) package through");
+  await setP({ allow: 'verified' });
+  ok((await deploy('vendor.gantt-pack', '2.2.0')).status === 200, 'verified only lets a verified author through');
+  const plain = vendor('1.0.0', 'MIT');
+  await call('POST', X + '/vendor.plain/versions', { ...plain, manifest: { ...plain.manifest, key: 'vendor.plain', author: { name: 'Someone' } } }, ed);
+  ok((await deploy('vendor.plain', '1.0.0')).body.code === 'verified_only', 'verified only refuses an unverified imported package');
+  r = await setP({ engineRules: false, devTools: false });
+  ok(r.body.policy.engineRules === false && r.body.policy.devTools === false, 'engine rules and Dev Tools switch off (the app hides them, test:plg-policy)');
+  await setP({});
+  ok((await call('GET', `/api/orgs/${A}/audit?action=extension`, null, ana)).body.rows.some(x => x.subject === 'policy blockT3' && x.detail.after.blockT3 === true), 'a policy change is an audit row with before and after');
+
+  console.log('kill list (PLG-041)');
+  const ops = await signIn('ops@example.com');
+  ok((await call('POST', '/api/extensions/kill-list', { key: 'acme.exporter', reason: 'leaks' }, ana)).status === 404, 'an organisation owner is not an instance admin: 404');
+  r = await call('POST', '/api/extensions/kill-list', { key: 'acme.exporter', version: '1.1.0', reason: 'leaks dates' }, ops);
+  ok(r.status === 200 && r.body.killList[0].version === '1.1.0', 'an instance admin kills acme.exporter@1.1.0');
+  ok((await call('GET', '/api/extensions/kill-list', null, vi)).body.killList.length === 1 && (await call('GET', P, null, vi)).body.killList.length === 1, 'every signed-in app reads the kill list');
+  r = await deploy('acme.exporter', '1.1.0');
+  ok(r.status === 403 && r.body.code === 'killed' && /leaks dates/.test(r.body.error), 'a killed version cannot be deployed, with the reason');
+  ok((await deploy('acme.exporter', '1.0.0')).status === 200, 'another version of the same extension still deploys');
+  await call('POST', '/api/extensions/kill-list', { key: 'acme.exporter', reason: 'every version' }, ops);
+  ok((await call('GET', X, null, vi)).body.packages.find(p => p.key === 'acme.exporter').refused.code === 'killed', 'killing every version marks the live one as refused in the store list');
+  ok((await call('DELETE', '/api/extensions/kill-list/acme.exporter', null, ana)).status === 404, 'an owner cannot take it off');
+  ok((await call('DELETE', '/api/extensions/kill-list/acme.exporter', null, ops)).body.killList.length === 1, 'an instance admin takes the every-version row off');
+
   console.log('a stranger (organisation B) against organisation A');
   const K = 'vendor.gantt-pack';
   const attempts = [['GET', X], ['GET', X + '/updates'], ['GET', X + '/' + K + '/versions'], ['POST', X + '/' + K + '/versions', vendor('3.0.0')],
     ['GET', X + '/' + K + '/versions/2.0.0'], ['POST', X + '/' + K + '/deploy', { version: '2.0.0', consent: true }], ['POST', X + '/' + K + '/rollback', {}],
     ['POST', X + '/' + K + '/fork', { key: 'other.copy' }], ['POST', X + '/' + K + '/restore'], ['GET', X + '/' + K + '/export'], ['DELETE', X + '/' + K],
-    ['GET', X + '/' + K + '/storage/a'], ['PUT', X + '/' + K + '/storage/a', { value: 1 }]];
+    ['GET', X + '/' + K + '/storage/a'], ['PUT', X + '/' + K + '/storage/a', { value: 1 }], ['GET', X + '/policy'], ['PUT', X + '/policy', { policy: { blockT3: true } }]];
   const leaks = [];
   for (const [method, path, body] of attempts) { const s = await call(method, path, body, bo); if (s.status !== 404) leaks.push(method + ' ' + path + ' -> ' + s.status); }
   ok(!leaks.length, `B gets 404 on all ${attempts.length} extension routes of A` + (leaks.length ? ': ' + leaks.join('; ') : ''));
