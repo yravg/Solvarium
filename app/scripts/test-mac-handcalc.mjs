@@ -119,5 +119,50 @@ console.log('PLG-030..033 priority rule in the worker host against a hand-levell
   console.log('  rule code hashes for the cross-OS table: x ' + ruleHash(RULE_X) + ' y ' + ruleHash(RULE_Y));
 }
 
+// ---- PLG-062 / COM-010: the Rust .wasm priority rule on network 2, then the challenge board ranking those plans. Worked on paper.
+// The shipped rule's key is -(dur * units), units = the resource demand, low first, ties by latest start: P 0, X -(3*1) = -3, Y -(6*1) = -6,
+// Z 0, T 0. Unlevelled CPM of network 2: P 0-2, X 3-8, Y 3-9, Z 9-11, T 10-12 (finish 12), so among the key-0 rows the latest starts are
+// P 0, Z 9, T 10. Order Y, X, P, Z, T: airl places P first (the others wait for it), then Y 3-9, X needs 3 free days of R and starts 9
+// (9-12), Z 11-15, T 12-14, finish 15: the "y first" plan of network 2. Board (COM-010): finish 15 ties the wasm order with the JS "y first"
+// entry (rank 1 both, earlier time first), "x first" finishes 17 (rank 3), an order that omits an activity is refused.
+console.log('PLG-062 wasm priority rule and COM-010 board against the hand plan');
+{
+  const { readFileSync } = await import('node:fs');
+  const { runWasmRule, wasmHash } = await import('../src/plugins/wasmRule.js');
+  const { orderOf, scheduleInput } = await import('../src/plugins/rulePoints.js');
+  const { rankBoard, challengeInfo, replay } = await import('../src/community/challenge.js');
+  const { airl } = await import('../src/engine/engine.js');
+  const net = {
+    key: 'custom', name: 'hand3', unit: 'd', horizon: H, defaultCal: 'W', calendars, resources: [{ id: 'R', name: 'R', cap: 1 }],
+    activities: [
+      act('P', 'W', 2), act('X', 'W', 3, [L('P', 'FS', 1)], { R: 1 }), act('Y', 'S', 6, [L('P', 'FS', 1)], { R: 1 }),
+      act('Z', 'W', 2, [L('X', 'FF', 1), L('Y')]), act('T', 'S', 2, [L('Z', 'SS', 1)]),
+    ],
+    dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: '£',
+  };
+  const cpm = solveCPM(net), input = scheduleInput(net, cpm);
+  ok(cpm.makespan === 12 && cpm.ES.Z === 9 && cpm.LS.P === 0 && cpm.LS.Z === 9 && cpm.LS.T === 10, 'unlevelled CPM: finish 12, ES(Z) 9, LS P/Z/T 0/9/10 (engine ' + [cpm.makespan, cpm.ES.Z, cpm.LS.P, cpm.LS.Z, cpm.LS.T] + ')');
+  const bytes = new Uint8Array(readFileSync(new URL('./plg-fixtures/rule-priority.wasm', import.meta.url)));
+  const out = runWasmRule(bytes, input), HK = { P: 0, X: -3, Y: -6, Z: 0, T: 0 };
+  ok(Object.keys(HK).every(id => out.keys[id] === HK[id]), 'wasm keys P 0, X -3, Y -6, Z 0, T 0 (engine ' + JSON.stringify(out.keys) + ')');
+  const order = orderOf(input, out), res = airl(net, order), hy = { P: [0, 2], Y: [3, 9], X: [9, 12], Z: [11, 15], T: [12, 14] };
+  ok(order.join() === 'Y,X,P,Z,T', 'order Y,X,P,Z,T (engine ' + order + ')');
+  for (const id of Object.keys(hy)) ok(res.S[id] === hy[id][0] && res.F[id] === hy[id][1], 'wasm plan ' + id + ' hand ' + hy[id].join('-') + ' engine ' + res.S[id] + '-' + res.F[id]);
+  ok(res.makespan === 15 && res.overloads.length === 0, 'wasm plan finish 15, no overload (engine ' + res.makespan + ')');
+  const rep = (_id, o) => { const r = Array.isArray(o) && o.length === 5 ? airl(net, o) : null; return r && r.ok ? { ok: true, makespan: r.makespan } : { ok: false, error: 'bad order' }; };
+  const board = rankBoard('hand', [
+    { id: 'e1', label: 'x first', order: ['P', 'X', 'Y', 'Z', 'T'], at: '2026-01-01' },
+    { id: 'e2', label: 'y first', order: ['P', 'Y', 'X', 'Z', 'T'], at: '2026-01-02' },
+    { id: 'e3', label: 'wasm', order, at: '2026-01-01' },
+    { id: 'e4', label: 'short', order: ['P', 'X'], at: '2026-01-01' },
+  ], rep);
+  ok(board.rows.map(r => r.id + ':' + r.rank + ':' + r.makespan).join() === 'e3:1:15,e2:1:15,e1:3:17', 'board e3 and e2 share rank 1 at 15 (earlier first), e1 rank 3 at 17 (engine ' + board.rows.map(r => r.id + ':' + r.rank + ':' + r.makespan) + ')');
+  ok(board.refused.length === 1 && board.refused[0].id === 'e4', 'the short order is refused');
+  const info = challengeInfo('j30');
+  ok(info.activities === 32 && info.refCPM === 38 && info.refOptimal === 43, 'j30 board: 32 activities, CPM 38, optimum 43 (published PSPLIB j301_1 values; engine ' + [info.activities, info.refCPM, info.refOptimal] + ')');
+  ok(!replay('j30', ['x']).ok && !replay('nope', []).ok, 'replay refuses a short order and an unknown board');
+  console.log('  wasm module hash for the cross-OS table: ' + wasmHash(bytes));
+}
+
 console.log('\n' + (fails ? fails + ' FAILED of ' + n : 'all ' + n + ' passed'));
 process.exit(fails ? 1 : 0);

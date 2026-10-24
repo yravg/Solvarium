@@ -8,17 +8,17 @@ Branch `verify/mac-arm64`, worktree `~/wt-mac-verify`. This file is rewritten af
 | Item | Value |
 |---|---|
 | Date | 2026-10-25 |
-| origin/main SHA | `193ee7fc4c30a2120543f614315733710686f0bd` (baseline round: `6d26018d43c18cb2861e77a0141d058b8403d57f`) |
+| origin/main SHA | `7baff37260406f8bef8c3655bd36de9f991bfefc` (baseline round: `6d26018d43c18cb2861e77a0141d058b8403d57f`) |
 | OS / CPU | macOS 27.0 (build 26A428), arm64 |
 | Node | v24.20.0 |
 | Install | `npm ci` in `app/` (install scripts of esbuild, fsevents, tesseract.js not approved, not needed by these suites) |
-| Round | 6 (adds COM-002, COM-004, COM-006 on main: community channels, composer, installable posts, listing discussion, migration 024; baseline round 1 unchanged) |
+| Round | 7 (adds PLG-060..062 and COM-010 on main: public extension store, connectors, solver challenge F178, WebAssembly priority rules, shared runtime; migrations 030-032; baseline round 1 unchanged) |
 
 All suites run from `app/` with `NFR_BUDGETS=off` set in the environment (the instruction named it for `test:nfr-gates`; it was applied to every suite of the run).
 
-## Suite results (round 1 baseline, rounds 2 to 6 equal)
+## Suite results (round 1 baseline, rounds 2 to 7 equal)
 
-| Suite | Result line (round 1) | Exit | Rounds 2 to 6 |
+| Suite | Result line (round 1) | Exit | Rounds 2 to 7 |
 |---|---|---|---|
 | test:engine | All checks passed (j30 memetic optimum 43 = proven optimum; j12051_2 stored order replays at 227 d, audit clean) | 0 | pass, same |
 | test:cpm-float-calendars | 41 passed, 0 failed | 0 | pass, same |
@@ -32,7 +32,7 @@ All suites run from `app/` with `NFR_BUDGETS=off` set in the environment (the in
 
 ## Hash table (baseline vs now)
 
-Hashes from `test:determinism-x`, compared with `app/determinism.golden.json`. "Now" is round 6 (8 more commits: COM-002, COM-004, COM-006, on top of the earlier cards); a diff against `.checkpoints/baseline-hashes.txt` is empty, so every engine hash is unchanged with no extension installed.
+Hashes from `test:determinism-x`, compared with `app/determinism.golden.json`. "Now" is round 7 (8 more commits: public store, connectors, challenge, wasm rule, shared runtime); a diff against `.checkpoints/baseline-hashes.txt` is empty, so every engine hash is unchanged with no extension installed.
 
 | Hash | Baseline (round 1) | Now | Changed |
 |---|---|---|---|
@@ -49,7 +49,7 @@ The same hashes held under the TZ and LANG variants the suite checks (Pacific/Au
 
 ## Hand computation
 
-`app/scripts/test-mac-handcalc.mjs` (36 checks, all passed again in round 6; COM-002/004/006 are community UI and server cards, no engine rule, so no new network). Network 1 (COM-003 sandbox CPM): one network of 7 activities: FS+2, SS+1 and FF+1 links, FS+1 into a merge, two calendars (W Mon-Fri, S 7 days; lags count working days of the predecessor's calendar), one resource R of capacity 1 demanded by B and D. The numbers below were worked out on paper from the engine's documented rules before the script was first run. Day 0 is a Monday, F / LF are exclusive end days, TF is in working days of the activity's own calendar.
+`app/scripts/test-mac-handcalc.mjs` (49 checks, all passed in round 7: 17 for network 1, 19 for network 2, 13 for network 3). Network 1 (COM-003 sandbox CPM): one network of 7 activities: FS+2, SS+1 and FF+1 links, FS+1 into a merge, two calendars (W Mon-Fri, S 7 days; lags count working days of the predecessor's calendar), one resource R of capacity 1 demanded by B and D. The numbers below were worked out on paper from the engine's documented rules before the script was first run. Day 0 is a Monday, F / LF are exclusive end days, TF is in working days of the activity's own calendar.
 
 | Activity | Calendar | Dur | Links | Hand ES / EF / LS / LF / TF | Engine | Match |
 |---|---|---|---|---|---|---|
@@ -64,7 +64,7 @@ The same hashes held under the TZ and LANG variants the suite checks (Pacific/Au
 - Finish 21 and critical path A, B, E, F, G: hand and engine agree.
 - Resource R (capacity 1): on the early dates B and D overlap on days 8, 9, 10; the load computed from the engine dates gives the same three days. Only the unlevelled load is hand-checked; a resource-levelled plan is not (it depends on the priority rule).
 - COM-003 sandbox (repro pack, anonymised): whole-project pack gives the same result hash and the hand ES / EF / LS / LF / TF on all 7 activities; the driving-scope pack to G keeps 5 activities (A, B, E, F, G) and cuts 2 links (from C and D), and finishes on day 21 with the hand ES / EF.
-- Not yet covered by a hand network: PLG-032 (no card commit seen yet), PLG-062 (not on main), COM-010 (not on main).
+- Not yet covered by a hand network: PLG-032 (no card commit seen yet).
 
 ### Network 2 (PLG-030..033): a priority rule decides a levelled plan
 
@@ -76,6 +76,20 @@ Five activities, two calendars (W Mon-Fri, S 7 days), one resource R of capacity
 | y first | P, Y, X, Z, T | 0-2, 3-9, 9-12, 11-15, 12-14 (finish 15) | same | yes |
 
 Both plans have no resource overload; the same rule and seed give the same output twice. Rule code hashes (`ruleHash`, FNV text hash) on macOS arm64 / node v24.20.0 for the cross-OS comparison: x `b527df87`, y `3d1c3aa6`.
+
+### Network 3 (PLG-062, COM-010): the Rust .wasm priority rule and the challenge board
+
+Network 2 again (5 activities, calendars W and S, one resource R of capacity 1). The shipped rule `rule-priority.wasm` gives the key `-(dur * units)`, low first, ties by latest start: P 0, X -3, Y -6, Z 0, T 0. Unlevelled CPM on paper: P 0-2, X 3-8, Y 3-9, Z 9-11, T 10-12 (finish 12), LS of P / Z / T = 0 / 9 / 10. Order Y, X, P, Z, T; airl on it is the "y first" plan of network 2.
+
+| Item | Hand | Engine | Match |
+|---|---|---|---|
+| wasm keys P, X, Y, Z, T | 0, -3, -6, 0, 0 | same | yes |
+| order from the keys | Y, X, P, Z, T | same | yes |
+| plan P, Y, X, Z, T (start-finish) | 0-2, 3-9, 9-12, 11-15, 12-14 (finish 15) | same | yes |
+| board with x-first (17), y-first (15), wasm (15), a short order | wasm and y-first rank 1 (earlier time first), x-first rank 3, short order refused | same | yes |
+| j30 board data | 32 activities, CPM 38, optimum 43 (PSPLIB j301_1) | same | yes |
+
+Module hash `wasmHash(rule-priority.wasm)` for the cross-OS table: `e9d49796` (macOS arm64, node v24.20.0). The wasm module and the fuel metering run identically on V8 here; the Windows side builds the same bytes, so the hash is a byte hash and expected equal there.
 
 ## New PLG/COM suites
 
@@ -104,10 +118,15 @@ Both plans have no resource overload; the same rule and seed give the same outpu
 | test:plg-commands | ok 45 pass, 0 fail | PLG-011 | 0 |
 | test:plg-packs | ok 28 pass, 0 fail | PLG-012 | 0 |
 | test:plg-install | ok 31 pass, 0 fail | PLG-013 | 0 |
-| test:plg-sandbox | (round 6 rerun: unchanged, 14 pass, 1 FAIL) as shipped: 14 pass, 1 FAIL ("the server saw no request from the frame: /favicon.ico"). Run with system Google Chrome 155.0.8059.85 through the suite's own PW_EXE option. With only `/favicon.ico` ignored (a scratchpad copy, repo untouched): 15 pass, 0 fail; the server saw exactly `/favicon.ico` and `/self-nav` (the self-navigation the suite expects). See Findings. | PLG-020 | 1 as shipped |
+| test:plg-public-store | 54 passed, 0 failed (new in round 7) | PLG-060 | 0 |
+| test:plg-connectors | 48 passed, 0 failed (new in round 7) | PLG-063 | 0 |
+| test:com-challenge | 35 passed, 0 failed (new in round 7) | COM-010 | 0 |
+| test:plg-wasm-rule | 27 passed, 0 failed (new in round 7) | PLG-062 | 0 |
+| test:plg-shared-runtime | 18 passed, 0 failed (new in round 7) | PLG-061 | 0 |
+| test:plg-sandbox | (rounds 6 and 7 reruns: unchanged) as shipped: 14 pass, 1 FAIL ("the server saw no request from the frame: /favicon.ico"). Run with system Google Chrome 155.0.8059.85 through the suite's own PW_EXE option. With only `/favicon.ico` ignored (a scratchpad copy, repo untouched): 15 pass, 0 fail; the server saw exactly `/favicon.ico` and `/self-nav` (the self-navigation the suite expects). See Findings. | PLG-020 | 1 as shipped |
 | test:plg-install-ui | NOT RUN: needs Playwright's browser (same gap as test:plg-engine-ui) and has no PW_EXE option | PLG-013 | n/a |
 
-Not yet on main: test:mcp. `test:server-pg` changed on main (COM-001) and was not in the requested list, so it was not run.
+Not on main: test:mcp (no script exists). `test:server-pg` changed on main (COM-001) and was not in the requested list, so it was not run.
 
 ## Findings
 
