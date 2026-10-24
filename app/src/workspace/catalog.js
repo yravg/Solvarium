@@ -1143,6 +1143,33 @@ export const CATALOG = [
   "tier": 3,
   "stories": 2,
   "cluster": "xlg"
+  },
+  {
+  "id": "F137",
+  "name": "Standards library: company, client and contract standards with inheritance, pins per project version, packs, release gate per build, .solstd sharing file",
+  "short": "Standards library",
+  "category": "control",
+  "tier": 3,
+  "stories": 7,
+  "cluster": "xlg-14"
+ },
+ {
+  "id": "F138",
+  "name": "Rules and bindings: typed rules with range, clause and state, editor with test vectors, bindings to the core engines, evidence stamp",
+  "short": "Rules and bindings",
+  "category": "control",
+  "tier": 3,
+  "stories": 8,
+  "cluster": "xlg-14"
+ },
+ {
+  "id": "F139",
+  "name": "Apply a standard: preview of options, CDs and checks, apply in one step with a saved version, unapply, risk and LD, run over many sources",
+  "short": "Apply a standard",
+  "category": "control",
+  "tier": 3,
+  "stories": 5,
+  "cluster": "xlg-14"
  },
  {
   "id": "F159",

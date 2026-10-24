@@ -9170,6 +9170,94 @@
    ],
    "help_topics_open": [],
    "basis": "descriptor + window file; add-in board 25, rows from the undo timeline, audit log and scenarios checked by test:xlg-reportpanes"
+  },
+  {
+   "id": "F137",
+   "kind": "window",
+   "title": "Standards library",
+   "area": "control",
+   "code": [
+    "app/src/workspace/features/F137.js",
+    "app/src/workspace/windows/F137Window.jsx",
+    "app/src/workspace/windows/F137kit.jsx",
+    "app/src/workspace/logic/xlgRules.js",
+    "app/src/workspace/logic/xlgRulesStore.js",
+    "app/src/analysis/xlg/rulesStd.js",
+    "app/src/analysis/xlg/rulesDemo.js",
+    "app/src/analysis/xlg/rulesApply.js"
+   ],
+   "tests": [
+    "test:xlg-rules",
+    "test:engine-rs"
+   ],
+   "windowId": "F137",
+   "gaps": [],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/plans/xlg-contract.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window file; XLG row 14 standards as Rules, demo library on synthetic data"
+  },
+  {
+   "id": "F138",
+   "kind": "window",
+   "title": "Rules and bindings",
+   "area": "control",
+   "code": [
+    "app/src/workspace/features/F138.js",
+    "app/src/workspace/windows/F138Window.jsx",
+    "app/src/workspace/windows/F137kit.jsx",
+    "app/src/workspace/logic/xlgRules.js",
+    "app/src/workspace/logic/xlgRulesStore.js",
+    "app/src/analysis/xlg/rulesStd.js",
+    "app/src/analysis/xlg/rulesDemo.js",
+    "app/src/analysis/xlg/rulesApply.js"
+   ],
+   "tests": [
+    "test:xlg-rules",
+    "test:xlg-rules-apply",
+    "test:engine-rs"
+   ],
+   "windowId": "F138",
+   "gaps": [],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/plans/xlg-contract.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window file; XLG row 14 standards as Rules, demo library on synthetic data"
+  },
+  {
+   "id": "F139",
+   "kind": "window",
+   "title": "Apply a standard",
+   "area": "control",
+   "code": [
+    "app/src/workspace/features/F139.js",
+    "app/src/workspace/windows/F139Window.jsx",
+    "app/src/workspace/windows/F137kit.jsx",
+    "app/src/workspace/logic/xlgRules.js",
+    "app/src/workspace/logic/xlgRulesStore.js",
+    "app/src/analysis/xlg/rulesStd.js",
+    "app/src/analysis/xlg/rulesDemo.js",
+    "app/src/analysis/xlg/rulesApply.js"
+   ],
+   "tests": [
+    "test:xlg-rules-apply",
+    "test:engine-rs"
+   ],
+   "windowId": "F139",
+   "gaps": [],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/plans/xlg-contract.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window file; XLG row 14 standards as Rules, demo library on synthetic data"
   }
  ]
 }

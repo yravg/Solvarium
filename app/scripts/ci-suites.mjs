@@ -105,6 +105,7 @@ export const FAST = [
   'test:xlg-dsvregisters', // DSV spool register, tie-ins, punch, fragnet (XLG-50..57)
   'test:xlg-dsvdash', // DSV dashboard, stale check, S-curve (XLG-40..49)
   'test:xlg-rules', // XLG-187..195, 204, 205 standards as Rules: library, merge, editor, tests, packs
+  'test:xlg-rules-apply', // XLG-196..203, 206 standards as Rules: bindings, apply preview, unapply, risk, LD, run many, release gates
   'test:xlg-std', // XLG-140..159 report standard cores
   'test:xlg-hlv', // XLG-60..79, 165, 166 HLV book cores
   'test:xlg-plv', // XLG-80..99 PLV book cores
@@ -133,6 +134,7 @@ export const NOT_IN_CI = {
   'test:xlg-ui': UI,
   'test:xlg-contract-ui': UI,
   'test:xlg-dsv-ui': UI,
+  'test:xlg-rules-ui': UI,
   'test:fin-lev-ui': UI,
   'test:fin-rep-ui': UI,
   'test:varload-ui': UI + '; Playwright smoke, needs a served app (UI_URL)',
