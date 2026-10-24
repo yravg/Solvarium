@@ -7,6 +7,7 @@ import TranslationCoverage from './TranslationCoverage.jsx';
 import Benchmark from './analysis/quality/Benchmark.jsx';
 import HelpDot from '../help/HelpDot.jsx';
 import { SpiderParityCard } from './SpiderBits.jsx';
+import AskButton from '../community/AskButton.jsx';
 
 const mono = "'IBM Plex Mono',monospace";
 const card = { background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8 };
@@ -94,6 +95,7 @@ export default function ValidationTab({ v, ctx }) {
             {v.vDcmaSet ? <span className="mono" style={{ fontSize: 10, color: '#5C6B60' }} data-testid="health-set">{tr('validation.health_set', { name: v.vDcmaSet })}</span> : null}
             <span style={{ fontSize: 11.5, color: v.vDcmaColor }}>{v.vDcmaSummary}</span>
             <div style={{ flex: 1 }} />
+            {v.vDcmaHas ? <AskButton from="dcma" info={{ score: v.vDcmaScore, summary: v.vDcmaSummary }} /> : null}
             {v.vDcmaHas && v.onExportHealthReport ? (
               <button onClick={v.onExportHealthReport} className="btn sm ghost" data-testid="dcma-report-md">↓ Report .md</button>
             ) : null}
