@@ -345,6 +345,11 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
   and adds signatures to the ones already on the revision (a role signed again is replaced). 32 cases added to `golden/xlg-std.json`
   (29 new, 3 more `sign`; synthetic stdDemo.js health, forecast, limits, cargo, subcontractor and AOB data plus hand-made edges). All equal.
   Not matched where the JS coerces: a text quantity or tonnage in the cargo sums (string concatenation).
+- RS-XLG.28 (2026-10-24): module `ocr` in `solvarium-field` = `io/fieldPdf.js` `inkOf` (share of dark pixels in a rect, clipped) and
+  `ocrPlan` (XLG-108: OCR zones with text, confidence and ink; blank pages dropped, signature zones counted by ink and never read, CoA number
+  from the file name). 62 cases added to `golden/xlg-field.json` (hand-made pages, rects, greys, see-through and short buffers, CoA name edges,
+  12 seeded pages and plans on seed 1011 after the gate cases). All equal. Not ported: page rendering and text recognition (pdf.js and
+  tesseract.js in the browser), `rectOf`, `zonesFor`, `ocrScan`. Limit: `clean` splits on Rust whitespace, which lacks the JS-only U+FEFF.
 - RS-XLG.17 (2026-10-21): module `dsv_health` = `analysis/xlg/bookHealth.js` (`readTemplate`, `bookHealth`, `fixOps`, `decide`,
   `reportSheet`; reuses `dsv_log::day_check`, `dsv_revisions` sheet names and `dsv_registers::merge_variants`). 25 cases in
   `golden/xlg-dsv.json` (1 refusal): `readTemplate` on the full synthetic book once, the other cases on a slim copy (Logbook cut to

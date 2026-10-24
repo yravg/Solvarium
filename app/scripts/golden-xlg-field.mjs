@@ -1,9 +1,10 @@
 // RS-XLG.9 golden cases of the field cores (rows 10-11): day / clock helpers (analysis/xlg/fieldUtil.js), downtime by cause
-// (fieldDowntime.js) and the gates on the look-ahead (fieldGates.js) for engine-rs/golden/xlg-field.json (gen-engine-golden.mjs).
+// (fieldDowntime.js), the gates on the look-ahead (fieldGates.js) and the OCR plan of a scan (io/fieldPdf.js, RS-XLG.28) for engine-rs/golden/xlg-field.json (gen-engine-golden.mjs).
 // Hand-made cases with refusals (output { error }) plus seeded synthetic rows (seed 1011). Synthetic vessels and platforms only.
 import { dayNo, isoOf, clock, span, momentIso, atMoment, h2, r1 } from '../src/analysis/xlg/fieldUtil.js';
 import { mapCause, downtimeEvents, downtimeSummary } from '../src/analysis/xlg/fieldDowntime.js';
 import { mwsChain, passagePlans, handover, gateWarnings, lookahead } from '../src/analysis/xlg/fieldGates.js';
+import { inkOf, ocrPlan } from '../src/io/fieldPdf.js';
 
 function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
 const ex = (f) => { try { return { out: f() }; } catch (e) { return { error: e.message }; } };
@@ -14,6 +15,7 @@ const FNS = {
   downtimeSummary: (i) => downtimeSummary(i.events, { calendar: i.calendar, reported: i.reported }),
   mwsChain: (i) => mwsChain(i), passagePlans: (i) => passagePlans(i.plans, i.leadMin == null ? {} : { leadMin: i.leadMin }),
   handover: (i) => handover(i.h, i.firstNo == null ? {} : { firstNo: i.firstNo }), gateWarnings: (i) => gateWarnings(i), lookahead: (i) => lookahead(i.activities, i.reg),
+  inkOf: (i) => inkOf(i.rgba, i.w, i.h, i.rect), ocrPlan: (i) => ocrPlan(i),
 };
 const C = (fn, name, input) => ({ fn, name: fn + '/' + name, input, ...ex(() => FNS[fn](input)) });
 
@@ -135,7 +137,45 @@ function gateCases(r) {
   return out;
 }
 
+// a w x h RGBA page as a plain array, dark boxes [x, y, bw, bh] in a grey; alpha 0 where see-through
+function page(w, h, boxes = [], grey = 20, alpha = 255) {
+  const px = new Array(w * h * 4).fill(255);
+  for (const [x0, y0, bw, bh] of boxes) for (let y = y0; y < Math.min(h, y0 + bh); y++) for (let x = x0; x < Math.min(w, x0 + bw); x++) px.splice((y * w + x) * 4, 4, grey, grey, grey, alpha);
+  return px;
+}
+
+function ocrCases(r) {
+  const out = [], p = page(10, 8, [[0, 0, 3, 2], [6, 5, 4, 3]]);
+  out.push(C('inkOf', 'whole', { rgba: p, w: 10, h: 8 }));
+  [{ left: 0, top: 0, width: 5, height: 4 }, { left: 6, top: 5, width: 9, height: 9 }, { left: -3, top: -3, width: 5, height: 5 }, { left: 20, top: 0, width: 3, height: 3 },
+    { left: 2, top: 1, width: 0, height: 4 }, { left: 1.5, top: 0, width: 3, height: 2 }].forEach((rect, k) => out.push(C('inkOf', 'rect-' + k, { rgba: p, w: 10, h: 8, rect })));
+  out.push(C('inkOf', 'grey-127', { rgba: page(4, 4, [[0, 0, 4, 4]], 127), w: 4, h: 4 }));
+  out.push(C('inkOf', 'grey-128', { rgba: page(4, 4, [[0, 0, 4, 4]], 128), w: 4, h: 4 }));
+  out.push(C('inkOf', 'see-through', { rgba: page(4, 4, [[0, 0, 2, 2]], 0, 0), w: 4, h: 4 }));
+  out.push(C('inkOf', 'short-buffer', { rgba: p.slice(0, 37), w: 10, h: 8 }));
+  out.push(C('inkOf', 'colour', { rgba: [255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 90, 160, 60, 255], w: 4, h: 1 }));
+  out.push(C('ocrPlan', 'twin', { name: 'x.pdf', twin: 'x.xlsx', zones: [{ field: 'a' }] }));
+  out.push(C('ocrPlan', 'name-only', { name: 'Survey 0099.pdf' }));
+  out.push(C('ocrPlan', 'checklist', { name: 'Checklist 0007.pdf', pages: [{ ink: 0.06, sigBoxes: 1 }, { ink: 0.05, sigBoxes: 1 }, { ink: 0.0004 }], zones: ['Line', 'KP start', 'KP end', 'Time'].map(f => ({ field: f, page: 2 })) }));
+  out.push(C('ocrPlan', 'read', { name: 'Checklist 0007.pdf', pages: [{ ink: 0.05 }, { ink: 0.001 }, { ink: 0.04 }],
+    zones: [{ field: 'KP start', page: 1, text: ' KP  12.345 \n', confidence: 71.5 }, { field: 'Remarks', page: 2, text: 'x' }, { field: 'Checked by', page: 3, kind: 'signature', ink: 0.13 },
+      { field: 'Witness', page: 3, kind: 'signature', ink: 0.004 }, { field: 'Blank sig', page: 2, kind: 'signature', ink: 0.5 }, { field: 'Water depth', page: 3, text: '', confidence: 0 }, { field: 'No page', text: 'y', confidence: -2.5 }] }));
+  out.push(C('ocrPlan', 'strings', { name: 'Form.pdf', zones: ['a', 'b'] }));
+  [['CoA-SV-0001-C1111 L-01.pdf', 'C1111'], ['coa C12345.pdf', 'C12345'], ['COA_C12345.pdf', 'none: _ is a word character'], ['CoA C123456.pdf', 'six digits'], ['CoA xC1234.pdf', 'no start boundary'],
+    ['CoA C123 C4567.pdf', 'second'], ['Report C1111.pdf', 'no coa'], ['CoA-C1111-r1.pdf', 'dash bounded']].forEach(([name], k) => out.push(C('ocrPlan', 'coa-' + k, { name, pages: [{ ink: 0.05, sigBoxes: k % 3 }] })));
+  out.push(C('ocrPlan', 'null-ink', { name: 'n.pdf', pages: [{ ink: null }, {}, { ink: 0.002 }], zones: [{ field: 'a', page: 1 }, { field: 'b', page: 2 }, { field: 'c', page: 3 }, { field: 'd', page: 0 }, { field: 'e', page: 9 }] }));
+  for (let c = 0; c < 12; c++) {
+    const n = (k) => Math.floor(r() * k), w = 3 + n(8), h = 3 + n(8), boxes = Array.from({ length: n(4) }, () => [n(w), n(h), 1 + n(4), 1 + n(4)]), px = page(w, h, boxes, n(200));
+    out.push(C('inkOf', 'seed-' + c, { rgba: px, w, h }));
+    out.push(C('inkOf', 'seed-rect-' + c, { rgba: px, w, h, rect: { left: n(w), top: n(h), width: n(w + 2), height: n(h + 2) } }));
+    const pages = Array.from({ length: 1 + n(4) }, () => ({ ink: r() < 0.3 ? n(3) / 1000 : r() / 10, ...(r() < 0.4 ? { sigBoxes: n(3) } : {}) }));
+    const zones = Array.from({ length: n(6) }, (_, i) => ({ field: 'F' + i, page: 1 + n(pages.length + 1), ...(r() < 0.3 ? { kind: 'signature', ink: r() / 20 } : { text: r() < 0.7 ? ' T ' + n(100) + '  x ' : '', confidence: r() < 0.8 ? r() * 100 : null }) }));
+    out.push(C('ocrPlan', 'seed-' + c, { name: r() < 0.4 ? 'CoA-' + n(99) + ' C' + (1000 + n(99000)) + '.pdf' : 'Scan ' + c + '.pdf', pages, zones }));
+  }
+  return out;
+}
+
 export function xlgFieldGolden() {
   const r = rng(1011);
-  return { cases: [...utilCases(r), ...downtimeCases(r), ...gateCases(r)] };
+  return { cases: [...utilCases(r), ...downtimeCases(r), ...gateCases(r), ...ocrCases(r)] };
 }
