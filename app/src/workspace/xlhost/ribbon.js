@@ -156,7 +156,7 @@ export const TABS = [
       c('checks', 'Checks', 'Pemeriksaan', 'M3 8l3 3 7-7', 'F133', 'excchk', 'sheet', 65),
       c('submissions', 'Submissions', 'Pengajuan', 'M2 9l2-6h8l2 6v4H2zM2 9h4l1 2h2l1-2h4', 'F133', 'excsub', 'sheet', 65),
       c('lookahead', 'Look-ahead', 'Look-ahead', 'M2 3h12v11H2zM2 6h12M5 2v2M11 2v2M5 9h2M9 9h2M5 11.5h2', 'F133', 'excla', 'sheet', 65),
-      c('disputes', 'Disputes', 'Sengketa', 'M3 4h10M8 4v9M5 13h6M3 4l-1.5 4h3zM13 4l-1.5 4h3z', 'F133', 'excdisp', 'sheet', 65),
+      c('disputes', 'Disputes', 'Sengketa', 'M3 4h10M8 4v9M5 13h6M3 4l-1.5 4h3zM13 4l-1.5 4h3z', 'F132', 'excdisp', 'sheet', 65),
     ]),
     g('standard', 'Standard', 'Standar', [
       c('library', 'Library', 'Pustaka', 'M3 2v12M6 2v12M9 3l3 11', 'F137', 'library', 'sheet', 66, { menu: [['library', 'Standards library', 'Pustaka standar', 66], ['packs', 'Standard packs', 'Paket standar', 70]] }),

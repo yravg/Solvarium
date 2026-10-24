@@ -18,10 +18,7 @@ ok(hostPick(null, { a: 1 }) === null, 'hostPick: no props');
 
 // windows that are one view: the command opens the whole window
 const WHOLE = { F141: ['curves'], F142: ['feeds'] };
-// slugs another window shows: the disputes (XLG-181) live in F132; F133 hands excdisp to it
-const ELSEWHERE = { F133: ['excdisp'] };
-const src133 = readFileSync(new URL('../src/workspace/windows/F133Window.jsx', import.meta.url), 'utf8'), src132 = readFileSync(new URL('../src/workspace/windows/F132Window.jsx', import.meta.url), 'utf8');
-ok(/cmd === 'excdisp' \? <F132Window/.test(src133) && /excdisp: 'f132-disp'/.test(src132), 'F133:excdisp opens F132 on the disputes');
+const ELSEWHERE = {};
 const isField = (f) => /^F1(1[89]|2\d|3[0-5]|4[0-3])$/.test(f);
 const all = COMMANDS.filter(c => (c.tab === 'field' || c.tab === 'contract') && isField(c.feature))
   .flatMap(c => [c, ...(c.menu || []).map(m => menuItem(c, m))]).filter(c => isField(c.feature));
