@@ -376,6 +376,7 @@ export default function GanttInteract({ v, host, onColumns }) {
       default:
         if (/^linkFrom(FS|SS|FF|SF)$/.test(item.id)) { patch({ armed: { from: id, type: item.id.slice(-2), reverse: false } }); document.body.classList.add('gt-linking'); }
         else if (item.id === 'linkTo') { patch({ armed: { from: id, type: 'FS', reverse: true } }); document.body.classList.add('gt-linking'); }
+        else if (item.ext) ed.openFeature(item.ext, { activity: id }); // PLG-011: an extension command opens on this activity
         else if (item.id.startsWith('rm:')) { const [f, t] = item.id.slice(3).split('>'); fail(ed.commitUnlink(f, t)); }
     }
   };

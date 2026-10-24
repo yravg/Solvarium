@@ -4,10 +4,11 @@
 //
 //   descriptorsOf(record, { taken })  -> [descriptor]   taken = hotkeys already bound by built-in screens, canon form (an extension never steals one)
 //   activate(record, { taken })       -> [descriptor]   registers them (a disabled record registers nothing)
-//   deactivate(key)                   -> number         unregisters every window of that extension
+//   deactivate(key)                   -> number         unregisters every window and command of that extension
 //   recordOf(key)                     -> the installed record behind the descriptors (the frame reads its files)
 import { registerRuntime, unregister, runtimeFeatures } from '../workspace/registry.js';
 import { canon } from '../workspace/logic/keys.js';
+import { commandDescriptors } from './commands.js';
 
 export const runtimeId = (key, windowId) => 'x:' + key + ':' + windowId;
 const RECORDS = new Map();
@@ -34,7 +35,7 @@ export function descriptorsOf(record, { taken = new Set() } = {}) {
 export function activate(record, opts = {}) {
   if (!record || !record.enabled) return [];
   RECORDS.set(record.key, record);
-  return descriptorsOf(record, opts).map(registerRuntime);
+  return [...descriptorsOf(record, opts), ...commandDescriptors(record, { ...opts, canon })].map(registerRuntime); // PLG-011: commands too
 }
 
 export function deactivate(key) {
