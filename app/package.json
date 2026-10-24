@@ -496,6 +496,7 @@
     "test:wc-ui": "node scripts/test-help-wave-c-ui.mjs",
     "test:help-e1-ui": "node scripts/test-help-e1-ui.mjs",
     "test:whatsnew": "node scripts/test-whatsnew.mjs",
+    "test:plg-manifest": "node scripts/test-plg-manifest.mjs",
     "test:motion": "node scripts/test-motion.mjs",
     "test:motion-ui": "node scripts/test-motion-ui.mjs",
     "test:aud2-nav": "node scripts/test-aud2-nav.mjs",
