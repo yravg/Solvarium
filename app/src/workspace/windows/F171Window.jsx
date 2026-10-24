@@ -134,7 +134,7 @@ export default function F171Window({ api, props }) {
         <label className="c11-btn" style={{ cursor: viewer ? 'not-allowed' : 'pointer' }} data-testid="f171-file-label">{t('st_from_file')}
           <input type="file" accept=".solx" onChange={fromFile} disabled={viewer || busy} data-testid="f171-file" style={{ display: 'none' }} /></label>
       </div>
-      <div className="c11-body" style={{ display: 'flex', gap: 12, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+      <div className="c11-body" style={{ display: 'flex', flexDirection: 'row', gap: 12, alignItems: 'flex-start', flexWrap: 'wrap' }}>
         <nav aria-label={s('nav')} data-testid="f171-nav" style={{ flex: '0 0 190px', display: 'flex', flexDirection: 'column', gap: 4 }}>
           {NAVS.map(k => <Chip key={k} pressed={nav === k} onClick={() => { setNav(k); setDetail(null); }} testid={'f171-nav-' + k}>{s('nav_' + k)} ({n[k]})</Chip>)}
           <div className="c11-note" style={{ marginTop: 8 }}>{s('categories')}</div>
