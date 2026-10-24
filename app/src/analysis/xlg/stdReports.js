@@ -141,10 +141,10 @@ export function readForecast(text) {
     const line = raw.trim();
     if (!/\d/.test(line)) return;
     const [d, c, hs, wind] = line.split(/[\s,;]+/), min = clock(c);
-    let day = null;
-    try { day = dayNo(d); } catch { /* bad day: listed below */ }
+    let isDay = true;
+    try { dayNo(d); } catch { isDay = false; }
     const n = (v) => (v != null && /^\d+(\.\d+)?$/.test(v) ? +v : null);
-    if (day == null || min == null || n(hs) == null || n(wind) == null) { bad.push({ line: i + 1, text: line }); return; }
+    if (!isDay || min == null || n(hs) == null || n(wind) == null) { bad.push({ line: i + 1, text: line }); return; }
     slots.push({ at: momentIso(moment(d, min)), hs: n(hs), wind: n(wind) });
   });
   return { slots: slots.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0)), bad };
