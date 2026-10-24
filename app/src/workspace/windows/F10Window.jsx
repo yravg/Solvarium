@@ -12,6 +12,7 @@ import { calcState } from '../logic/calcState.js';
 import { dayGridPlan } from '../logic/dayGridCalc.js';
 import { jobs } from '../shell/jobStore.js';
 import { useAppRev, showInGantt, Chip, Btn, Sec, Check, Bar, signed, money, runKey } from './c04kit.jsx';
+import AskButton from '../../community/AskButton.jsx';
 
 const lc = (s) => String(s).toLowerCase();
 const snapKey = (s) => [s.kind, s.status, s.finishWd, s.cost, s.critical, s.overResDays, (s.aborts || []).join(','), (s.warnings || []).length].join('|');
@@ -142,6 +143,7 @@ export default function F10Window({ api }) {
         <Btn onClick={() => cmd('peaks')} disabled={viewer} title={noCalc} data-testid="f10-peaks">{t('ws.calc.peaks')} <span className="c4-key">Ctrl+F8</span></Btn>
         <Btn onClick={() => cmd('costs')} disabled={viewer} title={noCalc} data-testid="f10-costs">{t('ws.calc.costs')} <span className="c4-key">F8</span></Btn>
         <Btn kind="link" onClick={() => api.open('F19')} data-testid="f10-options">{t('ws.calc.options')}</Btn>
+        <AskButton from="calc" className="c4-btn link" info={{ status: abortRows.length || aborted ? t('ws.calc.st_aborted') : t('ws.calc.st_ok'), fails: abortRows.length || warnRows.length }} />
       </div>
       <div className="c4-body">
         {aborted && dayGrid ? null : aborted ? <Sec kind="bad" testid="f10-noschedule"><b>{good ? t('ws.calc.no_schedule', { n: good.n }) : t('ws.calc.no_schedule_first')}</b></Sec>

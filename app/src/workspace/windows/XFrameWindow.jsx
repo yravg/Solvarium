@@ -9,6 +9,7 @@ import { createHost } from '../../plugins/host.js';
 import { guardHost } from '../../plugins/guard.js';
 import { createBridge, withDownloadConsent, channelToken } from '../../plugins/bridge.js';
 import { getLocale } from '../../i18n/index.js';
+import AskButton from '../../community/AskButton.jsx';
 
 const THEME_TOKENS = ['--ink', '--panel', '--card', '--line', '--accent', '--on-accent', '--text', '--muted', '--ok', '--warn', '--bad', '--font-sans', '--font-mono'];
 // shortcut: a file:// page (the single-file build) has no frame page and no CSP, so it keeps srcdoc; a static host without x-frame.html shows a blank frame
@@ -59,7 +60,7 @@ export default function XFrameWindow({ api, win, props }) {
   };
   const reload = () => { setCrash(null); setDead(false); setGen(n => n + 1); };
 
-  if (dead) return <div className="ws-failed" role="alert"><b>{api.t('ws.plg.frame_left')}</b></div>;
+  if (dead) return <div className="ws-failed" role="alert"><b>{api.t('ws.plg.frame_left')}</b> <AskButton from="extension" info={{ key: ext ? ext.key : win.id, message: api.t('ws.plg.frame_left') }} /></div>;
   if (!doc) return <div className="ws-failed" role="alert"><b>{api.t('ws.plg.frame_missing')}</b></div>;
   if (crash) {
     return (

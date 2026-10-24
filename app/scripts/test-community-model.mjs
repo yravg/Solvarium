@@ -12,6 +12,7 @@ import { setInstaller, installAttachment, attachmentSummary, setSandboxOpener, o
 import { fakeCommunity } from './lib-community-fake.mjs';
 import com from '../src/i18n/ws/com.js';
 import comshell from '../src/i18n/ws/comshell.js';
+import { readFileSync } from 'node:fs';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };
@@ -152,6 +153,19 @@ const CPM = { ok: true, ES: { A1: 0, A2: 3, A3: 1, M4: 8 }, EF: { A1: 3, A2: 8, 
   ok(askDraft('error', { name: 'Gantt', message: 'x'.repeat(2000) }, T).body.length < 900, 'a long error message is cut');
   eq(askDraft('nope', {}, T), null, 'an unknown source asks nothing');
   ok(askDraft('extension', { key: 'acme.lookahead' }, T).title.includes('acme.lookahead'), 'the extension crash names the extension');
+  // the five places that ask (COM-004): each renders the button with its source and the context it knows
+  const SPOTS = {
+    calc: ['workspace/windows/F10Window.jsx', /status:.*fails:/], error: ['workspace/LazyWindow.jsx', /name: this\.props\.name, message: msg/],
+    dcma: ['views/ValidationTab.jsx', /score: v\.vDcmaScore, summary: v\.vDcmaSummary/], parity: ['views/SpiderBits.jsx', /state: tr\('spider\.parity_state_'.*mode:.*summary:/],
+    extension: ['workspace/windows/XFrameWindow.jsx', /key: ext \? ext\.key : win\.id, message:/],
+  };
+  for (const src of ASK_SOURCES) {
+    const [file, ctx] = SPOTS[src], code = readFileSync(new URL('../src/' + file, import.meta.url), 'utf8');
+    const line = code.split('\n').find(l => l.includes('<AskButton from="' + src + '"')) || '';
+    ok(/import AskButton from/.test(code) && !!line && ctx.test(line), 'Ask the community from ' + src + ' (' + file + ') passes its context');
+  }
+  const ab = readFileSync(new URL('../src/community/AskButton.jsx', import.meta.url), 'utf8');
+  ok(/openFeature\('F176', \{ ask: \{ from, info/.test(ab) && !!comshell.en['ws.com.ask'] && !!comshell.id['ws.com.ask'], 'the button opens the composer with { ask } and is labelled in en + id');
 }
 
 // ---------- client: server mode on a fake of the contract ----------
