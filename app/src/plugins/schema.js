@@ -112,7 +112,7 @@ export const COLLECTION_METHODS = Object.fromEntries([
 ]);
 
 export const EVENTS = ['selection.changed', 'project.opened', 'cpm.solved', 'plan.levelled', 'data.changed', 'theme.changed', 'placement.invoked', 'view.changed'];
-export const ERROR_CODES = ['SCOPE_DENIED', 'NOT_FOUND', 'VALIDATION', 'CONFLICT', 'VIEWER', 'READ_ONLY_PROJECT', 'RATE_LIMITED', 'TIMEOUT', 'QUOTA_EXCEEDED', 'INTERNAL'];
+export const ERROR_CODES = ['SCOPE_DENIED', 'ROLE_DENIED', 'NOT_FOUND', 'VALIDATION', 'CONFLICT', 'VIEWER', 'READ_ONLY_PROJECT', 'RATE_LIMITED', 'TIMEOUT', 'QUOTA_EXCEEDED', 'INTERNAL'];
 
 const TYPES_DTS = `interface Context { app: 'solvarium'; extension: { key: string; version: string }; project: { key: string; name: string } | null; view: string; selection: string[]; role: 'viewer' | 'planner' | 'admin'; profile: 'day' | 'spider' | 'p6'; locale: string; unit: 'wd' | 'd'; args: object }
 interface ProjectInfo { key: string; name: string; startDate: string; dataDate: string; activities: number; resources: number; unit: 'wd' | 'd'; version: string | null }
