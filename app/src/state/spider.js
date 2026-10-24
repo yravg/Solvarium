@@ -26,6 +26,8 @@ import { tr } from '../i18n/index.js';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
 import { wdBefore } from '../engine/engine.js';
 import { parityWhy } from './settings.js';
+import { ruleStampItems } from '../analysis/parity/stamp.js';
+import { usedRules, missingRules } from '../plugins/engineList.js';
 const uncoveredVarLoad = (src, mode) => { const items = spiderVariableLoad(src, mode).items.filter(x => !x.covered); return { n: items.length, items }; };
 
 const PROFILE_KEY = { day: 'spider.profile_day', spider: 'spider.profile_spider', p6: 'spider.profile_p6' };
@@ -73,7 +75,21 @@ export const spiderActions = {
     if (prof === 'p6') { const mv = this.minuteView(); if (!mv || !mv.passed) parts.push(tr('spider.stamp_p6_unchecked')); }
     if (prof === 'spider' && a && a.ok && a.stale) parts.push(tr('spider.stamp_stale'));
     else if (prof === 'spider' && a && a.ok && a.edits) parts.push(tr('spider.stamp_edits', { n: a.edits }));
+    const rs = this.ruleStamp();
+    if (rs) parts.push(rs);
     return parts.join(' · ');
+  },
+  // PLG-033: the engine rules behind the plan ('rule x:key/id@version#hash, ...'); '' with none on screen and none recorded (the stamp as before).
+  // A recorded rule that is not installed here is named in the stamp and once in a toast with the extension to install.
+  ruleStamp() {
+    const xo = this._extOrder && this._extOrder.orderRule === this.orderRule ? this._extOrder : null, used = usedRules(this.project);
+    if (!xo && !used.length) return '';
+    const miss = missingRules(this.project), items = ruleStampItems(xo, used, miss);
+    if (miss.length && this._xMissTold !== this.project.ext.PLG) {
+      this._xMissTold = this.project.ext.PLG;
+      setTimeout(() => this.toastUndo(tr('ws.plgr.missing_toast', { list: miss.map(m => (m.extName || m.key) + ' ' + m.version + ' (' + m.name + ')').join(', ') }), 20000), 0);
+    }
+    return items.length ? tr('ws.plgr.stamp_rule', { list: items.map(i => i.ref + (i.state === 'fallback' ? ' ' + tr('ws.plgr.stamp_fallback') : i.state === 'missing' ? ' ' + tr('ws.plgr.stamp_missing') : '')).join(', ') }) : '';
   },
   setCalcProfile(profile) {
     if (!availableProfiles(this.calcAvail()).includes(profile) || profile === this.calcProfile()) return;

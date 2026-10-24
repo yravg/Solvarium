@@ -226,6 +226,8 @@ export const ioActions = {
     let xer = markSoftLinks(writeBackXER(this.E.toXER(this.project, this.exportRes(), { cpm: this.baseline, start: new Date(this.startUTC()) }), this.project, { source: c && c.xer, taskIdMap: c && c.xer && c.meta ? c.meta.taskIdMap : null, minute }), this.project); // FEAT-23: soft links keep their marker
     // the plan on screen (xerPlan.js): Spider minute CPM / RSC, or the day grid's CPM / AIRL plan; the P6 profile with parity passed already writes P6's own numbers
     if (!minute) xer = applyPlan(xer, this.project, planFor(this.project, { profile: this.calcProfile(), level: this.calcState().level, res: this.exportRes(), cpm: this.baseline, start: this.day0ISO() }), { code: (c && c.meta && c.meta.projectCode) || this.exportBase() });
+    const rs = this.ruleStamp ? this.ruleStamp() : ''; // PLG-033: after %E, where every XER reader stops
+    if (rs && fmt !== 'xml' && fmt !== 'msp') xer = xer.replace(/\s+$/, '') + '\r\n% ' + rs + '\r\n';
     if (fmt === 'xml') this.downloadText(this.exportBase() + '.xml', xerToP6XML(xer).text, 'application/xml');
     else if (fmt === 'msp') this.downloadText(this.exportBase() + '-msp.xml', writeMSPXML(parseXER(xer)), 'application/xml');
     else this.downloadText(this.exportBase() + '.xer', xer, 'application/octet-stream');
