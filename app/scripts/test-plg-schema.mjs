@@ -153,6 +153,13 @@ const call = (host, method, ...args) => host.call({ v: 1, id: 7, method, args })
   const A4 = app.project.activities.find(a => a.id === 'A4');
   ok(A4.dur === 9 && !A4.preds.some(p => p.id === 'A3') && app.project.activities.find(a => a.id === 'A5').preds.some(p => p.id === 'A1' && p.lag === 1) && app.project.ext.F49.values.A5.TRADE === 'Concrete', 'transaction edits landed');
   ok(JSON.stringify(app.project.activities) !== before, 'project changed');
+  // a tx kept past the callback is closed: it can never change the committed project
+  let kept; await call(host, 'changes.transaction', 'Keep', (tx) => { kept = tx; });
+  const live = JSON.stringify(app.project), nk = app.commits.length;
+  for (const f of [() => kept.activities.update('A4', { dur: 1 }), () => kept.links.add({ from: 'A1', to: 'A6' }), () => kept.links.remove('A1->A5'), () => kept.fields.set('A5', 'TRADE', 'X')]) {
+    let err = null; try { f(); } catch (e) { err = e; } ok(err && err.code === 'VALIDATION' && /ended/.test(err.message), 'a kept tx is refused after the commit');
+  }
+  ok(JSON.stringify(app.project) === live && app.commits.length === nk, 'a kept tx changed nothing');
   const snap = JSON.stringify(app.project), n1 = app.commits.length;
   const bad = await call(host, 'changes.transaction', 'Broken', (tx) => { tx.activities.update('A4', { dur: 2 }); throw new Error('boom'); });
   ok(!bad.ok && bad.error.code === 'INTERNAL' && JSON.stringify(app.project) === snap && app.commits.length === n1, 'a throwing callback writes nothing');
@@ -172,7 +179,11 @@ const call = (host, method, ...args) => host.call({ v: 1, id: 7, method, args })
   const other = createHost(app, { ...rec(), key: 'acme.other', manifest: { ...rec().manifest, key: 'acme.other' } });
   await call(host, 'storage.device.set', 'k', 1);
   ok((await call(other, 'storage.device.get', 'k')).data === null, 'extensions do not see each other\'s storage');
+  // prototype names are not storage keys; a key never stored reads as null
+  ok((await call(host, 'storage.device.get', 'toString')).data === null && (await call(host, 'storage.device.remove', 'hasOwnProperty')).data === false, 'inherited names read as not stored');
+  for (const k of ['__proto__', 'constructor', 'prototype']) ok((await call(host, 'storage.user.set', k, 1)).error.code === 'VALIDATION', 'storage key ' + k + ' is VALIDATION');
   const col = (await call(host, 'storage.collection', 'notes')).data;
+  ok((await col.get('__proto__')) === null && (await col.get('constructor')) === null && (await col.update('constructor', { a: 1 })) === false, 'collection: prototype ids are not records');
   const { id } = await col.insert({ text: 'hi', done: false }); await col.update(id, { done: true });
   ok((await col.get(id)).done === true && (await col.find({ done: true })).length === 1 && await col.remove(id) && (await col.find()).length === 0, 'collection insert / update / find / remove');
   ok(Object.keys(COLLECTION_METHODS).every(k => typeof col[k.split('.')[1]] === 'function'), 'collection handle has every COLLECTION_METHODS row');
@@ -188,7 +199,10 @@ const call = (host, method, ...args) => host.call({ v: 1, id: 7, method, args })
   ok((await call(host, 'activities.list')).ok, 'a granted scope works');
   for (const [m, args] of [['changes.transaction', ['x', () => {}]], ['changes.propose', [{ label: 'x', edits: [] }]], ['engine.recalc', []], ['storage.device.get', ['k']], ['ui.toast', ['x']], ['files.download', [{ name: 'a.csv', data: 'x' }]], ['agent.ask', ['x']], ['project.current', []]])
     ok((await call(host, m, ...args)).error.code === 'SCOPE_DENIED', m + ' without its scope is SCOPE_DENIED');
-  ok((await call(host, 'context.get')).ok && (await call(host, 'dates.addWorkdays', '2024-07-15', 1)).ok, 'context and dates need no scope');
+  ok((await call(host, 'dates.addWorkdays', '2024-07-15', 1)).ok, 'dates read with schedule:read');
+  const bare = createHost(stubApp(), rec([])), cx = (await call(bare, 'context.get')).data;
+  ok(cx && cx.project === null && cx.selection.length === 0 && cx.role === 'planner', 'context.get needs no scope but hides project and selection without project:read');
+  ok((await call(bare, 'dates.addWorkdays', '2024-07-15', 1)).error.code === 'SCOPE_DENIED', 'dates.* without schedule:read is SCOPE_DENIED');
   const w = await call(host, 'cmd.script', 'PROJCALCSCHED\n', { dryRun: false });
   ok(w.ok && w.data.dryRun === true && !w.data.committed, 'without schedule:write a script always runs on a copy');
 
@@ -207,6 +221,7 @@ const call = (host, method, ...args) => host.call({ v: 1, id: 7, method, args })
   ok((await call(h4, 'ui.confirm', 'Sure?')).data === true && (await call(h4, 'ui.prompt', { title: 'W', fields: [{ key: 'n', label: 'Weeks', value: 3 }] })).data.n === 3, 'confirm / prompt go through the host hooks');
   ok((await call(h4, 'files.pick', { accept: '.csv' })).data.name === 'a.csv', 'files.pick through the host hook');
   ok((await call(h4, 'files.download', { name: '../x.csv', data: 'x' })).error.code === 'VALIDATION', 'a download name with a path is VALIDATION');
+  const nd = await call(h4, 'files.download', { name: 'x.csv', data: 'x' }); ok(nd.error.code === 'VALIDATION' && /click/.test(nd.error.message), 'a download without a user click is refused');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
