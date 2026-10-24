@@ -174,6 +174,27 @@ call. Events host to frame: `selection.changed`, `project.opened`, `cpm.solved`,
 The one schema generates: `sol.d.ts` for the editor, the AI guide (Copy AI context), the try-it console list, the MCP tool list, and
 the plain-language scope text of the install dialog. A test fails when a method has no schema or a schema has no method.
 
+As built (P0, 2026-10-24, branch `plg/p0-foundation`):
+
+- `plugins/schema.js` holds 69 method rows (`METHODS`), the `tx` rows (`TX_METHODS`), the collection handle (`COLLECTION_METHODS`),
+  `EVENTS` and `ERROR_CODES` (`SCOPE_DENIED`, `NOT_FOUND`, `VALIDATION`, `CONFLICT`, `VIEWER`, `READ_ONLY_PROJECT`, `RATE_LIMITED`,
+  `TIMEOUT`, `QUOTA_EXCEEDED`, `INTERNAL`). Each row names its backing (`via`): a `makeApi` key, a `scheduleApi` key, a `cmdRegistry` /
+  `scriptApi` export, a module export or a host hook; `test:plg-schema` checks every one exists. Generators: `solDts()`, `aiGuide({ files,
+  manifest })`, `mcpTools()` (reads and propose only: no transaction, UI, file, storage or command-run tool), `scopeText(scopes, lang)`.
+- `plugins/host.js` `createHost(app, record, { confirm, prompt, pickFile, args })` answers `{ v: 1, id, method, args }` with
+  `{ v: 1, id, ok, data }` or `{ v: 1, id, ok: false, error: { code, message } }`. It checks the manifest scope first, then the role
+  (`VIEWER`) and an archived project (`READ_ONLY_PROJECT`) before any write. Reads are copies. `changes.transaction` edits a copy and makes
+  one `api.commit` when the callback returns; a throw writes nothing. `cmd.run` / `cmd.script` run on a copy unless the manifest has
+  `schedule:write` and the call passes `dryRun: false`. Storage is one JSON object per tier and extension (64 KB a value); `project`
+  storage lives in `project.ext['x:<key>']`, report layouts in `project.ext.PLG.reportLayouts`. Rate limits and timeouts belong to the
+  bridge (PLG-020).
+- Runtime windows (PLG-003): `workspace/registry.js` `registerRuntime(desc)` / `unregister(id)` / `runtimeFeatures()` /
+  `onRuntimeChange(fn)` for ids `x:<key>:<window>`; `app.wsFeatures()` appends them after the built-in F / U list, so the palette, the
+  Project Window and the hotkey sheet show them and uninstall closes their window. An extension hotkey never takes a built-in one.
+  `plugins/boot.js` is imported lazily by the window host after the first paint; with nothing installed every list is the built-in one.
+  The frame is `workspace/windows/XFrameWindow.jsx`: `srcdoc` with the CSP meta first (`plugins/runtime.js` `FRAME_CSP`), sandbox
+  `allow-scripts` only.
+
 ### 6.6 Scopes, mapped onto the existing tiers
 
 T0 (read): `project:read`, `schedule:read`, `reports:read`, `storage:*` (own data only), `ui:dialogs`, `ui:views`, `agent:ask`.
@@ -389,15 +410,23 @@ edited. Every new suite goes into `test.yml` and `scripts/ci-suites.mjs` in the 
 
 ## 10. Open questions (owner)
 
-1. Paid extensions: ever, or free only?
-2. Public store and public community: hosted by us on the VPS (one service for three apps) or per app?
-3. Sandbox data: a clone of the open version only, or also a full org copy?
-4. Who reviews public submissions, and in how many days?
-5. Engine rules in the default edition, or a higher edition only?
-6. Can a fork of a public extension be republished (licence field)?
-7. Community identity: one account across Hub, Solvarium and Milestone?
-8. Show the poster's company on posts (privacy for construction clients)?
-9. May a hook block a save (validation) or only warn? (Proposed: warn only in v1.)
+The P0 build took the defaults below on 2026-10-24 so work could start. Each is marked "default taken 2026-10-24, owner may change".
+
+1. Paid extensions: ever, or free only? Default taken 2026-10-24, owner may change: free only in v1; no payment tables.
+2. Public store and public community: hosted by us on the VPS (one service for three apps) or per app? Default taken 2026-10-24, owner
+   may change: self-hosted in this repo's server (`server/*.mjs`, the VPS deploy), one service per app.
+3. Sandbox data: a clone of the open version only, or also a full org copy? Default taken 2026-10-24, owner may change: a clone of the
+   open version only.
+4. Who reviews public submissions, and in how many days? Default taken 2026-10-24, owner may change: org admins review org submissions;
+   the public review queue exists but needs an admin to act on it.
+5. Engine rules in the default edition, or a higher edition only? Default taken 2026-10-24, owner may change: in every edition; an
+   admin can switch them off in the F172 policy.
+6. Can a fork of a public extension be republished (licence field)? Default taken 2026-10-24, owner may change: yes, when the manifest
+   licence permits it.
+7. Community identity: one account across Hub, Solvarium and Milestone? Default taken 2026-10-24, owner may change: the existing server
+   auth account.
+8. Show the poster's company on posts (privacy for construction clients)? Default taken 2026-10-24, owner may change: hidden by default.
+9. May a hook block a save (validation) or only warn? Default taken 2026-10-24, owner may change: warn only.
 
 ## 11. Risks
 
