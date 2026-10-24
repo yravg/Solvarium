@@ -75,6 +75,7 @@ export default function F86Window({ api, props }) {
     if (!r.ok) return setMsg(t('ws.skl.trig_fail', { error: r.error }));
     const { run, ids } = R.routinesForEvents(w.routines, r.events, Object.fromEntries(w.routines.map(x => [x.id, lastRun(x)])), Date.now());
     for (const x of run) await runRt(x);
+    if (app._xHooks && app._xHooks.size) await (await import('../../plugins/hooks.js')).cadenceHooks(api, r.events); // PLG-042 routine.cadence of extensions
     if (ids.length) await client.takeTriggers(ids);
     setMsg(t('ws.skl.trig_done', { events: ids.length, routines: run.length }));
   };

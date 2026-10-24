@@ -125,6 +125,7 @@ jobs:
       - run: npm run test:plg-engine
       - run: npm run test:plg-engine-app
       - run: npm run test:plg-policy
+      - run: npm run test:plg-hooks
       - run: npm run test:plg-schema
       # community (COM-003, COM-005): repro pack and Open in sandbox, status from the board and What's new
       - run: npm run test:community-repro

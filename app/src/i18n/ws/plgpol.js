@@ -34,5 +34,16 @@ const S = {
   'ws.plgpol.audit_offline': ['Connect to a server to see the audit trail of the extension store.', 'Hubungkan ke server untuk melihat jejak audit toko ekstensi.'],
   'ws.plgpol.audit_none': ['No extension changes yet.', 'Belum ada perubahan ekstensi.'],
   'ws.plgpol.loading': ['Loading...', 'Memuat...'],
+  // hooks and routines of extensions (PLG-042, plugins/hooks.js)
+  'ws.plgpol.tab_hooks': ['Hooks', 'Hook'],
+  'ws.plgpol.hooks_lead': ['Extension hooks run unattended, so they only propose: a change waits here for Accept, and a hook that asks for more than proposing waits for you to confirm it.', 'Hook ekstensi berjalan tanpa pengawasan, jadi hanya mengusulkan: perubahan menunggu di sini untuk Diterima, dan hook yang meminta lebih dari usulan menunggu konfirmasi Anda.'],
+  'ws.plgpol.hooks_none': ['Nothing is waiting.', 'Tidak ada yang menunggu.'],
+  'ws.plgpol.hook_failed': ['The extension hook {name} failed and was skipped: {error}', 'Hook ekstensi {name} gagal dan dilewati: {error}'],
+  'ws.plgpol.hook_waiting': ['{n} extension hook result(s) wait in Extensions policy > Hooks.', '{n} hasil hook ekstensi menunggu di Kebijakan ekstensi > Hook.'],
+  'ws.plgpol.hook_rows': ['{name}: {n} proposed change(s)', '{name}: {n} perubahan diusulkan'],
+  'ws.plgpol.hook_card': ['{name} asks for {tier}; hooks may only propose (T1). Confirm to run it once.', '{name} meminta {tier}; hook hanya boleh mengusulkan (T1). Konfirmasi untuk menjalankannya sekali.'],
+  'ws.plgpol.hook_accept': ['Accept', 'Terima'],
+  'ws.plgpol.hook_dismiss': ['Dismiss', 'Abaikan'],
+  'ws.plgpol.hook_confirm': ['Confirm and run once', 'Konfirmasi dan jalankan sekali'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };

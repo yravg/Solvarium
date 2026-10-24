@@ -1,10 +1,12 @@
 // F172 Extensions policy (PLG-041, PRD 6.13). Policy: the switches of plugins/policy.js (organisation policy from the server when signed in,
 // else the policy of this computer); an administrator edits, everyone else reads. Not started: the installed extensions the policy or the
-// kill list refuses, with the reason, and the server's kill list. Audit: the extension rows of the organisation's audit trail.
+// kill list refuses, with the reason, and the server's kill list. Audit: the extension rows of the organisation's audit trail. Hooks (PLG-042):
+// the proposals extension hooks left (Accept = one undo step, the F71 path) and the confirmation cards of hooks above T1.
 import React from 'react';
 import { Sec, Btn, Tabs, Check, Radio } from './c08kit.jsx';
 import { normalizePolicy, refusal } from '../../plugins/policy.js';
 import { orgStore, loadPolicy, setDevicePolicy } from '../../plugins/orgStore.js';
+import { pendingHooks, onHooks, dropHook, runHook } from '../../plugins/hooks.js';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/plgpol.js';
 addStrings(strings);
@@ -12,15 +14,19 @@ addStrings(strings);
 const SWITCHES = ['devTools', 'agents', 'versionsOnly', 'approval', 'publicStore', 'engineRules', 'blockT3'];
 const linesOf = (s) => String(s || '').split(/[\n,]+/).map(x => x.trim()).filter(Boolean);
 
-export default function F172Window({ api }) {
+export default function F172Window({ api, props }) {
   const t = api.t, k = (s, v) => t('ws.plgpol.' + s, v);
-  const [tab, setTab] = React.useState('policy');
+  const [tab, setTab] = React.useState((props && props.tab) || 'policy');
   const [state, setState] = React.useState(null); // { policy, killList, source }
   const [draft, setDraft] = React.useState(null);
   const [msg, setMsg] = React.useState('');
   const [blocked, setBlocked] = React.useState(null);
   const [audit, setAudit] = React.useState(null);
   const store = React.useMemo(() => orgStore(), []);
+  const [hooks, setHooks] = React.useState(pendingHooks);
+  React.useEffect(() => onHooks(() => setHooks(pendingHooks())), []);
+  const accept = async (p) => { const { applyProposal } = await import('../logic/bindingsRuntime.js'); if (applyProposal(api, p)) dropHook(p.id); };
+  const confirm = async (c) => { dropHook(c.id); try { await runHook(api, c.hook); } catch (e) { api.toast(k('hook_failed', { name: c.name, error: e.message })); } };
   React.useEffect(() => {
     let live = true;
     loadPolicy().then(s => { if (live) { setState(s); setDraft({ ...s.policy, pinsText: Object.entries(s.policy.pins).map(([a, b]) => a + '@' + b).join('\n'), disabledText: s.policy.disabled.join('\n') }); } });
@@ -57,7 +63,7 @@ export default function F172Window({ api }) {
   if (!state || !draft) return wrap(<div className="c4-note" role="status">{k('loading')}</div>);
   const off = !canEdit, set = (key) => (v) => setDraft({ ...draft, [key]: v });
   return wrap(<>
-    <Tabs tabs={[{ v: 'policy', label: k('tab_policy') }, { v: 'blocked', label: k('tab_blocked') }, { v: 'audit', label: k('tab_audit') }]} value={tab} onChange={setTab} />
+    <Tabs tabs={[{ v: 'policy', label: k('tab_policy') }, { v: 'blocked', label: k('tab_blocked') }, { v: 'audit', label: k('tab_audit') }, { v: 'hooks', label: k('tab_hooks') + (hooks.length ? ' (' + hooks.length + ')' : '') }]} value={tab} onChange={setTab} />
     {tab === 'policy' ? <>
       <div className="c4-note" data-testid="f172-source">{k(state.source === 'org' ? 'src_org' : 'src_device')}{off ? ' ' + k('read_only') : ''}</div>
       <Sec title={k('surfaces')} testid="f172-switches">
@@ -83,5 +89,15 @@ export default function F172Window({ api }) {
       : !audit ? <div className="c4-note" role="status">{k('loading')}</div>
         : !audit.length ? <div className="c4-note">{k('audit_none')}</div>
           : <table className="c4-tbl" data-testid="f172-audit"><tbody>{audit.map((x, i) => <tr key={x.id || i}><td>{String(x.at || '').slice(0, 16)}</td><td>{x.user}</td><td>{x.subject}</td></tr>)}</tbody></table>) : null}
+    {tab === 'hooks' ? <>
+      <div className="c4-note">{k('hooks_lead')}</div>
+      {!hooks.length ? <div className="c4-note" data-testid="f172-hooks-none">{k('hooks_none')}</div> : hooks.map(h => (
+        <div className="c4-row" key={h.id} data-testid={'f172-hook-' + h.kind} style={{ flexWrap: 'wrap' }}>
+          <span>{h.kind === 'card' ? k('hook_card', { name: h.name, tier: h.hook.tier }) : k('hook_rows', { name: h.name, n: h.rows.length })}</span>
+          <span className="c4-grow" />
+          {h.kind === 'card' ? <Btn kind="primary" onClick={() => confirm(h)} data-testid="f172-hook-confirm">{k('hook_confirm')}</Btn> : <Btn kind="primary" onClick={() => accept(h)} data-testid="f172-hook-accept">{k('hook_accept')}</Btn>}
+          <Btn onClick={() => dropHook(h.id)} data-testid="f172-hook-dismiss">{k('hook_dismiss')}</Btn>
+        </div>))}
+    </> : null}
   </>);
 }

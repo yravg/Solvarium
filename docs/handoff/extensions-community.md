@@ -24,7 +24,9 @@ ambitious"). It owns this file until a build wave starts.
 | P2 windows, JS commands, Dev Tools, test kit | PLG-023 Dev Tools | open | |
 | P2 windows, JS commands, Dev Tools, test kit | PLG-024 test kit `scripts/solvarium-ext.mjs test` | partial (on main): samples pass; the three first-party packs wait for PLG-013 (the suite runs every pack under `app/extensions/`) | b17a4423 + fix 311139ac (`--strict`, not-run summary), test:plg-testkit 16 pass |
 | P3 engine extension points | PLG-030..033 | open | |
-| P4 org store, policy, hooks | PLG-040..042 | open | |
+| P4 org store, policy, hooks | PLG-040 org extension store on the server (`server/extensions.mjs`, migration 022-extensions) | done (branch plg/p4-org-server) | 699ecb81, test:server-ext (SQLite; PG via test:server-pg, not run without DATABASE_URL) |
+| P4 org store, policy, hooks | PLG-041 F172 policy, static scan at version, kill list | done (branch plg/p4-org-server) | 9116e1b6, test:server-ext 90 pass, test:plg-policy 44 pass, F172 browser smoke |
+| P4 org store, policy, hooks | PLG-042 hooks (cpm.solved, project.saved) and routine.cadence | done (branch plg/p4-org-server) | the PLG-042 commit on that branch, test:plg-hooks 30 pass |
 | P5 Community | COM-001 server/community.mjs (REST contract in PRD 7.1) | done (on main, review fixed) | df9a416b + fix 74ed60a7, test:server-community 162 pass (SQLite; PostgreSQL only in the CI server-postgres job, not run locally) |
 | P5 Community | COM-003 repro pack + Open in sandbox (`community/repro.js`) | done (on main, review fixed) | 2f3a2046 + fix 74ed60a7 (validatePack, driving links), test:community-repro 41 pass |
 | P5 Community | COM-005 status from the board, Test It, Release notes (`community/statusSync.js` + sync routes) | done (on main; API only: no producer posts board states to /api/community/sync yet, follow-up) | 11020729, test:community-status 17 pass |
@@ -64,6 +66,11 @@ Known limits of P3: a fresh worker per rule run (no warm worker); a priority rul
 version opens (the stamp says "not installed" or shows nothing until Use); extension checks
 do not change the DCMA health score; the Spider RSC priority field is not wired to rules (Spider projects keep their own Level menu); the XER
 stamp is a comment line after %E; F179 is not in docs/registry/features.json yet.
+
+Known limits of P4: hooks run Spider-script commands only (JS commands wait for the worker bridge PLG-021); project.opened, plan.levelled and
+progress.updated are valid placements with no fire point yet; a cadence routine runs when the Skills window (F86) takes the server's trigger
+events, not in the background; the F172 audit tab and the org policy need a server (static build: the device policy, empty kill list); the
+store client in the app (deploy, rollback, fork, update notices) is the Store window's (F171, P1) to call.
 
 Next step: P1 (PLG-010..013); when PLG-013 lands, run `node scripts/test-plg-testkit.mjs` to close PLG-024, and merge P1's
 `plugins/commands.js` placements with runtime.js `descriptorsOf`.

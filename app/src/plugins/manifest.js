@@ -46,7 +46,7 @@ const TIERS = ['T0', 'T1', 'T2', 'T3'];
 
 // What content may use which scope ("scope not needed" = no part of the package could ever call it).
 // Windows and JS commands reach the whole sol.* API; a Spider-script command runs registry commands on the schedule; engine rules, assets, help and locales are pure data.
-const SPIDER_SCRIPT_SCOPES = ['project:read', 'schedule:read', 'schedule:propose', 'schedule:write', 'engine:run', 'reports:read', 'reports:write', 'files:export'];
+export const SPIDER_SCRIPT_SCOPES = ['project:read', 'schedule:read', 'schedule:propose', 'schedule:write', 'engine:run', 'reports:read', 'reports:write', 'files:export'];
 
 const TOP = ['key', 'name', 'version', 'apps', 'minApp', 'author', 'icon', 'scopes', 'windows', 'commands', 'engine', 'assets', 'agentTools', 'help', 'locales', 'notes', 'description', 'licence', 'homepage'];
 const AUTHOR = ['name', 'verified', 'url'];
@@ -55,7 +55,8 @@ const COMMAND = ['id', 'name', 'kind', 'file', 'placements', 'icon', 'help'];
 const ENGINE = ['id', 'name', 'point', 'file'];
 const TOOL = ['id', 'tier', 'command', 'description'];
 const HELP = ['topic', 'file', 'title'];
-const PLACEMENT = ['at', 'tab', 'openAs', 'position', 'when', 'label', 'icon', 'tooltip', 'help', 'hotkey'];
+const PLACEMENT = ['at', 'tab', 'openAs', 'position', 'when', 'label', 'icon', 'tooltip', 'help', 'hotkey', 'cadence'];
+export const CADENCES = ['hourly', 'daily', 'weekly', 'monthly']; // routine.cadence (PLG-042), the cadences of logic/routines.js
 const WHEN = ['selected', 'view', 'profile'];
 const SIZE = ['w', 'h'];
 
@@ -137,6 +138,7 @@ export function validateManifest(m, opts = {}) {
     if (!PLACEMENTS.includes(p.at)) e.push(pa + ': unknown placement "' + p.at + '"');
     if (p.openAs != null && !OPEN_AS.includes(p.openAs)) e.push(pa + '.openAs must be one of ' + OPEN_AS.join(', '));
     if (p.hotkey != null && !HOTKEY_RE.test(p.hotkey)) e.push(pa + '.hotkey format: Ctrl+Shift+K');
+    if (p.at === 'routine.cadence' ? !CADENCES.includes(p.cadence) : p.cadence != null) e.push(pa + '.cadence ' + (p.at === 'routine.cadence' ? 'must be one of ' + CADENCES.join(', ') : 'belongs to routine.cadence only'));
     for (const k of ['tab', 'position', 'label', 'icon', 'tooltip', 'help']) if (p[k] != null && !str(p[k])) e.push(pa + '.' + k + ' must be a short text');
     if (p.when != null) {
       if (!isObj(p.when)) e.push(pa + '.when must be an object');
