@@ -1,6 +1,7 @@
 // PLG-003: turns installed extensions into runtime descriptors of the workspace registry. One window of a manifest = one descriptor
 // `x:<key>:<window>`; it shows in the palette (F28), the Project Window (U01) and the hotkey sheet through app.wsFeatures(), and opens the
-// sandboxed frame (workspace/windows/XFrameWindow.jsx). Pure apart from the registry module state.
+// sandboxed frame (workspace/windows/XFrameWindow.jsx); a JS command with a palette placement is an action descriptor that runs it in the
+// skill worker (plugins/jsCommand.js, PLG-021). Pure apart from the registry module state.
 //
 //   descriptorsOf(record, { taken })  -> [descriptor]   taken = hotkeys already bound by built-in screens, canon form (an extension never steals one)
 //   activate(record, { taken })       -> [descriptor]   registers them (a disabled record registers nothing)
@@ -14,7 +15,17 @@ const RECORDS = new Map();
 export const recordOf = (key) => RECORDS.get(key) || null;
 
 export function descriptorsOf(record, { taken = new Set() } = {}) {
-  const m = record.manifest, wins = m.windows || [];
+  const m = record.manifest, wins = m.windows || [], winIds = new Set(wins.map(w => w.id));
+  // PLG-021: a JS command with a palette placement is an action descriptor x:<key>:<command> (a window of the same id keeps the id)
+  const cmds = (m.commands || []).filter(c => c.kind === 'js' && !winIds.has(c.id) && (c.placements || []).some(p => p.at === 'palette')).map(c => {
+    const hk = ((c.placements || []).find(p => p.at === 'palette' && p.hotkey) || {}).hotkey || null;
+    return {
+      id: runtimeId(m.key, c.id), name: c.name || m.name + ': ' + c.id, category: 'workspace',
+      keywords: [m.key, m.name, c.id, 'extension', 'command'], hotkey: hk && !taken.has(canon(hk)) ? hk : null, icon: c.icon || m.icon || null,
+      ext: { key: m.key, version: m.version, command: c.id, author: (m.author && m.author.name) || '', verified: !!(m.author && m.author.verified) },
+      open: (api) => import('./jsCommand.js').then(x => x.runJsCommandInApp(api, record, c)),
+    };
+  });
   return wins.map(w => {
     const hk = ((w.placements || []).find(p => p.hotkey) || {}).hotkey || null;
     return {
@@ -28,7 +39,7 @@ export function descriptorsOf(record, { taken = new Set() } = {}) {
       ext: { key: m.key, version: m.version, window: w.id, entry: w.entry, author: (m.author && m.author.name) || '', verified: !!(m.author && m.author.verified) },
       load: () => import('../workspace/windows/XFrameWindow.jsx'),
     };
-  });
+  }).concat(cmds);
 }
 
 export function activate(record, opts = {}) {
