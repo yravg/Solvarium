@@ -62,6 +62,17 @@ ok(validateManifest(recOf(PROPOSE).manifest, { files: recOf(PROPOSE).files }).ok
     const r = await run(app, code);
     ok(!r.ok && r.error.includes('does not allow ' + what), what + ' refused | ' + r.error);
   }
+  // review bypasses: a comment-split import, the Function constructor by a computed key, string code in a timer
+  const imp = await run(app, `return (await import/**/("node:os")).platform();`);
+  ok(!imp.ok && imp.error.includes('does not allow dynamic import'), 'comment-split dynamic import refused | ' + imp.error);
+  for (const code of [`return [].filter['constr'+'uctor']('return this')();`, `return Object.getPrototypeOf(async () => {})['constr'+'uctor']('return 1')();`, `const k = 'constr' + 'uctor'; return (function* () {})[k]('return 1')().next();`]) {
+    const r = await run(app, code);
+    ok(!r.ok && /not a function/.test(r.error), 'Function by a computed key refused | ' + (r.error || JSON.stringify(r.result)));
+  }
+  const tm = await run(app, `setTimeout('1'); return 'ran';`);
+  ok(!tm.ok && /takes a function/.test(tm.error), 'string code in setTimeout refused | ' + tm.error);
+  const nv = await run(app, `return [typeof navigator, typeof WebTransport, typeof WebSocketStream, typeof fetchLater].join();`);
+  ok(nv.ok && nv.result.split(',').every(t => t === 'undefined'), 'navigator (storage, OPFS), WebTransport, WebSocketStream, fetchLater removed | ' + nv.result);
   const s = await run(app, `await sol.storage.device.set('k', 1); return 1;`);
   ok(!s.ok && /^SCOPE_DENIED/.test(s.error), 'sol storage without its scope -> SCOPE_DENIED | ' + s.error);
   const w = await run(app, `await sol.changes.transaction('x', (tx) => tx.activities.update('A4', { dur: 1 })); return 1;`);

@@ -10,7 +10,8 @@
 // ways round that (dynamic import, eval, Function, constructor tricks). The skill sees ONE object, ctx, with a typed schedule API (read, cpm, airl,
 // propose, commit) and the engine library. It can never write the live schedule: propose and commit only send a change set to the host, which
 // shows it as a proposal for Accept.
-// ponytail: the scan + global removal is a policy layer, not a proof; the hosting page's CSP (connect-src 'none' on the worker) is the hard backstop.
+// ponytail: the scan, global removal and sealed constructors are a policy layer, not a proof; the worker script's own CSP (deploy/serve.mjs:
+// connect-src 'none', script-src 'self' 'unsafe-eval') is the hard backstop on the deployed build.
 import * as E from '../../engine/engine.js';
 import { ENGINES } from './skillEngines.js';
 import { validateChangeSet } from '../../agent/scheduleApi.js';
@@ -18,8 +19,9 @@ import { makeSol } from '../../plugins/sdk/sol.js';
 
 export { validateChangeSet };
 
-export const BLOCKED_GLOBALS = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'importScripts', 'indexedDB', 'caches', 'BroadcastChannel', 'Worker', 'SharedWorker', 'localStorage', 'sessionStorage', 'document', 'window', 'process', 'require'];
-const BAD_CODE = [[/\bimport\s*[(.]/, 'dynamic import'], [/\bimportScripts\b/, 'importScripts'], [/\beval\b/, 'eval'], [/\bFunction\b/, 'Function'], [/\.\s*constructor\b|\[\s*['"`]constructor/, 'constructor access'], [/\b__proto__\b/, '__proto__'], [/\bglobalThis\b|\bself\b/, 'global object access'], [/\bpostMessage\b/, 'postMessage']];
+export const BLOCKED_GLOBALS = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'importScripts', 'indexedDB', 'caches', 'BroadcastChannel', 'Worker', 'SharedWorker', 'localStorage', 'sessionStorage', 'document', 'window', 'process', 'require', 'navigator', 'WebTransport', 'WebSocketStream', 'fetchLater'];
+// `import` anywhere: skill code is a function body, so the word can only be a dynamic import (a comment can split `import/**/(`)
+const BAD_CODE = [[/\bimport\b/, 'dynamic import'], [/\bimportScripts\b/, 'importScripts'], [/\beval\b/, 'eval'], [/\bFunction\b/, 'Function'], [/\.\s*constructor\b|\[\s*['"`]constructor/, 'constructor access'], [/\b__proto__\b/, '__proto__'], [/\bglobalThis\b|\bself\b/, 'global object access'], [/\bpostMessage\b/, 'postMessage']];
 
 /** Static policy check on skill code before it is compiled. */
 export function scanSkillCode(code) {
@@ -28,9 +30,19 @@ export function scanSkillCode(code) {
   return { ok: true };
 }
 
-/** Removes network, storage and DOM globals from the worker global. Idempotent. */
+/** Removes network, storage and DOM globals from the worker global, and string code in timers. Idempotent. */
 export function lockdown(g) {
   for (const k of BLOCKED_GLOBALS) { try { Object.defineProperty(g, k, { value: undefined, configurable: true, writable: true }); } catch { /* not configurable: scanSkillCode and the host CSP still apply */ } }
+  for (const k of ['setTimeout', 'setInterval']) {
+    const f = g[k];
+    if (typeof f === 'function' && !f.__sol) { const w = (fn, ...a) => { if (typeof fn !== 'function') throw new TypeError(k + ' takes a function'); return f.call(g, fn, ...a); }; w.__sol = 1; g[k] = w; }
+  }
+}
+/** Call after the skill is compiled: no function reaches the Function constructor through `.constructor` (computed keys pass any scan). */
+export function sealConstructors() {
+  for (const fn of [function () {}, async function () {}, function* () {}, async function* () {}]) {
+    try { Object.defineProperty(Object.getPrototypeOf(fn), 'constructor', { value: undefined, configurable: false, writable: false }); } catch { /* already sealed */ }
+  }
 }
 
 // The typed schedule API (AGT-001), also shown on the skill page. Names, arguments and results; the handler enforces the argument shapes.
@@ -84,6 +96,7 @@ export function makeSkillHandler(post, opts = {}) {
         const sol = state.sol = makeSol((m) => post({ type: 'sol', msg: m }), { timeoutMs: Math.max(1, +msg.budgetMs || 30000) });
         sol._receive({ v: 1, init: msg.sol });
         const fn = new Function('sol', '"use strict";return (async()=>{\n' + msg.code + '\n})()');
+        if (opts.lockdown !== false) sealConstructors();
         post({ type: 'done', result: plain(await fn(sol)) });
       } catch (e) { post({ type: 'error', error: (e && e.code ? e.code + ': ' : '') + String((e && e.message) || e) }); }
       return;
@@ -91,6 +104,7 @@ export function makeSkillHandler(post, opts = {}) {
     try {
       const ctx = makeContext(msg.project, msg.config, Math.max(1, +msg.budgetMs || 1000), post, state);
       const fn = new Function('ctx', '"use strict";return (async()=>{\n' + msg.code + '\n})()');
+      if (opts.lockdown !== false) sealConstructors();
       post({ type: 'done', result: plain(await fn(ctx)) });
     } catch (e) { post({ type: 'error', error: String((e && e.message) || e) }); }
   };

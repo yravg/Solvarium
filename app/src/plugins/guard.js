@@ -66,6 +66,10 @@ const idsOf = (method, args) => {
 };
 const digestOf = (method, args) => { let s; try { s = JSON.stringify(args || []); } catch { s = '?'; } return argDigest({ name: method }, { pos: [s], opts: {} }); };
 
+const RATE = new Map(); // extension key -> { T0..T3: call times }
+/** Tests: forget every extension's rate window. */
+export function resetRateLimits() { RATE.clear(); }
+
 export function guardHost(host, record, o = {}) {
   const m = record.manifest, actor = 'x:' + m.key + '@' + m.version, scopes = new Set(m.scopes || []);
   const app = o.app || null, by = o.by || 'planner', now = o.now || Date.now, limits = { ...LIMITS, ...(o.limits || {}) };
@@ -73,7 +77,9 @@ export function guardHost(host, record, o = {}) {
   const role = o.role || (() => (api ? api.role() : 'planner'));
   const readOnly = o.readOnly || (() => { const a = app && app.projActive ? app.projActive() : null; return !!(a && a.project && a.project.archived_at); });
   const audit = o.audit || ((row) => logAudit('extension', { subject: row.method, result: row.ok ? 'ok' : row.code, message: row.actor + ' ' + row.digest, actor: row.actor, by: row.by, ids: row.ids, digest: row.digest }));
-  const calls = { T0: [], T1: [], T2: [], T3: [] };
+  // one window per extension, shared by its frames, JS command runs and reloads (a new guardHost must not start a fresh minute)
+  if (!RATE.has(m.key)) RATE.set(m.key, { T0: [], T1: [], T2: [], T3: [] });
+  const calls = RATE.get(m.key);
 
   const refuse = (code, message) => ({ code, message });
   const checkArgs = (method, row, args) => {
@@ -147,7 +153,7 @@ export function guardHost(host, record, o = {}) {
   async function call(msg) {
     const [no, tier] = check(msg), method = msg && typeof msg.method === 'string' ? msg.method : '?', args = msg && Array.isArray(msg.args) ? msg.args : [];
     const row = (ok, code) => { try { audit({ at: new Date(now()).toISOString(), actor, by, method, tier, ids: idsOf(method, args), digest: digestOf(method, args), ok, code: code || null }); } catch (e) { bestEffort('extension audit row')(e); } }; // the audit never breaks a call
-    if (no) { row(false, no.code); return { v: 1, id: msg && msg.id, ok: false, error: no }; }
+    if (no) { if (rateOk('T0')) row(false, no.code); return { v: 1, id: msg && msg.id, ok: false, error: no }; }
     const answer = await forward(msg);
     if (tierRank(tier) >= 1 || PROJECT_WRITES.has(method) || !answer.ok) row(answer.ok, answer.ok ? null : answer.error && answer.error.code);
     return answer;
