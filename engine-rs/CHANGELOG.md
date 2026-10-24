@@ -361,3 +361,9 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
 - RS-XLG.17 follow-up (2026-10-24): `readTemplate(book, { sheet })` reads the activity table of the sheet named (any name, hidden or
   not; XLG-24 folder import reads every sheet of every book this way); 5 more cases in `golden/xlg-dsv.json` (a bracketed cut-off, a
   sheet with no header, a hidden one, an unknown name, `sheet: null` = the default). All equal; the other golden files are byte-identical.
+
+## PLG: engine extensions in Rust
+
+- PLG-062 (2026-10-25): `solvarium-rule-priority`, a WebAssembly `priority.rule` (scalar ABI `rule_reset / rule_set / rule_run /
+  rule_key`, no imports). `golden/rule-priority.json`: keys equal the JS `RULES.workFirst` on 3 cases (j30 32, j120 122,
+  construction 30); `npm run test:plg-wasm-rule` runs the built module in the app's fuel-metered host.

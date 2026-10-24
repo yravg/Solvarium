@@ -2,7 +2,7 @@
 // (plugins/engineRuleCore.js), a time budget and the output check of its point (plugins/rulePoints.js). A rule that throws, runs past its
 // budget, cannot start or returns a bad output never reaches the engine: runRuleOr gives the built-in result instead and says why.
 //
-//   runRule({ code, point, input, seed, budgetMs }, { spawn })  -> Promise<{ ok, status: 'done'|'timeout'|'error'|'invalid', output, error, ms, logs }>
+//   runRule({ code | wasm, point, input, seed, budgetMs, fuel }, { spawn })  -> Promise<{ ok, status: 'done'|'timeout'|'error'|'invalid', output, error, ms, logs }>
 //   runRuleOr(rule, input, fallback, opts)                     -> Promise<{ output, fallback: false|true, status, error, ms, logs }>
 //   ruleHash(code) / textHash(text)                            -> 8 hex digits (FNV-1a), the "#hash" of the calc stamp
 //   ruleRef(rule)                                              -> 'x:<key>/<id>@<version>#<hash>'
@@ -24,7 +24,7 @@ function browserWorker() {
   try { return typeof Worker === 'undefined' ? null : new Worker(new URL('./engineRule.worker.js', import.meta.url), { type: 'module' }); } catch { return null; }
 }
 
-export function runRule({ code, point, input, seed = 1, budgetMs = DEFAULT_RULE_BUDGET_MS }, o = {}) {
+export function runRule({ code, wasm, fuel, point, input, seed = 1, budgetMs = DEFAULT_RULE_BUDGET_MS }, o = {}) {
   const budget = Math.max(10, Math.min(MAX_RULE_BUDGET_MS, Math.round(+budgetMs) || DEFAULT_RULE_BUDGET_MS)), t0 = Date.now(), logs = [];
   return new Promise((resolve) => {
     let w = null, timer = null, over = false;
@@ -45,13 +45,13 @@ export function runRule({ code, point, input, seed = 1, budgetMs = DEFAULT_RULE_
     };
     w.onerror = (e) => finish('error', { error: String((e && e.message) || 'worker error') });
     timer = setTimeout(() => finish('timeout', { error: 'the rule ran past its ' + budget + ' ms budget' }), budget);
-    w.postMessage({ type: 'run', code, point, input, seed: seed >>> 0 });
+    w.postMessage({ type: 'run', code, ...(wasm ? { wasm, fuel } : {}), point, input, seed: seed >>> 0 });
   });
 }
 
 /** The rule's output, or fallback(input) with the reason when the rule fails. rule = { code, point, ... } as engineRules.js lists it. */
 export async function runRuleOr(rule, input, fallback, o = {}) {
-  const r = await runRule({ code: rule.code, point: rule.point, input, seed: o.seed ?? 1, budgetMs: o.budgetMs }, o);
+  const r = await runRule({ code: rule.code, wasm: rule.wasm, fuel: o.fuel, point: rule.point, input, seed: o.seed ?? 1, budgetMs: o.budgetMs }, o);
   if (r.ok) return { output: r.output, fallback: false, status: r.status, error: '', ms: r.ms, logs: r.logs };
   return { output: fallback ? fallback(input) : null, fallback: true, status: r.status, error: r.error, ms: r.ms, logs: r.logs };
 }

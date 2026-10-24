@@ -5,6 +5,8 @@
 // What is scanned: every code file (.js / .mjs / .html / .htm / .css) and the files the manifest runs (window entries, JS commands, engine
 // rules); an .svg must hold no script or on* handler; every text file is also checked for base64 blobs over 50 KB. Spider scripts (.spd) and JSON data are data, not code.
 // shortcut: a pattern scan, not a parser, so a comment naming eval is refused too; the frame CSP and the worker lockdown are the real wall.
+import { instrument } from './wasmRule.js';
+
 export const SCAN_RULES = [
   [/\bimport\s*\(/, 'dynamic import'],
   [/\bimportScripts\b/, 'importScripts'],
@@ -32,6 +34,10 @@ export function scanPackage(manifest, files = {}) {
   const findings = [];
   let scanned = 0;
   for (const p of Object.keys(files).sort()) {
+    if (/\.wasm$/i.test(p)) { // PLG-062: a binary rule is checked as a module (no import, known opcodes), never as text
+      if (run.has(p)) { scanned++; const w = instrument(files[p]); if (!w.ok) findings.push({ file: p, line: 0, rule: w.error }); }
+      continue;
+    }
     const code = CODE.test(p) || run.has(p);
     if (!code && !TEXT.test(p)) continue;
     const text = textOf(files[p]);
