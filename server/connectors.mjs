@@ -24,6 +24,17 @@ import { refusal, normalizePolicy } from '../app/src/plugins/policy.js';
 import { verifiedKey } from './publicStore.mjs';
 
 export const PERIOD_MS = { hourly: 3600e3, daily: 86400e3, weekly: 7 * 86400e3, monthly: 30 * 86400e3 };
+// the answer read with a byte cap, so a connector service cannot make the server buffer an unbounded body
+export async function capped(res) {
+  if (!res.body || typeof res.body.getReader !== 'function') { const t = await res.text(); if (t.length > MAX_ANSWER) throw new Error('the answer is over 1 MB'); return t; }
+  const rd = res.body.getReader(), parts = []; let n = 0;
+  for (;;) {
+    const { done, value } = await rd.read(); if (done) break;
+    n += value.byteLength; if (n > MAX_ANSWER) { await rd.cancel().catch(() => {}); throw new Error('the answer is over 1 MB'); }
+    parts.push(value);
+  }
+  return new TextDecoder().decode(Buffer.concat(parts));
+}
 export const MAX_CALLS = 20, MAX_BODY = 256 * 1024, MAX_ANSWER = 1 << 20, RUN_MS = 10000;
 const NAME = /^[a-z][a-z0-9-]{0,39}$/;
 const HEADER = /^[A-Za-z][A-Za-z0-9-]{0,39}$/;
@@ -82,8 +93,7 @@ export function createConnectors({ db, auth, audit = null, now = () => Date.now(
     try {
       const res = await send(u.toString(), { method, headers, body });
       status = res.status; contentType = res.headers.get('content-type') || '';
-      text = await res.text();
-      if (text.length > MAX_ANSWER) { text = ''; throw new Error('the answer is over 1 MB'); }
+      text = await capped(res);
     } catch (e) {
       await trail(ctx.actor, ctx.org, ctx.ref + ' -> ' + n, 'error', { method, path, trigger: ctx.trigger }, String((e && e.message) || e).slice(0, 300));
       throw new Error('CONNECTOR: ' + String((e && e.message) || e).slice(0, 300));

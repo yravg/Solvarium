@@ -44,10 +44,10 @@ export function challengeInfo(id) {
 export const orderHash = (order) => textHash(order.join('\n'));
 
 /** entries [{ id, label, ruleRef, order, at, author }]: replayed, the unschedulable ones refused, ranked by finish, then time, then id. */
-export function rankBoard(id, entries) {
+export function rankBoard(id, entries, rep = replay) {
   const rows = [], refused = [];
   for (const e of entries || []) {
-    const r = replay(id, e.order);
+    const r = rep(id, e.order);
     if (r.ok) rows.push({ id: String(e.id), label: e.label || '', ruleRef: e.ruleRef || '', makespan: r.makespan, at: e.at || '', author: e.author || '' });
     else refused.push({ id: String(e.id), error: r.error });
   }
@@ -60,7 +60,7 @@ export function rankBoard(id, entries) {
 export async function runChallengeRule(id, rule, o = {}) {
   if (!BY.has(id)) return { ok: false, error: 'unknown challenge ' + id };
   const p = projectOf(id), input = scheduleInput(p, E.solveCPM(p));
-  const r = await runRule({ code: rule.code, point: 'priority.rule', input, seed: SEED, budgetMs: o.budgetMs ?? BUDGET_MS }, o);
+  const r = await runRule({ code: rule.code, wasm: rule.wasm, fuel: o.fuel, point: 'priority.rule', input, seed: SEED, budgetMs: o.budgetMs ?? BUDGET_MS }, o);
   if (!r.ok) return { ok: false, error: r.error, ms: r.ms };
   const order = orderOf(input, r.output), rep = replay(id, order);
   return { ok: rep.ok, order, makespan: rep.makespan, error: rep.error, ruleRef: rule.key ? ruleRef(rule) : '', ms: r.ms };
