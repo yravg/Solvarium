@@ -1316,6 +1316,15 @@ export const CATALOG = [
   "cluster": "xlg"
  },
  {
+  "id": "F172",
+  "name": "Extensions policy: what extensions may run and use, kill list and extension audit",
+  "short": "Extensions policy",
+  "category": "automation",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "plg"
+ },
+ {
   "id": "U01",
   "name": "Project Window: every feature in one categorised launcher",
   "short": "Project Window",

@@ -119,6 +119,7 @@ export const FAST = [
   'test:plg-runtime', // PLG-003 runtime x: descriptors in the palette, Project Window and hotkey sheet; uninstall removes them
   'test:plg-schema', // PLG-002 one schema of sol.*: host methods = rows, backings exist, sol.d.ts / AI guide / MCP list, host on a stub app
   'test:server-ext', // PLG-040 org extension store: versions, deploy, rollback, fork licence, update notices, retention, stranger 404
+  'test:plg-policy', // PLG-041 F172 policy: each switch refuses or hides what it says, static scan, boot honours policy and kill list
 ];
 
 const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs test-analysis-*.mjs) in the e2e job';
