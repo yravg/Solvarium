@@ -1,6 +1,8 @@
 // F116 Reports in the add-in host (XLG-235, boards 21-23): which view a ribbon command opens, the report model of the open schedule (the functions the
 // screens call, moved here from F116Window so F159 Export center writes the same files), the sections the builder keeps, and the A4 pages / slides the
 // previews list. Only reportModelFor reads the app; the rest is pure.
+// Add to report (F151): another window keeps sections on the project (project.ext.F116 = { added: [{ key, section }] }, addSections); every report
+// type ends with them (withAdded), so the builder ticks them like its own and F159 writes them too.
 import * as E from '../../engine/engine.js';
 import { bestEffort } from '../../util/safe.js';
 import { healthModel, dcma14Model, vesselModel, scenarioModel } from '../../analysis/xlg/reportModel.js';
@@ -24,8 +26,21 @@ export function offReason(app, type) {
   return null;
 }
 
+/** project.ext.F116 with the sections of `key` replaced by `sections` (an empty list removes them) */
+export const addSections = (ext, key, sections) => ({ ...(ext || {}), added: [...((ext && ext.added) || []).filter(x => x.key !== key), ...sections.map(section => ({ key, section }))] });
+
+/** the model with the sections other windows added to the report at its end; the same model when none */
+export function withAdded(model, project) {
+  const added = (project && project.ext && project.ext.F116 && project.ext.F116.added) || [];
+  return model && added.length ? { ...model, sections: [...model.sections, ...added.map(x => x.section)] } : model;
+}
+
 /** the report model of `type` on the CPM the screens show (cpm = api.cpm()), or null when the type is off or the schedule does not solve */
 export function reportModelFor(app, cpm, type, openName) {
+  return withAdded(baseModel(app, cpm, type, openName), app.project);
+}
+
+function baseModel(app, cpm, type, openName) {
   const project = app.project;
   if (!cpm || !cpm.ok || offReason(app, type)) return null;
   if (type === 'health') { const scheme = activeScheme(project); return healthModel({ project, cpm, scheme, findings: runHealth(project, cpm, scheme, app.healthOpts ? app.healthOpts() : {}), fmtDate: (d) => app.fmtDate(d) }); }

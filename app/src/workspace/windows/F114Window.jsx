@@ -1,12 +1,12 @@
 // F114 Excel sync (XLG-1..4, design board 1): the imported vessel workbook as rows of bars. Push a bar by n days (its incoming lag, so the rest of the
-// row ripples through CPM; api.commit keeps the undo step), read the standard-sequence notes (Link after = an FS link, Keep with note = hidden and
-// saved on the project), and save the workbook back: the Gantt sheet rewritten inside the original package, Name Manager entries following their
+// row ripples through CPM; "This bar only" moves the bar alone and its successors stay; api.commit keeps the undo step), read the standard-sequence
+// notes (Link after = an FS link, Keep with note = hidden and saved on the project), and save the workbook back: the Gantt sheet rewritten inside the original package, Name Manager entries following their
 // bars and the milestone sheets computed by Solvarium (xlsxGantt.js followBars), with the write-back report.
 // XLG-232: props.cmd 'push' | 'ripple' (the add-in ribbon); ripple opens with the ripple preview of the picked bar on (logic/xlgBook.js rippleOf).
 // The sequence check reads the rules saved by F145; Resolve and Preview write-back open F145 / F146; the save is the one in xlgbookkit.jsx.
 import React from 'react';
 import { Btn } from './c08kit.jsx';
-import { useLinked, saveLinked, signed } from './xlgbookkit.jsx';
+import { useLinked, saveLinked, signed, RippleMode } from './xlgbookkit.jsx';
 import { vesselRows, pushBar, linkAfter, sequenceOf, breakKey as keyOf } from '../logic/xlgSync.js';
 import { rippleOf } from '../logic/xlgBook.js';
 import { addStrings } from '../../i18n/index.js';
@@ -17,7 +17,7 @@ const MOVED = '#E07B2A', BAR = '#2F5347', PICK = '#C9A227';
 export default function F114Window({ api, props }) {
   const L = useLinked(api), t = L.t, app = L.app, rev = L.rev, inHost = !!(props && props.inHost);
   const [pick, setPick] = React.useState(null), [days, setDays] = React.useState('5'), [msg, setMsg] = React.useState(''), [report, setReport] = React.useState(null);
-  const [preview, setPreview] = React.useState(!!(props && props.cmd === 'ripple'));
+  const [preview, setPreview] = React.useState(!!(props && props.cmd === 'ripple')), [alone, setAlone] = React.useState(false);
   const { project, cpm, solved } = L, c = L.book ? L.book.c : null, meta = L.book ? L.book.meta : null;
   const rules = api.ext('F145') || {};
   const rows = React.useMemo(() => (meta && solved ? vesselRows(project, cpm, meta) : []), [rev, solved]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -32,10 +32,10 @@ export default function F114Window({ api, props }) {
   const label = (id) => (project.activities.find(a => a.id === id) || {}).name || id;
   const fail = (e) => setMsg(t('ws.xlgsync.err_' + e));
   const commit = (r, text) => { if (r.error) return fail(r.error); const out = api.commit(r.project, text); setMsg(out && out.ok === false ? out.error || '' : text); setReport(null); };
-  const push = () => { const n = Number(days); commit(pushBar(project, pick, Number.isInteger(n) ? n : NaN), t('ws.xlgsync.pushed', { label: bar.label, days: n > 0 ? '+' + n : n })); };
+  const push = () => { const n = Number(days); commit(pushBar(project, pick, Number.isInteger(n) ? n : NaN, alone), t('ws.xlgsync.pushed', { label: bar.label, days: n > 0 ? '+' + n : n })); };
   const keep = (v) => { api.setExt('F114', { ...(api.ext('F114') || {}), kept: [...kept, keyOf(v)] }, t('ws.xlgsync.keep')); };
   const save = () => { const text = saveLinked(api, L); setMsg(text); setReport(L.written && !L.written.error && L.written.report.names ? L.written.report : null); };
-  const n = Number(days), pushed = preview && bar ? pushBar(project, pick, Number.isInteger(n) ? n : NaN) : null; // one extra CPM solve per render while the preview is on
+  const n = Number(days), pushed = preview && bar ? pushBar(project, pick, Number.isInteger(n) ? n : NaN, alone) : null; // one extra CPM solve per render while the preview is on
   const ripple = pushed && !pushed.error ? rippleOf(api.engine(), project, cpm, pushed.project, meta) : pushed;
   const movedN = rows.reduce((n, r) => n + r.bars.filter(b => b.moved).length, 0);
 
@@ -48,6 +48,7 @@ export default function F114Window({ api, props }) {
           <label style={{ marginLeft: 'auto', display: 'flex', gap: 4, alignItems: 'center' }}>{t('ws.xlgsync.days')}
             <input type="number" step="1" value={days} onChange={e => setDays(e.target.value)} data-testid="f114-days" style={{ width: 56 }} />
           </label>
+          <RippleMode t={t} alone={alone} setAlone={setAlone} testid="f114-mode" />
           <Btn kind="primary" onClick={push} disabled={!bar} data-testid="f114-push">{t('ws.xlgsync.push')}</Btn>
           <Btn onClick={() => { if (app.undo) app.undo(); setMsg(''); }} data-testid="f114-undo">{t('ws.xlgsync.undo')}</Btn>
         </div>

@@ -39,7 +39,7 @@ export default function F146Window({ api, props }) {
           <table className="c4-tbl" data-testid="f146-rows"><thead><tr><th>{t('ws.xlgbook.sheet')}</th><th>{t('ws.xlgbook.cell')}</th><th>{t('ws.xlgbook.before')}</th><th>{t('ws.xlgbook.after')}</th><th>{t('ws.xlgbook.why')}</th></tr></thead>
             <tbody>{rows.map((r, i) => (
               <tr key={i} data-testid="f146-row" data-kind={r.kind} className={r.kind === 'orphan' ? 'c4-rv-bad' : undefined}>
-                <td>{r.sheet}</td><td className="c4-mono">{r.cell}</td><td className="c4-mono">{r.kind === 'ntp' ? val(r.before) : r.before || '-'}</td><td className="c4-mono">{r.kind === 'ntp' ? val(r.after) : r.after || '-'}</td>
+                <td>{r.sheet}</td><td className="c4-mono">{r.cell}</td><td className="c4-mono">{r.kind === 'ntp' ? val(r.before, F.now.fmt.get(r.sheet + '!' + r.cell)) : r.before || '-'}</td><td className="c4-mono">{r.kind === 'ntp' ? val(r.after, F.now.fmt.get(r.sheet + '!' + r.cell)) : r.after || '-'}</td>
                 <td>{r.kind === 'merge' ? r.why : r.kind === 'ntp' ? (r.why ? t('ws.xlgbook.why_ntp', { names: r.why }) : t('ws.xlgbook.why_ntp_dep')) : r.kind === 'orphan' ? t('ws.xlgbook.why_orphan', { bar: r.why }) : t('ws.xlgbook.why_name', { bar: r.why })}</td>
               </tr>
             ))}</tbody>
