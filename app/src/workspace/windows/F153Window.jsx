@@ -1,0 +1,80 @@
+// F153 Scenario compare (XLG-234, board 13; also Excel Data > What-If): the open schedule and every scenario side by side on their CPM dates,
+// deltas against the pinned baseline (logic/xlgVessel.js compareScenarios: finish, sequence breaks, vessel days, platforms behind CD), SIMOPS
+// windows and the finish per platform when the field has coordinates. Pin as baseline (per user), Make it the plan (app.restoreScenario, the
+// scenario restore path with its own undo notice), New scenario from chat (F152) and Write to workbook (F154).
+import React from 'react';
+import { simopsWindows } from '../../analysis/xlg/vesselUse.js';
+import { platformOf } from '../../analysis/xlg/sequence.js';
+import { compareScenarios, tracksOf } from '../logic/xlgVessel.js';
+import { finishDayOf } from '../../util/finishDay.js';
+import { useAppRev, Sec, Btn, Chip, signed } from './c04kit.jsx';
+import { addStrings } from '../../i18n/index.js';
+import strings from '../../i18n/ws/xlgvessel.js';
+addStrings(strings);
+
+export default function F153Window({ api }) {
+  useAppRev(api);
+  const t = api.t, app = api.app, pf = api.prefs('F153'), project = api.project(), cpm = api.cpm();
+  const [base, setBaseS] = React.useState(() => pf.get('base', 'open'));
+  const setBase = (id) => { pf.set('base', id); setBaseS(id); };
+  const list = app.scenarios || [];
+  const data = React.useMemo(() => {
+    if (!project || !cpm || !cpm.ES) return null;
+    try {
+      const withCal = (p) => (p.calendars ? p : { ...p, calendars: project.calendars });
+      const planOf = (p) => { const r = api.app.schedule().cpm(withCal(p)); return { S: r.ES, F: r.EF, makespan: r.makespan }; };
+      const entries = [{ id: 'open', name: t('ws.xlgvessel.open_schedule'), project, plan: { S: cpm.ES, F: cpm.EF, makespan: cpm.makespan } },
+        ...list.map(s => ({ id: s.id, name: s.name, note: s.note || s.prompt || '', project: s.project, plan: planOf(s.project) }))];
+      const c = app._custom && app._custom.kind === 'XLSX' ? app._custom : null, meta = (c && c.meta) || {};
+      const bi = Math.max(0, entries.findIndex(e => e.id === base)), rows = compareScenarios(entries, { meta, base: bi });
+      const coords = project.fieldCoords || [];
+      const simops = coords.length ? entries.map(e => simopsWindows(tracksOf({ project: e.project, plan: e.plan, coords }).simops).length) : null;
+      const plats = (coords.length ? coords : meta.platforms || []).map(p => p.code);
+      const platFinish = plats.map(code => ({ code, f: entries.map(e => { const ends = e.project.activities.filter(a => platformOf(a.name || '', plats.map(x => ({ code: x }))) === code && e.plan.F[a.id] != null).map(a => e.plan.F[a.id]); return ends.length ? Math.max(...ends) : null; }) })).filter(r => r.f.some(x => x != null));
+      return { entries, rows, bi, simops, platFinish };
+    } catch (e) { return { error: e.message || String(e) }; }
+  }, [project, cpm, list, base]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!project) return <div className="c4" data-testid="f153"><div className="c4-body"><div className="c4-note" role="status">{t('ws.xlgvessel.no_project')}</div></div></div>;
+  if (!data) return <div className="c4" data-testid="f153"><div className="c4-body"><div className="c4-note" role="alert">{t('ws.xlgvessel.no_dates')}</div></div></div>;
+  if (data.error) return <div className="c4" data-testid="f153"><div className="c4-body"><div className="c4-note c4-bad" role="alert" data-testid="f153-error">{data.error}</div></div></div>;
+  const dt = (f) => (app.fmtDate ? app.fmtDate(finishDayOf(f)) : 'd' + f), { rows, bi } = data; // f = an exclusive finish day
+  const delta = (v, b) => (v == null || b == null ? '-' : v === b ? t('ws.xlgvessel.same') : signed(v - b) + ' d');
+  const cell = (i, body) => <td key={i} style={i === bi ? { background: 'rgba(47,111,176,.06)' } : undefined}>{body}</td>;
+  return (
+    <div className="c4" data-testid="f153" data-help="F153">
+      <div className="c4-head"><span className="c4-title">{t('ws.xlgvessel.compare_title')}</span><span className="c4-grow" />
+        <Btn onClick={() => api.open('F152', { cmd: 'chat' })} data-testid="f153-chat">{t('ws.xlgvessel.new_chat')}</Btn>
+        <Btn kind="primary" disabled={!list.length} onClick={() => api.open('F154', { cmd: 'book' })} data-testid="f153-write">{t('ws.xlgvessel.write_book')}</Btn></div>
+      <div className="c4-body">
+        {!list.length ? <div className="c4-note" role="status" data-testid="f153-empty">{t('ws.xlgvessel.compare_none')}</div> : null}
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }} data-testid="f153-cards">
+          {data.entries.map((e, i) => (
+            <Sec key={e.id} title={e.name} right={i === bi ? <Chip kind="good">{t('ws.xlgvessel.baseline')}</Chip> : <Btn kind="link" onClick={() => setBase(e.id)} data-testid={'f153-pin-' + i}>{t('ws.xlgvessel.pin')}</Btn>} testid="f153-card">
+              {e.note ? <div className="c4-note">{e.note}</div> : null}
+              <div><b>{dt(rows[i].finish)}</b> <span className="c4-note">{i === bi ? t('ws.xlgvessel.baseline') : delta(rows[i].finish, rows[bi].finish)}</span></div>
+              {e.id !== 'open' ? <Btn onClick={() => { app.restoreScenario(e.id); api.toast(t('ws.xlgvessel.made_plan', { name: e.name })); }} data-testid={'f153-plan-' + i}>{t('ws.xlgvessel.make_plan')}</Btn> : null}
+            </Sec>))}
+        </div>
+        <Sec title={t('ws.xlgvessel.per_scenario')} testid="f153-table">
+          <div style={{ overflowX: 'auto' }}>
+            <table className="c4-tbl"><thead><tr><th />{rows.map((r, i) => <th key={i}>{r.name}</th>)}</tr></thead>
+              <tbody>
+                <tr data-testid="f153-finish"><td>{t('ws.xlgvessel.finish')}</td>{rows.map((r, i) => cell(i, <>{dt(r.finish)} <span className="c4-note">{i === bi ? '' : delta(r.finish, rows[bi].finish)}</span></>))}</tr>
+                <tr><td>{t('ws.xlgvessel.vessel_days')}</td>{rows.map((r, i) => cell(i, <>{r.vesselDays} d <span className="c4-note">{i === bi ? '' : delta(r.vesselDays, rows[bi].vesselDays)}</span></>))}</tr>
+                <tr data-testid="f153-breaks"><td>{t('ws.xlgvessel.breaks')}</td>{rows.map((r, i) => cell(i, r.breaks + (i === bi ? '' : ' (' + signed(r.breaks - rows[bi].breaks) + ')')))}</tr>
+                {data.simops ? <tr><td>{t('ws.xlgvessel.k_windows')}</td>{data.simops.map((n, i) => cell(i, n + (i === bi ? '' : ' (' + signed(n - data.simops[bi]) + ')')))}</tr> : null}
+                {rows.some(r => r.behind != null) ? <tr><td>{t('ws.xlgvessel.behind')}</td>{rows.map((r, i) => cell(i, r.behind == null ? '-' : r.behind))}</tr> : null}
+              </tbody></table>
+          </div>
+        </Sec>
+        {data.platFinish.length ? <Sec title={t('ws.xlgvessel.per_platform')} testid="f153-platforms">
+          <div style={{ overflowX: 'auto' }}>
+            <table className="c4-tbl"><thead><tr><th>{t('ws.xlgvessel.platform')}</th>{rows.map((r, i) => <th key={i}>{r.name}</th>)}</tr></thead>
+              <tbody>{data.platFinish.map(p => <tr key={p.code}><td>{p.code}</td>{p.f.map((f, i) => cell(i, f == null ? '-' : <>{dt(f)} <span className="c4-note">{i === bi ? '' : delta(f, p.f[bi])}</span></>))}</tr>)}</tbody></table>
+          </div>
+        </Sec> : null}
+        <div className="c4-note">{t('ws.xlgvessel.compare_rule')}</div>
+      </div>
+    </div>
+  );
+}

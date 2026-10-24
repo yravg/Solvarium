@@ -2,19 +2,25 @@
 // projected lat / lon, no tiles) with a day slider and the vessel markers, and a time-location chart (platforms in visit order across, spaced by
 // straight-line nmi; days down) with the SIMOPS circles (dashed and lighter when one vessel works and the others stand by). The coordinates
 // ride on the project (project.fieldCoords), so a saved version keeps the map. Numbers: analysis/xlg/tracks.js through engineApi.xlgTracks (Rust when loaded).
+// XLG-232 add-in host: props.cmd 'map' (board 16) shows the map only, 'linear' (board 17) the time-location chart with its SIMOPS windows; none shows both.
 import React from 'react';
 import { vesselTracks } from '../../analysis/xlg/tracks.js';
+import { simopsWindows } from '../../analysis/xlg/vesselUse.js';
 import { engineApi } from '../../engine/engineApi.js';
 import { tracksInput, projector, chainX } from '../logic/xlgMap.js';
 import { useAppRev, Sec, Kpi } from './c04kit.jsx';
+import { addStrings } from '../../i18n/index.js';
+import xlgvessel from '../../i18n/ws/xlgvessel.js';
+addStrings(xlgvessel);
 
 const MW = 520, MH = 380, CW = 520, ROW = 6, NONE = [];
 
-export default function F117Window({ api }) {
+export default function F117Window({ api, props }) {
   useAppRev(api);
   const t = api.t, pf = api.prefs('F117');
   const [opt, setOpt] = React.useState(() => ({ speedKn: pf.get('speed', 8), zone: pf.get('zone', 47), south: pf.get('south', false) }));
   const [day, setDay] = React.useState(0);
+  const view = props && props.cmd, showMap = view !== 'linear', showChart = view !== 'map';
   const set = (k, v, pk) => { pf.set(pk, v); setOpt(o => ({ ...o, [k]: v })); };
   const project = api.project(), cpm = api.cpm(), coords = (project && project.fieldCoords) || NONE;
   const res = React.useMemo(() => {
@@ -64,7 +70,7 @@ export default function F117Window({ api }) {
               <input type="range" min="0" max={Math.max(0, nDays - 1)} value={d} onChange={e => setDay(+e.target.value)} data-testid="f117-day" style={{ width: '100%' }} /></label>
             <button type="button" className="c4-btn" aria-label={t('ws.xlgmap.next')} title={t('ws.xlgmap.next')} disabled={d >= nDays - 1} onClick={() => setDay(Math.min(nDays - 1, d + 1))} data-testid="f117-next">{'>'}</button>
           </div>
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+          {showMap ? <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-start' }}>
             <Sec title={t('ws.xlgmap.map')} testid="f117-map">
               <svg viewBox={`0 0 ${MW} ${MH}`} width={MW} height={MH} role="img" aria-label={t('ws.xlgmap.map_aria', { d: date(d), n: res.platforms.length })} style={{ background: '#EAF2F8', maxWidth: '100%' }}>
                 {vs.flatMap(v => v.transits.map((x, i) => { const [ax, ay] = at(byCode.get(x.from).lat, byCode.get(x.from).lon), [bx, by] = at(byCode.get(x.to).lat, byCode.get(x.to).lon); return <line key={v.id + i} x1={ax} y1={ay} x2={bx} y2={by} stroke={color.get(v.id)} strokeOpacity="0.25" strokeDasharray="4 3" />; }))}
@@ -82,8 +88,8 @@ export default function F117Window({ api }) {
               <div className="c4-note"><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" {...ring({ kind: 'standby' })} strokeWidth="2" /></svg> {t('ws.xlgmap.standby')}: {t('ws.xlgmap.standby_sub')}</div>
               <div className="c4-note" data-testid="f117-idle-rule">{t('ws.xlgmap.idle_rule')}</div>
             </Sec>
-          </div>
-          <Sec title={t('ws.xlgmap.chart')} testid="f117-chart">
+          </div> : null}
+          {showChart ? <Sec title={t('ws.xlgmap.chart')} testid="f117-chart">
             <svg viewBox={`0 0 ${CW} ${nDays * ROW + 40}`} width={CW} height={nDays * ROW + 40} role="img" aria-label={t('ws.xlgmap.chart_aria')} style={{ maxWidth: '100%' }}>
               <g transform="translate(0,30)">
                 {res.chain.map(c => { const x = chainX({ state: 'work', at: c.code, lat: 0 }, res.chain, byCode, CW); return (
@@ -93,7 +99,11 @@ export default function F117Window({ api }) {
                 {res.simops.map((s, i) => <circle key={i} cx={chainX({ state: 'work', at: s.platform, lat: 0 }, res.chain, byCode, CW)} cy={(s.day - d0) * ROW + ROW / 2} r="5" fill="none" {...ring(s)} strokeWidth="1.5" data-testid={s.kind === 'work' ? 'f117-chart-simops' : 'f117-chart-standby'}><title>{date(s.day - d0) + ' ' + s.platform + ': ' + who(s)}</title></circle>)}
               </g>
             </svg>
-          </Sec>
+          </Sec> : null}
+          {view === 'linear' ? <Sec title={t('ws.xlgvessel.simops_list')} testid="f117-windows">
+            <table className="c4-tbl"><thead><tr><th>#</th><th>{t('ws.xlgvessel.platform')}</th><th>{t('ws.xlgvessel.dates')}</th><th>{t('ws.xlgvessel.vessels')}</th></tr></thead>
+              <tbody>{simopsWindows(res.simops).map(w => <tr key={w.id}><td>{w.id}</td><td>{w.platform}</td><td>{date(w.from - d0)} - {date(w.to - d0)}</td><td>{who(w)}</td></tr>)}</tbody></table>
+          </Sec> : null}
         </>) : null}
       </div>
     </div>

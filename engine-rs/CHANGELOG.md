@@ -330,6 +330,11 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
   `exceptions` (skip or own gap) and reports `gap`, as `sequence.js` does (golden `xlg.json` gains 15 cases). `golden/xlg-book.json`
   (`app/scripts/golden-xlg-book.mjs`, the hand-computed cases of test-xlg-book.mjs, the synthetic vessel book, seed 2330): 283 cases
   (5 refusals). All equal. Refused where the JS goes on: a merge label, a name or the sheet that is not text in `writebackDiff`.
+- RS-XLG.25 (2026-10-24): modules `weather` = `analysis/xlg/weather.js` (`weatherDowntime`: workable / lost days per act, vessel-row
+  carry, moved finish) and `vessels` = `analysis/xlg/vesselUse.js` (`vesselUtilisation`, `simopsWindows`), plus `tracks::transit_leg` /
+  `distance_table` = `tracks.js` `transitLeg` / `distanceTable` (XLG-234, F155-F158). `golden/xlg-vessels.json`
+  (`app/scripts/golden-xlg-vessels.mjs`, synthetic PF-01.. codes only): 175 cases (hand-computed campaign, edges, 30 seeded synthetic
+  campaigns per function, seed 5150; 9 refusals). All equal.
 - RS-XLG.17 (2026-10-21): module `dsv_health` = `analysis/xlg/bookHealth.js` (`readTemplate`, `bookHealth`, `fixOps`, `decide`,
   `reportSheet`; reuses `dsv_log::day_check`, `dsv_revisions` sheet names and `dsv_registers::merge_variants`). 25 cases in
   `golden/xlg-dsv.json` (1 refusal): `readTemplate` on the full synthetic book once, the other cases on a slim copy (Logbook cut to

@@ -1253,6 +1253,69 @@ export const CATALOG = [
   "cluster": "xlg"
  },
  {
+  "id": "F152",
+  "name": "Scenarios from chat: chat what-ifs as scenarios, the scenarios in this book, compare and write selected",
+  "short": "Scenarios from chat",
+  "category": "compare",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "xlg"
+ },
+ {
+  "id": "F153",
+  "name": "Scenario compare: the open schedule and every scenario side by side, deltas against a pinned baseline, finish per platform",
+  "short": "Scenario compare",
+  "category": "compare",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "xlg"
+ },
+ {
+  "id": "F154",
+  "name": "Scenario book export: one sheet per scenario in one workbook, sheet structure, download",
+  "short": "Scenario book",
+  "category": "compare",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "xlg"
+ },
+ {
+  "id": "F155",
+  "name": "Weather windows and downtime: fixed share per vessel or sea-state limits against an Hs series, days lost, moved finish",
+  "short": "Weather windows",
+  "category": "resources",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "xlg"
+ },
+ {
+  "id": "F156",
+  "name": "Vessel utilisation: days on hire per state and period, cost at the day rate",
+  "short": "Vessel utilisation",
+  "category": "resources",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "xlg"
+ },
+ {
+  "id": "F157",
+  "name": "SIMOPS board: windows with two vessels at one platform, status, permit, 500 m zone rule, checklist",
+  "short": "SIMOPS board",
+  "category": "resources",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "xlg"
+ },
+ {
+  "id": "F158",
+  "name": "Transit calculator: one leg between two platforms, distance table, speed, weather allowance, ETA, transit bar",
+  "short": "Transit calculator",
+  "category": "resources",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "xlg"
+ },
+ {
   "id": "U01",
   "name": "Project Window: every feature in one categorised launcher",
   "short": "Project Window",

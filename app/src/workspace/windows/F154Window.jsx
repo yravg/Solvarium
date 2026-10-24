@@ -1,0 +1,53 @@
+// F154 Scenario book export (XLG-234, board 14, a dialog in the add-in): the workbook with one sheet per scenario that the chat exports
+// (logic/chatWire.js chatBook: with a linked vessel workbook each scenario is a Gantt copy in its format plus its own milestone sheet, the table
+// sheets after them). Shows the sheet structure in tab order, per scenario its finish against the open schedule and the milestone formulas
+// computed, the file size, and Download. The open workbook is never changed. Without scenarios it says how to make one.
+import React from 'react';
+import { listWorkbookSheets } from '../../io/xlsxGantt.js';
+import { finishDayOf } from '../../util/finishDay.js';
+import { useAppRev, Sec, Btn, downloadBytes, signed } from './c08kit.jsx';
+import { addStrings } from '../../i18n/index.js';
+import strings from '../../i18n/ws/xlgvessel.js';
+addStrings(strings);
+
+export default function F154Window({ api }) {
+  const t = api.t, app = api.app, rev = useAppRev(api);
+  const [book, setBook] = React.useState(null);
+  React.useEffect(() => {
+    let live = true; setBook(null);
+    const report = {};
+    import('../logic/chatWire.js').then(m => m.chatBook(app, report)).then(b => {
+      if (!live) return;
+      setBook(b.error ? { error: t(b.error) } : { ...b, report, sheets: listWorkbookSheets(b.out.buf) });
+    }).catch(e => { if (live) setBook({ error: e.message || String(e) }); });
+    return () => { live = false; };
+  }, [rev]); // eslint-disable-line react-hooks/exhaustive-deps
+  const wrap = (body) => <div className="c4" data-testid="f154" data-help="F154"><div className="c4-head"><span className="c4-title">{t('ws.xlgvessel.book_title')}</span></div><div className="c4-body">{body}</div></div>;
+  if (!book) return wrap(<div className="c4-note" role="status" data-testid="f154-busy">{t('ws.xlgvessel.book_busy')}</div>);
+  if (book.error) return wrap(<>
+    <div className="c4-note" role="status" data-testid="f154-none">{book.error}</div>
+    <div className="c4-row"><Btn onClick={() => api.open('F152', { cmd: 'chat' })} data-testid="f154-chat">{t('ws.xlgvessel.new_chat')}</Btn><Btn onClick={() => api.open('F155', { cmd: 'weather' })} data-testid="f154-weather">{t('ws.xlgvessel.wx_title')}</Btn></div></>);
+  const { out, entries, sheets, report, plan } = book, base = entries[0].res.makespan, sc = report.scenarios || [];
+  const dt = (f) => (app.fmtDate ? app.fmtDate(finishDayOf(f)) : 'd' + f), ext = out.template ? 'xlsm' : 'xlsx';
+  const name = (app.exportBase ? app.exportBase() : 'schedule') + '-scenarios.' + ext;
+  const ntpOf = (i) => { const s = sc[i - 1]; return s ? s.ntp.reduce((n, x) => n + (x.computed || []).length, 0) : null; };
+  return wrap(<>
+    <p className="c4-note">{t('ws.xlgvessel.book_lead', { plan })}</p>
+    <Sec title={t('ws.xlgvessel.sheets')} testid="f154-sheets">
+      <ol style={{ margin: 0, paddingLeft: 20 }}>{sheets.map(s => <li key={s.name} data-testid="f154-sheet">{s.name}{s.hidden ? ' (' + t('ws.xlgvessel.hidden') + ')' : ''}</li>)}</ol>
+    </Sec>
+    <Sec title={t('ws.xlgvessel.per_scenario')} testid="f154-scenarios">
+      <div style={{ overflowX: 'auto' }}>
+        <table className="c4-tbl"><thead><tr><th>{t('ws.xlgvessel.scenario')}</th><th>{t('ws.xlgvessel.finish')}</th><th>{t('ws.xlgvessel.vs_open')}</th>{out.template ? <th>{t('ws.xlgvessel.ntp_computed')}</th> : null}</tr></thead>
+          <tbody>{entries.map((e, i) => <tr key={e.id || i} data-testid="f154-row"><td>{e.name}</td><td>{dt(e.res.makespan)}</td><td>{i ? signed(e.res.makespan - base) + ' d' : '-'}</td>{out.template ? <td>{i ? ntpOf(i) : '-'}</td> : null}</tr>)}</tbody></table>
+      </div>
+    </Sec>
+    <div className="c4-note" data-testid="f154-file">{t('ws.xlgvessel.book_file', { name, n: sheets.length, kb: Math.round(out.buf.byteLength / 1024) })}</div>
+    <div className="c4-note">{t('ws.xlgvessel.book_rule')}</div>
+    <div className="c4-row" style={{ flexWrap: 'wrap' }}>
+      <Btn onClick={() => api.open('F153', { cmd: 'compare' })} data-testid="f154-compare">{t('ws.xlgvessel.compare_title')}</Btn>
+      <span className="c4-grow" />
+      <Btn kind="primary" onClick={() => downloadBytes(api, name, out.buf, out.template ? 'application/vnd.ms-excel.sheet.macroEnabled.12' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')} data-testid="f154-download">{t('ws.xlgvessel.download', { name })}</Btn>
+    </div>
+  </>);
+}
