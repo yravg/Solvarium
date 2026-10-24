@@ -1,0 +1,58 @@
+// PLG-003: turns installed extensions into runtime descriptors of the workspace registry. One window of a manifest = one descriptor
+// `x:<key>:<window>`; it shows in the palette (F28), the Project Window (U01) and the hotkey sheet through app.wsFeatures(), and opens the
+// sandboxed frame (workspace/windows/XFrameWindow.jsx). Pure apart from the registry module state.
+//
+//   descriptorsOf(record, { taken })  -> [descriptor]   taken = hotkeys already bound by built-in screens, canon form (an extension never steals one)
+//   activate(record, { taken })       -> [descriptor]   registers them (a disabled record registers nothing)
+//   deactivate(key)                   -> number         unregisters every window of that extension
+//   recordOf(key)                     -> the installed record behind the descriptors (the frame reads its files)
+import { registerRuntime, unregister, runtimeFeatures } from '../workspace/registry.js';
+import { canon } from '../workspace/logic/keys.js';
+
+export const runtimeId = (key, windowId) => 'x:' + key + ':' + windowId;
+const RECORDS = new Map();
+export const recordOf = (key) => RECORDS.get(key) || null;
+
+export function descriptorsOf(record, { taken = new Set() } = {}) {
+  const m = record.manifest, wins = m.windows || [];
+  return wins.map(w => {
+    const hk = ((w.placements || []).find(p => p.hotkey) || {}).hotkey || null;
+    return {
+      id: runtimeId(m.key, w.id),
+      name: w.name || (wins.length > 1 ? m.name + ': ' + w.id : m.name),
+      category: 'workspace',
+      keywords: [m.key, m.name, w.id, 'extension', ...((m.author && m.author.name) ? [m.author.name] : [])],
+      hotkey: hk && !taken.has(canon(hk)) ? hk : null,
+      size: w.size || { w: 760, h: 520 },
+      icon: w.icon || m.icon || null,
+      ext: { key: m.key, version: m.version, window: w.id, entry: w.entry, author: (m.author && m.author.name) || '', verified: !!(m.author && m.author.verified) },
+      load: () => import('../workspace/windows/XFrameWindow.jsx'),
+    };
+  });
+}
+
+export function activate(record, opts = {}) {
+  if (!record || !record.enabled) return [];
+  RECORDS.set(record.key, record);
+  return descriptorsOf(record, opts).map(registerRuntime);
+}
+
+export function deactivate(key) {
+  let n = 0;
+  for (const d of runtimeFeatures()) if (d.ext && d.ext.key === key && unregister(d.id)) n++;
+  RECORDS.delete(key);
+  return n;
+}
+
+// PRD 6.3: the frame's Content-Security-Policy, first in the document so it covers everything after it. No network, no forms, no plugins;
+// inline script and style only (libraries are inlined by the host, PLG-020). With sandbox="allow-scripts" and no allow-same-origin the frame
+// has an opaque origin: no cookies, no storage, no parent DOM.
+export const FRAME_CSP = "default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'";
+export const FRAME_SANDBOX = 'allow-scripts';
+/** The srcdoc of an extension window: the CSP meta, then the entry file of the package (its own doctype dropped). */
+export function frameDoc(record, entry) {
+  const b = record && record.files && record.files[entry];
+  if (!b) return null;
+  const html = (typeof b === 'string' ? b : new TextDecoder().decode(b)).replace(/^\uFEFF?\s*<!doctype[^>]*>/i, '');
+  return '<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="' + FRAME_CSP + '"><meta charset="utf-8"></head>' + html;
+}
