@@ -85,7 +85,10 @@ async function runOnce(ext, cmd, project, o) {
     out = { ok: out.ok, status: out.status, result: out.result, error: out.error };
   } else { // spider-script: the file through cmd.script, a dry run (PRD 6.4), behind the same guard
     const guard = guardHost(createHost(app, record, { confirm, prompt }), record, { app, by: 'planner', audit: () => {} });
-    const a = await guard.call({ v: 1, id: 1, method: 'cmd.script', args: [textOf(ext.files[cmd.file]) || '', { dryRun: true }] });
+    // a row-menu command (PLG-011) opens on an activity: <<ACT>> = the first activity with a duration of the fixture, as the row menu would pass it
+    const row = (cmd.placements || []).some(p => p.at === 'gantt.rowMenu') ? (app.project.activities.find(x => x.dur > 0) || {}).id : null;
+    const text = textOf(ext.files[cmd.file]) || '';
+    const a = await guard.call({ v: 1, id: 1, method: 'cmd.script', args: [row ? text.split('<<ACT>>').join(String(row)) : text, { dryRun: true }] });
     transcript.push(['cmd.script', [cmd.file], a.ok ? a.data : a.error]);
     out = { ok: a.ok && a.data.exit < 2, status: a.ok ? 'exit ' + a.data.exit : 'error', result: a.ok ? a.data : null, error: a.ok ? (a.data.exit < 2 ? null : 'the script stopped with exit ' + a.data.exit) : a.error.code + ': ' + a.error.message };
   }

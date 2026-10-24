@@ -111,6 +111,6 @@ const S = {
   'ws.plg.add_reports': ['{n} report layouts', '{n} tata letak laporan'],
   'ws.plg.add_scripts': ['{n} scripts', '{n} skrip'],
   'ws.plg.add_other': ['{n} {kind}', '{n} {kind}'],
-  'ws.plg.cmd_js': ['This is a JavaScript command. JavaScript commands run in the extension worker, which arrives with PLG-021.', 'Ini perintah JavaScript. Perintah JavaScript berjalan di worker ekstensi, yang hadir bersama PLG-021.'],
+  'ws.plg.cmd_js': ['This is a JavaScript command. It runs in the extension worker, not in this window.', 'Ini perintah JavaScript. Perintah ini berjalan di worker ekstensi, bukan di jendela ini.'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };

@@ -10,6 +10,7 @@ import { commandDescriptors, placedAt, placementLabel, activateCommands, deactiv
 import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.js';
 import { dryRun, accept, diffProject } from '../src/plugins/cmdRun.js';
 import { runtimeFeatures } from '../src/workspace/registry.js';
+import { descriptorsOf } from '../src/plugins/runtime.js';
 import { makeApi } from '../src/workspace/api.js';
 import { setRole } from '../src/projects/role.js';
 
@@ -130,6 +131,13 @@ const r = dryRun({ E, project: P, startDate: '2024-07-15', record, command: 'sli
   await reg.setEnabled(MANIFEST.key, true); await tick(); ok(has() === 3, 'enable brings them back');
   await reg.uninstall(MANIFEST.key); await tick(); ok(has() === 0 && !cmdRecordOf(MANIFEST.key), 'uninstall drops them and the record');
   boot.off();
+}
+
+{ // a JS command (PLG-021, runtime.js) carries its placements, so the ribbon group and the row menu show it next to the Spider-script ones
+  const rec = { key: 'acme.js', manifest: { key: 'acme.js', name: 'Acme JS', version: '1.0.0', commands: [{ id: 'tidy', kind: 'js', file: 'tidy.js', placements: [{ at: 'palette' }, { at: 'ribbon.group', tab: 'schedule', label: 'Tidy' }, { at: 'gantt.rowMenu' }] }] } };
+  const d = descriptorsOf(rec), act = { id: 'a1', dur: 3 };
+  ok(placedAt(d, 'ribbon.group', { gid: 'schedule' }).map(f => f.id).join() === 'x:acme.js:tidy' && placementLabel(d.find(f => f.id === 'x:acme.js:tidy'), 'ribbon.group') === 'Tidy', 'a JS command placed on the Schedule ribbon group shows there, with its label');
+  ok(placedAt(d, 'ribbon.group', { gid: 'resources' }).length === 0 && placedAt(d, 'gantt.rowMenu', { activity: act }).length === 1, 'and only there, and on the activity row menu');
 }
 
 console.log(fail ? 'FAIL ' + fail + ' of ' + (pass + fail) : 'ok ' + pass + ' pass, 0 fail');
