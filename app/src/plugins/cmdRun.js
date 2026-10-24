@@ -1,0 +1,46 @@
+// PLG-011: the run of an extension command (plugins/commands.js): a dry run of its Spider script on a copy of the schedule (the F71 runner,
+// workspace/logic/cmdSession.js), the proposal (what changes, before -> after, the project duration), and Accept = one api.commit = one undo step.
+//
+//   dryRun({ E, project, startDate, role, record, command, args }) -> { ok, exit, log, after, changes, finish, error? }   nothing is written
+//   diffProject(before, after)                 -> [{ id, name, what, from, to }]   the proposal rows
+//   accept(api, proposal, label)               -> { ok, error? }   one api.commit; a viewer and an archived project are refused by api.commit
+import { createSession, memFs } from '../workspace/logic/cmdSession.js';
+
+const dec = (b) => (typeof b === 'string' ? b : new TextDecoder().decode(b));
+const ACT_FIELDS = [['dur', 'duration'], ['name', 'name'], ['wbs', 'wbs'], ['cal', 'calendar'], ['constraint', 'constraint'], ['pct', 'progress']];
+const txt = (v) => (v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v));
+export function diffProject(before, after) {
+  const rows = [], was = new Map(before.activities.map(a => [a.id, a])), now = new Map(after.activities.map(a => [a.id, a]));
+  for (const a of after.activities) {
+    const b = was.get(a.id);
+    if (!b) { rows.push({ id: a.id, name: a.name || '', what: 'added', from: '', to: (a.dur || 0) + ' d' }); continue; }
+    for (const [k, label] of ACT_FIELDS) if (txt(a[k]) !== txt(b[k])) rows.push({ id: a.id, name: a.name || '', what: label, from: txt(b[k]), to: txt(a[k]) });
+    const lk = (p) => p.id + ' ' + (p.type || 'FS') + (p.lag ? ' ' + (p.lag > 0 ? '+' : '') + p.lag : '');
+    const bp = (b.preds || []).map(lk).join(', '), ap = (a.preds || []).map(lk).join(', ');
+    if (bp !== ap) rows.push({ id: a.id, name: a.name || '', what: 'predecessors', from: bp, to: ap });
+    if (txt(a.req) !== txt(b.req)) rows.push({ id: a.id, name: a.name || '', what: 'resources', from: txt(b.req), to: txt(a.req) });
+  }
+  for (const b of before.activities) if (!now.has(b.id)) rows.push({ id: b.id, name: b.name || '', what: 'removed', from: (b.dur || 0) + ' d', to: '' });
+  return rows;
+}
+
+export function dryRun({ E, project, startDate, role = 'planner', record, command, args = {} }) {
+  const m = record.manifest, c = (m.commands || []).find(x => x.id === command);
+  if (!c) return { ok: false, error: 'no command ' + command };
+  if (c.kind !== 'spider-script') return { ok: false, error: 'js' }; // JS commands run in the skill worker (PLG-021)
+  const b = record.files && record.files[c.file];
+  if (!b) return { ok: false, error: 'the script ' + c.file + ' is not in the package' };
+  if (!project) return { ok: false, error: 'no project is open' };
+  const macros = {}; // <<ACT>> = the activity the command was opened on (row menu), <<ACTNAME>> its name
+  if (args.activity) { macros.ACT = String(args.activity); const a = project.activities.find(x => x.id === args.activity); macros.ACTNAME = a ? a.name || '' : ''; }
+  const sess = createSession({ E, project, startDate, fs: memFs(), user: 'x:' + m.key + '@' + m.version, role, dryRun: true, macros });
+  const r = sess.run(dec(b), { file: c.file });
+  const after = sess.project(), changes = after ? diffProject(project, after) : [];
+  const fin = (p) => { try { const s = E.solveCPM(p); return s && s.ok !== false ? s.makespanWd ?? s.makespan : null; } catch { return null; } };
+  return { ok: r.exit < 2, exit: r.exit, log: r.log, after: changes.length ? after : null, changes, finish: changes.length ? { before: fin(project), after: fin(after) } : null };
+}
+
+export function accept(api, proposal, label) {
+  if (!proposal || !proposal.after) return { ok: false, error: 'nothing to accept' };
+  return api.commit(proposal.after, label) || { ok: false, error: 'the change was refused' };
+}

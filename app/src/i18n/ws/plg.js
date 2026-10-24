@@ -37,5 +37,24 @@ const S = {
   'ws.plg.download_confirm': ['{ext} wants to save the file "{name}" on your computer. Save it?', '{ext} ingin menyimpan berkas "{name}" di komputer Anda. Simpan?'],
   // JS commands (plugins/jsCommand.js)
   'ws.plg.cmd_failed': ['{name}: {error}', '{name}: {error}'],
+  // the extension command window (workspace/windows/XCommandWindow.jsx, PLG-011)
+  'ws.plg.cmd_by': ['Extension command by {author}, version {version}', 'Perintah ekstensi dari {author}, versi {version}'],
+  'ws.plg.cmd_on': ['Runs on', 'Dijalankan pada'],
+  'ws.plg.cmd_whole': ['The whole schedule', 'Seluruh jadwal'],
+  'ws.plg.cmd_run': ['Run as a dry run', 'Jalankan sebagai uji coba'],
+  'ws.plg.cmd_dry': ['A dry run changes a copy. Nothing changes until you accept.', 'Uji coba mengubah salinan. Tidak ada yang berubah sampai Anda menerima.'],
+  'ws.plg.cmd_prop': ['Proposal: {n} changes', 'Usulan: {n} perubahan'],
+  'ws.plg.cmd_act': ['Activity', 'Aktivitas'],
+  'ws.plg.cmd_what': ['Change', 'Perubahan'],
+  'ws.plg.cmd_before': ['Before', 'Sebelum'],
+  'ws.plg.cmd_after': ['After', 'Sesudah'],
+  'ws.plg.cmd_finish': ['Project duration: {before} wd before, {after} wd after.', 'Durasi proyek: {before} hk sebelum, {after} hk sesudah.'],
+  'ws.plg.cmd_accept': ['Accept', 'Terima'],
+  'ws.plg.cmd_discard': ['Discard', 'Buang'],
+  'ws.plg.cmd_none': ['The script ran and changes nothing.', 'Skrip berjalan dan tidak mengubah apa pun.'],
+  'ws.plg.cmd_log': ['Script log', 'Log skrip'],
+  'ws.plg.cmd_done': ['{name} accepted. Undo takes it back.', '{name} diterima. Urungkan mengembalikannya.'],
+  'ws.plg.cmd_refused': ['The change was refused.', 'Perubahan ditolak.'],
+  'ws.plg.cmd_js': ['This is a JavaScript command. JavaScript commands run in the extension worker, which arrives with PLG-021.', 'Ini perintah JavaScript. Perintah JavaScript berjalan di worker ekstensi, yang hadir bersama PLG-021.'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };

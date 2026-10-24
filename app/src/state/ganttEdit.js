@@ -4,6 +4,8 @@
 import { tr } from '../i18n/index.js';
 import { getRole } from '../projects/role.js';
 import { FIELD_LABEL } from '../analysis/gantt/colors.js';
+import { runtimeFeatures } from '../workspace/registry.js';
+import { placedAt, placementLabel } from '../plugins/commands.js';
 import { planMove, planDuration, planLink, planCreate, planNewAfter, planDelete, planUnlink, planSetNet, impact, drivingPredOf, menuModel, canEditBar, linkTypeFor, cellKeyOf } from '../workspace/logic/ganttEdit.js';
 
 // the row, column and area commands (paste, fill, clear, filter, phases ...) sit on the bulk-editing, table and structure logic: loaded the first time a menu command runs
@@ -130,7 +132,9 @@ export const ganttEditActions = {
       menuFor: (kind, o = {}) => {
         const a = o.id ? byId.get(o.id) : null;
         const succs = a ? p.activities.filter(x => (x.preds || []).some(l => l.id === a.id)) : [];
-        return menuModel(kind, { role, canProps: true, hasSel: !!(o.id || this.state.selection), hasPredLinks: !!(a && (a.preds || []).length), hasSuccLinks: succs.length > 0, columnKey: o.columnKey, hideable: o.hideable, cellKey: o.cellKey, hasClip: !!this._gtClipRows });
+        const items = menuModel(kind, { role, canProps: true, hasSel: !!(o.id || this.state.selection), hasPredLinks: !!(a && (a.preds || []).length), hasSuccLinks: succs.length > 0, columnKey: o.columnKey, hideable: o.hideable, cellKey: o.cellKey, hasClip: !!this._gtClipRows });
+        const ext = kind === 'row' && a ? placedAt(runtimeFeatures(), 'gantt.rowMenu', { activity: a }) : []; // PLG-011: extension commands on the activity row menu
+        return ext.length ? [...items, { sep: true }, ...ext.map(x => ({ id: 'ext:' + x.id, label: placementLabel(x, 'gantt.rowMenu'), ext: x.id }))] : items;
       },
       linksOf: (id) => {
         const a = byId.get(id); if (!a) return { preds: [], succs: [] };

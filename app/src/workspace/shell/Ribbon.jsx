@@ -27,12 +27,16 @@ import { reportsGroup } from '../logic/reportsMenu.js';
 import ContextMenu from '../quick/ContextMenu.jsx';
 import { getQuick } from '../logic/quick.js';
 import { ProfileChip } from '../../views/SpiderBits.jsx';
+import { runtimeFeatures } from '../registry.js';
+import { placedAt, placementLabel } from '../../plugins/commands.js';
 
 // The open group, the ribbon context and the toolbars the ribbon shows: with Maintain (default in Ribbon mode) the toolbars of every group, as Primavera P6.
 export function ribbonBars(app, m, tabs, rp) {
   const gid = ribbonGroup(app), base = m.ctx || { t: tr, features: new Map(), nameOf: (id) => id, role: app.wsRole ? app.wsRole() : 'planner' };
   const ctx = { ...base, tab: app.state.tab, sub: app.state.sub, acrView: (((app.state.an || {}).risk || {}).acumen || {}).view || 'exposure' };
-  const mt = maintainOn(rp), bars = [...toolbarBars(gid, ctx, tabs, mt), ...styleBars(gid, ctx, tabs, mt)].map(b => ({ ...b, style: styleOf(b) }));
+  const xs = placedAt(runtimeFeatures(), 'ribbon.group', { gid }); // PLG-011: the commands of installed extensions placed on this ribbon group
+  const xbar = xs.length ? [{ id: 'x:' + gid, gid, c: { id: 'ext', label: tr('ws.rb.c_ext'), items: xs.map(f => ({ key: 'f:' + f.id, label: placementLabel(f, 'ribbon.group'), icon: 'fx', tip: f.name, act: { do: 'open', id: f.id }, testid: 'rb-x-' + f.id })) } }] : [];
+  const mt = maintainOn(rp), bars = [...toolbarBars(gid, ctx, tabs, mt), ...styleBars(gid, ctx, tabs, mt), ...xbar].map(b => ({ ...b, style: styleOf(b) }));
   return { gid, ctx, bars };
 }
 
