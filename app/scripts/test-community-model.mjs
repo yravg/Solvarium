@@ -1,15 +1,18 @@
 // COM-002 / COM-004 / COM-006: the pure side of the Community screens (src/community/): channels, the row model of a channel page, filters and status
 // tab counts, relative age, the state a link carries, replies and answers, the repro pack preview of the composer, Ask the community drafts, the REST
-// client (server mode on a fake of the contract, offline cache + local drafts) and the install seam of installable posts.
+// client (server mode against the real server/community.mjs routes on SQLite, offline cache + local drafts) and the install seam of installable posts.
 //   node scripts/test-community-model.mjs
-import { GROUPS, CHANNEL_IDS, postableChannels, isChannel, TABS, STATUSES, defaultType, ck } from '../src/community/channels.js';
-import { relAge, initials, encodeState, decodeState, filterPosts, tabCounts, rowOf, statusOf, canAnswer, threadOf, relatedOf, maybeAnswered, threadForListing, sandboxResult } from '../src/community/model.js';
-import { scopeIds, packPreview, leaksNames, resultHash, packSummary, estimateKb } from '../src/community/packView.js';
+import { GROUPS, CHANNEL_IDS, WIRE, postableChannels, isChannel, TABS, STATUSES, defaultType, ck } from '../src/community/channels.js';
+import { relAge, initials, encodeState, decodeState, filterPosts, tabCounts, rowOf, statusOf, canAnswer, threadOf, relatedOf, maybeAnswered, threadForListing, sandboxResult, packCard } from '../src/community/model.js';
+import { buildReproPack, leaks } from '../src/community/repro.js';
+import { buildConstruction } from '../src/engine/engine.js';
+import { writeSolx } from '../src/plugins/solx.js';
+import { GROUPS as SERVER_GROUPS } from '../../server/community.mjs';
 import { ASK_SOURCES, askDraft } from '../src/community/ask.js';
-import { createClient, OFFLINE } from '../src/community/client.js';
-import { seedPosts, seedComments, SEED_ME } from '../src/community/seed.js';
+import { createClient, OFFLINE, htmlText, textHtml } from '../src/community/client.js';
+import { seedPosts, seedComments } from '../src/community/seed.js';
 import { setInstaller, installAttachment, attachmentSummary, setSandboxOpener, openSandbox } from '../src/community/install.js';
-import { fakeCommunity } from './lib-community-fake.mjs';
+import { communityServer } from './lib-community-server.mjs';
 import com from '../src/i18n/ws/com.js';
 import comshell from '../src/i18n/ws/comshell.js';
 import { readFileSync } from 'node:fs';
@@ -32,6 +35,8 @@ const ago = (min) => new Date(NOW - min * 60000).toISOString();
   ok(isChannel('cpm-qa') && !isChannel('nope'), 'isChannel');
   eq(defaultType('bug-reports'), 'bug', 'a post in Bug reports starts as a bug report');
   for (const id of CHANNEL_IDS.map(ck)) ok(com.en['ws.com.ch_' + id] && com.id['ws.com.ch_' + id] && com.en['ws.com.chd_' + id] && com.id['ws.com.chd_' + id], 'channel ' + id + ' has a name and description in en + id');
+  eq(Object.values(WIRE).sort(), SERVER_GROUPS.flatMap(g => g.channels.map(c => c.id)).sort(), 'every server channel has one screen channel (WIRE)');
+  eq(Object.keys(WIRE).sort(), CHANNEL_IDS.filter(c => c !== 'all').sort(), 'and every screen channel one server channel');
   for (const s of STATUSES) ok(com.en['ws.com.st_' + s] && com.id['ws.com.st_' + s], 'status ' + s + ' has a label');
 }
 
@@ -112,33 +117,20 @@ const POSTS = seedPosts(NOW);
   eq(sandboxResult({ hash: 'aaaa' }, { hash: 'bbbb' }).same, false, 'a different hash is said');
 }
 
-// ---------- repro pack preview (composer) ----------
-const PROJ = {
-  activities: [
-    { id: 'A1', name: 'Mobilise crane', dur: 3, preds: [], cal: 'c5' },
-    { id: 'A2', name: 'Pour slab Level 2', dur: 5, preds: [{ id: 'A1', type: 'FS', lag: 0 }], cal: 'c5' },
-    { id: 'A3', name: 'Paint lobby', dur: 2, preds: [{ id: 'A1', type: 'SS', lag: 1 }], cal: 'c7' },
-    { id: 'M4', name: 'Handover', dur: 0, preds: [{ id: 'A2', type: 'FS', lag: 0 }, { id: 'A3', type: 'FS', lag: 0 }], cal: 'c5' },
-  ],
-};
-const CPM = { ok: true, ES: { A1: 0, A2: 3, A3: 1, M4: 8 }, EF: { A1: 3, A2: 8, A3: 3, M4: 8 }, TF: { A1: 0, A2: 0, A3: 5, M4: 0 }, critical: new Set(['A1', 'A2', 'M4']) };
+// ---------- repro packs on screen (community/repro.js packs) and the text of a post ----------
+const PROJ = buildConstruction();
 {
-  const s = scopeIds(PROJ, CPM, ['A3']);
-  eq([s.path, s.sel, s.all.length], [['A1', 'A2', 'M4'], ['A3'], 4], 'scopes: driving path, selection, whole project');
-  eq(scopeIds(PROJ, { TF: { A1: 2, A2: 1, A3: 1, M4: 1 } }, []).path, ['A2', 'A3', 'M4'], 'no critical set: the least float is the driving path');
-  const anon = packPreview(PROJ, s.all, { names: true }, CPM);
-  eq(anon[1], 'A2  Activity 2  5 d  FS A1  TF 0 d', 'names replaced: A2 Activity 2');
-  eq(anon[3], 'M4  Milestone 4  0 d  FS A2  TF 0 d', 'a milestone reads Milestone n');
-  ok(!leaksNames(anon, PROJ), 'the anonymised preview carries no original name');
-  const real = packPreview(PROJ, s.all, { names: false }, CPM);
-  ok(real[1].includes('Pour slab Level 2') && leaksNames(real, PROJ), 'real names are seen by the check');
-  eq(packPreview(PROJ, ['A2'], { names: true }, CPM), ['A2  Activity 2  5 d  FS A1  TF 0 d'], 'a link to an activity outside the scope keeps its neutral label');
-  const h1 = resultHash(CPM, s.all), h2 = resultHash({ ...CPM, EF: { ...CPM.EF, A3: 4 } }, s.all);
-  ok(/^[0-9a-f]{4} [0-9a-f]{4} [0-9a-f]{4}$/.test(h1) && h1 !== h2 && h1 === resultHash(CPM, s.all), 'result hash: 12 hex, deterministic, moves with a date');
-  ok(estimateKb(42, { cal: true }) > estimateKb(42, {}) && estimateKb(42, { res: true }) > estimateKb(42, {}), 'size grows with calendars and resources');
-  const sum = packSummary(PROJ, CPM, s.path, { names: true, cal: true }, { profile: 'day', engine: 'js', dataDate: '2026-10-20', scope: 'path' });
-  eq([sum.activities, sum.links, sum.calendars, sum.profile, sum.hash === resultHash(CPM, s.path)], [3, 2, 1, 'day', true], 'the pack summary: counts inside the scope, profile, hash');
-  ok(!JSON.stringify(sum).includes('Pour slab'), 'the summary sent with names replaced has no original name');
+  const pack = buildReproPack(PROJ, { scope: 'driving' }), card = packCard(pack);
+  eq([card.activities, card.hash, card.full === pack, card.options.names], [pack.counts.activities, pack.resultHash, true, true], 'the card of a pack: counts, the result hash, the full pack for the sandbox');
+  ok(card.lines.length === 4 && card.lines.every(l => /^A\d+  \d+ d/.test(l)), 'the first rows read A<n> and a duration: ' + card.lines[1]);
+  eq(leaks(pack, PROJ), [], 'the anonymised pack leaks no name');
+  const real = buildReproPack(PROJ, { scope: 'driving', anonymise: false });
+  ok(leaks(real, PROJ).length > 0 && packCard(real).options.names === false, 'names off: the leak check sees them and the card says real names');
+  const opened = await openSandbox({}, card);
+  ok(opened && sandboxResult(card, opened).same, 'Open in my sandbox solves the posted pack in this tab and gets the poster\'s hash');
+  eq(await openSandbox({}, { hash: card.hash }), null, 'a pack card without the full pack (list, cache, seed) cannot open a sandbox');
+  eq(htmlText('<p>a &amp; b &lt;i&gt;</p><p>c<br>d</p><ul><li>e</li></ul>'), 'a & b <i>\n\nc\nd\n\n- e', 'the server\'s HTML reads as text');
+  eq(htmlText(textHtml('x <script>y</script>\n\nz & "q"\nr')), 'x <script>y</script>\n\nz & "q"\nr', 'text survives the round trip as text');
 }
 
 // ---------- Ask the community (COM-004) ----------
@@ -168,39 +160,75 @@ const CPM = { ok: true, ES: { A1: 0, A2: 3, A3: 1, M4: 8 }, EF: { A1: 3, A2: 8, 
   ok(/openFeature\('F176', \{ ask: \{ from, info/.test(ab) && !!comshell.en['ws.com.ask'] && !!comshell.id['ws.com.ask'], 'the button opens the composer with { ask } and is labelled in en + id');
 }
 
-// ---------- client: server mode on a fake of the contract ----------
+// ---------- client: server mode against the real routes (server/community.mjs on SQLite, seeded through its API) ----------
 {
-  const fake = fakeCommunity({ now: () => NOW });
+  const srv = await communityServer({ base: NOW });
+  const as = (who) => (u, init = {}) => fetch(srv.url + u, { ...init, headers: { ...(init.headers || {}), authorization: 'Bearer ' + srv.sessions[who] } });
   const shared = memStore();
-  const c = createClient({ fetch: fake.fetch, storage: shared, now: () => NOW });
-  eq(await c.connect(), 'server', 'a JSON /me answer = server mode');
-  eq(c.me().id, SEED_ME.id, 'me');
-  const list = await c.list({ ch: 'cpm-qa', tab: 'all', q: '' });
-  eq([list.posts.length, list.counts.all], [5, 5], 'list a channel with its counts');
-  const one = await c.get('p1');
-  ok(one.post.id === 'p1' && one.comments.length === 3, 'one post with its replies');
-  const f = await c.follow('channel:cpm-qa', true);
-  ok(f.on === true && (await c.channels()).find(x => x.id === 'cpm-qa').following, 'Follow a channel');
-  const r = await c.react('p1', { kind: 'same', on: true });
-  eq([r.count, r.mine], [one.post.same + 1, true], 'I see this too counts me');
-  const rep = await c.reply('p1', { body: 'Same here on the day grid.', parentId: 'c1' });
-  ok(rep.comment.parentId === 'c1' && (await c.get('p1')).comments.length === 4, 'a reply to a reply');
-  const ans = await c.answer('p1', 'c1');
-  eq(ans.post.answerId, 'c1', 'the poster marks an answer');
-  const np = await c.post({ channel: 'cpm-qa', type: 'calc', title: 'SF link and free float', body: 'Why is free float negative?', visibility: 'community', repro: { activities: 3 } });
-  ok(np.post.id && np.post.author.id === SEED_ME.id && (await c.list({ ch: 'cpm-qa' })).posts[0].id === np.post.id, 'a new post lists first');
+  const c = createClient({ fetch: as('u-rd'), storage: shared, now: () => NOW });
+  eq(await c.connect(), 'server', 'the real /me answer = server mode');
+  eq([c.me().id != null, c.me().name, c.me().staff], [true, 'R. Dewi', false], 'me: the reader from /me');
+  const chans = await c.channels();
+  ok(CHANNEL_IDS.filter(x => x !== 'all').every(id => chans.some(ch => ch.id === id)) && chans.every(ch => isChannel(ch.id)), 'every server channel maps to a screen channel and back');
+  const want = seedPosts(NOW).filter(p => p.channel === 'cpm-qa' && !p.hidden).length, list = await c.list({ ch: 'cpm-qa' });
+  eq([list.posts.length, list.counts.all], [want, want], 'list a channel with its counts');
+  ok(list.posts.every(p => p.channel === 'cpm-qa' && typeof p.id === 'string'), 'posts come back in the screens\' channel ids, ids as strings');
+  const fr = await c.list({ ch: 'feature-requests', tab: 'planned' });
+  ok(fr.posts.length === 1 && fr.posts[0].status === 'planned' && fr.counts.planned === 1 && fr.counts.in_progress === 1, 'status tabs: slugs on screen, display names on the wire, a count per tab');
+  const p1 = srv.ids.p1, one = await c.get(p1);
+  ok(one.post.title.startsWith('Total float') && one.comments.length === 3 && one.post.repro && one.post.repro.hash === srv.pack.resultHash && one.post.repro.full, 'one post with its replies and its full repro pack');
+  ok(!/<p>/.test(one.post.body) && one.post.body.includes('Finish On or Before'), 'the sanitised HTML body reads as text');
+  ok(canAnswer(one.post, c.me()) && one.post.same === 3 && !one.post.mineSame && one.post.following, 'the poster may answer; three saw it too, not me; the poster follows own post');
+  await c.follow('channel:cpm-qa', true);
+  ok((await c.channels()).find(x => x.id === 'cpm-qa').following, 'Follow a channel');
+  await c.follow('post:' + p1, true);
+  ok((await c.get(p1)).post.following, 'Follow a post');
+  await c.follow('post:' + p1, false);
+  ok(!(await c.get(p1)).post.following, 'Unfollow a post');
+  const r = await c.react(p1, { kind: 'same', on: true });
+  eq([r.count, r.mine, (await c.get(p1)).post.mineSame], [4, true, true], 'I see this too counts me');
+  const h = await c.react(p1, { kind: 'helpful', on: true, commentId: srv.ids.c2 });
+  ok(h.mine && (await c.get(p1)).comments.find(x => x.id === srv.ids.c2).mineHelpful, 'Helpful on a reply');
+  const text = 'Same here on the day grid.\n\nSecond line & <b>more</b>';
+  const rep = await c.reply(p1, { body: text, parentId: srv.ids.c1 }), after = await c.get(p1);
+  ok(rep.comment.parentId === srv.ids.c1 && after.comments.length === 4 && after.comments.at(-1).body === text, 'a reply to a reply; the text round-trips as text');
+  const ans = await c.answer(p1, srv.ids.c1);
+  eq([ans.post.answerId, statusOf(ans.post)], [srv.ids.c1, 'answered'], 'the poster marks an answer');
+  const np = await c.post({ channel: 'cpm-qa', type: 'calc', title: 'SF link and free float', body: 'Why is free float negative?', visibility: 'community', repro: srv.pack, footer: 'App 2026.10 · engine js' });
+  const npFull = await c.get(np.post.id);
+  ok(np.post.author.id === c.me().id && npFull.post.repro.hash === srv.pack.resultHash && /App 2026\.10/.test(npFull.post.body), 'a calculation question goes with its pack and the calc stamp line');
+  ok((await c.list({ ch: 'cpm-qa' })).posts[0].id === np.post.id, 'a new post lists first');
+  const noPack = await c.post({ channel: 'cpm-qa', type: 'calc', title: 'No pack here', body: 'x' }).then(() => null, e => e);
+  eq(noPack && noPack.code, 'VALIDATION', 'the server refuses a calculation question without a pack');
+  const lt = await c.post({ channel: 'showcase', type: 'discussion', title: 'Listing thread', body: 'Questions here.', listing: 'acme.other' });
+  const byL = (await c.list({ listing: 'acme.other' })).posts;
+  ok(byL.length === 1 && threadForListing(byL, 'acme.other').id === lt.post.id && lt.post.channel === 'showcase', 'a listing finds its thread on the server');
+  const ext = await c.get(srv.ids.p13);
+  ok(ext.post.attachment.kind === 'solx' && ext.post.attachment.b64 && attachmentSummary(ext.post.attachment).key === 'acme.lookahead', 'the .solx of a Showcase post comes back as bytes; the card reads the package');
   let changed = 0; const off = c.onChange(() => changed++);
-  await c.react('p1', { kind: 'same', on: false }); off(); await c.react('p1', { kind: 'same', on: true });
+  await c.react(p1, { kind: 'same', on: false }); off(); await c.react(p1, { kind: 'same', on: true });
   eq(changed, 1, 'onChange tells the open windows once per write, off() stops it');
-  const bad = await c.post({ channel: 'release-notes', type: 'announcement', title: 'x', body: 'y' }).then(() => null, e => e);
-  eq(bad && bad.code, 'FORBIDDEN', 'a 403 from the server is a FORBIDDEN error with its message');
-  ok(bad && bad.message.length > 0, 'the refusal says why');
-  const mod = await c.moderate('p2', 'lock');
-  eq(mod.post.locked, true, 'moderation: lock');
-  ok((await c.reports()).length >= 1, 'reported posts for moderation');
+  const bad = await c.post({ channel: 'release-notes', type: 'announcement', title: 'xyz', body: 'y' }).then(() => null, e => e);
+  ok(bad && bad.code === 'FORBIDDEN' && bad.message.length > 0, 'a 403 from the server is a FORBIDDEN error with its message');
+  await c.report(srv.ids.p3, 'Same as an older thread');
+  const notMod = await c.reports().then(() => null, e => e);
+  eq(notMod && notMod.code, 'FORBIDDEN', 'a member reads no reports');
+  const st = createClient({ fetch: as('u-st'), storage: memStore(), now: () => NOW });
+  await st.connect();
+  ok(st.me().staff && st.me().admin, 'staff from /me');
+  const reps = await st.reports();
+  ok(reps.some(x => x.postId === srv.ids.p2) && reps.some(x => x.postId === srv.ids.p3), 'the moderator sees the reports, in screen ids');
+  eq((await st.moderate(srv.ids.p2, 'lock')).post.locked, true, 'moderation: lock');
+  eq((await st.moderate(srv.ids.p2, 'move', { channel: 'parity' })).post.channel, 'parity', 'moderation: move (screen channel ids both ways)');
+  eq((await st.moderate(srv.ids.p2, 'status', { status: 'in_progress' })).post.status, 'in_progress', 'moderation: set status');
+  eq((await st.moderate(srv.ids.p2, 'hide')).post.hidden, true, 'moderation: hide');
+  ok((await st.all()).some(p => p.id === srv.ids.p2 && p.hidden) && !(await c.all()).some(p => p.id === srv.ids.p2), 'staff still lists the hidden post, a member no longer');
   const cachedClient = createClient({ fetch: async () => { throw new TypeError('network down'); }, storage: shared, now: () => NOW });
   eq(await cachedClient.connect(), 'offline', 'no server = offline');
-  ok((await cachedClient.list({ ch: 'cpm-qa' })).posts.some(p => p.id === np.post.id), 'offline reads the cached copy of the last server posts');
+  const cl = await cachedClient.list({ ch: 'cpm-qa' });
+  ok(cl.offline && cl.posts.some(p => p.id === np.post.id), 'offline reads the cached copy of the last server posts');
+  ok(!cl.posts.some(p => (p.repro && p.repro.full) || (p.attachment && (p.attachment.b64 || p.attachment.data))), 'the cache keeps no full packs and no attachment bytes');
+  await srv.close();
 }
 
 // ---------- client: offline (static / single-file build) ----------
@@ -247,6 +275,14 @@ const CPM = { ok: true, ES: { A1: 0, A2: 3, A3: 1, M4: 8 }, EF: { A1: 3, A2: 8, 
   ok(!r3.ok && r3.errors.length, 'a broken package is refused with the validator\'s reasons');
   const r4 = await installAttachment(app, { kind: 'script' }, { registry: memReg });
   ok(!r4.ok, 'an unknown attachment kind is refused');
+  // the card reads the package that gets installed: a field beside the bytes cannot widen or hide what it asks for
+  const bytes = writeSolx(ext.attachment.manifest, Object.fromEntries(Object.entries(ext.attachment.files).map(([k, v]) => [k, new TextEncoder().encode(v)])));
+  const lying = { kind: 'solx', name: 'x', b64: Buffer.from(bytes).toString('base64'), manifest: { ...ext.attachment.manifest, key: 'acme.other', scopes: ['project.read'] } };
+  const sb = attachmentSummary(lying);
+  eq([sb.key, sb.scopes], [ext.attachment.manifest.key, ext.attachment.manifest.scopes], 'a .solx sent as bytes: the summary comes from its own manifest, never from att.manifest');
+  const rb = await installAttachment(app, lying, { registry: memReg, activate: () => {} });
+  ok(rb.ok && rb.record.key === ext.attachment.manifest.key, 'and the same package is what installs');
+  ok(attachmentSummary({ kind: 'solx', name: 'junk', b64: 'bm90IGEgemlw' }).errors.length > 0, 'bytes that are no package: the card says why, nothing to consent to');
   let seen = null; setInstaller(async (a, att) => { seen = att.name; return { ok: true, via: 'store' }; });
   eq((await installAttachment(app, lay.attachment)).via, 'store', 'a wired installer (PLG-012 consent) takes over');
   ok(seen === lay.attachment.name, 'the wired installer gets the attachment');

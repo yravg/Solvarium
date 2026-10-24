@@ -1,11 +1,11 @@
 // Shared by the Community windows F174-F177: the stylesheet (injected with the chunk), the one client (community/client.js) and its mode,
-// the strings hook, icons, avatars, status chips, the mode banner and the repro pack of the open schedule (community/packView.js).
+// the strings hook, icons, avatars, status chips, the mode banner and the repro pack of the open schedule (community/repro.js).
 import React from 'react';
 import css from './community.css?inline';
 import { injectCss } from './injectCss.js';
 import { getClient } from '../../community/client.js';
 import { initials, avatarBg } from '../../community/model.js';
-import { scopeIds, packSummary } from '../../community/packView.js';
+import { buildReproPack } from '../../community/repro.js';
 import { APP_VERSION } from '../../version.js';
 import { engineApi } from '../../engine/engineApi.js';
 
@@ -53,11 +53,15 @@ export function calcContext(api) {
   return { app: APP_VERSION, engine: engineApi.lastEngine || 'js', profile: call('calcProfile') || 'day', stamp: call('calcStamp') || '', dataDate: call('gtDataDateIso') };
 }
 
-/** The repro pack of the open schedule for a scope ('path' | 'sel' | 'all'), or null without a project. */
+const SCOPE = { path: 'driving', sel: 'selection', all: 'whole' };
+/** The repro pack (community/repro.js: anonymised unless names is off, hashed) of the open schedule for a scope ('path' | 'sel' | 'all'),
+ *  or null without a project or with an empty scope. It solves the pack, so the composer builds it once per change (useMemo). */
 export function packOf(api, scope, opts) {
-  const project = api.project(), cpm = api.cpm();
+  const project = api.project();
   if (!project || !(project.activities || []).length) return null;
-  const ids = scopeIds(project, cpm, api.selection())[scope] || [];
   const ctx = calcContext(api);
-  return packSummary(project, cpm, ids, opts, { scope, profile: ctx.profile, engine: ctx.engine, dataDate: ctx.dataDate, stamp: ctx.stamp, unit: api.unit() });
+  try {
+    return buildReproPack(project, { scope: SCOPE[scope] || 'whole', ids: api.selection() || [], anonymise: opts.names !== false, calendars: !!opts.cal, resources: !!opts.res,
+      costs: !!opts.cost, notes: !!opts.notes, stamp: ctx.stamp, profile: ctx.profile, engine: ctx.engine });
+  } catch { return null; } // an empty selection: no pack
 }

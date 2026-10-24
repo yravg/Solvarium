@@ -9671,7 +9671,7 @@
    "code": [
     "app/src/workspace/features/F176.js",
     "app/src/workspace/windows/F176Window.jsx",
-    "app/src/community/packView.js",
+    "app/src/community/repro.js",
     "app/src/community/ask.js",
     "app/src/community/channels.js",
     "app/src/community/model.js",
