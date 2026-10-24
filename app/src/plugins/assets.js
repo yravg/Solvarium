@@ -182,7 +182,7 @@ export function installProject(project, record, ctx = {}) {
       need(ctx.E && ctx.E.makeCalendar, 'the engine is needed to build calendars');
       calendars = { ...calendars };
       for (const c of items.calendars) {
-        if (calendars[c.id]) { skipped.push('calendar "' + c.id + '" is already in the project: kept yours'); continue; }
+        if (Object.hasOwn(calendars, c.id)) { skipped.push('calendar "' + c.id + '" is already in the project: kept yours'); continue; }
         calendars[c.id] = buildCalendar(ctx.E, project, c, startDate); (added.calendars = added.calendars || []).push(c.id);
       }
       continue;

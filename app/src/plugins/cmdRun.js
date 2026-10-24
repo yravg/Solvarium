@@ -31,8 +31,10 @@ export function dryRun({ E, project, startDate, role = 'planner', record, comman
   const b = record.files && record.files[c.file];
   if (!b) return { ok: false, error: 'the script ' + c.file + ' is not in the package' };
   if (!project) return { ok: false, error: 'no project is open' };
-  const macros = {}; // <<ACT>> = the activity the command was opened on (row menu), <<ACTNAME>> its name
-  if (args.activity) { macros.ACT = String(args.activity); const a = project.activities.find(x => x.id === args.activity); macros.ACTNAME = a ? a.name || '' : ''; }
+  // <<ACT>> = the activity the command was opened on (row menu), only when it is a real activity id: macros expand as text, so a free-form
+  // name is never passed in (it could add statements to the script)
+  const macros = {};
+  if (args.activity && project.activities.some(x => x.id === args.activity)) macros.ACT = String(args.activity);
   const sess = createSession({ E, project, startDate, fs: memFs(), user: 'x:' + m.key + '@' + m.version, role, dryRun: true, macros });
   const r = sess.run(dec(b), { file: c.file });
   const after = sess.project(), changes = after ? diffProject(project, after) : [];
