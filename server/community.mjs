@@ -83,7 +83,7 @@ export function sanitise(html) {
   return out.join('').trim();
 }
 const plain = (html) => decode(String(html).replace(/<[^>]*>/g, ' ')).replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
-export const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export function createCommunity({ db, auth, audit, collab = null, now = () => Date.now(), staff = [] }) {
   const iso = (ms = now()) => new Date(ms).toISOString();
@@ -168,8 +168,6 @@ export function createCommunity({ db, auth, audit, collab = null, now = () => Da
   };
 
   const c = {
-    isStaff, account, trail, readable, isMod, notify, followers, systemComment, postOut, moderatorIds,
-
     async channels(user, q) {
       const app = appOf(q);
       const mine = new Set((await db.all("SELECT target FROM community_subscriptions WHERE user_id = ? AND app = ? AND target LIKE 'channel:%'", user.id, app)).map(r => r.target.slice(8)));
