@@ -24,5 +24,18 @@ const S = {
   'ws.plg.frame_title': ['Extension {name}', 'Ekstensi {name}'],
   'ws.plg.frame_left': ['This extension window tried to open another page, so it was closed.', 'Jendela ekstensi ini mencoba membuka halaman lain, jadi jendelanya ditutup.'],
   'ws.plg.frame_missing': ['This extension window is not installed any more.', 'Jendela ekstensi ini sudah tidak terpasang.'],
+  // crash containment and the download consent (plugins/bridge.js)
+  'ws.plg.stopped': ['Extension stopped', 'Ekstensi berhenti'],
+  'ws.plg.stopped_silent': ['{name} stopped answering for 10 seconds.', '{name} tidak menjawab selama 10 detik.'],
+  'ws.plg.stopped_errors': ['{name} raised 50 errors in a minute.', '{name} memunculkan 50 galat dalam satu menit.'],
+  'ws.plg.reload': ['Reload', 'Muat ulang'],
+  'ws.plg.reload_tip': ['Start this extension window again', 'Mulai lagi jendela ekstensi ini'],
+  'ws.plg.report': ['Report', 'Laporkan'],
+  'ws.plg.report_tip': ['Open a bug post for this extension with the details filled in', 'Buka kiriman bug untuk ekstensi ini dengan detail yang sudah terisi'],
+  'ws.plg.report_copied': ['The crash report is on the clipboard.', 'Laporan crash sudah disalin ke papan klip.'],
+  'ws.plg.report_title': ['{name} {version} stopped', '{name} {version} berhenti'],
+  'ws.plg.download_confirm': ['{ext} wants to save the file "{name}" on your computer. Save it?', '{ext} ingin menyimpan berkas "{name}" di komputer Anda. Simpan?'],
+  // JS commands (plugins/jsCommand.js)
+  'ws.plg.cmd_failed': ['{name}: {error}', '{name}: {error}'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };
