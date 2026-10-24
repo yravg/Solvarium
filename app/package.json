@@ -100,6 +100,7 @@
     "test:xlg-tracks": "node scripts/test-xlg-tracks.mjs",
     "test:xlg-cd": "node scripts/test-xlg-cd.mjs",
     "test:xlhost": "node scripts/test-xlhost.mjs",
+    "test:xlg-reportpanes": "node scripts/test-xlg-reportpanes.mjs",
     "test:xlg-cdregister": "node scripts/test-xlg-cdregister.mjs",
     "test:xlg-cdmonitor": "node scripts/test-xlg-cdmonitor.mjs",
     "test:xlg-cdrisk": "node scripts/test-xlg-cdrisk.mjs",
