@@ -48,6 +48,11 @@ export function mcpMiddleware({ file = FILE, now = () => Date.now(), waitMs = 30
     if (p !== '/mcp' && !p.startsWith('/api/mcp/')) return next();
     const send = (code, j) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(j)); };
     if (req.headers['sec-fetch-site'] === 'cross-site') return send(403, { error: 'cross-site' });
+    // the tab endpoints mint tokens and relay calls: a page on another localhost port is same-site, so only this origin (or no browser) may use them
+    const sfs = req.headers['sec-fetch-site'], origin = req.headers.origin;
+    let foreign = false;
+    try { foreign = !!origin && new URL(origin).host !== req.headers.host; } catch { foreign = true; }
+    if (p !== '/mcp' && ((sfs && sfs !== 'same-origin' && sfs !== 'none') || foreign)) return send(403, { error: 'same-origin only' });
     try {
       if (p === '/mcp') {
         if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return send(405, { error: 'POST one JSON-RPC message' }); }

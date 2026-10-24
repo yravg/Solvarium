@@ -25,6 +25,16 @@ ok(D.listCopies(st).length === 1 && D.getCopy(st, 'acme.lookahead').manifest.nam
 for (let i = 0; i < 25; i++) D.saveCopy(st, { ...c, files: { ...c.files, 'board/app.js': c.files['board/app.js'] + '// ' + i + '\n' } }, 'save ' + i);
 const h = D.historyOf(st, 'acme.lookahead');
 ok(h.length === D.HISTORY_MAX && h[0].label === 'save 24' && h.at(-1).label === 'save 5', 'History keeps the newest 20, newest first');
+{ // a full storage: the oldest snapshots go first, then a clear error; the save never throws a bare QuotaExceededError
+  const q = mem(), cap = 6000, real = q.setItem;
+  q.setItem = (k, v) => { if (String(v).length > cap) { const e = new Error('quota'); e.name = 'QuotaExceededError'; throw e; } real(k, v); };
+  let s;
+  for (let i = 0; i < 8; i++) s = D.saveCopy(q, { ...c, files: { ...c.files, 'board/app.js': c.files['board/app.js'] + '// ' + i + '\n' } }, 'q ' + i);
+  ok(s.trimmed > 0 && D.historyOf(q, 'acme.lookahead')[0].label === 'q 7' && !JSON.stringify(D.getCopy(q, 'acme.lookahead')).includes('trimmed'), 'on quota the oldest snapshots are dropped and the save kept');
+  let err = null;
+  try { D.saveCopy(q, { ...c, files: { ...c.files, big: 'x'.repeat(cap) } }, 'big'); } catch (e) { err = e; }
+  ok(err && err.code === 'TOO_LARGE' && /too large/.test(err.message) && D.historyOf(q, 'acme.lookahead')[0].label === 'q 7', 'a copy that never fits: a clear error, the stored copy unchanged');
+}
 ok(D.getCopy(st, 'acme.lookahead').files['board/app.js'].endsWith('// 24\n'), 'the copy is the last save');
 D.removeCopy(st, 'acme.lookahead');
 ok(D.listCopies(st).length === 0 && D.historyOf(st, 'acme.lookahead').length === 0, 'remove drops the copy and its history');

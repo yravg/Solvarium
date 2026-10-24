@@ -24,6 +24,7 @@ export const RULES = [
   ['report', 'POST', /^\/api\/orgs\/[\w-]+\/reports\//, 20, MIN],
   ['store-submit', 'POST', /^\/api\/store\/submissions$/, 20, 60 * MIN], // PLG-060: flooding the review queue
   ['ext-run', 'POST', /^\/api\/orgs\/[\w-]+\/extensions\/[^/]+\/runs\//, 10, MIN], // PLG-063: each Run now spawns a sandbox
+  ['mcp', 'POST', /^\/api\/orgs\/[\w-]+\/(mcp|scripts\/run)$/, 60, MIN], // each call revives a version and runs a CPM / a script
   ['write', null, /^\/api\//, 600, MIN], // everything else under /api: a generous ceiling per address
 ];
 export const ruleFor = (method, path) => RULES.find(([, m, re]) => (m == null || m === method) && re.test(path)) || null;

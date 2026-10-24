@@ -7,6 +7,10 @@
 import * as D from '../src/plugins/devtools.js';
 import { buildWithAI, parseReply, applyReply } from '../src/plugins/buildAI.js';
 import { fixtureProjects, testExtension } from './solvarium-ext.mjs';
+import { existsSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { fileURLToPath } from 'node:url';
+import { loadSetup, modelSetupMiddleware } from '../modelsetup.mjs';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };
@@ -83,6 +87,25 @@ ok(!parseReply('no json here').ok && parseReply('x {"files":{}} y').ok, 'parseRe
   ok(r3.ok && r3.decision.kind === null && !/Kind/.test(p3.calls[0].messages[0].content), 'a low confidence is ignored');
   const r4 = await buildWithAI({ copy, request: 'x', chat: script([JSON.stringify(LOOK)]).chat, decide: async () => { throw new Error('jev down'); }, runKit });
   ok(r4.ok && r4.decision.error === 'jev down', 'a failed decision falls through to the model');
+}
+
+// ---------- live Jev (optional): the connected 'typesafe' provider of model-setup.local.json (AIRL_MODEL_SETUP, else app/), through the
+// same /api/llm/decide route the page uses; skips without a ready provider. The key never leaves modelsetup.mjs and is never printed.
+{
+  const file = process.env.AIRL_MODEL_SETUP || fileURLToPath(new URL('../model-setup.local.json', import.meta.url));
+  const cfg = existsSync(file) ? loadSetup(file) : null, jev = cfg && cfg.providers && cfg.providers.typesafe;
+  if (!jev || !jev.connected) console.log('SKIP  live Jev: no connected typesafe provider');
+  else {
+    const srv = createServer(modelSetupMiddleware(file, globalThis.fetch, {}));
+    await new Promise(res => srv.listen(0, '127.0.0.1', res));
+    try {
+      const decide = async (state, questions) => { const r = await fetch(`http://127.0.0.1:${srv.address().port}/api/llm/decide`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: 'typesafe', state, questions }) }); if (!r.ok) throw new Error('decide ' + r.status); return r.json(); };
+      const p = script([JSON.stringify(LOOK)]);
+      const r = await buildWithAI({ copy, request: 'a three-week look-ahead board window for the site team', chat: p.chat, decide, runKit });
+      console.log('live Jev: ' + JSON.stringify({ kind: r.decision && r.decision.kind, model: r.decision && r.decision.model, error: r.decision && r.decision.error }));
+      ok(r.ok && r.decision && r.decision.kind === 'window', 'live Jev classifies the look-ahead request as a window');
+    } finally { srv.close(); }
+  }
 }
 
 console.log(pass + ' pass, ' + fail + ' fail');

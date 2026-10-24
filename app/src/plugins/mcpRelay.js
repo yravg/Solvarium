@@ -26,7 +26,7 @@ export async function runRelayed(c, call) {
   if (c.kind === 'tool') {
     const conn = conns.get(c.conn), t = conn && extTools(conn.app).find(x => x.name === c.tool);
     if (!t || (conn.readOnly && t.tier !== 'T0')) return { ok: false, error: { code: 'UNKNOWN_TOOL', message: 'no tool ' + c.tool + ' in this tab' } };
-    return t.run(c.args || {}, { by: 'agent:' + conn.name });
+    return t.run(c.args || {}, { by: conn.readOnly ? 'mcp-read' : 'agent:' + conn.name }); // read-only = T0 at the guard, whatever tier the manifest declares
   }
   return call(c.method, c.args || []);
 }

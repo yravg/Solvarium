@@ -54,7 +54,10 @@ export default function F170Window({ api, props }) {
   const dirty = copy && saved && JSON.stringify(copy) !== JSON.stringify(saved);
   const save = (label = t('label_save'), next = copy) => {
     if (!next || readOnly) return;
-    const s = D.saveCopy(st, next, label); setSaved(s); setCopy(s); setCopies(D.listCopies(st)); setGen(g => g + 1); push({ kind: 'save', text: t('saved_as', { label }) });
+    let s;
+    try { s = D.saveCopy(st, next, label); } catch (e) { api.toast(e && e.code === 'TOO_LARGE' ? t('save_too_large') : t('save_failed', { error: String((e && e.message) || e) })); return; } // the edit stays open, unsaved
+    if (s.trimmed) api.toast(t('save_trimmed', { n: s.trimmed }));
+    setSaved(s); setCopy(s); setCopies(D.listCopies(st)); setGen(g => g + 1); push({ kind: 'save', text: t('saved_as', { label }) });
   };
   const adopt = (next, label) => { setCopy(next); save(label, next); };
   const create = () => {
@@ -85,7 +88,7 @@ export default function F170Window({ api, props }) {
         <Btn disabled={!copy || !file} onClick={() => ai('file')} testid="f170-ai-file" title={t('ai_file_tip')}>{t('ai_file')}</Btn>
         <Btn disabled={!copy} onClick={() => ai('all')} testid="f170-ai-all" title={t('ai_all_tip')}>{t('ai_all')}</Btn>
       </div>
-      <div className="c11-sec callout warn" role="status" data-testid="f170-sandbox" style={{ background: '#FFF1D6', borderColor: '#E0A33A', margin: '6px 10px' }}>
+      <div className="c11-sec callout warn" role="status" data-testid="f170-sandbox" style={{ background: 'color-mix(in srgb, var(--warn) 16%, var(--panel))', borderColor: 'color-mix(in srgb, var(--warn) 50%, var(--line))', margin: '6px 10px' }}>
         <span className="c11-cb">{t('sandbox_banner', { project: (api.project() && api.project().name) || t('this_project') })}</span>{' '}
         <Btn onClick={resetSandbox} testid="f170-reset">{t('sandbox_reset')}</Btn>
       </div>
