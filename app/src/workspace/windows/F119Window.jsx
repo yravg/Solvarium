@@ -7,11 +7,14 @@ import { Sec, Kpi, Chip, Btn, Tabs, Radio } from './c04kit.jsx';
 import { useDsv, BookBar, DsvEmpty, Msg, SrcNote, Tbl, fm, hh, n0 } from './dsvkit.jsx';
 import { logModel } from '../logic/dsvStore.js';
 import { writeXlsx, download } from '../../analysis/quality/xlsx.js';
+import { useHostView } from '../logic/hostView.js';
 
-export default function F119Window({ api }) {
+const VIEWS = ['log', 'charter'];
+
+export default function F119Window({ api, props }) {
   const t = api.t, pf = api.prefs('F119');
   const [st, save, held] = useDsv(api);
-  const [tab, setTab] = React.useState(() => pf.get('tab', 'log'));
+  const [tab, setTab] = useHostView(props, VIEWS, () => pf.get('tab', 'log'));
   const [days, setDays] = React.useState(() => pf.get('days', '7')), [msg, setMsg] = React.useState(null), [month, setMonth] = React.useState(null);
   const m = React.useMemo(() => (st ? logModel(st, held) : null), [st, held]);
   if (!st) return <DsvEmpty t={t} save={save} testid="f119" />;
@@ -24,7 +27,7 @@ export default function F119Window({ api }) {
   return (
     <div className="c4" data-testid="f119">
       <BookBar t={t} api={api} title={t('ws.xlgdsv.f119')} testid="f119" save={save} held={held} setMsg={setMsg} />
-      <Tabs value={tab} onChange={go} tabs={['log', 'charter'].map((v) => ({ v, label: t('ws.xlgdsv.tab_' + v) }))} />
+      <Tabs value={tab} onChange={go} tabs={VIEWS.map((v) => ({ v, label: t('ws.xlgdsv.tab_' + v) }))} />
       <div className="c4-body">
         <Msg msg={msg} testid="f119-msg" />
         <SrcNote t={t} src={m.src} held={held} testid="f119-src" />

@@ -6,15 +6,16 @@ import { ROOT, muted, Table, Btn, Err, Note } from './fieldkit.jsx';
 import { StdTabs } from './F134Window.jsx';
 import { newBook } from '../../analysis/xlg/stdMomPob.js';
 import { NEW_BOOK } from '../../analysis/xlg/stdDemo.js';
+import { useHostView } from '../logic/hostView.js';
 
 const TABS = ['project', 'vessels', 'book'];
 const PROFILES = ['DSV air', 'DSV sat', 'HLV', 'PLV'];
 const BLANK = { prj: '', name: '', tz: '+07:00', cutoff: '06:00', first: '', vessels: [] };
 const box = { display: 'grid', gap: 8, alignContent: 'start', overflow: 'auto', minHeight: 0 };
 
-export default function F135Window({ api }) {
+export default function F135Window({ api, props }) {
   const t = api.t; useAppRev(api);
-  const [tab, setTab] = React.useState('project'), [p, setP] = React.useState(() => ({ ...BLANK, ...((api.ext('F135') || {}).project || {}) }));
+  const [tab, setTab] = useHostView(props, TABS, 'project'), [p, setP] = React.useState(() => ({ ...BLANK, ...((api.ext('F135') || {}).project || {}) }));
   const [existing, setExisting] = React.useState(''), [err, setErr] = React.useState(''), [msg, setMsg] = React.useState('');
   const book = newBook(p, existing.split(/\r?\n/).map(s => s.trim()).filter(Boolean));
   const set = (k) => (e) => setP({ ...p, [k]: e.target.value });

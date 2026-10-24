@@ -36,7 +36,7 @@ export const GRID2 = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, m
 
 export function Tabs({ t, tabs, tab, setTab, id }) {
   return (
-    <div role="tablist" aria-label={t('ws.xlgrates.tabs')} style={{ display: 'flex', gap: 6 }}>
+    <div role="tablist" aria-label={t('ws.xlgrates.tabs')} style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
       {tabs.map(k => (
         <button key={k} type="button" role="tab" aria-selected={tab === k} data-testid={id + '-tab-' + k} title={t('ws.xlgrates.d_' + k)} onClick={() => setTab(k)}
           style={{ padding: '4px 10px', border: '1px solid ' + (tab === k ? '#2F5347' : '#CFC6B2'), borderRadius: 6, background: tab === k ? '#EFE8D6' : '#FFF', cursor: 'pointer', fontSize: 12 }}>

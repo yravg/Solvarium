@@ -10,12 +10,16 @@ import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/xlgcd.js';
 import { contractOf, withOpenSchedule, driverOf, dmy, usdM } from '../logic/xlgContract.js';
 import { useAppRev, Sec, Kpi, Chip, signed } from './c08kit.jsx';
+import { useHostScroll } from '../logic/hostView.js';
 
 addStrings(strings);
 const EOT = { 'in time': 'good', late: 'warn', barred: 'bad', open: 'na' };
 
-export default function F132Window({ api }) {
+const SECTIONS = { risk: 'f132-risk', ld: 'f132-ld', payments: 'f132-pay', excdisp: 'f132-disp' };
+
+export default function F132Window({ api, props }) {
   useAppRev(api);
+  const box = useHostScroll(props, SECTIONS);
   const t = api.t, { contract: base, demo, state } = contractOf(api), app = api.app || {};
   const contract = React.useMemo(() => withOpenSchedule(base, api.project(), api.cpm(), app.day0ISO && app.day0ISO(), { label: t('ws.xlgcd.open_src'), stamp: '' }), [base, api.project(), api.cpm()]); // eslint-disable-line react-hooks/exhaustive-deps
   const driver = driverOf(contract, state);
@@ -29,20 +33,20 @@ export default function F132Window({ api }) {
       return { open, risk, ld, disputes, eot: contract.eot ? eotTracker(contract.eot, contract.dataDate) : [], pay: paymentShifts(contract, reg), sampled: !(R.samples) };
     } catch (e) { return { error: (e && e.message) || String(e) }; }
   }, [contract, driver]);
-  const wrap = (body) => <div className="c4" data-testid="f132" data-help="F132"><div className="c4-body">{body}</div></div>;
+  const wrap = (body) => <div className="c4" data-testid="f132" data-help="F132" ref={box}><div className="c4-body">{body}</div></div>;
   if (model.error) return wrap(<div className="c4-note c4-bad" role="alert" data-testid="f132-error">{model.error}</div>);
   const { ld } = model, flag = (s) => <Chip kind={s === 'confirmed' ? 'good' : 'warn'} title={s === 'draft' ? t('ws.xlgcd.draft_tip') : undefined}>{t('ws.xlgcd.flag_' + (s === 'confirmed' ? 'confirmed' : 'draft'))}</Chip>;
   const pct = (v) => (v == null ? '—' : Math.round(v * 100) + ' %');
   const src = (contract.sources || []).find((s) => s.id === driver) || {};
   return (
-    <div className="c4" data-testid="f132" data-help="F132">
+    <div className="c4" data-testid="f132" data-help="F132" ref={box}>
       <div className="c4-head">
         <span className="c4-title">{t('ws.xlgcd.f132_title')}</span>
         <span className="c4-sub">{contract.name} · {t('ws.xlgcd.k_driver')} {src.label}</span>
       </div>
       <div className="c4-body">
         {demo ? <div className="c4-note" data-testid="f132-demo">{t('ws.xlgcd.demo')}</div> : null}
-        <div className="c4-kpis">
+        <div className="c4-kpis" data-testid="f132-ld">
           <Kpi label={t('ws.xlgcd.ld_det')} value={usdM(ld.total)} testid="f132-total" />
           <Kpi label={t('ws.xlgcd.ld_p80')} value={usdM(ld.p80Total)} sub={ld.p80OfCap == null ? '' : t('ws.xlgcd.of_cap', { p: pct(ld.p80OfCap) })} testid="f132-p80" />
           <Kpi label={t('ws.xlgcd.cap')} value={<>{usdM(ld.cap)} {ld.capStatus ? flag(ld.capStatus) : null}</>} testid="f132-cap" />

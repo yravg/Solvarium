@@ -8,6 +8,7 @@ import { librarySummary, mapActivities, confirmKey, syntheticExport, seriesCurve
 import { kestrelSeries, PLV_RULES, plvDprLines, P3_SOURCES, DPR_TEMPLATES, heronC2Files, L314_DAYS, IMPORT_CHECKS, shearwaterPdfs, DOC_CO_01, REMARK_DPR153, IMPORT_LOG_DROPPED, HERON } from '../../analysis/xlg/rateDemo.js';
 import { detectTemplate, onePerDay, pdfPlan, closeOutRows, checkSummary, kmFromJoints, fmtMinutes, addRemark } from '../../analysis/xlg/rateImport.js';
 import { rates140, libraryOf, demoImport } from '../logic/xlgRates.js';
+import { useHostView } from '../logic/hostView.js';
 
 const TABS = ['vessels', 'import'];
 const TODAY = '2026-09-14'; // the data date of the demo library
@@ -142,7 +143,7 @@ function Import({ api, t }) {
 
 export default function F140Window({ api, props }) {
   const t = api.t; useAppRev(api);
-  const [tab, setTab] = React.useState(props && props.tab === 'import' ? 'import' : 'vessels');
+  const [tab, setTab] = useHostView(props, TABS, props && props.tab === 'import' ? 'import' : 'vessels');
   return (
     <div className="c4" data-testid="f140" data-help="F140" style={ROOT}>
       <Tabs t={t} tabs={TABS} tab={tab} setTab={setTab} id="f140" />

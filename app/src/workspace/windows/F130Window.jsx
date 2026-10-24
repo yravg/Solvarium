@@ -9,15 +9,18 @@ import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/xlgcd.js';
 import { contractOf, saveState, withOpenSchedule, driverOf, dmy, registerSheets } from '../logic/xlgContract.js';
 import { useAppRev, Sec, Kpi, Chip, Btn, Tabs, signed, downloadBytes } from './c08kit.jsx';
+import { useHostView } from '../logic/hostView.js';
 
 addStrings(strings);
 const KIND = { achieved: 'good', float: 'good', late: 'bad', open: 'na' };
 
-export default function F130Window({ api }) {
+const VIEWS = ['cdreg', 'cdntp', 'cdscope', 'cdcalc'];
+
+export default function F130Window({ api, props }) {
   useAppRev(api);
   const t = api.t, { contract: base, demo, state } = contractOf(api), app = api.app || {};
   const contract = React.useMemo(() => withOpenSchedule(base, api.project(), api.cpm(), app.day0ISO && app.day0ISO(), { label: t('ws.xlgcd.open_src'), stamp: app.calcStamp ? app.calcStamp() : '' }), [base, api.project(), api.cpm()]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [tab, setTab] = React.useState('cdreg');
+  const [tab, setTab] = useHostView(props, VIEWS, 'cdreg');
   const [sel, setSel] = React.useState('E#5/CD2');
   const [ntp, setNtp] = React.useState('E#5');
   const [form, setForm] = React.useState({ date: contract.dataDate, source: '', change: '', effect: '' });
