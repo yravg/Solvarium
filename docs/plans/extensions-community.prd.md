@@ -302,6 +302,50 @@ look-ahead extension answers "what starts in the next three weeks for trade X" i
 the server against an allow-list. Rate limits: 5 posts and 30 comments an hour a user. Static and single-file builds show a cached
 read-only view (last 50 posts) and a "Connect to a Solvarium server" notice.
 
+REST contract (COM-001, `server/community.mjs`; the screens track codes against it). Every route needs a signed-in session (no
+anonymous access, section 3) and takes `?app=solvarium` (default; another app key is another tenant: its posts never show here).
+Errors are `{ error }` with 400 / 403 / 404 / 409 / 413 / 429 (`retryAfter` in s). A company post (`org` set) is 404 for anyone who is
+not a member of that organisation. **Staff** = the instance admins (`SCHEDMATE_ADMIN_EMAILS`, the `admins` of `createApp`); a
+**moderator** of a post = staff, or an owner of the post's organisation (decision 10.4). Rows: post `{ id, app, org, channel, type,
+title, excerpt, body (sanitised HTML, detail only), status, author, authorId, company (null unless the poster turned it on, 10.8),
+card, repro: { activities, profile, stamp, resultHash } | null, replies, staffReplied, accepted, locked, hidden, mergedInto,
+reactions: { same, helpful }, createdAt, updatedAt }`, comment `{ id, postId, parentId, author, authorId, body, system, hidden, staff,
+reactions: { helpful }, createdAt }`.
+
+| Method and path | Body / query | Answer | Who |
+|---|---|---|---|
+| `GET /api/community/channels` | | `{ app, staff, groups: [{ id, name, badge, channels: [{ id, name, desc, staffOnly, readOnly, following }] }], types, statuses }` | any |
+| `GET /api/community/posts` | `channel, status, type, q, org, cursor, limit` (20, max 50) | `{ posts, next, counts: { all, <status>: n } }`, newest first; `q` matches title and body | any |
+| `GET /api/community/posts/:id` | | `{ post, comments, mine: { reactions, following } }` (repro in full on the post) | any reader |
+| `POST /api/community/posts` | `{ channel, type, title, body, repro?, card?, org?, showCompany? }` | the post; the poster follows it | any; staff-only channel: staff |
+| `POST /api/community/posts/:id` | `{ title?, body? }` | the post (edit) | author, moderator |
+| `POST /api/community/posts/:id/comments` | `{ body, parentId? }` (one reply level: a reply to a reply is a reply to its parent) | the comment | any reader; locked: moderator |
+| `POST /api/community/posts/:id/react` | `{ kind: 'same' \| 'helpful', commentId?, on? }` (toggle without `on`) | `{ reactions, mine }` | any reader |
+| `POST /api/community/posts/:id/accept` | `{ commentId \| null }` | the post (`accepted`) | poster, moderator |
+| `PUT /api/community/posts/:id/status` | `{ status, note? }` | the post; audit row + system comment | staff; company post: moderator |
+| `GET / POST / DELETE /api/community/subscriptions` | `{ target: 'channel:<id>' \| 'post:<id>' }` (DELETE also `?target=`) | `{ subscriptions }` | any |
+| `POST /api/community/reports` | `{ postId, commentId?, reason }` | `{ id }`; moderators are notified | any reader |
+| `GET /api/community/notifications` / `POST .../notifications/read` | `{ ids? }` (none = all) | `{ notifications, unread }` | own |
+| `GET /api/community/mod/reports` | `status` (open / resolved) | `{ reports }` | staff (org owner: own org's posts) |
+| `POST /api/community/posts/:id/mod` | `{ action: hide \| unhide \| lock \| unlock \| move \| merge, channel?, into?, reason? }` | the post; audited | moderator |
+| `POST /api/community/comments/:id/mod` | `{ action: hide \| unhide, reason? }` | the comment; audited | moderator |
+| `POST /api/community/reports/:id/resolve` | `{ note? }` | `{ resolved }`; audited | moderator |
+| `GET /api/community/audit` | `limit` | `{ rows }` (status, moderation, sync rows of the community trail) | staff |
+| `POST /api/community/sync` | `{ cards: [{ code, state }], switches?: { <code>: defaultOn } }` | `{ moved: [{ post, from, to }] }`; system comment per move (COM-005) | staff |
+| `POST /api/community/release-notes/sync` | | `{ created }`: one Release notes post per What's new release, once | staff |
+| `GET / PUT /api/community/test-it` | `{ feature, on }` | `{ switches: { <code>: true } }` (per user, Test It) | own |
+
+Limits: 5 posts and 30 comments an hour a user (429), title 200 chars, body 20,000, repro pack 1 MB (its `packHash` is checked on the
+server). Sanitiser allow-list: `p br strong b em i u code pre ul ol li blockquote h3 h4 a` and no attribute but `a href` with
+`http:`, `https:` or `mailto:` (written with `rel="noopener nofollow"`); every other tag is dropped with its text kept, and `script`,
+`style`, `iframe`, `object`, `embed`, `svg`, `math`, `template`, `textarea`, `noscript`, `title` with their content. Audit rows go to
+`audit.mjs`: the post's organisation for a company post, else the app's community account (`community_apps`, created on first use).
+Comments live in `community_comments` (a public post has no organisation, so collab.mjs's `comments` table cannot hold them); they
+keep collab's rules (threaded by `parentId`, `mentionsIn` for @mentions) and a company post's comment is published on collab's stream
+of that organisation. Channels: the ids `cpm lev cost risk tia par idea bug dev show book` (Community), `xl p6 sp msp ifc`
+(Integrations), `rel beta` (Blog: staff-only post), `docs vid` (Help: read-only). Post types: `question`, `howto` (How do I), `calc`
+(Calculation question: repro pack required), `bug`, `feature`, `discussion`, `announcement` (staff).
+
 ### 7.2 Channels (Solvarium)
 
 Community: CPM and scheduling Q&A, Resources and levelling, Cost and earned value, Risk and Monte Carlo, Forensics and delay (TIA,
