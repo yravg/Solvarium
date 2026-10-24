@@ -1,0 +1,3 @@
+[
+  { "id": "offshore-calendars", "title": "Offshore calendars", "body": "This extension adds three calendars.\n\n- **Offshore 7-day week**: every day is a working day.\n- **Offshore 14 on / 14 off**: 14 working days, then 14 days off, from 15 July 2024.\n- **Offshore 28 on / 28 off**: 28 working days, then 28 days off, from 15 July 2024.\n\nA crew on a rotation calendar works only in its on-period, so the activities on it finish later than on a 7-day week. Uninstall removes the calendars that no activity uses; a calendar still in use stays and the uninstall says why." }
+]

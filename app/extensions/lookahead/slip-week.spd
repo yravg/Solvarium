@@ -1,0 +1,3 @@
+// Slip the activity the command was opened on by one week: 5 working days on its incoming links.
+// <<ACT>> is the activity of the row menu. Runs as a dry run; nothing changes until you accept.
+SM_DELAY(<<ACT>>, 5)
