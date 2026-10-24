@@ -5,8 +5,8 @@
 //
 //   inspectPackage(bytes)                       -> { ok, manifest?, files?, errors }   a .solx read and checked, nothing written
 //   consentModel(manifest, { files, previous, lang }) -> { name, version, author, verified, update, tiers, willNot, adds, newScopes }
-//   installPackage(ctx, pkg)                    -> Promise<{ ok, errors?, key, skipped, committed }>   pkg = { manifest, files }
-//   uninstallPackage(ctx, key)                  -> Promise<{ ok, kept, committed }>
+//   installPackage(ctx, pkg)                    -> Promise<{ ok, errors?, key, skipped, committed }>   pkg = { manifest, files }; all or nothing
+//   uninstallPackage(ctx, key)                  -> Promise<{ ok, errors?, kept, committed }>   refused project commit = nothing removed
 //   ctx = { registry, storage, api (makeApi: project / commit / role), E, startDate, user, project (the open project's key) }
 import { readSolx } from '../../plugins/solx.js';
 import { scopeText } from '../../plugins/schema.js';
@@ -46,9 +46,17 @@ export async function installPackage(ctx, pkg) {
   const old = await registry.get(pkg.manifest.key);
   const r = await registry.install({ manifest: pkg.manifest, files: pkg.files || {} });
   if (!r.ok) return { ok: false, errors: r.errors };
-  const rec = r.record, key = rec.key, skipped = [];
-  if (old) uninstallLocal(storage, key); // an update: the old version's assets go, the new ones come
-  skipped.push(...installLocal(storage, rec, { user: ctx.user, project: ctx.project, now: ctx.now }).skipped);
+  const rec = r.record, key = rec.key, skipped = [], lctx = { user: ctx.user, project: ctx.project, now: ctx.now };
+  // all or nothing: a refused project commit (viewer, archived) or a failing browser store puts the registry and the stores back as they were
+  const rollback = async (error) => {
+    try { uninstallLocal(storage, key); if (old) installLocal(storage, old, lctx); } catch { /* the store is already failing; the registry still goes back */ }
+    if (old) await registry.install({ manifest: old.manifest, files: old.files || {} }, { allowDowngrade: true, now: old.installedAt }); else await registry.uninstall(key);
+    return { ok: false, errors: [error], key, skipped, committed: false };
+  };
+  try {
+    if (old) uninstallLocal(storage, key); // an update: the old version's assets go, the new ones come
+    skipped.push(...installLocal(storage, rec, lctx).skipped);
+  } catch (e) { return rollback('the browser stores could not be written: ' + String((e && e.message) || e)); }
   let committed = false;
   const P = api && api.project();
   if (P && hasProjectAssets(rec)) {
@@ -57,26 +65,28 @@ export async function installPackage(ctx, pkg) {
     if (res) {
       skipped.push(...res.skipped);
       const c = api.commit(res.project, label(old ? 'Update' : 'Install', rec.manifest));
-      if (!c || !c.ok) skipped.push('the project part was not added: ' + ((c && c.error) || 'refused'));
-      else committed = true;
+      if (!c || !c.ok) return rollback('the project part was not added: ' + ((c && c.error) || 'refused'));
+      committed = true;
     }
   }
   return { ok: true, key, skipped, committed, previous: r.previous };
 }
 
+/** the project part goes first: when its commit is refused nothing is removed, so the pack stays in the Installed list and the uninstall can be retried. */
 export async function uninstallPackage(ctx, key) {
   const { registry, storage, api } = ctx;
   const rec = await registry.get(key);
   if (!rec) return { ok: false, kept: [], committed: false };
-  uninstallLocal(storage, key);
   const P = api && api.project(), kept = [];
   let committed = false;
   const back = P ? uninstallProject(P, key) : null; // shortcut: only the open project loses its assets; another project keeps its copy until it is opened and the pack removed there
   if (back) {
     kept.push(...back.kept);
     const c = api.commit(back.project, label('Uninstall', rec.manifest));
-    if (c && c.ok) committed = true; else kept.push('the project part stays: ' + ((c && c.error) || 'refused'));
+    if (!c || !c.ok) return { ok: false, errors: ['the project part could not be removed: ' + ((c && c.error) || 'refused')], kept, committed: false };
+    committed = true;
   }
+  uninstallLocal(storage, key);
   await registry.uninstall(key);
   return { ok: true, kept, committed };
 }
