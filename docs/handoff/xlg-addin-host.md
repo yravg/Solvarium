@@ -8,7 +8,7 @@ builders report to it and it updates the table.
 
 | Step | Card | Builder / worktree | State | Evidence |
 |---|---|---|---|---|
-| Host F144, ribbon registry | XLG-231 | coordinator, main | in progress | |
+| Host F144, ribbon registry | XLG-231 | coordinator, main | done | a36449ad, e3be307d; test:xlhost 33/33, test-xlhost-ui.mjs all 96 commands open (71 built) |
 | F114-F117 by command | XLG-232 | sync / vessels / reports builders | open | |
 | Sync + Workbook panes F145-F151 | XLG-233 | `xlg-sync`, `E:/devSchedule/wt-xlg-sync` | open | |
 | Scenario + vessel panes F152-F158, Rust | XLG-234 | `xlg-vessels`, `E:/devSchedule/wt-xlg-vessels` | open | |
@@ -19,4 +19,6 @@ builders report to it and it updates the table.
 
 Open questions: none yet. Known failures: none yet.
 
-Next step: build F144 and `workspace/xlhost/ribbon.js` on main; builders run in parallel.
+Known gap: `test-xlhost-ui.mjs` runs on the harness default project (no workbook linked); the per-demo walk is XLG-238.
+
+Next step: wait for builder reports, tick their rows, then run `test-xlhost-ui.mjs` (expect 96 built) and the full gate.
