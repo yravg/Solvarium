@@ -76,4 +76,24 @@ export function collectFeatures(modules) {
   }
   return out;
 }
+// PLG-003: runtime descriptors. An installed extension's window registers as `x:<key>:<window>` while the app runs (plugins/runtime.js) and
+// leaves on uninstall; wsFeatures() (state/wsWindows.js) merges them after the F / U list, so the palette, the Project Window and the hotkey
+// sheet show them with no other change. An x: id never collides with an F / U id, so the built-in descriptors are never replaced.
+export const RUNTIME_ID_RE = /^x:[a-z0-9][a-z0-9.-]{0,170}:[a-z][a-z0-9_-]{0,39}$/;
+const RUNTIME = new Map(), runtimeSubs = new Set();
+const emitRuntime = (type, id) => { for (const fn of [...runtimeSubs]) { try { fn({ type, id }); } catch { /* a listener never breaks registration */ } } };
+export function registerRuntime(d) {
+  const e = validateFeature({ category: 'workspace', ...d, id: 'F00' });
+  if (!RUNTIME_ID_RE.test((d && d.id) || '')) e.unshift('id must be x:<key>:<window>');
+  if (e.length) throw new Error('runtime feature ' + (d && d.id) + ': ' + e.join('; '));
+  const f = Object.freeze({ state: 'available', minRole: 'viewer', keywords: [], stories: [], hotkey: null, singleton: true, size: { w: 760, h: 520 }, dock: null, icon: null, category: 'workspace', ...d, runtime: true });
+  const had = RUNTIME.has(f.id);
+  RUNTIME.set(f.id, f);
+  emitRuntime(had ? 'update' : 'register', f.id);
+  return f;
+}
+export function unregister(id) { const had = RUNTIME.delete(id); if (had) emitRuntime('unregister', id); return had; }
+export const runtimeFeatures = () => [...RUNTIME.values()];
+export const onRuntimeChange = (fn) => { runtimeSubs.add(fn); return () => runtimeSubs.delete(fn); };
+
 export const byCategory = (list) => CATEGORIES.map(c => ({ ...c, features: list.filter(f => f.category === c.id) }));

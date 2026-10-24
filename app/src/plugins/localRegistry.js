@@ -7,7 +7,6 @@
 //   await reg.uninstall(key) / reg.setEnabled(key, on)   -> true when something changed
 //   reg.onChange(fn) -> off()                  fn({ type: 'install' | 'update' | 'uninstall' | 'enable', key })
 // record: { key, version, manifest, files: { path: Uint8Array }, installedAt, enabled }
-import { readSolx } from './solx.js';
 import { validateManifest } from './manifest.js';
 
 export function memoryBackend() {
@@ -49,7 +48,11 @@ export function openRegistry({ backend } = {}) {
   return {
     async install(input, { now = Date.now() } = {}) {
       let pkg;
-      if (input instanceof Uint8Array || input instanceof ArrayBuffer) { pkg = readSolx(input instanceof Uint8Array ? input : new Uint8Array(input)); if (!pkg.ok) return { ok: false, errors: pkg.errors }; }
+      if (input instanceof Uint8Array || input instanceof ArrayBuffer) { // the zip reader loads only when a package is installed
+        const { readSolx } = await import('./solx.js');
+        pkg = readSolx(input instanceof Uint8Array ? input : new Uint8Array(input));
+        if (!pkg.ok) return { ok: false, errors: pkg.errors };
+      }
       else { const v = validateManifest(input && input.manifest, { files: (input && input.files) || {} }); if (!v.ok) return { ok: false, errors: v.errors }; pkg = input; }
       const key = pkg.manifest.key, old = await be.get(key);
       const record = { key, version: pkg.manifest.version, manifest: pkg.manifest, files: pkg.files || {}, installedAt: now, enabled: true };
