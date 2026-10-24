@@ -24,6 +24,7 @@ import { entryOf, policyOf, argDigest } from '../workspace/logic/cmdRegistry.js'
 import { parseScript } from '../workspace/logic/cmdScript.js';
 import { makeApi } from '../workspace/api.js';
 import { logAudit } from '../projects/auditLog.js';
+import { bestEffort } from '../util/safe.js';
 
 export const LIMITS = { T0: 600, T1: 60, T2: 30, T3: 10 }; // calls a minute per extension and tier
 const WINDOW_MS = 60000;
@@ -145,7 +146,7 @@ export function guardHost(host, record, o = {}) {
 
   async function call(msg) {
     const [no, tier] = check(msg), method = msg && typeof msg.method === 'string' ? msg.method : '?', args = msg && Array.isArray(msg.args) ? msg.args : [];
-    const row = (ok, code) => { try { audit({ at: new Date(now()).toISOString(), actor, by, method, tier, ids: idsOf(method, args), digest: digestOf(method, args), ok, code: code || null }); } catch { /* the audit never breaks a call */ } };
+    const row = (ok, code) => { try { audit({ at: new Date(now()).toISOString(), actor, by, method, tier, ids: idsOf(method, args), digest: digestOf(method, args), ok, code: code || null }); } catch (e) { bestEffort('extension audit row')(e); } }; // the audit never breaks a call
     if (no) { row(false, no.code); return { v: 1, id: msg && msg.id, ok: false, error: no }; }
     const answer = await forward(msg);
     if (tierRank(tier) >= 1 || PROJECT_WRITES.has(method) || !answer.ok) row(answer.ok, answer.ok ? null : answer.error && answer.error.code);
