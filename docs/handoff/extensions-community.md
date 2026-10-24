@@ -46,7 +46,7 @@ company post's events go out on collab's SSE stream. Staff = `SCHEDMATE_ADMIN_EM
 (keep both at landing).
 
 Known limits of P3: a fresh worker per rule run (no warm worker); a priority rule recorded on a version is not re-applied by itself when the
-version opens (the stamp says "not installed" or shows nothing until Use); Use rule makes two undo steps (record, then Level); extension checks
+version opens (the stamp says "not installed" or shows nothing until Use); extension checks
 do not change the DCMA health score; the Spider RSC priority field is not wired to rules (Spider projects keep their own Level menu); the XER
 stamp is a comment line after %E; F179 is not in docs/registry/features.json yet.
 
