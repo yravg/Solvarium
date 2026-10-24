@@ -9123,6 +9123,53 @@
    ],
    "help_topics_open": [],
    "basis": "descriptor + window file; add-in host over the design canvas boards 1-76, ribbon registry checked by test:xlhost"
+  },
+  {
+   "id": "F159",
+   "kind": "window",
+   "title": "Export center",
+   "area": "exchange",
+   "code": [
+    "app/src/workspace/features/F159.js",
+    "app/src/workspace/windows/F159Window.jsx",
+    "app/src/workspace/logic/exportCenter.js",
+    "app/src/util/download.js"
+   ],
+   "tests": [
+    "test:xlg-reportpanes"
+   ],
+   "windowId": "F159",
+   "gaps": [],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/plans/xlg-addin-host.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window file; add-in board 24, writers and runs checked by test:xlg-reportpanes"
+  },
+  {
+   "id": "F160",
+   "kind": "window",
+   "title": "Activity log",
+   "area": "control",
+   "code": [
+    "app/src/workspace/features/F160.js",
+    "app/src/workspace/windows/F160Window.jsx",
+    "app/src/workspace/logic/activityLog.js"
+   ],
+   "tests": [
+    "test:xlg-reportpanes"
+   ],
+   "windowId": "F160",
+   "gaps": [],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/plans/xlg-addin-host.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window file; add-in board 25, rows from the undo timeline, audit log and scenarios checked by test:xlg-reportpanes"
   }
  ]
 }

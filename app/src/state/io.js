@@ -24,6 +24,7 @@ import { isSprj, sprjAccess } from '../io/sprj.js';
 import { IMPORT_CODES, isImportError } from '../io/importError.js';
 import { bestEffort } from '../util/safe.js';
 import { validateProject, issueLines } from '../engine/validate.js';
+import { downloadFile } from '../util/download.js';
 
 export const ioActions = {
   // ---------- universal import (.sm / .xer / Spider .json / .xlsx|.xlsm) · export menu ----------
@@ -206,12 +207,8 @@ export const ioActions = {
     if (f) this.importFile(f, { preview: true });
   },
   downloadText(name, text, mime) { this.downloadBlob(name, new Blob([text], { type: mime || 'text/plain' })); },
-  downloadBlob(name, blob) {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href = url; a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
-  },
+  // every file the app saves: the shared download, with an audit 'export' row naming this schedule (F159 Export center, F160 Activity log)
+  downloadBlob(name, blob) { downloadFile(name, blob, blob.type, { audit: { project: this.histProjectKey ? this.histProjectKey() : null, version: this.histVersionLabel ? this.histVersionLabel() : null } }); },
   exportBase() { return this.project.key === 'custom' ? String(this._customName || 'imported').replace(/\.[^.]*$/, '') : this.project.key; },
   exportRes() { return this.state.display === 'airl' && this.leveled && this.leveled.ok ? this.leveled : this.baseline; },
   day0ISO() { return new Date(this.startUTC()).toISOString().slice(0, 10); },

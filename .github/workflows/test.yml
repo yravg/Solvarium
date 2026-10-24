@@ -46,6 +46,7 @@ jobs:
       - run: npm run test:xlg-tracks
       - run: npm run test:xlg-cd
       - run: npm run test:xlhost
+      - run: npm run test:xlg-reportpanes
       - run: npm run test:xlg-cdregister
       - run: npm run test:xlg-cdmonitor
       - run: npm run test:xlg-cdrisk

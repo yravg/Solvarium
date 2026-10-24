@@ -24,6 +24,10 @@ export const RELEASES = [
   { id: 'xlg-addin', date: '2026-10-24', title: 'Solvarium for Excel', entries: [
     gap(e('XLG-231', 'new', 'Solvarium for Excel', 'Excel\'s own window with the Solvarium add-in tabs: Solvarium, Solvarium Field and Solvarium Contract. The linked workbook sits in the grid as Save workbook would write it; every command opens its window as a task pane, a dialog or a sheet tab, and Alt+Q searches every command.',
       s('F144', 'f144', 'The add-in host: pick a tab, then a command.')), 'Commands of cards XLG-233 to XLG-236 show what they will do until their windows land.'),
+    e('XLG-235', 'new', 'Reports, Export center and Activity log in the add-in', 'The Report menu, PDF and Deck open the report builder, the A4 page preview and the slide preview of the same report. Export center lists every file the add-in writes, when each last ran and the recent files to download again. Activity log shows who changed what, every export and scenario save, with Undo to here and a CSV of the log.',
+      s('F159', 'f159', 'Every writer, its last run and the recent files.'),
+      s('F160', 'f160', 'Who changed what, newest first.'),
+      s('F116', 'f116', 'Report builder: pick a report and its sections.', {"cmd":"builder"})),
   ] },
   { id: 'xlg-rates', date: '2026-10-21', title: 'Solvarium Field: vessel profiles and production rates', entries: [
     gap(e('XLG-207', 'new', 'Vessel profiles', 'A versioned library of vessel profiles: every curve keeps its basis and traces back to the DPR rows it came from. Import a close-out report, keep one report per day, hold suspect values as checks, confirm activity types and add remarks next to a DPR cell without changing its number.',

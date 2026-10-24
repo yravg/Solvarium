@@ -91,6 +91,7 @@ export const FAST = [
   'test:xlg-tracks', // XLG-8 vessel tracks core
   'test:xlg-cd', // XLG-171..173 CD rule engine
   'test:xlhost', // XLG-231 Solvarium for Excel add-in host: ribbon registry, strings, host logic
+  'test:xlg-reportpanes', // XLG-235 F116 by ribbon command, F159 Export center, F160 Activity log
   'test:xlg-cdregister', // XLG-167..170 CD register, NTP register, scope, bases, history
   'test:xlg-cdmonitor', // XLG-175..178 time to CD per source, driving path, interfaces
   'test:xlg-cdrisk', // XLG-179..182 risk to CD, LD exposure, disputes, EoT time bars, payments
