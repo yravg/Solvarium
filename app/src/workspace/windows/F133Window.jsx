@@ -10,7 +10,6 @@ import strings from '../../i18n/ws/xlgcd.js';
 import { contractOf, saveState, dmy, lookAheadSheet } from '../logic/xlgContract.js';
 import { useAppRev, Sec, Kpi, Chip, Btn, Tabs, downloadBytes } from './c08kit.jsx';
 import { useHostView } from '../logic/hostView.js';
-import F132Window from './F132Window.jsx';
 
 addStrings(strings);
 const RES = { pass: 'good', warn: 'warn', fail: 'bad', open: 'na' };
@@ -19,12 +18,7 @@ const LA = { completed: 'good', overdue: 'bad', open: 'na' };
 
 const VIEWS = ['excchk', 'excsub', 'excla'];
 
-// the ribbon's Exhibit C > Disputes (excdisp) opens the dispute readings, which F132 computes with the risk and LD
-export default function F133Window(p) {
-  return p.props && p.props.cmd === 'excdisp' ? <F132Window {...p} /> : <ExhibitC {...p} />;
-}
-
-function ExhibitC({ api, props }) {
+export default function F133Window({ api, props }) {
   useAppRev(api);
   const t = api.t, { pack: base, packDemo, state } = contractOf(api), app = api.app || {};
   const [tab, setTab] = useHostView(props, VIEWS, 'excchk');
