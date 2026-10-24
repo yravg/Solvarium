@@ -4,8 +4,8 @@
 // claim sheet as .xlsx. Numbers: workspace/logic/dsvStore.js logModel over analysis/xlg/dsvLog.js.
 import React from 'react';
 import { Sec, Kpi, Chip, Btn, Tabs, Radio } from './c04kit.jsx';
-import { useDsv, BookBar, DsvEmpty, Msg, SrcNote, Tbl, fm, hh, n0 } from './dsvkit.jsx';
-import { logModel } from '../logic/dsvStore.js';
+import { useDsv, BookBar, DsvEmpty, Msg, SrcNote, Tbl, WriteBtn, fm, hh, n0 } from './dsvkit.jsx';
+import { logModel, logFixOp } from '../logic/dsvStore.js';
 import { writeXlsx, download } from '../../analysis/quality/xlsx.js';
 import { useHostView } from '../logic/hostView.js';
 
@@ -23,6 +23,7 @@ export default function F119Window({ api, props }) {
   const tb = m.charter, cats = tb ? Object.keys(tb.cat) : [];
   const exportSheet = () => { download('Charter summary.xlsx', writeXlsx([{ name: 'Charter summary', rows: m.sheet() }]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); setMsg({ ok: true, text: t('ws.xlgdsv.charter_saved') }); };
   const perDay = tb && month ? tb.perDay(month) : null;
+  const charterOps = () => [{ op: 'sheet', name: 'Charter summary', values: m.sheet() }]; // XLG-39: in place, values only
 
   return (
     <div className="c4" data-testid="f119">
@@ -47,7 +48,7 @@ export default function F119Window({ api, props }) {
               { k: 'desc', label: t('ws.xlgdsv.desc') }, { k: 'sealine', label: t('ws.xlgdsv.sealine') }, { k: 'platform', label: t('ws.xlgdsv.platform') }, { k: 'spool', label: t('ws.xlgdsv.spool') }, { k: 'note', label: t('ws.xlgdsv.note') }]} />
             {rows.length > 200 ? <div className="c4-note">{t('ws.xlgdsv.more', { n: rows.length - 200 })}</div> : null}
           </Sec>
-          <Sec title={t('ws.xlgdsv.daycheck_title')} testid="f119-daycheck">
+          <Sec title={t('ws.xlgdsv.daycheck_title')} testid="f119-daycheck" right={m.fix.splits + m.fix.endFixed ? <WriteBtn t={t} api={api} setMsg={setMsg} ops={() => [logFixOp(m.fix, held)]} testid="f119-write-log" tip={t('ws.xlgdsv.write_log_tip')} /> : null}>
             <div className="c4-note">{t('ws.xlgdsv.daycheck_note')}</div>
             <Tbl testid="f119-daycheck-tbl" rows={m.dayCheck.flagged} rowKey={(d) => d.day} cols={[{ k: 'day', label: t('ws.xlgdsv.date'), f: (d) => fm(d.day, { time: false }) },
               { k: 'h', label: t('ws.xlgdsv.typed_h'), num: true, f: (d) => hh(d.typedMin) }, { k: 'cause', label: t('ws.xlgdsv.cause'), f: (d) => <Chip kind="warn">{d.cause}</Chip> }]} />
@@ -71,7 +72,7 @@ export default function F119Window({ api, props }) {
             <Tbl testid="f119-map-tbl" rows={Object.entries(m.types.counts)} rowKey={(r) => r[0]} cols={[{ k: 'c', label: t('ws.xlgdsv.category'), f: (r) => r[0] }, { k: 'n', label: t('ws.xlgdsv.types'), num: true, f: (r) => r[1] }]} />
             {m.types.unmapped.length ? <div className="c4-note c4-bad" data-testid="f119-unmapped">{t('ws.xlgdsv.unmapped', { list: m.types.unmapped.join(', ') })}</div> : null}
           </Sec>
-          <Sec title={t('ws.xlgdsv.charter_title')} testid="f119-charter" right={<Btn kind="primary" onClick={exportSheet} title={t('ws.xlgdsv.charter_export_tip')} data-help={t('ws.xlgdsv.charter_export_tip')} data-testid="f119-export">{t('ws.xlgdsv.charter_export')}</Btn>}>
+          <Sec title={t('ws.xlgdsv.charter_title')} testid="f119-charter" right={<><WriteBtn t={t} api={api} setMsg={setMsg} ops={charterOps} testid="f119-write-charter" tip={t('ws.xlgdsv.write_charter_tip')} /><Btn onClick={exportSheet} title={t('ws.xlgdsv.charter_export_tip')} data-help={t('ws.xlgdsv.charter_export_tip')} data-testid="f119-export">{t('ws.xlgdsv.charter_export')}</Btn></>}>
             <Tbl testid="f119-charter-tbl" rows={cats} rowKey={(c) => c} cols={[{ k: 'c', label: t('ws.xlgdsv.category'), f: (c) => c },
               ...tb.months.map((mo, i) => ({ k: mo, label: mo, num: true, f: (c) => hh(tb.cat[c].byMonth[i]) })),
               { k: 'h', label: t('ws.xlgdsv.total_h'), num: true, f: (c) => hh(tb.cat[c].min) }, { k: 'u', label: t('ws.xlgdsv.usd'), num: true, f: (c) => n0(tb.cat[c].usd) }]} />

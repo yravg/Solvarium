@@ -5,7 +5,7 @@
 // Numbers: workspace/logic/dsvStore.js dashModel over analysis/xlg/dsvDash.js (the sample book: one imported book has no cut-off history).
 import React from 'react';
 import { Sec, Kpi, Chip, Btn, Tabs, Radio } from './c04kit.jsx';
-import { useDsv, BookBar, DsvEmpty, Msg, SrcNote, Tbl, fm, hh, n1 } from './dsvkit.jsx';
+import { useDsv, BookBar, DsvEmpty, Msg, SrcNote, Tbl, WriteBtn, fm, hh, n1 } from './dsvkit.jsx';
 import { dashModel } from '../logic/dsvStore.js';
 import { writeXlsx, download } from '../../analysis/quality/xlsx.js';
 import { useHostView } from '../logic/hostView.js';
@@ -28,6 +28,7 @@ function Curve({ d, t }) {
 }
 
 const VIEWS = ['dash', 'scurve'];
+const DASH_SHEET = 'Dashboard'; // the book's sheet the stale-value writes go to (XLG-44)
 
 export default function F120Window({ api, props }) {
   const t = api.t, pf = api.prefs('F120');
@@ -77,7 +78,7 @@ export default function F120Window({ api, props }) {
           <Sec title={t('ws.xlgdsv.dpr_title')} testid="f120-dpr" right={<Btn onClick={copy} title={t('ws.xlgdsv.copy_tip')} data-testid="f120-copy">{t('ws.xlgdsv.copy')}</Btn>}>
             {d.text.map((line, i) => <div key={i} className="c4-note" data-testid="f120-dpr-line">{line}</div>)}
           </Sec>
-          <Sec title={t('ws.xlgdsv.stale_title', { n: d.stale.findings.reduce((a, f) => a + f.cells.length, 0), fills: d.stale.fills.length })} testid="f120-stale">
+          <Sec title={t('ws.xlgdsv.stale_title', { n: d.stale.findings.reduce((a, f) => a + f.cells.length, 0), fills: d.stale.fills.length })} testid="f120-stale" right={<WriteBtn t={t} api={api} setMsg={setMsg} ops={d.ops} sheet={DASH_SHEET} sample testid="f120-write-dash" tip={t('ws.xlgdsv.write_sample_tip')} />}>
             <div className="c4-note">{t('ws.xlgdsv.stale_note')}</div>
             {d.stale.findings.map((f) => (
               <div key={f.topic} data-testid={'f120-stale-' + f.topic}>
@@ -89,7 +90,7 @@ export default function F120Window({ api, props }) {
           </Sec>
         </>) : null}
         {tab === 'scurve' ? (<>
-          <Sec title={t('ws.xlgdsv.curve_title')} testid="f120-scurve" right={<Btn kind="primary" onClick={exportCurve} title={t('ws.xlgdsv.curve_export_tip')} data-help={t('ws.xlgdsv.curve_export_tip')} data-testid="f120-export">{t('ws.xlgdsv.curve_export')}</Btn>}>
+          <Sec title={t('ws.xlgdsv.curve_title')} testid="f120-scurve" right={<><WriteBtn t={t} api={api} setMsg={setMsg} ops={d.write} sample testid="f120-write-curve" tip={t('ws.xlgdsv.write_sample_tip')} /><Btn onClick={exportCurve} title={t('ws.xlgdsv.curve_export_tip')} data-help={t('ws.xlgdsv.curve_export_tip')} data-testid="f120-export">{t('ws.xlgdsv.curve_export')}</Btn></>}>
             {d.planned ? null : <div className="c4-note" data-testid="f120-nobase">{t('ws.xlgdsv.no_baseline')}</div>}
             <Curve d={d} t={t} />
             <div className="c4-note">{t('ws.xlgdsv.curve_legend')}</div>

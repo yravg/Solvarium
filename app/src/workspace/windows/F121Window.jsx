@@ -5,7 +5,7 @@
 // Numbers: workspace/logic/dsvStore.js regModel / healthModel over analysis/xlg/dsvRegisters.js and bookHealth.js.
 import React from 'react';
 import { Sec, Kpi, Chip, Btn, Tabs, Radio } from './c04kit.jsx';
-import { useDsv, BookBar, DsvEmpty, Msg, SrcNote, Tbl, fm, hh, n1 } from './dsvkit.jsx';
+import { useDsv, BookBar, DsvEmpty, Msg, SrcNote, Tbl, WriteBtn, fm, hh, n1 } from './dsvkit.jsx';
 import { regModel, healthModel } from '../logic/dsvStore.js';
 import { writeXlsx, download } from '../../analysis/quality/xlsx.js';
 import { useHostView } from '../logic/hostView.js';
@@ -121,7 +121,7 @@ export default function F121Window({ api, props }) {
                   <Btn onClick={() => ignore(f)} data-testid={'f121-ignore-' + f.id} title={t('ws.xlgdsv.ignore_tip')}>{t('ws.xlgdsv.ignore')}</Btn></>;
               } }]} />
           </Sec>
-          <Sec title={t('ws.xlgdsv.ops_title', { n: h.ops.length })} testid="f121-ops">
+          <Sec title={t('ws.xlgdsv.ops_title', { n: h.ops.length })} testid="f121-ops" right={h.ops.length ? <WriteBtn t={t} api={api} setMsg={setMsg} ops={h.ops} testid="f121-write-fix" tip={t('ws.xlgdsv.write_fix_tip')} /> : null}>
             <div className="c4-note">{t('ws.xlgdsv.ops_note')}</div>
             <Tbl testid="f121-ops-tbl" rows={h.ops.slice(0, 60)} cols={[{ k: 'op', label: t('ws.xlgdsv.op') }, { k: 'w', label: t('ws.xlgdsv.where'), f: (o) => [o.sheet, o.ref || o.range || o.name || o.target].filter(Boolean).join(' ') },
               { k: 'v', label: t('ws.xlgdsv.value'), f: (o) => o.f || o.v || o.list || o.formula || '' }]} />
@@ -141,7 +141,7 @@ export default function F121Window({ api, props }) {
         </>) : null}
         {tab === 'leftovers' ? (
           <Sec title={t('ws.xlgdsv.deliv_title', { n: r.deliv.rows.length, rec: r.deliv.received })} testid="f121-deliv" right={
-            st.archived ? <Chip kind="good" testid="f121-archived">{t('ws.xlgdsv.archived')}</Chip>
+            st.archived ? <><Chip kind="good" testid="f121-archived">{t('ws.xlgdsv.archived')}</Chip><WriteBtn t={t} api={api} setMsg={setMsg} ops={r.archive} testid="f121-write-archive" tip={t('ws.xlgdsv.write_archive_tip')} /></>
               : <Btn onClick={() => set({ archived: true }, t('ws.xlgdsv.archive'))} title={t('ws.xlgdsv.archive_tip')} data-help={t('ws.xlgdsv.archive_tip')} data-testid="f121-archive">{t('ws.xlgdsv.archive')}</Btn>}>
             {st.archived ? <div className="c4-note" data-testid="f121-archive-ops">{t('ws.xlgdsv.archive_ops', { list: r.archive.map((o) => `${o.op} ${o.sheet}`).join('; ') })}</div> : null}
             <Tbl testid="f121-deliv-tbl" rows={r.deliv.rows} cols={[{ k: 'item', label: t('ws.xlgdsv.item') }, { k: 'format', label: t('ws.xlgdsv.format') }, { k: 'scope', label: t('ws.xlgdsv.scope') },
