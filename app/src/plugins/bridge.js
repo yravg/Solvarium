@@ -24,7 +24,7 @@ export function createBridge(o) {
 
   const crash = (reason) => { if (crashed || closed) return; crashed = reason; stop(); if (o.onCrash) o.onCrash(reason); };
   const post = (m) => { if (!port || closed) return false; try { port.postMessage(m); return true; } catch { return false; } };
-  const stop = () => { if (watch) T.ci(watch); watch = null; if (flushTimer) T.ct(flushTimer); flushTimer = null; if (port) { try { port.postMessage({ closed: true }); port.close(); } catch { /* gone */ } } };
+  const stop = () => { if (watch) T.ci(watch); watch = null; if (flushTimer) T.ct(flushTimer); flushTimer = null; if (port) { port.postMessage({ closed: true }); port.close(); } }; // a closed port drops the message, it does not throw
 
   async function onMessage(e) {
     const m = e && e.data;
