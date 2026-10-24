@@ -1,7 +1,7 @@
 // PLG-011: the window of an extension command (descriptor x:<key>:<command>, plugins/commands.js). Run = a dry run of the Spider script on a
 // copy of the schedule; the result is a proposal (what changes, before -> after, the finish); only Accept writes it, as one undo step.
 import React from 'react';
-import { recordOf } from '../../plugins/runtime.js';
+import { cmdRecordOf } from '../../plugins/commands.js';
 import { dryRun, accept } from '../../plugins/cmdRun.js';
 import { logLine } from '../logic/cmdSession.js';
 import { useRev, Btn, Sec, Callout } from './c11kit.jsx';
@@ -9,7 +9,7 @@ import { useRev, Btn, Sec, Callout } from './c11kit.jsx';
 export default function XCommandWindow({ api, win, props, close }) {
   useRev(api);
   const t = (k, v) => api.t('ws.plg.' + k, v);
-  const f = api.app.wsFeature ? api.app.wsFeature(win.id) : null, ext = f && f.ext, rec = ext ? recordOf(ext.key) : null;
+  const f = api.app.wsFeature ? api.app.wsFeature(win.id) : null, ext = f && f.ext, rec = ext ? cmdRecordOf(ext.pack) : null;
   const act = (props && props.activity) || null, [prop, setProp] = React.useState(null), [err, setErr] = React.useState('');
   if (!rec || !ext) return <div className="ws-failed" role="alert"><b>{t('frame_missing')}</b></div>;
   if (ext.kind !== 'spider-script') return <div className="c11" data-testid="x-cmd"><Callout kind="warn" testid="x-cmd-js">{t('cmd_js')}</Callout></div>;
@@ -23,7 +23,7 @@ export default function XCommandWindow({ api, win, props, close }) {
   const ok = () => { const r = accept(api, prop, label); if (r && r.ok) { api.toast(t('cmd_done', { name: label })); close && close(); } else setErr((r && r.error) || t('cmd_refused')); };
   return (
     <div className="c11" data-testid="x-cmd">
-      <div className="c11-head"><span className="c11-title">{f.name}</span><span className="c11-sub">{t('cmd_by', { author: ext.author || ext.key, version: ext.version })}</span></div>
+      <div className="c11-head"><span className="c11-title">{f.name}</span><span className="c11-sub">{t('cmd_by', { author: ext.author || ext.pack, version: ext.version })}</span></div>
       <div className="c11-body">
         <Sec title={t('cmd_on')}><span data-testid="x-cmd-target">{a ? a.id + ' ' + (a.name || '') : t('cmd_whole')}</span></Sec>
         <div><Btn kind="primary" testid="x-cmd-run" onClick={run} disabled={!P}>{t('cmd_run')}</Btn> <span className="c11-note">{t('cmd_dry')}</span></div>
