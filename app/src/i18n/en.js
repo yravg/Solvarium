@@ -4107,6 +4107,8 @@ export default {
   'gs.importJson': 'Import JSON',
   'gs.copyShared': 'Copy to my layouts',
   'gs.publish': 'Publish as shared',
+  'gt.actions_tip': '{n} open action(s): {ids}',
+  'gt.actions_late': '{n} open action(s), due after the activity start or overdue: {ids}',
   'gs.rename': 'Rename shared',
   'gs.retire': 'Retire shared',
   'gs.namePrompt': 'Layout name',
