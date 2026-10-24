@@ -112,6 +112,8 @@ const S = {
   'ws.xlgrep.wd_ntp': ['The NTP milestones as rows (.csv)', 'Milestone NTP sebagai baris (.csv)'],
   'ws.xlgrep.w_solstd': ['Standard file', 'Berkas standar'],
   'ws.xlgrep.wd_solstd': ['One standard with its rules, bindings and tests (.solstd)', 'Satu standar dengan aturan, binding dan tesnya (.solstd)'],
+  'ws.xlgrep.w_sbook': ['Scenario book', 'Buku skenario'],
+  'ws.xlgrep.wd_sbook': ['One sheet per scenario with its milestones (.xlsx)', 'Satu sheet per skenario dengan milestonenya (.xlsx)'],
   // XLG-235 F160 Activity log (board 25)
   'ws.xlgrep.log_title': ['Activity log', 'Log aktivitas'],
   'ws.xlgrep.who': ['Who', 'Siapa'],
