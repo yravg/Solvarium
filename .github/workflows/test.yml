@@ -363,6 +363,8 @@ jobs:
       - run: npm run test:server-audit
       - run: npm run test:server-collab
       - run: npm run test:server-community
+      # extensions P4 (PLG-040..041): org extension store, policy, kill list
+      - run: npm run test:server-ext
       - run: npm run test:sandbox
       - run: npm run test:security-ops
       - run: npm run test:inbound-alert
