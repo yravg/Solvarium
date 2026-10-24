@@ -22,6 +22,7 @@ export const RULES = [
   ['ai', 'POST', /^\/api\/ai\/(chat|setup\/test)$/, 30, MIN],
   ['licence', 'POST', /^\/api\/licence\/check$/, 30, MIN], // E-02: guessing keys
   ['report', 'POST', /^\/api\/orgs\/[\w-]+\/reports\//, 20, MIN],
+  ['mcp', 'POST', /^\/api\/orgs\/[\w-]+\/(mcp|scripts\/run)$/, 60, MIN], // each call revives a version and runs a CPM / a script
   ['write', null, /^\/api\//, 600, MIN], // everything else under /api: a generous ceiling per address
 ];
 export const ruleFor = (method, path) => RULES.find(([, m, re]) => (m == null || m === method) && re.test(path)) || null;
