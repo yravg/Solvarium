@@ -337,6 +337,23 @@ try {
   await call('POST', C + '/posts/' + coF.body.id + '/comments', { body: 'After vi left' }, ana);
   await call('PUT', C + '/posts/' + coF.body.id + '/status', { status: 'Planned' }, ana);
   ok(!(await call('GET', C + '/notifications', null, vi)).body.notifications.some(x => x.postId === coF.body.id), 'a follower who left the organisation hears nothing more of its post');
+
+  console.log('the reader, listing threads and installable posts (COM-002 / COM-006)');
+  ok((await call('GET', C + '/me')).status === 401, '/me signed out: 401');
+  const meA = (await call('GET', C + '/me', null, ana)).body.user, meS = (await call('GET', C + '/me', null, st)).body.user;
+  ok(meA && meA.name === 'ana' && meA.staff === false && meA.id != null && meS.staff === true, '/me names the reader and the staff flag');
+  ok(meA.orgs.some(o => o.id === A && o.name === 'Acme Planning' && o.role === 'owner'), '/me lists the reader\'s organisations (a company post goes to one)');
+  tick(61);
+  const layout = { kind: 'layout', name: 'Look-ahead', data: JSON.stringify({ format: 'schedmate.gantt.layout', version: 1, name: 'Look-ahead', settings: {} }) };
+  const lp = await post(bo, { channel: 'show', type: 'discussion', title: 'Three-week look-ahead', listing: 'acme.lookahead', attachment: layout });
+  ok(lp.status === 200 && lp.body.listing === 'acme.lookahead' && lp.body.attachment && lp.body.attachment.kind === 'layout', 'a post keeps its listing key and says it carries an attachment');
+  const lf = (await call('GET', C + '/posts/' + lp.body.id, null, ana)).body.post;
+  ok(lf.attachment.data === layout.data && lf.attachment.name === 'Look-ahead', 'the full post returns the attachment as posted');
+  const byL = (await call('GET', C + '/posts?listing=acme.lookahead', null, ana)).body.posts;
+  ok(byL.length === 1 && byL[0].id === lp.body.id && !byL[0].attachment.data, 'list ?listing= finds the thread of a store listing; the list carries no attachment bytes');
+  ok((await post(bo, { channel: 'show', title: 'Bad key', listing: 'Not A Key' })).status === 400, 'a listing that is no extension key: 400');
+  ok((await post(bo, { channel: 'show', title: 'Bad kind', attachment: { kind: 'exe', name: 'x', data: 'x' } })).status === 400, 'an attachment that is no layout or .solx: 400');
+  ok((await post(bo, { channel: 'show', title: 'Too big', attachment: { kind: 'solx', name: 'x', b64: 'A'.repeat(3 * 1024 * 1024) } })).status === 413, 'an attachment over 2 MB: 413');
 } catch (e) { console.error(e); fails++; }
 srv.close(); await db.close();
 console.log(fails ? `\n${fails} of ${n} failed` : `\nall ${n} passed`);

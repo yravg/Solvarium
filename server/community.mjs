@@ -14,7 +14,8 @@ import { statusFor, nextStatus, entryFor, releaseNotePosts } from '../app/src/co
 
 export const APP = 'solvarium';
 const RATE = { post: [5, 3600e3], comment: [30, 3600e3], report: [20, 3600e3] };
-const MAX = { title: 200, body: 20000, raw: 60000, comment: 10000, repro: 1024 * 1024, reason: 500 };
+const MAX = { title: 200, body: 20000, raw: 60000, comment: 10000, repro: 1024 * 1024, reason: 500, attachment: 2 * 1024 * 1024 };
+const LISTING = /^[a-z0-9][a-z0-9-]{0,39}(\.[a-z0-9][a-z0-9-]{0,39}){1,3}$/; // an extension key (plugins/manifest.js KEY_RE)
 const ch = (id, name, desc, flags = {}) => ({ id, name, desc, staffOnly: !!flags.staffOnly, readOnly: !!flags.readOnly });
 export const GROUPS = [
   { id: 'community', name: 'Community', badge: null, channels: [
@@ -148,10 +149,12 @@ export function createCommunity({ db, auth, audit, collab = null, now = () => Da
     return m;
   };
   const reproHead = (r) => { if (!r) return null; const x = JSON.parse(r); return { activities: x.counts ? x.counts.activities : null, profile: x.profile || null, stamp: x.stamp || '', resultHash: x.resultHash || null }; };
+  const attachHead = (a) => { const x = JSON.parse(a); return { kind: x.kind, name: x.name }; };
   const outPost = (p, reactions, full = false) => ({
     id: Number(p.id), app: p.app, org: N(p.org_id), channel: p.channel, type: p.type, title: p.title, excerpt: plain(p.body).slice(0, 220),
     ...(full ? { body: p.body, reproPack: p.repro ? JSON.parse(p.repro) : null } : {}),
-    status: p.status, author: p.author, authorId: p.author_id, company: p.company || null, card: p.card || null, repro: reproHead(p.repro),
+    status: p.status, author: p.author, authorId: p.author_id, company: p.company || null, card: p.card || null, repro: reproHead(p.repro), listing: p.listing || null,
+    attachment: p.attachment ? (full ? JSON.parse(p.attachment) : attachHead(p.attachment)) : null,
     replies: Number(p.replies), staffReplied: !!Number(p.staff_replied), accepted: N(p.accepted_id), locked: !!Number(p.locked), hidden: !!Number(p.hidden),
     mergedInto: N(p.merged_into), reactions: reactions || { same: 0, helpful: 0 }, createdAt: p.created_at, updatedAt: p.updated_at,
   });
@@ -173,6 +176,13 @@ export function createCommunity({ db, auth, audit, collab = null, now = () => Da
   };
 
   const c = {
+    /** The reader of the screens: id (to know their own posts), name, the staff flag and the organisations a company post can go to. */
+    async me(user, q) {
+      appOf(q);
+      const orgs = (await auth.orgsOf(user)).map(o => ({ id: Number(o.id), name: o.name, role: o.role }));
+      return { user: { id: user.id, name: user.name || user.email.split('@')[0], staff: isStaff(user), orgs } };
+    },
+
     async channels(user, q) {
       const app = appOf(q);
       const mine = new Set((await db.all("SELECT target FROM community_subscriptions WHERE user_id = ? AND app = ? AND target LIKE 'channel:%'", user.id, app)).map(r => r.target.slice(8)));
@@ -187,6 +197,7 @@ export function createCommunity({ db, auth, audit, collab = null, now = () => Da
       else { where.push('(org_id IS NULL' + (orgs.length ? ' OR org_id IN (' + orgs.map(() => '?').join(', ') + ')' : '') + ')'); args.push(...orgs); }
       if (!staffer) { where.push('(hidden = 0 OR author_id = ?)'); args.push(user.id); }
       if (q.channel && q.channel !== 'all') { if (!CHANNELS.has(q.channel)) throw new HttpError(404, 'Channel not found.'); where.push('channel = ?'); args.push(q.channel); }
+      if (q.listing) { where.push('listing = ?'); args.push(String(q.listing).slice(0, 200)); }
       if (q.type) { if (!TYPES[q.type]) throw new HttpError(400, 'Unknown post type.'); where.push('type = ?'); args.push(q.type); }
       if (q.q) { const like = '%' + String(q.q).toLowerCase().slice(0, 100).replace(/[\\%_]/g, (x) => '\\' + x) + '%'; where.push("(LOWER(title) LIKE ? ESCAPE '\\' OR LOWER(body) LIKE ? ESCAPE '\\')"); args.push(like, like); }
       const counts = { all: 0 };
@@ -231,6 +242,15 @@ export function createCommunity({ db, auth, audit, collab = null, now = () => Da
         try { validatePack(b.repro); } catch (e) { throw new HttpError(400, e.message); }
       }
       if (type === 'calc' && !repro) throw new HttpError(400, 'A calculation question needs a repro pack.');
+      const listing = b.listing ? String(b.listing) : null;
+      if (listing && !LISTING.test(listing)) throw new HttpError(400, 'A listing is an extension key such as acme.lookahead.');
+      let attachment = null;
+      if (b.attachment != null) { // installed only after the reader's consent on their own computer (community/install.js)
+        const a = b.attachment, kind = a && a.kind, bytes = kind === 'layout' ? a.data : a && a.b64;
+        if (!['layout', 'solx'].includes(kind) || typeof bytes !== 'string' || (kind === 'solx' && !/^[A-Za-z0-9+/=]*$/.test(bytes))) throw new HttpError(400, 'An attachment is a Gantt layout { data } or a .solx package { b64 }.');
+        if (bytes.length > MAX.attachment) throw new HttpError(413, 'An attachment is at most 2 MB.');
+        attachment = JSON.stringify({ kind, name: String(a.name || '').replace(/\s+/g, ' ').trim().slice(0, 120), [kind === 'layout' ? 'data' : 'b64']: bytes });
+      }
       const card = b.card ? String(b.card).trim().toUpperCase() : null;
       if (card && (card.length > 30 || !CARD.test(card))) throw new HttpError(400, 'A card link is a board code such as PLG-031.');
       let org = null, company = null;
@@ -241,8 +261,8 @@ export function createCommunity({ db, auth, audit, collab = null, now = () => Da
       if (b.showCompany) { const os = await auth.orgsOf(user); const o = os.find(x => Number(x.id) === org) || os[0]; company = o ? o.name : null; }
       await limit('post', user, 'SELECT created_at FROM community_posts WHERE author_id = ? AND ref IS NULL');
       const t = iso();
-      const p = await db.get('INSERT INTO community_posts (app, org_id, channel, type, title, body, status, author_id, author, company, card, repro, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *',
-        app, org, chn.id, type, title, body, '', user.id, user.name || user.email.split('@')[0], company, card, repro, t, t);
+      const p = await db.get('INSERT INTO community_posts (app, org_id, channel, type, title, body, status, author_id, author, company, card, repro, listing, attachment, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *',
+        app, org, chn.id, type, title, body, '', user.id, user.name || user.email.split('@')[0], company, card, repro, listing, attachment, t, t);
       await db.run('INSERT INTO community_subscriptions (user_id, app, target, created_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING', user.id, app, 'post:' + p.id, t);
       await notify(await followers(app, 'channel:' + chn.id), app, 'post', p.id, 'New in ' + chn.name + ': ' + title, user.id);
       await live(p, { created: true });
@@ -516,6 +536,7 @@ export function communityRoutes(c) {
   const P = '^\\/api\\/community';
   const re = (s) => new RegExp(P + s + '$');
   return [
+    ['GET', re('\\/me'), ({ req, user }) => c.me(user, q(req)), true],
     ['GET', re('\\/channels'), ({ req, user }) => c.channels(user, q(req)), true],
     ['GET', re('\\/posts'), ({ req, user }) => c.list(user, q(req)), true],
     ['POST', re('\\/posts'), ({ req, user, body }) => c.create(user, q(req), body), true],
