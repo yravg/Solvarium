@@ -7,7 +7,7 @@ import * as E from '../src/engine/engine.js';
 import { ripplePreview, writebackDiff, revisionCompare } from '../src/analysis/xlg/xlgBook.js';
 import { traceNtp, ntpDependents, evalNtp } from '../src/io/xlsxNtp.js';
 import { writeBook, bookFacts, writebackOf, rowsOf, rippleOf, detectBook, readersOf, numberKinds, shownValue, stepKind, compareSections } from '../src/workspace/logic/xlgBook.js';
-import { pushBar, linkAfter, setLink } from '../src/workspace/logic/xlgSync.js';
+import { pushBar, linkAfter, setLink, setCrossRule, crossPairs } from '../src/workspace/logic/xlgSync.js';
 import { addSections, withAdded } from '../src/workspace/logic/xlgReport.js';
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
 import { readGanttWorkbook, ganttToProject } from '../src/io/xlsxGantt.js';
@@ -126,6 +126,33 @@ console.log('— round 3: bar only on working calendars —');
   eq(run('sat', 'sat', 2), [4, 7, 5, -2], 'Mon-Fri from a Saturday (weekend first): A 0-5 -> 4-7, finish moves over days 5, 6, B lag -2 keeps B at 5');
   const loop = net('w5', 'w5'); loop.activities[1].preds.push({ id: 'B', type: 'FS', lag: 0 });
   eq([pushBar(loop, 'A', 2, true).error, !!pushBar(loop, 'A', 2).project], ['unsolved', true], 'bar only on a schedule that does not solve (a loop A -> B -> A) is refused as unsolved; the row push still hands the edit to CPM');
+}
+
+console.log('— round 3: cross-vessel rules (F145 board 3) —');
+{
+  // HLV jackets 0-5, 5-10; PLB pipelay 0-3, 3-6; DSV tie-ins 0-2, 2-4 (each row chained FS 0, 7-day calendar, platforms PFAA and PFBB)
+  const H = 60, all7 = E.makeCalendar('all7', '7d', [1, 1, 1, 1, 1, 1, 1], 0, H);
+  const row = (v, a, b, dur) => [{ id: v + '1', name: a, dur, preds: [{ id: 'START', type: 'FS', lag: 0 }], req: { [v]: 1 } }, { id: v + '2', name: b, dur, preds: [{ id: v + '1', type: 'FS', lag: 0 }], req: { [v]: 1 } }];
+  const project = { key: 'r3x', horizon: H, defaultCal: 'all7', calendars: { all7 }, resources: ['HLV', 'PLB', 'DSV'].map(id => ({ id, name: id, cap: 1 })),
+    activities: [{ id: 'START', name: 'Start', dur: 0, preds: [], req: {} }, ...row('HLV', 'PFAA JKT', 'PFBB JKT', 5), ...row('PLB', 'Pipelay PFAA', 'Pipelay PFBB', 3), ...row('DSV', 'Tie-in PFAA', 'Tie-in PFBB', 2)] };
+  const meta = { platforms: [{ code: 'PFAA', donor: null }, { code: 'PFBB', donor: null }] };
+  const r1 = { id: 'x1', before: { vessel: 'PLB', step: 'PIPELAY' }, after: { vessel: 'DSV', step: 'TIEIN' }, type: 'FS', lag: 0, applies: 'all' };
+  const step = (p, rule, id) => { const r = setCrossRule(p, E.solveCPM(p), meta, rule, id); return r.error ? r : { ...r, cpm: E.solveCPM(r.project) }; };
+  eq(crossPairs(project, E.solveCPM(project), meta, r1), [{ platform: 'PFAA', before: 'PLB1', after: 'DSV1' }, { platform: 'PFBB', before: 'PLB2', after: 'DSV2' }], 'a rule covers one bar pair per platform: pipelay -> tie-in on PFAA and on PFBB');
+  const a = step(project, r1);
+  eq([a.pairs.length, a.cpm.ES.DSV1, a.cpm.ES.DSV2, a.project.ext.F145.cross], [2, 3, 6, [r1]], 'add the rule: 2 links, tie-in PFAA 3 (pipelay ends 3), tie-in PFBB max(5, 6) = 6, the rule kept in ext F145.cross');
+  const r2 = { id: 'x2', before: { vessel: 'HLV', step: 'JKT' }, after: { vessel: 'DSV', step: 'TIEIN' }, type: 'FS', lag: 1, applies: ['PFBB'] };
+  const b = step(a.project, r2);
+  eq([b.pairs, b.cpm.ES.DSV2], [[{ platform: 'PFBB', before: 'HLV2', after: 'DSV2' }], 11], 'a rule applied to PFBB only: jacket PFBB ends 10, FS 1 -> tie-in PFBB 11');
+  const c = step(b.project, { ...r1, lag: 2, applies: ['PFAA'] });
+  eq([c.cpm.ES.DSV1, c.cpm.ES.DSV2, c.project.activities.find(x => x.id === 'DSV2').preds.map(p => p.id), c.project.ext.F145.cross.map(r => r.applies)],
+    [5, 11, ['DSV1', 'HLV2'], [['PFAA'], ['PFBB']]], 'edit the rule to PFAA, lag 2: tie-in PFAA 3 + 2 = 5, the PFBB pipelay link goes, tie-in PFBB stays at 11 (the jacket rule)');
+  const d = step(c.project, null, 'x2');
+  eq([d.cpm.ES.DSV2, d.project.ext.F145.cross.map(r => r.id)], [7, ['x1']], 'remove the jacket rule: its link goes, tie-in PFBB follows tie-in PFAA (5 + 2 = 7)');
+  const any = crossPairs(project, E.solveCPM(project), meta, { ...r2, before: { vessel: 'HLV', step: '*' } });
+  eq(any, [{ platform: 'PFBB', before: 'HLV2', after: 'DSV2' }], "step '*' takes every bar of the vessel on the platform");
+  eq([step(project, { ...r1, after: { vessel: 'PLB', step: 'PIPELAY' } }).error, step(project, { ...r1, before: { vessel: 'PLB', step: 'HKP' } }).error, step(project, { ...r1, lag: 1.5 }).error,
+    step(project, { ...r1, type: 'XX' }).error, step(project, null, 'x9').error], ['same', 'none', 'lag', 'type', 'missing'], 'refusals: one vessel, no bar pair, a lag that is not whole, an unknown type, no rule to remove');
 }
 
 console.log('— round 2: bar-only push, cross-vessel link edits, Add to report, number formats —');
