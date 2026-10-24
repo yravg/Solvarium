@@ -13,10 +13,7 @@ ambitious"). It owns this file until a build wave starts.
 | P0 foundations | PLG-001 manifest + .solx + local registry | done (on main, review fixed) | dbd14fa8 + fix 8039a016, test:plg-manifest 86 pass |
 | P0 foundations | PLG-002 one `sol.*` schema + host | done (on main, review fixed) | 12e0ed3d + fix 6d937b93, test:plg-schema 487 pass |
 | P0 foundations | PLG-003 runtime `x:` descriptors + sandboxed frame window | done (on main, review fixed) | a9ea750d + fix b347411d, test:plg-runtime 43 pass; main chunk +366 B gzip |
-| P1 data packs and Spider-script commands | PLG-010 asset installers, tagged by key, byte-identical uninstall | done (branch plg/p1-data-scripts, not on main) | 1e366751, test:plg-assets 65 pass |
-| P1 data packs and Spider-script commands | PLG-011 Spider-script commands: palette, ribbon Extensions group, Gantt row menu, dry run, Accept = one undo step | done (branch) | 34d45c07 + e1d134fd, test:plg-commands 43 pass |
-| P1 data packs and Spider-script commands | PLG-012 F171 Extensions: Installed list, catalogue, consent dialog, install / uninstall | done (branch) | 1f64cbd0, test:plg-install 25 pass, test:plg-install-ui 12 ok (local, NOT_IN_CI) |
-| P1 data packs and Spider-script commands | PLG-013 three first-party packs (offshore calendars, DCMA strict, look-ahead) | done (branch) | fdf3f8cd, test:plg-packs 28 pass |
+| P1 data packs and Spider-script commands | PLG-010..013 | open | |
 | P2 windows, JS commands, Dev Tools, test kit | PLG-020..024 | open | |
 | P3 engine extension points | PLG-030..033 | open | |
 | P4 org store, policy, hooks | PLG-040..042 | open | |
@@ -35,10 +32,4 @@ PLG-020 must, before it passes project data: answer only messages whose `event.s
 self-navigation and WebRTC (PRD 6.3; the host already removes a frame that loads a second page), forward the user click to
 `files.download` (`createHost(..., { userGesture })`), and proxy the tx / collection handles.
 
-P1 limits (branch plg/p1-data-scripts): command registration lives in `plugins/commands.js` + `plugins/extBoot.js` because
-`runtime.js`, `boot.js` and `manifest.js` were claimed by other tracks; reconcile with the JS commands of PLG-021 at merge. Uninstall
-removes the project assets of the open project only. A check set attaches to the saved version's project id (an imported file attaches
-nothing). The catalogue is not in the single-file build (no /extensions/). Jobs, risks, rates, workbooks and tour assets install but
-have no consumer yet. The install logic is `workspace/logic/extInstall.js` (the plugins folder was claimed).
-
-Next step: merge P1 to main, then the bridge PLG-020, which wires `plugins/host.js` `createHost(...).call` to the frame.
+Next step: P1 (PLG-010..013) and the bridge PLG-020, which wires `plugins/host.js` `createHost(...).call` to the frame.
