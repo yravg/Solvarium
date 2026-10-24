@@ -19,6 +19,7 @@ import { createAudit, auditRoutes } from './audit.mjs';
 import { createOperator, operatorRoutes } from './operator.mjs';
 import { pdfRoutes } from './pdf.mjs';
 import { scriptRoutes } from './scripts.mjs';
+import { mcpRoutes } from './mcp.mjs';
 import { engineRoutes } from './engine.mjs';
 import { spiderDispatchRoutes } from './spiderDispatch.mjs';
 import { transportRoutes } from './transport.mjs';
@@ -150,6 +151,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ...operatorRoutes(operator), // ADM-010: operator reads a customer workspace, with a reason, audited in the customer's trail
     ...pdfRoutes({ auth }),  // POST /api/orgs/:org/reports/pdf: report HTML → PDF in headless Chromium (501 when none)
     ...scriptRoutes({ db, auth, audit, now }), // F30: POST /api/orgs/:org/scripts/run, personal API tokens, GET /api/openapi.json
+    ...mcpRoutes({ db, auth, audit }), // PLG-051: POST /api/orgs/:org/mcp, headless MCP on a saved version (session or personal token)
     ...engineRoutes({ auth }), // ENG-012: POST /api/orgs/:org/engine/run, the engine of the page as a service
     ...spiderDispatchRoutes({ auth }), // SPIDER: POST /api/orgs/:org/spider/run, the request_spider() dispatch (all Spider ops)
     ...spiderManagerRoutes({ auth, manager: spiderManager }), // SPIDER instances: AllowMultipleSpiders / CurSpider
