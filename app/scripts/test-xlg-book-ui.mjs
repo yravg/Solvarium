@@ -1,7 +1,8 @@
 // XLG-232 / XLG-233 UI: the Sync and Workbook panes on the synthetic vessel workbook (scripts/xlg-synth.mjs). Before the import every pane says how
-// to link a book; import, open Excel sync on cmd 'ripple' (the preview is on: +5 on PFAA JKT moves the three HLV bars), push, then each pane
+// to link a book; import, open Excel sync on cmd 'ripple' (the preview is on: +5 on PFAA JKT moves the three HLV bars, This bar only moves JKT alone), push, then each pane
 // shows the hand-computed state of test-xlg-book.mjs: write-back 3 merges / 2 names / 5 NTP cells, name map 2 follow, NTP 5 moved, trace of
-// NTP!B2 with the moved name, revisions 3 bars moved, the layout of the book, and the paint break resolved by Link after (1 -> 0 breaks).
+// NTP!B2 with the moved name, revisions 3 bars moved and Add to report (F116 lists the sections, Remove takes them out), the layout of the book,
+// the paint break resolved by Link after (1 -> 0 breaks), and that cross-vessel link edited in F145 (lag, type, remove, Add link).
 // Usage: node scripts/test-xlg-book-ui.mjs (dev server; UI_URL, default :33033).
 import { chromium } from 'playwright';
 import fs from 'node:fs';
@@ -46,6 +47,11 @@ try {
   await pg.waitForSelector(tid('f114-ripple-list'));
   const rip = await text('f114-ripple-list');
   ok(/Ripple: 3 bars move/.test(rip) && /HLV finishes/.test(rip) && /\+5 d\)/.test(rip), 'ripple preview of +5: 3 bars move, HLV finish +5 d: ' + rip);
+  await pg.click(tid('f114-mode-bar'));
+  await pg.waitForFunction(() => /Ripple: 1 bar/.test(document.querySelector('[data-testid="f114-ripple-list"]').innerText));
+  const alone = await text('f114-ripple-list');
+  ok(/PFAA JKT \(HLV\) \+5 d/.test(alone) && !/PFAA TS/.test(alone) && /, 0 d\)/.test(alone), 'This bar only: JKT +5 alone, TS stays, HLV finish 0 d: ' + alone);
+  await pg.click(tid('f114-mode-row'));
   await pg.click(tid('f114-push'));
   await pg.waitForSelector(tid('f114-note'), { timeout: 10000 });
   ok(true, 'push +5: the paint break shows in Excel sync');
@@ -82,6 +88,15 @@ try {
   await open('F151', { cmd: 'compare' });
   await pg.waitForSelector(tid('f151-k-moved'), { timeout: 20000 });
   ok(/3/.test(await text('f151-k-moved')) && /5/.test(await text('f151-k-ntp')), 'revisions: 3 bars moved, 5 milestone deltas');
+  await pg.click(tid('f151-report'));
+  await pg.waitForSelector(tid('f116-sections'), { timeout: 20000 });
+  const secs = await text('f116-sections');
+  ok(/Revision compare/.test(secs) && /Milestone deltas/.test(secs), 'Add to report: F116 opens with the Revision compare and Milestone deltas sections: ' + secs);
+  await open('F151', { cmd: 'compare' });
+  await pg.click(tid('f151-unreport'));
+  await open('F116', { cmd: 'builder' });
+  await pg.waitForSelector(tid('f116-sections'), { timeout: 20000 });
+  ok(!/Revision compare/.test(await text('f116-sections')), 'Remove from report: the sections are gone');
 
   await open('F147', { cmd: 'link' });
   await pg.waitForSelector(tid('f147-linked'), { timeout: 20000 });
@@ -97,6 +112,22 @@ try {
   await pg.waitForSelector(tid('f145-none'), { timeout: 10000 });
   ok(true, 'Apply: no break left');
   await pg.click(tid('f145-tab-rules'));
+  ok(await pg.locator(tid('f145-xlink')).count() === 1 && /HLV · PFAA Hook Up/.test(await text('f145-xlink')), 'cross-vessel links: the new Hook Up -> paint link');
+  await pg.fill(tid('f145-xlink-lag'), '3');
+  await pg.press(tid('f145-xlink-lag'), 'Enter');
+  await pg.waitForFunction(() => /changed/.test((document.querySelector('[data-testid="f145-xl-msg"]') || {}).innerText || ''));
+  ok(await pg.inputValue(tid('f145-xlink-lag')) === '3', 'lag edited to 3 d and committed');
+  await pg.selectOption(tid('f145-xlink-type'), 'SS');
+  await pg.waitForFunction(() => document.querySelector('[data-testid="f145-xlink-type"]').value === 'SS');
+  ok(true, 'type changed to SS');
+  await pg.click(tid('f145-xlink-del'));
+  await pg.waitForFunction(() => !document.querySelector('[data-testid="f145-xlink"]'));
+  ok(/removed/.test(await text('f145-xl-msg')), 'Remove: the link is gone');
+  await pg.selectOption(tid('f145-xl-before'), { label: 'HLV · PFAA Hook Up' });
+  await pg.selectOption(tid('f145-xl-after'), { label: 'CSV · Touch Up Paint PFAA' });
+  await pg.click(tid('f145-xl-add'));
+  await pg.waitForSelector(tid('f145-xlink'), { timeout: 10000 });
+  ok(/added/.test(await text('f145-xl-msg')), 'Add link: Hook Up -> paint FS 0 back');
   ok(/No platform breaks/.test(await text('f145-result')), 'rules view: Check now finds no break');
   ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.join('; ') : ''));
 } catch (e) { ok(false, 'run: ' + e.message.split('\n')[0]); }

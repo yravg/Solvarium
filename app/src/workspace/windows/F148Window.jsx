@@ -60,7 +60,7 @@ export default function F148Window({ api, props }) {
             <b>{t('ws.xlgbook.read_by')}</b>
             {readers.length ? readers.map(c => (
               <div key={c.sheet + c.ref} data-testid="f148-reader" style={{ display: 'grid', gap: 2, borderBottom: '1px solid #EFE8D6', padding: '2px 0' }}>
-                <span><b className="c4-mono">{c.sheet}!{c.ref}</b> {c.label} <span className="c4-muted">{val(was.get(c.sheet + '!' + c.ref))}</span> {'->'} <b>{val(c.v)}</b></span>
+                <span><b className="c4-mono">{c.sheet}!{c.ref}</b> {c.label} <span className="c4-muted">{val(was.get(c.sheet + '!' + c.ref), F.now.fmt.get(c.sheet + '!' + c.ref))}</span> {'->'} <b>{val(c.v, F.now.fmt.get(c.sheet + '!' + c.ref))}</b></span>
                 <span className="c4-mono c4-muted" style={{ fontSize: 11, wordBreak: 'break-all' }}>={c.f}</span>
               </div>
             )) : <span className="c4-muted">{t('ws.xlgbook.no_reader')}</span>}

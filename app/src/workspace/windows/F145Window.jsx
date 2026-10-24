@@ -1,13 +1,14 @@
 // F145 Sequence (XLG-233, design boards 3-4): props.cmd 'rules' | 'resolve'.
 // Rules: the standard sequence as before -> after steps with a min gap in days, exceptions per platform (step skipped or another gap, with a
-// reason), the cross-vessel links of the schedule, and Check now (breaks and the result by platform). Save rules keeps them on the project
-// (api.setExt F145), F114 reads them. Resolve: one break at a time, three ways out with their consequence previewed by a CPM solve:
+// reason), the cross-vessel links of the schedule (type, lag, remove and Add link commit at once through api.commit, xlgSync.setLink / linkAfter;
+// per link between two bars, not the board's per-rule "Applies to"), and Check now (breaks and the result by platform). Save rules keeps them on the
+// project (api.setExt F145), F114 reads them. Resolve: one break at a time, three ways out with their consequence previewed by a CPM solve:
 // link the later bar after the earlier one (FS, lag = the rule's gap), keep the overlap with a note (F114 keeps it), or pull the earlier bar
-// back (refused when nothing is there to pull: its incoming lag is 0). Apply commits like a push (undo in F114).
+// back, its row with it or the bar alone (refused when nothing is there to pull: its incoming lag is 0). Apply commits like a push (undo in F114).
 import React from 'react';
 import { Btn, Sec } from './c08kit.jsx';
-import { useLinked, gate, useView, Tabs, signed } from './xlgbookkit.jsx';
-import { vesselRows, pushBar, linkAfter, sequenceOf, platformsOf, breakKey } from '../logic/xlgSync.js';
+import { useLinked, gate, useView, Tabs, signed, RippleMode } from './xlgbookkit.jsx';
+import { vesselRows, pushBar, linkAfter, setLink, LINK_TYPES, sequenceOf, platformsOf, breakKey } from '../logic/xlgSync.js';
 import { rippleOf } from '../logic/xlgBook.js';
 import { PHASES, DEFAULT_RULES } from '../../analysis/xlg/sequence.js';
 
@@ -20,6 +21,7 @@ export default function F145Window({ api, props }) {
   const saved = api.ext('F145') || {};
   const [draft, setDraft] = React.useState(() => ({ rules: saved.rules || DEFAULT_RULES.map(r => ({ ...r, gap: 0 })), exceptions: saved.exceptions || [] }));
   const [pick, setPick] = React.useState(props && props.brk ? props.brk : null), [how, setHow] = React.useState('link'), [note, setNote] = React.useState(''), [msg, setMsg] = React.useState('');
+  const [alone, setAlone] = React.useState(false), [nl, setNl] = React.useState({ before: '', after: '', type: 'FS', lag: '0' }), [lmsg, setLmsg] = React.useState('');
   const [add, setAdd] = React.useState({ before: 'JKT', after: 'TS' }), [exc, setExc] = React.useState({ platform: '', step: 0, skip: true, gap: '1', reason: '' });
   const g = gate(api, L, 'F145', false);
   if (g) return g;
@@ -36,6 +38,19 @@ export default function F145Window({ api, props }) {
     const rows = vesselRows(project, cpm, meta), vesselOf = new Map(rows.flatMap(r => r.bars.map(b => [b.id, r.name])));
     const cross = project.activities.flatMap(a => (a.preds || []).filter(p => vesselOf.has(p.id) && vesselOf.has(a.id) && vesselOf.get(p.id) !== vesselOf.get(a.id))
       .map(p => ({ before: p.id, after: a.id, type: p.type || 'FS', lag: p.lag || 0 })));
+    const bars = rows.flatMap(r => r.bars.map(b => ({ id: b.id, text: r.name + ' · ' + b.label, vessel: r.name })));
+    const linkCommit = (r, key, x) => {
+      if (r.error) { setLmsg(t('ws.xlgbook.link_err_' + r.error)); return; }
+      const text = t('ws.xlgbook.' + key, { before: label(x.before), after: label(x.after) }), out = api.commit(r.project, text);
+      setLmsg(out && out.ok === false ? out.error || '' : text);
+    };
+    const lagOf = (v) => { const n = Number(v); return v !== '' && Number.isInteger(n) ? n : NaN; };
+    const addLink = () => {
+      if (!nl.before || !nl.after) { setLmsg(t('ws.xlgbook.link_err_missing')); return; }
+      const lag = lagOf(nl.lag);
+      if (Number.isNaN(lag)) { setLmsg(t('ws.xlgbook.link_err_lag')); return; }
+      linkCommit(linkAfter(project, nl.before, nl.after, lag, nl.type), 'link_added', nl);
+    };
     const byPf = platforms.map(p => ({ code: p.code, breaks: check.violations ? check.violations.filter(v => v.platform === p.code).length : 0 }));
     const saveRules = () => { const r = api.setExt('F145', draft, t('ws.xlgbook.rules_saved')); setMsg(r && r.ok === false ? r.error || '' : t('ws.xlgbook.rules_saved')); };
     const addExc = () => {
@@ -84,11 +99,36 @@ export default function F145Window({ api, props }) {
           </div>
         </Sec>
         <Sec title={t('ws.xlgbook.cross')} testid="f145-cross">
+          <p className="c4-muted" style={{ margin: 0 }}>{t('ws.xlgbook.cross_sub')}</p>
           {cross.length ? (
-            <table className="c4-tbl"><thead><tr><th>{t('ws.xlgbook.before')}</th><th>{t('ws.xlgbook.after')}</th><th>{t('ws.xlgbook.type')}</th><th className="n">{t('ws.xlgbook.lag')}</th></tr></thead>
-              <tbody>{cross.map((x, i) => <tr key={i}><td>{vesselOf.get(x.before)} · {label(x.before)}</td><td>{vesselOf.get(x.after)} · {label(x.after)}</td><td>{x.type}</td><td className="n">{x.lag} d</td></tr>)}</tbody>
+            <table className="c4-tbl"><thead><tr><th>{t('ws.xlgbook.before')}</th><th>{t('ws.xlgbook.after')}</th><th>{t('ws.xlgbook.type')}</th><th className="n">{t('ws.xlgbook.lag')}</th><th /></tr></thead>
+              <tbody>{cross.map(x => {
+                const name = label(x.before) + ' ' + label(x.after);
+                return (
+                  <tr key={x.before + '>' + x.after} data-testid="f145-xlink">
+                    <td>{vesselOf.get(x.before)} · {label(x.before)}</td><td>{vesselOf.get(x.after)} · {label(x.after)}</td>
+                    <td><select style={sel} value={x.type} aria-label={t('ws.xlgbook.type') + ' ' + name} onChange={e => linkCommit(setLink(project, x.before, x.after, { type: e.target.value }), 'link_set', x)} data-testid="f145-xlink-type">
+                      {LINK_TYPES.map(k => <option key={k} value={k}>{k}</option>)}</select></td>
+                    <td className="n"><input key={x.lag} type="number" step="1" defaultValue={x.lag} aria-label={t('ws.xlgbook.lag') + ' ' + name} style={{ width: 52 }} data-testid="f145-xlink-lag"
+                      onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+                      onBlur={e => { if (lagOf(e.target.value) !== x.lag) linkCommit(setLink(project, x.before, x.after, { lag: lagOf(e.target.value) }), 'link_set', x); }} /></td>
+                    <td><Btn onClick={() => linkCommit(setLink(project, x.before, x.after, null), 'link_removed', x)} data-testid="f145-xlink-del">{t('ws.xlgbook.remove')}</Btn></td>
+                  </tr>
+                );
+              })}</tbody>
             </table>
           ) : <span className="c4-muted">{t('ws.xlgbook.no_cross')}</span>}
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+            <select style={sel} value={nl.before} aria-label={t('ws.xlgbook.before')} onChange={e => setNl(x => ({ ...x, before: e.target.value, after: '' }))} data-testid="f145-xl-before">
+              <option value="">{t('ws.xlgbook.before')}</option>{bars.map(b => <option key={b.id} value={b.id}>{b.text}</option>)}</select>
+            <select style={sel} value={nl.after} aria-label={t('ws.xlgbook.after')} onChange={e => setNl(x => ({ ...x, after: e.target.value }))} data-testid="f145-xl-after">
+              <option value="">{t('ws.xlgbook.after')}</option>{bars.filter(b => b.vessel !== vesselOf.get(nl.before)).map(b => <option key={b.id} value={b.id}>{b.text}</option>)}</select>
+            <select style={sel} value={nl.type} aria-label={t('ws.xlgbook.type')} onChange={e => setNl(x => ({ ...x, type: e.target.value }))} data-testid="f145-xl-type">
+              {LINK_TYPES.map(k => <option key={k} value={k}>{k}</option>)}</select>
+            <input type="number" step="1" value={nl.lag} aria-label={t('ws.xlgbook.lag')} onChange={e => setNl(x => ({ ...x, lag: e.target.value }))} style={{ width: 52 }} data-testid="f145-xl-lag" />
+            <Btn onClick={addLink} disabled={!nl.before || !nl.after} data-testid="f145-xl-add">{t('ws.xlgbook.add_link')}</Btn>
+          </div>
+          {lmsg ? <span role="status" data-testid="f145-xl-msg">{lmsg}</span> : null}
         </Sec>
         <Sec title={t('ws.xlgbook.test')} testid="f145-test">
           {check.error ? <span role="alert" className="c4-bad">{check.error}</span> : (
@@ -123,7 +163,7 @@ export default function F145Window({ api, props }) {
     const ext114 = api.ext('F114') || {}, kept = ext114.kept || [];
     const option = (kind) => {
       if (kind === 'keep') return { keep: true };
-      const r = kind === 'link' ? linkAfter(project, v.before.id, v.after.id, v.gap) : pushBar(project, v.before.id, -v.overlap);
+      const r = kind === 'link' ? linkAfter(project, v.before.id, v.after.id, v.gap) : pushBar(project, v.before.id, -v.overlap, alone);
       if (r.error) return { error: r.error };
       const rip = rippleOf(E, project, cpm, r.project, meta), after = E.solveCPM(r.project);
       return { project: r.project, rip, breaks: rip.error || !after.ok ? null : sequenceOf(r.project, after, meta, draft.rules, draft.exceptions).violations.length };
@@ -166,6 +206,7 @@ export default function F145Window({ api, props }) {
             </label>
           ))}
         </div>
+        {how === 'pull' ? <RippleMode t={t} alone={alone} setAlone={setAlone} testid="f145-mode" /> : null}
         {how === 'keep' ? <label style={{ display: 'grid', gap: 4 }}>{t('ws.xlgbook.note')}<textarea rows={3} value={note} onChange={e => setNote(e.target.value)} data-testid="f145-note" /></label> : null}
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <Btn kind="primary" onClick={apply} disabled={!!cur.error || (how === 'keep' && !note.trim())} data-testid="f145-apply">{t('ws.xlgbook.apply')}</Btn>
