@@ -1,0 +1,67 @@
+// PLG-030: the message handler of the engine-rule worker (PRD 6.3 / 6.10). Kept apart from the worker file so node tests drive it through a
+// worker_threads wrapper (scripts/lib-rule-worker.mjs), the way the skill sandbox does.
+//   in:  { type: 'run', code, point, input, seed }
+//   out: { type: 'log', text } (many) | { type: 'done', output } | { type: 'error', error }
+// A rule is pure: the same input and seed give the same output on every machine. So before the rule code runs, the scan refuses the ways to
+// reach time, randomness, the locale, the network or storage, and the deterministic shim replaces them in the worker global as a backstop:
+// Math.random, Date, performance, timers, crypto and the network globals throw or are gone. The only randomness is ctx.rng(), seeded by the host.
+// The rule file is the body of `function (input, ctx)`; it returns (or resolves to) the output object of its point (plugins/rulePoints.js).
+
+const NET = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'importScripts', 'indexedDB', 'caches', 'BroadcastChannel', 'Worker', 'SharedWorker', 'localStorage', 'sessionStorage', 'navigator', 'document', 'window', 'process', 'require'];
+const TIME = ['performance', 'setTimeout', 'setInterval', 'setImmediate', 'clearTimeout', 'clearInterval', 'queueMicrotask', 'requestAnimationFrame', 'crypto', 'Intl', 'SharedArrayBuffer', 'Atomics'];
+export const BLOCKED = [...NET, ...TIME];
+const BAD = [
+  [/\bMath\s*(\.|\[)\s*['"`]?random\b/, 'Math.random (use ctx.rng())'], [/\bDate\b/, 'Date'], [/\b(performance|setTimeout|setInterval|setImmediate|queueMicrotask|requestAnimationFrame)\b/, 'timers and clocks'],
+  [/\bcrypto\b/, 'crypto'], [/\bIntl\b|\btoLocale\w*|\blocaleCompare\b/, 'locale-dependent text'], [/\b(SharedArrayBuffer|Atomics)\b/, 'shared memory'],
+  [/\b(fetch|XMLHttpRequest|WebSocket|EventSource|importScripts|indexedDB|caches|BroadcastChannel|Worker|SharedWorker|localStorage|sessionStorage|navigator)\b/, 'network or storage'],
+  [/\bimport\s*[(.]/, 'dynamic import'], [/\beval\b/, 'eval'], [/\bFunction\b/, 'Function'], [/\.\s*constructor\b|\[\s*['"`]constructor/, 'constructor access'],
+  [/\b__proto__\b|\bprototype\b/, 'prototype access'], [/\b(globalThis|self|window|document|process|require)\b/, 'global object access'], [/\bpostMessage\b/, 'postMessage'],
+];
+
+/** Static check of a rule's code before it is compiled: { ok } or { ok: false, error }. */
+export function scanRuleCode(code) {
+  if (typeof code !== 'string' || !code.trim()) return { ok: false, error: 'the rule has no code' };
+  for (const [re, what] of BAD) if (re.test(code)) return { ok: false, error: 'an engine rule may not use ' + what };
+  return { ok: true };
+}
+
+const refuse = (what) => () => { throw new Error('an engine rule may not use ' + what); };
+/** The deterministic shim on a worker global: clocks, randomness, timers and the network removed. Idempotent. */
+export function shim(g) {
+  try { g.Math.random = refuse('Math.random (use ctx.rng())'); } catch { /* frozen: the scan still applies */ }
+  const NoDate = function () { throw new Error('an engine rule may not use Date'); };
+  NoDate.now = refuse('Date'); NoDate.parse = refuse('Date'); NoDate.UTC = refuse('Date');
+  for (const [k, v] of [['Date', NoDate], ...BLOCKED.map(k => [k, undefined])]) {
+    try { Object.defineProperty(g, k, { value: v, configurable: true, writable: true }); } catch { /* not configurable: the scan still applies */ }
+  }
+  // the function constructors are the way round the scan (Reflect.get(fn proto, 'constr' + 'uctor')('return this')): close them after the rule compiled
+  for (const f of [function () {}, async function () {}, function* () {}, async function* () {}]) {
+    try { Object.defineProperty(Object.getPrototypeOf(f), 'constructor', { value: refuse('Function'), configurable: true, writable: true }); } catch { /* frozen */ }
+  }
+}
+
+/** The host's seeded generator (mulberry32, the engine's): the one source of randomness a rule gets. */
+export function seededRng(seed) {
+  let a = (seed >>> 0) || 1;
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+const plain = (x) => JSON.parse(JSON.stringify(x === undefined ? null : x));
+
+export function makeRuleHandler(post, opts = {}) {
+  let ran = false;
+  return async function handle(msg) {
+    if (!msg || msg.type !== 'run') return;
+    if (ran) { post({ type: 'error', error: 'one run per worker' }); return; } // the host starts a fresh worker for every run
+    ran = true;
+    const scan = scanRuleCode(msg.code);
+    if (!scan.ok) { post({ type: 'error', error: scan.error }); return; }
+    let fn;
+    try { fn = new Function('input', 'ctx', '"use strict";\n' + msg.code); } catch (e) { post({ type: 'error', error: 'the rule does not compile: ' + String((e && e.message) || e) }); return; }
+    if (opts.shim !== false) shim(globalThis);
+    let logs = 0;
+    const ctx = Object.freeze({ point: String(msg.point || ''), seed: msg.seed >>> 0, rng: seededRng(msg.seed), log: (t) => { if (logs++ < 200) post({ type: 'log', text: String(t).slice(0, 500) }); } });
+    try { post({ type: 'done', output: plain(await fn(plain(msg.input), ctx)) }); }
+    catch (e) { post({ type: 'error', error: String((e && e.message) || e) }); }
+  };
+}
