@@ -1,6 +1,15 @@
 // XLG-120..123 DPR to schedule (src/analysis/xlg/fieldActuals.js), board 51. Synthetic DSV Petrel tie-in book, cut-off 10 Feb 06:00 to
 // 14 Feb 06:00: DPR-109..112 confirmed (9 time-log rows each, day 06:00-06:00), DPR-113 not yet confirmed. DPR-112 is the board's log.
+// The tail runs the same log through workspace/logic/fieldSchedule.js (the F128 To schedule wiring) and the sample vessel book.
 import { logbookRows, actualsFromLog, forecastRerun, writeBackPlan, inWindow } from '../src/analysis/xlg/fieldActuals.js';
+import { toSchedule, forecastFor, bookRows, writeOps } from '../src/workspace/logic/fieldSchedule.js';
+import { dsvBookFor, writeIntoBook } from '../src/workspace/logic/dsvStore.js';
+import { statusUpdate } from '../src/analysis/progress/status.js';
+import { makeCalendar } from '../src/engine/engine.js';
+import { hpdFor } from '../src/workspace/logic/activityTypes.js';
+import { readDsvBook } from '../src/io/xlsxDsvBook.js';
+import { readTemplate } from '../src/analysis/xlg/bookHealth.js';
+import { bookInputs } from '../src/analysis/xlg/dsvBookInputs.js';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('PASS  ' + m); } else { fail++; console.log('FAIL  ' + m); } };
@@ -78,6 +87,35 @@ const P = writeBackPlan(book, { logbook: rows, actuals: A });
 ok(P.append === 36 && P.complete === 188 && P.wasComplete === 185 && P.total === 205, `the book shows ${P.complete} / ${P.total} complete (was ${P.wasComplete}), 36 Logbook rows appended`);
 ok(P.progress === 4 && P.starts === 4 && P.finishes === 3 && P.formulasOverwritten === 0, '4 progress, 4 actual start, 3 actual finish, 0 formula cells overwritten');
 ok(P.cells.find(c => c.id === 'A-171' && /start/.test(c.col)).col === 'solvarium start' && P.cells.filter(c => /^D-/.test(c.id)).length === 0, 'the formula start cell keeps its formula; stable-ID match leaves the other "Move to PB-05" rows alone');
+
+// --- XLG-121..123 wired onto the open schedule (workspace/logic/fieldSchedule.js): a synthetic day-grid project on a 7-day calendar, day 0 = 10 Feb 00:00
+const day0Min = Date.UTC(2026, 1, 10) / 60000, CALS = { all7: makeCalendar('all7', '24/7', [1, 1, 1, 1, 1, 1, 1], 0, 60) }, HPD = hpdFor({ defaultCal: 'all7', calendars: CALS, activities: [] }), durOf = (h) => h / HPD;
+const proj = { name: 'Petrel tie-in (synthetic)', unit: 'd', horizon: 60, defaultCal: 'all7', calendars: CALS, resources: [], dataDate: 0, activities: [...Object.entries(plan).map(([id, h], i) => ({ id, name: id, dur: durOf(h), req: {}, preds: i ? [{ id: Object.keys(plan)[i - 1], type: 'FS', lag: 0 }] : [] })),
+  { id: 'A-176', name: 'Schedule buffer', dur: durOf(2), req: {}, preds: [{ id: 'A-174', type: 'FS', lag: 0 }] }, { id: 'A-177', name: 'Demob', dur: 1, req: {}, preds: [{ id: 'A-176', type: 'FS', lag: 0 }] }] };
+const TS = toSchedule(proj, [...rows, { activity: 'X-999', start: rows[0].start, end: rows[0].start + 60, category: 'Operational' }], { day0Min });
+ok(['A-170', 'A-171', 'A-172'].every(id => TS.actuals[id].progress === 1) && TS.actuals['A-173'].progress === 0.75 && TS.actuals['A-173'].remainingH === 1.5, 'toSchedule: plan hours from the schedule give A-170..172 = 1, A-173 = 0.75 with 1.5 h left');
+ok(TS.unknown.join() === 'A-169,X-999' && TS.rows.map(r => r.id + ':' + r.pct).join() === 'A-170:100,A-171:100,A-172:100,A-173:75', 'ids the schedule lacks are listed, never applied: ' + TS.unknown.join());
+const r173 = TS.rows.find(r => r.id === 'A-173'), r171 = TS.rows.find(r => r.id === 'A-171');
+ok(r171.actStart === 3 && r171.actFinish === 4 && r173.actFinish === null && r173.remain === 1 && TS.statusDay === 4, `day indices from day 0: A-171 ${r171.actStart}..${r171.actFinish}, A-173 remain ${r173.remain} d, status day ${TS.statusDay}`);
+const U = statusUpdate(proj, TS.rows, { mode: 'partial', statusDay: TS.statusDay });
+const ua = (id) => U.project.activities.find(a => a.id === id);
+ok(U.ok && !U.refused.length && ua('A-171').status === 'Complete' && ua('A-173').status === 'Active' && ua('A-174').status !== 'Complete', 'statusUpdate takes the rows (one progress update): ' + (U.error || (U.refused || []).map(x => x.reason).join('; ') || 'ok'));
+ok(toSchedule(proj, rows, { day0Min, cutoff: '2026-02-13 12:00' }).actuals['A-171'].progress < 1, 'a cut-off counts only the rows that start before it');
+const FC = forecastFor(proj, { TF: { 'A-177': 3 } }, rows, { finish: '2026-02-27 14:00', bufferId: 'A-176' });
+ok(FC.after === '2026-02-28 10:00' && FC.deltaH === 20 && FC.lines.length === 5, `forecastFor: ${FC.before} to ${FC.after} (+${FC.deltaH} h, ${FC.lines.length} lines)`);
+ok(FC.shifted === 5 && FC.stay === 1, `open = not complete minus the buffer: ${FC.shifted} shift, ${FC.stay} off the path stays`);
+
+// write-back into the sample vessel book: rows 170..174 reopened, the log moved past the book's Last Row so all 36 rows are new
+const dsv0 = dsvBookFor(), NO = { 'A-170': 170, 'A-171': 171, 'A-172': 172, 'A-173': 173, 'A-174': 174 };
+const dsv = { ...dsv0, inputs: { ...dsv0.inputs, gantt: { ...dsv0.inputs.gantt, rows: dsv0.inputs.gantt.rows.map(r => (r.no >= 170 && r.no <= 174 ? { ...r, progress: 0 } : r)) } } };
+const shift = Math.ceil((dsv0.read.log.end - rows[0].start) / 1440) * 1440, later = rows.map(r => ({ ...r, start: r.start + shift, end: r.end + shift, activity: NO[r.activity] ? String(NO[r.activity]) : r.activity }));
+const acts = actualsFromLog(later, Object.fromEntries(Object.entries(plan).map(([k, h]) => [String(NO[k]), h])));
+const BP = writeBackPlan({ rows: bookRows(dsv.read, dsv.inputs.gantt) }, { logbook: later, actuals: acts });
+ok(BP.total === 205 && BP.complete === 186 && BP.progress === 4 && BP.formulasOverwritten === 0, `book rows by the No column: ${BP.complete} / ${BP.total} complete, ${BP.progress} progress cells, 0 formulas overwritten`);
+const WO = writeOps(dsv, BP, later);
+ok(WO.appended === 36 && WO.already === 0 && writeOps(dsv, BP, rows).already === 36, `${WO.appended} Logbook rows appended after Last Row; the posted window already in the book appends none`);
+const out = readDsvBook(writeIntoBook(WO.ops, {}, null).bytes), rt = readTemplate(out), gi = bookInputs(out, rt).gantt.rows;
+ok(rt.log.rows.length === dsv0.read.log.rows.length + 36 && gi.find(r => r.no === 173).progress === 0.75 && gi.find(r => r.no === 171).progress === 1, `round trip: the saved book reads ${rt.log.rows.length} Logbook rows and row 173 at ${gi.find(r => r.no === 173).progress}`);
 
 console.log(`\nfield actuals: ${pass} passed, ${fail} failed`);
 if (fail) process.exitCode = 1;

@@ -70,6 +70,8 @@ export function writeIntoBook(ops, { sheet } = {}, hb = held) {
 /** the Logbook fix of XLG-33 as one write (rows in the book order, the Last Row moved) */
 export const logFixOp = (fix, hb = held) => { const b = hb || base(); return logRowsOp(b.book, b.read, fix.rows, b.read.log.end); };
 export const sampleBook = () => base().book;
+/** the vessel book F128 writes back into (XLG-123): the imported book, else the sample, with its read tables and inputs */
+export const dsvBookFor = (hb = held) => (hb ? { book: hb.book, read: hb.read, inputs: hb.inputs, src: 'book' } : { book: base().book, read: base().read, inputs: bookInputs(base().book, base().read), src: 'sample' });
 
 // ---- the sample, built once (deterministic)
 let sample = null;
