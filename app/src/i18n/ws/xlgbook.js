@@ -13,6 +13,7 @@ const S = {
   'ws.xlgbook.view_dependents': ['Dependents', 'Dependen'],
   'ws.xlgbook.ripple_preview': ['Preview the ripple before the push', 'Pratinjau riak sebelum digeser'],
   'ws.xlgbook.ripple_n': ['Ripple: {n} bars move', 'Riak: {n} batang bergeser'],
+  'ws.xlgbook.ripple_one': ['Ripple: 1 bar moves', 'Riak: 1 batang bergeser'],
   'ws.xlgbook.ripple_finish': ['{vessel} finishes {finish} (was {was}, {delta} d)', '{vessel} selesai {finish} (semula {was}, {delta} h)'],
   'ws.xlgbook.resolve': ['Resolve', 'Selesaikan'],
   'ws.xlgbook.preview_wb': ['Preview write-back', 'Pratinjau tulis kembali'],
