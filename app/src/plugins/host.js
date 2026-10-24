@@ -31,6 +31,8 @@ export class SolError extends Error { constructor(code, message) { super(message
 const fail = (code, message) => { throw new SolError(code, message); };
 const need = (c, message) => { if (!c) fail('VALIDATION', message); };
 const isStr = (s) => typeof s === 'string' && s.length > 0;
+const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const keyOk = (k) => need(isStr(k) && !BAD_KEYS.has(k), 'a key is a string, not __proto__, constructor or prototype');
 const isoRe = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_VALUE = 64 * 1024; // PRD 6.5: 64 KB a stored key
 const DEFAULT_START = '2024-07-15';
@@ -81,9 +83,9 @@ export function createHost(app, record, opts = {}) {
     ? { all: () => ({ ...(api.ext(EXT) || {}) }), save: (o, label) => { writeGate(); written(api.setExt(EXT, o, record.manifest.name + ': ' + label)); } }
     : { all: () => ({ ...(prefsOf(tier).get('data', {}) || {}) }), save: (o) => prefsOf(tier).set('data', o) });
   const storage = (tier) => ({
-    get: (k) => { need(isStr(k), 'a key is a string'); const v = store(tier).all()[k]; return v === undefined ? null : v; },
-    set: (k, v) => { need(isStr(k), 'a key is a string'); const s = store(tier), o = s.all(); o[k] = json(v); s.save(o, 'set ' + k); return true; },
-    remove: (k) => { need(isStr(k), 'a key is a string'); const s = store(tier), o = s.all(); if (!(k in o)) return false; delete o[k]; s.save(o, 'remove ' + k); return true; },
+    get: (k) => { keyOk(k); const o = store(tier).all(); return Object.hasOwn(o, k) ? o[k] : null; },
+    set: (k, v) => { keyOk(k); const s = store(tier), o = s.all(); o[k] = json(v); s.save(o, 'set ' + k); return true; },
+    remove: (k) => { keyOk(k); const s = store(tier), o = s.all(); if (!Object.hasOwn(o, k)) return false; delete o[k]; s.save(o, 'remove ' + k); return true; },
     keys: () => Object.keys(store(tier).all()).sort(),
   });
   // shortcut: a collection is one localStorage value on this device (64 KB with the value cap); move it to IndexedDB when an extension needs more
@@ -93,17 +95,18 @@ export function createHost(app, record, opts = {}) {
     const wrap = (fn) => async (...x) => fn(...x);
     return {
       insert: wrap((doc) => { need(doc && typeof doc === 'object' && !Array.isArray(doc), 'a record is an object'); const c = load(), id = 'd' + (++c.seq); c.docs[id] = { ...json(doc), id }; save(c); return { id }; }),
-      get: wrap((id) => load().docs[id] || null),
-      update: wrap((id, patch) => { need(patch && typeof patch === 'object', 'a patch is an object'); const c = load(); if (!c.docs[id]) return false; c.docs[id] = { ...c.docs[id], ...json(patch), id }; save(c); return true; }),
-      remove: wrap((id) => { const c = load(); if (!c.docs[id]) return false; delete c.docs[id]; save(c); return true; }),
+      get: wrap((id) => { const d = load().docs; return Object.hasOwn(d, id) ? d[id] : null; }),
+      update: wrap((id, patch) => { need(patch && typeof patch === 'object', 'a patch is an object'); const c = load(); if (!Object.hasOwn(c.docs, id)) return false; c.docs[id] = { ...c.docs[id], ...json(patch), id }; save(c); return true; }),
+      remove: wrap((id) => { const c = load(); if (!Object.hasOwn(c.docs, id)) return false; delete c.docs[id]; save(c); return true; }),
       find: wrap((where = {}) => Object.values(load().docs).filter(d => Object.entries(where || {}).every(([k, v]) => d[k] === v))),
     };
   };
 
   // changes.transaction: the tx edits a copy; the callback's end commits it once
-  const makeTx = (copy) => {
+  // every tx call goes through get(), which refuses once the callback has ended: a kept tx can never touch the committed (live) project
+  const makeTx = (copy, isOpen) => {
     const byId = new Map(copy.activities.map(a => [a.id, a]));
-    const get = (id) => byId.get(id) || fail('NOT_FOUND', 'no activity ' + id);
+    const get = (id) => { need(isOpen(), 'the transaction has ended'); return byId.get(id) || fail('NOT_FOUND', 'no activity ' + id); };
     return {
       fields: { set(id, code, value) {
         get(id); const f49 = fieldsOf(copy);
@@ -154,8 +157,8 @@ export function createHost(app, record, opts = {}) {
   const reportItems = () => REPORTS_MENU.flatMap(it => (it.kind === 'submenu' ? it.children.map(c => [c, it.id]) : [[it, '']])).filter(([it]) => it.status === 'open');
 
   const IMPL = {
-    'context.get': () => { const p = app.project; return { app: 'solvarium', extension: { key, version: record.manifest.version }, project: p ? { key: p.key || '', name: p.name || '' } : null,
-      view: (app.state && app.state.tab) || '', selection: api.selection(), role: api.role(), profile: app.calcProfile ? app.calcProfile() : 'day', locale: getLocale(), unit: api.unit(), args: opts.args || {} }; },
+    'context.get': () => { const p = app.project; return { app: 'solvarium', extension: { key, version: record.manifest.version }, project: p && scopes.has('project:read') ? { key: p.key || '', name: p.name || '' } : null,
+      view: (app.state && app.state.tab) || '', selection: scopes.has('project:read') ? api.selection() : [], role: api.role(), profile: app.calcProfile ? app.calcProfile() : 'day', locale: getLocale(), unit: api.unit(), args: opts.args || {} }; },
     'project.current': () => { const p = P(), a = active(); return { key: p.key || '', name: p.name || '', startDate: start(), dataDate: (a && a.cutoff && a.cutoff.cutoff_date) || start(),
       activities: p.activities.length, resources: (p.resources || []).length, unit: api.unit(), version: (a && a.cutoff && a.cutoff.label) || null }; },
     'project.versions': () => { const a = active(); if (!a) return []; return [...a.project.cutoffs].sort((x, y) => String(x.cutoff_date).localeCompare(String(y.cutoff_date)))
@@ -196,7 +199,8 @@ export function createHost(app, record, opts = {}) {
       need(isStr(label), 'a transaction needs a label'); need(typeof fn === 'function', 'a transaction needs a callback');
       writeGate();
       const p = P(), copy = { ...p, activities: structuredClone(p.activities), ext: { ...(p.ext || {}) } };
-      await fn(makeTx(copy)); // a throw here leaves the plan as it was
+      let open = true;
+      try { await fn(makeTx(copy, () => open)); } finally { open = false; } // a throw here leaves the plan as it was
       const r = written(api.commit(copy, record.manifest.name + ': ' + label));
       return { ok: true, ...(r && r.error ? { error: r.error } : {}) };
     },
@@ -278,6 +282,7 @@ export function createHost(app, record, opts = {}) {
     'files.download': (f) => {
       need(f && isStr(f.name) && !/[\\/:*?"<>|]/.test(f.name) && f.name.length <= 120, 'a file name without a path');
       need(typeof f.data === 'string' || f.data instanceof Uint8Array, 'data is text or bytes');
+      need(!!(opts.userGesture && opts.userGesture()), 'a file is saved only right after a click in the extension window'); // the bridge (PLG-020) passes userGesture
       downloadFile(f.name, f.data, f.mime || 'application/octet-stream', { audit: { by: 'x:' + key } }); return true;
     },
     'files.pick': (o = {}) => (opts.pickFile || pickFile)(o && typeof o.accept === 'string' ? o.accept : ''),
