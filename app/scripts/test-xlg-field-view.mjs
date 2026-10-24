@@ -1,6 +1,8 @@
 // F126-F129 window glue (src/workspace/logic/fieldView.js): paste limits, identity columns dropped from a paste, vessel folders from picker
 // paths, readField on synthetic PDF / workbook / Word files (findings for Review, no person name), addFindings numbering and no double queue.
-import { parsePaste, pickRows, vesselFolders, readField, addFindings, MAX_PASTE } from '../src/workspace/logic/fieldView.js';
+import { parsePaste, pickRows, vesselFolders, readField, addFindings, MAX_PASTE, movesFrom, plansFrom, handoversFrom } from '../src/workspace/logic/fieldView.js';
+import { pobForecast } from '../src/analysis/xlg/fieldPob.js';
+import { passagePlans, handover } from '../src/analysis/xlg/fieldGates.js';
 import { reviewQueue } from '../src/analysis/xlg/fieldReview.js';
 import { xlsx, pdf, docx } from './xlg-field-synth.mjs';
 
@@ -46,6 +48,24 @@ ok(L[0].id === 'R-0001' && L.length === X.findings.length + 1 && again.length ==
   'numbered from R-0001; the same file read twice is queued once');
 const Q = reviewQueue(L);
 ok(Q.openCount === L.length && Q.queues.find(q => q.name === 'OCR values').count === 1, 'the extract findings fill the review queues');
+
+// --- F129 pastes (XLG-129, 137, 138): the pasted registers reach the field cores with the board numbers
+const TAB = (lines) => pickRows(parsePaste(lines.map(l => l.join('\t')).join('\n'))).rows;
+const MV = movesFrom(TAB([['Vessel', 'Date', 'In', 'Out', 'By'], ['HLV Aurora', '2026-01-29', '22', '19', 'helicopter'], ['HLV Aurora', '31/01/2026', '26', '14', ''], ['HLV Aurora', '2026-02-03', '30', '6', ''], ['', '2026-02-03', '1', '0', ''], ['HLV Aurora', 'soon', '1', '0', '']]));
+const FA = pobForecast({ 'HLV Aurora': 265 }, MV, { 'HLV Aurora': 300 })['HLV Aurora'];
+ok(MV.length === 3 && FA.map(x => x.end).join() === '268,280,304' && FA[2].over === 4, 'movements paste: 03 Feb shows Aurora 304 over 300 beds; rows without a vessel or a date are skipped');
+const who = ['Contractor A marine superintendent', 'Master', 'Operator B marine control'];
+const ppRows = [['Plan', 'Route', 'Status', 'Transit', 'Who', 'Date'],
+  ...Array.from({ length: 21 }, (_, i) => who.map((w) => ['PP-' + (100 + i), 'route ' + i, '', '', w, '2026-01-12'])).flat(),
+  ['PP-016', 'Tern to base', 'Cancelled', '', who[0], '2026-01-12'],
+  ['PP-021', 'Aurora PB-05 to PB-06', '', '2026-02-04 06:00', who[0], '2026-01-28'], ['PP-021', '', '', '', who[1], '2026-01-29'], ['PP-021', '', '', '', who[2], ''],
+  ['PP-022', 'Meridian to PB-04', '', '2026-02-06 12:00', who[0], '2026-01-29'], ['PP-022', '', '', '', who[1], '']];
+const PPv = passagePlans(plansFrom(TAB(ppRows))), p21v = PPv.plans.find(p => p.id === 'PP-021');
+ok(PPv.routes === 24 && PPv.approved === 21 && p21v.done === 2 && p21v.steps === 3 && p21v.neededBy === '2026-02-03 18:00', `passage plans paste: PP-021 ${p21v.done} / ${p21v.steps} on the 04 Feb transit, register ${PPv.approved} / ${PPv.routes}`);
+const HO = handoversFrom(TAB([['Platform', 'Effective', 'Vessel', 'Prefix', 'First no', 'Site memo', 'QC memo', 'Punch'],
+  ...['CP anode', 'grating', 'label', 'paint touch-up'].map(p => ['PB-04', '2026-01-30', 'CSV Meridian', 'A-M-', '31', '2026-02-06', '', p])]));
+const Hv = handover(HO[0].h, { firstNo: HO[0].firstNo });
+ok(HO.length === 1 && Hv.rows.length === 4 && Hv.rows.every(r => r.vessel === 'CSV Meridian') && Hv.rows[0].id === 'A-M-031' && Hv.siteLag === 7 && Hv.qcPending, 'handover paste: PB-04 gives 4 Meridian rows and a 7 day memo lag, QC memo pending');
 
 console.log(`\nfield view: ${pass} passed, ${fail} failed`);
 if (fail) process.exitCode = 1;
