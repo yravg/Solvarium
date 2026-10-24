@@ -23,6 +23,8 @@
 //!   MOM and POB; [`std_core::call`] runs any of them by its JS name.
 //! - [`rules`] = `analysis/xlg/rulesStd.js` (`semverCmp`, `effectiveRules`, `sectionCounts`, `ruleState`, `validate`, `kmQty`):
 //!   the standards library's inheritance and rule validation (`golden/xlg-rules.json`).
+//! - [`rules_apply`] = `analysis/xlg/rulesApply.js` (RS-XLG.23): engine bindings and their resolution, options, checks, the Apply
+//!   preview diff, Apply / Unapply, the evidence stamp, risk and LD under a standard, the run over many sources (`golden/xlg-rules-apply.json`).
 //! - [`field_time`] = `analysis/xlg/fieldTime.js` and [`field_issue`] = `analysis/xlg/fieldIssue.js`: field-book moments in minutes,
 //!   rounding, issue file and sheet names, issue checks, content hashes, change log and reissue.
 //! - [`hlv_gantt`], [`hlv_lifts`], [`hlv_hookup`], [`hlv_simops`], [`hlv_dash`] = `analysis/xlg/hlv*.js` (RS-XLG.21): the HLV book (cut-off,
@@ -58,6 +60,7 @@ pub mod plv_lay_log;
 pub mod plv_tally;
 pub mod rates;
 pub mod rules;
+pub mod rules_apply;
 pub mod sequence;
 pub mod std_core;
 pub mod std_dsv;
