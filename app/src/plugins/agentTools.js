@@ -52,11 +52,14 @@ async function runTool(app, record, cmd, args, by) {
   return g.call({ v: 1, id: 'ap', method: 'changes.propose', args: [{ label: record.manifest.name + ': ' + cmd.id, edits }] });
 }
 
+// the id as a whole word: a short id ('late') must not catch 'calculate'
+const named = (msg, id) => new RegExp('(^|[^a-z0-9])' + id.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^a-z0-9]|$)').test(msg);
+
 export function pickTool(tools, message) {
   const msg = String(message || '').toLowerCase(), mw = new Set(words(msg));
   let best = null, score = 0;
   for (const t of tools) {
-    if (msg.includes(t.id.toLowerCase()) || msg.includes(t.id.replace(/[_-]+/g, ' ').toLowerCase())) return t;
+    if (named(msg, t.id) || named(msg, t.id.replace(/[_-]+/g, ' '))) return t;
     const dw = [...new Set(words(t.description))].filter(w => mw.has(w)).length, iw = words(t.id.replace(/[_-]+/g, ' ')).filter(w => mw.has(w)).length;
     const s = dw >= 3 || (dw >= 2 && iw >= 1) ? dw + iw : 0;
     if (s > score) { best = t; score = s; }
