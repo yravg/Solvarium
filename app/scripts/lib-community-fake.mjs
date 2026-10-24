@@ -30,7 +30,7 @@ export function fakeCommunity({ now = () => Date.now(), me = { ...SEED_ME, admin
       if (STAFF_ONLY.has(body.channel) && !me.staff) return json(403, { error: 'Only the Solvarium team posts in this channel.' });
       if (!body.title || !body.body) return json(400, { error: 'A post needs a title and a text.' });
       const at = stamp();
-      const post = { id: 'n' + (++n), channel: body.channel, type: body.type || 'question', title: body.title, body: body.body, status: null, author: { id: me.id, name: me.name }, participants: [], createdAt: at, activityAt: at, replies: 0, staffReplied: false, views: 0, same: 0, mineSame: false, followers: 1, following: true, answerId: null, locked: false, hidden: false, repro: body.repro || null, card: null, attachment: body.attachment || null, listing: null, from: (body.context && body.context.from) || null, visibility: body.visibility || 'community', context: body.context || null };
+      const post = { id: 'n' + (++n), channel: body.channel, type: body.type || 'question', title: body.title, body: body.body, status: null, author: { id: me.id, name: me.name }, participants: [], createdAt: at, activityAt: at, replies: 0, staffReplied: false, views: 0, same: 0, mineSame: false, followers: 1, following: true, answerId: null, locked: false, hidden: false, repro: body.repro || null, card: null, attachment: body.attachment || null, listing: body.listing || null, from: (body.context && body.context.from) || null, visibility: body.visibility || 'community', context: body.context || null };
       posts.push(post);
       return json(200, { post });
     }

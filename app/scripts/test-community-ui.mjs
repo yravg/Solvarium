@@ -139,6 +139,18 @@ async function boot({ server, width = 1500, height = 1000 }) {
   await open('F175', { listing: 'acme.lookahead' });
   await pg.waitForFunction(() => /look-ahead/i.test((document.querySelector('[data-testid="cm-post-title"]') || {}).textContent || ''));
   ok(true, 'a listing opens its thread (the Discussion tab)');
+  await open('F175', { listing: 'acme.other', name: 'Other pack' });
+  await pg.waitForSelector(sel('cm-listing-none'));
+  await pg.click(sel('cm-start-discussion'));
+  await pg.waitForFunction(() => (document.querySelector('[data-testid="cm-title-in"]') || {}).value === 'Other pack');
+  ok((await pg.inputValue(sel('cm-channel'))) === 'showcase' && (await pg.locator(sel('cm-type-discussion')).isChecked()), 'a listing with no thread starts a Showcase discussion');
+  await pg.fill(sel('cm-body'), 'Questions about this pack go here.');
+  await pg.click(sel('cm-post'));
+  await pg.waitForFunction(() => /Other pack/.test((document.querySelector('[data-testid="cm-post-title"]') || {}).textContent || ''), null, { timeout: 15000 });
+  ok(fake.posts.some(p => p.listing === 'acme.other'), 'the new thread carries the listing key');
+  await open('F175', { listing: 'acme.other' });
+  await pg.waitForFunction(() => /Other pack/.test((document.querySelector('[data-testid="cm-post-title"]') || {}).textContent || ''));
+  ok(true, 'the listing now opens that thread');
 
   console.log('pass 1: Ask the community (COM-004)');
   await open('F10');
