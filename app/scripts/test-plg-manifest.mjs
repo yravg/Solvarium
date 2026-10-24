@@ -156,6 +156,22 @@ const FILES = Object.fromEntries(['board/index.html', 'print.spd', 'tag.js', 'ru
   await reg.install(writeSolx(SAMPLE, FILES));
   const a = await reg.get('acme.lookahead'); a.manifest.name = 'hacked';
   ok((await reg.get('acme.lookahead')).manifest.name === SAMPLE.name, 'records are copies');
+  // the object path checks file paths and bytes like a .solx read
+  const evil = await reg.install({ manifest: { ...SAMPLE, key: 'acme.evil' }, files: { ...FILES, '../../evil.js': enc('x') } });
+  ok(!evil.ok && evil.errors.some(e => /evil.js/.test(e)) && !(await reg.get('acme.evil')), 'object install: a ../ file path is refused');
+  ok(!(await reg.install({ manifest: { ...SAMPLE, key: 'acme.evil' }, files: { ...FILES, b: 'notbytes' } })).ok, 'object install: a file that is not bytes is refused');
+  const pf = { ...FILES }; Object.defineProperty(pf, '__proto__', { value: enc('x'), enumerable: true });
+  ok(!(await reg.install({ manifest: { ...SAMPLE, key: 'acme.evil' }, files: pf })).ok, 'object install: an own __proto__ file is refused');
+  ok((await reg.install({ manifest: SAMPLE, files: FILES })).ok, 'object install: a clean package installs');
+  // update keeps the on / off switch; a downgrade needs allowDowngrade
+  await reg.setEnabled('acme.lookahead', false);
+  const u2 = await reg.install({ manifest: { ...SAMPLE, version: '1.2.1' }, files: FILES });
+  ok(u2.ok && u2.record.enabled === false, 'an update of a disabled extension stays disabled');
+  const dn = await reg.install({ manifest: { ...SAMPLE, version: '0.9.0' }, files: FILES });
+  ok(!dn.ok && /older/.test(dn.errors[0]) && (await reg.get('acme.lookahead')).version === '1.2.1', 'a downgrade is refused');
+  ok(!(await reg.install({ manifest: { ...SAMPLE, version: '1.2.1-beta' }, files: FILES })).ok, 'a pre-release of the installed version is older');
+  ok((await reg.install({ manifest: { ...SAMPLE, version: '0.9.0' }, files: FILES }, { allowDowngrade: true })).ok, 'allowDowngrade installs an older version');
+  has(validateManifest({ ...SAMPLE, scopes: [...SAMPLE.scopes, 'calendars:write'] }).errors, /calendars:write.*reserved/, 'calendars:write is reserved until a method uses it');
   const def = openRegistry(); ok(typeof def.list === 'function' && (await def.list()).length === 0, 'node without indexedDB falls back to memory');
 }
 

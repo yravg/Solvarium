@@ -5,10 +5,9 @@
 //   writeSolx(manifest, files) -> Uint8Array   deterministic (sorted entries, fixed time): the same input gives the same bytes; throws on an invalid manifest
 import { zipSync } from 'fflate';
 import { safeUnzip } from '../io/safeZip.js';
-import { MANIFEST_FILE, MAX_PACKAGE_BYTES, MAX_FILE_BYTES, parseManifest, validateManifest, pathError } from './manifest.js';
+import { MANIFEST_FILE, MAX_ENTRIES, MAX_PACKAGE_BYTES, MAX_FILE_BYTES, parseManifest, validateManifest, pathError } from './manifest.js';
 
 const FIXED_TIME = new Date(Date.UTC(2026, 0, 1));
-const MAX_ENTRIES = 2000;
 
 export function readSolx(bytes) {
   const bad = new Set(), names = new Set(); // safeUnzip calls the filter twice (sizes, then data): count each entry once
