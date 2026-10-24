@@ -4,7 +4,8 @@
 //   GET  /api/community/channels                -> { channels: [{ id, unread, following }] }
 //   GET  /api/community/posts?channel=&status=&q= -> { posts, counts }                    counts per status tab (model.js TABS)
 //   GET  /api/community/posts/:id               -> { post, comments }
-//   POST /api/community/posts                   { channel, type, title, body, visibility, repro?, attachment?, context? } -> { post }
+//   POST /api/community/posts                   { channel, type, title, body, visibility, repro?, attachment?, listing?, context? } -> { post }
+//                                               listing = a store listing key: that post is the listing's Discussion tab (COM-006)
 //   POST /api/community/posts/:id/comments      { body, parentId?, repro? } -> { comment }
 //   POST /api/community/posts/:id/reactions     { kind: 'same' | 'helpful', on, commentId? } -> { count, mine }
 //   PUT  /api/community/subscriptions           { target: 'channel:<id>' | 'post:<id>', on } -> { on, followers }

@@ -18,6 +18,9 @@ ambitious"). It owns this file until a build wave starts.
 | P3 engine extension points | PLG-030..033 | open | |
 | P4 org store, policy, hooks | PLG-040..042 | open | |
 | P5 Community | COM-001..007 | open | |
+| P5 Community | COM-002 screens F174 channel, F175 post, F176 composer, F177 moderation | done on branch com/screens (not on main) | beefbd23; test:community-model 152 pass, test:community-ui (fake server, offline, 360 px) pass. Reads the seeded copy until server/community.mjs (com-server) lands; Open in my sandbox waits for COM-003 (`install.js` setSandboxOpener) |
+| P5 Community | COM-004 Ask the community from calc log, error boundary, DCMA, parity card, extension crash | done on branch com/screens | 1679bfae; each spot passes its context (test:community-model), calc log and DCMA walked in test:community-ui |
+| P5 Community | COM-006 installable posts + store listing Discussion = its thread | partial on branch com/screens | COM-006 commit on com/screens: layout and .solx install from a post after the consent box (default installer = local registry / layout import; PLG-012 replaces it with `install.js` setInstaller); `F175 { listing, name }` opens or starts the listing thread. The store window F171 (PLG-012) is not on main: its Discussion tab must call `api.open('F175', { listing: key, name })` |
 | P6 agents and MCP | PLG-050..052 | open | |
 | P7 public store, shared runtime, WASM rules, connectors, solver challenge | PLG-060..063, COM-010 | open | |
 

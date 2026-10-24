@@ -51,7 +51,7 @@ export default function F176Window({ api, props, close }) {
   const projName = project ? [project.name, api.app && api.app._custom && api.app._custom.proj ? api.app._custom.proj.label : null].filter(Boolean).join(' · ') : '';
 
   const build = () => ({
-    channel: f.channel, type: f.type, title: f.title.trim(), body: f.body.trim(), visibility: f.vis,
+    channel: f.channel, type: f.type, title: f.title.trim(), body: f.body.trim(), visibility: f.vis, listing: f.listing || undefined,
     repro: f.pack ? packOf(api, f.scope, f.opts) : null,
     context: { from: f.from, info: f.info, app: ctx.app, engine: ctx.engine, profile: ctx.profile, stamp: ctx.stamp, dataDate: ctx.dataDate, listing: f.listing },
   });
