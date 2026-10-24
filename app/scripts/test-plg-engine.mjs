@@ -41,6 +41,13 @@ for (const [k, code] of Object.entries({ random: BAD.random, date: BAD.date, new
 ok(!scanRuleCode('return {}; // Intl').ok && !scanRuleCode('a.localeCompare(b)').ok && !scanRuleCode('x.toLocaleString()').ok, 'scan refuses locale-dependent text');
 ok(!scanRuleCode('return ({}).constructor').ok && !scanRuleCode('import("x")').ok && !scanRuleCode('return globalThis').ok && !scanRuleCode('eval("1")').ok, 'scan refuses constructor, dynamic import, global object, eval');
 ok(scanRuleCode(RULES.workFirst).ok && scanRuleCode(RULES.importCsv).ok, 'scan passes the sample rules');
+for (const c of ['return import/**/("data:text/javascript,export default 7")', 'return import /*x*/ .meta', 'return import\n("x")']) ok(!scanRuleCode(c).ok, 'scan refuses import past a comment: ' + JSON.stringify(c));
+{ // review: locale methods reached through a computed key
+  const r = await run('return { order: input.activities.map(a => a.id), t: (1234.5)["toLoc" + "aleString"]("de-DE") };', 'priority.rule', netIn);
+  ok(!r.ok && /locale/.test(r.error), 'toLocaleString through a computed key throws (shim): ' + r.error);
+  const s = await run('return { order: input.activities.map(a => a.id), t: "a"["locale" + "Compare"]("b") };', 'priority.rule', netIn);
+  ok(!s.ok && /locale/.test(s.error), 'localeCompare through a computed key throws (shim): ' + s.error);
+}
 { // the shim on a stand-in global
   const g = { Math: { random: () => 0.5 }, Date, setTimeout, fetch: () => 1, performance: {} }; shim(g);
   let threw = 0; try { g.Math.random(); } catch { threw++; } try { new g.Date(); } catch { threw++; } try { g.Date.now(); } catch { threw++; }

@@ -14,7 +14,7 @@ const BAD = [
   [/\bMath\s*(\.|\[)\s*['"`]?random\b/, 'Math.random (use ctx.rng())'], [/\bDate\b/, 'Date'], [/\b(performance|setTimeout|setInterval|setImmediate|queueMicrotask|requestAnimationFrame)\b/, 'timers and clocks'],
   [/\bcrypto\b/, 'crypto'], [/\bIntl\b|\btoLocale\w*|\blocaleCompare\b/, 'locale-dependent text'], [/\b(SharedArrayBuffer|Atomics)\b/, 'shared memory'],
   [/\b(fetch|XMLHttpRequest|WebSocket|EventSource|importScripts|indexedDB|caches|BroadcastChannel|Worker|SharedWorker|localStorage|sessionStorage|navigator)\b/, 'network or storage'],
-  [/\bimport\s*[(.]/, 'dynamic import'], [/\beval\b/, 'eval'], [/\bFunction\b/, 'Function'], [/\.\s*constructor\b|\[\s*['"`]constructor/, 'constructor access'],
+  [/\bimport\b/, 'dynamic import'], [/\beval\b/, 'eval'], [/\bFunction\b/, 'Function'], [/\.\s*constructor\b|\[\s*['"`]constructor/, 'constructor access'],
   [/\b__proto__\b|\bprototype\b/, 'prototype access'], [/\b(globalThis|self|window|document|process|require)\b/, 'global object access'], [/\bpostMessage\b/, 'postMessage'],
 ];
 
@@ -33,6 +33,12 @@ export function shim(g) {
   NoDate.now = refuse('Date'); NoDate.parse = refuse('Date'); NoDate.UTC = refuse('Date');
   for (const [k, v] of [['Date', NoDate], ...BLOCKED.map(k => [k, undefined])]) {
     try { Object.defineProperty(g, k, { value: v, configurable: true, writable: true }); } catch { /* not configurable: the scan still applies */ }
+  }
+  // locale-dependent text reached through a computed key ((1).['toLoc' + 'aleString']): removing Intl leaves these prototype methods
+  for (const P of [Number.prototype, String.prototype, Array.prototype, BigInt.prototype, Object.getPrototypeOf(Uint8Array.prototype)]) {
+    for (const k of ['toLocaleString', 'toLocaleUpperCase', 'toLocaleLowerCase', 'localeCompare']) {
+      if (Object.prototype.hasOwnProperty.call(P, k)) try { Object.defineProperty(P, k, { value: refuse('locale-dependent text'), configurable: true, writable: true }); } catch { /* frozen */ }
+    }
   }
   // the function constructors are the way round the scan (Reflect.get(fn proto, 'constr' + 'uctor')('return this')): close them after the rule compiled
   for (const f of [function () {}, async function () {}, function* () {}, async function* () {}]) {
