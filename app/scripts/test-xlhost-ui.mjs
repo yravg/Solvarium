@@ -41,7 +41,7 @@ try {
     if (await box.locator('.ws-failed').count()) return 'failed';
     return (await box.innerText()).trim().length > 0 ? 'ok' : 'empty';
   };
-  for (const tab of TABS.filter(x => x.addin)) {
+  for (const tab of TABS.filter(x => COMMANDS.some(c => c.tab === x.id && c.feature))) { // the add-in tabs and the native commands Solvarium extends
     for (const c of COMMANDS.filter(x => x.tab === tab.id && x.feature)) {
       await pg.click(T('f144-tab-' + tab.id));
       const items = c.menu ? c.menu.map(m => menuItem(c, m)) : [c];
