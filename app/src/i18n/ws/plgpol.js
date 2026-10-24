@@ -16,7 +16,6 @@ const S = {
   'ws.plgpol.publicStore': ['Public store', 'Toko publik'],
   'ws.plgpol.engineRules': ['Engine rules of extensions (CPM, levelling)', 'Aturan mesin dari ekstensi (CPM, perataan)'],
   'ws.plgpol.blockT3': ['Block permissions that leave the app (files, community)', 'Blokir izin yang keluar dari aplikasi (berkas, komunitas)'],
-  'ws.plgpol.pending': ['saved, not enforced yet: the screen it governs is not built', 'disimpan, belum diterapkan: layar yang diaturnya belum dibuat'],
   'ws.plgpol.src_stale': ['The server did not answer: the last policy and kill list that loaded apply.', 'Server tidak menjawab: kebijakan dan daftar blokir terakhir yang dimuat berlaku.'],
   'ws.plgpol.src_unavailable': ['The policy of your organisation could not be loaded, so no extension starts until it can.', 'Kebijakan organisasi Anda tidak dapat dimuat, jadi tidak ada ekstensi yang dijalankan sampai bisa dimuat.'],
   'ws.plgpol.allow': ['Which extensions may run', 'Ekstensi yang boleh berjalan'],

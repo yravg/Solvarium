@@ -5,7 +5,7 @@
 //
 //   inspectPackage(bytes)                       -> { ok, manifest?, files?, errors }   a .solx read and checked, nothing written
 //   consentModel(manifest, { files, previous, lang }) -> { name, version, author, verified, update, tiers, willNot, adds, newScopes }
-//   installPackage(ctx, pkg)                    -> Promise<{ ok, errors?, key, skipped, committed }>   pkg = { manifest, files }; all or nothing
+//   installPackage(ctx, pkg)                    -> Promise<{ ok, errors?, key, skipped, committed }>   pkg = { manifest, files, origin? }; all or nothing
 //   uninstallPackage(ctx, key)                  -> Promise<{ ok, errors?, kept, committed }>   refused project commit = nothing removed
 //   ctx = { registry, storage, api (makeApi: project / commit / role), E, startDate, user, project (the open project's key) }
 import { readSolx } from '../../plugins/solx.js';
@@ -45,7 +45,7 @@ const label = (verb, m) => verb + ' ' + (m.name || m.key) + ' ' + m.version;
 export async function installPackage(ctx, pkg) {
   const { registry, storage, api } = ctx;
   const old = await registry.get(pkg.manifest.key);
-  const r = await registry.install({ manifest: pkg.manifest, files: pkg.files || {} });
+  const r = await registry.install({ manifest: pkg.manifest, files: pkg.files || {} }, { origin: pkg.origin || null }); // F171: origin { org, company, verified } of an org store install (policy trustOf)
   if (!r.ok) return { ok: false, errors: r.errors };
   const rec = r.record, key = rec.key, skipped = [], lctx = { user: ctx.user, project: ctx.project, now: ctx.now };
   // all or nothing: a refused project commit (viewer, archived) or a failing browser store puts the registry and the stores back as they were
