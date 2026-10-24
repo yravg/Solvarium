@@ -325,8 +325,8 @@ section('SEC-007: the sandbox process has no network of its own');
     ok(!!shut && tcp === 0 && udp === 0, 'with the sandbox runner loaded nothing reaches the listeners (TCP ' + tcp + ', UDP ' + udp + ')', JSON.stringify(shut));
     const names = ['tcp', 'http', 'fetch', 'udp', 'dns', 'lookup', 'listen', 'binding'];
     ok(!!shut && !shut.uncaught && names.every(n => /^refused: The sandbox has no network/.test(shut[n])), 'connect, HTTP, fetch, UDP, a DNS query, a name lookup, listen and the raw TCP binding are each refused with a plain reason', JSON.stringify(shut));
-    const users = fs.readdirSync(new URL('../../server/', import.meta.url)).filter(f => f.endsWith('.mjs') && !/^sandbox(Runner)?\.mjs$/.test(f) && /runSandboxed|sandbox\.mjs/.test(read('../../server/' + f)));
-    ok(!users.length, 'the server still has no route that runs agent code (no server module imports the sandbox)', users.join(', '));
+    const users = fs.readdirSync(new URL('../../server/', import.meta.url)).filter(f => f.endsWith('.mjs') && !/^(sandbox(Runner)?|connectors)\.mjs$/.test(f) && /runSandboxed|sandbox\.mjs/.test(read('../../server/' + f)));
+    ok(!users.length, 'the server runs agent code only through the PLG-063 connector runner (no other server module imports the sandbox)', users.join(', '));
   } finally { srv.close(); usock.close(); }
 }
 

@@ -25,7 +25,11 @@ const SCOPE_TIER = {
   'files:export': 'T3', 'files:import': 'T3', 'community:compose': 'T3',
 };
 export const SCOPES = Object.keys(SCOPE_TIER);
-export const scopeTier = (s) => SCOPE_TIER[s] || null;
+// PLG-063: `connectors:<name>` lets a server-run JS command call the connector of that name an organisation owner set up (server/connectors.mjs);
+// T3, data leaves the app. The connector is the only network an extension gets.
+const CONNECTOR_RE = /^connectors:[a-z][a-z0-9-]{0,39}$/;
+export const isConnectorScope = (s) => typeof s === 'string' && CONNECTOR_RE.test(s);
+export const scopeTier = (s) => SCOPE_TIER[s] || (isConnectorScope(s) ? 'T3' : null);
 // shortcut: no sol.* method writes calendars or resources yet, so a package cannot ask for these; open them when the methods land
 const RESERVED_SCOPES = ['calendars:write', 'resources:write'];
 
@@ -55,7 +59,11 @@ const COMMAND = ['id', 'name', 'kind', 'file', 'placements', 'icon', 'help'];
 const ENGINE = ['id', 'name', 'point', 'file'];
 const TOOL = ['id', 'tier', 'command', 'description'];
 const HELP = ['topic', 'file', 'title'];
-const PLACEMENT = ['at', 'tab', 'openAs', 'position', 'when', 'label', 'icon', 'tooltip', 'help', 'hotkey', 'cadence'];
+const PLACEMENT = ['at', 'tab', 'openAs', 'position', 'when', 'label', 'icon', 'tooltip', 'help', 'hotkey', 'cadence', 'run'];
+// routine.cadence run: 'app' (default, the open app takes the trigger, PLG-042) or 'server' (a JS command the server runs in its sandbox, PLG-063)
+export const RUN_AT = ['app', 'server'];
+/** the placement that makes this command a scheduled server run, or null */
+export const serverRunOf = (c) => (c && c.kind === 'js' && (c.placements || []).find(p => p && p.at === 'routine.cadence' && p.run === 'server')) || null;
 export const CADENCES = ['hourly', 'daily', 'weekly', 'monthly']; // routine.cadence (PLG-042), the cadences of logic/routines.js
 const WHEN = ['selected', 'view', 'profile'];
 const SIZE = ['w', 'h'];
@@ -139,6 +147,7 @@ export function validateManifest(m, opts = {}) {
     if (p.openAs != null && !OPEN_AS.includes(p.openAs)) e.push(pa + '.openAs must be one of ' + OPEN_AS.join(', '));
     if (p.hotkey != null && !HOTKEY_RE.test(p.hotkey)) e.push(pa + '.hotkey format: Ctrl+Shift+K');
     if (p.at === 'routine.cadence' ? !CADENCES.includes(p.cadence) : p.cadence != null) e.push(pa + '.cadence ' + (p.at === 'routine.cadence' ? 'must be one of ' + CADENCES.join(', ') : 'belongs to routine.cadence only'));
+    if (p.run != null && (p.at !== 'routine.cadence' || !RUN_AT.includes(p.run))) e.push(pa + '.run ' + (p.at === 'routine.cadence' ? 'must be one of ' + RUN_AT.join(', ') : 'belongs to routine.cadence only'));
     for (const k of ['tab', 'position', 'label', 'icon', 'tooltip', 'help']) if (p[k] != null && !str(p[k])) e.push(pa + '.' + k + ' must be a short text');
     if (p.when != null) {
       if (!isObj(p.when)) e.push(pa + '.when must be an object');
@@ -175,6 +184,7 @@ export function validateManifest(m, opts = {}) {
     const at = 'commands[' + i + ']'; if (!isObj(c)) { e.push(at + ' must be an object'); return; }
     keys(c, COMMAND, at); if (!COMMAND_KINDS.includes(c.kind)) e.push(at + '.kind must be one of ' + COMMAND_KINDS.join(', '));
     file(c.file, at + '.file', MAX_COMPONENT_BYTES); placements(c.placements, at + '.placements');
+    if (c.kind !== 'js' && Array.isArray(c.placements) && c.placements.some(p => isObj(p) && p.run === 'server')) e.push(at + ': only a JS command runs on the server');
   });
   engine.forEach((r, i) => {
     const at = 'engine[' + i + ']'; if (!isObj(r)) { e.push(at + ' must be an object'); return; }
@@ -203,10 +213,12 @@ export function validateManifest(m, opts = {}) {
   if (windows.length || commands.some(c => isObj(c) && c.kind === 'js')) SCOPES.forEach(s => reach.add(s));
   if (commands.some(c => isObj(c) && c.kind === 'spider-script')) SPIDER_SCRIPT_SCOPES.forEach(s => reach.add(s));
   const seenScope = new Set();
+  const serverRun = commands.some(c => isObj(c) && serverRunOf(c));
   for (const s of scopes) {
-    if (!SCOPES.includes(s)) { e.push('unknown scope "' + s + '"'); continue; }
+    if (!SCOPES.includes(s) && !isConnectorScope(s)) { e.push('unknown scope "' + s + '"'); continue; }
     if (seenScope.has(s)) { e.push('duplicate scope "' + s + '"'); continue; }
     seenScope.add(s);
+    if (isConnectorScope(s)) { if (!serverRun) e.push('scope "' + s + '" is not needed: only a JS command placed on routine.cadence with run "server" can call a connector'); continue; }
     if (RESERVED_SCOPES.includes(s)) e.push('scope "' + s + '" is reserved: no sol.* method uses it yet');
     else if (!reach.has(s)) e.push('scope "' + s + '" is not needed: no window, JS command or Spider-script command of this package can use it');
   }
