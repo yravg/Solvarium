@@ -5,7 +5,7 @@
 import React from 'react';
 import { Sec, Kpi, Chip, Btn, Tabs, Radio } from './c04kit.jsx';
 import { useDsv, BookBar, DsvEmpty, Msg, SrcNote, Tbl, fm, hh, n1 } from './dsvkit.jsx';
-import { ganttModel, revModel } from '../logic/dsvStore.js';
+import { ganttModel, revModel, heldFolder, holdFolder, dropBook } from '../logic/dsvStore.js';
 import { scrollView } from '../../analysis/xlg/dsvGantt.js';
 import { MIN_DAY } from '../../analysis/xlg/dsvTime.js';
 import { useHostView } from '../logic/hostView.js';
@@ -32,7 +32,16 @@ export default function F118Window({ api, props }) {
   const [shift, setShift] = React.useState(0), [print, setPrint] = React.useState(false), [msg, setMsg] = React.useState(null);
   const [filter, setFilter] = React.useState('all');
   const g = React.useMemo(() => (st ? ganttModel(st, held) : null), [st, held]);
-  const rv = React.useMemo(() => (st && (tab === 'cutoffs' || tab === 'diff') ? revModel(st) : null), [st, tab]);
+  const fd = heldFolder(), dir = React.useRef(null);
+  const rv = React.useMemo(() => (st && (tab === 'cutoffs' || tab === 'diff') ? revModel(st, fd) : null), [st, tab, fd]);
+  // XLG-24: every .xlsx / .xlsm of the folder picked; the rest of the folder is not read
+  const pickFolder = async (list) => {
+    const books = [...list].filter((f) => /\.xls[xm]$/i.test(f.name));
+    if (!books.length) { setMsg({ ok: false, text: t('ws.xlgdsv.folder_empty') }); return; }
+    const got = holdFolder(await Promise.all(books.map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }))));
+    setMsg(got.refused.length ? { ok: false, text: t('ws.xlgdsv.folder_refused', { n: got.files.length, list: got.refused.map((r) => r.name + ' (' + r.why + ')').join('; ') }) }
+      : { ok: true, text: t('ws.xlgdsv.folder_read', { n: got.files.length }) });
+  };
   if (!st) return <DsvEmpty t={t} save={save} testid="f118" />;
   const go = (v) => { pf.set('tab', v); setTab(v); setMsg(null); };
   const set = (patch, label) => save({ ...st, ...patch }, label);
@@ -94,8 +103,12 @@ export default function F118Window({ api, props }) {
             <Kpi label={t('ws.xlgdsv.peak')} value={fm(rv.trend.peak && rv.trend.peak.finish)} sub={t('ws.xlgdsv.slip_base', { h: hh(rv.trend.slipToBase) })} testid="f118-peak" />
             <Kpi label={t('ws.xlgdsv.baseline')} value={rv.baseline.baseline ? rv.baseline.baseline.label : '—'} sub={rv.baseline.name || t('ws.xlgdsv.baseline_default')} testid="f118-baseline" />
           </div>
-          <Sec title={t('ws.xlgdsv.cutoffs_title')} testid="f118-cut">
-            <div className="c4-note">{t('ws.xlgdsv.folder_note')}</div>
+          <Sec title={t('ws.xlgdsv.cutoffs_title')} testid="f118-cut" right={<>
+            <Btn onClick={() => dir.current && dir.current.click()} title={t('ws.xlgdsv.folder_tip')} data-help={t('ws.xlgdsv.folder_tip')} data-testid="f118-folder">{t('ws.xlgdsv.folder')}</Btn>
+            <input ref={dir} type="file" multiple webkitdirectory="" style={{ display: 'none' }} aria-label={t('ws.xlgdsv.folder')} data-testid="f118-folder-input"
+              onChange={(e) => { const l = e.target.files; if (l && l.length) pickFolder([...l]); e.target.value = ''; }} />
+            {fd ? <Btn onClick={() => { dropBook(); setMsg(null); }} title={t('ws.xlgdsv.drop_tip')} data-testid="f118-folder-drop">{t('ws.xlgdsv.drop')}</Btn> : null}</>}>
+            <div className="c4-note" data-testid="f118-folder-src">{fd ? t('ws.xlgdsv.folder_src', { n: fd.files.length }) : t('ws.xlgdsv.folder_note')}</div>
             <Tbl testid="f118-cut-tbl" rows={rv.C} rowKey={(c) => c.key} cols={[
               { k: 'label', label: t('ws.xlgdsv.cutoff') }, { k: 'sheet', label: t('ws.xlgdsv.sheet') }, { k: 'dd', label: t('ws.xlgdsv.datadate'), f: (c) => fm(c.dataDate, { year: true }) },
               { k: 'tasks', label: t('ws.xlgdsv.tasks'), num: true }, { k: 'done', label: t('ws.xlgdsv.done'), num: true }, { k: 'fin', label: t('ws.xlgdsv.finish'), f: (c) => fm(c.finish) },
