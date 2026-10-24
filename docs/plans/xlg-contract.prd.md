@@ -147,10 +147,10 @@ the connection to the core. A standard must apply like a Spider Project rule set
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-187 | Standard package in the library: id, name, owner level company / client / project, version, effective from, sources (exhibit, clause, book), section counts | PFCC Contract 1.2.0 lists its owner, effective date 10 Sep 2026, 3 sources and 8 sections with their rule counts (F-STD-01) |
-| XLG-188 | Inheritance with marked overrides: company > client > project, the project always wins, each override shows the value it replaces | PFCC Contract shows 64 rules = 41 + 15 + 8 and changing a company rule changes only the 41 inherited ones (F-STD-08) |
-| XLG-189 | Version pinning and upgrade diff: semantic version per standard, each project version pins one, a newer version shows rules changed, CDs that would move and checks newly failing before upgrade | 1.3.0 shows 3 rules, 2 CDs +1 d and CHK-01 failing on Phase E, and Phase E stays on 1.2.0 until Upgrade (F-STD-06) |
-| XLG-190 | Sharing and storage: export / import one .solstd file (JSON + read-only workbook), storage per organisation, viewer vs editor rights | an exported file re-imports with identical rules and test results, a viewer cannot edit a rule, and no other tenant's standard is listed (F-STD-10) |
+| XLG-187 (built 83881ed7, 244141e4, 16567749) | Standard package in the library: id, name, owner level company / client / project, version, effective from, sources (exhibit, clause, book), section counts | PFCC Contract 1.2.0 lists its owner, effective date 10 Sep 2026, 3 sources and 8 sections with their rule counts (F-STD-01) |
+| XLG-188 (built 83881ed7, 244141e4, 16567749) | Inheritance with marked overrides: company > client > project, the project always wins, each override shows the value it replaces | PFCC Contract shows 64 rules = 41 + 15 + 8 and changing a company rule changes only the 41 inherited ones (F-STD-08) |
+| XLG-189 (built 83881ed7, 244141e4, 16567749) | Version pinning and upgrade diff: semantic version per standard, each project version pins one, a newer version shows rules changed, CDs that would move and checks newly failing before upgrade | 1.3.0 shows 3 rules, 2 CDs +1 d and CHK-01 failing on Phase E, and Phase E stays on 1.2.0 until Upgrade (F-STD-06) |
+| XLG-190 (built 83881ed7, 244141e4, 16567749) | Sharing and storage: export / import one .solstd file (JSON + read-only workbook), storage per organisation, viewer vs editor rights | an exported file re-imports with identical rules and test results, a viewer cannot edit a rule, and no other tenant's standard is listed (F-STD-10) |
 
 **Board 67 Rule editor** (`StdRuleEditor.dc.html`). Must show:
 - The Rules sheet in 7 sections: CD rules, adjustments, key dates, submissions, checks, risk and LD, report formats (engine options on Bindings)
@@ -162,11 +162,11 @@ the connection to the core. A standard must apply like a Spider Project rule set
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-191 | Rules sheet with sections CD rules / adjustments / key dates / submissions / checks / risk and LD / report formats, one typed row per rule | PFCC Contract shows 64 rules in 8 sections (engine options on Bindings) and the counts match the library (F-STD-01, 02) |
-| XLG-192 | CD rule section: base months per phase type (14 / 19 / 22), interval per further platform (15 / 10 d), EDATE month-end clamp, calendar vs working days, adjustment types with unit and quantity source | 31 Dec 2024 + 14 m gives 28 Feb 2026 and changing CD-05 to 10 d moves every CD2 by 10 x (n-1) (F-STD-02) |
-| XLG-193 | Check section: Exhibit C checks, the Fuse / DCMA 14 scheme and custom metrics, each with its clause | CHK-02 names scheme Operator B DWTS 2026 (18 metrics) and a check without a clause is draft (F-STD-04) |
-| XLG-194 | Validation and draft state: schema check per field, unit and range, a rule without a clause is draft and its money results are left out | SUB-02 = 600 d blocks save and the LD-02 cap is not applied to any USD total while it is draft (F-STD-09) |
-| XLG-195 | Test vectors inside the standard: the worked examples stored as input + expected, run on every save and before every Apply | TV-1..6 pass and an edit of ADJ-04 to 6 d fails TV-1 (20 May becomes 19 May) and keeps the rule draft (F-STD-13) |
+| XLG-191 (built 83881ed7, 244141e4, 16567749) | Rules sheet with sections CD rules / adjustments / key dates / submissions / checks / risk and LD / report formats, one typed row per rule | PFCC Contract shows 64 rules in 8 sections (engine options on Bindings) and the counts match the library (F-STD-01, 02) |
+| XLG-192 (built 83881ed7, 244141e4, 16567749) | CD rule section: base months per phase type (14 / 19 / 22), interval per further platform (15 / 10 d), EDATE month-end clamp, calendar vs working days, adjustment types with unit and quantity source | 31 Dec 2024 + 14 m gives 28 Feb 2026 and changing CD-05 to 10 d moves every CD2 by 10 x (n-1) (F-STD-02) |
+| XLG-193 (built 83881ed7, 244141e4, 16567749) | Check section: Exhibit C checks, the Fuse / DCMA 14 scheme and custom metrics, each with its clause | CHK-02 names scheme Operator B DWTS 2026 (18 metrics) and a check without a clause is draft (F-STD-04) |
+| XLG-194 (built 83881ed7, 244141e4, 16567749) | Validation and draft state: schema check per field, unit and range, a rule without a clause is draft and its money results are left out | SUB-02 = 600 d blocks save and the LD-02 cap is not applied to any USD total while it is draft (F-STD-09) |
+| XLG-195 (built 83881ed7, 244141e4, 16567749) | Test vectors inside the standard: the worked examples stored as input + expected, run on every save and before every Apply | TV-1..6 pass and an edit of ADJ-04 to 6 d fails TV-1 (20 May becomes 19 May) and keeps the rule draft (F-STD-13) |
 
 **Board 68 Connections to the core engines** (`StdBindings.dc.html`). Must show:
 - The Bindings sheet grouped by core engine: Spider minute CPM + RSC, P6 XER + options, AIRL, Fuse / DCMA 14, Acumen Risk, LD tables, report formats
@@ -177,10 +177,10 @@ the connection to the core. A standard must apply like a Spider Project rule set
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-196 | Engine binding: CPM profile (Spider minute / P6 options / day grid), P6 options set, Spider RSC options, AIRL on / off, which float defines critical, driver per CD | applying PFCC Contract sets P6 retained logic + longest path and Spider RSC priority start on PFCC, and the driver resolves to P6 R14 (F-STD-03) |
-| XLG-197 | Risk and LD binding: the P-level that counts (P80), iterations and seed, default distributions, weather hindcast, LD rate per CD code with cap and draft state | the run gives P50 / P80 / P90 per CD with seed 42 repeatable and a draft cap is not applied and the total is flagged (F-STD-05) |
-| XLG-198 | Evidence stamp and report: every CD, check and LD line states standard version, rule, extensions, engine, source, options, data date and run time | the Phase E NTP#5 CD2 stamp reads PFCC Contract 1.2.0 / CD-07 / no extension / P6 R14 forecast 22 Sep 2026 / 14 Sep 2026 in the evidence export (F-STD-12) |
-| XLG-199 | Binding resolution: each binding is checked against the installed core (engine present, setting valid, metric in the scheme); an unresolved one blocks Apply with its reason | CHK-07 shows unresolved and Apply refuses until it is fixed or removed (F-STD-03, 04) |
+| XLG-196 (built 16567749, 5a91e17c) | Engine binding: CPM profile (Spider minute / P6 options / day grid), P6 options set, Spider RSC options, AIRL on / off, which float defines critical, driver per CD | applying PFCC Contract sets P6 retained logic + longest path and Spider RSC priority start on PFCC, and the driver resolves to P6 R14 (F-STD-03) |
+| XLG-197 (built 16567749, 5a91e17c) | Risk and LD binding: the P-level that counts (P80), iterations and seed, default distributions, weather hindcast, LD rate per CD code with cap and draft state | the run gives P50 / P80 / P90 per CD with seed 42 repeatable and a draft cap is not applied and the total is flagged (F-STD-05) |
+| XLG-198 (built 16567749, 5a91e17c) | Evidence stamp and report: every CD, check and LD line states standard version, rule, extensions, engine, source, options, data date and run time | the Phase E NTP#5 CD2 stamp reads PFCC Contract 1.2.0 / CD-07 / no extension / P6 R14 forecast 22 Sep 2026 / 14 Sep 2026 in the evidence export (F-STD-12) |
+| XLG-199 (built 16567749, 5a91e17c) | Binding resolution: each binding is checked against the installed core (engine present, setting valid, metric in the scheme); an unresolved one blocks Apply with its reason | CHK-07 shows unresolved and Apply refuses until it is fixed or removed (F-STD-03, 04) |
 
 **Board 69 Apply a standard** (`StdApply.dc.html`). Must show:
 - Apply dialog on PFCC Phase E Update 14 with steps: test vectors 6 / 6, bindings 20 / 20, preview, apply
@@ -192,10 +192,10 @@ the connection to the core. A standard must apply like a Spider Project rule set
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-200 | Apply dialog with preview diff: options changed, CDs moved with the term that differs, checks newly failing / passing, nothing written before Apply | Phase E shows 5 options, 8 of 12 CDs (NTP#5 CD2 +150 d) and 3 fail / 2 pass, and Cancel leaves the workbook byte-identical (F-STD-07) |
-| XLG-201 | Apply in one step: test vectors, then binding resolution, then options, CDs and checks written together, with the evidence stamp | a failing vector or an unresolved binding stops Apply at its step and a successful Apply stamps every CD with PFCC Contract 1.2.0 (F-STD-07, 13, 03) |
-| XLG-202 | Unapply through the saved version: Apply saves "before <standard>" first, Unapply restores options, CDs and check results, History keeps both | Unapply on Phase F returns Update 9 exactly and the applied state is still listed (F-STD-07) |
-| XLG-203 | Run one standard over many projects and sources: one row each with CDs, failing checks and result; an unsolvable source is a row with its error | the PFCC run gives 6 rows, 4 ok, R13 "calendar missing" and PFDD "wrong standard", and writes the Std run sheet (F-STD-11) |
+| XLG-200 (built 16567749, 5a91e17c) | Apply dialog with preview diff: options changed, CDs moved with the term that differs, checks newly failing / passing, nothing written before Apply | Phase E shows 5 options, 8 of 12 CDs (NTP#5 CD2 +150 d) and 3 fail / 2 pass, and Cancel leaves the workbook byte-identical (F-STD-07) |
+| XLG-201 (built 16567749, 5a91e17c) | Apply in one step: test vectors, then binding resolution, then options, CDs and checks written together, with the evidence stamp | a failing vector or an unresolved binding stops Apply at its step and a successful Apply stamps every CD with PFCC Contract 1.2.0 (F-STD-07, 13, 03) |
+| XLG-202 (built 16567749, 5a91e17c) | Unapply through the saved version: Apply saves "before <standard>" first, Unapply restores options, CDs and check results, History keeps both | Unapply on Phase F returns Update 9 exactly and the applied state is still listed (F-STD-07) |
+| XLG-203 (built 16567749, 5a91e17c) | Run one standard over many projects and sources: one row each with CDs, failing checks and result; an unsolvable source is a row with its error | the PFCC run gives 6 rows, 4 ok, R13 "calendar missing" and PFDD "wrong standard", and writes the Std run sheet (F-STD-11) |
 
 **Board 70 Standard packs** (`StdPacks.dc.html`). Must show:
 - The Packs sheet: DSV / HLV / PLV book standards (rows 6-9), Report Standard 1.0.0 (row 12), PFCC Contract 1.2.0 and PFDD Contract 0.9.0-draft (row 13), with version, origin row, test count and state
@@ -206,9 +206,9 @@ the connection to the core. A standard must apply like a Spider Project rule set
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-204 | Shipped packs as Rules packages: the DSV / HLV / PLV book standards, Report Standard 1.0.0, PFCC Contract 1.2.0 and PFDD Contract 0.9.0-draft, each with version, origin, tests and what it binds | each of the 6 packs opens in Rules (board 67) and its binds row matches its Bindings sheet (F-STD-01, 03) |
-| XLG-205 | Client pack over company pack: the client stores only its overrides, each shown with the company value and the effect on the project; the project level wins | Operator B Client 2.0.0 lists its overrides against Contractor A Engineering 3.1.0 and removing one restores the company value on PFCC (F-STD-08, 06) |
-| XLG-206 | Per-client add-in on one core: a build = core version + client / company base + packs + tenant storage + ribbon tabs, released only when every test vector passes, every binding resolves and no other tenant's standard is inside | the Operator B build lists its client base + 4 packs and 31 passing vectors and the Contractor A fleet build carries no contract pack (F-STD-10, 01) |
+| XLG-204 (built 83881ed7, 244141e4, 16567749) | Shipped packs as Rules packages: the DSV / HLV / PLV book standards, Report Standard 1.0.0, PFCC Contract 1.2.0 and PFDD Contract 0.9.0-draft, each with version, origin, tests and what it binds | each of the 6 packs opens in Rules (board 67) and its binds row matches its Bindings sheet (F-STD-01, 03) |
+| XLG-205 (built 83881ed7, 244141e4, 16567749) | Client pack over company pack: the client stores only its overrides, each shown with the company value and the effect on the project; the project level wins | Operator B Client 2.0.0 lists its overrides against Contractor A Engineering 3.1.0 and removing one restores the company value on PFCC (F-STD-08, 06) |
+| XLG-206 (built 83881ed7, 244141e4, 16567749) | Per-client add-in on one core: a build = core version + client / company base + packs + tenant storage + ribbon tabs, released only when every test vector passes, every binding resolves and no other tenant's standard is inside | the Operator B build lists its client base + 4 packs and 31 passing vectors and the Contractor A fleet build carries no contract pack (F-STD-10, 01) |
 
 ## Test gates
 
