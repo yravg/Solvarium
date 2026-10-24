@@ -21,6 +21,8 @@
 //! - [`std_core`], [`std_dsv`], [`std_hlv`], [`std_plv`], [`std_mom`] = `analysis/xlg/stdCore.js`, `stdDsv.js`, `stdHlv.js`,
 //!   `stdPlv.js`, `stdMomPob.js` (RS-XLG.19, `golden/xlg-std.json`): report standard v1.0, the DPR core, the vessel profiles,
 //!   MOM and POB; [`std_core::call`] runs any of them by its JS name.
+//! - [`std_reports`] = `analysis/xlg/stdReports.js` (RS-XLG.26): report numbers and the final, the spread on hire, the asset
+//!   lookup, the MOM HSE block and carry-over, the DPR file number and the equipment on board (`golden/xlg-std.json`).
 //! - [`rules`] = `analysis/xlg/rulesStd.js` (`semverCmp`, `effectiveRules`, `sectionCounts`, `ruleState`, `validate`, `kmQty`):
 //!   the standards library's inheritance and rule validation (`golden/xlg-rules.json`).
 //! - [`rules_apply`] = `analysis/xlg/rulesApply.js` (RS-XLG.23): engine bindings and their resolution, options, checks, the Apply
@@ -70,6 +72,7 @@ pub mod std_dsv;
 pub mod std_hlv;
 pub mod std_mom;
 pub mod std_plv;
+pub mod std_reports;
 pub mod tracks;
 pub mod vessels;
 pub mod weather;

@@ -7,6 +7,7 @@ import * as P from '../src/analysis/xlg/stdPlv.js';
 import * as M from '../src/analysis/xlg/stdMomPob.js';
 import * as X from '../src/analysis/xlg/stdDemo.js';
 import * as V from '../src/analysis/xlg/stdView.js';
+import * as R from '../src/analysis/xlg/stdReports.js';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('PASS  ' + m); } else { fail++; console.log('FAIL  ' + m); } };
@@ -229,6 +230,35 @@ eq([dv.totals.bottom, dv.spools.total.installed], [226, 27], 'F134 DSV tab: bott
 eq([hv.wbs.pct, hv.condor.total], [81.2, 1150], 'F134 HLV tab: weighted WBS 81.2 %, Condor 1150 h');
 eq([pv.day.joints, pv.close.perDay], [78, [30, 47, 44, 52]], 'F134 PLV tab: 78 joints on the day, close-out joints per day');
 eq([mv.no, mv.items.length, mv.pob.read], ['MOM-0113', 9, ['POB']], 'F134 MOM tab: MOM-0113, 9 items, only the POB sheet read');
+
+// --- XLG-160..164 report numbers, spread, MOM carry-over (stdReports.js)
+{
+const RS = R.reportSet(X.REPORT_SET);
+eq([RS.noFinal, RS.groups[0].first, RS.groups[0].last, RS.groups[0].gaps], [['DPR-0038'], 'DPR-0035', 'DPR-0042', []], 'XLG-160: the set flags DPR-0038 without a final');
+const gap = R.reportSet([...X.REPORT_SET.filter(r => r.no !== 'DPR-0040'), { ...X.REPORT_SET[0] }, { vessel: 'HLV Aurora', campaign: 'C1', no: 'DPR 41', revs: [] }]);
+eq([gap.groups[0].gaps, gap.groups[0].duplicates, gap.bad], [['DPR-0040'], ['DPR-0035'], ['DPR 41']], 'XLG-160: a gap, a duplicate and a malformed number are flagged');
+const rp = R.reprint(X.REPORT_SET[3].revs[1], '2026-02-01 09:00');
+ok(rp.issuedAt === '2026-01-23 11:40' && rp.printedAt === '2026-02-01 09:00' && R.reprint({ rev: 0 }, '2026-02-01 09:00').issuedAt === '2026-02-01 09:00', 'XLG-160: a reprint keeps the issue time (never a live NOW())');
+eq([R.recordFinal({ rev: 1, signed: false }, 'a.pdf').reason, R.recordFinal({ rev: 1, signed: true }, 'a.xlsx').ok, R.recordFinal({ rev: 1, signed: true }, 'a.pdf').rev.final], ['not signed', false, 'a.pdf'], 'XLG-160: only a signed revision takes its signed PDF as the final');
+eq(R.changedSince({ a: 1, b: [1, 2], c: 'x' }, { a: 1, b: [1, 3], d: 0 }), ['b', 'c', 'd'], 'XLG-160: changed since yesterday from a diff');
+const sp = R.spreadOn(X.SPREAD, '2026-02-02'), tern = sp.find(v => v.name === 'AHT Tern');
+ok(tern && tern.arriving && tern.eta === '06:00' && sp.length === 2 && R.assetField('PB-04-xx', X.ASSET_TABLE) === 'PFBB' && R.assetField('PB-07-01', X.ASSET_TABLE) === 'PF field' && R.assetField('Q', X.ASSET_TABLE) === null,
+  'XLG-161: AHT Tern on-hire 02 Feb with ETA 06:00; PB-04-xx resolves to PFBB by the longest prefix');
+const hs = R.momHse(X.PREV_HSE);
+eq([hs.ratio, hs.target, hs.meets, hs.ptw], ['1:304', 300, false, { closed: 1, open: 2 }], 'XLG-162: the ratio reads 1:304 against the 1:300 target');
+eq([R.momHse({}).ratio, R.momHse({ sorc: { act: 1 }, manhours: { in500: 300 } }).meets], [null, true], 'XLG-162: no SORC gives no ratio; 1:300 meets the target');
+const mc = R.momCarry(X.MOM_CARRY);
+eq([mc.permits.remaining, mc.spread[0], mc.stock[0]], [9, { vessel: 'DSV Petrel', mgo: 22.3, fw: 11.8, food: 21 }, { item: 'Ring gasket R70', stock: 40, today: 6, prev: 6, cum: 12, remaining: 28 }],
+  'XLG-163: permits carry 12 + 4 - 5 - 2 = 9, endurance days and the stock row');
+eq(R.momCarry({ permits: { open: 1, closed: 2 } }), { ok: false, reason: 'more permits closed than open' }, 'XLG-163: a negative permit count is refused');
+eq(R.dprNumber({ prj: 'P1', vessel: 'DSV Petrel', day: 114, cutoff: '2026-02-15' }), { fileNo: 'P1-DSV_Petrel-DPR-114', file: 'P1-DSV_Petrel_DPR-0114_260215_R0.xlsx' }, 'XLG-164: file number and file name from the project code and the day');
+ok(C.parseFileName(R.dprNumber({ prj: 'P1', vessel: 'DSV Petrel', day: 114, cutoff: '2026-02-15' }).file).ok, 'XLG-164: the file name passes the naming rule');
+eq([R.nextDpr(X.PETREL_DPRS, 'DPR-0115'), R.nextDpr(X.PETREL_DPRS, 'DPR-0113').reason, R.nextDpr(X.PETREL_DPRS, 'DPR-0114').ok, R.nextDpr([], 'DPR-0001').ok, R.nextDpr(X.PETREL_DPRS, 'MOM-0114').reason],
+  [{ ok: false, reason: 'gap', missing: ['DPR-0114'] }, 'duplicate', true, true, 'bad number'], 'XLG-164: DPR-0115 is refused while DPR-0114 is missing; a duplicate is refused');
+eq(R.onBoard(X.EQUIPMENT, '2026-02-14').map(e => e.tag), ['ROV-1', 'ROV-2'], 'XLG-164: 14 Feb lists the ROV spread but not the demobilised saturation chamber');
+const rv = V.reportsView();
+eq([rv.set.noFinal, rv.number.fileNo, rv.onBoard.length, V.momView().hse.ratio, V.momView().carry.permits.remaining], [['DPR-0038'], 'P1-DSV_Petrel-DPR-114', 2, '1:304', 9], 'F134 reports tab and MOM blocks read the cores');
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

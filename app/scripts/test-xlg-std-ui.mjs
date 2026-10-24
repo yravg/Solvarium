@@ -37,6 +37,13 @@ try {
   await pg.click(T('f134-tab-mom'));
   ok(await pg.locator(T('f134-mom-items-row')).count() === 9, 'F134 MOM: 9 items');
   ok(!/Date of birth/.test(await pg.innerText(T('f134-pob-columns'))), 'F134 MOM: no identity column among the POB columns');
+  ok(/1:304 against the 1:300 target/.test(await pg.innerText(T('f134-hse'))) && /12 \+ 4 - 5 - 2 = 9/.test(await pg.innerText(T('f134-permits'))), 'F134 MOM: the SORC ratio 1:304 against 1:300 and permits 12 + 4 - 5 - 2 = 9', await pg.innerText(T('f134-hse')));
+  await pg.click(T('f134-tab-reports'));
+  ok(/DPR-0038/.test(await pg.innerText(T('f134-nofinal'))) && /issued 2026-01-23 11:40 \(kept\)/.test(await pg.innerText(T('f134-reprint'))), 'F134 reports: DPR-0038 flagged without a final, a reprint keeps the issue time');
+  ok(/AHT Tern[\s\S]*06:00/.test(await pg.innerText(T('f134-spread'))) && /PB-04-xx\s+PFBB/.test(await pg.innerText(T('f134-assets'))), 'F134 reports: AHT Tern on-hire with ETA 06:00, PB-04-xx resolves to PFBB');
+  ok(/DPR-0114/.test(await pg.innerText(T('f134-next-bad'))), 'F134 reports: DPR-0115 refused while DPR-0114 is missing');
+  await pg.fill(T('f134-next'), 'DPR-0114');
+  ok(await pg.locator(T('f134-next-ok')).count() === 1 && /SAT-CH[\s\S]*no/.test(await pg.innerText(T('f134-onboard'))), 'F134 reports: DPR-0114 is the next number; the saturation chamber is not on board 14 Feb');
 
   await pg.click(T('f134-tab-files'));
   ok(await pg.locator(T('f134-name-ok')).count() === 1, 'F134 files: the sample name follows the rule');
