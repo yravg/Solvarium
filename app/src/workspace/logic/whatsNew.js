@@ -21,6 +21,18 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'extensions', date: '2026-10-25', title: 'Extensions and the Community', entries: [
+    e('F170', 'new', 'Dev Tools', 'Build an extension on a sandbox copy of the open version: files, live preview, console, the test kit, Build with AI and Create version.',
+      s('F170', 'f170-new', 'Start a new extension here; the sandbox banner says changes never reach the live schedule.')),
+    e('F171', 'new', 'Extensions store', 'Installed, company and catalogue extensions with search, categories and install from a .solx file. Install shows what the pack may and may not do before you tick the licence.',
+      s('F171', 'f171-nav', 'Pick All, Installed, Company or Updates.')),
+    e('F179', 'new', 'Engine rules: compare priority rules', 'Extension priority rules sit in the Level menu beside LST and MTS. Compare rules levels the project once per rule with the same seed and shows finish, peak crew and the plan hash.',
+      s('F179', 'f179-compare-run', 'Run the comparison.')),
+    e('F174', 'new', 'Community', 'Channels, status tabs, search and follow. A post can carry a repro pack that anyone opens in a sandbox and checks against the same hash.',
+      s('F174', 'cm-side', 'The channels.')),
+    e('F176', 'new', 'New community post', 'Type, channel, who can read it, the repro pack scope and a preview of what leaves your computer. Names and codes are replaced unless you turn that off.',
+      s('F176', 'cm-types', 'Pick the kind of post.')),
+  ] },
   { id: 'xlg-addin', date: '2026-10-24', title: 'Solvarium for Excel', entries: [
     gap(e('XLG-231', 'new', 'Solvarium for Excel', 'Excel\'s own window with the Solvarium add-in tabs: Solvarium, Solvarium Field and Solvarium Contract. The linked workbook sits in the grid as Save workbook would write it; every command opens its window as a task pane, a dialog or a sheet tab, and Alt+Q searches every command.',
       s('F144', 'f144', 'The add-in host: pick a tab, then a command.')), 'Commands of cards XLG-233 to XLG-236 show what they will do until their windows land.'),
