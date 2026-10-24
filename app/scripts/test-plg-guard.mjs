@@ -3,7 +3,7 @@
 // wire forms of changes.transaction and storage.collection; audit rows x:<key>@<version> with the argDigest.   node scripts/test-plg-guard.mjs
 import * as E from '../src/engine/engine.js';
 import { createHost } from '../src/plugins/host.js';
-import { guardHost, fits, tierOfCall, LIMITS } from '../src/plugins/guard.js';
+import { guardHost, fits, tierOfCall, LIMITS, resetRateLimits } from '../src/plugins/guard.js';
 import { ERROR_CODES } from '../src/plugins/schema.js';
 import { registry as cmdRegistry } from '../src/workspace/logic/cmdRegistry.js';
 import { callerMax, toolGate } from '../src/agent/tiers.js';
@@ -101,11 +101,17 @@ ok(tierOfCall('cmd.run', ['PROJCALCSCHED', [], { dryRun: false }], new Set(['sch
 
 // ---------- RATE_LIMITED, with a fake clock ----------
 {
+  resetRateLimits();
   let t = 1000;
   const { call } = make({ guard: { now: () => t, limits: { T1: 3 } } });
   const cs = { label: 'x', edits: [{ activityId: 'A4', field: 'duration', after: 9 }] };
-  for (let i = 0; i < 3; i++) expect(await call('changes.propose', cs), 'ok', 'propose ' + (i + 1) + ' inside the limit');
-  expect(await call('changes.propose', cs), 'RATE_LIMITED', 'the 4th propose in a minute');
+  for (let i = 0; i < 2; i++) expect(await call('changes.propose', cs), 'ok', 'propose ' + (i + 1) + ' inside the limit');
+  const again = make({ guard: { now: () => t, limits: { T1: 3 } } }); // a reload or a second window of the same extension
+  expect(await again.call('changes.propose', cs), 'ok', 'propose 3 from a new guard of the same extension');
+  expect(await call('changes.propose', cs), 'RATE_LIMITED', 'the 4th propose in a minute (the window is per extension, not per guard)');
+  const spam = make({ guard: { now: () => t, limits: { T0: 5 } } });
+  for (let i = 0; i < 20; i++) await spam.call('no.such');
+  ok(spam.rows.length < 5, 'refusals count against T0: no audit rows past the limit (' + spam.rows.length + ' rows for 20 refusals)');
   expect(await call('activities.list'), 'ok', 'another tier keeps its own budget');
   t += 60001;
   expect(await call('changes.propose', cs), 'ok', 'a minute later the budget is back');
