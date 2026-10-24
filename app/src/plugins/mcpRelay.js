@@ -7,10 +7,11 @@ import { mcpCaller } from './mcp.js';
 import { allows } from './policy.js';
 import { devicePolicy, onPolicy, loadPolicy } from './orgStore.js';
 import { extTools } from './agentTools.js';
+import { bestEffort } from '../util/safe.js';
 
 const conns = new Map(), subs = new Set();
 let policy = null, loop = null, ctl = null;
-const emit = () => { for (const f of subs) { try { f(); } catch { /* a closed window */ } } };
+const emit = () => { for (const f of subs) { try { f(); } catch (e) { bestEffort('relay listener: a closed window')(e); } } };
 onPolicy((p) => { policy = p; });
 
 export const approvedTabs = () => [...conns.values()].map(({ id, name, readOnly, calls }) => ({ id, name, readOnly, calls }));
@@ -62,7 +63,7 @@ async function pump(fetchImpl) {
 
 export function approveTab(app, { id, name, readOnly = false }, { fetchImpl = (...a) => fetch(...a) } = {}) {
   if (!id || !name) throw new Error('a connection id and name');
-  if (!policy) loadPolicy().then(r => { policy = r.policy; }).catch(() => {});
+  if (!policy) loadPolicy().then(r => { policy = r.policy; }).catch(bestEffort('MCP policy: the device policy stays'));
   conns.set(id, { id, name, readOnly: !!readOnly, app, calls: 0, call: mcpCaller(app, { name, readOnly: !!readOnly }) });
   emit();
   if (!loop) loop = pump(fetchImpl);

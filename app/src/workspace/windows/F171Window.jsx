@@ -14,6 +14,7 @@ import { listings, view, counts, CATEGORIES, WORKS_WITH, NAVS, SORTS } from '../
 import { scopeText } from '../../plugins/schema.js';
 import { allows, refusal } from '../../plugins/policy.js';
 import { orgStore, loadPolicy, devicePolicy, onPolicy } from '../../plugins/orgStore.js';
+import { bestEffort } from '../../util/safe.js';
 import { auditOrg } from '../../projects/auditLog.js';
 import { inspectPackage, consentModel, installPackage, uninstallPackage, appCtx } from '../logic/extInstall.js';
 import { Btn, Sec, Callout, Chip, Check, Tabs, Row, copyText } from './c11kit.jsx';
@@ -39,8 +40,8 @@ export default function F171Window({ api, props }) {
   const refresh = React.useCallback(() => reg.list().then(setList).catch(() => setList([])), [reg]);
   React.useEffect(() => { refresh(); return reg.onChange(() => { refresh(); }); }, [reg, refresh]);
   React.useEffect(() => { fetch(CATALOGUE + 'index.json').then(r => (r.ok ? r.json() : null)).then(j => setCat(Array.isArray(j) ? j : false)).catch(() => setCat(false)); }, []);
-  React.useEffect(() => { if (store.connected) store.list().then(r => setCompany(r.status === 200 && r.body ? r.body.packages || [] : [])).catch(() => {}); }, [store]);
-  React.useEffect(() => { loadPolicy({}).then(r => { setPolicy(r.policy); setKill(r.killList || []); }).catch(() => {}); return onPolicy(setPolicy); }, []);
+  React.useEffect(() => { if (store.connected) store.list().then(r => setCompany(r.status === 200 && r.body ? r.body.packages || [] : [])).catch(bestEffort('company store list: offline')); }, [store]);
+  React.useEffect(() => { loadPolicy({}).then(r => { setPolicy(r.policy); setKill(r.killList || []); }).catch(bestEffort('store policy: the device policy stays')); return onPolicy(setPolicy); }, []);
   const role = api.role(), viewer = role === 'viewer', lang = getLocale() === 'id' ? 'id' : 'en';
   const install = allows(policy, 'install', { role }), publicOn = allows(policy, 'publicStore').ok;
   const ctx = () => appCtx(api, reg);
@@ -88,7 +89,7 @@ export default function F171Window({ api, props }) {
   const request = async (c) => { await copyText(api, s('request_text', { name: c.name, version: c.version, key: c.key })); setMsg({ kind: 'info', text: s('request_copied') }); };
   const showDetail = (c) => {
     setDetail(c.key); setDtab('overview'); setVersions(null);
-    if (c.sources.has('company')) store.versions(c.key).then(r => setVersions(r.status === 200 && r.body ? r.body.versions : null)).catch(() => {});
+    if (c.sources.has('company')) store.versions(c.key).then(r => setVersions(r.status === 200 && r.body ? r.body.versions : null)).catch(bestEffort('company versions: offline'));
   };
   const discuss = (c) => api.open('F175', { listing: c.key, name: c.name });
 

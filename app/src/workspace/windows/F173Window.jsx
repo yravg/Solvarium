@@ -9,6 +9,7 @@ import { approveTab, stopTab, approvedTabs, onRelay } from '../../plugins/mcpRel
 import { extTools } from '../../plugins/agentTools.js';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/plgmcp.js';
+import { bestEffort } from '../../util/safe.js';
 addStrings(strings);
 
 const json = async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status)); return j; };
@@ -17,7 +18,7 @@ export default function F173Window({ api }) {
   const t = (k, v) => api.t('ws.plgmcp.' + k, v);
   const viewer = api.role() === 'viewer';
   const [policy, setPolicy] = React.useState(() => devicePolicy());
-  React.useEffect(() => { loadPolicy().then(r => setPolicy(r.policy)).catch(() => {}); return onPolicy(setPolicy); }, []);
+  React.useEffect(() => { loadPolicy().then(r => setPolicy(r.policy)).catch(bestEffort('MCP window policy: the device policy stays')); return onPolicy(setPolicy); }, []);
   const [list, setList] = React.useState(null), [err, setErr] = React.useState(''), [noServer, setNoServer] = React.useState(false);
   const [name, setName] = React.useState(''), [ro, setRo] = React.useState(viewer), [made, setMade] = React.useState(null);
   const [tabs, setTabs] = React.useState(approvedTabs);
@@ -43,7 +44,7 @@ export default function F173Window({ api }) {
     refresh();
   };
   const allow = (c) => { if (window.confirm(t('allow_q', { name: c.name }))) approveTab(api.app, { id: c.id, name: c.name, readOnly: c.readOnly || viewer }); };
-  const copy = async (text) => { try { await navigator.clipboard.writeText(text); api.toast(t('copied')); } catch { /* the text stays on screen to copy by hand */ } };
+  const copy = async (text) => { try { await navigator.clipboard.writeText(text); api.toast(t('copied')); } catch (e) { bestEffort('clipboard: the text stays on screen to copy by hand')(e); } };
 
   return (
     <div className="c11" data-testid="f173">
