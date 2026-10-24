@@ -1,10 +1,16 @@
 // F128 To schedule + Downtime (XLG-120..127; boards 51 and 52). Logbook: a DPR time log pasted from the report becomes proposed Logbook
 // rows (fieldActuals logbookRows: type from the book's lookup, the day closes at 24.00 h, meanwhile streams left out); only a confirmed DPR is
-// posted. Downtime: downtime rows pasted from the vessel sheets, one event per row, causes mapped, per vessel campaign, claims and balance.
+// posted. To schedule (XLG-121..123): the posted Logbook gives the actuals of the open schedule's activities (applied as one undoable
+// progress update), the forecast re-run with what moved it, and the write-back into the vessel book (a saved copy, formulas kept).
+// Downtime: downtime rows pasted from the vessel sheets, one event per row, causes mapped, per vessel campaign, claims and balance.
 import React from 'react';
 import { useAppRev } from './c08kit.jsx';
 import { ROOT, muted, Tabs, Table, Paste, Btn, Err, Note } from './fieldkit.jsx';
-import { logbookRows } from '../../analysis/xlg/fieldActuals.js';
+import { logbookRows, writeBackPlan } from '../../analysis/xlg/fieldActuals.js';
+import { statusUpdate } from '../../analysis/progress/status.js';
+import { toSchedule, forecastFor, bookRows, writeOps } from '../logic/fieldSchedule.js';
+import { dsvBookFor } from '../logic/dsvStore.js';
+import { WriteBtn } from './dsvkit.jsx';
 import { downtimeEvents, downtimeSummary } from '../../analysis/xlg/fieldDowntime.js';
 import { textDate } from '../../analysis/xlg/fieldUtil.js';
 import { parsePaste, pickRows } from '../logic/fieldView.js';
@@ -59,7 +65,57 @@ function Logbook({ api, t }) {
         <span><Btn kind="primary" disabled={!dpr.confirmed || !res.rows.length} onClick={post} data-testid="f128-post" title={dpr.confirmed ? t('ws.xlgfield.post_tip') : t('ws.xlgfield.post_off')}>{t('ws.xlgfield.post')}</Btn></span>
       </> : null}
       <span style={muted} data-testid="f128-posted">{t('ws.xlgfield.logbook_n', { n: d.logbook.length })}</span>
+      {d.logbook.length ? <ToSchedule api={api} t={t} logbook={d.logbook} /> : null}
     </div>
+  );
+}
+
+const isoDay = (ms) => new Date(ms).toISOString().slice(0, 10);
+// XLG-121..123: the posted Logbook onto the open schedule (actuals, forecast) and back into the vessel book
+function ToSchedule({ api, t, logbook }) {
+  const project = api.project(), cpm = api.cpm(), day0 = api.app.startUTC ? api.app.startUTC() : Date.UTC(2024, 6, 15);
+  const [cutoff, setCutoff] = React.useState(''), [finish, setFinish] = React.useState(() => (cpm && cpm.makespan != null ? isoDay(day0 + cpm.makespan * 86400000) + ' 00:00' : ''));
+  const [buffer, setBuffer] = React.useState(() => ((project.activities.find((a) => /buffer/i.test(a.name || '')) || {}).id || '')), [err, setErr] = React.useState(''), [msg, setMsg] = React.useState('');
+  const m = React.useMemo(() => { try { return { ts: toSchedule(project, logbook, { day0Min: day0 / 60000, cutoff: cutoff.trim() || null }) }; } catch (e) { return { error: e.message }; } }, [project, logbook, cutoff, day0]);
+  const fc = React.useMemo(() => { try { return /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(finish.trim()) ? forecastFor(project, cpm, logbook, { finish: finish.trim(), bufferId: buffer || null }) : null; } catch { return null; } }, [project, cpm, logbook, finish, buffer]);
+  const dsv = dsvBookFor(), back = React.useMemo(() => {
+    if (!m.ts || !dsv.read.activities || !dsv.inputs.gantt) return null;
+    const plan = writeBackPlan({ rows: bookRows(dsv.read, dsv.inputs.gantt) }, { logbook, actuals: m.ts.actuals });
+    return { plan, ...writeOps(dsv, plan, logbook) };
+  }, [m, dsv, logbook]);
+  if (m.error) return <Err msg={m.error} testid="f128-ts-error" />;
+  const ts = m.ts;
+  const apply = () => {
+    setErr(''); setMsg('');
+    const r = statusUpdate(project, ts.rows, { mode: 'partial', statusDay: ts.statusDay, label: t('ws.xlgfield.ts_label', { n: ts.rows.length }) });
+    if (!r.ok) { setErr(r.error); return; }
+    if (r.refused.length) { setErr(t('ws.xlgfield.ts_refused', { list: r.refused.map((x) => x.row.id + ': ' + x.reason).join('; ') })); return; }
+    const c = api.commit(r.project, r.label);
+    if (c && c.ok === false) setErr(c.error || t('ws.xlgfield.refused')); else setMsg(t('ws.xlgfield.ts_applied', { n: ts.rows.length }));
+  };
+  const acts = Object.entries(ts.actuals).map(([id, a]) => ({ id, ...a, progress: a.progress.toFixed(2), remainingH: a.remainingH.toFixed(2) }));
+  return (
+    <section style={{ display: 'grid', gap: 8 }} data-testid="f128-ts" aria-label={t('ws.xlgfield.ts_title')}>
+      <h4 style={{ margin: 0, fontSize: 12 }}>{t('ws.xlgfield.ts_title')}</h4>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', fontSize: 11, alignItems: 'center' }}>
+        <label>{t('ws.xlgfield.ts_cutoff')} <input value={cutoff} onChange={(e) => setCutoff(e.target.value)} placeholder="2026-02-14 06:00" data-testid="f128-ts-cutoff" style={{ width: 120 }} /></label>
+        <label>{t('ws.xlgfield.ts_finish')} <input value={finish} onChange={(e) => setFinish(e.target.value)} placeholder="2026-02-27 14:00" data-testid="f128-ts-finish" style={{ width: 120 }} /></label>
+        <label>{t('ws.xlgfield.ts_buffer')} <select value={buffer} onChange={(e) => setBuffer(e.target.value)} data-testid="f128-ts-buffer"><option value="">-</option>{project.activities.map((a) => <option key={a.id} value={a.id}>{a.id}</option>)}</select></label>
+      </div>
+      <Table testid="f128-ts-actuals" cols={[['id', t('ws.xlgfield.activity')], ['start', t('ws.xlgfield.ts_astart')], ['finish', t('ws.xlgfield.ts_afinish')], ['progress', t('ws.xlgfield.ts_progress')], ['remainingH', t('ws.xlgfield.ts_left_h')], ['status', t('ws.xlgfield.ts_status')]]}
+        rows={acts} empty={t('ws.xlgfield.ts_none')} />
+      {ts.unknown.length ? <Note testid="f128-ts-unknown" msg={t('ws.xlgfield.ts_unknown', { list: ts.unknown.join(', ') })} /> : null}
+      <span><Btn kind="primary" disabled={!ts.rows.length} onClick={apply} data-testid="f128-ts-apply" title={t('ws.xlgfield.ts_apply_tip')}>{t('ws.xlgfield.ts_apply')}</Btn></span>
+      <Err msg={err} testid="f128-ts-err" /><Note msg={msg} testid="f128-ts-msg" />
+      {fc ? <>
+        <div data-testid="f128-ts-forecast" style={{ fontSize: 12 }}>{t('ws.xlgfield.ts_moved', { before: fc.before, after: fc.after, h: fc.deltaH, n: fc.lines.length, shifted: fc.shifted, stay: fc.stay })}</div>
+        <Table testid="f128-ts-lines" cols={[['dpr', 'DPR'], ['activity', t('ws.xlgfield.activity')], ['text', t('ws.xlgfield.ts_driver')], ['h', 'h']]} rows={fc.lines.map((l) => ({ ...l, dpr: l.dpr || '-' }))} empty="" />
+      </> : <Note testid="f128-ts-nofinish" msg={t('ws.xlgfield.ts_need_finish')} />}
+      {back ? <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 12 }} data-testid="f128-ts-back">
+        <span>{t('ws.xlgfield.ts_back', { src: dsv.src === 'book' ? t('ws.xlgfield.ts_src_book') : t('ws.xlgfield.ts_src_sample'), append: back.appended, already: back.already, p: back.plan.progress, s: back.plan.starts, f: back.plan.finishes, done: back.plan.complete, total: back.plan.total })}</span>
+        <WriteBtn t={t} api={api} setMsg={(x) => (x.ok ? (setErr(''), setMsg(x.text)) : setErr(x.text))} ops={back.ops} testid="f128-ts-write" tip={t('ws.xlgfield.ts_write_tip')} />
+      </div> : <Note testid="f128-ts-nobook" msg={t('ws.xlgfield.ts_no_book')} />}
+    </section>
   );
 }
 

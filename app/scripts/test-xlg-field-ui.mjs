@@ -76,6 +76,11 @@ try {
   ok(await pg.locator(T('f128-post')).isDisabled(), 'F128: an unconfirmed DPR cannot be posted');
   await pg.check(T('f128-confirmed')); await pg.click(T('f128-post'));
   ok(/2 rows posted/.test(await pg.innerText(T('f128-msg'))), 'F128: confirmed DPR posted');
+  await pg.waitForSelector(T('f128-ts'), { timeout: 5000 });
+  ok(/A-1/.test(await pg.innerText(T('f128-ts-unknown'))) && await pg.locator(T('f128-ts-apply')).isDisabled(), 'F128 To schedule: an activity the open schedule lacks is listed and nothing is applied', await pg.innerText(T('f128-ts')));
+  await pg.fill(T('f128-ts-finish'), '2026-02-27 14:00');
+  ok(/2026-02-27 14:00 to 2026-02-28 14:00 \(24 h, 2 lines\)/.test(await pg.innerText(T('f128-ts-forecast'))), 'F128 To schedule: the two rows of no known Operational type move the forecast finish 24 h', await pg.innerText(T('f128-ts-forecast')));
+  ok(await pg.locator(T('f128-ts-write')).count() === 1, 'F128 To schedule: the write-back into the book is offered');
   await pg.click(T('f128-tab-downtime'));
   await pg.fill(T('f128-dt-box'), 'Vessel\tDate\tFrom\tTo\tCause\tCritical\tWeather\nPLB Heron\t2025-06-12\t06:00\t12:30\tWOW\tY\tAgreed');
   await pg.click(T('f128-dt-read'));
