@@ -1,6 +1,6 @@
 // UI smoke of F171 Extensions (PLG-012) on the 1km road #5 demo: the Solvarium catalogue lists the first-party packs, Install opens the
 // consent dialog (scopes by tier, will not, adds, licence tick gates Install), the pack shows in Installed, its command reaches the
-// palette registry, Uninstall removes it and the project is as before. Dev server up: UI_URL (default http://localhost:34111).
+// palette registry (app.wsFeatures) and its layout the Gantt layout store, Uninstall removes both and the project is as before. Dev server up: UI_URL (default http://localhost:34111).
 //   node node_modules/vite/bin/vite.js --port 34111 --strictPort & UI_URL=http://localhost:34111 node scripts/test-plg-install-ui.mjs
 import { chromium } from 'playwright';
 
@@ -43,10 +43,31 @@ await pg.click(sel('f171-dlg-install'));
 await pg.waitForSelector(sel('f171-row-' + KEY), { timeout: 20000 });
 ok(/installed/i.test(await pg.innerText(sel('f171-msg'))), 'it says the pack is installed');
 ok(await pg.isChecked(sel('f171-on-' + KEY)), 'the row is on');
+const CMD = 'x:' + KEY + ':slip-week';
+const feat = (id) => (window.__wsApp.wsFeatures() || []).some(f => f.id === id);
+const layout = () => { try { return JSON.stringify(JSON.parse(localStorage.getItem('schedmate.gantt.layouts.v1') || 'null')).includes('Three-week look-ahead'); } catch { return false; } };
+ok(await pg.waitForFunction(feat, CMD, { timeout: 10000 }).then(() => true, () => false), 'its command is in the palette registry');
+ok(await pg.evaluate(layout), 'its layout is in the Gantt layout store');
+
+// the command on the real app: dry run, Accept = one undo step on the app's own history, Undo gives the project back byte for byte
+const preCmd = await pg.evaluate(() => JSON.stringify(window.__wsApp.project));
+const actId = await pg.evaluate(() => { const A = window.__wsApp.project.activities; return (A.find(a => a.id === 'brr') || A.find(a => (a.dur || 0) > 0)).id; });
+await pg.evaluate(([id, act]) => window.__wsApp.wsOpen(id, { activity: act }), [CMD, actId]);
+await pg.waitForSelector(sel('x-cmd-run'), { timeout: 20000 });
+await pg.click(sel('x-cmd-run'));
+await pg.waitForSelector(sel('x-cmd-row-0'), { timeout: 20000 });
+ok(await pg.evaluate(() => JSON.stringify(window.__wsApp.project)) === preCmd, 'the dry run shows a proposal and writes nothing');
+await pg.click(sel('x-cmd-accept'));
+await pg.waitForFunction((pre) => JSON.stringify(window.__wsApp.project) !== pre, preCmd, { timeout: 10000 });
+ok(true, 'Accept writes the proposal');
+await pg.evaluate(() => window.__wsApp.undo());
+ok(await pg.waitForFunction((pre) => JSON.stringify(window.__wsApp.project) === pre, preCmd, { timeout: 10000 }).then(() => true, () => false), 'one Undo on the app restores the project byte for byte');
 
 await pg.click(sel('f171-un-' + KEY));
 await pg.waitForSelector(sel('f171-empty'), { timeout: 20000 });
 ok(/uninstalled/i.test(await pg.innerText(sel('f171-msg'))), 'Uninstall removes it');
+ok(await pg.waitForFunction((id) => !(window.__wsApp.wsFeatures() || []).some(f => f.id === id), CMD, { timeout: 10000 }).then(() => true, () => false), 'and its command leaves the palette registry');
+ok(!(await pg.evaluate(layout)), 'and its layout leaves the layout store');
 ok(await pg.evaluate(() => JSON.stringify(window.__wsApp.project)) === before, 'the project is as before');
 ok(!errors.length, 'no page error: ' + errors.join(' | '));
 
