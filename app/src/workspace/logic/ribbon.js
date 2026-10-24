@@ -36,7 +36,7 @@ const EXTRA = {
   analyse: [['compare', ['f:F36', 'f:F62', 'f:F54']]],
   risk: [['run', ['f:F43', 'f:F66', 'f:F60', 'f:F63', 'f:F61', 'm:risk']]],
   assist: [['help', ['m:help']]],
-  report: [['output', ['f:F47', 'f:F55', 'f:F72', 'f:F53', 'f:F46']], ['layouts', ['f:U02', 'm:view', 'm:window']]],
+  report: [['output', ['f:F47', 'f:F55', 'f:F72', 'f:F53', 'f:F46', 'f:F144']], ['layouts', ['f:U02', 'm:view', 'm:window']]],
 };
 // Every registry feature is one click from its group: the "Features" submenu lists the registry categories mapped here (all ten are covered, test:ws-w2).
 export const CAT_GROUP = { exchange: 'plan', plan: 'schedule', resources: 'resources', cost: 'resources', control: 'analyse', risk: 'risk', automation: 'assist', workspace: 'assist', help: 'assist', compare: 'report' };
