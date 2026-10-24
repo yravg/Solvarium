@@ -1,0 +1,81 @@
+// F171 Store (PRD 6.12): the listing model (plugins/storeModel.js) on the committed catalogue, a synthetic company store and an installed list:
+// one card per key across the three sources, Installed / Company / Updates navs, the 13 categories, search, works-with, the three sorts, the
+// update notice when the company deployed a newer version, "From a file" only for a key offered nowhere. Plus the window wiring the Playwright
+// smoke relies on (testids, Discussion -> F175 with { listing, name }, Request install, public store switch) and the en + id strings.
+//   node scripts/test-plg-store.mjs
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { listings, view, counts, kindOf, tierOf, CATEGORIES, WORKS_WITH, NAVS, SORTS } from '../src/plugins/storeModel.js';
+import strings from '../src/i18n/ws/plgstore.js';
+
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };
+const APP = fileURLToPath(new URL('..', import.meta.url));
+const read = (p) => readFileSync(APP + p, 'utf8');
+const catalogue = JSON.parse(read('public/extensions/index.json'));
+
+ok(CATEGORIES.length === 13 && new Set(CATEGORIES).size === 13, 'the 13 tailored categories');
+ok(NAVS.join() === 'all,installed,company,updates' && WORKS_WITH.join() === 'day,spider,p6' && SORTS[0] === 'popular', 'nav, works-with and sort lists');
+ok(catalogue.length === 3 && catalogue.every(c => c.kind && c.tier && Array.isArray(c.scopes) && c.categories.length && c.categories.every(x => CATEGORIES.includes(x))), 'the catalogue carries kind, tier, scopes and known categories');
+ok(catalogue.every(c => c.worksWith.every(w => WORKS_WITH.includes(w))), 'and known works-with values');
+ok(kindOf({ windows: [{}] }) === 'window' && kindOf({ commands: [{}] }) === 'command' && kindOf({ engine: [{}] }) === 'engine' && kindOf({}) === 'pack', 'kindOf');
+ok(tierOf({ scopes: [] }) === 'T0' && tierOf({ scopes: ['project:read', 'schedule:write'] }) === 'T2', 'tierOf takes the highest scope');
+
+const LA = 'solvarium.lookahead', DC = 'solvarium.dcma-strict';
+const company = [
+  { key: LA, name: 'Three-week look-ahead', live: '1.2.0', liveAt: '2026-10-20T08:00:00Z' }, // deployed newer than the catalogue
+  { key: 'acme.cost-codes', name: 'Acme Planning cost codes', live: '0.3.0', liveAt: '2026-10-22T08:00:00Z' },
+  { key: 'acme.draft', name: 'Draft only', live: null },                                          // never deployed: not offered
+  { key: 'acme.gone', name: 'Removed', live: '1.0.0', removedAt: '2026-10-01T00:00:00Z' },
+];
+const installed = [
+  { key: LA, version: '1.0.0', enabled: true, manifest: { key: LA, name: 'Three-week look-ahead', version: '1.0.0', commands: [{ id: 'slip-week' }], scopes: ['project:read'] } },
+  { key: 'acme.local', version: '0.1.0', enabled: false, manifest: { key: 'acme.local', name: 'Local trial', version: '0.1.0', windows: [{ id: 'w' }], scopes: [] } },
+];
+const all = listings({ catalogue, company, installed });
+const by = (k) => all.find(e => e.key === k);
+ok(all.length === 5, 'one card per key: 3 catalogue + 1 company + 1 file (draft and removed hidden), got ' + all.length);
+ok(!by('acme.draft') && !by('acme.gone'), 'an undeployed or removed company package is not offered');
+ok(by(LA).sources.has('solvarium') && by(LA).sources.has('company') && !by(LA).sources.has('file'), 'a catalogue key installed here is not "from a file"');
+ok(by(LA).installed === '1.0.0' && by(LA).update === '1.2.0' && by(LA).version === '1.2.0', 'the company deployed a newer version: Updates offers it');
+ok(by(LA).org && by(LA).org.live === '1.2.0' && by(LA).file, 'the card knows both the company version and the catalogue file');
+ok(by('acme.local').sources.has('file') && by('acme.local').kind === 'window' && !by('acme.local').enabled, 'an installed file shows as From a file with its kind and switch');
+ok(by(DC).verified && by(DC).categories.includes('quality'), 'first-party packs are verified and categorised');
+
+const c = counts(all);
+ok(c.all === 5 && c.installed === 2 && c.company === 2 && c.updates === 1 && c.quality === 1, 'counts: ' + JSON.stringify({ all: c.all, installed: c.installed, company: c.company, updates: c.updates }));
+ok(view(all, { nav: 'installed' }).map(e => e.key).sort().join() === ['acme.local', LA].join(), 'Installed nav');
+ok(view(all, { nav: 'company' }).map(e => e.key).sort().join() === ['acme.cost-codes', LA].join(), 'Company nav');
+ok(view(all, { nav: 'updates' }).map(e => e.key).join() === LA, 'Updates nav');
+ok(view(all, { category: 'quality' }).map(e => e.key).join() === DC, 'a category filters');
+ok(view(all, { q: 'SLIPS one' }).map(e => e.key).join() === LA, 'search is case-blind, every word must match');
+ok(!view(all, { q: 'nothing-like-this' }).length, 'a search with no match is empty');
+const dayOnly = catalogue.filter(x => x.worksWith.length && !x.worksWith.includes('spider')).map(x => x.key);
+ok(view(all, { works: 'spider' }).every(e => !dayOnly.includes(e.key)), 'works-with drops a listing that names other calculations only');
+ok(view(all, { works: 'spider' }).some(e => e.key === 'acme.cost-codes'), 'a listing that names none is kept (unknown)');
+ok(view(all, { sort: 'name' }).map(e => e.name).join('|') === all.map(e => e.name).sort((a, b) => a.localeCompare(b)).join('|'), 'Name sort');
+ok(view(all, { sort: 'updated' })[0].key === 'acme.cost-codes', 'Recently updated sort');
+const pop = listings({ catalogue: catalogue.map((x, i) => ({ ...x, installs: [5, 50, 1][i], rating: 4 })) });
+ok(view(pop, { sort: 'popular' })[0].installs === 50, 'Popular sort by installs');
+ok(listings({ catalogue: [], company: [], installed: [] }).length === 0, 'public store off and nothing else: an empty Store');
+
+// the window wiring
+const win = read('src/workspace/windows/F171Window.jsx');
+for (const id of ['f171-nav-', 'f171-cat-', 'f171-search', 'f171-works', 'f171-sort', 'f171-open-', 'f171-detail', 'f171-dtab', 'f171-discuss', 'f171-request-', 'f171-public-off', 'f171-approval', 'f171-get-', 'f171-row-', 'f171-un-', 'f171-on-', 'f171-dlg-install', 'f171-dlg-terms', 'f171-file', 'f171-empty'])
+  ok(win.includes("'" + id) || win.includes('"' + id), 'testid ' + id);
+ok(/api\.open\('F175', \{ listing: c\.key, name: c\.name \}\)/.test(win), 'COM-006: Discussion opens the Community thread of the listing');
+ok(/allows\(policy, 'install', \{ role \}\)/.test(win) && /allows\(policy, 'publicStore'\)/.test(win), 'admin approval and the public store switch are read from the policy');
+ok(/refusal\(pkg\.manifest, policy/.test(win), 'every install is checked against the policy and kill list first');
+ok(/props\.solx/.test(win), 'Dev Tools hands a built package to the Store');
+ok(!/PENDING/.test(read('src/workspace/windows/F172Window.jsx')), 'F172 shows no switch as "not enforced" any more');
+
+// strings: every key used by the window, in en and id, none empty
+const used = [...new Set([...win.matchAll(/\bs\('([a-z_]+)'/g)].map(m => m[1]))];
+const dyn = [...CATEGORIES.map(x => 'cat_' + x), ...NAVS.map(x => 'nav_' + x), ...WORKS_WITH.map(x => 'works_' + x), ...SORTS.map(x => 'sort_' + x),
+  ...['window', 'command', 'engine', 'pack'].map(x => 'kind_' + x), ...['solvarium', 'company', 'file'].map(x => 'src_' + x), ...['overview', 'permissions', 'versions', 'discussion', 'docs'].map(x => 'tab_' + x)];
+const miss = [...used.filter(k => !k.endsWith('_')), ...dyn].filter(k => !strings.en['ws.plgstore.' + k] || !strings.id['ws.plgstore.' + k]);
+ok(!miss.length, 'every Store string in en and id: missing ' + miss.join(', '));
+ok(Object.keys(strings.en).join() === Object.keys(strings.id).join(), 'en and id have the same keys');
+
+console.log(pass + ' pass, ' + fail + ' fail');
+process.exit(fail ? 1 : 0);

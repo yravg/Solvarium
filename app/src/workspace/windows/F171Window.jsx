@@ -1,26 +1,48 @@
-// F171 Extensions, the local part (PLG-012, PRD 6.12): the Installed list (on / off, uninstall), install from a .solx file and the curated
-// Solvarium catalogue (public/extensions/index.json, built by scripts/build-extensions.mjs). Every install goes through the consent dialog
-// (board Install.dc.html): what it will be able to do by tier, what it will not, what it adds, a licence tick; an update asks only for the
-// new scopes. The org store ("My company") is the server version (PLG-030) and says so here.
+// F171 Store (PRD 6.12, board Store.dc.html; PLG-012 local part, PLG-040 org store, COM-006 discussion). Nav: All, Installed, Company,
+// Updates; the 13 categories; search; works-with filter (day grid, Spider, P6); sort (Popular, Name, Recently updated). Cards come from
+// plugins/storeModel.js listings: the Solvarium catalogue (public/extensions/index.json), the organisation store when signed in, and what this
+// computer has installed. A card shows a mono icon, name, author and version, text, kind and tier chips, installs, rating and its action, and
+// opens a detail: Overview, Permissions (scopes in plain words), Versions, Discussion (the Community thread of the listing, F175) and Docs.
+// Every install goes through the consent dialog (board Install.dc.html); an update asks only for the new scopes. Install from a .solx file,
+// or from Dev Tools (props.solx). F172: "admin approval" turns Install into Request install for a member; "public store" off hides the
+// Solvarium catalogue.
 import React from 'react';
-import { getLocale } from '../../i18n/index.js';
+import { getLocale, addStrings } from '../../i18n/index.js';
+import strings from '../../i18n/ws/plgstore.js';
 import { sharedRegistry } from '../../plugins/extBoot.js';
+import { listings, view, counts, CATEGORIES, WORKS_WITH, NAVS, SORTS } from '../../plugins/storeModel.js';
+import { scopeText } from '../../plugins/schema.js';
+import { allows, refusal } from '../../plugins/policy.js';
+import { orgStore, loadPolicy, devicePolicy, onPolicy } from '../../plugins/orgStore.js';
+import { auditOrg } from '../../projects/auditLog.js';
 import { inspectPackage, consentModel, installPackage, uninstallPackage } from '../logic/extInstall.js';
-import { Btn, Sec, Callout, Chip, Check, Tabs } from './c11kit.jsx';
+import { Btn, Sec, Callout, Chip, Check, Tabs, Row, copyText } from './c11kit.jsx';
 import { Dialog } from './imexKit.jsx';
+addStrings(strings);
 
 const ADD_KEYS = new Set(['windows', 'commands', 'templates', 'calendars', 'layouts', 'checks', 'wiki', 'fields', 'codes', 'wbs', 'reports', 'scripts']);
 const CATALOGUE = '/extensions/';
+const DETAIL = ['overview', 'permissions', 'versions', 'discussion', 'docs'];
+const b64bytes = (s) => Uint8Array.from(atob(String(s || '')), c => c.charCodeAt(0));
+const initials = (name) => String(name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 
-export default function F171Window({ api }) {
-  const t = (k, v) => api.t('ws.plg.' + k, v);
+export default function F171Window({ api, props }) {
+  const t = (k, v) => api.t('ws.plg.' + k, v), s = (k, v) => api.t('ws.plgstore.' + k, v);
   const reg = React.useMemo(() => sharedRegistry(), []);
-  const [list, setList] = React.useState(null), [cat, setCat] = React.useState(null), [tab, setTab] = React.useState('installed');
+  const org = auditOrg(), store = React.useMemo(() => orgStore(), []);
+  const [list, setList] = React.useState(null), [cat, setCat] = React.useState(null), [company, setCompany] = React.useState([]);
+  const [policy, setPolicy] = React.useState(() => devicePolicy()), [killList, setKill] = React.useState([]);
+  const [nav, setNav] = React.useState((props && props.nav) || 'all'), [category, setCategory] = React.useState(''), [q, setQ] = React.useState('');
+  const [works, setWorks] = React.useState(''), [sort, setSort] = React.useState('popular');
+  const [detail, setDetail] = React.useState(null), [dtab, setDtab] = React.useState('overview'), [versions, setVersions] = React.useState(null);
   const [dlg, setDlg] = React.useState(null), [msg, setMsg] = React.useState(null), [busy, setBusy] = React.useState(false);
   const refresh = React.useCallback(() => reg.list().then(setList).catch(() => setList([])), [reg]);
   React.useEffect(() => { refresh(); return reg.onChange(() => { refresh(); }); }, [reg, refresh]);
   React.useEffect(() => { fetch(CATALOGUE + 'index.json').then(r => (r.ok ? r.json() : null)).then(j => setCat(Array.isArray(j) ? j : false)).catch(() => setCat(false)); }, []);
-  const viewer = api.role() === 'viewer', lang = getLocale() === 'id' ? 'id' : 'en';
+  React.useEffect(() => { if (store.connected) store.list().then(r => setCompany(r.status === 200 && r.body ? r.body.packages || [] : [])).catch(() => {}); }, [store]);
+  React.useEffect(() => { loadPolicy({}).then(r => { setPolicy(r.policy); setKill(r.killList || []); }).catch(() => {}); return onPolicy(setPolicy); }, []);
+  const role = api.role(), viewer = role === 'viewer', lang = getLocale() === 'id' ? 'id' : 'en';
+  const install = allows(policy, 'install', { role }), publicOn = allows(policy, 'publicStore').ok;
   const app = api.app || {};
   const ctx = () => ({
     registry: reg, storage: localStorage, api, E: api.engine(), startDate: (app.state && app.state.startDate) || undefined,
@@ -28,15 +50,31 @@ export default function F171Window({ api }) {
     project: app._custom && app._custom.proj ? app._custom.proj.id : '', // shortcut: the saved version's project id is the attach key of a check set; an imported file attaches nothing
   });
   const addText = (a) => (ADD_KEYS.has(a.kind) ? t('add_' + a.kind, { n: a.n }) : t('add_other', { n: a.n, kind: a.kind }));
+  const all = React.useMemo(() => listings({ catalogue: publicOn && cat ? cat : [], company, installed: list || [] }), [cat, company, list, publicOn]);
+  const shown = view(all, { nav, category, q, works, sort }), n = counts(all);
 
   const open = (pkg) => {
     const prev = (list || []).find(r => r.key === pkg.manifest.key);
+    const no = refusal(pkg.manifest, policy, { company: !!(pkg.origin && pkg.origin.company), verified: !!(pkg.origin && pkg.origin.verified), killList });
+    if (no) { setMsg({ kind: 'bad', text: s('refused', { why: no.message || no.code || '' }) }); return; }
     setMsg(null); setDlg({ pkg, model: consentModel(pkg.manifest, { files: pkg.files, previous: prev ? prev.manifest : null, lang }), terms: false });
   };
   const fromBytes = (bytes) => { const r = inspectPackage(bytes); if (r.ok) open(r); else setMsg({ kind: 'bad', text: t('st_bad_file', { why: (r.errors || []).join('; ') }) }); };
+  const solx = props && props.solx, nonce = props && props.nonce;
+  React.useEffect(() => { if (solx) fromBytes(solx); }, [solx, nonce]); // eslint-disable-line react-hooks/exhaustive-deps -- Dev Tools "Install here" hands the bytes once
   const fromFile = async (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) fromBytes(new Uint8Array(await f.arrayBuffer())); };
-  const fromCat = async (c) => {
-    try { const r = await fetch(CATALOGUE + c.file); if (!r.ok) throw new Error(String(r.status)); fromBytes(new Uint8Array(await r.arrayBuffer())); } catch (err) { setMsg({ kind: 'bad', text: t('st_bad_file', { why: String(err.message || err) }) }); }
+  const get = async (c) => {
+    try {
+      if (c.org && (!c.file || c.sources.has('company'))) {
+        const r = await store.version(c.key, c.org.live);
+        if (r.status !== 200 || !r.body) throw new Error((r.body && r.body.error) || String(r.status));
+        const files = Object.fromEntries(Object.entries(r.body.files || {}).map(([p, b]) => [p, b64bytes(b)]));
+        open({ ok: true, manifest: r.body.manifest, files, origin: { org, company: !c.org.imported, verified: false } });
+        return;
+      }
+      const r = await fetch(CATALOGUE + c.file); if (!r.ok) throw new Error(String(r.status));
+      fromBytes(new Uint8Array(await r.arrayBuffer()));
+    } catch (err) { setMsg({ kind: 'bad', text: t('st_bad_file', { why: String(err.message || err) }) }); }
   };
   const doInstall = async () => {
     setBusy(true);
@@ -44,54 +82,96 @@ export default function F171Window({ api }) {
       const m = dlg.model, r = await installPackage(ctx(), dlg.pkg);
       setDlg(null);
       setMsg(r.ok ? { kind: r.skipped.length ? 'warn' : 'info', text: [t('st_done_install', { name: m.name, version: m.version }), ...r.skipped].join(' ') } : { kind: 'bad', text: r.errors.join('; ') });
-      if (r.ok) setTab('installed');
+      if (r.ok) { setNav('installed'); setDetail(null); }
     } finally { setBusy(false); }
   };
-  const doUninstall = async (rec) => {
-    if (!window.confirm(t('st_uninstall_q', { name: rec.manifest.name }))) return;
+  const doUninstall = async (c) => {
+    if (!window.confirm(t('st_uninstall_q', { name: c.name }))) return;
     setBusy(true);
-    try { const r = await uninstallPackage(ctx(), rec.key); setMsg(r.errors ? { kind: 'bad', text: r.errors.join('; ') } : { kind: r.kept.length ? 'warn' : 'info', text: [t('st_done_uninstall', { name: rec.manifest.name }), ...r.kept].join(' ') }); } finally { setBusy(false); }
+    try { const r = await uninstallPackage(ctx(), c.key); setMsg(r.errors ? { kind: 'bad', text: r.errors.join('; ') } : { kind: r.kept.length ? 'warn' : 'info', text: [t('st_done_uninstall', { name: c.name }), ...r.kept].join(' ') }); } finally { setBusy(false); }
   };
-  const installedOf = (key) => (list || []).find(r => r.key === key);
+  const request = async (c) => { await copyText(api, s('request_text', { name: c.name, version: c.version, key: c.key })); setMsg({ kind: 'info', text: s('request_copied') }); };
+  const showDetail = (c) => {
+    setDetail(c.key); setDtab('overview'); setVersions(null);
+    if (c.sources.has('company')) store.versions(c.key).then(r => setVersions(r.status === 200 && r.body ? r.body.versions : null)).catch(() => {});
+  };
+  const discuss = (c) => api.open('F175', { listing: c.key, name: c.name });
 
-  const card = (m, right, testid) => (
-    <li key={m.key} className="c11-sec" data-testid={testid} style={{ listStyle: 'none', display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+  const action = (c) => {
+    if (c.installed && !c.update) {
+      return (<span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+        <Chip testid={'f171-have-' + c.key}>{t('st_is_installed', { version: c.installed })}</Chip>
+        <Check checked={c.enabled} off={viewer || busy} label={t('st_on')} onChange={(on) => reg.setEnabled(c.key, on)} testid={'f171-on-' + c.key} />
+        <Btn kind="danger" disabled={viewer || busy} onClick={() => doUninstall(c)} testid={'f171-un-' + c.key}>{t('st_uninstall')}</Btn></span>);
+    }
+    if (!c.file && !c.org) return null; // installed from a file and offered nowhere: nothing to fetch
+    if (!install.ok && install.request) return <Btn onClick={() => request(c)} disabled={viewer} testid={'f171-request-' + c.key} title={s('approval')}>{s('request')}</Btn>;
+    return <Btn kind="primary" disabled={viewer || busy} onClick={() => get(c)} testid={'f171-get-' + c.key}>{c.update ? s('update_to', { version: c.update }) : t('st_install')}</Btn>;
+  };
+  const card = (c) => (
+    <li key={c.key} className="c11-sec" data-testid={(c.installed ? 'f171-row-' : 'f171-c-') + c.key} style={{ listStyle: 'none', display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+      <span aria-hidden="true" style={{ width: 36, height: 36, flex: '0 0 36px', border: '1.5px solid currentColor', borderRadius: 8, display: 'grid', placeItems: 'center', fontFamily: 'var(--font-mono, monospace)', fontWeight: 600, opacity: 0.8 }}>{initials(c.name)}</span>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <b>{m.name}</b> <span className="c11-note">{m.version}</span>{' '}
-        <span className="c11-note">{t('st_by', { author: (m.author && m.author.name) || m.author || '' })}</span>{' '}
-        {(m.author && m.author.verified) || m.verified ? <Chip kind="ok">{t('st_verified')}</Chip> : null}
-        {m.description ? <div className="c11-note" style={{ whiteSpace: 'normal' }}>{m.description}</div> : null}
+        <button type="button" onClick={() => showDetail(c)} data-testid={'f171-open-' + c.key} title={s('open')} style={{ fontWeight: 600, background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit', font: 'inherit' }}>{c.name}</button>{' '}
+        <span className="c11-note">{t('st_by', { author: c.author || s('src_file') })} · {c.version}</span>{' '}
+        {c.verified ? <Chip kind="ok">{t('st_verified')}</Chip> : null}
+        {c.description ? <div className="c11-note" style={{ whiteSpace: 'normal' }}>{c.description}</div> : null}
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginTop: 4 }}>
+          <Chip testid={'f171-kind-' + c.key}>{s('kind_' + c.kind)}</Chip>
+          <Chip kind={c.tier === 'T3' ? 'warn' : undefined} testid={'f171-tier-' + c.key}>{c.tier} · {t('tier_' + c.tier)}</Chip>
+          {[...c.sources].map(x => <Chip key={x}>{s('src_' + x)}</Chip>)}
+          <span className="c11-note">{c.installs != null ? s('installs', { n: c.installs }) : s('installs_none')} · {c.rating != null ? s('rating', { n: c.rating }) : s('rating_none')}</span>
+        </div>
       </div>
-      {right}
+      {action(c)}
     </li>
   );
+  const d = detail && all.find(c => c.key === detail);
+  const rec = d && (list || []).find(r => r.key === d.key);
+  const scopes = (rec && rec.manifest.scopes) || (d && d.scopes) || null;
+  const emptyText = nav === 'installed' ? s('none_installed') : nav === 'company' && !store.connected ? s('no_company') : s('none');
+  const help = (rec && rec.manifest.help) || [];
 
   return (
     <div className="c11" data-testid="f171">
-      <div className="c11-head"><span className="c11-title">{t('st_title')}</span><span className="c11-sub">{t('st_sub')}</span><span className="c11-grow" />
+      <div className="c11-head"><span className="c11-title">{s('title')}</span><span className="c11-sub">{s('sub')}</span><span className="c11-grow" />
         <label className="c11-btn" style={{ cursor: viewer ? 'not-allowed' : 'pointer' }} data-testid="f171-file-label">{t('st_from_file')}
           <input type="file" accept=".solx" onChange={fromFile} disabled={viewer || busy} data-testid="f171-file" style={{ display: 'none' }} /></label>
       </div>
-      <div className="c11-body">
-        {viewer ? <Callout kind="lock" testid="f171-viewer">{t('st_viewer')}</Callout> : null}
-        {msg ? <Callout kind={msg.kind} testid="f171-msg">{msg.text}</Callout> : null}
-        <Tabs tabs={[['installed', t('st_installed') + (list ? ' (' + list.length + ')' : '')], ['catalogue', t('st_catalogue')]]} value={tab} onChange={setTab} testid="f171-tab" />
-        {tab === 'installed' ? (
-          list && !list.length ? <Callout testid="f171-empty">{t('st_none')}</Callout>
-            : <ul style={{ padding: 0, margin: 0 }} data-testid="f171-list">{(list || []).map(r => card(r.manifest, (
-              <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                <Check checked={r.enabled} off={viewer || busy} label={t('st_on')} onChange={(on) => reg.setEnabled(r.key, on)} testid={'f171-on-' + r.key} />
-                <Btn kind="danger" disabled={viewer || busy} onClick={() => doUninstall(r)} testid={'f171-un-' + r.key}>{t('st_uninstall')}</Btn>
-              </span>), 'f171-row-' + r.key))}</ul>
-        ) : cat === false ? <Callout testid="f171-nocat">{t('st_no_catalogue')}</Callout> : (
-          <ul style={{ padding: 0, margin: 0 }} data-testid="f171-cat">{(cat || []).map(c => {
-            const have = installedOf(c.key), same = have && have.version === c.version;
-            return card(c, same ? <Chip testid={'f171-have-' + c.key}>{t('st_is_installed', { version: c.version })}</Chip>
-              : <Btn kind="primary" disabled={viewer || busy} onClick={() => fromCat(c)} testid={'f171-get-' + c.key}>{have ? t('st_update') : t('st_install')}</Btn>, 'f171-c-' + c.key);
-          })}</ul>
-        )}
+      <div className="c11-body" style={{ display: 'flex', gap: 12, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+        <nav aria-label={s('nav')} data-testid="f171-nav" style={{ flex: '0 0 190px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+          {NAVS.map(k => <Chip key={k} pressed={nav === k} onClick={() => { setNav(k); setDetail(null); }} testid={'f171-nav-' + k}>{s('nav_' + k)} ({n[k]})</Chip>)}
+          <div className="c11-note" style={{ marginTop: 8 }}>{s('categories')}</div>
+          <Chip pressed={!category} onClick={() => setCategory('')} testid="f171-cat-all">{s('cat_all')}</Chip>
+          {CATEGORIES.map(c => <Chip key={c} pressed={category === c} onClick={() => { setCategory(c); setDetail(null); }} testid={'f171-cat-' + c}>{s('cat_' + c)} ({n[c]})</Chip>)}
+        </nav>
+        <section style={{ flex: '1 1 320px', minWidth: 0 }}>
+          {viewer ? <Callout kind="lock" testid="f171-viewer">{t('st_viewer')}</Callout> : null}
+          {!publicOn ? <Callout kind="lock" testid="f171-public-off">{s('public_off')}</Callout> : null}
+          {!install.ok && install.request ? <Callout kind="warn" testid="f171-approval">{s('approval')}</Callout> : null}
+          {cat === false && publicOn ? <Callout testid="f171-nocat">{t('st_no_catalogue')}</Callout> : null}
+          {msg ? <Callout kind={msg.kind} testid="f171-msg">{msg.text}</Callout> : null}
+          <Row>
+            <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={s('search')} aria-label={s('search')} data-testid="f171-search" style={{ flex: 1, minWidth: 120 }} />
+            <select value={works} onChange={e => setWorks(e.target.value)} aria-label={s('works')} data-testid="f171-works"><option value="">{s('works_any')}</option>{WORKS_WITH.map(w => <option key={w} value={w}>{s('works_' + w)}</option>)}</select>
+            <select value={sort} onChange={e => setSort(e.target.value)} aria-label={s('sort')} data-testid="f171-sort">{SORTS.map(x => <option key={x} value={x}>{s('sort_' + x)}</option>)}</select>
+          </Row>
+          {d ? (
+            <div data-testid="f171-detail">
+              <Row><Btn onClick={() => setDetail(null)} testid="f171-back">{s('back')}</Btn><b>{d.name}</b><span className="c11-note">{d.version}</span><span className="c11-grow" />{action(d)}</Row>
+              <Tabs tabs={DETAIL.map(k => [k, s('tab_' + k)])} value={dtab} onChange={(k) => { setDtab(k); if (k === 'discussion') discuss(d); }} testid="f171-dtab" />
+              {dtab === 'overview' ? <Sec title={s('tab_overview')} testid="f171-d-overview"><p style={{ whiteSpace: 'normal' }}>{d.description}</p>
+                <div className="c11-note">{d.key} · {[...d.sources].map(x => s('src_' + x)).join(', ')}{d.worksWith.length ? ' · ' + s('works') + ': ' + d.worksWith.map(w => s('works_' + w)).join(', ') : ''}</div></Sec>
+                : dtab === 'permissions' ? <Sec title={s('tab_permissions')} testid="f171-d-permissions">{scopes ? (scopes.length ? <ul>{scopeText(scopes, lang).map(r => <li key={r.scope} data-scope={r.scope}><b>{r.tier}</b> {r.text}</li>)}</ul> : <div className="c11-note">{s('no_scopes')}</div>) : <div className="c11-note">{s('scopes_after')}</div>}</Sec>
+                : dtab === 'versions' ? <Sec title={s('tab_versions')} testid="f171-d-versions">{versions && versions.length ? <ul>{versions.slice().reverse().map(v => <li key={v.version}><b>{v.version}</b> <span className="c11-note">{String(v.createdAt || '').slice(0, 10)}</span> {v.notes || ''}</li>)}</ul> : <div className="c11-note">{s('versions_local', { version: d.version })}</div>}</Sec>
+                : dtab === 'discussion' ? <Sec title={s('tab_discussion')} testid="f171-d-discussion"><p className="c11-note">{s('discussion_note')}</p><Btn onClick={() => discuss(d)} testid="f171-discuss">{s('discussion_open')}</Btn></Sec>
+                : <Sec title={s('tab_docs')} testid="f171-d-docs">{help.length ? <ul>{help.map((h, i) => <li key={i}>{h.title || h.id || h.file || ''}</li>)}</ul> : <div className="c11-note">{s('no_docs')}</div>}</Sec>}
+            </div>
+          ) : list && cat !== null && !shown.length ? <Callout testid={nav === 'installed' ? 'f171-empty' : 'f171-none'}>{emptyText}</Callout>
+            : <ul style={{ padding: 0, margin: 0 }} data-testid={nav === 'installed' ? 'f171-list' : 'f171-cat'}>{shown.map(card)}</ul>}
+        </section>
       </div>
-      {dlg ? <Consent t={t} m={dlg.model} terms={dlg.terms} busy={busy} addText={addText} onTerms={(v) => setDlg(d => ({ ...d, terms: v }))} onClose={() => setDlg(null)} onInstall={doInstall} /> : null}
+      {dlg ? <Consent t={t} m={dlg.model} terms={dlg.terms} busy={busy} addText={addText} onTerms={(v) => setDlg(x => ({ ...x, terms: v }))} onClose={() => setDlg(null)} onInstall={doInstall} /> : null}
     </div>
   );
 }
