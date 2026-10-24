@@ -16,6 +16,9 @@ const rel = (f) => relative(APP, f).split(sep).join('/');
 
 // Unreachable from the page on purpose. Each entry says who uses it.
 export const KEEP = {
+  'src/plugins/shared/core.js': 'PLG-061 shared extension runtime for Hub and Milestone (README beside it); the app keeps its own host until a second app adopts it (test-plg-shared-runtime)',
+  'src/plugins/shared/adapters/solvarium.js': 'PLG-061 Solvarium adapter of the shared runtime (test-plg-shared-runtime)',
+  'src/plugins/shared/adapters/milestone.js': 'PLG-061 reference adapter of the shared runtime, the shape Milestone implements (test-plg-shared-runtime)',
   'src/plugins/scan.js': 'PLG-041 static scan of an extension version; server/extensions.mjs imports it (Node), Dev Tools (PLG-023) will run it before Create version',
   'src/community/statusSync.js': 'COM-005 status from the board and the whatsNew registry; server/community.mjs runs it, test-community-status holds it',
   'src/agent/knowledge/sanitize.js': 'T-04-06 knowledge-pack deny list; Node-side, used by scripts/build-agent-knowledge.mjs and test-agent-roster (the page only reads the finished packs)',

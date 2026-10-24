@@ -378,6 +378,7 @@ jobs:
       - run: npm run test:plg-connectors
       - run: npm run test:com-challenge
       - run: npm run test:plg-wasm-rule
+      - run: npm run test:plg-shared-runtime
       - run: npm run test:sandbox
       - run: npm run test:security-ops
       - run: npm run test:inbound-alert
