@@ -94,10 +94,20 @@ try {
   await pg.waitForSelector(T('f129-read'), { timeout: 5000 });
   ok(/2 on the list/.test(await pg.innerText(T('f129-read'))) && /Name, Passport No/.test(await pg.innerText(T('f129-read'))), 'F129: 2 on the list, the Name and Passport columns not read');
   ok(!NAMES.test(await pg.innerText(T('f129'))) && !NAMES.test(JSON.stringify(await pg.evaluate(() => window.__wsApi.ext('F129')))), 'F129: no name or passport number on the page or on the project');
+  await pg.fill(T('f129-moves-box'), 'Vessel\tDate\tIn\tOut\tBy\nPLB Kestrel\t2026-02-06\t1\t0\tcrew boat\nPLB Heron\t2026-02-06\t3\t0\t');
+  await pg.click(T('f129-moves-read'));
+  ok(/2026-02-06 shows PLB Kestrel 3 over 1 beds/.test(await pg.innerText(T('f129-over'))) && /PLB Heron/.test(await pg.innerText(T('f129-moves-loose'))), 'F129 POB: a movement over the beds is flagged; a vessel with no POB list is named', await pg.innerText(T('f129-pob')));
   await pg.click(T('f129-tab-gates'));
   await pg.fill(T('f129-installs-box'), 'Platform\tPlanned\tDate\tCoA\nPF-03\t2026-03-01\t\tC2974');
   await pg.click(T('f129-installs-read'));
   ok(/Held/.test(await pg.innerText(T('f129-chain'))), 'F129: a planned install without its CoA is held');
+  await pg.fill(T('f129-plans-box'), 'Plan\tRoute\tStatus\tTransit\tWho\tDate\nPP-021\tPB-05 to PB-06\t\t2026-02-04 06:00\tSuperintendent\t2026-01-28\nPP-021\t\t\t\tMaster\t2026-01-29\nPP-021\t\t\t\tMarine control\t');
+  await pg.click(T('f129-plans-read'));
+  ok(/PP-021[\s\S]*2 \/ 3[\s\S]*Marine control[\s\S]*2026-02-03 18:00[\s\S]*Transit held/.test(await pg.innerText(T('f129-pp'))) && /0 \/ 1 approved/.test(await pg.innerText(T('f129-pp-register'))), 'F129 Gates: PP-021 at 2 / 3, needed by 03 Feb 18:00, the transit held', await pg.innerText(T('f129-pp')));
+  await pg.fill(T('f129-handover-box'), 'Platform\tEffective\tVessel\tPrefix\tFirst no\tSite memo\tQC memo\tPunch\nPB-04\t2026-01-30\tCSV Meridian\tA-M-\t31\t2026-02-06\t\tCP anode\nPB-04\t2026-01-30\tCSV Meridian\tA-M-\t31\t2026-02-06\t\tgrating');
+  await pg.click(T('f129-handover-read'));
+  await pg.waitForSelector(T('f129-ho-rows'), { timeout: 5000 });
+  ok(await pg.locator(T('f129-ho-rows-row')).count() === 2 && /7 days after/.test(await pg.innerText(T('f129-ho'))) && /QC memo/.test(await pg.innerText(T('f129-missing'))), 'F129 Gates: the handover carries 2 rows, the 7 day site memo lag, the QC memo listed missing', await pg.innerText(T('f129-gates')));
   await pg.click(T('f129-tab-actions'));
   ok(await pg.locator(T('f129-register-empty')).count() === 1, 'F129: the action register asks for MOMs read in F127');
 } catch (e) {

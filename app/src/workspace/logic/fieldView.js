@@ -6,9 +6,11 @@
 // readField(name, bytes, { vessel }) -> Promise<extract> { kind, name, vessel, day, summary: [[label, value]], findings, mom? }: a PDF, workbook or
 //   Word file through its reader; values only, never a source byte. addFindings(list, extract) -> the review findings numbered R-0001 on,
 //   the findings of a file already in the list replaced (a file read twice is not queued twice).
+// movesFrom / plansFrom / handoversFrom(rows): pasted F129 registers (pickRows rows) to the inputs of pobForecast, passagePlans and handover.
 import { isIdentity } from '../../analysis/xlg/fieldPob.js';
 import { classify } from '../../analysis/xlg/fieldInbox.js';
 import { dueFromText } from '../../analysis/xlg/fieldActions.js';
+import { textDate } from '../../analysis/xlg/fieldUtil.js';
 import { probeLayer, readSignatures, readPdf, ocrPlan } from '../../io/fieldPdf.js';
 import { openWorkbook, profileFor, PROFILES, mapTemplate, readCoded, runningTotals } from '../../io/fieldXlsx.js';
 import { readDocx, momFromDocx } from '../../io/fieldDocx.js';
@@ -97,4 +99,30 @@ export function addFindings(list, extract) {
   const kept = list.filter(f => f.file !== extract.name);
   let n = list.reduce((m, f) => Math.max(m, +String(f.id).slice(2) || 0), 0);
   return [...kept, ...extract.findings.map(f => ({ ...f, id: 'R-' + String(++n).padStart(4, '0') }))];
+}
+
+// pasted F129 registers (pickRows rows) to the shapes of the field cores; a row without its key column is skipped
+const num = (x) => { const n = Number(String(x == null ? '' : x).replace(/,/g, '')); return Number.isFinite(n) ? n : 0; };
+const day = (x) => textDate(x) || null;
+/** Vessel / Date / In / Out / By -> pobForecast moves */
+export const movesFrom = (rows) => rows.filter(r => r.vessel && day(r.date)).map(r => ({ vessel: r.vessel, date: day(r.date), in: num(r.in), out: num(r.out), by: r.by || '' }));
+/** one row per approval step: Plan / Route / Status / Transit / Who / Date -> passagePlans plans (steps in row order) */
+export function plansFrom(rows) {
+  const by = new Map();
+  for (const r of rows.filter(x => x.plan)) {
+    if (!by.has(r.plan)) by.set(r.plan, { id: r.plan, route: r.route || '', status: r.status || '', transit: r.transit || null, steps: [] });
+    const p = by.get(r.plan);
+    if (r.who) p.steps.push({ who: r.who, date: day(r.date) });
+    if (!p.transit && r.transit) p.transit = r.transit;
+  }
+  return [...by.values()];
+}
+/** one row per punch item: Platform / Effective / Vessel / Prefix / First no / Site memo / QC memo / Punch -> handover inputs */
+export function handoversFrom(rows) {
+  const by = new Map();
+  for (const r of rows.filter(x => x.platform && day(x.effective))) {
+    if (!by.has(r.platform)) by.set(r.platform, { h: { platform: r.platform, effective: day(r.effective), vessel: r.vessel || '', prefix: r.prefix || undefined, siteMemo: day(r['site memo']), qcMemo: day(r['qc memo']), punch: [] }, firstNo: num(r['first no']) || 1 });
+    if (r.punch) by.get(r.platform).h.punch.push(r.punch);
+  }
+  return [...by.values()];
 }
