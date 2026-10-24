@@ -22,6 +22,7 @@ export function descriptorsOf(record, { taken = new Set() } = {}) {
     return {
       id: runtimeId(m.key, c.id), name: c.name || m.name + ': ' + c.id, category: 'workspace',
       keywords: [m.key, m.name, c.id, 'extension', 'command'], hotkey: hk && !taken.has(canon(hk)) ? hk : null, icon: c.icon || m.icon || null,
+      placements: (c.placements || []).map(p => ({ ...p })), // PLG-011: ribbon.group / gantt.rowMenu read them (commands.js placedAt)
       ext: { key: m.key, version: m.version, command: c.id, author: (m.author && m.author.name) || '', verified: !!(m.author && m.author.verified) },
       open: (api) => import('./jsCommand.js').then(x => x.runJsCommandInApp(api, record, c)),
     };
