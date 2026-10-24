@@ -57,6 +57,12 @@ ok(L.join('|') === 'Date|n2|n3|n4|n5|added|Last Row|below', 'rows + append: bloc
 ok(sheet(b1, 'Old').hidden && sheet(b1, 'Old').rows[0][0] === 'keep me', 'hide: hidden, nothing deleted');
 ok(sheet(b1, 'Solvarium notes').rows[1].join() === 'B2,typed 5; computed 7', 'note: listed on the Solvarium notes sheet');
 ok(/fullCalcOnLoad="1"/.test(part(t1, 'xl/workbook.xml')), 'Excel recalculates on open');
+const withWb = (edit) => { const p = unzipSync(t0); p['xl/workbook.xml'] = strToU8(edit(strFromU8(p['xl/workbook.xml']).replace(/<calcPr\b[^>]*\/>/, ''))); return zipSync(p); };
+const wbAfter = (edit) => part(patchXlsx(withWb(edit), [{ op: 'set', ref: 'A1', v: 1 }], { sheet: 'Dash' }).bytes, 'xl/workbook.xml');
+const excelWb = wbAfter((x) => x.replace('</workbook>', '<calcPr calcId="191029" fullCalcOnLoad="0"/></workbook>'));
+ok(/<calcPr calcId="191029" fullCalcOnLoad="1"\/>/.test(excelWb) && excelWb.match(/fullCalcOnLoad/g).length === 1, 'an Excel calcPr keeps its attributes and gets one fullCalcOnLoad', excelWb.match(/<calcPr[^>]*>/));
+const extWb = wbAfter((x) => x.replace('</workbook>', '<extLst><ext uri="{X}"/></extLst></workbook>'));
+ok(/<calcPr fullCalcOnLoad="1"\/><extLst>/.test(extWb), 'a missing calcPr goes before extLst (schema order)', extWb.slice(-120));
 throws(() => patchXlsx(t0, [{ op: 'set', sheet: 'Nope', ref: 'A1', v: 1 }]), /no sheet 'Nope'/, 'an unknown sheet is refused');
 throws(() => patchXlsx(t0, [{ op: 'rename', from: 'Dash', to: 'Log' }]), /already holds 'Log'/, 'a rename onto an existing tab is refused');
 throws(() => patchXlsx(t0, [{ op: 'explode' }]), /unknown write/, 'an unknown write is refused');

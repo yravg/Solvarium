@@ -196,7 +196,8 @@ export function patchXlsx(bytes, ops, { sheet: dflt } = {}) {
     set('xl/_rels/workbook.xml.rels', get('xl/_rels/workbook.xml.rels').replace(/<Relationship\b[^>]*calcChain[^>]*\/>/, ''));
   }
   const wb = get('xl/workbook.xml');
-  set('xl/workbook.xml', /<calcPr\b/.test(wb) ? wb.replace(/<calcPr\b([^>]*?)\s*(fullCalcOnLoad="[^"]*")?([^>]*)\/>/, '<calcPr$1$3 fullCalcOnLoad="1"/>') : wb.replace('</workbook>', '<calcPr fullCalcOnLoad="1"/></workbook>'));
+  set('xl/workbook.xml', /<calcPr\b/.test(wb) ? wb.replace(/<calcPr\b([^>]*?)(\/?)>/, (m, a, sl) => `<calcPr${a.replace(/\s+fullCalcOnLoad="[^"]*"/, '').trimEnd()} fullCalcOnLoad="1"${sl}>`)
+    : insertBefore(wb, ['<oleSize', '<customWorkbookViews', '<pivotCaches', '<smartTagPr', '<smartTagTypes', '<webPublishing', '<fileRecoveryPr', '<webPublishObjects', '<extLst', '</workbook>'], '<calcPr fullCalcOnLoad="1"/>'));
   const out = {};
   for (const p of Object.keys(pkg)) out[p] = text.has(p) ? strToU8(text.get(p)) : pkg[p];
   for (const [p, x] of text) if (!(p in out) && x) out[p] = strToU8(x);

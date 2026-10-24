@@ -7,6 +7,7 @@ import { fmtMin } from '../src/analysis/xlg/dsvTime.js';
 import { dsvChain, chainSheet, dsvFolder, CUTOFFS, RENAMES, CAMPAIGN_START } from './xlg-dsv-synth.mjs';
 import { writeFolderXlsx } from './xlg-dsv-xlsx.mjs';
 import { holdFolder, revModel, dropBook } from '../src/workspace/logic/dsvStore.js';
+import { bookToXlsx } from '../src/io/xlsxPatch.js';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('PASS  ' + msg); } else { fail++; console.log('FAIL  ' + msg); } };
@@ -100,6 +101,8 @@ ok(pickBaseline(later.cutoffs, b0.stored).baseline.key === C[0].key, 'a later im
   ok(V.C.every((c, i) => c.tasks === CUTOFFS[i].tasks && c.done === CUTOFFS[i].done), `folder import: tasks and done of every cut-off (${V.C.map((c) => c.done)})`);
   ok(V.R.fragments.map((f) => f.sheet).sort().join('|') === 'Mech. Connector|Post-PSD' && V.C[11].kept === 'DSV_Petrel_Sch_260214_final.xlsx', 'folder import: the fragments and the visible active sheet of the final book');
   ok(JSON.stringify(V.diff.counts) === JSON.stringify(S0.diff.counts) && V.confirm.length === S0.confirm.length, `folder import: the revision diff and the renames to confirm equal the sample (${JSON.stringify(V.diff.counts)})`);
+  const blank = holdFolder([{ name: 'blank.xlsx', bytes: bookToXlsx({ sheets: [{ name: 'Notes', rows: [['hello']] }] }) }]);
+  ok(blank.files.length === 0 && blank.refused.length === 1 && blank.refused[0].name === 'blank.xlsx' && revModel({}).src === 'sample', 'a book with no schedule sheet is refused and named; nothing is held', blank.refused);
   dropBook();
   ok(revModel({}).src === 'sample', 'Drop goes back to the sample folder');
 }

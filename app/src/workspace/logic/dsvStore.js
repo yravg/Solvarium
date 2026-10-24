@@ -42,15 +42,18 @@ export const heldFolder = () => folder;
 export function holdFolder(list) {
   const files = [], refused = [];
   for (const f of list) {
-    let book;
-    try { book = readDsvBook(f.bytes); } catch (e) { refused.push({ name: f.name, why: e.message }); continue; }
-    const stamp = fileStamp(f.name);
-    const sheets = book.sheets.map((sh) => {
-      const one = { ...book, sheets: [sh] }, g = bookInputs(one, readTemplate(one, { sheet: sh.name })).gantt;
-      if (!g || !g.rows.length) return { name: sh.name, hidden: !!sh.hidden, stats: null };
-      const p = parseSheetName(sh.name), dd = p && p.bare ? (stamp ? Date.UTC(stamp.y, stamp.m - 1, stamp.d) / 60000 + 6 * 60 : null) : p ? sheetDataDate(sh.name, g.rows) : null;
-      return { name: sh.name, hidden: !!sh.hidden, stats: sheetStats(g.rows, dd ?? 0), rows: g.rows };
-    });
+    let book, sheets;
+    try {
+      book = readDsvBook(f.bytes);
+      const stamp = fileStamp(f.name);
+      sheets = book.sheets.map((sh) => {
+        const one = { ...book, sheets: [sh] }, g = bookInputs(one, readTemplate(one, { sheet: sh.name })).gantt;
+        if (!g || !g.rows.length) return { name: sh.name, hidden: !!sh.hidden, stats: null };
+        const p = parseSheetName(sh.name), dd = p && p.bare ? (stamp ? Date.UTC(stamp.y, stamp.m - 1, stamp.d) / 60000 + 6 * 60 : null) : p ? sheetDataDate(sh.name, g.rows) : null;
+        return { name: sh.name, hidden: !!sh.hidden, stats: sheetStats(g.rows, dd ?? 0), rows: g.rows };
+      });
+    } catch (e) { refused.push({ name: f.name, why: e.message }); continue; }
+    if (!sheets.some((x) => x.rows)) { refused.push({ name: f.name, why: 'no schedule sheet (no Task + Progress header)' }); continue; }
     files.push({ name: f.name, saved: book.saved ?? 0, active: book.active, sheets });
   }
   const starts = files.flatMap((f) => f.sheets.flatMap((x) => (x.rows || []).map((r) => r.start)));
