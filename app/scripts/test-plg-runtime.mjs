@@ -97,6 +97,9 @@ const ID = 'x:acme.lookahead:board', CLASH = 'x:acme.lookahead:clash';
   ok(frameDoc(recordOf('acme.lookahead'), 'nope.html') === null, 'frame: a missing entry gives no document');
   let kills = 0; const onLoad = frameGuard(() => kills++);
   onLoad(); ok(kills === 0, 'frame: the first load (the srcdoc) is kept'); onLoad(); ok(kills === 1, 'frame: a second load (self-navigation) kills the frame');
+  let k2 = 0, sent = 0; const onLoad2 = frameGuard(() => k2++, () => sent++);
+  onLoad2({}); onLoad2({}); ok(sent === 1 && k2 === 0, 'frame page: the first load delivers the document once, its document.close is kept');
+  onLoad2({}); ok(k2 === 1, 'frame page: a third load (self-navigation) kills the frame');
 }
 
 // ---------- disable, update, uninstall ----------

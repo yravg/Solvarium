@@ -71,6 +71,18 @@ export function contentSecurityPolicy(extraHashes = process.env.SCHEDMATE_CSP_SC
   ].join('; ');
 }
 
+// PLG-020: the extension frame page (app/public/x-frame.html) gets its own policy, the frame's (app/src/plugins/runtime.js FRAME_CSP, which
+// test:plg-sandbox compares): inline scripts run, nothing connects. The skill sandbox worker gets one too: it compiles third-party code, so
+// no network and no script from elsewhere (a dynamic import of another origin), eval for the compiled skill only.
+export const FRAME_PAGE_CSP = "default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; frame-ancestors 'self'";
+export const SKILL_WORKER_CSP = "default-src 'none'; script-src 'self' 'unsafe-eval'; connect-src 'none'";
+/** The Content-Security-Policy header for a served path (pageCsp for any other HTML file, else null). */
+export function cspFor(urlPath, ext, pageCsp) {
+  if (urlPath === '/x-frame.html') return FRAME_PAGE_CSP;
+  if (/^\/assets\/skillSandbox\.worker-[\w-]+\.js$/.test(urlPath)) return SKILL_WORKER_CSP;
+  return ext === '.html' ? pageCsp : null;
+}
+
 // QA-22: the model setup API stores provider keys. It must not rely on the front door alone: a write (PUT / test / chat) is let through when
 //   SCHEDMATE_ADMIN_TOKEN is set and the request carries it (x-schedmate-admin-token), else
 //   SCHEDMATE_FRONT_AUTH=on (compose passes AUTH_MODE: caddy has checked the basic-auth password), else
@@ -175,7 +187,7 @@ export async function createApp(opts = {}) {
     }
     const ext = path.extname(file).toLowerCase();
     const type = MIME[ext] || 'application/octet-stream';
-    const headers = { 'Content-Type': type, 'Cache-Control': cacheControlFor(urlPath), ...SECURITY_HEADERS, ...(ext === '.html' ? { 'Content-Security-Policy': csp } : {}) };
+    const headers = { 'Content-Type': type, 'Cache-Control': cacheControlFor(urlPath), ...SECURITY_HEADERS, ...(cspFor(urlPath, ext, csp) ? { 'Content-Security-Policy': cspFor(urlPath, ext, csp) } : {}) };
     let src = file, size = st.size, mtime = st.mtimeMs, enc = '', stream = false;
     if (COMPRESSIBLE.has(ext) && st.size > 256) {
       headers.Vary = 'Accept-Encoding';

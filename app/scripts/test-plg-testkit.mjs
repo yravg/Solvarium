@@ -31,6 +31,8 @@ ok(tags.ok && tags.manifest.key === 'acme.tags', 'the sample folder loads | ' + 
   ok(new Set(cmds.filter(x => x.id === 'tag').map(x => x.hash)).size === cmds.filter(x => x.id === 'tag').length || projects.length === 1, 'different projects give different hashes');
   const again = await testExtension(tags, { projects: one });
   ok(again.rows[0].hash === r.rows[0].hash, 'the hash is the same across kit runs');
+  const winOnly = { manifest: { ...tags.manifest, commands: [] }, files: tags.files };
+  ok((await testExtension(winOnly, { projects: one })).ok && !(await testExtension(winOnly, { projects: one, strict: true })).ok, 'a windows-only pack passes, and fails with --strict (nothing exercised)');
 }
 
 // ---------- nondeterministic samples fail ----------

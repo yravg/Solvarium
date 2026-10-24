@@ -5,11 +5,14 @@
 //   window.open, WebRTC, postMessage spoofing (a fake handshake with a new port, a raw request on window.postMessage, and a second frame
 //   that knows the right token).  Every one is refused, and the local server sees no request from the frame.
 // Self-navigation cannot be refused by any CSP (navigate-to was dropped from the spec); the host detects the second load and removes the
-// frame (frameGuard), which this suite checks too.    node scripts/test-plg-sandbox.mjs   (PW_EXE = a Chromium binary, optional)
+// frame (frameGuard), which this suite checks too. The host page carries the deployed CSP (deploy/serve.mjs), so the frame loads FRAME_PAGE
+// (app/public/x-frame.html) with its own policy: an srcdoc frame would inherit the page's policy and no inline script would run.
+//   node scripts/test-plg-sandbox.mjs   (PW_EXE = a Chromium binary, optional)
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
-import { frameDoc, FRAME_SANDBOX } from '../src/plugins/runtime.js';
+import { frameDoc, FRAME_SANDBOX, FRAME_CSP, FRAME_PAGE } from '../src/plugins/runtime.js';
+import { contentSecurityPolicy, cspFor, FRAME_PAGE_CSP, SKILL_WORKER_CSP } from '../../deploy/serve.mjs';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };
@@ -19,7 +22,10 @@ const TOKEN = 'tok-' + Math.random().toString(36).slice(2);
 const hits = [];
 
 const server = http.createServer((req, res) => {
-  if (req.url === '/') { res.writeHead(200, { 'content-type': 'text/html' }); res.end(PAGE()); return; }
+  const csp = (u, ext) => cspFor(u, ext, contentSecurityPolicy(''));
+  if (req.url === '/') { res.writeHead(200, { 'content-type': 'text/html', 'content-security-policy': csp('/', '.html') }); res.end('<!doctype html><html><head><title>host</title></head><body><script type="module" src="/host.js"></script></body></html>'); return; }
+  if (req.url === '/host.js') { res.writeHead(200, { 'content-type': 'text/javascript' }); res.end(HOST()); return; }
+  if (req.url === '/' + FRAME_PAGE) { res.writeHead(200, { 'content-type': 'text/html', 'x-frame-options': 'SAMEORIGIN', 'content-security-policy': csp(req.url, '.html') }); res.end(FRAME_HTML); return; }
   if (req.url === '/bridge.js') { res.writeHead(200, { 'content-type': 'text/javascript' }); res.end(BRIDGE); return; }
   hits.push(req.url); res.writeHead(200, { 'content-type': 'text/plain', 'access-control-allow-origin': '*' }); res.end('leaked');
 });
@@ -60,10 +66,9 @@ const SELFNAV = `<!doctype html><script>setTimeout(() => { location.href = ${JSO
 const J = (x) => JSON.stringify(x).replace(/</g, String.fromCharCode(92) + 'u003c');
 const docOf = (html) => frameDoc({ files: { 'i.html': html } }, 'i.html', { text: SDK, key: 'acme.evil', component: 'board', token: TOKEN });
 
-function PAGE() {
-  return `<!doctype html><html><head><title>host</title></head><body>
-<script type="module">
-import { createBridge } from '/bridge.js';
+const FRAME_HTML = readFileSync(new URL('../public/' + FRAME_PAGE, import.meta.url), 'utf8');
+function HOST() {
+  return `import { createBridge } from '/bridge.js';
 window.calls = []; window.toasts = []; window.loads = { evil: 0, selfnav: 0 }; window.spoofAnswered = false;
 localStorage.setItem('host-secret', 'S'); document.cookie = 'host=1';
 const evil = document.createElement('iframe'), spoof = document.createElement('iframe'), nav = document.createElement('iframe');
@@ -72,13 +77,15 @@ const b = createBridge({ key: 'acme.evil', component: 'board', token: ${JSON.str
 window.bridge = b;
 addEventListener('message', (e) => { if (e.data && e.data.spoofAnswered) window.spoofAnswered = true; b.accept(e, evil.contentWindow); });
 for (const [f, html, k] of [[spoof, ${J(docOf(SPOOF))}, null], [evil, ${J(docOf(EVIL))}, 'evil'], [nav, ${J(docOf(SELFNAV))}, 'selfnav']]) {
-  f.setAttribute('sandbox', ${JSON.stringify(FRAME_SANDBOX)}); f.setAttribute('referrerpolicy', 'no-referrer'); f.srcdoc = html;
-  if (k) f.onload = () => { window.loads[k]++; };
+  f.setAttribute('sandbox', ${JSON.stringify(FRAME_SANDBOX)}); f.setAttribute('referrerpolicy', 'no-referrer'); f.src = '/${FRAME_PAGE}';
+  let n = 0; f.onload = () => { if (++n === 1) f.contentWindow.postMessage({ solDoc: html }, '*'); if (k) window.loads[k]++; }; // XFrameWindow's frameGuard deliver
   document.body.appendChild(f);
-}
-</script></body></html>`;
+}`;
 }
 
+ok(FRAME_PAGE_CSP === FRAME_CSP + "; frame-ancestors 'self'" && FRAME_HTML.includes('content="' + FRAME_CSP + '"'), 'the frame page header (serve.mjs) and its meta are the frame policy');
+ok(cspFor('/assets/skillSandbox.worker-AbC_12.js', '.js', 'page') === SKILL_WORKER_CSP && /connect-src 'none'/.test(SKILL_WORKER_CSP) && cspFor('/assets/x.js', '.js', 'page') === null && cspFor('/', '.html', 'page') === 'page',
+  'the skill worker script has its own no-network policy; other scripts none; pages the page policy');
 const browser = await chromium.launch(process.env.PW_EXE ? { executablePath: process.env.PW_EXE } : {});
 try {
   const ctx = await browser.newContext(), page = await ctx.newPage(), popups = [];
@@ -102,8 +109,8 @@ try {
   ok(st.ls === 'S', 'host storage untouched');
   const fromFrame = hits.filter(u => u !== '/self-nav');
   ok(fromFrame.length === 0, 'the server saw no request from the frame: ' + (fromFrame.join(', ') || 'none') + ' | form ' + r.form);
-  ok(st.loads.evil === 1, 'the extension frame loaded once (no navigation)');
-  ok(st.loads.selfnav >= 2, 'self-navigation is detected (second load), so the window removes the frame (' + st.loads.selfnav + ' loads)');
+  ok(st.loads.evil === 2, 'the extension frame loaded twice: the frame page, then its written document (no navigation) | ' + st.loads.evil);
+  ok(st.loads.selfnav >= 3, 'self-navigation is detected (second load), so the window removes the frame (' + st.loads.selfnav + ' loads)');
   await ctx.close();
 } finally {
   await browser.close(); server.close();
