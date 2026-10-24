@@ -44,6 +44,7 @@ jobs:
       - run: npm run test:spider
       - run: npm run test:xlsx
       - run: npm run test:xlg-tracks
+      - run: npm run test:xlg-book
       - run: npm run test:xlg-cd
       - run: npm run test:xlhost
       - run: npm run test:xlg-reportpanes
