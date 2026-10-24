@@ -52,10 +52,13 @@ export const FRAME_SANDBOX = 'allow-scripts';
 /** onLoad of the frame: the first load is the srcdoc; any later one means the frame navigated itself (connect-src does not stop that),
  *  so kill() removes it before the page it reached can talk to the host. The bridge (PLG-020) must also check event.source. */
 export function frameGuard(kill) { let loads = 0; return () => { if (++loads > 1) kill(); }; }
-/** The srcdoc of an extension window: the CSP meta, then the entry file of the package (its own doctype dropped). */
-export function frameDoc(record, entry) {
+/** The srcdoc of an extension window: the CSP meta, the sol SDK (PLG-020, when `sdk` = { text, key, component, token } is given: the text of
+ *  plugins/sdk/sol.js with its `export` words dropped, run before any package script), then the entry file of the package (doctype dropped). */
+export function frameDoc(record, entry, sdk = null) {
   const b = record && record.files && record.files[entry];
   if (!b) return null;
   const html = (typeof b === 'string' ? b : new TextDecoder().decode(b)).replace(/^\uFEFF?\s*<!doctype[^>]*>/i, '');
-  return '<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="' + FRAME_CSP + '"><meta charset="utf-8"></head>' + html;
+  const cfg = sdk && JSON.stringify({ key: sdk.key, component: sdk.component, token: sdk.token }).replace(/</g, '\\u003c');
+  const boot = sdk ? '<script>(function(){' + sdk.text.replace(/^export /gm, '') + '\ninstallFrameSol(window,' + cfg + ');})();</script>' : '';
+  return '<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="' + FRAME_CSP + '"><meta charset="utf-8">' + boot + '</head>' + html;
 }

@@ -19,7 +19,8 @@ export const tierRank = (t) => Math.max(0, TIERS.indexOf(t));
 // How far a caller may go without the planner: the planner's own message or click is the confirmation for every tier; a model's tool call
 // never goes beyond a proposal; anything else may only read.
 const CALLER_MAX = { planner: 'T3', model: 'T1' };
+export const callerMax = (by) => CALLER_MAX[by] || 'T0';
 export function toolGate(tool, by = 'planner') {
-  const tier = tierOf(tool), max = CALLER_MAX[by] || 'T0';
+  const tier = tierOf(tool), max = callerMax(by);
   return { tool, tier, max, ok: tierRank(tier) <= tierRank(max) };
 }
