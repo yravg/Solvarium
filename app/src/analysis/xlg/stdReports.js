@@ -16,8 +16,8 @@
 // dprNumber({ prj, vessel, day, cutoff, rev, ext }) -> { fileNo: '<PRJ>-<VSL>-DPR-NNN', file: stdCore fileName with DPR-NNNN }.
 // nextDpr(existing, no) -> { ok } or { ok: false, reason: 'duplicate' | 'gap' | 'bad number', missing }: the next DPR number of a vessel.
 // onBoard(register, date) -> the equipment on board that day: arrived on or before it and not departed (depart is the first day off).
-import { fileName } from './stdCore.js';
-import { r1 } from './fieldUtil.js';
+import { fileName, ROLES } from './stdCore.js';
+import { r1, clock, dayNo, moment, momentIso, addDays } from './fieldUtil.js';
 
 const NO = /^(DPR|MOM)-(\d{4})$/;
 const pad = (n, w) => String(n).padStart(w, '0');
@@ -107,4 +107,90 @@ export function nextDpr(existing = [], no) {
 
 export function onBoard(register = [], date) {
   return register.filter(e => e.arrive && e.arrive <= date && (!e.depart || e.depart > date)).map(e => ({ tag: e.tag, name: e.name, arrive: e.arrive, depart: e.depart || null }));
+}
+
+// ---- round 2 (XLG-160, 162, 163)
+// momHealth(prev) -> { rows: [{ key, done, issues, ok }], attention: [key] }: the health matters of the previous day's DPR hse.health
+//   ({ drugAlcohol: { tests, positive }, medical: { cases, medevac }, hygiene: { inspections, findings }, water: { samples, failed } });
+//   ok = no issue; a matter not reported has done / issues / ok null.
+// readForecast(text) -> { slots: [{ at: 'YYYY-MM-DD hh:mm', hs, wind }] in time order, bad: [{ line, text }] }: one slot per line
+//   'YYYY-MM-DD hh:mm hs wind' (spaces, tabs, commas or semicolons); a line with no digit is a header; anything else unreadable is bad.
+// momWeather(slots, limits) -> { from, to, maxHs, maxWind, ops: [{ op, workable, of, firstBreach }] }: a slot is workable for an
+//   operation when Hs <= its hs and wind <= its wind (a missing limit is no limit).
+// signTable(rev, roles = ROLES) -> { rows: [{ role, signed, method, at }], complete }: the sign table of a MOM (or a DPR with its role set).
+// momCargo(manifest, today) -> { yesterday, today: { in: { qty, t }, out: { qty, t } }, rows, bad: [item] }: cargo moved the day before
+//   and on the day (in = to the vessel); manifest [{ date, dir: 'in' | 'out', item, qty, t }]; a row of those days with no direction is bad.
+// momBullets(entries) -> [{ party, bullets }]: subcontractor lines by party in first-seen order; blank and repeated lines dropped.
+// momAob(concerns, carried) -> [{ no, text, from: 'carried' | 'DPR' }]: the open AOB of the last MOM, then the DPR concerns flagged
+//   carry to MOM that are not already listed.
+const HEALTH = [['drugAlcohol', 'tests', 'positive'], ['medical', 'cases', 'medevac'], ['hygiene', 'inspections', 'findings'], ['water', 'samples', 'failed']];
+export function momHealth(prev = {}) {
+  const h = prev.health || {};
+  const rows = HEALTH.map(([key, d, i]) => {
+    const x = h[key];
+    if (!x) return { key, done: null, issues: null, ok: null };
+    const issues = x[i] || 0;
+    return { key, done: x[d] || 0, issues, ok: issues === 0 };
+  });
+  return { rows, attention: rows.filter(r => r.ok === false).map(r => r.key) };
+}
+
+export function readForecast(text) {
+  const slots = [], bad = [];
+  String(text == null ? '' : text).split(/\r?\n/).forEach((raw, i) => {
+    const line = raw.trim();
+    if (!/\d/.test(line)) return;
+    const [d, c, hs, wind] = line.split(/[\s,;]+/), min = clock(c);
+    let day = null;
+    try { day = dayNo(d); } catch { /* bad day: listed below */ }
+    const n = (v) => (v != null && /^\d+(\.\d+)?$/.test(v) ? +v : null);
+    if (day == null || min == null || n(hs) == null || n(wind) == null) { bad.push({ line: i + 1, text: line }); return; }
+    slots.push({ at: momentIso(moment(d, min)), hs: n(hs), wind: n(wind) });
+  });
+  return { slots: slots.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0)), bad };
+}
+
+export function momWeather(slots = [], limits = []) {
+  const ok = (s, l) => (l.hs == null || s.hs <= l.hs) && (l.wind == null || s.wind <= l.wind);
+  return { from: slots.length ? slots[0].at : null, to: slots.length ? slots[slots.length - 1].at : null,
+    maxHs: slots.length ? Math.max(...slots.map(s => s.hs)) : null, maxWind: slots.length ? Math.max(...slots.map(s => s.wind)) : null,
+    ops: limits.map(l => { const no = slots.find(s => !ok(s, l)); return { op: l.op, workable: slots.filter(s => ok(s, l)).length, of: slots.length, firstBreach: no ? no.at : null }; }) };
+}
+
+export function signTable(rev = {}, roles = ROLES) {
+  const rows = roles.map(role => {
+    const s = (rev.signoff || []).find(x => x.role === role);
+    return { role, signed: !!s, method: s ? s.method : null, at: s && s.at ? s.at : null };
+  });
+  return { rows, complete: rows.every(r => r.signed) };
+}
+
+export function momCargo(manifest = [], today) {
+  const prev = addDays(today, -1), sum = () => ({ in: { qty: 0, t: 0 }, out: { qty: 0, t: 0 } }), out = { yesterday: sum(), today: sum() }, rows = [], bad = [];
+  for (const m of manifest) {
+    const when = m.date === today ? 'today' : m.date === prev ? 'yesterday' : null;
+    if (!when) continue;
+    if (m.dir !== 'in' && m.dir !== 'out') { bad.push(m.item); continue; }
+    const b = out[when][m.dir];
+    b.qty += m.qty || 0; b.t = r1(b.t + (m.t || 0));
+    rows.push({ when, dir: m.dir, item: m.item, qty: m.qty || 0, t: m.t || 0 });
+  }
+  return { ...out, rows, bad };
+}
+
+export function momBullets(entries = []) {
+  const by = new Map();
+  for (const e of entries) {
+    const party = String(e.party == null ? '' : e.party).trim(), text = String(e.text == null ? '' : e.text).trim();
+    if (!party || !text) continue;
+    if (!by.has(party)) by.set(party, []);
+    if (!by.get(party).includes(text)) by.get(party).push(text);
+  }
+  return [...by.entries()].map(([party, bullets]) => ({ party, bullets }));
+}
+
+export function momAob(concerns = [], carried = []) {
+  const items = carried.filter(c => !c.closed).map(c => ({ text: c.text, from: 'carried' }));
+  for (const c of concerns) if (c.mom && !items.some(x => x.text === c.text)) items.push({ text: c.text, from: 'DPR' });
+  return items.map((x, i) => ({ no: i + 1, ...x }));
 }

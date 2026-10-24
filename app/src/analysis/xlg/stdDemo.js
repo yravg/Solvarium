@@ -226,6 +226,7 @@ export const SPREAD = [
 ];
 export const ASSET_TABLE = [{ prefix: 'PB-04', field: 'PFBB' }, { prefix: 'PB-05', field: 'PFCC' }, { prefix: 'PB-0', field: 'PF field' }, { prefix: 'SL-', field: 'Sealine' }];
 export const PREV_HSE = { sorc: { act: 9, condition: 14, safe: 7 }, manhours: { in500: 8664, out500: 456 },
+  health: { drugAlcohol: { tests: 12, positive: 0 }, medical: { cases: 2, medevac: 0 }, hygiene: { inspections: 1, findings: 1 }, water: { samples: 2, failed: 0 } },
   ptw: [{ owner: 'Contractor A', type: 'hot', state: 'open' }, { owner: 'Contractor A', type: 'cold', state: 'open' }, { owner: 'Operator B', type: 'lifting', state: 'closed' }] };
 export const MOM_CARRY = { permits: { open: 12, new: 4, closed: 5, handback: 2 },
   spread: [{ vessel: 'DSV Petrel', mgo: { rob: 412, perDay: 18.5 }, fw: { rob: 260, perDay: 22 }, food: { rob: 21, perDay: 1 } }, { vessel: 'AHT Tern', mgo: { rob: 180, perDay: 0 }, fw: null, food: { rob: 9, perDay: 1 } }],
@@ -237,3 +238,18 @@ export const EQUIPMENT = [
   { tag: 'LARS-2', name: 'Air diving LARS', arrive: '2026-02-15', depart: null },
 ];
 export const PETREL_DPRS = ['DPR-0110', 'DPR-0111', 'DPR-0112', 'DPR-0113'];
+
+// round 2 (XLG-162, 163): the forecast paste for 15 Feb, the operation limits, cargo moved, subcontractor lines and the AOB carried from the last MOM
+export const FORECAST_TEXT = ['date time hs wind', '2026-02-15 06:00 1.2 15', '2026-02-15 12:00 1.6 20', '2026-02-15 18:00 2.1 27', '2026-02-16 00:00 1.7 22'].join('\n');
+export const WX_LIMITS = [{ op: 'main operation', hs: 1.8, wind: 25 }, { op: 'lift', hs: 1.5, wind: 20 }];
+export const CARGO = [
+  { date: '2026-02-13', dir: 'in', item: 'Old spool', qty: 1, t: 5 },
+  { date: '2026-02-14', dir: 'in', item: 'Spool SL-03', qty: 2, t: 8.4 },
+  { date: '2026-02-14', dir: 'out', item: 'Empty baskets', qty: 3, t: 1.5 },
+  { date: '2026-02-15', dir: 'in', item: 'Ring gaskets', qty: 1, t: 0.2 },
+  { date: '2026-02-15', dir: 'in', item: 'Diesel drums', qty: 6, t: 1.2 },
+  { date: '2026-02-15', dir: '', item: 'Hose', qty: 1, t: 0.1 },
+];
+export const SUBCON = [{ party: 'Contractor A', text: 'Spool SL-03 fit-up done' }, { party: 'Surveyor D', text: 'As-built survey PB-04' }, { party: 'Contractor A', text: 'NDT on 4 welds' },
+  { party: 'Contractor A', text: 'Spool SL-03 fit-up done' }, { party: 'Surveyor D', text: '  ' }];
+export const AOB_CARRIED = [{ text: 'Crane 2 certificate renewal', closed: false }, { text: 'Gangway inspection', closed: true }];
