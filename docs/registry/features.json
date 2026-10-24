@@ -9098,6 +9098,31 @@
    ],
    "help_topics_open": [],
    "basis": "descriptor + window file; XLG row 15 vessel profiles, demo library on synthetic data"
+  },
+  {
+   "id": "F144",
+   "kind": "window",
+   "title": "Solvarium for Excel",
+   "area": "compare",
+   "code": [
+    "app/src/workspace/features/F144.js",
+    "app/src/workspace/windows/F144Window.jsx",
+    "app/src/workspace/xlhost/ribbon.js",
+    "app/src/workspace/xlhost/host.js",
+    "app/src/workspace/xlhost/XlGrid.jsx"
+   ],
+   "tests": [
+    "test:xlhost"
+   ],
+   "windowId": "F144",
+   "gaps": [],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/plans/xlg-addin-host.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window file; add-in host over the design canvas boards 1-76, ribbon registry checked by test:xlhost"
   }
  ]
 }
