@@ -206,6 +206,70 @@ try {
   ok(rep.status === 200 && rep.body.id, 'a reader reports a reply');
   ok((await call('GET', C + '/notifications', null, st)).body.notifications.some(x => x.kind === 'report'), 'staff is notified');
   ok((await call('POST', C + '/reports', { postId: pid, reason: 'x' }, bo)).status === 400, 'a report needs a reason');
+
+  console.log('moderation (COM-007)');
+  tick(61);
+  const M = (id, b, s) => call('POST', C + '/posts/' + id + '/mod', b, s);
+  ok((await call('GET', C + '/mod/reports', null, vi)).status === 403 && (await call('GET', C + '/mod/reports', null, bo)).body.reports.length === 0, 'a member who owns nothing: 403; an owner with no reported post: empty');
+  ok((await call('GET', C + '/mod/reports', null, st)).body.reports.some(r => r.id === rep.body.id && r.commentId === sc.body.id && r.by === 'bo@other.test'), 'staff sees the open report with reporter and reply');
+  const repCo = await call('POST', C + '/reports', { postId: co.body.id, reason: 'Wrong channel for this' }, vi);
+  const anaReps = (await call('GET', C + '/mod/reports', null, ana)).body.reports;
+  ok(anaReps.length === 1 && anaReps[0].id === repCo.body.id, 'the owner of A sees only the reports on A\'s posts');
+  ok((await M(pid, { action: 'hide' }, bo)).status === 403 && (await M(pid, { action: 'hide' }, ana)).status === 403, 'a member, and an org owner on a public post, cannot moderate');
+  ok((await M(pid, { action: 'explode' }, st)).status === 400, 'an unknown action: 400');
+
+  const dup = await post(vi, { title: 'Negative float after FNLT on the handover', body: '<p>Same here.</p>' });
+  const mg = await M(dup.body.id, { action: 'merge', into: pid, reason: 'Same question' }, st);
+  ok(mg.status === 200 && mg.body.mergedInto === pid && mg.body.locked, 'merge as duplicate: points at the original and is locked');
+  ok(!(await call('GET', C + '/posts', null, bo)).body.posts.some(x => x.id === dup.body.id), 'the duplicate leaves the lists');
+  ok((await call('GET', C + '/subscriptions', null, vi)).body.subscriptions.some(x => x.target === 'post:' + pid), 'its followers now follow the original');
+  ok((await call('GET', C + '/posts/' + pid, null, bo)).body.comments.some(x => x.system && /duplicate was merged here: #/.test(x.body)), 'the original says a duplicate was merged');
+  ok((await M(dup.body.id, { action: 'merge', into: pid }, st)).status === 409 && (await M(pid, { action: 'merge', into: pid }, st)).status === 400, 'merge twice 409, into itself 400');
+  ok((await M(co.body.id, { action: 'merge', into: pid }, ana)).status === 400, 'a company post never merges into a public one');
+
+  ok((await M(pid, { action: 'lock', reason: 'Answered' }, st)).body.locked, 'lock');
+  ok((await call('POST', C + '/posts/' + pid + '/comments', { body: 'more' }, vi)).status === 403, 'a locked thread refuses a member\'s reply');
+  ok((await call('POST', C + '/posts/' + pid + '/comments', { body: 'Staff note' }, st)).status === 200, 'a moderator can still reply');
+  await M(pid, { action: 'unlock' }, st);
+  ok((await call('POST', C + '/posts/' + pid + '/comments', { body: 'Thanks' }, vi)).status === 200, 'unlocked: replies again');
+  const mv = await M(pid, { action: 'move', channel: 'lev' }, st);
+  ok(mv.body.channel === 'lev' && (await call('GET', C + '/posts/' + pid, null, ana)).body.comments.some(x => x.system && /moved from CPM and scheduling Q&amp;A to Resources and levelling/.test(x.body)), 'move to another channel, with a system note');
+  ok((await M(pid, { action: 'move', channel: 'nowhere' }, st)).status === 400, 'move to an unknown channel: 400');
+
+  const hid = await M(dirty.body.id, { action: 'hide', reason: 'Spam' }, st);
+  ok(hid.body.hidden && (await call('GET', C + '/posts/' + dirty.body.id, null, bo)).status === 404, 'a hidden post is 404 for readers');
+  ok((await call('GET', C + '/posts/' + dirty.body.id, null, vi)).body.post.hidden === true, 'its author still sees it, marked hidden');
+  ok(!(await call('GET', C + '/posts', null, bo)).body.posts.some(x => x.id === dirty.body.id) && (await call('GET', C + '/posts', null, st)).body.posts.some(x => x.id === dirty.body.id && x.hidden), 'gone from lists, staff still sees it flagged');
+  ok((await call('GET', C + '/notifications', null, vi)).body.notifications.some(x => x.kind === 'moderation' && /hidden/.test(x.text)), 'the author is told');
+  await M(dirty.body.id, { action: 'unhide' }, st);
+  ok((await call('GET', C + '/posts/' + dirty.body.id, null, bo)).status === 200, 'unhide');
+
+  const hc = await call('POST', C + '/comments/' + sc.body.id + '/mod', { action: 'hide', reason: 'Reported' }, st);
+  const after = (await call('GET', C + '/posts/' + pid, null, bo)).body;
+  ok(hc.body.hidden && !after.comments.some(x => x.id === sc.body.id) && after.post.accepted === null, 'hide a reply: readers no longer see it and it is no longer the answer');
+  ok((await call('GET', C + '/posts/' + pid, null, st)).body.comments.some(x => x.id === sc.body.id && x.hidden), 'moderators still see it, flagged');
+  const sysId = after.comments.find(x => x.system).id;
+  ok((await call('POST', C + '/comments/' + sysId + '/mod', { action: 'hide' }, st)).status === 400 && (await call('POST', C + '/comments/' + c1.body.id + '/mod', { action: 'hide' }, bo)).status === 403, 'a system note stays; a member cannot hide a reply');
+
+  ok((await call('POST', C + '/reports/' + rep.body.id + '/resolve', {}, bo)).status === 403, 'a member cannot resolve a report');
+  ok((await call('POST', C + '/reports/' + rep.body.id + '/resolve', { note: 'Reply hidden' }, st)).body.resolved, 'staff resolves the report');
+  ok((await call('POST', C + '/reports/' + rep.body.id + '/resolve', {}, st)).status === 409, 'resolving twice: 409');
+  ok((await call('GET', C + '/mod/reports?status=resolved', null, st)).body.reports.some(r => r.id === rep.body.id && r.note === 'Reply hidden'), 'listed under resolved with the note');
+  ok((await call('GET', C + '/notifications', null, bo)).body.notifications.some(x => x.kind === 'moderation' && /report/.test(x.text)), 'the reporter is told it was handled');
+
+  ok((await M(co.body.id, { action: 'lock' }, ana)).body.locked, 'the owner of A locks A\'s post');
+  ok((await call('POST', C + '/reports/' + repCo.body.id + '/resolve', {}, ana)).body.resolved, 'and resolves the report on it');
+  const aRows = (await call('GET', `/api/orgs/${A}/audit?action=community.mod`, null, ana)).body.rows;
+  ok(aRows.length === 2 && aRows.every(r => r.subject === 'post:' + co.body.id), 'both are in A\'s own trail');
+
+  console.log('community trail');
+  ok((await call('GET', C + '/audit', null, bo)).status === 403, 'a member cannot read the community trail');
+  const trailRows = (await call('GET', C + '/audit', null, st)).body.rows;
+  const mods = trailRows.filter(r => r.action === 'community.mod').map(r => r.message.split(':')[0]);
+  ok(['merge', 'lock', 'unlock', 'move', 'hide', 'unhide', 'hide reply ' + sc.body.id, 'resolve report ' + rep.body.id].every(x => mods.includes(x)) && mods.length === 8, 'every public moderation action is one audit row: ' + mods.join(', '));
+  ok(trailRows.some(r => r.action === 'community.status') && trailRows.every(r => r.user === STAFF), 'the status row is there too, each with who did it');
+  let blocked = false; try { await db.run("UPDATE audit_log SET message = 'x' WHERE action = 'community.mod'"); } catch { blocked = true; }
+  ok(blocked, 'the trail is append-only');
 } catch (e) { console.error(e); fails++; }
 srv.close(); await db.close();
 console.log(fails ? `\n${fails} of ${n} failed` : `\nall ${n} passed`);
