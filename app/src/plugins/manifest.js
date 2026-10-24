@@ -52,7 +52,7 @@ const TIERS = ['T0', 'T1', 'T2', 'T3'];
 // Windows and JS commands reach the whole sol.* API; a Spider-script command runs registry commands on the schedule; engine rules, assets, help and locales are pure data.
 export const SPIDER_SCRIPT_SCOPES = ['project:read', 'schedule:read', 'schedule:propose', 'schedule:write', 'engine:run', 'reports:read', 'reports:write', 'files:export'];
 
-const TOP = ['key', 'name', 'version', 'apps', 'minApp', 'author', 'icon', 'scopes', 'windows', 'commands', 'engine', 'assets', 'agentTools', 'help', 'locales', 'notes', 'description', 'licence', 'homepage'];
+const TOP = ['key', 'name', 'version', 'apps', 'minApp', 'author', 'icon', 'scopes', 'windows', 'commands', 'engine', 'assets', 'agentTools', 'help', 'locales', 'notes', 'description', 'licence', 'homepage', 'appScopes'];
 const AUTHOR = ['name', 'verified', 'url'];
 const WINDOW = ['id', 'name', 'entry', 'placements', 'size', 'icon', 'help'];
 const COMMAND = ['id', 'name', 'kind', 'file', 'placements', 'icon', 'help'];
@@ -166,6 +166,14 @@ export function validateManifest(m, opts = {}) {
   if (typeof m.version !== 'string' || !SEMVER_RE.test(m.version)) e.push('version must be semver, like 1.2.0');
   if (!Array.isArray(m.apps) || !m.apps.length || !m.apps.every(a => typeof a === 'string' && ID_RE.test(a))) e.push('apps must list the apps it runs in, like ["solvarium"]');
   else if (!m.apps.includes(app)) e.push('apps does not include "' + app + '"');
+  // PLG-061: the scopes of the other apps the package runs in (shared runtime, plugins/shared/core.js); this app reads only its own `scopes`
+  if (m.appScopes != null) {
+    if (!isObj(m.appScopes)) e.push('appScopes must be an object { app: [scope] }');
+    else for (const [k, v] of Object.entries(m.appScopes)) {
+      if (k === app || !Array.isArray(m.apps) || !m.apps.includes(k)) e.push('appScopes.' + k + ' must name another app of apps');
+      else if (!Array.isArray(v) || v.length > MAX_ITEMS || !v.every(s => typeof s === 'string' && /^[a-z][a-z0-9-]{0,39}:[a-z][a-z0-9:-]{0,59}$/.test(s))) e.push('appScopes.' + k + ' must be a list of scopes like cards:read');
+    }
+  }
   if (m.minApp != null && !(typeof m.minApp === 'string' && APP_VER_RE.test(m.minApp))) e.push('minApp must look like 2026.10');
   if (m.author != null) { if (!isObj(m.author)) e.push('author must be an object'); else { keys(m.author, AUTHOR, 'author'); if (!str(m.author.name, 80)) e.push('author.name is required'); if (m.author.verified != null && typeof m.author.verified !== 'boolean') e.push('author.verified must be true or false'); } }
   for (const k of ['icon', 'licence', 'homepage']) if (m[k] != null && !str(m[k])) e.push(k + ' must be a short text');
