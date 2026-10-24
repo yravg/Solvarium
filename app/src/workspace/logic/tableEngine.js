@@ -28,6 +28,7 @@ import { withExt } from './resModel.js';
 import { readCentres, centreQuantity } from './resMaster.js';
 import { actRowOf } from './c02common.js';
 import { switchState } from './switches.js';
+import { fieldCalcCols } from '../../plugins/engineList.js';
 import { evaCompute, evaActivities } from './eva.js';
 import { managerTexts, messageCounts } from './ganttExtraCols.js';
 import { spiderExportFields } from '../../analysis/parity/spiderFloats.js';
@@ -370,6 +371,7 @@ export function catalog(view, project, ctx = {}) {
       editable: !d.byFormula, w: 96, uf: d, options: d.type === 'enum' ? (d.options || []).map(o => ({ value: String(o.value), label: o.label || String(o.value) })) : undefined,
       get: (a) => { if (d.type === 'link') return (ext.values[a.id] || {})[d.code] ?? ''; /* T-04: the stored text, so an unsafe address from an import shows as plain text, not #ERR */ return ctx.uf ? (ctx.uf.values.get(a.id) || {})[d.code] : (ext.values[a.id] || {})[d.code]; },
     }));
+    for (const c of fieldCalcCols(project)) list.push(F(c.key, c.name, c.alt, 'user', c.type, { w: 96, get: (a) => c.values[a.id] ?? null })); // PLG-031: extension fields, read-only
     for (const f of list) { const rn = ext.renames[f.alt] || ext.renames[f.name]; if (rn && rn.alt) f.name = rn.alt; if (rn && rn.short) f.short = rn.short;
       const el = rn && rn.enumLabels; if (!el) continue; // enum labels of a standard field: display only, stored values keep the standard name
       if (f.options) f.options = f.options.map(o => ({ ...o, label: el[o.value] || o.label }));

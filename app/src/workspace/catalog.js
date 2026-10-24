@@ -1190,6 +1190,15 @@ export const CATALOG = [
   "cluster": "xlg"
  },
  {
+  "id": "F179",
+  "name": "Engine rules: compare priority rules, run extension checks, fields, calendars, durations, risk, cost, objectives and file formats",
+  "short": "Engine rules",
+  "category": "automation",
+  "tier": 3,
+  "stories": 3,
+  "cluster": "plg"
+ },
+ {
   "id": "F145",
   "name": "Sequence: standard sequence rules with min gaps and platform exceptions, resolve a break by link, note or pull",
   "short": "Sequence",

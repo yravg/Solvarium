@@ -1,5 +1,7 @@
 // Validation tab values: self-tests, benchmarks, audit, method notes, integrity guards and the metric-set health rows, computed for renderVals. Mixed into App (T-08-01).
 import { S } from './shared.js';
+import { tr } from '../i18n/index.js';
+import { pointResults } from '../plugins/engineList.js';
 import { buildHealthReportMd, dcmaHealthScore, dcmaSummary, healthItemsCsv, schemeLabel } from '../agent/dcma.js';
 import { guardFindings, guardRows, loopBlock, runGuards } from '../analysis/quality/integrity.js';
 
@@ -97,6 +99,12 @@ export const validViewActions = {
       ids: f.ids.slice(0, 8).join(', ') + (f.ids.length > 8 ? ` (+${f.ids.length - 8})` : ''),
       items: f.items || [], metric: f.metric, threshold: f.threshold,
     }));
+    // PLG-031: the check packs of the installed extensions, in their own group (not DCMA, not in the health score); empty with none installed
+    for (const r of (dcmaF && pointResults('check.pack', p)) || []) {
+      const k = 'x-' + r.rule.key + '/' + r.rule.id;
+      if (!r.ok) { vDcmaRows.push({ key: k, title: r.rule.name, message: tr('ws.plgr.check_failed', { name: r.rule.name, error: r.error }), group: 'ext', mark: 'N/A', color: '#8A8264', ids: '', items: [], metric: null, threshold: null }); continue; }
+      for (const c of r.output) vDcmaRows.push({ key: k + '/' + c.id, title: c.name, message: c.message, group: 'ext', mark: c.status.toUpperCase(), color: DCMA_CLR[c.status] || '#8A8264', ids: c.ids.slice(0, 8).join(', ') + (c.ids.length > 8 ? ` (+${c.ids.length - 8})` : ''), items: [], metric: c.metric, threshold: c.threshold });
+    }
     let vDcmaSummary = 'not run yet', vDcmaColor = '#8A8264';
     const vDcmaScore = dcmaF ? dcmaHealthScore(dcmaF) : null;
     if (dcmaF) {
