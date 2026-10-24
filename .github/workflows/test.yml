@@ -122,6 +122,7 @@ jobs:
       # extensions P0 (PLG-001..003): manifest + .solx + local registry, the sol.* schema and its generators, runtime X: descriptors
       - run: npm run test:plg-manifest
       - run: npm run test:plg-runtime
+      - run: npm run test:plg-schema
       - run: npm run test:pl-skills
       # cluster c05 (Resources: F11 F14 F17 F51 F57): assignment model and calculator, loading and overloads, resource master, crews / skills / teams, periods and overtime
       - run: npm run test:ws-c05
