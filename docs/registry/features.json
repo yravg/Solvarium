@@ -9125,6 +9125,181 @@
    "basis": "descriptor + window file; add-in host over the design canvas boards 1-76, ribbon registry checked by test:xlhost"
   },
   {
+   "id": "F145",
+   "kind": "window",
+   "title": "Sequence",
+   "area": "compare",
+   "code": [
+    "app/src/workspace/features/F145.js",
+    "app/src/workspace/windows/F145Window.jsx",
+    "app/src/workspace/windows/xlgbookkit.jsx",
+    "app/src/workspace/logic/xlgBook.js",
+    "app/src/analysis/xlg/xlgBook.js"
+   ],
+   "tests": [
+    "test:xlg-book"
+   ],
+   "windowId": "F145",
+   "gaps": [],
+   "status": "done",
+   "spider_ref": null,
+   "prd": [
+    "docs/plans/xlg-addin-host.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window file; XLG-233 add-in pane (canvas boards 3-11), cores checked by test:xlg-book on the synthetic vessel book"
+  },
+  {
+   "id": "F146",
+   "kind": "window",
+   "title": "Write back",
+   "area": "compare",
+   "code": [
+    "app/src/workspace/features/F146.js",
+    "app/src/workspace/windows/F146Window.jsx",
+    "app/src/workspace/windows/xlgbookkit.jsx",
+    "app/src/workspace/logic/xlgBook.js",
+    "app/src/analysis/xlg/xlgBook.js"
+   ],
+   "tests": [
+    "test:xlg-book"
+   ],
+   "windowId": "F146",
+   "gaps": [],
+   "status": "done",
+   "spider_ref": null,
+   "prd": [
+    "docs/plans/xlg-addin-host.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window file; XLG-233 add-in pane (canvas boards 3-11), cores checked by test:xlg-book on the synthetic vessel book"
+  },
+  {
+   "id": "F147",
+   "kind": "window",
+   "title": "Link a workbook",
+   "area": "compare",
+   "code": [
+    "app/src/workspace/features/F147.js",
+    "app/src/workspace/windows/F147Window.jsx",
+    "app/src/workspace/windows/xlgbookkit.jsx",
+    "app/src/workspace/logic/xlgBook.js",
+    "app/src/analysis/xlg/xlgBook.js"
+   ],
+   "tests": [
+    "test:xlg-book"
+   ],
+   "windowId": "F147",
+   "gaps": [],
+   "status": "done",
+   "spider_ref": null,
+   "prd": [
+    "docs/plans/xlg-addin-host.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window file; XLG-233 add-in pane (canvas boards 3-11), cores checked by test:xlg-book on the synthetic vessel book"
+  },
+  {
+   "id": "F148",
+   "kind": "window",
+   "title": "Names",
+   "area": "compare",
+   "code": [
+    "app/src/workspace/features/F148.js",
+    "app/src/workspace/windows/F148Window.jsx",
+    "app/src/workspace/windows/xlgbookkit.jsx",
+    "app/src/workspace/logic/xlgBook.js",
+    "app/src/analysis/xlg/xlgBook.js"
+   ],
+   "tests": [
+    "test:xlg-book"
+   ],
+   "windowId": "F148",
+   "gaps": [],
+   "status": "done",
+   "spider_ref": null,
+   "prd": [
+    "docs/plans/xlg-addin-host.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window file; XLG-233 add-in pane (canvas boards 3-11), cores checked by test:xlg-book on the synthetic vessel book"
+  },
+  {
+   "id": "F149",
+   "kind": "window",
+   "title": "NTP milestones",
+   "area": "compare",
+   "code": [
+    "app/src/workspace/features/F149.js",
+    "app/src/workspace/windows/F149Window.jsx",
+    "app/src/workspace/windows/xlgbookkit.jsx",
+    "app/src/workspace/logic/xlgBook.js",
+    "app/src/analysis/xlg/xlgBook.js"
+   ],
+   "tests": [
+    "test:xlg-book"
+   ],
+   "windowId": "F149",
+   "gaps": [],
+   "status": "done",
+   "spider_ref": null,
+   "prd": [
+    "docs/plans/xlg-addin-host.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window file; XLG-233 add-in pane (canvas boards 3-11), cores checked by test:xlg-book on the synthetic vessel book"
+  },
+  {
+   "id": "F150",
+   "kind": "window",
+   "title": "Trace",
+   "area": "compare",
+   "code": [
+    "app/src/workspace/features/F150.js",
+    "app/src/workspace/windows/F150Window.jsx",
+    "app/src/workspace/windows/xlgbookkit.jsx",
+    "app/src/workspace/logic/xlgBook.js",
+    "app/src/analysis/xlg/xlgBook.js"
+   ],
+   "tests": [
+    "test:xlg-book"
+   ],
+   "windowId": "F150",
+   "gaps": [],
+   "status": "done",
+   "spider_ref": null,
+   "prd": [
+    "docs/plans/xlg-addin-host.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window file; XLG-233 add-in pane (canvas boards 3-11), cores checked by test:xlg-book on the synthetic vessel book"
+  },
+  {
+   "id": "F151",
+   "kind": "window",
+   "title": "Revisions",
+   "area": "compare",
+   "code": [
+    "app/src/workspace/features/F151.js",
+    "app/src/workspace/windows/F151Window.jsx",
+    "app/src/workspace/windows/xlgbookkit.jsx",
+    "app/src/workspace/logic/xlgBook.js",
+    "app/src/analysis/xlg/xlgBook.js"
+   ],
+   "tests": [
+    "test:xlg-book"
+   ],
+   "windowId": "F151",
+   "gaps": [],
+   "status": "done",
+   "spider_ref": null,
+   "prd": [
+    "docs/plans/xlg-addin-host.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window file; XLG-233 add-in pane (canvas boards 3-11), cores checked by test:xlg-book on the synthetic vessel book"
+  },
+  {
    "id": "F159",
    "kind": "window",
    "title": "Export center",

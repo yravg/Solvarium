@@ -5,7 +5,7 @@
 import * as E from '../src/engine/engine.js';
 import { ripplePreview, writebackDiff, revisionCompare } from '../src/analysis/xlg/xlgBook.js';
 import { traceNtp, ntpDependents, evalNtp } from '../src/io/xlsxNtp.js';
-import { writeBook, bookFacts, writebackOf, rowsOf, rippleOf, detectBook } from '../src/workspace/logic/xlgBook.js';
+import { writeBook, bookFacts, writebackOf, rowsOf, rippleOf, detectBook, readersOf } from '../src/workspace/logic/xlgBook.js';
 import { pushBar, linkAfter } from '../src/workspace/logic/xlgSync.js';
 import { readGanttWorkbook, ganttToProject } from '../src/io/xlsxGantt.js';
 import { synthBook } from './xlg-synth.mjs';
@@ -85,6 +85,8 @@ console.log('— the synthetic book: push PFAA JKT +5, the shared save, write-ba
 
   const f = bookFacts(w.bytes), input = f.inputs[0];
   eq([f.sheet, f.bodyStart, f.inputs.map(i => i.sheet), f.ntp.length], ['REV', 7, ['NTP'], 6], 'bookFacts: Gantt sheet REV, body from row 7, one milestone sheet with 6 formulas');
+  eq([readersOf(f.ntp, 'jkt_pfaa').map(c => c.ref), readersOf(f.ntp, 'sheet_name').map(c => c.ref), readersOf([{ ref: 'X1', f: '"JKT_PFAA"&1' }], 'JKT_PFAA')], [['B2'], ['B2', 'C2', 'D2'], []],
+    'readersOf: JKT_PFAA is read by B2 (any case), sheet_name by the three merge formulas, a name inside a string is not read');
   const tr = traceNtp({ ...input, ref: 'B2' });
   eq([tr.value, tr.how, tr.steps.map(s => [s.k, s.ref, s.f, s.value])], [46401, 'computed', [['name', "'REV'!$H$9", 'JKT_PFAA', null], ['merge', 'H9', 'H9:Q9', 8], ['name', "'REV'!$A$6", 'sheet_name', null], ['gantt', 'A6', null, 'REV'], ['indirect', "'REV'!$H$2", null, null], ['gantt', 'H2', null, 46401]]],
     'trace B2: name JKT_PFAA -> merge H9:Q9 first column 8 (H) -> sheet_name A6 -> address REV!$H$2 -> date serial 46401 (column C = 46396, +5)');

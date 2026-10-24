@@ -5,6 +5,6 @@ import { defineFeature } from '../registry.js';
 export default defineFeature({
   id: 'F114', name: 'Excel sync: push bars, keep the workbook in step', category: 'compare',
   keywords: ['excel', 'xlsm', 'workbook', 'vessel', 'gantt', 'push', 'sequence', 'ntp', 'name manager', 'sinkron'],
-  stories: ['XLG-1', 'XLG-2', 'XLG-3', 'XLG-4'], size: { w: 1080, h: 700 },
+  stories: ['XLG-1', 'XLG-2', 'XLG-3', 'XLG-4', 'XLG-232'], size: { w: 1080, h: 700 },
   load: () => import('../windows/F114Window.jsx'),
 });
