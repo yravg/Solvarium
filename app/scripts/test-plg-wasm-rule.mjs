@@ -28,11 +28,11 @@ const str = (s) => [...leb(s.length), ...Buffer.from(s)];
 const vec = (xs) => [...leb(xs.length), ...xs.flat()];
 const sec = (id, body) => [id, ...leb(body.length), ...body];
 const I32 = 0x7f, F64 = 0x7c;
-function guest({ run = [0x41, 0x00], extra = [], imports = null } = {}) {
+function guest({ run = [0x41, 0x00], extra = [], imports = null, mem = null } = {}) {
   const types = [[0x60, ...vec([I32]), 0x00], [0x60, ...vec([I32, F64, F64, F64, F64]), 0x01, I32], [0x60, 0x00, 0x01, I32], [0x60, ...vec([I32]), 0x01, F64]];
   const names = ['rule_reset', 'rule_set', 'rule_run', 'rule_key'];
   const bodies = [[0x0b], [0x41, 0x00, 0x0b], [...run, 0x0b], [0x44, 0, 0, 0, 0, 0, 0, 0, 0, 0x0b]].map(b => [...leb(b.length + 1), 0x00, ...b]);
-  return new Uint8Array([0x00, 0x61, 0x73, 0x6d, 1, 0, 0, 0, ...sec(1, vec(types)), ...(imports ? sec(2, imports) : []), ...sec(3, vec([[0], [1], [2], [3]])),
+  return new Uint8Array([0x00, 0x61, 0x73, 0x6d, 1, 0, 0, 0, ...sec(1, vec(types)), ...(imports ? sec(2, imports) : []), ...sec(3, vec([[0], [1], [2], [3]])), ...(mem ? sec(5, vec([mem])) : []),
     ...sec(7, vec(names.map((n, i) => [...str(n), 0x00, i]))), ...extra, ...sec(10, vec(bodies))]);
 }
 const LOOP = [0x03, 0x40, 0x0c, 0x00, 0x0b, 0x41, 0x00]; // loop { br 0 } ; i32.const 0
@@ -60,6 +60,14 @@ try {
   ok(/may not import/.test(instrument(imp).error), 'an import of any kind', instrument(imp).error);
   ok(/start function/.test(instrument(guest({ extra: sec(8, leb(0)) })).error), 'a start function');
   ok(/opcode 0xfd/.test(instrument(guest({ run: [0xfd, 0x0c, ...new Array(16).fill(0), 0x1a, 0x41, 0x00] })).error), 'an opcode outside the accepted set (SIMD)');
+  const refill = guest({ run: [0x03, 0x40, 0x42, 0xc0, 0x84, 0x3d, 0x24, 0x00, 0x0c, 0x00, 0x0b, 0x41, 0x00] }); // loop { global.set 0 (no globals) ; br 0 }
+  ok(!WebAssembly.validate(refill) && /not a valid WebAssembly/.test(instrument(refill).error), 'a module that writes the future __fuel global is refused before metering', instrument(refill).error);
+  ok(/memory pages/.test(instrument(guest({ mem: [0x00, ...leb(65536)] })).error) && /memory pages/.test(instrument(guest({ mem: [0x01, 0x01, ...leb(1000)] })).error), 'memory above 256 pages is refused');
+  const memMax = (m) => { const i = instrument(guest({ mem: m })); return i.ok && !!new WebAssembly.Instance(new WebAssembly.Module(i.bytes), {}); };
+  ok(memMax([0x01, 0x01, 0x10]) && memMax([0x00, 0x01]), 'memory with a maximum of 16 pages, or with no maximum, passes');
+  const g = instrument(guest({ mem: [0x00, 0x01], run: [0x41, 0x80, 0x02, 0x40, 0x00] })); // memory.grow 256 -> 1 + 256 > the cap
+  const gi = new WebAssembly.Instance(new WebAssembly.Module(g.bytes), {}).exports; gi.__fuel.value = 100n;
+  ok(g.ok && gi.rule_run() === -1, 'a memory without a maximum gets the 256-page cap: growing past it fails');
   ok(instrument(WASM).ok && WebAssembly.Module.exports(new WebAssembly.Module(instrument(WASM).bytes)).some(e => e.name === '__fuel' && e.kind === 'global'), 'the Rust module passes; the metered copy exports the __fuel global');
   ok(WebAssembly.Module.imports(new WebAssembly.Module(WASM)).length === 0, 'the Rust module imports nothing');
 

@@ -12,6 +12,7 @@
 //   wasmHash(bytes)                      -> 8 hex digits (FNV-1a over the bytes), the "#hash" of the calc stamp
 
 export const DEFAULT_FUEL = 50_000_000;
+const MAX_PAGES = 256;
 const MAGIC = [0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00];
 
 export function wasmHash(bytes) {
@@ -71,6 +72,18 @@ export function instrument(input) {
     if (of(2)) refuse('an engine rule may not import anything');
     if (of(8)) refuse('an engine rule may not have a start function');
     if (!of(7)) refuse('the module exports nothing');
+    if (!WebAssembly.validate(b)) refuse('not a valid WebAssembly module'); // else a reference to the future __fuel index would become valid
+    // fuel does not meter memory.grow / fill: every memory gets a maximum of at most MAX_PAGES (a missing maximum is set to it)
+    const mems = [], ms = of(5);
+    if (ms) {
+      const mr = reader(b, ms.start, ms.end);
+      for (let i = mr.u32(); i > 0; i--) {
+        const flag = mr.byte(); if (flag > 1) refuse('shared or 64-bit memory is not allowed in an engine rule');
+        const min = mr.u32(), max = flag ? mr.u32() : MAX_PAGES;
+        if (min > MAX_PAGES || max > MAX_PAGES) refuse('an engine rule may use at most ' + MAX_PAGES + ' memory pages (16 MiB)');
+        mems.push([0x01, ...leb(min), ...leb(max)]);
+      }
+    }
     const gs = of(6), nGlobals = gs ? reader(b, gs.start, gs.end).u32() : 0;
     const F = leb(nGlobals);
     const check = [0x23, ...F, 0x50, 0x04, 0x40, 0x00, 0x0b, 0x23, ...F, 0x42, 0x01, 0x7d, 0x24, ...F]; // if fuel == 0 trap; fuel -= 1
@@ -81,6 +94,7 @@ export function instrument(input) {
     for (const s of secs) {
       const body = b.subarray(s.start, s.end);
       if (s.id === 7 && !has(6)) out.push(...section(6, vecBytes([fuelGlobal])));
+      if (s.id === 5) { out.push(...section(5, vecBytes(mems))); continue; }
       if (s.id === 6) { const rr = reader(b, s.start, s.end), n = rr.u32(); out.push(...section(6, [...leb(n + 1), ...b.subarray(rr.pos, s.end), ...fuelGlobal])); continue; }
       if (s.id === 7) { const rr = reader(b, s.start, s.end), n = rr.u32(); out.push(...section(7, [...leb(n + 1), ...b.subarray(rr.pos, s.end), ...fuelExport])); continue; }
       if (s.id === 10) {

@@ -19,10 +19,14 @@ export function createChallenge({ db, now = () => Date.now() }) {
   const info = new Map();
   const infoOf = (id) => { if (!info.has(id)) { const i = challengeInfo(id); if (!i) throw new HttpError(404, 'Not found.'); info.set(id, i); } return info.get(id); };
   const signedIn = (user) => { if (!user) throw new HttpError(401, 'Sign in first.'); };
+  // every stored order is replayed (the makespan column is never trusted); replay is pure, so it is memoized by challenge + order hash
+  // shortcut: the memo is unbounded per process (one small object per stored entry), bound it when boards reach ~1e5 entries
+  const memo = new Map();
+  const replayed = (id, order) => { const k = id + '|' + orderHash(order); let r = memo.get(k); if (!r) memo.set(k, r = replay(id, order)); return r; };
   const entries = async (id) => (await db.all(
-    'SELECT e.id, e.label, e.rule_ref, e.order_json, e.created_at, u.name FROM challenge_entries e LEFT JOIN users u ON u.id = e.user_id WHERE e.challenge = ? ORDER BY e.makespan, e.created_at, e.id LIMIT ' + BOARD_MAX, id))
+    'SELECT e.id, e.label, e.rule_ref, e.order_json, e.created_at, u.name FROM challenge_entries e LEFT JOIN users u ON u.id = e.user_id WHERE e.challenge = ?', id))
     .map(r => ({ id: r.id, label: r.label, ruleRef: r.rule_ref || '', order: JSON.parse(r.order_json), at: r.created_at, author: r.name || '' }));
-  const board = async (id) => rankBoard(id, await entries(id));
+  const board = async (id) => { const b = rankBoard(id, await entries(id), replayed); return { ...b, rows: b.rows.slice(0, BOARD_MAX) }; };
   return {
     async list(user) {
       signedIn(user);

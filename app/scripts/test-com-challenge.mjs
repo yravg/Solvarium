@@ -6,6 +6,7 @@
 // Synthetic rules (scripts/lib-plg-rules.mjs); no client data.
 // Usage: npm run test:com-challenge
 import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { CHALLENGES, challengeInfo, replay, rankBoard, runChallengeRule, SEED } from '../src/community/challenge.js';
 import { RULES } from './lib-plg-rules.mjs';
@@ -39,6 +40,9 @@ try {
   ok(wf.ruleRef === 'x:acme.rules/work-first@1.0.0#0badc0de', 'the entry carries the rule reference of the calc stamp');
   const wf2 = await runChallengeRule('j30', rule('work-first', RULES.workFirst), { spawn });
   ok(wf2.order.join() === wf.order.join(), 'a second run gives the same order (seed ' + SEED + ', no clock, no randomness)');
+  const wasm = new Uint8Array(readFileSync(new URL('./plg-fixtures/rule-priority.wasm', import.meta.url)));
+  const ww = await runChallengeRule('j30', { ...rule('work-first', ''), wasm }, { spawn });
+  ok(ww.ok && ww.order.join() === wf.order.join() && ww.makespan === wf.makespan, 'the Rust .wasm work-first rule enters the board with the JS order and finish', ww.error || ww.makespan);
   const lo = await runChallengeRule('j30', rule('lst-order', RULES.lstOrder), { spawn });
   ok(lo.ok && lo.makespan >= 43, 'lst-order on j30: ok, 43 or more', lo.makespan);
   const bad = await runChallengeRule('j30', rule('random', 'const keys = {}; for (const a of input.activities) keys[a.id] = Math.random(); return { keys };'), { spawn });
