@@ -5,8 +5,8 @@
 //   encodeView(view) -> '#tab=gantt&sc=sc1&...'      decodeView(hash) -> view     sameView(a, b)
 //   shareUrl(base, view)     the full link a colleague opens
 //   addBookmark / removeBookmark / loadBookmarks / saveBookmarks
-export const VIEW_KEYS = ['project', 'version', 'scenario', 'tab', 'left', 'right', 'sort', 'cols', 'thread', 'wiki'];
-const PARAM = { project: 'p', version: 'v', scenario: 'sc', tab: 'tab', left: 'l', right: 'r', sort: 'sort', cols: 'cols', thread: 'th', wiki: 'wiki' };
+export const VIEW_KEYS = ['project', 'version', 'scenario', 'tab', 'left', 'right', 'sort', 'cols', 'thread', 'wiki', 'cm'];
+const PARAM = { project: 'p', version: 'v', scenario: 'sc', tab: 'tab', left: 'l', right: 'r', sort: 'sort', cols: 'cols', thread: 'th', wiki: 'wiki', cm: 'cm' }; // cm: the Community page state (community/model.js encodeState)
 const MAX = 200;
 const clean = (v) => ((typeof v === 'string' || typeof v === 'number') && String(v).length && String(v).length <= MAX ? String(v) : null);
 

@@ -510,7 +510,7 @@ if (run('A05')) {
   await openHelp();
   const labels = await pm.locator(sel('bar-menu-help') + ' [role="menuitem"]').allInnerTexts();
   eq(labels.slice(0, 5).map(s => s.replace(/\s+/g, ' ').trim().replace(/ NEW.*$/, '')), ['Help', 'Hotkeys', 'API description', "What's new", 'Support'], 'Help menu: the four new entries follow Help');
-  ok(labels.length === 11 && /Glossary/.test(labels[6]) && /About/.test(labels[10]), 'the F102 tour entry and the five that were there are still listed: ' + labels.length + ' entries');
+  ok(labels.length === 12 && /Glossary/.test(labels[7]) && /About/.test(labels[11]), 'the F102 tour entry, Community (F174) and the five that were there are still listed: ' + labels.length + ' entries');
   await click(pm, 'bar-item-hp:news');
   await pm.waitForTimeout(400);
   ok(await has(pm, 'ws-win-F92') && await has(pm, 'f92-news'), "What's new opens the Help pages window on its page");

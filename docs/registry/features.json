@@ -9600,6 +9600,130 @@
    ],
    "help_topics_open": [],
    "basis": "descriptor + window file; XLG row 14 standards as Rules, demo library on synthetic data"
+  },
+  {
+   "id": "F174",
+   "kind": "window",
+   "title": "Community",
+   "area": "help",
+   "code": [
+    "app/src/workspace/features/F174.js",
+    "app/src/workspace/windows/F174Window.jsx",
+    "app/src/community/channels.js",
+    "app/src/community/model.js",
+    "app/src/community/client.js",
+    "app/src/community/seed.js",
+    "app/src/workspace/windows/CommunityKit.jsx"
+   ],
+   "tests": [
+    "test:community-model",
+    "test:community-ui"
+   ],
+   "windowId": "F174",
+   "gaps": [
+    "the community server (server/community.mjs, track com-server) is not on main: on main the page reads the seeded copy, writes need a server"
+   ],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/plans/extensions-community.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window; channel page of board Community on the REST contract of community/client.js; fake server walk in test:community-ui"
+  },
+  {
+   "id": "F175",
+   "kind": "window",
+   "title": "Community post",
+   "area": "help",
+   "code": [
+    "app/src/workspace/features/F175.js",
+    "app/src/workspace/windows/F175Window.jsx",
+    "app/src/community/install.js",
+    "app/src/community/channels.js",
+    "app/src/community/model.js",
+    "app/src/community/client.js",
+    "app/src/community/seed.js",
+    "app/src/workspace/windows/CommunityKit.jsx"
+   ],
+   "tests": [
+    "test:community-model",
+    "test:community-ui"
+   ],
+   "windowId": "F175",
+   "gaps": [
+    "Open in my sandbox waits for COM-003 (setSandboxOpener)",
+    "Install goes through the local registry until PLG-012 wires setInstaller"
+   ],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/plans/extensions-community.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window; post page of board ReproPost: repro pack, replies, answer, install from a Showcase post, listing thread"
+  },
+  {
+   "id": "F176",
+   "kind": "window",
+   "title": "New community post",
+   "area": "help",
+   "code": [
+    "app/src/workspace/features/F176.js",
+    "app/src/workspace/windows/F176Window.jsx",
+    "app/src/community/packView.js",
+    "app/src/community/ask.js",
+    "app/src/community/channels.js",
+    "app/src/community/model.js",
+    "app/src/community/client.js",
+    "app/src/community/seed.js",
+    "app/src/workspace/windows/CommunityKit.jsx"
+   ],
+   "tests": [
+    "test:community-model",
+    "test:community-ui"
+   ],
+   "windowId": "F176",
+   "gaps": [
+    "the posted pack is the summary (counts, stamp, hash, first rows); COM-003 builds the full anonymised pack"
+   ],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/plans/extensions-community.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window; composer of board Composer: type, channel, visibility, pack scope and options, drafts, Ask the community drafts"
+  },
+  {
+   "id": "F177",
+   "kind": "window",
+   "title": "Community moderation",
+   "area": "help",
+   "code": [
+    "app/src/workspace/features/F177.js",
+    "app/src/workspace/windows/F177Window.jsx",
+    "app/src/community/channels.js",
+    "app/src/community/model.js",
+    "app/src/community/client.js",
+    "app/src/community/seed.js",
+    "app/src/workspace/windows/CommunityKit.jsx"
+   ],
+   "tests": [
+    "test:community-model",
+    "test:community-ui"
+   ],
+   "windowId": "F177",
+   "gaps": [
+    "hide / lock / move / merge / status need the community server"
+   ],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/plans/extensions-community.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window; reported posts first, moderation actions through client.moderate (admin only)"
   }
  ]
 }

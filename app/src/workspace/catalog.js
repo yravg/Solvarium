@@ -1458,5 +1458,41 @@ export const CATALOG = [
   "tier": 0,
   "stories": 0,
   "cluster": "w3"
+ },
+ {
+  "id": "F174",
+  "name": "Community channel page: channels, status tabs, search, follow, posts with repro pack and board card chips",
+  "short": "Community",
+  "category": "help",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "com"
+ },
+ {
+  "id": "F175",
+  "name": "Community post: repro pack, Open in my sandbox, replies, accepted answer, install from a Showcase post",
+  "short": "Community post",
+  "category": "help",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "com"
+ },
+ {
+  "id": "F176",
+  "name": "New community post: type, channel, visibility, repro pack scope and what leaves your computer, drafts",
+  "short": "New community post",
+  "category": "help",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "com"
+ },
+ {
+  "id": "F177",
+  "name": "Community moderation: reported posts, hide, lock, move, merge, set status",
+  "short": "Community moderation",
+  "category": "help",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "com"
  }
 ];
