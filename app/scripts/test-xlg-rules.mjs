@@ -105,6 +105,7 @@ ok(eq(S.effectiveRules([copy], copy).rules.map(({ origin, from, fromVersion, rep
 ok(eq(S.runTests(S.effectiveRules([copy], copy).rules, copy.tests), tests), 'and identical test results');
 ok(copy.tenant === 'Contractor B' && !copy.parent && copy.importedFrom.tenant === 'Contractor A', 'an import is a flat copy owned by the importing tenant, no link back');
 ok(throws(() => S.fromSolstd({ format: 'x' }, 'T'), /not a Solvarium standard/) && throws(() => S.fromSolstd({ ...file, rules: [...file.rules, file.rules[0]] }, 'T'), /twice/), 'a foreign or doubled file is refused');
+ok(throws(() => S.fromSolstd({ ...file, standard: { ...file.standard, name: 7 } }, 'T'), /without id or name/) && throws(() => S.fromSolstd({ ...file, standard: { ...file.standard, sources: 'x' } }, 'T'), /sources/) && throws(() => S.fromSolstd({ ...file, bindings: [null] }, 'T'), /not a binding or test/), 'an import with a text-less name, odd sources or a broken binding is refused');
 const viewer = S.editRule(LIBRARY, PFCC_STD, 'CD-05', { value: 16 }, 'Operator B planning');
 ok(!viewer.ok && /viewer/.test(viewer.error), 'a viewer cannot edit a rule');
 const list = S.listFor(LIBRARY, 'Contractor A');

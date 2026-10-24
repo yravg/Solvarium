@@ -42,6 +42,14 @@ export const RELEASES = [
     e('XLG-224', 'new', 'Rate forecast and benchmark', 'Earned against planned, the rate alarm, the finish by method with its band, the weekly report and the actuals draft; month benchmark, vessel pairs on the same basis only, the tender estimate with its range, lessons and questions answered from the profiles with their source.',
       s('F143', 'f143', 'Rate forecast and benchmark window.')),
   ] },
+  { id: 'xlg-rules', date: '2026-10-21', title: 'Solvarium standards as Rules', entries: [
+    gap(e('XLG-187', 'new', 'Standards library', 'Company, client and contract standards with inheritance, rights and pins per project version; a newer version shows its diff and moves a project only on Upgrade. Share a standard as one .solstd file; an import is a copy owned by your tenant.',
+      s('F137', 'f137', 'Standards library window: Library, Pins and Packs.')), 'The .solstd file is not signed; the board\'s SHA-256 seal is not built.'),
+    e('XLG-191', 'new', 'Rules and bindings', 'Every rule typed with value, unit, range, clause and state. An edit re-runs the test vectors and a failing one keeps the rule draft; a value out of range blocks saving as confirmed. Bindings map each rule to the core engine setting it fixes; an unresolved one blocks Apply. The evidence stamp names the standard, rule, driver and run.',
+      s('F138', 'f138', 'Rules and bindings window.')),
+    e('XLG-200', 'new', 'Apply a standard in one step', 'Preview the options, CDs and checks a standard changes, then apply it: the state before is saved first and every CD is stamped. Unapply restores it. Risk to CD and LD at the standard\'s P-level, and one standard run over many sources.',
+      s('F139', 'f139', 'Apply a standard window.')),
+  ] },
   { id: 'xlg-field', date: '2026-10-21', title: 'Solvarium Field: field reports and daily monitoring', entries: [
     e('XLG-100', 'new', 'Field reports inbox and review', 'Pick the vessel report folder: every file is classified by its name and folder, personal-data files are excluded and never opened. Review shows the extracted values a person must see in 7 queues; a decision needs a reason and keeps both values.',
       s('F126', 'f126', 'Field reports window: Inbox and Review.')),
