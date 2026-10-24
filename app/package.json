@@ -512,6 +512,7 @@
     "test:plg-testkit": "node scripts/test-plg-testkit.mjs",
     "test:server-ext": "node --no-warnings scripts/test-server-ext.mjs",
     "test:plg-policy": "node --no-warnings scripts/test-plg-policy.mjs",
+    "test:plg-hooks": "node --no-warnings scripts/test-plg-hooks.mjs",
     "test:motion": "node scripts/test-motion.mjs",
     "test:motion-ui": "node scripts/test-motion-ui.mjs",
     "test:aud2-nav": "node scripts/test-aud2-nav.mjs",

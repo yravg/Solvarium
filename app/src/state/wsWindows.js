@@ -108,8 +108,15 @@ export const wsWindowActions = {
   // Script bindings (S-03): an event happened; the bindings that match run their script as a proposal. The runtime (and the script engine under it) loads only when the
   // project has an enabled binding for this trigger, so a project without bindings pays nothing.
   wsBind(ev) {
+    if (ev.trigger === 'calc_after') this.wsHook('cpm.solved');
     if (!bindingsOf(this.project).some(b => b.enabled && b.trigger === ev.trigger)) return null;
     return import('../workspace/logic/bindingsRuntime.js').then(m => m.fireEvent(this.wsApi(), ev)).catch(() => []);
+  },
+  // PLG-042: an extension hook point (cpm.solved, project.saved); plugins/hooks.js loads only when a started extension has a hook (boot.js sets _xHooks).
+  // Never awaited by the caller: a hook only warns, it never holds back the save or the calculation.
+  wsHook(point, ev) {
+    if (!this._xHooks || !this._xHooks.size) return null;
+    return import('../plugins/hooks.js').then(m => m.fireHooks(this.wsApi(), point, ev)).catch(() => []);
   },
   // a keydown that is a bound key combination: swallowed here, the binding runs (WindowHost calls this before the shell keys). Returns true when it took the key.
   wsBindKey(e) {
