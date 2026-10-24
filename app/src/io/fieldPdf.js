@@ -12,7 +12,9 @@
 //   profile: { anchors: [label], right: { field: label }, table: { headers: [label], rows: [label] }, timelog: label }
 // crossCheck(pdfVals, twinVals) -> { equal, rounding, differ, total }; grade(field) -> 'A' | 'B' | 'C'
 // ocrPlan({ name, twin, pages: [{ ink, sigBoxes }], zones }) -> { mode, review, dropped, signatures }: the plan for an image-only scan
-//   (OCR itself is not built: every zone value goes to Review for a person to enter or confirm).
+//   (zones: [{ field, page, box, kind?, text?, confidence?, ink? }]; every value goes to Review, needsConfirmation, for a person to confirm).
+// ocrScan(bytes, { name, zones }) -> the plan with OCR values (tesseract.js, browser only, loaded on the first image-only page); OcrUnavailable
+//   when the engine, its worker or its language data cannot load (offline, desktop): the caller shows it and goes on without OCR.
 import { MAX_UPLOAD_BYTES } from './uploadGuard.js';
 
 const u8of = (b) => (b instanceof Uint8Array ? b : new Uint8Array(b));
@@ -121,11 +123,83 @@ export function grade({ source, drift, rounding }) {
   return drift || rounding || source === 'file name' ? 'B' : 'A';
 }
 
+export const BLANK_INK = 0.002, SIG_INK = 0.01;
+const clean = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 export function ocrPlan({ name, twin, pages = [], zones = [] }) {
   if (twin) return { mode: 'twin', review: [], dropped: 0, signatures: 0 };
-  const dropped = pages.filter(p => p.ink < 0.002).length, signatures = pages.reduce((s, p) => s + (p.sigBoxes || 0), 0);
-  const review = zones.map(z => ({ field: z.field || z, page: z.page || null, value: null, source: 'ocr', needsConfirmation: true }));
+  const blank = (n) => !!(n && pages[n - 1] && pages[n - 1].ink < BLANK_INK);
+  const dropped = pages.filter(p => p.ink < BLANK_INK).length;
+  const signatures = pages.reduce((s, p) => s + (p.sigBoxes || 0), 0) + zones.filter(z => z.kind === 'signature' && !blank(z.page) && (z.ink || 0) >= SIG_INK).length;
+  const review = zones.filter(z => z.kind !== 'signature' && !blank(z.page))
+    .map(z => ({ field: z.field || z, page: z.page || null, value: clean(z.text) || null, confidence: z.confidence == null ? null : Math.round(z.confidence), source: 'ocr', needsConfirmation: true }));
   const coa = /\b(C\d{4,5})\b/.exec(name);
   if (/coa/i.test(name) && coa) review.push({ field: 'CoA number', value: coa[1], source: 'file name', needsConfirmation: true });
   return { mode: zones.length ? 'ocr' : 'name', review, dropped, signatures };
+}
+
+/** share of dark pixels (luminance < 128) of an RGBA buffer, inside rect { left, top, width, height } (default the whole image) */
+export function inkOf(rgba, w, h, rect = { left: 0, top: 0, width: w, height: h }) {
+  const x0 = Math.max(0, rect.left), y0 = Math.max(0, rect.top), x1 = Math.min(w, rect.left + rect.width), y1 = Math.min(h, rect.top + rect.height);
+  let dark = 0;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const i = (y * w + x) * 4;
+    if (0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2] < 128 && rgba[i + 3] > 0) dark++;
+  }
+  const n = Math.max(0, x1 - x0) * Math.max(0, y1 - y0);
+  return n ? dark / n : 0;
+}
+/** zone box [x, y, w, h] as page fractions (top left origin) -> pixel rect */
+export const rectOf = (box, w, h) => ({ left: Math.round(box[0] * w), top: Math.round(box[1] * h), width: Math.max(1, Math.round(box[2] * w)), height: Math.max(1, Math.round(box[3] * h)) });
+// shortcut: no zone map per form template yet, so a scan without one is read as one text zone per page; add maps when templates are agreed
+export const zonesFor = (n, map) => (map && map.length ? map : Array.from({ length: n }, (_, i) => ({ field: 'page ' + (i + 1) + ' text', page: i + 1, box: [0, 0, 1, 1] })));
+
+/** OCR not available (engine, worker or language data could not load): the import goes on without it */
+export class OcrUnavailable extends Error {}
+
+// tesseract.js is loaded here, on the first image-only page, never in the main bundle; it fetches its worker and English data the first time
+async function tesseractReader() {
+  let worker;
+  try {
+    const T = await import('tesseract.js');
+    // a stalled download (offline, blocked by a content policy) gives up after a minute instead of leaving the import busy
+    worker = await Promise.race([(T.createWorker || T.default.createWorker)('eng'), new Promise((_, no) => setTimeout(() => no(new Error('no answer in 60 s')), 60000))]);
+  } catch (e) { throw new OcrUnavailable('the OCR engine could not load its worker or language data (' + ((e && e.message) || e) + ')'); }
+  return {
+    read: async (image, rect) => { const { data } = await worker.recognize(image, { rectangle: rect }); return { text: data.text, confidence: data.confidence }; },
+    close: () => worker.terminate(),
+  };
+}
+
+// pdf.js (unpdf) renders each page to a canvas in this browser; the pixels stay on this computer
+async function renderPages(u8, { maxPages = 60, scale = 2 } = {}) {
+  if (typeof document === 'undefined') throw new OcrUnavailable('OCR runs in the browser only');
+  const { getDocumentProxy } = await import('unpdf');
+  const doc = await getDocumentProxy(new Uint8Array(u8)), out = [];
+  for (let n = 1; n <= Math.min(doc.numPages, maxPages); n++) {
+    const p = await doc.getPage(n), vp = p.getViewport({ scale }), c = document.createElement('canvas');
+    c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    await p.render({ canvasContext: ctx, viewport: vp }).promise;
+    out.push({ width: c.width, height: c.height, rgba: ctx.getImageData(0, 0, c.width, c.height).data, image: c });
+  }
+  return out;
+}
+
+/** ocrScan(bytes, { name, zones, render, reader }) -> ocrPlan with the recognised values: blank pages dropped, signature zones measured
+ *  for ink only (never read), every other zone recognised and sent to Review to confirm. render / reader are swapped in by the tests. */
+export async function ocrScan(bytes, { name, zones, render = renderPages, reader = tesseractReader } = {}) {
+  const shots = await render(guard(bytes)), pages = shots.map(s => ({ ink: inkOf(s.rgba, s.width, s.height) })), out = [];
+  let rd = null;
+  try {
+    for (const z of zonesFor(shots.length, zones)) {
+      const s = shots[(z.page || 1) - 1];
+      if (!s || pages[(z.page || 1) - 1].ink < BLANK_INK) { out.push(z); continue; }
+      const r = rectOf(z.box || [0, 0, 1, 1], s.width, s.height);
+      if (z.kind === 'signature') { out.push({ ...z, ink: inkOf(s.rgba, s.width, s.height, r) }); continue; }
+      rd = rd || await reader();
+      out.push({ ...z, ...(await rd.read(s.image, r)) });
+    }
+  } finally { if (rd && rd.close) await rd.close(); }
+  return { ...ocrPlan({ name, pages, zones: out }), pages: pages.length };
 }
