@@ -6,12 +6,14 @@
 //   pointResults(point, project)   -> [{ rule, ok, error, output }] | null   check.pack / field.calc on this project; null until computed (the first
 //                                     read starts the run off the render and refreshes the app when it lands)
 //   usedRules(project) / missingRules(project)   the rules recorded on a version (project.ext.PLG.engine) / those not installed here
+//   rulesBooted()                  false until the first setEngineRules: before that a recorded rule is unverified, not installed
 let rules = [], booted = false, host = null, rev = 0;
 const cache = new WeakMap();
 const refresh = () => { if (host && host.setState) host.setState(s => ({ extRev: (s.extRev || 0) + 1 })); };
 
 export const engineRules = (point) => (point ? rules.filter(r => r.point === point) : rules);
-export function setEngineRules(list, app) { rules = Array.isArray(list) ? list : []; booted = true; rev++; if (app) host = app; refresh(); }
+export function setEngineRules(list, app) { rules = Array.isArray(list) ? list : []; booted = true; rev++; if (app) host = app; refresh(); if (host && host.ruleMissNotify) host.ruleMissNotify(); }
+export const rulesBooted = () => booted;
 
 export function pointResults(point, project) {
   const list = engineRules(point);
@@ -26,7 +28,9 @@ export function pointResults(point, project) {
   return null;
 }
 
-export const usedRules = (project) => { const u = project && project.ext && project.ext.PLG && project.ext.PLG.engine; return Array.isArray(u) ? u : []; };
+// a saved or shared version file is untrusted: the ref goes into the CSV / XER stamp, so key, id, version and hash must be plain tokens
+const safeRef = (u) => !!u && /^[a-z0-9][a-z0-9.-]{0,170}$/.test(u.key) && /^[a-z][a-z0-9_-]{0,39}$/.test(u.id) && /^[0-9A-Za-z.-]{1,40}$/.test(u.version) && /^[0-9a-f]{8}$/.test(u.hash);
+export const usedRules = (project) => { const u = project && project.ext && project.ext.PLG && project.ext.PLG.engine; return Array.isArray(u) ? u.filter(safeRef) : []; };
 export const missingRules = (project) => (booted ? usedRules(project).filter(u => !rules.some(r => r.key === u.key && r.id === u.id && r.hash === u.hash)) : []);
 
 /** PLG-031: the priority-rule part of the Level menu (Header.jsx). Empty with no priority.rule installed, so the menu stays as it was. */

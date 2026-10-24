@@ -15,10 +15,10 @@ ambitious"). It owns this file until a build wave starts.
 | P0 foundations | PLG-003 runtime `x:` descriptors + sandboxed frame window | done (on main, review fixed) | a9ea750d + fix b347411d, test:plg-runtime 43 pass; main chunk +366 B gzip |
 | P1 data packs and Spider-script commands | PLG-010..013 | open | |
 | P2 windows, JS commands, Dev Tools, test kit | PLG-020..024 | open | |
-| P3 engine extension points | PLG-030 engine-rule host (deterministic shim, seeded RNG, budget, output check, fallback) | done (branch plg/p3-engine-points, not on main) | 8323ccd7, test:plg-engine 68 pass |
-| P3 engine extension points | PLG-031 priority.rule in Level + Compare rules (F179), check.pack in Validation, field.calc column, calendar.pack | done (branch) | 0eb66335, test:plg-engine-app 57 pass, test:plg-engine-ui (dev server) all pass |
-| P3 engine extension points | PLG-032 duration / risk / cost / objective / import / export points, hand-computed fixtures | done (branch) | logic 8323ccd7, F179 Run / Apply 0eb66335 |
-| P3 engine extension points | PLG-033 calc stamp x:key/id@version#hash on KPI, Gantt print, CSV, XER, report / PDF; missing rule named + toast | done (branch) | the PLG-033 commit after 0eb66335; test:plg-engine-app |
+| P3 engine extension points | PLG-030 engine-rule host (deterministic shim, seeded RNG, budget, output check, fallback) | done (main) | 8323ccd7; review fix: scan refuses every `import`, shim removes toLocale* / localeCompare; test:plg-engine 73 pass |
+| P3 engine extension points | PLG-031 priority.rule in Level + Compare rules (F179), check.pack in Validation, field.calc column, calendar.pack | done (main) | 0eb66335; review fix: Use rule is one undo step; test:plg-engine-app 64 pass, test:plg-engine-ui (dev server) all pass |
+| P3 engine extension points | PLG-032 duration / risk / cost / objective / import / export points, hand-computed fixtures | done (main) | logic 8323ccd7, F179 Run / Apply 0eb66335 |
+| P3 engine extension points | PLG-033 calc stamp x:key/id@version#hash on KPI, Gantt print, CSV, XER, report / PDF; missing rule named + toast | done (main) | 2f95a29c; review fix: recorded refs validated before the CSV / XER stamp, missing-rule toast from the registry sync / version open, 'not checked yet' before boot, Gantt print title asserted |
 | P4 org store, policy, hooks | PLG-040..042 | open | |
 | P5 Community | COM-001 server/community.mjs (REST contract in PRD 7.1) | done (on main, review fixed) | df9a416b + fix 74ed60a7, test:server-community 162 pass (SQLite; PostgreSQL only in the CI server-postgres job, not run locally) |
 | P5 Community | COM-003 repro pack + Open in sandbox (`community/repro.js`) | done (on main, review fixed) | 2f3a2046 + fix 74ed60a7 (validatePack, driving links), test:community-repro 41 pass |

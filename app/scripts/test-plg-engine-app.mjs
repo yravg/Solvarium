@@ -18,6 +18,7 @@ import { catalog } from '../src/workspace/logic/tableEngine.js';
 import { parseXER } from '../src/io/xer.js';
 import { stamp, execHtml } from '../src/analysis/reports/pack.js';
 import { tr } from '../src/i18n/index.js';
+import { ganttSvg } from '../src/analysis/gantt/svgExport.js';
 
 globalThis.Worker = function NodeWorker() { return nodeRuleWorker(); }; // engineHost's browser path, served by worker_threads
 
@@ -35,16 +36,20 @@ function fakeApp(project) {
     setState(f) { this.state = { ...this.state, ...(typeof f === 'function' ? f(this.state) : f) }; },
     safeLevel(order, p = this.project) { try { return levelWithOptions(E, p, order); } catch (e) { return { ok: false, error: e.message }; } },
     span(res) { return this.project.defaultCal === 'wd5' ? res.makespanWd : res.makespan; },
-    runLevel() { this.levels++; this.leveled = this.safeLevel(this.order, this.project); this.state = { ...this.state, display: 'airl' }; },
+    runLevel(animate, res) { res = res || this.safeLevel(this.order, this.project); if (res.ok === false) return; this.snapUndo('Level'); this.levels++; this.leveled = res; this.state = { ...this.state, display: 'airl' }; },
+    // the one-step snapshot of schedule.js snapOnce / undoOnce: one Undo must take back everything one action did
+    undos: 0, snapUndo(label) { this.undos++; this._undo = { label, project: this.project, order: this.order.slice(), orderRule: this.orderRule, leveled: this.leveled }; },
+    undo() { const u = this._undo; if (!u) return; this._undo = null; Object.assign(this, { project: u.project, order: u.order, orderRule: u.orderRule, leveled: u.leveled }); },
+    pushUpdate() {},
     setRule(k) { this.orderRule = k; this.order = E.makeOrder(this.project, k); },
-    wsSetExt(id, data) { this.project = { ...this.project, ext: { ...(this.project.ext || {}), [id]: data } }; return { ok: true }; },
+    wsSetExt(id, data) { this.snapUndo('ext'); this.project = { ...this.project, ext: { ...(this.project.ext || {}), [id]: data } }; return { ok: true }; },
     wsOpen(id) { this.opened.push(id); return { ok: true }; },
     toastUndo(t) { this.toasts.push(t); },
     downloadText(name, text) { this.files.push({ name, text }); },
     day0ISO: () => '2024-07-15', startUTC: () => Date.UTC(2024, 6, 15), exportBase: () => 'acme', minuteOut: () => null, calcProfile: () => 'day', calcState: () => ({ level: false }),
     _custom: null,
   };
-  for (const k of ['ruleStamp', 'onExportCSV', 'onExportXER', 'exportRes']) app[k] = (k === 'ruleStamp' ? spiderActions : ioActions)[k].bind(app);
+  for (const k of ['ruleStamp', 'ruleMissNotify', 'onExportCSV', 'onExportXER', 'exportRes']) app[k] = (k.startsWith('rule') ? spiderActions : ioActions)[k].bind(app);
   app.calcStamp = () => ['Day grid', app.ruleStamp()].filter(Boolean).join(' · '); // the shape of spiderActions.calcStamp: profile, then the rule part
   return app;
 }
@@ -108,12 +113,18 @@ ok(rules.every(r => /^[0-9a-f]{8}$/.test(r.hash) && r.code.length > 0), 'rulesOf
   ok(!po.fallback && po.order.length === con.activities.length, 'the lst-order rule gives a full order');
 
   const wf = engineRules('priority.rule')[0], p0 = app.project;
+  const before = { rule: app.orderRule, order: app.order, plan: app.leveled };
+  app.undos = 0;
   await usePriorityRule(app, wf, tr);
   eq(app.orderRule, 'x:acme.rules/work-first', 'Use rule: orderRule names the rule');
   ok(app.project !== p0 && usedRules(app.project).length === 1 && usedRules(app.project)[0].hash === wf.hash, 'Use rule: recorded on the version (project.ext.PLG.engine)');
   eq(app.leveled.makespanWd, rows[2].finish, 'Use rule: the plan on screen is the compared plan');
   eq(planHash(app.project, app.leveled), rows[2].hash, 'Use rule: same plan hash as Compare');
   ok(ruleMenuItems(app, tr)[3].on, 'Level menu: the rule is ticked');
+  eq(app.undos, 1, 'Use rule: one undo step (the level and the record together)');
+  app.undo();
+  ok(app.project === p0 && app.orderRule === before.rule && JSON.stringify(app.order) === JSON.stringify(before.order) && !usedRules(app.project).length && app.leveled === before.plan, 'Use rule: one Undo restores the order, the plan and project.ext.PLG');
+  await usePriorityRule(app, wf, tr);
 
   // checks + fields: computed off the render, then cached per project
   eq(pointResults('check.pack', app.project), null, 'check.pack: first read starts the run');
@@ -174,15 +185,25 @@ console.log('— PLG-033 calc stamp —');
   eq(Object.keys(px.tables || px), Object.keys(pb.tables || pb), 'XER: readers stop at %E (the stamp line is ignored)');
   const st = stamp({ rev: 'Update 1', name: 'Acme', dataDate: '2024-07-15' }, null, Date.UTC(2026, 9, 24), false, '', app.calcStamp());
   ok(execHtml({ title: 'Acme', sections: [] }, [], st).includes(ref), 'report HTML (and the PDF made from it): the footer carries the rule ref');
+  const svg = ganttSvg({ title: 'Acme — 15 Jul 2024 — ' + app.calcStamp(), cols: [{ label: 'Activity', w: 120 }], rows: [], top: [], bottom: [], chartW: 200, headH: 30 });
+  ok(svg.includes(ref), 'Gantt print (svgExport, the PDF / SVG print): the title carries the rule ref');
+
+  // review: a crafted version file cannot put CR / LF or formulas into the CSV / XER stamp
+  const bad = { ...app.project, ext: { PLG: { engine: [{ key: 'a.b\r\n=HYPERLINK("x")', id: 'r', version: '1.0.0', hash: '00000000', point: 'cost.rule' }, { ...usedRules(app.project)[0], hash: 'zz' }, usedRules(app.project)[0]] } } };
+  eq(usedRules(bad).length, 1, 'usedRules: entries with a bad key / id / version / hash are dropped');
+  ok(!/HYPERLINK/.test(fakeApp(bad).ruleStamp()), 'a crafted key never reaches the stamp');
 
   // the version opened where the rule is not installed
   const other = fakeApp(app.project);
   setEngineRules([], other);
   eq(missingRules(other.project).map(m => m.id), ['work-first'], 'missingRules: the recorded rule is not installed here');
   eq(ruleStampItems(null, usedRules(other.project), missingRules(other.project)), [{ ref, state: 'missing' }], 'ruleStampItems: missing');
+  eq(ruleStampItems(null, usedRules(other.project), null), [{ ref, state: 'unverified' }], 'ruleStampItems: before the registry booted the recorded rule is unverified, not ok');
   ok(other.ruleStamp() === 'rule ' + ref + ' (not installed)', 'stamp says not installed | got ' + other.ruleStamp());
   other.ruleStamp(); await tick(); await tick();
-  eq(other.toasts.filter(t => /not installed/.test(t) && /Acme engine rules 1\.0\.0/.test(t)).length, 1, 'one toast names the extension to install');
+  eq(other.toasts.filter(t => /not installed/.test(t) && /Acme engine rules 1\.0\.0/.test(t)).length, 1, 'one toast names the extension to install (from the registry sync, not the render)');
+  other.toasts = []; other.ruleStamp(); await tick();
+  eq(other.toasts.length, 0, 'the stamp itself raises no toast');
   setEngineRules(rules, other);
   eq(other.ruleStamp(), '', 'installed again: a recorded priority rule shows only while its order is on screen');
 }
