@@ -70,11 +70,27 @@ const frozenP = JSON.stringify(app.project), frozenS = storage.dump();
   ok(!(await uninstallPackage(ctx, 'solvarium.lookahead')).ok, 'uninstalling what is not installed says so');
 }
 { // a viewer: the project part is refused and the install says it
+  const P0 = JSON.stringify(app.project), S0 = storage.dump(), n0 = app.commits.length;
   setRole('viewer');
   const r = await installPackage(ctx, inspectPackage(pack('solvarium.offshore-calendars')));
-  ok(r.ok && !r.committed && r.skipped.some(s => /not added/.test(s)), 'for a viewer the project part is refused, with the reason: ' + r.skipped.join(' | '));
+  ok(!r.ok && !r.committed && r.errors.some(s => /not added/.test(s)), 'for a viewer the install is refused, with the reason: ' + (r.errors || []).join(' | '));
+  ok(!(await registry.get('solvarium.offshore-calendars')) && storage.dump() === S0 && JSON.stringify(app.project) === P0 && app.commits.length === n0, 'and nothing stays half installed: no record, stores and project unchanged');
   setRole('planner');
-  await uninstallPackage(ctx, 'solvarium.offshore-calendars');
+  ok((await installPackage(ctx, inspectPackage(pack('solvarium.offshore-calendars')))).committed, 'a planner installs it');
+  const P1 = JSON.stringify(app.project), S1 = storage.dump();
+  setRole('viewer');
+  const u = await uninstallPackage(ctx, 'solvarium.offshore-calendars');
+  ok(!u.ok && u.errors.some(s => /could not be removed/.test(s)), 'a viewer cannot uninstall the project part: ' + (u.errors || []).join(' | '));
+  ok(!!(await registry.get('solvarium.offshore-calendars')) && storage.dump() === S1 && JSON.stringify(app.project) === P1, 'and the pack stays installed, so the uninstall can be retried');
+  setRole('planner');
+  ok((await uninstallPackage(ctx, 'solvarium.offshore-calendars')).ok && JSON.stringify(app.project) === P0 && storage.dump() === S0, 'the retry as a planner removes it all');
+}
+{ // a browser store that throws (quota): the install rolls back
+  const before = storage.dump(), P0 = JSON.stringify(app.project);
+  const real = storage.setItem; storage.setItem = () => { throw new Error('quota'); };
+  const r = await installPackage(ctx, inspectPackage(pack('solvarium.dcma-strict')));
+  storage.setItem = real;
+  ok(!r.ok && /could not be written/.test(r.errors[0]) && !(await registry.get('solvarium.dcma-strict')) && storage.dump() === before && JSON.stringify(app.project) === P0, 'a failing browser store refuses the install and leaves nothing behind: ' + (r.errors || []).join(' | '));
 }
 
 console.log(fail ? 'FAIL ' + fail + ' of ' + (pass + fail) : 'ok ' + pass + ' pass, 0 fail');

@@ -50,7 +50,7 @@ export default function F171Window({ api }) {
   const doUninstall = async (rec) => {
     if (!window.confirm(t('st_uninstall_q', { name: rec.manifest.name }))) return;
     setBusy(true);
-    try { const r = await uninstallPackage(ctx(), rec.key); setMsg({ kind: r.kept.length ? 'warn' : 'info', text: [t('st_done_uninstall', { name: rec.manifest.name }), ...r.kept].join(' ') }); } finally { setBusy(false); }
+    try { const r = await uninstallPackage(ctx(), rec.key); setMsg(r.errors ? { kind: 'bad', text: r.errors.join('; ') } : { kind: r.kept.length ? 'warn' : 'info', text: [t('st_done_uninstall', { name: rec.manifest.name }), ...r.kept].join(' ') }); } finally { setBusy(false); }
   };
   const installedOf = (key) => (list || []).find(r => r.key === key);
 
