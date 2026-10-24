@@ -121,6 +121,17 @@ try {
   ok(mark && mark.n === 1 && mark.red, 'XLG-135: the Gantt row of the activity carries a red marker for its open action without a due', mark);
   await pg.waitForSelector(T('gt-action-' + aid), { state: 'attached', timeout: 10000 });
   ok(await pg.getAttribute(T('gt-action-' + aid), 'data-red') === '1' && /1 open action/.test(await pg.getAttribute(T('gt-action-' + aid), 'aria-label')), 'XLG-135: the marker is drawn on the Gantt row with its label');
+
+  // XLG-108: an inked scan with the OCR engine unreachable (its CDN blocked, as offline): a visible alert, the read goes on
+  const og = await browser.newPage();
+  og.on('pageerror', e => { if (!/importScripts/.test(e.message)) errors.push(e.message); }); // the blocked worker script is the point here
+  await og.route(/jsdelivr|unpkg|tessdata/, r => r.abort());
+  await open(og, 'F127');
+  const dark = Buffer.from(scan); dark[dark.indexOf(Buffer.from('stream\n\x80', 'latin1')) + 7] = 0x40; // the 1 x 1 page image turns dark: a page full of ink
+  await og.setInputFiles(T('f127-files-input'), [file('Survey 0099.pdf', dark, 'application/pdf')]);
+  await og.waitForSelector(T('f127-error'), { timeout: 60000 });
+  ok(/OCR could not run/.test(await og.innerText(T('f127-error'))) && await og.getAttribute(T('f127-error'), 'role') === 'alert' && /1 read/.test(await og.innerText(T('f127-msg'))), 'XLG-108: OCR that cannot load shows an alert and the scan is still read for Review', await og.innerText(T('f127')));
+  await og.close();
 } catch (e) {
   fails++; console.log('  FAIL ' + e.message);
 } finally {

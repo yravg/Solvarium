@@ -11,7 +11,7 @@ import { isIdentity } from '../../analysis/xlg/fieldPob.js';
 import { classify } from '../../analysis/xlg/fieldInbox.js';
 import { dueFromText } from '../../analysis/xlg/fieldActions.js';
 import { textDate } from '../../analysis/xlg/fieldUtil.js';
-import { probeLayer, readSignatures, readPdf, ocrPlan } from '../../io/fieldPdf.js';
+import { probeLayer, readSignatures, readPdf, ocrPlan, ocrScan } from '../../io/fieldPdf.js';
 import { openWorkbook, profileFor, PROFILES, mapTemplate, readCoded, runningTotals } from '../../io/fieldXlsx.js';
 import { readDocx, momFromDocx } from '../../io/fieldDocx.js';
 
@@ -46,20 +46,24 @@ export function vesselFolders(paths) {
 
 const F = (queue, field, a, b = null, extra = {}) => ({ queue, field, a, b, impact: b && isFinite(+a.value) && isFinite(+b.value) ? Math.round(Math.abs(b.value - a.value) * 100) / 100 : 0, ...extra });
 
-async function readPdfFile(name, u8) {
-  const layer = probeLayer(u8), sig = await readSignatures(u8), findings = [];
+async function readPdfFile(name, u8, { twin, ocr } = {}) {
+  const layer = probeLayer(u8), sig = await readSignatures(u8), findings = [], warnings = [];
   sig.signatures.filter(s => !s.intact).forEach(s => findings.push(F('Low confidence', s.field + ' broken', { value: 'not intact', source: 'PDF' })));
   const summary = [['Layer', layer], ['Signatures', `${sig.signatures.filter(s => s.intact).length} of ${sig.signatures.length} intact`]];
   if (layer === 'image' || layer === 'none') {
-    const plan = ocrPlan({ name, pages: [], zones: [] });
-    plan.review.forEach(r => findings.push(F(r.source === 'ocr' ? 'OCR values' : 'Low confidence', r.field, { value: r.value, source: r.source, ocr: r.source === 'ocr' })));
-    if (!plan.review.length) findings.push(F('OCR values', 'page values', { value: null, source: 'scan', ocr: true }));
-    summary.push(['Read', 'scan: values go to Review (no OCR engine)']);
+    let plan = ocrPlan({ name, twin, pages: [], zones: [] });
+    if (plan.mode !== 'twin') {
+      try { plan = await ocrScan(u8, { name, ...ocr }); } catch (e) { warnings.push(name + ': OCR could not run: ' + ((e && e.message) || e) + '; values go to Review for a person to enter'); }
+    }
+    plan.review.forEach(r => findings.push(F(r.source === 'ocr' ? 'OCR values' : 'Low confidence', r.field, { value: r.value, source: r.source, ocr: r.source === 'ocr', confidence: r.confidence })));
+    if (plan.mode === 'name') findings.push(F('OCR values', 'page values', { value: null, source: 'scan', ocr: true }));
+    summary.push(['Read', plan.mode === 'twin' ? 'scan: values come from ' + twin : plan.mode === 'ocr' ? 'OCR: values go to Review to confirm' : 'scan: values go to Review (OCR did not run)']);
+    if (plan.mode === 'ocr') summary.push(['Pages', plan.pages + (plan.dropped ? ' (' + plan.dropped + ' blank dropped)' : '')], ['Signatures seen', plan.signatures]);
   } else {
     const doc = await readPdf(u8);
     summary.push(['Pages', doc.numPages], ['Words', doc.pages.reduce((s, p) => s + p.words.length, 0)], ['Comments', doc.comments.length]);
   }
-  return { kind: 'pdf', summary, findings };
+  return { kind: 'pdf', summary, findings, warnings };
 }
 
 function readBook(name, u8) {
@@ -86,13 +90,22 @@ function readWord(u8, day) {
   return { kind: 'docx', summary, findings, mom: { no: mom.no, date: mom.date || day, actions: mom.actions } };
 }
 
-export async function readField(name, bytes, { vessel = '' } = {}) {
+/** readField(name, bytes, { vessel, twin, ocr }): twin = the native file of the same scan (its values win, no OCR); ocr = test stand-ins for ocrScan */
+export async function readField(name, bytes, { vessel = '', twin, ocr } = {}) {
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), c = classify(name), ext = (c.ext || '').toLowerCase();
   if (c.excluded) throw new Error(name + ': a personal-data file is never opened');
-  const r = ext === 'pdf' ? await readPdfFile(name, u8) : /^xls[xm]$/.test(ext) ? readBook(name, u8) : ext === 'docx' ? readWord(u8, c.day) : null;
+  const r = ext === 'pdf' ? await readPdfFile(name, u8, { twin, ocr }) : /^xls[xm]$/.test(ext) ? readBook(name, u8) : ext === 'docx' ? readWord(u8, c.day) : null;
   if (!r) throw new Error(name + ': only .pdf, .xlsx, .xlsm and .docx are read');
   const report = (vessel ? vessel + ' ' : '') + (c.type && c.type !== 'Unknown' ? c.type + (c.no ? '-' + c.no : '') : name);
-  return { ...r, name, vessel, day: c.day, findings: r.findings.map(f => ({ ...f, report, day: c.day, file: name })) };
+  return { ...r, name, vessel, day: c.day, warnings: r.warnings || [], findings: r.findings.map(f => ({ ...f, report, day: c.day, file: name })) };
+}
+
+// shortcut: a twin is matched by file stem only (scan.pdf next to scan.xlsx), upgrade to type + number + day when names drift
+/** twinsOf(names) -> Map pdf name -> its .xlsx / .xlsm / .docx sibling with the same stem */
+export function twinsOf(names) {
+  const stem = (n) => String(n).replace(/\.[^.]+$/, '').toLowerCase(), native = new Map();
+  for (const n of names) if (/\.(xlsx|xlsm|docx)$/i.test(n)) native.set(stem(n), n);
+  return new Map(names.filter(n => /\.pdf$/i.test(n) && native.has(stem(n))).map(n => [n, native.get(stem(n))]));
 }
 
 export function addFindings(list, extract) {

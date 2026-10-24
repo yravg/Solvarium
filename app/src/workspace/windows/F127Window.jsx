@@ -4,7 +4,7 @@
 import React from 'react';
 import { useAppRev } from './c08kit.jsx';
 import { ROOT, muted, Table, FilePick, Err, Note } from './fieldkit.jsx';
-import { readField, addFindings, fieldData } from '../logic/fieldView.js';
+import { readField, addFindings, fieldData, twinsOf } from '../logic/fieldView.js';
 import { sizeProblem } from '../../io/uploadGuard.js';
 import { hostPick } from '../logic/hostView.js';
 
@@ -17,13 +17,14 @@ export default function F127Window({ api, props }) {
   const data = fieldData(api), extracts = data.extracts;
   const take = async (files) => {
     setErr(''); setMsg(''); setBusy(true);
-    let next = data, n = 0; const bad = [];
+    let next = data, n = 0; const bad = [], twins = twinsOf([...files].map(f => f.name));
     for (const f of files) {
       const big = sizeProblem(f.size);
       if (big) { bad.push(f.name + ': ' + big); continue; }
       try {
-        const x = await readField(f.name, await f.arrayBuffer(), { vessel: vessel.trim() });
-        const { findings, ...keep } = x;
+        const x = await readField(f.name, await f.arrayBuffer(), { vessel: vessel.trim(), twin: twins.get(f.name) });
+        bad.push(...x.warnings);
+        const { findings, warnings, ...keep } = x;
         next = { ...next, findings: addFindings(next.findings, x), extracts: [...next.extracts.filter(e => e.name !== x.name), { ...keep, findings: findings.length }] };
         n++;
       } catch (e) { bad.push(e.message); }

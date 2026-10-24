@@ -71,7 +71,7 @@ fn field_cores_equal_the_js() {
         }
         *per.entry(f.to_owned()).or_default() += 1;
     }
-    assert_eq!(per.len(), 16, "every ported function has cases: {per:?}");
+    assert_eq!(per.len(), 18, "every ported function has cases: {per:?}");
     assert!(per.values().all(|n| *n >= 4), "{per:?}");
 }
 

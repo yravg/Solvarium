@@ -6,12 +6,14 @@
 //! - [`util`] = `analysis/xlg/fieldUtil.js` (`dayNo`, `isoOf`, `clock`, `span`, `momentIso`, `atMoment`, `h2`, `r1`).
 //! - [`downtime`] = `analysis/xlg/fieldDowntime.js` (`mapCause`, `downtimeEvents`, `downtimeSummary`).
 //! - [`gates`] = `analysis/xlg/fieldGates.js` (`mwsChain`, `passagePlans`, `handover`, `gateWarnings`, `lookahead`).
+//! - [`ocr`] = `io/fieldPdf.js` (`inkOf`, `ocrPlan`: what an image-only scan sends to Review).
 //!
-//! Not ported (stay JS): the readers (PDF / xlsx / docx), the inbox, the review queue, DPR actuals, POB and the action register;
+//! Not ported (stay JS): the readers (PDF / xlsx / docx, the page rendering and OCR itself), the inbox, the review queue, DPR actuals, POB and the action register;
 //! they are text- and file-heavy and run next to the file pickers. [`run`] calls a function by its JS name.
 
 pub mod downtime;
 pub mod gates;
+pub mod ocr;
 pub mod util;
 
 use serde_json::{Map, Value};
@@ -69,6 +71,17 @@ pub fn run(name: &str, input: &Value) -> Result<Value, FieldError> {
         "handover" => gates::handover(g("h").unwrap_or(&Value::Null), g("firstNo")),
         "gateWarnings" => gates::gate_warnings(input),
         "lookahead" => gates::lookahead(g("activities"), g("reg").unwrap_or(&Value::Null)),
+        "inkOf" => {
+            let r =
+                g("rect").map(|r| ["left", "top", "width", "height"].map(|k| to_number(r.get(k))));
+            Ok(num(ocr::ink_of(
+                arr(g("rgba"), "rgba")?,
+                to_number(g("w")),
+                to_number(g("h")),
+                r,
+            )))
+        }
+        "ocrPlan" => Ok(ocr::ocr_plan(input)),
         _ => Err(FieldError::UnknownFunction(name.to_owned())),
     }
 }
