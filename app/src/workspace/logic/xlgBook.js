@@ -6,7 +6,14 @@
 //   bookFacts(bytes) -> { sheet, bodyStart, merges, names, ntp, bars, inputs }   sheet = the Gantt sheet; merges = its body merges with the
 //       bar text [{ ref, label }]; names = defined names [{ name, ref }]; ntp = the milestone sheets' formula cells [{ sheet, ref, f, v, label }]
 //       (label = the nearest text to the left on the row); bars = [{ label, vessel, start, end }] (date serials); inputs = per milestone
-//       sheet the evalNtp input ({ sheet, cells, names, gantt })
+//       sheet the evalNtp input ({ sheet, cells, names, gantt }); fmt = Map 'Sheet!A1' -> 'date' | 'number' of the Gantt and milestone
+//       sheet cells with an explicit number format (numberKinds; a General cell is not in it)
+//   numberKinds(stylesXml) -> Map(cellXfs index -> 'date' | 'number'); General (0) and Text (49) are left out
+//   shownValue(v, kind) -> a cell value as shown: kind 'date' as yyyy-mm-dd, 'number' as the number, an error as its code; no kind (General)
+//       guesses: a whole number 30000-80000 is a date serial (shortcut: General cells keep that guess, a General count in that range reads as a date)
+//   stepKind(facts, sheet, step) -> the kind of a traceNtp step value: a cell step on the milestone sheet, a gantt step on the Gantt sheet,
+//       a merge step is a column number; other steps have none
+//   compareSections(cmp, fmt) -> report sections ({ heading, kpis, cols, rows }) of a revisionCompare result: the bar changes, the milestone deltas
 //   writebackOf(raw, bytes) -> writebackDiff of the linked book against the bytes Solvarium writes
 //   rowsOf(project, cpm, meta) -> [{ id, label, vessel, start, end }]   the vessel bars (xlgSync.vesselRows) flat, for ripplePreview
 //   rippleOf(E, project, cpm, edited, meta) -> ripplePreview of the bars now against the edited project solved, or { error } when it does not solve
@@ -15,7 +22,8 @@
 //       bars, vessels, names, barNames, unnamed: [{ label, row }], ntp: [{ sheet, formulas, merge }], vba, coords }
 import { strFromU8 } from 'fflate';
 import { safeUnzip } from '../../io/safeZip.js';
-import { toU8, listSheets, parseSharedStrings, readGanttWorkbook, projectToGanttWorkbook, isoToSerial, colToIdx, idxToCol } from '../../io/xlsxGantt.js';
+import { toU8, listSheets, parseSharedStrings, readGanttWorkbook, projectToGanttWorkbook, isoToSerial, serialToIso, colToIdx, idxToCol } from '../../io/xlsxGantt.js';
+import { dateStyles, cellText } from './xlgView.js';
 import { parseDefinedNames } from '../../io/xlsxNames.js';
 import { ntpSheetCells } from '../../io/xlsxNtp.js';
 import { ripplePreview, writebackDiff } from '../../analysis/xlg/xlgBook.js';
@@ -33,6 +41,34 @@ export function writeBook({ project, res, meta, raw, base }) {
   return { bytes: new Uint8Array(buf), name: (base || 'schedule') + '-solvarium.xlsm', report, warnings };
 }
 
+export function numberKinds(stylesXml) {
+  const dates = dateStyles(stylesXml), out = new Map(), xfs = /<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/.exec(stylesXml || '');
+  if (xfs) [...xfs[1].matchAll(/<xf\b([^>]*?)\/?>/g)].forEach((m, i) => { const id = +((/\bnumFmtId="(\d+)"/.exec(m[1]) || [])[1] || 0); if (dates.has(i)) out.set(i, 'date'); else if (id && id !== 49) out.set(i, 'number'); });
+  return out;
+}
+
+export const shownValue = (v, kind) => (kind ? cellText({ v, date: kind === 'date' })
+  : v == null ? '' : typeof v === 'object' ? v.err : typeof v === 'number' && Number.isInteger(v) && v > 30000 && v < 80000 ? serialToIso(v) : String(v));
+
+export function stepKind(facts, sheet, s) {
+  if (s.k === 'merge') return 'number';
+  const at = s.k === 'cell' ? sheet : s.k === 'gantt' ? facts.sheet : null;
+  return at && s.ref ? facts.fmt.get(at + '!' + s.ref.replace(/\$/g, '')) : undefined;
+}
+
+export const signed = (n) => (n > 0 ? '+' + n : String(n));
+export function compareSections(cmp, fmt) {
+  const c = cmp.counts, d = serialToIso, span = (b) => d(b.start) + ' - ' + d(b.end);
+  const rows = [...cmp.moved.map(b => ['Moved', b.label, b.vessel, span(b), signed(b.delta)]), ...cmp.duration.map(b => ['Duration', b.label, b.vessel, b.was + ' d -> ' + b.days + ' d', signed(b.delta)]),
+    ...cmp.added.map(b => ['Added', b.label, b.vessel, span(b), '']), ...cmp.removed.map(b => ['Removed', b.label, b.vessel, span(b), ''])];
+  const at = (n) => fmt && fmt.get(n.sheet + '!' + n.ref);
+  return [
+    { heading: 'Revision compare', kpis: [{ label: 'Moved', value: c.moved }, { label: 'Duration changed', value: c.duration }, { label: 'Added', value: c.added }, { label: 'Removed', value: c.removed }, { label: 'Milestone cells', value: c.ntp }],
+      cols: ['Change', 'Bar', 'Vessel', 'Dates', 'Delta (d)'], rows },
+    ...(cmp.ntp.length ? [{ heading: 'Milestone deltas', cols: ['Cell', 'Label', 'Before', 'Now', 'Delta (d)'], rows: cmp.ntp.map(n => [n.sheet + '!' + n.ref, n.label, shownValue(n.base, at(n)), shownValue(n.compare, at(n)), n.delta == null ? '' : signed(n.delta)]) }] : []),
+  ];
+}
+
 const MERGE = /<mergeCell ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"\/>/g;
 const pos = (ref) => { const m = /^([A-Z]+)(\d+)$/.exec(ref); return { row: +m[2], col: colToIdx(m[1]) }; };
 export function bookFacts(bytes) {
@@ -44,11 +80,14 @@ export function bookFacts(bytes) {
   const merges = mergesAll.filter(m => +m[2] >= bodyStart).map(m => ({ ref: `${m[1]}${m[2]}:${m[3]}${m[4]}`, label: String(byRef.get(m[1] + m[2]) ?? '') }));
   const names = parseDefinedNames(str('xl/workbook.xml')).map(n => ({ name: n.name, ref: n.ref }));
   const gantt = { sheet: gs.name, cells: gcells.filter(c => pos(c.ref).row < bodyStart).map(c => ({ ref: c.ref, v: c.v })), merges: mergesAll.map(m => ({ r1: +m[2], c1: colToIdx(m[1]), r2: +m[4], c2: colToIdx(m[3]) })) };
-  const inputs = [], ntp = [];
+  const inputs = [], ntp = [], kinds = numberKinds(str('xl/styles.xml')), fmt = new Map();
+  const keep = (sheet, cells) => { for (const c of cells) if (kinds.has(c.s)) fmt.set(sheet + '!' + c.ref, kinds.get(c.s)); };
+  keep(gs.name, gcells.filter(c => pos(c.ref).row < bodyStart));
   for (const s of sheets) {
     const x = str(s.path);
     if (s.path === gs.path || !/ColumnOfMerge\(/i.test(x)) continue;
     const cells = ntpSheetCells(x, sst);
+    keep(s.name, cells);
     inputs.push({ sheet: s.name, cells: cells.map(({ ref, f, v }) => ({ ref, f, v })), names, gantt });
     const text = new Map(cells.filter(c => typeof c.v === 'string' && c.f == null).map(c => [c.ref, c.v]));
     for (const c of cells.filter(c => c.f != null)) {
@@ -59,7 +98,7 @@ export function bookFacts(bytes) {
     }
   }
   const bars = g.rows.filter(r => r.kind === 'vessel').flatMap(r => r.spans.map(s => ({ label: s.label, vessel: r.label, start: isoToSerial(s.start), end: isoToSerial(s.end) })));
-  return { sheet: gs.name, bodyStart, merges, names, ntp, bars, inputs, gantt: g };
+  return { sheet: gs.name, bodyStart, merges, names, ntp, bars, inputs, gantt: g, fmt };
 }
 
 export function writebackOf(raw, bytes) {

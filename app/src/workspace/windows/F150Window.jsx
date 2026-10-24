@@ -5,6 +5,7 @@
 import React from 'react';
 import { Btn } from './c08kit.jsx';
 import { useLinked, useFacts, gate, useView, Tabs, val } from './xlgbookkit.jsx';
+import { stepKind } from '../logic/xlgBook.js';
 import { traceNtp, ntpDependents } from '../../io/xlsxNtp.js';
 
 const VIEWS = ['precedents', 'dependents'];
@@ -19,7 +20,7 @@ export default function F150Window({ api, props }) {
   if (!cells.length) return <div className="c4" data-testid="f150" data-help="F150" role="status" style={{ padding: 16 }}>{t('ws.xlgbook.no_ntp')}</div>;
   const cur = cells.find(c => c.sheet + '!' + c.ref === cell) || cells[0], input = F.now.inputs.find(i => i.sheet === cur.sheet);
   const moved = new Map(F.diff.names.filter(n => n.status === 'follows').map(n => [n.name.toLowerCase(), n]));
-  const tr = traceNtp({ ...input, ref: cur.ref });
+  const tr = traceNtp({ ...input, ref: cur.ref }), kindOf = (ref) => F.now.fmt.get(cur.sheet + '!' + ref);
   const deps = view === 'dependents' ? ntpDependents({ ...input, ref: cur.ref }).dependents : [];
   return (
     <div className="c4" data-testid="f150" data-help="F150">
@@ -32,7 +33,7 @@ export default function F150Window({ api, props }) {
         </label>
         <div data-testid="f150-head" style={{ display: 'grid', gap: 2 }}>
           <span className="c4-mono" style={{ wordBreak: 'break-all' }}>={tr.f}</span>
-          <b role="status">{t('ws.xlgbook.result_is', { value: val(tr.value) })} · {t('ws.xlgbook.how_' + tr.how)}</b>
+          <b role="status">{t('ws.xlgbook.result_is', { value: val(tr.value, kindOf(cur.ref)) })} · {t('ws.xlgbook.how_' + tr.how)}</b>
         </div>
         {view === 'precedents' ? (
           <table className="c4-tbl" data-testid="f150-steps">
@@ -42,9 +43,9 @@ export default function F150Window({ api, props }) {
               return (
                 <tr key={i} data-testid="f150-step" data-kind={s.k}>
                   <td className="n">{i + 1}</td>
-                  <td style={{ paddingLeft: 6 + s.depth * 14 }}>{t('ws.xlgbook.tk_' + s.k, { ref: s.ref || '-', f: s.f || '-', value: val(s.value) })}
+                  <td style={{ paddingLeft: 6 + s.depth * 14 }}>{t('ws.xlgbook.tk_' + s.k, { ref: s.ref || '-', f: s.f || '-', value: val(s.value, stepKind(F.now, cur.sheet, s)) })}
                     {m ? <> <span className="c4-tag" data-testid="f150-moved">{t('ws.xlgbook.name_moved', { was: m.before })}</span></> : null}</td>
-                  <td className="c4-mono">{s.k === 'name' ? s.ref || '#NAME?' : s.k === 'merge' ? (s.f || '-') + ' -> ' + s.value : val(s.value)}</td>
+                  <td className="c4-mono">{s.k === 'name' ? s.ref || '#NAME?' : s.k === 'merge' ? (s.f || '-') + ' -> ' + s.value : val(s.value, stepKind(F.now, cur.sheet, s))}</td>
                 </tr>
               );
             })}</tbody>
@@ -54,7 +55,7 @@ export default function F150Window({ api, props }) {
             {deps.length ? deps.map(d => (
               <div key={d.ref} data-testid="f150-dep" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', borderBottom: '1px solid #EFE8D6', padding: '2px 0' }}>
                 <Btn onClick={() => { setCell(cur.sheet + '!' + d.ref); }} data-testid={'f150-dep-' + d.ref}>{cur.sheet}!{d.ref}</Btn>
-                <span className="c4-mono">={d.f}</span><b>{val(d.value)}</b>
+                <span className="c4-mono">={d.f}</span><b>{val(d.value, kindOf(d.ref))}</b>
                 <span className="c4-muted">{d.how === 'via' ? t('ws.xlgbook.dep_via', { ref: d.through }) : d.through ? t('ws.xlgbook.dep_name', { name: d.through }) : t('ws.xlgbook.dep_direct')}</span>
               </div>
             )) : <span className="c4-muted" role="status">{t('ws.xlgbook.no_deps')}</span>}

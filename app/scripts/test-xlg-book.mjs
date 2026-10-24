@@ -1,12 +1,15 @@
 // XLG-233 Sync and Workbook pane cores, hand-computed: ripple preview (F114), write-back diff and name map (F146 / F148), formula trace and
-// dependents (F150), revision compare (F151), the F147 layout detection, and the shared save on the synthetic vessel book (xlg-synth.mjs:
+// dependents (F150), revision compare (F151) and its report sections, the F147 layout detection, the bar-only push, cross-vessel link edits
+// (F145), Add to report (F116 added sections), cell number formats, and the shared save on the synthetic vessel book (xlg-synth.mjs:
 // HLV row PFAA JKT C9:L9, TS O9:T9, Hook Up U9:X9; CSV row paint Z12:AD12; date row 2 from 2027-01-09 = serial 46396 in column C).
 // Synthetic only. Usage: node scripts/test-xlg-book.mjs
 import * as E from '../src/engine/engine.js';
 import { ripplePreview, writebackDiff, revisionCompare } from '../src/analysis/xlg/xlgBook.js';
 import { traceNtp, ntpDependents, evalNtp } from '../src/io/xlsxNtp.js';
-import { writeBook, bookFacts, writebackOf, rowsOf, rippleOf, detectBook, readersOf } from '../src/workspace/logic/xlgBook.js';
-import { pushBar, linkAfter } from '../src/workspace/logic/xlgSync.js';
+import { writeBook, bookFacts, writebackOf, rowsOf, rippleOf, detectBook, readersOf, numberKinds, shownValue, stepKind, compareSections } from '../src/workspace/logic/xlgBook.js';
+import { pushBar, linkAfter, setLink } from '../src/workspace/logic/xlgSync.js';
+import { addSections, withAdded } from '../src/workspace/logic/xlgReport.js';
+import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
 import { readGanttWorkbook, ganttToProject } from '../src/io/xlsxGantt.js';
 import { synthBook } from './xlg-synth.mjs';
 
@@ -106,6 +109,61 @@ console.log('— the synthetic book: push PFAA JKT +5, the shared save, write-ba
   eq([det.sheets, det.sheet, det.dateRow, det.startDate, det.dayCol, det.bodyStart, det.lastRow, det.bars, det.vessels, det.names, det.barNames, det.unnamed, det.ntp, det.vba, det.coords],
     [['REV', 'NTP'], 'REV', 2, '2027-01-09', 'C', 7, 12, 4, 2, 4, 3, [{ label: 'PFAA TS', row: 9 }], [{ sheet: 'NTP', formulas: 6, merge: 3 }], false, 0],
     'detectBook: REV, date row 2 from 2027-01-09 in C, body 7-12, 4 bars on 2 vessels, 4 names (3 on bars), PFAA TS has no name, NTP 6 formulas (3 GetFirst/Last), no VBA, no coordinates');
+}
+
+
+console.log('— round 2: bar-only push, cross-vessel link edits, Add to report, number formats —');
+{
+  const { book } = synthBook();
+  const { project, meta } = ganttToProject(readGanttWorkbook(book));
+  const cpm = E.solveCPM(project), id = (n) => project.activities.find(a => a.name === n).id;
+  const jkt = id('PFAA JKT'), ts = id('PFAA TS'), hkp = id('PFAA Hook Up'), paint = id('Touch Up Paint PFAA');
+  const alone = pushBar(project, jkt, 5, true).project;
+  eq([alone.activities.find(a => a.id === ts).preds.map(p => [p.id === jkt, p.lag]), pushBar(project, jkt, 5).project.activities.find(a => a.id === ts).preds.map(p => p.lag)], [[[true, -3]], [2]],
+    'pushBar alone: the successor link of JKT takes the push back (TS lag 2 -> -3); the row push leaves it at 2');
+  const rip = rippleOf(E, project, cpm, alone, meta);
+  eq([rip.count, rip.moved.map(m => [m.label, m.from, m.start, m.delta]), rip.vessels], [1, [['PFAA JKT', 0, 5, 5]], [{ vessel: 'HLV', moved: 1, finish: 22, was: 22, delta: 0 }]],
+    'JKT +5 bar only: JKT 0 -> 5, TS stays at 12, Hook Up stays at 18, HLV finish 22 unchanged');
+  const pull = rippleOf(E, project, cpm, pushBar(project, ts, -2, true).project, meta);
+  eq([pull.moved.map(m => [m.label, m.from, m.start]), pull.vessels.map(v => v.finish)], [[['PFAA TS', 12, 10]], [22]], 'TS -2 bar only: TS 12 -> 10, Hook Up stays at 18 (its lag 0 -> 2)');
+  eq([pushBar(project, ts, -3, true).error, pushBar(project, jkt, 0, true).error], ['pull', 'days'], 'bar only keeps the refusals: a pull below lag 0, a 0-day push');
+
+  const ss = linkAfter(project, hkp, paint, 6, 'SS').project;
+  eq([ss.activities.find(a => a.id === paint).preds.filter(p => p.id === hkp), E.solveCPM(ss).ES[paint]], [[{ id: hkp, type: 'SS', lag: 6 }], 24], 'linkAfter with a type: Hook Up SS 6 -> paint, paint starts 18 + 6 = 24');
+  const fs2 = setLink(ss, hkp, paint, { type: 'FS', lag: 2 }).project;
+  eq([fs2.activities.find(a => a.id === paint).preds.filter(p => p.id === hkp), E.solveCPM(fs2).ES[paint]], [[{ id: hkp, type: 'FS', lag: 2 }], 24], 'setLink: SS 6 -> FS 2, paint starts at Hook Up finish 22 + 2 = 24');
+  const lag9 = setLink(fs2, hkp, paint, { lag: 9 }).project;
+  eq([lag9.activities.find(a => a.id === paint).preds.filter(p => p.id === hkp).map(p => [p.type, p.lag]), E.solveCPM(lag9).ES[paint]], [[['FS', 9]], 31], 'setLink: only the lag, the type stays FS; paint 22 + 9 = 31');
+  const gone = setLink(fs2, hkp, paint, null).project;
+  eq([gone.activities.find(a => a.id === paint).preds.some(p => p.id === hkp), E.solveCPM(gone).ES[paint]], [false, 23], 'setLink null removes the link; paint back to 23');
+  eq([setLink(project, hkp, paint, { lag: 1 }).error, setLink(ss, hkp, paint, { lag: 1.5 }).error, setLink(ss, hkp, paint, { type: 'XX' }).error, setLink(ss, 'nope', paint, null).error], ['missing', 'lag', 'type', 'missing'],
+    'setLink refuses: no such link, a fractional lag, an unknown type, an unknown bar');
+
+  const s1 = { heading: 'A', rows: [[1]] }, s2 = { heading: 'B', rows: [[2]] };
+  const e1 = addSections(undefined, 'F151', [s1]), e2 = addSections({ ...e1, other: 1 }, 'F151', [s2]), e3 = addSections(e2, 'F151', []);
+  eq([e1, e2, e3], [{ added: [{ key: 'F151', section: s1 }] }, { added: [{ key: 'F151', section: s2 }], other: 1 }, { added: [], other: 1 }], 'addSections: adds, replaces the earlier F151 entries, an empty list removes them, other keys stay');
+  const m = { title: 'T', sections: [{ heading: 'X' }] };
+  eq([withAdded(m, { ext: { F116: e2 } }).sections.map(s => s.heading), withAdded(m, { ext: {} }) === m, withAdded(null, { ext: { F116: e2 } })], [['X', 'B'], true, null], 'withAdded: the added sections after the model, none added = the same model');
+
+  const pushed = pushBar(project, jkt, 5).project, f0 = bookFacts(book), f1 = bookFacts(writeBook({ project: pushed, res: E.solveCPM(pushed), meta, raw: book, base: 'synthetic' }).bytes);
+  const side = (f) => ({ bars: f.bars, ntp: f.ntp.map(c => ({ sheet: c.sheet, ref: c.ref, label: c.label, value: c.v })) });
+  const secs = compareSections(revisionCompare({ base: side(f0), compare: side(f1) }), f1.fmt);
+  eq(secs.map(s => [s.heading, (s.kpis || []).map(k => k.value), s.cols, s.rows.slice(0, 2)]), [
+    ['Revision compare', [3, 0, 0, 0, 5], ['Change', 'Bar', 'Vessel', 'Dates', 'Delta (d)'], [['Moved', 'PFAA JKT', 'HLV', '2027-01-14 - 2027-01-23', '+5'], ['Moved', 'PFAA TS', 'HLV', '2027-01-26 - 2027-01-31', '+5']]],
+    ['Milestone deltas', [], ['Cell', 'Label', 'Before', 'Now', 'Delta (d)'], [['NTP!B2', '', '2027-01-09', '2027-01-14', '+5'], ['NTP!C2', '', '2027-01-30', '2027-02-04', '+5']]],
+  ], 'compareSections: counts, the moved bars with dates and delta, the NTP deltas as dates');
+
+  eq([...numberKinds('<cellXfs count="4"><xf numFmtId="0"/><xf numFmtId="14"/><xf numFmtId="2"/><xf numFmtId="49"/></cellXfs>')], [[1, 'date'], [2, 'number']], 'numberKinds: General and Text left out, 14 a date, 2 a number');
+  eq([shownValue(46396, 'date'), shownValue(46396, 'number'), shownValue(46396), shownValue(46396.5), shownValue(-3, 'number'), shownValue({ err: '#REF!' }), shownValue(null, 'date')],
+    ['2027-01-09', '46396', '2027-01-09', '46396.5', '-3', '#REF!', ''], 'shownValue: the format wins; General keeps the serial guess');
+  // the synthetic book with B2 styled as a date (the export's own last xf, numFmtId 15) and E2 as number format 1 (a new xf)
+  const p = unzipSync(new Uint8Array(book)), st = strFromU8(p['xl/styles.xml']), nX = +st.match(/<cellXfs count="(\d+)"/)[1];
+  p['xl/styles.xml'] = strToU8(st.replace(/<cellXfs count="\d+">/, `<cellXfs count="${nX + 1}">`).replace('</cellXfs>', '<xf numFmtId="1" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>'));
+  p['xl/worksheets/sheet2.xml'] = strToU8(strFromU8(p['xl/worksheets/sheet2.xml']).replace('<c r="B2">', `<c r="B2" s="${nX - 1}">`).replace('<c r="E2">', `<c r="E2" s="${nX}">`));
+  const styled = bookFacts(zipSync(p));
+  eq([styled.fmt.get('NTP!B2'), styled.fmt.get('NTP!E2'), styled.fmt.get('NTP!C2'), shownValue(46396, styled.fmt.get('NTP!E2'))], ['date', 'number', undefined, '46396'], 'bookFacts fmt: B2 a date, E2 a number, C2 General');
+  eq([stepKind(styled, 'NTP', { k: 'cell', ref: 'E2' }), stepKind(styled, 'NTP', { k: 'merge', ref: 'H9' }), stepKind(styled, 'NTP', { k: 'name', ref: "'REV'!$H$9" })], ['number', 'number', undefined],
+    'stepKind: a cell step reads the input sheet format, a merge step is a column number, a name step has none');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

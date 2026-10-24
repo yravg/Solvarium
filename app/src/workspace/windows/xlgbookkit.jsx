@@ -2,8 +2,7 @@
 // empty states (no linked book, a CSV import, an unsolved schedule), the view tabs that props.cmd picks, and the one save (F114 Save, F146 Save).
 import React from 'react';
 import { useAppRev, Btn, downloadBytes } from './c08kit.jsx';
-import { linkedBook, writeBook, bookFacts, writebackOf } from '../logic/xlgBook.js';
-import { serialToIso } from '../../io/xlsxGantt.js';
+import { linkedBook, writeBook, bookFacts, writebackOf, shownValue, signed } from '../logic/xlgBook.js';
 import { addStrings } from '../../i18n/index.js';
 import xlgbook from '../../i18n/ws/xlgbook.js';
 addStrings(xlgbook);
@@ -66,7 +65,15 @@ export function Tabs({ t, views, view, setView, testid }) {
   );
 }
 
-/** a cell value as shown: a date serial as yyyy-mm-dd, an error as its code */
-// shortcut: a whole number in 30000..80000 reads as a date serial (1982-2119), not the cell's number format; read the style (xlgView dateStyles) if a count that big shows as a date
-export const val = (v) => (v == null ? '' : typeof v === 'object' ? v.err : typeof v === 'number' && Number.isInteger(v) && v > 30000 && v < 80000 ? serialToIso(v) : String(v));
-export const signed = (n) => (n > 0 ? '+' + n : String(n));
+/** a cell value as shown (logic/xlgBook.js shownValue): kind = the cell's number format (bookFacts fmt, stepKind), none = General */
+export const val = shownValue;
+/** the F114 / F145 ripple mode: the vessel row (default) or the bar alone (xlgSync.pushBar alone) */
+export function RippleMode({ t, alone, setAlone, testid }) {
+  return (
+    <div role="radiogroup" aria-label={t('ws.xlgbook.mode')} style={{ display: 'inline-flex', border: '1px solid #CFC6B2', borderRadius: 6, overflow: 'hidden' }}>
+      {[false, true].map(a => <button key={String(a)} type="button" role="radio" aria-checked={alone === a} onClick={() => setAlone(a)} data-testid={testid + (a ? '-bar' : '-row')}
+        style={{ border: 0, padding: '2px 8px', font: 'inherit', fontSize: 11, cursor: 'pointer', background: alone === a ? '#2F5347' : '#FFF', color: alone === a ? '#FFF' : '#1F2A24' }}>{t(a ? 'ws.xlgbook.mode_bar' : 'ws.xlgbook.mode_row')}</button>)}
+    </div>
+  );
+}
+export { signed };

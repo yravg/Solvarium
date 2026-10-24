@@ -6,6 +6,7 @@
 import React from 'react';
 import { Btn, Kpi, downloadBytes } from './c08kit.jsx';
 import { useLinked, useFacts, gate, val, signed } from './xlgbookkit.jsx';
+import { stepKind } from '../logic/xlgBook.js';
 import { evalNtp, traceNtp } from '../../io/xlsxNtp.js';
 import { csvText } from '../../util/csv.js';
 
@@ -17,7 +18,7 @@ export default function F149Window({ api }) {
     const was = new Map(F.was.ntp.map(c => [c.sheet + '!' + c.ref, c.v])), label = new Map(F.now.ntp.map(c => [c.sheet + '!' + c.ref, c]));
     return F.now.inputs.flatMap(input => evalNtp(input).cells.map(c => {
       const k = input.sheet + '!' + c.ref, b = was.has(k) ? was.get(k) : null, info = label.get(k) || {};
-      return { key: k, sheet: input.sheet, ref: c.ref, label: info.label || '', f: info.f || '', was: b, now: c.value, how: c.how, delta: typeof b === 'number' && typeof c.value === 'number' ? c.value - b : null, input };
+      return { key: k, sheet: input.sheet, ref: c.ref, label: info.label || '', f: info.f || '', was: b, now: c.value, how: c.how, delta: typeof b === 'number' && typeof c.value === 'number' ? c.value - b : null, input, kind: F.now.fmt.get(k) };
     }));
   }, [F]);
   const g = gate(api, L, 'F149', true, F);
@@ -27,7 +28,7 @@ export default function F149Window({ api }) {
   const sel = rows.find(r => r.key === pick) || null, tr = sel ? traceNtp({ ...sel.input, ref: sel.ref }) : null;
   const exportCsv = () => {
     const head = ['sheet', 'cell', 'label', 'before', 'now', 'delta', 'how'];
-    const body = rows.map(r => [r.sheet, r.ref, r.label, val(r.was), val(r.now), r.delta, r.how]);
+    const body = rows.map(r => [r.sheet, r.ref, r.label, val(r.was, r.kind), val(r.now, r.kind), r.delta, r.how]);
     downloadBytes(api, (L.app.exportBase ? L.app.exportBase() : 'schedule') + '-ntp.csv', new TextEncoder().encode(csvText([head, ...body])), 'text/csv');
   };
   return (
@@ -50,8 +51,8 @@ export default function F149Window({ api }) {
             <tbody>{shown.map(r => (
               <tr key={r.key} className={pick === r.key ? 'c8-sel' : undefined} data-testid="f149-row" data-moved={r.delta ? '1' : '0'}>
                 <td><button type="button" onClick={() => setPick(r.key)} aria-pressed={pick === r.key} className="c4-mono" style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer', textDecoration: 'underline' }}>{r.sheet}!{r.ref}</button></td>
-                <td>{r.label}</td><td className="c4-mono">{val(r.was)}</td>
-                <td className="c4-mono" style={{ background: r.how === 'computed' ? '#E3EEE6' : undefined }}>{val(r.now)}</td>
+                <td>{r.label}</td><td className="c4-mono">{val(r.was, r.kind)}</td>
+                <td className="c4-mono" style={{ background: r.how === 'computed' ? '#E3EEE6' : undefined }}>{val(r.now, r.kind)}</td>
                 <td className={'n' + (r.delta > 0 ? ' c4-bad' : '')}>{r.delta ? signed(r.delta) : ''}</td>
                 <td>{t('ws.xlgbook.how_' + r.how)}</td>
               </tr>
@@ -63,9 +64,9 @@ export default function F149Window({ api }) {
             <h4>{t('ws.xlgbook.explain_title', { cell: sel.sheet + '!' + sel.ref })}</h4>
             <span className="c4-mono" style={{ wordBreak: 'break-all' }}>={sel.f}</span>
             <ol style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 2 }}>
-              {tr.steps.map((s, i) => <li key={i} data-testid="f149-step" style={{ marginLeft: s.depth * 12 }}>{t('ws.xlgbook.tk_' + s.k, { ref: s.ref || '-', f: s.f || '-', value: val(s.value) })}</li>)}
+              {tr.steps.map((s, i) => <li key={i} data-testid="f149-step" style={{ marginLeft: s.depth * 12 }}>{t('ws.xlgbook.tk_' + s.k, { ref: s.ref || '-', f: s.f || '-', value: val(s.value, stepKind(F.now, sel.sheet, s)) })}</li>)}
             </ol>
-            <b data-testid="f149-result">{t('ws.xlgbook.result_is', { value: val(tr.value) })}</b>
+            <b data-testid="f149-result">{t('ws.xlgbook.result_is', { value: val(tr.value, sel.kind) })}</b>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               <Btn onClick={() => api.open('F150', { cmd: 'precedents', cell: sel.key })} data-testid="f149-trace">{t('ws.xlgbook.trace_prec')}</Btn>
               <Btn onClick={() => api.open('F151', { cmd: 'compare' })} data-testid="f149-compare">{t('ws.xlgbook.open_compare')}</Btn>
