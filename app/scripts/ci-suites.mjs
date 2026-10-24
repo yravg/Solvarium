@@ -198,6 +198,7 @@ export const NOT_IN_CI = {
   'test:aud2-nav-ui': UI + '; audit v2 T-A1 / T-A2 / T-A3: no tab switches the project, a project link survives a fresh browser and a reload, one 404 screen',
   'test:whatsnew-ui': UI + '; what is new tour: start on the 1km road #5 demo, walk five updates, Esc closes, the unseen counter drops',
   'test:plg-engine-ui': UI + '; engine rules on the construction demo: Level menu rules, calc stamp, Compare rules (F179), extension checks on Validation',
+  'test:plg-devtools-ui': UI + '; G1 timed walk: Dev Tools Build with AI (scripted model), test kit, version, Store install, a colleague opens it (port 34171 default)',
   'test:plg-install-ui': UI + '; F171 Store: All nav, consent dialog, install, uninstall on the road demo (port 34111 default)',
   'test:props-windows-ui': UI + '; wave B: resource properties and a department on the Resource Gantt in the 1km road demo, the edit sticks and Undo reverts it',
   'test:back-ui': UI + '; W7 Back / Forward on Spider Demo 1km road #5 (Projects demos shelf)',
