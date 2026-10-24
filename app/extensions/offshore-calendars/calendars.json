@@ -1,0 +1,5 @@
+[
+  { "id": "off-7d", "name": "Offshore 7-day week", "week": [1, 1, 1, 1, 1, 1, 1] },
+  { "id": "off-14-14", "name": "Offshore 14 on / 14 off", "week": [1, 1, 1, 1, 1, 1, 1], "rotation": { "on": 14, "off": 14, "from": "2024-07-15" } },
+  { "id": "off-28-28", "name": "Offshore 28 on / 28 off", "week": [1, 1, 1, 1, 1, 1, 1], "rotation": { "on": 28, "off": 28, "from": "2024-07-15" } }
+]
