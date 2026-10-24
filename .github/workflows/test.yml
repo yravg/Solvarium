@@ -373,6 +373,8 @@ jobs:
       - run: npm run test:server-community
       # extensions P4 (PLG-040..041): org extension store, policy, kill list
       - run: npm run test:server-ext
+      # extensions P7 (PLG-060): public store, review queue, ratings, verified authors
+      - run: npm run test:plg-public-store
       - run: npm run test:sandbox
       - run: npm run test:security-ops
       - run: npm run test:inbound-alert
