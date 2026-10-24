@@ -3880,6 +3880,8 @@ export default {
   'auth.name': "Your name (optional)",
   'auth.sign_in': "Sign in",
   'auth.sign_out': "Sign out",
+  'auth.store': "Store",
+  'auth.dev_tools': "Dev Tools",
   'auth.cancel': "Cancel",
   'auth.close': "Close",
   'auth.account_menu': "Account and organisation",
