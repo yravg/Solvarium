@@ -335,6 +335,11 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
   `distance_table` = `tracks.js` `transitLeg` / `distanceTable` (XLG-234, F155-F158). `golden/xlg-vessels.json`
   (`app/scripts/golden-xlg-vessels.mjs`, synthetic PF-01.. codes only): 175 cases (hand-computed campaign, edges, 30 seeded synthetic
   campaigns per function, seed 5150; 9 refusals). All equal.
+- RS-XLG.26 (2026-10-24): module `std_reports` = `analysis/xlg/stdReports.js` (XLG-160..164: `reportSet`, `reprint`, `recordFinal`,
+  `changedSince`, `spreadOn`, `assetField`, `momHse`, `momCarry`, `dprNumber`, `nextDpr`, `onBoard`), run through `std_core::call`. 56 cases
+  added to `golden/xlg-std.json` (the synthetic stdDemo.js report set, spread, asset table, HSE, carry-over and equipment register, hand-made
+  edges, 12 seeded report rows on seed 1212). All equal. Not matched where the JS coerces: a text use or stock count (string concatenation),
+  key order inside an object value in `changedSince` (JSON.stringify is order-sensitive, the port compares values), a non-text date.
 - RS-XLG.17 (2026-10-21): module `dsv_health` = `analysis/xlg/bookHealth.js` (`readTemplate`, `bookHealth`, `fixOps`, `decide`,
   `reportSheet`; reuses `dsv_log::day_check`, `dsv_revisions` sheet names and `dsv_registers::merge_variants`). 25 cases in
   `golden/xlg-dsv.json` (1 refusal): `readTemplate` on the full synthetic book once, the other cases on a slim copy (Logbook cut to

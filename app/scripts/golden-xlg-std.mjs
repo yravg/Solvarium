@@ -1,4 +1,4 @@
-// RS-XLG golden cases of the report standard cores (analysis/xlg/stdCore.js, stdDsv.js, stdHlv.js, stdPlv.js, stdMomPob.js) for
+// RS-XLG golden cases of the report standard cores (analysis/xlg/stdCore.js, stdDsv.js, stdHlv.js, stdPlv.js, stdMomPob.js, stdReports.js) for
 // engine-rs/golden/xlg-std.json (gen-engine-golden.mjs). The synthetic boards 56-60 data of stdDemo.js, hand-made refusals and seeded
 // variants (seed 1212). Each case: { name, input, out | error }; the key is the function. Never client data.
 import * as C from '../src/analysis/xlg/stdCore.js';
@@ -6,6 +6,7 @@ import * as D from '../src/analysis/xlg/stdDsv.js';
 import * as H from '../src/analysis/xlg/stdHlv.js';
 import * as P from '../src/analysis/xlg/stdPlv.js';
 import * as M from '../src/analysis/xlg/stdMomPob.js';
+import * as R from '../src/analysis/xlg/stdReports.js';
 import * as X from '../src/analysis/xlg/stdDemo.js';
 
 function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -82,5 +83,19 @@ export function xlgStdGolden() {
     newBook: list((i) => M.newBook(i.project, i.existing), [{ project: X.NEW_BOOK }, { project: X.NEW_BOOK, existing: ['P2-DSV_Petrel_POB_270301_R0.xlsx'] }, { project: { ...X.NEW_BOOK, prj: 'p 2' } },
       { project: { ...X.NEW_BOOK, tz: 'UTC+7' } }, { project: { ...X.NEW_BOOK, tz: '-15:00' } }, { project: { ...X.NEW_BOOK, cutoff: '25:00' } }, { project: { ...X.NEW_BOOK, first: '2027-02-30' } },
       { project: { ...X.NEW_BOOK, vessels: [{ name: 'Tug Alpha', profile: 'DSV air' }, { name: 'DSV Petrel', profile: 'DSV sat' }] } }, { project: { prj: 'P9', tz: '+05:45', cutoff: '00:00', first: '2026-01-01' } }]),
+    reportSet: list(R.reportSet, [X.REPORT_SET, [...X.REPORT_SET.filter(x => x.no !== 'DPR-0040'), { ...X.REPORT_SET[0] }, { vessel: 'HLV Aurora', campaign: 'C1', no: 'DPR 41', revs: [] }, { vessel: 'HLV Aurora', campaign: 'C1' }],
+      [{ vessel: 'DSV Petrel', campaign: 'C2', no: 'MOM-0003' }, { vessel: 'DSV Petrel', campaign: 'C2', no: 'MOM-0001', revs: [{ final: 'a.pdf' }] }, { vessel: 'AHT Tern', campaign: 'C1', no: 'DPR-0001', revs: [{ final: '' }] }, { no: 'DPR-0009' }], [],
+      Array.from({ length: 12 }, () => ({ vessel: pick(['DSV Petrel', 'HLV Aurora']), campaign: pick(['C1', 'C2']), no: pick(['DPR', 'MOM', 'DPR']) + '-' + String(int(1, 9)).padStart(4, '0'), revs: r() < 0.3 ? [] : [{ rev: 0, final: r() < 0.5 ? 'x.pdf' : null }] }))]),
+    reprint: list((i) => R.reprint(i.rev, i.now), [{ rev: X.REPORT_SET[3].revs[1], now: '2026-02-01 09:00' }, { rev: { rev: 0 }, now: '2026-02-01 09:00' }, { rev: { rev: 1, issuedAt: '', printedAt: 'old' }, now: 'n' }, { rev: { rev: 2 } }]),
+    recordFinal: list((i) => R.recordFinal(i.rev, i.file), [{ rev: { rev: 1, signed: false }, file: 'a.pdf' }, { rev: { rev: 1, signed: true }, file: 'a.xlsx' }, { rev: { rev: 1, signed: true, final: null }, file: 'A.PDF' }, { rev: { rev: 1, signed: true } }, { rev: {}, file: 'a.pdf' }]),
+    changedSince: list((i) => R.changedSince(i.today, i.yesterday), [{ today: { a: 1, b: [1, 2], c: 'x' }, yesterday: { a: 1, b: [1, 3], d: 0 } }, { today: {}, yesterday: {} }, { today: { z: null, y: { p: 1 }, B: 2 }, yesterday: { y: { p: 1 }, a: null } }]),
+    spreadOn: list((i) => R.spreadOn(i.moves, i.date), [{ moves: X.SPREAD, date: '2026-02-02' }, { moves: X.SPREAD, date: '2026-01-31' }, { moves: X.SPREAD, date: '2026-02-21' }, { moves: X.SPREAD }, { moves: [{ name: 'X', onHire: '' }, { onHire: '2026-01-01', offHire: '2026-01-01', role: '', eta: '' }], date: '2026-01-01' }]),
+    assetField: list((i) => R.assetField(i.tag, i.table), [{ tag: 'PB-04-xx', table: X.ASSET_TABLE }, { tag: 'PB-07-01', table: X.ASSET_TABLE }, { tag: 'Q', table: X.ASSET_TABLE }, { tag: ' sl-03 ', table: X.ASSET_TABLE }, { table: X.ASSET_TABLE }, { tag: 'PB-05', table: [{ prefix: '' }, { prefix: 'pb-05', field: 'b' }, { prefix: ' PB-0 ', field: 'a' }] }, { tag: 'A', table: [] }]),
+    momHse: list((i) => R.momHse(i.prev, i.opts), [{ prev: X.PREV_HSE }, { prev: {} }, { prev: { sorc: { act: 1 }, manhours: { in500: 300 } } }, { prev: { sorc: { act: 2, safe: 1 }, manhours: { out500: 1000 }, ptw: [{ state: 'open' }, {}, { state: 'open' }] }, opts: { target: 500 } }, { prev: X.PREV_HSE, opts: {} }]),
+    momCarry: list(R.momCarry, [X.MOM_CARRY, { permits: { open: 1, closed: 2 } }, {}, { permits: { open: 3, new: 0, closed: 3 }, spread: [{ vessel: 'V', mgo: { rob: 10, perDay: 3 }, fw: { perDay: 0 }, food: { rob: 5, perDay: -1 } }], stock: [{ item: 'I', used: [] }, { item: 'J', stock: 2, used: [5] }] }]),
+    dprNumber: list(R.dprNumber, [{ prj: 'P1', vessel: 'DSV Petrel', day: 114, cutoff: '2026-02-15' }, { prj: 'P2', vessel: ' HLV  Aurora ', day: 7, cutoff: '2027-03-01', rev: 2, ext: 'pdf' }, { prj: 'P1', vessel: 'DSV Petrel', day: 12345, cutoff: '2026-02-15' }]),
+    nextDpr: list((i) => R.nextDpr(i.existing, i.no), [{ existing: X.PETREL_DPRS, no: 'DPR-0115' }, { existing: X.PETREL_DPRS, no: 'DPR-0113' }, { existing: X.PETREL_DPRS, no: 'DPR-0114' }, { existing: [], no: 'DPR-0001' }, { existing: X.PETREL_DPRS, no: 'MOM-0114' },
+      { existing: X.PETREL_DPRS, no: 'DPR-0100' }, { existing: ['DPR-0001', 'junk', 'DPR-0004'], no: 'DPR-0006' }, { no: 'DPR-0002' }, { existing: X.PETREL_DPRS }]),
+    onBoard: list((i) => R.onBoard(i.register, i.date), [{ register: X.EQUIPMENT, date: '2026-02-14' }, { register: X.EQUIPMENT, date: '2026-02-12' }, { register: X.EQUIPMENT, date: '2026-02-11' }, { register: X.EQUIPMENT, date: '2026-02-15' }, { register: X.EQUIPMENT }, { register: [{ tag: 'T', arrive: '' }] }]),
   };
 }
