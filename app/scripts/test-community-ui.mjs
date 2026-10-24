@@ -140,6 +140,20 @@ async function boot({ server, width = 1500, height = 1000 }) {
   await pg.waitForFunction(() => /look-ahead/i.test((document.querySelector('[data-testid="cm-post-title"]') || {}).textContent || ''));
   ok(true, 'a listing opens its thread (the Discussion tab)');
 
+  console.log('pass 1: Ask the community (COM-004)');
+  await open('F10');
+  await pg.waitForSelector(sel('ask-calc'), { timeout: 30000 });
+  await pg.locator(sel('ask-calc')).evaluate(el => el.click()); // F10 may sit under the floating community windows
+  await pg.waitForFunction(() => /calc log/.test((document.querySelector('[data-testid="cm-from"]') || {}).textContent || ''), null, { timeout: 15000 });
+  ok((await pg.inputValue(sel('cm-channel'))) === 'cpm-qa' && /^Calc log/.test(await pg.inputValue(sel('cm-title-in'))) && (await pg.getAttribute(sel('cm-pack-on'), 'aria-checked')) === 'true',
+    'from the calc log: CPM Q&A, a calc-log title, the pack on');
+  ok(/Opened from the calc log/.test(await text('cm-lead')), 'the lead names where it was opened from');
+  await pg.evaluate(() => window.__wsApp.setState({ tab: 'valid' }));
+  await pg.waitForSelector(sel('ask-dcma'), { timeout: 30000 });
+  await pg.locator(sel('ask-dcma')).evaluate(el => el.click());
+  await pg.waitForFunction(() => /health check/.test((document.querySelector('[data-testid="cm-title-in"]') || {}).value || ''), null, { timeout: 15000 });
+  ok(/DCMA result/.test(await text('cm-from')), 'from the DCMA result: the composer opens with the health check question');
+
   console.log('pass 1: moderation');
   await pg.evaluate(() => { window.__wsApp.wsRole = () => 'admin'; }); // F177 is admin only (the fake server says the reader is an admin)
   await open('F177');

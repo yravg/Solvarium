@@ -2,13 +2,14 @@
 // sandboxed srcdoc frame: opaque origin, CSP with no network (PRD 6.3). The bridge (sol.*) arrives with PLG-020.
 import React from 'react';
 import { recordOf, frameDoc, frameGuard, FRAME_SANDBOX } from '../../plugins/runtime.js';
+import AskButton from '../../community/AskButton.jsx';
 
 export default function XFrameWindow({ api, win }) {
   const f = api.app.wsFeature ? api.app.wsFeature(win.id) : null, ext = f && f.ext, rec = ext ? recordOf(ext.key) : null;
   const doc = rec ? frameDoc(rec, ext.entry) : null;
   const [dead, setDead] = React.useState(false);
   const onLoad = React.useMemo(() => frameGuard(() => setDead(true)), [doc]);
-  if (dead) return <div className="ws-failed" role="alert"><b>{api.t('ws.plg.frame_left')}</b></div>;
+  if (dead) return <div className="ws-failed" role="alert"><b>{api.t('ws.plg.frame_left')}</b> <AskButton from="extension" info={{ key: ext ? ext.key : win.id, message: api.t('ws.plg.frame_left') }} /></div>;
   if (!doc) return <div className="ws-failed" role="alert"><b>{api.t('ws.plg.frame_missing')}</b></div>;
   return (
     <iframe title={api.t('ws.plg.frame_title', { name: f.name })} sandbox={FRAME_SANDBOX} srcDoc={doc} onLoad={onLoad} referrerPolicy="no-referrer"
