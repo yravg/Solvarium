@@ -3,7 +3,7 @@
 // sol SDK in place of ctx. Every sol call comes back to this page as a message and passes the scope guard (plugins/guard.js) before the
 // host (plugins/host.js), so a command can read and propose; it commits only with schedule:write, through api.commit (one undo step).
 //
-//   const run = runJsCommand(app, record, 'tag', { by, budgetMs, spawn, audit, args })
+//   const run = runJsCommand(app, record, 'tag', { by, budgetMs, spawn, audit, args, onCall })   // onCall(msg, answer): every sol call (the test kit's transcript)
 //   run.cancel();  const out = await run.promise   // { ok, status: 'done'|'budget'|'cancelled'|'error', result, error, elapsedMs, calls }
 //   runJsCommandInApp(api, record, cmd)           // the palette action: runs, toasts a failure; a proposal shows as the agent's card
 import { runSkill } from '../workspace/logic/skillSandbox.js';
@@ -24,7 +24,7 @@ export function runJsCommand(app, record, cmdId, o = {}) {
   const host = o.host || createHost(app, record, { args: o.args || {}, confirm: o.confirm, prompt: o.prompt });
   const guard = guardHost(host, record, { app, by: o.by || 'planner', audit: o.audit, now: o.now });
   const calls = [];
-  const onSol = async (msg) => { const a = await guard.call(msg); calls.push({ method: msg && msg.method, ok: a.ok, code: a.ok ? null : a.error.code }); return a; };
+  const onSol = async (msg) => { const a = await guard.call(msg); calls.push({ method: msg && msg.method, ok: a.ok, code: a.ok ? null : a.error.code }); if (o.onCall) o.onCall(msg, a); return a; };
   const init = { key: m.key, version: m.version, scopes: [...(m.scopes || [])], context: host.methods['context.get']() };
   const run = runSkill({ code, sol: init, budgetMs: o.budgetMs || JS_BUDGET_MS }, { onSol }, { spawn: o.spawn, graceMs: o.graceMs });
   return { promise: run.promise.then(r => ({ ok: r.ok, status: r.status, result: r.result, error: r.error, elapsedMs: r.elapsedMs, calls })), cancel: run.cancel };

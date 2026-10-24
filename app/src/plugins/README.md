@@ -44,3 +44,5 @@ A runtime is a way to run extension code (PRD 6.3: frame, worker, later WASM).
 are in the fast gate (`scripts/ci-suites.mjs`) and in `.github/workflows/test.yml`.
 
 `npm run test:plg-bridge`, `test:plg-guard`, `test:plg-jscmd` (fast gate) and `test:plg-sandbox` (Playwright Chromium, e2e job) cover the frame bridge, the guard and JS commands.
+
+Test kit (PLG-024): `node scripts/solvarium-ext.mjs test <folder | file.solx>` runs every command on the construction demo and the 1km road #5 demo through the real guard and host on a stub app, twice, and fails when the two hashes differ. Samples in `scripts/plg-fixtures/`; `npm run test:plg-testkit` (fast gate).
