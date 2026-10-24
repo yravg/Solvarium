@@ -249,7 +249,9 @@ function activityLines(project, chips, cpm, cap = 150) {
  * knowledge network + lessons + template hint + agent pack. `brain` is the
  * App's buildBrain output (may be null), `cpm` a solved schedule (optional).
  */
-export function buildGrounding({ project, message, projectCode = '', brain = null, lessons = [], memory = [], trainVersion = '', cpm = null }) {
+// PLG-052: the agent tools of the started extensions (boot.js app._xTools), one line each; the chat runs one when the wording names it
+const xToolLines = (x) => (x && x.size ? [...x.values()].flatMap(r => (r.manifest.agentTools || []).map(t => `${t.id} (${t.tier}, ${r.manifest.name}): ${t.description || t.command}`)).join('\n') : '');
+export function buildGrounding({ project, message, projectCode = '', brain = null, lessons = [], memory = [], trainVersion = '', cpm = null, xTools = null }) {
   const chips = collectChips(project, message);
   const summary = buildProjectSummary(project).text;
   const cls = classifyQuery(message);
@@ -279,6 +281,7 @@ export function buildGrounding({ project, message, projectCode = '', brain = nul
     + block('KNOWLEDGE NETWORK', netLines.join('\n'))
     + block('EARLIER ON THIS SCOPE', lessons.slice(-add.maxLessons).map(l => `${new Date(l.when).toISOString().slice(0, 10)} · ${l.project} · ${l.request} → ${l.impact}`).join('\n'))
     + block('EARLIER ON SIMILAR PROJECTS', memory.slice(0, 3).join('\n'))
+    + block('EXTENSION TOOLS', xToolLines(xTools)) // PLG-052: empty (no block) without an installed extension that offers tools
     + block('TEMPLATE HINT', cls.templateId !== 'understanding-request' ? `${cls.templateId} — ${cls.template ? cls.template.description : ''}` : ''),
   ].filter(s => s != null).join('\n').trim();
   return { system, chips, template: cls.templateId, lessons };

@@ -1343,6 +1343,15 @@ export const CATALOG = [
   "cluster": "plg"
  },
  {
+  "id": "F173",
+  "name": "Agents and MCP: connections of outside agents, Allow in this tab, extension agent tools",
+  "short": "Agents and MCP",
+  "category": "automation",
+  "tier": 3,
+  "stories": 2,
+  "cluster": "plg"
+ },
+ {
   "id": "F172",
   "name": "Extensions policy: what extensions may run and use, kill list and extension audit",
   "short": "Extensions policy",

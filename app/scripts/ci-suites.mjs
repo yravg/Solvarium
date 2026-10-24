@@ -137,6 +137,7 @@ export const FAST = [
   'test:plg-devtools', // PLG-023 Dev Tools: working copies, tree, editor modes / completion / lint, frame inlining, test kit on the sandbox, Create version, AI context
   'test:plg-buildai', // PLG-050 Build with AI: scripted provider, Jev decision first, candidate checked + scanned + test kit, one repair round, unsafe answers refused
   'test:plg-store', // F171 Store: listings from catalogue + company store + installed, navs, 13 categories, search, works-with, sorts, updates, window wiring, en + id
+  'test:mcp', // PLG-051 / PLG-052 MCP: tools from the schema, no write tool, read-only T0, relay tokens + revoke + tab, headless org MCP with audit, extension agent tools
   'test:community-model', // COM-002/004/006 community model, client against server/community.mjs on SQLite, offline copy, drafts, repro pack cards, Ask drafts, installable posts
 ];
 
@@ -194,6 +195,7 @@ export const NOT_IN_CI = {
   'test:whatsnew-ui': UI + '; what is new tour: start on the 1km road #5 demo, walk five updates, Esc closes, the unseen counter drops',
   'test:plg-engine-ui': UI + '; engine rules on the construction demo: Level menu rules, calc stamp, Compare rules (F179), extension checks on Validation',
   'test:plg-devtools-ui': UI + '; G1 timed walk: Dev Tools Build with AI (scripted model), test kit, version, Store install, a colleague opens it (port 34171 default)',
+  'test:mcp-ui': UI + '; F173 connection, Allow in this tab, an outside agent reads and proposes over /mcp, an extension agent tool in chat and MCP, Revoke (port 34171 default)',
   'test:plg-install-ui': UI + '; F171 Store: All nav, consent dialog, install, uninstall on the road demo (port 34111 default)',
   'test:props-windows-ui': UI + '; wave B: resource properties and a department on the Resource Gantt in the 1km road demo, the edit sticks and Undo reverts it',
   'test:back-ui': UI + '; W7 Back / Forward on Spider Demo 1km road #5 (Projects demos shelf)',

@@ -3882,6 +3882,7 @@ export default {
   'auth.sign_out': "Keluar",
   'auth.store': "Toko",
   'auth.dev_tools': "Alat Pengembang",
+  'auth.agents_mcp': "Agen dan MCP",
   'auth.cancel': "Batal",
   'auth.close': "Tutup",
   'auth.account_menu': "Akun dan organisasi",

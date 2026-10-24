@@ -80,6 +80,7 @@ export const ROUTES = [
   R('GET', '/api/ai/usage', 'model usage', 'session', 'viewer', 'ai'),
   R('POST', '/api/ai/chat', 'chat with the agent', 'session', 'viewer', 'ai'),
   R('POST', '/api/orgs/:org/scripts/run', 'run a script headless (the same session as the command line)', 'session or token', 'viewer', 'scripts', [200, 400, 401, 402, 403, 404, 413]),
+  R('POST', '/api/orgs/:org/mcp', 'MCP (JSON-RPC) for an outside agent on a saved version (?version=<id>): sol.* reads and propose, no write; a viewer token is read-only (PLG-051)', 'session or token', 'viewer', 'scripts', [200, 400, 401, 403, 404]),
   R('POST', '/api/orgs/:org/engine/run', 'run the engine (CPM or levelling) on a posted project; nothing is stored', 'session', 'viewer', 'scripts', [200, 400, 401, 404, 413]),
   R('POST', '/api/orgs/:org/spider/run', 'run one Spider engine op (cpm, rsc, drag, floats, level ...); rsc-drag and optimise need an owner or editor', 'session', 'viewer', 'spider', [200, 400, 401, 403, 404]),
   R('GET', '/api/orgs/:org/spider/instances', 'the open Spider instances of the organisation', 'session', 'viewer', 'spider'),

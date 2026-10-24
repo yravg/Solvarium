@@ -12,6 +12,8 @@
 /app/storage-targets.local.json.tmp
 /app/web-viewer.local.json
 /app/web-viewer.local.json.tmp
+/app/mcp.local.json
+/app/mcp.local.json.tmp
 
 # Ad-hoc screenshots from UI sessions.
 /app/*.png

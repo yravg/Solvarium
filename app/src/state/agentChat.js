@@ -96,6 +96,7 @@ export const agentChatActions = {
         const w = await import('../workspace/logic/chatWire.js').then(m => gate('scenarios') || m.chatWire(this, msg), () => null); // a refused gate throws past the load-failure handler
         if (w) { await this.agentReply(w); return; }
       }
+      if (this._xTools && this._xTools.size) { const x = await import('../plugins/agentTools.js').then(m => m.agentExtTurn(this, msg, { by })); if (x) { await this.agentReply(x); return; } } // PLG-052 extension agent tools
       const q = Agent.matchQuery(p, msg, { lastDiagnoseId: this.state.agent.lastDiagnoseId });
       if (q) this._agentTurn.queryType = q.type;
       if (q && q.type !== 'count' && q.type !== 'fix_housekeeping') {
@@ -154,7 +155,7 @@ export const agentChatActions = {
         try {
           const tag = this.agentProjectTag();
           const lessons = this.lessons ? this.lessons.forNodes(chipNodeIds(tag.project, Agent.collectChips(p, msg))).slice(-5) : [];
-          const grounding = buildGrounding({ project: p, message: msg, projectCode: tag.project, brain: this._brain, lessons, memory: (this._agentTurn.mem || []).map(memoryLine), trainVersion: LIVE_TRAIN_VERSION, cpm: this.agentCpm() });
+          const grounding = buildGrounding({ project: p, message: msg, projectCode: tag.project, brain: this._brain, lessons, memory: (this._agentTurn.mem || []).map(memoryLine), trainVersion: LIVE_TRAIN_VERSION, cpm: this.agentCpm(), xTools: this._xTools });
           // NFR-007: the text shows while the model writes it (at most one paint per 60 ms); JSON meant for the rules is not shown
           let said = '', due = 0;
           const onDelta = (t) => {

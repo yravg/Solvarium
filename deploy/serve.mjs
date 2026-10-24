@@ -156,6 +156,9 @@ export async function createApp(opts = {}) {
   const plannerAllowed = (req) => modelSetupWriteAllowed({ method: 'POST', headers: req.headers, socket: req.socket });
   const targetsApi = storageTargetsMiddleware(dataDir ? path.join(dataDir, 'storage-targets.local.json') : undefined, {}, plannerAllowed);
   const viewerApi = webViewerMiddleware(dataDir ? path.join(dataDir, 'web-viewer.local.json') : undefined, plannerAllowed);
+  // PLG-051: /mcp answers a connection token; the connections and the tab relay (/api/mcp/) are planner endpoints like the model setup
+  const mcpMod = opts.modules && !opts.modules['mcpserver.mjs'] ? null : await imp('mcpserver.mjs'); // the desktop sidecar does not bundle it yet: off there
+  const mcpApi = mcpMod && mcpMod.mcpMiddleware(dataDir ? { file: path.join(dataDir, 'mcp.local.json') } : {});
 
   // The folder library lists server-side files. It is only mounted when a folder was handed over explicitly.
   let libraryApi = null;
@@ -228,6 +231,11 @@ export async function createApp(opts = {}) {
       if (opts.desktopApi && pathname.startsWith('/api/desktop/')) return Promise.resolve(opts.desktopApi(req, res, pathname)).catch(fail); // RS-DESK.3 updater
       if (pathname.startsWith('/api/storage-targets')) return Promise.resolve(targetsApi(req, res, notFound)).catch(fail);
       if (pathname.startsWith('/api/web-viewer') || pathname.startsWith('/view/')) return Promise.resolve(viewerApi(req, res, notFound)).catch(fail);
+      if (pathname === '/mcp' || pathname.startsWith('/api/mcp/')) {
+        if (!mcpApi) return sendJson(res, 404, { error: 'MCP is off on this server' });
+        if (pathname !== '/mcp' && !plannerAllowed(req)) return sendJson(res, 403, { error: 'The agent connections need the admin token (SCHEDMATE_ADMIN_TOKEN) or the password at the front door (AUTH_MODE=on).' });
+        return Promise.resolve(mcpApi(req, res, notFound)).catch(fail);
+      }
       if (pathname.startsWith('/api/')) {
         if ((pathname.startsWith('/api/model-setup') || pathname === '/api/llm/chat') && !modelSetupWriteAllowed(req)) {
           return sendJson(res, 403, { error: 'Changing the model setup needs the admin token (SCHEDMATE_ADMIN_TOKEN) or the password at the front door (AUTH_MODE=on).' });
