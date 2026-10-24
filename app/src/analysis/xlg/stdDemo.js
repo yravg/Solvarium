@@ -213,3 +213,27 @@ export const OLD_DPR_SHEETS = [
 export const NEW_BOOK = { prj: 'P2', name: 'Offshore Package 2', operator: 'Operator B', contractor: 'Contractor A', tz: '+07:00', cutoff: '06:00', first: '2027-03-01',
   vessels: [{ name: 'HLV Aurora', profile: 'HLV' }, { name: 'DSV Petrel', profile: 'DSV air' }, { name: 'PLB Kestrel', profile: 'PLV' },
     { name: 'CSV Meridian', profile: null }, { name: 'AHT Tern', profile: null }] };
+// XLG-160..164 (stdReports.js): the HLV Aurora report set of campaign C1, the spread and asset table, the previous day's HSE, the MOM
+// carry-over and the DSV Petrel equipment-on-board register
+export const REPORT_SET = Array.from({ length: 8 }, (_, i) => {
+  const no = 'DPR-00' + (35 + i), at = '2026-01-' + (20 + i) + ' 11:40', rev = (k, final) => ({ rev: k, issuedAt: at, final });
+  return { vessel: 'HLV Aurora', campaign: 'C1', no, revs: no === 'DPR-0038' ? [rev(0, null), rev(1, null)] : [rev(0, 'P1-HLV_Aurora_' + no + '_260' + (120 + i) + '_R0.pdf')] };
+});
+export const SPREAD = [
+  { name: 'AHT Tern', role: 'Anchor handling', onHire: '2026-02-02', offHire: null, status: 'Mobilising', eta: '06:00' },
+  { name: 'CSV Meridian', role: 'Construction support', onHire: '2026-01-10', offHire: '2026-02-20', status: 'In field', eta: null },
+  { name: 'HELI-1', role: 'Crew change helicopter', onHire: '2026-01-05', offHire: '2026-01-31', status: 'Off hire', eta: null },
+];
+export const ASSET_TABLE = [{ prefix: 'PB-04', field: 'PFBB' }, { prefix: 'PB-05', field: 'PFCC' }, { prefix: 'PB-0', field: 'PF field' }, { prefix: 'SL-', field: 'Sealine' }];
+export const PREV_HSE = { sorc: { act: 9, condition: 14, safe: 7 }, manhours: { in500: 8664, out500: 456 },
+  ptw: [{ owner: 'Contractor A', type: 'hot', state: 'open' }, { owner: 'Contractor A', type: 'cold', state: 'open' }, { owner: 'Operator B', type: 'lifting', state: 'closed' }] };
+export const MOM_CARRY = { permits: { open: 12, new: 4, closed: 5, handback: 2 },
+  spread: [{ vessel: 'DSV Petrel', mgo: { rob: 412, perDay: 18.5 }, fw: { rob: 260, perDay: 22 }, food: { rob: 21, perDay: 1 } }, { vessel: 'AHT Tern', mgo: { rob: 180, perDay: 0 }, fw: null, food: { rob: 9, perDay: 1 } }],
+  stock: [{ item: 'Ring gasket R70', stock: 40, used: [4, 2, 6] }, { item: 'Anode 50 kg', stock: 12, used: [0, 3] }] };
+export const EQUIPMENT = [
+  { tag: 'ROV-1', name: 'Work-class ROV and TMS', arrive: '2026-02-01', depart: null },
+  { tag: 'ROV-2', name: 'Observation ROV', arrive: '2026-02-01', depart: null },
+  { tag: 'SAT-CH', name: 'Saturation chamber', arrive: '2026-01-20', depart: '2026-02-12' },
+  { tag: 'LARS-2', name: 'Air diving LARS', arrive: '2026-02-15', depart: null },
+];
+export const PETREL_DPRS = ['DPR-0110', 'DPR-0111', 'DPR-0112', 'DPR-0113'];

@@ -1,11 +1,12 @@
 // What the Report standards window (F134, XLG-140..158) shows: the standard applied to the synthetic sample DPRs of boards 56-60
-// (stdDemo.js), one call per tab. Pure; every number comes from the cores, nothing is typed here.
+// (stdDemo.js), one call per tab (reports and the MOM HSE / carry-over blocks: stdReports.js). Pure; every number comes from the cores, nothing is typed here.
 import * as C from './stdCore.js';
 import * as D from './stdDsv.js';
 import * as H from './stdHlv.js';
 import * as P from './stdPlv.js';
 import * as M from './stdMomPob.js';
 import * as X from './stdDemo.js';
+import * as R from './stdReports.js';
 
 export const SAMPLES = { DSV: X.DSV_DPR, HLV: X.HLV_DPR, PLV: X.PLV_DPR };
 
@@ -47,5 +48,14 @@ export function momView() {
   const m = M.mom(M.momNo(X.DSV_DPR.header.no), X.MOM_REGISTER, X.MOM_CHANGES), values = M.momItems(X.DSV_DPR);
   return { no: m.no, items: m.items.map((it, i) => ({ ...it, value: values[i].value })), actions: m.actions, refused: m.refused,
     columns: M.POB_COLUMNS, never: M.NEVER_COLUMNS, templates: M.templateCheck(X.POB_TEMPLATES), pob: M.readPob(X.OLD_DPR_SHEETS, X.PLV_DPR.header.cutoff),
-    snapshot: M.snapshotChecks(X.POB_ROSTER, { date: X.DSV_DPR.header.cutoff, capacity: 80 }) };
+    snapshot: M.snapshotChecks(X.POB_ROSTER, { date: X.DSV_DPR.header.cutoff, capacity: 80 }), hse: R.momHse(X.PREV_HSE), carry: R.momCarry(X.MOM_CARRY) };
+}
+
+/** reports tab (XLG-160, 161, 164): the HLV Aurora report set, a reprint, the spread on 02 Feb, PLANT tags, DPR numbering and equipment on board 14 Feb */
+export function reportsView() {
+  const dpr38 = X.REPORT_SET.find(r => r.no === 'DPR-0038');
+  return { set: R.reportSet(X.REPORT_SET), reprint: R.reprint(dpr38.revs[1], '2026-02-01 09:00'), spread: R.spreadOn(X.SPREAD, '2026-02-02'),
+    assets: ['PB-04-xx', 'PB-05-12', 'PB-07-01', 'SL-03-A', 'X-1'].map(tag => ({ tag, field: R.assetField(tag, X.ASSET_TABLE) })),
+    number: R.dprNumber({ prj: 'P1', vessel: 'DSV Petrel', day: 114, cutoff: '2026-02-15' }), dprs: X.PETREL_DPRS,
+    onBoard: R.onBoard(X.EQUIPMENT, '2026-02-14'), equipment: X.EQUIPMENT };
 }

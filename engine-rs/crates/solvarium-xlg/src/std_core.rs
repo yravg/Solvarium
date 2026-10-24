@@ -8,7 +8,7 @@
 
 use serde_json::{Map, Value, json};
 
-use crate::{std_dsv, std_hlv, std_mom, std_plv};
+use crate::{std_dsv, std_hlv, std_mom, std_plv, std_reports as rp};
 
 // ---- JS value helpers -------------------------------------------------------------------------------------------------
 
@@ -976,6 +976,17 @@ pub fn call(name: &str, i: &Value) -> Result<Value, String> {
         "templateCheck" => std_mom::template_check(i),
         "snapshotChecks" => std_mom::snapshot_checks(g("roster"), g("opts")),
         "newBook" => std_mom::new_book(g("project"), i.get("existing")),
+        "reportSet" => rp::report_set(i),
+        "reprint" => rp::reprint(g("rev"), i.get("now")),
+        "recordFinal" => rp::record_final(g("rev"), i.get("file")),
+        "changedSince" => rp::changed_since(g("today"), g("yesterday")),
+        "spreadOn" => rp::spread_on(g("moves"), i.get("date")),
+        "assetField" => rp::asset_field(i.get("tag"), g("table")),
+        "momHse" => rp::mom_hse(g("prev"), i.get("opts")),
+        "momCarry" => rp::mom_carry(i),
+        "dprNumber" => rp::dpr_number(i),
+        "nextDpr" => rp::next_dpr(g("existing"), i.get("no")),
+        "onBoard" => rp::on_board(g("register"), i.get("date")),
         _ => return Err(format!("unknown function {name}")),
     })
 }

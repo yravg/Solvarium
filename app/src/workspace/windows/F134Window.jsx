@@ -1,16 +1,18 @@
 // F134 Report standards (XLG-140..158; boards 56-60): the Solvarium report standard v1.0 applied to synthetic sample DPRs, one tab per part
-// (DPR core, DSV, HLV, PLV, MOM and POB), plus the file-name check and the revision / sign-off flow, kept with the project (api.setExt).
+// (DPR core, DSV, HLV, PLV, MOM and POB, report numbers and spread XLG-160..164), plus the file-name check and the revision / sign-off flow,
+// kept with the project (api.setExt).
 import React from 'react';
 import { useAppRev } from './c08kit.jsx';
 import { ROOT, muted, Table, Btn, Err, Note } from './fieldkit.jsx';
 import { addStrings } from '../../i18n/index.js';
 import xlgstd from '../../i18n/ws/xlgstd.js';
 import { canEdit, issue, parseFileName, ROLES, SECTIONS, sign } from '../../analysis/xlg/stdCore.js';
-import { coreView, dsvView, hlvView, plvView, momView, SAMPLES } from '../../analysis/xlg/stdView.js';
+import { coreView, dsvView, hlvView, plvView, momView, reportsView, SAMPLES } from '../../analysis/xlg/stdView.js';
+import { nextDpr } from '../../analysis/xlg/stdReports.js';
 import { useHostView } from '../logic/hostView.js';
 addStrings(xlgstd);
 
-const TABS = ['core', 'dsv', 'hlv', 'plv', 'mom', 'files'];
+const TABS = ['core', 'dsv', 'hlv', 'plv', 'mom', 'reports', 'files'];
 const box = { display: 'grid', gap: 8, alignContent: 'start', overflow: 'auto', minHeight: 0 };
 const yn = (t, v) => t(v ? 'ws.xlgstd.yes' : 'ws.xlgstd.no');
 
@@ -132,6 +134,32 @@ function Mom({ t }) {
       <span style={{ fontSize: 12 }} data-testid="f134-pob-read">{t('ws.xlgstd.pob_read', { read: v.pob.read.join(', ') || '-', skipped: v.pob.skipped.map(s => s.sheet).join(', ') || '-' })}</span>
       <Table testid="f134-snapshot" caption={t('ws.xlgstd.snapshot', v.snapshot)} empty="" cols={[['id', t('ws.xlgstd.check_id')], ['p', t('ws.xlgstd.pass')], ['d', t('ws.xlgstd.detail')]]}
         rows={v.snapshot.checks.map(c => ({ id: c.id, p: yn(t, c.pass), d: c.detail.join(', ') }))} />
+      <span style={{ fontSize: 12 }} data-testid="f134-hse">{t('ws.xlgstd.hse_ratio', { ratio: v.hse.ratio || '-', target: v.hse.target, sorc: v.hse.sorc, mh: v.hse.manhours, state: t(v.hse.meets ? 'ws.xlgstd.meets' : 'ws.xlgstd.misses') })}</span>
+      {v.carry.ok ? <>
+        <span style={{ fontSize: 12 }} data-testid="f134-permits">{t('ws.xlgstd.permits', v.carry.permits)}</span>
+        <Table testid="f134-endurance" caption={t('ws.xlgstd.endurance')} empty="" cols={[['vessel', t('ws.xlgstd.vessel')], ['mgo', 'MGO'], ['fw', 'FW'], ['food', t('ws.xlgstd.food')]]} rows={v.carry.spread} />
+        <Table testid="f134-stock" caption={t('ws.xlgstd.stock')} empty="" cols={[['item', t('ws.xlgstd.item')], ['stock', t('ws.xlgstd.stock_c')], ['today', t('ws.xlgstd.today')], ['prev', t('ws.xlgstd.prev')], ['cum', t('ws.xlgstd.cum')], ['remaining', t('ws.xlgstd.remaining')]]} rows={v.carry.stock} />
+      </> : <Err testid="f134-carry-bad" msg={v.carry.reason} />}
+    </div>
+  );
+}
+
+// XLG-160, 161, 164: the report set of a campaign, the reprint stamp, spread and PLANT tags, DPR numbering and the equipment on board
+function Reports({ t }) {
+  const v = React.useMemo(reportsView, []), [no, setNo] = React.useState('DPR-0115'), nx = nextDpr(v.dprs, no.trim());
+  return (
+    <div style={box} data-testid="f134-reports">
+      <Table testid="f134-set" caption={t('ws.xlgstd.set')} empty="" cols={[['vessel', t('ws.xlgstd.vessel')], ['campaign', t('ws.xlgstd.set_campaign')], ['first', t('ws.xlgstd.set_first')], ['last', t('ws.xlgstd.last')], ['count', 'n'], ['g', t('ws.xlgstd.gaps')], ['d', t('ws.xlgstd.duplicates')]]}
+        rows={v.set.groups.map(g => ({ ...g, g: g.gaps.join(', '), d: g.duplicates.join(', ') }))} />
+      {v.set.noFinal.length ? <div role="alert" data-testid="f134-nofinal" style={{ color: '#9B2C2C', fontSize: 12 }}>{t('ws.xlgstd.no_final', { list: v.set.noFinal.join(', ') })}</div> : null}
+      <span style={{ fontSize: 12 }} data-testid="f134-reprint">{t('ws.xlgstd.reprint', { rev: v.reprint.rev, issued: v.reprint.issuedAt, printed: v.reprint.printedAt })}</span>
+      <Table testid="f134-spread" caption={t('ws.xlgstd.spread')} empty="" cols={[['name', t('ws.xlgstd.vessel')], ['role', t('ws.xlgstd.role')], ['onHire', t('ws.xlgstd.on_hire')], ['offHire', t('ws.xlgstd.off_hire')], ['status', t('ws.xlgstd.status')], ['eta', 'ETA']]} rows={v.spread} />
+      <Table testid="f134-assets" caption={t('ws.xlgstd.assets')} empty="" cols={[['tag', t('ws.xlgstd.tag')], ['field', t('ws.xlgstd.asset_field')]]} rows={v.assets} />
+      <span style={{ fontSize: 12, fontFamily: 'monospace' }} data-testid="f134-number">{v.number.fileNo} · {v.number.file}</span>
+      <label style={{ fontSize: 11 }}>{t('ws.xlgstd.next_no', { list: v.dprs.join(', ') })} <input value={no} onChange={e => setNo(e.target.value)} data-testid="f134-next" style={{ width: 100 }} /></label>
+      {nx.ok ? <Note testid="f134-next-ok" msg={t('ws.xlgstd.next_ok', { no })} /> : <Err testid="f134-next-bad" msg={t('ws.xlgstd.next_bad', { no, reason: nx.reason, list: nx.missing.join(', ') || '-' })} />}
+      <Table testid="f134-onboard" caption={t('ws.xlgstd.onboard', { date: '2026-02-14' })} empty="" cols={[['tag', t('ws.xlgstd.tag')], ['name', t('ws.xlgstd.item')], ['arrive', t('ws.xlgstd.arrive')], ['depart', t('ws.xlgstd.depart')], ['on', t('ws.xlgstd.on_board')]]}
+        rows={v.equipment.map(e => ({ ...e, on: yn(t, v.onBoard.some(o => o.tag === e.tag)) }))} />
     </div>
   );
 }
@@ -184,7 +212,7 @@ function Files({ api, t }) {
 export default function F134Window({ api, props }) {
   const t = api.t; useAppRev(api);
   const [tab, setTab] = useHostView(props, TABS, 'core');
-  const View = { core: Core, dsv: Dsv, hlv: Hlv, plv: Plv, mom: Mom, files: Files }[tab];
+  const View = { core: Core, dsv: Dsv, hlv: Hlv, plv: Plv, mom: Mom, reports: Reports, files: Files }[tab];
   return (
     <div className="c4" data-testid="f134" data-help="F134" style={ROOT}>
       <div style={{ display: 'grid', gap: 4 }}>
