@@ -522,6 +522,7 @@
     "test:plg-install-ui": "node scripts/test-plg-install-ui.mjs",
     "test:plg-devtools": "node scripts/test-plg-devtools.mjs",
     "test:plg-buildai": "node scripts/test-plg-buildai.mjs",
+    "test:plg-store": "node scripts/test-plg-store.mjs",
     "test:motion": "node scripts/test-motion.mjs",
     "test:motion-ui": "node scripts/test-motion-ui.mjs",
     "test:aud2-nav": "node scripts/test-aud2-nav.mjs",

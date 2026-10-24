@@ -6,6 +6,17 @@
   "description": "The DCMA 14-point check set with stricter limits for short projects and look-ahead windows: high float above 2 working days (instead of 44) and high duration above 5 working days (instead of 44). Installing it attaches it to the open project; the Validation tab then scores with it.",
   "icon": "check",
   "author": "Solvarium",
+  "kind": "pack",
+  "tier": "T0",
+  "scopes": [],
+  "categories": [
+   "quality"
+  ],
+  "worksWith": [
+   "day",
+   "spider",
+   "p6"
+  ],
   "file": "solvarium.dcma-strict.solx",
   "size": 1417
  },
@@ -16,6 +27,21 @@
   "description": "A Gantt layout for the three-week look-ahead meeting (day scale from the data date, critical bars, start and finish labels) and a command that slips one activity by a week as a proposal you accept or discard.",
   "icon": "calendar",
   "author": "Solvarium",
+  "kind": "command",
+  "tier": "T1",
+  "scopes": [
+   "schedule:read",
+   "schedule:propose"
+  ],
+  "categories": [
+   "progress",
+   "reports"
+  ],
+  "worksWith": [
+   "day",
+   "spider",
+   "p6"
+  ],
   "file": "solvarium.lookahead.solx",
   "size": 1107
  },
@@ -26,6 +52,18 @@
   "description": "Three calendars for offshore and remote work: a 7-day week, a 14 on / 14 off rotation and a 28 on / 28 off rotation. Put an activity on one of them in the Calendars window or the activity properties.",
   "icon": "calendar",
   "author": "Solvarium",
+  "kind": "pack",
+  "tier": "T0",
+  "scopes": [],
+  "categories": [
+   "offshore",
+   "templates"
+  ],
+  "worksWith": [
+   "day",
+   "spider",
+   "p6"
+  ],
   "file": "solvarium.offshore-calendars.solx",
   "size": 1091
  }

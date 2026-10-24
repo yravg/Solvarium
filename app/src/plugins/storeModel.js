@@ -1,0 +1,79 @@
+// F171 Store (PRD 6.12, board Store.dc.html): the listing model of the Store window. Three sources become one list of cards: the curated
+// Solvarium catalogue (public/extensions/index.json, built with store.json categories), the organisation store when signed in (PLG-040,
+// server/extensions.mjs list: live versions) and the records installed on this computer (PLG-012 local registry). Pure: the window and the
+// node test use the same rules.
+//
+//   CATEGORIES / WORKS_WITH / NAVS / SORTS
+//   kindOf(manifest) -> 'window' | 'command' | 'engine' | 'pack'      tierOf(manifest) -> 'T0'..'T3' (the highest scope)
+//   listings({ catalogue, company, installed }) -> [{ key, name, version, author, verified, description, icon, kind, tier, categories, worksWith,
+//                                                     installs, rating, sources: Set('solvarium'|'company'|'file'), installed: version | null,
+//                                                     update: version | null, file?, org? }]
+//   view(list, { nav, category, q, works, sort }) -> the cards shown        counts(list) -> { all, installed, company, updates, [category]: n }
+import { scopeTier } from './manifest.js';
+
+export const CATEGORIES = ['progress', 'analysis', 'quality', 'reports', 'io', 'integrations', 'resources', 'cost', 'risk', 'templates', 'offshore', 'excel', 'ai'];
+export const WORKS_WITH = ['day', 'spider', 'p6'];
+export const NAVS = ['all', 'installed', 'company', 'updates'];
+export const SORTS = ['popular', 'name', 'updated'];
+const RANK = { T0: 0, T1: 1, T2: 2, T3: 3 };
+const cmpVer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
+
+export function kindOf(m) {
+  if ((m.windows || []).length) return 'window';
+  if ((m.commands || []).length) return 'command';
+  if ((m.engine || []).length) return 'engine';
+  return 'pack';
+}
+export const tierOf = (m) => (m.scopes || []).reduce((t, s) => (RANK[scopeTier(s)] > RANK[t] ? scopeTier(s) : t), 'T0');
+
+export function listings({ catalogue = [], company = [], installed = [] } = {}) {
+  const by = new Map();
+  const put = (key, base, src) => {
+    const cur = by.get(key);
+    if (!cur) { by.set(key, { categories: [], worksWith: [], installs: null, rating: null, description: '', icon: null, verified: false, ...base, sources: new Set([src]), installed: null, update: null }); return by.get(key); }
+    cur.sources.add(src);
+    for (const [k, v] of Object.entries(base)) if (v != null && v !== '' && !(Array.isArray(v) && !v.length) && (cur[k] == null || cur[k] === '' || (Array.isArray(cur[k]) && !cur[k].length))) cur[k] = v;
+    return cur;
+  };
+  for (const c of catalogue || []) put(c.key, { key: c.key, name: c.name, version: c.version, author: c.author || 'Solvarium', verified: c.author === 'Solvarium', description: c.description || '', icon: c.icon || null, kind: c.kind || 'pack', tier: c.tier || 'T0', scopes: c.scopes || null, categories: c.categories || [], worksWith: c.worksWith || [], installs: c.installs ?? null, rating: c.rating ?? null, file: c.file, updatedAt: c.updatedAt || null }, 'solvarium');
+  for (const p of company || []) {
+    if (!p.live || p.removedAt) continue; // only a deployed version is offered to the members
+    const e = put(p.key, { key: p.key, name: p.name, version: p.live, author: '', kind: p.kind || null, tier: p.tier || null, updatedAt: p.liveAt || null }, 'company');
+    if (cmpVer(p.live, e.version) > 0) e.version = p.live; // the organisation deployed a newer one than the catalogue has
+    e.org = { live: p.live, refused: p.refused || null, imported: !!p.imported };
+  }
+  for (const r of installed || []) {
+    const m = r.manifest, e = put(r.key, { key: r.key, name: m.name, version: r.version, author: (m.author && m.author.name) || '', description: m.description || '', icon: m.icon || null, kind: kindOf(m), tier: tierOf(m) }, 'file');
+    if (by.get(r.key).sources.size > 1) e.sources.delete('file'); // a catalogue or company listing installed here is not "from a file"
+    e.installed = r.version; e.enabled = !!r.enabled;
+  }
+  for (const e of by.values()) {
+    if (!e.kind) e.kind = 'pack';
+    if (!e.tier) e.tier = 'T0';
+    if (e.installed && cmpVer(e.version, e.installed) > 0) e.update = e.version;
+  }
+  return [...by.values()];
+}
+
+export function counts(list) {
+  const out = { all: list.length, installed: 0, company: 0, updates: 0 };
+  for (const c of CATEGORIES) out[c] = 0;
+  for (const e of list) {
+    if (e.installed) out.installed++;
+    if (e.sources.has('company')) out.company++;
+    if (e.update) out.updates++;
+    for (const c of e.categories) if (c in out) out[c]++;
+  }
+  return out;
+}
+
+export function view(list, { nav = 'all', category = '', q = '', works = '', sort = 'popular' } = {}) {
+  const words = String(q).toLowerCase().split(/\s+/).filter(Boolean);
+  const out = list.filter(e => (nav === 'all' || (nav === 'installed' ? !!e.installed : nav === 'company' ? e.sources.has('company') : !!e.update))
+    && (!category || e.categories.includes(category))
+    && (!works || !e.worksWith.length || e.worksWith.includes(works)) // a listing that names nothing is not filtered out (unknown)
+    && words.every(w => (e.name + ' ' + e.key + ' ' + e.description + ' ' + e.author).toLowerCase().includes(w)));
+  const byName = (a, b) => String(a.name).localeCompare(String(b.name));
+  return out.sort(sort === 'name' ? byName : sort === 'updated' ? (a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')) || byName(a, b)
+    : (a, b) => (b.installs || 0) - (a.installs || 0) || (b.rating || 0) - (a.rating || 0) || byName(a, b));
+}

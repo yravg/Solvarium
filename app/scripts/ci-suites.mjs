@@ -136,6 +136,7 @@ export const FAST = [
   'test:plg-hooks', // PLG-042 extension hooks and routines: once per event, no re-entry, stop at T1 with a card, warn only, cadence from triggers
   'test:plg-devtools', // PLG-023 Dev Tools: working copies, tree, editor modes / completion / lint, frame inlining, test kit on the sandbox, Create version, AI context
   'test:plg-buildai', // PLG-050 Build with AI: scripted provider, Jev decision first, candidate checked + scanned + test kit, one repair round, unsafe answers refused
+  'test:plg-store', // F171 Store: listings from catalogue + company store + installed, navs, 13 categories, search, works-with, sorts, updates, window wiring, en + id
   'test:community-model', // COM-002/004/006 community model, client against server/community.mjs on SQLite, offline copy, drafts, repro pack cards, Ask drafts, installable posts
 ];
 
@@ -192,7 +193,7 @@ export const NOT_IN_CI = {
   'test:aud2-nav-ui': UI + '; audit v2 T-A1 / T-A2 / T-A3: no tab switches the project, a project link survives a fresh browser and a reload, one 404 screen',
   'test:whatsnew-ui': UI + '; what is new tour: start on the 1km road #5 demo, walk five updates, Esc closes, the unseen counter drops',
   'test:plg-engine-ui': UI + '; engine rules on the construction demo: Level menu rules, calc stamp, Compare rules (F179), extension checks on Validation',
-  'test:plg-install-ui': UI + '; F171 Extensions: catalogue, consent dialog, install, uninstall on the road demo (port 34111 default)',
+  'test:plg-install-ui': UI + '; F171 Store: All nav, consent dialog, install, uninstall on the road demo (port 34111 default)',
   'test:props-windows-ui': UI + '; wave B: resource properties and a department on the Resource Gantt in the 1km road demo, the edit sticks and Undo reverts it',
   'test:back-ui': UI + '; W7 Back / Forward on Spider Demo 1km road #5 (Projects demos shelf)',
   'test:gantt-diagrams-ui': UI + '; W7 diagram strip under the Gantt (Diagrams menu, Spider default panes) on the 1km road #5 demo and DEMO-J30',
