@@ -63,7 +63,7 @@ export default function F145Window({ api, props }) {
     const ruleCommit = (rule, id, key) => {
       const r = setCrossRule(project, cpm, meta, rule, id);
       if (r.error) { setLmsg(t('ws.xlgbook.xrule_err_' + r.error)); return; }
-      const x = rule || xrules.find(q => q.id === id), text = t('ws.xlgbook.' + key, { before: side(x.before), after: side(x.after), n: r.pairs.length }), out = api.commit(r.project, text);
+      const x = rule || xrules.find(q => q.id === id), text = t('ws.xlgbook.' + key + (r.pairs.length === 1 && key !== 'xrule_removed' ? '_one' : ''), { before: side(x.before), after: side(x.after), n: r.pairs.length }), out = api.commit(r.project, text);
       setLmsg(out && out.ok === false ? out.error || '' : text);
     };
     const editApplies = (x, v) => {

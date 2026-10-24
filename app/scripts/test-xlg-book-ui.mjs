@@ -48,7 +48,7 @@ try {
   const rip = await text('f114-ripple-list');
   ok(/Ripple: 3 bars move/.test(rip) && /HLV finishes/.test(rip) && /\+5 d\)/.test(rip), 'ripple preview of +5: 3 bars move, HLV finish +5 d: ' + rip);
   await pg.click(tid('f114-mode-bar'));
-  await pg.waitForFunction(() => /Ripple: 1 bar/.test(document.querySelector('[data-testid="f114-ripple-list"]').innerText));
+  await pg.waitForFunction(() => /Ripple: 1 bar moves/.test(document.querySelector('[data-testid="f114-ripple-list"]').innerText));
   const alone = await text('f114-ripple-list');
   ok(/PFAA JKT \(HLV\) \+5 d/.test(alone) && !/PFAA TS/.test(alone) && /, 0 d\)/.test(alone), 'This bar only: JKT +5 alone, TS stays, HLV finish 0 d: ' + alone);
   await pg.click(tid('f114-mode-row'));
@@ -158,7 +158,7 @@ try {
   await pg.selectOption(tid('f145-xr-as'), 'PAINT');
   await pg.click(tid('f145-xr-add'));
   await pg.waitForSelector(tid('f145-xrule'), { timeout: 10000 });
-  ok(/added: 1 bar links/.test(await text('f145-xl-msg')) && (await text('f145-xrule-bars')) === '1' && /all/.test(await pg.inputValue(tid('f145-xrule-applies'))), 'Add link rule: Hook-up -> paint on all platforms, 1 bar pair');
+  ok(/added: 1 bar link$/.test(await text('f145-xl-msg')) && (await text('f145-xrule-bars')) === '1' && /all/.test(await pg.inputValue(tid('f145-xrule-applies'))), 'Add link rule: Hook-up -> paint on all platforms, 1 bar pair');
   await pg.fill(tid('f145-xrule-lag'), '1');
   await pg.press(tid('f145-xrule-lag'), 'Enter');
   await pg.waitForFunction(() => /changed/.test(document.querySelector('[data-testid="f145-xl-msg"]').innerText));
