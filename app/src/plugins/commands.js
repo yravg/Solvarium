@@ -4,21 +4,28 @@
 // shows on, none = every group), `gantt.rowMenu` (the activity row menu; `when.selected` activity | milestone). Pure apart from the runtime
 // registry module state; the window is workspace/windows/XCommandWindow.jsx.
 //
-//   commandDescriptors(record, { taken })      -> [runtime descriptor x:<key>:<command>]   (runtime.js activate registers them with the windows)
+//   commandDescriptors(record, { taken })      -> [runtime descriptor x:<key>:<command>]   the Spider-script commands (JS commands: PLG-021)
+//   bootCommands(app, { registry })            -> Promise<{ off }>   registers the commands of every enabled record and follows the registry
+//   cmdRecordOf(key)                           -> the installed record behind a command (the window reads its script)
 //   placedAt(features, at, { gid, activity })  -> [descriptor]   the commands a surface shows (ribbon group id, the activity the row menu is on)
 //   the run (dry run, proposal, Accept) is plugins/cmdRun.js, loaded with the window
 
-export const commandId = (key, id) => 'x:' + key + ':' + id;
+import { registerRuntime, unregister, runtimeFeatures } from '../workspace/registry.js';
+import { canon } from '../workspace/logic/keys.js';
 
-export function commandDescriptors(record, { taken = new Set(), canon = (k) => k } = {}) {
-  const m = record.manifest; // manifest.js refuses a command id that is also a window id
-  return (m.commands || []).map(c => {
+export const commandId = (key, id) => 'x:' + key + ':' + id;
+const RECORDS = new Map();
+export const cmdRecordOf = (key) => RECORDS.get(key) || null;
+
+export function commandDescriptors(record, { taken = new Set() } = {}) {
+  const m = record.manifest, wins = new Set((m.windows || []).map(w => w.id)); // a window keeps its id: the command with the same id is not registered
+  return (m.commands || []).filter(c => c.kind === 'spider-script' && !wins.has(c.id)).map(c => {
     const pl = c.placements || [], hk = (pl.find(p => p.hotkey) || {}).hotkey || null;
     return {
       id: commandId(m.key, c.id), name: c.name || (pl.find(p => p.label) || {}).label || m.name + ': ' + c.id, category: 'automation',
       keywords: [m.key, m.name, c.id, 'extension', 'command', 'script'], hotkey: hk && !taken.has(canon(hk)) ? hk : null, size: { w: 620, h: 480 },
       icon: c.icon || m.icon || null, placements: pl.map(p => ({ ...p })),
-      ext: { key: m.key, version: m.version, command: c.id, kind: c.kind, file: c.file, author: (m.author && m.author.name) || '', verified: !!(m.author && m.author.verified) },
+      ext: { pack: m.key, version: m.version, command: c.id, kind: c.kind, file: c.file, author: (m.author && m.author.name) || '', verified: !!(m.author && m.author.verified) },
       load: () => import('../workspace/windows/XCommandWindow.jsx'),
     };
   });
@@ -34,3 +41,25 @@ export function placedAt(features, at, { gid = null, activity = null } = {}) {
   }));
 }
 export const placementLabel = (f, at) => ((f.placements || []).find(p => p.at === at && p.label) || {}).label || f.name;
+
+// The descriptors carry ext.pack (not ext.key): the window runtime (runtime.js / boot.js) owns ext.key and drops what it holds on a sync,
+// so the commands follow the registry here, by the same rules (an update re-registers in place, a disabled or removed record drops them).
+const mine = (key) => runtimeFeatures().filter(d => d.ext && d.ext.pack === key).map(d => d.id);
+export function activateCommands(record, { app } = {}) {
+  const key = record && record.key; if (!key) return [];
+  const before = mine(key);
+  if (!record.enabled) { before.forEach(unregister); RECORDS.delete(key); return []; }
+  RECORDS.set(key, record);
+  const taken = new Set((app && app.wsFeatures ? app.wsFeatures() : []).filter(f => f.hotkey && !(f.ext && f.ext.pack === key)).map(f => canon(f.hotkey)));
+  const now = commandDescriptors(record, { taken }).map(registerRuntime).map(d => d.id);
+  for (const id of before) if (!now.includes(id)) unregister(id);
+  if (!now.length) RECORDS.delete(key);
+  return now;
+}
+export function deactivateCommands(key) { const ids = mine(key); ids.forEach(unregister); RECORDS.delete(key); return ids.length; }
+export async function bootCommands(app, { registry }) {
+  const sync = async (key) => { const r = await registry.get(key); if (r) activateCommands(r, { app }); else deactivateCommands(key); };
+  const off = registry.onChange((ev) => { sync(ev.key).catch(() => { /* a broken record stays inactive */ }); });
+  for (const r of await registry.list()) { try { activateCommands(r, { app }); } catch { /* one broken record never blocks the others */ } }
+  return { off };
+}
