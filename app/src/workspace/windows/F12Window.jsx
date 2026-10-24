@@ -13,7 +13,6 @@ import { useT, useRev, Chip, Btn, Sec, Check, Findings, Kpi, Tabs, download, exp
 import { xerParity } from '../logic/xerParity.js';
 import F12Parity from './F12Parity.jsx';
 import F12Ifc from './F12Ifc.jsx';
-import { logAudit } from '../../projects/auditLog.js';
 
 const TABLE_FMT = new Set(['xlsx', 'csv', 'json', 'html']);
 const RT_FMT = new Set(['msp', 'xer', 'p6xml', 'json', 'tsv']);
@@ -71,7 +70,6 @@ export default function F12Window({ api, props }) {
     }
     download(api, r.name, r.bytes, r.mime);
     api.log('export', t('f12_title') + ' · ' + f.label, r.name);
-    try { logAudit('export', { subject: r.name, message: f.label }); } catch { /* audit log unavailable */ }
     setDone({ name: r.name, size: r.bytes.length, rt: RT_FMT.has(fmt) ? exportRoundTrip(ctx, fmt, o, r) : null, events: r.events });
   };
   const copyAsDocument = () => {

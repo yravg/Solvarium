@@ -1145,6 +1145,24 @@ export const CATALOG = [
   "cluster": "xlg"
  },
  {
+  "id": "F159",
+  "name": "Export center: every writer of the add-in, its last run and the recent files",
+  "short": "Export center",
+  "category": "exchange",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "xlg"
+ },
+ {
+  "id": "F160",
+  "name": "Activity log: every edit, push, export and scenario of this schedule, filter, Undo to here, CSV",
+  "short": "Activity log",
+  "category": "control",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "xlg"
+ },
+ {
   "id": "U01",
   "name": "Project Window: every feature in one categorised launcher",
   "short": "Project Window",
