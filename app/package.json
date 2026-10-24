@@ -497,6 +497,7 @@
     "test:help-e1-ui": "node scripts/test-help-e1-ui.mjs",
     "test:whatsnew": "node scripts/test-whatsnew.mjs",
     "test:plg-manifest": "node scripts/test-plg-manifest.mjs",
+    "test:plg-runtime": "node scripts/test-plg-runtime.mjs",
     "test:motion": "node scripts/test-motion.mjs",
     "test:motion-ui": "node scripts/test-motion-ui.mjs",
     "test:aud2-nav": "node scripts/test-aud2-nav.mjs",
