@@ -9,6 +9,7 @@
 //   runPoint(app, rule, extra)                             one run of any other point, with what the window shows and may apply
 //   recordUse(project, rule)                               project.ext.PLG.engine with this rule (the version remembers it, PLG-033)
 import { runRuleOr, ruleHash, textHash } from './engineHost.js';
+import { wasmHash } from './wasmRule.js';
 import * as P from './rulePoints.js';
 import { setEngineRules, usedRules } from './engineList.js';
 
@@ -22,8 +23,8 @@ export function rulesOf(records) {
     for (const e of (r.manifest && r.manifest.engine) || []) {
       const b = r.files && r.files[e.file];
       if (!b) continue;
-      const code = dec(b);
-      out.push({ key: r.key, version: r.version, id: e.id, name: e.name || e.id, extName: r.manifest.name, author: (r.manifest.author && r.manifest.author.name) || '', point: e.point, code, hash: ruleHash(code) });
+      const wasm = /\.wasm$/i.test(e.file) ? new Uint8Array(b) : null, code = wasm ? '' : dec(b); // PLG-062: a .wasm rule keeps its bytes
+      out.push({ key: r.key, version: r.version, id: e.id, name: e.name || e.id, extName: r.manifest.name, author: (r.manifest.author && r.manifest.author.name) || '', point: e.point, code, ...(wasm ? { wasm } : {}), hash: wasm ? wasmHash(wasm) : ruleHash(code) });
     }
   }
   return out;

@@ -54,12 +54,18 @@ export function seededRng(seed) {
 
 const plain = (x) => JSON.parse(JSON.stringify(x === undefined ? null : x));
 
+import { runWasmRule } from './wasmRule.js';
+
 export function makeRuleHandler(post, opts = {}) {
   let ran = false;
   return async function handle(msg) {
     if (!msg || msg.type !== 'run') return;
     if (ran) { post({ type: 'error', error: 'one run per worker' }); return; } // the host starts a fresh worker for every run
     ran = true;
+    if (msg.wasm) { // PLG-062: a WebAssembly priority.rule, fuel-metered and import-free (wasmRule.js)
+      try { post({ type: 'done', output: runWasmRule(msg.wasm, plain(msg.input), { fuel: msg.fuel }) }); } catch (e) { post({ type: 'error', error: String((e && e.message) || e) }); }
+      return;
+    }
     const scan = scanRuleCode(msg.code);
     if (!scan.ok) { post({ type: 'error', error: scan.error }); return; }
     let fn;
