@@ -9,7 +9,7 @@ import { createServer } from 'node:http';
 import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
-import { createConnectors } from '../../server/connectors.mjs';
+import { createConnectors, capped, MAX_ANSWER } from '../../server/connectors.mjs';
 import { validateManifest } from '../src/plugins/manifest.js';
 import { scopeText } from '../src/plugins/schema.js';
 
@@ -79,6 +79,10 @@ const pkg = (version) => ({
 });
 
 try {
+  console.log('answer cap');
+  ok(await capped(new Response('ok')) === 'ok', 'a small answer is read whole');
+  let big = ''; try { await capped(new Response(new Uint8Array(MAX_ANSWER + 1))); } catch (e) { big = e.message; }
+  ok(/over 1 MB/.test(big), 'an answer over 1 MB is refused while it streams', big);
   console.log('manifest: connectors:<name> and run "server"');
   const m0 = pkg('1.0.0').manifest, files0 = { 'pull.js': new Uint8Array(1), 'probe.js': new Uint8Array(1) };
   ok(validateManifest(m0, { files: files0 }).ok, 'a JS command on routine.cadence with run "server" and the scope connectors:crm is valid');

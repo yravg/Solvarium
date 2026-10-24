@@ -187,8 +187,8 @@ try {
   const df = read('deploy/sandbox/Dockerfile');
   ok(/USER node/.test(df) && /--permission/.test(df) && !/COPY\s+app\//.test(df), 'the image runs as node under --permission and holds none of the app');
   ok(/archive_mode=on/.test(read('deploy/docker-compose.pitr.yml')) && /test ! -f/.test(read('deploy/docker-compose.pitr.yml')) && /protocols tls1\.3/.test(read('deploy/caddy/Caddyfile.on.tls13')), 'the PITR and TLS 1.3 add-ons say what they claim');
-  const users = readdirSync(new URL('../../server/', import.meta.url)).filter(f => f.endsWith('.mjs') && !/^sandbox(Runner)?\.mjs$/.test(f) && /runSandboxed|sandbox\.mjs/.test(read('server/' + f)));
-  ok(!users.length, 'still no server module runs agent code (the route waits for the container being live)', users.join(','));
+  const users = readdirSync(new URL('../../server/', import.meta.url)).filter(f => f.endsWith('.mjs') && !/^(sandbox(Runner)?|connectors)\.mjs$/.test(f) && /runSandboxed|sandbox\.mjs/.test(read('server/' + f)));
+  ok(!users.length, 'no server module runs agent code except PLG-063 connectors.mjs (owner-deployed T3 commands, the connector its only network)', users.join(','));
   const v = spawnSync(process.execPath, [new URL('../../deploy/sandbox/verify.mjs', import.meta.url).pathname.replace(/^\/(\w:)/, '$1')], { encoding: 'utf8', timeout: 400000 });
   const vo = (v.stdout || '').trim().split('\n').pop();
   ok(v.status === 0 && /^(SKIP|PASS)/.test(vo), 'verify.mjs: ' + vo.slice(0, 120));

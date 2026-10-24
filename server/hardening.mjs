@@ -22,6 +22,8 @@ export const RULES = [
   ['ai', 'POST', /^\/api\/ai\/(chat|setup\/test)$/, 30, MIN],
   ['licence', 'POST', /^\/api\/licence\/check$/, 30, MIN], // E-02: guessing keys
   ['report', 'POST', /^\/api\/orgs\/[\w-]+\/reports\//, 20, MIN],
+  ['store-submit', 'POST', /^\/api\/store\/submissions$/, 20, 60 * MIN], // PLG-060: flooding the review queue
+  ['ext-run', 'POST', /^\/api\/orgs\/[\w-]+\/extensions\/[^/]+\/runs\//, 10, MIN], // PLG-063: each Run now spawns a sandbox
   ['write', null, /^\/api\//, 600, MIN], // everything else under /api: a generous ceiling per address
 ];
 export const ruleFor = (method, path) => RULES.find(([, m, re]) => (m == null || m === method) && re.test(path)) || null;
