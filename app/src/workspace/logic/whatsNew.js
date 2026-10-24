@@ -28,6 +28,9 @@ export const RELEASES = [
       s('F159', 'f159', 'Every writer, its last run and the recent files.'),
       s('F160', 'f160', 'Who changed what, newest first.'),
       s('F116', 'f116', 'Report builder: pick a report and its sections.', {"cmd":"builder"})),
+    e('XLG-238', 'new', 'Add-in demo projects', 'Four synthetic offshore demos on the Demos shelf open the whole Excel add-in with data: a vessel Gantt workbook with Name Manager and NTP sheet, a DSV tie-in campaign, an HLV and PLV campaign with field reports, and a contract with completion dates and Exhibit C.',
+      t('projects', 'catalog-card-XLG-VSL', 'Clone the vessel workbook demo, open it, then open Solvarium for Excel.'),
+      s('F144', 'f144', 'Every add-in command now reads the demo\'s numbers.')),
   ] },
   { id: 'xlg-rates', date: '2026-10-21', title: 'Solvarium Field: vessel profiles and production rates', entries: [
     gap(e('XLG-207', 'new', 'Vessel profiles', 'A versioned library of vessel profiles: every curve keeps its basis and traces back to the DPR rows it came from. Import a close-out report, keep one report per day, hold suspect values as checks, confirm activity types and add remarks next to a DPR cell without changing its number.',

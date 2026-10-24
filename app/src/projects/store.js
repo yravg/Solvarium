@@ -46,6 +46,11 @@ export const CATALOG = [
   { key: 'sample-hospital', code: 'SMP-HSP', name: 'Hospital fit-out', shelf: 'demos', industry: 'Healthcare · fit-out', desc: '64 activities, 5 clinical zones, infection-control hold points, medical gas.', sample: 'hospital', location: 'Sample' },
   { key: 'sample-datacentre', code: 'SMP-DC', name: 'Data-centre build', shelf: 'demos', industry: 'Industrial · data centre · Spider source', desc: '54 activities, 4 data halls, 5-level commissioning. Opens with a Spider source (Spider RSC).', sample: 'datacentre', location: 'Sample' },
   { key: 'sample-software', code: 'SMP-SW', name: 'Software release', shelf: 'demos', industry: 'Software · release train', desc: '57 activities, 6 epics, QA cycles, go / no-go gate, hypercare.', sample: 'software', location: 'Sample' },
+  // XLG-238 synthetic demos of the Solvarium for Excel add-in (projects/xlgDemos.js): every ribbon command of the three ADD-IN tabs shows numbers on one of them
+  { key: 'xlg-vessel', code: 'XLG-VSL', name: 'Offshore campaign (vessel workbook)', shelf: 'demos', industry: 'Offshore · Excel vessel Gantt', desc: 'Vessel workbook (.xlsm): HLV, DSV and PLV rows, 40 bars on 6 platforms, Name Manager, NTP sheet, field coordinates. One sequence break, two SIMOPS.', xlg: 'vessel', location: 'Sample' },
+  { key: 'xlg-dsv', code: 'XLG-DSV', name: 'DSV tie-in campaign', shelf: 'demos', industry: 'Offshore · DSV book', desc: 'Five sealines and the demob from the DSV book: hourly Gantt, cut-offs, logbook, charter, dashboard, registers.', xlg: 'dsv', location: 'Sample' },
+  { key: 'xlg-hlvplv', code: 'XLG-HLP', name: 'HLV and PLV campaign', shelf: 'demos', industry: 'Offshore · HLV and PLV books', desc: 'HLV platforms and work packs, PLV lay per line: lifts, hook-up, SIMOPS, KP Gantt, lay log, tally, field reports.', xlg: 'hlvplv', location: 'Sample' },
+  { key: 'xlg-contract', code: 'XLG-CD', name: 'Contract completion dates', shelf: 'demos', industry: 'Offshore · contract', desc: 'CD book and Exhibit C pack on the project, one handover milestone per open CD: register, calculation, monitor, risk, standards, rates.', xlg: 'contract', location: 'Sample' },
 ];
 export const catalogEntry = (key) => CATALOG.find(c => c.key === key) || null;
 export const isTutorial = (p) => /^TUT/.test(p.code || '') || /tutorial/i.test(p.name || '');
@@ -196,6 +201,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
     if (entry.key === 'blank') return blankProject(E);
     if (entry.dataset) return E.datasets[entry.dataset]();
     if (entry.sample) return (await import('./samples.js')).buildSample(entry.sample);
+    if (entry.xlg) return (await import('./xlgDemos.js')).buildXlgDemo(entry.xlg);
     if (entry.spiderJson) {
       const text = await fetchText(entry.spiderJson);
       const { project } = spiderToProject(text, {});
@@ -272,8 +278,13 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
         ...(identity ? { identity } : {}), ...(body.ai_built ? { ai_built: String(body.ai_built) } : {}), ...(planId != null ? { plan_id: planId } : {}), archived_at: null,
       };
       db.projects.push(p);
-      addCutoff(db, p, { label: versionLabel(1), cutoff_date: body.cutoff_date || isoToday(), ver: 1 }, payload, body.startDate || payload.startDate);
+      const c1 = addCutoff(db, p, { label: versionLabel(1), cutoff_date: body.cutoff_date || isoToday(), ver: 1 }, payload, body.startDate || payload.startDate);
       write(db);
+      // XLG-238: the vessel workbook demo keeps its workbook with the version, as an imported vessel book does (sourceXlsx.js)
+      if (clone && entry.xlg === 'vessel') {
+        const X = await import('./xlgDemos.js'), { saveSourceXlsx } = await import('./sourceXlsx.js');
+        saveSourceXlsx(this, c1.id, X.vesselBook(), { name: X.VESSEL_FILE, sheet: X.VESSEL_SHEET });
+      }
       await settle();
       return p;
     },

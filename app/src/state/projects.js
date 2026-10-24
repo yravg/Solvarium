@@ -6,6 +6,8 @@ import { activeProvider, providerReady } from '../agent/models.js';
 import { openBuilt, trIn } from '../agent/scheduleBuilder.js';
 import { saveScheduleModel } from '../projects/p6schedule.js';
 import { saveSourceXer, loadSourceXer } from '../projects/sourceXer.js';
+import { saveSourceXlsx, loadSourceXlsx } from '../projects/sourceXlsx.js';
+import { readSchedule } from '../io/readSchedule.js';
 import { findParent, idsOf, newSchedmateId } from '../projects/parentMatch.js';
 import { startTab, spiderOpt, lastTab } from '../util/userPrefs.js';
 import { logAudit } from '../projects/auditLog.js';
@@ -34,6 +36,15 @@ export const projectActions = {
       // the file this version was imported from, kept with it: Assurance · Parity reads it again after a reload
       const src = loadSourceXer(this.projApi, cutoff.id);
       if (src && src.xer) this._custom.xer = src.xer;
+      // XLG-238: a vessel workbook kept with the version gives back the workbook layout (Excel sync, workbook view, write-back); the stored activities stay
+      const book = loadSourceXlsx(this.projApi, cutoff.id);
+      if (book) {
+        try {
+          const read = readSchedule(book.buf, book.name, { sheet: book.sheet, linkAcrossVessels: book.linked });
+          if (read.meta && read.meta.layout) this.setCustom('XLSX', book.name, project, read.meta, book.buf);
+        } catch { /* the workbook no longer reads: the version opens as a plain project */ }
+        this._custom.proj = { id: p.id, cutoffId: cutoff.id, code: p.code, label: cutoff.label };
+      }
       this.setState(s => ({ customName: project.name, customKind: 'PRJ', importError: '', startDate: startDate || s.startDate, projUi: { ...s.projUi, error: '' } }));
       this.initDataset('custom', false);
       const found = this.project && validateProject(this.project, { cpm: this.baseline }); // D2: a saved version with invalid values opens, and says so
@@ -151,6 +162,7 @@ export const projectActions = {
   projKeepP6Model(cid, c, project, label) {
     // an XLSX vessel Gantt also keeps its marine spread days on the version (analysis/forensics/spread.js); null for any other import
     if (c && c.kind === 'XLSX' && project) { try { recordSpreadDays(this.projApi, cid, project, c.meta, label); } catch { /* the spread is optional */ } }
+    if (c && c.kind === 'XLSX' && c.raw && c.meta && c.meta.layout) saveSourceXlsx(this.projApi, cid, c.raw, { name: c.name, sheet: c.meta.sheetName, linked: c.meta.linked });
     if (!c || !c.xer) return;
     try { saveScheduleModel(this.projApi, cid, c.xer); } catch { /* not a readable P6 file: the day grid stays */ }
     const r = saveSourceXer(this.projApi, cid, c.xer, { name: c.name, meta: c.meta });
