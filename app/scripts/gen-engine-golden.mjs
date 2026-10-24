@@ -28,6 +28,7 @@ import { xlgStdGolden } from './golden-xlg-std.mjs';
 import { xlgRatesGolden } from './golden-xlg-rates.mjs';
 import { xlgRulesGolden } from './golden-xlg-rules.mjs';
 import { xlgRulesApplyGolden } from './golden-xlg-rules-apply.mjs';
+import { rulePriorityGolden } from './golden-rule-priority.mjs';
 import { xlgHlvGolden } from './golden-xlg-hlv.mjs';
 import { xlgPlvGolden } from './golden-xlg-plv.mjs';
 import { xlgBookGolden } from './golden-xlg-book.mjs';
@@ -553,6 +554,7 @@ files['xlg-hlv.json'] = xlgHlvGolden(); // RS-XLG.21
 files['xlg-plv.json'] = xlgPlvGolden(); // RS-XLG.22
 files['xlg-book.json'] = xlgBookGolden(); // RS-XLG.24
 files['xlg-vessels.json'] = xlgVesselsGolden(); // RS-XLG.25 (XLG-234)
+files['rule-priority.json'] = rulePriorityGolden(); // PLG-062 WebAssembly priority.rule
 mkdirSync(OUT, { recursive: true });
 let stale = 0;
 for (const [name, data] of Object.entries(files)) {

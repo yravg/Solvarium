@@ -168,6 +168,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "solvarium-rule-priority"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "solvarium-sprj"
 version = "0.1.0"
 dependencies = [

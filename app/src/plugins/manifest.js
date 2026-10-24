@@ -190,6 +190,7 @@ export function validateManifest(m, opts = {}) {
     const at = 'engine[' + i + ']'; if (!isObj(r)) { e.push(at + ' must be an object'); return; }
     keys(r, ENGINE, at); if (!ENGINE_POINTS.includes(r.point)) e.push(at + '.point must be one of ' + ENGINE_POINTS.join(', '));
     file(r.file, at + '.file', MAX_COMPONENT_BYTES);
+    if (typeof r.file === 'string' && /\.wasm$/i.test(r.file) && r.point !== 'priority.rule') e.push(at + ': a .wasm rule is a priority.rule only');
   });
   const cmdIds = new Set(commands.filter(isObj).map(c => c.id));
   tools.forEach((t, i) => {
