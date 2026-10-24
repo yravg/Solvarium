@@ -1,4 +1,5 @@
-//! The milestone (NTP) sheet's formulas, equal to `app/src/io/xlsxNtp.js` `evalNtp` (RS-XLG.3).
+//! The milestone (NTP) sheet's formulas, equal to `app/src/io/xlsxNtp.js` `evalNtp` (RS-XLG.3), and the F150 formula trace
+//! `traceNtp` / `ntpDependents` over the same evaluator (RS-XLG.24).
 //!
 //! EDATE (RS-XLG.7) goes through [`crate::cd::edate`]. A formula outside the covered set, or one in a cycle, keeps its cached value (`how: 'kept'`), exactly as the JS does.
 
@@ -488,6 +489,18 @@ struct Ctx<'a> {
     merges: Vec<Merge>,
     memo: HashMap<String, (V, bool)>,
     busy: HashSet<String>,
+    /// every step of the evaluation in Excel's Evaluate order (`traceNtp`), or `None`
+    log: Option<Vec<Value>>,
+    depth: i64,
+}
+
+/// 'H9' from a column and a row number
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "whole row / column numbers"
+)]
+fn a1(col: f64, row: f64) -> String {
+    format!("{}{}", col_name(col as i64), row as i64)
 }
 
 fn err(e: &str) -> V {
@@ -500,6 +513,12 @@ enum RefOr {
 }
 
 impl Ctx<'_> {
+    fn step(&mut self, k: &str, r: Option<String>, f: Option<String>, value: Value) {
+        let depth = self.depth;
+        if let Some(log) = &mut self.log {
+            log.push(json!({ "k": k, "ref": r, "f": f, "value": value, "depth": depth }));
+        }
+    }
     fn where_(&self, r: &Ref) -> R<Where> {
         match &r.sheet {
             None => Ok(Where::Own),
@@ -515,24 +534,52 @@ impl Ctx<'_> {
         )]
         let key = format!("{}{}", col_name(col as i64), row as i64);
         if w == Where::Gantt {
-            return Ok(self
-                .gv
-                .get(key.as_str())
-                .map_or(V::Null, |v| V::from_json(v)));
+            let raw = self.gv.get(key.as_str()).copied();
+            let v = raw.map_or(V::Null, V::from_json);
+            self.step(
+                "gantt",
+                Some(key),
+                None,
+                raw.cloned().unwrap_or(Value::Null),
+            );
+            return Ok(v);
         }
         let Some(c) = self.by_ref.get(key.as_str()) else {
+            self.step("cell", Some(key), None, Value::Null);
             return Ok(V::Null);
         };
         match c.f {
-            None => Ok(V::from_json(c.v)),
+            None => {
+                let raw = c.v;
+                self.step("cell", Some(key), None, raw.clone());
+                Ok(V::from_json(raw))
+            }
             Some(f) => {
-                let (f, v) = (f.to_string(), c.v);
-                Ok(self.result(&key, &f, v)?.0)
+                let (f, cached) = (f.to_string(), c.v);
+                self.depth += 1;
+                let out = self.result(&key, &f, cached);
+                self.depth -= 1;
+                let (v, computed) = out?;
+                // a kept cell shows its cached value as written
+                let shown = if computed {
+                    v.to_json()
+                } else {
+                    cached.clone()
+                };
+                self.step("cell", Some(key), Some(f), shown);
+                Ok(v)
             }
         }
     }
-    fn named(&self, name: &str) -> RefOr {
-        match self.names.get(&low(name)) {
+    fn named(&mut self, name: &str) -> RefOr {
+        let r = self.names.get(&low(name)).copied();
+        self.step(
+            "name",
+            r.map(str::to_string),
+            Some(name.to_string()),
+            Value::Null,
+        );
+        match r {
             None => RefOr::V(err("#NAME?")),
             Some(r) => parse_ref(r.strip_prefix('=').unwrap_or(r))
                 .map_or(RefOr::V(err("#REF!")), RefOr::Ref),
@@ -578,7 +625,10 @@ impl Ctx<'_> {
                     return Ok(RefOr::V(t));
                 }
                 Ok(match text(t)? {
-                    V::S(s) => parse_ref(&s).map_or(RefOr::V(err("#REF!")), RefOr::Ref),
+                    V::S(s) => {
+                        self.step("indirect", Some(s.clone()), None, Value::Null);
+                        parse_ref(&s).map_or(RefOr::V(err("#REF!")), RefOr::Ref)
+                    }
                     v => RefOr::V(v),
                 })
             }
@@ -760,10 +810,13 @@ impl Ctx<'_> {
                 }
                 match text(self.ev(arg(0))?)? {
                     e @ V::E(_) => Ok(e),
-                    V::S(s) => match parse_ref(&s) {
-                        Some(r) => self.scalar_ref(&r),
-                        None => Ok(err("#REF!")),
-                    },
+                    V::S(s) => {
+                        self.step("indirect", Some(s.clone()), None, Value::Null);
+                        match parse_ref(&s) {
+                            Some(r) => self.scalar_ref(&r),
+                            None => Ok(err("#REF!")),
+                        }
+                    }
                     _ => Err(Stop::Unsupported),
                 }
             }
@@ -779,11 +832,14 @@ impl Ctx<'_> {
                     .merges
                     .iter()
                     .find(|x| x.r1 <= r.r1 && r.r1 <= x.r2 && x.c1 <= r.c1 && r.c1 <= x.c2);
-                Ok(V::N(match (name, m) {
+                let col = match (name, m) {
                     ("GETFIRSTCOLUMNOFMERGE", Some(m)) => m.c1,
                     (_, Some(m)) => m.c2,
                     (_, None) => r.c1,
-                }))
+                };
+                let range = m.map(|m| format!("{}:{}", a1(m.c1, m.r1), a1(m.c2, m.r2)));
+                self.step("merge", Some(a1(r.c1, r.r1)), range, json!(col));
+                Ok(V::N(col))
             }
             _ => Err(Stop::Unsupported),
         }
@@ -817,41 +873,42 @@ impl Ctx<'_> {
     }
 }
 
-/// `evalNtp({ sheet, cells, names, gantt })`: the JSON in and out of the JS function
-pub fn eval_ntp(input: &Value) -> Result<Value, String> {
-    let empty = Vec::new();
-    let arr = |v: &Value| v.as_array().unwrap_or(&empty).clone();
-    let cells = input["cells"].as_array().unwrap_or(&empty);
+static NULL: Value = Value::Null;
+
+fn list(v: &Value) -> &[Value] {
+    v.as_array().map_or(&[], Vec::as_slice)
+}
+
+/// the evaluator over one sheet of the input; `log` = keep every step (`traceNtp`)
+fn ctx(input: &Value, log: bool) -> Ctx<'_> {
     let gantt = &input["gantt"];
-    let gcells = gantt["cells"].as_array().unwrap_or(&empty);
     let mut names = HashMap::new();
-    for n in input["names"].as_array().unwrap_or(&empty) {
+    for n in list(&input["names"]) {
         if let (Some(name), Some(r)) = (n["name"].as_str(), n["ref"].as_str()) {
             names.entry(low(name)).or_insert(r);
         }
     }
-    let null = Value::Null;
-    let mut ctx = Ctx {
+    Ctx {
         own: low(input["sheet"].as_str().unwrap_or_default()),
         gs: low(gantt["sheet"].as_str().unwrap_or_default()),
-        by_ref: cells
+        by_ref: list(&input["cells"])
             .iter()
             .filter_map(|c| {
                 Some((
                     c["ref"].as_str()?,
                     Cell {
                         f: c["f"].as_str(),
-                        v: c.get("v").unwrap_or(&null),
+                        v: c.get("v").unwrap_or(&NULL),
                     },
                 ))
             })
             .collect(),
-        gv: gcells
+        gv: list(&gantt["cells"])
             .iter()
-            .filter_map(|c| Some((c["ref"].as_str()?, c.get("v").unwrap_or(&null))))
+            .filter_map(|c| Some((c["ref"].as_str()?, c.get("v").unwrap_or(&NULL))))
             .collect(),
         names,
-        merges: arr(&gantt["merges"])
+        merges: list(&gantt["merges"])
             .iter()
             .map(|m| Merge {
                 r1: m["r1"].as_f64().unwrap_or(f64::NAN),
@@ -862,22 +919,30 @@ pub fn eval_ntp(input: &Value) -> Result<Value, String> {
             .collect(),
         memo: HashMap::new(),
         busy: HashSet::new(),
-    };
+        log: log.then(Vec::new),
+        depth: 0,
+    }
+}
+
+/// a formula cell's (value as JSON, computed?) the way `evalNtp` reports it
+fn outcome(ctx: &mut Ctx<'_>, key: &str, f: &str, cached: &Value) -> (Value, bool) {
+    match ctx.result(key, f, cached) {
+        Ok((v, true)) => (v.to_json(), true),
+        _ => (cached.clone(), false),
+    }
+}
+
+/// `evalNtp({ sheet, cells, names, gantt })`: the JSON in and out of the JS function
+pub fn eval_ntp(input: &Value) -> Result<Value, String> {
+    let mut ctx = ctx(input, false);
     let mut out = Vec::new();
     let mut recomputed = 0_i64;
-    for c in cells {
+    for c in list(&input["cells"]) {
         let Some(f) = c["f"].as_str() else { continue };
         let key = c["ref"].as_str().unwrap_or_default();
-        let cached = c.get("v").unwrap_or(&null);
-        let (v, computed) = ctx
-            .result(key, f, cached)
-            .unwrap_or_else(|_| (V::from_json(cached), false));
-        let value = if computed {
-            v.to_json()
-        } else {
-            cached.clone()
-        };
-        let changed = computed && v != V::from_json(cached);
+        let cached = c.get("v").unwrap_or(&NULL);
+        let (value, computed) = outcome(&mut ctx, key, f, cached);
+        let changed = computed && V::from_json(&value) != V::from_json(cached);
         recomputed += i64::from(computed);
         let mut row = Map::new();
         row.insert("ref".into(), json!(key));
@@ -892,4 +957,195 @@ pub fn eval_ntp(input: &Value) -> Result<Value, String> {
     }
     let total = i64::try_from(out.len()).unwrap_or(i64::MAX);
     Ok(json!({ "cells": out, "recomputed": recomputed, "kept": total - recomputed }))
+}
+
+/// `traceNtp({ sheet, cells, names, gantt, ref })`: what evaluating `ref` reads, step by step (RS-XLG.24)
+pub fn trace_ntp(input: &Value) -> Result<Value, String> {
+    let target = input.get("ref");
+    let Some(c) = list(&input["cells"])
+        .iter()
+        .find(|c| c.get("ref") == target)
+    else {
+        let mut m = Map::new();
+        if let Some(r) = target {
+            m.insert("ref".into(), r.clone());
+        }
+        m.insert("f".into(), Value::Null);
+        m.insert("value".into(), Value::Null);
+        m.insert("how".into(), json!("blank"));
+        m.insert("steps".into(), json!([]));
+        return Ok(Value::Object(m));
+    };
+    let cached = c.get("v").unwrap_or(&NULL);
+    let Some(f) = c["f"].as_str() else {
+        return Ok(
+            json!({ "ref": c["ref"], "f": null, "value": cached, "how": "value", "steps": [] }),
+        );
+    };
+    let mut ctx = ctx(input, true);
+    let key = c["ref"].as_str().unwrap_or_default();
+    let (value, computed) = outcome(&mut ctx, key, f, cached);
+    let steps = ctx.log.unwrap_or_default();
+    let how = if computed { "computed" } else { "kept" };
+    Ok(json!({ "ref": key, "f": f, "value": value, "how": how, "steps": steps }))
+}
+
+/// a ref or a name a formula reads: (its reference, the name it came through)
+type Read = (Option<Ref>, Option<String>);
+
+fn walk(node: Option<&Node>, names: &HashMap<String, Option<Ref>>, out: &mut Vec<Read>) {
+    let Some(node) = node else { return };
+    match node {
+        Node::Ref(r) => out.push((Some(r.clone()), None)),
+        Node::Name(n) => out.push((names.get(&low(n)).cloned().flatten(), Some(n.clone()))),
+        Node::Neg(a) | Node::Pos(a) => walk(Some(a), names, out),
+        Node::Bin(_, a, b) => {
+            walk(Some(a), names, out);
+            walk(Some(b), names, out);
+        }
+        Node::Fn(_, args) => {
+            for a in args {
+                walk(a.as_ref(), names, out);
+            }
+        }
+        Node::Lit(_) => {}
+    }
+}
+
+/// (r1, c1, r2, c2) holds the cell at (row, col)
+fn covers(n: (f64, f64, f64, f64), row: f64, col: f64) -> bool {
+    n.0 <= row && row <= n.2 && n.1 <= col && col <= n.3
+}
+
+/// 'CN5' -> (row, column)
+fn pos(s: &str) -> Option<(f64, f64)> {
+    let d = s.find(|c: char| c.is_ascii_digit())?;
+    let (l, n) = s.split_at(d);
+    if l.is_empty()
+        || !l.bytes().all(|c| c.is_ascii_uppercase())
+        || !n.bytes().all(|c| c.is_ascii_digit())
+    {
+        return None;
+    }
+    #[allow(clippy::cast_precision_loss, reason = "column letters")]
+    let col = col_idx(l) as f64;
+    Some((n.parse::<f64>().ok()?, col))
+}
+
+/// `ntpDependents({ sheet, cells, names, gantt, ref | bar })`: the formula cells that read a cell or a Gantt bar (RS-XLG.24)
+pub fn ntp_dependents(input: &Value) -> Result<Value, String> {
+    let own = low(input["sheet"].as_str().unwrap_or_default());
+    let gs = low(input["gantt"]["sheet"].as_str().unwrap_or_default());
+    let at = |r: &Ref| match &r.sheet {
+        None => Some(Where::Own),
+        Some(s) if low(s) == own => Some(Where::Own),
+        Some(s) if low(s) == gs => Some(Where::Gantt),
+        Some(_) => None,
+    };
+    let target = input["ref"].as_str().filter(|s| !s.is_empty());
+    let bar = input["bar"].as_object().map(|b| {
+        let n = |k: &str| b.get(k).and_then(Value::as_f64).unwrap_or(f64::NAN);
+        (n("r1"), n("c1"), n("r2"), n("c2"))
+    });
+    let on_bar =
+        |r: &Ref| bar.is_some_and(|b| at(r) == Some(Where::Gantt) && covers(b, r.r1, r.c1));
+    let ref_of = |n: &Value| {
+        let s = match &n["ref"] {
+            Value::String(s) => s.clone(),
+            v => v.to_string(),
+        };
+        parse_ref(s.strip_prefix('=').unwrap_or(&s))
+    };
+    let names = list(&input["names"]);
+    let bar_names: Vec<&str> = if bar.is_some() {
+        names
+            .iter()
+            .filter(|n| ref_of(n).is_some_and(|r| on_bar(&r)))
+            .map(|n| n["name"].as_str().unwrap_or_default())
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let mut name_ref: HashMap<String, Option<Ref>> = HashMap::new();
+    for n in names {
+        name_ref
+            .entry(low(n["name"].as_str().unwrap_or_default()))
+            .or_insert_with(|| ref_of(n));
+    }
+    let values: HashMap<String, Value> = list(&eval_ntp(input)?["cells"])
+        .iter()
+        .map(|x| {
+            (
+                x["ref"].as_str().unwrap_or_default().to_string(),
+                x["value"].clone(),
+            )
+        })
+        .collect();
+    // a formula outside the grammar reads nothing
+    let formulas: Vec<(&str, &str, Vec<Read>)> = list(&input["cells"])
+        .iter()
+        .filter_map(|c| {
+            let f = c["f"].as_str()?;
+            let mut reads = Vec::new();
+            if let Ok(n) = parse(f) {
+                walk(Some(&n), &name_ref, &mut reads);
+            }
+            Some((c["ref"].as_str().unwrap_or_default(), f, reads))
+        })
+        .collect();
+    let reads_cell = |rs: &[Read], cell: &str| -> Option<usize> {
+        let (row, col) = pos(cell)?;
+        rs.iter().position(|(r, _)| {
+            r.as_ref().is_some_and(|r| {
+                at(r) == Some(Where::Own) && covers((r.r1, r.c1, r.r2, r.c2), row, col)
+            })
+        })
+    };
+    let canonical = |name: &str| {
+        names
+            .iter()
+            .filter_map(|n| n["name"].as_str())
+            .find(|n| low(n) == low(name))
+    };
+    let value = |r: &str| values.get(r).cloned().unwrap_or(Value::Null);
+    let mut seen: HashSet<&str> = target.into_iter().collect();
+    let mut out: Vec<Value> = Vec::new();
+    let mut level: Vec<&str> = Vec::new();
+    for (r, f, rs) in &formulas {
+        if seen.contains(r) {
+            continue;
+        }
+        let hit = match target {
+            Some(t) => reads_cell(rs, t),
+            None => rs.iter().position(|(x, name)| match name {
+                Some(n) => bar_names.iter().any(|b| low(b) == low(n)),
+                None => x.as_ref().is_some_and(on_bar),
+            }),
+        };
+        if let Some(h) = hit {
+            seen.insert(r);
+            let through = rs[h].1.as_deref().and_then(canonical);
+            out.push(
+                json!({ "ref": r, "f": f, "value": value(r), "how": "direct", "through": through }),
+            );
+            level.push(r);
+        }
+    }
+    while !level.is_empty() {
+        let mut next = Vec::new();
+        for (r, f, rs) in &formulas {
+            if seen.contains(r) {
+                continue;
+            }
+            if let Some(from) = level.iter().find(|d| reads_cell(rs, d).is_some()) {
+                seen.insert(r);
+                out.push(
+                    json!({ "ref": r, "f": f, "value": value(r), "how": "via", "through": from }),
+                );
+                next.push(*r);
+            }
+        }
+        level = next;
+    }
+    Ok(json!({ "names": bar_names, "dependents": out }))
 }

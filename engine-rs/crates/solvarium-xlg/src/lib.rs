@@ -1,4 +1,4 @@
-//! Excel Gantt Studio cores, ported from the JavaScript of `app/` (RS-XLG.1..22; PRD `docs/plans/excel-gantt-studio.prd.md`).
+//! Excel Gantt Studio cores, ported from the JavaScript of `app/` (RS-XLG.1..24; PRD `docs/plans/excel-gantt-studio.prd.md`).
 //!
 //! The JavaScript modules stay the reference and the fallback; every function here takes and returns the same JSON and is
 //! golden-tested against it (`golden/xlg.json`, `golden/xlg-tracks.json`, `golden/xlg-cd.json`, `golden/xlg-contract.json`,
@@ -31,9 +31,12 @@
 //!   timescale, lift register, hook-up progress, SIMOPS dive shifts, barges, fuel, dashboard tiles).
 //! - [`plv_kp`], [`plv_lay_log`], [`plv_tally`], [`plv_cross`], [`plv_dash`] = `analysis/xlg/plv*.js` (RS-XLG.22): the PLV book (KP Gantt and lay
 //!   forecast, Lay Log close-out, pipe tally and cargo, crossings, A&R log, heads, handover, S-curve, vessel time, tiles, sign-off).
+//! - [`book`] = `analysis/xlg/xlgBook.js` (RS-XLG.24, `golden/xlg-book.json`): ripple preview, write-back diff and name map, revision
+//!   compare; with [`ntp::trace_ntp`] / [`ntp::ntp_dependents`] (`io/xlsxNtp.js` `traceNtp` / `ntpDependents`), the F150 formula trace.
 //!
 //! The workbook XML glue (reading cells, expanding shared formulas, writing cached values and `workbook.xml`) stays in JS.
 
+pub mod book;
 pub mod cd;
 pub mod contract;
 pub mod dsv_dash;
