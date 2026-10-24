@@ -272,7 +272,7 @@ export function evalNtp(input) {
   return { cells: outCells, recomputed, kept: outCells.length - recomputed };
 }
 
-// F150 formula trace (XLG-233, port target RS-XLG.23 `ntp::trace_ntp` / `ntp::ntp_dependents`), same input as evalNtp plus the target:
+// F150 formula trace (XLG-233, port target RS-XLG.24 `ntp::trace_ntp` / `ntp::ntp_dependents`), same input as evalNtp plus the target:
 //   traceNtp({ sheet, cells, names, gantt, ref }) -> { ref, f, value, how, steps }
 //     steps = what evaluating `ref` reads, in Excel's Evaluate order: { k, ref, f, value, depth } with k 'name' (f = the name, ref = its
 //     formula or null), 'merge' (ref = the cell the VBA function got, f = its merge range or null, value = the column returned), 'indirect'

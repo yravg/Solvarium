@@ -1,5 +1,5 @@
 // XLG-233 cores of the Sync and Workbook panes (F114 ripple, F146 write-back preview, F148 name map, F151 revision compare). Pure, port
-// target RS-XLG.23 (crate solvarium-xlg `book`). Every result key is listed in its order; days are whole numbers.
+// target RS-XLG.24 (crate solvarium-xlg `book`). Every result key is listed in its order; days are whole numbers.
 //
 //   ripplePreview({ before, after }) -> { moved, vessels, count }
 //     before / after = [{ id, label, vessel, start, end }] (engine days, end exclusive): the bars now and after a candidate edit.
