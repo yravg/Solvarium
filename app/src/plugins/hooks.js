@@ -12,6 +12,7 @@
 //   fireHooks(api, point, ev) / cadenceHooks(api, events)   the app side: the hooks of the started extensions (app._xHooks, set by boot.js)
 //   pendingHooks() / dropHook(id) / onHooks(fn)              proposals and cards waiting in the F172 Hooks tab
 //   acceptHook(api, proposal)                                 Accept (one undo step); the cpm.solved of that commit runs no hook (no accept loop)
+import { bestEffort } from '../util/safe.js';
 import { SPIDER_SCRIPT_SCOPES, scopeTier } from './manifest.js';
 import { runRoutine, routinesForEvents, tierRank } from '../workspace/logic/routines.js';
 import { createGuard } from '../workspace/logic/bindingsCore.js';
@@ -71,7 +72,7 @@ export function createHookRunner({ run, warn = () => {} }) {
 
 // ---------- the app side ----------
 const pending = [], subs = new Set();
-const notify = () => subs.forEach(f => { try { f(); } catch { /* a listener never breaks the others */ } });
+const notify = () => subs.forEach(f => { try { f(); } catch (e) { bestEffort('a listener never breaks the others')(e); } });
 export const pendingHooks = () => pending.slice();
 export const onHooks = (f) => { subs.add(f); return () => subs.delete(f); };
 export const dropHook = (id) => { const i = pending.findIndex(p => p.id === id); if (i >= 0) { pending.splice(i, 1); notify(); } };

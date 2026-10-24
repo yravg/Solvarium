@@ -8,6 +8,7 @@
 //   bootExtensions(app, { registry, policy, killList, request, org, storage }) -> Promise<{ registry, refused, off }>
 //     registers every enabled record the policy allows, then follows install / update / enable / uninstall of the registry until off();
 //     policy / killList given = used as they are, else loaded (orgStore.js loadPolicy)
+import { bestEffort } from '../util/safe.js';
 import { openRegistry } from './localRegistry.js';
 import { activate, deactivate } from './runtime.js';
 import { refusal, effectiveManifest, trustOf } from './policy.js';
@@ -57,8 +58,8 @@ export async function bootExtensions(app, { registry, policy, killList, request,
   const off = reg.onChange((ev) => { sync(ev.key).catch(() => { /* a broken record stays inactive; the registry still lists it */ }); });
   const offPolicy = onPolicy((p) => {
     rules = { policy: p, killList: rules ? rules.killList : (killList || []) };
-    reg.list().then(rs => Promise.all(rs.map(r => sync(r.key).catch(() => {})))).catch(() => {});
+    reg.list().then(rs => Promise.all(rs.map(r => sync(r.key).catch(bestEffort('extension sync: one record'))))).catch(bestEffort('extension sync: the registry list'));
   });
-  for (const rec of await reg.list()) { try { const r = await allowed(rec); if (r) activate(r, { taken: takenOf(app, r.key) }); track(app, rec.key, r); } catch { /* one broken record never blocks the others */ } }
+  for (const rec of await reg.list()) { try { const r = await allowed(rec); if (r) activate(r, { taken: takenOf(app, r.key) }); track(app, rec.key, r); } catch (e) { bestEffort('one broken record never blocks the others')(e); } }
   return { registry: reg, refused, off: () => { off(); offPolicy(); } };
 }
