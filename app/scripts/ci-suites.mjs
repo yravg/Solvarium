@@ -127,6 +127,7 @@ export const FAST = [
   'test:plg-jscmd', // PLG-021 JS commands in the skill worker with the sol SDK: propose, commit with schedule:write, network / storage / eval refused, budget, palette action
   'test:plg-testkit', // PLG-024 extension test kit: mocked bridge, fixture projects, two runs hashed; the deterministic sample passes, Math.random / clock samples fail
   'test:plg-guard', // PLG-022 scope guard: SCOPE_DENIED, ROLE_DENIED, VIEWER, READ_ONLY_PROJECT, RATE_LIMITED, VALIDATION reached; audit rows x:key@version
+  'test:server-ext', // PLG-040 org extension store: versions, deploy, rollback, fork licence, update notices, retention, stranger 404
 ];
 
 const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs test-analysis-*.mjs) in the e2e job';

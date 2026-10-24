@@ -67,6 +67,15 @@ const LOCALE_RE = /^[a-z]{2}(-[A-Z]{2})?$/;
 // the hotkey grammar of workspace/registry.js validateFeature
 export const HOTKEY_RE = /^((Ctrl|Alt|Shift|Meta)\+)*([A-Za-z0-9]|F\d{1,2}|Enter|Esc|Tab|Space|Delete|\/|\.|,|\[|\])$/;
 const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+export const isKey = (k) => typeof k === 'string' && KEY_RE.test(k);
+export const isSemver = (v) => typeof v === 'string' && SEMVER_RE.test(v);
+/** a < b: -1, equal: 0, a > b: 1 (a pre-release sorts before its release; two pre-releases of one version compare as text) */
+export function semverCmp(a, b) {
+  const p = (v) => { const m = /^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$/.exec(String(v)) || [0, 0, 0, 0]; return [+m[1], +m[2], +m[3], m[4] == null ? 1 : 0, m[4] || '']; };
+  const x = p(a), y = p(b);
+  for (let i = 0; i < 5; i++) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1;
+  return 0;
+}
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const str = (v, max = 200) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
