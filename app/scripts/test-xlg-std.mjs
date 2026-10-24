@@ -256,6 +256,38 @@ ok(C.parseFileName(R.dprNumber({ prj: 'P1', vessel: 'DSV Petrel', day: 114, cuto
 eq([R.nextDpr(X.PETREL_DPRS, 'DPR-0115'), R.nextDpr(X.PETREL_DPRS, 'DPR-0113').reason, R.nextDpr(X.PETREL_DPRS, 'DPR-0114').ok, R.nextDpr([], 'DPR-0001').ok, R.nextDpr(X.PETREL_DPRS, 'MOM-0114').reason],
   [{ ok: false, reason: 'gap', missing: ['DPR-0114'] }, 'duplicate', true, true, 'bad number'], 'XLG-164: DPR-0115 is refused while DPR-0114 is missing; a duplicate is refused');
 eq(R.onBoard(X.EQUIPMENT, '2026-02-14').map(e => e.tag), ['ROV-1', 'ROV-2'], 'XLG-164: 14 Feb lists the ROV spread but not the demobilised saturation chamber');
+// --- round 2: XLG-160 HLV sign-off roles, XLG-162 health / weather / sign table, XLG-163 cargo / subcontractors / AOB
+const r38 = { rev: 1, signed: false };
+const s1 = C.sign(r38, [{ role: 'prepared', method: 'digital', at: '2026-01-24 08:00' }, { role: 'OIM', method: 'digital', at: '2026-01-24 09:00' }], C.HLV_ROLES);
+const s2 = C.sign(s1.rev, [{ role: 'CSR', method: 'digital', at: '2026-01-24 10:30' }], C.HLV_ROLES);
+eq([s1.rev.signed, s2.rev.signed, s2.rev.signoff.map(s => s.role), R.recordFinal(s1.rev, 'a.pdf').reason, R.recordFinal(s2.rev, 'P1-HLV_Aurora_DPR-0038_260124_R1.pdf').rev.final],
+  [false, true, ['prepared', 'OIM', 'CSR'], 'not signed', 'P1-HLV_Aurora_DPR-0038_260124_R1.pdf'], 'XLG-160: prepared + OIM is not signed; CSR completes the HLV set and the signed PDF becomes the final');
+eq([C.sign(r38, [{ role: 'reviewed', method: 'digital' }], C.HLV_ROLES).reason, C.sign(s1.rev, [{ role: 'OIM', method: 'wet' }], C.HLV_ROLES).rev.signoff.map(s => s.role + ':' + s.method)],
+  ['role and method required', ['prepared:digital', 'OIM:wet']], 'XLG-160: a MOM role is refused on an HLV DPR; a role signed again replaces its signature');
+const hl = R.momHealth(X.PREV_HSE);
+eq([hl.rows.map(r => [r.key, r.done, r.issues, r.ok]), hl.attention], [[['drugAlcohol', 12, 0, true], ['medical', 2, 0, true], ['hygiene', 1, 1, false], ['water', 2, 0, true]], ['hygiene']],
+  'XLG-162: health matters - 12 drug and alcohol tests, 2 medical cases, 1 hygiene finding, 2 water samples');
+eq(R.momHealth({}).rows.map(r => r.ok), [null, null, null, null], 'XLG-162: a matter not reported is neither ok nor an issue');
+const fc = R.readForecast(X.FORECAST_TEXT);
+eq([fc.slots.length, fc.slots[0], fc.bad], [4, { at: '2026-02-15 06:00', hs: 1.2, wind: 15 }, []], 'XLG-162: the forecast paste reads 4 slots, the header skipped');
+eq(R.readForecast('2026-02-15 06:00 1.2 15\n2026-02-30 06:00 1 1\n2026-02-15 25:00 1 1\n2026-02-15 07:00 -1 1\n2026-02-15 08:00 1').bad.map(b => b.line), [2, 3, 4, 5], 'XLG-162: a bad day, clock, negative or missing value is listed by its line');
+const wx = R.momWeather(fc.slots, X.WX_LIMITS);
+eq([wx.from, wx.to, wx.maxHs, wx.maxWind, wx.ops], ['2026-02-15 06:00', '2026-02-16 00:00', 2.1, 27,
+  [{ op: 'main operation', workable: 3, of: 4, firstBreach: '2026-02-15 18:00' }, { op: 'lift', workable: 1, of: 4, firstBreach: '2026-02-15 12:00' }]],
+  'XLG-162: main operation workable 3 of 4 slots (breach at 18:00, Hs 2.1 and wind 27), lifts 1 of 4 (breach at 12:00, Hs 1.6 over 1.5)');
+eq(R.momWeather([], X.WX_LIMITS).ops[0], { op: 'main operation', workable: 0, of: 0, firstBreach: null }, 'XLG-162: no forecast gives no workable slot and no breach');
+const st = R.signTable({ rev: 0, signoff: [{ role: 'prepared', method: 'digital', at: '2026-02-15 09:10' }] });
+eq([st.rows.map(r => [r.role, r.signed, r.at]), st.complete], [[['prepared', true, '2026-02-15 09:10'], ['reviewed', false, null], ['acknowledged', false, null]], false], 'XLG-162: the MOM sign table lists prepared / reviewed / acknowledged');
+eq(R.signTable(s2.rev, C.HLV_ROLES).complete, true, 'XLG-160: the HLV table is complete after CSR');
+const cg = R.momCargo(X.CARGO, '2026-02-15');
+eq([cg.yesterday, cg.today, cg.rows.length, cg.bad], [{ in: { qty: 2, t: 8.4 }, out: { qty: 3, t: 1.5 } }, { in: { qty: 7, t: 1.4 }, out: { qty: 0, t: 0 } }, 4, ['Hose']],
+  'XLG-163: cargo moved yesterday 2 in (8.4 t) and 3 out (1.5 t), today 7 in (1.4 t); a row with no direction is listed');
+eq(R.momBullets(X.SUBCON), [{ party: 'Contractor A', bullets: ['Spool SL-03 fit-up done', 'NDT on 4 welds'] }, { party: 'Surveyor D', bullets: ['As-built survey PB-04'] }],
+  'XLG-163: subcontractor bullets by party, a repeat and a blank line dropped');
+eq(R.momAob(X.DSV_DPR.concerns, X.AOB_CARRIED), [{ no: 1, text: 'Crane 2 certificate renewal', from: 'carried' }, { no: 2, text: 'WX standby hours of the day to agree', from: 'DPR' }],
+  'XLG-163: AOB = the open items carried from the last MOM, then the DPR concerns flagged carry to MOM');
+const mv = V.momView();
+eq([mv.health.attention, mv.weather.ops[0].workable, mv.sign.complete, mv.cargo.today.in.qty, mv.bullets.length, mv.aob.length], [['hygiene'], 3, false, 7, 2, 2], 'F134 MOM tab reads the round-2 cores');
 const rv = V.reportsView();
 eq([rv.set.noFinal, rv.number.fileNo, rv.onBoard.length, V.momView().hse.ratio, V.momView().carry.permits.remaining], [['DPR-0038'], 'P1-DSV_Petrel-DPR-114', 2, '1:304', 9], 'F134 reports tab and MOM blocks read the cores');
 }

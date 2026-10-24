@@ -6,15 +6,16 @@ import { useAppRev } from './c08kit.jsx';
 import { ROOT, muted, Table, Btn, Err, Note } from './fieldkit.jsx';
 import { addStrings } from '../../i18n/index.js';
 import xlgstd from '../../i18n/ws/xlgstd.js';
-import { canEdit, issue, parseFileName, ROLES, SECTIONS, sign } from '../../analysis/xlg/stdCore.js';
+import { canEdit, issue, parseFileName, ROLES, HLV_ROLES, SECTIONS, sign } from '../../analysis/xlg/stdCore.js';
 import { coreView, dsvView, hlvView, plvView, momView, reportsView, SAMPLES } from '../../analysis/xlg/stdView.js';
-import { nextDpr } from '../../analysis/xlg/stdReports.js';
+import { nextDpr, readForecast, momWeather, recordFinal } from '../../analysis/xlg/stdReports.js';
 import { useHostView } from '../logic/hostView.js';
 addStrings(xlgstd);
 
 const TABS = ['core', 'dsv', 'hlv', 'plv', 'mom', 'reports', 'files'];
 const box = { display: 'grid', gap: 8, alignContent: 'start', overflow: 'auto', minHeight: 0 };
 const yn = (t, v) => t(v ? 'ws.xlgstd.yes' : 'ws.xlgstd.no');
+const nowText = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); };
 
 export function StdTabs({ t, tabs, tab, setTab, id }) {
   return (
@@ -140,8 +141,38 @@ function Mom({ t }) {
         <Table testid="f134-endurance" caption={t('ws.xlgstd.endurance')} empty="" cols={[['vessel', t('ws.xlgstd.vessel')], ['mgo', 'MGO'], ['fw', 'FW'], ['food', t('ws.xlgstd.food')]]} rows={v.carry.spread} />
         <Table testid="f134-stock" caption={t('ws.xlgstd.stock')} empty="" cols={[['item', t('ws.xlgstd.item')], ['stock', t('ws.xlgstd.stock_c')], ['today', t('ws.xlgstd.today')], ['prev', t('ws.xlgstd.prev')], ['cum', t('ws.xlgstd.cum')], ['remaining', t('ws.xlgstd.remaining')]]} rows={v.carry.stock} />
       </> : <Err testid="f134-carry-bad" msg={v.carry.reason} />}
+      <MomRound2 t={t} v={v} />
     </div>
   );
+}
+
+// XLG-162, 163: health matters, the pasted weather forecast against the operation limits, the sign table, cargo, subcontractor bullets and AOB
+function MomRound2({ t, v }) {
+  const [text, setText] = React.useState(v.forecast), fc = React.useMemo(() => readForecast(text), [text]), wx = momWeather(fc.slots, v.limits);
+  const c = v.cargo, half = (k) => t('ws.xlgstd.cargo_day', { in: c[k].in.qty, tin: c[k].in.t, out: c[k].out.qty, tout: c[k].out.t });
+  return <>
+    <Table testid="f134-health" caption={t('ws.xlgstd.health')} empty="" cols={[['m', t('ws.xlgstd.matter')], ['done', t('ws.xlgstd.done')], ['issues', t('ws.xlgstd.issues')], ['o', t('ws.xlgstd.ok')]]}
+      rows={v.health.rows.map(r => ({ m: t('ws.xlgstd.h_' + r.key), done: r.done ?? '-', issues: r.issues ?? '-', o: r.ok == null ? '-' : yn(t, r.ok) }))} />
+    {v.health.attention.length ? <div role="alert" data-testid="f134-health-attn" style={{ color: '#9B2C2C', fontSize: 12 }}>{t('ws.xlgstd.health_attn', { list: v.health.attention.map(k => t('ws.xlgstd.h_' + k)).join(', ') })}</div> : null}
+    <label style={{ fontSize: 11, fontWeight: 600 }} htmlFor="f134-wx-paste">{t('ws.xlgstd.wx_paste')}</label>
+    <textarea id="f134-wx-paste" value={text} onChange={e => setText(e.target.value)} rows={5} data-testid="f134-wx-paste" title={t('ws.xlgstd.wx_tip')} style={{ fontFamily: 'monospace', fontSize: 12 }} />
+    {fc.bad.length ? <div role="alert" data-testid="f134-wx-bad" style={{ color: '#9B2C2C', fontSize: 12 }}>{t('ws.xlgstd.wx_bad', { list: fc.bad.map(b => b.line).join(', ') })}</div> : null}
+    <Table testid="f134-wx" caption={t('ws.xlgstd.wx', { from: wx.from || '-', to: wx.to || '-', hs: wx.maxHs ?? '-', wind: wx.maxWind ?? '-' })} empty=""
+      cols={[['op', t('ws.xlgstd.operation')], ['w', t('ws.xlgstd.workable')], ['firstBreach', t('ws.xlgstd.first_breach')]]}
+      rows={wx.ops.map(o => ({ op: o.op, w: o.workable + ' / ' + o.of, firstBreach: o.firstBreach || '-' }))} />
+    <Table testid="f134-signtable" caption={t('ws.xlgstd.sign_table', { state: t(v.sign.complete ? 'ws.xlgstd.complete_sign' : 'ws.xlgstd.open_sign') })} empty=""
+      cols={[['r', t('ws.xlgstd.role')], ['s', t('ws.xlgstd.signed')], ['method', t('ws.xlgstd.method')], ['at', t('ws.xlgstd.at')]]}
+      rows={v.sign.rows.map(r => ({ r: t('ws.xlgstd.role_' + r.role), s: yn(t, r.signed), method: r.method || '-', at: r.at || '-' }))} />
+    <Table testid="f134-cargo" caption={t('ws.xlgstd.cargo') + ' · ' + t('ws.xlgstd.yesterday') + ' ' + half('yesterday') + ' · ' + t('ws.xlgstd.today') + ' ' + half('today')} empty=""
+      cols={[['when', t('ws.xlgstd.when')], ['dir', t('ws.xlgstd.dir')], ['item', t('ws.xlgstd.item')], ['qty', 'Qty'], ['t', 't']]} rows={c.rows} />
+    {c.bad.length ? <div role="alert" data-testid="f134-cargo-bad" style={{ color: '#9B2C2C', fontSize: 12 }}>{t('ws.xlgstd.cargo_bad', { list: c.bad.join(', ') })}</div> : null}
+    <div data-testid="f134-subcon" style={{ fontSize: 12 }}>
+      <div style={{ fontWeight: 600 }}>{t('ws.xlgstd.subcon')}</div>
+      {v.bullets.map(b => <div key={b.party}>{b.party}<ul style={{ margin: '2px 0' }}>{b.bullets.map(x => <li key={x}>{x}</li>)}</ul></div>)}
+    </div>
+    <Table testid="f134-aob" caption={t('ws.xlgstd.aob')} empty="" cols={[['no', '#'], ['text', t('ws.xlgstd.item')], ['f', t('ws.xlgstd.from')]]}
+      rows={v.aob.map(a => ({ ...a, f: t('ws.xlgstd.aob_' + a.from) }))} />
+  </>;
 }
 
 // XLG-160, 161, 164: the report set of a campaign, the reprint stamp, spread and PLANT tags, DPR numbering and the equipment on board
@@ -168,6 +199,7 @@ function Files({ api, t }) {
   const no = SAMPLES.DSV.header.no, revs = (api.ext('F134') || {}).revs || [], last = revs[revs.length - 1];
   const [name, setName] = React.useState('P1-DSV_Petrel_DPR-0113_260214_R0.xlsx'), [form, setForm] = React.useState({ reason: '', sec: '3', text: '' });
   const [sigs, setSigs] = React.useState({}), [method, setMethod] = React.useState('digital'), [err, setErr] = React.useState(''), [, bump] = React.useReducer(x => x + 1, 0);
+  const [roleSet, setRoleSet] = React.useState('MOM'), [final, setFinal] = React.useState('');
   const pf = parseFileName(name);
   const save = (next, label) => { const r = api.setExt('F134', { revs: next }, label); if (r && r.ok === false) { setErr(r.error || ''); return false; } setErr(''); setSigs({}); bump(); return true; }; // ext writes do not re-render the window
   const doIssue = () => {
@@ -176,10 +208,16 @@ function Files({ api, t }) {
     if (!r.ok) { setErr(r.reason); return; }
     if (save(r.revs, t('ws.xlgstd.issue_label', { no, rev: r.revs[r.revs.length - 1].rev }))) setForm({ ...form, reason: '', text: '' });
   };
+  const roles = roleSet === 'HLV' ? HLV_ROLES : ROLES, started = !!(last && (last.signoff || []).length);
   const doSign = () => {
-    const r = sign(last, ROLES.filter(k => sigs[k]).map(role => ({ role, method })));
+    const at = nowText(), r = sign(last, roles.filter(k => sigs[k]).map(role => ({ role, method, at })), roles);
     if (!r.ok) { setErr(r.reason); return; }
     save([...revs.slice(0, -1), r.rev], t('ws.xlgstd.sign_label', { no, rev: last.rev }));
+  };
+  const doFinal = () => {
+    const r = recordFinal(last, final.trim() || name.replace(/\.\w+$/, '.pdf'));
+    if (!r.ok) { setErr(r.reason); return; }
+    if (save([...revs.slice(0, -1), r.rev], t('ws.xlgstd.final_label', { no, rev: last.rev }))) setFinal('');
   };
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   return (
@@ -196,15 +234,19 @@ function Files({ api, t }) {
       </div>
       {last ? (
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', fontSize: 11, alignItems: 'center' }}>
-          {ROLES.map(k => <label key={k}><input type="checkbox" checked={!!sigs[k]} disabled={last.signed} onChange={e => setSigs({ ...sigs, [k]: e.target.checked })} data-testid={'f134-sig-' + k} /> {t('ws.xlgstd.role_' + k)}</label>)}
+          <label title={t('ws.xlgstd.roleset_tip')}>{t('ws.xlgstd.roleset')} <select value={roleSet} onChange={e => { setRoleSet(e.target.value); setSigs({}); }} disabled={started} data-testid="f134-roleset">
+            <option value="MOM">{ROLES.map(k => t('ws.xlgstd.role_' + k)).join(' / ')}</option><option value="HLV">{HLV_ROLES.map(k => t('ws.xlgstd.role_' + k)).join(' / ')}</option></select></label>
+          {roles.map(k => <label key={k}><input type="checkbox" checked={!!sigs[k]} disabled={last.signed} onChange={e => setSigs({ ...sigs, [k]: e.target.checked })} data-testid={'f134-sig-' + k} /> {t('ws.xlgstd.role_' + k)}</label>)}
           <label>{t('ws.xlgstd.method')} <select value={method} onChange={e => setMethod(e.target.value)} data-testid="f134-method"><option value="digital">{t('ws.xlgstd.digital')}</option><option value="wet">{t('ws.xlgstd.wet')}</option></select></label>
           <Btn onClick={doSign} disabled={last.signed} data-testid="f134-sign" title={t('ws.xlgstd.sign_tip')}>{t('ws.xlgstd.sign')}</Btn>
+          <label>{t('ws.xlgstd.final_pdf')} <input value={final} onChange={e => setFinal(e.target.value)} placeholder={name.replace(/\.\w+$/, '.pdf')} data-testid="f134-final" style={{ width: 240, fontFamily: 'monospace' }} /></label>
+          <Btn onClick={doFinal} disabled={!last.signed || !!last.final} data-testid="f134-record-final" title={t('ws.xlgstd.final_tip')}>{t('ws.xlgstd.record_final')}</Btn>
           <Btn onClick={() => save([], t('ws.xlgstd.reset_label'))} data-testid="f134-reset" title={t('ws.xlgstd.reset_tip')}>{t('ws.xlgstd.reset')}</Btn>
         </div>
       ) : null}
       <Err msg={err} testid="f134-error" />
-      <Table testid="f134-revs" empty={t('ws.xlgstd.no_revs')} cols={[['rev', t('ws.xlgstd.rev')], ['reason', t('ws.xlgstd.reason')], ['changed', t('ws.xlgstd.changed')], ['signed', t('ws.xlgstd.signed')], ['edit', t('ws.xlgstd.editable')]]}
-        rows={revs.map(r => ({ rev: 'R' + r.rev, reason: r.reason, changed: r.changed.join(', '), signed: yn(t, r.signed), edit: yn(t, canEdit(r)) }))} />
+      <Table testid="f134-revs" empty={t('ws.xlgstd.no_revs')} cols={[['rev', t('ws.xlgstd.rev')], ['reason', t('ws.xlgstd.reason')], ['changed', t('ws.xlgstd.changed')], ['signed', t('ws.xlgstd.signed')], ['by', t('ws.xlgstd.signoff')], ['edit', t('ws.xlgstd.editable')], ['final', t('ws.xlgstd.final')]]}
+        rows={revs.map(r => ({ rev: 'R' + r.rev, reason: r.reason, changed: r.changed.join(', '), signed: yn(t, r.signed), by: (r.signoff || []).map(s => s.role + (s.at ? ' ' + s.at : '')).join(', '), edit: yn(t, canEdit(r)), final: r.final || '-' }))} />
     </div>
   );
 }

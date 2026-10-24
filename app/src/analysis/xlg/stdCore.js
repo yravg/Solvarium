@@ -141,13 +141,16 @@ export function issue(revs, next) {
 }
 export const canEdit = (rev) => !!rev && !rev.signed && !rev.superseded;
 export const ROLES = ['prepared', 'reviewed', 'acknowledged'];
-/** sigs: [{ role, method: 'digital'|'wet' }]; signed when all 3 roles signed with a method. A signed revision takes no more signatures. */
-export function sign(rev, sigs) {
+export const HLV_ROLES = ['prepared', 'OIM', 'CSR'];
+/** sigs: [{ role, method: 'digital'|'wet', at? }]; roles: the report's role set (MOM and DSV: ROLES; HLV DPR: HLV_ROLES). A signature joins
+ *  the earlier ones of the revision (a role signed again replaces its signature); signed when every role of the set has signed with a
+ *  method. A signed revision takes no more signatures. */
+export function sign(rev, sigs, roles = ROLES) {
   if (rev.signed) return { ok: false, reason: 'signed revision is locked' };
-  const bad = sigs.find(s => !ROLES.includes(s.role) || !['digital', 'wet'].includes(s.method));
+  const bad = sigs.find(s => !roles.includes(s.role) || !['digital', 'wet'].includes(s.method));
   if (bad) return { ok: false, reason: 'role and method required' };
-  const roles = new Set(sigs.map(s => s.role));
-  return { ok: true, rev: { ...rev, signoff: sigs, signed: ROLES.every(r => roles.has(r)) } };
+  const signoff = [...(rev.signoff || []).filter(o => !sigs.some(s => s.role === o.role)), ...sigs], have = new Set(signoff.map(s => s.role));
+  return { ok: true, rev: { ...rev, signoff, signed: roles.every(r => have.has(r)) } };
 }
 /** Previous and to-date per key from the day records (never typed); days in report order. */
 export function toDate(days, keys) {

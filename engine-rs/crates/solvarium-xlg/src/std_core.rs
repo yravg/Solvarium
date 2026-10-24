@@ -692,20 +692,23 @@ pub fn issue(revs: &Value, next: &Value) -> Value {
 
 const ROLES: [&str; 3] = ["prepared", "reviewed", "acknowledged"];
 
-/// `sign(rev, sigs)`: signed when prepared, reviewed and acknowledged all signed (digital / wet); a signed revision is locked
-pub fn sign(rev: &Value, sigs: &Value) -> Value {
+/// the role set of a sign-off: the given roles, else `ROLES` (prepared, reviewed, acknowledged)
+pub(crate) fn role_list(roles: Option<&Value>) -> Vec<Value> {
+    match roles {
+        Some(Value::Array(a)) => a.clone(),
+        _ => ROLES.iter().map(|r| json!(r)).collect(),
+    }
+}
+
+/// `sign(rev, sigs, roles = ROLES)`: adds the signatures (a role signed again is replaced); signed when every role of the set
+/// signed (digital / wet); a signed revision is locked
+pub fn sign(rev: &Value, sigs: &Value, roles: Option<&Value>) -> Value {
     if truthy(rev.get("signed")) {
         return refuse("signed revision is locked");
     }
-    let list = arr(Some(sigs));
-    let role = |s: &Value| {
-        s.get("role")
-            .and_then(Value::as_str)
-            .unwrap_or("")
-            .to_owned()
-    };
+    let (list, roles) = (arr(Some(sigs)), role_list(roles));
     if list.iter().any(|s| {
-        !ROLES.contains(&role(s).as_str())
+        !roles.iter().any(|r| same(Some(r), s.get("role")))
             || !matches!(
                 s.get("method").and_then(Value::as_str),
                 Some("digital" | "wet")
@@ -713,12 +716,18 @@ pub fn sign(rev: &Value, sigs: &Value) -> Value {
     }) {
         return refuse("role and method required");
     }
+    let signoff: Vec<Value> = arr(rev.get("signoff"))
+        .iter()
+        .filter(|o| !list.iter().any(|s| same(s.get("role"), o.get("role"))))
+        .chain(list)
+        .cloned()
+        .collect();
+    let signed = roles
+        .iter()
+        .all(|r| signoff.iter().any(|s| same(s.get("role"), Some(r))));
     let mut r = rev.as_object().cloned().unwrap_or_default();
-    r.insert("signoff".into(), sigs.clone());
-    r.insert(
-        "signed".into(),
-        json!(ROLES.iter().all(|x| list.iter().any(|s| role(s) == *x))),
-    );
+    r.insert("signoff".into(), json!(signoff));
+    r.insert("signed".into(), json!(signed));
     json!({ "ok": true, "rev": r })
 }
 
@@ -935,7 +944,7 @@ pub fn call(name: &str, i: &Value) -> Result<Value, String> {
         "fileName" => json!(file_name(i)),
         "parseFileName" => parse_file_name(i),
         "issue" => issue(g("revs"), g("next")),
-        "sign" => sign(g("rev"), g("sigs")),
+        "sign" => sign(g("rev"), g("sigs"), i.get("roles")),
         "toDate" => to_date(g("days"), g("keys")),
         "parseCode" => parse_code(i),
         "classRollup" => class_rollup(i)?,
@@ -987,6 +996,13 @@ pub fn call(name: &str, i: &Value) -> Result<Value, String> {
         "dprNumber" => rp::dpr_number(i),
         "nextDpr" => rp::next_dpr(g("existing"), i.get("no")),
         "onBoard" => rp::on_board(g("register"), i.get("date")),
+        "momHealth" => rp::mom_health(i),
+        "readForecast" => rp::read_forecast(i),
+        "momWeather" => rp::mom_weather(g("slots"), g("limits")),
+        "signTable" => rp::sign_table(g("rev"), i.get("roles")),
+        "momCargo" => rp::mom_cargo(g("manifest"), i.get("today"))?,
+        "momBullets" => rp::mom_bullets(i),
+        "momAob" => rp::mom_aob(g("concerns"), g("carried")),
         _ => return Err(format!("unknown function {name}")),
     })
 }

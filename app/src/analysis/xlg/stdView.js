@@ -48,7 +48,10 @@ export function momView() {
   const m = M.mom(M.momNo(X.DSV_DPR.header.no), X.MOM_REGISTER, X.MOM_CHANGES), values = M.momItems(X.DSV_DPR);
   return { no: m.no, items: m.items.map((it, i) => ({ ...it, value: values[i].value })), actions: m.actions, refused: m.refused,
     columns: M.POB_COLUMNS, never: M.NEVER_COLUMNS, templates: M.templateCheck(X.POB_TEMPLATES), pob: M.readPob(X.OLD_DPR_SHEETS, X.PLV_DPR.header.cutoff),
-    snapshot: M.snapshotChecks(X.POB_ROSTER, { date: X.DSV_DPR.header.cutoff, capacity: 80 }), hse: R.momHse(X.PREV_HSE), carry: R.momCarry(X.MOM_CARRY) };
+    snapshot: M.snapshotChecks(X.POB_ROSTER, { date: X.DSV_DPR.header.cutoff, capacity: 80 }), hse: R.momHse(X.PREV_HSE), carry: R.momCarry(X.MOM_CARRY),
+    health: R.momHealth(X.PREV_HSE), weather: R.momWeather(R.readForecast(X.FORECAST_TEXT).slots, X.WX_LIMITS),
+    sign: R.signTable({ signoff: [{ role: 'prepared', method: 'digital', at: '2026-02-15 09:10' }] }), cargo: R.momCargo(X.CARGO, '2026-02-15'),
+    bullets: R.momBullets(X.SUBCON), aob: R.momAob(X.DSV_DPR.concerns, X.AOB_CARRIED), forecast: X.FORECAST_TEXT, limits: X.WX_LIMITS };
 }
 
 /** reports tab (XLG-160, 161, 164): the HLV Aurora report set, a reprint, the spread on 02 Feb, PLANT tags, DPR numbering and equipment on board 14 Feb */
