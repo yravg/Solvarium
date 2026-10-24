@@ -5,6 +5,7 @@ import { dayMonth, monthShort } from '../i18n/format.js';
 import { exportTimelinePng } from '../views/TimelineView.jsx';
 import { getLocale, tr } from '../i18n/index.js';
 import { acwpExtra } from '../analysis/gantt/acwpExtra.js';
+import { actionMarker } from '../analysis/xlg/fieldActions.js';
 import { layoutTimeline } from '../views/timelineLayout.js';
 import { linkPath } from '../analysis/gantt/linkPath.js';
 import { LAZY, lastOnly } from '../analysis/gantt/rowWindow.js';
@@ -70,6 +71,7 @@ export const ganttViewActions = {
       const day0 = this.startUTC();
       const DAY = DAYMS;
       const DT = t => new Date(day0 + t * DAY);
+      const actMk = actionMarker(p.ext, DT(p.dataDate | 0).toISOString().slice(0, 10)); // XLG-135: open MOM actions on their activity rows
       const bl = dd.crashed ? dd.res : this.baseline; // crashed display: float and critical follow the crash step
       const showBase = dd.kind !== 'cpm';
       // compared schedule (SPG-09): the CPM baseline, or any stored revision (loaded by gtLoadRevs)
@@ -282,7 +284,7 @@ export const ganttViewActions = {
           key: a.id, aid: a.id, isAct: true, isGroup: false, h: rowH, dayS: Sv, dayF: Fv, placed, isMs, barTop: yPad, barH, wbs: a.wbs || '', canHandle: placed && !isMs, id: a.id, name: a.name, dur: durTxt, sd, fd, minute: !!mr, lvl,
           code: shortCode, codeTitle: (a.codes || []).join(', '),
           change, changeColor,
-          nameColor: a.cancelled ? '#9A9A92' : changed ? '#B4451F' : '#3E4B41',
+          nameColor: a.cancelled ? '#9A9A92' : changed ? '#B4451F' : '#3E4B41', actMark: placed ? actMk(a.id, DT(Sv).toISOString().slice(0, 10)) : null,
           tf: sr ? spiderCell('tf', sr, spOpt).text : mr && (gs.floatKind === 'tf' || gs.floatKind === 'ff') ? minuteFloatText(gs.floatKind, md, mr) : flv === undefined ? (tfv === undefined ? '—' : tfv + unit) : flv + unit, tfColor: sr ? spiderCell('tf', sr, spOpt).color : flv < 0 ? '#D9482B' : (mr ? mr.critical : tfv === 0) ? '#D9482B' : '#8A8264',
           spCells, p6Cells,
           idColor: isCrit ? '#D9482B' : '#5C6B60', fs: fsN,

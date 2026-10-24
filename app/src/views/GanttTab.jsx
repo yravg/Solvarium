@@ -541,7 +541,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                       <span data-ckey="id" style={{ width: v.gtIdW || 40, flex: 'none', textAlign: 'center', fontFamily: mono, fontSize: r.fs, fontWeight: 600, color: aaInk(r.idColor) }}>{r.id}</span>
                       <span data-ckey="name" title={typeof r.name === 'string' ? r.name : undefined} style={{ width: v.gtNameW, flex: 'none', padding: '0 6px', paddingInlineStart: 6 + (r.lvl || 0) * 12, boxSizing: 'border-box', fontSize: r.fs, color: aaInk(r.nameColor || '#3E4B41'), whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {r.hasAsg ? <button type="button" data-testid={'gt-asg-' + r.aid} aria-expanded={r.asgOpen} title={tr('ws.f07.asg_toggle')} aria-label={tr('ws.f07.asg_toggle')} onClick={e => { e.stopPropagation(); r.onAsgToggle(); }}
-                          style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 0, marginInlineEnd: 4, fontSize: 9, color: '#8A8264', width: 10 }}>{r.asgPlus ? (r.asgOpen ? '−' : '+') : r.asgOpen ? '▾' : '▸'}</button> : null}{r.name}</span>
+                          style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 0, marginInlineEnd: 4, fontSize: 9, color: '#8A8264', width: 10 }}>{r.asgPlus ? (r.asgOpen ? '−' : '+') : r.asgOpen ? '▾' : '▸'}</button> : null}{r.actMark ? <ActMark m={r.actMark} aid={r.aid} /> : null}{r.name}</span>
                       <span title={r.codeTitle || ''} style={{ width: v.gtCodeW || 48, flex: 'none', padding: '0 4px', textAlign: 'center', boxSizing: 'border-box' }}>
                         {r.code ? (
                           <span style={{ display: 'inline-block', fontFamily: mono, fontSize: Math.max(8, (r.fs || 11) - 1.5), fontWeight: 700, letterSpacing: '.04em', padding: '1px 5px', borderRadius: 4, background: '#E8E4DC', color: '#5C6B60' }}>{r.code}</span>
@@ -869,4 +869,11 @@ function ScaleMenu({ v }) {
       {v.gtZoomChips.map(z => <button key={z.key} type="button" data-testid={'gantt-scale-' + z.key} onClick={() => { z.onClick(); v.gtScaleMenuClose(); }} style={{ display: 'block', width: '100%', textAlign: 'left', fontSize: 12, padding: '5px 10px', border: 'none', background: 'transparent', cursor: 'pointer', color: '#3E4B41' }}>{z.label}</button>)}
     </div>
   );
+}
+
+// XLG-135: the open MOM actions held by this activity; red once a due passes the activity start (or no due, or overdue)
+function ActMark({ m, aid }) {
+  const tip = tr(m.red ? 'gt.actions_late' : 'gt.actions_tip', { n: m.n, ids: m.ids.join(', ') });
+  return <span role="img" aria-label={tip} title={tip} data-testid={'gt-action-' + aid} data-red={m.red ? '1' : '0'}
+    style={{ display: 'inline-block', minWidth: 14, marginInlineEnd: 4, padding: '0 3px', borderRadius: 3, fontSize: 9, lineHeight: '14px', textAlign: 'center', fontWeight: 700, color: '#FFF', background: m.red ? '#B42318' : '#2F5347' }}>{m.n}</span>;
 }

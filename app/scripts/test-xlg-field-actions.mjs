@@ -1,7 +1,7 @@
 // XLG-132..135 action register from MOMs and XLG-133 due dates from text (src/analysis/xlg/fieldActions.js), board 54. Synthetic DSV Petrel
 // MOM-001..108 (MOM n is held 29 Oct 2025 + n days, so MOM-103 = 09 Feb 2026), data date 14 Feb 2026, plus Kestrel 101 MOMs / 120 actions
 // and Aurora 38 / 46 for the fleet (312 actions from 247 MOMs). Petrel: 146 actions = 121 closed + 19 open (4 overdue) + 6 info.
-import { dueFromText, actionRegister, carryInto, onGantt } from '../src/analysis/xlg/fieldActions.js';
+import { dueFromText, actionRegister, carryInto, onGantt, actionMarker } from '../src/analysis/xlg/fieldActions.js';
 import { addDays } from '../src/analysis/xlg/fieldUtil.js';
 
 let pass = 0, fail = 0;
@@ -76,5 +76,22 @@ const G = onGantt(R.actions.filter(a => a.vessel === 'DSV Petrel'), activities, 
 ok(G.length === 11, `${G.length} of 19 open Petrel actions sit on their activities`);
 ok(G.find(g => g.action === 'ACT-P-131').red && !G.find(g => g.action === 'ACT-P-145').red && G.find(g => g.action === 'ACT-P-146').red, 'red once the due passes the start (ACT-P-146 due 28 Feb after A-205 starts 27 Feb), or overdue');
 
+// --- XLG-135 the marker on the Gantt row: open MOM actions kept on the project (ext F126 extracts), by linked activity
+{
+  const ext = { F126: { extracts: [{ vessel: 'DSV Test', name: 'm1', mom: { no: '0001', date: '2026-03-02', actions: [
+    { no: 1, text: 'Fit spool on deck', owner: 'OCM', due: '05/03/2026', status: 'Open', link: 'A1' },
+    { no: 2, text: 'Survey the pipeline route', owner: 'OCM', due: '12/03/2026', status: 'Open', link: 'A1' },
+    { no: 3, text: 'Close the hot work permit', owner: 'OCM', due: '04/03/2026', status: 'Closed', link: 'A2' },
+    { no: 4, text: 'Order ring gaskets', owner: 'OCM', due: '06/03/2026', status: 'Open', link: 'A3' },
+    { no: 5, text: 'Agree standby hours', owner: 'OCM', due: '06/03/2026', status: 'Open' }] } }] } };
+  const mk = actionMarker(ext, '2026-03-02'), late = actionMarker(ext, '2026-03-07');
+  const a1 = mk('A1', '2026-03-10');
+  ok(a1 && a1.n === 2 && a1.red && a1.ids.length === 2, 'A1 holds 2 open actions; red because one is due 12 Mar after the 10 Mar start');
+  const a3 = mk('A3', '2026-03-10');
+  ok(a3 && a3.n === 1 && !a3.red && !a1.ids.includes(a3.ids[0]), 'A3: 1 open action due 6 Mar before its 10 Mar start, not red');
+  ok(late('A3', '2026-03-10').red, 'A3 turns red once the data date (7 Mar) passes its due (6 Mar)');
+  ok(mk('A2', '2026-03-10') === null && mk('A9', '2026-03-10') === null && mk('A1', null) === null, 'no marker for a closed action, an unlinked activity or an unplaced row');
+  ok(actionMarker({}, '2026-03-02')('A1', '2026-03-10') === null && actionMarker(undefined, '2026-03-02')('A1', '2026-03-10') === null, 'no field data, no marker');
+}
 console.log(`\nfield actions: ${pass} passed, ${fail} failed`);
 if (fail) process.exitCode = 1;
