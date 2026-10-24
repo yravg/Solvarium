@@ -9,7 +9,7 @@
 import { HttpError } from './auth.mjs';
 import { mentionsIn } from './collab.mjs';
 import { out as auditOut } from './audit.mjs';
-import { FORMAT, packHash } from '../app/src/community/repro.js';
+import { FORMAT, packHash, validatePack } from '../app/src/community/repro.js';
 import { statusFor, nextStatus, entryFor, releaseNotePosts } from '../app/src/community/statusSync.js';
 
 export const APP = 'solvarium';
@@ -105,6 +105,8 @@ export function createCommunity({ db, auth, audit, collab = null, now = () => Da
   };
   const trail = async (user, post, row) => audit.systemAdd(user, post.org_id != null ? Number(post.org_id) : await account(post.app), { project: 'community', subject: 'post:' + post.id, ...row });
 
+  // shortcut: count then insert outside a transaction, so parallel requests can pass a few over the limit; move into db.tx with
+  // t.lockAccount when the limit must be exact (paid tiers, abuse seen in the audit trail).
   const limit = async (kind, user, sql) => {
     if (isStaff(user)) return;
     const [n, win] = RATE[kind], since = iso(now() - win);
@@ -127,8 +129,11 @@ export function createCommunity({ db, auth, audit, collab = null, now = () => Da
     return { p, mod };
   };
 
+  /** Notifications carry the post title: a company post only reaches people who are still members of its organisation. */
   const notify = async (userIds, app, kind, postId, text, except = null) => {
-    for (const u of new Set(userIds)) if (u && u !== except) await db.run('INSERT INTO community_notifications (user_id, app, kind, post_id, text, created_at) VALUES (?, ?, ?, ?, ?, ?)', u, app, kind, postId, String(text).slice(0, 300), iso());
+    const post = await db.get('SELECT org_id FROM community_posts WHERE id = ?', postId);
+    const members = post && post.org_id != null ? new Set((await db.all('SELECT user_id FROM members WHERE account_id = ?', Number(post.org_id))).map(r => r.user_id)) : null;
+    for (const u of new Set(userIds)) if (u && u !== except && (!members || members.has(u))) await db.run('INSERT INTO community_notifications (user_id, app, kind, post_id, text, created_at) VALUES (?, ?, ?, ?, ?, ?)', u, app, kind, postId, String(text).slice(0, 300), iso());
   };
   const followers = async (app, ...targets) => (await db.all('SELECT DISTINCT user_id FROM community_subscriptions WHERE app = ? AND target IN (' + targets.map(() => '?').join(', ') + ')', app, ...targets)).map(r => r.user_id);
   const staffIds = async () => staffSet.size ? (await db.all('SELECT id FROM users WHERE LOWER(email) IN (' + [...staffSet].map(() => '?').join(', ') + ')', ...staffSet)).map(r => r.id) : [];
@@ -223,6 +228,7 @@ export function createCommunity({ db, auth, audit, collab = null, now = () => Da
         repro = JSON.stringify(b.repro);
         if (repro.length > MAX.repro) throw new HttpError(413, 'The repro pack is larger than 1 MB: pick a selection or the driving path.');
         if (!b.repro || b.repro.format !== FORMAT || b.repro.packHash !== packHash(b.repro)) throw new HttpError(400, 'The repro pack was changed after it was built: build it again.');
+        try { validatePack(b.repro); } catch (e) { throw new HttpError(400, e.message); }
       }
       if (type === 'calc' && !repro) throw new HttpError(400, 'A calculation question needs a repro pack.');
       const card = b.card ? String(b.card).trim().toUpperCase() : null;
@@ -238,9 +244,7 @@ export function createCommunity({ db, auth, audit, collab = null, now = () => Da
       const p = await db.get('INSERT INTO community_posts (app, org_id, channel, type, title, body, status, author_id, author, company, card, repro, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *',
         app, org, chn.id, type, title, body, '', user.id, user.name || user.email.split('@')[0], company, card, repro, t, t);
       await db.run('INSERT INTO community_subscriptions (user_id, app, target, created_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING', user.id, app, 'post:' + p.id, t);
-      const audience = org != null ? (await db.all('SELECT user_id FROM members WHERE account_id = ?', org)).map(r => r.user_id) : null;
-      const fans = (await followers(app, 'channel:' + chn.id)).filter(u => !audience || audience.includes(u));
-      await notify(fans, app, 'post', p.id, 'New in ' + chn.name + ': ' + title, user.id);
+      await notify(await followers(app, 'channel:' + chn.id), app, 'post', p.id, 'New in ' + chn.name + ': ' + title, user.id);
       await live(p, { created: true });
       return postOut(p);
     },
@@ -269,7 +273,7 @@ export function createCommunity({ db, auth, audit, collab = null, now = () => Da
       if (body.length > MAX.comment) throw new HttpError(413, 'A reply is at most ' + MAX.comment + ' characters.');
       let parent = null;
       if (b.parentId != null) {
-        const par = await db.get('SELECT id, parent_id FROM community_comments WHERE id = ? AND post_id = ?', Number(b.parentId) || 0, p.id);
+        const par = await db.get('SELECT id, parent_id FROM community_comments WHERE id = ? AND post_id = ? AND hidden = 0', Number(b.parentId) || 0, p.id);
         if (!par) throw new HttpError(404, 'The reply you answer is not here.');
         parent = Number(par.parent_id != null ? par.parent_id : par.id); // one level: a reply to a reply hangs on its parent
       }
@@ -291,7 +295,7 @@ export function createCommunity({ db, auth, audit, collab = null, now = () => Da
       let cid = 0;
       if (b.commentId != null) {
         if (b.kind === 'same') throw new HttpError(400, '"I see this too" is for the post.');
-        if (!(await db.get('SELECT id FROM community_comments WHERE id = ? AND post_id = ? AND system = 0', Number(b.commentId) || 0, p.id))) throw new HttpError(404, 'Reply not found.');
+        if (!(await db.get('SELECT id FROM community_comments WHERE id = ? AND post_id = ? AND system = 0 AND hidden = 0', Number(b.commentId) || 0, p.id))) throw new HttpError(404, 'Reply not found.');
         cid = Number(b.commentId);
       }
       const has = !!(await db.get('SELECT 1 AS x FROM community_reactions WHERE post_id = ? AND comment_id = ? AND user_id = ? AND kind = ?', p.id, cid, user.id, b.kind));
@@ -362,13 +366,13 @@ export function createCommunity({ db, auth, audit, collab = null, now = () => Da
       const app = appOf(q);
       return { switches: Object.fromEntries((await db.all('SELECT feature FROM community_switches WHERE user_id = ? AND app = ? ORDER BY feature', user.id, app)).map(r => [r.feature, true])) };
     },
-    /** Switch on only a feature whose request is Ready to test (and that this person may see); switching off always works. */
+    /** Switch on only a feature whose public request is Ready to test (only staff or the board sync set a public status; an org owner
+     *  sets the status of a company post by hand, so a company post never unlocks a feature); switching off always works. */
     async setTestIt(user, q, b = {}) {
       const app = appOf(q), feature = String(b.feature || '').trim().toUpperCase();
       if (!CARD.test(feature)) throw new HttpError(400, 'Name the feature by its board code.');
       if (b.on) {
-        const orgs = await orgIds(user);
-        const ready = await db.get("SELECT id FROM community_posts WHERE app = ? AND card = ? AND status = 'Ready to test' AND hidden = 0 AND (org_id IS NULL" + (orgs.length ? ' OR org_id IN (' + orgs.map(() => '?').join(', ') + ')' : '') + ') LIMIT 1', app, feature, ...orgs);
+        const ready = await db.get("SELECT id FROM community_posts WHERE app = ? AND card = ? AND status = 'Ready to test' AND hidden = 0 AND org_id IS NULL LIMIT 1", app, feature);
         if (!ready) throw new HttpError(409, feature + ' is not ready to test.');
         await db.run('INSERT INTO community_switches (user_id, app, feature, at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING', user.id, app, feature, iso());
       } else await db.run('DELETE FROM community_switches WHERE user_id = ? AND app = ? AND feature = ?', user.id, app, feature);
