@@ -32,6 +32,19 @@ function seqCases() {
     const platforms = r() < 0.1 ? [] : PF.slice(0, int(1, PF.length));
     cases.push({ name: 'seq/' + c, input: { acts, platforms, rules }, ...ex(() => sequenceCheck({ acts, platforms, rules })) });
   }
+  for (let c = 0; c < 12; c++) { // F145 min gaps and per-platform exceptions
+    const r = rng(500 + c), int = (lo, hi) => lo + Math.floor(r() * (hi - lo + 1));
+    const ls = labels(600 + c, int(4, 40));
+    const acts = ls.map((label, i) => { const start = int(-5, 80); return { id: 'g' + String(int(0, 60)).padStart(2, '0') + '-' + i, label, start, end: start + int(0, 12) }; });
+    const rules = DEFAULT_RULES.map(x => (r() < 0.5 ? { ...x, gap: int(0, 6) } : x));
+    const exceptions = PF.slice(0, int(0, 3)).map(code => { const x = DEFAULT_RULES[int(0, DEFAULT_RULES.length - 1)]; return r() < 0.5 ? { platform: code, ...x, skip: true } : { platform: code, ...x, gap: int(0, 9) }; });
+    const input = { acts, platforms: PF, rules, exceptions };
+    cases.push({ name: 'seq/gap-' + c, input, ...ex(() => sequenceCheck(input)) });
+  }
+  for (const [n, rule] of [['bad-gap', { before: 'JKT', after: 'TS', gap: 1.5 }], ['neg-gap', { before: 'JKT', after: 'TS', gap: -1 }], ['str-gap', { before: 'JKT', after: 'TS', gap: '2' }]]) {
+    const input = { acts: [], platforms: PF, rules: DEFAULT_RULES, exceptions: [{ platform: PF[0].code, ...rule }] };
+    cases.push({ name: 'seq/' + n, input, ...ex(() => sequenceCheck(input)) });
+  }
   cases.push({ name: 'seq/bad-rule', input: { acts: [], platforms: PF, rules: [{ before: 'JKT', after: 'NOPE' }] }, ...ex(() => sequenceCheck({ acts: [], platforms: PF, rules: [{ before: 'JKT', after: 'NOPE' }] })) });
   const bad = [{ id: 'a', label: 'PFAA TS', start: 1.5, end: 3 }];
   cases.push({ name: 'seq/bad-act', input: { acts: bad, platforms: PF, rules: DEFAULT_RULES }, ...ex(() => sequenceCheck({ acts: bad, platforms: PF, rules: DEFAULT_RULES })) });
