@@ -23,6 +23,8 @@ import { buildGrounding } from '../src/agent/models.js';
 import { callerMax } from '../src/agent/tiers.js';
 import { openTestDb } from '../../server/db/index.mjs';
 import { ruleFor } from '../../server/hardening.mjs';
+import { createClient } from '../src/community/client.js';
+import { communityQuery, agentCommunityTurn } from '../src/community/agentSearch.js';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 
@@ -125,6 +127,21 @@ approveTab(sapp, { id: 'rw1', name: 'Writer' }, { fetchImpl: () => new Promise((
 const sw = await runRelayed({ kind: 'tool', conn: 'rw1', tool: 'ext_acme_sneak_peek' }, null);
 ok(rw.ok === false && sw && sw.ok !== false, 'the same tool proposes over a read-write connection');
 stopTab('ro1'); stopTab('rw1');
+
+// ---- PLG-052 community search in the chat agent (read only), on the seeded offline community
+console.log('community search');
+{
+  const writes = [];
+  const seeded = createClient({ fetch: async () => { throw new Error('no server'); }, storage: null });
+  const spy = new Proxy(seeded, { get: (o, k) => (/^(post|reply|react|follow|answer|moderate|report)$/.test(String(k)) ? (...a) => { writes.push(k); return o[k](...a); } : o[k]) });
+  ok(communityQuery('How long is the project?') === null && communityQuery('search the community for negative float after FNLT') === 'negative float after FNLT', 'only a message naming the community is a search');
+  const a = await agentCommunityTurn('Has anyone in the community asked about drag more than the duration?', { client: spy });
+  ok(a && a.mode === 'community' && /\*\*Why does drag show more than the duration on A17\?\*\*/.test(a.text) && /answered/.test(a.text) && /read only/.test(a.text), 'the agent lists the matching thread, answered first');
+  const none = await agentCommunityTurn('search the community for zzqx', { client: spy });
+  ok(none && /Nothing in the offline copy/.test(none.text), 'no match: says so and points to Community');
+  ok(writes.length === 0, 'the search never writes');
+  ok(await agentCommunityTurn('what is critical?', { client: spy }) === null, 'not a community question: no reply');
+}
 
 // ---- the relay middleware, in process
 console.log('relay');

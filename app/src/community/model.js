@@ -100,6 +100,12 @@ export function maybeAnswered(posts, title, n = 3) {
   return (posts || []).filter(p => !p.hidden && answered(p)).map(p => ({ p, s: overlap(w, words(p.title)) })).filter(x => x.s >= 2)
     .sort((a, b) => b.s - a.s).slice(0, n).map(x => x.p);
 }
+/** PLG-052: the chat agent's community search (read only): posts sharing a word with the text, the most words first, answered ones on a tie. */
+export function searchPosts(posts, text, n = 3) {
+  const w = words(text);
+  return (posts || []).filter(p => !p.hidden).map(p => ({ p, s: overlap(w, words(p.title + ' ' + p.body)) })).filter(x => x.s >= 1)
+    .sort((a, b) => b.s - a.s || answered(b.p) - answered(a.p) || latest(a.p, b.p)).slice(0, n).map(x => x.p);
+}
 /** COM-006: the Discussion tab of a store listing is the thread whose post names the listing's key. */
 export const threadForListing = (posts, key) => (posts || []).find(p => p.listing === key && !p.hidden) || null;
 /** Open in my sandbox: the hash the reader's sandbox computed against the poster's. */
