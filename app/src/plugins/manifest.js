@@ -182,6 +182,7 @@ export function validateManifest(m, opts = {}) {
     file(r.file, at + '.file', MAX_COMPONENT_BYTES);
   });
   const cmdIds = new Set(commands.filter(isObj).map(c => c.id));
+  for (const w of windows) if (isObj(w) && cmdIds.has(w.id)) e.push('commands: id "' + w.id + '" is also a window id (both open as x:' + m.key + ':' + w.id + ')');
   tools.forEach((t, i) => {
     const at = 'agentTools[' + i + ']'; if (!isObj(t)) { e.push(at + ' must be an object'); return; }
     keys(t, TOOL, at); if (!TIERS.includes(t.tier)) e.push(at + '.tier must be one of ' + TIERS.join(', '));

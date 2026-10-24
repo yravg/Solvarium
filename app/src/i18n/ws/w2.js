@@ -435,6 +435,7 @@ const T = [
   ['ws.rb.back_cpm', 'Back to CPM', 'Kembali ke CPM'],
   ['ws.rb.back_cpm_tip', 'Drop the leveled plan and show the CPM baseline again', 'Buang rencana yang diratakan dan tampilkan baseline CPM lagi'],
   ['ws.rb.c_screens', 'Screens', 'Layar'],
+  ['ws.rb.c_ext', 'Extensions', 'Ekstensi'], // PLG-011: the ribbon.group commands of installed extensions
   ['ws.rb.c_project', 'Project', 'Proyek'],
   ['ws.rb.c_calc', 'Calculate', 'Hitung'],
   ['ws.rb.c_optimize', 'Optimize', 'Optimalkan'],
