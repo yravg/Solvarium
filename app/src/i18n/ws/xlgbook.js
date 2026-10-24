@@ -71,6 +71,7 @@ const S = {
   'ws.xlgbook.not_possible_missing': ['Not possible: {label} has no link to pull.', 'Tidak mungkin: {label} tidak punya tautan untuk ditarik.'],
   'ws.xlgbook.not_possible_linked': ['These bars are linked already.', 'Batang-batang ini sudah terhubung.'],
   'ws.xlgbook.not_possible_days': ['Not possible: no whole number of days.', 'Tidak mungkin: bukan jumlah hari bulat.'],
+  'ws.xlgbook.not_possible_unsolved': ['Not possible: the schedule does not solve with this pull (circular logic?).', 'Tidak mungkin: jadwal tidak dapat dihitung dengan tarikan ini (logika melingkar?).'],
   'ws.xlgbook.note': ['Note kept with the break', 'Catatan untuk pelanggaran ini'],
   'ws.xlgbook.apply': ['Apply', 'Terapkan'],
   'ws.xlgbook.apply_sub': ['Apply moves bars like a push; Undo in Excel sync.', 'Terapkan menggeser batang seperti dorongan; Batalkan di Sinkron Excel.'],

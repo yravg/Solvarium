@@ -112,6 +112,22 @@ console.log('— the synthetic book: push PFAA JKT +5, the shared save, write-ba
 }
 
 
+console.log('— round 3: bar only on working calendars —');
+{
+  // START -> A (3 d) -> B (2 d), FS 0; A pushed bar only. Day 0 = Monday unless named.
+  const H = 60, w5 = E.makeCalendar('w5', '5d', [1, 1, 1, 1, 1, 0, 0], 0, H), all7 = E.makeCalendar('all7', '7d', [1, 1, 1, 1, 1, 1, 1], 0, H);
+  const sat = E.makeCalendar('sat', '5d from a Saturday', [1, 1, 1, 1, 1, 0, 0], 5, H);
+  const net = (def, bar) => ({ key: 'r3', horizon: H, defaultCal: def, calendars: { w5, all7, sat }, resources: [], activities: [
+    { id: 'START', name: 'S', dur: 0, preds: [], req: {}, cal: def }, { id: 'A', name: 'A', dur: 3, preds: [{ id: 'START', type: 'FS', lag: 0 }], req: {}, cal: bar },
+    { id: 'B', name: 'B', dur: 2, preds: [{ id: 'A', type: 'FS', lag: 0 }], req: {}, cal: bar }] });
+  const run = (def, bar, d) => { const p = net(def, bar), q = pushBar(p, 'A', d, true).project, c = E.solveCPM(q); return [c.ES.A, c.EF.A, c.ES.B, q.activities[2].preds[0].lag]; };
+  eq(run('w5', 'all7', 6), [8, 11, 3, -8], 'START on Mon-Fri, bars on 7 days: +6 working days puts A at day 8 (over the weekend), A finish moves 3 -> 11 = 8 days of its own calendar, B lag -8 keeps B at 3');
+  eq(run('all7', 'w5', 6), [6, 10, 3, -5], 'START on 7 days, bars on Mon-Fri: A starts Sunday 6 and finishes 10, its finish moves over 5 working days (3, 4, 7, 8, 9), B lag -5 keeps B at 3');
+  eq(run('sat', 'sat', 2), [4, 7, 5, -2], 'Mon-Fri from a Saturday (weekend first): A 0-5 -> 4-7, finish moves over days 5, 6, B lag -2 keeps B at 5');
+  const loop = net('w5', 'w5'); loop.activities[1].preds.push({ id: 'B', type: 'FS', lag: 0 });
+  eq([pushBar(loop, 'A', 2, true).error, !!pushBar(loop, 'A', 2).project], ['unsolved', true], 'bar only on a schedule that does not solve (a loop A -> B -> A) is refused as unsolved; the row push still hands the edit to CPM');
+}
+
 console.log('— round 2: bar-only push, cross-vessel link edits, Add to report, number formats —');
 {
   const { book } = synthBook();

@@ -3,11 +3,12 @@
 //   vesselRows(project, cpm, meta) -> [{ id, name, bars: [{ id, label, start, end, moved }] }]
 //       one row per vessel resource in project order, bars by ES; start = ES, end = EF (engine days, end exclusive);
 //       moved = ES differs from the bar's offset in the workbook as imported (meta.asPlanned)
-//   pushBar(project, id, days, alone = false) -> { project } | { error: 'missing' | 'days' | 'pull' }
-//       days = a whole number, not 0; the bar's incoming lag (its first link: START or the bar before it on the row) grows by days, so the
-//       later bars of the row ripple through CPM; a pull below lag 0 is refused (nothing moves left of its predecessor by itself).
-//       alone (F114 "This bar only"): every link out of the bar takes the days back (lag - days, a lead below 0), so its successors stay
-//       shortcut: exact on a continuous calendar; on a working calendar a lead counts working days, a successor can shift by a weekend
+//   pushBar(project, id, days, alone = false) -> { project } | { error: 'missing' | 'days' | 'pull' | 'unsolved' }
+//       days = a whole number, not 0, working days of the calendar the bar's incoming lag counts on; that lag (its first link: START or the bar
+//       before it on the row) grows by days, so the later bars of the row ripple through CPM; a pull below lag 0 is refused (nothing moves
+//       left of its predecessor by itself).
+//       alone (F114 / F145 "This bar only"): every link out of the bar takes back the working days its start or finish moved, counted on the
+//       bar's own calendar (a lead below 0), so its successors stay; 'unsolved' when the schedule before or after does not solve
 //   linkAfter(project, beforeId, afterId, lag = 0, type = 'FS') -> { project } | { error: 'missing' | 'linked' }   the sequence panel's Link-after
 //       (lag = the rule's min gap, F145 Resolve) and F145's Add link
 //   setLink(project, beforeId, afterId, patch) -> { project } | { error: 'missing' | 'lag' | 'type' }   patch { type?, lag? } changes the link
@@ -17,6 +18,7 @@
 //       import saw on two or more vessel rows (meta.suggestedLinks)
 //   sequenceOf(project, cpm, meta, rules?, exceptions?) -> sequenceCheck result over the bars (rules / exceptions: F145 saved rules)
 import { sequenceCheck } from '../../analysis/xlg/sequence.js';
+import { solveCPM, advanceWork, minStartForFinish, snapStart } from '../../engine/engine.js';
 
 // one sequence break (a sequenceCheck violation) as the key F114 keeps and F145 resolves
 export const breakKey = (v) => v.platform + '|' + v.before.id + '|' + v.after.id;
@@ -37,8 +39,32 @@ export function pushBar(project, id, days, alone = false) {
   if (!act || !act.preds || !act.preds.length) return { error: 'missing' };
   const lag = (act.preds[0].lag || 0) + days;
   if (lag < 0) return { error: 'pull' };
-  const back = (a) => (alone && (a.preds || []).some(p => p.id === id) ? { ...a, preds: a.preds.map(p => (p.id === id ? { ...p, lag: (p.lag || 0) - days } : p)) } : a);
-  return { project: { ...project, activities: project.activities.map(a => (a === act ? { ...a, preds: a.preds.map((p, i) => (i ? p : { ...p, lag })) } : back(a))) } };
+  const pushed = { ...project, activities: project.activities.map(a => (a === act ? { ...a, preds: a.preds.map((p, i) => (i ? p : { ...p, lag })) } : a)) };
+  if (!alone) return { project: pushed };
+  // a lag out of the bar counts working days of the bar's calendar from its start (SS, SF) or finish (FS, FF): take back the working days that
+  // point moved, which is not `days` when the link into the bar counts on another calendar
+  const was = solveCPM(project), now = solveCPM(pushed);
+  if (!was.ok || !now.ok) return { error: 'unsolved' };
+  const calOf = (a) => project.calendars[a.cal || project.defaultCal], cal = calOf(act), wd = (t) => cal.idxBefore[Math.max(0, Math.min(t, cal.horizon + 1))];
+  // the successor's implied start through this link (engine.js impliedStart), the bar at (S, F)
+  const implied = (a, type, lag, S, F) => {
+    const from = type === 'SS' || type === 'SF' ? S : F, x = advanceWork(cal, from, lag);
+    return type === 'FF' || type === 'SF' ? minStartForFinish(calOf(a), x, a.dur) : x;
+  };
+  const lagFor = (a, p) => {
+    const type = p.type || 'FS', lag = p.lag || 0, start = type === 'SS' || type === 'SF';
+    const guess = lag - (start ? wd(now.ES[id]) - wd(was.ES[id]) : wd(now.EF[id]) - wd(was.EF[id]));
+    const target = implied(a, type, lag, was.ES[id], was.EF[id]), cs = calOf(a), work = (x) => snapStart(cs, x, a.dur);
+    // a point on a non-working day (lag 0 from a Friday finish) cannot always be reached from the new side: then the lag that keeps the
+    // successor's first working day, else the guess
+    // shortcut: when the old point sits on a non-working day (lag 0 from a Friday finish) and the successor is FF / SF or works that day,
+    // no lag reproduces it and the successor shifts one or two working days (about 3.5 % of a mixed-calendar sweep); upgrade with a pinned
+    // start (SNET) on the successor if planners need it exact there
+    const near = [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6, -7, 7].map(k => guess + k);
+    return near.find(l => implied(a, type, l, now.ES[id], now.EF[id]) === target) ?? near.find(l => work(implied(a, type, l, now.ES[id], now.EF[id])) === work(target)) ?? guess;
+  };
+  const back = (a) => ((a.preds || []).some(p => p.id === id) ? { ...a, preds: a.preds.map(p => (p.id === id ? { ...p, lag: lagFor(a, p) } : p)) } : a);
+  return { project: { ...pushed, activities: pushed.activities.map(a => (a.id === id ? a : back(a))) } };
 }
 
 export function linkAfter(project, beforeId, afterId, lag = 0, type = 'FS') {
