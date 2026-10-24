@@ -3882,6 +3882,7 @@ export default {
   'auth.sign_out': "Sign out",
   'auth.store': "Store",
   'auth.dev_tools': "Dev Tools",
+  'auth.agents_mcp': "Agents and MCP",
   'auth.cancel': "Cancel",
   'auth.close': "Close",
   'auth.account_menu': "Account and organisation",

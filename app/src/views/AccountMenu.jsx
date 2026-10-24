@@ -134,6 +134,7 @@ export default function AccountMenu({ app } = {}) {
           {app && app.wsOpen ? <>
             <button type="button" className="export-item" data-testid="account-store" onClick={() => { setOpen(false); app.wsOpen('F171'); }}>{tr('auth.store')}</button>
             {cur && cur.role !== 'viewer' ? <button type="button" className="export-item" data-testid="account-devtools" onClick={() => { setOpen(false); app.wsOpen('F170'); }}>{tr('auth.dev_tools')}</button> : null}
+            <button type="button" className="export-item" data-testid="account-agents" onClick={() => { setOpen(false); app.wsOpen('F173'); }}>{tr('auth.agents_mcp')}</button>
           </> : null}
           <button type="button" className="export-item" data-testid="signout" onClick={out}>{tr('auth.sign_out')}</button>
         </div>

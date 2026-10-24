@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { PROVIDER_PRESETS, CLAUDE_LOGIN_MODELS, presetById, providerFor, providerHealth, pickModel, callModel, keyHint, isDecisionProvider } from './src/agent/models.js';
 import { askSystemOne } from './src/agent/systemOne.js';
 import { claudeStatus, claudeLogin, claudeChat, isLoopback } from './claudeCli.mjs';
+import { mcpMiddleware } from './mcpserver.mjs';
 
 const FILE = fileURLToPath(new URL('./model-setup.local.json', import.meta.url));
 const known = (id) => PROVIDER_PRESETS.some(p => p.id === id);
@@ -153,6 +154,6 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
 
 export const modelSetup = {
   name: 'model-setup',
-  configureServer(s) { s.middlewares.use(modelSetupMiddleware()); },
-  configurePreviewServer(s) { s.middlewares.use(modelSetupMiddleware()); },
+  configureServer(s) { s.middlewares.use(mcpMiddleware()); s.middlewares.use(modelSetupMiddleware()); },
+  configurePreviewServer(s) { s.middlewares.use(mcpMiddleware()); s.middlewares.use(modelSetupMiddleware()); },
 };
