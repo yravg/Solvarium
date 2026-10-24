@@ -7,6 +7,7 @@
 //   ruleHash(code) / textHash(text)                            -> 8 hex digits (FNV-1a), the "#hash" of the calc stamp
 //   ruleRef(rule)                                              -> 'x:<key>/<id>@<version>#<hash>'
 // shortcut: one fresh worker per run (no warm worker per extension yet); upgrade when a rule is called per candidate inside a search loop.
+import { bestEffort } from '../util/safe.js';
 import { checkOutput } from './rulePoints.js';
 
 export const DEFAULT_RULE_BUDGET_MS = 2000, MAX_RULE_BUDGET_MS = 30000;
@@ -30,7 +31,7 @@ export function runRule({ code, wasm, fuel, point, input, seed = 1, budgetMs = D
     let w = null, timer = null, over = false;
     const finish = (status, extra = {}) => {
       if (over) return; over = true;
-      clearTimeout(timer); try { w && w.terminate(); } catch { /* gone */ }
+      clearTimeout(timer); try { w && w.terminate(); } catch (e) { bestEffort('rule worker already gone')(e); }
       resolve({ ok: status === 'done', status, output: null, error: '', ...extra, ms: Date.now() - t0, logs });
     };
     try { w = (o.spawn || browserWorker)(); } catch { w = null; }

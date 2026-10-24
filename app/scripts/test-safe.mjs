@@ -56,7 +56,7 @@ for (const f of walk(join(app, 'src')).filter(f => /\.(js|jsx)$/.test(f))) {
 }
 if (process.argv.includes('--list')) for (const x of sites) console.log('    ' + x); // node scripts/test-safe.mjs --list: every remaining site
 // baseline after the CODE-08 slice (review: 172 + 33); convert a site to reportFailure / bestEffort, then lower the number
-const MAX_BARE = 183, MAX_DOT = 24; // 183 after the 2026-10-18 gate fix (io.js sheet / sprj readers, Acumen briefing clipboard to bestEffort); 184 after the 2026-10-14 main-fix (origin/main was at 187: three converted to bestEffort or a returned error); 182 after the 2026-10-05 review merge: 8 new best-effort catches, each with its reason comment; 185 after merging origin/main acf0808d (DragPage clipboard, scenarioStore quota, tenantConfig storage: each with its reason)
+const MAX_BARE = 182, MAX_DOT = 24; // 182 after the 2026-10-25 extensions QA (18 wave catches to bestEffort); 183 after the 2026-10-18 gate fix (io.js sheet / sprj readers, Acumen briefing clipboard to bestEffort); 184 after the 2026-10-14 main-fix (origin/main was at 187: three converted to bestEffort or a returned error); 182 after the 2026-10-05 review merge: 8 new best-effort catches, each with its reason comment; 185 after merging origin/main acf0808d (DragPage clipboard, scenarioStore quota, tenantConfig storage: each with its reason)
 ok(bare <= MAX_BARE, 'empty catch blocks: ' + bare + ' (max ' + MAX_BARE + ')');
 ok(dotCatch <= MAX_DOT, '.catch(() => {}): ' + dotCatch + ' (max ' + MAX_DOT + ')');
 

@@ -12,6 +12,7 @@
 // shows it as a proposal for Accept.
 // ponytail: the scan, global removal and sealed constructors are a policy layer, not a proof; the worker script's own CSP (deploy/serve.mjs:
 // connect-src 'none', script-src 'self' 'unsafe-eval') is the hard backstop on the deployed build.
+import { bestEffort } from '../../util/safe.js';
 import * as E from '../../engine/engine.js';
 import { ENGINES } from './skillEngines.js';
 import { validateChangeSet } from '../../agent/scheduleApi.js';
@@ -32,7 +33,7 @@ export function scanSkillCode(code) {
 
 /** Removes network, storage and DOM globals from the worker global, and string code in timers. Idempotent. */
 export function lockdown(g) {
-  for (const k of BLOCKED_GLOBALS) { try { Object.defineProperty(g, k, { value: undefined, configurable: true, writable: true }); } catch { /* not configurable: scanSkillCode and the host CSP still apply */ } }
+  for (const k of BLOCKED_GLOBALS) { try { Object.defineProperty(g, k, { value: undefined, configurable: true, writable: true }); } catch (e) { bestEffort('not configurable: scanSkillCode and the host CSP still apply')(e); } }
   for (const k of ['setTimeout', 'setInterval']) {
     const f = g[k];
     if (typeof f === 'function' && !f.__sol) { const w = (fn, ...a) => { if (typeof fn !== 'function') throw new TypeError(k + ' takes a function'); return f.call(g, fn, ...a); }; w.__sol = 1; g[k] = w; }
@@ -41,7 +42,7 @@ export function lockdown(g) {
 /** Call after the skill is compiled: no function reaches the Function constructor through `.constructor` (computed keys pass any scan). */
 export function sealConstructors() {
   for (const fn of [function () {}, async function () {}, function* () {}, async function* () {}]) {
-    try { Object.defineProperty(Object.getPrototypeOf(fn), 'constructor', { value: undefined, configurable: false, writable: false }); } catch { /* already sealed */ }
+    try { Object.defineProperty(Object.getPrototypeOf(fn), 'constructor', { value: undefined, configurable: false, writable: false }); } catch (e) { bestEffort('already sealed')(e); }
   }
 }
 

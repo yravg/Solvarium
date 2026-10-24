@@ -28,21 +28,21 @@ export function scanRuleCode(code) {
 const refuse = (what) => () => { throw new Error('an engine rule may not use ' + what); };
 /** The deterministic shim on a worker global: clocks, randomness, timers and the network removed. Idempotent. */
 export function shim(g) {
-  try { g.Math.random = refuse('Math.random (use ctx.rng())'); } catch { /* frozen: the scan still applies */ }
+  try { g.Math.random = refuse('Math.random (use ctx.rng())'); } catch (e) { bestEffort('frozen: the scan still applies')(e); }
   const NoDate = function () { throw new Error('an engine rule may not use Date'); };
   NoDate.now = refuse('Date'); NoDate.parse = refuse('Date'); NoDate.UTC = refuse('Date');
   for (const [k, v] of [['Date', NoDate], ...BLOCKED.map(k => [k, undefined])]) {
-    try { Object.defineProperty(g, k, { value: v, configurable: true, writable: true }); } catch { /* not configurable: the scan still applies */ }
+    try { Object.defineProperty(g, k, { value: v, configurable: true, writable: true }); } catch (e) { bestEffort('not configurable: the scan still applies')(e); }
   }
   // locale-dependent text reached through a computed key ((1).['toLoc' + 'aleString']): removing Intl leaves these prototype methods
   for (const P of [Number.prototype, String.prototype, Array.prototype, BigInt.prototype, Object.getPrototypeOf(Uint8Array.prototype)]) {
     for (const k of ['toLocaleString', 'toLocaleUpperCase', 'toLocaleLowerCase', 'localeCompare']) {
-      if (Object.prototype.hasOwnProperty.call(P, k)) try { Object.defineProperty(P, k, { value: refuse('locale-dependent text'), configurable: true, writable: true }); } catch { /* frozen */ }
+      if (Object.prototype.hasOwnProperty.call(P, k)) try { Object.defineProperty(P, k, { value: refuse('locale-dependent text'), configurable: true, writable: true }); } catch (e) { bestEffort('frozen')(e); }
     }
   }
   // the function constructors are the way round the scan (Reflect.get(fn proto, 'constr' + 'uctor')('return this')): close them after the rule compiled
   for (const f of [function () {}, async function () {}, function* () {}, async function* () {}]) {
-    try { Object.defineProperty(Object.getPrototypeOf(f), 'constructor', { value: refuse('Function'), configurable: true, writable: true }); } catch { /* frozen */ }
+    try { Object.defineProperty(Object.getPrototypeOf(f), 'constructor', { value: refuse('Function'), configurable: true, writable: true }); } catch (e) { bestEffort('frozen')(e); }
   }
 }
 
@@ -54,6 +54,7 @@ export function seededRng(seed) {
 
 const plain = (x) => JSON.parse(JSON.stringify(x === undefined ? null : x));
 
+import { bestEffort } from '../util/safe.js';
 import { runWasmRule } from './wasmRule.js';
 
 export function makeRuleHandler(post, opts = {}) {

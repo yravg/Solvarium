@@ -10,6 +10,8 @@
 //     load: () => import('../windows/F03Window.jsx'),            // default export = React component ({ api, win, props, close })
 //   });
 
+import { bestEffort } from '../util/safe.js';
+
 export const CATEGORIES = [
   { id: 'plan', name: 'Plan', hint: 'Activities, links, calendars, structure, scheduling options' },
   { id: 'resources', name: 'Resources', hint: 'Resources, assignments, crews, loading, levelling' },
@@ -81,7 +83,7 @@ export function collectFeatures(modules) {
 // sheet show them with no other change. An x: id never collides with an F / U id, so the built-in descriptors are never replaced.
 export const RUNTIME_ID_RE = /^x:[a-z0-9][a-z0-9.-]{0,170}:[a-z][a-z0-9_-]{0,39}$/;
 const RUNTIME = new Map(), runtimeSubs = new Set();
-const emitRuntime = (type, id) => { for (const fn of [...runtimeSubs]) { try { fn({ type, id }); } catch { /* a listener never breaks registration */ } } };
+const emitRuntime = (type, id) => { for (const fn of [...runtimeSubs]) { try { fn({ type, id }); } catch (e) { bestEffort('a listener never breaks registration')(e); } } };
 export function registerRuntime(d) {
   const e = validateFeature({ category: 'workspace', ...d, id: 'F00' });
   if (!RUNTIME_ID_RE.test((d && d.id) || '')) e.unshift('id must be x:<key>:<window>');
