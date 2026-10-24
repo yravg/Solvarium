@@ -181,9 +181,11 @@ try {
   await call('POST', X + '/vendor.gantt-pack/versions', vendor('2.2.0', 'MIT'), ed);
   await setP({ allow: 'company' });
   ok((await deploy('vendor.gantt-pack', '2.2.0')).body.code === 'company_only', 'company only refuses an imported package');
-  ok((await deploy('acme.gantt-pack', '2.1.0')).status === 200, "company only lets the company's own (forked) package through");
+  ok((await deploy('acme.gantt-pack', '2.1.0')).body.code === 'company_only', 'a Customize copy of an imported package stays imported: company only refuses it');
+  ok((await deploy('acme.lookahead-site', '1.0.0')).status === 200, "company only lets the company's own (a fork of its own package) through");
   await setP({ allow: 'verified' });
-  ok((await deploy('vendor.gantt-pack', '2.2.0')).status === 200, 'verified only lets a verified author through');
+  ok((await deploy('vendor.gantt-pack', '2.2.0')).body.code === 'verified_only', 'verified only: author.verified written in the uploaded manifest does not count');
+  ok((await deploy('acme.lookahead-site', '1.0.0')).status === 200, "verified only still lets the company's own through");
   const plain = vendor('1.0.0', 'MIT');
   await call('POST', X + '/vendor.plain/versions', { ...plain, manifest: { ...plain.manifest, key: 'vendor.plain', author: { name: 'Someone' } } }, ed);
   ok((await deploy('vendor.plain', '1.0.0')).body.code === 'verified_only', 'verified only refuses an unverified imported package');
@@ -205,6 +207,8 @@ try {
   ok((await call('GET', X, null, vi)).body.packages.find(p => p.key === 'acme.exporter').refused.code === 'killed', 'killing every version marks the live one as refused in the store list');
   ok((await call('DELETE', '/api/extensions/kill-list/acme.exporter', null, ana)).status === 404, 'an owner cannot take it off');
   ok((await call('DELETE', '/api/extensions/kill-list/acme.exporter', null, ops)).body.killList.length === 1, 'an instance admin takes the every-version row off');
+  const killRows = (await call('GET', `/api/orgs/${A}/audit?action=extension`, null, ana)).body.rows.map(x => x.subject);
+  ok(['kill acme.exporter@1.1.0', 'kill acme.exporter', 'unkill acme.exporter'].every(s => killRows.includes(s)), 'kill and unkill are audit rows in the trail of the organisation that holds the extension');
 
   console.log('a stranger (organisation B) against organisation A');
   const K = 'vendor.gantt-pack';

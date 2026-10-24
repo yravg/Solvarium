@@ -4,13 +4,16 @@
 // the proposals extension hooks left (Accept = one undo step, the F71 path) and the confirmation cards of hooks above T1.
 import React from 'react';
 import { Sec, Btn, Tabs, Check, Radio } from './c08kit.jsx';
-import { normalizePolicy, refusal } from '../../plugins/policy.js';
+import { normalizePolicy, refusal, trustOf } from '../../plugins/policy.js';
 import { orgStore, loadPolicy, setDevicePolicy } from '../../plugins/orgStore.js';
-import { pendingHooks, onHooks, dropHook, runHook } from '../../plugins/hooks.js';
+import { pendingHooks, onHooks, dropHook, runHook, acceptHook } from '../../plugins/hooks.js';
+import { getRole } from '../../projects/role.js';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/plgpol.js';
 addStrings(strings);
 
+// switches whose surface is not built yet (Dev Tools PLG-023, Store F171, agents P6, engine points P3): saved and sent, shown as not enforced
+const PENDING = new Set(['devTools', 'agents', 'versionsOnly', 'approval', 'publicStore', 'engineRules']);
 const SWITCHES = ['devTools', 'agents', 'versionsOnly', 'approval', 'publicStore', 'engineRules', 'blockT3'];
 const linesOf = (s) => String(s || '').split(/[\n,]+/).map(x => x.trim()).filter(Boolean);
 
@@ -25,7 +28,7 @@ export default function F172Window({ api, props }) {
   const store = React.useMemo(() => orgStore(), []);
   const [hooks, setHooks] = React.useState(pendingHooks);
   React.useEffect(() => onHooks(() => setHooks(pendingHooks())), []);
-  const accept = async (p) => { const { applyProposal } = await import('../logic/bindingsRuntime.js'); if (applyProposal(api, p)) dropHook(p.id); };
+  const accept = (p) => acceptHook(api, p);
   const confirm = async (c) => { dropHook(c.id); try { await runHook(api, c.hook); } catch (e) { api.toast(k('hook_failed', { name: c.name, error: e.message })); } };
   React.useEffect(() => {
     let live = true;
@@ -36,7 +39,7 @@ export default function F172Window({ api, props }) {
     if (!state || tab !== 'blocked') return undefined;
     let live = true;
     import('../../plugins/localRegistry.js').then(m => m.openRegistry().list()).catch(() => []).then(rs => {
-      if (live) setBlocked(rs.filter(r => r.enabled).map(r => ({ r, no: refusal(r.manifest, state.policy, { company: !!r.org, killList: state.killList }) })).filter(x => x.no));
+      if (live) setBlocked(rs.filter(r => r.enabled).map(r => ({ r, no: refusal(r.manifest, state.policy, { ...trustOf(r), killList: state.killList }) })).filter(x => x.no));
     });
     return () => { live = false; };
   }, [state, tab]);
@@ -47,7 +50,7 @@ export default function F172Window({ api, props }) {
     return () => { live = false; };
   }, [tab, store]);
 
-  const canEdit = api.role() === 'admin';
+  const canEdit = state && state.source === 'org' ? getRole() === 'owner' : api.role() === 'admin'; // the server lets only an org owner save
   const save = async () => {
     const pins = {};
     for (const l of linesOf(draft.pinsText)) { const i = l.lastIndexOf('@'); if (i > 0) pins[l.slice(0, i)] = l.slice(i + 1); }
@@ -65,16 +68,16 @@ export default function F172Window({ api, props }) {
   return wrap(<>
     <Tabs tabs={[{ v: 'policy', label: k('tab_policy') }, { v: 'blocked', label: k('tab_blocked') }, { v: 'audit', label: k('tab_audit') }, { v: 'hooks', label: k('tab_hooks') + (hooks.length ? ' (' + hooks.length + ')' : '') }]} value={tab} onChange={setTab} />
     {tab === 'policy' ? <>
-      <div className="c4-note" data-testid="f172-source">{k(state.source === 'org' ? 'src_org' : 'src_device')}{off ? ' ' + k('read_only') : ''}</div>
+      <div className="c4-note" data-testid="f172-source">{k(state.unavailable ? 'src_unavailable' : state.stale ? 'src_stale' : state.source === 'org' ? 'src_org' : 'src_device')}{off && state.source !== 'org' ? ' ' + k('read_only') : ''}</div>
       <Sec title={k('surfaces')} testid="f172-switches">
-        {SWITCHES.map(s => <Check key={s} checked={draft[s]} off={off} onChange={set(s)} label={k(s)} testid={'f172-' + s} />)}
+        {SWITCHES.map(s => <Check key={s} checked={draft[s]} off={off} onChange={set(s)} label={PENDING.has(s) ? k(s) + ' (' + k('pending') + ')' : k(s)} testid={'f172-' + s} />)}
       </Sec>
       <Sec title={k('allow')}><Radio value={draft.allow} onChange={off ? () => {} : set('allow')} testid="f172-allow" options={['all', 'verified', 'company'].map(v => ({ v, label: k('allow_' + v), no: off }))} /></Sec>
       <Sec title={k('ceiling')}><Radio value={draft.scopeCeiling} onChange={off ? () => {} : set('scopeCeiling')} testid="f172-ceiling" options={['T0', 'T1', 'T2', 'T3'].map(v => ({ v, label: v, no: off }))} /></Sec>
       <Sec title={k('pins')}><textarea className="c4-in" rows={3} style={{ width: '100%' }} aria-label={k('pins')} disabled={off} value={draft.pinsText} onChange={(e) => set('pinsText')(e.target.value)} data-testid="f172-pins" /></Sec>
       <Sec title={k('disabled')}><textarea className="c4-in" rows={3} style={{ width: '100%' }} aria-label={k('disabled')} disabled={off} value={draft.disabledText} onChange={(e) => set('disabledText')(e.target.value)} data-testid="f172-disabled" /></Sec>
       {msg ? <div className="c4-note" role="status" data-testid="f172-msg">{msg}</div> : null}
-      {canEdit ? <div className="c4-row"><span className="c4-grow" /><Btn kind="primary" onClick={save} data-testid="f172-save">{k('save')}</Btn></div> : null}
+      {canEdit && !state.unavailable ? <div className="c4-row"><span className="c4-grow" /><Btn kind="primary" onClick={save} data-testid="f172-save">{k('save')}</Btn></div> : null}
     </> : null}
     {tab === 'blocked' ? <>
       {!blocked ? <div className="c4-note" role="status">{k('loading')}</div> : !blocked.length ? <div className="c4-note" data-testid="f172-blocked-none">{k('blocked_none')}</div> : <>

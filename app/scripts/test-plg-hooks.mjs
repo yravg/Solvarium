@@ -2,7 +2,7 @@
 // never re-enters, stops at its tier (above T1 = a confirmation card, nothing runs), only warns when it fails, and runs as a proposal on a copy
 // (the open project is untouched until Accept). routine.cadence commands run from the server's cadence trigger events when due.
 // boot.js tracks the started records with hooks (app._xHooks); app.wsHook loads nothing without them.   node scripts/test-plg-hooks.mjs
-import { hooksOf, hookTier, hookRoutine, createHookRunner, fireHooks, cadenceHooks, pendingHooks, dropHook, runHook } from '../src/plugins/hooks.js';
+import { hooksOf, hookTier, hookRoutine, createHookRunner, fireHooks, cadenceHooks, pendingHooks, dropHook, runHook, acceptHook } from '../src/plugins/hooks.js';
 import { validateManifest } from '../src/plugins/manifest.js';
 import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.js';
 import { bootExtensions } from '../src/plugins/boot.js';
@@ -100,6 +100,21 @@ const stubApi = (rec, { role = 'planner' } = {}) => {
   dropHook(card.id); await runHook(c.api, card.hook);
   ok(pendingHooks().some(x => x.kind === 'proposal'), 'Confirm runs it once, still as a proposal');
   for (const x of pendingHooks()) dropHook(x.id);
+
+  // Accept commits once; the cpm.solved of that commit runs no hook, so a hook that is not idempotent does not loop on every Accept
+  {
+    const a = stubApi(rec);
+    let cur = a.P;
+    a.api.project = () => cur;
+    a.api.commit = (p) => { cur = p; return { ok: true }; };
+    await fireHooks(a.api, 'cpm.solved');
+    const prop = pendingHooks().find(x => x.kind === 'proposal');
+    ok(prop && await acceptHook(a.api, prop) === true && cur !== a.P && cur.activities[0].dur === 9 && !pendingHooks().length, 'Accept commits the proposal and drops it');
+    ok((await fireHooks(a.api, 'cpm.solved')).length === 0 && !pendingHooks().length, 'the cpm.solved of the accepted commit runs no hook (no accept loop)');
+    cur = { ...cur, activities: cur.activities.map(x => ({ ...x })) };
+    ok((await fireHooks(a.api, 'cpm.solved'))[0].status === 'ran', 'the next edit runs the hook again');
+    for (const x of pendingHooks()) dropHook(x.id);
+  }
 
   // routine.cadence from the server's trigger events
   const r = stubApi(rec), now = Date.UTC(2026, 9, 1);
