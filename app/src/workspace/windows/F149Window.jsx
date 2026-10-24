@@ -7,8 +7,7 @@ import React from 'react';
 import { Btn, Kpi, downloadBytes } from './c08kit.jsx';
 import { useLinked, useFacts, gate, val, signed } from './xlgbookkit.jsx';
 import { evalNtp, traceNtp } from '../../io/xlsxNtp.js';
-
-const csvCell = (s) => (/[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s);
+import { csvText } from '../../util/csv.js';
 
 export default function F149Window({ api }) {
   const L = useLinked(api), t = L.t, F = useFacts(L);
@@ -28,8 +27,8 @@ export default function F149Window({ api }) {
   const sel = rows.find(r => r.key === pick) || null, tr = sel ? traceNtp({ ...sel.input, ref: sel.ref }) : null;
   const exportCsv = () => {
     const head = ['sheet', 'cell', 'label', 'before', 'now', 'delta', 'how'];
-    const body = rows.map(r => [r.sheet, r.ref, r.label, val(r.was), val(r.now), r.delta == null ? '' : String(r.delta), r.how].map(csvCell).join(','));
-    downloadBytes(api, (L.app.exportBase ? L.app.exportBase() : 'schedule') + '-ntp.csv', new TextEncoder().encode([head.join(','), ...body].join('\n') + '\n'), 'text/csv');
+    const body = rows.map(r => [r.sheet, r.ref, r.label, val(r.was), val(r.now), r.delta, r.how]);
+    downloadBytes(api, (L.app.exportBase ? L.app.exportBase() : 'schedule') + '-ntp.csv', new TextEncoder().encode(csvText([head, ...body])), 'text/csv');
   };
   return (
     <div className="c4" data-testid="f149" data-help="F149">
