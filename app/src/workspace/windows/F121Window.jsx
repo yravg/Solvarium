@@ -8,13 +8,16 @@ import { Sec, Kpi, Chip, Btn, Tabs, Radio } from './c04kit.jsx';
 import { useDsv, BookBar, DsvEmpty, Msg, SrcNote, Tbl, fm, hh, n1 } from './dsvkit.jsx';
 import { regModel, healthModel } from '../logic/dsvStore.js';
 import { writeXlsx, download } from '../../analysis/quality/xlsx.js';
+import { useHostView } from '../logic/hostView.js';
 
 const SEV = { error: 'bad', warning: 'warn', info: undefined };
 
-export default function F121Window({ api }) {
+const VIEWS = ['spools', 'punch', 'fragnet', 'health', 'leftovers'];
+
+export default function F121Window({ api, props }) {
   const t = api.t, pf = api.prefs('F121');
   const [st, save, held] = useDsv(api);
-  const [tab, setTab] = React.useState(() => pf.get('tab', 'spools'));
+  const [tab, setTab] = useHostView(props, VIEWS, () => pf.get('tab', 'spools'));
   const [msg, setMsg] = React.useState(null), [line, setLine] = React.useState(null), [why, setWhy] = React.useState({}), [ev, setEv] = React.useState({ evidence: '', by: '' });
   const r = React.useMemo(() => (st ? regModel(st, held) : null), [st, held]);
   const h = React.useMemo(() => (st && tab === 'health' ? healthModel(st, held) : null), [st, held, tab]);
@@ -39,7 +42,7 @@ export default function F121Window({ api }) {
   return (
     <div className="c4" data-testid="f121">
       <BookBar t={t} api={api} title={t('ws.xlgdsv.f121')} testid="f121" save={save} held={held} setMsg={setMsg} />
-      <Tabs value={tab} onChange={go} tabs={['spools', 'punch', 'fragnet', 'health', 'leftovers'].map((v) => ({ v, label: t('ws.xlgdsv.tab_' + v) }))} />
+      <Tabs value={tab} onChange={go} tabs={VIEWS.map((v) => ({ v, label: t('ws.xlgdsv.tab_' + v) }))} />
       <div className="c4-body">
         <Msg msg={msg} testid="f121-msg" />
         {tab === 'spools' ? (<>

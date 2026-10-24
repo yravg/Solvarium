@@ -12,6 +12,7 @@ import { mwsChain, gateWarnings } from '../../analysis/xlg/fieldGates.js';
 import { textDate } from '../../analysis/xlg/fieldUtil.js';
 import { sizeProblem } from '../../io/uploadGuard.js';
 import { parsePaste, pickRows, fieldData } from '../logic/fieldView.js';
+import { useHostView } from '../logic/hostView.js';
 
 const TABS = ['pob', 'actions', 'gates'];
 // the header row each paste expects (data keys, matched case-insensitively; not UI text)
@@ -74,7 +75,7 @@ function Gates({ api, t }) {
   const chain = mwsChain({ certs: d.certs, installs: d.installs }), warn = gateWarnings({ chain, certs: d.certs });
   return (
     <div style={{ display: 'grid', gap: 8, alignContent: 'start', overflow: 'auto' }} data-testid="f129-gates">
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 8 }}>
         <Paste t={t} label={t('ws.xlgfield.paste_certs')} hint={COLS_CERTS} onRead={readCerts} testid="f129-certs" />
         <Paste t={t} label={t('ws.xlgfield.paste_installs')} hint={COLS_INSTALLS} onRead={readInstalls} testid="f129-installs" />
       </div>
@@ -88,9 +89,9 @@ function Gates({ api, t }) {
   );
 }
 
-export default function F129Window({ api }) {
+export default function F129Window({ api, props }) {
   const t = api.t; useAppRev(api);
-  const [tab, setTab] = React.useState('pob');
+  const [tab, setTab] = useHostView(props, TABS, 'pob');
   return (
     <div className="c4" data-testid="f129" data-help="F129" style={ROOT}>
       <Tabs t={t} tabs={TABS} tab={tab} setTab={setTab} id="f129" />

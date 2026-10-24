@@ -8,6 +8,7 @@ import { logbookRows } from '../../analysis/xlg/fieldActuals.js';
 import { downtimeEvents, downtimeSummary } from '../../analysis/xlg/fieldDowntime.js';
 import { textDate } from '../../analysis/xlg/fieldUtil.js';
 import { parsePaste, pickRows } from '../logic/fieldView.js';
+import { useHostView } from '../logic/hostView.js';
 
 const TABS = ['logbook', 'downtime'];
 // the header row each paste expects (data keys, matched case-insensitively; not UI text)
@@ -46,7 +47,7 @@ function Logbook({ api, t }) {
         <label title={t('ws.xlgfield.confirmed_tip')}><input type="checkbox" checked={dpr.confirmed} onChange={set('confirmed')} data-testid="f128-confirmed" /> {t('ws.xlgfield.confirmed')}</label>
         <span style={muted}>{t('ws.xlgfield.types_n', { n: d.types.length })}</span>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 8 }}>
         <Paste t={t} label={t('ws.xlgfield.paste_log')} hint={COLS_LOG} onRead={readLog} testid="f128-log" />
         <Paste t={t} label={t('ws.xlgfield.paste_types')} hint={COLS_TYPES} onRead={readTypes} testid="f128-types" />
       </div>
@@ -86,9 +87,9 @@ function Downtime({ api, t }) {
   );
 }
 
-export default function F128Window({ api }) {
+export default function F128Window({ api, props }) {
   const t = api.t; useAppRev(api);
-  const [tab, setTab] = React.useState('logbook');
+  const [tab, setTab] = useHostView(props, TABS, 'logbook');
   return (
     <div className="c4" data-testid="f128" data-help="F128" style={ROOT}>
       <Tabs t={t} tabs={TABS} tab={tab} setTab={setTab} id="f128" />

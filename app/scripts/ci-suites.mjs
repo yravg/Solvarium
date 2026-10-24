@@ -94,6 +94,7 @@ export const FAST = [
   'test:xlhost', // XLG-231 Solvarium for Excel add-in host: ribbon registry, strings, host logic
   'test:xlg-reportpanes', // XLG-235 F116 by ribbon command, F159 Export center, F160 Activity log
   'test:xlg-demos', // XLG-238 add-in demo projects: build, save, open, solve, the windows' cores read them
+  'test:xlg-hostview', // XLG-231 / XLG-237 Field and Contract windows open on the view the ribbon command names (props.cmd)
   'test:xlg-cdregister', // XLG-167..170 CD register, NTP register, scope, bases, history
   'test:xlg-cdmonitor', // XLG-175..178 time to CD per source, driving path, interfaces
   'test:xlg-cdrisk', // XLG-179..182 risk to CD, LD exposure, disputes, EoT time bars, payments

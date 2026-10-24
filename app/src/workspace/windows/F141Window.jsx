@@ -91,10 +91,11 @@ function Petrel({ t }) {
   );
 }
 
-export default function F141Window({ api }) {
+export default function F141Window({ api, props }) {
   const t = api.t; useAppRev(api);
   const [tab, setTab] = React.useState('kestrel');
-  React.useEffect(() => { // the dashboard opens full screen (board 73)
+  React.useEffect(() => { // the dashboard opens full screen (board 73); the add-in host has its own frame
+    if (props && props.inHost) return;
     const ws = api.app && api.app.state && api.app.state.ws, g = ws && ws.groups.find(x => x.keys.some(k => (ws.wins[k] || {}).id === 'F141'));
     if (g && !g.max && api.app.wsToggleMax) api.app.wsToggleMax(g.gid);
   }, [api]);

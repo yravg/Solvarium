@@ -9,16 +9,25 @@ import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/xlgcd.js';
 import { contractOf, saveState, dmy, lookAheadSheet } from '../logic/xlgContract.js';
 import { useAppRev, Sec, Kpi, Chip, Btn, Tabs, downloadBytes } from './c08kit.jsx';
+import { useHostView } from '../logic/hostView.js';
+import F132Window from './F132Window.jsx';
 
 addStrings(strings);
 const RES = { pass: 'good', warn: 'warn', fail: 'bad', open: 'na' };
 const SUB = { approved: 'good', submitted: 'good', late: 'bad', due: 'na' };
 const LA = { completed: 'good', overdue: 'bad', open: 'na' };
 
-export default function F133Window({ api }) {
+const VIEWS = ['excchk', 'excsub', 'excla'];
+
+// the ribbon's Exhibit C > Disputes (excdisp) opens the dispute readings, which F132 computes with the risk and LD
+export default function F133Window(p) {
+  return p.props && p.props.cmd === 'excdisp' ? <F132Window {...p} /> : <ExhibitC {...p} />;
+}
+
+function ExhibitC({ api, props }) {
   useAppRev(api);
   const t = api.t, { pack: base, packDemo, state } = contractOf(api), app = api.app || {};
-  const [tab, setTab] = React.useState('excchk');
+  const [tab, setTab] = useHostView(props, VIEWS, 'excchk');
   const [err, setErr] = React.useState('');
   const [, bump] = React.useReducer((n) => n + 1, 0); // setExt is not React state: re-read the saved evidence
   // the user's evidence and ticks over the pack's own (append-only: a file is added, never replaced)

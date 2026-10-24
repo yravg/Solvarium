@@ -8,13 +8,16 @@ import { useBook, Empty, Tbl, Layers, fmt, fmtDay, n0, n1 } from './F122kit.jsx'
 import { plvModel, shiftKey } from '../logic/fieldBooks.js';
 import { postShift, STANDBY } from '../../analysis/xlg/plvLayLog.js';
 import { DAY } from '../../analysis/xlg/fieldTime.js';
+import { useHostView } from '../logic/hostView.js';
 
 const W = 420;
 
-export default function F124Window({ api }) {
+const VIEWS = ['kp', 'laylog', 'dash'];
+
+export default function F124Window({ api, props }) {
   const t = api.t, pf = api.prefs('F124');
   const [st, save] = useBook(api, 'F124');
-  const [tab, setTab] = React.useState(() => pf.get('tab', 'kp'));
+  const [tab, setTab] = useHostView(props, VIEWS, () => pf.get('tab', 'kp'));
   const [msg, setMsg] = React.useState(null), [code, setCode] = React.useState({});
   const md = React.useMemo(() => (st ? plvModel(st) : null), [st]);
   const go = (v) => { pf.set('tab', v); setTab(v); setMsg(null); };
@@ -43,7 +46,7 @@ export default function F124Window({ api }) {
         <span className="c4-grow" />
         <Btn onClick={() => save({ loaded: true }, t('ws.fieldbook.reset'))} title={t('ws.fieldbook.reset_tip')} data-help={t('ws.fieldbook.reset_tip')} data-testid="f124-reset">{t('ws.fieldbook.reset')}</Btn>
       </div>
-      <Tabs value={tab} onChange={go} tabs={['kp', 'laylog', 'dash'].map(v => ({ v, label: t('ws.fieldbook.tab_' + v) }))} />
+      <Tabs value={tab} onChange={go} tabs={VIEWS.map(v => ({ v, label: t('ws.fieldbook.tab_' + v) }))} />
       <div className="c4-body">
         {msg ? <div className={'c4-note' + (msg.ok ? '' : ' c4-bad')} role={msg.ok ? 'status' : 'alert'} data-testid="f124-msg">{msg.text}</div> : null}
         {tab === 'kp' ? (<>

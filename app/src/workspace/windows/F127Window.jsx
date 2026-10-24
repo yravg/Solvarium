@@ -6,8 +6,12 @@ import { useAppRev } from './c08kit.jsx';
 import { ROOT, muted, Table, FilePick, Err, Note } from './fieldkit.jsx';
 import { readField, addFindings, fieldData } from '../logic/fieldView.js';
 import { sizeProblem } from '../../io/uploadGuard.js';
+import { hostPick } from '../logic/hostView.js';
 
-export default function F127Window({ api }) {
+// the add-in's Extract menu picks one extractor (props.cmd); standalone the picker takes all three
+const ACCEPT = { pdf: '.pdf', excel: '.xlsx,.xlsm', word: '.docx' };
+
+export default function F127Window({ api, props }) {
   const t = api.t; useAppRev(api);
   const [vessel, setVessel] = React.useState(''), [err, setErr] = React.useState(''), [msg, setMsg] = React.useState(''), [busy, setBusy] = React.useState(false), [sel, setSel] = React.useState(0);
   const data = fieldData(api), extracts = data.extracts;
@@ -37,12 +41,12 @@ export default function F127Window({ api }) {
     <div className="c4" data-testid="f127" data-help="F127" style={{ ...ROOT, gridTemplateRows: 'auto auto 1fr' }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <label style={{ fontSize: 11 }}>{t('ws.xlgfield.vessel')} <input value={vessel} onChange={e => setVessel(e.target.value)} data-testid="f127-vessel" title={t('ws.xlgfield.vessel_tip')} style={{ width: 140 }} /></label>
-        <FilePick multiple accept=".pdf,.xlsx,.xlsm,.docx" label={t('ws.xlgfield.pick_files')} title={t('ws.xlgfield.pick_files_tip')} onFiles={take} testid="f127-files" />
+        <FilePick multiple accept={hostPick(props, ACCEPT) || '.pdf,.xlsx,.xlsm,.docx'} label={t('ws.xlgfield.pick_files')} title={t('ws.xlgfield.pick_files_tip')} onFiles={take} testid="f127-files" />
         {busy ? <span role="status" style={muted}>{t('ws.xlgfield.reading')}</span> : null}
         <span style={muted}>{t('ws.xlgfield.extract_note')}</span>
       </div>
       <div><Err msg={err} testid="f127-error" /><Note msg={msg} testid="f127-msg" /></div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, minHeight: 0, overflow: 'auto' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 10, minHeight: 0, overflow: 'auto' }}>
         <Table testid="f127-list" cols={[['name', t('ws.xlgfield.file')], ['kind', t('ws.xlgfield.kind')], ['vessel', t('ws.xlgfield.vessel')], ['findings', t('ws.xlgfield.findings')]]}
           rows={extracts} sel={sel} onRow={(r, i) => setSel(i)} empty={t('ws.xlgfield.extract_empty')} />
         {x ? <Table testid="f127-summary" caption={x.name} cols={[['0', t('ws.xlgfield.field')], ['1', t('ws.xlgfield.value')]]} rows={x.summary.map(([a, b]) => ({ 0: a, 1: b }))} empty="" /> : <span />}

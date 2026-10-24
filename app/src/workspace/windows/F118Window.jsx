@@ -8,6 +8,7 @@ import { useDsv, BookBar, DsvEmpty, Msg, SrcNote, Tbl, fm, hh, n1 } from './dsvk
 import { ganttModel, revModel } from '../logic/dsvStore.js';
 import { scrollView } from '../../analysis/xlg/dsvGantt.js';
 import { MIN_DAY } from '../../analysis/xlg/dsvTime.js';
+import { useHostView } from '../logic/hostView.js';
 
 const W = 420, BAR = { complete: '#2F7D4F', active: '#C98A1B', planned: '#2F6FB0' };
 
@@ -22,10 +23,12 @@ function Bar({ r, from, to, win }) {
   );
 }
 
-export default function F118Window({ api }) {
+const VIEWS = ['gantt', 'links', 'cutoffs', 'diff'];
+
+export default function F118Window({ api, props }) {
   const t = api.t, pf = api.prefs('F118');
   const [st, save, held] = useDsv(api);
-  const [tab, setTab] = React.useState(() => pf.get('tab', 'gantt'));
+  const [tab, setTab] = useHostView(props, VIEWS, () => pf.get('tab', 'gantt'));
   const [shift, setShift] = React.useState(0), [print, setPrint] = React.useState(false), [msg, setMsg] = React.useState(null);
   const [filter, setFilter] = React.useState('all');
   const g = React.useMemo(() => (st ? ganttModel(st, held) : null), [st, held]);
@@ -39,7 +42,7 @@ export default function F118Window({ api }) {
   return (
     <div className="c4" data-testid="f118">
       <BookBar t={t} api={api} title={t('ws.xlgdsv.f118')} testid="f118" save={save} held={held} setMsg={setMsg} />
-      <Tabs value={tab} onChange={go} tabs={['gantt', 'links', 'cutoffs', 'diff'].map((v) => ({ v, label: t('ws.xlgdsv.tab_' + v) }))} />
+      <Tabs value={tab} onChange={go} tabs={VIEWS.map((v) => ({ v, label: t('ws.xlgdsv.tab_' + v) }))} />
       <div className="c4-body">
         <Msg msg={msg} testid="f118-msg" />
         {tab === 'gantt' ? (<>

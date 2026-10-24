@@ -9,11 +9,14 @@ import { liftRow, closePile } from '../../analysis/xlg/hlvLifts.js';
 import { tick, STEPS, COATS, STEP_NAMES, COAT_NAMES } from '../../analysis/xlg/hlvHookup.js';
 import { releaseBarge } from '../../analysis/xlg/hlvSimops.js';
 import { DAY } from '../../analysis/xlg/fieldTime.js';
+import { useHostView } from '../logic/hostView.js';
 
-export default function F123Window({ api }) {
+const VIEWS = ['lifts', 'piles', 'hookup', 'simops', 'barges'];
+
+export default function F123Window({ api, props }) {
   const t = api.t, pf = api.prefs('F123');
   const [st, save] = useBook(api, 'F122');
-  const [tab, setTab] = React.useState(() => pf.get('tab', 'lifts'));
+  const [tab, setTab] = useHostView(props, VIEWS, () => pf.get('tab', 'lifts'));
   const [msg, setMsg] = React.useState(null);
   const md = React.useMemo(() => (st ? hlvModel(st) : null), [st]);
   const go = (v) => { pf.set('tab', v); setTab(v); setMsg(null); };
@@ -40,7 +43,7 @@ export default function F123Window({ api }) {
   return (
     <div className="c4" data-testid="f123">
       <div className="c4-head"><span className="c4-title">{t('ws.fieldbook.hlv_registers')}</span><Chip>{t('ws.fieldbook.cutoff', { at: fmt(md.cutoff) })}</Chip></div>
-      <Tabs value={tab} onChange={go} tabs={['lifts', 'piles', 'hookup', 'simops', 'barges'].map(v => ({ v, label: t('ws.fieldbook.tab_' + v) }))} />
+      <Tabs value={tab} onChange={go} tabs={VIEWS.map(v => ({ v, label: t('ws.fieldbook.tab_' + v) }))} />
       <div className="c4-body">
         {msg ? <div className={'c4-note' + (msg.ok ? '' : ' c4-bad')} role={msg.ok ? 'status' : 'alert'} data-testid="f123-msg">{msg.text}</div> : null}
         {tab === 'lifts' ? (<>
