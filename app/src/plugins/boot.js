@@ -15,6 +15,10 @@ import { loadPolicy, onPolicy } from './orgStore.js';
 import { runtimeFeatures, unregister } from '../workspace/registry.js';
 import { canon } from '../workspace/logic/keys.js';
 
+// PLG-042: the started records that have hook or routine placements, read by app.wsHook (state/wsWindows.js) and plugins/hooks.js
+const HOOK_AT = /^(project|cpm|plan|progress|routine)\./;
+const hasHooks = (m) => (m.commands || []).some(c => (c.placements || []).some(p => HOOK_AT.test(p.at)));
+const track = (app, key, r) => { if (r && hasHooks(r.manifest)) (app._xHooks || (app._xHooks = new Map())).set(key, r); else if (app._xHooks) app._xHooks.delete(key); };
 // hotkeys of the built-in screens and of the other extensions' windows: the first owner keeps a key, a later window gets none
 const takenOf = (app, key) => new Set((app.wsFeatures ? app.wsFeatures() : []).filter(f => f.hotkey && !(f.ext && f.ext.key === key)).map(f => canon(f.hotkey)));
 
@@ -43,6 +47,7 @@ export async function bootExtensions(app, { registry, policy, killList, request,
     const rec = await reg.get(key);
     if (!rec) refused.delete(key);
     const r = await allowed(rec), now = r ? activate(r, { taken: takenOf(app, key) }).map(d => d.id) : [];
+    track(app, key, r);
     if (!now.length) { deactivate(key); return; }
     for (const id of before) if (!now.includes(id)) unregister(id);
   };
@@ -51,6 +56,6 @@ export async function bootExtensions(app, { registry, policy, killList, request,
     rules = { policy: p, killList: rules ? rules.killList : (killList || []) };
     reg.list().then(rs => Promise.all(rs.map(r => sync(r.key).catch(() => {})))).catch(() => {});
   });
-  for (const rec of await reg.list()) { try { const r = await allowed(rec); if (r) activate(r, { taken: takenOf(app, r.key) }); } catch { /* one broken record never blocks the others */ } }
+  for (const rec of await reg.list()) { try { const r = await allowed(rec); if (r) activate(r, { taken: takenOf(app, r.key) }); track(app, rec.key, r); } catch { /* one broken record never blocks the others */ } }
   return { registry: reg, refused, off: () => { off(); offPolicy(); } };
 }

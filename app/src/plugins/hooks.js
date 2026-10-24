@@ -1,0 +1,132 @@
+// PLG-042: extension hooks and routines (PRD 6.6, 6.7). A Spider-script command of an extension placed on a hook point (cpm.solved, project.saved,
+// project.opened, plan.levelled, progress.updated) runs when that event happens; one placed on routine.cadence runs when the organisation's
+// server raises a cadence trigger (server/triggers.mjs, taken by the Skills window F86). A run is unattended, so it is a routine
+// (workspace/logic/routines.js) with the approval tier T1: the script runs in proposal mode on a copy (workspace/logic/scriptBindings.js
+// runProposal) and its changes wait for Accept; a hook whose scopes go above T1 (schedule:write, files:export) does not run and leaves a
+// confirmation card instead. A hook never blocks the save or the calculation (PRD 10.9: warn only): a failure is a toast.
+//
+//   hooksOf(records, point)           -> [hook]   hook = { id, key, version, name, file, point, cadence, tier }
+//   hookRoutine(hook)                 -> the routine a hook runs as (one step, the tool of its tier, maxTier T1)
+//   createHookRunner({ run, warn })   -> { fire(point, hooks, { event }), busy() }   run(hook) -> result; each hook runs once per event object,
+//                                        an event raised while hooks run is dropped (re-entrancy guard), a failure only calls warn
+//   fireHooks(api, point, ev) / cadenceHooks(api, events)   the app side: the hooks of the started extensions (app._xHooks, set by boot.js)
+//   pendingHooks() / dropHook(id) / onHooks(fn)              proposals and cards waiting in the F172 Hooks tab
+import { SPIDER_SCRIPT_SCOPES, scopeTier } from './manifest.js';
+import { runRoutine, routinesForEvents, tierRank } from '../workspace/logic/routines.js';
+import { createGuard } from '../workspace/logic/bindingsCore.js';
+import { addStrings } from '../i18n/index.js';
+import strings from '../i18n/ws/plgpol.js';
+addStrings(strings);
+
+export const UNATTENDED_TIER = 'T1';
+const TIER_TOOL = { T0: 'propose', T1: 'propose', T2: 'commit', T3: 'export_report' }; // agent/tiers.js tools of the same tier
+
+/** the highest tier a Spider script of this manifest can reach (its scopes that a script can use) */
+export const hookTier = (m) => (m.scopes || []).filter(s => SPIDER_SCRIPT_SCOPES.includes(s)).map(scopeTier).reduce((a, t) => (tierRank(t) > tierRank(a) ? t : a), 'T0');
+
+export function hooksOf(records, point) {
+  const out = [];
+  for (const r of records || []) {
+    const m = r.manifest || {};
+    for (const c of m.commands || []) {
+      if (c.kind !== 'spider-script') continue; // shortcut: JS commands join when the worker bridge runs them (PLG-021)
+      for (const p of c.placements || []) {
+        if (p.at !== point) continue;
+        out.push({ id: m.key + ':' + c.id, key: m.key, version: m.version, name: c.name || p.label || c.id, file: c.file, point, cadence: p.cadence || null, tier: hookTier(m) });
+      }
+    }
+  }
+  return out;
+}
+
+export const hookRoutine = (h) => ({ id: 'x:' + h.id, name: h.name, trigger: 'cadence', cadence: h.cadence || 'daily', enabled: true, maxTier: UNATTENDED_TIER, steps: [{ tool: TIER_TOOL[h.tier] || 'export_report', args: {} }] });
+
+export function createHookRunner({ run, warn = () => {} }) {
+  const guard = createGuard(), done = new WeakMap();
+  return {
+    busy: () => guard.busy,
+    async fire(point, hooks, { event = {} } = {}) {
+      if (guard.busy) return [{ status: 'busy', point }];
+      guard.busy = true;
+      const seen = done.get(event) || new Set(), out = [];
+      done.set(event, seen);
+      try {
+        for (const h of hooks) {
+          if (seen.has(h.id)) { out.push({ id: h.id, status: 'once' }); continue; }
+          seen.add(h.id);
+          try {
+            const res = await runRoutine(hookRoutine(h), async () => run(h));
+            const s = res.steps[0];
+            if (res.status === 'awaiting-approval') out.push({ id: h.id, status: 'card', card: { ...s.card, hook: h } });
+            else if (res.status === 'failed') { warn(h, s.error); out.push({ id: h.id, status: 'failed', error: s.error }); }
+            else out.push({ id: h.id, status: 'ran', result: s.result });
+          } catch (e) { const m = String((e && e.message) || e); warn(h, m); out.push({ id: h.id, status: 'failed', error: m }); }
+        }
+      } finally { guard.busy = false; }
+      return out;
+    },
+  };
+}
+
+// ---------- the app side ----------
+const pending = [], subs = new Set();
+const notify = () => subs.forEach(f => { try { f(); } catch { /* a listener never breaks the others */ } });
+export const pendingHooks = () => pending.slice();
+export const onHooks = (f) => { subs.add(f); return () => subs.delete(f); };
+export const dropHook = (id) => { const i = pending.findIndex(p => p.id === id); if (i >= 0) { pending.splice(i, 1); notify(); } };
+const put = (item) => { dropHook(item.id); pending.push(item); notify(); };
+
+const textOf = (b) => (b == null ? null : typeof b === 'string' ? b : new TextDecoder().decode(b));
+/** run a hook's script as a proposal on a copy of the open project -> { exit, changed, ... }; exit 2 throws (the runner warns) */
+export async function runHook(api, h, ev = {}) {
+  const rec = api.app._xHooks && api.app._xHooks.get(h.key), text = rec && textOf(rec.files && rec.files[h.file]);
+  if (text == null) throw new Error('the script ' + h.file + ' is not installed');
+  const [{ runProposal }, { demoFs }] = await Promise.all([import('../workspace/logic/scriptBindings.js'), import('../workspace/logic/cmdDemo.js')]);
+  const base = api.project();
+  const env = { E: api.engine(), project: base, startDate: api.app.state.startDate, fs: demoFs(), role: api.role(), user: 'x:' + h.key + '@' + h.version };
+  const r = runProposal({ trigger: h.point || 'cadence' }, { id: h.id, name: h.name, text }, env, { trigger: h.point || 'cadence', ...ev });
+  if (r.exit === 2) throw new Error(r.message || 'the script failed');
+  if (r.changed) put({ id: h.id, kind: 'proposal', name: h.name, hook: h, script: h.file, rows: r.rows, after: r.after, audit: r.audit, base, at: Date.now() });
+  return { exit: r.exit, changed: r.changed };
+}
+
+// one runner (guard and once-per-event memory) per app; it reads the api of the latest call
+const runners = new WeakMap();
+const runnerOf = (api) => {
+  let x = runners.get(api.app);
+  if (!x) {
+    x = { api };
+    x.runner = createHookRunner({ run: (h) => runHook(x.api, h), warn: (h, m) => x.api.toast(x.api.t('ws.plgpol.hook_failed', { name: h.name, error: m })) });
+    runners.set(api.app, x);
+  }
+  x.api = api;
+  return x.runner;
+};
+const ROLE_RANK = { viewer: 0, planner: 1, admin: 2 };
+const report = (api, out) => {
+  for (const o of out) if (o.status === 'card') put({ id: 'card:' + o.id, kind: 'card', name: o.card.hook.name, hook: o.card.hook, card: o.card, at: Date.now() });
+  const n = out.filter(o => o.status === 'card' || (o.status === 'ran' && o.result && o.result.changed)).length;
+  if (n) api.toast(api.t('ws.plgpol.hook_waiting', { n }));
+  return out;
+};
+
+/** an event of the app: the hooks of the started extensions run (a viewer runs none). ev.id names the event (a saved version); the open project object otherwise */
+export async function fireHooks(api, point, ev = {}) {
+  if ((ROLE_RANK[api.role()] ?? 0) < 1 || !api.app._xHooks) return [];
+  const hooks = hooksOf([...api.app._xHooks.values()], point);
+  if (!hooks.length) return [];
+  const event = ev.id != null ? (eventIds.get(point + ':' + ev.id) || eventIds.set(point + ':' + ev.id, {}).get(point + ':' + ev.id)) : api.project();
+  return report(api, await runnerOf(api).fire(point, hooks, { event }));
+}
+const eventIds = new Map(); // shortcut: grows by one small object per saved version of the session, fine for a tab's lifetime
+
+/** the trigger events taken from the server (F86 runWaiting): the routine.cadence hooks that are due run once. lastRuns persist in the F172 prefs. */
+export async function cadenceHooks(api, events, nowMs = Date.now()) {
+  if ((ROLE_RANK[api.role()] ?? 0) < 1 || !api.app._xHooks) return [];
+  const hooks = hooksOf([...api.app._xHooks.values()], 'routine.cadence'), prefs = api.prefs('F172'), last = prefs.get('hookRuns', {});
+  const { run } = routinesForEvents(hooks.map(hookRoutine), events, Object.fromEntries(hooks.map(h => ['x:' + h.id, last[h.id] ?? null])), nowMs);
+  const due = hooks.filter(h => run.some(r => r.id === 'x:' + h.id));
+  if (!due.length) return [];
+  prefs.set('hookRuns', { ...last, ...Object.fromEntries(due.map(h => [h.id, nowMs])) });
+  return report(api, await runnerOf(api).fire('routine.cadence', due, { event: {} }));
+}

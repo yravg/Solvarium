@@ -216,6 +216,7 @@ export const projectActions = {
       }
       await this.projLoad();
       if (this.histSaved) await this.histSaved(c, isOpen, autoId); // backup, undo journal, autosave cleared (state/history.js, F05)
+      if (isOpen && this.wsHook) this.wsHook('project.saved', { id: c.id }); // PLG-042 extension hooks, warn only
       return c;
     } catch (err) { this.projErr(err); return null; }
   },
