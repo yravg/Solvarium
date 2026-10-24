@@ -8,9 +8,12 @@
 //   installPackage(ctx, pkg)                    -> Promise<{ ok, errors?, key, skipped, committed }>   pkg = { manifest, files, origin? }; all or nothing
 //   uninstallPackage(ctx, key)                  -> Promise<{ ok, errors?, kept, committed }>   refused project commit = nothing removed
 //   ctx = { registry, storage, api (makeApi: project / commit / role), E, startDate, user, project (the open project's key) }
+//   appCtx(api, registry)                       -> that ctx for the open app (F171, F175)
+//   installFromPost(ctx, pkg, { policy, killList, role }) -> installPackage after the same policy checks as the store (COM-006: a post's .solx)
 import { readSolx } from '../../plugins/solx.js';
 import { bestEffort } from '../../util/safe.js';
 import { scopeText } from '../../plugins/schema.js';
+import { refusal, allows } from '../../plugins/policy.js';
 import { assetCounts, installLocal, uninstallLocal, installProject, uninstallProject, hasProjectAssets, projectReceipt } from '../../plugins/assets.js';
 
 export const TIERS = ['T0', 'T1', 'T2', 'T3'];
@@ -38,6 +41,23 @@ export function consentModel(manifest, { files = {}, previous = null, lang = 'en
     key: manifest.key, name: manifest.name, version: manifest.version, author: (manifest.author && manifest.author.name) || '', verified: !!(manifest.author && manifest.author.verified),
     description: manifest.description || '', update: previous ? { from: previous.version } : null, tiers, newScopes: previous ? ask : null, willNot, adds,
   };
+}
+
+export function appCtx(api, registry) {
+  const app = api.app || {};
+  return {
+    registry, storage: localStorage, api, E: api.engine(), startDate: (app.state && app.state.startDate) || undefined,
+    user: app.gtScope ? app.gtScope().user : 'local',
+    project: app._custom && app._custom.proj ? app._custom.proj.id : '', // shortcut: the saved version's project id is the attach key of a check set; an imported file attaches nothing
+  };
+}
+
+/** a community post is not a company or verified source: the store's refusal rules and the approval switch apply as for any public package */
+export async function installFromPost(ctx, pkg, { policy = null, killList = [], role = 'planner' } = {}) {
+  const no = refusal(pkg.manifest, policy, { killList });
+  if (no) return { ok: false, errors: [no.message] };
+  if (!allows(policy, 'install', { role }).ok) return { ok: false, errors: ['Your administrator approves every install. Ask them to install it for you.'] };
+  return installPackage(ctx, { manifest: pkg.manifest, files: pkg.files || {} });
 }
 
 const label = (verb, m) => verb + ' ' + (m.name || m.key) + ' ' + m.version;
