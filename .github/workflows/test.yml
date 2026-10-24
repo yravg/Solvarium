@@ -122,6 +122,7 @@ jobs:
       # extensions P0 (PLG-001..003): manifest + .solx + local registry, the sol.* schema and its generators, runtime X: descriptors
       - run: npm run test:plg-manifest
       - run: npm run test:plg-runtime
+      - run: npm run test:plg-engine
       - run: npm run test:plg-schema
       # community (COM-003, COM-005): repro pack and Open in sandbox, status from the board and What's new
       - run: npm run test:community-repro
