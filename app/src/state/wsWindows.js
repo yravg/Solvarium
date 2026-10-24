@@ -12,7 +12,7 @@ import * as SH from '../workspace/logic/shell.js';
 import * as UN from '../workspace/logic/unsaved.js';
 import { pushRecent, RECENT_MAX } from '../workspace/logic/projectWindow.js';
 import { spiderOpt } from '../util/userPrefs.js';
-import { canOpen } from '../workspace/registry.js';
+import { canOpen, runtimeFeatures } from '../workspace/registry.js';
 import { makeApi } from '../workspace/api.js';
 import { getPanels } from '../workspace/logic/panels.js';
 import { tr } from '../i18n/index.js';
@@ -35,7 +35,7 @@ export const wsWindowActions = {
   wsRegister(desc) { this._wsExtra = [...(this._wsExtra || []).filter(d => d.id !== desc.id), desc]; },
   wsFeatures() {
     const m = new Map();
-    for (const d of [...(this._wsFeatureList || []), ...(this._wsExtra || [])]) m.set(d.id, d);
+    for (const d of [...(this._wsFeatureList || []), ...(this._wsExtra || []), ...runtimeFeatures()]) m.set(d.id, d); // PLG-003: installed extensions' x: windows last
     if (this.tenantCfg().alerts === false) m.delete(ALERTS_FEATURE); // UI-004: Alerts appears only when the tenant enables it
     return [...m.values()];
   },
@@ -43,6 +43,11 @@ export const wsWindowActions = {
   tenantKey() { const s = store(); return (s && savedOrg(s)) || 'local'; },
   tenantCfg() { const s = store(); return s ? readTenant(s, this.tenantKey()) : readTenant({ getItem: () => null }, 'local'); },
   tenantSave(cfg) { const c = saveTenant(store(), this.tenantKey(), cfg); this.setState(s => ({ tenantRev: (s.tenantRev || 0) + 1 })); return c; },
+  // PLG-003: an extension window registered or left (workspace/registry.js onRuntimeChange): close its window when it left, re-render the lists
+  wsRuntimeChanged(ev) {
+    if (ev && ev.type === 'unregister' && Object.values((this.state.ws || D.emptyWs()).wins || {}).some(w => w.id === ev.id)) this.wsClose(ev.id);
+    this.setState(s => ({ wsRuntimeRev: (s.wsRuntimeRev || 0) + 1 }));
+  },
   wsFeature(id) { return this.wsFeatures().find(f => f.id === id) || null; },
   wsFeatureName(id) { const f = this.wsFeature(id); return f ? f.name : id; },
   wsApi() { return this._wsApi || (this._wsApi = makeApi(this)); },
