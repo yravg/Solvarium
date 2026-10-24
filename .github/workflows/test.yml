@@ -60,6 +60,7 @@ jobs:
       - run: npm run test:xlg-dsvregisters
       - run: npm run test:xlg-dsvdash
       - run: npm run test:xlg-rules
+      - run: npm run test:xlg-rules-apply
       - run: npm run test:xlg-std
       - run: npm run test:xlg-hlv
       - run: npm run test:xlg-plv

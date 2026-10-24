@@ -182,11 +182,13 @@ export function toSolstd(lib, std) {
 export function fromSolstd(obj, tenant, user) {
   if (!obj || obj.format !== SOLSTD || obj.version !== 1) throw new Error('not a Solvarium standard file (format solvarium.standard, version 1)');
   const s = obj.standard || {};
-  if (!s.id || !s.name) throw new Error('standard without id or name');
+  if (!s.id || !s.name || typeof s.id !== 'string' || typeof s.name !== 'string') throw new Error('standard without id or name');
+  if (s.sources != null && !(Array.isArray(s.sources) && s.sources.every((x) => typeof x === 'string'))) throw new Error('sources must be a list of text');
   semverCmp(s.version, '0.0.0');
   if (!Array.isArray(obj.rules) || !Array.isArray(obj.bindings) || !Array.isArray(obj.tests)) throw new Error('rules, bindings and tests must be lists');
   const ids = new Set();
   for (const r of obj.rules) { checkRule(r); if (ids.has(r.id)) throw new Error(`rule ${r.id} twice`); ids.add(r.id); }
+  for (const x of [...obj.bindings, ...obj.tests]) if (!x || typeof x !== 'object' || typeof x.id !== 'string') throw new Error(`not a binding or test: ${x && x.id}`);
   return { id: s.id, name: s.name, level: s.level || 'project', ...(s.kind ? { kind: String(s.kind) } : {}), ...(s.field ? { field: String(s.field) } : {}), tenant, version: s.version, effective: s.effective || '', owner: s.owner || '', sources: s.sources || [],
     importedFrom: s.from || null, rights: { editors: user ? [user] : [], viewers: [] }, rules: obj.rules, bindings: obj.bindings, tests: obj.tests };
 }
