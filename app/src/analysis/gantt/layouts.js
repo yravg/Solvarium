@@ -42,7 +42,8 @@ const writeAll = (store, list) => store.setItem(STORE_KEY, JSON.stringify(list))
 
 /** What one user sees in one project: built-ins, their own, and the project's published layouts. Never another user's. */
 export function listLayouts(store, { user, project }) {
-  const mine = readAll(store).filter(l => l && l.project === (project || '') && !l.retired && ((l.scope === 'user' && l.owner === user) || l.scope === 'project'));
+  // PLG-010: a layout an extension installed (`ext`) shows in every project of its owner
+  const mine = readAll(store).filter(l => l && (l.project === (project || '') || l.ext) && !l.retired && ((l.scope === 'user' && l.owner === user) || l.scope === 'project'));
   return [...builtinLayouts(), ...mine.map(l => ({ ...l, settings: normalizeSettings(l.settings) }))];
 }
 /** Admin view: every project-scope layout including retired ones. */
