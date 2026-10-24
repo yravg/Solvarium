@@ -9,7 +9,7 @@ import { patchXlsx, bookToXlsx, logRowsOp } from '../../io/xlsxPatch.js';
 import { readTemplate, bookHealth, fixOps, decide, reportSheet } from '../../analysis/xlg/bookHealth.js';
 import { bookInputs } from '../../analysis/xlg/dsvBookInputs.js';
 import { openView, timescale, dataDateCheck, printSetup, decodeRows, summaryPct, formulaLinks } from '../../analysis/xlg/dsvGantt.js';
-import { parseSheetName, sheetStats, readCutoffs, finishTrend, matchSheets, pairKey, chainIds, revDiff, pickBaseline } from '../../analysis/xlg/dsvRevisions.js';
+import { parseSheetName, fileStamp, sheetStats, readCutoffs, finishTrend, matchSheets, pairKey, chainIds, revDiff, pickBaseline } from '../../analysis/xlg/dsvRevisions.js';
 import { deriveLog, lastDays, dayCheck, fixDays, breakdowns, typePicker, logToSchedule, hoursBy, mapTypes, greyArea, charterTable, allowances, charterPeriod, charterSheet } from '../../analysis/xlg/dsvLog.js';
 import { register, tieInCounts, removalLog, mergeVariants, spoolChain, liftCheck, punchSummary, closePunch, certificates, fragnet, deliverables, archiveSheet } from '../../analysis/xlg/dsvRegisters.js';
 import { stepTable, dashKpis, dprBlock, dprText, dashboardCells, staleCheck, writePlan, periodEnds, plannedCurve, actualCurve, forecastCurve, spoolCurve, logCharts, scurveSheet, scurveWrite } from '../../analysis/xlg/dsvDash.js';
@@ -32,7 +32,32 @@ export function holdBook(name, bytes) {
   subs.forEach((f) => f());
   return held;
 }
-export function dropBook() { held = null; subs.forEach((f) => f()); }
+export function dropBook() { held = null; folder = null; subs.forEach((f) => f()); }
+
+// ---- XLG-24: a folder of books (this tab only, like the held book). Every sheet with a Task + Progress header is read; the cut-off comes
+// from the sheet name (readCutoffs), the data date of its status from the name (a bare 'DSV-Sch.' from the file name), never from a guess.
+let folder = null;
+export const heldFolder = () => folder;
+/** list: [{ name, bytes }] -> { files, refused: [{ name, why }], start }: a file that is not a workbook is refused and named, the rest are read */
+export function holdFolder(list) {
+  const files = [], refused = [];
+  for (const f of list) {
+    let book;
+    try { book = readDsvBook(f.bytes); } catch (e) { refused.push({ name: f.name, why: e.message }); continue; }
+    const stamp = fileStamp(f.name);
+    const sheets = book.sheets.map((sh) => {
+      const one = { ...book, sheets: [sh] }, g = bookInputs(one, readTemplate(one, { sheet: sh.name })).gantt;
+      if (!g || !g.rows.length) return { name: sh.name, hidden: !!sh.hidden, stats: null };
+      const p = parseSheetName(sh.name), dd = p && p.bare ? (stamp ? Date.UTC(stamp.y, stamp.m - 1, stamp.d) / 60000 + 6 * 60 : null) : p ? sheetDataDate(sh.name, g.rows) : null;
+      return { name: sh.name, hidden: !!sh.hidden, stats: sheetStats(g.rows, dd ?? 0), rows: g.rows };
+    });
+    files.push({ name: f.name, saved: book.saved ?? 0, active: book.active, sheets });
+  }
+  const starts = files.flatMap((f) => f.sheets.flatMap((x) => (x.rows || []).map((r) => r.start)));
+  folder = files.length ? { files, refused, start: Math.min(...starts) } : null;
+  subs.forEach((f) => f());
+  return { files, refused };
+}
 
 /** XLG-33 / 39 / 44 / 49 / 57 / 58: the writes into the imported book (or the sample book as bytes) -> { name, bytes, report }; the planner saves
  *  the file, nothing is written behind them. A held book is replaced by the written one so the windows read what was written. */
@@ -82,9 +107,10 @@ export function ganttModel(st = {}, hb = held) {
   };
 }
 
-export function revModel(st = {}) {
-  const b = base(), R = readCutoffs({ files: b.files, campaignStart: S.CAMPAIGN_START }), C = R.cutoffs;
-  const decisions = st.renames || {}, texts = b.sheets.map((rows) => rows.map((r) => ({ text: r.text })));
+export function revModel(st = {}, fd = folder) {
+  const b = base(), R = readCutoffs({ files: fd ? fd.files : b.files, campaignStart: fd ? fd.start : S.CAMPAIGN_START }), C = R.cutoffs;
+  const sheets = fd ? C.map((c) => fd.files.find((f) => f.name === c.kept).sheets.find((x) => x.name === c.sheet).rows) : b.sheets;
+  const decisions = st.renames || {}, texts = sheets.map((rows) => rows.map((r) => ({ text: r.text })));
   const ch = chainIds(texts, decisions), confirm = [];
   for (let s = 1; s < texts.length; s++) for (const p of matchSheets(texts[s - 1], texts[s], { decisions }).pairs) {
     if (p.how === 'waiting') confirm.push({ at: C[s].label, from: texts[s - 1][p.a].text, to: texts[s][p.b].text, score: p.score, key: pairKey(texts[s - 1][p.a].text, texts[s][p.b].text) });
@@ -93,9 +119,9 @@ export function revModel(st = {}) {
   const left = st.left ?? C.length - 2, right = st.right ?? C.length - 1, bl = pickBaseline(C, st.baseline ?? null), bi = C.indexOf(bl.baseline);
   const waiting = new Set();
   ch.how.forEach((hw, s) => hw.forEach((h, y) => { if (h === 'waiting') waiting.add(ch.ids[s][y]); }));
-  const rowsOf = (i) => b.sheets[i].map((r) => ({ text: r.text, finish: r.end, progress: r.progress }));
+  const rowsOf = (i) => sheets[i].map((r) => ({ text: r.text, finish: r.end, progress: r.progress }));
   const diff = revDiff({ left: rowsOf(left), right: rowsOf(right), leftIds: ch.ids[left], rightIds: ch.ids[right], base: bi >= 0 ? rowsOf(bi) : null, baseIds: bi >= 0 ? ch.ids[bi] : null, waiting });
-  return { R, C, trend: finishTrend(C), confirm, decided, left, right, baseline: bl, diff, stats: sheetStats };
+  return { src: fd ? 'folder' : 'sample', refused: fd ? fd.refused : [], R, C, trend: finishTrend(C), confirm, decided, left, right, baseline: bl, diff, stats: sheetStats };
 }
 
 // ---- F119: Logbook and Charter (XLG-32..39)

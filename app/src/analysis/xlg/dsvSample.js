@@ -178,7 +178,7 @@ export function dsvGanttSheets(chain = dsvChain()) {
 // the folder of board 27: 23 files (12 cut-offs, 06-FEB in 6 files with 3 states, the final file holding 4 cut-offs, 2 template fragments)
 export function dsvFolder(sheets = CUTOFFS.map((_, i) => chainSheet(dsvChain(), i))) {
   const STAMP = ['251205', '251213_1850', '251220', '251227', '260103', '260110', '260116', '260124'];
-  const sheetOf = (i, rows = sheets[i]) => ({ name: CUTOFFS[i].sheet, scroll: SCROLL[i], stats: sheetStats(rows, CUTOFFS[i].dataDate) });
+  const sheetOf = (i, rows = sheets[i]) => ({ name: CUTOFFS[i].sheet, scroll: SCROLL[i], stats: sheetStats(rows, CUTOFFS[i].dataDate), rows });
   const files = [];
   const file = (name, saved, active, sh) => files.push({ name, saved: typeof saved === 'number' ? saved : tmin(saved), active, sheets: sh });
   // held counts per cut-off: 1,2,1,2,1,2,1,1,1,6,2,3; 31-JAN lives only in the final file
@@ -196,7 +196,7 @@ export function dsvFolder(sheets = CUTOFFS.map((_, i) => chainSheet(dsvChain(), 
   file('DSV_Petrel_Sch_260210.xlsx', '2026-02-10 09:30', 'DSV-Sch. 10-FEB', [sheetOf(10)]);
   file('DSV_Petrel_Sch_260214.xlsx', '2026-02-14 08:00', 'DSV-Sch. 14-FEB', [sheetOf(11)]);
   file('DSV_Petrel_Sch_260214 (1).xlsx', '2026-02-14 07:10', 'DSV-Sch. 14-FEB', [sheetOf(11)]);
-  const tpl = (name, a, b) => ({ name, stats: sheetStats(sheets[0].slice(a, b), 0) });
+  const tpl = (name, a, b) => ({ name, stats: sheetStats(sheets[0].slice(a, b), 0), rows: sheets[0].slice(a, b) });
   file('Tie-in templates.xlsx', '2026-01-05 10:00', 'Mech. Connector', [tpl('Mech. Connector', 0, 5), tpl('Post-PSD', 5, 9)]);
   file('Mech_Connector_template.xlsx', '2026-01-04 10:00', 'Mech. Connector', [tpl('Mech. Connector', 0, 5)]);
   file('Post-PSD_template.xlsx', '2026-01-04 11:00', 'Post-PSD', [tpl('Post-PSD', 5, 9)]);

@@ -77,3 +77,15 @@ export function writeBookXlsx(book, { date1904 = false, sharedEnd = true, person
   files['[Content_Types].xml'] = `<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${ct.map(([p, t]) => `<Override PartName="${p}" ContentType="application/vnd.openxmlformats-officedocument.${t}"/>`).join('')}</Types>`;
   return zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, strToU8(v)])), { level: 6, mtime: new Date(2000, 0, 1) });
 }
+
+// XLG-24: the sample folder (dsvFolder files, each sheet with its rows) as real books: an activity table (No, Task, Location, Start, Finish,
+// Progress) per sheet, the active tab and the saved time of each file -> [{ name, bytes }]
+export function writeFolderXlsx(files) {
+  const table = (rows) => {
+    const hd = [];
+    [[1, 'No'], [2, 'Task'], [3, 'Location'], [13, 'Start'], [14, 'Finish'], [15, 'Progress']].forEach(([c, t]) => { hd[c] = t; });
+    return [[], hd, ...rows.map((r, j) => { const row = []; row[1] = j + 1; row[2] = r.text; row[3] = r.loc; row[13] = r.start; row[14] = r.end; row[15] = r.progress; return row; })];
+  };
+  return files.map((f) => ({ name: f.name, bytes: writeBookXlsx({ sheets: f.sheets.map((x) => ({ name: x.name, hidden: x.hidden, rows: table(x.rows) })) },
+    { activeTab: f.sheets.findIndex((x) => x.name === f.active), modified: new Date(f.saved * 60000).toISOString() }) }));
+}

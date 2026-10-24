@@ -190,13 +190,21 @@ fn cell_refs(t: &str) -> Vec<&str> {
     out
 }
 
-/// `readTemplate(book)`: every table found by its anchor text; a missing anchor is listed in `missing`.
-pub fn read_template(book: Option<&Value>) -> Out {
+/// `readTemplate(book, { sheet })`: every table found by its anchor text; a missing anchor is listed in `missing`. The activity table
+/// is read from the sheet named by `sheet` (any name, hidden or not) when given, else from the latest visible cut-off sheet.
+pub fn read_template(book: Option<&Value>, opts: Option<&Value>) -> Out {
     let sheets = list(get(book, "sheets"), "sheets")?;
     let mut missing: Vec<Value> = Vec::new();
     let mut out = Map::new();
     let mut cur: Option<(&Value, f64, f64)> = None;
+    let pick = get(opts, "sheet").filter(|v| !v.is_null());
     for sh in sheets {
+        if let Some(name) = pick {
+            if cur.is_none() && sh.get("name") == Some(name) {
+                cur = Some((sh, 0.0, 0.0));
+            }
+            continue;
+        }
         let Some(Some((day, mon))) = sheet_name(trim(&s0(sh.get("name"))?)) else {
             continue;
         };
@@ -1096,7 +1104,7 @@ pub fn report_sheet(findings: &[Value], decisions: Option<&Value>, opts: Option<
 pub(crate) fn call(name: &str, a: &Value) -> Option<Out> {
     let l = |i: usize, w: &str| list(arg(a, i), w).map(Vec::as_slice);
     Some(match name {
-        "readTemplate" => read_template(arg(a, 0)),
+        "readTemplate" => read_template(arg(a, 0), arg(a, 1)),
         "bookHealth" => book_health(arg(a, 0), arg(a, 1), arg(a, 2)),
         "fixOps" => l(0, "findings").and_then(|fd| fix_ops(fd, l(1, "selected")?, arg(a, 2))),
         "decide" => l(0, "findings").and_then(|fd| decide(fd, arg(a, 1))),

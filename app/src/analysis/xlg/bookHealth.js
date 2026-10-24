@@ -3,8 +3,8 @@
 //            names: [{ name, ref }], links: [{ target, found (true | false | null = not checked) }], pivots: [{ sheet, name, cacheRows }], charts: [{ sheet, title }] }
 //   dates are integer minutes (dsvTime.js); a formula cell is { v (cached), f }.
 //
-// readTemplate(book) -> { activities, log, types, spools, punch, shutdowns, dashBlocks, missing } every table found by its anchor text, not a
-//   fixed address: activities = the header row with 'Task' and 'Progress' on the latest cut-off sheet, to the first row without a task; log =
+// readTemplate(book, { sheet }) -> { activities, log, types, spools, punch, shutdowns, dashBlocks, missing } every table found by its anchor text, not a
+//   fixed address: activities = the header row with 'Task' and 'Progress' on the latest cut-off sheet (or the sheet named), to the first row without a task; log =
 //   the Logbook header 'Date' in column A to the 'Last Row' text (rows in the dsvLog.js shape, endRef from the End formula: 0 when it reads its own row or one above); types = the
 //   rows under 'Category Drop Down List.'; spools = Spools header row 3 to 'Total Tie-in Points ='; punch = Punch List header row 1 to the
 //   first blank row; shutdowns = shapes 'Shutdown (dd - dd Mon yyyy)'; dashBlocks = Dashboard column H cells 'SL-nn'. A missing anchor is
@@ -31,11 +31,11 @@ const findCell = (sh, test) => {
   return null;
 };
 
-export function readTemplate(book) {
+export function readTemplate(book, { sheet } = {}) {
   const missing = [], out = { missing };
   // the latest cut-off sheet holds the activity table
   const cuts = book.sheets.map((s) => ({ s, p: parseSheetName(s.name) })).filter((x) => x.p && !x.p.bare && !x.s.hidden);
-  const cur = cuts.sort((a, b) => b.p.mon - a.p.mon || b.p.day - a.p.day)[0];
+  const cur = sheet != null ? book.sheets.filter((s) => s.name === sheet).map((s) => ({ s }))[0] : cuts.sort((a, b) => b.p.mon - a.p.mon || b.p.day - a.p.day)[0];
   const head = cur && cur.s.rows.findIndex((row) => (row || []).some((x) => txt(x) === 'Task') && (row || []).some((x) => txt(x) === 'Progress'));
   if (!cur || head < 0) missing.push('activities: no sheet with a Task + Progress header');
   else {

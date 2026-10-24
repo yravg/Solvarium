@@ -5,6 +5,8 @@ import { parseSheetName, fileStamp, sheetStats, readCutoffs, exportSheetName, fi
   pickBaseline } from '../src/analysis/xlg/dsvRevisions.js';
 import { fmtMin } from '../src/analysis/xlg/dsvTime.js';
 import { dsvChain, chainSheet, dsvFolder, CUTOFFS, RENAMES, CAMPAIGN_START } from './xlg-dsv-synth.mjs';
+import { writeFolderXlsx } from './xlg-dsv-xlsx.mjs';
+import { holdFolder, revModel, dropBook } from '../src/workspace/logic/dsvStore.js';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('PASS  ' + msg); } else { fail++; console.log('FAIL  ' + msg); } };
@@ -87,6 +89,20 @@ const named = pickBaseline(C, { name: 'Contract baseline', key: C[4].key });
 ok(named.baseline === C[4] && named.name === 'Contract baseline' && pickBaseline(C, C[2].key).baseline === C[2], 'another cut-off or a named baseline can be picked');
 const later = readCutoffs({ files: files.filter((f) => !f.name.includes('251213')), campaignStart: CAMPAIGN_START });
 ok(pickBaseline(later.cutoffs, b0.stored).baseline.key === C[0].key, 'a later import never moves the stored baseline');
+
+// ---- XLG-24 the same folder imported as 23 real .xlsx books (plus one that is not a workbook): every sheet read by its Task + Progress header
+{
+  const list = writeFolderXlsx(files);
+  const got = holdFolder([...list, { name: 'notes.xlsx', bytes: new Uint8Array([1, 2, 3]) }]), V = revModel({}), S0 = revModel({}, null);
+  ok(got.files.length === 23 && got.refused.length === 1 && got.refused[0].name === 'notes.xlsx', 'folder import: 23 books read, the file that is no workbook refused and named');
+  ok(V.src === 'folder' && V.C.length === 12 && V.C.every((c, i) => c.label === C[i].label && c.dataDate === C[i].dataDate && c.held.length === C[i].held.length && c.kept === C[i].kept),
+    `folder import: 12 cut-offs, same data dates, files and kept book as the folder model (${V.C.map((c) => c.label)})`);
+  ok(V.C.every((c, i) => c.tasks === CUTOFFS[i].tasks && c.done === CUTOFFS[i].done), `folder import: tasks and done of every cut-off (${V.C.map((c) => c.done)})`);
+  ok(V.R.fragments.map((f) => f.sheet).sort().join('|') === 'Mech. Connector|Post-PSD' && V.C[11].kept === 'DSV_Petrel_Sch_260214_final.xlsx', 'folder import: the fragments and the visible active sheet of the final book');
+  ok(JSON.stringify(V.diff.counts) === JSON.stringify(S0.diff.counts) && V.confirm.length === S0.confirm.length, `folder import: the revision diff and the renames to confirm equal the sample (${JSON.stringify(V.diff.counts)})`);
+  dropBook();
+  ok(revModel({}).src === 'sample', 'Drop goes back to the sample folder');
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
