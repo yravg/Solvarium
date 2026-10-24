@@ -872,7 +872,7 @@ pub fn interfaces(contract: &Value, opts: &Value) -> Result<Value, String> {
     clippy::cast_sign_loss,
     reason = "sample indexes"
 )]
-fn acumen_p(sorted: &[f64], p: f64) -> f64 {
+pub(crate) fn acumen_p(sorted: &[f64], p: f64) -> f64 {
     let n = sorted.len();
     match (sorted.first(), sorted.last()) {
         (Some(f), _) if p <= 0.0 => *f,
