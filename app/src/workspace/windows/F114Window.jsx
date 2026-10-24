@@ -2,27 +2,26 @@
 // row ripples through CPM; api.commit keeps the undo step), read the standard-sequence notes (Link after = an FS link, Keep with note = hidden and
 // saved on the project), and save the workbook back: the Gantt sheet rewritten inside the original package, Name Manager entries following their
 // bars and the milestone sheets computed by Solvarium (xlsxGantt.js followBars), with the write-back report.
+// XLG-232: props.cmd 'push' | 'ripple' (the add-in ribbon); ripple opens with the ripple preview of the picked bar on (logic/xlgBook.js rippleOf).
+// The sequence check reads the rules saved by F145; Resolve and Preview write-back open F145 / F146; the save is the one in xlgbookkit.jsx.
 import React from 'react';
-import { useAppRev, Btn, downloadBytes } from './c08kit.jsx';
-import { vesselRows, pushBar, linkAfter, sequenceOf } from '../logic/xlgSync.js';
-import { projectToGanttWorkbook } from '../../io/xlsxGantt.js';
+import { Btn } from './c08kit.jsx';
+import { useLinked, saveLinked, signed } from './xlgbookkit.jsx';
+import { vesselRows, pushBar, linkAfter, sequenceOf, breakKey as keyOf } from '../logic/xlgSync.js';
+import { rippleOf } from '../logic/xlgBook.js';
 import { addStrings } from '../../i18n/index.js';
 import xlgsync from '../../i18n/ws/xlgsync.js';
 addStrings(xlgsync);
 
 const MOVED = '#E07B2A', BAR = '#2F5347', PICK = '#C9A227';
-const XLSM = 'application/vnd.ms-excel.sheet.macroEnabled.12';
-const keyOf = (v) => v.platform + '|' + v.before.id + '|' + v.after.id;
-
-export default function F114Window({ api }) {
-  const t = api.t, app = api.app, rev = useAppRev(api);
+export default function F114Window({ api, props }) {
+  const L = useLinked(api), t = L.t, app = L.app, rev = L.rev, inHost = !!(props && props.inHost);
   const [pick, setPick] = React.useState(null), [days, setDays] = React.useState('5'), [msg, setMsg] = React.useState(''), [report, setReport] = React.useState(null);
-  const project = api.project(), cpm = api.cpm();
-  const c = app._custom && project && project.key === 'custom' ? app._custom : null;
-  const meta = c && c.meta && c.meta.layout && c.meta.layout.vessels ? c.meta : null;
-  const solved = !!(cpm && cpm.ok);
+  const [preview, setPreview] = React.useState(!!(props && props.cmd === 'ripple'));
+  const { project, cpm, solved } = L, c = L.book ? L.book.c : null, meta = L.book ? L.book.meta : null;
+  const rules = api.ext('F145') || {};
   const rows = React.useMemo(() => (meta && solved ? vesselRows(project, cpm, meta) : []), [rev, solved]); // eslint-disable-line react-hooks/exhaustive-deps
-  const seq = React.useMemo(() => (meta && solved ? sequenceOf(project, cpm, meta) : null), [rev, solved]); // eslint-disable-line react-hooks/exhaustive-deps
+  const seq = React.useMemo(() => (meta && solved ? sequenceOf(project, cpm, meta, rules.rules, rules.exceptions) : null), [rev, solved]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!meta) return <div className="c4" data-testid="f114" data-help="F114" role="status" style={{ padding: 16 }}>{t('ws.xlgsync.no_book')}</div>;
   if (!solved) return <div className="c4" data-testid="f114" data-help="F114" role="alert" style={{ padding: 16 }}>{t('ws.xlgsync.unsolved')}</div>;
 
@@ -34,21 +33,15 @@ export default function F114Window({ api }) {
   const fail = (e) => setMsg(t('ws.xlgsync.err_' + e));
   const commit = (r, text) => { if (r.error) return fail(r.error); const out = api.commit(r.project, text); setMsg(out && out.ok === false ? out.error || '' : text); setReport(null); };
   const push = () => { const n = Number(days); commit(pushBar(project, pick, Number.isInteger(n) ? n : NaN), t('ws.xlgsync.pushed', { label: bar.label, days: n > 0 ? '+' + n : n })); };
-  const keep = (v) => { api.setExt('F114', { kept: [...kept, keyOf(v)] }, t('ws.xlgsync.keep')); };
-  const save = () => {
-    try {
-      const rep = {}, warnings = [];
-      const buf = projectToGanttWorkbook(project, app.exportRes ? app.exportRes() : cpm, { day0: meta.day0, meta, template: c.kind === 'XLSX' ? c.raw : null, report: rep, warnings });
-      const name = (app.exportBase ? app.exportBase() : 'schedule') + '-solvarium.xlsm';
-      downloadBytes(api, name, new Uint8Array(buf), XLSM);
-      setReport(rep.names ? rep : null); setMsg(t('ws.xlgsync.saved', { name }) + (warnings.length ? ' ' + warnings.join('; ') : ''));
-    } catch (e) { setMsg(t('ws.xlgsync.err_save', { error: e.message || String(e) })); }
-  };
+  const keep = (v) => { api.setExt('F114', { ...(api.ext('F114') || {}), kept: [...kept, keyOf(v)] }, t('ws.xlgsync.keep')); };
+  const save = () => { const text = saveLinked(api, L); setMsg(text); setReport(L.written && !L.written.error && L.written.report.names ? L.written.report : null); };
+  const n = Number(days), pushed = preview && bar ? pushBar(project, pick, Number.isInteger(n) ? n : NaN) : null; // one extra CPM solve per render while the preview is on
+  const ripple = pushed && !pushed.error ? rippleOf(api.engine(), project, cpm, pushed.project, meta) : pushed;
   const movedN = rows.reduce((n, r) => n + r.bars.filter(b => b.moved).length, 0);
 
   return (
-    <div className="c4" data-testid="f114" data-help="F114" style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: 12, height: '100%', minHeight: 0, padding: 10, boxSizing: 'border-box' }}>
-      <div style={{ display: 'grid', gridTemplateRows: 'auto 1fr auto', gap: 8, minHeight: 0 }}>
+    <div className="c4" data-testid="f114" data-help="F114" style={{ display: 'flex', flexWrap: 'wrap', alignContent: 'flex-start', gap: 12, height: '100%', minHeight: 0, overflow: 'auto', padding: inHost ? 6 : 10, boxSizing: 'border-box' }}>
+      <div style={{ flex: '3 1 380px', minWidth: 0, display: 'grid', gridTemplateRows: 'auto auto minmax(120px, 1fr) auto', gap: 8, minHeight: 0 }}>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 12 }}>
           <b>{t('ws.xlgsync.rows')}</b>
           <span data-testid="f114-picked" style={{ color: '#5C6B60' }}>{bar ? t('ws.xlgsync.picked', { label: bar.label, start: app.fmtDate(bar.start), end: app.fmtDate(bar.end - 1) }) : t('ws.xlgsync.pick')}</span>
@@ -57,6 +50,18 @@ export default function F114Window({ api }) {
           </label>
           <Btn kind="primary" onClick={push} disabled={!bar} data-testid="f114-push">{t('ws.xlgsync.push')}</Btn>
           <Btn onClick={() => { if (app.undo) app.undo(); setMsg(''); }} data-testid="f114-undo">{t('ws.xlgsync.undo')}</Btn>
+        </div>
+        <div data-testid="f114-ripple" style={{ fontSize: 12, display: 'grid', gap: 4 }}>
+          <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={preview} onChange={e => setPreview(e.target.checked)} data-testid="f114-preview" />{t('ws.xlgbook.ripple_preview')}</label>
+          {preview && !bar ? <span className="c4-muted">{t('ws.xlgsync.pick')}</span> : null}
+          {ripple && ripple.error ? <span role="alert" className="c4-bad">{t('ws.xlgsync.err_' + ripple.error)}</span> : null}
+          {ripple && !ripple.error ? (
+            <div role="status" data-testid="f114-ripple-list" style={{ display: 'grid', gap: 2 }}>
+              <b>{t('ws.xlgbook.ripple_n', { n: ripple.count })}</b>
+              {ripple.moved.map(m => <span key={m.id}>{m.label} ({m.vessel}) <b>{signed(m.delta)} d</b></span>)}
+              {ripple.vessels.map(v => <span key={v.vessel} className="c4-muted">{t('ws.xlgbook.ripple_finish', { vessel: v.vessel, was: app.fmtDate(v.was - 1), finish: app.fmtDate(v.finish - 1), delta: signed(v.delta) })}</span>)}
+            </div>
+          ) : null}
         </div>
         <div style={{ overflow: 'auto', border: '1px solid #CFC6B2', borderRadius: 6, background: '#FFF' }}>
           <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr', fontSize: 10, color: '#5C6B60', borderBottom: '1px solid #CFC6B2', padding: '2px 0' }}>
@@ -82,7 +87,7 @@ export default function F114Window({ api }) {
           {msg ? <span role="status" data-testid="f114-msg" style={{ color: '#1F2A24' }}>{msg}</span> : null}
         </div>
       </div>
-      <div style={{ display: 'grid', gridTemplateRows: 'auto 1fr auto', gap: 8, minHeight: 0 }}>
+      <div style={{ flex: '1 1 260px', minWidth: 0, display: 'grid', gridTemplateRows: 'auto 1fr auto', gap: 8, minHeight: 0 }}>
         <b style={{ fontSize: 12 }}>{t('ws.xlgsync.seq')}</b>
         <div data-testid="f114-seq" style={{ overflow: 'auto', display: 'grid', gap: 6, alignContent: 'start' }}>
           {!notes.length ? <span style={{ fontSize: 12 }}>{t('ws.xlgsync.seq_ok')}</span> : notes.map(v => (
@@ -91,6 +96,7 @@ export default function F114Window({ api }) {
               <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
                 <Btn onClick={() => commit(linkAfter(project, v.before.id, v.after.id), t('ws.xlgsync.linked', { before: label(v.before.id), after: label(v.after.id) }))} data-testid="f114-link">{t('ws.xlgsync.link_after')}</Btn>
                 <Btn onClick={() => keep(v)} data-testid="f114-keep">{t('ws.xlgsync.keep')}</Btn>
+                <Btn onClick={() => api.open('F145', { cmd: 'resolve', brk: keyOf(v) })} data-testid="f114-resolve">{t('ws.xlgbook.resolve')}</Btn>
               </div>
             </div>
           ))}
@@ -98,7 +104,8 @@ export default function F114Window({ api }) {
         </div>
         <div style={{ display: 'grid', gap: 6, fontSize: 12 }}>
           <Btn kind="primary" onClick={save} data-testid="f114-save">{t('ws.xlgsync.save')}</Btn>
-          {c.kind === 'XLSX' && c.raw ? <Btn onClick={() => api.open('F115')} data-testid="f114-view">{t('ws.xlgview.open')}</Btn> : null}
+          {c.kind === 'XLSX' && c.raw ? <Btn onClick={() => api.open('F146', { cmd: 'preview' })} data-testid="f114-wb">{t('ws.xlgbook.preview_wb')}</Btn> : null}
+          {c.kind === 'XLSX' && c.raw && !inHost ? <Btn onClick={() => api.open('F115')} data-testid="f114-view">{t('ws.xlgview.open')}</Btn> : null}
           {report ? (
             <div data-testid="f114-report" style={{ border: '1px solid #CFC6B2', borderRadius: 6, padding: 8, display: 'grid', gap: 4 }}>
               <b>{t('ws.xlgsync.report')}</b>
