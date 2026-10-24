@@ -12,6 +12,7 @@
 
 import { registerRuntime, unregister, runtimeFeatures } from '../workspace/registry.js';
 import { canon } from '../workspace/logic/keys.js';
+import { bestEffort } from '../util/safe.js';
 
 export const commandId = (key, id) => 'x:' + key + ':' + id;
 const RECORDS = new Map();
@@ -60,6 +61,6 @@ export function deactivateCommands(key) { const ids = mine(key); ids.forEach(unr
 export async function bootCommands(app, { registry }) {
   const sync = async (key) => { const r = await registry.get(key); if (r) activateCommands(r, { app }); else deactivateCommands(key); };
   const off = registry.onChange((ev) => { sync(ev.key).catch(() => { /* a broken record stays inactive */ }); });
-  for (const r of await registry.list()) { try { activateCommands(r, { app }); } catch { /* one broken record never blocks the others */ } }
+  for (const r of await registry.list()) { try { activateCommands(r, { app }); } catch (e) { bestEffort('one broken extension record never blocks the others')(e); } }
   return { off };
 }

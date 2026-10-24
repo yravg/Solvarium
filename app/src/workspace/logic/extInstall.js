@@ -9,6 +9,7 @@
 //   uninstallPackage(ctx, key)                  -> Promise<{ ok, errors?, kept, committed }>   refused project commit = nothing removed
 //   ctx = { registry, storage, api (makeApi: project / commit / role), E, startDate, user, project (the open project's key) }
 import { readSolx } from '../../plugins/solx.js';
+import { bestEffort } from '../../util/safe.js';
 import { scopeText } from '../../plugins/schema.js';
 import { assetCounts, installLocal, uninstallLocal, installProject, uninstallProject, hasProjectAssets, projectReceipt } from '../../plugins/assets.js';
 
@@ -49,7 +50,7 @@ export async function installPackage(ctx, pkg) {
   const rec = r.record, key = rec.key, skipped = [], lctx = { user: ctx.user, project: ctx.project, now: ctx.now };
   // all or nothing: a refused project commit (viewer, archived) or a failing browser store puts the registry and the stores back as they were
   const rollback = async (error) => {
-    try { uninstallLocal(storage, key); if (old) installLocal(storage, old, lctx); } catch { /* the store is already failing; the registry still goes back */ }
+    try { uninstallLocal(storage, key); if (old) installLocal(storage, old, lctx); } catch (e) { bestEffort('the store is already failing; the registry still goes back')(e); }
     if (old) await registry.install({ manifest: old.manifest, files: old.files || {} }, { allowDowngrade: true, now: old.installedAt }); else await registry.uninstall(key);
     return { ok: false, errors: [error], key, skipped, committed: false };
   };
