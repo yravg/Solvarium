@@ -11,6 +11,7 @@ const S = {
   'ws.xlgsync.pushed': ['Push {label} {days} d', 'Geser {label} {days} h'],
   'ws.xlgsync.undo': ['Undo', 'Batalkan'],
   'ws.xlgsync.moved': ['{n} bars moved since the import (orange)', '{n} batang bergeser sejak impor (oranye)'],
+  'ws.xlgsync.moved_one': ['1 bar moved since the import (orange)', '1 batang bergeser sejak impor (oranye)'],
   'ws.xlgsync.err_days': ['Enter a whole number of days other than 0.', 'Masukkan jumlah hari bulat selain 0.'],
   'ws.xlgsync.err_pull': ['That pull would start the bar before the bar it follows.', 'Tarikan itu membuat batang mulai sebelum batang yang diikutinya.'],
   'ws.xlgsync.err_unsolved': ['The schedule does not solve before or after this push (circular logic?), so nothing changed.', 'Jadwal tidak dapat dihitung sebelum atau sesudah dorongan ini (logika melingkar?), jadi tidak ada yang berubah.'],

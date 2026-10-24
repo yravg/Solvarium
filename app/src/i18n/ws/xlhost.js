@@ -44,6 +44,7 @@ const S = {
   'ws.xlh.st_ready': ['Ready', 'Siap'],
   'ws.xlh.st_sync': ['Solvarium: in sync with the schedule', 'Solvarium: selaras dengan jadwal'],
   'ws.xlh.st_moved': ['Solvarium: {n} bars moved, save to write them back', 'Solvarium: {n} batang bergeser, simpan untuk menulis kembali'],
+  'ws.xlh.st_moved_one': ['Solvarium: 1 bar moved, save to write it back', 'Solvarium: 1 batang bergeser, simpan untuk menulis kembali'],
   'ws.xlh.st_none': ['Solvarium: no workbook linked', 'Solvarium: tidak ada workbook tertaut'],
   'ws.xlh.st_unsolved': ['Solvarium: the schedule does not solve', 'Solvarium: jadwal tidak dapat dihitung'],
   'ws.xlh.st_cells': ['{n} cells changed', '{n} sel berubah'],

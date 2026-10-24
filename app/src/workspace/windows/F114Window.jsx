@@ -58,7 +58,7 @@ export default function F114Window({ api, props }) {
           {ripple && ripple.error ? <span role="alert" className="c4-bad">{t('ws.xlgsync.err_' + ripple.error)}</span> : null}
           {ripple && !ripple.error ? (
             <div role="status" data-testid="f114-ripple-list" style={{ display: 'grid', gap: 2 }}>
-              <b>{t('ws.xlgbook.ripple_n', { n: ripple.count })}</b>
+              <b>{t(ripple.count === 1 ? 'ws.xlgbook.ripple_one' : 'ws.xlgbook.ripple_n', { n: ripple.count })}</b>
               {ripple.moved.map(m => <span key={m.id}>{m.label} ({m.vessel}) <b>{signed(m.delta)} d</b></span>)}
               {ripple.vessels.map(v => <span key={v.vessel} className="c4-muted">{t('ws.xlgbook.ripple_finish', { vessel: v.vessel, was: app.fmtDate(v.was - 1), finish: app.fmtDate(v.finish - 1), delta: signed(v.delta) })}</span>)}
             </div>
@@ -84,7 +84,7 @@ export default function F114Window({ api, props }) {
           ))}
         </div>
         <div style={{ display: 'flex', gap: 12, fontSize: 11, color: '#5C6B60', alignItems: 'center' }}>
-          <span data-testid="f114-moved">{t('ws.xlgsync.moved', { n: movedN })}</span>
+          <span data-testid="f114-moved">{t(movedN === 1 ? 'ws.xlgsync.moved_one' : 'ws.xlgsync.moved', { n: movedN })}</span>
           {msg ? <span role="status" data-testid="f114-msg" style={{ color: '#1F2A24' }}>{msg}</span> : null}
         </div>
       </div>

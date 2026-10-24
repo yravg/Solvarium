@@ -23,7 +23,7 @@ export function clickOf(cmd) {
 export function statusOf({ linked, solved, moved }) {
   if (!linked) return { key: 'ws.xlh.st_none', tone: '' };
   if (!solved) return { key: 'ws.xlh.st_unsolved', tone: 'warn' };
-  if (moved > 0) return { key: 'ws.xlh.st_moved', tone: 'warn', n: moved };
+  if (moved > 0) return { key: moved === 1 ? 'ws.xlh.st_moved_one' : 'ws.xlh.st_moved', tone: 'warn', n: moved };
   return { key: 'ws.xlh.st_sync', tone: 'ok' };
 }
 

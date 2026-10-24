@@ -60,6 +60,7 @@ ok(statusOf({ linked: false }).key === 'ws.xlh.st_none', 'status: no workbook');
 ok(statusOf({ linked: true, solved: false }).tone === 'warn', 'status: does not solve');
 const mv = statusOf({ linked: true, solved: true, moved: 3 });
 ok(mv.key === 'ws.xlh.st_moved' && mv.n === 3, 'status: bars moved');
+ok(statusOf({ linked: true, solved: true, moved: 1 }).key === 'ws.xlh.st_moved_one', 'status: one bar moved reads singular');
 ok(statusOf({ linked: true, solved: true, moved: 0 }).tone === 'ok', 'status: in sync');
 ok(cardOf('F147') === 'XLG-233' && cardOf('F155') === 'XLG-234' && cardOf('F160') === 'XLG-235' && cardOf('F138') === 'XLG-236', 'cardOf follows the id plan');
 
