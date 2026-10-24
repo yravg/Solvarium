@@ -128,6 +128,9 @@ jobs:
       # community (COM-003, COM-005): repro pack and Open in sandbox, status from the board and What's new
       - run: npm run test:community-repro
       - run: npm run test:community-status
+      # extensions P2: the frame bridge + sol SDK (PLG-020), the scope guard (PLG-022)
+      - run: npm run test:plg-bridge
+      - run: npm run test:plg-guard
       - run: npm run test:pl-skills
       # cluster c05 (Resources: F11 F14 F17 F51 F57): assignment model and calculator, loading and overloads, resource master, crews / skills / teams, periods and overtime
       - run: npm run test:ws-c05
@@ -664,6 +667,9 @@ jobs:
       # server above, which this job has, so it lives here and not in the Node-only job.
       - name: "analysis: every analysis suite incl. the browser part (test:analysis)"
         run: npm run test:analysis
+      - name: "extensions: sandbox escape suite in Chromium (test:plg-sandbox, PLG-020)"
+        if: ${{ !cancelled() }}
+        run: npm run test:plg-sandbox
       - name: "e2e: projects UI (test-projects-ui.mjs)"
         if: ${{ !cancelled() }}
         run: node scripts/test-projects-ui.mjs

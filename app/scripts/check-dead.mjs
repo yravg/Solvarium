@@ -16,8 +16,6 @@ const rel = (f) => relative(APP, f).split(sep).join('/');
 
 // Unreachable from the page on purpose. Each entry says who uses it.
 export const KEEP = {
-  'src/plugins/schema.js': 'PLG-002 the one sol.* schema; the bridge (PLG-020) and Dev Tools (PLG-023) import it, test-plg-schema holds it to the host',
-  'src/plugins/host.js': 'PLG-002 the host of sol.*; the frame / worker bridge (PLG-020) calls it, test-plg-schema runs it on a stub app',
   'src/community/statusSync.js': 'COM-005 status from the board and the whatsNew registry; server/community.mjs runs it, test-community-status holds it',
   'src/community/repro.js': 'COM-003 repro pack; server/community.mjs checks its packHash, the composer and post screens (COM-002, F175 / F176) import it lazily, test-community-repro holds it',
   'src/agent/knowledge/sanitize.js': 'T-04-06 knowledge-pack deny list; Node-side, used by scripts/build-agent-knowledge.mjs and test-agent-roster (the page only reads the finished packs)',
