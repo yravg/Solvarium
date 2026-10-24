@@ -54,8 +54,15 @@ export function saveCopy(st, copy, label = 'save', now = Date.now()) {
   const o = load(st), key = copy.manifest.key, at = new Date(now).toISOString();
   o.copies[key] = { ...clone(copy), savedAt: at };
   o.history[key] = [...(o.history[key] || []), { at, label: String(label).slice(0, 80), manifest: clone(copy.manifest), files: clone(copy.files) }].slice(-HISTORY_MAX);
-  store(st, o);
-  return o.copies[key];
+  // a full storage: drop this copy's oldest snapshots until it fits (the newest stays), else a clear error and nothing written
+  let trimmed = 0;
+  for (;;) {
+    try { store(st, o); break; } catch (e) {
+      if (o.history[key].length <= 1) { const err = new Error('This working copy is too large to save on this computer (' + Math.round(JSON.stringify(o.copies[key]).length / 1024) + ' KB). Remove large files, or Create version to keep it.'); err.code = 'TOO_LARGE'; err.cause = e; throw err; }
+      o.history[key].shift(); trimmed++;
+    }
+  }
+  return trimmed ? Object.defineProperty(o.copies[key], 'trimmed', { value: trimmed }) : o.copies[key]; // not enumerable: never stored
 }
 export function removeCopy(st, key) { const o = load(st); delete o.copies[key]; delete o.history[key]; store(st, o); }
 
