@@ -37,6 +37,7 @@ export const WRITERS = [
   { key: 'profile', group: 'field', feature: 'F140', cmd: 'vessels', match: /-profile\.json$/i },
   { key: 'ntp', group: 'field', feature: 'F149', cmd: 'ntp', match: /-ntp\.csv$/i },
   { key: 'solstd', group: 'data', feature: 'F137', cmd: 'library', match: /\.solstd$/i },
+  { key: 'sbook', group: 'data', feature: 'F154', cmd: 'sbook', match: /-scenarios\.xls[xm]$/i },
 ];
 
 export const writerOf = (name) => WRITERS.find(w => w.match && w.match.test(String(name || ''))) || null;
