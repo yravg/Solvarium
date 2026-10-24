@@ -139,6 +139,8 @@ jobs:
       - run: npm run test:plg-commands
       - run: npm run test:plg-packs
       - run: npm run test:plg-install
+      # community screens (COM-002/004/006): model, client contract on a fake server, offline copy, Ask drafts, installable posts
+      - run: npm run test:community-model
       - run: npm run test:pl-skills
       # cluster c05 (Resources: F11 F14 F17 F51 F57): assignment model and calculator, loading and overloads, resource master, crews / skills / teams, periods and overtime
       - run: npm run test:ws-c05

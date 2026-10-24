@@ -239,6 +239,8 @@
     "test:rcs-relprio": "node scripts/test-rcs-relprio.mjs",
     "test:netlify-auth": "node scripts/test-netlify-auth.mjs",
     "test:workspace": "node scripts/test-workspace.mjs",
+    "test:community-model": "node scripts/test-community-model.mjs",
+    "test:community-ui": "node scripts/test-community-ui.mjs",
     "test:pl-skills": "node scripts/test-pl-skills.mjs",
     "test:pl2-agent": "node scripts/test-pl2-agent.mjs",
     "test:pl2-reports": "node scripts/test-pl2-reports.mjs",
