@@ -5,6 +5,7 @@
 //     punch: { no: { evidence, by, at } }, health: { id: { fixed } | { ignore: reason } }, swl }
 // A section the imported book cannot feed (no table found) shows the sample and says so (`src: 'sample'`). Pure apart from the held book.
 import { readDsvBook } from '../../io/xlsxDsvBook.js';
+import { patchXlsx, bookToXlsx, logRowsOp } from '../../io/xlsxPatch.js';
 import { readTemplate, bookHealth, fixOps, decide, reportSheet } from '../../analysis/xlg/bookHealth.js';
 import { bookInputs } from '../../analysis/xlg/dsvBookInputs.js';
 import { openView, timescale, dataDateCheck, printSetup, decodeRows, summaryPct, formulaLinks } from '../../analysis/xlg/dsvGantt.js';
@@ -27,11 +28,23 @@ export const onBook = (f) => { subs.add(f); return () => subs.delete(f); };
 /** reads an .xlsx / .xlsm (the trust boundary: size, zip and package checks in readDsvBook; a personal-data sheet is never read) */
 export function holdBook(name, bytes) {
   const book = readDsvBook(bytes), read = readTemplate(book);
-  held = { name, book, read, inputs: bookInputs(book, read) };
+  held = { name, bytes, book, read, inputs: bookInputs(book, read) };
   subs.forEach((f) => f());
   return held;
 }
 export function dropBook() { held = null; subs.forEach((f) => f()); }
+
+/** XLG-33 / 39 / 44 / 49 / 57 / 58: the writes into the imported book (or the sample book as bytes) -> { name, bytes, report }; the planner saves
+ *  the file, nothing is written behind them. A held book is replaced by the written one so the windows read what was written. */
+export function writeIntoBook(ops, { sheet } = {}, hb = held) {
+  const src = hb ? hb.bytes : bookToXlsx(base().book), out = patchXlsx(src, ops, { sheet });
+  const name = hb ? hb.name.replace(/(\.xls[xm])?$/i, (m) => ' (Solvarium)' + (m || '.xlsx')) : 'DSV Petrel book (sample, Solvarium).xlsx';
+  if (hb) holdBook(hb.name, out.bytes);
+  return { name, bytes: out.bytes, report: out.report };
+}
+/** the Logbook fix of XLG-33 as one write (rows in the book order, the Last Row moved) */
+export const logFixOp = (fix, hb = held) => { const b = hb || base(); return logRowsOp(b.book, b.read, fix.rows, b.read.log.end); };
+export const sampleBook = () => base().book;
 
 // ---- the sample, built once (deterministic)
 let sample = null;
