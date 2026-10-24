@@ -132,6 +132,9 @@ wiki pages (F86), resource and rate libraries (XLG rates), Excel workbook standa
   'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'`. Libraries (`{{lib:echarts@5}}`) are
   inlined by the host from a pinned, hashed set shipped as lazy chunks, so nothing is fetched and the single file still works.
   `allow-modals` stays off: dialogs go through `sol.ui`. Server mode may later serve frames from a separate origin for defence in depth.
+  `connect-src` does not stop a frame from navigating itself or from WebRTC: as built (PLG-003) the host removes the frame on any load
+  after the first; the bridge (PLG-020) must answer only messages whose `event.source` is that frame with origin `null`, and must close
+  the navigation and WebRTC paths (separate locked-down origin or a CSP block where browsers support it) before it passes project data.
 - **JS command.** The skill sandbox worker (`skillWorkerCore.js`) with the `sol` SDK in place of `ctx`. 30 s default budget, cancel.
 - **Spider-script command.** `cmdSession` on a copy (dry run), the result is a proposal; with `schedule:write` granted and the
   planner's click, the proposal commits. Same exit codes and log as F71.
@@ -278,7 +281,7 @@ public store on or off, a scope ceiling. Audit: every bridge write is an audit r
 or `x:<key>@<version>`, method, ids, argument digest as `argDigest` does) and an updates-feed line locally. Static scan at version:
 dynamic import, `eval`, `Function`, constructor tricks, base64 blobs over 50 KB, `parent` / `top` access (the skill scan, extended).
 Emergency disable per org and a global kill list. Host-rendered text is escaped. No secrets in v1. **Client data:** an extension
-cannot send data out (`connect-src 'none'`, no network in workers); data leaves only through `files.download` after a user click or
+has no network API (`connect-src 'none'`, no network in workers; self-navigation and WebRTC: see 6.3, closed by PLG-020); data leaves only through `files.download` after a user click or
 a Community post the user previews and sends.
 
 ### 6.14 Agents and MCP (F173 settings pane)

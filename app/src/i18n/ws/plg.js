@@ -22,6 +22,7 @@ const S = {
   'ws.plg.sc_community_compose': ['Open the Community composer with a prefilled post. You preview and send it.', 'Membuka penyusun Komunitas dengan kiriman terisi. Anda meninjau dan mengirimnya.'],
   // the extension window (workspace/windows/XFrameWindow.jsx)
   'ws.plg.frame_title': ['Extension {name}', 'Ekstensi {name}'],
+  'ws.plg.frame_left': ['This extension window tried to open another page, so it was closed.', 'Jendela ekstensi ini mencoba membuka halaman lain, jadi jendelanya ditutup.'],
   'ws.plg.frame_missing': ['This extension window is not installed any more.', 'Jendela ekstensi ini sudah tidak terpasang.'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };
