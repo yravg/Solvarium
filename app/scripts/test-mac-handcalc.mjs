@@ -1,0 +1,79 @@
+// Independent hand computation for the macOS arm64 verifier (docs/qa/mac-arm64-engine.md). One 7-activity network with FS, SS and FF
+// links with lags, two calendars (Mon-Fri and 7-day) and one resource, worked out on paper from the engine's documented rules, then
+// compared with solveCPM and with the COM-003 sandbox (repro pack round trip, whole and driving scope). Not part of CI.
+//
+// Rules used on paper (engine.js): day 0 is a Monday; F / LF are exclusive end days; a lag counts working days of the PREDECESSOR's
+// calendar after its finish (FS), or after its start (SS / FF-from-finish); a start snaps forward to a working day of the
+// activity's own calendar; FF asks for the minimal start whose finish is not earlier than (pred finish + lag); TF is the number of
+// working days of the activity's own calendar between early and late start.
+//
+// Calendars: W = Mon-Fri (days 0-4, 7-11, 14-18, ...), S = 7 days. Resource R holds 1.
+//   A  W  dur 4                          B  S  dur 3  A FS+2        C  W  dur 5  A SS+1
+//   D  S  dur 4  B FF+1                  E  W  dur 2  C FS, B FS    F  W  dur 3  D FF, E FS+1
+//   G  S  dur 2  F FS
+//   Demand 1 R on B and D (C never runs beside them).
+//
+//   node scripts/test-mac-handcalc.mjs
+import { makeCalendar, solveCPM } from '../src/engine/engine.js';
+import { buildReproPack, openInSandbox } from '../src/community/repro.js';
+
+let n = 0, fails = 0;
+const ok = (c, m) => { n++; console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
+
+const H = 160;
+const calendars = { W: makeCalendar('W', 'Mon-Fri', [1, 1, 1, 1, 1, 0, 0], 0, H), S: makeCalendar('S', '7 days', [1, 1, 1, 1, 1, 1, 1], 0, H) };
+const L = (id, type = 'FS', lag = 0) => ({ id, type, lag });
+const act = (id, cal, dur, preds = [], req = {}) => ({ id, name: id, cal, dur, preds, req, crash: null });
+const project = {
+  key: 'custom', name: 'hand', unit: 'd', horizon: H, defaultCal: 'W', calendars,
+  resources: [{ id: 'R', name: 'R', cap: 1 }],
+  activities: [
+    act('A', 'W', 4), act('B', 'S', 3, [L('A', 'FS', 2)], { R: 1 }), act('C', 'W', 5, [L('A', 'SS', 1)]),
+    act('D', 'S', 4, [L('B', 'FF', 1)], { R: 1 }), act('E', 'W', 2, [L('C'), L('B')]),
+    act('F', 'W', 3, [L('D', 'FF', 0), L('E', 'FS', 1)]), act('G', 'S', 2, [L('F')]),
+  ],
+  dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: '£',
+};
+
+// hand values: [ES, EF, LS, LF, TF]
+const HAND = {
+  A: [0, 4, 0, 4, 0], B: [8, 11, 8, 11, 0], C: [1, 8, 4, 11, 3], D: [8, 12, 15, 19, 7],
+  E: [11, 15, 11, 15, 0], F: [16, 19, 16, 19, 0], G: [19, 21, 19, 21, 0],
+};
+const HAND_FINISH = 21, HAND_CRIT = 'A,B,E,F,G', HAND_OVERLOAD = [8, 9, 10];
+const KEYS = ['ES', 'EF', 'LS', 'LF', 'TF'];
+
+console.log('solveCPM against the hand computation');
+const r = solveCPM(project);
+ok(r.ok !== false, 'network solves');
+for (const id of Object.keys(HAND)) ok(KEYS.every((k, i) => r[k][id] === HAND[id][i]), id + ' hand ' + HAND[id].join('/') + ' engine ' + KEYS.map(k => r[k][id]).join('/'));
+ok(r.makespan === HAND_FINISH, 'finish ' + HAND_FINISH + ' (engine ' + r.makespan + ')');
+ok([...r.critical].sort().join(',') === HAND_CRIT, 'critical ' + HAND_CRIT + ' (engine ' + [...r.critical].sort().join(',') + ')');
+
+console.log('one resource: unlevelled load from the engine dates, against the days found on paper');
+{
+  const load = new Map();
+  for (const a of project.activities) for (let t = r.ES[a.id]; t < r.EF[a.id]; t++) if (calendars[a.cal].isWork[t]) load.set(t, (load.get(t) || 0) + (a.req.R || 0));
+  const over = [...load].filter(([, u]) => u > 1).map(([t]) => t).sort((x, y) => x - y);
+  ok(over.join() === HAND_OVERLOAD.join(), 'R (capacity 1) is overloaded on days ' + HAND_OVERLOAD + ' (engine dates give ' + over + ')');
+}
+
+console.log('COM-003 sandbox, whole project');
+{
+  const pack = buildReproPack(project), sb = openInSandbox(pack), id = (a) => 'A' + (project.activities.findIndex(x => x.id === a) + 1);
+  ok(sb.same && pack.sameAsSource, 'sandbox result hash equals the poster\'s and the source numbers');
+  ok(Object.keys(HAND).every(a => KEYS.every((k, i) => sb.cpm[k][id(a)] === HAND[a][i])), 'sandbox ES / EF / LS / LF / TF equal the hand values on all 7 activities');
+  ok(pack.finish === HAND_FINISH && pack.counts.resources === 1 && pack.counts.calendars === 2, 'pack finish ' + pack.finish + ', 1 resource, 2 calendars');
+}
+
+console.log('COM-003 sandbox, driving scope to G (hand: the chain A, B, E, F, G; the links from C and D are cut)');
+{
+  const pack = buildReproPack(project, { scope: 'driving', target: 'G' }), sb = openInSandbox(pack);
+  ok(pack.counts.activities === 5 && pack.counts.cutLinks === 2, 'driving pack has 5 activities and 2 cut links (got ' + pack.counts.activities + ' / ' + pack.counts.cutLinks + ')');
+  const map = ['A', 'B', 'E', 'F', 'G'], ids = (i) => 'A' + (i + 1);
+  ok(sb.cpm.makespan === HAND_FINISH, 'driving sandbox finish ' + sb.cpm.makespan + ' equals the full network finish ' + HAND_FINISH);
+  ok(map.every((a, i) => sb.cpm.ES[ids(i)] === HAND[a][0] && sb.cpm.EF[ids(i)] === HAND[a][1]), 'driving sandbox ES / EF equal the hand values');
+}
+
+console.log('\n' + (fails ? fails + ' FAILED of ' + n : 'all ' + n + ' passed'));
+process.exit(fails ? 1 : 0);
