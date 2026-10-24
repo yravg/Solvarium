@@ -187,6 +187,7 @@ export function buildMenuBar(ctx) {
       { ...m.feature('F92'), key: 'hp:news', badge: t('ws.bar.new'), label: t('ws.uiam.news'), act: { do: 'open', id: 'F92', props: { page: 'news' } } },
       { ...m.feature('F92'), key: 'hp:support', badge: t('ws.bar.new'), label: t('ws.uiam.support'), act: { do: 'open', id: 'F92', props: { page: 'support' } } },
       { ...m.feature('F102'), key: 'hp:tour', badge: unseenCount() ? String(unseenCount()) : t('ws.bar.new'), label: t('ws.wn.menu'), act: { do: 'open', id: 'F102' } },
+      m.feature('F174'), // COM-002 Community
       sep(m.feature('F27')), m.feature('F38'), m.feature('F42'), m.feature('F28'), m.feature('F29'),
     ],
   };

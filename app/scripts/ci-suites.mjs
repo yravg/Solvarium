@@ -118,12 +118,14 @@ export const FAST = [
   'test:plg-manifest', // PLG-001 extension manifest validator, .solx read / write, local registry
   'test:plg-runtime', // PLG-003 runtime x: descriptors in the palette, Project Window and hotkey sheet; uninstall removes them
   'test:plg-schema', // PLG-002 one schema of sol.*: host methods = rows, backings exist, sol.d.ts / AI guide / MCP list, host on a stub app
+  'test:community-model', // COM-002/004/006 community model, client on the REST contract (fake server), offline copy, drafts, pack view, Ask drafts, installable posts
 ];
 
 const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs test-analysis-*.mjs) in the e2e job';
 const RUNNER = 'group alias of scripts/run-tests.mjs (CODE-15); every suite of the group is a CI step or listed here';
 const UI = 'browser smoke against a dev server on UI_URL; run locally (CLAUDE.md UI smoke list)';
 export const NOT_IN_CI = {
+  'test:community-ui': UI,
   'test:montecarlo': ANALYSIS, 'test:mc-benchmark': ANALYSIS, 'test:submittal': ANALYSIS, 'test:risk-correlation': ANALYSIS,
   'test:risks': ANALYSIS, 'test:costrisk': ANALYSIS, 'test:scenarios': ANALYSIS, 'test:analysis-ui': ANALYSIS,
   'test:e2e': 'alias of the four test-e2e-*.mjs flows, each its own step in the e2e job',

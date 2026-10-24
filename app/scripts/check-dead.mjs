@@ -16,7 +16,6 @@ const rel = (f) => relative(APP, f).split(sep).join('/');
 
 // Unreachable from the page on purpose. Each entry says who uses it.
 export const KEEP = {
-  'src/plugins/schema.js': 'PLG-002 the one sol.* schema; the bridge (PLG-020) and Dev Tools (PLG-023) import it, test-plg-schema holds it to the host',
   'src/plugins/host.js': 'PLG-002 the host of sol.*; the frame / worker bridge (PLG-020) calls it, test-plg-schema runs it on a stub app',
   'src/agent/knowledge/sanitize.js': 'T-04-06 knowledge-pack deny list; Node-side, used by scripts/build-agent-knowledge.mjs and test-agent-roster (the page only reads the finished packs)',
   'src/agent/liveTrain.js': 'Node-only pack versioning (node:fs), used by scripts/train-apply.mjs',

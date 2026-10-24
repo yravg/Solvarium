@@ -1,0 +1,197 @@
+// Playwright walk of the Community windows (COM-002, COM-004, COM-006) on the seeded community. Pass 1 routes /api/community/* to the fake
+// server (scripts/lib-community-fake.mjs, the REST contract of src/community/client.js) so every write works; pass 2 has no server (the dev
+// server answers /api with the page), so the windows read the seeded copy and refuse writes; pass 3 is a 360 px window.
+// Usage: node node_modules/vite/bin/vite.js --port 34161 --strictPort --host 127.0.0.1 & UI_URL=http://127.0.0.1:34161 node scripts/test-community-ui.mjs
+import { chromium } from 'playwright';
+import { fakeCommunity } from './lib-community-fake.mjs';
+
+const BASE = process.env.UI_URL || 'http://localhost:33033';
+let fails = 0;
+const ok = (c, m) => { console.log((c ? '  ok  ' : '  FAIL ') + m); if (!c) fails++; };
+const sel = (id) => '[data-testid="' + id + '"]';
+const browser = await chromium.launch();
+
+async function boot({ server, width = 1500, height = 1000 }) {
+  const ctx = await browser.newContext({ viewport: { width, height } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* blocked storage */ } });
+  const fake = server ? fakeCommunity() : null;
+  if (fake) {
+    await ctx.route('**/api/community/**', async (route) => {
+      const req = route.request(), u = new URL(req.url());
+      const r = fake.handle(req.method(), u.pathname + u.search, req.postData() ? JSON.parse(req.postData()) : null);
+      await route.fulfill({ status: r.status, contentType: 'application/json', body: JSON.stringify(await r.json()) });
+    });
+  }
+  const pg = await ctx.newPage();
+  const errors = [];
+  pg.on('pageerror', e => errors.push(e.message));
+  pg.on('dialog', d => d.accept('Same question as an older post'));
+  await pg.goto(BASE);
+  await pg.waitForSelector('.gtop', { timeout: 60000 });
+  if (await pg.locator(sel('login-gate')).count()) await pg.locator(sel('login-cancel')).evaluate(el => el.click());
+  const open = (id, props) => pg.evaluate(([i, p]) => window.__wsApp.wsOpen(i, p), [id, props || null]);
+  const text = async (id) => (await pg.innerText(sel(id))).replace(/\s+/g, ' ').trim();
+  const has = async (id) => (await pg.locator(sel(id)).count()) > 0;
+  return { ctx, pg, fake, errors, open, text, has };
+}
+
+// ---------------- pass 1: a server ----------------
+{
+  console.log('pass 1: the channel page on a server');
+  const { ctx, pg, fake, errors, open, text, has } = await boot({ server: true });
+  await open('F174');
+  await pg.waitForSelector(sel('cm-list'), { timeout: 30000 });
+  ok(!(await has('cm-mode')), 'a server: no offline banner');
+  ok((await pg.locator(sel('cm-side') + ' h3').count()) === 4, 'four channel groups');
+  ok(/3/.test(await text('cm-ch-cpm-qa')), 'CPM and scheduling Q&A shows 3 unread');
+  ok((await pg.getAttribute(sel('cm-ch-all'), 'aria-current')) === 'page', 'All channels is the current one');
+  await pg.click(sel('cm-ch-cpm-qa'));
+  await pg.waitForFunction(() => /CPM and scheduling/.test(document.querySelector('[data-testid="cm-title"]').textContent));
+  ok((await pg.getAttribute(sel('cm-ch-cpm-qa'), 'aria-current')) === 'page', 'the picked channel is aria-current');
+  ok((await pg.locator(sel('cm-page') + ' [role="tab"]').count()) === 6 && (await pg.getAttribute(sel('cm-tab-all'), 'aria-selected')) === 'true', 'six status tabs, All selected');
+  await pg.waitForSelector(sel('cm-post-p1'));
+  const row = await text('cm-post-p1');
+  ok(/Total float goes negative/.test(row) && /3 replies/.test(row) && /repro pack · 42 activities · spider/.test(row) && /Solvarium team replied/.test(row), 'the row: title, replies, repro chip, staff replied: ' + row);
+  ok(/cm=/.test(await pg.evaluate(() => location.hash)), 'the channel is in the link (cm=)');
+
+  await pg.fill(sel('cm-q'), 'FNLT');
+  await pg.press(sel('cm-q'), 'Enter');
+  await pg.waitForSelector(sel('cm-matching'));
+  ok((await pg.locator('[data-testid^="cm-post-"]').count()) === 1, 'Enter applies the search: one post matches FNLT');
+  await pg.fill(sel('cm-q'), 'zzzz-nothing');
+  await pg.press(sel('cm-q'), 'Enter');
+  await pg.waitForSelector(sel('cm-empty'));
+  ok(/No posts match your search/.test(await text('cm-empty')), 'the empty state');
+  await pg.click(sel('cm-clear-filters'));
+  await pg.waitForSelector(sel('cm-post-p1'));
+  ok(!(await has('cm-matching')), 'Clear filters brings the list back');
+
+  await pg.click(sel('cm-follow'));
+  await pg.waitForFunction(() => document.querySelector('[data-testid="cm-follow"]').getAttribute('aria-pressed') === 'true');
+  ok(/Following/.test(await text('cm-follow')), 'Follow: aria-pressed and Following');
+  await pg.focus(sel('cm-tab-all'));
+  await pg.keyboard.press('ArrowRight');
+  ok((await pg.getAttribute(sel('cm-tab-planned'), 'aria-selected')) === 'true', 'ArrowRight moves to the next status tab');
+  await pg.click(sel('cm-tab-all'));
+
+  console.log('pass 1: the post');
+  await pg.click(sel('cm-post-p1'));
+  await pg.waitForSelector(sel('cm-post-title'));
+  ok(/c41f 9a02 77be/.test(await text('cm-hash')), 'the repro pack shows the result hash');
+  ok(/TF -32 h/.test(await text('cm-engines')), 'same pack, other engines');
+  await pg.click(sel('cm-sandbox'));
+  await pg.waitForSelector(sel('cm-sandbox-msg'));
+  ok(/not available/.test(await text('cm-sandbox-msg')), 'Open in my sandbox says it is not available until COM-003 wires it');
+  await pg.click(sel('cm-same'));
+  await pg.waitForFunction(() => document.querySelector('[data-testid="cm-same"]').getAttribute('aria-pressed') === 'true');
+  ok(/· 4/.test(await text('cm-same')), 'I see this too counts me (3 to 4)');
+  await pg.click(sel('cm-answer-c1'));
+  await pg.waitForSelector(sel('cm-reply-c1') + ' ' + sel('cm-accepted'));
+  ok(/S\. Tan/.test(await text('cm-answer-by')), 'Mark as answer: the accepted chip and the Status card name the answer');
+  await pg.click(sel('cm-helpful-c2'));
+  await pg.waitForFunction(() => /· 5/.test(document.querySelector('[data-testid="cm-helpful-c2"]').textContent));
+  ok(true, 'Helpful counts up');
+  await pg.fill(sel('cm-reply-text'), 'Same on the day grid here.');
+  await pg.click(sel('cm-send'));
+  await pg.waitForFunction(() => /4 replies/.test(document.querySelector('[data-testid="cm-replies-h"]').textContent));
+  ok(fake.comments.some(c => c.body === 'Same on the day grid here.'), 'Post reply reaches the server');
+  await pg.click(sel('cm-report'));
+  await pg.waitForFunction(() => true);
+  await pg.waitForTimeout(300);
+  ok(fake.reports.some(r => r.postId === 'p1'), 'Report sends the reason');
+
+  console.log('pass 1: the composer');
+  await open('F176', { channel: 'cpm-qa' });
+  await pg.waitForSelector(sel('cm-compose'));
+  ok((await pg.locator(sel('cm-type-calc')).isChecked()) && (await pg.getAttribute(sel('cm-pack-on'), 'aria-checked')) === 'true', 'a CPM channel starts a calculation question with the pack on');
+  await pg.fill(sel('cm-title-in'), 'Negative float after an FNLT on a milestone');
+  await pg.waitForSelector(sel('cm-dupes'));
+  ok(/answered/.test(await text('cm-dupes')), 'Maybe already answered lists the answered thread');
+  await pg.click(sel('cm-opt-names'));
+  await pg.waitForSelector(sel('cm-warn'));
+  ok((await pg.getAttribute(sel('cm-warn'), 'role')) === 'alert', 'names off: the role=alert warning');
+  await pg.click(sel('cm-opt-names'));
+  ok(!(await has('cm-warn')), 'names back on: no warning');
+  ok(/Activity \d+|Milestone \d+/.test(await text('cm-preview')), 'the preview shows replaced names');
+  await pg.click(sel('cm-save-draft'));
+  await pg.waitForSelector(sel('cm-drafts'));
+  ok(true, 'Save draft lists the draft on this computer');
+  await pg.fill(sel('cm-body'), 'TF is -4 d on three activities. I expected 0.');
+  await pg.click(sel('cm-post'));
+  await pg.waitForFunction(() => { const h = document.querySelector('[data-testid="cm-post-title"]'); return h && /Negative float after an FNLT/.test(h.textContent); }, null, { timeout: 15000 });
+  const np = fake.posts.find(p => p.title === 'Negative float after an FNLT on a milestone');
+  ok(np && np.repro && np.repro.hash && np.context && np.context.app, 'Post sends the pack and the calc stamp, and opens the new thread');
+
+  console.log('pass 1: installable posts and the listing thread (COM-006)');
+  await open('F175', { id: 'p12' });
+  await pg.waitForSelector(sel('cm-install'));
+  ok(await pg.locator(sel('cm-inst-go')).isDisabled(), 'Install stays off until the consent box');
+  await pg.check(sel('cm-inst-ok'));
+  await pg.click(sel('cm-inst-go'));
+  await pg.waitForFunction(() => /Installed/.test(document.querySelector('[data-testid="cm-inst-go"]').textContent), null, { timeout: 15000 });
+  ok(true, 'the layout installs through the app layout import');
+  await open('F175', { id: 'p13' });
+  await pg.waitForFunction(() => /Three-week look-ahead/.test((document.querySelector('[data-testid="cm-install"]') || {}).textContent || ''));
+  await pg.check(sel('cm-inst-ok'));
+  await pg.click(sel('cm-inst-go'));
+  await pg.waitForFunction(() => /Installed/.test(document.querySelector('[data-testid="cm-inst-go"]').textContent), null, { timeout: 15000 });
+  ok(true, 'the .solx installs into the local registry');
+  await open('F175', { listing: 'acme.lookahead' });
+  await pg.waitForFunction(() => /look-ahead/i.test((document.querySelector('[data-testid="cm-post-title"]') || {}).textContent || ''));
+  ok(true, 'a listing opens its thread (the Discussion tab)');
+
+  console.log('pass 1: moderation');
+  await pg.evaluate(() => { window.__wsApp.wsRole = () => 'admin'; }); // F177 is admin only (the fake server says the reader is an admin)
+  await open('F177');
+  await pg.waitForSelector(sel('cm-mod-p2'));
+  await pg.click(sel('cm-lock-p2'));
+  await pg.waitForSelector(sel('cm-mod-msg'));
+  ok(fake.posts.find(p => p.id === 'p2').locked, 'Lock reaches the server');
+  await pg.click(sel('cm-hide-p2'));
+  await pg.waitForFunction(() => /Show again/.test(document.querySelector('[data-testid="cm-hide-p2"]').textContent));
+  ok(fake.posts.find(p => p.id === 'p2').hidden, 'Hide reaches the server and the row stays to Show it again');
+  ok(!errors.length, 'no page errors: ' + errors.slice(0, 3).join(' | '));
+  await ctx.close();
+}
+
+// ---------------- pass 2: no server ----------------
+{
+  console.log('pass 2: offline (no community service)');
+  const { ctx, pg, errors, open, text, has } = await boot({ server: false });
+  await open('F174');
+  await pg.waitForSelector(sel('cm-mode'), { timeout: 30000 });
+  ok(/cached copy/.test(await text('cm-mode')), 'the offline banner');
+  await pg.waitForSelector(sel('cm-post-p1'));
+  ok(true, 'the seeded community lists');
+  await pg.click(sel('cm-ch-cpm-qa'));
+  await pg.click(sel('cm-follow'));
+  await pg.waitForTimeout(400);
+  ok((await pg.getAttribute(sel('cm-follow'), 'aria-pressed')) === 'false', 'Follow without a server changes nothing');
+  await open('F176', { channel: 'feature-requests' });
+  await pg.waitForSelector(sel('cm-compose'));
+  ok(await pg.locator(sel('cm-type-feature')).isChecked(), 'Feature requests starts a feature request');
+  await pg.fill(sel('cm-title-in'), 'Offline idea');
+  await pg.fill(sel('cm-body'), 'Text.');
+  await pg.click(sel('cm-post'));
+  await pg.waitForSelector(sel('cm-msg'));
+  ok(/needs a Solvarium server/.test(await text('cm-msg')), 'Post offline says it needs a server and keeps the form');
+  ok(!errors.length, 'no page errors: ' + errors.slice(0, 3).join(' | '));
+  await ctx.close();
+}
+
+// ---------------- pass 3: 360 px ----------------
+{
+  console.log('pass 3: 360 px');
+  const { ctx, pg, errors, open, has } = await boot({ server: true, width: 360, height: 740 });
+  await open('F174');
+  await pg.waitForSelector(sel('cm-post-p1'), { timeout: 30000 });
+  const over = await pg.evaluate(() => { const e = document.querySelector('[data-testid="cm-page"]'); return e ? e.scrollWidth - e.clientWidth : -1; });
+  ok(over >= 0 && over <= 1, 'the channel page has no horizontal scroll at 360 px (' + over + ')');
+  ok(await has('cm-side'), 'the sidebar stays reachable');
+  ok(!errors.length, 'no page errors: ' + errors.slice(0, 3).join(' | '));
+  await ctx.close();
+}
+
+await browser.close();
+console.log(fails ? fails + ' failed' : 'test-community-ui: all passed');
+process.exit(fails ? 1 : 0);
