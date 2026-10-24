@@ -2,7 +2,7 @@
 // source CPM, the hashes are stable, a changed pack is refused, and each scope and option keeps or drops what it says.
 // Usage: node scripts/test-community-repro.mjs
 import { buildConstruction, buildJ30, solveCPM, makeCalendar } from '../src/engine/engine.js';
-import { buildReproPack, openInSandbox, leaks, packHash, hashOf, FORMAT } from '../src/community/repro.js';
+import { buildReproPack, openInSandbox, leaks, packHash, hashOf, validatePack, FORMAT } from '../src/community/repro.js';
 
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -45,6 +45,15 @@ threw = ''; try { openInSandbox({ format: 'x' }); } catch (e) { threw = e.messag
 ok(/not a Solvarium repro pack/.test(threw), 'a file that is not a pack is refused');
 const resealed = { ...tampered, packHash: packHash(tampered) }, rs = openInSandbox(resealed);
 ok(!rs.same, 'a resealed pack with another duration no longer gives the poster\'s result hash');
+
+const reseal = (f) => { const x = JSON.parse(text); f(x.project); x.packHash = packHash(x); return x; };
+const refuses = (x, re, m) => { let e = ''; const t0 = Date.now(); try { openInSandbox(x); } catch (err) { e = err.message; } ok(re.test(e) && Date.now() - t0 < 500, m + ' (' + e + ')'); };
+refuses(reseal(p => { p.horizon = 3e8; }), /horizon/, 'a resealed pack with a huge project horizon is refused at once');
+refuses(reseal(p => { Object.values(p.calendars)[0].horizon = 3e8; }), /calendar horizon/, 'a resealed pack with a huge calendar horizon is refused at once');
+refuses(reseal(p => { Object.values(p.calendars)[0].week = 'xxxxxxx'; }), /7 booleans/, 'a week that is not 7 booleans is refused');
+refuses(reseal(p => { p.activities[2].preds.push({ id: 'NOPE', type: 'FS', lag: 0 }); }), /missing activity/, 'a link to a missing activity is refused');
+refuses(reseal(p => { p.activities[2].dur = 1e12; }), /duration/, 'an absurd duration is refused');
+ok(validatePack(pack) === pack, 'validatePack passes a built pack');
 
 console.log('scopes');
 const drv = buildReproPack(P, { scope: 'driving', target: 'A30' });
