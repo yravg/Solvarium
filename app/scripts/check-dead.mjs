@@ -19,7 +19,6 @@ export const KEEP = {
   'src/plugins/scan.js': 'PLG-041 static scan of an extension version; server/extensions.mjs imports it (Node), Dev Tools (PLG-023) will run it before Create version',
   'src/plugins/host.js': 'PLG-002 the host of sol.*; the frame / worker bridge (PLG-020) calls it, test-plg-schema runs it on a stub app',
   'src/community/statusSync.js': 'COM-005 status from the board and the whatsNew registry; server/community.mjs runs it, test-community-status holds it',
-  'src/community/repro.js': 'COM-003 repro pack; server/community.mjs checks its packHash, the composer and post screens (COM-002, F175 / F176) import it lazily, test-community-repro holds it',
   'src/agent/knowledge/sanitize.js': 'T-04-06 knowledge-pack deny list; Node-side, used by scripts/build-agent-knowledge.mjs and test-agent-roster (the page only reads the finished packs)',
   'src/agent/liveTrain.js': 'Node-only pack versioning (node:fs), used by scripts/train-apply.mjs',
   'src/agent/lookaheadChat.js': 'FEAT-25 chat lookahead; written with its hook point for agentChat.agentSend, not wired yet (test-lookahead)',

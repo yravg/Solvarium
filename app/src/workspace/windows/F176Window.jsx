@@ -5,8 +5,8 @@
 import React from 'react';
 import { useT, useCommunity, errText, Icon, ModeBanner, calcContext, packOf } from './CommunityKit.jsx';
 import { COMPOSE_TYPES, PACK_ICON, postableChannels, defaultType, isChannel, ck } from '../../community/channels.js';
-import { maybeAnswered } from '../../community/model.js';
-import { scopeIds, packPreview, estimateKb } from '../../community/packView.js';
+import { maybeAnswered, packLines } from '../../community/model.js';
+import { leaks } from '../../community/repro.js';
 import { askDraft } from '../../community/ask.js';
 
 const OPTS = ['names', 'cal', 'res', 'cost', 'notes'];
@@ -41,25 +41,31 @@ export default function F176Window({ api, props, close }) {
   React.useEffect(() => { if (props && (props.ask || props.draft || props.listing)) setF(initial(props, api.t)); }, [props]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { let live = true; client.all().then(ps => { if (live) setAll(ps); }, () => {}); return () => { live = false; }; }, [client, rev, mode]);
 
-  const project = api.project(), cpm = api.cpm(), ctx = calcContext(api);
-  const scopes = project ? scopeIds(project, cpm, api.selection()) : { path: [], sel: [], all: [] };
-  const ids = scopes[f.scope] || [];
-  const lines = project && f.pack ? packPreview(project, ids, { names: f.opts.names }, cpm, 4, api.unit()) : [];
-  const leak = !!(project && f.pack && !f.opts.names && ids.length); // real names and codes would leave the computer
+  const project = api.project(), ctx = calcContext(api), selection = api.selection() || [], selKey = selection.join('|');
+  // the pack that would be posted, built (and solved) once per change; the driving path count once per project
+  const pack = React.useMemo(() => (project && f.pack ? packOf(api, f.scope, f.opts) : null), [project, f.pack, f.scope, f.opts, selKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pathN = React.useMemo(() => { const p = project ? packOf(api, 'path', { names: true }) : null; return p ? p.counts.activities : 0; }, [project]); // eslint-disable-line react-hooks/exhaustive-deps
+  const kb = React.useMemo(() => (pack ? Math.max(1, Math.round(JSON.stringify(pack).length / 1024)) : 0), [pack]);
+  const leaked = React.useMemo(() => (pack && project ? leaks(pack, project) : []), [pack, project]); // original names and codes that would leave the computer
+  const acts = (project && project.activities) || [], selSet = new Set(selection.map(String));
+  const counts = { path: pathN, sel: acts.filter(a => selSet.has(String(a.id))).length, all: acts.length };
+  const lines = pack ? packLines(pack) : [];
+  const leak = leaked.length > 0;
+  const orgs = (me && me.orgs) || [];
   const dupes = maybeAnswered(all, f.title);
   const channels = postableChannels(!!(me && me.staff));
   const projName = project ? [project.name, api.app && api.app._custom && api.app._custom.proj ? api.app._custom.proj.label : null].filter(Boolean).join(' · ') : '';
 
   const build = () => ({
-    channel: f.channel, type: f.type, title: f.title.trim(), body: f.body.trim(), visibility: f.vis, listing: f.listing || undefined,
-    repro: f.pack ? packOf(api, f.scope, f.opts) : null,
-    context: { from: f.from, info: f.info, app: ctx.app, engine: ctx.engine, profile: ctx.profile, stamp: ctx.stamp, dataDate: ctx.dataDate, listing: f.listing },
+    channel: f.channel, type: f.type, title: f.title.trim(), body: f.body.trim(), visibility: f.vis, listing: f.listing || undefined, repro: f.pack ? pack : null,
+    footer: [t('s_app', { v: ctx.app }), t('s_engine', { v: ctx.engine }), t('s_profile', { v: ctx.profile }), ctx.stamp, ctx.dataDate ? t('s_dd', { v: ctx.dataDate }) : null].filter(Boolean).join(' · '),
   });
   const saveDraft = () => { const r = client.drafts.save({ ...f }, f.draftId); set({ draftId: r.id }); setDrafts(client.drafts.list()); api.toast(t('draft_saved')); };
   const post = async () => {
     setMsg(null);
     if (!f.title.trim() || !f.body.trim()) { setMsg(t('need_title')); return; }
-    if (f.type === 'calc' && (!f.pack || !project)) { setMsg(t('calc_needs_pack')); return; }
+    if (f.type === 'calc' && !pack) { setMsg(t('calc_needs_pack')); return; }
+    if (pack && f.opts.names && leak) { setMsg(t('leak_block', { names: leaked.slice(0, 3).join(', ') })); return; }
     if (mode !== 'server') { setMsg(t('offline_post')); return; }
     setBusy(true);
     try {
@@ -103,7 +109,7 @@ export default function F176Window({ api, props, close }) {
             <fieldset className="cm-fs">
               <legend className="cm-lab">{t('visibility')}</legend>
               <label className="cm-row"><input type="radio" name="cm-vis" checked={f.vis === 'community'} onChange={() => set({ vis: 'community' })} data-testid="cm-vis-community" />{t('vis_community')}</label>
-              <label className="cm-row"><input type="radio" name="cm-vis" checked={f.vis === 'company'} onChange={() => set({ vis: 'company' })} data-testid="cm-vis-company" />{t('vis_company', { org: t('org_default') })}</label>
+              <label className="cm-row"><input type="radio" name="cm-vis" checked={f.vis === 'company'} onChange={() => set({ vis: 'company' })} disabled={mode === 'server' && !orgs.length} data-testid="cm-vis-company" />{t('vis_company', { org: (orgs[0] && orgs[0].name) || t('org_default') })}</label>
             </fieldset>
           </div>
           <div className="cm-field">
@@ -123,7 +129,7 @@ export default function F176Window({ api, props, close }) {
           <section className="cm-pack" aria-labelledby="cm-pack-h" data-testid="cm-pack-sec">
             <div className="cm-row">
               <Icon d={PACK_ICON} /><h2 id="cm-pack-h">{t('pack_h')}</h2>
-              <span className="cm-muted" data-testid="cm-pack-size">{f.pack && project ? t('pack_size', { n: ids.length, kb: estimateKb(ids.length, f.opts) }) : t('pack_not')}</span>
+              <span className="cm-muted" data-testid="cm-pack-size">{pack ? t('pack_size', { n: pack.counts.activities, kb }) : t('pack_not')}</span>
               <span className="cm-grow" />
               <Switch on={f.pack && !!project} onChange={v => set({ pack: v })} label={f.pack ? t('pack_on') : t('pack_off')} testid="cm-pack-on" />
             </div>
@@ -133,7 +139,7 @@ export default function F176Window({ api, props, close }) {
                 <div className="cm-row" role="group" aria-label={t('which')}>
                   <span className="cm-lab">{t('which')}</span>
                   {[['path', 'sc_path'], ['sel', 'sc_sel'], ['all', 'sc_all']].map(([k, key]) => (
-                    <button key={k} type="button" className="cm-btn" aria-pressed={f.scope === k} onClick={() => set({ scope: k })} disabled={!scopes[k].length} data-testid={'cm-scope-' + k}>{t(key, { n: scopes[k].length })}</button>
+                    <button key={k} type="button" className="cm-btn" aria-pressed={f.scope === k} onClick={() => set({ scope: k })} disabled={!counts[k]} data-testid={'cm-scope-' + k}>{t(key, { n: counts[k] })}</button>
                   ))}
                 </div>
                 <h3>{t('leaves')}</h3>
@@ -162,7 +168,7 @@ export default function F176Window({ api, props, close }) {
             <ul className="cm-mono">
               <li>{t('s_app', { v: ctx.app })}</li><li>{t('s_engine', { v: ctx.engine })}</li><li>{t('s_profile', { v: ctx.profile })}</li>
               {ctx.dataDate ? <li>{t('s_dd', { v: ctx.dataDate })}</li> : null}
-              {f.pack && project ? <li>{t('s_hash', { v: packOf(api, f.scope, f.opts).hash })}</li> : null}
+              {pack ? <li data-testid="cm-stamp-hash">{t('s_hash', { v: pack.resultHash })}</li> : null}
             </ul>
           </section>
           {drafts.length ? (

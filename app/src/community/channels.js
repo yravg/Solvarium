@@ -1,19 +1,21 @@
 // COM-002: the Community's channels, post types and statuses (PRD 7.2), as data. Pure: no React, no DOM, node tests import it.
-// Labels live in i18n/ws/com.js under ws.com.ch_<ck(id)> (name) and ws.com.chd_<ck(id)> (one-line description); ids are the REST ids of
-// /api/community (client.js), so a channel id in a link, a post or sol.community.compose is the same everywhere.
+// Labels live in i18n/ws/com.js under ws.com.ch_<ck(id)> (name) and ws.com.chd_<ck(id)> (one-line description); these ids are the app's, in
+// links, posts and sol.community.compose; WIRE maps them to the ids of server/community.mjs GROUPS (client.js translates both ways).
 export const GROUPS = [
   { id: 'community', badge: null, items: ['all', 'cpm-qa', 'levelling', 'cost-evm', 'risk-mc', 'forensics', 'parity', 'feature-requests', 'bug-reports', 'extensions-api', 'showcase', 'training'] },
-  { id: 'integrations', badge: 'in_progress', items: ['excel', 'p6-xer', 'spider'] },
+  { id: 'integrations', badge: 'in_progress', items: ['excel', 'p6-xer', 'spider', 'msp', 'ifc'] },
   { id: 'blog', badge: null, items: ['release-notes', 'inside-track'] },
   { id: 'help', badge: null, items: ['docs', 'videos'] },
 ];
 export const CHANNEL_IDS = GROUPS.flatMap(g => g.items);
+export const WIRE = { 'cpm-qa': 'cpm', levelling: 'lev', 'cost-evm': 'cost', 'risk-mc': 'risk', forensics: 'tia', parity: 'par', 'feature-requests': 'idea', 'bug-reports': 'bug',
+  'extensions-api': 'dev', showcase: 'show', training: 'book', excel: 'xl', 'p6-xer': 'p6', spider: 'sp', msp: 'msp', ifc: 'ifc', 'release-notes': 'rel', 'inside-track': 'beta', docs: 'docs', videos: 'vid' };
 // the i18n key part of a channel id (ws keys allow no '-'): 'cpm-qa' -> 'cpm_qa'
 export const ck = (id) => String(id).replace(/-/g, '_');
 export const isChannel = (id) => CHANNEL_IDS.includes(id);
 export const groupOf = (id) => (GROUPS.find(g => g.items.includes(id)) || {}).id || null;
-// staff write the blog; everyone reads it
-export const STAFF_ONLY = new Set(['release-notes', 'inside-track']);
+// staff write the blog and the help; everyone reads them
+export const STAFF_ONLY = new Set(['release-notes', 'inside-track', 'docs', 'videos']);
 /** Channels a person may post in ('all' is a view, not a channel). */
 export const postableChannels = (staff) => CHANNEL_IDS.filter(c => c !== 'all' && (staff || !STAFF_ONLY.has(c)));
 
@@ -25,7 +27,7 @@ export const ICON = {
   'feature-requests': 'M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z', 'bug-reports': 'M8 6V4M16 6V4M6 10H3M21 10h-3M6 15H3M21 15h-3M7 6h10v8a5 5 0 0 1-10 0z',
   'extensions-api': 'M16 18l6-6-6-6M8 6l-6 6 6 6', showcase: 'M3 7h4l2-3h6l2 3h4v13H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
   training: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM20 17v4H6.5', excel: 'M4 4h16v16H4zM4 10h16M10 4v16',
-  'p6-xer': 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', spider: 'M12 2a10 10 0 1 0 0 20M2 12h20M12 2c3 3 4 6 4 10s-1 7-4 10',
+  'p6-xer': 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', msp: 'M3 5h18M3 12h12M3 19h6', ifc: 'M12 2l9 5v10l-9 5-9-5V7zM12 12l9-5M12 12v10M12 12L3 7', spider: 'M12 2a10 10 0 1 0 0 20M2 12h20M12 2c3 3 4 6 4 10s-1 7-4 10',
   'release-notes': 'M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16M5 19h.01', 'inside-track': 'M9 3h6M10 3v6L4 20h16L14 9V3',
   docs: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h6', videos: 'M23 7l-7 5 7 5zM1 5h15v14H1z',
 };
