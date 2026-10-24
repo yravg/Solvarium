@@ -69,6 +69,9 @@ try {
   ok(/^.*6 \/ 6/.test(await text('f149-k-read')) && /5/.test(await text('f149-k-moved')), 'NTP: 6 / 6 computed, 5 moved');
   await pg.locator(tid('f149-row')).first().locator('button').click();
   ok(await pg.locator(tid('f149-step')).count() === 6 && /2027-01-14/.test(await text('f149-result')), 'NTP!B2 explained in 6 steps, result 2027-01-14 (serial 46401)');
+  const [csv] = await Promise.all([pg.waitForEvent('download'), pg.click(tid('f149-csv'))]);
+  const lines = fs.readFileSync(await csv.path(), 'utf8').trim().split(/\r\n/);
+  ok(/-ntp\.csv$/.test(csv.suggestedFilename()) && lines[0] === 'sheet,cell,label,before,now,delta,how' && lines.length === 7, 'Export milestone table: header + 6 rows in ' + csv.suggestedFilename());
 
   await open('F150', { cmd: 'precedents', cell: 'NTP!B2' });
   await pg.waitForSelector(tid('f150-steps'), { timeout: 20000 });
