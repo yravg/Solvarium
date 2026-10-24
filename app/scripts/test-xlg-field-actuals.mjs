@@ -114,6 +114,8 @@ const BP = writeBackPlan({ rows: bookRows(dsv.read, dsv.inputs.gantt) }, { logbo
 ok(BP.total === 205 && BP.complete === 186 && BP.progress === 4 && BP.formulasOverwritten === 0, `book rows by the No column: ${BP.complete} / ${BP.total} complete, ${BP.progress} progress cells, 0 formulas overwritten`);
 const WO = writeOps(dsv, BP, later);
 ok(WO.appended === 36 && WO.already === 0 && writeOps(dsv, BP, rows).already === 36, `${WO.appended} Logbook rows appended after Last Row; the posted window already in the book appends none`);
+const noProg = { ...dsv, read: { ...dsv.read, activities: { ...dsv.read.activities, cols: Object.fromEntries(Object.entries(dsv.read.activities.cols).filter(([k]) => k !== 'Progress')) } } }, WN = writeOps(noProg, BP, later);
+ok(WN.appended === 36 && WN.ops.every(o => o.op !== 'set' || /^[A-Z]+\d+$/.test(o.ref)) && WN.ops.length < WO.ops.length, 'a book with no Progress column still appends the Logbook and writes no cell without a column');
 const out = readDsvBook(writeIntoBook(WO.ops, {}, null).bytes), rt = readTemplate(out), gi = bookInputs(out, rt).gantt.rows;
 ok(rt.log.rows.length === dsv0.read.log.rows.length + 36 && gi.find(r => r.no === 173).progress === 0.75 && gi.find(r => r.no === 171).progress === 1, `round trip: the saved book reads ${rt.log.rows.length} Logbook rows and row 173 at ${gi.find(r => r.no === 173).progress}`);
 
