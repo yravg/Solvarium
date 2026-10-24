@@ -1,0 +1,82 @@
+// PLG-012: install and uninstall an extension package for the Installed list (F171, local part; PRD 6.12). The consent model the dialog
+// shows (board Install.dc.html: scopes by tier, "It will be able to" / "It will not be able to", the Adds list, an update asks only for
+// the new scopes), then the install: the registry record (plugins/localRegistry.js), the browser assets and the open project's assets
+// (plugins/assets.js; the project part is ONE api.commit, so one undo step). Uninstall removes exactly what the package added.
+//
+//   inspectPackage(bytes)                       -> { ok, manifest?, files?, errors }   a .solx read and checked, nothing written
+//   consentModel(manifest, { files, previous, lang }) -> { name, version, author, verified, update, tiers, willNot, adds, newScopes }
+//   installPackage(ctx, pkg)                    -> Promise<{ ok, errors?, key, skipped, committed }>   pkg = { manifest, files }
+//   uninstallPackage(ctx, key)                  -> Promise<{ ok, kept, committed }>
+//   ctx = { registry, storage, api (makeApi: project / commit / role), E, startDate, user, project (the open project's key) }
+import { readSolx } from '../../plugins/solx.js';
+import { scopeText } from '../../plugins/schema.js';
+import { assetCounts, installLocal, uninstallLocal, installProject, uninstallProject, hasProjectAssets, projectReceipt } from '../../plugins/assets.js';
+
+export const TIERS = ['T0', 'T1', 'T2', 'T3'];
+
+export function inspectPackage(bytes) {
+  try { return readSolx(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)); } catch (e) { return { ok: false, errors: [String((e && e.message) || e)] }; }
+}
+
+/** what the dialog says. `previous` = the installed manifest on an update: then only the scopes it did not have are asked for. */
+export function consentModel(manifest, { files = {}, previous = null, lang = 'en' } = {}) {
+  const scopes = manifest.scopes || [], had = new Set((previous && previous.scopes) || []);
+  const ask = previous ? scopes.filter(s => !had.has(s)) : scopes;
+  const rows = scopeText(ask, lang);
+  const tiers = TIERS.map(t => ({ tier: t, rows: rows.filter(r => r.tier === t) })).filter(t => t.rows.length);
+  const has = (s) => scopes.includes(s);
+  // the plain "will not" lines (i18n keys of ws.plg): what no scope of this package reaches. The frame CSP blocks the network for every package.
+  const willNot = ['wn_network', 'wn_other', ...(has('schedule:write') ? [] : ['wn_write']), ...(has('files:export') || has('files:import') ? [] : ['wn_files']), ...(has('community:compose') ? [] : ['wn_post'])];
+  const counts = assetCounts({ manifest, files });
+  const adds = [
+    ...((manifest.windows || []).length ? [{ kind: 'windows', n: manifest.windows.length }] : []),
+    ...((manifest.commands || []).length ? [{ kind: 'commands', n: manifest.commands.length }] : []),
+    ...Object.entries(counts).filter(([, n]) => n > 0).map(([kind, n]) => ({ kind, n })),
+  ];
+  return {
+    key: manifest.key, name: manifest.name, version: manifest.version, author: (manifest.author && manifest.author.name) || '', verified: !!(manifest.author && manifest.author.verified),
+    description: manifest.description || '', update: previous ? { from: previous.version } : null, tiers, newScopes: previous ? ask : null, willNot, adds,
+  };
+}
+
+const label = (verb, m) => verb + ' ' + (m.name || m.key) + ' ' + m.version;
+
+export async function installPackage(ctx, pkg) {
+  const { registry, storage, api } = ctx;
+  const old = await registry.get(pkg.manifest.key);
+  const r = await registry.install({ manifest: pkg.manifest, files: pkg.files || {} });
+  if (!r.ok) return { ok: false, errors: r.errors };
+  const rec = r.record, key = rec.key, skipped = [];
+  if (old) uninstallLocal(storage, key); // an update: the old version's assets go, the new ones come
+  skipped.push(...installLocal(storage, rec, { user: ctx.user, project: ctx.project, now: ctx.now }).skipped);
+  let committed = false;
+  const P = api && api.project();
+  if (P && hasProjectAssets(rec)) {
+    const base = old && projectReceipt(P, key) ? uninstallProject(P, key).project : P;
+    const res = installProject(base, rec, { E: ctx.E, startDate: ctx.startDate, now: ctx.now });
+    if (res) {
+      skipped.push(...res.skipped);
+      const c = api.commit(res.project, label(old ? 'Update' : 'Install', rec.manifest));
+      if (!c || !c.ok) skipped.push('the project part was not added: ' + ((c && c.error) || 'refused'));
+      else committed = true;
+    }
+  }
+  return { ok: true, key, skipped, committed, previous: r.previous };
+}
+
+export async function uninstallPackage(ctx, key) {
+  const { registry, storage, api } = ctx;
+  const rec = await registry.get(key);
+  if (!rec) return { ok: false, kept: [], committed: false };
+  uninstallLocal(storage, key);
+  const P = api && api.project(), kept = [];
+  let committed = false;
+  const back = P ? uninstallProject(P, key) : null; // shortcut: only the open project loses its assets; another project keeps its copy until it is opened and the pack removed there
+  if (back) {
+    kept.push(...back.kept);
+    const c = api.commit(back.project, label('Uninstall', rec.manifest));
+    if (c && c.ok) committed = true; else kept.push('the project part stays: ' + ((c && c.error) || 'refused'));
+  }
+  await registry.uninstall(key);
+  return { ok: true, kept, committed };
+}
