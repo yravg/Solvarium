@@ -4,7 +4,7 @@
 // hashes of the two runs: the sol call transcript, the result, the proposals and the project after. Equal hashes pass; any difference (a
 // random number, the clock) or a failed command fails. Windows and engine rules need a browser or the engine point runtime: listed as not run.
 //
-//   node scripts/solvarium-ext.mjs test <folder | file.solx> [--json]     exit 0 = pass, 1 = fail, 2 = usage or the package cannot be read
+//   node scripts/solvarium-ext.mjs test <folder | file.solx> [--json] [--strict]   exit 0 = pass, 1 = fail, 2 = usage or the package cannot be read
 //
 //   loadExtension(path)                      -> { ok, manifest, files, errors }   a folder (solvarium-extension.json at its root) or a .solx
 //   fixtureProjects()                        -> [{ name, project }]               the construction demo and the 1km road #5 demo (when present)
@@ -17,7 +17,7 @@ import * as E from '../src/engine/engine.js';
 import { readSolx } from '../src/plugins/solx.js';
 import { MANIFEST_FILE, parseManifest, validateManifest } from '../src/plugins/manifest.js';
 import { createHost } from '../src/plugins/host.js';
-import { guardHost } from '../src/plugins/guard.js';
+import { guardHost, resetRateLimits } from '../src/plugins/guard.js';
 import { runJsCommand } from '../src/plugins/jsCommand.js';
 import { spiderToProject } from '../src/io/spider.js';
 import { nodeSkillWorker } from './lib-skill-worker.mjs';
@@ -76,6 +76,7 @@ const textOf = (b) => (b == null ? null : typeof b === 'string' ? b : new TextDe
 
 async function runOnce(ext, cmd, project, o) {
   globalThis.localStorage = memStore(); // storage.device / .user start empty on every run
+  resetRateLimits(); // and so does the per-extension rate window: the second run must not meet the first run's calls
   const app = stubApp(structuredClone(project)), record = { key: ext.manifest.key, version: ext.manifest.version, enabled: true, manifest: ext.manifest, files: ext.files };
   const transcript = [], confirm = async () => true, prompt = async () => '';
   let out;
@@ -108,20 +109,22 @@ export async function testExtension(ext, o = {}) {
   }
   for (const w of m.windows || []) rows.push({ kind: 'window', id: w.id, project: '', status: 'not run', hash: '', note: 'a window needs a browser (scripts/test-plg-sandbox.mjs)' });
   for (const r of m.engine || []) rows.push({ kind: 'engine rule ' + r.point, id: r.id, project: '', status: 'not run', hash: '', note: 'engine rules run in the engine point runtime' });
-  return { ok: rows.every(r => r.status !== 'fail'), rows };
+  // --strict: a package where nothing ran (only windows or engine rules) fails instead of passing with nothing exercised
+  return { ok: rows.every(r => r.status !== 'fail') && (!o.strict || rows.some(r => r.status === 'pass')), rows };
 }
 
 async function main(argv) {
   const [verb, target] = argv, json = argv.includes('--json');
-  if (verb !== 'test' || !target) { console.error('usage: node scripts/solvarium-ext.mjs test <folder | file.solx> [--json]'); return 2; }
+  if (verb !== 'test' || !target) { console.error('usage: node scripts/solvarium-ext.mjs test <folder | file.solx> [--json] [--strict]'); return 2; }
   const ext = loadExtension(target);
   if (!ext.ok) { console.error('cannot read ' + target + ':\n  ' + ext.errors.join('\n  ')); return 2; }
-  const res = await testExtension(ext);
+  const res = await testExtension(ext, { strict: argv.includes('--strict') });
   if (json) console.log(JSON.stringify({ key: ext.manifest.key, version: ext.manifest.version, ...res }, null, 2));
   else {
     console.log(ext.manifest.key + ' ' + ext.manifest.version);
     for (const r of res.rows) console.log('  ' + r.status.padEnd(8) + r.kind + ' ' + r.id + (r.project ? ' on ' + r.project : '') + '  ' + r.note);
-    console.log(res.ok ? 'pass' : 'FAIL');
+    const notRun = res.rows.filter(r => r.status === 'not run').length;
+    console.log((res.ok ? 'pass' : 'FAIL') + (notRun ? ' (' + notRun + ' item(s) not run' + (res.rows.length === notRun ? ': nothing was exercised, --strict fails this' : '') + ')' : ''));
   }
   return res.ok ? 0 : 1;
 }

@@ -1,0 +1,8 @@
+<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'"></head><body><script>
+// PLG-020 extension frame page (plugins/runtime.js FRAME_PAGE): writes the one document its parent posts, then stops listening.
+addEventListener('message', function f(e) {
+  if (e.source !== parent || !e.data || typeof e.data.solDoc !== 'string') return;
+  removeEventListener('message', f);
+  document.open(); document.write(e.data.solDoc); document.close();
+});
+</script></body></html>

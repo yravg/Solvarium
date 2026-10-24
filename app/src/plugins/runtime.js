@@ -60,9 +60,14 @@ export function deactivate(key) {
 // has an opaque origin: no cookies, no storage, no parent DOM.
 export const FRAME_CSP = "default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'";
 export const FRAME_SANDBOX = 'allow-scripts';
-/** onLoad of the frame: the first load is the srcdoc; any later one means the frame navigated itself (connect-src does not stop that),
- *  so kill() removes it before the page it reached can talk to the host. The bridge (PLG-020) must also check event.source. */
-export function frameGuard(kill) { let loads = 0; return () => { if (++loads > 1) kill(); }; }
+// The frame page (app/public/x-frame.html). An srcdoc frame inherits the app page's CSP, which blocks every inline script on the deployed
+// build, so the frame loads this page instead: deploy/serve.mjs sends it FRAME_CSP as its own header, and on its first load the host posts
+// { solDoc } (frameDoc's text), which the page writes over itself (document.open keeps the page's policy).
+export const FRAME_PAGE = 'x-frame.html';
+/** onLoad of the frame. Without `deliver` (srcdoc) the first load is the document; with it (FRAME_PAGE) the first load is the frame page,
+ *  deliver(event) posts the document, and its document.close is the second load. Any later load means the frame navigated itself
+ *  (connect-src does not stop that), so kill() removes it before the page it reached can talk to the host. The bridge checks event.source. */
+export function frameGuard(kill, deliver = null) { let loads = 0; return (e) => { if (++loads === 1 && deliver) deliver(e); else if (loads > (deliver ? 2 : 1)) kill(); }; }
 /** The srcdoc of an extension window: the CSP meta, the sol SDK (PLG-020, when `sdk` = { text, key, component, token } is given: the text of
  *  plugins/sdk/sol.js with its `export` words dropped, run before any package script), then the entry file of the package (doctype dropped). */
 export function frameDoc(record, entry, sdk = null) {

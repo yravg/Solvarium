@@ -1,16 +1,18 @@
 // PLG-003 / PLG-020: the window of an installed extension (descriptor x:<key>:<window>, plugins/runtime.js). The package's entry file runs in
-// a sandboxed srcdoc frame (opaque origin, CSP with no network, PRD 6.3) with the sol SDK inlined first. Its calls come over the
+// a sandboxed frame (plugins/runtime.js FRAME_PAGE) (opaque origin, CSP with no network, PRD 6.3) with the sol SDK inlined first. Its calls come over the
 // MessageChannel of plugins/bridge.js, pass the scope guard (plugins/guard.js) and reach plugins/host.js. A frame that goes silent or keeps
 // throwing shows "Extension stopped" with Reload and Report.
 import React from 'react';
 import SDK_TEXT from '../../plugins/sdk/sol.js?raw';
-import { recordOf, frameDoc, frameGuard, FRAME_SANDBOX } from '../../plugins/runtime.js';
+import { recordOf, frameDoc, frameGuard, FRAME_SANDBOX, FRAME_PAGE } from '../../plugins/runtime.js';
 import { createHost } from '../../plugins/host.js';
 import { guardHost } from '../../plugins/guard.js';
 import { createBridge, withDownloadConsent, channelToken } from '../../plugins/bridge.js';
 import { getLocale } from '../../i18n/index.js';
 
 const THEME_TOKENS = ['--ink', '--panel', '--card', '--line', '--accent', '--on-accent', '--text', '--muted', '--ok', '--warn', '--bad', '--font-sans', '--font-mono'];
+// shortcut: a file:// page (the single-file build) has no frame page and no CSP, so it keeps srcdoc; a static host without x-frame.html shows a blank frame
+const ROUTED = typeof location !== 'undefined' && location.protocol !== 'file:';
 const themeOf = () => { const cs = getComputedStyle(document.documentElement); return Object.fromEntries(THEME_TOKENS.map(k => [k.slice(2), cs.getPropertyValue(k).trim()])); };
 
 export default function XFrameWindow({ api, win, props }) {
@@ -19,7 +21,7 @@ export default function XFrameWindow({ api, win, props }) {
   const token = React.useMemo(() => channelToken(), [rec, gen]);
   const doc = React.useMemo(() => (rec ? frameDoc(rec, ext.entry, { text: SDK_TEXT, key: ext.key, component: ext.window, token }) : null), [rec, ext && ext.entry, token]); // eslint-disable-line react-hooks/exhaustive-deps
   const [dead, setDead] = React.useState(false), [crash, setCrash] = React.useState(null);
-  const onLoad = React.useMemo(() => frameGuard(() => setDead(true)), [doc]);
+  const onLoad = React.useMemo(() => frameGuard(() => setDead(true), ROUTED ? (e) => e.target.contentWindow.postMessage({ solDoc: doc }, '*') : null), [doc]);
   const ref = React.useRef(null);
 
   React.useEffect(() => {
@@ -70,7 +72,7 @@ export default function XFrameWindow({ api, win, props }) {
     );
   }
   return (
-    <iframe key={token} ref={ref} title={api.t('ws.plg.frame_title', { name: f.name })} sandbox={FRAME_SANDBOX} srcDoc={doc} onLoad={onLoad} referrerPolicy="no-referrer"
+    <iframe key={token} ref={ref} title={api.t('ws.plg.frame_title', { name: f.name })} sandbox={FRAME_SANDBOX} {...(ROUTED ? { src: import.meta.env.BASE_URL + FRAME_PAGE } : { srcDoc: doc })} onLoad={onLoad} referrerPolicy="no-referrer"
       data-testid={'x-frame-' + win.id} style={{ border: 0, width: '100%', height: '100%', display: 'block', background: 'var(--panel, #fff)' }} />
   );
 }
