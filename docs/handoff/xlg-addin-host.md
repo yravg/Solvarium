@@ -14,11 +14,14 @@ builders report to it and it updates the table.
 | Scenario + vessel panes F152-F158, Rust | XLG-234 | `xlg-vessels`, `E:/devSchedule/wt-xlg-vessels` | done | 7b9fce41 (RS-XLG.25), 4fda6b91, 60c7ca0b; test-xlg-vessels 50, vessels-ui + host walk ok |
 | Report panes F116 cmd, F159-F160 | XLG-235 | `xlg-reports`, `E:/devSchedule/wt-xlg-reports` | done | 2471ca36, 75483a1e; test:xlg-reportpanes 42, reportpanes-ui 17, host walk ok |
 | Row 14 F137-F139 | XLG-236 | `xlg-r14`, `E:/devSchedule/wt-xlg-r14` | done | 16567749, 5a91e17c (RS-XLG.23), 927103ce, f71fc23d; rules 53 + apply 59, engine-rs green |
-| Field cards left open | XLG-237 | `xlg-field`, `E:/devSchedule/wt-xlg-field` | open | |
+| Field cards left open | XLG-237 | `xlg-field`, `E:/devSchedule/wt-xlg-field` | done (2 parked) | 517cfc05, 593e4d70 (RS-XLG.26), d47c95fd, 9298eade (RS-XLG.27), 7e976474; test-xlg-std 159; 108 and 135 parked, see below |
 | Demo projects + gates | XLG-238 | `xlg-demos`, `E:/devSchedule/wt-xlg-demos` | done | 81b9ded4, 6ec877ef, 649855f4; test:xlg-demos 32; test-xlg-addin-ui 4 demos x 96 = 384 ok |
 
-Open questions: none yet. Known failures: none yet.
+Open questions (owner): XLG-108 OCR needs a new dependency (tesseract.js), yes or no; XLG-135 Gantt row marker waits until the session holding uncommitted GanttTab.jsx work commits.
+Known failures: none. Full gate 2026-10-24 on 7e976474: 438 of 441 under parallel load; alerts (libuv assert on Windows), nfr-gates and transport-client pass when run alone.
 
-Known gap: `test-xlhost-ui.mjs` runs on the harness default project (no workbook linked); the per-demo walk is XLG-238.
+Known shortcuts: bar-only push leaves a 1-2 working-day shift in about 3.5 % of cases (link point on a non-working day, lag 0); XLG-123 write-back matches a book row only when its No equals the activity ID; a F145 cross rule matches the first platform code in a bar label; the engine CSV export (engine.js, frozen) does not use the shared csvCell injection guard; weather import is pasted text only.
 
-Next step: wait for builder reports, tick their rows, then run `test-xlhost-ui.mjs` (expect 96 built) and the full gate.
+Acceptance 2026-10-24 on 7e976474: test-xlhost-ui 100 of 100 commands built, all passed; test-xlg-addin-ui 4 demos x 96 = 384 ok, 0 errors; engine-rs all green (RS-XLG.23-27); vite build ok; singlefile size ok.
+
+Next step: owner answers on XLG-108 and XLG-135; then build those two. Wave otherwise finished.
