@@ -118,6 +118,7 @@ export const FAST = [
   'test:plg-manifest', // PLG-001 extension manifest validator, .solx read / write, local registry
   'test:plg-runtime', // PLG-003 runtime x: descriptors in the palette, Project Window and hotkey sheet; uninstall removes them
   'test:plg-engine', // PLG-030..032 engine-rule host (shim, seeded RNG, budget, output check, fallback) and the ten engine points, hand-computed
+  'test:plg-engine-app', // PLG-031 / PLG-033 engine rules in the app: Level menu, Compare rules, Validation group, field column, calc stamp on CSV / XER / report
   'test:plg-schema', // PLG-002 one schema of sol.*: host methods = rows, backings exist, sol.d.ts / AI guide / MCP list, host on a stub app
 ];
 
@@ -172,6 +173,7 @@ export const NOT_IN_CI = {
   'test:demoinputs-ui': UI + '; clean profile: Risk / Time-cost / Reports with no project open 1km road #5, the Riverside demo switch keeps the sample',
   'test:aud2-nav-ui': UI + '; audit v2 T-A1 / T-A2 / T-A3: no tab switches the project, a project link survives a fresh browser and a reload, one 404 screen',
   'test:whatsnew-ui': UI + '; what is new tour: start on the 1km road #5 demo, walk five updates, Esc closes, the unseen counter drops',
+  'test:plg-engine-ui': UI + '; engine rules on the construction demo: Level menu rules, calc stamp, Compare rules (F179), extension checks on Validation',
   'test:props-windows-ui': UI + '; wave B: resource properties and a department on the Resource Gantt in the 1km road demo, the edit sticks and Undo reverts it',
   'test:back-ui': UI + '; W7 Back / Forward on Spider Demo 1km road #5 (Projects demos shelf)',
   'test:gantt-diagrams-ui': UI + '; W7 diagram strip under the Gantt (Diagrams menu, Spider default panes) on the 1km road #5 demo and DEMO-J30',

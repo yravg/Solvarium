@@ -15,7 +15,10 @@ ambitious"). It owns this file until a build wave starts.
 | P0 foundations | PLG-003 runtime `x:` descriptors + sandboxed frame window | done (on main, review fixed) | a9ea750d + fix b347411d, test:plg-runtime 43 pass; main chunk +366 B gzip |
 | P1 data packs and Spider-script commands | PLG-010..013 | open | |
 | P2 windows, JS commands, Dev Tools, test kit | PLG-020..024 | open | |
-| P3 engine extension points | PLG-030..033 | open | |
+| P3 engine extension points | PLG-030 engine-rule host (deterministic shim, seeded RNG, budget, output check, fallback) | done (branch plg/p3-engine-points, not on main) | 8323ccd7, test:plg-engine 68 pass |
+| P3 engine extension points | PLG-031 priority.rule in Level + Compare rules (F179), check.pack in Validation, field.calc column, calendar.pack | done (branch) | 0eb66335, test:plg-engine-app 57 pass, test:plg-engine-ui (dev server) all pass |
+| P3 engine extension points | PLG-032 duration / risk / cost / objective / import / export points, hand-computed fixtures | done (branch) | logic 8323ccd7, F179 Run / Apply 0eb66335 |
+| P3 engine extension points | PLG-033 calc stamp x:key/id@version#hash on KPI, Gantt print, CSV, XER, report / PDF; missing rule named + toast | done (branch) | the PLG-033 commit after 0eb66335; test:plg-engine-app |
 | P4 org store, policy, hooks | PLG-040..042 | open | |
 | P5 Community | COM-001..007 | open | |
 | P6 agents and MCP | PLG-050..052 | open | |
@@ -31,5 +34,10 @@ an extension window shows its HTML but cannot call `sol.*`; `storage.collection`
 PLG-020 must, before it passes project data: answer only messages whose `event.source` is the frame (origin `null`), close
 self-navigation and WebRTC (PRD 6.3; the host already removes a frame that loads a second page), forward the user click to
 `files.download` (`createHost(..., { userGesture })`), and proxy the tx / collection handles.
+
+Known limits of P3: a fresh worker per rule run (no warm worker); a priority rule recorded on a version is not re-applied by itself when the
+version opens (the stamp says "not installed" or shows nothing until Use); Use rule makes two undo steps (record, then Level); extension checks
+do not change the DCMA health score; the Spider RSC priority field is not wired to rules (Spider projects keep their own Level menu); the XER
+stamp is a comment line after %E; F179 is not in docs/registry/features.json yet.
 
 Next step: P1 (PLG-010..013) and the bridge PLG-020, which wires `plugins/host.js` `createHost(...).call` to the frame.
