@@ -90,6 +90,7 @@ export const FAST = [
   'test:registry',
   'test:xlg-tracks', // XLG-8 vessel tracks core
   'test:xlg-book', // XLG-233 sync and workbook pane cores
+  'test:xlg-vessels', // XLG-234 weather, utilisation, SIMOPS, transit cores + scenario glue
   'test:xlg-cd', // XLG-171..173 CD rule engine
   'test:xlhost', // XLG-231 Solvarium for Excel add-in host: ribbon registry, strings, host logic
   'test:xlg-reportpanes', // XLG-235 F116 by ribbon command, F159 Export center, F160 Activity log

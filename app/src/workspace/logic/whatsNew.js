@@ -39,6 +39,10 @@ export const RELEASES = [
       s('F149', 'f149', 'NTP milestones.'),
       s('F150', 'f150', 'Trace precedents and dependents.'),
       s('F151', 'f151', 'Revision compare.')), 'Cross-vessel links are listed, not edited here; the Map step changes only the Gantt sheet, the importer detects rows and columns.'),
+    e('XLG-234', 'new', 'Scenarios and vessels in the add-in', 'Scenarios from chat makes what-ifs from a sentence and lists every scenario with Compare and Write to workbook. Scenario compare puts the open schedule and each scenario side by side with the finish per platform and Make it the plan; the scenario book writes one sheet per scenario. Weather windows takes days off the vessel bars by a share or by sea-state limits and lodges the result as a scenario. Vessel utilisation, the SIMOPS board with its permit checklist and the transit calculator complete the Vessels group; the map and time-location views open on their own.',
+      s('F155', 'f155', 'Pick a window and a downtime model, then Apply and compare.', {}),
+      s('F157', 'f157', 'Every SIMOPS window with its permit status.', {}),
+      s('F158', 'f158', 'Distance, speed and weather allowance for one leg.', {})),
   ] },
   { id: 'xlg-rates', date: '2026-10-21', title: 'Solvarium Field: vessel profiles and production rates', entries: [
     gap(e('XLG-207', 'new', 'Vessel profiles', 'A versioned library of vessel profiles: every curve keeps its basis and traces back to the DPR rows it came from. Import a close-out report, keep one report per day, hold suspect values as checks, confirm activity types and add remarks next to a DPR cell without changing its number.',

@@ -28,6 +28,14 @@
 //   nmi: haversine on the mean earth radius 6,371,008.8 m, 1 nmi = 1,852 m, rounded to 1e-6; hours = nmi / speedKn rounded to 1e-6;
 //   slackH = (arrive - leave) * 24 - hours (negative: the gap is shorter than the transit).
 // Refusals (Error): zone not an integer 1..60, speedKn not a positive number, a non-integer start / end, more than 20,000 days.
+//
+// F158 transit calculator (XLG-234, board 20), the single-leg view of the same straight-line numbers:
+// transitLeg({ a, b, speedKn, allowPct = 0, departH = 0 }) -> { nmi, hours, wxHours, totalH, arriveH, days, errors }
+//   a / b = { code, lat, lon }; nmi = nmiBetween; hours = nmi / speedKn, wxHours = hours x allowPct / 100 (weather allowance),
+//   totalH = hours + wxHours, arriveH = departH + totalH (hours from the caller's origin), days = totalH / 24; each rounded to 1e-6.
+//   errors (input the dialog lists and that blocks Apply): 'same' (a and b one platform), 'zero' (0 nmi), 'speed' (not > 0 and <= 25 kn),
+//   'allow' (not 0..100 %); hours .. days are null when the speed (wxHours .. days: or the allowance) is wrong.
+// distanceTable(platforms) -> [[nmi]]: nmiBetween of every pair, platforms order, 0 on the diagonal.
 
 import { platformOf } from './sequence.js';
 
@@ -133,4 +141,20 @@ export function vesselTracks({ acts = [], vessels = [], coords = [], zone = 47, 
   let cum = 0;
   const chain = order.map((o, i) => { if (i) cum = r6(cum + nmiBetween(order[i - 1].p, o.p)); return { code: o.p.code, first: o.first, nmi: cum }; });
   return { platforms, vessels: out, simops, chain, unlocated };
+}
+
+export function transitLeg({ a, b, speedKn, allowPct = 0, departH = 0 }) {
+  const nmi = nmiBetween(a, b), errors = [];
+  if (a.code === b.code) errors.push('same');
+  if (nmi === 0) errors.push('zero');
+  const spOk = typeof speedKn === 'number' && speedKn > 0 && speedKn <= 25, alOk = typeof allowPct === 'number' && allowPct >= 0 && allowPct <= 100;
+  if (!spOk) errors.push('speed');
+  if (!alOk) errors.push('allow');
+  const hours = spOk ? r6(nmi / speedKn) : null, wxHours = spOk && alOk ? r6((hours * allowPct) / 100) : null;
+  const totalH = wxHours == null ? null : r6(hours + wxHours);
+  return { nmi, hours, wxHours, totalH, arriveH: totalH == null ? null : r6(departH + totalH), days: totalH == null ? null : r6(totalH / 24), errors };
+}
+
+export function distanceTable(platforms) {
+  return platforms.map((p, i) => platforms.map((q, j) => (i === j ? 0 : nmiBetween(p, q))));
 }

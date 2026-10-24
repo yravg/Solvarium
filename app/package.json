@@ -98,6 +98,7 @@
     "test:spider": "node scripts/test-spider.mjs",
     "test:xlsx": "node scripts/test-xlsx.mjs",
     "test:xlg-tracks": "node scripts/test-xlg-tracks.mjs",
+    "test:xlg-vessels": "node scripts/test-xlg-vessels.mjs",
     "test:xlg-cd": "node scripts/test-xlg-cd.mjs",
     "test:xlhost": "node scripts/test-xlhost.mjs",
     "test:xlg-reportpanes": "node scripts/test-xlg-reportpanes.mjs",

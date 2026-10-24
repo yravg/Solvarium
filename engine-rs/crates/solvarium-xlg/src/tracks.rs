@@ -635,3 +635,79 @@ pub fn vessel_tracks_json(input: &str) -> Result<String, String> {
     let out = vessel_tracks(&i).map_err(|e| e.to_string())?;
     serde_json::to_string(&out).map_err(|e| e.to_string())
 }
+
+fn point(v: Option<&serde_json::Value>) -> Result<LatLon, String> {
+    let f = |k: &str| v.and_then(|p| p.get(k)).and_then(serde_json::Value::as_f64);
+    match (f("lat"), f("lon")) {
+        (Some(lat), Some(lon)) => Ok(LatLon { lat, lon }),
+        _ => Err("a platform without lat / lon".into()),
+    }
+}
+
+/// `transitLeg(input)` (F158 transit calculator, RS-XLG.25) on the JS input object `{ a, b, speedKn, allowPct, departH }`:
+/// `{ nmi, hours, wxHours, totalH, arriveH, days, errors }`, the times null when the speed or the allowance is wrong.
+///
+/// # Errors
+/// `a` or `b` has no numeric `lat` / `lon` (JS would carry `NaN`).
+pub fn transit_leg(input: &serde_json::Value) -> Result<serde_json::Value, String> {
+    use crate::js::{g, n, strict_eq};
+    let (a, b) = (g(input, "a"), g(input, "b"));
+    let nmi = nmi_between(point(a)?, point(b)?);
+    let mut errors: Vec<&str> = Vec::new();
+    if strict_eq(a.and_then(|p| g(p, "code")), b.and_then(|p| g(p, "code"))) {
+        errors.push("same");
+    }
+    if nmi == 0.0 {
+        errors.push("zero");
+    }
+    let num_or = |k: &str, d: f64| match g(input, k) {
+        None => Some(d),
+        Some(v) => v.as_f64(),
+    };
+    let speed = g(input, "speedKn")
+        .and_then(serde_json::Value::as_f64)
+        .filter(|s| *s > 0.0 && *s <= 25.0);
+    let allow = num_or("allowPct", 0.0).filter(|p| (0.0..=100.0).contains(p));
+    if speed.is_none() {
+        errors.push("speed");
+    }
+    if allow.is_none() {
+        errors.push("allow");
+    }
+    let depart = match g(input, "departH") {
+        None | Some(serde_json::Value::Null) => 0.0,
+        Some(v) => v.as_f64().ok_or("departH must be a number")?,
+    };
+    let hours = speed.map(|s| r6(nmi / s));
+    let wx = hours.zip(allow).map(|(h, p)| r6((h * p) / 100.0));
+    let total = hours.zip(wx).map(|(h, w)| r6(h + w));
+    let o = |x: Option<f64>| x.map_or(serde_json::Value::Null, n);
+    Ok(
+        serde_json::json!({ "nmi": n(nmi), "hours": o(hours), "wxHours": o(wx), "totalH": o(total),
+        "arriveH": o(total.map(|t| r6(depart + t))), "days": o(total.map(|t| r6(t / 24.0))), "errors": errors }),
+    )
+}
+
+/// `distanceTable(platforms)`: `nmi_between` of every pair in the given order, 0 on the diagonal.
+///
+/// # Errors
+/// A platform without numeric `lat` / `lon`.
+pub fn distance_table(platforms: &serde_json::Value) -> Result<serde_json::Value, String> {
+    let ps = platforms
+        .as_array()
+        .map_or(&[][..], Vec::as_slice)
+        .iter()
+        .map(|p| point(Some(p)))
+        .collect::<Result<Vec<_>, _>>()?;
+    let rows: Vec<Vec<f64>> = ps
+        .iter()
+        .enumerate()
+        .map(|(i, p)| {
+            ps.iter()
+                .enumerate()
+                .map(|(j, q)| if i == j { 0.0 } else { nmi_between(*p, *q) })
+                .collect()
+        })
+        .collect();
+    Ok(serde_json::json!(rows))
+}
