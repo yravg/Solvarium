@@ -13,11 +13,18 @@
 //       (lag = the rule's min gap, F145 Resolve) and F145's Add link
 //   setLink(project, beforeId, afterId, patch) -> { project } | { error: 'missing' | 'lag' | 'type' }   patch { type?, lag? } changes the link
 //       beforeId -> afterId (lag a whole number of days), null removes it (F145 cross-vessel links)
+//   crossPairs(project, cpm, meta, rule) -> [{ platform, before, after }]   the bar pairs a cross-vessel rule covers (F145, board 3): rule = { id,
+//       before: { vessel, step }, after: { vessel, step }, type, lag, applies: 'all' | [code] }, vessel = a resource id, step = a sequence PHASES key
+//       or '*' (every bar of the vessel); per platform of platformsOf in applies, every before bar on it x every after bar on it (platformOf the label)
+//   setCrossRule(project, cpm, meta, rule, id = rule.id) -> { project, pairs } | { error: 'same' | 'lag' | 'type' | 'none' | 'missing' }   adds or
+//       edits rule id (rule null removes it): the links of its old pairs it no longer covers go, every pair it covers gets its type and lag (changed
+//       when linked, else added); the rules live in project.ext.F145.cross, so one api.commit carries the rule and its links (one undo).
+//       'same' = both sides on one vessel, 'none' = it covers no bar pair, 'missing' = no rule id to remove
 //   breakKey(violation) -> 'platform|beforeId|afterId'   the key of a break F114 keeps with a note ({ kept: [key], notes: { key: text } })
 //   platformsOf(meta) -> [{ code, donor }]   the platforms the sequence check judges: the workbook's platform list, else the codes the
 //       import saw on two or more vessel rows (meta.suggestedLinks)
 //   sequenceOf(project, cpm, meta, rules?, exceptions?) -> sequenceCheck result over the bars (rules / exceptions: F145 saved rules)
-import { sequenceCheck } from '../../analysis/xlg/sequence.js';
+import { sequenceCheck, phaseOf, platformOf } from '../../analysis/xlg/sequence.js';
 import { solveCPM, advanceWork, minStartForFinish, snapStart } from '../../engine/engine.js';
 
 // one sequence break (a sequenceCheck violation) as the key F114 keeps and F145 resolves
@@ -82,6 +89,29 @@ export function setLink(project, beforeId, afterId, patch) {
   if (patch && patch.type !== undefined && !LINK_TYPES.includes(patch.type)) return { error: 'type' };
   const preds = patch ? after.preds.map(p => (p.id === beforeId ? { ...p, ...patch } : p)) : after.preds.filter(p => p.id !== beforeId);
   return { project: { ...project, activities: project.activities.map(a => (a === after ? { ...a, preds } : a)) } };
+}
+
+const sideBars = (rows, side, code, pfs) => ((rows.find(r => r.id === side.vessel) || {}).bars || [])
+  .filter(b => (side.step === '*' || phaseOf(b.label) === side.step) && platformOf(b.label, pfs) === code);
+export function crossPairs(project, cpm, meta, rule) {
+  const rows = vesselRows(project, cpm, meta), pfs = platformsOf(meta);
+  return pfs.map(p => p.code).filter(c => rule.applies === 'all' || (rule.applies || []).includes(c))
+    .flatMap(code => sideBars(rows, rule.before, code, pfs).flatMap(b => sideBars(rows, rule.after, code, pfs).map(a => ({ platform: code, before: b.id, after: a.id }))));
+}
+
+export function setCrossRule(project, cpm, meta, rule, id = rule && rule.id) {
+  const ext = (project.ext && project.ext.F145) || {}, rules = ext.cross || [], was = rules.find(r => r.id === id);
+  if (!rule && !was) return { error: 'missing' };
+  if (rule && (!rule.before || !rule.after || rule.before.vessel === rule.after.vessel)) return { error: 'same' };
+  if (rule && !Number.isInteger(rule.lag)) return { error: 'lag' };
+  if (rule && !LINK_TYPES.includes(rule.type)) return { error: 'type' };
+  const pairs = rule ? crossPairs(project, cpm, meta, rule) : [], key = (p) => p.before + '>' + p.after, keep = new Set(pairs.map(key));
+  if (rule && !pairs.length) return { error: 'none' };
+  let out = project;
+  for (const p of was ? crossPairs(project, cpm, meta, was) : []) if (!keep.has(key(p))) out = setLink(out, p.before, p.after, null).project || out;
+  for (const p of pairs) out = setLink(out, p.before, p.after, { type: rule.type, lag: rule.lag }).project || linkAfter(out, p.before, p.after, rule.lag, rule.type).project;
+  const cross = !rule ? rules.filter(r => r.id !== id) : was ? rules.map(r => (r.id === id ? rule : r)) : [...rules, rule];
+  return { project: { ...out, ext: { ...(out.ext || {}), F145: { ...ext, cross } } }, pairs };
 }
 
 export function platformsOf(meta) {

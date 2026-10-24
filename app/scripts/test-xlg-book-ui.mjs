@@ -129,6 +129,46 @@ try {
   await pg.waitForSelector(tid('f145-xlink'), { timeout: 10000 });
   ok(/added/.test(await text('f145-xl-msg')), 'Add link: Hook Up -> paint FS 0 back');
   ok(/No platform breaks/.test(await text('f145-result')), 'rules view: Check now finds no break');
+
+  // Hook Up +2 bar only: paint stays at 27 on a -2 lead, Hook Up 25-29 overlaps it by 2; the pull back is possible (Hook Up's lag is 2)
+  await open('F114', { cmd: 'ripple' });
+  await pg.waitForSelector(tid('f114-ripple'), { timeout: 20000 });
+  await pg.locator('[data-testid^="f114-bar-"]', { hasText: 'PFAA Hook Up' }).click();
+  await pg.fill(tid('f114-days'), '2');
+  await pg.click(tid('f114-mode-bar'));
+  await pg.click(tid('f114-push'));
+  await open('F145', { cmd: 'resolve' });
+  await pg.click(tid('f145-tab-resolve'));
+  await pg.waitForSelector(tid('f145-opt-pull'), { timeout: 20000 });
+  await pg.click(tid('f145-opt-pull'));
+  await pg.waitForSelector(tid('f145-mode-bar'));
+  ok(/1 -> 1/.test(await text('f145-opt-pull')), 'resolve pull, row mode: paint follows Hook Up back on its -2 lead, the break stays (1 -> 1)');
+  await pg.click(tid('f145-mode-bar'));
+  await pg.waitForFunction(() => /1 -> 0/.test(document.querySelector('[data-testid="f145-opt-pull"]').innerText));
+  ok(await pg.getAttribute(tid('f145-mode-bar'), 'aria-checked') === 'true', 'resolve pull, This bar only: paint stays at 27, breaks 1 -> 0');
+  await pg.click(tid('f145-apply'));
+  await pg.waitForSelector(tid('f145-none'), { timeout: 10000 });
+  ok(true, 'Apply the bar-only pull: no break left');
+
+  // a link rule HLV Hook-up -> CSV Touch-up paint covers the one PFAA pair (the link that is there), edit its lag, remove it with its link
+  await pg.click(tid('f145-tab-rules'));
+  await pg.selectOption(tid('f145-xr-bv'), 'HLV');
+  await pg.selectOption(tid('f145-xr-bs'), 'HKP');
+  await pg.selectOption(tid('f145-xr-av'), 'CSV');
+  await pg.selectOption(tid('f145-xr-as'), 'PAINT');
+  await pg.click(tid('f145-xr-add'));
+  await pg.waitForSelector(tid('f145-xrule'), { timeout: 10000 });
+  ok(/added: 1 bar links/.test(await text('f145-xl-msg')) && (await text('f145-xrule-bars')) === '1' && /all/.test(await pg.inputValue(tid('f145-xrule-applies'))), 'Add link rule: Hook-up -> paint on all platforms, 1 bar pair');
+  await pg.fill(tid('f145-xrule-lag'), '1');
+  await pg.press(tid('f145-xrule-lag'), 'Enter');
+  await pg.waitForFunction(() => /changed/.test(document.querySelector('[data-testid="f145-xl-msg"]').innerText));
+  ok(await pg.inputValue(tid('f145-xlink-lag')) === '1', 'rule lag 1: the linked bar row shows lag 1');
+  await pg.fill(tid('f145-xrule-applies'), 'PFZZ');
+  await pg.press(tid('f145-xrule-applies'), 'Enter');
+  ok(/Unknown platform code: PFZZ/.test(await text('f145-xl-msg')), 'Applies to an unknown platform: refused with the code');
+  await pg.click(tid('f145-xrule-del'));
+  await pg.waitForFunction(() => !document.querySelector('[data-testid="f145-xrule"]') && !document.querySelector('[data-testid="f145-xlink"]'));
+  ok(/removed with its links/.test(await text('f145-xl-msg')), 'Remove the rule: rule and its link gone');
   ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.join('; ') : ''));
 } catch (e) { ok(false, 'run: ' + e.message.split('\n')[0]); }
 await browser.close();

@@ -1,14 +1,15 @@
 // F145 Sequence (XLG-233, design boards 3-4): props.cmd 'rules' | 'resolve'.
 // Rules: the standard sequence as before -> after steps with a min gap in days, exceptions per platform (step skipped or another gap, with a
-// reason), the cross-vessel links of the schedule (type, lag, remove and Add link commit at once through api.commit, xlgSync.setLink / linkAfter;
-// per link between two bars, not the board's per-rule "Applies to"), and Check now (breaks and the result by platform). Save rules keeps them on the
+// reason), the cross-vessel link rules (vessel step -> vessel step, type, lag, Applies to, Bars: xlgSync.setCrossRule expands a rule to its bar
+// links and commits rule and links at once through api.commit), the linked bars one by one (type, lag, remove, Add link: setLink / linkAfter),
+// and Check now (breaks and the result by platform). Save rules keeps them on the
 // project (api.setExt F145), F114 reads them. Resolve: one break at a time, three ways out with their consequence previewed by a CPM solve:
 // link the later bar after the earlier one (FS, lag = the rule's gap), keep the overlap with a note (F114 keeps it), or pull the earlier bar
 // back, its row with it or the bar alone (refused when nothing is there to pull: its incoming lag is 0). Apply commits like a push (undo in F114).
 import React from 'react';
 import { Btn, Sec } from './c08kit.jsx';
 import { useLinked, gate, useView, Tabs, signed, RippleMode } from './xlgbookkit.jsx';
-import { vesselRows, pushBar, linkAfter, setLink, LINK_TYPES, sequenceOf, platformsOf, breakKey } from '../logic/xlgSync.js';
+import { vesselRows, pushBar, linkAfter, setLink, LINK_TYPES, sequenceOf, platformsOf, breakKey, crossPairs, setCrossRule } from '../logic/xlgSync.js';
 import { rippleOf } from '../logic/xlgBook.js';
 import { PHASES, DEFAULT_RULES } from '../../analysis/xlg/sequence.js';
 
@@ -22,6 +23,7 @@ export default function F145Window({ api, props }) {
   const [draft, setDraft] = React.useState(() => ({ rules: saved.rules || DEFAULT_RULES.map(r => ({ ...r, gap: 0 })), exceptions: saved.exceptions || [] }));
   const [pick, setPick] = React.useState(props && props.brk ? props.brk : null), [how, setHow] = React.useState('link'), [note, setNote] = React.useState(''), [msg, setMsg] = React.useState('');
   const [alone, setAlone] = React.useState(false), [nl, setNl] = React.useState({ before: '', after: '', type: 'FS', lag: '0' }), [lmsg, setLmsg] = React.useState('');
+  const [nr, setNr] = React.useState({ bv: '', bs: '*', av: '', as: '*', type: 'FS', lag: '0', applies: 'all' });
   const [add, setAdd] = React.useState({ before: 'JKT', after: 'TS' }), [exc, setExc] = React.useState({ platform: '', step: 0, skip: true, gap: '1', reason: '' });
   const g = gate(api, L, 'F145', false);
   if (g) return g;
@@ -51,8 +53,38 @@ export default function F145Window({ api, props }) {
       if (Number.isNaN(lag)) { setLmsg(t('ws.xlgbook.link_err_lag')); return; }
       linkCommit(linkAfter(project, nl.before, nl.after, lag, nl.type), 'link_added', nl);
     };
+    const vname = (id) => (rows.find(r => r.id === id) || {}).name || id, xrules = saved.cross || [];
+    const side = (s) => vname(s.vessel) + ' · ' + (s.step === '*' ? t('ws.xlgbook.any_step') : phase(s.step));
+    const appliesOf = (v) => {
+      const s = String(v).trim(); if (!s || /^all$/i.test(s)) return 'all';
+      const codes = s.split(/[\s,]+/).filter(Boolean), bad = codes.find(c => !platforms.some(p => p.code === c));
+      return bad ? { bad } : codes;
+    };
+    const ruleCommit = (rule, id, key) => {
+      const r = setCrossRule(project, cpm, meta, rule, id);
+      if (r.error) { setLmsg(t('ws.xlgbook.xrule_err_' + r.error)); return; }
+      const x = rule || xrules.find(q => q.id === id), text = t('ws.xlgbook.' + key, { before: side(x.before), after: side(x.after), n: r.pairs.length }), out = api.commit(r.project, text);
+      setLmsg(out && out.ok === false ? out.error || '' : text);
+    };
+    const editApplies = (x, v) => {
+      const applies = appliesOf(v);
+      if (applies.bad) { setLmsg(t('ws.xlgbook.xrule_err_platform', { code: applies.bad })); return; }
+      if (JSON.stringify(applies) !== JSON.stringify(x.applies)) ruleCommit({ ...x, applies }, x.id, 'xrule_set');
+    };
+    const addXrule = () => {
+      const lag = lagOf(nr.lag), applies = appliesOf(nr.applies);
+      if (Number.isNaN(lag)) { setLmsg(t('ws.xlgbook.xrule_err_lag')); return; }
+      if (applies.bad) { setLmsg(t('ws.xlgbook.xrule_err_platform', { code: applies.bad })); return; }
+      const id = 'x' + (1 + Math.max(0, ...xrules.map(q => Number(String(q.id).slice(1)) || 0)));
+      ruleCommit({ id, before: { vessel: nr.bv, step: nr.bs }, after: { vessel: nr.av, step: nr.as }, type: nr.type, lag, applies }, id, 'xrule_added');
+    };
+    const pick = (k, label, opts) => (
+      <select style={sel} value={nr[k]} aria-label={label} onChange={e => { const v = e.target.value; setNr(x => ({ ...x, [k]: v })); }} data-testid={'f145-xr-' + k}>{opts}</select>
+    );
+    const vesselOpts = (label) => [<option key="" value="">{label}</option>, ...rows.map(r => <option key={r.id} value={r.id}>{r.name}</option>)];
+    const stepOpts = [<option key="*" value="*">{t('ws.xlgbook.any_step')}</option>, ...PHASES.map(p => <option key={p} value={p}>{phase(p)}</option>)];
     const byPf = platforms.map(p => ({ code: p.code, breaks: check.violations ? check.violations.filter(v => v.platform === p.code).length : 0 }));
-    const saveRules = () => { const r = api.setExt('F145', draft, t('ws.xlgbook.rules_saved')); setMsg(r && r.ok === false ? r.error || '' : t('ws.xlgbook.rules_saved')); };
+    const saveRules = () => { const r = api.setExt('F145', { ...saved, ...draft }, t('ws.xlgbook.rules_saved')); setMsg(r && r.ok === false ? r.error || '' : t('ws.xlgbook.rules_saved')); };
     const addExc = () => {
       const r = draft.rules[exc.step]; if (!r || !exc.platform) return;
       const x = { platform: exc.platform, before: r.before, after: r.after, ...(exc.skip ? { skip: true } : { gap: gapOf(exc.gap) }), reason: exc.reason.trim(), set: new Date().toISOString().slice(0, 10) };
@@ -100,6 +132,40 @@ export default function F145Window({ api, props }) {
         </Sec>
         <Sec title={t('ws.xlgbook.cross')} testid="f145-cross">
           <p className="c4-muted" style={{ margin: 0 }}>{t('ws.xlgbook.cross_sub')}</p>
+          <strong>{t('ws.xlgbook.xrules')}</strong>
+          <span className="c4-muted">{t('ws.xlgbook.xrules_sub')}</span>
+          {xrules.length ? (
+            <table className="c4-tbl"><thead><tr><th>{t('ws.xlgbook.before')}</th><th>{t('ws.xlgbook.after')}</th><th>{t('ws.xlgbook.type')}</th><th className="n">{t('ws.xlgbook.lag')}</th><th>{t('ws.xlgbook.applies_to')}</th><th className="n">{t('ws.xlgbook.bars')}</th><th /></tr></thead>
+              <tbody>{xrules.map(x => {
+                const name = side(x.before) + ' ' + side(x.after), applied = x.applies === 'all' ? 'all' : x.applies.join(', ');
+                return (
+                  <tr key={x.id} data-testid="f145-xrule">
+                    <td>{side(x.before)}</td><td>{side(x.after)}</td>
+                    <td><select style={sel} value={x.type} aria-label={t('ws.xlgbook.type') + ' ' + name} onChange={e => ruleCommit({ ...x, type: e.target.value }, x.id, 'xrule_set')} data-testid="f145-xrule-type">
+                      {LINK_TYPES.map(k => <option key={k} value={k}>{k}</option>)}</select></td>
+                    <td className="n"><input key={x.lag} type="number" step="1" defaultValue={x.lag} aria-label={t('ws.xlgbook.lag') + ' ' + name} style={{ width: 52 }} data-testid="f145-xrule-lag"
+                      onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+                      onBlur={e => { if (lagOf(e.target.value) !== x.lag) ruleCommit({ ...x, lag: lagOf(e.target.value) }, x.id, 'xrule_set'); }} /></td>
+                    <td><input key={applied} defaultValue={applied} title={x.applies === 'all' ? t('ws.xlgbook.all_platforms') : applied} aria-label={t('ws.xlgbook.applies_to') + ' ' + name} placeholder={t('ws.xlgbook.applies_hint')} style={{ width: 110 }} data-testid="f145-xrule-applies"
+                      onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} onBlur={e => editApplies(x, e.target.value)} /></td>
+                    <td className="n" data-testid="f145-xrule-bars">{crossPairs(project, cpm, meta, x).length}</td>
+                    <td><Btn onClick={() => ruleCommit(null, x.id, 'xrule_removed')} data-testid="f145-xrule-del">{t('ws.xlgbook.remove')}</Btn></td>
+                  </tr>
+                );
+              })}</tbody>
+            </table>
+          ) : <span className="c4-muted">{t('ws.xlgbook.no_xrules')}</span>}
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+            {pick('bv', t('ws.xlgbook.before') + ' ' + t('ws.xlgbook.vessel'), vesselOpts(t('ws.xlgbook.before') + ' ' + t('ws.xlgbook.vessel')))}
+            {pick('bs', t('ws.xlgbook.before') + ' ' + t('ws.xlgbook.step'), stepOpts)}
+            {pick('av', t('ws.xlgbook.after') + ' ' + t('ws.xlgbook.vessel'), vesselOpts(t('ws.xlgbook.after') + ' ' + t('ws.xlgbook.vessel')))}
+            {pick('as', t('ws.xlgbook.after') + ' ' + t('ws.xlgbook.step'), stepOpts)}
+            {pick('type', t('ws.xlgbook.type'), LINK_TYPES.map(k => <option key={k} value={k}>{k}</option>))}
+            <input type="number" step="1" value={nr.lag} aria-label={t('ws.xlgbook.lag')} onChange={e => { const v = e.target.value; setNr(x => ({ ...x, lag: v })); }} style={{ width: 52 }} data-testid="f145-xr-lag" />
+            <input value={nr.applies} aria-label={t('ws.xlgbook.applies_to')} placeholder={t('ws.xlgbook.applies_hint')} onChange={e => { const v = e.target.value; setNr(x => ({ ...x, applies: v })); }} style={{ width: 110 }} data-testid="f145-xr-applies" />
+            <Btn onClick={addXrule} disabled={!nr.bv || !nr.av} data-testid="f145-xr-add">{t('ws.xlgbook.add_xrule')}</Btn>
+          </div>
+          <strong>{t('ws.xlgbook.linked_bars')}</strong>
           {cross.length ? (
             <table className="c4-tbl"><thead><tr><th>{t('ws.xlgbook.before')}</th><th>{t('ws.xlgbook.after')}</th><th>{t('ws.xlgbook.type')}</th><th className="n">{t('ws.xlgbook.lag')}</th><th /></tr></thead>
               <tbody>{cross.map(x => {
