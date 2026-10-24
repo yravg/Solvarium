@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { spiderToProject } from '../src/io/spider.js';
 import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.js';
-import { inspectPackage, consentModel, installPackage, uninstallPackage } from '../src/workspace/logic/extInstall.js';
+import { inspectPackage, consentModel, installPackage, uninstallPackage, installFromPost } from '../src/workspace/logic/extInstall.js';
 import { makeApi } from '../src/workspace/api.js';
 import { setRole } from '../src/projects/role.js';
 
@@ -91,6 +91,16 @@ const frozenP = JSON.stringify(app.project), frozenS = storage.dump();
   const r = await installPackage(ctx, inspectPackage(pack('solvarium.dcma-strict')));
   storage.setItem = real;
   ok(!r.ok && /could not be written/.test(r.errors[0]) && !(await registry.get('solvarium.dcma-strict')) && storage.dump() === before && JSON.stringify(app.project) === P0, 'a failing browser store refuses the install and leaves nothing behind: ' + (r.errors || []).join(' | '));
+}
+
+{ // COM-006: a community post's .solx goes through installPackage after the store's policy checks
+  const pkg = inspectPackage(pack('solvarium.dcma-strict'));
+  const killed = await installFromPost(ctx, pkg, { killList: [{ key: 'solvarium.dcma-strict', reason: 'test' }] });
+  ok(!killed.ok && /kill list/.test(killed.errors[0]) && !(await registry.get('solvarium.dcma-strict')), 'a killed package from a post is refused');
+  const appr = await installFromPost(ctx, pkg, { policy: { approval: true }, role: 'planner' });
+  ok(!appr.ok && /approves every install/.test(appr.errors[0]), 'approval on: a planner cannot install from a post');
+  const r = await installFromPost(ctx, pkg, {});
+  ok(r.ok && (await registry.get('solvarium.dcma-strict')) && (await uninstallPackage(ctx, 'solvarium.dcma-strict')).ok, 'a post package installs and uninstalls like a store package');
 }
 
 console.log(fail ? 'FAIL ' + fail + ' of ' + (pass + fail) : 'ok ' + pass + ' pass, 0 fail');

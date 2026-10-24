@@ -15,7 +15,7 @@ import { scopeText } from '../../plugins/schema.js';
 import { allows, refusal } from '../../plugins/policy.js';
 import { orgStore, loadPolicy, devicePolicy, onPolicy } from '../../plugins/orgStore.js';
 import { auditOrg } from '../../projects/auditLog.js';
-import { inspectPackage, consentModel, installPackage, uninstallPackage } from '../logic/extInstall.js';
+import { inspectPackage, consentModel, installPackage, uninstallPackage, appCtx } from '../logic/extInstall.js';
 import { Btn, Sec, Callout, Chip, Check, Tabs, Row, copyText } from './c11kit.jsx';
 import { Dialog } from './imexKit.jsx';
 addStrings(strings);
@@ -43,12 +43,7 @@ export default function F171Window({ api, props }) {
   React.useEffect(() => { loadPolicy({}).then(r => { setPolicy(r.policy); setKill(r.killList || []); }).catch(() => {}); return onPolicy(setPolicy); }, []);
   const role = api.role(), viewer = role === 'viewer', lang = getLocale() === 'id' ? 'id' : 'en';
   const install = allows(policy, 'install', { role }), publicOn = allows(policy, 'publicStore').ok;
-  const app = api.app || {};
-  const ctx = () => ({
-    registry: reg, storage: localStorage, api, E: api.engine(), startDate: (app.state && app.state.startDate) || undefined,
-    user: app.gtScope ? app.gtScope().user : 'local',
-    project: app._custom && app._custom.proj ? app._custom.proj.id : '', // shortcut: the saved version's project id is the attach key of a check set; an imported file attaches nothing
-  });
+  const ctx = () => appCtx(api, reg);
   const addText = (a) => (ADD_KEYS.has(a.kind) ? t('add_' + a.kind, { n: a.n }) : t('add_other', { n: a.n, kind: a.kind }));
   const all = React.useMemo(() => listings({ catalogue: publicOn && cat ? cat : [], company, installed: list || [] }), [cat, company, list, publicOn]);
   const shown = view(all, { nav, category, q, works, sort }), n = counts(all);
