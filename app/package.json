@@ -501,6 +501,7 @@
     "test:plg-schema": "node scripts/test-plg-schema.mjs",
     "test:plg-assets": "node scripts/test-plg-assets.mjs",
     "test:plg-commands": "node scripts/test-plg-commands.mjs",
+    "test:plg-packs": "node scripts/test-plg-packs.mjs",
     "test:motion": "node scripts/test-motion.mjs",
     "test:motion-ui": "node scripts/test-motion-ui.mjs",
     "test:aud2-nav": "node scripts/test-aud2-nav.mjs",

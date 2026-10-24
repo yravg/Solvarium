@@ -1,0 +1,1 @@
+{ "id": "three-week", "name": "Three-week look-ahead", "settings": { "zoom": "fromDD", "colorPreset": "criticality", "labelFields": ["name", "sd", "fd"] } }

@@ -1,0 +1,12 @@
+{
+  "key": "solvarium.dcma-strict",
+  "name": "DCMA strict check set",
+  "version": "1.0.0",
+  "apps": ["solvarium"],
+  "author": { "name": "Solvarium", "verified": true },
+  "icon": "check",
+  "description": "The DCMA 14-point check set with stricter limits for short projects and look-ahead windows: high float above 2 working days (instead of 44) and high duration above 5 working days (instead of 44). Installing it attaches it to the open project; the Validation tab then scores with it.",
+  "licence": "MIT",
+  "scopes": [],
+  "assets": { "checks": ["checks.json"] }
+}
