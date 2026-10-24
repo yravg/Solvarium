@@ -12,7 +12,8 @@
 // 2027-03-01), a Name Manager entry per bar, an NTP sheet (platform list with donor, milestone formulas through GetFirstColumnOfMerge /
 // GetLastColumnOfMerge), a hidden FIELD COORDINATES sheet (UTM zone 47 N). Designed: one sequence break (ZA03 paint starts day 57, its hook-up
 // ends day 59: 2 d), SIMOPS at ZA01 (PLV export line under the HLV jacket lift, days 3-6) and ZA02 (DSV tie-in under the topside lift, 33-34).
-import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
+import { zipSync, strFromU8, strToU8 } from 'fflate';
+import { safeUnzip } from '../io/safeZip.js';
 import * as E from '../engine/engine.js';
 import { readSchedule } from '../io/readSchedule.js';
 import { projectToGanttWorkbook, readGanttWorkbook, isoToSerial, idxToCol, xml } from '../io/xlsxGantt.js';
@@ -94,7 +95,7 @@ export function vesselBook() {
   // a bar's defined name points at the first cell of its merge, found the way the import reads the sheet
   const g = readGanttWorkbook(plain), spans = new Map(g.rows.flatMap((r) => r.spans.map((sp) => [sp.label, '$' + idxToCol(sp.col) + '$' + r.row])));
   const names = [...VESSELS.flatMap(([v]) => ROWS[v].map(([nm, label]) => [nm, spans.get(label)])), ['sheet_name', '$A$6']];
-  const pkg = unzipSync(new Uint8Array(plain)), s = (k) => strFromU8(pkg[k]);
+  const pkg = safeUnzip(new Uint8Array(plain)), s = (k) => strFromU8(pkg[k]);
   const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', WS = 'application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml';
   pkg['xl/worksheets/sheet90.xml'] = strToU8(ntpSheet(isoToSerial(VESSEL_DAY0)));
   pkg['xl/worksheets/sheet91.xml'] = strToU8(coordSheet());
