@@ -1,0 +1,12 @@
+{
+  "key": "solvarium.offshore-calendars",
+  "name": "Offshore calendars",
+  "version": "1.0.0",
+  "apps": ["solvarium"],
+  "author": { "name": "Solvarium", "verified": true },
+  "icon": "calendar",
+  "description": "Three calendars for offshore and remote work: a 7-day week, a 14 on / 14 off rotation and a 28 on / 28 off rotation. Put an activity on one of them in the Calendars window or the activity properties.",
+  "licence": "MIT",
+  "scopes": [],
+  "assets": { "calendars": ["calendars.json"], "wiki": ["wiki.json"] }
+}

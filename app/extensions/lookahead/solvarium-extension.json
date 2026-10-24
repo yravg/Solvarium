@@ -1,0 +1,20 @@
+{
+  "key": "solvarium.lookahead",
+  "name": "Three-week look-ahead",
+  "version": "1.0.0",
+  "apps": ["solvarium"],
+  "author": { "name": "Solvarium", "verified": true },
+  "icon": "calendar",
+  "description": "A Gantt layout for the three-week look-ahead meeting (day scale from the data date, critical bars, start and finish labels) and a command that slips one activity by a week as a proposal you accept or discard.",
+  "licence": "MIT",
+  "scopes": ["schedule:read", "schedule:propose"],
+  "commands": [
+    { "id": "slip-week", "name": "Slip this activity one week", "kind": "spider-script", "file": "slip-week.spd",
+      "placements": [
+        { "at": "gantt.rowMenu", "when": { "selected": "activity" }, "label": "Slip one week (look-ahead)" },
+        { "at": "ribbon.group", "tab": "schedule", "label": "Slip one week" },
+        { "at": "palette" }
+      ] }
+  ],
+  "assets": { "layouts": ["layout.json"] }
+}

@@ -1,0 +1,241 @@
+{
+ "id": "strict",
+ "name": "DCMA strict (short projects)",
+ "attach": true,
+ "from": "DCMA14",
+ "preset": null,
+ "metrics": [
+  {
+   "code": "LG1",
+   "weight": 1,
+   "no": 1,
+   "group": "dcma",
+   "bands": {
+    "pass": 0.05,
+    "warn": 0.06
+   }
+  },
+  {
+   "code": "LG2",
+   "weight": 1,
+   "no": 2,
+   "group": "dcma",
+   "bands": {
+    "pass": 0,
+    "warn": 0
+   }
+  },
+  {
+   "code": "LG3",
+   "weight": 1,
+   "no": 3,
+   "group": "dcma",
+   "bands": {
+    "pass": 0.05,
+    "warn": 0.06
+   }
+  },
+  {
+   "code": "LG4",
+   "weight": 1,
+   "no": 4,
+   "group": "dcma",
+   "bands": {
+    "pass": 0.9,
+    "warn": 0.89
+   }
+  },
+  {
+   "code": "CN1",
+   "weight": 1,
+   "no": 5,
+   "group": "dcma",
+   "bands": {
+    "pass": 0.05,
+    "warn": 0.06
+   }
+  },
+  {
+   "code": "FL1",
+   "weight": 1,
+   "no": 6,
+   "group": "dcma",
+   "bands": {
+    "pass": 0.05,
+    "warn": 0.06
+   },
+   "filter": "incomplete AND normal AND tf_wd > 2"
+  },
+  {
+   "code": "FL2",
+   "weight": 1,
+   "no": 7,
+   "group": "dcma",
+   "bands": {
+    "pass": 0,
+    "warn": 0
+   },
+   "denominator": "incomplete AND normal"
+  },
+  {
+   "code": "DU1",
+   "weight": 1,
+   "no": 8,
+   "group": "dcma",
+   "bands": {
+    "pass": 0.05,
+    "warn": 0.06
+   },
+   "filter": "incomplete AND normal AND task AND rem > 5"
+  },
+  {
+   "code": "PR3",
+   "weight": 1,
+   "no": 9,
+   "group": "dcma",
+   "bands": {
+    "pass": 0,
+    "warn": 0
+   }
+  },
+  {
+   "code": "RC1",
+   "weight": 1,
+   "no": 10,
+   "group": "dcma",
+   "report": true,
+   "name": "Resources · work without resources"
+  },
+  {
+   "code": "PR1",
+   "weight": 1,
+   "no": 11,
+   "group": "dcma",
+   "bands": {
+    "pass": 0.05,
+    "warn": 0.06
+   }
+  },
+  {
+   "code": "CP1",
+   "weight": 1,
+   "no": 12,
+   "group": "dcma"
+  },
+  {
+   "code": "CP2",
+   "weight": 1,
+   "no": 13,
+   "group": "dcma",
+   "bands": {
+    "pass": 0.95,
+    "warn": 0.94
+   },
+   "needs": [],
+   "target": "baseline"
+  },
+  {
+   "code": "PR2",
+   "weight": 1,
+   "no": 14,
+   "group": "dcma",
+   "bands": {
+    "pass": 0.95,
+    "warn": 0.94
+   }
+  },
+  {
+   "code": "EX1",
+   "weight": 0,
+   "group": "extras"
+  },
+  {
+   "code": "EX2",
+   "weight": 0,
+   "group": "extras"
+  },
+  {
+   "code": "EX3",
+   "weight": 0,
+   "group": "extras"
+  },
+  {
+   "code": "EX4",
+   "weight": 0,
+   "group": "extras"
+  }
+ ],
+ "custom": [
+  {
+   "code": "EX1",
+   "name": "Zero-duration activities with crews",
+   "cat": "Duration",
+   "scope": "acts",
+   "filter": "incomplete AND normal AND dur <= 0 AND crew",
+   "denominator": "incomplete AND normal",
+   "aggregate": "ratio",
+   "bands": {
+    "pass": 0,
+    "warn": 0
+   },
+   "direction": "lower",
+   "formula": "count(duration 0 AND crew demand) ÷ incomplete tasks + ms",
+   "std": "contract"
+  },
+  {
+   "code": "EX2",
+   "name": "Critical path density",
+   "cat": "Critical path",
+   "scope": "acts",
+   "filter": null,
+   "denominator": null,
+   "aggregate": "count",
+   "bands": {
+    "pass": 0.3,
+    "warn": 0.5,
+    "low": 0.05
+   },
+   "direction": "lower",
+   "formula": "critical ÷ incomplete activities · pass 5–30%",
+   "special": "crit_share",
+   "unit": "pct",
+   "open": true,
+   "std": "contract"
+  },
+  {
+   "code": "EX3",
+   "name": "Schedule density",
+   "cat": "Duration",
+   "scope": "acts",
+   "filter": null,
+   "denominator": null,
+   "aggregate": "count",
+   "bands": {
+    "pass": 0.2,
+    "warn": 0.35
+   },
+   "direction": "lower",
+   "formula": "peak starts per day ÷ incomplete working activities",
+   "special": "start_peak",
+   "unit": "pct",
+   "open": true,
+   "std": "contract"
+  },
+  {
+   "code": "EX4",
+   "name": "Unassigned work",
+   "cat": "Resources & cost",
+   "scope": "acts",
+   "filter": "incomplete AND normal AND crews_on AND task AND NOT crew",
+   "denominator": "incomplete AND normal",
+   "aggregate": "ratio",
+   "bands": {
+    "pass": 0,
+    "warn": 1
+   },
+   "direction": "lower",
+   "formula": "count(working AND no crew demand) ÷ incomplete tasks + ms · warn only",
+   "std": "contract"
+  }
+ ]
+}
