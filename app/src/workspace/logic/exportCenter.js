@@ -35,6 +35,8 @@ export const WRITERS = [
   { key: 'cdreg', group: 'field', feature: 'F130', cmd: 'cdreg', match: /-CD-register\.xlsx$/i },
   { key: 'lookahead', group: 'field', feature: 'F133', cmd: 'excla', match: /-look-ahead\.xlsx$/i },
   { key: 'profile', group: 'field', feature: 'F140', cmd: 'vessels', match: /-profile\.json$/i },
+  { key: 'ntp', group: 'field', feature: 'F149', cmd: 'ntp', match: /-ntp\.csv$/i },
+  { key: 'solstd', group: 'data', feature: 'F137', cmd: 'library', match: /\.solstd$/i },
 ];
 
 export const writerOf = (name) => WRITERS.find(w => w.match && w.match.test(String(name || ''))) || null;

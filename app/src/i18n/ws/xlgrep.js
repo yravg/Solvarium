@@ -108,6 +108,10 @@ const S = {
   'ws.xlgrep.wd_lookahead': ['Submissions due in the look-ahead', 'Penyerahan jatuh tempo dalam look-ahead'],
   'ws.xlgrep.w_profile': ['Vessel profile', 'Profil kapal'],
   'ws.xlgrep.wd_profile': ['One vessel profile with its versions (.json)', 'Satu profil kapal dengan versinya (.json)'],
+  'ws.xlgrep.w_ntp': ['NTP milestone table', 'Tabel milestone NTP'],
+  'ws.xlgrep.wd_ntp': ['The NTP milestones as rows (.csv)', 'Milestone NTP sebagai baris (.csv)'],
+  'ws.xlgrep.w_solstd': ['Standard file', 'Berkas standar'],
+  'ws.xlgrep.wd_solstd': ['One standard with its rules, bindings and tests (.solstd)', 'Satu standar dengan aturan, binding dan tesnya (.solstd)'],
   // XLG-235 F160 Activity log (board 25)
   'ws.xlgrep.log_title': ['Activity log', 'Log aktivitas'],
   'ws.xlgrep.who': ['Who', 'Siapa'],
