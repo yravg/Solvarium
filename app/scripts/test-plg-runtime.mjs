@@ -8,7 +8,7 @@ import { buildEntries, searchEntries } from '../src/workspace/logic/projectWindo
 import { CATALOG } from '../src/workspace/catalog.js';
 import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.js';
 import { bootExtensions } from '../src/plugins/boot.js';
-import { descriptorsOf, recordOf, frameDoc, FRAME_CSP, FRAME_SANDBOX } from '../src/plugins/runtime.js';
+import { descriptorsOf, recordOf, frameDoc, frameGuard, FRAME_CSP, FRAME_SANDBOX } from '../src/plugins/runtime.js';
 import { writeSolx } from '../src/plugins/solx.js';
 import { loadFeatures } from './lib-workspace.mjs';
 
@@ -95,6 +95,8 @@ const ID = 'x:acme.lookahead:board', CLASH = 'x:acme.lookahead:clash';
   ok(doc.startsWith('<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="' + FRAME_CSP + '">') && doc.indexOf('<!DOCTYPE') < 0 && doc.includes('<h1>Look-ahead</h1>'), 'frame: CSP meta first, the package doctype dropped');
   ok(/connect-src 'none'/.test(FRAME_CSP) && /form-action 'none'/.test(FRAME_CSP) && FRAME_SANDBOX === 'allow-scripts', 'frame: no network, no forms, sandbox without allow-same-origin');
   ok(frameDoc(recordOf('acme.lookahead'), 'nope.html') === null, 'frame: a missing entry gives no document');
+  let kills = 0; const onLoad = frameGuard(() => kills++);
+  onLoad(); ok(kills === 0, 'frame: the first load (the srcdoc) is kept'); onLoad(); ok(kills === 1, 'frame: a second load (self-navigation) kills the frame');
 }
 
 // ---------- disable, update, uninstall ----------
@@ -105,7 +107,12 @@ const ID = 'x:acme.lookahead:board', CLASH = 'x:acme.lookahead:clash';
   ok(!!app.wsFeature(ID), 'enable brings them back');
   await reg.install(writeSolx({ ...MANIFEST, version: '1.3.0', windows: [MANIFEST.windows[0]] }, FILES)); await tick();
   ok(app.wsFeature(ID).ext.version === '1.3.0' && !app.wsFeature(CLASH), 'update: new version, a dropped window leaves');
-  app.wsOpen(ID);
+  ok(Object.values(app.state.ws.wins).some(w => w.id === ID) || app.wsOpen(ID).ok, 'the window is open');
+  await reg.install(writeSolx({ ...MANIFEST, version: '1.4.0', windows: [MANIFEST.windows[0]] }, FILES)); await tick();
+  ok(app.wsFeature(ID).ext.version === '1.4.0' && Object.values(app.state.ws.wins).some(w => w.id === ID), 'update: a window that survives stays open');
+  await reg.install(writeSolx({ ...MANIFEST, key: 'acme.second', windows: [{ id: 'main', entry: 'board/index.html', placements: [{ at: 'palette', hotkey: 'Ctrl+Alt+L' }] }] }, FILES)); await tick();
+  ok(app.wsFeature('x:acme.second:main') && app.wsFeature('x:acme.second:main').hotkey === null && app.wsFeature(ID).hotkey === 'Ctrl+Alt+L', 'a hotkey another extension holds is not taken twice');
+  await reg.uninstall('acme.second'); await tick();
   await reg.uninstall('acme.lookahead'); await tick();
   const feats = app.wsFeatures();
   ok(!feats.some(f => f.runtime) && snap(feats) === before, 'uninstall removes every window; the list is the built-in one again');
