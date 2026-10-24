@@ -26,6 +26,7 @@ import { createSpiderManager, spiderManagerRoutes } from './spiderManager.mjs';
 import { createInbound, inboundRoutes } from './inbound.mjs';
 import { createSso, ssoRoutes } from './sso.mjs';
 import { createCollab, collabRoutes } from './collab.mjs';
+import { createCommunity, communityRoutes } from './community.mjs';
 import { createPublicApi } from './publicApi.mjs';
 import { createTenantHost, tenantRoutes } from './tenantHost.mjs';
 import { createTriggers, triggerRoutes } from './triggers.mjs';
@@ -83,6 +84,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
   const audit = createAudit({ db, auth, now, publish: collab.publish });
   share.audit = audit;
   const operator = createOperator({ db, audit, usage });
+  const community = createCommunity({ db, auth, audit, collab, now, staff: admins });
   const sso = createSso({ db, auth, now, ...ssoOpts });
   const inbound = createInbound({ db, auth, now, onMail: (org, id) => triggers.add(org, 'email', 'mail:' + id), ...inboundOpts });
   const webhooks = createPublicApi({ db, auth, now, ...webhookOpts });
@@ -152,6 +154,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ...shareRoutes(share), // HCK-007: share a report summary with members of the organisation by mail
     ['GET', /^\/api\/ops\/security$/, ({ req, user }) => { usage.operator(user); return { posture: posture(env, req) }; }, true],
     ...collabRoutes(collab), // COL-004 / COL-006: comments, feed, access requests, presence
+    ...communityRoutes(community), // COM-001: /api/community channels, posts, comments, reactions, statuses, subscriptions, reports
     ...tenantRoutes(tenantHost), // WS-001: the organisation of a subdomain, and the owner's setting of it
     ...webhooks.routes, // INT-003: read-only /api/v1 (schedules, alerts, change sets, reports) and webhooks
     ['GET', /^\/api\/ai\/setup$/, async ({ req, user }) => ai.setup(await orgFor(req, user)), true],
@@ -221,7 +224,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
       console.error(e);
     }
   };
-  handler.auth = auth; handler.ai = ai; handler.audit = audit; handler.webhooks = webhooks; handler.routes = routes; handler.limiter = lim; handler.triggers = triggers; handler.spiderManager = spiderManager;
+  handler.auth = auth; handler.ai = ai; handler.audit = audit; handler.webhooks = webhooks; handler.routes = routes; handler.limiter = lim; handler.triggers = triggers; handler.spiderManager = spiderManager; handler.community = community;
   return handler;
 }
 

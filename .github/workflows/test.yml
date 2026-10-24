@@ -354,6 +354,7 @@ jobs:
       # audit trail + records gate
       - run: npm run test:server-audit
       - run: npm run test:server-collab
+      - run: npm run test:server-community
       - run: npm run test:sandbox
       - run: npm run test:security-ops
       - run: npm run test:inbound-alert

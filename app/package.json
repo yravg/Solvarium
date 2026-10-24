@@ -165,6 +165,7 @@
     "test:timelapse": "node scripts/test-timelapse.mjs",
     "test:server-audit": "node --no-warnings scripts/test-server-audit.mjs",
     "test:server-collab": "node --no-warnings scripts/test-server-collab.mjs",
+    "test:server-community": "node --no-warnings scripts/test-server-community.mjs",
     "test:sandbox": "node --no-warnings scripts/test-sandbox.mjs",
     "test:security-ops": "node --no-warnings scripts/test-security-ops.mjs",
     "test:inbound-alert": "node --no-warnings scripts/test-inbound-alert.mjs",
