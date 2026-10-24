@@ -11,7 +11,7 @@ import { useAppRev } from './c08kit.jsx';
 import { ROOT, muted, Tabs, Table, FilePick, Paste, Btn, Err, Note } from './fieldkit.jsx';
 import { readPobSheets } from '../../io/fieldXlsx.js';
 import { pobRoster, pobCapacity, certChecks, pobForecast } from '../../analysis/xlg/fieldPob.js';
-import { actionRegister, onGantt } from '../../analysis/xlg/fieldActions.js';
+import { actionRegister, onGantt, momsOf } from '../../analysis/xlg/fieldActions.js';
 import { mwsChain, gateWarnings, passagePlans, handover } from '../../analysis/xlg/fieldGates.js';
 import { textDate } from '../../analysis/xlg/fieldUtil.js';
 import { sizeProblem } from '../../io/uploadGuard.js';
@@ -81,7 +81,7 @@ function Moves({ api, t, d }) {
 }
 
 function Actions({ api, t }) {
-  const moms = fieldData(api).extracts.filter(x => x.mom).map(x => ({ vessel: x.vessel || '-', mom: 'MOM-' + (x.mom.no || x.name), date: x.mom.date, actions: x.mom.actions })).filter(m => m.date);
+  const moms = momsOf(fieldData(api).extracts);
   const reg = actionRegister(moms, { dataDate: today() });
   return (
     <div style={{ display: 'grid', gap: 8, alignContent: 'start', overflow: 'auto' }} data-testid="f129-actions">

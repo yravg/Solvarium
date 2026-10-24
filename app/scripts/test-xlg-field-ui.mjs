@@ -117,6 +117,10 @@ try {
   ok(await pg.locator(T('f129-og-row')).count() === 1 && /Red: no due date/.test(await pg.innerText(T('f129-og'))) && /1 of 1 open actions/.test(await pg.innerText(T('f129-og-n'))), 'F129: an open MOM action sits on its activity, red without a due date', await pg.innerText(T('f129-actions')));
   await pg.selectOption(T('f129-og-pick'), { index: 1 }); await pg.click(T('f129-og-show'));
   ok(JSON.stringify(await pg.evaluate(() => window.__wsApi.selection())) === JSON.stringify([aid]), 'F129: Show on the Gantt selects the activity of the action');
+  const mark = await pg.evaluate((id) => { const app = window.__wsApp; app.setState({ tab: 'gantt' }); const r = app.renderVals().gtRows.find(x => x.aid === id); return r && r.actMark; }, aid);
+  ok(mark && mark.n === 1 && mark.red, 'XLG-135: the Gantt row of the activity carries a red marker for its open action without a due', mark);
+  await pg.waitForSelector(T('gt-action-' + aid), { state: 'attached', timeout: 10000 });
+  ok(await pg.getAttribute(T('gt-action-' + aid), 'data-red') === '1' && /1 open action/.test(await pg.getAttribute(T('gt-action-' + aid), 'aria-label')), 'XLG-135: the marker is drawn on the Gantt row with its label');
 } catch (e) {
   fails++; console.log('  FAIL ' + e.message);
 } finally {

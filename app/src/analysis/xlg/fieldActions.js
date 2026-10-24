@@ -6,7 +6,8 @@
 //   moms: [{ vessel, mom: 'MOM-103', date: ISO, actions: [{ no, text, owner, due (as written), status: 'Open'|'Closed'|'Info', link }] }]
 //   One action, one ID for its whole life: matched by its number, else by its text against the vessel's open actions (word overlap
 //   >= 0.6). Status is the latest MOM's; closed only when a MOM says closed (never by Solvarium). activities: { id: start ISO }.
-// carryInto(actions, vessel, date) -> open actions for the next MOM, overdue first; onGantt(actions, activities, dataDate) -> links.
+// carryInto(actions, vessel, date) -> open actions for the next MOM, overdue first; onGantt(actions, activities, dataDate) -> links;
+// actionMarker(ext, dataDate) -> (activityId, startIso) => { n, red, ids } | null: the Gantt row marker of an activity's open actions.
 import { textDate, addDays, weekday, dayNo, monthEnd, MONTHS } from './fieldUtil.js';
 
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -88,4 +89,21 @@ export function onGantt(actions, activities, dataDate) {
     const due = a.due && a.due.iso, start = activities[a.link];
     return { action: a.id, vessel: a.vessel, activity: a.link, start, due, red: !due || due > start || (!!dataDate && due < dataDate) };
   });
+}
+
+/** the MOMs of the field extracts kept on the project (ext F126), in the shape actionRegister reads */
+export const momsOf = (extracts = []) => extracts.filter(x => x.mom).map(x => ({ vessel: x.vessel || '-', mom: 'MOM-' + (x.mom.no || x.name), date: x.mom.date, actions: x.mom.actions })).filter(m => m.date);
+
+/** XLG-135 the marker on a Gantt row: (project ext, data date) -> (activity id, start ISO) => { n, red, ids } | null for its open actions */
+export function actionMarker(ext, dataDate) {
+  const moms = momsOf(((ext || {}).F126 || {}).extracts);
+  if (!moms.length) return () => null;
+  const by = new Map();
+  for (const a of actionRegister(moms, { dataDate }).actions) if (a.status === 'Open' && a.link) by.set(a.link, [...(by.get(a.link) || []), a]);
+  return (id, start) => {
+    const list = by.get(id);
+    if (!list || !start) return null;
+    const g = onGantt(list, { [id]: start }, dataDate);
+    return { n: g.length, red: g.some(x => x.red), ids: g.map(x => x.action) };
+  };
 }

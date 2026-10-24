@@ -4107,6 +4107,8 @@ export default {
   'gs.importJson': 'Impor JSON',
   'gs.copyShared': 'Salin ke layout saya',
   'gs.publish': 'Terbitkan sebagai bersama',
+  'gt.actions_tip': '{n} tindakan terbuka: {ids}',
+  'gt.actions_late': '{n} tindakan terbuka, jatuh tempo setelah mulai aktivitas atau terlambat: {ids}',
   'gs.rename': 'Ganti nama layout bersama',
   'gs.retire': 'Pensiunkan layout bersama',
   'gs.namePrompt': 'Nama layout',
