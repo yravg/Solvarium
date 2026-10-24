@@ -61,13 +61,13 @@ export function makeSol(send, o = {}) {
 export function installFrameSol(w, cfg) {
   const ch = new MessageChannel(), port = ch.port1;
   const sol = makeSol((m) => port.postMessage(m), { onError: (e) => report(e) });
-  const report = (e) => { try { port.postMessage({ v: 1, crash: 'error', message: String((e && (e.message || e.reason)) || e).slice(0, 300) }); } catch { /* port gone */ } };
+  const report = (e) => port.postMessage({ v: 1, crash: 'error', message: String((e && (e.message || e.reason)) || e).slice(0, 300) }); // a closed port drops it
   port.onmessage = (e) => { const m = e.data; if (m && m.closed) sol._close(); else sol._receive(m); };
   w.addEventListener('error', (e) => report(e.error || e.message));
   w.addEventListener('unhandledrejection', (e) => report(e.reason));
-  setInterval(() => { try { port.postMessage({ v: 1, ping: 1 }); } catch { /* port gone */ } }, 2000);
+  setInterval(() => port.postMessage({ v: 1, ping: 1 }), 2000);
   // no peer-to-peer channel out of the frame (connect-src does not cover WebRTC)
-  for (const k of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel', 'RTCSessionDescription']) { try { Object.defineProperty(w, k, { value: undefined }); } catch { /* not configurable */ } }
+  for (const k of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel', 'RTCSessionDescription']) Reflect.defineProperty(w, k, { value: undefined }); // false, not a throw, when not configurable
   Object.defineProperty(w, 'sol', { value: sol, enumerable: true });
   w.parent.postMessage({ sol: 1, ready: true, key: cfg.key, component: cfg.component, token: cfg.token }, '*', [ch.port2]);
   return sol;
