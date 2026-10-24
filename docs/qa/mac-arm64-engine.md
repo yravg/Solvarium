@@ -8,17 +8,17 @@ Branch `verify/mac-arm64`, worktree `~/wt-mac-verify`. This file is rewritten af
 | Item | Value |
 |---|---|
 | Date | 2026-10-24 |
-| origin/main SHA | `60093aa8c9a67fe8a3f074e89b8650702d74f1c9` (baseline round: `6d26018d43c18cb2861e77a0141d058b8403d57f`) |
+| origin/main SHA | `6c22a631de52f0a9a68e1458e0789627c07add7c` (baseline round: `6d26018d43c18cb2861e77a0141d058b8403d57f`) |
 | OS / CPU | macOS 27.0 (build 26A428), arm64 |
 | Node | v24.20.0 |
 | Install | `npm ci` in `app/` (install scripts of esbuild, fsevents, tesseract.js not approved, not needed by these suites) |
-| Round | 4 (adds PLG-030, PLG-031, PLG-033 on main; baseline round 1 unchanged) |
+| Round | 5 (adds PLG-010..013, 020..022, 024, 040..042 on main; baseline round 1 unchanged) |
 
 All suites run from `app/` with `NFR_BUDGETS=off` set in the environment (the instruction named it for `test:nfr-gates`; it was applied to every suite of the run).
 
-## Suite results (round 1 baseline, rounds 2 to 4 equal)
+## Suite results (round 1 baseline, rounds 2 to 5 equal)
 
-| Suite | Result line (round 1) | Exit | Rounds 2 to 4 |
+| Suite | Result line (round 1) | Exit | Rounds 2 to 5 |
 |---|---|---|---|
 | test:engine | All checks passed (j30 memetic optimum 43 = proven optimum; j12051_2 stored order replays at 227 d, audit clean) | 0 | pass, same |
 | test:cpm-float-calendars | 41 passed, 0 failed | 0 | pass, same |
@@ -32,7 +32,7 @@ All suites run from `app/` with `NFR_BUDGETS=off` set in the environment (the in
 
 ## Hash table (baseline vs now)
 
-Hashes from `test:determinism-x`, compared with `app/determinism.golden.json`. "Now" is round 4 (rebased on PLG-001..003, PLG-030/031/033 and COM-001/003/005/007); a diff against `.checkpoints/baseline-hashes.txt` is empty, so every engine hash is unchanged with no extension installed.
+Hashes from `test:determinism-x`, compared with `app/determinism.golden.json`. "Now" is round 5 (rebased on 25 more commits: PLG-010..013, 020..024, 040..042, on top of the earlier cards); a diff against `.checkpoints/baseline-hashes.txt` is empty, so every engine hash is unchanged with no extension installed.
 
 | Hash | Baseline (round 1) | Now | Changed |
 |---|---|---|---|
@@ -82,7 +82,7 @@ Both plans have no resource overload; the same rule and seed give the same outpu
 | Suite | Result line | Card | Exit |
 |---|---|---|---|
 | test:plg-manifest | 86 passed, 0 failed | PLG-001 | 0 |
-| test:plg-runtime | 43 passed, 0 failed | PLG-002/003 | 0 |
+| test:plg-runtime | 45 passed, 0 failed (43 in rounds 2 to 4, two checks added by a later card) | PLG-002/003 | 0 |
 | test:plg-schema | 487 passed, 0 failed | PLG-002/003 | 0 |
 | test:server-community | all 162 passed | COM-001, COM-007 | 0 |
 | test:community-repro | all 41 passed | COM-003 | 0 |
@@ -90,9 +90,27 @@ Both plans have no resource overload; the same rule and seed give the same outpu
 | test:plg-engine | OK: 73 pass, 0 fail | PLG-030..033 | 0 |
 | test:plg-engine-app | OK: 64 pass, 0 fail | PLG-031/033 | 0 |
 | test:plg-engine-ui | NOT RUN: Playwright cannot launch here (the chromium headless shell build 1243 is not installed on this Mac: `npx playwright install` needed; nothing downloaded without approval) | PLG-031/033 | n/a |
+| test:plg-bridge | plg-bridge: 45 pass, 0 fail | PLG-020 | 0 |
+| test:plg-guard | plg-guard: 59 pass, 0 fail | PLG-020 | 0 |
+| test:plg-jscmd | plg-jscmd: 30 pass, 0 fail | PLG-021 | 0 |
+| test:plg-testkit | plg-testkit: 19 pass, 0 fail | PLG-024 | 0 |
+| test:server-ext | test:server-ext passed: 93 checks | PLG-040 | 0 |
+| test:plg-policy | test:plg-policy passed: 54 checks | PLG-041 | 0 |
+| test:plg-hooks | test:plg-hooks passed: 33 checks | PLG-042 | 0 |
+| test:plg-assets | ok 65 pass, 0 fail | PLG-010 | 0 |
+| test:plg-commands | ok 45 pass, 0 fail | PLG-011 | 0 |
+| test:plg-packs | ok 28 pass, 0 fail | PLG-012 | 0 |
+| test:plg-install | ok 31 pass, 0 fail | PLG-013 | 0 |
+| test:plg-sandbox | as shipped: 14 pass, 1 FAIL ("the server saw no request from the frame: /favicon.ico"). Run with system Google Chrome 155.0.8059.85 through the suite's own PW_EXE option. With only `/favicon.ico` ignored (a scratchpad copy, repo untouched): 15 pass, 0 fail; the server saw exactly `/favicon.ico` and `/self-nav` (the self-navigation the suite expects). See Findings. | PLG-020 | 1 as shipped |
+| test:plg-install-ui | NOT RUN: needs Playwright's browser (same gap as test:plg-engine-ui) and has no PW_EXE option | PLG-013 | n/a |
 
-Not yet on main: test:server-ext, test:mcp. `test:server-pg` changed on main (COM-001) and was not in the requested list, so it was not run.
+Not yet on main: test:mcp. `test:server-pg` changed on main (COM-001) and was not in the requested list, so it was not run.
+
+## Findings
+
+1. **test:plg-sandbox fails on this Mac as shipped, for a harness reason, not a sandbox leak.** The suite asserts that the local server receives no request except `/self-nav`. On Chrome stable the browser also asks for `/favicon.ico` of the top-level host page (the extension frame is a sub-frame, which gets no favicon request, and the host page has no icon link). Playwright's headless shell does not do this, so the suite passes there. Every escape check (top navigation, fetch, XHR, WebSocket, image beacon, cookies and storage, window.open, WebRTC, postMessage spoofing) passed, and with the favicon ignored the full suite is 15 of 15. Suggested fix on the Windows side (not made here, other code is not edited): `hits.filter(u => u !== '/self-nav' && u !== '/favicon.ico')` at `app/scripts/test-plg-sandbox.mjs:110`. This only shows up on a machine that runs the suite with a headed Chrome, for instance a developer who sets PW_EXE.
+2. **Two UI suites could not run:** `test:plg-engine-ui` and `test:plg-install-ui` need Playwright's chromium headless shell, which is not installed on this Mac (`npx playwright install` would download it; not done without approval). Neither takes PW_EXE.
 
 ## Blockers
 
-None for the engine: no hash changed and every hand computation matches. One verification gap, not a product defect: `test:plg-engine-ui` needs a Playwright browser that is not installed on this Mac. It is waiting for approval to run `npx playwright install` (a download into `~/Library/Caches/ms-playwright`).
+None for the engine: no hash changed and every hand computation matches. Findings 1 and 2 are verification gaps on this machine, not product defects.
