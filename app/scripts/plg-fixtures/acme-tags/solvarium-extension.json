@@ -1,0 +1,13 @@
+{
+  "key": "acme.tags",
+  "name": "Acme tags",
+  "version": "1.0.0",
+  "apps": ["solvarium"],
+  "author": { "name": "Acme Planning" },
+  "scopes": ["project:read", "schedule:read", "schedule:propose"],
+  "commands": [
+    { "id": "tag", "name": "Propose shortening the longest critical activity", "kind": "js", "file": "tag.js", "placements": [{ "at": "palette" }] },
+    { "id": "recalc", "name": "Recalculate (dry run)", "kind": "spider-script", "file": "recalc.spd", "placements": [{ "at": "palette" }] }
+  ],
+  "windows": [{ "id": "board", "name": "Tags board", "entry": "board.html" }]
+}
