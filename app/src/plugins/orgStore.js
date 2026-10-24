@@ -6,6 +6,7 @@
 //                                         updates); org null = not connected (every method answers { status: 0 })
 //   loadPolicy({ request, org, storage }) -> { policy, killList, source: 'org' | 'device', stale?, unavailable? }
 //   devicePolicy(storage) / setDevicePolicy(p, storage) / onPolicy(fn)   the policy of this browser and its change listeners
+import { bestEffort } from '../util/safe.js';
 import { orgRequest } from '../workspace/logic/collab.js';
 import { auditOrg } from '../projects/auditLog.js';
 import { normalizePolicy } from './policy.js';
@@ -19,12 +20,12 @@ export function devicePolicy(storage) {
 }
 export function setDevicePolicy(p, storage) {
   const next = normalizePolicy(p);
-  try { ls(storage).setItem(POLICY_KEY, JSON.stringify(next)); } catch { /* blocked storage: the switch holds for this page only */ }
+  try { ls(storage).setItem(POLICY_KEY, JSON.stringify(next)); } catch (e) { bestEffort('blocked storage: the switch holds for this page only')(e); }
   emitPolicy(next);
   return next;
 }
 export const onPolicy = (fn) => { subs.add(fn); return () => subs.delete(fn); };
-export const emitPolicy = (p) => { for (const fn of [...subs]) { try { fn(p); } catch { /* a listener never breaks the others */ } } };
+export const emitPolicy = (p) => { for (const fn of [...subs]) { try { fn(p); } catch (e) { bestEffort('a listener never breaks the others')(e); } } };
 
 export function orgStore({ request = orgRequest(), org = auditOrg() } = {}) {
   const X = (tail = '') => '/api/orgs/' + encodeURIComponent(org) + '/extensions' + tail;
@@ -48,7 +49,7 @@ export function orgStore({ request = orgRequest(), org = auditOrg() } = {}) {
 // the last org policy and kill list that loaded, per organisation ('' = the kill list read without an org): used when the server does not answer
 export const CACHE_KEY = 'airl.x.policy.cache.v1';
 const cacheGet = (storage, id) => { try { return (JSON.parse(ls(storage).getItem(CACHE_KEY) || '{}') || {})[id] || null; } catch { return null; } };
-const cachePut = (storage, id, v) => { try { const all = JSON.parse(ls(storage).getItem(CACHE_KEY) || '{}') || {}; all[id] = v; ls(storage).setItem(CACHE_KEY, JSON.stringify(all)); } catch { /* blocked storage: no cache */ } };
+const cachePut = (storage, id, v) => { try { const all = JSON.parse(ls(storage).getItem(CACHE_KEY) || '{}') || {}; all[id] = v; ls(storage).setItem(CACHE_KEY, JSON.stringify(all)); } catch (e) { bestEffort('blocked storage: no cache')(e); } };
 
 /** fails closed in an organisation: no answer and nothing cached -> unavailable: true (boot.js starts nothing). Without an org the instance
  *  kill list is still read (a signed-in user with no organisation); no server (static build) = the device policy, empty kill list. */

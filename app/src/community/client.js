@@ -19,6 +19,7 @@
 // 404 NOT_FOUND, 409 CONFLICT, 413 TOO_LARGE, 429 RATE_LIMITED, else INTERNAL.
 // Without a server (static and single-file builds, the dev server) the client is offline: it reads the cached copy of the last server
 // posts (50) or the seeded community, refuses every write with OFFLINE, and keeps drafts in this browser (PRD 7.1 "cached read-only view").
+import { bestEffort } from '../util/safe.js';
 import { CHANNEL_IDS, WIRE, STATUSES } from './channels.js';
 import { filterPosts, tabCounts, packCard } from './model.js';
 import { seedPosts, seedComments, SEED_REPORTS } from './seed.js';
@@ -68,8 +69,8 @@ export function createClient({ fetch: f = (...a) => globalThis.fetch(...a), base
   let mode = 'unknown', me = null;
   const subs = new Set(), mem = {};
   const get = (k, d) => { try { const v = storage && storage.getItem(k); return v == null ? (mem[k] ?? d) : JSON.parse(v); } catch { return mem[k] ?? d; } };
-  const put = (k, v) => { mem[k] = v; try { if (storage) storage.setItem(k, JSON.stringify(v)); } catch { /* blocked storage: kept in memory for this session */ } };
-  const emit = (ev) => { for (const fn of [...subs]) { try { fn(ev); } catch { /* a window never breaks the client */ } } };
+  const put = (k, v) => { mem[k] = v; try { if (storage) storage.setItem(k, JSON.stringify(v)); } catch (e) { bestEffort('blocked storage: kept in memory for this session')(e); } };
+  const emit = (ev) => { for (const fn of [...subs]) { try { fn(ev); } catch (e) { bestEffort('a window never breaks the client')(e); } } };
 
   async function req(method, path, body) {
     let r;

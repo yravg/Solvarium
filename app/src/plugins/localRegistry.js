@@ -7,6 +7,7 @@
 //   await reg.uninstall(key) / reg.setEnabled(key, on)   -> true when something changed
 //   reg.onChange(fn) -> off()                  fn({ type: 'install' | 'update' | 'uninstall' | 'enable', key })
 // record: { key, version, manifest, files: { path: Uint8Array }, installedAt, enabled, origin? }   origin { org, company, verified } from the org store
+import { bestEffort } from '../util/safe.js';
 import { validateManifest, filesError } from './manifest.js';
 
 export function memoryBackend() {
@@ -44,14 +45,14 @@ const semverCmp = (a, b) => {
 };
 
 const defaultBackend = () => {
-  try { if (typeof indexedDB !== 'undefined' && indexedDB) return idbBackend(); } catch { /* blocked storage: memory below */ }
+  try { if (typeof indexedDB !== 'undefined' && indexedDB) return idbBackend(); } catch (e) { bestEffort('blocked storage: memory below')(e); }
   return memoryBackend();
 };
 
 export function openRegistry({ backend } = {}) {
   const be = backend || defaultBackend();
   const subs = new Set();
-  const emit = (type, key) => { for (const fn of [...subs]) { try { fn({ type, key }); } catch { /* a listener never breaks the registry */ } } };
+  const emit = (type, key) => { for (const fn of [...subs]) { try { fn({ type, key }); } catch (e) { bestEffort('a listener never breaks the registry')(e); } } };
   return {
     async install(input, { now = Date.now(), allowDowngrade = false, origin = null } = {}) {
       let pkg;
