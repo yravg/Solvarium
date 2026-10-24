@@ -1,26 +1,56 @@
 // PLG-003: start the installed extensions of this browser. Loaded lazily by the window host after the first paint, so an app with no
 // extension installed paints and calculates exactly as before (the registry stays empty, every descriptor list is the built-in one).
+// PLG-041: a record starts only when the F172 policy and the kill list allow it (plugins/policy.js refusal; the reason is kept in
+// `refused`), and it runs as effectiveManifest (engine rules / agent tools dropped when the policy switches them off). A policy change
+// (orgStore.js onPolicy) re-checks every record. The policy is loaded when the first enabled record needs it, so with no extension
+// installed nothing is asked of the server.
 //
-//   bootExtensions(app, { registry }) -> Promise<{ registry, off }>   registers every enabled record, then follows install / update /
-//                                                                     enable / uninstall of the registry until off()
+//   bootExtensions(app, { registry, policy, killList, request, org, storage }) -> Promise<{ registry, refused, off }>
+//     registers every enabled record the policy allows, then follows install / update / enable / uninstall of the registry until off();
+//     policy / killList given = used as they are, else loaded (orgStore.js loadPolicy)
 import { openRegistry } from './localRegistry.js';
 import { activate, deactivate } from './runtime.js';
+import { refusal, effectiveManifest } from './policy.js';
+import { loadPolicy, onPolicy } from './orgStore.js';
 import { runtimeFeatures, unregister } from '../workspace/registry.js';
 import { canon } from '../workspace/logic/keys.js';
 
 // hotkeys of the built-in screens and of the other extensions' windows: the first owner keeps a key, a later window gets none
 const takenOf = (app, key) => new Set((app.wsFeatures ? app.wsFeatures() : []).filter(f => f.hotkey && !(f.ext && f.ext.key === key)).map(f => canon(f.hotkey)));
 
-export async function bootExtensions(app, { registry } = {}) {
+export async function bootExtensions(app, { registry, policy, killList, request, org, storage } = {}) {
   const reg = registry || openRegistry();
+  const refused = new Map();
+  let rules = null; // { policy, killList }
+  const rulesOf = async () => {
+    if (rules) return rules;
+    const got = policy !== undefined && killList !== undefined ? {} : await loadPolicy({ request, org, storage });
+    return (rules = { policy: policy !== undefined ? policy : got.policy, killList: killList !== undefined ? killList : got.killList });
+  };
+  // the record as it may run, or null (refused: the reason is kept; disabled or missing: nothing)
+  const allowed = async (r) => {
+    if (!r || !r.enabled) return null;
+    const { policy: p, killList: k } = await rulesOf();
+    const no = refusal(r.manifest, p, { company: !!r.org, killList: k });
+    if (no) { refused.set(r.key, no); return null; }
+    refused.delete(r.key);
+    const m = effectiveManifest(r.manifest, p);
+    return m === r.manifest ? r : { ...r, manifest: m };
+  };
   // an update re-registers in place and drops only the windows that went away, so an open window that survives stays open
   const sync = async (key) => {
     const before = runtimeFeatures().filter(d => d.ext && d.ext.key === key).map(d => d.id);
-    const r = await reg.get(key), now = r && r.enabled ? activate(r, { taken: takenOf(app, key) }).map(d => d.id) : [];
+    const rec = await reg.get(key);
+    if (!rec) refused.delete(key);
+    const r = await allowed(rec), now = r ? activate(r, { taken: takenOf(app, key) }).map(d => d.id) : [];
     if (!now.length) { deactivate(key); return; }
     for (const id of before) if (!now.includes(id)) unregister(id);
   };
   const off = reg.onChange((ev) => { sync(ev.key).catch(() => { /* a broken record stays inactive; the registry still lists it */ }); });
-  for (const r of await reg.list()) { try { activate(r, { taken: takenOf(app, r.key) }); } catch { /* one broken record never blocks the others */ } }
-  return { registry: reg, off };
+  const offPolicy = onPolicy((p) => {
+    rules = { policy: p, killList: rules ? rules.killList : (killList || []) };
+    reg.list().then(rs => Promise.all(rs.map(r => sync(r.key).catch(() => {})))).catch(() => {});
+  });
+  for (const rec of await reg.list()) { try { const r = await allowed(rec); if (r) activate(r, { taken: takenOf(app, r.key) }); } catch { /* one broken record never blocks the others */ } }
+  return { registry: reg, refused, off: () => { off(); offPolicy(); } };
 }
