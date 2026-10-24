@@ -230,6 +230,8 @@ const S = {
   'ws.xlgbook.any_step': ['Every bar', 'Setiap batang'],
   'ws.xlgbook.add_xrule': ['Add link rule', 'Tambah aturan tautan'],
   'ws.xlgbook.xrule_added': ['Rule {before} -> {after} added: {n} bar links', 'Aturan {before} -> {after} ditambahkan: {n} tautan batang'],
+  'ws.xlgbook.xrule_added_one': ['Rule {before} -> {after} added: 1 bar link', 'Aturan {before} -> {after} ditambahkan: 1 tautan batang'],
+  'ws.xlgbook.xrule_set_one': ['Rule {before} -> {after} changed: 1 bar link', 'Aturan {before} -> {after} diubah: 1 tautan batang'],
   'ws.xlgbook.xrule_set': ['Rule {before} -> {after} changed: {n} bar links', 'Aturan {before} -> {after} diubah: {n} tautan batang'],
   'ws.xlgbook.xrule_removed': ['Rule {before} -> {after} removed with its links', 'Aturan {before} -> {after} dihapus beserta tautannya'],
   'ws.xlgbook.xrule_err_same': ['Pick two different vessels.', 'Pilih dua kapal yang berbeda.'],
