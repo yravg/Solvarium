@@ -116,8 +116,8 @@ export default function ValidationTab({ v, ctx }) {
                 </div>
               ) : null}
               {/* AUD2-C10: the strict DCMA 14 first, the Solvarium extras (not DCMA, not scored) in their own group */}
-              {[null, 'dcma', 'extras'].map(g => [g, v.vDcmaRows.filter(r => (r.group || null) === g)]).filter(([, rs]) => rs.length).map(([g, rs]) => [
-                g ? <div key={'g-' + g} style={{ ...secLbl, padding: '8px 0 2px' }} data-testid={'dcma-group-' + g}>{tr('validation.group_' + g)}</div> : null,
+              {[null, 'dcma', 'extras', 'ext'].map(g => [g, v.vDcmaRows.filter(r => (r.group || null) === g)]).filter(([, rs]) => rs.length).map(([g, rs]) => [
+                g ? <div key={'g-' + g} style={{ ...secLbl, padding: '8px 0 2px' }} data-testid={'dcma-group-' + g}>{g === 'ext' ? tr('ws.plgr.group_ext') : tr('validation.group_' + g)}</div> : null,
                 ...rs.map(r => (
                 <DcmaDrill key={r.key} row={r} open={v.vDcmaOpen === r.key} onToggle={v.onDcmaToggle || (() => {})} onAct={v.onDcmaAct || (() => {})}>
                   <StatusBadge status={r.mark.toLowerCase()} />
