@@ -7,18 +7,18 @@ Branch `verify/mac-arm64`, worktree `~/wt-mac-verify`. This file is rewritten af
 
 | Item | Value |
 |---|---|
-| Date | 2026-10-24 |
-| origin/main SHA | `6c22a631de52f0a9a68e1458e0789627c07add7c` (baseline round: `6d26018d43c18cb2861e77a0141d058b8403d57f`) |
+| Date | 2026-10-25 |
+| origin/main SHA | `193ee7fc4c30a2120543f614315733710686f0bd` (baseline round: `6d26018d43c18cb2861e77a0141d058b8403d57f`) |
 | OS / CPU | macOS 27.0 (build 26A428), arm64 |
 | Node | v24.20.0 |
 | Install | `npm ci` in `app/` (install scripts of esbuild, fsevents, tesseract.js not approved, not needed by these suites) |
-| Round | 5 (adds PLG-010..013, 020..022, 024, 040..042 on main; baseline round 1 unchanged) |
+| Round | 6 (adds COM-002, COM-004, COM-006 on main: community channels, composer, installable posts, listing discussion, migration 024; baseline round 1 unchanged) |
 
 All suites run from `app/` with `NFR_BUDGETS=off` set in the environment (the instruction named it for `test:nfr-gates`; it was applied to every suite of the run).
 
-## Suite results (round 1 baseline, rounds 2 to 5 equal)
+## Suite results (round 1 baseline, rounds 2 to 6 equal)
 
-| Suite | Result line (round 1) | Exit | Rounds 2 to 5 |
+| Suite | Result line (round 1) | Exit | Rounds 2 to 6 |
 |---|---|---|---|
 | test:engine | All checks passed (j30 memetic optimum 43 = proven optimum; j12051_2 stored order replays at 227 d, audit clean) | 0 | pass, same |
 | test:cpm-float-calendars | 41 passed, 0 failed | 0 | pass, same |
@@ -32,7 +32,7 @@ All suites run from `app/` with `NFR_BUDGETS=off` set in the environment (the in
 
 ## Hash table (baseline vs now)
 
-Hashes from `test:determinism-x`, compared with `app/determinism.golden.json`. "Now" is round 5 (rebased on 25 more commits: PLG-010..013, 020..024, 040..042, on top of the earlier cards); a diff against `.checkpoints/baseline-hashes.txt` is empty, so every engine hash is unchanged with no extension installed.
+Hashes from `test:determinism-x`, compared with `app/determinism.golden.json`. "Now" is round 6 (8 more commits: COM-002, COM-004, COM-006, on top of the earlier cards); a diff against `.checkpoints/baseline-hashes.txt` is empty, so every engine hash is unchanged with no extension installed.
 
 | Hash | Baseline (round 1) | Now | Changed |
 |---|---|---|---|
@@ -49,7 +49,7 @@ The same hashes held under the TZ and LANG variants the suite checks (Pacific/Au
 
 ## Hand computation
 
-`app/scripts/test-mac-handcalc.mjs` (36 checks, all passed). Network 1 (COM-003 sandbox CPM): one network of 7 activities: FS+2, SS+1 and FF+1 links, FS+1 into a merge, two calendars (W Mon-Fri, S 7 days; lags count working days of the predecessor's calendar), one resource R of capacity 1 demanded by B and D. The numbers below were worked out on paper from the engine's documented rules before the script was first run. Day 0 is a Monday, F / LF are exclusive end days, TF is in working days of the activity's own calendar.
+`app/scripts/test-mac-handcalc.mjs` (36 checks, all passed again in round 6; COM-002/004/006 are community UI and server cards, no engine rule, so no new network). Network 1 (COM-003 sandbox CPM): one network of 7 activities: FS+2, SS+1 and FF+1 links, FS+1 into a merge, two calendars (W Mon-Fri, S 7 days; lags count working days of the predecessor's calendar), one resource R of capacity 1 demanded by B and D. The numbers below were worked out on paper from the engine's documented rules before the script was first run. Day 0 is a Monday, F / LF are exclusive end days, TF is in working days of the activity's own calendar.
 
 | Activity | Calendar | Dur | Links | Hand ES / EF / LS / LF / TF | Engine | Match |
 |---|---|---|---|---|---|---|
@@ -84,9 +84,12 @@ Both plans have no resource overload; the same rule and seed give the same outpu
 | test:plg-manifest | 86 passed, 0 failed | PLG-001 | 0 |
 | test:plg-runtime | 45 passed, 0 failed (43 in rounds 2 to 4, two checks added by a later card) | PLG-002/003 | 0 |
 | test:plg-schema | 487 passed, 0 failed | PLG-002/003 | 0 |
-| test:server-community | all 162 passed | COM-001, COM-007 | 0 |
+| test:server-community | all 171 passed (162 up to round 5; checks added by COM-002/004/006) | COM-001, COM-002, COM-004, COM-006, COM-007 | 0 |
 | test:community-repro | all 41 passed | COM-003 | 0 |
 | test:community-status | all 17 passed | COM-005 | 0 |
+| test:community-model | 174 passed, 0 failed (new in round 6) | COM-002, COM-004, COM-006 | 0 |
+| test:uia | 386 passed, 0 failed (changed test file on main, rerun in round 6) | COM-002/004/006 | 0 |
+| test:community-ui | NOT RUN: `import { chromium } from 'playwright'` and `chromium.launch()` with no PW_EXE option; same missing browser as the other UI suites | COM-002/004/006 | n/a |
 | test:plg-engine | OK: 73 pass, 0 fail | PLG-030..033 | 0 |
 | test:plg-engine-app | OK: 64 pass, 0 fail | PLG-031/033 | 0 |
 | test:plg-engine-ui | NOT RUN: Playwright cannot launch here (the chromium headless shell build 1243 is not installed on this Mac: `npx playwright install` needed; nothing downloaded without approval) | PLG-031/033 | n/a |
@@ -101,7 +104,7 @@ Both plans have no resource overload; the same rule and seed give the same outpu
 | test:plg-commands | ok 45 pass, 0 fail | PLG-011 | 0 |
 | test:plg-packs | ok 28 pass, 0 fail | PLG-012 | 0 |
 | test:plg-install | ok 31 pass, 0 fail | PLG-013 | 0 |
-| test:plg-sandbox | as shipped: 14 pass, 1 FAIL ("the server saw no request from the frame: /favicon.ico"). Run with system Google Chrome 155.0.8059.85 through the suite's own PW_EXE option. With only `/favicon.ico` ignored (a scratchpad copy, repo untouched): 15 pass, 0 fail; the server saw exactly `/favicon.ico` and `/self-nav` (the self-navigation the suite expects). See Findings. | PLG-020 | 1 as shipped |
+| test:plg-sandbox | (round 6 rerun: unchanged, 14 pass, 1 FAIL) as shipped: 14 pass, 1 FAIL ("the server saw no request from the frame: /favicon.ico"). Run with system Google Chrome 155.0.8059.85 through the suite's own PW_EXE option. With only `/favicon.ico` ignored (a scratchpad copy, repo untouched): 15 pass, 0 fail; the server saw exactly `/favicon.ico` and `/self-nav` (the self-navigation the suite expects). See Findings. | PLG-020 | 1 as shipped |
 | test:plg-install-ui | NOT RUN: needs Playwright's browser (same gap as test:plg-engine-ui) and has no PW_EXE option | PLG-013 | n/a |
 
 Not yet on main: test:mcp. `test:server-pg` changed on main (COM-001) and was not in the requested list, so it was not run.
@@ -109,7 +112,7 @@ Not yet on main: test:mcp. `test:server-pg` changed on main (COM-001) and was no
 ## Findings
 
 1. **test:plg-sandbox fails on this Mac as shipped, for a harness reason, not a sandbox leak.** The suite asserts that the local server receives no request except `/self-nav`. On Chrome stable the browser also asks for `/favicon.ico` of the top-level host page (the extension frame is a sub-frame, which gets no favicon request, and the host page has no icon link). Playwright's headless shell does not do this, so the suite passes there. Every escape check (top navigation, fetch, XHR, WebSocket, image beacon, cookies and storage, window.open, WebRTC, postMessage spoofing) passed, and with the favicon ignored the full suite is 15 of 15. Suggested fix on the Windows side (not made here, other code is not edited): `hits.filter(u => u !== '/self-nav' && u !== '/favicon.ico')` at `app/scripts/test-plg-sandbox.mjs:110`. This only shows up on a machine that runs the suite with a headed Chrome, for instance a developer who sets PW_EXE.
-2. **Two UI suites could not run:** `test:plg-engine-ui` and `test:plg-install-ui` need Playwright's chromium headless shell, which is not installed on this Mac (`npx playwright install` would download it; not done without approval). Neither takes PW_EXE.
+2. **Three UI suites could not run:** `test:plg-engine-ui`, `test:plg-install-ui` and (round 6) `test:community-ui` need Playwright's chromium headless shell, which is not installed on this Mac (`npx playwright install` would download it; not done without approval). Neither takes PW_EXE.
 
 ## Blockers
 
