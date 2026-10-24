@@ -104,3 +104,18 @@ export function maybeAnswered(posts, title, n = 3) {
 export const threadForListing = (posts, key) => (posts || []).find(p => p.listing === key && !p.hidden) || null;
 /** Open in my sandbox: the hash the reader's sandbox computed against the poster's. */
 export const sandboxResult = (pack, opened) => ({ same: !!(pack && opened && pack.hash && pack.hash === opened.hash), hash: pack && pack.hash, theirs: opened && opened.hash });
+
+// ---------- repro packs (community/repro.js format) on screen ----------
+const days = (v) => String(Math.round((+v || 0) * 10) / 10) + ' d';
+/** The first rows of a pack as they leave the computer: id, name (when not the id), duration, first link. */
+export const packLines = (pack, n = 4) => ((pack && pack.project && pack.project.activities) || []).slice(0, n).map(a => {
+  const p = (a.preds || [])[0];
+  return [a.id, a.name && a.name !== a.id ? a.name : '', days(a.dur), p ? (p.type || 'FS') + ' ' + p.id + (p.lag ? ' ' + (p.lag > 0 ? '+' : '') + p.lag + ' d' : '') : ''].filter(Boolean).join('  ');
+});
+/** The repro pack card of a post: counts, engine, profile, stamp, data date, result hash, first rows; `full` = the pack Open in my sandbox solves. */
+export function packCard(pack) {
+  if (!pack) return null;
+  const c = pack.counts || {};
+  return { activities: c.activities || 0, links: c.links || 0, calendars: c.calendars || 0, profile: pack.profile || 'day', engine: pack.engine || 'js', dataDate: pack.dataDate || null,
+    stamp: pack.stamp || '', scope: pack.scope || 'whole', hash: pack.resultHash || null, options: { names: !pack.options || pack.options.anonymise !== false }, lines: packLines(pack), full: pack };
+}

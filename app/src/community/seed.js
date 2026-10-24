@@ -7,7 +7,6 @@ const P = {
   dz: { id: 'u-dz', name: 'D. Zulkifli', role: 'planner' }, jd: { id: 'u-jd', name: 'J. Davies', role: 'planner' }, ps: { id: 'u-ps', name: 'P. Sari', role: 'planner' },
 };
 /** The seeded reader: R. Dewi, the poster of the first question (so a walk can mark an answer). */
-export const SEED_ME = { id: P.rd.id, name: P.rd.name, staff: false, admin: false };
 
 const FNLT_PACK = { activities: 42, links: 61, calendars: 2, profile: 'spider', engine: 'wasm', dataDate: '2026-10-20 08:00', hash: 'c41f 9a02 77be', scope: 'path',
   stamp: 'spider · minute CPM', lines: ['A31  Activity 31  TF -4.0 d', 'A33  Activity 33  TF -4.0 d', 'A35  Activity 35  TF -4.0 d', 'M40  Milestone 40  FNLT 14 Mar'],

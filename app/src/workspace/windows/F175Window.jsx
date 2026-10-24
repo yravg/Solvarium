@@ -4,21 +4,22 @@
 // an extension or a layout shows what it includes and its scopes, and installs after the consent box (community/install.js). Opened with
 // { id }, or { listing: key } from a store listing's Discussion tab (the thread whose post names the listing).
 import React from 'react';
-import { useT, useCommunity, errText, Icon, Avatar, StatusChip, ModeBanner, packOf } from './CommunityKit.jsx';
+import { useT, useCommunity, errText, Icon, Avatar, StatusChip, ModeBanner } from './CommunityKit.jsx';
 import { PACK_ICON, ck } from '../../community/channels.js';
 import { relAge, statusOf, canAnswer, threadOf, relatedOf, threadForListing, encodeState, sandboxResult } from '../../community/model.js';
-import { attachmentSummary, installAttachment, openSandbox } from '../../community/install.js';
+import { readAttachment, attachmentSummary, installAttachment, openSandbox } from '../../community/install.js';
 import { scopeText } from '../../plugins/schema.js';
 import { getLocale } from '../../i18n/index.js';
 
 function InstallCard({ api, t, att }) {
-  const s = attachmentSummary(att);
+  const pkg = React.useMemo(() => readAttachment(att), [att]), s = attachmentSummary(att, pkg); // the card shows what installAttachment(pkg) installs
   const [ok, setOk] = React.useState(false), [state, setState] = React.useState('idle'), [msg, setMsg] = React.useState('');
   if (!s) return null;
+  if (s.errors) return <section className="cm-install" data-testid="cm-install"><p className="cm-err" role="alert">{t('inst_failed', { msg: s.errors.join('; ') })}</p></section>;
   const go = async () => {
     setState('busy');
     try {
-      const r = await installAttachment(api.app, att);
+      const r = await installAttachment(api.app, att, {}, pkg);
       if (r && r.ok) { setState('done'); api.toast(t('inst_done')); } else { setState('idle'); setMsg(t('inst_failed', { msg: ((r && r.errors) || []).join('; ') })); }
     } catch (e) { setState('idle'); setMsg(t('inst_failed', { msg: String((e && e.message) || e) })); }
   };
@@ -67,18 +68,16 @@ export default function F175Window({ api, props }) {
   const { client, mode, me, rev } = useCommunity();
   const [id, setId] = React.useState((props && props.id) || null);
   const [view, setView] = React.useState(null), [all, setAll] = React.useState([]), [err, setErr] = React.useState(null), [none, setNone] = React.useState(false);
-  const [text, setText] = React.useState(''), [parent, setParent] = React.useState(null), [attach, setAttach] = React.useState(false), [sandbox, setSandbox] = React.useState(null);
+  const [text, setText] = React.useState(''), [parent, setParent] = React.useState(null), [sandbox, setSandbox] = React.useState(null);
   const box = React.useRef(null);
   const listing = props && props.listing;
 
   React.useEffect(() => { if (props && props.id) setId(props.id); }, [props && props.id]);
   React.useEffect(() => {
     let live = true;
-    client.all().then(ps => {
-      if (!live) return;
-      setAll(ps);
-      if (listing && !(props && props.id)) { const th = threadForListing(ps, listing); setNone(!th); setId(th ? th.id : null); }
-    }, () => {});
+    client.all().then(ps => { if (live) setAll(ps); }, () => {});
+    // the thread of a store listing: the server filters by the listing key (the first page of all posts may not hold it)
+    if (listing && !(props && props.id)) client.list({ listing }).then(d => { if (!live) return; const th = threadForListing(d.posts, listing); setNone(!th); setId(th ? th.id : null); }, () => {});
     return () => { live = false; };
   }, [client, listing, rev, mode]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => {
@@ -116,11 +115,12 @@ export default function F175Window({ api, props }) {
     const why = globalThis.prompt ? globalThis.prompt(t('report_prompt')) : null;
     if (why && why.trim()) client.report(post.id, why.trim().slice(0, 500)).then(() => api.toast(t('reported')), fail);
   };
-  const sandboxGo = async () => { const r = await openSandbox(api.app, pack); setSandbox(r ? sandboxResult(pack, r) : { off: true }); };
+  const sandboxGo = async () => {
+    try { const r = await openSandbox(api.app, pack); setSandbox(r ? sandboxResult(pack, r) : { off: true }); } catch (e) { setSandbox(null); api.toast(String((e && e.message) || e)); }
+  };
   const send = () => {
     if (!text.trim()) { api.toast(t('reply_empty')); return; }
-    const repro = attach ? packOf(api, 'path', { names: true, cal: true }) : null;
-    client.reply(post.id, { body: text.trim(), parentId: parent ? parent.id : null, repro }).then(() => { setText(''); setParent(null); setAttach(false); api.toast(t('reply_posted')); }, fail);
+    client.reply(post.id, { body: text.trim(), parentId: parent ? parent.id : null }).then(() => { setText(''); setParent(null); api.toast(t('reply_posted')); }, fail);
   };
   const helpful = (c) => client.react(post.id, { kind: 'helpful', on: !c.mineHelpful, commentId: c.id }).catch(fail);
   const startReply = (c) => { setParent(c); if (box.current) box.current.focus(); };
@@ -142,7 +142,7 @@ export default function F175Window({ api, props }) {
             <StatusChip status={status} t={t} testid="cm-status" />
             {post.card ? <span className="cm-chip card">{post.card}</span> : null}
             {post.locked ? <span className="cm-chip">{t('locked')}</span> : null}
-            <span className="cm-muted">{t('posted', { age: relAge(post.createdAt, Date.now(), units), n: post.views || 0 })}</span>
+            <span className="cm-muted">{post.views != null ? t('posted', { age: relAge(post.createdAt, Date.now(), units), n: post.views }) : t('age_ago', { age: relAge(post.createdAt, Date.now(), units) })}</span>
           </div>
           <h1 data-testid="cm-post-title">{post.title}</h1>
           <div className="cm-row"><Avatar person={post.author} /><b>{post.author.name}</b><span className="cm-muted">{post.author.staff ? t('role_staff') : t('role_planner')}</span></div>
@@ -184,7 +184,6 @@ export default function F175Window({ api, props }) {
               {parent ? <div className="cm-row"><span className="cm-chip">{t('replying_to', { name: parent.author.name })}</span><button type="button" className="cm-link" onClick={() => setParent(null)}>{t('cancel')}</button></div> : null}
               <textarea id="cm-reply-text" ref={box} value={text} placeholder={t('reply_ph')} onChange={e => setText(e.target.value)} data-testid="cm-reply-text" />
               <div className="cm-row">
-                <button type="button" className="cm-btn" aria-pressed={attach} onClick={() => setAttach(a => !a)} disabled={!api.project()} data-testid="cm-attach"><Icon d={PACK_ICON} />{attach ? t('pack_attached') : t('attach_pack')}</button>
                 <span className="cm-grow" />
                 <button type="button" className="cm-btn primary" onClick={send} data-testid="cm-send">{t('post_reply')}</button>
               </div>
@@ -198,7 +197,7 @@ export default function F175Window({ api, props }) {
             <dl>
               <dt>{t('k_channel')}</dt><dd>{t('ch_' + ck(post.channel))}</dd>
               <dt>{t('k_answer')}</dt><dd data-testid="cm-answer-by">{answer ? t('answer_by', { name: answer.author.name }) : t('answer_none')}</dd>
-              <dt>{t('k_followers')}</dt><dd>{post.followers || 0}</dd>
+              {post.followers != null ? <><dt>{t('k_followers')}</dt><dd>{post.followers}</dd></> : null}
             </dl>
             <p className="cm-muted">{t('status_note')}</p>
             {me && (me.staff || me.admin) ? (

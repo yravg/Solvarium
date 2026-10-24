@@ -1,31 +1,68 @@
-// COM-002: the Community client of the screens F174-F177 on the REST contract of server/community.mjs (PRD 7.1, track com-server):
+// COM-002: the Community client of the screens F174-F177 on the REST contract of server/community.mjs (communityRoutes, PRD 7.1):
 //
-//   GET  /api/community/me                      -> { user: { id, name, staff, admin } }   401 = signed out; no JSON = no community service here
-//   GET  /api/community/channels                -> { channels: [{ id, unread, following }] }
-//   GET  /api/community/posts?channel=&status=&q= -> { posts, counts }                    counts per status tab (model.js TABS)
-//   GET  /api/community/posts/:id               -> { post, comments }
-//   POST /api/community/posts                   { channel, type, title, body, visibility, repro?, attachment?, listing?, context? } -> { post }
-//                                               listing = a store listing key: that post is the listing's Discussion tab (COM-006)
-//   POST /api/community/posts/:id/comments      { body, parentId?, repro? } -> { comment }
-//   POST /api/community/posts/:id/reactions     { kind: 'same' | 'helpful', on, commentId? } -> { count, mine }
-//   PUT  /api/community/subscriptions           { target: 'channel:<id>' | 'post:<id>', on } -> { on, followers }
-//   POST /api/community/posts/:id/answer        { commentId } -> { post }                  the poster only
-//   POST /api/community/posts/:id/moderate      { action: hide | unhide | lock | unlock | move | merge | status, channel?, into?, status? } -> { post }
-//   GET  /api/community/reports                 -> { reports: [{ postId, reason, by, at }] }   moderators
-//   POST /api/community/posts/:id/report        { reason } -> { ok }
+//   GET  /api/community/me                      -> { user: { id, name, staff, orgs } }      401 = signed out; no JSON = no community service here
+//   GET  /api/community/channels                -> { groups: [{ channels: [{ id, following }] }], staff }
+//   GET  /api/community/posts?channel=&status=&q=&listing=&limit= -> { posts, counts }   counts per status (display names) + all
+//   GET  /api/community/posts/:id               -> { post (body, reproPack, attachment), comments, mine: { reactions, following } }
+//   POST /api/community/posts                   { channel, type, title, body (HTML), repro?, org?, listing?, attachment? } -> post
+//   POST /api/community/posts/:id/comments      { body, parentId? } -> comment
+//   POST /api/community/posts/:id/react         { kind: 'same' | 'helpful', on, commentId? } -> { reactions, mine }
+//   POST /api/community/posts/:id/accept        { commentId } -> post                       the poster or a moderator
+//   PUT  /api/community/posts/:id/status        { status } -> post                          staff (a company post: its owners)
+//   POST /api/community/posts/:id/mod           { action: hide | unhide | lock | unlock | move | merge, channel?, into?, reason? } -> post
+//   POST | DELETE /api/community/subscriptions  { target: 'channel:<id>' | 'post:<id>' }
+//   GET  /api/community/mod/reports             -> { reports }                              moderators
+//   POST /api/community/reports                 { postId, reason }
 //
-// Errors: { error } with 400 VALIDATION, 401 SIGNED_OUT, 403 FORBIDDEN, 404 NOT_FOUND, 409 CONFLICT, 429 RATE_LIMITED, else INTERNAL.
+// The screens keep their own shape (channel ids of channels.js, status slugs, string ids, plain-text bodies); `postIn` / `commentIn` below
+// are the one adapter from the server's outPost / outComment. Errors: { error } with 400 VALIDATION, 401 SIGNED_OUT, 403 FORBIDDEN,
+// 404 NOT_FOUND, 409 CONFLICT, 413 TOO_LARGE, 429 RATE_LIMITED, else INTERNAL.
 // Without a server (static and single-file builds, the dev server) the client is offline: it reads the cached copy of the last server
 // posts (50) or the seeded community, refuses every write with OFFLINE, and keeps drafts in this browser (PRD 7.1 "cached read-only view").
-import { CHANNEL_IDS } from './channels.js';
-import { filterPosts, tabCounts } from './model.js';
+import { CHANNEL_IDS, WIRE, STATUSES } from './channels.js';
+import { filterPosts, tabCounts, packCard } from './model.js';
 import { seedPosts, seedComments, SEED_REPORTS } from './seed.js';
 
 export const OFFLINE = 'OFFLINE';
-const CODE = { 400: 'VALIDATION', 401: 'SIGNED_OUT', 403: 'FORBIDDEN', 404: 'NOT_FOUND', 409: 'CONFLICT', 429: 'RATE_LIMITED' };
-const CACHE = 'solvarium.community.cache.v1', DRAFTS = 'solvarium.community.drafts.v1', CACHE_N = 50;
+const CODE = { 400: 'VALIDATION', 401: 'SIGNED_OUT', 403: 'FORBIDDEN', 404: 'NOT_FOUND', 409: 'CONFLICT', 413: 'TOO_LARGE', 429: 'RATE_LIMITED' };
+const CACHE = 'solvarium.community.cache.v2', DRAFTS = 'solvarium.community.drafts.v1', CACHE_N = 50;
 export class CommunityError extends Error { constructor(code, message) { super(message); this.code = code; } }
 const isJson = (r) => /json/i.test((r.headers && r.headers.get && r.headers.get('content-type')) || '');
+
+// ---------- the adapter: server shape <-> screen shape ----------
+const CH_IN = Object.fromEntries(Object.entries(WIRE).map(([a, w]) => [w, a]));
+export const chOut = (id) => WIRE[id] || id;
+export const chIn = (id) => CH_IN[id] || id;
+const ST_OUT = Object.fromEntries(STATUSES.map(s => [s, s[0].toUpperCase() + s.slice(1).replace(/_/g, ' ')])); // ready_to_test -> 'Ready to test'
+const ST_IN = Object.fromEntries(Object.entries(ST_OUT).map(([s, d]) => [d, s]));
+const TYPE_IN = { howto: 'question' }; // the screens show "How do I" as a question
+const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+/** The server's sanitised HTML as plain text (paragraphs and line breaks kept): the screens render text, never HTML. */
+export const htmlText = (html) => String(html == null ? '' : html)
+  .replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|li|h3|h4|blockquote|pre)>/gi, '\n\n').replace(/<li>/gi, '- ').replace(/<[^>]*>/g, '')
+  .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => (e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : ENT[e.toLowerCase()] ?? m))
+  .replace(/\n{3,}/g, '\n\n').trim();
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+/** Plain text from a textarea as the HTML the server keeps: a paragraph per blank line, <br> per line. */
+export const textHtml = (text) => String(text || '').trim().split(/\n\s*\n/).map(p => '<p>' + esc(p.trim()).replace(/\n/g, '<br>') + '</p>').join('');
+const sid = (v) => (v == null ? null : String(v));
+const mineOf = (mine, kind, commentId) => !!(mine && (mine.reactions || []).some(r => r.kind === kind && sid(r.commentId) === sid(commentId)));
+export function postIn(p, mine = null) {
+  const re = p.reactions || {};
+  return {
+    id: String(p.id), channel: chIn(p.channel), type: TYPE_IN[p.type] || p.type, title: p.title, body: p.body != null ? htmlText(p.body) : (p.excerpt || ''),
+    status: ST_IN[p.status] || null, author: { id: p.authorId, name: p.author }, participants: [], createdAt: p.createdAt, activityAt: p.updatedAt || p.createdAt,
+    replies: p.replies || 0, staffReplied: !!p.staffReplied, same: re.same || 0, mineSame: mineOf(mine, 'same', null), following: !!(mine && mine.following), followers: null,
+    answerId: sid(p.accepted), locked: !!p.locked, hidden: !!p.hidden, mergedInto: sid(p.mergedInto), card: p.card || null, company: p.company || null, listing: p.listing || null,
+    attachment: p.attachment || null, org: p.org ?? null,
+    repro: p.reproPack ? packCard(p.reproPack) : p.repro ? { activities: p.repro.activities, profile: p.repro.profile, stamp: p.repro.stamp, hash: p.repro.resultHash } : null,
+  };
+}
+export const commentIn = (c, mine = null) => ({
+  id: String(c.id), postId: String(c.postId), parentId: sid(c.parentId), author: { id: c.authorId, name: c.author, staff: !!c.staff }, body: htmlText(c.body), createdAt: c.createdAt,
+  helpful: (c.reactions && c.reactions.helpful) || 0, mineHelpful: mineOf(mine, 'helpful', c.id), staff: !!c.staff, system: !!c.system, hidden: !!c.hidden, diff: null,
+});
+const num = (v) => (v == null || v === '' ? undefined : Number(v));
 
 export function createClient({ fetch: f = (...a) => globalThis.fetch(...a), base = '/api/community', storage = globalThis.localStorage, now = () => Date.now() } = {}) {
   let mode = 'unknown', me = null;
@@ -49,12 +86,14 @@ export function createClient({ fetch: f = (...a) => globalThis.fetch(...a), base
     emit(ev);
     return j;
   };
+  const P = (id) => '/posts/' + encodeURIComponent(id);
 
-  // ---------- the offline copy ----------
+  // ---------- the offline copy (no attachment bytes and no full packs: those need the server) ----------
   const cache = () => get(CACHE, null);
+  const slim = (p) => ({ ...p, attachment: p.attachment ? { kind: p.attachment.kind, name: p.attachment.name } : null, repro: p.repro ? { ...p.repro, full: null } : null });
   const remember = (posts, comments) => {
     const c = cache() || { posts: [], comments: {} }, byId = new Map(c.posts.map(p => [p.id, p]));
-    for (const p of posts || []) byId.set(p.id, p);
+    for (const p of posts || []) byId.set(p.id, slim(p));
     const keep = [...byId.values()].sort((a, b) => Date.parse(b.activityAt || b.createdAt) - Date.parse(a.activityAt || a.createdAt)).slice(0, CACHE_N);
     const ids = new Set(keep.map(p => p.id)), cm = Object.fromEntries(Object.entries({ ...c.comments, ...(comments || {}) }).filter(([k]) => ids.has(k)));
     put(CACHE, { posts: keep, comments: cm, at: now() });
@@ -64,7 +103,7 @@ export function createClient({ fetch: f = (...a) => globalThis.fetch(...a), base
 
   const api = {
     async connect() {
-      try { const j = await req('GET', '/me'); me = j.user || null; mode = 'server'; }
+      try { const j = await req('GET', '/me'); me = j.user ? { ...j.user, admin: !!j.user.staff } : null; mode = 'server'; }
       catch (e) { me = null; mode = e.code === 'SIGNED_OUT' ? 'signedout' : 'offline'; }
       emit({ type: 'mode' });
       return mode;
@@ -73,35 +112,62 @@ export function createClient({ fetch: f = (...a) => globalThis.fetch(...a), base
     me: () => me,
     onChange(fn) { subs.add(fn); return () => subs.delete(fn); },
     async channels() {
-      if (mode === 'server') return (await req('GET', '/channels')).channels || [];
+      if (mode === 'server') return ((await req('GET', '/channels')).groups || []).flatMap(g => g.channels.map(c => ({ id: chIn(c.id), unread: 0, following: !!c.following })));
       return CHANNEL_IDS.map(id => ({ id, unread: 0, following: false }));
     },
-    async list({ ch = 'all', tab = 'all', q = '' } = {}) {
+    async list({ ch = 'all', tab = 'all', q = '', listing = '' } = {}) {
       if (mode === 'server') {
-        const u = new URLSearchParams(); if (ch !== 'all') u.set('channel', ch); if (tab !== 'all') u.set('status', tab); if (q) u.set('q', q);
-        const j = await req('GET', '/posts' + (u.toString() ? '?' + u : ''));
-        remember(j.posts);
-        return { posts: j.posts || [], counts: j.counts || tabCounts(j.posts, { ch, q }), offline: false };
+        const u = new URLSearchParams({ limit: '50' });
+        if (ch !== 'all') u.set('channel', chOut(ch));
+        if (tab !== 'all' && ST_OUT[tab]) u.set('status', ST_OUT[tab]);
+        if (q) u.set('q', q);
+        if (listing) u.set('listing', listing);
+        const j = await req('GET', '/posts?' + u), posts = (j.posts || []).map(p => postIn(p)), counts = { all: (j.counts && j.counts.all) || 0 };
+        for (const s of STATUSES) counts[s] = (j.counts && j.counts[ST_OUT[s]]) || 0;
+        remember(posts);
+        return { posts, counts, offline: false };
       }
-      const all = offPosts();
+      const all = offPosts().filter(p => !listing || p.listing === listing);
       return { posts: filterPosts(all, { ch, tab, q }), counts: tabCounts(all, { ch, q }), offline: true };
     },
     async all() { return mode === 'server' ? (await api.list({})).posts : offPosts().filter(p => !p.hidden); },
     async get(id) {
-      if (mode === 'server') { const j = await req('GET', '/posts/' + encodeURIComponent(id)); remember([j.post], { [id]: j.comments || [] }); return { post: j.post, comments: j.comments || [] }; }
+      if (mode === 'server') {
+        const j = await req('GET', P(id)), post = postIn(j.post, j.mine), comments = (j.comments || []).map(c => commentIn(c, j.mine));
+        remember([post], { [post.id]: comments });
+        return { post, comments };
+      }
       const post = offPosts().find(p => p.id === id);
       if (!post) throw new CommunityError('NOT_FOUND', 'post ' + id);
       return { post, comments: offComments(id) };
     },
-    post: (draft) => write('POST', '/posts', draft, { type: 'post' }),
-    reply: (id, { body, parentId = null, repro = null }) => write('POST', '/posts/' + encodeURIComponent(id) + '/comments', { body, parentId, repro }, { type: 'reply', id }),
-    react: (id, { kind, on, commentId = null }) => write('POST', '/posts/' + encodeURIComponent(id) + '/reactions', { kind, on: !!on, commentId }, { type: 'react', id }),
-    follow: (target, on) => write('PUT', '/subscriptions', { target, on: !!on }, { type: 'follow', target }),
-    answer: (id, commentId) => write('POST', '/posts/' + encodeURIComponent(id) + '/answer', { commentId }, { type: 'answer', id }),
-    moderate: (id, action, args = {}) => write('POST', '/posts/' + encodeURIComponent(id) + '/moderate', { ...args, action }, { type: 'moderate', id }),
-    report: (id, reason) => write('POST', '/posts/' + encodeURIComponent(id) + '/report', { reason }, { type: 'report', id }),
+    /** d: { channel, type, title, body (text), visibility, repro (repro.js pack), footer (the calc stamp line), card, listing, attachment } */
+    async post(d) {
+      const org = d.visibility === 'company' && me && me.orgs && me.orgs[0] ? me.orgs[0].id : undefined;
+      const body = { channel: chOut(d.channel), type: d.type, title: d.title, body: textHtml(d.body) + (d.footer ? '<p><code>' + esc(String(d.footer)) + '</code></p>' : ''),
+        repro: d.repro || undefined, org, card: d.card || undefined, listing: d.listing || undefined, attachment: d.attachment || undefined };
+      return { post: postIn(await write('POST', '/posts', body, { type: 'post' })) };
+    },
+    reply: async (id, { body, parentId = null }) => ({ comment: commentIn(await write('POST', P(id) + '/comments', { body: textHtml(body), parentId: num(parentId) }, { type: 'reply', id })) }),
+    async react(id, { kind, on, commentId = null }) {
+      const r = await write('POST', P(id) + '/react', { kind, on: !!on, commentId: num(commentId) }, { type: 'react', id });
+      return { count: (r.reactions && r.reactions[kind]) || 0, mine: !!r.mine };
+    },
+    async follow(target, on) {
+      const [k, v] = String(target).split(':'), t = k + ':' + (k === 'channel' ? chOut(v) : v);
+      await write(on ? 'POST' : 'DELETE', '/subscriptions?target=' + encodeURIComponent(t), { target: t }, { type: 'follow', target });
+      return { on: !!on };
+    },
+    answer: async (id, commentId) => ({ post: postIn(await write('POST', P(id) + '/accept', { commentId: num(commentId) ?? null }, { type: 'answer', id })) }),
+    async moderate(id, action, args = {}) {
+      const r = action === 'status'
+        ? await write('PUT', P(id) + '/status', { status: (args.status && ST_OUT[args.status]) || '', note: args.note }, { type: 'moderate', id })
+        : await write('POST', P(id) + '/mod', { action, channel: args.channel ? chOut(args.channel) : undefined, into: num(args.into), reason: args.reason }, { type: 'moderate', id });
+      return { post: postIn(r) };
+    },
+    report: (id, reason) => write('POST', '/reports', { postId: num(id), reason }, { type: 'report', id }),
     async reports() {
-      if (mode === 'server') return (await req('GET', '/reports')).reports || [];
+      if (mode === 'server') return ((await req('GET', '/mod/reports')).reports || []).map(r => ({ id: r.id, postId: String(r.postId), reason: r.reason, by: r.by, at: r.at }));
       return SEED_REPORTS.map(r => ({ postId: r.postId, reason: r.reason, by: r.by, at: new Date(now() - r.minutes * 60000).toISOString() }));
     },
     // drafts stay in this browser in every mode (a draft is never sent until Post)
