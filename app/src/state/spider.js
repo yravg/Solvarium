@@ -27,7 +27,7 @@ import { normalizeSettings } from '../analysis/gantt/settings.js';
 import { wdBefore } from '../engine/engine.js';
 import { parityWhy } from './settings.js';
 import { ruleStampItems } from '../analysis/parity/stamp.js';
-import { usedRules, missingRules } from '../plugins/engineList.js';
+import { usedRules, missingRules, rulesBooted } from '../plugins/engineList.js';
 const uncoveredVarLoad = (src, mode) => { const items = spiderVariableLoad(src, mode).items.filter(x => !x.covered); return { n: items.length, items }; };
 
 const PROFILE_KEY = { day: 'spider.profile_day', spider: 'spider.profile_spider', p6: 'spider.profile_p6' };
@@ -84,12 +84,15 @@ export const spiderActions = {
   ruleStamp() {
     const xo = this._extOrder && this._extOrder.orderRule === this.orderRule ? this._extOrder : null, used = usedRules(this.project);
     if (!xo && !used.length) return '';
-    const miss = missingRules(this.project), items = ruleStampItems(xo, used, miss);
-    if (miss.length && this._xMissTold !== this.project.ext.PLG) {
-      this._xMissTold = this.project.ext.PLG;
-      setTimeout(() => this.toastUndo(tr('ws.plgr.missing_toast', { list: miss.map(m => (m.extName || m.key) + ' ' + m.version + ' (' + m.name + ')').join(', ') }), 20000), 0);
-    }
-    return items.length ? tr('ws.plgr.stamp_rule', { list: items.map(i => i.ref + (i.state === 'fallback' ? ' ' + tr('ws.plgr.stamp_fallback') : i.state === 'missing' ? ' ' + tr('ws.plgr.stamp_missing') : '')).join(', ') }) : '';
+    const items = ruleStampItems(xo, used, rulesBooted() ? missingRules(this.project) : null);
+    return items.length ? tr('ws.plgr.stamp_rule', { list: items.map(i => i.ref + (i.state === 'fallback' ? ' ' + tr('ws.plgr.stamp_fallback') : i.state === 'missing' ? ' ' + tr('ws.plgr.stamp_missing') : i.state === 'unverified' ? ' ' + tr('ws.plgr.stamp_unverified') : '')).join(', ') }) : '';
+  },
+  // once per recorded set: the rules this version names that are not installed here. Called by the registry sync and after a version opens, never from a render.
+  ruleMissNotify() {
+    const miss = missingRules(this.project);
+    if (!miss.length || this._xMissTold === this.project.ext.PLG) return;
+    this._xMissTold = this.project.ext.PLG;
+    this.toastUndo(tr('ws.plgr.missing_toast', { list: miss.map(m => (m.extName || m.key) + ' ' + m.version + ' (' + m.name + ')').join(', ') }), 20000);
   },
   setCalcProfile(profile) {
     if (!availableProfiles(this.calcAvail()).includes(profile) || profile === this.calcProfile()) return;
@@ -118,6 +121,7 @@ export const spiderActions = {
   calcRestore() {
     const a = this._custom && this._custom.proj, p = this.project;
     this._calc = { profile: null, level: { ...NO_LEVEL } };
+    if (p) this.ruleMissNotify(); // PLG-033: the opened version names a rule this computer does not have
     if (this._custom && p) { this._custom.p6Fp = spiderFingerprint(p); this._p6Fp = null; } // the day grid the P6 file describes: an edit after this makes the P6 minute view stale (p6Stale)
     if (!p || !p.spiderSource) return;
     let rec = null;

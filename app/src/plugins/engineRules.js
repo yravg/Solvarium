@@ -59,11 +59,17 @@ export function recordUse(project, rule) {
 export async function usePriorityRule(app, rule, tr) {
   const p = app.project, r = await priorityOrder(app, rule, p);
   if (app.project !== p) return null; // the schedule changed meanwhile: drop the answer
-  if (!r.fallback) { app.wsSetExt('PLG', recordUse(p, rule).ext.PLG, tr('ws.plgr.used_label', { name: rule.name })); }
+  const res = p.activities.length >= 2000 ? await app.levelPlanAsync(r.order, p) : app.safeLevel(r.order, p);
+  if (app.project !== p) return null;
+  app._opt = null; app._dragCache = {};
+  app.runLevel(false, res); // the one undo step: runLevel snapshots the state before the order and the record below change
+  if (app.leveled !== res) return r; // could not level (runLevel said why): nothing changed
   app.order = r.order; app.orderRule = 'x:' + rule.key + '/' + rule.id; // also on a fallback (the LST order): the stamp says the rule failed while that order is on screen
   app._extOrder = { ...meta(rule), fallback: r.fallback, error: r.error, orderRule: app.orderRule };
-  app.leveled = null; app.levelEvents = null; app._opt = null; app._critCache = null; app._dragCache = {};
-  app.runLevel(false);
+  if (!r.fallback) {
+    const label = tr('ws.plgr.used_label', { name: rule.name });
+    app.project = recordUse(p, rule); app.setState(s => ({ editRev: (s.editRev || 0) + 1 })); app.pushUpdate('data', label, 'PLG');
+  }
   if (r.fallback) app.toastUndo(tr('ws.plgr.fallback', { name: rule.name, error: r.error }), 15000);
   return r;
 }
