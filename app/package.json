@@ -498,6 +498,7 @@
     "test:whatsnew": "node scripts/test-whatsnew.mjs",
     "test:plg-manifest": "node scripts/test-plg-manifest.mjs",
     "test:plg-runtime": "node scripts/test-plg-runtime.mjs",
+    "test:community-repro": "node scripts/test-community-repro.mjs",
     "test:plg-schema": "node scripts/test-plg-schema.mjs",
     "test:motion": "node scripts/test-motion.mjs",
     "test:motion-ui": "node scripts/test-motion-ui.mjs",
