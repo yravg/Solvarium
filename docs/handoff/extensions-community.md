@@ -14,16 +14,15 @@ ambitious"). It owns this file until a build wave starts.
 | P0 foundations | PLG-002 one `sol.*` schema + host | done (on main, review fixed) | 12e0ed3d + fix 6d937b93, test:plg-schema 487 pass |
 | P0 foundations | PLG-003 runtime `x:` descriptors + sandboxed frame window | done (on main, review fixed) | a9ea750d + fix b347411d, test:plg-runtime 43 pass; main chunk +366 B gzip |
 | P1 data packs and Spider-script commands | PLG-010..013 | open | |
-| P2 windows, JS commands, Dev Tools, test kit | PLG-020..024 | open | |
 | P3 engine extension points | PLG-030 engine-rule host (deterministic shim, seeded RNG, budget, output check, fallback) | done (main) | 8323ccd7; review fix: scan refuses every `import`, shim removes toLocale* / localeCompare; test:plg-engine 73 pass |
 | P3 engine extension points | PLG-031 priority.rule in Level + Compare rules (F179), check.pack in Validation, field.calc column, calendar.pack | done (main) | 0eb66335; review fix: Use rule is one undo step; test:plg-engine-app 64 pass, test:plg-engine-ui (dev server) all pass |
 | P3 engine extension points | PLG-032 duration / risk / cost / objective / import / export points, hand-computed fixtures | done (main) | logic 8323ccd7, F179 Run / Apply 0eb66335 |
 | P3 engine extension points | PLG-033 calc stamp x:key/id@version#hash on KPI, Gantt print, CSV, XER, report / PDF; missing rule named + toast | done (main) | 2f95a29c; review fix: recorded refs validated before the CSV / XER stamp, missing-rule toast from the registry sync / version open, 'not checked yet' before boot, Gantt print title asserted |
-| P2 windows, JS commands, Dev Tools, test kit | PLG-020 frame bridge + `sol` SDK | done (branch plg/p2-code-runtime, not on main) | 0a9aadd7 + 3339fc40, test:plg-bridge 45 pass, test:plg-sandbox 13 pass (Chromium); main chunk +211 B gzip |
-| P2 windows, JS commands, Dev Tools, test kit | PLG-021 JS commands in the skill worker | done (branch plg/p2-code-runtime) | 5c045601 + 1f540524, test:plg-jscmd 24 pass |
-| P2 windows, JS commands, Dev Tools, test kit | PLG-022 scope guard, rate limits, audit | done (branch plg/p2-code-runtime) | 0a9aadd7 (with PLG-020) + 3339fc40, test:plg-guard 58 pass |
+| P2 windows, JS commands, Dev Tools, test kit | PLG-020 frame bridge + `sol` SDK | partial (on main): one known gap, self-navigation sends one request before the frame is removed | de496c43 + 3d874701 + review fix 7f969b5c (frame page `x-frame.html` with its own CSP, so it runs under the deployed CSP), test:plg-bridge 45 pass, test:plg-sandbox 15 pass (Chromium, host page under the serve.mjs CSP) |
+| P2 windows, JS commands, Dev Tools, test kit | PLG-021 JS commands in the skill worker | done (on main, review fixed) | d1790c7a + cb02194e + fix 7f969b5c (sealed Function constructors, `import` refused, string timers, navigator / WebTransport removed, worker CSP), test:plg-jscmd 30 pass |
+| P2 windows, JS commands, Dev Tools, test kit | PLG-022 scope guard, rate limits, audit | done (on main, review fixed) | de496c43 (with PLG-020) + fix 7f969b5c (rate window per extension, refusals count against T0), test:plg-guard 59 pass |
 | P2 windows, JS commands, Dev Tools, test kit | PLG-023 Dev Tools | open | |
-| P2 windows, JS commands, Dev Tools, test kit | PLG-024 test kit `scripts/solvarium-ext.mjs test` | done for the samples (branch plg/p2-code-runtime); first-party packs wait for PLG-013 | 04116b04, test:plg-testkit 15 pass |
+| P2 windows, JS commands, Dev Tools, test kit | PLG-024 test kit `scripts/solvarium-ext.mjs test` | partial (on main): samples pass; the three first-party packs wait for PLG-013 (the suite runs every pack under `app/extensions/`) | 1c7456dd + fix 7f969b5c (`--strict`, not-run summary), test:plg-testkit 16 pass |
 | P3 engine extension points | PLG-030..033 | open | |
 | P4 org store, policy, hooks | PLG-040..042 | open | |
 | P5 Community | COM-001 server/community.mjs (REST contract in PRD 7.1) | done (on main, review fixed) | df9a416b + fix 74ed60a7, test:server-community 162 pass (SQLite; PostgreSQL only in the CI server-postgres job, not run locally) |
@@ -50,9 +49,11 @@ company post's events go out on collab's SSE stream. Staff = `SCHEDMATE_ADMIN_EM
 (`POST /api/community/sync` with `{ cards, switches }`): nothing pushes card states to it yet, and the app has no switch registry, so
 `switches` comes from the caller. `app/src/community/*` is claimed by com-screens; repro.js and statusSync.js were added by com-server
 (keep both at landing).
-P2 state (plg/p2-code-runtime): the bridge checks event.source, origin `null`, the channel token, key, window and one port; the SDK proxies
-the transaction and collection handles; `files.download` waits for the host's own Save click. Limits: self-navigation still sends one
-request before the host removes the frame (a separate locked-down origin is the full fix); WebRTC is closed only by removing the
+
+P2 state (on main): the bridge checks event.source, origin `null`, the channel token, key, window and one port; the SDK proxies
+the transaction and collection handles; `files.download` waits for the host's own Save click. The frame loads `app/public/x-frame.html` (deploy/serve.mjs sends it the frame CSP; the
+skill worker script gets its own no-network CSP); a `file:` page (single-file build) keeps srcdoc. Limits: self-navigation still sends one
+request before the host removes the frame (no CSP directive or sandbox flag stops it, a separate origin does not either); WebRTC is closed only by removing the
 constructors in the SDK; events come from a 250 ms poll and `data.changed` carries no ids; the crash panel's Report falls back to the
 clipboard until F176 lands; JS command placements other than `palette` and the Spider-script dispatch belong to `plugins/commands.js`
 (P1), so the landing merges both; a hook or agent run above its tier is refused (SCOPE_DENIED), the confirmation card is PLG-042. At
@@ -65,3 +66,5 @@ do not change the DCMA health score; the Spider RSC priority field is not wired 
 stamp is a comment line after %E; F179 is not in docs/registry/features.json yet.
 
 Next step: P1 (PLG-010..013) and the bridge PLG-020, which wires `plugins/host.js` `createHost(...).call` to the frame.
+Next step: P1 (PLG-010..013); when PLG-013 lands, run `node scripts/test-plg-testkit.mjs` to close PLG-024, and merge P1's
+`plugins/commands.js` placements with runtime.js `descriptorsOf`.
