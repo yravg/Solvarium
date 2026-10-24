@@ -16,6 +16,7 @@ The extension system of Solvarium. Contract: `docs/plans/extensions-community.pr
 | `host.js` | PLG-002 | `createHost(app, record, hooks).call(msg)`: one function per schema row, with the scope, viewer and read-only checks. Every write goes through `api.commit` / `api.setExt`. |
 | `bridge.js` | PLG-020 | `createBridge`: the host end of a window frame's MessageChannel. Handshake only from this frame (event.source, origin `null`, channel token, key, window, one port); requests to the guard; events coalesced to 20 a second; crash containment (silent 10 s, 50 errors a minute); `withDownloadConsent` (the host's own Save dialog is the click). |
 | `sdk/sol.js` | PLG-020 | The `sol` SDK (no imports, under 6 KB): `makeSol(send)` (calls by dotted name, `on`, `context`, `theme`, transaction ops, collection handles, TIMEOUT) and `installFrameSol` (handshake, ping, error reports, WebRTC removed). Inlined into the frame by `runtime.js frameDoc`, imported by the JS command worker. |
+| `jsCommand.js` | PLG-021 | `runJsCommand(app, record, cmdId)`: a JS command of the manifest in the skill sandbox worker with `sol` in place of `ctx`; every call goes through the guard; 30 s budget, cancel. `runJsCommandInApp` is the palette action (`runtime.js` makes it a descriptor `x:<key>:<command>`). |
 | `guard.js` | PLG-022 | `guardHost(host, record, { app, by })`: the checks in front of every call (VALIDATION, NOT_FOUND, SCOPE_DENIED incl. the caller's tier from `agent/tiers.js`, ROLE_DENIED via `cmdRegistry policyOf`, VIEWER, READ_ONLY_PROJECT, RATE_LIMITED), the wire forms of transaction and collection, and one audit row per T1+ call or refusal (`x:<key>@<version>`, `argDigest`). |
 
 The extension window is `workspace/windows/XFrameWindow.jsx` (sandboxed `srcdoc` frame). Its strings and the scope texts are in
@@ -41,3 +42,5 @@ A runtime is a way to run extension code (PRD 6.3: frame, worker, later WASM).
 
 `npm run test:plg-manifest`, `npm run test:plg-runtime`, `npm run test:plg-schema` (from `app/`, or `node scripts/<file>.mjs`). All three
 are in the fast gate (`scripts/ci-suites.mjs`) and in `.github/workflows/test.yml`.
+
+`npm run test:plg-bridge`, `test:plg-guard`, `test:plg-jscmd` (fast gate) and `test:plg-sandbox` (Playwright Chromium, e2e job) cover the frame bridge, the guard and JS commands.
