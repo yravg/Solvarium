@@ -117,6 +117,7 @@ export const FAST = [
   'test:xlg-dsvbook-xlsx', // DSV book read from a real xlsx package (XLG-20..59 reader)
   'test:plg-manifest', // PLG-001 extension manifest validator, .solx read / write, local registry
   'test:plg-runtime', // PLG-003 runtime x: descriptors in the palette, Project Window and hotkey sheet; uninstall removes them
+  'test:plg-engine', // PLG-030..032 engine-rule host (shim, seeded RNG, budget, output check, fallback) and the ten engine points, hand-computed
   'test:plg-schema', // PLG-002 one schema of sol.*: host methods = rows, backings exist, sol.d.ts / AI guide / MCP list, host on a stub app
 ];
 
