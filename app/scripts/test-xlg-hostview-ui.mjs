@@ -8,8 +8,8 @@ import { COMMANDS, menuItem } from '../src/workspace/xlhost/ribbon.js';
 const BASE = process.env.UI_URL || 'http://localhost:3341';
 let fails = 0;
 const ok = (c, m, got) => { console.log((c ? '  ok   ' : '  FAIL ') + m + (!c && got !== undefined ? '  [got ' + JSON.stringify(got) + ']' : '')); if (!c) fails++; };
-const SECTIONS = { F131: { countdown: 'f131-count', forecast: 'f131-mon', driver: 'f131-driver', path: 'f131-path' }, F132: { risk: 'f132-risk', ld: 'f132-ld', payments: 'f132-pay' }, F133: { excdisp: 'f132-disp' } };
-const ROOT = { 'F133:excdisp': 'f132' }; // F133 hands the disputes to F132
+const SECTIONS = { F131: { countdown: 'f131-count', forecast: 'f131-mon', driver: 'f131-driver', path: 'f131-path' }, F132: { risk: 'f132-risk', ld: 'f132-ld', payments: 'f132-pay', excdisp: 'f132-disp' } };
+const ROOT = {};
 const ACCEPT = { pdf: '.pdf', excel: '.xlsx,.xlsm', word: '.docx' };
 
 const isField = (f) => /^F1(1[89]|2\d|3[0-5]|4[0-3])$/.test(f);
