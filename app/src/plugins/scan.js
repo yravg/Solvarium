@@ -3,7 +3,7 @@
 //
 //   scanPackage(manifest, files) -> { ok, findings: [{ file, line, rule }], scanned }   files: { path: Uint8Array | string }
 // What is scanned: every code file (.js / .mjs / .html / .htm / .css) and the files the manifest runs (window entries, JS commands, engine
-// rules); every text file is also checked for base64 blobs over 50 KB. Spider scripts (.spd) and JSON data are data, not code.
+// rules); an .svg must hold no script or on* handler; every text file is also checked for base64 blobs over 50 KB. Spider scripts (.spd) and JSON data are data, not code.
 // shortcut: a pattern scan, not a parser, so a comment naming eval is refused too; the frame CSP and the worker lockdown are the real wall.
 export const SCAN_RULES = [
   [/\bimport\s*\(/, 'dynamic import'],
@@ -14,7 +14,13 @@ export const SCAN_RULES = [
   // a local variable named parent (DOM code) stays allowed; reaching the host window through it does not
   [/(?<![\w$.])(parent|top|opener)\s*\.\s*(postMessage|document|location|frames|window|opener|parent|top)\b|\b(window|self|globalThis|frames)\s*\.\s*(parent|top|opener|frameElement)\b/, 'parent / top access'],
   [/\bdocument\s*\.\s*domain\b/, 'document.domain'],
+  // indirect forms: (0, eval)(...), Reflect.construct(Function, ...), setTimeout("code"), names built from strings (w["par" + "ent"])
+  [/(?<![\w$.])(eval|Function)\s*[,)\];]/, 'indirect eval / Function'],
+  [/\bReflect\s*\.\s*construct\b/, 'Reflect.construct'],
+  [/\bset(Timeout|Interval)\s*\(\s*['"`]/, 'string timer'],
+  [/\[\s*['"`][^'"`\]]*['"`]\s*\+/, 'computed name from strings'],
 ];
+const SVG_SCRIPT = /<script\b|\son[a-z]+\s*=/i;
 const BLOB_CHARS = Math.ceil(50 * 1024 / 3) * 4; // 50 KB of decoded bytes
 const CODE = /\.(m?js|html?|css)$/i, TEXT = /\.(m?js|html?|css|json|md|txt|svg|spd|csv)$/i;
 
@@ -31,6 +37,8 @@ export function scanPackage(manifest, files = {}) {
     const text = textOf(files[p]);
     scanned++;
     if (code) for (const [re, rule] of SCAN_RULES) { const hit = re.exec(text); if (hit) findings.push({ file: p, line: lineAt(text, hit.index), rule }); }
+    const svg = /\.svg$/i.test(p) && SVG_SCRIPT.exec(text);
+    if (svg) findings.push({ file: p, line: lineAt(text, svg.index), rule: 'script in svg' });
     const blob = /[A-Za-z0-9+/]{1000,}={0,2}/g;
     for (let b; (b = blob.exec(text));) if (b[0].length >= BLOB_CHARS) { findings.push({ file: p, line: lineAt(text, b.index), rule: 'base64 blob over 50 KB' }); break; }
   }

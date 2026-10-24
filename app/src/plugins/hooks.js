@@ -11,6 +11,7 @@
 //                                        an event raised while hooks run is dropped (re-entrancy guard), a failure only calls warn
 //   fireHooks(api, point, ev) / cadenceHooks(api, events)   the app side: the hooks of the started extensions (app._xHooks, set by boot.js)
 //   pendingHooks() / dropHook(id) / onHooks(fn)              proposals and cards waiting in the F172 Hooks tab
+//   acceptHook(api, proposal)                                 Accept (one undo step); the cpm.solved of that commit runs no hook (no accept loop)
 import { SPIDER_SCRIPT_SCOPES, scopeTier } from './manifest.js';
 import { runRoutine, routinesForEvents, tierRank } from '../workspace/logic/routines.js';
 import { createGuard } from '../workspace/logic/bindingsCore.js';
@@ -110,11 +111,25 @@ const report = (api, out) => {
   return out;
 };
 
+// the schedule an accepted hook proposal committed: its cpm.solved is skipped,
+// so a hook that is not idempotent (+10 %) does not leave a fresh proposal after every Accept
+const fromHook = new WeakSet();
+export async function acceptHook(api, p) {
+  const { applyProposal } = await import('../workspace/logic/bindingsRuntime.js');
+  if (!applyProposal(api, p)) return false;
+  dropHook(p.id);
+  const now = api.project();
+  if (now && typeof now === 'object') fromHook.add(now); // shortcut: a large project commits in a worker (wsCommitBig) and is not marked yet, mark it from the commit result when hooks reach those
+  return true;
+}
+
 /** an event of the app: the hooks of the started extensions run (a viewer runs none). ev.id names the event (a saved version); the open project object otherwise */
 export async function fireHooks(api, point, ev = {}) {
   if ((ROLE_RANK[api.role()] ?? 0) < 1 || !api.app._xHooks) return [];
   const hooks = hooksOf([...api.app._xHooks.values()], point);
   if (!hooks.length) return [];
+  const P = api.project();
+  if (point === 'cpm.solved' && P && fromHook.has(P)) return [];
   const event = ev.id != null ? (eventIds.get(point + ':' + ev.id) || eventIds.set(point + ':' + ev.id, {}).get(point + ':' + ev.id)) : api.project();
   return report(api, await runnerOf(api).fire(point, hooks, { event }));
 }

@@ -2,7 +2,8 @@
 // (server/extensions.mjs) and the app (plugins/boot.js, the F172 window) import the same rules, so a switch means the same on both sides.
 //
 //   DEFAULT_POLICY / normalizePolicy(p)       every switch with its default (the default keeps today's behaviour: everything allowed)
-//   refusal(manifest, policy, { company, killList })  -> null | { code, message }   why this version may not be deployed, installed or started
+//   refusal(manifest, policy, { company, verified, killList })  -> null | { code, message }   why this version may not be deployed, installed or started
+//   trustOf(record)                           -> { company, verified } of a local registry record (record.origin, written by the install)
 //   effectiveManifest(manifest, policy)       the manifest as the app runs it: engine rules off -> no engine entries; agents off -> no agent tools
 //   allows(policy, what, { role })            -> { ok, code?, request? }   a surface switch: devtools | workingCopy | install | publicStore | agents
 //   killedBy(killList, key, version)          -> the kill-list row that stops this version, or null
@@ -32,20 +33,24 @@ export const killedBy = (killList, key, version) => (killList || []).find(k => k
 
 const tierOfScopes = (scopes) => (scopes || []).reduce((t, s) => Math.max(t, TIER_RANK[scopeTier(s)] ?? 0), 0);
 
-/** company: the package is the organisation's own (made in its store, not imported from someone else) */
-export function refusal(manifest, policy, { company = false, killList = [] } = {}) {
+/** company: the package is the organisation's own (made in its store, not imported from someone else). verified: a verified author by a record
+ *  the uploader cannot write (store review, vendor list), never manifest.author.verified, which the uploader writes. */
+export function refusal(manifest, policy, { company = false, verified = false, killList = [] } = {}) {
   const m = manifest || {}, p = normalizePolicy(policy), key = m.key, name = m.name || key;
   const k = killedBy(killList, key, m.version);
   if (k) return { code: 'killed', message: name + ' ' + (k.version || '') + ' is on the kill list' + (k.reason ? ': ' + k.reason : '') + '.' };
   if (p.disabled.includes(key)) return { code: 'disabled', message: name + ' is switched off by your administrator.' };
   if (p.pins[key] && p.pins[key] !== m.version) return { code: 'pinned', message: name + ' is pinned to version ' + p.pins[key] + '.' };
   if (p.allow === 'company' && !company) return { code: 'company_only', message: 'Only your company\'s own extensions are allowed; ' + name + ' comes from elsewhere.' };
-  if (p.allow === 'verified' && !company && !(m.author && m.author.verified === true)) return { code: 'verified_only', message: 'Only verified authors and your company\'s own extensions are allowed; ' + name + ' is not verified.' };
+  if (p.allow === 'verified' && !company && verified !== true) return { code: 'verified_only', message: 'Only verified authors and your company\'s own extensions are allowed; ' + name + ' is not verified.' };
   const tier = tierOfScopes(m.scopes);
   if (p.blockT3 && tier >= 3) return { code: 'blocked_t3', message: name + ' asks for permissions that leave the app (files, community); your administrator blocks them.' };
   if (tier > TIER_RANK[p.scopeCeiling]) return { code: 'scope_ceiling', message: name + ' asks for more than your administrator allows (up to ' + p.scopeCeiling + ').' };
   return null;
 }
+
+// record.origin = { org, company, verified } comes from the org store's answer at install (F171 client); a file install has none, so it is neither
+export const trustOf = (r) => ({ company: !!(r && r.origin && r.origin.company), verified: !!(r && r.origin && r.origin.verified) });
 
 export function effectiveManifest(manifest, policy) {
   const p = normalizePolicy(policy);

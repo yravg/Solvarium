@@ -2,11 +2,11 @@
 // The browser keeps it in IndexedDB (`solvarium.extensions` / `installed`), node and blocked storage keep it in memory.
 //
 //   const reg = openRegistry({ backend })     backend: memoryBackend() | idbBackend(); default IndexedDB when the platform has it
-//   await reg.install(bytesOrPkg, { now, allowDowngrade }) -> { ok, record?, previous?, errors? }   an update keeps enabled; an older version needs allowDowngrade   bytes = a .solx; pkg = { manifest, files } (validated the same way)
+//   await reg.install(bytesOrPkg, { now, allowDowngrade, origin }) -> { ok, record?, previous?, errors? }   an update keeps enabled; an older version needs allowDowngrade   bytes = a .solx; pkg = { manifest, files } (validated the same way)
 //   await reg.list() / reg.get(key)            -> [record] / record | null   (copies: changing one never changes the store)
 //   await reg.uninstall(key) / reg.setEnabled(key, on)   -> true when something changed
 //   reg.onChange(fn) -> off()                  fn({ type: 'install' | 'update' | 'uninstall' | 'enable', key })
-// record: { key, version, manifest, files: { path: Uint8Array }, installedAt, enabled }
+// record: { key, version, manifest, files: { path: Uint8Array }, installedAt, enabled, origin? }   origin { org, company, verified } from the org store
 import { validateManifest, filesError } from './manifest.js';
 
 export function memoryBackend() {
@@ -53,7 +53,7 @@ export function openRegistry({ backend } = {}) {
   const subs = new Set();
   const emit = (type, key) => { for (const fn of [...subs]) { try { fn({ type, key }); } catch { /* a listener never breaks the registry */ } } };
   return {
-    async install(input, { now = Date.now(), allowDowngrade = false } = {}) {
+    async install(input, { now = Date.now(), allowDowngrade = false, origin = null } = {}) {
       let pkg;
       if (input instanceof Uint8Array || input instanceof ArrayBuffer) { // the zip reader loads only when a package is installed
         const { readSolx } = await import('./solx.js');
@@ -67,7 +67,7 @@ export function openRegistry({ backend } = {}) {
       }
       const key = pkg.manifest.key, old = await be.get(key);
       if (old && !allowDowngrade && semverCmp(pkg.manifest.version, old.version) < 0) return { ok: false, errors: ['version ' + pkg.manifest.version + ' is older than the installed ' + old.version + ' (pass allowDowngrade to go back)'] };
-      const record = { key, version: pkg.manifest.version, manifest: pkg.manifest, files: pkg.files || {}, installedAt: now, enabled: old ? old.enabled : true }; // an update keeps the on / off switch
+      const record = { key, version: pkg.manifest.version, manifest: pkg.manifest, files: pkg.files || {}, installedAt: now, enabled: old ? old.enabled : true, ...(origin ? { origin: { org: origin.org ?? null, company: !!origin.company, verified: !!origin.verified } } : null) }; // an update keeps the on / off switch; origin (PLG-041): where the org store said it came from
       await be.put(record);
       emit(old ? 'update' : 'install', key);
       return { ok: true, record: structuredClone(record), previous: old ? old.version : null };

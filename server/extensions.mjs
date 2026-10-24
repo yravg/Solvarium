@@ -36,6 +36,16 @@ export function createExtensions({ db, auth, audit = null, now = () => Date.now(
   // PLG-041: the organisation's F172 policy and the instance-wide kill list
   const policyOf = async (h, org) => { const r = await h.get('SELECT data FROM ext_policy WHERE account_id = ?', Number(org)); return normalizePolicy(r ? JSON.parse(r.data) : null); };
   const killList = async (h = db) => (await h.all('SELECT key, version, reason, added_at FROM ext_kill ORDER BY key, version')).map(r => ({ key: r.key, version: r.version || '', reason: r.reason || '', at: r.added_at }));
+  // company = made in this store (a fork keeps its upstream's imported mark); verified never comes from the uploaded manifest.
+  // shortcut: no verified-author record exists yet, so 'verified only' admits the company's own only; the public store review (P7) sets it
+  const trust = (p, kill) => ({ company: !Number(p.imported), verified: false, killList: kill });
+  // the kill list is instance-wide, so a kill / unkill is written to the trail of every organisation that holds that extension
+  const killAudit = async (user, what, key, version, reason) => {
+    if (!audit) return;
+    for (const { account_id: a } of await db.all('SELECT account_id FROM ext_packages WHERE key = ?', String(key))) {
+      await audit.systemAdd(user, a, { action: 'extension', subject: what + ' ' + key + (version ? '@' + version : ''), result: 'ok', message: reason ? String(reason).slice(0, 300) : null }).catch((e) => console.error(e));
+    }
+  };
   const instanceAdmin = (user) => { if (!admin.has(String(user.email || '').toLowerCase())) throw new HttpError(404, 'Not found.'); };
   const decode = (files) => {
     if (files == null) return {};
@@ -61,7 +71,7 @@ export function createExtensions({ db, auth, audit = null, now = () => Date.now(
       imported: !!Number(p.imported), removedAt: p.removed_at || null, createdBy: p.created_by, createdAt: p.created_at };
     if (p.live_version && ctx) {
       const lm = JSON.parse((await db.get('SELECT manifest FROM ext_versions WHERE account_id = ? AND key = ? AND version = ?', p.account_id, p.key, p.live_version)).manifest);
-      out.refused = refusal(lm, ctx.policy, { company: !Number(p.imported), killList: ctx.kill });
+      out.refused = refusal(lm, ctx.policy, trust(p, ctx.kill));
     }
     if (p.removed_at) out.purgeAt = new Date(Date.parse(p.removed_at) + KEEP_DAYS * 86400000).toISOString();
     if (p.upstream_key) {
@@ -139,7 +149,7 @@ export function createExtensions({ db, auth, audit = null, now = () => Date.now(
         if (!r) return new HttpError(404, key + '@' + (version || '?') + ' is not a version of this extension.');
         const m = JSON.parse(r.manifest);
         const was = p.live_version ? JSON.parse((await t.get('SELECT manifest FROM ext_versions WHERE account_id = ? AND key = ? AND version = ?', Number(org), key, p.live_version)).manifest) : { scopes: [] };
-        const no = refusal(m, await policyOf(t, org), { company: !Number(p.imported), killList: await killList(t) }); // PLG-041
+        const no = refusal(m, await policyOf(t, org), trust(p, await killList(t))); // PLG-041
         if (no) return new HttpError(403, no.message, { code: no.code });
         const added = (m.scopes || []).filter(s => !(was.scopes || []).includes(s));
         if (added.length && body.consent !== true) return new HttpError(409, key + '@' + version + ' asks for new permissions: ' + added.join(', ') + '. An owner must consent before it goes live.', { consent: true, added, tiers: added.map(scopeTier) });
@@ -178,8 +188,8 @@ export function createExtensions({ db, auth, audit = null, now = () => Date.now(
         if (Number(p.imported) && !free) return new HttpError(403, 'The licence of ' + key + ' (' + (m.licence || 'none given') + ') does not allow a customised copy. Ask its author.', { licence: m.licence || null });
         const copy = { ...m, key: to, name: (m.name + ' (custom)').slice(0, 80) };
         if (!validateManifest(copy).ok) return new HttpError(400, 'The copy is not a valid manifest.');
-        await t.run('INSERT INTO ext_packages (account_id, key, name, imported, upstream_key, upstream_version, created_by, created_at) VALUES (?, ?, ?, 0, ?, ?, ?, ?)',
-          Number(org), to, copy.name, key, from, user.email || String(user.id), iso());
+        await t.run('INSERT INTO ext_packages (account_id, key, name, imported, upstream_key, upstream_version, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          Number(org), to, copy.name, Number(p.imported) ? 1 : 0, key, from, user.email || String(user.id), iso()); // a copy of an imported package stays imported (company-only policy)
         await t.run('INSERT INTO ext_versions (account_id, key, version, manifest, files, size, notes, scan, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
           Number(org), to, from, JSON.stringify(copy), r.files, r.size, 'Customised from ' + key + '@' + from, r.scan, user.email || String(user.id), iso());
         return { key: to, version: from, upstream: { key, version: from }, republish: free || !Number(p.imported) };
@@ -262,12 +272,14 @@ export function createExtensions({ db, auth, audit = null, now = () => Date.now(
       if (body.version && !isSemver(String(body.version))) throw new HttpError(400, 'The version must be semver, or empty for every version.');
       await db.run(`INSERT INTO ext_kill (key, version, reason, added_by, added_at) VALUES (?, ?, ?, ?, ?)
         ON CONFLICT (key, version) DO UPDATE SET reason = excluded.reason, added_by = excluded.added_by, added_at = excluded.added_at`, body.key, String(body.version || ''), String(body.reason || '').slice(0, 300), user.email || String(user.id), iso());
+      await killAudit(user, 'kill', body.key, body.version, body.reason);
       return { killList: await killList() };
     },
     async unkill(user, key, version = '') {
       instanceAdmin(user);
       const r = await db.run('DELETE FROM ext_kill WHERE key = ? AND version = ?', String(key), String(version || ''));
       if (!r.changes) throw new HttpError(404, 'Not found.');
+      await killAudit(user, 'unkill', key, version);
       return { killList: await killList() };
     },
     purge,
