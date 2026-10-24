@@ -499,6 +499,7 @@
     "test:plg-manifest": "node scripts/test-plg-manifest.mjs",
     "test:plg-runtime": "node scripts/test-plg-runtime.mjs",
     "test:plg-schema": "node scripts/test-plg-schema.mjs",
+    "test:server-ext": "node --no-warnings scripts/test-server-ext.mjs",
     "test:motion": "node scripts/test-motion.mjs",
     "test:motion-ui": "node scripts/test-motion-ui.mjs",
     "test:aud2-nav": "node scripts/test-aud2-nav.mjs",

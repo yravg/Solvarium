@@ -30,6 +30,7 @@ import { createPublicApi } from './publicApi.mjs';
 import { createTenantHost, tenantRoutes } from './tenantHost.mjs';
 import { createTriggers, triggerRoutes } from './triggers.mjs';
 import { createShare, shareRoutes } from './share.mjs';
+import { createExtensions, extensionRoutes } from './extensions.mjs';
 import { licenceRoutes } from './licence.mjs';
 import { releaseRoutes } from './releases.mjs';
 import { createLimiter, ruleFor, emailRuleFor, clientKey, securityHeaders, posture, trustProxyFrom } from './hardening.mjs';
@@ -83,6 +84,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
   const audit = createAudit({ db, auth, now, publish: collab.publish });
   share.audit = audit;
   const operator = createOperator({ db, audit, usage });
+  const extensions = createExtensions({ db, auth, audit, now, admins }); // PLG-040 / PLG-041: org extension store and policy
   const sso = createSso({ db, auth, now, ...ssoOpts });
   const inbound = createInbound({ db, auth, now, onMail: (org, id) => triggers.add(org, 'email', 'mail:' + id), ...inboundOpts });
   const webhooks = createPublicApi({ db, auth, now, ...webhookOpts });
@@ -149,6 +151,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ...triggerRoutes(triggers, { audit }), // ENG-004: cadence / schedule-update / email trigger events for the routines of an organisation
     ...licenceRoutes({ env, now }), // E-02: licence key check with the vendor public key (SCHEDMATE_LICENCE_PUBLIC_KEY), stateless
     ...releaseRoutes({ env }), // RS-SVC.1: public release feed GET /v1/apps/release_info for the desktop launcher (releases.json in SCHEDMATE_DATA_DIR)
+    ...extensionRoutes(extensions), // PLG-040 / PLG-041: org store, versions, deploy, rollback, fork, retention, policy, kill list
     ...shareRoutes(share), // HCK-007: share a report summary with members of the organisation by mail
     ['GET', /^\/api\/ops\/security$/, ({ req, user }) => { usage.operator(user); return { posture: posture(env, req) }; }, true],
     ...collabRoutes(collab), // COL-004 / COL-006: comments, feed, access requests, presence
@@ -221,7 +224,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
       console.error(e);
     }
   };
-  handler.auth = auth; handler.ai = ai; handler.audit = audit; handler.webhooks = webhooks; handler.routes = routes; handler.limiter = lim; handler.triggers = triggers; handler.spiderManager = spiderManager;
+  handler.auth = auth; handler.ai = ai; handler.audit = audit; handler.webhooks = webhooks; handler.routes = routes; handler.limiter = lim; handler.triggers = triggers; handler.spiderManager = spiderManager; handler.extensions = extensions;
   return handler;
 }
 
