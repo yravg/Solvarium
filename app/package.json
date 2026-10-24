@@ -515,6 +515,7 @@
     "test:server-ext": "node --no-warnings scripts/test-server-ext.mjs",
     "test:plg-public-store": "node --no-warnings scripts/test-plg-public-store.mjs",
     "test:plg-connectors": "node --no-warnings scripts/test-plg-connectors.mjs",
+    "test:com-challenge": "node --no-warnings scripts/test-com-challenge.mjs",
     "test:plg-policy": "node --no-warnings scripts/test-plg-policy.mjs",
     "test:plg-hooks": "node --no-warnings scripts/test-plg-hooks.mjs",
     "test:plg-assets": "node scripts/test-plg-assets.mjs",

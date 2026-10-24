@@ -1494,5 +1494,14 @@ export const CATALOG = [
   "tier": 3,
   "stories": 1,
   "cluster": "com"
+ },
+ {
+  "id": "F178",
+  "name": "Solver challenge: priority rules on PSPLIB j30 / j120 and the construction demo, a reproducible leaderboard",
+  "short": "Solver challenge",
+  "category": "help",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "com"
  }
 ];

@@ -34,6 +34,7 @@ import { createShare, shareRoutes } from './share.mjs';
 import { createExtensions, extensionRoutes } from './extensions.mjs';
 import { createPublicStore, publicStoreRoutes, verifiedKey } from './publicStore.mjs';
 import { createConnectors, connectorRoutes } from './connectors.mjs';
+import { createChallenge, challengeRoutes } from './challenge.mjs';
 import { licenceRoutes } from './licence.mjs';
 import { releaseRoutes } from './releases.mjs';
 import { createLimiter, ruleFor, emailRuleFor, clientKey, securityHeaders, posture, trustProxyFrom } from './hardening.mjs';
@@ -91,6 +92,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
   const extensions = createExtensions({ db, auth, audit, now, admins, verifiedOf: (key) => verifiedKey(db, key) }); // PLG-040 / PLG-041: org extension store and policy
   const publicStore = createPublicStore({ db, auth, audit, extensions, now, admins }); // PLG-060: public store, review queue, ratings, verified authors
   const connectors = createConnectors({ db, auth, audit, now, ...connectorOpts }); // PLG-063: admin-held connector secrets, scheduled server runs
+  const challenge = createChallenge({ db, now }); // COM-010: solver challenge board, every order replayed through plain airl
   const sso = createSso({ db, auth, now, ...ssoOpts });
   const inbound = createInbound({ db, auth, now, onMail: (org, id) => triggers.add(org, 'email', 'mail:' + id), ...inboundOpts });
   const webhooks = createPublicApi({ db, auth, now, ...webhookOpts });
@@ -163,6 +165,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ...shareRoutes(share), // HCK-007: share a report summary with members of the organisation by mail
     ['GET', /^\/api\/ops\/security$/, ({ req, user }) => { usage.operator(user); return { posture: posture(env, req) }; }, true],
     ...collabRoutes(collab), // COL-004 / COL-006: comments, feed, access requests, presence
+    ...challengeRoutes(challenge), // COM-010: /api/challenge boards and entries
     ...communityRoutes(community), // COM-001: /api/community channels, posts, comments, reactions, statuses, subscriptions, reports
     ...tenantRoutes(tenantHost), // WS-001: the organisation of a subdomain, and the owner's setting of it
     ...webhooks.routes, // INT-003: read-only /api/v1 (schedules, alerts, change sets, reports) and webhooks
