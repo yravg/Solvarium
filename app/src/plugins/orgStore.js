@@ -1,10 +1,10 @@
 // PLG-040 / PLG-041: the app side of the organisation extension store (server/extensions.mjs) and of the F172 policy. Signed in to an
 // organisation, the policy and the kill list come from the server; without a server (static build, signed out) the device policy in
-// localStorage applies, with an empty kill list. Never throws: a failed request is { status: 0 | 4xx, body: { error } }.
+// localStorage applies, with the instance kill list when a server answers (else the last one read, else none). Never throws: a failed request is { status: 0 | 4xx, body: { error } }.
 //
 //   orgStore({ request, org })        -> policy, setPolicy and audit of the server routes (the store routes join when the Store window
 //                                         F171 uses them); org null = not connected (every method answers { status: 0 })
-//   loadPolicy({ request, org, storage }) -> { policy, killList, source: 'org' | 'device' }
+//   loadPolicy({ request, org, storage }) -> { policy, killList, source: 'org' | 'device', stale?, unavailable? }
 //   devicePolicy(storage) / setDevicePolicy(p, storage) / onPolicy(fn)   the policy of this browser and its change listeners
 import { orgRequest } from '../workspace/logic/collab.js';
 import { auditOrg } from '../projects/auditLog.js';
@@ -37,10 +37,27 @@ export function orgStore({ request = orgRequest(), org = auditOrg() } = {}) {
   };
 }
 
-export async function loadPolicy({ request, org = auditOrg(), storage } = {}) {
+// the last org policy and kill list that loaded, per organisation ('' = the kill list read without an org): used when the server does not answer
+export const CACHE_KEY = 'airl.x.policy.cache.v1';
+const cacheGet = (storage, id) => { try { return (JSON.parse(ls(storage).getItem(CACHE_KEY) || '{}') || {})[id] || null; } catch { return null; } };
+const cachePut = (storage, id, v) => { try { const all = JSON.parse(ls(storage).getItem(CACHE_KEY) || '{}') || {}; all[id] = v; ls(storage).setItem(CACHE_KEY, JSON.stringify(all)); } catch { /* blocked storage: no cache */ } };
+
+/** fails closed in an organisation: no answer and nothing cached -> unavailable: true (boot.js starts nothing). Without an org the instance
+ *  kill list is still read (a signed-in user with no organisation); no server (static build) = the device policy, empty kill list. */
+export async function loadPolicy({ request = orgRequest(), org = auditOrg(), storage } = {}) {
   if (org != null) {
     const r = await orgStore({ request, org }).policy();
-    if (r.status === 200 && r.body) return { policy: normalizePolicy(r.body.policy), killList: r.body.killList || [], source: 'org' };
+    if (r.status === 200 && r.body) {
+      const got = { policy: normalizePolicy(r.body.policy), killList: r.body.killList || [] };
+      cachePut(storage, String(org), got);
+      return { ...got, source: 'org' };
+    }
+    const c = cacheGet(storage, String(org));
+    return c ? { policy: normalizePolicy(c.policy), killList: c.killList || [], source: 'org', stale: true }
+      : { policy: devicePolicy(storage), killList: [], source: 'org', unavailable: true };
   }
-  return { policy: devicePolicy(storage), killList: [], source: 'device' };
+  const k = await request('GET', '/api/extensions/kill-list');
+  if (k.status === 200 && k.body && Array.isArray(k.body.killList)) cachePut(storage, '', { killList: k.body.killList });
+  const c = cacheGet(storage, '');
+  return { policy: devicePolicy(storage), killList: (c && c.killList) || [], source: 'device' };
 }

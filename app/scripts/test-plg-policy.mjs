@@ -3,7 +3,7 @@
 // list allow: a refused record registers no window, a policy change re-checks the installed records, engine rules off drops the engine
 // entries. The device policy (no server) survives a reload and blocked storage. Server side: test:server-ext.
 //   node scripts/test-plg-policy.mjs
-import { normalizePolicy, refusal, effectiveManifest, allows, killedBy, licencePermitsFork, DEFAULT_POLICY } from '../src/plugins/policy.js';
+import { normalizePolicy, refusal, effectiveManifest, allows, killedBy, licencePermitsFork, DEFAULT_POLICY, trustOf } from '../src/plugins/policy.js';
 import { scanPackage } from '../src/plugins/scan.js';
 import { devicePolicy, setDevicePolicy, loadPolicy, orgStore, POLICY_KEY } from '../src/plugins/orgStore.js';
 import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.js';
@@ -39,7 +39,9 @@ const M = (o = {}) => ({ key: 'acme.lookahead', name: 'Look-ahead', version: '1.
   ok(refusal(M(), { pins: { 'acme.lookahead': '1.1.0' } }).code === 'pinned' && refusal(M(), { pins: { 'acme.lookahead': '1.2.0' } }) === null, 'a pin refuses every other version');
   ok(refusal(M(), { disabled: ['acme.lookahead'] }).code === 'disabled', 'an emergency disable refuses the extension');
   ok(refusal(M(), { allow: 'company' }).code === 'company_only' && refusal(M(), { allow: 'company' }, { company: true }) === null, 'company only: our own package runs, an imported one does not');
-  ok(refusal(M(), { allow: 'verified' }).code === 'verified_only' && refusal(M({ author: { name: 'V', verified: true } }), { allow: 'verified' }) === null, 'verified only: a verified author runs');
+  ok(refusal(M(), { allow: 'verified' }).code === 'verified_only' && refusal(M(), { allow: 'verified' }, { verified: true }) === null, 'verified only: a verified author (a record the uploader cannot write) runs');
+  ok(refusal(M({ author: { name: 'V', verified: true } }), { allow: 'verified' }).code === 'verified_only', 'verified only: author.verified in the manifest does not count');
+  ok(trustOf({ origin: { org: 3, company: true } }).company && !trustOf({}).company && !trustOf(null).verified, 'trustOf reads the install origin; a file install is neither company nor verified');
   const kl = [{ key: 'acme.lookahead', version: '1.2.0', reason: 'leaks dates' }];
   const k = refusal(M(), DEFAULT_POLICY, { killList: kl });
   ok(k.code === 'killed' && /leaks dates/.test(k.message) && refusal(M({ version: '1.3.0' }), DEFAULT_POLICY, { killList: kl }) === null, 'a kill-list row stops that version only');
@@ -74,6 +76,10 @@ const M = (o = {}) => ({ key: 'acme.lookahead', name: 'Look-ahead', version: '1.
   const r = scanPackage(M(), { ...html('let a = 1;'), 'data/table.json': enc('{"eval(": 1}'), 'logo.png': new Uint8Array([1, 2]) });
   ok(r.ok && r.scanned === 2, 'JSON data is not code; binary files are skipped');
   ok(!scanPackage(M({ commands: [{ id: 'go', kind: 'js', file: 'cmd/go.txt' }] }), { 'cmd/go.txt': enc('eval(1)') }).ok, 'a file the manifest runs is code whatever its extension');
+  ok(['(0,eval)("1")', 'globalThis["ev"+"al"]()', 'w["par"+"ent"].postMessage(1)', 'setTimeout("code")', 'Reflect.construct(Function,["x"])'].every(c => hit(c) !== ''), 'indirect eval, names built from strings, string timers and Reflect.construct are refused');
+  ok(hit('setTimeout(() => go(), 5); f(a["b"]); const s = "a" + "b"; typeof x === "function";') === '', 'ordinary timers, string keys and concatenation pass');
+  ok(scanPackage(M(), { 'icon.svg': enc('<svg><script>top.location="x"</script></svg>') }).findings[0].rule === 'script in svg' && scanPackage(M(), { 'icon.svg': enc('<svg onload="x()"/>') }).findings.length === 1
+    && scanPackage(M(), { 'icon.svg': enc('<svg viewBox="0 0 1 1"><path d="M0 0"/></svg>') }).ok, 'an svg with a script or an on* handler is refused, a plain one passes');
 }
 
 // ---------- device policy (no server) ----------
@@ -89,7 +95,14 @@ const M = (o = {}) => ({ key: 'acme.lookahead', name: 'Look-ahead', version: '1.
   const request = async (method, path, body) => { calls.push(method + ' ' + path); return path.endsWith('/policy') && method === 'GET' ? { status: 200, body: { policy: { allow: 'company' }, killList: [{ key: 'acme.x', version: '' }] } } : { status: 200, body: { policy: body && body.policy } }; };
   const lo = await loadPolicy({ request, org: 7 });
   ok(lo.source === 'org' && lo.policy.allow === 'company' && lo.killList.length === 1 && calls[0] === 'GET /api/orgs/7/extensions/policy', 'connected: the organisation policy and the kill list from the server');
-  ok((await loadPolicy({ request: async () => ({ status: 0, body: { error: 'offline' } }), org: 7 })).source === 'device', 'server unreachable: the device policy');
+  const down = async () => ({ status: 0, body: { error: 'offline' } });
+  const st = await loadPolicy({ request: down, org: 7 });
+  ok(st.source === 'org' && st.stale === true && st.policy.allow === 'company' && st.killList.length === 1, 'server unreachable: the last org policy and kill list that loaded (a killed record stays refused)');
+  const un = await loadPolicy({ request: down, org: 8 });
+  ok(un.unavailable === true && un.killList.length === 0, 'server unreachable and nothing cached: unavailable (boot starts nothing)');
+  const kl = await loadPolicy({ request: async (m, p) => (p === '/api/extensions/kill-list' ? { status: 200, body: { killList: [{ key: 'acme.k', version: '' }] } } : { status: 404, body: {} }), org: null });
+  ok(kl.source === 'device' && kl.killList[0].key === 'acme.k', 'signed in without an organisation: the instance kill list is still read');
+  ok((await loadPolicy({ request: down, org: null })).killList[0].key === 'acme.k', 'and kept when the server does not answer');
   ok((await orgStore({ org: null }).policy()).status === 0 && !orgStore({ org: null }).connected, 'not connected: the store answers status 0 and sends nothing');
   setDevicePolicy({});
 }
@@ -118,6 +131,21 @@ const M = (o = {}) => ({ key: 'acme.lookahead', name: 'Look-ahead', version: '1.
   ok(ids() === 'x:acme.exporter:board,x:acme.late:board', 'after off() a policy change touches nothing');
   for (const r of await reg.list()) await reg.uninstall(r.key);
   setDevicePolicy({});
+}
+{
+  // company only: a record the org store installed as the company's own starts, an imported one and a file install do not
+  const files = { 'board/index.html': enc('<!doctype html><h1>A</h1>') }, reg = openRegistry({ backend: memoryBackend() });
+  await reg.install({ manifest: M({ key: 'acme.own', name: 'Own' }), files }, { origin: { org: 3, company: true } });
+  await reg.install({ manifest: M({ key: 'vendor.pack', name: 'Pack' }), files }, { origin: { org: 3, company: false } });
+  await reg.install({ manifest: M({ key: 'acme.file', name: 'File' }), files });
+  const b = await bootExtensions({ wsFeatures: () => [] }, { registry: reg, policy: { allow: 'company' }, killList: [] });
+  ok(!b.refused.has('acme.own') && b.refused.get('vendor.pack').code === 'company_only' && b.refused.get('acme.file').code === 'company_only', 'company only: the company\'s own record starts, an imported one and a file install are refused');
+  b.off();
+  // the org policy cannot be loaded and nothing is cached: fail closed
+  const b2 = await bootExtensions({ wsFeatures: () => [] }, { registry: reg, request: async () => ({ status: 0, body: {} }), org: 99 });
+  ok([...b2.refused.values()].length === 3 && [...b2.refused.values()].every(x => x.code === 'policy_unavailable'), 'org policy unavailable: no extension starts');
+  b2.off();
+  for (const r of await reg.list()) await reg.uninstall(r.key);
 }
 {
   // nothing installed: the policy is never loaded (no server request at start)

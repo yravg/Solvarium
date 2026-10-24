@@ -10,7 +10,7 @@
 //     policy / killList given = used as they are, else loaded (orgStore.js loadPolicy)
 import { openRegistry } from './localRegistry.js';
 import { activate, deactivate } from './runtime.js';
-import { refusal, effectiveManifest } from './policy.js';
+import { refusal, effectiveManifest, trustOf } from './policy.js';
 import { loadPolicy, onPolicy } from './orgStore.js';
 import { runtimeFeatures, unregister } from '../workspace/registry.js';
 import { canon } from '../workspace/logic/keys.js';
@@ -29,13 +29,14 @@ export async function bootExtensions(app, { registry, policy, killList, request,
   const rulesOf = async () => {
     if (rules) return rules;
     const got = policy !== undefined && killList !== undefined ? {} : await loadPolicy({ request, org, storage });
-    return (rules = { policy: policy !== undefined ? policy : got.policy, killList: killList !== undefined ? killList : got.killList });
+    return (rules = { policy: policy !== undefined ? policy : got.policy, killList: killList !== undefined ? killList : got.killList, unavailable: !!got.unavailable });
   };
   // the record as it may run, or null (refused: the reason is kept; disabled or missing: nothing)
   const allowed = async (r) => {
     if (!r || !r.enabled) return null;
-    const { policy: p, killList: k } = await rulesOf();
-    const no = refusal(r.manifest, p, { company: !!r.org, killList: k });
+    const { policy: p, killList: k, unavailable } = await rulesOf();
+    // signed in, the organisation's policy could not be read and none was cached: nothing starts (fail closed, the kill list may be missing)
+    const no = unavailable ? { code: 'policy_unavailable', message: 'Your organisation\'s extension policy could not be loaded; extensions start once it can.' } : refusal(r.manifest, p, { ...trustOf(r), killList: k });
     if (no) { refused.set(r.key, no); return null; }
     refused.delete(r.key);
     const m = effectiveManifest(r.manifest, p);
