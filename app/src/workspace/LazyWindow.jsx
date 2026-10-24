@@ -4,6 +4,7 @@ import React, { Suspense, useState } from 'react';
 import { tr } from '../i18n/index.js';
 import { lockOf } from './logic/editions.js';
 import EditionLocked from './shell/EditionLocked.jsx';
+import AskButton from '../community/AskButton.jsx';
 
 const cache = new Map();
 function lazyOf(feature, attempt) {
@@ -24,6 +25,7 @@ class Boundary extends React.Component {
         <b>{tr('ws.win.load_failed', { name: this.props.name })}</b>
         <pre>{msg.slice(0, 600)}</pre>
         <button type="button" className="btn sm" onClick={this.props.onRetry} data-testid={'ws-retry-' + this.props.id}>{tr('ws.win.retry')}</button>
+        <AskButton from="error" className="btn sm ghost" info={{ name: this.props.name, message: msg }} />
       </div>
     );
   }

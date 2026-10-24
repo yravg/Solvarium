@@ -1,5 +1,6 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import AskButton from '../community/AskButton.jsx';
 
 const mono = "'IBM Plex Mono',monospace";
 const card = { flex: 'none', background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8, overflow: 'hidden' };
@@ -138,6 +139,7 @@ export function SpiderParityCard({ p: all }) {
           </div>
         ) : null}
         <div style={{ flex: 1 }} />
+        {p.state !== 'nothing' ? <AskButton from="parity" info={{ state: tr('spider.parity_state_' + p.state), mode: tr('spider.parity_mode_' + mode), summary: [tr('spider.parity_state_' + p.state), p.optionsLabel].filter(Boolean).join(' · ') }} /> : null}
         <span data-testid="spider-parity-state" data-state={p.state} style={{ fontFamily: mono, fontSize: 10.5, fontWeight: 700, padding: '2px 9px', borderRadius: 10, background: p.state === 'passed' ? '#DCE8DD' : p.state === 'failed' ? '#F7E3DC' : '#F8F0DC', color: tone }}>{tr('spider.parity_state_' + p.state)}</span>
       </div>
       {p.optionsLabel ? <div data-testid="spider-parity-options" style={{ padding: '6px 14px 0', fontFamily: mono, fontSize: 10.5, color: '#5C6B60' }}>{p.optionsLabel}</div> : null}
