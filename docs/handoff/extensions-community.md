@@ -25,8 +25,7 @@ ambitious"). It owns this file until a build wave starts.
 | P2 windows, JS commands, Dev Tools, test kit | PLG-021 JS commands in the skill worker | done (on main, review fixed) | 131d9b73 + 4c5e1566 + fix 311139ac (sealed Function constructors, `import` refused, string timers, navigator / WebTransport removed, worker CSP), test:plg-jscmd 30 pass |
 | P2 windows, JS commands, Dev Tools, test kit | PLG-022 scope guard, rate limits, audit | done (on main, review fixed) | 2a541817 (with PLG-020) + fix 311139ac (rate window per extension, refusals count against T0), test:plg-guard 59 pass |
 | P2 windows, JS commands, Dev Tools, test kit | PLG-023 Dev Tools | open | |
-| P2 windows, JS commands, Dev Tools, test kit | PLG-024 test kit `scripts/solvarium-ext.mjs test` | partial (on main): samples pass; the three first-party packs wait for PLG-013 (the suite runs every pack under `app/extensions/`) | b17a4423 + fix 311139ac (`--strict`, not-run summary), test:plg-testkit 16 pass |
-| P3 engine extension points | PLG-030..033 | open | |
+| P2 windows, JS commands, Dev Tools, test kit | PLG-024 test kit `scripts/solvarium-ext.mjs test` | done (on main) | b17a4423 + fix 311139ac (`--strict`, not-run summary); with P1 the three first-party packs pass (row-menu `<<ACT>>` = the fixture's first activity), test:plg-testkit 19 pass |
 | P4 org store, policy, hooks | PLG-040 org extension store on the server (`server/extensions.mjs`, migration 023-extensions) | done (on main, review fixed) | 1b3a5273 + fix f0c2164b, test:server-ext 93 pass on SQLite; PostgreSQL only in the CI server-postgres job (no PostgreSQL here) |
 | P4 org store, policy, hooks | PLG-041 F172 policy, static scan at version, kill list | done (on main, review fixed; the switches devTools, agents, versionsOnly, approval, publicStore, engineRules are saved but shown "not enforced yet" until their screens exist: PLG-023, F171, P6, P3) | 5842e0ea + fix f0c2164b, test:plg-policy 54 pass |
 | P4 org store, policy, hooks | PLG-042 hooks (cpm.solved, project.saved) and routine.cadence | done (on main, review fixed) | cdcad6bd + fix f0c2164b, test:plg-hooks 33 pass |
@@ -78,5 +77,11 @@ rollback, fork, update notices) is the Store window's (F171, P1) to call, and it
 to `registry.install` so 'company only' admits the company's own. 'Verified only' admits only the company's own until a verified-author
 record exists (public store review, P7): `manifest.author.verified` is never trusted. Retention purge still runs on list / restore reads.
 
-Next step: P1 (PLG-010..013); when PLG-013 lands, run `node scripts/test-plg-testkit.mjs` to close PLG-024, and merge P1's
-`plugins/commands.js` placements with runtime.js `descriptorsOf`.
+P1 state (on main): Spider-script commands register from `plugins/commands.js` (window XCommandWindow: dry run, proposal, Accept = one
+undo step); JS commands stay in runtime.js `descriptorsOf`, which now carries their placements, so `placedAt` shows both kinds on the
+ribbon Extensions group and the Gantt row menu. The test kit passes a row-menu command's `<<ACT>>` as the fixture's first activity, so
+the three first-party packs pass `test:plg-testkit` (19 pass; PLG-024 can close). Install / uninstall are all or nothing. Limits:
+uninstall removes only the open project's assets (another project keeps its copy until opened there and the pack removed); a check
+set attaches to the saved version.
+
+Next step: PLG-023 Dev Tools; then P6 agents and MCP.
