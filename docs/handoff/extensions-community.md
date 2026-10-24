@@ -19,6 +19,12 @@ ambitious"). It owns this file until a build wave starts.
 | P3 engine extension points | PLG-031 priority.rule in Level + Compare rules (F179), check.pack in Validation, field.calc column, calendar.pack | done (main) | 0eb66335; review fix: Use rule is one undo step; test:plg-engine-app 64 pass, test:plg-engine-ui (dev server) all pass |
 | P3 engine extension points | PLG-032 duration / risk / cost / objective / import / export points, hand-computed fixtures | done (main) | logic 8323ccd7, F179 Run / Apply 0eb66335 |
 | P3 engine extension points | PLG-033 calc stamp x:key/id@version#hash on KPI, Gantt print, CSV, XER, report / PDF; missing rule named + toast | done (main) | 2f95a29c; review fix: recorded refs validated before the CSV / XER stamp, missing-rule toast from the registry sync / version open, 'not checked yet' before boot, Gantt print title asserted |
+| P2 windows, JS commands, Dev Tools, test kit | PLG-020 frame bridge + `sol` SDK | done (branch plg/p2-code-runtime, not on main) | 0a9aadd7 + 3339fc40, test:plg-bridge 45 pass, test:plg-sandbox 13 pass (Chromium); main chunk +211 B gzip |
+| P2 windows, JS commands, Dev Tools, test kit | PLG-021 JS commands in the skill worker | done (branch plg/p2-code-runtime) | 5c045601 + 1f540524, test:plg-jscmd 24 pass |
+| P2 windows, JS commands, Dev Tools, test kit | PLG-022 scope guard, rate limits, audit | done (branch plg/p2-code-runtime) | 0a9aadd7 (with PLG-020) + 3339fc40, test:plg-guard 58 pass |
+| P2 windows, JS commands, Dev Tools, test kit | PLG-023 Dev Tools | open | |
+| P2 windows, JS commands, Dev Tools, test kit | PLG-024 test kit `scripts/solvarium-ext.mjs test` | done for the samples (branch plg/p2-code-runtime); first-party packs wait for PLG-013 | 04116b04, test:plg-testkit 15 pass |
+| P3 engine extension points | PLG-030..033 | open | |
 | P4 org store, policy, hooks | PLG-040..042 | open | |
 | P5 Community | COM-001 server/community.mjs (REST contract in PRD 7.1) | done (on main, review fixed) | df9a416b + fix 74ed60a7, test:server-community 162 pass (SQLite; PostgreSQL only in the CI server-postgres job, not run locally) |
 | P5 Community | COM-003 repro pack + Open in sandbox (`community/repro.js`) | done (on main, review fixed) | 2f3a2046 + fix 74ed60a7 (validatePack, driving links), test:community-repro 41 pass |
@@ -44,6 +50,14 @@ company post's events go out on collab's SSE stream. Staff = `SCHEDMATE_ADMIN_EM
 (`POST /api/community/sync` with `{ cards, switches }`): nothing pushes card states to it yet, and the app has no switch registry, so
 `switches` comes from the caller. `app/src/community/*` is claimed by com-screens; repro.js and statusSync.js were added by com-server
 (keep both at landing).
+P2 state (plg/p2-code-runtime): the bridge checks event.source, origin `null`, the channel token, key, window and one port; the SDK proxies
+the transaction and collection handles; `files.download` waits for the host's own Save click. Limits: self-navigation still sends one
+request before the host removes the frame (a separate locked-down origin is the full fix); WebRTC is closed only by removing the
+constructors in the SDK; events come from a 250 ms poll and `data.changed` carries no ids; the crash panel's Report falls back to the
+clipboard until F176 lands; JS command placements other than `palette` and the Spider-script dispatch belong to `plugins/commands.js`
+(P1), so the landing merges both; a hook or agent run above its tier is refused (SCOPE_DENIED), the confirmation card is PLG-042. At
+landing, `test:plg-testkit` runs every pack under `app/extensions/` (PLG-013). `test:safe` is over its max on main already (187 > 183);
+P2 adds no bare catch.
 
 Known limits of P3: a fresh worker per rule run (no warm worker); a priority rule recorded on a version is not re-applied by itself when the
 version opens (the stamp says "not installed" or shows nothing until Use); extension checks
