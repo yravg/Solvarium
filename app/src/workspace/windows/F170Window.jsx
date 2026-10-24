@@ -1,0 +1,147 @@
+// F170 Dev Tools (PLG-023, PRD 6.9 / 6.11, board DevTools.dc.html): build an extension inside the app. Left: the working copies of this
+// computer and the tree of the open one (Windows / Commands / Engine rules / Assets, with Add). Middle: the editor (F170Editor.jsx: the F71
+// editor with HTML / JS / CSS modes, multi-file tabs, sol.* completion, lint); Ctrl+S saves and reloads the preview. Right (F170Panes.jsx):
+// live preview, console of bridge calls, try-it, test kit, Build with AI (PLG-050), placements, history, Create version. Everything runs in
+// the SANDBOX: a clone of the open version on a stub app (plugins/testKit.js stubApp), amber banner, Reset sandbox; it never syncs back.
+// Hidden behind the F172 policy (Dev Tools off) and the viewer role; "deploy only versions" makes the working copy read-only.
+import React from 'react';
+import * as D from '../../plugins/devtools.js';
+import { stubApp } from '../../plugins/testKit.js';
+import { allows } from '../../plugins/policy.js';
+import { loadPolicy, devicePolicy, onPolicy } from '../../plugins/orgStore.js';
+import { sharedRegistry } from '../../plugins/extBoot.js';
+import { addStrings } from '../../i18n/index.js';
+import strings from '../../i18n/ws/plgdev.js';
+import { Btn, Callout, Chip, Row, Lab, copyText } from './c11kit.jsx';
+import F170Editor from './F170Editor.jsx';
+import F170Panes from './F170Panes.jsx';
+addStrings(strings);
+
+const ADD = ['window', 'js', 'spider-script', 'engine', 'asset'];
+const ls = () => { try { return localStorage; } catch { return null; } };
+const memStore = () => { const m = new Map(); return { get length() { return m.size; }, key: (i) => [...m.keys()][i] ?? null, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
+
+export default function F170Window({ api, props }) {
+  const t = React.useCallback((k, v) => api.t('ws.plgdev.' + k, v), [api]);
+  const st = React.useMemo(() => ls() || memStore(), []);
+  const [policy, setPolicy] = React.useState(() => devicePolicy());
+  React.useEffect(() => { loadPolicy({ storage: ls() || undefined }).then(r => setPolicy(r.policy)).catch(() => {}); return onPolicy(setPolicy); }, []);
+  const viewer = api.role() === 'viewer', gate = allows(policy, 'devtools'), readOnly = !allows(policy, 'workingCopy').ok;
+
+  const [copies, setCopies] = React.useState(() => D.listCopies(st));
+  const [key, setKey] = React.useState((props && props.key) || (copies[0] && copies[0].manifest.key) || '');
+  const [copy, setCopy] = React.useState(() => (key ? D.getCopy(st, key) : null));
+  const [saved, setSaved] = React.useState(copy); // what the preview, the kit and Create version run: the last save
+  const [open, setOpen] = React.useState(() => (copy ? [Object.keys(copy.files)[0]] : []));
+  const [file, setFile] = React.useState(open[0] || '');
+  const [sel, setSel] = React.useState(null); // the tree item: { kind, id }
+  const [gen, setGen] = React.useState(0);
+  const [log, setLog] = React.useState([]);
+  const [form, setForm] = React.useState(null), [installed, setInstalled] = React.useState([]);
+  const push = React.useCallback((e) => setLog(l => [...l, { at: Date.now(), ...e }].slice(-300)), []);
+
+  // the sandbox: a clone of the open version (PRD 10.3 default), on the stub app the test kit uses; Reset = a fresh clone
+  const cloneOpen = React.useCallback(() => {
+    const a = stubApp(structuredClone(api.project()), api.engine());
+    a.state.startDate = (api.app.state && api.app.state.startDate) || a.state.startDate; a.state.role = api.role();
+    return a;
+  }, [api]);
+  const [sandbox, setSandbox] = React.useState(cloneOpen);
+  const resetSandbox = () => { setSandbox(cloneOpen()); setGen(g => g + 1); push({ kind: 'info', text: t('sandbox_reset_done') }); };
+
+  React.useEffect(() => { sharedRegistry().list().then(setInstalled).catch(() => setInstalled([])); }, []);
+  const choose = (k) => { const c = D.getCopy(st, k); setKey(k); setCopy(c); setSaved(c); const f = c ? Object.keys(c.files)[0] : ''; setOpen(f ? [f] : []); setFile(f); setSel(null); setGen(g => g + 1); };
+  const dirty = copy && saved && JSON.stringify(copy) !== JSON.stringify(saved);
+  const save = (label = t('label_save'), next = copy) => {
+    if (!next || readOnly) return;
+    const s = D.saveCopy(st, next, label); setSaved(s); setCopy(s); setCopies(D.listCopies(st)); setGen(g => g + 1); push({ kind: 'save', text: t('saved_as', { label }) });
+  };
+  const adopt = (next, label) => { setCopy(next); save(label, next); };
+  const create = () => {
+    try {
+      const c = form.from ? D.fromRecord(installed.find(r => r.key === form.from)) : D.newExtension({ key: form.key.trim(), name: form.name.trim() || form.key.trim(), author: form.author || '' });
+      if (!form.from && D.getCopy(st, c.manifest.key)) throw new Error(t('key_taken', { key: c.manifest.key }));
+      D.saveCopy(st, c, form.from ? t('label_from', { version: c.base }) : t('label_new')); setCopies(D.listCopies(st)); setForm(null); choose(c.manifest.key);
+    } catch (e) { setForm(f => ({ ...f, err: String(e.message || e) })); }
+  };
+  const remove = () => { if (!copy || !window.confirm(t('remove_q', { name: copy.manifest.name }))) return; D.removeCopy(st, copy.manifest.key); const l = D.listCopies(st); setCopies(l); if (l[0]) choose(l[0].manifest.key); else { setKey(''); setCopy(null); setSaved(null); setOpen([]); setFile(''); } };
+  const add = (kind) => {
+    const id = window.prompt(t('add_id_q', { kind: t('kind_' + kind.replace('-', '_')) }), ''); if (id == null) return;
+    try { const before = new Set(Object.keys(copy.files)), next = D.addItem(copy, kind, id.trim().replace(/[^a-z0-9-]/gi, '').toLowerCase() || undefined); adopt(next, t('label_add', { kind: t('kind_' + kind.replace('-', '_')) })); const nf = Object.keys(next.files).find(p => !before.has(p)); if (nf) openFile(nf); } catch (e) { api.toast(String(e.message || e)); }
+  };
+  const openFile = (p) => { setOpen(o => (o.includes(p) ? o : [...o, p])); setFile(p); };
+  const closeFile = (p) => { setOpen(o => { const n = o.filter(x => x !== p); if (file === p) setFile(n[n.length - 1] || ''); return n; }); };
+  const ai = (which) => copyText(api, D.aiContext(copy, which, file));
+
+  if (viewer) return <div className="c11" data-testid="f170"><div className="c11-body"><Callout kind="lock" testid="f170-viewer">{t('viewer')}</Callout></div></div>;
+  if (!gate.ok) return <div className="c11" data-testid="f170"><div className="c11-body"><Callout kind="lock" testid="f170-off">{t('policy_off')}</Callout></div></div>;
+  const tree = copy ? D.treeOf(copy) : [];
+  const files = copy ? Object.keys(copy.files).sort() : [];
+
+  return (
+    <div className="c11" data-testid="f170">
+      <div className="c11-head"><span className="c11-title">{t('title')}</span><span className="c11-sub">{t('sub')}</span><span className="c11-grow" />
+        <Btn disabled={!copy} onClick={() => ai('guide')} testid="f170-ai-guide" title={t('ai_guide_tip')}>{t('ai_guide')}</Btn>
+        <Btn disabled={!copy || !file} onClick={() => ai('file')} testid="f170-ai-file" title={t('ai_file_tip')}>{t('ai_file')}</Btn>
+        <Btn disabled={!copy} onClick={() => ai('all')} testid="f170-ai-all" title={t('ai_all_tip')}>{t('ai_all')}</Btn>
+      </div>
+      <div className="c11-sec callout warn" role="status" data-testid="f170-sandbox" style={{ background: '#FFF1D6', borderColor: '#E0A33A', margin: '6px 10px' }}>
+        <span className="c11-cb">{t('sandbox_banner', { project: (api.project() && api.project().name) || t('this_project') })}</span>{' '}
+        <Btn onClick={resetSandbox} testid="f170-reset">{t('sandbox_reset')}</Btn>
+      </div>
+      {readOnly ? <Callout kind="lock" testid="f170-versions-only">{t('versions_only')}</Callout> : null}
+      <div className="c11-body" style={{ display: 'grid', gridTemplateColumns: '210px minmax(0, 1fr) minmax(280px, 40%)', gap: 10, alignItems: 'start' }}>
+        <nav aria-label={t('tree')} data-testid="f170-tree">
+          <Row>
+            <select value={key} onChange={e => choose(e.target.value)} aria-label={t('copy')} data-testid="f170-copy" style={{ flex: 1, minWidth: 0 }}>
+              {!copies.length ? <option value="">{t('no_copy')}</option> : null}
+              {copies.map(c => <option key={c.manifest.key} value={c.manifest.key}>{c.manifest.name}</option>)}
+            </select>
+          </Row>
+          <Row><Btn kind="primary" disabled={readOnly} onClick={() => setForm({ key: 'acme.', name: '', author: '' })} testid="f170-new">{t('new')}</Btn>
+            <Btn disabled={readOnly || !installed.length} onClick={() => setForm({ from: installed[0] && installed[0].key })} testid="f170-from-installed">{t('from_installed')}</Btn></Row>
+          {form ? (
+            <div className="c11-sec" data-testid="f170-form">
+              {form.from !== undefined ? (
+                <Lab label={t('installed_ext')}><select value={form.from} onChange={e => setForm(f => ({ ...f, from: e.target.value }))} data-testid="f170-form-from">{installed.map(r => <option key={r.key} value={r.key}>{r.manifest.name} {r.version}</option>)}</select></Lab>
+              ) : (<>
+                <Lab label={t('key')}><input value={form.key} onChange={e => setForm(f => ({ ...f, key: e.target.value }))} data-testid="f170-form-key" /></Lab>
+                <Lab label={t('name')}><input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} data-testid="f170-form-name" /></Lab>
+                <Lab label={t('author')}><input value={form.author} onChange={e => setForm(f => ({ ...f, author: e.target.value }))} data-testid="f170-form-author" /></Lab>
+              </>)}
+              {form.err ? <div className="c11-note" role="alert" style={{ color: 'var(--bad, #B4451F)' }} data-testid="f170-form-err">{form.err}</div> : null}
+              <Row><Btn kind="primary" onClick={create} testid="f170-form-ok">{t('create')}</Btn><Btn onClick={() => setForm(null)} testid="f170-form-cancel">{t('cancel')}</Btn></Row>
+            </div>) : null}
+          {copy ? (<>
+            <div style={{ margin: '6px 0' }}><b>{copy.manifest.name}</b> <Chip>{t('development')}</Chip><div className="c11-note">{copy.manifest.key} · {copy.manifest.version}{copy.base ? ' · ' + t('from_version', { version: copy.base }) : ''}</div></div>
+            {tree.map(g => (
+              <div key={g.group} data-testid={'f170-group-' + g.group}>
+                <div className="c11-note" style={{ textTransform: 'uppercase', marginTop: 6 }}>{t('group_' + g.group)} ({g.items.length})</div>
+                <ul className="c11-list">{g.items.map(it => (
+                  <li key={it.kind + it.id}><button type="button" className="c11-chip" aria-pressed={!!sel && sel.kind === it.kind && sel.id === it.id} data-testid={'f170-item-' + it.id}
+                    onClick={() => { setSel({ kind: it.kind === 'command' ? 'command' : it.kind, id: it.id }); if (it.file && copy.files[it.file] != null) openFile(it.file); }}>{it.label}</button></li>))}</ul>
+              </div>))}
+            <Row style={{ flexWrap: 'wrap' }}>{ADD.map(k => <Btn key={k} disabled={readOnly} onClick={() => add(k)} testid={'f170-add-' + k}>+ {t('kind_' + k.replace('-', '_'))}</Btn>)}</Row>
+            <div className="c11-note" style={{ textTransform: 'uppercase', marginTop: 6 }}>{t('files')} ({files.length})</div>
+            <ul className="c11-list" data-testid="f170-files">{files.map(p => <li key={p}><button type="button" className="c11-chip" onClick={() => openFile(p)} data-testid={'f170-file-' + p}>{p}</button></li>)}</ul>
+            <Btn kind="danger" disabled={readOnly} onClick={remove} testid="f170-remove">{t('remove')}</Btn>
+          </>) : <Callout testid="f170-empty">{t('empty')}</Callout>}
+        </nav>
+        <section aria-label={t('editor')} style={{ minWidth: 0 }}>
+          {copy && file ? (<>
+            <div className="c11-tabs" role="tablist" data-testid="f170-tabs" style={{ overflowX: 'auto' }}>
+              {open.map(p => (
+                <span key={p} style={{ display: 'inline-flex', alignItems: 'center' }}>
+                  <button type="button" role="tab" className="c11-tab" aria-selected={p === file} onClick={() => setFile(p)} data-testid={'f170-tab-' + p}>{p}{saved && copy.files[p] !== saved.files[p] ? ' *' : ''}</button>
+                  <button type="button" className="c11-chip" aria-label={t('close_file', { path: p })} onClick={() => closeFile(p)} data-testid={'f170-close-' + p}>×</button>
+                </span>))}
+            </div>
+            <F170Editor t={t} path={file} text={copy.files[file] ?? ''} readOnly={readOnly} onChange={(v) => setCopy(c => ({ ...c, files: { ...c.files, [file]: v } }))} onSave={() => save()} />
+            <Row><Btn kind="primary" disabled={!dirty || readOnly} onClick={() => save()} testid="f170-save" title={t('save_tip')}>{t('save')}</Btn>{dirty ? <span className="c11-note" data-testid="f170-dirty">{t('unsaved')}</span> : <span className="c11-note" data-testid="f170-clean">{t('all_saved')}</span>}</Row>
+          </>) : <Callout testid="f170-nofile">{copy ? t('pick_file') : t('empty')}</Callout>}
+        </section>
+        <F170Panes api={api} t={t} copy={copy} saved={saved} sel={sel} sandbox={sandbox} gen={gen} log={log} push={push} readOnly={readOnly} adopt={adopt} st={st} />
+      </div>
+    </div>
+  );
+}

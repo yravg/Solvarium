@@ -224,7 +224,7 @@ export default function Header({ v, pv, app }) {
           <LangPick testid="header-lang-pick" />
           <ModelReadout c={v.agChat} onSetup={v.onAgOpenModels} />
           <SettingsMenu app={app} />
-          <AccountMenu />
+          <AccountMenu app={app} />
         </div>
         <div className="gt-rule" />
         <div className="gt-tabs" data-nav="tabs">
@@ -342,7 +342,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
           <ModelReadout c={v.agChat} onSetup={v.onAgOpenModels} short />
           <LangToggle testid="header-lang-toggle" />
           <SettingsMenu app={app} />
-          <AccountMenu />
+          <AccountMenu app={app} />
         </div>
         <div className="gt-tabs" data-nav="groups">
           <HeaderButtons app={app} v={v} />

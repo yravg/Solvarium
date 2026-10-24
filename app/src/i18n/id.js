@@ -3880,6 +3880,8 @@ export default {
   'auth.name': "Nama Anda (opsional)",
   'auth.sign_in': "Masuk",
   'auth.sign_out': "Keluar",
+  'auth.store': "Toko",
+  'auth.dev_tools': "Alat Pengembang",
   'auth.cancel': "Batal",
   'auth.close': "Tutup",
   'auth.account_menu': "Akun dan organisasi",
