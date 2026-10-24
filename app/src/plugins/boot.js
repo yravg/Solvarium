@@ -18,7 +18,9 @@ import { canon } from '../workspace/logic/keys.js';
 // PLG-042: the started records that have hook or routine placements, read by app.wsHook (state/wsWindows.js) and plugins/hooks.js
 const HOOK_AT = /^(project|cpm|plan|progress|routine)\./;
 const hasHooks = (m) => (m.commands || []).some(c => (c.placements || []).some(p => HOOK_AT.test(p.at)));
-const track = (app, key, r) => { if (r && hasHooks(r.manifest)) (app._xHooks || (app._xHooks = new Map())).set(key, r); else if (app._xHooks) app._xHooks.delete(key); };
+const keep = (app, slot, key, r, has) => { if (r && has(r.manifest)) (app[slot] || (app[slot] = new Map())).set(key, r); else if (app[slot]) app[slot].delete(key); };
+// PLG-052: the started records with agent tools (plugins/agentTools.js), read by the chat agent and the MCP relay
+const track = (app, key, r) => { keep(app, '_xHooks', key, r, hasHooks); keep(app, '_xTools', key, r, (m) => (m.agentTools || []).length > 0); };
 // hotkeys of the built-in screens and of the other extensions' windows: the first owner keeps a key, a later window gets none
 const takenOf = (app, key) => new Set((app.wsFeatures ? app.wsFeatures() : []).filter(f => f.hotkey && !(f.ext && f.ext.key === key)).map(f => canon(f.hotkey)));
 

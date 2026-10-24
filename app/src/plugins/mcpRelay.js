@@ -1,0 +1,77 @@
+// PLG-051 (PRD 6.14): the tab side of the MCP relay (app/mcpserver.mjs). After the planner approves "let this agent use this tab" (F173), the tab
+// long-polls /api/mcp/relay for that connection's calls, runs each through the guarded host of the connection (plugins/mcp.js mcpCaller: scopes,
+// tier T1 at most, read-only T0, audit actor agent:<name>) and posts the answer with the extension agent tools it offers (PLG-052). The approval
+// lives in memory only: a reload or Stop ends it. The F172 "agents / MCP" switch off refuses every call.
+//   approveTab(app, { id, name, readOnly })   stopTab(id)   approvedTabs() -> [{ id, name, readOnly, calls }]   onRelay(fn) -> unsubscribe
+import { mcpCaller } from './mcp.js';
+import { allows } from './policy.js';
+import { devicePolicy, onPolicy, loadPolicy } from './orgStore.js';
+import { extTools } from './agentTools.js';
+
+const conns = new Map(), subs = new Set();
+let policy = null, loop = null, ctl = null;
+const emit = () => { for (const f of subs) { try { f(); } catch { /* a closed window */ } } };
+onPolicy((p) => { policy = p; });
+
+export const approvedTabs = () => [...conns.values()].map(({ id, name, readOnly, calls }) => ({ id, name, readOnly, calls }));
+export const onRelay = (fn) => { subs.add(fn); return () => subs.delete(fn); };
+
+const toolsFor = (conn) => extTools(conn.app).filter(t => !conn.readOnly || t.tier === 'T0').map(({ name, description, tier, inputSchema }) => ({ name, description, tier, inputSchema }));
+
+/** run one relayed call on this tab (exported for test:mcp) */
+export async function runRelayed(c, call) {
+  const pol = policy || devicePolicy();
+  if (!allows(pol, 'agents').ok) return { ok: false, error: { code: 'POLICY', message: 'Agents and MCP are switched off (Settings > Extensions).' } };
+  if (c.kind === 'tools') { const conn = conns.get(c.conn); return { ok: true, data: conn ? toolsFor(conn) : [] }; } // a fresh list for tools/list
+  if (c.kind === 'tool') {
+    const conn = conns.get(c.conn), t = conn && extTools(conn.app).find(x => x.name === c.tool);
+    if (!t || (conn.readOnly && t.tier !== 'T0')) return { ok: false, error: { code: 'UNKNOWN_TOOL', message: 'no tool ' + c.tool + ' in this tab' } };
+    return t.run(c.args || {}, { by: 'agent:' + conn.name });
+  }
+  return call(c.method, c.args || []);
+}
+
+async function pump(fetchImpl) {
+  const answers = [];
+  while (conns.size) {
+    const ids = [...conns.keys()];
+    const tools = Object.fromEntries(ids.map(id => [id, toolsFor(conns.get(id))]));
+    try {
+      if (answers.length || ids.length) await fetchImpl('/api/mcp/relay', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ answers: answers.splice(0), tools }) });
+      ctl = typeof AbortController === 'function' ? new AbortController() : null;
+      const r = await fetchImpl('/api/mcp/relay?c=' + encodeURIComponent(ids.join(',')), { signal: ctl && ctl.signal });
+      const { calls = [] } = r.ok ? await r.json() : {};
+      for (const c of calls) {
+        const conn = conns.get(c.conn);
+        if (!conn) continue;
+        conn.calls++;
+        let answer;
+        try { answer = await runRelayed(c, conn.call); } catch (e) { answer = { ok: false, error: { code: 'INTERNAL', message: String((e && e.message) || e) } }; }
+        answers.push({ id: c.id, answer });
+      }
+      if (calls.length) emit();
+      if (!r.ok) await new Promise(res => setTimeout(res, 3000));
+    } catch (e) {
+      if (!conns.size) break;
+      if (e && e.name === 'AbortError') continue; // a new approval or Stop: poll again at once
+      await new Promise(res => setTimeout(res, 3000)); // the dev server restarted: try again
+    }
+  }
+  loop = null;
+}
+
+export function approveTab(app, { id, name, readOnly = false }, { fetchImpl = (...a) => fetch(...a) } = {}) {
+  if (!id || !name) throw new Error('a connection id and name');
+  if (!policy) loadPolicy().then(r => { policy = r.policy; }).catch(() => {});
+  conns.set(id, { id, name, readOnly: !!readOnly, app, calls: 0, call: mcpCaller(app, { name, readOnly: !!readOnly }) });
+  emit();
+  if (!loop) loop = pump(fetchImpl);
+  else if (ctl) ctl.abort(); // poll again with the new id
+  return loop;
+}
+
+export function stopTab(id) {
+  conns.delete(id);
+  if (ctl) ctl.abort();
+  emit();
+}
