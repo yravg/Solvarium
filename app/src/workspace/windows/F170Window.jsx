@@ -15,6 +15,7 @@ import strings from '../../i18n/ws/plgdev.js';
 import { Btn, Callout, Chip, Row, Lab, copyText } from './c11kit.jsx';
 import F170Editor from './F170Editor.jsx';
 import F170Panes from './F170Panes.jsx';
+import { bestEffort } from '../../util/safe.js';
 addStrings(strings);
 
 const ADD = ['window', 'js', 'spider-script', 'engine', 'asset'];
@@ -25,7 +26,7 @@ export default function F170Window({ api, props }) {
   const t = React.useCallback((k, v) => api.t('ws.plgdev.' + k, v), [api]);
   const st = React.useMemo(() => ls() || memStore(), []);
   const [policy, setPolicy] = React.useState(() => devicePolicy());
-  React.useEffect(() => { loadPolicy({ storage: ls() || undefined }).then(r => setPolicy(r.policy)).catch(() => {}); return onPolicy(setPolicy); }, []);
+  React.useEffect(() => { loadPolicy({ storage: ls() || undefined }).then(r => setPolicy(r.policy)).catch(bestEffort('Dev Tools policy: the device policy stays')); return onPolicy(setPolicy); }, []);
   const viewer = api.role() === 'viewer', gate = allows(policy, 'devtools'), readOnly = !allows(policy, 'workingCopy').ok;
 
   const [copies, setCopies] = React.useState(() => D.listCopies(st));
