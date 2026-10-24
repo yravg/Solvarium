@@ -125,6 +125,7 @@ export const FAST = [
   'test:community-status', // COM-005 status from the board card, What's new and the switch; Closed never reopened; Release notes posts
   'test:plg-bridge', // PLG-020 frame bridge: handshake checks, requests over MessageChannel, events 20/s, pending rejected on close, crash containment, sol.js < 6 KB
   'test:plg-jscmd', // PLG-021 JS commands in the skill worker with the sol SDK: propose, commit with schedule:write, network / storage / eval refused, budget, palette action
+  'test:plg-testkit', // PLG-024 extension test kit: mocked bridge, fixture projects, two runs hashed; the deterministic sample passes, Math.random / clock samples fail
   'test:plg-guard', // PLG-022 scope guard: SCOPE_DENIED, ROLE_DENIED, VIEWER, READ_ONLY_PROJECT, RATE_LIMITED, VALIDATION reached; audit rows x:key@version
 ];
 

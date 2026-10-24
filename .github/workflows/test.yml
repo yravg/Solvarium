@@ -132,6 +132,7 @@ jobs:
       - run: npm run test:plg-bridge
       - run: npm run test:plg-guard
       - run: npm run test:plg-jscmd
+      - run: npm run test:plg-testkit
       - run: npm run test:pl-skills
       # cluster c05 (Resources: F11 F14 F17 F51 F57): assignment model and calculator, loading and overloads, resource master, crews / skills / teams, periods and overtime
       - run: npm run test:ws-c05
