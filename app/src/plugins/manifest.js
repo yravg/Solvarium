@@ -12,6 +12,7 @@ export const MAX_MANIFEST_BYTES = 64 * 1024;
 export const MAX_COMPONENT_BYTES = 2 * 1024 * 1024;  // one window entry or code file (PRD 4: 2 MB per component)
 export const MAX_FILE_BYTES = 8 * 1024 * 1024;       // one data asset
 export const MAX_PACKAGE_BYTES = 32 * 1024 * 1024;   // the whole package, unpacked
+export const MAX_ENTRIES = 2000;                    // files in one package
 const MAX_ITEMS = 64;                                // windows, commands, engine rules, ... each
 const MAX_TEXT = 4000;
 
@@ -25,6 +26,8 @@ const SCOPE_TIER = {
 };
 export const SCOPES = Object.keys(SCOPE_TIER);
 export const scopeTier = (s) => SCOPE_TIER[s] || null;
+// shortcut: no sol.* method writes calendars or resources yet, so a package cannot ask for these; open them when the methods land
+const RESERVED_SCOPES = ['calendars:write', 'resources:write'];
 
 // PRD 6.7: the surfaces an extension may place a window or a command on
 export const PLACEMENTS = ['ribbon.group', 'main.tab', 'dock.right', 'dock.bottom', 'projectWindow.tile', 'palette', 'gantt.rowMenu', 'gantt.barMenu', 'link.menu',
@@ -43,7 +46,7 @@ const TIERS = ['T0', 'T1', 'T2', 'T3'];
 
 // What content may use which scope ("scope not needed" = no part of the package could ever call it).
 // Windows and JS commands reach the whole sol.* API; a Spider-script command runs registry commands on the schedule; engine rules, assets, help and locales are pure data.
-const SPIDER_SCRIPT_SCOPES = ['project:read', 'schedule:read', 'schedule:propose', 'schedule:write', 'calendars:write', 'resources:write', 'engine:run', 'reports:read', 'reports:write', 'files:export'];
+const SPIDER_SCRIPT_SCOPES = ['project:read', 'schedule:read', 'schedule:propose', 'schedule:write', 'engine:run', 'reports:read', 'reports:write', 'files:export'];
 
 const TOP = ['key', 'name', 'version', 'apps', 'minApp', 'author', 'icon', 'scopes', 'windows', 'commands', 'engine', 'assets', 'agentTools', 'help', 'locales', 'notes', 'description', 'licence', 'homepage'];
 const AUTHOR = ['name', 'verified', 'url'];
@@ -79,6 +82,15 @@ export function pathError(p) {
   if (/[\u0000-\u001f<>|"?*]/.test(p)) return 'path has a character that is not allowed';
   if (p.split('/').some(s => BAD_KEYS.has(s))) return 'path has a segment named __proto__, constructor or prototype';
   return null;
+}
+
+/** The files map of a package given as an object ({ path: Uint8Array }): the same path and count checks a .solx read makes. */
+export function filesError(files) {
+  if (!isObj(files)) return ['files must be an object of path -> bytes'];
+  const e = [], names = Object.getOwnPropertyNames(files);
+  if (names.length > MAX_ENTRIES) e.push('the package has more than ' + MAX_ENTRIES + ' files');
+  for (const p of names) { const pe = pathError(p); if (pe) e.push(p + ': ' + pe); else if (!(files[p] instanceof Uint8Array)) e.push(p + ': the file must be bytes (Uint8Array)'); }
+  return e;
 }
 
 /** Keys named __proto__ / constructor / prototype anywhere in a parsed value: their paths. */
@@ -184,7 +196,8 @@ export function validateManifest(m, opts = {}) {
     if (!SCOPES.includes(s)) { e.push('unknown scope "' + s + '"'); continue; }
     if (seenScope.has(s)) { e.push('duplicate scope "' + s + '"'); continue; }
     seenScope.add(s);
-    if (!reach.has(s)) e.push('scope "' + s + '" is not needed: no window, JS command or Spider-script command of this package can use it');
+    if (RESERVED_SCOPES.includes(s)) e.push('scope "' + s + '" is reserved: no sol.* method uses it yet');
+    else if (!reach.has(s)) e.push('scope "' + s + '" is not needed: no window, JS command or Spider-script command of this package can use it');
   }
 
   if (files) {
