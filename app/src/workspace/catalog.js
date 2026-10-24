@@ -1199,6 +1199,15 @@ export const CATALOG = [
   "cluster": "plg"
  },
  {
+  "id": "F171",
+  "name": "Extensions: installed list, install from file or the Solvarium catalogue, permissions before install",
+  "short": "Extensions",
+  "category": "workspace",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "plg"
+ },
+ {
   "id": "F145",
   "name": "Sequence: standard sequence rules with min gaps and platform exceptions, resolve a break by link, note or pull",
   "short": "Sequence",

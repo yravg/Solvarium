@@ -120,6 +120,7 @@ export const FAST = [
   'test:plg-engine', // PLG-030..032 engine-rule host (shim, seeded RNG, budget, output check, fallback) and the ten engine points, hand-computed
   'test:plg-engine-app', // PLG-031 / PLG-033 engine rules in the app: Level menu, Compare rules, Validation group, field column, calc stamp on CSV / XER / report
   'test:plg-packs', // PLG-013 first-party packs: committed .solx = fresh build; each installs on the road demo and changes what it says
+  'test:plg-install', // PLG-012 Installed list: consent model, install = one commit, uninstall byte-identical, viewer refused
   'test:plg-commands', // PLG-011 Spider-script commands: palette, ribbon group, row menu; dry run, proposal, Accept = one undo step
   'test:plg-assets', // PLG-010 asset installers tagged by key; install then uninstall leaves every store byte-identical
   'test:plg-schema', // PLG-002 one schema of sol.*: host methods = rows, backings exist, sol.d.ts / AI guide / MCP list, host on a stub app
@@ -187,6 +188,7 @@ export const NOT_IN_CI = {
   'test:aud2-nav-ui': UI + '; audit v2 T-A1 / T-A2 / T-A3: no tab switches the project, a project link survives a fresh browser and a reload, one 404 screen',
   'test:whatsnew-ui': UI + '; what is new tour: start on the 1km road #5 demo, walk five updates, Esc closes, the unseen counter drops',
   'test:plg-engine-ui': UI + '; engine rules on the construction demo: Level menu rules, calc stamp, Compare rules (F179), extension checks on Validation',
+  'test:plg-install-ui': UI + '; F171 Extensions: catalogue, consent dialog, install, uninstall on the road demo (port 34111 default)',
   'test:props-windows-ui': UI + '; wave B: resource properties and a department on the Resource Gantt in the 1km road demo, the edit sticks and Undo reverts it',
   'test:back-ui': UI + '; W7 Back / Forward on Spider Demo 1km road #5 (Projects demos shelf)',
   'test:gantt-diagrams-ui': UI + '; W7 diagram strip under the Gantt (Diagrams menu, Spider default panes) on the 1km road #5 demo and DEMO-J30',
