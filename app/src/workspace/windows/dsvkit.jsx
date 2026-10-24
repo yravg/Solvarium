@@ -3,8 +3,9 @@
 // (i18n/ws/xlgdsv.js, in the lazy window table).
 import React from 'react';
 import { Btn, Chip } from './c04kit.jsx';
+import { downloadBytes } from './c08kit.jsx';
 import { useBook, Empty } from './F122kit.jsx';
-import { DSV_EXT, heldBook, holdBook, dropBook, onBook } from '../logic/dsvStore.js';
+import { DSV_EXT, heldBook, holdBook, dropBook, onBook, writeIntoBook } from '../logic/dsvStore.js';
 import { fmtMin } from '../../analysis/xlg/dsvTime.js';
 export { Tbl, n1, n0 } from './F122kit.jsx';
 
@@ -37,6 +38,25 @@ export function BookBar({ t, api, title, testid, save, held, setMsg }) {
       <Btn onClick={() => save({ loaded: true }, t('ws.xlgdsv.reset'))} title={t('ws.xlgdsv.reset_tip')} data-help={t('ws.xlgdsv.reset_tip')} data-testid={testid + '-reset'}>{t('ws.xlgdsv.reset')}</Btn>
     </div>
   );
+}
+
+const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const COUNTS = ['cells', 'formulas', 'rows', 'sheets', 'hidden', 'renamed', 'charts', 'names', 'links', 'validations', 'cf', 'kept'];
+/** what a write did, in words: the non-zero counts of the patchXlsx report */
+export const writeList = (t, r) => COUNTS.map((k) => [k, Array.isArray(r[k]) ? r[k].length : r[k]]).filter(([, n]) => n)
+  .map(([k, n]) => t('ws.xlgdsv.w_' + k, { n })).join('; ') || t('ws.xlgdsv.w_none');
+/** XLG-33 / 39 / 44 / 49 / 57 / 58: Write into book. Patches the imported book (or, with `sample` or no book held, the sample book) and
+ *  saves the written copy; the original file is never touched. `ops` may be a function so the write list is built on click. */
+export function WriteBtn({ t, api, setMsg, ops, sheet, sample, testid, label, tip }) {
+  const go = () => {
+    try {
+      const w = writeIntoBook(typeof ops === 'function' ? ops() : ops, { sheet }, sample ? null : heldBook());
+      downloadBytes(api, w.name, w.bytes, XLSX);
+      setMsg({ ok: true, text: t('ws.xlgdsv.written', { name: w.name, list: writeList(t, w.report) }) });
+    } catch (e) { setMsg({ ok: false, text: t('ws.xlgdsv.write_failed', { why: e.message }) }); }
+  };
+  const help = tip || t('ws.xlgdsv.write_tip');
+  return <Btn kind="primary" onClick={go} title={help} data-help={help} data-testid={testid}>{label || t('ws.xlgdsv.write')}</Btn>;
 }
 
 /** the empty state: Load sample book (keeps the decisions on the project) */
