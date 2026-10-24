@@ -123,6 +123,9 @@ export const FAST = [
   'test:server-community', // COM-001 / COM-005 / COM-007 community service: tenant isolation, staff-only channel, status audit, sanitiser, limits, sync, moderation
   'test:community-repro', // COM-003 repro pack: no original name, sandbox CPM equals the source, stable hashes, scopes and options
   'test:community-status', // COM-005 status from the board card, What's new and the switch; Closed never reopened; Release notes posts
+  'test:plg-bridge', // PLG-020 frame bridge: handshake checks, requests over MessageChannel, events 20/s, pending rejected on close, crash containment, sol.js < 6 KB
+  'test:plg-jscmd', // PLG-021 JS commands in the skill worker with the sol SDK: propose, commit with schedule:write, network / storage / eval refused, budget, palette action
+  'test:plg-guard', // PLG-022 scope guard: SCOPE_DENIED, ROLE_DENIED, VIEWER, READ_ONLY_PROJECT, RATE_LIMITED, VALIDATION reached; audit rows x:key@version
 ];
 
 const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs test-analysis-*.mjs) in the e2e job';
