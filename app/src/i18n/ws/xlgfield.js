@@ -201,5 +201,16 @@ const S = {
   'ws.xlgfield.ho_from': ['From', 'Dari'],
   'ws.xlgfield.ho_gate': ['Gate', 'Gerbang'],
   'ws.xlgfield.ts_no_book': ['The book has no activity table to write back into.', 'Buku tidak punya tabel aktivitas untuk ditulis balik.'],
+  'ws.xlgfield.og_title': ['Open actions on their activities', 'Tindakan terbuka pada aktivitasnya'],
+  'ws.xlgfield.og_n': ['{n} of {open} open actions sit on their activities, {red} red', '{n} dari {open} tindakan terbuka ada di aktivitasnya, {red} merah'],
+  'ws.xlgfield.og_empty': ['No open action names an activity of the open schedule.', 'Tidak ada tindakan terbuka yang menyebut aktivitas jadwal ini.'],
+  'ws.xlgfield.og_start': ['Activity start', 'Mulai aktivitas'],
+  'ws.xlgfield.og_red': ['Red', 'Merah'],
+  'ws.xlgfield.og_nodue': ['no due date', 'tanpa tenggat'],
+  'ws.xlgfield.og_after': ['due after the start', 'tenggat setelah mulai'],
+  'ws.xlgfield.og_overdue': ['overdue', 'lewat tenggat'],
+  'ws.xlgfield.og_ok': ['due before the start', 'tenggat sebelum mulai'],
+  'ws.xlgfield.og_pick': ['Action', 'Tindakan'],
+  'ws.xlgfield.og_show': ['Show on the Gantt', 'Tampilkan di Gantt'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };
