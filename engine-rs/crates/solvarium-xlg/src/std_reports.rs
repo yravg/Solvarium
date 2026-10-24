@@ -1,12 +1,14 @@
 //! Report numbers, spread and MOM carry-over (RS-XLG.26): `app/src/analysis/xlg/stdReports.js` (`reportSet`, `reprint`,
-//! `recordFinal`, `changedSince`, `spreadOn`, `assetField`, `momHse`, `momCarry`, `dprNumber`, `nextDpr`, `onBoard`).
+//! `recordFinal`, `changedSince`, `spreadOn`, `assetField`, `momHse`, `momCarry`, `dprNumber`, `nextDpr`, `onBoard`);
+//! RS-XLG.27 adds `momHealth`, `readForecast`, `momWeather`, `signTable`, `momCargo`, `momBullets` and `momAob`.
 //! Same JSON in and out; golden-tested (`golden/xlg-std.json`). Dates are ISO texts compared as texts, as the JS does.
 
 use serde_json::{Map, Value, json};
 
 use crate::js::{is_ws, trim};
 use crate::std_core::{
-    arr, f, file_name, js_str, num, num_str, or0, put, refuse, round, text, truthy,
+    arr, clock, day_no, day_str, f, file_name, iso_of, js_str, moment, moment_iso, num, num_str,
+    or_val, or0, put, refuse, role_list, round, same, text, truthy,
 };
 
 /// `^(DPR|MOM)-(\d{4})$` -> (kind, number)
@@ -375,4 +377,229 @@ pub fn on_board(register: &Value, date: Option<&Value>) -> Value {
         })
         .collect();
     json!(on)
+}
+
+// ---- RS-XLG.27: health matters, the weather forecast, the sign table, cargo, subcontractor bullets and AOB (XLG-160, 162, 163)
+
+const HEALTH: [(&str, &str, &str); 4] = [
+    ("drugAlcohol", "tests", "positive"),
+    ("medical", "cases", "medevac"),
+    ("hygiene", "inspections", "findings"),
+    ("water", "samples", "failed"),
+];
+
+/// `momHealth(prev)`: done / issues / ok per health matter of the previous day's `health`; the matters with an issue
+pub fn mom_health(prev: &Value) -> Value {
+    let h = prev.get("health").filter(|v| truthy(Some(v)));
+    let mut attention = vec![];
+    let rows: Vec<Value> = HEALTH
+        .iter()
+        .map(|&(key, d, i)| {
+            let x = h.and_then(|h| h.get(key));
+            if !truthy(x) {
+                return json!({ "key": key, "done": null, "issues": null, "ok": null });
+            }
+            let issues = or_val(x.and_then(|x| x.get(i)), json!(0));
+            let ok = same(Some(&issues), Some(&json!(0)));
+            if !ok {
+                attention.push(key);
+            }
+            json!({ "key": key, "done": or_val(x.and_then(|x| x.get(d)), json!(0)), "issues": issues, "ok": ok })
+        })
+        .collect();
+    json!({ "rows": rows, "attention": attention })
+}
+
+/// `^\d+(\.\d+)?$` as a number
+fn plain_num(s: Option<&&str>) -> Option<f64> {
+    let s = *s?;
+    let (a, b) = s.split_once('.').unwrap_or((s, "1"));
+    let dig = |t: &str| !t.is_empty() && t.bytes().all(|c| c.is_ascii_digit());
+    (dig(a) && dig(b)).then(|| s.parse().ok()).flatten()
+}
+
+/// `readForecast(text)`: one slot per 'YYYY-MM-DD hh:mm hs wind' line in time order; a line with no digit is a header, the rest bad
+pub fn read_forecast(text_in: &Value) -> Value {
+    let (mut slots, mut bad): (Vec<(String, f64, f64)>, Vec<Value>) = (vec![], vec![]);
+    for (i, raw) in text(Some(text_in)).split('\n').enumerate() {
+        let line = trim(raw);
+        if !line.bytes().any(|c| c.is_ascii_digit()) {
+            continue;
+        }
+        let sep = |c: char| is_ws(c) || c == ',' || c == ';';
+        // JS split(/[\s,;]+/) on a trimmed line: runs collapse, a leading ',' or ';' leaves an empty first token
+        let mut tok: Vec<&str> = line.split(sep).filter(|t| !t.is_empty()).collect();
+        if line.starts_with(sep) {
+            tok.insert(0, "");
+        }
+        let day = tok.first().and_then(|d| day_str(d).ok());
+        let min = tok.get(1).and_then(|c| clock(Some(&json!(c))));
+        match (day, min, plain_num(tok.get(2)), plain_num(tok.get(3))) {
+            (Some(d), Some(m), Some(hs), Some(wind)) => {
+                slots.push((moment_iso(moment(d, m)), hs, wind));
+            }
+            _ => bad.push(json!({ "line": i + 1, "text": line })),
+        }
+    }
+    slots.sort_by(|a, b| a.0.cmp(&b.0));
+    let slots: Vec<Value> = slots
+        .into_iter()
+        .map(|(at, hs, wind)| json!({ "at": at, "hs": num(hs), "wind": num(wind) }))
+        .collect();
+    json!({ "slots": slots, "bad": bad })
+}
+
+/// `momWeather(slots, limits)`: forecast span and maxima; per operation the workable slots (Hs and wind within its limits) and the first breach
+pub fn mom_weather(slots: &Value, limits: &Value) -> Value {
+    let s = arr(Some(slots));
+    let within = |x: &Value, l: &Value| {
+        let lim = |k: &str| l.get(k).filter(|v| !v.is_null());
+        lim("hs").is_none_or(|h| f(x.get("hs")) <= f(Some(h)))
+            && lim("wind").is_none_or(|w| f(x.get("wind")) <= f(Some(w)))
+    };
+    let max = |k: &str| {
+        if s.is_empty() {
+            Value::Null
+        } else {
+            num(s
+                .iter()
+                .map(|x| f(x.get(k)))
+                .fold(f64::NEG_INFINITY, f64::max))
+        }
+    };
+    let ops: Vec<Value> = arr(Some(limits))
+        .iter()
+        .map(|l| {
+            let mut o = Map::new();
+            put(&mut o, "op", l.get("op"));
+            o.insert(
+                "workable".into(),
+                json!(s.iter().filter(|x| within(x, l)).count()),
+            );
+            o.insert("of".into(), json!(s.len()));
+            match s.iter().find(|x| !within(x, l)) {
+                Some(x) => put(&mut o, "firstBreach", x.get("at")),
+                None => {
+                    o.insert("firstBreach".into(), Value::Null);
+                }
+            }
+            Value::Object(o)
+        })
+        .collect();
+    let end = |x: Option<&Value>| x.and_then(|x| x.get("at")).cloned().unwrap_or(Value::Null);
+    json!({ "from": end(s.first()), "to": end(s.last()), "maxHs": max("hs"), "maxWind": max("wind"), "ops": ops })
+}
+
+/// `signTable(rev, roles = ROLES)`: per role signed, method and time; complete when every role signed
+pub fn sign_table(rev: &Value, roles: Option<&Value>) -> Value {
+    let signoff = arr(rev.get("signoff"));
+    let rows: Vec<Value> = role_list(roles)
+        .iter()
+        .map(|role| {
+            let s = signoff.iter().find(|x| same(x.get("role"), Some(role)));
+            let mut o = Map::new();
+            o.insert("role".into(), role.clone());
+            o.insert("signed".into(), json!(s.is_some()));
+            if let Some(s) = s {
+                put(&mut o, "method", s.get("method"));
+                o.insert("at".into(), or_null(s.get("at")));
+            } else {
+                o.insert("method".into(), Value::Null);
+                o.insert("at".into(), Value::Null);
+            }
+            Value::Object(o)
+        })
+        .collect();
+    let complete = rows.iter().all(|r| r["signed"] == json!(true));
+    json!({ "rows": rows, "complete": complete })
+}
+
+/// `momCargo(manifest, today)`: cargo in / out the day before and on the day; rows of those days without a direction are bad
+///
+/// # Errors
+/// `not a date: ...` when `today` is not an ISO day.
+pub fn mom_cargo(manifest: &Value, today: Option<&Value>) -> Result<Value, String> {
+    let prev = json!(iso_of(day_no(today)? - 1));
+    let mut sums = [[(0.0, 0.0); 2]; 2]; // [yesterday, today][in, out] -> (qty, t)
+    let (mut rows, mut bad) = (vec![], vec![]);
+    for m in arr(Some(manifest)) {
+        let when = if same(m.get("date"), today) {
+            1
+        } else if same(m.get("date"), Some(&prev)) {
+            0
+        } else {
+            continue;
+        };
+        let dir = match m.get("dir").and_then(Value::as_str) {
+            Some("in") => 0,
+            Some("out") => 1,
+            _ => {
+                bad.push(m.get("item").cloned().unwrap_or(Value::Null));
+                continue;
+            }
+        };
+        let b = &mut sums[when][dir];
+        b.0 += or0(m.get("qty"));
+        b.1 = r1(b.1 + or0(m.get("t")));
+        let mut o = Map::new();
+        o.insert("when".into(), json!(["yesterday", "today"][when]));
+        o.insert("dir".into(), json!(["in", "out"][dir]));
+        put(&mut o, "item", m.get("item"));
+        o.insert("qty".into(), or_val(m.get("qty"), json!(0)));
+        o.insert("t".into(), or_val(m.get("t"), json!(0)));
+        rows.push(Value::Object(o));
+    }
+    let day = |d: [(f64, f64); 2]| json!({ "in": { "qty": num(d[0].0), "t": num(d[0].1) }, "out": { "qty": num(d[1].0), "t": num(d[1].1) } });
+    Ok(json!({ "yesterday": day(sums[0]), "today": day(sums[1]), "rows": rows, "bad": bad }))
+}
+
+/// `momBullets(entries)`: subcontractor lines by party in first-seen order; blank and repeated lines dropped
+pub fn mom_bullets(entries: &Value) -> Value {
+    let mut by: Vec<(String, Vec<String>)> = vec![];
+    for e in arr(Some(entries)) {
+        let (party, line) = (text(e.get("party")), text(e.get("text")));
+        let (party, line) = (trim(&party), trim(&line));
+        if party.is_empty() || line.is_empty() {
+            continue;
+        }
+        let at = by.iter().position(|(p, _)| p == party).unwrap_or_else(|| {
+            by.push((party.into(), vec![]));
+            by.len() - 1
+        });
+        if !by[at].1.iter().any(|x| x == line) {
+            by[at].1.push(line.into());
+        }
+    }
+    json!(
+        by.into_iter()
+            .map(|(party, bullets)| json!({ "party": party, "bullets": bullets }))
+            .collect::<Vec<_>>()
+    )
+}
+
+/// `momAob(concerns, carried)`: the open AOB of the last MOM, then the DPR concerns flagged for the MOM not already listed, numbered
+pub fn mom_aob(concerns: &Value, carried: &Value) -> Value {
+    let mut items: Vec<(Option<&Value>, &str)> = arr(Some(carried))
+        .iter()
+        .filter(|c| !truthy(c.get("closed")))
+        .map(|c| (c.get("text"), "carried"))
+        .collect();
+    for c in arr(Some(concerns)) {
+        if truthy(c.get("mom")) && !items.iter().any(|(t, _)| same(*t, c.get("text"))) {
+            items.push((c.get("text"), "DPR"));
+        }
+    }
+    json!(
+        items
+            .into_iter()
+            .enumerate()
+            .map(|(i, (t, from))| {
+                let mut o = Map::new();
+                o.insert("no".into(), json!(i + 1));
+                put(&mut o, "text", t);
+                o.insert("from".into(), json!(from));
+                Value::Object(o)
+            })
+            .collect::<Vec<_>>()
+    )
 }

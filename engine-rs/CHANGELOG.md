@@ -340,6 +340,11 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
   added to `golden/xlg-std.json` (the synthetic stdDemo.js report set, spread, asset table, HSE, carry-over and equipment register, hand-made
   edges, 12 seeded report rows on seed 1212). All equal. Not matched where the JS coerces: a text use or stock count (string concatenation),
   key order inside an object value in `changedSince` (JSON.stringify is order-sensitive, the port compares values), a non-text date.
+- RS-XLG.27 (2026-10-24): `std_reports` adds `momHealth`, `readForecast`, `momWeather`, `signTable`, `momCargo`, `momBullets`, `momAob`
+  (XLG-160, 162, 163); `std_core::sign` takes the role set (`roles`, default prepared / reviewed / acknowledged; HLV prepared / OIM / CSR)
+  and adds signatures to the ones already on the revision (a role signed again is replaced). 32 cases added to `golden/xlg-std.json`
+  (29 new, 3 more `sign`; synthetic stdDemo.js health, forecast, limits, cargo, subcontractor and AOB data plus hand-made edges). All equal.
+  Not matched where the JS coerces: a text quantity or tonnage in the cargo sums (string concatenation).
 - RS-XLG.17 (2026-10-21): module `dsv_health` = `analysis/xlg/bookHealth.js` (`readTemplate`, `bookHealth`, `fixOps`, `decide`,
   `reportSheet`; reuses `dsv_log::day_check`, `dsv_revisions` sheet names and `dsv_registers::merge_variants`). 25 cases in
   `golden/xlg-dsv.json` (1 refusal): `readTemplate` on the full synthetic book once, the other cases on a slim copy (Logbook cut to
