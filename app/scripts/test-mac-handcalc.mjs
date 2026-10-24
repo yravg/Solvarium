@@ -75,5 +75,49 @@ console.log('COM-003 sandbox, driving scope to G (hand: the chain A, B, E, F, G;
   ok(map.every((a, i) => sb.cpm.ES[ids(i)] === HAND[a][0] && sb.cpm.EF[ids(i)] === HAND[a][1]), 'driving sandbox ES / EF equal the hand values');
 }
 
+// ---- PLG-030..033: a priority.rule run in the worker host decides a resource-levelled plan. Second network, worked on paper.
+// airl (engine.js) takes the first activity of the list whose predecessors are placed, finds its precedence start, and pushes it to
+// the first start from which every working day of its own calendar has the resource free. R holds 1; X and Y both need 1.
+//   P  W  dur 2                         X  W  dur 3  R1  P FS+1           Y  S  dur 6  R1  P FS+1
+//   Z  W  dur 2  X FF+1, Y FS           T  S  dur 2  Z SS+1
+// Order X before Y: P 0-2; X starts 3 on days 3,4,7 (F 8); Y needs 6 free days: 3,4 and 7 are taken, first fit is 8 (days 8-13, F 14);
+//   Z: FF from X (finish >= 9, so start >= 7) and FS from Y (14), starts 14, days 14,15 (F 16); T: SS+1 working day of Z, starts 15 (F 17). Finish 17.
+// Order Y before X: P 0-2; Y starts 3 (days 3-8, F 9); X needs 3 working days free: first fit starts 9 (days 9,10,11, F 12);
+//   Z: FF from X (finish >= 15, so start >= 11) and FS from Y (9), starts 11, days 11,14 (F 15); T starts 12, F 14. Finish 15.
+console.log('PLG-030..033 priority rule in the worker host against a hand-levelled plan');
+{
+  const { runRule, ruleHash } = await import('../src/plugins/engineHost.js');
+  const { orderOf, scheduleInput } = await import('../src/plugins/rulePoints.js');
+  const { airl } = await import('../src/engine/engine.js');
+  const { nodeRuleWorker } = await import('./lib-rule-worker.mjs');
+  const net = {
+    key: 'custom', name: 'hand2', unit: 'd', horizon: H, defaultCal: 'W', calendars, resources: [{ id: 'R', name: 'R', cap: 1 }],
+    activities: [
+      act('P', 'W', 2), act('X', 'W', 3, [L('P', 'FS', 1)], { R: 1 }), act('Y', 'S', 6, [L('P', 'FS', 1)], { R: 1 }),
+      act('Z', 'W', 2, [L('X', 'FF', 1), L('Y')]), act('T', 'S', 2, [L('Z', 'SS', 1)]),
+    ],
+    dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: '£',
+  };
+  const input = scheduleInput(net, solveCPM(net));
+  const RULE_X = 'return { keys: { P: 0, X: 1, Y: 2, Z: 3, T: 4 } };';
+  const RULE_Y = 'const o = ["P", "Y", "X", "Z", "T"]; return { order: o };';
+  const HAND2 = {
+    x: { P: [0, 2], X: [3, 8], Y: [8, 14], Z: [14, 16], T: [15, 17], fin: 17 },
+    y: { P: [0, 2], Y: [3, 9], X: [9, 12], Z: [11, 15], T: [12, 14], fin: 15 },
+  };
+  for (const [tag, code] of [['x', RULE_X], ['y', RULE_Y]]) {
+    const run = await runRule({ code, point: 'priority.rule', input, seed: 1, budgetMs: 4000 }, { spawn: nodeRuleWorker });
+    ok(run.ok, 'rule "' + tag + ' first" runs in the worker (' + run.status + ')');
+    const order = orderOf(input, run.output), res = airl(net, order), h = HAND2[tag];
+    ok(order.join() === (tag === 'x' ? 'P,X,Y,Z,T' : 'P,Y,X,Z,T'), 'order from the rule ' + order.join(''));
+    for (const id of ['P', 'X', 'Y', 'Z', 'T']) ok(res.S[id] === h[id][0] && res.F[id] === h[id][1], tag + '-first ' + id + ' hand ' + h[id].join('-') + ' engine ' + res.S[id] + '-' + res.F[id]);
+    ok(res.makespan === h.fin, tag + '-first finish ' + h.fin + ' (engine ' + res.makespan + ')');
+    ok(res.overloads.length === 0, tag + '-first plan has no resource overload');
+  }
+  const again = await runRule({ code: RULE_X, point: 'priority.rule', input, seed: 1, budgetMs: 4000 }, { spawn: nodeRuleWorker });
+  ok(JSON.stringify(again.output) === JSON.stringify({ keys: { P: 0, X: 1, Y: 2, Z: 3, T: 4 } }), 'the same rule and seed give the same output twice');
+  console.log('  rule code hashes for the cross-OS table: x ' + ruleHash(RULE_X) + ' y ' + ruleHash(RULE_Y));
+}
+
 console.log('\n' + (fails ? fails + ' FAILED of ' + n : 'all ' + n + ' passed'));
 process.exit(fails ? 1 : 0);
