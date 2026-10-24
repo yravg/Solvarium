@@ -24,10 +24,10 @@ await pg.waitForFunction(() => window.__wsApp && window.__wsApp.state.ready, nul
 if (await has('login-gate')) await pg.locator(sel('login-cancel')).evaluate(el => el.click());
 const before = await pg.evaluate(() => JSON.stringify(window.__wsApp.project));
 
-await pg.evaluate(() => window.__wsApp.wsOpen('F171', {}));
+await pg.evaluate(() => window.__wsApp.wsOpen('F171', { nav: 'installed' }));
 await pg.waitForSelector(sel('f171'), { timeout: 30000 });
 ok(await has('f171-empty'), 'nothing installed at first');
-await pg.click(sel('f171-tab-catalogue'));
+await pg.click(sel('f171-nav-all'));
 await pg.waitForSelector(sel('f171-get-' + KEY), { timeout: 20000 });
 ok(await has('f171-get-solvarium.offshore-calendars') && await has('f171-get-solvarium.dcma-strict'), 'the catalogue lists the three first-party packs');
 

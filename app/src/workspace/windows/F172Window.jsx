@@ -12,8 +12,8 @@ import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/plgpol.js';
 addStrings(strings);
 
-// switches whose surface is not built yet (Dev Tools PLG-023, Store F171, agents P6, engine points P3): saved and sent, shown as not enforced
-const PENDING = new Set(['devTools', 'agents', 'versionsOnly', 'approval', 'publicStore', 'engineRules']);
+// every switch is enforced: devTools / versionsOnly by Dev Tools F170, approval / publicStore by the Store F171, engineRules / agents by boot.js
+// effectiveManifest (engine rules and agent tools dropped) and the MCP server (F173)
 const SWITCHES = ['devTools', 'agents', 'versionsOnly', 'approval', 'publicStore', 'engineRules', 'blockT3'];
 const linesOf = (s) => String(s || '').split(/[\n,]+/).map(x => x.trim()).filter(Boolean);
 
@@ -70,7 +70,7 @@ export default function F172Window({ api, props }) {
     {tab === 'policy' ? <>
       <div className="c4-note" data-testid="f172-source">{k(state.unavailable ? 'src_unavailable' : state.stale ? 'src_stale' : state.source === 'org' ? 'src_org' : 'src_device')}{off && state.source !== 'org' ? ' ' + k('read_only') : ''}</div>
       <Sec title={k('surfaces')} testid="f172-switches">
-        {SWITCHES.map(s => <Check key={s} checked={draft[s]} off={off} onChange={set(s)} label={PENDING.has(s) ? k(s) + ' (' + k('pending') + ')' : k(s)} testid={'f172-' + s} />)}
+        {SWITCHES.map(s => <Check key={s} checked={draft[s]} off={off} onChange={set(s)} label={k(s)} testid={'f172-' + s} />)}
       </Sec>
       <Sec title={k('allow')}><Radio value={draft.allow} onChange={off ? () => {} : set('allow')} testid="f172-allow" options={['all', 'verified', 'company'].map(v => ({ v, label: k('allow_' + v), no: off }))} /></Sec>
       <Sec title={k('ceiling')}><Radio value={draft.scopeCeiling} onChange={off ? () => {} : set('scopeCeiling')} testid="f172-ceiling" options={['T0', 'T1', 'T2', 'T3'].map(v => ({ v, label: v, no: off }))} /></Sec>
