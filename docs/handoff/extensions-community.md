@@ -17,7 +17,11 @@ ambitious"). It owns this file until a build wave starts.
 | P2 windows, JS commands, Dev Tools, test kit | PLG-020..024 | open | |
 | P3 engine extension points | PLG-030..033 | open | |
 | P4 org store, policy, hooks | PLG-040..042 | open | |
-| P5 Community | COM-001..007 | open | |
+| P5 Community | COM-001 server/community.mjs (REST contract in PRD 7.1) | done (branch com/server-repro, not on main) | df9a416b, test:server-community 155 pass (SQLite; on PostgreSQL through test:server-pg, not run locally) |
+| P5 Community | COM-003 repro pack + Open in sandbox (`community/repro.js`) | done (branch com/server-repro) | 2f3a2046, test:community-repro 35 pass |
+| P5 Community | COM-005 status from the board, Test It, Release notes (`community/statusSync.js` + sync routes) | done (branch com/server-repro) | 11020729, test:community-status 17 pass |
+| P5 Community | COM-007 moderation server side (F177 screen: com-screens track) | done (branch com/server-repro) | f46b628f |
+| P5 Community | COM-002, COM-004, COM-006 screens, ask entries, installable posts | open (com-screens track) | |
 | P6 agents and MCP | PLG-050..052 | open | |
 | P7 public store, shared runtime, WASM rules, connectors, solver challenge | PLG-060..063, COM-010 | open | |
 
@@ -31,5 +35,11 @@ an extension window shows its HTML but cannot call `sol.*`; `storage.collection`
 PLG-020 must, before it passes project data: answer only messages whose `event.source` is the frame (origin `null`), close
 self-navigation and WebRTC (PRD 6.3; the host already removes a frame that loads a second page), forward the user click to
 `files.download` (`createHost(..., { userGesture })`), and proxy the tx / collection handles.
+
+COM server limits: comments live in `community_comments` (a public post has no organisation for collab's `comments` table); only a
+company post's events go out on collab's SSE stream. Staff = `SCHEDMATE_ADMIN_EMAILS`. The board sync is a staff call
+(`POST /api/community/sync` with `{ cards, switches }`): nothing pushes card states to it yet, and the app has no switch registry, so
+`switches` comes from the caller. `app/src/community/*` is claimed by com-screens; repro.js and statusSync.js were added by com-server
+(keep both at landing).
 
 Next step: P1 (PLG-010..013) and the bridge PLG-020, which wires `plugins/host.js` `createHost(...).call` to the frame.
