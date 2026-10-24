@@ -14,8 +14,8 @@ export const SOURCE_XER_KIND = 'source-xer';
 export const MAX_PACKED_CHARS = 1200000; // ~2.4 MB of UTF-16 in a 5 MB localStorage that also holds the versions
 const ID = 'xer';
 
-const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
-const unb64 = (t) => { const s = atob(t), u8 = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u8[i] = s.charCodeAt(i); return u8; };
+export const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+export const unb64 = (t) => { const s = atob(t), u8 = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u8[i] = s.charCodeAt(i); return u8; };
 export const packText = (text) => b64(zlibSync(strToU8(text), { level: 6 }));
 export const unpackText = (data) => strFromU8(unzlibSync(unb64(data)));
 
