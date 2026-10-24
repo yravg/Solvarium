@@ -6,11 +6,12 @@
 // error. No page errors. Synthetic data only.
 // Usage: node node_modules/vite/bin/vite.js --port 33041 --strictPort &  UI_URL=http://localhost:33041 node scripts/test-xlg-dsv-ui.mjs
 import { chromium } from 'playwright';
-import { writeFileSync, mkdtempSync, readFileSync } from 'node:fs';
+import { writeFileSync, mkdtempSync, readFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { dsvBook } from './xlg-dsv-synth.mjs';
-import { writeBookXlsx } from './xlg-dsv-xlsx.mjs';
+import { writeBookXlsx, writeFolderXlsx } from './xlg-dsv-xlsx.mjs';
+import { dsvFolder } from './xlg-dsv-synth.mjs';
 import { ganttModel, regModel, healthModel } from '../src/workspace/logic/dsvStore.js';
 import { readDsvBook } from '../src/io/xlsxDsvBook.js';
 import { readTemplate } from '../src/analysis/xlg/bookHealth.js';
@@ -26,6 +27,10 @@ const dir = mkdtempSync(join(tmpdir(), 'xlg-dsv-ui-'));
 const good = join(dir, 'DSV book.xlsx'), bad = join(dir, 'broken.xlsx');
 writeFileSync(good, writeBookXlsx(dsvBook(), { personal: 'Crew detail' }));
 writeFileSync(bad, new Uint8Array([1, 2, 3]));
+const folderDir = join(dir, 'folder');
+mkdirSync(folderDir);
+for (const f of writeFolderXlsx(dsvFolder())) writeFileSync(join(folderDir, f.name), f.bytes);
+writeFileSync(join(folderDir, 'readme.txt'), 'not a book');
 
 const browser = await chromium.launch();
 const errors = [];
@@ -60,7 +65,13 @@ try {
   await noKeys(pg, 'F118 gantt');
   await tabs(pg, 'F118', ['links']);
   ok(await kpi(pg, 'f118-l-links') === String(G.links.counts.links), 'XLG-22: link count from the formulas equals the model', await kpi(pg, 'f118-l-links'));
-  await tabs(pg, 'F118', ['cutoffs', 'diff']);
+  await tabs(pg, 'F118', ['cutoffs']);
+  // XLG-24: a real folder of 23 books (and a text file) through the folder input
+  await pg.setInputFiles(T('f118-folder-input'), folderDir);
+  await pg.waitForFunction(() => /23 books read/.test((document.querySelector('[data-testid="f118-msg"]') || {}).innerText || ''), null, { timeout: 30000 });
+  ok(await kpi(pg, 'f118-files') === '23' && await kpi(pg, 'f118-cutoffs') === '12', 'XLG-24: the imported folder gives 23 books and 12 cut-offs', [await kpi(pg, 'f118-files'), await kpi(pg, 'f118-cutoffs')]);
+  await pg.click(T('f118-folder-drop'));
+  await tabs(pg, 'F118', ['diff']);
   if (await pg.locator(T('f118-same')).count()) {
     const before = await pg.locator(T('f118-same')).count();
     await pg.locator(T('f118-same')).first().click();

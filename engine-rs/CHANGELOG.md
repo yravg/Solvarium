@@ -343,3 +343,6 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
   a row that is no list, a pivot `cacheRows` that is no number, a non-number log `end` on a non-empty log, a fractional column or
   `maxCells`, a non-number End row in `fixOps`. An End formula that reads its own row or one above gives `endRef` 0 and joins the
   `end` finding (renamed 'End formula not on the next Start') in both; it made the JS `dayCheck` throw before.
+- RS-XLG.17 follow-up (2026-10-24): `readTemplate(book, { sheet })` reads the activity table of the sheet named (any name, hidden or
+  not; XLG-24 folder import reads every sheet of every book this way); 5 more cases in `golden/xlg-dsv.json` (a bracketed cut-off, a
+  sheet with no header, a hidden one, an unknown name, `sheet: null` = the default). All equal; the other golden files are byte-identical.

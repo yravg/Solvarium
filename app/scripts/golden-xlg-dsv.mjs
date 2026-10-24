@@ -408,6 +408,8 @@ function cases() {
   links: [{ target: 'a.xlsx', found: null }, { target: 'b.xlsx' }, { target: 'c.xlsx', found: true }],
   pivots: [{ sheet: 'Lists', name: 'P1', cacheRows: 4 }, { sheet: 'Lists', name: 'P2', cacheRows: 2 }], charts: [{ sheet: 'S', title: 'inspection Chart 9' }, { sheet: 'S', title: 'Other' }] };
   add('readTemplate', 'tiny', tiny);
+  // XLG-24: the activity table of a named sheet (a bracketed cut-off, a sheet with no header, a hidden one, an unknown name, null = default)
+  for (const [k, sheet] of [['bracket', 'DSV-Sch. (01-Mar)'], ['nohead', 'Lists'], ['hidden', 'DSV-Sch. 09-Apr'], ['unknown', 'Nope'], ['nullsheet', null]]) add('readTemplate', 'tiny-' + k, tiny, { sheet });
   const bare = { sheets: [{ name: 'Sheet1', rows: [] }], names: [], links: [], pivots: [{ cacheRows: 0 }], charts: [] };
   add('readTemplate', 'bare', bare);
   const RS = BH.readTemplate(slim), RT = BH.readTemplate(J(tiny)), RB = BH.readTemplate(J(bare));
