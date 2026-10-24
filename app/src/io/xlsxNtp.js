@@ -111,8 +111,11 @@ function compare(a, b) {
 }
 const same = (a, b) => (isErr(a) && isErr(b) ? a.err === b.err : a === b);
 
-export function evalNtp({ sheet, cells, names, gantt }) {
+// the evaluator over one sheet; log = null, or an array that gets every step of the evaluation in Excel's Evaluate order (traceNtp)
+function evaluator({ sheet, cells, names, gantt }, log) {
   const own = low(sheet), gs = low(gantt.sheet);
+  let depth = 0;
+  const step = (x) => { if (log) log.push({ ...x, depth }); };
   const byRef = new Map(cells.map((c) => [c.ref, c]));
   const gv = new Map(gantt.cells.map((c) => [c.ref, c.v]));
   const nameOf = new Map(); for (const n of names) { const k = low(n.name); if (!nameOf.has(k)) nameOf.set(k, n.ref); }
@@ -120,13 +123,16 @@ export function evalNtp({ sheet, cells, names, gantt }) {
   const where = (r) => (r.sheet == null || low(r.sheet) === own ? 'own' : low(r.sheet) === gs ? 'gantt' : no('other sheet'));
   const cellAt = (w, row, col) => {
     const ref = colName(col) + row;
-    if (w === 'gantt') return gv.has(ref) ? gv.get(ref) : null;
+    if (w === 'gantt') { const v = gv.has(ref) ? gv.get(ref) : null; step({ k: 'gantt', ref, f: null, value: v }); return v; }
     const c = byRef.get(ref);
-    if (!c) return null;
-    return c.f == null ? (c.v === undefined ? null : c.v) : result(c).value;
+    let v = null;
+    if (c && c.f != null) { depth++; try { v = result(c).value; } finally { depth--; } } else if (c) v = c.v === undefined ? null : c.v;
+    step({ k: 'cell', ref, f: c ? c.f : null, value: v });
+    return v;
   };
   const named = (name) => {
     const ref = nameOf.get(low(name));
+    step({ k: 'name', ref: ref == null ? null : ref, f: name, value: null });
     if (ref == null) return E('#NAME?');
     return parseRef(ref.replace(/^=/, '')) || E('#REF!');
   };
@@ -142,7 +148,7 @@ export function evalNtp({ sheet, cells, names, gantt }) {
     if (!node) return E('#VALUE!');
     if (node.k === 'ref') return node;
     if (node.k === 'name') return named(node.name);
-    if (node.k === 'fn' && node.name === 'INDIRECT') { const t = ev(node.args[0] ?? null); return isErr(t) ? t : parseRef(text(t)) || E('#REF!'); }
+    if (node.k === 'fn' && node.name === 'INDIRECT') { const t = ev(node.args[0] ?? null); if (!isErr(t)) step({ k: 'indirect', ref: text(t), f: null, value: null }); return isErr(t) ? t : parseRef(text(t)) || E('#REF!'); }
     return no('reference argument');
   };
   const agg = (args, f, init) => {
@@ -220,6 +226,7 @@ export function evalNtp({ sheet, cells, names, gantt }) {
       case 'INDIRECT': {
         if (args.length > 1) no('INDIRECT R1C1');
         const t = text(ev(arg(0)));
+        if (!isErr(t)) step({ k: 'indirect', ref: t, f: null, value: null });
         const r = isErr(t) ? t : parseRef(t) || E('#REF!');
         return isErr(r) ? r : scalarRef(r);
       }
@@ -228,7 +235,9 @@ export function evalNtp({ sheet, cells, names, gantt }) {
         if (isErr(r)) return r;
         if (where(r) !== 'gantt') no('merge outside the Gantt sheet');
         const m = gantt.merges.find((x) => x.r1 <= r.r1 && r.r1 <= x.r2 && x.c1 <= r.c1 && r.c1 <= x.c2);
-        return name === 'GETFIRSTCOLUMNOFMERGE' ? (m ? m.c1 : r.c1) : m ? m.c2 : r.c1;
+        const col = name === 'GETFIRSTCOLUMNOFMERGE' ? (m ? m.c1 : r.c1) : m ? m.c2 : r.c1;
+        step({ k: 'merge', ref: colName(r.c1) + r.r1, f: m ? colName(m.c1) + m.r1 + ':' + colName(m.c2) + m.r2 : null, value: col });
+        return col;
       }
       default: return no('function ' + name);
     }
@@ -250,12 +259,78 @@ export function evalNtp({ sheet, cells, names, gantt }) {
     memo.set(c.ref, out);
     return out;
   }
-  const outCells = cells.filter((c) => c.f != null).map((c) => {
+  return { result, named, where };
+}
+
+export function evalNtp(input) {
+  const { result } = evaluator(input, null);
+  const outCells = input.cells.filter((c) => c.f != null).map((c) => {
     const r = result(c), cached = c.v === undefined ? null : c.v;
     return { ref: c.ref, value: r.value, cached, changed: r.how === 'computed' && !same(r.value, cached), how: r.how };
   });
   const recomputed = outCells.filter((c) => c.how === 'computed').length;
   return { cells: outCells, recomputed, kept: outCells.length - recomputed };
+}
+
+// F150 formula trace (XLG-233, port target RS-XLG.23 `ntp::trace_ntp` / `ntp::ntp_dependents`), same input as evalNtp plus the target:
+//   traceNtp({ sheet, cells, names, gantt, ref }) -> { ref, f, value, how, steps }
+//     steps = what evaluating `ref` reads, in Excel's Evaluate order: { k, ref, f, value, depth } with k 'name' (f = the name, ref = its
+//     formula or null), 'merge' (ref = the cell the VBA function got, f = its merge range or null, value = the column returned), 'indirect'
+//     (ref = the address text), 'gantt' (a Gantt-sheet cell and its value) or 'cell' (a cell of this sheet, f = its formula); depth = how many
+//     formula cells deep the step is. how = 'computed' | 'kept' (as evalNtp; a kept cell's steps stop where the unsupported part starts)
+//     | 'value' (no formula: value = the cell's value, steps []) | 'blank' (no such cell).
+//   ntpDependents({ sheet, cells, names, gantt, ref | bar }) -> { names, dependents: [{ ref, f, value, how, through }] }
+//     the target is ref (a cell of this sheet) or bar = { r1, c1, r2, c2 } (a merge of the Gantt sheet). names = the defined names whose
+//     cell or range starts inside the bar, in workbook order ([] for a ref). dependents = the formula cells that read the target, each once:
+//     'direct' (a ref or range of this sheet over it, or one of `names`; through = that name or null) in input order, then 'via' (reads a
+//     dependent, level by level; through = that dependent's ref). value = evalNtp's value. A formula outside the evaluator's grammar reads nothing.
+export function traceNtp(input) {
+  const c = input.cells.find((x) => x.ref === input.ref);
+  if (!c) return { ref: input.ref, f: null, value: null, how: 'blank', steps: [] };
+  if (c.f == null) return { ref: c.ref, f: null, value: c.v === undefined ? null : c.v, how: 'value', steps: [] };
+  const steps = [], r = evaluator(input, steps).result(c);
+  return { ref: c.ref, f: c.f, value: r.value, how: r.how, steps };
+}
+
+const covers = (n, row, col) => n.r1 <= row && row <= n.r2 && n.c1 <= col && col <= n.c2;
+export function ntpDependents(input) {
+  const { sheet, cells, names, gantt, ref, bar } = input;
+  const own = low(sheet), gs = low(gantt.sheet), at = (r) => (r.sheet == null || low(r.sheet) === own ? 'own' : low(r.sheet) === gs ? 'gantt' : null);
+  const onBar = (r) => !!bar && at(r) === 'gantt' && covers(bar, r.r1, r.c1);
+  const barNames = bar ? names.filter((n) => { const r = parseRef(String(n.ref).replace(/^=/, '')); return r && onBar(r); }).map((n) => n.name) : [];
+  const nameRef = new Map(); for (const n of names) { const k = low(n.name); if (!nameRef.has(k)) nameRef.set(k, parseRef(String(n.ref).replace(/^=/, ''))); }
+  const reads = (f) => { // the refs of this sheet (with their name) and the names a formula reads
+    const out = [];
+    const walk = (node) => {
+      if (!node) return;
+      if (node.k === 'ref') out.push({ r: node, name: null });
+      else if (node.k === 'name') { const r = nameRef.get(low(node.name)); out.push({ r: r || null, name: node.name }); }
+      for (const x of [node.a, node.b, ...(node.args || [])]) walk(x);
+    };
+    try { walk(parse(f)); } catch (e) { if (!(e instanceof Unsupported)) throw e; }
+    return out;
+  };
+  const values = new Map(evalNtp(input).cells.map((x) => [x.ref, x]));
+  const formulas = cells.filter((x) => x.f != null).map((x) => ({ c: x, reads: reads(x.f) }));
+  const pos = (s) => { const m = /^([A-Z]+)(\d+)$/.exec(s); return { row: +m[2], col: colIdx(m[1]) }; };
+  const readsCell = (rs, cell) => { const p = pos(cell); return rs.find((x) => x.r && at(x.r) === 'own' && covers(x.r, p.row, p.col)); };
+  const seen = new Set(ref ? [ref] : []), out = [];
+  const add = (x, how, through) => { seen.add(x.c.ref); const v = values.get(x.c.ref); out.push({ ref: x.c.ref, f: x.c.f, value: v ? v.value : null, how, through }); };
+  for (const x of formulas) {
+    if (seen.has(x.c.ref)) continue;
+    const hit = ref ? readsCell(x.reads, ref) : x.reads.find((y) => (y.name && barNames.some((n) => low(n) === low(y.name))) || (!y.name && y.r && onBar(y.r)));
+    if (hit) add(x, 'direct', hit.name ? names.find((n) => low(n.name) === low(hit.name)).name : null);
+  }
+  for (let level = out.slice(); level.length;) {
+    const next = [];
+    for (const x of formulas) {
+      if (seen.has(x.c.ref)) continue;
+      const from = level.find((d) => readsCell(x.reads, d.ref));
+      if (from) { add(x, 'via', from.ref); next.push(out[out.length - 1]); }
+    }
+    level = next;
+  }
+  return { names: barNames, dependents: out };
 }
 
 // ---------------------------------------------------------------- XML glue (JS only)
