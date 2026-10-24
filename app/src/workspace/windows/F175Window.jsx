@@ -11,6 +11,13 @@ import { readAttachment, attachmentSummary, installAttachment, openSandbox } fro
 import { scopeText } from '../../plugins/schema.js';
 import { getLocale } from '../../i18n/index.js';
 
+// COM-006: a post's .solx installs like a store install (policy, all-or-nothing installPackage); loaded only on Install
+async function viaStore(api, pkg) {
+  const [x, b, o] = await Promise.all([import('../logic/extInstall.js'), import('../../plugins/extBoot.js'), import('../../plugins/orgStore.js')]);
+  const p = await o.loadPolicy({}).catch(() => ({ policy: o.devicePolicy(), killList: [] }));
+  return x.installFromPost(x.appCtx(api, b.sharedRegistry()), pkg, { policy: p.policy, killList: p.killList || [], role: api.role() });
+}
+
 function InstallCard({ api, t, att }) {
   const pkg = React.useMemo(() => readAttachment(att), [att]), s = attachmentSummary(att, pkg); // the card shows what installAttachment(pkg) installs
   const [ok, setOk] = React.useState(false), [state, setState] = React.useState('idle'), [msg, setMsg] = React.useState('');
@@ -19,7 +26,7 @@ function InstallCard({ api, t, att }) {
   const go = async () => {
     setState('busy');
     try {
-      const r = await installAttachment(api.app, att, {}, pkg);
+      const r = att.kind === 'solx' ? await viaStore(api, pkg) : await installAttachment(api.app, att, {}, pkg);
       if (r && r.ok) { setState('done'); api.toast(t('inst_done')); } else { setState('idle'); setMsg(t('inst_failed', { msg: ((r && r.errors) || []).join('; ') })); }
     } catch (e) { setState('idle'); setMsg(t('inst_failed', { msg: String((e && e.message) || e) })); }
   };
