@@ -18,11 +18,11 @@ ambitious"). It owns this file until a build wave starts.
 | P3 engine extension points | PLG-031 priority.rule in Level + Compare rules (F179), check.pack in Validation, field.calc column, calendar.pack | done (main) | 0eb66335; review fix: Use rule is one undo step; test:plg-engine-app 64 pass, test:plg-engine-ui (dev server) all pass |
 | P3 engine extension points | PLG-032 duration / risk / cost / objective / import / export points, hand-computed fixtures | done (main) | logic 8323ccd7, F179 Run / Apply 0eb66335 |
 | P3 engine extension points | PLG-033 calc stamp x:key/id@version#hash on KPI, Gantt print, CSV, XER, report / PDF; missing rule named + toast | done (main) | 2f95a29c; review fix: recorded refs validated before the CSV / XER stamp, missing-rule toast from the registry sync / version open, 'not checked yet' before boot, Gantt print title asserted |
-| P2 windows, JS commands, Dev Tools, test kit | PLG-020 frame bridge + `sol` SDK | partial (on main): one known gap, self-navigation sends one request before the frame is removed | de496c43 + 3d874701 + review fix 7f969b5c (frame page `x-frame.html` with its own CSP, so it runs under the deployed CSP), test:plg-bridge 45 pass, test:plg-sandbox 15 pass (Chromium, host page under the serve.mjs CSP) |
-| P2 windows, JS commands, Dev Tools, test kit | PLG-021 JS commands in the skill worker | done (on main, review fixed) | d1790c7a + cb02194e + fix 7f969b5c (sealed Function constructors, `import` refused, string timers, navigator / WebTransport removed, worker CSP), test:plg-jscmd 30 pass |
-| P2 windows, JS commands, Dev Tools, test kit | PLG-022 scope guard, rate limits, audit | done (on main, review fixed) | de496c43 (with PLG-020) + fix 7f969b5c (rate window per extension, refusals count against T0), test:plg-guard 59 pass |
+| P2 windows, JS commands, Dev Tools, test kit | PLG-020 frame bridge + `sol` SDK | partial (on main): one known gap, self-navigation sends one request before the frame is removed | 2a541817 + dacd53fd + review fix 311139ac (frame page `x-frame.html` with its own CSP, so it runs under the deployed CSP), test:plg-bridge 45 pass, test:plg-sandbox 15 pass (Chromium, host page under the serve.mjs CSP) |
+| P2 windows, JS commands, Dev Tools, test kit | PLG-021 JS commands in the skill worker | done (on main, review fixed) | 131d9b73 + 4c5e1566 + fix 311139ac (sealed Function constructors, `import` refused, string timers, navigator / WebTransport removed, worker CSP), test:plg-jscmd 30 pass |
+| P2 windows, JS commands, Dev Tools, test kit | PLG-022 scope guard, rate limits, audit | done (on main, review fixed) | 2a541817 (with PLG-020) + fix 311139ac (rate window per extension, refusals count against T0), test:plg-guard 59 pass |
 | P2 windows, JS commands, Dev Tools, test kit | PLG-023 Dev Tools | open | |
-| P2 windows, JS commands, Dev Tools, test kit | PLG-024 test kit `scripts/solvarium-ext.mjs test` | partial (on main): samples pass; the three first-party packs wait for PLG-013 (the suite runs every pack under `app/extensions/`) | 1c7456dd + fix 7f969b5c (`--strict`, not-run summary), test:plg-testkit 16 pass |
+| P2 windows, JS commands, Dev Tools, test kit | PLG-024 test kit `scripts/solvarium-ext.mjs test` | partial (on main): samples pass; the three first-party packs wait for PLG-013 (the suite runs every pack under `app/extensions/`) | b17a4423 + fix 311139ac (`--strict`, not-run summary), test:plg-testkit 16 pass |
 | P3 engine extension points | PLG-030..033 | open | |
 | P4 org store, policy, hooks | PLG-040..042 | open | |
 | P5 Community | COM-001 server/community.mjs (REST contract in PRD 7.1) | done (on main, review fixed) | df9a416b + fix 74ed60a7, test:server-community 162 pass (SQLite; PostgreSQL only in the CI server-postgres job, not run locally) |
@@ -65,6 +65,5 @@ version opens (the stamp says "not installed" or shows nothing until Use); exten
 do not change the DCMA health score; the Spider RSC priority field is not wired to rules (Spider projects keep their own Level menu); the XER
 stamp is a comment line after %E; F179 is not in docs/registry/features.json yet.
 
-Next step: P1 (PLG-010..013) and the bridge PLG-020, which wires `plugins/host.js` `createHost(...).call` to the frame.
 Next step: P1 (PLG-010..013); when PLG-013 lands, run `node scripts/test-plg-testkit.mjs` to close PLG-024, and merge P1's
 `plugins/commands.js` placements with runtime.js `descriptorsOf`.
