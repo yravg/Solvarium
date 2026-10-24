@@ -7,6 +7,7 @@ const S = {
   'ws.plgr.stamp_rule': ['rule {list}', 'aturan {list}'],
   'ws.plgr.stamp_fallback': ['(failed, LST used)', '(gagal, LST dipakai)'],
   'ws.plgr.stamp_missing': ['(not installed)', '(tidak terpasang)'],
+  'ws.plgr.stamp_unverified': ['(not checked yet)', '(belum diperiksa)'],
   'ws.plgr.missing_toast': ['This version was planned with engine rules that are not installed: {list}. Install them to re-run the plan the same way.', 'Versi ini direncanakan dengan aturan mesin yang tidak terpasang: {list}. Pasang aturan itu untuk menjalankan ulang rencana dengan cara yang sama.'],
   'ws.plgr.fallback': ['Rule {name} failed ({error}). The built-in LST order was levelled instead.', 'Aturan {name} gagal ({error}). Urutan LST bawaan yang diratakan.'],
   'ws.plgr.used_label': ['Engine rule {name}', 'Aturan mesin {name}'],
