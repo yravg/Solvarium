@@ -16,6 +16,8 @@ console.log('csv');
 ok(csvCell('a') === 'a' && csvCell(null) === '' && csvCell(3) === '3', 'plain cells unquoted; null is empty');
 ok(csvCell('a,b') === '"a,b"' && csvCell('say "x"') === '"say ""x"""' && csvCell('l1\nl2') === '"l1\nl2"', 'comma, quote and LF quoted');
 ok(csvCell('l1\rl2') === '"l1\rl2"', 'a CR is quoted too (the copies that missed it broke the row in Excel)');
+ok(csvCell('=1+2') === "'=1+2" && csvCell('@SUM(A1)') === "'@SUM(A1)" && csvCell('+x') === "'+x" && csvCell('-cmd') === "'-cmd", 'a text cell that starts with = + - @ is prefixed with a quote (CSV injection)');
+ok(csvCell('-2') === '-2' && csvCell(-2) === '-2' && csvCell('+1.5') === '+1.5' && csvCell('=a,b') === `"'=a,b"`, 'plain numbers stay; a prefixed cell is still quoted');
 ok(csvText([['a', 'b'], ['1', 'x,y']]) === 'a,b\r\n1,"x,y"\r\n' && csvText([['a']], { bom: true, trailing: false }) === '\uFEFFa', 'csvText: CRLF, trailing line end, BOM option');
 
 console.log('dates');
