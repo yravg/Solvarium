@@ -317,6 +317,13 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
   `analysis/xlg/{plvKp,plvLayLog,plvTally,plvCross,plvDash}.js` (34 functions), same JSON and error texts. `golden/xlg-plv.json`
   (`app/scripts/golden-xlg-plv.mjs`, synthetic PLB Kestrel book only): 891 cases (131 sample and edge cases, 760 seeded synthetic calls,
   seed 4243; 17 refusals). All equal.
+- RS-XLG.23 (2026-10-24): module `rules_apply` = the pure Apply core of `analysis/xlg/rulesApply.js` (`resolveBindings`, `resolveDriver`,
+  `optionsOf`, `evalChecks`, `diffStates`, `stampOf`, `applyStandard`, `unapply`, `riskRun` with .NET `Random` and the triangular sampler, `ldTotal`,
+  `runRows`, `bindsRow`; `call` by JS name), same JSON and error texts. `golden/xlg-rules-apply.json` (`app/scripts/golden-xlg-rules-apply.mjs`):
+  428 cases over 12 functions (12 refusals): the synthetic library and contract through the app state builder, hand-made edges, 30 seeded
+  rounds (seed 2303). All equal. Inputs are key-sorted (serde_json reads objects sorted; `preserve_order` if a caller needs insertion order).
+  Refused where the JS throws a TypeError or goes on with NaN: non-object items, missing core engines / schemes, a value-less option binding,
+  a date that is no text, a seed outside 32 bits, a spread or P-value that is no number. `releaseGate` stays in JS (it runs the test vectors).
 - RS-XLG.17 (2026-10-21): module `dsv_health` = `analysis/xlg/bookHealth.js` (`readTemplate`, `bookHealth`, `fixOps`, `decide`,
   `reportSheet`; reuses `dsv_log::day_check`, `dsv_revisions` sheet names and `dsv_registers::merge_variants`). 25 cases in
   `golden/xlg-dsv.json` (1 refusal): `readTemplate` on the full synthetic book once, the other cases on a slim copy (Logbook cut to
