@@ -128,6 +128,7 @@ export const FAST = [
   'test:plg-testkit', // PLG-024 extension test kit: mocked bridge, fixture projects, two runs hashed; the deterministic sample passes, Math.random / clock samples fail
   'test:plg-guard', // PLG-022 scope guard: SCOPE_DENIED, ROLE_DENIED, VIEWER, READ_ONLY_PROJECT, RATE_LIMITED, VALIDATION reached; audit rows x:key@version
   'test:server-ext', // PLG-040 org extension store: versions, deploy, rollback, fork licence, update notices, retention, stranger 404
+  'test:plg-policy', // PLG-041 F172 policy: each switch refuses or hides what it says, static scan, boot honours policy and kill list
 ];
 
 const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs test-analysis-*.mjs) in the e2e job';

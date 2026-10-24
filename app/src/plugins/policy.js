@@ -1,7 +1,68 @@
 // PLG-040 / PLG-041: the extension policy of an organisation (F172, PRD 6.13) and the fork licence rule (PRD 10.6). Pure: the server
 // (server/extensions.mjs) and the app (plugins/boot.js, the F172 window) import the same rules, so a switch means the same on both sides.
 //
-//   licencePermitsFork(licence)        -> boolean   an open licence (SPDX id) or "fork-allowed" lets an imported package be forked and republished
+//   DEFAULT_POLICY / normalizePolicy(p)       every switch with its default (the default keeps today's behaviour: everything allowed)
+//   refusal(manifest, policy, { company, killList })  -> null | { code, message }   why this version may not be deployed, installed or started
+//   effectiveManifest(manifest, policy)       the manifest as the app runs it: engine rules off -> no engine entries; agents off -> no agent tools
+//   allows(policy, what, { role })            -> { ok, code?, request? }   a surface switch: devtools | workingCopy | install | publicStore | agents
+//   killedBy(killList, key, version)          -> the kill-list row that stops this version, or null
+//   licencePermitsFork(licence)               -> boolean   an open licence (SPDX id) or "fork-allowed" lets an imported package be forked and republished
+import { scopeTier, isKey, isSemver } from './manifest.js';
+
+export const ALLOW = ['all', 'verified', 'company'];
+const TIER_RANK = { T0: 0, T1: 1, T2: 2, T3: 3 };
+export const DEFAULT_POLICY = Object.freeze({
+  devTools: true, agents: true, versionsOnly: false, approval: false, publicStore: true, engineRules: true,
+  allow: 'all', blockT3: false, scopeCeiling: 'T3', pins: {}, disabled: [],
+});
+const BOOL = ['devTools', 'agents', 'versionsOnly', 'approval', 'publicStore', 'engineRules', 'blockT3'];
+
+/** any input -> a full policy: unknown keys dropped, every value of its type (a bad value takes the default) */
+export function normalizePolicy(p) {
+  const s = p && typeof p === 'object' ? p : {}, out = { ...DEFAULT_POLICY, pins: {}, disabled: [] };
+  for (const k of BOOL) if (typeof s[k] === 'boolean') out[k] = s[k];
+  if (ALLOW.includes(s.allow)) out.allow = s.allow;
+  if (s.scopeCeiling in TIER_RANK) out.scopeCeiling = s.scopeCeiling;
+  if (s.pins && typeof s.pins === 'object') for (const [k, v] of Object.entries(s.pins)) if (isKey(k) && isSemver(String(v))) out.pins[k] = String(v);
+  if (Array.isArray(s.disabled)) out.disabled = [...new Set(s.disabled.filter(k => isKey(String(k))))].sort();
+  return out;
+}
+
+export const killedBy = (killList, key, version) => (killList || []).find(k => k && k.key === key && (!k.version || k.version === version)) || null;
+
+const tierOfScopes = (scopes) => (scopes || []).reduce((t, s) => Math.max(t, TIER_RANK[scopeTier(s)] ?? 0), 0);
+
+/** company: the package is the organisation's own (made in its store, not imported from someone else) */
+export function refusal(manifest, policy, { company = false, killList = [] } = {}) {
+  const m = manifest || {}, p = normalizePolicy(policy), key = m.key, name = m.name || key;
+  const k = killedBy(killList, key, m.version);
+  if (k) return { code: 'killed', message: name + ' ' + (k.version || '') + ' is on the kill list' + (k.reason ? ': ' + k.reason : '') + '.' };
+  if (p.disabled.includes(key)) return { code: 'disabled', message: name + ' is switched off by your administrator.' };
+  if (p.pins[key] && p.pins[key] !== m.version) return { code: 'pinned', message: name + ' is pinned to version ' + p.pins[key] + '.' };
+  if (p.allow === 'company' && !company) return { code: 'company_only', message: 'Only your company\'s own extensions are allowed; ' + name + ' comes from elsewhere.' };
+  if (p.allow === 'verified' && !company && !(m.author && m.author.verified === true)) return { code: 'verified_only', message: 'Only verified authors and your company\'s own extensions are allowed; ' + name + ' is not verified.' };
+  const tier = tierOfScopes(m.scopes);
+  if (p.blockT3 && tier >= 3) return { code: 'blocked_t3', message: name + ' asks for permissions that leave the app (files, community); your administrator blocks them.' };
+  if (tier > TIER_RANK[p.scopeCeiling]) return { code: 'scope_ceiling', message: name + ' asks for more than your administrator allows (up to ' + p.scopeCeiling + ').' };
+  return null;
+}
+
+export function effectiveManifest(manifest, policy) {
+  const p = normalizePolicy(policy);
+  if (p.engineRules && p.agents) return manifest;
+  return { ...manifest, ...(!p.engineRules ? { engine: [] } : null), ...(!p.agents ? { agentTools: [] } : null) };
+}
+
+export function allows(policy, what, { role = 'admin' } = {}) {
+  const p = normalizePolicy(policy);
+  if (what === 'devtools') return p.devTools ? { ok: true } : { ok: false, code: 'devtools_off' };
+  if (what === 'workingCopy') return !p.versionsOnly ? { ok: true } : { ok: false, code: 'versions_only' };
+  if (what === 'install') return !p.approval || role === 'admin' ? { ok: true } : { ok: false, code: 'approval', request: true };
+  if (what === 'publicStore') return p.publicStore ? { ok: true } : { ok: false, code: 'public_store_off' };
+  if (what === 'agents') return p.agents ? { ok: true } : { ok: false, code: 'agents_off' };
+  return { ok: false, code: 'unknown' };
+}
+
 export const OPEN_LICENCES = ['MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC', '0BSD', 'MPL-2.0', 'EPL-2.0', 'LGPL-2.1', 'LGPL-3.0', 'GPL-2.0', 'GPL-3.0', 'AGPL-3.0',
   'CC0-1.0', 'CC-BY-4.0', 'CC-BY-SA-4.0', 'Unlicense'];
 export const licencePermitsFork = (l) => {
