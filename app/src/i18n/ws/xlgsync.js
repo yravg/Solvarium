@@ -13,6 +13,7 @@ const S = {
   'ws.xlgsync.moved': ['{n} bars moved since the import (orange)', '{n} batang bergeser sejak impor (oranye)'],
   'ws.xlgsync.err_days': ['Enter a whole number of days other than 0.', 'Masukkan jumlah hari bulat selain 0.'],
   'ws.xlgsync.err_pull': ['That pull would start the bar before the bar it follows.', 'Tarikan itu membuat batang mulai sebelum batang yang diikutinya.'],
+  'ws.xlgsync.err_unsolved': ['The schedule does not solve before or after this push (circular logic?), so nothing changed.', 'Jadwal tidak dapat dihitung sebelum atau sesudah dorongan ini (logika melingkar?), jadi tidak ada yang berubah.'],
   'ws.xlgsync.err_missing': ['That bar is not in the schedule.', 'Batang itu tidak ada di jadwal.'],
   'ws.xlgsync.err_linked': ['These bars are linked already.', 'Batang-batang ini sudah terhubung.'],
   'ws.xlgsync.seq': ['Standard sequence', 'Urutan standar'],
