@@ -155,30 +155,73 @@ fn int(v: &Value) -> Option<i64> {
     (f.is_finite() && f.fract() == 0.0).then_some(f as i64)
 }
 
-/// `sequenceCheck({ acts, platforms, rules })`: the JSON in and out of the JS function; `Err` = the JS error text
+/// One rule or exception as given: phases as JS would print them, the gap (`None` = not set), and for an exception its platform and skip
+struct Rule {
+    before: String,
+    after: String,
+    gap: Option<i64>,
+    platform: Option<String>,
+    skip: bool,
+}
+
+/// JS truthiness of a JSON value
+fn truthy(v: &Value) -> bool {
+    match v {
+        Value::Null => false,
+        Value::Bool(b) => *b,
+        Value::Number(n) => n.as_f64().is_some_and(|f| f != 0.0 && !f.is_nan()),
+        Value::String(s) => !s.is_empty(),
+        _ => true,
+    }
+}
+
+fn rule_of(r: &Value) -> Result<Rule, String> {
+    let s = |k: &str| match &r[k] {
+        Value::String(s) => s.clone(),
+        Value::Null => "undefined".to_string(),
+        v => v.to_string(),
+    };
+    let (before, after) = (s("before"), s("after"));
+    if !PHASES.contains(&before.as_str()) || !PHASES.contains(&after.as_str()) {
+        return Err(format!(
+            "sequenceCheck: unknown phase in rule {before} -> {after}"
+        ));
+    }
+    let gap =
+        match &r["gap"] {
+            Value::Null => None,
+            g => Some(int(g).filter(|n| *n >= 0).ok_or_else(|| {
+                format!("sequenceCheck: bad gap {g} in rule {before} -> {after}")
+            })?),
+        };
+    Ok(Rule {
+        before,
+        after,
+        gap,
+        platform: r["platform"].as_str().map(str::to_string),
+        skip: truthy(&r["skip"]),
+    })
+}
+
+/// `sequenceCheck({ acts, platforms, rules, exceptions })`: the JSON in and out of the JS function; `Err` = the JS error text
 pub fn sequence_check(input: &Value) -> Result<Value, String> {
-    let rules: Vec<(String, String)> = match input.get("rules").and_then(Value::as_array) {
-        Some(r) => r
-            .iter()
-            .map(|r| {
-                let s = |k: &str| match &r[k] {
-                    Value::String(s) => s.clone(),
-                    Value::Null => "undefined".to_string(),
-                    v => v.to_string(),
-                };
-                (s("before"), s("after"))
-            })
-            .collect(),
+    let rules: Vec<Rule> = match input.get("rules").and_then(Value::as_array) {
+        Some(r) => r.iter().map(rule_of).collect::<Result<_, _>>()?,
         None => DEFAULT_RULES
             .iter()
-            .map(|(a, b)| ((*a).to_string(), (*b).to_string()))
+            .map(|(a, b)| Rule {
+                before: (*a).to_string(),
+                after: (*b).to_string(),
+                gap: None,
+                platform: None,
+                skip: false,
+            })
             .collect(),
     };
-    for (b, a) in &rules {
-        if !PHASES.contains(&b.as_str()) || !PHASES.contains(&a.as_str()) {
-            return Err(format!("sequenceCheck: unknown phase in rule {b} -> {a}"));
-        }
-    }
+    let exceptions: Vec<Rule> = match input.get("exceptions").and_then(Value::as_array) {
+        Some(x) => x.iter().map(rule_of).collect::<Result<_, _>>()?,
+        None => Vec::new(),
+    };
     let platforms = platforms_from_json(&input["platforms"]);
     let toks = tokens(&platforms);
     let empty = Vec::new();
@@ -231,10 +274,18 @@ pub fn sequence_check(input: &Value) -> Result<Value, String> {
     let mut violations = Vec::new();
     for (pf, phases) in &by {
         let get = |k: &str| phases.iter().find(|(p, _)| *p == k).map(|(_, v)| v);
-        for (rb, ra) in &rules {
+        for r in &rules {
+            let (rb, ra) = (&r.before, &r.after);
             let (Some(bs), Some(as_)) = (get(rb), get(ra)) else {
                 continue;
             };
+            let x = exceptions
+                .iter()
+                .find(|e| e.platform.as_deref() == Some(*pf) && e.before == *rb && e.after == *ra);
+            if x.is_some_and(|x| x.skip) {
+                continue;
+            }
+            let gap = x.and_then(|x| x.gap).or(r.gap).unwrap_or(0);
             let b = bs.iter().reduce(|best, x| {
                 if x.end > best.end || (x.end == best.end && x.id < best.id) {
                     x
@@ -250,13 +301,14 @@ pub fn sequence_check(input: &Value) -> Result<Value, String> {
                 }
             });
             if let (Some(b), Some(a)) = (b, a)
-                && a.start < b.end
+                && a.start < b.end + gap
             {
                 violations.push(json!({
                     "platform": pf,
                     "before": { "id": b.id, "phase": rb, "end": b.end },
                     "after": { "id": a.id, "phase": ra, "start": a.start },
-                    "overlap": b.end - a.start,
+                    "overlap": b.end + gap - a.start,
+                    "gap": gap,
                 }));
             }
         }
