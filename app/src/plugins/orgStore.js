@@ -2,8 +2,8 @@
 // organisation, the policy and the kill list come from the server; without a server (static build, signed out) the device policy in
 // localStorage applies, with the instance kill list when a server answers (else the last one read, else none). Never throws: a failed request is { status: 0 | 4xx, body: { error } }.
 //
-//   orgStore({ request, org })        -> policy, setPolicy and audit of the server routes (the store routes join when the Store window
-//                                         F171 uses them); org null = not connected (every method answers { status: 0 })
+//   orgStore({ request, org })        -> policy, setPolicy, audit and the store routes of the Store window F171 (list, versions, version,
+//                                         updates); org null = not connected (every method answers { status: 0 })
 //   loadPolicy({ request, org, storage }) -> { policy, killList, source: 'org' | 'device', stale?, unavailable? }
 //   devicePolicy(storage) / setDevicePolicy(p, storage) / onPolicy(fn)   the policy of this browser and its change listeners
 import { orgRequest } from '../workspace/logic/collab.js';
@@ -34,6 +34,14 @@ export function orgStore({ request = orgRequest(), org = auditOrg() } = {}) {
     policy: () => go('GET', X('/policy')),
     setPolicy: async (policy) => { const r = await go('PUT', X('/policy'), { policy }); if (r.status === 200) emitPolicy(r.body.policy); return r; },
     audit: () => go('GET', '/api/orgs/' + encodeURIComponent(org) + '/audit?action=extension&limit=200'),
+    // F171 Store: the packages of the organisation (live versions), one package's versions, one version with its files (base64), update notices
+    list: () => go('GET', X()),
+    versions: (key) => go('GET', X('/' + encodeURIComponent(key) + '/versions')),
+    version: (key, version) => go('GET', X('/' + encodeURIComponent(key) + '/versions/' + encodeURIComponent(version))),
+    updates: (installed) => go('GET', X('/updates?installed=' + encodeURIComponent(installed.map(r => r.key + '@' + r.version).join(',')))),
+    // F170 Dev Tools: a created version goes to the store (the server checks and scans it again), deploy makes it the one live version
+    createVersion: (key, body) => go('POST', X('/' + encodeURIComponent(key) + '/versions'), body),
+    deploy: (key, version, consent = false) => go('POST', X('/' + encodeURIComponent(key) + '/deploy'), { version, consent }),
   };
 }
 

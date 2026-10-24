@@ -79,7 +79,7 @@ function TrialChip() {
   </span>;
 }
 
-export default function AccountMenu() {
+export default function AccountMenu({ app } = {}) {
   const [acct, setAcct] = useState({ state: 'none', me: null });
   const [open, setOpen] = useState(false);
   const [screen, setScreen] = useState(null); // null | { token }
@@ -131,6 +131,10 @@ export default function AccountMenu() {
             <button type="button" className="export-item" disabled={!orgName.trim()} onClick={addOrg} data-testid="org-create">{tr('auth.create')}</button>
           </div>
           {error ? <div role="alert" style={{ padding: '0 10px 6px', fontSize: 11, color: 'var(--danger)' }}>{error}</div> : null}
+          {app && app.wsOpen ? <>
+            <button type="button" className="export-item" data-testid="account-store" onClick={() => { setOpen(false); app.wsOpen('F171'); }}>{tr('auth.store')}</button>
+            {cur && cur.role !== 'viewer' ? <button type="button" className="export-item" data-testid="account-devtools" onClick={() => { setOpen(false); app.wsOpen('F170'); }}>{tr('auth.dev_tools')}</button> : null}
+          </> : null}
           <button type="button" className="export-item" data-testid="signout" onClick={out}>{tr('auth.sign_out')}</button>
         </div>
       </> : null}

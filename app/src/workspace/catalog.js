@@ -1334,6 +1334,15 @@ export const CATALOG = [
   "cluster": "xlg"
  },
  {
+  "id": "F170",
+  "name": "Dev Tools: build an extension on a sandbox copy, editor, preview, test kit, Build with AI, Create version",
+  "short": "Dev Tools",
+  "category": "automation",
+  "tier": 3,
+  "stories": 2,
+  "cluster": "plg"
+ },
+ {
   "id": "F172",
   "name": "Extensions policy: what extensions may run and use, kill list and extension audit",
   "short": "Extensions policy",

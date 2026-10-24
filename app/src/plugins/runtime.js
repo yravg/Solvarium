@@ -69,12 +69,22 @@ export const FRAME_PAGE = 'x-frame.html';
  *  deliver(event) posts the document, and its document.close is the second load. Any later load means the frame navigated itself
  *  (connect-src does not stop that), so kill() removes it before the page it reached can talk to the host. The bridge checks event.source. */
 export function frameGuard(kill, deliver = null) { let loads = 0; return (e) => { if (++loads === 1 && deliver) deliver(e); else if (loads > (deliver ? 2 : 1)) kill(); }; }
+const textOf = (b) => (typeof b === 'string' ? b : new TextDecoder().decode(b));
+/** PLG-023: a multi-file window (PRD 4): `<script src="app.js">` and `<link rel="stylesheet" href="style.css">` that name a file of the package
+ *  (relative to the entry) are inlined, since the frame may load nothing (CSP); any other src stays and the CSP refuses it. */
+export function inlineFiles(html, entry, files) {
+  const dir = entry.includes('/') ? entry.slice(0, entry.lastIndexOf('/') + 1) : '';
+  const file = (ref) => { if (/^[a-z]+:|^\//i.test(ref)) return null; const p = (dir + String(ref).replace(/^\.\//, '')).replace(/[^/]+\/\.\.\//g, ''); return files && Object.hasOwn(files, p) ? textOf(files[p]) : null; };
+  return html
+    .replace(/<script\b([^>]*?)\ssrc\s*=\s*["']([^"']+)["']([^>]*)>\s*<\/script>/gi, (all, a, ref, z) => { const t = file(ref); return t == null ? all : '<script' + a + z + '>' + t.replace(/<\/script/gi, '<\\/script') + '</script>'; })
+    .replace(/<link\b[^>]*?\bhref\s*=\s*["']([^"']+\.css)["'][^>]*>/gi, (all, ref) => { const t = /rel\s*=\s*["']?stylesheet/i.test(all) ? file(ref) : null; return t == null ? all : '<style>' + t.replace(/<\/style/gi, '<\\/style') + '</style>'; });
+}
 /** The srcdoc of an extension window: the CSP meta, the sol SDK (PLG-020, when `sdk` = { text, key, component, token } is given: the text of
  *  plugins/sdk/sol.js with its `export` words dropped, run before any package script), then the entry file of the package (doctype dropped). */
 export function frameDoc(record, entry, sdk = null) {
   const b = record && record.files && record.files[entry];
   if (!b) return null;
-  const html = (typeof b === 'string' ? b : new TextDecoder().decode(b)).replace(/^\uFEFF?\s*<!doctype[^>]*>/i, '');
+  const html = inlineFiles(textOf(b).replace(/^\uFEFF?\s*<!doctype[^>]*>/i, ''), entry, record.files);
   const cfg = sdk && JSON.stringify({ key: sdk.key, component: sdk.component, token: sdk.token }).replace(/</g, '\\u003c');
   const boot = sdk ? '<script>(function(){' + sdk.text.replace(/^export /gm, '') + '\ninstallFrameSol(window,' + cfg + ');})();</script>' : '';
   return '<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="' + FRAME_CSP + '"><meta charset="utf-8">' + boot + '</head>' + html;
