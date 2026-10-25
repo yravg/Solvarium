@@ -1,6 +1,7 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import AskButton from '../community/AskButton.jsx';
+import { engineRules } from '../plugins/engineList.js';
 
 const mono = "'IBM Plex Mono',monospace";
 const card = { flex: 'none', background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8, overflow: 'hidden' };
@@ -51,6 +52,7 @@ export function SpiderLevelMenu({ lv, lead }) {
       </div>
       <button type="button" className="export-item" data-testid="level-spider-best" onClick={lv.onBest}>{tr('spider.level_best')}<span style={{ display: 'block', fontSize: 10, color: '#8A8264', fontFamily: mono }}>{tr('spider.level_best_sub')}</span></button>
       <button type="button" className="export-item" data-testid="level-spider-opt" onClick={lv.onOptimise}>{tr('spider.level_opt')}<span style={{ display: 'block', fontSize: 10, color: '#8A8264', fontFamily: mono }}>{tr('spider.level_opt_sub')}</span></button>
+      {engineRules('priority.rule').length ? <button type="button" className="export-item" disabled data-testid="level-spider-rules-note" style={{ fontSize: 10.5, whiteSpace: 'normal' }}>{tr('ws.plgr.spider_note')}</button> : null}
       {r ? (
         <div data-testid="level-summary" style={{ margin: '6px 10px 4px', padding: '7px 9px', border: '1px solid #E0D6C2', borderRadius: 6, background: '#F6F0E2', fontFamily: mono, fontSize: 10.5, lineHeight: 1.55, color: '#3E4B41' }}>
           <div style={{ fontWeight: 700 }}>{r.title}{r.picked ? ' · ' + r.picked : ''}</div>

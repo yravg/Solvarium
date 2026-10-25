@@ -1,6 +1,7 @@
 // UI smoke of the engine rules (PLG-031 / PLG-033) on the construction demo: a synthetic "Acme engine rules" record put in the extension store,
 // then the Level menu lists its priority rules, levelling with one puts x:key/id@version#hash in the KPI calc stamp, Compare rules (F179) shows
 // one row per rule with finish / peak / hash, the Validation tab shows the extension checks in their own group, and other points run from F179.
+// A Level menu opened before the rules arrive lists them as soon as they do (no reopen); the Spider Level menu says the rules are AIRL's.
 // Dev server up: UI_URL=http://127.0.0.1:<port>.
 //   node node_modules/vite/bin/vite.js --port 34131 --host 127.0.0.1 & UI_URL=http://127.0.0.1:34131 node scripts/test-plg-engine-ui.mjs
 import { chromium } from 'playwright';
@@ -29,6 +30,10 @@ await toConstruction();
 console.log('nothing installed');
 await pg.click(sel('level-airl'));
 ok(await has('hdr-menu-level-now') && !(await has('hdr-menu-rule-LST')), 'Level menu as before: no priority-rule group');
+console.log('install while the Level menu is open');
+await pg.evaluate(async (r) => { const m = await import('/src/plugins/extBoot.js'); await m.sharedRegistry().install({ manifest: r.manifest, files: Object.fromEntries(Object.entries(r.files).map(([k, v]) => [k, new Uint8Array(v)])) }); }, record);
+await pg.waitForSelector(sel('hdr-menu-rule-x-work-first'), { timeout: 15000 }).catch(() => null);
+ok(await has('hdr-menu-level') && await has('hdr-menu-rule-x-work-first') && await has('hdr-menu-rule-LST'), 'the open Level menu lists the new rules without reopening');
 await pg.keyboard.press('Escape');
 ok(!/x:acme/.test(await pg.innerText(sel('calc-stamp')).catch(() => '')), 'calc stamp has no rule ref');
 
@@ -74,6 +79,18 @@ await pg.waitForTimeout(500);
 await pg.locator('button', { hasText: /Run checks|Re-run/ }).first().click();
 await pg.waitForSelector(sel('dcma-group-ext'), { timeout: 20000 }).catch(() => null);
 ok(await has('dcma-group-ext'), 'the Extension checks group shows after a DCMA run');
+
+console.log('Spider profile: the Level menu says the rules belong to the AIRL leveller');
+await pg.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+await pg.waitForSelector(sel('demo-open'), { timeout: 30000 });
+await pg.click(sel('demo-open'));
+await pg.waitForFunction(() => window.__wsApp && window.__wsApp.calcProfile && window.__wsApp.calcProfile() === 'spider' && !document.querySelector('[data-testid="demo-loading"]'), null, { timeout: 120000 }).catch(() => null);
+await dismissGate();
+await pg.click(sel('level-airl'));
+await pg.waitForSelector(sel('level-spider-rsc'), { timeout: 20000 }).catch(() => null);
+const note = pg.locator(sel('level-spider-rules-note'));
+ok(await has('level-spider-rsc') && (await note.count()) === 1 && await note.isDisabled() && /AIRL leveller/.test(await note.innerText()), 'the Spider Level menu shows the disabled note: rules apply to the AIRL leveller');
+ok(!(await has('hdr-menu-rule-x-work-first')), 'and offers no rule to the Spider RSC');
 
 ok(!errors.length, 'no page errors: ' + errors.slice(0, 3).join(' | '));
 await browser.close();

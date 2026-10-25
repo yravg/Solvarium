@@ -15,7 +15,7 @@ import { tr } from '../i18n/index.js';
 import { G } from '../workspace/shell/glyphs.jsx';
 import { modelLabel } from '../agent/models.js';
 import { ProfileChip, ProfileChoice, SpiderLevelMenu, VarLoadChip } from './SpiderBits.jsx';
-import { ruleMenuItems } from '../plugins/engineList.js';
+import { ruleMenuItems, engineRules } from '../plugins/engineList.js';
 import { HeaderButtons } from '../workspace/ShellChrome.jsx';
 import { LayoutMenu, SearchButton } from '../workspace/shell/HeaderNav.jsx';
 import { useNavMode } from '../workspace/logic/navMode.js';
@@ -274,7 +274,10 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
   const lv = v.spider && v.spider.level && v.spider.level.available ? v.spider.level : null;
   // the mock's Level now / Optimize menus: the chevron of each button opens its menu (the Spider profile keeps its own Level menu behind the same caret)
   const [hm, setHm] = useState(null);
-  const hmOpen = (kind, items) => (e) => { if (hm && hm.kind === kind) { setHm(null); return; } const r = e.currentTarget.getBoundingClientRect(); setHm({ kind, x: r.left, y: r.bottom + 4, label: items[0].title, testid: 'hdr-menu-' + kind, width: 290, anchor: e.currentTarget, items }); }; // the mock's Level and Optimize popovers are 290 px wide
+  // items: a list, or a function that builds it (rebuilt while the menu is open when the engine rules change, PLG-031)
+  const hmOpen = (kind, items) => (e) => { if (hm && hm.kind === kind) { setHm(null); return; } const r = e.currentTarget.getBoundingClientRect(), build = typeof items === 'function' ? items : null, list = build ? build() : items; setHm({ kind, x: r.left, y: r.bottom + 4, label: list[0].title, testid: 'hdr-menu-' + kind, width: 290, anchor: e.currentTarget, items: list, build }); }; // the mock's Level and Optimize popovers are 290 px wide
+  const rulesNow = engineRules(); // the list object changes on every install / update / uninstall (engineList.js setEngineRules)
+  React.useEffect(() => { setHm(m => (m && m.build ? { ...m, items: m.build() } : m)); }, [rulesNow]);
   const levelNow = tr('ws.rb.level_now').replace(/\s*▸$/, ''), optLabel = String(v.optimizeLabel).replace(/\s*▸$/, '');
   const extra = [
     <ParityChip key="parity" v={v} />,
@@ -313,7 +316,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
           <input type="file" accept=".sm,.SM,.txt,.xer,.XER,.xml,.XML,.p6xml,.P6XML,.json,.xlsx,.xlsm,.csv" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} data-testid="import-input" />
           {v.kpiVisible ? <KpiChips v={kpiFive(v)} /> : null}
           <div style={{ position: 'relative' }}>
-            <button type="button" onClick={lv ? lv.onToggle : hmOpen('level', [{ type: 'head', title: tr('ws.hdr.menu_level') }, { type: 'item', key: 'level', testid: 'hdr-menu-level-now', label: levelNow, hint: 'Ctrl+F9', run: v.onLevel }, { type: 'item', key: 'reset', testid: 'hdr-menu-level-reset', label: tr('ws.rb.back_cpm'), run: v.onReset }, ...ruleMenuItems(app, tr)])} className={'btn primary' + (nextLevel ? ' next' : '')} data-testid="level-airl" disabled={ro} aria-haspopup="menu" aria-expanded={(lv ? lv.open : hm && hm.kind === 'level') ? 'true' : 'false'} title={viewOnlyTitle(ro, 'level') || (nextLevel ? levelNow + ': ' + tr('ws.rb.next_step') + ' · ' : '') + tr('ws.kpi.level_tip')}>{levelNow}<span className="caret-ic" data-testid="level-caret" title={lv ? tr('spider.level_caret_title') : tr('ws.a11y.level_menu')}><G n="chevd" s={12} /></span></button>
+            <button type="button" onClick={lv ? lv.onToggle : hmOpen('level', () => [{ type: 'head', title: tr('ws.hdr.menu_level') }, { type: 'item', key: 'level', testid: 'hdr-menu-level-now', label: levelNow, hint: 'Ctrl+F9', run: v.onLevel }, { type: 'item', key: 'reset', testid: 'hdr-menu-level-reset', label: tr('ws.rb.back_cpm'), run: v.onReset }, ...ruleMenuItems(app, tr)])} className={'btn primary' + (nextLevel ? ' next' : '')} data-testid="level-airl" disabled={ro} aria-haspopup="menu" aria-expanded={(lv ? lv.open : hm && hm.kind === 'level') ? 'true' : 'false'} title={viewOnlyTitle(ro, 'level') || (nextLevel ? levelNow + ': ' + tr('ws.rb.next_step') + ' · ' : '') + tr('ws.kpi.level_tip')}>{levelNow}<span className="caret-ic" data-testid="level-caret" title={lv ? tr('spider.level_caret_title') : tr('ws.a11y.level_menu')}><G n="chevd" s={12} /></span></button>
             {lv && lv.open ? <SpiderLevelMenu lv={lv} lead={{ label: levelNow, run: v.onLevel, disabled: ro }} /> : null}
             {hm ? createPortal(<ContextMenu menu={hm} onClose={() => setHm(null)} />, document.body) : null}
           </div>

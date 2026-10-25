@@ -3,6 +3,7 @@
 const S = {
   'ws.plgr.menu_head': ['Priority rule', 'Aturan prioritas'],
   'ws.plgr.built_in': ['built in', 'bawaan'],
+  'ws.plgr.spider_note': ['Priority rules of extensions apply to the AIRL leveller (Level now on the day grid); Spider RSC uses its priority field.', 'Aturan prioritas dari ekstensi berlaku untuk perata AIRL (Ratakan sekarang pada grid hari); Spider RSC memakai bidang prioritasnya.'],
   'ws.plgr.compare': ['Compare rules on this project…', 'Bandingkan aturan pada proyek ini…'],
   'ws.plgr.stamp_rule': ['rule {list}', 'aturan {list}'],
   'ws.plgr.stamp_fallback': ['(failed, LST used)', '(gagal, LST dipakai)'],
