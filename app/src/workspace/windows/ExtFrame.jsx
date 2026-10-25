@@ -5,14 +5,14 @@
 // with its time (the Dev Tools console); onCrash / onDead report a silent or throwing frame and a frame that navigated away.
 import React from 'react';
 import SDK_TEXT from '../../plugins/sdk/sol.js?raw';
-import { frameDoc, frameGuard, FRAME_SANDBOX, FRAME_PAGE } from '../../plugins/runtime.js';
+import { frameDoc, frameGuard, wrapDoc, FRAME_SANDBOX, FRAME_PAGE } from '../../plugins/runtime.js';
 import { createHost } from '../../plugins/host.js';
 import { guardHost } from '../../plugins/guard.js';
 import { createBridge, withDownloadConsent, channelToken } from '../../plugins/bridge.js';
 import { getLocale } from '../../i18n/index.js';
 
 const THEME_TOKENS = ['--ink', '--panel', '--card', '--line', '--accent', '--on-accent', '--text', '--muted', '--ok', '--warn', '--bad', '--font-sans', '--font-mono'];
-// shortcut: a file:// page (the single-file build) has no frame page and no CSP, so it keeps srcdoc; a static host without x-frame.html shows a blank frame
+// shortcut: a file:// page (the single-file build) has no frame page and no CSP, so it keeps srcdoc (wrapDoc: the same wrapper inline); a static host without x-frame.html shows a blank frame
 const ROUTED = typeof location !== 'undefined' && location.protocol !== 'file:';
 const themeOf = () => { const cs = getComputedStyle(document.documentElement); return Object.fromEntries(THEME_TOKENS.map(k => [k.slice(2), cs.getPropertyValue(k).trim()])); };
 
@@ -21,7 +21,7 @@ export default function ExtFrame({ api, app, rec, ext, name, args, gen = 0, onCa
   const doc = React.useMemo(() => (rec ? frameDoc(rec, ext.entry, { text: SDK_TEXT, key: ext.key, component: ext.window, token }) : null), [rec, ext.entry, token]); // eslint-disable-line react-hooks/exhaustive-deps
   const onLoad = React.useMemo(() => frameGuard(() => onDead && onDead(), ROUTED ? (e) => e.target.contentWindow.postMessage({ solDoc: doc }, '*') : null), [doc]); // eslint-disable-line react-hooks/exhaustive-deps
   const ref = React.useRef(null);
-  const cb = React.useRef({}); cb.current = { onCall, onCrash };
+  const cb = React.useRef({}); cb.current = { onCall, onCrash, onDead };
 
   React.useEffect(() => {
     if (!doc) return undefined;
@@ -36,7 +36,7 @@ export default function ExtFrame({ api, app, rec, ext, name, args, gen = 0, onCa
     const call = withDownloadConsent(logged, { gesture, confirm: async (file) => globalThis.confirm(api.t('ws.plg.download_confirm', { ext: name, name: file })) });
     const b = createBridge({ call, key: ext.key, component: ext.window, token, onCrash: (why) => cb.current.onCrash && cb.current.onCrash(why),
       init: () => ({ key: ext.key, version: ext.version, scopes: [...(rec.manifest.scopes || [])], theme: themeOf(), locale: getLocale(), role: api.role(), context: host.methods['context.get']() }) });
-    const onMsg = (e) => { if (ref.current) b.accept(e, ref.current.contentWindow); };
+    const onMsg = (e) => { if (!ref.current) return; if (e.source === ref.current.contentWindow && e.data && e.data.solNav) { if (cb.current.onDead) cb.current.onDead(); return; } b.accept(e, ref.current.contentWindow); }; // solNav: the wrapper saw the extension navigate (runtime.js FRAME_WRAP_JS)
     window.addEventListener('message', onMsg);
     // events: the app's state is read four times a second (a window is not re-rendered on every app change); the bridge coalesces them
     const sig = {};
@@ -57,7 +57,7 @@ export default function ExtFrame({ api, app, rec, ext, name, args, gen = 0, onCa
 
   if (!doc) return null;
   return (
-    <iframe key={token} ref={ref} title={api.t('ws.plg.frame_title', { name })} sandbox={FRAME_SANDBOX} {...(ROUTED ? { src: import.meta.env.BASE_URL + FRAME_PAGE } : { srcDoc: doc })} onLoad={onLoad} referrerPolicy="no-referrer"
+    <iframe key={token} ref={ref} title={api.t('ws.plg.frame_title', { name })} sandbox={FRAME_SANDBOX} {...(ROUTED ? { src: import.meta.env.BASE_URL + FRAME_PAGE } : { srcDoc: wrapDoc(doc) })} onLoad={onLoad} referrerPolicy="no-referrer"
       data-testid={testid} style={{ border: 0, width: '100%', height: '100%', display: 'block', background: 'var(--panel, #fff)' }} />
   );
 }
