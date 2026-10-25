@@ -8,7 +8,7 @@
 //   VALIDATION        the message or the arguments do not match the schema row (count and JSON types)       (the "bad args" refusal)
 //   NOT_FOUND         no such method
 //   SCOPE_DENIED      the manifest does not ask for the scope, or the run's caller stops below the method's tier
-//                     (agent/tiers.js: T0 read, T1 propose, T2 commit, T3 leaves the app; a hook or routine reads only, a model proposes)
+//                     (agent/tiers.js: T0 read, T1 propose, T2 commit, T3 leaves the app; a model and an extension hook ('ext-hook', PLG-042) propose, any other caller reads)
 //   ROLE_DENIED       a registry command needs a higher role than the user (cmdRegistry policyOf 403)
 //   VIEWER            a viewer calls a method that writes
 //   READ_ONLY_PROJECT a write on an archived / read-only project (policyOf 402)
