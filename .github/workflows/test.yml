@@ -124,6 +124,7 @@ jobs:
       - run: npm run test:plg-runtime
       - run: npm run test:plg-engine
       - run: npm run test:plg-engine-app
+      - run: npm run test:plg-handcalc
       - run: npm run test:plg-policy
       - run: npm run test:plg-hooks
       - run: npm run test:plg-schema
