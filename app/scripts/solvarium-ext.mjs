@@ -2,7 +2,8 @@
 // PLG-024: the extension test kit. Runs every command of an extension on fixture projects through a mocked bridge (the real scope guard and
 // host, plugins/guard.js + host.js, on a stub app; JS commands in the node stand-in of the skill sandbox worker), twice, and compares the
 // hashes of the two runs: the sol call transcript, the result, the proposals and the project after. Equal hashes pass; any difference (a
-// random number, the clock) or a failed command fails. Windows and engine rules need a browser or the engine point runtime: listed as not run.
+// random number, the clock) or a failed command fails. Calendars and check sets the pack ships are installed and run on the fixtures the same
+// way (src/plugins/testKit.js runData). Windows and engine rules need a browser or the engine point runtime: listed as not run.
 //
 //   node scripts/solvarium-ext.mjs test <folder | file.solx> [--json] [--strict]   exit 0 = pass, 1 = fail, 2 = usage or the package cannot be read
 //

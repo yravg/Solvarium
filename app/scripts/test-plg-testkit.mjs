@@ -1,6 +1,8 @@
 // PLG-024: the extension test kit (scripts/solvarium-ext.mjs test). A deterministic sample passes on both fixture projects (construction demo,
 // 1km road #5), a sample that uses Math.random or the clock fails as not deterministic, a command that throws fails, windows are listed as not
-// run, a .solx reads the same as its folder, and the CLI exit codes hold. Every first-party pack under app/extensions/ must pass (none yet: skip).
+// run, a .solx reads the same as its folder, and the CLI exit codes hold. Calendars and check sets a pack ships run too (installed, the CPM /
+// the health checks on the fixtures, twice, hashed), so a pack without commands is exercised. Every first-party pack under app/extensions/
+// must pass with --strict.
 //   node scripts/test-plg-testkit.mjs
 import fs from 'node:fs';
 import os from 'node:os';
@@ -9,6 +11,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { loadExtension, fixtureProjects, testExtension } from './solvarium-ext.mjs';
 import { writeSolx } from '../src/plugins/solx.js';
+import * as E from '../src/engine/engine.js';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };
@@ -50,6 +53,32 @@ ok(tags.ok && tags.manifest.key === 'acme.tags', 'the sample folder loads | ' + 
   ok(!(await testExtension(denied, { projects: one })).ok, 'a call outside the scopes fails the kit (the real guard is in front)');
 }
 
+// ---------- data packs: calendars and check sets run, so a pack without commands is exercised ----------
+{
+  const FIRST = path.join(HERE, '..', 'extensions');
+  const cals = loadExtension(path.join(FIRST, 'offshore-calendars')), dcma = loadExtension(path.join(FIRST, 'dcma-strict'));
+  const rc = await testExtension(cals, { projects, strict: true });
+  const crow = rc.rows.filter(x => x.kind === 'calendars');
+  ok(rc.ok && crow.length === projects.length && crow.every(x => x.status === 'pass' && /^[0-9a-f]{16}$/.test(x.hash) && /off-7d \d+ d/.test(x.note)), 'calendars: installed on every fixture, the CPM solved on each, --strict passes | ' + JSON.stringify(rc.rows));
+  const road = crow.find(x => x.project === '1km road #5');
+  ok(!road || /^finish 37 d -> off-7d 36 d, off-14-14 38 d, off-28-28 64 d$/.test(road.note), 'the road demo finish moves with the calendars (as test:plg-packs shows) | ' + (road && road.note));
+  // a 7-day pack calendar on a project that already works 7 days: nothing moves, so the kit fails it
+  const H = 60, mk = (id, dur, preds) => ({ id, name: id, dur, preds, req: {}, crash: null, cal: 'all7', wbs: 'W' });
+  const seven = { key: 'custom', name: 'seven', unit: 'd', horizon: H, defaultCal: 'all7', calendars: { all7: E.makeCalendar('all7', '24/7', [1, 1, 1, 1, 1, 1, 1], 0, H) }, resources: [],
+    activities: [mk('A', 5, []), mk('B', 4, [{ id: 'A', type: 'FS', lag: 0 }])], dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: 'GBP' };
+  const flat = { manifest: cals.manifest, files: { ...cals.files, 'calendars.json': enc(JSON.stringify([{ id: 'same', name: 'Same', week: [1, 1, 1, 1, 1, 1, 1] }])) } };
+  const f = await testExtension(flat, { projects: [{ name: 'seven', project: seven }], strict: true });
+  ok(!f.ok && /no calendar of the pack changes the finish \(9 d\)/.test(f.rows[0].note), 'a calendar pack that moves no finish fails | ' + f.rows[0].note);
+  const broken = { manifest: cals.manifest, files: { ...cals.files, 'calendars.json': enc('[{ "id": "x" }]') } };
+  const bk = await testExtension(broken, { projects: one, strict: true });
+  ok(!bk.ok && /^failed: /.test(bk.rows[0].note), 'a calendar file that does not parse fails | ' + bk.rows[0].note);
+  const rd = await testExtension(dcma, { projects, strict: true }), drow = rd.rows.filter(x => x.kind === 'check set');
+  ok(rd.ok && drow.length === projects.length && drow.every(x => x.status === 'pass' && /\d+ checks, \d+ not passed/.test(x.note)), 'a check set runs on every fixture and returns its results, --strict passes | ' + JSON.stringify(rd.rows));
+  ok((await testExtension(dcma, { projects: one })).rows[0].hash === drow[0].hash, 'the check results hash is the same across kit runs');
+  const nochk = { manifest: dcma.manifest, files: { 'checks.json': enc('{"id":"strict","name":"x","metrics":"nope"}') } };
+  ok(!(await testExtension(nochk, { projects: one, strict: true })).ok, 'a check set that does not read fails');
+}
+
 // ---------- .solx and the CLI ----------
 const tmp = path.join(os.tmpdir(), 'plg-testkit-' + process.pid + '.solx');
 try {
@@ -70,8 +99,8 @@ const FIRST = path.join(HERE, '..', 'extensions');
 const packs = fs.existsSync(FIRST) ? fs.readdirSync(FIRST).filter(n => fs.existsSync(path.join(FIRST, n, 'solvarium-extension.json'))) : [];
 if (!packs.length) console.log('skip: no first-party packs under app/extensions/');
 for (const n of packs) {
-  const x = loadExtension(path.join(FIRST, n)), r = x.ok ? await testExtension(x, { projects }) : { ok: false, rows: [] };
-  ok(x.ok && r.ok, 'first-party pack ' + n + ' passes the kit | ' + ((x.errors || []).join('; ') || JSON.stringify(r.rows.filter(y => y.status === 'fail'))));
+  const x = loadExtension(path.join(FIRST, n)), r = x.ok ? await testExtension(x, { projects, strict: true }) : { ok: false, rows: [] };
+  ok(x.ok && r.ok && r.rows.some(y => y.status === 'pass'), 'first-party pack ' + n + ' passes the kit with --strict | ' + ((x.errors || []).join('; ') || JSON.stringify(r.rows.filter(y => y.status === 'fail'))));
 }
 
 console.log(`plg-testkit: ${pass} pass, ${fail} fail`);
