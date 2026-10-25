@@ -63,12 +63,20 @@ export const FRAME_CSP = "default-src 'none'; script-src 'unsafe-inline' blob:; 
 export const FRAME_SANDBOX = 'allow-scripts';
 // The frame page (app/public/x-frame.html). An srcdoc frame inherits the app page's CSP, which blocks every inline script on the deployed
 // build, so the frame loads this page instead: deploy/serve.mjs sends it FRAME_CSP as its own header, and on its first load the host posts
-// { solDoc } (frameDoc's text), which the page writes over itself (document.open keeps the page's policy).
+// { solDoc } (frameDoc's text). The page is a WRAPPER: it runs the document in an inner sandboxed srcdoc frame (FRAME_WRAP_JS), which
+// inherits the wrapper's policy. A frame's own navigation is checked against the frame-src of the document that embeds it, and the
+// wrapper's default-src 'none' leaves frame-src 'none', so a self-navigation of the extension (location, link, form, meta refresh,
+// window.open '_self') to any URL is refused by the browser before a request leaves (test:plg-sandbox counts the requests). The wrapper
+// relays only the inner frame's messages (with their ports) to the host, so the bridge's event.source check stays the outer frame's
+// window, and posts { solNav: 1 } when the inner frame loads a second time, so the host removes the window.
 export const FRAME_PAGE = 'x-frame.html';
-/** onLoad of the frame. Without `deliver` (srcdoc) the first load is the document; with it (FRAME_PAGE) the first load is the frame page,
- *  deliver(event) posts the document, and its document.close is the second load. Any later load means the frame navigated itself
- *  (connect-src does not stop that), so kill() removes it before the page it reached can talk to the host. The bridge checks event.source. */
-export function frameGuard(kill, deliver = null) { let loads = 0; return (e) => { if (++loads === 1 && deliver) deliver(e); else if (loads > (deliver ? 2 : 1)) kill(); }; }
+export const FRAME_WRAP_JS = "function solWrap(d){var i=document.createElement('iframe'),n=0;i.setAttribute('sandbox','allow-scripts');i.setAttribute('referrerpolicy','no-referrer');i.style.cssText='border:0;width:100%;height:100%;display:block';addEventListener('message',function(e){if(e.source&&e.source===i.contentWindow)parent.postMessage(e.data,'*',e.ports);});i.onload=function(){if(++n>1)parent.postMessage({solNav:1},'*');};i.srcdoc=d;document.body.appendChild(i);}";
+/** The srcdoc of the outer frame when there is no frame page (the single-file build): the wrapper with `doc` inlined, under FRAME_CSP. */
+export const wrapDoc = (doc) => '<!doctype html><html style="height:100%"><head><meta http-equiv="Content-Security-Policy" content="' + FRAME_CSP + '"><meta charset="utf-8"></head>'
+  + '<body style="margin:0;height:100%;overflow:hidden"><script>' + FRAME_WRAP_JS + 'solWrap(' + JSON.stringify(doc).replace(/</g, '\\u003c') + ');</script></body></html>';
+/** onLoad of the outer frame. The first load is the wrapper (with `deliver`, FRAME_PAGE: deliver(event) posts the document); the wrapper
+ *  is never replaced, so any later load means it was navigated and kill() removes it. The bridge checks event.source. */
+export function frameGuard(kill, deliver = null) { let loads = 0; return (e) => { if (++loads > 1) kill(); else if (deliver) deliver(e); }; }
 const textOf = (b) => (typeof b === 'string' ? b : new TextDecoder().decode(b));
 /** PLG-023: a multi-file window (PRD 4): `<script src="app.js">` and `<link rel="stylesheet" href="style.css">` that name a file of the package
  *  (relative to the entry) are inlined, since the frame may load nothing (CSP); any other src stays and the CSP refuses it. */
