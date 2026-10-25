@@ -1,5 +1,6 @@
 // PLG-063: connectors with admin-held secrets, and scheduled server runs of extension commands (PRD 3, 6.6 `connectors:<name>`, 6.13).
-// A connector is set up by an organisation owner: a base URL (https, public: guard.mjs publicUrlGuard) and one header with a secret, kept
+// A connector is set up by an organisation owner: a base URL (https, public: guard.mjs publicUrlGuard, checked again on every call and the
+// request pinned to the checked address: pinnedFetch) and one header with a secret, kept
 // sealed (AES-256-GCM, SCHEDMATE_CONNECTOR_SECRET) and never sent back, never shown to the extension. A JS command placed on
 // routine.cadence with run 'server' runs in the agent sandbox (sandbox.mjs: node --permission, no file system, no sockets) at its cadence,
 // or when an owner or editor presses Run now. Inside, the code has only:
@@ -17,7 +18,7 @@
 //   POST   /api/triggers/extensions                        the host's cron (x-trigger-secret, triggers.mjs): runs every due command once
 import { HttpError } from './auth.mjs';
 import { keyFrom, seal, open } from './ai.mjs';
-import { publicUrlGuard, guardedFetch } from './guard.mjs';
+import { publicUrlGuard, guardedFetch, pinnedFetch } from './guard.mjs';
 import { runSandboxed } from './sandbox.mjs';
 import { isKey, serverRunOf, isConnectorScope } from '../app/src/plugins/manifest.js';
 import { refusal, normalizePolicy } from '../app/src/plugins/policy.js';
@@ -42,7 +43,7 @@ const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 const WRITERS = ['owner', 'editor'];
 
 export function createConnectors({ db, auth, audit = null, now = () => Date.now(), secret = process.env.SCHEDMATE_CONNECTOR_SECRET,
-  fetchImpl = (...a) => fetch(...a), allowPrivate = process.env.SCHEDMATE_ALLOW_PRIVATE_CONNECTORS === '1', lookup, run = runSandboxed, runMs = RUN_MS }) {
+  fetchImpl = pinnedFetch, allowPrivate = process.env.SCHEDMATE_ALLOW_PRIVATE_CONNECTORS === '1', lookup, run = runSandboxed, runMs = RUN_MS }) {
   const key = keyFrom(secret);
   const iso = (ms = now()) => new Date(ms).toISOString();
   const guard = publicUrlGuard({ allowPrivate, lookup, what: 'The connector address' });
