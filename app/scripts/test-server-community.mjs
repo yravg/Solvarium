@@ -77,6 +77,14 @@ try {
   const huge = JSON.parse(JSON.stringify(pack)); huge.project.horizon = 3e8; huge.packHash = packHash(huge);
   const hr = await post(ana, { type: 'calc', title: 'Resealed huge pack', repro: huge });
   ok(hr.status === 400 && /horizon/.test(JSON.stringify(hr.body)), 'a resealed pack with a 3e8-day horizon: 400 (validatePack)');
+  // the 1 MB limit on the stored pack (JSON text): padded to exactly 1 MB is accepted, one character more is refused with a clear 413
+  const sized = (n) => { const p = JSON.parse(JSON.stringify(pack)); p.note = ''; p.packHash = packHash(p); p.note = 'x'.repeat(n - JSON.stringify(p).length); p.packHash = packHash(p); return p; };
+  const atLimit = sized(1024 * 1024), overLimit = sized(1024 * 1024 + 1);
+  ok(JSON.stringify(atLimit).length === 1024 * 1024 && JSON.stringify(overLimit).length === 1024 * 1024 + 1, 'the padded packs are exactly 1 MB and 1 MB + 1 character');
+  const over = await post(ana, { type: 'calc', title: 'Pack just over 1 MB', repro: overLimit });
+  ok(over.status === 413 && /repro pack is larger than 1 MB: pick a selection or the driving path/.test(JSON.stringify(over.body)), 'a pack 1 character over 1 MB: 413 with a clear message', over.body);
+  const at = await post(ana, { type: 'calc', title: 'Pack at exactly 1 MB', repro: atLimit });
+  ok(at.status === 200 && at.body.repro.resultHash === pack.resultHash, 'a pack of exactly 1 MB is accepted', at.status);
   const full = (await call('GET', C + '/posts/' + calc.body.id, null, bo)).body;
   ok(full.post.reproPack && full.post.reproPack.packHash === pack.packHash, 'the post detail carries the whole pack to open in a sandbox');
 
