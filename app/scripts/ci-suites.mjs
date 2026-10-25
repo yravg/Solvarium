@@ -119,6 +119,7 @@ export const FAST = [
   'test:plg-runtime', // PLG-003 runtime x: descriptors in the palette, Project Window and hotkey sheet; uninstall removes them
   'test:plg-engine', // PLG-030..032 engine-rule host (shim, seeded RNG, budget, output check, fallback) and the ten engine points, hand-computed
   'test:plg-engine-app', // PLG-031 / PLG-033 engine rules in the app: Level menu, Compare rules, Validation group, field column, calc stamp on CSV / XER / report
+  'test:plg-handcalc', // engine assurance: PLG-031 replay / Compare, PLG-032 six points, PLG-033 stamp, COM-010 board against a network worked on paper
   'test:plg-packs', // PLG-013 first-party packs: committed .solx = fresh build; each installs on the road demo and changes what it says
   'test:plg-install', // PLG-012 Installed list: consent model, install = one commit, uninstall byte-identical, viewer refused
   'test:plg-commands', // PLG-011 Spider-script commands: palette, ribbon group, row menu; dry run, proposal, Accept = one undo step
