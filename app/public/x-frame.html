@@ -1,8 +1,10 @@
-<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'"></head><body><script>
-// PLG-020 extension frame page (plugins/runtime.js FRAME_PAGE): writes the one document its parent posts, then stops listening.
+<!doctype html><html style="height:100%"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'"></head><body style="margin:0;height:100%;overflow:hidden"><script>
+// PLG-020 extension frame page (plugins/runtime.js FRAME_PAGE, FRAME_WRAP_JS): runs the one document its parent posts in an inner sandboxed
+// frame, whose own navigations this page's frame-src (default-src 'none') refuses; relays only that frame's messages to the parent.
+function solWrap(d){var i=document.createElement('iframe'),n=0;i.setAttribute('sandbox','allow-scripts');i.setAttribute('referrerpolicy','no-referrer');i.style.cssText='border:0;width:100%;height:100%;display:block';addEventListener('message',function(e){if(e.source&&e.source===i.contentWindow)parent.postMessage(e.data,'*',e.ports);});i.onload=function(){if(++n>1)parent.postMessage({solNav:1},'*');};i.srcdoc=d;document.body.appendChild(i);}
 addEventListener('message', function f(e) {
   if (e.source !== parent || !e.data || typeof e.data.solDoc !== 'string') return;
   removeEventListener('message', f);
-  document.open(); document.write(e.data.solDoc); document.close();
+  solWrap(e.data.solDoc);
 });
 </script></body></html>

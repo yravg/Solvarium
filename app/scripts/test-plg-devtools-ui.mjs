@@ -44,7 +44,9 @@ const openWindow = async (pg) => {
   await pg.evaluate((k) => window.__wsApp.wsOpen('x:' + k + ':board', {}), KEY);
   const frame = pg.locator('iframe').last();
   await frame.waitFor({ timeout: 20000 });
-  const fr = await frame.elementHandle().then(h => h.contentFrame());
+  const outer = await frame.elementHandle().then(h => h.contentFrame()); // the wrapper (runtime.js FRAME_WRAP_JS); the extension runs in its inner frame
+  await outer.waitForSelector('iframe', { state: 'attached', timeout: 20000 });
+  const fr = await (await outer.$('iframe')).contentFrame();
   await fr.waitForFunction(() => /Next 3 weeks: \d+ activities/.test((document.getElementById('title') || {}).textContent || ''), null, { timeout: 20000 });
   return fr.evaluate(() => ({ title: document.getElementById('title').textContent, rows: document.querySelectorAll('#rows li').length }));
 };
