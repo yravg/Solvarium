@@ -151,7 +151,6 @@ const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs tes
 const RUNNER = 'group alias of scripts/run-tests.mjs (CODE-15); every suite of the group is a CI step or listed here';
 const UI = 'browser smoke against a dev server on UI_URL; run locally (CLAUDE.md UI smoke list)';
 export const NOT_IN_CI = {
-  'test:community-ui': UI,
   'test:montecarlo': ANALYSIS, 'test:mc-benchmark': ANALYSIS, 'test:submittal': ANALYSIS, 'test:risk-correlation': ANALYSIS,
   'test:risks': ANALYSIS, 'test:costrisk': ANALYSIS, 'test:scenarios': ANALYSIS, 'test:analysis-ui': ANALYSIS,
   'test:e2e': 'alias of the four test-e2e-*.mjs flows, each its own step in the e2e job',
@@ -199,11 +198,6 @@ export const NOT_IN_CI = {
   'test:demoinputs-ui': UI + '; clean profile: Risk / Time-cost / Reports with no project open 1km road #5, the Riverside demo switch keeps the sample',
   'test:aud2-nav-ui': UI + '; audit v2 T-A1 / T-A2 / T-A3: no tab switches the project, a project link survives a fresh browser and a reload, one 404 screen',
   'test:whatsnew-ui': UI + '; what is new tour: start on the 1km road #5 demo, walk five updates, Esc closes, the unseen counter drops',
-  'test:plg-engine-ui': UI + '; engine rules on the construction demo: Level menu rules, calc stamp, Compare rules (F179), extension checks on Validation',
-  'test:plg-devtools-ui': UI + '; G1 timed walk: Dev Tools Build with AI (scripted model), test kit, version, Store install, a colleague opens it (port 34171 default)',
-  'test:extensions-ui': UI + '; QA walk of the extensions + community boards (Dev Tools, Store, Install, Engine rules, Community, post, composer): checks, a click sweep, screenshots in shots/plg-qa (port 34191 default)',
-  'test:mcp-ui': UI + '; F173 connection, Allow in this tab, an outside agent reads and proposes over /mcp, an extension agent tool in chat and MCP, Revoke (port 34171 default)',
-  'test:plg-install-ui': UI + '; F171 Store: All nav, consent dialog, install, uninstall on the road demo (port 34111 default)',
   'test:props-windows-ui': UI + '; wave B: resource properties and a department on the Resource Gantt in the 1km road demo, the edit sticks and Undo reverts it',
   'test:back-ui': UI + '; W7 Back / Forward on Spider Demo 1km road #5 (Projects demos shelf)',
   'test:gantt-diagrams-ui': UI + '; W7 diagram strip under the Gantt (Diagrams menu, Spider default panes) on the 1km road #5 demo and DEMO-J30',
