@@ -17,8 +17,9 @@ export const TOOL_TIER = {
 export const tierOf = (tool) => TOOL_TIER[tool] || TOOL_TIER[String(tool).split(':')[0]] || 'T3'; // an unknown tool is treated as the most dangerous
 export const tierRank = (t) => Math.max(0, TIERS.indexOf(t));
 // How far a caller may go without the planner: the planner's own message or click is the confirmation for every tier; a model's tool call
-// never goes beyond a proposal; an outside agent over MCP ('agent:<name>', PLG-051) is a model too; anything else may only read.
-const CALLER_MAX = { planner: 'T3', model: 'T1' };
+// never goes beyond a proposal; an outside agent over MCP ('agent:<name>', PLG-051) is a model too; an extension hook ('ext-hook',
+// PLG-042, unattended like a routine at maxTier T1) proposes at most; anything else may only read.
+const CALLER_MAX = { planner: 'T3', model: 'T1', 'ext-hook': 'T1' };
 export const callerMax = (by) => CALLER_MAX[by] || (String(by).startsWith('agent:') ? 'T1' : 'T0');
 export function toolGate(tool, by = 'planner') {
   const tier = tierOf(tool), max = callerMax(by);
