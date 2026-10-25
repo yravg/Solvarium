@@ -42,6 +42,7 @@ const S = {
   'ws.plgpol.hooks_none': ['Nothing is waiting.', 'Tidak ada yang menunggu.'],
   'ws.plgpol.hook_failed': ['The extension hook {name} failed and was skipped: {error}', 'Hook ekstensi {name} gagal dan dilewati: {error}'],
   'ws.plgpol.hook_waiting': ['{n} extension hook result(s) wait in Extensions policy > Hooks.', '{n} hasil hook ekstensi menunggu di Kebijakan ekstensi > Hook.'],
+  'ws.plgpol.hook_proposed': ['{n} extension hook proposal(s) wait for Accept in the agent panel.', '{n} usulan hook ekstensi menunggu Terima di panel agen.'],
   'ws.plgpol.hook_rows': ['{name}: {n} proposed change(s)', '{name}: {n} perubahan diusulkan'],
   'ws.plgpol.hook_card': ['{name} asks for {tier}; hooks may only propose (T1). Confirm to run it once.', '{name} meminta {tier}; hook hanya boleh mengusulkan (T1). Konfirmasi untuk menjalankannya sekali.'],
   'ws.plgpol.hook_accept': ['Accept', 'Terima'],

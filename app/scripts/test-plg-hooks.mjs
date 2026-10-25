@@ -1,6 +1,7 @@
-// PLG-042: extension hooks and routines (plugins/hooks.js). A Spider-script command placed on cpm.solved / project.saved runs once per event,
+// PLG-042: extension hooks and routines (plugins/hooks.js). A Spider-script or JS command placed on cpm.solved / project.saved runs once per event,
 // never re-enters, stops at its tier (above T1 = a confirmation card, nothing runs), only warns when it fails, and runs as a proposal on a copy
 // (the open project is untouched until Accept). routine.cadence commands run from the server's cadence trigger events when due.
+// A JS command on a hook point runs in the PLG-021 worker bridge (worker_threads stand-in) under the same runner and tier rules.
 // boot.js tracks the started records with hooks (app._xHooks); app.wsHook loads nothing without them.   node scripts/test-plg-hooks.mjs
 import { hooksOf, hookTier, hookRoutine, createHookRunner, fireHooks, cadenceHooks, pendingHooks, dropHook, runHook, acceptHook } from '../src/plugins/hooks.js';
 import { validateManifest } from '../src/plugins/manifest.js';
@@ -18,7 +19,7 @@ const E = await import('../src/engine/engine.js');
 const M = (o = {}) => ({ key: 'acme.checks', name: 'Acme checks', version: '1.0.0', apps: ['solvarium'], author: { name: 'Acme Planning' }, scopes: ['schedule:read', 'schedule:propose'],
   commands: [{ id: 'stretch', name: 'Stretch A', kind: 'spider-script', file: 'cmd/stretch.spd', placements: [{ at: 'cpm.solved' }, { at: 'project.saved' }] },
     { id: 'weekly', name: 'Weekly tidy', kind: 'spider-script', file: 'cmd/stretch.spd', placements: [{ at: 'routine.cadence', cadence: 'weekly' }] },
-    { id: 'js', name: 'JS hook', kind: 'js', file: 'cmd/a.js', placements: [{ at: 'cpm.solved' }] }], ...o });
+    { id: 'js', name: 'JS hook', kind: 'js', file: 'cmd/a.js', placements: [{ at: 'project.opened' }] }], ...o });
 const FILES = { 'cmd/stretch.spd': enc('SM_SETDUR (A, 9);'), 'cmd/a.js': enc('export default () => 1;') };
 
 // ---------- the model ----------
@@ -29,7 +30,10 @@ const FILES = { 'cmd/stretch.spd': enc('SM_SETDUR (A, 9);'), 'cmd/a.js': enc('ex
   const wrongCad = M({ commands: [{ id: 'c', kind: 'spider-script', file: 'cmd/stretch.spd', placements: [{ at: 'palette', cadence: 'daily' }] }] });
   ok(validateManifest(wrongCad, { files: FILES }).errors.some(e => /cadence belongs to routine.cadence only/.test(e)), 'a cadence on another placement is refused');
   const hs = hooksOf([{ manifest: M() }], 'cpm.solved');
-  ok(hs.length === 1 && hs[0].id === 'acme.checks:stretch' && hs[0].tier === 'T1', 'hooksOf: the Spider-script command on that point (the JS one waits for PLG-021)');
+  ok(hs.length === 1 && hs[0].id === 'acme.checks:stretch' && hs[0].tier === 'T1', 'hooksOf: the Spider-script command on that point');
+  const js = hooksOf([{ manifest: M() }], 'project.opened');
+  ok(js.length === 1 && js[0].kind === 'js' && js[0].cmd === 'js' && js[0].tier === 'T1', 'hooksOf: a JS command on a hook point is a hook too, kind js | ' + JSON.stringify(js));
+  ok(hookTier({ scopes: ['schedule:read', 'ui:dialogs', 'calendars:write'] }, 'js') === 'T2' && hookTier({ scopes: ['schedule:read', 'calendars:write'] }) === 'T0', 'a JS hook reaches every scope it asks for, a Spider script only the script scopes');
   ok(hooksOf([{ manifest: M() }], 'routine.cadence')[0].cadence === 'weekly' && hooksOf([{ manifest: M() }], 'plan.levelled').length === 0, 'cadence hooks carry their cadence; no hook on an unused point');
   ok(hookTier({ scopes: ['schedule:read'] }) === 'T0' && hookTier({ scopes: ['schedule:write'] }) === 'T2' && hookTier({ scopes: ['files:export', 'ui:dialogs'] }) === 'T3', 'the tier is the highest scope a script can use');
   const r = hookRoutine(hs[0]);
@@ -125,6 +129,61 @@ const stubApi = (rec, { role = 'planner' } = {}) => {
   ok(c2.length === 0 && c3.length === 1, 'an hourly cadence event does not make a weekly routine run hourly; a week later it runs again');
   ok((await cadenceHooks(r.api, [{ id: 4, kind: 'email' }], now + 30 * 24 * 3600e3)).length === 0, 'another kind of event does not start a cadence routine');
   for (const x of pendingHooks()) dropHook(x.id);
+}
+
+// ---------- JS commands on hook points: the PLG-021 worker bridge, same once / no re-entry / tier rules, warn only ----------
+{
+  const { makeApi } = await import('../src/workspace/api.js');
+  const { nodeSkillWorker } = await import('./lib-skill-worker.mjs');
+  globalThis.Worker = function NodeWorker() { return nodeSkillWorker(); }; // skillSandbox's browser path, served by worker_threads
+  const PROPOSE = `const a = await sol.activities.get('A'); const c = await sol.context();
+await sol.changes.propose({ label: 'Stretch A', edits: [{ activityId: 'A', field: 'duration', after: a.dur + 1 }] }); return c.args.trigger;`;
+  const jrec = (code = PROPOSE, scopes = ['schedule:read', 'schedule:propose']) => {
+    const manifest = { key: 'acme.js', name: 'Acme JS', version: '1.0.0', apps: ['solvarium'], author: { name: 'Acme Planning' }, scopes,
+      commands: [{ id: 'jsx', name: 'JS stretch', kind: 'js', file: 'cmd/j.js', placements: [{ at: 'cpm.solved' }] }] };
+    return { key: manifest.key, version: manifest.version, enabled: true, manifest, files: { 'cmd/j.js': enc(code) } };
+  };
+  const appOf = (rec, role = 'planner') => ({ E, project: chain(), state: { startDate: '2024-07-15', tab: 'gantt', role }, setState(p) { Object.assign(this.state, typeof p === 'function' ? p(this.state) : p); },
+    toasts: [], toastUndo(t) { this.toasts.push(t); }, replies: [], agentReply(m) { this.replies.push(m); }, attachProposalImpact: (p) => p,
+    commits: [], wsCommit(p, label) { this.project = p; this.commits.push(label); return { ok: true }; }, _xHooks: new Map([[rec.key, rec]]) });
+  ok(validateManifest(jrec().manifest, { files: jrec().files }).ok, 'a JS command on cpm.solved is a valid manifest');
+  const app = appOf(jrec()), api = makeApi(app), P0 = app.project;
+  const out = await fireHooks(api, 'cpm.solved');
+  ok(out.length === 1 && out[0].status === 'ran' && out[0].result.changed === true, 'cpm.solved runs the JS hook in the worker | ' + JSON.stringify(out));
+  const pr = app.replies[0] && app.replies[0].proposal;
+  ok(app.replies.length === 1 && pr && pr.edits[0].activityId === 'A' && pr.edits[0].after === 6, 'its changes.propose is one proposal card: A to 6 days');
+  ok(app.commits.length === 0 && app.project === P0 && P0.activities[0].dur === 5, 'a JS hook writes nothing: the open project is untouched until Accept');
+  ok(app.toasts.some(x => /agent panel/.test(x)), 'a toast says the proposal waits for Accept | ' + app.toasts.join(' / '));
+  ok((await fireHooks(api, 'cpm.solved'))[0].status === 'once' && app.replies.length === 1, 'the same solved project does not run the JS hook twice');
+  app.project = { ...P0, activities: P0.activities.map(a => ({ ...a })) };
+  const first = fireHooks(api, 'cpm.solved');
+  app.project = { ...P0, activities: P0.activities.map(a => ({ ...a })) };
+  const during = await fireHooks(api, 'cpm.solved');
+  ok(during.length === 1 && during[0].status === 'busy', 'an event raised while the JS hook runs is dropped (never re-enters)');
+  ok((await first)[0].status === 'ran' && app.replies.length === 2, 'the running JS hook finishes and proposes once');
+
+  // the tier: a JS hook that asks for schedule:write (T2) does not run unattended; it leaves a card, and even called directly it cannot commit
+  const WRITE = `await sol.changes.transaction('Stretch', async (tx) => { tx.activities.update('A', { dur: 9 }); }); return 'wrote';`;
+  const w = appOf(jrec(WRITE, ['schedule:read', 'schedule:write'])), wapi = makeApi(w);
+  const wo = await fireHooks(wapi, 'cpm.solved');
+  const card = pendingHooks().find(x => x.kind === 'card' && x.hook.kind === 'js');
+  ok(wo[0].status === 'card' && card && card.hook.tier === 'T2' && w.commits.length === 0 && w.project.activities[0].dur === 5, 'a T2 JS hook leaves a confirmation card and does not run');
+  let denied = '';
+  try { await runHook(wapi, card.hook); } catch (e) { denied = e.message; }
+  ok(/^SCOPE_DENIED/.test(denied) && /stops at T1/.test(denied) && w.commits.length === 0, 'run unattended anyway, the guard stops it at T1 | ' + denied);
+  dropHook(card.id);
+  await runHook(wapi, card.hook, {}, 'planner');
+  ok(w.commits.length === 1 && w.project.activities[0].dur === 9, 'Confirm (the planner) runs it once: one commit, one undo step');
+
+  // warn only: a JS hook that throws is a toast, the event goes on
+  const b = appOf(jrec('throw new Error("boom from js");')), bapi = makeApi(b);
+  let threw = false, bo = null;
+  try { bo = await fireHooks(bapi, 'cpm.solved'); } catch { threw = true; }
+  ok(!threw && bo[0].status === 'failed' && /boom from js/.test(bo[0].error) && b.toasts.some(x => /boom from js/.test(x)), 'a failing JS hook only warns | ' + JSON.stringify(bo));
+  const v = appOf(jrec(), 'viewer');
+  ok((await fireHooks(makeApi(v), 'cpm.solved')).length === 0 && v.replies.length === 0, 'a viewer runs no JS hook');
+  for (const x of pendingHooks()) dropHook(x.id);
+  delete globalThis.Worker;
 }
 
 // ---------- boot tracks the records with hooks; wsHook loads nothing without them ----------

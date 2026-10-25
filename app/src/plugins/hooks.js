@@ -1,11 +1,14 @@
-// PLG-042: extension hooks and routines (PRD 6.6, 6.7). A Spider-script command of an extension placed on a hook point (cpm.solved, project.saved,
+// PLG-042: extension hooks and routines (PRD 6.6, 6.7). A Spider-script or JS command of an extension placed on a hook point (cpm.solved, project.saved,
 // project.opened, plan.levelled, progress.updated) runs when that event happens; one placed on routine.cadence runs when the organisation's
 // server raises a cadence trigger (server/triggers.mjs, taken by the Skills window F86). A run is unattended, so it is a routine
 // (workspace/logic/routines.js) with the approval tier T1: the script runs in proposal mode on a copy (workspace/logic/scriptBindings.js
 // runProposal) and its changes wait for Accept; a hook whose scopes go above T1 (schedule:write, files:export) does not run and leaves a
-// confirmation card instead. A hook never blocks the save or the calculation (PRD 10.9: warn only): a failure is a toast.
+// confirmation card instead. A JS command on a hook point runs in the PLG-021 worker bridge (plugins/jsCommand.js) as the caller 'ext-hook'
+// (agent/tiers.js: up to T1), so the scope guard refuses anything above a proposal; its changes.propose is the agent's proposal card (Accept is
+// one undo step). Both kinds share the runner below: once per event, no re-entry, the same tier check.
+// A hook never blocks the save or the calculation (PRD 10.9: warn only): a failure is a toast.
 //
-//   hooksOf(records, point)           -> [hook]   hook = { id, key, version, name, file, point, cadence, tier }
+//   hooksOf(records, point)           -> [hook]   hook = { id, key, version, name, kind, cmd, file, point, cadence, tier }
 //   hookRoutine(hook)                 -> the routine a hook runs as (one step, the tool of its tier, maxTier T1)
 //   createHookRunner({ run, warn })   -> { fire(point, hooks, { event }), busy() }   run(hook) -> result; each hook runs once per event object,
 //                                        an event raised while hooks run is dropped (re-entrancy guard), a failure only calls warn
@@ -23,18 +26,18 @@ addStrings(strings);
 export const UNATTENDED_TIER = 'T1';
 const TIER_TOOL = { T0: 'propose', T1: 'propose', T2: 'commit', T3: 'export_report' }; // agent/tiers.js tools of the same tier
 
-/** the highest tier a Spider script of this manifest can reach (its scopes that a script can use) */
-export const hookTier = (m) => (m.scopes || []).filter(s => SPIDER_SCRIPT_SCOPES.includes(s)).map(scopeTier).reduce((a, t) => (tierRank(t) > tierRank(a) ? t : a), 'T0');
+/** the highest tier a hook of this manifest can reach: a Spider script the scopes a script can use, a JS command every scope it asks for (sol SDK) */
+export const hookTier = (m, kind = 'spider-script') => (m.scopes || []).filter(s => (kind === 'js' ? scopeTier(s) : SPIDER_SCRIPT_SCOPES.includes(s))).map(scopeTier).reduce((a, t) => (tierRank(t) > tierRank(a) ? t : a), 'T0');
 
 export function hooksOf(records, point) {
   const out = [];
   for (const r of records || []) {
     const m = r.manifest || {};
     for (const c of m.commands || []) {
-      if (c.kind !== 'spider-script') continue; // shortcut: JS commands join when the worker bridge runs them (PLG-021)
+      if (c.kind !== 'spider-script' && c.kind !== 'js') continue;
       for (const p of c.placements || []) {
         if (p.at !== point) continue;
-        out.push({ id: m.key + ':' + c.id, key: m.key, version: m.version, name: c.name || p.label || c.id, file: c.file, point, cadence: p.cadence || null, tier: hookTier(m) });
+        out.push({ id: m.key + ':' + c.id, key: m.key, version: m.version, name: c.name || p.label || c.id, kind: c.kind, cmd: c.id, file: c.file, point, cadence: p.cadence || null, tier: hookTier(m, c.kind) });
       }
     }
   }
@@ -79,9 +82,18 @@ export const dropHook = (id) => { const i = pending.findIndex(p => p.id === id);
 const put = (item) => { dropHook(item.id); pending.push(item); notify(); };
 
 const textOf = (b) => (b == null ? null : typeof b === 'string' ? b : new TextDecoder().decode(b));
-/** run a hook's script as a proposal on a copy of the open project -> { exit, changed, ... }; exit 2 throws (the runner warns) */
-export async function runHook(api, h, ev = {}) {
-  const rec = api.app._xHooks && api.app._xHooks.get(h.key), text = rec && textOf(rec.files && rec.files[h.file]);
+/** run a hook's script as a proposal on a copy of the open project -> { exit, changed, ... }; exit 2 throws (the runner warns).
+ *  by: the guard caller of a JS hook, 'ext-hook' (up to T1) unattended, 'planner' once the planner confirmed its card (F172) */
+export async function runHook(api, h, ev = {}, by = 'ext-hook') {
+  const rec = api.app._xHooks && api.app._xHooks.get(h.key);
+  if (h.kind === 'js') {
+    if (!rec) throw new Error('the extension ' + h.key + ' is not started');
+    const { runJsCommand } = await import('./jsCommand.js');
+    const out = await runJsCommand(api.app, rec, h.cmd, { by, args: { trigger: h.point || 'cadence', ...ev } }).promise;
+    if (!out.ok) throw new Error(out.error || out.status);
+    return { exit: 0, changed: out.calls.some(c => c.method === 'changes.propose' && c.ok), js: true };
+  }
+  const text = rec && textOf(rec.files && rec.files[h.file]);
   if (text == null) throw new Error('the script ' + h.file + ' is not installed');
   const [{ runProposal }, { demoFs }] = await Promise.all([import('../workspace/logic/scriptBindings.js'), import('../workspace/logic/cmdDemo.js')]);
   const base = api.project();
@@ -107,8 +119,10 @@ const runnerOf = (api) => {
 const ROLE_RANK = { viewer: 0, planner: 1, admin: 2 };
 const report = (api, out) => {
   for (const o of out) if (o.status === 'card') put({ id: 'card:' + o.id, kind: 'card', name: o.card.hook.name, hook: o.card.hook, card: o.card, at: Date.now() });
-  const n = out.filter(o => o.status === 'card' || (o.status === 'ran' && o.result && o.result.changed)).length;
+  const changed = (o) => o.status === 'ran' && o.result && o.result.changed;
+  const n = out.filter(o => o.status === 'card' || (changed(o) && !o.result.js)).length, nj = out.filter(o => changed(o) && o.result.js).length;
   if (n) api.toast(api.t('ws.plgpol.hook_waiting', { n }));
+  if (nj) api.toast(api.t('ws.plgpol.hook_proposed', { n: nj }));
   return out;
 };
 

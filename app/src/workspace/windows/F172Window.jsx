@@ -29,7 +29,7 @@ export default function F172Window({ api, props }) {
   const [hooks, setHooks] = React.useState(pendingHooks);
   React.useEffect(() => onHooks(() => setHooks(pendingHooks())), []);
   const accept = (p) => acceptHook(api, p);
-  const confirm = async (c) => { dropHook(c.id); try { await runHook(api, c.hook); } catch (e) { api.toast(k('hook_failed', { name: c.name, error: e.message })); } };
+  const confirm = async (c) => { dropHook(c.id); try { await runHook(api, c.hook, {}, 'planner'); } catch (e) { api.toast(k('hook_failed', { name: c.name, error: e.message })); } };
   React.useEffect(() => {
     let live = true;
     loadPolicy().then(s => { if (live) { setState(s); setDraft({ ...s.policy, pinsText: Object.entries(s.policy.pins).map(([a, b]) => a + '@' + b).join('\n'), disabledText: s.policy.disabled.join('\n') }); } });
