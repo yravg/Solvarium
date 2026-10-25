@@ -10,6 +10,7 @@ import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 import { createConnectors, capped, MAX_ANSWER } from '../../server/connectors.mjs';
+import { pinnedFetch } from '../../server/guard.mjs';
 import { validateManifest } from '../src/plugins/manifest.js';
 import { scopeText } from '../src/plugins/schema.js';
 
@@ -20,7 +21,7 @@ const ok = (c, m, extra) => { console.log((c ? '  ✓ ' : '  ✗ ') + m + (c || 
 const hits = [];
 const fake = createServer(async (req, res) => {
   let body = ''; for await (const c of req) body += c;
-  hits.push({ method: req.method, url: req.url, key: req.headers['x-api-key'] || null, body });
+  hits.push({ method: req.method, url: req.url, key: req.headers['x-api-key'] || null, host: req.headers.host, body });
   if (req.url.startsWith('/api/items') && req.method === 'GET') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify([{ id: 1, trade: 'civil' }, { id: 2, trade: 'mech' }])); }
   if (req.url === '/api/items' && req.method === 'POST') { res.writeHead(201, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ stored: JSON.parse(body || 'null') })); }
   if (req.url === '/api/moved') { res.writeHead(302, { location: 'http://127.0.0.1:1/elsewhere' }); return res.end(); }
@@ -170,6 +171,34 @@ try {
   ok(calls.some(x => x.u === 'x:acme.sync@1.0.0' && JSON.parse(x.detail).trigger === 'schedule') && calls.some(x => x.u === 'ed@example.com' && JSON.parse(x.detail).trigger === 'manual'), 'the actor is x:acme.sync@1.0.0 on a schedule and the member on Run now');
   ok(rows.some(x => x.subject === 'x:acme.sync@1.0.0 run pull') && rows.some(x => x.subject === 'setup crm'), 'runs and the setup are audited too');
   ok(!(await db.all('SELECT detail, message, subject FROM audit_log')).some(x => JSON.stringify(x).includes(SECRET)), 'the secret is in no audit row');
+
+  console.log('DNS rebinding: the address is resolved and checked again at call time, and the request is pinned to it');
+  {
+    const anaUser = { id: (await db.get("SELECT id FROM users WHERE email = 'ana@example.com'")).id, email: 'ana@example.com' };
+    const was = await db.get('SELECT base_url FROM ext_connectors WHERE account_id = ? AND name = ?', A, 'crm');
+    let answer = '93.184.216.34'; const asked = [], sent = [];
+    const rebind = createConnectors({ db, auth: app.auth, secret: 'test-connector-seal', allowPrivate: false,
+      lookup: async (h) => { asked.push(h); return [{ address: answer, family: answer.includes(':') ? 6 : 4 }]; },
+      fetchImpl: async (url, init, pin) => { sent.push({ url, pin, key: init.headers['x-api-key'] }); return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } }); },
+      run: async ({ api }) => { try { return { ok: true, value: await api.connector('crm', { path: '/items' }) }; } catch (e) { return { ok: false, error: e.message }; } } });
+    await rebind.save(anaUser, A, 'crm', { baseUrl: 'https://crm.rebind.example/api' });
+    ok(asked.join() === 'crm.rebind.example', 'save: the name resolves to a public address and is stored');
+    r = await rebind.runNow(anaUser, A, 'acme.sync', 'pull');
+    ok(r.status === 'ok' && sent.length === 1 && sent[0].pin && sent[0].pin.address === '93.184.216.34' && sent[0].key === SECRET && asked.length === 2,
+      'a public answer at call time: resolved again, and the request is pinned to that checked address', { r, sent });
+    for (const bad of ['127.0.0.1', '10.0.0.7', '169.254.169.254', '::1']) {
+      answer = bad; const n = sent.length;
+      r = await rebind.runNow(anaUser, A, 'acme.sync', 'pull');
+      ok(r.status === 'error' && /CONNECTOR: The connector address points to a private network/.test(r.error) && sent.length === n,
+        'public at save, ' + bad + ' at call: refused before any request', r);
+    }
+    await db.run('UPDATE ext_connectors SET base_url = ? WHERE account_id = ? AND name = ?', was.base_url, A, 'crm');
+    const hostSeen = hits.length;
+    const res = await pinnedFetch('http://rebind.invalid:' + fake.address().port + '/api/items', { headers: { 'x-api-key': 'k' } }, { address: '127.0.0.1' });
+    ok(res.status === 200 && (await res.json()).length === 2 && hits.length === hostSeen + 1 && hits[hostSeen].host === 'rebind.invalid:' + fake.address().port,
+      'pinnedFetch connects to the pinned address without asking DNS (rebind.invalid never resolves), Host header kept');
+    hits.length = hostSeen;
+  }
 
   console.log('kill list and removal');
   await call('POST', '/api/extensions/kill-list', { key: 'acme.sync', reason: 'leaks data' }, ops);

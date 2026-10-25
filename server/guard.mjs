@@ -3,10 +3,14 @@
 //   isPrivateAddress(ip)     loopback, RFC 1918, link-local (cloud metadata), CGNAT, ULA, unspecified, multicast
 //   publicUrlGuard(opts)     async (url) => throws HttpError 400 unless the host resolves only to public addresses (QA-03)
 //   guardedFetch(fetch, g)   fetch that checks every URL first and never follows a redirect on its own
+//   pinnedFetch(url, init, pin)  fetch that connects to the address the guard checked (pin.address), not a second DNS answer
 //   csrfProblem(req)         a cookie-authenticated write from another site, or with a non-JSON body (QA-09)
 // Opt-in for self-hosting a model next to the API (Ollama, LM Studio, a private router): SCHEDMATE_ALLOW_PRIVATE_AI=1.
 import { lookup as dnsLookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
+import { request as httpRequest } from 'node:http';
+import { request as httpsRequest } from 'node:https';
+import { Readable } from 'node:stream';
 import { HttpError } from './auth.mjs';
 
 const v4 = (ip) => ip.split('.').map(Number);
@@ -30,8 +34,9 @@ export function isPrivateAddress(ip) {
 
 /**
  * opts: { allowPrivate, requireHttps = !allowPrivate, lookup }. The guard resolves the host and refuses when ANY address is private, so
- * a name that resolves to both a public and an internal address is refused too. Residual risk: a resolver that answers differently a
- * moment later (DNS rebinding) is not pinned; Node's fetch takes no lookup hook without an extra dependency.
+ * a name that resolves to both a public and an internal address is refused too. The URL it returns carries `address`, the first checked
+ * address: guardedFetch hands it to the fetch as the pin, and pinnedFetch connects there (DNS rebinding: a resolver that answers with a
+ * private address a moment later is never asked again). A fetch that ignores the pin (globalThis.fetch, the AI providers) is not pinned.
  */
 export function publicUrlGuard({ allowPrivate = process.env.SCHEDMATE_ALLOW_PRIVATE_AI === '1', requireHttps, lookup = (h) => dnsLookup(h, { all: true, verbatim: true }), what = 'The address' } = {}) {
   const https = requireHttps ?? !allowPrivate;
@@ -49,13 +54,33 @@ export function publicUrlGuard({ allowPrivate = process.env.SCHEDMATE_ALLOW_PRIV
       try { addrs = (await lookup(host)).map(r => (typeof r === 'string' ? r : r.address)); } catch { throw new HttpError(400, what + ' could not be resolved: ' + host + '.'); }
     }
     if (!addrs.length || addrs.some(isPrivateAddress)) throw new HttpError(400, what + ' points to a private network; only public provider addresses are allowed.');
+    u.address = addrs[0];
     return u;
   };
 }
 
 /** fetch with the guard in front of every call; a redirect comes back as the 3xx answer, never followed to an unchecked host. */
 export function guardedFetch(fetchImpl, guard) {
-  return async (url, init = {}) => { await guard(typeof url === 'string' ? url : url.url || String(url)); return fetchImpl(url, { ...init, redirect: 'manual' }); };
+  return async (url, init = {}) => { const u = await guard(typeof url === 'string' ? url : url.url || String(url)); return fetchImpl(url, { ...init, redirect: 'manual' }, u && u.address ? { address: u.address } : null); };
+}
+
+/** fetch over node:http(s) that connects to pin.address instead of resolving the host again; TLS still checks the certificate for the
+ *  host name, the Host header is the URL's. No pin: globalThis.fetch. Never follows a redirect (the 3xx comes back). */
+export function pinnedFetch(url, init = {}, pin = null) {
+  if (!pin || !pin.address) return fetch(url, init);
+  const u = new URL(url), address = pin.address, family = isIP(address);
+  const lookup = (_host, o, cb) => (o && o.all ? cb(null, [{ address, family }]) : cb(null, address, family));
+  return new Promise((resolve, reject) => {
+    const req = (u.protocol === 'https:' ? httpsRequest : httpRequest)(u, { method: init.method || 'GET', headers: init.headers || {}, lookup, signal: init.signal }, (res) => {
+      const headers = new Headers();
+      for (const [k, v] of Object.entries(res.headers)) for (const x of [].concat(v)) headers.append(k, x);
+      const empty = [204, 205, 304].includes(res.statusCode) || req.method === 'HEAD';
+      if (empty) res.resume();
+      resolve(new Response(empty ? null : Readable.toWeb(res), { status: res.statusCode, statusText: res.statusMessage, headers }));
+    });
+    req.on('error', reject);
+    req.end(init.body);
+  });
 }
 
 /** A write that rides on the session cookie must come from this site and carry JSON. Bearer-token calls (scripts, webhooks) are not cookie-borne. */
