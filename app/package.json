@@ -505,6 +505,7 @@
     "test:community-status": "node scripts/test-community-status.mjs",
     "test:plg-engine": "node scripts/test-plg-engine.mjs",
     "test:plg-engine-app": "node scripts/test-plg-engine-app.mjs",
+    "test:plg-handcalc": "node scripts/test-plg-handcalc.mjs",
     "test:plg-engine-ui": "node scripts/test-plg-engine-ui.mjs",
     "test:plg-schema": "node scripts/test-plg-schema.mjs",
     "test:plg-bridge": "node scripts/test-plg-bridge.mjs",
