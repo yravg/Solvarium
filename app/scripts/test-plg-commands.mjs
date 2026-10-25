@@ -1,7 +1,7 @@
 // PLG-011: Spider-script commands of an extension (plugins/commands.js descriptors and placements, plugins/cmdRun.js the run). A command is a
 // runtime descriptor x:<key>:<command> in the palette, on its ribbon group and on the activity row menu; Run is a dry run on a copy (the input
 // project never changes), the proposal lists what changes before -> after with the project duration, Accept is ONE api.commit (one undo step)
-// and Undo gives back the project byte for byte; a viewer is refused; a JS command is left to the worker (PLG-021); uninstall removes the command.
+// and Undo (the app's own wsCommit / history.js code) gives back the project byte for byte; a viewer is refused; a JS command is left to the worker (PLG-021); uninstall removes the command.
 //   node scripts/test-plg-commands.mjs
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
@@ -13,6 +13,10 @@ import { runtimeFeatures } from '../src/workspace/registry.js';
 import { descriptorsOf } from '../src/plugins/runtime.js';
 import { makeApi } from '../src/workspace/api.js';
 import { setRole } from '../src/projects/role.js';
+import { workspaceActions } from '../src/state/workspace.js';
+import { historyActions } from '../src/state/history.js';
+import { scheduleActions } from '../src/state/schedule.js';
+import { agentActions } from '../src/state/agent.js';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };
@@ -95,24 +99,28 @@ const r = dryRun({ E, project: P, startDate: '2024-07-15', record, command: 'sli
 }
 
 // ---------- Accept = one commit = one undo step; Undo restores ----------
+// the app's own commit and undo code: workspace.js wsCommit -> commit.js commitEdit -> schedule.js snapUndo -> history.js histSnap, and
+// schedule.js undo -> history.js histUndo / histRestore. Only the React state, the toast, the Spider side and the feed are stand-ins.
 {
-  const app = {
-    E, project: P, baseline: E.solveCPM(P), state: { startDate: '2024-07-15', role: 'planner' }, commits: [], hist: [], toasts: [],
+  const app = Object.assign({
+    E, project: P, baseline: E.solveCPM(P), order: E.makeOrder(P, 'LST'), orderRule: 'LST', leveled: null, levelEvents: null, changeBaseline: null, _opt: null, _dragCache: {}, _critCache: null,
+    state: { startDate: '2024-07-15', role: 'planner', display: 'cpm', anim: { phase: 'idle', playing: false, cursor: 0, speed: 1 }, editRev: 0, convRev: 0, tweaks: {} }, toasts: [], feed: [],
+  }, scheduleActions, historyActions, workspaceActions, { curSchedule: agentActions.curSchedule }, {
     setState(p) { Object.assign(this.state, typeof p === 'function' ? p(this.state) : p); },
-    toastUndo(t) { this.toasts.push(t); },
-    wsCommit(p, label) { this.hist.push(this.project); this.project = p; this.commits.push(label); return { ok: true }; },
-    undo() { this.project = this.hist.pop(); },
-  };
+    toastUndo(t) { this.toasts.push(t); }, pushUpdate(k, t) { this.feed.push(k + ' ' + t); }, parityStale() {}, stopLoop() {}, histInstallKeys() {},
+    spiderSyncEdit: (x) => x, spiderRunOf: () => null, spiderOn: () => false,
+  });
   const api = makeApi(app);
   const a = accept(api, r, 'Slip 5 days (' + succ.id + ')');
-  ok(a.ok && app.commits.length === 1 && app.hist.length === 1, 'Accept is one commit = one undo step');
+  const info = app.histInfo();
+  ok(a.ok && info.count === 1 && info.cursor === 1 && info.canUndo && /Slip 5 days/.test(info.label), 'Accept is one commit = one undo step in the app history | ' + JSON.stringify(info) + ' ' + JSON.stringify(a));
   ok(app.project.activities.find(x => x.id === succ.id).preds.some(l => l.lag === 5), 'after Accept the lag is on the schedule');
-  app.undo();
-  ok(JSON.stringify(app.project) === frozen, 'Undo gives back the project byte for byte');
-  ok(!accept(api, { ...r, after: null }, 'x').ok && app.commits.length === 1, 'nothing to accept writes nothing');
+  ok(app.undo() === true && JSON.stringify(app.project) === frozen && !app.histInfo().canUndo, 'Undo gives back the project byte for byte');
+  ok(app.redo() === true && app.project.activities.find(x => x.id === succ.id).preds.some(l => l.lag === 5) && app.undo() === true, 'Redo puts the lag back; Undo again');
+  ok(!accept(api, { ...r, after: null }, 'x').ok && app.histInfo().count === 1, 'nothing to accept writes nothing');
   setRole('viewer');
   const v = accept(api, r, 'x');
-  ok(!v.ok && app.commits.length === 1, 'a viewer is refused and nothing is written');
+  ok(!v.ok && app.histInfo().count === 1 && JSON.stringify(app.project) === frozen, 'a viewer is refused and nothing is written');
   setRole('planner');
 }
 
