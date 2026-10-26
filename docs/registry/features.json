@@ -9724,6 +9724,33 @@
    ],
    "help_topics_open": [],
    "basis": "descriptor + window; reported posts first, moderation actions through client.moderate (admin only)"
+  },
+  {
+   "id": "F180",
+   "kind": "window",
+   "title": "Publish to the store",
+   "area": "automation",
+   "code": [
+    "app/src/workspace/features/F180.js",
+    "app/src/workspace/windows/F180Window.jsx",
+    "app/src/plugins/storePublic.js",
+    "server/publicStore.mjs"
+   ],
+   "tests": [
+    "test:plg-store-public",
+    "test:plg-public-store"
+   ],
+   "windowId": "F180",
+   "gaps": [
+    "needs a Solvarium server and sign-in; no UI walk yet"
+   ],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/plans/extensions-community.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window; author profile, submit a .solx, my submissions, admin review queue and author verification over /api/store"
   }
  ]
 }

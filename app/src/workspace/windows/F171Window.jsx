@@ -14,6 +14,8 @@ import { listings, view, counts, CATEGORIES, WORKS_WITH, NAVS, SORTS } from '../
 import { scopeText } from '../../plugins/schema.js';
 import { allows, refusal } from '../../plugins/policy.js';
 import { orgStore, loadPolicy, devicePolicy, onPolicy } from '../../plugins/orgStore.js';
+import { publicStore, toCatalogue } from '../../plugins/storePublic.js';
+import { getRole } from '../../projects/role.js';
 import { bestEffort } from '../../util/safe.js';
 import { auditOrg } from '../../projects/auditLog.js';
 import { inspectPackage, consentModel, installPackage, uninstallPackage, appCtx } from '../logic/extInstall.js';
@@ -30,7 +32,8 @@ const initials = (name) => String(name || '?').split(/\s+/).filter(Boolean).slic
 export default function F171Window({ api, props }) {
   const t = (k, v) => api.t('ws.plg.' + k, v), s = (k, v) => api.t('ws.plgstore.' + k, v);
   const reg = React.useMemo(() => sharedRegistry(), []);
-  const org = auditOrg(), store = React.useMemo(() => orgStore(), []);
+  const org = auditOrg(), store = React.useMemo(() => orgStore(), []), pubStore = React.useMemo(() => publicStore(), []);
+  const [pub, setPub] = React.useState([]), [stars, setStars] = React.useState(5);
   const [list, setList] = React.useState(null), [cat, setCat] = React.useState(null), [company, setCompany] = React.useState([]);
   const [policy, setPolicy] = React.useState(() => devicePolicy()), [killList, setKill] = React.useState([]);
   const [nav, setNav] = React.useState((props && props.nav) || 'all'), [category, setCategory] = React.useState(''), [q, setQ] = React.useState('');
@@ -46,7 +49,9 @@ export default function F171Window({ api, props }) {
   const install = allows(policy, 'install', { role }), publicOn = allows(policy, 'publicStore').ok;
   const ctx = () => appCtx(api, reg);
   const addText = (a) => (ADD_KEYS.has(a.kind) ? t('add_' + a.kind, { n: a.n }) : t('add_other', { n: a.n, kind: a.kind }));
-  const all = React.useMemo(() => listings({ catalogue: publicOn && cat ? cat : [], company, installed: list || [] }), [cat, company, list, publicOn]);
+  // PLG-060: the public store answers only a signed-in user; offline or signed out it is simply not a source
+  React.useEffect(() => { if (publicOn) pubStore.listings().then(r => setPub(r.status === 200 && r.body ? (r.body.listings || []).map(toCatalogue) : [])).catch(bestEffort('public store: offline')); else setPub([]); }, [pubStore, publicOn]);
+  const all = React.useMemo(() => listings({ catalogue: publicOn && cat ? cat : [], company, installed: list || [], pub: publicOn ? pub : [] }), [cat, company, list, publicOn, pub]);
   const shown = view(all, { nav, category, q, works, sort }), n = counts(all);
 
   const open = (pkg) => {
@@ -66,6 +71,13 @@ export default function F171Window({ api, props }) {
         if (r.status !== 200 || !r.body) throw new Error((r.body && r.body.error) || String(r.status));
         const files = Object.fromEntries(Object.entries(r.body.files || {}).map(([p, b]) => [p, b64bytes(b)]));
         open({ ok: true, manifest: r.body.manifest, files, origin: { org, company: !c.org.imported, verified: false } });
+        return;
+      }
+      if (!c.file && c.publicKey) {
+        const r = await pubStore.version(c.publicKey, c.version);
+        if (r.status !== 200 || !r.body) throw new Error((r.body && r.body.error) || String(r.status));
+        const files = Object.fromEntries(Object.entries(r.body.files || {}).map(([p, b]) => [p, b64bytes(b)]));
+        open({ ok: true, manifest: r.body.manifest, files, origin: { public: true, verified: !!c.verified } });
         return;
       }
       const r = await fetch(CATALOGUE + c.file); if (!r.ok) throw new Error(String(r.status));
@@ -92,6 +104,21 @@ export default function F171Window({ api, props }) {
     if (c.sources.has('company')) store.versions(c.key).then(r => setVersions(r.status === 200 && r.body ? r.body.versions : null)).catch(bestEffort('company versions: offline'));
   };
   const discuss = (c) => api.open('F175', { listing: c.key, name: c.name });
+  // PLG-060: an owner or editor copies a public listing into the company store (deploy stays a Dev Tools / F172 step), then may rate it
+  const writer = store.connected && ['owner', 'editor'].includes(getRole());
+  const companyInstall = async (c) => {
+    setBusy(true);
+    try {
+      const r = await pubStore.install(org, c.publicKey, c.version);
+      setMsg(r.status === 200 ? { kind: 'info', text: s('pub_installed', { name: c.name, version: r.body.version }) } : { kind: 'bad', text: s('pub_failed', { why: (r.body && r.body.error) || r.status }) });
+      if (r.status === 200) store.list().then(x => setCompany(x.status === 200 && x.body ? x.body.packages || [] : [])).catch(bestEffort('company store list: offline'));
+    } finally { setBusy(false); }
+  };
+  const rate = async (c) => {
+    const r = await pubStore.rate(c.publicKey, org, stars);
+    if (r.status === 200) { setMsg({ kind: 'info', text: s('pub_rated', { n: r.body.rating.average, count: r.body.rating.count }) }); setPub(p => p.map(x => (x.key === c.key ? { ...x, rating: r.body.rating.average } : x))); }
+    else setMsg({ kind: 'bad', text: s('pub_failed', { why: (r.body && r.body.error) || r.status }) });
+  };
 
   const action = (c) => {
     if (c.installed && !c.update) {
@@ -100,7 +127,7 @@ export default function F171Window({ api, props }) {
         <Check checked={c.enabled} off={viewer || busy} label={t('st_on')} onChange={(on) => reg.setEnabled(c.key, on)} testid={'f171-on-' + c.key} />
         <Btn kind="danger" disabled={viewer || busy} onClick={() => doUninstall(c)} testid={'f171-un-' + c.key}>{t('st_uninstall')}</Btn></span>);
     }
-    if (!c.file && !c.org) return null; // installed from a file and offered nowhere: nothing to fetch
+    if (!c.file && !c.org && !c.publicKey) return null; // installed from a file and offered nowhere: nothing to fetch
     if (!install.ok && install.request) return <Btn onClick={() => request(c)} disabled={viewer} testid={'f171-request-' + c.key} title={s('approval')}>{s('request')}</Btn>;
     return <Btn kind="primary" disabled={viewer || busy} onClick={() => get(c)} testid={'f171-get-' + c.key}>{c.update ? s('update_to', { version: c.update }) : t('st_install')}</Btn>;
   };
@@ -157,7 +184,11 @@ export default function F171Window({ api, props }) {
               <Row><Btn onClick={() => setDetail(null)} testid="f171-back">{s('back')}</Btn><b>{d.name}</b><span className="c11-note">{d.version}</span><span className="c11-grow" />{action(d)}</Row>
               <Tabs tabs={DETAIL.map(k => [k, s('tab_' + k)])} value={dtab} onChange={(k) => { setDtab(k); if (k === 'discussion') discuss(d); }} testid="f171-dtab" />
               {dtab === 'overview' ? <Sec title={s('tab_overview')} testid="f171-d-overview"><p style={{ whiteSpace: 'normal' }}>{d.description}</p>
-                <div className="c11-note">{d.key} · {[...d.sources].map(x => s('src_' + x)).join(', ')}{d.worksWith.length ? ' · ' + s('works') + ': ' + d.worksWith.map(w => s('works_' + w)).join(', ') : ''}</div></Sec>
+                <div className="c11-note">{d.key} · {[...d.sources].map(x => s('src_' + x)).join(', ')}{d.worksWith.length ? ' · ' + s('works') + ': ' + d.worksWith.map(w => s('works_' + w)).join(', ') : ''}</div>
+                {d.publicKey && writer ? <div className="c11-row" data-testid="f171-pub">
+                  <Btn disabled={busy} onClick={() => companyInstall(d)} testid="f171-pub-install" title={s('pub_install_hint')}>{s('pub_install')}</Btn>
+                  <select value={stars} onChange={e => setStars(Number(e.target.value))} aria-label={s('pub_stars')} data-testid="f171-pub-stars">{[5, 4, 3, 2, 1].map(n => <option key={n} value={n}>{n + ' / 5'}</option>)}</select>
+                  <Btn disabled={busy} onClick={() => rate(d)} testid="f171-pub-rate">{s('pub_rate')}</Btn></div> : null}</Sec>
                 : dtab === 'permissions' ? <Sec title={s('tab_permissions')} testid="f171-d-permissions">{scopes ? (scopes.length ? <ul>{scopeText(scopes, lang).map(r => <li key={r.scope} data-scope={r.scope}><b>{r.tier}</b> {r.text}</li>)}</ul> : <div className="c11-note">{s('no_scopes')}</div>) : <div className="c11-note">{s('scopes_after')}</div>}</Sec>
                 : dtab === 'versions' ? <Sec title={s('tab_versions')} testid="f171-d-versions">{versions && versions.length ? <ul>{versions.slice().reverse().map(v => <li key={v.version}><b>{v.version}</b> <span className="c11-note">{String(v.createdAt || '').slice(0, 10)}</span> {v.notes || ''}</li>)}</ul> : <div className="c11-note">{s('versions_local', { version: d.version })}</div>}</Sec>
                 : dtab === 'discussion' ? <Sec title={s('tab_discussion')} testid="f171-d-discussion"><p className="c11-note">{s('discussion_note')}</p><Btn onClick={() => discuss(d)} testid="f171-discuss">{s('discussion_open')}</Btn></Sec>

@@ -32,6 +32,10 @@ export const RELEASES = [
       s('F174', 'cm-side', 'The channels.')),
     e('F176', 'new', 'New community post', 'Type, channel, who can read it, the repro pack scope and a preview of what leaves your computer. Names and codes are replaced unless you turn that off.',
       s('F176', 'cm-types', 'Pick the kind of post.')),
+    e('F180', 'new', 'Publish to the public store', 'Make an author profile, submit a .solx for review and follow it in My submissions. Reviewers approve, reject with a reason and verify authors. Approved extensions show in the Store under Public store, where an owner or editor adds them to the company store and rates them.',
+      s('F180', 'f180-tab', 'Submit, My submissions, Author profile and, for reviewers, the Review queue.')),
+    e('F172', 'new', 'Connectors and server runs', 'An owner gives an extension one address and a secret the company keeps; the extension never sees the secret. Server runs lists the commands that run on the server at their cadence, with Run now.',
+      s('F172', '', 'Open the Connectors and server runs tab.', { tab: 'connectors' })),
   ] },
   { id: 'xlg-addin', date: '2026-10-24', title: 'Solvarium for Excel', entries: [
     gap(e('XLG-231', 'new', 'Solvarium for Excel', 'Excel\'s own window with the Solvarium add-in tabs: Solvarium, Solvarium Field and Solvarium Contract. The linked workbook sits in the grid as Save workbook would write it; every command opens its window as a task pane, a dialog or a sheet tab, and Alt+Q searches every command.',

@@ -11,6 +11,7 @@ import { HttpError } from './auth.mjs';
 import { validateManifest, filesError, isKey, isSemver, semverCmp, scopeTier, MAX_PACKAGE_BYTES } from '../app/src/plugins/manifest.js';
 import { scanPackage } from '../app/src/plugins/scan.js';
 import { allows } from '../app/src/plugins/policy.js';
+import { kindOf } from '../app/src/plugins/storeModel.js';
 
 export const STORE_APP = 'solvarium';
 // PRD 6.12, the store categories
@@ -63,7 +64,7 @@ export function createPublicStore({ db, auth, audit = null, extensions, now = ()
   const listingView = async (l) => {
     const a = await authorOf(l.user_id), sub = await db.get("SELECT manifest FROM pub_submissions WHERE key = ? AND version = ? AND status = 'approved'", l.key, l.latest);
     const m = sub ? JSON.parse(sub.manifest) : {};
-    return { key: l.key, name: l.name, category: l.category || null, summary: l.summary || '', latest: l.latest, installs: Number(l.installs),
+    return { key: l.key, name: l.name, kind: sub ? kindOf(m) : null, category: l.category || null, summary: l.summary || '', latest: l.latest, installs: Number(l.installs),
       author: authorView(a), rating: await rating(l.key), scopes: (m.scopes || []).map(s => ({ scope: s, tier: scopeTier(s) })), licence: m.licence || null, updatedAt: l.updated_at };
   };
   const subView = (s, withChecks = false) => ({ id: Number(s.id), key: s.key, version: s.version, status: s.status, reason: s.reason || null, notes: s.notes || null, size: Number(s.size),

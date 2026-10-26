@@ -1,7 +1,8 @@
 // F172 Extensions policy (PLG-041, PRD 6.13). Policy: the switches of plugins/policy.js (organisation policy from the server when signed in,
 // else the policy of this computer); an administrator edits, everyone else reads. Not started: the installed extensions the policy or the
 // kill list refuses, with the reason, and the server's kill list. Audit: the extension rows of the organisation's audit trail. Hooks (PLG-042):
-// the proposals extension hooks left (Accept = one undo step, the F71 path) and the confirmation cards of hooks above T1.
+// the proposals extension hooks left (Accept = one undo step, the F71 path) and the confirmation cards of hooks above T1. Connectors (PLG-063):
+// F172Connectors.jsx.
 import React from 'react';
 import { Sec, Btn, Tabs, Check, Radio } from './c08kit.jsx';
 import { normalizePolicy, refusal, trustOf } from '../../plugins/policy.js';
@@ -10,6 +11,7 @@ import { pendingHooks, onHooks, dropHook, runHook, acceptHook } from '../../plug
 import { getRole } from '../../projects/role.js';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/plgpol.js';
+import F172Connectors from './F172Connectors.jsx';
 addStrings(strings);
 
 // every switch is enforced: devTools / versionsOnly by Dev Tools F170, approval / publicStore by the Store F171, engineRules / agents by boot.js
@@ -66,7 +68,7 @@ export default function F172Window({ api, props }) {
   if (!state || !draft) return wrap(<div className="c4-note" role="status">{k('loading')}</div>);
   const off = !canEdit, set = (key) => (v) => setDraft({ ...draft, [key]: v });
   return wrap(<>
-    <Tabs tabs={[{ v: 'policy', label: k('tab_policy') }, { v: 'blocked', label: k('tab_blocked') }, { v: 'audit', label: k('tab_audit') }, { v: 'hooks', label: k('tab_hooks') + (hooks.length ? ' (' + hooks.length + ')' : '') }]} value={tab} onChange={setTab} />
+    <Tabs tabs={[{ v: 'policy', label: k('tab_policy') }, { v: 'blocked', label: k('tab_blocked') }, { v: 'audit', label: k('tab_audit') }, { v: 'hooks', label: k('tab_hooks') + (hooks.length ? ' (' + hooks.length + ')' : '') }, { v: 'connectors', label: k('tab_connectors') }]} value={tab} onChange={setTab} />
     {tab === 'policy' ? <>
       <div className="c4-note" data-testid="f172-source">{k(state.unavailable ? 'src_unavailable' : state.stale ? 'src_stale' : state.source === 'org' ? 'src_org' : 'src_device')}{off && state.source !== 'org' ? ' ' + k('read_only') : ''}</div>
       <Sec title={k('surfaces')} testid="f172-switches">
@@ -92,6 +94,7 @@ export default function F172Window({ api, props }) {
       : !audit ? <div className="c4-note" role="status">{k('loading')}</div>
         : !audit.length ? <div className="c4-note">{k('audit_none')}</div>
           : <table className="c4-tbl" data-testid="f172-audit"><tbody>{audit.map((x, i) => <tr key={x.id || i}><td>{String(x.at || '').slice(0, 16)}</td><td>{x.user}</td><td>{x.subject}</td></tr>)}</tbody></table>) : null}
+    {tab === 'connectors' ? <F172Connectors k={k} /> : null}
     {tab === 'hooks' ? <>
       <div className="c4-note">{k('hooks_lead')}</div>
       {!hooks.length ? <div className="c4-note" data-testid="f172-hooks-none">{k('hooks_none')}</div> : hooks.map(h => (
