@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "solv-console",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["server/bridge/solv.mjs", "console", "--port", "55191"],
+      "port": 55191,
+      "url": "http://127.0.0.1:55191"
+    }
+  ]
+}
