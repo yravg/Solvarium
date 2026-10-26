@@ -17,6 +17,7 @@ Roadmap: [../roadmap/solv-bridge.md](../roadmap/solv-bridge.md). Peer standard: 
 | BRG-8 CLI `solv` | done | CLI = MCP = core on 16 golden calls |
 | BRG-9 cross-app with yra | done | `YRA_MCP_CMD` replay: hashes match peer manifest 1.4.0, chart.create + render |
 | BRG-10 CI and docs | done | `npm run test:bridge` in test.yml, suites.md |
+| BRG-11 extension, store and book tools (1.1.0) | done | `solv.ext.check/new/test`, `solv.store.search/get` (URL and token from env only), `solv.book.inspect/compare`; `test:ext-bridge` 23, `test:bridge` 79; owner: extensions session |
 
 `node app/scripts/test-bridge.mjs`: 79 passed (84 with `YRA_MCP_CMD`).
 
