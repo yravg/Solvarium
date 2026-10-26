@@ -41,3 +41,6 @@ qa-artifacts/
 /docs/prds/ui-v3/live-features.*.json
 # RS-WASM.1: the Rust CPM built for the browser (node app/scripts/build-engine-wasm.mjs); never committed, the app runs the JS engine without it
 /app/src/engine/wasm/pkg/
+
+# solv bridge workspace (staged projects, scenario sets, keys)
+.solv-bridge/
