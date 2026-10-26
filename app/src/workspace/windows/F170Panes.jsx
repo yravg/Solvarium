@@ -2,6 +2,8 @@
 // app (a clone of the open version), never on the open version itself.
 //   Preview      the window picked in the tree (or the first) in the extension frame (ExtFrame.jsx); a save reloads it
 //   Console      bridge calls with their time, saves, kit and try-it runs, frame crashes
+//   Bridge calls the preview's and Try it's sol.* calls per method: count, failures, average and slowest ms (D.bridgeStats over the console log)
+//   Pin        keeps the preview above the other panes (PRD 6.11 side by side); the preview may run on the open version ('live' source)
 //   Try it       a JS snippet run as a command of this extension in the skill worker, on the sandbox (the sol calls are logged)
 //   Test kit     plugins/testKit.js on the sandbox project: every command twice, hashes compared
 //   Build with AI  plugins/buildAI.js through a connected provider of the Models tab (Jev decides first when connected): candidate, kit, diff, Keep / Discard
@@ -20,7 +22,7 @@ import { Btn, Callout, Chip, Row, Lab, Tabs, Sec, download } from './c11kit.jsx'
 import ExtFrame from './ExtFrame.jsx';
 import { orgStore } from '../../plugins/orgStore.js';
 
-const PANES = ['preview', 'console', 'try', 'kit', 'ai', 'placements', 'history', 'version'];
+const PANES = ['preview', 'console', 'bridge', 'try', 'kit', 'ai', 'placements', 'history', 'version'];
 const TRY = "// the body of an async function: sol.* answers from the sandbox\nconst acts = await sol.activities.list();\nreturn acts.length;\n";
 const fmt = (x) => { try { return typeof x === 'string' ? x : JSON.stringify(x, null, 1).slice(0, 2000); } catch { return String(x); } };
 
@@ -57,8 +59,8 @@ function KitRows({ t, kit }) {
     <tbody>{kit.rows.map((r, i) => <tr key={i} data-status={r.status}><td>{r.kind} <code>{r.id}</code></td><td>{r.project}</td><td><Chip kind={r.status === 'pass' ? 'ok' : r.status === 'fail' ? 'bad' : undefined}>{t('kit_' + r.status.replace(' ', '_'))}</Chip> <span className="c11-note">{r.note}</span></td><td><code>{r.hash}</code></td></tr>)}</tbody></table>;
 }
 
-export default function F170Panes({ api, t, copy, saved, sel, sandbox, gen, log, push, readOnly, adopt, st }) {
-  const [pane, setPane] = React.useState('preview');
+export default function F170Panes({ api, t, copy, saved, sel, sandbox, previewApp = sandbox, gen, log, push, readOnly, adopt, st }) {
+  const [pane, setPane] = React.useState('preview'), [pinned, setPinned] = React.useState(false);
   const [crash, setCrash] = React.useState(null);
   const [tryText, setTryText] = React.useState(TRY), [tryOut, setTryOut] = React.useState(null);
   const [kit, setKit] = React.useState(null), [busy, setBusy] = React.useState(false);
@@ -82,7 +84,7 @@ export default function F170Panes({ api, t, copy, saved, sel, sandbox, gen, log,
     setBusy(true); setTryOut(null);
     const r = { ...rec, manifest: { ...rec.manifest, commands: [...(rec.manifest.commands || []), { id: '__try', kind: 'js', file: '__try.js' }] }, files: { ...rec.files, '__try.js': new TextEncoder().encode(tryText) } };
     try {
-      const out = await runJsCommand(sandbox, r, '__try', { onCall: (msg, a) => push({ kind: 'call', text: (msg && msg.method) + (a.ok ? '' : ' ' + a.error.code) }) }).promise;
+      const out = await runJsCommand(sandbox, r, '__try', { onCall: (msg, a) => push({ kind: 'call', method: msg && msg.method, ok: a.ok, code: a.ok ? null : a.error.code, text: (msg && msg.method) + (a.ok ? '' : ' ' + a.error.code) }) }).promise;
       setTryOut(out); push({ kind: 'try', text: out.ok ? t('try_ok', { ms: out.elapsedMs }) : t('try_fail', { why: out.error || out.status }) });
     } finally { setBusy(false); }
   };
@@ -107,16 +109,24 @@ export default function F170Panes({ api, t, copy, saved, sel, sandbox, gen, log,
     if (v.ok && !readOnly) adopt({ ...saved, manifest: { ...saved.manifest, version: v.manifest.version } }, t('label_version', { version: v.manifest.version }));
   };
 
-  return (
-    <aside aria-label={t('panes')} style={{ minWidth: 0 }} data-testid="f170-panes">
-      <Tabs tabs={PANES.map(p => [p, t('pane_' + p)])} value={pane} onChange={setPane} testid="f170-pane" />
-      {!saved ? <Callout testid="f170-pane-empty">{t('empty')}</Callout> : pane === 'preview' ? (
+  const stats = D.bridgeStats(log);
+  const previewEl = saved ? (
         win ? (crash ? <Callout kind="bad" testid="f170-crash">{t('crashed', { why: crash })}</Callout> : (
           <div style={{ height: 340, border: '1px solid var(--line, #E5DCC7)', borderRadius: 6, overflow: 'hidden' }}>
-            <ExtFrame key={gen + ':' + win.id} api={api} app={sandbox} rec={rec} ext={{ key: rec.key, version: rec.version, window: win.id, entry: win.entry }} name={win.name || saved.manifest.name} gen={gen}
-              onCall={(c) => push({ kind: 'call', text: c.method + (c.ok ? '' : ' ' + c.code), ms: c.ms })} onCrash={(why) => { setCrash(why); push({ kind: 'crash', text: String(why) }); }} onDead={() => setCrash('navigated')} testid="f170-preview" />
+            <ExtFrame key={gen + ':' + win.id} api={api} app={previewApp} rec={rec} ext={{ key: rec.key, version: rec.version, window: win.id, entry: win.entry }} name={win.name || saved.manifest.name} gen={gen}
+              onCall={(c) => push({ kind: 'call', method: c.method, ok: c.ok, code: c.code, text: c.method + (c.ok ? '' : ' ' + c.code), ms: c.ms })} onCrash={(why) => { setCrash(why); push({ kind: 'crash', text: String(why) }); }} onDead={() => setCrash('navigated')} testid="f170-preview" />
           </div>)) : <Callout testid="f170-nowin">{t('no_window')}</Callout>
-      ) : pane === 'console' ? (
+  ) : null;
+  return (
+    <aside aria-label={t('panes')} style={{ minWidth: 0 }} data-testid="f170-panes">
+      <Tabs tabs={PANES.filter(p => !(pinned && p === 'preview')).map(p => [p, t('pane_' + p)])} value={pane} onChange={setPane} testid="f170-pane" />
+      {saved ? <Row><label className="c11-note"><input type="checkbox" checked={pinned} onChange={e => { setPinned(e.target.checked); if (e.target.checked && pane === 'preview') setPane('console'); }} data-testid="f170-pin" /> {t('pin_preview')}</label></Row> : null}
+      {saved && pinned ? previewEl : null}
+      {!saved ? <Callout testid="f170-pane-empty">{t('empty')}</Callout> : pane === 'preview' && !pinned ? previewEl
+      : pane === 'bridge' ? (stats.length ? <table className="c11-tbl" data-testid="f170-bridge"><thead><tr><th>{t('br_method')}</th><th>{t('br_n')}</th><th>{t('br_fails')}</th><th>{t('br_avg')}</th><th>{t('br_max')}</th></tr></thead>
+        <tbody>{stats.map(r => <tr key={r.method} data-testid={'f170-br-' + r.method}><td>{r.method}</td><td>{r.n}</td><td>{r.fails || ''}</td><td>{r.avgMs == null ? '-' : t('ms', { n: r.avgMs })}</td><td>{r.avgMs == null ? '-' : t('ms', { n: r.maxMs })}</td></tr>)}</tbody></table>
+        : <Callout testid="f170-bridge-empty">{t('br_empty')}</Callout>)
+      : pane === 'console' ? (
         <ol className="c11-list" data-testid="f170-console" style={{ maxHeight: 360, overflow: 'auto', fontFamily: 'var(--font-mono, monospace)', fontSize: 12 }}>
           {log.length ? log.slice().reverse().map((e, i) => <li key={i} data-kind={e.kind}><span className="c11-note">{new Date(e.at).toISOString().slice(11, 19)}</span> <Chip>{t('log_' + e.kind)}</Chip> {e.text}{e.ms != null ? <span className="c11-note"> {t('ms', { n: e.ms })}</span> : null}</li>)
             : <li className="c11-note">{t('console_empty')}</li>}

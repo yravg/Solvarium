@@ -15,6 +15,9 @@
 //   diffCopies(before, after)                -> [{ path, status: 'added'|'removed'|'changed', lines: [{ t: ' '|'+'|'-', x }] }]
 //   aiContext(copy, which, file)             -> the Copy AI context text: 'guide' | 'file' (guide + one file) | 'all' (guide + whole extension)
 //   recordOfCopy(copy)                       -> an installed-record shape { key, version, enabled, manifest, files (bytes) } for the frame / kit
+//   SANDBOX_SOURCES / sandboxProject(source, { project, E }) -> the project a sandbox clones: the open version or a demo (PRD 6.9)
+//   badgesOf(copy, { installed, company })   -> the tree badges: development, deployed <v>, upstream <v> (an installed / company version newer than the copy's base)
+//   bridgeStats(log)                         -> [{ method, n, fails, avgMs, maxMs }] of the console's bridge calls, most called first
 import { validateManifest, isSemver, isKey } from './manifest.js';
 import { scanPackage } from './scan.js';
 import { writeSolx } from './solx.js';
@@ -154,6 +157,36 @@ export function diffCopies(before, after) {
     else if (fa[p] !== fb[p]) out.push({ path: p, status: 'changed', lines: diffText(fa[p], fb[p]) });
   }
   return out;
+}
+
+// PRD 6.9: the sandbox clones the open version, or a demo project; 'live' runs the preview on the open version itself (no clone)
+export const SANDBOX_SOURCES = ['open', 'construction', 'j30', 'live'];
+export function sandboxProject(source, { project, E }) {
+  if (source === 'construction' || source === 'j30') return E.datasets[source]();
+  return structuredClone(project);
+}
+
+const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+export function badgesOf(copy, { installed = [], company = [] } = {}) {
+  const key = copy.manifest.key, out = [{ kind: 'development' }];
+  const live = company.find(p => p.key === key && p.live && !p.removedAt);
+  if (live) out.push({ kind: 'deployed', version: live.live });
+  const up = [live && live.live, ...installed.filter(r => r.key === key).map(r => r.version)].filter(Boolean).reduce((a, v) => (!a || newer(v, a) ? v : a), null);
+  if (up && copy.base && newer(up, copy.base)) out.push({ kind: 'upstream', version: up });
+  return out;
+}
+
+export function bridgeStats(log) {
+  const by = new Map();
+  for (const e of log || []) {
+    if (e.kind !== 'call' || !e.method) continue;
+    const r = by.get(e.method) || { method: e.method, n: 0, fails: 0, total: 0, timed: 0, maxMs: 0 };
+    r.n++; if (e.ok === false) r.fails++;
+    if (typeof e.ms === 'number') { r.total += e.ms; r.timed++; r.maxMs = Math.max(r.maxMs, e.ms); }
+    by.set(e.method, r);
+  }
+  return [...by.values()].map(({ total, timed, ...r }) => ({ ...r, avgMs: timed ? Math.round(total / timed) : null }))
+    .sort((a, b) => b.n - a.n || a.method.localeCompare(b.method));
 }
 
 export function aiContext(copy, which = 'guide', file = null) {

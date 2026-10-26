@@ -129,5 +129,24 @@ const kit = await testExtension({ manifest: c.manifest, files: D.bytesOf(c.files
 ok(kit.ok && kit.rows.some(r => r.id === 'count' && r.status === 'pass') && kit.rows.some(r => r.id === 'recalc' && r.status === 'pass'), 'the kit passes the JS and Spider-script commands of a new copy | ' + JSON.stringify(kit.rows));
 ok(kit.rows.some(r => r.kind === 'window' && r.status === 'not run') && kit.rows.some(r => r.kind.startsWith('engine rule') && r.status === 'not run'), 'windows and engine rules are listed');
 
+// ---------- PRD 6.9 / 6.11: sandbox sources, tree badges, bridge calls ----------
+const E0 = { datasets: { construction: () => ({ name: 'demo-c' }), j30: () => ({ name: 'demo-j' }) } };
+const open0 = { name: 'open', activities: [{ id: 'A' }] };
+const sb = D.sandboxProject('open', { project: open0, E: E0 });
+ok(sb.name === 'open' && sb !== open0 && sb.activities[0] !== open0.activities[0], 'sandbox open: a deep clone of the open version');
+ok(D.sandboxProject('construction', { project: open0, E: E0 }).name === 'demo-c' && D.sandboxProject('j30', { project: open0, E: E0 }).name === 'demo-j', 'sandbox demo sources come from the engine datasets');
+ok(D.SANDBOX_SOURCES.join() === 'open,construction,j30,live', 'four sandbox sources');
+const cp = { manifest: { key: 'acme.board' }, base: '1.0.0' };
+ok(D.badgesOf(cp).map(b => b.kind).join() === 'development', 'a fresh copy is Development only');
+const bd = D.badgesOf(cp, { company: [{ key: 'acme.board', live: '1.2.0' }], installed: [{ key: 'acme.board', version: '1.0.0' }] });
+ok(bd.some(b => b.kind === 'deployed' && b.version === '1.2.0') && bd.some(b => b.kind === 'upstream' && b.version === '1.2.0'), 'deployed 1.2.0 newer than the base 1.0.0: Deployed and upstream badges');
+ok(!D.badgesOf(cp, { installed: [{ key: 'acme.board', version: '1.0.0' }] }).some(b => b.kind === 'upstream'), 'the same version installed is not an update');
+ok(!D.badgesOf(cp, { company: [{ key: 'acme.board', live: '2.0.0', removedAt: 'x' }] }).some(b => b.kind === 'deployed'), 'a removed company package is not deployed');
+ok(D.badgesOf({ ...cp, base: '1.9.0' }, { installed: [{ key: 'acme.board', version: '1.10.0' }] }).some(b => b.version === '1.10.0'), 'versions compare as numbers (1.10 > 1.9)');
+const bs = D.bridgeStats([{ kind: 'call', method: 'activities.list', ok: true, ms: 4 }, { kind: 'call', method: 'activities.list', ok: false, code: 'scope', ms: 10 },
+  { kind: 'call', method: 'project.info', ok: true }, { kind: 'log', text: 'x' }]);
+ok(bs.length === 2 && bs[0].method === 'activities.list' && bs[0].n === 2 && bs[0].fails === 1 && bs[0].avgMs === 7 && bs[0].maxMs === 10, 'bridgeStats counts, fails, avg and max per method | ' + JSON.stringify(bs));
+ok(bs[1].avgMs === null && D.bridgeStats(null).length === 0, 'an untimed call has no average; no log, no rows');
+
 console.log(pass + ' pass, ' + fail + ' fail');
 process.exit(fail ? 1 : 0);
