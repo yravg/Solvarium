@@ -105,6 +105,8 @@ jobs:
       - run: npm run test:storage-dlg
       - run: npm run test:sprj-login
       - run: npm run test:coord
+      # BRG: solv.* bridge (CLI, stdio MCP, Streamable HTTP, scenario book); the yra replay SKIPs without YRA_MCP_CMD
+      - run: npm run test:bridge
       - run: npm run test:reports-menu
       - run: npm run test:agent-sessions
       - run: npm run test:dcma-strict

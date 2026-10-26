@@ -1,0 +1,9 @@
+// The Solvarium bridge: every solv.* tool in one registry (core.mjs). The CLI, the stdio MCP server and the HTTP server all start here.
+import { createBridge } from './core.mjs';
+import { projectTools, scheduleTools, changeTools, miscTools } from './tools.mjs';
+import { scenarioTools } from './scenarios.mjs';
+
+export const TOOLS = [...projectTools, ...scheduleTools, ...changeTools, ...scenarioTools, ...miscTools];
+export const solvBridge = (opts = {}) => createBridge(TOOLS, opts);
+/** The caller context from the environment: writes only with SOLV_BRIDGE_WRITE=1 (no solv.* tool writes outside the workspace yet). */
+export const localCtx = (env = process.env) => ({ write: env.SOLV_BRIDGE_WRITE === '1', remote: false });
