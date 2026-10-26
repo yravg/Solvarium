@@ -18,8 +18,11 @@ Roadmap: [../roadmap/solv-bridge.md](../roadmap/solv-bridge.md). Peer standard: 
 | BRG-9 cross-app with yra | done | `YRA_MCP_CMD` replay: hashes match peer manifest 1.4.0, chart.create + render |
 | BRG-10 CI and docs | done | `npm run test:bridge` in test.yml, suites.md |
 | BRG-11 extension, store and book tools (1.1.0) | done | `solv.ext.check/new/test`, `solv.store.search/get` (URL and token from env only), `solv.book.inspect/compare`; `test:ext-bridge` 23, `test:bridge` 79; owner: extensions session |
+| BRG-12 browser console | done | `solv console` on http://127.0.0.1:55191: workflow (import, plan, health, risk, scenario study, Excel book, milestone chart), every tool with CLI / MCP equivalents; token + Host + Origin checks, loopback only; `test:bridge` 85 |
 
-`node app/scripts/test-bridge.mjs`: 79 passed (84 with `YRA_MCP_CMD`).
+`node app/scripts/test-bridge.mjs`: 85 passed (90 with `YRA_MCP_CMD`).
+
+See it: `./solv console` (or `node server/bridge/solv.mjs console`), then open http://127.0.0.1:55191. Claude desktop: launch config `solv-console` in `.claude/launch.json`.
 
 ## Install
 

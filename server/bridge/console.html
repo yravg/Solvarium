@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solvarium bridge console</title>
+<meta name="solv-token" content="__SOLV_TOKEN__">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+:root {
+  --ink: #14332C; --ink-2: #0E241F; --on-ink: #E8DCC8; --ink-muted: #9DB4A8;
+  --bg: #F2EBDD; --panel: #FBF7EE; --card: #F6F0E2; --line: #E0D6C2; --line-2: #D8CDB8; --track: #EAE0CC;
+  --text: #16261F; --muted: #6A634B; --accent: #0A7473; --accent-2: #085F5E; --accent-soft: rgba(10,116,115,.12); --on-accent: #fff;
+  --ok: #2F6B4F; --warn: #8A5A00; --bad: #A83E1A; --bar: #0A7473; --bar-crit: #C4472A; --ms: #14332C;
+  --font-sans: 'Space Grotesk', system-ui, 'Segoe UI', sans-serif; --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+  --ease: cubic-bezier(.22,.61,.36,1);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0E1A17; --panel: #13221E; --card: #182A25; --line: #26403A; --line-2: #2F4D45; --track: #1F3530;
+    --text: #E8E2D4; --muted: #A9B8AF; --accent: #3CC7C0; --accent-2: #6FDAD4; --accent-soft: rgba(60,199,192,.14); --on-accent: #02100E;
+    --ok: #7BD3A6; --warn: #F2B45B; --bad: #F08A6C; --bar: #3CC7C0; --bar-crit: #F08A6C; --ms: #E8E2D4; }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 var(--font-sans); }
+a { color: var(--accent); }
+code, pre, .mono { font-family: var(--font-mono); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.top { background: var(--ink); color: var(--on-ink); padding: 14px 16px; }
+.top-in, main { max-width: 1180px; margin: 0 auto; }
+.top-in { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+.brand { font-weight: 700; font-size: 17px; letter-spacing: .01em; }
+.brand span { color: var(--ink-muted); font-weight: 500; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.chip { font: 500 12px/1 var(--font-mono); border: 1px solid #2C5247; border-radius: 99px; padding: 5px 9px; color: var(--on-ink); white-space: nowrap; }
+.chip.on { border-color: #7BE0D6; color: #7BE0D6; }
+main { padding: 20px 16px 60px; display: grid; gap: 22px; }
+h1 { font-size: 24px; line-height: 1.2; margin: 0 0 6px; }
+h2 { font-size: 18px; margin: 0 0 4px; }
+p.lead { margin: 0; color: var(--muted); max-width: 70ch; }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; min-width: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.sp { flex: 1; }
+a.btn { text-decoration: none; display: inline-block; }
+.btn { font: 600 13px/18px var(--font-sans); border: 1px solid var(--line-2); background: var(--card); color: var(--text); border-radius: 9px; padding: 7px 12px; cursor: pointer; transition: background .18s var(--ease), border-color .18s var(--ease); }
+.btn:hover:not(:disabled) { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.primary:hover:not(:disabled) { background: var(--accent-2); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+select, input[type=search], textarea { font: 13px/1.4 var(--font-mono); color: var(--text); background: var(--card); border: 1px solid var(--line-2); border-radius: 8px; padding: 7px 9px; }
+label.f { display: inline-flex; gap: 8px; align-items: center; color: var(--muted); font-size: 13px; }
+.steps { list-style: none; padding: 0; margin: 16px 0 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 1000px) { .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .steps { grid-template-columns: 1fr 1fr; } }
+.step { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 12px; display: grid; gap: 6px; align-content: start; position: relative; overflow: hidden; }
+.step[aria-current="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.step .n { font: 600 12px var(--font-mono); color: var(--muted); }
+.step .t { font-weight: 700; }
+.step .tool { font: 12px var(--font-mono); color: var(--muted); overflow-wrap: anywhere; }
+.step .st { font-size: 13px; min-height: 20px; }
+.st.ok { color: var(--ok); } .st.bad { color: var(--bad); } .st.run { color: var(--accent); } .st.skip { color: var(--muted); }
+.step .prog { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--accent); }
+.step.running .prog { animation: prog 1.6s var(--ease) infinite; }
+@keyframes prog { 0% { width: 0; margin-left: 0; } 50% { width: 60%; margin-left: 20%; } 100% { width: 0; margin-left: 100%; } }
+.step button { justify-self: start; }
+.detail { margin-top: 14px; display: grid; gap: 12px; }
+.kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.kv div { background: var(--card); border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px; min-width: 0; }
+.kv dt { font-size: 12px; color: var(--muted); }
+.kv dd { margin: 2px 0 0; font: 600 16px/1.3 var(--font-mono); overflow-wrap: anywhere; }
+.note { color: var(--muted); font-size: 13px; margin: 0; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.tabs button { font: 600 13px var(--font-sans); background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); padding: 7px 10px; cursor: pointer; }
+.tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+pre.code { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 9px; padding: 11px; font-size: 12px; line-height: 1.5; max-height: 340px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-weight: 600; color: var(--muted); background: var(--card); position: sticky; top: 0; }
+td.num, th.num { text-align: right; font-family: var(--font-mono); }
+tr.best td { background: var(--accent-soft); }
+.tag { display: inline-block; font: 600 11px/1 var(--font-mono); padding: 3px 7px; border-radius: 99px; border: 1px solid var(--accent); color: var(--accent); margin-left: 6px; }
+.yes { color: var(--ok); font-weight: 700; } .no { color: var(--muted); }
+.grid2 { display: grid; grid-template-columns: minmax(220px, 300px) 1fr; gap: 14px; }
+@media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+.tlist { max-height: 460px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.tlist h3 { font: 600 12px var(--font-mono); color: var(--muted); margin: 0; padding: 9px 11px 3px; }
+.tlist button { display: block; width: 100%; text-align: left; border: 0; background: none; color: var(--text); font: 13px var(--font-mono); padding: 5px 11px; cursor: pointer; overflow-wrap: anywhere; }
+.tlist button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-2); font-weight: 600; }
+textarea { width: 100%; min-height: 150px; resize: vertical; }
+.anno { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; align-self: start; }
+.anno span { font: 500 11px var(--font-mono); border: 1px solid var(--line-2); border-radius: 99px; padding: 3px 8px; color: var(--muted); }
+.chart { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.chart svg { display: block; min-width: 760px; width: 100%; height: auto; }
+.chart text { font: 11px var(--font-sans); fill: var(--text); }
+.chart .ax { font: 10px var(--font-mono); fill: var(--muted); }
+.snips { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
+.snips h3 { font-size: 14px; margin: 0 0 6px; }
+.err { color: var(--bad); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="brand">Solvarium <span>bridge console</span></div>
+    <div class="chips" id="chips" aria-label="Server status"><span class="chip">connecting…</span></div>
+  </div>
+</header>
+<main>
+  <div>
+    <h1>From a schedule to a ranked scenario book</h1>
+    <p class="lead">Every button below calls the same <code>solv.*</code> tools that Claude and other agents reach over MCP, and that you can run from the <code>solv</code> command line. Each result shows the call three ways.</p>
+  </div>
+
+  <section aria-labelledby="wf-h">
+    <div class="row">
+      <h2 id="wf-h">Workflow</h2>
+      <span class="sp"></span>
+      <label class="f">Dataset
+        <select id="dataset"><option value="offshore">offshore campaign (demo)</option><option value="construction">construction (30 activities)</option><option value="j30">PSPLIB j30</option><option value="j120">PSPLIB j120</option></select>
+      </label>
+      <button class="btn primary" id="runAll">Run the whole workflow</button>
+    </div>
+    <ol class="steps" id="steps"></ol>
+    <div class="detail" id="detail" aria-live="polite"><p class="note">Run a step to see its result here.</p></div>
+  </section>
+
+  <section aria-labelledby="sc-h" id="scSec" hidden>
+    <div class="row">
+      <h2 id="sc-h">Scenario matrix</h2>
+      <span class="sp"></span>
+      <a class="btn primary" id="dl" download>Download the Excel book</a>
+    </div>
+    <p class="note" id="scNote"></p>
+    <div class="scroll" style="margin-top:10px"><table id="scTable"></table></div>
+  </section>
+
+  <section aria-labelledby="ch-h" id="chSec" hidden>
+    <h2 id="ch-h">Milestone chart</h2>
+    <p class="note" id="chNote"></p>
+    <div class="chart" id="chart" style="margin-top:10px"></div>
+  </section>
+
+  <section aria-labelledby="tc-h">
+    <h2 id="tc-h">Every tool</h2>
+    <p class="note">Pick a tool, edit its arguments, run it. Project and set ids from the workflow are filled in for you.</p>
+    <div class="grid2" style="margin-top:12px">
+      <div>
+        <input type="search" id="tfilter" placeholder="Filter tools" aria-label="Filter tools" style="width:100%;margin-bottom:8px">
+        <div class="tlist" id="tlist" role="list"></div>
+      </div>
+      <div style="display:grid;gap:10px;min-width:0">
+        <div><h3 id="tname" class="mono" style="margin:0 0 4px;font-size:15px"></h3><p class="note" id="tdesc"></p></div>
+        <div class="anno" id="tanno"></div>
+        <label for="targs" class="note">Arguments (JSON)</label>
+        <textarea id="targs" spellcheck="false"></textarea>
+        <div class="row"><button class="btn primary" id="trun">Run tool</button><span class="note" id="tstat" role="status"></span></div>
+        <div id="tout"></div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="cn-h">
+    <h2 id="cn-h">Connect an agent</h2>
+    <p class="note">Paths assume this repository at the folder the console was started from.</p>
+    <div class="snips" id="snips" style="margin-top:12px"></div>
+  </section>
+</main>
+<script>
+const TOKEN = document.querySelector('meta[name="solv-token"]').content;
+const $ = s => document.querySelector(s);
+const h = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v != null && v !== false) e.setAttribute(k, v === true ? '' : v); } for (const k of kids.flat()) if (k != null) e.append(k.nodeType ? k : String(k)); return e; };
+const S = { info: null, project: null, set: null, study: null, results: {}, current: null };
+const fmtM = x => (x == null ? '–' : (x / 1e6).toFixed(2) + ' M');
+const short = (o, n = 6000) => { const s = JSON.stringify(o, null, 2); return s.length > n ? s.slice(0, n) + '\n… (' + (s.length - n) + ' more characters; base64 cut)' : s; };
+
+async function post(path, body) {
+  const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-solv-token': TOKEN }, body: JSON.stringify(body || {}) });
+  const j = await r.json().catch(() => ({ error: 'HTTP ' + r.status }));
+  if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+  return j;
+}
+async function call(tool, args) {
+  const t0 = performance.now(), r = await post('/call', { tool, args });
+  if (!r.ok) { const e = new Error(r.code + ': ' + r.message); e.code = r.code; throw e; }
+  return { result: r.result, ms: Math.round(performance.now() - t0) };
+}
+const cliOf = (tool, args) => 'solv ' + tool.replace(/^solv\./, '').replace('.', ' ') + " --json '" + JSON.stringify(args).replace(/'/g, "'\\''") + "'";
+const mcpOf = (tool, args) => JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: tool, arguments: args } }, null, 2);
+const stripB64 = o => JSON.parse(JSON.stringify(o, (k, v) => (k === 'base64' && typeof v === 'string' ? '<' + v.length + ' base64 characters>' : v)));
+
+function threeWays(calls) {
+  const views = { Result: () => calls.map(c => '// ' + c.tool + ' (' + c.ms + ' ms)\n' + short(stripB64(c.result))).join('\n\n'), CLI: () => calls.map(c => cliOf(c.tool, c.args)).join('\n\n'), 'MCP JSON-RPC': () => calls.map(c => mcpOf(c.tool, c.args)).join('\n\n') };
+  const pre = h('pre', { class: 'code', tabindex: '0' }), tabs = h('div', { class: 'tabs', role: 'tablist' });
+  const pick = name => { pre.textContent = views[name](); for (const b of tabs.children) b.setAttribute('aria-selected', b.textContent === name); };
+  for (const name of Object.keys(views)) tabs.append(h('button', { role: 'tab', type: 'button', onclick: () => pick(name) }, name));
+  pick('Result');
+  return h('div', {}, tabs, pre);
+}
+const kv = pairs => h('dl', { class: 'kv' }, pairs.map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v == null ? '–' : v))));
+
+// ---- workflow
+const offshore = () => $('#dataset').value === 'offshore';
+const STEPS = [
+  { key: 'import', title: 'Import', tools: 'solv.project.import', async run() { const d = $('#dataset').value, r = await call('solv.project.import', { dataset: d }); S.project = r.result.id; S.set = null; return [{ tool: 'solv.project.import', args: { dataset: d }, ...r }]; },
+    view: ([c]) => kv([['Project', c.result.name], ['Activities', c.result.activities], ['Day 0', c.result.startDate], ['Staged as', c.result.id]]) },
+  { key: 'plan', title: 'Plan', tools: 'solv.schedule.cpm · level', async run() { const a = { project: S.project, limit: 0 }, b = { project: S.project }; return [{ tool: 'solv.schedule.cpm', args: a, ...await call('solv.schedule.cpm', a) }, { tool: 'solv.schedule.level', args: b, ...await call('solv.schedule.level', b) }]; },
+    view: ([c, l]) => kv([['CPM finish', c.result.plan.finish + ' (' + c.result.plan.makespan + ' d)'], ['Resource-levelled finish', l.result.levelled.finish + ' (' + l.result.levelled.makespan + ' d)'], ['Levelling rule', l.result.rule], ['Resource overloads in CPM', (l.result.overloads || []).length]]) },
+  { key: 'health', title: 'Health', tools: 'solv.schedule.health', async run() { const a = { project: S.project }; return [{ tool: 'solv.schedule.health', args: a, ...await call('solv.schedule.health', a) }]; },
+    view: ([c]) => { const bad = c.result.checks.filter(x => x.no != null && /fail/i.test(x.status)); return h('div', { style: 'display:grid;gap:8px' }, kv([['Score', c.result.score + ' / 100'], ['DCMA checks', c.result.checks.filter(x => x.no != null).length], ['Failing', bad.length]]), bad.length ? h('p', { class: 'note' }, 'Failing: ' + bad.map(x => '#' + x.no + ' ' + x.title).join(' · ')) : null); } },
+  { key: 'risk', title: 'Risk', tools: 'solv.risk.montecarlo', async run() { const a = { project: S.project, iterations: 1000, seed: 7 }; return [{ tool: 'solv.risk.montecarlo', args: a, ...await call('solv.risk.montecarlo', a) }]; },
+    view: ([c]) => { const P = Object.fromEntries(c.result.percentiles.map(x => [x.p, x])); return kv([['Deterministic', c.result.deterministic.finish], ['P10', P[10] && P[10].finish], ['P50', P[50] && P[50].finish], ['P90', P[90] && P[90].finish], ['Iterations', c.result.iterations]]); } },
+  { key: 'study', title: 'Scenarios', tools: 'solv.scenario.study', needs: offshore, skip: 'The option matrix is written for the offshore campaign.',
+    async run() { const a = { project: S.project, name: 'Campaign options', factors: S.info.demo.factors, weather: S.info.demo.weather, ldRate: 150000, standbyRate: 90000, inline: true }; const r = await call('solv.scenario.study', a); S.study = r.result; S.set = r.result.set; showStudy(); return [{ tool: 'solv.scenario.study', args: a, ...r }]; },
+    view: ([c]) => kv([['Scenarios', c.result.scenarios.length], ['Best', c.result.ranking[0].name], ['Best finish', c.result.ranking[0].makespan + ' d'], ['Workbook sheets', c.result.book.sheets.length]]) },
+  { key: 'chart', title: 'Chart', tools: 'solv.chart.items', async run() { const best = S.study && S.study.scenarios.find(s => s.name === S.study.ranking[0].name), a = { project: best ? best.project : S.project, engine: 'airl', maxItems: 60 }; const r = await call('solv.chart.items', a); showChart(r.result, best ? best.name : null); return [{ tool: 'solv.chart.items', args: a, ...r }]; },
+    view: ([c]) => kv([['Chart items', c.result.items.length], ['Lanes', new Set(c.result.items.map(i => i.lane)).size], ['Today', c.result.today], ['Next', 'yra.chart.create']]) },
+];
+function drawSteps() {
+  const ol = $('#steps'); ol.replaceChildren();
+  STEPS.forEach((s, i) => {
+    const r = S.results[s.key], off = s.needs && !s.needs(), dis = off || (i > 0 && !S.project);
+    const st = s.running ? ['run', 'Running…'] : off ? ['skip', 'Offshore only'] : r ? (r.error ? ['bad', r.error] : ['ok', 'Done in ' + r.calls.reduce((t, c) => t + c.ms, 0) + ' ms']) : ['', i > 0 && !S.project ? 'Import first' : 'Ready'];
+    ol.append(h('li', { class: 'step' + (s.running ? ' running' : ''), 'aria-current': S.current === s.key ? 'true' : 'false' },
+      h('span', { class: 'n' }, String(i + 1).padStart(2, '0')), h('span', { class: 't' }, s.title), h('span', { class: 'tool' }, s.tools.replace(/\./g, '.​')),
+      h('span', { class: 'st ' + st[0] }, st[1]),
+      h('button', { class: 'btn', type: 'button', disabled: dis || s.running, onclick: () => runStep(s), 'aria-label': 'Run ' + s.title }, r && !r.error ? 'Run again' : 'Run'),
+      h('span', { class: 'prog', 'aria-hidden': 'true' })));
+  });
+}
+function showDetail(s) {
+  const r = S.results[s.key], d = $('#detail'); S.current = s.key; d.replaceChildren();
+  if (!r) return;
+  d.append(h('h3', { style: 'margin:0;font-size:15px' }, s.title));
+  if (r.error) d.append(h('p', { class: 'err' }, r.error)); else d.append(s.view(r.calls), threeWays(r.calls));
+}
+async function runStep(s) {
+  if (s.needs && !s.needs()) return;
+  S.current = s.key; s.running = true; drawSteps();
+  try { S.results[s.key] = { calls: await s.run() }; } catch (e) { S.results[s.key] = { error: e.message }; }
+  s.running = false; drawSteps(); showDetail(s); fillArgs();
+  return !S.results[s.key].error;
+}
+$('#runAll').onclick = async () => { $('#runAll').disabled = true; for (const s of STEPS) { if (s.needs && !s.needs()) continue; if (!await runStep(s)) break; } $('#runAll').disabled = false; };
+$('#dataset').onchange = () => { S.results = {}; S.project = null; S.study = null; S.set = null; $('#scSec').hidden = true; $('#chSec').hidden = true; $('#detail').replaceChildren(h('p', { class: 'note' }, 'Run a step to see its result here.')); drawSteps(); };
+
+// ---- scenario matrix + book
+function showStudy() {
+  const st = S.study, factors = S.info.demo.factors.map(f => f.name), byName = new Map(st.scenarios.map(s => [s.name, s]));
+  const head = h('tr', {}, h('th', { class: 'num' }, 'Rank'), h('th', {}, 'Scenario'), factors.map(f => h('th', {}, f)), h('th', {}, 'Weather'), h('th', { class: 'num' }, 'Finish'), h('th', { class: 'num' }, 'Days'), h('th', { class: 'num' }, 'Δ days'), h('th', { class: 'num' }, 'LD exposure'), h('th', { class: 'num' }, 'Total cost'));
+  const rows = st.ranking.map(r => { const s = byName.get(r.name) || {}; return h('tr', { class: r.best ? 'best' : '' }, h('td', { class: 'num' }, r.rank), h('td', {}, r.name, r.best ? h('span', { class: 'tag' }, 'best') : null), factors.map(f => h('td', {}, (s.options || {})[f] || '–')), h('td', {}, s.variantOf ? 'WOW' : '–'), h('td', { class: 'num' }, s.plan ? s.plan.finish : '–'), h('td', { class: 'num' }, r.makespan), h('td', { class: 'num' }, (r.deltaDays > 0 ? '+' : '') + r.deltaDays), h('td', { class: 'num' }, fmtM(s.ldExposure)), h('td', { class: 'num' }, fmtM(r.totalCost))); });
+  $('#scTable').replaceChildren(h('caption', { class: 'sr' }, 'Scenarios ranked by finish and cost'), h('thead', {}, head), h('tbody', {}, rows));
+  const bin = atob(st.book.base64 || ''), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const a = $('#dl'); if (a.href) URL.revokeObjectURL(a.href);
+  a.href = URL.createObjectURL(new Blob([u8], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); a.download = 'scenario-book.xlsx';
+  a.textContent = 'Download the Excel book (' + st.book.sheets.length + ' sheets, ' + Math.round(st.book.bytes / 1024) + ' KB)';
+  $('#scNote').textContent = st.scenarios.length + ' scenarios from ' + factors.length + ' factors plus a weather variant of each. Sheets: ' + st.book.sheets.slice(0, 6).join(', ') + ', then one vessel Gantt per scenario.';
+  $('#scSec').hidden = false;
+}
+
+// ---- milestone chart (the items yra.chart.create takes)
+function showChart(c, scen) {
+  const NS = 'http://www.w3.org/2000/svg', s = (t, a = {}, txt) => { const e = document.createElementNS(NS, t); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); if (txt != null) e.textContent = txt; return e; };
+  const day = d => Date.parse(d + 'T00:00:00Z') / 864e5, items = c.items, lanes = [...new Set(items.map(i => i.lane || '—'))];
+  const t0 = Math.min(...items.map(i => day(i.start)), day(c.today)), t1 = Math.max(...items.map(i => day(i.end || i.start))) + 1;
+  const L = 150, W = 1000, rowH = 30, top = 28, H = top + lanes.length * rowH + 10, x = d => L + (d - t0) / (t1 - t0) * (W - L - 10);
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Milestone chart of ' + items.length + ' items in ' + lanes.length + ' lanes' });
+  for (let d = t0; d <= t1; d++) { const dt = new Date(d * 864e5); if (dt.getUTCDate() === 1) { svg.append(s('line', { x1: x(d), x2: x(d), y1: top - 6, y2: H, stroke: 'var(--line-2)' }), s('text', { x: x(d) + 3, y: 16, class: 'ax' }, dt.toISOString().slice(0, 7))); } }
+  lanes.forEach((ln, r) => { const y = top + r * rowH; svg.append(s('rect', { x: 0, y, width: W, height: rowH, fill: r % 2 ? 'transparent' : 'var(--track)', opacity: .5 }), s('text', { x: 8, y: y + 19 }, ln.length > 22 ? ln.slice(0, 21) + '…' : ln)); });
+  for (const it of items) {
+    const y = top + lanes.indexOf(it.lane || '—') * rowH, a = x(day(it.start)), title = s('title', {}, it.name + ': ' + it.start + (it.end ? ' to ' + it.end : ''));
+    if (it.milestone || !it.end) { const g = s('path', { d: `M${a} ${y + 7} l8 8 l-8 8 l-8 -8z`, fill: 'var(--ms)' }); g.append(title); svg.append(g); }
+    else { const b = s('rect', { x: a, y: y + 8, width: Math.max(2, x(day(it.end) + 1) - a), height: 14, rx: 3, fill: 'var(--bar)', opacity: .85 }); b.append(title); svg.append(b); }
+  }
+  svg.append(s('line', { x1: x(day(c.today)), x2: x(day(c.today)), y1: top - 6, y2: H, stroke: 'var(--bad)', 'stroke-dasharray': '4 3' }));
+  $('#chart').replaceChildren(svg);
+  $('#chNote').textContent = (scen ? scen + ', resource-levelled. ' : '') + 'These ' + items.length + ' items are the exact input of yra.chart.create in yraverageMilestone. Hover a bar for its dates.';
+  $('#chSec').hidden = false;
+}
+
+// ---- every tool
+let curTool = null;
+function example(schema) {
+  const o = {}, p = schema.properties || {};
+  for (const k of schema.required || []) {
+    const t = p[k] || {};
+    o[k] = k === 'project' || k === 'a' || k === 'b' ? S.project || 'p-00000000' : k === 'set' ? S.set || 's-00000000' : t.default !== undefined ? t.default : t.enum ? t.enum[0] : t.type === 'integer' || t.type === 'number' ? (t.minimum || 1) : t.type === 'boolean' ? false : t.type === 'array' ? [] : t.type === 'object' ? {} : '';
+  }
+  if (!Object.keys(o).length && p.dataset) o.dataset = 'offshore';
+  return o;
+}
+function fillArgs() { if (curTool && !$('#targs').dataset.touched) $('#targs').value = JSON.stringify(example(curTool.inputSchema), null, 2); }
+function pickTool(t) {
+  curTool = t; $('#tname').textContent = t.name; $('#tdesc').textContent = t.description; $('#targs').dataset.touched = ''; fillArgs(); $('#tout').replaceChildren(); $('#tstat').textContent = '';
+  const a = t.annotations || {}; $('#tanno').replaceChildren(...[a.readOnlyHint ? 'read-only' : 'stages data', a.destructiveHint ? 'destructive' : null, a.openWorldHint ? 'network' : null, 'since ' + (S.info.manifest.tools.find(x => x.name === t.name) || {}).since].filter(Boolean).map(x => h('span', {}, x)));
+  for (const b of document.querySelectorAll('#tlist button')) b.setAttribute('aria-pressed', b.textContent === t.name);
+}
+function drawTools() {
+  const q = $('#tfilter').value.trim().toLowerCase(), groups = {};
+  for (const t of S.info.tools) if (!q || (t.name + ' ' + t.title).toLowerCase().includes(q)) (groups[t.name.split('.')[1]] = groups[t.name.split('.')[1]] || []).push(t);
+  $('#tlist').replaceChildren(...Object.entries(groups).flatMap(([g, ts]) => [h('h3', {}, g), ...ts.map(t => h('button', { type: 'button', 'aria-pressed': curTool === t, title: t.title, onclick: () => pickTool(t) }, t.name))]));
+}
+$('#tfilter').oninput = drawTools;
+$('#targs').oninput = () => { $('#targs').dataset.touched = '1'; };
+$('#trun').onclick = async () => {
+  let args; try { args = JSON.parse($('#targs').value || '{}'); } catch (e) { $('#tstat').textContent = 'Arguments are not valid JSON: ' + e.message; return; }
+  $('#trun').disabled = true; $('#tstat').textContent = 'Running…';
+  try { const r = await call(curTool.name, args); $('#tstat').textContent = 'Done in ' + r.ms + ' ms'; if (r.result && r.result.id && /^p-/.test(r.result.id)) S.project = r.result.id; $('#tout').replaceChildren(threeWays([{ tool: curTool.name, args, ...r }])); }
+  catch (e) { $('#tstat').textContent = ''; $('#tout').replaceChildren(h('p', { class: 'err' }, e.message), threeWays([{ tool: curTool.name, args, result: { error: e.message }, ms: 0 }])); }
+  $('#trun').disabled = false;
+};
+
+// ---- connect snippets
+function drawSnips() {
+  const S1 = [['Claude Code (stdio)', 'claude mcp add solvarium -- node server/bridge/stdio.mjs'], ['Command line', './solv tools\n./solv project import --dataset offshore\n./solv help scenario study'], ['HTTP for remote agents', './solv key add my-agent --plan free\n./solv serve --port 55190\n# POST JSON-RPC to http://127.0.0.1:55190/mcp\n# header: Authorization: Bearer solv_...']];
+  $('#snips').replaceChildren(...S1.map(([t, c]) => { const pre = h('pre', { class: 'code' }, c), b = h('button', { class: 'btn', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(c); b.textContent = 'Copied'; } catch { b.textContent = 'Select and copy'; } setTimeout(() => { b.textContent = 'Copy'; }, 1600); } }, 'Copy'); return h('div', {}, h('div', { class: 'row', style: 'margin-bottom:6px' }, h('h3', {}, t), h('span', { class: 'sp' }), b), pre); }));
+}
+
+(async () => {
+  try {
+    S.info = await post('/info');
+    const m = S.info.manifest;
+    $('#chips').replaceChildren(h('span', { class: 'chip' }, m.app + ' ' + m.bridgeVersion), h('span', { class: 'chip' }, S.info.tools.length + ' tools'), h('span', { class: 'chip' + (S.info.write ? ' on' : '') }, S.info.write ? 'write tools on' : 'read-only'), h('span', { class: 'chip' }, 'MCP · CLI · HTTP'));
+    drawSteps(); drawTools(); drawSnips(); pickTool(S.info.tools.find(t => t.name === 'solv.schedule.cpm') || S.info.tools[0]);
+  } catch (e) { $('#chips').replaceChildren(h('span', { class: 'chip' }, 'not connected')); $('#detail').replaceChildren(h('p', { class: 'err' }, 'Cannot reach the console server: ' + e.message + '. Start it with: node server/bridge/solv.mjs console')); }
+})();
+</script>
+</body>
+</html>
