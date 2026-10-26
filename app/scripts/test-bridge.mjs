@@ -224,6 +224,25 @@ try {
     ok(await code(() => listen({ port: 0, host: '0.0.0.0', bridge: b })) === 'forbidden', 'binding a public address needs SOLV_HTTP_PUBLIC=1');
   }
 
+  console.log('— browser console —');
+  {
+    const { createConsole, listenConsole } = await import('../../server/bridge/console.mjs'), srv = createConsole({ bridge: b, ctx: L });
+    await new Promise(r => srv.listen(0, '127.0.0.1', r));
+    const base = 'http://127.0.0.1:' + srv.address().port, tok = srv.token, j = { 'content-type': 'application/json' };
+    const page = await (await fetch(base + '/')).text();
+    ok(page.includes('content="' + tok + '"') && !page.includes('__SOLV_TOKEN__') && page.includes('Run the whole workflow'), 'console page served with this start\'s token');
+    ok((await fetch(base + '/call', { method: 'POST', headers: j, body: '{"tool":"solv.datasets.list"}' })).status === 401 && (await fetch(base + '/call', { method: 'POST', headers: { ...j, 'x-solv-token': 'x' + tok.slice(1) }, body: '{"tool":"solv.datasets.list"}' })).status === 401, 'a call without the token or with a wrong one is 401');
+    ok((await fetch(base + '/call', { method: 'POST', headers: { ...j, 'x-solv-token': tok, origin: 'https://evil.example' }, body: '{}' })).status === 403, 'a call from another site (Origin) is 403');
+    const http = await import('node:http'), viaHost = await new Promise(r => http.get({ host: '127.0.0.1', port: srv.address().port, path: '/', headers: { host: 'rebind.example:' + srv.address().port } }, res => { res.resume(); r(res.statusCode); }));
+    ok(viaHost === 403, 'a foreign Host header (DNS rebinding) is 403');
+    const run = await (await fetch(base + '/call', { method: 'POST', headers: { ...j, 'x-solv-token': tok, origin: base }, body: JSON.stringify({ tool: 'solv.schedule.cpm', args: { project: off.id, limit: 0 } }) })).json();
+    const bad = await (await fetch(base + '/call', { method: 'POST', headers: { ...j, 'x-solv-token': tok }, body: JSON.stringify({ tool: 'solv.nope.tool' }) })).json();
+    const info = await (await fetch(base + '/info', { method: 'POST', headers: { ...j, 'x-solv-token': tok } })).json();
+    ok(run.ok && run.result.plan.makespan === 109 && bad.ok === false && bad.code === 'unknown_tool' && info.tools.length === b.list(L).length && info.demo.factors.length === 3, 'console calls the same bridge: offshore CPM 109, unknown_tool, tool list and demo factors');
+    await new Promise(r => srv.close(r));
+    ok(await code(() => listenConsole({ port: 0, host: '0.0.0.0', bridge: b })) === 'forbidden', 'the console never binds a public address');
+  }
+
   console.log('— CLI = MCP = core (golden calls) —');
   {
     const core = await runGoldens((t, a) => call(t, a));

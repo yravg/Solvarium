@@ -98,6 +98,6 @@ Moved verbatim from CLAUDE.md "Commands" on 2026-10-16. The hot commands (test:e
 - `npm run test:bridge` — the `solv.*` bridge (`server/bridge/`, roadmap docs/roadmap/solv-bridge.md): validator, manifest drift
   against `bridge.manifest.json`, audit lines, inbox names, remote callers, XER / MSPDI / xlsx round trips, j30 optimum 43 through
   `solv.schedule.optimize`, change-set preview, the scenario study and Excel scenario book (synthetic offshore campaign read back sheet by
-  sheet), MCP protocol versions, stdio, Streamable HTTP (401 / 403 / 405 / 413 / 429, quota, tenants), CLI = MCP = core on the golden
+  sheet), MCP protocol versions, stdio, the browser console (`solv console`: token, Host, Origin, loopback), Streamable HTTP (401 / 403 / 405 / 413 / 429, quota, tenants), CLI = MCP = core on the golden
   calls, `bridge.contract.json`. With `YRA_MCP_CMD` set it replays against yraverageMilestone (schema hashes, `yra.chart.create` /
   `yra.chart.render`); without it prints "skipped (YRA_MCP_CMD unset)".

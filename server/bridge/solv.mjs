@@ -7,6 +7,7 @@
 //        a value @file reads that file (as base64 for --base64 / --template-base64); --no-flag sets false
 //   solv mcp                                    MCP server on stdio
 //   solv serve [--port 55190] [--host 127.0.0.1] MCP over Streamable HTTP
+//   solv console [--port 55191]                 the workflow and every tool in a browser (loopback only)
 //   solv key add <label> [--plan free|pro] | list | revoke <id> | plan <id> <plan>
 //   solv manifest [--write]   ·   solv contract [--write]
 // Exit codes: 0 ok, 1 usage, 2 invalid_input, 3 forbidden, 4 not_found, 5 unknown_tool, 6 unavailable, 7 quota_exceeded.
@@ -63,7 +64,7 @@ export async function main(argv = process.argv.slice(2), io = { out: s => proces
   const print = (v, pretty) => io.out(JSON.stringify(v, null, pretty ? 2 : 0) + '\n');
   try {
     if (!cmd || cmd === 'help' && !rest.length || cmd === '--help' || cmd === '-h') {
-      io.out('solv — Solvarium scheduling engine from the command line and over MCP\n\nsolv tools | solv help <tool> | solv <tool> --flags | solv mcp | solv serve | solv key ... | solv manifest | solv contract\n\n'
+      io.out('solv — Solvarium scheduling engine from the command line and over MCP\n\nsolv tools | solv help <tool> | solv <tool> --flags | solv mcp | solv serve | solv console | solv key ... | solv manifest | solv contract\n\n'
         + bridge.list(ctx).map(t => '  ' + t.name.padEnd(26) + t.title).join('\n') + '\n');
       return 0;
     }
@@ -75,6 +76,12 @@ export async function main(argv = process.argv.slice(2), io = { out: s => proces
       for (let i = 0; i < rest.length; i += 2) o[rest[i].replace(/^--/, '')] = rest[i + 1];
       const srv = await listen({ bridge, ...(o.port ? { port: +o.port } : {}), ...(o.host ? { host: o.host } : {}) }), a = srv.address();
       io.err('solv serve: MCP on http://' + a.address + ':' + a.port + '/mcp (Bearer solv_ key; solv key add <label>)\n');
+      await new Promise(() => {}); // until killed
+    }
+    if (cmd === 'console') {
+      const { listenConsole } = await import('./console.mjs'), at = rest.indexOf('--port');
+      const srv = await listenConsole({ bridge, ctx, ...(at >= 0 ? { port: +rest[at + 1] } : {}) });
+      io.err('solv console: http://127.0.0.1:' + srv.address().port + ' (' + (ctx.write ? 'write tools on' : 'read-only') + '; Ctrl+C stops)\n');
       await new Promise(() => {}); // until killed
     }
     if (cmd === 'key') {
