@@ -5,8 +5,8 @@
 //
 //   CATEGORIES / WORKS_WITH / NAVS / SORTS
 //   kindOf(manifest) -> 'window' | 'command' | 'engine' | 'pack'      tierOf(manifest) -> 'T0'..'T3' (the highest scope)
-//   listings({ catalogue, company, installed }) -> [{ key, name, version, author, verified, description, icon, kind, tier, categories, worksWith,
-//                                                     installs, rating, sources: Set('solvarium'|'company'|'file'), installed: version | null,
+//   listings({ catalogue, company, installed, pub }) -> [{ key, name, version, author, verified, description, icon, kind, tier, categories, worksWith,
+//                                                     installs, rating, sources: Set('solvarium'|'public'|'company'|'file'), installed: version | null,
 //                                                     update: version | null, file?, org? }]
 //   view(list, { nav, category, q, works, sort }) -> the cards shown        counts(list) -> { all, installed, company, updates, [category]: n }
 import { scopeTier } from './manifest.js';
@@ -26,7 +26,7 @@ export function kindOf(m) {
 }
 export const tierOf = (m) => (m.scopes || []).reduce((t, s) => (RANK[scopeTier(s)] > RANK[t] ? scopeTier(s) : t), 'T0');
 
-export function listings({ catalogue = [], company = [], installed = [] } = {}) {
+export function listings({ catalogue = [], company = [], installed = [], pub = [] } = {}) {
   const by = new Map();
   const put = (key, base, src) => {
     const cur = by.get(key);
@@ -36,6 +36,8 @@ export function listings({ catalogue = [], company = [], installed = [] } = {}) 
     return cur;
   };
   for (const c of catalogue || []) put(c.key, { key: c.key, name: c.name, version: c.version, author: c.author || 'Solvarium', verified: c.author === 'Solvarium', description: c.description || '', icon: c.icon || null, kind: c.kind || 'pack', tier: c.tier || 'T0', scopes: c.scopes || null, categories: c.categories || [], worksWith: c.worksWith || [], installs: c.installs ?? null, rating: c.rating ?? null, file: c.file, updatedAt: c.updatedAt || null }, 'solvarium');
+  // PLG-060: approved listings of the public store (plugins/storePublic.js toCatalogue); `publicKey` marks where Get fetches it
+  for (const c of pub || []) { const e = put(c.key, { ...c }, 'public'); e.publicKey = c.key; if (cmpVer(c.version, e.version) > 0) e.version = c.version; }
   for (const p of company || []) {
     if (!p.live || p.removedAt) continue; // only a deployed version is offered to the members
     const e = put(p.key, { key: p.key, name: p.name, version: p.live, author: '', kind: p.kind || null, tier: p.tier || null, updatedAt: p.liveAt || null }, 'company');
