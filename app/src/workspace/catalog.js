@@ -1514,6 +1514,15 @@ export const CATALOG = [
   "cluster": "com"
  },
  {
+  "id": "F180",
+  "name": "Publish to the store: author profile, submit an extension, my submissions and the review queue",
+  "short": "Publish to the store",
+  "category": "automation",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "plg"
+ },
+ {
   "id": "F178",
   "name": "Solver challenge: priority rules on PSPLIB j30 / j120 and the construction demo, a reproducible leaderboard",
   "short": "Solver challenge",

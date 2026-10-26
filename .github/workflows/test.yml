@@ -380,6 +380,7 @@ jobs:
       - run: npm run test:server-ext
       # extensions P7 (PLG-060): public store, review queue, ratings, verified authors
       - run: npm run test:plg-public-store
+      - run: npm run test:plg-store-public
       - run: npm run test:plg-connectors
       - run: npm run test:com-challenge
       - run: npm run test:plg-wasm-rule
