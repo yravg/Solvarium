@@ -1,0 +1,1840 @@
+{
+  "app": "solvarium",
+  "bridgeVersion": "1.0.0",
+  "peer": {
+    "app": "yraverageMilestone",
+    "uses": [
+      "yra.chart.create",
+      "yra.chart.render"
+    ]
+  },
+  "examples": [
+    {
+      "tool": "solv.project.import",
+      "input": {
+        "dataset": "offshore"
+      },
+      "output": {
+        "id": "p-<id>",
+        "name": "offshore",
+        "format": "dataset",
+        "activities": 39,
+        "resources": 5,
+        "startDate": "2027-01-04",
+        "dataDate": null,
+        "created": "<time>",
+        "parent": null,
+        "note": null
+      }
+    },
+    {
+      "tool": "solv.datasets.list",
+      "input": {},
+      "output": {
+        "datasets": [
+          {
+            "key": "construction",
+            "title": "Construction demo: 30 activities, 6 crews, 5-day calendar"
+          },
+          {
+            "key": "j30",
+            "title": "PSPLIB j301_1: 32 jobs, 4 resources (CPM 38, optimum 43)"
+          },
+          {
+            "key": "j120",
+            "title": "PSPLIB j120 instance: 122 jobs, 4 resources"
+          },
+          {
+            "key": "j12051_2",
+            "title": "PSPLIB j12051_2: stored order replays to 227 d"
+          },
+          {
+            "key": "offshore",
+            "title": "Synthetic offshore installation campaign: heavy-lift, construction-support and diving vessels, barges, three platforms"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "solv.project.get",
+      "input": {
+        "project": "p-<id>",
+        "limit": 3
+      },
+      "output": {
+        "project": {
+          "id": "p-<id>",
+          "name": "offshore",
+          "format": "dataset",
+          "activities": 39,
+          "resources": 5,
+          "startDate": "2027-01-04",
+          "dataDate": null,
+          "created": "<time>",
+          "parent": null,
+          "note": null
+        },
+        "resources": [
+          {
+            "id": "HLV",
+            "name": "Heavy-lift vessel",
+            "cap": 1
+          },
+          {
+            "id": "CSV",
+            "name": "Construction-support vessel",
+            "cap": 1
+          },
+          {
+            "id": "DSV",
+            "name": "Diving-support vessel",
+            "cap": 1
+          },
+          {
+            "id": "BG1",
+            "name": "Cargo barge 1 + tug",
+            "cap": 1
+          },
+          {
+            "id": "BG2",
+            "name": "Cargo barge 2 + tug",
+            "cap": 1
+          }
+        ],
+        "calendars": [
+          "all7"
+        ],
+        "wbs": [
+          "Milestones",
+          "HLV",
+          "Yard",
+          "Barge 1",
+          "Barge 2",
+          "DSV",
+          "CSV"
+        ],
+        "activities": [
+          {
+            "id": "START",
+            "name": "Campaign start",
+            "dur": 0,
+            "wbs": "Milestones",
+            "preds": [],
+            "req": {}
+          },
+          {
+            "id": "HMOB",
+            "name": "HLV mobilisation and transit to field",
+            "dur": 6,
+            "wbs": "HLV",
+            "preds": [
+              "START+40"
+            ],
+            "req": {
+              "HLV": 1
+            }
+          },
+          {
+            "id": "FJA",
+            "name": "Jacket A fabrication",
+            "dur": 30,
+            "wbs": "Yard",
+            "preds": [
+              "START"
+            ],
+            "req": {}
+          }
+        ],
+        "total": 39
+      }
+    },
+    {
+      "tool": "solv.schedule.cpm",
+      "input": {
+        "project": "p-<id>",
+        "criticalOnly": true
+      },
+      "output": {
+        "plan": {
+          "engine": "cpm",
+          "makespan": 109,
+          "workingDays": 109,
+          "start": "2027-01-04",
+          "finish": "2027-04-22"
+        },
+        "critical": [
+          "START",
+          "FTC",
+          "LTC",
+          "TTC",
+          "ITC",
+          "HUC",
+          "RFDC",
+          "END"
+        ],
+        "activities": [
+          {
+            "id": "START",
+            "name": "Campaign start",
+            "wbs": "Milestones",
+            "dur": 0,
+            "start": "2027-01-04",
+            "finish": "2027-01-04",
+            "lateStart": "2027-01-04",
+            "lateFinish": "2027-01-04",
+            "totalFloat": 0,
+            "critical": true
+          },
+          {
+            "id": "FTC",
+            "name": "Topside C fabrication",
+            "wbs": "Yard",
+            "dur": 80,
+            "start": "2027-01-04",
+            "finish": "2027-03-24",
+            "lateStart": "2027-01-04",
+            "lateFinish": "2027-03-24",
+            "totalFloat": 0,
+            "critical": true
+          },
+          {
+            "id": "LTC",
+            "name": "Topside C load-out and sea-fastening",
+            "wbs": "Barge 2",
+            "dur": 2,
+            "start": "2027-03-25",
+            "finish": "2027-03-26",
+            "lateStart": "2027-03-25",
+            "lateFinish": "2027-03-26",
+            "totalFloat": 0,
+            "critical": true
+          },
+          {
+            "id": "TTC",
+            "name": "Topside C sea transit",
+            "wbs": "Barge 2",
+            "dur": 4,
+            "start": "2027-03-27",
+            "finish": "2027-03-30",
+            "lateStart": "2027-03-27",
+            "lateFinish": "2027-03-30",
+            "totalFloat": 0,
+            "critical": true
+          },
+          {
+            "id": "ITC",
+            "name": "Topside C lift and set-down",
+            "wbs": "HLV",
+            "dur": 3,
+            "start": "2027-03-31",
+            "finish": "2027-04-02",
+            "lateStart": "2027-03-31",
+            "lateFinish": "2027-04-02",
+            "totalFloat": 0,
+            "critical": true
+          },
+          {
+            "id": "HUC",
+            "name": "Hook-up and commissioning C",
+            "wbs": "CSV",
+            "dur": 20,
+            "start": "2027-04-03",
+            "finish": "2027-04-22",
+            "lateStart": "2027-04-03",
+            "lateFinish": "2027-04-22",
+            "totalFloat": 0,
+            "critical": true
+          },
+          {
+            "id": "RFDC",
+            "name": "Platform C ready for duty",
+            "wbs": "Milestones",
+            "dur": 0,
+            "start": "2027-04-23",
+            "finish": "2027-04-23",
+            "lateStart": "2027-04-23",
+            "lateFinish": "2027-04-23",
+            "totalFloat": 0,
+            "critical": true
+          },
+          {
+            "id": "END",
+            "name": "Campaign complete",
+            "wbs": "Milestones",
+            "dur": 0,
+            "start": "2027-04-23",
+            "finish": "2027-04-23",
+            "lateStart": "2027-04-23",
+            "lateFinish": "2027-04-23",
+            "totalFloat": 0,
+            "critical": true
+          }
+        ],
+        "total": 8
+      }
+    },
+    {
+      "tool": "solv.schedule.level",
+      "input": {
+        "project": "p-<id>"
+      },
+      "output": {
+        "cpm": {
+          "engine": "cpm",
+          "makespan": 109,
+          "workingDays": 109,
+          "start": "2027-01-04",
+          "finish": "2027-04-22"
+        },
+        "levelled": {
+          "engine": "airl",
+          "makespan": 119,
+          "workingDays": 119,
+          "start": "2027-01-04",
+          "finish": "2027-05-02"
+        },
+        "delayDays": 10,
+        "rule": "LST",
+        "overloads": [
+          {
+            "resource": "CSV",
+            "from": "2027-03-19",
+            "to": "2027-03-23",
+            "peak": 2
+          },
+          {
+            "resource": "CSV",
+            "from": "2027-04-03",
+            "to": "2027-04-07",
+            "peak": 2
+          }
+        ]
+      }
+    },
+    {
+      "tool": "solv.schedule.optimize",
+      "input": {
+        "project": "p-<id>",
+        "iterations": 200,
+        "seed": 3
+      },
+      "output": {
+        "makespan": 119,
+        "finish": "2027-05-02",
+        "lstMakespan": 119,
+        "cpmMakespan": 109,
+        "gainDays": 0,
+        "replayed": true,
+        "order": [
+          "FTC",
+          "START",
+          "FTA",
+          "FTB",
+          "FJC",
+          "FJA",
+          "FJB",
+          "LJA",
+          "HMOB",
+          "TJA",
+          "LTA",
+          "IJA",
+          "TTA",
+          "ITA",
+          "HUA",
+          "LJB",
+          "TJB",
+          "HFMB",
+          "LTB",
+          "IJB",
+          "TTB",
+          "LJC",
+          "DTA",
+          "TJC",
+          "ITB",
+          "HFMC",
+          "HUB",
+          "LTC",
+          "IJC",
+          "TTC",
+          "RFDA",
+          "ITC",
+          "HUC",
+          "DTB",
+          "RFDB",
+          "DTC",
+          "HDEM",
+          "END",
+          "RFDC"
+        ],
+        "saved": false
+      }
+    },
+    {
+      "tool": "solv.schedule.drag",
+      "input": {
+        "project": "p-<id>",
+        "limit": 3
+      },
+      "output": {
+        "makespan": 109,
+        "rows": [
+          {
+            "id": "HUC",
+            "name": "Hook-up and commissioning C",
+            "dur": 20,
+            "drag": 12,
+            "dragWorkingDays": 12,
+            "dragCost": 0,
+            "critical": true,
+            "float": 0
+          },
+          {
+            "id": "FTC",
+            "name": "Topside C fabrication",
+            "dur": 80,
+            "drag": 6,
+            "dragWorkingDays": 6,
+            "dragCost": 0,
+            "critical": true,
+            "float": 0
+          },
+          {
+            "id": "TTC",
+            "name": "Topside C sea transit",
+            "dur": 4,
+            "drag": 4,
+            "dragWorkingDays": 4,
+            "dragCost": 0,
+            "critical": true,
+            "float": 0
+          }
+        ]
+      }
+    },
+    {
+      "tool": "solv.schedule.health",
+      "input": {
+        "project": "p-<id>"
+      },
+      "output": {
+        "score": 80,
+        "summary": {
+          "pass": 11,
+          "warn": 1,
+          "fail": 2,
+          "info": 1,
+          "n/c": 3
+        },
+        "checks": [
+          {
+            "no": 1,
+            "code": "LG1",
+            "title": "Missing logic",
+            "status": "pass",
+            "text": "0 / 39 (0.0%)",
+            "threshold": 0.05,
+            "count": 0,
+            "ids": []
+          },
+          {
+            "no": 2,
+            "code": "LG2",
+            "title": "Leads (negative lag)",
+            "status": "pass",
+            "text": "0 / 50 (0.0%)",
+            "threshold": 0,
+            "count": 0,
+            "ids": []
+          },
+          {
+            "no": 3,
+            "code": "LG3",
+            "title": "Lags",
+            "status": "pass",
+            "text": "1 / 50 (2.0%)",
+            "threshold": 0.05,
+            "count": 0,
+            "ids": []
+          },
+          {
+            "no": 4,
+            "code": "LG4",
+            "title": "FS relationship share",
+            "status": "pass",
+            "text": "50 / 50 (100.0%)",
+            "threshold": 0.9,
+            "count": 0,
+            "ids": []
+          },
+          {
+            "no": 5,
+            "code": "CN1",
+            "title": "Hard constraints",
+            "status": "fail",
+            "text": "3 / 39 (7.7%)",
+            "threshold": 0.05,
+            "count": 3,
+            "ids": [
+              "RFDA",
+              "RFDB",
+              "RFDC"
+            ]
+          },
+          {
+            "no": 6,
+            "code": "FL1",
+            "title": "High float",
+            "status": "pass",
+            "text": "0 / 39 (0.0%)",
+            "threshold": 0.05,
+            "count": 0,
+            "ids": []
+          },
+          {
+            "no": 7,
+            "code": "FL2",
+            "title": "Negative float",
+            "status": "pass",
+            "text": "0 / 39 (0.0%)",
+            "threshold": 0,
+            "count": 0,
+            "ids": []
+          },
+          {
+            "no": 8,
+            "code": "DU1",
+            "title": "High duration",
+            "status": "fail",
+            "text": "5 / 39 (12.8%)",
+            "threshold": 0.05,
+            "count": 5,
+            "ids": [
+              "FTA",
+              "FJB",
+              "FTB",
+              "FJC",
+              "FTC"
+            ]
+          },
+          {
+            "no": 9,
+            "code": "PR3",
+            "title": "Invalid dates",
+            "status": "pass",
+            "text": "0 / 39 (0.0%)",
+            "threshold": 0,
+            "count": 0,
+            "ids": []
+          },
+          {
+            "no": 10,
+            "code": "RC1",
+            "title": "Resources · work without resources",
+            "status": "info",
+            "text": "6 / 39 (15.4%)",
+            "threshold": 0.1,
+            "count": 6,
+            "ids": [
+              "FJA",
+              "FTA",
+              "FJB",
+              "FTB",
+              "FJC",
+              "FTC"
+            ]
+          },
+          {
+            "no": 11,
+            "code": "PR1",
+            "title": "Missed tasks",
+            "status": "n/c",
+            "text": "—",
+            "threshold": 0.05,
+            "count": 0,
+            "ids": []
+          },
+          {
+            "no": 12,
+            "code": "CP1",
+            "title": "Critical path test",
+            "status": "pass",
+            "text": "delay 10 wd at FTC → finish +10 wd (activity +10 wd)",
+            "threshold": null,
+            "count": 0,
+            "ids": []
+          },
+          {
+            "no": 13,
+            "code": "CP2",
+            "title": "CPLI",
+            "status": "n/c",
+            "text": "—",
+            "threshold": 0.95,
+            "count": 0,
+            "ids": []
+          },
+          {
+            "no": 14,
+            "code": "PR2",
+            "title": "BEI",
+            "status": "n/c",
+            "text": "—",
+            "threshold": 0.95,
+            "count": 0,
+            "ids": []
+          },
+          {
+            "no": null,
+            "code": "EX1",
+            "title": "Zero-duration activities with crews",
+            "status": "pass",
+            "text": "0 / 39 (0.0%)",
+            "threshold": 0,
+            "count": 0,
+            "ids": []
+          },
+          {
+            "no": null,
+            "code": "EX2",
+            "title": "Critical path density",
+            "status": "pass",
+            "text": "8 / 39 (20.5%)",
+            "threshold": 0.3,
+            "count": 0,
+            "ids": []
+          },
+          {
+            "no": null,
+            "code": "EX3",
+            "title": "Schedule density",
+            "status": "pass",
+            "text": "6 / 34 (17.6%)",
+            "threshold": 0.2,
+            "count": 0,
+            "ids": []
+          },
+          {
+            "no": null,
+            "code": "EX4",
+            "title": "Unassigned work",
+            "status": "warn",
+            "text": "6 / 39 (15.4%)",
+            "threshold": 0,
+            "count": 6,
+            "ids": [
+              "FJA",
+              "FTA",
+              "FJB",
+              "FTB",
+              "FJC",
+              "FTC"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "tool": "solv.risk.montecarlo",
+      "input": {
+        "project": "p-<id>",
+        "iterations": 200,
+        "seed": 5
+      },
+      "output": {
+        "iterations": 200,
+        "seed": 5,
+        "deterministic": {
+          "engine": "cpm",
+          "makespan": 109,
+          "workingDays": 109,
+          "start": "2027-01-04",
+          "finish": "2027-04-22"
+        },
+        "percentiles": [
+          {
+            "p": 10,
+            "makespan": 111,
+            "finish": "2027-04-24"
+          },
+          {
+            "p": 20,
+            "makespan": 112,
+            "finish": "2027-04-25"
+          },
+          {
+            "p": 30,
+            "makespan": 114,
+            "finish": "2027-04-27"
+          },
+          {
+            "p": 40,
+            "makespan": 115,
+            "finish": "2027-04-28"
+          },
+          {
+            "p": 50,
+            "makespan": 117,
+            "finish": "2027-04-30"
+          },
+          {
+            "p": 60,
+            "makespan": 119,
+            "finish": "2027-05-02"
+          },
+          {
+            "p": 70,
+            "makespan": 121,
+            "finish": "2027-05-04"
+          },
+          {
+            "p": 80,
+            "makespan": 123,
+            "finish": "2027-05-06"
+          },
+          {
+            "p": 90,
+            "makespan": 126,
+            "finish": "2027-05-09"
+          }
+        ],
+        "criticality": [
+          {
+            "id": "START",
+            "name": "Campaign start",
+            "index": 1
+          },
+          {
+            "id": "ITC",
+            "name": "Topside C lift and set-down",
+            "index": 1
+          },
+          {
+            "id": "HUC",
+            "name": "Hook-up and commissioning C",
+            "index": 1
+          },
+          {
+            "id": "RFDC",
+            "name": "Platform C ready for duty",
+            "index": 1
+          },
+          {
+            "id": "END",
+            "name": "Campaign complete",
+            "index": 1
+          },
+          {
+            "id": "FTC",
+            "name": "Topside C fabrication",
+            "index": 0.74
+          },
+          {
+            "id": "LTC",
+            "name": "Topside C load-out and sea-fastening",
+            "index": 0.74
+          },
+          {
+            "id": "TTC",
+            "name": "Topside C sea transit",
+            "index": 0.74
+          },
+          {
+            "id": "ITB",
+            "name": "Topside B lift and set-down",
+            "index": 0.655
+          },
+          {
+            "id": "HUB",
+            "name": "Hook-up and commissioning B",
+            "index": 0.615
+          },
+          {
+            "id": "RFDB",
+            "name": "Platform B ready for duty",
+            "index": 0.615
+          },
+          {
+            "id": "FTB",
+            "name": "Topside B fabrication",
+            "index": 0.6
+          },
+          {
+            "id": "LTB",
+            "name": "Topside B load-out and sea-fastening",
+            "index": 0.6
+          },
+          {
+            "id": "TTB",
+            "name": "Topside B sea transit",
+            "index": 0.6
+          },
+          {
+            "id": "FTA",
+            "name": "Topside A fabrication",
+            "index": 0.47
+          }
+        ]
+      }
+    },
+    {
+      "tool": "solv.changeset.validate",
+      "input": {
+        "project": "p-<id>",
+        "changes": [
+          {
+            "text": "add 5 days to Hook-up and commissioning A"
+          }
+        ]
+      },
+      "output": {
+        "ok": true,
+        "edits": [
+          {
+            "activity": "HUA",
+            "field": "duration",
+            "related": null,
+            "before": 20,
+            "after": 25
+          }
+        ]
+      }
+    },
+    {
+      "tool": "solv.changeset.preview",
+      "input": {
+        "project": "p-<id>",
+        "label": "HLV two weeks late",
+        "engine": "airl",
+        "changes": [
+          {
+            "activity": "HMOB",
+            "field": "lag",
+            "related": "START",
+            "op": "add",
+            "value": 14
+          }
+        ]
+      },
+      "output": {
+        "label": "HLV two weeks late",
+        "before": {
+          "engine": "airl",
+          "makespan": 119,
+          "workingDays": 119,
+          "start": "2027-01-04",
+          "finish": "2027-05-02"
+        },
+        "after": {
+          "engine": "airl",
+          "makespan": 128,
+          "workingDays": 128,
+          "start": "2027-01-04",
+          "finish": "2027-05-11"
+        },
+        "deltaDays": 9,
+        "edits": [
+          {
+            "activity": "HMOB",
+            "field": "lag_before",
+            "related": "START",
+            "before": 40,
+            "after": 54
+          }
+        ],
+        "staged": null
+      }
+    },
+    {
+      "tool": "solv.chart.items",
+      "input": {
+        "project": "p-<id>",
+        "maxItems": 5,
+        "milestonesOnly": true
+      },
+      "output": {
+        "name": "offshore",
+        "today": "2027-01-04",
+        "items": [
+          {
+            "name": "START Campaign start",
+            "start": "2027-01-04",
+            "milestone": true,
+            "lane": "Milestones"
+          },
+          {
+            "name": "RFDA Platform A ready for duty",
+            "start": "2027-03-24",
+            "milestone": true,
+            "lane": "Milestones"
+          },
+          {
+            "name": "RFDB Platform B ready for duty",
+            "start": "2027-04-08",
+            "milestone": true,
+            "lane": "Milestones"
+          },
+          {
+            "name": "RFDC Platform C ready for duty",
+            "start": "2027-04-23",
+            "milestone": true,
+            "lane": "Milestones"
+          },
+          {
+            "name": "END Campaign complete",
+            "start": "2027-04-23",
+            "milestone": true,
+            "lane": "Milestones"
+          }
+        ],
+        "total": 5,
+        "truncated": 0
+      }
+    },
+    {
+      "tool": "solv.project.call",
+      "input": {
+        "project": "p-<id>",
+        "method": "sol_cpm_critical"
+      },
+      "output": {
+        "method": "sol_cpm_critical",
+        "result": [
+          "START",
+          "FTC",
+          "LTC",
+          "TTC",
+          "ITC",
+          "HUC",
+          "RFDC",
+          "END"
+        ]
+      }
+    },
+    {
+      "tool": "solv.scenario.generate",
+      "input": {
+        "project": "p-<id>",
+        "name": "Golden study",
+        "factors": [
+          {
+            "name": "HLV window",
+            "options": [
+              {
+                "name": "On contract date"
+              },
+              {
+                "name": "HLV 14 d late",
+                "changes": [
+                  {
+                    "activity": "HMOB",
+                    "field": "lag",
+                    "related": "START",
+                    "op": "add",
+                    "value": 14
+                  }
+                ]
+              },
+              {
+                "name": "HLV 10 d early",
+                "changes": [
+                  {
+                    "activity": "HMOB",
+                    "field": "lag",
+                    "related": "START",
+                    "op": "add",
+                    "value": -10
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "Hook-up spread",
+            "options": [
+              {
+                "name": "One CSV spread"
+              },
+              {
+                "name": "Two spreads",
+                "note": "Second crew on the CSV",
+                "changes": [
+                  {
+                    "wbs": "CSV",
+                    "field": "duration",
+                    "op": "multiply",
+                    "value": 0.6
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "weather": {
+          "name": "WOW",
+          "note": "Waiting on weather: +25% on every vessel operation offshore",
+          "changes": [
+            {
+              "wbs": "HLV",
+              "field": "duration",
+              "op": "multiply",
+              "value": 1.25
+            },
+            {
+              "wbs": "DSV",
+              "field": "duration",
+              "op": "multiply",
+              "value": 1.25
+            }
+          ]
+        }
+      },
+      "output": {
+        "set": "s-<id>",
+        "name": "Golden study",
+        "base": "p-<id>",
+        "scenarios": [
+          {
+            "n": 1,
+            "name": "Scenario 1",
+            "project": "p-<id>",
+            "edits": 0,
+            "options": {
+              "HLV window": "On contract date",
+              "Hook-up spread": "One CSV spread"
+            },
+            "variantOf": null
+          },
+          {
+            "n": 2,
+            "name": "Scenario 1 WOW",
+            "project": "p-<id>",
+            "edits": 13,
+            "options": {
+              "HLV window": "On contract date",
+              "Hook-up spread": "One CSV spread"
+            },
+            "variantOf": "p-<id>"
+          },
+          {
+            "n": 3,
+            "name": "Scenario 2",
+            "project": "p-<id>",
+            "edits": 3,
+            "options": {
+              "HLV window": "On contract date",
+              "Hook-up spread": "Two spreads"
+            },
+            "variantOf": null
+          },
+          {
+            "n": 4,
+            "name": "Scenario 2 WOW",
+            "project": "p-<id>",
+            "edits": 16,
+            "options": {
+              "HLV window": "On contract date",
+              "Hook-up spread": "Two spreads"
+            },
+            "variantOf": "p-<id>"
+          },
+          {
+            "n": 5,
+            "name": "Scenario 3",
+            "project": "p-<id>",
+            "edits": 1,
+            "options": {
+              "HLV window": "HLV 14 d late",
+              "Hook-up spread": "One CSV spread"
+            },
+            "variantOf": null
+          },
+          {
+            "n": 6,
+            "name": "Scenario 3 WOW",
+            "project": "p-<id>",
+            "edits": 14,
+            "options": {
+              "HLV window": "HLV 14 d late",
+              "Hook-up spread": "One CSV spread"
+            },
+            "variantOf": "p-<id>"
+          },
+          {
+            "n": 7,
+            "name": "Scenario 4",
+            "project": "p-<id>",
+            "edits": 4,
+            "options": {
+              "HLV window": "HLV 14 d late",
+              "Hook-up spread": "Two spreads"
+            },
+            "variantOf": null
+          },
+          {
+            "n": 8,
+            "name": "Scenario 4 WOW",
+            "project": "p-<id>",
+            "edits": 17,
+            "options": {
+              "HLV window": "HLV 14 d late",
+              "Hook-up spread": "Two spreads"
+            },
+            "variantOf": "p-<id>"
+          },
+          {
+            "n": 9,
+            "name": "Scenario 5",
+            "project": "p-<id>",
+            "edits": 1,
+            "options": {
+              "HLV window": "HLV 10 d early",
+              "Hook-up spread": "One CSV spread"
+            },
+            "variantOf": null
+          },
+          {
+            "n": 10,
+            "name": "Scenario 5 WOW",
+            "project": "p-<id>",
+            "edits": 14,
+            "options": {
+              "HLV window": "HLV 10 d early",
+              "Hook-up spread": "One CSV spread"
+            },
+            "variantOf": "p-<id>"
+          },
+          {
+            "n": 11,
+            "name": "Scenario 6",
+            "project": "p-<id>",
+            "edits": 4,
+            "options": {
+              "HLV window": "HLV 10 d early",
+              "Hook-up spread": "Two spreads"
+            },
+            "variantOf": null
+          },
+          {
+            "n": 12,
+            "name": "Scenario 6 WOW",
+            "project": "p-<id>",
+            "edits": 17,
+            "options": {
+              "HLV window": "HLV 10 d early",
+              "Hook-up spread": "Two spreads"
+            },
+            "variantOf": "p-<id>"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "solv.scenario.run",
+      "input": {
+        "set": "s-<id>",
+        "ldRate": 150000
+      },
+      "output": {
+        "set": "s-<id>",
+        "engine": "airl",
+        "scenarios": [
+          {
+            "n": 1,
+            "name": "Scenario 1",
+            "project": "p-<id>",
+            "options": {
+              "HLV window": "On contract date",
+              "Hook-up spread": "One CSV spread"
+            },
+            "variantOf": null,
+            "plan": {
+              "engine": "airl",
+              "makespan": 119,
+              "workingDays": 119,
+              "start": "2027-01-04",
+              "finish": "2027-05-02"
+            },
+            "deltaDays": 0,
+            "keyDates": [
+              {
+                "key": "Platform A ready for duty",
+                "activity": "RFDA",
+                "contract": "2027-03-30",
+                "completion": "2027-03-24",
+                "floatDays": 6,
+                "ld": 0
+              },
+              {
+                "key": "Platform B ready for duty",
+                "activity": "RFDB",
+                "contract": "2027-04-14",
+                "completion": "2027-04-13",
+                "floatDays": 1,
+                "ld": 0
+              },
+              {
+                "key": "Platform C ready for duty",
+                "activity": "RFDC",
+                "contract": "2027-05-06",
+                "completion": "2027-05-03",
+                "floatDays": 3,
+                "ld": 0
+              }
+            ],
+            "ldExposure": 0,
+            "spreadCost": 15310000,
+            "totalCost": 15310000
+          },
+          {
+            "n": 2,
+            "name": "Scenario 1 WOW",
+            "project": "p-<id>",
+            "options": {
+              "HLV window": "On contract date",
+              "Hook-up spread": "One CSV spread"
+            },
+            "variantOf": "p-<id>",
+            "plan": {
+              "engine": "airl",
+              "makespan": 120,
+              "workingDays": 120,
+              "start": "2027-01-04",
+              "finish": "2027-05-03"
+            },
+            "deltaDays": 1,
+            "keyDates": [
+              {
+                "key": "Platform A ready for duty",
+                "activity": "RFDA",
+                "contract": "2027-03-30",
+                "completion": "2027-03-25",
+                "floatDays": 5,
+                "ld": 0
+              },
+              {
+                "key": "Platform B ready for duty",
+                "activity": "RFDB",
+                "contract": "2027-04-14",
+                "completion": "2027-04-14",
+                "floatDays": 0,
+                "ld": 0
+              },
+              {
+                "key": "Platform C ready for duty",
+                "activity": "RFDC",
+                "contract": "2027-05-06",
+                "completion": "2027-05-04",
+                "floatDays": 2,
+                "ld": 0
+              }
+            ],
+            "ldExposure": 0,
+            "spreadCost": 18040000,
+            "totalCost": 18040000
+          },
+          {
+            "n": 3,
+            "name": "Scenario 2",
+            "project": "p-<id>",
+            "options": {
+              "HLV window": "On contract date",
+              "Hook-up spread": "Two spreads"
+            },
+            "variantOf": null,
+            "plan": {
+              "engine": "airl",
+              "makespan": 101,
+              "workingDays": 101,
+              "start": "2027-01-04",
+              "finish": "2027-04-14"
+            },
+            "deltaDays": -18,
+            "keyDates": [
+              {
+                "key": "Platform A ready for duty",
+                "activity": "RFDA",
+                "contract": "2027-03-30",
+                "completion": "2027-03-16",
+                "floatDays": 14,
+                "ld": 0
+              },
+              {
+                "key": "Platform B ready for duty",
+                "activity": "RFDB",
+                "contract": "2027-04-14",
+                "completion": "2027-03-31",
+                "floatDays": 14,
+                "ld": 0
+              },
+              {
+                "key": "Platform C ready for duty",
+                "activity": "RFDC",
+                "contract": "2027-05-06",
+                "completion": "2027-04-15",
+                "floatDays": 21,
+                "ld": 0
+              }
+            ],
+            "ldExposure": 0,
+            "spreadCost": 13870000,
+            "totalCost": 13870000
+          },
+          {
+            "n": 4,
+            "name": "Scenario 2 WOW",
+            "project": "p-<id>",
+            "options": {
+              "HLV window": "On contract date",
+              "Hook-up spread": "Two spreads"
+            },
+            "variantOf": "p-<id>",
+            "plan": {
+              "engine": "airl",
+              "makespan": 102,
+              "workingDays": 102,
+              "start": "2027-01-04",
+              "finish": "2027-04-15"
+            },
+            "deltaDays": -17,
+            "keyDates": [
+              {
+                "key": "Platform A ready for duty",
+                "activity": "RFDA",
+                "contract": "2027-03-30",
+                "completion": "2027-03-17",
+                "floatDays": 13,
+                "ld": 0
+              },
+              {
+                "key": "Platform B ready for duty",
+                "activity": "RFDB",
+                "contract": "2027-04-14",
+                "completion": "2027-04-01",
+                "floatDays": 13,
+                "ld": 0
+              },
+              {
+                "key": "Platform C ready for duty",
+                "activity": "RFDC",
+                "contract": "2027-05-06",
+                "completion": "2027-04-16",
+                "floatDays": 20,
+                "ld": 0
+              }
+            ],
+            "ldExposure": 0,
+            "spreadCost": 16600000,
+            "totalCost": 16600000
+          },
+          {
+            "n": 5,
+            "name": "Scenario 3",
+            "project": "p-<id>",
+            "options": {
+              "HLV window": "HLV 14 d late",
+              "Hook-up spread": "One CSV spread"
+            },
+            "variantOf": null,
+            "plan": {
+              "engine": "airl",
+              "makespan": 128,
+              "workingDays": 128,
+              "start": "2027-01-04",
+              "finish": "2027-05-11"
+            },
+            "deltaDays": 9,
+            "keyDates": [
+              {
+                "key": "Platform A ready for duty",
+                "activity": "RFDA",
+                "contract": "2027-03-30",
+                "completion": "2027-04-02",
+                "floatDays": -3,
+                "ld": 450000
+              },
+              {
+                "key": "Platform B ready for duty",
+                "activity": "RFDB",
+                "contract": "2027-04-14",
+                "completion": "2027-04-22",
+                "floatDays": -8,
+                "ld": 1200000
+              },
+              {
+                "key": "Platform C ready for duty",
+                "activity": "RFDC",
+                "contract": "2027-05-06",
+                "completion": "2027-05-12",
+                "floatDays": -6,
+                "ld": 900000
+              }
+            ],
+            "ldExposure": 2550000,
+            "spreadCost": 15310000,
+            "totalCost": 17860000
+          },
+          {
+            "n": 6,
+            "name": "Scenario 3 WOW",
+            "project": "p-<id>",
+            "options": {
+              "HLV window": "HLV 14 d late",
+              "Hook-up spread": "One CSV spread"
+            },
+            "variantOf": "p-<id>",
+            "plan": {
+              "engine": "airl",
+              "makespan": 132,
+              "workingDays": 132,
+              "start": "2027-01-04",
+              "finish": "2027-05-15"
+            },
+            "deltaDays": 13,
+            "keyDates": [
+              {
+                "key": "Platform A ready for duty",
+                "activity": "RFDA",
+                "contract": "2027-03-30",
+                "completion": "2027-04-06",
+                "floatDays": -7,
+                "ld": 1050000
+              },
+              {
+                "key": "Platform B ready for duty",
+                "activity": "RFDB",
+                "contract": "2027-04-14",
+                "completion": "2027-04-26",
+                "floatDays": -12,
+                "ld": 1800000
+              },
+              {
+                "key": "Platform C ready for duty",
+                "activity": "RFDC",
+                "contract": "2027-05-06",
+                "completion": "2027-05-16",
+                "floatDays": -10,
+                "ld": 1500000
+              }
+            ],
+            "ldExposure": 4350000,
+            "spreadCost": 18040000,
+            "totalCost": 22390000
+          },
+          {
+            "n": 7,
+            "name": "Scenario 4",
+            "project": "p-<id>",
+            "options": {
+              "HLV window": "HLV 14 d late",
+              "Hook-up spread": "Two spreads"
+            },
+            "variantOf": null,
+            "plan": {
+              "engine": "airl",
+              "makespan": 104,
+              "workingDays": 104,
+              "start": "2027-01-04",
+              "finish": "2027-04-17"
+            },
+            "deltaDays": -15,
+            "keyDates": [
+              {
+                "key": "Platform A ready for duty",
+                "activity": "RFDA",
+                "contract": "2027-03-30",
+                "completion": "2027-03-25",
+                "floatDays": 5,
+                "ld": 0
+              },
+              {
+                "key": "Platform B ready for duty",
+                "activity": "RFDB",
+                "contract": "2027-04-14",
+                "completion": "2027-04-06",
+                "floatDays": 8,
+                "ld": 0
+              },
+              {
+                "key": "Platform C ready for duty",
+                "activity": "RFDC",
+                "contract": "2027-05-06",
+                "completion": "2027-04-18",
+                "floatDays": 18,
+                "ld": 0
+              }
+            ],
+            "ldExposure": 0,
+            "spreadCost": 13870000,
+            "totalCost": 13870000
+          },
+          {
+            "n": 8,
+            "name": "Scenario 4 WOW",
+            "project": "p-<id>",
+            "options": {
+              "HLV window": "HLV 14 d late",
+              "Hook-up spread": "Two spreads"
+            },
+            "variantOf": "p-<id>",
+            "plan": {
+              "engine": "airl",
+              "makespan": 108,
+              "workingDays": 108,
+              "start": "2027-01-04",
+              "finish": "2027-04-21"
+            },
+            "deltaDays": -11,
+            "keyDates": [
+              {
+                "key": "Platform A ready for duty",
+                "activity": "RFDA",
+                "contract": "2027-03-30",
+                "completion": "2027-03-29",
+                "floatDays": 1,
+                "ld": 0
+              },
+              {
+                "key": "Platform B ready for duty",
+                "activity": "RFDB",
+                "contract": "2027-04-14",
+                "completion": "2027-04-10",
+                "floatDays": 4,
+                "ld": 0
+              },
+              {
+                "key": "Platform C ready for duty",
+                "activity": "RFDC",
+                "contract": "2027-05-06",
+                "completion": "2027-04-22",
+                "floatDays": 14,
+                "ld": 0
+              }
+            ],
+            "ldExposure": 0,
+            "spreadCost": 16600000,
+            "totalCost": 16600000
+          },
+          {
+            "n": 9,
+            "name": "Scenario 5",
+            "project": "p-<id>",
+            "options": {
+              "HLV window": "HLV 10 d early",
+              "Hook-up spread": "One CSV spread"
+            },
+            "variantOf": null,
+            "plan": {
+              "engine": "airl",
+              "makespan": 119,
+              "workingDays": 119,
+              "start": "2027-01-04",
+              "finish": "2027-05-02"
+            },
+            "deltaDays": 0,
+            "keyDates": [
+              {
+                "key": "Platform A ready for duty",
+                "activity": "RFDA",
+                "contract": "2027-03-30",
+                "completion": "2027-03-24",
+                "floatDays": 6,
+                "ld": 0
+              },
+              {
+                "key": "Platform B ready for duty",
+                "activity": "RFDB",
+                "contract": "2027-04-14",
+                "completion": "2027-04-13",
+                "floatDays": 1,
+                "ld": 0
+              },
+              {
+                "key": "Platform C ready for duty",
+                "activity": "RFDC",
+                "contract": "2027-05-06",
+                "completion": "2027-05-03",
+                "floatDays": 3,
+                "ld": 0
+              }
+            ],
+            "ldExposure": 0,
+            "spreadCost": 15310000,
+            "totalCost": 15310000
+          },
+          {
+            "n": 10,
+            "name": "Scenario 5 WOW",
+            "project": "p-<id>",
+            "options": {
+              "HLV window": "HLV 10 d early",
+              "Hook-up spread": "One CSV spread"
+            },
+            "variantOf": "p-<id>",
+            "plan": {
+              "engine": "airl",
+              "makespan": 120,
+              "workingDays": 120,
+              "start": "2027-01-04",
+              "finish": "2027-05-03"
+            },
+            "deltaDays": 1,
+            "keyDates": [
+              {
+                "key": "Platform A ready for duty",
+                "activity": "RFDA",
+                "contract": "2027-03-30",
+                "completion": "2027-03-25",
+                "floatDays": 5,
+                "ld": 0
+              },
+              {
+                "key": "Platform B ready for duty",
+                "activity": "RFDB",
+                "contract": "2027-04-14",
+                "completion": "2027-04-14",
+                "floatDays": 0,
+                "ld": 0
+              },
+              {
+                "key": "Platform C ready for duty",
+                "activity": "RFDC",
+                "contract": "2027-05-06",
+                "completion": "2027-05-04",
+                "floatDays": 2,
+                "ld": 0
+              }
+            ],
+            "ldExposure": 0,
+            "spreadCost": 18040000,
+            "totalCost": 18040000
+          },
+          {
+            "n": 11,
+            "name": "Scenario 6",
+            "project": "p-<id>",
+            "options": {
+              "HLV window": "HLV 10 d early",
+              "Hook-up spread": "Two spreads"
+            },
+            "variantOf": null,
+            "plan": {
+              "engine": "airl",
+              "makespan": 101,
+              "workingDays": 101,
+              "start": "2027-01-04",
+              "finish": "2027-04-14"
+            },
+            "deltaDays": -18,
+            "keyDates": [
+              {
+                "key": "Platform A ready for duty",
+                "activity": "RFDA",
+                "contract": "2027-03-30",
+                "completion": "2027-03-16",
+                "floatDays": 14,
+                "ld": 0
+              },
+              {
+                "key": "Platform B ready for duty",
+                "activity": "RFDB",
+                "contract": "2027-04-14",
+                "completion": "2027-03-31",
+                "floatDays": 14,
+                "ld": 0
+              },
+              {
+                "key": "Platform C ready for duty",
+                "activity": "RFDC",
+                "contract": "2027-05-06",
+                "completion": "2027-04-15",
+                "floatDays": 21,
+                "ld": 0
+              }
+            ],
+            "ldExposure": 0,
+            "spreadCost": 13870000,
+            "totalCost": 13870000
+          },
+          {
+            "n": 12,
+            "name": "Scenario 6 WOW",
+            "project": "p-<id>",
+            "options": {
+              "HLV window": "HLV 10 d early",
+              "Hook-up spread": "Two spreads"
+            },
+            "variantOf": "p-<id>",
+            "plan": {
+              "engine": "airl",
+              "makespan": 102,
+              "workingDays": 102,
+              "start": "2027-01-04",
+              "finish": "2027-04-15"
+            },
+            "deltaDays": -17,
+            "keyDates": [
+              {
+                "key": "Platform A ready for duty",
+                "activity": "RFDA",
+                "contract": "2027-03-30",
+                "completion": "2027-03-17",
+                "floatDays": 13,
+                "ld": 0
+              },
+              {
+                "key": "Platform B ready for duty",
+                "activity": "RFDB",
+                "contract": "2027-04-14",
+                "completion": "2027-04-01",
+                "floatDays": 13,
+                "ld": 0
+              },
+              {
+                "key": "Platform C ready for duty",
+                "activity": "RFDC",
+                "contract": "2027-05-06",
+                "completion": "2027-04-16",
+                "floatDays": 20,
+                "ld": 0
+              }
+            ],
+            "ldExposure": 0,
+            "spreadCost": 16600000,
+            "totalCost": 16600000
+          }
+        ]
+      }
+    },
+    {
+      "tool": "solv.scenario.rank",
+      "input": {
+        "set": "s-<id>",
+        "ldRate": 150000
+      },
+      "output": {
+        "ranking": [
+          {
+            "rank": 1,
+            "name": "Scenario 2",
+            "makespan": 101,
+            "deltaDays": -18,
+            "totalCost": 13870000,
+            "costDelta": -1440000,
+            "score": 0,
+            "best": true
+          },
+          {
+            "rank": 2,
+            "name": "Scenario 6",
+            "makespan": 101,
+            "deltaDays": -18,
+            "totalCost": 13870000,
+            "costDelta": -1440000,
+            "score": 0,
+            "best": false
+          },
+          {
+            "rank": 3,
+            "name": "Scenario 4",
+            "makespan": 104,
+            "deltaDays": -15,
+            "totalCost": 13870000,
+            "costDelta": -1440000,
+            "score": 0.097,
+            "best": false
+          },
+          {
+            "rank": 4,
+            "name": "Scenario 2 WOW",
+            "makespan": 102,
+            "deltaDays": -17,
+            "totalCost": 16600000,
+            "costDelta": 1290000,
+            "score": 0.353,
+            "best": false
+          },
+          {
+            "rank": 5,
+            "name": "Scenario 6 WOW",
+            "makespan": 102,
+            "deltaDays": -17,
+            "totalCost": 16600000,
+            "costDelta": 1290000,
+            "score": 0.353,
+            "best": false
+          },
+          {
+            "rank": 6,
+            "name": "Scenario 4 WOW",
+            "makespan": 108,
+            "deltaDays": -11,
+            "totalCost": 16600000,
+            "costDelta": 1290000,
+            "score": 0.546,
+            "best": false
+          },
+          {
+            "rank": 7,
+            "name": "Scenario 1",
+            "makespan": 119,
+            "deltaDays": 0,
+            "totalCost": 15310000,
+            "costDelta": null,
+            "score": 0.75,
+            "best": false
+          },
+          {
+            "rank": 8,
+            "name": "Scenario 5",
+            "makespan": 119,
+            "deltaDays": 0,
+            "totalCost": 15310000,
+            "costDelta": 0,
+            "score": 0.75,
+            "best": false
+          },
+          {
+            "rank": 9,
+            "name": "Scenario 1 WOW",
+            "makespan": 120,
+            "deltaDays": 1,
+            "totalCost": 18040000,
+            "costDelta": 2730000,
+            "score": 1.102,
+            "best": false
+          },
+          {
+            "rank": 10,
+            "name": "Scenario 5 WOW",
+            "makespan": 120,
+            "deltaDays": 1,
+            "totalCost": 18040000,
+            "costDelta": 2730000,
+            "score": 1.102,
+            "best": false
+          },
+          {
+            "rank": 11,
+            "name": "Scenario 3",
+            "makespan": 128,
+            "deltaDays": 9,
+            "totalCost": 17860000,
+            "costDelta": 2550000,
+            "score": 1.339,
+            "best": false
+          },
+          {
+            "rank": 12,
+            "name": "Scenario 3 WOW",
+            "makespan": 132,
+            "deltaDays": 13,
+            "totalCost": 22390000,
+            "costDelta": 7080000,
+            "score": 2,
+            "best": false
+          }
+        ]
+      }
+    }
+  ]
+}

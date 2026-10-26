@@ -1,0 +1,65 @@
+# Handoff: solv bridge (MCP servers + CLI)
+
+Roadmap: [../roadmap/solv-bridge.md](../roadmap/solv-bridge.md). Peer standard: yraverageMilestone `docs/architecture/app-bridge.md`
+(one core registry, thin CLI / stdio / HTTP adapters, `solv.<noun>.<verb>`, error codes, read-only default, audit line, manifest hashes).
+
+## Status (2026-10-26)
+
+| Step | State | Evidence |
+|---|---|---|
+| BRG-1 core, validator, manifest, audit | done | `test:bridge` core block |
+| BRG-2 project tools | done | XER / MSPDI / xlsx / JSON round trips |
+| BRG-3 schedule tools | done | j30 optimum 43 replayed; offshore CPM 109 / AIRL 119 |
+| BRG-4 change sets | done | preview leaves the source unchanged |
+| BRG-5 scenarios + Excel scenario book | done | 2 x 3 = 9 scenarios; 24-scenario study book read back sheet by sheet |
+| BRG-6 MCP stdio, prompts, resources | done | stdio spawn round trip, 4 protocol versions |
+| BRG-7 Streamable HTTP | done | 401 / 403 / 405 / 413 / 429, quota, tenants, inline export |
+| BRG-8 CLI `solv` | done | CLI = MCP = core on 16 golden calls |
+| BRG-9 cross-app with yra | done | `YRA_MCP_CMD` replay: hashes match peer manifest 1.4.0, chart.create + render |
+| BRG-10 CI and docs | done | `npm run test:bridge` in test.yml, suites.md |
+
+`node app/scripts/test-bridge.mjs`: 79 passed (84 with `YRA_MCP_CMD`).
+
+## Install
+
+Claude Code (stdio, read-only):
+
+```bash
+claude mcp add solvarium -- node E:/devSchedule/Solvarium/server/bridge/stdio.mjs
+```
+
+Claude Desktop `claude_desktop_config.json`:
+
+```json
+{ "mcpServers": { "solvarium": { "command": "node", "args": ["E:/devSchedule/Solvarium/server/bridge/stdio.mjs"], "env": { "SOLV_BRIDGE_WRITE": "0" } } } }
+```
+
+HTTP (remote callers, per-key tenant workspace, inline outputs only):
+
+```bash
+./solv key add my-agent --plan free
+./solv serve --port 55190
+claude mcp add --transport http solvarium http://127.0.0.1:55190/mcp --header "Authorization: Bearer solv_..."
+```
+
+CLI: `./solv tools`, `./solv help scenario study`, `./solv project import --dataset offshore`,
+`./solv scenario study --project p-... --json @factors.json --out book.xlsx`. Windows: `solv.cmd`.
+
+Env: `SOLV_BRIDGE_DIR` (workspace, default `.solv-bridge/`), `SOLV_BRIDGE_WRITE=1`, `SOLV_BRIDGE_LOG`, `SOLV_FREE_QUOTA`,
+`SOLV_RATE_LIMIT`, `SOLV_HTTP_MAX_BODY`, `SOLV_ALLOWED_ORIGINS`, `SOLV_HTTP_PUBLIC=1`, `SOLV_KEYS_FILE`.
+
+## Changing a tool
+
+Bump its `since` (and `BRIDGE_VERSION` when the change breaks callers), then `node server/bridge/solv.mjs manifest --write` and
+`contract --write`. `test:bridge` fails on drift. Tell the yra session: it hashes the tools it calls.
+
+## Open
+
+- `server/bridge/extensions.mjs` + `app/scripts/test-bridge-ext.mjs` (solv.ext.*, solv.book.*, solv.store.*) come from another session
+  (ext-xlg-build); not wired into `index.mjs` and not part of this commit.
+- Demo quirk: in the synthetic campaign "Two spreads" lowers the spread cost (cost = duration x day rate). Fine for a demo.
+- A template book needs a Gantt workbook whose date header covers every scenario; otherwise the book falls back to a fresh workbook with a warning.
+
+## Next
+
+Owner: decide hosted plans and pricing before `SOLV_HTTP_PUBLIC=1` on a VPS (TLS in front).

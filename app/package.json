@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "test:coord": "node scripts/test-coord.mjs",
+    "test:bridge": "node scripts/test-bridge.mjs",
+    "solv": "node ../server/bridge/solv.mjs",
     "dev": "vite",
     "build": "vite build",
     "build:single": "node scripts/build-single-dist.mjs",

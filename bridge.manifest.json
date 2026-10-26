@@ -1,0 +1,141 @@
+{
+  "app": "solvarium",
+  "bridgeVersion": "1.0.0",
+  "tools": [
+    {
+      "name": "solv.changeset.preview",
+      "since": "1.0.0",
+      "hash": "220ae641d4054572e983fcb615becc0f5d3292e2bc0e61acd74950e237c86cd3"
+    },
+    {
+      "name": "solv.changeset.validate",
+      "since": "1.0.0",
+      "hash": "1e8cc6ce5b6e0a1c405c9295a69a8a244df6436c27874f70b484504dc455b1d9"
+    },
+    {
+      "name": "solv.chart.items",
+      "since": "1.0.0",
+      "hash": "faa74faf50d0159606d8e71cea15f258201d83dfaefadd4df0084075f9c9d616"
+    },
+    {
+      "name": "solv.datasets.list",
+      "since": "1.0.0",
+      "hash": "4a5161c020d7485266a39646f3247b1c0a3c5922fd73379518e5d61e58224609"
+    },
+    {
+      "name": "solv.inbox.list",
+      "since": "1.0.0",
+      "hash": "7184a6da596b73c02df3f9684fbcc2da2c1134fa030c4a726bfb8f5822b69322"
+    },
+    {
+      "name": "solv.project.call",
+      "since": "1.0.0",
+      "hash": "b6482c9cda4c07ce9e90b8708d4329cd7904c2e9fcb3fc92f4e1b7fd89693f12"
+    },
+    {
+      "name": "solv.project.drop",
+      "since": "1.0.0",
+      "hash": "99d35b190e21ce85732325d0195ba5e3b1e6132fda54e96829e1928fbbb85596"
+    },
+    {
+      "name": "solv.project.export",
+      "since": "1.0.0",
+      "hash": "27f4509596b9a77a6f27981f2503cc7839d60d9c88e878cabacd052f06386d29"
+    },
+    {
+      "name": "solv.project.get",
+      "since": "1.0.0",
+      "hash": "2cdd457b551a3e30b5a1085dd2395e7d9cbb9f0b3630f99af757a8d368800b4a"
+    },
+    {
+      "name": "solv.project.import",
+      "since": "1.0.0",
+      "hash": "158c3f96cd4aa11b8f1e25a7730dfc402ad1b7801d9d14401ad623b2c6016dfd"
+    },
+    {
+      "name": "solv.project.list",
+      "since": "1.0.0",
+      "hash": "abd5d5a42b37c6311dfbf1d95dc96d5cd9217c8dcc739d4fb3b17b39afbeb70a"
+    },
+    {
+      "name": "solv.project.methods",
+      "since": "1.0.0",
+      "hash": "aac623234df8ce249f101845f353ad5dfb5b4606f4a095e186c5dcce27e11b34"
+    },
+    {
+      "name": "solv.risk.montecarlo",
+      "since": "1.0.0",
+      "hash": "47233ef43cfe1c07f2a7eb03daa458447fe9b50e6d4a84bb2c079f552def3386"
+    },
+    {
+      "name": "solv.scenario.book",
+      "since": "1.0.0",
+      "hash": "d38dbddb81d1ded807beaffb77209d6ddbc42b9d43b973523edf6151983bf600"
+    },
+    {
+      "name": "solv.scenario.generate",
+      "since": "1.0.0",
+      "hash": "c0c4606d3a22b97a6c86fba9d067051a635bd4f525dbe1a31e5a1209cdf22214"
+    },
+    {
+      "name": "solv.scenario.list",
+      "since": "1.0.0",
+      "hash": "2fbd98dc75a4ef0e984ac9d19f7c42b75c5f357d2caf0b48992cca7441888999"
+    },
+    {
+      "name": "solv.scenario.rank",
+      "since": "1.0.0",
+      "hash": "3543cbe734561f7c6294a879ef339a779593fed20fc76e25e01c831cccbabccc"
+    },
+    {
+      "name": "solv.scenario.run",
+      "since": "1.0.0",
+      "hash": "3e23090f2fc21fdb9f767e44f40c5e3d55f7a6eddbd8e03b2ac9a06839c5b32e"
+    },
+    {
+      "name": "solv.scenario.study",
+      "since": "1.0.0",
+      "hash": "b7e0ec677e0b079ebcd74e501159bd9fe8765bb31d43384c75f24bae3f23bda0"
+    },
+    {
+      "name": "solv.schedule.compare",
+      "since": "1.0.0",
+      "hash": "619b40fd30312407a26b191c3adfc5c3d1d4f5c5cc9c0556d4bfe70a31e673c2"
+    },
+    {
+      "name": "solv.schedule.cpm",
+      "since": "1.0.0",
+      "hash": "f089d152c4205e0164b3792383375ad6c384c0727fd7e1aa1f965abf60ce1544"
+    },
+    {
+      "name": "solv.schedule.drag",
+      "since": "1.0.0",
+      "hash": "a25932570950da81bfe439a2f185a8da856970c0ad9ecceb0abc9e4593959925"
+    },
+    {
+      "name": "solv.schedule.health",
+      "since": "1.0.0",
+      "hash": "8eb687fbc430df94e8b53bf04f2ebe5bda7ba7f20f49744e1ae4fd6efb9d01f4"
+    },
+    {
+      "name": "solv.schedule.level",
+      "since": "1.0.0",
+      "hash": "f76599a168515d75495c639cd1ff2f72635883b614ffbf2e3645457220703e1e"
+    },
+    {
+      "name": "solv.schedule.optimize",
+      "since": "1.0.0",
+      "hash": "84c59ba263e1cc52f4b97cfdabf12e5cade5706b8d0db4c741dbd8b9e69c4daf"
+    },
+    {
+      "name": "solv.server.info",
+      "since": "1.0.0",
+      "hash": "c342fe4057ebc1af148ccab90963f547735e910c599b62606723528746f76fab"
+    },
+    {
+      "name": "solv.templates.list",
+      "since": "1.0.0",
+      "hash": "7884fd3312792b1eb66342d1b78527b153a27852d21e8faf74c662615e425e4d"
+    }
+  ]
+}
