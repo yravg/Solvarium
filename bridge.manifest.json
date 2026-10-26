@@ -1,7 +1,17 @@
 {
   "app": "solvarium",
-  "bridgeVersion": "1.0.0",
+  "bridgeVersion": "1.1.0",
   "tools": [
+    {
+      "name": "solv.book.compare",
+      "since": "1.1.0",
+      "hash": "14ee101684caf569eef1f8515b62c8d164ed33b9853ffd6e73afa7b1da4b4059"
+    },
+    {
+      "name": "solv.book.inspect",
+      "since": "1.1.0",
+      "hash": "7a3cd3a821692e56fb9d0dcd8671bd5fe6c229fb0f1727f62e8c27ea2f97f678"
+    },
     {
       "name": "solv.changeset.preview",
       "since": "1.0.0",
@@ -21,6 +31,21 @@
       "name": "solv.datasets.list",
       "since": "1.0.0",
       "hash": "4a5161c020d7485266a39646f3247b1c0a3c5922fd73379518e5d61e58224609"
+    },
+    {
+      "name": "solv.ext.check",
+      "since": "1.1.0",
+      "hash": "030a67868460240dcb241b6870b9451beeb9b8ef780e35e647d3031213e7d82b"
+    },
+    {
+      "name": "solv.ext.new",
+      "since": "1.1.0",
+      "hash": "1b284bb94c5d7fb23d84d5bd719813fd163be800d100f54fee353384434380f7"
+    },
+    {
+      "name": "solv.ext.test",
+      "since": "1.1.0",
+      "hash": "701ef6b5e8da4c4befaa9f1af2199150072d8b35c91527369c06625eb1cc46e2"
     },
     {
       "name": "solv.inbox.list",
@@ -131,6 +156,16 @@
       "name": "solv.server.info",
       "since": "1.0.0",
       "hash": "c342fe4057ebc1af148ccab90963f547735e910c599b62606723528746f76fab"
+    },
+    {
+      "name": "solv.store.get",
+      "since": "1.1.0",
+      "hash": "a448cc593326f517ebadb0e0794cc720c280184e8e88a835fdfe8034c7bb1f43"
+    },
+    {
+      "name": "solv.store.search",
+      "since": "1.1.0",
+      "hash": "5b3a01597318494e3cd3971e5b181bf588b8818d54e13951f402e16c26beb6ce"
     },
     {
       "name": "solv.templates.list",
