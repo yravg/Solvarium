@@ -11,7 +11,7 @@ import { mkdirSync, appendFileSync, readFileSync, writeFileSync, existsSync, rea
 import { join, resolve, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const APP = 'solvarium', BRIDGE_VERSION = '1.0.0';
+export const APP = 'solvarium', BRIDGE_VERSION = '1.1.0';
 export const ERROR_CODES = ['invalid_input', 'forbidden', 'not_found', 'unknown_tool', 'unavailable', 'quota_exceeded'];
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 

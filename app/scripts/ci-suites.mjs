@@ -135,6 +135,7 @@ export const FAST = [
   'test:server-ext', // PLG-040 org extension store: versions, deploy, rollback, fork licence, update notices, retention, stranger 404
   'test:plg-public-store', // PLG-060 public store: author profile, submission checks, admin review queue, verified authors, org install, ratings, updates
   'test:plg-store-public', // PLG-060 / PLG-063 screens: storePublic.js clients on the real server, public source in the Store model
+  'test:ext-bridge', // solv.ext.* / solv.store.* / solv.book.* bridge tools (server/bridge/extensions.mjs) on the real server
   'test:plg-connectors', // PLG-063 connectors: owner-held sealed secrets, server runs on routine.cadence in the sandbox, connector is the only network, audit per call, kill list
   'test:com-challenge', // COM-010 solver challenge F178: rules in the engine-rule host, orders replayed through plain airl, 400 / 422 refusals, reproducible board
   'test:plg-wasm-rule', // PLG-062 WebAssembly priority.rule: the Rust rule equals its JS twin on j30, imports refused, fuel metering, worker, scan
