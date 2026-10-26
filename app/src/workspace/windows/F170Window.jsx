@@ -8,7 +8,7 @@ import React from 'react';
 import * as D from '../../plugins/devtools.js';
 import { stubApp } from '../../plugins/testKit.js';
 import { allows } from '../../plugins/policy.js';
-import { loadPolicy, devicePolicy, onPolicy } from '../../plugins/orgStore.js';
+import { loadPolicy, devicePolicy, onPolicy, orgStore } from '../../plugins/orgStore.js';
 import { sharedRegistry } from '../../plugins/extBoot.js';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/plgdev.js';
@@ -42,13 +42,21 @@ export default function F170Window({ api, props }) {
   const push = React.useCallback((e) => setLog(l => [...l, { at: Date.now(), ...e }].slice(-300)), []);
 
   // the sandbox: a clone of the open version (PRD 10.3 default), on the stub app the test kit uses; Reset = a fresh clone
-  const cloneOpen = React.useCallback(() => {
-    const a = stubApp(structuredClone(api.project()), api.engine());
+  // PRD 6.9: the sandbox source is the open version or a demo; 'live' points only the preview at the open version (Try it and the kit stay here)
+  const [source, setSource] = React.useState('open');
+  const cloneOpen = React.useCallback((src = 'open') => {
+    const a = stubApp(D.sandboxProject(src === 'live' ? 'open' : src, { project: api.project(), E: api.engine() }), api.engine());
     a.state.startDate = (api.app.state && api.app.state.startDate) || a.state.startDate; a.state.role = api.role();
     return a;
   }, [api]);
   const [sandbox, setSandbox] = React.useState(cloneOpen);
-  const resetSandbox = () => { setSandbox(cloneOpen()); setGen(g => g + 1); push({ kind: 'info', text: t('sandbox_reset_done') }); };
+  const resetSandbox = (src = source) => { setSandbox(cloneOpen(src)); setGen(g => g + 1); push({ kind: 'info', text: t('sandbox_reset_done') }); };
+  const pickSource = (src) => {
+    if (src === 'live' && !window.confirm(t('live_q'))) return;
+    setSource(src); resetSandbox(src); push({ kind: 'info', text: t('source_set', { source: t('src_' + src) }) });
+  };
+  const [company, setCompany] = React.useState([]);
+  React.useEffect(() => { orgStore().list().then(r => setCompany(r.status === 200 && r.body ? r.body.packages || [] : [])).catch(() => setCompany([])); }, []);
 
   React.useEffect(() => { sharedRegistry().list().then(setInstalled).catch(() => setInstalled([])); }, []);
   const choose = (k) => { const c = D.getCopy(st, k); setKey(k); setCopy(c); setSaved(c); const f = c ? Object.keys(c.files)[0] : ''; setOpen(f ? [f] : []); setFile(f); setSel(null); setGen(g => g + 1); };
@@ -61,6 +69,7 @@ export default function F170Window({ api, props }) {
     setSaved(s); setCopy(s); setCopies(D.listCopies(st)); setGen(g => g + 1); push({ kind: 'save', text: t('saved_as', { label }) });
   };
   const adopt = (next, label) => { setCopy(next); save(label, next); };
+  const customize = (k) => { if (D.getCopy(st, k)) { choose(k); return; } setForm({ from: k }); };
   const create = () => {
     try {
       const c = form.from ? D.fromRecord(installed.find(r => r.key === form.from)) : D.newExtension({ key: form.key.trim(), name: form.name.trim() || form.key.trim(), author: form.author || '' });
@@ -90,8 +99,9 @@ export default function F170Window({ api, props }) {
         <Btn disabled={!copy} onClick={() => ai('all')} testid="f170-ai-all" title={t('ai_all_tip')}>{t('ai_all')}</Btn>
       </div>
       <div className="c11-sec callout warn" role="status" data-testid="f170-sandbox" style={{ background: 'color-mix(in srgb, var(--warn) 16%, var(--panel))', borderColor: 'color-mix(in srgb, var(--warn) 50%, var(--line))', margin: '6px 10px' }}>
-        <span className="c11-cb">{t('sandbox_banner', { project: (api.project() && api.project().name) || t('this_project') })}</span>{' '}
-        <Btn onClick={resetSandbox} testid="f170-reset">{t('sandbox_reset')}</Btn>
+        <span className="c11-cb">{source === 'live' ? <b style={{ color: 'var(--bad, #B4451F)' }} data-testid="f170-live">{t('live_banner')}</b> : t('sandbox_banner', { project: source === 'open' ? (api.project() && api.project().name) || t('this_project') : t('src_' + source) })}</span>{' '}
+        <select value={source} onChange={e => pickSource(e.target.value)} aria-label={t('source')} data-testid="f170-source">{D.SANDBOX_SOURCES.map(s => <option key={s} value={s}>{t('src_' + s)}</option>)}</select>{' '}
+        <Btn onClick={() => resetSandbox()} testid="f170-reset">{t('sandbox_reset')}</Btn>
       </div>
       {readOnly ? <Callout kind="lock" testid="f170-versions-only">{t('versions_only')}</Callout> : null}
       <div className="c11-body" style={{ display: 'grid', gridTemplateColumns: '210px minmax(0, 1fr) minmax(280px, 40%)', gap: 10, alignItems: 'start' }}>
@@ -117,7 +127,7 @@ export default function F170Window({ api, props }) {
               <Row><Btn kind="primary" onClick={create} testid="f170-form-ok">{t('create')}</Btn><Btn onClick={() => setForm(null)} testid="f170-form-cancel">{t('cancel')}</Btn></Row>
             </div>) : null}
           {copy ? (<>
-            <div style={{ margin: '6px 0' }}><b>{copy.manifest.name}</b> <Chip>{t('development')}</Chip><div className="c11-note">{copy.manifest.key} · {copy.manifest.version}{copy.base ? ' · ' + t('from_version', { version: copy.base }) : ''}</div></div>
+            <div style={{ margin: '6px 0' }}><b>{copy.manifest.name}</b> {D.badgesOf(copy, { installed, company }).map(b => <Chip key={b.kind} kind={b.kind === 'upstream' ? 'warn' : b.kind === 'deployed' ? 'ok' : undefined} testid={'f170-badge-' + b.kind}>{t('badge_' + b.kind, { version: b.version })}</Chip>)}<div className="c11-note">{copy.manifest.key} · {copy.manifest.version}{copy.base ? ' · ' + t('from_version', { version: copy.base }) : ''}</div></div>
             {tree.map(g => (
               <div key={g.group} data-testid={'f170-group-' + g.group}>
                 <div className="c11-note" style={{ textTransform: 'uppercase', marginTop: 6 }}>{t('group_' + g.group)} ({g.items.length})</div>
@@ -130,6 +140,11 @@ export default function F170Window({ api, props }) {
             <ul className="c11-list" data-testid="f170-files">{files.map(p => <li key={p}><button type="button" className="c11-chip" onClick={() => openFile(p)} data-testid={'f170-file-' + p}>{p}</button></li>)}</ul>
             <Btn kind="danger" disabled={readOnly} onClick={remove} testid="f170-remove">{t('remove')}</Btn>
           </>) : <Callout testid="f170-empty">{t('empty')}</Callout>}
+          {installed.length ? <div data-testid="f170-installed">
+            <div className="c11-note" style={{ textTransform: 'uppercase', marginTop: 8 }}>{t('installed_group')} ({installed.length})</div>
+            <ul className="c11-list">{installed.map(r => <li key={r.key} style={{ opacity: 0.6 }} data-testid={'f170-inst-' + r.key}>{r.manifest.name} <span className="c11-note">{r.version}</span>{' '}
+              <Btn disabled={readOnly} onClick={() => customize(r.key)} testid={'f170-customize-' + r.key}>{D.getCopy(st, r.key) ? t('open_copy') : t('customize')}</Btn></li>)}</ul>
+          </div> : null}
         </nav>
         <section aria-label={t('editor')} style={{ minWidth: 0 }}>
           {copy && file ? (<>
@@ -144,7 +159,7 @@ export default function F170Window({ api, props }) {
             <Row><Btn kind="primary" disabled={!dirty || readOnly} onClick={() => save()} testid="f170-save" title={t('save_tip')}>{t('save')}</Btn>{dirty ? <span className="c11-note" data-testid="f170-dirty">{t('unsaved')}</span> : <span className="c11-note" data-testid="f170-clean">{t('all_saved')}</span>}</Row>
           </>) : <Callout testid="f170-nofile">{copy ? t('pick_file') : t('empty')}</Callout>}
         </section>
-        <F170Panes api={api} t={t} copy={copy} saved={saved} sel={sel} sandbox={sandbox} gen={gen} log={log} push={push} readOnly={readOnly} adopt={adopt} st={st} />
+        <F170Panes api={api} t={t} copy={copy} saved={saved} sel={sel} sandbox={sandbox} previewApp={source === 'live' ? api.app : sandbox} gen={gen} log={log} push={push} readOnly={readOnly} adopt={adopt} st={st} />
       </div>
     </div>
   );
