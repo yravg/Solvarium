@@ -31,7 +31,7 @@ const run = (cmd, args, o = {}) => spawnSync(cmd, args, { encoding: 'utf8', time
 
 // ---------------------------------------------------------------- 1. static
 console.log('static');
-const FILES = ['Dockerfile', 'docker-compose.yml', 'docker-compose.tls.yml', 'docker-compose.library.yml', 'docker-compose.postgres.yml', 'caddy/Caddyfile.on', 'caddy/Caddyfile.off',
+const FILES = ['Dockerfile', 'docker-compose.yml', 'docker-compose.tls.yml', 'docker-compose.library.yml', 'docker-compose.postgres.yml', 'docker-compose.accounts.yml', 'caddy/Caddyfile.on', 'caddy/Caddyfile.off', 'caddy/Caddyfile.accounts',
   'serve.mjs', 'deploy.sh', 'bootstrap.sh', 'set-auth.sh', 'ssh-gate.sh', 'local.sh', '.env.example', 'local.env'];
 for (const f of FILES) ok(existsSync(D(f)), 'deploy/' + f + ' exists');
 for (const f of ['.dockerignore', '.github/workflows/deploy.yml', 'start-preview.bat', 'docs/ops/DEPLOY.md']) ok(existsSync(path.join(REPO, f)), f + ' exists');
@@ -148,6 +148,22 @@ if (!composeY) { note('no python3 yaml here: compose checked as text only'); ski
   lacks(off.replace(/^#.*$/gm, ''), /basic_auth/, 'Caddyfile.off: no auth block');
   has(off, /reverse_proxy app:33033/, 'Caddyfile.off: proxies to the app');
   has(off, /127\.0\.0\.1/, 'Caddyfile.off explains it is for 127.0.0.1');
+}
+{ // login-page step 3: AUTH_MODE=accounts, the app's own accounts instead of the basic-auth popup
+  const acc = read(D('caddy/Caddyfile.accounts')).replace(/^\s*#.*$/gm, ''), ac = read(D('docker-compose.accounts.yml')), df = read(D('Dockerfile')), ds = read(D('deploy.sh'));
+  lacks(acc, /basic_auth/, 'Caddyfile.accounts: no basic auth');
+  ok(acc.indexOf('request_header -X-Solv-Admin') > -1 && acc.indexOf('request_header -X-Solv-Admin') < acc.indexOf('handle'), 'Caddyfile.accounts: a visitor cannot send its own X-Solv-Admin');
+  ok((acc.match(/forward_auth api:33034 \{\s*uri \/api\/auth\/gate\s*copy_headers X-Solv-Admin/g) || []).length === 2, 'Caddyfile.accounts: app pages and app APIs both ask /api/auth/gate');
+  has(acc, /handle_response @signedOut \{\s*redir \/login 302/, 'Caddyfile.accounts: a signed-out page visit goes to /login');
+  const open = (/@open path ([^\n]+)/.exec(acc) || [])[1] || '';
+  ok(open.split(/\s+/).sort().join(' ') === '/assets/* /favicon.svg /fonts/* /healthz /login /login/', 'Caddyfile.accounts: only the login page and its static files are open: ' + open);
+  has(acc, /@api path_regexp \^\/api\/\(auth\|/, 'Caddyfile.accounts: account API routes go to the api container');
+  has(ac, /target: api/, 'docker-compose.accounts.yml builds the api target');
+  lacks(ac, /^\s*ports:/m, 'docker-compose.accounts.yml: the api publishes no port');
+  has(ac, /read_only: true[\s\S]*cap_drop:\s*- ALL/, 'docker-compose.accounts.yml: api read-only, all capabilities dropped');
+  ok(/AS api\n/.test(df) && df.indexOf('AS api') < df.indexOf('AS run'), 'Dockerfile: api stage before run (a plain build still gives the web app)');
+  has(df, /npm ci --omit=dev/, 'Dockerfile: api has production dependencies only');
+  has(ds, /!= accounts \] \|\| COMPOSE_FILES\+=\(-f "\$d\/docker-compose\.accounts\.yml"\)/, 'deploy.sh layers docker-compose.accounts.yml for AUTH_MODE=accounts');
 }
 {
   const df = read(D('Dockerfile'));

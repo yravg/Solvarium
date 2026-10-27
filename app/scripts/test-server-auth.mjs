@@ -54,6 +54,14 @@ try {
   ok((await call('POST', '/api/auth/signin', { token: linkFrom('ana@example.com', 'signin') })).status === 401, 'a sign-in link works only once');
   ok((await call('GET', '/api/auth/me', null, a.session)).body.user.name === 'Ana', '/me returns the signed-in user');
   ok((await call('GET', '/api/auth/me')).status === 401, '/me without a session is refused');
+  // login-page step 3: the front door (Caddyfile.accounts forward_auth) asks /gate; x-solv-admin follows SCHEDMATE_ADMIN_EMAILS
+  const gate = (url, session) => fetch(url + '/api/auth/gate', { headers: session ? { authorization: 'Bearer ' + session } : {} });
+  const g0 = await gate(base), g1 = await gate(base, a.session);
+  ok(g0.status === 401 && g1.status === 200 && g1.headers.get('x-solv-admin') === '0', '/gate: 401 without a session, 200 with one, not an admin by default');
+  const adm = createServer(createApp({ db, mailer, admins: [' ANA@example.com '] }));
+  await new Promise(r => adm.listen(0, '127.0.0.1', r));
+  try { ok((await gate(`http://127.0.0.1:${adm.address().port}`, a.session)).headers.get('x-solv-admin') === '1', '/gate: x-solv-admin 1 for an e-mail in SCHEDMATE_ADMIN_EMAILS (case and spaces ignored)'); }
+  finally { adm.close(); }
 
   console.log('organisations, invites, roles');
   const org = (await call('POST', '/api/orgs', { name: 'Riverside Builders' }, a.session)).body;

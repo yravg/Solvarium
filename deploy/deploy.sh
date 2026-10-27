@@ -101,6 +101,7 @@ prepare_compose() {
   [ -z "$(envget DOMAIN)" ] || COMPOSE_FILES+=(-f "$d/docker-compose.tls.yml")
   [ -z "$(envget LIBRARY_DIR)" ] || COMPOSE_FILES+=(-f "$d/docker-compose.library.yml")
   [ -z "$(envget POSTGRES_PASSWORD)" ] || COMPOSE_FILES+=(-f "$d/docker-compose.postgres.yml")
+  [ "$(envget AUTH_MODE)" != accounts ] || COMPOSE_FILES+=(-f "$d/docker-compose.accounts.yml")
   export INSTANCE
 }
 check_settings() {
@@ -119,7 +120,11 @@ check_settings() {
       fi
       warn "AUTH_MODE=off: no password in front of this instance"
       ;;
-    *) die "AUTH_MODE must be on or off, got '$mode'" ;;
+    accounts)
+      [ -n "$(envget SCHEDMATE_ADMIN_EMAILS)" ] || warn "AUTH_MODE=accounts without SCHEDMATE_ADMIN_EMAILS: nobody can change the model setup from the browser"
+      [ -n "$(envget MAIL_PROVIDER)" ] || warn "AUTH_MODE=accounts without MAIL_PROVIDER: sign-in links by e-mail fail; password sign-in works"
+      ;;
+    *) die "AUTH_MODE must be on, off or accounts, got '$mode'" ;;
   esac
   if [ -n "$dom" ]; then
     [ "$(envget HTTP_PORT)" = 80 ] && [ "$(envget HTTPS_PORT)" = 443 ] || warn "DOMAIN needs HTTP_PORT=80 and HTTPS_PORT=443 for the certificate; the certificate will not be issued otherwise"
@@ -197,7 +202,7 @@ front_door_check() { # the proxy answers: 401 (password asked), 200 or a redirec
   local port code dom; port=$(envget HTTP_PORT); port=${port:-80}; dom=$(envget DOMAIN)
   local -a hdr=(); [ -z "$dom" ] || hdr=(-H "Host: $dom")
   code=$(curl -s -o /dev/null -m 10 -w '%{http_code}' "${hdr[@]}" "http://127.0.0.1:$port/" 2>/dev/null || true)
-  case $code in 200|401|301|308) info "front door answers HTTP $code on port $port";; *) warn "front door answered '$code' on port $port; check:  $CMD_DIR/deploy.sh $INSTANCE --logs caddy";; esac
+  case $code in 200|302|401|301|308) info "front door answers HTTP $code on port $port";; *) warn "front door answered '$code' on port $port; check:  $CMD_DIR/deploy.sh $INSTANCE --logs caddy";; esac
 }
 summary() { # short full
   local ver; ver=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$REPO/app/package.json" | head -n 1)
@@ -206,7 +211,11 @@ summary() { # short full
   printf '    URL      %s\n' "$(public_url)"
   printf '    commit   %s  %s\n' "$2" "$(git -C "$REPO" log -1 --format=%s "$2" 2>/dev/null)"
   printf '    footer   shows "%s" and "%s" (bottom line of the app)\n' "$ver" "${1}"
-  [ "$(envget AUTH_MODE)" = off ] || printf '    login    user "%s" and the password you set with set-auth.sh\n' "$(envget BASIC_AUTH_USER)"
+  case $(envget AUTH_MODE) in
+    off) ;;
+    accounts) printf '    login    %s/login (the app accounts; admins: SCHEDMATE_ADMIN_EMAILS)\n' "$(public_url)" ;;
+    *) printf '    login    user "%s" and the password you set with set-auth.sh\n' "$(envget BASIC_AUTH_USER)" ;;
+  esac
   printf '    rollback %s/deploy.sh %s --rollback\n' "$CMD_DIR" "$INSTANCE"
 }
 

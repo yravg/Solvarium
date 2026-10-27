@@ -1,0 +1,53 @@
+# Added by deploy.sh when AUTH_MODE=accounts (docs/roadmap/login-page.md step 3): the app's own accounts replace the basic-auth popup.
+#   api     the accounts API (server/index.mjs), the `api` target of deploy/Dockerfile. Reachable only on the compose network:
+#           caddy routes /api/auth/*, /api/orgs/* ... to it and asks GET /api/auth/gate before every other request
+#           (deploy/caddy/Caddyfile.accounts). Database: DATABASE_URL (docker-compose.postgres.yml, or one in the env file),
+#           else SQLite in the `apidata` volume.
+#   app     SCHEDMATE_FRONT_AUTH=accounts (set by docker-compose.yml from AUTH_MODE): model-setup writes need an admin account
+#           (SCHEDMATE_ADMIN_EMAILS), read from the x-solv-admin header caddy copies from the gate answer.
+# No secret is in this file. Mail for sign-in links: MAIL_PROVIDER, MAIL_API_KEY, MAIL_FROM in the instance .env (server/mail.mjs).
+services:
+  api:
+    image: schedmate-${INSTANCE:-main}-api:${IMAGE_TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: api
+      args:
+        COMMIT: ${COMMIT:-}
+      network: ${BUILD_NETWORK:-default}
+      secrets:
+        - cacert
+    init: true
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      PORT: "33034"
+      APP_URL: ${APP_URL:-}
+      # caddy is the only client; the limiter counts the visitor's address from X-Forwarded-For, not caddy's
+      SCHEDMATE_TRUST_PROXY: "1"
+      SCHEDMATE_ADMIN_EMAILS: ${SCHEDMATE_ADMIN_EMAILS:-}
+      SCHEDMATE_OPERATORS: ${SCHEDMATE_OPERATORS:-}
+      MAIL_PROVIDER: ${MAIL_PROVIDER:-}
+      MAIL_API_KEY: ${MAIL_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      # DATABASE_URL in the env file wins; else the bundled PostgreSQL when POSTGRES_PASSWORD is set; else empty (SQLite in /data)
+      DATABASE_URL: ${DATABASE_URL:-${POSTGRES_PASSWORD:+postgres://${POSTGRES_USER:-schedmate}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-schedmate}}}
+    volumes:
+      - apidata:/data
+    expose:
+      - "33034"
+
+  caddy:
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  apidata:
