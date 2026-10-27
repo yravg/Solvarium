@@ -4,9 +4,37 @@
     {
       "name": "solv-console",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["server/bridge/solv.mjs", "console", "--port", "55191"],
+      "runtimeArgs": [
+        "server/bridge/solv.mjs",
+        "console",
+        "--port",
+        "55191"
+      ],
       "port": 55191,
       "url": "http://127.0.0.1:55191"
+    },
+    {
+      "name": "solvarium-api",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "app",
+        "run",
+        "api"
+      ],
+      "port": 33034,
+      "url": "http://127.0.0.1:33034"
+    },
+    {
+      "name": "solvarium-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "app",
+        "run",
+        "dev"
+      ],
+      "port": 33033
     }
   ]
 }

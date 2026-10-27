@@ -34,6 +34,8 @@ echo Open: http://localhost:33033
 echo Press Ctrl+C in this window to stop, or run stop.bat
 echo.
 
+rem accounts API for the login page (docs/roadmap/login-page.md); app\api.local.env picks the database
+start "Solvarium API" /min cmd /c "npm run api"
 start "" "http://localhost:33033"
 call npm run dev
 endlocal

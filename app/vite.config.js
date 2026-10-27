@@ -21,6 +21,15 @@ const dropLocalData = {
   closeBundle() { rmSync(fileURLToPath(new URL('./dist/data', import.meta.url)), { recursive: true, force: true }); },
 };
 
+// the /api prefixes server/index.mjs answers; the rest of /api (model setup, library, storage targets, web viewer, mcp) stays with the plugins above
+const API_PREFIXES = ['auth', 'orgs', 'v1', 'triggers', 'challenge', 'ops', 'ai', 'openapi', 'licence', 'webhooks', 'tenant', 'store', 'community', 'alerts'];
+const apiProxy = (target) => ({
+  ['^/api/(' + API_PREFIXES.join('|') + ')(/|$|\\?)']: {
+    target,
+    configure: (proxy) => proxy.on('error', (e, req, res) => { if (res && !res.headersSent && res.writeHead) { res.writeHead(502, { 'content-type': 'text/plain' }); res.end('accounts API not running'); } }),
+  },
+});
+
 export default defineConfig({
   plugins: [react(), dropLocalData, folderLibrary, modelSetup, storageTargets, webViewer, perfHtml(single)],
   resolve: { alias: perfAliases(single) },
@@ -32,6 +41,8 @@ export default defineConfig({
   build: { chunkSizeWarningLimit: 800, modulePreload: { polyfill: PERF.modulePreloadPolyfill }, rollupOptions: { output: perfOutput(single) } },
   // RS-WASM.2: the engine worker imports engineApi.js, whose lazy WASM import splits the worker bundle (IIFE cannot); every worker is type: 'module'
   worker: { format: 'es' },
-  server: { port: 33033 },
+  // docs/roadmap/login-page.md step 2: the accounts API (server/index.mjs, `npm run api`) behind the dev server. When it is not running the
+  // proxy answers 502 quietly, readAccount says 'none' and the app opens without sign-in as before.
+  server: { port: 33033, proxy: apiProxy(process.env.SOLV_API_URL || 'http://127.0.0.1:33034') },
   preview: { port: 33033 },
 });
