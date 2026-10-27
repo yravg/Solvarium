@@ -1,6 +1,6 @@
 # Login page at the root (handoff)
 
-Roadmap: [docs/roadmap/login-page.md](../roadmap/login-page.md). Updated 2026-10-27 (step 3).
+Roadmap: [docs/roadmap/login-page.md](../roadmap/login-page.md). Updated 2026-10-27 (step 5).
 
 | Step | State | Evidence |
 |---|---|---|
@@ -9,7 +9,7 @@ Roadmap: [docs/roadmap/login-page.md](../roadmap/login-page.md). Updated 2026-10
 | 3 Deploy: `api` service + Caddy `forward_auth` gate | done (not deployed; no Docker here, so image build and caddy validate are unrun) | `AUTH_MODE=accounts`: `deploy/docker-compose.accounts.yml` (api = Dockerfile target `api`), `deploy/caddy/Caddyfile.accounts`, `GET /api/auth/gate` (server/index.mjs, x-solv-admin from `SCHEDMATE_ADMIN_EMAILS`), serve.mjs model-setup writes need x-solv-admin=1, deploy.sh layers the file and warns on missing admins / mail; tests in test:server-auth, test:security, test:deploy |
 | 3b Invite-only sign-up | done (not deployed) | `SCHEDMATE_SIGNUP=invite` default in docker-compose.accounts.yml; server/auth.mjs refuses sign-up and new link accounts unless invited or admin; test:server-auth |
 | 4 Live switch on the VPS | open (owner) | - |
-| 5 Per-account project access (grant by project owner / admin) | open | roadmap step 5; records are per organisation today |
+| 5 Per-account project access (grant by project owner / admin) | done (not deployed) | migration `033-project-access.sql` (`project_access`: owner / grantee per project and user); `server/records.mjs` cuts hidden projects out of the project index, answers 404 on their versions / scenarios, keeps hidden rows on an index write, records the writer as owner of a new row; `GET/PUT/DELETE /api/orgs/:org/projects/:id/access[/:user]`; Share dialog on a project card in organisation storage (`app/src/projects/ProjectAccess.jsx`); test:roles (two accounts, one org: 404 and not listed, grant opens, revoke hides, demo open for both, no re-share); browser check on localhost: grant and revoke from the Share dialog |
 
 Design: Refero references, primary Paper (paper.design: parchment canvas, hairline borders, 4 px inputs, dark filled CTA),
 borrowed Operate's plotted-data panel (as an ink-green Gantt on a 24 px grid), split layout as Runway login. Strings reuse
@@ -22,7 +22,15 @@ Known limits
 - The email-link button shows even where no mail provider is set (server answers an error then).
 - `/` waits for one `/api/auth/me` call before the app renders.
 
-Open questions: mail provider on the VPS; step 5 grant model (per user only? re-share?) (both owner). Sign-up decided: invite-only for now.
+Open questions: mail provider on the VPS (owner). Step 5 grant model decided 2026-10-27: per user, no re-share, ownerless projects open to org owners + admins, grant follows the org role.
+
+Step 5 known limits
+- Other readers of the records table do not apply the grant yet: `server/mcp.mjs` (version by id), `server/publicApi.mjs` (v1 schedules), `server/scripts.mjs` (settings only), `server/operator.mjs` (operator read, audited). A member with an API token can still read a hidden project's version through MCP / v1.
+- The collab stream (`publish`) tells every member of the organisation the kind and id of a saved record, also for hidden projects (ids only, no data).
+- A grantee with the editor role can delete the owner's project from the index (the grant follows the org role).
+- Grants and revokes are not written to the audit trail.
+- "Demo" on the server = index rows of kind `demo` (or `catalog`); a tutorial clone of kind `my` is owned like any project.
+- Localhost: the Vite proxy (`API_PREFIXES` in `app/vite.config.js`) does not forward `/api/invites`, so accepting an invite through the dev server answers 404 (call the API port directly). Sign-up decided: invite-only for now.
 Known limit: the login page still shows "No account? Start trial"; under invite-only the server answers the invitation sentence.
 
 Next step: step 4 (owner, on the VPS). In `/opt/schedmate/main/.env` set `AUTH_MODE=accounts`, `SCHEDMATE_ADMIN_EMAILS=<owner e-mail>`,
