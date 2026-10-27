@@ -159,6 +159,7 @@ if (!composeY) { note('no python3 yaml here: compose checked as text only'); ski
   ok(open.split(/\s+/).sort().join(' ') === '/assets/* /favicon.svg /fonts/* /healthz /login /login/', 'Caddyfile.accounts: only the login page and its static files are open: ' + open);
   has(acc, /@api path_regexp \^\/api\/\(auth\|/, 'Caddyfile.accounts: account API routes go to the api container');
   has(ac, /target: api/, 'docker-compose.accounts.yml builds the api target');
+  has(ac, /SCHEDMATE_SIGNUP: \$\{SCHEDMATE_SIGNUP:-invite\}/, 'docker-compose.accounts.yml: sign-up is invite-only unless set open');
   lacks(ac, /^\s*ports:/m, 'docker-compose.accounts.yml: the api publishes no port');
   has(ac, /read_only: true[\s\S]*cap_drop:\s*- ALL/, 'docker-compose.accounts.yml: api read-only, all capabilities dropped');
   ok(/AS api\n/.test(df) && df.indexOf('AS api') < df.indexOf('AS run'), 'Dockerfile: api stage before run (a plain build still gives the web app)');

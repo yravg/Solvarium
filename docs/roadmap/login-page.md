@@ -31,8 +31,16 @@ Owner decisions (2026-10-27): replace the Caddy popup with the app's own account
    then trust the gate, not the popup. Acceptance: `test:deploy` green; live `/` shows the login page; no route
    other than the open list answers without a session.
 4. Live switch on the VPS (owner only): set POSTGRES_PASSWORD, `AUTH_MODE=accounts`, create the first account, deploy.
+5. Per-account project access (owner decision 2026-10-27). Each account opens only the demo project and the projects it
+   uploaded or works on; another account opens a project only after the project's owner or an admin grants it.
+   Today records are scoped per organisation (`server/records.mjs`): every member of an organisation sees every project
+   in it. Needs a project-level grant (owner of a project file, grants per user, admin override), enforced in
+   `records.mjs` list/get/put and in the Projects screen. Acceptance: two accounts in one organisation, A uploads a
+   project, B does not see it in the list and gets 404 on it; after A grants B, B opens it; the demo project opens for both.
 
 ## Open questions
 
-- Should sign-up be open on the hosted site, or invite-only? (owner)
+- Sign-up: decided 2026-10-27, internal for now. `SCHEDMATE_SIGNUP=invite` (the `AUTH_MODE=accounts` default): new accounts
+  only for an invited e-mail or an instance admin (`SCHEDMATE_ADMIN_EMAILS`). `SCHEDMATE_SIGNUP=open` turns public sign-up on later.
+- Step 5: are grants per user only, or also per organisation role (all editors)? Can a grantee re-share? (owner)
 - Mail provider for email links on the VPS (`MAIL_PROVIDER`); without it the link option must hide. (owner)

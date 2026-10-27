@@ -63,6 +63,33 @@ try {
   try { ok((await gate(`http://127.0.0.1:${adm.address().port}`, a.session)).headers.get('x-solv-admin') === '1', '/gate: x-solv-admin 1 for an e-mail in SCHEDMATE_ADMIN_EMAILS (case and spaces ignored)'); }
   finally { adm.close(); }
 
+  console.log('invite-only sign-up (SCHEDMATE_SIGNUP=invite, the AUTH_MODE=accounts default)');
+  {
+    const iv = createServer(createApp({ db, mailer, admins: ['boss@example.com'], signup: 'invite' }));
+    await new Promise(r => iv.listen(0, '127.0.0.1', r));
+    const ivBase = `http://127.0.0.1:${iv.address().port}`;
+    const post = async (p, body, session) => { const r = await fetch(ivBase + p, { method: 'POST', headers: { 'content-type': 'application/json', ...(session ? { authorization: 'Bearer ' + session } : {}) }, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
+    try {
+      const s1 = await post('/api/auth/signup', { email: 'stranger@example.com', password: 'longenough1', orgName: 'X' });
+      ok(s1.status === 403 && /invitation/i.test(s1.body.error), 'a stranger cannot sign up: 403 with the invitation sentence');
+      const sent = mailer.outbox.length;
+      ok((await post('/api/auth/link', { email: 'stranger@example.com' })).body.sent === true && mailer.outbox.length === sent, 'a link request for a stranger answers the same but sends no mail');
+      ok((await post('/api/auth/signup', { email: 'Boss@example.com', password: 'longenough1', orgName: 'Boss Ltd' })).status === 200, 'an instance admin (SCHEDMATE_ADMIN_EMAILS) may sign up and gets an organisation');
+      await post('/api/auth/link', { email: 'ana@example.com' });
+      const ana = await post('/api/auth/signin', { token: linkFrom('ana@example.com', 'signin') });
+      ok(ana.status === 200, 'an existing user still signs in with a link');
+      const bl = await fetch(ivBase + '/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'boss@example.com', password: 'longenough1' }) });
+      const boss = { status: bl.status, body: await bl.json() }, bossSession = (/sm_session=([^;]+)/.exec(bl.headers.get('set-cookie') || '') || [])[1];
+      ok(boss.status === 200 && !!bossSession, 'the admin signs in with the password');
+      ok((await post('/api/orgs/' + boss.body.orgs[0].id + '/invites', { email: 'newbie@example.com', role: 'editor' }, bossSession)).status === 200, 'the admin invites a new member');
+      ok(((await post('/api/auth/signup', { email: 'newbie@example.com', password: 'longenough1', orgName: 'Own' })).body.error || '').startsWith('You have an invite'), 'an invitee trying sign-up is told to use the e-mailed link');
+      await post('/api/auth/link', { email: 'newbie@example.com' });
+      const nb = await post('/api/auth/signin', { token: linkFrom('newbie@example.com', 'signin'), name: 'Newbie' });
+      ok(nb.status === 200 && nb.body.user.email === 'newbie@example.com', 'an invited e-mail gets its sign-in link and its account');
+      ok((await post('/api/auth/signup', { email: 'newbie2@example.com', password: 'longenough1', orgName: 'Y' })).status === 403, 'an invite for one e-mail opens nothing for another');
+    } finally { iv.close(); }
+  }
+
   console.log('organisations, invites, roles');
   const org = (await call('POST', '/api/orgs', { name: 'Riverside Builders' }, a.session)).body;
   ok(org.id && org.role === 'owner', 'the creator owns the new organisation');
