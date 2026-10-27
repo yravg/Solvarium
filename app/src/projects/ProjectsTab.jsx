@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import UploadLocal from './UploadLocal.jsx';
+import ProjectAccess from './ProjectAccess.jsx';
 import './projects.css';
 import * as ST from './storages.js';
 import { StorageTree, StorageTools, userStorageId, pickPath, addFolder } from './StorageBar.jsx';
@@ -162,6 +163,8 @@ const keyOpen = (fn) => (e) => { if (e.key === 'Enter' || e.key === ' ') { e.pre
 const stop = (fn) => (e) => { e.stopPropagation(); fn(); };
 
 function SavedCard({ p, pv, demo }) {
+  const [sharing, setSharing] = useState(false);
+  const shared = !demo && typeof document !== 'undefined' && document.documentElement.dataset.store === 'remote'; // T-10-02: organisation storage only
   const last = latestCutoff(p);
   const acts = last ? last.activity_count : 0;
   const second = [p.location, p.contract_no].filter(Boolean).join(' · ');
@@ -179,10 +182,12 @@ function SavedCard({ p, pv, demo }) {
       <div className="project-card-foot">
         <span>edited {ago(p.updated_at)}</span>
         <span className="links">
+          {shared ? <button className="linkish" onClick={stop(() => setSharing(true))} data-testid={'project-share-' + p.code}>{tr('projects.share')}</button> : null}
           <button className="linkish" onClick={stop(() => pv.duplicate(p))}>Duplicate</button>
           <button className="linkish danger" onClick={stop(() => pv.askDelete(p))}>Delete</button>
         </span>
       </div>
+      {sharing ? <ProjectAccess p={p} onClose={() => setSharing(false)} /> : null}
     </div>
   );
 }

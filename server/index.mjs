@@ -82,7 +82,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     await collab.publish(org, event, data, project);
     if (event === 'record' && data && data.kind === 'version' && !data.deleted) await triggers.add(org, 'schedule-update', String(data.id) + '@' + String(data.updatedAt)).catch((e) => console.error(e));
   };
-  const records = createRecords({ db, auth, now, publish });
+  const records = createRecords({ db, auth, now, publish, admins });
   const ai = createAi({ db, now, ...aiOpts });
   const account = createAccount({ db, auth, now });
   const share = createShare({ db, auth, audit: null, mailer, now, appUrl });
