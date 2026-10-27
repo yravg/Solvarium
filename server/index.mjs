@@ -70,9 +70,10 @@ const send = (res, status, data, headers = {}) => {
 export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts = {},
   operators = (process.env.SCHEDMATE_OPERATORS || '').split(','), admins = (process.env.SCHEDMATE_ADMIN_EMAILS || '').split(','),
   billing: billingOpts = {}, sso: ssoOpts = {}, connectors: connectorOpts = {}, inbound: inboundOpts = {}, collab: collabOpts = {}, webhooks: webhookOpts = {}, baseDomain, backupDir = process.env.SCHEDMATE_BACKUP_DIR || null,
-  limiter = null, trustProxy = trustProxyFrom(), triggerSecret = process.env.SCHEDMATE_TRIGGER_SECRET || '', env = process.env } = {}) {
+  limiter = null, trustProxy = trustProxyFrom(), triggerSecret = process.env.SCHEDMATE_TRIGGER_SECRET || '', env = process.env,
+  signup = process.env.SCHEDMATE_SIGNUP === 'invite' ? 'invite' : 'open' } = {}) {
   if (!db) throw new Error('createApp needs an opened database: createApp({ db: await openDb(...) })');
-  const auth = createAuth({ db, mailer, now, appUrl });
+  const auth = createAuth({ db, mailer, now, appUrl, signup, admins });
   const spiderManager = createSpiderManager({ maxInstances: Number(process.env.SCHEDMATE_MAX_SPIDERS) || 16 });
   const collab = createCollab({ db, auth, now, ...collabOpts });
   const triggers = createTriggers({ db, auth, now, secret: triggerSecret });

@@ -31,10 +31,16 @@ export function memoryMailer() {
   return { outbox, async send(msg) { outbox.push(msg); } };
 }
 
-export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now(), appUrl = 'http://localhost:33033' }) {
+// signup 'invite' (SCHEDMATE_SIGNUP=invite, the AUTH_MODE=accounts default): a new account only for an e-mail with an open invite, or for an
+// instance admin (admins = SCHEDMATE_ADMIN_EMAILS) who has to get in first. Existing users sign in as before.
+export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now(), appUrl = 'http://localhost:33033', signup = 'open', admins = [] }) {
   const iso = (plusMs = 0) => new Date(now() + plusMs).toISOString();
   const one = (h, sql, ...a) => h.get(sql, ...a);
   let lastPurge = -Infinity;
+  const adminSet = new Set(admins.map(normEmail).filter(Boolean));
+  const INVITE_ONLY = 'Sign-up is by invitation only. Ask an owner of your organisation to invite you.';
+  // may this e-mail get a NEW account? (h: db or the open transaction)
+  const mayJoin = async (e, h = db) => signup !== 'invite' || adminSet.has(e) || !!(await one(h, 'SELECT 1 AS ok FROM invites WHERE email = ? AND accepted_at IS NULL AND expires_at > ?', e, iso()));
 
   const auth = {
     /** Register or sign in: mail a one-time link. Never says whether the email already has an account. */
@@ -42,6 +48,7 @@ export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now()
       const e = normEmail(email);
       if (!validEmail(e)) throw new HttpError(400, 'Enter a valid email address.');
       await auth.purgeExpired();
+      if (!(await one(db, 'SELECT id FROM users WHERE email = ?', e)) && !(await mayJoin(e))) return { sent: true }; // same answer, no mail: no account and no invite
       const t = token();
       await db.run('INSERT INTO magic_links (token_hash, email, expires_at) VALUES (?, ?, ?)', hash(t), e, iso(LINK_MIN * 60000));
       await mailer.send({ to: e, subject: 'Your Solvarium sign-in link', text: `Sign in to Solvarium: ${appUrl}/?signin=${t}\nThe link works once, for ${LINK_MIN} minutes.` });
@@ -56,6 +63,7 @@ export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now()
         await t.run('UPDATE magic_links SET used_at = ? WHERE token_hash = ?', iso(), row.token_hash);
         let user = await one(t, 'SELECT * FROM users WHERE email = ?', row.email);
         if (!user) {
+          if (!(await mayJoin(row.email, t))) throw new HttpError(403, INVITE_ONLY);
           user = { id: randomUUID(), email: row.email, name: String(name || '').slice(0, 120), created_at: iso() };
           // two different links for one new address at once: the second finds the user the first created
           await t.run('INSERT INTO users (id, email, name, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (email) DO NOTHING', user.id, user.email, user.name, user.created_at);
@@ -76,6 +84,8 @@ export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now()
       if (!n) throw new HttpError(400, 'Give the organisation a name.');
       return db.tx(async (t) => {
         if (await one(t, 'SELECT id FROM users WHERE email = ?', e)) throw new HttpError(409, 'This email already has an account. Sign in instead.');
+        // an invitee joins the inviting organisation through the e-mailed link, not with an organisation of its own
+        if (signup === 'invite' && !adminSet.has(e)) throw new HttpError(403, (await mayJoin(e, t)) ? 'You have an invite: sign in with an e-mailed link to this address to join.' : INVITE_ONLY);
         const user = { id: randomUUID(), email: e, name: String(name || '').slice(0, 120), created_at: iso() };
         await t.run('INSERT INTO users (id, email, name, created_at, password_hash) VALUES (?, ?, ?, ?, ?)', user.id, user.email, user.name, user.created_at, hashPassword(password));
         const trialEndsAt = iso(TRIAL_DAYS * 86400000);
