@@ -20,11 +20,35 @@ import { planRow, auditRefusal } from './plans.mjs';
 export const KINDS = ['project', 'version', 'scenario', 'update', 'session', 'lesson', 'benchmark', 'setting'];
 
 const OPEN_KINDS = ['demo', 'catalog'];
+const parse = (d) => { if (typeof d === 'string') { try { return JSON.parse(d); } catch { return null; } } return d && typeof d === 'object' ? d : null; };
+const indexOf = async (h, orgId) => {
+  const r = await h.get("SELECT data FROM records WHERE account_id = ? AND kind = 'project' AND id = 'index'", Number(orgId));
+  return r ? parse(JSON.parse(r.data)) : null;
+};
+// T-10-02: which projects of an organisation a caller may open, shared by records.mjs, mcp.mjs and publicApi.mjs.
+// scope(h, user, orgId, role) -> { idx (the stored project index), can(indexRow), canCut(versionId) }.
+export function projectAccess(admins = []) {
+  const adminSet = new Set(admins.map(e => String(e).trim().toLowerCase()).filter(Boolean));
+  const isAdmin = (user) => adminSet.has(String(user.email || '').toLowerCase());
+  const scope = async (h, user, orgId, role) => {
+    const idx = await indexOf(h, orgId);
+    let can = () => true;
+    if (!isAdmin(user)) {
+      const acc = await h.all('SELECT project_id, user_id FROM project_access WHERE account_id = ?', Number(orgId));
+      const owned = new Set(acc.map(a => a.project_id)), mine = new Set(acc.filter(a => a.user_id === user.id).map(a => a.project_id));
+      can = (p) => !p || OPEN_KINDS.includes(p.kind) || mine.has(String(p.id)) || (role === 'owner' && !owned.has(String(p.id)));
+    }
+    // a version not in the index yet (written before its index entry) is not hidden: no project claims it. A version two rows
+    // claim is hidden when either is (a demo row cannot borrow a hidden project's version).
+    const canCut = (id) => { const cid = String(id).replace(/^live\./, ''); return ((idx && idx.projects) || []).filter(p => p && Array.isArray(p.cutoffs) && p.cutoffs.some(c => String(c.id) === cid)).every(can); };
+    return { idx, can, canCut };
+  };
+  return { isAdmin, scope };
+}
 
 export function createRecords({ db, auth, now = () => Date.now(), publish = async () => {}, admins = [] }) {
   const iso = () => new Date(now()).toISOString();
-  const adminSet = new Set(admins.map(e => String(e).trim().toLowerCase()).filter(Boolean));
-  const isAdmin = (user) => adminSet.has(String(user.email || '').toLowerCase());
+  const { isAdmin, scope: access } = projectAccess(admins);
   const kindOf = (k) => { if (!KINDS.includes(k)) throw new HttpError(404, 'Not found.'); return k; };
   // The tenant check: membership of THIS organisation, looked up per request, never taken from the body.
   const member = async (user, orgId) => {
@@ -38,11 +62,6 @@ export function createRecords({ db, auth, now = () => Date.now(), publish = asyn
     if (role === 'approver') throw new HttpError(403, 'Approvers read and sign off; they cannot change records.'); // FEAT-20
     if (await auth.trialExpired(orgId)) throw new HttpError(403, 'The free trial of this organisation has ended: projects are read-only until a plan is chosen.'); // T-15-03
     return role;
-  };
-  const parse = (d) => { if (typeof d === 'string') { try { return JSON.parse(d); } catch { return null; } } return d && typeof d === 'object' ? d : null; };
-  const indexOf = async (h, orgId) => {
-    const r = await h.get("SELECT data FROM records WHERE account_id = ? AND kind = 'project' AND id = 'index'", Number(orgId));
-    return r ? parse(JSON.parse(r.data)) : null;
   };
   const refuse = async (h, user, orgId, id, p, code, message) => {
     const d = { code, message };
@@ -88,18 +107,9 @@ export function createRecords({ db, auth, now = () => Date.now(), publish = asyn
     }
     return null;
   };
-  // T-10-02: what this caller may open. -> { idx, can(indexRow), canCut(versionId), show(dbRow) -> dbRow with the index cut, or null }
+  // T-10-02: projectAccess plus show(dbRow) -> the row with the hidden projects cut out of the index, or null
   const scope = async (h, user, orgId, role) => {
-    const idx = await indexOf(h, orgId);
-    let can = () => true;
-    if (!isAdmin(user)) {
-      const acc = await h.all('SELECT project_id, user_id FROM project_access WHERE account_id = ?', Number(orgId));
-      const owned = new Set(acc.map(a => a.project_id)), mine = new Set(acc.filter(a => a.user_id === user.id).map(a => a.project_id));
-      can = (p) => !p || OPEN_KINDS.includes(p.kind) || mine.has(String(p.id)) || (role === 'owner' && !owned.has(String(p.id)));
-    }
-    // a version not in the index yet (written before its index entry) is not hidden: no project claims it. A version two rows
-    // claim is hidden when either is (a demo row cannot borrow a hidden project's version).
-    const canCut = (id) => { const cid = String(id).replace(/^live\./, ''); return ((idx && idx.projects) || []).filter(p => p && Array.isArray(p.cutoffs) && p.cutoffs.some(c => String(c.id) === cid)).every(can); };
+    const { idx, can, canCut } = await access(h, user, orgId, role);
     const show = (r) => {
       if (!r) return r;
       if ((r.kind === 'version' || r.kind === 'scenario') && !canCut(r.id)) return null;
