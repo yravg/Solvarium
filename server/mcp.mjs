@@ -12,11 +12,12 @@ import { normalizePolicy } from '../app/src/plugins/policy.js';
 import { roleOf, effectiveRole } from '../app/src/workspace/logic/hostedApi.js';
 import { principalOf } from './scripts.mjs';
 import { HttpError } from './auth.mjs';
+import { projectAccess } from './records.mjs';
 
 const parse = (d) => { try { while (typeof d === 'string') d = JSON.parse(d); } catch { return null; } return d && typeof d === 'object' ? d : null; };
 
-export function mcpRoutes({ db, auth, audit }) {
-  const principal = principalOf(db, auth);
+export function mcpRoutes({ db, auth, audit, admins = [] }) {
+  const principal = principalOf(db, auth), { scope } = projectAccess(admins);
   const handle = async ({ req, m, body }) => {
     const org = m[1], { user, tokenRole } = await principal(req, org);
     const member = await auth.roleIn(user.id, org);
@@ -29,7 +30,7 @@ export function mcpRoutes({ db, auth, audit }) {
     if (vid) {
       const r = await db.get("SELECT data FROM records WHERE account_id = ? AND kind = 'version' AND id = ?", Number(org), String(vid));
       const d = r && parse(r.data);
-      if (!d) throw new HttpError(404, 'Not found.'); // another organisation's version is not here
+      if (!d || !(await scope(db, user, org, member)).canCut(vid)) throw new HttpError(404, 'Not found.'); // another organisation's version, or a project not granted to this member (T-10-02)
       try { project = reviveProject(E, typeof d.project === 'string' ? d.project : JSON.stringify(d.project)); } catch { throw new HttpError(400, 'The saved version could not be read.'); }
       if (d.startDate) project.startDate = d.startDate;
     }

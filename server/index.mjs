@@ -97,7 +97,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
   const challenge = createChallenge({ db, now }); // COM-010: solver challenge board, every order replayed through plain airl
   const sso = createSso({ db, auth, now, ...ssoOpts });
   const inbound = createInbound({ db, auth, now, onMail: (org, id) => triggers.add(org, 'email', 'mail:' + id), ...inboundOpts });
-  const webhooks = createPublicApi({ db, auth, now, ...webhookOpts });
+  const webhooks = createPublicApi({ db, auth, admins, now, ...webhookOpts });
   const tenantHost = createTenantHost({ db, auth, baseDomain });
   // /api/ai/* acts for ?org=<id>, else the organisation of the tenant host, else the user's first organisation. Owners change the setup; any member chats.
   const orgFor = async (req, user, roles) => {
@@ -156,7 +156,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ...operatorRoutes(operator), // ADM-010: operator reads a customer workspace, with a reason, audited in the customer's trail
     ...pdfRoutes({ auth }),  // POST /api/orgs/:org/reports/pdf: report HTML → PDF in headless Chromium (501 when none)
     ...scriptRoutes({ db, auth, audit, now }), // F30: POST /api/orgs/:org/scripts/run, personal API tokens, GET /api/openapi.json
-    ...mcpRoutes({ db, auth, audit }), // PLG-051: POST /api/orgs/:org/mcp, headless MCP on a saved version (session or personal token)
+    ...mcpRoutes({ db, auth, audit, admins }), // PLG-051: POST /api/orgs/:org/mcp, headless MCP on a saved version (session or personal token)
     ...engineRoutes({ auth }), // ENG-012: POST /api/orgs/:org/engine/run, the engine of the page as a service
     ...spiderDispatchRoutes({ auth }), // SPIDER: POST /api/orgs/:org/spider/run, the request_spider() dispatch (all Spider ops)
     ...spiderManagerRoutes({ auth, manager: spiderManager }), // SPIDER instances: AllowMultipleSpiders / CurSpider

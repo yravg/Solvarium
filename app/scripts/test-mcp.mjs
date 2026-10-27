@@ -223,6 +223,13 @@ try {
   const tok = (await c('POST', `/api/orgs/${A}/tokens`, { label: 'Cursor', role: 'planner' }, ana)).body;
   const vtok = (await c('POST', `/api/orgs/${A}/tokens`, { label: 'Reader bot', role: 'viewer' }, vi)).body;
   const M = `/api/orgs/${A}/mcp`;
+  // T-10-02: Ana's project claims v1, so Vi (no grant) cannot reach it through MCP either
+  const planId = (await c('POST', `/api/orgs/${A}/plan/import`, { identity: { short: 'MCP1' }, name: 'Mcp one' }, ana)).body.projectId;
+  ok((await c('PUT', `/api/orgs/${A}/records/project/index`, { data: JSON.stringify({ seq: 1, projects: [{ id: 5, code: 'MCP1', name: 'Mcp one', kind: 'my', plan_id: planId, cutoffs: [{ id: 'v1' }], updated_at: 't' }] }) }, ana)).status === 200, 'v1 belongs to Ana\'s project in the index');
+  ok((await c('POST', M + '?version=v1', rpc(90, 'ping'), vtok.token)).status === 404, 'a member without a grant gets 404 on the version through MCP (T-10-02)');
+  const viId = (await c('GET', '/api/auth/me', null, vi)).body.user.id;
+  await c('PUT', `/api/orgs/${A}/projects/5/access/${viId}`, {}, ana);
+  ok((await c('POST', M + '?version=v1', rpc(91, 'ping'), vtok.token)).status === 200, 'after Ana grants the project, the same call answers');
   ok((await c('POST', M, rpc(1, 'ping'))).status === 401, 'signed out: 401');
   r = await c('POST', M + '?version=v1', rpc(2, 'tools/call', { name: 'sol_cpm_current', arguments: {} }), tok.token);
   ok(r.status === 200 && r.body.result && r.body.result.structuredContent.activities.length === N, 'a personal token reads the CPM of a saved version');

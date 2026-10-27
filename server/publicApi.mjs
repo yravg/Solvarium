@@ -15,6 +15,7 @@ import { BlockList, isIP } from 'node:net';
 import { lookup as dnsLookup } from 'node:dns/promises';
 import { HttpError } from './auth.mjs';
 import { principalOf } from './scripts.mjs';
+import { projectAccess } from './records.mjs';
 import { out as auditRow } from './audit.mjs';
 
 export const EVENTS = ['schedule.saved', 'alert.raised', 'change_set.accepted', 'report.exported'];
@@ -43,13 +44,15 @@ const alertOut = (a) => ({ id: a.id, title: a.title, text: a.text, status: a.sta
 
 // FEAT-11: a delivery that failed (no answer) or got 429 / 5xx is tried again after RETRY_MS[i]; 'refused' (private host) and 2xx-4xx answers are final.
 export const RETRY_MS = [2000, 10000, 60000];
-export function createPublicApi({ db, auth, now = () => Date.now(), fetchImpl = globalThis.fetch, lookup = (host) => dnsLookup(host, { all: true }), retryMs = RETRY_MS, sleep = (ms) => new Promise(r => setTimeout(r, ms)) }) {
+export function createPublicApi({ db, auth, admins = [], now = () => Date.now(), fetchImpl = globalThis.fetch, lookup = (host) => dnsLookup(host, { all: true }), retryMs = RETRY_MS, sleep = (ms) => new Promise(r => setTimeout(r, ms)) }) {
   const iso = () => new Date(now()).toISOString();
-  const principal = principalOf(db, auth);
+  const principal = principalOf(db, auth), { scope } = projectAccess(admins);
+  // -> { org, sc }: sc = the projects this member may open (T-10-02)
   const reader = async (req, org) => {
     const { user } = await principal(req, org);
-    if (!(await auth.roleIn(user.id, org))) throw new HttpError(404, 'Not found.');
-    return Number(org);
+    const role = await auth.roleIn(user.id, org);
+    if (!role) throw new HttpError(404, 'Not found.');
+    return { org: Number(org), sc: await scope(db, user, org, role) };
   };
   const owner = async (user, org) => {
     const role = await auth.roleIn(user.id, org);
@@ -60,9 +63,9 @@ export function createPublicApi({ db, auth, now = () => Date.now(), fetchImpl = 
   const record = (org, kind, id) => db.get('SELECT * FROM records WHERE account_id = ? AND kind = ? AND id = ?', org, kind, String(id));
   const projects = async (org) => { const r = await record(org, 'project', 'index'); return (((r && parse(r.data)) || {}).projects || []).filter(p => p && p.kind !== 'catalog' && Array.isArray(p.cutoffs)); };
   const projectOf = async (org, vid) => { const p = (await projects(org)).find(x => x.cutoffs.some(c => String(c.id) === String(vid))); return p ? { id: p.id, code: p.code, name: p.name } : null; };
-  const version = async (org, id) => {
+  const version = async ({ org, sc }, id) => {
     const r = await record(org, 'version', id), project = r && projectIn(r.data);
-    if (!project) throw new HttpError(404, 'Not found.');
+    if (!project || !sc.canCut(id)) throw new HttpError(404, 'Not found.');
     return { r, project, startDate: parse(r.data).startDate || null };
   };
   const audited = async (req, org, action) => {
@@ -125,17 +128,17 @@ export function createPublicApi({ db, auth, now = () => Date.now(), fetchImpl = 
     },
     routes: [
       ['GET', /^\/api\/v1\/orgs\/([\w-]+)\/schedules$/, async ({ req, m }) => {
-        const org = await reader(req, m[1]);
-        return { schedules: (await projects(org)).map(p => ({ id: p.id, code: p.code, name: p.name, archived: !!p.archived_at,
+        const { org, sc } = await reader(req, m[1]);
+        return { schedules: (await projects(org)).filter(sc.can).map(p => ({ id: p.id, code: p.code, name: p.name, archived: !!p.archived_at,
           versions: p.cutoffs.map(c => ({ id: c.id, label: c.label, date: c.cutoff_date, activities: c.activity_count })) })) };
       }],
       ['GET', /^\/api\/v1\/orgs\/([\w-]+)\/schedules\/([\w.:-]+)$/, async ({ req, m }) => {
-        const org = await reader(req, m[1]), { r, project, startDate } = await version(org, m[2]);
+        const rd = await reader(req, m[1]), org = rd.org, { r, project, startDate } = await version(rd, m[2]);
         return { id: r.id, updatedAt: r.updated_at, project: await projectOf(org, m[2]), name: project.name, startDate, activities: project.activities || [], resources: project.resources || [] };
       }],
       ['GET', /^\/api\/v1\/orgs\/([\w-]+)\/schedules\/([\w.:-]+)\/alerts$/, async ({ req, m }) => ({ alerts: alertsOf((await version(await reader(req, m[1]), m[2])).project).map(alertOut) })],
-      ['GET', /^\/api\/v1\/orgs\/([\w-]+)\/change-sets$/, async ({ req, m }) => ({ changeSets: await audited(req, await reader(req, m[1]), 'accept') })],
-      ['GET', /^\/api\/v1\/orgs\/([\w-]+)\/reports$/, async ({ req, m }) => ({ reports: await audited(req, await reader(req, m[1]), 'export') })],
+      ['GET', /^\/api\/v1\/orgs\/([\w-]+)\/change-sets$/, async ({ req, m }) => ({ changeSets: await audited(req, (await reader(req, m[1])).org, 'accept') })],
+      ['GET', /^\/api\/v1\/orgs\/([\w-]+)\/reports$/, async ({ req, m }) => ({ reports: await audited(req, (await reader(req, m[1])).org, 'export') })],
       ['GET', /^\/api\/orgs\/([\w-]+)\/webhooks$/, async ({ user, m }) => ({ events: EVENTS, webhooks: (await db.all('SELECT * FROM webhooks WHERE account_id = ? ORDER BY id', await owner(user, m[1]))).map(hookOut) }), true],
       ['POST', /^\/api\/orgs\/([\w-]+)\/webhooks$/, async ({ user, m, body }) => {
         const org = await owner(user, m[1]), url = hookUrl(body && body.url), events = body && body.events != null ? body.events : EVENTS;
