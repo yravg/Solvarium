@@ -25,7 +25,8 @@ Known limits
 Open questions: mail provider on the VPS (owner). Step 5 grant model decided 2026-10-27: per user, no re-share, ownerless projects open to org owners + admins, grant follows the org role.
 
 Step 5 known limits
-- Other readers of the records table do not apply the grant yet: `server/mcp.mjs` (version by id), `server/publicApi.mjs` (v1 schedules), `server/scripts.mjs` (settings only), `server/operator.mjs` (operator read, audited). A member with an API token can still read a hidden project's version through MCP / v1.
+- MCP (`server/mcp.mjs`, `?version=`) and the v1 API (`server/publicApi.mjs`: `/schedules` lists only granted projects, `/schedules/:id` and its alerts 404) apply the same check through `projectAccess` (records.mjs); tests in test:mcp and test:pl3-io-server.
+- Still outside the grant: organisation webhooks (`schedule.saved`, `alert.raised` carry the project code and alerts of any project; owner-configured), the audit-based v1 `/change-sets` and `/reports`, `server/operator.mjs` (operator read, audited), `server/scripts.mjs` (settings only).
 - The collab stream (`publish`) tells every member of the organisation the kind and id of a saved record, also for hidden projects (ids only, no data).
 - A grantee with the editor role can delete the owner's project from the index (the grant follows the org role).
 - Grants and revokes are not written to the audit trail.

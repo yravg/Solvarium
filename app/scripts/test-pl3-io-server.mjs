@@ -68,6 +68,14 @@ try {
   eq((await call('GET', v1 + '/schedules', null, tokB)).status, 404, 'a token of another organisation: 404');
   eq((await call('GET', v1 + '/schedules', null, bo)).status, 404, 'a member of another organisation: 404');
   eq((await call('GET', v1 + '/schedules', null, vi)).status, 200, 'a viewer session reads');
+  // T-10-02: Vi has no grant on Ana's project: it is not listed and its version is 404, also through a token of hers
+  const vtok = (await call('POST', `/api/orgs/${org}/tokens`, { role: 'viewer', label: 'vi bot' }, vi)).body.token;
+  ok(!((await call('GET', v1 + '/schedules', null, vtok)).body.schedules || []).some(s => s.code === 'TWR'), 'a member without a grant does not see the project in /schedules (T-10-02)');
+  eq((await call('GET', v1 + '/schedules/' + vid, null, vtok)).status, 404, 'and gets 404 on its version');
+  eq((await call('GET', v1 + '/schedules/' + vid + '/alerts', null, vtok)).status, 404, 'and on its alerts');
+  const viId = (await call('GET', '/api/auth/me', null, vi)).body.user.id;
+  await call('PUT', `/api/orgs/${org}/projects/${row.id}/access/${viId}`, {}, ana);
+  eq((await call('GET', v1 + '/schedules/' + vid, null, vtok)).status, 200, 'after Ana grants the project, the version reads');
   const one = await call('GET', v1 + '/schedules/' + vid, null, tok);
   const demo = E.buildConstruction();
   eq([one.status, one.body && one.body.activities.length, one.body && one.body.resources.length], [200, demo.activities.length, demo.resources.length], 'GET /schedules/:id returns the activities (with their logic) and resources of the version');
