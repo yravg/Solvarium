@@ -109,6 +109,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
   // ONE limiter (hardening.mjs): the per-address RULES of SEC-001 when the host passes `limiter` (the entry point below does; tests opt in), and
   // the QA-04 per-e-mail second key (EMAIL_RULES), always counted, in the same store. trustProxy: SCHEDMATE_TRUST_PROXY, or TRUST_PROXY=1.
   const lim = limiter || createLimiter({ now });
+  const adminSet = new Set(admins.map(e => String(e).trim().toLowerCase()).filter(Boolean));
   // the Secure flag follows the request (res.secureCookie, set per request before any route runs)
   const cookieOf = (session, res) => `${COOKIE}=${session}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${30 * 86400}${res && res.secureCookie != null ? res.secureCookie : secureFor(null, appUrl)}`;
   const sessionPayload = async (user) => ({ user: { id: user.id, email: user.email, name: user.name }, orgs: await auth.orgsOf(user) });
@@ -125,6 +126,9 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ['POST', /^\/api\/auth\/login$/, async ({ body, res }) => { const { session, user } = await auth.login(body.email, body.password); res.setHeader('set-cookie', cookieOf(session, res)); return sessionPayload(user); }],
     ['POST', /^\/api\/auth\/signout$/, ({ req, res }) => { res.setHeader('set-cookie', `${COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secureFor(req, appUrl)}`); return auth.signOut(sessionOf(req) || ''); }],
     ['GET', /^\/api\/auth\/me$/, ({ user }) => sessionPayload(user), true],
+    // the front door (deploy/caddy/Caddyfile.accounts forward_auth) asks this before every gated request: 401 sends the visitor to /login;
+    // x-solv-admin tells deploy/serve.mjs whether this user may change the instance model setup (SCHEDMATE_ADMIN_EMAILS)
+    ['GET', /^\/api\/auth\/gate$/, ({ user, res }) => { res.setHeader('x-solv-admin', adminSet.has(String(user.email).toLowerCase()) ? '1' : '0'); return { ok: true }; }, true],
     ['POST', /^\/api\/orgs$/, ({ user, body }) => auth.createOrg(user, body.name), true],
     ['GET', /^\/api\/orgs\/([\w-]+)\/members$/, ({ user, m }) => auth.members(user, m[1]), true],
     ['POST', /^\/api\/orgs\/([\w-]+)\/invites$/, ({ user, body, m }) => auth.invite(user, m[1], body.email, body.role), true],

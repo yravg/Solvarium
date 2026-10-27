@@ -86,6 +86,7 @@ export function cspFor(urlPath, ext, pageCsp) {
 // QA-22: the model setup API stores provider keys. It must not rely on the front door alone: a write (PUT / test / chat) is let through when
 //   SCHEDMATE_ADMIN_TOKEN is set and the request carries it (x-schedmate-admin-token), else
 //   SCHEDMATE_FRONT_AUTH=on (compose passes AUTH_MODE: caddy has checked the basic-auth password), else
+//   SCHEDMATE_FRONT_AUTH=accounts (caddy has checked the session and says whether the user is an instance admin), else
 //   the client is on this machine or a private network (X-Forwarded-For from the proxy, else the socket): AUTH_MODE=off on 127.0.0.1.
 const privateIp = (ip) => {
   let a = String(ip || '').trim().toLowerCase().replace(/^\[|\]$/g, '').replace(/^::ffff:/, '');
@@ -98,6 +99,8 @@ export function modelSetupWriteAllowed(req, env = process.env) {
     const got = Buffer.from(String(req.headers['x-schedmate-admin-token'] || '')), want = Buffer.from(env.SCHEDMATE_ADMIN_TOKEN);
     return got.length === want.length && timingSafeEqual(got, want);
   }
+  // AUTH_MODE=accounts: caddy's forward_auth set x-solv-admin from /api/auth/gate (SCHEDMATE_ADMIN_EMAILS) and dropped any copy the client sent
+  if (env.SCHEDMATE_FRONT_AUTH === 'accounts') return req.headers['x-solv-admin'] === '1';
   if (env.SCHEDMATE_FRONT_AUTH === 'on') return true;
   const xff = String(req.headers['x-forwarded-for'] || '').split(',').map(s => s.trim()).filter(Boolean);
   return privateIp(xff.length ? xff[xff.length - 1] : req.socket && req.socket.remoteAddress) && (!xff.length || privateIp(req.socket && req.socket.remoteAddress));
@@ -233,12 +236,12 @@ export async function createApp(opts = {}) {
       if (pathname.startsWith('/api/web-viewer') || pathname.startsWith('/view/')) return Promise.resolve(viewerApi(req, res, notFound)).catch(fail);
       if (pathname === '/mcp' || pathname.startsWith('/api/mcp/')) {
         if (!mcpApi) return sendJson(res, 404, { error: 'MCP is off on this server' });
-        if (pathname !== '/mcp' && !plannerAllowed(req)) return sendJson(res, 403, { error: 'The agent connections need the admin token (SCHEDMATE_ADMIN_TOKEN) or the password at the front door (AUTH_MODE=on).' });
+        if (pathname !== '/mcp' && !plannerAllowed(req)) return sendJson(res, 403, { error: 'The agent connections need the admin token (SCHEDMATE_ADMIN_TOKEN), the password at the front door (AUTH_MODE=on) or an admin account (AUTH_MODE=accounts).' });
         return Promise.resolve(mcpApi(req, res, notFound)).catch(fail);
       }
       if (pathname.startsWith('/api/')) {
         if ((pathname.startsWith('/api/model-setup') || pathname === '/api/llm/chat') && !modelSetupWriteAllowed(req)) {
-          return sendJson(res, 403, { error: 'Changing the model setup needs the admin token (SCHEDMATE_ADMIN_TOKEN) or the password at the front door (AUTH_MODE=on).' });
+          return sendJson(res, 403, { error: 'Changing the model setup needs the admin token (SCHEDMATE_ADMIN_TOKEN), the password at the front door (AUTH_MODE=on) or an admin account (AUTH_MODE=accounts).' });
         }
         return Promise.resolve(modelApi(req, res, () => sendJson(res, 404, { error: 'not found' }))).catch(fail);
       }
