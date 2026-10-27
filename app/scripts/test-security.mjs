@@ -197,6 +197,8 @@ section('QA-06 CSP on the page, HSTS at the front door');
     const req = (h, ip = '203.0.113.9') => ({ method: 'PUT', headers: h, socket: { remoteAddress: ip } });
     ok(serve.modelSetupWriteAllowed(req({}, '127.0.0.1'), {}) && serve.modelSetupWriteAllowed(req({}), { SCHEDMATE_FRONT_AUTH: 'on' }) && !serve.modelSetupWriteAllowed(req({}), { SCHEDMATE_FRONT_AUTH: 'off' }),
       'QA-22: allowed on this machine, or behind the password (AUTH_MODE=on); refused for a public client with AUTH_MODE=off');
+    ok(serve.modelSetupWriteAllowed(req({ 'x-solv-admin': '1' }), { SCHEDMATE_FRONT_AUTH: 'accounts' }) && !serve.modelSetupWriteAllowed(req({ 'x-solv-admin': '0' }), { SCHEDMATE_FRONT_AUTH: 'accounts' }) && !serve.modelSetupWriteAllowed(req({}, '127.0.0.1'), { SCHEDMATE_FRONT_AUTH: 'accounts' }),
+      'AUTH_MODE=accounts: only an admin account (x-solv-admin from the gate) may write, not any signed-in user or a private address');
     ok(serve.modelSetupWriteAllowed(req({ 'x-schedmate-admin-token': 's3cret-token' }), { SCHEDMATE_ADMIN_TOKEN: 's3cret-token' }) && !serve.modelSetupWriteAllowed(req({ 'x-schedmate-admin-token': 'nope' }, '127.0.0.1'), { SCHEDMATE_ADMIN_TOKEN: 's3cret-token' }), 'QA-22: with SCHEDMATE_ADMIN_TOKEN set only the token counts');
   } finally { srv.closeAllConnections(); srv.close(); rmSync(tmp, { recursive: true, force: true }); }
   const caddy = readFileSync(path.join(ROOT, 'deploy', 'caddy', 'Caddyfile.on'), 'utf8'), compose = readFileSync(path.join(ROOT, 'deploy', 'docker-compose.yml'), 'utf8');

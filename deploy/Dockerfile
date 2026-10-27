@@ -60,6 +60,33 @@ RUN npm run build \
  && if [ -n "$COMMIT" ]; then grep -rlq "$(printf '%s' "$COMMIT" | cut -c1-7)" dist/assets || { echo "commit stamp missing from the build" >&2; exit 1; }; fi \
  && test ! -e dist/data
 
+# ---------------------------------------------------------------- api
+# The accounts API (server/index.mjs) for AUTH_MODE=accounts (docker-compose.accounts.yml builds this target). It imports app/src
+# modules and pg, so it keeps the app sources and the production dependencies (npm ci --omit=dev), never dist/ or dev tools.
+# Defined before `run` so a plain `docker build` (no --target) still gives the web app image.
+FROM ${NODE_IMAGE} AS api
+ENV NODE_ENV=production NPM_CONFIG_UPDATE_NOTIFIER=false NPM_CONFIG_FUND=false NPM_CONFIG_AUDIT=false
+WORKDIR /srv/app
+COPY app/package.json app/package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm --mount=type=secret,id=cacert,required=false \
+    if [ -s /run/secrets/cacert ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/cacert; fi; \
+    npm ci --omit=dev --ignore-scripts
+COPY --from=build /src/app/src ./src
+COPY --from=build /src/app/scripts ./scripts
+COPY --from=build /src/app/autoresearch/train.mjs ./autoresearch/train.mjs
+COPY --from=build /src/app/*.mjs ./
+COPY server/ /srv/server/
+ARG COMMIT=
+ENV SCHEDMATE_COMMIT=${COMMIT} PORT=33034
+RUN mkdir -p /data && chown node:node /data
+USER node
+WORKDIR /srv
+EXPOSE 33034
+HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:33034/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+# PostgreSQL when DATABASE_URL is set (docker-compose.postgres.yml), else SQLite in the /data volume
+CMD ["node", "server/index.mjs", "/data/accounts.db"]
+
 # ---------------------------------------------------------------- run
 FROM ${NODE_IMAGE} AS run
 ARG COMMIT=

@@ -1,0 +1,67 @@
+# Front door with the APP'S OWN ACCOUNTS (AUTH_MODE=accounts, docs/roadmap/login-page.md step 3). Replaces the basic-auth popup:
+# a visitor without a session gets the login page (/login), and nothing else of the app is served before sign-in.
+#
+#   1. the account API routes go to the api container (docker-compose.accounts.yml); it checks its own sessions, CSRF and limits,
+#      and some routes are public on purpose (sign-in, licence check, webhooks, inbound alerts).
+#   2. what the login page itself needs is open: /login, the hashed bundles (/assets), fonts, the favicon and /healthz.
+#   3. everything else asks the api first (GET /api/auth/gate with the visitor's cookie). 2xx: served, with X-Solv-Admin copied from
+#      the answer (deploy/serve.mjs lets model-setup writes through only when it is 1). 401: a page gets a redirect to /login,
+#      an /api/ call keeps the 401.
+#
+# SITE_ADDRESS is DOMAIN (automatic HTTPS) or :80 (plain HTTP on the VPS address).
+{$SITE_ADDRESS} {
+	# only the gate answer may set it; a copy the visitor sent is dropped before anything else runs
+	request_header -X-Solv-Admin
+
+	@api path_regexp ^/api/(auth|orgs|v1|triggers|challenge|ops|ai|openapi|licence|webhooks|tenant|store|community|alerts)(/|$)
+	handle @api {
+		reverse_proxy api:33034 {
+			lb_try_duration 20s
+			lb_try_interval 250ms
+		}
+	}
+
+	@open path /login /login/ /assets/* /fonts/* /favicon.svg /healthz
+	handle @open {
+		reverse_proxy app:33033 {
+			lb_try_duration 20s
+			lb_try_interval 250ms
+		}
+	}
+
+	@appApi path /api/* /mcp
+	handle @appApi {
+		forward_auth api:33034 {
+			uri /api/auth/gate
+			copy_headers X-Solv-Admin
+		}
+		reverse_proxy app:33033 {
+			lb_try_duration 20s
+			lb_try_interval 250ms
+		}
+	}
+
+	handle {
+		forward_auth api:33034 {
+			uri /api/auth/gate
+			copy_headers X-Solv-Admin
+			@signedOut status 401
+			handle_response @signedOut {
+				redir /login 302
+			}
+		}
+		reverse_proxy app:33033 {
+			lb_try_duration 20s
+			lb_try_interval 250ms
+		}
+	}
+
+	header -Server
+	# QA-06: HSTS (honoured on https only, i.e. when DOMAIN is set)
+	header Strict-Transport-Security "max-age=31536000"
+
+	log {
+		output stdout
+		format console
+	}
+}
