@@ -44,3 +44,7 @@ qa-artifacts/
 
 # solv bridge workspace (staged projects, scenario sets, keys)
 .solv-bridge/
+
+# local accounts API (npm run api): env with DATABASE_URL / POSTGRES_PASSWORD, and the SQLite fallback file
+/app/api.local.env
+/app/api.local.db*

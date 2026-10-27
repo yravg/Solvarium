@@ -9,6 +9,8 @@
     "solv": "node ../server/bridge/solv.mjs",
     "dev": "vite",
     "build": "vite build",
+    "api": "node --no-warnings --env-file-if-exists=api.local.env ../server/index.mjs api.local.db",
+    "db:up": "docker run -d --name solvarium-pg --env-file api.local.env -e POSTGRES_USER=schedmate -e POSTGRES_DB=schedmate -p 127.0.0.1:5432:5432 -v solvarium-pg:/var/lib/postgresql/data postgres:16-alpine",
     "build:single": "node scripts/build-single-dist.mjs",
     "preview": "vite preview",
     "test": "node scripts/run-suites.mjs",
