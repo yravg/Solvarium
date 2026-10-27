@@ -49,6 +49,39 @@ try {
   ok((await call('PUT', `/api/orgs/${A}/members/${viId}`, { role: 'editor' }, vi)).status === 403, 'a viewer cannot promote themself');
   ok((await call('PUT', `/api/orgs/${A}/members/${viId}`, { role: 'editor' }, ana)).status === 200, 'the owner makes them an editor from the Members panel');
   ok((await call('PUT', `/api/orgs/${A}/records/project/p1`, { data: { name: 'changed' } }, vi)).status === 200, 'as editor the same save now succeeds');
+
+  console.log('per-project access (T-10-02): the uploader owns a project, others open it only after a grant');
+  const idx = `/api/orgs/${A}/records/project/index`;
+  const projectsOf = async (s) => { const r = await call('GET', idx, null, s); return r.status === 200 ? JSON.parse(r.body.data).projects.map(p => p.id) : []; };
+  const listed = async (s, kind) => (await call('GET', `/api/orgs/${A}/records/${kind}`, null, s)).body.map(r => r.id);
+  const plan = (await call('POST', `/api/orgs/${A}/plan/import`, { identity: { short: 'ANA1' }, name: 'Ana one' }, ana)).body.projectId;
+  const demoPlan = (await call('POST', `/api/orgs/${A}/plan/import`, { identity: { short: 'DEMO-RIV' }, name: 'Riverside' }, ana)).body.projectId;
+  const demo = { id: 1, code: 'DEMO-RIV', name: 'Riverside', kind: 'demo', plan_id: demoPlan, cutoffs: [{ id: 11 }], updated_at: 't' };
+  const anas = { id: 2, code: 'ANA1', name: 'Ana one', kind: 'my', plan_id: plan, cutoffs: [{ id: 21 }], updated_at: 't' };
+  ok((await call('PUT', idx, { data: JSON.stringify({ seq: 21, projects: [demo, anas] }) }, ana)).status === 200, 'Ana uploads a project beside the demo');
+  await call('PUT', `/api/orgs/${A}/records/version/21`, { data: '{"v":21}' }, ana);
+  await call('PUT', `/api/orgs/${A}/records/version/11`, { data: '{"v":11}' }, ana);
+  ok((await projectsOf(ana)).join() === '1,2', 'Ana sees the demo and her project');
+  ok((await projectsOf(vi)).join() === '1', 'Vi (same organisation) sees only the demo in the project index');
+  ok((await call('GET', `/api/orgs/${A}/records/version/21`, null, vi)).status === 404, 'Vi gets 404 on a version of Ana\'s project');
+  ok(!(await listed(vi, 'version')).includes('21') && (await listed(vi, 'version')).includes('11'), 'and does not see it in the version list; the demo version is listed');
+  ok((await call('GET', `/api/orgs/${A}/records/version/11`, null, vi)).status === 200, 'the demo version opens for Vi');
+  ok((await call('PUT', `/api/orgs/${A}/records/version/21`, { data: '{"v":"vi"}' }, vi)).status === 404, 'Vi cannot write Ana\'s version either');
+  // Vi saves her view of the index (only the demo, renamed): Ana's hidden project must survive
+  ok((await call('PUT', idx, { data: JSON.stringify({ seq: 21, projects: [{ ...demo, name: 'Riverside 2' }] }) }, vi)).status === 200, 'Vi saves the index she sees');
+  ok((await projectsOf(ana)).join() === '1,2', 'Ana\'s project is kept when Vi writes the index without it');
+  ok((await call('GET', `/api/orgs/${A}/projects/2/access`, null, vi)).status === 404, 'Vi cannot read the access list of a project she cannot open');
+  ok((await call('PUT', `/api/orgs/${A}/projects/2/access/${viId}`, {}, vi)).status === 404, 'nor grant it to herself');
+  ok((await call('PUT', idx, { data: JSON.stringify({ seq: 21, projects: [{ ...demo, cutoffs: [{ id: 11 }, { id: 21 }] }] }) }, vi)).status === 200, 'Vi writes the demo row with the version id of Ana\'s project in it');
+  ok((await call('GET', `/api/orgs/${A}/records/version/21`, null, vi)).status === 404, 'a demo row that lists a hidden project\'s version does not open that version');
+  await call('PUT', idx, { data: JSON.stringify({ seq: 21, projects: [demo] }) }, vi);
+  ok((await call('PUT', `/api/orgs/${A}/projects/2/access/${viId}`, {}, ana)).status === 200, 'Ana grants Vi her project');
+  ok((await projectsOf(vi)).join() === '1,2' && (await call('GET', `/api/orgs/${A}/records/version/21`, null, vi)).status === 200, 'after the grant Vi sees and opens it');
+  const acc = (await call('GET', `/api/orgs/${A}/projects/2/access`, null, vi)).body;
+  ok(acc.owner && acc.owner.email === 'ana@example.com' && acc.grants.map(g => g.email).join() === 'vi@example.com' && acc.canGrant === false, 'the access list names the owner and the grantee; a grantee cannot re-share');
+  const vIdx = JSON.parse((await call('GET', idx, null, vi)).body.data);
+  ok((await call('PUT', idx, { data: JSON.stringify({ ...vIdx, projects: vIdx.projects.map(p => (p.id === 2 ? { ...p, kind: 'demo' } : p)) }) }, vi)).status === 403, 'a grantee cannot turn the project into a demo (open to all)');
+  ok((await call('DELETE', `/api/orgs/${A}/projects/2/access/${viId}`, null, ana)).status === 200 && (await projectsOf(vi)).join() === '1', 'Ana revokes the grant: the project is hidden again');
 } finally { srv.closeAllConnections(); await new Promise(r => srv.close(r)); await db.close(); }
 
 console.log(fails ? '\n✗ ' + fails + ' failed' : '\n✓ roles suite passed');

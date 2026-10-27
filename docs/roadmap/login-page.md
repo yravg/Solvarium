@@ -42,5 +42,7 @@ Owner decisions (2026-10-27): replace the Caddy popup with the app's own account
 
 - Sign-up: decided 2026-10-27, internal for now. `SCHEDMATE_SIGNUP=invite` (the `AUTH_MODE=accounts` default): new accounts
   only for an invited e-mail or an instance admin (`SCHEDMATE_ADMIN_EMAILS`). `SCHEDMATE_SIGNUP=open` turns public sign-up on later.
-- Step 5: are grants per user only, or also per organisation role (all editors)? Can a grantee re-share? (owner)
+- Step 5: decided 2026-10-27. Grants per user only; a grantee cannot re-share (only the project owner or an instance admin grants);
+  projects with no owner yet (written before step 5) are open to the organisation's owners and admins; a grant follows the member's
+  organisation role (an editor writes, a viewer reads).
 - Mail provider for email links on the VPS (`MAIL_PROVIDER`); without it the link option must hide. (owner)
