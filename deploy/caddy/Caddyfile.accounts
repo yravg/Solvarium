@@ -47,7 +47,8 @@
 			copy_headers X-Solv-Admin
 			@signedOut status 401
 			handle_response @signedOut {
-				redir /login 302
+				# the * matcher is required: a bare "redir /login 302" reads /login as the matcher and 302 as the target
+				redir * /login 302
 			}
 		}
 		reverse_proxy app:33033 {
