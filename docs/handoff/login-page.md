@@ -1,6 +1,6 @@
 # Login page at the root (handoff)
 
-Roadmap: [docs/roadmap/login-page.md](../roadmap/login-page.md). Updated 2026-10-28 (step 4 live).
+Roadmap: [docs/roadmap/login-page.md](../roadmap/login-page.md). Updated 2026-10-31 (step 6).
 
 | Step | State | Evidence |
 |---|---|---|
@@ -10,6 +10,7 @@ Roadmap: [docs/roadmap/login-page.md](../roadmap/login-page.md). Updated 2026-10
 | 3b Invite-only sign-up | done, live (stranger sign-up answers the invitation sentence on the live site) | `SCHEDMATE_SIGNUP=invite` default in docker-compose.accounts.yml; server/auth.mjs refuses sign-up and new link accounts unless invited or admin; test:server-auth |
 | 4 Live switch on the VPS | done 2026-10-28 | `/opt/schedmate/main/.env`: `AUTH_MODE=accounts`, admin e-mail, `SCHEDMATE_SIGNUP=invite`, `APP_URL`, `MAIL_PROVIDER=console` (backup `.env.bak-20261027`); `deploy.sh` and `set-auth.sh` reinstalled from the repo (old copies `*.bak-20261027`). Live probe: `/` and any page 302 to `/login`, `/login` 200, `/api/auth/gate` and `/mcp` 401. The API runs on SQLite (`apidata` volume): POSTGRES_PASSWORD is empty on this instance |
 | 5 Per-account project access (grant by project owner / admin) | done, live (96408081e) | migration `033-project-access.sql` (`project_access`: owner / grantee per project and user); `server/records.mjs` cuts hidden projects out of the project index, answers 404 on their versions / scenarios, keeps hidden rows on an index write, records the writer as owner of a new row; `GET/PUT/DELETE /api/orgs/:org/projects/:id/access[/:user]`; Share dialog on a project card in organisation storage (`app/src/projects/ProjectAccess.jsx`); test:roles (two accounts, one org: 404 and not listed, grant opens, revoke hides, demo open for both, no re-share); browser check on localhost: grant and revoke from the Share dialog |
+| 6 6-digit code by e-mail is the default sign-in | done, not live yet | migration `034-login-codes.sql` (`login_codes`: one row per e-mail, SHA-256, 15 min, 5 wrong tries burn it, used once); `auth.signInWithCode` + `POST /api/auth/code` (tests in test:server-auth: wrong try counted, expiry, burn after use, reuse refused); `requestLink` mails the code and the link in one message; the login page is email -> Send code -> code (no password field), with "Sign in with a password" and "Start a free trial" kept as links; test:server-mail checks both parts in the message; browser check on localhost (real API, real dev server): Send code, code from the mail, lands in the app, `/api/auth/me` 200 |
 
 Design: Refero references, primary Paper (paper.design: parchment canvas, hairline borders, 4 px inputs, dark filled CTA),
 borrowed Operate's plotted-data panel (as an ink-green Gantt on a 24 px grid), split layout as Runway login. Strings reuse
@@ -19,7 +20,8 @@ Known limits
 - Without the API (state `none`) the app opens without sign-in, as before (localhost only).
 - Under `AUTH_MODE=accounts` /view/* (published web viewer) and /mcp stay behind sign-in, same as under basic auth.
 - Every gated request costs one `/api/auth/gate` call; it counts toward the API's 600/min per-address ceiling.
-- The email-link button shows even where no mail provider is set (server answers an error then).
+- The Send code button shows even where no mail provider is set; the answer is still "sent" either way (an unknown address must not be told apart).
+- The code and the link travel in the same mail; without a real `MAIL_PROVIDER` they land in `docker logs schedmate-main-api-1` and nowhere else (still the blocker for a self-service sign-in on the VPS).
 - `/` waits for one `/api/auth/me` call before the app renders.
 
 Open questions: mail provider on the VPS (owner). Step 5 grant model decided 2026-10-27: per user, no re-share, ownerless projects open to org owners + admins, grant follows the org role.
@@ -38,6 +40,6 @@ First live deploy found two things, both fixed:
 - `deploy.sh` failed silently on `git fetch` in the VPS clone: three tags moved by the 2026-10-18 history rewrite ("would clobber existing tag"). The three local tags were deleted in `/opt/schedmate/main/repo`.
 - Caddy read `redir /login 302` inside `handle_response` as matcher `/login`, target `302`: signed-out page visits got the app shell (data APIs still 401). Fixed to `redir * /login 302` (040f4fceb), test:deploy checks it.
 
-Next step (owner): sign up at https://solvarium.yraveragehub.io/login with the admin e-mail, then invite members. With `MAIL_PROVIDER=console`
-invite and sign-in links go to `docker logs schedmate-main-api-1`, no mail is sent; pick a mail provider (open question). Rollback:
+Next step (owner): a real mail sender. `MAIL_PROVIDER=console` on the VPS prints the code and the link to `docker logs schedmate-main-api-1`, so nobody can sign in unaided. Create a Resend account (free) with the admin Gmail, paste the API key here, and the live `.env` becomes
+`MAIL_PROVIDER=resend`, `MAIL_API_KEY=re_…`, `MAIL_FROM=Solvarium <onboarding@resend.dev>` (that sender delivers to the Resend account's own address only; invite members after verifying `yraveragehub.io` and switching `MAIL_FROM` to a name on it). Then sign in at https://solvarium.yraveragehub.io/login with `owner@example.com` and the 6-digit code, and invite the team. Rollback:
 `AUTH_MODE=on` in `.env` + `deploy.sh main main`. The GitHub repo moved to `yravg/yravgSolvarium`; `REPO_URL` on the VPS still uses the old path (redirect works).

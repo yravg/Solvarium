@@ -4,12 +4,13 @@
 // Every method that touches the database is async (db/index.mjs). The read-check-write ones run in one transaction and
 // lock what they check (a row FOR UPDATE on PostgreSQL; SQLite's BEGIN IMMEDIATE already serialises writers), so a
 // sign-in link works once and the last owner cannot be demoted by two requests at the same moment.
-import { randomBytes, randomUUID, createHash, scryptSync, timingSafeEqual } from 'node:crypto';
+import { randomBytes, randomInt, randomUUID, createHash, scryptSync, timingSafeEqual } from 'node:crypto';
 
 export const ROLES = ['owner', 'editor', 'approver', 'viewer']; // FEAT-20 / COL-002: an approver reads and signs off, never writes records
 /** roles that may sign off (approve a change request, merge a scenario into the live schedule) */
 export const APPROVER_ROLES = ['owner', 'approver'];
-const LINK_MIN = 15, SESSION_DAYS = 30, INVITE_DAYS = 7;
+const LINK_MIN = 15, CODE_TRIES = 5, SESSION_DAYS = 30, INVITE_DAYS = 7;
+const newCode = () => String(randomInt(0, 1000000)).padStart(6, '0'); // 6 digits, crypto random
 export const TRIAL_DAYS = 14, PASSWORD_MIN = 8; // T-15-02: the free trial a sign-up starts
 const hashPassword = (pw, salt = randomBytes(16).toString('hex')) => salt + ':' + scryptSync(String(pw), salt, 32).toString('hex');
 const checkPassword = (pw, stored) => {
@@ -42,16 +43,32 @@ export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now()
   // may this e-mail get a NEW account? (h: db or the open transaction)
   const mayJoin = async (e, h = db) => signup !== 'invite' || adminSet.has(e) || !!(await one(h, 'SELECT 1 AS ok FROM invites WHERE email = ? AND accepted_at IS NULL AND expires_at > ?', e, iso()));
 
+  // the account + session part shared by the link and the code, inside the caller's transaction
+  const startSession = async (t, email, name) => {
+    let user = await one(t, 'SELECT * FROM users WHERE email = ?', email);
+    if (!user) {
+      if (!(await mayJoin(email, t))) throw new HttpError(403, INVITE_ONLY);
+      user = { id: randomUUID(), email, name: String(name || '').slice(0, 120), created_at: iso() };
+      // two different links for one new address at once: the second finds the user the first created
+      await t.run('INSERT INTO users (id, email, name, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (email) DO NOTHING', user.id, user.email, user.name, user.created_at);
+      user = await one(t, 'SELECT * FROM users WHERE email = ?', email);
+    }
+    const session = token();
+    await t.run('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)', hash(session), user.id, iso(SESSION_DAYS * 86400000));
+    return { session, user };
+  };
+
   const auth = {
-    /** Register or sign in: mail a one-time link. Never says whether the email already has an account. */
+    /** Register or sign in: mail a one-time link and a 6-digit code. Never says whether the email already has an account. */
     async requestLink(email) {
       const e = normEmail(email);
       if (!validEmail(e)) throw new HttpError(400, 'Enter a valid email address.');
       await auth.purgeExpired();
       if (!(await one(db, 'SELECT id FROM users WHERE email = ?', e)) && !(await mayJoin(e))) return { sent: true }; // same answer, no mail: no account and no invite
-      const t = token();
+      const t = token(), code = newCode();
       await db.run('INSERT INTO magic_links (token_hash, email, expires_at) VALUES (?, ?, ?)', hash(t), e, iso(LINK_MIN * 60000));
-      await mailer.send({ to: e, subject: 'Your Solvarium sign-in link', text: `Sign in to Solvarium: ${appUrl}/?signin=${t}\nThe link works once, for ${LINK_MIN} minutes.` });
+      await db.run('INSERT INTO login_codes (email, code_hash, expires_at, attempts) VALUES (?, ?, ?, 0) ON CONFLICT (email) DO UPDATE SET code_hash = ?, expires_at = ?, attempts = 0', e, hash(code), iso(LINK_MIN * 60000), hash(code), iso(LINK_MIN * 60000));
+      await mailer.send({ to: e, subject: 'Your Solvarium sign-in code', text: `Your Solvarium sign-in code: ${code}\nIt works once, for ${LINK_MIN} minutes.\n\nOr sign in with this link: ${appUrl}/?signin=${t}\nThe link works once, for ${LINK_MIN} minutes.` });
       return { sent: true };
     },
 
@@ -61,18 +78,25 @@ export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now()
         const row = await one(t, 'SELECT * FROM magic_links WHERE token_hash = ?' + t.forUpdate, hash(linkToken)); // locked: two requests with one link cannot both use it
         if (!row || row.used_at || row.expires_at < iso()) throw new HttpError(401, 'This sign-in link is invalid or has expired. Ask for a new one.');
         await t.run('UPDATE magic_links SET used_at = ? WHERE token_hash = ?', iso(), row.token_hash);
-        let user = await one(t, 'SELECT * FROM users WHERE email = ?', row.email);
-        if (!user) {
-          if (!(await mayJoin(row.email, t))) throw new HttpError(403, INVITE_ONLY);
-          user = { id: randomUUID(), email: row.email, name: String(name || '').slice(0, 120), created_at: iso() };
-          // two different links for one new address at once: the second finds the user the first created
-          await t.run('INSERT INTO users (id, email, name, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (email) DO NOTHING', user.id, user.email, user.name, user.created_at);
-          user = await one(t, 'SELECT * FROM users WHERE email = ?', row.email);
-        }
-        const session = token();
-        await t.run('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)', hash(session), user.id, iso(SESSION_DAYS * 86400000));
-        return { session, user };
+        return startSession(t, row.email, name);
       });
+    },
+
+    /** The 6-digit code the same e-mail carried. Wrong tries are counted on the row, a right one burns it. */
+    signInWithCode(email, code, name = '') {
+      const e = normEmail(email);
+      if (!validEmail(e)) throw new HttpError(400, 'Enter a valid email address.');
+      // the wrong-try count must survive the refusal, so the throw happens after the transaction commits
+      return db.tx(async (t) => {
+        const row = await one(t, 'SELECT * FROM login_codes WHERE email = ?' + t.forUpdate, e);
+        if (!row || row.expires_at < iso() || row.attempts >= CODE_TRIES) return { error: 'That code is invalid or has expired. Ask for a new one.' };
+        if (hash(String(code || '').trim()) !== row.code_hash) {
+          await t.run('UPDATE login_codes SET attempts = attempts + 1 WHERE email = ?', e);
+          return { error: 'That code does not match. Check the e-mail again, or ask for a new code.' };
+        }
+        await t.run('DELETE FROM login_codes WHERE email = ?', e);
+        return { value: await startSession(t, e, name) };
+      }).then((r) => { if (r.error) throw new HttpError(401, r.error); return r.value; });
     },
 
     /** T-15-02: email + password + organisation name -> user, organisation on a 14-day trial, session. */
@@ -125,9 +149,10 @@ export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now()
       lastPurge = now();
       const t = iso();
       const links = (await db.run('DELETE FROM magic_links WHERE expires_at < ?', t)).changes || 0;
+      const codes = (await db.run('DELETE FROM login_codes WHERE expires_at < ?', t)).changes || 0;
       const sessions = (await db.run('DELETE FROM sessions WHERE expires_at < ?', t)).changes || 0;
       const invites = (await db.run('DELETE FROM invites WHERE accepted_at IS NULL AND expires_at < ?', t)).changes || 0;
-      return { links, sessions, invites };
+      return { links, codes, sessions, invites };
     },
 
     async signOut(session) { await db.run('DELETE FROM sessions WHERE token_hash = ?', hash(session)); return { signedOut: true }; },

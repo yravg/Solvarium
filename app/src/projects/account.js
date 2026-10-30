@@ -33,6 +33,7 @@ export const saveOrg = (storage, id) => { try { storage.setItem(ORG_KEY, String(
 
 export const requestLink = (email, fetchImpl = globalThis.fetch) => post(fetchImpl, '/api/auth/link', { email });
 export const signIn = (token, name, fetchImpl = globalThis.fetch) => post(fetchImpl, '/api/auth/signin', { token, name });
+export const verifyCode = (email, code, name, fetchImpl = globalThis.fetch) => post(fetchImpl, '/api/auth/code', { email, code, name });
 export const signOut = (fetchImpl = globalThis.fetch) => post(fetchImpl, '/api/auth/signout');
 export const createOrg = (name, fetchImpl = globalThis.fetch) => post(fetchImpl, '/api/orgs', { name });
 // T-15-02: sign-up (starts the 14-day trial) and password sign-in; both answer the /me payload and set the cookie
