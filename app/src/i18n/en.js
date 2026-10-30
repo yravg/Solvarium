@@ -3911,6 +3911,7 @@ export default {
   'auth.change_email': "Use a different email",
   'auth.use_password': "Sign in with a password",
   'auth.use_code': "Email me a code instead",
+  'auth.signing_in': "Signing you in…",
   'trial.chip': "Trial · {n} days left",
   'trial.chip_one': "Trial · last day",
   'trial.chip_title': "Your free trial ends on {date}. Choose a plan to keep editing after that.",

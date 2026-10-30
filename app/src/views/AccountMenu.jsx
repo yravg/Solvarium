@@ -115,6 +115,7 @@ export default function AccountMenu({ app } = {}) {
     <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6 }}>
       <TrialChip />
       <button type="button" className="avatar" data-testid="account-toggle" title={user.email} aria-label={tr('auth.account_menu')} aria-expanded={open ? 'true' : 'false'} onClick={() => setOpen(o => !o)}>{initials(user)}</button>
+      <button type="button" className="btn ghost" data-testid="signout-top" title={tr('auth.sign_out')} onClick={out} style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{tr('auth.sign_out')}</button>
       {open ? <>
         <div className="menu-backdrop" onClick={() => setOpen(false)} />
         <div className="export-menu" data-testid="account-menu" style={{ width: 260 }}>
