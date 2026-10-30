@@ -542,3 +542,6 @@ kbd.ws-nav-tag { color: var(--text); }
 .kpis-chips .kc .v.p6 { font-size: 0.72em; font-weight: 600; }
 .kpis-chips .kc .v.p6[data-differs="0"] { color: var(--accent); font-weight: 400; opacity: .8; }
 .hdr-groups .gtab.fuse-tab { color: #d9b25a; } .hdr-groups .gtab.fuse-tab[aria-selected="true"] { color: var(--text); }
+
+/* Account: a named Sign out sits beside the avatar on wide headers; the account menu keeps its own on narrow ones */
+@media (max-width: 900px) { .acct-out { display: none; } }
