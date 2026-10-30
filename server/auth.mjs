@@ -68,7 +68,7 @@ export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now()
       const t = token(), code = newCode();
       await db.run('INSERT INTO magic_links (token_hash, email, expires_at) VALUES (?, ?, ?)', hash(t), e, iso(LINK_MIN * 60000));
       await db.run('INSERT INTO login_codes (email, code_hash, expires_at, attempts) VALUES (?, ?, ?, 0) ON CONFLICT (email) DO UPDATE SET code_hash = ?, expires_at = ?, attempts = 0', e, hash(code), iso(LINK_MIN * 60000), hash(code), iso(LINK_MIN * 60000));
-      await mailer.send({ to: e, subject: 'Your Solvarium sign-in code', text: `Your Solvarium sign-in code: ${code}\nIt works once, for ${LINK_MIN} minutes.\n\nOr sign in with this link: ${appUrl}/?signin=${t}\nThe link works once, for ${LINK_MIN} minutes.` });
+      await mailer.send({ to: e, subject: 'Your Solvarium sign-in code', text: `Your Solvarium sign-in code: ${code}\nIt works once, for ${LINK_MIN} minutes.\n\nOr sign in with this link: ${appUrl}/login?signin=${t}\nThe link works once, for ${LINK_MIN} minutes.` });
       return { sent: true };
     },
 
@@ -190,7 +190,7 @@ export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now()
       const t = token();
       await db.run('INSERT INTO invites (token_hash, account_id, email, role, invited_by, expires_at) VALUES (?, ?, ?, ?, ?, ?)', hash(t), orgId, e, role, user.id, iso(INVITE_DAYS * 86400000));
       const org = await one(db, 'SELECT name FROM accounts WHERE id = ?', orgId);
-      await mailer.send({ to: e, subject: `You are invited to ${org.name} on Solvarium`, text: `Join ${org.name}: ${appUrl}/?invite=${t}\nThe invite works for ${INVITE_DAYS} days.` });
+      await mailer.send({ to: e, subject: `You are invited to ${org.name} on Solvarium`, text: `Join ${org.name}: ${appUrl}/login?invite=${t}\nThe invite works for ${INVITE_DAYS} days.` });
       return { invited: e, role, token: t };
     },
 

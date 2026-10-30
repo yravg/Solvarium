@@ -154,7 +154,7 @@ if (!composeY) { note('no python3 yaml here: compose checked as text only'); ski
   lacks(acc, /basic_auth/, 'Caddyfile.accounts: no basic auth');
   ok(acc.indexOf('request_header -X-Solv-Admin') > -1 && acc.indexOf('request_header -X-Solv-Admin') < acc.indexOf('handle'), 'Caddyfile.accounts: a visitor cannot send its own X-Solv-Admin');
   ok((acc.match(/forward_auth api:33034 \{\s*uri \/api\/auth\/gate\s*copy_headers X-Solv-Admin/g) || []).length === 2, 'Caddyfile.accounts: app pages and app APIs both ask /api/auth/gate');
-  has(acc, /handle_response @signedOut \{\s*(#[^\n]*\n\s*)*redir \* \/login 302/, 'Caddyfile.accounts: a signed-out page visit goes to /login (redir needs the * matcher, else /login is read as the matcher)');
+  has(acc, /handle_response @signedOut \{\s*(#[^\n]*\n\s*)*redir \* \/login\{query\} 302/, 'Caddyfile.accounts: a signed-out page visit goes to /login with its query kept (the * matcher, then {query} for ?signin= / ?signup)');
   const open = (/@open path ([^\n]+)/.exec(acc) || [])[1] || '';
   ok(open.split(/\s+/).sort().join(' ') === '/assets/* /favicon.svg /fonts/* /healthz /login /login/', 'Caddyfile.accounts: only the login page and its static files are open: ' + open);
   has(acc, /@api path_regexp \^\/api\/\(auth\|/, 'Caddyfile.accounts: account API routes go to the api container');

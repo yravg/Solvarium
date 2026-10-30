@@ -3911,6 +3911,7 @@ export default {
   'auth.change_email': "Gunakan email lain",
   'auth.use_password': "Masuk dengan kata sandi",
   'auth.use_code': "Kirimi saya kode saja",
+  'auth.signing_in': "Sedang memasukkan Anda…",
   'trial.chip': "Uji coba · {n} hari lagi",
   'trial.chip_one': "Uji coba · hari terakhir",
   'trial.chip_title': "Uji coba gratis Anda berakhir pada {date}. Pilih paket agar tetap bisa mengedit setelahnya.",
