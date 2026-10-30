@@ -46,7 +46,7 @@ console.log('magic link uses the configured sender');
   const db2 = await openTestDb();
   const auth2 = createAuth({ db: db2, mailer: { send: async (m) => t.calls.push({ body: m }) }, appUrl: 'https://solvarium.example' });
   await auth2.requestLink('bo@example.com');
-  ok(/https:\/\/solvarium\.example\/\?signin=/.test(t.calls.at(-1).body.text), 'the mailed link follows appUrl (APP_URL on the instance), never localhost');
+  ok(/https:\/\/solvarium\.example\/login\?signin=/.test(t.calls.at(-1).body.text), 'the mailed link follows appUrl (APP_URL on the instance) and lands on /login, never localhost');
   await db2.close();
   await db.close();
 }

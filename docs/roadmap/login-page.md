@@ -44,11 +44,20 @@ Owner decisions (2026-10-27): replace the Caddy popup with the app's own account
    and per-address limits; the same mail also carries the old sign-in link. Acceptance: the code from the inbox lands in
    the app; a wrong, expired, reused or 5-times-failed code is refused in text; a stranger's address gets no mail and the
    same answer. Delivering the mail still needs a real `MAIL_PROVIDER` (owner: Resend key).
+7. The e-mailed link signs in on arrival (owner report 2026-10-31: the link "goes back to /login"): the gate's redirect
+   dropped the query, and the mail pointed at `/`; the mail now points at `/login?signin=`, the gate keeps the query, and
+   the page exchanges the token on load. Acceptance: one click in the inbox lands in the app; a used or expired link says
+   so in text.
+8. Open sign-up, a visible sign out, reference UI (owner 2026-10-31): `SCHEDMATE_SIGNUP=open` so anyone can start the
+   trial; a Sign out button in the header; the login page restyled with the yravg-ui registry (`add` of `button`, a local
+   code field). Acceptance: a new address signs up without an invite, the header signs out, the code screen is usable on
+   a phone.
 
 ## Open questions
 
-- Sign-up: decided 2026-10-27, internal for now. `SCHEDMATE_SIGNUP=invite` (the `AUTH_MODE=accounts` default): new accounts
-  only for an invited e-mail or an instance admin (`SCHEDMATE_ADMIN_EMAILS`). `SCHEDMATE_SIGNUP=open` turns public sign-up on later.
+- Sign-up: invite-only 2026-10-27, **open from 2026-10-31** (`SCHEDMATE_SIGNUP=open` on the live instance): any address may
+  start the 14-day trial; `invite` stays the compose default for other instances. A new address that signs in by code
+  first gets an account with no organisation (create one from the account menu); the trial form creates both.
 - Step 5: decided 2026-10-27. Grants per user only; a grantee cannot re-share (only the project owner or an instance admin grants);
   projects with no owner yet (written before step 5) are open to the organisation's owners and admins; a grant follows the member's
   organisation role (an editor writes, a viewer reads).
