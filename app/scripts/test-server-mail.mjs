@@ -43,6 +43,11 @@ console.log('magic link uses the configured sender');
   const auth = createAuth({ db, mailer: mailerFromEnv({ MAIL_PROVIDER: 'resend', MAIL_API_KEY: 'k', MAIL_FROM: 'a@example.com' }, { transport: t }) });
   await auth.requestLink('ana@example.com');
   ok(t.calls.length === 1 && /signin=[\w-]+/.test(t.calls[0].body.text) && /code: \d{6}/.test(t.calls[0].body.text) && t.calls[0].body.subject === 'Your Solvarium sign-in code', 'requestLink sends the code and the link through the HTTP provider');
+  const db2 = await openTestDb();
+  const auth2 = createAuth({ db: db2, mailer: { send: async (m) => t.calls.push({ body: m }) }, appUrl: 'https://solvarium.example' });
+  await auth2.requestLink('bo@example.com');
+  ok(/https:\/\/solvarium\.example\/\?signin=/.test(t.calls.at(-1).body.text), 'the mailed link follows appUrl (APP_URL on the instance), never localhost');
+  await db2.close();
   await db.close();
 }
 
