@@ -14,7 +14,7 @@ import { randomBytes } from 'node:crypto';
 const MIN = 60000;
 // [name, method, path regexp, limit, window ms]
 export const RULES = [
-  ['auth', 'POST', /^\/api\/auth\/(link|signin|signup|login)$/, 10, MIN],
+  ['auth', 'POST', /^\/api\/auth\/(link|signin|code|signup|login)$/, 10, MIN],
   ['invite', 'POST', /^\/api\/invites\/accept$/, 30, 15 * MIN], // QA-04 (review track): guessing invite tokens
   ['sso', null, /^\/api\/auth\/sso\/(start|callback)/, 60, 15 * MIN], // QA-04: the SSO round trips
   ['inbound', 'POST', /^\/api\/alerts\/inbound$/, 120, MIN],
@@ -32,6 +32,7 @@ export const ruleFor = (method, path) => RULES.find(([, m, re]) => (m == null ||
 // addresses). [name, path, limit, window ms]. Always counted, also without a host limiter (server/index.mjs).
 export const EMAIL_RULES = [
   ['link', /^\/api\/auth\/link$/, 5, 15 * MIN],
+  ['code', /^\/api\/auth\/code$/, 10, 15 * MIN], // a 6-digit code guessed from one address; 5 wrong tries burn it anyway
   ['login', /^\/api\/auth\/login$/, 10, 15 * MIN],
   ['signup', /^\/api\/auth\/signup$/, 6, 60 * MIN],
 ];

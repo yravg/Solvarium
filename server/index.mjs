@@ -122,6 +122,12 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
       res.setHeader('set-cookie', cookieOf(session, res));
       return sessionPayload(user);
     }],
+    // the 6-digit code from the same e-mail (login-page step 6): the default way in
+    ['POST', /^\/api\/auth\/code$/, async ({ body, res }) => {
+      const { session, user } = await auth.signInWithCode(body.email, body.code, body.name);
+      res.setHeader('set-cookie', cookieOf(session, res));
+      return sessionPayload(user);
+    }],
     // T-15-02: sign-up (email + password + organisation name, starts the 14-day trial) and password sign-in
     ['POST', /^\/api\/auth\/signup$/, async ({ body, res }) => { const { session, user } = await auth.signUp(body); res.setHeader('set-cookie', cookieOf(session, res)); return sessionPayload(user); }],
     ['POST', /^\/api\/auth\/login$/, async ({ body, res }) => { const { session, user } = await auth.login(body.email, body.password); res.setHeader('set-cookie', cookieOf(session, res)); return sessionPayload(user); }],

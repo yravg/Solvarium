@@ -251,13 +251,15 @@ set the keys below in the environment of the API process; they never go in the r
 
 ### Mail (sign-in links)
 
-The sign-in link is mailed through an HTTP mail API chosen by the environment of the API process. Unset, nothing is sent (the log shows recipient and subject only, never the link), so set it before inviting anyone.
+The sign-in code and link are mailed through an HTTP mail API chosen by the environment of the API process. The login page asks for an email and sends a 6-digit code (the same mail also carries the link). Unset, nothing is sent (the log shows recipient and subject only, never the code or the link), so set it before inviting anyone.
 
 | Variable | Meaning |
 |---|---|
 | `MAIL_PROVIDER` | `resend` or `postmark`; `console` prints whole messages (development only); unset = no mail |
 | `MAIL_API_KEY` | The provider's API key (Resend key, or Postmark server token) |
-| `MAIL_FROM` | Verified sender address, for example `SchedMate <no-reply@YOUR_DOMAIN>` |
+| `MAIL_FROM` | Verified sender address, for example `Solvarium <no-reply@YOUR_DOMAIN>` |
+
+Resend without a verified domain: `MAIL_FROM=Solvarium <onboarding@resend.dev>` delivers only to the address that owns the Resend account, which is enough to sign the instance owner in. Verify the domain (SPF, DKIM records) before inviting members.
 
 Both providers need a provider account first (merchant approval takes days to weeks). Set these webhook URLs in the dashboards:
 

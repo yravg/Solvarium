@@ -15,7 +15,7 @@ console.log('schema');
 {
   const db = await openTestDb();
   const tables = await db.tables();
-  ok(['users', 'members', 'invites', 'sessions', 'magic_links', 'accounts'].every(t => tables.includes(t)), 'a fresh database migrates users, members, invites, sessions and links beside the accounts (organisations)');
+  ok(['users', 'members', 'invites', 'sessions', 'magic_links', 'login_codes', 'accounts'].every(t => tables.includes(t)), 'a fresh database migrates users, members, invites, sessions, links and codes beside the accounts (organisations)');
   ok((await migrate(db)).length === 0, 'migrating again applies nothing');
   const cols = (t) => db.columns(t);
   ok((await Promise.all(['members', 'invites'].map(cols))).every(c => c.includes('account_id')), 'membership and invites are keyed by account_id (the organisation id)');
@@ -54,6 +54,27 @@ try {
   ok((await call('POST', '/api/auth/signin', { token: linkFrom('ana@example.com', 'signin') })).status === 401, 'a sign-in link works only once');
   ok((await call('GET', '/api/auth/me', null, a.session)).body.user.name === 'Ana', '/me returns the signed-in user');
   ok((await call('GET', '/api/auth/me')).status === 401, '/me without a session is refused');
+  // login-page step 6: the 6-digit code the same e-mail carries is the default way in
+  const codeOf = (to) => { const m = [...mailer.outbox].reverse().find(x => x.to === to && /sign-in code/i.test(x.subject)); return m && /code: (\d{6})/.exec(m.text)[1]; };
+  {
+    await call('POST', '/api/auth/link', { email: 'ana@example.com' });
+    const code = codeOf('ana@example.com');
+    ok(/^\d{6}$/.test(code || ''), 'the sign-in e-mail carries a 6-digit code');
+    ok((await call('POST', '/api/auth/code', { email: 'ana@example.com', code: '000000' === code ? '111111' : '000000' })).status === 401, 'a wrong code is refused');
+    ok((await db.all('SELECT attempts FROM login_codes WHERE email = ?', 'ana@example.com'))[0].attempts === 1, 'the wrong try is counted on the row');
+    const c = await call('POST', '/api/auth/code', { email: 'Ana@Example.com', code });
+    const cs = (/sm_session=([^;]+)/.exec(c.cookie) || [])[1];
+    ok(c.status === 200 && c.body.user.email === 'ana@example.com' && !!cs, 'the right code signs in (e-mail case ignored) and sets the cookie');
+    ok((await db.all('SELECT 1 AS n FROM login_codes WHERE email = ?', 'ana@example.com')).length === 0, 'the code is burnt after use');
+    ok((await call('POST', '/api/auth/code', { email: 'ana@example.com', code })).status === 401, 'the same code cannot be used twice');
+    await call('POST', '/api/auth/link', { email: 'ana@example.com' });
+    await db.run('UPDATE login_codes SET expires_at = ? WHERE email = ?', '2000-01-01T00:00:00.000Z', 'ana@example.com');
+    ok((await call('POST', '/api/auth/code', { email: 'ana@example.com', code: codeOf('ana@example.com') })).status === 401, 'an expired code is refused');
+    await call('POST', '/api/auth/link', { email: 'ana@example.com' });
+    await db.run('UPDATE login_codes SET attempts = 5 WHERE email = ?', 'ana@example.com');
+    ok((await call('POST', '/api/auth/code', { email: 'ana@example.com', code: codeOf('ana@example.com') })).status === 401, 'a code with 5 wrong tries is burnt even when the right one is typed');
+    ok((await call('POST', '/api/auth/code', { email: 'not-an-email', code: '123456' })).status === 400, 'a bad email is refused before any lookup');
+  }
   // login-page step 3: the front door (Caddyfile.accounts forward_auth) asks /gate; x-solv-admin follows SCHEDMATE_ADMIN_EMAILS
   const gate = (url, session) => fetch(url + '/api/auth/gate', { headers: session ? { authorization: 'Bearer ' + session } : {} });
   const g0 = await gate(base), g1 = await gate(base, a.session);

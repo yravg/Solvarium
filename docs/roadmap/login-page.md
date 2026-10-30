@@ -37,6 +37,13 @@ Owner decisions (2026-10-27): replace the Caddy popup with the app's own account
    in it. Needs a project-level grant (owner of a project file, grants per user, admin override), enforced in
    `records.mjs` list/get/put and in the Projects screen. Acceptance: two accounts in one organisation, A uploads a
    project, B does not see it in the list and gets 404 on it; after A grants B, B opens it; the demo project opens for both.
+6. Code by e-mail, no password (owner request 2026-10-31, the pattern of his Oyenza app): `/login` asks an email and sends
+   a 6-digit code; the code screen names the address, says it works once for 15 minutes, offers "Send a new code" and
+   "Use a different email"; "Sign in with a password" and "Start a free trial" stay as links under it. Server:
+   `login_codes` (one row per e-mail, hashed, 15 min, 5 wrong tries burn it, one use), `POST /api/auth/code`, per-e-mail
+   and per-address limits; the same mail also carries the old sign-in link. Acceptance: the code from the inbox lands in
+   the app; a wrong, expired, reused or 5-times-failed code is refused in text; a stranger's address gets no mail and the
+   same answer. Delivering the mail still needs a real `MAIL_PROVIDER` (owner: Resend key).
 
 ## Open questions
 
@@ -45,4 +52,5 @@ Owner decisions (2026-10-27): replace the Caddy popup with the app's own account
 - Step 5: decided 2026-10-27. Grants per user only; a grantee cannot re-share (only the project owner or an instance admin grants);
   projects with no owner yet (written before step 5) are open to the organisation's owners and admins; a grant follows the member's
   organisation role (an editor writes, a viewer reads).
-- Mail provider for email links on the VPS (`MAIL_PROVIDER`); without it the link option must hide. (owner)
+- Mail provider for the sign-in code and link on the VPS (`MAIL_PROVIDER`, Resend recommended); until it is set both land in
+  the API container log. (owner)

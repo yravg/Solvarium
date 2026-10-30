@@ -122,7 +122,7 @@ check_settings() {
       ;;
     accounts)
       [ -n "$(envget SCHEDMATE_ADMIN_EMAILS)" ] || warn "AUTH_MODE=accounts without SCHEDMATE_ADMIN_EMAILS: nobody can change the model setup from the browser"
-      [ -n "$(envget MAIL_PROVIDER)" ] || warn "AUTH_MODE=accounts without MAIL_PROVIDER: sign-in links by e-mail fail; password sign-in works"
+      [ -n "$(envget MAIL_PROVIDER)" ] || warn "AUTH_MODE=accounts without MAIL_PROVIDER: sign-in codes and links by e-mail fail; a password still works"
       ;;
     *) die "AUTH_MODE must be on, off or accounts, got '$mode'" ;;
   esac
