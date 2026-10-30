@@ -48,8 +48,8 @@
 			@signedOut status 401
 			handle_response @signedOut {
 				# the * matcher is required: a bare "redir /login 302" reads /login as the matcher and 302 as the target.
-				# {query} keeps ?signin= / ?signup, or the link that lands here loses its token (login-page step 7).
-				redir * /login{query} 302
+				# {?query} appends "?…" when present, so ?signin= survives (plain {query} drops the "?" and made /loginsignin=x).
+				redir * /login{?query} 302
 			}
 		}
 		reverse_proxy app:33033 {
