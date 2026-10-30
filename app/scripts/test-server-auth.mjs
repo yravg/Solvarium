@@ -15,7 +15,7 @@ console.log('schema');
 {
   const db = await openTestDb();
   const tables = await db.tables();
-  ok(['users', 'members', 'invites', 'sessions', 'magic_links', 'login_codes', 'accounts'].every(t => tables.includes(t)), 'a fresh database migrates users, members, invites, sessions, links and codes beside the accounts (organisations)');
+  ok(['users', 'members', 'invites', 'sessions', 'magic_links', 'login_codes', 'password_resets', 'accounts'].every(t => tables.includes(t)), 'a fresh database migrates users, members, invites, sessions, links, codes and resets beside the accounts (organisations)');
   ok((await migrate(db)).length === 0, 'migrating again applies nothing');
   const cols = (t) => db.columns(t);
   ok((await Promise.all(['members', 'invites'].map(cols))).every(c => c.includes('account_id')), 'membership and invites are keyed by account_id (the organisation id)');
@@ -109,6 +109,44 @@ try {
       ok(nb.status === 200 && nb.body.user.email === 'newbie@example.com', 'an invited e-mail gets its sign-in link and its account');
       ok((await post('/api/auth/signup', { email: 'newbie2@example.com', password: 'longenough1', orgName: 'Y' })).status === 403, 'an invite for one e-mail opens nothing for another');
     } finally { iv.close(); }
+  }
+
+  console.log('password reset and Google sign-in');
+  {
+    const pw = 'pwuser@example.com';
+    await signIn(pw, 'Pw'); // the user must exist; the sign-in itself is not under test here
+    const resetOf = (to) => { const m = [...mailer.outbox].reverse().find(x => x.to === to && /password/i.test(x.subject)); const t = m && /reset=([\w-]+)/.exec(m.text); return t ? t[1] : ''; };
+    const before = mailer.outbox.length;
+    ok((await call('POST', '/api/auth/password/reset', { email: 'nobody@example.com' })).body.sent === true && mailer.outbox.length === before, 'a reset for an unknown address answers the same and sends no mail');
+    ok((await call('POST', '/api/auth/password/reset', { email: pw })).body.sent === true, 'a reset for a real address answers');
+    const t1 = resetOf(pw);
+    ok(/^[\w-]{20,}$/.test(t1), 'the reset mail carries a token');
+    ok((await call('POST', '/api/auth/password/set', { token: 'nope', password: 'newpass-123' })).status === 401, 'a bad reset token is refused');
+    ok((await call('POST', '/api/auth/password/set', { token: t1, password: 'short' })).status === 400, 'a short password is refused');
+    const set1 = await call('POST', '/api/auth/password/set', { token: t1, password: 'newpass-123' });
+    ok(set1.status === 200 && !!set1.cookie && !!set1.body.user, 'the token sets the password and signs the user in');
+    ok((await call('POST', '/api/auth/password/set', { token: t1, password: 'another-123' })).status === 401, 'the reset token works once');
+    ok((await call('POST', '/api/auth/login', { email: pw, password: 'newpass-123' })).status === 200, 'the new password signs in');
+    await call('POST', '/api/auth/password/reset', { email: pw });
+    const t2 = resetOf(pw);
+    ok((await call('POST', '/api/auth/password/set', { token: t2, password: 'third-pass-1' })).status === 200, 'a second reset works');
+    ok((await call('POST', '/api/auth/login', { email: pw, password: 'newpass-123' })).status === 401, 'the replaced password no longer signs in');
+    ok((await db.all('SELECT 1 AS n FROM sessions s JOIN users u ON u.id = s.user_id WHERE u.email = ?', pw)).length === 1, 'the reset ends the other sessions (only the fresh one is left)');
+
+    ok((await call('GET', '/api/auth/config')).body.google === false, 'Google is off without a client id');
+    ok((await call('GET', '/api/auth/google/start')).status === 501, 'the Google start answers 501 when it is not configured');
+    const g = createServer(createApp({ db, mailer, googleClientId: 'gid.apps.googleusercontent.com', googleClientSecret: 'gsec' }));
+    await new Promise(r => g.listen(0, '127.0.0.1', r));
+    const gb = `http://127.0.0.1:${g.address().port}`;
+    try {
+      ok((await (await fetch(gb + '/api/auth/config')).json()).google === true, 'Google is on with a client id');
+      const st = await fetch(gb + '/api/auth/google/start');
+      const sj = await st.json();
+      const stateCookie = (/sm_gstate=([^;]+)/.exec(st.headers.get('set-cookie') || '') || [])[1];
+      ok(st.status === 200 && /accounts\.google\.com/.test(sj.url) && /client_id=gid/.test(sj.url) && /redirect_uri=/.test(sj.url) && !!stateCookie, 'start returns the consent URL and sets the state cookie');
+      const cb = await fetch(gb + '/api/auth/google/callback?code=x&state=' + stateCookie, { redirect: 'manual' });
+      ok(cb.status === 302 && /^\/login\?gerr=/.test(cb.headers.get('location') || ''), 'a callback without Google is sent back to the login page with a reason');
+    } finally { g.close(); }
   }
 
   console.log('organisations, invites, roles');

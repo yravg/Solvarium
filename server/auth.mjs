@@ -9,7 +9,7 @@ import { randomBytes, randomInt, randomUUID, createHash, scryptSync, timingSafeE
 export const ROLES = ['owner', 'editor', 'approver', 'viewer']; // FEAT-20 / COL-002: an approver reads and signs off, never writes records
 /** roles that may sign off (approve a change request, merge a scenario into the live schedule) */
 export const APPROVER_ROLES = ['owner', 'approver'];
-const LINK_MIN = 15, CODE_TRIES = 5, SESSION_DAYS = 30, INVITE_DAYS = 7;
+const LINK_MIN = 15, CODE_TRIES = 5, RESET_MIN = 60, SESSION_DAYS = 30, INVITE_DAYS = 7;
 const newCode = () => String(randomInt(0, 1000000)).padStart(6, '0'); // 6 digits, crypto random
 export const TRIAL_DAYS = 14, PASSWORD_MIN = 8; // T-15-02: the free trial a sign-up starts
 const hashPassword = (pw, salt = randomBytes(16).toString('hex')) => salt + ':' + scryptSync(String(pw), salt, 32).toString('hex');
@@ -131,6 +131,42 @@ export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now()
       return { session, user };
     },
 
+    /** A password reset link for an account, or the same answer for an address with none. */
+    async requestPasswordReset(email) {
+      const e = normEmail(email);
+      if (!validEmail(e)) throw new HttpError(400, 'Enter a valid email address.');
+      await auth.purgeExpired();
+      if (!(await one(db, 'SELECT id FROM users WHERE email = ?', e))) return { sent: true };
+      const t = token();
+      await db.run('INSERT INTO password_resets (token_hash, email, expires_at) VALUES (?, ?, ?)', hash(t), e, iso(RESET_MIN * 60000));
+      await mailer.send({ to: e, subject: 'Reset your Solvarium password', text: `Set a new Solvarium password: ${appUrl}/login?reset=${t}\nThe link works once, for ${RESET_MIN} minutes.` });
+      return { sent: true };
+    },
+
+    /** Token + new password -> the password changes, every other session ends, the caller is signed in. */
+    resetPassword(resetToken, password) {
+      if (String(password || '').length < PASSWORD_MIN) throw new HttpError(400, `Choose a password of at least ${PASSWORD_MIN} characters.`);
+      return db.tx(async (t) => {
+        const row = await one(t, 'SELECT * FROM password_resets WHERE token_hash = ?' + t.forUpdate, hash(resetToken));
+        if (!row || row.used_at || row.expires_at < iso()) throw new HttpError(401, 'This reset link is invalid or has expired. Ask for a new one.');
+        const user = await one(t, 'SELECT * FROM users WHERE email = ?', row.email);
+        if (!user) throw new HttpError(401, 'This reset link is invalid or has expired. Ask for a new one.');
+        await t.run('UPDATE password_resets SET used_at = ? WHERE token_hash = ?', iso(), row.token_hash);
+        await t.run('UPDATE users SET password_hash = ? WHERE id = ?', hashPassword(password), user.id);
+        await t.run('DELETE FROM sessions WHERE user_id = ?', user.id);
+        const session = token();
+        await t.run('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)', hash(session), user.id, iso(SESSION_DAYS * 86400000));
+        return { session, user };
+      });
+    },
+
+    /** Google (or another verified provider) hands over an address: the same join rules as a code apply. */
+    signInWithEmail(email, name = '') {
+      const e = normEmail(email);
+      if (!validEmail(e)) throw new HttpError(400, 'Enter a valid email address.');
+      return db.tx((t) => startSession(t, e, name));
+    },
+
     /** T-15-03: true when the organisation's trial is over and it has no paid plan (then it is read-only). */
     async trialExpired(orgId, h = db) {
       const r = await one(h, 'SELECT plan_tier, trial_ends_at FROM accounts WHERE id = ?', Number(orgId));
@@ -150,9 +186,10 @@ export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now()
       const t = iso();
       const links = (await db.run('DELETE FROM magic_links WHERE expires_at < ?', t)).changes || 0;
       const codes = (await db.run('DELETE FROM login_codes WHERE expires_at < ?', t)).changes || 0;
+      const resets = (await db.run('DELETE FROM password_resets WHERE expires_at < ?', t)).changes || 0;
       const sessions = (await db.run('DELETE FROM sessions WHERE expires_at < ?', t)).changes || 0;
       const invites = (await db.run('DELETE FROM invites WHERE accepted_at IS NULL AND expires_at < ?', t)).changes || 0;
-      return { links, codes, sessions, invites };
+      return { links, codes, resets, sessions, invites };
     },
 
     async signOut(session) { await db.run('DELETE FROM sessions WHERE token_hash = ?', hash(session)); return { signedOut: true }; },

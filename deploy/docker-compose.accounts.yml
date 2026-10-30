@@ -39,6 +39,9 @@ services:
       MAIL_PROVIDER: ${MAIL_PROVIDER:-}
       MAIL_API_KEY: ${MAIL_API_KEY:-}
       MAIL_FROM: ${MAIL_FROM:-}
+      # Google sign-in: an OAuth 2.0 Web client in Google Cloud; the redirect URI is <APP_URL>/api/auth/google/callback
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       # DATABASE_URL in the env file wins; else the bundled PostgreSQL when POSTGRES_PASSWORD is set; else empty (SQLite in /data)
       DATABASE_URL: ${DATABASE_URL:-${POSTGRES_PASSWORD:+postgres://${POSTGRES_USER:-schedmate}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-schedmate}}}
     volumes:

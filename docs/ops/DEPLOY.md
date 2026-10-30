@@ -258,8 +258,12 @@ The sign-in code and link are mailed through an HTTP mail API chosen by the envi
 | `MAIL_PROVIDER` | `resend` or `postmark`; `console` prints whole messages (development only); unset = no mail |
 | `MAIL_API_KEY` | The provider's API key (Resend key, or Postmark server token) |
 | `MAIL_FROM` | Verified sender address, for example `Solvarium <no-reply@YOUR_DOMAIN>` |
+| `GOOGLE_CLIENT_ID` | OAuth 2.0 Web client id from Google Cloud Console (optional; the Google button hides without it) |
+| `GOOGLE_CLIENT_SECRET` | The matching client secret |
 
 Resend without a verified domain: `MAIL_FROM=Solvarium <onboarding@resend.dev>` delivers only to the address that owns the Resend account, which is enough to sign the instance owner in. Verify the domain (SPF, DKIM records) before inviting members.
+
+Google sign-in: create an **OAuth 2.0 Client ID (Web application)** in Google Cloud Console, add `<APP_URL>/api/auth/google/callback` (and `http://localhost:33033/api/auth/google/callback` for local checks) as an authorized redirect URI, then put the id and secret in `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`. The login page asks `GET /api/auth/config` and hides the button while they are empty.
 
 Both providers need a provider account first (merchant approval takes days to weeks). Set these webhook URLs in the dashboards:
 

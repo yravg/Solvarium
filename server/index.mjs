@@ -2,6 +2,7 @@
 // default of createApp for tests). Start: node server/index.mjs [db file]. The database is PostgreSQL when DATABASE_URL is a
 // postgres:// URL (D1: the VPS), else the SQLite file (default schedmate.db): see db/index.mjs.
 import { createServer } from 'node:http';
+import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { openDb, databaseTarget } from './db/index.mjs';
@@ -71,9 +72,11 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
   operators = (process.env.SCHEDMATE_OPERATORS || '').split(','), admins = (process.env.SCHEDMATE_ADMIN_EMAILS || '').split(','),
   billing: billingOpts = {}, sso: ssoOpts = {}, connectors: connectorOpts = {}, inbound: inboundOpts = {}, collab: collabOpts = {}, webhooks: webhookOpts = {}, baseDomain, backupDir = process.env.SCHEDMATE_BACKUP_DIR || null,
   limiter = null, trustProxy = trustProxyFrom(), triggerSecret = process.env.SCHEDMATE_TRIGGER_SECRET || '', env = process.env,
+  googleClientId = process.env.GOOGLE_CLIENT_ID || '', googleClientSecret = process.env.GOOGLE_CLIENT_SECRET || '',
   signup = process.env.SCHEDMATE_SIGNUP === 'invite' ? 'invite' : 'open' } = {}) {
   if (!db) throw new Error('createApp needs an opened database: createApp({ db: await openDb(...) })');
-  const auth = createAuth({ db, mailer, now, appUrl, signup, admins });
+  const siteUrl = appUrl || process.env.APP_URL || 'http://localhost:33033';
+  const auth = createAuth({ db, mailer, now, appUrl: siteUrl, signup, admins });
   const spiderManager = createSpiderManager({ maxInstances: Number(process.env.SCHEDMATE_MAX_SPIDERS) || 16 });
   const collab = createCollab({ db, auth, now, ...collabOpts });
   const triggers = createTriggers({ db, auth, now, secret: triggerSecret });
@@ -125,6 +128,52 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     // the 6-digit code from the same e-mail (login-page step 6): the default way in
     ['POST', /^\/api\/auth\/code$/, async ({ body, res }) => {
       const { session, user } = await auth.signInWithCode(body.email, body.code, body.name);
+      res.setHeader('set-cookie', cookieOf(session, res));
+      return sessionPayload(user);
+    }],
+    // Google sign-in (login-page step 9): /start answers the consent URL, /callback sets the cookie and goes home
+    ['GET', /^\/api\/auth\/config$/, () => ({ google: !!(googleClientId && googleClientSecret) })],
+    ['GET', /^\/api\/auth\/google\/start$/, ({ res }) => {
+      if (!googleClientId || !googleClientSecret) throw new HttpError(501, 'Google sign-in is not configured.');
+      const state = randomBytes(24).toString('base64url');
+      res.setHeader('set-cookie', `sm_gstate=${state}; HttpOnly; SameSite=Lax; Path=/; Max-Age=600${res.secureCookie || ''}`);
+      const u = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+      u.searchParams.set('client_id', googleClientId);
+      u.searchParams.set('redirect_uri', siteUrl + '/api/auth/google/callback');
+      u.searchParams.set('response_type', 'code');
+      u.searchParams.set('scope', 'openid email profile');
+      u.searchParams.set('state', state);
+      u.searchParams.set('prompt', 'select_account');
+      return { url: u.toString() };
+    }],
+    ['GET', /^\/api\/auth\/google\/callback$/, async ({ req, res }) => {
+      const q = new URL(req.url, 'http://x').searchParams;
+      const clear = `sm_gstate=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${res.secureCookie || ''}`;
+      const back = (why) => { res.writeHead(302, { location: '/login' + (why ? '?gerr=' + why : ''), 'set-cookie': clear, ...securityHeaders() }); res.end(); };
+      const sent = String(q.get('state') || '');
+      const held = (/sm_gstate=([^;]+)/.exec(String(req.headers.cookie || '')) || [])[1] || '';
+      if (q.get('error')) return back(''); // the visitor cancelled: a plain login page
+      if (!googleClientId || !googleClientSecret) return back('config');
+      if (!sent || sent !== held) return back('state');
+      if (!q.get('code')) return back('exchange');
+      let claims = null;
+      try {
+        const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ code: String(q.get('code')), client_id: googleClientId, client_secret: googleClientSecret, redirect_uri: siteUrl + '/api/auth/google/callback', grant_type: 'authorization_code' }), signal: AbortSignal.timeout(10000) });
+        const tokenBody = await r.json().catch(() => null);
+        const payload = String((tokenBody && tokenBody.id_token) || '').split('.')[1];
+        claims = payload ? JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) : null;
+        if (!r.ok) claims = null;
+      } catch { claims = null; }
+      if (!claims || claims.aud !== googleClientId || claims.exp * 1000 < Date.now() || claims.email_verified === false) return back('token');
+      try {
+        const { session, user } = await auth.signInWithEmail(claims.email, claims.name || '');
+        res.writeHead(302, { location: '/', 'set-cookie': [clear, cookieOf(session, res)], ...securityHeaders() });
+        res.end();
+      } catch (e) { if (e instanceof HttpError) return back('signup'); throw e; }
+    }],
+    ['POST', /^\/api\/auth\/password\/reset$/, ({ body }) => auth.requestPasswordReset(body.email)],
+    ['POST', /^\/api\/auth\/password\/set$/, async ({ body, res }) => {
+      const { session, user } = await auth.resetPassword(body.token, body.password);
       res.setHeader('set-cookie', cookieOf(session, res));
       return sessionPayload(user);
     }],
