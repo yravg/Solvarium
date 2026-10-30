@@ -52,6 +52,11 @@ Owner decisions (2026-10-27): replace the Caddy popup with the app's own account
    trial; a Sign out button in the header; the login page restyled with the yravg-ui registry (`add` of `button`, a local
    code field). Acceptance: a new address signs up without an invite, the header signs out, the code screen is usable on
    a phone.
+9. Google sign-in and password reset (owner 2026-10-31): a Google OAuth 2.0 Web client (`GOOGLE_CLIENT_ID`,
+   `GOOGLE_CLIENT_SECRET`; redirect URI `<APP_URL>/api/auth/google/callback`) gives "Continue with Google"; a forgotten
+   password is reset by an e-mailed link (`password_resets`, 60 min, one use) that also ends the other sessions. Google
+   creates an account under the same sign-up rule as a code. Acceptance: a Google account lands in the app; the reset
+   link sets a new password and the old one stops working; a used reset link is refused.
 
 ## Open questions
 
