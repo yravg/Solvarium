@@ -34,6 +34,15 @@ export const saveOrg = (storage, id) => { try { storage.setItem(ORG_KEY, String(
 export const requestLink = (email, fetchImpl = globalThis.fetch) => post(fetchImpl, '/api/auth/link', { email });
 export const signIn = (token, name, fetchImpl = globalThis.fetch) => post(fetchImpl, '/api/auth/signin', { token, name });
 export const verifyCode = (email, code, name, fetchImpl = globalThis.fetch) => post(fetchImpl, '/api/auth/code', { email, code, name });
+const get = (fetchImpl, url) => fetchImpl(url, { credentials: 'same-origin' }).then(async (r) => {
+  const data = await r.json().catch(() => null);
+  if (!r.ok || !data) throw new Error((data && data.error) || 'HTTP ' + r.status);
+  return data;
+});
+export const authConfig = (fetchImpl = globalThis.fetch) => get(fetchImpl, '/api/auth/config').catch(() => ({ google: false }));
+export const googleUrl = (fetchImpl = globalThis.fetch) => get(fetchImpl, '/api/auth/google/start').then((d) => d.url);
+export const requestPasswordReset = (email, fetchImpl = globalThis.fetch) => post(fetchImpl, '/api/auth/password/reset', { email });
+export const setPassword = (token, password, fetchImpl = globalThis.fetch) => post(fetchImpl, '/api/auth/password/set', { token, password });
 export const signOut = (fetchImpl = globalThis.fetch) => post(fetchImpl, '/api/auth/signout');
 export const createOrg = (name, fetchImpl = globalThis.fetch) => post(fetchImpl, '/api/orgs', { name });
 // T-15-02: sign-up (starts the 14-day trial) and password sign-in; both answer the /me payload and set the cookie

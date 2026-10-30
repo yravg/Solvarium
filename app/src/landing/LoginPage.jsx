@@ -1,28 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { BrandMark } from '../views/BrandMark.jsx';
 import { tr, useLocale } from '../i18n/index.js';
-import { requestLink, signIn, signUp, login, verifyCode, linkToken, saveOrg } from '../projects/account.js';
+import { requestLink, signIn, signUp, login, verifyCode, linkToken, saveOrg, authConfig, googleUrl, requestPasswordReset, setPassword } from '../projects/account.js';
 import { Button } from '../components/ui/button';
 import './login.css';
 
-// Login page (docs/roadmap/login-page.md steps 1, 6 and 7): /login, where main.jsx sends a signed-out visitor.
-// The default is the 6-digit code the server mails (no password); the old password form and the e-mail link stay as
-// the second and third ways in, plus sign-up (trial). A ?signin= link signs in on arrival, then goes to the app.
+// Login page (docs/roadmap/login-page.md steps 1, 6, 7 and 9): /login, where main.jsx sends a signed-out visitor.
+// Ways in: the 6-digit code by e-mail (default), Google, a password, or an e-mailed link. ?signin= signs in on arrival,
+// ?reset= sets a new password. A signed-in visitor goes to the app.
 const home = () => window.location.assign('/');
 const landed = (me) => { const org = me && me.orgs && me.orgs[0]; if (org) saveOrg(typeof localStorage !== 'undefined' ? localStorage : null, org.id); home(); }; // saveOrg swallows a blocked storage itself
-
-// The code field: six boxes draw the value, one real input sits on top (opacity 0) so typing, paste and the phone
-// autofill all work. A plain controlled input on purpose: the reference OTP widget dropped a digit when typing fast.
-function CodeField({ value, onChange, onComplete, label, disabled }) {
-  const set = (raw) => { const next = String(raw || '').replace(/\D/g, '').slice(0, 6); onChange(next); if (next.length === 6) onComplete(next); };
-  return (
-    <div className="lg-code" data-testid="signin-code">
-      {[0, 1, 2, 3, 4, 5].map((i) => <span key={i} aria-hidden="true" className={'lg-code-box' + (value[i] ? ' on' : '') + (i === Math.min(value.length, 5) && !disabled ? ' next' : '')}>{value[i] || ''}</span>)}
-      <input className="lg-code-input" value={value} onChange={(e) => set(e.target.value)} type="text" inputMode="numeric" autoComplete="one-time-code"
-        maxLength={6} aria-label={label} disabled={disabled} autoFocus data-testid="signin-code-input" />
-    </div>
-  );
-}
 
 // the right panel: a levelled schedule plotted on the drafting grid, its finish just past the CPM bound and well inside the serial-levelling
 // finish (decorative, aria-hidden; the legend above it names the three marks)
@@ -43,17 +30,44 @@ function Field({ label, ...input }) {
   return <label className="lg-fld"><span>{label}</span><input {...input} /></label>;
 }
 
+// The code field: six boxes draw the value, one real input sits on top (opacity 0) so typing, paste and the phone
+// autofill all work. A plain controlled input on purpose: the reference OTP widget dropped a digit when typing fast.
+function CodeField({ value, onChange, onComplete, label, disabled }) {
+  const set = (raw) => { const next = String(raw || '').replace(/\D/g, '').slice(0, 6); onChange(next); if (next.length === 6) onComplete(next); };
+  return (
+    <div className="lg-code" data-testid="signin-code">
+      {[0, 1, 2, 3, 4, 5].map((i) => <span key={i} aria-hidden="true" className={'lg-code-box' + (value[i] ? ' on' : '') + (i === Math.min(value.length, 5) && !disabled ? ' next' : '')}>{value[i] || ''}</span>)}
+      <input className="lg-code-input" value={value} onChange={(e) => set(e.target.value)} type="text" inputMode="numeric" autoComplete="one-time-code"
+        maxLength={6} aria-label={label} disabled={disabled} autoFocus data-testid="signin-code-input" />
+    </div>
+  );
+}
+
+function GoogleMark() {
+  return (
+    <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">
+      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+      <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+    </svg>
+  );
+}
+
 export default function LoginPage() {
   useLocale();
   const params = new URLSearchParams(window.location.search);
   const token = linkToken(window.location.search);
-  const [mode, setMode] = useState(token ? 'finish' : 'code'); // code | verify | password | signup | finish
-  const [email, setEmail] = useState(''), [password, setPassword] = useState(''), [orgName, setOrgName] = useState('');
-  const [busy, setBusy] = useState(false), [error, setError] = useState(''), [sent, setSent] = useState('');
+  const resetToken = params.get('reset') || '';
+  const [mode, setMode] = useState(token ? 'finish' : resetToken ? 'newpass' : 'code'); // code | verify | password | signup | reset | newpass | finish
+  const [email, setEmail] = useState(''), [password, setPasswordInput] = useState(''), [orgName, setOrgName] = useState('');
+  const [busy, setBusy] = useState(false), [error, setError] = useState(params.get('gerr') ? tr('auth.google_failed') : ''), [sent, setSent] = useState('');
   const [code, setCode] = useState(''), [codeStatus, setCodeStatus] = useState('idle');
+  const [google, setGoogle] = useState(false);
   const run = (fn) => { if (busy) return; setBusy(true); setError(''); fn().catch(e => { setError(e.message); setBusy(false); }); };
-  const swap = (m) => { setMode(m); setError(''); setCode(''); setCodeStatus('idle'); };
+  const swap = (m) => { setMode(m); setError(''); setCode(''); setCodeStatus('idle'); setBusy(false); };
 
+  useEffect(() => { authConfig().then(c => setGoogle(!!c.google)); }, []);
   // the e-mailed link signs in on arrival (?signin=…), so one click in the inbox lands in the app
   useEffect(() => {
     if (!token) return;
@@ -63,7 +77,7 @@ export default function LoginPage() {
   }, [token]);
 
   const mail = email.trim();
-  const ready = mode === 'signup' ? mail && password.length >= 8 && orgName.trim() : mode === 'password' ? mail && password : mode !== 'finish' && mail;
+  const ready = mode === 'signup' ? mail && password.length >= 8 && orgName.trim() : mode === 'password' ? mail && password : mode === 'newpass' ? password.length >= 8 : mode === 'reset' ? mail : mode !== 'finish' && mail;
   const sendCode = () => mail && run(() => requestLink(mail).then(() => { setSent(mail); setCode(''); setCodeStatus('idle'); setMode('verify'); setBusy(false); }));
   const verify = (value) => {
     const c = String(value || code);
@@ -78,17 +92,23 @@ export default function LoginPage() {
     if (!ready) return;
     if (mode === 'finish') run(() => signIn(token, '').then(home));
     else if (mode === 'signup') run(() => signUp({ email: mail, password, orgName: orgName.trim() }).then(landed));
+    else if (mode === 'reset') run(() => requestPasswordReset(mail).then(() => { setSent(mail); setBusy(false); }));
+    else if (mode === 'newpass') run(() => setPassword(resetToken, password).then(landed));
     else run(() => login(mail, password).then(landed));
   };
-  const title = mode === 'finish' ? tr('auth.finish_title') : mode === 'verify' ? tr('auth.code_title') : mode === 'signup' ? tr('auth.signup_title') : tr('auth.title');
-  const body = mode === 'finish' ? tr('auth.signing_in') : mode === 'verify' ? tr('auth.code_sent', { email: sent || mail }) : mode === 'signup' ? tr('auth.signup_body') : mode === 'password' ? tr('auth.login_body') : tr('auth.code_body');
+  const goGoogle = () => run(() => googleUrl().then(u => window.location.assign(u)));
+  const title = mode === 'finish' ? tr('auth.finish_title') : mode === 'verify' ? tr('auth.code_title') : mode === 'signup' ? tr('auth.signup_title')
+    : mode === 'reset' ? tr('auth.reset_title') : mode === 'newpass' ? tr('auth.newpass_title') : tr('auth.title');
+  const body = mode === 'finish' ? tr('auth.signing_in') : mode === 'verify' ? tr('auth.code_sent', { email: sent || mail })
+    : mode === 'signup' ? tr('auth.signup_body') : mode === 'password' ? tr('auth.login_body')
+    : mode === 'reset' ? tr('auth.reset_body') : mode === 'newpass' ? tr('auth.newpass_body') : tr('auth.code_body');
 
   return (
     <div className="lg" data-testid="login-page">
       <main className="lg-form-col">
         <div className="lg-brand"><BrandMark size={28} id="sv-g-login" /><b>Solvarium</b></div>
         <form className="lg-form" onSubmit={submit} noValidate aria-labelledby="lg-title">
-          {mode === 'verify' ? <button type="button" className="lg-back" onClick={() => swap('code')} aria-label={tr('auth.change_email')}>←</button> : null}
+          {mode === 'verify' || mode === 'password' || mode === 'reset' || mode === 'signup' ? <button type="button" className="lg-back" onClick={() => swap('code')} aria-label={tr('auth.back')}>←</button> : null}
           <h1 id="lg-title">{title}</h1>
           <p className="lg-lead">{body}</p>
           {mode === 'finish' ? (error ? <div className="lg-err" role="alert" data-testid="login-error">{error}</div> : null)
@@ -96,24 +116,35 @@ export default function LoginPage() {
               <CodeField value={code} onChange={(v) => { setCode(v); if (codeStatus === 'error') { setCodeStatus('idle'); setError(''); } }} onComplete={verify} label={tr('auth.code_label')} disabled={busy} />
               <p className="lg-hint">{tr('auth.code_works')}</p>
             </div>
+            : mode === 'reset' && sent ? <p className="lg-note" role="status" data-testid="reset-sent">{tr('auth.reset_sent')}</p>
             : <>
-              <Field label={tr('auth.email')} autoFocus type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} data-testid="signin-email" />
-              {mode === 'password' || mode === 'signup' ? <Field label={tr('auth.password')} type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} data-testid="signin-password" /> : null}
+              {mode !== 'reset' || !sent ? <Field label={tr('auth.email')} autoFocus type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} data-testid="signin-email" /> : null}
+              {mode === 'password' || mode === 'signup' || mode === 'newpass' ? <Field label={tr('auth.password')} type="password" autoComplete={mode === 'password' ? 'current-password' : 'new-password'} value={password} onChange={e => setPasswordInput(e.target.value)} data-testid="signin-password" /> : null}
               {mode === 'signup' ? <Field label={tr('auth.org_name')} value={orgName} onChange={e => setOrgName(e.target.value)} autoComplete="organization" data-testid="signup-org" /> : null}
             </>}
           {error ? <div className="lg-err" role="alert" data-testid="login-error">{error}</div> : null}
           {mode === 'code' ? <Button type="button" size="lg" loading={busy} disabled={!mail} onClick={sendCode} className="lg-cta" data-testid="login-submit">{tr('auth.send_code')}</Button>
             : mode === 'verify' ? <Button type="submit" size="lg" loading={busy} className="lg-cta" data-testid="login-submit">{tr('auth.sign_in')}</Button>
             : mode === 'finish' ? (error ? <Button type="button" size="lg" loading={busy} onClick={() => run(() => signIn(token, '').then(home))} className="lg-cta" data-testid="login-submit">{tr('auth.sign_in')}</Button> : null)
+            : mode === 'reset' && sent ? null
             : <Button type="submit" size="lg" loading={busy} disabled={!ready} className="lg-cta" data-testid="login-submit">
-              {mode === 'signup' ? tr('auth.start_trial') : tr('auth.sign_in_password')}
+              {mode === 'signup' ? tr('auth.start_trial') : mode === 'reset' ? tr('auth.reset_send') : mode === 'newpass' ? tr('auth.newpass_set') : tr('auth.sign_in_password')}
             </Button>}
+          {mode === 'code' && google ? <>
+            <div className="lg-or" aria-hidden="true"><span>{tr('auth.or')}</span></div>
+            <button type="button" className="lg-google" onClick={goGoogle} disabled={busy} data-testid="login-google"><GoogleMark />{tr('auth.or_google')}</button>
+          </> : null}
           {mode === 'verify' ? <>
             <button type="button" className="lg-link" onClick={sendCode} data-testid="signin-send-new">{tr('auth.send_new_code')}</button>
             <button type="button" className="lg-link" onClick={() => swap('code')} data-testid="signin-change-email-link">{tr('auth.change_email')}</button>
           </> : null}
           {mode === 'code' ? <button type="button" className="lg-link" onClick={() => swap('password')} data-testid="login-use-password">{tr('auth.use_password')}</button> : null}
-          {mode === 'password' ? <button type="button" className="lg-link" onClick={() => swap('code')} data-testid="login-use-code">{tr('auth.use_code')}</button> : null}
+          {mode === 'password' ? <>
+            <button type="button" className="lg-link" onClick={() => swap('reset')} data-testid="login-forgot">{tr('auth.forgot')}</button>
+            <button type="button" className="lg-link" onClick={() => swap('code')} data-testid="login-use-code">{tr('auth.use_code')}</button>
+          </> : null}
+          {mode === 'reset' ? <button type="button" className="lg-link" onClick={() => swap('password')} data-testid="login-back-signin">{tr('auth.back')}</button> : null}
+          {mode === 'newpass' ? <button type="button" className="lg-link" onClick={() => swap('code')} data-testid="login-back-signin">{tr('auth.back')}</button> : null}
           {mode === 'code' || mode === 'password' ? <>
             <hr />
             <button type="button" className="lg-link strong" onClick={() => swap('signup')} data-testid="login-swap">{tr('auth.no_account')}</button>
