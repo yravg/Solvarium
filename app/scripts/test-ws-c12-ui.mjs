@@ -202,7 +202,7 @@ if (run('F40')) {
 
   // colours
   await tab(pg, 'Colours');
-  ok(await attr('f40-bar-A2', 'fill') === '#D9482B' && await attr('f40-bar-A5', 'fill') !== '#D9482B', 'thumbnail: critical A2 in the critical colour, A5 normal: ' + await attr('f40-bar-A2', 'fill'));
+  ok(await attr('f40-bar-A2', 'fill') === '#C2410C' && await attr('f40-bar-A5', 'fill') !== '#C2410C', 'thumbnail: critical A2 in the critical colour, A5 normal: ' + await attr('f40-bar-A2', 'fill'));
   await click(pg, 'f40-spider');
   ok(String(await attr('f40-res-A3', 'fill')).toLowerCase() === '#8b5a2b', 'Spider classic: the resource strip (LAB) is brown');
   ok(await attr('f40-bar-A2', 'fill') === '#E00000', 'Spider classic: critical #E00000');
@@ -232,7 +232,7 @@ if (run('F40')) {
   ok(!(await ext(pg, 'F07')) || !(await ext(pg, 'F07')).palette, 'one Undo removes the project override');
   await click(pg, 'f40-col-reset-all');
   ok((await pref('palette')) && Object.keys(await pref('palette')).length === 0, 'Reset all clears the user colours');
-  ok(await attr('f40-bar-A2', 'fill') === '#D9482B', 'back to the default critical colour');
+  ok(await attr('f40-bar-A2', 'fill') === '#C2410C', 'back to the default critical colour');
 
   // density
   await tab(pg, 'Density');
@@ -361,7 +361,7 @@ if (run('F56')) {
 
   // theme: light default, a Gantt preview in each
   ok(await pref('F56', 'theme') === null && (await css()) === '', 'default: light, no appearance css, the dark chrome as it is');
-  ok(await fill0('f56-prev-light') === '#FBF7EE' && await fill0('f56-prev-dark') !== '#FBF7EE', 'the light and dark previews paint different backgrounds');
+  ok(await fill0('f56-prev-light') === '#FFFFFF' && await fill0('f56-prev-dark') !== '#FFFFFF', 'the light and dark previews paint different backgrounds');
   const L0 = await prevPx('f56-prev-light'), D0 = await prevPx('f56-prev-dark');
   ok(L0[0] > 235 && D0[0] < 40, 'on screen: light preview ' + L0 + ', dark preview ' + D0);
   const chrome = pg.locator('.gtop .gt-row'), hasChrome = (await chrome.count()) > 0;
@@ -417,9 +417,9 @@ if (run('F56')) {
   ok(/^#[0-9A-F]{6}$/.test(await text(pg, 'f56-con-fix-g_baseline')) && await text(pg, 'f56-con-fix-body') === '—' && await text(pg, 'f56-con-fix-muted') === '—', 'a failing colour shows the nearest pass; a passing one shows a dash');
   const before = await text(pg, 'f56-con-light');
   await click(pg, 'f56-aa');
-  ok(await pref('F56', 'aa') === false && /--muted: #8A8264 !important/.test(await css()), 'AA switch off: the original palette is stored and the muted token is overridden');
+  ok(await pref('F56', 'aa') === false && /--muted: #6B6B6B !important/.test(await css()), 'AA switch off: the original palette is stored and the muted token is overridden');
   const mutedNow = await app(pg, () => getComputedStyle(document.documentElement).getPropertyValue('--muted').trim());
-  ok(/^#8a8264$/i.test(mutedNow), 'the page token really changed: --muted ' + mutedNow);
+  ok(/^#6b6b6b$/i.test(mutedNow), 'the page token really changed: --muted ' + mutedNow);
   ok(await text(pg, 'f56-con-l-muted') === '3.39:1' && before !== await text(pg, 'f56-con-light'), 'the table now shows the original palette failing: ' + await text(pg, 'f56-con-light'));
   await click(pg, 'f56-aa');
   ok(!/--muted/.test(await css()) && await text(pg, 'f56-con-l-muted') === '5.28:1', 'on again: the AA value returns');

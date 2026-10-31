@@ -5,7 +5,7 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 
 const mono = "var(--font-mono)";
-const INK = '#16261F', MUTED = '#8A8264', SOFT = '#5C6B60', LINE = '#E0D6C2';
+const INK = '#171717', MUTED = '#6B6B6B', SOFT = '#636363', LINE = '#E5E5E5';
 const WD = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const money = (v, cur = '') => { const s = v < 0 ? '-' : ''; v = Math.abs(v); return s + cur + (v >= 1e6 ? (v / 1e6).toFixed(2) + 'm' : v >= 1e4 ? Math.round(v / 1e3) + 'k' : String(Math.round(v * 100) / 100)); };
 
@@ -37,7 +37,7 @@ export default function WhyPanel({ model: m, fmt, currency = '', onField, onJump
   const chainChip = (n, i, arr) => (
     <React.Fragment key={n.id}>
       <button type="button" data-testid={'why-chain-' + n.id} onClick={() => onJump && onJump(n.id)} title={n.id}
-        style={{ fontFamily: mono, fontSize: 10.5, padding: '1px 6px', borderRadius: 4, border: '1px solid ' + (n.id === m.id ? '#14332C' : LINE), background: n.id === m.id ? '#14332C' : '#FFFDF7', color: n.id === m.id ? '#F2EBDD' : INK, cursor: 'pointer' }}>{n.id}</button>
+        style={{ fontFamily: mono, fontSize: 10.5, padding: '1px 6px', borderRadius: 4, border: '1px solid ' + (n.id === m.id ? '#171717' : LINE), background: n.id === m.id ? '#171717' : '#FFFDF7', color: n.id === m.id ? '#F2F2F2' : INK, cursor: 'pointer' }}>{n.id}</button>
       {i < arr.length - 1 ? <span aria-hidden="true" style={{ color: n.via === 'resource' ? '#B4451F' : MUTED, fontSize: 11 }} title={tr('ws.f53.via_' + n.via)}>{n.via === 'resource' ? '⇢' : '→'}</span> : null}
     </React.Fragment>
   );
@@ -136,7 +136,7 @@ export default function WhyPanel({ model: m, fmt, currency = '', onField, onJump
                     {c.histogram.map(h => {
                       const px = 28 / Math.max(1, c.cap);
                       return (
-                        <span key={h.day} data-day={h.day} title={fmt(h.day) + ' · ' + h.used + '/' + c.cap + (h.mine ? ' + ' + h.mine : '')} style={{ flex: 1, minWidth: 6, display: 'flex', flexDirection: 'column-reverse', height: 28, background: h.work ? 'transparent' : 'repeating-linear-gradient(45deg,#EFE6D4,#EFE6D4 3px,transparent 3px,transparent 6px)', position: 'relative' }}>
+                        <span key={h.day} data-day={h.day} title={fmt(h.day) + ' · ' + h.used + '/' + c.cap + (h.mine ? ' + ' + h.mine : '')} style={{ flex: 1, minWidth: 6, display: 'flex', flexDirection: 'column-reverse', height: 28, background: h.work ? 'transparent' : 'repeating-linear-gradient(45deg,#F0F0F0,#F0F0F0 3px,transparent 3px,transparent 6px)', position: 'relative' }}>
                           <i style={{ height: Math.min(28, h.used * px), background: 'var(--warn)', display: 'block' }} />
                           {h.mine ? <i style={{ height: Math.min(28, h.mine * px), background: '#3E7CB1', display: 'block' }} /> : null}
                         </span>);

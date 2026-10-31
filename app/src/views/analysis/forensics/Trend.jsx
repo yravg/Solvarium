@@ -11,7 +11,7 @@ import { download } from '../../../analysis/forensics/xlsx.js';
 import { tr } from '../../../i18n/index.js';
 
 // F17 · trend and forecasting across revisions. No artboard of its own: built from the Windows/Compare panel language.
-const INK = '#14332C', MUT = '#8A8264', UP = '#B4412A', GRID = '#EFE6D4', AMB = '#9A6B12';
+const INK = '#171717', MUT = '#6B6B6B', UP = '#B4412A', GRID = '#F0F0F0', AMB = '#9A6B12';
 const f2 = (v) => (v == null ? '—' : v.toFixed(2));
 const pct = (v) => (v == null ? '—' : Math.round(v * 100) + '%');
 
@@ -42,7 +42,7 @@ function Chart({ title, cap, series, pts, sel, pick, refY, bars, fmt, testid, he
           if (bars) return xs.map(([i, v]) => <rect key={si + '-' + i} x={x(i) - bw / 2} width={bw} y={Math.min(y(v), y(0))} height={Math.max(1, Math.abs(y(0) - y(v)))} fill={i === sel ? UP : s.c} onClick={() => pick(i)} style={{ cursor: 'pointer' }}><title>{pts[i].label + ' · ' + dm(pts[i].dd) + ' · ' + fmt(v)}</title></rect>);
           return <g key={si}>
             <polyline points={xs.map(([i, v]) => x(i) + ',' + y(v)).join(' ')} fill="none" stroke={s.c} strokeWidth="1.8" strokeDasharray={s.dash} />
-            {xs.map(([i, v]) => <circle key={i} cx={x(i)} cy={y(v)} r={i === sel ? 4 : 3} fill={i === sel ? UP : '#FBF7EE'} stroke={s.c} strokeWidth="1.5" onClick={() => pick(i)} style={{ cursor: 'pointer' }}><title>{pts[i].label + ' · ' + dm(pts[i].dd) + ' · ' + s.name + ' ' + fmt(v)}</title></circle>)}
+            {xs.map(([i, v]) => <circle key={i} cx={x(i)} cy={y(v)} r={i === sel ? 4 : 3} fill={i === sel ? UP : '#FFFFFF'} stroke={s.c} strokeWidth="1.5" onClick={() => pick(i)} style={{ cursor: 'pointer' }}><title>{pts[i].label + ' · ' + dm(pts[i].dd) + ' · ' + s.name + ' ' + fmt(v)}</title></circle>)}
           </g>;
         })}
       </svg>
@@ -74,7 +74,7 @@ function SCurve({ t, sel, pick }) {
         <polyline points={step.map(([a, b]) => x(a) + ',' + y(b)).join(' ')} fill="none" stroke={INK} strokeWidth="1.4" strokeDasharray="4 3" />
         <polyline points={pts.map(p => x(p.at) + ',' + y(av(p))).join(' ')} fill="none" stroke={AMB} strokeWidth="1.8" />
         {s && <line x1={x(s.at)} x2={x(s.at)} y1={T - 4} y2={H - B} stroke={UP} />}
-        {pts.map((p, i) => <circle key={i} cx={x(p.at)} cy={y(av(p))} r={i === sel ? 4 : 3} fill={i === sel ? UP : '#FBF7EE'} stroke={AMB} strokeWidth="1.5" onClick={() => pick(i)} style={{ cursor: 'pointer' }}><title>{cost ? tr('forensics.dd_of_planned_cost', { label: p.label, v1: dm(p.dd), actual: usdM(p.actualCost, t.currency), planned: usdM(p.plannedCost, t.currency) }) : tr('forensics.dd_of_planned', { label: p.label, v1: dm(p.dd), actual: p.actual, planned: p.planned })}</title></circle>)}
+        {pts.map((p, i) => <circle key={i} cx={x(p.at)} cy={y(av(p))} r={i === sel ? 4 : 3} fill={i === sel ? UP : '#FFFFFF'} stroke={AMB} strokeWidth="1.5" onClick={() => pick(i)} style={{ cursor: 'pointer' }}><title>{cost ? tr('forensics.dd_of_planned_cost', { label: p.label, v1: dm(p.dd), actual: usdM(p.actualCost, t.currency), planned: usdM(p.plannedCost, t.currency) }) : tr('forensics.dd_of_planned', { label: p.label, v1: dm(p.dd), actual: p.actual, planned: p.planned })}</title></circle>)}
         <text x={L} y={H - 5} fill={MUT}>{dm(t.blStart)}</text><text x={W - R} y={H - 5} textAnchor="end" fill={MUT}>{dm(t.blFin)}</text>
       </svg>
       <div className="foot" style={{ paddingTop: 2 }} data-testid="fx-trend-scurve-legend">{cost
@@ -206,7 +206,7 @@ export default function Trend({ ctx }) {
         <div className="r h" style={{ gridTemplateColumns: G }}><span>{tr('forensics.revision')}</span><span>DD</span><span style={{ textAlign: 'right' }}>{tr('forensics.planned')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.actual_3')}</span><span style={{ textAlign: 'right' }}>BEI</span><span style={{ textAlign: 'right' }}>SPI(t)</span><span style={{ textAlign: 'right' }}>CPLI</span><span style={{ textAlign: 'right' }}>TF</span><span style={{ textAlign: 'right' }}>{tr('forensics.finish_3')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.crit')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.volat')}</span></div>
         <div style={{ overflow: 'auto' }}>
           {P.map((p, i) => (
-            <div key={p.label + i} className="r click" onClick={() => setPick(i)} style={{ gridTemplateColumns: G, background: i === sel ? '#EFE6D4' : undefined, fontWeight: i === sel ? 600 : undefined }}>
+            <div key={p.label + i} className="r click" onClick={() => setPick(i)} style={{ gridTemplateColumns: G, background: i === sel ? '#F0F0F0' : undefined, fontWeight: i === sel ? 600 : undefined }}>
               <span>{p.label}</span><span className="num">{dm(p.dd)}</span>
               <span className="num" style={{ textAlign: 'right' }}>{p.planned}</span><span className="num" style={{ textAlign: 'right' }}>{p.actual}</span>
               <span className="num" style={{ textAlign: 'right' }}>{f2(p.bei)}</span><span className="num" style={{ textAlign: 'right' }}>{f2(p.spit)}</span><span className="num" style={{ textAlign: 'right' }}>{f2(p.cpli)}</span>

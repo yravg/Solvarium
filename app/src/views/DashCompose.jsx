@@ -10,7 +10,7 @@ const card = { background: 'var(--panel)', border: '1px solid var(--line)', bord
 const hd = { fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing: '.13em', color: 'var(--muted)', padding: '8px 12px', borderBottom: '1px solid var(--line)', display: 'flex', alignItems: 'center', gap: 8, flex: 'none' };
 const btn = { fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 5, border: '1px solid var(--line-2)', background: 'transparent', color: 'var(--muted)', cursor: 'pointer' };
 const dim = { fontFamily: mono, fontSize: 10, color: 'var(--muted)' };
-const PIE = ['#14332C', '#D9482B', '#C88A2D', '#3E7CB1', '#7D5BA6', '#2F6B4F', '#8A8264'];
+const PIE = ['#171717', '#C2410C', '#C88A2D', '#3E7CB1', '#7D5BA6', '#2F6B4F', '#6B6B6B'];
 
 function Bars({ rows, color, decimals, horizontal = true }) {
   const mx = Math.max(1e-9, ...rows.map(r => Math.abs(r.value)));
@@ -81,8 +81,8 @@ export function PageBar({ c, page, setPage }) {
   return (
     <div data-testid="dash-compose-bar" role="toolbar" aria-label={t('ws.wc.dc_bar')} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', flex: 'none' }}>
       <div role="tablist" style={{ display: 'flex', gap: 4 }}>
-        <button type="button" role="tab" aria-selected={page === 'overview'} style={{ ...btn, background: page === 'overview' ? '#14332C' : 'transparent', color: page === 'overview' ? '#fff' : '#5C6B60' }} onClick={() => setPage('overview')} data-testid="dash-page-overview">{t('ws.wc.dc_overview')}</button>
-        {st.pages.map(p => <button key={p.id} type="button" role="tab" aria-selected={page === p.id} style={{ ...btn, background: page === p.id ? '#14332C' : 'transparent', color: page === p.id ? '#fff' : '#5C6B60' }} onClick={() => setPage(p.id)} data-testid={'dash-page-' + p.id}>{DC.pageTitle(p, p.id)}</button>)}
+        <button type="button" role="tab" aria-selected={page === 'overview'} style={{ ...btn, background: page === 'overview' ? '#171717' : 'transparent', color: page === 'overview' ? '#fff' : '#636363' }} onClick={() => setPage('overview')} data-testid="dash-page-overview">{t('ws.wc.dc_overview')}</button>
+        {st.pages.map(p => <button key={p.id} type="button" role="tab" aria-selected={page === p.id} style={{ ...btn, background: page === p.id ? '#171717' : 'transparent', color: page === p.id ? '#fff' : '#636363' }} onClick={() => setPage(p.id)} data-testid={'dash-page-' + p.id}>{DC.pageTitle(p, p.id)}</button>)}
         <button type="button" style={btn} disabled={c.ro} onClick={() => { const n = DC.addPage(st, ''); put(n, t('ws.wc.dc_add_page')); setPage(n.pages[n.pages.length - 1].id); }} data-testid="dash-add-page">+ {t('ws.wc.dc_page')}</button>
       </div>
       {cur ? (<>

@@ -113,9 +113,9 @@ eq(applyProps(P0, 'A4', f0, ctx).changed, [], 'an untouched form changes nothing
   ok(solve(r2.project).S.A6 === base.F.A4, 'A6 SS+3 -> FS: starts when A4 finishes');
   ok(applyProps(P0, 'A6', { ...propsOf(P0, 'A6', ctx), preds: [{ id: 'NOPE', type: 'FS', lag: '0' }] }, ctx).errors.length === 1, 'unknown predecessor rejected');
   ok(applyProps(P0, 'A4', { ...f0, dur: '2.5' }, ctx).errors[0].field === 'dur', 'fractional days rejected on the day grid');
-  const r3 = applyProps(P0, 'A4', { ...f0, shortName: 'EXC-A', priority: '500', volume: '6400', volUnit: 'm3', color: '#D9482B', notes: 'Wet season risk', scalable: true }, ctx);
+  const r3 = applyProps(P0, 'A4', { ...f0, shortName: 'EXC-A', priority: '500', volume: '6400', volUnit: 'm3', color: '#C2410C', notes: 'Wet season risk', scalable: true }, ctx);
   const a = r3.project.activities.find(x => x.id === 'A4');
-  ok(a.shortName === 'EXC-A' && a.priority === 500 && a.volume === 6400 && a.volUnit === 'm3' && a.color === '#D9482B' && a.notes === 'Wet season risk' && a.scalable === true, 'Data-page fields stored on the activity');
+  ok(a.shortName === 'EXC-A' && a.priority === 500 && a.volume === 6400 && a.volUnit === 'm3' && a.color === '#C2410C' && a.notes === 'Wet season risk' && a.scalable === true, 'Data-page fields stored on the activity');
   ok(applyProps(P0, 'A4', { ...f0, priority: '500' }, { ...ctx, spider: true }).notCarried.includes('priority'), 'Spider project: priority named as not carried');
 }
 {
@@ -138,7 +138,7 @@ eq(applyProps(P0, 'A4', f0, ctx).changed, [], 'an untouched form changes nothing
 
 { // SP-05-53: the Data tab's Apply writes only the cells that changed; every other activity and calendar field rides along
   const { dataTabActions, draftOf } = await import('../src/state/dataTab.js');
-  const rich = applyProps(P0, 'A4', { ...f0, shortName: 'EXC-A', priority: '500', volume: '6400', volUnit: 'm3', color: '#D9482B', notes: 'n', scalable: true, snet: '2024-07-29' }, ctx).project;
+  const rich = applyProps(P0, 'A4', { ...f0, shortName: 'EXC-A', priority: '500', volume: '6400', volUnit: 'm3', color: '#C2410C', notes: 'n', scalable: true, snet: '2024-07-29' }, ctx).project;
   const holiday = { ...rich, calendars: { ...rich.calendars, wd5: E.makeCalendar('wd5', '5-day week', [1, 1, 1, 1, 1, 0, 0], 0, rich.horizon, { nonWorkDays: [24] }) } };
   const app = { E, project: holiday, state: { draft: null, anim: {}, dragLab: {}, editRev: 0, convRev: 0, datasetKey: 'construction' }, _undo: { before: 0 },
     setState(o) { Object.assign(this.state, typeof o === 'function' ? o(this.state) : o); }, snapUndo() {}, toastUndo() {}, span: (r) => r.makespanWd, unit: () => 'wd',
@@ -148,7 +148,7 @@ eq(applyProps(P0, 'A4', f0, ctx).changed, [], 'an untouched form changes nothing
   app.applyDraft();
   const a4 = app.project.activities.find(a => a.id === 'A4');
   ok(app.project.activities.find(a => a.id === 'A5').dur === 9, 'Data Apply wrote the edited cell');
-  ok(a4.shortName === 'EXC-A' && a4.priority === 500 && a4.volume === 6400 && a4.color === '#D9482B' && a4.notes === 'n' && a4.scalable && a4.cstr.type === 'SNET' && a4.codes[1] === 'EXC', 'Data Apply kept every other activity field');
+  ok(a4.shortName === 'EXC-A' && a4.priority === 500 && a4.volume === 6400 && a4.color === '#C2410C' && a4.notes === 'n' && a4.scalable && a4.cstr.type === 'SNET' && a4.codes[1] === 'EXC', 'Data Apply kept every other activity field');
   ok(app.project.calendars.wd5.exceptions.includes(24), 'Data Apply kept the calendar exception');
 }
 

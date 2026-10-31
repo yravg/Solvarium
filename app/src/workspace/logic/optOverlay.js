@@ -27,7 +27,7 @@ function Overlay({ app, onEnd }) {
   React.useEffect(() => { if (!p.searching) onEnd(); });
   if (!p.searching) return null;
   const e = React.createElement, cost = app.state.objective === 'cost';
-  return e('div', { role: 'status', 'aria-live': 'off', 'data-testid': 'opt-overlay', style: { position: 'fixed', right: 16, bottom: 72, zIndex: 9000, background: '#14332C', color: '#F4EFE3', borderRadius: 8, padding: '10px 12px', font: '12px/1.5 system-ui, sans-serif', boxShadow: '0 8px 28px #0006', minWidth: 220 } },
+  return e('div', { role: 'status', 'aria-live': 'off', 'data-testid': 'opt-overlay', style: { position: 'fixed', right: 16, bottom: 72, zIndex: 9000, background: '#171717', color: '#F4EFE3', borderRadius: 8, padding: '10px 12px', font: '12px/1.5 system-ui, sans-serif', boxShadow: '0 8px 28px #0006', minWidth: 220 } },
     e('div', { style: { fontWeight: 600 } }, tr('ws.pls.ov_title')),
     e('div', { 'data-testid': 'opt-overlay-tried' }, tr('ws.pls.ov_tried', { n: p.tried.toLocaleString('en-GB'), total: p.total.toLocaleString('en-GB') })),
     e('div', { 'data-testid': 'opt-overlay-improved' }, tr('ws.pls.ov_improved', { n: p.improvements })),

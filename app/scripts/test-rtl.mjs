@@ -39,7 +39,7 @@ I.setLocale('en');
 ok(root.dir === 'ltr' && root.lang === 'en', 'English sets it back to ltr');
 
 console.log('Gantt activity table and time axis');
-const row = (id, x) => ({ key: id, id, aid: id, isAct: true, name: 'Act ' + id, h: 24, fs: 11, dur: '5', sd: '01-Jul-24', fd: '05-Jul-24', tf: '0', tip: id, barStyle: `left:${x}px; width:40px; background:#2F5347;`, msStyle: 'display:none;' });
+const row = (id, x) => ({ key: id, id, aid: id, isAct: true, name: 'Act ' + id, h: 24, fs: 11, dur: '5', sd: '01-Jul-24', fd: '05-Jul-24', tf: '0', tip: id, barStyle: `left:${x}px; width:40px; background:#3F76A6;`, msStyle: 'display:none;' });
 const v = { gtActMode: true, gtRows: [row('A1', 0), row('A2', 120)], gtLegend: [], gtModeChips: [], gtZoomChips: [],
   gtHeadCols: [{ key: 'id', w: 40, just: 'center', label: 'ID' }, { key: 'nm', w: 194, just: 'flex-start', label: 'NAME' }],
   gtMonths: [{ key: 'm1', x: 0, w: 100, label: 'JUL' }, { key: 'm2', x: 100, w: 100, label: 'AUG' }], gtT2: [{ key: 't1', x: 0, w: 50, label: '1' }, { key: 't2', x: 50, w: 50, label: '8' }],

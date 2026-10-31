@@ -26,8 +26,8 @@ function Chart({ t, view, ctx, period }) {
       <defs>
         <pattern id="f77-pt-s1" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" style={{ fill: 'var(--s1)' }} /></pattern>
         <pattern id="f77-pt-s2" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" style={{ fill: 'var(--s2)' }} /></pattern>
-        <pattern id="f77-pt-s3" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" style={{ fill: 'var(--s3)' }} /><line x1="0" y1="0" x2="0" y2="6" style={{ stroke: 'var(--panel, #FBF7EE)', strokeWidth: 2 }} /></pattern>
-        <pattern id="f77-pt-s4" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" style={{ fill: 'var(--s4)' }} /><circle cx="3" cy="3" r="1.1" style={{ fill: 'var(--panel, #FBF7EE)' }} /></pattern>
+        <pattern id="f77-pt-s3" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" style={{ fill: 'var(--s3)' }} /><line x1="0" y1="0" x2="0" y2="6" style={{ stroke: 'var(--panel, #FFFFFF)', strokeWidth: 2 }} /></pattern>
+        <pattern id="f77-pt-s4" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" style={{ fill: 'var(--s4)' }} /><circle cx="3" cy="3" r="1.1" style={{ fill: 'var(--panel, #FFFFFF)' }} /></pattern>
         <pattern id="f77-pt-s5" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" style={{ fill: 'var(--s5)' }} /></pattern>
       </defs>
       <line x1={X0} x2={X1} y1={BASE} y2={BASE} className="ax" />

@@ -16,8 +16,8 @@ const RCOLS = '200px 64px minmax(0, 1fr) 150px 120px';
 const CCOLS = '128px 56px minmax(0, 1fr) 112px 104px';
 const LCOLS = '14px minmax(0, 1fr) 150px 30px 18px';
 const QTAG = [['tag ok', null], ['tag', '#2F6B4F'], ['tag warn', null], ['tag bad', null]];
-const DOT = ['#2F6B4F', '#2F6B4F', '#C08A1E', '#D9482B'];
-const BANDS = [['TOP', '#B7CFC0', '#EEF3EC', '#2F6B4F'], ['SECOND', '#E0D6C2', '#F6F0E2', '#5C6B60'], ['THIRD', '#E4CD98', '#FBF1DA', '#8A6414'], ['BOTTOM', '#EDB9A9', '#FBE9E2', '#B23A20']];
+const DOT = ['#2F6B4F', '#2F6B4F', '#C08A1E', '#C2410C'];
+const BANDS = [['TOP', '#CFCFCF', '#EEF3EC', '#2F6B4F'], ['SECOND', '#E5E5E5', '#F7F7F7', '#636363'], ['THIRD', '#E4CD98', '#FBF1DA', '#8A6414'], ['BOTTOM', '#EDB9A9', '#FBE9E2', '#B23A20']];
 const store = () => { try { return typeof window !== 'undefined' ? window.localStorage : null; } catch { return null; } };
 const dmy = iso => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '');
 const tagTxt = e => [(e.sector || 'untagged').toLowerCase(), e.contractor ? e.contractor.replace('Main contractor', 'main contr.') : ''].filter(Boolean).join(' · ');
@@ -165,7 +165,7 @@ export default function Benchmark({ ctx, compact }) {
   // Validation tab section (T-55-01): one column, plain verdict per metric, no percentiles under MIN_SET projects.
   if (compact) {
     const VT = { better: tr('quality.verdict_better'), typical: tr('quality.verdict_typical'), worse: tr('quality.verdict_worse'), below: tr('quality.verdict_below'), within: tr('quality.verdict_within'), above: tr('quality.verdict_above') };
-    const VC = { better: '#2F6B4F', typical: '#5C6B60', worse: '#D9482B', below: '#8A6414', within: '#2F6B4F', above: '#8A6414' };
+    const VC = { better: '#2F6B4F', typical: '#636363', worse: '#C2410C', below: '#8A6414', within: '#2F6B4F', above: '#8A6414' };
     return (
       <div className="anq panel" data-testid="benchmark-section" style={{ display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '10px 14px 8px', borderBottom: '1px solid var(--line)' }}>
@@ -229,8 +229,8 @@ export default function Benchmark({ ctx, compact }) {
               <span className="th">P25 · P50 · P75</span><span className="th">{tr('quality.quartile')}</span></div>
             {rows.map((r, i) => (
               <div key={r.m.key} style={{ display: 'grid', gridTemplateColumns: RCOLS, gap: 14, alignItems: 'center', height: 45, ...(i < rows.length - 1 ? { borderBottom: '1px solid var(--line)' } : {}) }} data-testid={'bench-' + r.m.key}>
-                <div><div style={{ fontSize: 12.5, fontWeight: r.m.key === 'score' ? 700 : 600 }}>{r.m.name}</div><div className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{r.m.dir === 'lower' ? tr('quality.lower_is_better') : tr('quality.higher_is_better')} · {r.note || r.m.note}</div></div>
-                <b className="mono" style={{ fontSize: 13, ...(r.quart === 3 ? { color: '#D9482B' } : {}) }}>{r.v}</b>
+                <div><div style={{ fontSize: 12.5, fontWeight: r.m.key === 'score' ? 700 : 600 }}>{r.m.name}</div><div className="mono" style={{ fontSize: 9.5, color: '#6B6B6B' }}>{r.m.dir === 'lower' ? tr('quality.lower_is_better') : tr('quality.higher_is_better')} · {r.note || r.m.note}</div></div>
+                <b className="mono" style={{ fontSize: 13, ...(r.quart === 3 ? { color: '#C2410C' } : {}) }}>{r.v}</b>
                 <Bar pos={r.pos} quart={r.quart} />
                 <span className="mono" style={{ fontSize: 10.5, color: 'var(--muted)' }}>{r.p}</span>
                 {r.quart == null ? <span className="tag" style={{ justifySelf: 'start' }}>{tr('quality.no_set_2')}</span>

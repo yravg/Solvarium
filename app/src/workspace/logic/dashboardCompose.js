@@ -16,7 +16,7 @@ export const EMPTY = () => ({ pages: [], layouts: [], zoom: ZOOM.def });
 export function normalizeElement(e, i = 0) {
   const type = TYPES.includes(e && e.type) ? e.type : 'text', src = SOURCES[type];
   return { id: (e && e.id) || 'E' + (i + 1), type, name: String((e && e.name) || ''), tag: String((e && e.tag) || ''), w: clamp(e && e.w, SIZE.wMin, SIZE.wMax, 1), h: clamp(e && e.h, SIZE.hMin, SIZE.hMax, SIZE.hDef),
-    decimals: clamp(e && e.decimals, 0, 4, 1), color: e && HEX.test(e.color) ? e.color : '#14332C', source: src.includes(e && e.source) ? e.source : src[0] || '',
+    decimals: clamp(e && e.decimals, 0, 4, 1), color: e && HEX.test(e.color) ? e.color : '#171717', source: src.includes(e && e.source) ? e.source : src[0] || '',
     text: type === 'text' ? String((e && e.text) || '') : '', picture: type === 'picture' && pictureOk(e && e.picture) ? e.picture : '' };
 }
 const normPages = (pages) => (pages || []).slice(0, MAX_PAGES).map((p, i) => ({ id: p.id || 'P' + (i + 1), name: String(p.name || ''), elements: (p.elements || []).slice(0, MAX_ELEMENTS).map(normalizeElement) }));

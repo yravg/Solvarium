@@ -135,7 +135,7 @@ if (want('G-03')) {
   ok(/dark outline/.test(await pg.locator(tid('f07-legend-items')).innerText()), 'the preview legend says Critical (dark outline)');
   // the Solvarium hex is typed: a good value is saved on the project layer, a bad one keeps the old colour and says why
   await pg.locator(tid('f07-hexin-normal')).fill('#2F53'); await pg.locator(tid('f07-hexin-normal')).blur();
-  ok(/Use six hex digits like #2F5347\. The old colour stays until the value is valid\./.test(await pg.locator(tid('f07-hexin-normal-err')).innerText()) && await app(pg, () => !((window.__wsApp.project.ext || {}).F07 || {}).palette), 'a bad Solvarium hex shows the board message and nothing is stored');
+  ok(/Use six hex digits like #3F76A6\. The old colour stays until the value is valid\./.test(await pg.locator(tid('f07-hexin-normal-err')).innerText()) && await app(pg, () => !((window.__wsApp.project.ext || {}).F07 || {}).palette), 'a bad Solvarium hex shows the board message and nothing is stored');
   await pg.locator(tid('f07-hexin-normal')).fill('#112233'); await pg.locator(tid('f07-hexin-normal')).blur();
   await pg.waitForFunction(() => { const p = ((window.__wsApp.project.ext || {}).F07 || {}).palette; return p && p.normal === '#112233'; }, null, { timeout: 5000 });
   ok(/this project\s*edited/i.test(await pg.locator(tid('f07-layer-normal')).innerText()) && await pg.locator(tid('f07-pal-normal')).inputValue() === '#112233', 'a typed Solvarium hex is saved, the picker follows and the layer chip says "this project edited"');
@@ -145,13 +145,13 @@ if (want('G-03')) {
   ok(await pg.locator(tid('f07-scheme-solvarium')).getAttribute('aria-pressed') === 'true' && await app(pg, () => !((window.__wsApp.project.ext || {}).F07 || {}).legendScheme), 'the default scheme is Solvarium and the project record is untouched');
   await pg.locator(tid('f07-scheme-spider')).click();
   await pg.waitForFunction(() => ((window.__wsApp.project.ext || {}).F07 || {}).legendScheme === 'spider', null, { timeout: 5000 });
-  ok(/#2F5347/i.test(await pg.locator(tid('f07-hexin-normal')).inputValue()) && /default/.test(await pg.locator(tid('f07-layer-normal')).innerText()), 'Spider-like with nothing captured: the normal bar keeps its Solvarium colour and default layer');
+  ok(/#3F76A6/i.test(await pg.locator(tid('f07-hexin-normal')).inputValue()) && /default/.test(await pg.locator(tid('f07-layer-normal')).innerText()), 'Spider-like with nothing captured: the normal bar keeps its Solvarium colour and default layer');
   await pg.locator(tid('f07-spider-normal')).fill('#2F67B0'); await pg.locator(tid('f07-spider-normal')).blur();
   await pg.waitForFunction(() => /#2F67B0/i.test(document.querySelector('[data-testid="f07-hexin-normal"]').value), null, { timeout: 5000 });
   ok(/Spider-like/.test(await pg.locator(tid('f07-layer-normal')).innerText()), 'Spider-like with a captured value: the normal bar takes it and its layer says so');
   await pg.locator(tid('f07-scheme-solvarium')).click();
   await pg.waitForFunction(() => !((window.__wsApp.project.ext || {}).F07 || {}).legendScheme, null, { timeout: 5000 });
-  ok(/#2F5347/i.test(await pg.locator(tid('f07-hexin-normal')).inputValue()), 'back to Solvarium: the current colour, the key is removed again');
+  ok(/#3F76A6/i.test(await pg.locator(tid('f07-hexin-normal')).inputValue()), 'back to Solvarium: the current colour, the key is removed again');
   // a bad Spider hex is refused; good values are saved with the project; Reset empties them again
   await pg.locator(tid('f07-spider-normal')).fill('nope'); await pg.locator(tid('f07-spider-normal')).blur();
   ok(await pg.locator(tid('f07-spider-normal-err')).count() === 1, 'a bad Spider hex shows an error and is not stored');

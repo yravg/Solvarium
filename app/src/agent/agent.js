@@ -1600,7 +1600,7 @@ export function buildScheduleSummaryPdfHtml(project, schedule, opts = {}) {
     return `<tr><td>${a.id}</td><td>${escapeHtml(a.name)}</td><td>${a.dur}${unit}</td><td>${codes || '—'}</td><td>${S ?? '—'}</td><td>${F ?? '—'}</td></tr>`;
   }).join('');
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(name)} — sample PDF</title>
-<style>body{font-family:system-ui,sans-serif;padding:24px;color:#16261F}h1{font-size:18px}table{border-collapse:collapse;width:100%;font-size:12px}td,th{border:1px solid #ccc;padding:4px 6px;text-align:left}.note{color:#666;font-size:12px;margin-top:16px}</style></head>
+<style>body{font-family:system-ui,sans-serif;padding:24px;color:#171717}h1{font-size:18px}table{border-collapse:collapse;width:100%;font-size:12px}td,th{border:1px solid #ccc;padding:4px 6px;text-align:left}.note{color:#666;font-size:12px;margin-top:16px}</style></head>
 <body><h1>${escapeHtml(name)}</h1>
 <p>Makespan: ${makespan} elapsed · ${project.activities?.length || 0} activities</p>
 <p class="note"><strong>SAMPLE</strong> — not a production PDF engine. Print or save as PDF from the browser.</p>

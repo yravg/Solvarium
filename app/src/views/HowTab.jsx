@@ -14,25 +14,25 @@ function JustifySchematic() {
     <text key={t + x} x={x} y={y} fontFamily={mono} fontSize="9" fill={fill}>{t}</text>
   );
   const bar = (x, y, w, fill) => <rect x={x} y={y} width={w} height={13} rx={2} fill={fill} />;
-  const G = '#2F5347', O = '#C88A2D';
+  const G = '#3F76A6', O = '#C88A2D';
   return (
     <svg width="660" height="188" style={{ display: 'block' }}>
       {/* pass 1: forward, with a trapped gap */}
-      {lbl(10, 14, '1 · SERIAL FORWARD BUILD — a gap is trapped mid-plan', '#3E4B41')}
+      {lbl(10, 14, '1 · SERIAL FORWARD BUILD — a gap is trapped mid-plan', '#404040')}
       {bar(10, 22, 90, G)}{bar(10, 39, 60, G)}
       {bar(104, 22, 70, G)}{bar(212, 39, 96, O)}{bar(312, 22, 60, G)}
       <rect x="176" y="39" width="32" height="13" rx="2" fill="none" stroke="var(--bad)" strokeWidth="1" strokeDasharray="3 3" />
       {lbl(178, 34, 'gap', '#B4451F')}
       <line x1="376" y1="18" x2="376" y2="56" stroke="var(--bad)" strokeWidth="1.2" strokeDasharray="4 3" />
-      {lbl(382, 30, 'finish', '#D9482B')}
+      {lbl(382, 30, 'finish', '#C2410C')}
       {/* pass 2: right justify */}
-      {lbl(10, 82, '2 · RIGHT-JUSTIFY — pack everything as late as possible, successors first (fresh random tie-breaks)', '#3E4B41')}
+      {lbl(10, 82, '2 · RIGHT-JUSTIFY — pack everything as late as possible, successors first (fresh random tie-breaks)', '#404040')}
       {bar(96, 90, 90, G)}{bar(126, 107, 60, G)}
       {bar(190, 90, 70, G)}{bar(276, 107, 96, O)}{bar(312, 90, 60, G)}
       <line x1="376" y1="86" x2="376" y2="124" stroke="var(--bad)" strokeWidth="1.2" strokeDasharray="4 3" />
-      {lbl(190, 121, '→ slack slides to the FRONT of the plan', '#8A8264')}
+      {lbl(190, 121, '→ slack slides to the FRONT of the plan', '#6B6B6B')}
       {/* pass 3: rebuild forward */}
-      {lbl(10, 150, '3 · REBUILD FORWARD from the packed order — the gap is gone, the project is shorter (repeat while it shrinks)', '#3E4B41')}
+      {lbl(10, 150, '3 · REBUILD FORWARD from the packed order — the gap is gone, the project is shorter (repeat while it shrinks)', '#404040')}
       {bar(10, 158, 90, G)}{bar(10, 175, 60, G)}
       {bar(104, 158, 70, G)}{bar(74, 175, 96, O)}{bar(178, 158, 60, G)}
       <line x1="242" y1="154" x2="242" y2="188" stroke="var(--ok)" strokeWidth="1.4" />

@@ -39,7 +39,7 @@ export function newExtension({ key, name, author = 'My company' }) {
     files: {
       'board/index.html': '<!doctype html>\n<html><head><link rel="stylesheet" href="style.css"></head>\n<body>\n  <h1 id="title">Hello</h1>\n  <ul id="rows"></ul>\n  <script type="module" src="app.js"></script>\n</body></html>\n',
       'board/app.js': "// board/app.js: runs in the sandboxed frame; reach the app only through sol.*\nconst rows = await sol.activities.list();\ndocument.getElementById('title').textContent = rows.length + ' activities';\ndocument.getElementById('rows').innerHTML = '';\nfor (const a of rows.slice(0, 20)) {\n  const li = document.createElement('li');\n  li.textContent = a.id + ' ' + a.name + ' (' + a.dur + ' d)';\n  document.getElementById('rows').append(li);\n}\n",
-      'board/style.css': 'body { font: 13px system-ui, sans-serif; margin: 12px; color: var(--text, #16261F); }\nh1 { font-size: 16px; }\n',
+      'board/style.css': 'body { font: 13px system-ui, sans-serif; margin: 12px; color: var(--text, #171717); }\nh1 { font-size: 16px; }\n',
     },
   };
 }

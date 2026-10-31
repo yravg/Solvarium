@@ -120,8 +120,8 @@ export default function FuseMetrics({ ctx }) {
                         <button type="button" data-testid="fuse-cell" aria-pressed={!!on} title={na ? r.error || tr('ws.fuse.na_why') : (r.band && r.band.description) || undefined}
                           aria-label={tr('ws.fuse.cell', { metric: m.name, ribbon: ribbonLabel(rb), value, band: (r.band && r.band.name) || '—' })}
                           onClick={() => setPick(on ? null : { ribbon: i, metric: j })}
-                          style={{ width: '100%', minWidth: 64, padding: '3px 4px', border: on ? '2px solid var(--ink)' : '1px solid #E0D6C2', borderRadius: 3, cursor: 'pointer', font: 'inherit', lineHeight: 1.25,
-                            background: na ? 'var(--card)' : argb(r.band && r.band.color) || '#FBF7EE', color: na ? 'var(--muted)' : '#111' }}>
+                          style={{ width: '100%', minWidth: 64, padding: '3px 4px', border: on ? '2px solid var(--ink)' : '1px solid #E5E5E5', borderRadius: 3, cursor: 'pointer', font: 'inherit', lineHeight: 1.25,
+                            background: na ? 'var(--card)' : argb(r.band && r.band.color) || '#FFFFFF', color: na ? 'var(--muted)' : '#111' }}>
                           {na ? value : <><b className="mono" style={{ color: 'inherit' }}>{p}</b>{s ? <><br /><span className="mono" style={{ color: 'inherit' }}>({s})</span></> : null}</>}
                         </button>
                       </td>
@@ -159,7 +159,7 @@ export default function FuseMetrics({ ctx }) {
                     const s = m.usePercentFormula ? (r.secondary == null ? tr('ws.fuse.na') : fuseFormat(m.percentFormulaFormat || '{0:0%}', r.secondary)) : '';
                     const value = na ? tr('ws.fuse.na') : fuseFormat(m.formulaFormat, r.primary) + (s ? ' (' + s + ')' : '');
                     return <td key={k} data-testid="fuse-phase-cell" className="mono" title={na ? r.error || tr('ws.fuse.na_why') : (r.band && r.band.description) || undefined}
-                      style={{ padding: '3px 6px', border: '1px solid var(--line)', textAlign: 'center', whiteSpace: 'nowrap', background: na ? 'var(--card)' : argb(r.band && r.band.color) || '#FBF7EE', color: na ? 'var(--muted)' : '#111' }}>{value}</td>;
+                      style={{ padding: '3px 6px', border: '1px solid var(--line)', textAlign: 'center', whiteSpace: 'nowrap', background: na ? 'var(--card)' : argb(r.band && r.band.color) || '#FFFFFF', color: na ? 'var(--muted)' : '#111' }}>{value}</td>;
                   })}
                 </tr>
               ))}

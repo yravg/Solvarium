@@ -4,7 +4,7 @@ import HelpDot from '../help/HelpDot.jsx';
 import { IMPORT_TEMPLATES, downloadImportTemplate } from '../io/importTemplates.js';
 
 const mono = "var(--font-mono)";
-const BADGE = { XER: '#2F6B4F', P6XML: '#2F6B4F', MSPXML: '#1F4E8A', SPJ: '#B4451F', XLSX: '#1F6B8A', SM: '#5C6B60' };
+const BADGE = { XER: '#2F6B4F', P6XML: '#2F6B4F', MSPXML: '#1F4E8A', SPJ: '#B4451F', XLSX: '#1F6B8A', SM: '#636363' };
 const GUIDE = { SPJ: 'import-spider', XLSX: 'import-excel' };
 
 // Templates menu (PRD: a pre-formatted Excel template for each import type, downloadable from the UI): one blank .xlsx per import type,
@@ -12,7 +12,7 @@ const GUIDE = { SPJ: 'import-spider', XLSX: 'import-excel' };
 // progress return, cost setup). Exported on its own so a toolbar or an import menu can mount it too.
 export function ImportTemplatesMenu({ project = null, dark = true }) {
   const [open, setOpen] = React.useState(false);
-  const col = dark ? { fg: '#F2EBDD', mut: '#9DB4A8', bg: '#14332C', line: '#2C5247' } : { fg: '#14332C', mut: '#5C6B60', bg: '#FFFDF7', line: '#D8CDB8' };
+  const col = dark ? { fg: '#F2F2F2', mut: '#A3A3A3', bg: '#171717', line: '#2C5247' } : { fg: '#171717', mut: '#636363', bg: '#FFFDF7', line: '#D4D4D4' };
   const go = (id) => { try { downloadImportTemplate(id, { project }); } catch (e) { console.warn('template download failed', e); } setOpen(false); };
   return (
     <span style={{ position: 'relative', display: 'inline-block' }} data-testid="import-templates">

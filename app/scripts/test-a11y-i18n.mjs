@@ -97,7 +97,7 @@ ok(hdr.includes("tr(cur.ok ? 'ws.a11y.connected' : 'ws.a11y.not_connected')"), '
 const msu = src('views/ModelSetupTab.jsx');
 ok(msu.includes("{r.ok ? '✓' : '!'}") && msu.includes("tr(r.ok ? 'ws.a11y.check_ok' : 'ws.a11y.check_bad')"), 'readiness has a glyph and hidden text');
 const gv = src('state/ganttView.js');
-ok(gv.includes("box-shadow:0 0 0 1.5px #FBF7EE, 0 0 0 3px #D9482B"), 'critical milestone has a ring, not only the red fill');
+ok(gv.includes("box-shadow:0 0 0 1.5px #FFFFFF, 0 0 0 3px #C2410C"), 'critical milestone has a ring, not only the red fill');
 // the legend row must not grow: a wrap pushes the chart down and breaks pointer gestures (test-ws-c03-ui link drag)
 ok(!gv.includes("key: 'msc'"), 'no extra legend chip that wraps the Gantt toolbar');
 

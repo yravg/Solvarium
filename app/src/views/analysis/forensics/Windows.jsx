@@ -75,7 +75,7 @@ function PathRow({ lbl, rev, chips }) {
       {chips.map((c, k) => (
         <React.Fragment key={c.id + k}>
           {k ? <span className="arr">→</span> : null}
-          <div className={'chip ' + (c.cls === 'end' ? '' : c.cls)} style={c.cls === 'end' || c.end ? { borderColor: '#14332C' } : undefined} title={c.name}>
+          <div className={'chip ' + (c.cls === 'end' ? '' : c.cls)} style={c.cls === 'end' || c.end ? { borderColor: '#171717' } : undefined} title={c.name}>
             <i>{c.was ? c.id + ' ← ' + c.was : c.id}</i><b>{c.name}</b><i className={c.up ? 'up' : undefined}>{c.efTxt}</i>
           </div>
         </React.Fragment>
@@ -240,7 +240,7 @@ export function HalfStepPanel({ ctx, cur, revs }) {
               <span className="lbl">{tr('forensics.wd_after', { v0: demo ? 'M060 Handover' : H.fid, ref: H.ref })}</span>
               <div style={{ position: 'relative', height: 176, borderBottom: '1px solid var(--line-2)', display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', columnGap: 18, padding: '0 8px' }}>
                 {[b.a, b.a + b.p, b.b].map((v, j) => <div key={j} style={{ position: 'absolute', left: 0, right: 0, bottom: Math.max(0, v) * k, borderTop: '1px dashed var(--line)' }} />)}
-                {[[0, b.a, '#14332C', sgn(b.a), '#16261F'], [b.a, b.a + b.p, '#C08A1E', sgn(b.p), '#9A6B12'], [b.a + b.p, b.b, '#D9482B', sgn(b.r), '#B23A20'], [0, b.b, '#14332C', sgn(b.b), '#16261F']].map(([lo, hi, bg, t, col], j) => {
+                {[[0, b.a, '#171717', sgn(b.a), '#171717'], [b.a, b.a + b.p, '#C08A1E', sgn(b.p), '#9A6B12'], [b.a + b.p, b.b, '#C2410C', sgn(b.r), '#B23A20'], [0, b.b, '#171717', sgn(b.b), '#171717']].map(([lo, hi, bg, t, col], j) => {
                   const g = seg(lo, hi);
                   return <div key={j} style={{ position: 'relative' }}><div style={{ position: 'absolute', left: 0, right: 0, bottom: g.bottom, height: g.height, borderRadius: j === 0 || j === 3 ? '3px 3px 0 0' : 3, background: bg }} /><span className="num" style={{ position: 'absolute', left: 0, right: 0, bottom: g.bottom + g.height + 4, textAlign: 'center', fontWeight: 600, color: col }}>{t}</span></div>;
                 })}

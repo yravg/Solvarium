@@ -10,11 +10,11 @@ export const printTable = (head, rows) => `<table><thead><tr>${head.map(h => `<t
 
 export function printPage(title, body, footer) {
   return `<!doctype html><html><head><meta charset="utf-8"><title>${escHtml(title)}</title><style>
-@page{size:A4 landscape;margin:14mm 12mm 18mm;@bottom-left{content:${cssStr(footer)};font:8px monospace;color:#5C6B60;width:78%;text-align:left}@bottom-right{content:"Page " counter(page) " of " counter(pages);font:8px monospace;color:#5C6B60;width:22%;text-align:right}}
-body{font:12px/1.5 system-ui,sans-serif;color:#16261F;margin:20px auto;padding:0 16px}h1{font-size:19px;margin:0 0 4px}h2{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#14332C;margin:16px 0 4px;break-after:avoid}p{orphans:3;widows:3;margin:3px 0}
-.tag{font:10px monospace;border:1px solid #14332C;border-radius:4px;padding:0 5px;margin-right:6px;color:#14332C;white-space:nowrap}.stats span{display:inline-block;margin-right:16px}
-table{border-collapse:collapse;width:100%;font-size:11px}td,th{border-bottom:1px solid #EAE0CC;padding:3px 6px;text-align:left;vertical-align:top}thead{display:table-header-group}tr{break-inside:avoid}
-tr.red td{background:#FBE9E3}tr.ren td{background:#FBF1DC}footer{margin-top:20px;border-top:2px solid #14332C;padding-top:6px;font:10px monospace;color:#5C6B60}
+@page{size:A4 landscape;margin:14mm 12mm 18mm;@bottom-left{content:${cssStr(footer)};font:8px monospace;color:#636363;width:78%;text-align:left}@bottom-right{content:"Page " counter(page) " of " counter(pages);font:8px monospace;color:#636363;width:22%;text-align:right}}
+body{font:12px/1.5 system-ui,sans-serif;color:#171717;margin:20px auto;padding:0 16px}h1{font-size:19px;margin:0 0 4px}h2{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#171717;margin:16px 0 4px;break-after:avoid}p{orphans:3;widows:3;margin:3px 0}
+.tag{font:10px monospace;border:1px solid #171717;border-radius:4px;padding:0 5px;margin-right:6px;color:#171717;white-space:nowrap}.stats span{display:inline-block;margin-right:16px}
+table{border-collapse:collapse;width:100%;font-size:11px}td,th{border-bottom:1px solid #EBEBEB;padding:3px 6px;text-align:left;vertical-align:top}thead{display:table-header-group}tr{break-inside:avoid}
+tr.red td{background:#FBE9E3}tr.ren td{background:#FBF1DC}footer{margin-top:20px;border-top:2px solid #171717;padding-top:6px;font:10px monospace;color:#636363}
 @media print{body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}footer{display:none}}</style></head><body>${withHeads(body)}<footer>${escHtml(footer)}</footer></body></html>`;
 }
 

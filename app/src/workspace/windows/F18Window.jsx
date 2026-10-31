@@ -258,7 +258,7 @@ export default function F18Window({ api, props, close }) {
           <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.rcs.ref_note')} <Btn kind="link" onClick={() => api.open('F41')}>F41</Btn></div>
         </Sec>
       </div>
-      <div className="c4-head" style={{ borderTop: '1px solid var(--line, #E0D6C2)', borderBottom: 'none' }} data-testid="f18-footer">
+      <div className="c4-head" style={{ borderTop: '1px solid var(--line, #E5E5E5)', borderBottom: 'none' }} data-testid="f18-footer">
         <span className="c4-grow" />
         <Btn onClick={() => setD(normalizeRcsOptions(null))} data-testid="f18-reset">{t('ws.c4.reset')}</Btn>
         <Btn onClick={() => close && close()} data-testid="f18-cancel-win">{t('ws.c4.cancel')}</Btn>

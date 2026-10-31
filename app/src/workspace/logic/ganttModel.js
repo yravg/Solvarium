@@ -28,9 +28,9 @@ export function simpleGanttModel(input) {
   const rows = acts.map((a, i) => {
     const s = firstWorkDay(project, a, sched.S[a.id]), f = Math.max(sched.F[a.id] ?? s, s), mile = !(a.dur > 0);
     rowOf.set(a.id, i);
-    const color = crit.has(a.id) ? '#D9482B' : '#1F6F5C';
+    const color = crit.has(a.id) ? '#C2410C' : '#1F6F5C';
     const cells = [a.id, a.name, String(a.dur), isoOf(startISO, s), isoOf(startISO, mile ? s : f - 1)];
-    return mile ? { kind: 'act', h: rowH, cells, ms: { x: s * ppd, color: crit.has(a.id) ? '#D9482B' : '#16261F' } }
+    return mile ? { kind: 'act', h: rowH, cells, ms: { x: s * ppd, color: crit.has(a.id) ? '#C2410C' : '#171717' } }
       : { kind: 'act', h: rowH, cells, bar: { x: s * ppd, w: Math.max(3, (f - s) * ppd), color }, pct: a.pct || 0 };
   });
   // month bands on top, week ticks (Monday date) below
@@ -49,8 +49,8 @@ export function simpleGanttModel(input) {
     const ri = rowOf.get(p.id), ci = rowOf.get(a.id), type = p.type || 'FS', pa = project.activities.find(x => x.id === p.id);
     const pe = type === 'SS' || type === 'SF' ? sched.S[p.id] : Math.max(sched.F[p.id] ?? 0, sched.S[p.id]), ce = type === 'FF' || type === 'SF' ? Math.max(sched.F[a.id] ?? 0, sched.S[a.id]) : sched.S[a.id];
     const x1 = pe * ppd, y1 = ri * rowH + rowH / 2, x2 = ce * ppd, y2 = ci * rowH + rowH / 2;
-    if (pa) links.push({ d: `M${x1},${y1} L${x1 + 5},${y1} L${x1 + 5},${y2} L${Math.max(x1 + 5, x2)},${y2}`, stroke: crit.has(a.id) && crit.has(p.id) ? '#D9482B' : '#8A8264', width: 0.9 });
+    if (pa) links.push({ d: `M${x1},${y1} L${x1 + 5},${y1} L${x1 + 5},${y2} L${Math.max(x1 + 5, x2)},${y2}`, stroke: crit.has(a.id) && crit.has(p.id) ? '#C2410C' : '#6B6B6B', width: 0.9 });
   }
   const dd = input.dataDay != null && input.dataDay > 0 ? { x: input.dataDay * ppd, label: 'Data date ' + isoOf(startISO, input.dataDay) } : null;
-  return { title: input.title || project.name || 'Schedule', cols, rows, top, bottom, bands: [], vlines, links, dd, deadline: null, legend: [{ label: 'Critical', color: '#D9482B' }, { label: 'Activity', color: '#1F6F5C' }], annotations: [], chartW, headH: 46, panels: [] };
+  return { title: input.title || project.name || 'Schedule', cols, rows, top, bottom, bands: [], vlines, links, dd, deadline: null, legend: [{ label: 'Critical', color: '#C2410C' }, { label: 'Activity', color: '#1F6F5C' }], annotations: [], chartW, headH: 46, panels: [] };
 }

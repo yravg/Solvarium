@@ -3,7 +3,7 @@ import React from 'react';
 import { getRole, useRole } from '../../projects/role.js';
 
 export const mono = "var(--font-mono)";
-export const C = { ink: '#14332C', text: '#16261F', muted: '#8A8264', dim: '#B3A88C', line: '#E0D6C2', line2: '#D8CDB8', card: '#F6F0E2', card2: '#EFE6D4', panel: '#FBF7EE', red: '#D9482B', amber: '#C88A2D', green: '#2F6B4F', soft: '#5C6B60' };
+export const C = { ink: '#171717', text: '#171717', muted: '#6B6B6B', dim: '#A3A3A3', line: '#E5E5E5', line2: '#D4D4D4', card: '#F7F7F7', card2: '#F0F0F0', panel: '#FFFFFF', red: '#C2410C', amber: '#C88A2D', green: '#2F6B4F', soft: '#636363' };
 
 export function Seg({ options, value, onChange, testid }) {
   return (
@@ -36,7 +36,7 @@ export function NumInput({ value, onCommit, min, max, step, width = 72, testid, 
 }
 
 export function Badge({ tone = 'muted', children, title, testid }) {
-  const t = { muted: [C.card2, C.soft, C.line2], ok: ['#E6EFE7', C.green, '#9FB8A6'], warn: ['#FBF1DF', '#7A5314', C.amber], bad: ['#FBEDE8', '#B4451F', C.red], ink: [C.ink, '#F2EBDD', C.ink] }[tone] || [];
+  const t = { muted: [C.card2, C.soft, C.line2], ok: ['#E6EFE7', C.green, '#9FB8A6'], warn: ['#FBF1DF', '#7A5314', C.amber], bad: ['#FBEDE8', '#B4451F', C.red], ink: [C.ink, '#F2F2F2', C.ink] }[tone] || [];
   return <span title={title} data-testid={testid} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 999, background: t[0], color: t[1], border: '1px solid ' + t[2], whiteSpace: 'nowrap' }}>{children}</span>;
 }
 

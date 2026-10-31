@@ -2,7 +2,7 @@
 // and (network) a drag from one box to another asks for a link. The export writes the same scene (sceneSvg), so the view and the file never differ.
 import React from 'react';
 
-const TONES = { crit: ['#FBEDE8', '#D9482B', '#B4451F'], normal: ['#FBF7EE', '#C9BDA3', '#14332C'], muted: ['#F6F0E2', '#E0D6C2', '#8A8264'] };
+const TONES = { crit: ['#FBEDE8', '#C2410C', '#B4451F'], normal: ['#FFFFFF', '#C4C4C4', '#171717'], muted: ['#F7F7F7', '#E5E5E5', '#6B6B6B'] };
 const titleMax = (b) => Math.max(8, Math.floor((b.w - 16 - (b.right ? String(b.right).length * 6 + 10 : 0)) / 6.7));
 const clip = (s, n) => { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 
@@ -39,7 +39,7 @@ export default function SceneSvg({ scene, scale = 1, prefix = 'dg', onClick, onD
       <g transform={'translate(' + margin + ',' + oy + ')'}>
         {(scene.paths || []).map(p => (
           <g key={p.id} data-testid={prefix + '-edge-' + p.id} data-critical={p.crit ? '1' : '0'} data-traced={p.traced ? '1' : '0'}>
-            <path d={p.d} fill="none" stroke={p.traced ? 'var(--ink)' : p.crit ? 'var(--bad)' : '#9A9078'} strokeWidth={p.traced ? 2.6 : p.crit ? 1.6 : 1.1} strokeDasharray={p.dash ? '4 3' : undefined} markerEnd={p.arrow ? 'url(#' + prefix + (p.crit ? '-arc' : '-ar') + ')' : undefined} />
+            <path d={p.d} fill="none" stroke={p.traced ? 'var(--ink)' : p.crit ? 'var(--bad)' : '#8F8F8F'} strokeWidth={p.traced ? 2.6 : p.crit ? 1.6 : 1.1} strokeDasharray={p.dash ? '4 3' : undefined} markerEnd={p.arrow ? 'url(#' + prefix + (p.crit ? '-arc' : '-ar') + ')' : undefined} />
             {p.label ? <text x={p.lx} y={p.ly} fontSize="9" fill="var(--dim)" textAnchor="middle">{p.label}</text> : null}
           </g>))}
         {(scene.boxes || []).map(b => {

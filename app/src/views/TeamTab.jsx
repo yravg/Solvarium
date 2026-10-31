@@ -47,7 +47,7 @@ function Members({ t }) {
       <div data-testid="team-members">
         {t.members.map(m => (
           <div key={m.id} style={row} data-testid={'team-member-' + m.id}>
-            <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.name ? <>{m.name} <span style={{ color: '#8A8264' }}>· {m.email}</span></> : m.email}{t.me && String(m.id) === String(t.me.id) ? <span style={{ color: '#8A8264' }}> ({tr('team.you')})</span> : null}</span>
+            <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.name ? <>{m.name} <span style={{ color: '#6B6B6B' }}>· {m.email}</span></> : m.email}{t.me && String(m.id) === String(t.me.id) ? <span style={{ color: '#6B6B6B' }}> ({tr('team.you')})</span> : null}</span>
             <span style={tag(ROLE_BG[m.role] || '#E6E0D5')} title={tr('members.roles_note')}>{tr('members.role_' + m.role)}</span>
             {t.canManage ? <button type="button" className="btn sm ghost" style={{ color: '#B4451F' }} disabled={!t.canRemove(m)} data-testid={'team-remove-' + m.id} title={t.canRemove(m) ? tr('team.remove_tip') : tr('team.remove_' + (t.me && String(m.id) === String(t.me.id) ? 'self' : 'last_owner'))} onClick={() => t.onRemove(m)}>{tr('team.remove')}</button> : null}
           </div>

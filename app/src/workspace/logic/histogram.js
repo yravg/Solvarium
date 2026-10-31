@@ -18,7 +18,7 @@ export function resourceLoad(project, usage, makespan, day0Ms = null) {
     const series = usageSeries(usage, r.id, makespan), avail = fn ? series.map((_, t) => fn(r, t)) : null;
     let peak = 0, over = 0, cap = r.cap, worst = 0;
     series.forEach((x, t) => { const a = avail ? avail[t] : r.cap; if (x > a) over++; if (x - a > worst) { worst = x - a; cap = a; } if (x > peak) { peak = x; if (!worst && avail) cap = a; } });
-    return { id: r.id, name: r.name || r.id, color: r.color || '#2F5347', cap, peak, over, series, ...(avail ? { avail } : {}) };
+    return { id: r.id, name: r.name || r.id, color: r.color || '#3F76A6', cap, peak, over, series, ...(avail ? { avail } : {}) };
   });
 }
 

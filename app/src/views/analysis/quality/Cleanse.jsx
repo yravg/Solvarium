@@ -184,7 +184,7 @@ export default function Cleanse({ ctx }) {
                 </span> : null}</span>
               <span className="mono" style={{ fontSize: 13, fontWeight: 600, textAlign: 'right', ...(n ? {} : { color: 'var(--dim)' }) }}>{n}</span>
               {r.report ? <span className="mono" style={{ fontSize: 9.5, color: 'var(--bad-ink)', textAlign: 'right', lineHeight: 1.2 }}>{tr('quality.report')}<br />{tr('quality.only')}</span>
-                : <span className="mono" style={{ fontSize: 11.5, textAlign: 'right', ...(!n || g === '—' ? { color: '#B3A88C' } : /^\+/.test(g) ? { fontWeight: 600, color: '#2F6B4F' } : { fontWeight: 600, color: '#8A8264' }) }}>{n ? g : '—'}</span>}
+                : <span className="mono" style={{ fontSize: 11.5, textAlign: 'right', ...(!n || g === '—' ? { color: '#A3A3A3' } : /^\+/.test(g) ? { fontWeight: 600, color: '#2F6B4F' } : { fontWeight: 600, color: '#6B6B6B' }) }}>{n ? g : '—'}</span>}
             </div>
           );
         })}
@@ -212,7 +212,7 @@ export default function Cleanse({ ctx }) {
                       <input className="inp" aria-label={tr('quality.cl_split_name_a')} title={tr('quality.cl_split_name_a')} disabled={s !== 'pending'} value={tv(p.id, 'nameA', p.change.nameA)} onChange={e => tweak(p.id, { nameA: e.target.value })} style={{ width: 130, height: 22, fontSize: 10.5 }} />
                       <input className="inp" aria-label={tr('quality.cl_split_name_b')} title={tr('quality.cl_split_name_b')} disabled={s !== 'pending'} value={tv(p.id, 'nameB', p.change.nameB)} onChange={e => tweak(p.id, { nameB: e.target.value })} style={{ width: 130, height: 22, fontSize: 10.5 }} />
                     </span>) : null}</span>
-                <span className="mono" style={{ fontSize: 11, fontWeight: 600, textAlign: 'right', color: s === 'rejected' || !(p.gain > 0) ? '#8A8264' : '#2F6B4F' }}>{p.gain === undefined && !base.demo ? '…' : p.gain == null ? '—' : f1(p.gain) === '0.0' ? '0.0' : sg(p.gain)}</span>
+                <span className="mono" style={{ fontSize: 11, fontWeight: 600, textAlign: 'right', color: s === 'rejected' || !(p.gain > 0) ? '#6B6B6B' : '#2F6B4F' }}>{p.gain === undefined && !base.demo ? '…' : p.gain == null ? '—' : f1(p.gain) === '0.0' ? '0.0' : sg(p.gain)}</span>
                 <span style={{ display: 'flex', gap: 4, justifyContent: 'flex-end', alignItems: 'center' }}>
                   {s === 'pending' ? <><button className="btn primary sm" type="button" onClick={() => decide(p.id, 'accepted')}>{tr('quality.accept')}</button><button className="btn ghost sm" type="button" onClick={() => decide(p.id, 'rejected')}>{tr('quality.reject')}</button></>
                     : <><span className={'tag ' + (s === 'accepted' ? 'ok' : 'bad')} style={{ height: 20 }}><span className="dot" />{s}</span><button className="btn ghost sm" type="button" onClick={() => decide(p.id, null)}>{tr('quality.undo')}</button></>}
@@ -261,7 +261,7 @@ export default function Cleanse({ ctx }) {
           </div>
         </div>
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0, overflow: 'hidden' }}>
-          <div className="ph"><span className="lbl">{tr('quality.write_revision')}</span><span style={{ fontSize: 11.5, color: '#8A8264' }}>{tr('quality.accepted_change', { length: accepted.length, v1: accepted.length === 1 ? '' : 's' })}</span></div>
+          <div className="ph"><span className="lbl">{tr('quality.write_revision')}</span><span style={{ fontSize: 11.5, color: '#6B6B6B' }}>{tr('quality.accepted_change', { length: accepted.length, v1: accepted.length === 1 ? '' : 's' })}</span></div>
           <div style={{ margin: '9px 14px 0', padding: '7px 10px', borderRadius: 8, border: '1px solid var(--line)', background: 'var(--card)', fontSize: 11, lineHeight: 1.45, color: 'var(--text-2)' }}>{tr('quality.accepted_changes_write_a_new_revision')}{' '}<b>{draftName}</b>{' '}{tr('quality.with_a_change_log_its_data_date_stays', { v0: base.demo ? base.dataDate : ctx.meta.dataDate, v1: base.demo ? base.src : base.rev })}</div>
           {!base.demo ? <label className="mono" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px 0', fontSize: 10.5, color: 'var(--muted)' }}>{tr('quality.cl_rev_label')}
             <input className="inp" value={revText} maxLength={40} placeholder={tr('quality.cl_rev_placeholder')} data-testid="cleanse-rev-label" onChange={e => setRevText(e.target.value)} style={{ height: 22, fontSize: 11, width: 130 }} /></label> : null}
@@ -292,7 +292,7 @@ export function WriteConfirm({ draft, n, rev, toStore, nCstr = 0, who = '', onCa
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(31,42,36,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }} onClick={onCancel}>
       <div className="panel" role="dialog" aria-modal="true" aria-labelledby="cleanse-confirm-title" data-testid="cleanse-confirm" style={{ width: 420, maxWidth: 'calc(100vw - 32px)', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 8, fontSize: 12, color: 'var(--muted)' }} onClick={e => e.stopPropagation()}>
-        <b id="cleanse-confirm-title" style={{ fontSize: 13, color: '#1F2A24' }}>{tr('quality.write_confirm_title', { draft })}</b>
+        <b id="cleanse-confirm-title" style={{ fontSize: 13, color: '#171717' }}>{tr('quality.write_confirm_title', { draft })}</b>
         <span>{tr('quality.write_confirm_body', { n, rev })}</span>
         {nCstr ? <span data-testid="cleanse-confirm-cstr" style={{ color: '#9A5B12' }}>{tr('quality.cl_confirm_cstr', { n: nCstr })}</span> : null}
         {who ? <span className="mono" style={{ fontSize: 10.5 }}>{tr('quality.cl_confirm_by', { who })}</span> : null}

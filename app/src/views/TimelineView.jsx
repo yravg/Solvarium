@@ -7,8 +7,8 @@ const mono = "var(--font-mono)";
 // Time-Location look (white grid, violet activity blocks, red critical blocks,
 // dark lane header, name-first labels, legend strip under the chart).
 export const TL_THEMES = {
-  airl: { bg: '#FBF7EE', head: '#F6F0E2', headText: '#16261F', headSub: '#8A8264', line: '#D8CDB8', band: '#EDE3D0', grid: null,
-    barFill: (b) => b.fill, ghostFill: (g) => g.fill, barText: '#F2EBDD', msText: '#16261F', nameFirst: false, start: '#16261F', finish: '#B4451F', sel: '#16261F', laneAlt: 0.025 },
+  airl: { bg: '#FFFFFF', head: '#F7F7F7', headText: '#171717', headSub: '#6B6B6B', line: '#D4D4D4', band: '#EDE3D0', grid: null,
+    barFill: (b) => b.fill, ghostFill: (g) => g.fill, barText: '#F2F2F2', msText: '#171717', nameFirst: false, start: '#171717', finish: '#B4451F', sel: '#171717', laneAlt: 0.025 },
   planlab: { bg: '#FFFFFF', head: '#1F2D3D', headText: '#FFFFFF', headSub: '#B9C4D0', line: '#E3E3E3', band: '#F5F5F5', grid: '#ECECEC',
     barFill: (b) => (b.isCrit ? '#E8636F' : '#6D5DE7'), ghostFill: () => '#6D5DE7', barText: '#FFFFFF', msText: '#1F2D3D', nameFirst: true, start: '#1F2D3D', finish: '#E8636F', sel: '#111111', laneAlt: 0.02 },
 };
@@ -29,7 +29,7 @@ export function exportTimelinePng(filename = 'timeline.png') {
     const canvas = document.createElement('canvas');
     canvas.width = Math.ceil(w * scale); canvas.height = Math.ceil(h * scale);
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#FBF7EE'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.scale(scale, scale); ctx.drawImage(img, 0, 0);
     URL.revokeObjectURL(url);
     canvas.toBlob(blob => {

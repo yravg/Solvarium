@@ -173,7 +173,7 @@ export default function F43Window({ api, props }) {
 }
 const A20_REFERENCE_TP = { o: 12, ml: 19, p: 35 };
 
-const CURVE_COLORS = { spider: '#D9482B', tri: '#2457C5', pert: '#1E7A4D', uniform: '#8A8264' };
+const CURVE_COLORS = { spider: '#C2410C', tri: '#2457C5', pert: '#1E7A4D', uniform: '#6B6B6B' };
 /** the probability curves of the models for the A20 triple, with the 70 % line, Spider's two published points and the three versions on the axis */
 function CurveChart({ tp, t }) {
   const w = 520, h = 190, x0 = 40, x1 = w - 12, y0 = h - 28, y1 = 10, lo = tp.o - 1, hi = tp.p + 1, X = (v) => x0 + (v - lo) / (hi - lo) * (x1 - x0), Y = (p) => y0 - p * (y0 - y1);

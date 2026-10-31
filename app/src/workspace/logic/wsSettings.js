@@ -69,7 +69,7 @@ export const changedKeys = (values) => OPTION_KEYS.filter(k => values[k] !== OPT
 // the six colours of the brief + the two Spider lines; 'resource' is the resource strip, 'group' the phase bar, 'root' the project bar
 export const COLOR_KEYS = ['normal', 'critical', 'resource', 'group', 'root', 'dataDate', 'rootRow', 'phaseText'];
 const LINE_KEYS = ['dataDate', 'rootRow', 'phaseText'];
-export const COLOR_DEFAULT = Object.freeze({ ...PALETTE_DEFAULT, ...LINE_DEFAULT, phaseText: '#16261F' });
+export const COLOR_DEFAULT = Object.freeze({ ...PALETTE_DEFAULT, ...LINE_DEFAULT, phaseText: '#171717' });
 /** Spider classic: normal #7D7D7D, critical #E00000, phase #1DB31D, project #1A1AA0, root row #F1E7C9, data date dashed #333; resources LAB brown, EVA / trend legend of the Spider screens */
 export const SPIDER_CLASSIC = Object.freeze({
   palette: Object.freeze({ normal: '#7D7D7D', critical: '#E00000', group: '#1DB31D', root: '#1A1AA0', resource: '#8B5A2B' }),
@@ -128,7 +128,7 @@ export function projectColorClear(ext, key) {
 export const EVA_LEGEND = [
   { key: 'acwp', series: 'ACWP', def: '#1A56C8', wired: true },
   { key: 'ev', series: 'BCWP', def: '#2F6B4F', wired: true },
-  { key: 'pv', series: 'BCWS', def: '#B3A88C', wired: true },
+  { key: 'pv', series: 'BCWS', def: '#A3A3A3', wired: true },
   { key: 'dur', series: 'Duration', def: '#B4451F', wired: true },
   { key: 'exp', series: 'Expenses', def: '#D1109E', wired: false },
 ];

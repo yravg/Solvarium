@@ -24,7 +24,7 @@ export function signalFor(signal, value) {
   const v = +value, list = signal.intervals || [];
   for (let i = 0; i < list.length; i++) {
     const it = list[i];
-    if (above(v, it.from, it.fromIncl) && below(v, it.to, it.toIncl)) return { i, code: it.code || '', color: it.color || '#8A8264', icon: it.icon || null, label: it.label || '' };
+    if (above(v, it.from, it.fromIncl) && below(v, it.to, it.toIncl)) return { i, code: it.code || '', color: it.color || '#6B6B6B', icon: it.icon || null, label: it.label || '' };
   }
   return null;
 }
@@ -84,38 +84,38 @@ export function signalFromRule(rule, o = {}) {
 
 export const DEFAULT_SIGNALS = [
   { code: 'SIG_TF', name: 'Total float', field: 'tf', unit: 'wd', intervals: [
-    { from: null, to: 1, code: 'R', color: '#D9482B', icon: 'streetlight', label: 'critical' },
+    { from: null, to: 1, code: 'R', color: '#C2410C', icon: 'streetlight', label: 'critical' },
     { from: 1, to: 5, code: 'A', color: '#E0A02D', icon: 'streetlight', label: 'near critical' },
     { from: 5, to: null, code: 'G', color: '#2F6B4F', icon: 'streetlight', label: 'float' }] },
   { code: 'SIG_FIN', name: 'Finish margin to the deadline', field: 'margin', unit: 'wd', intervals: [
-    { from: null, to: 0, code: 'R', color: '#D9482B', icon: 'streetlight', label: 'deadline missed' },
+    { from: null, to: 0, code: 'R', color: '#C2410C', icon: 'streetlight', label: 'deadline missed' },
     { from: 0, to: 5, code: 'A', color: '#E0A02D', icon: 'streetlight', label: 'tight' },
     { from: 5, to: null, code: 'G', color: '#2F6B4F', icon: 'streetlight', label: 'margin' }] },
   { code: 'SIG_COST', name: 'Cost against budget', field: 'costRatio', intervals: [
     { from: null, to: 1, toIncl: true, code: 'G', color: '#2F6B4F', icon: 'streetlight', label: 'within budget' },
     { from: 1, fromIncl: false, to: 1.05, toIncl: true, code: 'A', color: '#E0A02D', icon: 'streetlight', label: 'over by up to 5 %' },
-    { from: 1.05, fromIncl: false, to: null, code: 'R', color: '#D9482B', icon: 'streetlight', label: 'over by more than 5 %' }] },
+    { from: 1.05, fromIncl: false, to: null, code: 'R', color: '#C2410C', icon: 'streetlight', label: 'over by more than 5 %' }] },
   { code: 'SIG_SPI', name: 'Schedule performance index', field: 'spi', intervals: [
-    { from: null, to: 0.9, code: 'R', color: '#D9482B', icon: 'streetlight', label: 'behind' },
+    { from: null, to: 0.9, code: 'R', color: '#C2410C', icon: 'streetlight', label: 'behind' },
     { from: 0.9, to: 1, code: 'A', color: '#E0A02D', icon: 'streetlight', label: 'slightly behind' },
     { from: 1, to: null, code: 'G', color: '#2F6B4F', icon: 'streetlight', label: 'on or ahead' }] },
   { code: 'SIG_CPI', name: 'Cost performance index', field: 'cpi', intervals: [
-    { from: null, to: 0.9, code: 'R', color: '#D9482B', icon: 'streetlight', label: 'over cost' },
+    { from: null, to: 0.9, code: 'R', color: '#C2410C', icon: 'streetlight', label: 'over cost' },
     { from: 0.9, to: 1, code: 'A', color: '#E0A02D', icon: 'streetlight', label: 'slightly over' },
     { from: 1, to: null, code: 'G', color: '#2F6B4F', icon: 'streetlight', label: 'on or under' }] },
   { code: 'SIG_SP', name: 'Success probability', field: 'sp', intervals: [
-    { from: null, to: 0.7, code: 'R', color: '#D9482B', icon: 'streetlight', label: 'unlikely' },
+    { from: null, to: 0.7, code: 'R', color: '#C2410C', icon: 'streetlight', label: 'unlikely' },
     { from: 0.7, to: 0.85, code: 'A', color: '#E0A02D', icon: 'streetlight', label: 'uncertain' },
     { from: 0.85, to: null, code: 'G', color: '#2F6B4F', icon: 'streetlight', label: 'likely' }] },
   { code: 'SIG_BUF', name: 'Buffer consumption', field: 'buffer', intervals: [
     { from: null, to: 0.33, code: 'G', color: '#2F6B4F', icon: 'streetlight', label: 'plenty left' },
     { from: 0.33, to: 0.67, code: 'A', color: '#E0A02D', icon: 'streetlight', label: 'half used' },
-    { from: 0.67, to: null, code: 'R', color: '#D9482B', icon: 'streetlight', label: 'nearly gone' }] },
+    { from: 0.67, to: null, code: 'R', color: '#C2410C', icon: 'streetlight', label: 'nearly gone' }] },
   // the reference signal of the Spider workbook: 1 M yellow, 2 S green, 3 C red, 4 I blue (a coded user field takes the value 1..4)
   { code: 'COD_SIG01', name: 'Coded status (reference)', field: 'user', intervals: [
     { from: 1, to: 2, code: 'M', color: '#D9A400', icon: 'streetlight', label: 'M' },
     { from: 2, to: 3, code: 'S', color: '#2F6B4F', icon: 'streetlight', label: 'S' },
-    { from: 3, to: 4, code: 'C', color: '#D9482B', icon: 'streetlight', label: 'C' },
+    { from: 3, to: 4, code: 'C', color: '#C2410C', icon: 'streetlight', label: 'C' },
     { from: 4, to: 5, code: 'I', color: '#3E7CB1', icon: 'streetlight', label: 'I' }] },
 ];
 
@@ -132,10 +132,10 @@ export function signalsOf(ext) {
 export const DPH_TYPES = ['Duration', 'Productivity', 'Hammock', 'Milestone', 'Switch', 'Trigger'];
 export const LINE_FORMS = ['solid', 'dashed', 'dotted', 'dashdot', 'bracket', 'diamond'];
 export const DEFAULT_TYPES = {
-  Duration: { name: 'Duration', desc: 'Fixed duration activity', color: '#2F5347', line: 'solid', color2d1: '#E8E4DC', color2d2: '#EFE6D4', show2d: false },
+  Duration: { name: 'Duration', desc: 'Fixed duration activity', color: '#3F76A6', line: 'solid', color2d1: '#E8E4DC', color2d2: '#F0F0F0', show2d: false },
   Productivity: { name: 'Productivity', desc: 'Duration from volume / productivity', color: '#3E7A4F', line: 'solid', color2d1: '#E8E4DC', color2d2: '#9DC3A5', show2d: true },
-  Hammock: { name: 'Hammock', desc: 'Spans its neighbours', color: '#B08CD8', line: 'bracket', color2d1: '#E8E4DC', color2d2: '#EFE6D4', show2d: false },
-  Milestone: { name: 'Milestone', desc: 'Zero duration', color: '#16261F', line: 'diamond', color2d1: '#E8E4DC', color2d2: '#F0B8A8', show2d: true },
+  Hammock: { name: 'Hammock', desc: 'Spans its neighbours', color: '#B08CD8', line: 'bracket', color2d1: '#E8E4DC', color2d2: '#F0F0F0', show2d: false },
+  Milestone: { name: 'Milestone', desc: 'Zero duration', color: '#171717', line: 'diamond', color2d1: '#E8E4DC', color2d2: '#F0B8A8', show2d: true },
   Switch: { name: 'Switch', desc: 'On/off branch', color: '#C88A2D', line: 'dashdot', color2d1: '#E8E4DC', color2d2: '#E8D3A0', show2d: true },
   Trigger: { name: 'Trigger', desc: 'Starts another activity', color: '#B4451F', line: 'dotted', color2d1: '#E8E4DC', color2d2: '#F0B8A8', show2d: true },
 };
@@ -231,11 +231,11 @@ export function markersSvg(rows, { title = '' } = {}) {
   const lh = 24, top = title ? 40 : 14, W = 520, H = top + rows.length * lh + 10;
   const lines = rows.map((r, i) => {
     const y = top + i * lh;
-    return `<text x="12" y="${y + 4}" font-family="monospace" font-size="12" font-weight="700" fill="#16261F">${esc(r.id)}</text>`
-      + `<text x="70" y="${y + 4}" font-family="sans-serif" font-size="12" fill="#3E4B41">${esc(r.name)}</text>`
-      + `<text x="${W - 120}" y="${y + 4}" font-family="monospace" font-size="12" text-anchor="end" fill="#5C6B60">${r.tf == null ? '' : esc(r.tf)}</text>`
+    return `<text x="12" y="${y + 4}" font-family="monospace" font-size="12" font-weight="700" fill="#171717">${esc(r.id)}</text>`
+      + `<text x="70" y="${y + 4}" font-family="sans-serif" font-size="12" fill="#404040">${esc(r.name)}</text>`
+      + `<text x="${W - 120}" y="${y + 4}" font-family="monospace" font-size="12" text-anchor="end" fill="#636363">${r.tf == null ? '' : esc(r.tf)}</text>`
       + (r.m ? shape(r.m.icon, W - 90, y, 6, r.m.color) + `<text x="${W - 76}" y="${y + 4}" font-family="sans-serif" font-size="12" fill="${r.m.color}">${esc(r.m.code)}</text>` : '');
   }).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="#FBF7EE"/>`
-    + (title ? `<text x="12" y="24" font-family="sans-serif" font-size="14" font-weight="700" fill="#16261F">${esc(title)}</text>` : '') + lines + '</svg>';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="#FFFFFF"/>`
+    + (title ? `<text x="12" y="24" font-family="sans-serif" font-size="14" font-weight="700" fill="#171717">${esc(title)}</text>` : '') + lines + '</svg>';
 }

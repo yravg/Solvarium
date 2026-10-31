@@ -119,7 +119,7 @@ console.log('T-59-02 print previews on fixture results');
   ok(/<img src="data:image\/png;base64,AAA"/.test(buildReport('schedule', { ...x, logo: 'data:image/png;base64,AAA' }).data) && /<b class="lt">ACME<\/b>/.test(buildReport('schedule', { ...x, layout: { logoText: 'ACME' } }).data), 'logo image or logo text variable');
   const gn = buildReport('schedule', { ...x, layout: { id: 'generic', accent: '#123456' } }).data;
   ok(/layout: Generic/.test(gn) && !/Bar chart/.test(gn) && !/class="hd"/.test(gn) && /#123456/.test(gn) && /<h1>/.test(gn), 'generic layout: plain header and table, no bars, colour variable');
-  ok(normalizeLayout({ id: 'x', accent: 'red', columns: [], rowsPerPage: 1 }).accent === '#14332C' && normalizeLayout({ columns: [] }).columns.length === 8 && normalizeLayout({ columns: ['name', 'id'] }).columns.join() === 'id,name', 'layout input normalised: bad colour, empty or unordered columns');
+  ok(normalizeLayout({ id: 'x', accent: 'red', columns: [], rowsPerPage: 1 }).accent === '#171717' && normalizeLayout({ columns: [] }).columns.length === 8 && normalizeLayout({ columns: ['name', 'id'] }).columns.join() === 'id,name', 'layout input normalised: bad colour, empty or unordered columns');
   const ms = mem(); saveLayout({ ...DEFAULT_LAYOUT, id: 'generic', logoText: 'X' }, ms);
   ok(loadLayout(ms).id === 'generic' && loadLayout(ms).logoText === 'X' && loadLayout(mem()).id === 'dwts' && loadLayout(null).id === 'dwts', 'layout saved and reloaded; default when nothing saved');
   ok(JSON.stringify(project) === before, 'schedule report leaves the project unchanged');

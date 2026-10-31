@@ -391,7 +391,7 @@ t('Spider columns: hours and days, signs, drag, sort', () => {
   eq(spiderCell('drag', rowC, { unit: 'h', drag: new Map() }).text, '—', 'no drag value yet: a dash');
   eq(spiderCell('drag', rowC, { unit: 'h', drag: new Map(), pending: true }).text, '…', 'while the drag runs: an ellipsis');
   eq(fmtFloatValue(-2.5, 'h') + ' ' + fmtFloatValue(-0.5, 'd') + ' ' + fmtFloatValue(null), '−2.5h −0.5d —', 'a negative float has a true minus');
-  eq(spiderCell('tf', { ...rowC, tfH: -4, tfD: -0.5 }, { unit: 'h' }).color, '#D9482B', 'negative float is red');
+  eq(spiderCell('tf', { ...rowC, tfH: -4, tfD: -0.5 }, { unit: 'h' }).color, '#C2410C', 'negative float is red');
   const codes = ['A', 'B', 'C'];
   eq(sortCodes(codes, c => spiderSortValue('tf', a.byCode.get(c), { unit: 'h' }), 'desc').join(), 'C,A,B', 'sort by total float, largest first (stable among equals)');
   eq(sortCodes(codes, c => spiderSortValue('tf', a.byCode.get(c), { unit: 'h' }), 'asc').join(), 'A,B,C', 'ascending');

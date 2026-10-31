@@ -72,7 +72,7 @@ export function RippleMode({ t, alone, setAlone, testid }) {
   return (
     <div role="radiogroup" aria-label={t('ws.xlgbook.mode')} style={{ display: 'inline-flex', border: '1px solid var(--line-2)', borderRadius: 6, overflow: 'hidden' }}>
       {[false, true].map(a => <button key={String(a)} type="button" role="radio" aria-checked={alone === a} onClick={() => setAlone(a)} data-testid={testid + (a ? '-bar' : '-row')}
-        style={{ border: 0, padding: '2px 8px', font: 'inherit', fontSize: 11, cursor: 'pointer', background: alone === a ? '#2F5347' : '#FFF', color: alone === a ? '#FFF' : '#1F2A24' }}>{t(a ? 'ws.xlgbook.mode_bar' : 'ws.xlgbook.mode_row')}</button>)}
+        style={{ border: 0, padding: '2px 8px', font: 'inherit', fontSize: 11, cursor: 'pointer', background: alone === a ? '#3F76A6' : '#FFF', color: alone === a ? '#FFF' : '#171717' }}>{t(a ? 'ws.xlgbook.mode_bar' : 'ws.xlgbook.mode_row')}</button>)}
     </div>
   );
 }

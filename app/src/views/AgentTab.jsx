@@ -63,7 +63,7 @@ export function HistorySection({ sec }) { // also the dock's history list (DockA
           ))}
         </div>
       )) : null}
-      {open && !sec.count ? <div style={{ padding: '2px 12px 8px', fontSize: 11, color: '#9A9078' }}>{sec.key === 'tasks' ? tr('agenttab.task_presets_start_here') : tr('agenttab.no_chats_yet')}</div> : null}
+      {open && !sec.count ? <div style={{ padding: '2px 12px 8px', fontSize: 11, color: '#8F8F8F' }}>{sec.key === 'tasks' ? tr('agenttab.task_presets_start_here') : tr('agenttab.no_chats_yet')}</div> : null}
     </div>
   );
 }
@@ -88,13 +88,13 @@ export function ProposalCard({ p, onDecide, onFocus, bare }) { // bare: the dock
   const viewOnly = !canEdit(useRole()); // T-12-04: a viewer sees no Accept
   const n = p.editCount != null ? p.editCount : (p.edits?.length || 0);
   const impactLine = pending && p.impact ? estimatedImpactLine(p.impact, p.impact.unit || 'd') : null;
-  const tone = p.status === 'accepted' ? '#2F6B4F' : p.status === 'rejected' ? '#8A8264' : '#16261F';
+  const tone = p.status === 'accepted' ? '#2F6B4F' : p.status === 'rejected' ? '#6B6B6B' : '#171717';
   const firstId = (p.edits || []).map(e => e.activityId || e.id).find(Boolean);
   return (
-    <div data-testid={bare ? 'agent-proposal-more' : 'agent-proposal'} style={{ marginTop: 8, border: '1px solid ' + (p.status === 'accepted' ? '#BCD4C2' : p.status === 'rejected' ? '#E0D6C2' : '#D8CDB8'), borderRadius: 6, background: p.status === 'accepted' ? '#EFF5EE' : '#FFFDF8', overflow: 'hidden' }}>
+    <div data-testid={bare ? 'agent-proposal-more' : 'agent-proposal'} style={{ marginTop: 8, border: '1px solid ' + (p.status === 'accepted' ? '#BCD4C2' : p.status === 'rejected' ? '#E5E5E5' : '#D4D4D4'), borderRadius: 6, background: p.status === 'accepted' ? '#EFF5EE' : '#FFFDF8', overflow: 'hidden' }}>
       <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
         style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 8, padding: '7px 10px', border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}>
-        <span style={{ color: p.status === 'rejected' ? '#B3A88C' : '#2F6B4F', fontSize: 12 }}>{p.status === 'rejected' ? '×' : '✓'}</span>
+        <span style={{ color: p.status === 'rejected' ? '#A3A3A3' : '#2F6B4F', fontSize: 12 }}>{p.status === 'rejected' ? '×' : '✓'}</span>
         <span style={{ fontSize: 12, fontWeight: 600, color: tone, flex: 1 }}>
           {p.status === 'pending' ? editsProposedLine(n) : p.status === 'accepted' ? editsAcceptedLine(n) : tr('agenttab.edits_rejected', { n })}
         </span>
@@ -151,7 +151,7 @@ function ImpactTable({ impact }) {
   const cell = (label, b, a, fmt = (x) => x) => (
     <div style={{ flex: 1, minWidth: 0, padding: '4px 8px', borderLeft: '1px solid var(--line)' }}>
       <div style={{ fontFamily: mono, fontSize: 8.5, letterSpacing: '.1em', color: 'var(--muted)' }}>{label}</div>
-      <div style={{ fontFamily: mono, fontSize: 10.5, color: 'var(--text)' }}>{b == null || a == null ? '—' : <>{fmt(b)} → {fmt(a)} <b style={{ color: a > b ? 'var(--bad-ink)' : a < b ? 'var(--ok-ink)' : '#8A8264' }}>({sign(a - b)})</b></>}</div>
+      <div style={{ fontFamily: mono, fontSize: 10.5, color: 'var(--text)' }}>{b == null || a == null ? '—' : <>{fmt(b)} → {fmt(a)} <b style={{ color: a > b ? 'var(--bad-ink)' : a < b ? 'var(--ok-ink)' : '#6B6B6B' }}>({sign(a - b)})</b></>}</div>
     </div>
   );
   return (
@@ -203,9 +203,9 @@ export function Thumbs({ msgKey, vote, onFeedback }) {
   return (
     <div style={{ display: 'inline-flex', gap: 4, marginTop: 6, alignItems: 'center' }}>
       <button type="button" title={tr('agenttab.helpful')} onClick={() => onFeedback(msgKey, 'up')}
-        style={{ fontSize: 12, padding: '2px 7px', borderRadius: 4, border: '1px solid ' + (vote === 'up' ? '#2F6B4F' : '#E0D6C2'), background: vote === 'up' ? '#EFF5EE' : 'transparent', color: vote === 'up' ? '#2F6B4F' : '#8A8264', cursor: 'pointer' }}>👍</button>
+        style={{ fontSize: 12, padding: '2px 7px', borderRadius: 4, border: '1px solid ' + (vote === 'up' ? '#2F6B4F' : '#E5E5E5'), background: vote === 'up' ? '#EFF5EE' : 'transparent', color: vote === 'up' ? '#2F6B4F' : '#6B6B6B', cursor: 'pointer' }}>👍</button>
       <button type="button" title={tr('agenttab.not_helpful')} onClick={() => onFeedback(msgKey, 'down')}
-        style={{ fontSize: 12, padding: '2px 7px', borderRadius: 4, border: '1px solid ' + (vote === 'down' ? '#B4451F' : '#E0D6C2'), background: vote === 'down' ? '#F7E9DC' : 'transparent', color: vote === 'down' ? '#B4451F' : '#8A8264', cursor: 'pointer' }}>👎</button>
+        style={{ fontSize: 12, padding: '2px 7px', borderRadius: 4, border: '1px solid ' + (vote === 'down' ? '#B4451F' : '#E5E5E5'), background: vote === 'down' ? '#F7E9DC' : 'transparent', color: vote === 'down' ? '#B4451F' : '#6B6B6B', cursor: 'pointer' }}>👎</button>
     </div>
   );
 }
@@ -418,7 +418,7 @@ export default function AgentTab({ v, compact = false, act = null }) {
             <span style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: 'var(--muted)' }}>{tr('agenttab.scenarios')}</span>
             {scenarios.map(s => (
               <button key={s.key} type="button" onClick={s.onClick}
-                style={{ fontSize: 11, fontWeight: 600, padding: '3px 10px', borderRadius: 12, border: '1px solid ' + (s.active ? '#6B4FA0' : '#D8CDB8'), background: s.active ? '#EDE6F5' : 'var(--surface)', color: s.active ? '#6B4FA0' : 'var(--muted)', cursor: 'pointer' }}>
+                style={{ fontSize: 11, fontWeight: 600, padding: '3px 10px', borderRadius: 12, border: '1px solid ' + (s.active ? '#6B4FA0' : '#D4D4D4'), background: s.active ? '#EDE6F5' : 'var(--surface)', color: s.active ? '#6B4FA0' : 'var(--muted)', cursor: 'pointer' }}>
                 {s.name}
               </button>
             ))}
@@ -613,7 +613,7 @@ export default function AgentTab({ v, compact = false, act = null }) {
             <div style={{ fontFamily: mono, fontSize: 10, color: v.agStatusColor }}>{v.agStatus}</div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
               <span style={{ fontSize: 12, color: 'var(--text-2)' }}>{tr('agenttab.live_train_apply')}</span>
-              <button onClick={v.onAgLiveTrainToggle} style={{ fontSize: 11, fontWeight: 700, padding: '4px 12px', borderRadius: 5, border: '1px solid ' + (v.agLiveTrainOn ? '#2F6B4F' : '#D8CDB8'), background: v.agLiveTrainOn ? 'var(--ok)' : 'transparent', color: v.agLiveTrainOn ? '#F3F8F4' : 'var(--muted)', cursor: 'pointer' }}>{v.agLiveTrainOn ? 'on' : 'off'}</button>
+              <button onClick={v.onAgLiveTrainToggle} style={{ fontSize: 11, fontWeight: 700, padding: '4px 12px', borderRadius: 5, border: '1px solid ' + (v.agLiveTrainOn ? '#2F6B4F' : '#D4D4D4'), background: v.agLiveTrainOn ? 'var(--ok)' : 'transparent', color: v.agLiveTrainOn ? '#F3F8F4' : 'var(--muted)', cursor: 'pointer' }}>{v.agLiveTrainOn ? 'on' : 'off'}</button>
             </div>
             <div style={{ fontFamily: mono, fontSize: 10, color: 'var(--muted)' }}>{tr('agenttab.agent_pack', { agLiveTrainVersion: v.agLiveTrainVersion })}</div>
             <div style={{ fontSize: 10.5, lineHeight: 1.55, color: 'var(--muted)' }}>{v.agLiveTrainNote}</div>

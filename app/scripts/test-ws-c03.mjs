@@ -381,10 +381,10 @@ async function versionKeeps(key, value) {
   eq([signalFor(S.SIG_SP, 0.62).code, signalFor(S.SIG_BUF, 0.41).code], ['R', 'A'], 'F52: the screen demo: success probability 62 % red, buffer 41 % amber');
   eq(signalFor(S.SIG_COST, 1).code + signalFor(S.SIG_COST, 1.02).code + signalFor(S.SIG_COST, 1.06).code, 'GAR', 'F52: SIG_COST: <= 1 green, up to 1.05 amber, above red');
   ok(signalFor(S.SIG_TF, null) === null && signalFor(S.SIG_TF, '') === null && signalFor(null, 3) === null && signalFor(S.SIG_TF, NaN) === null, 'F52: no value, no signal');
-  eq(describeSignal(S.SIG_SPI, c => ({ '#D9482B': 'red', '#E0A02D': 'amber', '#2F6B4F': 'green' }[c])), '< 0.9 R red · 0.9 to 1 A amber · >= 1 G green', 'F52: the tooltip names the thresholds');
+  eq(describeSignal(S.SIG_SPI, c => ({ '#C2410C': 'red', '#E0A02D': 'amber', '#2F6B4F': 'green' }[c])), '< 0.9 R red · 0.9 to 1 A amber · >= 1 G green', 'F52: the tooltip names the thresholds');
   // markers: an icon the target cannot draw falls back to the colour dot
   const mk = markerOf(S.SIG_TF, 0), fb = markerOf({ intervals: [{ from: null, to: null, color: '#112233', icon: 'nonsense', code: 'X' }] }, 5);
-  ok(mk.glyph === ICONS.streetlight && !mk.fallback && mk.color === '#D9482B', 'F52: the street-light marker draws a dot in the interval colour');
+  ok(mk.glyph === ICONS.streetlight && !mk.fallback && mk.color === '#C2410C', 'F52: the street-light marker draws a dot in the interval colour');
   ok(fb.fallback === true && fb.glyph === ICONS.dot && fb.color === '#112233', 'F52: an unsupported icon falls back to the colour');
   // the Gantt colour rule becomes a signal with the same colours for every value
   for (const name of ['criticality', 'float']) {
@@ -467,9 +467,9 @@ async function versionKeeps(key, value) {
 }
 {
   // exports: signal colours reach the SVG and the XLSX
-  const xl = writeXlsx([{ name: 'Gantt', rows: [['ID', 'SIGNAL'], ['A1', 'G'], ['A2', 'R'], ['A3', '']], fills: { '1,1': '#2f6b4f', '2,1': '#D9482B', '3,1': '#2F6B4F' } }]);
+  const xl = writeXlsx([{ name: 'Gantt', rows: [['ID', 'SIGNAL'], ['A1', 'G'], ['A2', 'R'], ['A3', '']], fills: { '1,1': '#2f6b4f', '2,1': '#C2410C', '3,1': '#2F6B4F' } }]);
   const z = unzipSync(xl), sty = strFromU8(z['xl/styles.xml']), sh = strFromU8(z['xl/worksheets/sheet1.xml']);
-  ok(/rgb="FF2F6B4F"/.test(sty) && /rgb="FFD9482B"/.test(sty), 'F52: the XLSX holds the signal colours as cell fills');
+  ok(/rgb="FF2F6B4F"/.test(sty) && /rgb="FFC2410C"/.test(sty), 'F52: the XLSX holds the signal colours as cell fills');
   ok((sty.match(/<fill><patternFill patternType="solid">/g) || []).length === 2, 'F52: equal colours share one fill (2 distinct)');
   ok(/<c r="B2" s="1" t="inlineStr">/.test(sh) && /<c r="B3" s="2" t="inlineStr">/.test(sh) && /<c r="B4" s="1"\/>/.test(sh), 'F52: the cells point at their fill (an empty coloured cell is written too)');
   ok(/styles\+xml/.test(strFromU8(z['[Content_Types].xml'])) && /rIdStyles/.test(strFromU8(z['xl/_rels/workbook.xml.rels'])), 'F52: the styles part is registered');
@@ -661,7 +661,7 @@ async function versionKeeps(key, value) {
   eq((svg.match(/<g data-id=/g) || []).length, rw.scene.boxes.length, 'F55: the SVG holds one group per box of the scene');
   ok(/Set-up &amp; enabling/.test(svg) && !/&\s/.test(svg.replace(/&amp;|&lt;|&gt;|&quot;/g, '')), 'F55: text is XML-escaped');
   ok(/Riverside &amp; co/.test(svg), 'F55: the title is in the file');
-  ok(/stroke="#D9482B"/.test(sceneSvg(lc.scene)), 'F55: critical links are red in the file');
+  ok(/stroke="#C2410C"/.test(sceneSvg(lc.scene)), 'F55: critical links are red in the file');
   // the menu
   eq(DIAGRAMS.filter(d => !d.sep).map(d => d.id), ['gantt', 'resgantt', 'material', 'wbs', 'obs', 'network', 'timeloc', 'model2d', 'dashboard'], 'F55: View > Diagrams lists the nine entries of the canvas');
   eq(DIAGRAMS.filter(d => !d.sep && !d.built).map(d => d.id + ':' + d.story), ['material:SP-AA-17'], 'F55: only the Material Gantt is gated, with its story');
@@ -858,12 +858,12 @@ async function versionKeeps(key, value) {
 
 // F52: the markers as an SVG file (shapes, not font glyphs)
 {
-  const sig = { code: 'S', field: 'tf', intervals: [{ from: null, to: 0, code: 'R', color: '#D9482B', icon: 'triangleDown' }, { from: 0, to: 5, code: 'A', color: '#C88A2D', icon: 'diamond' }, { from: 5, to: null, code: 'G', color: '#2F6B4F', icon: 'dot' }] };
+  const sig = { code: 'S', field: 'tf', intervals: [{ from: null, to: 0, code: 'R', color: '#C2410C', icon: 'triangleDown' }, { from: 0, to: 5, code: 'A', color: '#C88A2D', icon: 'diamond' }, { from: 5, to: null, code: 'G', color: '#2F6B4F', icon: 'dot' }] };
   const rows = [{ id: 'A1', name: 'Dig & lay', tf: -2 }, { id: 'A2', name: 'Pour', tf: 3 }, { id: 'A3', name: 'Cure', tf: 9 }, { id: 'A4', name: 'No value', tf: null }].map(r => ({ ...r, m: markerOf(sig, r.tf) }));
   const svg = markersSvg(rows, { title: 'Signals <test>' });
   ok(svg.startsWith('<svg xmlns') && svg.trim().endsWith('</svg>'), 'F52: the marker export is an SVG document');
   eq([(svg.match(/<polygon/g) || []).length, (svg.match(/<circle/g) || []).length], [2 + 0, 1], 'F52: triangle-down and diamond are polygons, the dot a circle (3 markers)');
-  ok(svg.includes('fill="#D9482B"') && svg.includes('fill="#C88A2D"') && svg.includes('fill="#2F6B4F"'), 'F52: every marker keeps its colour');
+  ok(svg.includes('fill="#C2410C"') && svg.includes('fill="#C88A2D"') && svg.includes('fill="#2F6B4F"'), 'F52: every marker keeps its colour');
   ok(svg.includes('Dig &amp; lay') && svg.includes('Signals &lt;test&gt;') && !svg.includes('<test>'), 'F52: names and the title are escaped');
   ok(svg.includes('>A4<') && (svg.match(/<(polygon|circle|rect|path)[^>]*data-marker/g) || []).length === 3, 'F52: a row with no marker draws none');
 }
@@ -871,6 +871,6 @@ async function versionKeeps(key, value) {
 await versionKeeps('F06', { thresholdH: 16, basis: 'finish', unit: 'd', dragCal: '24h', floats: false });
 await versionKeeps('F72', { xStart: 'xs', xFinish: 'xf', xMin: 0, xMax: 3000, series: 'team', fields: { xs: { name: 'X start', values: { A1: 10 } } }, points: [{ x: 800, caption: 'Piscina' }], deliveries: [{ value: 2700, unit: 'm2', caption: 'Casa' }], zones: [{ id: 'z1', name: 'Piscina', source: 'drawn', rect: { x: 5, y: 5, w: 20, h: 20 }, acts: ['A1'] }], layouts: [{ name: 'Casa', setup: { series: 'team' } }] });
 await versionKeeps('F55', { obs: { nodes: [{ id: 'r', name: 'Team', parent: null, person: 'R. Hale', resources: [] }, { id: 'a', name: 'Civil', parent: 'r', person: 'T. Mbeki', resources: ['LAB'] }] } });
-await versionKeeps('F52', { signals: [{ code: 'SIG_01', name: 'mine', field: 'tf', intervals: [{ from: null, to: 5, code: 'R', color: '#D9482B', icon: 'streetlight' }, { from: 5, to: null, code: 'G', color: '#2F6B4F', icon: 'streetlight' }] }], types: { Duration: { color: '#123456', line: 'dashed' } }, budget: 250000, buffer: { sizeWd: 10, baseWd: 60 } });
+await versionKeeps('F52', { signals: [{ code: 'SIG_01', name: 'mine', field: 'tf', intervals: [{ from: null, to: 5, code: 'R', color: '#C2410C', icon: 'streetlight' }, { from: 5, to: null, code: 'G', color: '#2F6B4F', icon: 'streetlight' }] }], types: { Duration: { color: '#123456', line: 'dashed' } }, budget: 250000, buffer: { sizeWd: 10, baseWd: 60 } });
 
 console.log('test-ws-c03: ' + n + ' checks passed');

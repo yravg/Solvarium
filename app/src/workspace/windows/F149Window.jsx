@@ -41,7 +41,7 @@ export default function F149Window({ api }) {
         </div>
         <div role="tablist" aria-label={t('ws.xlgbook.filter')} style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
           {[false, true].map(o => <button key={String(o)} type="button" role="tab" className="c4-btn" aria-selected={only === o} onClick={() => setOnly(o)} data-testid={'f149-f-' + (o ? 'moved' : 'all')}
-            style={only === o ? { background: '#2F5347', color: '#FFF' } : undefined}>{o ? t('ws.xlgbook.f_moved', { n: moved.length }) : t('ws.xlgbook.all_n', { n: rows.length })}</button>)}
+            style={only === o ? { background: '#3F76A6', color: '#FFF' } : undefined}>{o ? t('ws.xlgbook.f_moved', { n: moved.length }) : t('ws.xlgbook.all_n', { n: rows.length })}</button>)}
           <span className="c4-grow" style={{ flex: 1 }} />
           <Btn onClick={exportCsv} data-testid="f149-csv">{t('ws.xlgbook.export_ntp')}</Btn>
         </div>

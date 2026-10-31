@@ -314,7 +314,7 @@ function Centres({ api, p, t, R, A, bk, plan, uU, uL, bump, setMsg, df, day0, ap
     const w = Math.max(300, (m.series.length) * 5), h = 90, vmax = Math.max(1, m.peak, m.limit || 0), sc = (h - 6) / vmax;
     return (
       <svg width={w} height={h} style={{ display: 'block' }}>
-        {Array.from(m.series).map((v, i) => (v > 0 ? <rect key={i} x={i * 5} y={h - v * sc} width={4} height={v * sc} fill={m.limit != null && v > m.limit + 1e-9 ? '#D9482B' : '#7D5BA6'} opacity={0.75} /> : null))}
+        {Array.from(m.series).map((v, i) => (v > 0 ? <rect key={i} x={i * 5} y={h - v * sc} width={4} height={v * sc} fill={m.limit != null && v > m.limit + 1e-9 ? '#C2410C' : '#7D5BA6'} opacity={0.75} /> : null))}
         {m.limit != null ? <line x1={0} x2={w} y1={h - m.limit * sc} y2={h - m.limit * sc} stroke="var(--ink)" strokeDasharray="4 3" /> : null}
       </svg>
     );

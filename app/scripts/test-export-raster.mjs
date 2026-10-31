@@ -157,7 +157,7 @@ await t('real canvas: PNG / JPEG size of a known SVG, JPEG inside a PDF', async 
     try { browser = await launchChromium(); } catch (e) { console.log('  - SKIP no Chromium: ' + String(e.message).split('\n')[0]); return; }
     const page = await browser.newPage();
     await page.setContent('<!doctype html><html><body></body></html>');
-    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50" viewBox="0 0 100 50"><rect width="100" height="50" fill="#FBF7EE"/><rect x="10" y="10" width="30" height="10" fill="#D9482B"/><text x="10" y="40" font-size="10">Gantt</text></svg>';
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50" viewBox="0 0 100 50"><rect width="100" height="50" fill="#FFFFFF"/><rect x="10" y="10" width="30" height="10" fill="#C2410C"/><text x="10" y="40" font-size="10">Gantt</text></svg>';
     const draw = async (o) => Uint8Array.from(await page.evaluate(async ([src, s, opts]) => Array.from(await (0, eval)('(' + src + ')')(s, opts)), [rasterizeSvg.toString(), svg, o]));
     const png = await draw({ type: 'png', scale: 2 }), jpg = await draw({ type: 'jpeg', scale: 3, quality: 0.8 }), lo = await draw({ type: 'jpeg', scale: 3, quality: 0.1 });
     eq(pngSize(png), { w: 200, h: 100 }, 'PNG of the 100 x 50 SVG at scale 2 is 200 x 100');

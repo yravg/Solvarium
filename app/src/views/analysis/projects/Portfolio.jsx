@@ -15,7 +15,7 @@ import { listRounds, stageReturn, proposalsOf, rejectProposals, acceptProposals 
 import { demoEntry } from '../../../projects/demo.js';
 
 // Projects · Portfolio (Portfolio.dc.html, F34–F36): portfolio assurance table, submittal gate, progress collection.
-const RAGC = { red: '#D9482B', amber: '#C08A1E', green: '#2F6B4F' };
+const RAGC = { red: '#C2410C', amber: '#C08A1E', green: '#2F6B4F' };
 const COLS = 'minmax(0, 1fr) 96px 54px 62px 144px 88px 150px 118px 78px';
 const Act = ({ label, onClick, children }) => <button type="button" title={label} aria-label={label} onClick={e => { e.stopPropagation(); onClick(); }} style={{ width: 20, height: 20, padding: 0, border: '1px solid var(--line-2)', borderRadius: 5, background: 'transparent', fontSize: 10.5, cursor: 'pointer', color: 'var(--ink)' }}>{children}</button>;
 // No Monte Carlo run: say so and link to Risk › Results, never a blank or a zero.
@@ -69,7 +69,7 @@ const DEMO_PROG = {
 const DEMO_DEF = { 'rev 04': ['negative float', 'high float', 'leads'], 'rev 03': ['short durations', 'high float', 'leads', 'missing logic'], 'rev 02': ['high float'], 'rev 01': ['missing logic', 'high float', 'long durations', 'leads'] };
 const DEMO_REG = DEMO_SUB.history.map(([rev, received, score, disposition, deciding]) => ({ rev, received, score, disposition, deciding, party: 'Subcontractor B', res: { deficiencies: DEMO_DEF[rev].map(check => ({ check })) } }));
 const DEMO_GATES = { ...DEFAULT_GATES, name: 'Contract A · set A' }; // mock contract scheme
-const DISP = { Pass: '#2F6B4F', Conditional: '#C08A1E', Return: '#D9482B' };
+const DISP = { Pass: '#2F6B4F', Conditional: '#C08A1E', Return: '#C2410C' };
 // Portfolio view: dashboard = PortfolioBoard (summary tiles + one row per project), full = also the submittal gate and progress collection
 const VIEW_KEY = 'airl.portfolio.view.v1';
 const readView = () => { try { return localStorage.getItem(VIEW_KEY) === 'full' ? 'full' : 'dashboard'; } catch { return 'dashboard'; } };
@@ -391,7 +391,7 @@ export default function Portfolio({ ctx }) {
               const bad = c.disposition === 'Return', cond = c.disposition === 'Conditional';
               const text = real ? <>{c.res.hard.length ? <>{tr('projects.failed_hard_stop')}{' '}<b>{c.res.hard.map(h => h.label).join(', ')}</b>{tr('projects.returned_whatever_the_overall_score', { v0: c.res.hard.map(h => (h.f.ids || []).slice(0, 6).join(', ')).join('; '), score: c.score })}</> : c.deciding}{!c.res.lowCats.length ? tr('projects.all_category_minimums_met') : ''}</> : c.text;
               return (
-                <div style={{ border: '1px solid ' + (bad ? '#EDB9A9' : cond ? '#E4CD98' : '#B7CFC0'), borderRadius: 8, background: bad ? '#FBE9E2' : cond ? 'var(--card)' : '#EEF5F0', padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 5 }}>
+                <div style={{ border: '1px solid ' + (bad ? '#EDB9A9' : cond ? '#E4CD98' : '#CFCFCF'), borderRadius: 8, background: bad ? '#FBE9E2' : cond ? 'var(--card)' : '#EEF5F0', padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 5 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><b style={{ fontSize: 12.5 }}>{c.rev}</b><span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>{tr('projects.received_score', { received: c.received, score: c.score })}</span><div style={{ flexGrow: 1 }} /><Tag kind={bad ? 'bad' : cond ? 'warn' : 'ok'}>{c.disposition}</Tag></div>
                   <div style={{ fontSize: 11.5, lineHeight: 1.5, color: 'var(--text-2)' }}>{text}</div>
                   <Deficiencies res={c.res} />

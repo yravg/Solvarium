@@ -117,13 +117,13 @@ export default function DataTab({ v, ctx, app }) {
               </select>
               <span style={{ display: 'flex', alignItems: 'center', gap: 4 }} title={a.contractErr || v.dContractTip}>
                 <input type="checkbox" aria-label={v.dContractHead + ' ' + a.id} key={a.contractKey + 'f'} defaultChecked={a.contract} onChange={a.onContract} data-testid={'contract-' + a.id} />
-                <input type="date" aria-label={v.dContractHead + ' ' + a.id} key={a.contractKey} defaultValue={a.contractDate} onBlur={a.onContractDate} disabled={!a.contract} data-bad={a.contractErr ? '1' : undefined} style={{ ...cellInput, width: 108, padding: '3px 4px', fontSize: 10.5, ...(a.contractErr ? { borderColor: 'var(--bad)', boxShadow: '0 0 0 1px #D9482B' } : null) }} />
+                <input type="date" aria-label={v.dContractHead + ' ' + a.id} key={a.contractKey} defaultValue={a.contractDate} onBlur={a.onContractDate} disabled={!a.contract} data-bad={a.contractErr ? '1' : undefined} style={{ ...cellInput, width: 108, padding: '3px 4px', fontSize: 10.5, ...(a.contractErr ? { borderColor: 'var(--bad)', boxShadow: '0 0 0 1px #C2410C' } : null) }} />
               </span>
               {['Cut', 'Cost'].map(k => (
                 <input key={a.crashKey + k} aria-label={(k === 'Cut' ? v.dCrashCutHead : v.dCrashCostHead) + ' ' + a.id} defaultValue={a['crash' + k]} onBlur={a['onCrash' + k]} inputMode="decimal" title={a.crashErr || v.dCrashTip} data-bad={a.crashErr ? '1' : undefined} data-testid={'crash-' + k.toLowerCase() + '-' + a.id}
-                  style={{ ...cellInput, padding: '4px 5px', textAlign: 'right', ...(a.crashErr ? { borderColor: 'var(--bad)', boxShadow: '0 0 0 1px #D9482B' } : null) }} />
+                  style={{ ...cellInput, padding: '4px 5px', textAlign: 'right', ...(a.crashErr ? { borderColor: 'var(--bad)', boxShadow: '0 0 0 1px #C2410C' } : null) }} />
               ))}
-              <input key={a.predsKey} aria-label={tr('datatab.predecessors_id_type_lag') + ' ' + a.id} defaultValue={a.preds} onBlur={a.onPreds} title={a.predErr || a.predTip} data-bad={a.predErr ? '1' : undefined} data-testid={'pred-' + a.id} style={a.predErr ? { ...cellInput, borderColor: 'var(--bad)', boxShadow: '0 0 0 1px #D9482B' } : cellInput} />
+              <input key={a.predsKey} aria-label={tr('datatab.predecessors_id_type_lag') + ' ' + a.id} defaultValue={a.preds} onBlur={a.onPreds} title={a.predErr || a.predTip} data-bad={a.predErr ? '1' : undefined} data-testid={'pred-' + a.id} style={a.predErr ? { ...cellInput, borderColor: 'var(--bad)', boxShadow: '0 0 0 1px #C2410C' } : cellInput} />
               {a.reqCells.map(c => (
                 <input key={c.key} aria-label={c.rid + ' ' + a.id} defaultValue={c.val} onBlur={c.onBlur} data-testid={'req-' + a.id + '-' + c.rid} style={{ ...cellInput, padding: '4px 5px', textAlign: 'right' }} />
               ))}

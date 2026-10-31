@@ -171,7 +171,7 @@ export default function Quality({ ctx }) {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(' + g.cards.length + ', minmax(0, 1fr))', gap: 8, padding: '8px 14px 6px' }}>
             {g.cards.map(k => (
               <div key={k.lbl} data-testid={k.key ? 'guard-' + k.key : undefined} className={'card' + (k.id && k.n ? ' click' : '')} onClick={() => k.n && focus(ctx, k.ids || k.id, k.lbl)} title={k.id && k.n ? tr('quality.select_in_the_gantt', { id: k.id }) : undefined}
-                style={{ display: 'flex', flexDirection: 'column', gap: 1, borderColor: k.tone === 'ok' ? '#B7CFC0' : k.tone === 'bad' ? '#EBB9AC' : undefined }}>
+                style={{ display: 'flex', flexDirection: 'column', gap: 1, borderColor: k.tone === 'ok' ? '#CFCFCF' : k.tone === 'bad' ? '#EBB9AC' : undefined }}>
                 <span className="lbl">{k.lbl}</span><b style={{ fontSize: 18, color: TONE[k.tone] }}>{k.n}</b>
                 <span className="mono" style={{ fontSize: 9.5, color: 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{k.note}</span>
               </div>
@@ -220,7 +220,7 @@ export default function Quality({ ctx }) {
               {model.rows.map(r => (
                 <div key={r.no} data-testid={'dcma-chip-' + r.no} className={'card' + (r.drill ? ' click' : '')} onClick={() => { if (!r.drill) return; setOpen(r.no); ctx.setAn('quality', { openRow: r.no }); }}
                   title={r.name} style={{ display: 'flex', flexDirection: 'column', gap: 1, padding: '4px 6px', minWidth: 0 }}>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><b style={{ fontSize: 10.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flexGrow: 1 }}>{r.name.split(' · ')[0]}</b>{r.result === 'n/c' || r.result === 'info' ? <span className="res" style={{ background: '#EFE6D4', color: '#8A8264' }}>{r.result}</span> : <span className={'res ' + r.result}>{r.result}</span>}</span>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><b style={{ fontSize: 10.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flexGrow: 1 }}>{r.name.split(' · ')[0]}</b>{r.result === 'n/c' || r.result === 'info' ? <span className="res" style={{ background: '#F0F0F0', color: '#6B6B6B' }}>{r.result}</span> : <span className={'res ' + r.result}>{r.result}</span>}</span>
                   <span className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{(r.num ?? '—') + ' / ' + (r.den ?? '—') + ' = ' + r.fmt}</span>
                   <span className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{r.thr}</span>
                 </div>
@@ -241,11 +241,11 @@ export default function Quality({ ctx }) {
                       <span className="m" style={r.overridden ? { color: 'var(--bad-ink)' } : undefined}>{r.thr}{r.overridden ? ' ●' : ''}</span>
                       <span style={{ color: 'var(--muted)' }}>{r.over}</span>
                       <span className="m" data-testid={'dcma-gao-' + r.no} title={gaoTip(r.no)} style={{ color: 'var(--muted)' }}>{gaoRef(r.no)}</span>
-                      <span>{r.result === 'n/c' || r.result === 'info' ? <span className="res" style={{ background: '#EFE6D4', color: '#8A8264' }}>{r.result}</span> : <span className={'res ' + r.result}>{r.result}</span>}</span>
+                      <span>{r.result === 'n/c' || r.result === 'info' ? <span className="res" style={{ background: '#F0F0F0', color: '#6B6B6B' }}>{r.result}</span> : <span className={'res ' + r.result}>{r.result}</span>}</span>
                     </div>
                     {isOpen ? (
                       <div style={{ margin: '0 14px', border: '1px solid var(--bad-line)', borderTop: 0, borderRadius: '0 0 8px 8px', background: 'var(--surface)' }} data-testid="dcma-drill">
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '5px 10px' }}><span className="lbl">{tr('quality.drill_down_2', { length: r.drill.length, v1: r.links ? 'link' : 'activit', v2: r.links ? (r.drill.length === 1 ? '' : 's') : (r.drill.length === 1 ? 'y' : 'ies'), v3: r.key === 'fs' ? tr('quality.not_fs') : ' = numerator' })}</span><div style={{ flexGrow: 1 }} /><button type="button" className="btn ghost sm" data-testid="dcma-drill-gantt" onClick={() => focus(ctx, r.drill.map(x => x.id), String(r.no).padStart(2, '0') + ' ' + r.name)}>{tr('forensics.show_in_gantt')}</button><button type="button" className="btn ghost sm" data-testid="dcma-drill-csv" onClick={() => drillCsvOf(r)}>{tr('quality.csv_export')}</button><span className="mono" style={{ fontSize: 10, color: '#8A8264' }}>{tr('quality.sheet_row', { sheet: r.sheet, length: r.drill.length, v2: r.drill.length === 1 ? '' : 's' })}</span></div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '5px 10px' }}><span className="lbl">{tr('quality.drill_down_2', { length: r.drill.length, v1: r.links ? 'link' : 'activit', v2: r.links ? (r.drill.length === 1 ? '' : 's') : (r.drill.length === 1 ? 'y' : 'ies'), v3: r.key === 'fs' ? tr('quality.not_fs') : ' = numerator' })}</span><div style={{ flexGrow: 1 }} /><button type="button" className="btn ghost sm" data-testid="dcma-drill-gantt" onClick={() => focus(ctx, r.drill.map(x => x.id), String(r.no).padStart(2, '0') + ' ' + r.name)}>{tr('forensics.show_in_gantt')}</button><button type="button" className="btn ghost sm" data-testid="dcma-drill-csv" onClick={() => drillCsvOf(r)}>{tr('quality.csv_export')}</button><span className="mono" style={{ fontSize: 10, color: '#6B6B6B' }}>{tr('quality.sheet_row', { sheet: r.sheet, length: r.drill.length, v2: r.drill.length === 1 ? '' : 's' })}</span></div>
                         <div className="tr h" style={{ gridTemplateColumns: DCOLS, padding: '0 10px' }} data-testid="dcma-drill-head">
                           {[...DRILL_HEADS.map(([k, tk]) => [k, tk ? tr(tk) : k === 'ef' ? 'EF' : k === 'lf' ? 'LF' : k === 'id' ? 'ID' : 'WBS']), ['value', r.valueHead || tr('quality.tf_own_cal')]].map(([k, lbl]) => {
                             const on = dsort.no === r.no && dsort.key === k;

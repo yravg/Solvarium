@@ -860,7 +860,7 @@ if (sec('WP1 quality: DCMA preset, #10/#11, long lags, standards, drill sort, fl
   {
     const r = floatGradientRule();
     ok(r.kind === 'range' && r.field === 'tf' && r.bands.length === FLOAT_GRADIENT.length && legendOf(presetRule('float')).length === 7, 'float preset: 7 bands in the legend');
-    ok(colorOf(r, -3) === '#8E1B1B' && colorOf(r, 0) === '#D9482B' && colorOf(r, 4) === '#E8832B' && colorOf(r, 12) === '#8DB04A' && colorOf(r, 60) === '#3E7CB1', 'float preset: negative deep red, zero red, small amber, mid green-yellow, large blue');
+    ok(colorOf(r, -3) === '#8E1B1B' && colorOf(r, 0) === '#C2410C' && colorOf(r, 4) === '#E8832B' && colorOf(r, 12) === '#8DB04A' && colorOf(r, 60) === '#3E7CB1', 'float preset: negative deep red, zero red, small amber, mid green-yellow, large blue');
     const e = floatGradientRule({ edges: [3, 15] });
     ok(e.bands.length === 5 && colorOf(e, 2) === colorOf(e, 3) && colorOf(e, 3) !== colorOf(e, 4) && legendOf(e)[2].label === 'TF ≤ 3 d', 'float preset: edges configure the bands');
     const c = floatGradientRule({ bands: [{ max: 0, color: '#111111', label: 'neg' }, { max: null, color: '#eeeeee', label: 'ok' }] });

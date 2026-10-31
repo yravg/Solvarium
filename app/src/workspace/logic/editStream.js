@@ -28,7 +28,7 @@ export async function streamAccept(app, edits, opts = {}) {
   if (typeof document !== 'undefined') {
     bar = document.body.appendChild(document.createElement('div'));
     bar.setAttribute('role', 'status'); bar.dataset.testid = 'edit-stream';
-    bar.style.cssText = 'position:fixed;right:16px;bottom:72px;z-index:9000;background:#14332C;color:#F4EFE3;border-radius:8px;padding:10px 12px;font:12px/1.5 system-ui,sans-serif;display:flex;gap:10px;align-items:center';
+    bar.style.cssText = 'position:fixed;right:16px;bottom:72px;z-index:9000;background:#171717;color:#F4EFE3;border-radius:8px;padding:10px 12px;font:12px/1.5 system-ui,sans-serif;display:flex;gap:10px;align-items:center';
     bar.appendChild(document.createElement('span'));
     const b = bar.appendChild(document.createElement('button'));
     b.type = 'button'; b.dataset.testid = 'edit-stream-cancel'; b.textContent = tr('ws.pls.es_cancel'); b.onclick = () => { stop = true; };

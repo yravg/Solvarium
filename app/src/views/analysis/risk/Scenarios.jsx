@@ -9,7 +9,7 @@ import { tr } from '../../../i18n/index.js';
 // Risk · scenarios (F32). Saved runs with their revision and seed; overlaid cumulative curves and a
 // comparison table. Reopening a scenario restores its inputs and seed, so a re-run gives the same P-values.
 // No artboard yet: built from the Results panel vocabulary.
-const COLORS = ['#14332C', '#C13E24', '#C08A1E', '#2F6B4F', '#5C6B60', '#9A6E12'];
+const COLORS = ['#171717', '#C13E24', '#C08A1E', '#2F6B4F', '#636363', '#9A6E12'];
 const TB = { gridTemplateColumns: '14px minmax(0, 1fr) 56px 44px 58px repeat(3, 84px) repeat(3, 44px) 54px 54px 144px', gap: 8 };
 
 export default function Scenarios({ ctx }) {
@@ -66,7 +66,7 @@ export default function Scenarios({ ctx }) {
               <svg viewBox="0 0 540 214" width="100%" style={{ display: 'block', maxHeight: 300, fontFamily: "var(--font-mono)" }}>
                 <line x1="40" y1="190" x2="520" y2="190" stroke="var(--line-2)" /><line x1="40" y1="14" x2="40" y2="190" stroke="var(--line-2)" />
                 {[0.5, 0.8].map(q => <g key={q}><line x1="40" y1={Y(q)} x2="520" y2={Y(q)} stroke="var(--card-2)" /><text x="36" y={Y(q) + 3} fontSize="8.5" fill="var(--dim)" textAnchor="end">P{q * 100}</text></g>)}
-                {[0, 0.5, 1].map(f => { const c = cLo + f * (cHi - cLo); return <text key={f} x={CX(c)} y="204" fontSize="8.5" fill="#8A8264" textAnchor={f === 0 ? 'start' : f === 1 ? 'end' : 'middle'}>{Math.round(c).toLocaleString('en-GB')}</text>; })}
+                {[0, 0.5, 1].map(f => { const c = cLo + f * (cHi - cLo); return <text key={f} x={CX(c)} y="204" fontSize="8.5" fill="#6B6B6B" textAnchor={f === 0 ? 'start' : f === 1 ? 'end' : 'middle'}>{Math.round(c).toLocaleString('en-GB')}</text>; })}
                 {cov.map(({ s, i, pts }) => <g key={s.id}><polyline fill="none" stroke={COLORS[i % COLORS.length]} strokeWidth="1.6" points={pts.map(([c, q]) => `${CX(c).toFixed(1)},${Y(q).toFixed(1)}`).join(' ')} />
                   {pts.length <= 3 ? pts.map(([c, q]) => <circle key={q} cx={CX(c)} cy={Y(q)} r="2.6" fill={COLORS[i % COLORS.length]} />) : null}</g>)}
               </svg>

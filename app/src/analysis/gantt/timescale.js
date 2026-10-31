@@ -86,14 +86,14 @@ export function buildTiers({ day0, win, ppd, weekNumbering = 'date', monthNumber
     for (const u of mkUnits('day')) {
       push(top, u, 'd', dayLab(u.d, dayFmt), null);
       for (let h = 0; h < 24; h += ppd >= 160 ? 1 : 3) push(bottom, { t0: u.t0 + h / 24, t1: u.t0 + (h + (ppd >= 160 ? 1 : 3)) / 24 }, 'h', String(h).padStart(2, '0'), { bg: shade && (h < 7 || h >= 19 || (isWorkDay && !isWorkDay(u.t0))) ? '#EDE3D0' : 'transparent' });
-      vlines.push({ key: 'v' + u.t0, x: +(u.t0 * ppd).toFixed(1), color: '#D8CDB8' });
+      vlines.push({ key: 'v' + u.t0, x: +(u.t0 * ppd).toFixed(1), color: '#D4D4D4' });
     }
     return { top, bottom, vlines };
   }
   for (const u of mkUnits(topUnit)) {
     if (topUnit === 'year') push(top, u, 'y', fit(u.t1 - u.t0 > 0 ? (u.t1 - u.t0) * ppd : 0, String(u.y), String(u.y)), null);
     else push(top, u, 'm', monthLabel(u, (u.t1 - u.t0) * ppd), null);
-    if (u.t0 > 0) vlines.push({ key: 'vt' + u.t0, x: +(u.t0 * ppd).toFixed(1), color: '#D8CDB8' });
+    if (u.t0 > 0) vlines.push({ key: 'vt' + u.t0, x: +(u.t0 * ppd).toFixed(1), color: '#D4D4D4' });
   }
   for (const u of mkUnits(botUnit)) {
     const w = (u.t1 - u.t0) * ppd;
@@ -103,7 +103,7 @@ export function buildTiers({ day0, win, ppd, weekNumbering = 'date', monthNumber
     else if (botUnit === 'month') label = monthNumbering === 'project' ? 'M' + projectMonth(day0, u.t0) : fit(w, monthName(u.m, mname), monthName(u.m, mname));
     else label = 'Q' + (Math.floor(u.m / 3) + 1);
     push(bottom, u, 'b', label, { bg });
-    if (botUnit === 'day' || botUnit === 'week') vlines.push({ key: 'vb' + u.t0, x: +(u.t0 * ppd).toFixed(1), color: botUnit === 'day' ? '#E0D6C2' : '#EAE0CC' });
+    if (botUnit === 'day' || botUnit === 'week') vlines.push({ key: 'vb' + u.t0, x: +(u.t0 * ppd).toFixed(1), color: botUnit === 'day' ? '#E5E5E5' : '#EBEBEB' });
   }
   return { top, bottom, vlines };
 }

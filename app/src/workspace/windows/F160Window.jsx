@@ -10,7 +10,7 @@ import { addStrings } from '../../i18n/index.js';
 import xlgrep from '../../i18n/ws/xlgrep.js';
 addStrings(xlgrep);
 
-const LINE = '1px solid #CFC6B2', MUTED = { fontSize: 11, color: 'var(--muted)' };
+const LINE = '1px solid #D4D4D4', MUTED = { fontSize: 11, color: 'var(--muted)' };
 const TH = { textAlign: 'left', padding: '3px 6px', borderBottom: LINE, background: 'var(--card)', fontSize: 11, position: 'sticky', top: 0 };
 const TD = { padding: '3px 6px', borderBottom: LINE, fontSize: 12, verticalAlign: 'top', overflowWrap: 'anywhere' };
 
@@ -55,7 +55,7 @@ export default function F160Window({ api, props: given }) {
               <thead><tr>{['c_when', 'who', 'kind', 'c_event', 'c_before', 'c_after', 'c_artefact'].map(k => <th key={k} scope="col" style={TH}>{t('ws.xlgrep.' + k)}</th>)}</tr></thead>
               <tbody>
                 {shown.map(r => (
-                  <tr key={r.id} aria-selected={r.id === sel} style={{ background: r.id === sel ? '#EFE8D6' : undefined }}>
+                  <tr key={r.id} aria-selected={r.id === sel} style={{ background: r.id === sel ? '#F0F0F0' : undefined }}>
                     <td style={{ ...TD, whiteSpace: 'nowrap' }}>{whenText(r.at)}</td>
                     <td style={TD}>{r.user}</td>
                     <td style={TD}>{t('ws.xlgrep.k_' + r.kind)}</td>

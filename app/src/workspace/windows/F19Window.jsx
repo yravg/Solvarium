@@ -109,7 +109,7 @@ export default function F19Window({ api, props, close }) {
     : [{ v: 'general', label: t('ws.opts.p_general') }, { v: 'reserves', label: t('ws.opts.p_reserves') }, { v: 'profile', label: t('ws.opts.p_profile') }, { v: 'rcs', label: t('ws.opts.p_rcs') }, { v: 'p6', label: t('ws.opts.p_p6') }];
   const algo = (id, on, name, detail, pick, block) => (
     <button key={id} type="button" className="c4-sec" data-testid={'f19-algo-' + id} disabled={!!block} onClick={block ? undefined : pick}
-      style={{ textAlign: 'left', cursor: block ? 'default' : 'pointer', opacity: block ? 0.72 : 1, boxShadow: on ? 'inset 0 0 0 2px #14332C' : 'none', font: 'inherit', color: 'inherit' }}>
+      style={{ textAlign: 'left', cursor: block ? 'default' : 'pointer', opacity: block ? 0.72 : 1, boxShadow: on ? 'inset 0 0 0 2px #171717' : 'none', font: 'inherit', color: 'inherit' }}>
       <b>{name}</b> {on ? <> <Chip kind="good">{t('ws.c4.on')}</Chip></> : block === 'engine' ? <> <Chip kind="na">{t('ws.c4.not_in_engine')}</Chip></> : block ? <> <Chip kind="na">{t('ws.opts.prof_unavail', { src: block })}</Chip></> : null}
       <div className="c4-note">{detail}</div>
     </button>
@@ -285,7 +285,7 @@ export default function F19Window({ api, props, close }) {
                 const ok = k === 'day' || (k === 'spider' ? avail.spider : avail.xer);
                 return (
                   <button key={k} type="button" className="c4-sec" data-testid={'f19-prof-' + k} disabled={!ok} onClick={() => ok && app.setCalcProfile(k)}
-                    style={{ textAlign: 'left', cursor: ok ? 'pointer' : 'default', opacity: ok ? 1 : 0.55, boxShadow: profile === k ? 'inset 0 0 0 2px #14332C' : 'none', font: 'inherit', color: 'inherit' }}>
+                    style={{ textAlign: 'left', cursor: ok ? 'pointer' : 'default', opacity: ok ? 1 : 0.55, boxShadow: profile === k ? 'inset 0 0 0 2px #171717' : 'none', font: 'inherit', color: 'inherit' }}>
                     <b>{t('ws.opts.prof_' + k)}</b>{profile === k ? <> <Chip kind="good">{t('ws.c4.on')}</Chip></> : null}
                     <div className="c4-note">{ok ? t('ws.opts.prof_' + k + '_sub') : t('ws.opts.prof_unavail', { src: k === 'spider' ? 'Spider' : 'P6 XER' })}</div>
                   </button>

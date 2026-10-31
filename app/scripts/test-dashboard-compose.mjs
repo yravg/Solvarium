@@ -20,7 +20,7 @@ eq(st.pages[0].elements.map(e => e.id + ':' + e.type), ['E1:diagram', 'E2:histog
 ok(D.addElement(st, 'P1', 'nope') === st, 'an unknown type is refused');
 st = D.updateElement(st, 'P1', 'E1', { name: 'WBS', tag: 'wbs', w: 9, h: 10, decimals: 7, color: 'red', source: 'zzz' });
 const e1 = st.pages[0].elements[0];
-eq([e1.name, e1.tag, e1.w, e1.h, e1.decimals, e1.color, e1.source], ['WBS', 'wbs', 4, 120, 4, '#14332C', 'wbs'], 'name / tag kept; size and decimals clamped; a bad colour and source fall back');
+eq([e1.name, e1.tag, e1.w, e1.h, e1.decimals, e1.color, e1.source], ['WBS', 'wbs', 4, 120, 4, '#171717', 'wbs'], 'name / tag kept; size and decimals clamped; a bad colour and source fall back');
 st = D.updateElement(st, 'P1', 'E1', { color: '#AA3300', w: 2, h: 300, decimals: 0, source: 'status' });
 eq([st.pages[0].elements[0].color, st.pages[0].elements[0].w, st.pages[0].elements[0].source], ['#AA3300', 2, 'status'], 'a good colour, width and source are kept');
 st = D.removeElement(st, 'P1', 'E6');
