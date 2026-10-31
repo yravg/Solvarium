@@ -162,19 +162,35 @@ const sortByDate = (cs) => [...(cs || [])].sort((a, b) => b.cutoff_date.localeCo
 const keyOpen = (fn) => (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } };
 const stop = (fn) => (e) => { e.stopPropagation(); fn(); };
 
+// Rows carry `cat` (the Project folders categories): the import kind of a project, the extension of a file, the source of a catalog entry.
+const catalogCat = (c) => (c.spiderJson ? 'spider' : c.sm || c.location === 'PSPLIB' ? 'psplib' : 'other');
+
+// Schematic preview on a card, one drawing per source type. It shows the kind of file, never the schedule's data; `seed` only varies the shape.
+const seedOf = (s) => [...String(s)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7);
+const NET = [[14, 36], [52, 16], [52, 56], [96, 36], [136, 16], [136, 56]], NET_EDGES = [[0, 1], [0, 2], [1, 3], [2, 3], [3, 4], [3, 5]];
+function Thumb({ kind, seed = 0 }) {
+  const body = kind === 'blank' ? <><circle cx="80" cy="36" r="17" className="dash" /><path d="M80 29v14M73 36h14" className="line" /></>
+    : kind === 'psplib' ? <>{NET_EDGES.map(([p, q]) => <path key={p + '-' + q} d={'M' + NET[p] + 'L' + NET[q]} className="line" />)}{NET.map((n, i) => <circle key={i} cx={n[0]} cy={n[1]} r="5" className={i === seed % 6 ? 'on' : ''} />)}</>
+      : kind === 'excel' ? [0, 1, 2, 3, 4].map(r => [0, 1, 2, 3, 4, 5].map(c => <rect key={r + '-' + c} x={20 + c * 20} y={8 + r * 12} width="19" height="11" className={(r * 6 + c + seed) % 9 === 0 ? 'on' : 'cell'} />))
+        : [0, 1, 2, 3, 4].map(i => { const x = 8 + ((seed * (i + 2)) % 13) + i * 15, w = 22 + ((seed * (i + 5)) % 34); return <rect key={i} x={x} y={8 + i * 11} width={Math.min(w, 152 - x)} height="6" rx="1" className={i === seed % 5 ? 'on' : ''} />; });
+  return <svg className="thumb" viewBox="0 0 160 72" aria-hidden="true">{body}</svg>;
+}
+
 function SavedCard({ p, pv, demo }) {
   const [sharing, setSharing] = useState(false);
   const shared = !demo && typeof document !== 'undefined' && document.documentElement.dataset.store === 'remote'; // T-10-02: organisation storage only
   const last = latestCutoff(p);
   const acts = last ? last.activity_count : 0;
   const second = [p.location, p.contract_no].filter(Boolean).join(' · ');
-  const cls = ['project-card', demo ? 'demo' : '', isTutorial(p) ? 'tutorial' : '', pv.activeId === p.id ? 'selected' : ''].filter(Boolean).join(' ');
+  const cls = ['project-card', isTutorial(p) ? 'tutorial' : '', pv.activeId === p.id ? 'selected' : ''].filter(Boolean).join(' ');
   return (
     <div className={cls} role="button" tabIndex={0} onClick={() => pv.requestOpen(p)} onKeyDown={keyOpen(() => pv.requestOpen(p))} data-testid={'project-card-' + p.code}>
+      <Thumb kind={projectCat(p)} seed={seedOf(p.code)} />
       <div className="project-card-top">
-        <div><div className="project-name">{p.name}</div><div className="project-industry">{p.industry || '—'}</div></div>
+        <div className="project-name" title={p.name}>{p.name}</div>
         <span className="project-chip">{p.code}</span>
       </div>
+      <div className="project-industry">{p.industry || '—'}</div>
       {isDemoClone(p) ? <div className="project-meta" data-testid="demo-badge"><span className="project-chip">{tr('projects.demo_badge')}</span></div> : null}
       <div className="project-meta">{acts} activities · {p.cutoffs.length} version{p.cutoffs.length === 1 ? '' : 's'} · {last ? last.label + ' ' + fmtDate(last.cutoff_date) : 'no version'}</div>
       {second ? <div className="project-meta">{second}</div> : null}
@@ -193,15 +209,17 @@ function SavedCard({ p, pv, demo }) {
 }
 
 function CatalogCard({ c, pv }) {
-  const cls = ['project-card', c.shelf === 'demos' ? 'demo' : 'template', c.tutorial ? 'tutorial' : ''].filter(Boolean).join(' ');
+  const cls = ['project-card', c.tutorial ? 'tutorial' : ''].filter(Boolean).join(' ');
   return (
     <div className={cls} role="button" tabIndex={0} onClick={() => pv.createFrom(c.key)} onKeyDown={keyOpen(() => pv.createFrom(c.key))} data-testid={'catalog-card-' + c.code}>
+      <Thumb kind={c.key === 'blank' ? 'blank' : catalogCat(c)} seed={seedOf(c.code)} />
       <div className="project-card-top">
-        <div><div className="project-name">{c.name}</div><div className="project-industry">{c.industry}</div></div>
+        <div className="project-name" title={c.name}>{c.name}</div>
         <span className="project-chip">{c.code}</span>
       </div>
+      <div className="project-industry">{c.industry}</div>
       {isChosenDemo(c) ? <div className="project-meta" data-testid="demo-badge"><span className="project-chip">{tr('projects.demo_badge')}</span></div> : null}
-      <div className="project-meta">{c.desc}</div>
+      <div className="project-meta clamp">{c.desc}</div>
       <div className="project-card-foot"><span>{c.shelf === 'demos' ? 'catalog · opens a copy' : c.key === 'blank' ? 'new · 1 empty version' : 'catalog · opens a copy with tour'}</span></div>
     </div>
   );
@@ -216,9 +234,9 @@ const HOME_LAUNCHERS = [
 function LauncherCard({ l }) {
   const name = (FEATURES.find(f => f.id === l.id) || {}).name || l.id;
   return (
-    <div className="project-card template" role="button" tabIndex={0} onClick={() => openFeature(l.id)} onKeyDown={keyOpen(() => openFeature(l.id))} data-testid={'home-launch-' + l.id}>
-      <div className="project-card-top"><div><div className="project-name">{name}</div><div className="project-industry">{l.group}</div></div><span className="project-chip">{l.code}</span></div>
-      <div className="project-meta">{l.desc}</div>
+    <div className="project-card" role="button" tabIndex={0} onClick={() => openFeature(l.id)} onKeyDown={keyOpen(() => openFeature(l.id))} data-testid={'home-launch-' + l.id}>
+      <div className="project-card-top"><div className="project-name" title={name}>{name}</div><span className="project-chip">{l.code}</span></div>
+      <div className="project-meta clamp">{l.desc}</div>
       <div className="project-card-foot"><span>{l.id} · opens a window</span></div>
     </div>
   );
@@ -228,25 +246,25 @@ function LauncherCard({ l }) {
 function DemoFeature({ pv, choice, setChoice }) {
   const e = demoEntry(choice);
   return (
-    <div className="project-card demo" data-testid="demo-feature" style={{ marginBottom: 14, maxWidth: 720 }}>
-      <div className="project-card-top">
-        <div><div className="project-industry">{tr('projects.demo_featured_hd')}</div><div className="project-name">{e.name}</div></div>
-        <span className="project-chip">{e.code}</span>
+    <div className="home-feature" data-testid="demo-feature">
+      <Thumb kind="spider" seed={seedOf(e.code)} />
+      <div className="home-feature-body">
+        <div className="project-card-top"><div><div className="project-industry">{tr('projects.demo_featured_hd')}</div><div className="project-name">{e.name}</div></div><span className="project-chip">{e.code}</span></div>
+        <div className="project-meta">{e.desc}</div>
+        <div className="home-feature-acts">
+          <button className="dc-btn primary" type="button" data-testid="demo-open" onClick={pv.openDemo}>{tr('projects.demo_open')}</button>
+          <button className="dc-btn" type="button" data-testid="demo-benchmark" title={tr('projects.demo_benchmark_hint')} onClick={pv.openBenchmark}>{tr('projects.demo_benchmark')}</button>
+          <button className="dc-btn" type="button" data-testid="demo-tutorial" onClick={() => pv.createFrom(tutorialKey(choice))}>{tr('projects.demo_tutorial')}</button>
+          <span style={{ flexGrow: 1 }} />
+          <label className="home-field">
+            {tr('projects.demo_pick')}
+            <select data-testid="demo-choice" value={choice} onChange={(ev) => setChoice(setDemoChoice(ev.target.value))} aria-describedby="demo-choice-help">
+              {DEMO_CHOICES.map(k => <option key={k} value={k}>{tr('projects.demo_opt_' + k)}</option>)}
+            </select>
+          </label>
+        </div>
+        <div className="project-meta" id="demo-choice-help">{tr('projects.demo_help')}</div>
       </div>
-      <div className="project-meta">{e.desc}</div>
-      <div className="project-card-foot" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-        <button className="dc-btn primary" type="button" data-testid="demo-open" onClick={pv.openDemo}>{tr('projects.demo_open')}</button>
-        <button className="dc-btn" type="button" data-testid="demo-benchmark" title={tr('projects.demo_benchmark_hint')} onClick={pv.openBenchmark}>{tr('projects.demo_benchmark')}</button>
-        <button className="dc-btn" type="button" data-testid="demo-tutorial" onClick={() => pv.createFrom(tutorialKey(choice))}>{tr('projects.demo_tutorial')}</button>
-        <span style={{ flexGrow: 1 }} />
-        <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
-          {tr('projects.demo_pick')}
-          <select data-testid="demo-choice" value={choice} onChange={(ev) => setChoice(setDemoChoice(ev.target.value))} aria-describedby="demo-choice-help">
-            {DEMO_CHOICES.map(k => <option key={k} value={k}>{tr('projects.demo_opt_' + k)}</option>)}
-          </select>
-        </label>
-      </div>
-      <div className="project-meta" id="demo-choice-help" style={{ fontSize: 11 }}>{tr('projects.demo_help')}</div>
     </div>
   );
 }
@@ -254,30 +272,38 @@ function DemoFeature({ pv, choice, setChoice }) {
 // Audit v2 F2 (decision #17): with no project of your own, the three ways in, first on the page
 function StartWizard({ pv }) {
   return (
-    <div className="project-card demo" role="region" aria-labelledby="projects-start-hd" data-testid="projects-start" style={{ marginBottom: 14, maxWidth: 720 }}>
-      <div className="project-name" id="projects-start-hd">{tr('projects.start_hd')}</div>
-      <div className="project-meta">{tr('projects.start_lead')}</div>
-      <div className="project-card-foot" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-start' }}>
-        <button className="dc-btn primary" type="button" data-testid="projects-start-import" title={tr('projects.start_import_t')} onClick={pv.importClick}>{tr('projects.start_import')}</button>
-        <button className="dc-btn" type="button" data-testid="projects-start-demo" title={tr('projects.start_demo_t')} onClick={pv.openDemo}>{tr('projects.demo_open')}</button>
-        <button className="dc-btn" type="button" data-testid="projects-start-blank" title={tr('projects.start_blank_t')} onClick={() => pv.createFrom('blank')}>{tr('projects.start_blank')}</button>
-      </div>
+    <div className="home-strip" role="region" aria-labelledby="projects-start-hd" data-testid="projects-start">
+      <div className="home-strip-text"><div className="project-name" id="projects-start-hd">{tr('projects.start_hd')}</div><div className="project-meta">{tr('projects.start_lead')}</div></div>
+      <button className="dc-btn primary" type="button" data-testid="projects-start-import" title={tr('projects.start_import_t')} onClick={pv.importClick}>{tr('projects.start_import')}</button>
+      <button className="dc-btn" type="button" data-testid="projects-start-demo" title={tr('projects.start_demo_t')} onClick={pv.openDemo}>{tr('projects.demo_open')}</button>
+      <button className="dc-btn" type="button" data-testid="projects-start-blank" title={tr('projects.start_blank_t')} onClick={() => pv.createFrom('blank')}>{tr('projects.start_blank')}</button>
     </div>
   );
 }
 
+// The yravg UI Files screen: quick starts, shelf tabs with counts, search and sort, then cards with a preview.
+const SHELVES = ['all', 'mine', 'templates', 'demos', 'docs'];
 export function ProjectsHome({ pv }) {
   const [choice, setChoice] = useState(demoChoice);
-  const mine = pv.rows.filter(p => !isDemoGalleryProject(p)).sort((a, b) => a.code.localeCompare(b.code));
-  const demos = pv.rows.filter(isDemoGalleryProject);
+  const [shelf, setShelf] = useState('all'), [q, setQ] = useState(''), [sort, setSort] = useState('code');
+  const needle = q.trim().toLowerCase();
+  const hit = (x) => !needle || [x.name, x.code, x.industry, x.desc].some(t => t && String(t).toLowerCase().includes(needle));
+  const order = (a, b) => (sort === 'edited' ? String(b.updated_at || '').localeCompare(String(a.updated_at || '')) : a.code.localeCompare(b.code));
+  const allMine = pv.rows.filter(p => !isDemoGalleryProject(p)), allDemos = pv.rows.filter(isDemoGalleryProject);
+  const mine = allMine.filter(hit).sort(order), demos = allDemos.filter(hit).sort(order);
+  const allTemplates = CATALOG.filter(c => c.shelf === 'templates' && shelfCatalog(c, choice));
+  const demoCat = demoFirst(CATALOG.filter(c => c.shelf === 'demos'), choice).filter(hit);
   const open = pv.rows.find(p => p.id === pv.activeId);
+  const nDemos = allDemos.length + CATALOG.filter(c => c.shelf === 'demos').length;
+  const counts = { all: allMine.length + nDemos + allTemplates.length, mine: allMine.length, templates: allTemplates.length, demos: nDemos };
+  const on = (k) => shelf === 'all' || shelf === k;
   return (
     <div className="ydcs ydcs-page">
       <div className="projects-home">
         <div className="projects-home-head">
-          <div>
+          <div className="projects-home-title">
             <h2>Projects</h2>
-            <p className="projects-sub">{[mine.length ? tr('projects.sub_mine', { n: mine.length }) : tr('projects.sub_mine0'), tr('projects.sub_demos', { n: demos.length + CATALOG.filter(c => c.shelf === 'demos').length }), tr('projects.sub_versions'), open ? tr('projects.sub_open', { code: open.code }) : null].filter(Boolean).join(' · ')}</p>
+            <p className="projects-sub">{[allMine.length ? tr('projects.sub_mine', { n: allMine.length }) : tr('projects.sub_mine0'), tr('projects.sub_demos', { n: nDemos }), tr('projects.sub_versions'), open ? tr('projects.sub_open', { code: open.code }) : null].filter(Boolean).join(' · ')}</p>
           </div>
           <div className="projects-actions">
             <button className="dc-btn ghost" onClick={() => openFeature('U01')} data-testid="projects-pw-open" title="F2">{tr('ws.view.project_window')}</button>
@@ -288,34 +314,48 @@ export function ProjectsHome({ pv }) {
           </div>
         </div>
         {pv.error ? <div className="error">{pv.error}</div> : null}
-        {mine.length ? null : <StartWizard pv={pv} />}
-        <DemoFeature pv={pv} choice={choice} setChoice={setChoice} />
+        {allMine.length ? null : <StartWizard pv={pv} />}
         {pv.current ? (
-          <div className="project-card" data-testid="projects-open-now" style={{ marginBottom: 14, maxWidth: 560 }}>
-            <div className="project-card-top"><div><div className="project-industry">{tr('ws.rvux.open_now')}</div><div className="project-name">{pv.current.name}</div></div><span className="project-chip">{pv.current.code ? tr('ws.rvux.open_saved', { code: pv.current.code }) : tr('ws.rvux.open_unsaved')}</span></div>
-            <div className="project-meta">{tr('ws.rvux.open_meta', { n: pv.current.n, start: pv.current.start })}</div>
-            <div className="project-card-foot" style={{ display: 'flex', gap: 8 }}>
-              <button className="dc-btn primary" type="button" data-testid="projects-open-gantt" onClick={pv.goGantt}>{tr('ws.rvux.open_gantt')}</button>
-              {!pv.current.code && pv.saveCurrent ? <button className="dc-btn ghost" type="button" data-testid="projects-open-save" onClick={pv.saveCurrent}>{tr('ws.rvux.open_save')}</button> : null}
-            </div>
+          <div className="home-strip" data-testid="projects-open-now">
+            <div className="home-strip-text"><div className="project-industry">{tr('ws.rvux.open_now')}</div><div className="project-name">{pv.current.name} <span className="project-chip">{pv.current.code ? tr('ws.rvux.open_saved', { code: pv.current.code }) : tr('ws.rvux.open_unsaved')}</span></div><div className="project-meta">{tr('ws.rvux.open_meta', { n: pv.current.n, start: pv.current.start })}</div></div>
+            {!pv.current.code && pv.saveCurrent ? <button className="dc-btn ghost" type="button" data-testid="projects-open-save" onClick={pv.saveCurrent}>{tr('ws.rvux.open_save')}</button> : null}
+            <button className="dc-btn primary" type="button" data-testid="projects-open-gantt" onClick={pv.goGantt}>{tr('ws.rvux.open_gantt')}</button>
           </div>
         ) : null}
-        <h3>My projects</h3>
-        {mine.length ? (
-          <div className="projects-grid">{mine.map(p => <SavedCard key={p.id} p={p} pv={pv} />)}</div>
-        ) : (
-          <div className="projects-empty">No saved projects yet. Create a blank project, import a schedule, or open a Demo. <button type="button" className="dc-btn ghost" data-testid="projects-demo-jump" onClick={() => { const el = document.getElementById('projects-demos'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>{tr('ws.rvux.demo_jump')}</button></div>
-        )}
-        {['Portfolios', 'Documents'].map(g => { const ls = HOME_LAUNCHERS.filter(l => l.group === g && FEATURES.some(f => f.id === l.id)); return ls.length ? <React.Fragment key={g}><h3>{g}</h3><div className="projects-grid" data-testid={'home-group-' + g}>{ls.map(l => <LauncherCard key={l.id} l={l} />)}</div></React.Fragment> : null; })}
-        <h3>Templates</h3>
-        <div className="projects-grid">{CATALOG.filter(c => c.shelf === 'templates' && shelfCatalog(c, choice)).map(c => <CatalogCard key={c.key} c={c} pv={pv} />)}</div>
-        <FolderLibrary pv={pv} />
-        <h3 id="projects-demos">Demos</h3>
-        <p className="projects-lead">Sample schedules: a construction job and PSPLIB benchmarks. Opening one clones it; the catalog stays read-only.</p>
-        <div className="projects-grid">
-          {demos.map(p => <SavedCard key={p.id} p={p} pv={pv} demo />)}
-          {demoFirst(CATALOG.filter(c => c.shelf === 'demos'), choice).map(c => <CatalogCard key={c.key} c={c} pv={pv} />)}
+        <div className="home-tools">
+          <div className="home-tabs" role="group" aria-label={tr('ws.rvux.shelf_aria')}>
+            {SHELVES.map(k => <button key={k} type="button" className={shelf === k ? 'on' : ''} aria-pressed={shelf === k} onClick={() => setShelf(k)} data-testid={'home-shelf-' + k}>{tr('ws.rvux.shelf_' + k)}{counts[k] != null ? <b>{counts[k]}</b> : null}</button>)}
+          </div>
+          <input type="search" className="home-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('ws.rvux.shelf_find')} aria-label={tr('ws.rvux.shelf_find')} data-testid="home-search" />
+          <label className="home-field">{tr('ws.rvux.shelf_sort')}
+            <select value={sort} onChange={(e) => setSort(e.target.value)} data-testid="home-sort"><option value="code">{tr('ws.rvux.shelf_by_code')}</option><option value="edited">{tr('ws.rvux.shelf_by_edited')}</option></select>
+          </label>
         </div>
+        {on('mine') ? <>
+          <h3>My projects</h3>
+          {mine.length ? (
+            <div className="projects-grid">{mine.map(p => <SavedCard key={p.id} p={p} pv={pv} />)}</div>
+          ) : (
+            <div className="projects-empty">No saved projects yet. Create a blank project, import a schedule, or open a Demo. <button type="button" className="dc-btn ghost" data-testid="projects-demo-jump" onClick={() => { setShelf('all'); setTimeout(() => { const el = document.getElementById('projects-demos'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); }}>{tr('ws.rvux.demo_jump')}</button></div>
+          )}
+        </> : null}
+        {on('templates') ? <>
+          <h3>Templates</h3>
+          <div className="projects-grid">{allTemplates.filter(hit).map(c => <CatalogCard key={c.key} c={c} pv={pv} />)}</div>
+        </> : null}
+        {on('demos') ? <>
+          <h3 id="projects-demos">Demos</h3>
+          <DemoFeature pv={pv} choice={choice} setChoice={setChoice} />
+          <p className="projects-lead">Sample schedules: a construction job and PSPLIB benchmarks. Opening one clones it; the catalog stays read-only.</p>
+          <div className="projects-grid">
+            {demos.map(p => <SavedCard key={p.id} p={p} pv={pv} demo />)}
+            {demoCat.map(c => <CatalogCard key={c.key} c={c} pv={pv} />)}
+          </div>
+        </> : null}
+        {on('docs') ? <>
+          {['Portfolios', 'Documents'].map(g => { const ls = HOME_LAUNCHERS.filter(l => l.group === g && FEATURES.some(f => f.id === l.id)); return ls.length ? <React.Fragment key={g}><h3>{g}</h3><div className="projects-grid" data-testid={'home-group-' + g}>{ls.map(l => <LauncherCard key={l.id} l={l} />)}</div></React.Fragment> : null; })}
+          <FolderLibrary pv={pv} />
+        </> : null}
       </div>
     </div>
   );
@@ -330,8 +370,10 @@ function NewProjectModal({ pv }) {
         {pv.error ? <div className="error">{pv.error}</div> : null}
         <div className="projects-grid">
           {CATALOG.map(c => <CatalogCard key={c.key} c={c} pv={pv} />)}
-          <label className="project-card template" tabIndex={0} onKeyDown={keyOpen(pv.importClick)} onClick={(e) => { e.preventDefault(); pv.importClick(); }}>
-            <div className="project-card-top"><div><div className="project-name">Import schedule</div><div className="project-industry">XER · Spider JSON · XLSX · SM</div></div><span className="project-chip">FILE</span></div>
+          <label className="project-card" tabIndex={0} onKeyDown={keyOpen(pv.importClick)} onClick={(e) => { e.preventDefault(); pv.importClick(); }}>
+            <Thumb kind="excel" seed={3} />
+            <div className="project-card-top"><div className="project-name">Import schedule</div><span className="project-chip">FILE</span></div>
+            <div className="project-industry">XER · Spider JSON · XLSX · SM</div>
             <div className="project-meta">Creates a My project from a Primavera, Spider, Excel Gantt or PSPLIB file.</div>
           </label>
         </div>
@@ -416,8 +458,6 @@ function VersionProperties({ pv }) {
 }
 
 const STORAGES = [['my', 'My projects'], ['templates', 'Templates'], ['demos', 'Demos']];
-// Rows carry `cat` (the Project folders categories): the import kind of a project, the extension of a file, the source of a catalog entry.
-const catalogCat = (c) => (c.spiderJson ? 'spider' : c.sm || c.location === 'PSPLIB' ? 'psplib' : 'other');
 // The files of a storage folder as Spider lists them: CODE.VER.sprj (and .sdoc) are one row per code with its versions; settings (.ini) are not listed.
 const VER_FILE = /^(.+)\.(\d+)\.(sprj|sdoc|json)$/i;
 const fileDate = (f) => fmtDate(new Date(f.mtime).toISOString().slice(0, 10));

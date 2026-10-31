@@ -40,4 +40,6 @@ Stale test, not from this work: `ws-c01-ui` waits for `f20-bar-compact` on the G
 
 Hub: localhost:49099 and the tailnet URL did not answer on 2026-10-31; yraveragehub.io answers but this machine is not connected to it; needs a fresh Copy agent prompt or Setup CLI prompt. No board card exists for this work, so commits carry no `PRD:` trailer.
 
+Owner feedback 2026-10-31, "the UI is still terrible", Projects not following the reference: done in `ProjectsTab.jsx`, `projects.css`, new `design/b1-screens.css` (rules in `design/DESIGN.md`, "Screens"). Open: the right dock closing fully when empty needs `InspectorPanel.jsx`, held by another session, so CSS hides the column; Ctrl+J does nothing on Projects; at 1024 px the title row clips the avatar.
+
 Next step: owner runs `desktop.yml` for the three installers, confirms the deploy, and pastes a Hub prompt.
