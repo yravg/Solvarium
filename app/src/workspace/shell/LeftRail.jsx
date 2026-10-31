@@ -21,6 +21,7 @@ import { problemCounts } from './problemsFeed.js';
 import { toggleNav, toggleBottom, useShellKeys } from './keys.js';
 import './viewSections.js';
 import './viewSectionsRes.js';
+import { FavIcons, FavPane, FavToast } from './Favs.jsx';
 
 // the shell styles ride inside the app script (gzipped there) instead of the uncompressed stylesheet of the single-file build
 // one <style>, one panel file each; this order keeps the cascade of the old shell.css (rules of different panels never meet on one element)
@@ -87,6 +88,7 @@ function Rail({ app }) {
   const pc = problemCounts(app);
   const badges = R.railBadges({ warnings: pc.warn, errors: pc.error, overload: overloadDays(app), unsaved: unsavedEdits(app), alerts: R.openAlerts(app.project) });
   const items = R.railItems({ order: rail.order, hidden: rail.hidden, pins: pins.list(), badges });
+  const groupsOpen = !!rail.groups, catBadge = items.filter(i => i.kind === 'cat' && i.badge).reduce((n, i) => n + i.badge.n, 0);
   const dragging = pins.dragging();
   const label = (it) => (it.kind === 'nav' ? tr('ws.nav.title') : it.kind === 'cat' ? catName(it.id) : app.wsFeatureName(it.id));
   const badgeText = (it) => (it.badge ? ' · ' + tr(it.badge === badges['cat:risk'] ? 'ws.rail.badge_alerts' : it.key === 'cat:plan' ? 'ws.rail.badge_warn' : it.key === 'cat:resources' ? 'ws.rail.badge_over' : 'ws.rail.badge_unsaved', { n: it.badge.n }) : '');
@@ -101,7 +103,7 @@ function Rail({ app }) {
 
   const activate = (it) => {
     if (it.kind === 'nav') toggleNav(P);
-    else if (it.kind === 'cat') { fly && fly.key === it.key ? hideFly() : showFly(it); }
+    else if (it.kind === 'cat') { if (!groupsOpen) P.patch('rail', { groups: true }); fly && fly.key === it.key ? hideFly() : showFly(it); }
     else app.wsOpen(it.id);
   };
   // a category flyout opens on a click and goes away on Esc or a click outside it (another category slot swaps it in its own click)
@@ -152,17 +154,22 @@ function Rail({ app }) {
     pins.setDragging(null);
     if (id) pins.pin(id);
   };
-  const firstPin = items.findIndex(i => i.kind === 'pin');
+  const allBtn = (
+    <button type="button" key="all" className={'pin slot2' + (groupsOpen ? ' active' : '')} data-testid="ws-rail-all" aria-expanded={groupsOpen ? 'true' : 'false'} title={tr('ws.fav.all')} aria-label={tr('ws.fav.all')} onClick={() => P.patch('rail', { groups: !groupsOpen })}>
+      <G n="views" s={16} />{!groupsOpen && catBadge ? <b className="ws-allbd" data-testid="ws-rail-all-badge">{catBadge > 99 ? '99+' : catBadge}</b> : null}
+    </button>
+  );
 
   return (
     <nav className="ws-rail ws-rail2" data-testid="ws-rail" aria-label={tr('ws.rail.aria')} aria-orientation="vertical" onDragOver={acceptFeature} onDragLeave={() => setDropPin(false)} onDrop={dropRail}>
-      {items.map((it, i) => {
+      {[...items].sort((a, b) => (a.kind === 'nav' ? 0 : a.kind === 'pin' ? 2 : 3) - (b.kind === 'nav' ? 0 : b.kind === 'pin' ? 2 : 3)).map((it, i, sorted) => { // Navigator, its favourite icons, pinned screens, All features with the ten groups
+        if (it.kind === 'cat' && !groupsOpen) return it === sorted.find(x => x.kind === 'cat') ? allBtn : null;
         const active = it.kind === 'nav' ? nav.open && !nav.folded : fly && fly.key === it.key;
         // the mock's wording: "Navigator (Alt+0)", "<Category>: its features"; a category keeps its shortcut and warning count after it
         const tip = it.kind === 'nav' ? label(it) + ' (Alt+0)' : (it.kind === 'cat' ? tr('ws.v3nav.rail_cat', { name: label(it) }) : label(it)) + (it.hotkey ? ' (' + it.hotkey + ')' : '') + badgeText(it);
         return (
           <React.Fragment key={it.key}>
-            {i === firstPin && firstPin > 0 ? <span className="sep" /> : null}
+            {it.kind === 'cat' && it === sorted.find(x => x.kind === 'cat') ? allBtn : null}
             <button type="button" ref={el => { refs.current[it.key] = el; }} className={'pin slot2' + (active ? ' active' : '') + (over === it.key ? ' dropover' : '')} data-kind={it.kind} data-active={active ? '1' : '0'} aria-pressed={it.kind === 'nav' ? (active ? 'true' : 'false') : undefined}
               aria-haspopup={it.kind === 'cat' ? 'menu' : undefined} data-testid={it.kind === 'pin' ? 'ws-rail-pin-' + it.id : 'ws-rail-' + (it.kind === 'nav' ? 'nav' : 'cat-' + it.id)}
               title={tip} aria-label={tip} draggable
@@ -175,13 +182,13 @@ function Rail({ app }) {
               {it.badge ? <b className={'badge ' + it.badge.tone} data-testid={'ws-rail-badge-' + it.key.replace(':', '-')}>{it.badge.n > 99 ? '99+' : it.badge.n}</b> : null}
               {it.kind === 'pin' ? <span className="unpin" role="button" aria-label={tr('ws.rail.unpin', { name: app.wsFeatureName(it.id) })} onClick={e => { e.stopPropagation(); pins.unpin(it.id); }}>{'×'}</span> : null}
             </button>
+            {it.kind === 'nav' ? <FavIcons app={app} /> : null}
           </React.Fragment>
         );
       })}
       {dragging || dropPin ? <div className={'slot' + (dropPin ? ' over' : '')} data-testid="ws-rail-slot" title={tr('ws.rail.drop')}>+</div> : null}
       <span className="sep" />
       <button type="button" className={'pin slot2' + (bottom.open ? ' active' : '')} data-testid="ws-rail-bottom" aria-pressed={bottom.open ? 'true' : 'false'} title={tr('ws.v3nav.rail_bottom') + ' (Ctrl+J)'} aria-label={tr('ws.v3nav.rail_bottom')} onClick={() => toggleBottom(P)}><G n="panesH" s={20} /></button>
-      <span className="grow" />
       {rail.hidden.length ? <button type="button" className="cnt lnk" data-testid="ws-rail-hidden" title={tr('ws.rail.hidden_restore', { n: rail.hidden.length })} onClick={() => setCust(true)}>+{rail.hidden.length}</button> : null}
       {cust ? <Customise app={app} onClose={() => setCust(false)} /> : null}
       {fly ? <Suspense fallback={null}><Flyout app={app} id={fly.id} anchor={fly.anchor} onClose={hideFly} /></Suspense> : null}
@@ -200,6 +207,6 @@ export function LeftRailHost({ app }) {
     apply();
     return P.subscribe(() => { apply(); const cur = JSON.stringify(P.get('header')); if (cur !== last) { last = cur; app.forceUpdate(); } });
   }, []);
-  return <><Rail app={app} /><NavPanel app={app} /></>;
+  return <><Rail app={app} /><FavPane app={app} /><NavPanel app={app} /><FavToast app={app} /></>;
 }
 export default LeftRailHost;

@@ -495,6 +495,7 @@ jobs:
       - run: npm run test:a11y-i18n
       - run: npm run test:ribbon-menus
       - run: npm run test:craft-shell
+      - run: npm run test:favs
       - run: npm run test:surface
       - run: npm run test:design-tokens
       - run: npm run test:style-bars

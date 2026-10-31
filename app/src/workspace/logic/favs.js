@@ -1,0 +1,131 @@
+// Favourites (left panel) and Quick favourites (title row): the templates, the per-browser store and the edits. Pure except the store; Favs.jsx draws it.
+// An item is 'tab:<screen>', 'lk:<launcher of the project tree>' or a feature id ('F66'). A template keeps the user's edits with it; Reset goes back to the original.
+import { useSyncExternalStore } from 'react';
+import { SPIDER_GROUPS, projectLaunchers } from './navMode.js';
+import { bestEffort } from '../../util/safe.js';
+
+const KEY = 'schedmate.favs';
+const store = () => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; } };
+const EXTRA = [{ type: 'win', id: 'F75', lk: 'portfolio', icon: 'portfolio' }, { type: 'win', id: 'F78', lk: 'pexp', icon: 'pexp' }, { type: 'win', id: 'F36', lk: 'compare', icon: 'compare' }];
+const LAUNCHERS = [...SPIDER_GROUPS.flatMap(([, items]) => items), ...EXTRA];
+export const itemKey = (l) => (l.type === 'tab' ? 'tab:' + l.key : 'lk:' + l.lk);
+
+// item -> { type: 'tab', key, icon } or { type: 'win', id, props, icon, lk }; a feature id takes the icon of its plain launcher when it has one.
+export function resolveItem(k) {
+  if (k.startsWith('tab:')) { const key = k.slice(4); return { type: 'tab', key, icon: key }; }
+  if (k.startsWith('lk:')) return LAUNCHERS.find(l => l.lk === k.slice(3)) || null;
+  const l = LAUNCHERS.find(x => x.id === k && !x.props);
+  return l ? { ...l, lk: '' } : { type: 'win', id: k, props: null, icon: null, lk: '' };
+}
+
+// The launcher strip of the Spider Project main window, top to bottom. ASSUMED: order read from the owner's screenshot, names follow the project tree.
+export const SPIDER_STRIP = ['tab:gantt', 'tab:data', 'lk:rgantt', 'lk:mgantt', 'lk:res', 'lk:crews', 'lk:mat', 'lk:ccomp', 'lk:cal', 'lk:rperiods', 'lk:wbs', 'lk:links', 'lk:assign', 'lk:pinput', 'lk:parch', 'tab:timecost', 'lk:ccent', 'lk:eva', 'lk:filters', 'lk:layouts'];
+const T = (id, use, s) => ({ id, use, items: s.split(' ') });
+export const LEFT_TEMPLATES = Object.freeze([
+  { id: 'spider', use: 'plan', items: SPIDER_STRIP }, { id: 'all', use: 'plan', items: [] },
+  T('daily', 'plan', 'F07 F01 F15 F24 F20 F31 F53'), T('build', 'plan', 'F02 F21 F03 F01 F04 F15 F17 F11'), T('logic', 'plan', 'F15 F55 F06 F53 F69'), T('linear', 'plan', 'F72 F21 F69 F55'),
+  T('progress', 'control', 'F34 F67 F54 F31 F76'), T('versions', 'control', 'F05 U08 F36 F84'),
+  T('level', 'resources', 'F17 F18 F44 F14 F57'), T('crews', 'resources', 'F11 F51 F57'),
+  T('cost', 'cost', 'F32 F46 F58 F77 F64 F78'), T('mats', 'cost', 'F59 F68'),
+  T('risk', 'risk', 'F43 F66 F98 F63 F76 F61'), T('scen', 'risk', 'F60 F80 F153 F154'),
+  T('quality', 'analysis', 'F85 F06 F53 F52'), T('delay', 'analysis', 'F113 F112 F84'),
+  T('reports', 'reporting', 'F116 F47 F99 F65'), T('portfolio', 'reporting', 'F75 F62'),
+  T('p6', 'exchange', 'F16 F12 F45 F13 F159'), T('excel', 'exchange', 'F114 F115 F144 F145 F146 F147'),
+  T('vessels', 'offshore', 'F117 F155 F156 F157 F158 F140'), T('books', 'offshore', 'F118 F119 F120 F121 F122 F123 F124 F125'), T('field', 'offshore', 'F126 F127 F128 F129'),
+  T('contract', 'contract', 'F130 F131 F133 F149'), T('auto', 'admin', 'F173 F71 F100 F30 F49'), T('admin', 'admin', 'F74 F37 F40 F56'),
+]);
+const SIX = ['cmd:insert-row', 'cmd:link-selected', 'cmd:critical-path', 'cmd:data-date', 'f:F66', 'f:F47'];
+export const QUICK_MAX = 24;
+// The Spider toolbar first, then the six pins with their keys (Alt+C, Alt+T, Alt+M, Ctrl+E), so the keys keep working.
+export const QUICK_TEMPLATES = Object.freeze([
+  { id: 'spider', pins: ['cmd:open-storage', 'cmd:save-version', 'cmd:print-preview', 'cmd:undo', 'file:export', 'cmd:copy', 'cmd:cut', 'cmd:paste', 'cmd:filter', 'cmd:filter-clear', ...SIX] },
+  { id: 'six', pins: SIX },
+  { id: 'progress', pins: ['cmd:open-storage', 'cmd:save-version', 'cmd:data-date', 'cmd:critical-path', 'f:F47', 'cmd:print-preview'] },
+  { id: 'risk', pins: ['f:F66', 'cmd:critical-path', 'f:F47'] },
+  { id: 'reports', pins: ['f:F47', 'cmd:print-preview', 'file:export'] },
+]);
+
+const EMPTY = Object.freeze({ left: 'spider', edits: {}, mine: [], quick: null, quickEdits: {}, names: false, off: false });
+const strs = (v) => (Array.isArray(v) ? [...new Set(v.filter(x => typeof x === 'string'))].slice(0, 200) : []);
+const clean = (o) => {
+  const edits = {}, quickEdits = {};
+  for (const [k, v] of Object.entries((o && o.edits) || {})) if (v && typeof v === 'object') edits[k] = { name: typeof v.name === 'string' ? v.name.slice(0, 60) : undefined, items: Array.isArray(v.items) ? strs(v.items) : undefined };
+  for (const [k, v] of Object.entries((o && o.quickEdits) || {})) if (Array.isArray(v)) quickEdits[k] = strs(v).slice(0, QUICK_MAX);
+  const mine = Array.isArray(o && o.mine) ? o.mine.filter(t => t && typeof t.id === 'string').map(t => ({ id: t.id, name: String(t.name || '').slice(0, 60), items: strs(t.items) })).slice(0, 40) : [];
+  return { left: typeof (o && o.left) === 'string' ? o.left : 'spider', edits, mine, quick: typeof (o && o.quick) === 'string' ? o.quick : null, quickEdits, names: !!(o && o.names), off: !!(o && o.off) };
+};
+export function readFavs(st = store()) { try { return clean(JSON.parse(st.getItem(KEY) || 'null') || EMPTY); } catch { return clean(EMPTY); } }
+let cur = null;
+const subs = new Set();
+const snap = () => cur || (cur = readFavs());
+export function patchFavs(p) {
+  const next = clean({ ...snap(), ...(typeof p === 'function' ? p(snap()) : p) });
+  cur = next;
+  try { const st = store(); if (st) st.setItem(KEY, JSON.stringify(next)); } catch (e) { bestEffort('storage blocked: favourites hold for this session only')(e); }
+  subs.forEach(f => f());
+  return next;
+}
+const subscribe = (f) => { subs.add(f); return () => subs.delete(f); };
+export const useFavs = () => useSyncExternalStore(subscribe, snap, snap);
+
+const tplOf = (s, id) => LEFT_TEMPLATES.find(t => t.id === id) || s.mine.find(t => t.id === id) || null;
+export const validLeft = (s) => (tplOf(s, s.left) ? s.left : 'spider');
+// A template's items with the user's edits; 'all' lists every launcher of the project tree (tabKeys = the screens this build has).
+export function itemsOf(s, id, tabKeys = []) {
+  const e = s.edits[id];
+  if (e && e.items) return e.items;
+  if (id === 'all') return projectLaunchers(tabKeys).flatMap(g => g.items.map(itemKey));
+  const t = tplOf(s, id);
+  return t ? t.items : [];
+}
+const withItems = (s, id, items) => (s.mine.some(t => t.id === id) ? { mine: s.mine.map(t => (t.id === id ? { ...t, items } : t)) } : { edits: { ...s.edits, [id]: { ...s.edits[id], items } } });
+export const has = (s, item, tabKeys) => itemsOf(s, validLeft(s), tabKeys).includes(item);
+// The star: on or off in the template in use.
+export function toggleItem(s, item, tabKeys) {
+  const id = validLeft(s), list = itemsOf(s, id, tabKeys);
+  return withItems(s, id, list.includes(item) ? list.filter(k => k !== item) : [...list, item]);
+}
+export function moveItem(s, item, d, tabKeys) {
+  const id = validLeft(s), list = itemsOf(s, id, tabKeys).slice(), i = list.indexOf(item), j = i + d;
+  if (i < 0 || j < 0 || j >= list.length) return {};
+  [list[i], list[j]] = [list[j], list[i]];
+  return withItems(s, id, list);
+}
+export function renameTpl(s, name) {
+  const id = validLeft(s), n = String(name).slice(0, 60);
+  return s.mine.some(t => t.id === id) ? { mine: s.mine.map(t => (t.id === id ? { ...t, name: n } : t)) } : { edits: { ...s.edits, [id]: { ...s.edits[id], name: n } } };
+}
+export function resetTpl(s) {
+  const id = validLeft(s);
+  if (s.mine.some(t => t.id === id)) return {}; // a template of the user has no original
+  const edits = { ...s.edits };
+  delete edits[id];
+  return { edits };
+}
+// Save as new: a copy of the template in use, picked at once. name: the display name of the copy.
+export function saveAsNew(s, name, tabKeys) {
+  let n = s.mine.length + 1;
+  while (s.mine.some(t => t.id === 'my' + n)) n++;
+  const id = 'my' + n;
+  return { mine: [...s.mine, { id, name: String(name).slice(0, 60), items: itemsOf(s, validLeft(s), tabKeys).slice() }], left: id };
+}
+export const deleteMine = (s, id) => ({ mine: s.mine.filter(t => t.id !== id), left: s.left === id ? 'spider' : s.left });
+
+// What a main screen suggests. The windows suggest the first use-case template that holds them.
+const TAB_TPL = { risk: 'risk', sim: 'risk', reports: 'reports', valid: 'quality', assurance: 'quality', drag: 'quality', forensics: 'delay', timecost: 'cost' };
+export function suggestFor(s, { tab, feature }, tabKeys) {
+  const cur = validLeft(s);
+  const id = tab ? TAB_TPL[tab] : (LEFT_TEMPLATES.find(t => !['spider', 'all'].includes(t.id) && t.items.includes(feature)) || {}).id;
+  if (!id || id === cur) return null;
+  if (feature && itemsOf(s, cur, tabKeys).some(k => { const r = resolveItem(k); return r && r.id === feature; })) return null;
+  return id;
+}
+
+// Quick: null = the user's own pins of the ribbon preference (rp.pins); a user who never pinned starts on the Spider toolbar.
+export const quickCur = (s, rp) => s.quick || (rp.pins ? null : 'spider');
+export function quickPins(s, rp) {
+  const c = quickCur(s, rp);
+  if (!c) return rp.pins;
+  return s.quickEdits[c] || (QUICK_TEMPLATES.find(t => t.id === c) || QUICK_TEMPLATES[0]).pins;
+}
+export const saveQuick = (s, rp, pins) => { const c = quickCur(s, rp); return c ? { quick: c, quickEdits: { ...s.quickEdits, [c]: pins.slice(0, QUICK_MAX) } } : null; };

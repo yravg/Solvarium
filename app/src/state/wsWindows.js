@@ -95,7 +95,7 @@ export const wsWindowActions = {
     this.wsSet(ws0 => {
       let ws = D.openWin(ws0, f, props, this.wsHostSize());
       const g = D.groupOf(ws, key);
-      if (mode === 'dock-right' && g) ws = D.dockGroup(ws, g.gid, 'right');
+      if ((mode === 'dock-right' || mode === 'dock-left') && g) ws = D.dockGroup(ws, g.gid, mode.slice(5));
       else if (mode === 'tab' && g) {
         const other = D.visibleOrder(ws).filter(k => k !== key && ws.wins[k].id !== 'U01').pop(), tg = other && D.groupOf(ws, other);
         if (tg && tg.gid !== g.gid) ws = D.joinGroup(ws, key, tg.gid);

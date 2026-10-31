@@ -33,5 +33,6 @@ import fuse from './fuse.js';
 import acurisk from './acurisk.js';
 import plgshell from './plgshell.js'; // PLG-031..033 engine rules
 import comshell from './comshell.js';
-const ALL = [w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, rpt, v3nav, v3quick, dock, undosave, ugg, uiaMenu, srisk, sscript, sproject, edshell, a11yAudit, resmat, whatsnew, viewback, panes, datatransfer, props, hwd, wc, e4, e2, fuse, acurisk, plgshell, comshell];
+import favs from './favs.js';
+const ALL = [favs, w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, rpt, v3nav, v3quick, dock, undosave, ugg, uiaMenu, srisk, sscript, sproject, edshell, a11yAudit, resmat, whatsnew, viewback, panes, datatransfer, props, hwd, wc, e4, e2, fuse, acurisk, plgshell, comshell];
 export default { en: Object.assign({}, ...ALL.map(m => m.en)), id: Object.assign({}, ...ALL.map(m => m.id)) };

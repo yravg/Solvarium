@@ -29,6 +29,10 @@ export const RELEASES = [
     e('b1-dock', 'new', 'Tabbed right dock, Activity tab and key tips', 'The right dock opens Properties, Agent and Why as tabs in one column; Panes keeps side by side. Select an activity and an Activity tab appears. Press Alt for key tips on every tab and command.',
       t('gantt', null, 'Select a bar: the Activity tab appears after Add-ins.'),
       t('gantt', null, 'Press Alt, then a letter, then a code.')),
+    e('left-favs', 'new', 'Favourites like Spider Project', 'The left side now starts as coloured icons under the Navigator tab. A click expands the feature in the left panel, and templates fit the work you do. Quick is back on the title row with its own templates.',
+      t('gantt', 'ws-favs', 'Hover an icon for its name. Click it to expand it in the left panel.'),
+      t('gantt', 'ws-fav-tpl', 'Pick a template here. Customise renames, reorders and saves your own.'),
+      t('gantt', 'hdr-quick-tpl', 'Quick favourites have templates too.')),
   ] },
   { id: 'extensions', date: '2026-10-25', title: 'Extensions and the Community', entries: [
     e('F170', 'new', 'Dev Tools', 'Build an extension on a sandbox copy of the open version: files, live preview, console, the test kit, Build with AI and Create version.',

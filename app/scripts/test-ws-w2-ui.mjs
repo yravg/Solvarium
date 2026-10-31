@@ -40,8 +40,9 @@ try {
   await gotoTab('Gantt');
 
   // ---------------- U03: rail ----------------
+  await pg.click(T('ws-rail-all')); await pg.waitForSelector(T('ws-rail-cat-plan')); // the groups sit behind All features (owner design 2026-11-01); the choice is kept
   const slots = await pg.locator(T('ws-rail') + ' button.slot2').count();
-  ok(slots === 12, 'rail: navigator + ten categories + activity details (' + slots + ' slots)');
+  ok(slots === 13, 'rail: navigator + All features + ten categories + activity details (' + slots + ' slots)');
   ok(/Alt\+0/.test(await pg.getAttribute(T('ws-rail-nav'), 'title')) && /Alt\+3/.test(await pg.getAttribute(T('ws-rail-cat-resources'), 'title')), 'tooltips name the shortcut');
   const over = await app(() => window.__wsApp.overloadCount(window.__wsApp.displayData()));
   ok(over > 0 && Number(await txt(T('ws-rail-badge-cat-resources'))) === over, 'Resources badge = the overloaded res-days of the KPI (' + over + ')');
@@ -326,6 +327,7 @@ try {
   ok(pcount >= 2 && await pg.locator(T('bp-prob-over:PIL')).count() === 1, 'Problems: overload rows and health findings (' + pcount + ')');
   const warns = Number(await txt(T('bp-badge-problems')));
   ok(warns === await pg.locator('[data-testid^="bp-prob-"][data-sev="warn"]').count() && /\bw\b/.test(await pg.getAttribute(T('bp-badge-problems'), 'class')), 'the one Problems badge of the mock counts the warnings (' + warns + ') and is orange (no error among them)');
+  if (!(await pg.locator(T('ws-rail-cat-plan')).count())) await pg.click(T('ws-rail-all'));
   ok(Number(await txt(T('ws-rail-badge-cat-plan'))) === warns, 'the Plan rail badge shows the same count');
   ok(/peak 2 against 1/.test(await txt(T('bp-prob-over:PIL'))), 'PIL overload: peak 2 against 1');
   await pg.click(T('bp-prob-over:PIL') + ' .ttl'); await pg.waitForTimeout(200);
@@ -700,6 +702,7 @@ try {
   await pg.click(T('insp-panes')); await pg.click(T('insp-close'));
 
   // ---- U03: Customize rail, Esc clears the navigator filter, Save current view, recent views ----
+  if (!(await pg.locator(T('ws-rail-cat-plan')).count())) await pg.click(T('ws-rail-all'));
   await pg.click(T('ws-rail-cat-plan'), { button: 'right' });
   await pg.click(T('ws-rail-menu-customise')); await pg.waitForSelector(T('ws-rail-customise'));
   ok(/of 16 slots/.test(await txt(T('ws-rail-count'))), 'U03: Customize rail states N of 16 slots');
