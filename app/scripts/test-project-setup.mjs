@@ -213,7 +213,7 @@ console.log('T-37-05 setup screen');
   M.costs.saveInputs('Setup-bad', 'U1', withMoney({ ldRate: -5, tdShare: 1.5 }), { when: '2030-01-01T08:00' });
   const b = html(real('Setup-bad'));
   ok(b.includes('LD rate · per day must be zero or more.') && b.includes('must be between 0 and 100 %.'), 'invalid values show a red message under the field');
-  ok(/id="tc-f-ldRate" style="[^"]*border-color:#B3261E/.test(b), 'the invalid field is outlined red');
+  ok(/id="tc-f-ldRate" style="[^"]*border-color:var\(--bad\)/.test(b), 'the invalid field is outlined red');
   const ldm = C.setLd(C.setLd(withMoney({ ldRate: 9 }), 'main', { exhibit: 'Exhibit Q', clause: '4.2', page: '31' }), 'M070', { rate: 2 });
   M.costs.saveInputs('Setup-ld', 'U1', ldm, { when: '2030-01-01T08:00' });
   const l = html(real('Setup-ld'));

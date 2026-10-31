@@ -32,7 +32,10 @@ for (const [mode, icons] of [['ribbon', false], ['icons', true]]) for (const mai
   for (const [tid, exp] of Object.entries(want)) {
     await pg.click(`[data-testid="${tid}"]`); await pg.waitForTimeout(400);
     const grp = await pg.getAttribute('[data-testid="ribbon"]', 'data-group');
-    const bars = await pg.$$eval('[data-testid="ribbon"] .tbx', bs => bs.map(b => b.dataset.tb));
+    const over = pg.locator('[data-testid="rb-overflow"]'); // what does not fit beside the workflow steps sits behind More, in the same order
+    if (await over.count()) { await over.click(); await pg.waitForSelector('[data-testid="rb-overflow-pop"]'); }
+    const bars = await pg.$$eval('[data-testid="ribbon"] .tbx, [data-testid="rb-overflow-pop"] .tbx', bs => bs.map(b => b.dataset.tb));
+    if (await over.count()) await over.click();
     const cut = await pg.$$eval('[data-testid="ribbon"] .tbx[data-style="fuse"] .rb-cmd > span', ss => ss.filter(x => x.scrollWidth > x.clientWidth + 1 || x.getBoundingClientRect().width < 4).map(x => x.textContent));
     if (!icons) ok(!cut.length, `${tid}: no clipped label ${cut.join(',')}`);
     ok(grp === 'fuse' && JSON.stringify(bars) === JSON.stringify(exp), `${tid}: ${bars.join(', ')}`);
