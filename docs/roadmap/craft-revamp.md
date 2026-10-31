@@ -49,3 +49,11 @@ Order: 1, 2, 3, 4, then 5 and 6 in parallel, then 7, then 8.
 - Owner: keep the cream look as a selectable Classic theme? Recommendation: no, it doubles the test matrix.
 - Owner: signing certificates remain open for Windows and macOS (see STATE.md); Linux needs none.
 - Tests that pin the mock font sizes or palette move with the step that changes them.
+
+## Owner decisions 2026-10-31
+
+- Direction A layout, in template B1 of yravg UI (`?tpl=B1`, Clean family), Neutral greys, Solvarium teal accent. Font Inter.
+- Ribbon follows the Milestone ribbon (`E:/devSchedule/yraverageMilstoneV2/app/src/editor/ribbon/`): File, tabs, quick access column, three-row groups of big and small buttons, group labels, contextual tab, fold and peek, key tips, rich tooltips.
+- An All toolbars mode keeps the Primavera P6 way: every button visible, toolbars draggable.
+- Design before code: the interactive prototype on the canvas is approved first. Token work waits on branch `ui/b1-tokens-wip` (ec6cad3dd).
+- Token rule: existing variable names stay the semantic layer (themes.js derives them); `src/design/b1.css` only binds components to tokens.
