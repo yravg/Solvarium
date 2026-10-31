@@ -1,0 +1,58 @@
+/* B1 for the screens under the shell: panes give their room back, flat sub-tabs, neutral active states.
+   Same rules as b1.css: no raw colour, nested under html so it outranks the lazily loaded sheets. */
+html {
+  /* The Projects home is a page, not an activity view: no activity panes around it. The stored panel state stays. */
+  .ws-host:has(.ydcs-page) .ws-nav,
+  .ws-host:has(.ydcs-page) .ws-bottom,
+  .ws-host:has(.ydcs-page):has(.ws-dtabs):has(.ws-insp-pane.focus [data-testid="insp-empty"]) .ws-insp,
+  .ws-host:has(.ydcs-page) [data-testid="ws-rail-nav"],
+  .ws-host:has(.ydcs-page) [data-testid="ws-rail-bottom"] { display: none; }
+
+  /* Analysis screens with nothing selected: an empty Properties column and an empty details pane only take room from the screen.
+     Keep the icon column and the bottom tabs, so any pane is one click away; a selection or another tab brings the body back. */
+  .ws-host:has(.an-body) .ws-insp-col:has(.ws-dtabs):has(.ws-insp-pane.focus [data-testid="insp-empty"]) { display: none; }
+  .ws-host:has(.an-body):has([data-testid="bp-no-sel"]) .ws-bottom { height: auto !important; }
+  .ws-host:has(.an-body):has([data-testid="bp-no-sel"]) .ws-bp-sel,
+  .ws-host:has(.an-body):has([data-testid="bp-no-sel"]) .ws-bp-body { display: none; }
+
+  /* Sub-screens: flat tabs with an underline, as the Files screen of the reference */
+  .an-strip { padding: 0 12px; gap: 4px 8px; min-height: 32px; background: var(--surface); }
+  .an-strip .lbl { display: none; }
+  .an-strip .seg { gap: 2px; align-self: stretch; }
+  .an-strip .seg .pill { height: 32px; padding: 0 10px; border: 0; border-radius: 0; background: transparent; box-shadow: inset 0 -2px 0 transparent; font: 450 12.5px/16px var(--font-sans); }
+  .an-strip .seg .pill:hover { color: var(--text); }
+  .an-strip .seg .pill.on, .an .an-strip .seg .pill.on { background: transparent; color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
+  .an .an-strip .tag { background: var(--card); color: var(--text-2); border-radius: var(--radius-s); font: 500 11px/16px var(--font-sans); padding: 1px 6px; }
+
+  /* Black is not a B1 state: an active segment is a raised neutral, an emphasised button is the accent */
+  .seg .pill.on, .ribbon .pill.on, .gt-toolbar.tool .seg button.on { background: var(--surface); border-color: var(--line-2); color: var(--text); box-shadow: 0 0 0 1px var(--line-2); }
+  .pill.on { background: var(--accent-soft); border-color: transparent; color: var(--accent-2); }
+  .btn.ink { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .btn.ink:hover:not(:disabled) { background: var(--accent-2); }
+}
+
+html {
+  /* Panel headers: a title never wraps word by word, the header wraps as a whole */
+  .an .ph { flex-wrap: wrap; gap: 4px 12px; }
+  .an .ph > .lbl, .an .ph > .cap { flex: none; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .an .kpi .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Status bar: a cell shows whole or not at all, only the project name ellipsises. The least useful cells go first. */
+  .ws-status { overflow: hidden; }
+  .ws-status > .it { flex: none; }
+  .ws-status > [data-testid="ws-sb-project"] { flex: 0 1 auto; min-width: 140px; }
+  .ws-status > [data-testid="ws-sb-dirty"][data-dirty="0"] { display: none; } /* the save state already sits in the top strip */
+  .ws-status > [data-testid="ws-sb-stamp"] { display: none; } /* the same text as the calculation chip */
+  .ws-status:has(.hdr-meta [data-testid="hdr-status"]) > [data-testid="ws-sb-engine"] { display: none; } /* the same text as the run stages */
+  .ws-status .hdr-meta { flex: none; }
+  @media (max-width: 2099px) { .ws-status .ver, .ws-status .xtra > [data-testid="ws-sb-class"], .ws-status .hdr-meta [data-testid="calc-stamp"] { display: none; } }
+  @media (max-width: 1599px) { .ws-status > [data-testid="ws-sb-shown"] { display: none; } }
+  @media (max-width: 1399px) { .ws-status > [data-testid="ws-sb-sel"] { display: none; } }
+  @media (max-width: 1299px) { .ws-status > [data-testid="ws-sb-date"] { display: none; } }
+  @media (max-width: 1199px) { .ws-status > [data-testid="ws-sb-engine"], .ws-status .hdr-meta { display: none; } }
+
+  /* Unsaved note: a quiet line, not a warning, because nothing went wrong */
+  .ws-unsaved { padding: 2px 12px; font-size: 12px; color: var(--muted); background: var(--panel); border-bottom: 1px solid var(--line); }
+  .ws-unsaved > svg { color: var(--muted); }
+  .ws-unsaved .btn { height: 24px; padding: 0 8px; font-size: 12px; }
+}

@@ -31,7 +31,7 @@ function ScoreTag({ ctx }) {
 
 // Sub-tab strip as every analysis artboard draws it: [area label] · cream seg · caption · spacer · tags · parity badge.
 // A screen customises the middle with static `Comp.caption = ctx => node` and `Comp.tags = ctx => node`.
-function SubStrip({ ctx, Comp }) {
+function SubStrip({ ctx, Comp, home }) {
   const area = AREAS[ctx.tab];
   const sub = area.subs.find(x => x.key === ctx.sub);
   const m = ctx.meta;
@@ -41,6 +41,7 @@ function SubStrip({ ctx, Comp }) {
       <div className="seg">
         {area.subs.map(x => <button key={x.key} onClick={() => ctx.go(ctx.tab, x.key)} className={'pill' + (x.key === ctx.sub ? ' on' : '')} data-testid={'sub-' + x.key}>{tr('shell.sub_' + ctx.tab + '_' + x.key)}</button>)}
       </div>
+      {home ? null : <>
       {Comp && Comp.caption ? Comp.caption(ctx) : <span className="mono" style={{ fontSize: 10.5, color: 'var(--muted)' }}>{tr('shell.data_date_2', { rev: m.rev, dataDate: m.dataDate, source: m.source })}</span>}
       <div style={{ flexGrow: 1 }} />
       {Comp && Comp.tags ? Comp.tags(ctx) : null}
@@ -49,6 +50,7 @@ function SubStrip({ ctx, Comp }) {
       <ScoreTag ctx={ctx} />
       <ParityTag p={ctx.parity} />
       {ctx.v && ctx.v.agFabInline ? <button type="button" className="btn ink sm" data-testid="agent-fab" aria-expanded={ctx.v.agDrawerOpen} onClick={ctx.v.onAgDrawer} title={tr('agentdrawer.schedule_agent')}>{tr('agentdrawer.agent')}</button> : null}
+      </>}
     </div>
   );
 }
@@ -98,8 +100,8 @@ export default function AnalysisShell({ ctx, home }) {
       : <div className="ws-loading" data-testid="an-loading">{tr('shell.area_loading', { name: tr('shell.area_' + ctx.tab) })}</div>) : home || null;
   return (
     <div className="an">
-      <SubStrip ctx={ctx} Comp={Comp} />
-      <ParityBanner ctx={ctx} />
+      <SubStrip ctx={ctx} Comp={Comp} home={body === home && !!home} />
+      {body === home && home ? null : <ParityBanner ctx={ctx} />}
       <div className="an-body">{body}</div>
     </div>
   );

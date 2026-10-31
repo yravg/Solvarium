@@ -24,7 +24,7 @@ let fail = 0;
 const ok = (c, m) => { console.log((c ? 'PASS  ' : 'FAIL  ') + m); if (!c) fail++; };
 ok(total <= MAX_LEGACY, `legacy cream colours ${total}, allowed ${MAX_LEGACY}${total ? ' (' + hits.slice(0, 8).join(', ') + ')' : ''}`);
 
-const skin = fs.readFileSync(path.join(SRC, 'design', 'b1.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const skin = ['b1.css', 'b1-screens.css'].map(f => fs.readFileSync(path.join(SRC, 'design', f), 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
 const raw = skin.match(/#[0-9a-f]{3,8}\b/gi) || [];
 ok(!raw.length, 'b1.css holds no raw hex colour' + (raw.length ? ': ' + raw.slice(0, 5).join(' ') : ''));
 ok(/\.ribbon\.icons/.test(skin) && /\.ribbon:not\(\.icons\)/.test(skin), 'b1.css styles both ribbon modes');
