@@ -21,7 +21,7 @@ export const paneW = (s, k) => (s.pw && s.pw[k]) || PANE_W[k] || s.w;
 
 export const DEFAULTS = Object.freeze({
   nav: { open: false, folded: false, pinned: true, tab: 'wbs', w: 240 },
-  insp: { open: false, pinned: false, pinId: '', folded: false, tab: 'props', w: 330, byView: {}, panes: ['props'], fold: [], pw: {} },
+  insp: { open: false, pinned: false, pinId: '', folded: false, tab: 'props', w: 288, byView: {}, panes: ['props'], fold: [], pw: {}, tabbed: true },
   bottom: { open: false, tab: 'report', h: 250, max: false, hidden: [], byView: {}, follow: { row: true, cursor: true } },
   rail: { hidden: [], order: [] },
   header: { density: 'comfortable', kpi: 'open', nav: 'groups', navV: 2, max: null, last: {} },
@@ -49,7 +49,7 @@ const maxOf = (m) => (m && typeof m === 'object' ? { nav: !!m.nav, insp: !!m.ins
 const GROUP_TABS = { plan: ['dash', 'gantt', 'data', 'agent', 'models'], rescost: ['timecost'], analyse: ['assurance', 'risk'], control: ['forensics'], report: ['reports'], lab: ['sim', 'how', 'drag', 'valid'] };
 const lastOf = (m) => { const o = {}; if (m && typeof m === 'object') for (const [g, t] of Object.entries(m)) if (GROUP_TABS[g] && GROUP_TABS[g].includes(t)) o[g] = t; return o; };
 
-// The inspector is a Power-BI-style dock: any number of panes (the INSP_TABS) open side by side. panes = open order (oldest first), fold = the
+// The inspector is a dock of tabs in one column (tabbed, the default) or, from the Panes menu, a Power-BI-style row: any number of panes (the INSP_TABS) open side by side. panes = open order (oldest first), fold = the
 // ones shown as a strip (a user may fold every one), pw = a pane's own width. `tab` stays the pane in focus (per view); a stored blob from before the dock opens its one tab.
 function inspPanes(i) {
   const tab = oneOf(i.tab, INSP_PANES, DEFAULTS.insp.tab), panes = paneList(i.panes, [tab]);
@@ -63,8 +63,8 @@ export function togglePane(s, k) {
   const panes = s.panes.filter(x => x !== k);
   return panes.length ? { panes, fold: s.fold.filter(x => x !== k) } : { open: false };
 }
-// The agent pane is showing: the dock is open and unfolded and the Agent pane is not a strip.
-export const agentDockOn = (s) => s.open && !s.folded && s.panes.includes('agent') && !s.fold.includes('agent');
+// The agent pane is showing: the dock is open and unfolded and the Agent pane is the open tab, or in side by side not a strip.
+export const agentDockOn = (s) => s.open && !s.folded && s.panes.includes('agent') && (s.tabbed ? s.tab === 'agent' : !s.fold.includes('agent'));
 // Fold the oldest open panes to strips until the dock fits in `avail` px. A fold the user asked for stays until
 // they open the strip. The automatic squeeze always leaves one pane open. Returns the fold list.
 export function fitPanes(s, avail) {
@@ -79,7 +79,7 @@ export function sanitize(raw) {
   const n = r.nav || {}, i = r.insp || {}, b = r.bottom || {}, rl = r.rail || {}, h = r.header || {}, a = r.activity || {};
   return {
     nav: { open: !!n.open, folded: !!n.folded, pinned: n.pinned !== false, tab: oneOf(n.tab, NAV_TABS, d.nav.tab), w: num(n.w, NAV_W[0], NAV_W[1], d.nav.w) },
-    insp: { open: !!i.open, pinned: !!i.pinned, pinId: typeof i.pinId === 'string' ? i.pinId.slice(0, 64) : '', folded: !!i.folded, tab: oneOf(i.tab, INSP_PANES, d.insp.tab), w: num(i.w, INSP_W[0], INSP_W[1], d.insp.w), byView: byView(i.byView, INSP_PANES), ...inspPanes(i) },
+    insp: { open: !!i.open, pinned: !!i.pinned, pinId: typeof i.pinId === 'string' ? i.pinId.slice(0, 64) : '', folded: !!i.folded, tab: oneOf(i.tab, INSP_PANES, d.insp.tab), w: num(i.w, INSP_W[0], INSP_W[1], d.insp.w), byView: byView(i.byView, INSP_PANES), tabbed: i.tabbed !== false, ...inspPanes(i) },
     bottom: bottomOf(b, d),
     rail: { hidden: strs(rl.hidden), order: strs(rl.order) },
     header: { density: oneOf(h.density, DENSITIES, d.header.density), kpi: oneOf(h.kpi, ['open', 'line'], d.header.kpi), nav: h.navV === 2 ? oneOf(h.nav, NAV_MODES, d.header.nav) : d.header.nav, navV: 2, max: maxOf(h.max), last: lastOf(h.last) },

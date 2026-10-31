@@ -124,6 +124,11 @@ fn main() {
         .manage(Sidecar(Mutex::new(None)))
         .setup(|app| {
             let handle = app.handle().clone();
+            // the title row of the app is the frame on Windows (WinControls.jsx); macOS and Linux keep theirs
+            #[cfg(windows)]
+            if let Some(w) = handle.get_webview_window("main") {
+                let _ = w.set_decorations(false);
+            }
             std::thread::spawn(move || {
                 let Some((child, port)) = start_sidecar(&handle) else {
                     return;

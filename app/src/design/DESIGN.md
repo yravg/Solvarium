@@ -15,12 +15,17 @@ Look: yravg UI template B1, Clean family, Neutral palette, teal accent `#0A7473`
 
 ## Shell layout
 
-Top to bottom: title row, tab row (File, then the groups), ribbon row (quick access column, then the ribbon), the screen, the status bar.
+Top to bottom: title row, tab row (File, the groups, the contextual Activity tab), ribbon row (quick access column, then the ribbon), the screen, the status bar.
 
 - Ribbon mode: the first command of a group is big, the others are small with labels in three rows, the group name sits under them. A group that does not fit goes behind More.
 - All toolbars mode (`.ribbon.icons`): every button of every group, wrapped, with grips to drag and dock, as Primavera P6.
-- Status bar: segmented cells as Primavera P6; the schedule readouts (`kpi-chips`) live here.
+- Status bar: segmented cells as Primavera P6; the schedule readouts (`kpi-chips`), the project start and the calculation chip (`hdr-meta`) live here. The bell and the calculation light never shrink; lower-value cells drop below 1700 and 1500 px.
 - Assure: five workflow steps open the ribbon; the Fuse names stay in tooltips and search.
+- Right dock: open panes are tabs in one 288 px column, the icon rail fronts or opens them. Panes > Side by side brings the older row of panes, which is where fold belongs.
+- Activity: the contextual tab shows only while activities are selected; it is not one of the `GROUPS`, so it takes no slot or Alt+Shift number.
+- Key tips: Alt alone shows them, a tab letter then a command code. F10 is not used, it runs the favourite script.
+- Floating windows: 4 px radius, `--shadow-win` and `--shadow-win-focus`. Docks: 28 px flat headers.
+- Desktop frame: Windows drops the native frame and the title row draws the caption buttons (`WinControls.jsx`); macOS keeps the traffic lights over the row (Overlay); Linux keeps its window manager's frame. `capabilities/shell.json` gives the local page only the five window permissions this needs.
 - Add-ins: one tab for the store, building your own, community and company rules. It holds no screen, so the open screen stays.
 
 ## Guard
