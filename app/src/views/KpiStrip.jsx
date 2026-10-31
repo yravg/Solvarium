@@ -2,7 +2,7 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { usePanels } from '../workspace/shell/adapter.js';
 
-const mono = "'IBM Plex Mono',monospace";
+const mono = "var(--font-mono)";
 
 // The project start date: the button opens the native date picker (kept in the KPI strip and, with grouped navigation, on the tab row).
 export function StartDate({ v }) {
@@ -41,7 +41,7 @@ export default function KpiStrip({ v }) {
           <div className="k">{k.label}</div>
           <div className="v" style={{ color: k.color }}>{k.value}<small>{k.unit}</small></div>
           <div className="d" style={k.subColor ? { color: k.subColor, fontWeight: 600 } : undefined}>{k.sub}</div>
-          {k.p6 ? <div className="d" data-testid={'kpi-' + k.key + '-p6'} data-differs={k.p6.differs ? '1' : '0'} style={k.p6.differs ? { color: '#B4451F', fontWeight: 600 } : undefined}>{k.p6.text}</div> : null}
+          {k.p6 ? <div className="d" data-testid={'kpi-' + k.key + '-p6'} data-differs={k.p6.differs ? '1' : '0'} style={k.p6.differs ? { color: 'var(--bad-ink)', fontWeight: 600 } : undefined}>{k.p6.text}</div> : null}
           {k.action ? <button className="btn sm primary kpi-act" data-testid="kpi-action" onClick={(e) => { e.stopPropagation(); k.action.onClick(); }}>{k.action.label} ▸</button> : null}
         </div>
       ))}
@@ -51,7 +51,7 @@ export default function KpiStrip({ v }) {
           <div style={{ fontFamily: mono, fontSize: 11, fontWeight: 700, padding: '4px 10px', borderRadius: 12, background: v.domainBadge.bg, color: v.domainBadge.color, whiteSpace: 'nowrap' }}>
             {v.domainBadge.icon} {v.domainBadge.label}
           </div>
-          <div style={{ fontFamily: mono, fontSize: 9, color: '#8A8264', marginTop: 2 }}>{v.domainBadge.sub}</div>
+          <div style={{ fontFamily: mono, fontSize: 9, color: 'var(--muted)', marginTop: 2 }}>{v.domainBadge.sub}</div>
         </div>
       ) : null}
       <div className="kpi side">

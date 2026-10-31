@@ -16,7 +16,7 @@ import { validateCrashInputs } from '../../../crash/validate.js';
 export function SetInSetup({ ctx, field, label }) {
   return (
     <button type="button" className="mono" data-testid="set-in-setup" onClick={() => { ctx.setAn('timecost', { focus: field }); ctx.go('projects', 'setup'); }}
-      style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer', color: '#9A6E12', fontSize: 'inherit', textDecoration: 'underline dotted' }}>
+      style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer', color: 'var(--warn-ink)', fontSize: 'inherit', textDecoration: 'underline dotted' }}>
       ‹{label || tr('timecost.set_in_project_setup')}›
     </button>
   );
@@ -56,21 +56,21 @@ function LdChart({ c }) {
   const pts = vals => vals.map((v, d) => x(d).toFixed(1) + ',' + y(v).toFixed(1)).join(' ');
   return (
     <div style={{ padding: '6px 12px 8px 6px' }}>
-      <svg viewBox="0 0 470 208" width="100%" style={{ display: 'block', maxHeight: 260, fontFamily: "'IBM Plex Mono', monospace" }}>
-        {[0, 1, 2, 3, 4, 5].map(i => <g key={i}><line x1={X0} y1={y(max * i / 5)} x2={X1} y2={y(max * i / 5)} stroke={i ? '#EFE6D4' : '#C9BDA3'} />{i ? <text x="40" y={y(max * i / 5) + 3} fontSize="9" fill="#8A8264" textAnchor="end">{kfmt(max * i / 5)}</text> : null}</g>)}
+      <svg viewBox="0 0 470 208" width="100%" style={{ display: 'block', maxHeight: 260, fontFamily: "var(--font-mono)" }}>
+        {[0, 1, 2, 3, 4, 5].map(i => <g key={i}><line x1={X0} y1={y(max * i / 5)} x2={X1} y2={y(max * i / 5)} stroke={i ? 'var(--card-2)' : 'var(--line-2)'} />{i ? <text x="40" y={y(max * i / 5) + 3} fontSize="9" fill="var(--dim)" textAnchor="end">{kfmt(max * i / 5)}</text> : null}</g>)}
         {c.series.map((r, i) => <g key={r.id}>
           <polyline points={pts(r.values)} fill="none" stroke={LD_COLORS[i % LD_COLORS.length]} strokeWidth="1.5" strokeDasharray={r.cap != null ? '5 3' : undefined} />
-          {r.capDay != null && r.capDay <= c.days ? <circle cx={x(r.capDay)} cy={y(r.cap)} r="3.5" fill="#FBF7EE" stroke={LD_COLORS[i % LD_COLORS.length]} strokeWidth="1.5" /> : null}
+          {r.capDay != null && r.capDay <= c.days ? <circle cx={x(r.capDay)} cy={y(r.cap)} r="3.5" fill="var(--panel)" stroke={LD_COLORS[i % LD_COLORS.length]} strokeWidth="1.5" /> : null}
           <text x={X1} y={y(r.values[c.days]) - 4} fontSize="9" fill={LD_COLORS[i % LD_COLORS.length]} textAnchor="end" data-testid={'tc-ld-chart-label-' + r.id}>{r.capDay != null && r.capDay <= c.days ? tr('timecost.ld_cap_reached', { id: r.id, cap: kfmt(r.cap), day: Math.round(r.capDay * 10) / 10 }) : tr('timecost.ld_cap_not_reached', { id: r.id, rate: kfmt(r.rate), cap: r.cap != null ? kfmt(r.cap) : '—' })}</text>
         </g>)}
-        <polyline points={pts(c.combined)} fill="none" stroke="#14332C" strokeWidth="2.4" />
-        {Array.from({ length: Math.floor(c.days / 5) + 1 }, (_, i) => <text key={i} x={x(i * 5)} y="192" fontSize="9" fill="#8A8264" textAnchor="middle">{i * 5}</text>)}
-        <text x="444" y="206" fontSize="9" fill="#8A8264" textAnchor="end">{tr('timecost.ld_chart_x')}</text>
+        <polyline points={pts(c.combined)} fill="none" stroke="var(--ink)" strokeWidth="2.4" />
+        {Array.from({ length: Math.floor(c.days / 5) + 1 }, (_, i) => <text key={i} x={x(i * 5)} y="192" fontSize="9" fill="var(--dim)" textAnchor="middle">{i * 5}</text>)}
+        <text x="444" y="206" fontSize="9" fill="var(--dim)" textAnchor="end">{tr('timecost.ld_chart_x')}</text>
       </svg>
-      <div className="mono" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 14px', padding: '2px 8px 0', fontSize: 10.5, color: '#5C6B60' }}>
+      <div className="mono" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 14px', padding: '2px 8px 0', fontSize: 10.5, color: 'var(--muted)' }}>
         {c.series.map((r, i) => <span key={r.id}><i style={{ width: 16, height: 0, borderTop: '2px ' + (r.cap != null ? 'dashed ' : 'solid ') + LD_COLORS[i % LD_COLORS.length], display: 'inline-block', verticalAlign: 'middle', marginRight: 5 }} />{r.id}</span>)}
-        <span><i style={{ width: 16, height: 3, background: '#14332C', display: 'inline-block', verticalAlign: 'middle', marginRight: 5 }} />{tr('timecost.ld_combined', { at: kfmt(c.combined[c.days]), day: c.days })}</span>
-        {c.rowsLeftOut.length > 0 && <span style={{ color: '#B4451F' }}>{tr('timecost.ld_drafts_left_out', { ids: c.rowsLeftOut.join(', ') })}</span>}
+        <span><i style={{ width: 16, height: 3, background: 'var(--ink)', display: 'inline-block', verticalAlign: 'middle', marginRight: 5 }} />{tr('timecost.ld_combined', { at: kfmt(c.combined[c.days]), day: c.days })}</span>
+        {c.rowsLeftOut.length > 0 && <span style={{ color: 'var(--bad-ink)' }}>{tr('timecost.ld_drafts_left_out', { ids: c.rowsLeftOut.join(', ') })}</span>}
       </div>
     </div>
   );
@@ -97,7 +97,7 @@ export default function SetupMoney({ ctx, left = null }) {
   const [newOptAct, setNewOptAct] = useState('');
   const bad = useMemo(() => validateSetup(draft), [draft]); // T-37-05: field -> rule broken; Save waits until empty
   const done = useMemo(() => setupCompleteness(draft), [draft]);
-  const errRow = (k, label) => (bad[k] ? <div className="tr" data-testid="tc-field-error" style={{ gridTemplateColumns: '1fr', padding: '2px 14px', fontSize: 11, color: '#B3261E', borderBottom: 0 }}><span>{tr('timecost.v_' + bad[k], { field: label })}</span></div> : null);
+  const errRow = (k, label) => (bad[k] ? <div className="tr" data-testid="tc-field-error" style={{ gridTemplateColumns: '1fr', padding: '2px 14px', fontSize: 11, color: 'var(--bad-ink)', borderBottom: 0 }}><span>{tr('timecost.v_' + bad[k], { field: label })}</span></div> : null);
   const price = useMemo(() => (cpm.ok ? priceProject(base.project, cpm, draft, null) : null), [base.project, cpm, draft]);
   const edit = (fn) => { setDraft(d => fn(structuredClone(d))); setDirty(true); };
   const demoVals = draft.demo;
@@ -153,8 +153,8 @@ export default function SetupMoney({ ctx, left = null }) {
 
   return (
     <div className="an" style={{ gap: 10, minHeight: 0, overflow: 'auto', display: 'contents' }} data-testid="setup-money">
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 8px 7px 14px', border: '1px dashed ' + (base.demo ? '#D9482B' : 'var(--line-2)'), borderRadius: 10, background: base.demo ? '#FBEFE9' : 'var(--card)', flex: 'none', flexWrap: 'wrap', gridArea: 'banner' }}>
-        <span className="mono" style={{ fontSize: 10, fontWeight: 600, letterSpacing: '.08em', color: base.demo ? '#B4451F' : 'var(--muted)' }}>{base.demo ? tr('timecost.demo_project') : tr('timecost.project_setup')}</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 8px 7px 14px', border: '1px dashed ' + (base.demo ? 'var(--bad)' : 'var(--line-2)'), borderRadius: 10, background: base.demo ? '#FBEFE9' : 'var(--card)', flex: 'none', flexWrap: 'wrap', gridArea: 'banner' }}>
+        <span className="mono" style={{ fontSize: 10, fontWeight: 600, letterSpacing: '.08em', color: base.demo ? 'var(--bad-ink)' : 'var(--muted)' }}>{base.demo ? tr('timecost.demo_project') : tr('timecost.project_setup')}</span>
         <span style={{ fontSize: 12, color: base.demo ? '#5C3A2E' : 'var(--muted)' }}>{base.demo ? <>{tr('timecost.sample_values_generated_by_schedmate')}{' '}<b className="mono" style={{ fontSize: 11 }}>{tr('timecost.set_in_project_setup_2')}</b></> : <>{base.name} · {base.rev}{draft.inherited ? tr('timecost.inputs_carried_from', { inherited: draft.inherited }) : ''}</>}</span>
         {!base.demo && !base.cid && <span className="tag warn" data-testid="tc-setup-library" title={tr('timecost.library_required')}><span className="dot" />{tr('timecost.library_required_tag')}</span>}
         <div style={{ flexGrow: 1 }} />
@@ -204,15 +204,15 @@ export default function SetupMoney({ ctx, left = null }) {
           <div key={c.id} className="tr" style={{ gridTemplateColumns: CROW, borderBottom: i === arr.length - 1 ? 0 : undefined }}>
             <span className="m">{c.id}</span>
             {c.main ? <b style={{ fontSize: 11.5 }}>{c.name}</b> : <span>{c.name}</span>}
-            <span className="m" style={c.contractDate ? null : { color: '#8A8264' }}>{c.contractDate ? isoDate(c.contractDate) + ' 17:00' : 'n/a'}</span>
+            <span className="m" style={c.contractDate ? null : { color: 'var(--muted)' }}>{c.contractDate ? isoDate(c.contractDate) + ' 17:00' : 'n/a'}</span>
             {c.timeBarred ? <span><span className="res fail">{tr('timecost.time_barred')}</span></span>
-              : <span className="m" style={{ color: c.eotWd ? '#2F6B4F' : '#8A8264' }}>{c.eotWd ? tr('timecost.wd_awarded', { eotWd: c.eotWd }) : 'none'}</span>}
-            {c.main ? <b className="m" style={{ color: '#B4451F' }}>{isoDate(c.ldDate)} 17:00</b>
-              : <span className="m" style={c.ldDate ? null : { color: '#8A8264' }}>{c.ldDate ? isoDate(c.ldDate) + ' 17:00' : tr('timecost.no_change')}</span>}
+              : <span className="m" style={{ color: c.eotWd ? 'var(--ok-ink)' : 'var(--muted)' }}>{c.eotWd ? tr('timecost.wd_awarded', { eotWd: c.eotWd }) : 'none'}</span>}
+            {c.main ? <b className="m" style={{ color: 'var(--bad-ink)' }}>{isoDate(c.ldDate)} 17:00</b>
+              : <span className="m" style={c.ldDate ? null : { color: 'var(--muted)' }}>{c.ldDate ? isoDate(c.ldDate) + ' 17:00' : tr('timecost.no_change')}</span>}
             <span>{c.note}</span>
           </div>
         ))}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 14px 8px', borderTop: '1px solid #EAE0CC', background: '#F6F0E2', fontSize: 11, color: '#5C6B60' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 14px 8px', borderTop: '1px solid var(--line)', background: 'var(--card)', fontSize: 11, color: 'var(--muted)' }}>
           {foot || <span>{tr('timecost.no_main_milestone_linked_to_an_activity')}</span>}<div style={{ flexGrow: 1 }} /><span className="cap">{tr('timecost.risk_time_cost_and_forensics_read_these')}</span>
         </div>
       </div>
@@ -224,28 +224,28 @@ export default function SetupMoney({ ctx, left = null }) {
         {ld.map(r => {
           const bk = r.whole ? 'money.ldRate' : 'sec:' + r.id, fid = r.whole ? 'ldRate' : 'sec:' + r.id, ck = r.whole ? 'money.ldCap' : 'seccap:' + r.id, cid = r.whole ? 'ldCap' : 'seccap:' + r.id, ref = r.ref || {};
           const isDraft = r.status === 'draft', miss = ldMissingParts(r.ref);
-          const cell = (f) => <input style={isDraft && !(ref[f] || '').trim() ? { ...inp, borderColor: '#B4451F' } : inp} aria-label={tr('timecost.ld_col_' + f) + ' ' + r.id} data-testid={'tc-ld-' + f + '-' + r.id} value={ref[f] ?? ''} onChange={e => editLd(r.key, { [f]: e.target.value })} />;
+          const cell = (f) => <input style={isDraft && !(ref[f] || '').trim() ? { ...inp, borderColor: 'var(--bad)' } : inp} aria-label={tr('timecost.ld_col_' + f) + ' ' + r.id} data-testid={'tc-ld-' + f + '-' + r.id} value={ref[f] ?? ''} onChange={e => editLd(r.key, { [f]: e.target.value })} />;
           return (
             <React.Fragment key={r.key}>
               <div className="tr" data-testid={'tc-ld-row-' + r.id} style={{ gridTemplateColumns: LROW, borderBottom: bad[bk] || bad[ck] || isDraft ? 0 : undefined, ...(isDraft ? { background: '#FFF6F1' } : null) }}>
                 <span className="m">{r.id}</span><span>{r.name || (r.whole ? tr('timecost.ld_whole_works') : tr('timecost.ld_sectional'))}{r.name && <span className="cap"> · {r.whole ? tr('timecost.ld_whole_works') : tr('timecost.ld_sectional')}</span>}</span>
-                <span><input id={'tc-f-' + fid} style={bad[bk] ? { ...inp, borderColor: '#B3261E' } : inp} type="number" step="0.1" min="0" placeholder={'‹' + tr('timecost.ld_col_rate') + '›'} aria-label={tr('timecost.ld_col_rate') + ' ' + r.id} data-testid={'tc-ld-rate-' + r.id} value={r.rate ?? ''} onChange={e => editLd(r.key, { rate: numOrNull(e.target.value) })} /></span>
-                <span><input id={'tc-f-' + cid} style={bad[ck] ? { ...inp, borderColor: '#B3261E' } : inp} type="number" step="0.1" min="0" placeholder={'‹' + tr('timecost.ld_col_cap') + '›'} aria-label={tr('timecost.ld_col_cap') + ' ' + r.id} data-testid={'tc-ld-cap-' + r.id} value={r.cap ?? ''} onChange={e => editLd(r.key, { cap: numOrNull(e.target.value) })} /></span>
+                <span><input id={'tc-f-' + fid} style={bad[bk] ? { ...inp, borderColor: 'var(--bad)' } : inp} type="number" step="0.1" min="0" placeholder={'‹' + tr('timecost.ld_col_rate') + '›'} aria-label={tr('timecost.ld_col_rate') + ' ' + r.id} data-testid={'tc-ld-rate-' + r.id} value={r.rate ?? ''} onChange={e => editLd(r.key, { rate: numOrNull(e.target.value) })} /></span>
+                <span><input id={'tc-f-' + cid} style={bad[ck] ? { ...inp, borderColor: 'var(--bad)' } : inp} type="number" step="0.1" min="0" placeholder={'‹' + tr('timecost.ld_col_cap') + '›'} aria-label={tr('timecost.ld_col_cap') + ' ' + r.id} data-testid={'tc-ld-cap-' + r.id} value={r.cap ?? ''} onChange={e => editLd(r.key, { cap: numOrNull(e.target.value) })} /></span>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <input style={{ ...inp, width: 36 }} type="number" step="1" min="0" placeholder="0" aria-label={tr('timecost.ld_col_start') + ' ' + r.id} data-testid={'tc-ld-start-' + r.id} value={r.start || ''} onChange={e => editLd(r.key, { start: e.target.value })} />
-                  <span className="m" data-testid={'tc-ld-starts-' + r.id} style={r.ldDate ? null : { color: '#8A8264' }}>{r.ldDate ? isoDate(ldStartOn(r, cal)) + ' 17:00' : '—'}</span></span>
+                  <span className="m" data-testid={'tc-ld-starts-' + r.id} style={r.ldDate ? null : { color: 'var(--muted)' }}>{r.ldDate ? isoDate(ldStartOn(r, cal)) + ' 17:00' : '—'}</span></span>
                 <span>{cell('exhibit')}</span><span>{cell('clause')}</span><span>{cell('page')}</span>
                 <span><span className="cite" data-testid={'tc-ld-source-' + r.id} style={r.source === 'manual' ? { background: '#FBF1DC', borderColor: '#E3CD98', color: '#9A6C12' } : null}>{r.source === 'demo' ? tr('timecost.demo_value') : r.source === 'manual' ? tr('timecost.ld_manual') : '—'}</span></span>
               </div>
               {errRow(bk, tr('timecost.ld_col_rate') + (r.whole ? '' : ' ' + r.id))}
               {errRow(ck, tr('timecost.ld_col_cap') + (r.whole ? '' : ' ' + r.id))}
-              {isDraft && <div data-testid={'tc-ld-draft-' + r.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 14px 5px 64px', background: '#FFF6F1', borderBottom: '1px solid #EBB9AC' }}>
+              {isDraft && <div data-testid={'tc-ld-draft-' + r.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 14px 5px 64px', background: '#FFF6F1', borderBottom: '1px solid var(--bad-line)' }}>
                 <span className="res fail">{tr('timecost.ld_draft_missing', { parts: miss.map(f => tr('timecost.ld_col_' + f)).join(', ') })}</span>
-                <span className="mono" style={{ fontSize: 10, color: '#B4451F' }}>{tr('timecost.ld_draft_note')}</span></div>}
+                <span className="mono" style={{ fontSize: 10, color: 'var(--bad-ink)' }}>{tr('timecost.ld_draft_note')}</span></div>}
             </React.Fragment>);
         })}
         <div className="cap" data-testid="tc-ld-start-note" style={{ padding: '4px 14px 0' }}>{tr('timecost.ld_start_note')}</div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 14px 8px', borderTop: '1px solid #EAE0CC' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 14px 8px', borderTop: '1px solid var(--line)' }}>
           <input style={{ ...inp, width: 110 }} aria-label={tr('timecost.ld_add_id')} placeholder={tr('timecost.ld_add_id')} value={newLd} onChange={e => setNewLd(e.target.value)} data-testid="tc-ld-add-id" />
           <button className="btn sm" type="button" disabled={!newLd.trim() || ld.some(r => r.id === newLd.trim())} data-testid="tc-ld-add" onClick={() => { editLd(newLd.trim(), { rate: null }); setNewLd(''); }}>{tr('timecost.ld_add')}</button>
         </div>
@@ -255,7 +255,7 @@ export default function SetupMoney({ ctx, left = null }) {
         <div className="ph"><span className="lbl">{tr('timecost.ld_audit_title')}</span><span className="cap">{tr('timecost.ld_audit_cap')}</span></div>
         {ldAudit.length === 0 ? <div className="cap" style={{ padding: '8px 14px' }}>{tr('timecost.ld_audit_empty')}</div>
           : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, padding: '10px 14px 12px' }}>
-            {ldAudit.map((r, i) => <div key={i} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 3 }}><span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{fmtWhen(r.when)} · {r.role}</span><span style={{ fontSize: 11, lineHeight: 1.4 }}>{r.text}</span></div>)}
+            {ldAudit.map((r, i) => <div key={i} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 3 }}><span className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{fmtWhen(r.when)} · {r.role}</span><span style={{ fontSize: 11, lineHeight: 1.4 }}>{r.text}</span></div>)}
           </div>}
       </div>
 
@@ -266,11 +266,11 @@ export default function SetupMoney({ ctx, left = null }) {
 
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flex: 'none' }}>
         <div className="ph"><span className="lbl">{tr('timecost.c_money_inputs')}</span><span className="cap">{tr('timecost.set_in_project_setup_by_the_planner')}</span><div style={{ flexGrow: 1 }} />
-          {demoVals ? <span className="tag"><span className="dot" style={{ background: '#8A8264' }} />{tr('timecost.all_demo_values')}</span>
+          {demoVals ? <span className="tag"><span className="dot" style={{ background: 'var(--dim)' }} />{tr('timecost.all_demo_values')}</span>
             : cov && <span className={'tag ' + (cov.state === 'full' ? 'ok' : cov.state === 'partial' ? 'warn' : 'bad')} data-testid="tc-coverage"><span className="dot" />{tr('timecost.driving_path', { v0: cov.state === 'none' ? tr('timecost.no_cost') : cov.state, priced: cov.priced, of: cov.of })}</span>}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 420px) minmax(0, 1fr)' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', borderRight: '1px solid #EAE0CC' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', borderRight: '1px solid var(--line)' }}>
             <div className="tr h" style={{ gridTemplateColumns: ROW }}><span>{tr('timecost.input')}</span><span>{tr('timecost.value_k')}</span><span>{tr('timecost.tag')}</span></div>
             {MONEY.map(([f, label, ph]) => (
               <React.Fragment key={f}>
@@ -292,15 +292,15 @@ export default function SetupMoney({ ctx, left = null }) {
               <span className="cite">{demoVals ? tr('timecost.demo_value') : 'entered'}</span></div>
             {errRow('money.tdShare', tr('timecost.indirect_cost_split') + ' %')}
             {draft.money.tdShare != null && !bad['money.tdShare'] ? (
-              <div style={{ display: 'flex', height: 18, margin: '0 14px', borderRadius: 4, overflow: 'hidden', fontFamily: "'IBM Plex Mono', monospace", fontSize: 9.5 }}>
-                <div style={{ width: draft.money.tdShare * 100 + '%', background: '#14332C', color: '#F2EBDD', display: 'flex', alignItems: 'center', paddingLeft: 7, whiteSpace: 'nowrap' }}>{tr('timecost.time_dependent', { v0: Math.round(draft.money.tdShare * 100) })}</div>
-                <div style={{ flexGrow: 1, background: '#EFE6D4', color: '#5C6B60', display: 'flex', alignItems: 'center', paddingLeft: 7, border: '1px solid #E0D6C2', whiteSpace: 'nowrap' }}>{tr('timecost.fixed', { v0: 100 - Math.round(draft.money.tdShare * 100) })}</div>
+              <div style={{ display: 'flex', height: 18, margin: '0 14px', borderRadius: 4, overflow: 'hidden', fontFamily: "var(--font-mono)", fontSize: 9.5 }}>
+                <div style={{ width: draft.money.tdShare * 100 + '%', background: 'var(--ink)', color: 'var(--on-ink)', display: 'flex', alignItems: 'center', paddingLeft: 7, whiteSpace: 'nowrap' }}>{tr('timecost.time_dependent', { v0: Math.round(draft.money.tdShare * 100) })}</div>
+                <div style={{ flexGrow: 1, background: 'var(--card-2)', color: 'var(--muted)', display: 'flex', alignItems: 'center', paddingLeft: 7, border: '1px solid var(--line)', whiteSpace: 'nowrap' }}>{tr('timecost.fixed', { v0: 100 - Math.round(draft.money.tdShare * 100) })}</div>
               </div>) : <div className="cap mono" style={{ margin: '0 14px', fontSize: 10.5 }}>{tr('timecost.set_in_project_setup_2')}</div>}
-            <div style={{ padding: '5px 14px 8px', fontSize: 10.5, color: '#8A8264' }}>{tr('timecost.time_dependent_cost_scales_with_each')}</div>
+            <div style={{ padding: '5px 14px 8px', fontSize: 10.5, color: 'var(--muted)' }}>{tr('timecost.time_dependent_cost_scales_with_each')}</div>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 14px', borderBottom: '1px solid #E0D6C2' }}><span className="lbl">{tr('timecost.crash_limit')}</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 14px', borderBottom: '1px solid var(--line)' }}><span className="lbl">{tr('timecost.crash_limit')}</span>
               <input id="tc-f-crashLimitPct" type="number" min="0" max="100" style={{ ...inp, width: 54 }} value={pct} onChange={e => edit(d => { d.crashLimitPct = numOrNull(e.target.value) ?? 0; d.demo = false; return d; })} />
               <span className="cap">{tr('timecost.of_remaining_duration_remaining', { rev: base.rev })}</span></div>
             {errRow('crashLimitPct', tr('timecost.crash_limit'))}
@@ -311,7 +311,7 @@ export default function SetupMoney({ ctx, left = null }) {
                 return (
                   <div key={a.id} className="tr" style={{ gridTemplateColumns: SROW }}>
                     <span className="m">{a.id}</span><span>{a.name}</span><span className="n">{rem}d</span>
-                    <span className="n" style={max ? null : { color: '#8A8264' }}>{max ? max + 'd' : 'none'}</span>
+                    <span className="n" style={max ? null : { color: 'var(--muted)' }}>{max ? max + 'd' : 'none'}</span>
                     <span><input style={inp} type="number" min="0" step="0.1" aria-label={tr('timecost.normal_cost') + ' ' + a.id} value={nc ?? ''}
                       onChange={e => edit(d => { d.activities = d.activities || {}; d.activities[a.id] = { ...(d.activities[a.id] || {}), normal: numOrNull(e.target.value) }; d.demo = false; return d; })} /></span>
                     <span><input style={inp} type="number" step="0.1" placeholder={max ? tr('timecost.slope_2', { id: a.id }) : tr('timecost.not_crashable')} disabled={!max} value={s ?? ''}
@@ -321,7 +321,7 @@ export default function SetupMoney({ ctx, left = null }) {
             </div>
             {[...check.errors.map(m => [m, '#B3261E']), ...check.warnings.map(m => [m, '#8A6D1F'])].map(([m, col], i) => (
               <div key={i} data-testid="tc-crash-check" style={{ padding: '3px 14px', fontSize: 11, color: col }}>{m.msg}</div>))}
-            <div style={{ padding: '6px 14px 8px', fontSize: 10.5, color: '#8A8264' }}>{tr('timecost.only_remaining_activities_are', { v0: (draft.crashOptions || []).length ? tr('timecost.crash_options_from_the_template', { length: draft.crashOptions.length }) : '' })}</div>
+            <div style={{ padding: '6px 14px 8px', fontSize: 10.5, color: 'var(--muted)' }}>{tr('timecost.only_remaining_activities_are', { v0: (draft.crashOptions || []).length ? tr('timecost.crash_options_from_the_template', { length: draft.crashOptions.length }) : '' })}</div>
           </div>
         </div>
       </div>
@@ -352,15 +352,15 @@ export default function SetupMoney({ ctx, left = null }) {
                 <span><button type="button" className="btn ghost sm" style={{ padding: '0 4px' }} title={tr('timecost.co_remove')} aria-label={tr('timecost.co_remove') + ' ' + o.optionId} data-testid={row + '-remove'}
                   onClick={() => edit(d => { d.crashOptions.splice(i, 1); d.demo = false; return d; })}>×</button></span>
               </div>
-              {Object.keys(b).length > 0 && <div data-testid={row + '-error'} style={{ padding: '2px 14px 4px', fontSize: 11, color: '#B3261E', borderBottom: '1px solid #EAE0CC' }}>{Object.keys(b).map(k => tr('timecost.co_v_' + k, { id: o.optionId || (i + 1) })).join(' ')}</div>}
+              {Object.keys(b).length > 0 && <div data-testid={row + '-error'} style={{ padding: '2px 14px 4px', fontSize: 11, color: 'var(--bad-ink)', borderBottom: '1px solid var(--line)' }}>{Object.keys(b).map(k => tr('timecost.co_v_' + k, { id: o.optionId || (i + 1) })).join(' ')}</div>}
             </React.Fragment>);
         })}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 14px 8px', borderTop: '1px solid #EAE0CC' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 14px 8px', borderTop: '1px solid var(--line)' }}>
           <select style={{ ...inp, width: 240 }} aria-label={tr('timecost.co_pick')} value={newOptAct} onChange={e => setNewOptAct(e.target.value)} data-testid="tc-co-pick">
             <option value="">{tr('timecost.co_pick')}</option>{remaining.map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}</select>
           <button className="btn sm" type="button" disabled={!newOptAct} data-testid="tc-co-add" onClick={() => edit(d => { d.crashOptions = [...(d.crashOptions || []), newCrashOption(d, newOptAct)]; d.demo = false; return d; })}>{tr('timecost.co_add')}</button>
         </div>
-        <div style={{ padding: '0 14px 8px', fontSize: 10.5, color: '#8A8264' }}>{tr('timecost.co_note')}</div>
+        <div style={{ padding: '0 14px 8px', fontSize: 10.5, color: 'var(--muted)' }}>{tr('timecost.co_note')}</div>
       </div>
       </div>
 
@@ -381,7 +381,7 @@ export default function SetupMoney({ ctx, left = null }) {
         <div style={{ maxHeight: 150, overflow: 'auto' }}>
           {(draft.audit || []).map((r, i) => <div key={i} className="tr" style={{ gridTemplateColumns: '104px 104px minmax(0, 1fr)' }}><span className="m">{fmtWhen(r.when)}</span><span>{r.role === 'Contract engineer' ? tr('timecost.contract_eng') : r.role}</span><span title={r.text}>{r.text}</span></div>)}
         </div>
-        <div style={{ padding: '6px 14px 8px', fontSize: 11, color: '#8A8264' }}>{dirty ? tr('timecost.unsaved_changes_save_writes_one_audit', { role }) : tr('timecost.every_save_writes_one_audit_line_field')}</div>
+        <div style={{ padding: '6px 14px 8px', fontSize: 11, color: 'var(--muted)' }}>{dirty ? tr('timecost.unsaved_changes_save_writes_one_audit', { role }) : tr('timecost.every_save_writes_one_audit_line_field')}</div>
       </div>
       </div>
     </div>

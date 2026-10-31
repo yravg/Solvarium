@@ -1,7 +1,7 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 
-const mono = "'IBM Plex Mono',monospace";
+const mono = "var(--font-mono)";
 
 // Two looks over the same layout: the AIRL cream look, and a PlanLab-style
 // Time-Location look (white grid, violet activity blocks, red critical blocks,
@@ -20,7 +20,7 @@ export function exportTimelinePng(filename = 'timeline.png') {
   const w = +svg.getAttribute('width'), h = +svg.getAttribute('height');
   const clone = svg.cloneNode(true);
   clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  clone.style.fontFamily = "'IBM Plex Mono', 'Space Grotesk', sans-serif";
+  clone.style.fontFamily = "var(--font-sans)";
   const xml = new XMLSerializer().serializeToString(clone);
   const url = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }));
   const img = new Image();
@@ -57,8 +57,8 @@ export default function TimelineView({ v }) {
       {/* full drawing (also the PNG export source) */}
       <svg id="tl-svg" width={dims.totalW} height={dims.totalH} style={{ position: 'absolute', left: 0, top: 0, display: 'block', fontFamily: mono }}>
         <defs>
-          <marker id="tlArrG" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="#9A9078" /></marker>
-          <marker id="tlArrR" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="#D9482B" /></marker>
+          <marker id="tlArrG" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="var(--dim)" /></marker>
+          <marker id="tlArrR" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="var(--bad)" /></marker>
         </defs>
         <rect x="0" y="0" width={dims.totalW} height={dims.totalH} fill={T.bg} />
         {/* weekend bands + grid */}
@@ -83,7 +83,7 @@ export default function TimelineView({ v }) {
         <text x="8" y="32" fontSize="9" fill={T.headSub} style={{ letterSpacing: '.1em' }}>DATE</text>
         {ticks.map(t => (
           <g key={t.key}>
-            <line x1={dims.axisW - 6} y1={t.y} x2={dims.axisW} y2={t.y} stroke={t.major ? '#5C6B60' : '#B3A88C'} strokeWidth="1" />
+            <line x1={dims.axisW - 6} y1={t.y} x2={dims.axisW} y2={t.y} stroke={t.major ? 'var(--dim)' : 'var(--line-2)'} strokeWidth="1" />
             <text x="8" y={t.y + 9} fontSize="8.5" fill={t.major ? T.headText : T.headSub} fontWeight={t.major ? 600 : 400}>{t.day}</text>
             <text x={dims.axisW - 9} y={t.y + 9} fontSize="8.5" fill={t.major ? T.headText : T.headSub} textAnchor="end">{t.label}</text>
           </g>
@@ -125,7 +125,7 @@ export default function TimelineView({ v }) {
             <text x={hs.x + 4} y={32} fontSize="8" fill={T.headSub}>{tr('timelineview.cap', { cap: hs.cap })}</text>
             <rect x={hs.x} y={bodyTop} width={hs.w} height={dims.bodyH} fill={T.start} fillOpacity="0.03" stroke={T.line} />
             {hs.rects.map(r => <rect key={r.key} x={r.x} y={r.y} width={r.w} height={r.h} fill={r.f} fillOpacity={r.o} />)}
-            <line x1={hs.capX} y1={bodyTop} x2={hs.capX} y2={bodyBottom} stroke="#16261F" strokeWidth="1" strokeDasharray="3 3" opacity="0.45" />
+            <line x1={hs.capX} y1={bodyTop} x2={hs.capX} y2={bodyBottom} stroke="var(--ink)" strokeWidth="1" strokeDasharray="3 3" opacity="0.45" />
             <title>{tr('timelineview.cap_peak', { name: hs.name, cap: hs.cap, peak: hs.peak })}</title>
           </g>
         ))}

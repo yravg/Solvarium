@@ -8,7 +8,7 @@ import { tr } from '../../../i18n/index.js';
 // Same props and test ids as the time-scaled Graph in Network.jsx (tc-aon / tc-aoa, data-node / data-arrow), so selection, trace,
 // playback, windowing and SVG / PNG export work the same way.
 const RED = '#D9482B', CRIT_TXT = '#B63A20', INK = '#14332C', MUTED = '#8A8264', GREY = '#5C6B60';
-const MONO = "'IBM Plex Mono', monospace";
+const MONO = "var(--font-mono)";
 const trunc = (s, n) => (s && s.length > n ? s.slice(0, n - 1) + '…' : s || '');
 
 export function DiagramGraph({ dg, mode, play, trace, view, res, sel, pick, dd, day0 }) {
@@ -31,20 +31,20 @@ export function DiagramGraph({ dg, mode, play, trace, view, res, sel, pick, dd, 
         {dg.edges.filter(e => e.kind === 'dummy').map((e, i) => {
           const a = pos.get(e.from), b = pos.get(e.to); if (!a || !b || !seen(a.x, b.x, a.y, b.y)) return null; const l = line(a, b);
           return <g key={'d' + i} data-dummy-g="1"><line {...l} stroke={GREY} strokeWidth="1.4" strokeDasharray="6 5" markerEnd="url(#dg-ak)" data-dummy="1" />
-            {Math.hypot(l.x2 - l.x1, l.y2 - l.y1) >= 90 || e.label ? <text x={(l.x1 + l.x2) / 2} y={(l.y1 + l.y2) / 2 - 7} fontSize="11" textAnchor="middle" fill="#3E4B41" stroke="#FBF7EE" strokeWidth="3" paintOrder="stroke">{label(e)}</text> : null}</g>;
+            {Math.hypot(l.x2 - l.x1, l.y2 - l.y1) >= 90 || e.label ? <text x={(l.x1 + l.x2) / 2} y={(l.y1 + l.y2) / 2 - 7} fontSize="11" textAnchor="middle" fill="var(--text-2)" stroke="var(--panel)" strokeWidth="3" paintOrder="stroke">{label(e)}</text> : null}</g>;
         })}
         {dg.edges.filter(e => e.kind === 'arrow').map(e => {
           const a = pos.get(e.from), b = pos.get(e.to), s = sel === e.id; if (!a || !b) return null; if (!s && !seen(a.x, b.x, a.y, b.y)) return null;
-          const l = line(a, b), stroke = e.done ? '#B3A88C' : e.crit ? RED : GREY;
+          const l = line(a, b), stroke = e.done ? 'var(--line-2)' : e.crit ? RED : GREY;
           return (
             <g key={e.id} onClick={() => pick(e.id)} style={{ cursor: 'pointer' }} opacity={dim(e.id)} data-arrow={e.id}>
               <line {...l} stroke="transparent" strokeWidth="12" />
               <line {...l} stroke={stroke} strokeWidth={s ? 4 : e.crit ? 2 : 1.4} markerEnd={e.crit && !e.done ? 'url(#dg-ar)' : 'url(#dg-ak)'} />
-              <text x={(l.x1 + l.x2) / 2} y={(l.y1 + l.y2) / 2 - 7} fontSize="11" textAnchor="middle" fill={e.crit && !e.done ? CRIT_TXT : '#3E4B41'} fontWeight={s ? 700 : 400} stroke="#FBF7EE" strokeWidth="3" paintOrder="stroke">{label(e)}</text>
+              <text x={(l.x1 + l.x2) / 2} y={(l.y1 + l.y2) / 2 - 7} fontSize="11" textAnchor="middle" fill={e.crit && !e.done ? CRIT_TXT : 'var(--text-2)'} fontWeight={s ? 700 : 400} stroke="var(--panel)" strokeWidth="3" paintOrder="stroke">{label(e)}</text>
               <title>{e.id + ' ' + e.name}</title>
             </g>);
         })}
-        {dg.events.map(e => seen(e.x, e.x, e.y, e.y) ? <g key={e.n} data-event={e.n}><circle cx={e.x} cy={e.y} r={R} fill="#FFFDF6" stroke={e.dd ? RED : INK} strokeWidth="1.6" /><text x={e.x} y={e.y + 4} textAnchor="middle" fontSize="12" fontWeight="700" fill={INK}>{e.n}</text></g> : null)}
+        {dg.events.map(e => seen(e.x, e.x, e.y, e.y) ? <g key={e.n} data-event={e.n}><circle cx={e.x} cy={e.y} r={R} fill="var(--surface)" stroke={e.dd ? RED : INK} strokeWidth="1.6" /><text x={e.x} y={e.y + 4} textAnchor="middle" fontSize="12" fontWeight="700" fill={INK}>{e.n}</text></g> : null)}
       </svg>);
   }
 
@@ -53,9 +53,9 @@ export function DiagramGraph({ dg, mode, play, trace, view, res, sel, pick, dd, 
   return (
     <svg {...frame} data-testid="tc-aon" data-windowed={view ? 1 : 0} data-style="diagram">
       {markers}
-      <g data-testid="tc-date-axis">{dg.ticks.map(k => <g key={k.t}><line x1={k.x} y1={TOP - 4} x2={k.x} y2={dg.H - 10} stroke="#EFE6D4" /><text x={k.x + 3} y={TOP - 10} fontSize="10" fill={MUTED}>wd {k.t}</text></g>)}</g>
-      {ddX != null && ddX >= DG.X0 - 1 ? <g><line x1={ddX} y1={TOP - 4} x2={ddX} y2={dg.H - 10} stroke={RED} strokeDasharray="3 3" /><text x={ddX + 3} y={dg.H - 14} fontSize="9" fill="#B23A20">{tr('timecost.data_date')}</text></g> : null}
-      {playX != null ? <g data-testid="tc-play-line" data-t={play}><line x1={playX} y1={TOP - 4} x2={playX} y2={dg.H - 10} stroke={RED} strokeWidth="2" /><text x={playX + 3} y={TOP + 6} fontSize="9" fontWeight="600" fill="#B23A20">{idxDate(day0, play, { short: true, time: false })}</text></g> : null}
+      <g data-testid="tc-date-axis">{dg.ticks.map(k => <g key={k.t}><line x1={k.x} y1={TOP - 4} x2={k.x} y2={dg.H - 10} stroke="var(--card-2)" /><text x={k.x + 3} y={TOP - 10} fontSize="10" fill={MUTED}>wd {k.t}</text></g>)}</g>
+      {ddX != null && ddX >= DG.X0 - 1 ? <g><line x1={ddX} y1={TOP - 4} x2={ddX} y2={dg.H - 10} stroke={RED} strokeDasharray="3 3" /><text x={ddX + 3} y={dg.H - 14} fontSize="9" fill="var(--bad)">{tr('timecost.data_date')}</text></g> : null}
+      {playX != null ? <g data-testid="tc-play-line" data-t={play}><line x1={playX} y1={TOP - 4} x2={playX} y2={dg.H - 10} stroke={RED} strokeWidth="2" /><text x={playX + 3} y={TOP + 6} fontSize="9" fontWeight="600" fill="var(--bad)">{idxDate(day0, play, { short: true, time: false })}</text></g> : null}
       {dg.links.map((l, i) => {
         const a = card.get(l.from), b = card.get(l.to); if (!a || !b) return null;
         const ax = l.type[0] === 'S' ? a.x : a.x + W, bx = l.type[1] === 'S' ? b.x : b.x + W, ay = a.y + H / 2, by = b.y + H / 2;
@@ -66,17 +66,17 @@ export function DiagramGraph({ dg, mode, play, trace, view, res, sel, pick, dd, 
         const mx = fwd || Math.abs(by - ay) < 1 ? (ax + bx) / 2 : bx - 14, my = fwd || Math.abs(by - ay) < 1 ? (ay + by) / 2 : gy, tag = l.type !== 'FS' || l.lag ? l.type + (l.lag ? (l.lag > 0 ? '+' : '−') + Math.abs(l.lag) : '') : '';
         return <g key={i} opacity={Math.min(dim(l.from), dim(l.to))}>
           <path d={d} fill="none" strokeLinejoin="round" stroke={l.crit ? RED : MUTED} strokeWidth={l.crit ? 2 : 1.3} strokeDasharray={l.lag < 0 ? '4 3' : null} markerEnd={l.crit ? 'url(#dg-ar)' : 'url(#dg-ag)'} />
-          {tag ? <text x={mx} y={my - 4} fontSize="10" textAnchor="middle" fill={GREY} stroke="#FBF7EE" strokeWidth="3" paintOrder="stroke">{tag}</text> : null}</g>;
+          {tag ? <text x={mx} y={my - 4} fontSize="10" textAnchor="middle" fill={GREY} stroke="var(--panel)" strokeWidth="3" paintOrder="stroke">{tag}</text> : null}</g>;
       })}
       {dg.cards.map(c => {
         const s = sel === c.id; if (!s && !seen(c.x, c.x + c.w, c.y, c.y + c.h)) return null;
-        const stroke = c.done ? '#D8CDB8' : c.crit ? RED : '#B3A88C';
+        const stroke = c.done ? 'var(--line-2)' : c.crit ? RED : '#B3A88C';
         return (
           <g key={c.id} onClick={() => pick(c.id)} style={{ cursor: 'pointer' }} opacity={dim(c.id)} data-node={c.id}>
-            <rect x={c.x} y={c.y} width={c.w} height={c.h} rx="7" fill={c.done ? '#F6F0E2' : '#FFFDF6'} stroke={stroke} strokeWidth={s ? 3 : c.crit && !c.done ? 1.8 : 1} />
+            <rect x={c.x} y={c.y} width={c.w} height={c.h} rx="7" fill={c.done ? 'var(--card)' : 'var(--surface)'} stroke={stroke} strokeWidth={s ? 3 : c.crit && !c.done ? 1.8 : 1} />
             {play != null && !c.ms && !c.done ? <rect x={c.x} y={c.y} width={c.w * progressAt({ id: c.id, x0: c.t0, x1: c.t1 }, res, play)} height={c.h} rx="7" fill={c.crit ? RED : INK} opacity=".12" data-fill={c.id} pointerEvents="none" /> : null}
             <text x={c.x + 8} y={c.y + 16} fontSize="10" fill={GREY}>{c.id} · {c.dur} wd · TF {c.tf}</text>
-            <text x={c.x + 8} y={c.y + 34} fontSize="12" fontWeight="600" fill="#16261F" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>{trunc(c.name, 17)}</text>
+            <text x={c.x + 8} y={c.y + 34} fontSize="12" fontWeight="600" fill="var(--ink)" style={{ fontFamily: "var(--font-sans)" }}>{trunc(c.name, 17)}</text>
             <title>{c.id + ' ' + c.name}</title>
           </g>);
       })}
@@ -89,7 +89,7 @@ export function NodeCard({ ctx, a, res, drv, day0, resName, succs, onClose }) {
   const preds = (a.preds || []).map(p => p.id + ' ' + (p.type || 'FS') + (p.lag ? (p.lag > 0 ? '+' : '−') + Math.abs(p.lag) : '')).join(', ');
   const row = (k, v, mono) => <React.Fragment key={k}><span style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: '.1em', textTransform: 'uppercase', color: MUTED, alignSelf: 'baseline' }}>{k}</span><span className={mono ? 'mono' : undefined} style={{ minWidth: 0 }}>{v || '—'}</span></React.Fragment>;
   return (
-    <div data-testid="tc-net-sel" style={{ position: 'absolute', right: 14, top: 60, width: 290, boxSizing: 'border-box', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, background: '#FFFDF6', border: '1px solid #E0D6C2', borderRadius: 10, boxShadow: '0 10px 30px -18px rgba(20,40,32,.55)', zIndex: 2 }}>
+    <div data-testid="tc-net-sel" style={{ position: 'absolute', right: 14, top: 60, width: 290, boxSizing: 'border-box', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 10, boxShadow: '0 10px 30px -18px rgba(20,40,32,.55)', zIndex: 2 }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
         <b className="mono" style={{ fontSize: 11, color: MUTED }} data-testid="tc-net-card-id">{a.id}</b><b style={{ fontSize: 14, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.name}</b><div style={{ flexGrow: 1 }} />
         {a.status === 'Complete' ? <span className="tag">{tr('timecost.nd_complete')}</span> : crit ? <span className="tag" style={{ background: '#FBE3DA', borderColor: RED, color: CRIT_TXT }}>{tr('timecost.critical')}</span> : null}

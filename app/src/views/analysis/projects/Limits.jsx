@@ -81,7 +81,7 @@ export default function Limits({ ctx }) {
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 520px', gap: 10, padding: '10px 14px 12px', minHeight: '100%', boxSizing: 'border-box' }} data-testid="limits">
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
         {ro.length ? (
-          <div role="status" data-testid="readonly-banner" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', border: '1px solid #E8C98A', borderLeft: '3px solid #C98A1B', borderRadius: 8, background: '#FBF3E2', color: '#4A3A1E' }}>
+          <div role="status" data-testid="readonly-banner" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', border: '1px solid var(--line)', borderLeft: '3px solid #C98A1B', borderRadius: 8, background: 'var(--card)', color: '#4A3A1E' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flexGrow: 1 }}>
               <b style={{ fontSize: 13 }}>{tr('projects.readonly_banner', { limit: m.limit, n: ro.length })}</b>
               <span style={{ fontSize: 11 }}>{tr('projects.readonly_banner_sub')}</span>
@@ -90,22 +90,22 @@ export default function Limits({ ctx }) {
           </div>
         ) : null}
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-          <div className="ph"><span className="lbl">{tr('projects.active_projects')}</span><span className="cap"><b style={{ color: m.free ? 'var(--ok-ink)' : '#B4451F' }}>{tr('projects.of_used', { used: m.used, limit: m.unlimited ? '∞' : m.limit })}</b>{' '}{tr(m.unlimited ? 'billing.pro_plan_unlimited' : 'projects.free_plan')}</span><div style={{ flexGrow: 1 }} />
-            <div style={{ display: 'flex', gap: 3 }}>{Array.from({ length: m.unlimited ? m.used : m.limit }, (_, i) => <span key={i} style={{ width: 44, height: 8, borderRadius: 2, background: i < m.used ? '#14332C' : '#E0D6C2' }} />)}</div>
+          <div className="ph"><span className="lbl">{tr('projects.active_projects')}</span><span className="cap"><b style={{ color: m.free ? 'var(--ok-ink)' : 'var(--bad-ink)' }}>{tr('projects.of_used', { used: m.used, limit: m.unlimited ? '∞' : m.limit })}</b>{' '}{tr(m.unlimited ? 'billing.pro_plan_unlimited' : 'projects.free_plan')}</span><div style={{ flexGrow: 1 }} />
+            <div style={{ display: 'flex', gap: 3 }}>{Array.from({ length: m.unlimited ? m.used : m.limit }, (_, i) => <span key={i} style={{ width: 44, height: 8, borderRadius: 2, background: i < m.used ? 'var(--ink)' : 'var(--track)' }} />)}</div>
             {m.unlimited ? <Tag kind="ok">{tr('billing.unlimited_slots')}</Tag> : m.free ? <Tag kind="ok">{tr('projects.free_slot', { free: m.free, v1: m.free === 1 ? '' : 's' })}</Tag> : <Tag kind="bad">{tr('projects.no_free_slot')}</Tag>}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, padding: '10px 14px 12px' }}>
             {m.slots.map((s, i) => (
-              <div key={s.name + i} className="card" data-testid={'slot-' + i} data-readonly={s.readOnly ? 'y' : 'n'} style={{ padding: '10px 12px', background: s.readOnly ? '#F3EEE3' : '#FBF7EE', borderColor: s.open ? '#14332C' : undefined, display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div key={s.name + i} className="card" data-testid={'slot-' + i} data-readonly={s.readOnly ? 'y' : 'n'} style={{ padding: '10px 12px', background: s.readOnly ? 'var(--card)' : 'var(--panel)', borderColor: s.open ? 'var(--ink)' : undefined, display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="lbl">{tr('projects.slot', { v0: i + 1 })}</span><div style={{ flexGrow: 1 }} />{s.readOnly ? <Tag kind="warn">{tr('projects.read_only')}</Tag> : <Tag kind="ok">{tr('projects.active')}</Tag>}</div>
                 <div style={{ fontSize: 15, fontWeight: 700 }}>{s.name}</div>
                 <div style={{ display: 'grid', gridTemplateColumns: '96px 1fr', rowGap: 2, fontSize: 11 }}>
                   <span className="lbl">{tr('projects.identity')}</span><span className="mono" style={{ fontSize: 10.5 }}>{s.identity}</span>
                   <span className="lbl">{tr('projects.current')}</span><span className="mono" style={{ fontSize: 10.5 }}>{s.current}</span>
-                  <span className="lbl">{tr('projects.inside')}</span><span>{s.inside}{s.noSlot ? <> · <span style={{ color: '#2F6B4F' }}>{tr('projects.no_extra_slot')}</span></> : null}</span>
+                  <span className="lbl">{tr('projects.inside')}</span><span>{s.inside}{s.noSlot ? <> · <span style={{ color: 'var(--ok-ink)' }}>{tr('projects.no_extra_slot')}</span></> : null}</span>
                   <span className="lbl">{tr('projects.size')}</span><span>{s.size}</span>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, paddingTop: 4, borderTop: '1px solid #EAE0CC' }}><span className="cap">{s.note}</span><div style={{ flexGrow: 1 }} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, paddingTop: 4, borderTop: '1px solid var(--line)' }}><span className="cap">{s.note}</span><div style={{ flexGrow: 1 }} />
                   {s.readOnly ? ['import_revision', 'edit_schedule'].map(k => <button key={k} className="btn ghost sm" type="button" disabled aria-disabled="true" title={tr('projects.readonly_why')} data-testid={'ro-' + k} style={{ opacity: 0.45, cursor: 'not-allowed' }}>{tr('projects.' + k)}</button>) : null}
                   <button className="btn sm" type="button" onClick={archive(s)}>{tr('projects.archive')}</button></div>
               </div>
@@ -144,7 +144,7 @@ export default function Limits({ ctx }) {
             <div className="kpi" style={{ minWidth: 130, height: 58 }}><span className="lbl">{tr('projects.used')}</span><span className="v">{m.archivesUsed}<small>{tr('projects.of', { archivesPer: m.archivesPer })}</small></span><span className="d">{tr('projects.week_of', { weekOf: m.weekOf })}</span></div>
             <div className="kpi" style={{ flexGrow: 1, height: 58 }}><span className="lbl">{tr('projects.next_reset')}</span><span className="v" style={{ fontSize: 17 }}>{m.resetsAt}</span><span className="d">{tr('projects.calendar_week_resets_monday_00_00')}</span></div>
           </div>
-          {m.pending ? <div data-testid="pending-slot" role="status" style={{ margin: '0 14px 10px', padding: '6px 10px', border: '1px solid #E8C98A', borderLeft: '3px solid #C98A1B', borderRadius: 6, background: '#FBF3E2', fontSize: 11, color: '#4A3A1E' }}><b>{tr('projects.pending_slot', { n: m.pending })}</b>{' · '}{tr('projects.pending_slot_note', { when: m.resetsAt })}</div> : null}
+          {m.pending ? <div data-testid="pending-slot" role="status" style={{ margin: '0 14px 10px', padding: '6px 10px', border: '1px solid var(--line)', borderLeft: '3px solid #C98A1B', borderRadius: 6, background: 'var(--card)', fontSize: 11, color: '#4A3A1E' }}><b>{tr('projects.pending_slot', { n: m.pending })}</b>{' · '}{tr('projects.pending_slot_note', { when: m.resetsAt })}</div> : null}
         </div>
 
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
@@ -168,7 +168,7 @@ export default function Limits({ ctx }) {
           {m.audit.length ? m.audit.map((r, i) => (
             <div key={i} className="tr" style={{ gridTemplateColumns: '74px 70px minmax(0, 1fr) 56px' }} title={r[2]}><span className="m">{r[0]}</span><span>{r[1]}</span><span>{r[2]}</span><span><span className={'res ' + (r[3] === 'allow' ? 'pass' : 'fail')}>{r[3]}</span></span></div>
           )) : <div className="cap" style={{ padding: '8px 14px' }}>{tr('projects.no_decisions_yet')}</div>}
-          <div style={{ margin: '8px 14px 10px', padding: '6px 10px', border: '1px solid #E0D6C2', borderRadius: 6, background: '#F6F0E2', fontSize: 11, color: '#3E4B41' }}>{tr('projects.checked_on_the_server_at_import_and_un')}</div>
+          <div style={{ margin: '8px 14px 10px', padding: '6px 10px', border: '1px solid var(--line)', borderRadius: 6, background: 'var(--card)', fontSize: 11, color: 'var(--text-2)' }}>{tr('projects.checked_on_the_server_at_import_and_un')}</div>
         </div>
       </div>
     </div>
@@ -193,9 +193,9 @@ export function Refusal({ m, left, real, ctx, initial = {} }) {
     <div className="panel" data-testid="refusal" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       <div className="ph"><span className="lbl">{m.refused.title}</span><span className="cap">{m.refused.sub}</span><div style={{ flexGrow: 1 }} />{done ? <Tag kind="ok">{tr('projects.refusal_imported')}</Tag> : <Tag kind="bad">{tr('projects.refused', { when: m.refused.when })}</Tag>}</div>
       {done ? (
-        <div data-testid="refusal-done" style={{ margin: '12px 14px', padding: '12px 14px', border: '1px solid #B9D8C4', borderLeft: '3px solid #2F6B4F', borderRadius: 8, background: '#EEF6F0', fontSize: 13 }}>{tr('projects.refusal_retried_demo', { name: done })}</div>
+        <div data-testid="refusal-done" style={{ margin: '12px 14px', padding: '12px 14px', border: '1px solid #B9D8C4', borderLeft: '3px solid var(--ok)', borderRadius: 8, background: '#EEF6F0', fontSize: 13 }}>{tr('projects.refusal_retried_demo', { name: done })}</div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, margin: '12px 14px', padding: '12px 14px', border: '1px solid #EBB9AC', borderLeft: '3px solid #D9482B', borderRadius: 8, background: '#FBEFE9' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, margin: '12px 14px', padding: '12px 14px', border: '1px solid var(--bad-line)', borderLeft: '3px solid var(--bad)', borderRadius: 8, background: '#FBEFE9' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <b style={{ fontSize: 13.5, color: '#5C3A2E' }}>{m.refused.message}</b>
             <span style={{ fontSize: 11, color: '#8A6A5C' }}>{m.refused.detail}</span>
@@ -222,4 +222,4 @@ export function Refusal({ m, left, real, ctx, initial = {} }) {
 }
 const demoVariant = (ctx) => ctx.planDemo || (typeof location !== 'undefined' && /[?&]plan=downgraded\b/.test(location.search) ? 'downgraded' : null);
 const modelOf = (ctx) => (!ctx.isDemo && ctx.store ? realModel(ctx.store) : demoVariant(ctx) === 'downgraded' ? DOWNGRADED : DEMO);
-Limits.caption = (ctx) => <span className="mono" style={{ fontSize: 10.5, color: '#5C6B60' }}>{modelOf(ctx).caption}</span>;
+Limits.caption = (ctx) => <span className="mono" style={{ fontSize: 10.5, color: 'var(--muted)' }}>{modelOf(ctx).caption}</span>;

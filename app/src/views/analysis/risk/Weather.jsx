@@ -86,10 +86,10 @@ function ImportDialog({ ctx, W, ops, onClose }) {
       <span className="lbl">{tr('risk.wx_import_hindcast')}</span>
       <span className="cap">{tr('risk.wx_import_help')}</span>
       <input type="file" accept=".csv,text/csv" aria-label={tr('risk.wx_hindcast_file')} onChange={read} />
-      {p && p.error ? <div style={{ color: '#B23A20' }} data-testid="wx-import-refused">{tr('risk.wx_refused', { error: p.error })}</div> : null}
+      {p && p.error ? <div style={{ color: 'var(--bad-ink)' }} data-testid="wx-import-refused">{tr('risk.wx_refused', { error: p.error })}</div> : null}
       {p && !p.error ? <div className="mono" style={{ fontSize: 10.5 }} data-testid="wx-import-preview">
         {tr('risk.wx_preview', { rows: p.rows.length.toLocaleString('en-GB'), days: Math.round(p.spanDays), step: p.stepH })}
-        {p.warnings.map(w => <div key={w} style={{ color: '#9A6E12' }}>{warnText(w, p.gaps.length)}</div>)}
+        {p.warnings.map(w => <div key={w} style={{ color: 'var(--warn-ink)' }}>{warnText(w, p.gaps.length)}</div>)}
       </div> : null}
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
         <button type="button" className="btn cream sm" onClick={onClose}>{tr('risk.cancel')}</button>
@@ -134,7 +134,7 @@ function SourceCard({ ctx, W, h }) {
       <button type="button" className="btn cream sm" onClick={save} data-testid="wx-src-save">{tr('risk.save')}</button>
       {src.synthetic ? <span className="tag warn sm" data-testid="wx-synthetic-tag"><span className="dot" />{tr('risk.wx_synthetic_tag')}</span> : null}
       {!src.complete ? <span className="tag warn sm" data-testid="wx-source-incomplete"><span className="dot" />{tr('risk.wx_source_incomplete', { missing: src.missing.map(f => tr('risk.wx_src_' + f)).join(', ') })}</span> : <span className="tag ok sm"><span className="dot" />{tr('risk.wx_source_complete')}</span>}
-      {err ? <span style={{ color: '#B23A20', fontSize: 10.5 }} data-testid="wx-src-error">{tr('risk.wx_src_err_' + err)}</span> : null}
+      {err ? <span style={{ color: 'var(--bad-ink)', fontSize: 10.5 }} data-testid="wx-src-error">{tr('risk.wx_src_err_' + err)}</span> : null}
     </div>
   );
 }
@@ -147,7 +147,7 @@ function McUse({ W }) {
     <div className="panel" style={{ padding: '8px 14px', fontSize: 11, display: 'flex', flexDirection: 'column', gap: 4 }} data-testid="wx-mc-use">
       <span className="lbl">{tr('risk.wx_mc_title')}</span>
       <span data-testid="wx-mc-count">{n ? tr('risk.wx_mc_ops', { n, ids: Object.keys(per.perAct).join(', ') }) : tr('risk.wx_mc_none')}</span>
-      {per.skipped.length ? <span style={{ color: '#9A6E12' }} data-testid="wx-mc-skipped">{tr('risk.wx_mc_skipped', { list: per.skipped.map(x => x.id + ' (' + tr('risk.wx_mc_reason_' + x.reason.replace('-', '_')) + ')').join(', ') })}</span> : null}
+      {per.skipped.length ? <span style={{ color: 'var(--warn-ink)' }} data-testid="wx-mc-skipped">{tr('risk.wx_mc_skipped', { list: per.skipped.map(x => x.id + ' (' + tr('risk.wx_mc_reason_' + x.reason.replace('-', '_')) + ')').join(', ') })}</span> : null}
       <span className="cap">{tr('risk.wx_mc_rule')}</span>
     </div>
   );
@@ -181,7 +181,7 @@ function Limits({ ctx, W, ops, h, series }) {
             <b className="mono" data-testid="wx-working-limit">{+l.hs > 0 && +l.alpha > 0 ? (l.hs * l.alpha).toFixed(2) + ' m' : '—'}</b>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12, minmax(0, 1fr))', gap: 1 }} data-testid="wx-strip">{MONTHS.map((mo, k) => <span key={mo} className="mono" title={`${mo} ${m ? pctS(m[k]) : ''}`} style={{ fontSize: 8.5, textAlign: 'center', lineHeight: '16px', borderRadius: 2, background: wCol(m ? m[k] : null) }}>{m && m[k] != null ? Math.round(m[k] * 100) : '·'}</span>)}</div>
           </div>
-          {err[o.act.id] ? <div className="cap" style={{ padding: '2px 14px', color: '#B23A20' }} data-testid="wx-limit-error">{tr(LIMIT_ERR[err[o.act.id]] || 'risk.wx_err_other', { error: err[o.act.id] })}</div> : null}
+          {err[o.act.id] ? <div className="cap" style={{ padding: '2px 14px', color: 'var(--bad-ink)' }} data-testid="wx-limit-error">{tr(LIMIT_ERR[err[o.act.id]] || 'risk.wx_err_other', { error: err[o.act.id] })}</div> : null}
         </React.Fragment>;
       })}
     </div>
@@ -219,7 +219,7 @@ function Delays({ ctx, W, ops, h }) {
           <span className="mono" style={basis === 'p50' ? { fontWeight: 700 } : null}>{r.down ? r.down.p50 + ' d' : '—'}</span>
           <span className="mono" style={basis === 'p90' ? { fontWeight: 700 } : null}>{r.down ? r.down.p90 + ' d' : '—'}</span>
           <input className="cell mono" style={{ width: 56 }} aria-label={`${r.o.act.id} ${tr('risk.wx_allowance_d')}`} defaultValue={r.allowanceD} onBlur={e => setAllowance(r.o.act.id, e.target.value)} />
-          {!x ? <span className="cap">{tr('risk.wx_no_downtime')}</span> : x.within ? <b className="mono" style={{ color: '#1F7A4D' }} data-testid="wx-within">{tr('risk.wx_within_allowance')}</b> : <b className="mono" style={{ color: '#B23A20' }} data-testid="wx-delay-days">{x.delay} d</b>}
+          {!x ? <span className="cap">{tr('risk.wx_no_downtime')}</span> : x.within ? <b className="mono" style={{ color: '#1F7A4D' }} data-testid="wx-within">{tr('risk.wx_within_allowance')}</b> : <b className="mono" style={{ color: 'var(--bad-ink)' }} data-testid="wx-delay-days">{x.delay} d</b>}
           <button type="button" className="btn cream sm" data-testid="wx-propose" disabled={!x || x.within || !ctx.proposeEdits}
             title={!x || x.within ? tr('risk.wx_nothing_to_propose') : !ctx.proposeEdits ? tr('risk.wx_propose_unavailable') : x.summary}
             onClick={() => { if (!ctx.proposeEdits(delayProposal(x))) ctx.toast(tr('risk.wx_propose_unavailable')); }}>{tr('risk.wx_propose_delay')}</button>

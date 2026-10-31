@@ -173,15 +173,15 @@ export default function F46Window({ api, props }) {
         {res.ok && tab === 'pane' ? (
           <Sec title={t('ws.eva.pane')} testid="f46-pane">
             <svg className="c8-svg" viewBox={`0 0 ${W} ${Hh}`} style={{ width: '100%', maxWidth: 1000, height: 'auto' }} role="img" aria-label={t('ws.eva.pane')} data-testid="f46-svg">
-              {[0, 0.25, 0.5, 0.75, 1].map(f => <g key={f}><line x1={L} x2={W - 8} y1={sy(yMax / 1.05 * f)} y2={sy(yMax / 1.05 * f)} stroke="#E0D6C2" /><text x={L - 4} y={sy(yMax / 1.05 * f) + 3} textAnchor="end">{nf(yMax / 1.05 * f, 0)}</text></g>)}
+              {[0, 0.25, 0.5, 0.75, 1].map(f => <g key={f}><line x1={L} x2={W - 8} y1={sy(yMax / 1.05 * f)} y2={sy(yMax / 1.05 * f)} stroke="var(--track)" /><text x={L - 4} y={sy(yMax / 1.05 * f) + 3} textAnchor="end">{nf(yMax / 1.05 * f, 0)}</text></g>)}
               <polyline points={pvLine} fill="none" stroke="#2F9E6B" strokeWidth="2" data-testid="f46-bcws-line" />
-              {series.length ? <polyline points={line('bcwp')} fill="none" stroke="#D9482B" strokeWidth="2" data-testid="f46-bcwp-line" /> : null}
+              {series.length ? <polyline points={line('bcwp')} fill="none" stroke="var(--bad)" strokeWidth="2" data-testid="f46-bcwp-line" /> : null}
               {series.some(s => s.acwp != null && s.acwp > 0) ? <polyline points={line('acwp')} fill="none" stroke="#3E7CB1" strokeWidth="2" data-testid="f46-acwp-line" /> : null}
-              {series.map((s, i) => <g key={i}><circle cx={sx(s.dd)} cy={sy(s.bcwp)} r="3" fill="#D9482B" />{s.acwp > 0 ? <circle cx={sx(s.dd)} cy={sy(s.acwp)} r="3" fill="#3E7CB1" /> : null}</g>)}
-              <line x1={sx(dd)} x2={sx(dd)} y1={8} y2={Hh - B} stroke="#14332C" strokeDasharray="4 3" data-testid="f46-dd-line" /><text x={sx(dd) + 4} y={16}>{dmy(isoOf(dd, startDate))}</text>
+              {series.map((s, i) => <g key={i}><circle cx={sx(s.dd)} cy={sy(s.bcwp)} r="3" fill="var(--bad)" />{s.acwp > 0 ? <circle cx={sx(s.dd)} cy={sy(s.acwp)} r="3" fill="#3E7CB1" /> : null}</g>)}
+              <line x1={sx(dd)} x2={sx(dd)} y1={8} y2={Hh - B} stroke="var(--ink)" strokeDasharray="4 3" data-testid="f46-dd-line" /><text x={sx(dd) + 4} y={16}>{dmy(isoOf(dd, startDate))}</text>
               <text x={L} y={Hh - 8}>{dmy(startDate)}</text><text x={W - 8} y={Hh - 8} textAnchor="end">{dmy(isoOf(tMax, startDate))}</text>
             </svg>
-            <div className="c8-legend"><span><i style={{ background: '#3E7CB1' }} />ACWP</span><span><i style={{ background: '#D9482B' }} />BCWP</span><span><i style={{ background: '#2F9E6B' }} />BCWS</span><span><i style={{ background: '#14332C' }} />{t('ws.eva.data_date')}</span></div>
+            <div className="c8-legend"><span><i style={{ background: '#3E7CB1' }} />ACWP</span><span><i style={{ background: 'var(--bad)' }} />BCWP</span><span><i style={{ background: '#2F9E6B' }} />BCWS</span><span><i style={{ background: 'var(--ink)' }} />{t('ws.eva.data_date')}</span></div>
           </Sec>
         ) : null}
         {!res.ok && tab === 'pane' ? <div className="c4-note" data-testid="f46-pane-none">{t('ws.eva.pane_none')}</div> : null}

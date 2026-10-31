@@ -20,7 +20,7 @@ export function ImportReview({ review, onApply, onCancel }) {
       <button type="button" className="btn ink sm" data-testid="risk-import-apply" disabled={!review.rows.length} onClick={onApply}>{tr('risk.import_apply', { n: review.rows.length })}</button></div>
     <div style={{ maxHeight: 220, overflow: 'auto' }}>
       <div className="th" style={G}><span className="lbl">{tr('risk.row')}</span><span className="lbl">ID</span><span className="lbl">{tr('risk.activity')}</span><span className="lbl">O</span><span className="lbl">ML</span><span className="lbl">P</span><span className="lbl">{tr('risk.dist')}</span></div>
-      {review.rows.map(r => <div key={'r' + r.row} style={{ ...G, borderBottom: '1px solid #EFE6D4' }}><span className="mono">{r.row}</span><span className="mono">{r.id}</span><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span><span className="mono">{r.o}</span><span className="mono">{r.ml}</span><span className="mono">{r.p}</span><span className="mono">{DISTS[r.dist] || r.dist}</span></div>)}
+      {review.rows.map(r => <div key={'r' + r.row} style={{ ...G, borderBottom: '1px solid var(--line)' }}><span className="mono">{r.row}</span><span className="mono">{r.id}</span><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span><span className="mono">{r.o}</span><span className="mono">{r.ml}</span><span className="mono">{r.p}</span><span className="mono">{DISTS[r.dist] || r.dist}</span></div>)}
       {review.skipped.map(r => <div key={'s' + r.row} data-testid="risk-import-skip" style={{ ...G, gridTemplateColumns: '44px 70px minmax(0, 1fr)', borderBottom: '1px solid #EFE6D4', background: '#FBF1E6' }}><span className="mono">{r.row}</span><span className="mono">{r.id}</span><span style={{ color: '#B4451F' }}>{r.reason === 'range' ? r.detail : tr(SKIP_KEY[r.reason] || 'risk.skip_numbers')}</span></div>)}
     </div>
   </div>;
@@ -55,13 +55,13 @@ function Grid({ ctx, draft, setDraft, errors }) {
           const r = draft[a.id], e = errors[a.id];
           return <div key={a.id} style={{ borderBottom: '1px solid #EFE6D4', background: ctx.an.risk && ctx.an.risk.focus === a.id ? '#F3EAD8' : undefined }}>
             <div style={{ ...G, height: 26, fontSize: 11 }}>
-              <span className="mono">{a.id}</span><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.name}</span><span className="mono" style={{ color: '#8A8264' }}>{mlOf(a)}</span>
+              <span className="mono">{a.id}</span><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.name}</span><span className="mono" style={{ color: 'var(--muted)' }}>{mlOf(a)}</span>
               {['o', 'ml', 'p'].map(k => <input key={k} aria-label={`${a.id} ${k.toUpperCase()}`} className={'cell mono' + (e && ((k === 'o' && /O \(/.test(e)) || (k === 'ml' && /ML \(/.test(e)) || /numbers/.test(e)) ? ' err' : '')} value={r && r[k] != null && isFinite(r[k]) ? r[k] : ''} placeholder={r ? '' : '—'} onChange={ev => set(a.id, k, ev.target.value)} />)}
               <select className="cell" aria-label={`${a.id} distribution`} value={(r && r.dist) || 'tri'} disabled={!r} onChange={ev => set(a.id, 'dist', ev.target.value)} style={{ height: 20, fontSize: 11 }}>{Object.entries(DISTS).map(([d, l]) => <option key={d} value={d}>{l}</option>)}</select>
               <input className="cell" aria-label={`${a.id} basis`} value={(r && r.basis) || ''} disabled={!r} onChange={ev => set(a.id, 'basis', ev.target.value)} />
               {r ? <button type="button" className="btn cream ghost sm" style={{ height: 20, padding: '0 4px' }} title={tr('risk.leave_deterministic')} onClick={() => clear(a.id)}>×</button> : <span className="tag sm" style={{ height: 16, padding: '0 4px' }} title={tr('risk.unmodelled_deterministic')}>{tr('risk.det')}</span>}
             </div>
-            {e ? <div className="mono" style={{ padding: '0 14px 4px 90px', fontSize: 10, color: '#B23A20' }}>{e}</div> : null}
+            {e ? <div className="mono" style={{ padding: '0 14px 4px 90px', fontSize: 10, color: 'var(--bad-ink)' }}>{e}</div> : null}
           </div>;
         }) : <div className="cap" style={{ padding: 14 }}>{ctx.isDemo ? tr('risk.demo_view_the_riverside_inputs_are') : tr('risk.open_a_schedule_to_enter_o_ml_p')}</div>}
       </div>
@@ -117,10 +117,10 @@ function Fragnet({ b, ids, onChange }) {
   const setStep = (k, patch) => onChange({ steps: steps.map((s, j) => (j === k ? { ...s, ...patch } : s)) });
   const G = { display: 'grid', gridTemplateColumns: '34px minmax(0, 1fr) 40px 40px 40px 26px', gap: 6, alignItems: 'center' };
   return (
-    <div style={{ gridColumn: '1 / -1', margin: '2px 0 4px 34px', borderLeft: '2px solid #EAE0CC', paddingLeft: 8 }} data-testid="risk-fragnet">
+    <div style={{ gridColumn: '1 / -1', margin: '2px 0 4px 34px', borderLeft: '2px solid var(--line)', paddingLeft: 8 }} data-testid="risk-fragnet">
       <div className="cap" style={{ fontSize: 10 }}>{tr('risk.fragnet_chain', { v0: [b.after || '?', b.name, ...steps.map(s => s.name || '…'), b.rejoin || tr('risk.successors_of', { id: b.after || '?' })].join(' → ') })}</div>
       {steps.map((s, k) => <div key={k} style={G}>
-        <span className="mono" style={{ color: '#8A8264' }}>+{k + 1}</span>
+        <span className="mono" style={{ color: 'var(--muted)' }}>+{k + 1}</span>
         <input className="cell" aria-label={`${b.id} step ${k + 1} name`} value={s.name || ''} onChange={e => setStep(k, { name: e.target.value })} />
         {['o', 'ml', 'p'].map(x => <input key={x} className={'cell mono' + (checkOmlp(b.id, s) ? ' err' : '')} aria-label={`${b.id} step ${k + 1} ${x}`} value={s[x] ?? ''} onChange={e => setStep(k, { [x]: +e.target.value })} />)}
         <button type="button" className="btn cream ghost sm" style={{ height: 20, padding: '0 4px' }} onClick={() => onChange({ steps: steps.filter((_, j) => j !== k) })}>×</button>
@@ -152,7 +152,7 @@ function CritCoverage({ ctx, draft }) {
       <span className="lbl">{tr('risk.crit_coverage')}</span>
       <span className={'tag sm ' + (cr === cv.crit.length ? 'ok' : 'warn')}><span className="dot" />{tr('risk.crit_coverage_count', { r: cr, n: cv.crit.length })}</span>
       <div style={{ display: 'flex', gap: 1, flexGrow: 1, minWidth: 0 }} role="img" aria-label={tr('risk.crit_coverage_count', { r: cr, n: cv.crit.length })}>
-        {cv.crit.map(x => <span key={x.id} title={x.id + ' · ' + (x.ranged ? tr('risk.crit_ranged') : tr('risk.det'))} style={{ flex: 1, height: 10, minWidth: 2, borderRadius: 1, background: x.ranged ? '#2F6B55' : '#C08A1E' }} />)}
+        {cv.crit.map(x => <span key={x.id} title={x.id + ' · ' + (x.ranged ? tr('risk.crit_ranged') : tr('risk.det'))} style={{ flex: 1, height: 10, minWidth: 2, borderRadius: 1, background: x.ranged ? '#2F6B55' : 'var(--warn)' }} />)}
       </div>
     </div>
   );
@@ -168,13 +168,13 @@ function CorrMatrix({ groups }) {
   const cell = v => (v > 0 ? `rgba(47,107,85,${0.12 + 0.5 * v})` : v < 0 ? `rgba(217,72,43,${0.12 - 0.5 * v})` : undefined);
   return (
     <div style={{ padding: '4px 14px 6px 14px', fontSize: 10.5 }} data-testid="risk-corr-matrix">
-      <div data-testid={m.ok ? 'risk-corr-consistent' : 'risk-corr-inconsistent'} className="mono" style={{ padding: '4px 8px', borderRadius: 4, marginBottom: 4, background: m.ok ? '#E6F1EA' : '#FBE9E3', color: m.ok ? '#2F6B55' : '#B23A20' }}>
+      <div data-testid={m.ok ? 'risk-corr-consistent' : 'risk-corr-inconsistent'} className="mono" style={{ padding: '4px 8px', borderRadius: 4, marginBottom: 4, background: m.ok ? '#E6F1EA' : 'var(--bad-soft)', color: m.ok ? '#2F6B55' : 'var(--bad-ink)' }}>
         {m.ok ? tr('risk.corr_matrix_ok', { n: m.ids.length }) : matrixProblem(groups)}
       </div>
       <div style={{ overflow: 'auto' }}>
         <table className="mono" style={{ borderCollapse: 'collapse', fontSize: 10 }}>
-          <thead><tr><th />{ids.map(id => <th key={id} style={{ padding: '1px 4px', color: '#8A8264', fontWeight: 600 }}>{id}</th>)}</tr></thead>
-          <tbody>{ids.map((a, i) => <tr key={a}><th style={{ padding: '1px 4px', color: '#8A8264', fontWeight: 600, textAlign: 'left' }}>{a}</th>
+          <thead><tr><th />{ids.map(id => <th key={id} style={{ padding: '1px 4px', color: 'var(--muted)', fontWeight: 600 }}>{id}</th>)}</tr></thead>
+          <tbody>{ids.map((a, i) => <tr key={a}><th style={{ padding: '1px 4px', color: 'var(--muted)', fontWeight: 600, textAlign: 'left' }}>{a}</th>
             {ids.map((b, j) => {
               const v = m.rho[i][j], to = sug && i !== j && Math.abs(sug[i][j] - v) >= 0.005 ? sug[i][j] : null;
               return <td key={b} title={clash.has(a + '|' + b) ? tr('risk.corr_matrix_clash') : ''} style={{ padding: '1px 4px', textAlign: 'right', border: '1px solid #EFE6D4', background: clash.has(a + '|' + b) ? '#F7C9BC' : i === j ? '#EFE6D4' : cell(v), color: i === j ? '#8A8264' : undefined }}>
@@ -220,12 +220,12 @@ function CorrResults({ ctx, st, res }) {
     compare = <div data-testid="risk-corr-compare" style={{ flex: '1 1 200px' }}>
       <div className="lbl" style={{ marginBottom: 2 }}>{tr('risk.corr_compare_title')}</div>
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={tr('risk.corr_compare_title')}>
-        <line x1={pad} y1={H - pad} x2={W - 6} y2={H - pad} stroke="#D8CDB8" /><line x1={pad} y1={6} x2={pad} y2={H - pad} stroke="#D8CDB8" />
-        <line x1={pad} x2={W - 6} y1={Y(0.8)} y2={Y(0.8)} stroke="#D8CDB8" strokeDasharray="3 3" /><text x={pad + 2} y={Y(0.8) - 2} fontSize="8" fill="#8A8264">P80</text>
-        <polyline points={line(cdf[1])} fill="none" stroke="#8A8264" strokeWidth="1.5" strokeDasharray="4 2" />
-        <polyline points={line(cdf[0])} fill="none" stroke="#14332C" strokeWidth="1.5" />
+        <line x1={pad} y1={H - pad} x2={W - 6} y2={H - pad} stroke="var(--line-2)" /><line x1={pad} y1={6} x2={pad} y2={H - pad} stroke="var(--line-2)" />
+        <line x1={pad} x2={W - 6} y1={Y(0.8)} y2={Y(0.8)} stroke="var(--line-2)" strokeDasharray="3 3" /><text x={pad + 2} y={Y(0.8) - 2} fontSize="8" fill="var(--dim)">P80</text>
+        <polyline points={line(cdf[1])} fill="none" stroke="var(--dim)" strokeWidth="1.5" strokeDasharray="4 2" />
+        <polyline points={line(cdf[0])} fill="none" stroke="var(--ink)" strokeWidth="1.5" />
       </svg>
-      <div className="mono" style={{ fontSize: 10 }}><span style={{ color: '#14332C' }}>━ {tr('risk.corr_with')} {fmtFinish(ctx.startDate, p80[0], 'd')}</span>{' · '}<span style={{ color: '#8A8264' }}>┅ {tr('risk.corr_without')} {fmtFinish(ctx.startDate, p80[1], 'd')}</span></div>
+      <div className="mono" style={{ fontSize: 10 }}><span style={{ color: 'var(--text)' }}>━ {tr('risk.corr_with')} {fmtFinish(ctx.startDate, p80[0], 'd')}</span>{' · '}<span style={{ color: 'var(--muted)' }}>┅ {tr('risk.corr_without')} {fmtFinish(ctx.startDate, p80[1], 'd')}</span></div>
     </div>;
   }
   return (
@@ -236,10 +236,10 @@ function CorrResults({ ctx, st, res }) {
           {pairs.length > 1 ? <select aria-label={tr('risk.corr_scatter_pair')} value={Math.min(k, pairs.length - 1)} onChange={e => setK(+e.target.value)} style={{ height: 20, fontSize: 10.5 }}>{pairs.map((q, i) => <option key={i} value={i}>{q.g.id}: {q.a} × {q.b}</option>)}</select> : <span className="mono">{p.g.id}: {p.a} × {p.b}</span>}
         </div>
         <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`${p.a} × ${p.b}`}>
-          <line x1={pad} y1={H - pad} x2={W - 6} y2={H - pad} stroke="#D8CDB8" /><line x1={pad} y1={6} x2={pad} y2={H - pad} stroke="#D8CDB8" />
+          <line x1={pad} y1={H - pad} x2={W - 6} y2={H - pad} stroke="var(--line-2)" /><line x1={pad} y1={6} x2={pad} y2={H - pad} stroke="var(--line-2)" />
           {dots}
-          <text x={W - 6} y={H - 4} fontSize="8" textAnchor="end" fill="#8A8264">{p.a} (wd)</text>
-          <text x={2} y={10} fontSize="8" fill="#8A8264">{p.b}</text>
+          <text x={W - 6} y={H - 4} fontSize="8" textAnchor="end" fill="var(--dim)">{p.a} (wd)</text>
+          <text x={2} y={10} fontSize="8" fill="var(--dim)">{p.b}</text>
         </svg>
         <div className="mono" style={{ fontSize: 10 }} data-testid="risk-corr-measured">{tr('risk.corr_measured', { m: measured.toFixed(2), s: (+p.g.rho).toFixed(2) })}{' '}
           <span className={'tag sm ' + (Math.abs(measured - p.g.rho) <= 0.1 ? 'ok' : 'warn')}>{Math.abs(measured - p.g.rho) <= 0.1 ? tr('risk.corr_within') : tr('risk.corr_off')}</span></div>
@@ -284,7 +284,7 @@ function Groups({ ctx, st }) {
       <div style={{ padding: '6px 14px 8px 14px', fontSize: 11 }} data-testid="risk-corr-effect">{effect ? <>{tr('risk.p80_with_correlation')}{' '}<b className="mono">{fmtFinish(ctx.startDate, effect.with, 'd')}</b>{' '}{tr('risk.without')}{' '}<b className="mono">{fmtFinish(ctx.startDate, effect.without, 'd')}</b>{' '}{tr('risk.same_seed', { seed: res.seed })}</> : <span className="cap">{tr('risk.run_with_at_least_one_group_to_see_p80')}</span>}</div>
       <CorrResults ctx={ctx} st={st} res={res} />
 
-      <div className="hd" style={{ borderTop: '1px solid #EAE0CC' }}><span className="lbl">{tr('risk.conditional_branches')}</span><span className="cap">{tr('risk.fragnet_inserted_after_an_activity_when')}</span><div style={{ flexGrow: 1 }} /><button type="button" className="btn cream sm" onClick={() => set({ branches: [...st.branches, { id: 'B' + (st.branches.length + 1), name: 'Rework loop', prob: 0.2, after: '', o: 2, ml: 4, p: 8 }] })}>{tr('risk.branch')}</button></div>
+      <div className="hd" style={{ borderTop: '1px solid var(--line)' }}><span className="lbl">{tr('risk.conditional_branches')}</span><span className="cap">{tr('risk.fragnet_inserted_after_an_activity_when')}</span><div style={{ flexGrow: 1 }} /><button type="button" className="btn cream sm" onClick={() => set({ branches: [...st.branches, { id: 'B' + (st.branches.length + 1), name: 'Rework loop', prob: 0.2, after: '', o: 2, ml: 4, p: 8 }] })}>{tr('risk.branch')}</button></div>
       {st.branches.length ? <div className="th" style={{ display: 'grid', gridTemplateColumns: '34px minmax(0, 1fr) 60px 50px 40px 40px 40px 26px', gap: 6 }}><span className="lbl">ID</span><span className="lbl">{tr('risk.name')}</span><span className="lbl">{tr('risk.after')}</span><span className="lbl">{tr('risk.prob')}</span><span className="lbl">O</span><span className="lbl">ML</span><span className="lbl">P</span><span /></div> : null}
       {st.branches.map((b, i) => <div key={i} style={{ display: 'grid', gridTemplateColumns: '34px minmax(0, 1fr) 60px 50px 40px 40px 40px 26px', gap: 6, alignItems: 'center', padding: '3px 14px', fontSize: 11 }}>
         <span className="mono">{b.id}</span><input className="cell" aria-label={`${b.id} name`} value={b.name} onChange={e => updB(i, { name: e.target.value })} />
@@ -294,7 +294,7 @@ function Groups({ ctx, st }) {
         <button type="button" className="btn cream ghost sm" style={{ height: 20, padding: '0 4px' }} onClick={() => set({ branches: st.branches.filter((_, k) => k !== i) })}>×</button>
         {b.after && !ids.has(b.after) ? <span className="tag warn sm" data-testid="risk-branch-missing" style={{ gridColumn: '2 / 6', justifySelf: 'start' }}>{tr('risk.missing_left_out', { v0: b.after })}</span> : null}
         <Fragnet b={b} ids={ids} onChange={patch => updB(i, patch)} /></div>)}
-      {branchProblem(ctx.project, st.branches) ? <div className="mono" data-testid="risk-branch-problem" style={{ padding: '4px 14px', fontSize: 10.5, color: '#B23A20' }}>{branchProblem(ctx.project, st.branches)}</div> : null}
+      {branchProblem(ctx.project, st.branches) ? <div className="mono" data-testid="risk-branch-problem" style={{ padding: '4px 14px', fontSize: 10.5, color: 'var(--bad-ink)' }}>{branchProblem(ctx.project, st.branches)}</div> : null}
       {res && res.branches && res.branches.length ? <div className="cap" style={{ padding: '4px 14px 8px 14px' }}>{tr('risk.last_run', { v0: res.branches.map(b => tr('risk.fired_in', { id: b.id, v1: pctS(b.fired / res.iterations) })).join(' · ') })}</div> : null}
       {!st.branches.length ? <div className="cap" style={{ padding: '6px 14px 10px 14px' }}>{tr('risk.no_branches_a_branch_at_probability_0')}</div> : null}
     </div>
@@ -362,7 +362,7 @@ export default function Inputs({ ctx }) {
           <Templates ctx={ctx} draft={draft} setDraft={setDraft} />
           <div className="panel" style={{ overflow: 'hidden' }} data-testid="risk-unmodelled-list">
             <div className="hd"><span className="lbl">{tr('risk.unmodelled')}</span><span className="cap">{tr('risk.stay_deterministic_in_every_iteration')}</span></div>
-            <div className="mono" style={{ padding: '6px 14px 10px 14px', fontSize: 10.5, lineHeight: 1.6, color: '#3E4B41', maxHeight: 120, overflow: 'auto' }}>{unmodelled.length ? unmodelled.map(a => `${a.id} ${a.name}`).join(' · ') : tr('risk.every_live_activity_carries_o_ml_p')}</div>
+            <div className="mono" style={{ padding: '6px 14px 10px 14px', fontSize: 10.5, lineHeight: 1.6, color: 'var(--text-2)', maxHeight: 120, overflow: 'auto' }}>{unmodelled.length ? unmodelled.map(a => `${a.id} ${a.name}`).join(' · ') : tr('risk.every_live_activity_carries_o_ml_p')}</div>
           </div>
           <Groups ctx={ctx} st={st} />
         </div>

@@ -71,7 +71,7 @@ function Review({ api, t }) {
       <div style={{ display: 'grid', gap: 8, alignContent: 'start' }}>
         <Table testid="f126-items" cols={[['id', 'ID'], ['report', t('ws.xlgfield.report')], ['day', t('ws.xlgfield.day')], ['field', t('ws.xlgfield.field')], ['impact', t('ws.xlgfield.impact')]]}
           rows={list} sel={list.findIndex(f => f.id === sel)} onRow={(r) => { setSel(r.id); setChoice(r.b ? 'B' : 'A'); setErr(''); }} empty={t('ws.xlgfield.review_empty')} />
-        {item ? <div data-testid="f126-item" style={{ display: 'grid', gap: 6, border: '1px solid #CFC6B2', borderRadius: 6, padding: 8 }}>
+        {item ? <div data-testid="f126-item" style={{ display: 'grid', gap: 6, border: '1px solid var(--line-2)', borderRadius: 6, padding: 8 }}>
           <b style={{ fontSize: 12 }}>{item.id} · {item.report} · {item.field}</b>
           <Table testid="f126-cmp" cols={[['k', ''], ['value', t('ws.xlgfield.value')], ['source', t('ws.xlgfield.source')]]}
             rows={[{ k: 'A', ...item.a }, ...(item.b ? [{ k: 'B', ...item.b }] : [])]} empty="" />

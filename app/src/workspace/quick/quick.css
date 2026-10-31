@@ -28,7 +28,7 @@
 
 .wq-goto { width: min(560px, calc(100vw - 32px)); max-height: 76vh; }
 .wq-goto-top { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 4px; }
-.wq-goto > input { margin: 4px 14px 8px; padding: 9px 12px; border: 1px solid var(--line-2); border-radius: 9px; background: #FFFDF6; font: 600 14px var(--font-mono); color: var(--text); outline: none; }
+.wq-goto > input { margin: 4px 14px 8px; padding: 9px 12px; border: 1px solid var(--line-2); border-radius: 9px; background: var(--surface); font: 600 14px var(--font-mono); color: var(--text); outline: none; }
 .wq-goto > input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .wq-goto-list { padding: 0 8px 6px; max-height: 220px; overflow-y: auto; }
 .wq-goto-prev { display: flex; flex-direction: column; gap: 3px; margin: 4px 14px 10px; padding: 10px 12px; border-radius: 10px; background: var(--card-2); font-size: 12px; color: var(--text); }
@@ -36,7 +36,7 @@
 
 .wq-sov { width: min(1000px, calc(100vw - 32px)); max-height: 78vh; }
 .wq-sov-top { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--card); }
-.wq-sov-top input { flex: 1; min-width: 120px; padding: 7px 10px; border: 1px solid var(--line-2); border-radius: 8px; background: #FFFDF6; font: 500 13px var(--font-sans); outline: none; }
+.wq-sov-top input { flex: 1; min-width: 120px; padding: 7px 10px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); font: 500 13px var(--font-sans); outline: none; }
 .wq-sov-top .n { font: 600 11px var(--font-mono); color: var(--muted); }
 .wq-sov-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; overflow-y: auto; }
 .wq-sov-cols section { padding: 12px 16px; border-right: 1px solid var(--line); min-width: 0; }
@@ -49,9 +49,9 @@
 
 /* find bar */
 .wq-find { position: fixed; top: 132px; right: 24px; z-index: 110; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; max-width: calc(100vw - 48px); padding: 7px 9px; background: var(--panel); border: 1px solid var(--ink-line); border-radius: 12px; box-shadow: var(--shadow-pop); font: 12px var(--font-sans); color: var(--text); }
-.wq-find input { min-width: 150px; padding: 5px 8px; border: 1px solid var(--line-2); border-radius: 7px; background: #FFFDF6; font: 500 12.5px var(--font-sans); outline: none; }
+.wq-find input { min-width: 150px; padding: 5px 8px; border: 1px solid var(--line-2); border-radius: 7px; background: var(--surface); font: 500 12.5px var(--font-sans); outline: none; }
 .wq-find input:focus { border-color: var(--accent); }
-.wq-find select { padding: 4px 6px; border: 1px solid var(--line-2); border-radius: 7px; background: #FFFDF6; font: 12px var(--font-sans); }
+.wq-find select { padding: 4px 6px; border: 1px solid var(--line-2); border-radius: 7px; background: var(--surface); font: 12px var(--font-sans); }
 .wq-find .cnt { font: 600 11px var(--font-mono); color: var(--muted); min-width: 48px; text-align: center; }
 .wq-find .ib { border: 1px solid transparent; background: transparent; border-radius: 6px; padding: 3px 7px; cursor: pointer; color: var(--text); font: 600 12px var(--font-sans); }
 .wq-find .ib:hover:not(:disabled) { background: var(--card-2); }
@@ -207,7 +207,7 @@ html.ws-locked .ws-title { cursor: default; }
 
 /* drag and drop (U07) */
 [data-ws-drop="ok"] { outline: 2px solid var(--accent); outline-offset: -2px; background-color: var(--accent-soft); }
-[data-ws-drop="no"] { outline: 2px dashed #B4451F; outline-offset: -2px; cursor: not-allowed; }
+[data-ws-drop="no"] { outline: 2px dashed var(--bad); outline-offset: -2px; cursor: not-allowed; }
 .wq-insline { position: fixed; z-index: 112; height: 3px; background: var(--accent); border-radius: 2px; pointer-events: none; box-shadow: 0 0 0 2px rgba(217,72,43,.25); }
 .wq-dndtip { position: fixed; z-index: 140; max-width: 300px; padding: 6px 10px; border-radius: 9px; background: var(--ink); color: var(--on-ink-2); font: 600 11.5px var(--font-sans); box-shadow: 0 8px 22px -8px rgba(10,24,20,.7); pointer-events: none; }
 .wq-dndtip.no { background: #8E2F13; }

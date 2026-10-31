@@ -145,7 +145,7 @@ export default function F44Window({ api }) {
         <div className="c4-grid">
           <Sec title={t('ws.lev.rcfloat')} testid="f44-rc">
             <table className="c4-tbl"><thead><tr><th>ID</th><th>{t('ws.lev.c_start')}</th><th className="n">{t('ws.lev.c_tf')}</th><th className="n">{t('ws.lev.c_rc')}</th></tr></thead>
-              <tbody>{r.rows.map(x => <tr key={x.id} data-testid={'f44-rc-' + x.id} style={rcpSet.has(x.id) ? { background: '#FCF1EC' } : null}><td><b>{x.id}</b> <span className="c4-muted">{x.name}</span></td>
+              <tbody>{r.rows.map(x => <tr key={x.id} data-testid={'f44-rc-' + x.id} style={rcpSet.has(x.id) ? { background: 'var(--bad-soft)' } : null}><td><b>{x.id}</b> <span className="c4-muted">{x.name}</span></td>
                 <td className="c4-mono">{r.mode === 'spider-rsc' ? fmtMs(x.S) : app.fmtDate ? app.fmtDate(x.S) : x.S}</td><td className="n">{x.cpmTf ?? '—'}</td><td className={'n ' + (x.rcCritical ? 'c4-bad' : '')}><b>{x.rcTf ?? '—'}</b></td></tr>)}</tbody></table>
           </Sec>
           <Sec title={t('ws.lev.assign')} testid="f44-assign">

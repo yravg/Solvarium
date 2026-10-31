@@ -4,7 +4,7 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 
-const mono = "'IBM Plex Mono',monospace";
+const mono = "var(--font-mono)";
 const INK = '#16261F', MUTED = '#8A8264', SOFT = '#5C6B60', LINE = '#E0D6C2';
 const WD = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const money = (v, cur = '') => { const s = v < 0 ? '-' : ''; v = Math.abs(v); return s + cur + (v >= 1e6 ? (v / 1e6).toFixed(2) + 'm' : v >= 1e4 ? Math.round(v / 1e3) + 'k' : String(Math.round(v * 100) / 100)); };
@@ -14,7 +14,7 @@ const Sec = ({ n, title, children, testid }) => (
     <span style={{ fontFamily: mono, fontSize: 11, color: MUTED, paddingTop: 1 }}>{n}</span>
     <div style={{ minWidth: 0 }}>
       <div style={{ fontFamily: mono, fontSize: 10, letterSpacing: '.11em', fontWeight: 600, color: SOFT, marginBottom: 3 }}>{title}</div>
-      <div style={{ fontSize: 12, lineHeight: 1.45, color: '#3E4B41' }}>{children}</div>
+      <div style={{ fontSize: 12, lineHeight: 1.45, color: 'var(--text-2)' }}>{children}</div>
     </div>
   </section>
 );
@@ -120,7 +120,7 @@ export default function WhyPanel({ model: m, fmt, currency = '', onField, onJump
                   : tr('ws.f53.cal_day', { date: fmt(m.field === 'finish' ? lastDay : m.S), weekday: dayName(m.field === 'finish' ? lastDay : m.S) })}
               </div>
               <div style={{ display: 'flex', gap: 2, marginTop: 4 }} aria-label={tr('ws.f53.cal_week', { days: rc.workingDays })}>
-                {WD.map((w, i) => <span key={w} style={{ width: 22, textAlign: 'center', fontFamily: mono, fontSize: 9.5, padding: '1px 0', borderRadius: 3, background: rc.week[i] ? '#E6EFE7' : '#EFE6D4', color: rc.week[i] ? '#2F6B4F' : MUTED }}>{tr('ws.f53.wd_' + w)}</span>)}
+                {WD.map((w, i) => <span key={w} style={{ width: 22, textAlign: 'center', fontFamily: mono, fontSize: 9.5, padding: '1px 0', borderRadius: 3, background: rc.week[i] ? '#E6EFE7' : 'var(--card-2)', color: rc.week[i] ? 'var(--ok-ink)' : MUTED }}>{tr('ws.f53.wd_' + w)}</span>)}
               </div>
             </Sec>
 
@@ -132,17 +132,17 @@ export default function WhyPanel({ model: m, fmt, currency = '', onField, onJump
                     {' '}{c.blockers.map(b => tr('ws.f53.res_holds', { id: b.id, res: c.resource, u: b.units, cap: c.cap })).join(' · ')}.
                     {' '}{tr('ws.f53.res_needs', { id: m.id, res: c.resource, units: c.units, date: fmt(c.freeFrom) })}
                   </div>
-                  <div data-testid="why-strip" style={{ display: 'flex', alignItems: 'flex-end', gap: 1, height: 34, marginTop: 5, background: '#FFFDF7', border: '1px solid ' + LINE, borderRadius: 5, padding: '2px 3px' }}>
+                  <div data-testid="why-strip" style={{ display: 'flex', alignItems: 'flex-end', gap: 1, height: 34, marginTop: 5, background: 'var(--surface)', border: '1px solid ' + LINE, borderRadius: 5, padding: '2px 3px' }}>
                     {c.histogram.map(h => {
                       const px = 28 / Math.max(1, c.cap);
                       return (
                         <span key={h.day} data-day={h.day} title={fmt(h.day) + ' · ' + h.used + '/' + c.cap + (h.mine ? ' + ' + h.mine : '')} style={{ flex: 1, minWidth: 6, display: 'flex', flexDirection: 'column-reverse', height: 28, background: h.work ? 'transparent' : 'repeating-linear-gradient(45deg,#EFE6D4,#EFE6D4 3px,transparent 3px,transparent 6px)', position: 'relative' }}>
-                          <i style={{ height: Math.min(28, h.used * px), background: '#C88A2D', display: 'block' }} />
+                          <i style={{ height: Math.min(28, h.used * px), background: 'var(--warn)', display: 'block' }} />
                           {h.mine ? <i style={{ height: Math.min(28, h.mine * px), background: '#3E7CB1', display: 'block' }} /> : null}
                         </span>);
                     })}
                   </div>
-                  <div style={{ fontSize: 10.5, color: MUTED, marginTop: 2 }}>■ <span style={{ color: '#C88A2D' }}>{c.blockers.map(b => b.id).join(', ')}</span> · ■ <span style={{ color: '#3E7CB1' }}>{m.id}</span> · {tr('ws.f53.strip_cap', { res: c.resource, cap: c.cap })}</div>
+                  <div style={{ fontSize: 10.5, color: MUTED, marginTop: 2 }}>■ <span style={{ color: 'var(--warn-ink)' }}>{c.blockers.map(b => b.id).join(', ')}</span> · ■ <span style={{ color: '#3E7CB1' }}>{m.id}</span> · {tr('ws.f53.strip_cap', { res: c.resource, cap: c.cap })}</div>
                 </>
               ) : c && c.limit ? (
                 <div data-testid="why-res-line">{lim}{c.period && c.period.from != null ? ' · ' + day(c.period.from) + ' → ' + day(c.period.to) : ''}</div>
@@ -151,7 +151,7 @@ export default function WhyPanel({ model: m, fmt, currency = '', onField, onJump
               ) : m.levelled ? tr('ws.f53.res_none') : tr('ws.f53.res_cpm')}
             </Sec>
 
-            <div data-testid="why-formula" style={{ margin: '4px 0 6px', padding: '7px 10px', background: '#F6F0E2', borderRadius: 6, fontFamily: mono, fontSize: 11.5 }}>
+            <div data-testid="why-formula" style={{ margin: '4px 0 6px', padding: '7px 10px', background: 'var(--card)', borderRadius: 6, fontFamily: mono, fontSize: 11.5 }}>
               {m.field === 'finish'
                 ? tr('ws.f53.formula_finish', { start: fmt(m.S), dur: m.dur, finish: fmt(lastDay) })
                 : m.resource ? tr('ws.f53.formula_res', { a: fmt(m.formula.precedence), b: fmt(m.formula.resource), c: fmt(m.S) })

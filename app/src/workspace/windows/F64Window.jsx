@@ -72,20 +72,20 @@ export default function F64Window({ api, props }) {
       <Sec title={t('ws.fin.chart')} sub={t('ws.fin.chart_sub', { cur: symbol })} testid="f64-chart-sec">
         {!rows.length ? <div className="c6-note" data-testid="f64-empty">{t('ws.fin.no_data')}</div> : (<>
           <svg className="c6-chart" viewBox={'0 0 ' + W + ' ' + H} data-testid="f64-chart" role="img" aria-label={t('ws.fin.chart')}>
-            {tk.list.map(v => <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#E0D6C2" /><text x={L - 5} y={y(v) + 3} textAnchor="end">{kfmt(v)}</text></g>)}
-            {fills.map((d, i) => <path key={i} d={d} fill="#C5412A" opacity=".28" data-testid="f64-red-fill" />)}
-            <path d={fl} fill="none" stroke="#14332C" strokeWidth="2" /><path d={el} fill="none" stroke="#D9482B" strokeWidth="2" />
-            {rows.map((r, i) => <g key={r.key}><circle cx={x(i)} cy={y(r.fundCum)} r="3" fill="#14332C" /><circle cx={x(i)} cy={y(r.expCum)} r="3" fill="#fff" stroke="#D9482B" strokeWidth="1.6" /><text x={x(i)} y={H - 10} textAnchor="middle">{r.label}</text></g>)}
+            {tk.list.map(v => <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="var(--track)" /><text x={L - 5} y={y(v) + 3} textAnchor="end">{kfmt(v)}</text></g>)}
+            {fills.map((d, i) => <path key={i} d={d} fill="var(--bad)" opacity=".28" data-testid="f64-red-fill" />)}
+            <path d={fl} fill="none" stroke="var(--ink)" strokeWidth="2" /><path d={el} fill="none" stroke="var(--bad)" strokeWidth="2" />
+            {rows.map((r, i) => <g key={r.key}><circle cx={x(i)} cy={y(r.fundCum)} r="3" fill="var(--ink)" /><circle cx={x(i)} cy={y(r.expCum)} r="3" fill="#fff" stroke="var(--bad)" strokeWidth="1.6" /><text x={x(i)} y={H - 10} textAnchor="middle">{r.label}</text></g>)}
             {first ? <text x={x(rows.indexOf(first)) + 8} y={y(first.expCum) - 8} className="red">{first.label}: {t('ws.fin.expense')} {money0(first.expCum)} &gt; {t('ws.fin.funding_l')} {money0(first.fundCum)}</text> : null}
             {worst && worst !== first ? <text x={x(rows.indexOf(worst)) - 8} y={y(worst.expCum) - 10} textAnchor="end" className="red">{worst.label}: {t('ws.fin.expense')} {money0(worst.expCum)} &gt; {t('ws.fin.funding_l')} {money0(worst.fundCum)}</text> : null}
           </svg>
-          <div className="c6-legend"><span><i style={{ background: '#14332C' }} />{t('ws.fin.funding_cum')}</span><span><i style={{ background: '#D9482B' }} />{t('ws.fin.expense_cum')}</span><span><i style={{ background: '#C5412A', opacity: .35 }} />{t('ws.fin.above')}</span></div>
+          <div className="c6-legend"><span><i style={{ background: 'var(--ink)' }} />{t('ws.fin.funding_cum')}</span><span><i style={{ background: 'var(--bad)' }} />{t('ws.fin.expense_cum')}</span><span><i style={{ background: 'var(--bad)', opacity: .35 }} />{t('ws.fin.above')}</span></div>
           <svg className="c6-chart" viewBox={'0 0 ' + W2 + ' ' + H2} data-testid="f64-cash-chart" role="img" aria-label={t('ws.fin.cash_flow')} style={{ marginTop: 6 }}>
-            <line x1={L} x2={W2 - R} y1={y2(0)} y2={y2(0)} stroke="#B3A88C" />
-            {rows.map((r, i) => <g key={r.key}><rect x={L + bw * i + bw * .2} width={bw * .6} y={r.flowPeriod >= 0 ? y2(r.flowPeriod) : y2(0)} height={Math.abs(y2(r.flowPeriod) - y2(0))} fill={r.flowPeriod >= 0 ? '#2F6B4F' : '#C5412A'} /><text x={L + bw * i + bw / 2} y={r.flowPeriod >= 0 ? y2(r.flowPeriod) - 3 : y2(r.flowPeriod) + 10} textAnchor="middle" className={r.flowPeriod < 0 ? 'red' : ''}>{r.flowPeriod > 0 ? '+' : ''}{Math.round(r.flowPeriod)}</text></g>)}
-            <path d={rows.map((r, i) => (i ? 'L' : 'M') + (L + bw * i + bw / 2) + ',' + y2(r.flowCum)).join(' ')} fill="none" stroke="#14332C" strokeDasharray="5 3" strokeWidth="1.6" />
+            <line x1={L} x2={W2 - R} y1={y2(0)} y2={y2(0)} stroke="var(--line-2)" />
+            {rows.map((r, i) => <g key={r.key}><rect x={L + bw * i + bw * .2} width={bw * .6} y={r.flowPeriod >= 0 ? y2(r.flowPeriod) : y2(0)} height={Math.abs(y2(r.flowPeriod) - y2(0))} fill={r.flowPeriod >= 0 ? 'var(--ok)' : 'var(--bad)'} /><text x={L + bw * i + bw / 2} y={r.flowPeriod >= 0 ? y2(r.flowPeriod) - 3 : y2(r.flowPeriod) + 10} textAnchor="middle" className={r.flowPeriod < 0 ? 'red' : ''}>{r.flowPeriod > 0 ? '+' : ''}{Math.round(r.flowPeriod)}</text></g>)}
+            <path d={rows.map((r, i) => (i ? 'L' : 'M') + (L + bw * i + bw / 2) + ',' + y2(r.flowCum)).join(' ')} fill="none" stroke="var(--ink)" strokeDasharray="5 3" strokeWidth="1.6" />
           </svg>
-          <div className="c6-legend"><span><i style={{ background: '#C5412A' }} />{t('ws.fin.cash_period')}</span><span><i style={{ background: '#14332C' }} />{t('ws.fin.cash_cum')}</span></div>
+          <div className="c6-legend"><span><i style={{ background: 'var(--bad)' }} />{t('ws.fin.cash_period')}</span><span><i style={{ background: 'var(--ink)' }} />{t('ws.fin.cash_cum')}</span></div>
           <table className="c6-tbl" style={{ marginTop: 8 }} data-testid="f64-table"><thead><tr><th>{t('ws.fin.week_ending')}</th><th className="n">{t('ws.fin.funding_cum')}</th><th className="n">{t('ws.fin.expense_cum')}</th><th className="n">{t('ws.fin.cash_cum')}</th><th className="n">{t('ws.fin.cash_period')}</th><th>{t('ws.fin.status')}</th></tr></thead>
             <tbody>{rows.map(r => <tr key={r.key} data-testid={'f64-row-' + r.end}><td className="c6-mono">{r.label}</td><td className="n">{money0(r.fundCum)}</td><td className="n">{money0(r.expCum)}</td><td className={'n' + (r.flowCum < 0 ? ' c6-bad' : '')}><b>{money0(r.flowCum)}</b></td><td className={'n' + (r.flowPeriod < 0 ? ' c6-bad' : '')}>{money0(r.flowPeriod)}</td><td><Chip kind={r.short ? 'bad' : 'good'}>{r.short ? t('ws.fin.short') : t('ws.fin.funded')}</Chip></td></tr>)}</tbody></table>
           <div className="c6-note" style={{ marginTop: 6 }} data-testid="f64-summary">{t('ws.fin.summary', { n: rows.filter(r => r.short).length, of: rows.length })}</div>
@@ -218,7 +218,7 @@ export default function F64Window({ api, props }) {
   const addRow = () => { if (ro) return; if (tableEdit(CT.addRateRow(fund, nrow.date, nrow.vals), t('ws.fin.edit_rates'), nrow.vals)) setNrow({ date: '', vals: {} }); };
   const exportWarn = () => example ? [{ comp: 'C6', multiplier: -3.234, text: t('ws.fin.export_warning', { name: 'FUN', mult: '-3.234' }) }] : FN.exportMultiplierWarnings(cost, base).map(w => ({ ...w, text: t('ws.fin.export_warning', { name: (cost.components.find(c => c.id === w.comp) || {}).code, mult: w.multiplier }) }));
   const warnBox = (warn) => warn.length ? <div className="c6-row c6-callout" style={{ marginTop: 8, alignItems: 'flex-start' }} data-testid="f64-export-warning"><Chip kind="warn">{t('ws.fin.warning')}</Chip><span>{warn.map(w => w.text).join(' ')}</span></div> : null;
-  const fld = (bad) => (bad ? { border: '1px solid #C5412A', background: '#FCF1EC' } : { border: '1px solid var(--line-2)' }); // inline, because the field's own border style would hide the .bad class
+  const fld = (bad) => (bad ? { border: '1px solid var(--bad)', background: 'var(--bad-soft)' } : { border: '1px solid var(--line-2)' }); // inline, because the field's own border style would hide the .bad class
   const renderRateTable = () => {
     const xo = FN.exportOptsOf(fund), setXo = (patch) => setFund(m => ({ ok: true, model: { ...m, exportOpts: { ...FN.exportOptsOf(m), ...patch } } }), t('ws.fin.xo_label'));
     const T = CT.rateTable(currencies, base, reportDate), exportDate = xd || reportDate, pending = dxd !== exportDate, P = example ? null : CT.multiplierPreview(cost, base, currencies, dxd, { onError: xo.onError });

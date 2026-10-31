@@ -80,20 +80,20 @@ export default function Playback({ ctx, C, net }) {
         <span className="mono" style={{ fontSize: 11, color: playing ? RED : INK }} data-testid="tc-play-date">{date}</span>
         <span className="cap" data-testid={reduced ? 'tc-play-reduced' : undefined}>{reduced ? tr('timecost.play_reduced_motion') : tr('timecost.one_week_per_tick')}</span>
         <div className="seg" data-testid="tc-curve-mode">{BASES.map(m => <button key={m} type="button" className={'pill' + (mode === m ? ' on' : '')} onClick={() => setMode(m)}>{tr('timecost.curve_' + m)}</button>)}</div>
-        <select aria-label={tr('timecost.play_source')} title={tr('timecost.play_source_title')} data-testid="tc-play-source" value={PS.sel} onChange={e => PS.set(e.target.value)} style={{ fontSize: 11, padding: '2px 4px', border: '1px solid #D8CDB8', borderRadius: 5, background: '#FBF7EE', maxWidth: 220 }}>
+        <select aria-label={tr('timecost.play_source')} title={tr('timecost.play_source_title')} data-testid="tc-play-source" value={PS.sel} onChange={e => PS.set(e.target.value)} style={{ fontSize: 11, padding: '2px 4px', border: '1px solid var(--line-2)', borderRadius: 5, background: 'var(--panel)', maxWidth: 220 }}>
           {PS.options.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}
         </select>
         <div style={{ flexGrow: 1 }} />
-        <span className="mono" style={{ fontSize: 10.5, color: '#5C6B60' }} data-testid="tc-play-values">{has ? (hasBase ? tr('timecost.planned_baseline_of', { v0: fmtV(at(cur)), v1: fmtV(at(base)), v2: fmtV(cur[cur.length - 1].v) }) + ' · Δ ' + fmtV((at(cur) ?? 0) - (at(base) ?? 0)) : tr('timecost.planned_of', { v0: fmtV(at(cur)), v1: fmtV(cur[cur.length - 1].v) })) : ''}</span>
+        <span className="mono" style={{ fontSize: 10.5, color: 'var(--muted)' }} data-testid="tc-play-values">{has ? (hasBase ? tr('timecost.planned_baseline_of', { v0: fmtV(at(cur)), v1: fmtV(at(base)), v2: fmtV(cur[cur.length - 1].v) }) + ' · Δ ' + fmtV((at(cur) ?? 0) - (at(base) ?? 0)) : tr('timecost.planned_of', { v0: fmtV(at(cur)), v1: fmtV(cur[cur.length - 1].v) })) : ''}</span>
       </div>
       {note ? <div className="cap" style={{ padding: '0 14px 4px' }} data-testid="tc-play-note">{note}</div> : null}
       {has ? <div style={{ overflowX: 'auto', padding: '0 8px 6px' }}>
-        <svg width={W} height={H} style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace" }} data-testid="tc-scurve">
-          {hasBase && <path d={line(base)} fill="none" stroke="#B3A88C" strokeWidth="1.5" data-curve="baseline" />}
+        <svg width={W} height={H} style={{ display: 'block', fontFamily: "var(--font-mono)" }} data-testid="tc-scurve">
+          {hasBase && <path d={line(base)} fill="none" stroke="var(--line-2)" strokeWidth="1.5" data-curve="baseline" />}
           <path d={line(cur)} fill="none" stroke={INK} strokeWidth="2" data-curve="planned" />
           <line x1={x(DD)} y1={TOP} x2={x(DD)} y2={H - BOT} stroke={RED} strokeDasharray="3 3" />
           <line x1={x(t)} y1={TOP - 4} x2={x(t)} y2={H - BOT} stroke={RED} strokeWidth="1.5" data-cursor={t} />
-          <text x={Math.min(x(t) + 3, W - 60)} y={H - 5} fontSize="9" fill="#B23A20">{date}</text>
+          <text x={Math.min(x(t) + 3, W - 60)} y={H - 5} fontSize="9" fill="var(--bad)">{date}</text>
           <text x={W - 220} y={TOP + 8} fontSize="9">{hasBase ? <tspan fill="#B3A88C">{baseLabel}{' '}</tspan> : null}<tspan fill={INK}>{src && src.key !== 'crash' ? tr('timecost.planned_src', { name: String(src.label).replace(/^—\s*/, '') }) : tr('timecost.planned')}</tspan></text>
         </svg>
       </div> : null}

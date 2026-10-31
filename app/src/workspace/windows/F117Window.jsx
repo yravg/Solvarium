@@ -84,7 +84,7 @@ export default function F117Window({ api, props }) {
             <Sec title={t('ws.xlgmap.legend')} testid="f117-legend">
               <table className="c4-tbl"><thead><tr><th>{t('ws.xlgmap.vessel')}</th><th>{t('ws.xlgmap.state')}</th></tr></thead>
                 <tbody>{vs.map(v => <tr key={v.id}><td><i aria-hidden="true" style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 5, background: color.get(v.id), marginRight: 6 }} />{name.get(v.id)}</td><td>{stateText(v.days[d])}</td></tr>)}</tbody></table>
-              <div className="c4-note"><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="#B4532A" strokeWidth="2" /></svg> {t('ws.xlgmap.simops')}: {t('ws.xlgmap.simops_sub')}</div>
+              <div className="c4-note"><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="var(--bad)" strokeWidth="2" /></svg> {t('ws.xlgmap.simops')}: {t('ws.xlgmap.simops_sub')}</div>
               <div className="c4-note"><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" {...ring({ kind: 'standby' })} strokeWidth="2" /></svg> {t('ws.xlgmap.standby')}: {t('ws.xlgmap.standby_sub')}</div>
               <div className="c4-note" data-testid="f117-idle-rule">{t('ws.xlgmap.idle_rule')}</div>
             </Sec>

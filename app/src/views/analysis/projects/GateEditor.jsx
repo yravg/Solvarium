@@ -5,7 +5,7 @@ import { tr } from '../../../i18n/index.js';
 // Gate rules editor (T-57-02): scheme name, minimum score, hard-stop checkboxes per DCMA check and a minimum per category.
 // onSave(rules) → null when stored, or the problem in plain words (shown under the form, nothing stored).
 const label = (id) => id.replace(/^dcma-/, '').replace(/-/g, ' ');
-const field = { height: 24, fontSize: 11.5, padding: '0 6px', border: '1px solid #D8CCB4', borderRadius: 5, boxSizing: 'border-box' };
+const field = { height: 24, fontSize: 11.5, padding: '0 6px', border: '1px solid var(--line-2)', borderRadius: 5, boxSizing: 'border-box' };
 
 export default function GateEditor({ gates, onSave, onCancel }) {
   const [g, setG] = useState(() => ({ ...gates, hardStops: [...gates.hardStops], categoryMin: { ...gates.categoryMin } }));
@@ -15,7 +15,7 @@ export default function GateEditor({ gates, onSave, onCancel }) {
   const setMin = (k, v) => { const m = { ...g.categoryMin }; if (v === '') delete m[k]; else m[k] = Number(v); setG({ ...g, categoryMin: m }); };
   const save = () => { const e = onSave({ ...g, minScore: Number(g.minScore) }); setErr(e || null); };
   return (
-    <div data-testid="gate-editor" style={{ border: '1px solid #D8CCB4', borderRadius: 8, padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 8, fontSize: 11.5 }}>
+    <div data-testid="gate-editor" style={{ border: '1px solid var(--line-2)', borderRadius: 8, padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 8, fontSize: 11.5 }}>
       <div style={{ display: 'grid', gridTemplateColumns: '96px minmax(0, 1fr)', gap: '6px 10px', alignItems: 'center' }}>
         <span className="lbl">{tr('projects.gate_scheme')}</span><input style={field} value={g.name} onChange={e => setG({ ...g, name: e.target.value })} aria-label={tr('projects.gate_scheme')} />
         <span className="lbl">{tr('projects.minimum_score')}</span><input style={{ ...field, width: 70 }} type="number" min="0" max="100" value={g.minScore} onChange={e => setG({ ...g, minScore: e.target.value })} aria-label={tr('projects.minimum_score')} />
@@ -30,7 +30,7 @@ export default function GateEditor({ gates, onSave, onCancel }) {
           <input style={{ ...field, width: 64 }} type="number" min="0" max="100" placeholder={tr('projects.category_min_none')} value={g.categoryMin[cat] ?? ''} onChange={e => setMin(cat, e.target.value)} aria-label={tr('projects.category_min_for', { cat })} />
         </div>
       ))}
-      {err ? <div role="alert" style={{ color: '#B4451F' }}>{err}</div> : null}
+      {err ? <div role="alert" style={{ color: 'var(--bad-ink)' }}>{err}</div> : null}
       <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
         <button className="btn ghost sm" type="button" onClick={onCancel}>{tr('projects.cancel')}</button>
         <button className="btn primary sm" type="button" onClick={save}>{tr('projects.save_gates')}</button>

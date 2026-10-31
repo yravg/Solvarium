@@ -29,20 +29,20 @@ export default function FloatDiagnostics({ ctx }) {
             {neg.groups.map(g => (
               <button key={g.key} type="button" data-testid={'negfloat-group-' + g.key} className={'card' + (g.n ? ' click' : '')} disabled={!g.n} onClick={() => setGrp(grp === g.key ? null : g.key)}
                 style={{ display: 'flex', flexDirection: 'column', gap: 1, textAlign: 'left', font: 'inherit', borderColor: grp === g.key ? '#B4451F' : undefined }}>
-                <span className="lbl">{g.lbl}</span><b style={{ fontSize: 16, color: g.n ? '#B4451F' : '#8A8264' }}>{g.n}</b>
+                <span className="lbl">{g.lbl}</span><b style={{ fontSize: 16, color: g.n ? 'var(--bad-ink)' : 'var(--muted)' }}>{g.n}</b>
               </button>
             ))}
           </div>
-        ) : <div data-testid="negfloat-none" style={{ padding: '8px 14px', fontSize: 11.5, color: '#2F6B4F' }}>{tr('quality.negfloat_none')}</div>}
+        ) : <div data-testid="negfloat-none" style={{ padding: '8px 14px', fontSize: 11.5, color: 'var(--ok-ink)' }}>{tr('quality.negfloat_none')}</div>}
         {open ? (
-          <div data-testid="negfloat-list" style={{ borderTop: '1px solid #EAE0CC' }}>
+          <div data-testid="negfloat-list" style={{ borderTop: '1px solid var(--line)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 14px' }}><span className="lbl">{tr('quality.negfloat_list', { lbl: open.lbl, n: open.n })}</span><div style={{ flexGrow: 1 }} />
               <button type="button" className="btn ghost sm" data-testid="negfloat-gantt" onClick={() => gantt(open.ids, tr('quality.negfloat') + ' ' + open.lbl)}>{tr('forensics.show_in_gantt')}</button></div>
             <div className="tr h" style={{ gridTemplateColumns: NCOLS, padding: '0 14px' }}><span>ID</span><span>{tr('quality.name')}</span><span>WBS</span><span className="n">TF</span></div>
             <div style={{ maxHeight: 200, overflow: 'auto' }}>
               {open.rows.map(r => (
                 <div key={r.id} className="tr click" data-testid="negfloat-row" onClick={() => gantt([r.id], r.id)} style={{ gridTemplateColumns: NCOLS, padding: '0 14px' }}>
-                  <span className="m">{r.id}</span><span>{r.name}</span><span className="m" style={{ color: '#5C6B60' }}>{r.wbs}</span><span className="n" style={{ color: '#B4451F' }}>{sgn(r.tfWd)}</span>
+                  <span className="m">{r.id}</span><span>{r.name}</span><span className="m" style={{ color: 'var(--muted)' }}>{r.wbs}</span><span className="n" style={{ color: 'var(--bad-ink)' }}>{sgn(r.tfWd)}</span>
                 </div>
               ))}
             </div>
@@ -57,14 +57,14 @@ export default function FloatDiagnostics({ ctx }) {
           <div style={{ maxHeight: 220, overflow: 'auto' }}>
             {cf.rows.map(r => (
               <div key={r.id} className="tr click" data-testid="constraint-float-row" onClick={() => gantt([r.id], r.id)} title={r.name} style={{ gridTemplateColumns: CCOLS, padding: '0 14px' }}>
-                <span className="m">{r.id}</span><span className="m" style={{ color: '#5C6B60' }}>{r.types}</span>
-                <span className="n" style={r.tfWd != null && r.tfWd < 0 ? { color: '#B4451F' } : undefined}>{sgn(r.tfWd)}</span><span className="n">{sgn(r.relaxedWd)}</span><span className="n" style={{ color: '#2F6B4F' }}>{sgn(r.gainWd)}</span>
+                <span className="m">{r.id}</span><span className="m" style={{ color: 'var(--muted)' }}>{r.types}</span>
+                <span className="n" style={r.tfWd != null && r.tfWd < 0 ? { color: 'var(--bad-ink)' } : undefined}>{sgn(r.tfWd)}</span><span className="n">{sgn(r.relaxedWd)}</span><span className="n" style={{ color: 'var(--ok-ink)' }}>{sgn(r.gainWd)}</span>
               </div>
             ))}
           </div>
-          <div data-testid="constraint-float-note" style={{ padding: '7px 14px 10px', borderTop: '1px solid #EAE0CC', fontSize: 11, lineHeight: 1.45, color: '#5C6B60' }}>
+          <div data-testid="constraint-float-note" style={{ padding: '7px 14px 10px', borderTop: '1px solid var(--line)', fontSize: 11, lineHeight: 1.45, color: 'var(--muted)' }}>
             TF* = {tr('quality.cf_relaxed')}{cf.capped ? ' · ' + tr('quality.cf_capped', { cap: cf.cap, n: cf.total }) : ''}</div>
-        </> : <div style={{ padding: '8px 14px', fontSize: 11.5, color: '#2F6B4F' }}>{tr('quality.cf_none')}</div>}
+        </> : <div style={{ padding: '8px 14px', fontSize: 11.5, color: 'var(--ok-ink)' }}>{tr('quality.cf_none')}</div>}
       </div>
     </>
   );

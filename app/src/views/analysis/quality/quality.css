@@ -1,18 +1,18 @@
 /* Assurance · quality screens (Quality, Scorecard, Metrics, Ribbon, Cleanse, Benchmark artboards).
    Scoped to .anq; only the artboard classes styles.css does not already carry. */
 .anq { padding: 10px 14px 12px; box-sizing: border-box; min-height: 100%; }
-.anq input.date { height: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid #D8CDB8; background: #FFFDF6; color: #16261F; font: inherit; font-size: 12.5px; font-weight: 600; box-sizing: border-box; }
-.anq .card.click { cursor: pointer; } .anq .card.click:hover { border-color: #14332C; }
-.anq .tr.click { cursor: pointer; } .anq .tr.click:hover { background: #F6F0E2; }
+.anq input.date { height: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--surface); color: var(--text); font: inherit; font-size: 12.5px; font-weight: 600; box-sizing: border-box; }
+.anq .card.click { cursor: pointer; } .anq .card.click:hover { border-color: var(--ink); }
+.anq .tr.click { cursor: pointer; } .anq .tr.click:hover { background: var(--card); }
 .anq .lnk { border: 0; background: transparent; padding: 0; font: inherit; cursor: pointer; }
 .anq .chip { display: inline-flex; align-items: center; justify-content: center; height: 18px; min-width: 30px; padding: 0 6px; border-radius: 5px; font-family: var(--font-mono); font-size: 10px; font-weight: 600; white-space: nowrap; box-sizing: border-box; }
-.anq .chip.p { background: #E3EEE6; color: #2F6B4F; } .anq .chip.w { background: #F6EAC9; color: #9A6E12; }
-.anq .chip.f { background: #F7DDD4; color: #B63A20; } .anq .chip.n { background: #EFE6D4; color: #8A8264; }
-.anq .th { font-family: var(--font-mono); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: #8A8264; }
-.anq .cat { display: flex; align-items: center; gap: 8px; height: 20px; flex: none; padding: 0 14px; background: #F3ECDD; border-bottom: 1px solid #EAE0CC; font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: #5C6B60; font-weight: 600; }
-.anq .inp { display: inline-flex; align-items: center; height: 26px; padding: 0 8px; border-radius: 6px; border: 1px solid #D8CDB8; background: #FFFDF6; color: #16261F; font: inherit; font-size: 12px; font-weight: 600; box-sizing: border-box; }
-.anq .code { font-family: var(--font-mono); font-size: 10.5px; color: #5C6B60; }
-.anq .cb { width: 12px; height: 12px; border-radius: 3px; border: 1px solid #B3A88C; background: #FFFDF6; display: inline-block; box-sizing: border-box; padding: 0; cursor: pointer; }
-.anq .cb.on { background: #14332C; border-color: #14332C; box-shadow: inset 0 0 0 2px #FFFDF6; }
+.anq .chip.p { background: var(--ok-soft); color: var(--ok-ink); } .anq .chip.w { background: var(--card-2); color: var(--warn-ink); }
+.anq .chip.f { background: var(--bad-soft); color: var(--bad-ink); } .anq .chip.n { background: var(--card-2); color: var(--muted); }
+.anq .th { font-family: var(--font-mono); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.anq .cat { display: flex; align-items: center; gap: 8px; height: 20px; flex: none; padding: 0 14px; background: var(--card); border-bottom: 1px solid var(--line); font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.anq .inp { display: inline-flex; align-items: center; height: 26px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--surface); color: var(--text); font: inherit; font-size: 12px; font-weight: 600; box-sizing: border-box; }
+.anq .code { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); }
+.anq .cb { width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--line-2); background: var(--surface); display: inline-block; box-sizing: border-box; padding: 0; cursor: pointer; }
+.anq .cb.on { background: var(--ink); border-color: var(--ink); box-shadow: inset 0 0 0 2px #FFFDF6; }
 .anq .tr { flex: none; }
 [data-testid="benchmark-screen"] .kpi { box-sizing: border-box; min-width: 0; max-width: 190px; } [data-testid="benchmark-screen"] .kpi .d { white-space: normal; line-height: 1.25; }

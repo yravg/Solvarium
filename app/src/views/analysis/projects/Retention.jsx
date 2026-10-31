@@ -53,16 +53,16 @@ export default function Retention({ ctx, rows = [] }) {
           <span className="cap">{tr('retention.forever_note')}</span>
         </div>
       </div>
-      <div className="card" style={{ ...box, margin: '0 12px', background: '#EEF4EC', borderColor: '#B7CFC0' }}>
+      <div className="card" style={{ ...box, margin: '0 12px', background: '#EEF4EC', borderColor: 'var(--line-2)' }}>
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 700 }}>
           <input data-testid="retention-never-purge" type="checkbox" checked disabled readOnly />{tr('retention.never_purge')}<Tag kind="ok">{tr('retention.locked')}</Tag></label>
         <span className="cap">{tr('retention.never_purge_note')}</span>
       </div>
-      {st.near || st.failed ? <div className="card" data-testid="retention-storage" style={{ ...box, margin: '0 12px', background: '#FBF3E0', borderColor: '#E0D6C2' }}><span className="cap">{tr(st.failed ? 'retention.storage_failed' : 'retention.storage_near', { n: (st.bytes / 1e6).toFixed(1) })}</span></div> : null}
+      {st.near || st.failed ? <div className="card" data-testid="retention-storage" style={{ ...box, margin: '0 12px', background: 'var(--card)', borderColor: 'var(--line)' }}><span className="cap">{tr(st.failed ? 'retention.storage_failed' : 'retention.storage_near', { n: (st.bytes / 1e6).toFixed(1) })}</span></div> : null}
       <div style={{ ...box, display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }} data-testid="retention-kpis">
         <div className="kpi" style={{ minWidth: 0 }}><span className="lbl">{tr('retention.entries')}</span><span className="v" style={{ fontSize: 17 }}>{S.entries}</span></div>
         <div className="kpi" style={{ minWidth: 0 }}><span className="lbl">{tr('retention.oldest')}</span><span className="v" style={{ fontSize: 17 }}>{S.oldest == null ? '—' : fmtDmy(S.oldest)}</span></div>
-        <div className="kpi" style={{ minWidth: 0 }}><span className="lbl">{tr('retention.past')}</span><span className="v" style={{ fontSize: 17, color: S.past ? '#9A6C12' : undefined }} data-testid="retention-past">{S.past}</span></div>
+        <div className="kpi" style={{ minWidth: 0 }}><span className="lbl">{tr('retention.past')}</span><span className="v" style={{ fontSize: 17, color: S.past ? 'var(--warn-ink)' : undefined }} data-testid="retention-past">{S.past}</span></div>
         <div className="kpi" style={{ minWidth: 0 }}><span className="lbl">{tr('retention.first_flag')}</span><span className="v" style={{ fontSize: 17 }}>{S.firstFlag == null ? '—' : fmtDmy(S.firstFlag)}</span></div>
       </div>
       <div style={{ ...box, flexDirection: 'row', alignItems: 'center' }}>

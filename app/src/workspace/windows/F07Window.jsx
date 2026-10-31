@@ -52,7 +52,7 @@ function HexField({ id, value, disabled, allowEmpty, placeholder, label, onCommi
       <input data-testid={id} value={txt} placeholder={placeholder} disabled={disabled} aria-label={label} aria-invalid={bad || undefined}
         onChange={e => setTxt(e.target.value)} onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') commit(); }}
         style={{ ...inputStyle, width: 86, fontFamily: mono, fontSize: 11, padding: '3px 6px', borderColor: bad ? C.red : C.line2, outlineColor: bad ? C.red : undefined }} />
-      {bad ? <span data-testid={id + '-err'} role="alert" style={{ fontSize: 10.5, color: '#B4451F', maxWidth: 190, whiteSpace: 'normal' }}>{'⚠ ' + t('ws.f07.hex_bad')}</span> : null}
+      {bad ? <span data-testid={id + '-err'} role="alert" style={{ fontSize: 10.5, color: 'var(--bad-ink)', maxWidth: 190, whiteSpace: 'normal' }}>{'⚠ ' + t('ws.f07.hex_bad')}</span> : null}
     </span>
   );
 }
@@ -178,7 +178,7 @@ export default function F07Window({ api }) {
           </div>
           <div style={{ fontSize: 11, color: C.muted, marginBottom: 6 }} data-testid="f07-scheme-note">{t('ws.f07.scheme_note')}</div>
           <div style={{ fontSize: 11.5, color: C.soft, marginBottom: 8, padding: '8px 12px', border: '1px solid ' + C.line2, borderRadius: 8, background: C.panel }} data-testid="f07-pal-layers"><span aria-hidden="true">{'ⓘ '}</span>{t('ws.f07.pal_layers')}</div>
-          {!canEdit ? <div role="status" data-testid="f07-viewer-banner" style={{ fontSize: 11.5, color: '#7A5314', marginBottom: 8, padding: '8px 12px', border: '1px solid ' + C.amber, borderRadius: 8, background: '#FBF1DF' }}><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style={{ verticalAlign: '-1px', marginRight: 6 }}><rect x="2" y="5.5" width="8" height="5.5" rx="1" fill="currentColor" /><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5" fill="none" stroke="currentColor" strokeWidth="1.2" /></svg><b>{t('ws.f07.viewer_banner_title')}</b> {t('ws.f07.viewer_banner')}</div> : null}
+          {!canEdit ? <div role="status" data-testid="f07-viewer-banner" style={{ fontSize: 11.5, color: 'var(--warn-ink)', marginBottom: 8, padding: '8px 12px', border: '1px solid ' + C.amber, borderRadius: 8, background: 'var(--warn-soft)' }}><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style={{ verticalAlign: '-1px', marginRight: 6 }}><rect x="2" y="5.5" width="8" height="5.5" rx="1" fill="currentColor" /><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5" fill="none" stroke="currentColor" strokeWidth="1.2" /></svg><b>{t('ws.f07.viewer_banner_title')}</b> {t('ws.f07.viewer_banner')}</div> : null}
           <div style={{ overflowX: 'auto' }}>
             <table data-testid="f07-legend" style={{ borderCollapse: 'collapse', width: '100%' }}>
               <thead><tr>{['pick', 'element', 'hex', 'spider_hex', 'compare', 'paper'].map(h => <th key={h} style={{ ...thStyle, textAlign: h === 'paper' ? 'right' : 'left', textTransform: 'uppercase' }}>{t('ws.f07.col_' + h)}</th>)}</tr></thead>
@@ -202,7 +202,7 @@ export default function F07Window({ api }) {
               </tbody>
             </table>
           </div>
-          {lowKeys.length ? <div data-testid="f07-low-note" style={{ fontSize: 11, color: '#7A5314', marginTop: 8 }}>{'⚠ ' + t('ws.f07.low_note', { list: lowKeys.map(k => t('ws.f07.pal_' + k)).join(', ') })}</div> : null}
+          {lowKeys.length ? <div data-testid="f07-low-note" style={{ fontSize: 11, color: 'var(--warn-ink)', marginTop: 8 }}>{'⚠ ' + t('ws.f07.low_note', { list: lowKeys.map(k => t('ws.f07.pal_' + k)).join(', ') })}</div> : null}
           <div style={{ fontSize: 11, color: C.soft, marginTop: 8 }} data-testid="f07-fixed-shapes">{t('ws.f07.fixed_shapes', { c: lines.dataDate })}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
             <button type="button" className="btn" data-testid="f07-spider-apply" disabled={!canEdit || !canApplySpider(spider)} onClick={applySp}>{t('ws.f07.spider_apply')}</button>
@@ -224,7 +224,7 @@ export default function F07Window({ api }) {
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(260px, 1.3fr) minmax(220px, 1fr)', gap: 14, marginTop: 6, alignItems: 'start' }}>
             <PalettePreview pal={pal} t={t} />
             <div>
-          <div data-testid="f07-legend-items" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', padding: '6px 10px', alignContent: 'flex-start', background: CHART_PAPER, border: '1px solid ' + C.line, borderRadius: 6, fontSize: 11, color: '#3E4B41' }}>
+          <div data-testid="f07-legend-items" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', padding: '6px 10px', alignContent: 'flex-start', background: CHART_PAPER, border: '1px solid ' + C.line, borderRadius: 6, fontSize: 11, color: 'var(--text-2)' }}>
             <span><i style={{ display: 'inline-block', width: 12, height: 8, background: pal.normal, borderRadius: 2, marginRight: 4 }} />{t('ws.f07.pal_normal')}</span>
             <span><i style={{ display: 'inline-block', width: 12, height: 8, background: pal.critical, borderRadius: 2, marginRight: 4 }} />{t('ws.f07.pal_critical')} ({t('ws.f07.lg_outline')})</span>
             <span><i style={{ display: 'inline-block', width: 12, height: 6, background: pal.group, borderRadius: 1, marginRight: 4 }} />{t('ws.f07.pal_group')}</span>

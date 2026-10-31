@@ -36,7 +36,7 @@ export function EotPanel({ ctx, reg, fc, last, onEdit, onExport }) {
       <div className="ph"><span className="lbl">{tr('forensics.contract_eot_register')}</span><span className="tag sm ink" data-testid="fx-eot-mip">{MIP_EOT}</span><span className="cap">{tr('forensics.read_only_to_schedule_calculations')}</span><div style={{ flexGrow: 1 }} />
         <button className="btn sm" type="button" onClick={onEdit}>{tr('forensics.claim')}</button><button className="btn ghost sm" type="button" onClick={() => onExport('xlsx')}>{tr('forensics.export')}</button><button className="btn ghost sm" type="button" title={tr('forensics.export_csv_title')} onClick={() => onExport('csv')}>{tr('shell.ext_csv')}</button><button className="btn ghost sm" type="button" title={tr('forensics.export_md_title')} onClick={() => onExport('md')}>{tr('shell.ext_md')}</button>
       </div>
-      <div className="mono" data-testid="fx-eot-totals" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', padding: '6px 12px', borderBottom: '1px solid #EAE0CC', fontSize: 10.5, color: '#3E4B41' }}>
+      <div className="mono" data-testid="fx-eot-totals" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', padding: '6px 12px', borderBottom: '1px solid var(--line)', fontSize: 10.5, color: 'var(--text-2)' }}>
         <span>{tr('forensics.totals_milestones', { n: tot.milestones })}</span>
         <span>{tr('forensics.totals_claimed', { n: tot.claimed })}</span>
         <span><b>{tr('forensics.totals_awarded', { n: tot.awarded })}</b></span>
@@ -52,7 +52,7 @@ export function EotPanel({ ctx, reg, fc, last, onEdit, onExport }) {
             {(m.claims || []).map((c, k) => {
               const bad = claimStatus(c) !== 'in time';
               return (
-                <div key={k} className="r" style={{ gridTemplateColumns: G, columnGap: 6, padding: '0 10px', background: bad ? '#FBE9E3' : undefined, boxShadow: bad ? 'inset 3px 0 0 #D9482B' : undefined }}>
+                <div key={k} className="r" style={{ gridTemplateColumns: G, columnGap: 6, padding: '0 10px', background: bad ? 'var(--bad-soft)' : undefined, boxShadow: bad ? 'inset 3px 0 0 #D9482B' : undefined }}>
                   <span className="num" style={{ paddingLeft: 12 }}>{c.ev}</span><span className="num mut">—</span>
                   <span className={'num' + (bad ? ' mut' : '')} style={{ textAlign: 'right', textDecoration: bad ? 'line-through' : undefined }}>{c.claimed ?? '—'} wd</span>
                   <span className={'num' + (c.awarded == null ? ' mut' : '')} style={{ textAlign: 'right' }}>{bad ? '0 wd' : c.awarded == null ? 'pending' : c.awarded + ' wd'}</span>
@@ -63,32 +63,32 @@ export function EotPanel({ ctx, reg, fc, last, onEdit, onExport }) {
           </React.Fragment>
         ))}
         {!ms.length ? <div className="foot">{tr('forensics.no_contract_milestones_yet_add_them_in')}</div> : null}
-        {excluded.map(({ m, c }, k) => <div key={k} style={{ padding: '6px 12px 0', fontSize: 10.5, color: '#B23A20' }}>{tr('forensics.notice_excluded_from_the_ld_date', { ev: c.ev, v1: c.notice || '—', v2: c.noticeDays != null ? tr('forensics.served_days_after_the_event_limit_days', { noticeDays: c.noticeDays, limitDays: c.limitDays }) : ' marked ' + claimStatus(c), id: m.id })}</div>)}
+        {excluded.map(({ m, c }, k) => <div key={k} style={{ padding: '6px 12px 0', fontSize: 10.5, color: 'var(--bad-ink)' }}>{tr('forensics.notice_excluded_from_the_ld_date', { ev: c.ev, v1: c.notice || '—', v2: c.noticeDays != null ? tr('forensics.served_days_after_the_event_limit_days', { noticeDays: c.noticeDays, limitDays: c.limitDays }) : ' marked ' + claimStatus(c), id: m.id })}</div>)}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 12px 12px', flexGrow: 1, minHeight: 0 }}>
         {main ? (() => {
           const l = ldDate(main, cal), p = past(main);
           return (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 5, padding: '10px 12px', border: '1px solid #14332C', borderRadius: 9, background: '#FFFDF6' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 5, padding: '10px 12px', border: '1px solid var(--ink)', borderRadius: 9, background: 'var(--surface)' }}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}><span className="lbl">{tr('forensics.ld_date', { id: main.id })}</span><b style={{ fontSize: 20, letterSpacing: '-.3px' }} className="mono">{fin(l.iso)}</b><div style={{ flexGrow: 1 }} /><span className="tag sm">{tr('forensics.from_register')}</span></div>
-              <span className="mono" style={{ fontSize: 11, color: '#3E4B41' }}>{tr('forensics.contract_wd_awarded', { v0: fin(main.contract), awarded: l.awarded, v2: l.counted.length ? ' (' + l.counted.map(c => c.ev + ' ' + c.awarded).join(' + ') + ')' : '' })}</span>
-              {l.excluded.map(c => <span key={c.ev} style={{ fontSize: 11, color: '#B23A20' }}>{tr('forensics.marked_ld_date_unchanged_at', { ev: c.ev, v1: claimStatus(c), v2: dmy(l.iso) })}</span>)}
-              {l.pending.map(c => <span key={c.ev} style={{ fontSize: 11, color: '#8A8264' }}>{tr('forensics.pending_not_counted_until_awarded', { ev: c.ev })}</span>)}
-              {fc[main.id] ? <span style={{ fontSize: 11, color: '#3E4B41' }}>{tr('forensics.forecast', { v0: ctx.isDemo ? 'rev 07' : last ? last.label : '', v1: fin(fc[main.id]) })}{' '}<b className={p > 0 ? 'up' : 'dn'}>{p > 0 ? tr('forensics.wd_past_the_ld_date', { p }) : tr('forensics.within_the_ld_date')}</b></span> : null}
+              <span className="mono" style={{ fontSize: 11, color: 'var(--text-2)' }}>{tr('forensics.contract_wd_awarded', { v0: fin(main.contract), awarded: l.awarded, v2: l.counted.length ? ' (' + l.counted.map(c => c.ev + ' ' + c.awarded).join(' + ') + ')' : '' })}</span>
+              {l.excluded.map(c => <span key={c.ev} style={{ fontSize: 11, color: 'var(--bad-ink)' }}>{tr('forensics.marked_ld_date_unchanged_at', { ev: c.ev, v1: claimStatus(c), v2: dmy(l.iso) })}</span>)}
+              {l.pending.map(c => <span key={c.ev} style={{ fontSize: 11, color: 'var(--muted)' }}>{tr('forensics.pending_not_counted_until_awarded', { ev: c.ev })}</span>)}
+              {fc[main.id] ? <span style={{ fontSize: 11, color: 'var(--text-2)' }}>{tr('forensics.forecast', { v0: ctx.isDemo ? 'rev 07' : last ? last.label : '', v1: fin(fc[main.id]) })}{' '}<b className={p > 0 ? 'up' : 'dn'}>{p > 0 ? tr('forensics.wd_past_the_ld_date', { p }) : tr('forensics.within_the_ld_date')}</b></span> : null}
             </div>
           );
         })() : null}
         {rest.map(m => { const l = ldDate(m, cal), p = past(m); return (
-          <div key={m.id} style={{ display: 'flex', alignItems: 'baseline', gap: 10, padding: '8px 12px', border: '1px solid #E0D6C2', borderRadius: 9, background: '#FFFDF6' }}>
-            <span className="lbl">{tr('forensics.ld_date', { id: m.id })}</span><b className="mono" style={{ fontSize: 14 }}>{dmy(l.iso)}</b><span className="mono" style={{ fontSize: 10.5, color: '#8A8264' }}>= {dmy(m.contract)} + {l.awarded} wd</span><div style={{ flexGrow: 1 }} />
-            {fc[m.id] ? <span style={{ fontSize: 11, color: p > 0 ? '#B23A20' : '#2F6B4F' }}>{tr('forensics.forecast_wd_past', { v0: dm(fc[m.id]), v1: Math.max(0, p || 0) })}</span> : null}
+          <div key={m.id} style={{ display: 'flex', alignItems: 'baseline', gap: 10, padding: '8px 12px', border: '1px solid var(--line)', borderRadius: 9, background: 'var(--surface)' }}>
+            <span className="lbl">{tr('forensics.ld_date', { id: m.id })}</span><b className="mono" style={{ fontSize: 14 }}>{dmy(l.iso)}</b><span className="mono" style={{ fontSize: 10.5, color: 'var(--muted)' }}>= {dmy(m.contract)} + {l.awarded} wd</span><div style={{ flexGrow: 1 }} />
+            {fc[m.id] ? <span style={{ fontSize: 11, color: p > 0 ? 'var(--bad-ink)' : 'var(--ok-ink)' }}>{tr('forensics.forecast_wd_past', { v0: dm(fc[m.id]), v1: Math.max(0, p || 0) })}</span> : null}
           </div>
         ); })}
         <div style={{ flexGrow: 1 }} />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 5, padding: '8px 12px', borderRadius: 8, background: '#F6F0E2', fontSize: 10.5, lineHeight: 1.5, color: '#5C6B60' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 5, padding: '8px 12px', borderRadius: 8, background: 'var(--card)', fontSize: 10.5, lineHeight: 1.5, color: 'var(--muted)' }}>
           <span>{tr('forensics.contract_dates_are_typed_from_the')}</span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>{tr('forensics.feeds_cpli_time_cost_and_risk_exposure')}{' '}<span className="mono" style={{ color: '#16261F' }}>{tr('forensics.ld_rate')}</span><span className="tag sm warn">{tr('forensics.placeholder_rate')}</span></span>
-          <span className="mono" style={{ fontSize: 10, color: '#8A8264' }}>{tr('forensics.set_in_project_setup_by_the_planner')}</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>{tr('forensics.feeds_cpli_time_cost_and_risk_exposure')}{' '}<span className="mono" style={{ color: 'var(--text)' }}>{tr('forensics.ld_rate')}</span><span className="tag sm warn">{tr('forensics.placeholder_rate')}</span></span>
+          <span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>{tr('forensics.set_in_project_setup_by_the_planner')}</span>
         </div>
       </div>
     </div>
@@ -136,7 +136,7 @@ export default function EotRegister({ ctx }) {
   // form validation: red border on the field, messages under its milestone or claim row
   const issues = demo ? [] : validateRegister(reg);
   const bad = (i, j, f) => issues.some(v => v.m === i && v.c === j && v.field === f);
-  const red = (i, j, f) => (bad(i, j, f) ? { borderColor: '#D9482B', background: '#FFF6F2' } : undefined);
+  const red = (i, j, f) => (bad(i, j, f) ? { borderColor: 'var(--bad)', background: '#FFF6F2' } : undefined);
   const Msgs = ({ i, j }) => { const l = issues.filter(v => v.m === i && v.c === j); return l.length ? <div role="alert" data-testid="fx-eot-invalid" style={{ padding: '2px 12px 4px ' + (j == null ? 12 : 40) + 'px', fontSize: 10.5, color: '#B23A20' }}>{l.map(v => tr('forensics.v_' + v.code, { field: tr('forensics.vf_' + v.field) })).join(' · ')}</div> : null; };
   const removeMs = (i) => { const m = reg.milestones[i]; if ((m.claims || []).length && !window.confirm(tr('forensics.confirm_remove_milestone', { id: m.id || '—', n: m.claims.length }))) return; save({ ...reg, governing: reg.governing === m.id ? undefined : reg.governing, milestones: reg.milestones.filter((_, k) => k !== i) }); };
   const autoGov = contractSelector({ ...reg, governing: undefined }, last ? finishActivity(last) : null).milestone;
@@ -144,7 +144,7 @@ export default function EotRegister({ ctx }) {
   return (
     <div className="fx" data-testid="fx-eot">
       {due.length > 0 && <div className="panel" role="alert" data-testid="fx-eot-deadlines" style={{ padding: '6px 12px', marginBottom: 10, borderColor: '#E3B7A8', background: '#FBEDE7' }}>
-        {due.map(d => <div key={d.ms + d.ev} style={{ fontSize: 11.5, color: d.left < 0 ? '#B23A20' : '#9A6E12' }}>{tr(d.left < 0 ? 'forensics.notice_overdue' : 'forensics.notice_due_in', { ev: d.ev, ms: d.ms, due: d.due, n: Math.abs(d.left) })}</div>)}
+        {due.map(d => <div key={d.ms + d.ev} style={{ fontSize: 11.5, color: d.left < 0 ? 'var(--bad-ink)' : 'var(--warn-ink)' }}>{tr(d.left < 0 ? 'forensics.notice_overdue' : 'forensics.notice_due_in', { ev: d.ev, ms: d.ms, due: d.due, n: Math.abs(d.left) })}</div>)}
       </div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 500px', gap: 10, flexGrow: 1, minHeight: 0 }}>
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
@@ -164,7 +164,7 @@ export default function EotRegister({ ctx }) {
             <div className="r h" style={{ gridTemplateColumns: EG }}><span>ID</span><span>{tr('forensics.name')}</span><span>{tr('forensics.schedule_activity')}</span><span>{tr('forensics.contract_date')}</span><span title={tr('forensics.rfd_date_tip')}>{tr('forensics.rfd_date')}</span><span>{tr('forensics.ld_type')}</span><span title={tr('forensics.place_tip')}>{tr('forensics.location')}</span><span title={tr('forensics.place_tip')}>{tr('forensics.wellhead')}</span><span title={tr('forensics.loadout_tip')}>{tr('forensics.loadout')}</span><span /></div>
             {reg.milestones.map((m, i) => (
               <React.Fragment key={i}>
-                <div className="r" style={{ gridTemplateColumns: EG, height: 30, background: '#F6F0E2' }}>
+                <div className="r" style={{ gridTemplateColumns: EG, height: 30, background: 'var(--card)' }}>
                   <input className="inp cellin" style={red(i, null, 'id')} aria-label={tr('forensics.milestone_id')} value={m.id} disabled={demo} onChange={e => setMs(i, { id: e.target.value })} />
                   <input className="inp cellin" style={red(i, null, 'name')} aria-label={tr('forensics.milestone_name')} value={m.name} disabled={demo} onChange={e => setMs(i, { name: e.target.value })} />
                   <select className="inp cellin" aria-label={tr('forensics.linked_activity')} value={m.act} disabled={demo} onChange={e => setMs(i, { act: e.target.value })}>

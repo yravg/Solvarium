@@ -10,22 +10,22 @@ const IndicatorsDash = React.lazy(() => import('./IndicatorsDash.jsx')); // the 
 // path, milestones/phases, float distribution, resources, scenarios, updates.
 // Dumb renderer of v.dash (built by App.dashVals).
 
-const mono = "'IBM Plex Mono',monospace";
-const card = { background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8, display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' };
-const hd = { fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing: '.13em', color: '#5C6B60', padding: '9px 12px', borderBottom: '1px solid #EAE0CC', display: 'flex', alignItems: 'center', gap: 8, flex: 'none' };
+const mono = "var(--font-mono)";
+const card = { background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 8, display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' };
+const hd = { fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing: '.13em', color: 'var(--muted)', padding: '9px 12px', borderBottom: '1px solid var(--line)', display: 'flex', alignItems: 'center', gap: 8, flex: 'none' };
 const body = { flex: 1, minHeight: 0, overflow: 'auto', padding: '6px 0' };
-const row = { display: 'flex', alignItems: 'center', gap: 8, padding: '4px 12px', fontSize: 11.5, color: '#16261F', borderBottom: '1px solid #F2EBDD' };
-const dim = { fontFamily: mono, fontSize: 10, color: '#8A8264' };
-const btn = { fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 5, border: '1px solid #D8CDB8', background: 'transparent', color: '#5C6B60', cursor: 'pointer' };
-const STATUS = { pass: { bg: '#DCE8DD', color: '#2F6B4F', icon: '✓' }, warn: { bg: '#F9EFD3', color: '#C88A2D', icon: '⚠' }, fail: { bg: '#F7E3DC', color: '#D9482B', icon: '✗' } };
+const row = { display: 'flex', alignItems: 'center', gap: 8, padding: '4px 12px', fontSize: 11.5, color: 'var(--text)', borderBottom: '1px solid var(--line)' };
+const dim = { fontFamily: mono, fontSize: 10, color: 'var(--muted)' };
+const btn = { fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 5, border: '1px solid var(--line-2)', background: 'transparent', color: 'var(--muted)', cursor: 'pointer' };
+const STATUS = { pass: { bg: '#DCE8DD', color: 'var(--ok-ink)', icon: '✓' }, warn: { bg: '#F9EFD3', color: 'var(--warn-ink)', icon: '⚠' }, fail: { bg: '#F7E3DC', color: 'var(--bad-ink)', icon: '✗' } };
 
 function Mark({ status }) {
-  const c = STATUS[status] || { bg: '#EAE0CC', color: '#8A8264', icon: '?' };
+  const c = STATUS[status] || { bg: '#EAE0CC', color: 'var(--muted)', icon: '?' };
   return <span style={{ fontFamily: mono, fontSize: 9, fontWeight: 700, padding: '1px 6px', borderRadius: 10, background: c.bg, color: c.color, flex: 'none', minWidth: 44, textAlign: 'center' }}>{c.icon} {status.toUpperCase()}</span>;
 }
 
 function Bar({ pct, color, w = 90 }) {
-  return <span style={{ display: 'inline-block', width: w, height: 7, background: '#EAE0CC', borderRadius: 4, overflow: 'hidden', flex: 'none' }}><span style={{ display: 'block', width: Math.min(100, Math.max(0, pct)) + '%', height: '100%', background: color }} /></span>;
+  return <span style={{ display: 'inline-block', width: w, height: 7, background: 'var(--track)', borderRadius: 4, overflow: 'hidden', flex: 'none' }}><span style={{ display: 'block', width: Math.min(100, Math.max(0, pct)) + '%', height: '100%', background: color }} /></span>;
 }
 
 function Empty({ text }) { return <div style={{ ...dim, padding: '10px 12px' }}>{text}</div>; }
@@ -42,7 +42,7 @@ export default function DashboardTab({ v }) {
       {cur === 'overview' ? <div data-testid="dash-overview" style={{ display: 'flex', flexDirection: 'column', gap: 12, zoom: c.state.zoom / 100 }}>
       {/* title line */}
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flex: 'none' }}>
-        <div style={{ fontSize: 17, fontWeight: 700, color: '#16261F' }}>{d.title}</div>
+        <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--text)' }}>{d.title}</div>
         <div style={dim}>{d.subtitle}</div>
         {d.spiderLine ? <div style={dim} data-testid="dash-spider-line">{d.spiderLine}</div> : null}
         <div style={{ flex: 1 }} />
@@ -64,7 +64,7 @@ export default function DashboardTab({ v }) {
       {/* indicator tiles coloured by signals (F52) */}
       {d.indicators ? (
         <div style={{ flex: 'none' }}>
-          <div style={{ ...dim, letterSpacing: '.13em', fontWeight: 600, color: '#5C6B60', marginBottom: 6 }}>{tr('ws.f52.indicators')}</div>
+          <div style={{ ...dim, letterSpacing: '.13em', fontWeight: 600, color: 'var(--muted)', marginBottom: 6 }}>{tr('ws.f52.indicators')}</div>
           <LazyBoundary name="Indicators"><IndicatorsDash inputs={d.indicators} /></LazyBoundary>
         </div>
       ) : null}
@@ -92,7 +92,7 @@ export default function DashboardTab({ v }) {
           <div style={body}>
             {d.critRows.length === 0 ? <Empty text={tr('dashboardtab.no_zero_float_activities')} /> : d.critRows.map(r => (
               <div key={r.key} style={{ ...row, cursor: 'pointer' }} onClick={r.onClick}>
-                <span style={{ ...dim, color: '#D9482B', fontWeight: 700, minWidth: 44 }}>{r.id}</span>
+                <span style={{ ...dim, color: 'var(--bad-ink)', fontWeight: 700, minWidth: 44 }}>{r.id}</span>
                 <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
                 <span style={dim}>{r.dates}</span>
               </div>
@@ -120,7 +120,7 @@ export default function DashboardTab({ v }) {
                 <div key={r.key} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11 }}>
                   <span style={{ ...dim, minWidth: 82 }}>{r.label}</span>
                   <Bar pct={r.pct} color={r.color} w={120} />
-                  <span style={{ ...dim, color: '#16261F' }}>{r.count}</span>
+                  <span style={{ ...dim, color: 'var(--text)' }}>{r.count}</span>
                 </div>
               ))}
               {d.nearCrit && <div style={{ ...dim, fontSize: 10.5 }} data-testid="dash-near-crit">{d.nearCrit.text}</div>}
@@ -149,8 +149,8 @@ export default function DashboardTab({ v }) {
           <div style={hd}>{tr('dashboardtab.scenarios')}{' '}<span style={{ ...dim, fontWeight: 400, letterSpacing: 0 }}>{d.scenLine}</span><div style={{ flex: 1 }} /><button onClick={d.onOpenAgent} style={btn}>{tr('dashboardtab.agent')}</button></div>
           <div style={body}>
             {d.scenRows.length === 0 ? <Empty text={tr('dashboardtab.no_scenarios_yet_accept_an_agent')} /> : d.scenRows.map(r => (
-              <div key={r.key} style={{ ...row, cursor: 'pointer', background: r.active ? '#EFE6D4' : 'transparent' }} onClick={r.onClick}>
-                <span style={{ ...dim, color: r.active ? '#2F6B4F' : '#B3A88C', fontWeight: 700 }}>{r.active ? '●' : '○'}</span>
+              <div key={r.key} style={{ ...row, cursor: 'pointer', background: r.active ? 'var(--card-2)' : 'transparent' }} onClick={r.onClick}>
+                <span style={{ ...dim, color: r.active ? 'var(--ok-ink)' : 'var(--dim)', fontWeight: 700 }}>{r.active ? '●' : '○'}</span>
                 <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
                 <span style={dim}>{r.when}</span>
               </div>

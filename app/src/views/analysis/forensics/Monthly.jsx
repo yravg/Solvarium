@@ -60,15 +60,15 @@ function delta(m, l, unit) {
 }
 const alarm = (m) => (m.key === 'spit' && m.v != null && m.v < 0.95) || ((m.key === 'neg' || m.key === 'pneg') && m.v > 0);
 
-function Spark({ pts, k, dashed, color = '#14332C', fmt }) {
+function Spark({ pts, k, dashed, color = 'var(--text)', fmt }) {
   const W = 390, H = 58, xs = pts.map((p, i) => [20 + i * 31, p.vals ? p.vals[k] : p[k]]).filter(x => x[1] != null);
   const vs = xs.map(x => x[1]).concat(dashed != null ? [dashed] : []), mn = Math.min(...vs), mx = Math.max(...vs), pad = (mx - mn) * 0.15 || 1, lo = mn - pad, hi = mx + pad;
   const y = (v) => 48 - ((v - lo) / (hi - lo)) * 38;
   const last = xs[xs.length - 1];
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="58" style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace" }}>
-      <line x1="14" y1="48" x2="386" y2="48" stroke="#C9BDA3" />
-      {dashed != null && <line x1="14" y1={y(dashed)} x2="386" y2={y(dashed)} stroke="#B7CFC0" strokeDasharray="3 3" />}
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="58" style={{ display: 'block', fontFamily: "var(--font-mono)" }}>
+      <line x1="14" y1="48" x2="386" y2="48" stroke="var(--line-2)" />
+      {dashed != null && <line x1="14" y1={y(dashed)} x2="386" y2={y(dashed)} stroke="var(--line-2)" strokeDasharray="3 3" />}
       <polyline points={xs.map(([x, v]) => x + ',' + y(v)).join(' ')} fill="none" stroke={color} strokeWidth="1.6" />
       {xs.map(([x, v], i) => <circle key={i} cx={x} cy={y(v)} r={i === xs.length - 1 ? 3.2 : 2.5} fill={i === xs.length - 1 ? '#D9482B' : color} />)}
       {last && <text x={last[0] + 4} y={y(last[1]) + 3} fontSize="8.5" fill={RED}>{fmt(last[1])}</text>}
@@ -80,7 +80,7 @@ function Mini({ pts, k, kind, color }) {
   const vs = pts.map(p => (p.vals ? p.vals[k] : null)).filter(v => v != null), hi = Math.max(...vs, 1e-9), lo = Math.min(...vs, 0);
   const y = (v) => 22 - ((v - lo) / (hi - lo || 1)) * 16, x = (i) => 4 + i * (28 / Math.max(1, pts.length - 1));
   return (
-    <svg viewBox="0 0 36 26" style={{ display: 'block', border: '1px solid #E0D6C2', borderRadius: 4, background: '#FFFDF6' }}>
+    <svg viewBox="0 0 36 26" style={{ display: 'block', border: '1px solid var(--line)', borderRadius: 4, background: 'var(--surface)' }}>
       {kind === 'bar' ? pts.map((p, i) => { const v = p.vals ? p.vals[k] : null; if (v == null) return null; const bw = Math.min(5, 28 / pts.length); return <rect key={i} x={4 + i * (30 / pts.length)} y={y(v)} width={bw} height={Math.max(1, 22 - y(v))} fill={i === pts.length - 1 ? color : '#C9BDA3'} />; })
         : <polyline points={pts.map((p, i) => (p.vals && p.vals[k] != null ? x(i) + ',' + y(p.vals[k]) : null)).filter(Boolean).join(' ')} fill="none" stroke={color} strokeWidth="1.5" />}
     </svg>
@@ -139,7 +139,7 @@ export default function Monthly({ ctx }) {
     const ms = T.metrics.filter(m => m.group === g);
     return (
       <div key={g} style={{ ...(span2 ? { gridRow: 'span 2' } : null), display: 'flex', flexDirection: 'column', gap: 5 }}>
-        <div className="gh"><span className="lbl" style={{ color: '#14332C' }}>{name}</span><span className="mono">{ms.length}</span></div>
+        <div className="gh"><span className="lbl" style={{ color: 'var(--text)' }}>{name}</span><span className="mono">{ms.length}</span></div>
         {ms.map(tile)}
         {g === 1 && <div className="mono" style={{ fontSize: 9.5, color: MUT, lineHeight: 1.45 }}>{tr('forensics.spi_t_bl_duration_actual_remaining', { bl: T.spit.bl, cur: T.spit.cur })}</div>}
       </div>
@@ -153,10 +153,10 @@ export default function Monthly({ ctx }) {
         {demo ? <span className="inp" style={{ width: 'auto', height: 28, fontSize: 12.5, fontWeight: 700 }}>{period.label} <span style={{ color: MUT, fontSize: 10 }}>▾</span></span>
           : <select className="inp" style={{ width: 110, height: 28, fontSize: 12.5, fontWeight: 700 }} value={pend.k ?? run.at} onChange={e => setPend({ k: +e.target.value, b: null })} data-testid="fx-monthly-period">
             {run.periods.map((p, i) => <option key={p.ym} value={i}>{p.label}</option>)}</select>}
-        <span className="mono" style={{ fontSize: 11, color: '#3E4B41', whiteSpace: 'nowrap' }}><b style={{ color: '#16261F' }}>{T.cur}</b> {sta(T.to)} <span style={{ color: MUT }}>{tr('forensics.measured_against')}</span>{' '}
-          {demo ? <b style={{ color: '#16261F' }}>{T.base}</b> : <select className="inp cellin" style={{ width: 'auto', display: 'inline-flex' }} value={pend.b ?? run.baseIdx} onChange={e => setPend({ ...pend, k: pend.k ?? run.at, b: +e.target.value })} title={tr('forensics.baseline_the_previous_month_end')}>
+        <span className="mono" style={{ fontSize: 11, color: 'var(--text-2)', whiteSpace: 'nowrap' }}><b style={{ color: 'var(--text)' }}>{T.cur}</b> {sta(T.to)} <span style={{ color: MUT }}>{tr('forensics.measured_against')}</span>{' '}
+          {demo ? <b style={{ color: 'var(--text)' }}>{T.base}</b> : <select className="inp cellin" style={{ width: 'auto', display: 'inline-flex' }} value={pend.b ?? run.baseIdx} onChange={e => setPend({ ...pend, k: pend.k ?? run.at, b: +e.target.value })} title={tr('forensics.baseline_the_previous_month_end')}>
             {run.log.filter(x => x.i < run.periods[pend.k ?? run.at].idx).map(x => <option key={x.i} value={x.i}>{x.rev}</option>)}</select>} {sta(T.from)}</span>
-        <div style={{ width: 1, height: 22, background: '#E0D6C2' }} />
+        <div style={{ width: 1, height: 22, background: 'var(--track)' }} />
         <span className="lbl">{tr('forensics.scheme')}</span><span style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>{tr('forensics.monthly_18_metrics')}</span><span className="tag sm ink" data-testid="fx-monthly-mip">{MIP_MONTHLY}</span>
         <div style={{ flexGrow: 1 }} />
         {saved && (saved.err ? <span className="tag sm" style={{ color: RED }} data-testid="fx-monthly-saved" title={saved.err}>{tr('forensics.period_not_saved')}</span>
@@ -175,7 +175,7 @@ export default function Monthly({ ctx }) {
             <div style={{ maxHeight: 180, overflow: 'auto' }}>
               {run.log.map((x, i) => {
                 const isCur = demo ? i === run.log.length - 1 : x.i === run.periods[run.at].idx, diff = x.same === false || typeof x.same === 'string' && /^no/.test(x.same);
-                const st = { gridTemplateColumns: LOG, gap: 8, height: 20, fontSize: 10.5, ...(!x.measured ? { color: MUT } : null), ...(diff ? { background: '#FBE9E3', boxShadow: 'inset 3px 0 0 #D9482B' } : null), ...(isCur ? { fontWeight: 600, background: '#F3EAD8', boxShadow: 'inset 3px 0 0 #14332C' } : null) };
+                const st = { gridTemplateColumns: LOG, gap: 8, height: 20, fontSize: 10.5, ...(!x.measured ? { color: MUT } : null), ...(diff ? { background: 'var(--bad-soft)', boxShadow: 'inset 3px 0 0 #D9482B' } : null), ...(isCur ? { fontWeight: 600, background: 'var(--card)', boxShadow: 'inset 3px 0 0 #14332C' } : null) };
                 const same = x.same === null ? <span style={{ color: MUT }}>{tr('forensics.reference_run')}</span> : x.same === true ? <span>{tr('forensics.yes')}</span> : <span style={diff ? { color: RED, fontWeight: 600 } : { color: MUT }}>{x.same === false ? 'no' : x.same}</span>;
                 return (
                   <div key={x.rev + i} className="tr2 mono" style={st}>
@@ -185,19 +185,19 @@ export default function Monthly({ ctx }) {
                 );
               })}
             </div>
-            <div className="mono" style={{ padding: '6px 14px 8px', fontSize: 9.5, color: MUT, borderTop: '1px solid #E0D6C2' }}>{demo ? MONTHLY.note : tr('forensics.periods_each_measured_on_its_month_end', { length: run.periods.length })}</div>
+            <div className="mono" style={{ padding: '6px 14px 8px', fontSize: 9.5, color: MUT, borderTop: '1px solid var(--line)' }}>{demo ? MONTHLY.note : tr('forensics.periods_each_measured_on_its_month_end', { length: run.periods.length })}</div>
           </div>
 
           <div className="panel" style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0, overflow: 'hidden' }}>
             <div className="hd"><span className="lbl">{tr('forensics.ribbon', { label: period.label })}</span><span className="cap">{tr('forensics.this_last_change_tf_converted_with_each', { v0: prevP ? prevP.label.slice(0, 3) + ', ' + (L ? L.cur : '—') : 'none' })}</span></div>
             <div style={{ padding: '8px 12px 10px', display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gridTemplateRows: 'auto minmax(0, 1fr)', gap: 8, flexGrow: 1, minHeight: 0 }}>
               {GROUPS.map(([g, name]) => group(g, name, g <= 2))}
-              <div style={{ gridColumn: '3 / 5', border: '1px solid #E0D6C2', borderRadius: 8, background: '#FFFDF6', display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }} data-testid="fx-monthly-drill">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderBottom: '1px solid #EAE0CC' }}><span className="lbl">{tr('forensics.drill_down')}</span><span style={{ fontSize: 11.5, fontWeight: 700, whiteSpace: 'nowrap' }}>{sel.label} · {sel.ids.length}</span><div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 9.5, color: MUT }}>{tr('forensics.own_calendar', { cur: T.cur })}</span></div>
+              <div style={{ gridColumn: '3 / 5', border: '1px solid var(--line)', borderRadius: 8, background: 'var(--surface)', display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }} data-testid="fx-monthly-drill">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderBottom: '1px solid var(--line)' }}><span className="lbl">{tr('forensics.drill_down')}</span><span style={{ fontSize: 11.5, fontWeight: 700, whiteSpace: 'nowrap' }}>{sel.label} · {sel.ids.length}</span><div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 9.5, color: MUT }}>{tr('forensics.own_calendar', { cur: T.cur })}</span></div>
                 <div className="th" style={{ gridTemplateColumns: DR, gap: 8, padding: '0 10px', height: 20 }}><span className="lbl">ID</span><span className="lbl">{tr('forensics.activity')}</span><span className="lbl">TF</span><span className="lbl">{tr('forensics.finish_2')}</span></div>
                 <div style={{ overflow: 'auto', minHeight: 0 }}>
                   {rows.map(r => (
-                    <div key={r.id} className="tr2 mono" style={{ gridTemplateColumns: DR, gap: 8, padding: '0 10px', height: 20 }}><b>{r.id}</b><span style={{ fontFamily: "'Space Grotesk', sans-serif" }}>{r.name}</span><span style={r.tf < 0 ? { color: RED } : null}>{r.tf == null ? '—' : fdays(r.tf, unit)}</span><span>{unit === 'd' ? dmy(r.finish) : fin(r.finish)}</span></div>
+                    <div key={r.id} className="tr2 mono" style={{ gridTemplateColumns: DR, gap: 8, padding: '0 10px', height: 20 }}><b>{r.id}</b><span style={{ fontFamily: "var(--font-sans)" }}>{r.name}</span><span style={r.tf < 0 ? { color: RED } : null}>{r.tf == null ? '—' : fdays(r.tf, unit)}</span><span>{unit === 'd' ? dmy(r.finish) : fin(r.finish)}</span></div>
                   ))}
                   {!rows.length && <div className="mono" style={{ padding: '6px 10px', fontSize: 10, color: MUT }}>{sel.kind === 'float' && sel.key === 'avgf' ? tr('forensics.an_average_over_every_incomplete') : tr('forensics.no_activities')}</div>}
                 </div>
@@ -238,7 +238,7 @@ export default function Monthly({ ctx }) {
             </div>
             <div style={{ padding: '8px 14px 0', display: 'grid', gridTemplateColumns: '70px minmax(0, 1fr)', gap: '4px 8px', fontSize: 11, alignItems: 'baseline' }}>
               <span className="lbl">{tr('forensics.file')}</span><span className="mono" style={{ fontSize: 10.5 }}>{demo ? 'riverside30_2024-10_monthly.xlsx' : fileName}</span>
-              <span className="lbl">{tr('forensics.check')}</span><span style={{ color: '#3E4B41' }}>{demo ? tr('forensics.aug_2024_rev_04_reproduces_the') : tr('forensics.reference_workbook_match_needs_a_local')}</span>
+              <span className="lbl">{tr('forensics.check')}</span><span style={{ color: 'var(--text-2)' }}>{demo ? tr('forensics.aug_2024_rev_04_reproduces_the') : tr('forensics.reference_workbook_match_needs_a_local')}</span>
               <span className="lbl">{tr('forensics.stamp')}</span><span className="mono" style={{ fontSize: 10.5 }}>{T.cur} · DD {sta(T.to)}{demo ? tr('forensics.parity_passed') : ''}</span>
             </div>
             <div style={{ flexGrow: 1 }} />

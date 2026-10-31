@@ -119,7 +119,7 @@ export default function F50Window({ api, close }) {
                       <span style={mono} data-testid={'f50-cov-' + l.code}>{r.fallback ? t('ws.c12.f50_loading') : t('ws.c12.f50_cov', { done: r.done, total: r.total })}</span>
                     </td>
                     <td>
-                      <input readOnly data-testid={'f50-key-' + l.code} value={(keys && keys[l.code]) || ''} placeholder={t('ws.c12.f50_press')} onKeyDown={capture(l.code)} aria-label={t('ws.c12.f50_col_key') + ' ' + l.name} style={{ width: 130, fontSize: 12, padding: '3px 6px', border: '1px solid #D8CDB8', borderRadius: 5, background: '#fff' }} {...tp(api, 'f50.key')} />
+                      <input readOnly data-testid={'f50-key-' + l.code} value={(keys && keys[l.code]) || ''} placeholder={t('ws.c12.f50_press')} onKeyDown={capture(l.code)} aria-label={t('ws.c12.f50_col_key') + ' ' + l.name} style={{ width: 130, fontSize: 12, padding: '3px 6px', border: '1px solid var(--line-2)', borderRadius: 5, background: '#fff' }} {...tp(api, 'f50.key')} />
                       {keys && keys[l.code] ? <Btn kind="link" data-testid={'f50-key-clear-' + l.code} onClick={() => setKey(l.code, null)} {...tp(api, 'f50.key_clear')}>{t('ws.c12.f50_clear')}</Btn> : null}
                       {err ? <Chip kind="bad" testid={'f50-key-err-' + l.code}>{t('ws.c12.f50_err_' + err)}</Chip> : null}
                     </td>

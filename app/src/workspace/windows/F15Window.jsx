@@ -251,17 +251,17 @@ function PointDiagram({ cur, project, solved, T, E, startUTC }) {
     <g key={label}>
       <line x1={x(t)} x2={x(t)} y1={6} y2={52} stroke={color} strokeDasharray="3 2" />
       <rect x={x(t) - 2} y={y - 9} width={label.length * 6 + 6} height={12} rx={3} fill={color} />
-      <text x={x(t) + 1} y={y} fontSize="9" fontFamily="IBM Plex Mono" fill="#FFF3E8">{label}</text>
+      <text x={x(t) + 1} y={y} fontSize="9" fontFamily="var(--font-mono)" fill="var(--warn-soft)">{label}</text>
     </g>
   ));
   return (
     <div data-testid="f15-diagram" style={{ marginTop: 8 }}>
       <div style={{ ...lbl, marginBottom: 4 }}>{T('diagram')}</div>
       <svg width={W} height={70} style={{ display: 'block', background: 'var(--card)', borderRadius: 6 }}>
-        <rect x={x(p.s)} y={8} width={Math.max(2, x(p.f) - x(p.s))} height={12} rx={3} fill="#2F6B4F" />
-        <text x={x(p.s) + 3} y={18} fontSize="9" fontFamily="IBM Plex Mono" fill="#F2EBDD">{cur.pred}</text>
-        <rect x={x(s.s)} y={38} width={Math.max(2, x(s.f) - x(s.s))} height={12} rx={3} fill="#D9482B" />
-        <text x={x(s.s) + 3} y={48} fontSize="9" fontFamily="IBM Plex Mono" fill="#FFF3E8">{cur.succ}</text>
+        <rect x={x(p.s)} y={8} width={Math.max(2, x(p.f) - x(p.s))} height={12} rx={3} fill="var(--ok)" />
+        <text x={x(p.s) + 3} y={18} fontSize="9" fontFamily="var(--font-mono)" fill="var(--card)">{cur.pred}</text>
+        <rect x={x(s.s)} y={38} width={Math.max(2, x(s.f) - x(s.s))} height={12} rx={3} fill="var(--bad)" />
+        <text x={x(s.s) + 3} y={48} fontSize="9" fontFamily="var(--font-mono)" fill="var(--warn-soft)">{cur.succ}</text>
         {mark(P1, 'P1 +' + (+cur.hours.toFixed(2)) + 'h', 32, '#14332C')}
         {P2 != null ? mark(P2, 'P2 +' + (+cur.hours2.toFixed(2)) + 'h', 65, '#B4451F') : null}
       </svg>

@@ -59,6 +59,7 @@ export function derive(sd) {
     panel, card, 'card-2': card2, track, line, 'line-2': line2, text, muted, dim, accent, 'accent-2': mix(accent, dark ? '#FFFFFF' : '#000000', 0.2), 'accent-soft': 'rgba(' + ar + ',' + ag + ',' + ab + ',.16)',
     'on-accent': onAccent, 'accent-ink': accent, ink, 'ink-2': ink2, 'ink-line': mix(ink, onInk, 0.18), 'ink-line-2': mix(ink, onInk, 0.3), 'on-ink': onInk, 'on-ink-2': onInk, 'ink-muted': inkMuted, 'ink-ok': fixOn('#7BE0D6', [ink, ink2], need), 'ink-warn': fixOn('#F2B45B', [ink, ink2], need),
     'ok-ink': ok, 'warn-ink': warn, 'bad-ink': bad, ok, warn, bad,
+    surface: bg, 'text-2': text, 'ok-soft': mix(bg, ok, 0.12), 'ok-line': mix(bg, ok, 0.3), 'warn-soft': mix(bg, warn, 0.12), 'warn-line': mix(bg, warn, 0.3), 'bad-soft': mix(bg, bad, 0.12), 'bad-line': mix(bg, bad, 0.3),
   };
 }
 

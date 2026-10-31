@@ -34,7 +34,7 @@ export function Stepper({ on, ctx }) {
     <div style={{ display: 'flex', alignItems: 'center', gap: 4 }} data-testid="quality-stepper">
       {steps.map(([t, to], i) => (
         <React.Fragment key={t}>
-          {i ? <span style={{ color: '#B3A88C', fontSize: 11 }}>→</span> : null}
+          {i ? <span style={{ color: 'var(--dim)', fontSize: 11 }}>→</span> : null}
           <button type="button" className="mono" onClick={() => ctx && ctx.go(to[0], to[1])} style={{ display: 'inline-flex', alignItems: 'center', height: 22, padding: '0 8px', borderRadius: 99, fontSize: 10.5, fontWeight: 600, whiteSpace: 'nowrap', cursor: 'pointer',
             ...(i + 1 === on ? { background: '#14332C', border: '1px solid #14332C', color: '#F2EBDD' } : { background: '#FBF7EE', border: '1px solid #E0D6C2', color: '#5C6B60' }) }}>{t}</button>
         </React.Fragment>
@@ -128,7 +128,7 @@ export default function Metrics({ ctx }) {
     try { const c = runScheme(scheme, scheduleOf(p.project, ctx.E.solveCPM(p.project))).composite; return c == null ? null : { label: p.label, composite: c }; } catch { return null; }
   }, [ctx.isDemo, revs, ctx.project, scheme]); // eslint-disable-line react-hooks/exhaustive-deps
   if (model.blocked) {
-    return <div className="anq"><div className="panel" style={{ padding: 14, fontSize: 12, color: '#5C6B60' }} data-testid="metrics-blocked"><b style={{ color: '#B4451F' }}>{tr('quality.not_scored_circular_logic')}</b>{' '}{tr('quality.fix_the_loop_on_the_quality_screen_first', { v0: model.blocked.ids.join(' → '), v1: model.blocked.ids[0] })}</div></div>;
+    return <div className="anq"><div className="panel" style={{ padding: 14, fontSize: 12, color: 'var(--muted)' }} data-testid="metrics-blocked"><b style={{ color: 'var(--bad-ink)' }}>{tr('quality.not_scored_circular_logic')}</b>{' '}{tr('quality.fix_the_loop_on_the_quality_screen_first', { v0: model.blocked.ids.join(' → '), v1: model.blocked.ids[0] })}</div></div>;
   }
   const rows = model.rows;
   const selRow = rows.find(r => r.def.code === sel) || rows.find(r => r.on && r.result === 'fail') || rows[0];
@@ -237,11 +237,11 @@ export default function Metrics({ ctx }) {
   return (
     <div className="anq" data-testid="metrics-screen" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 404px', gap: 10 }}>
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
-        <div className="ph"><span className="lbl">{tr('quality.metric_library')}</span><span style={{ fontSize: 11.5, color: '#8A8264' }}>{tr('quality.metrics_categories_values_for_data_date', { total, length: CATEGORIES.length, rev: ctx.meta.rev, dataDate: ctx.meta.dataDate })}</span><div style={{ flexGrow: 1 }} />
+        <div className="ph"><span className="lbl">{tr('quality.metric_library')}</span><span style={{ fontSize: 11.5, color: 'var(--muted)' }}>{tr('quality.metrics_categories_values_for_data_date', { total, length: CATEGORIES.length, rev: ctx.meta.rev, dataDate: ctx.meta.dataDate })}</span><div style={{ flexGrow: 1 }} />
           <div className="seg">{[['all', tr('quality.all')], ['in', tr('quality.in_scheme', { nIn })], ['nc', tr('quality.not_computable', { nNc })]].map(([k, l]) => <button key={k} type="button" className={'pill' + (filter === k ? ' on' : '')} onClick={() => setFilter(k)}>{l}</button>)}</div>
           <button className="btn sm" type="button" onClick={newMetric}>{tr('quality.new_metric')}</button>
         </div>
-        <div className="tr" style={{ gridTemplateColumns: COLS, height: 24, background: '#FBF7EE' }}><span className="th">{tr('quality.code')}</span><span className="th">{tr('quality.metric')}</span><span className="th">{tr('quality.formula_filter_denominator')}</span><span className="th">{tr('quality.bands_pass_warn_fail')}</span><span className="th" style={{ textAlign: 'right' }}>{tr('quality.wt')}</span><span className="th" style={{ textAlign: 'right' }}>{tr('quality.current_value')}</span><span className="th">{tr('quality.band')}</span><span className="th"></span></div>
+        <div className="tr" style={{ gridTemplateColumns: COLS, height: 24, background: 'var(--panel)' }}><span className="th">{tr('quality.code')}</span><span className="th">{tr('quality.metric')}</span><span className="th">{tr('quality.formula_filter_denominator')}</span><span className="th">{tr('quality.bands_pass_warn_fail')}</span><span className="th" style={{ textAlign: 'right' }}>{tr('quality.wt')}</span><span className="th" style={{ textAlign: 'right' }}>{tr('quality.current_value')}</span><span className="th">{tr('quality.band')}</span><span className="th"></span></div>
         <div style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'auto' }}>
           {CATEGORIES.map(cat => {
             const inCat = shown.filter(r => r.def.cat === cat);
@@ -250,17 +250,17 @@ export default function Metrics({ ctx }) {
             const note = model.catNotes[cat] ?? CAT_NOTE[cat] ?? (inCat.length < all ? tr('quality.of_shown', { length: inCat.length, all }) : '');
             return (
               <React.Fragment key={cat}>
-                <div className="cat">{cat}<div style={{ flexGrow: 1 }} /><span style={{ fontWeight: 400, letterSpacing: '.04em', textTransform: 'none', color: '#8A8264' }}>{note}</span></div>
+                <div className="cat">{cat}<div style={{ flexGrow: 1 }} /><span style={{ fontWeight: 400, letterSpacing: '.04em', textTransform: 'none', color: 'var(--muted)' }}>{note}</span></div>
                 {inCat.map(r => {
                   const nc = r.result === 'n/c', isSel = r.def.code === selRow.def.code;
                   return (
                     <div key={r.def.code} className="tr click" data-testid={'metric-' + r.def.code} onClick={() => pick(r.def.code)}
-                      style={{ gridTemplateColumns: COLS, height: 21, ...(isSel ? { background: '#F6EDDA', boxShadow: 'inset 3px 0 0 #D9482B' } : nc ? { background: '#F7F2E6' } : null) }}>
+                      style={{ gridTemplateColumns: COLS, height: 21, ...(isSel ? { background: 'var(--card)', boxShadow: 'inset 3px 0 0 #D9482B' } : nc ? { background: 'var(--card)' } : null) }}>
                       <span className="code" title={r.def.std ? tr('quality.std') + ': ' + r.def.std : undefined} data-std={r.def.std || undefined}>{r.def.code}</span>
-                      <span style={{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', ...(nc ? { color: '#5C6B60' } : null) }}>{r.def.name}</span>
-                      <span className="code" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', ...(nc ? { color: '#8A8264' } : null) }} title={r.def.filter || r.def.special}>{r.def.formula}</span>
-                      <span className="code" style={{ color: '#8A8264' }}>{bandText(r.def)}</span>
-                      <span className="mono" style={{ fontSize: 11, textAlign: 'right', ...(nc ? { color: '#8A8264' } : null) }}>{r.weight}</span>
+                      <span style={{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', ...(nc ? { color: 'var(--muted)' } : null) }}>{r.def.name}</span>
+                      <span className="code" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', ...(nc ? { color: 'var(--muted)' } : null) }} title={r.def.filter || r.def.special}>{r.def.formula}</span>
+                      <span className="code" style={{ color: 'var(--muted)' }}>{bandText(r.def)}</span>
+                      <span className="mono" style={{ fontSize: 11, textAlign: 'right', ...(nc ? { color: 'var(--muted)' } : null) }}>{r.weight}</span>
                       {nc ? <span className="chip n" style={{ gridColumn: 'span 2', justifySelf: 'end', fontSize: 9.5 }}>{tr('quality.not_computable_2', { why: r.why })}</span> : <>
                         <span className="mono" style={{ fontSize: 11, textAlign: 'right', fontWeight: 600 }}>{r.text}</span>
                         <span className={'chip ' + CHIP[r.result]}>{r.result}</span>
@@ -274,13 +274,13 @@ export default function Metrics({ ctx }) {
           })}
         </div>
         <div style={{ flexGrow: 1 }} />
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 14px', borderTop: '1px solid #EAE0CC', fontSize: 11, color: '#8A8264' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 14px', borderTop: '1px solid var(--line)', fontSize: 11, color: 'var(--muted)' }}>
           <span className="mono" style={{ fontSize: 10 }}>{tr('quality.showing_of', { length: shown.length, total, v2: shown.length < total && filter === 'all' ? tr('quality.scroll_for_more') : '' })}</span><span>·</span><span>{tr('quality.not_computable_the_data_is_missing_and')}</span><div style={{ flexGrow: 1 }} /><span className="cb on" /><span className="mono" style={{ fontSize: 10 }}>{tr('quality.in_this_project_s_scheme')}</span>
         </div>
       </div>
 
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'auto' }}>
-        <div className="ph"><span className="lbl">{tr('quality.scheme')}</span><span style={{ fontSize: 11.5, color: '#8A8264' }}>{tr('quality.metrics_json', { length: scheme.metrics.length })}</span><div style={{ flexGrow: 1 }} />
+        <div className="ph"><span className="lbl">{tr('quality.scheme')}</span><span style={{ fontSize: 11.5, color: 'var(--muted)' }}>{tr('quality.metrics_json', { length: scheme.metrics.length })}</span><div style={{ flexGrow: 1 }} />
           <button className="btn sm" type="button" onClick={() => fileRef.current && fileRef.current.click()}>{tr('quality.import')}</button>
           <input ref={fileRef} type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={imp} />
           <button className="btn ghost sm" type="button" onClick={exp}>{tr('quality.export_2')}</button>
@@ -290,10 +290,10 @@ export default function Metrics({ ctx }) {
           <span className="lbl">{tr('quality.start_from_preset')}</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div className="seg">{Object.entries(PRESETS).map(([k, p]) => <button key={k} type="button" className={'pill' + (scheme.preset === k ? ' on' : '')} title={p.note ? tr('quality.preset_starter_note') : undefined} data-testid={'metric-preset-' + k} onClick={() => preset(k)}>{p.label}</button>)}</div>
-            {(() => { const n = ctx.isDemo ? METRICS.edited : editedNote(scheme); return <span className="mono" style={{ fontSize: 9.5, color: '#8A8264', lineHeight: 1.4 }}>{n[0]}{n[1] ? <><br />{n[1]}</> : null}</span>; })()}
+            {(() => { const n = ctx.isDemo ? METRICS.edited : editedNote(scheme); return <span className="mono" style={{ fontSize: 9.5, color: 'var(--muted)', lineHeight: 1.4 }}>{n[0]}{n[1] ? <><br />{n[1]}</> : null}</span>; })()}
           </div>
-          <span style={{ fontSize: 11, color: '#8A8264' }}>{tr('quality.generic_presets_no_contract_claims_are')}</span>
-          {PRESETS[scheme.preset] && PRESETS[scheme.preset].note ? <span data-testid="metric-preset-note" style={{ fontSize: 11, color: '#9A6C12', fontWeight: 600 }}>{PRESETS[scheme.preset].label + ' · ' + tr('quality.preset_starter_note')}</span> : null}
+          <span style={{ fontSize: 11, color: 'var(--muted)' }}>{tr('quality.generic_presets_no_contract_claims_are')}</span>
+          {PRESETS[scheme.preset] && PRESETS[scheme.preset].note ? <span data-testid="metric-preset-note" style={{ fontSize: 11, color: 'var(--warn-ink)', fontWeight: 600 }}>{PRESETS[scheme.preset].label + ' · ' + tr('quality.preset_starter_note')}</span> : null}
           <span className="lbl" style={{ marginTop: 4 }}>{tr('quality.metric_set')}</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }} data-testid="metric-set-picker">
             <select className="inp" aria-label={tr('quality.metric_set')} value={cur ? cur.id : ''} onChange={e => pickSet(e.target.value)} style={{ fontSize: 11.5, maxWidth: 170 }}>
@@ -307,22 +307,22 @@ export default function Metrics({ ctx }) {
           </div>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, padding: '10px 14px 0' }}>
-          <div className="kpi" style={{ minWidth: 0, height: 58, padding: '0 10px', border: '1px solid #E0D6C2', borderRadius: 12, background: '#FBF7EE' }}><span className="lbl">{tr('quality.composite')}</span><span className="v" style={{ fontSize: 20 }}>{model.composite}<small style={{ fontSize: 11, fontWeight: 500, color: '#8A8264', marginLeft: 4 }}>/100</small></span><span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{tr('quality.weighted', { rev: ctx.meta.rev })}</span></div>
-          <div className="kpi" data-testid="weight-total" title={tr('quality.weight_total_info')} style={{ minWidth: 0, height: 58, padding: '0 10px', border: '1px solid #E0D6C2', borderRadius: 12, background: '#FBF7EE' }}><span className="lbl">{tr('quality.weight_total')}</span><span className="v" style={{ fontSize: 20 }}>{model.weightsSum}</span><span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{tr('quality.weight_total_note', { length: scheme.metrics.length })}</span></div>
-          <div className="kpi" style={{ minWidth: 0, height: 58, padding: '0 10px', border: '1px solid #E0D6C2', borderRadius: 12, background: '#FBF7EE' }}><span className="lbl">{tr('quality.excluded_2')}</span><span className="v" style={{ fontSize: 20, color: '#8A8264' }}>{model.excludedN}</span><span className="mono" style={{ fontSize: 9.5, color: '#8A8264', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{model.excluded}</span></div>
+          <div className="kpi" style={{ minWidth: 0, height: 58, padding: '0 10px', border: '1px solid var(--line)', borderRadius: 12, background: 'var(--panel)' }}><span className="lbl">{tr('quality.composite')}</span><span className="v" style={{ fontSize: 20 }}>{model.composite}<small style={{ fontSize: 11, fontWeight: 500, color: 'var(--muted)', marginLeft: 4 }}>/100</small></span><span className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{tr('quality.weighted', { rev: ctx.meta.rev })}</span></div>
+          <div className="kpi" data-testid="weight-total" title={tr('quality.weight_total_info')} style={{ minWidth: 0, height: 58, padding: '0 10px', border: '1px solid var(--line)', borderRadius: 12, background: 'var(--panel)' }}><span className="lbl">{tr('quality.weight_total')}</span><span className="v" style={{ fontSize: 20 }}>{model.weightsSum}</span><span className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{tr('quality.weight_total_note', { length: scheme.metrics.length })}</span></div>
+          <div className="kpi" style={{ minWidth: 0, height: 58, padding: '0 10px', border: '1px solid var(--line)', borderRadius: 12, background: 'var(--panel)' }}><span className="lbl">{tr('quality.excluded_2')}</span><span className="v" style={{ fontSize: 20, color: 'var(--muted)' }}>{model.excludedN}</span><span className="mono" style={{ fontSize: 9.5, color: 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{model.excluded}</span></div>
         </div>
         {(() => {
           const num = parseFloat(model.composite), band = maturity(isNaN(num) ? null : num);
           const vd = prevRun ? versionDelta(num, prevRun.composite) : null;
           const worst = failingFirst(rows);
           return (
-            <div data-testid="score-panel" style={{ margin: '10px 14px 0', border: '1px solid #E0D6C2', borderRadius: 9, background: '#FFFDF6', padding: '8px 12px', fontSize: 11.5 }}>
+            <div data-testid="score-panel" style={{ margin: '10px 14px 0', border: '1px solid var(--line)', borderRadius: 9, background: 'var(--surface)', padding: '8px 12px', fontSize: 11.5 }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'baseline' }}>
                 <span className="lbl">{tr('quality.score_panel')}</span>
                 <b className="mono" style={{ fontSize: 14 }}>{model.composite}</b>
                 <span data-testid="score-band">{band ? tr('quality.score_band', { level: band.level, name: band.name }) : tr('quality.score_not_rated')}</span>
                 <div style={{ flexGrow: 1 }} />
-                <span className="mono" data-testid="score-version" style={{ fontSize: 10.5, color: vd ? (vd.delta > 0 ? '#2F6B4F' : vd.delta < 0 ? '#B4451F' : '#5C6B60') : '#8A8264' }}>
+                <span className="mono" data-testid="score-version" style={{ fontSize: 10.5, color: vd ? (vd.delta > 0 ? 'var(--ok-ink)' : vd.delta < 0 ? '#B4451F' : '#5C6B60') : '#8A8264' }}>
                   {vd ? tr('quality.score_vs_version', { rev: prevRun.label, prev: vd.prev.toFixed(1), now: vd.now.toFixed(1), delta: (vd.delta > 0 ? '+' : vd.delta < 0 ? '−' : '±') + Math.abs(vd.delta).toFixed(1) }) : tr('quality.score_no_earlier_version')}
                 </span>
               </div>
@@ -330,17 +330,17 @@ export default function Metrics({ ctx }) {
                 {worst.slice(0, 8).map(r => (
                   <button key={r.def.code} type="button" className={'chip ' + (CHIP[r.result] || 'n')} style={{ cursor: 'pointer', border: 0 }} title={r.def.name + ' · ' + tr('quality.score_weight', { weight: r.weight })} onClick={() => { setSel(r.def.code); setDraft(null); }}>{r.def.code} {r.text}</button>
                 ))}
-                {worst.length > 8 ? <span className="mono" style={{ fontSize: 10, color: '#8A8264', alignSelf: 'center' }}>{tr('quality.score_more', { n: worst.length - 8 })}</span> : null}
+                {worst.length > 8 ? <span className="mono" style={{ fontSize: 10, color: 'var(--muted)', alignSelf: 'center' }}>{tr('quality.score_more', { n: worst.length - 8 })}</span> : null}
               </div>
             </div>
           );
         })()}
-        <div style={{ margin: '10px 14px 0', border: '1px solid #E0D6C2', borderRadius: 9, background: '#FFFDF6', display: 'flex', flexDirection: 'column' }} data-testid="metric-edit">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderBottom: '1px solid #EFE6D4' }}><span className="lbl" style={{ color: '#D9482B' }}>{tr('quality.edit')}</span><b style={{ fontSize: 12.5 }}>{d.code} · {d.name}</b>{d.std ? <span className="chip n" data-testid="metric-std" title={tr('quality.std')}>{d.std}</span> : null}<div style={{ flexGrow: 1 }} /><span className={'chip ' + CHIP[ev.result]}>{selChip}</span></div>
+        <div style={{ margin: '10px 14px 0', border: '1px solid var(--line)', borderRadius: 9, background: 'var(--surface)', display: 'flex', flexDirection: 'column' }} data-testid="metric-edit">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderBottom: '1px solid var(--line)' }}><span className="lbl" style={{ color: 'var(--bad-ink)' }}>{tr('quality.edit')}</span><b style={{ fontSize: 12.5 }}>{d.code} · {d.name}</b>{d.std ? <span className="chip n" data-testid="metric-std" title={tr('quality.std')}>{d.std}</span> : null}<div style={{ flexGrow: 1 }} /><span className={'chip ' + CHIP[ev.result]}>{selChip}</span></div>
           <div style={{ display: 'grid', gridTemplateColumns: '74px minmax(0, 1fr)', gap: '7px 10px', padding: '9px 12px', alignItems: 'center', fontSize: 11.5 }}>
             <span className="lbl">{tr('quality.filter')}</span>
-            {d.special ? <span className="mono" style={{ fontSize: 10.5, color: '#5C6B60' }}>{tr('quality.re_runs_the_engine_not_a_filter', { formula: d.formula })}</span>
-              : <textarea className="mono" aria-label={tr('quality.filter')} rows={2} value={d.filter || ''} onChange={e => setDraft({ ...(draft || {}), filter: e.target.value })} style={{ width: '100%', boxSizing: 'border-box', minWidth: 0, fontSize: 10.5, lineHeight: 1.5, padding: '5px 8px', border: '1px solid #D8CDB8', borderRadius: 6, background: '#FBF7EE', resize: 'vertical', color: '#16261F' }} />}
+            {d.special ? <span className="mono" style={{ fontSize: 10.5, color: 'var(--muted)' }}>{tr('quality.re_runs_the_engine_not_a_filter', { formula: d.formula })}</span>
+              : <textarea className="mono" aria-label={tr('quality.filter')} rows={2} value={d.filter || ''} onChange={e => setDraft({ ...(draft || {}), filter: e.target.value })} style={{ width: '100%', boxSizing: 'border-box', minWidth: 0, fontSize: 10.5, lineHeight: 1.5, padding: '5px 8px', border: '1px solid var(--line-2)', borderRadius: 6, background: 'var(--panel)', resize: 'vertical', color: 'var(--text)' }} />}
             {d.special ? null : <><span className="lbl">{tr('quality.fb_add')}</span>
               <div data-testid="metric-filter-builder" style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
                 <select aria-label={tr('quality.fb_field')} value={bField} onChange={e => setBf({ ...bf, field: e.target.value })} style={{ fontSize: 11, maxWidth: 170 }}>{Object.keys(fields).map(k => <option key={k} value={k} title={fields[k]}>{k} · {fields[k]}</option>)}</select>
@@ -353,7 +353,7 @@ export default function Metrics({ ctx }) {
             <span className="lbl">{tr('quality.aggregate')}</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <div className="seg"><button type="button" className="pill on">{tr('quality.count')}</button><button type="button" className="pill" disabled title={tr('quality.sum_is_not_in_this_build')}>{tr('quality.sum')}</button></div>
-              <span style={{ color: '#8A8264' }}>÷</span>
+              <span style={{ color: 'var(--muted)' }}>÷</span>
               <input className="inp" aria-label={tr('quality.denominator')} value={d.denominator || ''} placeholder={tr('quality.none_count')} disabled={!!d.special} onChange={e => setDraft({ ...(draft || {}), denominator: e.target.value || null })} style={{ fontWeight: 500, fontSize: 11.5, flexGrow: 1, minWidth: 0 }} />
             </div>
             <span className="lbl">{tr('quality.direction')}</span>
@@ -369,10 +369,10 @@ export default function Metrics({ ctx }) {
                   onChange={e => { const v = /none/i.test(e.target.value) ? d.bands.pass : pctOut(d, e.target.value); setDraft({ ...(draft || {}), _warn: e.target.value, ...(v != null ? { bands: { ...d.bands, warn: v } } : null) }); }} />
                 <span className="chip f">{tr('quality.fail', { v0: d.direction === 'higher' ? '<' : '>', v1: pctIn(d, d.bands.warn ?? d.bands.pass) })}</span>
               </div>
-            ) : <span style={{ color: '#8A8264' }}>{tr('quality.report_only_not_scored')}</span>}
+            ) : <span style={{ color: 'var(--muted)' }}>{tr('quality.report_only_not_scored')}</span>}
             <span className="lbl">{tr('quality.weight')}</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <input type="range" min="0" max="20" step="1" aria-label={tr('quality.weight')} value={weight} onChange={e => setDraft({ ...(draft || {}), weight: +e.target.value })} style={{ flexGrow: 1, minWidth: 0, accentColor: '#14332C' }} />
+              <input type="range" min="0" max="20" step="1" aria-label={tr('quality.weight')} value={weight} onChange={e => setDraft({ ...(draft || {}), weight: +e.target.value })} style={{ flexGrow: 1, minWidth: 0, accentColor: 'var(--ink)' }} />
               <span className="inp" style={{ width: 40, justifyContent: 'center' }}>{weight}</span>
             </div>
             <span className="lbl">{tr('quality.fixture_preview')}</span>
@@ -381,9 +381,9 @@ export default function Metrics({ ctx }) {
             <span style={{ color: '#3E4B41' }}>{tr('quality.lists', { v0: drill[0], v1: selRow.def.scope === 'links' ? 'link' + (drill[0] === 1 ? '' : 's') : drill[0] === 1 ? 'activity' : 'activities' })}{' '}<span className="mono" style={{ fontSize: 10.5 }}>{drill[1]}</span></span>
           </div>
           {drillRows.length ? (
-            <div style={{ margin: '0 12px 8px', border: '1px solid #E0D6C2', borderRadius: 8, background: '#FFFDF6' }} data-testid="metric-drill">
+            <div style={{ margin: '0 12px 8px', border: '1px solid var(--line)', borderRadius: 8, background: 'var(--surface)' }} data-testid="metric-drill">
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 8px' }}>
-                <span className="mono" style={{ fontSize: 10, color: '#8A8264' }}>{d.code} · {drillRows.length}</span><div style={{ flexGrow: 1 }} />
+                <span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>{d.code} · {drillRows.length}</span><div style={{ flexGrow: 1 }} />
                 <button type="button" className="btn ghost sm" data-testid="metric-drill-gantt" onClick={() => toGantt(drillRows.map(a => a.id), d.code + ' ' + d.name)}>{tr('forensics.show_in_gantt')}</button>
                 <button type="button" className="btn ghost sm" data-testid="metric-drill-csv" onClick={drillCsv}>{tr('quality.csv_export')}</button>
               </div>
@@ -391,26 +391,26 @@ export default function Metrics({ ctx }) {
                 {drillRows.map((a, j) => (
                   <div key={a.id + j} className="tr click" data-testid="metric-drill-row" onClick={() => toGantt([a.id], a.id + ' ' + a.name)} style={{ gridTemplateColumns: '64px minmax(0, 1fr) minmax(0, 120px) 54px', padding: '0 8px', ...(j === drillRows.length - 1 ? { borderBottom: 0 } : null) }}>
                     <span className="m">{a.id}</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.name}</span>
-                    <span className="mono" style={{ fontSize: 10, color: '#B4451F', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.value}</span>
-                    <span className="lnk m" style={{ color: '#2F6B4F' }}>{tr('quality.gantt')}</span>
+                    <span className="mono" style={{ fontSize: 10, color: 'var(--bad-ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.value}</span>
+                    <span className="lnk m" style={{ color: 'var(--ok-ink)' }}>{tr('quality.gantt')}</span>
                   </div>
                 ))}
               </div>
             </div>
           ) : null}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderTop: '1px solid #EFE6D4' }}>
-            <span className="mono" style={{ fontSize: 10, color: '#8A8264' }}>{footer}</span><div style={{ flexGrow: 1 }} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderTop: '1px solid var(--line)' }}>
+            <span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>{footer}</span><div style={{ flexGrow: 1 }} />
             <button className="btn ghost sm" type="button" onClick={() => setDraft(null)}>{tr('quality.cancel')}</button>
             <button className="btn primary sm" type="button" onClick={save}>{tr('quality.save_to_scheme')}</button>
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px 0' }}>
           <button className="btn sm" type="button" onClick={() => (selRow.on ? ctx.toast(tr('quality.is_already_in_the_scheme_pick_a_metric', { code: selRow.def.code })) : toggle(selRow.def.code))}>{tr('quality.add_metric_from_library')}</button>
-          <span style={{ fontSize: 11, color: '#8A8264', lineHeight: 1.35 }}>{tr('quality.or_import_a_json_profile_it_appears_in')}</span>
+          <span style={{ fontSize: 11, color: 'var(--muted)', lineHeight: 1.35 }}>{tr('quality.or_import_a_json_profile_it_appears_in')}</span>
         </div>
         <div style={{ padding: '10px 14px 12px', display: 'flex', flexDirection: 'column', gap: 5, minHeight: 0 }}>
           <span className="lbl">{tr('quality.definition_as_stored_scheme_json')}</span>
-          <div className="mono" style={{ fontSize: 10.5, lineHeight: 1.55, color: '#3E4B41', padding: '8px 10px', borderRadius: 8, background: '#F3ECDD', border: '1px solid #E0D6C2', whiteSpace: 'pre', overflow: 'auto' }}>{storedText(d, weight)}</div>
+          <div className="mono" style={{ fontSize: 10.5, lineHeight: 1.55, color: 'var(--text-2)', padding: '8px 10px', borderRadius: 8, background: 'var(--card)', border: '1px solid var(--line)', whiteSpace: 'pre', overflow: 'auto' }}>{storedText(d, weight)}</div>
         </div>
       </div>
     </div>

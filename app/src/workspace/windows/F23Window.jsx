@@ -264,7 +264,7 @@ export default function F23Window({ api, props }) {
           {(() => { const rb = rebandTable(register, r); return (
             <Sec title={t('ws.props.risk_table')} testid="f23-reband">
               {rb.rows.length ? <table className="c4-tbl"><thead><tr><th>{t('ws.props.risk_id')}</th><th className="n">P</th><th className="n">I</th><th className="n">SC</th><th>{t('ws.props.risk_band_was')}</th><th>{t('ws.props.risk_band_now')}</th></tr></thead>
-                <tbody>{rb.rows.map(x => <tr key={x.id} data-testid={'f23-reband-' + x.id} style={x.changed ? { background: '#FCF1EC' } : null}><td><b>{x.id}</b> <span className="c4-muted">{x.name}</span></td><td className="n">{x.prob}</td><td className="n">{x.coef}</td><td className="n">{x.score}</td><td>{x.was}</td><td><b>{x.now}</b></td></tr>)}</tbody></table>
+                <tbody>{rb.rows.map(x => <tr key={x.id} data-testid={'f23-reband-' + x.id} style={x.changed ? { background: 'var(--bad-soft)' } : null}><td><b>{x.id}</b> <span className="c4-muted">{x.name}</span></td><td className="n">{x.prob}</td><td className="n">{x.coef}</td><td className="n">{x.score}</td><td>{x.was}</td><td><b>{x.now}</b></td></tr>)}</tbody></table>
                 : <div className="c4-note">{t('ws.props.risk_none')}</div>}
               <div className="c4-key" style={{ marginTop: 6 }} data-testid="f23-reband-changed">{t('ws.props.risk_changed', { n: rb.changed })}</div>
             </Sec>); })()}

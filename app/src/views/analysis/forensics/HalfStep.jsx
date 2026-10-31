@@ -46,10 +46,10 @@ function PastAnalyses({ list, open, setOpen }) {
         <div style={{ overflow: 'auto', maxHeight: 220 }}>
           {list.map(x => <div key={x.id} className="r click" onClick={() => setOpen(x.id === open ? null : x.id)} style={{ gridTemplateColumns: PPG, background: x.id === open ? '#EFE6D4' : undefined, fontWeight: x.id === open ? 600 : undefined }}>
             <span className="num">{x.at.slice(0, 16).replace('T', ' ')}</span><span>{x.baseline.label} → {x.current.label}</span>
-            <span className="num" style={{ textAlign: 'right', color: '#9A6B12' }}>{sgn(x.finish && x.finish.progress)}</span><span className="num up" style={{ textAlign: 'right' }}>{sgn(x.finish && x.finish.revision)}</span>
+            <span className="num" style={{ textAlign: 'right', color: 'var(--warn-ink)' }}>{sgn(x.finish && x.finish.progress)}</span><span className="num up" style={{ textAlign: 'right' }}>{sgn(x.finish && x.finish.revision)}</span>
             <span className="num" style={{ textAlign: 'right', fontWeight: 600 }}>{sgn(x.finish && x.finish.total)}</span><span className="num" style={{ textAlign: 'right' }}>{x.changes.length}</span></div>)}
         </div></>}
-      {r ? <div className="r" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'baseline', padding: '6px 10px', borderTop: '1px solid #E6DCC8' }} data-testid="fx-halfstep-past-open">
+      {r ? <div className="r" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'baseline', padding: '6px 10px', borderTop: '1px solid var(--line)' }} data-testid="fx-halfstep-past-open">
         <span className="lbl">{r.baseline.label} ({r.baseline.dataDate}) → {r.current.label} ({r.current.dataDate})</span>
         {r.finish ? <span className="mono" style={{ fontSize: 10.5 }}>{r.finish.id} {r.finish.a} · A* {r.finish.s} · {r.finish.b} · {sgn(r.finish.progress)} + {sgn(r.finish.revision)} = {sgn(r.finish.total)} wd</span> : null}
         <div style={{ flexGrow: 1 }} />
@@ -97,7 +97,7 @@ export default function HalfStep({ ctx }) {
             <button className="btn ink sm" type="button" disabled={!check || !check.ok} onClick={() => { setRan(dr); setPick(null); setSel(null); }} data-testid="fx-halfstep-run">{tr('forensics.hs_run')}</button>
             {custom ? <span className="cap">{tr('forensics.hs_showing', { pair: custom.w.label })}</span> : null}
           </div>
-          {check && !check.ok ? <div style={{ color: '#B4451F', fontSize: 11.5 }} data-testid="fx-halfstep-invalid">{check.errors.map(errText).join(' · ')}</div> : null}
+          {check && !check.ok ? <div style={{ color: 'var(--bad-ink)', fontSize: 11.5 }} data-testid="fx-halfstep-invalid">{check.errors.map(errText).join(' · ')}</div> : null}
         </div>) : null}
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 520px', gap: 10, flexGrow: 1, minHeight: 0 }}>
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden', alignSelf: 'start' }}>
@@ -106,7 +106,7 @@ export default function HalfStep({ ctx }) {
           {wins.map((w, k) => (
             <div key={w.label} className={'r' + (ctx.isDemo ? '' : ' click')} onClick={() => { if (!ctx.isDemo) { setSel(k); setRan(null); } }} style={{ gridTemplateColumns: G, background: k === on && !custom ? '#EFE6D4' : undefined, fontWeight: k === on && !custom ? 600 : undefined }}>
               <span className="num">{w.label}</span><span>{w.pair}</span>
-              <span className="num" style={{ textAlign: 'right', color: '#9A6B12' }}>{sgn(w.P)}</span><span className="num up" style={{ textAlign: 'right' }}>{sgn(w.R)}</span><span className="num" style={{ textAlign: 'right', fontWeight: 600 }}>{sgn(w.dF)}</span>
+              <span className="num" style={{ textAlign: 'right', color: 'var(--warn-ink)' }}>{sgn(w.P)}</span><span className="num up" style={{ textAlign: 'right' }}>{sgn(w.R)}</span><span className="num" style={{ textAlign: 'right', fontWeight: 600 }}>{sgn(w.dF)}</span>
             </div>
           ))}
           {!wins.length ? <div className="foot">{tr('forensics.save_at_least_two_versions_of_this')}</div> : null}

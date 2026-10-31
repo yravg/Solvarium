@@ -437,7 +437,7 @@ export default function F47Window({ api, props }) {
             <Btn onClick={() => pl.pages.forEach(svgOne)} tip="ws.f47.tip_svg_all" testid="f47-svg-all">{t('ws.f47.btn_svg_all', { n: pl.count })}</Btn>
           </span>} testid="f47-preview-sec">
           <div className="c4-muted" style={{ marginBottom: 6 }} data-testid="f47-geom">{t('ws.f47.geom', { w: sheet.w, h: sheet.h, n: pl.count })}{sent ? ' · ' : ''}{sent ? <Chip kind="good" testid="f47-print-sent">{t('ws.f47.print_sent', { n: sent })}</Chip> : null}</div>
-          <div style={{ overflow: 'auto', maxHeight: 460, background: '#e4e4de', padding: 8, border: '1px solid rgba(0,0,0,.12)' }} data-testid="f47-preview" data-page={pi + 1} data-pages={pl.count}>
+          <div style={{ overflow: 'auto', maxHeight: 460, background: 'var(--card-2)', padding: 8, border: '1px solid rgba(0,0,0,.12)' }} data-testid="f47-preview" data-page={pi + 1} data-pages={pl.count}>
             <div style={{ width: Math.round(sheet.w * z), height: Math.round(sheet.h * z) }}>
               <div style={{ transform: 'scale(' + z + ')', transformOrigin: '0 0', width: sheet.w }} dangerouslySetInnerHTML={{ __html: PM.pageHtml(model, pl, page, norm, ctx, { preview: true }) }} />
             </div>
@@ -469,7 +469,7 @@ export default function F47Window({ api, props }) {
                 if (r.error) { setTplMsg({ ok: false, text: t('ws.e4.tf_err_' + r.error) }); return; }
                 persist(r.store, 'Templates loaded from file'); setTplMsg({ ok: true, text: t('ws.e4.tf_done', { a: r.added, r: r.replaced, s: r.skipped }) });
               }} /></label>
-            {tplMsg ? <span role={tplMsg.ok ? 'status' : 'alert'} style={{ color: tplMsg.ok ? 'inherit' : '#B3261E' }} data-testid="f47-tpl-file-msg">{tplMsg.text}</span> : null}
+            {tplMsg ? <span role={tplMsg.ok ? 'status' : 'alert'} style={{ color: tplMsg.ok ? 'inherit' : 'var(--bad-ink)' }} data-testid="f47-tpl-file-msg">{tplMsg.text}</span> : null}
           </div>
         </Sec>
         <PrintTemplatesTable api={api} store={store} can={can} persist={persist} onUse={useTpl} />

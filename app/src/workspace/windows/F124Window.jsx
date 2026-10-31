@@ -108,7 +108,7 @@ export default function F124Window({ api, props }) {
               <svg viewBox={`0 0 ${W} 120`} width={W} height={120} role="img" aria-label={t('ws.fieldbook.scurve_aria', { a: curve[curve.length - 1].actual, p: curve[curve.length - 1].planned })} style={{ maxWidth: '100%' }}>
                 <polyline points={curve.map(c => cx(c.t) + ',' + cy(c.planned)).join(' ')} fill="none" stroke="#7A8594" strokeWidth="1.5" strokeDasharray="4 2" />
                 <polyline points={curve.map(c => cx(c.t) + ',' + cy(c.actual)).join(' ')} fill="none" stroke="#2F6FB0" strokeWidth="2" data-testid="f124-actual-line" />
-                <line x1={cx(md.cutoff)} x2={cx(md.cutoff)} y1={0} y2={110} stroke="#B4532A" strokeDasharray="2 2" />
+                <line x1={cx(md.cutoff)} x2={cx(md.cutoff)} y1={0} y2={110} stroke="var(--bad)" strokeDasharray="2 2" />
               </svg>
               <Tbl testid="f124-weights" rows={md.weights.rows} cols={[{ k: 'line', label: t('ws.fieldbook.line') }, { k: 'km', label: t('ws.fieldbook.km'), num: true, f: r => r.km.toFixed(3) }, { k: 'pct', label: t('ws.fieldbook.weight'), num: true, f: r => r.pct.toFixed(1) + ' %' }]} />
               <div className="c4-note">{t('ws.fieldbook.inside_line')}</div>

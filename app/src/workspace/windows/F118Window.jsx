@@ -17,7 +17,7 @@ function Bar({ r, from, to, win }) {
   return (
     <svg width={W} height={12} aria-hidden="true" style={{ display: 'block' }}>
       <defs><pattern id="dsv-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="4" fill="#8A8F98" /></pattern></defs>
-      {win.map((w, i) => <rect key={i} x={x(w.start)} y={0} width={Math.max(1, x(w.end) - x(w.start))} height={12} fill="#B4532A" fillOpacity="0.12" />)}
+      {win.map((w, i) => <rect key={i} x={x(w.start)} y={0} width={Math.max(1, x(w.end) - x(w.start))} height={12} fill="var(--bad)" fillOpacity="0.12" />)}
       {r.end > from && r.start < to ? <rect x={x(r.start)} y={2} width={Math.max(1, x(r.end) - x(r.start))} height={8} fill={fill} /> : null}
     </svg>
   );

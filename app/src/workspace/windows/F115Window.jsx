@@ -69,25 +69,25 @@ export default function F115Window({ api }) {
     <div className="c4" data-testid="f115" data-help="F115" style={{ display: 'grid', gridTemplateRows: 'auto 1fr auto', gap: 6, height: '100%', minHeight: 0, padding: 10, boxSizing: 'border-box', fontSize: 12 }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'auto 80px 1fr auto', gap: 6, alignItems: 'center' }}>
         {srcBar}
-        <span data-testid="f115-namebox" aria-label={t('ws.xlgview.namebox')} style={{ border: '1px solid #CFC6B2', padding: '3px 6px', fontFamily: 'monospace' }}>{sel}</span>
-        <span data-testid="f115-formula" style={{ border: '1px solid #CFC6B2', padding: '3px 6px', fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <span data-testid="f115-namebox" aria-label={t('ws.xlgview.namebox')} style={{ border: '1px solid var(--line-2)', padding: '3px 6px', fontFamily: 'monospace' }}>{sel}</span>
+        <span data-testid="f115-formula" style={{ border: '1px solid var(--line-2)', padding: '3px 6px', fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {cur ? (cur.f ? '=' + cur.f : cellText(cur)) : ''}
-          {cur && computed.has(sel) ? <b style={{ marginLeft: 8, color: '#2F5347', fontFamily: 'inherit' }}>{t('ws.xlgview.computed')}</b> : null}
+          {cur && computed.has(sel) ? <b style={{ marginLeft: 8, color: 'var(--text)', fontFamily: 'inherit' }}>{t('ws.xlgview.computed')}</b> : null}
         </span>
         <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}><input type="checkbox" checked={diff} onChange={e => setDiff(e.target.checked)} data-testid="f115-diff" />{t('ws.xlgview.diff')}</label>
       </div>
-      <div style={{ overflow: 'auto', border: '1px solid #CFC6B2', background: '#FFF', minHeight: 0 }}>
+      <div style={{ overflow: 'auto', border: '1px solid var(--line-2)', background: '#FFF', minHeight: 0 }}>
         <table data-testid="f115-grid" style={{ borderCollapse: 'collapse', fontSize: 11 }}>
-          <thead><tr><th style={{ position: 'sticky', top: 0, left: 0, zIndex: 2, background: '#EFE8D6' }} />{cols.map(cl => <th key={cl} scope="col" style={{ position: 'sticky', top: 0, background: '#EFE8D6', padding: '0 4px', fontWeight: 500 }}>{cl}</th>)}</tr></thead>
+          <thead><tr><th style={{ position: 'sticky', top: 0, left: 0, zIndex: 2, background: 'var(--card)' }} />{cols.map(cl => <th key={cl} scope="col" style={{ position: 'sticky', top: 0, background: 'var(--card)', padding: '0 4px', fontWeight: 500 }}>{cl}</th>)}</tr></thead>
           <tbody>
             {Array.from({ length: nR }, (_, r) => (
               <tr key={r}>
-                <th scope="row" style={{ position: 'sticky', left: 0, background: '#EFE8D6', padding: '0 4px', fontWeight: 500 }}>{r + 1}</th>
+                <th scope="row" style={{ position: 'sticky', left: 0, background: 'var(--card)', padding: '0 4px', fontWeight: 500 }}>{r + 1}</th>
                 {cols.map(cl => {
                   const ref = cl + (r + 1), x = byRef.get(ref), text = x ? cellText(x) : '';
                   const bg = diff && changed.has(ref) ? CHANGED : computed.has(ref) ? COMPUTED : undefined;
                   return <td key={ref} onClick={() => setSel(ref)} data-ref={ref} data-changed={diff && changed.has(ref) ? '1' : undefined}
-                    style={{ border: '1px solid #EFE8D6', padding: '0 4px', minWidth: 28, maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'cell',
+                    style={{ border: '1px solid var(--line)', padding: '0 4px', minWidth: 28, maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'cell',
                       background: bg, outline: sel === ref ? '2px solid #2F5347' : undefined, color: typeof (x && x.v) === 'number' && x.v < 0 ? '#9B2C1F' : undefined }}>{text}</td>;
                 })}
               </tr>
@@ -102,7 +102,7 @@ export default function F115Window({ api }) {
             {s.name}{(view.changed.get(s.name) || new Set()).size ? ' *' : ''}
           </button>
         ))}
-        {maxR > MAX_R || maxC > MAX_C ? <span style={{ marginLeft: 'auto', color: '#5C6B60' }}>{t('ws.xlgview.capped', { r: nR, c: nC, rows: maxR, cols: maxC })}</span> : null}
+        {maxR > MAX_R || maxC > MAX_C ? <span style={{ marginLeft: 'auto', color: 'var(--muted)' }}>{t('ws.xlgview.capped', { r: nR, c: nC, rows: maxR, cols: maxC })}</span> : null}
       </div>
     </div>
   );

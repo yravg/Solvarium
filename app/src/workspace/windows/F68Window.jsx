@@ -54,7 +54,7 @@ export default function F68Window({ api }) {
   const renderGantt = () => (
     <Sec title={t('ws.bal.gantt')} sub={t('ws.bal.gantt_sub')} testid="f68-gantt"
       right={<><Seg testid="f68-scale" value={scale} onChange={setScale} options={['day', 'week', 'month'].map(s => ({ v: s, label: t('ws.bal.scale_' + s) }))} />
-        <span className="c6-legend" style={{ margin: 0 }}><span><i style={{ background: '#14332C' }} />{t('ws.bal.legend_use')}</span><span><i style={{ background: '#2F6B4F' }} />{t('ws.bal.legend_supply')}</span><span><i style={{ background: '#C5412A' }} />{t('ws.bal.legend_neg')}</span></span></>}>
+        <span className="c6-legend" style={{ margin: 0 }}><span><i style={{ background: 'var(--ink)' }} />{t('ws.bal.legend_use')}</span><span><i style={{ background: 'var(--ok)' }} />{t('ws.bal.legend_supply')}</span><span><i style={{ background: 'var(--bad)' }} />{t('ws.bal.legend_neg')}</span></span></>}>
       {!rows.length ? <div className="c6-note" data-testid="f68-none">{t('ws.bal.none')} <Btn kind="link" onClick={() => api.open('F59')}>F59</Btn></div> : (
         <div className="c6-scroll" style={{ maxHeight: 460 }} data-testid="f68-gantt-scroll">
           <div style={{ display: 'grid', gridTemplateColumns: '210px ' + W + 'px', minWidth: 210 + W }}>
@@ -73,20 +73,20 @@ export default function F68Window({ api }) {
               path += ' L' + X0(t1) + ',' + y(prev); if (prev < 0) neg.push([px0, t1, prev]);
               return (
                 <React.Fragment key={r.id}>
-                  <div style={{ padding: '8px 8px 4px 0', borderTop: '1px solid var(--c6-line)', background: r.negFrom != null ? '#FCF1EC' : 'transparent' }} data-testid={'f68-label-' + r.mat.code}>
+                  <div style={{ padding: '8px 8px 4px 0', borderTop: '1px solid var(--c6-line)', background: r.negFrom != null ? 'var(--bad-soft)' : 'transparent' }} data-testid={'f68-label-' + r.mat.code}>
                     <b>{r.mat.name}</b> <span className="c6-chip">{r.mat.unit}</span> <Chip kind={r.negFrom != null ? 'bad' : 'good'}>{r.negFrom != null ? t('ws.bal.negative') : t('ws.bal.ok')}</Chip>
                     <div className="c6-note c6-mono">{t('ws.bal.supply')} {fq(r.supply)} · {t('ws.bal.use')} {fq(r.consumption)}</div>
                     <div className="c6-note c6-mono">{t('ws.bal.min')} {fq(r.min)} {r.minT != null ? t('ws.bal.on_date') + ' ' + dateOf(r.minT) : ''}</div>
                   </div>
-                  <svg width={W} height={H} className="c6-chart" style={{ borderTop: '1px solid var(--c6-line)', background: r.negFrom != null ? '#FCF1EC' : 'transparent' }} data-testid={'f68-row-' + r.mat.code}>
-                    {axis.map(d => <line key={d} x1={X0(d)} x2={X0(d)} y1={0} y2={H} stroke="#EFE6D4" />)}
-                    {ctx.dd > 0 ? <line x1={X0(ctx.dd)} x2={X0(ctx.dd)} y1={0} y2={H} stroke="#D9482B" strokeDasharray="4 3" /> : null}
-                    {bars.slice(0, 4).map((b, i) => <g key={b.act}><rect x={X0(b.a)} y={6 + i * 10} width={Math.max(4, (b.b - b.a + 1) * px)} height={7} rx="2" fill="#14332C" /><text x={X0(b.b + 1) + 3} y={13 + i * 10}>{b.act} {fq(b.q)}</text></g>)}
+                  <svg width={W} height={H} className="c6-chart" style={{ borderTop: '1px solid var(--c6-line)', background: r.negFrom != null ? 'var(--bad-soft)' : 'transparent' }} data-testid={'f68-row-' + r.mat.code}>
+                    {axis.map(d => <line key={d} x1={X0(d)} x2={X0(d)} y1={0} y2={H} stroke="var(--card-2)" />)}
+                    {ctx.dd > 0 ? <line x1={X0(ctx.dd)} x2={X0(ctx.dd)} y1={0} y2={H} stroke="var(--bad)" strokeDasharray="4 3" /> : null}
+                    {bars.slice(0, 4).map((b, i) => <g key={b.act}><rect x={X0(b.a)} y={6 + i * 10} width={Math.max(4, (b.b - b.a + 1) * px)} height={7} rx="2" fill="var(--ink)" /><text x={X0(b.b + 1) + 3} y={13 + i * 10}>{b.act} {fq(b.q)}</text></g>)}
                     {bars.length > 4 ? <text x={10} y={top - 4}>+{bars.length - 4}</text> : null}
-                    <line x1={X0(t0)} x2={X0(t1)} y1={y(0)} y2={y(0)} stroke="#B3A88C" strokeDasharray="4 3" />
-                    {neg.map((n, i) => <rect key={i} x={X0(n[0])} width={Math.max(1, X0(n[1]) - X0(n[0]))} y={y(0)} height={Math.max(0, y(n[2]) - y(0))} fill="#C5412A" opacity=".35" />)}
-                    <path d={path} fill="none" stroke="#14332C" strokeWidth="1.6" />
-                    {sup.map((e, i) => <g key={i}><path d={'M' + X0(e.t) + ',' + (top - 1) + ' l-4,-7 l8,0 z'} fill="#2F6B4F" /><text x={X0(e.t) + 5} y={top - 1} fill="#2F6B4F">{e.ref ? e.ref + ' ' : ''}+{fq(-e.qty)}</text></g>)}
+                    <line x1={X0(t0)} x2={X0(t1)} y1={y(0)} y2={y(0)} stroke="var(--line-2)" strokeDasharray="4 3" />
+                    {neg.map((n, i) => <rect key={i} x={X0(n[0])} width={Math.max(1, X0(n[1]) - X0(n[0]))} y={y(0)} height={Math.max(0, y(n[2]) - y(0))} fill="var(--bad)" opacity=".35" />)}
+                    <path d={path} fill="none" stroke="var(--ink)" strokeWidth="1.6" />
+                    {sup.map((e, i) => <g key={i}><path d={'M' + X0(e.t) + ',' + (top - 1) + ' l-4,-7 l8,0 z'} fill="var(--ok)" /><text x={X0(e.t) + 5} y={top - 1} fill="var(--ok)">{e.ref ? e.ref + ' ' : ''}+{fq(-e.qty)}</text></g>)}
                     {r.negFrom != null ? <text x={Math.min(X0(r.negFrom) + 4, W - 360)} y={y(0) + 12} className="red">{t('ws.bal.negative_from', { date: dateOf(r.negFrom), day: r.negFrom })} · {t('ws.bal.min')} {fq(r.min)}</text> : null}
                   </svg>
                 </React.Fragment>
@@ -134,13 +134,13 @@ export default function F68Window({ api }) {
       <Sec title={t('ws.bal.flows')} sub={t('ws.bal.flows_sub')} testid="f68-flows" right={<Sel label={t('ws.bal.flows')} value={fm} options={mats.materials.map(x => ({ v: x.id, label: x.code + ' ' + x.name }))} onChange={setFlowMat} testid="f68-flow-mat" width={190} />}>
         {fl.length ? (<>
           <svg className="c6-chart" viewBox={'0 0 ' + Wf + ' ' + Hf} data-testid="f68-flow-chart">
-            {tk.list.map(v => <g key={v}><line x1={L} x2={Wf - R} y1={y(v)} y2={y(v)} stroke="#E0D6C2" /><text x={L - 4} y={y(v) + 3} textAnchor="end">{kfmt(v)}</text></g>)}
-            {fl.map((b, i) => <g key={b.key}><rect x={L + bw * i + 1} y={y(b.supply)} width={Math.max(1, bw / 2 - 1)} height={Math.max(0, y(0) - y(b.supply))} fill="#2F6B4F" /><rect x={L + bw * i + bw / 2} y={y(b.consumption)} width={Math.max(1, bw / 2 - 1)} height={Math.max(0, y(0) - y(b.consumption))} fill="#14332C" />
+            {tk.list.map(v => <g key={v}><line x1={L} x2={Wf - R} y1={y(v)} y2={y(v)} stroke="var(--track)" /><text x={L - 4} y={y(v) + 3} textAnchor="end">{kfmt(v)}</text></g>)}
+            {fl.map((b, i) => <g key={b.key}><rect x={L + bw * i + 1} y={y(b.supply)} width={Math.max(1, bw / 2 - 1)} height={Math.max(0, y(0) - y(b.supply))} fill="var(--ok)" /><rect x={L + bw * i + bw / 2} y={y(b.consumption)} width={Math.max(1, bw / 2 - 1)} height={Math.max(0, y(0) - y(b.consumption))} fill="var(--ink)" />
               {fl.length <= 14 || i % Math.ceil(fl.length / 12) === 0 ? <text x={L + bw * i + bw / 2} y={Hf - 12} textAnchor="middle">{bucketLabel({ key: b.key, from: b.from }, 'weekly')}</text> : null}</g>)}
-            <path d={fl.map((b, i) => (i ? 'L' : 'M') + (L + bw * i + bw / 2) + ',' + y(b.balance)).join(' ')} fill="none" stroke="#D9482B" strokeWidth="1.8" />
-            {fl.map((b, i) => <circle key={i} cx={L + bw * i + bw / 2} cy={y(b.balance)} r="2.5" fill="#D9482B" />)}
+            <path d={fl.map((b, i) => (i ? 'L' : 'M') + (L + bw * i + bw / 2) + ',' + y(b.balance)).join(' ')} fill="none" stroke="var(--bad)" strokeWidth="1.8" />
+            {fl.map((b, i) => <circle key={i} cx={L + bw * i + bw / 2} cy={y(b.balance)} r="2.5" fill="var(--bad)" />)}
           </svg>
-          <div className="c6-legend"><span><i style={{ background: '#2F6B4F' }} />{t('ws.bal.legend_supply')}</span><span><i style={{ background: '#14332C' }} />{t('ws.bal.legend_use')}</span><span><i style={{ background: '#D9482B' }} />{t('ws.bal.balance_end')}</span></div>
+          <div className="c6-legend"><span><i style={{ background: 'var(--ok)' }} />{t('ws.bal.legend_supply')}</span><span><i style={{ background: 'var(--ink)' }} />{t('ws.bal.legend_use')}</span><span><i style={{ background: 'var(--bad)' }} />{t('ws.bal.balance_end')}</span></div>
         </>) : <div className="c6-note">{t('ws.bal.none')}</div>}
       </Sec>
     );

@@ -96,7 +96,7 @@ export default function F39Window({ api }) {
             <input type="range" aria-label={tr('ws.au.play_pos')} data-testid="f39-scrub" min={t0} max={t1} step={1} value={cur} onChange={e => put({ playT: +e.target.value })} style={{ flex: 1, minWidth: 140 }} />
             <NumInput label={tr('ws.au.play_rate')} testid="f39-rate" value={step} min={1} max={365} step={1} width={56} onCommit={(v) => put({ playStep: stepFor(v) })} /><span style={{ fontSize: 11, color: C.muted }}>{t('ws.f39.days_per_s')}</span>
           </div>
-          <div style={{ fontSize: 11.5, color: reduced ? '#7A5314' : C.soft, marginTop: 6 }} data-testid="f39-play-note">{reduced ? t('ws.f39.reduced_hint') : t('ws.f39.playback_note')}</div>
+          <div style={{ fontSize: 11.5, color: reduced ? 'var(--warn-ink)' : C.soft, marginTop: 6 }} data-testid="f39-play-note">{reduced ? t('ws.f39.reduced_hint') : t('ws.f39.playback_note')}</div>
         </Section>
       </div>
     </WinFrame>

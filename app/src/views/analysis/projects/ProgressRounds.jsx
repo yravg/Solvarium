@@ -31,7 +31,7 @@ function memStore(seed) {
 }
 const STATUS_TAG = { 'not-sent': null, awaiting: 'warn', returned: 'ok', accepted: 'ok' };
 const statusLabel = (s) => tr('projects.lead_status_' + s.replace('-', '_'));
-const field = { height: 24, fontSize: 11.5, padding: '0 6px', border: '1px solid #D8CCB4', borderRadius: 5, boxSizing: 'border-box' };
+const field = { height: 24, fontSize: 11.5, padding: '0 6px', border: '1px solid var(--line-2)', borderRadius: 5, boxSizing: 'border-box' };
 const LEADS = '104px minmax(0, 1fr) 70px 92px 86px';
 
 // sel = { roundId, leadId } picked by the parent (Import return stages into that lead); onChange() after any write.
@@ -92,7 +92,7 @@ export default function ProgressRounds({ ctx, real, sel, setSel, onChange }) {
       </div>
 
       {dlg ? (
-        <div role="dialog" aria-label={tr('projects.new_round')} data-testid="new-round-dialog" style={{ border: '1px solid #D8CCB4', borderRadius: 8, padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 6, fontSize: 11.5 }}>
+        <div role="dialog" aria-label={tr('projects.new_round')} data-testid="new-round-dialog" style={{ border: '1px solid var(--line-2)', borderRadius: 8, padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 6, fontSize: 11.5 }}>
           <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
             <span className="lbl">{tr('projects.round_data_date')}</span><input type="date" style={field} value={dlg.dataDate} onChange={e => setDlg({ ...dlg, dataDate: e.target.value })} aria-label={tr('projects.round_data_date')} />
             <span className="lbl">{tr('projects.round_due')}</span><input type="date" style={field} value={dlg.dueDate} onChange={e => setDlg({ ...dlg, dueDate: e.target.value })} aria-label={tr('projects.round_due')} />
@@ -120,12 +120,12 @@ export default function ProgressRounds({ ctx, real, sel, setSel, onChange }) {
           </div>
         </div>
       ) : null}
-      {err ? <div role="alert" style={{ fontSize: 11, color: '#B4451F' }}>{err}</div> : null}
+      {err ? <div role="alert" style={{ fontSize: 11, color: 'var(--bad-ink)' }}>{err}</div> : null}
 
       {round ? (
         <>
           {round.leads.some(l => l.status === 'returned') ? <div role="status" data-testid="round-proposed-banner" style={{ fontSize: 11.5, fontWeight: 600, padding: '4px 8px', borderRadius: 6, background: '#FBF3DF', color: '#8A5A0B' }}>{tr('projects.round_proposed_only')}</div> : null}
-          <div style={{ display: 'grid', gridTemplateColumns: LEADS, gap: 8, alignItems: 'center', height: 22, borderBottom: '1px solid #EAE0CC' }}><Th>{tr('projects.discipline')}</Th><Th>{tr('projects.lead')}</Th><Th>{tr('projects.round_due')}</Th><Th>{tr('projects.status')}</Th><span /></div>
+          <div style={{ display: 'grid', gridTemplateColumns: LEADS, gap: 8, alignItems: 'center', height: 22, borderBottom: '1px solid var(--line)' }}><Th>{tr('projects.discipline')}</Th><Th>{tr('projects.lead')}</Th><Th>{tr('projects.round_due')}</Th><Th>{tr('projects.status')}</Th><span /></div>
           {round.leads.map(l => (
             <div key={l.id} data-testid="round-lead" onClick={() => setSel({ roundId: round.id, leadId: l.id })} style={{ display: 'grid', gridTemplateColumns: LEADS, gap: 8, alignItems: 'center', height: 25, borderBottom: '1px solid #F0E8D8', fontSize: 11.5, cursor: 'pointer', background: sel && sel.leadId === l.id ? '#F6F0E2' : undefined }}>
               <b style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.discipline}</b>
@@ -142,7 +142,7 @@ export default function ProgressRounds({ ctx, real, sel, setSel, onChange }) {
             <button className="btn ghost sm" type="button" data-testid="chase-view" onClick={() => setChaseOpen(!chaseOpen)}>{chaseOpen ? tr('projects.hide_chase') : tr('projects.chase_view')}</button>
           </div>
           {chaseOpen ? (
-            <div data-testid="chase-panel" style={{ border: '1px solid #EAE0CC', borderRadius: 8, padding: '6px 10px', display: 'flex', flexDirection: 'column', gap: 4, fontSize: 11.5 }}>
+            <div data-testid="chase-panel" style={{ border: '1px solid var(--line)', borderRadius: 8, padding: '6px 10px', display: 'flex', flexDirection: 'column', gap: 4, fontSize: 11.5 }}>
               {round.leads.filter(l => l.status === 'not-sent' || l.status === 'awaiting').map(l => {
                 const last = log.filter(c => c.leadId === l.id).pop();
                 return (

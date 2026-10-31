@@ -322,19 +322,19 @@ export default function F32Window({ api }) {
       <Sec title={t('ws.cost.profile')} sub={t('ws.cost.profile_sub')} testid="f32-profile"
         right={<Seg testid="f32-bucket" value={bucket} onChange={setBucket} options={C.BUCKETS_LIST.map(b => ({ v: b, label: t('ws.cost.b_' + b) }))} />}>
         <svg className="c6-chart" viewBox={'0 0 ' + W + ' ' + H} role="img" aria-label={t('ws.cost.profile')} data-testid="f32-chart">
-          {tk.list.map(v => <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#E0D6C2" strokeWidth="1" /><text x={L - 5} y={y(v) + 3} textAnchor="end">{kfmt(v)}</text></g>)}
+          {tk.list.map(v => <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="var(--track)" strokeWidth="1" /><text x={L - 5} y={y(v) + 3} textAnchor="end">{kfmt(v)}</text></g>)}
           {prof.map((b, i) => (
             <g key={b.key}>
-              <rect x={L + bw * i + 1} width={Math.max(1, bw - 2)} y={y(b.total)} height={Math.max(0, y(b.actual) - y(b.total))} fill="#EFE6D4" stroke="#C9BC9C" strokeWidth=".7" />
-              <rect x={L + bw * i + 1} width={Math.max(1, bw - 2)} y={y(b.actual)} height={Math.max(0, y(0) - y(b.actual))} fill="#14332C" />
+              <rect x={L + bw * i + 1} width={Math.max(1, bw - 2)} y={y(b.total)} height={Math.max(0, y(b.actual) - y(b.total))} fill="var(--card-2)" stroke="#C9BC9C" strokeWidth=".7" />
+              <rect x={L + bw * i + 1} width={Math.max(1, bw - 2)} y={y(b.actual)} height={Math.max(0, y(0) - y(b.actual))} fill="var(--ink)" />
               {prof.length <= 20 || i % Math.ceil(prof.length / 18) === 0 ? <text x={L + bw * i + bw / 2} y={H - 8} textAnchor="middle" transform={prof.length > 30 ? 'rotate(-35 ' + (L + bw * i + bw / 2) + ' ' + (H - 8) + ')' : undefined}>{b.label}</text> : null}
             </g>
           ))}
-          <path d={line} fill="none" stroke="#D9482B" strokeWidth="2" />
-          {ctx.dd > 0 && prof.length ? <g><line x1={L + bw * ddKey} x2={L + bw * ddKey} y1={T} y2={T + ih} stroke="#D9482B" strokeDasharray="4 3" /><text x={L + bw * ddKey + 4} y={T + 8} className="red">{t('ws.cost.data_date')}</text></g> : null}
+          <path d={line} fill="none" stroke="var(--bad)" strokeWidth="2" />
+          {ctx.dd > 0 && prof.length ? <g><line x1={L + bw * ddKey} x2={L + bw * ddKey} y1={T} y2={T + ih} stroke="var(--bad)" strokeDasharray="4 3" /><text x={L + bw * ddKey + 4} y={T + 8} className="red">{t('ws.cost.data_date')}</text></g> : null}
           {prof.length ? <text x={W - R} y={yc(maxCum) - 5} textAnchor="end" className="red">{t('ws.cost.cumulative')} {cur}{money0(maxCum)}</text> : null}
         </svg>
-        <div className="c6-legend"><span><i style={{ background: '#14332C' }} />{t('ws.cost.legend_actual')}</span><span><i style={{ background: '#EFE6D4', border: '1px solid #C9BC9C' }} />{t('ws.cost.legend_planned')}</span><span><i style={{ background: '#D9482B' }} />{t('ws.cost.cumulative')}</span><span className="c6-muted">{prof.length} {t('ws.cost.buckets')}</span></div>
+        <div className="c6-legend"><span><i style={{ background: 'var(--ink)' }} />{t('ws.cost.legend_actual')}</span><span><i style={{ background: 'var(--card-2)', border: '1px solid #C9BC9C' }} />{t('ws.cost.legend_planned')}</span><span><i style={{ background: 'var(--bad)' }} />{t('ws.cost.cumulative')}</span><span className="c6-muted">{prof.length} {t('ws.cost.buckets')}</span></div>
         <div className="c6-scroll" style={{ maxHeight: 220, marginTop: 8 }}>
           <table className="c6-tbl" data-testid="f32-profile-table"><thead><tr><th>{t('ws.cost.period')}</th><th className="n">{t('ws.cost.actual')}</th><th className="n">{t('ws.cost.planned')}</th><th className="n">{t('ws.cost.total')}</th><th className="n">{t('ws.cost.cumulative')}</th></tr></thead>
             <tbody>{prof.map(b => <tr key={b.key}><td className="c6-mono">{b.label}</td><td className="n">{money(b.actual)}</td><td className="n">{money(b.planned)}</td><td className="n">{money(b.total)}</td><td className="n">{money(b.cum)}</td></tr>)}

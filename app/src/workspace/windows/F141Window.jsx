@@ -25,7 +25,7 @@ function Kestrel({ t }) {
         <b style={{ fontSize: 15 }}>{t('ws.xlgrates.kestrel_title')}</b>
         <span style={muted}>{t('ws.xlgrates.kestrel_sub', { km: lt.total.km, j: total.toLocaleString('en-GB') })}</span>
       </div>
-      <div style={{ ...muted, border: '1px solid #CFC6B2', borderRadius: 6, padding: '4px 8px' }} data-testid="f141-basis">{t('ws.xlgrates.basis_box', { d: s.length, l: lt.total.layDays })}</div>
+      <div style={{ ...muted, border: '1px solid var(--line-2)', borderRadius: 6, padding: '4px 8px' }} data-testid="f141-basis">{t('ws.xlgrates.basis_box', { d: s.length, l: lt.total.layDays })}</div>
       <label style={{ fontSize: 11 }}><input type="checkbox" checked={full} onChange={e => setFull(e.target.checked)} data-testid="f141-full" /> {t('ws.xlgrates.full_only')}</label>
       <Kpis testid="f141-kpis">
         <Kpi label={t('ws.xlgrates.k_p50', { f: full ? t('ws.xlgrates.full_days') : t('ws.xlgrates.all_days') })} value={cur.p50 + ' ' + t('ws.xlgrates.jts_day')} sub={t('ws.xlgrates.k_p50_sub', { p10: cur.p10, p90: cur.p90, cv: cur.cv, n: cur.n, fl: cur.flagged })} testid="f141-k-p50" />
@@ -44,7 +44,7 @@ function Kestrel({ t }) {
           <div data-testid="f141-fit" style={{ fontSize: 12 }}>{t('ws.xlgrates.fit', { r: lt.rows.map(r => r.perProdH).join(' → '), a: fit.a, b: fit.b })}</div>
         </Sec>
         <Sec title={t('ws.xlgrates.scurve')} right={<Basis t={t} basis={BASIS.cal} />} testid="f141-scurve">
-          <Lines testid="f141-s-chart" series={[{ name: 'count', color: '#2F5347', pts: sc.count.map((v, i) => [i + 1, v]) }, { name: 'hours', color: '#C5793A', pts: sc.hours.map((v, i) => [i + 1, v]) }, { name: 'plan', color: '#8A8264', pts: plan }]} />
+          <Lines testid="f141-s-chart" series={[{ name: 'count', color: 'var(--text)', pts: sc.count.map((v, i) => [i + 1, v]) }, { name: 'hours', color: '#C5793A', pts: sc.hours.map((v, i) => [i + 1, v]) }, { name: 'plan', color: 'var(--muted)', pts: plan }]} />
           <div data-testid="f141-s-sum" style={{ fontSize: 12 }}>{t('ws.xlgrates.s_sum', { plan: PLAN, p: sc.planDone, a: sc.actualDone })}</div>
         </Sec>
         <Sec title={t('ws.xlgrates.vs_norm')} right={<Basis t={t} basis={BASIS.cal} />} testid="f141-norm">

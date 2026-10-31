@@ -10,7 +10,7 @@ addStrings(xlgrates);
 /** the time bases the cores use (rate basis field) */
 export const BASIS = { cal: 'calendar day', prod: 'production h', direct: 'direct h' };
 
-export const muted = { fontSize: 11, color: '#5C6B60' };
+export const muted = { fontSize: 11, color: 'var(--muted)' };
 const cell = (v) => (v == null || v === '' ? '-' : React.isValidElement(v) ? v : String(v));
 
 /** cols: [[key, label]]; rows: objects whose values are text, numbers or elements. Empty rows show `empty`. */
@@ -19,12 +19,12 @@ export function Table({ cols, rows, testid, empty, caption, onRow, sel, hot }) {
   return (
     <table data-testid={testid} style={{ borderCollapse: 'collapse', fontSize: 11, width: '100%' }}>
       {caption ? <caption style={{ textAlign: 'left', fontWeight: 600, padding: '2px 0' }}>{caption}</caption> : null}
-      <thead><tr>{cols.map(([k, l]) => <th key={k} scope="col" style={{ textAlign: 'left', borderBottom: '1px solid #CFC6B2', padding: '2px 6px' }}>{l}</th>)}</tr></thead>
+      <thead><tr>{cols.map(([k, l]) => <th key={k} scope="col" style={{ textAlign: 'left', borderBottom: '1px solid var(--line-2)', padding: '2px 6px' }}>{l}</th>)}</tr></thead>
       <tbody>{rows.map((r, i) => (
         <tr key={i} data-testid={testid + '-row'} onClick={onRow ? () => onRow(r, i) : undefined} aria-selected={onRow ? sel === i : undefined}
           tabIndex={onRow ? 0 : undefined} onKeyDown={onRow ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onRow(r, i); } } : undefined}
           style={{ cursor: onRow ? 'pointer' : 'default', background: sel === i ? '#EFE8D6' : 'transparent' }}>
-          {cols.map(([k]) => <td key={k} style={{ borderBottom: '1px solid #EEE7D8', padding: '2px 6px', background: hot ? hot(r, k) || undefined : undefined }}>{cell(r[k])}</td>)}
+          {cols.map(([k]) => <td key={k} style={{ borderBottom: '1px solid var(--line)', padding: '2px 6px', background: hot ? hot(r, k) || undefined : undefined }}>{cell(r[k])}</td>)}
         </tr>))}</tbody>
     </table>
   );
@@ -57,14 +57,14 @@ export const Basis = ({ t, basis }) => (
 );
 
 /** a vertical bar chart: values with labels (counts per bin, rates per day) */
-export function Cols({ values, labels, w = 420, h = 120, color = '#2F5347', testid, mark = null }) {
+export function Cols({ values, labels, w = 420, h = 120, color = 'var(--text)', testid, mark = null }) {
   const m = Math.max(1e-9, ...values.map(v => v || 0)), bw = (w - 20) / Math.max(1, values.length);
   return (
     <svg viewBox={`0 0 ${w} ${h + 16}`} width="100%" style={{ maxWidth: w }} data-testid={testid} role="img">
       {values.map((v, i) => {
         const bh = (v || 0) / m * h;
         return <g key={i}><rect x={10 + i * bw + 1} y={h - bh} width={Math.max(1, bw - 2)} height={bh} fill={mark && mark(i) ? '#C5793A' : color}><title>{(labels ? labels[i] + ': ' : '') + v}</title></rect>
-          {labels && values.length <= 12 ? <text x={10 + i * bw + bw / 2} y={h + 12} fontSize="9" textAnchor="middle" fill="#5C6B60">{labels[i]}</text> : null}</g>;
+          {labels && values.length <= 12 ? <text x={10 + i * bw + bw / 2} y={h + 12} fontSize="9" textAnchor="middle" fill="var(--dim)">{labels[i]}</text> : null}</g>;
       })}
     </svg>
   );

@@ -7,13 +7,13 @@ import * as E from '../engine/engine.js';
 import { scheduleApi } from '../agent/scheduleApi.js';
 import { STEPS, DETAILS, startBuilder, stepKey, atSummary, answerStep, skipStep, editStep, summaryRows, columnsFor, generate, problemText, changeCount, trIn } from '../agent/scheduleBuilder.js';
 
-const mono = "'IBM Plex Mono',monospace";
-const bubble = (me) => ({ alignSelf: me ? 'flex-end' : 'flex-start', maxWidth: '80%', padding: '7px 11px', borderRadius: 10, fontSize: 12.5, lineHeight: 1.45, background: me ? '#2F6B4F' : '#FFFDF6', color: me ? '#FFFDF6' : '#16261F', border: me ? 'none' : '1px solid #E0D6C2' });
-const btn = { fontSize: 12, padding: '5px 12px', borderRadius: 6, border: '1px solid #D8CDB8', background: '#FFFDF6', color: '#16261F', cursor: 'pointer' };
-const primary = { ...btn, background: '#2F6B4F', borderColor: '#2F6B4F', color: '#FFFDF6', fontWeight: 600 };
-const link = { border: 'none', background: 'none', color: '#2F6B4F', textDecoration: 'underline', cursor: 'pointer', fontSize: 11.5, padding: 0 };
-const th = { textAlign: 'left', padding: '4px 8px', fontFamily: mono, fontSize: 10, letterSpacing: '.06em', color: '#5C6B60', borderBottom: '1px solid #E0D6C2' };
-const td = { padding: '4px 8px', borderBottom: '1px solid #F0E8D8', fontSize: 12, verticalAlign: 'top' };
+const mono = "var(--font-mono)";
+const bubble = (me) => ({ alignSelf: me ? 'flex-end' : 'flex-start', maxWidth: '80%', padding: '7px 11px', borderRadius: 10, fontSize: 12.5, lineHeight: 1.45, background: me ? 'var(--ok)' : 'var(--surface)', color: me ? 'var(--on-ink)' : 'var(--text)', border: me ? 'none' : '1px solid var(--line)' });
+const btn = { fontSize: 12, padding: '5px 12px', borderRadius: 6, border: '1px solid var(--line-2)', background: 'var(--surface)', color: 'var(--text)', cursor: 'pointer' };
+const primary = { ...btn, background: 'var(--ok)', borderColor: 'var(--ok)', color: 'var(--on-ink)', fontWeight: 600 };
+const link = { border: 'none', background: 'none', color: 'var(--ok-ink)', textDecoration: 'underline', cursor: 'pointer', fontSize: 11.5, padding: 0 };
+const th = { textAlign: 'left', padding: '4px 8px', fontFamily: mono, fontSize: 10, letterSpacing: '.06em', color: 'var(--muted)', borderBottom: '1px solid var(--line)' };
+const td = { padding: '4px 8px', borderBottom: '1px solid var(--line)', fontSize: 12, verticalAlign: 'top' };
 const savedLang = () => { try { return localStorage.getItem('schedmate_locale') === 'id' ? 'id' : 'en'; } catch { return 'en'; } };
 const today = () => new Date().toISOString().slice(0, 10);
 const list = (xs, f) => (xs || []).map(f).join(', ');
@@ -48,9 +48,9 @@ export default function ScheduleBuilder({ b = {}, onClose }) {
   const open = async (mode) => { setBusy(true); try { await b.onOpen(res, mode, st.lang); onClose(); } catch (e) { setErr(e.message); setBusy(false); } };
 
   return (
-    <div data-testid="schedule-builder" style={{ position: 'absolute', inset: 0, zIndex: 60, background: '#F6F0E2', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderBottom: '1px solid #EAE0CC', flex: 'none' }}>
-        <span style={{ fontSize: 15, fontWeight: 700, color: '#16261F' }}>{t('builder.title')}</span>
+    <div data-testid="schedule-builder" style={{ position: 'absolute', inset: 0, zIndex: 60, background: 'var(--card)', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderBottom: '1px solid var(--line)', flex: 'none' }}>
+        <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>{t('builder.title')}</span>
         <div style={{ flex: 1 }} />
         <button type="button" style={btn} onClick={() => { setTpl(x => !x); setRes(null); setErr(''); }} data-testid="builder-template">{t(tpl ? 'builder.template_back' : 'builder.template')}</button>
         <button type="button" style={btn} onClick={onClose} data-testid="builder-close">{t('builder.close')}</button>
@@ -68,12 +68,12 @@ export default function ScheduleBuilder({ b = {}, onClose }) {
         ) : (
           <div style={{ ...bubble(false), maxWidth: '100%', width: '100%' }} data-testid="builder-summary">
             <div style={{ fontWeight: 700, marginBottom: 4 }}>{t('builder.summary')}</div>
-            <div style={{ fontSize: 11.5, color: '#5C6B60', marginBottom: 6 }}>{t('builder.summary_hint')}</div>
+            <div style={{ fontSize: 11.5, color: 'var(--muted)', marginBottom: 6 }}>{t('builder.summary_hint')}</div>
             <table style={{ borderCollapse: 'collapse', width: '100%' }}><tbody>
               {summaryRows(st).map(r => (
                 <tr key={r.key}>
-                  <td style={{ ...td, color: '#5C6B60', width: 140 }}>{r.label}</td>
-                  <td style={{ ...td, color: r.given ? '#16261F' : '#9A9078', fontStyle: r.given ? 'normal' : 'italic' }}>{r.value}</td>
+                  <td style={{ ...td, color: 'var(--muted)', width: 140 }}>{r.label}</td>
+                  <td style={{ ...td, color: r.given ? 'var(--text)' : 'var(--muted)', fontStyle: r.given ? 'normal' : 'italic' }}>{r.value}</td>
                   <td style={{ ...td, width: 50 }}><button type="button" style={link} onClick={() => edit(r.edit)} data-testid={'builder-edit-' + r.key}>{t('builder.edit')}</button></td>
                 </tr>
               ))}
@@ -81,7 +81,7 @@ export default function ScheduleBuilder({ b = {}, onClose }) {
             <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap', alignItems: 'center' }}>
               {b.chat ? <button type="button" style={primary} disabled={busy} onClick={() => run(false)} data-testid="builder-generate">{res && !sample ? t('builder.regenerate') : t('builder.generate')}</button> : null}
               <button type="button" style={b.chat ? btn : primary} disabled={busy} onClick={() => run(true)} data-testid="builder-sample">{t('builder.sample')}</button>
-              {busy && !sample ? <span style={{ fontSize: 11.5, color: '#5C6B60' }} data-testid="builder-progress">{t('builder.generating', { model: b.modelName || '' })}</span> : null}
+              {busy && !sample ? <span style={{ fontSize: 11.5, color: 'var(--muted)' }} data-testid="builder-progress">{t('builder.generating', { model: b.modelName || '' })}</span> : null}
             </div>
             {!b.chat ? (
               <div style={{ marginTop: 10, fontSize: 12 }} data-testid="builder-no-model">
@@ -93,18 +93,18 @@ export default function ScheduleBuilder({ b = {}, onClose }) {
             ) : null}
           </div>
         )}
-        {err ? <div style={{ ...bubble(false), borderColor: '#D9482B', color: '#A83A22' }}>{err}</div> : null}
+        {err ? <div style={{ ...bubble(false), borderColor: 'var(--bad)', color: '#A83A22' }}>{err}</div> : null}
         {res ? <Preview res={res} detail={st.answers.detail} t={t} lang={st.lang} b={b} busy={busy} open={open} modelName={sample ? '' : b.modelName} /> : null}
       </div>
       {!tpl && !atSummary(st) ? (
-        <div style={{ borderTop: '1px solid #EAE0CC', padding: '10px 14px', display: 'flex', gap: 8, alignItems: 'center', flex: 'none', flexWrap: 'wrap' }}>
+        <div style={{ borderTop: '1px solid var(--line)', padding: '10px 14px', display: 'flex', gap: 8, alignItems: 'center', flex: 'none', flexWrap: 'wrap' }}>
           {key === 'detail' ? DETAILS.map(d => (
             <button key={d} type="button" style={st.answers.detail === d ? primary : btn} onClick={() => send(d)} data-testid={'builder-detail-' + d}>{t('builder.detail_' + d)}</button>
           )) : (
             <>
               <input value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && draft.trim()) send(draft); }}
                 type={key === 'start' ? 'date' : 'text'} aria-label={t('builder.label_' + key)} data-testid="builder-input"
-                style={{ flex: 1, minWidth: 160, fontSize: 13, padding: '6px 10px', borderRadius: 6, border: '1px solid #D8CDB8', background: '#FFFDF6' }} />
+                style={{ flex: 1, minWidth: 160, fontSize: 13, padding: '6px 10px', borderRadius: 6, border: '1px solid var(--line-2)', background: 'var(--surface)' }} />
               <button type="button" style={primary} disabled={!draft.trim()} onClick={() => send(draft)} data-testid="builder-send">{t('builder.send')}</button>
               {key !== 'describe' ? <button type="button" style={btn} onClick={skip} data-testid="builder-skip">{t('builder.skip')}</button> : <label style={btn} data-testid="builder-pdf-label">{t('builder.pdf')}<input type="file" hidden accept=".pdf,application/pdf" onChange={pickPdf} data-testid="builder-pdf" /></label>}
             </>
@@ -162,7 +162,7 @@ function Preview({ res, detail, t, lang, b, busy, open, modelName }) {
 function Problems({ res, t, lang }) {
   if (!res.problems.length) return null;
   return (
-    <div data-testid="builder-problems" style={{ marginTop: 8, padding: '8px 10px', borderRadius: 6, background: '#FBEDE8', border: '1px solid #E8B4A6', color: '#A83A22', fontSize: 12 }}>
+    <div data-testid="builder-problems" style={{ marginTop: 8, padding: '8px 10px', borderRadius: 6, background: 'var(--bad-soft)', border: '1px solid #E8B4A6', color: '#A83A22', fontSize: 12 }}>
       <div style={{ fontWeight: 600 }}>{t('builder.problems')}</div>
       <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>{res.problems.map((p, i) => <li key={i}>{problemText(lang, p)}</li>)}</ul>
     </div>

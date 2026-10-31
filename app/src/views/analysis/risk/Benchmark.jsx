@@ -95,15 +95,15 @@ export default function Benchmark({ ctx }) {
                 <button className="btn ghost sm" type="button" data-testid="bench-synthetic-csv" disabled={!ref || !ref.synthetic} onClick={() => download('synthetic-' + tool + '-mc.csv', referenceCsv(ref))}>{tr('risk.bench_save_synthetic')}</button>
               </div>
               <input ref={file} type="file" accept=".csv,.json,text/csv,application/json" style={{ display: 'none' }} onChange={onFile} />
-              {err ? <span role="alert" data-testid="bench-error" style={{ fontSize: 11, color: '#B4451F' }}>{err}</span> : null}
-              {ref && ref.synthetic ? <span data-testid="bench-synthetic-tag" style={{ fontSize: 10.5, lineHeight: 1.4, color: '#8A6414', border: '1px dashed #C08A1E', borderRadius: 6, padding: '3px 7px' }}>{tr('risk.bench_synthetic_note')}</span> : null}
+              {err ? <span role="alert" data-testid="bench-error" style={{ fontSize: 11, color: 'var(--bad-ink)' }}>{err}</span> : null}
+              {ref && ref.synthetic ? <span data-testid="bench-synthetic-tag" style={{ fontSize: 10.5, lineHeight: 1.4, color: 'var(--warn-ink)', border: '1px dashed var(--warn)', borderRadius: 6, padding: '3px 7px' }}>{tr('risk.bench_synthetic_note')}</span> : null}
             </div></div>
           <div className="panel" data-testid="bench-compat"><div className="hd"><span className="lbl">{tr('risk.bench_same_model')}</span></div>
             {cmp ? <>
               <div className="tr h" style={{ gridTemplateColumns: 'minmax(0, 1fr) 62px 70px 88px' }}><span>{tr('risk.bench_check')}</span><span>Solvarium</span><span>{tr('risk.bench_reference')}</span><span>{tr('risk.bench_match')}</span></div>
               {cmp.compat.rows.map(r => <div key={r.key} className="tr" style={{ gridTemplateColumns: 'minmax(0, 1fr) 62px 70px 88px' }}><span>{tr('risk.bench_c_' + r.key)}</span><span className="m">{r.ours}</span><span className="m">{r.ref == null ? '—' : r.ref}</span>
                 <span data-testid={'bench-compat-' + r.key}><Tag kind={r.state === 'same' ? 'ok' : r.state === 'differs' ? 'bad' : r.state === 'warn' ? 'warn' : undefined}>{tr('risk.bench_s_' + r.state.replace('/', ''))}</Tag></span></div>)}
-              <div className="cap" style={{ padding: '6px 14px 8px' }}>{cmp.blocked ? <b style={{ color: '#B4451F' }} data-testid="bench-blocked">{tr('risk.bench_blocked')}</b> : tr('risk.bench_seed_note')}</div>
+              <div className="cap" style={{ padding: '6px 14px 8px' }}>{cmp.blocked ? <b style={{ color: 'var(--bad-ink)' }} data-testid="bench-blocked">{tr('risk.bench_blocked')}</b> : tr('risk.bench_seed_note')}</div>
             </> : <div className="cap" style={{ padding: '8px 14px' }} data-testid="bench-empty">{!real ? tr('risk.bench_needs_run') : tr('risk.bench_needs_ref')}</div>}
           </div>
           <div className="panel"><div className="hd"><span className="lbl">{tr('risk.bench_tolerance')}</span><span className="cap">{tr('risk.bench_tolerance_cap')}</span></div>
@@ -135,7 +135,7 @@ export default function Benchmark({ ctx }) {
               {T ? <>
                 <div><span className="lbl">{tr('risk.bench_seconds')}</span> <b className="mono" style={{ fontSize: 18 }} data-testid="bench-seconds">{T.seconds.toFixed(1)} s</b>
                   <span className="cap" style={{ marginLeft: 8 }}>{tr('risk.bench_net', { n: T.activities, l: T.links, it: T.iterations })}</span></div>
-                <div style={{ height: 8, borderRadius: 4, background: '#E7DFCC' }}><div style={{ height: 8, borderRadius: 4, width: Math.min(100, Math.round(T.share * 100)) + '%', background: T.pass ? '#2F6B4F' : '#B4451F' }} /></div>
+                <div style={{ height: 8, borderRadius: 4, background: 'var(--track)' }}><div style={{ height: 8, borderRadius: 4, width: Math.min(100, Math.round(T.share * 100)) + '%', background: T.pass ? 'var(--ok)' : 'var(--bad)' }} /></div>
                 <span className="cap">{tr('risk.bench_budget_line', { s: T.seconds.toFixed(1), pct: Math.round(T.share * 100), budget: T.budgetS })} · {T.perSecond} {tr('risk.bench_per_s')}{T.workers ? ' · ' + tr('risk.bench_workers', { n: T.workers }) : ''}{T.memoryMb != null ? ' · ' + T.memoryMb + ' MB' : ''}</span>
               </> : <span className="cap">{tr('risk.bench_no_timing')}</span>}
               <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>

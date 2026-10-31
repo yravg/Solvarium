@@ -131,7 +131,7 @@ export default function Parity({ ctx }) {
   if (!demo && real.empty) {
     return (
       <div style={{ padding: '10px 14px 12px' }} data-testid="parity-screen">
-        <div className="panel" style={{ padding: 14, fontSize: 12, color: '#5C6B60' }}><b style={{ color: BAD }}>{tr('parity.parity_not_checked')}</b> {real.reason}</div>
+        <div className="panel" style={{ padding: 14, fontSize: 12, color: 'var(--muted)' }}><b style={{ color: BAD }}>{tr('parity.parity_not_checked')}</b> {real.reason}</div>
       </div>
     );
   }
@@ -151,19 +151,19 @@ export default function Parity({ ctx }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
           <div className="ph"><span className="lbl">{tr('parity.scheduling_options_from_file')}</span><div style={{ flexGrow: 1 }} />
-            {demo ? <span className="tag ok"><span className="dot" />{tr('parity.same_as_rev_06')}</span> : <span className="tag"><span className="dot" style={{ background: '#8A8264' }} />P6 {real.version || '—'}</span>}
+            {demo ? <span className="tag ok"><span className="dot" />{tr('parity.same_as_rev_06')}</span> : <span className="tag"><span className="dot" style={{ background: 'var(--dim)' }} />P6 {real.version || '—'}</span>}
           </div>
           <div className="tr h" style={{ gridTemplateColumns: OCOLS }}><span>{tr('parity.option')}</span><span>{tr('parity.value')}</span><span>{tr('parity.file_field')}</span></div>
           {options.map((o, i) => (
             <Row key={o.key || o.label} cols={OCOLS} last={i === options.length - 1}><span>{o.label}</span><b style={{ fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={o.value}>{o.value}</b><span className="m" style={{ color: '#8A8264' }} title={o.field}>{o.field}</span></Row>
           ))}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px 4px', borderTop: '1px solid #EAE0CC', background: '#F6F0E2' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px 4px', borderTop: '1px solid var(--line)', background: 'var(--card)' }}>
             <span className="lbl">{tr('parity.float_on_a_copy')}</span>
             <div className="seg">{FLOAT.map(([k, l]) => <button key={k} type="button" className={'pill' + (selFloat === k ? ' on' : '')} onClick={() => setFloatSel(k)}>{l}</button>)}</div>
             <div style={{ flexGrow: 1 }} />
             <button className="btn ink sm" type="button" onClick={recalc} data-testid="parity-copy">{tr('parity.recalculate_copy')}</button>
           </div>
-          <div style={{ padding: '2px 14px 8px', background: '#F6F0E2', fontSize: 11, color: '#5C6B60' }}>
+          <div style={{ padding: '2px 14px 8px', background: 'var(--card)', fontSize: 11, color: 'var(--muted)' }}>
             {!demo && real.copy ? <><b>{tr('parity.showing_the_copy')}</b>{' '}{tr('parity.float', { v0: FLOAT.find(f => f[0] === floatCopy)[1].toLowerCase() })}{' '}</> : null}{tr('parity.the_copy_s_float_changes_as_the_option', { rev: m.rev })}</div>
         </div>
 
@@ -172,12 +172,12 @@ export default function Parity({ ctx }) {
           <div style={{ padding: '5px 14px', display: 'flex', flexDirection: 'column', fontSize: 11.5 }}>
             {pre.map(p => (
               <div key={p.key || p.label} style={{ display: 'grid', gridTemplateColumns: '14px 1fr', gap: '0 8px', padding: '3px 0' }}>
-                <b style={{ color: p.ok ? OK : BAD }}>{p.ok ? '✓' : '✗'}</b><span><b>{p.label}</b> <span className="mono" style={{ fontSize: 10, color: '#8A8264' }}>{p.note}</span></span>
+                <b style={{ color: p.ok ? OK : BAD }}>{p.ok ? '✓' : '✗'}</b><span><b>{p.label}</b> <span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>{p.note}</span></span>
               </div>
             ))}
           </div>
           {noteRej ? (
-            <div style={{ margin: '2px 14px 10px', padding: '6px 10px', border: '1px solid #EBB9AC', borderLeft: '3px solid ' + RED, borderRadius: 6, background: '#FBEFE9', fontSize: 11, lineHeight: 1.5, color: '#5C3A2E' }} data-testid="parity-rejected">
+            <div style={{ margin: '2px 14px 10px', padding: '6px 10px', border: '1px solid var(--bad-line)', borderLeft: '3px solid ' + RED, borderRadius: 6, background: '#FBEFE9', fontSize: 11, lineHeight: 1.5, color: '#5C3A2E' }} data-testid="parity-rejected">
               <span className="mono" style={{ fontSize: 10, fontWeight: 600, color: BAD }}>{noteRej.head}</span><br />{noteRej.text}
             </div>
           ) : null}
@@ -203,7 +203,7 @@ export default function Parity({ ctx }) {
             <div style={{ flexGrow: 1, display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 }}>
               {(demo ? D.revs : revisionCards(row, openCid, { rev: m.rev, date: fmtDate(real.dataDate, 'd').slice(0, 5), res: resOf(state, real.mismatches), cur: true })).map(r => (
                 <div key={r.rev} className="card" title={r.title} style={{ padding: '5px 6px', display: 'flex', flexDirection: 'column', gap: 2, ...(r.cur ? { borderColor: '#14332C', background: '#FBF7EE' } : r.res === 'loop' ? { borderColor: '#E3CD98' } : r.res === 'not run' ? { borderStyle: 'dashed' } : r.res !== 'pass' ? { borderColor: '#EBB9AC' } : null) }}>
-                  <span className="mono" style={{ fontSize: 10, fontWeight: 600 }}>{r.rev}</span><span className="mono" style={{ fontSize: 9, color: '#8A8264' }}>{r.date}</span>
+                  <span className="mono" style={{ fontSize: 10, fontWeight: 600 }}>{r.rev}</span><span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{r.date}</span>
                   <span><span className={'res ' + (r.res === 'pass' ? 'pass' : r.res === 'loop' || r.res === 'not run' ? 'warn' : 'fail')}>{r.res}</span></span>
                 </div>
               ))}
@@ -215,7 +215,7 @@ export default function Parity({ ctx }) {
               const neg = demo ? r.neg : r.tfh != null && r.tfh <= 0;
               return (
                 <Row key={r.id + i} cols={RCOLS}>
-                  <span className="m">{r.id}</span><span title={r.name}>{r.name}</span><span className="m" style={{ color: '#8A8264' }}>{r.cal}</span>
+                  <span className="m">{r.id}</span><span title={r.name}>{r.name}</span><span className="m" style={{ color: 'var(--muted)' }}>{r.cal}</span>
                   <span className="m">{demo ? r.es : dt(r.es)}</span><span className="m">{demo ? r.ef : dt(r.ef)}</span><span className="m">{demo ? r.ls : dt(r.ls)}</span><span className="m">{demo ? r.lf : dt(r.lf)}</span>
                   <span className="n" style={neg ? { color: RED } : undefined}>{demo ? r.tfh : fmtHours(r.tfh)}</span>
                   <span className="n" style={neg ? { color: RED } : undefined}>{demo ? r.tfwd : r.tfwd == null ? '—' : signed(r.tfwd.toFixed(1))}</span>
@@ -224,7 +224,7 @@ export default function Parity({ ctx }) {
               );
             })}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 14px 8px', fontSize: 11, color: '#8A8264' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 14px 8px', fontSize: 11, color: 'var(--muted)' }}>
             <span className="mono" style={{ fontSize: 10 }}>{demo ? tr('parity.22_more_activities_all_5_5') : tr('parity.activities_not_started_ones_compared', { length: rows.length })}{!demo && real.activeActs ? ' · ' + tr('parity.active_scored_note', { n: real.activeActs }) : ''}</span>
             <span className="mono" style={{ fontSize: 10, color: OK }}>{tr('parity.cpm_to_the_minute_seconds_optional')}</span>
             <div style={{ flexGrow: 1 }} /><span>{tr('parity.tf_wd_on_own_calendar')}</span>
@@ -251,16 +251,16 @@ export default function Parity({ ctx }) {
             {mism.map((x, i) => (
               <Row key={x.id + x.field + i} cols={MCOLS}>
                 <span className="m">{x.id}</span><span title={x.name}>{x.name}</span><b className="m">{x.field}</b><span className="m">{x.p6}</span>
-                <span className="m" style={{ color: BAD }}>{x.ours}</span><span className="n" style={{ color: BAD }}>{x.delta}</span><span className="m" style={{ color: '#8A8264' }}>{x.cal}</span><span title={x.option}>{x.option}</span>
+                <span className="m" style={{ color: BAD }}>{x.ours}</span><span className="n" style={{ color: BAD }}>{x.delta}</span><span className="m" style={{ color: 'var(--muted)' }}>{x.cal}</span><span title={x.option}>{x.option}</span>
               </Row>
             ))}
             {!demo && !mism.length ? <div style={{ padding: '8px 14px', fontSize: 11, color: '#5C6B60' }}>{state === 'passed' ? tr('parity.every_compared_value_equals_the_date_p6') : tr('parity.not_scored', { v0: real.reason || state })}</div> : null}
           </div>
           {demo ? (
-            <div style={{ margin: '8px 14px 10px', padding: '6px 10px', border: '1px solid #E0D6C2', borderRadius: 6, background: '#F6F0E2', fontSize: 11, lineHeight: 1.5, color: '#3E4B41' }}>
+            <div style={{ margin: '8px 14px 10px', padding: '6px 10px', border: '1px solid var(--line)', borderRadius: 6, background: 'var(--card)', fontSize: 11, lineHeight: 1.5, color: 'var(--text-2)' }}>
               <b>{tr('parity.cause')}</b> {D.cause} <span className="res fail">{tr('parity.parity_failed')}</span>{' '}{tr('parity.stamp')}</div>
           ) : state === 'failed' ? (
-            <div style={{ margin: '8px 14px 10px', padding: '6px 10px', border: '1px solid #E0D6C2', borderRadius: 6, background: '#F6F0E2', fontSize: 11, lineHeight: 1.5, color: '#3E4B41' }}>{tr('parity.every_metric_diff_and_simulation_on', { rev: m.rev })}{' '}<span className="res fail">{tr('parity.parity_failed')}</span>{' '}{tr('parity.stamp_until_the_dates_match')}</div>
+            <div style={{ margin: '8px 14px 10px', padding: '6px 10px', border: '1px solid var(--line)', borderRadius: 6, background: 'var(--card)', fontSize: 11, lineHeight: 1.5, color: 'var(--text-2)' }}>{tr('parity.every_metric_diff_and_simulation_on', { rev: m.rev })}{' '}<span className="res fail">{tr('parity.parity_failed')}</span>{' '}{tr('parity.stamp_until_the_dates_match')}</div>
           ) : null}
         </div>
       </div>

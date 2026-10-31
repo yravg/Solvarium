@@ -165,7 +165,7 @@ export default function F67Window({ api, props }) {
         <select value={round ? round.id : ''} onChange={e => setSel(e.target.value)} aria-label={t('ws.round.round')} data-testid="f67-round-sel">{rec.rounds.map(r => <option key={r.id} value={r.id}>{r.id} {'·'} {fmtDate(r.dataDate)}</option>)}</select>
         {round ? <Chip kind={round.status === 'applied' ? 'good' : 'warn'} testid="f67-status">{t('ws.round.st_' + round.status)}</Chip> : null}
         <span className="c4-grow" />
-        <input type="date" value={newDd || nextPeriod(baseDd)} onChange={e => setNewDd(e.target.value)} aria-label={t('ws.round.data_date')} data-testid="f67-new-dd" style={{ font: 'inherit', padding: '3px 6px', border: '1px solid #D8CDB8', borderRadius: 5 }} />
+        <input type="date" value={newDd || nextPeriod(baseDd)} onChange={e => setNewDd(e.target.value)} aria-label={t('ws.round.data_date')} data-testid="f67-new-dd" style={{ font: 'inherit', padding: '3px 6px', border: '1px solid var(--line-2)', borderRadius: 5 }} />
         <Btn kind="primary" onClick={newRound} data-testid="f67-new">{t('ws.round.new')}</Btn>
       </div>
       <Tabs value={tab} onChange={setTab} tabs={['dist', 'cons', 'sub', 'web', 'targets'].map(k => ({ v: k, label: k === 'targets' ? t('ws.imx.tg_tab') : t('ws.round.tab_' + k) }))} />

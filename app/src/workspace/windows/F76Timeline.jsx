@@ -16,7 +16,7 @@ const DAY = 86400000;
 export function OverlayChart({ t, layout, loading, error, fmt, onSelect }) {
   return (
     <div style={{ position: 'relative' }} data-testid="f76-tl" data-loading={loading ? '1' : '0'}>
-      <div style={{ height: 380, overflow: 'auto', border: '1px solid #D8CDB8', borderRadius: 6, background: '#fff' }} data-testid="f76-tl-box" tabIndex={0} role="region" aria-label={t('ws.alr.tl_title')}>
+      <div style={{ height: 380, overflow: 'auto', border: '1px solid var(--line-2)', borderRadius: 6, background: '#fff' }} data-testid="f76-tl-box" tabIndex={0} role="region" aria-label={t('ws.alr.tl_title')}>
         {layout ? <TimelineView v={{ gtTl: layout, gtTlSel: null, gtTlTheme: 'planlab', gtTlSelect: onSelect, gtTlUnit: 'd', gtTlFmt: fmt, gtTlTF: {}, gtTlMakespanLabel: fmt(layout.dims.makespan) }} /> : null}
         {error ? <div className="c4-note" style={{ margin: 10 }} data-testid="f76-tl-error" role="alert">{error}</div> : null}
       </div>

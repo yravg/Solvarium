@@ -46,7 +46,7 @@ export function Layers({ x, base, actual, forecast, cut, w, h = 14, ticks = [] }
       {seg(actual, 2, h - 6, { fill: '#2F6FB0' })}
       {(forecast || []).map((s, i) => <React.Fragment key={i}>{seg(s, 2, h - 6, { fill: 'url(#fb-hatch)', stroke: '#2F6FB0', strokeWidth: 0.5 })}</React.Fragment>)}
       {ticks.map((t, i) => <rect key={i} x={x(t) - 1} y={0} width={2} height={h} fill="#C0392B" />)}
-      {cut != null ? <line x1={x(cut)} x2={x(cut)} y1={0} y2={h} stroke="#B4532A" strokeDasharray="2 2" /> : null}
+      {cut != null ? <line x1={x(cut)} x2={x(cut)} y1={0} y2={h} stroke="var(--bad)" strokeDasharray="2 2" /> : null}
     </svg>
   );
 }

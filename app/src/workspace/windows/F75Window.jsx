@@ -111,7 +111,7 @@ export default function F75Window({ api, props }) {
                 {!table ? (
                   <div style={{ overflowX: 'auto' }}>
                     <svg width={W + 260} height={g.length * 30 + 24} role="img" aria-label={t('f75_gantt')} data-testid="f75-chart" style={{ fontSize: 11 }}>
-                      <text x={8} y={12} fill="#6F684F">{okRows.length ? PF.isoOf(lo) : ''}</text><text x={W - 8} y={12} textAnchor="end" fill="#6F684F">{okRows.length ? PF.isoOf(hi) : ''}</text>
+                      <text x={8} y={12} fill="var(--dim)">{okRows.length ? PF.isoOf(lo) : ''}</text><text x={W - 8} y={12} textAnchor="end" fill="var(--dim)">{okRows.length ? PF.isoOf(hi) : ''}</text>
                       {g.map((r, i) => {
                         const y = 20 + i * 30, m = prog.members.find(x => x.id === r.id);
                         return (
@@ -121,8 +121,8 @@ export default function F75Window({ api, props }) {
                               <>
                                 {r.offset > 0 ? <rect x={X(r.ownStart)} y={y + 4} width={Math.max(3, X(r.ownFinish) - X(r.ownStart))} height={10} fill="none" stroke="#9AA39B" strokeDasharray="3 2" /> : null}
                                 <rect x={X(r.start)} y={y + 2} width={Math.max(3, X(r.finish) - X(r.start))} height={14} rx={3} fill={(m && m.props && m.props.color) || HC[r.health]} opacity={0.85} data-testid={'f75-bar-' + r.id} data-start={r.start} data-finish={r.finish} />
-                                <rect x={X(r.start)} y={y + 2} width={Math.max(0, (X(r.finish) - X(r.start)) * r.progress / 100)} height={14} rx={3} fill="#14332C" opacity={0.55} />
-                                {r.milestones.map(ms => <path key={ms.id} d={'M' + X(ms.date) + ' ' + (y - 1) + ' l4 4 l-4 4 l-4 -4 z'} fill="#14332C" data-testid={'f75-ms-' + r.id + '-' + ms.id}><title>{ms.id + ' ' + ms.name + ' ' + ms.date}</title></path>)}
+                                <rect x={X(r.start)} y={y + 2} width={Math.max(0, (X(r.finish) - X(r.start)) * r.progress / 100)} height={14} rx={3} fill="var(--ink)" opacity={0.55} />
+                                {r.milestones.map(ms => <path key={ms.id} d={'M' + X(ms.date) + ' ' + (y - 1) + ' l4 4 l-4 4 l-4 -4 z'} fill="var(--ink)" data-testid={'f75-ms-' + r.id + '-' + ms.id}><title>{ms.id + ' ' + ms.name + ' ' + ms.date}</title></path>)}
                               </>) : <text x={8} y={y + 12} fill={HC.bad}>{t('f75_failed_row')}</text>}
                             <text x={W + 8} y={y + 8} fontWeight={600}>{r.name}{r.status === 'ok' && r.score != null ? <tspan fill={HC[r.health]} data-testid={'f75-score-' + r.id}>{'  ' + scoreTxt(r) + (r.trend != null ? ' (' + (r.trend > 0 ? '+' : '') + r.trend + ')' : '')}</tspan> : null}</text>
                             <text x={W + 8} y={y + 20} fill="#6F684F">{r.status === 'ok' ? r.start + ' - ' + r.finish + ' | ' + r.version + ' | ' + r.dataDate : r.error}</text>

@@ -180,8 +180,8 @@ function CurveChart({ tp, t }) {
   const pts = (m) => { const o = []; for (let v = tp.o; v <= tp.p + 1e-9; v += 0.5) o.push(X(v).toFixed(1) + ',' + Y(cdf(m, tp, v)).toFixed(1)); return o.join(' '); };
   return (
     <svg viewBox={`0 0 ${w} ${h}`} width="100%" style={{ maxWidth: w }} data-testid="f43-chart" role="img" aria-label={t('ws.risk.chart_title')}>
-      {[0, 0.25, 0.5, 0.75, 1].map(p => <g key={p}><line x1={x0} x2={x1} y1={Y(p)} y2={Y(p)} stroke="#E4DAC6" /><text x="2" y={Y(p) + 3} fontSize="9" fill="#8A8264">{Math.round(p * 100)}%</text></g>)}
-      <line x1={x0} x2={x1} y1={Y(0.7)} y2={Y(0.7)} stroke="#B4451F" strokeDasharray="4 3" /><text x={x1} y={Y(0.7) - 3} fontSize="9" textAnchor="end" fill="#B4451F">70 %</text>
+      {[0, 0.25, 0.5, 0.75, 1].map(p => <g key={p}><line x1={x0} x2={x1} y1={Y(p)} y2={Y(p)} stroke="var(--track)" /><text x="2" y={Y(p) + 3} fontSize="9" fill="var(--dim)">{Math.round(p * 100)}%</text></g>)}
+      <line x1={x0} x2={x1} y1={Y(0.7)} y2={Y(0.7)} stroke="var(--bad)" strokeDasharray="4 3" /><text x={x1} y={Y(0.7) - 3} fontSize="9" textAnchor="end" fill="var(--bad)">70 %</text>
       {Object.entries(CURVE_COLORS).map(([m, c]) => <polyline key={m} fill="none" stroke={c} strokeWidth="1.6" points={pts(m)} data-testid={'f43-curve-' + m} />)}
       <circle cx={X(A20_REFERENCE.target)} cy={Y(0.7)} r="4" fill="none" stroke="#000" /><circle cx={X(23)} cy={Y(A20_REFERENCE.at[23])} r="4" fill="#000" /><circle cx={X(25)} cy={Y(A20_REFERENCE.at[25])} r="4" fill="#000" />
       {[['O', tp.o], ['ML', tp.ml], ['P', tp.p]].map(([k, v]) => <g key={k}><line x1={X(v)} x2={X(v)} y1={y0} y2={y0 + 4} stroke="#555" /><text x={X(v)} y={h - 8} fontSize="9" textAnchor="middle" fill="#555">{k} {v}</text></g>)}
