@@ -22,7 +22,9 @@ From `app/`:
 
 From `engine-rs/`: `cargo test`, `cargo run -p solvarium-cli -- rng 42 5`.
 
-### Desktop app (RS-DESK, Windows)
+### Desktop app (RS-DESK, Windows, macOS, Linux)
+
+Linux bundles are `deb` and `AppImage`, built unsigned on ubuntu-22.04 by `.github/workflows/desktop.yml`. Window frames per OS: `app/src/design/DESIGN.md`.
 
 `crates/solvarium-desktop` is a Tauri 2 window around the same React build (`app/dist`). It is excluded from the workspace, so
 `cargo clippy --workspace` and `npm run test:engine-rs` never need WebView2, webkit2gtk or the MSVC toolchain. Needs: the MSVC

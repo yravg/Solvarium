@@ -16,11 +16,12 @@ Updated: 2026-10-31.
 | 3a KPIs in the status bar | done | owner change after the prototype |
 | 3b Assure tab | done | five steps, Diagnose views, Tools; testids `fuse-*` kept |
 | 3c Add-ins tab | done | owner request 2026-10-31: store, build, community, company rules |
-| 4 Panels | open | right dock as tabs, flat bottom and left headers |
-| 5 Floating windows and dialogs | open | base skin only |
+| 4 Panels | done | tabs in one 288 px column, Panes > Side by side, 28 px flat headers, `test:craft-shell` |
+| 5 Floating windows and dialogs | done | 4 px radius, `--shadow-win`, neutral dock menu, ghost and preview |
 | 6 Content colours | done | legacy palette mapped, Gantt normal #3F76A6, critical #C2410C |
-| 7 Desktop frames and Linux target | open | |
-| 8 Release QA | open | |
+| 7 Desktop frames and Linux target | code done, CI run owed | Windows caption buttons checked on a real debug build over CDP (max, restore, min, close exit 0); macOS Overlay and Linux deb, AppImage untested: `desktop.yml` is manual, no run started |
+| 7a Contextual Activity tab, key tips | done | `test:craft-shell` |
+| 8 Release QA | done with reds below | seven sizes 1024 x 640 to 2560 x 1440 walked over every group: no overflow, bell, File, fold, Menus, rail reachable; keyboard: key tips, tab arrows; full gate |
 
 Open questions: owner decides on a Classic cream theme; owner confirms the deploy to solvarium.yraveragehub.io.
 
@@ -33,8 +34,10 @@ Known failures on this machine, none from this work:
 
 Test changes that lower a bar, on purpose: `review-ux` row minimums drop by one (taller ribbon); `ws-w2-ui` no longer asks for Undo on screen at 1024 px (it sits behind More) and skips the Optimize job check when the search ends before the centre opens.
 
-Not built from the prototype: contextual Activity tab, key tips, per-OS window frames. The canvas does not show the Add-ins tab.
+Changes after the prototype: project start and the calculation chip moved from the tab row to the status bar (the tab row overflowed from 1366 px down and the chip was hidden under 1800 px). Canvas version 11 shows PlanLab, Assure and Add-ins.
+
+Stale test, not from this work: `ws-c01-ui` waits for `f20-bar-compact` on the Gantt, which has not mounted the compact selector since the tool row commit. `dock-cfa-ui` fails on a 502 from a dev API. `spider-ui` long task 968 ms on the dev server.
 
 Hub: localhost:49099 and the tailnet URL did not answer on 2026-10-31; yraveragehub.io answers but this machine is not connected to it; needs a fresh Copy agent prompt or Setup CLI prompt. No board card exists for this work, so commits carry no `PRD:` trailer.
 
-Next step: step 4, the right dock as tabs (Properties, Agent, Why) with Panes keeping side by side.
+Next step: owner runs `desktop.yml` for the three installers, confirms the deploy, and pastes a Hub prompt.

@@ -38,6 +38,7 @@ const EXTRA = {
   assist: [['help', ['m:help', 'f:F174']]],
   report: [['output', ['f:F47', 'f:F55', 'f:F72', 'f:F53', 'f:F46', 'f:F144']], ['layouts', ['f:U02', 'm:view', 'm:window']]],
   // everything for add-ins and plugins, one tab: get them, build your own (with AI or by hand), share them, ask the community, run them under company rules
+  activity: [['inspect', ['pane:props', 'pane:why', 'pane:notes', 'pane:loading', 'pane:tags', 'pane:expect']], ['sel', ['cmd:link-selected', 'cmd:unlink-selected', 'cmd:delete-rows', 'fill-down']]],
   addins: [['store', ['f:F171', 'f:F180']], ['build', ['f:F170', 'f:F179', 'f:F173']], ['community', ['f:F174', 'f:F176', 'f:F178']], ['admin', ['f:F172', 'f:F177']]],
 };
 // Every registry feature is one click from its group: the "Features" submenu lists the registry categories mapped here (all ten are covered, test:ws-w2).
@@ -55,13 +56,18 @@ const CMD_ITEM = { 'insert-row': ['add', 'plus', 'Ins'], 'delete-rows': ['delete
 const AN = { crit: ['flag', { do: 'cmd', id: 'critical-path' }], drag: ['trend', { do: 'tab', tab: 'drag' }], sim: ['play', { do: 'sub', tab: 'risk', sub: 'results' }], risk: ['shield', { do: 'tab', tab: 'risk' }],
   dcma: ['check', { do: 'tab', tab: 'valid' }], float: ['clock', { do: 'tab', tab: 'dash' }] };
 const PANEL_ITEM = { rows: ['tree', 'group'], show: ['display', 'bars'], time: ['trend', 'timescale'], layouts: ['eye', 'layouts'] };
+const PANE_ICON = { props: 'sliders', why: 'route', notes: 'note', loading: 'bars', tags: 'tag', expect: 'check' };
 const FEATURE_ICON = { F170: 'spark', F171: 'layers', F172: 'shield', F173: 'route', F174: 'users', F176: 'note', F177: 'flag', F178: 'trend', F179: 'calc', F180: 'share', U01: 'all', F05: 'restore', F03: 'cal', F59: 'layers', F36: 'exchange', F62: 'peaks', F54: 'flag', F43: 'alert', F66: 'play', F60: 'layers', F63: 'peaks', F61: 'route', F47: 'note', F55: 'org', F72: 'clock', F53: 'search', F46: 'dollar', U02: 'views' };
 
+// The contextual tab: it shows after the groups only while activities are selected, and is not one of the GROUPS (no screen, no slot, no Alt+Shift number).
+export const CONTEXT_GROUP = 'activity';
+export const hasSelection = (st) => (Array.isArray(st.selection) ? st.selection.length > 0 : st.selection != null && st.selection !== '');
 // The group whose ribbon shows: the one picked on the tab row (valid while you stay on that screen), else the active screen's group.
 export const ribbonGroup = (app) => {
   const r = app.state.ribbonGrp, cur = app.state.tab;
   if (fuseActive(app.state)) return 'fuse';
-  return r && r.tab === cur ? r.g : groupOf(cur) || 'plan';
+  const live = r && r.tab === cur && (r.g !== CONTEXT_GROUP || hasSelection(app.state));
+  return live ? r.g : groupOf(cur) || 'plan';
 };
 
 // Fuse mode (sticky, set by the Fuse tab): on while the open screen is one the Fuse strip leads to; any other group tab, or a screen outside the strip, ends it.
@@ -85,7 +91,7 @@ export function assureFlow(strip) {
 }
 
 export function ribbonModel(gid, ctx, tabs) {
-  const { t } = ctx, g = GROUPS.find(x => x.id === gid) || GROUPS[0];
+  const { t } = ctx, g = GROUPS.find(x => x.id === gid) || (gid === CONTEXT_GROUP ? { id: gid, tabs: [] } : GROUPS[0]);
   const feature = (id) => {
     const f = ctx.features.get(id), name = ctx.nameOf(id);
     const base = { key: 'f:' + id, label: SHORT.has(id) ? t('ws.rb.s_' + id) : name, icon: FEATURE_ICON[id] || 'fx', tip: name, act: { do: 'open', id }, testid: 'rb-f-' + id };
@@ -113,6 +119,7 @@ export function ribbonModel(gid, ctx, tabs) {
       return { key: spec, label, icon: 'm_' + id, tip: label, rows: menuRows(id), testid: 'rb-m-' + id };
     }
     if (spec.startsWith('f:')) return feature(spec.slice(2));
+    if (spec.startsWith('pane:')) { const k = spec.slice(5), label = t('ws.insp.tab_' + k); return { key: spec, label, icon: PANE_ICON[k], tip: label, act: { do: 'pane', k }, testid: 'rb-pane-' + k }; } // a tab of the right dock
     if (spec.startsWith('calc:')) {
       const c = spec.slice(5), hint = (CALC.find(x => x[0] === c) || [])[1], label = t('ws.bar.c_' + c);
       return { key: spec, label, icon: c, tip: label + ' (' + hint + ')', hint, act: { do: 'calc', cmd: c }, testid: 'bar-tb-calc-' + c, ...calcOff(ctx) };
@@ -165,7 +172,7 @@ export function ribbonModel(gid, ctx, tabs) {
   const base = [{ key: 'undo', special: 'undo' }, { key: 'redo', special: 'redo' }, { key: 'save', special: 'save' }, { key: 'dock', special: 'dock' }];
   // the mock's Edit toolbar is the same in every group (Fill down runs the column command of the grid's context menu on the clicked cell); Save stays in Menus > Project, Dock is the Panes button of the tool row
   const edit = { id: 'edit', label: t('ws.rb.c_edit'), items: [...['insert-row', 'delete-rows', 'link-selected', 'unlink-selected'].map(c => item('cmd:' + c)), ...base.slice(0, 2), item('fill-down'), item('cmd:select-all')] };
-  if (gid === 'addins') return Object.assign(clusters.filter(c => c.items.length), { featItem });
+  if (gid === 'addins' || gid === CONTEXT_GROUP) return Object.assign(clusters.filter(c => c.items.length), { featItem });
   if (gid === 'plan') clusters.push({ id: 'file', label: t('ws.rb.c_file'), items: [item('cmd:open-storage'), base[2], ...['versions', 'baseline', 'export'].map(k => item('file:' + k)), item('cmd:print-preview'), item('file:share')] });
   if (gid === 'schedule') clusters.splice(clusters.findIndex(c => c.id === 'subs') + 1 || 1, 0, edit); else clusters.push(edit);
   if (gid === 'analyse') clusters.push({ id: 'analyse', label: t('ws.rb.c_analyse'), items: ['crit', 'drag', 'sim', 'risk', 'dcma', 'float'].map(k => item('an:' + k)) });
@@ -206,6 +213,6 @@ export const maintainOn = (rp) => !!rp.maintain;
 // the sub-screen cluster only for the open screen); off: the clusters of the open group, as before.
 export function toolbarBars(gid, ctx, tabs, maintain) {
   if (gid === 'fuse') return []; // the Fuse tab keeps its own Acumen Fuse & Risk toolbars (styleBars), Maintain or not
-  if (!maintain) return ribbonModel(gid, ctx, tabs).map(c => ({ id: tbId(gid, c), gid, c }));
+  if (!maintain || gid === CONTEXT_GROUP) return ribbonModel(gid, ctx, tabs).map(c => ({ id: tbId(gid, c), gid, c }));
   return BAR_GROUPS.flatMap(g => ribbonModel(g.id, ctx, tabs).filter(c => c.id !== 'edit' || g.id === 'schedule').map(c => ({ id: tbId(g.id, c), gid: g.id, c })));
 }

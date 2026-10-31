@@ -20,7 +20,7 @@ import { ActivityBell } from './shell/ActivityCentre.jsx';
 import CalcIndicator from './shell/CalcIndicator.jsx';
 import { useBus } from './components/useBus.js';
 import { runAct } from './shell/barActions.js';
-import { KpiChips, kpiFive } from './shell/Ribbon.jsx';
+import { KpiChips, kpiFive, MetaBar } from './shell/Ribbon.jsx';
 import TourLaunch from '../onboarding/TourLaunch.jsx';
 
 const usePins = () => { const p = getPins(); useSyncExternalStore(p.subscribe, p.version, p.version); return p; };
@@ -204,9 +204,10 @@ function EditionItem({ app }) {
 export function StatusBar({ app, v }) {
   const [filter] = useBus('filter', null), [navN] = useBus('navcounts', null), dirtyAt = useRef(0); // hooks first: the early return below must not change their number
   const ver = tr('app.version', { version: APP_VERSION, commit: APP_COMMIT });
-  const ws = app.state.ws, kpis = v.kpiVisible && getPanels().get('header').nav === 'groups' ? <KpiChips v={kpiFive(v)} /> : null; // the Tabs header keeps its KPI strip
+  const ws = app.state.ws, groups = getPanels().get('header').nav === 'groups', kpis = v.kpiVisible && groups ? <KpiChips v={kpiFive(v)} /> : null; // the Tabs header keeps its KPI strip
+  const meta = groups ? <MetaBar app={app} v={v} /> : null; // project start and the calculation chip: the status bar has the width the tab row lacks
   if ((ws && ws.panels && ws.panels.status === false) || !app.state.ready) {
-    return <div className="ws-status-off" style={{ flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 12px', fontFamily: "var(--font-mono)", fontSize: 9.5, color: 'var(--muted)', borderTop: '1px solid var(--line)' }}>{kpis || <span />}<span data-testid="app-version">{ver}</span></div>;
+    return <div className="ws-status-off" style={{ flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 12px', fontFamily: "var(--font-mono)", fontSize: 9.5, color: 'var(--muted)', borderTop: '1px solid var(--line)' }}>{kpis || <span />}{meta}<span data-testid="app-version">{ver}</span></div>;
   }
   const roWhy = capLockReason(app.project); // E-03: over the edition cap the project is read-only and Save is off
   const i = app.wsShellInfo(), stamp = v.calcStamp || i.stamp, nWin = ws ? Object.keys(ws.wins).length : 0;
@@ -228,6 +229,7 @@ export function StatusBar({ app, v }) {
       <button type="button" className={'it' + (i.dirty ? '' : ' ok')} data-testid="ws-sb-dirty" data-dirty={i.dirty ? '1' : '0'} title={tr('ws.sb.rerun')} onClick={() => runAct(app, { do: 'calc', cmd: 'cpm' })}>{i.dirty ? tr('ws.sb.dirty') + (dirtyAt.current ? ' ' + hms(dirtyAt.current) : '') : tr('ws.sb.clean')}</button>
       <span className="it" data-testid="ws-sb-engine">{v.statusText}</span>
       {nWin ? <button type="button" className="it" data-testid="ws-sb-windows" onClick={() => app.wsOpen('U02')}>{tr('ws.sb.windows', { n: nWin })}</button> : null}
+      {meta}
       <span className="xtra">
         {v.classText ? <span className="it" data-testid="ws-sb-class" title={'Detected problem class: ' + v.classText}>{v.classText}</span> : null}
         <CalcIndicator app={app} />

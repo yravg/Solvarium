@@ -37,7 +37,7 @@ const importProject = async (name) => {
   await pg.waitForTimeout(400);
   const panel = await pg.$('button[title="Close"]'); if (panel) await panel.click();
 };
-const openAgent = async () => { await openTab(pg, 'Gantt'); await pg.waitForSelector(T('gantt-scroll')); if (!(await count(PANE))) await pg.keyboard.press('Control+Alt+KeyA'); await pg.waitForSelector(PANE + ' ' + T('agent-composer')); };
+const openAgent = async () => { await openTab(pg, 'Gantt'); await pg.waitForSelector(T('gantt-scroll')); if (!(await pg.isVisible(PANE))) await pg.keyboard.press('Control+Alt+KeyA'); await pg.waitForSelector(PANE + ' ' + T('agent-composer')); };
 const generated = async () => { // the generated insights message, or what the pane shows instead
   try { await pg.waitForSelector(PANE + ' ' + T('agent-generated'), { timeout: 30000 }); } catch { ok(false, 'insights message did not appear; pane says: ' + (await pg.innerText(PANE).catch(() => '')).replace(/\s+/g, ' ').slice(-300)); }
 };
@@ -56,7 +56,7 @@ const hist = PANE + ' ' + T('agent-dock-history'), sync = PANE + ' ' + T('agent-
 ok(await count(hist) === 1 && await count(sync) === 1, 'the Agent pane header has a History button and a Suggestions / sync button');
 ok(!!(await pg.getAttribute(hist, 'aria-label')) && !!(await pg.getAttribute(hist, 'title')) && !!(await pg.getAttribute(sync, 'aria-label')) && !!(await pg.getAttribute(sync, 'title')), 'both are labelled (aria-label and tooltip)');
 const order = await pg.evaluate(() => [...document.querySelectorAll('[data-testid="insp-pane-agent"] .ws-pan-hd button')].map(b => b.dataset.testid));
-ok(order.join() === 'agent-dock-history,agent-dock-insights,insp-pane-fold-agent,insp-pane-close-agent', 'they sit before fold and close: ' + order.join(' '));
+ok(order.join() === 'agent-dock-history,agent-dock-insights,insp-pane-close-agent', 'they sit before close: ' + order.join(' '));
 ok(await pg.getAttribute(sync, 'aria-pressed') === 'false' && await pg.getAttribute(hist, 'aria-pressed') === 'false', 'both start unpressed (Suggestions default off)');
 await pg.waitForTimeout(1200);
 ok(await count(PANE + ' ' + T('agent-generated')) === 0 && await store('airl.agent.sessions.v1') === null, 'Suggestions off: nothing is generated, no chat is saved');

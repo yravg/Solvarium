@@ -26,14 +26,14 @@ export async function bundle(outfile) {
 }
 
 // The target triple Tauri expects in the externalBin name (binaries/solvarium-server-<triple>[.exe]).
-const TRIPLES = { 'win32-x64': 'x86_64-pc-windows-msvc', 'darwin-arm64': 'aarch64-apple-darwin', 'darwin-x64': 'x86_64-apple-darwin' };
+const TRIPLES = { 'win32-x64': 'x86_64-pc-windows-msvc', 'darwin-arm64': 'aarch64-apple-darwin', 'darwin-x64': 'x86_64-apple-darwin', 'linux-x64': 'x86_64-unknown-linux-gnu' };
 
 async function main() {
   const triple = TRIPLES[process.platform + '-' + process.arch];
-  if (!triple) throw new Error('the sidecar builds on Windows x64 and macOS (arm64, x64), not ' + process.platform + '-' + process.arch);
+  if (!triple) throw new Error('the sidecar builds on Windows x64, macOS (arm64, x64) and Linux x64, not ' + process.platform + '-' + process.arch);
   const mac = process.platform === 'darwin';
   const work = path.join(HERE, 'out'), main = path.join(work, 'server.cjs'), blob = path.join(work, 'sea.blob'), cfg = path.join(work, 'sea-config.json');
-  const exe = path.join(HERE, '..', 'binaries', 'solvarium-server-' + triple + (mac ? '' : '.exe'));
+  const exe = path.join(HERE, '..', 'binaries', 'solvarium-server-' + triple + (process.platform === 'win32' ? '.exe' : ''));
   mkdirSync(work, { recursive: true }); mkdirSync(path.dirname(exe), { recursive: true });
   await bundle(main);
   writeFileSync(cfg, JSON.stringify({ main, output: blob, disableExperimentalSEAWarning: true }));

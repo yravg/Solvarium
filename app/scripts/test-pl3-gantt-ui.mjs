@@ -124,7 +124,7 @@ console.log('NFR-014 keyboard in the inspector panel');
   const id = await selected(), d0 = await durOf(id);
   await pg.keyboard.press('Control+Alt+w');
   ok((await pg.getAttribute('[data-testid=insp-panel]', 'data-tab')) === 'why', 'Ctrl+Alt+W shows the Why? tab');
-  await pg.focus('[data-testid=insp-tab-why]'); await pg.keyboard.press('Shift+Tab'); await pg.keyboard.press('Enter'); await pg.keyboard.press('Enter'); // the mock's rail toggles: the first Enter closes the open Properties pane, the second opens it again
+  await pg.focus('[data-testid=insp-tab-why]'); await pg.keyboard.press('Shift+Tab'); await pg.keyboard.press('Enter'); // the rail fronts the open Properties tab; side by side the first Enter closed the pane, the second opens it again
   ok((await pg.getAttribute('[data-testid=insp-panel]', 'data-tab')) === 'props', 'Shift+Tab then Enter on the tab column shows Properties');
   await pg.waitForSelector('[data-testid=insp-dur]');
   await pg.focus('[data-testid=insp-name]'); await pg.keyboard.press('Tab');

@@ -33,7 +33,7 @@ const bpGo = async (k) => {
   await pg.locator('.ws-bp-tabs').click({ button: 'right', position: { x: 3, y: 3 } }); await pg.click(T('bp-menu-go-' + k));
 };
 // a rail click on an open pane (a strip too) closes it, as in the mock: bring a pane to the front only when it is not an open pane already
-const paneOn = async (k) => { if (await pg.locator(T('insp-pane-' + k)).count()) return; await pg.click(await pg.locator(T('insp-fstrip-' + k)).count() ? T('insp-fstrip-' + k) : T('insp-tab-' + k)); };
+const paneOn = async (k) => { if (await pg.locator(T('insp-pane-' + k)).isVisible()) return; await pg.click(await pg.locator(T('insp-dtab-' + k)).count() ? T('insp-dtab-' + k) : await pg.locator(T('insp-fstrip-' + k)).count() ? T('insp-fstrip-' + k) : T('insp-tab-' + k)); };
 
 try {
   await openRiverside();
@@ -222,12 +222,14 @@ try {
   ok(await app(() => window.__wsApp.state.selection) === 'A12', 'the mention chip selects A12');
   await app(() => window.__wsApp.setState({ selection: 'A7' }));
   ok(await pg.locator(T('insp-note')).count() === 1, 'the note stays with A7');
+  await pg.click(T('insp-panes')); await pg.click(T('insp-side')); // folding belongs to the side by side layout
   await pg.click(T('insp-pane-fold-notes'));
   await pg.waitForSelector(T('insp-fstrip-notes'));
   ok((await pg.locator(T('insp-fstrip-notes')).boundingBox()).width <= 40 && await pg.locator(T('insp-pane-notes')).count() === 0, 'fold: Notes stays a strip');
   await pg.click(T('insp-fstrip-notes'));
   await pg.waitForSelector(T('insp-pane-notes'));
   ok(await pg.locator(T('insp-fstrip-notes')).count() === 0, 'the strip opens Notes again');
+  await pg.click(T('insp-panes')); await pg.click(T('insp-side')); // back to the tabs
   // Agent tab: ask, then the proposal can be accepted
   await pg.click(T('insp-tab-agent'));
   const agentPane = T('insp-pane-agent'), reject = agentPane + ' button:text-is("Reject")';
@@ -245,8 +247,7 @@ try {
   await shot(pg, 'u04-loading');
   // per view memory: the Gantt keeps Loading, the Data view chooses Why? on its own, each is remembered
   await gotoTab('Data'); await pg.waitForSelector(T('insp-panel'));
-  if (await pg.locator(T('insp-pane-why') + ', ' + T('insp-fstrip-why')).count()) await pg.click(T('insp-tab-why')); // a rail click on an open pane closes it (the mock), so close and open it again
-  await pg.click(T('insp-tab-why'));
+  if (await pg.getAttribute(T('insp-panel'), 'data-tab') !== 'why') await pg.click(T('insp-tab-why')); // the rail fronts an open tab, a click on the front one would close it
   ok(await pg.getAttribute(T('insp-panel'), 'data-tab') === 'why', 'Data view: Why? chosen');
   await gotoTab('Gantt'); await pg.waitForTimeout(200);
   ok(await pg.getAttribute(T('insp-panel'), 'data-tab') === 'loading', 'back on the Gantt the inspector is on the Loading tab again (per view)');
@@ -260,6 +261,7 @@ try {
   ok(await pg.inputValue(T('insp-name')) === 'Piling \u2014 zone A', 'pinned: the inspector keeps A7 while the selection moves on');
   await pg.click(T('insp-panes')); await pg.click(T('insp-pin'));
   ok(await pg.inputValue(T('insp-name')) === 'Piling \u2014 zone B', 'unpinned: it follows the selection again (A8)');
+  await pg.click(T('insp-panes')); await pg.click(T('insp-side')); // folding belongs to the side by side layout
   await pg.click(T('insp-panes')); await pg.click(T('insp-fold-all'));
   ok(Math.round((await pg.locator(T('insp-fstrip-props')).boundingBox()).width) === 36 && await pg.locator(T('insp-tab-props')).count() === 1, 'fold all: every pane is a 36 px strip and the rail stays');
   await pg.click(T('insp-fstrip-props'));

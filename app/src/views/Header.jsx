@@ -19,7 +19,7 @@ import { ruleMenuItems } from '../plugins/engineList.js';
 import { HeaderButtons } from '../workspace/ShellChrome.jsx';
 import { LayoutMenu, SearchButton } from '../workspace/shell/HeaderNav.jsx';
 import { useNavMode } from '../workspace/logic/navMode.js';
-import { Ribbon, GroupTabs, MetaBar, RibbonFold, RibbonMenus, DisplayMenu, FileTab } from '../workspace/shell/Ribbon.jsx';
+import { Ribbon, GroupTabs, RibbonFold, RibbonMenus, DisplayMenu, FileTab } from '../workspace/shell/Ribbon.jsx';
 import { useBar } from '../workspace/shell/ShellBar.jsx';
 import QuickPins from '../workspace/shell/QuickPins.jsx';
 import { ToastStack } from '../workspace/shell/ActivityCentre.jsx';
@@ -29,6 +29,7 @@ import BackNav from '../workspace/quick/BackNav.jsx';
 import SaveSettings from './SaveSettings.jsx';
 import ViewerBanner, { EditionBanner, useViewOnly, viewOnlyTitle } from '../workspace/shell/ViewerBanner.jsx';
 import LoginGate from '../workspace/shell/LoginGate.jsx';
+import WinControls from '../workspace/shell/WinControls.jsx';
 import TrialExpired from './TrialBits.jsx';
 
 const RULES = [['LST', 'LST — latest start'], ['LFT', 'LFT — latest finish'], ['SLK', 'SLK — min slack'], ['ES', 'ES — earliest start'], ['MTS', 'MTS — most total successors']];
@@ -284,7 +285,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
       {v.anyMenuOpen ? <div className="menu-backdrop" onClick={v.onMenusClose} /> : null}
       <ToastStack app={app} v={v} />
       <div className="gt-island">
-        <div className="gt-row">
+        <div className="gt-row" data-tauri-drag-region>
           <BrandLogo id="sv-g-hdr" />
           <div className="switcher-box" style={{ position: 'relative', minWidth: 96, flex: '0 1 auto' }}>
             <button onClick={v.onSwitchToggle} className={'pill on switcher' + (v.switchOpen ? ' open' : '')} title={tr('ws.hdr.switch_tip') + ': ' + projPill(v.switchLabel, app)} aria-label={tr('ws.hdr.switch_tip') + ': ' + projPill(v.switchLabel, app)} data-testid="switcher"><G n="folder" s={14} /> <G n="chevd" s={12} /></button>
@@ -336,6 +337,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
           <LangToggle testid="header-lang-toggle" />
           <SettingsMenu app={app} />
           <AccountMenu app={app} />
+          <WinControls />
         </div>
         <div className="gt-tabs" data-nav="groups">
           <HeaderButtons app={app} v={v} />
@@ -343,7 +345,6 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
           {tree ? null : <GroupTabs app={app} v={v} tabs={tabMap} />}
           {tree && app && app.wsOpen ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}
           <div className="spacer" />
-          <MetaBar app={app} v={v} />
           <RibbonMenus app={app} m={m} tabs={tabMap} />
           <DisplayMenu app={app} m={m} tabs={tabMap} tree={tree} />
           {tree ? null : <RibbonFold />}
