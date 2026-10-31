@@ -29,6 +29,8 @@ await runFlow('gantt-compare', async (pg, ok) => {
   await older.selectOption({ label });
   await tab(pg, 'Gantt');
   await pg.waitForSelector('[data-testid="gantt-scroll"]');
+  await pg.click('[data-testid="hdr-group-schedule"]'); await pg.waitForTimeout(400); // the ribbon measures its rows after the group change
+  if (!(await pg.isVisible('[data-testid="rb-gtopts"]'))) await pg.click('[data-testid="rb-overflow"]'); // the Display toolbar may sit behind More
   await pg.click('[data-testid="rb-gtopts"]');
   await pg.click('[data-testid="gantt-settings-open"]');
   await pg.click('[data-testid="gantt-tab-show"]');

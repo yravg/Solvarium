@@ -63,6 +63,7 @@ console.log('F31 undo list and logbook');
   await pg.keyboard.press('Alt+Backspace'); await pg.waitForTimeout(150);
   ok((await durOf(pg, 'A5')) !== 9, 'Alt+Backspace undoes too');
   // the toolbar Undo menu lists the steps; a row undoes back through it
+  await hclick(pg, '[data-testid="hdr-group-schedule"]'); await pg.waitForTimeout(300); // Undo sits in the Edit toolbar of the ribbon
   await hclick(pg, '[data-testid="hdr-undo-caret"]');
   ok(await pg.isVisible('[data-testid="hdr-undo-menu"]') && (await pg.locator('[data-testid^="hdr-undo-row-"]').count()) === 3, 'toolbar Undo menu lists the 3 steps');
   await hclick(pg, '[data-testid="hdr-undo-row-1"]'); await pg.waitForTimeout(200);

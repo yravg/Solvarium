@@ -49,7 +49,7 @@ await pg.waitForSelector('[data-testid="demo-open"]', { timeout: 30000 });
 await pg.click('[data-testid="demo-open"]');
 await pg.waitForFunction(isOpen, 'SP-ROAD-5', { timeout: 120000 });
 await login();
-await pg.waitForFunction(() => document.body.innerText.includes('Calculation: Spider minute CPM'), null, { timeout: 30000 });
+await pg.waitForFunction(() => document.body.textContent.includes('Calculation: Spider minute CPM'), null, { timeout: 30000 });
 await check('SP-ROAD-5');
 
 console.log('Riverside Depot');

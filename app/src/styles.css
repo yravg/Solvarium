@@ -507,7 +507,7 @@ table[data-cr] td, table[data-cr] th { overflow: hidden; text-overflow: ellipsis
 .gt-toolbar.tool .btn.bad { background: var(--bad); border-color: var(--bad); color: #fff; }
 .gt-toolbar > * { flex: none; }
 .wq-strip .gt-toolbar.tool { height: 100%; padding: 0; background: none; overflow: visible; }
-.gt-opts-pop { position: fixed; z-index: 70; width: 500px; max-width: calc(100vw - 16px); padding: 10px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: 0 14px 40px rgba(20,40,32,.28); }
+.gt-opts-pop { position: fixed; z-index: 85; width: 500px; max-width: calc(100vw - 16px); padding: 10px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: 0 14px 40px rgba(20,40,32,.28); }
 .gt-opts-pop .gt-toolbar.tool { height: auto; padding: 0; background: none; overflow: visible; flex-wrap: wrap; gap: 8px; }
 .gt-toolbar.tool .split { display: inline-flex; flex: none; }
 .gt-toolbar.tool select.btn { width: 92px; }

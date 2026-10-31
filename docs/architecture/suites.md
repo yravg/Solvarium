@@ -2,6 +2,7 @@
 
 Moved verbatim from CLAUDE.md "Commands" on 2026-10-16. The hot commands (test:engine, test:agent, test:agent-sessions, npm test, test:fast) stay in CLAUDE.md. Run from `app/`. Machine notes: STATE.md "Running the tests on this machine". Registry of features to suites: [../registry/README.md](../registry/README.md).
 
+- `npm run test:surface` — every control in `docs/registry/surface.json` still has its id in src; with `UI_URL` it also crawls the running app. A control leaves the map only through `removed` with a reason.
 - `npm run test:cpm-float-calendars` — total float / critical flag are WORKING days of
   the activity's own calendar (P6 / Spider maths), never elapsed grid days; byte-identical
   results on continuous calendars. Must stay green.

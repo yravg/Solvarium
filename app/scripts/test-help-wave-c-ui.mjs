@@ -86,6 +86,7 @@ await pg.waitForSelector('[data-testid="dash-el-E1"]');
 ok(await pg.locator('[data-testid="dash-el-E1"] svg').count() === 1, 'a Pie element was added and draws');
 await pg.click('[data-testid="dash-zoom-out"]');
 ok((await pg.textContent('[data-testid="dash-zoom"]')).trim() === '90%', 'zoom out: 90%');
+if (await pg.locator('[data-testid="import-panel"]').count()) await pg.click('[data-testid="import-panel"] button[title="Close"]'); // the import summary floats over the top right
 await pg.fill('[data-testid="dash-layout-name"]', 'Mine'); await pg.click('[data-testid="dash-layout-save"]');
 await pg.waitForFunction(() => document.querySelectorAll('[data-testid="dash-layout-load"] option').length === 2);
 ok(true, 'Save layout adds it to the Load list');
