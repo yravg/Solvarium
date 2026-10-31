@@ -302,6 +302,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
               </div>
             ) : null}
           </div>
+          {app && app.wsOpen ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}
           <div className="spacer" />
           {app && app.wsOpen ? <BackNav app={app} tid="wq-nav" /> : null}
           {app && app.wsOpen ? <SearchButton app={app} /> : null}
@@ -343,13 +344,12 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
           <HeaderButtons app={app} v={v} />
           {tree ? null : <FileTab app={app} m={m} tabs={tabMap} />}
           {tree ? null : <GroupTabs app={app} v={v} tabs={tabMap} />}
-          {tree && app && app.wsOpen ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}
           <div className="spacer" />
           <RibbonMenus app={app} m={m} tabs={tabMap} />
           <DisplayMenu app={app} m={m} tabs={tabMap} tree={tree} />
           {tree ? null : <RibbonFold />}
         </div>
-        {tree ? null : <div className="rb-row">{app && app.wsOpen ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}<div className="rb-main"><Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} /></div></div>}
+        {tree ? null : <div className="rb-row"><div className="rb-main"><Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} /></div></div>}
       </div>
       <ViewerBanner />
       <EditionBanner app={app} />
