@@ -153,6 +153,7 @@ const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs tes
 const RUNNER = 'group alias of scripts/run-tests.mjs (CODE-15); every suite of the group is a CI step or listed here';
 const UI = 'browser smoke against a dev server on UI_URL; run locally (CLAUDE.md UI smoke list)';
 export const NOT_IN_CI = {
+  'test:favs-ui': 'browser suite, needs a dev server (UI_URL)',
   'test:montecarlo': ANALYSIS, 'test:mc-benchmark': ANALYSIS, 'test:submittal': ANALYSIS, 'test:risk-correlation': ANALYSIS,
   'test:risks': ANALYSIS, 'test:costrisk': ANALYSIS, 'test:scenarios': ANALYSIS, 'test:analysis-ui': ANALYSIS,
   'test:e2e': 'alias of the four test-e2e-*.mjs flows, each its own step in the e2e job',

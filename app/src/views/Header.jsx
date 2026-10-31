@@ -22,6 +22,7 @@ import { useNavMode } from '../workspace/logic/navMode.js';
 import { Ribbon, GroupTabs, RibbonFold, RibbonMenus, DisplayMenu, FileTab } from '../workspace/shell/Ribbon.jsx';
 import { useBar } from '../workspace/shell/ShellBar.jsx';
 import QuickPins from '../workspace/shell/QuickPins.jsx';
+import { FavTabStar } from '../workspace/shell/Favs.jsx';
 import { ToastStack } from '../workspace/shell/ActivityCentre.jsx';
 import { usePanels } from '../workspace/shell/adapter.js';
 import UndoMenu from './UndoMenu.jsx';
@@ -345,6 +346,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
           {tree ? null : <FileTab app={app} m={m} tabs={tabMap} />}
           {tree ? null : <GroupTabs app={app} v={v} tabs={tabMap} />}
           <div className="spacer" />
+          {app && app.wsOpen ? <FavTabStar app={app} /> : null}
           <RibbonMenus app={app} m={m} tabs={tabMap} />
           <DisplayMenu app={app} m={m} tabs={tabMap} tree={tree} />
           {tree ? null : <RibbonFold />}

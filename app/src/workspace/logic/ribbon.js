@@ -9,6 +9,7 @@ import { AREAS } from '../../analysis/context.js';
 
 // 16x16 stroke paths (same look as the canvas icons)
 export const ICONS = {
+  undo: 'M5 3L2 6l3 3M2 6h8a3.500 3.500 0 010 7H7', copy: 'M6 6h8v8H6zM3 10H2V2h8v1', cut: 'M4 6a2 2 0 100-4 2 2 0 000 4zM4 14a2 2 0 100-4 2 2 0 000 4zM6 5l8 8M6 11l8-8', paste: 'M6 2h4v2H6zM4 3H3v11h10V3h-1', clearf: 'M2 3h12l-5 6v4l-2-1V9zM11 11l3 3M14 11l-3 3',
   cpm: 'M2 8h3l2-5 3 10 2-5h2', level: 'M2 4h6M2 8h10M2 12h8', peaks: 'M2 13l3-6 3 3 3-8 3 11', costs: 'M8 2v12M11 5H7a2 2 0 000 4h2a2 2 0 010 4H5',
   opt: 'M3 13l4-4 2 2 4-7M10 4h3v3', reset: 'M3 8a5 5 0 105-5H5M5 1L3 3l2 2', gantt: 'M2 4h6M5 8h7M3 12h5', tl: 'M2 8h12M5 5v6M10 4v8', sim: 'M5 3l8 5-8 5z',
   res: 'M8 3a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM3 14c0-3 2-4 5-4s5 1 5 4', proj: 'M2 4h5l1 2h6v7H2z', dash: 'M2 2h5v5H2zM9 2h5v3H9zM9 7h5v7H9zM2 9h5v5H2z',

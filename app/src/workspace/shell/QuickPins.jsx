@@ -11,6 +11,7 @@ import { useBar } from './ShellBar.jsx';
 import { itemClick } from './barActions.js';
 import * as K from '../logic/keys.js';
 import ContextMenu from '../quick/ContextMenu.jsx';
+import { useFavs, patchFavs, quickCur, quickPins, saveQuick, QUICK_MAX, QUICK_TEMPLATES } from '../logic/favs.js';
 import { G } from './glyphs.jsx';
 
 const slug = (k) => k.replace(/[^a-z0-9]+/gi, '-');
@@ -32,25 +33,28 @@ function usePinKeys() {
 }
 const full = () => tr('ws.v3q.full', { n: MAX_PINS });
 
+// A template keeps its own pins (logic/favs.js); the user's own list stays in the ribbon preference.
+const savePins = (favs, rp, next) => { const p = saveQuick(favs, rp, next); if (p) patchFavs(p); else setRibbon({ pins: next }); };
+
 // Ribbon: onContextMenu for the ribbon box (buttons carry data-pin) and the open menu to render once beside it.
 export function usePinMenu() {
-  const [menu, set] = React.useState(null), rp = useRibbonPref();
+  const [menu, set] = React.useState(null), rp = useRibbonPref(), favs = useFavs();
   const open = (e) => {
     const b = e.target.closest && e.target.closest('[data-pin]');
     if (!b) return;
     e.preventDefault();
-    const key = b.dataset.pin, pins = rp.pins || DEFAULT_PINS, on = pins.includes(key), blocked = !on && pins.length >= MAX_PINS;
-    set({ x: e.clientX, y: e.clientY, label: tr('ws.v3q.pin'), testid: 'rb-ctx-menu', items: [{ type: 'item', key: 'pin', testid: 'rb-ctx-pin', label: tr(on ? 'ws.v3q.unpin' : 'ws.v3q.pin'), disabled: blocked, reason: blocked ? full() : '', run: () => setRibbon({ pins: togglePin(pins, key) }) }] });
+    const key = b.dataset.pin, pins = quickPins(favs, rp) || DEFAULT_PINS, on = pins.includes(key), max = quickCur(favs, rp) ? QUICK_MAX : MAX_PINS, blocked = !on && pins.length >= max;
+    set({ x: e.clientX, y: e.clientY, label: tr('ws.v3q.pin'), testid: 'rb-ctx-menu', items: [{ type: 'item', key: 'pin', testid: 'rb-ctx-pin', label: tr(on ? 'ws.v3q.unpin' : 'ws.v3q.pin'), disabled: blocked, reason: blocked ? full() : '', run: () => savePins(favs, rp, togglePin(pins, key, max)) }] });
   };
   return [open, menu ? createPortal(<ContextMenu menu={menu} onClose={() => set(null)} />, document.body) : null];
 }
 
 export default function QuickPins({ app, v, tabs }) {
   usePinKeys();
-  const m = useBar(app, v), rp = useRibbonPref(), [menu, setMenu] = React.useState(null);
+  const m = useBar(app, v), rp = useRibbonPref(), favs = useFavs(), [menu, setMenu] = React.useState(null);
   const ctx = { ...(m.ctx || { t: tr, features: new Map(), nameOf: (id) => id, role: app.wsRole ? app.wsRole() : 'planner' }), tab: app.state.tab, sub: app.state.sub };
-  const cat = pinCatalog(ctx, tabs), pins = rp.pins || DEFAULT_PINS, shown = pins.filter(k => cat.has(k));
-  const save = (next) => setRibbon({ pins: next });
+  const cat = pinCatalog(ctx, tabs), pins = quickPins(favs, rp) || DEFAULT_PINS, shown = pins.filter(k => cat.has(k)), maxPins = quickCur(favs, rp) ? QUICK_MAX : MAX_PINS;
+  const save = (next) => savePins(favs, rp, next);
   // Narrow header: when the row would overflow (after the project switcher shrank), pins are shed from the end (hidden, the chevron menu runs the same clicks); at the very
   // narrowest only the chevron is left ('none'). Imperative on purpose: the class and `hidden` are measured, so React must not own them.
   const box = React.useRef(null);
@@ -91,11 +95,18 @@ export default function QuickPins({ app, v, tabs }) {
     for (const [key, { item, gid: g }] of cat) {
       if (g !== gid) { gid = g; items.push({ type: 'head', title: tr('ws.hdr.g_' + g) }); }
       const on = pins.includes(key);
-      items.push({ type: 'item', key, testid: 'hdr-pin-menu-' + slug(key), label: item.label, on, disabled: !on && pins.length >= MAX_PINS, reason: full(), run: () => save(togglePin(pins, key)) });
+      items.push({ type: 'item', key, testid: 'hdr-pin-menu-' + slug(key), label: item.label, on, disabled: !on && pins.length >= maxPins, reason: full(), run: () => save(togglePin(pins, key, maxPins)) });
     }
     setMenu({ kind: 'add', x: r.left, y: r.bottom + 4, label: tr('ws.v3q.add'), testid: 'hdr-pin-menu', scroll: true, anchor: e.currentTarget, items });
   };
 
+  const tplMenu = (e) => { // Quick favourites templates, as the Spider toolbar
+    if (menu && menu.kind === 'tpl') { setMenu(null); return; }
+    const r = e.currentTarget.getBoundingClientRect(), c = quickCur(favs, rp);
+    setMenu({ kind: 'tpl', x: r.left, y: r.bottom + 4, label: tr('ws.fav.q_title'), testid: 'hdr-quick-tpl-menu', anchor: e.currentTarget, items: [{ type: 'head', title: tr('ws.fav.q_title') },
+      ...QUICK_TEMPLATES.map(t => ({ type: 'item', key: t.id, testid: 'hdr-quick-tpl-' + t.id, label: tr('ws.fav.q_' + t.id), on: c === t.id, run: () => patchFavs({ quick: t.id }) })),
+      ...(rp.pins ? [{ type: 'item', key: 'mine', testid: 'hdr-quick-tpl-mine', label: tr('ws.fav.q_mine'), on: !c, run: () => patchFavs({ quick: null }) }] : [])] });
+  };
   const moreMenu = (e) => { // narrow header: the pins live behind one chevron (same clicks as the buttons)
     if (menu && menu.kind === 'more') { setMenu(null); return; }
     const r = e.currentTarget.getBoundingClientRect();
@@ -108,6 +119,7 @@ export default function QuickPins({ app, v, tabs }) {
   return (
     <div className="hdr-quick" ref={box} data-testid="hdr-quick" role="toolbar" aria-label={tr('ws.v3q.aria')}>
       <span className="qa-lbl" aria-hidden="true">{tr('ws.v3q.label')}</span>
+      <button type="button" className="qa-tpl" data-testid="hdr-quick-tpl" aria-label={tr('ws.fav.q_title')} title={tr('ws.fav.q_title')} aria-haspopup="menu" aria-expanded={menu && menu.kind === 'tpl' ? 'true' : 'false'} onClick={tplMenu}><G n="chevd" s={12} /></button>
       {shown.map(k => {
         const it = cat.get(k).item, look = PIN_LOOK[k], combo = look && look[2], hk = combo || hotkeyOf(it, ctx), name = look ? tr('ws.v3q.' + look[1]) : it.label, tip = it.disabled ? name + ' · ' + it.reason : name + (hk ? ' (' + hk + ')' : '');
         return (
