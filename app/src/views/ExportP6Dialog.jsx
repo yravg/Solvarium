@@ -40,7 +40,7 @@ export default function ExportP6Dialog({ versions, selected, format = 'xer', rep
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(31,42,36,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 600 }} onClick={onCancel}>
       <div className="panel" role="dialog" aria-modal="true" aria-labelledby="xer-export-title" data-testid="xer-export-dialog" onClick={e => e.stopPropagation()}
         style={{ width: 480, maxWidth: 'calc(100vw - 32px)', maxHeight: 'calc(100vh - 64px)', overflowY: 'auto', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10, fontSize: 12, color: 'var(--muted)' }}>
-        <b id="xer-export-title" style={{ fontSize: 14, color: '#1F2A24' }}>{tr('export.p6_title')}</b>
+        <b id="xer-export-title" style={{ fontSize: 14, color: '#171717' }}>{tr('export.p6_title')}</b>
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <span style={{ ...mono, fontSize: 9.5, letterSpacing: '.1em', textTransform: 'uppercase' }}>{tr('export.version')}</span>
           <select data-testid="xer-export-version" value={selected ?? ''} onChange={e => onSelect && onSelect(+e.target.value)}>
@@ -57,7 +57,7 @@ export default function ExportP6Dialog({ versions, selected, format = 'xer', rep
         </label>
         {!report ? <span data-testid="xer-export-loading">{tr('export.checking')}</span> : (
           <>
-            <span style={{ ...mono, fontSize: 11, color: '#1F2A24' }} data-testid="xer-export-name">{report.name}</span>
+            <span style={{ ...mono, fontSize: 11, color: '#171717' }} data-testid="xer-export-name">{report.name}</span>
             <div data-testid="xer-export-carries">
               <span style={{ ...mono, fontSize: 9.5, letterSpacing: '.1em', textTransform: 'uppercase' }}>{tr('export.carries')}</span>
               <div>{tr('export.carries_line', check.carries)}</div>

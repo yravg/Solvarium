@@ -43,7 +43,7 @@ const numOrNull = (s) => (s === '' || s == null || !isFinite(+s) ? null : +s);
 const ROW = 'minmax(0, 1fr) 130px 72px';
 const CROW = '50px minmax(0, 1fr) 118px 110px 118px 200px';
 const LROW = '50px minmax(0, 1fr) 92px 84px 150px 150px 62px 52px 84px';
-const LD_COLORS = ['#2F6B4F', '#C08A1E', '#D9482B', '#5C6B60'];
+const LD_COLORS = ['#2F6B4F', '#C08A1E', '#C2410C', '#636363'];
 const kfmt = (v) => (Math.round(v * 10) / 10).toLocaleString('en-GB');
 const OROW = '46px 74px minmax(0, 1fr) 72px 52px 74px 64px 48px minmax(0, 1fr) 22px';
 const SROW ='50px minmax(0, 1fr) 60px 70px 96px 118px';
@@ -188,7 +188,7 @@ export default function SetupMoney({ ctx, left = null }) {
             }}>{tr('timecost.apply_import')}</button>
           </div>
           {preview.rows.map(r => <div key={r.status + r.id} className="tr" style={{ gridTemplateColumns: '84px 50px minmax(0, 1fr) minmax(0, 1.4fr)', fontSize: 11 }}>
-            <span><span className="cite" style={{ color: r.status === 'new' ? '#2E7D4F' : r.status === 'changed' ? '#B4451F' : r.status === 'removed' ? '#D9482B' : 'var(--muted)' }}>{tr('timecost.import_' + r.status)}</span></span>
+            <span><span className="cite" style={{ color: r.status === 'new' ? '#2E7D4F' : r.status === 'changed' ? '#B4451F' : r.status === 'removed' ? '#C2410C' : 'var(--muted)' }}>{tr('timecost.import_' + r.status)}</span></span>
             <span className="m">{r.id}</span><span title={r.row.name}>{r.row.name}</span>
             <span className="m" style={{ color: 'var(--muted)' }}>{r.status === 'changed' ? r.fields.map(f => f + ': ' + String(r.was[f] ?? 'n/a') + ' > ' + String(r.row[f] ?? 'n/a')).join(' · ') : ''}</span>
           </div>)}

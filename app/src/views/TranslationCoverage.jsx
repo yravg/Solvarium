@@ -16,10 +16,10 @@ export default function TranslationCoverage({ rows }) {
       </div>
       <div style={{ padding: '6px 14px 10px' }}>
         {list.map(r => (
-          <div key={r.code} data-testid={'coverage-' + r.code} dir={r.rtl ? 'rtl' : undefined} style={{ display: 'grid', gridTemplateColumns: '140px 1fr 52px', gap: 8, alignItems: 'center', fontSize: 11, padding: '3px 0', borderBottom: '1px dotted #EAE0CC', fontWeight: r.code === cur ? 700 : 400 }}>
+          <div key={r.code} data-testid={'coverage-' + r.code} dir={r.rtl ? 'rtl' : undefined} style={{ display: 'grid', gridTemplateColumns: '140px 1fr 52px', gap: 8, alignItems: 'center', fontSize: 11, padding: '3px 0', borderBottom: '1px dotted #EBEBEB', fontWeight: r.code === cur ? 700 : 400 }}>
             <span>{r.name} <span style={{ fontFamily: mono, fontSize: 9.5, color: 'var(--muted)' }}>{r.code}</span></span>
             <span style={{ height: 6, background: 'var(--card-2)', borderRadius: 3, overflow: 'hidden' }}><span style={{ display: 'block', height: '100%', width: r.pct + '%', background: r.pct >= 100 ? 'var(--ok)' : r.pct > 0 ? '#C88A2D' : '#D9CDB5' }} /></span>
-            <span style={{ fontFamily: mono, fontSize: 10.5, textAlign: 'right', color: r.fallback ? 'var(--muted)' : '#1F2A24' }} title={r.fallback ? tr('coverage.fallback') : tr('coverage.missing', { n: r.missing })}>{r.fallback ? tr('coverage.fallback_short') : r.pct + '%'}</span>
+            <span style={{ fontFamily: mono, fontSize: 10.5, textAlign: 'right', color: r.fallback ? 'var(--muted)' : '#171717' }} title={r.fallback ? tr('coverage.fallback') : tr('coverage.missing', { n: r.missing })}>{r.fallback ? tr('coverage.fallback_short') : r.pct + '%'}</span>
           </div>
         ))}
       </div>

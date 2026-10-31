@@ -155,7 +155,7 @@ export default function Ribbon({ ctx }) {
               <b style={{ fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={c.lbl}>{c.lbl}{sortBy === j ? ' ▾' : ''}</b>
               <span className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{c.sub}</span></div>
           ))}
-          <div role="button" tabIndex={0} data-testid="ribbon-sort-total" aria-sort={sortBy === 'total' ? 'descending' : 'none'} title={tr('quality.sort_worst_first')} onClick={() => sortOn('total')} style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0, cursor: 'pointer' }}><b style={{ fontSize: 11.5 }}>{tr('quality.project')}{sortBy === 'total' ? ' ▾' : ''}</b><span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{model.totalSub}</span></div>
+          <div role="button" tabIndex={0} data-testid="ribbon-sort-total" aria-sort={sortBy === 'total' ? 'descending' : 'none'} title={tr('quality.sort_worst_first')} onClick={() => sortOn('total')} style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0, cursor: 'pointer' }}><b style={{ fontSize: 11.5 }}>{tr('quality.project')}{sortBy === 'total' ? ' ▾' : ''}</b><span className="mono" style={{ fontSize: 9.5, color: '#6B6B6B' }}>{model.totalSub}</span></div>
         </div>
         {order.map(i => [model.rows[i], i]).map(([r, i]) => (
           <div key={r.def.code} className="tr" style={{ gridTemplateColumns: COLS, columnGap: 8, padding: '0 14px', height: 25 }} data-testid={'ribbon-' + r.def.code}>

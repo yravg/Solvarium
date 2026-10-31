@@ -263,7 +263,7 @@ export default function F145Window({ api, props }) {
         </Sec>
         <div role="radiogroup" aria-label={t('ws.xlgbook.how')} style={{ display: 'grid', gap: 8 }}>
           {['link', 'keep', 'pull'].map(k => (
-            <label key={k} data-testid={'f145-opt-' + k} style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 8, border: '1px solid ' + (how === k ? '#2F5347' : '#CFC6B2'), borderRadius: 6, padding: 8, background: '#FFFDF7', opacity: opts[k].error ? 0.75 : 1 }}>
+            <label key={k} data-testid={'f145-opt-' + k} style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 8, border: '1px solid ' + (how === k ? '#3F76A6' : '#D4D4D4'), borderRadius: 6, padding: 8, background: '#FFFDF7', opacity: opts[k].error ? 0.75 : 1 }}>
               <input type="radio" checked={how === k} onChange={() => setHow(k)} disabled={!!opts[k].error} />
               <span style={{ display: 'grid', gap: 4 }}>
                 <b>{t('ws.xlgbook.opt_' + k, { before: label(v.before.id), after: label(v.after.id), gap: v.gap, days: v.overlap })}{k === 'link' ? <> <span className="c4-tag good">{t('ws.xlgbook.recommended')}</span></> : null}</b>

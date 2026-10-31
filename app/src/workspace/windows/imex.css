@@ -67,7 +67,7 @@
 /* I-03 import from text: one page, three sections */
 .imx-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 8px; background: var(--panel-2, rgba(0,0,0,.06)); }
 .imx-seg button { border: 0; background: none; font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 6px; cursor: pointer; color: inherit; }
-.imx-seg button.on { background: var(--ink, #14332C); color: var(--on-ink); font-weight: 700; }
+.imx-seg button.on { background: var(--ink, #171717); color: var(--on-ink); font-weight: 700; }
 .imx-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .imx-box { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .imx-box-h { padding: 6px 10px; font-size: 11.5px; border-bottom: 1px solid var(--line); }
@@ -82,11 +82,11 @@
 .imx-w-name { width: 190px; }
 
 /* I-04 MSP card: header line, tiles with the label above the figure, footer */
-.imx-mm-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 6px; font-size: 12.5px; color: var(--muted, #6F684F); }
+.imx-mm-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 6px; font-size: 12.5px; color: var(--muted, #636363); }
 .imx-mm-tiles .c7-kpi { display: flex; flex-direction: column; gap: 2px; min-width: 120px; }
 .imx-mm-tiles .c7-kpi b { order: 1; }
 .imx-mm-tiles .c7-kpi span { text-transform: uppercase; letter-spacing: .04em; font-size: 10.5px; }
-.imx-mm-tiles .c7-kpi small { order: 2; font-size: 10.5px; color: var(--muted, #6F684F); }
+.imx-mm-tiles .c7-kpi small { order: 2; font-size: 10.5px; color: var(--muted, #636363); }
 
 /* I-08 comparison table caption and shown-rows line */
 .imx-cap { padding: 6px 10px; font-size: 11.5px; border-bottom: 1px solid var(--line); }
@@ -94,7 +94,7 @@
 
 .imx-badge { display: inline-block; min-width: 18px; margin-left: 8px; padding: 0 6px; border-radius: 9px; background: rgba(242, 235, 221, .22); font-size: 11px; line-height: 18px; text-align: center; }
 .imx-load { display: flex; flex-direction: column; gap: 8px; padding: 10px 0; }
-.imx-skel { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #EFE6D4 25%, #E2D6BB 50%, #EFE6D4 75%); background-size: 200% 100%; animation: imx-skel 1.2s linear infinite; }
+.imx-skel { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #F0F0F0 25%, #E2D6BB 50%, #F0F0F0 75%); background-size: 200% 100%; animation: imx-skel 1.2s linear infinite; }
 .imx-skel:nth-of-type(2) { width: 66%; } .imx-skel:nth-of-type(3) { width: 85%; }
 .imx-prog { height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
 .imx-prog i { display: block; width: 40%; height: 100%; background: var(--accent, #0E7C6B); animation: imx-prog 1.1s ease-in-out infinite alternate; }

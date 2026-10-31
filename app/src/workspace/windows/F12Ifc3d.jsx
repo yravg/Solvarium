@@ -8,7 +8,7 @@ const H = 360;
 const tok = (el, name, fb) => (el && getComputedStyle(el).getPropertyValue(name).trim()) || fb;
 // state -> look: the colours come from the theme tokens; done is solid, in progress hatched, not started plain, unbound dashed, so colour is never the only cue
 function palette(el) {
-  const accent = tok(el, '--accent', '#0f766e'), text = tok(el, '--text', '#1f2937'), card = tok(el, '--card', '#f6f0e2'), muted = tok(el, '--muted', '#6a634b');
+  const accent = tok(el, '--accent', '#0f766e'), text = tok(el, '--text', '#1f2937'), card = tok(el, '--card', '#f7f7f7'), muted = tok(el, '--muted', '#636363');
   const c = document.createElement('canvas'); c.width = c.height = 8;
   const g = c.getContext('2d'); let hatch = accent;
   if (g) { g.fillStyle = card; g.fillRect(0, 0, 8, 8); g.strokeStyle = accent; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 8); g.lineTo(8, 0); g.stroke(); hatch = el.getContext('2d').createPattern(c, 'repeat') || accent; }

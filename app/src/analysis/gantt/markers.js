@@ -18,7 +18,7 @@ export function normalizeMarker(m = {}) {
     start: m.start ? String(m.start) : '', finish: m.finish ? String(m.finish) : '',
     line: LINES.includes(m.line) ? m.line : 'solid', hatch: HATCHES.includes(m.hatch) ? m.hatch : 'none',
     thickness: clamp(m.thickness, 1, 6, 1), density: clamp(m.density, 1, 10, 5),
-    display: m.display !== false, color: /^#[0-9a-f]{6}$/i.test(m.color || '') ? m.color : '#D9482B', repeat: r,
+    display: m.display !== false, color: /^#[0-9a-f]{6}$/i.test(m.color || '') ? m.color : '#C2410C', repeat: r,
     textColor: m.textColor || '', bgColor: m.bgColor || '', url: String(m.url || ''),
   };
 }

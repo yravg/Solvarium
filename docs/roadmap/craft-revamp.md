@@ -57,3 +57,9 @@ Order: 1, 2, 3, 4, then 5 and 6 in parallel, then 7, then 8.
 - An All toolbars mode keeps the Primavera P6 way: every button visible, toolbars draggable.
 - Design before code: the interactive prototype on the canvas is approved first. Token work waits on branch `ui/b1-tokens-wip` (ec6cad3dd).
 - Token rule: existing variable names stay the semantic layer (themes.js derives them); `src/design/b1.css` only binds components to tokens.
+
+## Owner decisions 2026-10-31 (after the prototype)
+
+- Prototype approved. KPIs (Dur, Cost, Overload, Finish) leave the top and sit in a Primavera-style status bar.
+- The Fuse tab becomes Assure: five steps in the ribbon, Fuse names in tooltips and search.
+- Add-ins tab: the app is the central place to plug in and vibe code add-ins and plugins, in the spirit of zzTakeoff. It surfaces the existing Extensions and Community work (`docs/plans/extensions-community.prd.md`); no new engine.

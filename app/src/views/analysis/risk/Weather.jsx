@@ -11,7 +11,7 @@ import { tr } from '../../../i18n/index.js';
 // the allowance and delay table. Records live in the Projects-store version (weather.js weatherStore); outside
 // the store (demo, unsaved file) the same records live in the analysis bag for the session.
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const wCol = w => (w == null ? '#EFE6D4' : w >= 0.65 ? '#F3E5C3' : w >= 0.5 ? '#F2CBBE' : '#E7A08C');
+const wCol = w => (w == null ? '#F0F0F0' : w >= 0.65 ? '#F3E5C3' : w >= 0.5 ? '#F2CBBE' : '#E7A08C');
 const DEFAULT_OP = { hs: 1.5, tpMin: null, tpMax: null, alpha: 0.8, hours: 12 };
 const LIMIT_ERR = {
   'Hs limit must be above 0 m': 'risk.wx_err_hs', 'alpha must be above 0 and at most 1': 'risk.wx_err_alpha',

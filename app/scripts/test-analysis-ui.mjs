@@ -555,13 +555,13 @@ SECTIONS.networkdiagram = async function (pg, ok) {
   ok(cards.every(c => /^\S+ · \d+ wd · TF -?\d+$/.test(c.l1) && c.l2 && c.l2.length <= 17), 'card line 1 reads "ID · dur wd · TF n", line 2 the name (≤ 17 characters): ' + cards[0].l1 + ' / ' + cards[0].l2);
   const overlap = cards.some((a, i) => cards.some((b, j) => j > i && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h));
   ok(!overlap, 'no two cards overlap');
-  ok(cards.some(c => c.stroke === '#D9482B') && cards.some(c => c.stroke === '#B3A88C'), 'critical cards have a red outline, the others a grey one');
+  ok(cards.some(c => c.stroke === '#C2410C') && cards.some(c => c.stroke === '#A3A3A3'), 'critical cards have a red outline, the others a grey one');
   const axis = (await svg.locator('[data-testid="tc-date-axis"] text').allTextContents());
   ok(axis.length > 3 && axis.every(t => /^wd \d+$/.test(t)), 'the axis counts working days: ' + axis.slice(0, 4).join(', '));
   ok(await pg.locator('[data-testid="tc-net-note"]').innerText().then(t => /Boxes sit on the date axis/.test(t) && /Red = critical/.test(t)), 'the board note sits under the drawing');
   ok(await pg.locator('[data-testid="tc-net-sel"]').count() === 0, 'nothing selected: no floating card');
   // select a card → floating card with the board rows
-  const id = cards.find(c => c.stroke === '#D9482B').id;
+  const id = cards.find(c => c.stroke === '#C2410C').id;
   await svg.locator('[data-node="' + id + '"]').dispatchEvent('click');
   const card = (await pg.locator('[data-testid="tc-net-sel"]').innerText()).replace(/\s+/g, ' ');
   ok(new RegExp('^' + id + ' .* (CRITICAL )?START \\d\\d/\\d\\d/\\d{4} FINISH \\d\\d/\\d\\d/\\d{4} TOTAL FLOAT -?\\d+ wd.* CREW .* PREDECESSORS .* SUCCESSORS .*Show in Gantt').test(card), 'floating card of ' + id + ': ' + card.slice(0, 150));
@@ -1027,7 +1027,7 @@ SECTIONS.trends = async function (pg, ok) {
 // T-43-12: Time–Cost > Network on DEMO-RIV: every activity drawn, links match the project's logic, critical in red
 // matches the Dashboard's critical count, AON ⇄ AOA keeps scroll and selection, AOA arrows carry ID and duration,
 // the side card (dates, TF, crew, preds, succs) links to the Gantt; a version with no activities or a loop
-const netRed = (pg) => pg.locator('[data-testid="tc-aon"] [data-node]').evaluateAll(els => els.filter(g => [...g.querySelectorAll('rect, path')].some(e => e.getAttribute('stroke') === '#D9482B' || e.getAttribute('fill') === '#D9482B')).map(g => g.dataset.node).sort());
+const netRed = (pg) => pg.locator('[data-testid="tc-aon"] [data-node]').evaluateAll(els => els.filter(g => [...g.querySelectorAll('rect, path')].some(e => e.getAttribute('stroke') === '#C2410C' || e.getAttribute('fill') === '#C2410C')).map(g => g.dataset.node).sort());
 async function storedVersion(pg, edit) { // rewrite the open stored version, then reload into Time–Cost > Network
   await pg.evaluate((src) => {
     const k = Object.keys(localStorage).find(x => /^airl\.projects\.v1\.p\./.test(x));

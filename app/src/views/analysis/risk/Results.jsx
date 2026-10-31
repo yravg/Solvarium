@@ -45,8 +45,8 @@ function Confidence({ ctx, st, res }) {
     meet = [[`${k[0]} contract`, c ? probBy(res, 0, cd) : null], [`${k[0]} LD date`, c ? probBy(res, 0, ld) : null], ...k.slice(1).map((id, i) => [`${id} CPM`, detRank(res, i + 1)])];
     note = c ? `dates from Contract/EoT register · EoT +${c.eotWd || 0} wd` : tr('risk.no_contract_eot_dates_enter_them_on');
   }
-  const col = p => (p == null ? '#8A8264' : p < 0.3 ? '#B23A20' : p < 0.6 ? '#9A6E12' : '#2F6B4F');
-  const bar = p => (p == null ? '#B3A88C' : p < 0.3 ? '#D9482B' : p < 0.6 ? '#C08A1E' : '#2F6B4F');
+  const col = p => (p == null ? '#6B6B6B' : p < 0.3 ? '#B23A20' : p < 0.6 ? '#9A6E12' : '#2F6B4F');
+  const bar = p => (p == null ? '#A3A3A3' : p < 0.3 ? '#C2410C' : p < 0.6 ? '#C08A1E' : '#2F6B4F');
   const G = { gridTemplateColumns: `58px repeat(${cols.length}, minmax(0, 1fr))` };
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }} data-testid="risk-confidence">
@@ -54,7 +54,7 @@ function Confidence({ ctx, st, res }) {
       <div className="th" style={G}><span className="lbl">P</span>{cols.map(c => <span key={c} className="lbl" style={{ overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{c}</span>)}</div>
       {rows.map(r => {
         const hi = r[0] === 'P80', bold = r[0] === 'P50' || r[0] === 'P90';
-        return <div key={r[0]} className="tr mono" style={{ ...G, ...(hi ? { fontWeight: 700, background: 'var(--card)', boxShadow: 'inset 3px 0 0 #D9482B' } : bold ? { fontWeight: 600 } : {}) }} data-testid={'conf-' + r[0]}>
+        return <div key={r[0]} className="tr mono" style={{ ...G, ...(hi ? { fontWeight: 700, background: 'var(--card)', boxShadow: 'inset 3px 0 0 #C2410C' } : bold ? { fontWeight: 600 } : {}) }} data-testid={'conf-' + r[0]}>
           <span style={hi || bold ? {} : { color: 'var(--muted)' }}>{r[0]}</span>{r.slice(1).map((x, i) => <span key={i}>{x}</span>)}</div>;
       })}
       <div className="tr mono" style={{ ...G, color: 'var(--muted)', borderTop: '1px solid var(--line)' }}><span>CPM</span>{cpm.map((x, i) => <span key={i}>{x}</span>)}</div>
@@ -104,15 +104,15 @@ function Distribution({ ctx, st, res }) {
           <line x1="34" y1="170" x2="510" y2="170" stroke="var(--line-2)" /><line x1="34" y1="95" x2="510" y2="95" stroke="var(--card-2)" /><line x1="34" y1="20" x2="510" y2="20" stroke="var(--card-2)" />
           <text x="30" y="173" fontSize="8.5" fill="var(--dim)" textAnchor="end">0</text><text x="30" y="98" fontSize="8.5" fill="var(--dim)" textAnchor="end">{Math.round(maxN / 2)}</text><text x="30" y="23" fontSize="8.5" fill="var(--dim)" textAnchor="end">{maxN}</text>
           <text x="514" y="173" fontSize="8.5" fill="var(--dim)">0</text><text x="514" y="98" fontSize="8.5" fill="var(--dim)">50</text><text x="514" y="23" fontSize="8.5" fill="var(--dim)">100%</text>
-          {h.map(b => <rect key={b.from} x={(X(b.from) + 1).toFixed(1)} y={Y(b.n).toFixed(1)} width={bw.toFixed(1)} height={(170 - Y(b.n)).toFixed(1)} fill={ld != null && b.to + 1 > ld + 1 ? '#EDB8A9' : '#B7CFC0'} />)}
+          {h.map(b => <rect key={b.from} x={(X(b.from) + 1).toFixed(1)} y={Y(b.n).toFixed(1)} width={bw.toFixed(1)} height={(170 - Y(b.n)).toFixed(1)} fill={ld != null && b.to + 1 > ld + 1 ? '#EDB8A9' : '#CFCFCF'} />)}
           <polyline points={pts} fill="none" stroke="var(--ink)" strokeWidth="1.8" />
           {mk(cd != null ? cd + 1 : null, `contract ${f(cd + 1)} · ${pctS(probBy(res, 0, cd))}`, '#B23A20', 30, { left: true, dash: '1 2', fs: 8.5, fw: 400 })}
-          {mk(P[10], `P10 ${f(P[10])}`, '#8A8264', 44, { left: true, dash: '2 3', fs: 8.5, fw: 400 })}
-          {mk(ld != null ? ld + 1 : null, `LD date ${f(ld + 1)} · ${pctS(probBy(res, 0, ld))}`, '#D9482B', 18, { left: true, solid: true, w: 1.6 })}
-          {mk(det, `det. ${fmtFinish(ctx.startDate, det)} · P${Math.round(detRank(res, k) * 100)}`, '#8A8264', 6, { left: true, dash: '2 3', fs: 8.5, fw: 400 })}
-          {mk(P[50], `P50 ${f(P[50])}`, '#14332C', 6)}
-          {mk(P[80], `P80 ${f(P[80])}`, '#14332C', 58, { fw: 700 })}
-          {mk(P[90], `P90 ${f(P[90])}`, '#14332C', 78)}
+          {mk(P[10], `P10 ${f(P[10])}`, '#6B6B6B', 44, { left: true, dash: '2 3', fs: 8.5, fw: 400 })}
+          {mk(ld != null ? ld + 1 : null, `LD date ${f(ld + 1)} · ${pctS(probBy(res, 0, ld))}`, '#C2410C', 18, { left: true, solid: true, w: 1.6 })}
+          {mk(det, `det. ${fmtFinish(ctx.startDate, det)} · P${Math.round(detRank(res, k) * 100)}`, '#6B6B6B', 6, { left: true, dash: '2 3', fs: 8.5, fw: 400 })}
+          {mk(P[50], `P50 ${f(P[50])}`, '#171717', 6)}
+          {mk(P[80], `P80 ${f(P[80])}`, '#171717', 58, { fw: 700 })}
+          {mk(P[90], `P90 ${f(P[90])}`, '#171717', 78)}
           <circle cx={X(P[80])} cy={170 - 0.8 * 150} r="3" fill="var(--bad)" />
           {ticks.map(t => <text key={t} x={X(t)} y="184" fontSize="8.5" fill="var(--dim)" textAnchor="middle">{f(t)}</text>)}
         </svg>
@@ -253,11 +253,11 @@ export function PathsPanel({ ctx, res, style, top = 4 }) {
       <div className="th" style={PG}><span className="lbl">#</span><span className="lbl">{tr('risk.path_predecessor_successor')}</span><span className="lbl">{tr('risk.terminal')}</span><span className="lbl">{tr('risk.remaining')}</span><span className="lbl">{tr('risk.det_tf')}</span><span className="lbl">{tr('risk.criticality_index')}</span><span className="lbl">{tr('risk.flag')}</span></div>
       {rows.map(r => {
         const hid = r.flag === 'hidden';
-        return <div key={r.n} className="tr" style={{ ...PG, height: 26, ...(hid ? { background: 'var(--bad-soft)', boxShadow: 'inset 3px 0 0 #D9482B' } : {}) }} data-testid={hid ? 'path-hidden' : undefined}>
+        return <div key={r.n} className="tr" style={{ ...PG, height: 26, ...(hid ? { background: 'var(--bad-soft)', boxShadow: 'inset 3px 0 0 #C2410C' } : {}) }} data-testid={hid ? 'path-hidden' : undefined}>
           <span className="mono" style={{ color: hid ? 'var(--bad-ink)' : 'var(--muted)' }}>{r.n}</span><button type="button" className="lnk mono" style={{ fontSize: 10.5, textAlign: 'left', padding: 0, border: 0, background: 'none', cursor: 'pointer', color: 'inherit' }} title={tr('forensics.show_in_gantt')} data-testid="risk-path-gantt" onClick={() => ctx.showInGantt && ctx.showInGantt(r.acts || r.path.split(' › '), '#' + r.n + ' ' + r.terminal)}>{r.path}</button><span>{r.terminal}</span><span className="mono">{r.remaining} wd</span>
           {hid ? <b className="mono" style={{ color: 'var(--bad-ink)' }}>+{r.tf}</b> : <span className="mono">{r.tf > 0 ? '+' + r.tf : r.tf}</span>}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><div className="trk" style={{ flexGrow: 1 }}><i style={{ width: r.index * 100 + '%', background: hid ? '#D9482B' : r.flag === 'critical' ? '#14332C' : '#8A8264' }} /></div><b className="mono" style={{ fontSize: 11, width: 32, textAlign: 'right', ...(hid ? { color: '#B23A20' } : {}) }}>{pctS(r.index)}</b></div>
-          <span>{hid ? <span className="tag fl sm"><span className="dot" />{tr('risk.hidden_critical')}</span> : r.flag === 'critical' ? <span className="tag sm" style={{ color: '#16261F' }}>{tr('risk.critical')}</span> : <span className="mono" style={{ color: '#B3A88C' }}>—</span>}</span></div>;
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><div className="trk" style={{ flexGrow: 1 }}><i style={{ width: r.index * 100 + '%', background: hid ? '#C2410C' : r.flag === 'critical' ? '#171717' : '#6B6B6B' }} /></div><b className="mono" style={{ fontSize: 11, width: 32, textAlign: 'right', ...(hid ? { color: '#B23A20' } : {}) }}>{pctS(r.index)}</b></div>
+          <span>{hid ? <span className="tag fl sm"><span className="dot" />{tr('risk.hidden_critical')}</span> : r.flag === 'critical' ? <span className="tag sm" style={{ color: '#171717' }}>{tr('risk.critical')}</span> : <span className="mono" style={{ color: '#A3A3A3' }}>—</span>}</span></div>;
       })}
       {!rows.length ? <div className="cap" style={{ padding: '8px 14px' }} data-testid="risk-paths-empty">{tr('risk.no_path_matches_the_filter')}</div> : null}
       {other.count ? <div className="tr" style={{ ...PG, height: 26, color: 'var(--muted)' }}><span className="mono">…</span><span>{tr('risk.other_paths', { count: other.count })}</span><span /><span /><span /><div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><div className="trk" style={{ flexGrow: 1 }}><i style={{ width: Math.max(1, other.index * 100) + '%', background: 'var(--line-2)' }} /></div><b className="mono" style={{ fontSize: 11, width: 32, textAlign: 'right' }}>{pctS(other.index)}</b></div><span /></div> : null}

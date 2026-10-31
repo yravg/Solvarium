@@ -13,7 +13,7 @@ import { addStrings } from '../../i18n/index.js';
 import xlgsync from '../../i18n/ws/xlgsync.js';
 addStrings(xlgsync);
 
-const MOVED = '#E07B2A', BAR = '#2F5347', PICK = '#C9A227';
+const MOVED = '#E07B2A', BAR = '#3F76A6', PICK = '#C9A227';
 export default function F114Window({ api, props }) {
   const L = useLinked(api), t = L.t, app = L.app, rev = L.rev, inHost = !!(props && props.inHost);
   const [pick, setPick] = React.useState(null), [days, setDays] = React.useState('5'), [msg, setMsg] = React.useState(''), [report, setReport] = React.useState(null);
@@ -85,7 +85,7 @@ export default function F114Window({ api, props }) {
         </div>
         <div style={{ display: 'flex', gap: 12, fontSize: 11, color: 'var(--muted)', alignItems: 'center' }}>
           <span data-testid="f114-moved">{t(movedN === 1 ? 'ws.xlgsync.moved_one' : 'ws.xlgsync.moved', { n: movedN })}</span>
-          {msg ? <span role="status" data-testid="f114-msg" style={{ color: '#1F2A24' }}>{msg}</span> : null}
+          {msg ? <span role="status" data-testid="f114-msg" style={{ color: '#171717' }}>{msg}</span> : null}
         </div>
       </div>
       <div style={{ flex: '1 1 260px', minWidth: 0, display: 'grid', gridTemplateRows: 'auto 1fr auto', gap: 8, minHeight: 0 }}>

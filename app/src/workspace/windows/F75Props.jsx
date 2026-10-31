@@ -113,7 +113,7 @@ export function TreeDiagram({ api, prog, facts }) {
             {d.edges.map((e, i) => { const a = at.get(e.from), b = at.get(e.to); return <path key={i} d={'M' + (px(a) + BW) + ' ' + (py(a) + BH / 2) + ' H' + (px(a) + BW + GX / 2) + ' V' + (py(b) + BH / 2) + ' H' + px(b)} fill="none" stroke="#9AA39B" />; })}
             {d.boxes.map(b => (
               <g key={b.kind + b.id} data-testid={'f75-box-' + b.id} data-id={b.id} data-name={b.name} data-kind={b.kind}>
-                <rect x={px(b)} y={py(b)} width={BW} height={BH} rx={4} fill={b.kind === 'node' ? '#E8F0E4' : '#fff'} stroke={b.failed ? '#B5432F' : '#14332C'} />
+                <rect x={px(b)} y={py(b)} width={BW} height={BH} rx={4} fill={b.kind === 'node' ? '#E8F0E4' : '#fff'} stroke={b.failed ? '#B5432F' : '#171717'} />
                 <text x={px(b) + 6} y={py(b) + 17} fontWeight={b.kind === 'node' ? 700 : 400}>{b.name.length > 22 ? b.name.slice(0, 21) + '…' : b.name}</text>
               </g>))}
           </svg>

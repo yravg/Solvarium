@@ -34,7 +34,7 @@ export default function Landing({ E = Engine, autoRun = true }) {
     </div>
   );
   return (
-    <div className="an" data-testid="landing" style={{ minHeight: '100vh', background: 'var(--bg, #F2EBDD)', display: 'flex', justifyContent: 'center', padding: '48px 16px', boxSizing: 'border-box' }}>
+    <div className="an" data-testid="landing" style={{ minHeight: '100vh', background: 'var(--bg, #F2F2F2)', display: 'flex', justifyContent: 'center', padding: '48px 16px', boxSizing: 'border-box' }}>
       <div style={{ width: 'min(880px, 100%)', display: 'flex', flexDirection: 'column', gap: 18 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 9 }} title="Solvarium · Scheduling & Planning Intelligence"><BrandMark size={30} id="sv-g-landing" /><b style={{ fontSize: 18 }}>Solvarium</b><span className="cap">Scheduling &amp; Planning Intelligence</span></span><div style={{ flexGrow: 1 }} />

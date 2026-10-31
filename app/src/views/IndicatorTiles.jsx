@@ -4,14 +4,14 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 
 const mono = "var(--font-mono)";
-const TONE = { '#D9482B': ['#FBEDE8', '#B4451F'], '#E0A02D': ['#FBF1DF', '#7A5314'], '#2F6B4F': ['#E6EFE7', '#2F6B4F'] };
+const TONE = { '#C2410C': ['#FBEDE8', '#B4451F'], '#E0A02D': ['#FBF1DF', '#7A5314'], '#2F6B4F': ['#E6EFE7', '#2F6B4F'] };
 
 export default function IndicatorTiles({ tiles, testid = 'indicator-tiles', columns = 6 }) {
   if (!tiles || !tiles.length) return null;
   return (
     <div data-testid={testid} style={{ display: 'grid', gridTemplateColumns: 'repeat(' + columns + ', minmax(0, 1fr))', gap: 10 }}>
       {tiles.map(t => {
-        const off = t.state === 'unavailable', color = t.hit ? t.hit.color : '#B3A88C';
+        const off = t.state === 'unavailable', color = t.hit ? t.hit.color : '#A3A3A3';
         return (
           <div key={t.key} data-testid={'ind-' + t.key} data-state={t.state} data-signal={t.hit ? t.hit.code : ''} title={t.title}
             style={{ position: 'relative', background: 'var(--panel)', border: '1px solid var(--line)', borderLeft: '4px solid ' + color, borderRadius: 8, padding: '9px 12px 8px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>

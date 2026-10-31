@@ -204,9 +204,9 @@ function EditionItem({ app }) {
 export function StatusBar({ app, v }) {
   const [filter] = useBus('filter', null), [navN] = useBus('navcounts', null), dirtyAt = useRef(0); // hooks first: the early return below must not change their number
   const ver = tr('app.version', { version: APP_VERSION, commit: APP_COMMIT });
-  const ws = app.state.ws;
+  const ws = app.state.ws, kpis = v.kpiVisible && getPanels().get('header').nav === 'groups' ? <KpiChips v={kpiFive(v)} /> : null; // the Tabs header keeps its KPI strip
   if ((ws && ws.panels && ws.panels.status === false) || !app.state.ready) {
-    return <div className="ws-status-off" style={{ flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 12px', fontFamily: "var(--font-mono)", fontSize: 9.5, color: 'var(--muted)', borderTop: '1px solid var(--line)' }}>{v && v.kpiVisible ? <KpiChips v={kpiFive(v)} /> : <span />}<span data-testid="app-version">{ver}</span></div>;
+    return <div className="ws-status-off" style={{ flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 12px', fontFamily: "var(--font-mono)", fontSize: 9.5, color: 'var(--muted)', borderTop: '1px solid var(--line)' }}>{kpis || <span />}<span data-testid="app-version">{ver}</span></div>;
   }
   const roWhy = capLockReason(app.project); // E-03: over the edition cap the project is read-only and Save is off
   const i = app.wsShellInfo(), stamp = v.calcStamp || i.stamp, nWin = ws ? Object.keys(ws.wins).length : 0;
@@ -218,7 +218,7 @@ export function StatusBar({ app, v }) {
       <span className="it" data-testid="ws-sb-project" title={i.name}><b>{i.code ? i.code + (i.version ? ' [' + i.version + ']' : '') : i.name}</b>{i.code ? <span>{i.name}</span> : null}</span>
       <span className="it" data-testid="ws-sb-date">{i.dataDate ? tr('ws.sb.data_date', { d: i.dataDate }) : tr('ws.sb.start', { d: i.start })}</span>
       <span className="it" data-testid="ws-sb-sel">{tr('ws.sb.selected', { n: i.selected })}</span>
-      {v.kpiVisible ? <KpiChips v={kpiFive(v)} /> : null}
+      {kpis}
       {navN ? <span className="it" data-testid="ws-sb-navcounts">{tr(navN.projects === 1 ? 'ws.tree.sb_p1' : 'ws.tree.sb_pn', { n: navN.projects })} · {tr(navN.portfolios === 1 ? 'ws.tree.sb_f1' : 'ws.tree.sb_fn', { n: navN.portfolios })}</span> : null}
       <EditionItem app={app} />
       <LoginItem app={app} />

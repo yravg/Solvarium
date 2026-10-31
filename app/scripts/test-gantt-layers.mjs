@@ -109,7 +109,7 @@ console.log('links (F49)');
 console.log('colours, labels, tooltips (F50)');
 {
   const r = presetRule('criticality');
-  ok(colorOf(r, -2) === '#D9482B' && colorOf(r, 0) === '#B4162B' && colorOf(r, 3) === '#E0A02D' && colorOf(r, 9) === '#3E7CB1', 'Criticality: TF<0 red, 0 crimson, ≤5 amber, else blue');
+  ok(colorOf(r, -2) === '#C2410C' && colorOf(r, 0) === '#B4162B' && colorOf(r, 3) === '#E0A02D' && colorOf(r, 9) === '#3E7CB1', 'Criticality: TF<0 red, 0 crimson, ≤5 amber, else blue');
   ok(legendOf(r).length === 4, 'legend lists exactly four bands');
   const w = { field: 'wbs', kind: 'value', values: {} };
   ok(colorOf(w, 'A') !== colorOf(w, 'B') && colorOf(w, 'A') === colorOf(w, 'A'), 'categorical colours are stable and distinct');
@@ -120,7 +120,7 @@ console.log('colours, labels, tooltips (F50)');
   ok(fr && fr.field === 'tf' && fr.bands.length === 7 && colorOf(fr, -1) !== colorOf(fr, 40), "'float' preset gives the 7-band TF gradient via ruleFor");
   ok(fieldValue('res', { req: { R1: 1, R2: 4 } }, {}) === 'R2', 'main resource = highest demand');
   const seg = groupSegments('critical', [{ id: 'A' }, { id: 'B' }], { crit: new Set(['B']), S: { A: 0, B: 5 }, F: { A: 5, B: 9 }, ppd: 7 });
-  ok(seg.length === 1 && seg[0].x === 35 && seg[0].color === '#D9482B', 'collapsed group shows a red segment over the critical activity dates');
+  ok(seg.length === 1 && seg[0].x === 35 && seg[0].color === '#C2410C', 'collapsed group shows a red segment over the critical activity dates');
   ok(groupSegments('off', [{ id: 'A' }], { crit: new Set(['A']), S: { A: 0 }, F: { A: 1 }, ppd: 1 }).length === 0, 'group insight can be switched off');
   const v = { name: 'Pour', dur: '5d', tf: '2d', id: 'A1' };
   ok(labelText(['name', 'dur', 'tf'], v) === 'Pour · 5d · 2d', 'label template Name · Dur · TF');
@@ -173,7 +173,7 @@ console.log('resource roll-up and panels (F52)');
 
 console.log('export and annotations (F53)');
 {
-  const model = { title: 'Plan <A&B>', cols: [{ label: 'ID', w: 40, just: 'center' }, { label: 'ACTIVITY', w: 120, just: 'flex-start' }], rows: [{ kind: 'act', h: 24, cells: ['A1', 'Pour & set'], bar: { x: 10, w: 50, color: '#2F5347' }, pct: 40, label: 'Pour', labelX: 70 }], top: [{ x: 0, w: 100, label: 'JAN 2026' }], bottom: [], bands: [{ x: 0, w: 14 }], vlines: [], links: [{ d: 'M10,12 L20,12 L20,36', stroke: '#999' }], dd: { x: 30, label: 'DD 5 Jan' }, legend: [{ label: 'activity', color: '#2F5347' }], annotations: [{ x: 5, y: 12, text: 'Note' }], chartW: 700, panels: [{ title: 'Cost', h: 40, paths: [{ d: 'M0,10 L10,20', color: '#000' }] }] };
+  const model = { title: 'Plan <A&B>', cols: [{ label: 'ID', w: 40, just: 'center' }, { label: 'ACTIVITY', w: 120, just: 'flex-start' }], rows: [{ kind: 'act', h: 24, cells: ['A1', 'Pour & set'], bar: { x: 10, w: 50, color: '#3F76A6' }, pct: 40, label: 'Pour', labelX: 70 }], top: [{ x: 0, w: 100, label: 'JAN 2026' }], bottom: [], bands: [{ x: 0, w: 14 }], vlines: [], links: [{ d: 'M10,12 L20,12 L20,36', stroke: '#999' }], dd: { x: 30, label: 'DD 5 Jan' }, legend: [{ label: 'activity', color: '#3F76A6' }], annotations: [{ x: 5, y: 12, text: 'Note' }], chartW: 700, panels: [{ title: 'Cost', h: 40, paths: [{ d: 'M0,10 L10,20', color: '#000' }] }] };
   const svg = ganttSvg(model);
   ok(svg.startsWith('<svg') && svg.endsWith('</svg>') && /<text[^>]*>Pour &amp; set<\/text>/.test(svg), 'valid SVG with selectable text (escaped)');
   ok(/Plan &lt;A&amp;B&gt;/.test(svg) && /DD 5 Jan/.test(svg) && /Note/.test(svg) && /Cost/.test(svg), 'title, data-date line, annotation and strip included');

@@ -23,7 +23,7 @@ export function initials(name) {
 }
 const AV = ['#0A7473', '#C4472A', '#4A6E62', '#C88A2D', '#1F4E8C', '#6A4A8C', '#2F6B4F'];
 /** Avatar colour: staff are ink, everyone else by their initials (stable across screens). */
-export const avatarBg = (ini, staff) => (staff ? '#14332C' : AV[(String(ini).charCodeAt(0) + (String(ini).charCodeAt(1) || 0)) % AV.length]);
+export const avatarBg = (ini, staff) => (staff ? '#171717' : AV[(String(ini).charCodeAt(0) + (String(ini).charCodeAt(1) || 0)) % AV.length]);
 
 // ---------- the state a link carries (state/viewUrl.js puts it in the address as cm=...) ----------
 const POST_ID = /^[A-Za-z0-9_-]{1,64}$/;

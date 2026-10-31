@@ -26,7 +26,7 @@ export default function LogicRepair({ L, app }) {
             <div style={{ ...cell, color: 'var(--muted)' }}>open ends · longest path length</div>
             <div style={cell}>{tr('logic.before')}: {stat(L.before)}</div>
             {r.passes.map((x, i) => (
-              <div key={i} onClick={() => app.logicSet({ sel: i })} style={{ ...cell, cursor: 'pointer', padding: '2px 4px', background: i === L.sel ? '#EAE0CC' : 'transparent' }}>
+              <div key={i} onClick={() => app.logicSet({ sel: i })} style={{ ...cell, cursor: 'pointer', padding: '2px 4px', background: i === L.sel ? '#EBEBEB' : 'transparent' }}>
                 #{i + 1}{i === r.best ? ' ★' : ''} · {x.links.length} links · {stat(x.score)}{x.reviewed ? ' · AI' : ''}{x.note ? ' · ' + x.note : ''}
               </div>
             ))}

@@ -20,7 +20,7 @@ const tagSm = { fontSize: 9, padding: '1px 6px' };
 const G = '22px 46px minmax(0, 1fr) 62px 36px 54px 112px 76px 58px 46px 168px';
 const sgn = (v) => (v > 0 ? '+' : '') + v;
 const MEASURES = ['Add crew', 'Overtime', 'Shift work', 'Resequence', 'Other'];
-const box = (hot, bad) => ({ height: 22, boxSizing: 'border-box', padding: '0 6px', borderRadius: 6, border: '1px solid ' + (bad ? 'var(--bad)' : hot ? '#D9482B' : '#D8CDB8'), background: hot ? '#FFF6F1' : 'var(--surface)', color: 'var(--text)', font: '600 11px var(--font-mono)' });
+const box = (hot, bad) => ({ height: 22, boxSizing: 'border-box', padding: '0 6px', borderRadius: 6, border: '1px solid ' + (bad ? 'var(--bad)' : hot ? '#C2410C' : '#D4D4D4'), background: hot ? '#FFF6F1' : 'var(--surface)', color: 'var(--text)', font: '600 11px var(--font-mono)' });
 const num = (w, hot, bad) => ({ ...box(hot, bad), width: w, textAlign: 'right' });
 const sec = { display: 'flex', alignItems: 'center', gap: 10, padding: '7px 14px 4px', background: 'var(--card)', borderBottom: '1px solid var(--line)' };
 const NOTE = { flexGrow: 1, padding: '6px 10px', border: '1px solid var(--line-2)', borderLeft: '3px solid var(--ok)', borderRadius: 6, background: '#EEF4EC', fontSize: 11, lineHeight: 1.5, color: '#2F4A3E' };
@@ -324,7 +324,7 @@ export default function Acceleration({ ctx, C, full }) {
                   <span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>{x.n}</span><span className="mono" style={{ fontSize: 11, fontWeight: 600 }}>{x.id}</span><span style={{ fontSize: 11 }}>−{x.cut} wd</span>
                   <span className="mono" style={{ fontSize: 10.5, textAlign: 'right' }}>{k(x.cost)}</span><span className="mono" style={{ fontSize: 10.5, textAlign: 'right', color: 'var(--ok-ink)' }}>{x.wd} wd</span>
                 </div>))}
-              {seq && <div className="card" data-testid="tc-seq-stop" style={{ display: 'flex', alignItems: 'center', gap: 8, borderColor: seq.stop === 'target' ? '#B7CFC0' : '#E0D6C2', background: seq.stop === 'target' ? '#EEF4EC' : undefined }}>
+              {seq && <div className="card" data-testid="tc-seq-stop" style={{ display: 'flex', alignItems: 'center', gap: 8, borderColor: seq.stop === 'target' ? '#CFCFCF' : '#E5E5E5', background: seq.stop === 'target' ? '#EEF4EC' : undefined }}>
                 <span className={'res ' + (seq.stop === 'target' ? 'pass' : 'warn')}>{tr('timecost.seq_stop')}</span>
                 <span style={{ fontSize: 11 }}>{seq.stop === 'target' ? tr('timecost.seq_target_met', { date: isoDate(tgtDate), wd: (seq.steps[seq.steps.length - 1] || { wd: normal.wd }).wd }) : seq.stop === 'lock' ? tr('timecost.seq_lock') : target == null ? tr('timecost.seq_no_target') : tr('timecost.seq_exhausted')}</span></div>}
               {seq && seq.locked.map(x => (

@@ -33,7 +33,7 @@ export default function F146Window({ api, props }) {
         {c.orphans ? <span role="alert" className="c4-bad">{t('ws.xlgbook.orphans_warn', { n: c.orphans })}</span> : null}
         <div role="tablist" aria-label={t('ws.xlgbook.filter')} style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
           {KINDS.map(k => <button key={k} type="button" role="tab" aria-selected={kind === k} className="c4-btn" onClick={() => setKind(k)} data-testid={'f146-f-' + k}
-            style={kind === k ? { background: '#2F5347', color: '#FFF' } : undefined}>{t('ws.xlgbook.f_' + k, { n: n[k] })}</button>)}
+            style={kind === k ? { background: '#3F76A6', color: '#FFF' } : undefined}>{t('ws.xlgbook.f_' + k, { n: n[k] })}</button>)}
         </div>
         <div style={{ overflow: 'auto' }}>
           <table className="c4-tbl" data-testid="f146-rows"><thead><tr><th>{t('ws.xlgbook.sheet')}</th><th>{t('ws.xlgbook.cell')}</th><th>{t('ws.xlgbook.before')}</th><th>{t('ws.xlgbook.after')}</th><th>{t('ws.xlgbook.why')}</th></tr></thead>

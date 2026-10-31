@@ -121,7 +121,7 @@ export default function F73Window({ api }) {
         {n ? <svg className="c6-chart" viewBox={'0 0 ' + W + ' ' + H} data-testid="f73-chart" role="img" aria-label={t('ws.inv.chart')}>
           {tk.list.map(v => <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="var(--track)" /><text x={L - 5} y={y(v) + 3} textAnchor="end">{kfmt(v)}</text></g>)}
           <line x1={L} x2={W - R} y1={y(0)} y2={y(0)} stroke="var(--dim)" />
-          {an.rows.map((r, i) => <g key={i}><rect x={L + bw * i + bw * .22} width={bw * .56} y={r.net >= 0 ? y(r.net) : y(0)} height={Math.abs(y(r.net) - y(0))} fill={r.net >= 0 ? '#2F6B4F' : '#14332C'} /><text x={xc(i)} y={H - 10} textAnchor="middle">{st.period === 'year' ? 'Y' + i : 'P' + i}</text></g>)}
+          {an.rows.map((r, i) => <g key={i}><rect x={L + bw * i + bw * .22} width={bw * .56} y={r.net >= 0 ? y(r.net) : y(0)} height={Math.abs(y(r.net) - y(0))} fill={r.net >= 0 ? '#2F6B4F' : '#171717'} /><text x={xc(i)} y={H - 10} textAnchor="middle">{st.period === 'year' ? 'Y' + i : 'P' + i}</text></g>)}
           <path d={an.rows.map((r, i) => (i ? 'L' : 'M') + xc(i) + ',' + y(r.cumPv)).join(' ')} fill="none" stroke="var(--warn)" strokeDasharray="5 3" strokeWidth="1.8" />
           {an.rows.map((r, i) => <circle key={i} cx={xc(i)} cy={y(r.cumPv)} r="2.8" fill="#fff" stroke="var(--warn)" />)}
           {pbx != null ? <g data-testid="f73-payback-marker"><line x1={pbx} x2={pbx} y1={T} y2={y(0)} stroke="var(--bad)" strokeWidth="1.6" /><rect x={Math.max(2, Math.min(W - 152, pbx - 75))} y={2} width={150} height={16} rx="8" fill="var(--bad)" /><text x={Math.max(2, Math.min(W - 152, pbx - 75)) + 75} y={13} textAnchor="middle" style={{ fill: '#fff' }}>{t('ws.inv.payback')} {pb.toFixed(2)} {unit} ({st.payback})</text></g> : null}
@@ -225,7 +225,7 @@ export default function F73Window({ api }) {
       {shown.length ? (
         <svg className="c6-chart" viewBox={'0 0 560 52'} style={{ marginTop: 8 }} data-testid="f73-strip" role="img" aria-label={t('ws.pay.preview')}>
           <line x1="14" x2="546" y1="26" y2="26" stroke="#C9BC9C" />
-          {shown.map(r => { const x = 14 + (isoToDay(S.startIso, r.due) - isoToDay(S.startIso, first) + 10) / span * 532; return <g key={r.id}><path d={'M' + x + ',16 l7,10 l-7,10 l-7,-10 z'} fill={r.state === 'generated' ? '#D9482B' : r.state === 'edited' ? '#C88A2D' : '#14332C'} /><text x={x} y={48} textAnchor="middle">{r.id}</text></g>; })}
+          {shown.map(r => { const x = 14 + (isoToDay(S.startIso, r.due) - isoToDay(S.startIso, first) + 10) / span * 532; return <g key={r.id}><path d={'M' + x + ',16 l7,10 l-7,10 l-7,-10 z'} fill={r.state === 'generated' ? '#C2410C' : r.state === 'edited' ? '#C88A2D' : '#171717'} /><text x={x} y={48} textAnchor="middle">{r.id}</text></g>; })}
         </svg>
       ) : null}
     </Sec>

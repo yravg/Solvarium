@@ -58,7 +58,7 @@ export function costPanel(project, cpm, priced, cumulative) {
   const cum = per(project, cpm, priced);
   if (!cum.length || cum[0].v == null) return { note: 'cost not set up (F42)' };
   const pts = cumulative ? cum : cum.map((p, i) => ({ t: p.t, v: i ? p.v - cum[i - 1].v : 0 }));
-  return { unit: '', series: [{ name: cumulative ? 'Cumulative cost' : 'Cost per day', color: '#14332C', pts }] };
+  return { unit: '', series: [{ name: cumulative ? 'Cumulative cost' : 'Cost per day', color: '#171717', pts }] };
 }
 /**
  * EVA on the shared axis: PV = planned cost spread over each activity's baseline span, EV = BAC x physical % at the
@@ -72,7 +72,7 @@ export function evaPanel(project, cpm, { bacOf, pctOf }) {
   for (let t = 0; t <= n; t++) { let v = 0; for (const a of acts) { const s = cpm.S[a.id], f = cpm.F[a.id]; v += bacOf(a) * (t <= s ? 0 : t >= f || f <= s ? 1 : (t - s) / (f - s)); } pv.push({ t, v }); }
   let ev = 0; for (const a of acts) ev += bacOf(a) * ((pctOf(a) || 0) / 100);
   const pvDd = (pv[Math.min(dd, n)] || { v: 0 }).v;
-  const series = [{ name: 'PV', color: evaColor('pv', '#B3A88C'), pts: pv }];
+  const series = [{ name: 'PV', color: evaColor('pv', '#A3A3A3'), pts: pv }];
   if (dd > 0) series.push({ name: 'EV', color: evaColor('ev', '#2F6B4F'), pts: [{ t: dd, v: ev }], point: true });
   return { series, spi: pvDd > 0 && dd > 0 ? +(ev / pvDd).toFixed(2) : null };
 }

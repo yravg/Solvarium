@@ -130,7 +130,7 @@ export function GanttSCurve({ ctx, v }) {
     <div data-testid="gantt-scurve" style={{ position: 'sticky', bottom: 0, zIndex: 25, display: 'flex', width: v.gtTotalW, height: H, background: 'var(--panel)', borderTop: '2px solid var(--line-2)' }}>
       <div style={{ position: 'sticky', left: 0, zIndex: 26, width: v.gtTableW, flex: 'none', boxSizing: 'border-box', padding: '6px 10px', background: 'var(--card)', borderRight: '2px solid var(--line-2)', fontSize: 11, color: 'var(--text-2)', overflow: 'hidden' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-          <span style={{ fontFamily: "var(--font-mono)", fontSize: 9.5, letterSpacing: '.12em', color: '#8A8264' }}>{tr(basis === 'cost' ? 'gantt.curve_title' : 'gantt.curve_title_' + basis)}</span>
+          <span style={{ fontFamily: "var(--font-mono)", fontSize: 9.5, letterSpacing: '.12em', color: '#6B6B6B' }}>{tr(basis === 'cost' ? 'gantt.curve_title' : 'gantt.curve_title_' + basis)}</span>
           {p ? <select aria-label={tr('timecost.curve_basis')} data-testid="gantt-scurve-basis" value={basis} onChange={e => setB(e.target.value)} style={sel}>{BASES.map(b => <option key={b} value={b}>{tr('timecost.curve_' + b)}</option>)}</select> : null}
           {p && PS.options.length > 1 ? <select aria-label={tr('timecost.play_source')} title={tr('timecost.play_source_title')} data-testid="gantt-scurve-source" value={PS.sel} onChange={e => PS.set(e.target.value)} style={sel}>{PS.options.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}</select> : null}
         </div>

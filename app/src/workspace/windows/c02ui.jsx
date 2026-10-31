@@ -48,7 +48,7 @@ export function Seg({ options, value, onChange, testid, disabled }) {
 export function Btn({ children, kind, onClick, disabled, testid, title, small = true, style }) {
   return <button type="button" className={'btn' + (small ? ' sm' : '') + (kind ? ' ' + kind : '')} onClick={onClick} disabled={disabled} data-testid={testid} title={title} style={{ ...(disabled ? { opacity: .5, cursor: 'default' } : {}), ...style }}>{children}</button>;
 }
-const NOTE = { ok: ['#E3EEE6', 'var(--ok-ink)', '#B7CFC0'], warn: ['#F8EED6', '#7A5410', '#E3CD98'], bad: ['#F7DDD4', 'var(--bad-ink)', '#EBB9AC'], info: ['var(--card-2)', 'var(--text)', 'var(--line)'] };
+const NOTE = { ok: ['#E3EEE6', 'var(--ok-ink)', '#CFCFCF'], warn: ['#F8EED6', '#7A5410', '#E3CD98'], bad: ['#F7DDD4', 'var(--bad-ink)', '#EBB9AC'], info: ['var(--card-2)', 'var(--text)', 'var(--line)'] };
 export function Note({ kind = 'info', children, testid, style }) {
   const [bg, fg, bd] = NOTE[kind] || NOTE.info;
   return <div data-testid={testid} role={kind === 'bad' ? 'alert' : undefined} style={{ background: bg, color: fg, border: '1px solid ' + bd, borderRadius: 8, padding: '6px 10px', fontSize: 12, lineHeight: 1.4, ...style }}>{children}</div>;

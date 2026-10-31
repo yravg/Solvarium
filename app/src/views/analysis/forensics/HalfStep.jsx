@@ -44,7 +44,7 @@ function PastAnalyses({ list, open, setOpen }) {
       {!list.length ? <div className="foot">{tr('forensics.past_analyses_none')}</div> : <>
         <div className="r h" style={{ gridTemplateColumns: PPG }}><span>{tr('forensics.past_saved')}</span><span>{tr('forensics.updates')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.progress')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.revision')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.total')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.plan_changes')}</span></div>
         <div style={{ overflow: 'auto', maxHeight: 220 }}>
-          {list.map(x => <div key={x.id} className="r click" onClick={() => setOpen(x.id === open ? null : x.id)} style={{ gridTemplateColumns: PPG, background: x.id === open ? '#EFE6D4' : undefined, fontWeight: x.id === open ? 600 : undefined }}>
+          {list.map(x => <div key={x.id} className="r click" onClick={() => setOpen(x.id === open ? null : x.id)} style={{ gridTemplateColumns: PPG, background: x.id === open ? '#F0F0F0' : undefined, fontWeight: x.id === open ? 600 : undefined }}>
             <span className="num">{x.at.slice(0, 16).replace('T', ' ')}</span><span>{x.baseline.label} → {x.current.label}</span>
             <span className="num" style={{ textAlign: 'right', color: 'var(--warn-ink)' }}>{sgn(x.finish && x.finish.progress)}</span><span className="num up" style={{ textAlign: 'right' }}>{sgn(x.finish && x.finish.revision)}</span>
             <span className="num" style={{ textAlign: 'right', fontWeight: 600 }}>{sgn(x.finish && x.finish.total)}</span><span className="num" style={{ textAlign: 'right' }}>{x.changes.length}</span></div>)}
@@ -104,7 +104,7 @@ export default function HalfStep({ ctx }) {
           <div className="ph"><span className="lbl">{tr('forensics.split_per_window')}</span><span className="tag sm ink">{MIP_HALFSTEP}</span><span className="cap">{tr('forensics.finish_movement_working_days_click_a')}</span></div>
           <div className="r h" style={{ gridTemplateColumns: G }}><span>{tr('forensics.window')}</span><span>{tr('forensics.updates')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.progress')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.revision')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.total')}</span></div>
           {wins.map((w, k) => (
-            <div key={w.label} className={'r' + (ctx.isDemo ? '' : ' click')} onClick={() => { if (!ctx.isDemo) { setSel(k); setRan(null); } }} style={{ gridTemplateColumns: G, background: k === on && !custom ? '#EFE6D4' : undefined, fontWeight: k === on && !custom ? 600 : undefined }}>
+            <div key={w.label} className={'r' + (ctx.isDemo ? '' : ' click')} onClick={() => { if (!ctx.isDemo) { setSel(k); setRan(null); } }} style={{ gridTemplateColumns: G, background: k === on && !custom ? '#F0F0F0' : undefined, fontWeight: k === on && !custom ? 600 : undefined }}>
               <span className="num">{w.label}</span><span>{w.pair}</span>
               <span className="num" style={{ textAlign: 'right', color: 'var(--warn-ink)' }}>{sgn(w.P)}</span><span className="num up" style={{ textAlign: 'right' }}>{sgn(w.R)}</span><span className="num" style={{ textAlign: 'right', fontWeight: 600 }}>{sgn(w.dF)}</span>
             </div>

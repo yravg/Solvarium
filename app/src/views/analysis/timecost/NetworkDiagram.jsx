@@ -7,7 +7,7 @@ import { tr } from '../../../i18n/index.js';
 // Time–Cost · Network, "Diagram" style: the NetworkAON / NetworkAOA boards drawn from the real layout (diagramAON / diagramAOA).
 // Same props and test ids as the time-scaled Graph in Network.jsx (tc-aon / tc-aoa, data-node / data-arrow), so selection, trace,
 // playback, windowing and SVG / PNG export work the same way.
-const RED = '#D9482B', CRIT_TXT = '#B63A20', INK = '#14332C', MUTED = '#8A8264', GREY = '#5C6B60';
+const RED = '#C2410C', CRIT_TXT = '#B63A20', INK = '#171717', MUTED = '#6B6B6B', GREY = '#636363';
 const MONO = "var(--font-mono)";
 const trunc = (s, n) => (s && s.length > n ? s.slice(0, n - 1) + '…' : s || '');
 
@@ -70,7 +70,7 @@ export function DiagramGraph({ dg, mode, play, trace, view, res, sel, pick, dd, 
       })}
       {dg.cards.map(c => {
         const s = sel === c.id; if (!s && !seen(c.x, c.x + c.w, c.y, c.y + c.h)) return null;
-        const stroke = c.done ? 'var(--line-2)' : c.crit ? RED : '#B3A88C';
+        const stroke = c.done ? 'var(--line-2)' : c.crit ? RED : '#A3A3A3';
         return (
           <g key={c.id} onClick={() => pick(c.id)} style={{ cursor: 'pointer' }} opacity={dim(c.id)} data-node={c.id}>
             <rect x={c.x} y={c.y} width={c.w} height={c.h} rx="7" fill={c.done ? 'var(--card)' : 'var(--surface)'} stroke={stroke} strokeWidth={s ? 3 : c.crit && !c.done ? 1.8 : 1} />

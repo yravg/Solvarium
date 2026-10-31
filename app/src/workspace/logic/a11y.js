@@ -34,7 +34,7 @@ export function darkFilter(hex) {
 export const THEMES = ['light', 'dark', 'system'];
 export const normTheme = (v) => (THEMES.includes(v) ? v : 'light');
 // the elements that are dark in every theme: filtered twice, so they keep the dark chrome (header row, status bar, menus, toast)
-export const CHROME = '.gtop .gt-row, .ws-status, .pop, .export-menu, .import-panel, .toast, .btn.ink, .pill.on, .seg .pill.on';
+export const CHROME = '.btn.ink'; // B1: the chrome is light, so the page filter darkens it with the rest; only an ink button is counter-filtered
 export const NESTED = '.gtop .gt-row .pop, .gtop .gt-row .export-menu, .gtop .gt-row .import-panel, .gtop .gt-row .btn.ink, .gtop .gt-row .pill.on';
 export const FILTER = 'invert(1) hue-rotate(180deg)';
 // the filter makes the header row a stacking context: lifted over the menu backdrop and the ribbon so its popovers stay readable and clickable

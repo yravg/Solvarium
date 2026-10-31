@@ -33,7 +33,7 @@ export default function F148Window({ api, props }) {
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
           <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('ws.xlgbook.search_name')} aria-label={t('ws.xlgbook.search_name')} style={{ flex: '1 1 160px' }} data-testid="f148-q" />
           {view === 'map' ? STATUS.map(s => <button key={s} type="button" className="c4-btn" aria-pressed={st === s} onClick={() => setSt(s)} data-testid={'f148-f-' + s}
-            style={st === s ? { background: '#2F5347', color: '#FFF' } : undefined}>{t(s === 'all' ? 'ws.xlgbook.all_n' : 'ws.xlgbook.st_' + s, { n: names.length })}</button>) : null}
+            style={st === s ? { background: '#3F76A6', color: '#FFF' } : undefined}>{t(s === 'all' ? 'ws.xlgbook.all_n' : 'ws.xlgbook.st_' + s, { n: names.length })}</button>) : null}
         </div>
         <div style={{ overflow: 'auto' }}>
           <table className="c4-tbl" data-testid="f148-rows">

@@ -33,7 +33,7 @@ export default function MobileDigest({ app }) {
       </header>
       <div style={{ color: 'var(--muted)', fontSize: 12, margin: '2px 0 10px' }}>{tr('mobile.readonly')}</div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
-        {dg.kpis.map(k => <div key={k.key} style={box} data-testid={'mobile-kpi-' + k.key}><b style={{ display: 'block', fontSize: 18, color: k.tone === 'bad' ? '#D9482B' : k.tone === 'good' ? '#1F6F5C' : undefined }}>{k.value}</b><span style={{ color: '#5C6B60', fontSize: 12 }}>{tr('mobile.k_' + k.key)}</span></div>)}
+        {dg.kpis.map(k => <div key={k.key} style={box} data-testid={'mobile-kpi-' + k.key}><b style={{ display: 'block', fontSize: 18, color: k.tone === 'bad' ? '#C2410C' : k.tone === 'good' ? '#1F6F5C' : undefined }}>{k.value}</b><span style={{ color: '#636363', fontSize: 12 }}>{tr('mobile.k_' + k.key)}</span></div>)}
       </div>
       <H>{tr('mobile.milestones')}</H>
       <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>{dg.milestones.length ? dg.milestones.map(m => <Row key={m.id} testid={'mobile-ms-' + m.id} l={m.id + ' ' + m.name} r={m.date + (m.delta != null ? ' ' + m.arrow + ' ' + (m.delta > 0 ? '+' : '') + m.delta + ' d' : '')} />) : <Row l={tr('mobile.none')} r="" />}</ul>

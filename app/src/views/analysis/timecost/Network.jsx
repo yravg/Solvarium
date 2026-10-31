@@ -15,7 +15,7 @@ import { DiagramGraph, NodeCard } from './NetworkDiagram.jsx';
 
 // Time–Cost · Network (F22): time-scaled logic network, activity-on-node by default, AOA toggle.
 // Shows the current crash state; the selection lives in ctx.an.timecost.sel so it survives AON ⇄ AOA and tab switches.
-const RED = '#D9482B', INK = '#14332C', MUTED = '#8A8264';
+const RED = '#C2410C', INK = '#171717', MUTED = '#6B6B6B';
 
 // T-43-02 · WBS bands are on when the project has WBS codes, unless the planner turned them off
 const wbsOn = (ctx, p) => !!(p && p.activities.some(a => a.wbs)) && !(ctx.an.timecost && ctx.an.timecost.netWbs === false);
@@ -92,7 +92,7 @@ function Graph({ ctx, net, mode, height, compact, day0, play, trace, view, fillR
         {axis}
         {oa.dummies.map((d, i) => { const a = ev.get(d.from), b = ev.get(d.to); if (!seen(a.x, b.x, a.y, b.y)) return null; return <g key={'d' + i}><path d={path(a, b)} fill="none" stroke={MUTED} strokeWidth="1.5" strokeDasharray="4 3" markerEnd="url(#ar-m)" data-dummy="1" />{d.label && <text x={(a.x + b.x) / 2} y={b.y - 4} fontSize="9" fill={MUTED} textAnchor="middle">{d.label}</text>}</g>; })}
         {oa.arrows.map(a => {
-          const A = ev.get(a.from), B = ev.get(a.to), s = sel === a.id, c = a.done ? '#B3A88C' : a.crit ? RED : INK;
+          const A = ev.get(a.from), B = ev.get(a.to), s = sel === a.id, c = a.done ? '#A3A3A3' : a.crit ? RED : INK;
           if (!s && !seen(A.x, B.x, A.y, B.y)) return null;
           return (
             <g key={a.id} onClick={() => pick(a.id)} style={{ cursor: 'pointer' }} opacity={dim(a.id)} data-arrow={a.id}>
@@ -101,7 +101,7 @@ function Graph({ ctx, net, mode, height, compact, day0, play, trace, view, fillR
               <text x={(Math.min(A.x, B.x) + B.x) / 2 + (Math.abs(A.y - B.y) < 1 ? 0 : 6)} y={B.y - 6} fontSize="9.5" textAnchor="middle" fill={a.crit ? 'var(--bad)' : 'var(--text-2)'} fontWeight={s ? 700 : 400}>{a.id} {dur.get(a.id)}d{!compact && Math.abs(B.x - A.x) > 150 ? ' ' + short(a.name) : ''}</text><title>{a.id + " " + a.name}</title>
             </g>);
         })}
-        {oa.events.map(e => { const p = ev.get(e.n); if (!seen(p.x, p.x, p.y, p.y)) return null; return <g key={e.n}><circle cx={p.x} cy={p.y} r="10" fill="#FBF7EE" stroke={e.n === oa.dataDateEvent ? RED : INK} strokeWidth="1.5" /><text x={p.x} y={p.y + 3.5} fontSize="9.5" fontWeight="600" textAnchor="middle" fill={INK}>{e.n}</text></g>; })}
+        {oa.events.map(e => { const p = ev.get(e.n); if (!seen(p.x, p.x, p.y, p.y)) return null; return <g key={e.n}><circle cx={p.x} cy={p.y} r="10" fill="#FFFFFF" stroke={e.n === oa.dataDateEvent ? RED : INK} strokeWidth="1.5" /><text x={p.x} y={p.y + 3.5} fontSize="9.5" fontWeight="600" textAnchor="middle" fill={INK}>{e.n}</text></g>; })}
       </svg>);
   }
   const node = new Map(on.nodes.map(n => [n.id, n]));
@@ -118,7 +118,7 @@ function Graph({ ctx, net, mode, height, compact, day0, play, trace, view, fillR
           {(l.lag || l.type !== 'FS') && !compact ? <text x={mx + 3} y={(ay + by) / 2} fontSize="8.5" fill={MUTED}>{l.type}{l.lag ? (l.lag > 0 ? '+' : '') + l.lag : ''}</text> : null}</g>;
       })}
       {on.nodes.map(n => {
-        const s = sel === n.id, c = n.done ? '#D8CDB8' : n.crit ? RED : INK;
+        const s = sel === n.id, c = n.done ? '#D4D4D4' : n.crit ? RED : INK;
         if (!s && !seen(x(n.x0), x(n.x1), y(n.lane) - 10, y(n.lane) + 10)) return null;
         return (
           <g key={n.id} onClick={() => pick(n.id)} style={{ cursor: 'pointer' }} opacity={dim(n.id)} data-node={n.id}>
@@ -126,7 +126,7 @@ function Graph({ ctx, net, mode, height, compact, day0, play, trace, view, fillR
               : <rect x={x(n.x0)} y={y(n.lane) - 6} width={Math.max(4, x(n.x1) - x(n.x0))} height={12} rx="3" fill={n.done ? 'var(--card-2)' : n.crit ? '#FBE3DA' : '#E3EEE6'} stroke={c} strokeWidth={s ? 2.5 : 1.2} />}
             {play != null && !n.ms && !n.done && <rect x={x(n.x0)} y={y(n.lane) - 6} width={Math.max(4, x(n.x1) - x(n.x0)) * progressAt(n, fillRes || net.res, play)} height={12} rx="3" fill={n.crit ? RED : INK} opacity=".45" data-fill={n.id} pointerEvents="none" />}
             {s && <rect x={x(n.x0) - 4} y={y(n.lane) - 10} width={Math.max(12, x(n.x1) - x(n.x0)) + 8} height={20} rx="5" fill="none" stroke={RED} strokeWidth="1.5" strokeDasharray="2 2" />}
-            <text x={x(n.x0)} y={y(n.lane) - 10} fontSize="9.5" fill={n.done ? MUTED : n.crit ? 'var(--bad)' : '#3E4B41'} fontWeight={s ? 700 : 400}>{n.id}{!compact && x(n.x1) - x(n.x0) > 150 ? ' ' + short(n.name) : ''}</text><title>{n.id + " " + n.name}</title>
+            <text x={x(n.x0)} y={y(n.lane) - 10} fontSize="9.5" fill={n.done ? MUTED : n.crit ? 'var(--bad)' : '#404040'} fontWeight={s ? 700 : 400}>{n.id}{!compact && x(n.x1) - x(n.x0) > 150 ? ' ' + short(n.name) : ''}</text><title>{n.id + " " + n.name}</title>
           </g>);
       })}
     </svg>);
@@ -249,7 +249,7 @@ export default function Network({ ctx }) {
           <b className="mono">{a.id}</b><span>{a.name}</span>
           <span className="mono" style={{ fontSize: 10.5 }}>{a.status === 'Complete' ? 'complete' : 'ES ' + idxDate(C.mo.day0, res.S[a.id]) + ' · EF ' + idxDate(C.mo.day0, res.F[a.id], { finish: true })}</span>
           <span className="mono" style={{ fontSize: 10.5 }}>TF {res.TF[a.id]} d{net.drv.has(a.id) ? ' · driving' : ''}</span>
-          <span className="mono" style={{ fontSize: 10.5, color: '#5C6B60' }}>{tr('timecost.preds', { v0: (a.preds || []).map(p => p.id + ((p.type || 'FS') !== 'FS' ? ' ' + p.type : '') + (p.lag ? (p.lag > 0 ? '+' : '') + p.lag : '')).join(', ') || 'none' })}</span>
+          <span className="mono" style={{ fontSize: 10.5, color: '#636363' }}>{tr('timecost.preds', { v0: (a.preds || []).map(p => p.id + ((p.type || 'FS') !== 'FS' ? ' ' + p.type : '') + (p.lag ? (p.lag > 0 ? '+' : '') + p.lag : '')).join(', ') || 'none' })}</span>
           <span className="mono" style={{ fontSize: 10.5, color: 'var(--muted)' }} data-testid="tc-net-succs">{tr('timecost.succs', { v0: succs || '—' })}</span>
           <span className="mono" style={{ fontSize: 10.5 }} data-testid="tc-net-crew">{tr('timecost.crew', { v0: crew || '—' })}</span>
           {ctx.showInGantt ? <button className="btn ghost sm" type="button" onClick={() => ctx.showInGantt([a.id], a.id)} data-testid="tc-net-gantt">{tr('timecost.show_in_gantt')}</button> : null}

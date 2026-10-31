@@ -62,7 +62,7 @@ function Review({ api, t }) {
         <div style={{ fontSize: 12, fontWeight: 600 }} data-testid="f126-open">{t('ws.xlgfield.open_n', { n: Q.openCount, auto: Q.closed.length })}</div>
         {Q.queues.map(q => (
           <button key={q.name} type="button" aria-pressed={queue === q.name} data-testid="f126-queue" title={t('ws.xlgfield.queue_tip')} onClick={() => { setQueue(queue === q.name ? null : q.name); setSel(null); }}
-            style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 8px', border: '1px solid ' + (queue === q.name ? '#2F5347' : '#CFC6B2'), borderRadius: 4, background: queue === q.name ? '#EFE8D6' : '#FFF', fontSize: 12 }}>
+            style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 8px', border: '1px solid ' + (queue === q.name ? '#3F76A6' : '#D4D4D4'), borderRadius: 4, background: queue === q.name ? '#F0F0F0' : '#FFF', fontSize: 12 }}>
             <span>{q.name}</span><b>{q.count}</b>
           </button>))}
         {Q.log.map(l => <span key={l} style={muted} data-testid="f126-autolog">{l}</span>)}

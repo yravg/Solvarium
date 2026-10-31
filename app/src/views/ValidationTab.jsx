@@ -19,8 +19,8 @@ function StatusBadge({ status }) {
     pass: { bg: '#DCE8DD', color: 'var(--ok-ink)', icon: '✓' },
     warn: { bg: '#F9EFD3', color: 'var(--warn-ink)', icon: '⚠' },
     fail: { bg: '#F7E3DC', color: 'var(--bad-ink)', icon: '✗' },
-    'n/a': { bg: '#EAE0CC', color: 'var(--muted)', icon: '–' },
-  }[status] || { bg: '#EAE0CC', color: 'var(--muted)', icon: '?' };
+    'n/a': { bg: '#EBEBEB', color: 'var(--muted)', icon: '–' },
+  }[status] || { bg: '#EBEBEB', color: 'var(--muted)', icon: '?' };
   return (
     <span style={{ fontFamily: mono, fontSize: 9, fontWeight: 700, padding: '2px 7px', borderRadius: 10,
       background: cfg.bg, color: cfg.color, border: '1px solid ' + cfg.color + '44', flex: 'none' }}>
@@ -32,7 +32,7 @@ function StatusBadge({ status }) {
 // Health score badge
 function HealthScore({ score }) {
   if (score == null) return null;
-  const color = score >= 80 ? 'var(--ok-ink)' : score >= 50 ? '#C88A2D' : '#D9482B';
+  const color = score >= 80 ? 'var(--ok-ink)' : score >= 50 ? '#C88A2D' : '#C2410C';
   const bg = score >= 80 ? '#DCE8DD' : score >= 50 ? '#F9EFD3' : '#F7E3DC';
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -71,7 +71,7 @@ function LogicIntegrity({ v }) {
           <div key={r.guard} data-testid={'guard-' + r.guard} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 11.5, padding: '4px 0', borderBottom: '1px dotted var(--line)' }}>
             <span style={{ flex: '0 0 190px', color: 'var(--text-2)' }}>{tr('validation.guard_' + r.guard)}</span>
             <b style={{ fontFamily: mono, flex: '0 0 36px', textAlign: 'right' }}>{r.n}</b>
-            <span style={{ fontFamily: mono, fontSize: 9.5, fontWeight: 700, color: { pass: 'var(--ok-ink)', warn: '#C88A2D', fail: '#D9482B' }[GUARD_TONE[r.status]] }} data-status={r.status}>{tr('validation.status_' + r.status)}</span>
+            <span style={{ fontFamily: mono, fontSize: 9.5, fontWeight: 700, color: { pass: 'var(--ok-ink)', warn: '#C88A2D', fail: '#C2410C' }[GUARD_TONE[r.status]] }} data-status={r.status}>{tr('validation.status_' + r.status)}</span>
             <span style={{ fontFamily: mono, fontSize: 10, color: 'var(--muted)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {r.ids.slice(0, 8).map((id, i) => <React.Fragment key={id}>{i ? ', ' : ''}<ActLink id={id} v={v} /></React.Fragment>)}{r.ids.length > 8 ? ' +' + (r.ids.length - 8) : ''}
             </span>
@@ -276,8 +276,8 @@ export default function ValidationTab({ v, ctx }) {
               {[
                 { label: 'MAKESPAN SOURCE', value: v.vParity.srcMk + ' d', sub: 'from file dates' },
                 { label: 'MAKESPAN OURS', value: v.vParity.ourMk + ' d', sub: (v.vParity.mkDelta >= 0 ? '+' : '') + v.vParity.mkDelta + ' d vs source', color: v.vParity.mkDelta === 0 ? '#2F6B4F' : '#B4451F' },
-                { label: 'ES WITHIN ±1 D', value: v.vParity.pct1 + '%', sub: 'mean |Δ| ' + v.vParity.meanAbs + ' d', color: v.vParity.pct1 >= 90 ? 'var(--ok-ink)' : v.vParity.pct1 >= 60 ? '#C88A2D' : '#D9482B' },
-                { label: 'ES WITHIN ±3 D', value: v.vParity.pct3 + '%', sub: 'early start vs ours', color: v.vParity.pct3 >= 90 ? 'var(--ok-ink)' : v.vParity.pct3 >= 60 ? '#C88A2D' : '#D9482B' },
+                { label: 'ES WITHIN ±1 D', value: v.vParity.pct1 + '%', sub: 'mean |Δ| ' + v.vParity.meanAbs + ' d', color: v.vParity.pct1 >= 90 ? 'var(--ok-ink)' : v.vParity.pct1 >= 60 ? '#C88A2D' : '#C2410C' },
+                { label: 'ES WITHIN ±3 D', value: v.vParity.pct3 + '%', sub: 'early start vs ours', color: v.vParity.pct3 >= 90 ? 'var(--ok-ink)' : v.vParity.pct3 >= 60 ? '#C88A2D' : '#C2410C' },
               ].map(s => (
                 <div key={s.label} style={{ border: '1px solid var(--line)', borderRadius: 6, padding: '7px 9px', background: 'var(--surface)' }}>
                   <div style={{ fontFamily: mono, fontSize: 8.5, letterSpacing: '.1em', color: 'var(--muted)' }}>{s.label}</div>

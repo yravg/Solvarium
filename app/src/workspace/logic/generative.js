@@ -103,7 +103,7 @@ function addResource(project, it) {
   const taken = new Set(project.resources.map(r => r.id.toUpperCase()));
   let id = (like ? like.id : name.replace(/[^A-Za-z0-9]/g, '').slice(0, 6).toUpperCase() || 'RES'), k = 2;
   while (taken.has(id.toUpperCase())) id = (like ? like.id : name.replace(/[^A-Za-z0-9]/g, '').slice(0, 6).toUpperCase() || 'RES') + k++;
-  const row = { id, name, cap, rate: like ? like.rate : 0, color: like ? like.color : '#5C6B60', ...(like && like.cal ? { cal: like.cal } : {}) };
+  const row = { id, name, cap, rate: like ? like.rate : 0, color: like ? like.color : '#636363', ...(like && like.cal ? { cal: like.cal } : {}) };
   const p = cloneP(project); p.resources.push(row);
   const notes = [`New resource ${name} (${id}), capacity ${cap}${like ? ', rate and calendar copied from ' + like.name : ''}.`], caveats = [];
   let moved = 0;

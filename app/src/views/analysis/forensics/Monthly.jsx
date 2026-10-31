@@ -10,12 +10,12 @@ import { tr } from '../../../i18n/index.js';
 
 // F43 · Monthly report metrics, ported from Monthly.dc.html (Reports → Monthly).
 const LOG = '52px 44px 108px 98px 30px minmax(60px, 1fr) 100px 98px 74px 100px';
-const BLCOL = { Confirmed: '#2F6B4F', Probable: '#9A6E12', Unknown: '#8A8264' };
+const BLCOL = { Confirmed: '#2F6B4F', Probable: '#9A6E12', Unknown: '#6B6B6B' };
 const DR = '50px minmax(0, 1fr) 70px 120px';
 const OUT = '110px minmax(0, 1fr) 56px';
-const RED = '#B23A20', OK = '#2F6B4F', MUT = '#8A8264';
+const RED = '#B23A20', OK = '#2F6B4F', MUT = '#6B6B6B';
 const GROUPS = [[1, '1 · Starts and finishes'], [2, '2 · Float'], [3, '3 · Critical path'], [4, '4 · Quality']];
-const NINE_COLOR = ['#14332C', '#D9482B', OK, '#14332C', '#C08A1E', '#C08A1E', '#D9482B', '#14332C', '#14332C'];
+const NINE_COLOR = ['#171717', '#C2410C', OK, '#171717', '#C08A1E', '#C08A1E', '#C2410C', '#171717', '#171717'];
 const NINE = DASHBOARD_CHARTS.map(([k, kind], i) => [k, kind, NINE_COLOR[i]]);
 
 // float in working days → "9d 03:30" at 8 h/d (the unit seg picks d · h:mm · h:mm:ss)
@@ -70,7 +70,7 @@ function Spark({ pts, k, dashed, color = 'var(--text)', fmt }) {
       <line x1="14" y1="48" x2="386" y2="48" stroke="var(--line-2)" />
       {dashed != null && <line x1="14" y1={y(dashed)} x2="386" y2={y(dashed)} stroke="var(--line-2)" strokeDasharray="3 3" />}
       <polyline points={xs.map(([x, v]) => x + ',' + y(v)).join(' ')} fill="none" stroke={color} strokeWidth="1.6" />
-      {xs.map(([x, v], i) => <circle key={i} cx={x} cy={y(v)} r={i === xs.length - 1 ? 3.2 : 2.5} fill={i === xs.length - 1 ? '#D9482B' : color} />)}
+      {xs.map(([x, v], i) => <circle key={i} cx={x} cy={y(v)} r={i === xs.length - 1 ? 3.2 : 2.5} fill={i === xs.length - 1 ? '#C2410C' : color} />)}
       {last && <text x={last[0] + 4} y={y(last[1]) + 3} fontSize="8.5" fill={RED}>{fmt(last[1])}</text>}
       <g fontSize="8" fill={MUT} textAnchor="middle">{Array.from({ length: 12 }, (_, i) => <text key={i} x={20 + i * 31} y="57">{(pts[i] ? pts[i].label : '').slice(0, 1) || '·'}</text>)}</g>
     </svg>
@@ -81,7 +81,7 @@ function Mini({ pts, k, kind, color }) {
   const y = (v) => 22 - ((v - lo) / (hi - lo || 1)) * 16, x = (i) => 4 + i * (28 / Math.max(1, pts.length - 1));
   return (
     <svg viewBox="0 0 36 26" style={{ display: 'block', border: '1px solid var(--line)', borderRadius: 4, background: 'var(--surface)' }}>
-      {kind === 'bar' ? pts.map((p, i) => { const v = p.vals ? p.vals[k] : null; if (v == null) return null; const bw = Math.min(5, 28 / pts.length); return <rect key={i} x={4 + i * (30 / pts.length)} y={y(v)} width={bw} height={Math.max(1, 22 - y(v))} fill={i === pts.length - 1 ? color : '#C9BDA3'} />; })
+      {kind === 'bar' ? pts.map((p, i) => { const v = p.vals ? p.vals[k] : null; if (v == null) return null; const bw = Math.min(5, 28 / pts.length); return <rect key={i} x={4 + i * (30 / pts.length)} y={y(v)} width={bw} height={Math.max(1, 22 - y(v))} fill={i === pts.length - 1 ? color : '#C4C4C4'} />; })
         : <polyline points={pts.map((p, i) => (p.vals && p.vals[k] != null ? x(i) + ',' + y(p.vals[k]) : null)).filter(Boolean).join(' ')} fill="none" stroke={color} strokeWidth="1.5" />}
     </svg>
   );
@@ -128,7 +128,7 @@ export default function Monthly({ ctx }) {
     const l = lastBy.get(m.key), bad = alarm(m);
     return (
       <button type="button" key={m.key} className={'mt' + (bad ? ' bad' : '') + (m.key === pick ? ' sel' : '')} onClick={() => setPick(m.key)}
-        title={m.def} style={{ ...(m.key === 'neg' && bad ? { boxShadow: 'inset 3px 0 0 #D9482B' + (m.key === pick ? ', 0 0 0 1.5px #14332C' : '') } : null), ...(m.key === 'score' && m.v != null ? { borderColor: '#B7CFC0' } : null) }}>
+        title={m.def} style={{ ...(m.key === 'neg' && bad ? { boxShadow: 'inset 3px 0 0 #C2410C' + (m.key === pick ? ', 0 0 0 1.5px #171717' : '') } : null), ...(m.key === 'score' && m.v != null ? { borderColor: '#CFCFCF' } : null) }}>
         <span className="n">{m.label}</span>{delta(m, l, unit) || <span className="dg nt">—</span>}
         <span className="v" style={{ ...(m.kind === 'date' ? { fontSize: 13 } : null), ...(m.result === 'fail' ? { color: RED } : null) }}>{val(m, unit)}{m.preview ? <span className="prev" style={{ marginLeft: 6 }}>{tr('forensics.preview')}</span> : null}</span>
         <span className="l">{m.kind === 'date' && L ? 'last ' + dm(l && l.v) : lastTxt(l, unit)}</span>
@@ -175,7 +175,7 @@ export default function Monthly({ ctx }) {
             <div style={{ maxHeight: 180, overflow: 'auto' }}>
               {run.log.map((x, i) => {
                 const isCur = demo ? i === run.log.length - 1 : x.i === run.periods[run.at].idx, diff = x.same === false || typeof x.same === 'string' && /^no/.test(x.same);
-                const st = { gridTemplateColumns: LOG, gap: 8, height: 20, fontSize: 10.5, ...(!x.measured ? { color: MUT } : null), ...(diff ? { background: 'var(--bad-soft)', boxShadow: 'inset 3px 0 0 #D9482B' } : null), ...(isCur ? { fontWeight: 600, background: 'var(--card)', boxShadow: 'inset 3px 0 0 #14332C' } : null) };
+                const st = { gridTemplateColumns: LOG, gap: 8, height: 20, fontSize: 10.5, ...(!x.measured ? { color: MUT } : null), ...(diff ? { background: 'var(--bad-soft)', boxShadow: 'inset 3px 0 0 #C2410C' } : null), ...(isCur ? { fontWeight: 600, background: 'var(--card)', boxShadow: 'inset 3px 0 0 #171717' } : null) };
                 const same = x.same === null ? <span style={{ color: MUT }}>{tr('forensics.reference_run')}</span> : x.same === true ? <span>{tr('forensics.yes')}</span> : <span style={diff ? { color: RED, fontWeight: 600 } : { color: MUT }}>{x.same === false ? 'no' : x.same}</span>;
                 return (
                   <div key={x.rev + i} className="tr2 mono" style={st}>
@@ -212,7 +212,7 @@ export default function Monthly({ ctx }) {
           <div className="panel" style={{ display: 'flex', flexDirection: 'column' }}>
             <div className="hd"><span className="lbl">{tr('forensics.trends')}</span><span className="cap">{tr('forensics.rolling_12_periods', { v0: run.trends.length ? run.trends[0].label + ' onward' : '—' })}</span></div>
             <div style={{ padding: '6px 14px 8px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-              {[['spit', 'SPI(t)', tr('forensics.dashed_1_00'), 1, v => v.toFixed(2), '#14332C'], ['neg', tr('forensics.negative_float_count'), (T.metrics.find(m => m.key === 'neg').ids.slice(0, 3).join(' · ')) || 'none', null, v => String(v), '#D9482B'], ['score', tr('forensics.score'), run.trends.map(t => (t.score == null ? '—' : t.score.toFixed(1))).slice(-4).join(' → '), null, v => v.toFixed(1), OK]].map(([k, name, cap, dashed, f, c]) => {
+              {[['spit', 'SPI(t)', tr('forensics.dashed_1_00'), 1, v => v.toFixed(2), '#171717'], ['neg', tr('forensics.negative_float_count'), (T.metrics.find(m => m.key === 'neg').ids.slice(0, 3).join(' · ')) || 'none', null, v => String(v), '#C2410C'], ['score', tr('forensics.score'), run.trends.map(t => (t.score == null ? '—' : t.score.toFixed(1))).slice(-4).join(' → '), null, v => v.toFixed(1), OK]].map(([k, name, cap, dashed, f, c]) => {
                 const lastV = run.trends.length ? run.trends[run.trends.length - 1][k] : null;
                 return (
                   <React.Fragment key={k}>
@@ -230,7 +230,7 @@ export default function Monthly({ ctx }) {
             <div style={{ padding: '8px 14px 0', display: 'flex', flexDirection: 'column', gap: 4 }}>
               <div className="th" style={{ gridTemplateColumns: OUT, gap: 8, padding: 0, height: 20 }}><span className="lbl">{tr('forensics.sheet')}</span><span className="lbl">{tr('forensics.filled_with')}</span><span className="lbl" style={{ textAlign: 'right' }}>{tr('forensics.status')}</span></div>
               {[[tr('forensics.control_log'), tr('forensics.revision_rows', { length: run.log.length, span }), 'ready'], [tr('forensics.ribbon_input'), tr('forensics.18_metrics_this_and_last_period'), L ? 'ready' : tr('forensics.this_only')], [tr('forensics.tables'), tr('forensics.drill_down_activity_lists_per_metric'), 'ready'], [tr('forensics.dashboard'), tr('forensics.9_charts_rolling_periods', { v0: Math.min(12, run.trends.length) }), demo ? 'ready' : 'data']].map(([s, w, st], i) => (
-                <div key={s} className="tr2" style={{ gridTemplateColumns: OUT, gap: 8, padding: 0, height: 21, ...(i === 3 ? { borderBottom: 0 } : null) }}><b className="mono" style={{ fontSize: 10.5 }}>{s}</b><span style={{ color: '#3E4B41' }}>{w}</span><span className="mono" style={{ textAlign: 'right', color: st === 'ready' ? OK : '#9A6E12' }}>{st}</span></div>
+                <div key={s} className="tr2" style={{ gridTemplateColumns: OUT, gap: 8, padding: 0, height: 21, ...(i === 3 ? { borderBottom: 0 } : null) }}><b className="mono" style={{ fontSize: 10.5 }}>{s}</b><span style={{ color: '#404040' }}>{w}</span><span className="mono" style={{ textAlign: 'right', color: st === 'ready' ? OK : '#9A6E12' }}>{st}</span></div>
               ))}
             </div>
             <div style={{ padding: '6px 14px 0', display: 'grid', gridTemplateColumns: 'repeat(9, minmax(0, 1fr))', gap: 4 }}>

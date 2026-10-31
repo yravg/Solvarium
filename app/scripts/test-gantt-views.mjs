@@ -96,7 +96,7 @@ console.log('G-03 legend colours vs Spider');
   eq(applySpider(null, sp0), null, 'applySpider returns null when a value is missing (nothing written)');
   const f = applySpider({ spiderPreset: full, keep: 1 }, full);
   eq([Object.keys(f.palette).length, f.keep, f.palette.normal], [8, 1, '#010A0B'], 'applySpider writes all eight colours and keeps the rest of the F07 record');
-  ok(paperContrast('#FBF7EE') < LOW_CONTRAST && paperContrast('#14332C') > 10, 'contrast on the paper: paper on paper is low, the dark phase bar is high');
+  ok(paperContrast('#FFFFFF') < LOW_CONTRAST && paperContrast('#171717') > 10, 'contrast on the paper: paper on paper is low, the dark phase bar is high');
   eq(lowContrastKeys(PALETTE_DEFAULT), ['hammock', 'baseline', 'actual'], 'the low-contrast elements of the default palette, in table order');
   eq([rgbToHex(47, 83, 71), rgbToHex(0, 0, 0), rgbToHex(255, 255, 255)], ['#2F5347', '#000000', '#FFFFFF'], 'rgbToHex: eyedropper pixel to #RRGGBB');
   // the switch: Solvarium is today's look, Spider-like swaps the base layer (user colours < scheme < project colours)

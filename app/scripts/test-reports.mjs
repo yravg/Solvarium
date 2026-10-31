@@ -163,7 +163,7 @@ console.log('US-RP01 Quality & Risk report, cover and template');
   const cover = (qc.data.match(/<section class="cover"[\s\S]*?<\/section>/) || [''])[0], cb = qc.data.split('<body>')[1];
   ok(cb.trimStart().startsWith('<section class="cover"') && cover.includes('src="data:image/png;base64,iVBORw0KGgo="') && cover.includes('Riverside Depot') && cover.includes('rev 01') && cover.includes('01/07/2024 08:00') && cover.includes('OWNERCO') && cover.includes('29/09/2026 10:12') && cover.includes('Ana Planner') && cover.includes('#7A1F5C') && cover.includes('Weekly update'), 'cover page: logo, project, revision, data date, recipient, generated date, author, accent colour');
   ok(['exec', 'dcma', 'schedule', 'qualityrisk'].every(k => /<section class="cover"/.test(buildReport(k, { ...base, template: tpl, layout: undefined }).data)) && !/<section class="cover"/.test(buildReport('exec', base).data), 'every HTML pack gets the cover when a template applies, none without one');
-  ok(withCover('<html><head></head><body>x</body></html>', { title: 'T', project: 'P', accent: 'bad' }).includes('#14332C') && withCover('no body', { title: 'T' }) === 'no body', 'a bad accent falls back to the default; a page without a body is returned unchanged');
+  ok(withCover('<html><head></head><body>x</body></html>', { title: 'T', project: 'P', accent: 'bad' }).includes('#171717') && withCover('no body', { title: 'T' }) === 'no body', 'a bad accent falls back to the default; a page without a body is returned unchanged');
 }
 
 console.log('US-RP01 template per project and per recipient (stored with the project)');
@@ -175,7 +175,7 @@ console.log('US-RP01 template per project and per recipient (stored with the pro
   else {
     const ts = templateStore(store, cid);
     ok(ts.list().length === 0 && resolveTemplate(ts.list(), 'OWNERCO').source === 'generic' && resolveTemplate([], '').name === 'Generic EPCI', 'no template saved: the generic EPCI default');
-    const a = ts.save(templateOf({ scope: 'project', client: 'TNS-P3', accent: '#14332C' })), b = ts.save(templateOf({ scope: 'recipient', recipient: 'OWNERCO', client: 'OWNERCO', accent: '#7A1F5C', coverNote: 'For OWNERCO' }));
+    const a = ts.save(templateOf({ scope: 'project', client: 'TNS-P3', accent: '#171717' })), b = ts.save(templateOf({ scope: 'recipient', recipient: 'OWNERCO', client: 'OWNERCO', accent: '#7A1F5C', coverNote: 'For OWNERCO' }));
     ok(a.row && b.row && ts.list().length === 2 && ts.get('recipient', ' ownerco ').client === 'OWNERCO', 'a project template and a recipient template are stored as records of the version');
     ok(resolveTemplate(ts.list(), 'OWNERCO').source === 'recipient' && resolveTemplate(ts.list(), 'Other').source === 'project' && resolveTemplate(ts.list(), '').client === 'TNS-P3', 'the recipient\'s template wins, else the project\'s');
     const v2 = await store.saveVersion(cid, { project: E.datasets.construction(), startDate: '2024-07-01', notes: 'next' }).catch(() => null);
@@ -220,7 +220,7 @@ console.log('Server-side PDF (Integration §4)');
       ok(Buffer.from(pdf).subarray(0, 5).toString() === '%PDF-' && (txt.match(/\/Type\s*\/Page[^s]/g) || []).length >= 3, `PDF is a real document of ${(txt.match(/\/Type\s*\/Page[^s]/g) || []).length} pages`);
       ok(ms < 30000, `combined report on ${N} activities: build + PDF in ${ms} ms (< 30 s)`);
       // vectors kept: the SVG paths are drawn as vector operators, not a raster image
-      const small = await renderer.render('<!doctype html><html><body><svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100"><polyline points="0,90 50,60 100,40 200,5" fill="none" stroke="#14332C" stroke-width="2"/><rect x="10" y="10" width="40" height="30" fill="#B7CFC0"/></svg></body></html>');
+      const small = await renderer.render('<!doctype html><html><body><svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100"><polyline points="0,90 50,60 100,40 200,5" fill="none" stroke="#171717" stroke-width="2"/><rect x="10" y="10" width="40" height="30" fill="#CFCFCF"/></svg></body></html>');
       const sTxt = Buffer.from(small).toString('latin1');
       ok(!/\/Subtype\s*\/Image/.test(sTxt), 'inline SVG charts stay vectors in the PDF (no raster image object)');
       // no network, no scripts: a request to anywhere is aborted and the page still renders
@@ -238,7 +238,7 @@ console.log('Server-side PDF (Integration §4)');
     try {
       const ana = await signIn('ana@example.com'), bo = await signIn('bo@example.com');
       const org = (await (await call('/api/orgs', { name: 'Org A' }, ana)).json()).id;
-      const html = '<!doctype html><html><head><meta charset="utf-8"><title>t</title><style>@page{size:A4}</style></head><body><h1>Report</h1><svg xmlns="http://www.w3.org/2000/svg" width="100" height="40"><rect width="100" height="40" fill="#14332C"/></svg></body></html>';
+      const html = '<!doctype html><html><head><meta charset="utf-8"><title>t</title><style>@page{size:A4}</style></head><body><h1>Report</h1><svg xmlns="http://www.w3.org/2000/svg" width="100" height="40"><rect width="100" height="40" fill="#171717"/></svg></body></html>';
       ok((await call(`/api/orgs/${org}/reports/pdf`, { html })).status === 401, 'signed out: sign in first');
       ok((await call(`/api/orgs/${org}/reports/pdf`, { html }, bo)).status === 404, 'a member of another organisation gets 404');
       ok((await call(`/api/orgs/${org}/reports/pdf`, { html: '' }, ana)).status === 400, 'no html: 400');

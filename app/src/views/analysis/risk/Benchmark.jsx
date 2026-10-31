@@ -82,7 +82,7 @@ export default function Benchmark({ ctx }) {
           <div className="panel"><div className="hd"><span className="lbl">{tr('risk.bench_source')}</span></div>
             <div style={{ padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
               {Object.entries(TOOLS).map(([k, name]) => (
-                <label key={k} data-testid={'bench-tool-' + k} style={{ display: 'flex', gap: 8, alignItems: 'center', border: tool === k ? '1.5px solid var(--ink)' : '1px solid #E0D6C2', borderRadius: 8, padding: '6px 10px', background: tool === k ? '#F2EBDD' : '#FBF7EE', cursor: 'pointer' }}>
+                <label key={k} data-testid={'bench-tool-' + k} style={{ display: 'flex', gap: 8, alignItems: 'center', border: tool === k ? '1.5px solid var(--ink)' : '1px solid #E5E5E5', borderRadius: 8, padding: '6px 10px', background: tool === k ? '#F2F2F2' : '#FFFFFF', cursor: 'pointer' }}>
                   <input type="radio" name="bench-tool" checked={tool === k} onChange={() => patch(ctx, { tool: k })} />
                   <b style={{ fontSize: 12.5 }}>{name}</b><span className="cap">{tr(k === 'spider' ? 'risk.bench_main' : 'risk.bench_additional')}</span>
                   <div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>{refs[k] ? refs[k].name : ''}</span>

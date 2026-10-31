@@ -83,7 +83,7 @@ export function spiderSortValue(col, row, o = {}) {
 export function spiderCell(col, row, o = {}) {
   const unit = o.unit === 'd' ? 'd' : 'h';
   const v = spiderSortValue(col, row, o);
-  const RED = '#D9482B', MUTED = '#8A8264', INK = '#3E4B41';
+  const RED = '#C2410C', MUTED = '#6B6B6B', INK = '#404040';
   if (col === 'acal') return { text: v || '—', num: null, color: INK };
   if (col === 'dly') return { text: o.delayText || '—', num: v, color: v ? '#B4451F' : MUTED };
   if (col === 'neg') {

@@ -11,7 +11,7 @@ export const COLUMN_LABEL = { id: 'ID', name: 'Activity name', od: 'OD', rd: 'RD
 export const PAPERS = ['A3 landscape', 'A4 landscape', 'A3 portrait', 'A4 portrait'];
 export const LAYOUT_KEY = 'schedmate.reportLayout.v1';
 export const DEFAULT_LAYOUT = {
-  id: 'dwts', logoText: '', accent: '#14332C', client: '', header: { title: true, dates: true, printed: true, client: false },
+  id: 'dwts', logoText: '', accent: '#171717', client: '', header: { title: true, dates: true, printed: true, client: false },
   columns: ['id', 'name', 'od', 'rd', 'start', 'finish', 'tf', 'bar'], paper: 'A3 landscape', rowsPerPage: 40, groupBy: 'wbs', critRed: true, footerParity: true,
 };
 
@@ -97,11 +97,11 @@ export function scheduleHtml({ project, meta, F, st, layout, logo = null }) {
   const legend = L.id === 'dwts' && cols.includes('bar') ? `<span class="lgd"><i style="background:${L.accent};opacity:.6"></i>Activity <i style="background:#B4451F"></i>Critical <i style="background:${L.accent};transform:rotate(45deg);width:7px;height:7px"></i>Milestone</span>` : '';
   const foot = n => `<div class="ft"><span>Revision ${esc(meta.rev)} · data date ${esc(meta.dataDate)}</span>${L.footerParity ? `<span>parity ${esc(st.parity)}</span>` : ''}<span>layout: ${esc(LAYOUT_NAMES[L.id])}</span><span>${esc(st.version)} · generated ${esc(st.generated)}${st.author ? ' · by ' + esc(st.author) : ''}</span>${legend}<span class="pn">Page ${n} of ${pages.length}</span></div>`;
   return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
-@page{size:${L.paper};margin:10mm}body{margin:0;font:11px/1.35 system-ui,sans-serif;color:#16261F}.pg{padding:8px 12px;break-after:page}.pg:last-child{break-after:auto}
-.hd{display:flex;align-items:flex-end;gap:16px;border-bottom:3px solid ${L.accent};padding-bottom:6px;margin-bottom:8px}.lg{min-width:80px}.lt{font-size:18px;color:${L.accent}}.tt{flex-grow:1;display:flex;flex-direction:column}.tt b{font-size:16px}.tt span{color:#5C6B60}
-.mt{border-collapse:collapse;font-size:10.5px}.mt th{text-align:left;color:#5C6B60;padding:0 10px 0 0;font-weight:500}h1{font-size:18px;color:${L.accent};margin:0}.sub{margin:2px 0 8px;color:#5C6B60}
+@page{size:${L.paper};margin:10mm}body{margin:0;font:11px/1.35 system-ui,sans-serif;color:#171717}.pg{padding:8px 12px;break-after:page}.pg:last-child{break-after:auto}
+.hd{display:flex;align-items:flex-end;gap:16px;border-bottom:3px solid ${L.accent};padding-bottom:6px;margin-bottom:8px}.lg{min-width:80px}.lt{font-size:18px;color:${L.accent}}.tt{flex-grow:1;display:flex;flex-direction:column}.tt b{font-size:16px}.tt span{color:#636363}
+.mt{border-collapse:collapse;font-size:10.5px}.mt th{text-align:left;color:#636363;padding:0 10px 0 0;font-weight:500}h1{font-size:18px;color:${L.accent};margin:0}.sub{margin:2px 0 8px;color:#636363}
 table.t{border-collapse:collapse;width:100%}table.t th{background:${L.accent};color:#fff;text-align:left;padding:3px 6px;font-weight:600}table.t td{border-bottom:1px solid #E6DECB;padding:2px 6px}.n{text-align:right}.m{font-family:monospace;white-space:nowrap}.neg{color:#B4451F}
-tr.grp td{background:#EFE6D4;font-weight:700}tr.crit td{color:#B4451F}td.bar{padding:0 6px}thead{display:table-header-group}tr{break-inside:avoid}
-.ft{display:flex;gap:16px;align-items:center;border-top:2px solid ${L.accent};margin-top:8px;padding-top:4px;font:10px monospace;color:#5C6B60}.pn{margin-left:auto}.lgd i{display:inline-block;width:14px;height:6px;margin:0 3px 0 8px}
+tr.grp td{background:#F0F0F0;font-weight:700}tr.crit td{color:#B4451F}td.bar{padding:0 6px}thead{display:table-header-group}tr{break-inside:avoid}
+.ft{display:flex;gap:16px;align-items:center;border-top:2px solid ${L.accent};margin-top:8px;padding-top:4px;font:10px monospace;color:#636363}.pn{margin-left:auto}.lgd i{display:inline-block;width:14px;height:6px;margin:0 3px 0 8px}
 @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body>${pages.map((p, i) => `<section class="pg">${header}<table class="t">${head}${body(p)}</table>${foot(i + 1)}</section>`).join('')}</body></html>`;
 }

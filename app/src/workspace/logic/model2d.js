@@ -6,7 +6,7 @@
 // ASSUMED (the help is silent): the period is [From, To] inclusive of both dates; an activity is "during" when it overlaps the period (a milestone when its date is in it).
 
 export const DEFAULTS = () => ({ fx: '', fy: '', sortX: 'asc', sortY: 'asc', skipBlank: true, show: 'whole', from: '', to: '', step: 7, delim: '', useDelim: false,
-  colors: { earlier: '#2F6B4F', during: '#D9482B', bg: '#EAE0CC' } });
+  colors: { earlier: '#2F6B4F', during: '#C2410C', bg: '#EBEBEB' } });
 export const SHOW = ['whole', 'start', 'datadate'];
 /** stored settings normalised (every key present, unknown values back to the default) */
 export function normalize(raw) {

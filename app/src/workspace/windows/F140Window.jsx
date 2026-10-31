@@ -65,7 +65,7 @@ function Vessels({ api, t }) {
         <div role="group" aria-label={t('ws.xlgrates.versions')} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '6px 0' }} data-testid="f140-versions">
           {v.versions.map(x => (
             <button key={x.v} type="button" aria-pressed={x.v === vv.v} onClick={() => { setVer(x.v); setCurve(null); }} data-testid={'f140-ver-' + x.v} title={x.from + ' · ' + x.made}
-              style={{ fontSize: 11, padding: '2px 8px', borderRadius: 5, border: '1px solid ' + (x.v === vv.v ? '#2F5347' : '#CFC6B2'), background: x.frozenFor ? '#EEF0F6' : '#FFF', cursor: 'pointer' }}>
+              style={{ fontSize: 11, padding: '2px 8px', borderRadius: 5, border: '1px solid ' + (x.v === vv.v ? '#3F76A6' : '#D4D4D4'), background: x.frozenFor ? '#EEF0F6' : '#FFF', cursor: 'pointer' }}>
               v{x.v} {x.frozenFor ? t('ws.xlgrates.frozen_for', { f: x.frozenFor }) : x.state}
             </button>))}
         </div>

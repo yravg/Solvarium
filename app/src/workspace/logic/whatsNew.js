@@ -21,6 +21,12 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'b1-shell', date: '2026-10-31', title: 'A cleaner workspace', entries: [
+    e('b1-ribbon', 'new', 'New ribbon, File page and status bar', 'Commands sit in a compact ribbon with big and small buttons, and All toolbars shows every button as in Primavera P6. File lists every menu on one page. Duration, cost, overload and finish now sit in the status bar.',
+      t('gantt', 'rb-file', 'File lists every menu on one page.')),
+    e('b1-addins', 'new', 'Add-ins and Assure tabs', 'Add-ins gathers the store, building your own add-in with AI, the Community and company rules. Assure leads the schedule check through five steps: Projects, Diagnose, Risk, Accelerate, Dashboard.',
+      t('gantt', 'hdr-group-addins', 'Add-ins opens the store, build tools and Community.')),
+  ] },
   { id: 'extensions', date: '2026-10-25', title: 'Extensions and the Community', entries: [
     e('F170', 'new', 'Dev Tools', 'Build an extension on a sandbox copy of the open version: files, live preview, console, the test kit, Build with AI and Create version.',
       s('F170', 'f170-new', 'Start a new extension here; the sandbox banner says changes never reach the live schedule.')),

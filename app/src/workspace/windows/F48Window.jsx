@@ -13,7 +13,7 @@ import { saveProject } from './c05ui.jsx';
 import { useAppRev, Chip, Btn, Sec, Check, Tabs, Txt, Sel, Num, saveText, saveXlsx, usePref, tp } from './c12kit.jsx';
 
 const cell = { padding: '3px 6px' };
-const field = { display: 'flex', flexDirection: 'column', gap: 2, fontSize: 11.5, color: 'var(--muted, #8A8264)', fontWeight: 600 };
+const field = { display: 'flex', flexDirection: 'column', gap: 2, fontSize: 11.5, color: 'var(--muted, #6B6B6B)', fontWeight: 600 };
 const f2 = (x) => (x == null ? '—' : String(Math.round(x * 1000) / 1000));
 const money = (x) => Math.round(x).toLocaleString('en-US');
 const today = () => new Date().toISOString().slice(0, 10);

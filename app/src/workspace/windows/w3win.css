@@ -20,7 +20,7 @@
 .w3 td.n { width: 30px; color: var(--dim); font-family: var(--font-mono); font-size: 11px; }
 .w3 td .why { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
 .w3 .st { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; font-size: 11.5px; white-space: nowrap; }
-.w3 .st { padding: 2px 9px; border-radius: 12px; background: var(--card-2, #EFE6D4); }
+.w3 .st { padding: 2px 9px; border-radius: 12px; background: var(--card-2, #F0F0F0); }
 .w3 .st i { font-style: normal; line-height: 1; }
 .w3 .st.built { background: var(--ok-soft); color: var(--ok-ink); } .w3 .st.built i::before { content: '✓'; }
 .w3 .st.alt { background: var(--card-2); color: var(--warn-ink); } .w3 .st.alt i::before { content: '⇄'; }
@@ -98,7 +98,7 @@
 .w3 .w3-wn { border-left: 3px solid var(--ok-ink); padding: 2px 0 2px 12px; }
 
 /* A-05: loading strip of the API description while the live OpenAPI document is read */
-.w3-skel { height: 8px; border-radius: 4px; margin: 6px 0; background: linear-gradient(90deg, #EFE6D4 25%, #E2D6BB 50%, #EFE6D4 75%); background-size: 200% 100%; animation: w3-skel 1.2s linear infinite; }
+.w3-skel { height: 8px; border-radius: 4px; margin: 6px 0; background: linear-gradient(90deg, #F0F0F0 25%, #E2D6BB 50%, #F0F0F0 75%); background-size: 200% 100%; animation: w3-skel 1.2s linear infinite; }
 .w3-skel.short { width: 60%; }
 @keyframes w3-skel { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .w3-skel { animation: none; } }

@@ -11,7 +11,7 @@ import { useAppRev, useRun, useVersionList, Btn, Chip, Sec, Tabs, downloadText, 
 const dmy = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(2, 4) : '—');
 const wd = (n) => (n == null ? '—' : (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n) + ' wd');
 const f3 = (v) => (v == null ? '—' : v.toFixed(3));
-const COLORS = { spi: '#2F9E6B', cpi: '#D9482B', spitTrend: '#14332C', spitPmr: '#C77A1A', bei: '#3E7CB1', cpli: '#8A6FB0' };
+const COLORS = { spi: '#2F9E6B', cpi: '#C2410C', spitTrend: '#171717', spitPmr: '#C77A1A', bei: '#3E7CB1', cpli: '#8A6FB0' };
 
 export default function F62Window({ api, props }) {
   const t = api.t, app = api.app, store = app.projApi;
@@ -131,7 +131,7 @@ export default function F62Window({ api, props }) {
             <svg className="c8-svg" viewBox={`0 0 ${W} ${Hh}`} style={{ width: '100%', maxWidth: 900, height: 'auto' }} role="img" aria-label={t('ws.trd.tab_finish')}>
               <line x1={L} x2={W - 6} y1={sy(0)} y2={sy(0)} stroke="#C9BFA6" />
               {vrows.map((r, i) => { const v = r.dBase || 0, x = L + i * bw + bw * 0.2, h = Math.abs(sy(v) - sy(0)); return (
-                <g key={i} data-testid={'f62-bar-' + i}><rect x={x} y={v >= 0 ? sy(v) : sy(0)} width={bw * 0.6} height={Math.max(1, h)} fill={i === vrows.length - 1 && v > 0 ? '#D9482B' : '#14332C'} /><text x={x + bw * 0.3} y={(v >= 0 ? sy(v) - 3 : sy(v) + 11)} textAnchor="middle">{v > 0 ? '+' + v : v}</text><text x={x + bw * 0.3} y={Hh - 8} textAnchor="middle">{String(r.version).replace('Update ', 'U')}</text></g>); })}
+                <g key={i} data-testid={'f62-bar-' + i}><rect x={x} y={v >= 0 ? sy(v) : sy(0)} width={bw * 0.6} height={Math.max(1, h)} fill={i === vrows.length - 1 && v > 0 ? '#C2410C' : '#171717'} /><text x={x + bw * 0.3} y={(v >= 0 ? sy(v) - 3 : sy(v) + 11)} textAnchor="middle">{v > 0 ? '+' + v : v}</text><text x={x + bw * 0.3} y={Hh - 8} textAnchor="middle">{String(r.version).replace('Update ', 'U')}</text></g>); })}
             </svg>
             <div className="c4-note">{t('ws.trd.finish_note', { base: baseLabel })}</div>
           </Sec>

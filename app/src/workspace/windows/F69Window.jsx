@@ -71,10 +71,10 @@ export default function F69Window({ api, props }) {
               <svg width={W} height={bars.length * 26 + 18} style={{ display: 'block' }}>
                 {bars.map((b, k) => (
                   <g key={b.a.id} data-testid={'f69-bar-' + b.a.id} data-pieces={b.bar.pieces.length} {...pressable(() => setSel(b.a.id), null, 'button')} style={{ cursor: 'pointer' }}>
-                    <text x={4} y={k * 26 + 17} fontSize="11" fontFamily="var(--font-mono)" fill={b.a.id === a.id ? '#D9482B' : '#16261F'} fontWeight="600">{b.a.id}</text>
+                    <text x={4} y={k * 26 + 17} fontSize="11" fontFamily="var(--font-mono)" fill={b.a.id === a.id ? '#C2410C' : '#171717'} fontWeight="600">{b.a.id}</text>
                     <text x={40} y={k * 26 + 17} fontSize="10" fill="var(--dim)">{(b.a.name || '').slice(0, 13)}</text>
                     {b.bar.pieces.length > 1 ? <line x1={X(b.bar.pieces[0][0])} x2={X(b.bar.pieces[b.bar.pieces.length - 1][1])} y1={k * 26 + 13} y2={k * 26 + 13} stroke="var(--bad)" strokeDasharray="3 3" /> : null}
-                    {b.bar.pieces.map(([s, f], j) => <rect key={j} x={X(s)} y={k * 26 + 6} width={Math.max(2, X(f) - X(s))} height={14} rx={3} fill={IN.intrOf(b.a).split || IN.intrOf(b.a).stages ? '#D9482B' : '#14332C'} />)}
+                    {b.bar.pieces.map(([s, f], j) => <rect key={j} x={X(s)} y={k * 26 + 6} width={Math.max(2, X(f) - X(s))} height={14} rx={3} fill={IN.intrOf(b.a).split || IN.intrOf(b.a).stages ? '#C2410C' : '#171717'} />)}
                   </g>
                 ))}
                 <text x={120} y={bars.length * 26 + 14} fontSize="9.5" fontFamily="var(--font-mono)" fill="var(--dim)">{fmtWhen(t0, kind, display)}</text>

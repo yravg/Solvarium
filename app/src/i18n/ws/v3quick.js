@@ -19,7 +19,7 @@ const S = {
   'ws.rb.k_options': ['Options', 'Opsi'],
   'ws.rb.c_gtopts': ['Gantt options', 'Opsi Gantt'],
   'ws.rb.s_F03': ['Calendar', 'Kalender'],
-  'ws.rb.s_F170': ['Dev Tools', 'Alat pengembang'], 'ws.rb.s_F171': ['Extensions', 'Ekstensi'], 'ws.rb.s_F172': ['Policy', 'Kebijakan'], 'ws.rb.s_F173': ['Agents and MCP', 'Agen dan MCP'],
+  'ws.rb.s_F170': ['Build add-in', 'Buat add-in'], 'ws.rb.s_F171': ['Store', 'Toko'], 'ws.rb.s_F172': ['Policy', 'Kebijakan'], 'ws.rb.s_F173': ['Agents and MCP', 'Agen dan MCP'],
   'ws.rb.s_F174': ['Community', 'Komunitas'], 'ws.rb.s_F176': ['New post', 'Pos baru'], 'ws.rb.s_F177': ['Moderation', 'Moderasi'], 'ws.rb.s_F178': ['Challenge', 'Tantangan'],
   'ws.rb.s_F179': ['Engine rules', 'Aturan mesin'], 'ws.rb.s_F180': ['Publish', 'Terbitkan'],
   'ws.rb.s_F59': ['Materials', 'Material'],

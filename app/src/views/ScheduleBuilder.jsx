@@ -129,7 +129,7 @@ function Preview({ res, detail, t, lang, b, busy, open, modelName }) {
     <div style={{ ...bubble(false), maxWidth: '100%', width: '100%' }} data-testid="builder-preview">
       <div style={{ display: 'flex', gap: 10, alignItems: 'baseline', flexWrap: 'wrap' }}>
         <b>{t('builder.preview')}</b><span>{res.spec.name}</span>{res.project ? <b data-testid="builder-edits">{t('builder.edits', { n: changeCount(res.project) })}</b> : null}
-        <span style={{ fontSize: 11, color: '#5C6B60' }}>{res.source === 'template' ? t('builder.source_template') : modelName ? t('builder.source_model', { model: modelName }) : t('builder.source_sample')}</span>
+        <span style={{ fontSize: 11, color: '#636363' }}>{res.source === 'template' ? t('builder.source_template') : modelName ? t('builder.source_model', { model: modelName }) : t('builder.source_sample')}</span>
         <div style={{ flex: 1 }} />
         {res.finish ? <span data-testid="builder-finish" style={{ fontFamily: mono, fontSize: 11.5 }}>{t('builder.planned_finish', { date: res.finish })}</span> : null}
       </div>
@@ -137,7 +137,7 @@ function Preview({ res, detail, t, lang, b, busy, open, modelName }) {
         <div data-testid="builder-wbs">
           <div style={th}>{t('builder.wbs_tree')}</div>
           <ul style={{ margin: '4px 0', paddingLeft: 16, fontSize: 12 }}>
-            {wbs.map(w => <li key={w}>{w}<ul style={{ paddingLeft: 14, color: '#5C6B60' }}>{acts.filter(a => (a.wbs || '—') === w).map(a => <li key={a.id}>{a.id} {a.name}</li>)}</ul></li>)}
+            {wbs.map(w => <li key={w}>{w}<ul style={{ paddingLeft: 14, color: '#636363' }}>{acts.filter(a => (a.wbs || '—') === w).map(a => <li key={a.id}>{a.id} {a.name}</li>)}</ul></li>)}
           </ul>
         </div>
         <div style={{ overflowX: 'auto' }}>

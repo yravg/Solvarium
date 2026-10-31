@@ -34,7 +34,7 @@ export default function F88Window({ api }) {
           {R.shownRightRows(id => app.wsFeature(id)).map(r => (
             <button key={r.key} type="button" role="option" aria-selected={r.key === frontKey} disabled={!r.available} data-testid={'f88-view-' + r.key}
               title={r.available ? t('ws.pl9.v_' + r.key) : t('ws.pl9.none')} onClick={() => pick(r.id, r.props)}
-              style={{ textAlign: 'left', padding: '6px 10px', border: '1px solid #E0D6C2', borderRadius: 6, background: r.key === frontKey ? '#E8DFC9' : '#FBF7EE', opacity: r.available ? 1 : 0.55, cursor: r.available ? 'pointer' : 'not-allowed' }}>
+              style={{ textAlign: 'left', padding: '6px 10px', border: '1px solid #E5E5E5', borderRadius: 6, background: r.key === frontKey ? '#E8DFC9' : '#FFFFFF', opacity: r.available ? 1 : 0.55, cursor: r.available ? 'pointer' : 'not-allowed' }}>
               {t('ws.pl9.v_' + r.key)}{r.available ? '' : ' — ' + t('ws.pl9.none')}
             </button>
           ))}

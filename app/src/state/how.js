@@ -66,9 +66,9 @@ export const howActions = {
       howNodes: STAGES.map(([title, sub], i) => ({
         key: 'n' + i, num: String(i + 1), title, sub, hasArrow: i < 4,
         onClick: () => this.setState({ how: { ...how, stage: i } }),
-        style: S({ display: 'flex', alignItems: 'center', gap: '10px', width: '100%', textAlign: 'left', padding: '8px 10px', borderRadius: '7px', cursor: 'pointer', border: '1px solid ' + (i === stage ? '#14332C' : '#E0D6C2'), background: i === stage ? '#14332C' : '#FFFDF8' }),
-        badgeStyle: S({ width: '22px', height: '22px', borderRadius: '50%', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'IBM Plex Mono',monospace", fontSize: '11px', fontWeight: 700, background: i === stage ? '#D9482B' : '#EFE6D4', color: i === stage ? '#FFF3E8' : '#5C6B60' }),
-        titleColor: i === stage ? '#F2EBDD' : '#16261F', subColor: i === stage ? '#9DB4A8' : '#8A8264',
+        style: S({ display: 'flex', alignItems: 'center', gap: '10px', width: '100%', textAlign: 'left', padding: '8px 10px', borderRadius: '7px', cursor: 'pointer', border: '1px solid ' + (i === stage ? '#171717' : '#E5E5E5'), background: i === stage ? '#171717' : '#FFFDF8' }),
+        badgeStyle: S({ width: '22px', height: '22px', borderRadius: '50%', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'IBM Plex Mono',monospace", fontSize: '11px', fontWeight: 700, background: i === stage ? '#C2410C' : '#F0F0F0', color: i === stage ? '#FFF3E8' : '#636363' }),
+        titleColor: i === stage ? '#F2F2F2' : '#171717', subColor: i === stage ? '#A3A3A3' : '#6B6B6B',
       })),
       howStageNum: String(stage + 1) + '/5', howTitle: STAGES[stage][0], howBody: '', howCaption: '',
       howDataVisible: false, howDataRows: [], howDataFoot: '',
@@ -110,7 +110,7 @@ export const howActions = {
       out.howBarsVisible = true; out.howTicks = mkTicks(); out.howBarsH = topPad + acts.length * rowH + 8;
       acts.forEach((a, i) => {
         const s2 = cpm.S[a.id], f = cpm.F[a.id], tf = cpm.TF[a.id];
-        out.howBarRects.push({ key: 'b' + a.id, x: x0 + s2 * ppd, y: rowY(i), w: Math.max(2, (f - s2) * ppd - 1), h: barH, fill: tf === 0 ? '#D9482B' : '#2F5347', stroke: 'none', sw: 0 });
+        out.howBarRects.push({ key: 'b' + a.id, x: x0 + s2 * ppd, y: rowY(i), w: Math.max(2, (f - s2) * ppd - 1), h: barH, fill: tf === 0 ? '#C2410C' : '#3F76A6', stroke: 'none', sw: 0 });
         out.howBarLabels.push({ key: 'l' + a.id, x: x0 + s2 * ppd + 5, y: rowY(i) + 12.5, label: a.id + ' · ' + a.dur + 'd', fill: '#FFF6EA', anchor: 'start' });
         if (tf > 0) out.howWhisks.push({ key: 'w' + a.id, x1: x0 + f * ppd, x2: x0 + (f + tf) * ppd, y: rowY(i) + barH / 2, yt: rowY(i) + barH / 2 - 4, yb: rowY(i) + barH / 2 + 4 });
       });
@@ -125,7 +125,7 @@ export const howActions = {
       out.howBarsVisible = true; out.howTicks = mkTicks(); out.howBarsH = topPad + acts.length * rowH + 8;
       acts.forEach((a, i) => {
         const s2 = cpm.S[a.id], f = cpm.F[a.id], tf = cpm.TF[a.id];
-        out.howBarRects.push({ key: 'b' + a.id, x: x0 + s2 * ppd, y: rowY(i), w: Math.max(2, (f - s2) * ppd - 1), h: barH, fill: '#2F5347', stroke: 'none', sw: 0 });
+        out.howBarRects.push({ key: 'b' + a.id, x: x0 + s2 * ppd, y: rowY(i), w: Math.max(2, (f - s2) * ppd - 1), h: barH, fill: '#3F76A6', stroke: 'none', sw: 0 });
         out.howBarLabels.push({ key: 'l' + a.id, x: x0 + s2 * ppd + 5, y: rowY(i) + 12.5, label: a.id, fill: '#FFF6EA', anchor: 'start' });
         if (tf > 0) out.howWhisks.push({ key: 'w' + a.id, x1: x0 + f * ppd, x2: x0 + (f + tf) * ppd, y: rowY(i) + barH / 2, yt: rowY(i) + barH / 2 - 4, yb: rowY(i) + barH / 2 + 4 });
       });
@@ -133,7 +133,7 @@ export const howActions = {
       // Build capacity histogram with red = over capacity
       for (let t = 0; t < maxT; t++) {
         const u = useC[t];
-        out.howCapCells.push({ key: 'c' + t, x: x0 + t * ppd, w: Math.max(1, ppd - 1), fill: u === 0 ? '#EFE6D4' : u > cap ? '#D9482B' : u === cap ? '#2F6B4F' : '#A9C4B6', label: ppd >= 16 && u > 0 ? String(u) : '', lx: x0 + t * ppd + ppd / 2 });
+        out.howCapCells.push({ key: 'c' + t, x: x0 + t * ppd, w: Math.max(1, ppd - 1), fill: u === 0 ? '#F0F0F0' : u > cap ? '#C2410C' : u === cap ? '#2F6B4F' : '#A9C4B6', label: ppd >= 16 && u > 0 ? String(u) : '', lx: x0 + t * ppd + ppd / 2 });
       }
       out.howCapLabel = 'crew demand per day — RED = exceeds capacity ' + cap + ' (plan not executable)';
       out.howMkShow = true; out.howMkX = x0 + cpm.makespan * ppd; out.howMkLabel = cpm.makespan + 'd CPM';
@@ -150,7 +150,7 @@ export const howActions = {
       placed.forEach((ev, k) => {
         const a = dmap.get(ev.id), i = rowIdx.get(ev.id), last = k === step2 - 1;
         if (ev.delayed > 0) out.howGhosts.push({ key: 'g' + ev.id, x: x0 + ev.precStart * ppd, y: rowY(i), w: Math.max(2, a.dur * ppd - 1), h: barH });
-        out.howBarRects.push({ key: 'b' + ev.id, x: x0 + ev.start * ppd, y: rowY(i), w: Math.max(2, a.dur * ppd - 1), h: barH, fill: ev.delayed > 0 ? '#C88A2D' : '#2F5347', stroke: last ? '#16261F' : 'none', sw: last ? 1.6 : 0 });
+        out.howBarRects.push({ key: 'b' + ev.id, x: x0 + ev.start * ppd, y: rowY(i), w: Math.max(2, a.dur * ppd - 1), h: barH, fill: ev.delayed > 0 ? '#C88A2D' : '#3F76A6', stroke: last ? '#171717' : 'none', sw: last ? 1.6 : 0 });
         out.howBarLabels.push({ key: 'l' + ev.id, x: x0 + ev.start * ppd + 5, y: rowY(i) + 12.5, label: ev.id + (ev.delayed > 0 ? ' +' + ev.delayed + 'd' : ''), fill: '#FFF6EA', anchor: 'start' });
       });
       acts.forEach((a, i) => { if (!placed.some(e => e.id === a.id)) out.howBarLabels.push({ key: 'u' + a.id, x: x0 - 5, y: rowY(i) + 12.5, label: a.id, fill: '#C9BCA2', anchor: 'end' }); });
@@ -159,7 +159,7 @@ export const howActions = {
       for (const ev of placed) { const a = dmap.get(ev.id); for (let t = ev.start; t < ev.finish; t++) use2[t] += (a.req.R1 || 0); }
       for (let t = 0; t < maxT; t++) {
         const u = use2[t];
-        out.howCapCells.push({ key: 'c' + t, x: x0 + t * ppd, w: Math.max(1, ppd - 1), fill: u === 0 ? '#EFE6D4' : u < cap ? '#A9C4B6' : '#2F6B4F', label: ppd >= 16 && u > 0 ? String(u) : '', lx: x0 + t * ppd + ppd / 2 });
+        out.howCapCells.push({ key: 'c' + t, x: x0 + t * ppd, w: Math.max(1, ppd - 1), fill: u === 0 ? '#F0F0F0' : u < cap ? '#A9C4B6' : '#2F6B4F', label: ppd >= 16 && u > 0 ? String(u) : '', lx: x0 + t * ppd + ppd / 2 });
       }
       out.howCapLabel = 'crew booked per day — dark green = at capacity (' + cap + '), never above it';
       if (step2 === 0) out.howStepInfo = 'Nothing placed yet — Next places ' + lev.events[0].id + ', first in the priority order.';
@@ -179,14 +179,14 @@ export const howActions = {
       const altLev = E.airl(demo, altOrder);
       out.howBody = 'AIRL never searches dates — it searches a priority ORDER. Any permutation that respects predecessor links maps to exactly one feasible schedule through serial placement. The first candidate is the LST order (least slack first). Here you can see how the LFT order (latest finish time first) gives a different — usually longer — schedule for the same project. This is what the optimizer searches: find the permutation whose placement produces the shortest plan.';
       out.howOrderVisible = true;
-      out.howOrderRows = order.map((id, i) => { const a = dmap.get(id), tf = cpm.TF[id]; return { key: id, pos: String(i + 1), id, dur: a.dur + 'd', ls: 'LS ' + cpm.LS[id], tf: tf + 'd float', tfColor: tf === 0 ? '#D9482B' : '#8A8264' }; });
+      out.howOrderRows = order.map((id, i) => { const a = dmap.get(id), tf = cpm.TF[id]; return { key: id, pos: String(i + 1), id, dur: a.dur + 'd', ls: 'LS ' + cpm.LS[id], tf: tf + 'd float', tfColor: tf === 0 ? '#C2410C' : '#6B6B6B' }; });
       // Show both placement outcomes as bars
       out.howBarsVisible = true; out.howTicks = mkTicks(); out.howBarsH = topPad + acts.length * rowH * 2 + 24;
       const rowIdx = new Map(acts.map((a, i) => [a.id, i]));
       // LST result (top half)
       lev.events.forEach(ev => {
         const a = dmap.get(ev.id), i = rowIdx.get(ev.id);
-        out.howBarRects.push({ key: 'lst' + ev.id, x: x0 + ev.start * ppd, y: rowY(i), w: Math.max(2, a.dur * ppd - 1), h: barH - 2, fill: '#2F5347', stroke: 'none', sw: 0 });
+        out.howBarRects.push({ key: 'lst' + ev.id, x: x0 + ev.start * ppd, y: rowY(i), w: Math.max(2, a.dur * ppd - 1), h: barH - 2, fill: '#3F76A6', stroke: 'none', sw: 0 });
         out.howBarLabels.push({ key: 'lstl' + ev.id, x: x0 + ev.start * ppd + 4, y: rowY(i) + 11.5, label: ev.id, fill: '#FFF6EA', anchor: 'start' });
       });
       // LFT result (bottom half, offset)

@@ -72,7 +72,7 @@ function ganttHtmlPage(svgs, ctx) {
     '<meta name="viewport" content="width=device-width,initial-scale=1">',
     '<title>' + title + stamp + '</title>',
     '<style>',
-    'body{margin:0;padding:16px;background:#fbf7ee;font-family:system-ui,-apple-system,sans-serif}',
+    'body{margin:0;padding:16px;background:#ffffff;font-family:system-ui,-apple-system,sans-serif}',
     'h1{font-size:1.2em;margin:0 0 8px;color:#333}',
     '.toolbar{display:flex;gap:8px;align-items:center;margin-bottom:12px}',
     '.toolbar button{padding:4px 12px;border:1px solid #ccc;border-radius:4px;background:#fff;cursor:pointer;font-size:13px}',
@@ -321,7 +321,7 @@ export function buildExport(ctx, fmt, options) {
     const svgs = ganttSvgPages(ganttViewModel(ctx, p), fmt === 'svg' ? o.page : '');
     if (fmt === 'svg' && svgs.length > 1) { out.files = svgs.map((s, i) => ({ name: name.replace(/\.svg$/, '-p' + (i + 1) + '.svg'), text: s })); out.bytes = zipSync(Object.fromEntries(out.files.map(x => [x.name, enc(x.text)]))); name = name.replace(/\.svg$/, '.zip'); out.mime = 'application/zip'; }
     else if (fmt === 'svg') out.text = svgs[0];
-    else out.text = o.interactive ? ganttHtmlPage(svgs, ctx) : '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + (ctx.project.name || 'Schedule').replace(/[<&]/g, '') + '</title><style>body{margin:16px;background:#fbf7ee}svg{max-width:100%;height:auto}</style></head><body>' + svgs.join('\n') + '</body></html>';
+    else out.text = o.interactive ? ganttHtmlPage(svgs, ctx) : '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + (ctx.project.name || 'Schedule').replace(/[<&]/g, '') + '</title><style>body{margin:16px;background:#ffffff}svg{max-width:100%;height:auto}</style></head><body>' + svgs.join('\n') + '</body></html>';
   } else if (fmt === 'png' || fmt === 'jpeg' || fmt === 'pdf') {
     // the pictures are drawn by the browser: finishRaster(built) (exportRaster.js) fills `bytes`
     out.raster = rasterJob(ganttViewModel(ctx, p), fmt, o, { project: ctx.project.name || 'Schedule', date: localDay() });

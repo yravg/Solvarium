@@ -204,8 +204,8 @@ export default function F36Window({ api, props }) {
                       return (
                         <g key={r.id} data-testid={'f36-bar-' + r.id}>
                           <text x={4} y={y + 12}>{(r.id + ' ' + r.name).slice(0, 24)}</text>
-                          {r.cmp ? <rect x={X(r.cmp.s)} y={y + 10} width={Math.max(3, X(addDay(r.cmp.f)) - X(r.cmp.s))} height={5} rx={2} fill={r.only === 'cmp' ? 'none' : '#C9BFA6'} stroke={r.only === 'cmp' ? '#8A8264' : 'none'} strokeDasharray={r.only === 'cmp' ? '3 2' : undefined} /> : null}
-                          {r.cur ? <rect x={X(r.cur.s)} y={y + 3} width={Math.max(3, X(addDay(r.cur.f)) - X(r.cur.s))} height={6} rx={2} fill={r.only === 'cur' ? '#2F6B4F' : '#14332C'} /> : null}
+                          {r.cmp ? <rect x={X(r.cmp.s)} y={y + 10} width={Math.max(3, X(addDay(r.cmp.f)) - X(r.cmp.s))} height={5} rx={2} fill={r.only === 'cmp' ? 'none' : '#C9BFA6'} stroke={r.only === 'cmp' ? '#6B6B6B' : 'none'} strokeDasharray={r.only === 'cmp' ? '3 2' : undefined} /> : null}
+                          {r.cur ? <rect x={X(r.cur.s)} y={y + 3} width={Math.max(3, X(addDay(r.cur.f)) - X(r.cur.s))} height={6} rx={2} fill={r.only === 'cur' ? '#2F6B4F' : '#171717'} /> : null}
                         </g>
                       );
                     })}

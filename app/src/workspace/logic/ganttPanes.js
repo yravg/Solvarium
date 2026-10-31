@@ -22,7 +22,7 @@ import { ratio as ratioOf } from './a11y.js';
 
 export const PALETTE_KEYS = ['normal', 'critical', 'group', 'root', 'hammock', 'baseline', 'actual', 'resource'];
 // defaults = what the Gantt drew before the palette existed, plus Spider's hammock purple (legend value #B08CD8)
-export const PALETTE_DEFAULT = Object.freeze({ normal: '#2F5347', critical: '#D9482B', group: '#14332C', root: '#16261F', hammock: '#B08CD8', baseline: '#C2B695', actual: '#9A9A92', resource: '#5C8A72' });
+export const PALETTE_DEFAULT = Object.freeze({ normal: '#3F76A6', critical: '#C2410C', group: '#171717', root: '#171717', hammock: '#B08CD8', baseline: '#C2B695', actual: '#9A9A92', resource: '#5C8A72' });
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 /** The palette of a project: defaults < the user's F40 colours < the Spider-like scheme (when the project chose it) < ext.F07.palette (the per-project override); anything that is not #rrggbb is ignored. */
@@ -38,7 +38,7 @@ export function paletteOf(ext) {
 // between the Solvarium palette (the default) and the captured Spider values (an uncaptured element keeps its Solvarium colour); "Apply Spider colours" copies all eight into
 // the project palette and is only allowed when all eight are known.
 export const SPIDER_KNOWN = Object.freeze({ hammock: '#B08CD8' });
-export const CHART_PAPER = '#FBF7EE'; // the light paper the Gantt chart is drawn on in both themes (GanttTab chart background)
+export const CHART_PAPER = '#FFFFFF'; // the light paper the Gantt chart is drawn on in both themes (GanttTab chart background)
 export const LOW_CONTRAST = 3; // WCAG 1.4.11 graphics: a bar colour under 3:1 on the paper is flagged "low"
 
 /** 'solvarium' (default, today's colours) | 'spider' (the Spider-like preset as the base layer) */
@@ -82,7 +82,7 @@ export function applySpider(f07, preset) {
 }
 
 // the data-date line, the root (summary) row of the table and whether the line is dashed; same layers (user pref 'lines', project ext.F40.lines)
-export const LINE_DEFAULT = Object.freeze({ dataDate: '#D9482B', rootRow: '#EFE6D4', dash: false });
+export const LINE_DEFAULT = Object.freeze({ dataDate: '#C2410C', rootRow: '#F0F0F0', dash: false });
 export function lineColorsOf(ext) {
   const out = { ...LINE_DEFAULT };
   for (const p of [userPref('lines', null), ext && ext.F40 && ext.F40.lines]) if (p && typeof p === 'object') {
@@ -94,7 +94,7 @@ export function lineColorsOf(ext) {
 
 /** colour of the phase (group) row text of the table: the dark ink the Gantt always used, the user's F40 colour, the project's ext.F40.lines.phaseText */
 export function phaseTextOf(ext) {
-  let c = '#16261F';
+  let c = '#171717';
   for (const p of [userPref('lines', null), ext && ext.F40 && ext.F40.lines]) if (p && typeof p === 'object' && HEX.test(p.phaseText)) c = p.phaseText.toUpperCase();
   return c;
 }
@@ -146,7 +146,7 @@ export function fitNameWidth(names, { charPx = 6.2, pad = 30, min = 120, max = 3
 export function asgRows(project, a, S, F, colors = {}) {
   const res = new Map((project.resources || []).map(r => [r.id, r]));
   return Object.keys(a.req || {}).filter(k => a.req[k] > 0).sort((x, y) => (a.req[y] - a.req[x]) || x.localeCompare(y))
-    .map(k => ({ rid: k, name: (res.get(k) || { name: k }).name, units: a.req[k], color: colors[k] || (res.get(k) && res.get(k).color) || '#8A8264', S: S[a.id], F: F[a.id] }));
+    .map(k => ({ rid: k, name: (res.get(k) || { name: k }).name, units: a.req[k], color: colors[k] || (res.get(k) && res.get(k).color) || '#6B6B6B', S: S[a.id], F: F[a.id] }));
 }
 
 /** y-axis ticks of a pane h px high drawn with the series scale of seriesPath (6 px pad): the lowest value (0 unless a series goes below), the middle and the maximum. */
@@ -263,7 +263,7 @@ export function acwpPanel(project, startIso, eva, colors = {}, ddOver = null) {
   read.over = read.cv != null && read.cv < 0;
   const series = [{ name: 'AC', color: colors.ac || '#1A56C8', pts: ac, point }];
   if (ev) series.push({ name: 'EV', color: colors.ev || '#2F6B4F', pts: ev.pts, point: !!ev.point, dash: '6 3' });
-  if (pv) series.push({ name: 'PV', color: colors.pv || '#B3A88C', pts: pv.pts, dash: '2 3' });
+  if (pv) series.push({ name: 'PV', color: colors.pv || '#A3A3A3', pts: pv.pts, dash: '2 3' });
   return { series, read, budget: pv && pv.pts.length ? pv.pts[pv.pts.length - 1].v : null };
 }
 
@@ -335,6 +335,6 @@ export function cashFlowPanel(project, cpm, priced, startIso) {
   const money = fundingSchedule(f64, startIso, last);
   if (!money.length) return { note: 'no funding' };
   const funding = expense.map(({ t }) => ({ t, v: money.reduce((s, m) => s + (m.day <= t ? m.amount : 0), 0) }));
-  return { series: [{ name: 'Expense', color: '#D9482B', pts: expense }, { name: 'Funding', color: '#2F6B4F', pts: funding },
+  return { series: [{ name: 'Expense', color: '#C2410C', pts: expense }, { name: 'Funding', color: '#2F6B4F', pts: funding },
     { name: 'Balance', color: '#2F5BC4', pts: funding.map((q, i) => ({ t: q.t, v: q.v - expense[i].v })) }] };
 }

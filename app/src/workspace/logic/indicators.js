@@ -13,7 +13,7 @@ import { projectBac, moneyShort } from '../../util/projFmt.js';
 import { tr } from '../../i18n/index.js';
 
 const money = moneyShort; // B4: the one money look (util/projFmt.js)
-const COLOR_NAMES = { '#D9482B': 'red', '#E0A02D': 'amber', '#2F6B4F': 'green', '#3E7CB1': 'blue', '#D9A400': 'yellow' };
+const COLOR_NAMES = { '#C2410C': 'red', '#E0A02D': 'amber', '#2F6B4F': 'green', '#3E7CB1': 'blue', '#D9A400': 'yellow' };
 const colorName = (c) => COLOR_NAMES[String(c).toUpperCase()] || c;
 
 /** The share of an activity's budget earned: physical % when the file carries one, else from its status (complete 100 %, active 1 - remaining / duration). */
