@@ -46,12 +46,9 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 /* Inputs */
 input[type="text"], input[type="search"], input[type="number"], input[type="date"], select, textarea { border-radius: var(--radius-m); transition: box-shadow var(--dur-fast) ease, background-color var(--dur-fast) ease; }
 
-/* Menu bar: one row with the title. The Menus button takes over below 1280 px. */
 .menubar { display: flex; align-items: center; gap: 0; min-width: 0; margin-left: 4px; }
 .mb-btn { height: 26px; padding: 0 8px; border: 0; border-radius: var(--radius-m); background: transparent; color: var(--text-2); font: 450 12.5px/16px var(--font-sans); cursor: default; white-space: nowrap; transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease; }
 .mb-btn:hover, .mb-btn.open { background: rgba(0,0,0,.055); color: var(--text); }
-@media (min-width: 1280px) { .rb-menus-btn, .rb-menus-hide, .rb-menus-show { display: none !important; } }
-@media (max-width: 1279px) { .menubar { display: none; } }
 .switcher-box .pill.on { background: transparent; font-weight: 600; }
 
 /* Tab row: flat text tabs with the sliding ink, KPIs as quiet label and value pairs */
@@ -60,7 +57,6 @@ input[type="text"], input[type="search"], input[type="number"], input[type="date
 .hdr-groups .gtab { height: var(--h-tab); padding: 0 10px; border-radius: 0; font: 450 12.5px/16px var(--font-sans); color: var(--muted); transition: color var(--dur-fast) ease; }
 .hdr-groups .gtab:hover { color: var(--text); }
 .hdr-groups .gtab[aria-selected="true"] { background: transparent; color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
-.kpis.kpis-chips { gap: 14px; margin: 0 8px; }
 .kpis-chips .kc { flex-direction: row; align-items: baseline; gap: 4px; }
 .kpis-chips .kc:hover { background: transparent; }
 .kpis-chips .kc .k { font: 400 11px/16px var(--font-sans); text-transform: none; letter-spacing: 0; color: var(--muted); }
@@ -69,11 +65,88 @@ input[type="text"], input[type="search"], input[type="number"], input[type="date
 .gtop[data-nav="groups"] .hdr-meta button.tchip:hover, .gtop[data-nav="groups"] .hdr-meta .kpi-date:hover { background: rgba(0,0,0,.055); border-color: transparent; color: var(--text); }
 @media (max-width: 1799px) { .gtop[data-nav="groups"] .hdr-meta .stamp, .gtop[data-nav="groups"] .hdr-meta .st.tchip { display: none; } }
 
-/* Ribbon: one row on the page colour, groups split by hairlines, one icon colour */
-.ribbon { min-height: 0; flex-wrap: nowrap; overflow: hidden; gap: 0; padding: 3px 6px; background: var(--panel); }
+/* Quick access column left of the ribbon: pinned commands, three to a column */
+.rb-row { display: flex; align-items: stretch; min-width: 0; border-bottom: 1px solid var(--line); background: var(--panel); }
+.rb-main { flex: 1 1 0; min-width: 0; }
+.rb-row .hdr-quick { display: grid; grid-template-rows: repeat(3, 26px); grid-auto-flow: column; grid-auto-columns: 28px; align-content: start; gap: 0 2px; margin: 0; padding: 3px 6px; border: 0; border-right: 1px solid var(--line); background: transparent; }
+.rb-row .hdr-quick .qa-lbl { display: none; }
+.rb-row .hdr-quick button { width: 26px; height: 26px; padding: 0; color: var(--text-2); border-radius: var(--radius-m); }
+.rb-row .hdr-quick button:hover { background: rgba(0,0,0,.055); }
+
+/* Ribbon: groups split by hairlines, the first command big, the others small with labels in three rows, the group name below. All toolbars = .icons. */
+.ribbon { min-height: 0; flex-wrap: wrap; overflow: hidden; align-items: stretch; gap: 0; padding: 3px 6px; background: var(--panel); border-bottom: 0; }
 .ribbon .tbx, .ribbon .tbx[data-style] { border: 0; border-top: 0; border-radius: 0; background: transparent; padding: 0 4px; border-right: 1px solid var(--line); }
-.ribbon .tbx[data-style] .grip, .ribbon .grip { opacity: 0; transition: opacity var(--dur-fast) ease; }
-.ribbon .tbx:hover .grip { opacity: .6; }
+.ribbon.icons .tbx .grip { opacity: .6; }
+.ribbon:not(.icons) { height: 98px; }
+.ribbon:not(.icons) .tbx { display: grid; grid-template: 'items tbd' 78px 'cap cap' 14px / auto 12px; gap: 0; }
+.ribbon:not(.icons) .tb-col { grid-area: items; }
+.ribbon:not(.icons) .tbd:not(.all) { grid-area: tbd; height: 16px; margin: 0; opacity: 0; transition: opacity var(--dur-fast) ease; }
+.ribbon:not(.icons) .tbx:hover .tbd:not(.all), .ribbon:not(.icons) .tbd:focus-visible, .ribbon:not(.icons) .tbd.on { opacity: 1; }
+.ribbon:not(.icons) .grip, .ribbon:not(.icons) .tbx[data-style] .grip { grid-area: cap; writing-mode: horizontal-tb; transform: none; width: auto; height: 14px; opacity: 1; background: none; text-align: center; font: 400 10.5px/14px var(--font-sans); color: var(--muted); white-space: nowrap; overflow: hidden; }
+.ribbon:not(.icons) .rb-items, .ribbon:not(.icons) .rb-cl-subs .rb-items { display: grid; grid-template-rows: repeat(3, 26px); grid-auto-flow: column; grid-auto-columns: max-content; gap: 0 2px; align-items: stretch; align-content: start; }
+.ribbon:not(.icons) .rb-items > .cmd, .ribbon:not(.icons) .rb-cl-subs .cmd { flex-direction: row; justify-content: flex-start; gap: 6px; height: 26px; min-width: 0; max-width: 150px; padding: 0 6px; font: 450 12px/16px var(--font-sans); }
+.ribbon:not(.icons) .rb-items > .cmd svg { width: 16px; height: 16px; display: block; }
+.ribbon:not(.icons) .rb-items > .cmd span { max-width: 120px; }
+.ribbon:not(.icons) .rb-items > .cmd:first-child { grid-row: span 3; flex-direction: column; justify-content: center; gap: 4px; height: 78px; min-width: 52px; max-width: 76px; text-align: center; }
+.ribbon:not(.icons) .rb-items > .cmd:first-child svg { width: 24px; height: 24px; }
+.ribbon:not(.icons) .rb-items > .cmd:first-child span { white-space: normal; max-width: 68px; line-height: 14px; }
+.ribbon:not(.icons) .rb-undo { width: auto; height: 26px; }
+.ribbon:not(.icons) .rb-undo .cmd { flex-direction: row; gap: 6px; height: 26px; padding: 0 12px 0 6px; font: 450 12px/16px var(--font-sans); }
+.ribbon:not(.icons) .tbx.grp-cur { border-color: var(--line); }
+.ribbon:not(.icons) .rb-ctx { align-self: center; }
+.ribbon:not(.icons) .rb-overflow { align-self: center; }
+
+/* Assure: the workflow steps open the ribbon */
+.assure { display: flex; align-items: stretch; flex: none; background: var(--panel); }
+.as-grp { display: grid; grid-template-rows: 78px 14px; padding: 0 8px; border-right: 1px solid var(--line); }
+.as-cap { text-align: center; font: 400 10.5px/14px var(--font-sans); color: var(--muted); white-space: nowrap; }
+.as-steps { display: flex; align-items: flex-start; padding-top: 4px; }
+.as-step { position: relative; width: 74px; padding: 3px 2px; display: flex; flex-direction: column; align-items: center; gap: 5px; border: 0; border-radius: var(--radius-m); background: transparent; color: var(--muted); font: 450 11.5px/13px var(--font-sans); cursor: default; }
+.as-step i { position: relative; z-index: 1; width: 26px; height: 26px; border-radius: 13px; display: grid; place-items: center; font-style: normal; font-weight: 600; background: var(--surface); box-shadow: 0 0 0 1px var(--line-2); transition: background-color var(--dur-base) ease, color var(--dur-base) ease, box-shadow var(--dur-base) ease; }
+.as-step::before { content: ''; position: absolute; top: 15px; left: calc(-50% + 13px); width: calc(100% - 26px); height: 2px; background: var(--line-2); }
+.as-step:first-child::before { display: none; }
+.as-step:hover { color: var(--text); }
+.as-step.done i { background: var(--accent-soft); color: var(--accent-ink); box-shadow: 0 0 0 1px var(--accent); }
+.as-step.done::before, .as-step.on::before { background: var(--accent); }
+.as-step.on { color: var(--text); font-weight: 600; }
+.as-step.on i { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.as-vs { display: grid; grid-template-rows: repeat(3, 26px); grid-auto-flow: column; grid-auto-columns: max-content; gap: 0 2px; align-content: start; }
+.as-v { height: 26px; padding: 0 8px; border: 0; border-radius: var(--radius-m); background: transparent; color: var(--text-2); font: 450 12px/16px var(--font-sans); text-align: left; cursor: default; }
+.as-v:hover { background: rgba(0,0,0,.055); }
+.as-v.on { background: var(--accent-soft); color: var(--accent-ink); }
+
+/* File: the page behind the first tab */
+.gt-tabs .rb-file { height: var(--h-tab); padding: 0 10px; border: 0; border-radius: 0; background: transparent; color: var(--accent-ink); font: 600 12.5px/16px var(--font-sans); cursor: default; }
+.gt-tabs .rb-file:hover { background: rgba(0,0,0,.055); }
+.hdr-groups .gtab.fuse-tab { color: var(--muted); }
+.fb { position: fixed; inset: 0; z-index: 90; display: grid; grid-template-columns: 220px 1fr; background: var(--surface); color: var(--text); outline: 0; animation: fb-in var(--dur-base) var(--ease); }
+@keyframes fb-in { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
+.fb-nav { display: flex; flex-direction: column; gap: 1px; padding: 12px 8px; background: var(--panel); border-right: 1px solid var(--line); overflow: auto; }
+.fb-back, .fb-n { height: 30px; padding: 0 10px; display: flex; align-items: center; gap: 6px; flex: none; border: 0; border-radius: var(--radius-m); background: transparent; color: var(--text-2); font: 450 13px/18px var(--font-sans); text-align: left; cursor: default; }
+.fb-back { margin-bottom: 8px; color: var(--muted); }
+.fb-back:hover, .fb-n:hover { background: rgba(0,0,0,.055); }
+.fb-n.on { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.fb-main { padding: 24px 32px; overflow: auto; min-width: 0; }
+.fb-main h2 { margin: 0 0 12px; font: 600 20px/28px var(--font-sans); }
+.fb-list { columns: 2 320px; column-gap: 32px; }
+.fb-hd { padding: 10px 8px 4px; font: 600 11.5px/16px var(--font-sans); color: var(--muted); break-after: avoid; }
+.fb-sep { height: 1px; margin: 4px 8px; background: var(--line); }
+.fb-it { width: 100%; height: 30px; padding: 0 8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 0; border-radius: var(--radius-m); background: transparent; color: var(--text); font: 400 13px/18px var(--font-sans); text-align: left; cursor: default; break-inside: avoid; }
+.fb-it span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fb-it:hover:not(:disabled) { background: rgba(0,0,0,.055); }
+.fb-it:disabled { opacity: .45; }
+.fb-it kbd { flex: none; font: 400 11px/16px var(--font-sans); color: var(--muted); }
+
+/* Status bar: segmented cells as Primavera P6, the schedule readouts among them */
+.ws-status { gap: 0; padding: 0; }
+.ws-status .it { height: 100%; padding: 0 10px; border-right: 1px solid var(--line); }
+.ws-status > .sp + .it, .ws-status .xtra .it { border-right: 0; }
+.ws-status .kpis.kpis-chips { flex: none; justify-content: flex-start; gap: 0; margin: 0; height: 100%; font: inherit; }
+.ws-status .kpis-chips .kc { height: 100%; padding: 0 10px; align-items: center; border-right: 1px solid var(--line); border-radius: 0; color: inherit; }
+.ws-status .kpis-chips .kc:hover { background: rgba(0,0,0,.055); }
+.ws-status .kpis-chips .kc .k { font: 400 11px/16px var(--font-sans); }
+.ws-status .kpis-chips .kc .v { font: 600 11.5px/16px var(--font-sans); }
+.ws-status-off .kpis.kpis-chips { flex: none; justify-content: flex-start; }
 .ribbon .rb-cmd svg { color: var(--text-2); }
 .ribbon .cmd { border-radius: var(--radius-m); transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease; }
 .ribbon .cmd:hover:not(:disabled) { background: rgba(0,0,0,.055); }

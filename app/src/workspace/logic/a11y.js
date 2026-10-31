@@ -48,7 +48,7 @@ export function themeCss(theme) {
 
 // the page tokens of src/styles.css :root (the test compares them with the stylesheet, so they cannot drift)
 // A-01: the shipped default meets AA 4.5:1 on every text pair (muted, dim, accent text and the button fill were darkened); ORIGINAL_TOKENS is the earlier palette, one click away (aa = false)
-export const TOKENS = Object.freeze({ panel: '#F8F8F8', card: '#F5F5F5', text: '#171717', muted: '#636363', dim: '#6B6B6B', accent: '#0A7473', onAccent: '#FFFFFF', accentInk: '#0A7473', ink: '#171717', onInk: '#FAFAFA', card2: '#EDEDED', line: '#EBEBEB' });
+export const TOKENS = Object.freeze({ panel: '#F8F8F8', card: '#F5F5F5', text: '#171717', muted: '#636363', dim: '#6B6B6B', accent: '#0A7473', onAccent: '#FFFFFF', accentInk: '#0A7473', ink: '#171717', onInk: '#FFFFFF', card2: '#EDEDED', line: '#EBEBEB' });
 export const ORIGINAL_TOKENS = Object.freeze({ ...TOKENS, muted: '#8A8264', dim: '#B3A88C', accent: '#0EA5A4', accentInk: '#0B7F7E' });
 /** the token overrides that give back the original palette (what the contrast table shows for it) */
 export const ORIGINAL_OVER = Object.freeze(Object.fromEntries(Object.keys(TOKENS).filter(k => TOKENS[k] !== ORIGINAL_TOKENS[k]).map(k => [k, ORIGINAL_TOKENS[k]])));

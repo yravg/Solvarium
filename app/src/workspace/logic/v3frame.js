@@ -1,4 +1,4 @@
-// One-shot layout so an existing browser opens the four-panel frame (icon toolbars, navigator, activity details, properties + agent).
+// One-shot layout so an existing browser opens the four-panel frame (labelled ribbon, navigator, activity details, properties + agent).
 // A later close or ribbon choice sticks, because the flag is written once.
 const FRAME = 'airl.ws.frame';
 const RIBBON = 'schedmate.ribbon';
@@ -12,9 +12,9 @@ function read(storage, key) {
 }
 
 export function migrateV3Frame(storage) {
-  if (!storage || storage.getItem(FRAME) === '4') return false;
+  if (!storage || storage.getItem(FRAME) === '5') return false;
   const ribbon = read(storage, RIBBON);
-  storage.setItem(RIBBON, JSON.stringify({ ...ribbon, icons: true, collapsed: false }));
+  storage.setItem(RIBBON, JSON.stringify({ ...ribbon, icons: false, collapsed: false }));
   const cur = read(storage, PANELS);
   const insp = cur.insp && typeof cur.insp === 'object' ? cur.insp : {};
   const panes = Array.isArray(insp.panes) ? insp.panes.filter(x => typeof x === 'string') : [];
@@ -25,6 +25,6 @@ export function migrateV3Frame(storage) {
     insp: { ...insp, open: true, folded: false, fold: [], panes: panes.includes('agent') ? (panes.length ? panes : ['props', 'agent']) : [...(panes.length ? panes : ['props']), 'agent'] },
     bottom: { ...bottom, open: true, ...(bottom.tab ? {} : { tab: 'pred' }) },
   }));
-  storage.setItem(FRAME, '4');
+  storage.setItem(FRAME, '5');
   return true;
 }

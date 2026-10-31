@@ -49,7 +49,7 @@ const proj = E.buildConstruction(), cpm = E.solveCPM(proj), crit = cpm.critical;
   const fr = mem();
   ok(migrateV3Frame(fr) === true, 'v3 frame opens once');
   const ribbon = JSON.parse(fr.s['schedmate.ribbon']);
-  ok(ribbon.icons === true && ribbon.collapsed === false, 'v3 frame uses icon toolbars');
+  ok(ribbon.icons === false && ribbon.collapsed === false, 'the frame opens the labelled ribbon');
   const lay = JSON.parse(fr.s['airl.ws.panels.v1:local']);
   ok(lay.nav.open && lay.insp.open && lay.insp.panes.includes('props') && lay.insp.panes.includes('agent') && lay.bottom.open && lay.bottom.tab === 'pred', 'v3 frame opens navigator, activity details and the right dock');
   ok(migrateV3Frame(fr) === false, 'a later load keeps the saved frame');
@@ -289,12 +289,12 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   const mt = HN.mappingTable();
   ok(mt.rows.length === 16 && mt.missing.length === 0, 'every one of the 16 tabs and Lab entries has a place (nothing missing)');
   ok(new Set(HN.GROUPS.flatMap(g => g.tabs)).size === HN.GROUPS.flatMap(g => g.tabs).length && HN.GROUPS.flatMap(g => g.tabs).length === 16, 'and each is in exactly one group (16: Projects sits first in Plan)');
-  eq(HN.GROUPS.map(g => g.id), ['plan', 'schedule', 'resources', 'analyse', 'risk', 'assist', 'report', 'planlab', 'fuse'], 'nine groups (Option A ribbon, PlanLab, then the Fuse tab)');
+  eq(HN.GROUPS.map(g => g.id), ['plan', 'schedule', 'resources', 'analyse', 'risk', 'assist', 'report', 'planlab', 'fuse', 'addins'], 'ten groups (Option A ribbon, PlanLab, the Assure tab, the Add-ins tab)');
   eq(['dash', 'gantt', 'timecost', 'risk', 'forensics', 'reports', 'sim', 'agent', 'projects'].map(HN.groupOf), ['plan', 'schedule', 'resources', 'risk', 'analyse', 'report', 'schedule', 'assist', 'plan'], 'group of each tab');
   eq(HN.breadcrumb('gantt'), [{ kind: 'home' }, { kind: 'group', id: 'schedule' }, { kind: 'tab', key: 'gantt' }], 'breadcrumb Schedule > Gantt');
   eq(HN.breadcrumb('projects'), [{ kind: 'home' }], 'Projects is the home');
   ok(HN.mappingTable([...all, 'zzz']).missing[0] === 'zzz', 'a tab with no group would be reported');
-  ok(HN.visibleGroups(1100).shown.length === 4 && HN.visibleGroups(1100).more.length === 5 && HN.visibleGroups(1340).more.length === 0 && HN.visibleGroups(1280).more.length === 0 && HN.visibleGroups(1279).more.length > 0 && HN.visibleGroups(1500).shown.length === 9, 'narrow window: 1100 px shows four groups and folds five into More; every width from 1280 px shows all nine');
+  ok(HN.visibleGroups(1100).shown.length === 4 && HN.visibleGroups(1100).more.length === 6 && HN.visibleGroups(1340).more.length === 0 && HN.visibleGroups(1280).more.length === 0 && HN.visibleGroups(1279).more.length > 0 && HN.visibleGroups(1500).shown.length === 10, 'narrow window: 1100 px shows four groups and folds six into More; every width from 1280 px shows all ten');
   ok(HN.visibleGroups(400).shown.length === 2, 'never fewer than two groups');
   // App.jsx builds its tabs from the same lists
   const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
@@ -393,7 +393,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   eq([HN.GO_KEYS.dash, HN.GO_KEYS.gantt, HN.GO_KEYS.data, HN.GO_KEYS.agent, HN.GO_KEYS.models], ['D', 'G', 'T', 'A', 'M'], 'the board keys: G D Dashboard, G G Gantt, G T Data, G A Agent, G M Models');
   ok(new Set(Object.values(HN.GO_KEYS)).size === Object.keys(HN.GO_KEYS).length, 'go-to keys are unique');
   eq([HN.goTab('d'), HN.goTab('G'), HN.goTab('z')], ['dash', 'gantt', null], 'the letter after G finds the screen (any case)');
-  eq(HN.groupByNumber(1), 'plan', 'Alt+Shift+1 = the first group'); eq(HN.groupByNumber(7), 'report', 'the seventh'); eq(HN.groupByNumber(8), 'planlab', 'the eighth'); eq(HN.groupByNumber(9), 'fuse', 'the ninth is Fuse'); eq(HN.groupByNumber(10), null, 'no tenth');
+  eq(HN.groupByNumber(1), 'plan', 'Alt+Shift+1 = the first group'); eq(HN.groupByNumber(7), 'report', 'the seventh'); eq(HN.groupByNumber(8), 'planlab', 'the eighth'); eq(HN.groupByNumber(9), 'fuse', 'the ninth is Fuse'); eq(HN.groupByNumber(11), null, 'no eleventh');
   eq(layoutPatch('today').ribbon.collapsed, false, 'Today leaves the ribbon open');
   eq(layoutPatch('planner').nav.open && layoutPatch('planner').bottom.open && layoutPatch('planner').insp.panes.join(), true && 'props,agent', 'Planner opens the navigator, activity details, Properties and Agent');
   eq(layoutPatch('reviewer').insp.panes, ['props', 'why', 'notes'], 'Reviewer opens Properties, Why and Notes');
@@ -569,7 +569,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   eq(flow.rows.filter(r => r.on).map(r => r.label), ['Metrics'], 'the strip marks the open screen');
   ok(flow.rows[9].tip === 'Fields · Data' && flow.rows[1].tip.startsWith('S2 // Diagnostics · '), 'the tooltip names the SchedMate screen');
   ok(flow.rows.every(r => r.act.do === 'tab' || AREAS[r.act.tab].subs.some(x => x.key === r.act.sub)), 'every flow row opens a real screen');
-  eq(barOrder(['risk', 'nope', 'risk']), ['risk', 'plan', 'schedule', 'resources', 'analyse', 'assist', 'report', 'planlab', 'edit'], 'toolbar order: unknown dropped, the rest follow, Edit last');
+  eq(barOrder(['risk', 'nope', 'risk']), ['risk', 'plan', 'schedule', 'resources', 'analyse', 'assist', 'report', 'planlab', 'addins', 'edit'], 'toolbar order: unknown dropped, the rest follow, Edit last');
   eq(moveBar(['plan', 'schedule'], 'analyse', 'plan', false)[0], 'analyse', 'dragging a toolbar drops it before the target');
   eq(moveBar(barOrder([]), 'edit', 'edit', true), barOrder([]), 'dragging a toolbar onto itself changes nothing');
   const { dropEdge } = await import('../src/workspace/logic/ribbon.js');

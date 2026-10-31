@@ -37,17 +37,17 @@ const tok = (root, k) => new RegExp('--' + k + ': (#[0-9A-Fa-f]{6})').exec(root)
 // ---------------------------------------------------------------- A-01
 await t('A-01 the shipped default meets AA 4.5:1 on all text pairs', () => {
   const root = rootOf();
-  eq([tok(root, 'muted'), tok(root, 'dim'), tok(root, 'accent'), tok(root, 'accent-ink')].map(s => s.toUpperCase()), ['#6A634B', '#6C6655', '#0A7473', '#0A7473'], 'the stylesheet carries the AA tokens');
+  eq([tok(root, 'muted'), tok(root, 'dim'), tok(root, 'accent'), tok(root, 'accent-ink')].map(s => s.toUpperCase()), ['#636363', '#6B6B6B', '#0A7473', '#0A7473'], 'the stylesheet carries the AA tokens');
   const rows = AY.contrastRows({}), by = Object.fromEntries(rows.map(r => [r.id, r])), text = rows.filter(r => r.kind === 'text');
   ok(text.length >= 8, text.length + ' text pairs');
   ok(text.every(r => r.pass.light && r.pass.dark), 'every text pair passes in the light and in the dark theme');
-  near(by.muted.light, 5.28, 0.01, 'muted on card 5.28');
-  near(by.dim.light, 5.35, 0.01, 'dim on panel 5.35');
+  near(by.muted.light, 5.51, 0.01, 'muted on card 5.51');
+  near(by.dim.light, 5.02, 0.01, 'dim on panel 5.02');
 });
 await t('A-01 the original palette stays one click away and shows what failed', () => {
   const rows = AY.contrastRows({}), by = Object.fromEntries(rows.map(r => [r.id, r]));
-  eq(by.muted.orig, 3.39, 'original muted on card 3.39');
-  eq(by.dim.orig, 2.21, 'original dim on panel 2.21');
+  eq(by.muted.orig, 3.53, 'original muted on card 3.53');
+  eq(by.dim.orig, 2.22, 'original dim on panel 2.22');
   ok(rows.filter(r => r.kind === 'text' && !r.origPass).length >= 4, 'several text pairs fail in the original palette');
   const og = AY.contrastRows({ over: AY.ORIGINAL_OVER });
   ok(og.some(r => r.kind === 'text' && !r.pass.light), 'with the override the main columns show the original failures');
@@ -58,7 +58,7 @@ await t('A-01 status colours (ok / warning / error text) pass 4.5:1 on panel, ca
   const root = rootOf(), bad = [];
   for (const k of ['ok-ink', 'warn-ink', 'bad-ink']) for (const b of ['panel', 'card', 'card-2']) if (AY.ratio(tok(root, k), tok(root, b)) < 4.5) bad.push(k + ' on ' + b);
   eq(bad, [], 'no failing status pair');
-  ok(/\.gtop, \.pop[^{]*\{ --accent: #0EA5A4/.test(read('../src/styles.css')), 'the dark chrome keeps the bright brand teal');
+  ok(/\.gtop, \.pop[^{]*\{ --ink: var\(--surface\)/.test(read('../src/styles.css')), 'the chrome is the light B1 band');
 });
 await t('A-01 the colour themes: the sixteen of the IDE list, each AA on what it really applies', () => {
   eq(TH.NAMED.map(x => x.name), ['IDE Dark', 'IDE Light', 'IDE Night', 'Abyss', 'Kimbie Dark', 'Monokai', 'Monokai Dimmed', 'Quiet Light', 'Red', 'Solarized Dark', 'Solarized Light', 'Tomorrow Night Blue', 'Dark Modern', 'Light Modern', 'High Contrast Dark', 'High Contrast Light'], 'the list, in order');
@@ -103,14 +103,14 @@ await t('A-01 audit: the old AA switch column, the now / proposed counts, the cu
   // what today's switch gives on the original palette: muted and dim fixed, critical text (accent) and the button text on the accent fill are not
   eq(['muted', 'mutedPanel', 'dim'].map(k => by[k].swPass), [true, true, true], 'the old switch fixes muted and dim');
   eq(['critical', 'onAccent'].map(k => by[k].swPass), [false, false], 'the old switch does not fix critical text or the button text');
-  eq(['critical', 'onAccent'].map(k => by[k].sw), [2.83, 3.03], 'and the numbers are the board ones');
+  eq(['critical', 'onAccent'].map(k => by[k].sw), [2.85, 3.03], 'and the numbers are the board ones');
   const s = AY.textSummary();
   eq([s.m, s.nowLight, s.nowDark, s.proposed], [8, 3, 7, 8], 'now: light 3 of 8, dark 7 of 8; proposed: 8 of 8');
   // custom colour: a user colour under 3:1 on the panel names the fix, a default one is not a "custom colour"
   const pal = { baseline: '#C9B98A', critical: '#D9482B', normal: '#2F5347' }, src = { baseline: 'user', critical: 'default', normal: 'project' };
   const table = AY.contrastRows({ palette: pal }), ch = AY.colourChecks(table, pal, src);
   eq(ch.map(c => c.key), ['baseline'], 'only the user / project colour that fails 3:1 is listed (default colours are not)');
-  eq([ch[0].hex, ch[0].ratio, ch[0].need], ['#C9B98A', 1.82, 3], 'Baseline bar #C9B98A is 1.82:1 on the panel, needs 3:1');
+  eq([ch[0].hex, ch[0].ratio, ch[0].need], ['#C9B98A', 1.83, 3], 'Baseline bar #C9B98A is 1.83:1 on the panel, needs 3:1');
   ok(/^#[0-9A-F]{6}$/.test(ch[0].fix) && AY.ratio(ch[0].fix, AY.TOKENS.panel) >= 3 && ch[0].fixRatio >= 3, 'the nearest passing colour passes: ' + ch[0].fix + ' ' + ch[0].fixRatio);
   eq(AY.colourChecks(AY.contrastRows({}), {}, {}), [], 'nothing custom, nothing listed');
 });
