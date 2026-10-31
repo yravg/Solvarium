@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data table, yravg UI single file</title>
+<style>
+/* yravg-ui.css v1.0 — the single shared stylesheet for all yravg HTML pages.
+   Source of truth: /workspace/yravg-oss/design/yravg-ui.css · spec: design/DESIGN.md
+   Per page set only:  :root{--accent:#B4532A}  (Grab clay · AntiGrab #2F4A5C slate · Wallet #3F7D5A sage) */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+:root{
+  --accent:#B4532A; --danger:#8E3B24; --warn:#C98A2B; --ok:#3F7D5A;
+  --canvas:#FAF9F5; --surface:#FFFFFF; --line:#E6E2D8; --line-strong:#C9C3B5; --track:#EEE9DF;
+  --ink:#1F1F1F; --ink-dim:rgba(31,31,31,.62); --ink-faint:rgba(31,31,31,.45); --ink-off:rgba(31,31,31,.28);
+  --font:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --t11:11px; --t12:12px; --t13:13px; --t15:15px; --t18:18px; --t26:26px; --t44:44px;
+  --s1:8px; --s2:16px; --s3:24px; --s4:32px; --s5:40px; --s6:48px; --s9:72px; --s12:96px;
+  --r-card:10px; --r-input:8px; --r-chip:999px;
+  --nav-w:232px; --content:1120px; --prose:960px;
+  /* motion tokens (CSS approximations of springs; JS: panel {400,32}, ui {700,53}) */
+  --spring-panel:cubic-bezier(.22,1,.36,1); --spring-panel-ms:320ms;
+  --spring-ui:cubic-bezier(.25,1,.5,1); --spring-ui-ms:180ms;
+  --out-ms:140ms; --route-ms:260ms; --dwell:220ms; --enter-scale:.94; --enter-y:6px;
+}
+/* dark theme: set <html data-theme="dark">. Same token names, so every component follows. */
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --accent:#E07B4F; --danger:#E0745A; --warn:#E0A84A; --ok:#5FB083;
+  --canvas:#09090B; --surface:#121214; --line:#232327; --line-strong:#34343A; --track:#1C1C20;
+  --ink:#F4F4F5; --ink-dim:rgba(244,244,245,.64); --ink-faint:rgba(244,244,245,.45); --ink-off:rgba(244,244,245,.28);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--canvas);color:var(--ink);font:var(--t15)/1.6 var(--font)}
+a{color:var(--accent)}
+h1,h2,h3{line-height:1.2;letter-spacing:-.01em;overflow-wrap:anywhere}
+h1{font-size:var(--t44);line-height:52px;letter-spacing:-.02em;margin:var(--s9) 0 var(--s2)}
+h2{font-size:var(--t26);margin:var(--s9) 0 var(--s2)}
+h3{font-size:var(--t18);margin:0 0 var(--s1)}
+p{overflow-wrap:anywhere}
+code,pre,kbd{font-family:var(--mono);font-size:var(--t13)}
+pre{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--s2);overflow:auto}
+.num,.value,.amt,td.num{font-variant-numeric:tabular-nums}
+/* layout */
+.w{max-width:var(--prose);margin:auto;padding:0 var(--s3)}
+.app{display:flex;min-height:100vh}
+.app>nav.side{width:var(--nav-w);flex:none;border-right:1px solid var(--line);padding:20px}
+.app>main{flex:1;min-width:0;max-width:var(--content);padding:var(--s3) var(--s4)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--s2)}
+.row{display:grid;gap:var(--s2);margin-top:var(--s2)}
+.cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.cols-2-1{grid-template-columns:2fr 1fr}
+.top{display:flex;justify-content:space-between;align-items:center;gap:var(--s2)}
+/* nav */
+nav.bar{display:flex;justify-content:space-between;align-items:center;gap:var(--s2);min-height:64px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{font-size:var(--t18);font-weight:700}.brand span{color:var(--accent)}
+nav.bar a{color:var(--ink);text-decoration:none;margin-left:var(--s3);font-size:var(--t13)}
+nav.side a{display:block;padding:var(--s1) 10px;border-radius:var(--r-input);color:var(--ink-dim);text-decoration:none;margin-top:4px;font-size:var(--t13)}
+nav.side a.on{background:color-mix(in srgb,var(--accent) 9%,transparent);color:var(--accent);font-weight:600}
+/* text roles */
+.lead{color:var(--ink-dim);max-width:640px;font-size:var(--t18);line-height:1.5}
+.label{font-size:var(--t11);color:var(--ink-dim);text-transform:uppercase;letter-spacing:.04em}
+.sub,.muted{font-size:var(--t12);color:var(--ink-dim)}
+.value{font-size:var(--t26);font-weight:700;margin:6px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.up{color:var(--ok)}.bad{color:var(--danger)}
+/* surfaces */
+.card,.fig,details,.price{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card)}
+.card{padding:20px;min-width:0}.card p{margin:0;color:var(--ink-dim);font-size:var(--t13);line-height:20px}
+.fig{margin:var(--s5) 0;padding:var(--s2)}.fig img,.fig svg{width:100%;display:block}
+.slot{border:1px dashed var(--line-strong);border-radius:var(--r-input);padding:var(--s3);min-height:110px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--ink-faint);font-size:var(--t13);margin-top:10px}
+.slot.tall{min-height:200px}
+details{padding:14px 18px;margin:var(--s1) 0}summary{font-weight:600;cursor:pointer}
+.price{padding:28px;max-width:420px}.amt{font-size:var(--t44);font-weight:700;margin:6px 0;line-height:1.1}.price ul{padding-left:18px;color:var(--ink-dim);font-size:var(--t13)}
+ol.steps{padding-left:20px}ol.steps li{margin:var(--s1) 0}
+.meter{height:8px;border-radius:var(--r-chip);background:var(--track);margin:6px 0 12px}.meter i{display:block;height:100%;border-radius:var(--r-chip);background:var(--ok)}
+.meter i.warn{background:var(--warn)}.meter i.over{background:var(--danger)}
+.chip{display:inline-block;padding:2px 10px;border-radius:var(--r-chip);border:1px solid var(--line);font-size:var(--t12)}
+/* buttons */
+.btn{display:inline-block;padding:10px 18px;border-radius:var(--r-input);background:var(--accent);color:#fff;text-decoration:none;font-weight:600;font-size:var(--t13);border:1px solid transparent;cursor:pointer;margin:var(--s2) 12px 0 0;transition:transform var(--spring-ui-ms) var(--spring-ui)}
+.btn:active{transform:scale(.97)}.btn.sm{padding:8px 14px;margin:0}
+.btn.ghost{background:var(--surface);color:var(--ink);border-color:var(--line)}
+/* tables, PRD figures */
+table{border-collapse:collapse;width:100%;font-size:var(--t13);margin-top:14px}
+td,th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:var(--canvas);font-weight:600}
+figure{margin:var(--s3) 0;border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden;background:var(--surface);position:relative}
+figure img{width:100%;display:block}figcaption,.cap{padding:12px 16px;font-size:var(--t13);background:var(--surface);border-top:1px solid var(--line)}
+.marker{position:absolute;width:26px;height:26px;border-radius:50%;background:var(--danger);color:#fff;font-weight:700;text-align:center;line-height:26px;font-size:var(--t13)}
+.toc a{margin-right:var(--s2);font-size:var(--t13)}
+footer.foot{margin:var(--s12) 0 var(--s5);padding-top:20px;border-top:1px solid var(--line);color:var(--ink-faint);font-size:var(--t13);display:flex;justify-content:space-between;gap:var(--s2);flex-wrap:wrap}footer.foot a{color:inherit}
+/* motion: enter, nothing animates at rest */
+.enter{animation:yr-enter var(--spring-panel-ms) var(--spring-panel) both}
+@keyframes yr-enter{from{opacity:0;transform:translateY(var(--enter-y)) scale(var(--enter-scale))}to{opacity:1;transform:none}}
+@media (max-width:760px){h1{font-size:var(--t26);line-height:32px}.cols-4,.cols-3,.cols-2-1{grid-template-columns:1fr 1fr}.app>nav.side{display:none}nav.bar a{margin-left:var(--s2)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+</style>
+<style>
+/* Component patterns for the yravg UI gallery. Tokens live in design/yravg-ui.css. */
+
+.c-root { container-type: inline-size; color: var(--ink); }
+.c-root .btn { margin: 0; }
+.c-root .top { gap: 8px; }
+.c-inline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.c-split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.c-stack { display: grid; gap: 8px; }
+.c-meta { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+.c-lock { font-size: var(--t11); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-faint); }
+.c-empty { margin: 8px 0 0; color: var(--ink-dim); font-size: var(--t13); }
+.c-scroll { max-height: 360px; overflow: auto; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); }
+.c-scroll table { margin: 0; }
+.c-badge { font-variant-numeric: tabular-nums; }
+
+.c-root kbd,
+kbd.c-key {
+  font-family: var(--mono);
+  font-size: var(--t11);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 1px 6px;
+  background: var(--canvas);
+  color: var(--ink-dim);
+}
+.c-root kbd.on { border-color: var(--accent); color: var(--accent); }
+
+.c-input, .c-select, .c-root textarea {
+  font: var(--t13)/1.4 var(--font);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-input);
+  padding: 8px 10px;
+  width: 100%;
+  min-height: 34px;
+}
+.c-input[aria-invalid="true"] { border-color: var(--danger); }
+.c-field { display: grid; gap: 4px; margin: 0 0 12px; }
+.c-error { color: var(--danger); font-size: var(--t12); margin: 0; }
+.c-hint { margin: 0; }
+
+.c-sidenav { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: 12px; max-width: 280px; }
+.c-sidenav .label { margin: 12px 8px 4px; }
+.c-sidenav .label:first-child { margin-top: 4px; }
+.c-sidenav a, .c-sidenav button.c-navitem {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 8px 10px; border-radius: var(--r-input); border: 0;
+  background: transparent; color: var(--ink-dim); text-decoration: none;
+  font: var(--t13)/1.3 var(--font); text-align: left; cursor: pointer;
+}
+.c-sidenav a.on, .c-sidenav button.c-navitem.on {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  color: var(--accent); font-weight: 600;
+}
+.c-sidenav a.is-locked, .c-sidenav button.c-navitem.is-locked { color: var(--ink-faint); }
+
+.c-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-off); display: inline-block; flex: none; }
+.c-dot.open { background: var(--ok); }
+.c-dot.closed { background: var(--ink-off); }
+.c-dot.warn { background: var(--warn); }
+.c-status {
+  display: inline-flex; align-items: center; gap: 8px;
+  border: 1px solid var(--line); border-radius: var(--r-chip);
+  padding: 4px 10px; background: var(--surface); font-size: var(--t13);
+}
+
+.c-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.c-tab, .c-seg button, .c-chips button {
+  font: 600 var(--t13)/1 var(--font);
+  min-height: 34px; padding: 0 12px;
+  border-radius: var(--r-chip); border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink-dim); cursor: pointer;
+}
+.c-tab[aria-selected="true"], .c-seg button[aria-checked="true"], .c-chips button[aria-pressed="true"] {
+  border-color: var(--accent); color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+}
+.c-seg, .c-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.c-panel { margin-top: 16px; }
+.c-count { font-variant-numeric: tabular-nums; color: var(--ink-faint); font-weight: 400; margin-left: 6px; }
+
+.c-foot { border-top: 1px solid var(--line); padding-top: 20px; }
+.c-foot-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.c-foot a { display: block; color: var(--ink-dim); text-decoration: none; font-size: var(--t13); margin: 4px 0; }
+.c-foot .stamp { margin-top: 16px; }
+
+.c-rule .c-rank { list-style: none; margin: 12px 0 0; padding: 0; }
+.c-rank li { display: grid; grid-template-columns: 24px 1fr auto; gap: 8px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--line); font-size: var(--t13); }
+.c-rank .num { color: var(--ink-faint); }
+
+.c-kv { display: grid; grid-template-columns: 120px 1fr; gap: 6px 12px; margin: 8px 0 0; font-size: var(--t13); }
+.c-kv dt { color: var(--ink-dim); margin: 0; }
+.c-kv dd { margin: 0; }
+.c-spark { color: var(--ink); display: block; }
+.c-holders { margin: 8px 0 0; padding-left: 18px; font-size: var(--t13); color: var(--ink-dim); }
+
+.c-bar { height: 8px; width: 72px; border-radius: var(--r-chip); background: var(--track); display: inline-block; vertical-align: middle; }
+.c-bar i { display: block; height: 100%; border-radius: var(--r-chip); background: var(--accent); }
+.c-dense th { position: sticky; top: 0; z-index: 1; }
+.c-dense td.num, .c-dense th.num { text-align: right; }
+.c-row td { background: var(--surface); }
+.c-panel-row td { background: var(--canvas); }
+
+.c-tiles { display: grid; grid-template-columns: 1.4fr repeat(5, minmax(0, 1fr)); gap: 8px; }
+.c-tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: 12px; min-width: 0; }
+.c-tile .value { font-size: var(--t26); }
+.c-tile.hero .value { font-size: var(--t44); line-height: 1.1; }
+.c-delta { font-size: var(--t12); font-variant-numeric: tabular-nums; }
+
+.c-chart, .c-map, .c-flow { width: 100%; height: auto; display: block; }
+.c-legend { display: flex; flex-wrap: wrap; gap: 16px; list-style: none; padding: 0; margin: 8px 0 0; font-size: var(--t12); color: var(--ink-dim); }
+.c-swatch { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+.c-swatch.ok { background: var(--ok); }
+.c-swatch.bad { background: var(--danger); }
+.c-swatch.accent { background: var(--accent); }
+.c-swatch.warn { background: var(--warn); }
+
+.c-bullet { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 8px; }
+.c-bullet.ok { background: var(--ok); }
+.c-bullet.warn { background: var(--warn); }
+.c-bullet.bad { background: var(--danger); }
+.c-bullet.accent { background: var(--accent); }
+
+.c-compare { display: grid; grid-template-columns: 72px 1fr 48px; gap: 8px; align-items: center; font-size: var(--t13); margin: 6px 0; }
+.c-compare .track { height: 8px; background: var(--track); border-radius: var(--r-chip); }
+.c-compare .track i { display: block; height: 100%; background: var(--ink); border-radius: var(--r-chip); }
+.c-compare.current .track i { background: var(--accent); }
+.c-compare.current { font-weight: 600; }
+
+.c-plain { list-style: none; margin: 16px 0 0; padding: 0; }
+.c-plain li { padding: 8px 0; border-top: 1px solid var(--line); font-size: var(--t13); }
+.c-feed { list-style: none; margin: 0; padding: 0; }
+.c-feed li { display: grid; grid-template-columns: 148px 64px 1fr auto; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: var(--t13); }
+.c-feed time { color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+
+.c-start { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.c-start article { display: grid; grid-template-columns: 28px 1fr; gap: 8px; }
+.c-start .num { font-size: var(--t18); font-weight: 700; color: var(--accent); }
+
+.c-speech { display: grid; gap: 12px; }
+.c-speech .slot { margin-top: 0; }
+
+.c-banner {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  border: 1px solid var(--line); background: var(--surface); border-radius: var(--r-card); padding: 12px 16px;
+  font-size: var(--t13);
+}
+
+.c-stage { position: relative; min-height: 240px; }
+.c-stage-body { transition: filter var(--out-ms) linear; }
+.c-stage.is-blurred .c-stage-body { filter: blur(6px); }
+.c-overlay {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(31, 31, 31, .28); padding: 16px;
+}
+.c-overlay[hidden] { display: none; }
+.c-dialog, dialog.c-dialog {
+  border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface);
+  color: var(--ink); padding: 20px; width: min(420px, 100%);
+}
+dialog.c-dialog::backdrop { background: rgba(31, 31, 31, .28); }
+.c-notice { display: grid; gap: 8px; }
+
+.c-log { display: grid; gap: 8px; min-height: 120px; }
+.c-msg { border: 1px solid var(--line); border-radius: var(--r-card); padding: 8px 12px; max-width: 92%; font-size: var(--t13); background: var(--surface); }
+.c-msg.user { margin-left: auto; background: var(--canvas); }
+.c-confirm { margin-top: 8px; }
+.c-ask-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; margin-top: 12px; }
+.c-ask-form .c-field { margin: 0; }
+
+.c-island {
+  width: 280px; max-width: 100%;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+  transition: width var(--spring-panel-ms) var(--spring-panel), border-radius var(--spring-panel-ms) var(--spring-panel);
+}
+.c-island.is-wide { width: min(460px, 100%); border-radius: var(--r-card); }
+.c-island-bar { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 8px 4px 14px; }
+.c-island-body { height: 0; overflow: hidden; transition: height var(--spring-panel-ms) var(--spring-panel); }
+.c-island-body .c-pad { padding: 0 16px 16px; }
+.c-island-bar .btn { margin-left: auto; }
+
+.c-hover { border: 1px solid var(--line); border-radius: var(--r-card); padding: 16px; background: var(--surface); max-width: 420px; }
+.c-hover-panel { margin-top: 12px; }
+
+.c-glance {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px;
+  padding: 4px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: var(--t13);
+}
+
+.c-pills { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.c-pill {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid transparent;
+  background: var(--accent); color: var(--on-accent, #fff); font: 600 var(--t13)/1 var(--font); cursor: pointer;
+}
+.c-pill.sm { height: 28px; padding: 0 12px; }
+.c-pill.ghost { background: var(--surface); color: var(--ink); border-color: var(--line); }
+.c-pill:disabled { background: var(--track); color: var(--ink-faint); cursor: not-allowed; }
+.c-pill.ghost:disabled { background: var(--surface); }
+
+.c-toast {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); padding: 12px 16px;
+  font-size: var(--t13); margin-top: 12px;
+}
+.c-skel { display: grid; gap: 8px; }
+.c-skel span { display: block; height: 12px; border-radius: 999px; background: var(--track); }
+.c-skel span.short { width: 46%; }
+.c-skel span.mid { width: 72%; }
+
+.c-tip-wrap { position: relative; display: inline-block; }
+.c-tip {
+  position: absolute; left: 0; top: calc(100% + 8px); z-index: 2;
+  width: max-content; max-width: 280px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-input);
+  padding: 8px 10px; font-size: var(--t12); color: var(--ink); 
+}
+
+.c-cmd {
+  border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); overflow: hidden;
+}
+.c-cmd input { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+.c-cmd ul { list-style: none; margin: 0; padding: 8px; max-height: 240px; overflow: auto; }
+.c-cmd li { padding: 8px 10px; border-radius: var(--r-input); font-size: var(--t13); cursor: pointer; }
+.c-cmd li[aria-selected="true"] { background: color-mix(in srgb, var(--accent) 9%, transparent); color: var(--accent); }
+
+.c-switch { display: inline-flex; align-items: center; gap: 8px; font-size: var(--t13); }
+.c-switch input { width: 16px; height: 16px; accent-color: var(--accent); }
+
+.sr {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+@container (max-width: 560px) {
+  .c-split, .c-tiles, .c-foot-cols, .c-start, .c-feed li, .c-ask-form { grid-template-columns: 1fr; }
+  .c-tile.hero .value { font-size: var(--t26); }
+  .c-kv { grid-template-columns: 1fr; }
+}
+
+/* Motion. One entrance (.c-in, staggered by --i from components.js), hover and press on
+   controls, and an animation for each state change. Reduced motion, from the media query
+   or html[data-reduce="1"] (the gallery button), drops travel and loops: changes are instant. */
+@keyframes c-rise { from { opacity: 0; transform: translateY(var(--enter-y)); } }
+@keyframes c-fade { from { opacity: 0; } }
+@keyframes c-pop { from { opacity: 0; transform: translateY(var(--enter-y)) scale(var(--enter-scale)); } }
+@keyframes c-from-right { from { opacity: 0; transform: translateX(12px); } }
+@keyframes c-toast-in { from { opacity: 0; transform: translateY(12px) scale(.96); } }
+@keyframes c-tip-in { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes c-fill { from { width: 0; } }
+@keyframes c-draw { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+@keyframes c-band { from { opacity: 0; transform: scaleX(0); } }
+@keyframes c-tile { from { opacity: 0; transform: scale(.85); } }
+@keyframes c-pulse { from { opacity: .5; transform: scale(1); } 70%, to { opacity: 0; transform: scale(2.6); } }
+@keyframes c-tick { 50% { opacity: .25; } }
+@keyframes c-shimmer { to { transform: translateX(100%); } }
+@keyframes c-drain { to { transform: scaleX(0); } }
+@keyframes c-nudge { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+@keyframes c-ring { from { outline-offset: 6px; outline-color: transparent; } }
+
+.c-root {
+  --c-shine: color-mix(in srgb, var(--surface) 75%, transparent);
+  --c-tint: color-mix(in srgb, var(--accent) 6%, var(--surface));
+}
+:root[data-theme="dark"] .c-root { --c-shine: color-mix(in srgb, var(--ink) 7%, transparent); }
+
+.c-root :is(button, a, summary, kbd, td, .c-input, .c-select, textarea, .c-dot, .c-hover, [role="option"]) {
+  transition-property: transform, background-color, border-color, color, box-shadow, opacity;
+  transition-duration: var(--spring-ui-ms);
+  transition-timing-function: var(--spring-ui);
+}
+
+/* hover tint and focus: colour only, so they stay under reduced motion */
+.c-root :is(.btn, .c-pill):not(.ghost):not(:disabled):hover { background-color: color-mix(in srgb, var(--accent) 86%, var(--ink)); }
+.c-root :is(.btn.ghost, .c-pill.ghost, .c-tab, .c-seg button):not(:disabled):not([aria-selected="true"], [aria-checked="true"], [aria-pressed="true"]):hover {
+  background-color: var(--c-tint); border-color: var(--line-strong); color: var(--ink);
+}
+.c-root .c-navitem:not(.on):not(.is-locked):hover { background: color-mix(in srgb, var(--ink) 5%, transparent); color: var(--ink); }
+.c-root .c-cmd li:not([aria-selected="true"]):hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.c-root .c-hover:hover { border-color: var(--line-strong); }
+.c-root kbd.on { background: color-mix(in srgb, var(--accent) 9%, var(--canvas)); }
+.c-root .c-foot a {
+  width: fit-content; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: color var(--spring-ui-ms) var(--spring-ui), background-size var(--spring-panel-ms) var(--spring-panel);
+}
+.c-root .c-foot a:hover { color: var(--ink); background-size: 100% 1px; }
+.c-root :is(.c-input, .c-select, textarea):not(:disabled):hover { border-color: var(--ink-faint); }
+.c-root :is(.c-input, .c-select, textarea):focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.c-root .c-input[aria-invalid="true"]:focus { border-color: var(--danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent); }
+.c-root :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; animation: c-ring var(--spring-ui-ms) var(--spring-ui); }
+/* inputs show the eased box-shadow ring; the transparent outline still shows in forced colours */
+.c-root :is(.c-input, .c-select, textarea):focus-visible { outline-color: transparent; outline-offset: 0; animation: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="1"]) .c-root :is(.btn, .c-tab, .c-seg button, .c-pill):not(:disabled):hover { transform: translateY(-1px); }
+  html:not([data-reduce="1"]) .c-root :is(.btn, .c-tab, .c-seg button, .c-pill, .c-navitem):not(:disabled):active { transform: scale(.98); }
+}
+
+/* sliding selection ink for tabs, chips, segmented controls and the side nav (created by components.js) */
+.c-root .has-ink { position: relative; }
+.c-root .has-ink > :not(.c-ink) { position: relative; }
+.c-root .has-ink > :is(.c-tab, button) { background-color: transparent; }
+.c-root .has-ink > :is([aria-selected="true"], [aria-checked="true"], [aria-pressed="true"], .c-navitem.on) { background: transparent; border-color: transparent; }
+.c-ink {
+  position: absolute; left: 0; top: 0; pointer-events: none;
+  border: 1px solid var(--accent); border-radius: var(--r-chip);
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  transition-property: left, top, width, height;
+  transition-duration: var(--spring-panel-ms);
+  transition-timing-function: var(--spring-panel);
+  animation: c-fade var(--spring-panel-ms) var(--spring-ui) 200ms backwards;
+}
+.c-ink.is-instant { transition: none; }
+.c-sidenav > .c-ink { border: 0; border-radius: var(--r-input); background: color-mix(in srgb, var(--accent) 9%, transparent); }
+
+/* parts that animate each time they are shown (display none to shown restarts a CSS animation) */
+.c-root :is([role="tabpanel"], [data-series], [data-open-page], [data-gated], [data-dismissed], [data-request-note]),
+.c-root .c-msg { animation: c-rise var(--spring-panel-ms) var(--spring-panel) backwards; }
+.c-root details[open] > :not(summary) { animation: c-rise var(--spring-panel-ms) var(--spring-panel); }
+.c-root .c-msg.user { animation-name: c-from-right; }
+.c-root :is(dialog.c-dialog[open], .c-overlay .c-dialog, .c-cmd) { animation: c-pop var(--spring-panel-ms) var(--spring-panel); }
+.c-root .c-cmd { transform-origin: top left; }
+.c-root dialog.c-dialog[open]::backdrop, .c-root .c-overlay { animation: c-fade var(--spring-panel-ms) var(--spring-ui); }
+.c-root .c-tip { animation: c-tip-in var(--spring-ui-ms) var(--spring-ui); }
+.c-root .c-toast { position: relative; overflow: hidden; animation: c-toast-in var(--spring-panel-ms) var(--spring-panel); }
+.c-root .c-toast::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+  background: var(--accent); transform-origin: left; animation: c-drain 5s linear forwards;
+}
+
+/* data: fills grow, lines draw, tiles and bands land in order */
+.c-root :is(.meter i, .c-bar i, .c-compare .track i) { animation: c-fill 900ms var(--spring-panel) backwards; animation-delay: calc(var(--i, 0) * 40ms + 150ms); }
+.c-root svg polyline { animation: c-draw 900ms var(--spring-panel) 150ms backwards; }
+.c-root .c-chart polygon { animation: c-fade 600ms var(--spring-ui) 300ms backwards; }
+.c-root .c-chart :is(circle, .c-endtag) { animation: c-fade var(--spring-ui-ms) var(--spring-ui) 900ms backwards; }
+.c-root .c-map > g { transform-box: fill-box; transform-origin: center; animation: c-tile 480ms var(--spring-panel) backwards; animation-delay: calc(var(--n, 0) * 30ms + 100ms); }
+.c-root .c-flow > path { transform-box: fill-box; transform-origin: left; animation: c-band 700ms var(--spring-panel) backwards; animation-delay: calc(var(--n, 0) * 70ms + 150ms); }
+
+/* live: polite loops only on parts that are live */
+.c-root .c-dot { position: relative; }
+.c-root :is(.c-dot.open, .c-dot.warn)::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: inherit; animation: c-pulse 2.4s cubic-bezier(.2, .6, .4, 1) infinite;
+}
+.c-root .is-ticking::before {
+  content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%;
+  background: var(--accent); vertical-align: middle; animation: c-tick 1s ease-in-out infinite;
+}
+.c-root .c-skel span { position: relative; overflow: hidden; }
+.c-root .c-skel span::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, var(--c-shine), transparent);
+  animation: c-shimmer 1.6s ease-in-out infinite;
+}
+.c-root .c-skel span:nth-child(2)::after { animation-delay: .12s; }
+.c-root .c-skel span:nth-child(3)::after { animation-delay: .24s; }
+
+/* last, so the stagger delay wins over the show animations above */
+/* class display rules (.c-inline, .c-toast, .c-banner, .c-feed li) would otherwise beat the hidden attribute */
+.c-root [hidden] { display: none !important; }
+
+.c-root .c-in { animation: c-rise var(--spring-panel-ms) var(--spring-panel) backwards; animation-delay: calc(var(--i, 0) * 40ms); }
+.c-root .is-denied { animation: c-nudge 240ms var(--spring-ui); }
+
+html[data-reduce="1"] .c-root *, html[data-reduce="1"] .c-root *::before, html[data-reduce="1"] .c-root *::after,
+html[data-reduce="1"] .c-root *::backdrop { animation: none !important; transition: none !important; }
+html[data-reduce="1"] .c-root .btn:active { transform: none; }
+html[data-reduce="1"] .c-root .c-toast::after { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .c-root .btn:active { transform: none; }
+  .c-root .c-toast::after { display: none; }
+}
+.c-bud { margin: 8px 0 0; width: 120px; }
+.c-bud svg { display: block; width: 100%; height: auto; }
+
+</style>
+</head>
+<body data-preview="1">
+<div class="c-root" data-yr="data-table"><p class="label">Example data</p>
+      <div class="c-scroll"><table class="c-dense">
+        <thead><tr>
+          <th>Document</th><th>Title</th><th>Owner</th>
+          <th class="num">Age</th><th class="num">Rev</th><th>Complete</th>
+          <th class="num">Change</th><th>Touches</th>
+        </tr></thead>
+        <tbody><tr>
+              <td class="num">DOC-1042</td>
+              <td>Access policy</td>
+              <td>A. Rahim</td>
+              <td class="num">6</td>
+              <td class="num">3</td>
+              <td><span class="c-bar" aria-hidden="true"><i style="width:72%"></i></span> <span class="num">72%</span></td>
+              <td class="num bad" style="background:color-mix(in srgb, var(--danger) 22%, var(--surface))">-2</td>
+              <td><svg class="c-spark" viewBox="0 0 72 24" width="72" height="24" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.5" points="1.0,22.0 12.7,17.0 24.3,17.0 36.0,7.0 47.7,12.0 59.3,2.0 71.0,7.0"/></svg></td>
+            </tr><tr>
+              <td class="num">DOC-1048</td>
+              <td>Vendor register</td>
+              <td>M. Chen</td>
+              <td class="num">2</td>
+              <td class="num">5</td>
+              <td><span class="c-bar" aria-hidden="true"><i style="width:100%"></i></span> <span class="num">100%</span></td>
+              <td class="num up" style="background:color-mix(in srgb, var(--ok) 30%, var(--surface))">+4</td>
+              <td><svg class="c-spark" viewBox="0 0 72 24" width="72" height="24" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.5" points="1.0,22.0 12.7,18.0 24.3,18.0 36.0,10.0 47.7,6.0 59.3,6.0 71.0,2.0"/></svg></td>
+            </tr><tr>
+              <td class="num">DOC-1055</td>
+              <td>Leave calendar</td>
+              <td>S. Okonkwo</td>
+              <td class="num">9</td>
+              <td class="num">2</td>
+              <td><span class="c-bar" aria-hidden="true"><i style="width:54%"></i></span> <span class="num">54%</span></td>
+              <td class="num bad" style="background:color-mix(in srgb, var(--danger) 34%, var(--surface))">-5</td>
+              <td><svg class="c-spark" viewBox="0 0 72 24" width="72" height="24" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.5" points="1.0,2.0 12.7,2.0 24.3,8.7 36.0,8.7 47.7,15.3 59.3,15.3 71.0,22.0"/></svg></td>
+            </tr><tr>
+              <td class="num">DOC-1061</td>
+              <td>Key roster</td>
+              <td>L. Berg</td>
+              <td class="num">1</td>
+              <td class="num">4</td>
+              <td><span class="c-bar" aria-hidden="true"><i style="width:96%"></i></span> <span class="num">96%</span></td>
+              <td class="num up" style="background:color-mix(in srgb, var(--ok) 18%, var(--surface))">+1</td>
+              <td><svg class="c-spark" viewBox="0 0 72 24" width="72" height="24" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.5" points="1.0,22.0 12.7,22.0 24.3,15.3 36.0,15.3 47.7,8.7 59.3,2.0 71.0,2.0"/></svg></td>
+            </tr><tr>
+              <td class="num">DOC-1074</td>
+              <td>Incident note</td>
+              <td>P. Navarro</td>
+              <td class="num">4</td>
+              <td class="num">1</td>
+              <td><span class="c-bar" aria-hidden="true"><i style="width:28%"></i></span> <span class="num">28%</span></td>
+              <td class="num " style="background:var(--canvas)">+0</td>
+              <td><svg class="c-spark" viewBox="0 0 72 24" width="72" height="24" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.5" points="1.0,22.0 12.7,12.0 24.3,12.0 36.0,2.0 47.7,12.0 59.3,12.0 71.0,2.0"/></svg></td>
+            </tr><tr>
+              <td class="num">DOC-1080</td>
+              <td>Backup drill</td>
+              <td>A. Rahim</td>
+              <td class="num">12</td>
+              <td class="num">6</td>
+              <td><span class="c-bar" aria-hidden="true"><i style="width:100%"></i></span> <span class="num">100%</span></td>
+              <td class="num up" style="background:color-mix(in srgb, var(--ok) 26%, var(--surface))">+3</td>
+              <td><svg class="c-spark" viewBox="0 0 72 24" width="72" height="24" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.5" points="1.0,22.0 12.7,22.0 24.3,22.0 36.0,12.0 47.7,12.0 59.3,12.0 71.0,2.0"/></svg></td>
+            </tr><tr>
+              <td class="num">DOC-1088</td>
+              <td>Expense sheet</td>
+              <td>M. Chen</td>
+              <td class="num">3</td>
+              <td class="num">2</td>
+              <td><span class="c-bar" aria-hidden="true"><i style="width:61%"></i></span> <span class="num">61%</span></td>
+              <td class="num bad" style="background:color-mix(in srgb, var(--danger) 18%, var(--surface))">-1</td>
+              <td><svg class="c-spark" viewBox="0 0 72 24" width="72" height="24" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.5" points="1.0,15.3 12.7,22.0 24.3,8.7 36.0,15.3 47.7,2.0 59.3,8.7 71.0,8.7"/></svg></td>
+            </tr><tr>
+              <td class="num">DOC-1093</td>
+              <td>Meeting notes</td>
+              <td>S. Okonkwo</td>
+              <td class="num">5</td>
+              <td class="num">2</td>
+              <td><span class="c-bar" aria-hidden="true"><i style="width:88%"></i></span> <span class="num">88%</span></td>
+              <td class="num up" style="background:color-mix(in srgb, var(--ok) 22%, var(--surface))">+2</td>
+              <td><svg class="c-spark" viewBox="0 0 72 24" width="72" height="24" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.5" points="1.0,22.0 12.7,12.0 24.3,22.0 36.0,12.0 47.7,12.0 59.3,2.0 71.0,12.0"/></svg></td>
+            </tr><tr>
+              <td class="num">DOC-1104</td>
+              <td>Vendor terms</td>
+              <td>Unassigned</td>
+              <td class="num">11</td>
+              <td class="num">1</td>
+              <td><span class="c-bar" aria-hidden="true"><i style="width:15%"></i></span> <span class="num">15%</span></td>
+              <td class="num bad" style="background:color-mix(in srgb, var(--danger) 36%, var(--surface))">-6</td>
+              <td><svg class="c-spark" viewBox="0 0 72 24" width="72" height="24" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.5" points="1.0,2.0 12.7,2.0 24.3,12.0 36.0,12.0 47.7,12.0 59.3,22.0 71.0,22.0"/></svg></td>
+            </tr><tr>
+              <td class="num">DOC-1110</td>
+              <td>Retention rule</td>
+              <td>L. Berg</td>
+              <td class="num">7</td>
+              <td class="num">3</td>
+              <td><span class="c-bar" aria-hidden="true"><i style="width:67%"></i></span> <span class="num">67%</span></td>
+              <td class="num bad" style="background:color-mix(in srgb, var(--danger) 26%, var(--surface))">-3</td>
+              <td><svg class="c-spark" viewBox="0 0 72 24" width="72" height="24" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.5" points="1.0,22.0 12.7,12.0 24.3,12.0 36.0,22.0 47.7,2.0 59.3,12.0 71.0,12.0"/></svg></td>
+            </tr><tr>
+              <td class="num">DOC-1116</td>
+              <td>Badge request</td>
+              <td>P. Navarro</td>
+              <td class="num">1</td>
+              <td class="num">1</td>
+              <td><span class="c-bar" aria-hidden="true"><i style="width:40%"></i></span> <span class="num">40%</span></td>
+              <td class="num " style="background:var(--canvas)">+0</td>
+              <td><svg class="c-spark" viewBox="0 0 72 24" width="72" height="24" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.5" points="1.0,22.0 12.7,22.0 24.3,12.0 36.0,12.0 47.7,12.0 59.3,2.0 71.0,12.0"/></svg></td>
+            </tr><tr>
+              <td class="num">DOC-1122</td>
+              <td>Archive index</td>
+              <td>A. Rahim</td>
+              <td class="num">20</td>
+              <td class="num">8</td>
+              <td><span class="c-bar" aria-hidden="true"><i style="width:100%"></i></span> <span class="num">100%</span></td>
+              <td class="num up" style="background:color-mix(in srgb, var(--ok) 34%, var(--surface))">+5</td>
+              <td><svg class="c-spark" viewBox="0 0 72 24" width="72" height="24" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.5" points="1.0,22.0 12.7,22.0 24.3,12.0 36.0,12.0 47.7,12.0 59.3,2.0 71.0,2.0"/></svg></td>
+            </tr></tbody>
+      </table></div>
+      <p class="sub">Change is tinted and written as a signed number. Age is days.</p>
+    </div>
+<script>
+/* Behaviors for gallery previews. Markup is already in the page. */
+(function () {
+  function reduce() {
+    return document.documentElement.dataset.reduce === "1"
+      || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  /* Shared motion helpers. Every one of them lands on the end state at once under reduced motion. */
+  function tok(name, fallback) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+  }
+  function ms(name) { return parseFloat(tok(name, "200ms")); }
+  const OUT = [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(4px) scale(.98)" }];
+
+  // One animation per element; a newer one cancels the older (and skips its done).
+  function run(el, frames, opts, done) {
+    if (el._run) el._run.cancel();
+    el._run = null;
+    if (reduce() || !el.animate) { done(); return; }
+    opts.fill = "forwards";
+    const anim = el._run = el.animate(frames, opts);
+    anim.onfinish = function () { el._run = null; done(); anim.cancel(); };
+  }
+
+  // Restart the shared entrance (.c-in) on these elements, one --i step apart.
+  function stagger(els) {
+    if (reduce()) return;
+    els.forEach(function (el) { el.classList.remove("c-in"); el.style.animationName = "none"; });
+    void document.body.offsetWidth;
+    els.forEach(function (el, i) {
+      el.style.setProperty("--i", Math.min(i, 14));
+      el.style.animationName = "";
+      el.classList.add("c-in");
+    });
+  }
+  document.addEventListener("animationend", function (event) {
+    const el = event.target;
+    if (event.animationName === "c-rise" && el.classList && el.classList.contains("c-in")) el.classList.remove("c-in");
+  });
+
+  // Layout wrappers are walked into, so their children rise one by one.
+  const GROUP = ".c-stack,.c-split,.c-inline,.c-tiles,.c-start,.c-tabs,.c-chips,.c-seg,.c-pills,.c-sidenav,.c-foot,.c-foot-cols,.c-scroll,table,tbody,.c-log,.c-legend,ul,ol";
+  function enter(root) {
+    const items = [];
+    (function walk(el) {
+      Array.from(el.children).forEach(function (child) {
+        if (child.matches(".c-ink, .enter, script") || !child.getClientRects().length) return;
+        const text = Array.from(child.childNodes).some(function (n) { return n.nodeType === 3 && n.nodeValue.trim(); });
+        if (child.matches(GROUP) && !text) walk(child);
+        else items.push(child);
+      });
+    })(root);
+    stagger(items);
+  }
+
+  function reveal(el) {
+    if (el._run) el._run.cancel();
+    el._run = null;
+    el._closing = false;
+    el.hidden = false;
+  }
+  // Leave faster than enter: fade and sink over --out-ms, then hide (or call end).
+  function conceal(el, done, end) {
+    if (el.hidden || el._closing) return;
+    el._closing = true;
+    run(el, OUT, { duration: ms("--out-ms"), easing: "ease-in" }, function () {
+      el._closing = false;
+      if (end) end(); else el.hidden = true;
+      if (done) done();
+    });
+  }
+  // Height from 0 to natural (open, --spring-panel) or back (close, --out-ms).
+  function grow(el, open, done) {
+    if (el._run) el._run.cancel();
+    const cs = getComputedStyle(el);
+    const full = { height: el.offsetHeight + "px", paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, marginTop: cs.marginTop, marginBottom: cs.marginBottom, opacity: 1 };
+    const none = { height: "0px", paddingTop: "0px", paddingBottom: "0px", marginTop: "0px", marginBottom: "0px", opacity: 0 };
+    el.style.overflow = "hidden";
+    run(el, open ? [none, full] : [full, none], {
+      duration: ms(open ? "--spring-panel-ms" : "--out-ms"),
+      easing: open ? tok("--spring-panel", "ease-out") : "ease-in"
+    }, function () { el.style.overflow = ""; if (done) done(); });
+  }
+  function expand(el) {
+    if (!el.hidden && !el._closing) return;
+    reveal(el);
+    grow(el, true);
+  }
+  function collapse(el) {
+    if (el.hidden || el._closing) return;
+    el._closing = true;
+    grow(el, false, function () { el._closing = false; el.hidden = true; });
+  }
+
+  // A selection ink that slides between the options of a tab row, chip row, segmented control or nav.
+  function place(box, instant) {
+    const bar = box.querySelector(":scope > .c-ink");
+    const on = box._ink;
+    bar.hidden = !on;
+    if (!on) return;
+    if (instant) bar.classList.add("is-instant");
+    bar.style.left = on.offsetLeft + "px";
+    bar.style.top = on.offsetTop + "px";
+    bar.style.width = on.offsetWidth + "px";
+    bar.style.height = on.offsetHeight + "px";
+    if (instant) { void bar.offsetWidth; bar.classList.remove("is-instant"); }
+  }
+  function ink(box, on) {
+    const first = !box.querySelector(":scope > .c-ink");
+    if (first) {
+      const bar = document.createElement("span");
+      bar.className = "c-ink";
+      bar.setAttribute("aria-hidden", "true");
+      box.prepend(bar);
+      box.classList.add("has-ink");
+      if (window.ResizeObserver) new ResizeObserver(function () { place(box, true); }).observe(box);
+    }
+    box._ink = on;
+    place(box, first);
+  }
+
+  // Count the first number in the text up from 0; the final text is the original.
+  function roll(el) {
+    const text = el.textContent;
+    const match = text.match(/\d+(\.\d+)?/);
+    if (!match || reduce()) return;
+    const end = parseFloat(match[0]);
+    const places = match[1] ? match[1].length - 1 : 0;
+    const start = performance.now();
+    (function tick(now) {
+      const p = Math.min(1, Math.max(0, now - start) / 900);
+      el.textContent = p < 1 ? text.replace(match[0], (end * (1 - Math.pow(1 - p, 3))).toFixed(places)) : text;
+      if (p < 1) requestAnimationFrame(tick);
+    })(start);
+  }
+
+  function deny(item) {
+    item.classList.remove("is-denied");
+    void item.offsetWidth;
+    item.classList.add("is-denied");
+  }
+
+  function typing(event) {
+    const tag = event.target.tagName;
+    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || event.target.isContentEditable;
+  }
+
+  function inPreview(root, event) {
+    if (root.contains(event.target)) return true;
+    if (document.body.dataset.preview === "1" && (event.target === document.body || event.target === document.documentElement)) {
+      return true;
+    }
+    return false;
+  }
+
+  function selectNav(root, id) {
+    root.querySelectorAll("[data-nav]").forEach(function (item) {
+      const on = item.dataset.nav === id;
+      item.classList.toggle("on", on);
+      if (on) item.setAttribute("aria-current", "page");
+      else item.removeAttribute("aria-current");
+    });
+    const nav = root.querySelector(".c-sidenav");
+    if (nav) ink(nav, root.querySelector('[data-nav="' + id + '"]'));
+    const name = root.querySelector('[data-nav="' + id + '"] span');
+    const out = root.querySelector("[data-current]");
+    if (out && name && out.textContent !== name.textContent) {
+      out.textContent = name.textContent;
+      stagger([out]);
+    }
+  }
+
+  const yr = {
+    "side-nav": function (root) {
+      root.addEventListener("click", function (event) {
+        const item = event.target.closest("[data-nav]");
+        if (!item) return;
+        if (item.classList.contains("is-locked")) { deny(item); return; }
+        event.preventDefault();
+        selectNav(root, item.dataset.nav);
+      });
+      document.addEventListener("keydown", function (event) {
+        if (!inPreview(root, event) || typing(event)) return;
+        if (event.key >= "1" && event.key <= "7") {
+          const item = root.querySelector('[data-key="' + event.key + '"]');
+          if (!item) return;
+          event.preventDefault();
+          if (item.classList.contains("is-locked")) deny(item);
+          else selectNav(root, item.dataset.nav);
+        }
+      });
+      const current = root.querySelector("[data-nav].on");
+      if (current) selectNav(root, current.dataset.nav);
+    },
+
+    "number-key-router": function (root) {
+      const views = {
+        "1": "Register", "2": "Schedule", "3": "Wallet", "4": "Rules", "5": "Feed",
+        "6": "Calendar", "7": "Sources", "8": "Compare", "9": "Archive", "0": "All sections"
+      };
+      function show(key) {
+        const panel = root.querySelector("[data-view]");
+        const changed = panel.dataset.view !== key;
+        panel.textContent = views[key];
+        panel.dataset.view = key;
+        if (changed) stagger([panel]);
+        root.querySelectorAll("[data-legend] kbd").forEach(function (kbd) {
+          kbd.classList.toggle("on", kbd.dataset.legend === key);
+        });
+      }
+      document.addEventListener("keydown", function (event) {
+        if (!inPreview(root, event) || typing(event)) return;
+        if (views[event.key]) {
+          event.preventDefault();
+          show(event.key);
+        }
+      });
+      show("1");
+    },
+
+    "status-pill": function (root) {
+      const pill = root.querySelector("[data-pill]");
+      const dot = pill.querySelector(".c-dot");
+      const text = pill.querySelector("[data-state-label]");
+      root.querySelector("[data-toggle-state]").addEventListener("click", function () {
+        const open = pill.dataset.state !== "open";
+        pill.dataset.state = open ? "open" : "closed";
+        dot.classList.toggle("open", open);
+        dot.classList.toggle("closed", !open);
+        text.textContent = open ? "Register open" : "Register closed";
+        stagger([text]);
+      });
+    },
+
+    "pill-tabs": function (root) {
+      const tabs = Array.from(root.querySelectorAll('[role="tab"]'));
+      function activate(tab, setHash) {
+        tabs.forEach(function (item) {
+          const on = item === tab;
+          item.setAttribute("aria-selected", on ? "true" : "false");
+          item.tabIndex = on ? 0 : -1;
+          const panel = root.querySelector("#" + item.getAttribute("aria-controls"));
+          if (panel) panel.hidden = !on;
+        });
+        ink(tab.parentElement, tab);
+        if (setHash) history.replaceState(null, "", "#" + tab.dataset.hash);
+      }
+      root.addEventListener("click", function (event) {
+        const tab = event.target.closest('[role="tab"]');
+        if (!tab) return;
+        activate(tab, true);
+      });
+      root.addEventListener("keydown", function (event) {
+        const current = document.activeElement;
+        const index = tabs.indexOf(current);
+        if (index < 0) return;
+        let next = index;
+        if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
+        else if (event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+        else return;
+        event.preventDefault();
+        tabs[next].focus();
+        activate(tabs[next], true);
+      });
+      const hash = location.hash.replace("#", "");
+      const match = tabs.find(function (tab) { return tab.dataset.hash === hash; });
+      activate(match || tabs[0], false);
+    },
+
+    "filter-chips": function (root) {
+      const chips = Array.from(root.querySelectorAll("[data-filter]"));
+      const rows = Array.from(root.querySelectorAll("[data-status]"));
+      function apply(name) {
+        chips.forEach(function (chip) {
+          const on = chip.dataset.filter === name;
+          chip.setAttribute("aria-pressed", on ? "true" : "false");
+          if (on) ink(chip.parentElement, chip);
+        });
+        rows.forEach(function (row) {
+          row.hidden = name !== "All" && row.dataset.status !== name;
+        });
+        stagger(rows.filter(function (row) { return !row.hidden; }));
+      }
+      root.addEventListener("click", function (event) {
+        const chip = event.target.closest("[data-filter]");
+        if (!chip) return;
+        apply(chip.dataset.filter);
+      });
+      apply("All");
+    },
+
+    "expandable-row": function (root) {
+      root.addEventListener("click", function (event) {
+        const btn = event.target.closest("[data-expand]");
+        if (!btn) return;
+        const panel = root.querySelector("#" + btn.getAttribute("aria-controls"));
+        const open = btn.getAttribute("aria-expanded") === "true";
+        btn.setAttribute("aria-expanded", open ? "false" : "true");
+        btn.textContent = open ? "Details" : "Hide";
+        // A table row cannot animate its height, so the panel's content grows inside the cell.
+        const body = panel.querySelector("td > *");
+        if (open) grow(body, false, function () { panel.hidden = true; });
+        else {
+          panel.hidden = false;
+          grow(body, true);
+        }
+      });
+    },
+
+    "line-chart": function (root) {
+      const buttons = Array.from(root.querySelectorAll("[data-range]"));
+      function show(name) {
+        buttons.forEach(function (btn) {
+          const on = btn.dataset.range === name;
+          btn.setAttribute("aria-checked", on ? "true" : "false");
+          if (on) ink(btn.parentElement, btn);
+        });
+        root.querySelectorAll("[data-series]").forEach(function (panel) {
+          panel.hidden = panel.dataset.series !== name;
+        });
+      }
+      root.addEventListener("click", function (event) {
+        const btn = event.target.closest("[data-range]");
+        if (!btn) return;
+        show(btn.dataset.range);
+      });
+      root.addEventListener("keydown", function (event) {
+        const index = buttons.indexOf(document.activeElement);
+        if (index < 0) return;
+        let next = index;
+        if (event.key === "ArrowRight") next = (index + 1) % buttons.length;
+        else if (event.key === "ArrowLeft") next = (index - 1 + buttons.length) % buttons.length;
+        else return;
+        event.preventDefault();
+        buttons[next].focus();
+        show(buttons[next].dataset.range);
+      });
+      const checked = buttons.find(function (btn) { return btn.getAttribute("aria-checked") === "true"; });
+      if (checked) show(checked.dataset.range);
+    },
+
+    "calendar-list": function (root) {
+      const tabs = Array.from(root.querySelectorAll("[data-bucket]"));
+      function show(name) {
+        tabs.forEach(function (tab) {
+          const on = tab.dataset.bucket === name;
+          tab.setAttribute("aria-selected", on ? "true" : "false");
+          if (on) ink(tab.parentElement, tab);
+        });
+        const rows = Array.from(root.querySelectorAll("[data-event]"));
+        rows.forEach(function (row) {
+          const buckets = row.dataset.event.split(" ");
+          row.hidden = buckets.indexOf(name) === -1;
+        });
+        stagger(rows.filter(function (row) { return !row.hidden; }));
+      }
+      root.addEventListener("click", function (event) {
+        const tab = event.target.closest("[data-bucket]");
+        if (!tab) return;
+        show(tab.dataset.bucket);
+      });
+      show("upcoming");
+    },
+
+    "companion-card": function (root) {
+      const card = root.querySelector("[data-speech]");
+      root.querySelector("[data-dismiss]").addEventListener("click", function () {
+        conceal(card, function () { root.querySelector("[data-dismissed]").hidden = false; });
+      });
+    },
+
+    "companion-toggle": function (root) {
+      const slot = root.querySelector("[data-companion]");
+      const input = root.querySelector("[data-show-companion]");
+      input.addEventListener("change", function () {
+        if (input.checked) expand(slot);
+        else collapse(slot);
+      });
+      slot.hidden = !input.checked;
+    },
+
+    "soft-gate": function (root) {
+      const extra = Array.from(root.querySelectorAll("[data-extra]"));
+      const banner = root.querySelector("[data-banner]");
+      root.querySelector("[data-show-all]").addEventListener("click", function () {
+        extra.forEach(function (row) { row.hidden = false; });
+        stagger(extra);
+        collapse(banner);
+      });
+    },
+
+    "timed-gate": function (root) {
+      const overlay = root.querySelector("[data-overlay]");
+      const stage = root.querySelector("[data-stage]");
+      const dialog = root.querySelector("[data-dialog]");
+      const status = root.querySelector("[data-gate-status]");
+      const arm = root.querySelector("[data-arm]");
+      const previewBtn = root.querySelector("[data-preview-gate]");
+      let timer = 0;
+      let left = 8;
+      let armed = false;
+
+      function open() {
+        window.clearInterval(timer);
+        armed = false;
+        arm.textContent = "Arm the 8 second timer";
+        status.classList.remove("is-ticking");
+        stage.classList.add("is-blurred");
+        reveal(overlay);
+        status.textContent = "Gate open in this preview.";
+        const field = dialog.querySelector("input, button");
+        if (field) field.focus();
+      }
+
+      function close() {
+        window.clearInterval(timer);
+        armed = false;
+        arm.textContent = "Arm the 8 second timer";
+        status.classList.remove("is-ticking");
+        stage.classList.remove("is-blurred");
+        conceal(overlay);
+        status.textContent = "Off. The timer is not running.";
+        previewBtn.focus();
+      }
+
+      previewBtn.addEventListener("click", open);
+      arm.addEventListener("click", function () {
+        if (armed) {
+          close();
+          return;
+        }
+        armed = true;
+        left = 8;
+        status.textContent = "Timer running. 8 seconds left in this preview.";
+        status.classList.add("is-ticking");
+        arm.textContent = "Disarm";
+        timer = window.setInterval(function () {
+          left -= 1;
+          if (left <= 0) open();
+          else status.textContent = "Timer running. " + left + " seconds left in this preview.";
+        }, 1000);
+      });
+      root.querySelector("[data-close-gate]").addEventListener("click", close);
+      dialog.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          close();
+        }
+      });
+      root.querySelector("[data-gate-form]").addEventListener("submit", function (event) {
+        event.preventDefault();
+        status.textContent = "Example only. Nothing was sent.";
+        close();
+      });
+    },
+
+    "locked-item": function (root) {
+      const empty = root.querySelector("[data-gated]");
+      const page = root.querySelector("[data-open-page]");
+      root.querySelectorAll("[data-nav]").forEach(function (item) {
+        item.addEventListener("click", function (event) {
+          event.preventDefault();
+          if (item.classList.contains("is-locked")) {
+            deny(item);
+            page.hidden = true;
+            empty.hidden = false;
+            return;
+          }
+          empty.hidden = true;
+          page.hidden = false;
+          selectNav(root, item.dataset.nav);
+        });
+      });
+      selectNav(root, root.querySelector("[data-nav].on").dataset.nav);
+      root.querySelector("[data-request]").addEventListener("click", function () {
+        root.querySelector("[data-request-note]").hidden = false;
+      });
+    },
+
+    "update-notice": function (root) {
+      const note = root.querySelector("[data-update-note]");
+      const actions = root.querySelector("[data-update-actions]");
+      if (sessionStorage.getItem("yr-update") === "later") {
+        sessionStorage.removeItem("yr-update");
+        note.textContent = "Update applied on this start.";
+        actions.hidden = true;
+      }
+      root.querySelector("[data-install-now]").addEventListener("click", function () {
+        note.textContent = "Installed in this preview.";
+        stagger([note]);
+        collapse(actions);
+      });
+      root.querySelector("[data-install-later]").addEventListener("click", function () {
+        sessionStorage.setItem("yr-update", "later");
+        note.textContent = "Will apply the next time this preview loads.";
+        stagger([note]);
+      });
+    },
+
+    "ask-panel": function (root) {
+      const log = root.querySelector("[data-log]");
+      const form = root.querySelector("[data-ask-form]");
+      const input = form.querySelector("input");
+      const confirm = root.querySelector("[data-confirm]");
+      const owner = root.querySelector("[data-owner]");
+
+      function add(text, kind) {
+        const item = document.createElement("div");
+        item.className = "c-msg" + (kind === "user" ? " user" : "");
+        // the reply lands just after the question
+        if (kind !== "user") item.style.animationDelay = "160ms";
+        item.textContent = text;
+        log.appendChild(item);
+      }
+
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        const q = input.value.trim();
+        if (!q) return;
+        add(q, "user");
+        input.value = "";
+        const lower = q.toLowerCase();
+        if (lower.indexOf("assign") !== -1 || lower.indexOf("owner") !== -1) {
+          expand(confirm);
+          add("A write needs confirmation before the example register changes.", "reply");
+          return;
+        }
+        collapse(confirm);
+        if (lower.indexOf("block") !== -1) {
+          add("1 blocked example record: DOC-1104 Vendor terms. Owner is empty.", "reply");
+        } else if (lower.indexOf("review") !== -1) {
+          add("In review: DOC-1042, DOC-1055, DOC-1088, DOC-1110.", "reply");
+        } else if (lower.indexOf("approved") !== -1) {
+          add("Approved: DOC-1048, DOC-1061, DOC-1080, DOC-1093, DOC-1122.", "reply");
+        } else {
+          add("This preview answers from the example register. Try: blocked documents.", "reply");
+        }
+      });
+
+      root.querySelector("[data-confirm-yes]").addEventListener("click", function () {
+        collapse(confirm);
+        if (owner) { owner.textContent = "M. Chen"; stagger([owner]); }
+        add("Example register updated. DOC-1104 owner is M. Chen.", "reply");
+      });
+      root.querySelector("[data-confirm-no]").addEventListener("click", function () {
+        collapse(confirm);
+        add("Write cancelled. The example register is unchanged.", "reply");
+      });
+    },
+
+    "expandable-island": function (root) {
+      const island = root.querySelector(".c-island");
+      const body = root.querySelector(".c-island-body");
+      const btn = root.querySelector("[data-island]");
+      let open = false;
+
+      function setOpen(next) {
+        open = next;
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+        btn.textContent = open ? "Close" : "Open";
+        if (open) {
+          island.classList.add("is-wide");
+          const fit = function () {
+            body.style.height = body.scrollHeight + "px";
+            stagger(Array.from(body.querySelectorAll("li")));
+          };
+          if (reduce()) fit();
+          else {
+            island.addEventListener("transitionend", function onEnd(event) {
+              if (event.target !== island || event.propertyName !== "width") return;
+              island.removeEventListener("transitionend", onEnd);
+              fit();
+            });
+          }
+        } else {
+          body.style.height = body.scrollHeight + "px";
+          requestAnimationFrame(function () { body.style.height = "0px"; });
+          const shrink = function () { island.classList.remove("is-wide"); };
+          if (reduce()) shrink();
+          else {
+            body.addEventListener("transitionend", function onEnd(event) {
+              if (event.propertyName !== "height") return;
+              body.removeEventListener("transitionend", onEnd);
+              shrink();
+            });
+          }
+        }
+      }
+
+      btn.addEventListener("click", function () { setOpen(!open); });
+    },
+
+    "hover-intent": function (root) {
+      const zone = root.querySelector("[data-hover-zone]");
+      const panel = root.querySelector("[data-hover-panel]");
+      const state = root.querySelector("[data-hover-state]");
+      let timer = 0;
+      let origin = null;
+      let shown = false;
+
+      function showPanel() {
+        shown = true;
+        expand(panel);
+        state.textContent = "Revealed after a 220 ms dwell inside 4 px.";
+      }
+      function hidePanel() {
+        shown = false;
+        collapse(panel);
+        state.textContent = "Hidden until hover.";
+        window.clearTimeout(timer);
+      }
+      function arm(event) {
+        origin = { x: event.clientX, y: event.clientY };
+        window.clearTimeout(timer);
+        timer = window.setTimeout(showPanel, 220);
+        state.textContent = "Waiting 220 ms.";
+      }
+
+      zone.addEventListener("pointerenter", arm);
+      zone.addEventListener("pointermove", function (event) {
+        if (shown || !origin) return;
+        const dx = event.clientX - origin.x;
+        const dy = event.clientY - origin.y;
+        if (Math.hypot(dx, dy) > 4) arm(event);
+      });
+      zone.addEventListener("pointerleave", hidePanel);
+      zone.addEventListener("focusin", showPanel);
+      zone.addEventListener("focusout", function (event) {
+        if (!zone.contains(event.relatedTarget)) hidePanel();
+      });
+    },
+
+    "enter-transition": function (root) {
+      const node = root.querySelector("[data-enter]");
+      root.querySelector("[data-replay]").addEventListener("click", function () {
+        node.classList.remove("enter");
+        void node.offsetWidth;
+        node.classList.add("enter");
+      });
+    },
+
+    "segmented-control": function (root) {
+      const buttons = Array.from(root.querySelectorAll('[role="radio"]'));
+      const out = root.querySelector("[data-seg-value]");
+      function pick(btn) {
+        buttons.forEach(function (item) {
+          item.setAttribute("aria-checked", item === btn ? "true" : "false");
+          item.tabIndex = item === btn ? 0 : -1;
+        });
+        ink(btn.parentElement, btn);
+        if (out && out.textContent !== btn.textContent) {
+          out.textContent = btn.textContent;
+          stagger([out]);
+        }
+      }
+      root.addEventListener("click", function (event) {
+        const btn = event.target.closest('[role="radio"]');
+        if (!btn) return;
+        pick(btn);
+      });
+      root.addEventListener("keydown", function (event) {
+        const index = buttons.indexOf(document.activeElement);
+        if (index < 0) return;
+        let next = index;
+        if (event.key === "ArrowRight") next = (index + 1) % buttons.length;
+        else if (event.key === "ArrowLeft") next = (index - 1 + buttons.length) % buttons.length;
+        else return;
+        event.preventDefault();
+        buttons[next].focus();
+        pick(buttons[next]);
+      });
+      pick(buttons.find(function (btn) { return btn.getAttribute("aria-checked") === "true"; }) || buttons[0]);
+    },
+
+    "toast": function (root) {
+      const row = root.querySelector("[data-archive-row]");
+      const toast = root.querySelector("[data-toast]");
+      let timer = 0;
+      root.querySelector("[data-archive]").addEventListener("click", function () {
+        conceal(row, function () { reveal(toast); });
+        window.clearTimeout(timer);
+        timer = window.setTimeout(function () { conceal(toast); }, 5000);
+      });
+      root.querySelector("[data-undo]").addEventListener("click", function () {
+        window.clearTimeout(timer);
+        conceal(toast, function () {
+          reveal(row);
+          stagger([row]);
+        });
+      });
+    },
+
+    "dialog": function (root) {
+      const dialog = root.querySelector("dialog");
+      // Close plays the faster leave first; Escape is routed through the same path.
+      function shut() {
+        conceal(dialog, null, function () { dialog.close(); });
+      }
+      root.querySelector("[data-open-dialog]").addEventListener("click", function () {
+        dialog.showModal();
+      });
+      root.querySelector("[data-close-dialog]").addEventListener("click", shut);
+      dialog.addEventListener("cancel", function (event) {
+        if (!event.cancelable) return;
+        event.preventDefault();
+        shut();
+      });
+    },
+
+    "tooltip": function (root) {
+      const btn = root.querySelector("[data-tip]");
+      const tip = root.querySelector("[role='tooltip']");
+      let timer = 0;
+      function show() { reveal(tip); }
+      function hide() {
+        window.clearTimeout(timer);
+        conceal(tip);
+      }
+      btn.addEventListener("pointerenter", function () { timer = window.setTimeout(show, 220); });
+      btn.addEventListener("pointerleave", hide);
+      btn.addEventListener("focus", show);
+      btn.addEventListener("blur", hide);
+    },
+
+    "command-menu": function (root) {
+      const trigger = root.querySelector("[data-open-menu]");
+      const menu = root.querySelector("[data-menu]");
+      const input = menu.querySelector("input");
+      const options = Array.from(menu.querySelectorAll("[role='option']"));
+      const out = root.querySelector("[data-command-out]");
+      let index = 0;
+
+      function visible() {
+        return options.filter(function (opt) { return !opt.hidden; });
+      }
+      function paint() {
+        const list = visible();
+        options.forEach(function (opt) { opt.setAttribute("aria-selected", "false"); });
+        if (!list.length) return;
+        index = Math.max(0, Math.min(index, list.length - 1));
+        list[index].setAttribute("aria-selected", "true");
+        list[index].scrollIntoView({ block: "nearest" });
+      }
+      function filter() {
+        const q = input.value.trim().toLowerCase();
+        options.forEach(function (opt) {
+          opt.hidden = q && opt.dataset.command.toLowerCase().indexOf(q) === -1;
+        });
+        index = 0;
+        paint();
+      }
+      function open() {
+        reveal(menu);
+        trigger.setAttribute("aria-expanded", "true");
+        input.value = "";
+        filter();
+        stagger(visible());
+        input.focus();
+      }
+      function close() {
+        conceal(menu);
+        trigger.setAttribute("aria-expanded", "false");
+        trigger.focus();
+      }
+      function choose(opt) {
+        out.textContent = "Example command: " + opt.dataset.command + ".";
+        close();
+      }
+
+      document.addEventListener("keydown", function (event) {
+        if (document.body.dataset.preview !== "1") return;
+        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+          event.preventDefault();
+          if (menu.hidden || menu._closing) open();
+          else close();
+        }
+      });
+      trigger.addEventListener("click", open);
+      input.addEventListener("input", filter);
+      menu.addEventListener("keydown", function (event) {
+        const list = visible();
+        if (event.key === "ArrowDown") { event.preventDefault(); index += 1; paint(); }
+        else if (event.key === "ArrowUp") { event.preventDefault(); index -= 1; paint(); }
+        else if (event.key === "Enter") { event.preventDefault(); if (list[index]) choose(list[index]); }
+        else if (event.key === "Escape") { event.preventDefault(); close(); }
+      });
+      menu.addEventListener("click", function (event) {
+        const opt = event.target.closest("[role='option']");
+        if (opt) choose(opt);
+      });
+    },
+
+    chip: function (root) {
+      root.querySelectorAll("[data-remove-chip]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const chip = btn.closest("[data-chip]");
+          // Collapse the width too, so the neighbours slide over instead of jumping (-8px eats the row gap).
+          chip.style.overflow = "hidden";
+          chip.style.whiteSpace = "nowrap";
+          run(chip, [
+            { maxWidth: chip.offsetWidth + "px", opacity: 1, transform: "none" },
+            { maxWidth: "0px", paddingLeft: "0px", paddingRight: "0px", borderWidth: "0px", marginRight: "-8px", opacity: 0, transform: "scale(.9)" }
+          ], { duration: ms("--spring-ui-ms"), easing: "ease-in" }, function () { chip.hidden = true; });
+        });
+      });
+    }
+  };
+
+  function init(scope) {
+    (scope || document).querySelectorAll("[data-yr]").forEach(function (root) {
+      if (root.dataset.yrReady === "1") return;
+      const fn = yr[root.dataset.yr];
+      if (!fn) return;
+      root.dataset.yrReady = "1";
+      fn(root);
+    });
+  }
+
+  window.addEventListener("message", function (event) {
+    if (!event.data || event.data.type !== "yr-motion") return;
+    document.documentElement.dataset.reduce = event.data.value === "reduce" ? "1" : "0";
+  });
+
+  function postHeight() {
+    if (document.body.dataset.preview !== "1" || window.parent === window) return;
+    const height = Math.ceil(document.documentElement.scrollHeight);
+    window.parent.postMessage({ type: "yr-height", height: height }, "*");
+  }
+
+  init(document);
+  // Charts: polylines draw by pathLength 1 (CSS c-draw); tiles and bands land in order by --n.
+  document.querySelectorAll(".c-root svg polyline").forEach(function (line) { line.setAttribute("pathLength", "1"); });
+  document.querySelectorAll(".c-root .c-map, .c-root .c-flow").forEach(function (svg) {
+    svg.querySelectorAll(":scope > g, :scope > path").forEach(function (el, n) { el.style.setProperty("--n", n); });
+  });
+  document.querySelectorAll(".c-root [data-roll]").forEach(roll);
+  document.querySelectorAll(".c-root").forEach(function (root) {
+    if (!root.parentElement.closest(".c-root")) enter(root);
+  });
+  if (document.body.dataset.preview === "1") {
+    postHeight();
+    window.addEventListener("load", postHeight);
+    if (window.ResizeObserver) new ResizeObserver(postHeight).observe(document.body);
+  }
+})();
+
+</script>
+</body>
+</html>
