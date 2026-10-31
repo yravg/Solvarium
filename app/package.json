@@ -468,6 +468,7 @@
     "test:craft-shell": "node scripts/test-craft-shell.mjs",
     "test:favs": "node scripts/test-favs.mjs",
     "test:favs-ui": "node scripts/test-favs-ui.mjs",
+    "test:agent-holdout": "node scripts/test-agent-holdout.mjs",
     "test:surface": "node scripts/test-surface.mjs",
     "test:style-bars": "node scripts/test-style-bars.mjs",
     "test:reports-menu": "node scripts/test-reports-menu.mjs",

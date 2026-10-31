@@ -48,7 +48,7 @@ Owner feedback 2026-10-31, "the UI is still terrible", Projects not following th
 
 Surface map (2026-10-31): `docs/registry/surface.json`, `npm run test:surface`, rules in `docs/registry/README.md`. 8,180 controls from a crawl of the build before B1 plus the current one; 29 removed with reasons; every Menus window checked still reachable.
 
-Left panel design (2026-10-31, canvas only, no app code; build after owner approval): Spider Project layout is the default Favourites list, 25 use-case templates, one bottom-panel icon, star on feature lists, floating window title and top tab row, 5 second suggestion notification at bottom right, short forms optional (a favourite with none opens its full window). The Spider grouping in `logic/navMode.js` is marked ASSUMED and should be checked against the real Spider screen before the build.
+Left panel: built on 2026-11-01, live state in `docs/handoff/left-panel.md`. First design (2026-10-31): Spider Project layout is the default Favourites list, 25 use-case templates, one bottom-panel icon, star on feature lists, floating window title and top tab row, 5 second suggestion notification at bottom right, short forms optional (a favourite with none opens its full window). The Spider grouping in `logic/navMode.js` is marked ASSUMED and should be checked against the real Spider screen before the build.
 
 Tooltip fix (`f73436874`): the sticky "Activities and Gantt bars" bubble came from the Gantt treegrid aria-label; labelled grids, landmarks and toolbars no longer show a tip.
 
