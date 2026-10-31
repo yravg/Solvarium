@@ -149,7 +149,7 @@ ok(!Object.values({ ...S.en, ...S.id }).some(v => /[\u{1F300}-\u{1FAFF}☀-➿]/
 
 // ---- the tab: registered through headerNav / ids without Header.jsx, one window descriptor
 ok(TAB.planlab === 'planlab' && TABS.includes('planlab') && tabLabelKey('planlab') === 'ws.tab.planlab', 'ids: planlab tab');
-ok(HN.MAIN_TABS.includes('planlab') && HN.groupOf('planlab') === 'planlab' && HN.GROUPS[HN.GROUPS.length - 2].id === 'planlab', 'headerNav: planlab sits just before the Fuse tab');
+ok(HN.MAIN_TABS.includes('planlab') && HN.groupOf('planlab') === 'planlab' && HN.GROUPS[HN.GROUPS.length - 3].id === 'planlab', 'headerNav: planlab sits just before the Assure and Add-ins tabs');
 ok(HN.GO_KEYS.planlab && HN.goTab(HN.GO_KEYS.planlab) === 'planlab', 'headerNav: G then a letter opens it');
 ok(HN.mappingTable().missing.length === 0, 'headerNav: every tab still has a group');
 const f90 = features.find(f => f.d.id === 'F90');

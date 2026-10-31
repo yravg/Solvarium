@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { tr } from '../../i18n/index.js';
 import * as HN from '../logic/headerNav.js';
 import { styleBars, styleOf } from '../logic/styleBars.js';
-import { ribbonModel, fuseStrip, fuseActive, fuseFlowTab, barOrder, moveBar, dropEdge, ribbonGroup, tbId, maintainOn, toolbarBars } from '../logic/ribbon.js';
+import { ribbonModel, fuseStrip, assureFlow, fuseActive, fuseFlowTab, barOrder, moveBar, dropEdge, ribbonGroup, tbId, maintainOn, toolbarBars } from '../logic/ribbon.js';
 import { G } from './glyphs.jsx';
 import { dockItems } from '../logic/menuBar.js';
 import { runAct, itemClick } from './barActions.js';
@@ -34,7 +34,8 @@ import { placedAt, placementLabel } from '../../plugins/commands.js';
 export function ribbonBars(app, m, tabs, rp) {
   const gid = ribbonGroup(app), base = m.ctx || { t: tr, features: new Map(), nameOf: (id) => id, role: app.wsRole ? app.wsRole() : 'planner' };
   const ctx = { ...base, tab: app.state.tab, sub: app.state.sub, acrView: (((app.state.an || {}).risk || {}).acumen || {}).view || 'exposure' };
-  const xs = placedAt(runtimeFeatures(), 'ribbon.group', { gid }); // PLG-011: the commands of installed extensions placed on this ribbon group
+  // PLG-011: the commands of installed extensions placed on this ribbon group; the Add-ins tab lists all of them
+  const xs = gid === 'addins' ? runtimeFeatures().filter(f => f.ext && f.ext.command && (f.placements || []).some(p => p.at === 'ribbon.group')) : placedAt(runtimeFeatures(), 'ribbon.group', { gid });
   const xbar = xs.length ? [{ id: 'x:' + gid, gid, c: { id: 'ext', label: tr('ws.rb.c_ext'), items: xs.map(f => ({ key: 'f:' + f.id, label: placementLabel(f, 'ribbon.group'), icon: 'fx', tip: f.name, act: { do: 'open', id: f.id }, testid: 'rb-x-' + f.id })) } }] : [];
   const mt = maintainOn(rp), bars = [...toolbarBars(gid, ctx, tabs, mt), ...styleBars(gid, ctx, tabs, mt), ...xbar].map(b => ({ ...b, style: styleOf(b) }));
   return { gid, ctx, bars };
@@ -52,6 +53,12 @@ const HUES = ['#2f7fd1', '#2e9e5b', '#e08a1e', '#d4493f', '#7a5bc7', '#16a0a6', 
 const hueOf = (k) => HUES[[...String(k)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % HUES.length];
 
 // UX-09: short chip labels (DUR, COST, OVERLOAD, Δ CPM, FINISH); the full label stays in the tooltip and the accessible name
+// A crash scenario's finish is a sixth readout: it moves into the FINISH tooltip, so the status bar keeps five cells.
+export const kpiFive = (v) => {
+  const crash = v.kpis.find(k => k.key === 'crash');
+  if (!crash) return v;
+  return { ...v, kpis: v.kpis.filter(k => k !== crash).map(k => (k.key === 'finish' ? { ...k, sub: k.sub + ' · ' + crash.label + ' ' + crash.value } : k)) };
+};
 const KSHORT = { dur: 'ws.rvux.kpi_dur', cost: 'ws.rvux.kpi_cost', over: 'ws.rvux.kpi_over', cpm: 'ws.rvux.kpi_cpm', finish: 'ws.rvux.kpi_finish', crash: 'ws.rvux.kpi_crash' };
 // Five KPI chips (same data, test ids and click targets as the old KPI tiles); the next-step cue marks the chip whose action is suggested.
 const zero = (x) => !/[1-9]/.test(String(x)); // '+0', '−0', '$0.00'
@@ -111,7 +118,7 @@ export function GroupTabs({ app, v, tabs }) {
               {more.map(gid => (
                 <React.Fragment key={gid}>
                   <div className="menu-hd">{tr('ws.hdr.g_' + gid)}</div>
-                  {gid === 'fuse' ? <button type="button" role="menuitem" className={'export-item grp-item' + (cur === 'fuse' ? ' on' : '')} data-testid="hdr-item-fuse" onClick={() => pick('fuse')}><b>{tr('ws.hdr.g_fuse')}</b><small>{tr('ws.hdr.h_fuse')}</small></button> : null}
+                  {!HN.GROUPS.find(x => x.id === gid).tabs.length ? <button type="button" role="menuitem" className={'export-item grp-item' + (cur === gid ? ' on' : '')} data-testid={'hdr-item-' + gid} onClick={() => pick(gid)}><b>{tr('ws.hdr.g_' + gid)}</b><small>{tr('ws.hdr.h_' + gid)}</small></button> : null}
                   {HN.GROUPS.find(x => x.id === gid).tabs.map(k => tabs[k] ? <button type="button" role="menuitem" key={k} className={'export-item grp-item' + (tabs[k].on ? ' on' : '')} data-testid={'hdr-item-' + k} onClick={tabs[k].onClick}><b>{tabs[k].label}</b><small>{tr('ws.hdr.h_' + k)}</small></button> : null)}
                 </React.Fragment>
               ))}
@@ -137,7 +144,7 @@ export function RibbonStyle() {
     { key: 'ribbon', label: tr('ws.rb.style_ribbon'), on: !rp.icons },
     { key: 'icons', label: tr('ws.rb.style_icons'), on: rp.icons },
   ], [rp.icons]);
-  const pick = (k) => setRibbon(k === 'icons' ? { icons: true, collapsed: false } : { icons: false });
+  const pick = (k) => setRibbon(k === 'icons' ? { icons: true, collapsed: false, maintain: true } : { icons: false, maintain: false }); // All toolbars = every group's buttons, as Primavera P6
   React.useEffect(() => {
     if (!open) return undefined;
     const away = (e) => { if (!e.target.closest || !e.target.closest('[data-testid="rb-style"], [data-testid="rb-style-menu"]')) setOpen(false); };
@@ -239,26 +246,6 @@ function MenusButton({ m, feat, calculated }) {
   );
 }
 
-// Desktop menu bar in the title row: the same menus and `act`s as the Menus button, one button per menu; pointing at a neighbour while one is open switches to it.
-// CSS shows it from 1280 px and hides the Menus button there. shortcut: Left / Right do not walk between open menus yet, add when ContextMenu exposes an edge callback.
-export function MenuBar({ app, m, tabs }) {
-  if (!m.ready) return null;
-  const feat = () => ribbonModel(ribbonGroup(app), { ...m.ctx, tab: app.state.tab, sub: app.state.sub }, tabs).featItem;
-  const calculated = () => { const c = app.cpmForView ? app.cpmForView() : app.baseline; return !!(c && c.S); };
-  const groups = allMenus(m, feat, calculated), open = groups.find(g => m.open === 'mb:' + g.key) || null;
-  const btn = open && document.querySelector('[data-mb="' + open.key + '"]'), r = btn && btn.getBoundingClientRect();
-  const menu = r ? { x: r.left, y: r.bottom + 2, items: open.sub, label: open.label, testid: 'mb-menu', anchor: btn } : null;
-  const anyOpen = !!open;
-  return (
-    <div className="menubar" role="menubar" aria-label={tr('ws.rb.menus_aria')} data-testid="menubar">
-      {groups.map(g => (
-        <button type="button" key={g.key} role="menuitem" data-mb={g.key} data-testid={'mb-' + g.testid} className={'mb-btn' + (open === g ? ' open' : '')} aria-haspopup="menu" aria-expanded={open === g ? 'true' : 'false'} onClick={() => m.toggle('mb:' + g.key)} onMouseEnter={() => { if (anyOpen && open !== g) m.toggle('mb:' + g.key); }} onKeyDown={(e) => { if (e.key === 'ArrowDown' && open !== g) { e.preventDefault(); m.toggle('mb:' + g.key); } }}>{g.label}</button>
-      ))}
-      {menu ? createPortal(<ContextMenu key={open.key} menu={menu} onClose={m.close} />, document.body) : null}
-    </div>
-  );
-}
-
 // The Menus button at the right of the tab row (it stays when the ribbon is folded); › hides it, ‹ brings it back.
 export function RibbonMenus({ app, m, tabs }) {
   const rp = useRibbonPref();
@@ -302,7 +289,7 @@ function Bars({ app, tabs, m, ctx, rp, special, gid, bars, extra }) {
     const els = [...box.querySelectorAll(':scope > .tbx')];
     let cut = -1, rows = 1; // a new row starts where a toolbar sits left of (or at) the one before it
     els.forEach((el, i) => { if (i && el.offsetLeft <= els[i - 1].offsetLeft) rows++; if (rows > 1 && cut < 0) cut = i; });
-    setLim(cut < 0 ? els.length : Math.max(1, cut - 1)); // one more goes behind More, so the button itself never opens a second row
+    setLim(cut < 0 || rp.icons ? els.length : Math.max(1, cut - 1)); // one more goes behind More, so the button itself never opens a second row; All toolbars wraps, every button in view as Primavera P6
   }, [lim, sig]);
   const inlineIds = lim !== null ? shown.slice(0, lim) : shown, restIds = shown.slice(inlineIds.length);
   // a docked toolbar of another group still shows on its edge: its cluster comes from that group's model
@@ -420,6 +407,70 @@ function ToolbarsPop({ at, bars, rp, onClose }) {
     </div>, document.body);
 }
 
+// Assure: the workflow steps in the ribbon (the old S1 // .. S5 // names stay in the tooltips and in search). Diagnose shows its views beside the steps.
+function AssureFlow({ app, m, tabs, ctx }) {
+  const { steps, tools } = assureFlow(fuseStrip({ ...ctx, tab: app.state.tab, sub: app.state.sub }, tabs));
+  const go = (it) => runAct(app, it.act, { tabs: m.tabs });
+  const cur = steps.findIndex(s => s.on);
+  const btn = (it) => <button type="button" key={it.key} className={'as-v' + (it.on ? ' on' : '')} aria-current={it.on ? 'page' : undefined} title={it.tip} data-testid={'fuse-' + it.key} onClick={() => go(it)}>{it.label.replace(/^S\d \/\/ /, '')}</button>;
+  return (
+    <div className="assure" data-testid="fuse-strip" role="navigation" aria-label={tr('ws.rb.flow_tip')} title={tr('ws.rb.flow_tip')}>
+      <div className="as-grp">
+        <div className="as-steps">
+          {steps.map((s, i) => {
+            const it = s.views[0];
+            return <button type="button" key={s.id} className={'as-step' + (i === cur ? ' on' : i < cur ? ' done' : '')} aria-current={i === cur ? 'step' : undefined} title={s.views.map(x => x.tip).join('\n')} data-testid={'fuse-' + it.key} onClick={() => go(it)}><i>{s.n}</i><span>{tr('ws.as.s_' + s.id)}</span></button>;
+          })}
+        </div>
+        <span className="as-cap">{tr('ws.as.flow')}</span>
+      </div>
+      <div className="as-grp"><div className="as-vs">{steps[1].views.slice(1).map(btn)}</div><span className="as-cap">{tr('ws.as.diagnose')}</span></div>
+      <div className="as-grp"><div className="as-vs">{tools.map(btn)}</div><span className="as-cap">{tr('ws.as.tools')}</span></div>
+    </div>
+  );
+}
+
+// File: the first tab. Opens over the app and lists every classic menu on one page: left the menu, right its commands. Same `act`s as the Menus button.
+export function FileTab({ app, m, tabs }) {
+  const open = m.open === 'rb:file', btn = React.useRef(null), panel = React.useRef(null), [sec, setSec] = React.useState(0);
+  const close = () => { m.close(); if (btn.current) btn.current.focus(); };
+  React.useEffect(() => {
+    if (!open) return undefined;
+    const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    document.addEventListener('keydown', esc, true);
+    if (panel.current) panel.current.focus();
+    return () => document.removeEventListener('keydown', esc, true);
+  }, [open]);
+  if (!m.ready) return null;
+  const feat = () => ribbonModel(ribbonGroup(app), { ...m.ctx, tab: app.state.tab, sub: app.state.sub }, tabs).featItem;
+  const groups = open ? allMenus(m, feat, () => { const c = app.cpmForView ? app.cpmForView() : app.baseline; return !!(c && c.S); }) : [];
+  const g = groups[sec] || groups[0];
+  const row = (it, i) => {
+    if (it.type === 'head') return <div className="fb-hd" key={'h' + i}>{it.title}</div>;
+    const run = it.sub ? null : () => { if (it.locked || it.disabled) return; close(); it.run(); };
+    return (
+      <React.Fragment key={it.key}>
+        {it.sep ? <div className="fb-sep" /> : null}
+        {it.sub ? <div className="fb-hd">{it.label}</div> : <button type="button" className="fb-it" disabled={it.disabled} aria-disabled={it.locked ? 'true' : undefined} title={it.reason || undefined} data-testid={'file-' + it.testid} onClick={run}><span>{it.label}</span>{it.hint ? <kbd>{it.hint}</kbd> : null}</button>}
+        {it.sub ? it.sub.map(row) : null}
+      </React.Fragment>
+    );
+  };
+  return (
+    <>
+      <button type="button" ref={btn} className="gtab grp rb-file" data-testid="rb-file" aria-haspopup="dialog" aria-expanded={open ? 'true' : 'false'} onClick={() => m.toggle('rb:file')}>{tr('ws.rb.c_file')}</button>
+      {open ? createPortal(
+        <div className="fb" role="dialog" aria-modal="true" aria-label={tr('ws.rb.c_file')} data-testid="file-page" ref={panel} tabIndex={-1}>
+          <nav className="fb-nav">
+            <button type="button" className="fb-back" data-testid="file-back" onClick={close}><G n="arrowl" s={14} /> {tr('ws.as.back')}</button>
+            {groups.map((x, i) => <button type="button" key={x.key} className={'fb-n' + (x === g ? ' on' : '')} aria-current={x === g ? 'true' : undefined} data-testid={'file-n-' + x.key.replace(':', '-')} onClick={() => setSec(i)}>{x.label}</button>)}
+          </nav>
+          <div className="fb-main"><h2>{g ? g.label : ''}</h2><div className="fb-list">{g ? g.sub.map(row) : null}</div></div>
+        </div>, document.body) : null}
+    </>
+  );
+}
+
 export function Ribbon({ app, v, tabs, extra, m }) {
   const ready = m.ready, fuseOk = useFuse(), fuse = fuseOk && fuseActive(app.state), rp = useRibbonPref();
   const [pinCm, pinMenu] = usePinMenu();
@@ -446,15 +497,12 @@ export function Ribbon({ app, v, tabs, extra, m }) {
       </React.Fragment>
     );
   };
+  const flow = fuse ? <AssureFlow app={app} m={m} tabs={tabs} ctx={ctx} /> : null;
   return (
     <>
     {pinMenu}
-    {fuse ? <div className="fuse" data-testid="fuse-strip" role="navigation" aria-label={tr('ws.rb.flow_tip')} title={tr('ws.rb.flow_tip')}>
-      {fuseStrip({ ...ctx, tab: app.state.tab, sub: app.state.sub }, tabs).map(it => (
-        <button type="button" key={it.key} className={it.on ? 'on' : ''} aria-current={it.on ? 'page' : undefined} title={it.tip} data-testid={'fuse-' + it.key} onClick={() => runAct(app, it.act, { tabs: m.tabs })}>{it.label}</button>
-      ))}
-    </div> : null}
-    {slim ? null : <div className={'ribbon' + (rp.icons ? ' icons' : '')} data-testid="ribbon" data-mode={rp.icons ? 'icons' : 'ribbon'} data-group={gid} role="toolbar" aria-label={tr('ws.rb.aria', { group: tr('ws.hdr.g_' + gid) })} onContextMenu={(e) => { if (e.target.closest && e.target.closest('[data-pin]')) pinCm(e); else { e.preventDefault(); setTbAt({ x: e.clientX, y: e.clientY }); } }} onClick={(e) => { if (rp.peek && e.target.closest && e.target.closest('.rb-items .cmd:not(.rb-sub)')) setTimeout(() => setPeek(false), 0); }}>
+    {slim ? flow : <div className={'ribbon' + (rp.icons ? ' icons' : '')} data-testid="ribbon" data-mode={rp.icons ? 'icons' : 'ribbon'} data-group={gid} role="toolbar" aria-label={tr('ws.rb.aria', { group: tr('ws.hdr.g_' + gid) })} onContextMenu={(e) => { if (e.target.closest && e.target.closest('[data-pin]')) pinCm(e); else { e.preventDefault(); setTbAt({ x: e.clientX, y: e.clientY }); } }} onClick={(e) => { if (rp.peek && e.target.closest && e.target.closest('.rb-items .cmd:not(.rb-sub)')) setTimeout(() => setPeek(false), 0); }}>
+      {flow}
       <Bars app={app} tabs={tabs} m={m} ctx={ctx} rp={rp} special={special} gid={gid} bars={bars} extra={extra} />
     </div>}
     {tbAt ? <ToolbarsPop at={tbAt} bars={bars} rp={rp} onClose={() => setTbAt(null)} /> : null}

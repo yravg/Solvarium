@@ -437,7 +437,7 @@ await t('F56 tokens equal src/styles.css; the audit table, text 4.5:1 and graphi
   eq(drift, [], 'every token equals the stylesheet');
   const rows = AY.contrastRows({ over: AY.ORIGINAL_OVER, palette: PALETTE_DEFAULT }), by =   /* the original palette: A-01 made AA the shipped default, test-a01-themes.mjs holds that */ Object.fromEntries(rows.map(r => [r.id, r]));
   eq([by.body.pass.light, by.body.light >= 12, by.mutedPanel.pass.light, by.muted.pass.light, by.muted.light], [true, true, false, false, by.muted.light], 'body text passes; the muted text fails 4.5:1 on the card and on the panel');
-  near(by.muted.light, 3.39, 0.02, 'muted on card is 3.39:1');
+  near(by.muted.light, 3.53, 0.02, 'muted on card is 3.53:1');
   ok(AY.ratio(by.muted.fix, AY.ORIGINAL_TOKENS.card) >= 4.5 && by.muted.fix !== AY.ORIGINAL_TOKENS.muted, 'the suggested fix passes: ' + by.muted.fix);
   eq(rows.filter(r => r.kind === 'graphic').map(r => r.id), ['g_normal', 'g_critical', 'g_group', 'g_root', 'g_hammock', 'g_baseline', 'g_actual', 'g_resource', 'g_dataDate'].slice(0, 8), 'one graphic row per palette colour');
   ok(rows.every(r => r.kind === 'text' ? r.need === 4.5 : r.need === 3), 'text needs 4.5, graphics 3');

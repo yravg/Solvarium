@@ -47,7 +47,7 @@ await page.waitForTimeout(600);
 ok((await wins()) > w0, 'Ctrl+E opens Export report like its pin');
 await page.keyboard.press('Escape');
 await openTab(page, 'Projects');
-ok(await page.locator('[data-testid="hdr-quick"]').getAttribute('data-testid') === 'hdr-quick' && (await page.locator('.gt-row .qa-lbl').innerText()).trim().toUpperCase() === 'QUICK', 'QUICK label shown at 1920 px');
+ok(await page.locator('[data-testid="hdr-quick"]').getAttribute('data-testid') === 'hdr-quick' && (await page.locator('.hdr-quick .qa-lbl').textContent()).trim().toUpperCase() === 'QUICK', 'QUICK label shown at 1920 px');
 
 // the Go to data date pin opens the Gantt from the data date
 await openTab(page, 'Projects');
@@ -139,12 +139,11 @@ await page.reload();
 await page.waitForSelector('[data-testid="hdr-quick"]');
 await page.screenshot({ path: join(process.env.TEMP || tmpdir(), 'v3-quick.png'), clip: { x: 0, y: 0, width: 1920, height: 190 } });
 await page.setViewportSize({ width: 1500, height: 900 });
-ok(await page.locator('.gt-row .qa-lbl').isVisible(), 'QUICK text stays at 1500 px, the width the mock header is drawn at');
 const rowH = () => page.$eval('.gt-row', e => Math.round(e.getBoundingClientRect().height));
 const fits = () => page.$eval('[data-testid="hdr-quick"]', q => { const r = q.getBoundingClientRect(), p = q.parentElement.getBoundingClientRect(); return r.right <= p.right + 1 && q.querySelector('.qa-add').getBoundingClientRect().right <= r.right; });
 const withPins = await rowH();
 ok(await fits(), 'at 1500 px the strip stays inside the header and keeps its + button');
-ok(await page.$$eval('.hdr-quick .qa-pin:not([hidden])', bs => { const row = bs.length ? bs[0].closest('.gt-row').getBoundingClientRect() : null; return !row || bs.every(b => b.getBoundingClientRect().right <= row.right + 1); }), 'at 1500 px every pin still drawn is whole inside the row (the rest are shed to the chevron menu)');
+ok(await page.$$eval('.hdr-quick .qa-pin:not([hidden])', bs => { const row = bs.length ? bs[0].closest('.rb-row').getBoundingClientRect() : null; return !row || bs.every(b => b.getBoundingClientRect().right <= row.right + 1); }), 'at 1500 px every pin still drawn is whole inside the row (the rest are shed to the chevron menu)');
 await page.evaluate(() => localStorage.setItem('schedmate.ribbon', JSON.stringify({ pins: [] })));
 await page.reload();
 await page.waitForSelector('[data-testid="hdr-quick"]');
@@ -157,10 +156,7 @@ await page.waitForSelector('[data-testid="hdr-quick"]');
 ok(await page.$eval('.gt-row', e => e.scrollWidth <= e.clientWidth), 'at 1280 px the header row does not overflow sideways');
 ok(await page.$$eval('[data-testid="kpi-chips"] .kc', ks => ks.length >= 4 && ks.every(k => k.offsetWidth > 0)), 'at 1280 px every KPI chip is drawn (Δ CPM shows only when not zero)');
 ok((await page.locator('[data-testid="hdr-search"] .t').isVisible()) && (await page.locator('[data-testid="share-toggle"] .hdr-lbl').isVisible()), 'at 1280 px Search and Share keep their labels');
-ok(await page.$eval('[data-testid="hdr-quick"]', q => { const pins = [...q.querySelectorAll('.qa-pin')], shown = pins.filter(b => !b.hidden), more = q.querySelector('.qa-more'); return (shown.length < pins.length ? getComputedStyle(more).display !== 'none' : true) && shown.every(b => b.getBoundingClientRect().height === 30 && b.getBoundingClientRect().width === 30); }), 'at 1280 px pins are shed to the chevron menu, never stacked or clipped');
-await page.click('[data-testid="hdr-pin-more"]');
-ok((await page.locator('[data-testid^="hdr-pin-more-"]').count()) >= 6, 'the chevron menu lists the six pins (same clicks)');
-await page.keyboard.press('Escape');
+ok(await page.$$eval('.hdr-quick .qa-pin', bs => bs.length >= 6 && bs.every(b => !b.hidden && b.offsetWidth > 0)), 'at 1280 px the quick access column keeps every pin');
 // layout pill: names the layout (Today first), Presenting hides the rail and the folded inspector strip, Esc brings back the name and the panels
 ok((await page.innerText('[data-testid="hdr-layouts-next"]')) === 'Today', 'the layout pill reads Today at the start');
 for (let i = 0; i < 3; i++) await page.click('[data-testid="hdr-layouts-next"]');

@@ -19,7 +19,7 @@ import { ruleMenuItems } from '../plugins/engineList.js';
 import { HeaderButtons } from '../workspace/ShellChrome.jsx';
 import { LayoutMenu, SearchButton } from '../workspace/shell/HeaderNav.jsx';
 import { useNavMode } from '../workspace/logic/navMode.js';
-import { Ribbon, GroupTabs, MetaBar, KpiChips, RibbonFold, RibbonMenus, DisplayMenu, MenuBar } from '../workspace/shell/Ribbon.jsx';
+import { Ribbon, GroupTabs, MetaBar, RibbonFold, RibbonMenus, DisplayMenu, FileTab } from '../workspace/shell/Ribbon.jsx';
 import { useBar } from '../workspace/shell/ShellBar.jsx';
 import QuickPins from '../workspace/shell/QuickPins.jsx';
 import { ToastStack } from '../workspace/shell/ActivityCentre.jsx';
@@ -251,12 +251,6 @@ export default function Header({ v, pv, app }) {
 // Option A (default): row 1 dark (brand, switcher, search, KPI chips, Level / Optimize, Export, More, Help, avatar), row 2 group tabs with the
 // start date and status, row 3 the ribbon of the active group (workspace/shell/Ribbon.jsx). Same actions and test ids as the flat header.
 // The project pill reads like the mock: "Project · Update N" with no leading marker glyph; the version comes from the open store project.
-// The mock row has five readouts (DUR, COST, OVERLOAD, Δ CPM, FINISH). A crash scenario's finish is the sixth the app can add: it moves into the FINISH tooltip.
-const kpiFive = (v) => {
-  const crash = v.kpis.find(k => k.key === 'crash');
-  if (!crash) return v;
-  return { ...v, kpis: v.kpis.filter(k => k !== crash).map(k => (k.key === 'finish' ? { ...k, sub: k.sub + ' · ' + crash.label + ' ' + crash.value } : k)) };
-};
 const projPill = (label, app) => {
   const act = app && app.projActive && app.projActive(), ver = act ? (act.cutoff.label || '') : tr('ws.q.bc_unsaved'); // 'Update N' of the open saved version (what the Projects tab version picker lists); a dataset that is not a saved version says so
   const name = String(label || '').replace(/^[▤⬆]\s*/, '');
@@ -307,7 +301,6 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
               </div>
             ) : null}
           </div>
-          <MenuBar app={app} m={m} tabs={tabMap} />
           <div className="spacer" />
           {app && app.wsOpen ? <BackNav app={app} tid="wq-nav" /> : null}
           {app && app.wsOpen ? <SearchButton app={app} /> : null}
@@ -346,15 +339,16 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
         </div>
         <div className="gt-tabs" data-nav="groups">
           <HeaderButtons app={app} v={v} />
+          {tree ? null : <FileTab app={app} m={m} tabs={tabMap} />}
           {tree ? null : <GroupTabs app={app} v={v} tabs={tabMap} />}
-          {app && app.wsOpen ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}
-          {v.kpiVisible ? <KpiChips v={kpiFive(v)} /> : null}
+          {tree && app && app.wsOpen ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}
+          <div className="spacer" />
           <MetaBar app={app} v={v} />
           <RibbonMenus app={app} m={m} tabs={tabMap} />
           <DisplayMenu app={app} m={m} tabs={tabMap} tree={tree} />
           {tree ? null : <RibbonFold />}
         </div>
-        {tree ? null : <Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} />}
+        {tree ? null : <div className="rb-row">{app && app.wsOpen ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}<div className="rb-main"><Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} /></div></div>}
       </div>
       <ViewerBanner />
       <EditionBanner app={app} />

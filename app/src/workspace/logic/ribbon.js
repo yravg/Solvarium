@@ -1,7 +1,7 @@
 // The ribbon (Option A): the commands of the active header group in labelled clusters. Pure data; Ribbon.jsx draws it and runs `act` through
 // barActions.runAct (or `onClick` when the item brings its own). Every screen of the group is a button in the first cluster, so no tab can be dropped.
 //   item = { key, label, icon, tip, hint?, act?, onClick?, testid?, on?, disabled?, reason?, special?: 'undo' | 'redo' | 'save' | 'dock' }
-import { GROUPS, GO_KEYS, groupOf } from './headerNav.js';
+import { GROUPS, BAR_GROUPS, GO_KEYS, groupOf } from './headerNav.js';
 import { canOpen, CATEGORIES } from '../registry.js';
 import { lockOf } from './editions.js';
 import { CALC, buildMenuBar, calcOff } from './menuBar.js';
@@ -37,11 +37,13 @@ const EXTRA = {
   risk: [['run', ['f:F43', 'f:F66', 'f:F60', 'f:F63', 'f:F61', 'm:risk']]],
   assist: [['help', ['m:help', 'f:F174']]],
   report: [['output', ['f:F47', 'f:F55', 'f:F72', 'f:F53', 'f:F46', 'f:F144']], ['layouts', ['f:U02', 'm:view', 'm:window']]],
+  // everything for add-ins and plugins, one tab: get them, build your own (with AI or by hand), share them, ask the community, run them under company rules
+  addins: [['store', ['f:F171', 'f:F180']], ['build', ['f:F170', 'f:F179', 'f:F173']], ['community', ['f:F174', 'f:F176', 'f:F178']], ['admin', ['f:F172', 'f:F177']]],
 };
 // Every registry feature is one click from its group: the "Features" submenu lists the registry categories mapped here (all ten are covered, test:ws-w2).
 export const CAT_GROUP = { exchange: 'plan', plan: 'schedule', resources: 'resources', cost: 'resources', control: 'analyse', risk: 'risk', automation: 'assist', workspace: 'assist', help: 'assist', compare: 'report' };
 // short ribbon labels (the full registry name stays the tooltip) for the long feature names
-const SHORT = new Set(['F03', 'F59', 'F05', 'F62', 'F54', 'F43', 'F66', 'F60', 'F63', 'F61', 'F47', 'U02']);
+const SHORT = new Set(['F03', 'F59', 'F05', 'F62', 'F54', 'F43', 'F66', 'F60', 'F63', 'F61', 'F47', 'U02', 'F170', 'F171', 'F172', 'F173', 'F174', 'F176', 'F177', 'F178', 'F179', 'F180']);
 // The Fuse strip under the ribbon: buttons carry the tab names of Deltek Acumen Fuse (product names, not translated), each on the SchedMate screen that does that job: [Fuse tab, tab, sub?].
 const FLOW = [['S1 // Projects', 'projects'], ['S2 // Diagnostics', 'assurance', 'fuse'], ['S2 // Logic', 'assurance', 'cleanse'], ['S2 // Benchmarking', 'assurance', 'benchmark'], ['S3 // Risk', 'risk', 'acumen'],
   ['S4 // Acceleration', 'timecost', 'crash'], ['S5 // Dashboard', 'dash'], ['Forensics', 'forensics', 'compare'], ['Metrics', 'assurance', 'metrics'], ['Fields', 'data']];
@@ -53,7 +55,7 @@ const CMD_ITEM = { 'insert-row': ['add', 'plus', 'Ins'], 'delete-rows': ['delete
 const AN = { crit: ['flag', { do: 'cmd', id: 'critical-path' }], drag: ['trend', { do: 'tab', tab: 'drag' }], sim: ['play', { do: 'sub', tab: 'risk', sub: 'results' }], risk: ['shield', { do: 'tab', tab: 'risk' }],
   dcma: ['check', { do: 'tab', tab: 'valid' }], float: ['clock', { do: 'tab', tab: 'dash' }] };
 const PANEL_ITEM = { rows: ['tree', 'group'], show: ['display', 'bars'], time: ['trend', 'timescale'], layouts: ['eye', 'layouts'] };
-const FEATURE_ICON = { U01: 'all', F05: 'restore', F03: 'cal', F59: 'layers', F36: 'exchange', F62: 'peaks', F54: 'flag', F43: 'alert', F66: 'play', F60: 'layers', F63: 'peaks', F61: 'route', F47: 'note', F55: 'org', F72: 'clock', F53: 'search', F46: 'dollar', U02: 'views' };
+const FEATURE_ICON = { F170: 'spark', F171: 'layers', F172: 'shield', F173: 'route', F174: 'users', F176: 'note', F177: 'flag', F178: 'trend', F179: 'calc', F180: 'share', U01: 'all', F05: 'restore', F03: 'cal', F59: 'layers', F36: 'exchange', F62: 'peaks', F54: 'flag', F43: 'alert', F66: 'play', F60: 'layers', F63: 'peaks', F61: 'route', F47: 'note', F55: 'org', F72: 'clock', F53: 'search', F46: 'dollar', U02: 'views' };
 
 // The group whose ribbon shows: the one picked on the tab row (valid while you stay on that screen), else the active screen's group.
 export const ribbonGroup = (app) => {
@@ -71,6 +73,15 @@ export function fuseStrip(ctx, tabs) {
   return FLOW.map(([fuse, tab, sub]) => sub
     ? { key: 'sub:' + tab + ':' + sub, label: fuse, tip: fuse + ' · ' + t('shell.area_' + tab) + ' / ' + t('shell.sub_' + tab + '_' + sub), act: { do: 'sub', tab, sub }, on: ctx.tab === tab && ((ctx.sub || {})[tab] || AREAS[tab].subs[0].key) === sub }
     : { key: 'tab:' + tab, label: fuse, tip: fuse + (tabs[tab] ? ' · ' + tabs[tab].label : ''), act: { do: 'tab', tab }, on: ctx.tab === tab });
+}
+
+// Assure: the five steps of the workflow; Diagnose has three views. Tools sit beside the steps. Keys are the fuseStrip keys.
+const ASSURE = [['projects', ['tab:projects']], ['diagnose', ['sub:assurance:fuse', 'sub:assurance:cleanse', 'sub:assurance:benchmark']], ['risk', ['sub:risk:acumen']], ['accelerate', ['sub:timecost:crash']], ['dashboard', ['tab:dash']]];
+const ASSURE_TOOLS = ['sub:forensics:compare', 'sub:assurance:metrics', 'tab:data'];
+export function assureFlow(strip) {
+  const by = new Map(strip.map(it => [it.key, it]));
+  const steps = ASSURE.map(([id, keys], i) => ({ id, n: i + 1, views: keys.map(k => by.get(k)), on: keys.some(k => by.get(k).on) }));
+  return { steps, tools: ASSURE_TOOLS.map(k => by.get(k)) };
 }
 
 export function ribbonModel(gid, ctx, tabs) {
@@ -154,6 +165,7 @@ export function ribbonModel(gid, ctx, tabs) {
   const base = [{ key: 'undo', special: 'undo' }, { key: 'redo', special: 'redo' }, { key: 'save', special: 'save' }, { key: 'dock', special: 'dock' }];
   // the mock's Edit toolbar is the same in every group (Fill down runs the column command of the grid's context menu on the clicked cell); Save stays in Menus > Project, Dock is the Panes button of the tool row
   const edit = { id: 'edit', label: t('ws.rb.c_edit'), items: [...['insert-row', 'delete-rows', 'link-selected', 'unlink-selected'].map(c => item('cmd:' + c)), ...base.slice(0, 2), item('fill-down'), item('cmd:select-all')] };
+  if (gid === 'addins') return Object.assign(clusters.filter(c => c.items.length), { featItem });
   if (gid === 'plan') clusters.push({ id: 'file', label: t('ws.rb.c_file'), items: [item('cmd:open-storage'), base[2], ...['versions', 'baseline', 'export'].map(k => item('file:' + k)), item('cmd:print-preview'), item('file:share')] });
   if (gid === 'schedule') clusters.splice(clusters.findIndex(c => c.id === 'subs') + 1 || 1, 0, edit); else clusters.push(edit);
   if (gid === 'analyse') clusters.push({ id: 'analyse', label: t('ws.rb.c_analyse'), items: ['crit', 'drag', 'sim', 'risk', 'dcma', 'float'].map(k => item('an:' + k)) });
@@ -161,7 +173,7 @@ export function ribbonModel(gid, ctx, tabs) {
 }
 
 // Icon toolbars (Primavera style): one bar per header group, plus Edit. `order` is the user's drag order; unknown ids are dropped and any group not listed goes at the end.
-export function barOrder(order, ids = [...GROUPS.filter(g => g.tabs.length).map(g => g.id), 'edit']) {
+export function barOrder(order, ids = [...BAR_GROUPS.map(g => g.id), 'edit']) {
   const keep = [];
   for (const id of Array.isArray(order) ? order : []) if (ids.includes(id) && !keep.includes(id)) keep.push(id);
   return [...keep, ...ids.filter(id => !keep.includes(id))];
@@ -195,5 +207,5 @@ export const maintainOn = (rp) => !!rp.maintain;
 export function toolbarBars(gid, ctx, tabs, maintain) {
   if (gid === 'fuse') return []; // the Fuse tab keeps its own Acumen Fuse & Risk toolbars (styleBars), Maintain or not
   if (!maintain) return ribbonModel(gid, ctx, tabs).map(c => ({ id: tbId(gid, c), gid, c }));
-  return GROUPS.filter(g => g.tabs.length).flatMap(g => ribbonModel(g.id, ctx, tabs).filter(c => c.id !== 'edit' || g.id === 'schedule').map(c => ({ id: tbId(g.id, c), gid: g.id, c })));
+  return BAR_GROUPS.flatMap(g => ribbonModel(g.id, ctx, tabs).filter(c => c.id !== 'edit' || g.id === 'schedule').map(c => ({ id: tbId(g.id, c), gid: g.id, c })));
 }
