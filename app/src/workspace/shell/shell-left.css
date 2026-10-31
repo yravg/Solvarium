@@ -46,7 +46,7 @@
 .ws-nav-tabs button { border: 0; background: transparent; font: 400 12px/1.35 var(--font-sans); color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: 1; padding: 7px 4px; }
 .ws-nav-tabs button[aria-selected="true"] { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); }
 .ws-nav-tools { flex: none; display: flex; align-items: center; gap: 4px; padding: 0 0 6px; }
-.ws-nav-tools input { flex: 1; min-width: 0; padding: 5px 8px; font: 12px var(--font-sans); border: 1px solid var(--line-2); border-radius: 7px; background: #FFFDF6; color: var(--text); }
+.ws-nav-tools input { flex: 1; min-width: 0; padding: 5px 8px; font: 12px var(--font-sans); border: 1px solid var(--line-2); border-radius: 7px; background: var(--surface); color: var(--text); }
 .ws-nav-tree { flex: 1; min-height: 0; overflow: auto; padding: 4px 6px; }
 .ws-nav-row { display: flex; align-items: center; gap: 6px; padding: 0 6px; cursor: pointer; font: 400 12px/1.35 var(--font-sans); color: var(--text); white-space: nowrap; user-select: none; height: 28px; border-radius: 7px; border: 0; background: none; width: auto; text-align: left; }
 .ws-nav-row:hover { background: var(--card); } .ws-nav-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -106,7 +106,7 @@ button.ws-nav-chip:disabled { opacity: .5; cursor: default; }
 .ws-nav-filt .xf { flex: 0 0 100%; display: flex; flex-wrap: wrap; gap: 5px; }
 .ws-nav-filt .fc { display: inline-flex; align-items: center; gap: 1px; }
 .ws-nav-filt .fc .ib { width: 18px; height: 18px; }
-.ws-nav-filt .fc.nm input { min-width: 0; width: 110px; padding: 3px 7px; font: 12px var(--font-sans); border: 1px solid var(--line-2); border-radius: 7px; background: #FFFDF6; color: var(--text); }
+.ws-nav-filt .fc.nm input { min-width: 0; width: 110px; padding: 3px 7px; font: 12px var(--font-sans); border: 1px solid var(--line-2); border-radius: 7px; background: var(--surface); color: var(--text); }
 
 .ws-rail2 button.slot2 svg { width: 20px; height: 20px; }
 

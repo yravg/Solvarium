@@ -161,9 +161,9 @@ export default function F25Window({ api }) {
             {ui ? (<>
               <div>{t('ws.perf.frames', ui)}</div>
               {ui.trace && ui.trace.length ? (() => { const mx = Math.max(33.4, ...ui.trace), W = 3 * ui.trace.length; return (
-                <svg width={W} height="44" viewBox={'0 0 ' + W + ' 44'} data-testid="f25-trace" role="img" aria-label={t('ws.perf.trace')} style={{ display: 'block', margin: '4px 0', background: '#FBF7EE', border: '1px solid #E0D6C2' }}>
-                  {ui.trace.map((x, i) => <rect key={i} x={i * 3} y={44 - (x / mx) * 40} width="2" height={(x / mx) * 40} fill={x > 16.8 ? '#D9482B' : '#2F6B4F'} />)}
-                  <line x1="0" x2={W} y1={44 - (16.7 / mx) * 40} y2={44 - (16.7 / mx) * 40} stroke="#8A8264" strokeDasharray="3 2" />
+                <svg width={W} height="44" viewBox={'0 0 ' + W + ' 44'} data-testid="f25-trace" role="img" aria-label={t('ws.perf.trace')} style={{ display: 'block', margin: '4px 0', background: 'var(--panel)', border: '1px solid var(--line)' }}>
+                  {ui.trace.map((x, i) => <rect key={i} x={i * 3} y={44 - (x / mx) * 40} width="2" height={(x / mx) * 40} fill={x > 16.8 ? 'var(--bad)' : 'var(--ok)'} />)}
+                  <line x1="0" x2={W} y1={44 - (16.7 / mx) * 40} y2={44 - (16.7 / mx) * 40} stroke="var(--dim)" strokeDasharray="3 2" />
                 </svg>); })() : null}
               <div><Chip kind={ui.echo <= 50 ? 'good' : 'bad'}>{t('ws.perf.echo', { ms: ui.echo })}</Chip></div>
               <div className="c4-mono" data-testid="f25-rows">{t('ws.perf.gantt_rows', { dom: ui.dom, n: ui.n })}</div>

@@ -59,7 +59,7 @@ export default function SetupUnits({ ctx }) {
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', alignSelf: 'start' }} data-testid="setup-units">
       <div className="ph"><span className="lbl">{tr('parity.a_time_units')}</span><span className="cap">{tr('parity.calculation_and_display')}</span><div style={{ flexGrow: 1 }} />
-        {demo ? <span className="tag"><span className="dot" style={{ background: '#8A8264' }} />{tr('parity.demo_value')}</span> : <span className="tag ok"><span className="dot" />{tr('parity.this_project')}</span>}
+        {demo ? <span className="tag"><span className="dot" style={{ background: 'var(--dim)' }} />{tr('parity.demo_value')}</span> : <span className="tag ok"><span className="dot" />{tr('parity.this_project')}</span>}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center', rowGap: 8, padding: '10px 14px 8px', fontSize: 11.5 }}>
         <span className="lbl">{tr('parity.resolution')}</span>
@@ -70,7 +70,7 @@ export default function SetupUnits({ ctx }) {
         <span className="lbl">{tr('parity.default_display_2')}</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <div className="seg">{DISPLAYS.map(d => <button key={d} type="button" className={'pill' + (units.display === d ? ' on' : '')} onClick={() => set({ display: d })}>{d}</button>)}</div>
-          <span className="mono" style={{ fontSize: 10, color: '#5C6B60' }}>{sample}</span>
+          <span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>{sample}</span>
         </div>
       </div>
       <div className="tr h" style={{ gridTemplateColumns: CCOLS }}><span>{tr('parity.calendar')}</span><span className="n">{tr('parity.days')}</span><span className="n">{tr('parity.h_day')}</span><span>{tr('parity.working_hours')}</span><span>{tr('parity.break')}</span></div>
@@ -78,12 +78,12 @@ export default function SetupUnits({ ctx }) {
         {rows.map((c, i) => (
           <div key={c.name + i} className="tr" style={{ gridTemplateColumns: CCOLS }}>
             <b style={{ fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={c.name}>{c.name}{c.shape ? ' ' + c.shape : ''}</b>
-            <span className="n">{c.days}</span><span className="n">{c.hpd}</span><span className="m">{c.hours}</span><span className="m" style={{ color: '#8A8264' }}>{c.brk}</span>
+            <span className="n">{c.days}</span><span className="n">{c.hpd}</span><span className="m">{c.hours}</span><span className="m" style={{ color: 'var(--muted)' }}>{c.brk}</span>
           </div>
         ))}
-        {!rows.length ? <div style={{ padding: '6px 14px', fontSize: 11, color: '#8A8264' }}>{tr('parity.no_calendars_in_the_open_project')}</div> : null}
+        {!rows.length ? <div style={{ padding: '6px 14px', fontSize: 11, color: 'var(--muted)' }}>{tr('parity.no_calendars_in_the_open_project')}</div> : null}
       </div>
-      <div style={{ margin: '8px 14px 10px', padding: '6px 10px', border: '1px solid #B7CFC0', borderLeft: '3px solid #2F6B4F', borderRadius: 6, background: '#EEF4EC', fontSize: 11, lineHeight: 1.5, color: '#2F4A3E' }}>{tr('parity.cpm_computes_seconds_optional_drives', { step })}</div>
+      <div style={{ margin: '8px 14px 10px', padding: '6px 10px', border: '1px solid var(--line-2)', borderLeft: '3px solid var(--ok)', borderRadius: 6, background: '#EEF4EC', fontSize: 11, lineHeight: 1.5, color: '#2F4A3E' }}>{tr('parity.cpm_computes_seconds_optional_drives', { step })}</div>
     </div>
   );
 }

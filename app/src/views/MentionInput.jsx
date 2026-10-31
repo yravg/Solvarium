@@ -10,7 +10,7 @@ import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'reac
 // selectors it is a labelled multi-line text box: role textbox, a <label> by aria-labelledby, the hint as aria-placeholder (audit v2 F6).
 
 const KIND_COLORS = { wbs: '#7D5BA6', resource: '#3E7CB1', activity: '#2F6B4F', name: '#C88A2D', code: '#8B5E3C' };
-const mono = "'IBM Plex Mono',monospace";
+const mono = "var(--font-mono)";
 
 import { pillText, parseSegments, trailingQuery, applyPick, pillLabels, pillLabel, atQuery, atCandidates, applyAtPick, splitAtMentions, atText } from '../agent/mentions.js';
 import { tr } from '../i18n/index.js';
@@ -89,12 +89,12 @@ export function HashPicker({ groups, frag, active, onPick, onHover, bottom = 58 
   const f = (frag || '').toLowerCase().trim();
   let flatIdx = 0;
   return (
-    <div role="listbox" className="mention-popup" style={{ position: 'absolute', left: 8, right: 8, bottom, display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', background: '#FFFDF8', border: '1px solid #D8CDB8', borderRadius: 8, boxShadow: '0 12px 40px rgba(20,40,32,.22)', zIndex: 30, maxHeight: 280, overflow: 'hidden', minWidth: 0 }}>
+    <div role="listbox" className="mention-popup" style={{ position: 'absolute', left: 8, right: 8, bottom, display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', background: 'var(--surface)', border: '1px solid var(--line-2)', borderRadius: 8, boxShadow: '0 12px 40px rgba(20,40,32,.22)', zIndex: 30, maxHeight: 280, overflow: 'hidden', minWidth: 0 }}>
       {COLS.map(col => {
         const list = (groups[col.key] || []).filter(en => !f || en.label.toLowerCase().includes(f) || en.insert.toLowerCase().includes(f)).slice(0, PER_COL);
         return (
           <div key={col.key} style={{ borderRight: col.key !== 'code' ? '1px solid #EAE0CC' : 'none', minHeight: 120, maxHeight: 280, overflowY: 'auto' }}>
-            <div style={{ padding: '8px 10px', fontFamily: mono, fontSize: 10, fontWeight: 700, letterSpacing: '.08em', color: '#8A8264', borderBottom: '1px solid #EAE0CC', display: 'flex', alignItems: 'center', gap: 6 }}><KindIcon kind={col.key} />{col.title}</div>
+            <div style={{ padding: '8px 10px', fontFamily: mono, fontSize: 10, fontWeight: 700, letterSpacing: '.08em', color: 'var(--muted)', borderBottom: '1px solid var(--line)', display: 'flex', alignItems: 'center', gap: 6 }}><KindIcon kind={col.key} />{col.title}</div>
             {list.length === 0 ? <div style={{ padding: 10, fontSize: 11, color: '#B3A88C' }}>No matches</div> : list.map(en => {
               const idx = flatIdx++;
               const on = idx === active;
@@ -102,9 +102,9 @@ export function HashPicker({ groups, frag, active, onPick, onHover, bottom = 58 
                 <button key={en.key} type="button" role="option" aria-selected={on} data-idx={idx}
                   onMouseDown={(e) => { e.preventDefault(); onPick(en); }}
                   onMouseEnter={() => onHover && onHover(idx)}
-                  style={{ display: 'block', width: '100%', textAlign: 'left', padding: '6px 10px', border: 'none', background: on ? '#F3ECDC' : 'transparent', cursor: 'pointer', fontSize: 12, color: '#16261F' }}>
-                  <span style={{ color: KIND_COLORS[en.kind] || '#5C6B60', fontWeight: 600 }}>{en.title || en.insert}</span>
-                  {en.detail ? <span style={{ display: 'block', fontSize: 10, color: '#8A8264', marginTop: 1 }}>{en.detail}</span> : null}
+                  style={{ display: 'block', width: '100%', textAlign: 'left', padding: '6px 10px', border: 'none', background: on ? 'var(--card)' : 'transparent', cursor: 'pointer', fontSize: 12, color: 'var(--text)' }}>
+                  <span style={{ color: KIND_COLORS[en.kind] || 'var(--muted)', fontWeight: 600 }}>{en.title || en.insert}</span>
+                  {en.detail ? <span style={{ display: 'block', fontSize: 10, color: 'var(--muted)', marginTop: 1 }}>{en.detail}</span> : null}
                 </button>
               );
             })}
@@ -118,13 +118,13 @@ export function HashPicker({ groups, frag, active, onPick, onHover, bottom = 58 
 /** '@' picker: roster agents (agent/roster.js), one column list. */
 export function AtPicker({ list, active, onPick, onHover, bottom = 58 }) {
   return (
-    <div role="listbox" className="mention-popup at-popup" data-testid="agent-at-picker" style={{ position: 'absolute', left: 8, right: 8, bottom, background: '#FFFDF8', border: '1px solid #D8CDB8', borderRadius: 8, boxShadow: '0 12px 40px rgba(20,40,32,.22)', zIndex: 30, maxHeight: 280, overflowY: 'auto', minWidth: 0 }}>
-      <div style={{ padding: '8px 10px', fontFamily: mono, fontSize: 10, fontWeight: 700, letterSpacing: '.08em', color: '#8A8264', borderBottom: '1px solid #EAE0CC' }}>{tr('roster.picker_title')}</div>
+    <div role="listbox" className="mention-popup at-popup" data-testid="agent-at-picker" style={{ position: 'absolute', left: 8, right: 8, bottom, background: 'var(--surface)', border: '1px solid var(--line-2)', borderRadius: 8, boxShadow: '0 12px 40px rgba(20,40,32,.22)', zIndex: 30, maxHeight: 280, overflowY: 'auto', minWidth: 0 }}>
+      <div style={{ padding: '8px 10px', fontFamily: mono, fontSize: 10, fontWeight: 700, letterSpacing: '.08em', color: 'var(--muted)', borderBottom: '1px solid var(--line)' }}>{tr('roster.picker_title')}</div>
       {list.length === 0 ? <div style={{ padding: 10, fontSize: 11, color: '#B3A88C' }}>{tr('roster.no_match')}</div> : list.map((a, idx) => (
         <button key={a.id} type="button" role="option" aria-selected={idx === active} data-idx={idx} data-handle={a.id}
           onMouseDown={(e) => { e.preventDefault(); onPick(a); }} onMouseEnter={() => onHover && onHover(idx)}
           style={{ display: 'block', width: '100%', textAlign: 'left', padding: '6px 10px', border: 'none', background: idx === active ? '#F3ECDC' : 'transparent', cursor: 'pointer', fontSize: 12, color: '#16261F' }}>
-          <span style={{ color: '#3E7CB1', fontWeight: 600 }}>@{a.id}</span> <span style={{ color: '#5C6B60' }}>{a.name}</span>
+          <span style={{ color: '#3E7CB1', fontWeight: 600 }}>@{a.id}</span> <span style={{ color: 'var(--muted)' }}>{a.name}</span>
           <span style={{ display: 'block', fontSize: 10, color: '#8A8264', marginTop: 1 }}>{a.domain}{a.kind === 'app' ? ' · ' + tr('roster.in_app') : ' · ' + tr('roster.hermes_only')}</span>
         </button>
       ))}
@@ -218,7 +218,7 @@ export default function MentionInput({ value, onChange, onSubmit, disabled, plac
     <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
       {atOpen && !open ? <AtPicker list={atList} active={atActive} onPick={pickAt} onHover={setAtActive} bottom={pickerBottom != null ? pickerBottom : '100%'} /> : null}
       {open ? <HashPicker groups={groups || {}} frag={frag} active={active} onPick={pick} onHover={setActive} bottom={pickerBottom != null ? pickerBottom : '100%'} /> : null}
-      {!value ? <div className="mention-placeholder" style={{ position: 'absolute', left: compact ? 10 : 12, top: compact ? (dock ? 7 : 6) : 9, right: compact ? 10 : 12, fontSize: 12, color: '#9A9078', pointerEvents: 'none', lineHeight: 1.35, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{placeholder}</div> : null}
+      {!value ? <div className="mention-placeholder" style={{ position: 'absolute', left: compact ? 10 : 12, top: compact ? (dock ? 7 : 6) : 9, right: compact ? 10 : 12, fontSize: 12, color: 'var(--muted)', pointerEvents: 'none', lineHeight: 1.35, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{placeholder}</div> : null}
       <label id={labelId} className="sr-only">{tr('ws.dk.ag_label')}</label>
       <div
         ref={editorRef}
@@ -236,7 +236,7 @@ export default function MentionInput({ value, onChange, onSubmit, disabled, plac
         onCompositionStart={() => { composing.current = true; }}
         onCompositionEnd={() => { composing.current = false; emit(); }}
         onPaste={(ev) => { ev.preventDefault(); document.execCommand('insertText', false, ev.clipboardData.getData('text/plain')); }}
-        style={{ minHeight: compact ? 30 : 46, maxHeight: 140, overflowY: 'auto', fontSize: 12, lineHeight: 1.35, padding: compact ? (dock ? '6px 9px' : '5px 9px') : '9px 12px', borderRadius: compact ? 9 : 8, border: '1px solid #D8CDB8', background: compact ? '#fff' : '#FFFDF6', color: '#16261F', outline: 'none', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}
+        style={{ minHeight: compact ? 30 : 46, maxHeight: 140, overflowY: 'auto', fontSize: 12, lineHeight: 1.35, padding: compact ? (dock ? '6px 9px' : '5px 9px') : '9px 12px', borderRadius: compact ? 9 : 8, border: '1px solid var(--line-2)', background: compact ? '#fff' : 'var(--surface)', color: 'var(--text)', outline: 'none', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}
       />
     </div>
   );

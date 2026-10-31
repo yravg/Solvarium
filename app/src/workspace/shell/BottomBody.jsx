@@ -125,9 +125,9 @@ function UsageSvg({ app, series, cap, color, mark, cursor = null, w = 320, h, te
     <svg className="ws-hist" width={w} height={h + 16} style={{ font: '10px var(--font-mono)' }} role="img" data-testid={testid} aria-label={tr('ws.insp.hist_aria', { cap })}>
       {series.map((v, d) => { const bh = v / mx * h; return <rect key={d} x={4 + d * bw} y={h - bh + 4} width={Math.max(bw - 0.4, 0.6)} height={bh} fill={v > cap ? '#c4472a' : color} opacity={mark && mark.has(d) ? undefined : 0.55}><title>{'day ' + d + ': ' + v}</title></rect>; })}
       {cursor != null && series[cursor] != null ? <rect x={4 + cursor * bw - 0.5} y={0} width={Math.max(2, bw + 0.6)} height={h + 4} fill="#c4472a" opacity=".22" data-testid="hist-cursor" /> : null}
-      <line x1="4" x2={w - 4} y1={cy} y2={cy} stroke="#16261F" strokeDasharray="4 3" />
-      <text x="4" y={h + 14} fill="#8A8264">{fd(0)}</text>
-      <text x={w - 4} y={h + 14} textAnchor="end" fill="#8A8264">{fd(L)}</text>
+      <line x1="4" x2={w - 4} y1={cy} y2={cy} stroke="var(--ink)" strokeDasharray="4 3" />
+      <text x="4" y={h + 14} fill="var(--dim)">{fd(0)}</text>
+      <text x={w - 4} y={h + 14} textAnchor="end" fill="var(--dim)">{fd(L)}</text>
     </svg>
   );
 }

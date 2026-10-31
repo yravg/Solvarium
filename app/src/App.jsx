@@ -296,20 +296,20 @@ export default class App extends React.Component {
     const anFinish = an && an.parity.state === 'passed' && an.finish != null ? an.finish : null;
     const mf = (x) => moneyFull(x, p.currency || '£'), contract = p.spiderSource ? this.memo('contract', [p.spiderSource], () => spiderContractValue(p)) : 0;
     const kpis = [
-      { key: 'dur', label: tr('ws.kpi.dur'), value: String(spanShown), unit, sub: isCon ? tr('ws.kpi.elapsed_weeks', { n: kRes.makespan, w: Math.ceil(kRes.makespan / 7) }) : tr('ws.kpi.elapsed_days'), color: '#16261F', onClick: toGantt },
+      { key: 'dur', label: tr('ws.kpi.dur'), value: String(spanShown), unit, sub: isCon ? tr('ws.kpi.elapsed_weeks', { n: kRes.makespan, w: Math.ceil(kRes.makespan / 7) }) : tr('ws.kpi.elapsed_days'), color: 'var(--text)', onClick: toGantt },
       { key: 'cost', label: tr('fmt.bac'), value: this.fmtMoney(this.memo('bac', [p, p.activities, p.resources, p.spiderSource], () => projectBac(p))), unit: '', sub: tr(p.spiderSource ? 'fmt.bac_sub_sp' : 'fmt.bac_sub_day'), // B5: the budget the grid totals; the engine's schedule cost goes in the tooltip
         tip: tr('fmt.bac_more', { total: mf(costs.total), rate: mf(p.dayCost || 0), wd: (kd.res || this.baseline).makespanWd, time: mf(costs.timeCost), idle: mf(costs.idleCost), lds: mf(costs.penalty) }) + (contract > 0 ? ' ' + tr('fmt.contract', { v: mf(contract) }) : ''), color: st.objective === 'cost' ? '#D9482B' : '#16261F', onClick: () => this.setState({ tab: 'data', tour: -1 }) },
       { key: 'over', label: tr('ws.kpi.over'), value: String(overN), unit: '', sub: overN ? tr('ws.kpi.not_executable') : tr('ws.kpi.within_capacity'), tip: tr('fmt.over_tip'), color: overN ? '#D9482B' : '#2F6B4F', onClick: () => this.setState(s => ({ tab: 'gantt', tour: -1, gantt: { ...(s.gantt || {}), view: 'res' } })), action: act('level', tr('ws.kpi.level_now'), () => (this.spiderOn() ? this.spiderLevelRun({}) : this.runLevel(st.tab === 'sim'))) },
-      { key: 'cpm', label: tr('ws.kpi.cpm'), value: (delta >= 0 ? '+' : '−') + Math.abs(delta), unit: unit, sub: tr('ws.kpi.ignores_crews', { n: baseSpan + unit }), color: delta > 0 ? '#B4451F' : '#2F6B4F', onClick: () => this.setState({ tab: 'sim', tour: -1 }), action: act('optimize', tr('ws.kpi.optimize'), () => this.runOptimize()) },
+      { key: 'cpm', label: tr('ws.kpi.cpm'), value: (delta >= 0 ? '+' : '−') + Math.abs(delta), unit: unit, sub: tr('ws.kpi.ignores_crews', { n: baseSpan + unit }), color: delta > 0 ? 'var(--bad-ink)' : 'var(--ok-ink)', onClick: () => this.setState({ tab: 'sim', tour: -1 }), action: act('optimize', tr('ws.kpi.optimize'), () => this.runOptimize()) },
       { key: 'finish', label: tr('ws.kpi.finish'), value: anFinish != null ? fmtMoment(anFinish, ((st.an || {}).parity || {}).display || 'h:mm', { year4: true }) : this.fmtDate(Engine.finishDayOf(kd.makespan)), unit: '',
         sub: anFinish != null ? 'P6-parity CPM · minute calendars' : an ? 'engine dates · P6 parity ' + an.parity.state + (an.parity.reason ? ': ' + an.parity.reason : an.parity.mismatches ? ' (' + an.parity.mismatches + ' mismatches)' : '')
           : blVar == null ? 'start ' + this.fmtDate(0) + ' · ' + kd.makespan + ' elapsed d' : (blVar > 0 ? '+' : blVar < 0 ? '−' : '±') + Math.abs(blVar) + ' ' + unit + ' vs baseline',
         subColor: blVar == null ? null : blVar <= 0 ? '#2F6B4F' : blVar <= 7 ? '#C88A2D' : '#D9482B',
-        color: '#16261F', onClick: toGantt,
+        color: 'var(--text)', onClick: toGantt,
         action: act('accelerate', tr('ws.kpi.accelerate'), () => this.startPreset(PRESETS.find(x => x.id === 'accelerate'), { tab: 'agent', tour: -1 })) },
     ];
     if (crash) kpis.push({ key: 'crash', label: crash.name ? 'Crash scenario' : 'Crashed finish', value: tcDate(crash.day0, crash.now.end, { finish: true, time: false }), unit: '',
-      sub: '−' + crash.saved + ' wd · crash cost ' + tcK(crash.now.added) + (crash.now.total != null ? ' · total ' + tcK(crash.now.total) : ''), color: '#D9482B', onClick: goTimecost });
+      sub: '−' + crash.saved + ' wd · crash cost ' + tcK(crash.now.added) + (crash.now.total != null ? ' · total ' + tcK(crash.now.total) : ''), color: 'var(--bad-ink)', onClick: goTimecost });
     if (sdv) { this.spiderKpiPatch(kpis, sdv); spiderKpiUnits(kpis, sdv, normalizeSettings(st.gantt || {}).floatUnit); } // B4: DUR / Δ CPM in the Gantt unit
     else this.p6KpiPatch(kpis, anFinish != null ? anFinish : this.startUTC() + Engine.finishDayOf(kd.makespan) * 86400000, anFinish != null); // FEAT-04: the P6 finish next to the engine finish
     this._finishKpi = kpis.find(k => k.key === 'finish'); // audit v2 B2: the one finish text the Dashboard tile and the Gantt project row show (signalsView.js, ganttView.js)
@@ -326,7 +326,7 @@ export default class App extends React.Component {
     const domainBadge = domainKind === 'surgery'
       ? { icon: '🏥', label: 'Surgery', sub: Math.round(p.activities.length / 3) + ' patients · ' + p.activities.length + ' activities', bg: '#EDE6F5', color: '#7D5BA6' }
       : domainKind === 'manufacturing'
-      ? { icon: '🏭', label: 'Manufacturing', sub: Math.round(p.activities.length / 4) + ' jobs · ' + p.activities.length + ' activities', bg: '#DCE8DD', color: '#2F6B4F' }
+      ? { icon: '🏭', label: 'Manufacturing', sub: Math.round(p.activities.length / 4) + ' jobs · ' + p.activities.length + ' activities', bg: '#DCE8DD', color: 'var(--ok-ink)' }
       : null;
 
     // ------- priority rail -------
@@ -380,8 +380,8 @@ export default class App extends React.Component {
       refCmpRows = [
         row('PlanLab AIRL', 227, 600, '#2F6B4F'),
         engDays == null
-          ? { key: 'eng', name: 'This engine', w: 700, color: '#B4451F', value: tr('ws.kpi.run_optimize') }
-          : { key: 'eng', name: 'This engine', w: 700, color: engDays <= 227 ? '#2F6B4F' : '#B4451F', value: engDays + ' d · ' + this.fmtDate(engDays) + (engDays <= 227 ? ' ✓' : '') },
+          ? { key: 'eng', name: 'This engine', w: 700, color: 'var(--bad-ink)', value: tr('ws.kpi.run_optimize') }
+          : { key: 'eng', name: 'This engine', w: 700, color: engDays <= 227 ? 'var(--ok-ink)' : 'var(--bad-ink)', value: engDays + ' d · ' + this.fmtDate(engDays) + (engDays <= 227 ? ' ✓' : '') },
       ];
       refCmpNote = 'start ' + this.fmtDate(0);
     }
@@ -418,19 +418,19 @@ export default class App extends React.Component {
       // T-18-12: parity passed = the P6 minute CPM on the activity's own calendar, in the header's display unit
       const mv = dd.kind === 'cpm' && !dd.crashed ? this.minuteView() : null, mr = mv && mv.passed ? mv.a.byCode.get(selA.id) : null;
       selRows = [
-        { label: 'duration', value: mr ? mv.work(mv.a.net.tasks[mr.i].dur, mr) : selA.dur + unit, color: '#16261F' },
+        { label: 'duration', value: mr ? mv.work(mv.a.net.tasks[mr.i].dur, mr) : selA.dur + unit, color: 'var(--text)' },
         { label: 'float (TF)', value: mr ? mv.work(mr.TF, mr) : b.TF[selA.id] + 'd', color: (mr ? mr.critical : b.TF[selA.id] === 0) ? '#D9482B' : '#16261F' },
-        { label: 'CPM ES→EF', value: mr ? mv.date(mr.ES) + ' → ' + mv.date(mr.EF) : b.S[selA.id] + '→' + b.F[selA.id], color: '#16261F' },
-        ...(mr ? [{ label: 'calendar', value: mr.calName, color: '#16261F' }] : []),
-        { label: 'scheduled', value: (dd.S[selA.id] ?? '·') + '→' + (dd.F[selA.id] ?? '·'), color: '#16261F' },
-        { label: 'preds', value: predsStr, color: '#16261F' },
-        { label: 'crews', value: reqStr, color: '#16261F' },
+        { label: 'CPM ES→EF', value: mr ? mv.date(mr.ES) + ' → ' + mv.date(mr.EF) : b.S[selA.id] + '→' + b.F[selA.id], color: 'var(--text)' },
+        ...(mr ? [{ label: 'calendar', value: mr.calName, color: 'var(--text)' }] : []),
+        { label: 'scheduled', value: (dd.S[selA.id] ?? '·') + '→' + (dd.F[selA.id] ?? '·'), color: 'var(--text)' },
+        { label: 'preds', value: predsStr, color: 'var(--text)' },
+        { label: 'crews', value: reqStr, color: 'var(--text)' },
       ].map((r, i) => ({ ...r, key: 'sr' + i }));
     }
 
     // ------- drag lab -------
     const dls = st.dragLab;
-    const dlBtn = (active) => S({ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '1px', padding: '8px 11px', borderRadius: '6px', cursor: 'pointer', textAlign: 'left', border: '1px solid ' + (active ? '#14332C' : '#E0D6C2'), background: active ? '#14332C' : '#FFFDF6', color: active ? '#F2EBDD' : '#16261F' });
+    const dlBtn = (active) => S({ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '1px', padding: '8px 11px', borderRadius: '6px', cursor: 'pointer', textAlign: 'left', border: '1px solid ' + (active ? 'var(--ink)' : '#E0D6C2'), background: active ? 'var(--ink)' : 'var(--surface)', color: active ? 'var(--on-ink)' : 'var(--text)' });
     const dlSamples = [
       ['fig1', 'Four activities (A–D)', 'FS + SS · the canonical example'],
       ['reverse', 'Reverse critical path', 'FF link · negative drag'],
@@ -459,7 +459,7 @@ export default class App extends React.Component {
           drag: (dragShown > 0 ? '+' : '') + dragShown + dlUnit, dragColor: dragShown > 0 ? '#D9482B' : dragShown < 0 ? '#3E7CB1' : '#8A8264',
           dragCost: dragShown > 0 ? this.fmtMoney(dragShown * dayCostD) : '—',
           float: r.float + 'd', dot: r.critical ? '#D9482B' : '#C9BCA2', bg: 'transparent',
-          btn: 'included in table', onZero: () => {}, btnStyle: S({ fontSize: '10px', border: 'none', background: 'none', color: '#B3A88C', textAlign: 'left', cursor: 'default', padding: '0' }),
+          btn: 'included in table', onZero: () => {}, btnStyle: S({ fontSize: '10px', border: 'none', background: 'none', color: 'var(--dim)', textAlign: 'left', cursor: 'default', padding: '0' }),
         };
       });
     } else {
@@ -478,7 +478,7 @@ export default class App extends React.Component {
           bg: zeroActive ? '#F3E9D3' : 'transparent',
           btn: zeroActive ? '↺ restore duration' : 'Set duration to 0 → solve CPM',
           onZero: () => this.dlZero(a.id),
-          btnStyle: S({ fontSize: '10.5px', fontWeight: 600, padding: '4px 10px', borderRadius: '5px', cursor: 'pointer', border: '1px solid ' + (zeroActive ? '#B4451F' : '#D8CDB8'), background: zeroActive ? '#F7E3DC' : '#F6EFDF', color: zeroActive ? '#B4451F' : '#3E4B41', justifySelf: 'start' }),
+          btnStyle: S({ fontSize: '10.5px', fontWeight: 600, padding: '4px 10px', borderRadius: '5px', cursor: 'pointer', border: '1px solid ' + (zeroActive ? 'var(--bad)' : '#D8CDB8'), background: zeroActive ? 'var(--bad-soft)' : 'var(--card)', color: zeroActive ? 'var(--bad-ink)' : 'var(--text-2)', justifySelf: 'start' }),
         };
       });
     }
@@ -495,10 +495,10 @@ export default class App extends React.Component {
       crashRes = E.crashWhatIf(p, crashA.id, st.crash.cut, { mode: 'airl', order: this.order });
       if (crashRes) {
         crashRows = [
-          { label: 'new duration', value: (isCon ? E.wdBefore(p.calendars[p.defaultCal], crashRes.newMakespan) : crashRes.newMakespan) + unit, color: '#16261F' },
-          { label: 'time saved', value: crashRes.savedWd + unit, color: crashRes.savedWd > 0 ? '#2F6B4F' : '#8A8264' },
-          { label: 'time + LD saving', value: this.fmtMoney(crashRes.timeSaving + crashRes.penaltySaving), color: '#2F6B4F' },
-          { label: 'crash cost', value: '−' + this.fmtMoney(crashRes.crashCost), color: '#B4451F' },
+          { label: 'new duration', value: (isCon ? E.wdBefore(p.calendars[p.defaultCal], crashRes.newMakespan) : crashRes.newMakespan) + unit, color: 'var(--text)' },
+          { label: 'time saved', value: crashRes.savedWd + unit, color: crashRes.savedWd > 0 ? 'var(--ok-ink)' : '#8A8264' },
+          { label: 'time + LD saving', value: this.fmtMoney(crashRes.timeSaving + crashRes.penaltySaving), color: 'var(--ok-ink)' },
+          { label: 'crash cost', value: '−' + this.fmtMoney(crashRes.crashCost), color: 'var(--bad-ink)' },
         ].map((r, i) => ({ ...r, key: 'cr' + i }));
         crashNet = (crashRes.net >= 0 ? '+' : '') + this.fmtMoney(crashRes.net);
         crashNetBg = crashRes.net >= 0 ? '#2F6B4F' : '#B4451F';
@@ -518,8 +518,8 @@ export default class App extends React.Component {
     const dEditable = p.activities.length <= 40;
     const nRes = p.resources.length;
     const gridCols = `44px 1fr 46px 42px 42px 42px 92px 74px 74px 62px 132px 50px 64px 1.1fr ${'54px '.repeat(nRes).trim()}`;
-    const dHeadGrid = S({ display: 'grid', gridTemplateColumns: gridCols, gap: '0 8px', padding: '7px 14px 5px', borderBottom: '1px solid #EAE0CC' });
-    const rowGrid = S({ display: 'grid', gridTemplateColumns: gridCols, gap: '0 8px', alignItems: 'center', padding: '3px 14px', borderBottom: '1px solid #F0E8D6' });
+    const dHeadGrid = S({ display: 'grid', gridTemplateColumns: gridCols, gap: '0 8px', padding: '7px 14px 5px', borderBottom: '1px solid var(--line)' });
+    const rowGrid = S({ display: 'grid', gridTemplateColumns: gridCols, gap: '0 8px', alignItems: 'center', padding: '3px 14px', borderBottom: '1px solid var(--line)' });
     const dProjFields = [
       { key: rev + ':dc', label: tr('data.indirect_rate', { unit }), value: draft.dayCost, onBlur: e => this.setDraft(d => d.dayCost = e.target.value) },
       { key: rev + ':dl', label: 'Deadline (working days)', value: draft.deadlineWd, onBlur: e => this.setDraft(d => d.deadlineWd = e.target.value) },
@@ -609,7 +609,7 @@ export default class App extends React.Component {
       // reference comparison
       refCmpVisible: isRefInst, refCmpRows, refCmpNote, classText: this.memo('cls', [p], () => ARCL.detectClass(p).cls),
       // move log
-      moves: this.log.map((m, i) => ({ key: 'mv' + i, txt: m.txt, color: m.best ? '#D9482B' : m.ok ? '#2F6B4F' : '#B3A88C', mark: m.best ? '★' : m.ok ? '✓' : '✗' })),
+      moves: this.log.map((m, i) => ({ key: 'mv' + i, txt: m.txt, color: m.best ? 'var(--bad-ink)' : m.ok ? 'var(--ok-ink)' : '#B3A88C', mark: m.best ? '★' : m.ok ? '✓' : '✗' })),
       movesEmpty: this.log.length === 0,
       // selection
       selVisible: !!selA, selId: selA ? selA.id : '', selName, selRows, onSelClose: () => this.setState({ selection: null }),
@@ -653,7 +653,7 @@ export default class App extends React.Component {
       dProjFields, dRes, dActs, dActsRo, dHeadGrid, dEditable, dReadonly: !dEditable,
       dContractHead: tr('data.contract_head'), dContractTip: tr('data.contract_tip'),
       dCrashCutHead: tr('data.crash_cut_head'), dCrashCostHead: tr('data.crash_cost_head'), dCrashTip: tr('data.crash_tip'),
-      dResHead: p.resources.map(r => ({ key: r.id, label: String(r.name || r.id).slice(0, 8), title: r.name || r.id, color: '#8A8264' })),
+      dResHead: p.resources.map(r => ({ key: r.id, label: String(r.name || r.id).slice(0, 8), title: r.name || r.id, color: 'var(--muted)' })),
       dResSpan: nRes,
       dActsCaption: (dEditable ? 'edit cells, then Apply — the engine re-solves everything' : p.activities.length + ' activities') + ' · dates: ' + schedName + ', day 0 = ' + this.fmtDate(0),
       dReadonlyNote: 'This benchmark instance is read-only to keep it a controlled reference. Switch to Riverside Depot to edit freely.',
@@ -693,7 +693,7 @@ export default class App extends React.Component {
     const v = this.renderVals();
     const pv = this.projApi ? this.projVals() : null;
     return (
-      <div onDragOver={this.onDragOver} onDragLeave={this.onDragLeave} onDrop={this.onDrop} style={{ height: '100vh', minWidth: 1024, display: 'flex', flexDirection: 'column', overflow: 'clip', background: '#F2EBDD', color: '#16261F', fontFamily: "'Space Grotesk',sans-serif", position: 'relative' }}>
+      <div onDragOver={this.onDragOver} onDragLeave={this.onDragLeave} onDrop={this.onDrop} style={{ height: '100vh', minWidth: 1024, display: 'flex', flexDirection: 'column', overflow: 'clip', background: 'var(--card)', color: 'var(--text)', fontFamily: "var(--font-sans)", position: 'relative' }}>
         {v.dropOver ? <div className="drop-overlay"><div className="drop-overlay-box">⬆ Drop schedule file<div className="drop-overlay-sub">.xer · P6 / MS Project .xml · Spider .json · .xlsx / .xlsm · .csv · PSPLIB .sm</div></div></div> : null}
         {v.importSummary ? <ImportPanel s={v.importSummary} onClose={v.onImportPanelClose} onAction={v.onImportAction} onScorecard={v.onOpenScorecard} onLogic={v.logicNeeded ? v.onLogicOpen : null} /> : null}
         {v.logic ? <LogicRepair L={v.logic} app={this} /> : null}

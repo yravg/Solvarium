@@ -35,7 +35,7 @@ export default function Scenarios({ ctx }) {
   const cal = ctx.project && ctx.project.calendars && ctx.project.calendars[ctx.project.defaultCal];
   const rows = compareRows(list, baseId, t => (cal && cal.idxBefore ? wdBefore(cal, t) : t));
   const copy = () => { const t = compareTsv(rows, d); try { navigator.clipboard.writeText(t).then(() => ctx.toast(tr('risk.table_copied')), () => ctx.toast(tr('risk.copy_failed'))); } catch { ctx.toast(tr('risk.copy_failed')); } };
-  const delta = n => (n ? <span style={{ color: n > 0 ? '#B23A20' : '#2F6B4F', fontWeight: 700, marginLeft: 4 }}>{n > 0 ? '+' : ''}{n}</span> : null);
+  const delta = n => (n ? <span style={{ color: n > 0 ? 'var(--bad-ink)' : 'var(--ok-ink)', fontWeight: 700, marginLeft: 4 }}>{n > 0 ? '+' : ''}{n}</span> : null);
   return (
     <div className="rk" style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }} data-testid="risk-scenarios">
       <RiskStyle />
@@ -47,15 +47,15 @@ export default function Scenarios({ ctx }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '10px 14px 12px 14px', minHeight: 0, overflow: 'auto' }}>
         {!list.length ? <div className="panel" style={{ padding: 14, fontSize: 11.5, lineHeight: 1.5 }} data-testid="risk-no-scenarios"><b>{tr('risk.no_saved_scenarios')}</b> {res ? tr('risk.save_the_current_run_to_start_comparing') : tr('risk.run_the_simulation_then_save_it_here_or')}</div> : <>
           {list.length < 2 ? <div className="panel" style={{ padding: '8px 14px', fontSize: 11.5 }} data-testid="risk-scenarios-too-few">{tr('risk.scenarios_too_few')}</div> : null}
-          {list.length >= SCENARIO_CAP ? <div className="panel" style={{ padding: '8px 14px', fontSize: 11.5, borderColor: '#D9B868', background: '#FDF7E8' }} data-testid="risk-scenarios-too-many">{tr('risk.scenarios_too_many', { n: list.length, oldest: list[0].name })}</div> : null}
+          {list.length >= SCENARIO_CAP ? <div className="panel" style={{ padding: '8px 14px', fontSize: 11.5, borderColor: '#D9B868', background: 'var(--panel)' }} data-testid="risk-scenarios-too-many">{tr('risk.scenarios_too_many', { n: list.length, oldest: list[0].name })}</div> : null}
           <div className="panel" data-testid="risk-scenario-curves">
             <div className="hd"><span className="lbl">{tr('risk.cumulative_finish')}</span><span className="cap">{tr('risk.scenario_probability_of_finishing_by', { length: list.length, v1: list.length > 1 ? 's' : '' })}</span></div>
             <div style={{ padding: '0 10px 6px 6px' }}>
-              <svg viewBox="0 0 540 214" width="100%" style={{ display: 'block', maxHeight: 300, fontFamily: "'IBM Plex Mono', monospace" }}>
-                <line x1="40" y1="190" x2="520" y2="190" stroke="#C9BDA3" /><line x1="40" y1="14" x2="40" y2="190" stroke="#C9BDA3" />
-                {[0.5, 0.8].map(q => <g key={q}><line x1="40" y1={Y(q)} x2="520" y2={Y(q)} stroke="#EFE6D4" /><text x="36" y={Y(q) + 3} fontSize="8.5" fill="#8A8264" textAnchor="end">P{q * 100}</text></g>)}
-                <text x="36" y="193" fontSize="8.5" fill="#8A8264" textAnchor="end">0</text><text x="36" y="17" fontSize="8.5" fill="#8A8264" textAnchor="end">100%</text>
-                {[0, 0.5, 1].map(f => { const t = Math.round(lo + f * (hi - lo)); return <text key={f} x={X(t)} y="204" fontSize="8.5" fill="#8A8264" textAnchor="middle">{d(t)}</text>; })}
+              <svg viewBox="0 0 540 214" width="100%" style={{ display: 'block', maxHeight: 300, fontFamily: "var(--font-mono)" }}>
+                <line x1="40" y1="190" x2="520" y2="190" stroke="var(--line-2)" /><line x1="40" y1="14" x2="40" y2="190" stroke="var(--line-2)" />
+                {[0.5, 0.8].map(q => <g key={q}><line x1="40" y1={Y(q)} x2="520" y2={Y(q)} stroke="var(--card-2)" /><text x="36" y={Y(q) + 3} fontSize="8.5" fill="var(--dim)" textAnchor="end">P{q * 100}</text></g>)}
+                <text x="36" y="193" fontSize="8.5" fill="var(--dim)" textAnchor="end">0</text><text x="36" y="17" fontSize="8.5" fill="var(--dim)" textAnchor="end">100%</text>
+                {[0, 0.5, 1].map(f => { const t = Math.round(lo + f * (hi - lo)); return <text key={f} x={X(t)} y="204" fontSize="8.5" fill="var(--dim)" textAnchor="middle">{d(t)}</text>; })}
                 {list.map((s, i) => <polyline key={s.id} fill="none" stroke={COLORS[i % COLORS.length]} strokeWidth="1.6" points={s.curve.map((t, j) => `${X(t).toFixed(1)},${Y(j / 20).toFixed(1)}`).join(' ')} />)}
               </svg>
             </div>
@@ -63,9 +63,9 @@ export default function Scenarios({ ctx }) {
           {cov.length ? <div className="panel" data-testid="risk-scenario-cost-curves">
             <div className="hd"><span className="lbl">{tr('risk.rr_cost_curve')}</span><span className="cap">{tr('risk.rr_cost_curve_cap', { n: cov.length })}</span></div>
             <div style={{ padding: '0 10px 6px 6px' }}>
-              <svg viewBox="0 0 540 214" width="100%" style={{ display: 'block', maxHeight: 300, fontFamily: "'IBM Plex Mono', monospace" }}>
-                <line x1="40" y1="190" x2="520" y2="190" stroke="#C9BDA3" /><line x1="40" y1="14" x2="40" y2="190" stroke="#C9BDA3" />
-                {[0.5, 0.8].map(q => <g key={q}><line x1="40" y1={Y(q)} x2="520" y2={Y(q)} stroke="#EFE6D4" /><text x="36" y={Y(q) + 3} fontSize="8.5" fill="#8A8264" textAnchor="end">P{q * 100}</text></g>)}
+              <svg viewBox="0 0 540 214" width="100%" style={{ display: 'block', maxHeight: 300, fontFamily: "var(--font-mono)" }}>
+                <line x1="40" y1="190" x2="520" y2="190" stroke="var(--line-2)" /><line x1="40" y1="14" x2="40" y2="190" stroke="var(--line-2)" />
+                {[0.5, 0.8].map(q => <g key={q}><line x1="40" y1={Y(q)} x2="520" y2={Y(q)} stroke="var(--card-2)" /><text x="36" y={Y(q) + 3} fontSize="8.5" fill="var(--dim)" textAnchor="end">P{q * 100}</text></g>)}
                 {[0, 0.5, 1].map(f => { const c = cLo + f * (cHi - cLo); return <text key={f} x={CX(c)} y="204" fontSize="8.5" fill="#8A8264" textAnchor={f === 0 ? 'start' : f === 1 ? 'end' : 'middle'}>{Math.round(c).toLocaleString('en-GB')}</text>; })}
                 {cov.map(({ s, i, pts }) => <g key={s.id}><polyline fill="none" stroke={COLORS[i % COLORS.length]} strokeWidth="1.6" points={pts.map(([c, q]) => `${CX(c).toFixed(1)},${Y(q).toFixed(1)}`).join(' ')} />
                   {pts.length <= 3 ? pts.map(([c, q]) => <circle key={q} cx={CX(c)} cy={Y(q)} r="2.6" fill={COLORS[i % COLORS.length]} />) : null}</g>)}
@@ -84,7 +84,7 @@ export default function Scenarios({ ctx }) {
               <i style={{ width: 10, height: 3, background: COLORS[i % COLORS.length], alignSelf: 'center' }} />
               {editing && editing.id === s.id
                 ? <input className="cell" autoFocus aria-label={tr('risk.rename_scenario', { name: s.name })} value={editing.name} onChange={e => setEditing({ id: s.id, name: e.target.value })} onBlur={rename} onKeyDown={e => { if (e.key === 'Enter') rename(); if (e.key === 'Escape') setEditing(null); }} style={{ minWidth: 0 }} />
-                : <span style={{ fontFamily: "'Space Grotesk', sans-serif", whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={tr('risk.it_mitigation', { iterations: s.iterations, mode: s.mode, v2: s.state.rc ? ' · resource-constrained' : '' })}><b>{s.name}</b>{base ? <span className="tag sm" style={{ marginLeft: 4 }}>{tr('risk.baseline')}</span> : null}{revisionRemoved(s, cids) ? <span className="tag warn sm" data-testid="risk-scenario-rev-removed" style={{ marginLeft: 4 }} title={tr('risk.revision_removed_hint')}>{tr('risk.revision_removed')}</span> : null}{s.note ? <span style={{ color: '#8A8264', fontWeight: 400 }}> · {s.note}</span> : null}</span>}
+                : <span style={{ fontFamily: "var(--font-sans)", whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={tr('risk.it_mitigation', { iterations: s.iterations, mode: s.mode, v2: s.state.rc ? ' · resource-constrained' : '' })}><b>{s.name}</b>{base ? <span className="tag sm" style={{ marginLeft: 4 }}>{tr('risk.baseline')}</span> : null}{revisionRemoved(s, cids) ? <span className="tag warn sm" data-testid="risk-scenario-rev-removed" style={{ marginLeft: 4 }} title={tr('risk.revision_removed_hint')}>{tr('risk.revision_removed')}</span> : null}{s.note ? <span style={{ color: 'var(--muted)', fontWeight: 400 }}> · {s.note}</span> : null}</span>}
               <span title={[s.project, s.rev, s.dataDate].filter(Boolean).join(' · ')}>{s.rev}</span><span>{s.seed}</span>
               {[10, 50, 80, 90].map(q => <span key={q} style={q === 80 ? { fontWeight: 700 } : {}}>{d(s.p[q])}{q > 10 ? delta(dd[q]) : null}</span>)}
               {[50, 80, 90].map(q => <span key={q}>{s.cost ? Math.round(s.cost[q]) : '—'}</span>)}

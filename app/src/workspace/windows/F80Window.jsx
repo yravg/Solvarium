@@ -236,9 +236,9 @@ export default function F80Window({ api }) {
                     return (
                       <div role="listitem" key={v.id || 'open'}>
                         <button type="button" disabled={!v.id} aria-pressed={on} onClick={() => { setSelId(v.id); setChk({}); setMsg(''); }} data-testid={'f80-viz-' + (v.id || 'open')}
-                          title={v.name + ' · ' + app.fmtDate(E.finishDayOf(v.res.makespan))} style={{ display: 'grid', gridTemplateColumns: '150px 1fr 200px', gap: 8, alignItems: 'center', width: '100%', padding: '3px 4px', border: 0, borderRadius: 4, background: on ? '#F3EBDA' : 'transparent', color: 'inherit', font: 'inherit', textAlign: 'left', cursor: v.id ? 'pointer' : 'default' }}>
+                          title={v.name + ' · ' + app.fmtDate(E.finishDayOf(v.res.makespan))} style={{ display: 'grid', gridTemplateColumns: '150px 1fr 200px', gap: 8, alignItems: 'center', width: '100%', padding: '3px 4px', border: 0, borderRadius: 4, background: on ? 'var(--card)' : 'transparent', color: 'inherit', font: 'inherit', textAlign: 'left', cursor: v.id ? 'pointer' : 'default' }}>
                           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: v.id ? 400 : 700 }}>{v.name}</span>
-                          <span style={{ height: 14, borderRadius: 3, background: '#EAE0CC' }}><i style={{ display: 'block', height: '100%', borderRadius: 3, width: (100 * v.makespan / vizMax).toFixed(1) + '%', background: v.id ? tone(d) : '#4A4636' }} /></span>
+                          <span style={{ height: 14, borderRadius: 3, background: 'var(--track)' }}><i style={{ display: 'block', height: '100%', borderRadius: 3, width: (100 * v.makespan / vizMax).toFixed(1) + '%', background: v.id ? tone(d) : '#4A4636' }} /></span>
                           <span className="c4-mono">{v.makespan} {unit} · {app.fmtDate(E.finishDayOf(v.res.makespan))}{v.id ? <b style={{ color: tone(d) }}> {d > 0 ? '+' : d < 0 ? '−' : '±'}{Math.abs(d)}</b> : null}</span>
                         </button>
                       </div>
@@ -315,8 +315,8 @@ export default function F80Window({ api }) {
                           <button type="button" onClick={() => showInGantt(api, [x.id])} title={t('ws.pls.viz_open', { id: x.id })} data-testid={'f80-mv-' + x.id}
                             style={{ display: 'grid', gridTemplateColumns: '210px 1fr 48px', gap: 8, alignItems: 'center', width: '100%', padding: '2px 4px', border: 0, background: 'transparent', color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
                             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.id} {x.name}</span>
-                            <span style={{ position: 'relative', height: 12, borderLeft: '1px solid #EAE0CC', borderRight: '1px solid #EAE0CC' }}>
-                              <i style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 1, background: '#8A8264' }} />
+                            <span style={{ position: 'relative', height: 12, borderLeft: '1px solid var(--line)', borderRight: '1px solid var(--line)' }}>
+                              <i style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 1, background: 'var(--dim)' }} />
                               <i style={{ position: 'absolute', top: 1, bottom: 1, borderRadius: 2, background: tone(x.finish), width: (50 * Math.abs(x.finish) / m).toFixed(1) + '%', ...(x.finish < 0 ? { right: '50%' } : { left: '50%' }) }} />
                             </span>
                             <span className="c4-mono" style={{ color: tone(x.finish), textAlign: 'right' }}>{sgn(x.finish)}</span>

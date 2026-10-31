@@ -1,0 +1,84 @@
+/* B1 skin (yravg UI template B1, Neutral, Solvarium teal accent). Rules and how to change the look: src/design/DESIGN.md.
+   Values live in the tokens of styles.css :root. This file only says which token each component uses, so a look change is a token edit. */
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(./inter-latin-wght.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+html, body { font-feature-settings: 'cv11', 'tnum'; -webkit-font-smoothing: antialiased; }
+
+/* Nested under html so these rules outrank the shell stylesheets, which load later in lazy chunks. */
+html {
+input, select, textarea { font-family: var(--font-sans); }
+code, kbd, pre { font-family: var(--font-code); }
+input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 6px; border: 2px solid transparent; background-clip: padding-box; }
+
+/* Top: one flat light band */
+.gtop { background: var(--panel); border-bottom: 1px solid var(--line); }
+.gtop .gt-row { height: var(--h-title); padding: 0 8px; background: var(--panel); }
+.gtop .gt-tabs { height: var(--h-tab); padding: 0 8px; background: var(--panel); border-top: 0; }
+.gt-tabs .tab { height: var(--h-tab); padding: 0 10px; color: var(--muted); font-size: 12.5px; font-weight: 500; }
+.gt-tabs .tab.on { color: var(--text); background: transparent; font-weight: 600; }
+.ws-status { background: var(--panel); color: var(--muted); border-top: 1px solid var(--line); height: var(--h-status); }
+
+/* Buttons, pills, tags */
+.btn { height: var(--h-control); padding: 0 10px; background: var(--surface); border: 0; box-shadow: 0 0 0 .5px rgba(0,0,0,.14), 0 1px 1px rgba(0,0,0,.04); border-radius: var(--radius-m); font: 500 12.5px/16px var(--font-sans);
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease, box-shadow var(--dur-fast) ease; }
+.btn:hover:not(:disabled) { background: var(--card); }
+.btn.on { background: var(--accent-soft); color: var(--accent-ink); box-shadow: none; }
+.btn.ghost { background: transparent; box-shadow: none; }
+.btn.ghost:hover:not(:disabled) { background: rgba(0,0,0,.055); }
+.btn.primary, .gt-row .btn.primary { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+.btn.primary:hover:not(:disabled), .gt-row .btn.primary:hover:not(:disabled) { background: var(--accent-2); }
+.gt-row .btn { color: var(--text); }
+.gt-row .btn:hover:not(:disabled) { background: var(--card); color: var(--text); }
+.pill { border-radius: var(--radius-m); font-weight: 500; transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease; }
+.pill.on, .gt-row .pill.on { background: rgba(0,0,0,.06); border-color: transparent; color: var(--text); }
+.seg { background: rgba(0,0,0,.05); border-radius: var(--radius-l); padding: 2px; }
+.gt-row .seg { background: rgba(0,0,0,.05); }
+.seg .pill.on, .gt-row .seg .pill.on { background: var(--surface); color: var(--text); box-shadow: 0 0 0 .5px rgba(0,0,0,.08), 0 1px 1px rgba(0,0,0,.08); }
+
+/* Floating surfaces */
+.pop, .export-menu, .import-panel { background: var(--surface); color: var(--text); border: 0; border-radius: var(--radius-xl); box-shadow: var(--shadow-pop); }
+.ws-win { background: var(--surface); border: 0; border-radius: var(--radius-xl); box-shadow: var(--shadow-pop); }
+.ws-win.focused { box-shadow: 0 0 0 .5px rgba(0,0,0,.12), 0 16px 36px -10px rgba(0,0,0,.22), 0 1px 2px rgba(0,0,0,.05); }
+.ws-title { background: var(--surface); color: var(--text); border-bottom: 1px solid var(--line); }
+.ws-win:not(.focused) .ws-title { background: var(--panel); }
+
+/* Inputs */
+input[type="text"], input[type="search"], input[type="number"], input[type="date"], select, textarea { border-radius: var(--radius-m); transition: box-shadow var(--dur-fast) ease, background-color var(--dur-fast) ease; }
+
+/* Menu bar: one row with the title. The Menus button takes over below 1280 px. */
+.menubar { display: flex; align-items: center; gap: 0; min-width: 0; margin-left: 4px; }
+.mb-btn { height: 26px; padding: 0 8px; border: 0; border-radius: var(--radius-m); background: transparent; color: var(--text-2); font: 450 12.5px/16px var(--font-sans); cursor: default; white-space: nowrap; transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease; }
+.mb-btn:hover, .mb-btn.open { background: rgba(0,0,0,.055); color: var(--text); }
+@media (min-width: 1280px) { .rb-menus-btn, .rb-menus-hide, .rb-menus-show { display: none !important; } }
+@media (max-width: 1279px) { .menubar { display: none; } }
+.switcher-box .pill.on { background: transparent; font-weight: 600; }
+
+/* Tab row: flat text tabs with the sliding ink, KPIs as quiet label and value pairs */
+.gtop .gt-tabs { gap: 6px; border-bottom: 1px solid var(--line); }
+.hdr-groups { margin-left: 0; }
+.hdr-groups .gtab { height: var(--h-tab); padding: 0 10px; border-radius: 0; font: 450 12.5px/16px var(--font-sans); color: var(--muted); transition: color var(--dur-fast) ease; }
+.hdr-groups .gtab:hover { color: var(--text); }
+.hdr-groups .gtab[aria-selected="true"] { background: transparent; color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
+.kpis.kpis-chips { gap: 14px; margin: 0 8px; }
+.kpis-chips .kc { flex-direction: row; align-items: baseline; gap: 4px; }
+.kpis-chips .kc:hover { background: transparent; }
+.kpis-chips .kc .k { font: 400 11px/16px var(--font-sans); text-transform: none; letter-spacing: 0; color: var(--muted); }
+.kpis-chips .kc .v { font: 600 12px/16px var(--font-sans); color: var(--text); }
+.gtop[data-nav="groups"] .hdr-meta .tchip, .gtop[data-nav="groups"] .hdr-meta .kpi-date { border-color: transparent; background: transparent; color: var(--muted); }
+.gtop[data-nav="groups"] .hdr-meta button.tchip:hover, .gtop[data-nav="groups"] .hdr-meta .kpi-date:hover { background: rgba(0,0,0,.055); border-color: transparent; color: var(--text); }
+@media (max-width: 1799px) { .gtop[data-nav="groups"] .hdr-meta .stamp, .gtop[data-nav="groups"] .hdr-meta .st.tchip { display: none; } }
+
+/* Ribbon: one row on the page colour, groups split by hairlines, one icon colour */
+.ribbon { min-height: 0; flex-wrap: nowrap; overflow: hidden; gap: 0; padding: 3px 6px; background: var(--panel); }
+.ribbon .tbx, .ribbon .tbx[data-style] { border: 0; border-top: 0; border-radius: 0; background: transparent; padding: 0 4px; border-right: 1px solid var(--line); }
+.ribbon .tbx[data-style] .grip, .ribbon .grip { opacity: 0; transition: opacity var(--dur-fast) ease; }
+.ribbon .tbx:hover .grip { opacity: .6; }
+.ribbon .rb-cmd svg { color: var(--text-2); }
+.ribbon .cmd { border-radius: var(--radius-m); transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease; }
+.ribbon .cmd:hover:not(:disabled) { background: rgba(0,0,0,.055); }
+.ribbon .cmd.on { background: var(--accent-soft); color: var(--accent-ink); }
+.ribbon .cmd.on svg { color: var(--accent-ink); }
+.ribbon .rb-ctx { flex: none; }
+.ribbon.rb-ov-pop { flex-wrap: wrap; overflow: visible; background: var(--surface); border-radius: var(--radius-xl); box-shadow: var(--shadow-pop); }
+}

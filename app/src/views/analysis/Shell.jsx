@@ -41,7 +41,7 @@ function SubStrip({ ctx, Comp }) {
       <div className="seg">
         {area.subs.map(x => <button key={x.key} onClick={() => ctx.go(ctx.tab, x.key)} className={'pill' + (x.key === ctx.sub ? ' on' : '')} data-testid={'sub-' + x.key}>{tr('shell.sub_' + ctx.tab + '_' + x.key)}</button>)}
       </div>
-      {Comp && Comp.caption ? Comp.caption(ctx) : <span className="mono" style={{ fontSize: 10.5, color: '#5C6B60' }}>{tr('shell.data_date_2', { rev: m.rev, dataDate: m.dataDate, source: m.source })}</span>}
+      {Comp && Comp.caption ? Comp.caption(ctx) : <span className="mono" style={{ fontSize: 10.5, color: 'var(--muted)' }}>{tr('shell.data_date_2', { rev: m.rev, dataDate: m.dataDate, source: m.source })}</span>}
       <div style={{ flexGrow: 1 }} />
       {Comp && Comp.tags ? Comp.tags(ctx) : null}
       {/* AUD2-A1 (decision #11): no screen opens a project by itself; on the built-in sample the demo is one explicit click */}
@@ -62,7 +62,7 @@ function ParityBanner({ ctx }) {
   const text = p.state === 'failed' ? tr('shell.parity_banner_failed', { rev: p.rev, n: p.mismatches ?? '?' })
     : tr('shell.parity_banner_other', { rev: p.rev, state: tr('shell.parity_state_' + (['rejected', 'loop'].includes(p.state) ? p.state : 'unknown')) });
   return (
-    <div role="status" data-testid="parity-banner" style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '8px 14px 0', padding: '6px 10px', border: '1px solid #E3CD98', borderRadius: 6, background: '#F8F0DC', fontSize: 11.5, lineHeight: 1.5, color: '#5A4A1E' }}>
+    <div role="status" data-testid="parity-banner" style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '8px 14px 0', padding: '6px 10px', border: '1px solid var(--warn-line)', borderRadius: 6, background: 'var(--card)', fontSize: 11.5, lineHeight: 1.5, color: '#5A4A1E' }}>
       <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#C98A1B', flex: 'none' }} />
       <span style={{ flexGrow: 1, minWidth: 0 }}>{text}</span>
       {ctx.go ? <button type="button" className="btn ghost sm" onClick={() => ctx.go('assurance', 'parity')}>{tr('shell.open_parity')}</button> : null}
@@ -74,9 +74,9 @@ function ParityBanner({ ctx }) {
 // row) instead of a half-filled screen; the schedule itself still opens. Retry re-runs the generator.
 function DemoInputsError({ ctx }) {
   return (
-    <div role="alert" data-testid="demo-inputs-error" style={{ display: 'flex', alignItems: 'center', gap: 10, margin: 14, padding: '10px 14px', borderRadius: 6, background: '#FBEDE8' }}>
+    <div role="alert" data-testid="demo-inputs-error" style={{ display: 'flex', alignItems: 'center', gap: 10, margin: 14, padding: '10px 14px', borderRadius: 6, background: 'var(--bad-soft)' }}>
       <span className="tag bad"><span className="dot" />{tr('shell.demo_inputs_failed')}</span>
-      <span style={{ fontSize: 11, color: '#8A8264', flexGrow: 1, minWidth: 0 }}>{ctx.demoInputs.reason}</span>
+      <span style={{ fontSize: 11, color: 'var(--muted)', flexGrow: 1, minWidth: 0 }}>{ctx.demoInputs.reason}</span>
       <button type="button" className="btn ghost sm" data-testid="demo-inputs-retry" onClick={ctx.retryDemoInputs}>{tr('projects.retry')}</button>
     </div>
   );

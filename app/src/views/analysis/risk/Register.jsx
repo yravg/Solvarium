@@ -68,20 +68,20 @@ export function RegisterPanel({ ctx, st, edit, onEdit, style }) {
         {rows.map(r => {
           const s0 = score(r), s1 = score(r, true), od = isOverdue(r, asOf);
           return <div key={r.id} className={'tr' + (onEdit ? ' click' : '')} data-testid={'risk-row-' + r.id} title={[r.source && tr('risk.rr_source') + ': ' + r.source, r.description].filter(Boolean).join(' · ') || undefined} style={{ ...RG, height: 22, ...(ctx.an.risk && ctx.an.risk.focus === r.id ? { background: '#F3EAD8' } : {}) }} onClick={onEdit ? () => onEdit(r.id) : undefined}>
-            <b className="mono">{r.id}</b><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.title}</span><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: '#5C6B60' }}>{r.category || '—'}</span><span className="mono" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{shown(r)}</span>
+            <b className="mono">{r.id}</b><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.title}</span><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: 'var(--muted)' }}>{r.category || '—'}</span><span className="mono" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{shown(r)}</span>
             <span className="mono">{r.prob}→{r.postProb ?? r.prob}%</span>
-            <span className="mono">{r.weather || r.ml == null ? <span style={{ color: '#2F6B4F' }}>{tr('risk.weather_win')}</span> : `${r.o} / ${r.ml} / ${r.p}`}</span>
-            <span className="mono" style={{ color: '#9A6E12' }}>{r.cost && !ctx.isDemo ? fmt1(r.cost) : '‹est.›'}</span>
-            <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.owner || '—'}</span><span className="mono" data-testid={od ? 'risk-overdue' : undefined} title={od ? tr('risk.rr_overdue') : undefined} style={od ? { color: '#B23A20', fontWeight: 700 } : {}}>{r.due || '—'}{od ? ' !' : ''}</span>
-            <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: '#5C6B60' }}>{r.mitigation || '—'}</span>
+            <span className="mono">{r.weather || r.ml == null ? <span style={{ color: 'var(--ok-ink)' }}>{tr('risk.weather_win')}</span> : `${r.o} / ${r.ml} / ${r.p}`}</span>
+            <span className="mono" style={{ color: 'var(--warn-ink)' }}>{r.cost && !ctx.isDemo ? fmt1(r.cost) : '‹est.›'}</span>
+            <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.owner || '—'}</span><span className="mono" data-testid={od ? 'risk-overdue' : undefined} title={od ? tr('risk.rr_overdue') : undefined} style={od ? { color: 'var(--bad-ink)', fontWeight: 700 } : {}}>{r.due || '—'}{od ? ' !' : ''}</span>
+            <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: 'var(--muted)' }}>{r.mitigation || '—'}</span>
             <span className="mono"><b style={{ background: scoreHeat(s0), padding: '0 4px', borderRadius: 3 }}>{s0}</b> → <b style={{ background: scoreHeat(s1), padding: '0 4px', borderRadius: 3 }}>{s1}</b></span></div>;
         })}
         {!rows.length ? <div className="cap" style={{ padding: '8px 14px' }}>{cell ? tr('risk.no_accepted_risk_in_this_cell') : tr('risk.no_accepted_risks_yet_add_one_or_accept')}</div> : null}
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 14px 5px 14px', flexShrink: 0 }}><span className="lbl" style={{ color: '#9A6E12' }}>{tr('risk.proposed_from_schedule_analysis')}</span><span className="cap">{tr('risk.not_in_the_register_or_the_simulation')}</span></div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 14px 5px 14px', flexShrink: 0 }}><span className="lbl" style={{ color: 'var(--warn-ink)' }}>{tr('risk.proposed_from_schedule_analysis')}</span><span className="cap">{tr('risk.not_in_the_register_or_the_simulation')}</span></div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '0px 14px 10px 14px', overflow: 'auto', flex: '0 1 auto', maxHeight: 230, minHeight: 36 }} data-testid="risk-proposed">
-        {props.map(p => <div key={p.id + p.text} style={{ display: 'grid', gridTemplateColumns: '44px 150px minmax(0, 1fr) 110px auto', gap: 8, alignItems: 'center', height: 28, padding: '0px 6px 0px 10px', border: '1px dashed #D9B868', borderRadius: 7, background: '#FDF7E8', fontSize: 11 }}>
-          <b className="mono" style={{ color: '#9A6E12' }}>{p.id}</b><span className="tag sm">{p.kind}</span><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={p.text}>{p.text}</span><span className="mono" style={{ color: '#5C6B60' }}>{shown(p)}</span>
+        {props.map(p => <div key={p.id + p.text} style={{ display: 'grid', gridTemplateColumns: '44px 150px minmax(0, 1fr) 110px auto', gap: 8, alignItems: 'center', height: 28, padding: '0px 6px 0px 10px', border: '1px dashed #D9B868', borderRadius: 7, background: 'var(--panel)', fontSize: 11 }}>
+          <b className="mono" style={{ color: 'var(--warn-ink)' }}>{p.id}</b><span className="tag sm">{p.kind}</span><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={p.text}>{p.text}</span><span className="mono" style={{ color: 'var(--muted)' }}>{shown(p)}</span>
           <div style={{ display: 'flex', gap: 4 }}><button className="btn primary sm" type="button" style={{ height: 22, boxShadow: 'none' }} onClick={() => decide(p, true)}>{tr('risk.accept')}</button>{onEdit && p.state !== 'update' ? <button className="btn cream sm" type="button" style={{ height: 22 }} onClick={() => onEdit({ proposal: p })}>{tr('risk.edit_then_accept')}</button> : null}<button className="btn cream ghost sm" type="button" style={{ height: 22 }} onClick={() => decide(p, false)}>{tr('risk.reject')}</button></div></div>)}
         {!props.length ? <div className="cap">{tr('risk.no_open_proposals')}</div> : null}
       </div>
@@ -108,12 +108,12 @@ export function Heatmap({ ctx, st, onEdit }) {
             return <div key={ib} className={ids.length ? 'click' : ''} role={ids.length ? 'button' : undefined} title={ids.length ? tr('risk.filter_the_register_to_this_cell') : undefined}
               onClick={ids.length ? () => ctx.setAn('risk', { cell: cell === k ? null : k }) : undefined}
               style={{ background: heat(pb, ib), borderRadius: 4, display: 'flex', flexWrap: 'wrap', alignContent: 'center', justifyContent: 'center', gap: 2, ...(cell === k ? { boxShadow: 'inset 0 0 0 2px #14332C' } : {}) }}>
-              {ids.map(id => <button key={id} type="button" className="mono" data-testid={'risk-chip-' + id} title={tr('risk.rr_open_risk', { id })} onClick={e => { e.stopPropagation(); openRisk(ctx, onEdit, id); }} style={{ fontSize: 9.5, fontWeight: 600, padding: '1px 4px', borderRadius: 3, background: '#FBF7EE', border: '1px solid transparent', cursor: 'pointer', color: 'inherit' }}>{id}</button>)}</div>;
+              {ids.map(id => <button key={id} type="button" className="mono" data-testid={'risk-chip-' + id} title={tr('risk.rr_open_risk', { id })} onClick={e => { e.stopPropagation(); openRisk(ctx, onEdit, id); }} style={{ fontSize: 9.5, fontWeight: 600, padding: '1px 4px', borderRadius: 3, background: 'var(--panel)', border: '1px solid transparent', cursor: 'pointer', color: 'inherit' }}>{id}</button>)}</div>;
           })}
         </React.Fragment>)}
       </div>
-      <div style={{ padding: '4px 14px 0px 10px', display: 'grid', gridTemplateColumns: '30px repeat(5, minmax(0, 1fr))', gap: 3 }} className="mono"><span style={{ fontSize: 8.5, color: '#8A8264', textAlign: 'center' }}>P↑</span>{IMPACT_BANDS.map(b => <span key={b} style={{ fontSize: 9, color: '#8A8264', textAlign: 'center' }}>{b}</span>)}</div>
-      <div className="mono" style={{ padding: '2px 14px 0px 44px', fontSize: 9, color: '#8A8264', textAlign: 'center' }}>{tr('risk.impact_most_likely_wd')}</div>
+      <div style={{ padding: '4px 14px 0px 10px', display: 'grid', gridTemplateColumns: '30px repeat(5, minmax(0, 1fr))', gap: 3 }} className="mono"><span style={{ fontSize: 8.5, color: 'var(--muted)', textAlign: 'center' }}>P↑</span>{IMPACT_BANDS.map(b => <span key={b} style={{ fontSize: 9, color: 'var(--muted)', textAlign: 'center' }}>{b}</span>)}</div>
+      <div className="mono" style={{ padding: '2px 14px 0px 44px', fontSize: 9, color: 'var(--muted)', textAlign: 'center' }}>{tr('risk.impact_most_likely_wd')}</div>
       <div style={{ flexGrow: 1 }} />
       <div style={{ margin: '0px 14px 12px 14px', padding: '6px 10px', border: '1px dashed #D9B868', borderRadius: 7, fontSize: 10.5, lineHeight: 1.45, color: '#5C6B60' }}>{tr('risk.proposed_risk_stay_off_the_map_until', { nProp, v1: nProp === 1 ? '' : 's' })}</div>
     </div>
@@ -150,14 +150,14 @@ function Editor({ ctx, st, id, onClose }) {
         <L l={tr('risk.mapped_activities')} w={130}><input className={'cell mono' + (/activity|map it/.test(err) ? ' err' : '')} {...f('acts')} placeholder="A18 A28" /></L>
         <L l={tr('risk.prob_2')} w={56}><input className="cell mono" {...f('prob', 1)} /></L>
         <L l={tr('risk.post_2')} w={56}><input className="cell mono" {...f('postProb', 1)} /></L>
-        {!r.weather ? ['o', 'ml', 'p'].map(k => <L key={k} l={k.toUpperCase() + ' wd'} w={46}><input className={'cell mono' + (/O ≤ ML/.test(err) ? ' err' : '')} {...f(k, 1)} /></L>) : <L l={tr('risk.impact')} w={120}><span className="mono" style={{ color: '#2F6B4F' }}>{tr('risk.weather_window_2')}</span></L>}
+        {!r.weather ? ['o', 'ml', 'p'].map(k => <L key={k} l={k.toUpperCase() + ' wd'} w={46}><input className={'cell mono' + (/O ≤ ML/.test(err) ? ' err' : '')} {...f(k, 1)} /></L>) : <L l={tr('risk.impact')} w={120}><span className="mono" style={{ color: 'var(--ok-ink)' }}>{tr('risk.weather_window_2')}</span></L>}
         <L l={tr('risk.cost_idx')} w={60}><input className="cell mono" {...f('cost', 1)} /></L>
         <L l={tr('risk.mitig_cost')} w={66}><input className="cell mono" {...f('mitigationCost', 1)} /></L>
         <L l={tr('risk.owner')} w={110}><input className="cell" {...f('owner')} /></L>
         <L l={tr('risk.due')} w={90}><input className="cell mono" {...f('due')} placeholder={tr('risk.dd_mm')} /></L>
         <L l={tr('risk.mitigation')} w={240}><input className="cell" {...f('mitigation')} /></L>
       </div>
-      {err ? <div className="mono" style={{ marginTop: 6, fontSize: 10, color: '#B23A20' }}>{err}</div> : null}
+      {err ? <div className="mono" style={{ marginTop: 6, fontSize: 10, color: 'var(--bad-ink)' }}>{err}</div> : null}
     </div>
   );
 }

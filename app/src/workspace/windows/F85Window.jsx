@@ -93,7 +93,7 @@ export default function F85Window({ api, props }) {
     <div data-testid="f85" style={{ display: 'grid', gap: 10 }}>
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
         <Kpi label={t('ws.pl2s.h_score')} value={score == null ? '—' : score} sub={schemeLabel(scheme)} testid="f85-score" />
-        <span style={{ fontSize: 11, color: '#5C6B60' }} data-testid="f85-method">{t('ws.pl2s.h_method')}</span>
+        <span style={{ fontSize: 11, color: 'var(--muted)' }} data-testid="f85-method">{t('ws.pl2s.h_method')}</span>
         {groups.map(g => <Chip key={g.sev} kind={KIND[g.sev]} testid={'f85-n-' + g.sev}>{t('ws.pl2s.sev_' + g.sev) + ' ' + g.findings.length}</Chip>)}
         <Btn onClick={() => exportAs('docx')} disabled={!solved} data-testid="f85-docx">{t('ws.pl2s.h_docx')}</Btn>
         <Btn onClick={() => exportAs('pdf')} disabled={!solved} data-testid="f85-pdf">{t('ws.pl2s.h_pdf')}</Btn>

@@ -112,7 +112,7 @@ export default function F84Window({ api, props }) {
                         <td className="c4-mono" data-testid={'f84-chg-' + r.id}>{delta(r.start)} / {delta(r.finish)}</td>
                         <td><div style={{ position: 'relative', height: 14 }}>
                           {r.ghost ? <i data-testid="f84-ghost" title={t('ws.pl2s.ghost')} style={{ position: 'absolute', top: 9, height: 4, left: pct(r.ghost.S), width: pct(Math.max(0.5, r.ghost.F - r.ghost.S)), background: '#C2B695' }} /> : null}
-                          <i style={{ position: 'absolute', top: 1, height: 7, left: pct(S), width: pct(Math.max(0.5, F - S)), background: isFrag ? '#7A4FD0' : crit ? '#D9482B' : '#3E7CB1' }} />
+                          <i style={{ position: 'absolute', top: 1, height: 7, left: pct(S), width: pct(Math.max(0.5, F - S)), background: isFrag ? '#7A4FD0' : crit ? 'var(--bad)' : '#3E7CB1' }} />
                         </div></td>
                       </tr>
                     );

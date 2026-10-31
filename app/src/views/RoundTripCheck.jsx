@@ -14,14 +14,14 @@ export const MOCK_ROUNDTRIP = {
   unreadable: { state: 'unreadable', checked: 0, rows: [], error: 'not an XER file (missing ERMHDR)' },
 };
 
-const mono = { fontFamily: "'IBM Plex Mono',monospace" };
+const mono = { fontFamily: "var(--font-mono)" };
 const TONE = { ok: '#2F6B4F', diff: '#8A5A12', unreadable: '#B4451F' };
 
 export default function RoundTripCheck({ result }) {
   if (!result) return null;
   const { state, rows = [] } = result, plan = result.against === 'plan';
   return (
-    <div data-testid={'roundtrip-' + state} style={{ borderTop: '1px solid #E2D9C6', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+    <div data-testid={'roundtrip-' + state} style={{ borderTop: '1px solid var(--line)', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
       <b style={{ color: TONE[state] }}>
         {state === 'ok' ? tr(plan ? 'export.rt_ok_plan' : 'export.rt_ok', { n: result.checked }) : state === 'diff' ? tr('export.rt_diff', { n: rows.length, m: result.checked }) : tr('export.rt_unreadable')}
       </b>
@@ -32,7 +32,7 @@ export default function RoundTripCheck({ result }) {
             <th>{tr('export.rt_activity')}</th><th>{tr('export.rt_field')}</th><th>{tr(plan ? 'export.rt_app' : 'export.rt_source')}</th><th>{tr('export.rt_file')}</th>
           </tr></thead>
           <tbody>{rows.slice(0, 200).map((r, i) => (
-            <tr key={i} data-testid="roundtrip-row" style={{ ...mono, borderTop: '1px solid #EFE7D6' }}>
+            <tr key={i} data-testid="roundtrip-row" style={{ ...mono, borderTop: '1px solid var(--line)' }}>
               <td>{r.id}</td><td>{r.field}</td><td>{r.source}</td><td style={{ color: TONE.diff }}>{r.file}</td>
             </tr>
           ))}</tbody>

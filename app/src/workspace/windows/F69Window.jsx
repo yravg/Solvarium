@@ -71,14 +71,14 @@ export default function F69Window({ api, props }) {
               <svg width={W} height={bars.length * 26 + 18} style={{ display: 'block' }}>
                 {bars.map((b, k) => (
                   <g key={b.a.id} data-testid={'f69-bar-' + b.a.id} data-pieces={b.bar.pieces.length} {...pressable(() => setSel(b.a.id), null, 'button')} style={{ cursor: 'pointer' }}>
-                    <text x={4} y={k * 26 + 17} fontSize="11" fontFamily="IBM Plex Mono" fill={b.a.id === a.id ? '#D9482B' : '#16261F'} fontWeight="600">{b.a.id}</text>
-                    <text x={40} y={k * 26 + 17} fontSize="10" fill="#8A8264">{(b.a.name || '').slice(0, 13)}</text>
-                    {b.bar.pieces.length > 1 ? <line x1={X(b.bar.pieces[0][0])} x2={X(b.bar.pieces[b.bar.pieces.length - 1][1])} y1={k * 26 + 13} y2={k * 26 + 13} stroke="#D9482B" strokeDasharray="3 3" /> : null}
+                    <text x={4} y={k * 26 + 17} fontSize="11" fontFamily="var(--font-mono)" fill={b.a.id === a.id ? '#D9482B' : '#16261F'} fontWeight="600">{b.a.id}</text>
+                    <text x={40} y={k * 26 + 17} fontSize="10" fill="var(--dim)">{(b.a.name || '').slice(0, 13)}</text>
+                    {b.bar.pieces.length > 1 ? <line x1={X(b.bar.pieces[0][0])} x2={X(b.bar.pieces[b.bar.pieces.length - 1][1])} y1={k * 26 + 13} y2={k * 26 + 13} stroke="var(--bad)" strokeDasharray="3 3" /> : null}
                     {b.bar.pieces.map(([s, f], j) => <rect key={j} x={X(s)} y={k * 26 + 6} width={Math.max(2, X(f) - X(s))} height={14} rx={3} fill={IN.intrOf(b.a).split || IN.intrOf(b.a).stages ? '#D9482B' : '#14332C'} />)}
                   </g>
                 ))}
-                <text x={120} y={bars.length * 26 + 14} fontSize="9.5" fontFamily="IBM Plex Mono" fill="#8A8264">{fmtWhen(t0, kind, display)}</text>
-                <text x={W - 6} y={bars.length * 26 + 14} fontSize="9.5" fontFamily="IBM Plex Mono" fill="#8A8264" textAnchor="end">{fmtWhen(t1, kind, display)}</text>
+                <text x={120} y={bars.length * 26 + 14} fontSize="9.5" fontFamily="var(--font-mono)" fill="var(--dim)">{fmtWhen(t0, kind, display)}</text>
+                <text x={W - 6} y={bars.length * 26 + 14} fontSize="9.5" fontFamily="var(--font-mono)" fill="var(--dim)" textAnchor="end">{fmtWhen(t1, kind, display)}</text>
               </svg>
             ) : <span style={{ color: 'var(--muted)', fontSize: 12 }}>{T('no_bars')}</span>}
             <div style={{ fontSize: 10.5, color: 'var(--muted)', marginTop: 4 }}>{T('bars_legend')}</div>

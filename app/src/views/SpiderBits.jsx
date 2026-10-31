@@ -2,9 +2,9 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import AskButton from '../community/AskButton.jsx';
 
-const mono = "'IBM Plex Mono',monospace";
-const card = { flex: 'none', background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8, overflow: 'hidden' };
-const secLbl = { fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing: '.13em', color: '#5C6B60' };
+const mono = "var(--font-mono)";
+const card = { flex: 'none', background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 8, overflow: 'hidden' };
+const secLbl = { fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing: '.13em', color: 'var(--muted)' };
 
 // "Spider view is stale": an edit the Spider source cannot carry (analysis: io/spiderEdit.js) keeps the numbers off until the user fixes it
 export function SpiderStale({ s }) {
@@ -24,10 +24,10 @@ export function SpiderStale({ s }) {
 export function SpiderDragBar({ job }) {
   const snap = React.useSyncExternalStore(job.subscribe, job.get);
   return (
-    <div role="status" data-testid="spider-drag-progress" style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '8px 14px 0', padding: '6px 12px', border: '1px solid #D8CDB8', borderRadius: 6, background: '#F6F0E2', fontSize: 12, color: '#3E4B41' }}>
+    <div role="status" data-testid="spider-drag-progress" style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '8px 14px 0', padding: '6px 12px', border: '1px solid var(--line-2)', borderRadius: 6, background: 'var(--card)', fontSize: 12, color: 'var(--text-2)' }}>
       <strong>{tr('spider.rscdrag_progress', { done: snap.done, total: snap.total || '…' })}</strong>
       <progress max={100} value={snap.pct} data-testid="spider-drag-bar" style={{ flex: 1, maxWidth: 320, height: 8 }} />
-      <span style={{ fontFamily: mono, fontSize: 10.5, color: '#8A8264' }}>{snap.pct}%{snap.mode ? ' · ' + tr('spider.rscdrag_mode_' + snap.mode) : ''}</span>
+      <span style={{ fontFamily: mono, fontSize: 10.5, color: 'var(--muted)' }}>{snap.pct}%{snap.mode ? ' · ' + tr('spider.rscdrag_mode_' + snap.mode) : ''}</span>
       <button type="button" className="btn sm ghost" data-testid="spider-drag-cancel" onClick={job.onCancel}>{tr('spider.rscdrag_cancel')}</button>
     </div>
   );
@@ -41,29 +41,29 @@ export function SpiderLevelMenu({ lv, lead }) {
     <div className="export-menu" data-testid="level-menu" style={{ width: 340, right: 0 }}>
       <div className="menu-hd">{tr('spider.level_hd')}</div>
       {lead ? <button type="button" className="export-item" data-testid="hdr-menu-level-now" disabled={lead.disabled} onClick={lead.run}>{lead.label}</button> : null}
-      <button type="button" className="export-item" data-testid="level-spider-rsc" onClick={lv.onAdvance}>{tr('spider.level_rsc')}<span style={{ display: 'block', fontSize: 10, color: '#8A8264', fontFamily: mono }}>{tr('spider.level_rsc_sub')}</span></button>
-      <div style={{ padding: '6px 10px 2px', fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: '#8A8264' }}>{tr('spider.priority_field')}</div>
+      <button type="button" className="export-item" data-testid="level-spider-rsc" onClick={lv.onAdvance}>{tr('spider.level_rsc')}<span style={{ display: 'block', fontSize: 10, color: 'var(--muted)', fontFamily: mono }}>{tr('spider.level_rsc_sub')}</span></button>
+      <div style={{ padding: '6px 10px 2px', fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: 'var(--muted)' }}>{tr('spider.priority_field')}</div>
       <div className="seg" style={{ margin: '0 10px 6px', flexWrap: 'wrap' }} data-testid="level-fields">
         {lv.fields.map(f => <button key={f.key} type="button" className={'pill' + (f.on ? ' on' : '')} data-testid={'level-field-' + f.key} onClick={f.onClick}>{f.label}</button>)}
       </div>
       <div className="seg" style={{ margin: '0 10px 8px' }} data-testid="level-dirs">
         {lv.dirs.map(f => <button key={f.key} type="button" className={'pill' + (f.on ? ' on' : '')} data-testid={'level-dir-' + f.key} onClick={f.onClick}>{f.label}</button>)}
       </div>
-      <button type="button" className="export-item" data-testid="level-spider-best" onClick={lv.onBest}>{tr('spider.level_best')}<span style={{ display: 'block', fontSize: 10, color: '#8A8264', fontFamily: mono }}>{tr('spider.level_best_sub')}</span></button>
-      <button type="button" className="export-item" data-testid="level-spider-opt" onClick={lv.onOptimise}>{tr('spider.level_opt')}<span style={{ display: 'block', fontSize: 10, color: '#8A8264', fontFamily: mono }}>{tr('spider.level_opt_sub')}</span></button>
+      <button type="button" className="export-item" data-testid="level-spider-best" onClick={lv.onBest}>{tr('spider.level_best')}<span style={{ display: 'block', fontSize: 10, color: 'var(--muted)', fontFamily: mono }}>{tr('spider.level_best_sub')}</span></button>
+      <button type="button" className="export-item" data-testid="level-spider-opt" onClick={lv.onOptimise}>{tr('spider.level_opt')}<span style={{ display: 'block', fontSize: 10, color: 'var(--muted)', fontFamily: mono }}>{tr('spider.level_opt_sub')}</span></button>
       {r ? (
-        <div data-testid="level-summary" style={{ margin: '6px 10px 4px', padding: '7px 9px', border: '1px solid #E0D6C2', borderRadius: 6, background: '#F6F0E2', fontFamily: mono, fontSize: 10.5, lineHeight: 1.55, color: '#3E4B41' }}>
+        <div data-testid="level-summary" style={{ margin: '6px 10px 4px', padding: '7px 9px', border: '1px solid var(--line)', borderRadius: 6, background: 'var(--card)', fontFamily: mono, fontSize: 10.5, lineHeight: 1.55, color: 'var(--text-2)' }}>
           <div style={{ fontWeight: 700 }}>{r.title}{r.picked ? ' · ' + r.picked : ''}</div>
           <div>{tr('spider.sum_finish', { finish: r.finish })}</div>
           <div>{tr('spider.sum_window', { h: r.workingH, cpm: r.cpmH })}</div>
           <div>{tr('spider.sum_links', { n: r.links, crit: r.rcCritical })}</div>
-          {r.optimised ? <div data-testid="level-optimised" style={{ marginTop: 3, color: '#5C6B60' }}>{r.optimised}</div> : null}
-          {r.variants ? <div data-testid="level-variants" style={{ marginTop: 3, color: '#5C6B60' }}>{r.variants.map(v => v.name + ' ' + v.h + 'h').join(' · ')}</div> : null}
+          {r.optimised ? <div data-testid="level-optimised" style={{ marginTop: 3, color: 'var(--muted)' }}>{r.optimised}</div> : null}
+          {r.variants ? <div data-testid="level-variants" style={{ marginTop: 3, color: 'var(--muted)' }}>{r.variants.map(v => v.name + ' ' + v.h + 'h').join(' · ')}</div> : null}
         </div>
       ) : null}
       {r ? <button type="button" className="export-item" data-testid="level-rsc-drag" onClick={lv.onDrag}>{r.hasDrag ? tr('spider.rscdrag_again') : tr('spider.rscdrag')}</button> : null}
       {lv.on ? <button type="button" className="export-item" data-testid="level-clear" onClick={lv.onClear}>{tr('spider.level_clear')}</button> : null}
-      <div style={{ fontFamily: mono, fontSize: 9, color: '#8A8264', padding: '6px 10px 4px', lineHeight: 1.4 }}>{tr('spider.level_note')}</div>
+      <div style={{ fontFamily: mono, fontSize: 9, color: 'var(--muted)', padding: '6px 10px 4px', lineHeight: 1.4 }}>{tr('spider.level_note')}</div>
     </div>
   );
 }
@@ -74,7 +74,7 @@ export function VarLoadChip({ s }) {
   if (!v || !v.n) return null;
   const list = v.items.slice(0, 8).map(x => x.activity + ' / ' + x.resource).join(', ') + (v.items.length > 8 ? ', …' : '');
   return (
-    <span className="pill" data-testid="spider-varload-chip" role="status" title={tr('spider.varload_title', { n: v.n, list })} style={{ cursor: 'help', borderColor: '#C88A2D', color: '#F0C987' }}>
+    <span className="pill" data-testid="spider-varload-chip" role="status" title={tr('spider.varload_title', { n: v.n, list })} style={{ cursor: 'help', borderColor: 'var(--warn)', color: 'var(--dim)' }}>
       ⚠ {tr('spider.varload_chip', { n: v.n })}
     </span>
   );
@@ -114,7 +114,7 @@ export function ProfileChip({ s, open, onToggle, full }) {
       {open && s.canSwitch ? (
         <div className={'export-menu' + (full ? '' : ' left')} data-testid="calc-menu" style={{ width: 300 }}>
           <div className="menu-hd">{tr('spider.profile_hd')}</div>
-          {s.profiles.map(p => <button key={p.key} type="button" className={'export-item' + (p.on ? ' on' : '')} data-testid={'calc-menu-' + p.key} onClick={p.onClick}>{p.label}<span style={{ display: 'block', fontSize: 10, color: '#8A8264', fontFamily: mono }}>{tr('spider.profile_sub_' + p.key)}</span></button>)}
+          {s.profiles.map(p => <button key={p.key} type="button" className={'export-item' + (p.on ? ' on' : '')} data-testid={'calc-menu-' + p.key} onClick={p.onClick}>{p.label}<span style={{ display: 'block', fontSize: 10, color: 'var(--muted)', fontFamily: mono }}>{tr('spider.profile_sub_' + p.key)}</span></button>)}
         </div>
       ) : null}
     </div>
@@ -130,11 +130,11 @@ export function SpiderParityCard({ p: all }) {
   const tone = p.state === 'passed' ? '#2F6B4F' : p.state === 'failed' ? '#D9482B' : '#C88A2D';
   return (
     <div style={card} data-testid="spider-parity-card">
-      <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid #EAE0CC', flexWrap: 'wrap' }}>
+      <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid var(--line)', flexWrap: 'wrap' }}>
         <span style={secLbl}>{tr('spider.parity_hd')}</span>
-        <span style={{ fontSize: 11, color: '#8A8264' }}>{tr('spider.parity_sub', { tol: p.tolH })}</span>
+        <span style={{ fontSize: 11, color: 'var(--muted)' }}>{tr('spider.parity_sub', { tol: p.tolH })}</span>
         {all.modes.rsc ? (
-          <div className="seg" data-testid="spider-parity-modes" style={{ background: '#EFE6D4' }}>
+          <div className="seg" data-testid="spider-parity-modes" style={{ background: 'var(--card-2)' }}>
             {['cpm', 'rsc'].map(k => <button key={k} type="button" className={'pill' + (mode === k ? ' on' : '')} data-testid={'spider-parity-mode-' + k} onClick={() => setPick(k)} style={mode === k ? undefined : { color: '#5C6B60' }}>{tr('spider.parity_mode_' + k)}</button>)}
           </div>
         ) : null}
@@ -142,56 +142,56 @@ export function SpiderParityCard({ p: all }) {
         {p.state !== 'nothing' ? <AskButton from="parity" info={{ state: tr('spider.parity_state_' + p.state), mode: tr('spider.parity_mode_' + mode), summary: [tr('spider.parity_state_' + p.state), p.optionsLabel].filter(Boolean).join(' · ') }} /> : null}
         <span data-testid="spider-parity-state" data-state={p.state} style={{ fontFamily: mono, fontSize: 10.5, fontWeight: 700, padding: '2px 9px', borderRadius: 10, background: p.state === 'passed' ? '#DCE8DD' : p.state === 'failed' ? '#F7E3DC' : '#F8F0DC', color: tone }}>{tr('spider.parity_state_' + p.state)}</span>
       </div>
-      {p.optionsLabel ? <div data-testid="spider-parity-options" style={{ padding: '6px 14px 0', fontFamily: mono, fontSize: 10.5, color: '#5C6B60' }}>{p.optionsLabel}</div> : null}
+      {p.optionsLabel ? <div data-testid="spider-parity-options" style={{ padding: '6px 14px 0', fontFamily: mono, fontSize: 10.5, color: 'var(--muted)' }}>{p.optionsLabel}</div> : null}
       {p.state === 'nothing' ? <div style={{ padding: '10px 14px', fontSize: 11.5, color: '#8A8264' }} data-testid="spider-parity-nothing">{tr('spider.parity_nothing')}</div> : (
         <div style={{ padding: '8px 14px 10px' }}>
-          {p.edits ? <div data-testid="spider-parity-edited" style={{ fontSize: 11, color: '#8A6A3A', background: '#F8F0DC', border: '1px solid #E3CD98', borderRadius: 5, padding: '5px 9px', marginBottom: 8 }}>{tr('spider.parity_edited', { n: p.edits })}</div> : null}
-          {p.staleExport ? <div data-testid="spider-parity-stale-export" style={{ fontSize: 11, color: '#8A6A3A', background: '#F8F0DC', border: '1px solid #E3CD98', borderRadius: 5, padding: '5px 9px', marginBottom: 8 }}>{tr('spider.parity_stale_export', p.staleExport)}</div> : null}
-          {p.error ? <div style={{ fontSize: 11.5, color: '#D9482B' }}>{p.error}</div> : null}
+          {p.edits ? <div data-testid="spider-parity-edited" style={{ fontSize: 11, color: '#8A6A3A', background: 'var(--card)', border: '1px solid var(--warn-line)', borderRadius: 5, padding: '5px 9px', marginBottom: 8 }}>{tr('spider.parity_edited', { n: p.edits })}</div> : null}
+          {p.staleExport ? <div data-testid="spider-parity-stale-export" style={{ fontSize: 11, color: '#8A6A3A', background: 'var(--card)', border: '1px solid var(--warn-line)', borderRadius: 5, padding: '5px 9px', marginBottom: 8 }}>{tr('spider.parity_stale_export', p.staleExport)}</div> : null}
+          {p.error ? <div style={{ fontSize: 11.5, color: 'var(--bad-ink)' }}>{p.error}</div> : null}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(110px,1fr))', gap: 8 }}>
-            <div style={{ border: '1px solid #EAE0CC', borderRadius: 6, padding: '7px 9px', background: '#FFFDF6' }} data-testid="spider-parity-activities">
-              <div style={{ fontFamily: mono, fontSize: 8.5, letterSpacing: '.1em', color: '#8A8264' }}>{tr('spider.parity_activities')}</div>
+            <div style={{ border: '1px solid var(--line)', borderRadius: 6, padding: '7px 9px', background: 'var(--surface)' }} data-testid="spider-parity-activities">
+              <div style={{ fontFamily: mono, fontSize: 8.5, letterSpacing: '.1em', color: 'var(--muted)' }}>{tr('spider.parity_activities')}</div>
               <div style={{ fontFamily: mono, fontSize: 15, fontWeight: 700, color: tone, marginTop: 2 }}>{p.activities[0]}/{p.activities[1]}</div>
-              <div style={{ fontFamily: mono, fontSize: 8.5, color: '#8A8264', marginTop: 1 }}>{p.pct}%</div>
+              <div style={{ fontFamily: mono, fontSize: 8.5, color: 'var(--muted)', marginTop: 1 }}>{p.pct}%</div>
             </div>
             {p.fields.map(f => (
-              <div key={f.key} data-testid={'spider-parity-f-' + f.key} style={{ border: '1px solid #EAE0CC', borderRadius: 6, padding: '7px 9px', background: '#FFFDF6' }}>
-                <div style={{ fontFamily: mono, fontSize: 8.5, letterSpacing: '.1em', color: '#8A8264' }}>{f.label}</div>
+              <div key={f.key} data-testid={'spider-parity-f-' + f.key} style={{ border: '1px solid var(--line)', borderRadius: 6, padding: '7px 9px', background: 'var(--surface)' }}>
+                <div style={{ fontFamily: mono, fontSize: 8.5, letterSpacing: '.1em', color: 'var(--muted)' }}>{f.label}</div>
                 <div style={{ fontFamily: mono, fontSize: 15, fontWeight: 700, color: f.ok === f.n ? '#2F6B4F' : '#D9482B', marginTop: 2 }}>{f.ok}/{f.n}</div>
               </div>
             ))}
             {p.hasDrag === false || p.dragPending ? (
-              <div style={{ border: '1px dashed #D8CDB8', borderRadius: 6, padding: '7px 9px', background: '#FFFDF6' }} data-testid="spider-parity-drag-note">
-                <div style={{ fontFamily: mono, fontSize: 8.5, letterSpacing: '.1em', color: '#8A8264' }}>{tr('spider.pf_drag')}</div>
-                <div style={{ fontFamily: mono, fontSize: 10.5, color: '#8A8264', marginTop: 3 }}>{p.dragPending ? tr('spider.parity_drag_pending') : tr('spider.parity_drag_none')}</div>
+              <div style={{ border: '1px dashed var(--line-2)', borderRadius: 6, padding: '7px 9px', background: 'var(--surface)' }} data-testid="spider-parity-drag-note">
+                <div style={{ fontFamily: mono, fontSize: 8.5, letterSpacing: '.1em', color: 'var(--muted)' }}>{tr('spider.pf_drag')}</div>
+                <div style={{ fontFamily: mono, fontSize: 10.5, color: 'var(--muted)', marginTop: 3 }}>{p.dragPending ? tr('spider.parity_drag_pending') : tr('spider.parity_drag_none')}</div>
               </div>
             ) : null}
           </div>
           {p.project.length ? (
             <table data-testid="spider-parity-project" style={{ width: '100%', borderCollapse: 'collapse', fontFamily: mono, fontSize: 10, marginTop: 10 }}>
-              <thead><tr style={{ color: '#8A8264', textAlign: 'left' }}><th style={{ fontWeight: 600, padding: '2px 4px' }}>{tr('spider.parity_project')}</th><th style={{ fontWeight: 600, padding: '2px 4px' }}>{tr('spider.parity_live')}</th><th style={{ fontWeight: 600, padding: '2px 4px' }}>{tr('spider.parity_file')}</th><th /></tr></thead>
+              <thead><tr style={{ color: 'var(--muted)', textAlign: 'left' }}><th style={{ fontWeight: 600, padding: '2px 4px' }}>{tr('spider.parity_project')}</th><th style={{ fontWeight: 600, padding: '2px 4px' }}>{tr('spider.parity_live')}</th><th style={{ fontWeight: 600, padding: '2px 4px' }}>{tr('spider.parity_file')}</th><th /></tr></thead>
               <tbody>{p.project.map(x => (
-                <tr key={x.key} style={{ borderTop: '1px dotted #EAE0CC' }}>
-                  <td style={{ padding: '2px 4px', color: '#3E4B41' }}>{x.label}</td><td style={{ padding: '2px 4px', color: '#5C6B60' }}>{x.live}</td><td style={{ padding: '2px 4px', color: '#5C6B60' }}>{x.exp}</td>
-                  <td style={{ padding: '2px 4px', textAlign: 'right', fontWeight: 700, color: x.ok ? '#2F6B4F' : '#D9482B' }}>{x.ok ? '✓' : '✗'}</td>
+                <tr key={x.key} style={{ borderTop: '1px dotted var(--line)' }}>
+                  <td style={{ padding: '2px 4px', color: 'var(--text-2)' }}>{x.label}</td><td style={{ padding: '2px 4px', color: 'var(--muted)' }}>{x.live}</td><td style={{ padding: '2px 4px', color: 'var(--muted)' }}>{x.exp}</td>
+                  <td style={{ padding: '2px 4px', textAlign: 'right', fontWeight: 700, color: x.ok ? 'var(--ok-ink)' : 'var(--bad-ink)' }}>{x.ok ? '✓' : '✗'}</td>
                 </tr>))}</tbody>
             </table>
           ) : null}
           {p.misses.length ? (
             <div data-testid="spider-parity-misses" style={{ marginTop: 10 }}>
-              <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: '#8A8264', marginBottom: 3 }}>{tr('spider.parity_misses', { n: p.nMiss })}</div>
+              <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: 'var(--muted)', marginBottom: 3 }}>{tr('spider.parity_misses', { n: p.nMiss })}</div>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: mono, fontSize: 10 }}>
                 <tbody>{p.misses.flatMap(r => r.misses.map((m, i) => (
-                  <tr key={r.key + m.f + i} style={{ borderTop: '1px dotted #EAE0CC' }}>
+                  <tr key={r.key + m.f + i} style={{ borderTop: '1px dotted var(--line)' }}>
                     <td style={{ padding: '2px 4px', color: '#3E4B41', whiteSpace: 'nowrap' }}>{i === 0 ? r.code : ''}</td>
                     <td style={{ padding: '2px 4px', color: '#5C6B60', maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={r.name}>{i === 0 ? r.name : ''}</td>
-                    <td style={{ padding: '2px 4px', color: '#B4451F', fontWeight: 700 }}>{tr('spider.pf_' + m.f)}</td>
-                    <td style={{ padding: '2px 4px', color: '#5C6B60' }}>{m.live}</td><td style={{ padding: '2px 4px', color: '#5C6B60' }}>{m.exp}</td><td style={{ padding: '2px 4px', textAlign: 'right', color: '#B4451F' }}>{m.d}</td>
+                    <td style={{ padding: '2px 4px', color: 'var(--bad-ink)', fontWeight: 700 }}>{tr('spider.pf_' + m.f)}</td>
+                    <td style={{ padding: '2px 4px', color: 'var(--muted)' }}>{m.live}</td><td style={{ padding: '2px 4px', color: 'var(--muted)' }}>{m.exp}</td><td style={{ padding: '2px 4px', textAlign: 'right', color: 'var(--bad-ink)' }}>{m.d}</td>
                   </tr>)))}</tbody>
               </table>
             </div>
           ) : null}
-          <div style={{ fontSize: 10, lineHeight: 1.5, color: '#8A8264', marginTop: 8 }}>{tr('spider.parity_note')}</div>
+          <div style={{ fontSize: 10, lineHeight: 1.5, color: 'var(--muted)', marginTop: 8 }}>{tr('spider.parity_note')}</div>
         </div>
       )}
     </div>

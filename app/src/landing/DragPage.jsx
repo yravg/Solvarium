@@ -32,7 +32,7 @@ export default function DragPage() {
         {busy ? tr('ws.ui6.drag_reading') : tr('ws.ui6.drag_choose')}
         <input type="file" accept=".xer,.xml,.xlsx,.xlsm,.csv,.json,.sm" data-testid="drag-file" style={{ display: 'none' }} onChange={e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; read(f); }} />
       </label>
-      {err ? <p role="alert" data-testid="drag-error" style={{ color: '#A83F1C' }}>{err}</p> : null}
+      {err ? <p role="alert" data-testid="drag-error" style={{ color: 'var(--bad-ink)' }}>{err}</p> : null}
       {s ? (
         <section data-testid="drag-result" style={{ marginTop: 18 }}>
           <p><b>{s.name}</b> · {tr('ws.ui6.drag_summary', { n: s.n, d: s.makespan })}</p>
@@ -41,7 +41,7 @@ export default function DragPage() {
             <a className="btn" data-testid="drag-csv" href={csvHref} download="drag.csv">{tr('ws.ui6.drag_csv')}</a>
           </div>
           <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
-            <thead><tr>{['id', 'name', 'dur', 'drag'].map(h => <th key={h} style={{ textAlign: 'left', borderBottom: '1px solid #D8CDB8', padding: '4px 6px' }}>{tr('ws.ui6.drag_col_' + h)}</th>)}</tr></thead>
+            <thead><tr>{['id', 'name', 'dur', 'drag'].map(h => <th key={h} style={{ textAlign: 'left', borderBottom: '1px solid var(--line-2)', padding: '4px 6px' }}>{tr('ws.ui6.drag_col_' + h)}</th>)}</tr></thead>
             <tbody>{s.rows.slice(0, 200).map(r => <tr key={r.id} style={r.drag > 0 ? { fontWeight: 600 } : { color: '#6B6650' }}><td style={{ padding: '3px 6px' }}>{r.id}</td><td style={{ padding: '3px 6px' }}>{r.name}</td><td style={{ padding: '3px 6px' }}>{r.dur}</td><td style={{ padding: '3px 6px' }} data-testid={'drag-' + r.id}>{r.drag}</td></tr>)}</tbody>
           </table>
           {s.rows.length > 200 ? <p>{tr('ws.ui6.drag_more', { n: s.rows.length - 200 })}</p> : null}

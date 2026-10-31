@@ -48,7 +48,7 @@ export default function F47Params({ t, d, setD, run, status, can, resources = []
             <Btn onClick={() => moveSo(i, -1)} disabled={i === 0} testid={'f47-pm-so-up-' + a}>{'↑'}</Btn><Btn onClick={() => moveSo(i, 1)} disabled={i === so.order.length - 1} testid={'f47-pm-so-down-' + a}>{'↓'}</Btn></span>)}
           <label className="c4-muted"><input type="checkbox" checked={so.desc} onChange={(e) => setSo({ ...so, desc: e.target.checked })} data-testid="f47-pm-so-desc" /> {t('ws.e4.pm_sort_desc')}</label>
           <Btn onClick={sortNow} disabled={!can} testid="f47-pm-sort-go">{t('ws.e4.pm_sort_go')}</Btn>
-          {so.msg ? <span role="alert" style={{ color: '#B3261E' }} data-testid="f47-pm-sort-msg">{so.msg}</span> : null}
+          {so.msg ? <span role="alert" style={{ color: 'var(--bad-ink)' }} data-testid="f47-pm-sort-msg">{so.msg}</span> : null}
         </div>) : null}
       {!list.length ? <div className="c10-note" data-testid="f47-pm-none">{t('ws.e4.pm_none')}</div> : (
         <>

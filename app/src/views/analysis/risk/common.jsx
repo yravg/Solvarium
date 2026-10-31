@@ -23,24 +23,24 @@ export function Rate({ ctx, v, field, label }) {
 
 // Artboard classes the shared .an block does not carry (Risk / Exposure / CostRisk boards), scoped to .rk.
 const CSS = `
-.rk .hd{display:flex;align-items:center;gap:10px;padding:9px 14px 7px 14px;border-bottom:1px solid #EAE0CC}
-.rk .th{display:grid;align-items:center;height:22px;padding:0 14px;border-bottom:1px solid #E0D6C2}
-.rk .tr{column-gap:0;height:18px;font-size:11px;border-bottom:1px solid #EFE6D4;font-variant-numeric:tabular-nums}
-.rk .trk{position:relative;height:10px;border-radius:2px;background:#EFE6D4}
+.rk .hd{display:flex;align-items:center;gap:10px;padding:9px 14px 7px 14px;border-bottom:1px solid var(--line)}
+.rk .th{display:grid;align-items:center;height:22px;padding:0 14px;border-bottom:1px solid var(--line)}
+.rk .tr{column-gap:0;height:18px;font-size:11px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.rk .trk{position:relative;height:10px;border-radius:2px;background:var(--card-2)}
 .rk .trk i{position:absolute;left:0;top:0;bottom:0;border-radius:2px}
 .rk .tag.sm{height:18px;padding:0 7px;font-size:9.5px;letter-spacing:.04em}
-.rk .tag.fl{border-color:#EDB8A9;background:#FBE9E3;color:#B23A20}.rk .tag.fl .dot{background:#D9482B}
+.rk .tag.fl{border-color:var(--bad-line);background:var(--bad-soft);color:var(--bad-ink)}.rk .tag.fl .dot{background:var(--bad)}
 .rk .btn{display:inline-flex;align-items:center;gap:7px}
-.rk .btn.cream{border-color:#D8CDB8;color:#16261F}
-.rk .btn.cream.ghost{border-color:transparent;color:#8A8264}
+.rk .btn.cream{border-color:var(--line-2);color:var(--text)}
+.rk .btn.cream.ghost{border-color:transparent;color:var(--muted)}
 .rk .btn.sm{height:26px;padding:0 10px;font-size:11.5px;border-radius:7px}
-.rk .seg button{height:24px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:#5C6B60;font:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
-.rk .seg button.on{background:#14332C;color:#F2EBDD}
-.rk .phc{display:inline-flex;align-items:center;height:16px;padding:0 5px;border-radius:4px;border:1px dashed #C08A1E;font-family:var(--font-mono);font-size:9px;color:#8A6414;white-space:nowrap}
+.rk .seg button{height:24px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--muted);font:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
+.rk .seg button.on{background:var(--ink);color:var(--on-ink)}
+.rk .phc{display:inline-flex;align-items:center;height:16px;padding:0 5px;border-radius:4px;border:1px dashed var(--warn);font-family:var(--font-mono);font-size:9px;color:var(--warn-ink);white-space:nowrap}
 .rk [data-testid="risk-runbar"]>*{flex:none;white-space:nowrap}.rk [data-testid="risk-runbar"]>.rk-fit{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.rk .click{cursor:pointer}.rk .click:hover{background:#F3ECDC}
-.rk input.cell{width:100%;height:20px;padding:0 5px;border:1px solid #D8CDB8;border-radius:4px;background:#FFFDF6;font-size:11px;box-sizing:border-box}
-.rk input.cell.err{border-color:#D9482B;background:#FBE9E3}
+.rk .click{cursor:pointer}.rk .click:hover{background:var(--card)}
+.rk input.cell{width:100%;height:20px;padding:0 5px;border:1px solid var(--line-2);border-radius:4px;background:var(--surface);font-size:11px;box-sizing:border-box}
+.rk input.cell.err{border-color:var(--bad);background:var(--bad-soft)}
 `;
 export const RiskStyle = () => <style>{CSS}</style>;
 
@@ -202,17 +202,17 @@ export function RunBar({ ctx, note, children, showConv = true, convTag = false, 
     <div style={{ padding: '10px 14px 0px 14px' }}>
       <div className="panel" style={{ display: 'flex', alignItems: 'center', gap: 14, height: 44, padding: '0px 10px 0px 14px' }} data-testid="risk-runbar">
         <span className="lbl">{tr('risk.run')}</span>
-        <span className="mono" style={{ fontSize: 11.5, color: '#3E4B41' }}>{tr('risk.iterations')}{' '}<input className="mono" aria-label={tr('risk.iterations')} value={st.iterations} onChange={e => set({ iterations: clampIterations(e.target.value) })} style={{ width: 58, border: 0, background: 'transparent', fontWeight: 700, fontSize: 11.5, color: '#16261F', padding: 0 }} /></span>
-        <span className="mono" style={{ fontSize: 11.5, color: '#3E4B41' }}>{tr('risk.seed')}{' '}<input className="mono" aria-label={tr('risk.seed')} value={st.seed} onChange={e => set({ seed: +e.target.value || 0 })} style={{ width: 34, border: 0, background: 'transparent', fontWeight: 700, fontSize: 11.5, color: '#16261F', padding: 0 }} /></span>
-        <div style={{ width: 1, height: 22, background: '#E0D6C2' }} />
-        <span className="mono rk-fit" title={note || undefined} style={{ fontSize: 10.5, color: '#8A8264' }}>{note || tr('risk.cpm_on_native_calendars_whole_working')}</span>
+        <span className="mono" style={{ fontSize: 11.5, color: 'var(--text-2)' }}>{tr('risk.iterations')}{' '}<input className="mono" aria-label={tr('risk.iterations')} value={st.iterations} onChange={e => set({ iterations: clampIterations(e.target.value) })} style={{ width: 58, border: 0, background: 'transparent', fontWeight: 700, fontSize: 11.5, color: 'var(--text)', padding: 0 }} /></span>
+        <span className="mono" style={{ fontSize: 11.5, color: 'var(--text-2)' }}>{tr('risk.seed')}{' '}<input className="mono" aria-label={tr('risk.seed')} value={st.seed} onChange={e => set({ seed: +e.target.value || 0 })} style={{ width: 34, border: 0, background: 'transparent', fontWeight: 700, fontSize: 11.5, color: 'var(--text)', padding: 0 }} /></span>
+        <div style={{ width: 1, height: 22, background: 'var(--track)' }} />
+        <span className="mono rk-fit" title={note || undefined} style={{ fontSize: 10.5, color: 'var(--muted)' }}>{note || tr('risk.cpm_on_native_calendars_whole_working')}</span>
         {adv.low ? <span className="tag warn sm" data-testid="risk-low-iterations-setting" title={tr('risk.iter_low_hint', { min: LOW_ITERATIONS.toLocaleString('en-GB') }) + (adv.seconds10k >= SLOW_RUN_SECONDS ? ' ' + tr('risk.iter_low_slow_hint', { min: LOW_ITERATIONS.toLocaleString('en-GB'), s: Math.round(adv.seconds10k), acts: nActs.toLocaleString('en-GB') }) : '')}><span className="dot" />{tr('risk.iter_low_tag', { min: LOW_ITERATIONS.toLocaleString('en-GB') })}</span> : null}
         {adv.slow ? <span className="tag warn sm" data-testid="risk-slow-run" title={tr('risk.iter_slow_hint', { acts: nActs.toLocaleString('en-GB'), n: st.iterations.toLocaleString('en-GB'), s: Math.round(adv.secondsNow), w: workersAvailable() })}><span className="dot" />{tr('risk.iter_slow_tag', { s: Math.round(adv.secondsNow) })}</span> : null}
         {showConv ? <>
-          <div style={{ width: 1, height: 22, background: '#E0D6C2' }} />
+          <div style={{ width: 1, height: 22, background: 'var(--track)' }} />
           <span className="lbl">{tr('risk.convergence')}</span>
-          <svg width="64" height="20" viewBox="0 0 64 20" style={{ display: 'block' }}><polyline points={poly} fill="none" stroke="#2F6B4F" strokeWidth="1.4" /><line x1="0" y1="10" x2="64" y2="10" stroke="#B7CFC0" strokeDasharray="2 2" /></svg>
-          <span className="mono" style={{ fontSize: 10.5, color: '#3E4B41' }}>{demoView ? tr('risk.p80_wd_last', { delta: DEMO_RUN.delta, v1: DEMO_RUN.window.toLocaleString('en-GB') }) : conv ? tr('risk.p80_wd_last', { delta: conv.delta, v1: conv.window.toLocaleString('en-GB') }) : tr('risk.no_run_yet')}</span>
+          <svg width="64" height="20" viewBox="0 0 64 20" style={{ display: 'block' }}><polyline points={poly} fill="none" stroke="var(--ok)" strokeWidth="1.4" /><line x1="0" y1="10" x2="64" y2="10" stroke="var(--line-2)" strokeDasharray="2 2" /></svg>
+          <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-2)' }}>{demoView ? tr('risk.p80_wd_last', { delta: DEMO_RUN.delta, v1: DEMO_RUN.window.toLocaleString('en-GB') }) : conv ? tr('risk.p80_wd_last', { delta: conv.delta, v1: conv.window.toLocaleString('en-GB') }) : tr('risk.no_run_yet')}</span>
           {tag}
         </> : convTag ? tag : null}
         {children}
@@ -225,8 +225,8 @@ export function RunBar({ ctx, note, children, showConv = true, convTag = false, 
         {right}
         <div className="seg cream"><button type="button" className={st.mode === 'pre' ? 'on' : ''} onClick={() => set({ mode: 'pre' })}>{tr('risk.pre_mitigation')}</button><button type="button" className={st.mode === 'post' ? 'on' : ''} onClick={() => set({ mode: 'post' })}>{tr('risk.post')}</button></div>
         {running ? <>
-          <span className="trk" style={{ width: 80 }} data-testid="risk-progress-bar"><i style={{ width: (running.total ? running.done / running.total * 100 : 0) + '%', background: '#2F6B4F' }} /></span>
-          <span className="mono" style={{ fontSize: 10.5, color: '#3E4B41' }} data-testid="risk-progress">{running.done.toLocaleString('en-GB')} / {running.total.toLocaleString('en-GB')}</span>
+          <span className="trk" style={{ width: 80 }} data-testid="risk-progress-bar"><i style={{ width: (running.total ? running.done / running.total * 100 : 0) + '%', background: 'var(--ok)' }} /></span>
+          <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-2)' }} data-testid="risk-progress">{running.done.toLocaleString('en-GB')} / {running.total.toLocaleString('en-GB')}</span>
           <button className="btn cream sm" type="button" data-testid="risk-cancel" disabled={!!running.stopping} onClick={() => cancelRun(ctx)}>{tr('risk.cancel')}</button>
         </> : <button className="btn ink sm" type="button" data-testid="risk-run" disabled={!!blk} onClick={() => startRun(ctx, st.mode)} title={blk ? blockText(blk) : noParity ? tr('risk.runs_with_a_visible_parity_not_passed') : ''}>{runLabel}</button>}
         <button className="btn cream ghost sm" type="button" onClick={() => exportResult(ctx, res)}>{tr('risk.export')}</button>
@@ -258,7 +258,7 @@ function exportResult(ctx, res) {
 
 // Stamp every result shows (F24/F45 acceptance): iterations, seed, parity status, revision.
 export function RunStamp({ ctx, res }) {
-  if (!res) return <span className="mono rk-fit" style={{ fontSize: 9.5, color: '#8A8264' }}>{ctx.isDemo ? tr('risk.it_seed_parity_demo_value', { v0: DEMO_RUN.iterations.toLocaleString('en-GB'), seed: DEMO_RUN.seed, state: ctx.parity.state, rev: ctx.meta.rev }) : tr('risk.no_run_yet')}</span>;
+  if (!res) return <span className="mono rk-fit" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{ctx.isDemo ? tr('risk.it_seed_parity_demo_value', { v0: DEMO_RUN.iterations.toLocaleString('en-GB'), seed: DEMO_RUN.seed, state: ctx.parity.state, rev: ctx.meta.rev }) : tr('risk.no_run_yet')}</span>;
   const s = res.stamp || {};
   return <span className="mono rk-fit" style={{ fontSize: 9.5, color: '#8A8264' }} data-testid="risk-stamp">{tr('risk.it_seed_parity_mitigation', { v0: res.iterations.toLocaleString('en-GB'), seed: res.seed, parity: s.parity, rev: s.rev, v4: s.mode === 'post' ? 'post' : 'pre' })}{res.fingerprint ? ` · #${res.fingerprint}` : ''}{res.cancelled ? <b style={{ color: '#9A6E12' }} data-testid="risk-cancelled">{' · ' + tr('risk.cancelled_at', { at: res.cancelled.at.toLocaleString('en-GB'), of: res.cancelled.of.toLocaleString('en-GB') })}</b> : null}</span>;
 }

@@ -14,7 +14,7 @@ import { rippleOf } from '../logic/xlgBook.js';
 import { PHASES, DEFAULT_RULES } from '../../analysis/xlg/sequence.js';
 
 const VIEWS = ['rules', 'resolve'];
-const sel = { padding: '2px 4px', border: '1px solid #D8CDB8', borderRadius: 5, background: '#fff', font: 'inherit' };
+const sel = { padding: '2px 4px', border: '1px solid var(--line-2)', borderRadius: 5, background: '#fff', font: 'inherit' };
 
 export default function F145Window({ api, props }) {
   const L = useLinked(api), t = L.t;
@@ -201,7 +201,7 @@ export default function F145Window({ api, props }) {
             <>
               <b role="status" data-testid="f145-result">{check.violations.length ? t('ws.xlgbook.breaks_n', { n: check.violations.length }) : t('ws.xlgsync.seq_ok')}</b>
               {check.violations.map(v => (
-                <div key={breakKey(v)} data-testid="f145-break" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', border: '1px solid #E3CD98', background: '#F8EED6', color: '#7A5410', borderRadius: 6, padding: '4px 8px' }}>
+                <div key={breakKey(v)} data-testid="f145-break" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', border: '1px solid var(--warn-line)', background: 'var(--card)', color: '#7A5410', borderRadius: 6, padding: '4px 8px' }}>
                   <span>{t('ws.xlgbook.break_row', { platform: v.platform, after: label(v.after.id), before: label(v.before.id), overlap: v.overlap, gap: v.gap })}</span>
                   <Btn onClick={() => { setPick(breakKey(v)); setView('resolve'); }} data-testid="f145-to-resolve">{t('ws.xlgbook.resolve')}</Btn>
                 </div>

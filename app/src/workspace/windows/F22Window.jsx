@@ -30,7 +30,7 @@ export default function F22Window({ api }) {
   const items = (kind, o) => menuModel(kind, { role, canProps: true, hasSel: true, hasPredLinks: true, hasSuccLinks: true, columnKey: 'ff', hideable: true, cellKey: 'dur', hasClip: true, ...o });
   const label = (it) => t('ws.f22.m_' + it.id.toLowerCase());
   const Menu = ({ kind, title }) => (
-    <div data-testid={'f22-menu-' + kind} style={{ border: '1px solid ' + C.line2, borderRadius: 8, background: '#FFFDF7', padding: '6px 0', minWidth: 170 }}>
+    <div data-testid={'f22-menu-' + kind} style={{ border: '1px solid ' + C.line2, borderRadius: 8, background: 'var(--surface)', padding: '6px 0', minWidth: 170 }}>
       <div style={{ fontFamily: mono, fontSize: 9.5, letterSpacing: '.1em', color: C.muted, padding: '2px 12px 6px', textTransform: 'uppercase' }}>{title}</div>
       {items(kind).map((it, i) => it.sep ? <div key={'s' + i} style={{ height: 1, background: C.line, margin: '4px 8px' }} /> : (
         <div key={it.id} data-testid={'f22-mi-' + kind + '-' + it.id} title={it.disabled ? t('ws.f22.reason_' + it.disabled) : undefined} style={{ display: 'flex', gap: 14, padding: '3px 12px', color: it.disabled ? C.dim : it.danger ? '#B4451F' : C.text }}>
@@ -81,7 +81,7 @@ export default function F22Window({ api }) {
             <Menu kind="column" title={t('ws.f22w.menu_column')} />
             <Menu kind="area" title={t('ws.f22w.menu_area')} />
           </div>
-          {viewer ? <div style={{ marginTop: 8, fontSize: 11.5, color: '#7A5314' }} data-testid="f22-viewer-note">{t('ws.f22.viewer_note')}</div> : null}
+          {viewer ? <div style={{ marginTop: 8, fontSize: 11.5, color: 'var(--warn-ink)' }} data-testid="f22-viewer-note">{t('ws.f22.viewer_note')}</div> : null}
         </Section>
       </div>
     </WinFrame>

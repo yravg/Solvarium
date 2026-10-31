@@ -10,14 +10,14 @@ function QuestionCard({ card, onSend }) {
   const [pick, setPick] = useState(card.selected ?? null);
   const done = card.answered != null;
   return (
-    <fieldset data-testid="agent-card" disabled={done} style={{ marginTop: 8, border: '1px solid #E4DAC4', borderRadius: 8, padding: '6px 10px' }}>
+    <fieldset data-testid="agent-card" disabled={done} style={{ marginTop: 8, border: '1px solid var(--line)', borderRadius: 8, padding: '6px 10px' }}>
       <legend style={{ fontSize: 12, fontWeight: 600 }}>{card.question}</legend>
       {card.options.map(o => (
         <label key={o.id} style={{ display: 'block', fontSize: 12, padding: '2px 0' }}>
           <input type="radio" name={'card-' + card.id} checked={(done ? card.answered : pick) === o.id} onChange={() => setPick(o.id)} /> {o.label}{o.recommended ? ' (' + tr('agenttab.recommended') + ')' : ''}
         </label>
       ))}
-      {!done ? <button type="button" disabled={pick == null} onClick={() => onSend(pick)} data-testid="agent-card-send" style={{ marginTop: 4, fontSize: 12, padding: '3px 10px', borderRadius: 4, border: '1px solid #2F6B4F', background: '#2F6B4F', color: '#fff' }}>{tr('agenttab.card_send')}</button> : null}
+      {!done ? <button type="button" disabled={pick == null} onClick={() => onSend(pick)} data-testid="agent-card-send" style={{ marginTop: 4, fontSize: 12, padding: '3px 10px', borderRadius: 4, border: '1px solid var(--ok)', background: 'var(--ok)', color: '#fff' }}>{tr('agenttab.card_send')}</button> : null}
     </fieldset>
   );
 }
@@ -27,7 +27,7 @@ function KeyOutputs({ outputs, v }) {
   if (!outputs.length) return null;
   return (
     <div data-testid="agent-outputs" style={{ marginTop: 8, fontSize: 12 }}>
-      <div style={{ fontSize: 11, color: '#8A8264' }}>{tr('agenttab.outputs')}</div>
+      <div style={{ fontSize: 11, color: 'var(--muted)' }}>{tr('agenttab.outputs')}</div>
       {outputs.map((o, i) => (
         <div key={o.kind + i} style={{ display: 'flex', gap: 6, alignItems: 'center', padding: '2px 0' }}>
           <span style={{ flex: 1 }}>{o.label}</span>
@@ -41,12 +41,12 @@ function KeyOutputs({ outputs, v }) {
 
 // TIA-004 · the impact of a fragnet answer as split bars: unimpacted outline over the impacted bar, the fragnet in its own colour
 function ImpactVisual({ o }) {
-  const key = [['forensics.unimpacted', { border: '1px solid #8A8264' }], ['forensics.impacted', { background: '#D9482B' }], ['forensics.fragnet', { background: '#E0A43A' }]];
+  const key = [['forensics.unimpacted', { border: '1px solid var(--line-2)' }], ['forensics.impacted', { background: 'var(--bad)' }], ['forensics.fragnet', { background: '#E0A43A' }]];
   return (
-    <div data-testid="agent-visual" style={{ marginTop: 8, border: '1px solid #E4DAC4', borderRadius: 8, overflow: 'hidden', background: '#FFFDF8' }}>
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', fontSize: 10.5, color: '#3E4B41', padding: '4px 8px' }}><b>{tr('forensics.overlay_title')}</b>{key.map(([k, s]) => <span key={k}><i style={{ display: 'inline-block', width: 12, height: 6, marginRight: 4, ...s }} />{tr(k)}</span>)}</div>
+    <div data-testid="agent-visual" style={{ marginTop: 8, border: '1px solid var(--line)', borderRadius: 8, overflow: 'hidden', background: 'var(--surface)' }}>
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', fontSize: 10.5, color: 'var(--text-2)', padding: '4px 8px' }}><b>{tr('forensics.overlay_title')}</b>{key.map(([k, s]) => <span key={k}><i style={{ display: 'inline-block', width: 12, height: 6, marginRight: 4, ...s }} />{tr(k)}</span>)}</div>
       <OverlayBars o={o} ev={o.ev} label={tr('forensics.overlay_title')} evText={tr('forensics.event_line', { date: dm(o.evIso) })} W={440} />
-      {o.more > 0 ? <div style={{ fontSize: 10.5, color: '#8A8264', padding: '2px 8px 4px' }}>{tr('forensics.overlay_more', { n: o.more })}</div> : null}
+      {o.more > 0 ? <div style={{ fontSize: 10.5, color: 'var(--muted)', padding: '2px 8px 4px' }}>{tr('forensics.overlay_more', { n: o.more })}</div> : null}
     </div>);
 }
 

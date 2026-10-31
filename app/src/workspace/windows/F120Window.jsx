@@ -22,7 +22,7 @@ function Curve({ d, t }) {
       {d.spools.done.map((v, i) => (v ? <rect key={i} x={x(i) - 6} y={h - 20 - (v / maxN) * (h - 40)} width={12} height={(v / maxN) * (h - 40)} fill="#2F7D4F" fillOpacity="0.35" /> : null))}
       {['planned', 'actual', 'forecast'].map((k) => <polyline key={k} points={path(d[k])} fill="none" stroke={LINE[k]} strokeWidth="2" strokeDasharray={k === 'forecast' ? '4 3' : undefined} />)}
       {d.ends.map((e, i) => <text key={i} x={x(i)} y={h - 4} fontSize="10" textAnchor="middle">{e.label}</text>)}
-      <line x1={30} x2={w - 20} y1={h - 20} y2={h - 20} stroke="#CFC6B2" />
+      <line x1={30} x2={w - 20} y1={h - 20} y2={h - 20} stroke="var(--line-2)" />
     </svg>
   );
 }

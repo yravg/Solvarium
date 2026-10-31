@@ -260,7 +260,7 @@ export default function F71Window({ api, props }) {
                 {comps.length ? (
                   <div className="c11-pop" role="listbox" style={{ left: Math.min(caretPos.left, 380), top: caretPos.top + 4 }} data-testid="f71-complete">
                     {comps.map((c, i) => <button type="button" key={c.label} role="option" aria-selected={i === pick} data-testid={'f71-comp-' + c.label} onMouseDown={(e) => { e.preventDefault(); accept(c); }}>{c.label}<span className="c11-note"> {c.kind === 'command' ? '' : t('comp_key')}</span></button>)}
-                    <div className="c11-note" style={{ padding: '4px 8px', borderTop: '1px solid #E5DCC7', whiteSpace: 'normal', maxWidth: 380 }} data-testid="f71-comp-detail">{comps[Math.min(pick, comps.length - 1)].detail}
+                    <div className="c11-note" style={{ padding: '4px 8px', borderTop: '1px solid var(--line)', whiteSpace: 'normal', maxWidth: 380 }} data-testid="f71-comp-detail">{comps[Math.min(pick, comps.length - 1)].detail}
                       {comps[Math.min(pick, comps.length - 1)].desc ? <><br />{comps[Math.min(pick, comps.length - 1)].desc}</> : null}{comps[Math.min(pick, comps.length - 1)].effect ? <><br />{t('comp_effect')}: {comps[Math.min(pick, comps.length - 1)].effect}</> : null}</div>
                   </div>) : null}
               </div>

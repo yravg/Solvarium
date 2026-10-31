@@ -38,7 +38,7 @@ export default function F89Window({ api }) {
         <Sec title={t('ws.ui6.sections')} testid="f89-sections">
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 8 }}>
             {T.homeSections(cfg).filter(s => !s.hidden || canEdit).map(s => (
-              <div key={s.id} className="c4-card" data-testid={'f89-sec-' + s.id} data-hidden={s.hidden ? '1' : '0'} style={{ padding: 10, border: '1px solid #E0D6C2', borderRadius: 8, opacity: s.hidden ? 0.55 : 1, display: 'grid', gap: 6 }}>
+              <div key={s.id} className="c4-card" data-testid={'f89-sec-' + s.id} data-hidden={s.hidden ? '1' : '0'} style={{ padding: 10, border: '1px solid var(--line)', borderRadius: 8, opacity: s.hidden ? 0.55 : 1, display: 'grid', gap: 6 }}>
                 <b>{t('ws.ui6.sec_' + s.id)}</b>
                 <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                   <Btn onClick={() => open(s.open)} disabled={s.hidden} data-testid={'f89-open-' + s.id}>{t('ws.ui6.open')}</Btn>

@@ -233,8 +233,8 @@ export function DockLoading({ app, id }) {
       <h4 className="dk-h4">{tr('ws.dk.load_title', { name: row.name, cap: row.cap })}</h4>
       <svg className="dk-hsvg" width={w} height={h + 16} viewBox={`0 0 ${w} ${h + 16}`} data-testid="insp-hist" role="img" aria-label={tr('ws.insp.hist_aria', { cap: row.cap })}>
         {u.map((v, d) => { const bh = v / mx * h; return <rect key={d} x={4 + d * bw} y={h - bh + 4} width={Math.max(bw - 0.4, 0.6)} height={bh} fill={v > row.cap ? '#c4472a' : row.color} opacity={d >= s0 && d < f0 ? undefined : '.55'} />; })}
-        <line x1="4" x2={w - 4} y1={capY} y2={capY} stroke="#16261F" strokeDasharray="4 3" />
-        <text x="4" y={h + 14} fill="#8A8264">{app.fmtDate(0)}</text><text x={w - 4} y={h + 14} textAnchor="end" fill="#8A8264">{app.fmtDate(L)}</text>
+        <line x1="4" x2={w - 4} y1={capY} y2={capY} stroke="var(--ink)" strokeDasharray="4 3" />
+        <text x="4" y={h + 14} fill="var(--dim)">{app.fmtDate(0)}</text><text x={w - 4} y={h + 14} textAnchor="end" fill="var(--dim)">{app.fmtDate(L)}</text>
         <title>{tr('ws.insp.limit', { cap: row.cap })}</title>
       </svg>
       <div className="dk-row8 mu" data-testid="insp-load-note">{tr('ws.dk.load_note', { peak: row.peak, cap: row.cap, over: row.over })}</div>

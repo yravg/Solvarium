@@ -5,7 +5,7 @@ import { downloadFile } from '../../../util/download.js';
 export const Th = ({ children }) => <span className="lbl" style={{ fontSize: 9.5, letterSpacing: '.1em' }}>{children}</span>;
 // Dashed "placeholder rate" / "demo value" marker (artboard .ph; renamed so it does not clash with the panel header .ph).
 export const Mark = ({ children }) => (
-  <span style={{ display: 'inline-flex', alignItems: 'center', height: 16, padding: '0 5px', borderRadius: 4, border: '1px dashed #C08A1E', fontFamily: 'var(--font-mono)', fontSize: 9, color: '#8A6414', whiteSpace: 'nowrap' }}>{children}</span>
+  <span style={{ display: 'inline-flex', alignItems: 'center', height: 16, padding: '0 5px', borderRadius: 4, border: '1px dashed var(--warn)', fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--warn-ink)', whiteSpace: 'nowrap' }}>{children}</span>
 );
 export const Tag = ({ kind, children, style }) => <span className={'tag' + (kind ? ' ' + kind : '')} style={style}>{kind ? <span className="dot" /> : null}{children}</span>;
 export const Seg = ({ items, value, onPick }) => (

@@ -10,7 +10,7 @@ import { RUNNERS, inputDefaults } from '../logic/planlabRunners.js';
 addStrings(S);
 
 const KIND = { existing: 'good', partial: 'warn', missing: 'bad', added: '' };
-const NEW_STYLE = { background: 'var(--ink, #14332C)', color: '#F2EBDD' };
+const NEW_STYLE = { background: 'var(--ink, #14332C)', color: 'var(--on-ink)' };
 const num = (v) => (Number.isInteger(v) ? v.toLocaleString('en-GB') : v.toLocaleString('en-GB', { maximumFractionDigits: 2 }));
 
 const StatusChip = ({ t, status }) => <span className={'c4-chip' + (KIND[status] ? ' ' + KIND[status] : '')} style={status === 'added' ? NEW_STYLE : undefined} data-status={status}>{t('ws.plp.s.' + status)}</span>;

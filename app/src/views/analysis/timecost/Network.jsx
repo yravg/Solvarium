@@ -66,13 +66,13 @@ function Graph({ ctx, net, mode, height, compact, day0, play, trace, view, fillR
   const ticks = []; const every = Math.max(1, Math.ceil(60 / PX / 7)) * 7;
   for (let t = t0; t <= t1; t += every) ticks.push(t);
   const bandBg = !compact && on.bands && on.bands.length ? <g data-testid="tc-wbs-bands">{on.bands.map((b, i) => <g key={b.wbs + i} data-band={b.wbs}>
-      <rect x={0} y={TOP + b.lane0 * LANE} width={W} height={b.lanes * LANE} fill={i % 2 ? '#F4EEE0' : '#FBF7EE'} stroke="#E6DCC8" strokeWidth="0.5" />
+      <rect x={0} y={TOP + b.lane0 * LANE} width={W} height={b.lanes * LANE} fill={i % 2 ? 'var(--card)' : 'var(--panel)'} stroke="var(--track)" strokeWidth="0.5" />
       <text x={4} y={TOP + b.lane0 * LANE + 9} fontSize="8.5" fontWeight="600" fill={MUTED}>{b.wbs || tr('timecost.no_wbs')}</text></g>)}</g> : null;
   // T-43-02 · date scale: a header strip above the drawing with one label per tick, plus the grid lines
-  const scale = !compact ? <g data-testid="tc-date-scale"><rect x={0} y={0} width={W} height={16} fill="#EFE6D4" />{ticks.map(t => <text key={t} x={x(t) + 2} y={11} fontSize="9" fill="#5C6B60">{idxDate(day0, t, { short: true, time: false })}</text>)}</g> : null;
-  const axis = <g>{bandBg}{scale}{ticks.map(t => <g key={t}><line x1={x(t)} y1={compact ? 14 : 16} x2={x(t)} y2={H - 16} stroke="#EFE6D4" /><text x={x(t) + 2} y={H - 4} fontSize="9" fill={MUTED}>{idxDate(day0, t, { short: true, time: false })}</text></g>)}
-    {DD > t0 - 1 && <><line x1={x(DD)} y1={10} x2={x(DD)} y2={H - 16} stroke={RED} strokeDasharray="3 3" /><text x={x(DD) + 3} y={compact ? 10 : 25} fontSize="9" fill="#B23A20">{tr('timecost.data_date')}</text></>}
-    {play != null && <g data-testid="tc-play-line" data-t={play}><line x1={x(play)} y1={4} x2={x(play)} y2={H - 16} stroke={RED} strokeWidth="2" /><text x={x(play) + 3} y={22} fontSize="9" fontWeight="600" fill="#B23A20">{idxDate(day0, play, { short: true, time: false })}</text></g>}</g>;
+  const scale = !compact ? <g data-testid="tc-date-scale"><rect x={0} y={0} width={W} height={16} fill="var(--card-2)" />{ticks.map(t => <text key={t} x={x(t) + 2} y={11} fontSize="9" fill="var(--dim)">{idxDate(day0, t, { short: true, time: false })}</text>)}</g> : null;
+  const axis = <g>{bandBg}{scale}{ticks.map(t => <g key={t}><line x1={x(t)} y1={compact ? 14 : 16} x2={x(t)} y2={H - 16} stroke="var(--card-2)" /><text x={x(t) + 2} y={H - 4} fontSize="9" fill={MUTED}>{idxDate(day0, t, { short: true, time: false })}</text></g>)}
+    {DD > t0 - 1 && <><line x1={x(DD)} y1={10} x2={x(DD)} y2={H - 16} stroke={RED} strokeDasharray="3 3" /><text x={x(DD) + 3} y={compact ? 10 : 25} fontSize="9" fill="var(--bad)">{tr('timecost.data_date')}</text></>}
+    {play != null && <g data-testid="tc-play-line" data-t={play}><line x1={x(play)} y1={4} x2={x(play)} y2={H - 16} stroke={RED} strokeWidth="2" /><text x={x(play) + 3} y={22} fontSize="9" fontWeight="600" fill="var(--bad)">{idxDate(day0, play, { short: true, time: false })}</text></g>}</g>;
   // T-43-10 · with a window, only what touches it is drawn (the svg keeps the full size, so scrolling is unchanged)
   const seen = view ? (x0, x1, y0, y1) => boxInView(x0, x1, y0, y1, view) : () => true;
   const arrowHead = (id, color) => <marker id={id} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill={color} /></marker>;
@@ -87,7 +87,7 @@ function Graph({ ctx, net, mode, height, compact, day0, play, trace, view, fillR
     const ev = new Map(oa.events.map(e => [e.n, { x: x(Math.max(t0, e.t)), y: y(evLane.get(e.n)) }]));
     const path = (a, b) => (Math.abs(a.y - b.y) < 1 ? `M${a.x + 10},${a.y} L${b.x - 11},${b.y}` : `M${a.x},${a.y + (b.y > a.y ? 10 : -10)} L${a.x},${b.y} L${b.x - 11},${b.y}`);
     return (
-      <svg width={W} height={H} style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace" }} data-testid="tc-aoa" data-windowed={view ? 1 : 0}>
+      <svg width={W} height={H} style={{ display: 'block', fontFamily: "var(--font-mono)" }} data-testid="tc-aoa" data-windowed={view ? 1 : 0}>
         <defs>{arrowHead('ar-r', RED)}{arrowHead('ar-k', INK)}{arrowHead('ar-m', MUTED)}</defs>
         {axis}
         {oa.dummies.map((d, i) => { const a = ev.get(d.from), b = ev.get(d.to); if (!seen(a.x, b.x, a.y, b.y)) return null; return <g key={'d' + i}><path d={path(a, b)} fill="none" stroke={MUTED} strokeWidth="1.5" strokeDasharray="4 3" markerEnd="url(#ar-m)" data-dummy="1" />{d.label && <text x={(a.x + b.x) / 2} y={b.y - 4} fontSize="9" fill={MUTED} textAnchor="middle">{d.label}</text>}</g>; })}
@@ -98,7 +98,7 @@ function Graph({ ctx, net, mode, height, compact, day0, play, trace, view, fillR
             <g key={a.id} onClick={() => pick(a.id)} style={{ cursor: 'pointer' }} opacity={dim(a.id)} data-arrow={a.id}>
               <path d={path(A, B)} fill="none" stroke="transparent" strokeWidth="10" />
               <path d={path(A, B)} fill="none" stroke={c} strokeWidth={s ? 4 : 2} markerEnd={a.crit ? 'url(#ar-r)' : 'url(#ar-k)'} style={s ? { filter: 'drop-shadow(0 0 3px rgba(217,72,43,.5))' } : null} />
-              <text x={(Math.min(A.x, B.x) + B.x) / 2 + (Math.abs(A.y - B.y) < 1 ? 0 : 6)} y={B.y - 6} fontSize="9.5" textAnchor="middle" fill={a.crit ? '#B23A20' : '#3E4B41'} fontWeight={s ? 700 : 400}>{a.id} {dur.get(a.id)}d{!compact && Math.abs(B.x - A.x) > 150 ? ' ' + short(a.name) : ''}</text><title>{a.id + " " + a.name}</title>
+              <text x={(Math.min(A.x, B.x) + B.x) / 2 + (Math.abs(A.y - B.y) < 1 ? 0 : 6)} y={B.y - 6} fontSize="9.5" textAnchor="middle" fill={a.crit ? 'var(--bad)' : 'var(--text-2)'} fontWeight={s ? 700 : 400}>{a.id} {dur.get(a.id)}d{!compact && Math.abs(B.x - A.x) > 150 ? ' ' + short(a.name) : ''}</text><title>{a.id + " " + a.name}</title>
             </g>);
         })}
         {oa.events.map(e => { const p = ev.get(e.n); if (!seen(p.x, p.x, p.y, p.y)) return null; return <g key={e.n}><circle cx={p.x} cy={p.y} r="10" fill="#FBF7EE" stroke={e.n === oa.dataDateEvent ? RED : INK} strokeWidth="1.5" /><text x={p.x} y={p.y + 3.5} fontSize="9.5" fontWeight="600" textAnchor="middle" fill={INK}>{e.n}</text></g>; })}
@@ -106,7 +106,7 @@ function Graph({ ctx, net, mode, height, compact, day0, play, trace, view, fillR
   }
   const node = new Map(on.nodes.map(n => [n.id, n]));
   return (
-    <svg width={W} height={H} style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace" }} data-testid="tc-aon" data-windowed={view ? 1 : 0}>
+    <svg width={W} height={H} style={{ display: 'block', fontFamily: "var(--font-mono)" }} data-testid="tc-aon" data-windowed={view ? 1 : 0}>
       <defs>{arrowHead('an-r', RED)}{arrowHead('an-k', MUTED)}</defs>
       {axis}
       {on.links.map((l, i) => {
@@ -114,7 +114,7 @@ function Graph({ ctx, net, mode, height, compact, day0, play, trace, view, fillR
         const ax = l.type[0] === 'S' ? x(a.x0) : x(a.x1) + (a.ms ? 5 : 0), bx = l.type[1] === 'S' ? x(b.x0) - (b.ms ? 5 : 0) : x(b.x1);
         const ay = y(a.lane), by = y(b.lane), mx = Math.max(ax + 4, Math.min(bx - 4, (ax + bx) / 2));
         if (!seen(ax, bx, ay, by)) return null;
-        return <g key={i} opacity={Math.min(dim(l.from), dim(l.to))}><path d={`M${ax},${ay} L${mx},${ay} L${mx},${by} L${bx - 1},${by}`} fill="none" stroke={l.crit ? RED : '#B3A88C'} strokeWidth={l.crit ? 1.5 : 1} markerEnd={l.crit ? 'url(#an-r)' : 'url(#an-k)'} strokeDasharray={l.lag < 0 ? '3 2' : null} />
+        return <g key={i} opacity={Math.min(dim(l.from), dim(l.to))}><path d={`M${ax},${ay} L${mx},${ay} L${mx},${by} L${bx - 1},${by}`} fill="none" stroke={l.crit ? RED : 'var(--line-2)'} strokeWidth={l.crit ? 1.5 : 1} markerEnd={l.crit ? 'url(#an-r)' : 'url(#an-k)'} strokeDasharray={l.lag < 0 ? '3 2' : null} />
           {(l.lag || l.type !== 'FS') && !compact ? <text x={mx + 3} y={(ay + by) / 2} fontSize="8.5" fill={MUTED}>{l.type}{l.lag ? (l.lag > 0 ? '+' : '') + l.lag : ''}</text> : null}</g>;
       })}
       {on.nodes.map(n => {
@@ -123,10 +123,10 @@ function Graph({ ctx, net, mode, height, compact, day0, play, trace, view, fillR
         return (
           <g key={n.id} onClick={() => pick(n.id)} style={{ cursor: 'pointer' }} opacity={dim(n.id)} data-node={n.id}>
             {n.ms ? <path d={`M${x(n.x0)},${y(n.lane) - 6} l6,6 l-6,6 l-6,-6 z`} fill={c} />
-              : <rect x={x(n.x0)} y={y(n.lane) - 6} width={Math.max(4, x(n.x1) - x(n.x0))} height={12} rx="3" fill={n.done ? '#EFE6D4' : n.crit ? '#FBE3DA' : '#E3EEE6'} stroke={c} strokeWidth={s ? 2.5 : 1.2} />}
+              : <rect x={x(n.x0)} y={y(n.lane) - 6} width={Math.max(4, x(n.x1) - x(n.x0))} height={12} rx="3" fill={n.done ? 'var(--card-2)' : n.crit ? '#FBE3DA' : '#E3EEE6'} stroke={c} strokeWidth={s ? 2.5 : 1.2} />}
             {play != null && !n.ms && !n.done && <rect x={x(n.x0)} y={y(n.lane) - 6} width={Math.max(4, x(n.x1) - x(n.x0)) * progressAt(n, fillRes || net.res, play)} height={12} rx="3" fill={n.crit ? RED : INK} opacity=".45" data-fill={n.id} pointerEvents="none" />}
             {s && <rect x={x(n.x0) - 4} y={y(n.lane) - 10} width={Math.max(12, x(n.x1) - x(n.x0)) + 8} height={20} rx="5" fill="none" stroke={RED} strokeWidth="1.5" strokeDasharray="2 2" />}
-            <text x={x(n.x0)} y={y(n.lane) - 10} fontSize="9.5" fill={n.done ? MUTED : n.crit ? '#B23A20' : '#3E4B41'} fontWeight={s ? 700 : 400}>{n.id}{!compact && x(n.x1) - x(n.x0) > 150 ? ' ' + short(n.name) : ''}</text><title>{n.id + " " + n.name}</title>
+            <text x={x(n.x0)} y={y(n.lane) - 10} fontSize="9.5" fill={n.done ? MUTED : n.crit ? 'var(--bad)' : '#3E4B41'} fontWeight={s ? 700 : 400}>{n.id}{!compact && x(n.x1) - x(n.x0) > 150 ? ' ' + short(n.name) : ''}</text><title>{n.id + " " + n.name}</title>
           </g>);
       })}
     </svg>);
@@ -135,11 +135,11 @@ const short = (s) => (s && s.length > 16 ? s.slice(0, 15) + '…' : s || '');
 
 function Legend({ mode, bands }) {
   return (
-    <div className="mono" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '4px 14px 10px', fontSize: 10, color: '#5C6B60', flexWrap: 'wrap' }}>
+    <div className="mono" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '4px 14px 10px', fontSize: 10, color: 'var(--muted)', flexWrap: 'wrap' }}>
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 14, height: 2, background: RED, display: 'inline-block' }} />{tr('timecost.critical')}</span>
       {mode === 'aoa' ? <><span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 14, height: 0, borderTop: '1.5px dashed ' + MUTED, display: 'inline-block' }} />{tr('timecost.dummy')}</span><span>{tr('timecost.events_circles_one_arrow_per_activity')}</span></>
         : <span>{tr('timecost.bars_on_the_time_scale_links_elbow_from')}</span>}
-      {bands ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 14, height: 9, background: '#F4EEE0', border: '1px solid #E6DCC8', display: 'inline-block' }} />{tr('timecost.wbs_band')}</span> : null}
+      {bands ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 14, height: 9, background: 'var(--card)', border: '1px solid var(--line)', display: 'inline-block' }} />{tr('timecost.wbs_band')}</span> : null}
     </div>);
 }
 function StyleSeg({ ctx }) {
@@ -223,7 +223,7 @@ export default function Network({ ctx }) {
   const nameOf = new Map((ctx.project ? ctx.project.activities : []).map(x => [x.id, x.name]));
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '10px 14px 12px', height: '100%', minHeight: 0, boxSizing: 'border-box' }} data-testid="tc-network">
-      {loop ? <div className="panel" style={{ padding: '8px 14px', background: '#FBE3DA', borderColor: RED, color: '#B23A20', flex: 'none', fontSize: 11.5 }} data-testid="tc-net-loop">{tr('timecost.net_loop', { loop: [...loop.ids, loop.ids[0]].map(id => id + ' ' + (nameOf.get(id) || '')).join(' → ') })}</div> : null}
+      {loop ? <div className="panel" style={{ padding: '8px 14px', background: '#FBE3DA', borderColor: RED, color: 'var(--bad-ink)', flex: 'none', fontSize: 11.5 }} data-testid="tc-net-loop">{tr('timecost.net_loop', { loop: [...loop.ids, loop.ids[0]].map(id => id + ' ' + (nameOf.get(id) || '')).join(' → ') })}</div> : null}
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden', flex: '1 1 auto', position: 'relative' }}>
         <div className="ph"><span className="lbl">{tr('timecost.logic_network')}</span>{diagram ? <><span className="cap" data-testid="tc-net-caption" style={{ minWidth: 0, flex: '0 1 auto', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={tr('timecost.nd_caption', { name: ctx.meta.name, rev: ctx.meta.rev })}>{tr('timecost.nd_caption', { name: ctx.meta.name, rev: ctx.meta.rev })}</span><span className="cap mono" data-testid="tc-net-counts" style={{ flex: 'none', whiteSpace: 'nowrap' }}>{mode === 'aoa' ? tr('timecost.nd_counts_aoa', { n: net.proj.activities.length, events: net.oa.events.length, dummies: net.oa.dummies.length }) : tr('timecost.nd_counts_aon', { n: net.proj.activities.length, links: on(net) })}{crashed ? ' · ' + tr('timecost.current_crash_state_crashed', { crashed }) : ''}</span></> : <span className="cap">{tr('timecost.time_scaled_activities', { length: net.proj.activities.length, v1: mode === 'aoa' ? tr('timecost.events_dummies', { length: net.oa.events.length, length_: net.oa.dummies.length }) : on(net) + ' links', v2: crashed ? tr('timecost.current_crash_state_crashed', { crashed }) : '' })}</span>}<div style={{ flexGrow: 1 }} />
           {!diagram && net.proj.activities.some(x => x.wbs) ? <button className={'btn sm' + (wbsOn(ctx, net.proj) ? ' ink' : ' ghost')} type="button" aria-pressed={wbsOn(ctx, net.proj)} onClick={() => ctx.setAn('timecost', { netWbs: !wbsOn(ctx, net.proj) })} data-testid="tc-net-wbs">{tr('timecost.wbs_bands')}</button> : null}
@@ -250,7 +250,7 @@ export default function Network({ ctx }) {
           <span className="mono" style={{ fontSize: 10.5 }}>{a.status === 'Complete' ? 'complete' : 'ES ' + idxDate(C.mo.day0, res.S[a.id]) + ' · EF ' + idxDate(C.mo.day0, res.F[a.id], { finish: true })}</span>
           <span className="mono" style={{ fontSize: 10.5 }}>TF {res.TF[a.id]} d{net.drv.has(a.id) ? ' · driving' : ''}</span>
           <span className="mono" style={{ fontSize: 10.5, color: '#5C6B60' }}>{tr('timecost.preds', { v0: (a.preds || []).map(p => p.id + ((p.type || 'FS') !== 'FS' ? ' ' + p.type : '') + (p.lag ? (p.lag > 0 ? '+' : '') + p.lag : '')).join(', ') || 'none' })}</span>
-          <span className="mono" style={{ fontSize: 10.5, color: '#5C6B60' }} data-testid="tc-net-succs">{tr('timecost.succs', { v0: succs || '—' })}</span>
+          <span className="mono" style={{ fontSize: 10.5, color: 'var(--muted)' }} data-testid="tc-net-succs">{tr('timecost.succs', { v0: succs || '—' })}</span>
           <span className="mono" style={{ fontSize: 10.5 }} data-testid="tc-net-crew">{tr('timecost.crew', { v0: crew || '—' })}</span>
           {ctx.showInGantt ? <button className="btn ghost sm" type="button" onClick={() => ctx.showInGantt([a.id], a.id)} data-testid="tc-net-gantt">{tr('timecost.show_in_gantt')}</button> : null}
           {ctx.refAgent ? <button className="btn ghost sm" type="button" title={tr('timecost.ask_agent_title', { id: a.id })} onClick={() => ctx.refAgent([a.id])} data-testid="tc-net-agent">{tr('timecost.ask_agent')}</button> : null}
@@ -262,5 +262,5 @@ export default function Network({ ctx }) {
 }
 const on = (net) => net.on.links.length;
 
-Network.caption = (ctx) => <span className="mono" style={{ fontSize: 10.5, color: '#8A8264', display: 'inline-flex', alignItems: 'center', gap: 8 }}>{tr('timecost.dd_aon_default_aoa_with_dummies', { rev: ctx.meta.rev, dataDate: ctx.meta.dataDate })}
+Network.caption = (ctx) => <span className="mono" style={{ fontSize: 10.5, color: 'var(--muted)', display: 'inline-flex', alignItems: 'center', gap: 8 }}>{tr('timecost.dd_aon_default_aoa_with_dummies', { rev: ctx.meta.rev, dataDate: ctx.meta.dataDate })}
   {styleOf(ctx) === 'diagram' ? <span className="tag" data-testid="tc-net-kind">{tr(((ctx.an.timecost && ctx.an.timecost.netMode) || 'aon') === 'aoa' ? 'timecost.nd_tag_aoa' : 'timecost.nd_tag_aon')}</span> : null}</span>;

@@ -81,7 +81,7 @@ export default function F61Window({ api, props }) {
                 <input style={{ ...inp, height: 30, fontSize: 13 }} data-testid="f61-formula" value={fText} placeholder="DurSum[Code,A7] > 8" onChange={e => setFormula({ id: cur.id, text: e.target.value })} />
               </Field>
               {fText ? (
-                <div data-testid="f61-eval" style={{ ...mono, fontSize: 12, marginTop: 6, padding: '6px 8px', borderRadius: 6, background: live && live.error ? '#F7DDD4' : '#E3EEE6' }}>
+                <div data-testid="f61-eval" style={{ ...mono, fontSize: 12, marginTop: 6, padding: '6px 8px', borderRadius: 6, background: live && live.error ? 'var(--bad-soft)' : 'var(--ok-soft)' }}>
                   {live && live.error ? T('f_error', { e: live.error }) : T('f_value', { v: String(live.value), st: live.value ? T('yes') : T('no') })}
                   {cur.sw && cur.sw.mode === 'formula' && live && !live.error && (live.value ? 'Yes' : 'No') !== cur.sw.state ? <b> · {T('f_stale')}</b> : null}
                 </div>

@@ -6,8 +6,8 @@ import { tr } from '../i18n/index.js';
 // Three-point ranges on the Data tab (F25): O / ML / P cells, a Ranged / Deterministic badge, the coverage counter
 // and the "Show deterministic only" filter. Ranges are the Risk inputs (riskState / saveInputs): stored per
 // Projects-store version, else in localStorage per project. They never touch the activity's planned duration.
-const mono = "'IBM Plex Mono',monospace";
-const cell = { fontFamily: mono, fontSize: 11, padding: '4px 5px', borderRadius: 5, border: '1px solid #E4DAC4', background: '#FFFDF6', color: '#16261F', textAlign: 'right', width: '100%', boxSizing: 'border-box' };
+const mono = "var(--font-mono)";
+const cell = { fontFamily: mono, fontSize: 11, padding: '4px 5px', borderRadius: 5, border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--text)', textAlign: 'right', width: '100%', boxSizing: 'border-box' };
 
 export function useUncertainty(ctx) {
   const [detOnly, setDetOnly] = useState(false);
@@ -34,7 +34,7 @@ export function useUncertainty(ctx) {
 
 export function UncHead({ u }) {
   if (!u) return null;
-  const h = { fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: '#8A8264' };
+  const h = { fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: 'var(--muted)' };
   return <>
     <span style={{ ...h, textAlign: 'right' }} title={tr('data.unc_o_tip')}>O</span>
     <span style={{ ...h, textAlign: 'right' }} title={tr('data.unc_ml_tip')}>ML</span>
@@ -50,8 +50,8 @@ export function UncCells({ u, id }) {
   return <>
     {['o', 'ml', 'p'].map(k => <input key={`${id}:${k}:${val(k)}:${u.rev}`} aria-label={`${id} ${k.toUpperCase()}`} data-testid={`unc-${k}-${id}`} defaultValue={val(k)} placeholder="—" onBlur={e => { if (String(e.target.value) !== String(val(k))) u.edit(id, k, e.target.value); }} style={cell} />)}
     <span style={{ display: 'flex', alignItems: 'center', gap: 3, minWidth: 0 }}>
-      <span data-testid={`unc-badge-${id}`} style={{ fontFamily: mono, fontSize: 9, padding: '2px 5px', borderRadius: 4, whiteSpace: 'nowrap', background: r ? '#E3EEDF' : '#F4E7CF', color: r ? '#2F6B4F' : '#9A6A12' }}>{r ? tr('data.unc_ranged') : tr('data.unc_deterministic')}</span>
-      {r ? <button onClick={() => u.clear(id)} title={tr('data.unc_clear')} aria-label={tr('data.unc_clear') + ' ' + id} style={{ border: 'none', background: 'none', color: '#8A8264', cursor: 'pointer', fontSize: 11, padding: 0 }}>×</button> : null}
+      <span data-testid={`unc-badge-${id}`} style={{ fontFamily: mono, fontSize: 9, padding: '2px 5px', borderRadius: 4, whiteSpace: 'nowrap', background: r ? '#E3EEDF' : 'var(--card-2)', color: r ? 'var(--ok-ink)' : '#9A6A12' }}>{r ? tr('data.unc_ranged') : tr('data.unc_deterministic')}</span>
+      {r ? <button onClick={() => u.clear(id)} title={tr('data.unc_clear')} aria-label={tr('data.unc_clear') + ' ' + id} style={{ border: 'none', background: 'none', color: 'var(--muted)', cursor: 'pointer', fontSize: 11, padding: 0 }}>×</button> : null}
     </span>
   </>;
 }
@@ -59,7 +59,7 @@ export function UncCells({ u, id }) {
 // Counter + filter above the table.
 export function UncBar({ u }) {
   if (!u || u.empty) return null;
-  return <span style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 11.5, color: '#3E4B41' }}>
+  return <span style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 11.5, color: 'var(--text-2)' }}>
     <span data-testid="unc-counter" style={{ fontFamily: mono, fontSize: 10.5 }}>{tr('data.unc_counter', { n: u.cov.ranged, m: u.cov.total, k: u.cov.det })}</span>
     <label style={{ display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer' }}><input type="checkbox" data-testid="unc-det-only" checked={u.detOnly} onChange={e => u.setDetOnly(e.target.checked)} />{tr('data.unc_det_only')}</label>
   </span>;

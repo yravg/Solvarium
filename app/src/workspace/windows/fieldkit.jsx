@@ -7,7 +7,7 @@ addStrings(xlgfield);
 export { Btn };
 
 export const ROOT = { display: 'grid', gridTemplateRows: 'auto 1fr', gap: 8, height: '100%', minHeight: 0 };
-export const muted = { fontSize: 11, color: '#5C6B60' };
+export const muted = { fontSize: 11, color: 'var(--muted)' };
 
 export function Tabs({ t, tabs, tab, setTab, id }) {
   return (
@@ -28,7 +28,7 @@ export function Table({ cols, rows, testid, empty, caption, onRow, sel }) {
   return (
     <table data-testid={testid} style={{ borderCollapse: 'collapse', fontSize: 11, width: '100%' }}>
       {caption ? <caption style={{ textAlign: 'left', fontWeight: 600, padding: '2px 0' }}>{caption}</caption> : null}
-      <thead><tr>{cols.map(([k, l]) => <th key={k} scope="col" style={{ textAlign: 'left', borderBottom: '1px solid #CFC6B2', padding: '2px 6px' }}>{l}</th>)}</tr></thead>
+      <thead><tr>{cols.map(([k, l]) => <th key={k} scope="col" style={{ textAlign: 'left', borderBottom: '1px solid var(--line-2)', padding: '2px 6px' }}>{l}</th>)}</tr></thead>
       <tbody>{rows.map((r, i) => (
         <tr key={i} data-testid={testid + '-row'} onClick={onRow ? () => onRow(r, i) : undefined} aria-selected={onRow ? sel === i : undefined}
           style={{ cursor: onRow ? 'pointer' : 'default', background: sel === i ? '#EFE8D6' : 'transparent' }}>

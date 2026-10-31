@@ -44,7 +44,7 @@ export default function F114Window({ api, props }) {
       <div style={{ flex: '3 1 380px', minWidth: 0, display: 'grid', gridTemplateRows: 'auto auto minmax(120px, 1fr) auto', gap: 8, minHeight: 0 }}>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 12 }}>
           <b>{t('ws.xlgsync.rows')}</b>
-          <span data-testid="f114-picked" style={{ color: '#5C6B60' }}>{bar ? t('ws.xlgsync.picked', { label: bar.label, start: app.fmtDate(bar.start), end: app.fmtDate(bar.end - 1) }) : t('ws.xlgsync.pick')}</span>
+          <span data-testid="f114-picked" style={{ color: 'var(--muted)' }}>{bar ? t('ws.xlgsync.picked', { label: bar.label, start: app.fmtDate(bar.start), end: app.fmtDate(bar.end - 1) }) : t('ws.xlgsync.pick')}</span>
           <label style={{ marginLeft: 'auto', display: 'flex', gap: 4, alignItems: 'center' }}>{t('ws.xlgsync.days')}
             <input type="number" step="1" value={days} onChange={e => setDays(e.target.value)} data-testid="f114-days" style={{ width: 56 }} />
           </label>
@@ -64,13 +64,13 @@ export default function F114Window({ api, props }) {
             </div>
           ) : null}
         </div>
-        <div style={{ overflow: 'auto', border: '1px solid #CFC6B2', borderRadius: 6, background: '#FFF' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr', fontSize: 10, color: '#5C6B60', borderBottom: '1px solid #CFC6B2', padding: '2px 0' }}>
+        <div style={{ overflow: 'auto', border: '1px solid var(--line-2)', borderRadius: 6, background: '#FFF' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr', fontSize: 10, color: 'var(--muted)', borderBottom: '1px solid var(--line-2)', padding: '2px 0' }}>
             <span />
             <span style={{ display: 'flex', justifyContent: 'space-between', paddingRight: 4 }}><span>{app.fmtDate(0)}</span><span>{app.fmtDate(end - 1)}</span></span>
           </div>
           {rows.map(r => (
-            <div key={r.id} style={{ display: 'grid', gridTemplateColumns: '140px 1fr', alignItems: 'center', borderBottom: '1px solid #EFE8D6', minHeight: 30 }}>
+            <div key={r.id} style={{ display: 'grid', gridTemplateColumns: '140px 1fr', alignItems: 'center', borderBottom: '1px solid var(--line)', minHeight: 30 }}>
               <span style={{ fontSize: 12, padding: '0 8px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={r.name}>{r.name}</span>
               <div style={{ position: 'relative', height: 22 }}>
                 {r.bars.map(b => (
@@ -83,7 +83,7 @@ export default function F114Window({ api, props }) {
             </div>
           ))}
         </div>
-        <div style={{ display: 'flex', gap: 12, fontSize: 11, color: '#5C6B60', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: 12, fontSize: 11, color: 'var(--muted)', alignItems: 'center' }}>
           <span data-testid="f114-moved">{t(movedN === 1 ? 'ws.xlgsync.moved_one' : 'ws.xlgsync.moved', { n: movedN })}</span>
           {msg ? <span role="status" data-testid="f114-msg" style={{ color: '#1F2A24' }}>{msg}</span> : null}
         </div>
@@ -92,7 +92,7 @@ export default function F114Window({ api, props }) {
         <b style={{ fontSize: 12 }}>{t('ws.xlgsync.seq')}</b>
         <div data-testid="f114-seq" style={{ overflow: 'auto', display: 'grid', gap: 6, alignContent: 'start' }}>
           {!notes.length ? <span style={{ fontSize: 12 }}>{t('ws.xlgsync.seq_ok')}</span> : notes.map(v => (
-            <div key={keyOf(v)} role="alert" data-testid="f114-note" style={{ border: '1px solid #E3CD98', background: '#F8EED6', color: '#7A5410', borderRadius: 6, padding: '6px 8px', fontSize: 12 }}>
+            <div key={keyOf(v)} role="alert" data-testid="f114-note" style={{ border: '1px solid var(--warn-line)', background: 'var(--card)', color: '#7A5410', borderRadius: 6, padding: '6px 8px', fontSize: 12 }}>
               {t('ws.xlgsync.seq_row', { platform: v.platform, after: label(v.after.id), before: label(v.before.id), overlap: v.overlap })}
               <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
                 <Btn onClick={() => commit(linkAfter(project, v.before.id, v.after.id), t('ws.xlgsync.linked', { before: label(v.before.id), after: label(v.after.id) }))} data-testid="f114-link">{t('ws.xlgsync.link_after')}</Btn>
@@ -101,19 +101,19 @@ export default function F114Window({ api, props }) {
               </div>
             </div>
           ))}
-          {kept.length ? <span style={{ fontSize: 11, color: '#5C6B60' }}>{t('ws.xlgsync.kept', { n: kept.length })}</span> : null}
+          {kept.length ? <span style={{ fontSize: 11, color: 'var(--muted)' }}>{t('ws.xlgsync.kept', { n: kept.length })}</span> : null}
         </div>
         <div style={{ display: 'grid', gap: 6, fontSize: 12 }}>
           <Btn kind="primary" onClick={save} data-testid="f114-save">{t('ws.xlgsync.save')}</Btn>
           {c.kind === 'XLSX' && c.raw ? <Btn onClick={() => api.open('F146', { cmd: 'preview' })} data-testid="f114-wb">{t('ws.xlgbook.preview_wb')}</Btn> : null}
           {c.kind === 'XLSX' && c.raw && !inHost ? <Btn onClick={() => api.open('F115')} data-testid="f114-view">{t('ws.xlgview.open')}</Btn> : null}
           {report ? (
-            <div data-testid="f114-report" style={{ border: '1px solid #CFC6B2', borderRadius: 6, padding: 8, display: 'grid', gap: 4 }}>
+            <div data-testid="f114-report" style={{ border: '1px solid var(--line-2)', borderRadius: 6, padding: 8, display: 'grid', gap: 4 }}>
               <b>{t('ws.xlgsync.report')}</b>
               <span>{t('ws.xlgsync.names', { moved: report.names.moved, kept: report.names.kept })}</span>
               {report.names.orphans.map(o => <span key={o.name} role="alert" style={{ color: '#9B2C1F' }}>{t('ws.xlgsync.orphan', { name: o.name, ref: o.ref })}</span>)}
               {report.ntp.map(s => <span key={s.sheet}>{t('ws.xlgsync.ntp', { sheet: s.sheet, recomputed: s.recomputed, changed: s.changed.length, kept: s.kept })}</span>)}
-              <span style={{ color: '#5C6B60' }}>{t('ws.xlgsync.recalc')}</span>
+              <span style={{ color: 'var(--muted)' }}>{t('ws.xlgsync.recalc')}</span>
             </div>
           ) : null}
         </div>

@@ -104,7 +104,7 @@ export default function F66Spider({ api, project, setup, upd, view, ro }) {
             {dg && dg.edges.length ? (
               <svg role="img" aria-label={t('ws.wc.sr_diagram')} data-testid="f66-sr-diagram" width="100%" viewBox={`0 0 ${20 + 170 * (1 + Math.max(...dg.nodes.map(n => n.col)))} ${20 + 44 * Math.max(1, ...dg.nodes.map(n => n.row + 1))}`} style={{ maxWidth: 760 }}>
                 {dg.edges.map(e => { const a = dg.nodes.find(n => n.id === e.from), b = dg.nodes.find(n => n.id === e.to); return <line key={e.from + e.to} x1={10 + 170 * a.col + 130} y1={20 + 44 * a.row} x2={10 + 170 * b.col} y2={20 + 44 * b.row} stroke="#8A8264" />; })}
-                {dg.nodes.map(n => <g key={n.id}><rect x={10 + 170 * n.col} y={6 + 44 * n.row} width="130" height="28" rx="4" fill="#14332C" /><text x={16 + 170 * n.col} y={24 + 44 * n.row} fontSize="11" fill="#fff">{n.label.slice(0, 16)} · {n.prob} %</text></g>)}
+                {dg.nodes.map(n => <g key={n.id}><rect x={10 + 170 * n.col} y={6 + 44 * n.row} width="130" height="28" rx="4" fill="var(--ink)" /><text x={16 + 170 * n.col} y={24 + 44 * n.row} fontSize="11" fill="#fff">{n.label.slice(0, 16)} · {n.prob} %</text></g>)}
               </svg>) : <div className="c4-muted" data-testid="f66-sr-diagram-none">{t('ws.wc.sr_diagram_none')}</div>}
           </div>
 
@@ -140,7 +140,7 @@ export default function F66Spider({ api, project, setup, upd, view, ro }) {
                   <Btn kind="link" disabled={ro} onClick={() => setA({ params: a.params.filter((_, j) => j !== i) })}>{t('ws.wc.sr_delete')}</Btn></div>))}
               {r ? <div className="c4-mono" data-testid={'f66-sr-area-n-' + a.id}>{t('ws.wc.sr_hit')}: {r.n} / {res.iterations} ({(r.prob * 100).toFixed(1)} %)</div> : null}
               {pts.length ? (
-                <svg role="img" aria-label={t('ws.wc.sr_scatter')} data-testid={'f66-sr-scatter-' + a.id} width="100%" viewBox="0 0 300 160" style={{ maxWidth: 360, border: '1px solid #E4DAC6' }}>
+                <svg role="img" aria-label={t('ws.wc.sr_scatter')} data-testid={'f66-sr-scatter-' + a.id} width="100%" viewBox="0 0 300 160" style={{ maxWidth: 360, border: '1px solid var(--line)' }}>
                   {pts.map((q, i) => <circle key={i} cx={8 + (x1 === x0 ? 0.5 : (q.x - x0) / (x1 - x0)) * 284} cy={152 - (y1 === y0 ? 0.5 : (q.y - y0) / (y1 - y0)) * 144} r="2" fill={q.in ? '#D9482B' : '#8A8264'} opacity=".7" />)}
                 </svg>) : null}
             </div>);

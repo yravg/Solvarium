@@ -24,9 +24,9 @@ function ImpactOverlay({ p, eventIso }) {
   if (!o.rows.length) return null;
   const ev = eventIso ? Math.round((Date.parse(eventIso) - Date.parse(p.base.startDate)) / 864e5) : null;
   return (
-    <div style={{ border: '1px solid #EAE0CC', borderRadius: 8, overflow: 'hidden' }} data-testid="fx-tia-overlay">
+    <div style={{ border: '1px solid var(--line)', borderRadius: 8, overflow: 'hidden' }} data-testid="fx-tia-overlay">
       <div className="r h" style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }}><span>{tr('forensics.overlay_title')}</span>
-        <span className="mono" style={{ fontSize: 10, display: 'flex', gap: 10 }}><span><i style={{ display: 'inline-block', width: 12, height: 6, border: '1px solid #8A8264', marginRight: 4 }} />{tr('forensics.unimpacted')}</span><span><i style={{ display: 'inline-block', width: 12, height: 6, background: '#D9482B', marginRight: 4 }} />{tr('forensics.impacted')}</span><span><i style={{ display: 'inline-block', width: 12, height: 6, background: '#E0A43A', marginRight: 4 }} />{tr('forensics.fragnet')}</span></span></div>
+        <span className="mono" style={{ fontSize: 10, display: 'flex', gap: 10 }}><span><i style={{ display: 'inline-block', width: 12, height: 6, border: '1px solid var(--line-2)', marginRight: 4 }} />{tr('forensics.unimpacted')}</span><span><i style={{ display: 'inline-block', width: 12, height: 6, background: 'var(--bad)', marginRight: 4 }} />{tr('forensics.impacted')}</span><span><i style={{ display: 'inline-block', width: 12, height: 6, background: '#E0A43A', marginRight: 4 }} />{tr('forensics.fragnet')}</span></span></div>
       <OverlayBars o={o} ev={ev} label={tr('forensics.overlay_title')} evText={eventIso ? tr('forensics.event_line', { date: dm(eventIso) }) : ''} />
       {o.more > 0 ? <div className="foot">{tr('forensics.overlay_more', { n: o.more })}</div> : null}
     </div>);
@@ -172,7 +172,7 @@ export default function Tia({ ctx }) {
   const known = new Set(endpoints);
   // T-34-02 · # activity picker: type # (or any part of an ID or name) and pick from the fragnet and the update
   const pickCell = (k, j, l, end) => <input className="inp cellin mono" list="tia-acts" aria-label={tr(end === 'from' ? 'forensics.from' : 'forensics.to')} placeholder={tr('forensics.pick_activity')}
-    style={known.has(l[end]) ? null : { borderColor: '#D9482B' }} title={known.has(l[end]) ? undefined : tr('forensics.unknown_activity', { id: l[end] || '—' })}
+    style={known.has(l[end]) ? null : { borderColor: 'var(--bad)' }} title={known.has(l[end]) ? undefined : tr('forensics.unknown_activity', { id: l[end] || '—' })}
     value={l[end] || ''} onChange={e => patchF({ [k]: f[k].map((x, i) => (i === j ? { ...x, [end]: e.target.value.replace(/^#+/, '') } : x)) })}
     onBlur={e => { const id = resolveId(e.target.value, endpoints); if (id !== l[end]) patchF({ [k]: f[k].map((x, i) => (i === j ? { ...x, [end]: id } : x)) }); }} data-testid={'tia-' + k + '-' + end + '-' + j} />;
 
@@ -200,7 +200,7 @@ export default function Tia({ ctx }) {
                       <div className="fld"><span className="lbl">{tr('forensics.event_date')}</span><span className="inp mono" style={{ fontSize: 11.5 }}>{dmy(ev.date)} {ev.time}</span></div>
                       <div className="fld"><span className="lbl">{tr('forensics.source_document')}</span><span className="inp">{ev.source}</span></div>
                       <div className="fld"><span className="lbl">{tr('forensics.tag_for_concurrency')}</span><span className="inp">{ev.tag} ▾</span></div>
-                      <div className="fld"><span className="lbl">{tr('forensics.insert_into_update_before_the_event')}</span><span className="inp" style={{ borderColor: '#14332C' }}>{ev.into} <span style={{ marginLeft: 'auto', color: '#8A8264' }}>▾</span></span></div>
+                      <div className="fld"><span className="lbl">{tr('forensics.insert_into_update_before_the_event')}</span><span className="inp" style={{ borderColor: 'var(--ink)' }}>{ev.into} <span style={{ marginLeft: 'auto', color: 'var(--muted)' }}>▾</span></span></div>
                     </> : <>
                       <div className="fld"><span className="lbl">{tr('forensics.delay_event')}</span><span style={{ display: 'flex', gap: 4 }}><input className="inp" style={{ width: 70 }} aria-label={tr('forensics.event_id')} value={ev.id} onChange={e => patch({ id: e.target.value })} /><input className="inp" aria-label={tr('forensics.event_title')} value={ev.title} onChange={e => patch({ title: e.target.value })} /></span></div>
                       <div className="fld"><span className="lbl">{tr('forensics.event_date')}</span><input className="inp mono" type="date" aria-label={tr('forensics.event_date')} value={ev.date} onChange={e => { patch({ date: e.target.value, fragnet: { ...f, snet: f.snet ? { ...f.snet, iso: e.target.value } : null } }); setInto(null); }} /></div>
@@ -209,11 +209,11 @@ export default function Tia({ ctx }) {
                         {(ev.attachments || []).map((a, k) => <span key={k} className="inp" style={{ fontSize: 11 }}>{a.data ? <a href={a.data} download={a.name}>{a.name}</a> : a.name}{' · ' + Math.ceil(a.size / 1024) + ' kB' + (a.data ? '' : ' · ' + tr('forensics.attach_name_only'))}<button className="btn ghost sm" type="button" style={{ marginLeft: 'auto' }} title={tr('forensics.remove')} aria-label={tr('forensics.remove') + ' ' + a.name} onClick={() => patch({ attachments: ev.attachments.filter((_, j) => j !== k) })}>×</button></span>)}
                         <input type="file" multiple aria-label={tr('forensics.attachments')} style={{ fontSize: 11 }} onChange={attach} /></div>
                       <div className="fld"><span className="lbl">{tr('forensics.tag_for_concurrency_reaches_the_path_via')}</span><span style={{ display: 'flex', gap: 4 }}><select className="inp" aria-label={tr('forensics.tag')} value={ev.tag} onChange={e => patch({ tag: e.target.value })}>{TAGS.map(t => <option key={t}>{t}</option>)}</select><select className="inp" aria-label={tr('forensics.via_activity')} value={ev.via || ''} onChange={e => patch({ via: e.target.value })}><option value="">{tr('forensics.via')}</option>{allActs.map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}</select></span></div>
-                      <div className="fld"><span className="lbl">{tr('forensics.insert_into_update_before_the_event')}</span><select className="inp" aria-label={tr('forensics.insert_into')} style={{ borderColor: '#14332C' }} value={intoIdx} onChange={e => { setInto(Number(e.target.value)); setProposal(null); }}>{intoIdx < 0 ? <option value={-1}>{tr('forensics.no_update_on_or_before', { v0: dmy(ev.date) })}</option> : null}{revs.map((r, k) => <option key={k} value={k}>{r.label} · DD {dmy(r.ddIso)}{k + 1 < revs.length ? ' · W' + (k + 1) : ''}</option>)}</select></div>
+                      <div className="fld"><span className="lbl">{tr('forensics.insert_into_update_before_the_event')}</span><select className="inp" aria-label={tr('forensics.insert_into')} style={{ borderColor: 'var(--ink)' }} value={intoIdx} onChange={e => { setInto(Number(e.target.value)); setProposal(null); }}>{intoIdx < 0 ? <option value={-1}>{tr('forensics.no_update_on_or_before', { v0: dmy(ev.date) })}</option> : null}{revs.map((r, k) => <option key={k} value={k}>{r.label} · DD {dmy(r.ddIso)}{k + 1 < revs.length ? ' · W' + (k + 1) : ''}</option>)}</select></div>
                     </>}
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', border: '1px solid #EAE0CC', borderRadius: 8, overflow: 'hidden' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', border: '1px solid var(--line)', borderRadius: 8, overflow: 'hidden' }}>
                       <div className="r h" style={{ gridTemplateColumns: FA }}><span>{tr('forensics.activity')}</span><span>{tr('forensics.name')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.dur')}</span><span>{tr('forensics.calendar')}</span><span /></div>
                       {f.acts.map((a, k) => demo ? (
                         <div key={a.id} className="r" style={{ gridTemplateColumns: FA }}><span className="num">{a.id}</span><span>{a.name}</span><span className="num" style={{ textAlign: 'right' }}>{a.dur} d</span><span className="num mut">{a.cal}</span><span /></div>
@@ -231,7 +231,7 @@ export default function Tia({ ctx }) {
                     {!demo ? <datalist id="tia-acts">{f.acts.map(a => <option key={'F' + a.id} value={a.id}>{a.name + ' · ' + tr('forensics.fragnet')}</option>)}{allActs.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</datalist> : null}
                     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 0.8fr) minmax(0, 1.2fr)', gap: 8 }}>
                       {[[tr('forensics.links'), 'links'], [tr('forensics.tie_in_points'), 'ties']].map(([title, k]) => (
-                        <div key={k} style={{ display: 'flex', flexDirection: 'column', border: '1px solid #EAE0CC', borderRadius: 8, overflow: 'hidden' }}>
+                        <div key={k} style={{ display: 'flex', flexDirection: 'column', border: '1px solid var(--line)', borderRadius: 8, overflow: 'hidden' }}>
                           <div className="r h" style={{ gridTemplateColumns: demo ? LN_DEMO : LN }}><span>{title}</span><span>{tr('forensics.type')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.lag')}</span><span /></div>
                           {k === 'ties' && f.snet ? <div className="r" style={{ gridTemplateColumns: demo ? LN_DEMO : LN }}><span className="num">{tr('forensics.date', { v0: (ev.source || ev.id).split(' · ')[0], act: f.snet.act })}</span><span className="num">SNET</span><span className="num" style={{ textAlign: 'right' }}>{dm(f.snet.iso)}</span><span /></div> : null}
                           {f[k].map((l, j) => demo ? (
@@ -252,14 +252,14 @@ export default function Tia({ ctx }) {
                       ))}
                     </div>
                     {proposal && proposal.ev === ev.id ? (
-                      <div style={{ display: 'flex', flexDirection: 'column', border: '1px solid #14332C', borderRadius: 8, overflow: 'hidden' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', border: '1px solid var(--ink)', borderRadius: 8, overflow: 'hidden' }}>
                         <div className="r h" style={{ gridTemplateColumns: 'minmax(0,1fr) 90px 90px 60px 60px' }}><span>{tr('forensics.impact', { label: proposal.base.label })}</span><span>{tr('forensics.before')}</span><span>{tr('forensics.after')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.days')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.calendar_days')}</span></div>
                         {[...proposal.rows, ...(proposal.finish && proposal.finish.at ? [{ ...proposal.finish, id: 'Σ finish · ' + proposal.finish.at, name: proposal.finish.atName }] : [])].map(r => <div key={r.id} className="r" style={{ gridTemplateColumns: 'minmax(0,1fr) 90px 90px 60px 60px' }}><span>{r.id} {r.name}</span><span className="num">{dmy(r.before)}</span><span className="num">{dmy(r.after)}</span><span className={'num' + (r.days > 0 ? ' up' : ' mut')} style={{ textAlign: 'right' }}>{sgn(r.days)} wd</span><span className={'num' + (r.cd > 0 ? ' up' : ' mut')} style={{ textAlign: 'right' }} data-testid={'fx-tia-cd-' + r.id}>{sgn(r.cd)} cd</span></div>)}
                       </div>
                     ) : null}
                     {proposal && proposal.ev === ev.id ? <ImpactOverlay p={proposal} eventIso={ev.date} /> : null}
                     {rec && rec.ev === ev.id && proposal ? (
-                      <div style={{ display: 'flex', flexDirection: 'column', border: '1px solid #EAE0CC', borderRadius: 8, overflow: 'hidden' }} data-testid="fx-tia-recovery">
+                      <div style={{ display: 'flex', flexDirection: 'column', border: '1px solid var(--line)', borderRadius: 8, overflow: 'hidden' }} data-testid="fx-tia-recovery">
                         <div className="r h" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}><span>{tr('forensics.recovery')}</span></div>
                         <div className="foot">{rec.cuts.edits.length ? tr('forensics.rec_cuts', { a: rec.cuts.recoveredWd, b: rec.cuts.delayWd, c: rec.cuts.residualWd }) : tr('forensics.rec_none')}</div>
                         {rec.cuts.edits.map(e => <div key={e.activityId} className="r" style={{ gridTemplateColumns: 'minmax(0,1fr) 110px' }}><span>{e.activityId} {e.activityName}</span><span className="num" style={{ textAlign: 'right' }}>{e.before} → {e.after} wd</span></div>)}
@@ -272,11 +272,11 @@ export default function Tia({ ctx }) {
                 </div>
               </div>
             )}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', borderTop: '1px solid #EAE0CC', background: '#F6F0E2', borderRadius: '0 0 10px 10px' }}>
-              <span style={{ fontSize: 11.5, color: '#3E4B41' }}><b>{tr('forensics.proposal_2')}</b>{' '}{tr('forensics.stays_unchanged_result', { v0: demo ? 'rev 06' : intoRev ? intoRev.label : '—' })}{' '}<b>{tr('forensics.saved_as_new_revision')}</b> <span className="mono" style={{ fontSize: 10.5 }}>{demo ? tr('forensics.rev_06_tia_ev_04') : intoRev && ev ? intoRev.label + ' · TIA ' + ev.id : '—'}</span></span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', borderTop: '1px solid var(--line)', background: 'var(--card)', borderRadius: '0 0 10px 10px' }}>
+              <span style={{ fontSize: 11.5, color: 'var(--text-2)' }}><b>{tr('forensics.proposal_2')}</b>{' '}{tr('forensics.stays_unchanged_result', { v0: demo ? 'rev 06' : intoRev ? intoRev.label : '—' })}{' '}<b>{tr('forensics.saved_as_new_revision')}</b> <span className="mono" style={{ fontSize: 10.5 }}>{demo ? tr('forensics.rev_06_tia_ev_04') : intoRev && ev ? intoRev.label + ' · TIA ' + ev.id : '—'}</span></span>
               <div style={{ flexGrow: 1 }} />
               <button className="btn ghost sm" type="button" disabled={demo || !proposal} onClick={() => setProposal(null)}>{tr('forensics.discard')}</button>
-              {!demo && ev && !intoRev ? <span data-testid="fx-tia-no-update" style={{ fontSize: 11, color: '#B4451F' }}>{tr('forensics.no_prior_update')}</span> : null}
+              {!demo && ev && !intoRev ? <span data-testid="fx-tia-no-update" style={{ fontSize: 11, color: 'var(--bad-ink)' }}>{tr('forensics.no_prior_update')}</span> : null}
               <button className="btn ink sm" type="button" disabled={demo || !ev || !intoRev} onClick={doInsert} data-testid="fx-tia-insert">{tr('forensics.insert_reschedule')}</button>
               <button className="btn ghost sm" type="button" disabled={demo || !proposal} onClick={doRecover} data-testid="fx-tia-recover">{tr('forensics.recovery')}</button>
               <button className="btn primary sm" type="button" disabled={demo || !proposal} onClick={doSave}>{tr('forensics.save_as_new_revision')}</button>
@@ -295,7 +295,7 @@ export default function Tia({ ctx }) {
             </div> : null}
             <div className="r h" style={{ gridTemplateColumns: RES }}><span>{tr('forensics.window')}</span><span>{tr('forensics.event')}</span><span>{tr('forensics.inserted_into')}</span>{cols.map(c => <span key={c} style={{ textAlign: 'right' }}>{c}</span>)}<span style={{ textAlign: 'right' }}>Σ {demo ? 'M060' : 'finish'}</span><span>{tr('forensics.saved_as')}</span></div>
             {resRows.map((x, k) => (
-              <div key={k} className="r" style={{ gridTemplateColumns: RES, background: x.cur ? '#EFE6D4' : undefined, fontWeight: x.cur ? 600 : undefined }}>
+              <div key={k} className="r" style={{ gridTemplateColumns: RES, background: x.cur ? 'var(--card-2)' : undefined, fontWeight: x.cur ? 600 : undefined }}>
                 <span className="num">{x.w}</span><span><b className="mono" style={{ fontSize: 10.5 }}>{x.ev}</b> {x.err || x.title}</span><span className="num">{x.into}</span>
                 {x.d.map((v, j) => <span key={j} className={'num' + (v > 0 ? ' up' : ' mut')} style={{ textAlign: 'right' }}>{v == null ? '—' : sgn(v)}</span>)}
                 <span className="num" style={{ textAlign: 'right' }}>{sgn(x.sum)}</span>
@@ -303,7 +303,7 @@ export default function Tia({ ctx }) {
               </div>
             ))}
             {!resRows.length ? <div className="foot">{tr('forensics.add_delay_events_with_fragnets_to_see')}</div> : null}
-            <div className="foot"><span>{tr('forensics.observed_movement', { v0: demo ? 'M060' : 'finish', v1: demo ? 'rev 01 → rev 07' : revs.length ? revs[0].label + ' → ' + last.label : '' })}{' '}<b className="mono" style={{ color: '#16261F' }}>{sgn(observed)} wd</b>{' '}{tr('forensics.events_explain')}{' '}<b className="mono" style={{ color: '#16261F' }}>{sgn(explained)} wd</b>{observed != null && observed - explained ? tr('forensics.wd_has_no_logged_event', { v0: sgn(observed - explained) }) : ''}</span><div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 10 }}>{tr('forensics.schedule_proven_days_only_valuation_is')}</span></div>
+            <div className="foot"><span>{tr('forensics.observed_movement', { v0: demo ? 'M060' : 'finish', v1: demo ? 'rev 01 → rev 07' : revs.length ? revs[0].label + ' → ' + last.label : '' })}{' '}<b className="mono" style={{ color: 'var(--text)' }}>{sgn(observed)} wd</b>{' '}{tr('forensics.events_explain')}{' '}<b className="mono" style={{ color: 'var(--text)' }}>{sgn(explained)} wd</b>{observed != null && observed - explained ? tr('forensics.wd_has_no_logged_event', { v0: sgn(observed - explained) }) : ''}</span><div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 10 }}>{tr('forensics.schedule_proven_days_only_valuation_is')}</span></div>
           </div>
         </div>
         <EotPanel ctx={ctx} reg={withNoticeDefault(reg)} fc={demo ? EOT_REGISTER.forecast : (() => { const o = {}; if (last) for (const m of reg.milestones) if (m.act && last.byId.has(m.act)) o[m.id] = finishIso(last, m.act); return o; })()} last={demo ? null : last} onEdit={() => ctx.go('forensics', 'eot')} onExport={(f) => exportRegister(reg, f)} />

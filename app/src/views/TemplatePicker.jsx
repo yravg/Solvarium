@@ -5,8 +5,8 @@ import React, { useState } from 'react';
 import * as E from '../engine/engine.js';
 import { listTemplates, readTemplate, saveTemplate, buildTemplate } from '../workspace/logic/templateLib.js';
 
-const field = { fontSize: 13, padding: '6px 10px', borderRadius: 6, border: '1px solid #D8CDB8', background: '#FFFDF6', color: '#16261F' };
-const lab = { display: 'flex', flexDirection: 'column', gap: 3, fontSize: 11.5, color: '#5C6B60' };
+const field = { fontSize: 13, padding: '6px 10px', borderRadius: 6, border: '1px solid var(--line-2)', background: 'var(--surface)', color: 'var(--text)' };
+const lab = { display: 'flex', flexDirection: 'column', gap: 3, fontSize: 11.5, color: 'var(--muted)' };
 const store = () => { try { return localStorage; } catch { return { getItem: () => null, setItem() {} }; } };
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -29,8 +29,8 @@ export default function TemplatePicker({ t, lang, onResult }) {
     setList(next); pick(next.length - 1);
   };
   return (
-    <div data-testid="builder-tpl" style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '10px 12px', borderRadius: 10, background: '#FFFDF6', border: '1px solid #E0D6C2' }}>
-      <div style={{ fontSize: 12, color: '#5C6B60' }}>{t('builder.tpl_hint')}</div>
+    <div data-testid="builder-tpl" style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '10px 12px', borderRadius: 10, background: 'var(--surface)', border: '1px solid var(--line)' }}>
+      <div style={{ fontSize: 12, color: 'var(--muted)' }}>{t('builder.tpl_hint')}</div>
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
         <label style={lab}>{t('builder.tpl_pick')}
           <select value={i} onChange={e => pick(+e.target.value)} style={field} data-testid="tpl-select">
@@ -53,7 +53,7 @@ export default function TemplatePicker({ t, lang, onResult }) {
           <input type="date" value={start} onChange={e => setStart(e.target.value)} aria-label={t('builder.label_start')} data-testid="tpl-start" style={field} />
         </label>
         <button type="button" data-testid="tpl-build" onClick={() => onResult(buildTemplate(E, tpl, vals, { start, lang }, today()))}
-          style={{ ...field, background: '#2F6B4F', borderColor: '#2F6B4F', color: '#FFFDF6', fontWeight: 600, cursor: 'pointer' }}>{t('builder.tpl_build')}</button>
+          style={{ ...field, background: 'var(--ok)', borderColor: 'var(--ok)', color: 'var(--on-ink)', fontWeight: 600, cursor: 'pointer' }}>{t('builder.tpl_build')}</button>
       </div>
     </div>
   );

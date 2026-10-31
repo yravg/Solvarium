@@ -182,24 +182,24 @@ function Thumb({ project, L, t }) {
   const H = (y + 1) * RH + 22, dd = (project.dataDate | 0) > 0 ? project.dataDate | 0 : Math.round(span * 0.12);
   return (
     <>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxWidth: W, background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 6 }} data-testid="f40-thumb" role="img" aria-label={t('ws.c12.f40_thumb')}>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxWidth: W, background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 6 }} data-testid="f40-thumb" role="img" aria-label={t('ws.c12.f40_thumb')}>
         <rect x="0" y="0" width={W} height={RH} fill={V.rootRow} data-testid="f40-thumb-root" />
-        <text x="6" y={RH - 5} fontSize="10" fontWeight="700" fill="#16261F">{project.name}</text>
+        <text x="6" y={RH - 5} fontSize="10" fontWeight="700" fill="var(--ink)">{project.name}</text>
         <rect x={x(0)} y={5} width={x(span) - x(0)} height={7} rx="2" fill={V.root} data-testid="f40-thumb-project" />
         {items.map(it => it.kind === 'phase' ? (
           <g key={'p' + it.y}>
-            <text x="6" y={(it.y + 1) * RH - 5} fontSize="9.5" fontWeight="700" fill="#16261F">{it.name}</text>
+            <text x="6" y={(it.y + 1) * RH - 5} fontSize="9.5" fontWeight="700" fill="var(--ink)">{it.name}</text>
             <rect x={x(it.S)} y={it.y * RH + 6} width={Math.max(2, x(it.F) - x(it.S))} height={5} rx="1" fill={V.group} data-testid={'f40-thumb-phase-' + it.y} />
           </g>
         ) : (
           <g key={it.r.id}>
-            <text x="12" y={(it.y + 1) * RH - 5} fontSize="9" fill="#5C6B60">{it.r.id} {it.r.name.slice(0, 16)}</text>
+            <text x="12" y={(it.y + 1) * RH - 5} fontSize="9" fill="var(--dim)">{it.r.id} {it.r.name.slice(0, 16)}</text>
             <rect x={x(it.r.S)} y={it.y * RH + 3} width={Math.max(it.r.milestone ? 5 : 2, x(it.r.F) - x(it.r.S))} height={8} rx="2" fill={it.r.critical ? V.critical : V.normal} data-testid={'f40-bar-' + it.r.id} data-critical={it.r.critical ? '1' : '0'} />
             {it.r.res.length ? <rect x={x(it.r.S)} y={it.y * RH + 12} width={Math.max(2, x(it.r.F) - x(it.r.S))} height={3} fill={V.resource} data-testid={'f40-res-' + it.r.id} /> : null}
           </g>
         ))}
         <line x1={x(dd)} x2={x(dd)} y1={RH} y2={H - 20} stroke={V.dataDate} strokeWidth="1.5" strokeDasharray={L.dash ? '4 3' : undefined} data-testid="f40-thumb-dd" />
-        <g transform={`translate(6 ${H - 8})`} fontSize="9" fill="#5C6B60" data-testid="f40-thumb-legend">
+        <g transform={`translate(6 ${H - 8})`} fontSize="9" fill="var(--dim)" data-testid="f40-thumb-legend">
           {[['normal', V.normal], ['critical', V.critical], ['resource', V.resource], ['group', V.group], ['root', V.root]].map(([k, c], i) => (
             <g key={k} transform={`translate(${i * 104} 0)`}><rect y="-7" width="12" height="7" rx="2" fill={c} /><text x="16" y="0">{t('ws.c12.f40_col_' + k.toLowerCase())}</text></g>
           ))}

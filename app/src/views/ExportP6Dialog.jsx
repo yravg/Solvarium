@@ -23,7 +23,7 @@ export const MOCK_EXPORT = {
   },
 };
 
-const mono = { fontFamily: "'IBM Plex Mono',monospace" };
+const mono = { fontFamily: "var(--font-mono)" };
 const chk = (r) => '#' + r.no + ' ' + r.name;
 
 // AUD2-DCMA: dcma = preExportDcma (analysis/quality/preExport.js) on the version written; an N/A check is listed with its reason, never counted as a pass
@@ -39,7 +39,7 @@ export default function ExportP6Dialog({ versions, selected, format = 'xer', rep
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(31,42,36,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 600 }} onClick={onCancel}>
       <div className="panel" role="dialog" aria-modal="true" aria-labelledby="xer-export-title" data-testid="xer-export-dialog" onClick={e => e.stopPropagation()}
-        style={{ width: 480, maxWidth: 'calc(100vw - 32px)', maxHeight: 'calc(100vh - 64px)', overflowY: 'auto', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10, fontSize: 12, color: '#5C6B60' }}>
+        style={{ width: 480, maxWidth: 'calc(100vw - 32px)', maxHeight: 'calc(100vh - 64px)', overflowY: 'auto', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10, fontSize: 12, color: 'var(--muted)' }}>
         <b id="xer-export-title" style={{ fontSize: 14, color: '#1F2A24' }}>{tr('export.p6_title')}</b>
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <span style={{ ...mono, fontSize: 9.5, letterSpacing: '.1em', textTransform: 'uppercase' }}>{tr('export.version')}</span>
@@ -64,7 +64,7 @@ export default function ExportP6Dialog({ versions, selected, format = 'xer', rep
             </div>
             {check.errors.length ? (
               <div data-testid="xer-export-errors">
-                <span style={{ ...mono, fontSize: 9.5, letterSpacing: '.1em', color: '#B4451F' }}>{tr('export.errors', { n: check.errors.length })}</span>
+                <span style={{ ...mono, fontSize: 9.5, letterSpacing: '.1em', color: 'var(--bad-ink)' }}>{tr('export.errors', { n: check.errors.length })}</span>
                 <ul style={{ margin: '4px 0 0', paddingLeft: 16 }}>{check.errors.map(f => <Finding key={f.code} f={f} tone="error" />)}</ul>
               </div>
             ) : null}

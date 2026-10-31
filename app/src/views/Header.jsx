@@ -19,7 +19,7 @@ import { ruleMenuItems } from '../plugins/engineList.js';
 import { HeaderButtons } from '../workspace/ShellChrome.jsx';
 import { LayoutMenu, SearchButton } from '../workspace/shell/HeaderNav.jsx';
 import { useNavMode } from '../workspace/logic/navMode.js';
-import { Ribbon, GroupTabs, MetaBar, KpiChips, RibbonFold, RibbonMenus, DisplayMenu } from '../workspace/shell/Ribbon.jsx';
+import { Ribbon, GroupTabs, MetaBar, KpiChips, RibbonFold, RibbonMenus, DisplayMenu, MenuBar } from '../workspace/shell/Ribbon.jsx';
 import { useBar } from '../workspace/shell/ShellBar.jsx';
 import QuickPins from '../workspace/shell/QuickPins.jsx';
 import { ToastStack } from '../workspace/shell/ActivityCentre.jsx';
@@ -283,7 +283,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
     v.viewChips ? <div key="view" className="seg" title="Show / export the CPM (unleveled) or the AIRL leveled schedule" data-testid="view-chips">{v.viewChips.map(c => <button key={c.key} onClick={c.onClick} className={'pill' + (c.on ? ' on' : '')}>{c.label}</button>)}</div> : null,
     v.domainBadge ? <span key="domain" className="tag" title={v.domainBadge.sub} style={{ background: v.domainBadge.bg, color: v.domainBadge.color, borderColor: 'transparent' }}>{v.domainBadge.icon} {v.domainBadge.label}</span> : null,
     pv && pv.activeCutoff ? <VersionPicker key="ver" pv={pv} /> : null,
-    v.importError ? <div key="imperr" style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#B4451F', maxWidth: 230, lineHeight: 1.35 }}>{v.importError}</div> : null,
+    v.importError ? <div key="imperr" style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--bad-ink)', maxWidth: 230, lineHeight: 1.35 }}>{v.importError}</div> : null,
   ].filter(Boolean);
   return (
     <div className="gtop" data-nav="groups">
@@ -307,11 +307,11 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
               </div>
             ) : null}
           </div>
+          <MenuBar app={app} m={m} tabs={tabMap} />
+          <div className="spacer" />
           {app && app.wsOpen ? <BackNav app={app} tid="wq-nav" /> : null}
           {app && app.wsOpen ? <SearchButton app={app} /> : null}
-          {app && app.wsOpen ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}
           <input type="file" accept=".sm,.SM,.txt,.xer,.XER,.xml,.XML,.p6xml,.P6XML,.json,.xlsx,.xlsm,.csv" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} data-testid="import-input" />
-          {v.kpiVisible ? <KpiChips v={kpiFive(v)} /> : null}
           <div style={{ position: 'relative' }}>
             <button type="button" onClick={lv ? lv.onToggle : hmOpen('level', [{ type: 'head', title: tr('ws.hdr.menu_level') }, { type: 'item', key: 'level', testid: 'hdr-menu-level-now', label: levelNow, hint: 'Ctrl+F9', run: v.onLevel }, { type: 'item', key: 'reset', testid: 'hdr-menu-level-reset', label: tr('ws.rb.back_cpm'), run: v.onReset }, ...ruleMenuItems(app, tr)])} className={'btn primary' + (nextLevel ? ' next' : '')} data-testid="level-airl" disabled={ro} aria-haspopup="menu" aria-expanded={(lv ? lv.open : hm && hm.kind === 'level') ? 'true' : 'false'} title={viewOnlyTitle(ro, 'level') || (nextLevel ? levelNow + ': ' + tr('ws.rb.next_step') + ' · ' : '') + tr('ws.kpi.level_tip')}>{levelNow}<span className="caret-ic" data-testid="level-caret" title={lv ? tr('spider.level_caret_title') : tr('ws.a11y.level_menu')}><G n="chevd" s={12} /></span></button>
             {lv && lv.open ? <SpiderLevelMenu lv={lv} lead={{ label: levelNow, run: v.onLevel, disabled: ro }} /> : null}
@@ -347,6 +347,8 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
         <div className="gt-tabs" data-nav="groups">
           <HeaderButtons app={app} v={v} />
           {tree ? null : <GroupTabs app={app} v={v} tabs={tabMap} />}
+          {app && app.wsOpen ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}
+          {v.kpiVisible ? <KpiChips v={kpiFive(v)} /> : null}
           <MetaBar app={app} v={v} />
           <RibbonMenus app={app} m={m} tabs={tabMap} />
           <DisplayMenu app={app} m={m} tabs={tabMap} tree={tree} />

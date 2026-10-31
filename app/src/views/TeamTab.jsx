@@ -4,13 +4,13 @@ import { tr } from '../i18n/index.js';
 // Team tab (Hub T-13-04): the members of the organisation with their role, invites by email held to the seats of the plan
 // (full: the message states the limit and offers Add seats), removal by an owner (viewer / editor see read-only), and the
 // Shared knowledge list of the team. Dumb renderer of v.team (state/team.js); same palette as ModelSetupTab.
-const mono = "'IBM Plex Mono',monospace";
-const card = { background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8 };
-const secLbl = { fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing: '.13em', color: '#5C6B60' };
-const head = { padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC', display: 'flex', alignItems: 'center', gap: 8 };
-const input = { boxSizing: 'border-box', fontSize: 11.5, padding: '5px 8px', borderRadius: 5, border: '1px solid #D8CDB8', background: '#FFFDF6', color: '#16261F', fontFamily: 'inherit' };
-const row = { display: 'flex', alignItems: 'center', gap: 8, padding: '6px 12px', borderBottom: '1px solid #F6F0E2', fontSize: 11.5 };
-const tag = (c) => ({ fontFamily: mono, fontSize: 9.5, padding: '1px 6px', borderRadius: 4, background: c, color: '#16261F', textTransform: 'uppercase', letterSpacing: '.06em' });
+const mono = "var(--font-mono)";
+const card = { background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 8 };
+const secLbl = { fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing: '.13em', color: 'var(--muted)' };
+const head = { padding: '10px 12px 7px', borderBottom: '1px solid var(--line)', display: 'flex', alignItems: 'center', gap: 8 };
+const input = { boxSizing: 'border-box', fontSize: 11.5, padding: '5px 8px', borderRadius: 5, border: '1px solid var(--line-2)', background: 'var(--surface)', color: 'var(--text)', fontFamily: 'inherit' };
+const row = { display: 'flex', alignItems: 'center', gap: 8, padding: '6px 12px', borderBottom: '1px solid var(--line)', fontSize: 11.5 };
+const tag = (c) => ({ fontFamily: mono, fontSize: 9.5, padding: '1px 6px', borderRadius: 4, background: c, color: 'var(--text)', textTransform: 'uppercase', letterSpacing: '.06em' });
 const ROLE_BG = { owner: '#E6D9A8', editor: '#D7E6D0', viewer: '#E6E0D5' };
 const fmtLimit = (n) => (n === Infinity ? '∞' : String(n));
 
@@ -27,7 +27,7 @@ function Msg({ m, onAddSeats, onDismiss }) {
   if (!m) return null;
   const err = m.kind === 'error';
   return (
-    <div role={err ? 'alert' : 'status'} data-testid="team-msg" data-reason={m.reason || ''} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 12px', fontSize: 11, color: err ? '#B4451F' : '#2F6B4F', lineHeight: 1.45, background: err ? '#FBEDE6' : '#EEF5EA', borderBottom: '1px solid #EAE0CC' }}>
+    <div role={err ? 'alert' : 'status'} data-testid="team-msg" data-reason={m.reason || ''} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 12px', fontSize: 11, color: err ? 'var(--bad-ink)' : 'var(--ok-ink)', lineHeight: 1.45, background: err ? '#FBEDE6' : '#EEF5EA', borderBottom: '1px solid var(--line)' }}>
       <span style={{ flex: 1 }}>{m.text}</span>
       {m.reason === 'seats' ? <button type="button" className="btn sm primary" style={{ boxShadow: 'none' }} data-testid="team-add-seats" title={tr('team.add_seats_tip')} onClick={onAddSeats}>{tr('team.add_seats')}</button> : null}
       <button type="button" className="btn sm ghost" data-testid="team-msg-close" title={tr('team.dismiss')} aria-label={tr('team.dismiss')} onClick={onDismiss}>×</button>
@@ -42,7 +42,7 @@ function Members({ t }) {
   const submit = (e) => { e.preventDefault(); t.onInvite(email, role).then(ok => { if (ok) setEmail(''); }); };
   return (
     <div style={card} data-testid="team-members-card">
-      <div style={head}><span style={secLbl}>{tr('team.members')}</span><span style={{ fontSize: 11, color: '#8A8264' }}>{t.org ? t.org.name : tr('team.local_org')}</span><Seats s={t.seats} /></div>
+      <div style={head}><span style={secLbl}>{tr('team.members')}</span><span style={{ fontSize: 11, color: 'var(--muted)' }}>{t.org ? t.org.name : tr('team.local_org')}</span><Seats s={t.seats} /></div>
       <Msg m={t.msg} onAddSeats={t.onAddSeats} onDismiss={t.onDismiss} />
       <div data-testid="team-members">
         {t.members.map(m => (
@@ -53,7 +53,7 @@ function Members({ t }) {
           </div>
         ))}
         {t.invites.map(i => (
-          <div key={'inv:' + i.email} style={{ ...row, color: '#8A8264' }} data-testid={'team-invite-pending'}>
+          <div key={'inv:' + i.email} style={{ ...row, color: 'var(--muted)' }} data-testid={'team-invite-pending'}>
             <span style={{ flex: 1 }}>{i.email}</span>
             <span style={tag(ROLE_BG[i.role] || '#E6E0D5')}>{tr('members.role_' + i.role)}</span>
             <span style={{ fontFamily: mono, fontSize: 9.5 }} title={tr('team.pending_tip')}>{tr('team.pending')}</span>
@@ -66,8 +66,8 @@ function Members({ t }) {
           <select name="role" value={role} onChange={e => setRole(e.target.value)} aria-label={tr('members.role')} data-testid="team-invite-role" className="grant-add" style={{ fontSize: 10.5 }}>{t.roles.map(r => <option key={r} value={r}>{tr('members.role_' + r)}</option>)}</select>
           <button type="submit" className="btn sm primary" style={{ boxShadow: 'none' }} data-testid="team-invite" data-full={full ? '1' : '0'} title={full ? tr('team.seats_full', { used: t.seats.used, limit: fmtLimit(t.seats.limit) }) : tr('team.invite_tip')}>{tr('members.invite')}</button>
         </form>
-      ) : <div data-testid="team-readonly" style={{ padding: '8px 12px', fontSize: 11, color: '#8A8264' }}>{tr('team.readonly')}</div>}
-      <div style={{ fontFamily: mono, fontSize: 9.5, color: '#8A8264', padding: '0 12px 8px', lineHeight: 1.4 }}>{tr('team.seats_note', { limit: fmtLimit(t.seats.limit), tier: t.plan.tier })}</div>
+      ) : <div data-testid="team-readonly" style={{ padding: '8px 12px', fontSize: 11, color: 'var(--muted)' }}>{tr('team.readonly')}</div>}
+      <div style={{ fontFamily: mono, fontSize: 9.5, color: 'var(--muted)', padding: '0 12px 8px', lineHeight: 1.4 }}>{tr('team.seats_note', { limit: fmtLimit(t.seats.limit), tier: t.plan.tier })}</div>
     </div>
   );
 }
@@ -78,16 +78,16 @@ function Shared({ t }) {
   const add = (e) => { e.preventDefault(); if (t.onShare({ title, kind })) setTitle(''); };
   return (
     <div style={card} data-testid="team-shared-card">
-      <div style={head}><span style={secLbl}>{tr('team.shared')}</span><span style={{ fontSize: 11, color: '#8A8264' }}>{tr('team.shared_sub')}</span></div>
+      <div style={head}><span style={secLbl}>{tr('team.shared')}</span><span style={{ fontSize: 11, color: 'var(--muted)' }}>{tr('team.shared_sub')}</span></div>
       <div data-testid="team-shared">
         {t.shared.length ? t.shared.map(s => (
           <div key={s.id} style={row} data-testid={'team-shared-' + s.id}>
             <span style={tag('#E6E0D5')}>{tr('team.kind_' + s.kind)}</span>
             <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.title}</span>
-            <span style={{ fontFamily: mono, fontSize: 9.5, color: '#8A8264' }}>{[s.by, String(s.at || '').slice(0, 10)].filter(Boolean).join(' · ')}</span>
+            <span style={{ fontFamily: mono, fontSize: 9.5, color: 'var(--muted)' }}>{[s.by, String(s.at || '').slice(0, 10)].filter(Boolean).join(' · ')}</span>
             {t.canManage ? <button type="button" className="btn sm ghost" data-testid={'team-unshare-' + s.id} title={tr('team.unshare_tip')} onClick={() => t.onUnshare(s.id)}>{tr('team.unshare')}</button> : null}
           </div>
-        )) : <div style={{ padding: '8px 12px', fontSize: 11, color: '#8A8264' }}>{tr('team.shared_empty')}</div>}
+        )) : <div style={{ padding: '8px 12px', fontSize: 11, color: 'var(--muted)' }}>{tr('team.shared_empty')}</div>}
       </div>
       {t.canManage ? <>
         <form data-testid="team-shared-form" onSubmit={add} style={{ display: 'flex', gap: 6, padding: '8px 12px', alignItems: 'center' }}>
@@ -97,7 +97,7 @@ function Shared({ t }) {
         </form>
         {t.lessons.length ? (
           <details style={{ padding: '0 12px 8px' }} data-testid="team-lessons">
-            <summary style={{ fontSize: 11, color: '#5C6B60', cursor: 'pointer' }} title={tr('team.lessons_tip')}>{tr('team.lessons', { n: t.lessons.length })}</summary>
+            <summary style={{ fontSize: 11, color: 'var(--muted)', cursor: 'pointer' }} title={tr('team.lessons_tip')}>{tr('team.lessons', { n: t.lessons.length })}</summary>
             {t.lessons.map(l => (
               <div key={l.id} style={{ ...row, padding: '4px 0' }}>
                 <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{l.project || '—'} · {String(l.request || '').slice(0, 60)}</span>
@@ -116,7 +116,7 @@ export default function TeamTab({ v }) {
   React.useEffect(() => { t.onLoad(); }, [t.onLoad]);
   return (
     <div data-testid="team-tab" data-ctx="team" style={{ height: '100%', minHeight: 0, overflowY: 'auto', padding: '12px 18px', display: 'grid', gridTemplateColumns: 'minmax(320px, 1fr) minmax(320px, 1fr)', gap: 12, alignItems: 'start' }}>
-      {!t.loaded ? <div style={{ fontSize: 11, color: '#8A8264', gridColumn: '1 / -1' }}>{tr('team.loading')}</div> : <>
+      {!t.loaded ? <div style={{ fontSize: 11, color: 'var(--muted)', gridColumn: '1 / -1' }}>{tr('team.loading')}</div> : <>
         <Members t={t} />
         <Shared t={t} />
       </>}

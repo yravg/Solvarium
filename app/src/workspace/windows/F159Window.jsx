@@ -11,9 +11,9 @@ import { addStrings } from '../../i18n/index.js';
 import xlgrep from '../../i18n/ws/xlgrep.js';
 addStrings(xlgrep);
 
-const LINE = '1px solid #CFC6B2', MUTED = { fontSize: 11, color: '#5C6B60' };
+const LINE = '1px solid #CFC6B2', MUTED = { fontSize: 11, color: 'var(--muted)' };
 const ROW = { display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', padding: '6px 0', borderBottom: LINE };
-const badge = { fontSize: 10, fontWeight: 700, padding: '1px 5px', border: LINE, borderRadius: 3, background: '#EFE8D6', minWidth: 34, textAlign: 'center' };
+const badge = { fontSize: 10, fontWeight: 700, padding: '1px 5px', border: LINE, borderRadius: 3, background: 'var(--card)', minWidth: 34, textAlign: 'center' };
 
 export default function F159Window({ api, props: given }) {
   const props = given || {}, t = api.t, app = api.app, rev = useAppRev(api);

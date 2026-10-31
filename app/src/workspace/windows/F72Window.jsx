@@ -24,7 +24,7 @@ const STATUSES = ['notstarted', 'inprogress', 'complete', 'delayed'];
 addStrings(strings); addStrings(ui6); addStrings(ugw);
 const ZONE_GLYPH = { notstarted: '\u25cb', inprogress: '\u25d0', complete: '\u2713', delayed: '!' }; // G-05: a status is never colour alone
 const zoneCode = (i) => 'Z' + (i + 1);
-const noteBox = { display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 11.5, padding: '8px 10px', border: '1px solid #D9A441', borderRadius: 8, background: '#FBF1DF', color: '#7A5314' }; // board G-05 Viewer / Overlap card
+const noteBox = { display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 11.5, padding: '8px 10px', border: '1px solid #D9A441', borderRadius: 8, background: 'var(--warn-soft)', color: 'var(--warn-ink)' }; // board G-05 Viewer / Overlap card
 const srOnly = { position: 'absolute', width: 1, height: 1, margin: -1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' };
 const CURSORS = { nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize', n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize' };
 
@@ -278,7 +278,7 @@ export default function F72Window({ api, props }) {
           <div style={{ display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0 }}>
             <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 6 }} data-testid="f72-canvas">
               {scene && model.segments.length ? (
-                <svg ref={svgRef} data-testid="lob-svg" width={scene.width} height={scene.height} viewBox={'0 0 ' + scene.width + ' ' + scene.height} style={{ display: 'block', background: '#FBF7EE' }} role="img" aria-label={t('ws.f72.title')}>
+                <svg ref={svgRef} data-testid="lob-svg" width={scene.width} height={scene.height} viewBox={'0 0 ' + scene.width + ' ' + scene.height} style={{ display: 'block', background: 'var(--panel)' }} role="img" aria-label={t('ws.f72.title')}>
                   {scene.rects.map(r => <rect key={r.id} data-testid={'lob-' + r.id} x={r.x} y={r.y} width={r.w} height={r.h} fill={r.fill} fillOpacity="0.14" stroke={r.fill} strokeDasharray="7 3"><title>{r.title}</title></rect>)}
                   {/* GNT-018: the activity selected in the table is the thick line here; a click on a line selects it everywhere */}
                   {lines.map(l => (
@@ -288,19 +288,19 @@ export default function F72Window({ api, props }) {
                     </line>))}
                   {edit && !viewer ? lines.filter(l => l.kind === 'seg' || l.kind === 'free').map(l => <g key={'ed' + l.id}>
                     <line x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} stroke="transparent" strokeWidth={12} style={{ cursor: 'grab' }} onPointerDown={e => startDrag(e, l, 'body')} data-testid={'lob-ed-body-' + l.id.slice(4)} />
-                    <circle cx={l.x1} cy={l.y1} r="6" fill="#FBF7EE" stroke={l.stroke} strokeWidth="2" style={{ cursor: 'ew-resize' }} onPointerDown={e => startDrag(e, l, 'start')} data-testid={'lob-ed-start-' + l.id.slice(4)} />
-                    <circle cx={l.x2} cy={l.y2} r="6" fill={l.stroke} stroke="#FBF7EE" strokeWidth="2" style={{ cursor: 'ew-resize' }} onPointerDown={e => startDrag(e, l, 'end')} data-testid={'lob-ed-end-' + l.id.slice(4)} />
+                    <circle cx={l.x1} cy={l.y1} r="6" fill="var(--panel)" stroke={l.stroke} strokeWidth="2" style={{ cursor: 'ew-resize' }} onPointerDown={e => startDrag(e, l, 'start')} data-testid={'lob-ed-start-' + l.id.slice(4)} />
+                    <circle cx={l.x2} cy={l.y2} r="6" fill={l.stroke} stroke="var(--panel)" strokeWidth="2" style={{ cursor: 'ew-resize' }} onPointerDown={e => startDrag(e, l, 'end')} data-testid={'lob-ed-end-' + l.id.slice(4)} />
                   </g>) : null}
                   {scene.lines.filter(l => l.kind === 'seg').map(l => <line key={'hit' + l.id} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} stroke="transparent" strokeWidth={10} style={{ cursor: 'pointer' }} onMouseEnter={() => setHover(l.id.slice(4))} onMouseLeave={() => setHover(null)} onClick={() => api.select([l.id.slice(4)])} />)}
                   {scene.texts.map((x, i) => <text key={i} x={x.x} y={x.y} fontSize={x.size} fill={x.color} textAnchor={x.anchor} fontWeight={x.bold ? 700 : undefined}>{x.s}</text>)}
                   {scene.marks.map(k => k.kind === 'clash'
-                    ? <path key={k.id} data-testid={'lob-' + k.id} d={'M' + k.x + ',' + (k.y - 7) + ' L' + (k.x + 6) + ',' + (k.y + 5) + ' L' + (k.x - 6) + ',' + (k.y + 5) + ' z'} fill="#D9482B" style={{ cursor: 'pointer' }}><title>{k.title}</title></path>
-                    : <circle key={k.id} data-testid={'lob-' + k.id} cx={k.x} cy={k.y} r="4.5" fill={k.color} stroke="#FBF7EE" strokeWidth="1.5"><title>{k.title}</title></circle>)}
-                  {scene.legend.map((g, i) => <g key={i}><line x1={g.x} y1={g.y} x2={g.x + 22} y2={g.y} stroke={g.color} strokeWidth="2.4" strokeDasharray={g.dash || undefined} /><text x={g.x + 28} y={g.y + 3} fontSize="10" fill="#3E4B41">{g.label}</text></g>)}
+                    ? <path key={k.id} data-testid={'lob-' + k.id} d={'M' + k.x + ',' + (k.y - 7) + ' L' + (k.x + 6) + ',' + (k.y + 5) + ' L' + (k.x - 6) + ',' + (k.y + 5) + ' z'} fill="var(--bad)" style={{ cursor: 'pointer' }}><title>{k.title}</title></path>
+                    : <circle key={k.id} data-testid={'lob-' + k.id} cx={k.x} cy={k.y} r="4.5" fill={k.color} stroke="var(--panel)" strokeWidth="1.5"><title>{k.title}</title></circle>)}
+                  {scene.legend.map((g, i) => <g key={i}><line x1={g.x} y1={g.y} x2={g.x + 22} y2={g.y} stroke={g.color} strokeWidth="2.4" strokeDasharray={g.dash || undefined} /><text x={g.x + 28} y={g.y + 3} fontSize="10" fill="var(--text-2)">{g.label}</text></g>)}
                 </svg>
               ) : <div style={{ padding: 20, color: C.muted }} data-testid="lob-empty">{t('ws.f72.empty')}<div style={{ marginTop: 8 }}><button type="button" className="btn" data-testid="f72-goto-data" onClick={() => setTab('data')}>{t('ws.f72.goto_data')}</button>{canFill ? <button type="button" className="btn ink" style={{ marginLeft: 8 }} data-testid="f72-fill-empty" onClick={fillZones} disabled={viewer}>{t('ws.f72.fill_zones')}</button> : null}</div></div>}
             </div>
-            {delta ? <div data-testid="f72-ov-note" style={{ padding: '3px 14px', fontSize: 11.5, background: '#FFFDF7', borderTop: '1px solid ' + C.line }}>{delta.moved ? t('ws.ui6.ov_delta', { n: delta.moved, name: ovName, d: (delta.finish > 0 ? '+' : '') + delta.finish }) : t('ws.ui6.ov_same', { name: ovName })}</div> : null}
+            {delta ? <div data-testid="f72-ov-note" style={{ padding: '3px 14px', fontSize: 11.5, background: 'var(--surface)', borderTop: '1px solid ' + C.line }}>{delta.moved ? t('ws.ui6.ov_delta', { n: delta.moved, name: ovName, d: (delta.finish > 0 ? '+' : '') + delta.finish }) : t('ws.ui6.ov_same', { name: ovName })}</div> : null}
             {view === 'combined' && model ? (
               <div data-testid="f72-combined" style={{ maxHeight: 180, overflow: 'auto', borderTop: '1px solid ' + C.line }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11.5 }}><tbody>
@@ -309,7 +309,7 @@ export default function F72Window({ api, props }) {
                 </tbody></table>
               </div>) : null}
             <div data-testid="lob-tip" style={{ padding: '4px 14px', fontSize: 11.5, color: C.soft, minHeight: 20, borderTop: '1px solid ' + C.line, background: C.card }}>{hover ? segTip(hover) : (model ? t('ws.f72.status', { n: model.segments.length, total: model.total, c: model.clashes.length, u: model.unplaced.length }) : '')}</div>
-            <div data-testid="f72-play" style={{ padding: '8px 14px', borderTop: '1px solid ' + C.line, background: '#FFFDF7', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <div data-testid="f72-play" style={{ padding: '8px 14px', borderTop: '1px solid ' + C.line, background: 'var(--surface)', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
               <span style={{ fontFamily: mono, fontSize: 9.5, letterSpacing: '.12em', color: C.muted }}>{t('ws.f72.playback')}</span>
               {playCtl}
               <input type="range" data-testid="f72-scrub" min={0} max={t1} step={1} value={scrub == null ? t0 : scrub} onChange={e => put({ playing: false, playT: +e.target.value })} style={{ flex: 1, minWidth: 140 }} aria-label={t('ws.f72.scrub')} />
@@ -334,7 +334,7 @@ export default function F72Window({ api, props }) {
                         {[['name', 'ed_name'], ['series', 'ed_series'], ['x1', 'ed_from'], ['x2', 'ed_to'], ['t1', 'ed_day1'], ['t2', 'ed_day2']].map(([k, s]) => <input key={k} style={inputStyle} data-testid={'f72-free-' + k} aria-label={t('ws.ui6.' + s)} placeholder={t('ws.ui6.' + s)} value={nb[k]} onChange={e => setNb({ ...nb, [k]: e.target.value })} />)}
                       </div>
                       <button type="button" className="btn" style={{ marginTop: 6 }} data-testid="f72-free-add" onClick={addBlock}>{t('ws.ui6.ed_add')}</button>
-                      {nbBad ? <span data-testid="f72-free-bad" role="alert" style={{ color: '#A83F1C', marginLeft: 8 }}>{t('ws.ui6.ed_bad')}</span> : null}
+                      {nbBad ? <span data-testid="f72-free-bad" role="alert" style={{ color: 'var(--bad-ink)', marginLeft: 8 }}>{t('ws.ui6.ed_bad')}</span> : null}
                     </div>
                   </div>) : null}
                 {edTab === 'paths' && model ? (
@@ -402,7 +402,7 @@ export default function F72Window({ api, props }) {
               <div data-testid="f72-clashes">
                 {model && model.clashes.length ? model.clashes.map(c => (
                   <button key={c.a + c.b} type="button" data-testid={'f72-clash-' + c.a + '-' + c.b} onClick={() => put({ playing: false, playT: Math.round(c.day) })} style={{ display: 'flex', width: '100%', gap: 8, alignItems: 'center', textAlign: 'left', padding: '3px 4px', border: 'none', background: 'transparent', cursor: 'pointer', font: 'inherit', fontSize: 11.5 }}>
-                    <span style={{ color: '#D9482B' }}>▲</span><span style={{ flex: 1 }}>{c.a} × {c.b}</span><span style={{ fontFamily: mono }}>{fmtN(c.x)}</span><span style={{ fontFamily: mono, color: C.muted }}>{fmt(Math.round(c.day))}</span>
+                    <span style={{ color: 'var(--bad-ink)' }}>▲</span><span style={{ flex: 1 }}>{c.a} × {c.b}</span><span style={{ fontFamily: mono }}>{fmtN(c.x)}</span><span style={{ fontFamily: mono, color: C.muted }}>{fmt(Math.round(c.day))}</span>
                   </button>)) : <div style={{ fontSize: 11.5, color: C.muted }}>{t('ws.f72.no_clash')}</div>}
               </div>
               <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>{t('ws.f72.clash_note')}</div>
@@ -448,7 +448,7 @@ export default function F72Window({ api, props }) {
             {canFill ? <button type="button" className="btn" data-testid="f72-fill-zones" disabled={viewer} onClick={fillZones}>{t('ws.f72.fill_zones')}</button> : null}
           </span>}>
             {ai.open && mdl ? (
-              <div data-testid="f72-ai-panel" style={{ border: '1px solid ' + C.line, borderRadius: 8, padding: '10px 12px', marginBottom: 10, background: '#F6F0E2', display: 'grid', gap: 8 }}>
+              <div data-testid="f72-ai-panel" style={{ border: '1px solid ' + C.line, borderRadius: 8, padding: '10px 12px', marginBottom: 10, background: 'var(--card)', display: 'grid', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}><h3 style={{ margin: 0, fontFamily: mono, fontSize: 10, letterSpacing: '0.13em', textTransform: 'uppercase', color: C.muted }}>{t('ws.f72.ai_title')}</h3><span style={{ fontSize: 11, color: C.muted }}>{t('ws.f72.ai_hint')}</span></div>
                 <div className="seg" role="group" data-testid="f72-ai-tpl" style={{ flexWrap: 'wrap' }}>{LOC_TEMPLATES.map(x => <button key={x.id} type="button" className={'pill' + (ai.tpl === x.id ? ' on' : '')} aria-pressed={ai.tpl === x.id} data-testid={'f72-ai-tpl-' + x.id} disabled={ai.busy} onClick={() => setAi(a => ({ ...a, tpl: x.id }))}>{t('ws.f72.ai_tpl_' + x.id)}</button>)}</div>
                 <textarea rows={2} style={{ ...inputStyle, width: '100%', resize: 'vertical', fontFamily: 'inherit' }} data-testid="f72-ai-extra" placeholder={t('ws.f72.ai_extra')} aria-label={t('ws.f72.ai_extra')} value={ai.extra} disabled={ai.busy} onChange={e => setAi(a => ({ ...a, extra: e.target.value }))} />
@@ -510,7 +510,7 @@ export default function F72Window({ api, props }) {
                   <g key={z.id} data-testid={'f72-plan-zone-' + z.id} data-status={st.status} role="button" aria-label={z.name + ', ' + st.pct + ' %'} tabIndex={editOk && !draw ? 0 : undefined} onFocus={() => { if (editOk && !draw) setSelZone(z.id); }} onKeyDown={(e) => onZoneKey(e, z)} onPointerDown={(e) => startZoneDrag(e, z, null)} onClick={(e) => { if (!draw) { e.stopPropagation(); setSelZone(z.id); } }} style={{ cursor: draw ? 'crosshair' : editOk ? 'move' : 'pointer', outline: 'none' }}>
                     <rect x={X} y={Y} width={W} height={H} fill={look.fill} fillOpacity={look.op == null ? 1 : look.op} stroke={sel ? STATUS_COLORS.inprogress : col} strokeWidth={sel ? 0.8 : 0.45} strokeDasharray={look.dash} rx="0.8" />
                     <g clipPath={'url(#f72-clip-' + z.id + ')'} fill={C.text} fontFamily={mono}>
-                      <rect x={X + 0.7} y={Y + 0.8} width={(zoneCode(i).length + 2) * 1.1 + 0.8} height="2.6" rx="0.5" fill="#FFFDF7" stroke={col} strokeWidth="0.2" />
+                      <rect x={X + 0.7} y={Y + 0.8} width={(zoneCode(i).length + 2) * 1.1 + 0.8} height="2.6" rx="0.5" fill="var(--surface)" stroke={col} strokeWidth="0.2" />
                       <text x={X + 1.2} y={Y + 2.6} fontSize="1.7" fontWeight="700">{ZONE_GLYPH[st.status]} {zoneCode(i)}</text>
                       <text x={X + 1.2} y={Y + 5.2} fontSize="1.5">{z.name}</text>
                       <text x={X + 1.2} y={Y + 6.9} fontSize="1.4" fill={C.soft}>{t('ws.f72.st_' + st.status)} · {st.pct} %</text>
@@ -523,13 +523,13 @@ export default function F72Window({ api, props }) {
                 return (
                   <g data-testid="f72-handles">
                     {zg ? <rect data-testid="f72-ghost" x={X} y={Y} width={W} height={H} fill="none" stroke={C.ink} strokeDasharray="1.4 1" strokeWidth="0.5" /> : null}
-                    {ZE.HANDLES.map(h => <rect key={h} data-testid={'f72-handle-' + h} x={at[h][0] - 1.1} y={at[h][1] - 1.1} width="2.2" height="2.2" fill="#FFFDF7" stroke={C.ink} strokeWidth="0.3" style={{ cursor: CURSORS[h] }} onPointerDown={(e) => startZoneDrag(e, sz, h)} />)}
-                    <circle data-testid="f72-grip" cx={X + W / 2} cy={Y + H / 2} r="1.5" fill="#FFFDF7" stroke={C.ink} strokeWidth="0.3" style={{ cursor: 'move' }} onPointerDown={(e) => startZoneDrag(e, sz, null)} />
+                    {ZE.HANDLES.map(h => <rect key={h} data-testid={'f72-handle-' + h} x={at[h][0] - 1.1} y={at[h][1] - 1.1} width="2.2" height="2.2" fill="var(--surface)" stroke={C.ink} strokeWidth="0.3" style={{ cursor: CURSORS[h] }} onPointerDown={(e) => startZoneDrag(e, sz, h)} />)}
+                    <circle data-testid="f72-grip" cx={X + W / 2} cy={Y + H / 2} r="1.5" fill="var(--surface)" stroke={C.ink} strokeWidth="0.3" style={{ cursor: 'move' }} onPointerDown={(e) => startZoneDrag(e, sz, null)} />
                   </g>);
               })() : null}
               {rub ? <rect data-testid="f72-rubber" x={rub.x} y={rub.y} width={rub.w} height={rub.h} fill="rgba(20,51,44,.12)" stroke={C.ink} strokeDasharray="1.4 1" strokeWidth="0.4" /> : null}
             </svg>
-            {zg ? <div data-testid="f72-zone-readout" role="status" style={{ position: 'absolute', left: Math.min(zg.rect.x, 62) + '%', top: Math.max(zg.rect.y, 8) + '%', transform: 'translateY(-110%)', background: C.ink, color: '#F2EBDD', fontFamily: mono, fontSize: 11, padding: '2px 7px', borderRadius: 4, whiteSpace: 'nowrap', pointerEvents: 'none' }}>{['x', 'y', 'w', 'h'].map(k => k.toUpperCase() + ' ' + zg.rect[k].toFixed(1)).join('  ')}</div> : null}
+            {zg ? <div data-testid="f72-zone-readout" role="status" style={{ position: 'absolute', left: Math.min(zg.rect.x, 62) + '%', top: Math.max(zg.rect.y, 8) + '%', transform: 'translateY(-110%)', background: C.ink, color: 'var(--on-ink)', fontFamily: mono, fontSize: 11, padding: '2px 7px', borderRadius: 4, whiteSpace: 'nowrap', pointerEvents: 'none' }}>{['x', 'y', 'w', 'h'].map(k => k.toUpperCase() + ' ' + zg.rect[k].toFixed(1)).join('  ')}</div> : null}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 8, padding: '8px 10px', background: C.card, border: '1px solid ' + C.line, borderRadius: 8 }}>
               {playCtl}
@@ -572,7 +572,7 @@ export default function F72Window({ api, props }) {
                   </div>
                 </div>) : null}
               {sz ? (
-                <div data-testid="f72-zone-edit" style={{ marginTop: 10, padding: 10, border: '1px solid ' + C.line2, borderRadius: 8, background: '#FFFDF7' }}>
+                <div data-testid="f72-zone-edit" style={{ marginTop: 10, padding: 10, border: '1px solid ' + C.line2, borderRadius: 8, background: 'var(--surface)' }}>
                   <Field label={t('ws.f72.zone_name')}>
                     <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                       <input style={{ ...inputStyle, flex: 1 }} data-testid="f72-zone-name" defaultValue={sz.name} key={sz.id + sz.name} disabled={viewer} onBlur={e => { if (e.target.value && e.target.value !== sz.name) patchZone(sz.id, { name: e.target.value }); }} />
@@ -584,7 +584,7 @@ export default function F72Window({ api, props }) {
                       ? <NumInput testid={'f72-zone-' + k} value={sz.rect[k]} min={0} max={100} step={0.5} width={66} invalid={zField === k} onCommit={v => commitRect(sz.id, { ...sz.rect, [k]: v }, undefined, k)} />
                       : <span data-testid={'f72-zone-' + k} style={{ fontFamily: mono, fontSize: 12.5, padding: '5px 0' }}>{sz.rect[k]}</span>}</Field>)}
                   </div>
-                  {zNote ? <div role="status" data-testid="f72-zone-note" style={{ display: 'flex', gap: 6, fontSize: 11.5, color: '#B4451F', marginTop: 4 }}><span aria-hidden="true">{'⚠'}</span><span>{t('ws.f72.zone_' + zNote)}</span></div> : null}
+                  {zNote ? <div role="status" data-testid="f72-zone-note" style={{ display: 'flex', gap: 6, fontSize: 11.5, color: 'var(--bad-ink)', marginTop: 4 }}><span aria-hidden="true">{'⚠'}</span><span>{t('ws.f72.zone_' + zNote)}</span></div> : null}
                   {ZE.overlaps(zones, sz.id).map(o => <div key={o.id} data-testid={'f72-overlap-' + o.id} style={{ ...noteBox, marginTop: 6 }}><span aria-hidden="true">{'⚠'}</span><span><b>{t('ws.f72.zone_overlap', { a: zoneCode(zones.findIndex(q => q.id === sz.id)), b: zoneCode(zones.findIndex(q => q.id === o.id)), p: o.pct })}</b> {t('ws.f72.zone_overlap2')}</span></div>)}
                   <div style={{ marginTop: 8 }}><Field label={t('ws.f72.map_acts')}>
                     <span style={{ maxHeight: 150, overflow: 'auto', display: 'flex', flexWrap: 'wrap', gap: '2px 12px' }}>

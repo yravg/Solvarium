@@ -36,7 +36,7 @@ export default function SupportForm({ version, locale, tab, online, send = sendS
   return (
     <div data-testid="support-form" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 300px', gap: 14 }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <div className="card" style={{ background: '#F5E9CC', borderColor: '#E3CD98', fontSize: 11.5 }} data-testid="support-draft">{tr('help.support_draft_note')}</div>
+        <div className="card" style={{ background: 'var(--card-2)', borderColor: 'var(--warn-line)', fontSize: 11.5 }} data-testid="support-draft">{tr('help.support_draft_note')}</div>
         <div className="lbl">{tr('help.support_severity')}</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6 }}>
           {SEVERITIES.map(s => (
