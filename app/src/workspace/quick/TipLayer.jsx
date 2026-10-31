@@ -6,7 +6,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { getLocale } from '../../i18n/index.js';
 import { tooltipIndex, TOOLTIP_ALIASES } from '../logic/discover.js';
 import { effectiveKeys, formatCombo } from '../logic/keys.js';
-import { featureTip, rowTip, stripKeys, TIP_DELAY } from '../logic/tips.js';
+import { featureTip, isLabelledContainer, rowTip, stripKeys, TIP_DELAY } from '../logic/tips.js';
 import { clampPos } from './rowDom.js';
 import { ctrlName } from '../logic/ctrlName.js';
 
@@ -57,7 +57,7 @@ export default function TipLayer({ app, build, keymap, platform, ready }) {
     const start = (target, delay, kbd) => {
       if (!target || !target.closest || target.closest('[data-wq-capture], .wq-cm, .wq-tipbubble, [data-bar]')) return;
       const el = target.closest(SEL);
-      if (!el || el === s.el) return;
+      if (!el || el === s.el || isLabelledContainer(el)) return;
       hide();
       const t = el.getAttribute('title');
       if (t && !kbd) { el.setAttribute('data-wq-title', t); el.removeAttribute('title'); s.title = t; } // set the native tooltip aside (it never shows on keyboard focus)
