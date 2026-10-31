@@ -5,11 +5,11 @@ import * as DC from '../workspace/logic/dashboardCompose.js';
 // Composable Dashboard pages (help wave C): the page bar (overview + custom pages, zoom, Recalculate, layouts) and the element grid.
 // Pure view of v.dash.compose (state/dashboard.js); every edit goes through compose.save -> ext.DASH.
 
-const mono = "'IBM Plex Mono',monospace";
-const card = { background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8, display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' };
-const hd = { fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing: '.13em', color: '#5C6B60', padding: '8px 12px', borderBottom: '1px solid #EAE0CC', display: 'flex', alignItems: 'center', gap: 8, flex: 'none' };
-const btn = { fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 5, border: '1px solid #D8CDB8', background: 'transparent', color: '#5C6B60', cursor: 'pointer' };
-const dim = { fontFamily: mono, fontSize: 10, color: '#8A8264' };
+const mono = "var(--font-mono)";
+const card = { background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 8, display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' };
+const hd = { fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing: '.13em', color: 'var(--muted)', padding: '8px 12px', borderBottom: '1px solid var(--line)', display: 'flex', alignItems: 'center', gap: 8, flex: 'none' };
+const btn = { fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 5, border: '1px solid var(--line-2)', background: 'transparent', color: 'var(--muted)', cursor: 'pointer' };
+const dim = { fontFamily: mono, fontSize: 10, color: 'var(--muted)' };
 const PIE = ['#14332C', '#D9482B', '#C88A2D', '#3E7CB1', '#7D5BA6', '#2F6B4F', '#8A8264'];
 
 function Bars({ rows, color, decimals, horizontal = true }) {
@@ -19,8 +19,8 @@ function Bars({ rows, color, decimals, horizontal = true }) {
       {rows.map(r => (
         <div key={r.label} role="listitem" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11 }}>
           <span style={{ ...dim, minWidth: 80, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.label}</span>
-          <span style={{ flex: 1, height: 9, background: '#EAE0CC', borderRadius: 4, overflow: 'hidden' }}><span style={{ display: 'block', height: '100%', width: (Math.abs(r.value) / mx) * 100 + '%', background: color }} /></span>
-          <span style={{ ...dim, color: '#16261F', minWidth: 36, textAlign: 'right' }}>{r.value.toFixed(horizontal ? decimals : 0)}</span>
+          <span style={{ flex: 1, height: 9, background: 'var(--track)', borderRadius: 4, overflow: 'hidden' }}><span style={{ display: 'block', height: '100%', width: (Math.abs(r.value) / mx) * 100 + '%', background: color }} /></span>
+          <span style={{ ...dim, color: 'var(--text)', minWidth: 36, textAlign: 'right' }}>{r.value.toFixed(horizontal ? decimals : 0)}</span>
         </div>))}
     </div>);
 }
@@ -28,7 +28,7 @@ function Columns({ rows, color }) {
   const mx = Math.max(1, ...rows.map(r => r.value)), w = 28;
   return (
     <svg role="img" aria-label={tr('ws.wc.dc_histogram')} viewBox={`0 0 ${rows.length * w + 20} 120`} width="100%" height="100%" preserveAspectRatio="xMidYMid meet" style={{ padding: 8 }}>
-      {rows.map((r, i) => <g key={r.label}><rect x={10 + i * w + 2} y={90 - (r.value / mx) * 70} width={w - 4} height={(r.value / mx) * 70} fill={color}><title>{r.label}: {r.value}</title></rect><text x={10 + i * w + w / 2} y={103} fontSize="7" textAnchor="middle" fill="#8A8264">{r.label}</text><text x={10 + i * w + w / 2} y={86 - (r.value / mx) * 70} fontSize="8" textAnchor="middle" fill="#16261F">{r.value}</text></g>)}
+      {rows.map((r, i) => <g key={r.label}><rect x={10 + i * w + 2} y={90 - (r.value / mx) * 70} width={w - 4} height={(r.value / mx) * 70} fill={color}><title>{r.label}: {r.value}</title></rect><text x={10 + i * w + w / 2} y={103} fontSize="7" textAnchor="middle" fill="var(--dim)">{r.label}</text><text x={10 + i * w + w / 2} y={86 - (r.value / mx) * 70} fontSize="8" textAnchor="middle" fill="var(--ink)">{r.value}</text></g>)}
     </svg>);
 }
 function Pie({ rows }) {
@@ -36,7 +36,7 @@ function Pie({ rows }) {
   const arcs = rows.map((r, i) => { const b = a + (r.value / tot) * 2 * Math.PI, big = b - a > Math.PI ? 1 : 0, p = [Math.cos(a), Math.sin(a), Math.cos(b), Math.sin(b)].map(x => 50 + 40 * x); a = b; return { r, i, d: r.value === tot ? 'M50 10 A40 40 0 1 1 49.99 10 Z' : `M50 50 L${p[0]} ${p[1]} A40 40 0 ${big} 1 ${p[2]} ${p[3]} Z` }; });
   return (
     <div style={{ display: 'flex', gap: 12, alignItems: 'center', padding: 8, height: '100%' }}>
-      <svg role="img" aria-label={tr('ws.wc.dc_pie')} viewBox="0 0 100 100" style={{ height: '90%', maxHeight: 160, flex: 'none' }}>{arcs.map(x => <path key={x.r.label} d={x.d} fill={PIE[x.i % PIE.length]} stroke="#FBF7EE" strokeWidth="1" />)}</svg>
+      <svg role="img" aria-label={tr('ws.wc.dc_pie')} viewBox="0 0 100 100" style={{ height: '90%', maxHeight: 160, flex: 'none' }}>{arcs.map(x => <path key={x.r.label} d={x.d} fill={PIE[x.i % PIE.length]} stroke="var(--panel)" strokeWidth="1" />)}</svg>
       <div style={{ fontSize: 11, display: 'flex', flexDirection: 'column', gap: 2 }}>{arcs.map(x => <span key={x.r.label}><span style={{ display: 'inline-block', width: 8, height: 8, background: PIE[x.i % PIE.length], marginRight: 6 }} />{x.r.label} <span style={dim}>{x.r.value} · {Math.round((x.r.value / tot) * 100)}%</span></span>)}</div>
     </div>);
 }
@@ -44,7 +44,7 @@ function Pie({ rows }) {
 function Element({ el, c, onEdit, onRemove, ro }) {
   const [open, setOpen] = React.useState(false), d = c.data(el), t = tr;
   const patch = (p) => onEdit(el.id, p);
-  const field = (label, node) => <label style={{ display: 'flex', flexDirection: 'column', fontSize: 10, color: '#5C6B60', gap: 2 }}>{label}{node}</label>;
+  const field = (label, node) => <label style={{ display: 'flex', flexDirection: 'column', fontSize: 10, color: 'var(--muted)', gap: 2 }}>{label}{node}</label>;
   let body;
   if (d.kind === 'bars') body = <Bars rows={d.rows} color={el.color} decimals={el.decimals} />;
   else if (d.kind === 'hist') body = <Columns rows={d.rows} color={el.color} />;
@@ -57,7 +57,7 @@ function Element({ el, c, onEdit, onRemove, ro }) {
       <div style={hd}><span>{(el.name || t('ws.wc.dc_t_' + el.type)).toUpperCase()}</span>{el.tag ? <span style={{ ...dim, fontWeight: 400 }}>#{el.tag}</span> : null}<div style={{ flex: 1 }} />
         <button type="button" style={btn} aria-expanded={open} onClick={() => setOpen(!open)} data-testid={'dash-el-props-' + el.id}>{t('ws.wc.dc_properties')}</button></div>
       {open ? (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: '8px 12px', borderBottom: '1px solid #EAE0CC', background: '#F6F0E2' }} data-testid={'dash-el-form-' + el.id}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: '8px 12px', borderBottom: '1px solid var(--line)', background: 'var(--card)' }} data-testid={'dash-el-form-' + el.id}>
           {field(t('ws.wc.dc_name'), <input defaultValue={el.name} disabled={ro} data-testid={'dash-el-name-' + el.id} onBlur={e => e.target.value !== el.name && patch({ name: e.target.value })} />)}
           {field(t('ws.wc.dc_tag'), <input defaultValue={el.tag} disabled={ro} style={{ width: 80 }} onBlur={e => e.target.value !== el.tag && patch({ tag: e.target.value })} />)}
           {field(t('ws.wc.dc_width'), <select value={el.w} disabled={ro} onChange={e => patch({ w: +e.target.value })}>{[1, 2, 3, 4].map(n => <option key={n} value={n}>{n}</option>)}</select>)}

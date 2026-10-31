@@ -205,7 +205,7 @@ export function StatusBar({ app, v }) {
   const ver = tr('app.version', { version: APP_VERSION, commit: APP_COMMIT });
   const ws = app.state.ws;
   if ((ws && ws.panels && ws.panels.status === false) || !app.state.ready) {
-    return <div data-testid="app-version" style={{ flex: 'none', padding: '2px 12px', fontFamily: "'IBM Plex Mono',monospace", fontSize: 9.5, color: '#8A8264', textAlign: 'right', borderTop: '1px solid #EAE0CC' }}>{ver}</div>;
+    return <div data-testid="app-version" style={{ flex: 'none', padding: '2px 12px', fontFamily: "var(--font-mono)", fontSize: 9.5, color: 'var(--muted)', textAlign: 'right', borderTop: '1px solid var(--line)' }}>{ver}</div>;
   }
   const roWhy = capLockReason(app.project); // E-03: over the edition cap the project is read-only and Save is off
   const i = app.wsShellInfo(), stamp = v.calcStamp || i.stamp, nWin = ws ? Object.keys(ws.wins).length : 0;

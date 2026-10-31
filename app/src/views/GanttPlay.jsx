@@ -36,41 +36,41 @@ export function playState(ctx) {
   };
 }
 
-const btn = { fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 5, border: '1px solid #D8CDB8', background: 'transparent', color: '#3E4B41', cursor: 'pointer' };
+const btn = { fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 5, border: '1px solid var(--line-2)', background: 'transparent', color: 'var(--text-2)', cursor: 'pointer' };
 
 export function PlayBar({ ctx }) {
   const p = playState(ctx);
   const reduced = reducedNow(); // F39: under reduced motion auto-play stops, the scrub slider stays
   useEffect(() => { if (reduced && p && p.playing) p.play(); }, [reduced, p && p.playing]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!p) return ctx.project ? <div data-testid="gantt-playbar" style={{ padding: '5px 14px', borderBottom: '1px solid #EAE0CC', flex: 'none', fontSize: 11, color: '#8A8264' }}>{tr('timecost.play_empty')}</div> : null;
+  if (!p) return ctx.project ? <div data-testid="gantt-playbar" style={{ padding: '5px 14px', borderBottom: '1px solid var(--line)', flex: 'none', fontSize: 11, color: 'var(--muted)' }}>{tr('timecost.play_empty')}</div> : null;
   const curveOn = !!(ctx.an.timecost || {}).ganttCurve;
   const crashOn = !!activeCrash(ctx.an.timecost, ctx.project); // only offered while the Crash tab holds an applied step or an opened scenario
   return (
-    <div data-testid="gantt-playbar" style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 14px', borderBottom: '1px solid #EAE0CC', flex: 'none', fontSize: 11 }}>
-      <span style={{ fontFamily: "'IBM Plex Mono',monospace", fontSize: 9.5, letterSpacing: '.12em', color: '#8A8264' }}>{tr('gantt.play_title')}</span>
+    <div data-testid="gantt-playbar" style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 14px', borderBottom: '1px solid var(--line)', flex: 'none', fontSize: 11 }}>
+      <span style={{ fontFamily: "var(--font-mono)", fontSize: 9.5, letterSpacing: '.12em', color: 'var(--muted)' }}>{tr('gantt.play_title')}</span>
       <button type="button" style={btn} data-testid="gantt-play-back" onClick={p.back} aria-label={tr('gantt.play_back')}>⏮</button>
-      <button type="button" disabled={reduced} title={reduced ? tr('ws.f39.reduced_hint') : undefined} style={{ ...btn, background: p.playing ? '#D9482B' : '#14332C', borderColor: 'transparent', color: '#F2EBDD', opacity: reduced ? 0.45 : 1 }} data-testid="gantt-play" onClick={p.play}>{p.playing ? tr('timecost.pause') : tr('timecost.play')}</button>
+      <button type="button" disabled={reduced} title={reduced ? tr('ws.f39.reduced_hint') : undefined} style={{ ...btn, background: p.playing ? 'var(--bad)' : 'var(--ink)', borderColor: 'transparent', color: 'var(--on-ink)', opacity: reduced ? 0.45 : 1 }} data-testid="gantt-play" onClick={p.play}>{p.playing ? tr('timecost.pause') : tr('timecost.play')}</button>
       <button type="button" style={btn} data-testid="gantt-play-fwd" onClick={p.fwd} aria-label={tr('gantt.play_fwd')}>⏭</button>
       <button type="button" style={btn} data-testid="gantt-play-reset" onClick={p.reset}>{tr('timecost.reset')}</button>
-      <select aria-label={tr('gantt.play_speed')} data-testid="gantt-play-speed" value={p.step} onChange={e => p.speed(+e.target.value)} style={{ fontSize: 11, padding: '2px 4px', border: '1px solid #D8CDB8', borderRadius: 5, background: '#FBF7EE' }}>
+      <select aria-label={tr('gantt.play_speed')} data-testid="gantt-play-speed" value={p.step} onChange={e => p.speed(+e.target.value)} style={{ fontSize: 11, padding: '2px 4px', border: '1px solid var(--line-2)', borderRadius: 5, background: 'var(--panel)' }}>
         {GANTT_SPEEDS.map(([k, s]) => <option key={k} value={s}>{tr('gantt.play_speed_' + k)}</option>)}
       </select>
       <input type="range" data-testid="gantt-play-scrub" aria-label={tr('ws.f39.scrub')} min={p.t0} max={p.t1} step={1} value={p.t} onChange={e => p.scrub(+e.target.value)} style={{ width: 150 }} />
-      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#5C6B60' }} title={tr('ws.f39.rate_title')}>
-        <input type="number" data-testid="gantt-play-rate" min={1} max={365} value={p.step} onChange={e => p.rate(e.target.value)} style={{ width: 46, fontSize: 11, padding: '2px 4px', border: '1px solid #D8CDB8', borderRadius: 5, background: '#FBF7EE' }} />{tr('ws.f39.days_per_s')}
+      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--muted)' }} title={tr('ws.f39.rate_title')}>
+        <input type="number" data-testid="gantt-play-rate" min={1} max={365} value={p.step} onChange={e => p.rate(e.target.value)} style={{ width: 46, fontSize: 11, padding: '2px 4px', border: '1px solid var(--line-2)', borderRadius: 5, background: 'var(--panel)' }} />{tr('ws.f39.days_per_s')}
       </label>
-      {reduced ? <span data-testid="gantt-play-reduced" style={{ fontSize: 10.5, color: '#8A8264' }}>{tr('ws.f39.reduced_on')}</span> : null}
-      <span className="mono" data-testid="gantt-play-date" style={{ fontSize: 11, color: p.playing ? '#D9482B' : '#14332C' }}>{p.on ? p.date : '—'}</span>
-      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 8, color: '#5C6B60', cursor: 'pointer' }}>
+      {reduced ? <span data-testid="gantt-play-reduced" style={{ fontSize: 10.5, color: 'var(--muted)' }}>{tr('ws.f39.reduced_on')}</span> : null}
+      <span className="mono" data-testid="gantt-play-date" style={{ fontSize: 11, color: p.playing ? 'var(--bad-ink)' : 'var(--text)' }}>{p.on ? p.date : '—'}</span>
+      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 8, color: 'var(--muted)', cursor: 'pointer' }}>
         <input type="checkbox" data-testid="gantt-play-keep" checked={p.keep} onChange={e => p.setKeep(e.target.checked)} />
         {tr('gantt.play_keep')}
       </label>
-      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 8, color: '#5C6B60', cursor: 'pointer' }}>
+      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 8, color: 'var(--muted)', cursor: 'pointer' }}>
         <input type="checkbox" data-testid="gantt-play-curve" checked={curveOn} onChange={e => ctx.setAn('timecost', { ganttCurve: e.target.checked })} />
         {tr('gantt.play_curve')}
       </label>
       {crashOn ? (
-        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 8, color: '#5C6B60', cursor: 'pointer' }} title={tr('gantt.show_crashed_title')}>
+        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 8, color: 'var(--muted)', cursor: 'pointer' }} title={tr('gantt.show_crashed_title')}>
           <input type="checkbox" data-testid="gantt-show-crashed" checked={!!(ctx.an.timecost || {}).showCrashed} onChange={e => ctx.setAn('timecost', { showCrashed: e.target.checked })} />
           {tr('gantt.show_crashed')}
         </label>
@@ -125,23 +125,23 @@ export function GanttSCurve({ ctx, v }) {
   const line = rows => rows.map((r, i) => (i ? 'L' : 'M') + (r.t * ppd).toFixed(1) + ',' + y(r.v)).join(' ');
   const fmt = (x) => (basis === 'hours' ? Math.round(x).toLocaleString('en-GB') + ' h' : basis === 'count' ? String(Math.round(x)) : k(x));
   const values = !has ? '' : hasBase ? tr('gantt.curve_at', { plan: fmt(at(cur)), base: fmt(at(refCurve)), diff: fmt(at(cur) - at(refCurve)) }) : tr('gantt.curve_plan', { plan: fmt(at(cur)) });
-  const sel = { fontSize: 10.5, padding: '1px 3px', border: '1px solid #D8CDB8', borderRadius: 4, background: '#FBF7EE', maxWidth: '100%' };
+  const sel = { fontSize: 10.5, padding: '1px 3px', border: '1px solid var(--line-2)', borderRadius: 4, background: 'var(--panel)', maxWidth: '100%' };
   return (
-    <div data-testid="gantt-scurve" style={{ position: 'sticky', bottom: 0, zIndex: 25, display: 'flex', width: v.gtTotalW, height: H, background: '#FBF7EE', borderTop: '2px solid #D8CDB8' }}>
-      <div style={{ position: 'sticky', left: 0, zIndex: 26, width: v.gtTableW, flex: 'none', boxSizing: 'border-box', padding: '6px 10px', background: '#F6F0E2', borderRight: '2px solid #D8CDB8', fontSize: 11, color: '#3E4B41', overflow: 'hidden' }}>
+    <div data-testid="gantt-scurve" style={{ position: 'sticky', bottom: 0, zIndex: 25, display: 'flex', width: v.gtTotalW, height: H, background: 'var(--panel)', borderTop: '2px solid var(--line-2)' }}>
+      <div style={{ position: 'sticky', left: 0, zIndex: 26, width: v.gtTableW, flex: 'none', boxSizing: 'border-box', padding: '6px 10px', background: 'var(--card)', borderRight: '2px solid var(--line-2)', fontSize: 11, color: 'var(--text-2)', overflow: 'hidden' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-          <span style={{ fontFamily: "'IBM Plex Mono',monospace", fontSize: 9.5, letterSpacing: '.12em', color: '#8A8264' }}>{tr(basis === 'cost' ? 'gantt.curve_title' : 'gantt.curve_title_' + basis)}</span>
+          <span style={{ fontFamily: "var(--font-mono)", fontSize: 9.5, letterSpacing: '.12em', color: '#8A8264' }}>{tr(basis === 'cost' ? 'gantt.curve_title' : 'gantt.curve_title_' + basis)}</span>
           {p ? <select aria-label={tr('timecost.curve_basis')} data-testid="gantt-scurve-basis" value={basis} onChange={e => setB(e.target.value)} style={sel}>{BASES.map(b => <option key={b} value={b}>{tr('timecost.curve_' + b)}</option>)}</select> : null}
           {p && PS.options.length > 1 ? <select aria-label={tr('timecost.play_source')} title={tr('timecost.play_source_title')} data-testid="gantt-scurve-source" value={PS.sel} onChange={e => PS.set(e.target.value)} style={sel}>{PS.options.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}</select> : null}
         </div>
         {values ? <div className="mono" data-testid="gantt-scurve-values" style={{ marginTop: 4 }}>{values}</div> : null}
-        {note ? <div data-testid="gantt-scurve-note" style={{ marginTop: 4, color: '#8A8264' }}>{note}</div> : null}
+        {note ? <div data-testid="gantt-scurve-note" style={{ marginTop: 4, color: 'var(--muted)' }}>{note}</div> : null}
       </div>
       {has ? (
         <svg width={v.gtChartW} height={H} style={{ flex: 'none', display: 'block' }} data-testid="gantt-scurve-svg" data-source={src ? src.key : ''}>
-          {hasBase ? <path d={line(refCurve)} fill="none" stroke="#B3A88C" strokeWidth="1.5" data-curve="baseline" /> : null}
-          <path d={line(cur)} fill="none" stroke="#14332C" strokeWidth="2" data-curve="planned" />
-          {p.on ? <line x1={p.t * ppd} y1={TOP - 4} x2={p.t * ppd} y2={H - BOT} stroke="#D9482B" strokeWidth="1.5" data-cursor={p.t} /> : null}
+          {hasBase ? <path d={line(refCurve)} fill="none" stroke="var(--line-2)" strokeWidth="1.5" data-curve="baseline" /> : null}
+          <path d={line(cur)} fill="none" stroke="var(--ink)" strokeWidth="2" data-curve="planned" />
+          {p.on ? <line x1={p.t * ppd} y1={TOP - 4} x2={p.t * ppd} y2={H - BOT} stroke="var(--bad)" strokeWidth="1.5" data-cursor={p.t} /> : null}
         </svg>
       ) : null}
     </div>

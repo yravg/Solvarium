@@ -30,25 +30,25 @@ export default function BenchmarkCurve({ curve, res, dates, startDate, toolName 
         </div>
       ) : (
         <div style={{ padding: '6px 12px 0 6px' }}>
-          <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace" }} role="img" aria-label={tr('risk.bench_scurve', { id: curve.id })}>
-            {[0, 0.25, 0.5, 0.75, 1].map(p => <g key={p}><line x1={X0} y1={y(p)} x2={X1} y2={y(p)} stroke={p ? '#EFE6D4' : '#C9BDA3'} /><text x={X0 - 6} y={y(p) + 3} fontSize="9" fill="#8A8264" textAnchor="end">{p * 100}%</text></g>)}
+          <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', fontFamily: "var(--font-mono)" }} role="img" aria-label={tr('risk.bench_scurve', { id: curve.id })}>
+            {[0, 0.25, 0.5, 0.75, 1].map(p => <g key={p}><line x1={X0} y1={y(p)} x2={X1} y2={y(p)} stroke={p ? 'var(--card-2)' : 'var(--line-2)'} /><text x={X0 - 6} y={y(p) + 3} fontSize="9" fill="var(--dim)" textAnchor="end">{p * 100}%</text></g>)}
             {dates.filter(q => inside(q.t)).map(q => (q.key === 'ld'
-              ? <g key={q.key}><line x1={x(q.t)} y1="30" x2={x(q.t)} y2={Y0} stroke="#D9482B" strokeWidth="1.2" /><text x={x(q.t) + 4} y="36" fontSize="9" fill="#B23A20" fontWeight="600">{q.label}</text></g>
-              : <g key={q.key}><line x1={x(q.t)} y1="14" x2={x(q.t)} y2={Y0} stroke="#B23A20" strokeDasharray="1 3" /><text x={x(q.t) + 4} y="20" fontSize="9" fill="#B23A20">{q.label}</text></g>))}
+              ? <g key={q.key}><line x1={x(q.t)} y1="30" x2={x(q.t)} y2={Y0} stroke="var(--bad)" strokeWidth="1.2" /><text x={x(q.t) + 4} y="36" fontSize="9" fill="var(--bad)" fontWeight="600">{q.label}</text></g>
+              : <g key={q.key}><line x1={x(q.t)} y1="14" x2={x(q.t)} y2={Y0} stroke="var(--bad)" strokeDasharray="1 3" /><text x={x(q.t) + 4} y="20" fontSize="9" fill="var(--bad)">{q.label}</text></g>))}
             <path d={band} fill="rgba(217,72,43,.14)" stroke="none" data-testid="bench-curve-gap" />
-            <path d={line('ref')} fill="none" stroke="#D9482B" strokeWidth="2" strokeDasharray="5 3" />
-            <path d={line('ours')} fill="none" stroke="#14332C" strokeWidth="2" />
-            {[50, 80, 90].filter(q => inside(P[q])).map(q => <g key={q}><circle cx={x(P[q])} cy={y(ownAt(P[q]))} r="4" fill="#14332C" /><text x={x(P[q]) + 7} y={y(ownAt(P[q])) + 12} fontSize="10" fill="#14332C" fontWeight="700">P{q}</text></g>)}
-            <line x1={x(curve.at)} y1={y(ownAt(curve.at))} x2={x(curve.at)} y2={Y0} stroke="#14332C" strokeDasharray="2 2" />
-            <text x={x(curve.at) + (x(curve.at) < X0 + 130 ? 6 : -6)} y={y(ownAt(curve.at)) - 8} fontSize="9" fill="#B23A20" textAnchor={x(curve.at) < X0 + 130 ? 'start' : 'end'} fontWeight="600" data-testid="bench-curve-maxgap">{tr('risk.bench_max_gap', { v: curve.gap.toFixed(1), d: d(curve.at) })}</text>
-            {ticks.map(t => <text key={t} x={x(t)} y="222" fontSize="9" fill="#8A8264" textAnchor="middle">{d(t)}</text>)}
-            <text x={X1} y="234" fontSize="9" fill="#8A8264" textAnchor="end">{tr('risk.bench_curve_axis', { id: curve.id })}</text>
+            <path d={line('ref')} fill="none" stroke="var(--bad)" strokeWidth="2" strokeDasharray="5 3" />
+            <path d={line('ours')} fill="none" stroke="var(--ink)" strokeWidth="2" />
+            {[50, 80, 90].filter(q => inside(P[q])).map(q => <g key={q}><circle cx={x(P[q])} cy={y(ownAt(P[q]))} r="4" fill="var(--ink)" /><text x={x(P[q]) + 7} y={y(ownAt(P[q])) + 12} fontSize="10" fill="var(--ink)" fontWeight="700">P{q}</text></g>)}
+            <line x1={x(curve.at)} y1={y(ownAt(curve.at))} x2={x(curve.at)} y2={Y0} stroke="var(--ink)" strokeDasharray="2 2" />
+            <text x={x(curve.at) + (x(curve.at) < X0 + 130 ? 6 : -6)} y={y(ownAt(curve.at)) - 8} fontSize="9" fill="var(--bad)" textAnchor={x(curve.at) < X0 + 130 ? 'start' : 'end'} fontWeight="600" data-testid="bench-curve-maxgap">{tr('risk.bench_max_gap', { v: curve.gap.toFixed(1), d: d(curve.at) })}</text>
+            {ticks.map(t => <text key={t} x={x(t)} y="222" fontSize="9" fill="var(--dim)" textAnchor="middle">{d(t)}</text>)}
+            <text x={X1} y="234" fontSize="9" fill="var(--dim)" textAnchor="end">{tr('risk.bench_curve_axis', { id: curve.id })}</text>
           </svg>
         </div>
       )}
-      <div className="mono" style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '4px 14px 9px', fontSize: 10.5, color: '#5C6B60' }}>
-        <span className="leg"><i style={{ width: 16, height: 2, background: '#14332C', display: 'inline-block' }} />Solvarium</span>
-        <span className="leg"><i style={{ width: 16, height: 0, borderTop: '2px dashed #D9482B', display: 'inline-block' }} />{toolName}</span>
+      <div className="mono" style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '4px 14px 9px', fontSize: 10.5, color: 'var(--muted)' }}>
+        <span className="leg"><i style={{ width: 16, height: 2, background: 'var(--ink)', display: 'inline-block' }} />Solvarium</span>
+        <span className="leg"><i style={{ width: 16, height: 0, borderTop: '2px dashed var(--bad)', display: 'inline-block' }} />{toolName}</span>
         <span className="leg"><i style={{ width: 14, height: 9, background: 'rgba(217,72,43,.14)', display: 'inline-block' }} />{tr('risk.bench_gap')}</span>
       </div>
     </div>

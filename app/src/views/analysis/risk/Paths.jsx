@@ -19,14 +19,14 @@ function Gantt({ ctx, res }) {
       <div className="hd"><span className="lbl">{tr('risk.criticality_gantt')}</span><span className="cap">{tr('risk.deterministic_bars_coloured_by')}</span><div style={{ flexGrow: 1 }} />
         <span className="mono" data-testid="risk-ci-legend" style={{ fontSize: 9.5, display: 'inline-flex', alignItems: 'center', gap: 4 }}>0%<i style={{ width: 70, height: 8, borderRadius: 2, background: CI_GRADIENT, display: 'inline-block' }} />100%</span></div>
       <div style={{ overflow: 'auto', padding: '4px 10px 8px 10px' }}>
-        <svg viewBox={`0 0 ${W} ${acts.length * rh + 6}`} width="100%" style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace" }}>
+        <svg viewBox={`0 0 ${W} ${acts.length * rh + 6}`} width="100%" style={{ display: 'block', fontFamily: "var(--font-mono)" }}>
           {acts.map((a, i) => {
             const ci = res.crit[a.id] || 0, y = 3 + i * rh, ms = res.det.EF[a.id] === res.det.ES[a.id];
             return <g key={a.id}><title>{`${a.id} ${a.name} · CI ${pctS(ci)}`}</title>
-              <text x="0" y={y + 9} fontSize="8.5" fill="#3E4B41">{(a.id + ' ' + a.name).slice(0, 28)}</text>
+              <text x="0" y={y + 9} fontSize="8.5" fill="var(--text-2)">{(a.id + ' ' + a.name).slice(0, 28)}</text>
               {ms ? <rect x={X(res.det.ES[a.id]) - 4} y={y + 2} width="7" height="7" transform={`rotate(45 ${X(res.det.ES[a.id])} ${y + 5.5})`} fill={ciColor(ci)} />
                 : <rect x={X(res.det.ES[a.id])} y={y + 2} width={Math.max(2, X(res.det.EF[a.id]) - X(res.det.ES[a.id]))} height="9" rx="1.5" fill={ciColor(ci)} />}
-              <text x={W - 2} y={y + 9} fontSize="8" fill="#8A8264" textAnchor="end">{pctS(ci)}</text></g>;
+              <text x={W - 2} y={y + 9} fontSize="8" fill="var(--dim)" textAnchor="end">{pctS(ci)}</text></g>;
           })}
         </svg>
       </div>
@@ -56,7 +56,7 @@ function Side({ ctx, st, res }) {
         <div className="hd"><span className="lbl">{tr('risk.criticality_heuristic')}</span><span className="cap">{tr('risk.per_wbs_chain_before_a_run')}</span><div style={{ flexGrow: 1 }} /><span className="tag warn sm">{tr('risk.heuristic_not_an_index')}</span></div>
         {h.length ? h.map(g => <div key={g.wbs} className="tr" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 120px 110px', height: 24, padding: '0 14px' }}>
           <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{g.wbs}</span><span className="mono" title={tr('risk.rr_heuristic_share', { pct: Math.round(g.share * 100) })}>min TF {g.minTF} · {Math.round(g.share * 100)}%</span>
-          <div className="trk"><i style={{ width: g.score * 100 + '%', background: '#8A8264' }} /></div></div>)
+          <div className="trk"><i style={{ width: g.score * 100 + '%', background: 'var(--dim)' }} /></div></div>)
           : <div className="cap" style={{ padding: 14 }}>{ctx.isDemo ? tr('risk.demo_view_run_the_simulation_to_replace') : tr('risk.open_a_schedule_to_see_the_heuristic')}</div>}
         <div className="cap" style={{ padding: '8px 14px' }}>{tr('risk.score_1_smallest_float_in_the_chain')}</div>
       </div>
@@ -77,7 +77,7 @@ function Side({ ctx, st, res }) {
       <div className="panel" style={{ overflow: 'hidden' }} data-testid="risk-merge-bias">
         <div className="hd"><span className="lbl">{tr('risk.merge_bias')}</span><span className="cap">{tr('risk.p80_start_later_than_the_deterministic')}</span></div>
         {mb.length ? mb.map(m => <div key={m.id} className="tr" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 90px 90px 60px', height: 22, padding: '0 14px' }}>
-          <span>{m.id} {m.name}</span><span className="mono">{tr('risk.det_2', { v0: fmtFinish(ctx.startDate, m.det + 1, 'd') })}</span><span className="mono">P80 {fmtFinish(ctx.startDate, m.p80 + 1, 'd')}</span><b className="mono" style={{ color: '#B23A20' }}>+{m.gap} wd</b></div>)
+          <span>{m.id} {m.name}</span><span className="mono">{tr('risk.det_2', { v0: fmtFinish(ctx.startDate, m.det + 1, 'd') })}</span><span className="mono">P80 {fmtFinish(ctx.startDate, m.p80 + 1, 'd')}</span><b className="mono" style={{ color: 'var(--bad-ink)' }}>+{m.gap} wd</b></div>)
           : <div className="cap" style={{ padding: '8px 14px' }}>{tr('risk.no_merge_point_starts_later_at_p80_than')}</div>}
       </div>
       <div className="cap" style={{ padding: '0 4px' }}>{tr('risk.project_wd_distinct_driving_paths', { v0: res.projSdWd.toFixed(1), length: res.paths.length, v2: res.rc ? tr('risk.resource_constrained_airl_placement') : tr('risk.cpm_resources_unconstrained'), v3: wdAt(res, res.finish[0].slice().sort((a, b) => a - b)[Math.ceil(0.8 * res.iterations) - 1]) })}</div>
@@ -87,7 +87,7 @@ function Side({ ctx, st, res }) {
 
 export default function Paths({ ctx }) {
   const st = riskState(ctx), res = currentResult(ctx, st);
-  const rcToggle = <label className="mono" style={{ fontSize: 10.5, color: '#3E4B41', display: 'inline-flex', alignItems: 'center', gap: 5 }} title={tr('risk.each_iteration_places_work_with_airl')}>
+  const rcToggle = <label className="mono" style={{ fontSize: 10.5, color: 'var(--text-2)', display: 'inline-flex', alignItems: 'center', gap: 5 }} title={tr('risk.each_iteration_places_work_with_airl')}>
     <input type="checkbox" checked={st.rc} onChange={e => ctx.setAn('risk', { rc: e.target.checked })} />{tr('risk.resource_constrained')}</label>;
   return (
     <div className="rk" style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }} data-testid="risk-paths-screen">

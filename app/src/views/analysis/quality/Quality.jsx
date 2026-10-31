@@ -173,21 +173,21 @@ export default function Quality({ ctx }) {
               <div key={k.lbl} data-testid={k.key ? 'guard-' + k.key : undefined} className={'card' + (k.id && k.n ? ' click' : '')} onClick={() => k.n && focus(ctx, k.ids || k.id, k.lbl)} title={k.id && k.n ? tr('quality.select_in_the_gantt', { id: k.id }) : undefined}
                 style={{ display: 'flex', flexDirection: 'column', gap: 1, borderColor: k.tone === 'ok' ? '#B7CFC0' : k.tone === 'bad' ? '#EBB9AC' : undefined }}>
                 <span className="lbl">{k.lbl}</span><b style={{ fontSize: 18, color: TONE[k.tone] }}>{k.n}</b>
-                <span className="mono" style={{ fontSize: 9.5, color: '#5C6B60', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{k.note}</span>
+                <span className="mono" style={{ fontSize: 9.5, color: 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{k.note}</span>
               </div>
             ))}
           </div>
           {(model.history.length ? model.history : [{ hint: true }]).map((h, i) => (
-            <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: i ? '0 14px 8px' : '2px 14px 8px', fontSize: 11, color: '#5C6B60' }}>
-              {h.rev ? <><span className="res fail">{h.rev}</span><span><b style={{ color: '#B4451F' }}>{h.bold}</b>{h.rest}</span></> : null}
-              {h.hint ? <><div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 10, color: '#8A8264' }}>{tr('quality.click_a_finding_to_select_it_in_the')}</span></> : null}
+            <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: i ? '0 14px 8px' : '2px 14px 8px', fontSize: 11, color: 'var(--muted)' }}>
+              {h.rev ? <><span className="res fail">{h.rev}</span><span><b style={{ color: 'var(--bad-ink)' }}>{h.bold}</b>{h.rest}</span></> : null}
+              {h.hint ? <><div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>{tr('quality.click_a_finding_to_select_it_in_the')}</span></> : null}
             </div>
           ))}
         </div>
 
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flexGrow: 1, minHeight: 0 }}>
           <div className="ph"><span className="lbl">{model.title}</span>
-            {c ? <span className="cap"><span style={{ color: '#2F6B4F' }}>{tr('quality.pass_2', { pass: c.pass })}</span> · <span style={{ color: '#9A6C12' }}>{tr('quality.warn_2', { warn: c.warn })}</span> · <span style={{ color: '#B4451F' }}>{tr('quality.fail_2', { fail: c.fail })}</span>{c['n/c'] ? <>{' '}{tr('quality.not_computable_3', { v0: c['n/c'] })}</> : null}</span> : <span className="cap" style={{ color: '#B4451F' }}>{tr('quality.not_scored')}</span>}
+            {c ? <span className="cap"><span style={{ color: 'var(--ok-ink)' }}>{tr('quality.pass_2', { pass: c.pass })}</span> · <span style={{ color: 'var(--warn-ink)' }}>{tr('quality.warn_2', { warn: c.warn })}</span> · <span style={{ color: 'var(--bad-ink)' }}>{tr('quality.fail_2', { fail: c.fail })}</span>{c['n/c'] ? <>{' '}{tr('quality.not_computable_3', { v0: c['n/c'] })}</> : null}</span> : <span className="cap" style={{ color: 'var(--bad-ink)' }}>{tr('quality.not_scored')}</span>}
             <div style={{ flexGrow: 1 }} />
             <details data-testid="dcma-export-menu" data-state={xs} style={{ position: 'relative' }}>
               <summary className="btn ghost sm" style={{ listStyle: 'none', cursor: 'pointer' }}>{tr('quality.export_report')}{xs === 'stale' ? ' · ' + tr('quality.export_out_of_date') : ''} ▾</summary>
@@ -202,7 +202,7 @@ export default function Quality({ ctx }) {
             </details>
             <button className="btn ink sm" type="button" onClick={rerun}>{tr('quality.re_run')}</button>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 14px', borderBottom: '1px solid #EAE0CC' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 14px', borderBottom: '1px solid var(--line)' }}>
             <span className="lbl">{tr('quality.scheme_label')}</span>
             <select data-testid="quality-scheme" value="DCMA14" onChange={e => pickScheme(e.target.value)} style={{ fontSize: 11.5 }}>
               <option value="DCMA14">{tr('quality.scheme_dcma14')}</option>
@@ -211,18 +211,18 @@ export default function Quality({ ctx }) {
             <button className="btn ink sm" type="button" data-testid="quality-run" onClick={rerun}>{tr('quality.scheme_run')}</button>
           </div>
           {g.blocked ? (
-            <div style={{ padding: '14px', fontSize: 12, color: '#5C6B60' }} data-testid="quality-blocked">
-              <b style={{ color: '#B4451F' }}>{tr('quality.not_scored_circular_logic')}</b>{' '}{tr('quality.no_metric_diff_or_simulation_runs_on_a', { v0: g.blocked.ids.join(' → '), v1: g.blocked.ids[0] })}</div>
+            <div style={{ padding: '14px', fontSize: 12, color: 'var(--muted)' }} data-testid="quality-blocked">
+              <b style={{ color: 'var(--bad-ink)' }}>{tr('quality.not_scored_circular_logic')}</b>{' '}{tr('quality.no_metric_diff_or_simulation_runs_on_a', { v0: g.blocked.ids.join(' → '), v1: g.blocked.ids[0] })}</div>
           ) : <>
-            <div className="mono" style={{ padding: '5px 14px', fontSize: 10.5, color: '#5C6B60', background: '#F6F0E2', borderBottom: '1px solid #EAE0CC' }}>{model.denomNote}</div>
-            {model.defNote && <div data-testid="dcma14-def" style={{ padding: '5px 14px', fontSize: 11, color: '#5C6B60', borderBottom: '1px solid #EAE0CC' }}>{model.defNote}{' '}<button className="btn ghost sm" type="button" onClick={() => ctx.go('assurance', 'fuse')}>{tr('ws.fuse.open_dcma')}</button></div>}
-            <div data-testid="dcma-ribbon" aria-label={tr('quality.results_ribbon')} style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 6, padding: '8px 14px', borderBottom: '1px solid #EAE0CC' }}>
+            <div className="mono" style={{ padding: '5px 14px', fontSize: 10.5, color: 'var(--muted)', background: 'var(--card)', borderBottom: '1px solid var(--line)' }}>{model.denomNote}</div>
+            {model.defNote && <div data-testid="dcma14-def" style={{ padding: '5px 14px', fontSize: 11, color: 'var(--muted)', borderBottom: '1px solid var(--line)' }}>{model.defNote}{' '}<button className="btn ghost sm" type="button" onClick={() => ctx.go('assurance', 'fuse')}>{tr('ws.fuse.open_dcma')}</button></div>}
+            <div data-testid="dcma-ribbon" aria-label={tr('quality.results_ribbon')} style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 6, padding: '8px 14px', borderBottom: '1px solid var(--line)' }}>
               {model.rows.map(r => (
                 <div key={r.no} data-testid={'dcma-chip-' + r.no} className={'card' + (r.drill ? ' click' : '')} onClick={() => { if (!r.drill) return; setOpen(r.no); ctx.setAn('quality', { openRow: r.no }); }}
                   title={r.name} style={{ display: 'flex', flexDirection: 'column', gap: 1, padding: '4px 6px', minWidth: 0 }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><b style={{ fontSize: 10.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flexGrow: 1 }}>{r.name.split(' · ')[0]}</b>{r.result === 'n/c' || r.result === 'info' ? <span className="res" style={{ background: '#EFE6D4', color: '#8A8264' }}>{r.result}</span> : <span className={'res ' + r.result}>{r.result}</span>}</span>
-                  <span className="mono" style={{ fontSize: 9.5, color: '#5C6B60' }}>{(r.num ?? '—') + ' / ' + (r.den ?? '—') + ' = ' + r.fmt}</span>
-                  <span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{r.thr}</span>
+                  <span className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{(r.num ?? '—') + ' / ' + (r.den ?? '—') + ' = ' + r.fmt}</span>
+                  <span className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{r.thr}</span>
                 </div>
               ))}
             </div>
@@ -234,17 +234,17 @@ export default function Quality({ ctx }) {
                 return (
                   <React.Fragment key={r.no}>
                     <div className={'tr' + (r.drill ? ' click' : '')} data-testid={'dcma-' + r.no} onClick={() => { if (!r.drill) return; setOpen(isOpen ? null : r.no); ctx.setAn('quality', { openRow: isOpen ? null : r.no }); }}
-                      style={{ gridTemplateColumns: COLS, ...(isOpen ? { background: '#F4E3DA', borderBottomColor: '#EBB9AC' } : last ? { borderBottom: 0 } : null) }}>
-                      <span className="m" style={isOpen ? { color: '#B4451F' } : undefined}>{r.no}</span>
+                      style={{ gridTemplateColumns: COLS, ...(isOpen ? { background: '#F4E3DA', borderBottomColor: 'var(--bad-line)' } : last ? { borderBottom: 0 } : null) }}>
+                      <span className="m" style={isOpen ? { color: 'var(--bad-ink)' } : undefined}>{r.no}</span>
                       {isOpen ? <b style={{ fontSize: 11.5 }}>{r.name} ▾</b> : <span>{r.name}{r.drill ? ' ▸' : ''}</span>}
                       <span className="n">{r.num ?? '—'}</span><span className="n">{r.den ?? '—'}</span><span className="n">{r.fmt}</span>
-                      <span className="m" style={r.overridden ? { color: '#D9482B' } : undefined}>{r.thr}{r.overridden ? ' ●' : ''}</span>
-                      <span style={{ color: '#8A8264' }}>{r.over}</span>
-                      <span className="m" data-testid={'dcma-gao-' + r.no} title={gaoTip(r.no)} style={{ color: '#5C6B60' }}>{gaoRef(r.no)}</span>
+                      <span className="m" style={r.overridden ? { color: 'var(--bad-ink)' } : undefined}>{r.thr}{r.overridden ? ' ●' : ''}</span>
+                      <span style={{ color: 'var(--muted)' }}>{r.over}</span>
+                      <span className="m" data-testid={'dcma-gao-' + r.no} title={gaoTip(r.no)} style={{ color: 'var(--muted)' }}>{gaoRef(r.no)}</span>
                       <span>{r.result === 'n/c' || r.result === 'info' ? <span className="res" style={{ background: '#EFE6D4', color: '#8A8264' }}>{r.result}</span> : <span className={'res ' + r.result}>{r.result}</span>}</span>
                     </div>
                     {isOpen ? (
-                      <div style={{ margin: '0 14px', border: '1px solid #EBB9AC', borderTop: 0, borderRadius: '0 0 8px 8px', background: '#FFFDF6' }} data-testid="dcma-drill">
+                      <div style={{ margin: '0 14px', border: '1px solid var(--bad-line)', borderTop: 0, borderRadius: '0 0 8px 8px', background: 'var(--surface)' }} data-testid="dcma-drill">
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '5px 10px' }}><span className="lbl">{tr('quality.drill_down_2', { length: r.drill.length, v1: r.links ? 'link' : 'activit', v2: r.links ? (r.drill.length === 1 ? '' : 's') : (r.drill.length === 1 ? 'y' : 'ies'), v3: r.key === 'fs' ? tr('quality.not_fs') : ' = numerator' })}</span><div style={{ flexGrow: 1 }} /><button type="button" className="btn ghost sm" data-testid="dcma-drill-gantt" onClick={() => focus(ctx, r.drill.map(x => x.id), String(r.no).padStart(2, '0') + ' ' + r.name)}>{tr('forensics.show_in_gantt')}</button><button type="button" className="btn ghost sm" data-testid="dcma-drill-csv" onClick={() => drillCsvOf(r)}>{tr('quality.csv_export')}</button><span className="mono" style={{ fontSize: 10, color: '#8A8264' }}>{tr('quality.sheet_row', { sheet: r.sheet, length: r.drill.length, v2: r.drill.length === 1 ? '' : 's' })}</span></div>
                         <div className="tr h" style={{ gridTemplateColumns: DCOLS, padding: '0 10px' }} data-testid="dcma-drill-head">
                           {[...DRILL_HEADS.map(([k, tk]) => [k, tk ? tr(tk) : k === 'ef' ? 'EF' : k === 'lf' ? 'LF' : k === 'id' ? 'ID' : 'WBS']), ['value', r.valueHead || tr('quality.tf_own_cal')]].map(([k, lbl]) => {
@@ -255,14 +255,14 @@ export default function Quality({ ctx }) {
                         <div style={{ maxHeight: 220, overflow: 'auto' }}>
                           {(allOf === r.no ? drillOf(r) : drillOf(r).slice(0, DRILL_PAGE)).map((x, j, shown) => (
                             <div key={x.id + j} className="tr" style={{ gridTemplateColumns: DCOLS, padding: '0 10px', ...(j === shown.length - 1 ? { borderBottom: 0 } : null) }}>
-                              <span className="m">{x.id}</span><span>{x.name}</span><span className="m" style={{ color: '#5C6B60' }}>{x.wbs}</span><span style={{ color: '#5C6B60' }}>{x.cal}</span><span className="m">{x.ef}</span><span className="m">{x.lf}</span>
-                              <span className="n" style={{ color: '#B4451F' }}>{x.value}</span>
-                              <button type="button" className="lnk m" style={{ color: '#2F6B4F', textAlign: 'left' }} onClick={() => focus(ctx, x.id)}>{tr('quality.gantt')}</button>
+                              <span className="m">{x.id}</span><span>{x.name}</span><span className="m" style={{ color: 'var(--muted)' }}>{x.wbs}</span><span style={{ color: 'var(--muted)' }}>{x.cal}</span><span className="m">{x.ef}</span><span className="m">{x.lf}</span>
+                              <span className="n" style={{ color: 'var(--bad-ink)' }}>{x.value}</span>
+                              <button type="button" className="lnk m" style={{ color: 'var(--ok-ink)', textAlign: 'left' }} onClick={() => focus(ctx, x.id)}>{tr('quality.gantt')}</button>
                             </div>
                           ))}
                         </div>
                         {r.drill.length > DRILL_PAGE ? (
-                          <div style={{ padding: '5px 10px', borderTop: '1px solid #EAE0CC' }}>
+                          <div style={{ padding: '5px 10px', borderTop: '1px solid var(--line)' }}>
                             <button type="button" className="lnk m" data-testid="dcma-drill-all" style={{ color: '#2F6B4F' }} onClick={() => setAllOf(allOf === r.no ? null : r.no)}>
                               {allOf === r.no ? tr('quality.show_first_n', { n: DRILL_PAGE }) : tr('quality.show_all_n', { n: r.drill.length })}</button>
                           </div>
@@ -280,23 +280,23 @@ export default function Quality({ ctx }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
           <div className="ph"><span className="lbl">{tr('quality.thresholds')}</span><span className="cap">{tr('quality.this_project')}</span><div style={{ flexGrow: 1 }} />
-            <span className="tag"><span className="dot" style={{ background: nOver ? '#D9482B' : '#2F6B4F' }} /><span data-testid="dcma-thr-set">{nOver ? tr('quality.thr_set_over', { set: THRESHOLD_SET, n: nOver }) : tr('quality.thr_set_defaults', { set: THRESHOLD_SET })}</span></span>
+            <span className="tag"><span className="dot" style={{ background: nOver ? 'var(--bad)' : 'var(--ok)' }} /><span data-testid="dcma-thr-set">{nOver ? tr('quality.thr_set_over', { set: THRESHOLD_SET, n: nOver }) : tr('quality.thr_set_defaults', { set: THRESHOLD_SET })}</span></span>
           </div>
           <div className="tr h" style={{ gridTemplateColumns: 'minmax(0, 1fr) 56px 76px' }}><span>{tr('quality.check')}</span><span>{tr('quality.default')}</span><span>{tr('quality.this_project_2')}</span></div>
           {THRESHOLD_ROWS.map((t, i) => {
             const isOver = model.thresholds[t.key] != null && model.thresholds[t.key] !== DEFAULT_THRESHOLDS[t.key];
             return (
               <div key={t.key} className="tr" style={{ gridTemplateColumns: 'minmax(0, 1fr) 56px 76px', height: 28, ...(i === THRESHOLD_ROWS.length - 1 ? { borderBottom: 0 } : null) }}>
-                <span>{t.label}</span><span className="m" style={{ color: '#8A8264' }}>{t.fmt(DEFAULT_THRESHOLDS[t.key])}</span>
+                <span>{t.label}</span><span className="m" style={{ color: 'var(--muted)' }}>{t.fmt(DEFAULT_THRESHOLDS[t.key])}</span>
                 <input className="date" type="text" aria-label={t.label} value={val(t.key)} onChange={e => setDraft({ ...(draft || {}), [t.key]: e.target.value })}
-                  style={{ width: 76, height: 22, fontSize: 11, ...(isOver ? { borderColor: '#D9482B' } : null) }} />
+                  style={{ width: 76, height: 22, fontSize: 11, ...(isOver ? { borderColor: 'var(--bad)' } : null) }} />
               </div>
             );
           })}
-          <div style={{ padding: '7px 14px', borderTop: '1px solid #EAE0CC', background: '#F6F0E2', fontSize: 11, lineHeight: 1.45, color: '#5C6B60' }}>
+          <div style={{ padding: '7px 14px', borderTop: '1px solid var(--line)', background: 'var(--card)', fontSize: 11, lineHeight: 1.45, color: 'var(--muted)' }}>
             {model.thrNote[0]}{model.thrNote[1] ? <span className={'res ' + model.thrNote[1]}>{model.thrNote[1]}</span> : null}
           </div>
-          <div style={{ display: 'flex', gap: 6, padding: '0 14px 10px', background: '#F6F0E2' }}>
+          <div style={{ display: 'flex', gap: 6, padding: '0 14px 10px', background: 'var(--card)' }}>
             <button className="btn primary sm" type="button" onClick={save}>{tr('quality.save_thresholds')}</button>
             <button className="btn sm" type="button" onClick={reset}>{tr('quality.reset_to_default')}</button>
           </div>
@@ -312,7 +312,7 @@ export default function Quality({ ctx }) {
               <span className="n">{r.n}</span>
             </div>
           ))}
-          <div style={{ padding: '7px 14px 10px', borderTop: '1px solid #EAE0CC', fontSize: 11, lineHeight: 1.45, color: '#5C6B60' }}>{model.cmapNote}</div>
+          <div style={{ padding: '7px 14px 10px', borderTop: '1px solid var(--line)', fontSize: 11, lineHeight: 1.45, color: 'var(--muted)' }}>{model.cmapNote}</div>
         </div>
         {!model.demo && !g.blocked && ctx.project ? <FloatDiagnostics ctx={ctx} /> : null}
       </div>

@@ -10,8 +10,8 @@ import { addStrings } from '../../i18n/index.js';
 import xlgrep from '../../i18n/ws/xlgrep.js';
 addStrings(xlgrep);
 
-const LINE = '1px solid #CFC6B2', MUTED = { fontSize: 11, color: '#5C6B60' };
-const TH = { textAlign: 'left', padding: '3px 6px', borderBottom: LINE, background: '#EFE8D6', fontSize: 11, position: 'sticky', top: 0 };
+const LINE = '1px solid #CFC6B2', MUTED = { fontSize: 11, color: 'var(--muted)' };
+const TH = { textAlign: 'left', padding: '3px 6px', borderBottom: LINE, background: 'var(--card)', fontSize: 11, position: 'sticky', top: 0 };
 const TD = { padding: '3px 6px', borderBottom: LINE, fontSize: 12, verticalAlign: 'top', overflowWrap: 'anywhere' };
 
 export default function F160Window({ api, props: given }) {

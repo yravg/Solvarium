@@ -31,12 +31,12 @@
 .cm-chip.staff { background: transparent; color: var(--accent-ink, #0A7473); padding: 0; }
 .cm-chip.accepted { background: #D8EFE9; color: #0B5F4A; }
 .cm-chip.hidden { background: #F6DCD3; color: #8A2E12; }
-.cm-st-under_review { background: #EFE6D4; color: #6A4A00; }
+.cm-st-under_review { background: var(--card-2); color: #6A4A00; }
 .cm-st-planned { background: #DCE8F7; color: #1F4E8C; }
-.cm-st-in_progress { background: #FBE7C6; color: #7A4B00; }
+.cm-st-in_progress { background: var(--card-2); color: #7A4B00; }
 .cm-st-ready_to_test { background: #D8EFE9; color: #0B5F4A; }
-.cm-st-completed { background: #14332C; color: #E8DCC8; }
-.cm-st-closed { background: #EAE0CC; color: #6A634B; }
+.cm-st-completed { background: var(--ink); color: var(--on-ink); }
+.cm-st-closed { background: var(--track); color: var(--muted); }
 .cm-st-open { background: #DCE8F7; color: #1F4E8C; }
 .cm-st-answered { background: #D8EFE9; color: #0B5F4A; }
 .cm-av { display: inline-grid; place-items: center; border-radius: 50%; color: #fff; font-weight: 700; flex-shrink: 0; border: 2px solid var(--panel, #FBF7EE); }
@@ -50,7 +50,7 @@
 .cm-side { border-right: 1px solid var(--line, #E0D6C2); background: var(--card, #F6F0E2); padding: 12px 8px; display: flex; flex-direction: column; gap: 14px; }
 .cm-side ul { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
 .cm-side h3 { padding: 0 8px; display: flex; align-items: center; gap: 6px; }
-.cm-badge { text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 10px; padding: 0 6px; border-radius: 999px; background: #FBE7C6; color: #7A4B00; }
+.cm-badge { text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 10px; padding: 0 6px; border-radius: 999px; background: var(--card-2); color: #7A4B00; }
 .cm-nav { width: 100%; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; cursor: pointer; text-align: left; font-weight: 500; color: var(--text, #16261F); }
 .cm-nav:hover { background: var(--card-2, #EFE6D4); }
 .cm-nav[aria-current="page"] { background: var(--ink, #14332C); color: var(--on-ink-2, #F2EBDD); font-weight: 600; }
@@ -69,7 +69,7 @@
 .cm-sort { margin-left: auto; padding: 7px 0; font-size: 12px; color: var(--muted, #6A634B); }
 .cm-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .cm-post { width: 100%; display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid var(--line, #E0D6C2); border-radius: 10px; background: #fff; cursor: pointer; text-align: left; }
-.cm-post:hover { border-color: var(--line-2, #D8CDB8); background: #FFFDF7; }
+.cm-post:hover { border-color: var(--line-2, #D8CDB8); background: var(--surface); }
 .cm-post-t { display: flex; align-items: baseline; gap: 10px; }
 .cm-post-t b { flex: 1; min-width: 0; font-size: 14px; }
 .cm-ex { color: var(--muted, #6A634B); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -100,7 +100,7 @@
 .cm-card dt { color: var(--muted, #6A634B); }
 .cm-card dd { margin: 0; font-weight: 600; }
 .cm-card ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
-.cm-install { border: 1px solid var(--line, #E0D6C2); border-left: 4px solid #C88A2D; border-radius: 10px; padding: 12px 14px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
+.cm-install { border: 1px solid var(--line, #E0D6C2); border-left: 4px solid var(--warn); border-radius: 10px; padding: 12px 14px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
 .cm-install ul { margin: 0; padding-left: 18px; }
 
 /* F176 composer */

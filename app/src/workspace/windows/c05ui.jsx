@@ -4,7 +4,7 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { fmtNum, parseNum } from '../../i18n/format.js';
 
-export const mono = "'IBM Plex Mono', monospace";
+export const mono = "var(--font-mono)";
 export const S = {
   root: { display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, background: 'var(--panel)', color: 'var(--text)', fontFamily: 'var(--font-sans)', fontSize: 12.5 },
   bar: { display: 'flex', alignItems: 'center', gap: 10, padding: '9px 14px', borderBottom: '1px solid var(--line)', flexWrap: 'wrap' },

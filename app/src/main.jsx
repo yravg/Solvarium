@@ -4,6 +4,7 @@ import App from './App.jsx';
 import Landing from './landing/Landing.jsx';
 import { readAccount } from './projects/account.js';
 import './styles.css';
+import './design/b1.css';
 import './motion.css';
 import { registerFonts } from './i18n/fonts.js';
 import { installColResize } from './util/colResize.js';

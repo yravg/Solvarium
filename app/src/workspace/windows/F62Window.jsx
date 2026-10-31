@@ -79,7 +79,7 @@ export default function F62Window({ api, props }) {
         <Chip kind={bref && bst.missing ? 'bad' : bref ? 'good' : 'warn'} testid="f62-base">{t('ws.trd.baseline')}: {bref ? (bst.ok ? bst.project.code + ' ' + bst.cutoff.label : t('ws.ver.missing')) : baseLabel ? baseLabel + ' (' + t('ws.eva.first_version') + ')' : '—'}</Chip>
         <span className="c4-grow" />
         <label className="c4-sub" htmlFor="f62-contract">{t('ws.trd.contract')}</label>
-        <input id="f62-contract" type="date" value={contractIso || ''} onChange={e => setContract(e.target.value)} data-testid="f62-contract" style={{ font: 'inherit', padding: '3px 6px', border: '1px solid #D8CDB8', borderRadius: 5 }} />
+        <input id="f62-contract" type="date" value={contractIso || ''} onChange={e => setContract(e.target.value)} data-testid="f62-contract" style={{ font: 'inherit', padding: '3px 6px', border: '1px solid var(--line-2)', borderRadius: 5 }} />
         <Btn kind="primary" onClick={() => setDlg(true)} data-testid="f62-recreate">{t('ws.trd.recreate')}</Btn>
         <Btn onClick={csv} disabled={!shown} data-testid="f62-csv">{t('ws.trd.csv')}</Btn>
       </div>
@@ -166,7 +166,7 @@ export default function F62Window({ api, props }) {
           <Sec title={t('ws.trd.templates')} testid="f62-reports">
             <div className="c8-bar">
               <select value={tpl} onChange={e => setTpl(e.target.value)} aria-label={t('ws.trd.templates')} data-testid="f62-tpl">{T.TEMPLATES.map(x => <option key={x.id} value={x.id}>{x.name} ({x.outputs.join(' / ')})</option>)}</select>
-              <input value={range} onChange={e => setRange(e.target.value)} placeholder={'1..' + revs.length} aria-label={t('ws.trd.versions')} style={{ width: 90, font: 'inherit', padding: '3px 6px', border: '1px solid #D8CDB8', borderRadius: 5 }} data-testid="f62-range" />
+              <input value={range} onChange={e => setRange(e.target.value)} placeholder={'1..' + revs.length} aria-label={t('ws.trd.versions')} style={{ width: 90, font: 'inherit', padding: '3px 6px', border: '1px solid var(--line-2)', borderRadius: 5 }} data-testid="f62-range" />
               <select value={fmt} onChange={e => setFmt(e.target.value)} aria-label={t('ws.trd.format')} data-testid="f62-fmt">{T.OUTPUT_IDS.map(k => <option key={k} value={k}>{RF.formatOf(k).label}</option>)}</select>
               <Btn kind="primary" onClick={report} disabled={!shown} data-testid="f62-run">{t('ws.trd.run')}</Btn>
             </div>

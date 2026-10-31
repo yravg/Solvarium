@@ -210,7 +210,7 @@ export default function F36Window({ api, props }) {
                       );
                     })}
                   </svg>
-                  <div className="c8-legend"><span><i style={{ background: '#14332C' }} />{t('ws.cmp.lg_cur')}</span><span><i style={{ background: '#C9BFA6' }} />{t('ws.cmp.lg_cmp')}</span><span><i style={{ background: 'none', border: '1px dashed #8A8264' }} />{t('ws.cmp.lg_only')}</span></div>
+                  <div className="c8-legend"><span><i style={{ background: 'var(--ink)' }} />{t('ws.cmp.lg_cur')}</span><span><i style={{ background: '#C9BFA6' }} />{t('ws.cmp.lg_cmp')}</span><span><i style={{ background: 'none', border: '1px dashed var(--line-2)' }} />{t('ws.cmp.lg_only')}</span></div>
                 </div>
               ) : <div className="c4-note">{t('ws.cmp.no_bars')}</div>}
             </Sec>

@@ -220,12 +220,13 @@ function Cmd({ it, app, tabs, dis, m }) {
 // T-02-08 (UX-12): the 11 classic menus (and the group's Features submenu) behind ONE '☰ Menus' button. The dropdown is the shared
 // keyboard menu (quick/ContextMenu.jsx): Enter / Space / Down open it, arrows walk the menus and their submenus, Esc closes and gives
 // focus back to the button. Entries keep their bar-* test ids and run through the same pick -> runAct path.
+const allMenus = (m, feat, calculated) => menusDropdown(m.bar, feat(), m.pick, reportsGroup({ t: tr, features: (m.ctx && m.ctx.features) || new Map(), role: (m.ctx && m.ctx.role) || 'planner', calculated: calculated(), pick: (act) => m.pick({ act }) }));
 function MenusButton({ m, feat, calculated }) {
   const btn = React.useRef(null), open = m.open === 'rb:menus';
   const menu = React.useMemo(() => {
     if (!open || !btn.current) return null;
     const r = btn.current.getBoundingClientRect();
-    return { x: Math.max(8, r.right - 250), y: r.bottom + 2, items: menusDropdown(m.bar, feat(), m.pick, reportsGroup({ t: tr, features: (m.ctx && m.ctx.features) || new Map(), role: (m.ctx && m.ctx.role) || 'planner', calculated: calculated(), pick: (act) => m.pick({ act }) })), label: tr('ws.rb.menus_aria'), title: tr('ws.rb.menus_hd'), testid: 'rb-menus-menu', anchor: btn.current };
+    return { x: Math.max(8, r.right - 250), y: r.bottom + 2, items: allMenus(m, feat, calculated), label: tr('ws.rb.menus_aria'), title: tr('ws.rb.menus_hd'), testid: 'rb-menus-menu', anchor: btn.current };
   }, [open]); // built when it opens: a re-render of the ribbon never moves focus out of the open menu
   const key = (e) => { if ((e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') && !open) { e.preventDefault(); m.toggle('rb:menus'); } };
   return (
@@ -235,6 +236,26 @@ function MenusButton({ m, feat, calculated }) {
       </button>
       {menu ? createPortal(<ContextMenu menu={menu} onClose={m.close} />, document.body) : null}
     </>
+  );
+}
+
+// Desktop menu bar in the title row: the same menus and `act`s as the Menus button, one button per menu; pointing at a neighbour while one is open switches to it.
+// CSS shows it from 1280 px and hides the Menus button there. shortcut: Left / Right do not walk between open menus yet, add when ContextMenu exposes an edge callback.
+export function MenuBar({ app, m, tabs }) {
+  if (!m.ready) return null;
+  const feat = () => ribbonModel(ribbonGroup(app), { ...m.ctx, tab: app.state.tab, sub: app.state.sub }, tabs).featItem;
+  const calculated = () => { const c = app.cpmForView ? app.cpmForView() : app.baseline; return !!(c && c.S); };
+  const groups = allMenus(m, feat, calculated), open = groups.find(g => m.open === 'mb:' + g.key) || null;
+  const btn = open && document.querySelector('[data-mb="' + open.key + '"]'), r = btn && btn.getBoundingClientRect();
+  const menu = r ? { x: r.left, y: r.bottom + 2, items: open.sub, label: open.label, testid: 'mb-menu', anchor: btn } : null;
+  const anyOpen = !!open;
+  return (
+    <div className="menubar" role="menubar" aria-label={tr('ws.rb.menus_aria')} data-testid="menubar">
+      {groups.map(g => (
+        <button type="button" key={g.key} role="menuitem" data-mb={g.key} data-testid={'mb-' + g.testid} className={'mb-btn' + (open === g ? ' open' : '')} aria-haspopup="menu" aria-expanded={open === g ? 'true' : 'false'} onClick={() => m.toggle('mb:' + g.key)} onMouseEnter={() => { if (anyOpen && open !== g) m.toggle('mb:' + g.key); }} onKeyDown={(e) => { if (e.key === 'ArrowDown' && open !== g) { e.preventDefault(); m.toggle('mb:' + g.key); } }}>{g.label}</button>
+      ))}
+      {menu ? createPortal(<ContextMenu key={open.key} menu={menu} onClose={m.close} />, document.body) : null}
+    </div>
   );
 }
 

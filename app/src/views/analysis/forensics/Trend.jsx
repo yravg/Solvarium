@@ -32,7 +32,7 @@ function Chart({ title, cap, series, pts, sel, pick, refY, bars, fmt, testid, he
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }} data-testid={testid}>
       <div className="ph"><span className="lbl">{title}</span>{help ? <Help text={help} /> : null}<span className="cap">{cap}</span></div>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace", fontSize: 10 }}>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', fontFamily: "var(--font-mono)", fontSize: 10 }}>
         {[lo, (lo + hi) / 2, hi].map((v, k) => <g key={k}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke={GRID} /><text x={L - 4} y={y(v) + 3} textAnchor="end" fill={MUT}>{fmt(v)}</text></g>)}
         {refY != null && <line x1={L} x2={W - R} y1={y(refY)} y2={y(refY)} stroke={INK} strokeDasharray="4 3" strokeWidth="1" />}
         {n ? <line x1={x(sel)} x2={x(sel)} y1={T - 4} y2={H - B} stroke={UP} strokeWidth="1" /> : null}
@@ -69,7 +69,7 @@ function SCurve({ t, sel, pick }) {
           <button type="button" className={'pill' + (cost ? ' on' : '')} style={t.hasCost ? undefined : { opacity: 0.45, cursor: 'not-allowed' }} aria-pressed={cost} disabled={!t.hasCost} onClick={() => setMode('cost')}>{tr('forensics.scurve_cost')}</button>
         </span>
         <span className="cap">{cost ? tr('forensics.earned_cost_baseline', { baseline: t.baseline }) : tr('forensics.completed_activities_baseline', { baseline: t.baseline })}</span></div>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace", fontSize: 10 }}>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', fontFamily: "var(--font-mono)", fontSize: 10 }}>
         {[0, top / 2, top].map((v, k) => <g key={k}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke={GRID} /><text x={L - 4} y={y(v) + 3} textAnchor="end" fill={MUT}>{fmt(cost ? v : Math.round(v))}</text></g>)}
         <polyline points={step.map(([a, b]) => x(a) + ',' + y(b)).join(' ')} fill="none" stroke={INK} strokeWidth="1.4" strokeDasharray="4 3" />
         <polyline points={pts.map(p => x(p.at) + ',' + y(av(p))).join(' ')} fill="none" stroke={AMB} strokeWidth="1.8" />
@@ -215,7 +215,7 @@ export default function Trend({ ctx }) {
             </div>
           ))}
         </div>
-        {s.entered && sel > 0 ? <div className="r" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'baseline', padding: '5px 10px', borderTop: '1px solid #E6DCC8' }} data-testid="fx-trend-cp-changes">
+        {s.entered && sel > 0 ? <div className="r" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'baseline', padding: '5px 10px', borderTop: '1px solid var(--line)' }} data-testid="fx-trend-cp-changes">
           <span className="lbl">{tr('forensics.cp_changes_since', { label: s.label, prev: P[sel - 1].label })}</span>
           {!s.entered.length && !s.left.length ? <span className="cap">{tr('forensics.cp_no_change')}</span> : null}
           {s.entered.map(x => <span key={'e' + x.id} className="tag sm bad" title={x.name}>+ {x.id}</span>)}

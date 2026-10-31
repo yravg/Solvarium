@@ -13,30 +13,30 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 
 const T = (k, v) => tr('ws.f22.' + k, v);
-const mono = "'IBM Plex Mono',monospace";
+const mono = "var(--font-mono)";
 const DRAG_PX = 4;
 
 const CSS = `
 .gt-bar{outline:none}
 .gt-bar:focus-visible{box-shadow:0 0 0 2px #16261F,0 0 0 4px #F2EBDD!important}
-.gt-stage:focus-visible{outline:2px solid #16261F;outline-offset:1px}
-.gt-bar .gt-lh{position:absolute;right:-12px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:#16261F;border:1.5px solid #FBF7EE;opacity:0;cursor:crosshair;transition:opacity .12s;z-index:6}
+.gt-stage:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.gt-bar .gt-lh{position:absolute;right:-12px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--ink);border:1.5px solid var(--line);opacity:0;cursor:crosshair;transition:opacity .12s;z-index:6}
 .gt-bar:hover .gt-lh,.gt-bar:focus .gt-lh,.gt-armed .gt-lh{opacity:.9}
-.gt-linkto{outline:2px solid #2F6B4F!important;outline-offset:2px}
-.gt-linkbad{outline:2px solid #D9482B!important;outline-offset:2px}
+.gt-linkto{outline:2px solid var(--ok)!important;outline-offset:2px}
+.gt-linkbad{outline:2px solid var(--bad)!important;outline-offset:2px}
 body.gt-dragging,body.gt-dragging *{cursor:grabbing!important;user-select:none!important}
 body.gt-linking,body.gt-linking *{cursor:crosshair!important;user-select:none!important}
 body.gt-forbidden,body.gt-forbidden *{cursor:not-allowed!important}
-.gt-menu{position:fixed;z-index:95;min-width:200px;background:#FBF7EE;border:1px solid #D8CDB8;border-radius:8px;box-shadow:0 8px 28px rgba(20,40,32,.28);padding:4px;font-family:'Space Grotesk',sans-serif;font-size:12px;color:#16261F}
+.gt-menu{position:fixed;z-index:95;min-width:200px;background:var(--panel);border:1px solid var(--line-2);border-radius:8px;box-shadow:0 8px 28px rgba(20,40,32,.28);padding:4px;font-family:'Space Grotesk',sans-serif;font-size:12px;color:var(--text)}
 .gt-menu .mi{display:flex;align-items:center;gap:14px;padding:6px 10px;border-radius:5px;cursor:pointer;white-space:nowrap;position:relative}
-.gt-menu .mi:hover,.gt-menu .mi.on{background:#EFE6D4}
-.gt-menu .mi.off{color:#B3A88C;cursor:default}
-.gt-menu .mi.danger{color:#B4451F}
-.gt-menu .mi .hk{margin-inline-start:auto;font-family:${mono};font-size:10px;color:#8A8264}
-.gt-menu .sep{height:1px;background:#E0D6C2;margin:4px 6px}
+.gt-menu .mi:hover,.gt-menu .mi.on{background:var(--card-2)}
+.gt-menu .mi.off{color:var(--dim);cursor:default}
+.gt-menu .mi.danger{color:var(--bad-ink)}
+.gt-menu .mi .hk{margin-inline-start:auto;font-family:${mono};font-size:10px;color:var(--muted)}
+.gt-menu .sep{height:1px;background:var(--track);margin:4px 6px}
 .gt-menu .sub{position:absolute;left:100%;top:-4px;display:none}
 .gt-menu .mi:hover>.sub,.gt-menu .mi.on>.sub,.gt-menu .mi:focus-within>.sub{display:block}
-.gt-menu .mi:focus{outline:none;background:#EFE6D4;box-shadow:inset 0 0 0 1.5px #16261F}
+.gt-menu .mi:focus{outline:none;background:var(--card-2);box-shadow:inset 0 0 0 1.5px #16261F}
 `;
 
 const clampX = (x, w, pad = 8) => Math.max(pad, Math.min(x, (typeof window !== 'undefined' ? window.innerWidth : 1200) - w - pad));
@@ -437,46 +437,46 @@ export default function GanttInteract({ v, host, onColumns }) {
   return (
     <>
       <style>{CSS}</style>
-      {st.ghost ? <div data-testid="gantt-ghost" style={{ position: 'absolute', left: st.ghost.x, top: st.ghost.y, width: st.ghost.w, height: st.ghost.h, border: '1.5px dashed #8A8264', borderRadius: 2, background: 'rgba(194,182,149,.28)', zIndex: 8, pointerEvents: 'none', boxSizing: 'border-box' }} /> : null}
+      {st.ghost ? <div data-testid="gantt-ghost" style={{ position: 'absolute', left: st.ghost.x, top: st.ghost.y, width: st.ghost.w, height: st.ghost.h, border: '1.5px dashed var(--line-2)', borderRadius: 2, background: 'rgba(194,182,149,.28)', zIndex: 8, pointerEvents: 'none', boxSizing: 'border-box' }} /> : null}
       {st.link ? (
         <svg style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', zIndex: 31, pointerEvents: 'none', overflow: 'visible' }}>
-          <line data-testid="gantt-linkline" x1={st.link.x1} y1={st.link.y1} x2={st.link.x2} y2={st.link.y2} stroke={st.link.forbidden ? '#D9482B' : '#2F6B4F'} strokeWidth="2" strokeDasharray="5 3" />
-          <circle cx={st.link.x2} cy={st.link.y2} r="4" fill={st.link.forbidden ? '#D9482B' : '#2F6B4F'} />
+          <line data-testid="gantt-linkline" x1={st.link.x1} y1={st.link.y1} x2={st.link.x2} y2={st.link.y2} stroke={st.link.forbidden ? 'var(--bad)' : 'var(--ok)'} strokeWidth="2" strokeDasharray="5 3" />
+          <circle cx={st.link.x2} cy={st.link.y2} r="4" fill={st.link.forbidden ? 'var(--bad)' : 'var(--ok)'} />
         </svg>
       ) : null}
-      {st.dtip ? <div data-testid="gantt-dragtip" style={{ position: 'fixed', left: clampX(st.dtip.x, 260), top: clampY(st.dtip.y, 40), zIndex: 90, maxWidth: 300, padding: '5px 9px', borderRadius: 7, fontSize: 11.5, background: st.dtip.bad ? '#FBEDE8' : '#16261F', color: st.dtip.bad ? '#B4451F' : '#F2EBDD', boxShadow: '0 4px 14px rgba(0,0,0,.25)', pointerEvents: 'none', whiteSpace: 'normal' }}>{st.dtip.text}</div> : null}
+      {st.dtip ? <div data-testid="gantt-dragtip" style={{ position: 'fixed', left: clampX(st.dtip.x, 260), top: clampY(st.dtip.y, 40), zIndex: 90, maxWidth: 300, padding: '5px 9px', borderRadius: 7, fontSize: 11.5, background: st.dtip.bad ? 'var(--bad-soft)' : 'var(--ink)', color: st.dtip.bad ? 'var(--bad-ink)' : 'var(--on-ink)', boxShadow: '0 4px 14px rgba(0,0,0,.25)', pointerEvents: 'none', whiteSpace: 'normal' }}>{st.dtip.text}</div> : null}
       {tip ? (
         <div role="tooltip" data-testid="gantt-tip" style={{ position: 'fixed', left: clampX(tip.x, 280), top: tip.y + 190 > (typeof window !== 'undefined' ? window.innerHeight : 800) ? Math.max(8, tip.top - 190) : tip.y, zIndex: 85, width: 270, maxHeight: 360, overflow: 'hidden', padding: '8px 12px', borderRadius: 9, background: '#FBF7EE', border: '1px solid #D8CDB8', boxShadow: '0 8px 26px rgba(20,40,32,.28)', pointerEvents: 'none', fontSize: 11.5, color: '#16261F' }}>
-          <div style={{ fontWeight: 700, fontSize: 12.5, marginBottom: 5, color: tip.data.crit ? '#B4451F' : '#16261F' }}>{tip.data.title}</div>
+          <div style={{ fontWeight: 700, fontSize: 12.5, marginBottom: 5, color: tip.data.crit ? 'var(--bad-ink)' : 'var(--text)' }}>{tip.data.title}</div>
           {tip.data.fields.filter(f => f.k !== 'name' && f.k !== 'id').map(f => (
-            <div key={f.k} style={{ display: 'flex', gap: 8, padding: '1.5px 0' }}><span style={{ width: 82, flex: 'none', fontFamily: mono, fontSize: 9, letterSpacing: '.06em', textTransform: 'uppercase', color: '#8A8264', paddingTop: 2 }}>{f.label}</span><span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{f.value}</span></div>
+            <div key={f.k} style={{ display: 'flex', gap: 8, padding: '1.5px 0' }}><span style={{ width: 82, flex: 'none', fontFamily: mono, fontSize: 9, letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--muted)', paddingTop: 2 }}>{f.label}</span><span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{f.value}</span></div>
           ))}
         </div>
       ) : null}
       {st.msg ? <div data-testid="gantt-msg" role="status" style={{ position: 'fixed', right: 24, top: 150, zIndex: 88, maxWidth: 360, padding: '9px 13px', borderRadius: 9, fontSize: 12, lineHeight: 1.4, background: st.msg.tone === 'ok' ? '#E6EFE7' : '#FBEDE8', color: st.msg.tone === 'ok' ? '#2F6B4F' : '#B4451F', border: '1px solid ' + (st.msg.tone === 'ok' ? '#9FB8A6' : '#D9482B'), boxShadow: '0 6px 20px rgba(20,40,32,.22)' }}>{st.msg.text}</div> : null}
-      {st.armed ? <div data-testid="gantt-armed" style={{ position: 'sticky', top: 50, left: v.gtTableW + 12, zIndex: 40, width: 'fit-content', margin: '4px 0 0 ' + (v.gtTableW + 12) + 'px', padding: '5px 10px', borderRadius: 7, background: '#16261F', color: '#F2EBDD', fontSize: 11.5 }}>{T(st.armed.reverse ? 'armed_to' : 'armed', { id: st.armed.from, type: st.armed.type })}</div> : null}
+      {st.armed ? <div data-testid="gantt-armed" style={{ position: 'sticky', top: 50, left: v.gtTableW + 12, zIndex: 40, width: 'fit-content', margin: '4px 0 0 ' + (v.gtTableW + 12) + 'px', padding: '5px 10px', borderRadius: 7, background: 'var(--ink)', color: 'var(--on-ink)', fontSize: 11.5 }}>{T(st.armed.reverse ? 'armed_to' : 'armed', { id: st.armed.from, type: st.armed.type })}</div> : null}
       {st.menu ? (() => {
         const m = st.menu, items = itemsFor(m), viewer = ed.role === 'viewer';
         return (
           <div ref={menuRef} className="gt-menu" role="menu" data-testid={'gt-menu-' + m.kind} style={{ left: clampX(m.x, 220), top: clampY(m.y, 40 + items.length * 30) }} onContextMenu={e => e.preventDefault()} onKeyDown={menuKey}>
             {renderItems(items, m)}
-            {viewer ? <div style={{ margin: '4px 8px 2px', padding: '6px 4px 2px', borderTop: '1px solid #E0D6C2', fontSize: 10.5, color: '#8A8264', maxWidth: 240, whiteSpace: 'normal' }} data-testid="gt-menu-viewer-note">{T('viewer_note')}</div> : null}
+            {viewer ? <div style={{ margin: '4px 8px 2px', padding: '6px 4px 2px', borderTop: '1px solid var(--line)', fontSize: 10.5, color: 'var(--muted)', maxWidth: 240, whiteSpace: 'normal' }} data-testid="gt-menu-viewer-note">{T('viewer_note')}</div> : null}
           </div>
         );
       })() : null}
       {st.cell ? (
-        <form data-testid="gantt-cell-form" style={{ position: 'fixed', left: clampX(st.cell.x, 240), top: clampY(st.cell.y, 90), zIndex: 90, padding: 10, borderRadius: 9, background: '#FBF7EE', border: '1px solid #D8CDB8', boxShadow: '0 8px 26px rgba(20,40,32,.28)', fontSize: 12 }}
+        <form data-testid="gantt-cell-form" style={{ position: 'fixed', left: clampX(st.cell.x, 240), top: clampY(st.cell.y, 90), zIndex: 90, padding: 10, borderRadius: 9, background: 'var(--panel)', border: '1px solid var(--line-2)', boxShadow: '0 8px 26px rgba(20,40,32,.28)', fontSize: 12 }}
           onSubmit={(e) => { e.preventDefault(); const r = ed.commitCell(st.cell.id, st.cell.col, e.currentTarget.elements.t.value); patch({ cell: null }); Promise.resolve(r).then(fail2); }}>
           <div style={{ marginBottom: 6, fontWeight: 600 }}>{T('cell_title', { id: st.cell.id })}</div>
-          {st.cell.text == null ? <div data-testid="gantt-cell-nope" style={{ maxWidth: 220, color: '#B4451F' }}>{T('no_cell', { why: '', id: st.cell.id })}</div> : <input name="t" data-testid="gantt-cell-input" autoFocus defaultValue={st.cell.text} style={{ font: 'inherit', padding: '4px 6px', border: '1px solid #D8CDB8', borderRadius: 5, width: 200 }} />}
+          {st.cell.text == null ? <div data-testid="gantt-cell-nope" style={{ maxWidth: 220, color: 'var(--bad-ink)' }}>{T('no_cell', { why: '', id: st.cell.id })}</div> : <input name="t" data-testid="gantt-cell-input" autoFocus defaultValue={st.cell.text} style={{ font: 'inherit', padding: '4px 6px', border: '1px solid var(--line-2)', borderRadius: 5, width: 200 }} />}
           <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>{st.cell.text == null ? null : <button type="submit" className="btn ink" data-testid="gantt-cell-ok" style={{ padding: '4px 10px' }}>{T('net_set')}</button>}<button type="button" className="btn" style={{ padding: '4px 10px' }} onClick={() => patch({ cell: null })}>{T('cancel')}</button></div>
         </form>
       ) : null}
       {st.net ? (
-        <form data-testid="gantt-net-form" style={{ position: 'fixed', left: clampX(st.net.x, 240), top: clampY(st.net.y, 90), zIndex: 90, padding: 10, borderRadius: 9, background: '#FBF7EE', border: '1px solid #D8CDB8', boxShadow: '0 8px 26px rgba(20,40,32,.28)', fontSize: 12 }}
+        <form data-testid="gantt-net-form" style={{ position: 'fixed', left: clampX(st.net.x, 240), top: clampY(st.net.y, 90), zIndex: 90, padding: 10, borderRadius: 9, background: 'var(--panel)', border: '1px solid var(--line-2)', boxShadow: '0 8px 26px rgba(20,40,32,.28)', fontSize: 12 }}
           onSubmit={(e) => { e.preventDefault(); const f = e.currentTarget.elements.d.value; if (f) { const r = ed.commitNet(st.net.id, ed.dayOfIso(f)); patch({ net: null }); if (!r.ok) say(r.text); } }}>
           <div style={{ marginBottom: 6, fontWeight: 600 }}>{T('net_title', { id: st.net.id })}</div>
-          <input name="d" type="date" data-testid="gantt-net-date" autoFocus defaultValue={ed.isoOfDay(ed.startOfDay(st.net.id))} style={{ font: 'inherit', padding: '4px 6px', border: '1px solid #D8CDB8', borderRadius: 5 }} />
+          <input name="d" type="date" data-testid="gantt-net-date" autoFocus defaultValue={ed.isoOfDay(ed.startOfDay(st.net.id))} style={{ font: 'inherit', padding: '4px 6px', border: '1px solid var(--line-2)', borderRadius: 5 }} />
           <div style={{ display: 'flex', gap: 6, marginTop: 8 }}><button type="submit" className="btn ink" data-testid="gantt-net-ok" style={{ padding: '4px 10px' }}>{T('net_set')}</button><button type="button" className="btn" style={{ padding: '4px 10px' }} onClick={() => patch({ net: null })}>{T('cancel')}</button></div>
         </form>
       ) : null}

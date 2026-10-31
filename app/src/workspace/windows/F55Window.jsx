@@ -171,12 +171,12 @@ export default function F55Window({ api, props }) {
           {entries.map((d, i) => (d.sep ? <div key={'s' + i} style={{ borderTop: '1px solid ' + C.line2, margin: '6px 8px' }} /> : (
             <button key={d.id} type="button" data-testid={'f55-d-' + d.id} data-built={d.built ? '1' : '0'} data-active={active(d) ? '1' : '0'} disabled={!d.built} onClick={() => open(d)}
               title={d.built ? '' : t('ws.f55.gated_' + d.gated, { story: d.story })}
-              style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 8, textAlign: 'left', padding: '6px 8px', border: 'none', borderRadius: 6, cursor: d.built ? 'pointer' : 'default', background: active(d) ? '#E3D9C3' : 'transparent', color: d.built ? C.text : C.dim, font: 'inherit', fontSize: 12.5 }}>
+              style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 8, textAlign: 'left', padding: '6px 8px', border: 'none', borderRadius: 6, cursor: d.built ? 'pointer' : 'default', background: active(d) ? 'var(--track)' : 'transparent', color: d.built ? C.text : C.dim, font: 'inherit', fontSize: 12.5 }}>
               <span style={{ flex: 1 }}>{t('ws.f55.d_' + d.id)}</span>
               <span style={{ fontFamily: mono, fontSize: 9, color: d.built ? C.green : C.dim }}>{d.built ? (d.opens && d.opens.startsWith('F55:') ? t('ws.f55.here') : t('ws.f55.opens')) : t('ws.f55.gated')}</span>
             </button>)))}
           <div style={{ fontSize: 11, color: C.muted, padding: '10px 8px 0', lineHeight: 1.4 }}>{t('ws.f55.list_note')}</div>
-          <div data-testid="f55-selection" style={{ margin: '12px 8px 0', padding: '8px 10px', background: '#FFFDF7', border: '1px solid ' + C.line2, borderRadius: 6, fontSize: 11.5 }}>
+          <div data-testid="f55-selection" style={{ margin: '12px 8px 0', padding: '8px 10px', background: 'var(--surface)', border: '1px solid ' + C.line2, borderRadius: 6, fontSize: 11.5 }}>
             <div style={{ fontFamily: mono, fontSize: 9.5, letterSpacing: '.1em', color: C.muted }}>{t('ws.f55.selection')}</div>
             {sel ? <div><b style={{ fontFamily: mono }}>{sel}</b> {((project && project.activities.find(a => a.id === sel)) || {}).name}</div> : <div style={{ color: C.muted }}>{t('ws.f55.no_selection')}</div>}
             <div style={{ color: C.muted, marginTop: 3 }}>{t('ws.f55.selection_note')}</div>
@@ -233,17 +233,17 @@ export default function F55Window({ api, props }) {
             </div>
           ) : null}
           {snap ? (
-            <div data-testid="f55-stale" role="status" style={{ padding: '6px 14px', background: '#FBF1DF', color: '#7A5314', borderBottom: '1px solid ' + C.line2, fontSize: 12, display: 'flex', gap: 10, alignItems: 'center' }}>
+            <div data-testid="f55-stale" role="status" style={{ padding: '6px 14px', background: 'var(--warn-soft)', color: 'var(--warn-ink)', borderBottom: '1px solid ' + C.line2, fontSize: 12, display: 'flex', gap: 10, alignItems: 'center' }}>
               <span>{t('ws.f55.stale')}</span>
               <button type="button" className="btn" data-testid="f55-recalc" onClick={() => import('./F10Window.jsx').then(m => m.calcCommand(api, 'cpm'))}>{t('ws.f55.recalc')}</button>
             </div>
           ) : null}
-          <div ref={scRef} data-testid="f55-canvas" style={{ flex: 1, minHeight: 0, overflow: 'auto', background: '#FBF7EE', padding: 4 }}>
+          <div ref={scRef} data-testid="f55-canvas" style={{ flex: 1, minHeight: 0, overflow: 'auto', background: 'var(--panel)', padding: 4 }}>
             {sc && sc.boxes.length ? <SceneSvg scene={sc} scale={scale} prefix="dg" onClick={onBox} onDouble={onDouble} onFold={onFold} onDragLink={view === 'network' && !aoa ? onDragLink : null} onContext={view === 'neighbours' || view === 'network' ? onContext : view === 'obs' && obsNodes && !viewer ? onObsContext : null} canDrag={!viewer} title={null} grid={grid} /> : !cpm && project ? <NotCalculated api={api} /> : <div style={{ padding: 20, color: C.muted }} data-testid="f55-empty">{t('ws.f55.empty')}</div>}
           </div>
 
           {proposal ? (
-            <div data-testid="f55-proposal" style={{ borderTop: '1px solid ' + C.line2, background: '#FFFDF7', padding: '10px 14px' }}>
+            <div data-testid="f55-proposal" style={{ borderTop: '1px solid ' + C.line2, background: 'var(--surface)', padding: '10px 14px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                 <b>{t('ws.f55.proposal')}</b>
                 <span data-testid="f55-proposal-text" style={{ fontFamily: mono, fontSize: 12 }}>{t(proposal.changed ? 'ws.f55.change_link' : 'ws.f55.add_link', { from: proposal.from, to: proposal.to, type: proposal.type })}</span>
@@ -263,14 +263,14 @@ export default function F55Window({ api, props }) {
             </div>
           ) : null}
           {refusal ? (
-            <div data-testid="f55-refusal" role="alert" style={{ borderTop: '1px solid ' + C.line2, background: '#FBEDE8', color: '#B4451F', padding: '8px 14px', fontSize: 12 }}>
+            <div data-testid="f55-refusal" role="alert" style={{ borderTop: '1px solid ' + C.line2, background: 'var(--bad-soft)', color: 'var(--bad-ink)', padding: '8px 14px', fontSize: 12 }}>
               {refusal.reason === 'loop' ? t('ws.f55.r_loop', { path: refusal.path.join(' → ') }) : t('ws.f55.r_' + refusal.reason, { from: refusal.from, to: refusal.to, error: refusal.error || '' })}
               <button type="button" className="btn ghost sm" style={{ marginLeft: 10 }} onClick={() => setRefusal(null)}>×</button>
             </div>
           ) : null}
 
           <div style={{ borderTop: '1px solid ' + C.line, padding: '6px 14px', fontSize: 11.5, color: C.soft, display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center', background: C.card }} data-testid="f55-status">
-            {aoa && model ? <><span data-testid="f55-aoa-note">{t('ws.f55.aoa_note', { events: model.events.length, arrows: model.arrows.length - model.dummies, dummies: model.dummies })}</span><span style={{ color: '#B4451F' }}>■ {t('ws.f55.legend_crit')}</span><span>- - {t('ws.f55.legend_dummy')}</span></> : null}
+            {aoa && model ? <><span data-testid="f55-aoa-note">{t('ws.f55.aoa_note', { events: model.events.length, arrows: model.arrows.length - model.dummies, dummies: model.dummies })}</span><span style={{ color: 'var(--bad-ink)' }}>■ {t('ws.f55.legend_crit')}</span><span>- - {t('ws.f55.legend_dummy')}</span></> : null}
             {view === 'network' && !aoa && model ? <><span data-testid="f55-shown">{t('ws.f55.shown', { n: model.shown, total: model.total })}</span><span>{t('ws.f55.rank_note')}</span><span style={{ color: '#B4451F' }}>■ {t('ws.f55.legend_crit')}</span><span>■ {t('ws.f55.legend_normal')}</span><span>- - {t('ws.f55.legend_ss')}</span><span>{t('ws.f55.drag_hint')}</span></> : null}
             {view === 'neighbours' && model ? <span data-testid="f55-notes">{model.notes.join(' · ')}</span> : null}
             {view === 'wbs' && model ? <span data-testid="f55-wbs-note">{t('ws.f55.wbs_note', { n: model.phases, cost: String(Math.round(model.root.roll.cost)) })}</span> : null}
@@ -278,14 +278,14 @@ export default function F55Window({ api, props }) {
           </div>
 
           {(view === 'wbs' || view === 'obs') && focus && focus.ids ? (
-            <div data-testid="f55-focus" style={{ borderTop: '1px solid ' + C.line, padding: '6px 14px', background: '#FFFDF7', fontSize: 12 }}>
+            <div data-testid="f55-focus" style={{ borderTop: '1px solid ' + C.line, padding: '6px 14px', background: 'var(--surface)', fontSize: 12 }}>
               <b>{focus.name}</b> · {focus.ids.length} {t('ws.f55.activities')}:{' '}
               {focus.ids.slice(0, 40).map(id => <button key={id} type="button" className="btn ghost sm" data-testid={'f55-chip-' + id} style={{ fontFamily: mono, padding: '0 5px', marginRight: 2 }} onClick={() => api.select([id])}>{id}</button>)}
             </div>
           ) : null}
 
           {view === 'obs' && editObs && obsNodes ? (
-            <div data-testid="f55-obs-editor" style={{ borderTop: '1px solid ' + C.line2, background: '#FFFDF7', padding: '8px 14px', maxHeight: 230, overflow: 'auto' }}>
+            <div data-testid="f55-obs-editor" style={{ borderTop: '1px solid ' + C.line2, background: 'var(--surface)', padding: '8px 14px', maxHeight: 230, overflow: 'auto' }}>
               <Section title={t('ws.f55.obs_structure')} hint={t('ws.f55.obs_hint')} right={<><button type="button" className="btn" data-testid="f55-obs-add" disabled={viewer} onClick={() => addNode()}>+ {t('ws.f55.obs_add')}</button> <button type="button" className="btn ghost" data-testid="f55-obs-reset" disabled={viewer} onClick={resetObs}>{t('ws.f55.obs_reset')}</button></>}>
                 <table style={{ borderCollapse: 'collapse', width: '100%' }}>
                   <thead><tr><th style={th}>{t('ws.f55.obs_name')}</th><th style={th}>{t('ws.f55.obs_person')}</th><th style={th}>{t('ws.f55.obs_parent')}</th><th style={th}>{t('ws.f55.obs_resources')}</th><th style={th} /></tr></thead>

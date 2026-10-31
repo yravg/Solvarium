@@ -49,34 +49,34 @@ export default function PortfolioDash({ rows, shown, real, busy, onRefresh, onFu
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 360px', gap: 10, alignItems: 'start' }}>
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-          <div className="ph"><span className="lbl">{tr('projects.portfolio')}</span><span style={{ fontSize: 11.5, color: '#8A8264' }}>{tr('projects.pd_caption')}</span></div>
-          <div style={{ display: 'grid', gridTemplateColumns: COLS, gap: 10, alignItems: 'center', height: 28, padding: '0 14px', background: '#F3ECDD' }}>
-            {['project', 'pd_latest_version', 'pd_health', 'pd_slip', 'pd_next_milestone', 'pd_p80', 'pd_exposure'].map(k => <span key={k} className="mono" style={{ fontSize: 9.5, letterSpacing: '.1em', textTransform: 'uppercase', color: '#8A8264' }}>{tr('projects.' + k)}</span>)}
+          <div className="ph"><span className="lbl">{tr('projects.portfolio')}</span><span style={{ fontSize: 11.5, color: 'var(--muted)' }}>{tr('projects.pd_caption')}</span></div>
+          <div style={{ display: 'grid', gridTemplateColumns: COLS, gap: 10, alignItems: 'center', height: 28, padding: '0 14px', background: 'var(--card)' }}>
+            {['project', 'pd_latest_version', 'pd_health', 'pd_slip', 'pd_next_milestone', 'pd_p80', 'pd_exposure'].map(k => <span key={k} className="mono" style={{ fontSize: 9.5, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--muted)' }}>{tr('projects.' + k)}</span>)}
           </div>
           {shown.map((r, i) => r.error ? (
-            <div key={r.key} data-testid="portfolio-row-failed" style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, padding: '0 14px', background: '#FBEDE8', borderTop: '1px solid #F0E8D8' }}>
+            <div key={r.key} data-testid="portfolio-row-failed" style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, padding: '0 14px', background: 'var(--bad-soft)', borderTop: '1px solid var(--line)' }}>
               <div style={{ width: 210 }}><div style={{ fontSize: 12.5, fontWeight: 700 }}>{r.name}</div><div className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{r.sub}</div></div>
-              <span className="tag" style={{ background: '#FBE3DA', borderColor: '#D9482B', color: '#B63A20' }}><span className="dot" style={{ background: '#D9482B' }} />{tr('projects.could_not_read_project')}</span>
+              <span className="tag" style={{ background: '#FBE3DA', borderColor: 'var(--bad)', color: 'var(--bad-ink)' }}><span className="dot" style={{ background: 'var(--bad)' }} />{tr('projects.could_not_read_project')}</span>
               <span style={{ fontSize: 11, color: 'var(--muted)', flexGrow: 1, minWidth: 0 }}>{r.error}</span>
               {r.onRetry ? <button className="btn sm" type="button" onClick={r.onRetry}>{tr('projects.retry')}</button> : null}
             </div>
           ) : (() => {
             const [arr, col] = trendArrow(r.trend), [bg, fg] = CHIP[r.rag] || CHIP.green;
             return (
-              <div key={r.key} data-testid="portfolio-row" onClick={r.onOpen} style={{ display: 'grid', gridTemplateColumns: COLS, gap: 10, alignItems: 'center', minHeight: 44, padding: '0 14px', borderTop: '1px solid #F0E8D8', cursor: 'pointer' }}>
+              <div key={r.key} data-testid="portfolio-row" onClick={r.onOpen} style={{ display: 'grid', gridTemplateColumns: COLS, gap: 10, alignItems: 'center', minHeight: 44, padding: '0 14px', borderTop: '1px solid var(--line)', cursor: 'pointer' }}>
                 <div style={{ minWidth: 0 }}><div style={{ fontSize: 12.5, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</div><div className="mono" style={{ fontSize: 9.5, color: 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.sub}</div></div>
                 <span className="mono" style={{ fontSize: 11.5 }}>{r.rev} · {String(r.at || '').split(' ')[0]}</span>
                 <span><b className="mono" style={{ fontSize: 14 }}>{r.score}</b> <span style={{ color: col, fontSize: 12 }} title={tr('projects.tip_score', { score: r.score ?? '—', trend: (r.trend || []).filter(x => x != null).join(' → ') })}>{arr}</span></span>
                 <span><span className="mono" style={{ display: 'inline-block', background: bg, color: fg, borderRadius: 5, padding: '2px 8px', fontSize: 11, fontWeight: 700 }}>{r.slip}</span></span>
                 <span style={{ fontSize: 11.5, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={r.ms + ' · ' + r.msSub}>{r.ms}{r.msSub ? ' · ' + String(r.msSub).split(' · ')[0] : ''}</span>
-                {r.p80 ? <span className="mono" style={{ fontSize: 11.5 }}>{r.p80}</span> : <span style={{ fontSize: 11, color: 'var(--muted)' }}>{tr('projects.no_simulation')} · <button type="button" data-testid="run-simulation" onClick={e => { e.stopPropagation(); r.onRun && r.onRun(); }} style={{ padding: 0, border: 0, background: 'none', color: '#2F6B4F', fontWeight: 700, textDecoration: 'underline', cursor: 'pointer', fontSize: 11 }}>{tr('projects.pd_run_simulation')}</button></span>}
+                {r.p80 ? <span className="mono" style={{ fontSize: 11.5 }}>{r.p80}</span> : <span style={{ fontSize: 11, color: 'var(--muted)' }}>{tr('projects.no_simulation')} · <button type="button" data-testid="run-simulation" onClick={e => { e.stopPropagation(); r.onRun && r.onRun(); }} style={{ padding: 0, border: 0, background: 'none', color: 'var(--ok-ink)', fontWeight: 700, textDecoration: 'underline', cursor: 'pointer', fontSize: 11 }}>{tr('projects.pd_run_simulation')}</button></span>}
                 <span className="mono" style={{ fontSize: 11.5 }}>{r.p80 && r.exp && r.exp.props ? r.exp.props.wd : ''}</span>
               </div>);
           })())}
         </div>
         <div className="panel" style={{ display: 'flex', flexDirection: 'column' }}>
           <div className="ph"><span className="lbl">{tr('projects.pd_reading_the_row')}</span></div>
-          <div style={{ padding: '9px 14px 12px', fontSize: 11.5, lineHeight: 1.45, color: '#3E4B41', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ padding: '9px 14px 12px', fontSize: 11.5, lineHeight: 1.45, color: 'var(--text-2)', display: 'flex', flexDirection: 'column', gap: 10 }}>
             <span>{tr('projects.pd_reading_text')}</span>
             <button type="button" className="btn ghost sm" style={{ alignSelf: 'flex-start', paddingLeft: 0, textDecoration: 'underline' }} onClick={onFull} data-testid="pd-open-gate">{tr('projects.pd_open_gate')}</button>
           </div>

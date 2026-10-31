@@ -53,7 +53,7 @@ export default function F150Window({ api, props }) {
         ) : (
           <div data-testid="f150-deps" style={{ display: 'grid', gap: 4 }}>
             {deps.length ? deps.map(d => (
-              <div key={d.ref} data-testid="f150-dep" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', borderBottom: '1px solid #EFE8D6', padding: '2px 0' }}>
+              <div key={d.ref} data-testid="f150-dep" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', borderBottom: '1px solid var(--line)', padding: '2px 0' }}>
                 <Btn onClick={() => { setCell(cur.sheet + '!' + d.ref); }} data-testid={'f150-dep-' + d.ref}>{cur.sheet}!{d.ref}</Btn>
                 <span className="c4-mono">={d.f}</span><b>{val(d.value, kindOf(d.ref))}</b>
                 <span className="c4-muted">{d.how === 'via' ? t('ws.xlgbook.dep_via', { ref: d.through }) : d.through ? t('ws.xlgbook.dep_name', { name: d.through }) : t('ws.xlgbook.dep_direct')}</span>

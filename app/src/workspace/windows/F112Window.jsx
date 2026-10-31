@@ -55,7 +55,7 @@ export default function F112Window({ api }) {
             </div>
             {top.length ? <Sec title={t('ws.fx2.ab_chart')} testid="f112-chart">
               {top.map(r => <div key={r.id} className="c4-row" style={{ gap: 8 }}><span className="c4-mono" style={{ width: 90 }}>{r.id}</span>
-                <span style={{ flex: 1 }}><i style={{ display: 'block', height: 10, background: '#B4532A', width: Math.max(2, 100 * r.finishVar / max) + '%' }} /></span><span className="c4-mono">{signed(r.finishVar)}</span></div>)}
+                <span style={{ flex: 1 }}><i style={{ display: 'block', height: 10, background: 'var(--bad)', width: Math.max(2, 100 * r.finishVar / max) + '%' }} /></span><span className="c4-mono">{signed(r.finishVar)}</span></div>)}
             </Sec> : null}
             <Check checked={only} onChange={setOnly} label={t('ws.fx2.ab_only_slipped')} testid="f112-only" />
             <table className="c4-tbl" data-testid="f112-rows">

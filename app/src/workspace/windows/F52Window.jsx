@@ -44,7 +44,7 @@ export default function F52Window({ api, props }) {
   const newSignal = () => {
     let n = 1; while (sigs['SIG_' + String(n).padStart(2, '0')]) n++;
     const code = 'SIG_' + String(n).padStart(2, '0');
-    setSel(code); setDraft({ code, name: '', field: 'tf', intervals: [{ from: null, to: 5, code: 'R', color: '#D9482B', icon: 'streetlight' }, { from: 5, to: null, code: 'G', color: '#2F6B4F', icon: 'streetlight' }] });
+    setSel(code); setDraft({ code, name: '', field: 'tf', intervals: [{ from: null, to: 5, code: 'R', color: 'var(--bad-ink)', icon: 'streetlight' }, { from: 5, to: null, code: 'G', color: 'var(--ok-ink)', icon: 'streetlight' }] });
   };
   const convertRule = () => {
     const rule = ruleFor(gs) && ruleFor(gs).kind === 'range' ? ruleFor(gs) : presetRule('criticality');
@@ -144,7 +144,7 @@ export default function F52Window({ api, props }) {
                 {mine(sel) && !draft && isDefault(sel) ? <button type="button" className="btn" data-testid="f52-reset" onClick={resetSignal}>{t('ws.f52.reset_default')}</button> : null}
                 {draft ? <button type="button" className="btn ghost" data-testid="f52-discard" onClick={() => setDraft(null)}>{t('ws.f52.discard')}</button> : null}
               </div>
-              {errors.length ? <ul data-testid="f52-errors" style={{ margin: '8px 0 0', paddingLeft: 18, color: '#B4451F', fontSize: 11.5 }}>{errors.map((e, i) => <li key={i}>{e}</li>)}</ul> : <div style={{ marginTop: 8, fontSize: 11.5, color: C.muted }} data-testid="f52-describe">{describeSignal(cur)}</div>}
+              {errors.length ? <ul data-testid="f52-errors" style={{ margin: '8px 0 0', paddingLeft: 18, color: 'var(--bad-ink)', fontSize: 11.5 }}>{errors.map((e, i) => <li key={i}>{e}</li>)}</ul> : <div style={{ marginTop: 8, fontSize: 11.5, color: C.muted }} data-testid="f52-describe">{describeSignal(cur)}</div>}
             </Section>
             <Section title={t('ws.f52.use')} hint={t('ws.f52.use_hint')}>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -169,7 +169,7 @@ export default function F52Window({ api, props }) {
                   <td style={{ ...td, fontFamily: mono, fontWeight: 600 }}>{r.id}</td><td style={td}>{r.name}</td>
                   <td style={{ ...td, textAlign: 'right', fontFamily: mono }}>{r.tf}</td>
                   <td style={td} data-testid={'f52-mkcell-' + r.id}>{r.m ? <span style={{ background: r.m.color + '22', color: r.m.color, borderRadius: 4, padding: '1px 7px', fontWeight: 600 }}>{r.m.glyph} {r.m.code}</span> : '—'}</td>
-                  <td style={td}><span style={{ display: 'inline-block', position: 'relative', width: 90, height: 12, background: r.m ? r.m.color : C.dim, borderRadius: 2 }}>{r.m ? <span style={{ position: 'absolute', left: 3, top: -1, fontSize: 12, lineHeight: '12px', color: '#FBF7EE', textShadow: '0 0 2px ' + r.m.color }}>{r.m.glyph}</span> : null}</span></td>
+                  <td style={td}><span style={{ display: 'inline-block', position: 'relative', width: 90, height: 12, background: r.m ? r.m.color : C.dim, borderRadius: 2 }}>{r.m ? <span style={{ position: 'absolute', left: 3, top: -1, fontSize: 12, lineHeight: '12px', color: 'var(--on-ink)', textShadow: '0 0 2px ' + r.m.color }}>{r.m.glyph}</span> : null}</span></td>
                 </tr>))}</tbody>
             </table>
             <div style={{ marginTop: 10, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -220,7 +220,7 @@ export default function F52Window({ api, props }) {
       {tab === 'other' ? (
         <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: '12px 14px' }} data-testid="f52-other">
           <Section title={t('ws.f52.other_title')} hint={t('ws.f52.other_hint')}>
-            <div style={{ maxWidth: 460, border: '1px solid ' + C.line2, borderRadius: 8, background: '#FFFDF7', padding: '6px 0' }}>
+            <div style={{ maxWidth: 460, border: '1px solid ' + C.line2, borderRadius: 8, background: 'var(--surface)', padding: '6px 0' }}>
               {VIEW_OTHER.map(e => (
                 <button key={e.id} type="button" data-testid={'f52-other-' + e.id} data-built={e.built ? '1' : '0'} disabled={!e.built} onClick={() => openOther(e)} title={e.built ? '' : t('ws.f52.not_built', { story: e.story })}
                   style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 10, padding: '7px 14px', border: 'none', background: 'transparent', cursor: e.built ? 'pointer' : 'default', color: e.built ? C.text : C.dim, font: 'inherit', textAlign: 'left' }}>

@@ -166,7 +166,7 @@ function Axis({ span, ppd, day0, strip, onStrip, t }) {
       <text x={2} y={40} fontSize={9} fill="var(--muted)" fontFamily={mono}>{t('ws.f14.strip')}</text>
       <rect x={0} y={25} width={w} height={14} fill="var(--card-2)" opacity={0.6} />
       {strip.map(([a, b], i) => (
-        <rect key={i} x={a * ppd} y={25} width={Math.max(3, (b - a + 1) * ppd)} height={14} fill="#D9482B" rx={2} style={{ cursor: 'pointer' }} data-testid={'f14-strip-' + i} data-from={a} data-to={b} {...pressable(() => onStrip([a, b]), null, 'button')}><title>{t('ws.f14.strip_tip')}</title></rect>
+        <rect key={i} x={a * ppd} y={25} width={Math.max(3, (b - a + 1) * ppd)} height={14} fill="var(--bad)" rx={2} style={{ cursor: 'pointer' }} data-testid={'f14-strip-' + i} data-from={a} data-to={b} {...pressable(() => onStrip([a, b]), null, 'button')}><title>{t('ws.f14.strip_tip')}</title></rect>
       ))}
     </svg>
   );
@@ -180,10 +180,10 @@ function HistSvg({ series, avail, bucket, mode, hpd, day0, h = 44, ppd, vmaxIn, 
   bk.forEach((b, i) => {
     const x = b.t0 * ppd, bw = Math.max(1, (b.t1 - b.t0) * ppd - 0.5), base = Math.min(b.v, b.avail), ov = b.v - base;
     if (b.v > 0) bars.push(<rect key={'b' + i} x={x} y={h - base * sc} width={bw} height={Math.max(0, base * sc)} fill={color} opacity={0.62} />);
-    if (ov > 1e-9) bars.push(<rect key={'o' + i} x={x} y={h - b.v * sc} width={bw} height={ov * sc} fill="#D9482B" />);
+    if (ov > 1e-9) bars.push(<rect key={'o' + i} x={x} y={h - b.v * sc} width={bw} height={ov * sc} fill="var(--bad)" />);
     av.push((i ? 'L' : 'M') + x.toFixed(1) + ',' + (h - b.avail * sc).toFixed(1) + ' L' + (b.t1 * ppd).toFixed(1) + ',' + (h - b.avail * sc).toFixed(1));
   });
-  return <svg width={w} height={h} style={{ display: 'block' }}>{bars}<path d={av.join(' ')} fill="none" stroke="#16261F" strokeWidth={1.2} strokeDasharray="3 2" /></svg>;
+  return <svg width={w} height={h} style={{ display: 'block' }}>{bars}<path d={av.join(' ')} fill="none" stroke="var(--ink)" strokeWidth={1.2} strokeDasharray="3 2" /></svg>;
 }
 
 function GanttTab({ sel, setSel, onRowMenu, t, p, cur, rows, strip, bucket, mode, hpd, day0, df, open, setOpen, onStrip, curU, A, onSelect }) {
@@ -329,7 +329,7 @@ function HistTab({ t, p, cur, curU, htype, setHtype, hsel, setHsel, bucket, mode
     body = (<div>
       <svg width={cs.length * ppd} height={h} style={{ display: 'block' }} data-testid="f14-cost-svg">
         {bk.map((b, i) => <rect key={i} x={b.t0 * ppd} y={h - b.v * sc} width={Math.max(1, (b.t1 - b.t0) * ppd - 0.5)} height={b.v * sc} fill="#3E7CB1" opacity={0.7} />)}
-        <path d={cum.map((c, i) => (i ? 'L' : 'M') + (bk[i].t1 * ppd).toFixed(1) + ',' + (h - 3 - (c / Math.max(1, total)) * (h - 8)).toFixed(1)).join(' ')} fill="none" stroke="#B4451F" strokeWidth={1.6} />
+        <path d={cum.map((c, i) => (i ? 'L' : 'M') + (bk[i].t1 * ppd).toFixed(1) + ',' + (h - 3 - (c / Math.max(1, total)) * (h - 8)).toFixed(1)).join(' ')} fill="none" stroke="var(--bad)" strokeWidth={1.6} />
       </svg>
       <div style={{ ...S.sub, marginTop: 6 }} data-testid="f14-cost-caption">{t('ws.f14.cost_caption', { total: n0(total), cur: p.currency || '', peak: n0(pk.v) })}</div>
     </div>);
@@ -345,9 +345,9 @@ function HistTab({ t, p, cur, curU, htype, setHtype, hsel, setHsel, bucket, mode
     body = (<div>
       <svg width={n * ppd} height={h} style={{ display: 'block' }} data-testid="f14-mat-svg">
         {bk.map((b, i) => <rect key={'c' + i} x={b.t0 * ppd} y={h - b.v * sc} width={Math.max(1, (b.t1 - b.t0) * ppd - 0.5)} height={b.v * sc} fill="#B4793A" opacity={0.7} />)}
-        {sk.map((b, i) => (b.v > 0 ? <rect key={'s' + i} x={b.t0 * ppd} y={h - b.v * sc} width={Math.max(2, (b.t1 - b.t0) * ppd - 0.5)} height={Math.min(3, b.v * sc)} fill="#2F6B4F" /> : null))}
-        <line x1={0} x2={n * ppd} y1={by(0)} y2={by(0)} stroke="#8A8264" strokeDasharray="2 3" strokeWidth={0.8} />
-        <path d={path} fill="none" stroke={neg ? '#D9482B' : '#16261F'} strokeWidth={1.4} />
+        {sk.map((b, i) => (b.v > 0 ? <rect key={'s' + i} x={b.t0 * ppd} y={h - b.v * sc} width={Math.max(2, (b.t1 - b.t0) * ppd - 0.5)} height={Math.min(3, b.v * sc)} fill="var(--ok)" /> : null))}
+        <line x1={0} x2={n * ppd} y1={by(0)} y2={by(0)} stroke="var(--dim)" strokeDasharray="2 3" strokeWidth={0.8} />
+        <path d={path} fill="none" stroke={neg ? 'var(--bad)' : 'var(--ink)'} strokeWidth={1.4} />
       </svg>
       <div style={{ ...S.sub, marginTop: 6 }} data-testid="f14-mat-caption">{t('ws.f14.mat_caption', { name: mat ? mat.name : t('ws.f14.mat_all'), use: n1(tot), sup: n1(sup), unit, min: n1(Math.min(...ser.bal)) })}</div>
     </div>);

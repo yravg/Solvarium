@@ -27,10 +27,10 @@ function Hist({ bins, p }) {
   const pos = (wd) => { const i = bins.findIndex(b => wd >= b.from && wd <= b.to); return 30 + (i < 0 ? 0 : i + 0.5) * bw; };
   return (
     <svg viewBox={`0 0 ${w} ${h}`} width="100%" style={{ maxWidth: w }} data-testid="f66-hist">
-      {bins.map((b, i) => <rect key={i} x={30 + i * bw + 1} y={10 + (1 - b.n / mx) * (h - 34)} width={Math.max(1, bw - 2)} height={(b.n / mx) * (h - 34)} fill="#14332C" opacity=".75"><title>{b.from}-{b.to} wd: {b.n}</title></rect>)}
-      <polyline fill="none" stroke="#D9482B" strokeWidth="2" points={bins.map((b, i) => (30 + (i + 0.5) * bw) + ',' + (10 + (1 - b.cum) * (h - 34))).join(' ')} data-testid="f66-cum" />
-      {PLEVELS.map(q => <g key={q}><line x1={pos(p[q])} x2={pos(p[q])} y1="10" y2={h - 24} stroke="#B4451F" strokeDasharray="3 3" /><text x={pos(p[q])} y={h - 12} fontSize="9" textAnchor="middle" fill="#B4451F">P{q}</text></g>)}
-      <text x="2" y="14" fontSize="9" fill="#8A8264">{bins.length ? '100%' : ''}</text>
+      {bins.map((b, i) => <rect key={i} x={30 + i * bw + 1} y={10 + (1 - b.n / mx) * (h - 34)} width={Math.max(1, bw - 2)} height={(b.n / mx) * (h - 34)} fill="var(--ink)" opacity=".75"><title>{b.from}-{b.to} wd: {b.n}</title></rect>)}
+      <polyline fill="none" stroke="var(--bad)" strokeWidth="2" points={bins.map((b, i) => (30 + (i + 0.5) * bw) + ',' + (10 + (1 - b.cum) * (h - 34))).join(' ')} data-testid="f66-cum" />
+      {PLEVELS.map(q => <g key={q}><line x1={pos(p[q])} x2={pos(p[q])} y1="10" y2={h - 24} stroke="var(--bad)" strokeDasharray="3 3" /><text x={pos(p[q])} y={h - 12} fontSize="9" textAnchor="middle" fill="var(--bad)">P{q}</text></g>)}
+      <text x="2" y="14" fontSize="9" fill="var(--dim)">{bins.length ? '100%' : ''}</text>
     </svg>
   );
 }
@@ -40,9 +40,9 @@ function Scatter({ pts }) {
   const X = (x) => 40 + (x1 === x0 ? 0.5 : (x - x0) / (x1 - x0)) * (w - 50), Y = (y) => 10 + (1 - (y1 === y0 ? 0.5 : (y - y0) / (y1 - y0))) * (h - 30);
   return (
     <svg viewBox={`0 0 ${w} ${h}`} width="100%" style={{ maxWidth: w }} data-testid="f66-scatter">
-      {pts.map((p, i) => <circle key={i} cx={X(p[0])} cy={Y(p[1])} r="2.2" fill="#14332C" opacity=".5" />)}
-      <text x="40" y={h - 4} fontSize="9" fill="#8A8264">{x0} wd</text><text x={w - 10} y={h - 4} fontSize="9" textAnchor="end" fill="#8A8264">{x1} wd</text>
-      <text x="2" y="14" fontSize="9" fill="#8A8264">{Math.round(y1)}</text><text x="2" y={h - 22} fontSize="9" fill="#8A8264">{Math.round(y0)}</text>
+      {pts.map((p, i) => <circle key={i} cx={X(p[0])} cy={Y(p[1])} r="2.2" fill="var(--ink)" opacity=".5" />)}
+      <text x="40" y={h - 4} fontSize="9" fill="var(--dim)">{x0} wd</text><text x={w - 10} y={h - 4} fontSize="9" textAnchor="end" fill="var(--dim)">{x1} wd</text>
+      <text x="2" y="14" fontSize="9" fill="var(--dim)">{Math.round(y1)}</text><text x="2" y={h - 22} fontSize="9" fill="var(--dim)">{Math.round(y0)}</text>
     </svg>
   );
 }
@@ -53,13 +53,13 @@ function RiskGantt({ rows, periods = [], onPick }) {
   return (
     <svg viewBox={`0 0 ${w} ${rows.length * rh + top + 6}`} width="100%" style={{ maxWidth: w }} data-testid="f66-rgantt">
       <defs><pattern id="f66-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#7B5CC4" strokeWidth="2" opacity=".5" /></pattern></defs>
-      {ticks.map(v => <g key={v}><line x1={X(v)} x2={X(v)} y1={top - 3} y2={rows.length * rh + top} stroke="#E4DAC6" /><text x={X(v)} y="10" fontSize="9" textAnchor="middle" fill="#8A8264">{v}</text></g>)}
+      {ticks.map(v => <g key={v}><line x1={X(v)} x2={X(v)} y1={top - 3} y2={rows.length * rh + top} stroke="var(--track)" /><text x={X(v)} y="10" fontSize="9" textAnchor="middle" fill="var(--dim)">{v}</text></g>)}
       {periods.map(p => <rect key={p.id} x={X(p.from)} y={top - 3} width={Math.max(3, X(p.to) - X(p.from))} height={rows.length * rh + 3} fill="url(#f66-hatch)" data-testid={'f66-rp-' + p.id}><title>{p.id}</title></rect>)}
       {rows.map((r, i) => (
         <g key={r.id} data-testid={'f66-rg-' + r.id} onClick={() => onPick(r.id)} style={{ cursor: 'pointer' }}>
           <text x="2" y={top + i * rh + 12} fontSize="10">{r.id} {r.name.slice(0, 14)}</text>
-          <rect x={X(r.start)} y={top + i * rh + 3} width={Math.max(2, X(r.finish) - X(r.start))} height={rh - 5} fill="#D9482B" opacity={0.12 + 0.88 * r.crit} />
-          <text x={X(r.finish) + 3} y={top + i * rh + 12} fontSize="9" fill="#8A8264">{r.crit.toFixed(2)}</text>
+          <rect x={X(r.start)} y={top + i * rh + 3} width={Math.max(2, X(r.finish) - X(r.start))} height={rh - 5} fill="var(--bad)" opacity={0.12 + 0.88 * r.crit} />
+          <text x={X(r.finish) + 3} y={top + i * rh + 12} fontSize="9" fill="var(--dim)">{r.crit.toFixed(2)}</text>
         </g>
       ))}
     </svg>

@@ -28,10 +28,10 @@ function Chart({ model, hover, setHover, pick, sel, t }) {
   if (!points || !points.length) return null;
   return (
     <svg viewBox={'0 0 ' + w + ' ' + h} width="100%" style={{ maxWidth: 520 }} role="img" aria-label={t('ws.alr.chart_title')} data-testid="f76-chart">
-      <line x1={model.margin} y1={h - model.margin} x2={w - 8} y2={h - model.margin} stroke="#8A8264" /><line x1={model.margin} y1={8} x2={model.margin} y2={h - model.margin} stroke="#8A8264" />
-      <text x={w / 2} y={h - 6} fontSize="10" textAnchor="middle" fill="#5C5640">{t('ws.alr.axis_days')}</text>
-      <text x={10} y={h / 2} fontSize="10" textAnchor="middle" fill="#5C5640" transform={'rotate(-90 10 ' + h / 2 + ')'}>{t('ws.alr.axis_cost')}</text>
-      <text x={model.margin} y={h - model.margin + 12} fontSize="9" fill="#5C5640">{Math.round(model.xs[0])}</text><text x={w - 8} y={h - model.margin + 12} fontSize="9" textAnchor="end" fill="#5C5640">{Math.round(model.xs[1])}</text>
+      <line x1={model.margin} y1={h - model.margin} x2={w - 8} y2={h - model.margin} stroke="var(--dim)" /><line x1={model.margin} y1={8} x2={model.margin} y2={h - model.margin} stroke="var(--dim)" />
+      <text x={w / 2} y={h - 6} fontSize="10" textAnchor="middle" fill="var(--dim)">{t('ws.alr.axis_days')}</text>
+      <text x={10} y={h / 2} fontSize="10" textAnchor="middle" fill="var(--dim)" transform={'rotate(-90 10 ' + h / 2 + ')'}>{t('ws.alr.axis_cost')}</text>
+      <text x={model.margin} y={h - model.margin + 12} fontSize="9" fill="var(--dim)">{Math.round(model.xs[0])}</text><text x={w - 8} y={h - model.margin + 12} fontSize="9" textAnchor="end" fill="var(--dim)">{Math.round(model.xs[1])}</text>
       {points.map(p => {
         const on = hover === p.id || sel === p.id, fill = p.kind === 'baseline' ? '#2F6B4F' : p.kind === 'alert' ? '#B4451F' : p.colour;
         return <circle key={p.id} cx={p.x} cy={p.y} r={on ? 8 : 5.5} fill={fill} stroke={on ? '#111' : '#fff'} strokeWidth="1.5" tabIndex={p.kind === 'rec' ? 0 : -1} style={{ cursor: p.kind === 'rec' ? 'pointer' : 'default' }}
@@ -275,7 +275,7 @@ export default function F76Window({ api, props }) {
                             <Btn onClick={(e) => { e.stopPropagation(); open(r); }} data-testid={'f76-open-' + r.candId} {...api.tip(t('ws.alr.open_tip'))}>{t('ws.alr.open')}</Btn>
                             <Btn onClick={(e) => { e.stopPropagation(); setMenu(menu === r.id ? null : r.id); }} aria-haspopup="menu" aria-expanded={menu === r.id} data-testid={'f76-menu-' + r.candId} aria-label={t('ws.alr.open_more')}>▾</Btn>
                             {menu === r.id ? (
-                              <div role="menu" style={{ position: 'absolute', right: 0, top: '100%', zIndex: 5, background: '#fff', border: '1px solid #D8CDB8', borderRadius: 6, padding: 4, minWidth: 190 }} data-testid={'f76-menu-list-' + r.candId}>
+                              <div role="menu" style={{ position: 'absolute', right: 0, top: '100%', zIndex: 5, background: '#fff', border: '1px solid var(--line-2)', borderRadius: 6, padding: 4, minWidth: 190 }} data-testid={'f76-menu-list-' + r.candId}>
                                 <Btn onClick={() => open(r)} role="menuitem">{t('ws.alr.open')}</Btn>
                                 <Btn onClick={() => openTab(r)} role="menuitem" data-testid={'f76-newtab-' + r.candId} {...api.tip(t('ws.alr.new_tab_tip'))}>{t('ws.alr.open_new_tab')}</Btn>
                                 <Btn onClick={() => compare(r)} role="menuitem" data-testid={'f76-compare-' + r.candId}>{t('ws.alr.compare')}</Btn>

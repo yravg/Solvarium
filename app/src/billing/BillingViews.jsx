@@ -24,7 +24,7 @@ function useSubscription(provider) {
   return [sub, () => setSub(provider.subscription())];
 }
 
-const SandboxNote = () => <div className="card" data-testid="billing-sandbox" style={{ background: '#F5E9CC', borderColor: '#E3CD98', fontSize: 11.5 }}>{tr('billing.sandbox_note')}</div>;
+const SandboxNote = () => <div className="card" data-testid="billing-sandbox" style={{ background: 'var(--card-2)', borderColor: 'var(--warn-line)', fontSize: 11.5 }}>{tr('billing.sandbox_note')}</div>;
 
 export function Pricing({ provider = billing(), onBilling, legal = [], onLegal, country: country0 }) {
   const [sub, refresh] = useSubscription(provider);

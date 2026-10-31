@@ -50,7 +50,7 @@ export default function FuseMetrics({ ctx }) {
     return { ms, ph, cells, score: ph.map((p, k) => fuseScore(ms, cells[k], phaseRows(phRibbon.rows, p))) };
   }, [phRibbon, view, data]);
 
-  if (!data || !data.rows.length) return <div className="panel" data-testid="fuse-empty"><div className="ph"><span className="lbl">{tr('ws.fuse.title')}</span></div><div style={{ padding: '10px 14px', fontSize: 12, color: '#5C6B60' }}>{tr('ws.fuse.no_xer')}</div></div>;
+  if (!data || !data.rows.length) return <div className="panel" data-testid="fuse-empty"><div className="ph"><span className="lbl">{tr('ws.fuse.title')}</span></div><div style={{ padding: '10px 14px', fontSize: 12, color: 'var(--muted)' }}>{tr('ws.fuse.no_xer')}</div></div>;
 
   const projName = (pickProj(xer.tables) || {}).proj_short_name || tr('ws.fuse.by_project'), ribbonLabel = (rb) => (field ? rb.label : projName);
   // the ribbon column is headed by the Ribbons choice, as Acumen: Project / Snapshot, else the selected field
@@ -96,12 +96,12 @@ export default function FuseMetrics({ ctx }) {
             <input type="file" accept=".afw" data-testid="fuse-workbook" onChange={onWorkbook} style={{ display: 'none' }} />
           </label>
         </div>
-        {msg ? <div role="status" data-testid="fuse-msg" style={{ padding: '4px 14px', fontSize: 11.5, color: '#5C6B60' }}>{msg}</div> : null}
+        {msg ? <div role="status" data-testid="fuse-msg" style={{ padding: '4px 14px', fontSize: 11.5, color: 'var(--muted)' }}>{msg}</div> : null}
         <div style={{ overflow: 'auto', maxHeight: 420 }}>
           <table data-testid="fuse-grid" style={{ borderCollapse: 'collapse', fontSize: 11.5, minWidth: '100%' }}>
             <thead>
               <tr>
-                <th scope="col" style={{ textAlign: 'left', padding: '4px 8px', position: 'sticky', left: 0, background: '#FBF7EE' }}>{ribbonHead}</th>
+                <th scope="col" style={{ textAlign: 'left', padding: '4px 8px', position: 'sticky', left: 0, background: 'var(--panel)' }}>{ribbonHead}</th>
                 {view.metrics.map(m => <th key={m.name} scope="col" title={m.description || undefined} style={{ padding: '4px 6px', fontWeight: 600, maxWidth: 92, verticalAlign: 'bottom', whiteSpace: 'normal' }}>{m.name}</th>)}
                 <th scope="col" title={tr('ws.fuse.score_why')} style={{ padding: '4px 6px', fontWeight: 600, verticalAlign: 'bottom' }}>{tr('ws.fuse.score')}</th>
               </tr>
@@ -109,7 +109,7 @@ export default function FuseMetrics({ ctx }) {
             <tbody>
               {ribbons.map((rb, i) => (
                 <tr key={rb.key} data-testid="fuse-ribbon">
-                  <th scope="row" style={{ textAlign: 'left', padding: '4px 8px', fontWeight: 600, position: 'sticky', left: 0, background: '#FBF7EE', whiteSpace: 'nowrap' }}>{ribbonLabel(rb)}</th>
+                  <th scope="row" style={{ textAlign: 'left', padding: '4px 8px', fontWeight: 600, position: 'sticky', left: 0, background: 'var(--panel)', whiteSpace: 'nowrap' }}>{ribbonLabel(rb)}</th>
                   {view.metrics.map((m, j) => {
                     const r = grid[i][j], na = !!r.error || r.primary == null;
                     const p = fuseFormat(m.formulaFormat, r.primary), s = m.usePercentFormula ? fuseFormat(m.percentFormulaFormat || '{0:0%}', r.secondary) : '';
@@ -120,26 +120,26 @@ export default function FuseMetrics({ ctx }) {
                         <button type="button" data-testid="fuse-cell" aria-pressed={!!on} title={na ? r.error || tr('ws.fuse.na_why') : (r.band && r.band.description) || undefined}
                           aria-label={tr('ws.fuse.cell', { metric: m.name, ribbon: ribbonLabel(rb), value, band: (r.band && r.band.name) || '—' })}
                           onClick={() => setPick(on ? null : { ribbon: i, metric: j })}
-                          style={{ width: '100%', minWidth: 64, padding: '3px 4px', border: on ? '2px solid #14332C' : '1px solid #E0D6C2', borderRadius: 3, cursor: 'pointer', font: 'inherit', lineHeight: 1.25,
-                            background: na ? '#EFEAE0' : argb(r.band && r.band.color) || '#FBF7EE', color: na ? '#8A8264' : '#111' }}>
+                          style={{ width: '100%', minWidth: 64, padding: '3px 4px', border: on ? '2px solid var(--ink)' : '1px solid #E0D6C2', borderRadius: 3, cursor: 'pointer', font: 'inherit', lineHeight: 1.25,
+                            background: na ? 'var(--card)' : argb(r.band && r.band.color) || '#FBF7EE', color: na ? 'var(--muted)' : '#111' }}>
                           {na ? value : <><b className="mono" style={{ color: 'inherit' }}>{p}</b>{s ? <><br /><span className="mono" style={{ color: 'inherit' }}>({s})</span></> : null}</>}
                         </button>
                       </td>
                     );
                   })}
                   <td style={{ padding: 2 }}><span data-testid="fuse-score" className="mono" aria-label={tr('ws.fuse.score_cell', { ribbon: ribbonLabel(rb), value: pct(scores[i]) })}
-                    style={{ display: 'block', minWidth: 52, padding: '3px 4px', border: '1px solid #E0D6C2', borderRadius: 3, textAlign: 'center', fontWeight: 700, background: scoreBg(scores[i]), color: scores[i] == null ? '#8A8264' : scores[i] < 0.5 || scores[i] > 0.75 ? '#fff' : '#111' }}>{pct(scores[i])}</span></td>
+                    style={{ display: 'block', minWidth: 52, padding: '3px 4px', border: '1px solid var(--line)', borderRadius: 3, textAlign: 'center', fontWeight: 700, background: scoreBg(scores[i]), color: scores[i] == null ? 'var(--muted)' : scores[i] < 0.5 || scores[i] > 0.75 ? '#fff' : '#111' }}>{pct(scores[i])}</span></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <div role="tablist" aria-label={tr('ws.fuse.views')} style={{ display: 'flex', flexWrap: 'wrap', gap: 4, padding: '6px 14px', borderTop: '1px solid #EAE0CC' }}>
+        <div role="tablist" aria-label={tr('ws.fuse.views')} style={{ display: 'flex', flexWrap: 'wrap', gap: 4, padding: '6px 14px', borderTop: '1px solid var(--line)' }}>
           {views.map((g, k) => (
             <button key={k} type="button" role="tab" aria-selected={g === view} data-testid="fuse-view" className={'btn sm' + (g === view ? '' : ' ghost')} onClick={() => { set({ view: k }); setPick(null); }}>{g.name}</button>
           ))}
         </div>
-        <div style={{ padding: '4px 14px 8px', fontSize: 10.5, color: '#8A8264' }}>{tr('ws.fuse.note')}{bag.baseline ? '' : ' · ' + tr('ws.fuse.baseline_none')}</div>
+        <div style={{ padding: '4px 14px 8px', fontSize: 10.5, color: 'var(--muted)' }}>{tr('ws.fuse.note')}{bag.baseline ? '' : ' · ' + tr('ws.fuse.baseline_none')}</div>
       </div>
 
       {phase && phase.ph.length ? <div className="panel" data-testid="fuse-phases" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
@@ -147,25 +147,25 @@ export default function FuseMetrics({ ctx }) {
         <div style={{ overflow: 'auto', maxHeight: 360 }}>
           <table style={{ borderCollapse: 'collapse', fontSize: 11.5, minWidth: '100%' }}>
             <thead><tr>
-              <th scope="col" style={{ textAlign: 'left', padding: '4px 8px', position: 'sticky', left: 0, background: '#FBF7EE' }}>{tr('ws.fuse.phase_metric')}</th>
+              <th scope="col" style={{ textAlign: 'left', padding: '4px 8px', position: 'sticky', left: 0, background: 'var(--panel)' }}>{tr('ws.fuse.phase_metric')}</th>
               {phase.ph.map(p => <th key={p.label} scope="col" style={{ padding: '4px 6px', fontWeight: 600 }}>{p.label}</th>)}
             </tr></thead>
             <tbody>
               {phase.ms.map((m, j) => (
                 <tr key={m.name} data-testid="fuse-phase-row">
-                  <th scope="row" title={m.description || undefined} style={{ textAlign: 'left', padding: '4px 8px', fontWeight: 600, position: 'sticky', left: 0, background: '#FBF7EE', whiteSpace: 'nowrap' }}>{m.name}</th>
+                  <th scope="row" title={m.description || undefined} style={{ textAlign: 'left', padding: '4px 8px', fontWeight: 600, position: 'sticky', left: 0, background: 'var(--panel)', whiteSpace: 'nowrap' }}>{m.name}</th>
                   {phase.cells.map((row, k) => {
                     const r = row[j], na = !!r.error || r.primary == null;
                     const s = m.usePercentFormula ? (r.secondary == null ? tr('ws.fuse.na') : fuseFormat(m.percentFormulaFormat || '{0:0%}', r.secondary)) : '';
                     const value = na ? tr('ws.fuse.na') : fuseFormat(m.formulaFormat, r.primary) + (s ? ' (' + s + ')' : '');
                     return <td key={k} data-testid="fuse-phase-cell" className="mono" title={na ? r.error || tr('ws.fuse.na_why') : (r.band && r.band.description) || undefined}
-                      style={{ padding: '3px 6px', border: '1px solid #E0D6C2', textAlign: 'center', whiteSpace: 'nowrap', background: na ? '#EFEAE0' : argb(r.band && r.band.color) || '#FBF7EE', color: na ? '#8A8264' : '#111' }}>{value}</td>;
+                      style={{ padding: '3px 6px', border: '1px solid var(--line)', textAlign: 'center', whiteSpace: 'nowrap', background: na ? 'var(--card)' : argb(r.band && r.band.color) || '#FBF7EE', color: na ? 'var(--muted)' : '#111' }}>{value}</td>;
                   })}
                 </tr>
               ))}
               <tr>
-                <th scope="row" style={{ textAlign: 'left', padding: '4px 8px', position: 'sticky', left: 0, background: '#FBF7EE' }}>{tr('ws.fuse.score')}</th>
-                {phase.score.map((v, k) => <td key={k} data-testid="fuse-phase-score" className="mono" style={{ padding: '3px 6px', border: '1px solid #E0D6C2', textAlign: 'center', fontWeight: 700, background: scoreBg(v), color: v == null ? '#8A8264' : v < 0.5 || v > 0.75 ? '#fff' : '#111' }}>{pct(v)}</td>)}
+                <th scope="row" style={{ textAlign: 'left', padding: '4px 8px', position: 'sticky', left: 0, background: 'var(--panel)' }}>{tr('ws.fuse.score')}</th>
+                {phase.score.map((v, k) => <td key={k} data-testid="fuse-phase-score" className="mono" style={{ padding: '3px 6px', border: '1px solid var(--line)', textAlign: 'center', fontWeight: 700, background: scoreBg(v), color: v == null ? 'var(--muted)' : v < 0.5 || v > 0.75 ? '#fff' : '#111' }}>{pct(v)}</td>)}
               </tr>
             </tbody>
           </table>
@@ -184,7 +184,7 @@ export default function FuseMetrics({ ctx }) {
               </div>
             ))}
           </div>
-        </> : <div style={{ padding: '10px 14px', fontSize: 11.5, color: '#5C6B60' }}>{tr('ws.fuse.browser_hint')}</div>}
+        </> : <div style={{ padding: '10px 14px', fontSize: 11.5, color: 'var(--muted)' }}>{tr('ws.fuse.browser_hint')}</div>}
       </div>
     </>
   );

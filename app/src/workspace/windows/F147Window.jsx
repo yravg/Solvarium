@@ -33,7 +33,7 @@ export default function F147Window({ api }) {
     } finally { setBusy(false); }
   };
   const row = (n, label, value, sub, id) => (
-    <div key={id} data-testid={'f147-' + id} style={{ display: 'grid', gridTemplateColumns: '22px 1fr auto', gap: 8, alignItems: 'baseline', borderBottom: '1px solid #EFE8D6', padding: '4px 0' }}>
+    <div key={id} data-testid={'f147-' + id} style={{ display: 'grid', gridTemplateColumns: '22px 1fr auto', gap: 8, alignItems: 'baseline', borderBottom: '1px solid var(--line)', padding: '4px 0' }}>
       <b className="c4-muted">{n}</b><span>{label}{sub ? <small className="c4-muted" style={{ display: 'block' }}>{sub}</small> : null}</span><b className="c4-mono">{value}</b>
     </div>
   );

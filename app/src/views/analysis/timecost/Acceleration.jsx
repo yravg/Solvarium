@@ -20,12 +20,12 @@ const tagSm = { fontSize: 9, padding: '1px 6px' };
 const G = '22px 46px minmax(0, 1fr) 62px 36px 54px 112px 76px 58px 46px 168px';
 const sgn = (v) => (v > 0 ? '+' : '') + v;
 const MEASURES = ['Add crew', 'Overtime', 'Shift work', 'Resequence', 'Other'];
-const box = (hot, bad) => ({ height: 22, boxSizing: 'border-box', padding: '0 6px', borderRadius: 6, border: '1px solid ' + (bad ? '#B3261E' : hot ? '#D9482B' : '#D8CDB8'), background: hot ? '#FFF6F1' : '#FFFDF6', color: '#16261F', font: '600 11px var(--font-mono)' });
+const box = (hot, bad) => ({ height: 22, boxSizing: 'border-box', padding: '0 6px', borderRadius: 6, border: '1px solid ' + (bad ? 'var(--bad)' : hot ? '#D9482B' : '#D8CDB8'), background: hot ? '#FFF6F1' : 'var(--surface)', color: 'var(--text)', font: '600 11px var(--font-mono)' });
 const num = (w, hot, bad) => ({ ...box(hot, bad), width: w, textAlign: 'right' });
-const sec = { display: 'flex', alignItems: 'center', gap: 10, padding: '7px 14px 4px', background: '#F6F0E2', borderBottom: '1px solid #EAE0CC' };
-const NOTE = { flexGrow: 1, padding: '6px 10px', border: '1px solid #B7CFC0', borderLeft: '3px solid #2F6B4F', borderRadius: 6, background: '#EEF4EC', fontSize: 11, lineHeight: 1.5, color: '#2F4A3E' };
-const WARN = { ...NOTE, borderColor: '#E3CD98', borderLeftColor: '#C08A1E', background: '#FBF1DC', color: '#5C4A1E' };
-const NA = { background: '#EFE6D4', color: '#5C6B60' };
+const sec = { display: 'flex', alignItems: 'center', gap: 10, padding: '7px 14px 4px', background: 'var(--card)', borderBottom: '1px solid var(--line)' };
+const NOTE = { flexGrow: 1, padding: '6px 10px', border: '1px solid var(--line-2)', borderLeft: '3px solid var(--ok)', borderRadius: 6, background: '#EEF4EC', fontSize: 11, lineHeight: 1.5, color: '#2F4A3E' };
+const WARN = { ...NOTE, borderColor: 'var(--warn-line)', borderLeftColor: 'var(--warn)', background: 'var(--warn-soft)', color: '#5C4A1E' };
+const NA = { background: 'var(--card-2)', color: 'var(--muted)' };
 const ph = (extra) => ({ display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0, ...extra });
 
 const download = (name, text) => downloadFile(name, text, 'text/plain', { stamp: false }); // util/download.js (CODE-17)
@@ -39,7 +39,7 @@ function AccelState({ s }) {
 }
 
 function Tgl({ on, onClick, label, testid }) {
-  return <button type="button" role="switch" aria-checked={on} aria-label={label} data-testid={testid} onClick={onClick} style={{ position: 'relative', flex: 'none', width: 34, height: 20, borderRadius: 99, border: 0, padding: 0, cursor: 'pointer', background: on ? '#14332C' : '#C9BDA3' }}><span style={{ position: 'absolute', top: 2, left: on ? 16 : 2, width: 16, height: 16, borderRadius: '50%', background: '#FFFDF6' }} /></button>;
+  return <button type="button" role="switch" aria-checked={on} aria-label={label} data-testid={testid} onClick={onClick} style={{ position: 'relative', flex: 'none', width: 34, height: 20, borderRadius: 99, border: 0, padding: 0, cursor: 'pointer', background: on ? 'var(--ink)' : 'var(--line-2)' }}><span style={{ position: 'absolute', top: 2, left: on ? 16 : 2, width: 16, height: 16, borderRadius: '50%', background: 'var(--surface)' }} /></button>;
 }
 
 export default function Acceleration({ ctx, C, full }) {
@@ -191,12 +191,12 @@ export default function Acceleration({ ctx, C, full }) {
         <button className="btn cream sm" type="button" style={{ height: 22 }} disabled={blocked} onClick={writeDefault} title={storedXer ? tr('timecost.write_stored_title') : tr('timecost.write_pick_title')} data-testid="tc-accel-write">{tr('timecost.accel_write')}</button></div>
   );
   const lines = <>
-    <div className="mono" data-testid="tc-accel-rows">{rows.map(r => <span key={r.id} style={{ marginRight: 10, color: r.why ? '#B23A20' : undefined }}>{r.id} −{r.take}/{r.cap} wd{r.why ? ' (' + r.why + ')' : ''}</span>)}</div>
-    <div className="mono" data-testid="tc-accel-days">{tr('timecost.saves')}{' '}<b>{s.saved} wd</b>{' '}{tr('timecost.variance_to_contract')}{' '}{s.variance == null ? <SetInSetup ctx={ctx} field="contract" label={tr('timecost.contract_date')} /> : sgn(s.variance) + ' wd'}{s.net != null && <>{' '}{tr('timecost.net')}{' '}<b style={{ color: s.net >= 0 ? '#2F6B4F' : '#B45309' }}>{sgn(s.net)} wd</b></>}{' '}<AccelState s={s} /></div>
+    <div className="mono" data-testid="tc-accel-rows">{rows.map(r => <span key={r.id} style={{ marginRight: 10, color: r.why ? 'var(--bad-ink)' : undefined }}>{r.id} −{r.take}/{r.cap} wd{r.why ? ' (' + r.why + ')' : ''}</span>)}</div>
+    <div className="mono" data-testid="tc-accel-days">{tr('timecost.saves')}{' '}<b>{s.saved} wd</b>{' '}{tr('timecost.variance_to_contract')}{' '}{s.variance == null ? <SetInSetup ctx={ctx} field="contract" label={tr('timecost.contract_date')} /> : sgn(s.variance) + ' wd'}{s.net != null && <>{' '}{tr('timecost.net')}{' '}<b style={{ color: s.net >= 0 ? 'var(--ok-ink)' : '#B45309' }}>{sgn(s.net)} wd</b></>}{' '}<AccelState s={s} /></div>
     <div className="mono" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }} data-testid="tc-accel-money">{tr('timecost.price')}{' '}<b>{k(s.price)}</b>{' '}{tr('timecost.vs_ld_avoided')}{' '}<b>{money.ldRate == null ? <SetInSetup ctx={ctx} field="ldRate" label={tr('timecost.ld_rate')} /> : k(s.ldAvoided)}</b>
-      {s.ldAvoided != null && s.price != null && <span style={{ color: s.ldAvoided >= s.price ? '#2F6B4F' : '#B23A20' }}>{s.ldAvoided >= s.price ? tr('timecost.pays_for_itself') : tr('timecost.costs_more_than_it_avoids')}</span>}{PH}
+      {s.ldAvoided != null && s.price != null && <span style={{ color: s.ldAvoided >= s.price ? 'var(--ok-ink)' : '#B23A20' }}>{s.ldAvoided >= s.price ? tr('timecost.pays_for_itself') : tr('timecost.costs_more_than_it_avoids')}</span>}{PH}
     </div>
-    {rows.some(r => r.why) && <div className="cap" style={{ color: '#B23A20' }}>{tr('timecost.capped_cuts_are_written_at_the_cap_days')}</div>}
+    {rows.some(r => r.why) && <div className="cap" style={{ color: 'var(--bad-ink)' }}>{tr('timecost.capped_cuts_are_written_at_the_cap_days')}</div>}
   </>;
   const actions = (extra) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
@@ -207,7 +207,7 @@ export default function Acceleration({ ctx, C, full }) {
     </div>);
   const tail = <>
     <input ref={file} type="file" accept=".xer" style={{ display: 'none' }} onChange={pick} />
-    {msg && <div className="mono" style={{ fontSize: 9.5, color: '#5C6B60' }}>{msg}</div>}
+    {msg && <div className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{msg}</div>}
   </>;
   const summary = (
     <>
@@ -220,7 +220,7 @@ export default function Acceleration({ ctx, C, full }) {
     </>
   );
   if (!full) return (
-    <div style={{ margin: '6px 14px 10px', padding: '6px 10px', borderRadius: 8, background: '#F3EAD8', fontSize: 10.5, lineHeight: 1.45, color: '#3E4B41' }} data-testid="tc-accel">
+    <div style={{ margin: '6px 14px 10px', padding: '6px 10px', borderRadius: 8, background: 'var(--card)', fontSize: 10.5, lineHeight: 1.45, color: 'var(--text-2)' }} data-testid="tc-accel">
       {header}
       {summary}
       <button className="btn ghost sm" type="button" onClick={() => ctx.go('timecost', 'candidates')} data-testid="tc-accel-open">{tr('timecost.accel_open_candidates')}</button>
@@ -241,25 +241,25 @@ export default function Acceleration({ ctx, C, full }) {
   const dash = <span className="n">—</span>;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '0 0 12px' }} data-testid="tc-accel">
-      <div style={{ display: 'flex', alignItems: 'center', gap: 22, margin: '10px 14px 0', padding: '8px 14px', border: '1px solid #E0D6C2', borderRadius: 10, background: '#FBF7EE', flexWrap: 'wrap' }} data-testid="tc-cut-editor">
+      <div style={{ display: 'flex', alignItems: 'center', gap: 22, margin: '10px 14px 0', padding: '8px 14px', border: '1px solid var(--line)', borderRadius: 10, background: 'var(--panel)', flexWrap: 'wrap' }} data-testid="tc-cut-editor">
         <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <Tgl on={leastOn} testid="tc-cut-least" label={tr('timecost.accel_start_least')} onClick={() => (leastOn ? resetStart() : startLeast())} />
           <span style={{ fontSize: 12, fontWeight: 600 }}>{tr('timecost.accel_start_least')}</span>
         </span>
         <span className="cap" style={{ maxWidth: 260, lineHeight: 1.35, fontSize: 10.5 }}>{tr('timecost.cand_least_cap')}</span>
-        <div style={{ width: 1, height: 26, background: '#E0D6C2' }} />
+        <div style={{ width: 1, height: 26, background: 'var(--track)' }} />
         <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="lbl">{tr('timecost.accel_flag_above')}</span>
           <input type="number" min="0" step="1" value={thr} onChange={e => setThr(e.target.value)} aria-label={tr('timecost.accel_flag_above')} data-testid="tc-cut-threshold" style={num(58, false, !thrOk)} />
           <span className="cap">{tr('timecost.cand_flag_unit')}</span></span>
-        <div style={{ width: 1, height: 26, background: '#E0D6C2' }} />
+        <div style={{ width: 1, height: 26, background: 'var(--track)' }} />
         <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="lbl">{tr('timecost.cand_step')}</span>
           <div className="seg" data-testid="tc-cut-step">{ACCEL_STEPS.map(x => <button key={x} type="button" className={'pill' + (step === x ? ' on' : '')} data-testid={'tc-step-' + x} onClick={() => pickStep(x)}>{tr('timecost.cand_step_' + x)}</button>)}</div></span>
         <button className="btn ghost sm" type="button" onClick={() => { setPicks(null); setStart({ kind: 'rule' }); }} data-testid="tc-cut-rule">{tr('timecost.accel_start_rule', { pct: ACCEL_PCT })}</button>
         {touched && <button className="btn ghost sm" type="button" onClick={resetStart} data-testid="tc-cut-reset">{tr('timecost.use_crash_cuts')}</button>}
         <div style={{ flexGrow: 1 }} />
-        <span className="tag"><span className="dot" style={{ background: '#8A8264' }} />{tr('timecost.cand_driving_only')}</span>
+        <span className="tag"><span className="dot" style={{ background: 'var(--dim)' }} />{tr('timecost.cand_driving_only')}</span>
       </div>
-      {!thrOk && <div style={{ margin: '0 14px', color: '#B3261E' }}>{tr('timecost.threshold_invalid')}</div>}
+      {!thrOk && <div style={{ margin: '0 14px', color: 'var(--bad-ink)' }}>{tr('timecost.threshold_invalid')}</div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 470px', gap: 10, padding: '0 14px', alignItems: 'start' }}>
         <div className="panel" style={ph({ overflowX: 'auto' })} data-testid="tc-cut-panel">
          <div style={{ minWidth: 800 }}>
@@ -269,7 +269,7 @@ export default function Acceleration({ ctx, C, full }) {
             <span className="tag" style={tagSm}>{tr('timecost.cand_n_nocost', { n: noCost.length })}</span>
             {placeholder && <span className="cite">{tr('timecost.demo_value')}</span>}</div>
           <div className="tr h" style={{ gridTemplateColumns: G }}><span /><span>{tr('timecost.cand_col_id')}</span><span>{tr('timecost.activity')}</span><span className="n">{tr('timecost.cand_col_onpath')}</span><span className="n">{tr('timecost.rem')}</span><span className="n">{tr('timecost.cand_col_cut')}</span><span>{tr('timecost.cand_col_measure')}</span><span className="n">{tr('timecost.cand_col_days')}</span><span className="n">{tr('timecost.cand_col_cost')}</span><span className="n">{tr('timecost.slope')}</span><span>{tr('timecost.cand_col_reason')}</span></div>
-          <div style={sec}><span className="lbl" style={{ color: '#5C6B60' }}>{tr('timecost.cand_sec_included')}</span><span className="cap" style={{ fontSize: 10.5 }}>{tr('timecost.cand_sec_included_cap')}</span></div>
+          <div style={sec}><span className="lbl" style={{ color: 'var(--muted)' }}>{tr('timecost.cand_sec_included')}</span><span className="cap" style={{ fontSize: 10.5 }}>{tr('timecost.cand_sec_included_cap')}</span></div>
           {!included.length && <div className="cap" data-testid="tc-cut-none" style={{ padding: '8px 14px' }}>{tr('timecost.accel_no_rows')}</div>}
           {included.map(c => {
             const pk = eff[c.id] || { on: false, cut: '' }, err = ed.errors[c.id], bad = rowBad(c), e = ovr[c.id] || {}, cost = Number(val(c, 'cost')), days = Number(val(c, 'days'));
@@ -288,16 +288,16 @@ export default function Acceleration({ ctx, C, full }) {
                 {reason(c)}
               </div>);
           })}
-          {locks.length > 0 && <div style={sec}><span className="lbl" style={{ color: '#5C6B60' }}>{tr('timecost.cand_sec_rule')}</span><span className="cap" style={{ fontSize: 10.5 }}>{tr('timecost.cand_sec_rule_cap')}</span></div>}
+          {locks.length > 0 && <div style={sec}><span className="lbl" style={{ color: 'var(--muted)' }}>{tr('timecost.cand_sec_rule')}</span><span className="cap" style={{ fontSize: 10.5 }}>{tr('timecost.cand_sec_rule_cap')}</span></div>}
           <div data-testid="tc-cut-excluded">
             {locks.map(x => (
-              <div key={x.id} className="tr" data-testid="tc-cut-excluded-row" style={{ gridTemplateColumns: G, height: 26, color: '#8A8264', background: '#F6F0E2' }}>
+              <div key={x.id} className="tr" data-testid="tc-cut-excluded-row" style={{ gridTemplateColumns: G, height: 26, color: 'var(--muted)', background: 'var(--card)' }}>
                 <span><input type="checkbox" disabled aria-label={x.id} /></span><span className="m">{x.id}</span><span title={x.name}>{x.name}</span>{dash}<span className="n">{x.rem}</span>{dash}<span>{tr('timecost.cand_not_costed')}</span>{dash}{dash}{dash}
                 <span><span className="res" style={NA}>{tr('timecost.accel_why_constraint')}</span></span>
               </div>))}
-            {noCost.length > 0 && <div style={sec}><span className="lbl" style={{ color: '#5C6B60' }}>{tr('timecost.cand_sec_nocost')}</span><span className="cap" style={{ fontSize: 10.5 }}>{tr('timecost.cand_sec_nocost_cap')}</span></div>}
+            {noCost.length > 0 && <div style={sec}><span className="lbl" style={{ color: 'var(--muted)' }}>{tr('timecost.cand_sec_nocost')}</span><span className="cap" style={{ fontSize: 10.5 }}>{tr('timecost.cand_sec_nocost_cap')}</span></div>}
             {noCost.map(x => (
-              <div key={x.id} className="tr" data-testid="tc-cut-excluded-row" style={{ gridTemplateColumns: G, height: 26, color: '#8A8264', background: '#F6F0E2' }}>
+              <div key={x.id} className="tr" data-testid="tc-cut-excluded-row" style={{ gridTemplateColumns: G, height: 26, color: 'var(--muted)', background: 'var(--card)' }}>
                 <span><input type="checkbox" disabled aria-label={x.id} /></span><span className="m">{x.id}</span><span title={x.name}>{x.name}</span>{dash}<span className="n">{x.rem}</span>{dash}<span>{tr('timecost.accel_why_no_cost')}</span>{dash}{dash}{dash}
                 <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span className="res" style={NA}>{tr('timecost.cand_no_cost')}</span>
                   <button className="btn sm" type="button" style={{ height: 20, padding: '0 8px', fontSize: 10.5 }} onClick={() => addBack(x.id)}>{tr('timecost.accel_add_back')}</button></span>
@@ -321,8 +321,8 @@ export default function Acceleration({ ctx, C, full }) {
               {!seq && <span className="cap" data-testid="tc-seq-empty">{tr('timecost.seq_empty')}</span>}
               {seq && seq.steps.map(x => (
                 <div key={x.n} className="card" data-testid="tc-seq-step" style={{ display: 'grid', gridTemplateColumns: '18px 52px 1fr 44px 48px', alignItems: 'center', gap: 8 }}>
-                  <span className="mono" style={{ fontSize: 10, color: '#8A8264' }}>{x.n}</span><span className="mono" style={{ fontSize: 11, fontWeight: 600 }}>{x.id}</span><span style={{ fontSize: 11 }}>−{x.cut} wd</span>
-                  <span className="mono" style={{ fontSize: 10.5, textAlign: 'right' }}>{k(x.cost)}</span><span className="mono" style={{ fontSize: 10.5, textAlign: 'right', color: '#2F6B4F' }}>{x.wd} wd</span>
+                  <span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>{x.n}</span><span className="mono" style={{ fontSize: 11, fontWeight: 600 }}>{x.id}</span><span style={{ fontSize: 11 }}>−{x.cut} wd</span>
+                  <span className="mono" style={{ fontSize: 10.5, textAlign: 'right' }}>{k(x.cost)}</span><span className="mono" style={{ fontSize: 10.5, textAlign: 'right', color: 'var(--ok-ink)' }}>{x.wd} wd</span>
                 </div>))}
               {seq && <div className="card" data-testid="tc-seq-stop" style={{ display: 'flex', alignItems: 'center', gap: 8, borderColor: seq.stop === 'target' ? '#B7CFC0' : '#E0D6C2', background: seq.stop === 'target' ? '#EEF4EC' : undefined }}>
                 <span className={'res ' + (seq.stop === 'target' ? 'pass' : 'warn')}>{tr('timecost.seq_stop')}</span>
@@ -364,17 +364,17 @@ export default function Acceleration({ ctx, C, full }) {
                 <span className="m">{r.id}</span><span className="m">{r.oldRem} wd → {r.newRem} wd</span><span title={r.measure || ''}>{r.measure || tr('timecost.accel_measure_default')}</span><span className="n">{r.cost == null ? '—' : r.cost.toFixed(1)}</span>
               </div>))}
             {locks.slice(0, 2).map(x => (
-              <div key={x.id} className="tr" style={{ gridTemplateColumns: '46px minmax(0, 1fr) 62px 52px', height: 24, color: '#8A8264', background: '#F6F0E2' }}>
+              <div key={x.id} className="tr" style={{ gridTemplateColumns: '46px minmax(0, 1fr) 62px 52px', height: 24, color: 'var(--muted)', background: 'var(--card)' }}>
                 <span className="m">{x.id}</span><span>{tr('timecost.clog_kept')}</span><span>{tr('timecost.clog_lock')}</span><span className="n">—</span>
               </div>))}
             {!clRows.length && <div className="cap" style={{ padding: '6px 14px' }}>{tr('timecost.clog_empty')}</div>}
             {clRows.length > 0 && <div style={{ padding: '7px 14px 4px', display: 'flex', flexDirection: 'column', gap: 4 }}>
               <span className="lbl">{tr('timecost.clog_note')}</span>
-              <div className="mono" data-testid="tc-clog-note" style={{ fontSize: 10, lineHeight: 1.5, padding: '6px 8px', border: '1px solid #E0D6C2', borderRadius: 6, background: '#FFFDF6', color: '#16261F' }}>{noteLine(xn.rev, clRows[0])}</div>
+              <div className="mono" data-testid="tc-clog-note" style={{ fontSize: 10, lineHeight: 1.5, padding: '6px 8px', border: '1px solid var(--line)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text)' }}>{noteLine(xn.rev, clRows[0])}</div>
             </div>}
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 14px 6px', flexWrap: 'wrap' }}>
-              <span className="mono" style={{ fontSize: 10.5, color: '#5C6B60' }}>{tr('timecost.clog_finish')}</span><b className="mono" style={{ fontSize: 11.5 }}>{fin(normal)}</b>
-              <span className="mono" style={{ color: '#8A8264' }}>{tr('timecost.clog_to')}</span><b className="mono" style={{ fontSize: 11.5, color: s.saved > 0 ? '#2F6B4F' : undefined }}>{fin(now)}</b>
+              <span className="mono" style={{ fontSize: 10.5, color: 'var(--muted)' }}>{tr('timecost.clog_finish')}</span><b className="mono" style={{ fontSize: 11.5 }}>{fin(normal)}</b>
+              <span className="mono" style={{ color: 'var(--muted)' }}>{tr('timecost.clog_to')}</span><b className="mono" style={{ fontSize: 11.5, color: s.saved > 0 ? 'var(--ok-ink)' : undefined }}>{fin(now)}</b>
               <div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 10.5 }}>{s.price == null ? '' : '+' + k(s.price) + ' · '}−{s.saved} wd</span>{placeholder && <span className="cite">{tr('timecost.demo_value')}</span>}
             </div>
             {rows.length > 0 && <div style={{ padding: '0 14px 8px', fontSize: 10.5, lineHeight: 1.45 }}>{lines}</div>}
@@ -383,7 +383,7 @@ export default function Acceleration({ ctx, C, full }) {
             <div className="ph"><span className="lbl">{tr('timecost.exp_title')}</span><span className="cap">{tr('timecost.exp_cap')}</span><div style={{ flexGrow: 1 }} /></div>
             <div style={{ padding: '10px 14px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><button className="btn primary" type="button" disabled={blocked} onClick={exportDefault} title={storedXer ? tr('timecost.write_stored_title') : undefined} data-testid="tc-accel-export" style={{ height: 34 }}>{tr('timecost.exp_btn', { name: xn.name })}</button></div>
-              <div className="mono" style={{ fontSize: 10, lineHeight: 1.55, color: '#5C6B60' }}>{tr('timecost.exp_help')}</div>
+              <div className="mono" style={{ fontSize: 10, lineHeight: 1.55, color: 'var(--muted)' }}>{tr('timecost.exp_help')}</div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }} data-testid="tc-export-chips">
                 <span className={'res ' + (chk ? (chk.ok ? 'pass' : 'fail') : '')} style={chk ? undefined : NA}>{chk ? (chk.ok ? tr('timecost.exp_passed', { n: chk.n }) : tr('timecost.exp_failed')) : tr('timecost.exp_pending')}</span>
                 <span className="res pass">{tr('timecost.exp_source')}</span>

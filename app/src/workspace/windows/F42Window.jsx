@@ -62,7 +62,7 @@ export default function F42Window({ api }) {
               {res.critical.map(a => (
                 <div key={a.id} style={{ display: 'grid', gridTemplateColumns: '44px 170px 1fr', alignItems: 'center', fontSize: 11.5 }}>
                   <span className="c4-mono">{a.id}</span><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.name}</span>
-                  <span style={{ position: 'relative', height: 8, background: '#F3ECDB', borderRadius: 3 }}><i style={{ position: 'absolute', left: (a.es / res.elapsed * 100) + '%', width: Math.max(1, (a.ef - a.es) / res.elapsed * 100) + '%', top: 0, bottom: 0, background: '#D9482B', borderRadius: 3 }} /></span>
+                  <span style={{ position: 'relative', height: 8, background: 'var(--card)', borderRadius: 3 }}><i style={{ position: 'absolute', left: (a.es / res.elapsed * 100) + '%', width: Math.max(1, (a.ef - a.es) / res.elapsed * 100) + '%', top: 0, bottom: 0, background: 'var(--bad)', borderRadius: 3 }} /></span>
                 </div>))}
             </div>
             <h5 style={{ margin: '10px 0 4px' }}>{t('ws.f42.asserted')}</h5>

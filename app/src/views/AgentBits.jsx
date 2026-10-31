@@ -8,12 +8,12 @@ import { tr } from '../i18n/index.js';
 // avatar, the progressive processing log, collapsible match rows and the
 // tiny markdown renderer (bold, lists, #pills).
 
-const mono = "'IBM Plex Mono',monospace";
-const pillStyle = { display: 'inline-block', background: '#E8E4DC', borderRadius: 4, padding: '0 5px', margin: '0 1px', fontWeight: 600 };
+const mono = "var(--font-mono)";
+const pillStyle = { display: 'inline-block', background: 'var(--card-2)', borderRadius: 4, padding: '0 5px', margin: '0 1px', fontWeight: 600 };
 
 // AGT-010: a number of a reply that agent/sources.js traced to the schedule is a link; the tooltip names the value, a click opens it.
 // nums = [{ at, len, tip, id?, to? }] with offsets into the whole reply; base = where this piece starts in it.
-const numStyle = { font: 'inherit', color: 'inherit', background: 'none', border: 0, borderBottom: '1px dotted #8A8264', padding: 0, cursor: 'pointer' };
+const numStyle = { font: 'inherit', color: 'inherit', background: 'none', border: 0, borderBottom: '1px dotted var(--line-2)', padding: 0, cursor: 'pointer' };
 function linkNums(s, from, nums, onNum) {
   const out = []; let last = 0;
   for (const n of nums) {
@@ -48,7 +48,7 @@ export function InlineHashes({ text, nums, base = 0, onNum }) {
 
 export function AgentAvatar({ size = 22 }) {
   return (
-    <span aria-hidden style={{ width: size, height: size, borderRadius: '50%', background: '#16261F', color: '#F2EBDD', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+    <span aria-hidden style={{ width: size, height: size, borderRadius: '50%', background: 'var(--ink)', color: 'var(--on-ink)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
       <svg viewBox="0 0 24 24" width={size * 0.58} height={size * 0.58}>
         <path fill="currentColor" d="M12 2.5l1.6 6.1L20 10l-6.4 1.4L12 17.5l-1.6-6.1L4 10l6.4-1.4L12 2.5zm6.5 11.2l.9 3.4 3.4.9-3.4.9-.9 3.4-.9-3.4-3.4-.9 3.4-.9.9-3.4zM5.2 15.8l.55 2.05 2.05.55-2.05.55-.55 2.05-.55-2.05-2.05-.55 2.05-.55.55-2.05z" />
       </svg>
@@ -134,18 +134,18 @@ export function ProcessingSteps({ steps, active = false, compact = false }) {
   const shown = (steps || []).slice(0, active ? Math.max(1, visible) : (steps || []).length);
   if (!shown.length) return null;
   return (
-    <div aria-live="polite" style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: compact ? 10.5 : 11, color: '#8A8264', lineHeight: 1.5, marginBottom: active ? 0 : 8 }}>
+    <div aria-live="polite" style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: compact ? 10.5 : 11, color: 'var(--muted)', lineHeight: 1.5, marginBottom: active ? 0 : 8 }}>
       {shown.map((s, i) => {
         const isLast = active && i === shown.length - 1 && visible < (steps || []).length;
         const ms = isLast ? now - start.current : s.elapsedMs;
         return (
           <div key={s.id} style={{ display: 'flex', gap: 8, alignItems: 'baseline', paddingLeft: Math.min(i, 4) * 10, opacity: isLast ? 1 : 0.8 }}>
             <span style={{ flex: 1, minWidth: 0, fontFamily: s.mono ? mono : undefined, fontSize: s.mono ? (compact ? 10 : 10.5) : undefined }}>
-              {isLast ? <span style={{ animation: 'blinkDot 1s infinite', marginRight: 4 }}>●</span> : <span style={{ color: '#B3A88C', marginRight: 4 }}>✓</span>}
+              {isLast ? <span style={{ animation: 'blinkDot 1s infinite', marginRight: 4 }}>●</span> : <span style={{ color: 'var(--dim)', marginRight: 4 }}>✓</span>}
               {s.label}
-              {s.detail ? <span style={{ color: '#B3A88C' }}> · <InlineHashes text={s.detail} /></span> : null}
+              {s.detail ? <span style={{ color: 'var(--dim)' }}> · <InlineHashes text={s.detail} /></span> : null}
             </span>
-            <span style={{ fontFamily: mono, fontSize: 9.5, color: '#B3A88C', flex: 'none' }}>{formatElapsed(ms)}</span>
+            <span style={{ fontFamily: mono, fontSize: 9.5, color: 'var(--dim)', flex: 'none' }}>{formatElapsed(ms)}</span>
           </div>
         );
       })}
@@ -163,10 +163,10 @@ export function MatchRows({ groups, onFocus }) {
         const isOpen = !!open[g.key];
         const canOpen = g.items && g.items.length > 0;
         return (
-          <div key={g.key} style={{ background: '#F0EBE0', borderRadius: 5, overflow: 'hidden' }}>
+          <div key={g.key} style={{ background: 'var(--card)', borderRadius: 5, overflow: 'hidden' }}>
             <button type="button" onClick={() => canOpen && setOpen(o => ({ ...o, [g.key]: !isOpen }))} aria-expanded={isOpen}
-              style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 6, padding: '4px 8px', border: 'none', background: 'transparent', cursor: canOpen ? 'pointer' : 'default', fontFamily: mono, fontSize: 10.5, color: '#5C6B60', textAlign: 'left' }}>
-              <span style={{ color: '#2F6B4F' }}>✓</span>
+              style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 6, padding: '4px 8px', border: 'none', background: 'transparent', cursor: canOpen ? 'pointer' : 'default', fontFamily: mono, fontSize: 10.5, color: 'var(--muted)', textAlign: 'left' }}>
+              <span style={{ color: 'var(--ok-ink)' }}>✓</span>
               <span style={{ flex: 1 }}>{tr(g.count === 1 ? 'agentbits.item_matching' : 'agentbits.items_matching', { count: g.count, label: g.label })}</span>
               {canOpen ? <span style={{ transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }}>▾</span> : null}
             </button>
@@ -174,11 +174,11 @@ export function MatchRows({ groups, onFocus }) {
               <div style={{ padding: '2px 8px 6px', display: 'flex', flexDirection: 'column', gap: 2, maxHeight: 160, overflowY: 'auto' }}>
                 {g.items.map(it => (
                   <button key={it.id} type="button" onClick={() => onFocus && onFocus(it.id)} title={tr('agentbits.show_on_gantt')}
-                    style={{ display: 'flex', gap: 8, alignItems: 'baseline', padding: '2px 4px', border: 'none', background: 'transparent', cursor: onFocus ? 'pointer' : 'default', textAlign: 'left', fontSize: 11.5, color: '#16261F', borderRadius: 4 }}
+                    style={{ display: 'flex', gap: 8, alignItems: 'baseline', padding: '2px 4px', border: 'none', background: 'transparent', cursor: onFocus ? 'pointer' : 'default', textAlign: 'left', fontSize: 11.5, color: 'var(--text)', borderRadius: 4 }}
                     className="hv-paper">
                     <span className="inline-pill" style={pillStyle}>#{it.id}</span>
                     <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.label.replace(/^\S+\s/, '')}</span>
-                    {it.detail ? <span style={{ fontFamily: mono, fontSize: 9.5, color: '#8A8264', flex: 'none' }}>{it.detail}</span> : null}
+                    {it.detail ? <span style={{ fontFamily: mono, fontSize: 9.5, color: 'var(--muted)', flex: 'none' }}>{it.detail}</span> : null}
                   </button>
                 ))}
               </div>

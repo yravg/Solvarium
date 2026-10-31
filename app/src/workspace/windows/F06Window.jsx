@@ -134,7 +134,7 @@ export default function F06Window({ api }) {
               {rows.map(r => {
                 const on = sel.includes(r.id);
                 return (
-                  <tr key={r.id} data-testid={'f06-row-' + r.id} {...pressable(() => api.select(on ? [] : [r.id]))} style={{ background: on ? '#EFE6D4' : undefined, cursor: 'pointer' }}>
+                  <tr key={r.id} data-testid={'f06-row-' + r.id} {...pressable(() => api.select(on ? [] : [r.id]))} style={{ background: on ? 'var(--card-2)' : undefined, cursor: 'pointer' }}>
                     <td style={{ ...tdStyle, textAlign: 'left', color: r.critical ? C.red : C.soft, fontWeight: 600 }}>{r.id}</td>
                     <td style={{ ...tdStyle, textAlign: 'left', fontFamily: 'inherit', fontSize: 12, maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</td>
                     {noFloats ? null : COLS.filter(c => c.k !== 'drag').map(c => {

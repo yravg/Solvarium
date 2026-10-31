@@ -66,7 +66,7 @@ function StorageDialog({ form, setForm, cur, onOk, onCancel, msg }) {
             </fieldset>
           ) : null}
         </div>
-        {msg ? <div role="alert" style={{ color: '#B3261E', fontSize: 12 }} data-testid="storage-msg">{msg}</div> : null}
+        {msg ? <div role="alert" style={{ color: 'var(--bad-ink)', fontSize: 12 }} data-testid="storage-msg">{msg}</div> : null}
         {help ? <div className="c4-muted" style={{ fontSize: 11.5 }}>{t('st_note')}</div> : null}
         <div className="actions">
           <button className="dc-btn primary" type="button" onClick={onOk} data-testid="storage-ok">{t('st_ok')}</button>
@@ -119,7 +119,7 @@ export function StorageTools({ rec, setRec, storage, setStorage, showHidden, set
       }, !cur || !cur.hidden) : null}
       <label className="c4-muted" style={{ fontSize: 12 }}><input type="checkbox" checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} data-testid="storage-show-hidden" /> {t('st_show_hidden')}</label>
       <label className="c4-muted" style={{ fontSize: 12 }}><input type="checkbox" checked={rec.closeAuto} onChange={(e) => setRec({ ...rec, closeAuto: e.target.checked })} data-testid="storage-close-auto" /> {t('st_close_auto')}</label>
-      {msg && !form ? <span role="alert" style={{ color: '#B3261E', fontSize: 12 }} data-testid="storage-msg">{msg}</span> : null}
+      {msg && !form ? <span role="alert" style={{ color: 'var(--bad-ink)', fontSize: 12 }} data-testid="storage-msg">{msg}</span> : null}
       {form ? <StorageDialog form={form} setForm={setForm} cur={cur} onOk={submit} onCancel={() => { setForm(null); setMsg(''); }} msg={msg} /> : null}
     </div>
   );

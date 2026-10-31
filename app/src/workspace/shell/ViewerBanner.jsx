@@ -23,7 +23,7 @@ export default function ViewerBanner() {
   const sess = getSession(), signed = !b.who && viewerWho(sess); // E-05: a viewer signed in at the login gate is named, with the lock
   const text = trialExpired() ? tr('trial.banner') : b.who ? tr('ws.viewer.banner', { who: b.who }) : signed ? tr('ws.login.banner', { name: signed, role: tr('ws.login.role_viewer') }) : tr('ws.viewer.banner_anon');
   return (
-    <div role="status" data-testid="viewer-banner" style={{ margin: '8px 0 0', padding: '7px 14px', borderRadius: 12, background: '#F6E7C1', color: '#3B2E0B', border: '1px solid #D9BC6E', fontSize: 12.5, display: 'flex', alignItems: 'center', gap: 10 }}>
+    <div role="status" data-testid="viewer-banner" style={{ margin: '8px 0 0', padding: '7px 14px', borderRadius: 12, background: 'var(--card-2)', color: '#3B2E0B', border: '1px solid #D9BC6E', fontSize: 12.5, display: 'flex', alignItems: 'center', gap: 10 }}>
       {signed ? <G n="lock" s={14} /> : null}
       <span style={{ flex: 1 }}>{text}</span>
       {b.who ? <button type="button" className="btn ghost" onClick={leaveViewer} data-testid="viewer-leave">{tr('ws.viewer.leave')}</button> : null}

@@ -126,7 +126,7 @@ export default function F34Window({ api, props }) {
         <span className="c4-sub" data-testid="f34-period">{fmtDate(startIso)} - {fmtDate(endIso)} · {active ? active.project.code + ' ' + active.cutoff.label : project.name}</span>
         <span className="c4-grow" />
         <label className="c4-sub" htmlFor="f34-end">{t('ws.perf.period_end')}</label>
-        <input id="f34-end" type="date" value={endIso} onChange={e => setInput({ periodEnd: e.target.value })} data-testid="f34-end" style={{ font: 'inherit', padding: '3px 6px', border: '1px solid #D8CDB8', borderRadius: 5 }} />
+        <input id="f34-end" type="date" value={endIso} onChange={e => setInput({ periodEnd: e.target.value })} data-testid="f34-end" style={{ font: 'inherit', padding: '3px 6px', border: '1px solid var(--line-2)', borderRadius: 5 }} />
         <Btn kind="primary" onClick={() => setDlg(true)} disabled={!per.ok} data-testid="f34-apply">{t('ws.perf.apply')}</Btn>
       </div>
       <Tabs value={tab} onChange={setTab} tabs={[{ v: 'input', label: t('ws.perf.tab_input') }, { v: 'archive', label: t('ws.perf.tab_archive') }, { v: 'mat', label: t('ws.perf.tab_mat') }]} />

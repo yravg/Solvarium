@@ -402,7 +402,7 @@ function VersionProperties({ pv }) {
           <div data-testid="props-calc" style={{ margin: '8px 0 4px' }}>
             <div style={{ fontSize: 11, fontWeight: 600, marginBottom: 4 }}>{tr('spider.props_profile')}</div>
             <ProfileChoice s={pv.calc} testid="props-profile" />
-            <div style={{ fontSize: 10.5, color: '#8A8264', marginTop: 4, lineHeight: 1.45 }}>{tr('spider.props_profile_note')}</div>
+            <div style={{ fontSize: 10.5, color: 'var(--muted)', marginTop: 4, lineHeight: 1.45 }}>{tr('spider.props_profile_note')}</div>
           </div>
         ) : null}
         {pv.error ? <div className="error">{pv.error}</div> : null}

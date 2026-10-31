@@ -63,8 +63,8 @@ function StepChart({ series, avail, day0, h = 130, ppd = 5, color = '#3E7CB1', t
   const months = []; for (let d = 0; d < n;) { const dt = new Date(day0 + d * DAY), nx = Math.round((Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + 1, 1) - day0) / DAY); months.push({ x: d * ppd, label: monthYear(day0 + d * DAY), w: (Math.min(nx, n) - d) * ppd }); d = nx; }
   return (
     <svg width={w} height={h + 16} style={{ display: 'block' }} data-testid={testid}>
-      {Array.from(series).map((v, t) => (v > 0 ? <g key={t}><rect x={t * ppd} y={h - Math.min(v, avail[t]) * sc} width={ppd - 0.6} height={Math.min(v, avail[t]) * sc} fill={color} opacity={0.7} />{v > avail[t] + 1e-9 ? <rect x={t * ppd} y={h - v * sc} width={ppd - 0.6} height={(v - avail[t]) * sc} fill="#D9482B" data-over="1" /> : null}</g> : null))}
-      <path d={path.join(' ')} fill="none" stroke="#16261F" strokeWidth={1.4} />
+      {Array.from(series).map((v, t) => (v > 0 ? <g key={t}><rect x={t * ppd} y={h - Math.min(v, avail[t]) * sc} width={ppd - 0.6} height={Math.min(v, avail[t]) * sc} fill={color} opacity={0.7} />{v > avail[t] + 1e-9 ? <rect x={t * ppd} y={h - v * sc} width={ppd - 0.6} height={(v - avail[t]) * sc} fill="var(--bad)" data-over="1" /> : null}</g> : null))}
+      <path d={path.join(' ')} fill="none" stroke="var(--ink)" strokeWidth={1.4} />
       {months.map((m, i) => <text key={i} x={m.x + 2} y={h + 12} fontSize={9.5} fill="var(--muted)" fontFamily={mono}>{m.w > 40 ? m.label : ''}</text>)}
     </svg>
   );
@@ -396,7 +396,7 @@ function Production({ api, p, t, res, U, day0, save, err, bump, setMsg }) {
           <Btn disabled={!dirty} onClick={() => { setD(mk(saved)); setZero(zeroSaved); }}>{t('ws.f57.cancel')}</Btn>
         </div>
         <div style={{ marginTop: 8, overflowX: 'auto' }}>
-          <svg width={W} height={H} style={{ display: 'block' }} data-testid="f57-steps-svg"><path d={path} fill="none" stroke="#16261F" strokeWidth={1.6} />
+          <svg width={W} height={H} style={{ display: 'block' }} data-testid="f57-steps-svg"><path d={path} fill="none" stroke="var(--ink)" strokeWidth={1.6} />
             {steps.map(s => <text key={s.d} x={Math.min(W - 14, (s.d / span) * W + 3)} y={H - 10 - s.qty * sc} fontSize={10} fill="var(--text)" fontFamily={mono}>{n1(s.qty)}</text>)}</svg>
         </div>
         <div style={S.sub} data-testid="f57-steps-caption">{t('ws.f57.steps_caption', { s: steps.map(s => n1(s.qty)).join(' → ') })}</div>

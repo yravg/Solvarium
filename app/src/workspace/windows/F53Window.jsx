@@ -113,7 +113,7 @@ export default function F53Window({ api, props }) {
                     <span style={{ width: 220, flex: 'none', fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><b style={{ fontFamily: mono }}>{a.id}</b> {a.name}</span>
                     <span style={{ position: 'relative', width: detail.max * PPD, height: 14, flex: 'none',
                       background: cal ? 'repeating-linear-gradient(90deg, transparent 0, transparent ' + (PPD * 5) + 'px, #EFE6D4 ' + (PPD * 5) + 'px, #EFE6D4 ' + (PPD * 7) + 'px)' : 'transparent' }}>
-                      {iv.runs.map((r, i) => <i key={i} data-testid={'f53-run-' + a.id + '-' + i} title={fmt(r.from) + (r.days > 1 ? ' – ' + fmt(r.to - 1) : '') + ' · ' + r.days + ' wd' } style={{ position: 'absolute', left: r.from * PPD, width: Math.max(2, (r.to - r.from) * PPD - 1), top: 2, height: 10, background: '#14332C', borderRadius: 2 }} />)}
+                      {iv.runs.map((r, i) => <i key={i} data-testid={'f53-run-' + a.id + '-' + i} title={fmt(r.from) + (r.days > 1 ? ' – ' + fmt(r.to - 1) : '') + ' · ' + r.days + ' wd' } style={{ position: 'absolute', left: r.from * PPD, width: Math.max(2, (r.to - r.from) * PPD - 1), top: 2, height: 10, background: 'var(--ink)', borderRadius: 2 }} />)}
                     </span>
                   </div>))}
               </div>

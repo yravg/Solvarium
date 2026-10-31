@@ -20,12 +20,12 @@ function Cdf({ c, density, w = 520, h = 190 }) {
   const bars = (bs, fill, off) => bs.map((b, i) => <rect key={fill + i} x={34 + i * bw + off} y={Y(0) - (b.share / top) * (h - 60)} width={Math.max(1, bw / 2 - 1)} height={(b.share / top) * (h - 60)} fill={fill} opacity=".35" />);
   return (
     <svg viewBox={`0 0 ${w} ${h}`} width="100%" style={{ maxWidth: w }} data-testid="f66-cdf" role="img">
-      {[0, 0.5, 1].map(p => <g key={p}><line x1="34" x2={w - 12} y1={Y(p)} y2={Y(p)} stroke="#E4DAC6" /><text x="30" y={Y(p) + 3} fontSize="9" textAnchor="end" fill="#8A8264">{p * 100}%</text></g>)}
+      {[0, 0.5, 1].map(p => <g key={p}><line x1="34" x2={w - 12} y1={Y(p)} y2={Y(p)} stroke="var(--track)" /><text x="30" y={Y(p) + 3} fontSize="9" textAnchor="end" fill="var(--dim)">{p * 100}%</text></g>)}
       {density ? <g data-testid="f66-cdf-bars">{bars(c.density.pre, MARK.pre90, 0)}{c.density.post ? bars(c.density.post, MARK.post90, bw / 2) : null}</g> : null}
       <polyline fill="none" stroke={MARK.pre90} strokeWidth="2" points={line(c.pre)} data-testid="f66-cdf-pre" />
       {c.post ? <polyline fill="none" stroke={MARK.post90} strokeWidth="2" strokeDasharray="5 3" points={line(c.post)} data-testid="f66-cdf-post" /> : null}
       {c.markers.filter(m => m.inRange).map(m => <line key={m.key} x1={X(m.wd)} x2={X(m.wd)} y1="8" y2={Y(0)} stroke={MARK[m.key]} strokeWidth="1.5" strokeDasharray={m.key === 'det' ? '' : '3 3'} data-testid={'f66-cdf-line-' + m.key} />)}
-      <text x="34" y={h - 6} fontSize="9" fill="#8A8264">{x0} wd</text><text x={w - 12} y={h - 6} fontSize="9" textAnchor="end" fill="#8A8264">{x1} wd</text>
+      <text x="34" y={h - 6} fontSize="9" fill="var(--dim)">{x0} wd</text><text x={w - 12} y={h - 6} fontSize="9" textAnchor="end" fill="var(--dim)">{x1} wd</text>
     </svg>
   );
 }
@@ -35,9 +35,9 @@ function Curves({ o, w = 360, h = 130 }) {
   const line = (pts) => pts.map(p => X(p.wd) + ',' + Y(p.p)).join(' ');
   return (
     <svg viewBox={`0 0 ${w} ${h}`} width="100%" style={{ maxWidth: w }} data-testid="f66-overlay">
-      <polyline fill="none" stroke="#14332C" strokeWidth="2" points={line(o.base)} />
-      <polyline fill="none" stroke="#D9482B" strokeWidth="2" strokeDasharray="4 3" points={line(o.without)} />
-      <text x="30" y={h - 6} fontSize="9" fill="#8A8264">{x0} wd</text><text x={w - 10} y={h - 6} fontSize="9" textAnchor="end" fill="#8A8264">{x1} wd</text>
+      <polyline fill="none" stroke="var(--ink)" strokeWidth="2" points={line(o.base)} />
+      <polyline fill="none" stroke="var(--bad)" strokeWidth="2" strokeDasharray="4 3" points={line(o.without)} />
+      <text x="30" y={h - 6} fontSize="9" fill="var(--dim)">{x0} wd</text><text x={w - 10} y={h - 6} fontSize="9" textAnchor="end" fill="var(--dim)">{x1} wd</text>
     </svg>
   );
 }

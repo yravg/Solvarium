@@ -14,8 +14,8 @@ import xlgrep from '../../i18n/ws/xlgrep.js';
 addStrings(xlgrep);
 
 const VIEWS = ['builder', 'pdf', 'deck'];
-const LINE = '1px solid #CFC6B2', MUTED = { fontSize: 11, color: '#5C6B60' };
-const card = (on) => ({ textAlign: 'left', padding: '6px 8px', border: '1px solid ' + (on ? '#2F5347' : '#CFC6B2'), borderRadius: 6, background: on ? '#EFE8D6' : '#FFF', cursor: 'pointer', fontSize: 12 });
+const LINE = '1px solid #CFC6B2', MUTED = { fontSize: 11, color: 'var(--muted)' };
+const card = (on) => ({ textAlign: 'left', padding: '6px 8px', border: '1px solid ' + (on ? 'var(--ink)' : 'var(--line-2)'), borderRadius: 6, background: on ? 'var(--card)' : '#FFF', cursor: 'pointer', fontSize: 12 });
 
 /** write a report: 'docx' | 'pdf' (print dialog) | 'pptx' -> the file name; the PDF path saves nothing itself, so its audit row is written here. F159 calls it too. */
 export function saveReport(api, model, fmt, base) {

@@ -76,10 +76,10 @@ function needOf(key, R) {
 // Schedule report layout (F46 default: DWTS P6 schedule). Edits live in the reports bag until Save layout.
 function LayoutBox({ L, set, onSave }) {
   const up = (patch) => set({ layout: normalizeLayout({ ...L, ...patch }) });
-  const inp = { height: 24, padding: '0 6px', borderRadius: 6, border: '1px solid #D8CDB8', background: '#FFFDF6', font: 'inherit', fontSize: 11.5, color: 'var(--ink)', minWidth: 0 };
+  const inp = { height: 24, padding: '0 6px', borderRadius: 6, border: '1px solid var(--line-2)', background: 'var(--surface)', font: 'inherit', fontSize: 11.5, color: 'var(--ink)', minWidth: 0 };
   const chk = (label, on, fn, id) => <label key={id} style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 11 }}><input type="checkbox" data-testid={'layout-' + id} checked={on} onChange={e => fn(e.target.checked)} />{label}</label>;
   return (
-    <div data-testid="layout-box" style={{ margin: '12px 12px 0', padding: '8px 10px', border: '1px solid #E0D6C2', borderRadius: 8, background: '#FBF7EE', display: 'grid', gridTemplateColumns: '84px minmax(0, 1fr)', gap: '6px 8px', alignItems: 'center' }}>
+    <div data-testid="layout-box" style={{ margin: '12px 12px 0', padding: '8px 10px', border: '1px solid var(--line)', borderRadius: 8, background: 'var(--panel)', display: 'grid', gridTemplateColumns: '84px minmax(0, 1fr)', gap: '6px 8px', alignItems: 'center' }}>
       <span className="lbl" style={{ gridColumn: '1 / 3' }}>{tr('reports.layout_title')}</span>
       <span className="lbl">{tr('reports.layout_kind')}</span>
       <select data-testid="layout-id" value={L.id} onChange={e => up({ id: e.target.value })} style={inp}>{LAYOUT_IDS.map(k => <option key={k} value={k}>{tr('reports.layout_' + k)}</option>)}</select>
@@ -117,7 +117,7 @@ function TemplateBox({ ctx, R, b, set, tpl, tplApi }) {
   const recipient = (b.recipient || '').trim();
   const d = draft || { client: tpl.client, accent: tpl.accent, coverNote: tpl.coverNote, scope: tpl.source === 'recipient' ? 'recipient' : 'project' };
   const upd = (patch) => setDraft({ ...d, ...patch });
-  const inp = { height: 24, padding: '0 6px', borderRadius: 6, border: '1px solid #D8CDB8', background: '#FFFDF6', font: 'inherit', fontSize: 11.5, color: 'var(--ink)', minWidth: 0 };
+  const inp = { height: 24, padding: '0 6px', borderRadius: 6, border: '1px solid var(--line-2)', background: 'var(--surface)', font: 'inherit', fontSize: 11.5, color: 'var(--ink)', minWidth: 0 };
   const scope = d.scope === 'recipient' && recipient ? 'recipient' : 'project';
   const onSave = () => {
     if (!tplApi) return ctx.toast(tr('reports.template_demo'));
@@ -127,7 +127,7 @@ function TemplateBox({ ctx, R, b, set, tpl, tplApi }) {
     ctx.toast(tr('reports.template_saved', { scope: scope === 'recipient' ? tr('reports.template_scope_recipient', { name: recipient }) : tr('reports.template_scope_project') }));
   };
   return (
-    <div data-testid="template-box" style={{ margin: '12px 12px 0', padding: '8px 10px', border: '1px solid #E0D6C2', borderRadius: 8, background: '#FBF7EE', display: 'grid', gridTemplateColumns: '84px minmax(0, 1fr)', gap: '6px 8px', alignItems: 'center' }}>
+    <div data-testid="template-box" style={{ margin: '12px 12px 0', padding: '8px 10px', border: '1px solid var(--line)', borderRadius: 8, background: 'var(--panel)', display: 'grid', gridTemplateColumns: '84px minmax(0, 1fr)', gap: '6px 8px', alignItems: 'center' }}>
       <span className="lbl" style={{ gridColumn: '1 / 3' }}>{tr('reports.template_title')}</span>
       <span className="lbl">{tr('reports.template_cover')}</span>
       <label style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 11 }}><input type="checkbox" data-testid="template-cover" checked={b.cover !== false} onChange={e => set({ cover: e.target.checked })} />{tr('reports.template_cover_on')}</label>
@@ -256,7 +256,7 @@ function PackPanel({ ctx, R }) {
       <div style={{ padding: '10px 12px 0', display: 'grid', gridTemplateColumns: '72px minmax(0, 1fr) auto', gap: 8, alignItems: 'center' }}>
         <span className="lbl">{tr('reports.revision')}</span>
         <select aria-label={tr('reports.revision')} data-testid="pack-revision" value={R.real ? R.cid || '' : DEMO_REVS[DEMO_REVS.length - 1]} onChange={e => (R.real && R.row ? ctx.store.open(R.row, e.target.value) : ctx.toast(tr('reports.demo_revision')))}
-          className="mono" style={{ height: 26, fontSize: 11, borderRadius: 6, border: '1px solid #D8CDB8', background: '#FFFDF6', minWidth: 0 }}>
+          className="mono" style={{ height: 26, fontSize: 11, borderRadius: 6, border: '1px solid var(--line-2)', background: 'var(--surface)', minWidth: 0 }}>
           {R.real ? (R.cuts || []).map(c => <option key={c.id} value={c.id}>{c.label} · {c.cutoff_date}</option>) : DEMO_REVS.map(r => <option key={r} value={r}>{r}</option>)}
         </select>
         <Tag kind={st.parityOk ? 'ok' : 'warn'} style={{ height: 20, fontSize: 9.5 }}>{tr('reports.parity_2', { v0: st.parityOk ? 'passed' : tr('reports.not_passed') })}</Tag>
@@ -266,21 +266,21 @@ function PackPanel({ ctx, R }) {
           const on = p.key === pick;
           return (
             <div key={p.key} role="radio" aria-checked={on} tabIndex={0} data-testid={'pack-' + p.key} onClick={() => set({ pack: p.key })} onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && set({ pack: p.key })}
-              style={{ border: on ? '1.5px solid var(--ink)' : '1px solid #E0D6C2', background: on ? '#F2EBDD' : '#FBF7EE', borderRadius: 8, padding: '7px 10px', display: 'grid', gridTemplateColumns: '14px minmax(0, 1fr) auto', gap: '1px 8px', alignItems: 'center', cursor: 'pointer' }}>
-              <span style={{ width: 12, height: 12, borderRadius: '50%', border: on ? '4px solid var(--ink)' : '1px solid #B3A88C', boxSizing: 'border-box', background: on ? '#FBF7EE' : undefined }} />
+              style={{ border: on ? '1.5px solid var(--ink)' : '1px solid #E0D6C2', background: on ? 'var(--card)' : 'var(--panel)', borderRadius: 8, padding: '7px 10px', display: 'grid', gridTemplateColumns: '14px minmax(0, 1fr) auto', gap: '1px 8px', alignItems: 'center', cursor: 'pointer' }}>
+              <span style={{ width: 12, height: 12, borderRadius: '50%', border: on ? '4px solid var(--ink)' : '1px solid #B3A88C', boxSizing: 'border-box', background: on ? 'var(--panel)' : undefined }} />
               <b style={{ fontSize: 12.5, fontWeight: on ? 700 : 600 }}>{p.name}</b>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span className="mono" style={{ fontSize: 9.5, color: '#5C6B60' }}>{p.fmt}</span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{p.fmt}</span>
                 <input type="checkbox" data-testid={'pack-tick-' + p.key} aria-label={tr('reports.include_in_pack', { name: p.name })} checked={sel.includes(p.key)} onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}
                   onChange={e => set({ packSel: e.target.checked ? [...sel, p.key] : sel.filter(k => k !== p.key) })} /></span>
               <span /><span style={{ fontSize: 10.5, color: 'var(--muted)' }}>{p.desc}</span><span />
-              {needOf(p.key, R) ? <><span /><span data-testid={'pack-need-' + p.key} style={{ fontSize: 10.5, color: '#B4451F' }}>{needOf(p.key, R)}</span><span /></> : null}
+              {needOf(p.key, R) ? <><span /><span data-testid={'pack-need-' + p.key} style={{ fontSize: 10.5, color: 'var(--bad-ink)' }}>{needOf(p.key, R)}</span><span /></> : null}
             </div>
           );
         })}
       </div>
       <div style={{ padding: '12px 12px 0', display: 'grid', gridTemplateColumns: '72px minmax(0, 1fr)', gap: '6px 10px', alignItems: 'center' }}>
         <span className="lbl">{tr('reports.recipient_2')}</span>
-        <input value={b.recipient || ''} placeholder={tr('reports.recipient')} onChange={e => set({ recipient: e.target.value })} style={{ height: 26, padding: '0 8px', borderRadius: 6, border: '1px solid #D8CDB8', background: '#FFFDF6', font: 'inherit', fontSize: 12, color: 'var(--ink)', minWidth: 0 }} />
+        <input value={b.recipient || ''} placeholder={tr('reports.recipient')} onChange={e => set({ recipient: e.target.value })} style={{ height: 26, padding: '0 8px', borderRadius: 6, border: '1px solid var(--line-2)', background: 'var(--surface)', font: 'inherit', fontSize: 12, color: 'var(--ink)', minWidth: 0 }} />
         <span className="lbl">{tr('reports.logo')}</span>
         <button type="button" onClick={() => (b.logo ? set({ logo: null, logoName: null }) : logoRef.current && logoRef.current.click())} style={{ height: 26, display: 'flex', alignItems: 'center', padding: '0 8px', borderRadius: 6, border: '1px dashed #C9BCA3', background: 'transparent', font: 'inherit', fontSize: 11.5, color: 'var(--muted)', cursor: 'pointer', textAlign: 'left' }}>{b.logo ? b.logoName + ' · remove' : tr('reports.add_logo_generic_template')}</button>
         <input ref={logoRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={onLogo} />
@@ -289,10 +289,10 @@ function PackPanel({ ctx, R }) {
       {pick !== 'workbook' ? <TemplateBox key={(tpl.id || 'g') + (b.tplRev || 0) + (b.recipient || '')} ctx={ctx} R={R} b={b} set={set} tpl={tpl} tplApi={tplApi} /> : null}
       <div style={{ padding: '12px 12px 0' }}>
         <div className="lbl" style={{ marginBottom: 5 }}>{tr('reports.footer_stamp_every_page')}</div>
-        <div className="mono" style={{ borderTop: '2px solid var(--ink)', background: '#F6F0E2', borderRadius: '0 0 8px 8px', padding: '8px 10px', display: 'grid', gridTemplateColumns: '84px minmax(0, 1fr)', gap: '3px 8px', fontSize: 10.5, color: '#3E4B41' }}>
+        <div className="mono" style={{ borderTop: '2px solid var(--ink)', background: 'var(--card)', borderRadius: '0 0 8px 8px', padding: '8px 10px', display: 'grid', gridTemplateColumns: '84px minmax(0, 1fr)', gap: '3px 8px', fontSize: 10.5, color: 'var(--text-2)' }}>
           <span style={{ color: 'var(--muted)' }}>{tr('reports.revision')}</span><span>{st.revision}</span>
           <span style={{ color: 'var(--muted)' }}>{tr('reports.data_date')}</span><span>{st.dataDate}</span>
-          <span style={{ color: 'var(--muted)' }}>{tr('reports.parity')}</span><span style={{ color: st.parityOk ? '#2F6B4F' : '#B4451F' }}>{st.parity}</span>
+          <span style={{ color: 'var(--muted)' }}>{tr('reports.parity')}</span><span style={{ color: st.parityOk ? 'var(--ok-ink)' : 'var(--bad-ink)' }}>{st.parity}</span>
           <span style={{ color: 'var(--muted)' }}>{tr('reports.version')}</span><span>{st.version}</span>
           <span style={{ color: 'var(--muted)' }}>{tr('reports.generated_2')}</span><span>{st.generated}</span>
           <span style={{ color: 'var(--muted)' }}>{tr('reports.prepared_by')}</span><span data-testid="stamp-author">{st.author || '—'}</span>
@@ -301,13 +301,13 @@ function PackPanel({ ctx, R }) {
       <div style={{ padding: '12px 12px 0' }} data-testid="pack-recent">
         <div className="lbl" style={{ marginBottom: 5 }}>{tr('reports.recent_exports')}</div>
         {recent.length ? recent.slice(0, 5).map((e, i) => (
-          <div key={i} className="mono" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 8, fontSize: 10.5, color: e.ok ? '#3E4B41' : '#B4451F', padding: '2px 0', borderBottom: '1px solid #F0E8D8' }}>
+          <div key={i} className="mono" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 8, fontSize: 10.5, color: e.ok ? 'var(--text-2)' : 'var(--bad-ink)', padding: '2px 0', borderBottom: '1px solid var(--line)' }}>
             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.ok ? e.name : e.report + ' · ' + e.error}</span><span style={{ color: 'var(--muted)' }}>{e.revision} · {fmtDmyHm(Date.parse(e.at))}</span>
           </div>
         )) : <span className="cap">{tr('reports.no_exports_yet')}</span>}
       </div>
       </div>
-      <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', padding: '10px 12px 12px', borderTop: '1px solid #E0D6C2' }}>
+      <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', padding: '10px 12px 12px', borderTop: '1px solid var(--line)' }}>
         <button className="btn ink sm" type="button" data-testid="pack-generate" disabled={!!need} title={need || undefined} onClick={generate}>{tr('reports.generate')}</button>
         <button className="btn sm" type="button" data-testid="pack-build" onClick={pack}>{tr('reports.build_pack', { n: sel.length })}</button>
         <button className="btn sm" type="button" data-testid="pack-preview" disabled={!!need || pick === 'workbook'} onClick={preview}>{tr('reports.print_preview')}</button>
@@ -381,7 +381,7 @@ function NarrativePanel({ ctx, R }) {
           {nar ? <button className="btn sm" type="button" onClick={onAgain}>{tr('reports.draft_again')}</button> : null}
         </div>
       ) : (
-        <div style={{ padding: '10px 16px 0', display: 'flex', flexDirection: 'column', gap: 8, fontSize: 12, lineHeight: 1.6, color: '#3E4B41', overflow: 'auto', minHeight: 0 }} data-testid="narrative">
+        <div style={{ padding: '10px 16px 0', display: 'flex', flexDirection: 'column', gap: 8, fontSize: 12, lineHeight: 1.6, color: 'var(--text-2)', overflow: 'auto', minHeight: 0 }} data-testid="narrative">
           <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--ink)', letterSpacing: '-.2px' }}>{nar.title}</div>
           {nar.sections.map(s => (
             <div key={s.label}><div className="lbl" style={{ color: 'var(--ink)', marginBottom: 1 }}>{s.label}</div>
@@ -390,9 +390,9 @@ function NarrativePanel({ ctx, R }) {
           ))}
           <div>
             <div className="lbl" style={{ color: 'var(--ink)', marginBottom: 3 }}>{tr('reports.activities_driving_quality_delay_and')}{' '}<Cite>{tr('reports.trace', { rev })}</Cite></div>
-            <div style={{ display: 'grid', gridTemplateColumns: '56px minmax(0, 1fr) 96px 80px 84px 96px', gap: 8, alignItems: 'center', height: 22, borderBottom: '1px solid #EAE0CC' }}><Th>ID</Th><Th>{tr('reports.activity')}</Th><Th>{tr('reports.checks_failed')}</Th><Th>{R.real ? tr('reports.slip') : tr('reports.slip_w6')}</Th><Th>{tr('reports.ld_share')}</Th><Th>{tr('reports.exposure_share')}</Th></div>
+            <div style={{ display: 'grid', gridTemplateColumns: '56px minmax(0, 1fr) 96px 80px 84px 96px', gap: 8, alignItems: 'center', height: 22, borderBottom: '1px solid var(--line)' }}><Th>ID</Th><Th>{tr('reports.activity')}</Th><Th>{tr('reports.checks_failed')}</Th><Th>{R.real ? tr('reports.slip') : tr('reports.slip_w6')}</Th><Th>{tr('reports.ld_share')}</Th><Th>{tr('reports.exposure_share')}</Th></div>
             {rows.map((r, i) => (
-              <div key={r.id} className="mono" onClick={() => openTrace(r.id)} style={{ display: 'grid', gridTemplateColumns: '56px minmax(0, 1fr) 96px 80px 84px 96px', gap: 8, alignItems: 'center', height: 24, borderBottom: i < rows.length - 1 ? '1px solid #F0E8D8' : 0, fontSize: 11, cursor: 'pointer' }}>
+              <div key={r.id} className="mono" onClick={() => openTrace(r.id)} style={{ display: 'grid', gridTemplateColumns: '56px minmax(0, 1fr) 96px 80px 84px 96px', gap: 8, alignItems: 'center', height: 24, borderBottom: i < rows.length - 1 ? '1px solid var(--line)' : 0, fontSize: 11, cursor: 'pointer' }}>
                 <b>{r.id}</b><span style={{ fontFamily: 'var(--font-sans, inherit)', fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span><span>{r.checks}</span><span>{wdS(r.contribWd ?? r.slipWd)}</span><span data-testid="narrative-ld">{r.ld == null ? '—' : fmtLd(r.ld)}</span><span>{pctS(r.share)}</span>
               </div>
             ))}
@@ -400,8 +400,8 @@ function NarrativePanel({ ctx, R }) {
         </div>
       )}
       <div style={{ flexGrow: 1 }} />
-      <div className="mono" style={{ margin: '0 16px', padding: '6px 0', borderTop: '1px solid #D8CDB8', fontSize: 9.5, color: 'var(--muted)', display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-        <span>{R.st.rev}</span><span>DD {R.st.dataDate}</span><span style={{ color: R.st.parityOk ? '#2F6B4F' : '#B4451F' }}>{tr('reports.parity_2', { v0: R.st.parityOk ? 'passed' : tr('reports.not_passed') })}</span><span>{R.st.version}</span><span>{tr('reports.generated_3', { generated: R.st.generated })}</span><div style={{ flexGrow: 1 }} /><span>p 1/2</span>
+      <div className="mono" style={{ margin: '0 16px', padding: '6px 0', borderTop: '1px solid var(--line-2)', fontSize: 9.5, color: 'var(--muted)', display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        <span>{R.st.rev}</span><span>DD {R.st.dataDate}</span><span style={{ color: R.st.parityOk ? 'var(--ok-ink)' : 'var(--bad-ink)' }}>{tr('reports.parity_2', { v0: R.st.parityOk ? 'passed' : tr('reports.not_passed') })}</span><span>{R.st.version}</span><span>{tr('reports.generated_3', { generated: R.st.generated })}</span><div style={{ flexGrow: 1 }} /><span>p 1/2</span>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 16px 12px' }}>
         <span style={{ fontSize: 10.5, color: 'var(--muted)' }} data-testid="rewrite-note">{rw ? tr('reports.rewritten_by', { model: rw.model, changed: rw.changed, kept: rw.kept }) : tr('reports.model_rewrite_keeps_every_citation')}</span>
@@ -430,7 +430,7 @@ export function TracePanel({ ctx, R, grow }) {
       <Head label={tr('reports.activity_trace')} cap={null}>
         {t ? <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink)', marginRight: 'auto' }}><span className="mono" style={{ fontSize: 11, color: 'var(--muted)', fontWeight: 500 }}>{t.id}</span> {t.name}</span> : null}
         {R.real && ctx.project ? (
-          <select aria-label={tr('reports.activity_trace')} value={id || ''} onChange={e => ctx.setAn('reports', { traceId: e.target.value })} className="mono" style={{ height: 24, fontSize: 11, maxWidth: 130, borderRadius: 6, border: '1px solid #D8CDB8', background: '#FFFDF6' }}>
+          <select aria-label={tr('reports.activity_trace')} value={id || ''} onChange={e => ctx.setAn('reports', { traceId: e.target.value })} className="mono" style={{ height: 24, fontSize: 11, maxWidth: 130, borderRadius: 6, border: '1px solid var(--line-2)', background: 'var(--surface)' }}>
             {ctx.project.activities.filter(a => a.dur > 0).map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}
           </select>
         ) : <button className="btn ghost sm" type="button" onClick={() => ctx.setAn('reports', { traceId: null })}>×</button>}
@@ -441,11 +441,11 @@ export function TracePanel({ ctx, R, grow }) {
           {opens.map(([l, go]) => <button key={l} type="button" className="cite" style={{ marginLeft: 0, cursor: 'pointer' }} onClick={go}>{l}</button>)}
         </div>
         <div style={{ padding: '8px 14px 0', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
-          <div style={{ border: '1px solid ' + (t.checks ? '#EDB9A9' : '#E0D6C2'), borderRadius: 8, padding: '6px 9px', background: t.checks ? '#FBE9E2' : '#F6F0E2' }}><span className="lbl">{tr('reports.checks_failed')}</span><br /><b style={{ fontSize: 18 }}>{t.checks}</b><br /><span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{cites[0]}</span></div>
-          <div style={{ border: '1px solid ' + ((t.contribWd ?? t.slipWd) > 0 ? '#E4CD98' : '#E0D6C2'), borderRadius: 8, padding: '6px 9px', background: (t.contribWd ?? t.slipWd) > 0 ? '#FBF1DA' : '#F6F0E2' }}><span className="lbl">{tr('reports.days_to_slip')}</span><br /><b style={{ fontSize: 18 }}>{t.contribWd ?? t.slipWd ?? '—'}</b>{t.projSlipWd != null ? <span style={{ fontSize: 11, color: 'var(--muted)' }}>{' '}{tr('reports.of_wd', { projSlipWd: t.projSlipWd })}</span> : null}<br /><span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{cites[1]}</span></div>
-          <div data-testid="trace-ld" style={{ border: '1px solid ' + (t.ld > 0 ? '#E4CD98' : '#E0D6C2'), borderRadius: 8, padding: '6px 9px', background: t.ld > 0 ? '#FBF1DA' : '#F6F0E2' }}><span className="lbl">{tr('reports.ld_share')}</span><br /><b style={{ fontSize: 18 }}>{t.ld == null ? '—' : fmtLd(t.ld)}</b>{t.ldInfo && t.ldInfo.placeholder ? <> <Mark>{tr('reports.ld_placeholder')}</Mark></> : null}<br /><span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{t.ldInfo ? t.ldInfo.text : tr('reports.ld_none')}</span><br /><span className="mono" data-testid="trace-exposure" title={cites[2]} style={{ fontSize: 9, color: 'var(--muted)' }}>{tr('reports.exposure_share')} {t.share == null ? '—' : Math.round(t.share * 100) + '%'}</span></div>
+          <div style={{ border: '1px solid ' + (t.checks ? '#EDB9A9' : '#E0D6C2'), borderRadius: 8, padding: '6px 9px', background: t.checks ? '#FBE9E2' : 'var(--card)' }}><span className="lbl">{tr('reports.checks_failed')}</span><br /><b style={{ fontSize: 18 }}>{t.checks}</b><br /><span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{cites[0]}</span></div>
+          <div style={{ border: '1px solid ' + ((t.contribWd ?? t.slipWd) > 0 ? '#E4CD98' : '#E0D6C2'), borderRadius: 8, padding: '6px 9px', background: (t.contribWd ?? t.slipWd) > 0 ? 'var(--card)' : '#F6F0E2' }}><span className="lbl">{tr('reports.days_to_slip')}</span><br /><b style={{ fontSize: 18 }}>{t.contribWd ?? t.slipWd ?? '—'}</b>{t.projSlipWd != null ? <span style={{ fontSize: 11, color: 'var(--muted)' }}>{' '}{tr('reports.of_wd', { projSlipWd: t.projSlipWd })}</span> : null}<br /><span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{cites[1]}</span></div>
+          <div data-testid="trace-ld" style={{ border: '1px solid ' + (t.ld > 0 ? 'var(--line)' : '#E0D6C2'), borderRadius: 8, padding: '6px 9px', background: t.ld > 0 ? 'var(--card)' : 'var(--card)' }}><span className="lbl">{tr('reports.ld_share')}</span><br /><b style={{ fontSize: 18 }}>{t.ld == null ? '—' : fmtLd(t.ld)}</b>{t.ldInfo && t.ldInfo.placeholder ? <> <Mark>{tr('reports.ld_placeholder')}</Mark></> : null}<br /><span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{t.ldInfo ? t.ldInfo.text : tr('reports.ld_none')}</span><br /><span className="mono" data-testid="trace-exposure" title={cites[2]} style={{ fontSize: 9, color: 'var(--muted)' }}>{tr('reports.exposure_share')} {t.share == null ? '—' : Math.round(t.share * 100) + '%'}</span></div>
         </div>
-        <div style={{ padding: '6px 14px 10px', display: 'flex', flexDirection: 'column', fontSize: 11.5, color: '#3E4B41' }}>
+        <div style={{ padding: '6px 14px 10px', display: 'flex', flexDirection: 'column', fontSize: 11.5, color: 'var(--text-2)' }}>
           {t.lines.map((l, i) => (
             <div key={l.label} style={{ display: 'grid', gridTemplateColumns: '58px minmax(0, 1fr)', gap: 8, alignItems: 'baseline', padding: '4px 0', borderBottom: i < t.lines.length - 1 ? '1px solid #F0E8D8' : 0 }}><span className="lbl">{l.label}</span><span>{l.text}<Cite>{l.cite}</Cite></span></div>
           ))}
@@ -493,13 +493,13 @@ export function AgentPanel({ ctx, R }) {
           <React.Fragment key={i}>
             <div style={{ alignSelf: 'flex-end', padding: '6px 11px', borderRadius: '10px 10px 2px 10px', background: 'var(--ink)', color: 'var(--on-ink, #F2EBDD)', fontSize: 12 }}>{c.q}</div>
             {c.a.proposal ? (
-              <div style={{ border: '1.5px dashed #D9482B', borderRadius: 10, background: '#FFF8EE', padding: '8px 11px', display: 'flex', flexDirection: 'column', gap: 5 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="lbl" style={{ color: '#D9482B' }}>{tr('reports.proposal')}</span><b style={{ fontSize: 12.5 }}>{c.a.proposal.title}</b><div style={{ flexGrow: 1 }} /><Tag kind={c.verdict && !exp ? 'ok' : 'warn'} style={{ height: 18, fontSize: 9.5 }}>{c.verdict || (exp ? tr('reports.proposal_expired') : tr('reports.nothing_changed_yet'))}</Tag></div>
-                <div className="mono" style={{ display: 'grid', gridTemplateColumns: '50px minmax(0, 1fr) 44px', gap: '2px 8px', fontSize: 10.5, color: '#3E4B41' }}>
+              <div style={{ border: '1.5px dashed var(--bad)', borderRadius: 10, background: 'var(--panel)', padding: '8px 11px', display: 'flex', flexDirection: 'column', gap: 5 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="lbl" style={{ color: 'var(--bad-ink)' }}>{tr('reports.proposal')}</span><b style={{ fontSize: 12.5 }}>{c.a.proposal.title}</b><div style={{ flexGrow: 1 }} /><Tag kind={c.verdict && !exp ? 'ok' : 'warn'} style={{ height: 18, fontSize: 9.5 }}>{c.verdict || (exp ? tr('reports.proposal_expired') : tr('reports.nothing_changed_yet'))}</Tag></div>
+                <div className="mono" style={{ display: 'grid', gridTemplateColumns: '50px minmax(0, 1fr) 44px', gap: '2px 8px', fontSize: 10.5, color: 'var(--text-2)' }}>
                   {(c.a.proposal.cuts || c.a.proposal.rows).map((x, k) => <React.Fragment key={x.id + k}><b>{x.id}</b><span style={{ fontFamily: 'inherit', fontSize: 11.5 }}>{x.name}</span><span style={{ textAlign: 'right' }}>{x.wd != null ? '−' + x.wd + ' wd' : x.after}</span></React.Fragment>)}
                 </div>
-                <span style={{ fontSize: 11.5, color: '#3E4B41' }}><Parts parts={c.a.proposal.summary} />{c.a.proposal.placeholder ? <Mark>{c.a.proposal.placeholder}</Mark> : null}</span>
-                {exp ? <span data-state="expired" style={{ fontSize: 11.5, color: '#B4451F' }}>{exp}</span> : null}
+                <span style={{ fontSize: 11.5, color: 'var(--text-2)' }}><Parts parts={c.a.proposal.summary} />{c.a.proposal.placeholder ? <Mark>{c.a.proposal.placeholder}</Mark> : null}</span>
+                {exp ? <span data-state="expired" style={{ fontSize: 11.5, color: 'var(--bad-ink)' }}>{exp}</span> : null}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   {c.a.ref ? <Ref ctx={ctx} to={c.a.ref.to}>{c.a.ref.label}</Ref> : null}<div style={{ flexGrow: 1 }} />
                   {c.verdict || exp ? null : <><button className="btn ghost sm" type="button" onClick={() => decide(i, 'rejected')}>{tr('reports.reject')}</button><button className="btn primary sm" type="button" onClick={() => accept(i)}>{tr('reports.accept')}</button></>}
@@ -508,7 +508,7 @@ export function AgentPanel({ ctx, R }) {
             ) : (
               <div data-state={c.a.state} style={{ border: '1px solid ' + (c.a.state === 'parity-fail' ? '#D9482B' : '#E0D6C2'), borderRadius: '10px 10px 10px 2px', background: '#F6F0E2', padding: '8px 11px', display: 'flex', flexDirection: 'column', gap: 5 }}>
                 <span style={{ fontSize: 12.5 }}><Parts parts={c.a.text} /></span>
-                {c.a.warn ? <span style={{ fontSize: 11.5, color: '#B4451F' }}>{c.a.warn}</span> : null}
+                {c.a.warn ? <span style={{ fontSize: 11.5, color: 'var(--bad-ink)' }}>{c.a.warn}</span> : null}
                 {c.a.meta ? <span className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{c.a.meta}</span> : null}
                 {c.a.ref ? <Ref ctx={ctx} to={c.a.ref.to}>{c.a.ref.label}</Ref> : null}
               </div>
@@ -517,7 +517,7 @@ export function AgentPanel({ ctx, R }) {
         ); })}
       </div>
       <form onSubmit={ask} style={{ display: 'flex', gap: 6, padding: '0 14px 12px' }}>
-        <input value={q} onChange={e => setQ(e.target.value)} aria-label={tr('reports.ask')} placeholder={tr('reports.ask_about_p80_quality_trace_a1220_crash')} data-testid="agent-ask" style={{ flexGrow: 1, minWidth: 0, height: 28, padding: '0 8px', borderRadius: 6, border: '1px solid #D8CDB8', background: '#FFFDF6', font: 'inherit', fontSize: 12 }} />
+        <input value={q} onChange={e => setQ(e.target.value)} aria-label={tr('reports.ask')} placeholder={tr('reports.ask_about_p80_quality_trace_a1220_crash')} data-testid="agent-ask" style={{ flexGrow: 1, minWidth: 0, height: 28, padding: '0 8px', borderRadius: 6, border: '1px solid var(--line-2)', background: 'var(--surface)', font: 'inherit', fontSize: 12 }} />
         <button className="btn ink sm" type="submit">{tr('reports.ask')}</button>
       </form>
     </div>

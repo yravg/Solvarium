@@ -17,11 +17,11 @@ import { G } from '../workspace/shell/glyphs.jsx';
 import { modelLabel } from '../agent/models.js';
 import { canEdit, useRole } from '../projects/role.js';
 
-const mono = "'IBM Plex Mono',monospace";
-const card = { background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8 };
-const secLbl = { fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing: '.13em', color: '#5C6B60' };
+const mono = "var(--font-mono)";
+const card = { background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 8 };
+const secLbl = { fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing: '.13em', color: 'var(--muted)' };
 const KIND_COLORS = { wbs: '#7D5BA6', resource: '#3E7CB1', activity: '#2F6B4F', name: '#C88A2D', code: '#8B5E3C' };
-const pillSel = { fontSize: 11, padding: '3px 8px', borderRadius: 14, border: '1px solid #D8CDB8', background: '#FFFDF6', color: '#3E4B41', maxWidth: 190, fontFamily: 'inherit' };
+const pillSel = { fontSize: 11, padding: '3px 8px', borderRadius: 14, border: '1px solid var(--line-2)', background: 'var(--surface)', color: 'var(--text-2)', maxWidth: 190, fontFamily: 'inherit' };
 const COLLAPSE_KEY = 'airl.agent.composer.collapsed';
 const readCollapsed = () => { try { return localStorage.getItem(COLLAPSE_KEY) === '1'; } catch { return false; } };
 const plainText = (t) => String(t || '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/^#{1,6}\s+/gm, '');
@@ -98,33 +98,33 @@ export function ProposalCard({ p, onDecide, onFocus, bare }) { // bare: the dock
         <span style={{ fontSize: 12, fontWeight: 600, color: tone, flex: 1 }}>
           {p.status === 'pending' ? editsProposedLine(n) : p.status === 'accepted' ? editsAcceptedLine(n) : tr('agenttab.edits_rejected', { n })}
         </span>
-        {pending && p.expired ? <span style={{ fontSize: 10.5, color: '#8A8264' }}>{tr('agenttab.expired_from', { from: p.from })}</span> : null}
-        <span style={{ color: '#8A8264', fontSize: 11, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }}>▾</span>
+        {pending && p.expired ? <span style={{ fontSize: 10.5, color: 'var(--muted)' }}>{tr('agenttab.expired_from', { from: p.from })}</span> : null}
+        <span style={{ color: 'var(--muted)', fontSize: 11, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }}>▾</span>
       </button>
       {impactLine ? (
-        <div style={{ padding: '5px 10px', fontFamily: mono, fontSize: 11, color: '#5C6B60', background: '#F6F0E2', borderTop: '1px solid #EAE0CC' }}>
+        <div style={{ padding: '5px 10px', fontFamily: mono, fontSize: 11, color: 'var(--muted)', background: 'var(--card)', borderTop: '1px solid var(--line)' }}>
           {impactLine}{p.impact?.finishLabel ? tr('agenttab.finish', { finishLabel: p.impact.finishLabel }) : ''}{p.impact?.plan ? tr('agenttab.impact_vs_plan', { plan: p.impact.plan, before: p.impact.cpm.before, after: p.impact.cpm.after, delta: (p.impact.cpm.delta >= 0 ? '+' : '−') + Math.abs(p.impact.cpm.delta), unit: p.impact.unit || 'd' }) : ''}
         </div>
       ) : null}
       {open ? (
-        <div style={{ maxHeight: 220, overflowY: 'auto', borderTop: '1px solid #EAE0CC' }}>
-          {p.summary ? <div style={{ padding: '6px 10px', fontSize: 11.5, color: '#3E4B41', lineHeight: 1.5, borderBottom: '1px solid #F0E8D6' }}><InlineHashes text={p.summary} /></div> : null}
-          <div style={{ ...editGrid, padding: '4px 10px', fontFamily: mono, fontSize: 8.5, letterSpacing: '.1em', color: '#8A8264', borderBottom: '1px solid #F0E8D6' }}>
+        <div style={{ maxHeight: 220, overflowY: 'auto', borderTop: '1px solid var(--line)' }}>
+          {p.summary ? <div style={{ padding: '6px 10px', fontSize: 11.5, color: 'var(--text-2)', lineHeight: 1.5, borderBottom: '1px solid var(--line)' }}><InlineHashes text={p.summary} /></div> : null}
+          <div style={{ ...editGrid, padding: '4px 10px', fontFamily: mono, fontSize: 8.5, letterSpacing: '.1em', color: 'var(--muted)', borderBottom: '1px solid var(--line)' }}>
             <span>{tr('agenttab.activity')}</span><span>FIELD</span><span style={{ textAlign: 'right' }}>{tr('agenttab.before')}</span><span /><span style={{ textAlign: 'right' }}>AFTER</span>
           </div>
           {(p.edits || []).map(e => (
-            <div key={e.key} style={{ ...editGrid, padding: '3px 10px', fontFamily: mono, fontSize: 10.5, borderBottom: '1px solid #F6F0E2', alignItems: 'baseline' }}>
-              <span style={{ color: '#16261F', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontFamily: "'Space Grotesk',sans-serif", fontSize: 11.5 }}>{e.name}</span>
-              <span style={{ color: '#8A8264', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{e.field}</span>
-              <span style={{ textAlign: 'right', color: '#8A8264' }}>{e.before}</span>
-              <span style={{ textAlign: 'center', color: '#B3A88C' }}>→</span>
-              <span style={{ textAlign: 'right', color: '#B4451F', fontWeight: 700 }}>{e.after}</span>
+            <div key={e.key} style={{ ...editGrid, padding: '3px 10px', fontFamily: mono, fontSize: 10.5, borderBottom: '1px solid var(--line)', alignItems: 'baseline' }}>
+              <span style={{ color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontFamily: "var(--font-sans)", fontSize: 11.5 }}>{e.name}</span>
+              <span style={{ color: 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{e.field}</span>
+              <span style={{ textAlign: 'right', color: 'var(--muted)' }}>{e.before}</span>
+              <span style={{ textAlign: 'center', color: 'var(--dim)' }}>→</span>
+              <span style={{ textAlign: 'right', color: 'var(--bad-ink)', fontWeight: 700 }}>{e.after}</span>
             </div>
           ))}
         </div>
       ) : null}
       {pending && p.impact && p.impact.kpi ? <ImpactTable impact={p.impact} /> : null}
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '6px 10px', borderTop: '1px solid #EAE0CC' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '6px 10px', borderTop: '1px solid var(--line)' }}>
         {pending && !p.expired && viewOnly ? <span className="tag" data-testid="agent-view-only" title={tr('roles.viewer_tip')}>{tr('roles.view_only')}</span> : pending && !p.expired && p.planOnly ? <span className="tag" data-testid="agent-plan-only" title={tr('agenttab.plan_only_tip')}>{tr('agenttab.plan_only')}</span> : pending && !p.expired ? (
           <>
             {bare ? null : <button onClick={() => onDecide(p.t, true)} className="btn sm primary" style={{ boxShadow: 'none' }} data-testid="agent-accept" title={tr('agenttab.accept_tip')}>{tr('agenttab.accept')}</button>}
@@ -137,7 +137,7 @@ export function ProposalCard({ p, onDecide, onFocus, bare }) { // bare: the dock
         {firstId && onFocus ? <button type="button" onClick={() => onFocus(firstId)} className="btn sm ghost" title={tr('agenttab.select_the_first_edited_activity_on_the')}>{tr('agenttab.show_on_gantt')}</button> : null}
         <div style={{ flex: 1 }} />
         <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 6, minWidth: 0, flexBasis: 'auto' }} data-testid="agent-scenario-name">
-        <span style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: '#8A8264' }}>{tr('agenttab.scenario')}</span>
+        <span style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: 'var(--muted)' }}>{tr('agenttab.scenario')}</span>
         <span style={{ fontSize: 11, fontWeight: 600, color: '#6B4FA0', overflowWrap: 'anywhere' }}>{p.scenarioName || (pending ? tr('agenttab.pending_review') : tr('agenttab.agent_edits'))}</span>
         </span>
       </div>
@@ -149,13 +149,13 @@ export function ProposalCard({ p, onDecide, onFocus, bare }) { // bare: the dock
 function ImpactTable({ impact }) {
   const k = impact.kpi, u = impact.unit || 'd', sign = (d) => (d > 0 ? '+' : d < 0 ? '−' : '±') + Math.abs(d);
   const cell = (label, b, a, fmt = (x) => x) => (
-    <div style={{ flex: 1, minWidth: 0, padding: '4px 8px', borderLeft: '1px solid #EAE0CC' }}>
-      <div style={{ fontFamily: mono, fontSize: 8.5, letterSpacing: '.1em', color: '#8A8264' }}>{label}</div>
-      <div style={{ fontFamily: mono, fontSize: 10.5, color: '#16261F' }}>{b == null || a == null ? '—' : <>{fmt(b)} → {fmt(a)} <b style={{ color: a > b ? '#B4451F' : a < b ? '#2F6B4F' : '#8A8264' }}>({sign(a - b)})</b></>}</div>
+    <div style={{ flex: 1, minWidth: 0, padding: '4px 8px', borderLeft: '1px solid var(--line)' }}>
+      <div style={{ fontFamily: mono, fontSize: 8.5, letterSpacing: '.1em', color: 'var(--muted)' }}>{label}</div>
+      <div style={{ fontFamily: mono, fontSize: 10.5, color: 'var(--text)' }}>{b == null || a == null ? '—' : <>{fmt(b)} → {fmt(a)} <b style={{ color: a > b ? 'var(--bad-ink)' : a < b ? 'var(--ok-ink)' : '#8A8264' }}>({sign(a - b)})</b></>}</div>
     </div>
   );
   return (
-    <div data-testid="agent-impact-table" style={{ display: 'flex', borderTop: '1px solid #EAE0CC', background: '#FFFDF8' }}>
+    <div data-testid="agent-impact-table" style={{ display: 'flex', borderTop: '1px solid var(--line)', background: 'var(--surface)' }}>
       {cell(tr('agenttab.kpi_finish'), impact.before, impact.after, (x) => x + u)}
       {cell(tr('agenttab.kpi_cost'), k.before.cost, k.after.cost, (x) => Math.round(x).toLocaleString())}
       {cell(tr('agenttab.kpi_over'), k.before.over, k.after.over)}
@@ -172,28 +172,28 @@ export function TemplatesCard({ onSend, onClose, compact, project }) {
     .filter(g => g.items.length);
   return (
     <div role="dialog" aria-label={tr('agenttab.query_templates')} data-testid="agent-templates"
-      style={{ position: 'absolute', top: '100%', left: compact ? 8 : 12, right: compact ? 8 : 12, marginTop: 4, maxHeight: compact ? 300 : 400, overflowY: 'auto', background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8, boxShadow: '0 10px 28px rgba(20,40,32,.16)', zIndex: 50, padding: '8px 10px 10px' }}>
+      style={{ position: 'absolute', top: '100%', left: compact ? 8 : 12, right: compact ? 8 : 12, marginTop: 4, maxHeight: compact ? 300 : 400, overflowY: 'auto', background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 8, boxShadow: '0 10px 28px rgba(20,40,32,.16)', zIndex: 50, padding: '8px 10px 10px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-        <span style={{ fontFamily: mono, fontSize: 9.5, fontWeight: 600, letterSpacing: '.1em', color: '#8A8264' }}>{tr('agenttab.query_templates_2')}</span>
+        <span style={{ fontFamily: mono, fontSize: 9.5, fontWeight: 600, letterSpacing: '.1em', color: 'var(--muted)' }}>{tr('agenttab.query_templates_2')}</span>
         <input value={q} onChange={e => setQ(e.target.value)} placeholder={tr('agenttab.filter')} className="rail-filter" style={{ margin: 0, flex: 1 }} autoFocus />
-        <button type="button" onClick={onClose} aria-label={tr('agenttab.close_templates')} style={{ fontSize: 14, lineHeight: 1, width: 22, height: 22, border: 'none', borderRadius: 4, background: 'transparent', color: '#8A8264', cursor: 'pointer', padding: 0 }}>×</button>
+        <button type="button" onClick={onClose} aria-label={tr('agenttab.close_templates')} style={{ fontSize: 14, lineHeight: 1, width: 22, height: 22, border: 'none', borderRadius: 4, background: 'transparent', color: 'var(--muted)', cursor: 'pointer', padding: 0 }}>×</button>
       </div>
       {groups.map(g => (
         <div key={g.category} style={{ marginBottom: 8 }}>
-          <div style={{ fontFamily: mono, fontSize: 9.5, letterSpacing: '.1em', color: '#5C6B60', padding: '4px 0' }}>{g.label.toUpperCase()} · {g.items.length}</div>
+          <div style={{ fontFamily: mono, fontSize: 9.5, letterSpacing: '.1em', color: 'var(--muted)', padding: '4px 0' }}>{g.label.toUpperCase()} · {g.items.length}</div>
           {g.items.map(t => (
             <button key={t.id} type="button" onClick={() => onSend(t.examples[0] || t.id)} className="hv-paper" title={t.scopeRules}
               style={{ display: 'grid', gridTemplateColumns: 'minmax(0,150px) 1fr', gap: 8, width: '100%', textAlign: 'left', padding: '4px 8px', border: 'none', borderRadius: 5, background: 'transparent', cursor: 'pointer', alignItems: 'baseline', fontFamily: 'inherit' }}>
-              <span style={{ fontFamily: mono, fontSize: 10.5, color: '#2F6B4F', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.id}</span>
-              <span style={{ fontSize: 11, color: '#3E4B41', lineHeight: 1.4 }}>
+              <span style={{ fontFamily: mono, fontSize: 10.5, color: 'var(--ok-ink)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.id}</span>
+              <span style={{ fontSize: 11, color: 'var(--text-2)', lineHeight: 1.4 }}>
                 {t.description}
-                {t.examples[0] ? <span style={{ display: 'block', color: '#8A8264', fontSize: 10.5 }}><InlineHashes text={t.examples[0]} /></span> : null}
+                {t.examples[0] ? <span style={{ display: 'block', color: 'var(--muted)', fontSize: 10.5 }}><InlineHashes text={t.examples[0]} /></span> : null}
               </span>
             </button>
           ))}
         </div>
       ))}
-      {!groups.length ? <div style={{ fontSize: 11, color: '#9A9078', padding: 6 }}>{tr('agenttab.no_template_matches')}</div> : null}
+      {!groups.length ? <div style={{ fontSize: 11, color: 'var(--muted)', padding: 6 }}>{tr('agenttab.no_template_matches')}</div> : null}
     </div>
   );
 }
@@ -283,13 +283,13 @@ export default function AgentTab({ v, compact = false, act = null }) {
       gridTemplateRows: isCompact ? '1fr' : undefined,
       gap: isCompact ? 0 : 12,
       padding: isCompact ? 0 : '12px 18px',
-      background: isCompact ? '#F2EBDD' : undefined,
+      background: isCompact ? 'var(--card)' : undefined,
     }}>
       {!isCompact ? (
         <Rail id="agent-left" side="left" label={tr('agenttab.task_presets')} width={220}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, overflowY: 'auto' }}>
           <div style={{ ...card, display: 'flex', flexDirection: 'column', minHeight: 0, flex: 'none' }} data-testid="agent-presets">
-            <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC' }}><span style={secLbl}>{tr('agenttab.task_presets')}</span></div>
+            <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid var(--line)' }}><span style={secLbl}>{tr('agenttab.task_presets')}</span></div>
             <input value={v.agPresetQuery || ''} onChange={v.onAgPresetQuery} placeholder={tr('agenttab.filter')} className="rail-filter" />
             <div style={{ overflowY: 'auto', padding: '4px 6px 8px' }}>
               {(v.agPresets || []).map(p => (
@@ -302,7 +302,7 @@ export default function AgentTab({ v, compact = false, act = null }) {
           </div>
           {(v.agAnalysisPresets || []).length ? (
             <div style={{ ...card, display: 'flex', flexDirection: 'column', flex: 'none' }} data-testid="agent-analysis-presets">
-              <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC' }}><span style={secLbl}>{tr('agent.analysis_presets')}</span></div>
+              <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid var(--line)' }}><span style={secLbl}>{tr('agent.analysis_presets')}</span></div>
               <div style={{ padding: '4px 6px 8px' }}>
                 {v.agAnalysisPresets.map(p => (
                   <button key={p.id} type="button" onClick={p.onClick} className="preset" disabled={v.agBusy}>
@@ -315,8 +315,8 @@ export default function AgentTab({ v, compact = false, act = null }) {
           ) : null}
           <div style={{ ...card, padding: '10px 12px', flex: 'none' }}>
             <div style={secLbl}>{tr('agenttab.references')}</div>
-            <div style={{ fontSize: 11, color: '#8A8264', marginTop: 6, lineHeight: 1.5 }}>
-              {(v.agDraftRefs || []).length ? v.agDraftRefs.map((r, i) => <div key={i}><b style={{ color: KIND_COLORS[r.kind] || '#5C6B60' }}>{r.kind}</b> {r.label}</div>) : tr('agenttab.entities_the_next_request_will_read')}
+            <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 6, lineHeight: 1.5 }}>
+              {(v.agDraftRefs || []).length ? v.agDraftRefs.map((r, i) => <div key={i}><b style={{ color: KIND_COLORS[r.kind] || 'var(--muted)' }}>{r.kind}</b> {r.label}</div>) : tr('agenttab.entities_the_next_request_will_read')}
             </div>
           </div>
         </div>
@@ -326,7 +326,7 @@ export default function AgentTab({ v, compact = false, act = null }) {
         {building ? <ScheduleBuilder b={v.builder} onClose={() => setBuilding(false)} /> : null}
         {auditOpen ? <AuditLogView project={v.agProjectCode} onClose={() => setAuditOpen(false)} /> : null}
         <div ref={examplesWrapRef} style={{ padding: isCompact ? '0 10px' : '10px 14px 7px', height: isCompact ? 28 : undefined, display: 'flex', alignItems: isCompact ? 'center' : 'baseline', gap: isCompact ? 8 : 12, borderBottom: '1px solid var(--line)', flexWrap: isCompact ? 'nowrap' : 'wrap', position: 'relative', zIndex: anyOpen ? 40 : undefined, flex: 'none' }}>
-          {!isCompact ? <span style={{ fontSize: 15, fontWeight: 700, color: '#16261F' }}>{tr('agenttab.ai_agents')}</span> : null}
+          {!isCompact ? <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>{tr('agenttab.ai_agents')}</span> : null}
           {!isCompact ? <>
           <button
             type="button"
@@ -336,7 +336,7 @@ export default function AgentTab({ v, compact = false, act = null }) {
             title={tr('agenttab.try_examples')}
             style={{
               fontSize: 11, fontWeight: 500, padding: '2px 0', border: 'none', background: 'transparent',
-              color: examplesOpen ? '#2F6B4F' : '#8A8264', textDecoration: 'underline', textUnderlineOffset: 2,
+              color: examplesOpen ? 'var(--ok-ink)' : 'var(--muted)', textDecoration: 'underline', textUnderlineOffset: 2,
               cursor: 'pointer', whiteSpace: 'nowrap', lineHeight: 1.2,
             }}
           >{tr('agenttab.try_examples')}</button>
@@ -348,7 +348,7 @@ export default function AgentTab({ v, compact = false, act = null }) {
             title={tr('agenttab.query_templates_the_agent_understands')}
             style={{
               fontSize: 11, fontWeight: 500, padding: '2px 0', border: 'none', background: 'transparent',
-              color: templatesOpen ? '#2F6B4F' : '#8A8264', textDecoration: 'underline', textUnderlineOffset: 2,
+              color: templatesOpen ? 'var(--ok-ink)' : 'var(--muted)', textDecoration: 'underline', textUnderlineOffset: 2,
               cursor: 'pointer', whiteSpace: 'nowrap', lineHeight: 1.2,
             }}
           >{tr('agenttab.templates')}</button>
@@ -372,7 +372,7 @@ export default function AgentTab({ v, compact = false, act = null }) {
             </span>
           ) : null}
           <div style={{ flex: 1 }} />
-          <span style={{ fontFamily: mono, fontSize: isCompact ? 11 : 9.5, fontWeight: 600, letterSpacing: '.08em', padding: '3px 10px', borderRadius: 12, background: '#F6F0E2', color: v.agStatusColor, ...(isCompact ? { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } : {}) }}>{v.agStatus}</span>
+          <span style={{ fontFamily: mono, fontSize: isCompact ? 11 : 9.5, fontWeight: 600, letterSpacing: '.08em', padding: '3px 10px', borderRadius: 12, background: 'var(--card)', color: v.agStatusColor, ...(isCompact ? { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } : {}) }}>{v.agStatus}</span>
           {examplesOpen ? (
             <div
               role="dialog"
@@ -380,18 +380,18 @@ export default function AgentTab({ v, compact = false, act = null }) {
               style={{
                 position: 'absolute', top: '100%', left: isCompact ? 8 : 12, right: isCompact ? 8 : 12, marginTop: 4,
                 maxHeight: isCompact ? 260 : 320, overflowY: 'auto',
-                background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8,
+                background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 8,
                 boxShadow: '0 10px 28px rgba(20,40,32,.16)', zIndex: 50, padding: '8px 10px 10px',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                <span style={{ fontFamily: mono, fontSize: 9.5, fontWeight: 600, letterSpacing: '.1em', color: '#8A8264' }}>{tr('agenttab.try_examples_2')}</span>
+                <span style={{ fontFamily: mono, fontSize: 9.5, fontWeight: 600, letterSpacing: '.1em', color: 'var(--muted)' }}>{tr('agenttab.try_examples_2')}</span>
                 <div style={{ flex: 1 }} />
                 <button
                   type="button"
                   onClick={() => setExamplesOpen(false)}
                   aria-label={tr('agenttab.close_examples')}
-                  style={{ fontSize: 14, lineHeight: 1, width: 22, height: 22, border: 'none', borderRadius: 4, background: 'transparent', color: '#8A8264', cursor: 'pointer', padding: 0 }}
+                  style={{ fontSize: 14, lineHeight: 1, width: 22, height: 22, border: 'none', borderRadius: 4, background: 'transparent', color: 'var(--muted)', cursor: 'pointer', padding: 0 }}
                 >
                   ×
                 </button>
@@ -403,7 +403,7 @@ export default function AgentTab({ v, compact = false, act = null }) {
                     type="button"
                     onClick={() => sendText(ex)}
                     className="hv-paper"
-                    style={{ fontSize: 12, padding: '7px 12px', borderRadius: 6, border: '1px solid #E0D6C2', background: '#FFFDF8', color: '#3E4B41', cursor: 'pointer', textAlign: 'left' }}
+                    style={{ fontSize: 12, padding: '7px 12px', borderRadius: 6, border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--text-2)', cursor: 'pointer', textAlign: 'left' }}
                   >
                     <InlineHashes text={ex} />
                   </button>
@@ -414,17 +414,17 @@ export default function AgentTab({ v, compact = false, act = null }) {
         </div>
 
         {scenarios.length > 0 ? (
-          <div style={{ padding: '8px 14px', borderBottom: '1px solid #EAE0CC', display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', background: '#F6F0E2' }}>
-            <span style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: '#8A8264' }}>{tr('agenttab.scenarios')}</span>
+          <div style={{ padding: '8px 14px', borderBottom: '1px solid var(--line)', display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', background: 'var(--card)' }}>
+            <span style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: 'var(--muted)' }}>{tr('agenttab.scenarios')}</span>
             {scenarios.map(s => (
               <button key={s.key} type="button" onClick={s.onClick}
-                style={{ fontSize: 11, fontWeight: 600, padding: '3px 10px', borderRadius: 12, border: '1px solid ' + (s.active ? '#6B4FA0' : '#D8CDB8'), background: s.active ? '#EDE6F5' : '#FFFDF8', color: s.active ? '#6B4FA0' : '#5C6B60', cursor: 'pointer' }}>
+                style={{ fontSize: 11, fontWeight: 600, padding: '3px 10px', borderRadius: 12, border: '1px solid ' + (s.active ? '#6B4FA0' : '#D8CDB8'), background: s.active ? '#EDE6F5' : 'var(--surface)', color: s.active ? '#6B4FA0' : 'var(--muted)', cursor: 'pointer' }}>
                 {s.name}
               </button>
             ))}
             {v.onAgSetBaseline ? (
               <button type="button" onClick={v.onAgSetBaseline} title={tr('agenttab.set_gantt_change_baseline_to_current')}
-                style={{ fontSize: 10.5, marginLeft: 'auto', padding: '3px 8px', borderRadius: 5, border: '1px solid #D8CDB8', background: 'transparent', color: '#8A8264', cursor: 'pointer' }}>{tr('agenttab.set_baseline')}</button>
+                style={{ fontSize: 10.5, marginLeft: 'auto', padding: '3px 8px', borderRadius: 5, border: '1px solid var(--line-2)', background: 'transparent', color: 'var(--muted)', cursor: 'pointer' }}>{tr('agenttab.set_baseline')}</button>
             ) : null}
           </div>
         ) : null}
@@ -434,22 +434,22 @@ export default function AgentTab({ v, compact = false, act = null }) {
         ) : (
         <div ref={threadRef} style={{ flex: 1, overflowY: 'auto', padding: isCompact ? '8px 10px' : '12px 14px', display: 'flex', flexDirection: 'column', gap: isCompact ? 8 : 12, minHeight: 0 }}>
           <div style={{ alignSelf: isCompact ? 'stretch' : 'flex-start', maxWidth: isCompact ? undefined : '90%' }}>
-            {!isCompact ? <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#8A8264', marginBottom: 4 }}><AgentAvatar size={18} />{tr('agenttab.schedule_agent')}</div> : null}
-            <div style={isCompact ? { background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 10, padding: '8px 10px', fontSize: 12, lineHeight: 1.35, color: 'var(--text)' } : { background: '#F6F0E2', border: '1px solid #E4DAC4', borderRadius: '10px 10px 10px 2px', padding: '10px 12px', fontSize: 12, lineHeight: 1.55, color: '#16261F' }}>
+            {!isCompact ? <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--muted)', marginBottom: 4 }}><AgentAvatar size={18} />{tr('agenttab.schedule_agent')}</div> : null}
+            <div style={isCompact ? { background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 10, padding: '8px 10px', fontSize: 12, lineHeight: 1.35, color: 'var(--text)' } : { background: 'var(--card)', border: '1px solid var(--line)', borderRadius: '10px 10px 10px 2px', padding: '10px 12px', fontSize: 12, lineHeight: 1.55, color: 'var(--text)' }}>
               {tr('ws.ag.greeting')}
               <div style={{ marginTop: 6 }}>
-                <button type="button" onClick={() => setSummaryOpen(o => !o)} data-testid="agent-summary-toggle" aria-expanded={summaryOpen} style={{ background: 'none', border: 'none', color: '#2F6B4F', textDecoration: 'underline', cursor: 'pointer', padding: 0, fontSize: 12, fontWeight: 600 }}>{tr('ws.ag.summary_link')} {summaryOpen ? '▾' : '▸'}</button>
+                <button type="button" onClick={() => setSummaryOpen(o => !o)} data-testid="agent-summary-toggle" aria-expanded={summaryOpen} style={{ background: 'none', border: 'none', color: 'var(--ok-ink)', textDecoration: 'underline', cursor: 'pointer', padding: 0, fontSize: 12, fontWeight: 600 }}>{tr('ws.ag.summary_link')} {summaryOpen ? '▾' : '▸'}</button>
               </div>
               {summaryOpen && v.agSummary && v.agSummary() ? (
-                <pre style={{ marginTop: 8, whiteSpace: 'pre-wrap', fontFamily: mono, fontSize: 10.5, color: '#3E4B41', background: '#FFFDF8', border: '1px solid #E4DAC4', borderRadius: 6, padding: 8, maxHeight: 160, overflow: 'auto' }}>{v.agSummary()}</pre>
+                <pre style={{ marginTop: 8, whiteSpace: 'pre-wrap', fontFamily: mono, fontSize: 10.5, color: 'var(--text-2)', background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 6, padding: 8, maxHeight: 160, overflow: 'auto' }}>{v.agSummary()}</pre>
               ) : null}
               {!isCompact && v.agMsgs.length === 0 && examples.length ? (
-                <div style={{ marginTop: 10, borderTop: '1px dashed #E4DAC4', paddingTop: 8 }} data-testid="agent-inline-examples">
-                  <div style={{ fontFamily: mono, fontSize: 9.5, letterSpacing: '.1em', color: '#8A8264', marginBottom: 5 }}>{tr('agenttab.try_asking')}</div>
+                <div style={{ marginTop: 10, borderTop: '1px dashed var(--line)', paddingTop: 8 }} data-testid="agent-inline-examples">
+                  <div style={{ fontFamily: mono, fontSize: 9.5, letterSpacing: '.1em', color: 'var(--muted)', marginBottom: 5 }}>{tr('agenttab.try_asking')}</div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                     {examples.slice(0, isCompact ? 4 : 6).map((ex, i) => (
                       <button key={'iex' + i} type="button" onClick={() => sendText(ex)} className="hv-paper"
-                        style={{ fontSize: 12, padding: '5px 10px', borderRadius: 6, border: '1px solid #E4DAC4', background: '#FFFDF8', color: '#3E4B41', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}>
+                        style={{ fontSize: 12, padding: '5px 10px', borderRadius: 6, border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--text-2)', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}>
                         <InlineHashes text={ex} />
                       </button>
                     ))}
@@ -473,21 +473,21 @@ export default function AgentTab({ v, compact = false, act = null }) {
           <PillLabels.Provider value={labelsOf}>
           {v.agMsgs.map(m => m.role === 'user' ? (
             <div key={m.key} style={{ alignSelf: 'stretch' }}>
-              <div style={{ fontSize: 11, color: '#8A8264', marginBottom: 4 }}>{tr('agenttab.you')}</div>
-              <div style={{ background: '#FFFDF8', border: '1px solid #E4DAC4', borderRadius: '10px 10px 2px 10px', padding: '8px 12px', fontSize: 12, lineHeight: 1.5, color: '#16261F', whiteSpace: 'pre-wrap' }}>
+              <div style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 4 }}>{tr('agenttab.you')}</div>
+              <div style={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: '10px 10px 2px 10px', padding: '8px 12px', fontSize: 12, lineHeight: 1.5, color: 'var(--text)', whiteSpace: 'pre-wrap' }}>
                 <InlineHashes text={m.text} />
               </div>
             </div>
           ) : (
             <div key={m.key} style={{ alignSelf: 'stretch' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#8A8264', marginBottom: 4 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--muted)', marginBottom: 4 }}>
                 <AgentAvatar size={18} />
                 <span>{m.agentLabel ? m.agentLabel : tr('agenttab.schedule_agent')}</span>
-                <span style={{ fontFamily: mono, fontSize: 10, color: '#B3A88C' }}>{formatAgentTime(m.t, m.elapsedMs)}</span>
-                {m.mode && m.mode.startsWith('llm:') ? <span style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.06em', padding: '1px 6px', borderRadius: 8, background: '#F6F0E2', color: '#8A8264' }}>LLM</span> : null}
-                {m.raw && m.raw.generated ? <span data-testid="agent-generated" title={tr('ws.dk.ag_gen_tip')} style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.06em', padding: '1px 6px', borderRadius: 8, background: '#F6F0E2', color: '#8A8264' }}>{tr('ws.dk.ag_gen')}</span> : null}
+                <span style={{ fontFamily: mono, fontSize: 10, color: 'var(--dim)' }}>{formatAgentTime(m.t, m.elapsedMs)}</span>
+                {m.mode && m.mode.startsWith('llm:') ? <span style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.06em', padding: '1px 6px', borderRadius: 8, background: 'var(--card)', color: 'var(--muted)' }}>LLM</span> : null}
+                {m.raw && m.raw.generated ? <span data-testid="agent-generated" title={tr('ws.dk.ag_gen_tip')} style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.06em', padding: '1px 6px', borderRadius: 8, background: 'var(--card)', color: 'var(--muted)' }}>{tr('ws.dk.ag_gen')}</span> : null}
               </div>
-              <div style={{ background: m.warn ? '#F7E9DC' : '#F6F0E2', border: '1px solid ' + (m.warn ? '#E4C4A4' : '#E4DAC4'), borderRadius: '10px 10px 10px 2px', padding: '8px 12px', fontSize: 12, lineHeight: 1.55, color: '#16261F' }}>
+              <div style={{ background: m.warn ? 'var(--card)' : 'var(--card)', border: '1px solid ' + (m.warn ? 'var(--line)' : '#E4DAC4'), borderRadius: '10px 10px 10px 2px', padding: '8px 12px', fontSize: 12, lineHeight: 1.55, color: 'var(--text)' }}>
                 <ProcessingSteps steps={m.steps} compact={isCompact} />
                 <Markdown text={m.text} nums={m.nums} onNum={v.onAgNum} />
                 <MatchRows groups={m.matchGroups} onFocus={v.onAgMatchFocus} />
@@ -495,7 +495,7 @@ export default function AgentTab({ v, compact = false, act = null }) {
                 <LazyBoundary name="Cards"><AgentCards m={m} v={v} /></LazyBoundary>
                 {m.scenarioLine ? (
                   <div style={{ marginTop: 8, fontSize: 12 }}>
-                    <span style={{ color: '#5C6B60' }}>{tr('agenttab.created_scenario')}{' '}</span>
+                    <span style={{ color: 'var(--muted)' }}>{tr('agenttab.created_scenario')}{' '}</span>
                     <span style={{ color: '#6B4FA0', fontWeight: 600 }}>{m.scenarioLine}</span>
                   </div>
                 ) : null}
@@ -508,10 +508,10 @@ export default function AgentTab({ v, compact = false, act = null }) {
 
           {v.agBusy ? (
             <div style={{ alignSelf: 'stretch' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#8A8264', marginBottom: 4 }}><AgentAvatar size={18} />{tr('agenttab.schedule_agent')}{' '}<span style={{ animation: 'blinkDot 1s infinite' }}>●</span></div>
-              <div data-testid="agent-busy" style={{ background: '#F6F0E2', border: '1px solid #E4DAC4', borderRadius: '10px 10px 10px 2px', padding: '10px 12px', fontSize: 12, color: '#5C6B60', lineHeight: 1.6 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--muted)', marginBottom: 4 }}><AgentAvatar size={18} />{tr('agenttab.schedule_agent')}{' '}<span style={{ animation: 'blinkDot 1s infinite' }}>●</span></div>
+              <div data-testid="agent-busy" style={{ background: 'var(--card)', border: '1px solid var(--line)', borderRadius: '10px 10px 10px 2px', padding: '10px 12px', fontSize: 12, color: 'var(--muted)', lineHeight: 1.6 }}>
                 <ProcessingSteps steps={v.agBusySteps} active compact={isCompact} />
-                {v.agStream ? <div data-testid="agent-stream" aria-live="polite" style={{ color: '#16261F' }}><Markdown text={v.agStream} /></div> : null}
+                {v.agStream ? <div data-testid="agent-stream" aria-live="polite" style={{ color: 'var(--text)' }}><Markdown text={v.agStream} /></div> : null}
               </div>
             </div>
           ) : null}
@@ -525,7 +525,7 @@ export default function AgentTab({ v, compact = false, act = null }) {
           ) : null}
           {!isCompact && collapsed ? (
             <button type="button" className="composer-card collapsed" onClick={toggleCollapsed}>
-              <span style={{ color: '#8A8264', fontSize: 12 }}>{input ? input.slice(0, 90) : tr('agenttab.ask_or_instruct_the_agent_click_to')}</span>
+              <span style={{ color: 'var(--muted)', fontSize: 12 }}>{input ? input.slice(0, 90) : tr('agenttab.ask_or_instruct_the_agent_click_to')}</span>
             </button>
           ) : (
           <div className="composer-card">
@@ -542,7 +542,7 @@ export default function AgentTab({ v, compact = false, act = null }) {
           <div style={{ display: 'flex', gap: isCompact ? 6 : 8, alignItems: 'flex-end' }}>
             {!isCompact ? <button type="button" onClick={() => { setInput(s => (s.endsWith('#') ? s : (s && !/\s$/.test(s) ? s + ' #' : s + '#'))); inputRef.current?.focus(); }}
               title={tr('agenttab.mention_activity_wbs_activity_code')} aria-label={tr('agenttab.mention_activity_wbs_activity_code')}
-              style={{ width: 36, height: 36, borderRadius: 8, border: '1px solid #D8CDB8', background: '#FFFDF6', color: '#B4451F', fontWeight: 800, cursor: 'pointer', flex: 'none' }}>#</button> : null}
+              style={{ width: 36, height: 36, borderRadius: 8, border: '1px solid var(--line-2)', background: 'var(--surface)', color: 'var(--bad-ink)', fontWeight: 800, cursor: 'pointer', flex: 'none' }}>#</button> : null}
             <MentionInput
               value={input} onChange={setInput} onSubmit={send} disabled={false}
               groups={groups} compact={isCompact} inputRef={inputRef}
@@ -594,7 +594,7 @@ export default function AgentTab({ v, compact = false, act = null }) {
         flexDirection: 'column', gap: 12, minHeight: 0, overflowY: 'auto',
       }}>
         <div style={{ ...card, display: 'flex', flexDirection: 'column', minHeight: 200, flex: '1 1 40%' }} data-testid="agent-history">
-          <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid var(--line)', display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={secLbl}>{tr('agenttab.history')}</span><div style={{ flex: 1 }} />
             <button type="button" className="btn sm ghost" onClick={v.onAgSessionNew}>{tr('agenttab.new_2')}</button>
           </div>
@@ -605,34 +605,34 @@ export default function AgentTab({ v, compact = false, act = null }) {
         </div>
 
         <div style={card}>
-          <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid var(--line)', display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={secLbl}>MODEL</span><div style={{ flex: 1 }} />
             <button type="button" className="btn sm ghost" onClick={v.onAgOpenModels} data-testid="agent-open-models">{tr('agenttab.set_up_models')}</button>
           </div>
           <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div style={{ fontFamily: mono, fontSize: 10, color: v.agStatusColor }}>{v.agStatus}</div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-              <span style={{ fontSize: 12, color: '#3E4B41' }}>{tr('agenttab.live_train_apply')}</span>
-              <button onClick={v.onAgLiveTrainToggle} style={{ fontSize: 11, fontWeight: 700, padding: '4px 12px', borderRadius: 5, border: '1px solid ' + (v.agLiveTrainOn ? '#2F6B4F' : '#D8CDB8'), background: v.agLiveTrainOn ? '#2F6B4F' : 'transparent', color: v.agLiveTrainOn ? '#F3F8F4' : '#5C6B60', cursor: 'pointer' }}>{v.agLiveTrainOn ? 'on' : 'off'}</button>
+              <span style={{ fontSize: 12, color: 'var(--text-2)' }}>{tr('agenttab.live_train_apply')}</span>
+              <button onClick={v.onAgLiveTrainToggle} style={{ fontSize: 11, fontWeight: 700, padding: '4px 12px', borderRadius: 5, border: '1px solid ' + (v.agLiveTrainOn ? '#2F6B4F' : '#D8CDB8'), background: v.agLiveTrainOn ? 'var(--ok)' : 'transparent', color: v.agLiveTrainOn ? '#F3F8F4' : 'var(--muted)', cursor: 'pointer' }}>{v.agLiveTrainOn ? 'on' : 'off'}</button>
             </div>
-            <div style={{ fontFamily: mono, fontSize: 10, color: '#5C6B60' }}>{tr('agenttab.agent_pack', { agLiveTrainVersion: v.agLiveTrainVersion })}</div>
-            <div style={{ fontSize: 10.5, lineHeight: 1.55, color: '#8A8264' }}>{v.agLiveTrainNote}</div>
+            <div style={{ fontFamily: mono, fontSize: 10, color: 'var(--muted)' }}>{tr('agenttab.agent_pack', { agLiveTrainVersion: v.agLiveTrainVersion })}</div>
+            <div style={{ fontSize: 10.5, lineHeight: 1.55, color: 'var(--muted)' }}>{v.agLiveTrainNote}</div>
           </div>
         </div>
 
         <div style={{ ...card, display: 'flex', flexDirection: 'column', minHeight: 120, maxHeight: 300 }}>
-          <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC', flex: 'none' }}><span style={secLbl}>{tr('agenttab.updates')}</span></div>
+          <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid var(--line)', flex: 'none' }}><span style={secLbl}>{tr('agenttab.updates')}</span></div>
           <div style={{ flex: 1, overflowY: 'auto', padding: '6px 12px 10px' }}>
             {v.agUpdates.length === 0 ? (
-              <div style={{ fontSize: 11, color: '#9A9078', padding: '6px 0', lineHeight: 1.5 }}>{tr('agenttab.accepted_proposals_scenarios_leveling')}</div>
+              <div style={{ fontSize: 11, color: 'var(--muted)', padding: '6px 0', lineHeight: 1.5 }}>{tr('agenttab.accepted_proposals_scenarios_leveling')}</div>
             ) : v.agUpdates.map(u => (
-              <div key={u.key} style={{ display: 'flex', gap: 7, alignItems: 'baseline', padding: '3.5px 0', borderBottom: '1px dotted #EAE0CC' }}>
+              <div key={u.key} style={{ display: 'flex', gap: 7, alignItems: 'baseline', padding: '3.5px 0', borderBottom: '1px dotted var(--line)' }}>
                 <span style={{ fontFamily: mono, fontSize: 8, fontWeight: 700, letterSpacing: '.06em', color: u.color, width: 52, flex: 'none' }}>{u.kind}</span>
                 <span style={{ minWidth: 0, flex: 1 }}>
-                  <span style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#3E4B41' }}>{u.title}</span>
-                  {u.detail ? <span style={{ display: 'block', fontFamily: mono, fontSize: 9, color: '#8A8264', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{u.detail}</span> : null}
+                  <span style={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'var(--text-2)' }}>{u.title}</span>
+                  {u.detail ? <span style={{ display: 'block', fontFamily: mono, fontSize: 9, color: 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{u.detail}</span> : null}
                 </span>
-                <span style={{ fontFamily: mono, fontSize: 8.5, color: '#B3A88C', flex: 'none' }}>{u.time}</span>
+                <span style={{ fontFamily: mono, fontSize: 8.5, color: 'var(--dim)', flex: 'none' }}>{u.time}</span>
               </div>
             ))}
           </div>
