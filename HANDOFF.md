@@ -10,3 +10,7 @@ Read `STATE.md` first (one short page, current), then `CLAUDE.md`, then `docs/00
 | [docs/handoff/2026-10-w3.md](docs/handoff/2026-10-w3.md) | 13-20 Oct 2026 (newest; last section: 2026-10-21, XLG CD cores, canvas row 15, build wave) |
 
 Where to write: append a dated `## YYYY-MM-DD, <topic>` section at the end of the **newest** file (what merged, what is open, how verified), then update `STATE.md`. Section-by-section index: [docs/handoff/README.md](docs/handoff/README.md).
+
+## 2026-10-31: compact shell rails, Quick folds with the ribbon
+
+Owner feedback. Left rail and right inspector icon rail went from 48 / 46 px to 25 px, buttons from 38 to 24 px, no gaps; icons 14 px (24 px kept as the minimum target size, 10 px icons would be unreadable). Folding the ribbon now also hides the Quick block (kept mounted so the pin keys work); it stays hidden during a tab-click peek. The right rail rules sit in `shell-common.css` because craft-b1 still holds a coord claim on `shell-right.css`: move them there once that claim is released. Verified: `test-ribbon-menus`, `test-ws-w2-ui`, `test:ws-w2`, `test:shell`. Fast gate has two failures unrelated to this change: `test:acumen-risk-golden` and `test:plg-packs` (three .solx packs out of date).
