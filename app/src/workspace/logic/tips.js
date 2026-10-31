@@ -30,6 +30,14 @@ export function featureTip(f, entry, platform = 'win') {
 }
 
 // "A14 Steel frame A, 10 wd" for a Gantt / Data row.
+// An aria-label on a grid, landmark or toolbar names it for screen readers; it is not a control, so hovering anywhere inside must show no tip.
+const CONTAINER_ROLES = new Set(['grid', 'treegrid', 'tree', 'table', 'listbox', 'menu', 'menubar', 'tablist', 'toolbar', 'radiogroup', 'group', 'region', 'dialog', 'navigation', 'main', 'complementary']);
+const CONTAINER_TAGS = new Set(['NAV', 'SECTION', 'MAIN', 'ASIDE']);
+export const isLabelledContainer = (el) => {
+  if (el.getAttribute('data-tip') || el.getAttribute('title')) return false;
+  const role = el.getAttribute('role');
+  return role ? CONTAINER_ROLES.has(role) : CONTAINER_TAGS.has(el.tagName);
+};
 export const rowTip = (a, unit = 'wd') => (a ? a.id + ' ' + a.name + (a.dur != null ? ', ' + a.dur + ' ' + unit : '') : '');
 
 // ---------- the context-menu registry ----------

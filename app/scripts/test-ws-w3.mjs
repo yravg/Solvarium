@@ -535,6 +535,11 @@ const byId = new Map(cmds.map(c => [c.id, c]));
   eq(T.rowTip({ id: 'A14', name: 'Steel frame', dur: 10 }), 'A14 Steel frame, 10 wd', 'row tip: id, name, duration');
   eq(T.rowTip({ id: 'M1', name: 'Done' }), 'M1 Done', 'row tip without a duration');
   eq(T.rowTip(null), '', 'row tip of nothing');
+  const elem = (tagName, attrs) => ({ tagName, getAttribute: (k) => (k in attrs ? attrs[k] : null) });
+  ok(T.isLabelledContainer(elem('DIV', { role: 'treegrid', 'aria-label': 'Activities and Gantt bars' })), 'a labelled grid is a screen-reader name, not a tooltip: hovering the Gantt must not show it');
+  ok(T.isLabelledContainer(elem('NAV', { 'aria-label': 'Left rail' })) && T.isLabelledContainer(elem('DIV', { role: 'toolbar', 'aria-label': 'Tools' })), 'landmarks and toolbars too');
+  ok(!T.isLabelledContainer(elem('DIV', { role: 'treegrid', 'aria-label': 'x', 'data-tip': 'Own tip' })) && !T.isLabelledContainer(elem('SECTION', { 'aria-label': 'x', title: 'Own title' })), 'a container that asks for a tip keeps it');
+  ok(!T.isLabelledContainer(elem('BUTTON', { 'aria-label': 'Close' })) && !T.isLabelledContainer(elem('DIV', { role: 'button', 'aria-label': 'Open' })) && !T.isLabelledContainer(elem('DIV', { role: 'tab', 'aria-label': 'Tab' })), 'a control keeps its label tip');
 
   eq([T.stripKeys('Level (Ctrl+F9)'), T.stripKeys('Open  (F2 or Ctrl+Shift+P)'), T.stripKeys('Help (?)'), T.stripKeys('Buka (F2 atau Ctrl+K)'), T.stripKeys('Zoom (in)'), T.stripKeys('Add (Del)'), T.stripKeys('Plan (A) now')],
     ['Level', 'Open', 'Help', 'Buka', 'Zoom (in)', 'Add', 'Plan (A) now'], 'stripKeys removes a trailing key bracket and nothing else');
