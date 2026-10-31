@@ -11,6 +11,8 @@ await runFlow('gantt', async (pg, ok0) => {
   pg.on('pageerror', () => {});
   await tab(pg, 'Gantt');
   await pg.waitForSelector('[data-testid="gantt-scroll"]');
+  await pg.click('[data-testid="hdr-group-schedule"]'); await pg.waitForTimeout(400); // the ribbon measures its rows after the group change
+  if (!(await pg.isVisible('[data-testid="rb-gtopts"]'))) await pg.click('[data-testid="rb-overflow"]'); // the Display toolbar may sit behind More
   await pg.click('[data-testid="rb-gtopts"]'); // the Settings button lives in the Gantt options popover (Display toolbar)
   ok(await pg.locator('[data-testid="gantt-settings-open"]').count() === 1, 'Settings button in the Gantt options');
   await pg.click('[data-testid="gantt-settings-open"]');

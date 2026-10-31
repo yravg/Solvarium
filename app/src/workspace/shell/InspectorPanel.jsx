@@ -84,12 +84,12 @@ export default function InspectorPanel({ app, v }) {
   const order = INSP_PANES.filter(k => st.panes.includes(k)), firstOpen = tabbed ? focus : order.find(k => !fold.includes(k));
   const pinned = st.pinned && st.pinId ? st.pinId : null, one = !!shown && (ids.length <= 1 || !!pinned) && !!app.project && app.project.activities.some(a => a.id === shown); // a body shows an activity only for one selection
   const tabKey = (e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault(); const n = order[(order.indexOf(e.currentTarget.dataset.k) + d + order.length) % order.length]; unfold(n); e.currentTarget.parentNode.querySelector('[data-k="' + n + '"]').focus(); };
-  const panes = order.map(k => (fold.includes(k) ? (
+  const panes = (tabbed ? [focus] : order).map(k => (fold.includes(k) ? ( // tabs: only the front pane is mounted, so a hidden pane costs nothing and no control exists twice
         <button type="button" key={k} className="ws-insp-fstrip" data-testid={'insp-fstrip-' + k} title={tr('ws.insp.unfold_pane', { name: tr(PANE_KEY[k]) })} aria-label={tr('ws.insp.unfold_pane', { name: tr(PANE_KEY[k]) })} onClick={() => unfold(k)}>
           <G n={PANE_ICON[k]} s={16} /><span className="lbl">{tr(PANE_KEY[k])}</span><span className="ch"><G n="chevl" s={14} /></span>
         </button>
       ) : (
-        <div key={k} role="region" className={'ws-insp-pane' + (k === focus ? ' focus' : '')} style={tabbed ? undefined : { width: wOf(k) }} hidden={tabbed && k !== focus} data-testid={'insp-pane-' + k} aria-label={tr(PANE_KEY[k])}>
+        <div key={k} role="region" className={'ws-insp-pane' + (k === focus ? ' focus' : '')} style={tabbed ? undefined : { width: wOf(k) }} data-testid={'insp-pane-' + k} aria-label={tr(PANE_KEY[k])}>
           <div className="ws-insp-split" onPointerDown={split(k)} role="separator" aria-orientation="vertical" aria-label={tr('ws.insp.resize')} data-testid={k === firstOpen ? 'insp-split' : 'insp-split-' + k} />
           <div className="ws-pan-hd">
             <div className="ttl">{tabbed ? null : <G n={PANE_ICON[k]} s={15} />}{tabbed ? null : tr(PANE_KEY[k])}{OF_ACT.includes(k) && one ? <em>{shown}</em> : null}</div>

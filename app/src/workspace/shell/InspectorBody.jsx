@@ -86,7 +86,7 @@ function Succs({ app, id }) {
   const api = app.wsApi(), succs = I.linkRows(app.project, id).succs;
   return (
     <div className="ws-ins-why" data-testid="insp-succs">
-      {succs.map(l => <button type="button" key={l.id} className="row" onClick={() => api.select([l.id])}><b className="aid">{l.id}</b> {l.name} <small>{l.type}{l.lag ? (l.lag > 0 ? '+' : '') + l.lag : ''}</small></button>)}
+      {succs.map((l, n) => <button type="button" key={l.id + ':' + n} className="row" onClick={() => api.select([l.id])}><b className="aid">{l.id}</b> {l.name} <small>{l.type}{l.lag ? (l.lag > 0 ? '+' : '') + l.lag : ''}</small></button>)}
       {!succs.length ? <div className="ws-ins-note">{tr('ws.insp.no_succs')}</div> : null}
     </div>
   );
@@ -191,14 +191,14 @@ function Props({ app, id }) {
       </div>
       {f.p6 ? ['early', 'late', 'actual', 'remaining', 'planned'].filter(k => f.p6[k]).map(k => <div key={k} className="ws-ins-f" data-testid={'insp-p6-' + k}><span className="k">{tr('ws.p6d.' + k)}</span><span className="v ro">{f.p6[k]}</span></div>) : null}
       {cline ? <div className="ws-ins-f" data-testid="insp-constraint"><span className="k">{tr('ws.insp.constraint')}</span><span className="v ro">{cline}</span></div> : null}
-      {drv.length ? <div className="ws-ins-f" data-testid="insp-driving"><span className="k">{tr('ws.insp.driving_pred')}</span><span className="v ro">{drv.map(l => <button type="button" key={l.id} className="aid" title={l.name} onClick={() => api.select([l.id])}>{l.id} {l.type}</button>)}</span></div> : null}
+      {drv.length ? <div className="ws-ins-f" data-testid="insp-driving"><span className="k">{tr('ws.insp.driving_pred')}</span><span className="v ro">{drv.map((l, n) => <button type="button" key={l.id + ':' + n} className="aid" title={l.name} onClick={() => api.select([l.id])}>{l.id} {l.type}</button>)}</span></div> : null}
       {a.wbs ? <div className="ws-ins-f" data-testid="insp-wbs"><span className="k">{tr('ws.insp.wbs')}</span><span className="v ro">{a.wbs}</span></div> : null}
       <div className="ws-ins-h">{tr('ws.insp.resources')}</div>
       <Res app={app} id={id} />
       <div className="ws-ins-h">{tr('ws.insp.links')}</div>
       <div className="ws-ins-links" data-testid="insp-links">
         <Preds app={app} id={id} />
-        {links.succs.length ? <div className="succ"><span className="k">{tr('ws.insp.successors')}</span> {links.succs.map(l => <button type="button" key={l.id} className="aid" title={l.name + ' (' + l.type + (l.lag ? (l.lag > 0 ? '+' : '') + l.lag : '') + ')'} onClick={() => api.select([l.id])}>{l.id}</button>)}</div> : null}
+        {links.succs.length ? <div className="succ"><span className="k">{tr('ws.insp.successors')}</span> {links.succs.map((l, n) => <button type="button" key={l.id + ':' + n} className="aid" title={l.name + ' (' + l.type + (l.lag ? (l.lag > 0 ? '+' : '') + l.lag : '') + ')'} onClick={() => api.select([l.id])}>{l.id}</button>)}</div> : null}
       </div>
       {api.role() === 'viewer' ? <div className="ws-ins-note">{tr('ws.insp.read_only')}</div> : null}
       {app.wsFeature('F01') ? <button type="button" className="btn sm" data-testid="insp-open-f01" onClick={() => app.wsOpen('F01', { id })}>{tr('ws.insp.full_properties')}</button> : null}
@@ -223,14 +223,14 @@ function LiveCards({ app, id }) {
         {f.p6 ? <Row k={tr('ws.p6d.finish')} testid="insp-p6-finish" cls={f.p6.differs ? 'bad' : ''}>{f.p6.finish}{f.p6.differs ? <small data-testid="insp-p6-delta"> {f.p6.df.text}</small> : null}</Row> : null}
         {f.p6 ? ['early', 'late', 'actual', 'remaining', 'planned'].filter(k => f.p6[k]).map(k => <Row key={k} k={tr('ws.p6d.' + k)} testid={'insp-p6-' + k}>{f.p6[k]}</Row>) : null}
         {cost ? <Row k={tr('ws.insp.cost')} testid="insp-cost">{money(cost.now)}{cost.was !== null ? <small data-testid="insp-cost-was"> {tr('ws.insp.was', { v: money(cost.was) })}</small> : null}</Row> : null}
-        {drv.length ? <div className="dk-f" data-testid="insp-driving"><label>{tr('ws.insp.driving_pred')}</label><span className="v">{drv.map(l => <button type="button" key={l.id} className="dk-btn sm ghost" title={l.name} onClick={() => api.select([l.id])}>{l.id} {l.type}</button>)}</span></div> : null}
+        {drv.length ? <div className="dk-f" data-testid="insp-driving"><label>{tr('ws.insp.driving_pred')}</label><span className="v">{drv.map((l, n) => <button type="button" key={l.id + ':' + n} className="dk-btn sm ghost" title={l.name} onClick={() => api.select([l.id])}>{l.id} {l.type}</button>)}</span></div> : null}
       </Card> : null}
       <Card title={tr('ws.dk.c_res_edit')} testid="insp-card-res-edit"><Res app={app} id={id} /></Card>
       <Card title={tr('ws.insp.d_status')} testid="insp-card-status"><Status app={app} id={id} /></Card>
       <Card title={tr('ws.insp.links')} testid="insp-card-links">
         <div className="ws-ins-links" data-testid="insp-links">
           <Preds app={app} id={id} />
-          {links.succs.length ? <div className="succ"><span className="k">{tr('ws.insp.successors')}</span> {links.succs.map(l => <button type="button" key={l.id} className="aid" title={l.name + ' (' + l.type + (l.lag ? (l.lag > 0 ? '+' : '') + l.lag : '') + ')'} onClick={() => api.select([l.id])}>{l.id}</button>)}</div> : null}
+          {links.succs.length ? <div className="succ"><span className="k">{tr('ws.insp.successors')}</span> {links.succs.map((l, n) => <button type="button" key={l.id + ':' + n} className="aid" title={l.name + ' (' + l.type + (l.lag ? (l.lag > 0 ? '+' : '') + l.lag : '') + ')'} onClick={() => api.select([l.id])}>{l.id}</button>)}</div> : null}
         </div>
       </Card>
       <Card title={tr('ws.insp.d_codes')} testid="insp-card-codes"><Codes app={app} id={id} /></Card>
@@ -251,7 +251,7 @@ function Why({ app, id }) {
     <div className="ws-ins-why" data-testid="insp-why" data-reason={m.reason || ''}>
       <div className="ws-ins-note"><b>{tr('ws.insp.reason_' + (m.reason || 'none'))}</b></div>
       <div className="ws-ins-h">{tr('ws.insp.driving')}</div>
-      {drives.length ? drives.map(l => <button type="button" key={l.id} className="row" onClick={() => api.select([l.id])}><b className="aid">{l.id}</b> {l.name} <small>{l.type}{lag(l)}</small></button>) : <div className="ws-ins-note">{tr('ws.insp.no_driver')}</div>}
+      {drives.length ? drives.map((l, n) => <button type="button" key={l.id + ':' + n} className="row" onClick={() => api.select([l.id])}><b className="aid">{l.id}</b> {l.name} <small>{l.type}{lag(l)}</small></button>) : <div className="ws-ins-note">{tr('ws.insp.no_driver')}</div>}
       <div className="ws-ins-h">{tr('ws.insp.constraint')}</div>
       {m.constraints.length ? m.constraints.map((c, i) => <div className="row" key={i}>{c.type}{c.day != null ? ' \u00B7 ' + app.fmtDate(c.day) : ''}{c.binding ? ' \u00B7 ' + tr('ws.insp.binding') : ''}</div>) : <div className="ws-ins-note">{tr('ws.insp.no_constraint')}</div>}
       <div className="ws-ins-h">{tr('ws.insp.resource_wait')}</div>

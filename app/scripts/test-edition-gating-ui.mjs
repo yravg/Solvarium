@@ -51,7 +51,7 @@ console.log('Locked screen and licence key');
   ok(/Lite/.test(await pg.textContent('[data-testid="ws-sb-edition"]')), 'status bar names the edition');
   for (const mode of ['Ribbon', 'Icons']) { // E-01 round 2: the lock chip is a small corner badge; shell-top.css sizes every ribbon svg 16-18 px, which once made it as wide as the button and put it over the icon
     const tg = pg.locator('button:text-is("' + mode + '")').first(); if (await tg.count()) await tg.click(); await pg.waitForTimeout(300);
-    const chips = await pg.evaluate(() => [...document.querySelectorAll('.ribbon .cmd.locked')].map(c => { const l = c.querySelector('.rb-lock').getBoundingClientRect(), i = c.querySelector('svg').getBoundingClientRect(), icons = !!c.closest('.ribbon.icons'); return { h: l.height, over: icons ? 0 : l.bottom - i.top }; }));
+    const chips = await pg.evaluate(() => [...document.querySelectorAll('.ribbon .cmd.locked')].map(c => { const l = c.querySelector('.rb-lock').getBoundingClientRect(), i = c.querySelector('svg').getBoundingClientRect(), icons = !!c.closest('.ribbon.icons'); return { h: l.height, over: icons ? 0 : Math.min(l.bottom - i.top, Math.min(l.right, i.right) - Math.max(l.left, i.left)) }; }));
     ok(chips.length > 0 && chips.every(c => c.h <= 14), mode + ' mode: locked ribbon buttons carry a small lock chip (' + chips.map(c => c.h).join(', ') + ' px high)');
     ok(chips.every(c => c.over <= 1), mode + ' mode: the chip does not cover the button icon');
   }

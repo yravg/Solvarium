@@ -39,12 +39,12 @@ try {
   const panel = await pg.$('button[title="Close"]'); if (panel) await panel.click();
 
   // ---- the eighth group fits the header row at 1280 px
-  ok(await count('[data-testid^="hdr-group-"]') === 9 && await count(T('hdr-group-planlab')) === 1, 'the header shows nine groups at 1280 px, PlanLab parity among them');
+  ok(await count('[data-testid^="hdr-group-"]') === 10 && await count(T('hdr-group-planlab')) === 1, 'the header shows ten groups at 1280 px, PlanLab parity among them');
   const box = await pg.locator(T('hdr-group-planlab')).boundingBox();
   ok(!!box && box.x >= 0 && box.x + box.width <= 1280, 'the PlanLab parity group sits inside the 1280 px window (' + (box ? Math.round(box.x + box.width) : '-') + ' px)');
   ok(await pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no horizontal page scroll');
   const last = await pg.evaluate(() => { const g = [...document.querySelectorAll('[data-testid^="hdr-group-"]')]; return g[g.length - 1].getAttribute('data-testid'); });
-  ok(last === 'hdr-group-fuse', 'the Fuse tab is the last group');
+  ok(last === 'hdr-group-addins', 'the Add-ins tab is the last group');
 
   // ---- the tab
   await openTab(pg, 'planlab'); await pg.waitForSelector(T('f90'));
@@ -95,7 +95,7 @@ try {
   ok(await count('[data-testid^="f90-row-"]') === 5, 'the Added filter still holds five rows after the runs');
 
   // ---- nothing was edited by the runs
-  ok(await pg.evaluate(() => /no unsaved changes/.test(document.body.innerText)), 'the runs left the schedule alone (status bar: no unsaved changes)');
+  ok(await pg.getAttribute('[data-testid="ws-sb-dirty"]', 'data-dirty') === '0', 'the runs left the schedule alone (status bar: no unsaved changes)');
 
   ok(errors.length === 0, 'no page or console errors' + (errors.length ? ': ' + errors[0] : ''));
 } catch (e) {

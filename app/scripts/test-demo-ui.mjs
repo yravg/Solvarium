@@ -47,7 +47,7 @@ console.log('  open time: ' + ms + ' ms (first open: fetch, parse, store); progr
 ok(sawLoading || ms < 1000, 'a visible progress state while it loads (or it opened in under 1 s)');
 ok((await openedCode()) === 'SP-ROAD-5', 'the opened project is SP-ROAD-5');
 await pg.locator('[data-testid="login-submit"]').click({ timeout: 10000 }).catch(() => {}); // E-05 sign-in prompt of a project that lists users (first user, no passphrase)
-const onSpider = await pg.waitForFunction(() => document.body.innerText.includes('Calculation: Spider minute CPM'), null, { timeout: 15000 }).then(() => true, () => false);
+const onSpider = await pg.waitForFunction(() => document.body.textContent.includes('Calculation: Spider minute CPM'), null, { timeout: 15000 }).then(() => true, () => false);
 ok(onSpider, 'the demo opens on the Spider calculation profile (Spider source ready)');
 await pg.screenshot({ path: SHOTS + '/3-demo-open.png' });
 

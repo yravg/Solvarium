@@ -24,6 +24,16 @@
 - Window status rule: `done` only when the descriptor exists, no row for it in `spider-windows-gap.md` is open, and no non-done help row names it; otherwise `partial`. This is a bookkeeping rule, not a test result: a help row that names a window as the place of an existing part also makes it `partial`. Refine by hand.
 - The audit is static and unverified by running the app; the windows-gap statuses are as of 2026-10-13. Treat `done` as "no recorded gap", not "proven".
 
+## Surface map
+
+`docs/registry/surface.json` lists every control a user can reach (`data-testid`) and how the crawl reached it, so a feature cannot vanish unnoticed in a redesign. `npm run test:surface` checks that each mapped id still exists in `app/src` (CI runs this part). With `UI_URL=http://localhost:33033` it also walks the running app (`scripts/surface-crawl.mjs`: every screen, ribbon group, menu, dock pane and registered window) and fails on any mapped control it cannot reach; `--update` adds new controls.
+
+- To drop a control on purpose, move it to `removed` with the reason in the same commit.
+- `offCrawl` holds controls of a state the crawl does not walk (side-by-side dock, a status cell hidden by width); they get the src check only.
+- `dataIds` is a regex for ids built from project data (rows, cells, library files). These ids are never stored, so no project or file name reaches this tracked file.
+- `dynamic` lists ids built at run time, checked on their prefix. Every other id must stay an exact string in src.
+- The crawl prints what it could not check (skipped, failed, timed out). A limit is reported, never treated as a pass.
+
 ## Maintaining it
 
 - New or changed feature: add or update its record in the same commit as the code (area rules: `app/src/workspace/CLAUDE.md`). Keep additions in your own block of the file so a keep-both merge stays easy.
