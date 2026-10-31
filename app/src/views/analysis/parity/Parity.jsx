@@ -192,7 +192,7 @@ export default function Parity({ ctx }) {
             <button className="btn ghost sm" type="button" onClick={expMd} data-testid="parity-export-md">{tr('parity.export_md')}</button>
             <button className="btn ink sm" type="button" onClick={rerun} data-testid="parity-rerun">{tr('parity.re_run_check')}</button>
           </div>
-          <div style={{ display: 'flex', alignItems: 'stretch', gap: 10, padding: '10px 14px 8px' }}>
+          <div style={{ display: 'flex', alignItems: 'stretch', flexWrap: 'wrap', gap: 10, padding: '10px 14px 8px' }}>
             <div className="kpi" style={{ minWidth: 150, height: 58, boxSizing: 'border-box', ...kTone }}><span className="lbl">{tr('parity.parity')}</span>
               <span className="v" style={{ color: kColor }}>{mis == null ? '—' : mis}<small>{mis == null ? state : 'mismatches'}</small></span><span className="d">{state} · {m.rev}</span></div>
             <div className="kpi" style={{ minWidth: 120, height: 58, boxSizing: 'border-box' }}><span className="lbl">{tr('parity.compared')}</span>
@@ -200,7 +200,7 @@ export default function Parity({ ctx }) {
             <div className="kpi" style={{ minWidth: 150, height: 58, boxSizing: 'border-box' }}><span className="lbl">{tr('parity.cpm_finish', { v0: units.resolution === 'second' ? tr('parity.second') : tr('parity.minute') })}</span>
               <span className="v" style={{ fontSize: 17 }}>{demo ? D.finish : dt(real.finish)}</span>
               <span className="d">{demo ? D.finishNote : real.finishCode + (real.p6Same == null ? '' : real.p6Same ? ' · P6 same' : ' · P6 differs')}</span></div>
-            <div style={{ flexGrow: 1, display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 }}>
+            <div style={{ flex: '1 1 100%', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(62px, 1fr))', gap: 4 }}>
               {(demo ? D.revs : revisionCards(row, openCid, { rev: m.rev, date: fmtDate(real.dataDate, 'd').slice(0, 5), res: resOf(state, real.mismatches), cur: true })).map(r => (
                 <div key={r.rev} className="card" title={r.title} style={{ padding: '5px 6px', display: 'flex', flexDirection: 'column', gap: 2, ...(r.cur ? { borderColor: '#171717', background: '#FFFFFF' } : r.res === 'loop' ? { borderColor: '#E3CD98' } : r.res === 'not run' ? { borderStyle: 'dashed' } : r.res !== 'pass' ? { borderColor: '#EBB9AC' } : null) }}>
                   <span className="mono" style={{ fontSize: 10, fontWeight: 600 }}>{r.rev}</span><span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{r.date}</span>

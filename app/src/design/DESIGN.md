@@ -7,7 +7,7 @@ Look: yravg UI template B1, Clean family, Neutral palette, teal accent `#0A7473`
 | Change | Edit | Do not edit |
 |---|---|---|
 | A colour, radius, height, duration | the token in `src/styles.css` `:root` | component CSS |
-| Which token a component uses | `src/design/b1.css` | the component's JSX |
+| Which token a component uses | `src/design/b1.css` (shell), `src/design/b1-screens.css` (screens under the shell) | the component's JSX |
 | A built-in theme | `workspace/logic/themes.js` | `styles.css` |
 | Gantt bar colours | `PALETTE_DEFAULT` in `workspace/logic/ganttPanes.js` | the bar renderer |
 
@@ -27,6 +27,14 @@ Top to bottom: title row, tab row (File, the groups, the contextual Activity tab
 - Floating windows: 4 px radius, `--shadow-win` and `--shadow-win-focus`. Docks: 28 px flat headers.
 - Desktop frame: Windows drops the native frame and the title row draws the caption buttons (`WinControls.jsx`); macOS keeps the traffic lights over the row (Overlay); Linux keeps its window manager's frame. `capabilities/shell.json` gives the local page only the five window permissions this needs.
 - Add-ins: one tab for the store, building your own, community and company rules. It holds no screen, so the open screen stays.
+
+## Screens
+
+- Projects home follows the yravg UI Files and Folder screens: quick strips, shelf tabs with counts, search and sort, cards with a schematic preview by source type. The preview never shows schedule data. No dark cards.
+- Projects home is a page: Navigator, right dock and bottom pane do not show on it, their stored state stays.
+- An analysis screen with nothing selected drops the empty Properties column (the icon column stays) and folds the bottom pane to its tabs. A selection or another tab brings the body back.
+- Sub-screens are flat underlined tabs. Black is not a state: an active segment is a raised neutral, an emphasised button is the accent.
+- Status bar: a cell shows whole or not at all; duplicates are hidden and the least useful cells drop first. The bell and the calculation light always show.
 
 ## Guard
 
