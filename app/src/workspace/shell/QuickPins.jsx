@@ -106,7 +106,7 @@ export default function QuickPins({ app, v, tabs }) {
   };
 
   return (
-    <div className="hdr-quick" ref={box} data-testid="hdr-quick" role="toolbar" aria-label={tr('ws.v3q.aria')}>
+    <div className="hdr-quick" ref={box} hidden={rp.collapsed} data-testid="hdr-quick" role="toolbar" aria-label={tr('ws.v3q.aria')}>
       <span className="qa-lbl" aria-hidden="true">{tr('ws.v3q.label')}</span>
       {shown.map(k => {
         const it = cat.get(k).item, look = PIN_LOOK[k], combo = look && look[2], hk = combo || hotkeyOf(it, ctx), name = look ? tr('ws.v3q.' + look[1]) : it.label, tip = it.disabled ? name + ' · ' + it.reason : name + (hk ? ' (' + hk + ')' : '');

@@ -131,7 +131,12 @@ if (process.env.UI_URL) {
     await pg.setViewportSize({ width: 1440, height: 900 });
     await pg.click(T('rb-collapse')); await pg.waitForTimeout(150);
     ok(await pg.locator('.gt-tabs ' + T('rb-menus-btn')).isVisible(), 'with the ribbon collapsed the ☰ Menus button stays in the tab row');
-    await pg.click(T('rb-collapse'));
+    ok(!(await pg.locator(T('hdr-quick')).isVisible()), 'with the ribbon collapsed the Quick block goes with it (owner feedback 2026-10-31)');
+    await pg.click(T('hdr-group-plan')); await pg.waitForTimeout(150);
+    ok(await pg.locator(T('ribbon')).isVisible() && !(await pg.locator(T('hdr-quick')).isVisible()), 'a tab click peeks the ribbon, Quick stays hidden so the peek can not close under a pin click');
+    await pg.keyboard.press('Escape'); await pg.waitForTimeout(100);
+    await pg.click(T('rb-collapse')); await pg.waitForTimeout(150);
+    ok(await pg.locator(T('hdr-quick')).isVisible(), 'showing the ribbon brings Quick back');
     // declutter + Maintain (owner order 2026-10-10): the ribbon is the same on every tab, controls moved out of the old context row
     await pg.click(T('hdr-layout')); await pg.waitForSelector(T('hdr-layout-pop'));
     ok(await pg.locator(T('hdr-layout-pop') + ' ' + T('hdr-maintain')).count() === 1, 'the Layout popover holds the Maintain toggle');
