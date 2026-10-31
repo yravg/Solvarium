@@ -8,7 +8,7 @@ Updated: 2026-11-01.
 | Step | State | Evidence |
 |---|---|---|
 | 1 Quick on the title row | done | `c7c9369fc`, `test-ribbon-menus`, `test-v3-quick-ui` |
-| 2 to 9 | done | this commit, `test:favs`, `test:favs-ui` |
+| 2 to 9 | done | `d1316c722`, `test:favs`, `test:favs-ui`; `test-v3-nav-ui`, `test-ws-w1-ui`, `test-pl2-overlay-ui`, `test-ribbon-menus`, `test-craft-shell` pass |
 | Deploy | blocked | waits for the owner, as every deploy |
 
 Behaviour decided on the way:
@@ -20,7 +20,7 @@ Behaviour decided on the way:
 
 Open questions: owner checks the icon order against Spider; owner confirms the deploy.
 
-Known failures: `test-ws-w2-ui` fails "U04: and a Driving pred. row" (inspector, not touched here; not compared with a clean copy). `test-v3-quick-ui` stops at `rb-gv-tl` in Icons mode while the toolbars session has `Ribbon.jsx` uncommitted; it passed up to there.
+Known failures: `test-ws-w3-ui` stops at `rb-gtopts` and `test-v3-quick-ui` at `rb-gv-tl` with the toolbars session's `Ribbon.jsx` in the working copy. `test-ws-w2-ui` fails "U04: and a Driving pred. row" (inspector, not touched here; not compared with a clean copy).
 
 Records for the Hub (no connection on 2026-11-01; create these cards when it is back, then attach the commits):
 - Left panel favourites: icons, hover card, dock click, templates, star, suggestion.

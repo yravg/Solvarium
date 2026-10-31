@@ -14,3 +14,7 @@ Where to write: append a dated `## YYYY-MM-DD, <topic>` section at the end of th
 ## 2026-10-31: compact shell rails, Quick folds with the ribbon
 
 Owner feedback. Left rail and right inspector icon rail went from 48 / 46 px to 25 px, buttons from 38 to 24 px, no gaps; icons 14 px (24 px kept as the minimum target size, 10 px icons would be unreadable). Folding the ribbon now also hides the Quick block (kept mounted so the pin keys work); it stays hidden during a tab-click peek. The right rail rules sit in `shell-common.css` because craft-b1 still holds a coord claim on `shell-right.css`: move them there once that claim is released. Verified: `test-ribbon-menus`, `test-ws-w2-ui`, `test:ws-w2`, `test:shell`. Fast gate has two failures unrelated to this change: `test:acumen-risk-golden` and `test:plg-packs` (three .solx packs out of date).
+
+## 2026-11-01 left panel favourites
+
+Merged to main: Quick back on the title row (`c7c9369fc`), left panel favourites, Quick templates and All features (`d1316c722`), holdout gate for the agent eval sets. Open: owner review, deploy confirmation, Hub reconnect (records in `docs/handoff/left-panel.md`). Verified with `test:favs`, `test:favs-ui`, the rail browser suites and a build; `test-ws-w3-ui` and `test-v3-quick-ui` stop on the toolbars session uncommitted `Ribbon.jsx`.
