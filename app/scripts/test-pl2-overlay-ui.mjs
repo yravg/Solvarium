@@ -95,6 +95,7 @@ try {
   await pg.click(tid('switcher')); await pg.click(tid('switch-construction')); await pg.waitForTimeout(500);
   const skip = pg.locator('button:text-is("Skip onboarding")');
   if (await skip.count()) await skip.first().click().catch(() => {});
+  if (!(await pg.locator(tid('ws-rail-cat-risk')).count())) await pg.click(tid('ws-rail-all'));
   ok(await pg.locator(tid('ws-rail-badge-cat-risk')).count() === 0, 'ALR-019 no badge on the rail with no open alert');
   await pg.evaluate(() => window.__wsApp.wsOpen('F76'));
   await pg.fill(tid('f76-text'), 'Add 50% to the duration of all #Piling activities');

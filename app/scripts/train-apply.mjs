@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import {
   DEFAULT_TRACKED, APP_ROOT, snapshotFiles, getManifest, getAutoApply, setAutoApply,
 } from '../src/agent/liveTrain.js';
+import { checkGate, writeBaseline } from './lib-holdout.mjs';
 
 const args = process.argv.slice(2);
 const cmd = args[0] || 'help';
@@ -18,7 +19,23 @@ function flag(name) {
   return args[i + 1] || '';
 }
 
+if (cmd === 'gate') {
+  const r = await checkGate();
+  console.log(JSON.stringify(r, null, 2));
+  process.exit(r.ok ? 0 : 2);
+}
+
+if (cmd === 'baseline') {
+  console.log(JSON.stringify({ ok: true, pass: await writeBaseline() }));
+  process.exit(0);
+}
+
 if (cmd === 'snapshot') {
+  const held = await checkGate();
+  if (!held.ok) { // a change that loses a holdout case never becomes a version
+    console.error(JSON.stringify({ ok: false, refused: 'holdout', error: held.error, lost: held.lost }, null, 2));
+    process.exit(2);
+  }
   const summary = flag('--summary') || 'trained agent snapshot';
   const source = flag('--source') || 'manual';
   const learned = (flag('--learned-from') || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -44,5 +61,7 @@ if (cmd === 'status') {
 console.log(`Usage:
   node scripts/train-apply.mjs snapshot --summary "..." --source planlab-videos --learned-from "vid1,vid2"
   node scripts/train-apply.mjs status
+  node scripts/train-apply.mjs gate       (the holdout check; snapshot runs it first)
+  node scripts/train-apply.mjs baseline   (store what the rule path passes now, on purpose)
 `);
 process.exit(1);

@@ -1,0 +1,30 @@
+{
+ "note": "holdout cases the current rule path passes; refresh only with train-apply baseline, on purpose",
+ "pass": [
+  "#A10 needs 2 extra days",
+  "#A9 should take 5 days",
+  "+3d on #A6",
+  "Add 2 days to every activity in #Envelope",
+  "Add 3 days",
+  "Add 3 days lag after every #Piling activity",
+  "Dealy #A21 by 3 days",
+  "Extend #A7 by 2 or 3 days",
+  "Extend #A7 by 2w",
+  "Extend #Envelope by 20%",
+  "Extend all Carpenters activities by 1 day",
+  "Extend it by a week",
+  "HLV lift: #A16 needs 2 more days",
+  "Halve the duration of #A27",
+  "Increase the duration of every #\"Groundworks & foundations\" activity by 10%",
+  "Kurangi durasi #A14 20%",
+  "Make the steel frames 10% faster",
+  "Move #A21 out by a fortnight",
+  "Naikkan durasi #Envelope 20%",
+  "Percepat #A24 1 hari",
+  "Potong 2 hari dari #A4",
+  "Push #A18 back by 5 days",
+  "Tambahkan 2 hari pada durasi #A13",
+  "Weather downtime of 4 days on #A16",
+  "Weather standby of 4 days before #A16"
+ ]
+}
