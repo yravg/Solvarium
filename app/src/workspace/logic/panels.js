@@ -23,7 +23,7 @@ export const DEFAULTS = Object.freeze({
   nav: { open: false, folded: false, pinned: true, tab: 'wbs', w: 240 },
   insp: { open: false, pinned: false, pinId: '', folded: false, tab: 'props', w: 288, byView: {}, panes: ['props'], fold: [], pw: {}, tabbed: true },
   bottom: { open: false, tab: 'report', h: 250, max: false, hidden: [], byView: {}, follow: { row: true, cursor: true } },
-  rail: { hidden: [], order: [] },
+  rail: { hidden: [], order: [], groups: false },
   header: { density: 'comfortable', kpi: 'open', nav: 'groups', navV: 2, max: null, last: {} },
   activity: { dnd: false, clearedAt: 0 },
 });
@@ -81,7 +81,7 @@ export function sanitize(raw) {
     nav: { open: !!n.open, folded: !!n.folded, pinned: n.pinned !== false, tab: oneOf(n.tab, NAV_TABS, d.nav.tab), w: num(n.w, NAV_W[0], NAV_W[1], d.nav.w) },
     insp: { open: !!i.open, pinned: !!i.pinned, pinId: typeof i.pinId === 'string' ? i.pinId.slice(0, 64) : '', folded: !!i.folded, tab: oneOf(i.tab, INSP_PANES, d.insp.tab), w: num(i.w, INSP_W[0], INSP_W[1], d.insp.w), byView: byView(i.byView, INSP_PANES), tabbed: i.tabbed !== false, ...inspPanes(i) },
     bottom: bottomOf(b, d),
-    rail: { hidden: strs(rl.hidden), order: strs(rl.order) },
+    rail: { hidden: strs(rl.hidden), order: strs(rl.order), groups: !!rl.groups },
     header: { density: oneOf(h.density, DENSITIES, d.header.density), kpi: oneOf(h.kpi, ['open', 'line'], d.header.kpi), nav: h.navV === 2 ? oneOf(h.nav, NAV_MODES, d.header.nav) : d.header.nav, navV: 2, max: maxOf(h.max), last: lastOf(h.last) },
     activity: { dnd: !!a.dnd, clearedAt: num(a.clearedAt, 0, 8.64e15, 0) },
   };

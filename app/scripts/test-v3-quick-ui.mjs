@@ -25,6 +25,7 @@ await page.waitForSelector('[data-testid="hdr-group-plan"]');
 const h0 = await hdrH(page);
 const row0 = await page.$eval('.gt-row', e => Math.round(e.getBoundingClientRect().height)); // the header row itself; the ribbon below it follows its own fold state
 let cur = await ids(page);
+await page.evaluate(() => { localStorage.setItem('schedmate.favs', JSON.stringify({ quick: 'six' })); }); await page.reload(); await page.waitForSelector('[data-testid="hdr-quick"]'); await page.waitForTimeout(800); cur = await ids(page); // a template: the default is the Spider toolbar, tested in test-favs-ui
 ok(JSON.stringify(cur) === JSON.stringify(['hdr-pin-cmd-insert-row', 'hdr-pin-cmd-link-selected', 'hdr-pin-cmd-critical-path', 'hdr-pin-cmd-data-date', 'hdr-pin-f-F66', 'hdr-pin-f-F47']), 'default pins are the mock six (Add, Link, Critical path, Data date, Monte Carlo, Export): ' + cur.join(', '));
 ok((await page.locator('[data-testid="hdr-pin-add"]').count()) === 1, 'dashed + button is there');
 const lbl = await page.locator('[data-testid="hdr-pin-cmd-link-selected"]').getAttribute('aria-label');

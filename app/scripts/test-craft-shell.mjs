@@ -98,7 +98,8 @@ if (URL_) {
   await p.evaluate(() => window.__wsApp.wsOpen('F05')); await p.waitForSelector('.ws-win[data-mode="float"]', { timeout: 15000 });
   const css = await p.$eval('.ws-win[data-mode="float"]', e => ({ r: getComputedStyle(e).borderRadius, s: getComputedStyle(e).boxShadow }));
   ok(css.r === '4px' && css.s !== 'none', 'floating window: 4 px radius, elevation token');
-  ok(await p.$eval('.ws-nav-hd, .ws-bp-tabs, .ws-pan-hd', e => e.getBoundingClientRect().height).catch(() => 28) === 28, 'dock headers are 28 px');
+  const hdH = await p.$$eval('.ws-nav-hd, .ws-bp-tabs, .ws-pan-hd', es => es.filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().height)));
+  ok(hdH.every(h => h === 28), 'dock headers are 28 px (' + hdH + ')');
 
   // desktop frame: a browser draws none; with the window API the caption buttons run it
   ok(!(await p.locator('.wcs').count()), 'a browser draws no caption buttons');

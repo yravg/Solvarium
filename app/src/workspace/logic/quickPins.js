@@ -24,6 +24,8 @@ export function pinCatalog(ctx, tabs) {
   const extra = (key, name, icon, act) => out.set(key, { gid: 'schedule', item: { key, label: ctx.t('ws.v3q.' + name), icon, tip: ctx.t('ws.v3q.' + name), act, testid: 'pin-' + name } });
   extra('cmd:critical-path', 'pin_crit', 'flag', { do: 'cmd', id: 'critical-path' });
   extra('cmd:data-date', 'pin_dd', 'cal', { do: 'gantt-dd' });
+  // The Spider toolbar's commands the ribbon has no pinnable button for: the same registry commands as their keys.
+  for (const [id, name, icon] of [['undo', 'pin_undo', 'undo'], ['save-version', 'pin_save', 'save'], ['copy', 'pin_copy', 'copy'], ['cut', 'pin_cut', 'cut'], ['paste', 'pin_paste', 'paste'], ['filter-clear', 'pin_clearf', 'clearf']]) extra('cmd:' + id, name, icon, { do: 'cmd', id });
   return out;
 }
 
@@ -35,7 +37,7 @@ export function hotkeyOf(it, ctx) {
   return '';
 }
 
-export const togglePin = (pins, key) => (pins.includes(key) ? pins.filter(k => k !== key) : pins.length < MAX_PINS ? [...pins, key] : pins);
+export const togglePin = (pins, key, max = MAX_PINS) => (pins.includes(key) ? pins.filter(k => k !== key) : pins.length < max ? [...pins, key] : pins);
 
 // Swap `key` with its neighbour in direction `d` (-1 / +1), stepping over pins that are not drawn (`show` false).
 export function movePin(pins, key, d, show = () => true) {

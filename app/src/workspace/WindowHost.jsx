@@ -10,6 +10,7 @@ import { tr } from '../i18n/index.js';
 import LazyWindow from './LazyWindow.jsx';
 import { Icon } from './icons.jsx';
 import { LeftRailHost } from './shell/LeftRail.jsx';
+import { FavStar } from './shell/Favs.jsx';
 import InspectorPanel from './shell/InspectorPanel.jsx';
 import BottomPanel from './shell/BottomPanel.jsx';
 import { OPEN_EVENT } from './open.js';
@@ -80,6 +81,7 @@ function WinFrame({ app, ws, g, style, cls = '', strip = true, dragging, onTitle
           <><span className="nm">{name(g.active)}</span><span className="fid">{act.id}</span></>
         )}
         <span className="sp" />
+        <FavStar app={app} item={act.id} name={name(g.active)} testid={'ws-fav-star-' + g.active} />
         <div style={{ position: 'relative', display: 'flex' }}>
           <button type="button" className="ws-tbtn txt" data-testid={'ws-dock-' + g.active} aria-haspopup="menu" aria-expanded={menu ? 'true' : 'false'} title={tr('ws.win.dock')} aria-label={tr('ws.win.dock')} onClick={() => setMenu(m => !m)}>
             <Icon n="dock" s={13} /><Icon n="down" s={9} />
