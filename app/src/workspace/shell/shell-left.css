@@ -1,20 +1,23 @@
 /* shell-left.css: Left panel: icon rail (slots, flyout, context menu, Customize rail), navigator (scope, filters, tree), tokens come from styles.css. Loaded in this order by LeftRail.jsx: left, right, bottom, top, common (the order keeps the cascade of the old shell.css). */
-.ws-rail.ws-rail2 { width: 48px; margin: 0; border: 0; border-right: 1px solid var(--line); border-radius: 0; background: var(--card); align-self: stretch; gap: 2px; padding: 8px 0; font-family: var(--font-sans); }
-.ws-rail2 { width: 48px; gap: 3px; overflow-y: auto; overflow-x: visible; scrollbar-width: none; }
+.ws-rail.ws-rail2 { width: 25px; margin: 0; border: 0; border-right: 1px solid var(--line); border-radius: 0; background: var(--card); align-self: stretch; gap: 0; padding: 4px 0; font-family: var(--font-sans); }
+.ws-rail2 { width: 25px; gap: 0; overflow-y: auto; overflow-x: visible; scrollbar-width: none; }
 .ws-rail2::-webkit-scrollbar { display: none; }
 .ws-rail2 .grow { flex: 1; min-height: 4px; }
 .ws-rail2 .cnt { font: 600 9px var(--font-mono); color: var(--dim); padding: 2px 0 0; }
-.ws-rail2 button.slot2 { flex: none; display: grid; place-items: center; color: var(--muted); position: relative; width: 38px; height: 38px; border: 0; border-radius: 9px; font: inherit; }
+.ws-rail2 button.slot2 { flex: none; display: grid; place-items: center; color: var(--muted); position: relative; width: 24px; height: 24px; border: 0; border-radius: 5px; font: inherit; }
 .ws-rail2 button.slot2:hover, .ws-rail2 button.slot2:focus-visible { background: var(--card-2); color: var(--text); outline: none; }
 .ws-rail2 button.slot2:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
 .ws-rail2 button.slot2.active { background: var(--accent-soft); color: var(--accent-ink); }
-.ws-rail2 button.slot2.active::before { content: ""; position: absolute; width: 3px; border-radius: 2px; background: var(--accent); left: -5px; top: 9px; bottom: 9px; }
+.ws-rail2 button.slot2.active::before { content: ""; position: absolute; width: 3px; border-radius: 2px; background: var(--accent); left: 0; top: 5px; bottom: 5px; }
 .ws-rail2 button.slot2.dropover { box-shadow: 0 -2px 0 0 var(--accent); }
-.ws-rail2 .slot2 .code { font: 600 10px var(--font-mono); color: inherit; }
+.ws-rail2 .slot2 .code { font: 600 8px var(--font-mono); color: inherit; }
 .ws-rail2 .slot2 .num { position: absolute; left: 3px; bottom: 1px; font: 600 8px var(--font-mono); font-style: normal; color: var(--dim); display: none; }
 .ws-rail2 .slot2.active .num { color: var(--ink-muted); }
-.ws-rail2 .slot2 .badge { position: absolute; text-align: center; color: #fff; top: 1px; right: 0; left: auto; min-width: 16px; height: auto; padding: 0 5px; border: 0; border-radius: 9px; font: 600 10px var(--font-mono); background: var(--warn-ink); box-sizing: border-box; }
+.ws-rail2 .slot2 .badge { position: absolute; text-align: center; color: #fff; top: 0; right: 0; left: auto; min-width: 12px; height: auto; padding: 0 2px; border: 0; border-radius: 9px; font: 600 8px var(--font-mono); background: var(--warn-ink); box-sizing: border-box; }
 .ws-rail2 .slot2 .badge.bad { background: var(--bad-ink); }
+.ws-rail2 .slot { width: 22px; height: 22px; border-radius: 5px; font-size: 12px; }
+.ws-rail2 .sep { width: 14px; margin: 2px 0; }
+.ws-rail2 .unpin { top: -1px; right: -1px; width: 10px; height: 10px; font-size: 9px; line-height: 10px; }
 
 .ws-fly { position: fixed; z-index: 96; width: 330px; max-height: min(470px, 70vh); overflow: auto; background: var(--panel); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: 0 14px 40px rgba(20,40,32,.28); padding: 6px; font: 400 12px/1.35 var(--font-sans); color: var(--text); animation: pop .12s var(--ease); }
 .ws-fly .hd { padding: 3px 8px 5px; color: var(--muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; }
@@ -33,7 +36,7 @@
 /* navigator */
 .ws-nav { flex: none; margin: 0; display: flex; flex-direction: column; min-height: 0; background: var(--panel); border: 0; border-right: 1px solid var(--line); border-radius: 0; font-family: var(--font-sans); line-height: 1.35; position: relative; }
 .ws-nav-strip { margin: 6px 0 6px 6px; align-self: stretch; }
-.ws-nav.over { position: absolute; left: 48px; top: 0; bottom: 0; margin: 6px 0; z-index: 40; box-shadow: var(--shadow-pop); }
+.ws-nav.over { position: absolute; left: 25px; top: 0; bottom: 0; margin: 6px 0; z-index: 40; box-shadow: var(--shadow-pop); }
 .ws-nav-hd { background: var(--panel); }
 .ws-nav-hd { display: flex; align-items: center; height: 36px; padding: 0 8px 0 12px; gap: 6px; border-bottom: 1px solid var(--line); box-sizing: border-box; }
 .ws-nav-hd .sp { flex: 1; }
@@ -108,7 +111,7 @@ button.ws-nav-chip:disabled { opacity: .5; cursor: default; }
 .ws-nav-filt .fc .ib { width: 18px; height: 18px; }
 .ws-nav-filt .fc.nm input { min-width: 0; width: 110px; padding: 3px 7px; font: 12px var(--font-sans); border: 1px solid var(--line-2); border-radius: 7px; background: var(--surface); color: var(--text); }
 
-.ws-rail2 button.slot2 svg { width: 20px; height: 20px; }
+.ws-rail2 button.slot2 svg { width: 14px; height: 14px; }
 
 .ws-nav-hd .ttl .n { font: 500 11px/1.35 var(--font-mono); color: var(--muted); }
 .ws-nav-hd .ib { width: 26px; height: 26px; padding: 1px 6px; border: 0; border-radius: 6px; }
