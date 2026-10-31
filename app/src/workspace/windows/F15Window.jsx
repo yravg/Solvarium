@@ -262,7 +262,7 @@ function PointDiagram({ cur, project, solved, T, E, startUTC }) {
         <text x={x(p.s) + 3} y={18} fontSize="9" fontFamily="var(--font-mono)" fill="var(--card)">{cur.pred}</text>
         <rect x={x(s.s)} y={38} width={Math.max(2, x(s.f) - x(s.s))} height={12} rx={3} fill="var(--bad)" />
         <text x={x(s.s) + 3} y={48} fontSize="9" fontFamily="var(--font-mono)" fill="var(--warn-soft)">{cur.succ}</text>
-        {mark(P1, 'P1 +' + (+cur.hours.toFixed(2)) + 'h', 32, '#14332C')}
+        {mark(P1, 'P1 +' + (+cur.hours.toFixed(2)) + 'h', 32, '#171717')}
         {P2 != null ? mark(P2, 'P2 +' + (+cur.hours2.toFixed(2)) + 'h', 65, '#B4451F') : null}
       </svg>
     </div>

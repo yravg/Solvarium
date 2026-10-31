@@ -109,10 +109,10 @@ export default function F53Window({ api, props }) {
             <div style={{ overflowX: 'auto' }}>
               <div style={{ minWidth: 220 + detail.max * PPD }}>
                 {detail.rows.map(({ a, iv }) => (
-                  <div key={a.id} data-testid={'f53-iv-' + a.id} data-runs={iv.runs.length} style={{ display: 'flex', alignItems: 'center', height: 22, borderBottom: '1px solid ' + C.line, background: a.id === id ? '#F6F0E2' : 'transparent', cursor: 'pointer' }} onClick={() => setId(a.id)}>
+                  <div key={a.id} data-testid={'f53-iv-' + a.id} data-runs={iv.runs.length} style={{ display: 'flex', alignItems: 'center', height: 22, borderBottom: '1px solid ' + C.line, background: a.id === id ? '#F7F7F7' : 'transparent', cursor: 'pointer' }} onClick={() => setId(a.id)}>
                     <span style={{ width: 220, flex: 'none', fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><b style={{ fontFamily: mono }}>{a.id}</b> {a.name}</span>
                     <span style={{ position: 'relative', width: detail.max * PPD, height: 14, flex: 'none',
-                      background: cal ? 'repeating-linear-gradient(90deg, transparent 0, transparent ' + (PPD * 5) + 'px, #EFE6D4 ' + (PPD * 5) + 'px, #EFE6D4 ' + (PPD * 7) + 'px)' : 'transparent' }}>
+                      background: cal ? 'repeating-linear-gradient(90deg, transparent 0, transparent ' + (PPD * 5) + 'px, #F0F0F0 ' + (PPD * 5) + 'px, #F0F0F0 ' + (PPD * 7) + 'px)' : 'transparent' }}>
                       {iv.runs.map((r, i) => <i key={i} data-testid={'f53-run-' + a.id + '-' + i} title={fmt(r.from) + (r.days > 1 ? ' – ' + fmt(r.to - 1) : '') + ' · ' + r.days + ' wd' } style={{ position: 'absolute', left: r.from * PPD, width: Math.max(2, (r.to - r.from) * PPD - 1), top: 2, height: 10, background: 'var(--ink)', borderRadius: 2 }} />)}
                     </span>
                   </div>))}

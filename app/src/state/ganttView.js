@@ -201,22 +201,22 @@ export const ganttViewActions = {
         const sigVal = !sigDef ? null : sigDef.field === 'tf' ? (sr ? sr.tfD : dsr ? dsr.tfD : bl.TF[a.id]) : sigDef.field === 'ff' ? (ffMap ? ffMap[a.id] : null) : sigDef.field === 'dur' ? a.dur : sigDef.field === 'pct' ? progressPct(a, gs.progressField, { bac: hasBac ? 1 : 0 }) : sigDef.field === 'user' ? (a.sig == null ? null : a.sig) : null;
         const sigMark = sigDef && sigVal != null ? markerOf(sigDef, sigVal) : null;
         const spOpt = { unit: spU, drag: sdv && sdv.run ? sdv.run.drag : spDrag && spDrag.map, pending: !!(spDrag && spDrag.pending) || (!!sdv && !!sdv.run && !sdv.run.drag), rc: spRc, delayText: lr ? this.spiderDelayText(lr) : sr && sr.delayReason ? sr.delayReason.text : '' };
-        const sigCell = () => (sigMark ? { text: sigMark.glyph + ' ' + sigMark.code, num: sigVal, color: sigMark.color, title: sigDef.code + ' · ' + sigVal } : { text: '—', num: null, color: '#8A8264' });
+        const sigCell = () => (sigMark ? { text: sigMark.glyph + ' ' + sigMark.code, num: sigVal, color: sigMark.color, title: sigDef.code + ' · ' + sigVal } : { text: '—', num: null, color: '#6B6B6B' });
         const whyCell = () => {
           const r = whyMap && whyMap.get(a.id), text = reasonText(r, (d) => this.fmtDate(d));
-          return { text: text || '—', num: null, color: r && r.kind === 'resource' ? '#B4451F' : r && r.kind === 'constraint' ? '#7A5314' : r && r.kind ? '#3E4B41' : '#8A8264', title: text || '' };
+          return { text: text || '—', num: null, color: r && r.kind === 'resource' ? '#B4451F' : r && r.kind === 'constraint' ? '#7A5314' : r && r.kind ? '#404040' : '#6B6B6B', title: text || '' };
         };
         const asgCellOf = (k) => {
-          if (k === 'unit' || k === 'vol') { const av = asgVolume(p, a.id); return k === 'unit' ? { text: av.unit || '', color: '#5C6B60' } : { text: av.vol == null ? '' : fmtAmount(av.vol, getLocale()), color: '#3E4B41' }; }
+          if (k === 'unit' || k === 'vol') { const av = asgVolume(p, a.id); return k === 'unit' ? { text: av.unit || '', color: '#636363' } : { text: av.vol == null ? '' : fmtAmount(av.vol, getLocale()), color: '#404040' }; }
           const t = k === 'exp' ? asgOfId(a.id) : [];
           const e = k === 'exp' && spExp ? spExp.get(a.id) : null;
-          return { text: e > 0 ? fmtAmount(e, getLocale()) : t.length ? fmtAmount(asgExpenses(t), getLocale()) : '', color: '#3E4B41' };
+          return { text: e > 0 ? fmtAmount(e, getLocale()) : t.length ? fmtAmount(asgExpenses(t), getLocale()) : '', color: '#404040' };
         };
-        const cellOf = (c) => (fldBy.has(c.k) ? { text: fld.text(fldBy.get(c.k), a), color: '#3E4B41' } : ASG_COL_DEFS[c.k] ? asgCellOf(c.k) : c.k === 'why' ? whyCell() : c.k === 'sig' ? sigCell() : c.k === 'msgs' ? { text: String(xMsg.get(a.id) || ''), num: xMsg.get(a.id) || 0, color: '#3E4B41' } : c.k === 'mgr' ? { text: xMgr.get(a.id) || '', color: '#3E4B41' } : sr ? spiderCell(c.k, sr, { ...spOpt, delayText: c.k === 'dly' ? spOpt.delayText : '' }) : dsr ? spiderCell(c.k, dsr, { unit: spU, drag: dgDrag && dgDrag.map, pending: !!(dgDrag && dgDrag.pending) }) : { text: '—', num: null, color: '#8A8264' });
+        const cellOf = (c) => (fldBy.has(c.k) ? { text: fld.text(fldBy.get(c.k), a), color: '#404040' } : ASG_COL_DEFS[c.k] ? asgCellOf(c.k) : c.k === 'why' ? whyCell() : c.k === 'sig' ? sigCell() : c.k === 'msgs' ? { text: String(xMsg.get(a.id) || ''), num: xMsg.get(a.id) || 0, color: '#404040' } : c.k === 'mgr' ? { text: xMgr.get(a.id) || '', color: '#404040' } : sr ? spiderCell(c.k, sr, { ...spOpt, delayText: c.k === 'dly' ? spOpt.delayText : '' }) : dsr ? spiderCell(c.k, dsr, { unit: spU, drag: dgDrag && dgDrag.map, pending: !!(dgDrag && dgDrag.pending) }) : { text: '—', num: null, color: '#6B6B6B' });
         const spCells = spCols.map(cellOf);
         const p6r = p6v ? p6v.row(a.id, this.p6EngineOf(a.id, dd, md)) : null;
         const p6Cells = p6v ? (p6r ? [{ text: p6r.start, title: p6r.early || '' }, { text: p6r.finish, title: p6r.late ? tr('ws.p6d.late') + ' ' + p6r.late : '' },
-          { text: p6r.df.differs || !p6r.ds.differs ? p6r.df.text : tr('ws.p6d.delta_s', { d: p6r.ds.text }), title: tr('ws.p6d.delta_t', { s: p6r.ds.text, f: p6r.df.text }), differs: p6r.differs, color: p6r.differs ? '#B4451F' : '#8A8264' }]
+          { text: p6r.df.differs || !p6r.ds.differs ? p6r.df.text : tr('ws.p6d.delta_s', { d: p6r.ds.text }), title: tr('ws.p6d.delta_t', { s: p6r.ds.text, f: p6r.df.text }), differs: p6r.differs, color: p6r.differs ? '#B4451F' : '#6B6B6B' }]
           : [{ text: '—' }, { text: '—' }, { text: '' }]) : null;
         const placed = Sv !== undefined;
         const isCrit = geom.crit.has(a.id);
@@ -238,7 +238,7 @@ export const ganttViewActions = {
           if (revCmp) { if (revCmp.S[a.id] !== undefined) cmp = { x: revCmp.S[a.id] * ppd, w: Math.max(2, (revCmp.F[a.id] - revCmp.S[a.id]) * ppd) }; }
           else if (gs.compareKey === 'baseline' && showBase && bl.S[a.id] !== undefined) cmp = { x: bl.S[a.id] * ppd, w: Math.max(2, (bl.F[a.id] - bl.S[a.id]) * ppd) };
         }
-        let change = '—', changeColor = '#B3A88C', changed = false;
+        let change = '—', changeColor = '#A3A3A3', changed = false;
         if (chgBase && chgBase.byId && chgBase.byId[a.id]) {
           const b = chgBase.byId[a.id];
           const dDur = a.dur - (b.dur ?? a.dur);
@@ -251,7 +251,7 @@ export const ganttViewActions = {
           }
         }
         const cut = crash ? crash.cuts[a.id] || 0 : 0;
-        const barEdge = (changed ? 'box-shadow:inset 0 0 0 1.5px #C88A2D;' : '') + (cut ? 'outline:1.5px dashed #D9482B; outline-offset:1px;' : '');
+        const barEdge = (changed ? 'box-shadow:inset 0 0 0 1.5px #C88A2D;' : '') + (cut ? 'outline:1.5px dashed #C2410C; outline-offset:1px;' : '');
         const shortCode = (a.codes || []).find(c => /^[A-Z]{2,5}$/.test(String(c)))
           || (a.codes || [])[0]
           || '';
@@ -279,16 +279,16 @@ export const ganttViewActions = {
         // F61 (SP-20-07): a cancelled branch activity keeps a dashed grey bar of its own duration (the day grid holds it at zero)
         const cxb = placed ? cancelledBar(p, a, Sv, this.E) : null;
         const tipBase = tooltipText(gs.tipFields, fv);
-        rowGeo.set(a.id, { bar: placed && !isMs ? { x, w, color: fill, crit: isCrit ? crk : '' } : null, ms: placed && isMs && gs.showMilestones ? { x, color: isCrit ? '#D9482B' : '#16261F' } : null, alap, tail, flex, cmp, pct: pct || 0, label: lblTxt, labelX: lblLeft, labelInside: lb.inside && pos === 'inside', labelY: pos === 'beside' ? undefined : lb.top + fsN, marks: marks.map(m => ({ x: m.x, glyph: m.glyph })), barTop: yPad, barH });
+        rowGeo.set(a.id, { bar: placed && !isMs ? { x, w, color: fill, crit: isCrit ? crk : '' } : null, ms: placed && isMs && gs.showMilestones ? { x, color: isCrit ? '#C2410C' : '#171717' } : null, alap, tail, flex, cmp, pct: pct || 0, label: lblTxt, labelX: lblLeft, labelInside: lb.inside && pos === 'inside', labelY: pos === 'beside' ? undefined : lb.top + fsN, marks: marks.map(m => ({ x: m.x, glyph: m.glyph })), barTop: yPad, barH });
         return {
           key: a.id, aid: a.id, isAct: true, isGroup: false, h: rowH, dayS: Sv, dayF: Fv, placed, isMs, barTop: yPad, barH, wbs: a.wbs || '', canHandle: placed && !isMs, id: a.id, name: a.name, dur: durTxt, sd, fd, minute: !!mr, lvl,
           code: shortCode, codeTitle: (a.codes || []).join(', '),
           change, changeColor,
-          nameColor: a.cancelled ? '#9A9A92' : changed ? '#B4451F' : '#3E4B41', actMark: placed ? actMk(a.id, DT(Sv).toISOString().slice(0, 10)) : null,
-          tf: sr ? spiderCell('tf', sr, spOpt).text : mr && (gs.floatKind === 'tf' || gs.floatKind === 'ff') ? minuteFloatText(gs.floatKind, md, mr) : flv === undefined ? (tfv === undefined ? '—' : tfv + unit) : flv + unit, tfColor: sr ? spiderCell('tf', sr, spOpt).color : flv < 0 ? '#D9482B' : (mr ? mr.critical : tfv === 0) ? '#D9482B' : '#8A8264',
+          nameColor: a.cancelled ? '#9A9A92' : changed ? '#B4451F' : '#404040', actMark: placed ? actMk(a.id, DT(Sv).toISOString().slice(0, 10)) : null,
+          tf: sr ? spiderCell('tf', sr, spOpt).text : mr && (gs.floatKind === 'tf' || gs.floatKind === 'ff') ? minuteFloatText(gs.floatKind, md, mr) : flv === undefined ? (tfv === undefined ? '—' : tfv + unit) : flv + unit, tfColor: sr ? spiderCell('tf', sr, spOpt).color : flv < 0 ? '#C2410C' : (mr ? mr.critical : tfv === 0) ? '#C2410C' : '#6B6B6B',
           spCells, p6Cells,
-          idColor: isCrit ? '#D9482B' : '#5C6B60', fs: fsN,
-          tblBg: sel ? '#EFE6D4' : '#FBF7EE', selected: sel,
+          idColor: isCrit ? '#C2410C' : '#636363', fs: fsN,
+          tblBg: sel ? '#F0F0F0' : '#FFFFFF', selected: sel,
           chartBg: sel ? 'rgba(239,230,212,.5)' : 'transparent',
           onClick: () => this.setState({ selection: sel ? null : a.id }),
           tip: tipBase + (lr && lr.delay ? ' · ' + this.spiderDelayText(lr) : '') + (changed ? ' · change ' + change : '') + (cut ? ' · crashed −' + cut + ' wd' : '') + (pNote ? ' · ' + pNote : ''),
@@ -296,23 +296,23 @@ export const ganttViewActions = {
           pct, pctFillStyle: pct && placed && !isMs && !twoTone ? 'position:absolute; left:' + x.toFixed(1) + 'px; top:' + (yPad + Math.floor(barH / 2) - 1) + 'px; width:' + (w * pct / 100).toFixed(1) + 'px; height:3px; background:rgba(255,255,255,.85); z-index:3; pointer-events:none;' : 'display:none;',
           barStyle: placed && !isMs ? 'position:absolute; left:' + x.toFixed(1) + 'px; top:' + yPad + 'px; width:' + w.toFixed(1) + 'px; height:' + barH + 'px; border-radius:2px; ' + (lineForm !== 'solid' && !twoTone ? lineCss(lineForm, fill) : 'background:' + bg + ';') + ' z-index:2; ' + (isCrit ? critCss(crk, lineForm === 'solid' && !twoTone ? bg : '') : '') + barEdge + ' transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
           cxStyle: cxb ? 'position:absolute; left:' + (cxb.x0 * ppd).toFixed(1) + 'px; top:' + yPad + 'px; width:' + Math.max(2, (cxb.x1 - cxb.x0) * ppd).toFixed(1) + 'px; height:' + barH + 'px; box-sizing:border-box; border:1.5px dashed #9A9A92; border-radius:2px; background:repeating-linear-gradient(135deg,rgba(154,154,146,.28) 0,rgba(154,154,146,.28) 4px,rgba(154,154,146,.08) 4px,rgba(154,154,146,.08) 8px); z-index:2; pointer-events:none;' : 'display:none;', cancelled: !!a.cancelled,
-          msStyle: placed && isMs && gs.showMilestones && !a.cancelled ? 'position:absolute; left:' + (x - 4.5).toFixed(1) + 'px; top:' + (yPad + barH / 2 - 4.5).toFixed(1) + 'px; width:9px; height:9px; transform:rotate(45deg); background:' + (isCrit ? '#D9482B' : '#16261F') + '; z-index:2;' + (isCrit ? ' box-shadow:0 0 0 1.5px #FBF7EE, 0 0 0 3px #D9482B;' : '') : 'display:none;', msCrit: !!(isCrit && isMs), // QA-19: a critical milestone carries a ring, not only the red fill
+          msStyle: placed && isMs && gs.showMilestones && !a.cancelled ? 'position:absolute; left:' + (x - 4.5).toFixed(1) + 'px; top:' + (yPad + barH / 2 - 4.5).toFixed(1) + 'px; width:9px; height:9px; transform:rotate(45deg); background:' + (isCrit ? '#C2410C' : '#171717') + '; z-index:2;' + (isCrit ? ' box-shadow:0 0 0 1.5px #FFFFFF, 0 0 0 3px #C2410C;' : '') : 'display:none;', msCrit: !!(isCrit && isMs), // QA-19: a critical milestone carries a ring, not only the red fill
           ghostStyle: cmp ? 'position:absolute; left:' + cmp.x.toFixed(1) + 'px; bottom:1px; width:' + cmp.w.toFixed(1) + 'px; height:3px; border-radius:1px; background:#C2B695; z-index:1;' : 'display:none;',
-          floatStyle: tail ? 'position:absolute; left:' + tail.x.toFixed(1) + 'px; top:' + (yPad + Math.floor(barH / 2)) + 'px; width:' + tail.w.toFixed(1) + 'px; height:0; border-top:2px solid ' + (tail.neg ? '#D9482B' : '#C9BCA2') + '; z-index:1;' : 'display:none;',
-          alapStyle: alap ? 'position:absolute; left:' + alap.x.toFixed(1) + 'px; top:' + (yPad - 1) + 'px; width:' + alap.w.toFixed(1) + 'px; height:' + (barH + 2) + 'px; border:1px dashed #8A8264; box-sizing:border-box; border-radius:2px; z-index:1; pointer-events:none;' : 'display:none;',
+          floatStyle: tail ? 'position:absolute; left:' + tail.x.toFixed(1) + 'px; top:' + (yPad + Math.floor(barH / 2)) + 'px; width:' + tail.w.toFixed(1) + 'px; height:0; border-top:2px solid ' + (tail.neg ? '#C2410C' : '#C9BCA2') + '; z-index:1;' : 'display:none;',
+          alapStyle: alap ? 'position:absolute; left:' + alap.x.toFixed(1) + 'px; top:' + (yPad - 1) + 'px; width:' + alap.w.toFixed(1) + 'px; height:' + (barH + 2) + 'px; border:1px dashed #6B6B6B; box-sizing:border-box; border-radius:2px; z-index:1; pointer-events:none;' : 'display:none;',
           flexStyle: flex ? 'position:absolute; left:' + flex.x.toFixed(1) + 'px; top:' + (yPad + barH + 2) + 'px; width:' + flex.w.toFixed(1) + 'px; height:0; border-top:1px solid #7D5BA6; z-index:1; pointer-events:none;' : 'display:none;',
           sigMark: gs.signalMarkers && sigMark && placed && !isMs ? { glyph: sigMark.glyph, color: sigMark.color, code: sigMark.code, x: x + 3, top: yPad + Math.floor(barH / 2) - 6 } : null,
-          gaps: gaps.map((g, i) => ({ key: 'gp' + i, style: 'position:absolute; left:' + (g.x0 * ppd).toFixed(1) + 'px; top:' + yPad + 'px; width:' + ((g.x1 - g.x0) * ppd).toFixed(1) + 'px; height:' + barH + 'px; background:#FBF7EE; z-index:3; pointer-events:none;' })),
+          gaps: gaps.map((g, i) => ({ key: 'gp' + i, style: 'position:absolute; left:' + (g.x0 * ppd).toFixed(1) + 'px; top:' + yPad + 'px; width:' + ((g.x1 - g.x0) * ppd).toFixed(1) + 'px; height:' + barH + 'px; background:#FFFFFF; z-index:3; pointer-events:none;' })),
           irr: ig ? interruptItems(ig, { mode: gs.interruptions, ppd, yPad, barH, color: fill, id: a.id, date: (d) => this.fmtDate(d), t: tr }) : null,
           marks: marks.map((m, i) => ({ key: 'mk' + i, glyph: m.glyph, title: m.title, style: 'position:absolute; left:' + (m.x - 4).toFixed(1) + 'px; top:' + (yPad + barH - 1) + 'px; font-size:9px; line-height:9px; color:#C88A2D; z-index:4; pointer-events:none;' })),
           lbl: lblTxt,
-          lblStyle: lblTxt ? 'position:absolute; left:' + lblLeft.toFixed(1) + 'px; top:' + lb.top.toFixed(1) + 'px; line-height:' + (fsN + 1) + 'px; font-size:' + (fsN - 1.5) + 'px; color:' + (lb.inside && pos === 'inside' ? '#FFFFFF' : '#8A8264') + '; white-space:nowrap; z-index:3; pointer-events:none;' : 'display:none;',
+          lblStyle: lblTxt ? 'position:absolute; left:' + lblLeft.toFixed(1) + 'px; top:' + lb.top.toFixed(1) + 'px; line-height:' + (fsN + 1) + 'px; font-size:' + (fsN - 1.5) + 'px; color:' + (lb.inside && pos === 'inside' ? '#FFFFFF' : '#6B6B6B') + '; white-space:nowrap; z-index:3; pointer-events:none;' : 'display:none;',
         };
       };
       const mkOnlyRow = (o) => ({
-        key: 'only_' + o.id, aid: null, isAct: true, isGroup: false, h: rowH, id: o.id, name: o.name + ' · ' + T('cmpOnly'), dur: '', sd: this.fmtDate(o.S), fd: this.fmtDate(Math.max(o.S, o.F - 1)), code: '', codeTitle: '', change: '—', changeColor: '#B3A88C', nameColor: '#8A8264', tf: '—', tfColor: '#8A8264', idColor: '#8A8264', fs: fsN, tblBg: '#F6F0E2', chartBg: 'transparent',
+        key: 'only_' + o.id, aid: null, isAct: true, isGroup: false, h: rowH, id: o.id, name: o.name + ' · ' + T('cmpOnly'), dur: '', sd: this.fmtDate(o.S), fd: this.fmtDate(Math.max(o.S, o.F - 1)), code: '', codeTitle: '', change: '—', changeColor: '#A3A3A3', nameColor: '#6B6B6B', tf: '—', tfColor: '#6B6B6B', idColor: '#6B6B6B', fs: fsN, tblBg: '#F7F7F7', chartBg: 'transparent',
         onClick: () => {}, tip: o.id + ' — ' + o.name + ' · ' + T('cmpOnly'), crashed: '', pct: 0, pctFillStyle: 'display:none;',
-        barStyle: 'position:absolute; left:' + (o.S * ppd).toFixed(1) + 'px; top:' + yPad + 'px; width:' + Math.max(2, (o.F - o.S) * ppd).toFixed(1) + 'px; height:' + barH + 'px; border:1px dashed #8A8264; box-sizing:border-box; border-radius:2px; background:rgba(194,182,149,.35); z-index:2;',
+        barStyle: 'position:absolute; left:' + (o.S * ppd).toFixed(1) + 'px; top:' + yPad + 'px; width:' + Math.max(2, (o.F - o.S) * ppd).toFixed(1) + 'px; height:' + barH + 'px; border:1px dashed #6B6B6B; box-sizing:border-box; border-radius:2px; background:rgba(194,182,149,.35); z-index:2;',
         msStyle: 'display:none;', ghostStyle: 'display:none;', floatStyle: 'display:none;', alapStyle: 'display:none;', flexStyle: 'display:none;', gaps: [], marks: [], lbl: '', lblStyle: 'display:none;',
       });
       // ---- rows: filters (SPG-24), structure (SPG-25), hierarchy levels (SPG-22/23) ----
@@ -343,7 +343,7 @@ export const ganttViewActions = {
           key: 'g_' + node.key, isGroup: true, isAct: false, h: Math.round(26 * denseK), lvl: indentTo(node.level - 1), gKey: node.key, gOpen: !isCol, showRow, geo, tint: gs.groupTint, band: bandColor(node.level, gs),
           gName: (isCol ? '▸ ' : '▾ ') + bandLabel(p, node.key, gs), gCount: isCol ? tr('ws.gt.g_hidden', { n: node.all.length }) : tr('ws.gt.g_activities', { n: node.all.length }),
           dur: !gs.groupTotals ? '' : spg ? spg.dur : placed ? gdur + unit : '—', sd: !gs.groupTotals ? '' : spg ? spg.sd : placed ? this.fmtDate(minS) : '—', fd: !gs.groupTotals ? '' : spg ? spg.fd : placed ? this.fmtDate(Math.max(minS, maxF - 1)) : '—',
-          change: '—', changeColor: '#B3A88C', spCells: [],
+          change: '—', changeColor: '#A3A3A3', spCells: [],
           onClick: (e) => {
             const g = this.state.gantt || {};
             if (e && e.shiftKey && gs.structure === 'wbs') this.setState({ gantt: { ...g, selGroup: node.key, expandLevel: null, collapsed: this.gtExpandOne(g.collapsed || {}, node.key, this._gtKeys || []) } });
@@ -419,9 +419,9 @@ export const ganttViewActions = {
         return asgOfId(a.id).map(q => {
           const filed = own && q.start != null && q.fin != null, bs = filed ? Math.max(0, Math.floor((q.start - day0) / DAY)) : S0, bf = filed ? Math.max(bs + 1, Math.floor((q.fin - 1 - day0) / DAY) + 1) : F0;
           const nm = sdv || q.code === q.name ? q.name : q.code + ' · ' + q.name; // a day-grid project has no resource names column: the code goes with the name
-          const bx = bs * ppd, bw = Math.max(2, (bf - bs) * ppd), color = q.color || (q.kind === 'res' && resColors[q.code]) || '#8A8264';
+          const bx = bs * ppd, bw = Math.max(2, (bf - bs) * ppd), color = q.color || (q.kind === 'res' && resColors[q.code]) || '#6B6B6B';
           const sd = filed ? (spFmt ? spFmt.date(q.start) : this.fmtDate(bs)) : act.sd, fd = filed ? (spFmt ? spFmt.date(q.fin) : this.fmtDate(Math.max(bs, bf - 1))) : act.fd;
-          const spCells = spCols.map(c => (fldBy.has(c.k) ? { text: fld.text(fldBy.get(c.k), a, q), color: '#3E4B41' } : { text: c.k === 'unit' ? q.unit : c.k === 'exp' ? fmtAmount(q.cost, getLocale()) : c.k === 'prod' && q.prod != null ? fmtAmount(q.prod, getLocale()) : '', color: '#3E4B41' }));
+          const spCells = spCols.map(c => (fldBy.has(c.k) ? { text: fld.text(fldBy.get(c.k), a, q), color: '#404040' } : { text: c.k === 'unit' ? q.unit : c.k === 'exp' ? fmtAmount(q.cost, getLocale()) : c.k === 'prod' && q.prod != null ? fmtAmount(q.prod, getLocale()) : '', color: '#404040' }));
           return { key: 'asg_' + q.key, isAsg: true, asgNew: true, isAct: false, isGroup: false, aid: null, parentId: a.id, h: rowH, lvl: (r.lvl || 0) + q.lvl, ind: q.lvl, id: q.code, name: nm, label: nm, kind: q.kind, tint: q.tint, color, fs: fsN, dur: q.kind === 'res' ? act.dur : '', sd, fd, spCells, onMenu: (e) => this.gtAsgMenu(e, a.id, q),
             tip: tr('ws.gt.asg_tip', { act: a.id + ' ' + a.name, kind: tr('ws.gt.asg_kind_' + q.kind), name: q.name, n: q.number, s: sd, f: fd, x: fmtAmount(q.cost, getLocale()) }),
             onClick: () => this.setState(s => (s.selection === a.id ? null : { selection: a.id })),
@@ -487,14 +487,14 @@ export const ganttViewActions = {
             const lk = pr.id + '>' + a.id;
             if (lfSet && !lfSet.has(lk)) continue; // F07 link filter
             const isDrv = !!(drv && drv.has(lk)), isLp = !!(lpath && lpath.links.has(lk));
-            gtLinks.push({ key: pr.id + '>' + a.id + ':' + ty + (b1.g || b2.g ? ':g' : ''), d: dPath, stroke: isLp ? '#7D5BA6' : isCl ? '#D9482B' : '#9A9078', op: isDrv || isLp ? 0.95 : isCl ? 0.8 : 0.5, w: isLp ? 2.6 : isDrv ? 2.2 : 1.1, dash: false, mk: isCl ? 'url(#garrR)' : 'url(#garrG)', ...(ties && ties.has(lk) ? TIE_LINK : null) });
+            gtLinks.push({ key: pr.id + '>' + a.id + ':' + ty + (b1.g || b2.g ? ':g' : ''), d: dPath, stroke: isLp ? '#7D5BA6' : isCl ? '#C2410C' : '#8F8F8F', op: isDrv || isLp ? 0.95 : isCl ? 0.8 : 0.5, w: isLp ? 2.6 : isDrv ? 2.2 : 1.1, dash: false, mk: isCl ? 'url(#garrR)' : 'url(#garrG)', ...(ties && ties.has(lk) ? TIE_LINK : null) });
           }
         }
         if ((gs.resDeps || (sdv && sdv.run)) && this.leveled) {
           const deps = sdv && sdv.run ? sdv.run.links.map(l => ({ from: l.pred, to: l.succ })) : resourceDependencies(p, this.leveled); // Spider's generated finish-to-start resource dependencies
           for (const rd of deps) {
             const b1 = linkEnd(rd.from), b2 = linkEnd(rd.to); if (!b1 || !b2) continue;
-            gtLinks.push({ key: 'rd:' + rd.from + '>' + rd.to, d: linkPath('spider', 'FS', { S: b1.S, F: b1.F, y: b1.y }, { S: b2.S, F: b2.F, y: b2.y }, { rowH, barH }), stroke: geom.crit.has(rd.from) && geom.crit.has(rd.to) ? '#D9482B' : '#7D5BA6', op: 0.9, w: geom.crit.has(rd.from) && geom.crit.has(rd.to) ? 2.2 : 1.4, dash: true, mk: 'url(#garrG)' });
+            gtLinks.push({ key: 'rd:' + rd.from + '>' + rd.to, d: linkPath('spider', 'FS', { S: b1.S, F: b1.F, y: b1.y }, { S: b2.S, F: b2.F, y: b2.y }, { rowH, barH }), stroke: geom.crit.has(rd.from) && geom.crit.has(rd.to) ? '#C2410C' : '#7D5BA6', op: 0.9, w: geom.crit.has(rd.from) && geom.crit.has(rd.to) ? 2.2 : 1.4, dash: true, mk: 'url(#garrG)' });
           }
         }
       }
@@ -521,7 +521,7 @@ export const ganttViewActions = {
         }
       }
       const sumW = Math.max(2, dd.makespan * ppd);
-      const chipG = (on) => S({ fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '5px', border: 'none', cursor: 'pointer', background: on ? '#14332C' : 'transparent', color: on ? '#F2EBDD' : '#5C6B60' });
+      const chipG = (on) => S({ fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '5px', border: 'none', cursor: 'pointer', background: on ? '#171717' : 'transparent', color: on ? '#F2F2F2' : '#636363' });
       // ---- diagram strip under the Activity Gantt (SPG-28/29) ----
       const gtPanels = [];
       const fqn = (x) => (x == null ? '—' : Math.round(x).toLocaleString(getLocale())), f2 = (x) => x.toLocaleString(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -548,7 +548,7 @@ export const ganttViewActions = {
             const ac = r.series && actualCostSeries(p, startIso); if (ac) r.series = [...r.series, { name: 'AC', color: evaColor('acwp', '#1A56C8'), pts: ac }]; // EVA-002: ACWP from the F34 archive
             return r;
           },
-          acwp: () => acwpPanel(p, startIso, spiderEva() || evaBase(), { ac: evaColor('acwp', '#D9482B'), ev: evaColor('ev', '#2F6B4F'), pv: evaColor('pv', '#B3A88C') }, p.spiderSource && p.spiderSource.project && +p.spiderSource.project.CurTime ? (+p.spiderSource.project.CurTime * 1000 - day0) / 86400000 : null), // G-04: the actual cost pane (a Spider file's data date = its CurTime)
+          acwp: () => acwpPanel(p, startIso, spiderEva() || evaBase(), { ac: evaColor('acwp', '#C2410C'), ev: evaColor('ev', '#2F6B4F'), pv: evaColor('pv', '#A3A3A3') }, p.spiderSource && p.spiderSource.project && +p.spiderSource.project.CurTime ? (+p.spiderSource.project.CurTime * 1000 - day0) / 86400000 : null), // G-04: the actual cost pane (a Spider file's data date = its CurTime)
           workload: () => workloadPanel(p, dd.usage, win, gs.panelRes, gs.histMode, gs.histCentre), overload: () => ({ note: '', overModel: overModel() }), trend: () => trendPanel(this._gtTrend || []), trendscen: () => spT('3 scenarios', () => scenarioTrendPanel(p)), trendprob: () => probTrendPanel(p), trendmc: () => spT('monte carlo', () => mcTrendPanel(p)),
           material: () => materialPanel(p, matCtx(p, bl, startIso), gs.panelMat, Math.max(1, Math.ceil(bl.makespan))),
           userfield: () => userFieldPanel(p, bl, computeTable(p, { cpm: bl, day0 }).values, gs.panelField),
@@ -589,35 +589,35 @@ export const ganttViewActions = {
         { k: 'qty', label: tr('ws.gt.h_qty'), w: eW.qty, just: 'flex-end' }, { k: 'rdur', label: tr('ws.gt.h_dur'), w: eW.rdur, just: 'flex-end' }, { k: 'cost', label: tr('ws.gt.h_cost'), w: eW.cost, just: 'flex-end' },
         { k: 'util', label: tr('ws.gt.h_util'), w: eW.util, just: 'flex-start' },
       ]).map((c, i) => ({ ...c, key: 'hc' + i }));
-      const swatchColor = (sw) => (/background:(#[0-9A-Fa-f]{6})/.exec(sw) || /border-top:[\d.]+px solid (#[0-9A-Fa-f]{6})/.exec(sw) || [])[1] || '#8A8264';
+      const swatchColor = (sw) => (/background:(#[0-9A-Fa-f]{6})/.exec(sw) || /border-top:[\d.]+px solid (#[0-9A-Fa-f]{6})/.exec(sw) || [])[1] || '#6B6B6B';
       const ruleLegend = rule ? legendOf(rule).map((l, i) => ({ key: 'rl' + i, label: l.label, swatch: 'width:10px; height:10px; border-radius:2px; background:' + l.color + '; display:inline-block;' })) : [];
       const actLegend = [
         ...(rule ? ruleLegend : [
-          { key: 'a', label: tr('ws.gt.lg_activity'), swatch: 'width:10px; height:10px; border-radius:2px; background:#2F5347; display:inline-block;' },
-          { key: 'c', label: tr('ws.gt.lg_critical'), swatch: 'width:10px; height:10px; border-radius:2px; background:#D9482B; display:inline-block;' }]),
-        ...(matMode ? [{ key: 'mu', label: tr('ws.gt.lg_material'), swatch: 'width:10px; height:10px; border-radius:2px; background:' + MAT_GREEN + '; display:inline-block;' }, ...(matNeg ? [{ key: 'mn', label: tr('ws.gt.lg_material_neg'), swatch: 'width:10px; height:10px; border-radius:2px; background:#D9482B; display:inline-block;' }] : [])] : []),
+          { key: 'a', label: tr('ws.gt.lg_activity'), swatch: 'width:10px; height:10px; border-radius:2px; background:#3F76A6; display:inline-block;' },
+          { key: 'c', label: tr('ws.gt.lg_critical'), swatch: 'width:10px; height:10px; border-radius:2px; background:#C2410C; display:inline-block;' }]),
+        ...(matMode ? [{ key: 'mu', label: tr('ws.gt.lg_material'), swatch: 'width:10px; height:10px; border-radius:2px; background:' + MAT_GREEN + '; display:inline-block;' }, ...(matNeg ? [{ key: 'mn', label: tr('ws.gt.lg_material_neg'), swatch: 'width:10px; height:10px; border-radius:2px; background:#C2410C; display:inline-block;' }] : [])] : []),
         ...(gs.showGroupBars && gtRows.some(r => r.isGroup) ? [{ key: 'ph', label: tr('ws.f07.lg_phase'), swatch: 'width:12px; height:6px; border-radius:1px; background:' + pal.group + '; display:inline-block;' }] : []),
         { key: 'rt', label: tr('ws.f07.lg_root'), swatch: 'width:12px; height:8px; border-radius:2px; background:' + pal.root + '; display:inline-block;' },
         ...(has.hammock ? [{ key: 'hm', label: tr('ws.f07.lg_hammock'), swatch: 'width:12px; height:8px; border-radius:2px; background:' + pal.hammock + '; display:inline-block;' }] : []),
-        ...(gs.showMilestones && has.ms ? [{ key: 'ms', label: tr('ws.f07.lg_milestone'), swatch: 'width:8px; height:8px; transform:rotate(45deg); background:#16261F; display:inline-block;' }] : []),
+        ...(gs.showMilestones && has.ms ? [{ key: 'ms', label: tr('ws.f07.lg_milestone'), swatch: 'width:8px; height:8px; transform:rotate(45deg); background:#171717; display:inline-block;' }] : []),
         ...(gs.showConstraints && has.cstr ? [{ key: 'nn', label: 'NET ▲ NLT ▼', swatch: 'width:12px; height:0; border-top:2px solid #C88A2D; display:inline-block;' }] : []),
         ...(gs.interruptions !== 'bar' && interruptionsAvailable(p).ok ? [ // G-02: the pieces of an interrupted activity (the mock's legend row)
-          ...(gs.interruptions === 'detailed' ? [{ key: 'is', label: tr('ws.gt.lg_stage'), swatch: 'width:12px; height:8px; border-radius:2px; background:#2F5347; display:inline-block;' },
-            { key: 'il', label: tr('ws.gt.lg_lag'), swatch: 'width:12px; height:8px; border:1px dashed #2F5347; background:repeating-linear-gradient(45deg, #2F5347 0 1px, transparent 1px 3px); display:inline-block;' }] : []),
-          ...(dd.kind === 'airl' ? [{ key: 'ipc', label: tr('ws.gt.lg_piece'), swatch: 'width:12px; height:8px; border-radius:2px; background:#D9482B; display:inline-block;' }] : []),
-          { key: 'ip', label: tr('ws.gt.lg_pause'), swatch: 'width:12px; height:0; border-top:2px dotted #16261F; display:inline-block;' }] : []),
-        ...(gs.dataDateLine ? [{ key: 'dl', label: tr('ws.f07.lg_datadate'), swatch: 'width:0; height:10px; border-left:2px solid #D9482B; display:inline-block;' }] : []),
+          ...(gs.interruptions === 'detailed' ? [{ key: 'is', label: tr('ws.gt.lg_stage'), swatch: 'width:12px; height:8px; border-radius:2px; background:#3F76A6; display:inline-block;' },
+            { key: 'il', label: tr('ws.gt.lg_lag'), swatch: 'width:12px; height:8px; border:1px dashed #3F76A6; background:repeating-linear-gradient(45deg, #3F76A6 0 1px, transparent 1px 3px); display:inline-block;' }] : []),
+          ...(dd.kind === 'airl' ? [{ key: 'ipc', label: tr('ws.gt.lg_piece'), swatch: 'width:12px; height:8px; border-radius:2px; background:#C2410C; display:inline-block;' }] : []),
+          { key: 'ip', label: tr('ws.gt.lg_pause'), swatch: 'width:12px; height:0; border-top:2px dotted #171717; display:inline-block;' }] : []),
+        ...(gs.dataDateLine ? [{ key: 'dl', label: tr('ws.f07.lg_datadate'), swatch: 'width:0; height:10px; border-left:2px solid #C2410C; display:inline-block;' }] : []),
         ...(showBase && gs.showCompared && gs.compareKey === 'baseline' ? [{ key: 'g', label: tr('ws.rvux.cpm_dates'), swatch: 'width:12px; height:3px; border-radius:1px; background:#C2B695; display:inline-block;' }] : []),
         ...(revCmp ? [{ key: 'rc', label: tr('ws.gt.lg_revision'), swatch: 'width:12px; height:3px; border-radius:1px; background:#C2B695; display:inline-block;' }] : []),
-        ...(layersOn && gs.showAlap ? [{ key: 'al', label: 'ALAP', swatch: 'width:10px; height:8px; border:1px dashed #8A8264; display:inline-block;' }] : []),
+        ...(layersOn && gs.showAlap ? [{ key: 'al', label: 'ALAP', swatch: 'width:10px; height:8px; border:1px dashed #6B6B6B; display:inline-block;' }] : []),
         ...(layersOn && gs.showFlex ? [{ key: 'fx', label: 'FLEX', swatch: 'width:12px; height:0; border-top:1px solid #7D5BA6; display:inline-block;' }] : []),
         ...(gtPanels.some(q => q.overBands.length) ? [{ key: 'ov', label: tr('ws.gt.lg_overload'), swatch: 'width:10px; height:10px; background:rgba(217,72,43,.25); display:inline-block;' }] : []),
-        ...(!gs.twoTone && p.activities.some(a => (progressPct(a, gs.progressField, { bac: hasBac ? 1 : 0 }) || 0) > 0) ? [{ key: 'pg', label: tr('ws.f07.lg_progress'), swatch: 'width:12px; height:3px; background:#F2EBDD; border:1px solid #9A9078; display:inline-block;' }] : []),
+        ...(!gs.twoTone && p.activities.some(a => (progressPct(a, gs.progressField, { bac: hasBac ? 1 : 0 }) || 0) > 0) ? [{ key: 'pg', label: tr('ws.f07.lg_progress'), swatch: 'width:12px; height:3px; background:#F2F2F2; border:1px solid #8F8F8F; display:inline-block;' }] : []),
         ...(gs.twoTone ? [{ key: 'tt', label: tr('ws.gt.lg_actual'), swatch: 'width:10px; height:10px; border-radius:2px; background:#9A9A92; display:inline-block;' }] : []),
-        ...(gs.drivingBold ? [{ key: 'dv', label: tr('ws.gt.lg_driving'), swatch: 'width:12px; height:0; border-top:2.5px solid #9A9078; display:inline-block;' }] : []),
+        ...(gs.drivingBold ? [{ key: 'dv', label: tr('ws.gt.lg_driving'), swatch: 'width:12px; height:0; border-top:2.5px solid #8F8F8F; display:inline-block;' }] : []),
         ...(gs.longestPath ? [{ key: 'lp', label: tr('ws.gt.lg_longest'), swatch: 'width:12px; height:0; border-top:2.5px solid #7D5BA6; display:inline-block;' }] : []),
         ...(chgBase ? [{ key: 'ch', label: tr('ws.gt.lg_change'), swatch: 'width:10px; height:10px; border-radius:2px; box-shadow:inset 0 0 0 1.5px #C88A2D; display:inline-block;' }] : []),
-        ...(crash ? [{ key: 'cr', label: tr('ws.gt.lg_crashed', { n: Object.keys(crash.cuts).length }), swatch: 'width:10px; height:10px; border-radius:2px; outline:1.5px dashed #D9482B; outline-offset:1px; display:inline-block;' }] : []),
+        ...(crash ? [{ key: 'cr', label: tr('ws.gt.lg_crashed', { n: Object.keys(crash.cuts).length }), swatch: 'width:10px; height:10px; border-radius:2px; outline:1.5px dashed #C2410C; outline-offset:1px; display:inline-block;' }] : []),
         ...(dlElapsed ? [{ key: 'd', label: tr('ws.gt.lg_deadline'), swatch: 'width:0; height:10px; border-left:2px dashed #B4451F; display:inline-block;' }] : []),
       ];
       // ---- data-date line (SPG-05) and notes (SPG-33) ----
@@ -673,7 +673,7 @@ export const ganttViewActions = {
         gtWbsToggle: () => this.setState({ gantt: { ...gt, wbs: !useWbs } }),
         gtGroupOpen: () => this.setState({ gtGroupDlg: true }),
         gtWbsLabel: tr(useWbs ? 'ws.gt.wbs_on' : 'ws.gt.wbs_off'), gtWbsOn: !!useWbs,
-        gtWbsStyle: S({ fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '5px', border: '1px solid ' + (useWbs ? '#14332C' : '#D8CDB8'), background: useWbs ? '#14332C' : 'transparent', color: useWbs ? '#F2EBDD' : '#5C6B60', cursor: 'pointer' }),
+        gtWbsStyle: S({ fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '5px', border: '1px solid ' + (useWbs ? '#171717' : '#D4D4D4'), background: useWbs ? '#171717' : 'transparent', color: useWbs ? '#F2F2F2' : '#636363', cursor: 'pointer' }),
         gtColDown: (k, w, e) => this.gtColDown(k, w, e),
         gtHeadCols: headCols,
         gtWhy: st.why && view === 'act' ? { model: this.whyModel(st.why.id, st.why.field), fmt: (d) => this.fmtDate(d), currency: p.currency || '', onField: (f) => this.whyField(f), onJump: (id) => this.whyOpen(id, st.why.field), onClose: () => this.whyClose(), onReports: () => this.whyGoReports(st.why.id), onForensics: () => this.whyGoForensics(), onWindow: typeof this.wsOpen === 'function' ? () => this.wsOpen('F53', { id: st.why.id, field: st.why.field }) : null } : null,
@@ -713,16 +713,16 @@ export const ganttViewActions = {
         gtScroll: gs.zoom === 'fromDD' ? { key: 'dd' + (p.dataDate | 0) + ':' + ppd.toFixed(2), x: (p.dataDate | 0) * ppd } : range.from > 0 ? { key: 'rg' + range.from + ':' + ppd.toFixed(2), x: range.from * ppd } : null,
         gtScaleMenu: gt.scaleMenu || null, gtScaleMenuOpen: (x, y) => this.setState(s => ({ gantt: { ...(s.gantt || {}), scaleMenu: { x, y } } })), gtScaleMenuClose: () => this.setState(s => ({ gantt: { ...(s.gantt || {}), scaleMenu: null } })),
         gtLegend: view === 'tl' ? [
-          { key: 'a', label: gt.style === 'planlab' ? tr('ws.gt.lg_activity') : tr('ws.gt.lg_act_lane'), swatch: 'width:10px; height:10px; border-radius:2px; background:' + (gt.style === 'planlab' ? '#6D5DE7' : '#2F5347') + '; display:inline-block;' },
-          { key: 'c', label: tr('ws.gt.lg_critical'), swatch: 'width:10px; height:10px; border-radius:2px; background:' + (gt.style === 'planlab' ? '#E8636F' : '#D9482B') + '; display:inline-block;' },
-          ...(showBase ? [{ key: 'g', label: tr('ws.gt.lg_ghost'), swatch: 'width:10px; height:10px; border-radius:2px; border:1px dashed #2F5347; background:rgba(47,83,71,.14); display:inline-block;' }] : []),
+          { key: 'a', label: gt.style === 'planlab' ? tr('ws.gt.lg_activity') : tr('ws.gt.lg_act_lane'), swatch: 'width:10px; height:10px; border-radius:2px; background:' + (gt.style === 'planlab' ? '#6D5DE7' : '#3F76A6') + '; display:inline-block;' },
+          { key: 'c', label: tr('ws.gt.lg_critical'), swatch: 'width:10px; height:10px; border-radius:2px; background:' + (gt.style === 'planlab' ? '#E8636F' : '#C2410C') + '; display:inline-block;' },
+          ...(showBase ? [{ key: 'g', label: tr('ws.gt.lg_ghost'), swatch: 'width:10px; height:10px; border-radius:2px; border:1px dashed #3F76A6; background:rgba(47,83,71,.14); display:inline-block;' }] : []),
           { key: 'm', label: tr('ws.gt.lg_finish'), swatch: 'width:12px; height:0; border-top:2px dashed #B4451F; display:inline-block;' },
         ] : view === 'act' ? actLegend : [
           ...(gs.resActs !== false ? [{ key: 'xa', label: tr('ws.gt.mc_act'), swatch: 'width:10px; height:10px; border-radius:2px; background:' + MG.actual + '; display:inline-block;' }, { key: 'xr', label: tr('ws.gt.mc_rem'), swatch: 'width:10px; height:10px; border-radius:2px; background:' + MG.remaining + '; display:inline-block;' }] : []),
           ...(matx ? [{ key: 'xt', label: tr('ws.gt.mc_tot'), swatch: 'width:10px; height:10px; border-radius:2px; background:' + MG.parent + '; display:inline-block;' }] : [{ key: 'as', label: tr('ws.gt.lg_asg'), swatch: 'width:10px; height:10px; border-radius:2px; background:#5C8A72; display:inline-block;' },
-          { key: 'cr', label: tr('ws.gt.lg_critical'), swatch: 'width:10px; height:10px; border-radius:2px; background:#FBF7EE; box-shadow:inset 0 0 0 1.5px #D9482B; display:inline-block;' },
-          { key: 'ov', label: tr('ws.gt.lg_overload'), swatch: 'width:10px; height:10px; border-radius:2px; background:#D9482B; display:inline-block;' },
-          { key: 'cp', label: gs.histAvail ? 'availability' : 'capacity', swatch: 'width:12px; height:0; border-top:2px dashed #16261F; display:inline-block;' },
+          { key: 'cr', label: tr('ws.gt.lg_critical'), swatch: 'width:10px; height:10px; border-radius:2px; background:#FFFFFF; box-shadow:inset 0 0 0 1.5px #C2410C; display:inline-block;' },
+          { key: 'ov', label: tr('ws.gt.lg_overload'), swatch: 'width:10px; height:10px; border-radius:2px; background:#C2410C; display:inline-block;' },
+          { key: 'cp', label: gs.histAvail ? 'availability' : 'capacity', swatch: 'width:12px; height:0; border-top:2px dashed #171717; display:inline-block;' },
         ])],
         gtTableW: tableW, gtChartW: chartW, gtTotalW: tableW + chartW,
         gtRowH: rowH, gtLinksTop: headerH + sumH, gtLinksH: Math.max(10, rowsH),
@@ -761,7 +761,7 @@ export const ganttViewActions = {
           name: p.name, dur: sdv ? fmtFloatValue(spU === 'd' ? (sdv.run ? sdv.run.summary : sdv.a.project).durPlanD : (sdv.run ? sdv.run.summary : sdv.a.project).durPlanH, spU) : spanShown + unit,
           sd: sdv ? spFmt.date(sdv.run ? sdv.run.start : sdv.a.project.ES) : md && md.a.rows.length ? md.date(Math.min(...md.a.rows.map(r => r.ES))) : this.fmtDate(0), fd: finishText,
           barStyle: 'position:absolute; left:0; top:11px; width:' + sumW.toFixed(1) + 'px; height:8px; background:' + pal.root + '; border-radius:2px; z-index:2; transition:width .3s;',
-          lbl: finishText, lblStyle: 'position:absolute; left:' + (sumW + 8).toFixed(1) + 'px; top:0; line-height:30px; font-family:\'IBM Plex Mono\',monospace; font-size:9px; color:#5C6B60; white-space:nowrap; z-index:3;',
+          lbl: finishText, lblStyle: 'position:absolute; left:' + (sumW + 8).toFixed(1) + 'px; top:0; line-height:30px; font-family:\'IBM Plex Mono\',monospace; font-size:9px; color:#636363; white-space:nowrap; z-index:3;',
         },
         gtExportSvg: () => { const pages = ganttSvgPages(buildModel(), gs.pageSize); pages.forEach((svg, i) => download(fileBase + '-gantt' + (pages.length > 1 ? '-p' + (i + 1) : '') + '.svg', svg, 'image/svg+xml')); },
         gtExportCsv: () => { const m = buildModel(); download(fileBase + '-gantt.csv', '# ' + m.title + '\r\n' + toCsv(m.cols, m.rows), 'text/csv'); },
@@ -772,7 +772,7 @@ export const ganttViewActions = {
         ...this.ganttPanelVals(gt, { hasBac, hasWbs, p }),
         gtLinksToggle: () => this.setState({ gantt: { ...gt, links: !gtLinksOn } }),
         gtLinksLabel: tr(gtLinksOn ? 'ws.gt.links_on' : 'ws.gt.links_off'), gtLinksOn: !!gtLinksOn,
-        gtLinksStyle: S({ fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '5px', border: '1px solid ' + (gtLinksOn ? '#14332C' : '#D8CDB8'), background: gtLinksOn ? '#14332C' : 'transparent', color: gtLinksOn ? '#F2EBDD' : '#5C6B60', cursor: 'pointer' }),
+        gtLinksStyle: S({ fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '5px', border: '1px solid ' + (gtLinksOn ? '#171717' : '#D4D4D4'), background: gtLinksOn ? '#171717' : 'transparent', color: gtLinksOn ? '#F2F2F2' : '#636363', cursor: 'pointer' }),
       };
     }
     return { gtv };

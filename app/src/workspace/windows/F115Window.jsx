@@ -49,7 +49,7 @@ export default function F115Window({ api }) {
   const srcBar = (
     <div role="radiogroup" aria-label={t('ws.xlgview.source')} style={{ display: 'flex', gap: 4 }}>
       {['now', 'book'].map(k => <button key={k} type="button" role="radio" aria-checked={src === k} onClick={() => pickSrc(k)} data-testid={'f115-src-' + k}
-        style={{ padding: '2px 8px', border: '1px solid #CFC6B2', borderRadius: 4, background: src === k ? '#2F5347' : '#FFF', color: src === k ? '#FFF' : '#1F2A24', cursor: 'pointer' }}>{t('ws.xlgview.src_' + k)}</button>)}
+        style={{ padding: '2px 8px', border: '1px solid #D4D4D4', borderRadius: 4, background: src === k ? '#3F76A6' : '#FFF', color: src === k ? '#FFF' : '#171717', cursor: 'pointer' }}>{t('ws.xlgview.src_' + k)}</button>)}
     </div>
   );
   if (src === 'book' && (!book || book.error)) return <div className="c4" data-testid="f115" data-help="F115" style={{ padding: 16, display: 'grid', gap: 8, alignContent: 'start' }}>{srcBar}<span role={book ? 'alert' : 'status'} data-testid="f115-book-msg">{book ? book.error : t('ws.xlgview.building')}</span></div>;
@@ -88,7 +88,7 @@ export default function F115Window({ api }) {
                   const bg = diff && changed.has(ref) ? CHANGED : computed.has(ref) ? COMPUTED : undefined;
                   return <td key={ref} onClick={() => setSel(ref)} data-ref={ref} data-changed={diff && changed.has(ref) ? '1' : undefined}
                     style={{ border: '1px solid var(--line)', padding: '0 4px', minWidth: 28, maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'cell',
-                      background: bg, outline: sel === ref ? '2px solid #2F5347' : undefined, color: typeof (x && x.v) === 'number' && x.v < 0 ? '#9B2C1F' : undefined }}>{text}</td>;
+                      background: bg, outline: sel === ref ? '2px solid #3F76A6' : undefined, color: typeof (x && x.v) === 'number' && x.v < 0 ? '#9B2C1F' : undefined }}>{text}</td>;
                 })}
               </tr>
             ))}
@@ -98,7 +98,7 @@ export default function F115Window({ api }) {
       <div style={{ display: 'flex', gap: 4, alignItems: 'center', flexWrap: 'wrap' }} role="tablist" aria-label={t('ws.xlgview.sheets')}>
         {view.now.map((s, i) => (
           <button key={s.name} type="button" role="tab" aria-selected={s === sh} onClick={() => { setSheet(i); setSel('A1'); }} data-testid={'f115-tab-' + i}
-            style={{ padding: '3px 10px', border: '1px solid #CFC6B2', borderTop: 0, background: s === sh ? '#FFF' : '#EFE8D6', fontStyle: s.hidden ? 'italic' : undefined, cursor: 'pointer' }}>
+            style={{ padding: '3px 10px', border: '1px solid #D4D4D4', borderTop: 0, background: s === sh ? '#FFF' : '#F0F0F0', fontStyle: s.hidden ? 'italic' : undefined, cursor: 'pointer' }}>
             {s.name}{(view.changed.get(s.name) || new Set()).size ? ' *' : ''}
           </button>
         ))}

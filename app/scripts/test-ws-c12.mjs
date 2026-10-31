@@ -255,8 +255,8 @@ await t('F40 eager readers: float decimals, layout defaults, EVA colours', () =>
   eq([normalizeSettings({ highlightOver: true, pageSize: 'A1' }).highlightOver, normalizeSettings({ pageSize: 'A1' }).pageSize], [true, 'A1'], 'a saved layout keeps its own');
   setUser('pageSize', 'A0'); eq(normalizeSettings(null).pageSize, 'none', 'a bad stored page format is ignored');
   LS.clear();
-  eq(evaColor('pv', '#B3A88C'), '#B3A88C', 'EVA colour: default'); setUser('eva', { pv: '#1DB31D', ev: 'red' });
-  eq([evaColor('pv', '#B3A88C'), evaColor('ev', '#2F6B4F')], ['#1DB31D', '#2F6B4F'], 'EVA colour: user value, a non-hex value is ignored');
+  eq(evaColor('pv', '#A3A3A3'), '#A3A3A3', 'EVA colour: default'); setUser('eva', { pv: '#1DB31D', ev: 'red' });
+  eq([evaColor('pv', '#A3A3A3'), evaColor('ev', '#2F6B4F')], ['#1DB31D', '#2F6B4F'], 'EVA colour: user value, a non-hex value is ignored');
   LS.clear();
 });
 
@@ -271,7 +271,7 @@ await t('F40 colours: Spider classic values, layers default < user < project, li
   const L = WS.colorLayers({ palette: { normal: '#7D7D7D' }, lines: { dash: true } }, { F07: { palette: { critical: '#AA0000' } }, F40: { lines: { dataDate: '#333333' } } });
   eq([L.source.normal, L.source.critical, L.source.group, L.source.dataDate, L.source.rootRow], ['user', 'project', 'default', 'project', 'default'], 'every colour says where it comes from');
   eq([L.value.normal, L.value.critical, L.value.dataDate, L.dash, L.dashSource], ['#7D7D7D', '#AA0000', '#333333', true, 'user'], 'effective values');
-  eq(lineColorsOf(null), { dataDate: '#D9482B', rootRow: '#EFE6D4', dash: false }, 'lines: the old look by default');
+  eq(lineColorsOf(null), { dataDate: '#C2410C', rootRow: '#F0F0F0', dash: false }, 'lines: the old look by default');
   setUser('lines', WS.SPIDER_CLASSIC.lines);
   eq(lineColorsOf(null), { dataDate: '#333333', rootRow: '#F1E7C9', dash: true }, 'lines: Spider classic');
   eq(lineColorsOf({ F40: { lines: { dash: false, dataDate: 'x' } } }), { dataDate: '#333333', rootRow: '#F1E7C9', dash: false }, 'lines: project dash wins, a bad colour is ignored');
@@ -316,16 +316,16 @@ await t('F40 feature flags, script macros, colour preset, phase text, rows per c
   // phase text colour: a line key (user pref lines, project ext.F40.lines), the old colour by default
   ok(WS.COLOR_KEYS.includes('phaseText') && WS.COLOR_KEYS.includes('rootRow'), 'colour elements: root row fill and phase text are both there');
   const gp = await import('../src/workspace/logic/ganttPanes.js');
-  eq(gp.phaseTextOf(null), '#16261F', 'phase text: the dark ink the Gantt always used');
+  eq(gp.phaseTextOf(null), '#171717', 'phase text: the dark ink the Gantt always used');
   setUser('lines', { phaseText: '#1A1AA0' }); eq(gp.phaseTextOf(null), '#1A1AA0', 'user colour');
   eq(gp.phaseTextOf({ F40: { lines: { phaseText: '#334455' } } }), '#334455', 'project colour wins');
   eq(gp.phaseTextOf({ F40: { lines: { phaseText: 'red' } } }), '#1A1AA0', 'a bad colour is ignored'); LS.clear();
-  eq(lineColorsOf(null), { dataDate: '#D9482B', rootRow: '#EFE6D4', dash: false }, 'lineColorsOf is unchanged (c03 invariant)');
+  eq(lineColorsOf(null), { dataDate: '#C2410C', rootRow: '#F0F0F0', dash: false }, 'lineColorsOf is unchanged (c03 invariant)');
   eq(WS.SPIDER_CLASSIC.lines.phaseText, '#1A1AA0', 'Spider classic phase text #1A1AA0');
   eq(WS.projectColorPatch({}, 'phaseText', '#1a1aa0').F40.lines, { phaseText: '#1A1AA0' }, 'a project override of the phase text goes to ext.F40.lines');
   eq(WS.projectColorClear(WS.projectColorPatch({}, 'phaseText', '#1a1aa0'), 'phaseText').F40.lines, {}, 'and clears');
   const L = WS.colorLayers({ lines: { phaseText: '#1A1AA0' } }, {});
-  eq([L.value.phaseText, L.source.phaseText, WS.colorLayers(null, {}).value.phaseText], ['#1A1AA0', 'user', '#16261F'], 'layers: phase text value and source');
+  eq([L.value.phaseText, L.source.phaseText, WS.colorLayers(null, {}).value.phaseText], ['#1A1AA0', 'user', '#171717'], 'layers: phase text value and source');
   // rows per cell
   eq([WS.rowHeightPx('20', 30, 1), WS.rowHeightPx('20', 30, 2), WS.rowHeightPx('24', 30, 3), WS.rowHeightPx('auto', 30, 2)], [20, 34, 24 + 2 * 17, 26 + 18], 'rows per cell: base + (n-1) x 70 % of the base, the Gantt rule');
   eq(WS.rowHeightPx('20', 30, 9), WS.rowHeightPx('20', 30, 3), 'at most 3');
@@ -472,9 +472,9 @@ await t('F56 critical-bar style: stored, read by the Gantt, drawn in the SVG exp
   v = JSON.stringify('hatched'); const a = critKind(); v = JSON.stringify('outline'); const b = critKind(); v = JSON.stringify('x'); const c = critKind(); v = null; const d = critKind();
   globalThis.localStorage = keep;
   eq([a, b, c, d], ['hatched', 'outline', '', ''], 'hatched / outline / garbage / unset');
-  ok(/repeating-linear-gradient/.test(critCss('hatched', '#D9482B')) && /inset 0 0 0 3px/.test(critCss('outline', '#D9482B')) && /inset 0 0 0 2px/.test(critCss('hatched', '')) && critCss('', '#D9482B') === '', 'css per style; a two-tone fill takes a 2 px outline instead of stripes');
+  ok(/repeating-linear-gradient/.test(critCss('hatched', '#C2410C')) && /inset 0 0 0 3px/.test(critCss('outline', '#C2410C')) && /inset 0 0 0 2px/.test(critCss('hatched', '')) && critCss('', '#C2410C') === '', 'css per style; a two-tone fill takes a 2 px outline instead of stripes');
   eq([AY.normCrit('hatched'), AY.normCrit('zz')], ['hatched', 'colour'], 'normCrit');
-  const m = (crit) => ({ title: 't', cols: [{ label: 'A', w: 40 }], rows: [{ kind: 'act', h: 20, cells: ['A4'], bar: { x: 10, w: 50, color: '#D9482B', crit }, barTop: 3, barH: 14 }], chartW: 200, headH: 30, legend: [], links: [], top: [], bottom: [] });
+  const m = (crit) => ({ title: 't', cols: [{ label: 'A', w: 40 }], rows: [{ kind: 'act', h: 20, cells: ['A4'], bar: { x: 10, w: 50, color: '#C2410C', crit }, barTop: 3, barH: 14 }], chartW: 200, headH: 30, legend: [], links: [], top: [], bottom: [] });
   const none = ganttSvg(m('')), hat = ganttSvg(m('hatched')), out = ganttSvg(m('outline'));
   eq([none.includes('fill="url(#ch)"'), hat.includes('fill="url(#ch)"'), out.includes('stroke-width="3"'), hat.includes('stroke-width="3"')], [false, true, true, false], 'colour only: no overlay; hatched: pattern fill; outline: 3 px stroke');
 });

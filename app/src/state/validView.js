@@ -12,22 +12,22 @@ export const validViewActions = {
     const passN = tests.filter(t => t.pass).length;
     const vTests = tests.map((t, i) => ({
       key: 'T' + i, name: t.name, expected: t.expected, got: t.got, ms: t.ms + 'ms',
-      mark: t.pass ? 'PASS' : 'FAIL', markColor: t.pass ? '#2F6B4F' : '#D9482B',
+      mark: t.pass ? 'PASS' : 'FAIL', markColor: t.pass ? '#2F6B4F' : '#C2410C',
       bg: t.pass ? '#F4F1E6' : '#F7E3DC', border: t.pass ? '#E4DCC6' : '#E4B4A4', gotColor: t.pass ? '#2F6B4F' : '#B4451F',
     }));
-    const benchBtn = (running) => S({ fontSize: '11px', fontWeight: 600, padding: '4px 11px', borderRadius: '6px', cursor: running ? 'default' : 'pointer', border: '1px solid #14332C', background: running ? '#EAE0CC' : '#14332C', color: running ? '#8A8264' : '#F2EBDD' });
+    const benchBtn = (running) => S({ fontSize: '11px', fontWeight: 600, padding: '4px 11px', borderRadius: '6px', cursor: running ? 'default' : 'pointer', border: '1px solid #171717', background: running ? '#EBEBEB' : '#171717', color: running ? '#6B6B6B' : '#F2F2F2' });
     const mkBench = (key, title, ref, note, itersLabel) => {
       const b = st.bench[key]; const run = st.benchRun[key];
       const rows = [];
       if (b) {
-        rows.push({ label: 'CPM lower bound (no resources)', value: b.cpm + ' d', color: '#16261F', weight: 500 });
-        rows.push({ label: 'AIRL first fit (LST order)', value: b.first + ' d', color: '#16261F', weight: 500 });
-        rows.push({ label: 'AIRL + ordering search', value: b.best + ' d', color: '#D9482B', weight: 700 });
+        rows.push({ label: 'CPM lower bound (no resources)', value: b.cpm + ' d', color: '#171717', weight: 500 });
+        rows.push({ label: 'AIRL first fit (LST order)', value: b.first + ' d', color: '#171717', weight: 500 });
+        rows.push({ label: 'AIRL + ordering search', value: b.best + ' d', color: '#C2410C', weight: 700 });
         if (ref) rows.push({ label: 'proven optimum (PSPLIB)', value: ref + ' d', color: '#2F6B4F', weight: 700 });
-        if (ref) rows.push({ label: 'gap to optimum', value: (((b.best - ref) / ref) * 100).toFixed(1) + '%', color: b.best === ref ? '#2F6B4F' : '#16261F', weight: 600 });
-        rows.push({ label: 'feasibility audit', value: b.audit ? 'clean' : 'FAILED', color: b.audit ? '#2F6B4F' : '#D9482B', weight: 600 });
+        if (ref) rows.push({ label: 'gap to optimum', value: (((b.best - ref) / ref) * 100).toFixed(1) + '%', color: b.best === ref ? '#2F6B4F' : '#171717', weight: 600 });
+        rows.push({ label: 'feasibility audit', value: b.audit ? 'clean' : 'FAILED', color: b.audit ? '#2F6B4F' : '#C2410C', weight: 600 });
       } else {
-        rows.push({ label: 'status', value: run ? 'running…' : 'not run yet', color: '#8A8264', weight: 500 });
+        rows.push({ label: 'status', value: run ? 'running…' : 'not run yet', color: '#6B6B6B', weight: 500 });
       }
       return {
         key, title, rows: rows.map((r, i) => ({ ...r, key: 'br' + i })), note,
@@ -58,10 +58,10 @@ export const validViewActions = {
     const audit = this.memoCpm('audit', [p, auditRes], () => E.auditSchedule(p, auditRes)); // IMP-007: once per schedule, not once per render
     const auditOverN = this.memoCpm('auditOver', [p, auditRes], () => this.overloadCount({ usage: auditRes.usage, makespan: auditRes.makespan }));
     const vAuditRows = [
-      { label: 'schedule audited', value: this.leveled ? 'AIRL leveled' : 'CPM baseline', color: '#16261F' },
-      { label: 'precedence constraints checked', value: String(audit.checkedLinks), color: '#16261F' },
-      { label: 'precedence violations', value: String(audit.problems.filter(x => !x.includes('/')).length), color: audit.ok ? '#2F6B4F' : '#D9482B' },
-      { label: 'capacity overloads (res-days)', value: String(auditOverN), color: auditOverN === 0 ? '#2F6B4F' : (this.leveled ? '#D9482B' : '#C88A2D') },
+      { label: 'schedule audited', value: this.leveled ? 'AIRL leveled' : 'CPM baseline', color: '#171717' },
+      { label: 'precedence constraints checked', value: String(audit.checkedLinks), color: '#171717' },
+      { label: 'precedence violations', value: String(audit.problems.filter(x => !x.includes('/')).length), color: audit.ok ? '#2F6B4F' : '#C2410C' },
+      { label: 'capacity overloads (res-days)', value: String(auditOverN), color: auditOverN === 0 ? '#2F6B4F' : (this.leveled ? '#C2410C' : '#C88A2D') },
       { label: 'verdict', value: this.leveled ? (audit.ok && auditOverN === 0 ? 'executable' : 'PROBLEM') : (auditOverN > 0 ? 'CPM ignores capacity (expected)' : 'executable'), color: this.leveled && audit.ok && auditOverN === 0 ? '#2F6B4F' : '#C88A2D' },
     ].map((r, i) => ({ ...r, key: 'ar' + i }));
     const vMethod = [
@@ -79,7 +79,7 @@ export const validViewActions = {
       { head: 'One engine, any instance.', body: 'The same search runs every FS lag-0 / continuous-calendar instance — j30, j120, any imported .sm — and the best order always replays identically through the plain AIRL loop (self-tested).' },
     ].map((m, i) => ({ ...m, key: 'C' + i }));
     const vChangeStats = [
-      { label: 'NEW · MEMETIC', value: '227 d', sub: 'matches PlanLab AIRL', bg: '#E7EFE7', color: '#2F6B4F', labelColor: '#5C6B60' },
+      { label: 'NEW · MEMETIC', value: '227 d', sub: 'matches PlanLab AIRL', bg: '#E7EFE7', color: '#2F6B4F', labelColor: '#636363' },
     ].map((s, i) => ({ ...s, key: 'S' + i }));
 
     // ------- DCMA (Validation tab) -------
@@ -92,7 +92,7 @@ export const validViewActions = {
       vLoop = lb ? lb.ids.map(id => ({ id, name: byId.get(id) || '' })) : null;
     }
     const dcmaF = st.dcma;
-    const DCMA_CLR = { pass: '#2F6B4F', warn: '#C88A2D', fail: '#D9482B' };
+    const DCMA_CLR = { pass: '#2F6B4F', warn: '#C88A2D', fail: '#C2410C' };
     const vDcmaRows = (dcmaF || []).map(f => ({
       key: f.id, title: (f.no ? '#' + f.no + ' ' : '') + f.title, message: f.message, group: f.group,
       mark: f.status === 'n/c' ? 'N/A' : f.status.toUpperCase(), color: DCMA_CLR[f.status],
@@ -102,15 +102,15 @@ export const validViewActions = {
     // PLG-031: the check packs of the installed extensions, in their own group (not DCMA, not in the health score); empty with none installed
     for (const r of (dcmaF && pointResults('check.pack', p)) || []) {
       const k = 'x-' + r.rule.key + '/' + r.rule.id;
-      if (!r.ok) { vDcmaRows.push({ key: k, title: r.rule.name, message: tr('ws.plgr.check_failed', { name: r.rule.name, error: r.error }), group: 'ext', mark: 'N/A', color: '#8A8264', ids: '', items: [], metric: null, threshold: null }); continue; }
-      for (const c of r.output) vDcmaRows.push({ key: k + '/' + c.id, title: c.name, message: c.message, group: 'ext', mark: c.status.toUpperCase(), color: DCMA_CLR[c.status] || '#8A8264', ids: c.ids.slice(0, 8).join(', ') + (c.ids.length > 8 ? ` (+${c.ids.length - 8})` : ''), items: [], metric: c.metric, threshold: c.threshold });
+      if (!r.ok) { vDcmaRows.push({ key: k, title: r.rule.name, message: tr('ws.plgr.check_failed', { name: r.rule.name, error: r.error }), group: 'ext', mark: 'N/A', color: '#6B6B6B', ids: '', items: [], metric: null, threshold: null }); continue; }
+      for (const c of r.output) vDcmaRows.push({ key: k + '/' + c.id, title: c.name, message: c.message, group: 'ext', mark: c.status.toUpperCase(), color: DCMA_CLR[c.status] || '#6B6B6B', ids: c.ids.slice(0, 8).join(', ') + (c.ids.length > 8 ? ` (+${c.ids.length - 8})` : ''), items: [], metric: c.metric, threshold: c.threshold });
     }
-    let vDcmaSummary = 'not run yet', vDcmaColor = '#8A8264';
+    let vDcmaSummary = 'not run yet', vDcmaColor = '#6B6B6B';
     const vDcmaScore = dcmaF ? dcmaHealthScore(dcmaF) : null;
     if (dcmaF) {
       const c = dcmaSummary(dcmaF);
       vDcmaSummary = `${c.pass} pass · ${c.warn} warn · ${c.fail} fail`;
-      vDcmaColor = c.fail ? '#D9482B' : c.warn ? '#C88A2D' : '#2F6B4F';
+      vDcmaColor = c.fail ? '#C2410C' : c.warn ? '#C88A2D' : '#2F6B4F';
     }
     const hrBase = (p.name || 'project').replace(/[^\w.-]+/g, '_'), cp = this._custom && this._custom.proj;
     const vDcmaSet = st.dcma ? st.dcmaScheme : st.tab === 'valid' ? schemeLabel(this.activeScheme()) : '';

@@ -56,7 +56,7 @@ export function tableToJson(t, { stamp = '' } = {}) {
 }
 export function tableToHtml(t, { stamp = '' } = {}) {
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(t.title || 'Table') + '</title>'
-    + '<style>body{font:13px/1.4 system-ui,sans-serif;margin:24px;color:#1f2a24;background:#fff}h1{font-size:16px;margin:0 0 4px}p{margin:0 0 12px;color:#5c6b60;font-size:12px}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #e2d9c6;padding:4px 8px;text-align:left;white-space:nowrap}th{background:#f6f0e2;position:sticky;top:0}td.n{text-align:right;font-variant-numeric:tabular-nums}</style></head><body>'
+    + '<style>body{font:13px/1.4 system-ui,sans-serif;margin:24px;color:#171717;background:#fff}h1{font-size:16px;margin:0 0 4px}p{margin:0 0 12px;color:#636363;font-size:12px}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #e2d9c6;padding:4px 8px;text-align:left;white-space:nowrap}th{background:#f7f7f7;position:sticky;top:0}td.n{text-align:right;font-variant-numeric:tabular-nums}</style></head><body>'
     + '<h1>' + esc(t.title || 'Table') + '</h1><p>' + esc(stamp) + (stamp ? ' · ' : '') + t.rows.length + ' rows</p><table><thead><tr>' + t.cols.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr></thead><tbody>'
     + t.rows.map(r => '<tr>' + r.map(v => '<td' + (typeof num(v) === 'number' ? ' class="n"' : '') + '>' + esc(v) + '</td>').join('') + '</tr>').join('') + '</tbody></table></body></html>';
 }

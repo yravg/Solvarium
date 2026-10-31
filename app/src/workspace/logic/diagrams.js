@@ -256,7 +256,7 @@ export function neighbourhood(project, cpm, id, { fmt = (d) => 'd' + d, critical
   const bx = new Map(boxes.map(b => [b.id + ':' + b.role, b]));
   for (const n of left) { const b = bx.get(n.id + ':pred'), s = bx.get(id + ':selected'); const x1 = b.x + b.w, y1 = b.y + b.h / 2, x2 = s.x, y2 = s.y + s.h / 2; paths.push({ id: n.id + '>' + id, d: 'M' + x1 + ',' + y1 + ' C' + (x1 + 40) + ',' + y1 + ' ' + (x2 - 40) + ',' + y2 + ' ' + x2 + ',' + y2, crit: n.link.driving, dash: n.link.type !== 'FS', arrow: true, label: n.link.type + (n.link.lag ? (n.link.lag > 0 ? ' +' : ' ') + n.link.lag : ''), lx: (x1 + x2) / 2, ly: (y1 + y2) / 2 - 3 }); }
   for (const n of right) { const b = bx.get(n.id + ':succ'), s = bx.get(id + ':selected'); const x1 = s.x + s.w, y1 = s.y + s.h / 2, x2 = b.x, y2 = b.y + b.h / 2; paths.push({ id: id + '>' + n.id, d: 'M' + x1 + ',' + y1 + ' C' + (x1 + 40) + ',' + y1 + ' ' + (x2 - 40) + ',' + y2 + ' ' + x2 + ',' + y2, crit: n.link.driving, dash: n.link.type !== 'FS', arrow: true, label: n.link.type + (n.link.lag ? (n.link.lag > 0 ? ' +' : ' ') + n.link.lag : ''), lx: (x1 + x2) / 2, ly: (y1 + y2) / 2 - 3 }); }
-  const texts = [{ x: 0, y: -8, s: 'PREDECESSORS', size: 9, color: '#8A8264' }, { x: colW + gap, y: -8, s: 'SELECTED', size: 9, color: '#8A8264' }, { x: 2 * (colW + gap), y: -8, s: 'SUCCESSORS', size: 9, color: '#8A8264' }];
+  const texts = [{ x: 0, y: -8, s: 'PREDECESSORS', size: 9, color: '#6B6B6B' }, { x: colW + gap, y: -8, s: 'SELECTED', size: 9, color: '#6B6B6B' }, { x: 2 * (colW + gap), y: -8, s: 'SUCCESSORS', size: 9, color: '#6B6B6B' }];
   const notes = [];
   for (const p of preds) { const pi = info(p.id); notes.push(p.id + ' → ' + id + (p.driving ? ' driving' : pi.tf != null ? ' ' + pi.tf + ' wd float' : '')); }
   for (const s of succs) { const sa = info(s.id); notes.push(id + ' → ' + s.id + (s.driving ? ' driving' : ' ' + (sa.tf != null ? sa.tf + ' wd float' : ''))); }
@@ -389,7 +389,7 @@ export function proposeLink(project, from, to, type = 'FS', o = {}) {
 }
 
 // ------------------------------------------------------------------------------------------------------------------ SVG of a scene
-const TONES = { crit: ['#FBEDE8', '#D9482B', '#B4451F'], normal: ['#FBF7EE', '#C9BDA3', '#14332C'], muted: ['#F6F0E2', '#E0D6C2', '#8A8264'] };
+const TONES = { crit: ['#FBEDE8', '#C2410C', '#B4451F'], normal: ['#FFFFFF', '#C4C4C4', '#171717'], muted: ['#F7F7F7', '#E5E5E5', '#6B6B6B'] };
 const clip = (s, n) => { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 
 /** The SVG text of a scene: the same boxes and paths the window draws. */
@@ -397,24 +397,24 @@ export function sceneSvg(scene, { title = '', margin = 20, font = "'IBM Plex Mon
   const W = Math.ceil(scene.width + margin * 2), H = Math.ceil(scene.height + margin * 2 + (title ? 22 : 0)), oy = margin + (title ? 22 : 0);
   const out = [];
   out.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + esc(font) + '">');
-  out.push('<defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#9A9078"/></marker><marker id="arc" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#D9482B"/></marker></defs>');
-  out.push('<rect width="' + W + '" height="' + H + '" fill="#FBF7EE"/>');
-  if (title) out.push('<text x="' + margin + '" y="' + (margin + 6) + '" font-size="13" font-weight="700" fill="#16261F">' + esc(title) + '</text>');
+  out.push('<defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8F8F8F"/></marker><marker id="arc" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#C2410C"/></marker></defs>');
+  out.push('<rect width="' + W + '" height="' + H + '" fill="#FFFFFF"/>');
+  if (title) out.push('<text x="' + margin + '" y="' + (margin + 6) + '" font-size="13" font-weight="700" fill="#171717">' + esc(title) + '</text>');
   out.push('<g transform="translate(' + margin + ',' + oy + ')">');
   for (const p of scene.paths || []) {
-    out.push('<path d="' + esc(p.d) + '" fill="none" stroke="' + (p.traced ? '#14332C' : p.crit ? '#D9482B' : '#9A9078') + '" stroke-width="' + (p.traced ? 2.6 : p.crit ? 1.6 : 1.1) + '"' + (p.dash ? ' stroke-dasharray="4 3"' : '') + (p.arrow ? ' marker-end="url(#' + (p.crit ? 'arc' : 'ar') + ')"' : '') + '/>');
-    if (p.label) out.push('<text x="' + p.lx + '" y="' + p.ly + '" font-size="9" fill="#5C6B60" text-anchor="middle">' + esc(p.label) + '</text>');
+    out.push('<path d="' + esc(p.d) + '" fill="none" stroke="' + (p.traced ? '#171717' : p.crit ? '#C2410C' : '#8F8F8F') + '" stroke-width="' + (p.traced ? 2.6 : p.crit ? 1.6 : 1.1) + '"' + (p.dash ? ' stroke-dasharray="4 3"' : '') + (p.arrow ? ' marker-end="url(#' + (p.crit ? 'arc' : 'ar') + ')"' : '') + '/>');
+    if (p.label) out.push('<text x="' + p.lx + '" y="' + p.ly + '" font-size="9" fill="#636363" text-anchor="middle">' + esc(p.label) + '</text>');
   }
   for (const b of scene.boxes || []) {
     const t = TONES[b.tone] || TONES.normal;
-    out.push('<g data-id="' + esc(b.id) + '"><rect x="' + b.x + '" y="' + b.y + '" width="' + b.w + '" height="' + b.h + '" rx="6" fill="' + (b.frame ? 'none' : t[0]) + '" stroke="' + (b.selected ? '#14332C' : b.traced ? '#2F6B4F' : t[1]) + '" stroke-width="' + (b.selected ? 2.2 : b.traced ? 1.8 : 1.2) + '"/>');
+    out.push('<g data-id="' + esc(b.id) + '"><rect x="' + b.x + '" y="' + b.y + '" width="' + b.w + '" height="' + b.h + '" rx="6" fill="' + (b.frame ? 'none' : t[0]) + '" stroke="' + (b.selected ? '#171717' : b.traced ? '#2F6B4F' : t[1]) + '" stroke-width="' + (b.selected ? 2.2 : b.traced ? 1.8 : 1.2) + '"/>');
     out.push('<text x="' + (b.x + 8) + '" y="' + (b.y + 16) + '" font-size="11" font-weight="700" fill="' + t[2] + '">' + (b.fold ? (b.fold === 'open' ? '▾ ' : '▸ ') : '') + esc(clip(b.title, Math.max(8, Math.floor((b.w - 16 - (b.right ? String(b.right).length * 6 + 10 : 0)) / 6.7)))) + '</text>');
-    if (b.right) out.push('<text x="' + (b.x + b.w - 8) + '" y="' + (b.y + 16) + '" font-size="10" fill="#5C6B60" text-anchor="end">' + esc(clip(b.right, 14)) + '</text>');
-    if (b.sub) out.push('<text x="' + (b.x + 8) + '" y="' + (b.y + 30) + '" font-size="10" fill="#3E4B41">' + esc(clip(b.sub, 30)) + '</text>');
-    (b.lines || []).slice(0, 2).forEach((l, i) => { if (l) out.push('<text x="' + (b.x + 8) + '" y="' + (b.y + 42 + i * 12) + '" font-size="9.5" fill="#5C6B60">' + esc(clip(l, 34)) + '</text>'); });
+    if (b.right) out.push('<text x="' + (b.x + b.w - 8) + '" y="' + (b.y + 16) + '" font-size="10" fill="#636363" text-anchor="end">' + esc(clip(b.right, 14)) + '</text>');
+    if (b.sub) out.push('<text x="' + (b.x + 8) + '" y="' + (b.y + 30) + '" font-size="10" fill="#404040">' + esc(clip(b.sub, 30)) + '</text>');
+    (b.lines || []).slice(0, 2).forEach((l, i) => { if (l) out.push('<text x="' + (b.x + 8) + '" y="' + (b.y + 42 + i * 12) + '" font-size="9.5" fill="#636363">' + esc(clip(l, 34)) + '</text>'); });
     out.push('</g>');
   }
-  for (const t of scene.texts || []) out.push('<text x="' + t.x + '" y="' + t.y + '" font-size="' + (t.size || 10) + '" fill="' + (t.color || '#5C6B60') + '"' + (t.anchor ? ' text-anchor="' + t.anchor + '"' : '') + '>' + esc(t.s) + '</text>');
+  for (const t of scene.texts || []) out.push('<text x="' + t.x + '" y="' + t.y + '" font-size="' + (t.size || 10) + '" fill="' + (t.color || '#636363') + '"' + (t.anchor ? ' text-anchor="' + t.anchor + '"' : '') + '>' + esc(t.s) + '</text>');
   out.push('</g></svg>');
   return out.join('\n');
 }

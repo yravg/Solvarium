@@ -245,11 +245,11 @@ export default class App extends React.Component {
 
     if (!ready) {
       return {
-        ...chrome, kpis: [], stages: [], kpiVisible: !['projects', 'how', 'valid', 'models', 'team', 'planlab', ...ANALYSIS_TABS].includes(st.tab), statusText: 'LOADING ENGINE…', statusBg: '#EAE0CC', statusColor: '#5C6B60', refChip: '', engineStatus: 'loading engine.js…',
+        ...chrome, kpis: [], stages: [], kpiVisible: !['projects', 'how', 'valid', 'models', 'team', 'planlab', ...ANALYSIS_TABS].includes(st.tab), statusText: 'LOADING ENGINE…', statusBg: '#EBEBEB', statusColor: '#636363', refChip: '', engineStatus: 'loading engine.js…',
         smFileRef: this.smFileRef, importError: '', onImportFile: this.onImportFile, onExportCSV: () => {}, onExportXER: () => {}, exportItems: [], exportOpen: false, onExportToggle: () => {},
         simVisible: true, dragVisible: false, dataVisible: false, validVisible: false, ganttVisible: false, prioRows: [], prioH: 10, ruleLabel: '', gw: 968, gh: 200,
         gBands: [], gGrid: [], gLinks: [], gBars: [], gMilestones: [], gLabels: [], gGhosts: [], hasDeadline: false, dlX: 0, dlLabel: '', showLinks: false,
-        histos: [], histoFlash: '', overNote: '', overNoteColor: '#8A8264', ganttCaption: '', convYTicks: [], convCurPath: '', convBestPath: '', convDotShow: false,
+        histos: [], histoFlash: '', overNote: '', overNoteColor: '#6B6B6B', ganttCaption: '', convYTicks: [], convCurPath: '', convBestPath: '', convDotShow: false,
         convDotX: 0, convDotY: 0, convIter: '0', convBest: '—', convAcc: '—', convXLabel: '', moves: [], movesEmpty: true, selVisible: false,
         tourVisible: false, playLabel: '▶ Play', speedChips: [], phaseText: 'Loading…', progressPct: 0,
         startDate: st.startDate, onStartDate: () => {}, refCmpVisible: false, refCmpRows: [], refCmpNote: '',
@@ -298,13 +298,13 @@ export default class App extends React.Component {
     const kpis = [
       { key: 'dur', label: tr('ws.kpi.dur'), value: String(spanShown), unit, sub: isCon ? tr('ws.kpi.elapsed_weeks', { n: kRes.makespan, w: Math.ceil(kRes.makespan / 7) }) : tr('ws.kpi.elapsed_days'), color: 'var(--text)', onClick: toGantt },
       { key: 'cost', label: tr('fmt.bac'), value: this.fmtMoney(this.memo('bac', [p, p.activities, p.resources, p.spiderSource], () => projectBac(p))), unit: '', sub: tr(p.spiderSource ? 'fmt.bac_sub_sp' : 'fmt.bac_sub_day'), // B5: the budget the grid totals; the engine's schedule cost goes in the tooltip
-        tip: tr('fmt.bac_more', { total: mf(costs.total), rate: mf(p.dayCost || 0), wd: (kd.res || this.baseline).makespanWd, time: mf(costs.timeCost), idle: mf(costs.idleCost), lds: mf(costs.penalty) }) + (contract > 0 ? ' ' + tr('fmt.contract', { v: mf(contract) }) : ''), color: st.objective === 'cost' ? '#D9482B' : '#16261F', onClick: () => this.setState({ tab: 'data', tour: -1 }) },
-      { key: 'over', label: tr('ws.kpi.over'), value: String(overN), unit: '', sub: overN ? tr('ws.kpi.not_executable') : tr('ws.kpi.within_capacity'), tip: tr('fmt.over_tip'), color: overN ? '#D9482B' : '#2F6B4F', onClick: () => this.setState(s => ({ tab: 'gantt', tour: -1, gantt: { ...(s.gantt || {}), view: 'res' } })), action: act('level', tr('ws.kpi.level_now'), () => (this.spiderOn() ? this.spiderLevelRun({}) : this.runLevel(st.tab === 'sim'))) },
+        tip: tr('fmt.bac_more', { total: mf(costs.total), rate: mf(p.dayCost || 0), wd: (kd.res || this.baseline).makespanWd, time: mf(costs.timeCost), idle: mf(costs.idleCost), lds: mf(costs.penalty) }) + (contract > 0 ? ' ' + tr('fmt.contract', { v: mf(contract) }) : ''), color: st.objective === 'cost' ? '#C2410C' : '#171717', onClick: () => this.setState({ tab: 'data', tour: -1 }) },
+      { key: 'over', label: tr('ws.kpi.over'), value: String(overN), unit: '', sub: overN ? tr('ws.kpi.not_executable') : tr('ws.kpi.within_capacity'), tip: tr('fmt.over_tip'), color: overN ? '#C2410C' : '#2F6B4F', onClick: () => this.setState(s => ({ tab: 'gantt', tour: -1, gantt: { ...(s.gantt || {}), view: 'res' } })), action: act('level', tr('ws.kpi.level_now'), () => (this.spiderOn() ? this.spiderLevelRun({}) : this.runLevel(st.tab === 'sim'))) },
       { key: 'cpm', label: tr('ws.kpi.cpm'), value: (delta >= 0 ? '+' : '−') + Math.abs(delta), unit: unit, sub: tr('ws.kpi.ignores_crews', { n: baseSpan + unit }), color: delta > 0 ? 'var(--bad-ink)' : 'var(--ok-ink)', onClick: () => this.setState({ tab: 'sim', tour: -1 }), action: act('optimize', tr('ws.kpi.optimize'), () => this.runOptimize()) },
       { key: 'finish', label: tr('ws.kpi.finish'), value: anFinish != null ? fmtMoment(anFinish, ((st.an || {}).parity || {}).display || 'h:mm', { year4: true }) : this.fmtDate(Engine.finishDayOf(kd.makespan)), unit: '',
         sub: anFinish != null ? 'P6-parity CPM · minute calendars' : an ? 'engine dates · P6 parity ' + an.parity.state + (an.parity.reason ? ': ' + an.parity.reason : an.parity.mismatches ? ' (' + an.parity.mismatches + ' mismatches)' : '')
           : blVar == null ? 'start ' + this.fmtDate(0) + ' · ' + kd.makespan + ' elapsed d' : (blVar > 0 ? '+' : blVar < 0 ? '−' : '±') + Math.abs(blVar) + ' ' + unit + ' vs baseline',
-        subColor: blVar == null ? null : blVar <= 0 ? '#2F6B4F' : blVar <= 7 ? '#C88A2D' : '#D9482B',
+        subColor: blVar == null ? null : blVar <= 0 ? '#2F6B4F' : blVar <= 7 ? '#C88A2D' : '#C2410C',
         color: 'var(--text)', onClick: toGantt,
         action: act('accelerate', tr('ws.kpi.accelerate'), () => this.startPreset(PRESETS.find(x => x.id === 'accelerate'), { tab: 'agent', tour: -1 })) },
     ];
@@ -317,8 +317,8 @@ export default class App extends React.Component {
     const stages = ['CPM', tr('ws.kpi.stage_leveled'), tr('ws.kpi.stage_optimized')].map((label, i) => ({ key: 's' + i, label, on: i === stageAt, done: i < stageAt }));
 
     const statusText = sdv ? (sdv.kind === 'rsc' ? tr('spider.status_rsc') : tr('spider.status_cpm')) : dd.crashed ? 'CRASHED · STEP ' + dd.crashStep : dd.kind === 'cpm' ? tr('ws.kpi.st_baseline') : phase === 'placing' ? tr('ws.kpi.st_leveling') : phase === 'searching' ? tr('ws.kpi.st_searching', { i: this._opt ? this._opt.iter : 0, n: this._optTarget }) : phase === 'done' ? tr('ws.kpi.st_optimized') : tr('ws.kpi.st_leveled');
-    const statusBg = dd.kind === 'cpm' ? '#EAE0CC' : phase === 'searching' || phase === 'placing' ? '#F3D9C4' : '#DCE8DD';
-    const statusColor = dd.kind === 'cpm' ? '#5C6B60' : phase === 'searching' || phase === 'placing' ? '#B4451F' : '#2F6B4F';
+    const statusBg = dd.kind === 'cpm' ? '#EBEBEB' : phase === 'searching' || phase === 'placing' ? '#F3D9C4' : '#DCE8DD';
+    const statusColor = dd.kind === 'cpm' ? '#636363' : phase === 'searching' || phase === 'placing' ? '#B4451F' : '#2F6B4F';
     const refChip = p.key === 'surgery' ? 'ARCL thesis reference 41 slots — not a proven optimum' : p.key === 'mfg' ? 'ARCL thesis reference 37 shifts — not a proven optimum' : p.key === 'j30' ? 'proven optimum 43 d — PSPLIB j301_1' : p.key === 'j120' ? 'no proven optimum — PSPLIB j1201_1' : this._custom && this._custom.proj && st.datasetKey === 'custom' ? `${this._custom.proj.code} · ${this._custom.proj.label} · ${p.activities.length} activities · ${p.resources.length} resources` : p.key === 'custom' ? `imported ${this._customName || '.sm'} (${st.customKind || 'SM'}) · ${p.activities.length} activities · ${p.resources.length} resources` : `deadline wd ${p.deadlineWd} · LDs ${this.fmtMoney(p.penaltyPerDay)}/wd`;
 
     // ------- domain badge -------
@@ -344,8 +344,8 @@ export default class App extends React.Component {
       const del = delayedBy.get(a.id);
       return {
         key: a.id, id: a.id, pos: i + 1, y: i * rH, h: rH - 2, fs: rFs, name: a.name,
-        bg: isFlash ? '#F3D9C4' : st.selection === a.id ? '#EFE6D4' : 'transparent',
-        idColor: geom.crit.has(a.id) ? '#D9482B' : '#5C6B60',
+        bg: isFlash ? '#F3D9C4' : st.selection === a.id ? '#F0F0F0' : 'transparent',
+        idColor: geom.crit.has(a.id) ? '#C2410C' : '#636363',
         chip: del ? '+' + del + 'd' : '', chipColor: '#C88A2D',
         onClick: () => this.setState({ selection: st.selection === a.id ? null : a.id }),
       };
@@ -394,7 +394,7 @@ export default class App extends React.Component {
     // ------- footer -------
     const speedChips = [[1, '1×'], [4, '4×'], [16, '16×']].map(([v, label]) => ({
       key: label, label, on: st.anim.speed === v, onClick: () => this.setState({ anim: { ...st.anim, speed: v } }),
-      style: S({ fontSize: '11px', fontWeight: 700, padding: '4px 10px', borderRadius: '5px', border: 'none', cursor: 'pointer', background: st.anim.speed === v ? '#14332C' : 'transparent', color: st.anim.speed === v ? '#F2EBDD' : '#5C6B60' }),
+      style: S({ fontSize: '11px', fontWeight: 700, padding: '4px 10px', borderRadius: '5px', border: 'none', cursor: 'pointer', background: st.anim.speed === v ? '#171717' : 'transparent', color: st.anim.speed === v ? '#F2F2F2' : '#636363' }),
     }));
     const progressPct = phase === 'placing' ? (st.anim.cursor / Math.max(1, (this.levelEvents || []).length)) * 100
       : phase === 'searching' ? ((this._opt ? this._opt.iter : 0) / this._optTarget) * 100
@@ -419,7 +419,7 @@ export default class App extends React.Component {
       const mv = dd.kind === 'cpm' && !dd.crashed ? this.minuteView() : null, mr = mv && mv.passed ? mv.a.byCode.get(selA.id) : null;
       selRows = [
         { label: 'duration', value: mr ? mv.work(mv.a.net.tasks[mr.i].dur, mr) : selA.dur + unit, color: 'var(--text)' },
-        { label: 'float (TF)', value: mr ? mv.work(mr.TF, mr) : b.TF[selA.id] + 'd', color: (mr ? mr.critical : b.TF[selA.id] === 0) ? '#D9482B' : '#16261F' },
+        { label: 'float (TF)', value: mr ? mv.work(mr.TF, mr) : b.TF[selA.id] + 'd', color: (mr ? mr.critical : b.TF[selA.id] === 0) ? '#C2410C' : '#171717' },
         { label: 'CPM ES→EF', value: mr ? mv.date(mr.ES) + ' → ' + mv.date(mr.EF) : b.S[selA.id] + '→' + b.F[selA.id], color: 'var(--text)' },
         ...(mr ? [{ label: 'calendar', value: mr.calName, color: 'var(--text)' }] : []),
         { label: 'scheduled', value: (dd.S[selA.id] ?? '·') + '→' + (dd.F[selA.id] ?? '·'), color: 'var(--text)' },
@@ -430,7 +430,7 @@ export default class App extends React.Component {
 
     // ------- drag lab -------
     const dls = st.dragLab;
-    const dlBtn = (active) => S({ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '1px', padding: '8px 11px', borderRadius: '6px', cursor: 'pointer', textAlign: 'left', border: '1px solid ' + (active ? 'var(--ink)' : '#E0D6C2'), background: active ? 'var(--ink)' : 'var(--surface)', color: active ? 'var(--on-ink)' : 'var(--text)' });
+    const dlBtn = (active) => S({ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '1px', padding: '8px 11px', borderRadius: '6px', cursor: 'pointer', textAlign: 'left', border: '1px solid ' + (active ? 'var(--ink)' : '#E5E5E5'), background: active ? 'var(--ink)' : 'var(--surface)', color: active ? 'var(--on-ink)' : 'var(--text)' });
     const dlSamples = [
       ['fig1', 'Four activities (A–D)', 'FS + SS · the canonical example'],
       ['reverse', 'Reverse critical path', 'FF link · negative drag'],
@@ -439,7 +439,7 @@ export default class App extends React.Component {
     ].map(([k, label, sub]) => ({ key: k, label, sub, onClick: () => this.setState({ dragLab: { ...dls, sample: k, zeroed: null, results: {} } }), style: dlBtn(dls.sample === k) }));
     const dlModeChips = [['cpm', 'CPM drag'], ['airl', 'AIRL drag (resource-constrained)']].map(([k, label]) => ({
       key: k, label, onClick: () => this.setState({ dragLab: { ...dls, mode: k, results: {}, zeroed: null } }),
-      style: S({ fontSize: '11px', fontWeight: 600, padding: '5px 10px', borderRadius: '6px', cursor: 'pointer', border: '1px solid ' + (dls.mode === k ? '#D9482B' : '#D8CDB8'), background: dls.mode === k ? '#D9482B' : 'transparent', color: dls.mode === k ? '#FFF3E8' : '#5C6B60' }),
+      style: S({ fontSize: '11px', fontWeight: 600, padding: '5px 10px', borderRadius: '6px', cursor: 'pointer', border: '1px solid ' + (dls.mode === k ? '#C2410C' : '#D4D4D4'), background: dls.mode === k ? '#C2410C' : 'transparent', color: dls.mode === k ? '#FFF3E8' : '#636363' }),
     }));
     const dlIsDataset = dls.sample === 'dataset';
     const dlP = this.dlProject();
@@ -456,9 +456,9 @@ export default class App extends React.Component {
         return {
           key: r.id, id: r.id, name: r.id + ' ' + r.name, dur: r.dur,
           withD: (dlIsCon ? r.withWd : r.withDur) + dlUnit, withoutD: (dlIsCon ? r.withoutWd : r.withoutDur) + dlUnit,
-          drag: (dragShown > 0 ? '+' : '') + dragShown + dlUnit, dragColor: dragShown > 0 ? '#D9482B' : dragShown < 0 ? '#3E7CB1' : '#8A8264',
+          drag: (dragShown > 0 ? '+' : '') + dragShown + dlUnit, dragColor: dragShown > 0 ? '#C2410C' : dragShown < 0 ? '#3E7CB1' : '#6B6B6B',
           dragCost: dragShown > 0 ? this.fmtMoney(dragShown * dayCostD) : '—',
-          float: r.float + 'd', dot: r.critical ? '#D9482B' : '#C9BCA2', bg: 'transparent',
+          float: r.float + 'd', dot: r.critical ? '#C2410C' : '#C9BCA2', bg: 'transparent',
           btn: 'included in table', onZero: () => {}, btnStyle: S({ fontSize: '10px', border: 'none', background: 'none', color: 'var(--dim)', textAlign: 'left', cursor: 'default', padding: '0' }),
         };
       });
@@ -472,13 +472,13 @@ export default class App extends React.Component {
           key: a.id, id: a.id, name: a.name, dur: a.dur,
           withD: res ? res.withD + dlUnit : '·', withoutD: res ? res.withoutD + dlUnit : 'run to calc',
           drag: res ? (dragShown > 0 ? '+' : '') + dragShown + dlUnit : '—',
-          dragColor: !res ? '#B3A88C' : dragShown > 0 ? '#D9482B' : dragShown < 0 ? '#3E7CB1' : '#8A8264',
+          dragColor: !res ? '#A3A3A3' : dragShown > 0 ? '#C2410C' : dragShown < 0 ? '#3E7CB1' : '#6B6B6B',
           dragCost: res && dragShown > 0 ? this.fmtMoney(dragShown * dayCostD) : res && dragShown < 0 ? 'accelerating hurts' : '—',
-          float: dlG.base.TF[a.id] + 'd', dot: crit ? '#D9482B' : '#C9BCA2',
+          float: dlG.base.TF[a.id] + 'd', dot: crit ? '#C2410C' : '#C9BCA2',
           bg: zeroActive ? '#F3E9D3' : 'transparent',
           btn: zeroActive ? '↺ restore duration' : 'Set duration to 0 → solve CPM',
           onZero: () => this.dlZero(a.id),
-          btnStyle: S({ fontSize: '10.5px', fontWeight: 600, padding: '4px 10px', borderRadius: '5px', cursor: 'pointer', border: '1px solid ' + (zeroActive ? 'var(--bad)' : '#D8CDB8'), background: zeroActive ? 'var(--bad-soft)' : 'var(--card)', color: zeroActive ? 'var(--bad-ink)' : 'var(--text-2)', justifySelf: 'start' }),
+          btnStyle: S({ fontSize: '10.5px', fontWeight: 600, padding: '4px 10px', borderRadius: '5px', cursor: 'pointer', border: '1px solid ' + (zeroActive ? 'var(--bad)' : '#D4D4D4'), background: zeroActive ? 'var(--bad-soft)' : 'var(--card)', color: zeroActive ? 'var(--bad-ink)' : 'var(--text-2)', justifySelf: 'start' }),
         };
       });
     }
@@ -490,13 +490,13 @@ export default class App extends React.Component {
     };
     const crashable = this.memo('crashable', [p], () => p.activities.filter(a => a.crash)); // IMP-007: once per project
     const crashA = crashable.find(a => a.id === st.crash.actId) || crashable[0] || null;
-    let crashRows = [], crashNet = '—', crashNetBg = '#8A8264', crashRes = null;
+    let crashRows = [], crashNet = '—', crashNetBg = '#6B6B6B', crashRes = null;
     if (crashA && dlIsDataset) {
       crashRes = E.crashWhatIf(p, crashA.id, st.crash.cut, { mode: 'airl', order: this.order });
       if (crashRes) {
         crashRows = [
           { label: 'new duration', value: (isCon ? E.wdBefore(p.calendars[p.defaultCal], crashRes.newMakespan) : crashRes.newMakespan) + unit, color: 'var(--text)' },
-          { label: 'time saved', value: crashRes.savedWd + unit, color: crashRes.savedWd > 0 ? 'var(--ok-ink)' : '#8A8264' },
+          { label: 'time saved', value: crashRes.savedWd + unit, color: crashRes.savedWd > 0 ? 'var(--ok-ink)' : '#6B6B6B' },
           { label: 'time + LD saving', value: this.fmtMoney(crashRes.timeSaving + crashRes.penaltySaving), color: 'var(--ok-ink)' },
           { label: 'crash cost', value: '−' + this.fmtMoney(crashRes.crashCost), color: 'var(--bad-ink)' },
         ].map((r, i) => ({ ...r, key: 'cr' + i }));
@@ -600,7 +600,7 @@ export default class App extends React.Component {
       // histos
       histos, histoFlash: st.tour === 1 ? 'animation:pulseCard 1.2s infinite;' : '',
       overNote: overN ? overN + ' res-days over capacity' : 'all demand within capacity',
-      overNoteColor: overN ? '#D9482B' : '#2F6B4F',
+      overNoteColor: overN ? '#C2410C' : '#2F6B4F',
       // conv
       convYTicks, convCurPath, convBestPath,
       convDotShow: !!convDot && phase === 'searching', convDotX: convDot ? convDot.x : 0, convDotY: convDot ? convDot.y : 0,
@@ -609,14 +609,14 @@ export default class App extends React.Component {
       // reference comparison
       refCmpVisible: isRefInst, refCmpRows, refCmpNote, classText: this.memo('cls', [p], () => ARCL.detectClass(p).cls),
       // move log
-      moves: this.log.map((m, i) => ({ key: 'mv' + i, txt: m.txt, color: m.best ? 'var(--bad-ink)' : m.ok ? 'var(--ok-ink)' : '#B3A88C', mark: m.best ? '★' : m.ok ? '✓' : '✗' })),
+      moves: this.log.map((m, i) => ({ key: 'mv' + i, txt: m.txt, color: m.best ? 'var(--bad-ink)' : m.ok ? 'var(--ok-ink)' : '#A3A3A3', mark: m.best ? '★' : m.ok ? '✓' : '✗' })),
       movesEmpty: this.log.length === 0,
       // selection
       selVisible: !!selA, selId: selA ? selA.id : '', selName, selRows, onSelClose: () => this.setState({ selection: null }),
       // tour
       tourVisible: tourOn, tourStepLabel: (st.tour + 1) + '/5', tourTitle: tstep.title, tourBody: tstep.body,
       tourPrimary: tstep.primary, tourCanBack: st.tour > 0 && st.tour !== 2 && st.tour !== 3,
-      tourDots: [0, 1, 2, 3, 4].map(i => ({ key: 'd' + i, bg: i === st.tour ? '#D9482B' : i < st.tour ? '#9DB4A8' : '#2C5247' })),
+      tourDots: [0, 1, 2, 3, 4].map(i => ({ key: 'd' + i, bg: i === st.tour ? '#C2410C' : i < st.tour ? '#A3A3A3' : '#2C5247' })),
       onTourNext: this.tourNext, onTourBack: () => this.setState({ tour: Math.max(0, st.tour - 1) }),
       onTourSkip: () => this.setState({ tour: -1 }),
       // footer
@@ -668,7 +668,7 @@ export default class App extends React.Component {
       vTests, vTestSummary: st.tests ? `${passN}/${tests.length} passing` : 'running…',
       vTestSummaryColor: st.tests && passN === tests.length ? '#2F6B4F' : '#C88A2D',
       onRerunTests: () => this.setState({ tests: [...this.E.runSelfTests(), ...trendSelfTests()] }),
-      vBenches, vSpiderCmp, vJ120Picker, vAuditRows, vAuditMark: audit.ok && (this.leveled ? auditOverN === 0 : true) ? '✓ CLEAN' : '⚠', vAuditColor: audit.ok ? '#2F6B4F' : '#D9482B',
+      vBenches, vSpiderCmp, vJ120Picker, vAuditRows, vAuditMark: audit.ok && (this.leveled ? auditOverN === 0 : true) ? '✓ CLEAN' : '⚠', vAuditColor: audit.ok ? '#2F6B4F' : '#C2410C',
       vMethod, vChanges, vChangeStats,
       vDcmaRows, vDcmaSummary, vDcmaColor, vDcmaHas: !!dcmaF, vDcmaSet, onRunDcma: this.runDcmaChecks,
       // drill-down: the open check survives a trip to the Gantt and back

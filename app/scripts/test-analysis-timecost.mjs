@@ -434,7 +434,7 @@ console.log('F21 crash outside the tab (main Gantt, KPI strip, header)');
   ok(shiftDay(3, '2024-07-17', '2024-07-15') === 5 && shiftDay(null, 'x', 'y') === null, 'playback day moves onto the main Gantt grid');
   const { readFileSync } = await import('fs');
   const app = appSource();
-  ok(/key: 'crash'/.test(app) && /outline:1\.5px dashed #D9482B/.test(app) && /crashScenRows\(\)/.test(app) && /playChip/.test(app) && /syncPlayClock/.test(app), 'App wires the crash KPI, crashed bars, crash scenarios, header playback and clock');
+  ok(/key: 'crash'/.test(app) && /outline:1\.5px dashed #C2410C/.test(app) && /crashScenRows\(\)/.test(app) && /playChip/.test(app) && /syncPlayClock/.test(app), 'App wires the crash KPI, crashed bars, crash scenarios, header playback and clock');
 }
 
 // ------------------------------------------------------------------ WP6 · time-cost track (US-CC01..CC06, US-CX01)

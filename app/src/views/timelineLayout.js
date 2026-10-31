@@ -13,11 +13,11 @@ export const TL = {
   HIST_W: 44,      // width of one resource histogram strip
   HIST_GAP: 6,
   MIN_H: 3,        // minimum bar height (px)
-  CRIT: '#D9482B',
-  DEFAULT: '#2F5347',
+  CRIT: '#C2410C',
+  DEFAULT: '#3F76A6',
 };
 
-const PALETTE = ['#2F5347', '#3E6B8A', '#8A6A2F', '#6B4E8A', '#2F7A6B', '#A0522D', '#4F6D3E', '#7A3E5C', '#3E7A8A', '#8A7A3E'];
+const PALETTE = ['#3F76A6', '#3E6B8A', '#8A6A2F', '#6B4E8A', '#2F7A6B', '#A0522D', '#4F6D3E', '#7A3E5C', '#3E7A8A', '#8A7A3E'];
 
 // Which lane an activity belongs to for a given lane mode.
 export function laneKeyOf(a, laneMode, resources, hasWbs) {
@@ -160,7 +160,7 @@ export function layoutTimeline(opts) {
         else if (ty === 'FF') d = routeLink(cx1 + b1.w / 2 - 6, b1.y + b1.h, 1, cx2, b2.y + b2.h, -1);
         else d = routeLink(cx1 - b1.w / 2 + 6, b1.y, -1, cx2, b2.y + b2.h, -1);
         const isCl = crit.has(a.id) && crit.has(pr.id);
-        links.push({ key: pr.id + '>' + a.id, d, stroke: isCl ? TL.CRIT : '#9A9078', op: isCl ? 0.85 : 0.5, crit: isCl, type: ty });
+        links.push({ key: pr.id + '>' + a.id, d, stroke: isCl ? TL.CRIT : '#8F8F8F', op: isCl ? 0.85 : 0.5, crit: isCl, type: ty });
       }
     }
   }
@@ -180,8 +180,8 @@ export function layoutTimeline(opts) {
       } else {
         if (isMonthStart || t === 0) ticks.push({ key: 't' + t, y, day: t, label: (getLocale() === 'en' ? ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][d.getUTCMonth()] + ' ' + String(d.getUTCFullYear()).slice(2) : monthYear(d.getTime())), major: true });
       }
-      if (dw === 1) hlines.push({ key: 'h' + t, y, color: zoom === 'day' ? '#E0D6C2' : '#EAE0CC' });
-      if (isMonthStart && t > 0) hlines.push({ key: 'hm' + t, y, color: '#D8CDB8' });
+      if (dw === 1) hlines.push({ key: 'h' + t, y, color: zoom === 'day' ? '#E5E5E5' : '#EBEBEB' });
+      if (isMonthStart && t > 0) hlines.push({ key: 'hm' + t, y, color: '#D4D4D4' });
     }
   }
   const dims = { axisW: TL.AXIS_W, headH: TL.HEAD_H, lanesW, totalW, totalH, bodyH, startY: TL.HEAD_H, makespanY: +(TL.HEAD_H + makespan * ppd).toFixed(1), makespan, nBars: bars.length, nLanes: lanes.length, ppd };

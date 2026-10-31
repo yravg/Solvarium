@@ -13,7 +13,7 @@ import { tr } from '../../../i18n/index.js';
 // schedule moved onto this grid. The demo keeps the normal-duration run as its baseline; no saved version →
 // the plan alone with a plain note, never an empty or invented curve. Playing the baseline itself greys the crash state instead.
 // ponytail: cost per activity is the normal-duration price spread over the crashed span; add crash cost per day when asked.
-const RED = '#D9482B', INK = '#14332C', MUTED = '#8A8264';
+const RED = '#C2410C', INK = '#171717', MUTED = '#6B6B6B';
 const SPEEDS = [[1, 900], [2, 450], [4, 220]];
 
 export const playDay = (ctx, net) => {
@@ -94,7 +94,7 @@ export default function Playback({ ctx, C, net }) {
           <line x1={x(DD)} y1={TOP} x2={x(DD)} y2={H - BOT} stroke={RED} strokeDasharray="3 3" />
           <line x1={x(t)} y1={TOP - 4} x2={x(t)} y2={H - BOT} stroke={RED} strokeWidth="1.5" data-cursor={t} />
           <text x={Math.min(x(t) + 3, W - 60)} y={H - 5} fontSize="9" fill="var(--bad)">{date}</text>
-          <text x={W - 220} y={TOP + 8} fontSize="9">{hasBase ? <tspan fill="#B3A88C">{baseLabel}{' '}</tspan> : null}<tspan fill={INK}>{src && src.key !== 'crash' ? tr('timecost.planned_src', { name: String(src.label).replace(/^—\s*/, '') }) : tr('timecost.planned')}</tspan></text>
+          <text x={W - 220} y={TOP + 8} fontSize="9">{hasBase ? <tspan fill="#A3A3A3">{baseLabel}{' '}</tspan> : null}<tspan fill={INK}>{src && src.key !== 'crash' ? tr('timecost.planned_src', { name: String(src.label).replace(/^—\s*/, '') }) : tr('timecost.planned')}</tspan></text>
         </svg>
       </div> : null}
     </div>);

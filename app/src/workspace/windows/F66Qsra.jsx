@@ -11,7 +11,7 @@ import strings from '../../i18n/ws/pl2r.js';
 import { Sec, Btn, Chip, Check, Radio } from './c09kit.jsx';
 
 addStrings(strings);
-const MARK = { det: '#14332C', pre90: '#D9482B', post90: '#2E7D5B' };
+const MARK = { det: '#171717', pre90: '#C2410C', post90: '#2E7D5B' };
 
 function Cdf({ c, density, w = 520, h = 190 }) {
   const [x0, x1] = c.range, pw = w - 46, X = (v) => 34 + (x1 === x0 ? 0.5 : (v - x0) / (x1 - x0)) * pw, Y = (p) => 14 + (1 - p) * (h - 36);

@@ -23,7 +23,7 @@ function ProviderCard({ p }) {
   // Model: a real dropdown of the models the provider listed (the saved one always included); pick one and it is saved at once. "Custom id…" opens a free field.
   const models = [...new Set([p.model, ...(p.models || [])].filter(Boolean))];
   const [custom, setCustom] = React.useState(false);
-  const status = p.ready ? ['#2F6B4F', tr('modelsetuptab.connected')] : cli ? ['#C88A2D', tr('modelsetuptab.not_connected')] : p.keySet || !p.needsKey ? ['#C88A2D', tr('modelsetuptab.not_tested')] : ['#B3A88C', tr('modelsetuptab.no_key')];
+  const status = p.ready ? ['#2F6B4F', tr('modelsetuptab.connected')] : cli ? ['#C88A2D', tr('modelsetuptab.not_connected')] : p.keySet || !p.needsKey ? ['#C88A2D', tr('modelsetuptab.not_tested')] : ['#A3A3A3', tr('modelsetuptab.no_key')];
   return (
     <form data-testid={'model-card-' + p.id} style={{ ...card, display: 'flex', flexDirection: 'column' }}
       onSubmit={e => { e.preventDefault(); (cli ? p.onConnect : p.onTest)(fields(e.currentTarget)); }}>
@@ -255,7 +255,7 @@ export default function ModelSetupTab({ v }) {
         </div>
         <div data-testid="models-health" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', fontSize: 11.5, color: 'var(--muted)' }}>
           {ms.providers.map(p => { const s = p.name + ' — ' + tr(p.ready ? 'modelsetuptab.connected' : 'modelsetuptab.not_connected'); return (
-            <span key={p.id} role="img" aria-label={s} title={s} data-on={p.ready ? '1' : '0'} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: p.ready ? 600 : 400 }}><span aria-hidden="true" style={{ fontSize: 10, fontWeight: 800, color: p.ready ? '#2F6B4F' : '#8A8264' }}>{p.ready ? '✓' : '○'}</span>{p.name.replace(/ \(.*/, p.kind === 'claude-cli' ? ' (login)' : '')}</span>
+            <span key={p.id} role="img" aria-label={s} title={s} data-on={p.ready ? '1' : '0'} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: p.ready ? 600 : 400 }}><span aria-hidden="true" style={{ fontSize: 10, fontWeight: 800, color: p.ready ? '#2F6B4F' : '#6B6B6B' }}>{p.ready ? '✓' : '○'}</span>{p.name.replace(/ \(.*/, p.kind === 'claude-cli' ? ' (login)' : '')}</span>
           ); })}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', gap: 12 }}>

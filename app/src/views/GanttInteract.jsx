@@ -18,7 +18,7 @@ const DRAG_PX = 4;
 
 const CSS = `
 .gt-bar{outline:none}
-.gt-bar:focus-visible{box-shadow:0 0 0 2px #16261F,0 0 0 4px #F2EBDD!important}
+.gt-bar:focus-visible{box-shadow:0 0 0 2px #171717,0 0 0 4px #F2F2F2!important}
 .gt-stage:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 .gt-bar .gt-lh{position:absolute;right:-12px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--ink);border:1.5px solid var(--line);opacity:0;cursor:crosshair;transition:opacity .12s;z-index:6}
 .gt-bar:hover .gt-lh,.gt-bar:focus .gt-lh,.gt-armed .gt-lh{opacity:.9}
@@ -36,7 +36,7 @@ body.gt-forbidden,body.gt-forbidden *{cursor:not-allowed!important}
 .gt-menu .sep{height:1px;background:var(--track);margin:4px 6px}
 .gt-menu .sub{position:absolute;left:100%;top:-4px;display:none}
 .gt-menu .mi:hover>.sub,.gt-menu .mi.on>.sub,.gt-menu .mi:focus-within>.sub{display:block}
-.gt-menu .mi:focus{outline:none;background:var(--card-2);box-shadow:inset 0 0 0 1.5px #16261F}
+.gt-menu .mi:focus{outline:none;background:var(--card-2);box-shadow:inset 0 0 0 1.5px #171717}
 `;
 
 const clampX = (x, w, pad = 8) => Math.max(pad, Math.min(x, (typeof window !== 'undefined' ? window.innerWidth : 1200) - w - pad));
@@ -446,14 +446,14 @@ export default function GanttInteract({ v, host, onColumns }) {
       ) : null}
       {st.dtip ? <div data-testid="gantt-dragtip" style={{ position: 'fixed', left: clampX(st.dtip.x, 260), top: clampY(st.dtip.y, 40), zIndex: 90, maxWidth: 300, padding: '5px 9px', borderRadius: 7, fontSize: 11.5, background: st.dtip.bad ? 'var(--bad-soft)' : 'var(--ink)', color: st.dtip.bad ? 'var(--bad-ink)' : 'var(--on-ink)', boxShadow: '0 4px 14px rgba(0,0,0,.25)', pointerEvents: 'none', whiteSpace: 'normal' }}>{st.dtip.text}</div> : null}
       {tip ? (
-        <div role="tooltip" data-testid="gantt-tip" style={{ position: 'fixed', left: clampX(tip.x, 280), top: tip.y + 190 > (typeof window !== 'undefined' ? window.innerHeight : 800) ? Math.max(8, tip.top - 190) : tip.y, zIndex: 85, width: 270, maxHeight: 360, overflow: 'hidden', padding: '8px 12px', borderRadius: 9, background: '#FBF7EE', border: '1px solid #D8CDB8', boxShadow: '0 8px 26px rgba(20,40,32,.28)', pointerEvents: 'none', fontSize: 11.5, color: '#16261F' }}>
+        <div role="tooltip" data-testid="gantt-tip" style={{ position: 'fixed', left: clampX(tip.x, 280), top: tip.y + 190 > (typeof window !== 'undefined' ? window.innerHeight : 800) ? Math.max(8, tip.top - 190) : tip.y, zIndex: 85, width: 270, maxHeight: 360, overflow: 'hidden', padding: '8px 12px', borderRadius: 9, background: '#FFFFFF', border: '1px solid #D4D4D4', boxShadow: '0 8px 26px rgba(20,40,32,.28)', pointerEvents: 'none', fontSize: 11.5, color: '#171717' }}>
           <div style={{ fontWeight: 700, fontSize: 12.5, marginBottom: 5, color: tip.data.crit ? 'var(--bad-ink)' : 'var(--text)' }}>{tip.data.title}</div>
           {tip.data.fields.filter(f => f.k !== 'name' && f.k !== 'id').map(f => (
             <div key={f.k} style={{ display: 'flex', gap: 8, padding: '1.5px 0' }}><span style={{ width: 82, flex: 'none', fontFamily: mono, fontSize: 9, letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--muted)', paddingTop: 2 }}>{f.label}</span><span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{f.value}</span></div>
           ))}
         </div>
       ) : null}
-      {st.msg ? <div data-testid="gantt-msg" role="status" style={{ position: 'fixed', right: 24, top: 150, zIndex: 88, maxWidth: 360, padding: '9px 13px', borderRadius: 9, fontSize: 12, lineHeight: 1.4, background: st.msg.tone === 'ok' ? '#E6EFE7' : '#FBEDE8', color: st.msg.tone === 'ok' ? '#2F6B4F' : '#B4451F', border: '1px solid ' + (st.msg.tone === 'ok' ? '#9FB8A6' : '#D9482B'), boxShadow: '0 6px 20px rgba(20,40,32,.22)' }}>{st.msg.text}</div> : null}
+      {st.msg ? <div data-testid="gantt-msg" role="status" style={{ position: 'fixed', right: 24, top: 150, zIndex: 88, maxWidth: 360, padding: '9px 13px', borderRadius: 9, fontSize: 12, lineHeight: 1.4, background: st.msg.tone === 'ok' ? '#E6EFE7' : '#FBEDE8', color: st.msg.tone === 'ok' ? '#2F6B4F' : '#B4451F', border: '1px solid ' + (st.msg.tone === 'ok' ? '#9FB8A6' : '#C2410C'), boxShadow: '0 6px 20px rgba(20,40,32,.22)' }}>{st.msg.text}</div> : null}
       {st.armed ? <div data-testid="gantt-armed" style={{ position: 'sticky', top: 50, left: v.gtTableW + 12, zIndex: 40, width: 'fit-content', margin: '4px 0 0 ' + (v.gtTableW + 12) + 'px', padding: '5px 10px', borderRadius: 7, background: 'var(--ink)', color: 'var(--on-ink)', fontSize: 11.5 }}>{T(st.armed.reverse ? 'armed_to' : 'armed', { id: st.armed.from, type: st.armed.type })}</div> : null}
       {st.menu ? (() => {
         const m = st.menu, items = itemsFor(m), viewer = ed.role === 'viewer';

@@ -20,7 +20,7 @@ export const settingsActions = {
   tweakVals() {
     const st = this.state;
     const tw = this.tw();
-    const chip = (on) => S({ fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '5px', border: 'none', cursor: 'pointer', background: on ? '#D9482B' : 'transparent', color: on ? '#FFF3E8' : '#9DB4A8' });
+    const chip = (on) => S({ fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '5px', border: 'none', cursor: 'pointer', background: on ? '#C2410C' : 'transparent', color: on ? '#FFF3E8' : '#A3A3A3' });
     const intOrNull = (v, lo, hi) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : null; };
     return {
       twOpen: !!st.twOpen,

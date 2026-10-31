@@ -260,7 +260,7 @@ function exportResult(ctx, res) {
 export function RunStamp({ ctx, res }) {
   if (!res) return <span className="mono rk-fit" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{ctx.isDemo ? tr('risk.it_seed_parity_demo_value', { v0: DEMO_RUN.iterations.toLocaleString('en-GB'), seed: DEMO_RUN.seed, state: ctx.parity.state, rev: ctx.meta.rev }) : tr('risk.no_run_yet')}</span>;
   const s = res.stamp || {};
-  return <span className="mono rk-fit" style={{ fontSize: 9.5, color: '#8A8264' }} data-testid="risk-stamp">{tr('risk.it_seed_parity_mitigation', { v0: res.iterations.toLocaleString('en-GB'), seed: res.seed, parity: s.parity, rev: s.rev, v4: s.mode === 'post' ? 'post' : 'pre' })}{res.fingerprint ? ` · #${res.fingerprint}` : ''}{res.cancelled ? <b style={{ color: '#9A6E12' }} data-testid="risk-cancelled">{' · ' + tr('risk.cancelled_at', { at: res.cancelled.at.toLocaleString('en-GB'), of: res.cancelled.of.toLocaleString('en-GB') })}</b> : null}</span>;
+  return <span className="mono rk-fit" style={{ fontSize: 9.5, color: '#6B6B6B' }} data-testid="risk-stamp">{tr('risk.it_seed_parity_mitigation', { v0: res.iterations.toLocaleString('en-GB'), seed: res.seed, parity: s.parity, rev: s.rev, v4: s.mode === 'post' ? 'post' : 'pre' })}{res.fingerprint ? ` · #${res.fingerprint}` : ''}{res.cancelled ? <b style={{ color: '#9A6E12' }} data-testid="risk-cancelled">{' · ' + tr('risk.cancelled_at', { at: res.cancelled.at.toLocaleString('en-GB'), of: res.cancelled.of.toLocaleString('en-GB') })}</b> : null}</span>;
 }
 
 // Plain reason the schedule cannot be simulated (T-45-07): open ends, a logic loop or no calendar.

@@ -13,8 +13,8 @@ import { tr } from '../../../i18n/index.js';
 
 // Assurance · Scorecard (Scorecard.dc.html, F10): file facts, 12 headline checks, WBS L1, float and link profiles,
 // weighted composite with maturity, and the auto-written reading of the file.
-const EDGE = { pass: '#2F6B4F', warn: '#C08A1E', fail: '#D9482B', 'n/c': '#B3A88C' };
-const INK = { pass: '#2F6B4F', warn: '#9A6C12', fail: '#B4451F', 'n/c': '#8A8264' };
+const EDGE = { pass: '#2F6B4F', warn: '#C08A1E', fail: '#C2410C', 'n/c': '#A3A3A3' };
+const INK = { pass: '#2F6B4F', warn: '#9A6C12', fail: '#B4451F', 'n/c': '#6B6B6B' };
 const WCOLS = '40px minmax(0, 1fr) 76px 56px 64px 56px 150px';
 
 const weightsOf = p => (p && p.assurance && p.assurance.weights) || {};
@@ -158,7 +158,7 @@ export default function Scorecard({ ctx }) {
                   <span className="lbl">{tr('quality.type')}</span>
                   {model.types.map(t => (
                     <div key={t.t} style={{ display: 'grid', gridTemplateColumns: '26px 1fr 22px', alignItems: 'center', gap: 6 }}><b className="mono" style={{ fontSize: 10.5 }}>{t.t}</b>
-                      <div style={{ height: 8, borderRadius: 4, background: t.t === 'FS' ? '#14332C' : t.n ? '#5C6B60' : '#E0D6C2', width: Math.max(2, Math.round((88 * t.n) / maxType)) + '%' }} />
+                      <div style={{ height: 8, borderRadius: 4, background: t.t === 'FS' ? '#171717' : t.n ? '#636363' : '#E5E5E5', width: Math.max(2, Math.round((88 * t.n) / maxType)) + '%' }} />
                       <span className="mono" style={{ fontSize: 10.5, textAlign: 'right' }}>{t.n}</span></div>
                   ))}
                   <span className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{tr('quality.successor_incomplete_of_fs', { fsPop: model.fsPop, linkPop: model.linkPop })}</span>
@@ -192,10 +192,10 @@ export default function Scorecard({ ctx }) {
               <div style={{ flexGrow: 1, display: 'flex', flexDirection: 'column', gap: 5 }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}><span className="lbl">{tr('quality.maturity')}</span><b style={{ fontSize: 15 }}>{model.maturity ? model.maturity.code + ' · ' + model.maturity.name : '—'}</b></div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 3 }}>
-                  {[1, 2, 3, 4, 5].map(l => { const m = model.maturity ? model.maturity.level : 0; return <div key={l} style={{ height: 8, borderRadius: 2, background: l < m ? '#14332C' : l === m ? '#D9482B' : '#E0D6C2' }} />; })}
+                  {[1, 2, 3, 4, 5].map(l => { const m = model.maturity ? model.maturity.level : 0; return <div key={l} style={{ height: 8, borderRadius: 2, background: l < m ? '#171717' : l === m ? '#C2410C' : '#E5E5E5' }} />; })}
                 </div>
                 <div className="mono" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 3 }}>
-                  {['L1 <40', 'L2 40', 'L3 65', 'L4 80', 'L5 90'].map((t, i) => <span key={t} style={{ fontSize: 9, ...(model.maturity && model.maturity.level === i + 1 ? { color: '#14332C', fontWeight: 600 } : { color: '#8A8264' }) }}>{t}</span>)}
+                  {['L1 <40', 'L2 40', 'L3 65', 'L4 80', 'L5 90'].map((t, i) => <span key={t} style={{ fontSize: 9, ...(model.maturity && model.maturity.level === i + 1 ? { color: '#171717', fontWeight: 600 } : { color: '#6B6B6B' }) }}>{t}</span>)}
                 </div>
               </div>
             </div>
@@ -207,7 +207,7 @@ export default function Scorecard({ ctx }) {
                   {sp ? <>
                     <svg width="200" height="40" viewBox="0 0 200 40" role="img" aria-label={tr('quality.sc_trend')} data-testid="scorecard-trend-line">
                       <polyline points={sp.points} fill="none" stroke="var(--ink)" strokeWidth="1.6" />
-                      {sp.dots.map((d, i) => <circle key={i} cx={d.x} cy={d.y} r={i === sp.dots.length - 1 ? 3 : 2} fill={i === sp.dots.length - 1 ? '#D9482B' : '#14332C'}><title>{d.label + ' · ' + Math.round(d.score)}</title></circle>)}
+                      {sp.dots.map((d, i) => <circle key={i} cx={d.x} cy={d.y} r={i === sp.dots.length - 1 ? 3 : 2} fill={i === sp.dots.length - 1 ? '#C2410C' : '#171717'}><title>{d.label + ' · ' + Math.round(d.score)}</title></circle>)}
                     </svg>
                     <span className="mono" style={{ fontSize: 10, color: 'var(--muted)', lineHeight: 1.4 }}>{tr('quality.sc_trend_cap', { n: sp.dots.length })}<br />{Math.round(sp.first) + ' → ' + Math.round(sp.last) + ' (' + (sp.delta > 0 ? '+' : sp.delta < 0 ? '−' : '±') + Math.abs(sp.delta).toFixed(1) + ')'}</span>
                   </> : <span className="mono" data-testid="scorecard-trend-none" style={{ fontSize: 10, color: 'var(--muted)' }}>{tr('quality.sc_trend_none')}</span>}

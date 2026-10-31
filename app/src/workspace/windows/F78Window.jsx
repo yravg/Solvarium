@@ -19,7 +19,7 @@ function Chart({ t, view }) {
   const alt = t('ws.exp.chart_alt', { name, period: t('ws.exp.p_' + view.period).toLowerCase(), from: s.cols[0].label, to: s.cols[n - 1].label, total: money0(s.values.reduce((a, b) => a + b, 0)) });
   return (
     <svg viewBox={'0 0 ' + VW + ' ' + VH} className="c6-chart" style={{ flexShrink: 0 }} role="img" aria-label={alt} data-testid="f78-chart">
-      <defs><pattern id="f78-neg" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" style={{ fill: 'var(--s3)' }} /><line x1="0" y1="0" x2="0" y2="6" style={{ stroke: 'var(--panel, #FBF7EE)', strokeWidth: 2 }} /></pattern></defs>
+      <defs><pattern id="f78-neg" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" style={{ fill: 'var(--s3)' }} /><line x1="0" y1="0" x2="0" y2="6" style={{ stroke: 'var(--panel, #FFFFFF)', strokeWidth: 2 }} /></pattern></defs>
       <line x1={X0} x2={X1} y1={y0} y2={y0} className="ax" />
       <text x={X0 - 4} y="12" textAnchor="end">{kfmt(top)}</text>
       {bot < 0 ? <text x={X0 - 4} y={BOT} textAnchor="end">{kfmt(bot)}</text> : null}

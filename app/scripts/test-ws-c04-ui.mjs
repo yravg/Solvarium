@@ -301,7 +301,7 @@ console.log('F44 levelling results');
   await pg.waitForTimeout(400);
   const rcpOff = await redBars();
   ok(rcpOn > 0 && rcpOn !== rcpOff, 'the Gantt marks the resource critical path in red (' + rcpOn + ' bars) and the CPM critical path with it off (' + rcpOff + ')');
-  ok(await pg.locator('svg path[stroke="#D9482B"][stroke-dasharray]').count() > 0 || await pg.locator('svg path[stroke="#7D5BA6"]').count() > 0, 'the resource links are drawn on the Gantt');
+  ok(await pg.locator('svg path[stroke="#C2410C"][stroke-dasharray]').count() > 0 || await pg.locator('svg path[stroke="#7D5BA6"]').count() > 0, 'the resource links are drawn on the Gantt');
   await app(pg, () => { window.__wsApp.gtSet('rcpHighlight', true); window.__wsApp.setState({ tab: 'gantt' }); document.querySelector('[data-ws-harness]').style.display = ''; });
   const before = await app(pg, () => window.__wsApp.baseline.makespanWd);
   await pg.click('[data-testid="f44-store"]'); await pg.waitForTimeout(600);

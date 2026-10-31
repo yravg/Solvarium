@@ -125,7 +125,7 @@ export default function F75Window({ api, props }) {
                                 {r.milestones.map(ms => <path key={ms.id} d={'M' + X(ms.date) + ' ' + (y - 1) + ' l4 4 l-4 4 l-4 -4 z'} fill="var(--ink)" data-testid={'f75-ms-' + r.id + '-' + ms.id}><title>{ms.id + ' ' + ms.name + ' ' + ms.date}</title></path>)}
                               </>) : <text x={8} y={y + 12} fill={HC.bad}>{t('f75_failed_row')}</text>}
                             <text x={W + 8} y={y + 8} fontWeight={600}>{r.name}{r.status === 'ok' && r.score != null ? <tspan fill={HC[r.health]} data-testid={'f75-score-' + r.id}>{'  ' + scoreTxt(r) + (r.trend != null ? ' (' + (r.trend > 0 ? '+' : '') + r.trend + ')' : '')}</tspan> : null}</text>
-                            <text x={W + 8} y={y + 20} fill="#6F684F">{r.status === 'ok' ? r.start + ' - ' + r.finish + ' | ' + r.version + ' | ' + r.dataDate : r.error}</text>
+                            <text x={W + 8} y={y + 20} fill="#636363">{r.status === 'ok' ? r.start + ' - ' + r.finish + ' | ' + r.version + ' | ' + r.dataDate : r.error}</text>
                             <title>{m ? m.name : r.name}</title>
                           </g>);
                       })}

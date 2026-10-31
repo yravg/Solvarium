@@ -103,7 +103,7 @@ export default function F52Window({ api, props }) {
           <div style={{ borderRight: '1px solid ' + C.line, overflow: 'auto', padding: 8 }} data-testid="f52-siglist">
             {Object.values(sigs).map(sg => (
               <button key={sg.code} type="button" data-testid={'f52-sig-' + sg.code} onClick={() => { setSel(sg.code); setDraft(null); }}
-                style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 6, textAlign: 'left', padding: '6px 8px', border: 'none', borderRadius: 6, cursor: 'pointer', background: sel === sg.code ? '#EFE6D4' : 'transparent', color: C.text, font: 'inherit', fontSize: 12 }}>
+                style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 6, textAlign: 'left', padding: '6px 8px', border: 'none', borderRadius: 6, cursor: 'pointer', background: sel === sg.code ? '#F0F0F0' : 'transparent', color: C.text, font: 'inherit', fontSize: 12 }}>
                 <span style={{ display: 'inline-flex', gap: 2 }}>{(sg.intervals || []).slice(0, 4).map((it, i) => <i key={i} style={{ width: 8, height: 8, borderRadius: '50%', background: it.color, display: 'inline-block' }} />)}</span>
                 <span style={{ flex: 1, fontFamily: mono, fontSize: 11 }}>{sg.code}</span>
                 {mine(sg.code) ? <span title={t('ws.f52.edited')} style={{ fontSize: 9, color: C.amber }}>●</span> : null}

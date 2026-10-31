@@ -107,7 +107,7 @@ export function Heatmap({ ctx, st, onEdit }) {
             const k = `${PROB_BANDS[pb]}:${ib}`, ids = by[k] || [];
             return <div key={ib} className={ids.length ? 'click' : ''} role={ids.length ? 'button' : undefined} title={ids.length ? tr('risk.filter_the_register_to_this_cell') : undefined}
               onClick={ids.length ? () => ctx.setAn('risk', { cell: cell === k ? null : k }) : undefined}
-              style={{ background: heat(pb, ib), borderRadius: 4, display: 'flex', flexWrap: 'wrap', alignContent: 'center', justifyContent: 'center', gap: 2, ...(cell === k ? { boxShadow: 'inset 0 0 0 2px #14332C' } : {}) }}>
+              style={{ background: heat(pb, ib), borderRadius: 4, display: 'flex', flexWrap: 'wrap', alignContent: 'center', justifyContent: 'center', gap: 2, ...(cell === k ? { boxShadow: 'inset 0 0 0 2px #171717' } : {}) }}>
               {ids.map(id => <button key={id} type="button" className="mono" data-testid={'risk-chip-' + id} title={tr('risk.rr_open_risk', { id })} onClick={e => { e.stopPropagation(); openRisk(ctx, onEdit, id); }} style={{ fontSize: 9.5, fontWeight: 600, padding: '1px 4px', borderRadius: 3, background: 'var(--panel)', border: '1px solid transparent', cursor: 'pointer', color: 'inherit' }}>{id}</button>)}</div>;
           })}
         </React.Fragment>)}
@@ -115,7 +115,7 @@ export function Heatmap({ ctx, st, onEdit }) {
       <div style={{ padding: '4px 14px 0px 10px', display: 'grid', gridTemplateColumns: '30px repeat(5, minmax(0, 1fr))', gap: 3 }} className="mono"><span style={{ fontSize: 8.5, color: 'var(--muted)', textAlign: 'center' }}>P↑</span>{IMPACT_BANDS.map(b => <span key={b} style={{ fontSize: 9, color: 'var(--muted)', textAlign: 'center' }}>{b}</span>)}</div>
       <div className="mono" style={{ padding: '2px 14px 0px 44px', fontSize: 9, color: 'var(--muted)', textAlign: 'center' }}>{tr('risk.impact_most_likely_wd')}</div>
       <div style={{ flexGrow: 1 }} />
-      <div style={{ margin: '0px 14px 12px 14px', padding: '6px 10px', border: '1px dashed #D9B868', borderRadius: 7, fontSize: 10.5, lineHeight: 1.45, color: '#5C6B60' }}>{tr('risk.proposed_risk_stay_off_the_map_until', { nProp, v1: nProp === 1 ? '' : 's' })}</div>
+      <div style={{ margin: '0px 14px 12px 14px', padding: '6px 10px', border: '1px dashed #D9B868', borderRadius: 7, fontSize: 10.5, lineHeight: 1.45, color: '#636363' }}>{tr('risk.proposed_risk_stay_off_the_map_until', { nProp, v1: nProp === 1 ? '' : 's' })}</div>
     </div>
   );
 }

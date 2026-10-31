@@ -19,7 +19,7 @@ import { earnedFraction, plannedFraction } from './indicators.js';
 export const LINE_FORMS = ['solid', 'dashed', 'dotted', 'dashdot'];
 export const DASH = { solid: '', dashed: '6 4', dotted: '1.5 3.5', dashdot: '8 3 2 3' };
 export const PALETTE = ['#3E7CB1', '#2F6B4F', '#C88A2D', '#7D5BA6', '#B04A5A', '#4A8C8C'];
-export const STATUS_COLORS = { notstarted: '#C9BDA3', inprogress: '#E0A02D', complete: '#2F6B4F', delayed: '#D9482B' };
+export const STATUS_COLORS = { notstarted: '#C4C4C4', inprogress: '#E0A02D', complete: '#2F6B4F', delayed: '#C2410C' };
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const num = (v) => (v === '' || v == null ? null : Number.isFinite(+v) ? +v : null);
 
@@ -175,15 +175,15 @@ export function lobScene(model, { width = 960, height = 560, scrub = null, title
   const cx = (v) => Math.max(plot.x, Math.min(plot.x + plot.w, X(v)));
   // grid: time ticks (weekly up to 120 days, else every 4 weeks), location ticks
   const step = ymax - ymin <= 120 ? 7 : 28;
-  for (let d = Math.ceil(ymin / step) * step; d <= ymax; d += step) { lines.push({ id: 'gy' + d, x1: plot.x, y1: Y(d), x2: plot.x + plot.w, y2: Y(d), stroke: '#EAE0CC', w: 1, kind: 'grid' }); texts.push({ x: plot.x - 8, y: Y(d) + 3, s: model.fmt(d), size: 9.5, anchor: 'end', color: '#5C6B60' }); }
+  for (let d = Math.ceil(ymin / step) * step; d <= ymax; d += step) { lines.push({ id: 'gy' + d, x1: plot.x, y1: Y(d), x2: plot.x + plot.w, y2: Y(d), stroke: '#EBEBEB', w: 1, kind: 'grid' }); texts.push({ x: plot.x - 8, y: Y(d) + 3, s: model.fmt(d), size: 9.5, anchor: 'end', color: '#636363' }); }
   const rawStep = (xmax - xmin) / 6, mag = Math.pow(10, Math.floor(Math.log10(rawStep || 1))), xstep = [1, 2, 5, 10].map(f => f * mag).find(v => v >= rawStep) || mag * 10;
-  for (let v = Math.ceil(xmin / xstep) * xstep; v <= xmax + 1e-9; v += xstep) { lines.push({ id: 'gx' + v, x1: X(v), y1: plot.y, x2: X(v), y2: plot.y + plot.h, stroke: '#F0E8D6', w: 1, kind: 'grid' }); texts.push({ x: X(v), y: plot.y + plot.h + 14, s: fmtN(v), size: 9.5, anchor: 'middle', color: '#5C6B60' }); }
-  lines.push({ id: 'axis-x', x1: plot.x, y1: plot.y + plot.h, x2: plot.x + plot.w, y2: plot.y + plot.h, stroke: '#8A8264', w: 1.2, kind: 'axis' });
-  lines.push({ id: 'axis-y', x1: plot.x, y1: plot.y, x2: plot.x, y2: plot.y + plot.h, stroke: '#8A8264', w: 1.2, kind: 'axis' });
+  for (let v = Math.ceil(xmin / xstep) * xstep; v <= xmax + 1e-9; v += xstep) { lines.push({ id: 'gx' + v, x1: X(v), y1: plot.y, x2: X(v), y2: plot.y + plot.h, stroke: '#F0E8D6', w: 1, kind: 'grid' }); texts.push({ x: X(v), y: plot.y + plot.h + 14, s: fmtN(v), size: 9.5, anchor: 'middle', color: '#636363' }); }
+  lines.push({ id: 'axis-x', x1: plot.x, y1: plot.y + plot.h, x2: plot.x + plot.w, y2: plot.y + plot.h, stroke: '#6B6B6B', w: 1.2, kind: 'axis' });
+  lines.push({ id: 'axis-y', x1: plot.x, y1: plot.y, x2: plot.x, y2: plot.y + plot.h, stroke: '#6B6B6B', w: 1.2, kind: 'axis' });
   // control points: a vertical tick and its caption on top
   model.points.forEach((p, pi) => { if (!(p.x >= xmin && p.x <= xmax)) return;
-    lines.push({ id: 'pt' + pi + '-' + p.x, x1: X(p.x), y1: plot.y - 6, x2: X(p.x), y2: plot.y, stroke: '#14332C', w: 1.4, kind: 'point' });
-    texts.push({ x: X(p.x), y: plot.y - 10, s: fmtN(p.x) + (p.caption ? ' ' + p.caption : ''), size: 10, anchor: 'middle', color: '#14332C', bold: true });
+    lines.push({ id: 'pt' + pi + '-' + p.x, x1: X(p.x), y1: plot.y - 6, x2: X(p.x), y2: plot.y, stroke: '#171717', w: 1.4, kind: 'point' });
+    texts.push({ x: X(p.x), y: plot.y - 10, s: fmtN(p.x) + (p.caption ? ' ' + p.caption : ''), size: 10, anchor: 'middle', color: '#171717', bold: true });
   });
   // reference windows (under the blocks) and lines
   model.refs.forEach((r, i) => { if (r.to < ymin || r.from > ymax) return;
@@ -193,10 +193,10 @@ export function lobScene(model, { width = 960, height = 560, scrub = null, title
     if (r.caption) texts.push({ x: xa + 4, y: ya + 11, s: r.caption, size: 9.5, anchor: 'start', color: '#5A3F80' });
   });
   // REC-034 overlay: the other plan, behind the live blocks
-  for (const g of model.ghost || []) lines.push({ id: 'ghost-' + g.id, x1: cx(g.x1), y1: Y(g.t1), x2: cx(g.x2), y2: Y(g.t2), stroke: '#8A8264', w: 2, dash: '2 3', kind: 'ghost', title: g.id + ' ' + g.name });
+  for (const g of model.ghost || []) lines.push({ id: 'ghost-' + g.id, x1: cx(g.x1), y1: Y(g.t1), x2: cx(g.x2), y2: Y(g.t2), stroke: '#6B6B6B', w: 2, dash: '2 3', kind: 'ghost', title: g.id + ' ' + g.name });
   // LOB: the start line (dotted) and finish line (dashed) of every trade through its locations, behind the blocks; opt-in, `balance` = lobBalance(model)
   if (balance) for (const [sr, cells] of Object.entries(balance.table)) {
-    const color = (model.series.find(v => v.value === sr) || {}).color || '#14332C', pts = cells.filter(Boolean);
+    const color = (model.series.find(v => v.value === sr) || {}).color || '#171717', pts = cells.filter(Boolean);
     for (const [key, xk, tk, dash] of [['s', 'xStart', 'start', DASH.dotted], ['f', 'xFinish', 'finish', DASH.dashed]]) for (let i = 1; i < pts.length; i++) lines.push({ id: 'bal-' + key + '-' + sr + '-' + i, x1: cx(pts[i - 1][xk]), y1: Y(pts[i - 1][tk]), x2: cx(pts[i][xk]), y2: Y(pts[i][tk]), stroke: color, w: 1.2, dash, kind: 'balance', series: sr });
   }
   // segments
@@ -204,33 +204,33 @@ export function lobScene(model, { width = 960, height = 560, scrub = null, title
     const x1 = cx(s.x1), x2 = cx(s.x2);
     lines.push({ id: 'seg-' + s.id, x1, y1: Y(s.t1), x2, y2: Y(s.t2), stroke: s.color, w: s.critical ? 3 : 2, dash: DASH[s.line] || '', kind: s.free ? 'free' : 'seg', series: s.series, critical: s.critical, title: s.id + ' ' + s.name });
   }
-  for (const k of model.links) lines.push({ id: 'link-' + k.from + '-' + k.to, x1: cx(k.x1), y1: Y(k.t1), x2: cx(k.x2), y2: Y(k.t2), stroke: '#14332C', w: 1, dash: '2 3', kind: 'link', title: k.from + ' > ' + k.to + ' (' + k.type + ')' });
+  for (const k of model.links) lines.push({ id: 'link-' + k.from + '-' + k.to, x1: cx(k.x1), y1: Y(k.t1), x2: cx(k.x2), y2: Y(k.t2), stroke: '#171717', w: 1, dash: '2 3', kind: 'link', title: k.from + ' > ' + k.to + ' (' + k.type + ')' });
   // clashes
-  for (const c of model.clashes) marks.push({ id: 'clash-' + c.a + '-' + c.b, x: X(c.x), y: Y(c.day), kind: 'clash', color: '#D9482B', title: c.a + ' × ' + c.b });
+  for (const c of model.clashes) marks.push({ id: 'clash-' + c.a + '-' + c.b, x: X(c.x), y: Y(c.day), kind: 'clash', color: '#C2410C', title: c.a + ' × ' + c.b });
   // scrub line and work fronts
-  if (scrub != null && scrub >= ymin && scrub <= ymax) lines.push({ id: 'scrub', x1: plot.x, y1: Y(scrub), x2: plot.x + plot.w, y2: Y(scrub), stroke: '#D9482B', w: 1.4, dash: '5 4', kind: 'scrub' });
+  if (scrub != null && scrub >= ymin && scrub <= ymax) lines.push({ id: 'scrub', x1: plot.x, y1: Y(scrub), x2: plot.x + plot.w, y2: Y(scrub), stroke: '#C2410C', w: 1.4, dash: '5 4', kind: 'scrub' });
   for (const h of model.heads) marks.push({ id: 'head-' + h.id, x: X(h.x), y: Y(h.day), kind: 'head', color: h.color, title: h.id });
   // legend and deliveries under the plot
   let lx = plot.x;
   model.series.forEach((s) => { legend.push({ x: lx, y: height - 34, color: s.color, dash: DASH[s.line] || '', label: s.value }); lx += 28 + s.value.length * 6.4 + 14; });
   if (model.clashes.length) texts.push({ x: lx, y: height - 30, s: '▲ ' + model.clashes.length + ' team clash' + (model.clashes.length === 1 ? '' : 'es'), size: 10, anchor: 'start', color: '#B4451F' });
-  if (model.deliveries.length) texts.push({ x: plot.x, y: height - 10, s: 'DELIVERIES  ' + model.deliveries.map(d => fmtN(d.value) + (d.unit ? ' ' + d.unit : '') + (d.caption ? ' · ' + d.caption : '')).join('   '), size: 10, anchor: 'start', color: '#3E4B41' });
-  if (title) texts.push({ x: m.l, y: 18, s: title, size: 13, anchor: 'start', color: '#16261F', bold: true });
+  if (model.deliveries.length) texts.push({ x: plot.x, y: height - 10, s: 'DELIVERIES  ' + model.deliveries.map(d => fmtN(d.value) + (d.unit ? ' ' + d.unit : '') + (d.caption ? ' · ' + d.caption : '')).join('   '), size: 10, anchor: 'start', color: '#404040' });
+  if (title) texts.push({ x: m.l, y: 18, s: title, size: 13, anchor: 'start', color: '#171717', bold: true });
   return { kind: 'lob', width, height, plot, rects, lines, texts, marks, legend, X, Y };
 }
 
 import { escapeHtml as esc } from '../../util/html.js'; // QA-08: the shared escaper
 /** the SVG text of a chart scene (export) */
 export function lobSvg(scene) {
-  const o = ['<svg xmlns="http://www.w3.org/2000/svg" width="' + scene.width + '" height="' + scene.height + '" viewBox="0 0 ' + scene.width + ' ' + scene.height + '" font-family="\'IBM Plex Mono\', monospace">', '<rect width="' + scene.width + '" height="' + scene.height + '" fill="#FBF7EE"/>'];
+  const o = ['<svg xmlns="http://www.w3.org/2000/svg" width="' + scene.width + '" height="' + scene.height + '" viewBox="0 0 ' + scene.width + ' ' + scene.height + '" font-family="\'IBM Plex Mono\', monospace">', '<rect width="' + scene.width + '" height="' + scene.height + '" fill="#FFFFFF"/>'];
   for (const r of scene.rects) o.push('<rect data-id="' + esc(r.id) + '" x="' + r.x.toFixed(1) + '" y="' + r.y.toFixed(1) + '" width="' + r.w.toFixed(1) + '" height="' + r.h.toFixed(1) + '" fill="' + r.fill + '" fill-opacity="0.14" stroke="' + r.fill + '" stroke-dasharray="7 3"/>');
   for (const l of scene.lines) o.push('<line data-id="' + esc(l.id) + '" x1="' + l.x1.toFixed(1) + '" y1="' + l.y1.toFixed(1) + '" x2="' + l.x2.toFixed(1) + '" y2="' + l.y2.toFixed(1) + '" stroke="' + l.stroke + '" stroke-width="' + l.w + '"' + (l.dash ? ' stroke-dasharray="' + l.dash + '"' : '') + (l.kind === 'seg' ? ' stroke-linecap="round"' : '') + '/>');
   for (const t of scene.texts) o.push('<text x="' + t.x.toFixed(1) + '" y="' + t.y.toFixed(1) + '" font-size="' + t.size + '" fill="' + t.color + '"' + (t.anchor ? ' text-anchor="' + t.anchor + '"' : '') + (t.bold ? ' font-weight="700"' : '') + '>' + esc(t.s) + '</text>');
   for (const k of scene.marks) {
-    if (k.kind === 'clash') o.push('<path data-id="' + esc(k.id) + '" d="M' + k.x.toFixed(1) + ',' + (k.y - 7).toFixed(1) + ' L' + (k.x + 6).toFixed(1) + ',' + (k.y + 5).toFixed(1) + ' L' + (k.x - 6).toFixed(1) + ',' + (k.y + 5).toFixed(1) + ' z" fill="#D9482B"/>');
-    else o.push('<circle data-id="' + esc(k.id) + '" cx="' + k.x.toFixed(1) + '" cy="' + k.y.toFixed(1) + '" r="4.5" fill="' + k.color + '" stroke="#FBF7EE" stroke-width="1.5"/>');
+    if (k.kind === 'clash') o.push('<path data-id="' + esc(k.id) + '" d="M' + k.x.toFixed(1) + ',' + (k.y - 7).toFixed(1) + ' L' + (k.x + 6).toFixed(1) + ',' + (k.y + 5).toFixed(1) + ' L' + (k.x - 6).toFixed(1) + ',' + (k.y + 5).toFixed(1) + ' z" fill="#C2410C"/>');
+    else o.push('<circle data-id="' + esc(k.id) + '" cx="' + k.x.toFixed(1) + '" cy="' + k.y.toFixed(1) + '" r="4.5" fill="' + k.color + '" stroke="#FFFFFF" stroke-width="1.5"/>');
   }
-  for (const g of scene.legend) { o.push('<line x1="' + g.x + '" y1="' + g.y + '" x2="' + (g.x + 22) + '" y2="' + g.y + '" stroke="' + g.color + '" stroke-width="2.4"' + (g.dash ? ' stroke-dasharray="' + g.dash + '"' : '') + '/>'); o.push('<text x="' + (g.x + 28) + '" y="' + (g.y + 3) + '" font-size="10" fill="#3E4B41">' + esc(g.label) + '</text>'); }
+  for (const g of scene.legend) { o.push('<line x1="' + g.x + '" y1="' + g.y + '" x2="' + (g.x + 22) + '" y2="' + g.y + '" stroke="' + g.color + '" stroke-width="2.4"' + (g.dash ? ' stroke-dasharray="' + g.dash + '"' : '') + '/>'); o.push('<text x="' + (g.x + 28) + '" y="' + (g.y + 3) + '" font-size="10" fill="#404040">' + esc(g.label) + '</text>'); }
   o.push('</svg>');
   return o.join('\n');
 }

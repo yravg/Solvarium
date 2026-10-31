@@ -160,7 +160,7 @@ export default function F42Window({ api }) {
     return (
       <Sec title={t('ws.f42.personas')} right={<span className="c4-muted">{t('ws.f42.personas_sub')}</span>} testid="f42-personas">
         <div className="c10-two">{PERSONAS.map(x => (
-          <button key={x.id} type="button" className="c10-card" style={{ textAlign: 'left', cursor: 'pointer', outline: persona === x.id ? '2px solid var(--ink, #14332C)' : 'none' }} aria-pressed={persona === x.id} onClick={() => applyPersona(x.id)} data-testid={'f42-p-' + x.id} {...tipProps('ws.f42.tip_persona')}>
+          <button key={x.id} type="button" className="c10-card" style={{ textAlign: 'left', cursor: 'pointer', outline: persona === x.id ? '2px solid var(--ink, #171717)' : 'none' }} aria-pressed={persona === x.id} onClick={() => applyPersona(x.id)} data-testid={'f42-p-' + x.id} {...tipProps('ws.f42.tip_persona')}>
             <h5>{x.init} · {t('ws.f42.p_' + x.id)} {x.role ? <Chip kind="warn">{t('ws.f42.viewer_role')}</Chip> : null}</h5>
             <span className="c4-muted" style={{ fontSize: 11.5 }}>{x.panels.join(' · ')}</span>
             <span style={{ fontSize: 11.5 }}>{t('ws.f42.default_tab')}: <b>{SCR[x.tab]}</b></span>

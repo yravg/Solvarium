@@ -14,7 +14,7 @@ export function Tabs({ t, tabs, tab, setTab, id }) {
     <div role="tablist" aria-label={t('ws.xlgfield.tabs')} style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
       {tabs.map(k => (
         <button key={k} type="button" role="tab" aria-selected={tab === k} data-testid={id + '-tab-' + k} title={t('ws.xlgfield.d_' + k)} onClick={() => setTab(k)}
-          style={{ padding: '4px 10px', border: '1px solid ' + (tab === k ? '#2F5347' : '#CFC6B2'), borderRadius: 6, background: tab === k ? '#EFE8D6' : '#FFF', cursor: 'pointer', fontSize: 12 }}>
+          style={{ padding: '4px 10px', border: '1px solid ' + (tab === k ? '#3F76A6' : '#D4D4D4'), borderRadius: 6, background: tab === k ? '#F0F0F0' : '#FFF', cursor: 'pointer', fontSize: 12 }}>
           {t('ws.xlgfield.t_' + k)}
         </button>
       ))}
@@ -31,7 +31,7 @@ export function Table({ cols, rows, testid, empty, caption, onRow, sel }) {
       <thead><tr>{cols.map(([k, l]) => <th key={k} scope="col" style={{ textAlign: 'left', borderBottom: '1px solid var(--line-2)', padding: '2px 6px' }}>{l}</th>)}</tr></thead>
       <tbody>{rows.map((r, i) => (
         <tr key={i} data-testid={testid + '-row'} onClick={onRow ? () => onRow(r, i) : undefined} aria-selected={onRow ? sel === i : undefined}
-          style={{ cursor: onRow ? 'pointer' : 'default', background: sel === i ? '#EFE8D6' : 'transparent' }}>
+          style={{ cursor: onRow ? 'pointer' : 'default', background: sel === i ? '#F0F0F0' : 'transparent' }}>
           {cols.map(([k]) => <td key={k} style={{ borderBottom: '1px solid #EEE7D8', padding: '2px 6px' }}>{r[k] == null || r[k] === '' ? '-' : String(r[k])}</td>)}
         </tr>))}</tbody>
     </table>

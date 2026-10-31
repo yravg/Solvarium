@@ -15,7 +15,7 @@ import { rowsCsv, download } from '../../../analysis/forensics/xlsx.js';
 // and the logic network preview. F20 engine, F21 screen, F44 acceleration box.
 const LOG = '22px 52px minmax(130px, 1fr) 30px 40px 38px 92px 52px 52px 52px';
 const CUT = '52px minmax(0, 1fr) 40px 52px 52px 52px 52px 52px 30px 50px 50px 150px 120px';
-const SERIES = [['total', 'series_total', '#14332C'], ['direct', 'series_direct', '#3C6FA8'], ['indirect', 'series_indirect', '#C08A1E']]; // curve polylines
+const SERIES = [['total', 'series_total', '#171717'], ['direct', 'series_direct', '#3C6FA8'], ['indirect', 'series_indirect', '#C08A1E']]; // curve polylines
 const tagSm = { height: 18, padding: '0 7px', fontSize: 9.5, letterSpacing: '.04em' };
 const mini = { height: 18, width: 20, padding: 0, justifyContent: 'center' };
 
@@ -107,7 +107,7 @@ export default function Crash({ ctx }) {
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }} data-testid="tc-crash">
       <div style={{ display: 'flex', alignItems: 'stretch', gap: 10, padding: '10px 14px 0', flexWrap: 'wrap' }}>
         {kpi(tr('timecost.normal'), normal, normal.total == null ? tr('timecost.direct', { v0: k(normal.direct), label: model.label }) : k(normal.total) + ' = ' + normal.direct.toFixed(1) + ' + ' + normal.indirect.toFixed(1) + ' ind')}
-        {kpi(tr('timecost.current'), now, tr('timecost.steps', { v0: now.total == null ? model.label : k(now.total), v1: applied.length - 1, v2: k(now.added) }), { borderColor: 'var(--ink)', boxShadow: 'inset 0 -3px 0 #D9482B' })}
+        {kpi(tr('timecost.current'), now, tr('timecost.steps', { v0: now.total == null ? model.label : k(now.total), v1: applied.length - 1, v2: k(now.added) }), { borderColor: 'var(--ink)', boxShadow: 'inset 0 -3px 0 #C2410C' })}
         {kpi(tr('timecost.least_cost'), lc, lc ? tr('timecost.after_step', { v0: k(lc.total), step: lc.step }) : !indirectSet ? tr('timecost.needs_the_indirect_rate') : !model.endGiven ? tr('timecost.needs_the_end_milestone') : tr('timecost.not_priced', { label: model.label }), { borderColor: 'var(--line-2)', vColor: '#2F6B4F' })}
         {kpi(tr('timecost.least_duration_2'), ld, tr('timecost.steps_cap', { v0: (ld.total == null ? '' : k(ld.total) + ' · ') + (projected.length - 1), v1: mo.inputs.crashLimitPct ?? 20 }))}
         <div className="kpi" style={{ width: 186, boxSizing: 'border-box', borderStyle: 'dashed', borderColor: '#D9B868', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 2, height: 62, padding: '0 14px' }}>
@@ -130,7 +130,7 @@ export default function Crash({ ctx }) {
           {naming != null && (
             <div className="panel" role="dialog" aria-label={tr('timecost.save_as_scenario')} data-testid="tc-save-dialog" style={{ position: 'absolute', top: '100%', right: 0, zIndex: 6, width: 320, padding: 12, display: 'flex', flexDirection: 'column', gap: 8, boxShadow: '0 8px 24px rgba(0,0,0,.12)' }}>
               <label className="lbl" htmlFor="tc-save-name">{tr('timecost.scenario_name')}</label>
-              <input id="tc-save-name" className="inp" autoFocus value={naming} onChange={e => { setNaming(e.target.value); setNameErr(false); }} onKeyDown={e => { if (e.key === 'Enter') saveSc(); if (e.key === 'Escape') setNaming(null); }} data-testid="tc-save-name" style={nameErr ? { borderColor: '#D9482B' } : null} />
+              <input id="tc-save-name" className="inp" autoFocus value={naming} onChange={e => { setNaming(e.target.value); setNameErr(false); }} onKeyDown={e => { if (e.key === 'Enter') saveSc(); if (e.key === 'Escape') setNaming(null); }} data-testid="tc-save-name" style={nameErr ? { borderColor: '#C2410C' } : null} />
               {nameErr && <span className="cap" style={{ color: 'var(--bad-ink)' }} data-testid="tc-save-error">{tr('timecost.scenario_name_required')}</span>}
               <span className="cap">{tr('timecost.scenario_saves', { wd: now.wd, steps: applied.length - 1 })}</span>
               <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
@@ -259,7 +259,7 @@ function LogRow({ r, names, lc, ld, projected, sel, onPick, fin }) {
   const label = r.acts.map(id => id + ' ' + (names[id] || '')).join(' + ') + (r.lengthen.length ? tr('timecost.give_back', { v0: r.lengthen.join(', ') }) : '');
   const manual = r.type === 'manual', m1 = (v) => (v == null ? '—' : v.toFixed(1));
   return (<>
-    <div className="tr" data-testid="tc-log-row" aria-selected={!!sel} title={tr('timecost.select_step')} onClick={() => onPick && onPick(r.step)} tabIndex={0} onKeyDown={e => { if (e.key === 'Enter' && onPick) onPick(r.step); }} style={{ gridTemplateColumns: LOG, gap: 6, height: 21, cursor: 'pointer', ...(sel ? { boxShadow: 'inset 3px 0 0 #D9482B', fontWeight: 600 } : {}), ...(manual ? { background: '#FBF1DC', borderBottom: r.noTime ? 0 : undefined } : {}), ...(projected ? { color: '#5C6B60', fontStyle: 'italic' } : {}) }}>
+    <div className="tr" data-testid="tc-log-row" aria-selected={!!sel} title={tr('timecost.select_step')} onClick={() => onPick && onPick(r.step)} tabIndex={0} onKeyDown={e => { if (e.key === 'Enter' && onPick) onPick(r.step); }} style={{ gridTemplateColumns: LOG, gap: 6, height: 21, cursor: 'pointer', ...(sel ? { boxShadow: 'inset 3px 0 0 #C2410C', fontWeight: 600 } : {}), ...(manual ? { background: '#FBF1DC', borderBottom: r.noTime ? 0 : undefined } : {}), ...(projected ? { color: '#636363', fontStyle: 'italic' } : {}) }}>
       <span className="mono" style={{ color: manual ? 'var(--warn-ink)' : 'var(--muted)' }}>{r.step}</span>
       <span className="mono" style={{ fontSize: 10, color: manual ? 'var(--warn-ink)' : undefined }}>{projected ? r.kind : r.type}</span>
       <span title={label}>{label}{r.acts.length > 1 && <span className="tag warn" data-testid="tc-parallel" style={{ ...tagSm, marginLeft: 4, fontStyle: 'normal' }}>{tr('timecost.parallel_paths', { n: r.acts.length })}</span>}{lc && lc.step === r.step && <span className="tag ok" style={{ ...tagSm, marginLeft: 4, fontStyle: 'normal' }}>{tr('timecost.least_cost_2')}</span>}{ld && ld.step === r.step && <span className="tag" style={{ ...tagSm, marginLeft: 4, fontStyle: 'normal' }}>{tr('timecost.least_duration_3')}</span>}{r.deadlineMet && <span className="tag ok" data-testid="tc-log-deadline" style={{ ...tagSm, marginLeft: 4, fontStyle: 'normal' }}>{tr('timecost.deadline_met')}</span>}{r.noTime && <span className="tag warn" data-testid="tc-zero-days" style={{ ...tagSm, marginLeft: 4, fontStyle: 'normal' }}>{tr('timecost.bought_no_time')}</span>}</span>
@@ -326,13 +326,13 @@ function Curve({ applied, projected, lc, ld, now, fin, mo, main, defCal, show, d
           <text x={x(dRow.wd)} y={Math.max(26, y(val(dRow)) - 12)} fontSize="9.5" fill="#8A5E12" textAnchor="middle" fontWeight="700">{tr('timecost.deadline_met_at', { step: dRow.step, wd: dRow.wd })}</text></g>}
         {lc && <><circle cx={x(lc.wd)} cy={y(val(lc))} r="4.5" fill="var(--ok)" /><circle cx={x(lc.wd)} cy={y(val(lc))} r="9" fill="transparent" stroke="var(--ok)" strokeWidth="1.5">{tip(lc, tr('timecost.least_cost'))}</circle>
           <text x={Math.min(700, Math.max(160, x(lc.wd)))} y={H1 - 7} fontSize="10" fill="#2F6B4F" textAnchor="middle" fontWeight="700">{tr('timecost.least_cost_3', { v0: lc.step === ld.step ? tr('timecost.least_duration') : '', v1: lbl(lc) })}</text></>}
-        {ld.step !== 0 && <><circle cx={x(ld.wd)} cy={y(val(ld))} r="9" fill="transparent" stroke="#14332C" strokeWidth="1.5">{tip(ld, tr('timecost.least_duration_2'))}</circle>
-          {!(lc && lc.step === ld.step) && <text x={Math.min(560, x(ld.wd) + 14)} y={Math.max(44, y(val(ld)) - 14)} fontSize="10" fill="#14332C" fontWeight="600">{tr('timecost.least_duration_4', { v0: lbl(ld) })}</text>}</>}
+        {ld.step !== 0 && <><circle cx={x(ld.wd)} cy={y(val(ld))} r="9" fill="transparent" stroke="#171717" strokeWidth="1.5">{tip(ld, tr('timecost.least_duration_2'))}</circle>
+          {!(lc && lc.step === ld.step) && <text x={Math.min(560, x(ld.wd) + 14)} y={Math.max(44, y(val(ld)) - 14)} fontSize="10" fill="#171717" fontWeight="600">{tr('timecost.least_duration_4', { v0: lbl(ld) })}</text>}</>}
         <text x={820} y={32} fontSize="10" fill="var(--ink)" textAnchor="end" fontWeight="600">{tr('timecost.normal_2', { v0: lbl(projected[0]) })}</text>
         <circle cx={x(now.wd)} cy={y(val(now))} r="5" fill="var(--bad)">{tip(now, tr('timecost.current'))}</circle>
         {now.step > 0 && <text x={Math.max(250, x(now.wd) - 11)} y={y(val(now)) - 6} fontSize="10" fill="var(--bad)" fontWeight="700" textAnchor="end">{tr('timecost.current_wd', { wd: now.wd, v1: priced ? k(val(now)) : '+' + k(val(now)) })}</text>}
         {now.noTime && <text x={Math.max(250, x(now.wd) - 11)} y={y(val(now)) + 7} fontSize="9" fill="var(--bad)" textAnchor="end">{tr('timecost.step_cut_bought_no_time', { step: now.step, v1: now.acts[0] })}</text>}
-        {xs.map((w, i) => (i % everyX === 0 ? <text key={w} x={x(w)} y={222} fontSize="9" fill="#8A8264" textAnchor="middle">{w}</text> : null))}
+        {xs.map((w, i) => (i % everyX === 0 ? <text key={w} x={x(w)} y={222} fontSize="9" fill="#6B6B6B" textAnchor="middle">{w}</text> : null))}
         <text x={830} y={234} fontSize="9" fill="var(--dim)" textAnchor="end">{tr('timecost.remaining_duration_from_wd', { v0: idxDate(mo.day0, DD, { short: true }), v1: priced ? '' : tr('timecost.y_added_direct_cost_not_priced') })}</text>
       </svg>
     </div>);
@@ -367,7 +367,7 @@ function DelayCurve({ mo, main, defCal, projected }) {
         <g fill="var(--ok)">{paid.map(r => <circle key={r.step} cx={x(r.late)} cy={y(r.added)} r="3"><title>{tr('timecost.dc_tip', { step: r.step, late: r.late, ld: r.ld == null ? '—' : k(r.ld), added: k(r.added) })}</title></circle>)}</g>
         <text x={X0 + 6} y={30} fontSize="10" fill="var(--bad)" fontWeight="600">{tr('timecost.dc_ld')}</text>
         <text x={X0 + 6} y={43} fontSize="10" fill="var(--ok)" fontWeight="600">{tr('timecost.dc_crash')}</text>
-        {grid.map((l, i) => (i % every === 0 ? <text key={l} x={x(l)} y={222} fontSize="9" fill="#8A8264" textAnchor="middle">{l}</text> : null))}
+        {grid.map((l, i) => (i % every === 0 ? <text key={l} x={x(l)} y={222} fontSize="9" fill="#6B6B6B" textAnchor="middle">{l}</text> : null))}
         <text x={830} y={234} fontSize="9" fill="var(--dim)" textAnchor="end">{tr('timecost.dc_x')}</text>
       </svg>
     </div>);

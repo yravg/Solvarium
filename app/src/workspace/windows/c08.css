@@ -4,22 +4,22 @@
 .c4 .c4-tbl tr.c8-sel td { background: #FBEDE6; }
 .c4 .c4-tbl tr.c8-click { cursor: pointer; }
 .c4 .c4-tbl tr.c8-click:hover td { background: var(--card); }
-.c4 .c4-tbl tr.c8-off td { color: var(--muted, #8A8264); }
+.c4 .c4-tbl tr.c8-off td { color: var(--muted, #6B6B6B); }
 .c4 .c4-tbl tr.c8-off td.c8-lbl { text-decoration: line-through; }
 .c4 .c4-tbl td.c8-edit { background: var(--card); padding: 0; }
 .c4 .c4-tbl td.c8-edit input { width: 100%; border: none; background: transparent; padding: 4px 6px; font: inherit; text-align: right; font-family: var(--font-mono, monospace); }
-.c4 .c4-tbl td.c8-edit input:focus { outline: 2px solid var(--accent, #D9482B); outline-offset: -2px; background: #fff; }
+.c4 .c4-tbl td.c8-edit input:focus { outline: 2px solid var(--accent, #C2410C); outline-offset: -2px; background: #fff; }
 .c4 .c4-tbl td.c8-flag { color: var(--warn-ink); background: var(--panel); }
 .c4 .c8-banner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border: 1px solid var(--warn-line); background: var(--panel); border-radius: 8px; font-size: 12px; }
 .c4 .c8-banner.bad { border-color: var(--bad-line); background: var(--bad-soft); }
-.c4 .c8-banner.good { border-color: #B9D2C2; background: #F1F7F2; }
+.c4 .c8-banner.good { border-color: #B9D2C2; background: #F5F5F5; }
 .c4 .c4-tbl td.c4-mono, .c4 .c4-tbl td.c8-nw { white-space: nowrap; }
 .c4 { position: relative; }
 .c4 .c8-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.c4 .c8-bar input[type="search"], .c4 .c8-bar input[type="text"], .c4 .c8-bar input[type="date"], .c4 .c8-bar input[type="number"], .c4 .c8-bar select { font-size: 12px; padding: 4px 7px; border: 1px solid var(--line-2, #D8CDB8); border-radius: 5px; background: #fff; color: inherit; }
+.c4 .c8-bar input[type="search"], .c4 .c8-bar input[type="text"], .c4 .c8-bar input[type="date"], .c4 .c8-bar input[type="number"], .c4 .c8-bar select { font-size: 12px; padding: 4px 7px; border: 1px solid var(--line-2, #D4D4D4); border-radius: 5px; background: #fff; color: inherit; }
 .c4 .c8-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; align-items: start; }
 .c4 .c8-svg text { font-family: var(--font-mono, monospace); font-size: 10px; fill: var(--dim); }
-.c4 .c8-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--muted, #8A8264); }
+.c4 .c8-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--muted, #6B6B6B); }
 .c4 .c8-legend i { display: inline-block; width: 18px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
 .c4 .c8-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
 .c4 .c8-mono { font-family: var(--font-mono, monospace); }
@@ -31,11 +31,11 @@
 .c4 .c8-over { position: absolute; inset: 0; z-index: 5; background: var(--c4-soft); display: flex; flex-direction: column; min-height: 0; }
 /* I-05 Targets tab of the F67 window */
 .c4 .tg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 12px; margin-bottom: 8px; }
-.c4 .tg-f { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--muted, #8A8264); }
-.c4 .tg-f input, .c4 .tg-f select { font-size: 12px; padding: 4px 7px; border: 1px solid var(--line-2, #D8CDB8); border-radius: 5px; background: #fff; color: #1d2b27; width: 100%; box-sizing: border-box; }
-.c4 .tg-clear, .c4 .tg-link { align-self: flex-start; background: none; border: none; padding: 0; font: inherit; color: var(--accent, #D9482B); text-decoration: underline; cursor: pointer; }
+.c4 .tg-f { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--muted, #6B6B6B); }
+.c4 .tg-f input, .c4 .tg-f select { font-size: 12px; padding: 4px 7px; border: 1px solid var(--line-2, #D4D4D4); border-radius: 5px; background: #fff; color: #1d2b27; width: 100%; box-sizing: border-box; }
+.c4 .tg-clear, .c4 .tg-link { align-self: flex-start; background: none; border: none; padding: 0; font: inherit; color: var(--accent, #C2410C); text-decoration: underline; cursor: pointer; }
 .c4 .tg-link { font-size: 12px; font-weight: 600; }
-.c4 .tg-clear:focus-visible, .c4 .tg-link:focus-visible { outline: 2px solid var(--accent, #D9482B); outline-offset: 2px; }
+.c4 .tg-clear:focus-visible, .c4 .tg-link:focus-visible { outline: 2px solid var(--accent, #C2410C); outline-offset: 2px; }
 .c4 .c4-tbl tr.on td { background: rgba(0, 0, 0, .04); }
 .c4 .tg-good { color: #2F6B3F; } .c4 .tg-bad { color: #A63A22; }
 
@@ -44,13 +44,13 @@
 .c4 .tg-w-s { flex: 0 0 80px; } .c4 .tg-w-m { flex: 1 1 150px; max-width: 220px; } .c4 .tg-w-l { flex: 2 1 240px; max-width: 360px; }
 .c4 .c8-banner.info { border-color: #9DB8D6; background: #E8F0F8; }
 .c4 .tg-skel { display: flex; flex-direction: column; gap: 6px; width: 100%; margin: 4px 0; }
-.c4 .tg-skel i { display: block; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #EFE6D4 25%, #E2D6BB 50%, #EFE6D4 75%); background-size: 200% 100%; animation: tg-skel 1.2s linear infinite; }
+.c4 .tg-skel i { display: block; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #F0F0F0 25%, #E2D6BB 50%, #F0F0F0 75%); background-size: 200% 100%; animation: tg-skel 1.2s linear infinite; }
 .c4 .tg-skel i:nth-child(2) { width: 80%; } .c4 .tg-skel i:nth-child(3) { width: 60%; }
 @keyframes tg-skel { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .c4 .tg-skel i { animation: none; } }
 .c4 .tg-res { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
 .c4 .tg-link { color: inherit; text-decoration: none; } .c4 .tg-link:hover { text-decoration: underline; }
 .c4 .imx-seg button { border: 0; background: none; font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 6px; cursor: pointer; color: inherit; }
-.c4 .imx-seg button.on, .c4 .imx-seg button.on:disabled { background: var(--ink, #14332C); color: var(--on-ink); font-weight: 700; opacity: 1; }
+.c4 .imx-seg button.on, .c4 .imx-seg button.on:disabled { background: var(--ink, #171717); color: var(--on-ink); font-weight: 700; opacity: 1; }
 .c4 .imx-seg button:disabled { opacity: .55; cursor: default; }
-.c4 .imx-seg button:focus-visible { outline: 2px solid var(--accent, #D9482B); outline-offset: 1px; }
+.c4 .imx-seg button:focus-visible { outline: 2px solid var(--accent, #C2410C); outline-offset: 1px; }

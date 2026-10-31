@@ -621,7 +621,7 @@ export const agentChatActions = {
           agStatus: !on ? 'RULES · TRAIN ' + LIVE_TRAIN_VERSION + (ag.liveTrainOn !== false ? ' · AUTO' : ' · MANUAL')
             : ready ? prov.name.toUpperCase().replace(/ \(.*\)/, '') + ' · ' + (prov.model || '?')
             : prov.name.toUpperCase().replace(/ \(.*\)/, '') + ' NOT CONNECTED → RULES',
-          agStatusColor: ready ? '#2F6B4F' : on ? '#C88A2D' : '#5C6B60',
+          agStatusColor: ready ? '#2F6B4F' : on ? '#C88A2D' : '#636363',
         };
       })(),
       onAgLiveTrainToggle: () => {
@@ -713,10 +713,10 @@ export const agentChatActions = {
       } : null,
     }));
     const KIND_LBL = { accepted: 'ACCEPT', rejected: 'REJECT', level: 'LEVEL', optimize: 'OPTIMIZE', dcma: 'DCMA', data: 'DATA', loaded: 'LOAD', reset: 'RESET' };
-    const KIND_CLR = { accepted: '#2F6B4F', rejected: '#8A8264', level: '#3E7CB1', optimize: '#D9482B', dcma: '#7D5BA6', data: '#C88A2D', loaded: '#5C6B60', reset: '#5C6B60' };
+    const KIND_CLR = { accepted: '#2F6B4F', rejected: '#6B6B6B', level: '#3E7CB1', optimize: '#C2410C', dcma: '#7D5BA6', data: '#C88A2D', loaded: '#636363', reset: '#636363' };
     out.agUpdates = st.updates.slice(0, 30).map(u => ({
       key: u.t, title: u.title, detail: u.detail,
-      kind: u.tag === 'auto' ? 'AUTO' : KIND_LBL[u.kind] || u.kind.toUpperCase(), color: KIND_CLR[u.kind] || '#5C6B60', tag: u.tag || null,
+      kind: u.tag === 'auto' ? 'AUTO' : KIND_LBL[u.kind] || u.kind.toUpperCase(), color: KIND_CLR[u.kind] || '#636363', tag: u.tag || null,
       time: String(u.when.getHours()).padStart(2, '0') + ':' + String(u.when.getMinutes()).padStart(2, '0'),
     }));
     const scenarios = this.scenarios || [];

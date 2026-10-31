@@ -29,19 +29,19 @@ export const dragLabActions = {
       if (placedS === undefined) continue;
       const y = yOf[a.id], h = Math.max(4, rowH - (big ? 1.5 : 5));
       const isCrit = crit.has(a.id);
-      const fill = isCrit ? '#D9482B' : '#2F5347';
+      const fill = isCrit ? '#C2410C' : '#3F76A6';
       const sel = this.state.selection === a.id;
       if (a.dur <= 0) {
         const cx = placedS * dayW, cy = y + h / 2, r2 = big ? 3 : 5;
-        milestones.push({ key: a.id, d: `M${cx},${cy - r2} L${cx + r2},${cy} L${cx},${cy + r2} L${cx - r2},${cy} Z`, fill: isCrit ? '#D9482B' : '#16261F', onClick: () => this.setState({ selection: sel ? null : a.id }) });
-        if (!big) labels.push({ key: 'L' + a.id, x: cx + 8, y: cy + 3.5, fs: 10, fill: '#8A8264', anchor: 'start', text: a.name });
+        milestones.push({ key: a.id, d: `M${cx},${cy - r2} L${cx + r2},${cy} L${cx},${cy + r2} L${cx - r2},${cy} Z`, fill: isCrit ? '#C2410C' : '#171717', onClick: () => this.setState({ selection: sel ? null : a.id }) });
+        if (!big) labels.push({ key: 'L' + a.id, x: cx + 8, y: cy + 3.5, fs: 10, fill: '#6B6B6B', anchor: 'start', text: a.name });
         continue;
       }
       const x = placedS * dayW, w = Math.max(2, (placedF - placedS) * dayW);
       bars.push({ key: a.id, x, y, w, h, fill, op: sel ? 1 : (dd.partial && dd.current && dd.current.id === a.id ? 1 : 0.92), onClick: () => this.setState({ selection: sel ? null : a.id }) });
       if (!big) {
         const inBar = w > a.name.length * 5.6 + 10;
-        labels.push({ key: 'L' + a.id, x: inBar ? x + 5 : x + w + 5, y: y + h / 2 + 3.5, fs: 10, fill: inBar ? '#F2EBDD' : '#6B6248', anchor: 'start', text: a.name });
+        labels.push({ key: 'L' + a.id, x: inBar ? x + 5 : x + w + 5, y: y + h / 2 + 3.5, fs: 10, fill: inBar ? '#F2F2F2' : '#6B6248', anchor: 'start', text: a.name });
       }
     }
     if (dd.current && dd.current.delayed > 0) {
@@ -90,7 +90,7 @@ export const dragLabActions = {
         const v = u[t]; if (!v) continue;
         const base = Math.min(v, r.cap), over = v - base;
         rects.push({ key: 'u' + t, x: t * geom.dayW, y: H - base * scale, w: Math.max(0.8, geom.dayW - 0.35), h: base * scale, fill: r.color });
-        if (over > 0) rects.push({ key: 'o' + t, x: t * geom.dayW, y: H - v * scale, w: Math.max(0.8, geom.dayW - 0.35), h: over * scale, fill: '#D9482B' });
+        if (over > 0) rects.push({ key: 'o' + t, x: t * geom.dayW, y: H - v * scale, w: Math.max(0.8, geom.dayW - 0.35), h: over * scale, fill: '#C2410C' });
       }
       out.push({ key: r.id, name: r.name, color: r.color, capLabel: String(r.cap), peakLabel: String(peak), rects, capY: H - r.cap * scale });
     }
@@ -128,9 +128,9 @@ export const dragLabActions = {
       const crit = base.critical.has(a.id);
       const w = Math.max(isZ ? 4 : 6, (f - s) * dayW);
       bars.push({
-        key: a.id, x: s * dayW, y, w, fill: isZ ? '#B3A88C' : (crit ? '#D9482B' : '#2F5347'), op: 0.95,
+        key: a.id, x: s * dayW, y, w, fill: isZ ? '#A3A3A3' : (crit ? '#C2410C' : '#3F76A6'), op: 0.95,
         label: a.name + (isZ ? ' = 0' : ' (' + a.dur + 'd)'),
-        tx: s * dayW + w + 7, ty: y + 13, tfill: '#3E4B41', anchor: 'start',
+        tx: s * dayW + w + 7, ty: y + 13, tfill: '#404040', anchor: 'start',
       });
       if (st.zeroed && !isZ && (base.S[a.id] !== s || base.F[a.id] !== f)) {
         ghosts.push({ x: base.S[a.id] * dayW, y, w: Math.max(6, (base.F[a.id] - base.S[a.id]) * dayW) });
@@ -150,8 +150,8 @@ export const dragLabActions = {
     const strip = [], bands = [];
     const isCalSample = st.sample === 'calendar';
     for (let t = 0; t < win; t++) {
-      if (isCalSample) strip.push({ x: t * dayW + dayW / 2, lx: t * dayW, label: E.dayLabel(cal, t).slice(0, 2), fill: cal.isWork[t] ? '#9A9078' : '#C9A48E', weekend: !cal.isWork[t] });
-      else if (t % (win > 25 ? 5 : 1) === 0) strip.push({ x: t * dayW + (win > 25 ? 0 : dayW / 2), lx: t * dayW, label: String(t), fill: '#9A9078' });
+      if (isCalSample) strip.push({ x: t * dayW + dayW / 2, lx: t * dayW, label: E.dayLabel(cal, t).slice(0, 2), fill: cal.isWork[t] ? '#8F8F8F' : '#C9A48E', weekend: !cal.isWork[t] });
+      else if (t % (win > 25 ? 5 : 1) === 0) strip.push({ x: t * dayW + (win > 25 ? 0 : dayW / 2), lx: t * dayW, label: String(t), fill: '#8F8F8F' });
     }
     if (isCalSample) { let s = -1; for (let t = 0; t < win; t++) { const wkd = !cal.isWork[t]; if (wkd && s < 0) s = t; if ((!wkd || t === win - 1) && s >= 0) { bands.push({ x: s * dayW, w: ((wkd ? t + 1 : t) - s) * dayW }); s = -1; } } }
     return { W, H: topPad + acts.length * rowH + 6, Hb: acts.length * rowH + 6, bars, ghosts, links, strip, bands, base, shown, dayW };

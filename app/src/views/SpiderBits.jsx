@@ -127,7 +127,7 @@ export function SpiderParityCard({ p: all }) {
   if (!all) return null;
   const mode = pick && all.modes[pick] ? pick : all.mode;
   const p = all.modes[mode];
-  const tone = p.state === 'passed' ? '#2F6B4F' : p.state === 'failed' ? '#D9482B' : '#C88A2D';
+  const tone = p.state === 'passed' ? '#2F6B4F' : p.state === 'failed' ? '#C2410C' : '#C88A2D';
   return (
     <div style={card} data-testid="spider-parity-card">
       <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid var(--line)', flexWrap: 'wrap' }}>
@@ -135,7 +135,7 @@ export function SpiderParityCard({ p: all }) {
         <span style={{ fontSize: 11, color: 'var(--muted)' }}>{tr('spider.parity_sub', { tol: p.tolH })}</span>
         {all.modes.rsc ? (
           <div className="seg" data-testid="spider-parity-modes" style={{ background: 'var(--card-2)' }}>
-            {['cpm', 'rsc'].map(k => <button key={k} type="button" className={'pill' + (mode === k ? ' on' : '')} data-testid={'spider-parity-mode-' + k} onClick={() => setPick(k)} style={mode === k ? undefined : { color: '#5C6B60' }}>{tr('spider.parity_mode_' + k)}</button>)}
+            {['cpm', 'rsc'].map(k => <button key={k} type="button" className={'pill' + (mode === k ? ' on' : '')} data-testid={'spider-parity-mode-' + k} onClick={() => setPick(k)} style={mode === k ? undefined : { color: '#636363' }}>{tr('spider.parity_mode_' + k)}</button>)}
           </div>
         ) : null}
         <div style={{ flex: 1 }} />
@@ -143,7 +143,7 @@ export function SpiderParityCard({ p: all }) {
         <span data-testid="spider-parity-state" data-state={p.state} style={{ fontFamily: mono, fontSize: 10.5, fontWeight: 700, padding: '2px 9px', borderRadius: 10, background: p.state === 'passed' ? '#DCE8DD' : p.state === 'failed' ? '#F7E3DC' : '#F8F0DC', color: tone }}>{tr('spider.parity_state_' + p.state)}</span>
       </div>
       {p.optionsLabel ? <div data-testid="spider-parity-options" style={{ padding: '6px 14px 0', fontFamily: mono, fontSize: 10.5, color: 'var(--muted)' }}>{p.optionsLabel}</div> : null}
-      {p.state === 'nothing' ? <div style={{ padding: '10px 14px', fontSize: 11.5, color: '#8A8264' }} data-testid="spider-parity-nothing">{tr('spider.parity_nothing')}</div> : (
+      {p.state === 'nothing' ? <div style={{ padding: '10px 14px', fontSize: 11.5, color: '#6B6B6B' }} data-testid="spider-parity-nothing">{tr('spider.parity_nothing')}</div> : (
         <div style={{ padding: '8px 14px 10px' }}>
           {p.edits ? <div data-testid="spider-parity-edited" style={{ fontSize: 11, color: '#8A6A3A', background: 'var(--card)', border: '1px solid var(--warn-line)', borderRadius: 5, padding: '5px 9px', marginBottom: 8 }}>{tr('spider.parity_edited', { n: p.edits })}</div> : null}
           {p.staleExport ? <div data-testid="spider-parity-stale-export" style={{ fontSize: 11, color: '#8A6A3A', background: 'var(--card)', border: '1px solid var(--warn-line)', borderRadius: 5, padding: '5px 9px', marginBottom: 8 }}>{tr('spider.parity_stale_export', p.staleExport)}</div> : null}
@@ -157,7 +157,7 @@ export function SpiderParityCard({ p: all }) {
             {p.fields.map(f => (
               <div key={f.key} data-testid={'spider-parity-f-' + f.key} style={{ border: '1px solid var(--line)', borderRadius: 6, padding: '7px 9px', background: 'var(--surface)' }}>
                 <div style={{ fontFamily: mono, fontSize: 8.5, letterSpacing: '.1em', color: 'var(--muted)' }}>{f.label}</div>
-                <div style={{ fontFamily: mono, fontSize: 15, fontWeight: 700, color: f.ok === f.n ? '#2F6B4F' : '#D9482B', marginTop: 2 }}>{f.ok}/{f.n}</div>
+                <div style={{ fontFamily: mono, fontSize: 15, fontWeight: 700, color: f.ok === f.n ? '#2F6B4F' : '#C2410C', marginTop: 2 }}>{f.ok}/{f.n}</div>
               </div>
             ))}
             {p.hasDrag === false || p.dragPending ? (
@@ -183,8 +183,8 @@ export function SpiderParityCard({ p: all }) {
               <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: mono, fontSize: 10 }}>
                 <tbody>{p.misses.flatMap(r => r.misses.map((m, i) => (
                   <tr key={r.key + m.f + i} style={{ borderTop: '1px dotted var(--line)' }}>
-                    <td style={{ padding: '2px 4px', color: '#3E4B41', whiteSpace: 'nowrap' }}>{i === 0 ? r.code : ''}</td>
-                    <td style={{ padding: '2px 4px', color: '#5C6B60', maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={r.name}>{i === 0 ? r.name : ''}</td>
+                    <td style={{ padding: '2px 4px', color: '#404040', whiteSpace: 'nowrap' }}>{i === 0 ? r.code : ''}</td>
+                    <td style={{ padding: '2px 4px', color: '#636363', maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={r.name}>{i === 0 ? r.name : ''}</td>
                     <td style={{ padding: '2px 4px', color: 'var(--bad-ink)', fontWeight: 700 }}>{tr('spider.pf_' + m.f)}</td>
                     <td style={{ padding: '2px 4px', color: 'var(--muted)' }}>{m.live}</td><td style={{ padding: '2px 4px', color: 'var(--muted)' }}>{m.exp}</td><td style={{ padding: '2px 4px', textAlign: 'right', color: 'var(--bad-ink)' }}>{m.d}</td>
                   </tr>)))}</tbody>

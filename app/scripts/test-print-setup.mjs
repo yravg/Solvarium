@@ -92,13 +92,13 @@ console.log('logo corner and pages, legend, note, diagrams');
   eq(PS.normalizeSetup({ more: { logoCorner: 'zz', logoPages: 'q', legendPages: 'x', diagrams: { pages: 'q' } } }).more, undefined, 'unknown choices fall back to the defaults, nothing stored');
   eq(PS.normalizeSetup({ more: { note: 'x'.repeat(500) } }).more.note.length, 200, 'note is cut at 200');
   eq(PS.normalizeSetup({ more: { legendMode: 'manual', legendItems: [{ text: 'Resources', color: '#ff8800' }, { text: 'bad', color: 'red' }, { text: '' }] } }).more.legendItems, [{ text: 'Resources', color: '#ff8800' }], 'manual legend: valid #rrggbb colours and a text only');
-  eq(PS.legendFor(PS.normalizeSetup({}), [{ label: 'Critical', color: '#D9482B' }]), [{ label: 'Critical', color: '#D9482B' }], 'default legend is the standard one');
-  eq(PS.legendFor(PS.normalizeSetup({ more: { legendMode: 'manual', legendItems: [{ text: 'Resources', color: '#ff8800' }] } }), [{ label: 'Critical', color: '#D9482B' }]), [{ label: 'Resources', color: '#ff8800' }], 'manual legend replaces it');
+  eq(PS.legendFor(PS.normalizeSetup({}), [{ label: 'Critical', color: '#C2410C' }]), [{ label: 'Critical', color: '#C2410C' }], 'default legend is the standard one');
+  eq(PS.legendFor(PS.normalizeSetup({ more: { legendMode: 'manual', legendItems: [{ text: 'Resources', color: '#ff8800' }] } }), [{ label: 'Critical', color: '#C2410C' }]), [{ label: 'Resources', color: '#ff8800' }], 'manual legend replaces it');
 }
 
 console.log('pages on the sheet (HTML)');
 {
-  const model = { title: 'M', cols: [{ label: 'ID', w: 60 }, { label: 'Activity', w: 220 }], rows: [{ kind: 'act', h: 20, cells: ['A', 'a'], bar: { x: 0, w: 10, color: '#000' } }], top: [], bottom: [], chartW: 100, headH: 46, legend: [{ label: 'Critical', color: '#D9482B' }] };
+  const model = { title: 'M', cols: [{ label: 'ID', w: 60 }, { label: 'Activity', w: 220 }], rows: [{ kind: 'act', h: 20, cells: ['A', 'a'], bar: { x: 0, w: 10, color: '#000' } }], top: [], bottom: [], chartW: 100, headH: 46, legend: [{ label: 'Critical', color: '#C2410C' }] };
   const plain = PS.normalizeSetup(PS.DEFAULT_SETUP), pl = PM.plan(model, plain);
   const html = PM.printHtml(model, pl, plain, { project: 'T', date: 'd', datadate: 'dd' });
   ok(!/class="ti"|class="nt"|class="pn"/.test(html), 'default page has no title, note or page number element');

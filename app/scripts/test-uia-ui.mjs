@@ -41,7 +41,7 @@ if (run('A01')) {
   await open(pg, 'F56');
   ok(await has(pg, 'f56-cd') && await has(pg, 'f56-ide'), 'the contrast default and the colour themes sections are on the F56 window');
   ok(await has(pg, 'f56-cd-notice'), 'first run: the one-time notice says text colours were darkened');
-  eq(await token(pg, '--muted'), '#6A634B', 'the page ships the AA muted token');
+  eq(await token(pg, '--muted'), '#636363', 'the page ships the AA muted token');
   ok(/5\.28/.test(await text(pg, 'f56-cd-after')) && /3\.39/.test(await text(pg, 'f56-cd-before')), 'before / after boxes show the numbers of the mock (3.39 fails, 5.28 passes)');
   // the audit table: old switch column, result pills, now / proposed counts, the footnote
   ok(/light 3 of 8, dark 7 of 8/.test(await text(pg, 'f56-con-now')) && /8 of 8/.test(await text(pg, 'f56-con-prop')), 'audit chips: original light 3 of 8, dark 7 of 8; AA 8 of 8');
@@ -52,8 +52,8 @@ if (run('A01')) {
   await click(pg, 'f56-cd-notice-ok');
   ok(!(await has(pg, 'f56-cd-notice')) && await pref(pg, 'F56', 'aaNotice') === true, 'OK dismisses the notice and remembers it');
   await click(pg, 'f56-cdm-original');
-  ok(await pref(pg, 'F56', 'contrast') === 'original' && /--muted: #8A8264 !important/i.test(await css(pg)), 'Original palette: stored, the muted token is overridden');
-  eq((await token(pg, '--muted')).toUpperCase(), '#8A8264', 'the page token really changed');
+  ok(await pref(pg, 'F56', 'contrast') === 'original' && /--muted: #6B6B6B !important/i.test(await css(pg)), 'Original palette: stored, the muted token is overridden');
+  eq((await token(pg, '--muted')).toUpperCase(), '#6B6B6B', 'the page token really changed');
   await click(pg, 'f56-cdm-system');
   ok(await pref(pg, 'F56', 'contrast') === 'system' && /prefers-contrast: more/.test(await css(pg)), 'System: the original palette only while the OS does not ask for more contrast');
   await click(pg, 'f56-cdm-aa');

@@ -102,7 +102,7 @@ function CostResults({ ctx, st, res, S }) {
       {!d ? <div className="cap" style={{ padding: 14 }}>{res ? tr('risk.this_run_sampled_no_cost_add_a_cost') : tr('risk.run_the_simulation_to_sample_cost_with')}</div> : <>
         <div style={{ padding: '8px 12px 6px 12px', display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8 }}>
           <div className="kpi" style={{ minWidth: 0, height: 56, padding: '0 10px' }}><span className="lbl">{tr('risk.budget')}</span><span className="v" style={{ fontSize: 20 }}>{r(d.budget)}</span><span className="d">{tr('risk.deterministic_cost')}</span></div>
-          {[['P50', d.p50], ['P80', d.p80], ['P90', d.p90]].map(([l, v]) => <div key={l} className="kpi" style={{ minWidth: 0, height: 56, padding: '0 10px', ...(l === 'P80' ? { borderColor: '#14332C', boxShadow: 'inset 0 -3px 0 #D9482B' } : {}) }} data-testid={'cost-' + l}><span className="lbl" style={l === 'P80' ? { color: '#14332C' } : {}}>{l}</span><span className="v" style={{ fontSize: 20 }}>{r(v)}</span><span className="d">{over(v)}</span></div>)}
+          {[['P50', d.p50], ['P80', d.p80], ['P90', d.p90]].map(([l, v]) => <div key={l} className="kpi" style={{ minWidth: 0, height: 56, padding: '0 10px', ...(l === 'P80' ? { borderColor: '#171717', boxShadow: 'inset 0 -3px 0 #C2410C' } : {}) }} data-testid={'cost-' + l}><span className="lbl" style={l === 'P80' ? { color: '#171717' } : {}}>{l}</span><span className="v" style={{ fontSize: 20 }}>{r(v)}</span><span className="d">{over(v)}</span></div>)}
         </div>
         <div style={{ padding: '2px 12px 10px 12px', display: 'flex', alignItems: 'center', gap: 10 }} data-testid="risk-contingency">
           <span className="lbl">{tr('risk.contingency_at_p80')}</span><b style={{ fontSize: 15 }}>{d.p80 - d.budget >= 0 ? '+' : '−'}{Math.abs(Math.round(d.p80 - d.budget))}</b><span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>{tr('risk.index_points_cost_risk_only')}</span>
@@ -123,9 +123,9 @@ function CostHist({ res, S }) {
     <div style={{ padding: '0 12px 10px 12px' }} data-testid="risk-cost-hist">
       <div className="lbl" style={{ marginBottom: 3 }}>{tr('risk.distribution', { v0: tr('risk.cost') })}</div>
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} role="img" aria-label={tr('risk.distribution', { v0: tr('risk.cost') })}>
-        {h.counts.map((n, i) => <rect key={i} x={8 + i * bw + 0.5} y={H - 12 - (H - 18) * n / max} width={Math.max(1, bw - 1)} height={(H - 18) * n / max} fill={h.lo + (i + 0.5) * h.w <= S.p80 ? '#2F6B4F' : '#D9482B'} fillOpacity=".55" />)}
+        {h.counts.map((n, i) => <rect key={i} x={8 + i * bw + 0.5} y={H - 12 - (H - 18) * n / max} width={Math.max(1, bw - 1)} height={(H - 18) * n / max} fill={h.lo + (i + 0.5) * h.w <= S.p80 ? '#2F6B4F' : '#C2410C'} fillOpacity=".55" />)}
         <line x1="8" y1={H - 12} x2={W - 8} y2={H - 12} stroke="var(--dim)" strokeWidth=".6" />
-        {mark(S.budget, '#14332C', String(Math.round(S.budget)))}{mark(S.p80, '#B23A20', 'P80 ' + Math.round(S.p80))}
+        {mark(S.budget, '#171717', String(Math.round(S.budget)))}{mark(S.p80, '#B23A20', 'P80 ' + Math.round(S.p80))}
         <text x="8" y={H - 2} fontSize="8" fill="var(--dim)">{Math.round(h.lo)}</text><text x={W - 8} y={H - 2} fontSize="8" fill="var(--dim)" textAnchor="end">{Math.round(h.hi)}</text>
       </svg>
     </div>
@@ -181,7 +181,7 @@ function Joint({ ctx, st, res, S }) {
       <g fontSize="8.5" fill="var(--dim)" textAnchor="end">{yt.map(v => <text key={v} x="36" y={Y(v) + 3}>{Math.round(v)}</text>)}</g>
       <g fontSize="8.5" fill="var(--dim)" textAnchor="middle">{xt.map(t => <text key={t} x={X(t)} y="222">{dl(t)}</text>)}</g>
       {ld != null ? <><line x1={X(ld + 1)} y1="12" x2={X(ld + 1)} y2="210" stroke="var(--bad)" strokeDasharray="2 3" strokeOpacity=".6" /><text x={X(ld + 1) - 3} y="20" fontSize="8" fill="var(--bad)" textAnchor="end">{tr('risk.ld_shown_apart', { v0: dl(ld + 1) })}</text></> : null}
-      {pts.map(([f, c], i) => <circle key={i} cx={X(f).toFixed(1)} cy={Y(c).toFixed(1)} r="2.3" fill={f <= day + 1 && c <= budget ? 'var(--ok)' : '#D9482B'} fillOpacity=".55" />)}
+      {pts.map(([f, c], i) => <circle key={i} cx={X(f).toFixed(1)} cy={Y(c).toFixed(1)} r="2.3" fill={f <= day + 1 && c <= budget ? 'var(--ok)' : '#C2410C'} fillOpacity=".55" />)}
       <line x1={X(day + 1)} y1="12" x2={X(day + 1)} y2="210" stroke="var(--ink)" strokeWidth="1.4" /><line x1="40" y1={Y(budget)} x2="520" y2={Y(budget)} stroke="var(--ink)" strokeWidth="1.4" />
       <text x={X(day + 1) + 3} y="206" fontSize="8.5" fill="var(--ink)" fontWeight="700">{fmtFinish(ctx.startDate, day + 1)}</text><text x="516" y={Y(budget) - 4} fontSize="8.5" fill="var(--ink)" fontWeight="700" textAnchor="end">{tr('risk.budget_2', { budget })}</text>
       <text x="48" y={Math.min(200, Y(budget) + 10)} fontSize="9" fill="var(--ok)" fontWeight="700">{tr('risk.on_time_and_within_budget', { v0: pctS(value) })}</text>
@@ -251,12 +251,12 @@ function LdApart({ ctx, st, res, S }) {
         <div style={{ margin: '2px 14px 8px 14px', border: '1px solid var(--line)', borderRadius: 8, background: 'var(--card)', padding: '6px 10px', display: 'flex', alignItems: 'center', gap: 10 }}>
           <span className="lbl">{tr('risk.p_meet_ld_date')}</span><div className="trk" style={{ flexGrow: 1 }}><i style={{ width: pMeet * 100 + '%', background: 'var(--bad)' }} /></div><b className="mono" style={{ fontSize: 12, color: 'var(--bad-ink)' }}>{pctS(pMeet)}</b></div>
         <div className="th" style={LG}><span className="lbl">{tr('risk.point')}</span><span className="lbl">{tr('risk.finish')}</span><span className="lbl">{tr('risk.late')}</span><span className="lbl">{tr('risk.exposure')}</span></div>
-        {rows.map(([p, f, n]) => <div key={p} className="tr mono" style={{ ...LG, height: 20, ...(p === 'P80' ? { fontWeight: 700, background: '#F3EAD8', boxShadow: 'inset 3px 0 0 #D9482B' } : {}) }}><span style={p === 'Determ.' ? { color: '#8A8264' } : {}}>{p}</span><span>{f}</span><span>{n} wd</span><span>{!n ? 'none' : m.ldRate != null ? `${n} × ${num(m.ldRate)} = ${num(ldExposure(m, n))}` : <>{n} × <Rate ctx={ctx} v={null} field="ldRate" label={tr('risk.ld_rate')} /></>}</span></div>)}
+        {rows.map(([p, f, n]) => <div key={p} className="tr mono" style={{ ...LG, height: 20, ...(p === 'P80' ? { fontWeight: 700, background: '#F3EAD8', boxShadow: 'inset 3px 0 0 #C2410C' } : {}) }}><span style={p === 'Determ.' ? { color: '#6B6B6B' } : {}}>{p}</span><span>{f}</span><span>{n} wd</span><span>{!n ? 'none' : m.ldRate != null ? `${n} × ${num(m.ldRate)} = ${num(ldExposure(m, n))}` : <>{n} × <Rate ctx={ctx} v={null} field="ldRate" label={tr('risk.ld_rate')} /></>}</span></div>)}
         <div style={{ padding: '6px 14px 0px 14px', display: 'flex', alignItems: 'center', gap: 6 }}><span className="lbl">{tr('risk.cap')}</span><Rate ctx={ctx} v={m.ldCap} field="ldCap" label={tr('risk.ld_cap')} />{m.ldCap == null ? <span className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{tr('risk.whole_works_ld_placeholder_rate')}</span> : null}</div>
         <div style={{ padding: '10px 14px 0px 14px' }}>
           <div className="lbl" style={{ marginBottom: 5 }}>{tr('risk.working_days_past_the_ld_date')}</div>
           <div style={{ display: 'grid', gridTemplateColumns: '44px minmax(0, 1fr) 34px', gap: '4px 8px', alignItems: 'center', fontSize: 10.5 }} className="mono">
-            {[tr('risk.on_time'), '1–2', '3–5', '6–8', '9+'].map((l, i) => <React.Fragment key={l}><span>{l}</span><div className="trk"><i style={{ width: late[i] * 100 + '%', background: i === 0 ? '#2F6B4F' : i < 3 ? '#C08A1E' : '#D9482B' }} /></div><span style={{ textAlign: 'right' }}>{pctS(late[i])}</span></React.Fragment>)}
+            {[tr('risk.on_time'), '1–2', '3–5', '6–8', '9+'].map((l, i) => <React.Fragment key={l}><span>{l}</span><div className="trk"><i style={{ width: late[i] * 100 + '%', background: i === 0 ? '#2F6B4F' : i < 3 ? '#C08A1E' : '#C2410C' }} /></div><span style={{ textAlign: 'right' }}>{pctS(late[i])}</span></React.Fragment>)}
           </div>
         </div>
         <div style={{ margin: '12px 14px 0px 14px', border: '1.5px solid var(--ink)', borderRadius: 8, padding: '8px 10px', background: 'var(--surface)', display: 'flex', flexDirection: 'column', gap: 4 }} data-testid="risk-ld-not-netted">

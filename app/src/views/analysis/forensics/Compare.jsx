@@ -216,7 +216,7 @@ export default function Compare({ ctx }) {
               {shownRows.map((r, i) => {
                 const redRow = r.flag === 'red', ren = r.flag === 'renumbered';
                 return (
-                  <div key={i} className="r" style={{ gridTemplateColumns: REG, background: redRow ? 'var(--bad-soft)' : ren ? 'var(--warn-soft)' : undefined, boxShadow: redRow ? 'inset 3px 0 0 #D9482B' : undefined }}>
+                  <div key={i} className="r" style={{ gridTemplateColumns: REG, background: redRow ? 'var(--bad-soft)' : ren ? 'var(--warn-soft)' : undefined, boxShadow: redRow ? 'inset 3px 0 0 #C2410C' : undefined }}>
                     <span>{redRow ? <span className="tag sm bad">{tr('forensics.red_flag_2')}</span> : ren ? <span className="tag sm warn">{tr('forensics.renumbered')}</span> : null}</span>
                     <span>{CAT_LABEL[r.cat]}</span>
                     <span className={'num' + (r.id === '—' ? ' mut' : '')}>{r.id}</span>
@@ -224,7 +224,7 @@ export default function Compare({ ctx }) {
                     <span>{r.field}</span>
                     <span className="num">{inUnit(r.a, unit)}</span>
                     <span className={'num' + (redRow || r.dir > 0 ? ' up' : r.dir < 0 ? ' dn' : '')} style={{ fontWeight: redRow || r.bold ? 600 : undefined }}>{inUnit(r.b, unit)}</span>
-                    <span className={redRow || r.dir > 0 ? 'up' : ''} style={{ fontSize: 11, color: ren ? 'var(--warn-ink)' : redRow || r.dir > 0 ? undefined : '#8A8264' }}>{r.note}</span>
+                    <span className={redRow || r.dir > 0 ? 'up' : ''} style={{ fontSize: 11, color: ren ? 'var(--warn-ink)' : redRow || r.dir > 0 ? undefined : '#6B6B6B' }}>{r.note}</span>
                   </div>
                 );
               })}
@@ -295,7 +295,7 @@ function History({ ctx, real, mode, setMode, vs, setVs, field, setField, changed
       </div>
       <div style={{ overflow: 'auto', minHeight: 0 }}>
         <div className="r h" style={{ gridTemplateColumns: GRID, columnGap: 6 }}><span>{mode === 'snap' ? tr('forensics.activity') : tr('forensics.milestone')}</span>{cols.map(c => <span key={c} style={{ textAlign: 'center' }}>{c}</span>)}<span style={{ textAlign: 'right' }}>{mode === 'snap' ? '' : 'Δ wd'}</span></div>
-        {mode !== 'snap' ? <div className="r" style={{ gridTemplateColumns: GRID, columnGap: 6, height: 17, borderBottom: '1px solid #EAE0CC', fontSize: 9, color: '#B3A88C' }}><span className="mono">{tr('forensics.data_date')}</span>{(demo ? HISTORY.dd : real ? real.hist.cols.map(c => dm(c.dd)) : []).map((d, i) => <span key={i} className="mono" style={{ textAlign: 'center' }}>{d}</span>)}<span /></div> : null}
+        {mode !== 'snap' ? <div className="r" style={{ gridTemplateColumns: GRID, columnGap: 6, height: 17, borderBottom: '1px solid #EBEBEB', fontSize: 9, color: '#A3A3A3' }}><span className="mono">{tr('forensics.data_date')}</span>{(demo ? HISTORY.dd : real ? real.hist.cols.map(c => dm(c.dd)) : []).map((d, i) => <span key={i} className="mono" style={{ textAlign: 'center' }}>{d}</span>)}<span /></div> : null}
         {!demo && real && real.hist.cols.length < 2 ? <div className="foot" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 6 }} data-testid="fx-hist-one"><span>{tr('forensics.save_two_versions_history')}</span><button className="btn ghost sm" type="button" onClick={() => ctx.go('projects')}>{tr('forensics.open_projects_tab')}</button></div> : null}
         {!demo && real && mode !== 'snap' && real.hist.cols.length > 1 && !real.hist.rows.length ? <div className="foot">{tr('forensics.no_milestones_found')}</div> : null}
         {demo ? HISTORY.rows.map(([name, cells, mask, dPrev, dFirst, bold]) => (
@@ -316,7 +316,7 @@ function History({ ctx, real, mode, setMode, vs, setVs, field, setField, changed
           </div>
         )) : null}
         {!demo && real && mode === 'snap' && real.hist.cols.length > 1 && !snapRows.length ? <div className="foot">{tr('forensics.snap_no_match', { label: fieldLabel })}</div> : null}
-        {!demo && real && mode === 'snap' && real.hist.cols.length > 1 ? <div className="r" style={{ gridTemplateColumns: GRID, columnGap: 6, borderTop: '1px solid #EAE0CC', fontWeight: 600 }} data-testid="fx-snap-counts"><span>{tr('forensics.snap_count')}</span>{real.snap.counts.map((k, i) => <span key={i} className="num" style={{ textAlign: 'center' }}>{k}</span>)}<span /></div> : null}
+        {!demo && real && mode === 'snap' && real.hist.cols.length > 1 ? <div className="r" style={{ gridTemplateColumns: GRID, columnGap: 6, borderTop: '1px solid #EBEBEB', fontWeight: 600 }} data-testid="fx-snap-counts"><span>{tr('forensics.snap_count')}</span>{real.snap.counts.map((k, i) => <span key={i} className="num" style={{ textAlign: 'center' }}>{k}</span>)}<span /></div> : null}
       </div>
       <div className="foot" style={{ fontSize: 10.5 }}>
         {mode === 'snap'

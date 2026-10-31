@@ -22,7 +22,7 @@ export function StdTabs({ t, tabs, tab, setTab, id }) {
     <div role="tablist" aria-label={t('ws.xlgstd.tabs')} style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
       {tabs.map(k => (
         <button key={k} type="button" role="tab" aria-selected={tab === k} data-testid={id + '-tab-' + k} title={t('ws.xlgstd.d_' + k)} onClick={() => setTab(k)}
-          style={{ padding: '4px 10px', border: '1px solid ' + (tab === k ? '#2F5347' : '#CFC6B2'), borderRadius: 6, background: tab === k ? '#EFE8D6' : '#FFF', cursor: 'pointer', fontSize: 12 }}>
+          style={{ padding: '4px 10px', border: '1px solid ' + (tab === k ? '#3F76A6' : '#D4D4D4'), borderRadius: 6, background: tab === k ? '#F0F0F0' : '#FFF', cursor: 'pointer', fontSize: 12 }}>
           {t('ws.xlgstd.t_' + k)}
         </button>
       ))}

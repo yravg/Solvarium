@@ -53,7 +53,7 @@ export default function AuditLogView({ project, onClose, log }) {
                   <td style={{ ...td, fontFamily: mono, fontSize: 11 }}>
                     {(r.changes || []).map((c, i) => <div key={i}>{c.id} · {c.field}: {c.before} → {c.after}</div>)}
                   </td>
-                  <td style={{ ...td, fontFamily: mono, fontSize: 11, color: isPast(r.at, policyOf(r.project || null), now) ? '#9A6C12' : '#5C6B60' }} data-testid="audit-retention-flag">{isPast(r.at, policyOf(r.project || null), now) ? tr('retention.tag_past') : tr('retention.tag_kept')}</td>
+                  <td style={{ ...td, fontFamily: mono, fontSize: 11, color: isPast(r.at, policyOf(r.project || null), now) ? '#9A6C12' : '#636363' }} data-testid="audit-retention-flag">{isPast(r.at, policyOf(r.project || null), now) ? tr('retention.tag_past') : tr('retention.tag_kept')}</td>
                 </tr>
               ))}
             </tbody>

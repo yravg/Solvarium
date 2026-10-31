@@ -10,7 +10,7 @@ import { wbsLevel, isoOfDay } from './reportGrid.js';
 
 const ROW_H = 20, HEAD_H = 46, LEGEND_H = 22, COLS = [{ label: 'ID', w: 60 }, { label: 'Activity', w: 220 }, { label: 'Dur', w: 40, just: 'flex-end' }];
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const CRIT = '#D9482B', BAR = '#14332C', MS = '#16261F';
+const CRIT = '#C2410C', BAR = '#171717', MS = '#171717';
 
 export function ganttModel(project, cpm, { day0, title = '', ppd = 6, extra = [], ids = null, right = [], panels = [] } = {}) {
   const cols = extra.length ? [...COLS, ...extra] : COLS, pad = extra.map(() => ''), rpad = right.map(() => '');

@@ -2,7 +2,7 @@
 // categorical values, separate for activities and summary rows. Presets: Criticality, WBS, Main resource,
 // Criticality index (F28 supplies the field).
 export const CRIT_BANDS = [
-  { max: -0.0001, color: '#D9482B', label: 'TF < 0' },
+  { max: -0.0001, color: '#C2410C', label: 'TF < 0' },
   { max: 0, color: '#B4162B', label: 'TF = 0' },
   { max: 5, color: '#E0A02D', label: 'TF ≤ 5 d' },
   { max: Infinity, color: '#3E7CB1', label: 'TF > 5 d' },
@@ -13,7 +13,7 @@ export const CRIT_BANDS = [
 // rule (colorRules) with floatGradientRule(opts).
 export const FLOAT_GRADIENT = [
   { max: -0.0001, color: '#8E1B1B', label: 'TF < 0' },
-  { max: 0, color: '#D9482B', label: 'TF = 0' },
+  { max: 0, color: '#C2410C', label: 'TF = 0' },
   { max: 5, color: '#E8832B', label: 'TF ≤ 5 d' },
   { max: 10, color: '#E0B22D', label: 'TF ≤ 10 d' },
   { max: 20, color: '#8DB04A', label: 'TF ≤ 20 d' },
@@ -47,7 +47,7 @@ export function ruleFor(s) {
   if (s.colorRules && s.colorRules.field) return s.colorRules;
   const p = presetRule(s.colorPreset); if (p) return p;
   if (s.colorField === 'tf') return presetRule('criticality');
-  if (s.colorField === 'pct') return { field: 'pct', kind: 'range', bands: [{ max: 0, color: '#B3A88C', label: '0 %' }, { max: 50, color: '#E0A02D', label: '≤ 50 %' }, { max: 99.99, color: '#3E7CB1', label: '< 100 %' }, { max: Infinity, color: '#2F6B4F', label: '100 %' }] };
+  if (s.colorField === 'pct') return { field: 'pct', kind: 'range', bands: [{ max: 0, color: '#A3A3A3', label: '0 %' }, { max: 50, color: '#E0A02D', label: '≤ 50 %' }, { max: 99.99, color: '#3E7CB1', label: '< 100 %' }, { max: Infinity, color: '#2F6B4F', label: '100 %' }] };
   if (['wbs', 'res', 'type', 'cal'].includes(s.colorField)) return { field: s.colorField, kind: 'value', values: {} };
   return null;
 }
@@ -86,7 +86,7 @@ export function groupSegments(mode, acts, { crit, S, F, ppd, groupOf, childColor
     for (const a of acts) { if (S[a.id] === undefined) continue; const g = groupOf(a), c = seen.get(g) || { x0: Infinity, x1: -Infinity }; c.x0 = Math.min(c.x0, S[a.id]); c.x1 = Math.max(c.x1, F[a.id]); seen.set(g, c); }
     for (const [g, c] of seen) segs.push({ x: c.x0 * ppd, w: Math.max(2, (c.x1 - c.x0) * ppd), color: childColor(g), prio: 1 });
   }
-  for (const a of acts) if (crit.has(a.id) && S[a.id] !== undefined) segs.push({ x: S[a.id] * ppd, w: Math.max(2, (F[a.id] - S[a.id]) * ppd), color: '#D9482B', prio: 0 });
+  for (const a of acts) if (crit.has(a.id) && S[a.id] !== undefined) segs.push({ x: S[a.id] * ppd, w: Math.max(2, (F[a.id] - S[a.id]) * ppd), color: '#C2410C', prio: 0 });
   return segs.sort((x, y) => y.prio - x.prio); // lower priority painted first, critical on top
 }
 

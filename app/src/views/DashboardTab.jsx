@@ -20,7 +20,7 @@ const btn = { fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 5
 const STATUS = { pass: { bg: '#DCE8DD', color: 'var(--ok-ink)', icon: '✓' }, warn: { bg: '#F9EFD3', color: 'var(--warn-ink)', icon: '⚠' }, fail: { bg: '#F7E3DC', color: 'var(--bad-ink)', icon: '✗' } };
 
 function Mark({ status }) {
-  const c = STATUS[status] || { bg: '#EAE0CC', color: 'var(--muted)', icon: '?' };
+  const c = STATUS[status] || { bg: '#EBEBEB', color: 'var(--muted)', icon: '?' };
   return <span style={{ fontFamily: mono, fontSize: 9, fontWeight: 700, padding: '1px 6px', borderRadius: 10, background: c.bg, color: c.color, flex: 'none', minWidth: 44, textAlign: 'center' }}>{c.icon} {status.toUpperCase()}</span>;
 }
 

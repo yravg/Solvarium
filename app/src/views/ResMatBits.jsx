@@ -8,7 +8,7 @@ import { MG, treeAction } from '../analysis/gantt/expandRows.js';
 
 const mono = "var(--font-mono, 'IBM Plex Mono', monospace)";
 const Ctx = React.createContext({ act: null, setAct() {} });
-const LINE = '1px solid var(--line, #E0D6C2)', RULE = '2px solid var(--line-2, #D8CDB8)';
+const LINE = '1px solid var(--line, #E5E5E5)', RULE = '2px solid var(--line-2, #D4D4D4)';
 
 /** The tree around the rows: ARIA treegrid, keyboard (Up / Down / Home / End, Right / Left, + / -, Enter, Space) and the roving tab stop. Plain children while the switch is off. */
 export function ResTree({ v, children }) {
@@ -88,7 +88,7 @@ export function ResChildRow({ v, rr, td }) {
 /** A row of the Material Gantt grid: Level, Name, Code and the eleven number columns (the widths follow the header). kind: root | mat | act | deliv. */
 export function MatGridRow({ v, rr, td }) {
   const attrs = useRow(rr), W = v.gtHeadCols.map(c => c.w), child = rr.level === 3;
-  const bg = rr.selected ? 'var(--accent-soft, rgba(10,116,115,.14))' : child ? MG.childBg : rr.kind === 'root' ? MG.rootBg : 'var(--panel, #FBF7EE)', ink = { color: child ? MG.childText : 'var(--text, #16261F)', fontWeight: child ? 400 : 600 };
+  const bg = rr.selected ? 'var(--accent-soft, rgba(10,116,115,.14))' : child ? MG.childBg : rr.kind === 'root' ? MG.rootBg : 'var(--panel, #FFFFFF)', ink = { color: child ? MG.childText : 'var(--text, #171717)', fontWeight: child ? 400 : 600 };
   return (
     <div {...attrs} data-testid={'gantt-mat-' + rr.kind} title={rr.tip} style={{ display: 'flex', width: v.gtTotalW, height: rr.h, cursor: rr.onSelect ? 'pointer' : undefined }}>
       <div {...sticky(v, td, bg)}>

@@ -8,7 +8,7 @@
 // Resolution: the recipient's template, else the project's, else GENERIC_TEMPLATE (the EPCI default).
 export const TEMPLATE_KIND = 'report-template';
 export const LOGO_MAX_BYTES = 300 * 1024;
-export const GENERIC_TEMPLATE = Object.freeze({ id: 'generic', scope: 'generic', name: 'Generic EPCI', recipient: '', client: '', accent: '#14332C', logo: null, coverNote: '' });
+export const GENERIC_TEMPLATE = Object.freeze({ id: 'generic', scope: 'generic', name: 'Generic EPCI', recipient: '', client: '', accent: '#171717', logo: null, coverNote: '' });
 
 import { escapeHtml as esc } from '../../util/html.js'; // QA-08: the shared escaper
 export const slug = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -59,8 +59,8 @@ export function coverHtml(c) {
   const accent = /^#[0-9a-f]{6}$/i.test(c.accent || '') ? c.accent : GENERIC_TEMPLATE.accent;
   const rows = [['Project', c.project], ['Revision', c.revision], ['Data date', c.dataDate], ['Recipient', c.recipient || c.client], ['Prepared by', c.author], ['Generated', c.generated], ['Version', c.version]].filter(([, v]) => v);
   const css = `.cover{page-break-after:always;break-after:page;min-height:240mm;display:flex;flex-direction:column;justify-content:space-between;border-top:10px solid ${accent};padding:18mm 0 0}`
-    + `.cover img.logo{max-height:64px;max-width:240px;object-fit:contain;margin-bottom:28mm}.cover h1.cover-title{font-size:30px;line-height:1.2;color:${accent};margin:0 0 6px}.cover .cover-sub{font-size:16px;color:#5C6B60;margin:0 0 16mm}`
-    + `.cover table.cover-meta{width:auto;font:12px/1.7 system-ui,sans-serif;border-collapse:collapse}.cover table.cover-meta th{color:#5C6B60;font-weight:500;padding:0 18px 0 0;border:0;text-align:left}.cover table.cover-meta td{border:0;padding:0}.cover .cover-note{font-size:12px;color:#3E4B41;max-width:140mm;margin-top:10mm}.cover .cover-foot{font:9px monospace;color:#5C6B60;border-top:2px solid ${accent};padding-top:6px}`;
+    + `.cover img.logo{max-height:64px;max-width:240px;object-fit:contain;margin-bottom:28mm}.cover h1.cover-title{font-size:30px;line-height:1.2;color:${accent};margin:0 0 6px}.cover .cover-sub{font-size:16px;color:#636363;margin:0 0 16mm}`
+    + `.cover table.cover-meta{width:auto;font:12px/1.7 system-ui,sans-serif;border-collapse:collapse}.cover table.cover-meta th{color:#636363;font-weight:500;padding:0 18px 0 0;border:0;text-align:left}.cover table.cover-meta td{border:0;padding:0}.cover .cover-note{font-size:12px;color:#404040;max-width:140mm;margin-top:10mm}.cover .cover-foot{font:9px monospace;color:#636363;border-top:2px solid ${accent};padding-top:6px}`;
   const html = `<section class="cover" data-cover data-accent="${esc(accent)}">`
     + `<div>${c.logo ? `<img class="logo" src="${esc(c.logo)}" alt="">` : ''}<h1 class="cover-title">${esc(c.title)}</h1><p class="cover-sub">${esc(c.project || '')}${c.revision ? ' · ' + esc(c.revision) : ''}</p>`
     + `<table class="cover-meta">${rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>${c.coverNote ? `<p class="cover-note">${esc(c.coverNote)}</p>` : ''}</div>`

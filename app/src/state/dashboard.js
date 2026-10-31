@@ -46,7 +46,7 @@ export const dashboardActions = {
       let peak = 0, used = 0, overDays = 0;
       for (let t = 0; t < dd.makespan; t++) { const x = u[t] || 0; if (x > peak) peak = x; used += Math.min(x, r.cap); if (x > r.cap) overDays++; }
       const utilPct = dd.makespan && r.cap ? Math.round((used / (r.cap * dd.makespan)) * 100) : 0;
-      return { key: r.id, name: r.name, color: r.color, cap: r.cap, peak, overDays, utilPct, util: utilPct + '%', utilColor: utilPct > 85 ? '#B4451F' : '#2F6B4F', peakColor: peak > r.cap ? '#D9482B' : '#3E4B41' };
+      return { key: r.id, name: r.name, color: r.color, cap: r.cap, peak, overDays, utilPct, util: utilPct + '%', utilColor: utilPct > 85 ? '#B4451F' : '#2F6B4F', peakColor: peak > r.cap ? '#C2410C' : '#404040' };
     });
     const overRes = resRows.filter(r => r.peak > r.cap).length;
     // milestones (dur 0) or, failing that, WBS phases
@@ -55,16 +55,16 @@ export const dashboardActions = {
     let msRows, msLabel;
     if (ms.length) {
       msLabel = 'MILESTONES';
-      msRows = ms.map(a => ({ key: a.id, t: dS[a.id] ?? 0, name: a.name, date: sdv && spRow(a.id) ? spStart(a.id) : fmtD(dS[a.id] ?? 0), tf: sdv ? (tfDays(a.id) == null ? '—' : Math.round(tfDays(a.id) * 10) / 10 + 'd') : tfOf(a.id), tfColor: isCrit(a) ? '#D9482B' : '#8A8264', color: isCrit(a) ? '#D9482B' : '#2F5347', onClick: () => this.setState({ tab: 'gantt', selection: a.id }) }))
+      msRows = ms.map(a => ({ key: a.id, t: dS[a.id] ?? 0, name: a.name, date: sdv && spRow(a.id) ? spStart(a.id) : fmtD(dS[a.id] ?? 0), tf: sdv ? (tfDays(a.id) == null ? '—' : Math.round(tfDays(a.id) * 10) / 10 + 'd') : tfOf(a.id), tfColor: isCrit(a) ? '#C2410C' : '#6B6B6B', color: isCrit(a) ? '#C2410C' : '#3F76A6', onClick: () => this.setState({ tab: 'gantt', selection: a.id }) }))
         .sort((x, y) => x.t - y.t);
     } else {
       msLabel = 'WBS PHASES';
       const groups = new Map();
       for (const a of p.activities) { const k = a.wbs || '(no WBS)'; if (!groups.has(k)) groups.set(k, { s: Infinity, f: 0, n: 0, crit: 0 }); const g = groups.get(k); g.n++; g.s = Math.min(g.s, dS[a.id] ?? 0); g.f = Math.max(g.f, dF[a.id] ?? 0); if (bl.TF[a.id] === 0) g.crit++; }
-      msRows = [...groups].map(([k, g]) => ({ key: k, t: g.s, name: k + ' · ' + g.n, date: fmtD(g.s) + ' → ' + fmtD(Math.max(g.s, g.f - 1)), tf: g.crit ? g.crit + ' crit' : '—', tfColor: g.crit ? '#D9482B' : '#8A8264', color: g.crit ? '#D9482B' : '#2F5347', onClick: null }))
+      msRows = [...groups].map(([k, g]) => ({ key: k, t: g.s, name: k + ' · ' + g.n, date: fmtD(g.s) + ' → ' + fmtD(Math.max(g.s, g.f - 1)), tf: g.crit ? g.crit + ' crit' : '—', tfColor: g.crit ? '#C2410C' : '#6B6B6B', color: g.crit ? '#C2410C' : '#3F76A6', onClick: null }))
         .sort((x, y) => x.t - y.t);
     }
-    const FLOAT_CLR = { neg: '#D9482B', zero: '#D9482B', low: '#C88A2D', mid: '#3E7CB1', high: '#2F6B4F' };
+    const FLOAT_CLR = { neg: '#C2410C', zero: '#C2410C', low: '#C88A2D', mid: '#3E7CB1', high: '#2F6B4F' };
     const nAct = p.activities.length || 1;
     // Spider and P6 views: the bar is the engine's own critical flag, so a fractional float (P6: 0.5 d) is never counted as 0 d (critical)
     const floatTF = sdv ? { TF: Object.fromEntries(p.activities.filter(a => tfDays(a.id) != null).map(a => { const d = tfDays(a.id); return [a.id, d < -0.005 ? -1 : isCrit(a) ? 0 : Math.max(1, Math.floor(d))]; })) }
@@ -73,7 +73,7 @@ export const dashboardActions = {
     const nc = nearCritical(p, sdv ? { TF: Object.fromEntries(p.activities.map(a => [a.id, tfDays(a.id)])) } : pv ? { TF: pv.TFx } : bl);
     const nearCrit = nc.pct == null ? null : { ...nc, text: tr('ws.fuse.near_crit', { band: nc.band, pct: (nc.pct * 100).toFixed(1) + '%', n: nc.n, of: nc.of }) };
     const KIND_LBL = { accepted: 'ACCEPT', rejected: 'REJECT', level: 'LEVEL', optimize: 'OPTIMIZE', dcma: 'DCMA', data: 'DATA', loaded: 'LOAD', reset: 'RESET', version: 'VERSION', export: 'EXPORT' };
-    const KIND_CLR = { accepted: '#2F6B4F', rejected: '#8A8264', level: '#3E7CB1', optimize: '#D9482B', dcma: '#7D5BA6', data: '#C88A2D' };
+    const KIND_CLR = { accepted: '#2F6B4F', rejected: '#6B6B6B', level: '#3E7CB1', optimize: '#C2410C', dcma: '#7D5BA6', data: '#C88A2D' };
     const go = (tab) => () => this.setState({ tab, tour: -1 });
     return {
       title: p.name || 'Project',
@@ -86,10 +86,10 @@ export const dashboardActions = {
       })(),
       indicators: this.indicatorInputs(), // F52: finish, cost, SPI, CPI, success probability and buffer, coloured by signals
       cards: [
-        { key: 'crit', label: 'Critical', value: String(critIds.length), unit: ' act', sub: sdv ? tr('spider.dash_crit_sub', { pct: Math.round((critIds.length / nAct) * 100) }) : pv ? p6CritSub(pv, Math.round((critIds.length / nAct) * 100)) : Math.round((critIds.length / nAct) * 100) + '% of activities · zero float', color: '#D9482B', onClick: go('gantt') },
-        { key: 'health', label: 'Health score', value: score == null ? '—' : String(score), unit: score == null ? '' : '/100', sub: c ? `${c.pass} pass · ${c.warn} warn · ${c.fail} fail` : 'run health checks', color: score == null ? '#8A8264' : score >= 80 ? '#2F6B4F' : score >= 50 ? '#C88A2D' : '#D9482B', onClick: score == null ? this.runDcmaChecks : go('valid'), action: score == null ? { label: 'Run checks', onClick: this.runDcmaChecks } : null },
-        { key: 'res', label: 'Over capacity', value: String(overRes), unit: ' res', sub: overRes ? 'peak demand above cap' : 'all within capacity', color: overRes ? '#D9482B' : '#2F6B4F', onClick: () => this.setState({ tab: 'gantt', gantt: { ...(st.gantt || {}), view: 'res' } }) },
-        { key: 'scen', label: 'Scenarios', value: String((this.scenarios || []).length), unit: '', sub: this.activeScenarioId ? 'one active' : 'baseline shown', color: '#16261F', onClick: go('agent') },
+        { key: 'crit', label: 'Critical', value: String(critIds.length), unit: ' act', sub: sdv ? tr('spider.dash_crit_sub', { pct: Math.round((critIds.length / nAct) * 100) }) : pv ? p6CritSub(pv, Math.round((critIds.length / nAct) * 100)) : Math.round((critIds.length / nAct) * 100) + '% of activities · zero float', color: '#C2410C', onClick: go('gantt') },
+        { key: 'health', label: 'Health score', value: score == null ? '—' : String(score), unit: score == null ? '' : '/100', sub: c ? `${c.pass} pass · ${c.warn} warn · ${c.fail} fail` : 'run health checks', color: score == null ? '#6B6B6B' : score >= 80 ? '#2F6B4F' : score >= 50 ? '#C88A2D' : '#C2410C', onClick: score == null ? this.runDcmaChecks : go('valid'), action: score == null ? { label: 'Run checks', onClick: this.runDcmaChecks } : null },
+        { key: 'res', label: 'Over capacity', value: String(overRes), unit: ' res', sub: overRes ? 'peak demand above cap' : 'all within capacity', color: overRes ? '#C2410C' : '#2F6B4F', onClick: () => this.setState({ tab: 'gantt', gantt: { ...(st.gantt || {}), view: 'res' } }) },
+        { key: 'scen', label: 'Scenarios', value: String((this.scenarios || []).length), unit: '', sub: this.activeScenarioId ? 'one active' : 'baseline shown', color: '#171717', onClick: go('agent') },
       ],
       healthLine: c ? `${c.pass}/${dcmaF.length} pass` : '',
       healthRows: (dcmaF || []).map(f => ({ key: f.id, title: f.title, status: f.status, message: f.message, count: f.ids.length ? f.ids.length + ' act' : '' })),
@@ -104,7 +104,7 @@ export const dashboardActions = {
       resRows,
       scenLine: (this.scenarios || []).length + ' forks' + (this.crashScenRows().length ? ' · ' + this.crashScenRows().length + ' crash' : ''),
       scenRows: (this.scenarios || []).map(s => ({ key: s.id, name: s.name, active: s.id === this.activeScenarioId, when: new Date(s.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), onClick: () => this.restoreScenario(s.id) })).concat(this.crashScenRows()),
-      updates: st.updates.slice(0, 30).map(u => ({ key: u.t, title: u.title, detail: u.detail, kind: KIND_LBL[u.kind] || u.kind.toUpperCase(), color: KIND_CLR[u.kind] || '#5C6B60', time: String(u.when.getHours()).padStart(2, '0') + ':' + String(u.when.getMinutes()).padStart(2, '0') })),
+      updates: st.updates.slice(0, 30).map(u => ({ key: u.t, title: u.title, detail: u.detail, kind: KIND_LBL[u.kind] || u.kind.toUpperCase(), color: KIND_CLR[u.kind] || '#636363', time: String(u.when.getHours()).padStart(2, '0') + ':' + String(u.when.getMinutes()).padStart(2, '0') })),
     };
   },
   // Time–Cost playback clock: runs here, not in the Playback panel, so it keeps going (and the Gantt follows) on any tab.

@@ -16,7 +16,7 @@ export function deptTreeRows(p, cur, t) {
   const out = [];
   for (const d of dr) {
     const rs = cur.res.filter(r => d.ids.includes(r.id)), g = LD.sumGroup(rs);
-    out.push({ id: 'd:' + d.id, dept: d.id, deptKind: d.kind, name: d.name, sub: d.short || String(d.ids.length), color: d.color || (d.kind === 'group' ? '#7D5BA6' : '#14332C'), cap: g.cap, deficit: g.deficit, peak: g.peak, over: g.overDays, series: g.series, avail: g.avail, group: true, depth: d.depth });
+    out.push({ id: 'd:' + d.id, dept: d.id, deptKind: d.kind, name: d.name, sub: d.short || String(d.ids.length), color: d.color || (d.kind === 'group' ? '#7D5BA6' : '#171717'), cap: g.cap, deficit: g.deficit, peak: g.peak, over: g.overDays, series: g.series, avail: g.avail, group: true, depth: d.depth });
     for (const id of d.own) { const r = byId.get(id); if (!r) continue; placed.add(id); out.push(resRow(r, d.depth + 1, d.id)); }
   }
   for (const r of cur.res) if (!placed.has(r.id)) out.push(resRow(r, 0, null));

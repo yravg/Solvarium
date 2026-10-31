@@ -72,7 +72,7 @@ function caretToEnd(el) {
 }
 
 function KindIcon({ kind }) {
-  const c = KIND_COLORS[kind] || '#5C6B60';
+  const c = KIND_COLORS[kind] || '#636363';
   if (kind === 'activity') return <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden><path d="M3 2.2v7.6L10 6 3 2.2z" fill={c} /></svg>;
   if (kind === 'wbs') return <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden><path d="M1.5 3.5h3l1 1.2H10.5v5.3H1.5V3.5zm0-1.5h2.6l.7.8H1.5V2z" fill={c} /></svg>;
   return <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden><path d="M6.8 1.5 10.5 5.2 5.8 9.9H2.1V6.2L6.8 1.5zm-3.9 6.2h1.5v1.5H2.9V7.7z" fill={c} /></svg>;
@@ -93,9 +93,9 @@ export function HashPicker({ groups, frag, active, onPick, onHover, bottom = 58 
       {COLS.map(col => {
         const list = (groups[col.key] || []).filter(en => !f || en.label.toLowerCase().includes(f) || en.insert.toLowerCase().includes(f)).slice(0, PER_COL);
         return (
-          <div key={col.key} style={{ borderRight: col.key !== 'code' ? '1px solid #EAE0CC' : 'none', minHeight: 120, maxHeight: 280, overflowY: 'auto' }}>
+          <div key={col.key} style={{ borderRight: col.key !== 'code' ? '1px solid #EBEBEB' : 'none', minHeight: 120, maxHeight: 280, overflowY: 'auto' }}>
             <div style={{ padding: '8px 10px', fontFamily: mono, fontSize: 10, fontWeight: 700, letterSpacing: '.08em', color: 'var(--muted)', borderBottom: '1px solid var(--line)', display: 'flex', alignItems: 'center', gap: 6 }}><KindIcon kind={col.key} />{col.title}</div>
-            {list.length === 0 ? <div style={{ padding: 10, fontSize: 11, color: '#B3A88C' }}>No matches</div> : list.map(en => {
+            {list.length === 0 ? <div style={{ padding: 10, fontSize: 11, color: '#A3A3A3' }}>No matches</div> : list.map(en => {
               const idx = flatIdx++;
               const on = idx === active;
               return (
@@ -120,12 +120,12 @@ export function AtPicker({ list, active, onPick, onHover, bottom = 58 }) {
   return (
     <div role="listbox" className="mention-popup at-popup" data-testid="agent-at-picker" style={{ position: 'absolute', left: 8, right: 8, bottom, background: 'var(--surface)', border: '1px solid var(--line-2)', borderRadius: 8, boxShadow: '0 12px 40px rgba(20,40,32,.22)', zIndex: 30, maxHeight: 280, overflowY: 'auto', minWidth: 0 }}>
       <div style={{ padding: '8px 10px', fontFamily: mono, fontSize: 10, fontWeight: 700, letterSpacing: '.08em', color: 'var(--muted)', borderBottom: '1px solid var(--line)' }}>{tr('roster.picker_title')}</div>
-      {list.length === 0 ? <div style={{ padding: 10, fontSize: 11, color: '#B3A88C' }}>{tr('roster.no_match')}</div> : list.map((a, idx) => (
+      {list.length === 0 ? <div style={{ padding: 10, fontSize: 11, color: '#A3A3A3' }}>{tr('roster.no_match')}</div> : list.map((a, idx) => (
         <button key={a.id} type="button" role="option" aria-selected={idx === active} data-idx={idx} data-handle={a.id}
           onMouseDown={(e) => { e.preventDefault(); onPick(a); }} onMouseEnter={() => onHover && onHover(idx)}
-          style={{ display: 'block', width: '100%', textAlign: 'left', padding: '6px 10px', border: 'none', background: idx === active ? '#F3ECDC' : 'transparent', cursor: 'pointer', fontSize: 12, color: '#16261F' }}>
+          style={{ display: 'block', width: '100%', textAlign: 'left', padding: '6px 10px', border: 'none', background: idx === active ? '#F3ECDC' : 'transparent', cursor: 'pointer', fontSize: 12, color: '#171717' }}>
           <span style={{ color: '#3E7CB1', fontWeight: 600 }}>@{a.id}</span> <span style={{ color: 'var(--muted)' }}>{a.name}</span>
-          <span style={{ display: 'block', fontSize: 10, color: '#8A8264', marginTop: 1 }}>{a.domain}{a.kind === 'app' ? ' · ' + tr('roster.in_app') : ' · ' + tr('roster.hermes_only')}</span>
+          <span style={{ display: 'block', fontSize: 10, color: '#6B6B6B', marginTop: 1 }}>{a.domain}{a.kind === 'app' ? ' · ' + tr('roster.in_app') : ' · ' + tr('roster.hermes_only')}</span>
         </button>
       ))}
     </div>

@@ -136,7 +136,7 @@ function Colours({ api, t, ro, refresh }) {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '4px 16px' }}>
           {WS.COLOR_KEYS.map(k => (
             <div key={k} className="c4-row" data-testid={'f40-colrow-' + k} {...tp(api, `f40.col_${k.toLowerCase()}`)}>
-              <input type="color" data-testid={'f40-col-' + k} value={hexOf(L.value[k])} onChange={e => edit(k, e.target.value)} disabled={scope === 'project' && ro} style={{ width: 30, height: 22, padding: 0, border: '1px solid #D8CDB8', borderRadius: 4, background: 'none' }} aria-label={t('ws.c12.f40_col_' + k.toLowerCase())} />
+              <input type="color" data-testid={'f40-col-' + k} value={hexOf(L.value[k])} onChange={e => edit(k, e.target.value)} disabled={scope === 'project' && ro} style={{ width: 30, height: 22, padding: 0, border: '1px solid #D4D4D4', borderRadius: 4, background: 'none' }} aria-label={t('ws.c12.f40_col_' + k.toLowerCase())} />
               <span style={{ flex: 1 }}>{t('ws.c12.f40_col_' + k.toLowerCase())}</span>
               <span style={mono} data-testid={'f40-hex-' + k}>{L.value[k]}</span>
               <Chip kind={L.source[k] === 'default' ? 'na' : L.source[k] === 'user' ? 'good' : 'warn'} testid={'f40-src-' + k}>{t('ws.c12.f40_src_' + L.source[k])}</Chip>
@@ -152,7 +152,7 @@ function Colours({ api, t, ro, refresh }) {
         <Sec title={t('ws.c12.f40_eva')} testid="f40-eva">
           {WS.EVA_LEGEND.map(e => (
             <div key={e.key} className="c4-row" data-testid={'f40-evarow-' + e.key} {...tp(api, `f40.eva_${e.key}`)}>
-              <input type="color" data-testid={'f40-eva-' + e.key} value={hexOf((eva && eva[e.key]) || e.def)} onChange={ev => { const h = ev.target.value.toUpperCase(); setEva(c => ({ ...(c || {}), [e.key]: h })); refresh(); }} style={{ width: 30, height: 22, padding: 0, border: '1px solid #D8CDB8', borderRadius: 4, background: 'none' }} aria-label={e.series} />
+              <input type="color" data-testid={'f40-eva-' + e.key} value={hexOf((eva && eva[e.key]) || e.def)} onChange={ev => { const h = ev.target.value.toUpperCase(); setEva(c => ({ ...(c || {}), [e.key]: h })); refresh(); }} style={{ width: 30, height: 22, padding: 0, border: '1px solid #D4D4D4', borderRadius: 4, background: 'none' }} aria-label={e.series} />
               <span style={{ flex: 1 }}>{e.series}</span>
               <span style={mono}>{((eva && eva[e.key]) || e.def).toUpperCase()}</span>
               <Chip kind={e.wired ? 'good' : 'na'} testid={'f40-eva-wired-' + e.key}>{e.wired ? t('ws.c12.f40_eva_drawn') : t('ws.c12.f40_eva_stored')}</Chip>

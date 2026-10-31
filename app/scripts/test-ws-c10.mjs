@@ -898,7 +898,7 @@ section('F47 print model: the Gantt of the day-grid CPM as the SVG export model,
   const a1 = m.rows.find(r => r.kind === 'act' && r.cells[0] === 'A3');
   eq([a1.bar.x, a1.bar.w], [C.S.A3 * 6, (C.F.A3 - C.S.A3) * 6], 'a bar spans its CPM start to finish');
   const crit = P.activities.filter(a => Math.round(C.TF[a.id]) === 0 && a.dur > 0).length;
-  eq(m.rows.filter(r => r.bar && r.bar.color === '#D9482B').length, crit, 'critical activities (float 0) are red');
+  eq(m.rows.filter(r => r.bar && r.bar.color === '#C2410C').length, crit, 'critical activities (float 0) are red');
   eq(m.rows.filter(r => r.ms).length, 2, 'the two milestones are diamonds');
   eq(m.legend.map(l => l.label), ['Critical', 'Activity', 'Milestone'], 'legend');
   // pages: A3 landscape, no margins, actual size: one column, one band of 36 rows

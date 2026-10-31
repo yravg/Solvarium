@@ -36,7 +36,7 @@ export function Stepper({ on, ctx }) {
         <React.Fragment key={t}>
           {i ? <span style={{ color: 'var(--dim)', fontSize: 11 }}>→</span> : null}
           <button type="button" className="mono" onClick={() => ctx && ctx.go(to[0], to[1])} style={{ display: 'inline-flex', alignItems: 'center', height: 22, padding: '0 8px', borderRadius: 99, fontSize: 10.5, fontWeight: 600, whiteSpace: 'nowrap', cursor: 'pointer',
-            ...(i + 1 === on ? { background: '#14332C', border: '1px solid #14332C', color: '#F2EBDD' } : { background: '#FBF7EE', border: '1px solid #E0D6C2', color: '#5C6B60' }) }}>{t}</button>
+            ...(i + 1 === on ? { background: '#171717', border: '1px solid #171717', color: '#F2F2F2' } : { background: '#FFFFFF', border: '1px solid #E5E5E5', color: '#636363' }) }}>{t}</button>
         </React.Fragment>
       ))}
     </div>
@@ -255,7 +255,7 @@ export default function Metrics({ ctx }) {
                   const nc = r.result === 'n/c', isSel = r.def.code === selRow.def.code;
                   return (
                     <div key={r.def.code} className="tr click" data-testid={'metric-' + r.def.code} onClick={() => pick(r.def.code)}
-                      style={{ gridTemplateColumns: COLS, height: 21, ...(isSel ? { background: 'var(--card)', boxShadow: 'inset 3px 0 0 #D9482B' } : nc ? { background: 'var(--card)' } : null) }}>
+                      style={{ gridTemplateColumns: COLS, height: 21, ...(isSel ? { background: 'var(--card)', boxShadow: 'inset 3px 0 0 #C2410C' } : nc ? { background: 'var(--card)' } : null) }}>
                       <span className="code" title={r.def.std ? tr('quality.std') + ': ' + r.def.std : undefined} data-std={r.def.std || undefined}>{r.def.code}</span>
                       <span style={{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', ...(nc ? { color: 'var(--muted)' } : null) }}>{r.def.name}</span>
                       <span className="code" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', ...(nc ? { color: 'var(--muted)' } : null) }} title={r.def.filter || r.def.special}>{r.def.formula}</span>
@@ -322,7 +322,7 @@ export default function Metrics({ ctx }) {
                 <b className="mono" style={{ fontSize: 14 }}>{model.composite}</b>
                 <span data-testid="score-band">{band ? tr('quality.score_band', { level: band.level, name: band.name }) : tr('quality.score_not_rated')}</span>
                 <div style={{ flexGrow: 1 }} />
-                <span className="mono" data-testid="score-version" style={{ fontSize: 10.5, color: vd ? (vd.delta > 0 ? 'var(--ok-ink)' : vd.delta < 0 ? '#B4451F' : '#5C6B60') : '#8A8264' }}>
+                <span className="mono" data-testid="score-version" style={{ fontSize: 10.5, color: vd ? (vd.delta > 0 ? 'var(--ok-ink)' : vd.delta < 0 ? '#B4451F' : '#636363') : '#6B6B6B' }}>
                   {vd ? tr('quality.score_vs_version', { rev: prevRun.label, prev: vd.prev.toFixed(1), now: vd.now.toFixed(1), delta: (vd.delta > 0 ? '+' : vd.delta < 0 ? '−' : '±') + Math.abs(vd.delta).toFixed(1) }) : tr('quality.score_no_earlier_version')}
                 </span>
               </div>
@@ -376,9 +376,9 @@ export default function Metrics({ ctx }) {
               <span className="inp" style={{ width: 40, justifyContent: 'center' }}>{weight}</span>
             </div>
             <span className="lbl">{tr('quality.fixture_preview')}</span>
-            <span data-testid="metric-fixture-preview" style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#3E4B41' }}><span className={'chip ' + CHIP[fx.result]}>{chipTxt({ ...fx, def: d })}</span><span className="mono" style={{ fontSize: 10.5 }}>{fx.result === 'n/c' ? fx.why : tr('quality.fixture_counted', { n: (fx.ids || []).length, text: fx.text })}</span></span>
+            <span data-testid="metric-fixture-preview" style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#404040' }}><span className={'chip ' + CHIP[fx.result]}>{chipTxt({ ...fx, def: d })}</span><span className="mono" style={{ fontSize: 10.5 }}>{fx.result === 'n/c' ? fx.why : tr('quality.fixture_counted', { n: (fx.ids || []).length, text: fx.text })}</span></span>
             <span className="lbl">{tr('quality.drill_down')}</span>
-            <span style={{ color: '#3E4B41' }}>{tr('quality.lists', { v0: drill[0], v1: selRow.def.scope === 'links' ? 'link' + (drill[0] === 1 ? '' : 's') : drill[0] === 1 ? 'activity' : 'activities' })}{' '}<span className="mono" style={{ fontSize: 10.5 }}>{drill[1]}</span></span>
+            <span style={{ color: '#404040' }}>{tr('quality.lists', { v0: drill[0], v1: selRow.def.scope === 'links' ? 'link' + (drill[0] === 1 ? '' : 's') : drill[0] === 1 ? 'activity' : 'activities' })}{' '}<span className="mono" style={{ fontSize: 10.5 }}>{drill[1]}</span></span>
           </div>
           {drillRows.length ? (
             <div style={{ margin: '0 12px 8px', border: '1px solid var(--line)', borderRadius: 8, background: 'var(--surface)' }} data-testid="metric-drill">

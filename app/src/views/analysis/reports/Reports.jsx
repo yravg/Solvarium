@@ -266,8 +266,8 @@ function PackPanel({ ctx, R }) {
           const on = p.key === pick;
           return (
             <div key={p.key} role="radio" aria-checked={on} tabIndex={0} data-testid={'pack-' + p.key} onClick={() => set({ pack: p.key })} onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && set({ pack: p.key })}
-              style={{ border: on ? '1.5px solid var(--ink)' : '1px solid #E0D6C2', background: on ? 'var(--card)' : 'var(--panel)', borderRadius: 8, padding: '7px 10px', display: 'grid', gridTemplateColumns: '14px minmax(0, 1fr) auto', gap: '1px 8px', alignItems: 'center', cursor: 'pointer' }}>
-              <span style={{ width: 12, height: 12, borderRadius: '50%', border: on ? '4px solid var(--ink)' : '1px solid #B3A88C', boxSizing: 'border-box', background: on ? 'var(--panel)' : undefined }} />
+              style={{ border: on ? '1.5px solid var(--ink)' : '1px solid #E5E5E5', background: on ? 'var(--card)' : 'var(--panel)', borderRadius: 8, padding: '7px 10px', display: 'grid', gridTemplateColumns: '14px minmax(0, 1fr) auto', gap: '1px 8px', alignItems: 'center', cursor: 'pointer' }}>
+              <span style={{ width: 12, height: 12, borderRadius: '50%', border: on ? '4px solid var(--ink)' : '1px solid #A3A3A3', boxSizing: 'border-box', background: on ? 'var(--panel)' : undefined }} />
               <b style={{ fontSize: 12.5, fontWeight: on ? 700 : 600 }}>{p.name}</b>
               <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{p.fmt}</span>
                 <input type="checkbox" data-testid={'pack-tick-' + p.key} aria-label={tr('reports.include_in_pack', { name: p.name })} checked={sel.includes(p.key)} onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}
@@ -370,7 +370,7 @@ function NarrativePanel({ ctx, R }) {
       </Head>
       {banners.map(bn => (
         <div key={bn.kind} data-testid={'banner-' + bn.kind} style={{ margin: '8px 16px 0', padding: '6px 10px', borderRadius: 6, fontSize: 11.5, lineHeight: 1.45,
-          border: '1px solid ' + (bn.kind === 'issued' ? '#B9D7C4' : bn.kind === 'stale' ? '#EDB9A9' : '#E4CD98'), background: bn.kind === 'issued' ? '#E6F2EA' : bn.kind === 'stale' ? '#FBE9E2' : '#FBF1DA', color: '#3E4B41' }}>
+          border: '1px solid ' + (bn.kind === 'issued' ? '#B9D7C4' : bn.kind === 'stale' ? '#EDB9A9' : '#E4CD98'), background: bn.kind === 'issued' ? '#E6F2EA' : bn.kind === 'stale' ? '#FBE9E2' : '#FBF1DA', color: '#404040' }}>
           {bn.kind === 'review' ? tr('reports.banner_review') : bn.kind === 'issued' ? tr('reports.banner_issued', { at: bn.at && bn.at.includes('T') ? fmtDmyHm(Date.parse(bn.at)) : bn.at, by: bn.by || '' })
             : tr('reports.banner_stale', { sources: bn.sources.map(x => (x === 'schedule' ? tr('reports.the_schedule') : x)).join(', ') })}
         </div>
@@ -441,9 +441,9 @@ export function TracePanel({ ctx, R, grow }) {
           {opens.map(([l, go]) => <button key={l} type="button" className="cite" style={{ marginLeft: 0, cursor: 'pointer' }} onClick={go}>{l}</button>)}
         </div>
         <div style={{ padding: '8px 14px 0', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
-          <div style={{ border: '1px solid ' + (t.checks ? '#EDB9A9' : '#E0D6C2'), borderRadius: 8, padding: '6px 9px', background: t.checks ? '#FBE9E2' : 'var(--card)' }}><span className="lbl">{tr('reports.checks_failed')}</span><br /><b style={{ fontSize: 18 }}>{t.checks}</b><br /><span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{cites[0]}</span></div>
-          <div style={{ border: '1px solid ' + ((t.contribWd ?? t.slipWd) > 0 ? '#E4CD98' : '#E0D6C2'), borderRadius: 8, padding: '6px 9px', background: (t.contribWd ?? t.slipWd) > 0 ? 'var(--card)' : '#F6F0E2' }}><span className="lbl">{tr('reports.days_to_slip')}</span><br /><b style={{ fontSize: 18 }}>{t.contribWd ?? t.slipWd ?? '—'}</b>{t.projSlipWd != null ? <span style={{ fontSize: 11, color: 'var(--muted)' }}>{' '}{tr('reports.of_wd', { projSlipWd: t.projSlipWd })}</span> : null}<br /><span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{cites[1]}</span></div>
-          <div data-testid="trace-ld" style={{ border: '1px solid ' + (t.ld > 0 ? 'var(--line)' : '#E0D6C2'), borderRadius: 8, padding: '6px 9px', background: t.ld > 0 ? 'var(--card)' : 'var(--card)' }}><span className="lbl">{tr('reports.ld_share')}</span><br /><b style={{ fontSize: 18 }}>{t.ld == null ? '—' : fmtLd(t.ld)}</b>{t.ldInfo && t.ldInfo.placeholder ? <> <Mark>{tr('reports.ld_placeholder')}</Mark></> : null}<br /><span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{t.ldInfo ? t.ldInfo.text : tr('reports.ld_none')}</span><br /><span className="mono" data-testid="trace-exposure" title={cites[2]} style={{ fontSize: 9, color: 'var(--muted)' }}>{tr('reports.exposure_share')} {t.share == null ? '—' : Math.round(t.share * 100) + '%'}</span></div>
+          <div style={{ border: '1px solid ' + (t.checks ? '#EDB9A9' : '#E5E5E5'), borderRadius: 8, padding: '6px 9px', background: t.checks ? '#FBE9E2' : 'var(--card)' }}><span className="lbl">{tr('reports.checks_failed')}</span><br /><b style={{ fontSize: 18 }}>{t.checks}</b><br /><span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{cites[0]}</span></div>
+          <div style={{ border: '1px solid ' + ((t.contribWd ?? t.slipWd) > 0 ? '#E4CD98' : '#E5E5E5'), borderRadius: 8, padding: '6px 9px', background: (t.contribWd ?? t.slipWd) > 0 ? 'var(--card)' : '#F7F7F7' }}><span className="lbl">{tr('reports.days_to_slip')}</span><br /><b style={{ fontSize: 18 }}>{t.contribWd ?? t.slipWd ?? '—'}</b>{t.projSlipWd != null ? <span style={{ fontSize: 11, color: 'var(--muted)' }}>{' '}{tr('reports.of_wd', { projSlipWd: t.projSlipWd })}</span> : null}<br /><span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{cites[1]}</span></div>
+          <div data-testid="trace-ld" style={{ border: '1px solid ' + (t.ld > 0 ? 'var(--line)' : '#E5E5E5'), borderRadius: 8, padding: '6px 9px', background: t.ld > 0 ? 'var(--card)' : 'var(--card)' }}><span className="lbl">{tr('reports.ld_share')}</span><br /><b style={{ fontSize: 18 }}>{t.ld == null ? '—' : fmtLd(t.ld)}</b>{t.ldInfo && t.ldInfo.placeholder ? <> <Mark>{tr('reports.ld_placeholder')}</Mark></> : null}<br /><span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{t.ldInfo ? t.ldInfo.text : tr('reports.ld_none')}</span><br /><span className="mono" data-testid="trace-exposure" title={cites[2]} style={{ fontSize: 9, color: 'var(--muted)' }}>{tr('reports.exposure_share')} {t.share == null ? '—' : Math.round(t.share * 100) + '%'}</span></div>
         </div>
         <div style={{ padding: '6px 14px 10px', display: 'flex', flexDirection: 'column', fontSize: 11.5, color: 'var(--text-2)' }}>
           {t.lines.map((l, i) => (
@@ -491,7 +491,7 @@ export function AgentPanel({ ctx, R }) {
       <div style={{ padding: '10px 14px 8px', display: 'flex', flexDirection: 'column', gap: 8, overflow: 'auto', minHeight: 0, flexGrow: 1 }}>
         {chat.map((c, i) => { const exp = c.a.proposal && !c.verdict ? proposalExpired(c.a.proposal, env) : null; return (
           <React.Fragment key={i}>
-            <div style={{ alignSelf: 'flex-end', padding: '6px 11px', borderRadius: '10px 10px 2px 10px', background: 'var(--ink)', color: 'var(--on-ink, #F2EBDD)', fontSize: 12 }}>{c.q}</div>
+            <div style={{ alignSelf: 'flex-end', padding: '6px 11px', borderRadius: '10px 10px 2px 10px', background: 'var(--ink)', color: 'var(--on-ink, #F2F2F2)', fontSize: 12 }}>{c.q}</div>
             {c.a.proposal ? (
               <div style={{ border: '1.5px dashed var(--bad)', borderRadius: 10, background: 'var(--panel)', padding: '8px 11px', display: 'flex', flexDirection: 'column', gap: 5 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="lbl" style={{ color: 'var(--bad-ink)' }}>{tr('reports.proposal')}</span><b style={{ fontSize: 12.5 }}>{c.a.proposal.title}</b><div style={{ flexGrow: 1 }} /><Tag kind={c.verdict && !exp ? 'ok' : 'warn'} style={{ height: 18, fontSize: 9.5 }}>{c.verdict || (exp ? tr('reports.proposal_expired') : tr('reports.nothing_changed_yet'))}</Tag></div>
@@ -506,7 +506,7 @@ export function AgentPanel({ ctx, R }) {
                 </div>
               </div>
             ) : (
-              <div data-state={c.a.state} style={{ border: '1px solid ' + (c.a.state === 'parity-fail' ? '#D9482B' : '#E0D6C2'), borderRadius: '10px 10px 10px 2px', background: '#F6F0E2', padding: '8px 11px', display: 'flex', flexDirection: 'column', gap: 5 }}>
+              <div data-state={c.a.state} style={{ border: '1px solid ' + (c.a.state === 'parity-fail' ? '#C2410C' : '#E5E5E5'), borderRadius: '10px 10px 10px 2px', background: '#F7F7F7', padding: '8px 11px', display: 'flex', flexDirection: 'column', gap: 5 }}>
                 <span style={{ fontSize: 12.5 }}><Parts parts={c.a.text} /></span>
                 {c.a.warn ? <span style={{ fontSize: 11.5, color: 'var(--bad-ink)' }}>{c.a.warn}</span> : null}
                 {c.a.meta ? <span className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{c.a.meta}</span> : null}
