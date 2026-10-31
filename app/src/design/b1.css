@@ -38,8 +38,40 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 
 /* Floating surfaces */
 .pop, .export-menu, .import-panel { background: var(--surface); color: var(--text); border: 0; border-radius: var(--radius-xl); box-shadow: var(--shadow-pop); }
-.ws-win { background: var(--surface); border: 0; border-radius: var(--radius-xl); box-shadow: var(--shadow-pop); }
-.ws-win.focused { box-shadow: 0 0 0 .5px rgba(0,0,0,.12), 0 16px 36px -10px rgba(0,0,0,.22), 0 1px 2px rgba(0,0,0,.05); }
+.ws-win { background: var(--surface); border: 0; border-radius: var(--radius-s); box-shadow: var(--shadow-win); }
+.ws-win.focused { box-shadow: var(--shadow-win-focus); }
+.ws-win.dragging { box-shadow: var(--shadow-win-focus); }
+.ws-dock > .ws-win { border-radius: 0; box-shadow: none; }
+.ws-tab { border-radius: var(--radius-s) var(--radius-s) 0 0; }
+.ws-tbtn { border-radius: var(--radius-s); color: var(--muted); }
+.ws-dockmenu { background: var(--surface); border: 0; border-radius: var(--radius-s); }
+.ws-dockmenu button { color: var(--text); }
+.ws-dockmenu button:hover { background: rgba(0,0,0,.055); }
+.ws-modal, .drawer { border: 0; border-radius: var(--radius-s); box-shadow: var(--shadow-win-focus); }
+.ws-preview { background: var(--accent-soft); border-radius: var(--radius-s); }
+.ws-ghost { background: var(--surface); opacity: .75; border: 0; border-radius: var(--radius-s); box-shadow: var(--shadow-win); }
+.ws-tray button { background: var(--surface); color: var(--text); border: 0; border-radius: var(--radius-s); box-shadow: var(--shadow-win); }
+
+/* Docks: flat, 28 px headers, a hairline between them and the work */
+.ws-rail { margin: 0; border: 0; border-right: 1px solid var(--line); border-radius: 0; }
+.ws-nav-hd, .ws-pan-hd { height: 28px; }
+.ws-bp-tabs { height: 28px; }
+.ws-bp-tabs > button.t { height: 27px; }
+.ws-nav-tabs button { padding: 5px 4px; }
+.ws-insp details.dk-g { margin: 0 -10px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
+.ws-insp details.dk-g > summary { background: transparent; }
+
+/* Contextual tab and key tips */
+.hdr-groups .gtab.ctx { color: var(--accent-ink); }
+.keytips { position: fixed; inset: 0; z-index: 95; pointer-events: none; }
+.keytip { position: absolute; transform: translateX(-50%); min-width: 16px; padding: 0 4px; border-radius: var(--radius-s); background: var(--ink); color: var(--on-ink); font: 600 10.5px/16px var(--font-sans); text-align: center; box-shadow: var(--shadow-pop); }
+
+/* Desktop frame: Windows draws its caption buttons, macOS leaves room for the traffic lights */
+.wcs { display: flex; align-self: stretch; margin: 0 -8px 0 4px; }
+.wc { width: 44px; border: 0; background: transparent; color: var(--text-2); display: grid; place-items: center; cursor: default; }
+.wc:hover { background: rgba(0,0,0,.055); }
+.wc.x:hover { background: var(--bad); color: var(--on-accent); }
+&[data-os="mac"] .gtop .gt-row { padding-left: 78px; }
 .ws-title { background: var(--surface); color: var(--text); border-bottom: 1px solid var(--line); }
 .ws-win:not(.focused) .ws-title { background: var(--panel); }
 
@@ -61,9 +93,11 @@ input[type="text"], input[type="search"], input[type="number"], input[type="date
 .kpis-chips .kc:hover { background: transparent; }
 .kpis-chips .kc .k { font: 400 11px/16px var(--font-sans); text-transform: none; letter-spacing: 0; color: var(--muted); }
 .kpis-chips .kc .v { font: 600 12px/16px var(--font-sans); color: var(--text); }
-.gtop[data-nav="groups"] .hdr-meta .tchip, .gtop[data-nav="groups"] .hdr-meta .kpi-date { border-color: transparent; background: transparent; color: var(--muted); }
-.gtop[data-nav="groups"] .hdr-meta button.tchip:hover, .gtop[data-nav="groups"] .hdr-meta .kpi-date:hover { background: rgba(0,0,0,.055); border-color: transparent; color: var(--text); }
-@media (max-width: 1799px) { .gtop[data-nav="groups"] .hdr-meta .stamp, .gtop[data-nav="groups"] .hdr-meta .st.tchip { display: none; } }
+
+@media (max-width: 1399px) {
+  .hdr-groups .gtab, .gt-tabs .rb-file { padding: 0 6px; }
+  .hdr-display [data-testid="ws-layout-chip"] { display: block; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
 
 /* Quick access column left of the ribbon: pinned commands, three to a column */
 .rb-row { display: flex; align-items: stretch; min-width: 0; border-bottom: 1px solid var(--line); background: var(--panel); }
@@ -146,6 +180,17 @@ input[type="text"], input[type="search"], input[type="number"], input[type="date
 .ws-status .kpis-chips .kc:hover { background: rgba(0,0,0,.055); }
 .ws-status .kpis-chips .kc .k { font: 400 11px/16px var(--font-sans); }
 .ws-status .kpis-chips .kc .v { font: 600 11.5px/16px var(--font-sans); }
+.ws-status > .it { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-status > .xtra { flex: none; } /* the bell and the calculation light always stay */
+@media (max-width: 1699px) { .ws-status .xtra > [data-testid="ws-sb-class"] { display: none; } }
+@media (max-width: 1499px) { .ws-status .ver, .ws-status > [data-testid="ws-sb-date"], .ws-status > [data-testid="ws-sb-stamp"] { display: none; } }
+.ws-status .hdr-meta { flex: 0 1 auto; min-width: 0; overflow: hidden; display: flex; align-items: center; gap: 0; height: 100%; margin: 0; border-right: 1px solid var(--line); }
+.ws-status .hdr-meta .st.tchip { display: none; } /* the same text as the engine cell */
+.ws-status .hdr-meta .tchip, .ws-status .hdr-meta .kpi-date { height: 100%; padding: 0 8px; border: 0; border-radius: 0; background: transparent; color: var(--muted); font: 400 11px/16px var(--font-sans); }
+.ws-status .hdr-meta button.tchip:hover, .ws-status .hdr-meta .kpi-date:hover { background: rgba(0,0,0,.055); color: var(--text); }
+.ws-status .hdr-meta:has(.export-menu) { overflow: visible; }
+.ws-status:has(.hdr-meta .export-menu) { position: relative; z-index: 120; overflow: visible; }
+.ws-status .hdr-meta .export-menu { top: auto; bottom: calc(100% + 4px); right: 0; left: auto; }
 .ws-status-off .kpis.kpis-chips { flex: none; justify-content: flex-start; }
 .ribbon .rb-cmd svg { color: var(--text-2); }
 .ribbon .cmd { border-radius: var(--radius-m); transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease; }

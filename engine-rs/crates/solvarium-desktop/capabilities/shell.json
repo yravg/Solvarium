@@ -1,0 +1,13 @@
+{
+  "identifier": "shell",
+  "description": "The local app page may move, minimise, maximise and close its own window (the title row is the frame on Windows); nothing else.",
+  "windows": ["main"],
+  "remote": { "urls": ["http://127.0.0.1:*"] },
+  "permissions": [
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-close",
+    "core:window:allow-start-dragging",
+    "core:window:allow-internal-toggle-maximize"
+  ]
+}

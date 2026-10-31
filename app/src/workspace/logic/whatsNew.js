@@ -26,6 +26,9 @@ export const RELEASES = [
       t('gantt', 'rb-file', 'File lists every menu on one page.')),
     e('b1-addins', 'new', 'Add-ins and Assure tabs', 'Add-ins gathers the store, building your own add-in with AI, the Community and company rules. Assure leads the schedule check through five steps: Projects, Diagnose, Risk, Accelerate, Dashboard.',
       t('gantt', 'hdr-group-addins', 'Add-ins opens the store, build tools and Community.')),
+    e('b1-dock', 'new', 'Tabbed right dock, Activity tab and key tips', 'The right dock opens Properties, Agent and Why as tabs in one column; Panes keeps side by side. Select an activity and an Activity tab appears. Press Alt for key tips on every tab and command.',
+      t('gantt', null, 'Select a bar: the Activity tab appears after Add-ins.'),
+      t('gantt', null, 'Press Alt, then a letter, then a code.')),
   ] },
   { id: 'extensions', date: '2026-10-25', title: 'Extensions and the Community', entries: [
     e('F170', 'new', 'Dev Tools', 'Build an extension on a sandbox copy of the open version: files, live preview, console, the test kit, Build with AI and Create version.',

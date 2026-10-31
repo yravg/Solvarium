@@ -148,6 +148,7 @@ console.log('F7 the Notes / Why? panes say where to click');
 console.log('F6 the Agent input is a labelled multi-line text box');
 for (const [hash, name] of [['#tab=gantt', 'dock'], ['#tab=agent', 'Agent tab']]) {
   const page = await fresh(hash);
+  if (name === 'dock') await page.click('[data-testid="insp-dtab-agent"]'); // the dock is tabs: Agent sits behind Properties
   const box = page.getByLabel('Message to the agent', { exact: true }).first();
   ok(await box.count() === 1 && await box.getAttribute('data-testid') === 'agent-input', name + ': getByLabel finds the agent input');
   const a11y = await page.evaluate(() => { const el = document.querySelector('[data-testid="agent-input"]'), lb = el && document.getElementById(el.getAttribute('aria-labelledby') || ''); return el ? { role: el.getAttribute('role'), multi: el.getAttribute('aria-multiline'), label: lb ? lb.tagName : null, ph: el.getAttribute('aria-placeholder') } : null; });

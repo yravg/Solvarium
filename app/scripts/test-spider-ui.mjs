@@ -283,7 +283,7 @@ await tab('Agent');
 const box = pg.locator('[data-testid="agent-composer"] textarea, [data-testid="agent-composer"] [contenteditable="true"]').first();
 await box.fill('Set the duration of all #Piling activities to 3 days');
 await box.press('Enter');
-const P = pg.locator('[data-testid="agent-proposal"]').last();
+const P = pg.locator('[data-testid="agent-proposal"]:visible').last();
 await P.waitFor({ timeout: 20000 });
 const acc = P.locator('[data-testid="agent-accept"]');
 if (!(await acc.count())) await P.locator('button[aria-expanded]').first().click();
