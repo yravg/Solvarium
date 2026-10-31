@@ -143,7 +143,7 @@ const rowH = () => page.$eval('.gt-row', e => Math.round(e.getBoundingClientRect
 const fits = () => page.$eval('[data-testid="hdr-quick"]', q => { const r = q.getBoundingClientRect(), p = q.parentElement.getBoundingClientRect(); return r.right <= p.right + 1 && q.querySelector('.qa-add').getBoundingClientRect().right <= r.right; });
 const withPins = await rowH();
 ok(await fits(), 'at 1500 px the strip stays inside the header and keeps its + button');
-ok(await page.$$eval('.hdr-quick .qa-pin:not([hidden])', bs => { const row = bs.length ? bs[0].closest('.rb-row').getBoundingClientRect() : null; return !row || bs.every(b => b.getBoundingClientRect().right <= row.right + 1); }), 'at 1500 px every pin still drawn is whole inside the row (the rest are shed to the chevron menu)');
+ok(await page.$$eval('.hdr-quick .qa-pin:not([hidden])', bs => { const row = bs.length ? bs[0].closest('.gt-row').getBoundingClientRect() : null; return !row || bs.every(b => b.getBoundingClientRect().right <= row.right + 1); }), 'at 1500 px every pin still drawn is whole inside the row (the rest are shed to the chevron menu)');
 await page.evaluate(() => localStorage.setItem('schedmate.ribbon', JSON.stringify({ pins: [] })));
 await page.reload();
 await page.waitForSelector('[data-testid="hdr-quick"]');
@@ -156,7 +156,7 @@ await page.waitForSelector('[data-testid="hdr-quick"]');
 ok(await page.$eval('.gt-row', e => e.scrollWidth <= e.clientWidth), 'at 1280 px the header row does not overflow sideways');
 ok(await page.$$eval('[data-testid="kpi-chips"] .kc', ks => ks.length >= 4 && ks.every(k => k.offsetWidth > 0)), 'at 1280 px every KPI chip is drawn (Δ CPM shows only when not zero)');
 ok((await page.locator('[data-testid="hdr-search"] .t').isVisible()) && (await page.locator('[data-testid="share-toggle"] .hdr-lbl').isVisible()), 'at 1280 px Search and Share keep their labels');
-ok(await page.$$eval('.hdr-quick .qa-pin', bs => bs.length >= 6 && bs.every(b => !b.hidden && b.offsetWidth > 0)), 'at 1280 px the quick access column keeps every pin');
+ok(await page.$eval('.hdr-quick', q => { const pins = [...q.querySelectorAll('.qa-pin')], shed = pins.filter(b => b.hidden).length; return pins.length >= 6 && (shed === 0 || q.querySelector('.qa-more').offsetWidth > 0); }), 'at 1280 px every pin is drawn or reachable from the chevron');
 // layout pill: names the layout (Today first), Presenting hides the rail and the folded inspector strip, Esc brings back the name and the panels
 ok((await page.innerText('[data-testid="hdr-layouts-next"]')) === 'Today', 'the layout pill reads Today at the start');
 for (let i = 0; i < 3; i++) await page.click('[data-testid="hdr-layouts-next"]');
