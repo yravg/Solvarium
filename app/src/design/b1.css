@@ -95,13 +95,8 @@ input[type="text"], input[type="search"], input[type="number"], input[type="date
   .hdr-display [data-testid="ws-layout-chip"] { display: block; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
-/* Quick access column left of the ribbon: pinned commands, three to a column */
 .rb-row { display: flex; align-items: stretch; min-width: 0; border-bottom: 1px solid var(--line); background: var(--panel); }
 .rb-main { flex: 1 1 0; min-width: 0; }
-.rb-row .hdr-quick { display: grid; grid-template-rows: repeat(3, 26px); grid-auto-flow: column; grid-auto-columns: 28px; align-content: start; gap: 0 2px; margin: 0; padding: 3px 6px; border: 0; border-right: 1px solid var(--line); background: transparent; }
-.rb-row .hdr-quick .qa-lbl { display: none; }
-.rb-row .hdr-quick button { width: 26px; height: 26px; padding: 0; color: var(--text-2); border-radius: var(--radius-m); }
-.rb-row .hdr-quick button:hover { background: rgba(0,0,0,.055); }
 
 /* Ribbon: groups split by hairlines, the first command big, the others small with labels in three rows, the group name below. All toolbars = .icons. */
 .ribbon { min-height: 0; flex-wrap: wrap; overflow: hidden; align-items: stretch; gap: 0; padding: 3px 6px; background: var(--panel); border-bottom: 0; }

@@ -1,6 +1,5 @@
 /* shell-common.css: Shared by several panels: activity centre + toasts, density, F5 maximise, docked edge slots, shared icon sizes. Loaded in this order by LeftRail.jsx: left, right, bottom, top, common (the order keeps the cascade of the old shell.css). */
 [data-presenting] .ws-rail.ws-rail2, [data-presenting] .ws-insp-closed { display: none; }
-.rb-row .hdr-quick[hidden] { display: none; } /* folded ribbon: Quick goes with it; stays mounted so the pin keys keep working */
 /* compact right icon rail, half the old 46 / 38 px; 24 px stays the minimum target size. shortcut: lives here while craft-b1 holds shell-right.css, move there on release */
 .ws-insp-icons { width: 25px; gap: 0; padding: 4px 0; }
 .ws-insp-icons .ib { width: 24px; height: 24px; padding: 0; display: grid; place-items: center; border-radius: 5px; }
