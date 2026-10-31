@@ -29,7 +29,11 @@ Known failures on this machine, none from this work:
 - `analysis-parity`, `cpm-minutes`, `xer-task-fields`, `p6-golden`: `UNKNOWN: unknown error, read` on client fixtures in OneDrive.
 - `plg-packs`, `ws-c11-server`: red on main too, checked in a clean main worktree on 2026-10-31.
 - `acumen-risk-golden`: 8 known cells; main could not be compared because the fixtures are local.
-- `nfr-gates`: edit echo over budget by a few ms when 23 workers run; not rerun alone.
+- `nfr-gates`: green when run alone (2026-10-31); it only misses the edit echo budget by a few ms when 23 workers run.
+- `pl5-worker`: `agent/fuseDcma.js` imports `engineApi.js`, from the RS-FUSE.2 commit, not this work.
+- `models-ui`: this machine has two connected providers, and TypeSafe Jev is not a chat provider, so the header shows one dot; environment, not this work.
+- `perf-budget`: 1633 KB gzip against 950; the baseline copy could not build, so the old figure is unproven. Owner raised the single file budget to 4.0 MB on condition that speed holds; `nfr-gates` passes.
+- 27 UI suites are also red on a clean copy from before B1; 5 timed out there and are unknown (`a11y-audit`, `projects`, `analysis`, `uia`, `ws-c06`).
 - `jsx-literals`: baseline updated; it took in three placeholder literals of F172 and F180 that came from main.
 
 Test changes that lower a bar, on purpose: `review-ux` row minimums drop by one (taller ribbon); `ws-w2-ui` no longer asks for Undo on screen at 1024 px (it sits behind More) and skips the Optimize job check when the search ends before the centre opens.
@@ -41,5 +45,7 @@ Stale test, not from this work: `ws-c01-ui` waits for `f20-bar-compact` on the G
 Hub: localhost:49099 and the tailnet URL did not answer on 2026-10-31; yraveragehub.io answers but this machine is not connected to it; needs a fresh Copy agent prompt or Setup CLI prompt. No board card exists for this work, so commits carry no `PRD:` trailer.
 
 Owner feedback 2026-10-31, "the UI is still terrible", Projects not following the reference: done in `ProjectsTab.jsx`, `projects.css`, new `design/b1-screens.css` (rules in `design/DESIGN.md`, "Screens"). Open: the right dock closing fully when empty needs `InspectorPanel.jsx`, held by another session, so CSS hides the column; Ctrl+J does nothing on Projects; at 1024 px the title row clips the avatar.
+
+Surface map (2026-10-31): `docs/registry/surface.json`, `npm run test:surface`, rules in `docs/registry/README.md`. 8,180 controls from a crawl of the build before B1 plus the current one; 29 removed with reasons; every Menus window checked still reachable.
 
 Next step: owner runs `desktop.yml` for the three installers, confirms the deploy, and pastes a Hub prompt.

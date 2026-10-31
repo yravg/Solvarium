@@ -466,6 +466,7 @@
     "test:ribbon-menus": "node scripts/test-ribbon-menus.mjs",
     "test:design-tokens": "node scripts/test-design-tokens.mjs",
     "test:craft-shell": "node scripts/test-craft-shell.mjs",
+    "test:surface": "node scripts/test-surface.mjs",
     "test:style-bars": "node scripts/test-style-bars.mjs",
     "test:reports-menu": "node scripts/test-reports-menu.mjs",
     "test:baselines": "node scripts/test-baselines.mjs",

@@ -78,9 +78,6 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 /* Inputs */
 input[type="text"], input[type="search"], input[type="number"], input[type="date"], select, textarea { border-radius: var(--radius-m); transition: box-shadow var(--dur-fast) ease, background-color var(--dur-fast) ease; }
 
-.menubar { display: flex; align-items: center; gap: 0; min-width: 0; margin-left: 4px; }
-.mb-btn { height: 26px; padding: 0 8px; border: 0; border-radius: var(--radius-m); background: transparent; color: var(--text-2); font: 450 12.5px/16px var(--font-sans); cursor: default; white-space: nowrap; transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease; }
-.mb-btn:hover, .mb-btn.open { background: rgba(0,0,0,.055); color: var(--text); }
 .switcher-box .pill.on { background: transparent; font-weight: 600; }
 
 /* Tab row: flat text tabs with the sliding ink, KPIs as quiet label and value pairs */
@@ -90,7 +87,6 @@ input[type="text"], input[type="search"], input[type="number"], input[type="date
 .hdr-groups .gtab:hover { color: var(--text); }
 .hdr-groups .gtab[aria-selected="true"] { background: transparent; color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
 .kpis-chips .kc { flex-direction: row; align-items: baseline; gap: 4px; }
-.kpis-chips .kc:hover { background: transparent; }
 .kpis-chips .kc .k { font: 400 11px/16px var(--font-sans); text-transform: none; letter-spacing: 0; color: var(--muted); }
 .kpis-chips .kc .v { font: 600 12px/16px var(--font-sans); color: var(--text); }
 
@@ -119,10 +115,10 @@ input[type="text"], input[type="search"], input[type="number"], input[type="date
 .ribbon:not(.icons) .grip, .ribbon:not(.icons) .tbx[data-style] .grip { grid-area: cap; writing-mode: horizontal-tb; transform: none; width: auto; height: 14px; opacity: 1; background: none; text-align: center; font: 400 10.5px/14px var(--font-sans); color: var(--muted); white-space: nowrap; overflow: hidden; }
 .ribbon:not(.icons) .rb-items, .ribbon:not(.icons) .rb-cl-subs .rb-items { display: grid; grid-template-rows: repeat(3, 26px); grid-auto-flow: column; grid-auto-columns: max-content; gap: 0 2px; align-items: stretch; align-content: start; }
 .ribbon:not(.icons) .rb-items > .cmd, .ribbon:not(.icons) .rb-cl-subs .cmd { flex-direction: row; justify-content: flex-start; gap: 6px; height: 26px; min-width: 0; max-width: 150px; padding: 0 6px; font: 450 12px/16px var(--font-sans); }
-.ribbon:not(.icons) .rb-items > .cmd svg { width: 16px; height: 16px; display: block; }
+.ribbon:not(.icons) .rb-items > .cmd > svg { width: 16px; height: 16px; display: block; }
 .ribbon:not(.icons) .rb-items > .cmd span { max-width: 120px; }
 .ribbon:not(.icons) .rb-items > .cmd:first-child { grid-row: span 3; flex-direction: column; justify-content: center; gap: 4px; height: 78px; min-width: 52px; max-width: 76px; text-align: center; }
-.ribbon:not(.icons) .rb-items > .cmd:first-child svg { width: 24px; height: 24px; }
+.ribbon:not(.icons) .rb-items > .cmd:first-child > svg { width: 24px; height: 24px; }
 .ribbon:not(.icons) .rb-items > .cmd:first-child span { white-space: normal; max-width: 68px; line-height: 14px; }
 .ribbon:not(.icons) .rb-undo { width: auto; height: 26px; }
 .ribbon:not(.icons) .rb-undo .cmd { flex-direction: row; gap: 6px; height: 26px; padding: 0 12px 0 6px; font: 450 12px/16px var(--font-sans); }
@@ -183,9 +179,9 @@ input[type="text"], input[type="search"], input[type="number"], input[type="date
 .ws-status > .it { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ws-status > .xtra { flex: none; } /* the bell and the calculation light always stay */
 @media (max-width: 1699px) { .ws-status .xtra > [data-testid="ws-sb-class"] { display: none; } }
-@media (max-width: 1499px) { .ws-status .ver, .ws-status > [data-testid="ws-sb-date"], .ws-status > [data-testid="ws-sb-stamp"] { display: none; } }
+@media (max-width: 1499px) { .ws-status .ver, .ws-status > [data-testid="ws-sb-date"] { display: none; } }
 .ws-status .hdr-meta { flex: 0 1 auto; min-width: 0; overflow: hidden; display: flex; align-items: center; gap: 0; height: 100%; margin: 0; border-right: 1px solid var(--line); }
-.ws-status .hdr-meta .st.tchip { display: none; } /* the same text as the engine cell */
+.ws-status .hdr-meta .st.tchip:not(:has(.stages)) { display: none; } /* the same text as the engine cell; run stages still show */
 .ws-status .hdr-meta .tchip, .ws-status .hdr-meta .kpi-date { height: 100%; padding: 0 8px; border: 0; border-radius: 0; background: transparent; color: var(--muted); font: 400 11px/16px var(--font-sans); }
 .ws-status .hdr-meta button.tchip:hover, .ws-status .hdr-meta .kpi-date:hover { background: rgba(0,0,0,.055); color: var(--text); }
 .ws-status .hdr-meta:has(.export-menu) { overflow: visible; }
@@ -198,5 +194,6 @@ input[type="text"], input[type="search"], input[type="number"], input[type="date
 .ribbon .cmd.on { background: var(--accent-soft); color: var(--accent-ink); }
 .ribbon .cmd.on svg { color: var(--accent-ink); }
 .ribbon .rb-ctx { flex: none; }
+.ribbon:not(.icons) .rb-items > .cmd:not(:first-child) .rb-lock { position: static; flex: none; margin-left: 2px; } /* a short row: the chip sits after the label, not over the icon */
 .ribbon.rb-ov-pop { flex-wrap: wrap; overflow: visible; background: var(--surface); border-radius: var(--radius-xl); box-shadow: var(--shadow-pop); }
 }

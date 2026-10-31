@@ -7,7 +7,7 @@ import { useBus, bus } from './useBus.js';
 import { savedRows, filterState, hiddenCount, GANTT_SORT, DATA_SORT } from '../logic/filterMenu.js';
 import { G } from '../shell/glyphs.jsx';
 import { usePanels } from '../shell/adapter.js';
-import { togglePane, showPane } from '../logic/panels.js';
+import { INSP_PANES } from '../logic/panels.js';
 import { dockCount } from '../logic/dockFilter.js';
 
 export default function FilterSortMenu({ api, mode }) {
@@ -41,8 +41,8 @@ export default function FilterSortMenu({ api, mode }) {
   const hidden = hiddenCount(filter, project.activities.length);
   const btn = (id, label, extra, ic) => <button type="button" className={gantt ? 'btn' + (extra ? ' on' : '') : 'btn sm' + (extra ? ' ink' : '')} aria-haspopup="menu" aria-expanded={open === id} aria-label={label} data-testid={'fs-' + id + '-open'} onClick={() => setOpen(open === id ? null : id)}>{ic ? <G n={ic} s={14} /> : null}<span className="lbl">{label}</span>{id === 's' ? <> <G n="chevd" s={11} /></> : null}</button>;
   // the Gantt's Filters button is the docked Filters pane's toggle (the rail button); the saved filters, builder (F24) and Cancel stay in that pane
-  const insp = P.get('insp'), dockOn = insp.open && insp.panes.includes('filters'), nf = dockCount(fdef);
-  const dockBtn = <button type="button" className={'btn' + (filter ? ' on' : '')} aria-pressed={dockOn} title={T('menu_filters')} aria-label={T('menu_filters')} data-testid="fs-f-open" onClick={() => P.patch('insp', dockOn ? togglePane(insp, 'filters') : { open: true, folded: false, ...showPane(insp, 'filters') })}><G n="filter" s={14} /><span className="lbl">{T('menu_filters')}</span>{nf ? <span className="bdg a" data-testid="fs-f-badge">{nf}</span> : null}</button>;
+  const insp = P.get('insp'), tab = P.view('insp', app.state && app.state.tab).tab, front = !insp.tabbed || (insp.panes.includes(tab) ? tab : insp.panes[insp.panes.length - 1]) === 'filters', dockOn = insp.open && insp.panes.includes('filters') && front, nf = dockCount(fdef);
+  const dockBtn = <button type="button" className={'btn' + (filter ? ' on' : '')} aria-pressed={dockOn} title={T('menu_filters')} aria-label={T('menu_filters')} data-testid="fs-f-open" onClick={() => app._wsPaneToggle && app._wsPaneToggle(INSP_PANES.indexOf('filters') + 1)}><G n="filter" s={14} /><span className="lbl">{T('menu_filters')}</span>{nf ? <span className="bdg a" data-testid="fs-f-badge">{nf}</span> : null}</button>;
   return (
     <span className="c01" style={{ position: 'relative', display: 'inline-flex', gap: 6, alignItems: 'center', height: 'auto', background: 'transparent', flexDirection: 'row' }} data-testid="fs-bar">
       <span style={{ position: 'relative', display: 'flex' }}>

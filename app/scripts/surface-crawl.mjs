@@ -1,0 +1,114 @@
+// Surface crawl: walks the running app the way a user does and lists every control it can reach, with the path that reached it.
+// Screens, sub-screens, ribbon groups and their menus, File page, right-click menus, right dock, bottom dock and every feature window.
+//   node scripts/surface-crawl.mjs http://localhost:33033 out.json
+// Used by test-surface.mjs (docs/registry/README.md, Surface map). Only opens things: it never clicks a delete, reset, close-project or sign-out control.
+import fs from 'node:fs';
+import { pathToFileURL } from 'node:url';
+
+const SKIP = /delete|remove|reset|clear|close|logout|sign-?(in|out)|purge|wipe|discard|revoke|hdr-more/i;
+// the map must say what it could not check: skipped, failed and timedOut come back with the controls
+// a row, an activity or a project id in a test id is data: gt-row-A3 and gt-row-A4 are one control
+export const norm = (id) => id.replace(/^file-(bar-|reports-)/, '$1').replace(/-[A-Z]{0,3}\d+$/, '-*').replace(/-(north|south|riverside)[\w-]*$/i, '-*');
+
+export async function crawl(url, { log = () => {} } = {}) {
+  const { chromium } = await import('playwright');
+  const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 1920, height: 1080 } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  const p = await ctx.newPage(), seen = new Map(), T = id => `[data-testid="${id}"]`, skipped = [], failed = [], timedOut = [];
+  const miss = (what) => () => { failed.push(what); };
+  p.setDefaultTimeout(4000);
+  const collect = async (via) => {
+    const ids = await p.$$eval('[data-testid]', s => s.filter(e => e.getClientRects().length).map(e => e.dataset.testid));
+    for (const id of ids) { const k = norm(id); if (!seen.has(k)) seen.set(k, via); }
+  };
+  const app = (f, a) => p.evaluate(f, a).catch(() => null);
+  // a control that left the app (a sign-in page, a docs link) or a window left over a screen must not end the walk
+  const alive = async () => {
+    await p.bringToFront(); for (const q of ctx.pages()) if (q !== p) await q.close().catch(() => {});
+    if (await app(() => !!(window.__wsApp && document.querySelector('[data-testid="ws-status"]')))) { await app(() => { const a = window.__wsApp; if (a.wsCloseAll) a.wsCloseAll(); }); return; }
+    log('left the app at ' + p.url()); await p.goto(url); await p.waitForSelector(T('ws-status'), { timeout: 60000 }); await p.click(T('switcher')); await p.click(T('switch-construction')); await p.waitForTimeout(1200);
+  };
+  const esc = async () => { await p.keyboard.press('Escape').catch(() => {}); await p.mouse.click(960, 700).catch(() => {}); await p.waitForTimeout(60); };
+  await p.goto(url); await p.waitForSelector(T('ws-status'), { timeout: 120000 });
+  await p.click(T('switcher')); await collect('switcher'); await p.click(T('switch-construction')); await p.waitForTimeout(1200);
+
+  // every button that opens something inside `scope`: click, collect, close
+  const popups = async (scope, via) => {
+    const list = await p.$$eval(scope + ' [aria-haspopup][data-testid]', s => s.filter(e => e.getClientRects().length && !e.disabled).map(e => e.dataset.testid));
+    for (const id of [...new Set(list)]) {
+      if (SKIP.test(id)) { skipped.push(id); continue; }
+      await p.click(T(id), { timeout: 1500 }).catch(miss(id));
+      await p.waitForTimeout(120); await collect(via + ' > ' + id); await esc();
+    }
+  };
+  const tabs = await app(() => { const a = window.__wsApp; return [...new Set([...document.querySelectorAll('[data-testid^="hdr-item-"], [data-testid^="tab-"]')].map(e => e.dataset.testid.replace(/^(hdr-item|tab)-/, ''))), 'projects', 'dash', 'gantt', 'data', 'agent', 'models', 'timecost', 'assurance', 'forensics', 'risk', 'reports', 'planlab', 'sim', 'how', 'drag', 'valid']; });
+  for (const tab of [...new Set(tabs || [])]) {
+    await alive();
+    await app((t) => window.__wsApp.setState({ tab: t, menu: null }), tab); await p.waitForTimeout(500);
+    await collect('screen ' + tab);
+    for (const sub of await p.$$eval('[data-testid^="sub-"], [data-testid^="rb-sub-"]', s => s.filter(e => e.getClientRects().length).map(e => e.dataset.testid)).catch(() => [])) {
+      await p.click(T(sub), { timeout: 1500 }).catch(miss(sub)); await p.waitForTimeout(250); await collect('screen ' + tab + ' > ' + sub);
+    }
+    await popups('body', 'screen ' + tab);
+  }
+  log('screens ' + seen.size);
+
+  await alive(); await app(() => window.__wsApp.setState({ tab: 'gantt', menu: null })); await p.waitForTimeout(800);
+  for (const g of await p.$$eval('[data-testid^="hdr-group-"]', s => s.map(e => e.dataset.testid))) {
+    await p.click(T(g), { timeout: 2000 }).catch(miss(g)); await p.waitForTimeout(250); await collect('tab ' + g);
+    await popups('.ribbon', 'tab ' + g);
+    const o = p.locator(T('rb-overflow')); if (await o.count()) { await o.click().catch(() => {}); await p.waitForTimeout(150); await collect('tab ' + g + ' > More'); await esc(); }
+    await app(() => window.__wsApp.setState({ tab: 'gantt', menu: null })); await p.waitForTimeout(100);
+  }
+  // All toolbars: every group's toolbars at once, as Primavera P6, with each toolbar's button list
+  if (await p.locator(T('rb-style')).count()) {
+    await p.click(T('rb-style')); await p.locator(T('rb-style-menu') + ' button, ' + T('rb-style-menu') + ' [role=menuitem]').nth(1).click().catch(() => {}); await p.waitForTimeout(500);
+    await collect('All toolbars'); await popups('.ribbon', 'All toolbars');
+    for (const id of await p.$$eval('[data-testid^="rb-tb-menu-"]', s => s.map(e => e.dataset.testid))) { await p.click(T(id), { timeout: 1200 }).catch(miss(id)); await p.waitForTimeout(80); await collect('All toolbars > ' + id); await esc(); }
+    await p.click(T('rb-style')); await p.locator(T('rb-style-menu') + ' button, ' + T('rb-style-menu') + ' [role=menuitem]').nth(0).click().catch(() => {}); await p.waitForTimeout(300);
+  }
+  // the classic menus: the File page in the shell, the Menus dropdown before it
+  if (await p.locator(T('rb-file')).count()) {
+    await p.click(T('rb-file'));
+    for (const n of await p.$$eval('[data-testid^="file-n-"]', s => s.map(e => e.dataset.testid))) { await p.click(T(n)); await p.waitForTimeout(80); await collect('File > ' + n); }
+    await p.click(T('file-back'));
+  } else if (await p.locator(T('rb-menus-btn')).count()) {
+    await p.click(T('rb-menus-btn')); await p.waitForTimeout(100);
+    const rows = await p.locator(T('rb-menus-menu') + ' [role=menuitem]').count();
+    for (let i = 0; i < rows; i++) { await p.locator(T('rb-menus-menu') + ' [role=menuitem]').nth(i).hover().catch(() => {}); await p.waitForTimeout(120); await collect('Menus'); }
+    await esc();
+  }
+  log('ribbon ' + seen.size);
+
+  // right-click menus of the Gantt, the docks and their tabs
+  await alive(); await app(() => window.__wsApp.setState({ tab: 'gantt', menu: null, selection: 'A3' })); await p.waitForTimeout(600);
+  await collect('Gantt with a selection');
+  for (const [sel, name] of [['[data-testid="gantt-scroll"] >> text=ACTIVITY', 'column header'], [T('gt-row-A3'), 'row'], [T('gt-bar-A3'), 'bar'], [T('ribbon'), 'ribbon'], ['.ws-status', 'status bar']]) {
+    await p.click(sel, { button: 'right', timeout: 2000 }).catch(miss('right-click ' + name)); await p.waitForTimeout(200); await collect('right-click ' + name);
+    const cols = p.locator(T('gt-menu-columns')); if (await cols.count()) { await cols.click().catch(() => {}); await p.waitForTimeout(500); await collect('right-click ' + name + ' > Columns'); await p.keyboard.press('Escape'); }
+    await esc();
+  }
+  for (const pre of ['insp-tab-', 'bp-tab-', 'ws-nav-tab-', 'nav-tab-']) {
+    for (const id of await p.$$eval(`[data-testid^="${pre}"]`, s => s.map(e => e.dataset.testid))) { await p.click(T(id), { timeout: 1500 }).catch(miss(id)); await p.waitForTimeout(200); await collect('dock ' + id); }
+  }
+  log('docks ' + seen.size);
+
+  // every window of the registry
+  const feats = await app(() => window.__wsApp._wsFeatureList ? [...window.__wsApp._wsFeatureList].map(f => f.id) : []);
+  for (const id of feats || []) {
+    if (await app((x) => { const a = window.__wsApp; a.wsCloseAll && a.wsCloseAll(); a.wsOpen(x); return 1; }, id) === null) continue;
+    // lazy windows take their time: wait for real content, not a fixed pause
+    await p.waitForFunction((x) => { const w = document.querySelector('[data-testid="ws-win-' + x + '"] .ws-body'); return !!w && w.innerText.trim().length > 30 && !/^Loading/.test(w.innerText.trim()); }, id, { timeout: 2500 }).catch(() => { timedOut.push(id); });
+    await p.waitForTimeout(150); await collect('window ' + id);
+  }
+  log('windows ' + seen.size);
+  await b.close();
+  return { controls: Object.fromEntries([...seen].sort(([a], [z]) => a.localeCompare(z))), skipped: [...new Set(skipped)], failed: [...new Set(failed)], timedOut };
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+  const [url, out] = process.argv.slice(2);
+  const r = await crawl(url, { log: (m) => console.log(m) });
+  fs.writeFileSync(out, JSON.stringify(r.controls, null, 0));
+  console.log(Object.keys(r.controls).length + ' controls; skipped ' + r.skipped.length + ', failed ' + r.failed.join(' ') + ', timed out ' + r.timedOut.join(' '));
+}
