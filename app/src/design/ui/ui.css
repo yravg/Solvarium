@@ -16,7 +16,7 @@ html {
   --ev-pass: var(--ok-ink); --ev-pass-soft: color-mix(in srgb, var(--ok) 10%, var(--surface));
   --ev-partial: var(--warn-ink); --ev-partial-soft: color-mix(in srgb, var(--warn) 12%, var(--surface));
   --ev-fail: var(--bad-ink); --ev-fail-soft: color-mix(in srgb, var(--bad) 10%, var(--surface));
-  --ui-umc-track: var(--line); --ui-dtc-ink: var(--text);
+  --ui-umc-track: var(--line); --ui-dtc-ink: var(--text); --ui-sg-icon: var(--muted);
   /* the catalogue's .06 edge is too faint on a form row; same shadow, the mockups' .16 */
   --ui-sfc-shadow: 0 0 0 .5px rgba(0,0,0,.16), 0 1px 1px -1px rgba(0,0,0,.1), 0 1px 2px 0 rgba(0,0,0,.05); --ui-sfc-shadow-hover: 0 0 0 .5px rgba(0,0,0,.28), 0 1px 1px -1px rgba(0,0,0,.1), 0 1px 2px 0 rgba(0,0,0,.05);
   --ui-bsc-shadow: var(--ui-sfc-shadow); --ui-bsc-shadow-hover: var(--ui-sfc-shadow-hover);
@@ -78,15 +78,15 @@ html {
   .ui-fold button[aria-expanded="true"]::before { transform: rotate(90deg); }
   .ui-fold-panel > td { height: auto; padding: 8px 12px; white-space: normal; background: var(--panel); }
 
-  .ui-kpis { display: grid; grid-template-columns: repeat(var(--kpi-cols, 5), minmax(0, 1fr)); overflow: hidden; }
+  .ui-kpis { grid-template-columns: repeat(var(--kpi-cols, 5), minmax(0, 1fr)); overflow: hidden; }
   .ui-kpi { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: 7px 12px; box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line); font: 400 11px/15px var(--font-sans); color: var(--muted); }
   button.ui-kpi { cursor: pointer; }
   button.ui-kpi:hover { background: rgba(0,0,0,.055); }
   .ui-kpi-l { display: flex; justify-content: space-between; gap: 8px; min-width: 0; }
   .ui-kpi-l > span:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .ui-kpi-v { font: 600 16px/22px var(--font-sans); color: var(--text); font-variant-numeric: tabular-nums; }
+  .ui-kpi-v { font-family: var(--font-sans); font-size: 16px; line-height: 22px; }
   .ui-kpi.hero .ui-kpi-v { font-size: 22px; line-height: 28px; }
-  .ui-kpi-v small { margin-inline-start: 3px; font-size: 11px; font-weight: 400; color: var(--muted); }
+  .ui-kpi-v small { margin-inline-start: 3px; font-size: 11px; color: var(--muted); }
   .ui-kpi-v.ok { color: var(--ok-ink); }
   .ui-kpi-v.warn { color: var(--warn-ink); }
   .ui-kpi-v.bad { color: var(--bad-ink); }
@@ -103,8 +103,8 @@ html {
 
   .ui-section { min-width: 0; }
   .ui-section + .ui-section { border-top: 1px solid var(--line); }
-  .ui-section-head { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; }
-  .ui-section-head h3 { margin: 0; font: 600 13px/18px var(--font-sans); color: var(--text); }
+  .ui-section-head { gap: 6px; min-height: 32px; padding: 0 12px; }
+  .ui-section-head h3 { font-family: var(--font-sans); font-size: 13px; line-height: 18px; }
   .ui-section-meta { min-width: 0; font: 400 11px/14px var(--font-sans); color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .ui-section-actions { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: auto; }
   .ui-section-body.pad { padding: 0 12px 10px; }
@@ -112,14 +112,18 @@ html {
   .ui-foldblock + .ui-foldblock { border-top: 1px solid var(--line); }
   .ui-foldblock-head { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px 0 8px; }
   .ui-foldblock-head > button { display: inline-flex; align-items: center; gap: 6px; flex: none; max-width: 70%; height: 24px; padding: 0 4px 0 0; border: 0; border-radius: var(--radius-s); background: transparent; color: var(--text); font: 600 12px/16px var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
-  .ui-foldblock-head i { flex: none; width: 16px; text-align: center; font: 400 15px/16px var(--font-sans); color: var(--muted); }
+  .ui-foldblock-head i { flex: none; width: 16px; text-align: center; font: 400 15px/16px var(--font-sans); }
   .ui-foldblock-head i::before { content: "\203A"; display: block; }
   .ui-foldblock-head [aria-expanded="true"] i::before { transform: rotate(90deg); }
   .ui-foldblock-body { padding: 0 12px 10px; }
   .ui-foldblock-body[hidden] { display: none; }
 
-  .ui-empty { padding: 10px; border: 1px solid var(--line); border-radius: 0; text-align: start; color: var(--muted); }
-  .ui-empty b { display: block; color: var(--text); }
+  .ui-empty { padding: 10px; border-radius: 0; text-align: start; color: var(--muted); }
+  /* The piece at app density, in a panel: left-aligned and compact, and no tile, which would make every empty panel 58 px taller. */
+  .ui-empty .ui-as-empty { display: block; margin: 0; padding: 0; border: 0; text-align: start; }
+  .ui-empty .ui-as-empty__icon { display: none; }
+  .ui-empty .ui-as-empty__title { display: block; margin: 0; font-size: inherit; line-height: inherit; }
+  .ui-empty .ui-as-empty__text { max-width: none; margin: 0; font-size: inherit; line-height: inherit; }
 
   .ui-source { display: flex; flex-wrap: wrap; gap: 2px 6px; font: 400 11px/14px var(--font-sans); color: var(--muted); }
   .ui-source b { font-weight: 600; color: var(--text-2); }

@@ -2,7 +2,16 @@
 // A file of its own because the piece costs 5 KB gzip that the first paint does not need (segmented.lazy.js).
 import React, { useLayoutEffect, useRef } from 'react';
 import { SegmentedControl } from '../../../vendor/yravg-b1/_affect/segmented-control.tsx';
-import { nextItem } from './index.jsx';
+
+// Next enabled item for an arrow, Home or End key; null when the key does nothing.
+export function nextItem(key, items, value, rtl) {
+  const on = items.filter(i => !i.disabled), n = on.length, at = on.findIndex(i => i.value === value);
+  const step = { ArrowRight: rtl ? -1 : 1, ArrowDown: 1, ArrowLeft: rtl ? 1 : -1, ArrowUp: -1 }[key];
+  if (!n) return null;
+  if (key === 'Home') return on[0];
+  if (key === 'End') return on[n - 1];
+  return step ? on[(at + step + n) % n] : null;
+}
 
 // The piece takes no test ids or titles on its options: they go on the DOM after every render, the ProjectsHome.jsx way.
 export function tagOptions(wrap, items, testid) {
