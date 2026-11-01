@@ -16,7 +16,7 @@ html {
   --ev-pass: var(--ok-ink); --ev-pass-soft: color-mix(in srgb, var(--ok) 10%, var(--surface));
   --ev-partial: var(--warn-ink); --ev-partial-soft: color-mix(in srgb, var(--warn) 12%, var(--surface));
   --ev-fail: var(--bad-ink); --ev-fail-soft: color-mix(in srgb, var(--bad) 10%, var(--surface));
-  --ui-umc-track: var(--line);
+  --ui-umc-track: var(--line); --ui-dtc-ink: var(--text);
   /* the catalogue's .06 edge is too faint on a form row; same shadow, the mockups' .16 */
   --ui-sfc-shadow: 0 0 0 .5px rgba(0,0,0,.16), 0 1px 1px -1px rgba(0,0,0,.1), 0 1px 2px 0 rgba(0,0,0,.05); --ui-sfc-shadow-hover: 0 0 0 .5px rgba(0,0,0,.28), 0 1px 1px -1px rgba(0,0,0,.1), 0 1px 2px 0 rgba(0,0,0,.05);
   --ui-bsc-shadow: var(--ui-sfc-shadow); --ui-bsc-shadow-hover: var(--ui-sfc-shadow-hover);
@@ -61,16 +61,14 @@ html {
   .ui-chip:disabled { opacity: .5; cursor: not-allowed; }
 
   .ui-table-wrap { overflow: auto; min-height: 0; }
-  .ui-table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; font: 400 12px/16px var(--font-sans); font-variant-numeric: tabular-nums; color: var(--text); }
-  .ui-table th { position: sticky; top: 0; z-index: 1; height: 24px; padding: 0 8px; border-bottom: 1px solid var(--line-2); background: var(--surface); color: var(--muted); font: 500 11px/14px var(--font-sans); text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ui-table { font: 400 12px/16px var(--font-sans); font-variant-numeric: tabular-nums; color: var(--text); }
+  .ui-table th { height: 24px; padding: 0 8px; border-bottom: 1px solid var(--line-2); font: 500 11px/14px var(--font-sans); text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ui-table td { height: 26px; padding: 0 8px; border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ui-table.dense td { height: 22px; }
   .ui-table.sheet td { padding: 0; }
   .ui-table.sheet td + td, .ui-table.sheet th + th { border-inline-start: 1px solid var(--line); }
   .ui-table .num { text-align: end; }
-  .ui-table tbody tr:hover > td { background: rgba(0,0,0,.03); }
   .ui-th-sort { all: unset; display: block; width: 100%; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
-  .ui-th-sort:hover { color: var(--text); }
   [aria-sort="ascending"] .ui-th-sort::after { content: " \2191"; }
   [aria-sort="descending"] .ui-th-sort::after { content: " \2193"; }
   .ui-fold { width: 22px; padding: 0 !important; text-align: center; }
@@ -94,13 +92,10 @@ html {
   .ui-kpi-v.bad { color: var(--bad-ink); }
   .ui-kpi-n { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 
-  .ui-pill { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px; border-radius: var(--radius-s); background: var(--card); color: var(--text-2); font: 400 11px/14px var(--font-sans); white-space: nowrap; }
-  .ui-pill.ok { background: color-mix(in srgb, var(--ok) 10%, var(--surface)); color: var(--ok-ink); }
-  .ui-pill.warn { background: color-mix(in srgb, var(--warn) 12%, var(--surface)); color: var(--warn-ink); }
-  .ui-pill.bad { background: color-mix(in srgb, var(--bad) 10%, var(--surface)); color: var(--bad-ink); }
+  .ui-pill { height: 20px; padding: 0 7px; border-radius: var(--radius-s); color: var(--text-2); font-family: var(--font-sans); font-size: 11px; line-height: 14px; }
   .ui-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 
-  .ui-meter { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+  .ui-meter { height: 4px; border-radius: 2px; }
   .ui-meter i { display: block; height: 100%; background: var(--text-2); }
   .ui-meter.ok i { background: var(--ok); }
   .ui-meter.warn i { background: var(--warn); }

@@ -32,6 +32,12 @@ export const P = [
     ['.ui-as-tool', '.ui-chip', { only: ['background', 'box-shadow', 'color', 'transition'] }], ['.ui-as-tool:hover', '.ui-chip:hover:not(:disabled)'],
     ['.ui-as-side__item', '.ui-sidenav button', { only: ['border-radius', 'color', 'transition'] }], ['.ui-as-side__item:hover', '.ui-sidenav button:hover:not(:disabled)'], ['.ui-as-side__item[aria-current="page"]', '.ui-sidenav button[aria-current]'],
     ['.ui-as-side__label', '.ui-sidenav h4', { only: ['color'] }] ] },
+  { atom: 'Table, StatusPill', file: 'screens/evals.t1.tsx', css: 'CSS', vars: '.ui-ev', map: [ // td keeps no B1 background or colour: rows and cells carry data colours through them
+    ['.ui-ev__table', '.ui-table', { only: ['width', 'border-collapse', 'border-spacing', 'table-layout'] }], ['.ui-ev__table th', '.ui-table th', { only: ['position', 'z-index', 'top', 'background', 'color'] }], ['.ui-ev__table td', '.ui-table td', { only: ['transition'] }],
+    ['.ui-ev__table tbody tr:hover td', '.ui-table tbody tr:hover td'], ['.ui-ev__table tbody tr[aria-selected="true"] td', '.ui-table tbody tr[aria-selected="true"] td'], ['.ui-ev__table tbody tr:focus-visible', '.ui-table tbody tr:focus-visible'],
+    ['.ui-ev__pill', '.ui-pill', { only: ['display', 'align-items', 'gap', 'white-space', 'font-weight'] }], ['.ui-ev__pill[data-v="pass"]', '.ui-pill.ok'], ['.ui-ev__pill[data-v="partial"]', '.ui-pill.warn'], ['.ui-ev__pill[data-v="fail"]', '.ui-pill.bad'], ['.ui-ev__pill[data-v="queued"]', '.ui-pill:where(:not(.ok, .warn, .bad))', { only: ['background'] }] ] },
+  { atom: 'Meter', file: 'components/usage-meter.t1.tsx', css: 'CSS', vars: '.ui-umc', map: [['.ui-umc__track', '.ui-meter', { only: ['overflow', 'background'] }]] },
+  { atom: 'Th', file: 'components/data-table.t1.tsx', css: 'CSS', vars: '.ui-dtc', map: [['.ui-dtc__th:hover', '.ui-th-sort:hover', { only: ['color'] }]] },
 ];
 
 export function generate() {
