@@ -1523,6 +1523,15 @@ export const CATALOG = [
   "cluster": "plg"
  },
  {
+  "id": "F182",
+  "name": "GridCraft spreadsheet: open a workbook, edit it in the full grid, review the save as a pending change",
+  "short": "GridCraft spreadsheet",
+  "category": "exchange",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "gridcraft"
+ },
+ {
   "id": "F178",
   "name": "Solver challenge: priority rules on PSPLIB j30 / j120 and the construction demo, a reproducible leaderboard",
   "short": "Solver challenge",

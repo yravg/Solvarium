@@ -75,10 +75,15 @@ export function contentSecurityPolicy(extraHashes = process.env.SCHEDMATE_CSP_SC
 // test:plg-sandbox compares): inline scripts run, nothing connects. The skill sandbox worker gets one too: it compiles third-party code, so
 // no network and no script from elsewhere (a dynamic import of another origin), eval for the compiled skill only.
 export const FRAME_PAGE_CSP = "default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; frame-ancestors 'self'";
+// F182: the GridCraft frame page (app/public/gridcraft/index.html, built from upstream by scripts/build-gridcraft.mjs). Upstream's trunk page has an
+// inline module script that starts the wasm, so it needs 'unsafe-inline' and 'wasm-unsafe-eval'. Only this path gets them; the app page keeps its
+// stricter policy. Nothing connects out (the wasm is fetched from this origin) and only the app page may frame it.
+export const GRIDCRAFT_CSP = "default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; form-action 'none'; base-uri 'self'; frame-ancestors 'self'";
 export const SKILL_WORKER_CSP = "default-src 'none'; script-src 'self' 'unsafe-eval'; connect-src 'none'";
 /** The Content-Security-Policy header for a served path (pageCsp for any other HTML file, else null). */
 export function cspFor(urlPath, ext, pageCsp) {
   if (urlPath === '/x-frame.html') return FRAME_PAGE_CSP;
+  if (/^\/gridcraft\/(index\.html)?$/.test(urlPath)) return GRIDCRAFT_CSP;
   if (/^\/assets\/skillSandbox\.worker-[\w-]+\.js$/.test(urlPath)) return SKILL_WORKER_CSP;
   return ext === '.html' ? pageCsp : null;
 }
