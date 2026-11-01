@@ -1,4 +1,5 @@
 // The one way a test signs in. Needs an API seeded with SOLV_DEMO_USERS=1 (server/demoUsers.mjs).
+import { randomUUID } from 'node:crypto';
 import { DEMO_EMAILS, demoPassword } from '../../../server/demoUsers.mjs';
 
 /** which: 0 (demo1) or 1 (demo2). */
@@ -13,13 +14,19 @@ export async function demoLogin(base, which = 0) {
   return { session: cookie.split('=')[1], cookie, me };
 }
 
-/** Playwright: every new context of this browser is signed in when an accounts API answers. Without one the app has no sign-in, so nothing changes. */
-export async function signInContexts(browser, base, which = 0) {
+/** Playwright: every new context of this browser gets its own fresh account when an accounts API answers, because saved projects
+ *  follow the account and UI tests expect an empty browser. Needs open sign-up. Without an API the app has no sign-in, so nothing changes. */
+export async function signInContexts(browser, base) {
   const probe = await fetch(base + '/api/auth/me').catch(() => null);
   if (!probe || probe.status !== 401) return false;
-  const { cookie } = await demoLogin(base, which);
-  const [name, value] = cookie.split('=');
   const open = browser.newContext.bind(browser);
-  browser.newContext = async (opts) => { const ctx = await open(opts); await ctx.addCookies([{ name, value, url: base }]); return ctx; };
+  browser.newContext = async (opts) => {
+    const res = await fetch(base + '/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: `ui-${randomUUID()}@solvarium.test`, password: demoPassword(), orgName: 'UI test' }) });
+    if (!res.ok) throw new Error(`test sign-up ${res.status}: is SCHEDMATE_SIGNUP=invite set?`);
+    const [name, value] = (res.headers.get('set-cookie') || '').split(';')[0].split('=');
+    const ctx = await open(opts);
+    await ctx.addCookies([{ name, value, url: base }]);
+    return ctx;
+  };
   return true;
 }
