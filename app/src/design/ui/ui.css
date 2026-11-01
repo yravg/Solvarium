@@ -1,5 +1,7 @@
 /* Shared pieces (index.jsx). Same rules as b1.css: no raw colour, nested under html so it outranks the lazily loaded sheets.
    Sizes follow the main page mockups. The flat tab look is shared with .an-strip in b1-screens.css; segmented controls are .seg and .pill. */
+@import '../../../vendor/yravg-b1/atoms.css';
+
 /* The bridge: B1's shell tokens and the pieces' own variables read app tokens, so themes and the dark filter keep working. --b1- names cannot collide with the app's --card, --line and so on. */
 html {
   --b1-card: var(--surface); --b1-tray: var(--card); --b1-page: var(--panel); --b1-panel: var(--surface); --b1-subtle: var(--panel);
@@ -20,6 +22,13 @@ html {
   --ui-bsc-shadow: var(--ui-sfc-shadow); --ui-bsc-shadow-hover: var(--ui-sfc-shadow-hover);
   .btn { --ui-btn-dark-top: var(--accent); --ui-btn-dark-bottom: var(--accent); --ui-btn-dark-hover-top: var(--accent-2); --ui-btn-dark-hover-bottom: var(--accent-2); --ui-btn-edge-top: var(--accent); --ui-btn-edge-mid: var(--accent); --ui-btn-edge-bottom: var(--accent); --ui-btn-ring: var(--accent); --ui-btn-on-ink: var(--on-accent); --ui-btn-focus: var(--accent); --ui-btn-ink: var(--text); --ui-btn-surface: var(--surface); --ui-btn-surface-hover: var(--panel); --ui-btn-line: var(--line-2); --ui-btn-muted: var(--muted); --ui-btn-hover: var(--text-2); --ui-btn-fill: var(--card); }
 }
+
+/* Density: the app's sizes over B1's. Paint, shadow, hover and focus stay B1. */
+html {
+  .btn { --h: var(--h-control); --px: 10px; --fs: 12.5px; --radius: var(--radius-m); }
+  .btn.sm { --h: var(--h-control); --px: 10px; --fs: 12.5px; --radius: var(--radius-m); }
+}
+
 html {
   select.ui-select, input.ui-input { box-sizing: border-box; width: 100%; min-width: 0; height: var(--h-field); padding: 0 6px; border: 1px solid var(--line-2); border-radius: var(--radius-s); background-color: var(--surface); color: var(--text); font: 400 12px/16px var(--font-sans); }
   select.ui-select {

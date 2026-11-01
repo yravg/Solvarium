@@ -15,9 +15,9 @@ const SECONDARY = '.btn:where(:not(.primary, .ghost, .on, .ink))'; // :where so 
 // One entry per piece: [B1 selector as in the source, our selector, { only | skip: properties }]. Skipped: what today's sheets set for a reason (layout of 1,040 sites, page overrides at the same weight).
 export const P = [
   { atom: '.btn', file: '_affect/button.tsx', css: 'BUTTON_CSS', map: [
-    ['.ui-button', '.btn', { skip: ['position', 'display', 'align-items', 'justify-content', 'gap', '--gap', 'margin', 'font-family', 'max-width', 'min-width', 'white-space', 'cursor', 'overflow'] }], ['.ui-button[data-size="sm"]', '.btn.sm', { skip: ['--gap'] }],
+    ['.ui-button', '.btn', { skip: ['position', 'display', 'align-items', 'justify-content', 'gap', '--gap', 'margin', 'font-family', 'max-width', 'min-width', 'white-space', 'cursor', 'overflow', 'border'] }], ['.ui-button[data-size="sm"]', '.btn.sm', { skip: ['--gap'] }],
     ['.ui-button[data-variant="primary"]', '.btn.primary'], ['.ui-button[data-variant="primary"]:hover:not(:disabled)', '.btn.primary:hover:not(:disabled)'],
-    ['.ui-button[data-variant="secondary"]', SECONDARY, { skip: ['color'] }], ['.ui-button[data-variant="secondary"]:hover:not(:disabled)', SECONDARY + ':hover:not(:disabled)'],
+    ['.ui-button[data-variant="secondary"]', SECONDARY, { only: ['background'] }], ['.ui-button[data-variant="secondary"]:hover:not(:disabled)', SECONDARY + ':hover:not(:disabled)'],
     ['.ui-button[data-variant="ghost"]', '.btn.ghost'], ['.ui-button[data-variant="ghost"]:hover:not(:disabled)', '.btn.ghost:hover:not(:disabled)'],
     ['.ui-button:active:not(:disabled):not([data-loading])', '.btn:active:not(:disabled)'], ['.ui-button:focus-visible', '.btn:focus-visible'], ['.ui-button:disabled', '.btn:disabled'] ] },
 ];
