@@ -19,6 +19,7 @@ Pages landed:
 - How it works: numbered step list, table beside the drawing on steps 1 and 4, ruled tiles on step 5. The unreachable justify and consistency blocks stay in place, undrawn.
 - F2 Project Window: 17 foldable groups in logic (`PW_GROUPS`), coloured tree icons (the board draws the Spider sprite, not shipped).
 - Forensics: Compare, EoT register, Windows, Half-step, TIA and Trend flat on the shared pieces, dates read and type DD/MM/YYYY (`DateInput.jsx`), Compare exports in a menu. EoT keeps the Name column the board drops.
+- Assurance: Parity, Quality, Scorecard, Metrics, Ribbon, Cleanse and Benchmark flat on `.anq`, split by flex-wrap; Fuse untouched. Rails use Tabs with every panel mounted. The analysis strip caption shrinks with an ellipsis so tabs and tags stay on one row at 1600 px.
 - Dashboard: one ruled surface, schedule tiles over indicator tiles, flat page tabs. The page still scrolls with the bottom pane open (owner's call, not folded).
 
 Triage, priority order. Rubric by the mockup sessions; Jev reads their evidence as text, not the pictures. Score = need + value - half the rebuild risk, a first guess.
