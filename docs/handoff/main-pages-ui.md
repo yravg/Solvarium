@@ -57,6 +57,8 @@ Owner rules from the canvas (2026-11-01):
 
 Specs per page: `docs/handoff/main-pages/` (scores with evidence, source files, library pieces, test ids that must stay).
 
+Risk landed: ten subs on the shared pieces, new piece `Fold`; `Re-run` stays in the run bar beside Export, where the board drew only Export. PlanLab landed: table with bands, backlog rail.
+
 Next step: pages in the table's order, one commit each. A page that moves to `Select` lowers `MAX_RAW_SELECTS` in `scripts/test-design-ui.mjs`.
 
 Pages landed:
