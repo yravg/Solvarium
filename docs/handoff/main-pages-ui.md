@@ -9,7 +9,7 @@ Updated: 2026-11-01.
 | 1 Triage | done | table below |
 | 2 Mockups | done | 19 artboards, owner approved the build on 2026-11-01 |
 | 3 Shared pieces | done | `app/src/design/ui`, usage in DESIGN.md "Shared pieces", guard `test:design-ui` (raw selects in src/views: 97) |
-| 4 Pages | open | |
+| 4 Pages | in progress | Agent: see below |
 | 5 Release | open | |
 
 Pages landed:
@@ -57,3 +57,6 @@ Owner rules from the canvas (2026-11-01):
 Specs per page: `docs/handoff/main-pages/` (scores with evidence, source files, library pieces, test ids that must stay).
 
 Next step: pages in the table's order, one commit each. A page that moves to `Select` lowers `MAX_RAW_SELECTS` in `scripts/test-design-ui.mjs`.
+
+Pages landed:
+- Agent: one surface, three panes on shared Tabs, Select, Table. Reply steps stay open by default (the old behaviour), a button folds them; the mock starts folded. Proposal table opens by default as the mock draws it. Under 760 px of page width the panes fold and open over the thread, stored state untouched. The ... menu holds Copy prompt, Save .md, New, Clear.
