@@ -250,7 +250,7 @@ export default class App extends React.Component {
         smFileRef: this.smFileRef, importError: '', onImportFile: this.onImportFile, onExportCSV: () => {}, onExportXER: () => {}, exportItems: [], exportOpen: false, onExportToggle: () => {},
         simVisible: true, dragVisible: false, dataVisible: false, validVisible: false, ganttVisible: false, prioRows: [], prioH: 10, ruleLabel: '', gw: 968, gh: 200,
         gBands: [], gGrid: [], gLinks: [], gBars: [], gMilestones: [], gLabels: [], gGhosts: [], hasDeadline: false, dlX: 0, dlLabel: '', showLinks: false,
-        histos: [], histoFlash: '', overNote: '', overNoteColor: '#6B6B6B', ganttCaption: '', convYTicks: [], convCurPath: '', convBestPath: '', convDotShow: false,
+        histos: [], histoFlash: '', overNote: '', overNoteTone: undefined, ganttCaption: '', convYTicks: [], convCurPath: '', convBestPath: '', convDotShow: false,
         convDotX: 0, convDotY: 0, convIter: '0', convBest: '—', convAcc: '—', convXLabel: '', moves: [], movesEmpty: true, selVisible: false,
         tourVisible: false, playLabel: '▶ Play', speedChips: [], phaseText: 'Loading…', progressPct: 0,
         startDate: st.startDate, onStartDate: () => {}, refCmpVisible: false, refCmpRows: [], refCmpNote: '',
@@ -599,7 +599,7 @@ export default class App extends React.Component {
       // histos
       histos, histoFlash: st.tour === 1 ? 'animation:pulseCard 1.2s infinite;' : '',
       overNote: overN ? overN + ' res-days over capacity' : 'all demand within capacity',
-      overNoteColor: overN ? '#C2410C' : '#2F6B4F',
+      overNoteTone: overN ? 'warn' : 'ok',
       // conv
       convYTicks, convCurPath, convBestPath,
       convDotShow: !!convDot && phase === 'searching', convDotX: convDot ? convDot.x : 0, convDotY: convDot ? convDot.y : 0,

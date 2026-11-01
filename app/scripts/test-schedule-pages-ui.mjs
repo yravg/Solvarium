@@ -76,6 +76,24 @@ for (const [w, h] of [[1600, 900], [1024, 640]]) {
   await pg.context().close();
 }
 
+console.log('Simulate');
+for (const [w, h] of [[1600, 900], [1024, 640]]) {
+  const pg = await open(w, h);
+  await tab(pg, 'sim'); await pg.waitForSelector('.sim-page');
+  ok(!await pageScrolls(pg, '.sim-page'), `${w} wide: no sideways scroll`);
+  ok(await pg.locator(T('rail-sim-left')).count() === 1 && await pg.locator(T('rail-sim-right')).count() === 1, 'both rails stay');
+  ok(await pg.evaluate(() => [...document.querySelectorAll('.sim-histo svg')].every(e => e.getAttribute('height') === '44')), 'the histogram keeps its 44 px rows');
+  await pg.locator('.sim-page svg rect[style*="cursor"]').first().dispatchEvent('click'); await pg.waitForTimeout(250);
+  ok((await pg.textContent('.sim-page')).includes('crews'), 'a bar click opens the activity box');
+  await pg.locator('.sim-x').dispatchEvent('click'); await pg.waitForTimeout(150);
+  ok(!(await pg.textContent('.sim-page')).includes('crews'), 'its close button shuts it');
+  const dark = await pg.evaluate(() => { const c = getComputedStyle(document.querySelector('.gbot')).backgroundColor.match(/\d+/g).map(Number); return c[0] + c[1] + c[2] < 300; });
+  ok(!dark, 'the bottom bar is light');
+  await pg.locator('.gbot .seg .pill', { hasText: '16' }).dispatchEvent('click'); await pg.waitForTimeout(100);
+  ok((await pg.getAttribute('.gbot .seg .pill:nth-child(3)', 'class')).includes('on'), 'the speed chips still switch');
+  await pg.context().close();
+}
+
 await browser.close();
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
