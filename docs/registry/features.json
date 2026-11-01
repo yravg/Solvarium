@@ -9751,6 +9751,35 @@
    ],
    "help_topics_open": [],
    "basis": "descriptor + window; author profile, submit a .solx, my submissions, admin review queue and author verification over /api/store"
+  },
+  {
+   "id": "F182",
+   "kind": "window",
+   "title": "GridCraft spreadsheet",
+   "area": "exchange",
+   "code": [
+    "app/src/workspace/features/F182.js",
+    "app/src/workspace/windows/F182Window.jsx",
+    "app/src/workspace/logic/gridcraftBridge.js",
+    "app/src/i18n/ws/gridcraft.js",
+    "app/scripts/build-gridcraft.mjs",
+    "deploy/serve.mjs"
+   ],
+   "tests": [
+    "test:gridcraft"
+   ],
+   "windowId": "F182",
+   "gaps": [
+    "accepted workbook stays in the window, not written into the schedule",
+    "review state is not saved with the project"
+   ],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/roadmap/gridcraft-link.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window; upstream GridCraft at the Milestone pin in a same-origin frame, a save becomes a pending change with a cell diff (accept, reject, undo); opened from F115 and F127"
   }
  ]
 }

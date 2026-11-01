@@ -219,6 +219,16 @@ summary() { # short full
   printf '    rollback %s/deploy.sh %s --rollback\n' "$CMD_DIR" "$INSTANCE"
 }
 
+gridcraft_output() { # F182: copy the prebuilt GridCraft web output into the build context; the server never compiles it
+  local src=${GRIDCRAFT_DIR:-$ROOT/gridcraft} dst=$REPO/app/public/gridcraft
+  rm -rf "$dst"
+  if [ -f "$src/index.html" ] && [ -f "$src/gridcraft.build.json" ]; then
+    mkdir -p "$dst" && cp -R "$src/." "$dst/"
+    info "GridCraft output: $(sed -n 's/.*"commit": *"\([0-9a-f]\{12\}\).*/\1/p' "$dst/gridcraft.build.json" | head -n 1) from $src"
+  else
+    warn "no stamped GridCraft output in $src: the GridCraft window will say it is missing. Put the app/public/gridcraft folder that app/scripts/build-gridcraft.mjs makes (or the CI artifact) there."
+  fi
+}
 do_deploy() {
   local ref=$1 sha short
   [[ $ref =~ ^[A-Za-z0-9._][A-Za-z0-9._/@-]*$ ]] || die "odd git ref '$ref'"
@@ -246,6 +256,7 @@ do_deploy() {
   export IMAGE_TAG=$short COMMIT=$sha BUILD_DATE; BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   local ca net; ca=$(envget BUILD_CA_FILE); net=$(envget BUILD_NETWORK)
   export BUILD_CA_FILE=${ca:-/dev/null} BUILD_NETWORK=${net:-default}
+  gridcraft_output
   info "building image schedmate-$INSTANCE:$short (first build takes a few minutes, later ones reuse the cache)"
   compose build --pull
 

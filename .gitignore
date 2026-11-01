@@ -48,3 +48,7 @@ qa-artifacts/
 # local accounts API (npm run api): env with DATABASE_URL / POSTGRES_PASSWORD, and the SQLite fallback file
 /app/api.local.env
 /app/api.local.db*
+
+# GridCraft web build (scripts/build-gridcraft.mjs): upstream source cache and output, never committed.
+/app/.gridcraft/
+/app/public/gridcraft/
