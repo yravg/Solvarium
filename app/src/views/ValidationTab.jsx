@@ -141,7 +141,7 @@ export default function ValidationTab({ v, ctx }) {
               <div className="vld-cap vld-pad">Read-only. Deviations are expected where the source applied constraints, actuals, calendar exceptions or non-modelled lag types; the engine schedules pure logic from day 0.</div>
             </RailRow>
           ) : null}
-          <RailRow title={tr('ws.rvux.valid_feasibility')} status={<StatusPill tone={clean ? 'ok' : v.vAuditColor === '#2F6B4F' ? 'warn' : 'bad'}>{v.vAuditRows[0].value} {v.vAuditMark}</StatusPill>}>
+          <RailRow title={tr('ws.rvux.valid_feasibility')} status={<StatusPill tone={clean ? 'ok' : 'bad'}>{v.vAuditRows[0].value} {v.vAuditMark}</StatusPill>}>
             <Defs rows={v.vAuditRows} />
           </RailRow>
           <RailRow testid="valid-selftests" title={tr('ws.rvux.valid_selftests')} status={<StatusPill tone={v.vTests.length && v.vTests.every(t => t.mark === 'PASS') ? 'ok' : 'warn'}>{v.vTestSummary}</StatusPill>}>
