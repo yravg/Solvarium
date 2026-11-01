@@ -154,16 +154,16 @@ export default function Cleanse({ ctx }) {
         <div>
           <span className="cap">{tr('quality.projected_score_scheme_composite')}</span>
           <div className="anq-row" data-testid="cleanse-projected" style={{ alignItems: 'baseline' }}>
-            <span style={{ fontSize: 20, fontWeight: 600 }}>{f1(before)}</span><span className="cap">→</span>
+            <span style={{ fontSize: 20, fontWeight: 600, color: 'var(--muted)' }}>{f1(before)}</span><span className="cap">→</span>
             <span style={{ fontSize: 20, fontWeight: 600, color: 'var(--ok-ink)' }}>{f1(after)}</span>
             <span className="cap">{tr('quality.before_after')} · {tr('quality.if_every_pending_one_is_accepted')}</span></div>
         </div>
         <div className="anq-top-bar">
           <div style={{ position: 'relative', height: 8, borderRadius: 4, background: 'var(--track)' }}>
-            <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: W(before) + '%', borderRadius: '4px 0 0 4px', background: 'var(--text-2)' }} />
+            <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: W(before) + '%', borderRadius: '4px 0 0 4px', background: 'var(--line-2)' }} />
             <div style={{ position: 'absolute', left: W(before) + '%', top: 0, bottom: 0, width: W(acc - before) + '%', background: 'var(--ok)' }} />
-            <div style={{ position: 'absolute', left: W(Math.max(acc, before)) + '%', top: 0, bottom: 0, width: W(after - Math.max(acc, before)) + '%', background: 'var(--accent)' }} /></div>
-          <div className="cap anq-row"><span>{tr('quality.accepted', { v0: f1(acc) })}</span><span style={{ color: 'var(--accent-2)' }}>{tr('quality.pending_2', { v0: sg(after - acc) })}</span><span>{tr('quality.rejected', { v0: f1(rejGain) })}</span></div>
+            <div className="anq-hatch" style={{ position: 'absolute', left: W(Math.max(acc, before)) + '%', top: 0, bottom: 0, width: W(after - Math.max(acc, before)) + '%' }} /></div>
+          <div className="cap anq-row"><span><b style={{ color: 'var(--ok-ink)' }}>■</b>{' '}{tr('quality.accepted', { v0: f1(acc) })}</span><span><b style={{ color: 'var(--ok)' }}>■</b>{' '}{tr('quality.pending_2', { v0: sg(after - acc) })}</span><span>{tr('quality.rejected', { v0: f1(rejGain) })}</span></div>
         </div>
         <div className="anq-row" data-testid="cleanse-opts">
           <label className="cap anq-row">{tr('quality.cl_opt_lag')}

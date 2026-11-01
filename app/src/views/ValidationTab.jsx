@@ -129,7 +129,7 @@ export default function ValidationTab({ v, ctx }) {
                 <KpiTile label={tr('ws.rvux.valid_es1')} value={v.vParity.pct1 + '%'} tone={pctTone(v.vParity.pct1)} note={'mean |Δ| ' + v.vParity.meanAbs + ' d'} />
                 <KpiTile label={tr('ws.rvux.valid_es3')} value={v.vParity.pct3 + '%'} tone={pctTone(v.vParity.pct3)} note="early start vs ours" />
               </KpiBand>
-              {v.vParity.reasons.length ? <div className="vld-tags">{v.vParity.reasons.map(([k, n]) => <span key={k} className="tag">{k} · {n}</span>)}</div> : null}
+              {v.vParity.reasons.length ? <div className="vld-tags">{v.vParity.reasons.map(([k, n]) => <span key={k} className="tag" style={{ color: 'var(--warn-ink)' }}>{k} · {n}</span>)}</div> : null}
               <Table dense label={tr('ws.rvux.valid_top_dev')}>
                 <thead><tr><Th>ID</Th><Th>Name</Th><Th>Source</Th><Th>Ours</Th><Th num>Δ</Th></tr></thead>
                 <tbody>
@@ -141,13 +141,13 @@ export default function ValidationTab({ v, ctx }) {
               <div className="vld-cap vld-pad">Read-only. Deviations are expected where the source applied constraints, actuals, calendar exceptions or non-modelled lag types; the engine schedules pure logic from day 0.</div>
             </RailRow>
           ) : null}
-          <RailRow title={tr('ws.rvux.valid_feasibility')} status={<StatusPill tone={clean ? 'ok' : 'warn'}>{v.vAuditRows[0].value}</StatusPill>}>
+          <RailRow title={tr('ws.rvux.valid_feasibility')} status={<StatusPill tone={clean ? 'ok' : v.vAuditColor === '#2F6B4F' ? 'warn' : 'bad'}>{v.vAuditRows[0].value} {v.vAuditMark}</StatusPill>}>
             <Defs rows={v.vAuditRows} />
           </RailRow>
           <RailRow testid="valid-selftests" title={tr('ws.rvux.valid_selftests')} status={<StatusPill tone={v.vTests.length && v.vTests.every(t => t.mark === 'PASS') ? 'ok' : 'warn'}>{v.vTestSummary}</StatusPill>}>
             <div className="vld-acts"><button type="button" onClick={v.onRerunTests} className="btn sm ink">Re-run</button></div>
             {v.vTests.map(t => (
-              <div key={t.key} className="vld-test">
+              <div key={t.key} className="vld-test" style={{ background: t.mark === 'FAIL' ? 'var(--bad-soft)' : undefined }}>
                 <StatusPill tone={TONE[t.mark]}>{word(t.mark)}</StatusPill>
                 <div>
                   <b>{t.name}</b>

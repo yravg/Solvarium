@@ -34,10 +34,8 @@
 .anq .res { display: inline-block; padding: 0 7px; border-radius: var(--radius-s); font: 400 11px/18px var(--font-sans); letter-spacing: 0; text-transform: none; }
 .anq .res::first-letter { text-transform: uppercase; }
 .anq .res::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-inline-end: 5px; border-radius: 50%; background: currentColor; vertical-align: 1px; }
-.anq .res.warn { background: var(--warn-soft); }
 .anq .tag { height: 20px; padding: 0 7px; border: 0; border-radius: var(--radius-s); font: 400 11px/14px var(--font-sans); letter-spacing: 0; }
 .anq .chip { border-radius: var(--radius-s); font-size: 11px; font-weight: 400; }
-.anq .chip.w { background: var(--warn-soft); }
 .anq .cat { height: 22px; padding: 0 12px; background: var(--surface); font: 600 11px/14px var(--font-sans); letter-spacing: 0; text-transform: none; color: var(--text-2); }
 .anq .cat .cap { font-weight: 400; }
 .anq .card { display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: 7px 12px; border: 0; border-radius: 0; background: transparent; box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line); }
@@ -54,6 +52,8 @@
 .anq-kpi-acts { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 4px 12px; }
 .anq-revs { flex: 3 1 420px; display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
 .anq-revs .card { justify-content: center; }
+.anq .card.bad { box-shadow: inset 0 0 0 1px var(--bad-line); } .anq .card.warn { box-shadow: inset 0 0 0 1px var(--warn-line); } .anq .card.nr { outline: 1px dashed var(--line-2); outline-offset: -1px; }
+.anq-hatch { background: repeating-linear-gradient(135deg, var(--ok) 0 3px, var(--ok-soft) 3px 6px); }
 .anq-revs .card.cur { box-shadow: inset 0 -2px 0 var(--accent), 1px 0 0 var(--line); }
 .anq-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); }
 .anq-heads { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
@@ -65,7 +65,7 @@
 .anq-pad { padding: 6px 12px; } .anq-stack { display: flex; flex-direction: column; gap: 6px; }
 .anq-note { padding: 4px 12px; border-bottom: 1px solid var(--line); }
 .anq-band { padding: 6px 12px; font-size: 11px; line-height: 15px; color: var(--text-2); }
-.anq-band.warn { background: var(--warn-soft); } .anq-band.bad { background: var(--bad-soft); color: var(--bad-ink); }
+.anq-band.warn { background: var(--warn-soft); } .anq-band.bad { background: var(--bad-soft); box-shadow: inset 3px 0 0 var(--bad); color: var(--bad-ink); }
 .anq-split { display: flex; flex-wrap: wrap; align-items: stretch; }
 .anq-main { flex: 999 1 560px; min-width: 0; overflow-x: auto; display: flex; flex-direction: column; }
 .anq-main > .panel + .panel { border-top: 1px solid var(--line); }

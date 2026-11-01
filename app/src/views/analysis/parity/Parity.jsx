@@ -150,7 +150,7 @@ export default function Parity({ ctx }) {
   return (
     <div className="anq" data-testid="parity-screen">
       <div className="anq-kpis">
-            <div className="kpi"><span className="lbl">{tr('parity.parity')}</span>
+            <div className="kpi" style={{ background: state === 'passed' ? 'var(--ok-soft)' : state === 'failed' ? 'var(--bad-soft)' : 'var(--warn-soft)' }}><span className="lbl">{tr('parity.parity')}</span>
               <span className="v" style={{ color: kColor }}>{mis == null ? '—' : mis}<small>{mis == null ? state : 'mismatches'}</small></span><span className="d">{state} · {m.rev}</span></div>
             <div className="kpi"><span className="lbl">{tr('parity.compared')}</span>
               <span className="v">{demo ? 150 : real.compared ?? '—'}<small>{tr('parity.values')}</small></span><span className="d">{!demo && real.activeActs ? tr('parity.activities_mixed_fields', { v0: real.acts ?? 0, v1: real.activeActs }) : tr('parity.activities_5_fields', { v0: demo ? '30' : real.acts ?? 0 })}</span></div>
@@ -159,7 +159,7 @@ export default function Parity({ ctx }) {
               <span className="d">{demo ? D.finishNote : real.finishCode + (real.p6Same == null ? '' : real.p6Same ? ' · P6 same' : ' · P6 differs')}</span></div>
             <div className="anq-revs">
               {(demo ? D.revs : revisionCards(row, openCid, { rev: m.rev, date: fmtDate(real.dataDate, 'd').slice(0, 5), res: resOf(state, real.mismatches), cur: true })).map(r => (
-                <div key={r.rev} className={'card' + (r.cur ? ' cur' : '')} title={r.title}>
+                <div key={r.rev} className={'card' + (r.cur ? ' cur' : r.res === 'pass' ? '' : r.res === 'loop' ? ' warn' : r.res === 'not run' ? ' nr' : ' bad')} title={r.title}>
                   <span className="cap">{r.rev} · {r.date}</span>
                   <span><span className={'res ' + (r.res === 'pass' ? 'pass' : r.res === 'loop' || r.res === 'not run' ? 'warn' : 'fail')}>{r.res}</span></span>
                 </div>
