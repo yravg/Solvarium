@@ -12,6 +12,9 @@ Updated: 2026-11-01.
 | 4 Pages | open | |
 | 5 Release | open | |
 
+Pages landed:
+- F2 Project Window: 17 foldable groups in logic (`PW_GROUPS`), coloured tree icons (the board draws the Spider sprite, not shipped).
+
 Triage, priority order. Rubric by the mockup sessions; Jev reads their evidence as text, not the pictures. Score = need + value - half the rebuild risk, a first guess.
 
 | # | Page | Verdict | Need | Value | Risk | Score |
