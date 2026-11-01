@@ -516,9 +516,6 @@ export default class App extends React.Component {
     const rev = st.editRev + ':' + st.datasetKey;
     const dEditable = p.activities.length <= 40;
     const nRes = p.resources.length;
-    const gridCols = `44px 1fr 46px 42px 42px 42px 92px 74px 74px 62px 132px 50px 64px 1.1fr ${'54px '.repeat(nRes).trim()}`;
-    const dHeadGrid = S({ display: 'grid', gridTemplateColumns: gridCols, gap: '0 8px', padding: '7px 14px 5px', borderBottom: '1px solid var(--line)' });
-    const rowGrid = S({ display: 'grid', gridTemplateColumns: gridCols, gap: '0 8px', alignItems: 'center', padding: '3px 14px', borderBottom: '1px solid var(--line)' });
     const dProjFields = [
       { key: rev + ':dc', label: tr('data.indirect_rate', { unit }), value: draft.dayCost, onBlur: e => this.setDraft(d => d.dayCost = e.target.value) },
       { key: rev + ':dl', label: 'Deadline (working days)', value: draft.deadlineWd, onBlur: e => this.setDraft(d => d.deadlineWd = e.target.value) },
@@ -533,7 +530,7 @@ export default class App extends React.Component {
     const draftIds = new Set(draft.activities.map(a => a.id));
     const predCheck = (a) => parsePredText(a.preds, a.id, draftIds, this.predPrefix());
     const dActs = dEditable ? draft.activities.map((a, i) => ({
-      id: a.id, grid: rowGrid,
+      id: a.id,
       ...(({ links, errors }) => ({ predErr: errors.join('; '), predTip: describeLinks(links) }))(predCheck(a)),
       nameKey: rev + ':n' + a.id, durKey: rev + ':d' + a.id, calKey: rev + ':c' + a.id, predsKey: rev + ':p' + a.id,
       name: a.name, dur: a.dur, cal: a.cal, preds: a.preds,
@@ -556,7 +553,7 @@ export default class App extends React.Component {
       })),
     })) : [];
     const dActsRo = !dEditable ? p.activities.slice(0, 130).map(a => ({
-      id: a.id, grid: rowGrid, name: a.name, dur: a.dur, cal: a.cal || p.defaultCal,
+      id: a.id, name: a.name, dur: a.dur, cal: a.cal || p.defaultCal,
       sd: dateOfS(a.id), fd: dateOfF(a.id, a.dur), contractDate: a.contract ? (a.contractDate || '') : '',
       crashCut: a.crash ? a.crash.maxCut : '', crashCost: a.crash ? a.crash.costPerDay : '',
       preds: a.preds.map(x => x.id).join(','), req: Object.entries(a.req || {}).map(([k, v]) => v + '×' + k).join(' ') || '—',
@@ -650,10 +647,10 @@ export default class App extends React.Component {
       onCrashCut: e => this.setState({ crash: { ...st.crash, cut: Number(e.target.value) } }),
       crashRows, crashNet, crashNetTone,
       // data
-      dProjFields, dRes, dActs, dActsRo, dHeadGrid, dEditable, dReadonly: !dEditable,
+      dProjFields, dRes, dActs, dActsRo, dEditable, dReadonly: !dEditable,
       dContractHead: tr('data.contract_head'), dContractTip: tr('data.contract_tip'),
       dCrashCutHead: tr('data.crash_cut_head'), dCrashCostHead: tr('data.crash_cost_head'), dCrashTip: tr('data.crash_tip'),
-      dResHead: p.resources.map(r => ({ key: r.id, label: String(r.name || r.id).slice(0, 8), title: r.name || r.id, color: 'var(--muted)' })),
+      dResHead: p.resources.map(r => ({ key: r.id, label: r.name || r.id, title: r.name || r.id })),
       dResSpan: nRes,
       dActsCaption: (dEditable ? 'edit cells, then Apply — the engine re-solves everything' : p.activities.length + ' activities') + ' · dates: ' + schedName + ', day 0 = ' + this.fmtDate(0),
       dReadonlyNote: 'This benchmark instance is read-only to keep it a controlled reference. Switch to Riverside Depot to edit freely.',

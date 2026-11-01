@@ -1,0 +1,59 @@
+/* Data page: Apply always on the top row, the Project rail beside a sheet whose cells read as text. Loaded with the page's lazy chunk. */
+.dta { height: 100%; display: flex; flex-direction: column; min-height: 0; background: var(--surface); color: var(--text); font: 400 12px/16px var(--font-sans); font-variant-numeric: tabular-nums; }
+.dta .m { font-size: 11px; line-height: 15px; color: var(--muted); }
+.dta .sp { flex: 1; min-width: 0; }
+.dta-bar { flex: none; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; box-sizing: border-box; border-bottom: 1px solid var(--line); }
+.dta-bar h2 { margin: 0; font: 600 12px/16px var(--font-sans); }
+.dta-bar h2 small { margin-inline-start: 5px; font-size: 11px; font-weight: 400; color: var(--muted); }
+.dta-errors { flex: none; padding: 4px 16px; font-size: 11px; line-height: 15px; color: var(--bad-ink); background: var(--bad-soft); border-bottom: 1px solid var(--bad-line); }
+.dta-body { flex: 1; min-height: 0; min-width: 0; display: flex; margin: 0; padding: 0; border: 0; }
+.dta-body > .rail, .dta-body > .rail-stub { flex: none; border-right: 1px solid var(--line); overflow-y: auto; }
+.dta-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.dta-tools { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; min-height: 36px; padding: 4px 8px; box-sizing: border-box; border-bottom: 1px solid var(--line); }
+.dta-tools .c01 { display: block; overflow: visible; flex: 0 1 auto !important; min-width: 0; max-width: 100%; } /* EmbedBars sets flex: none inline */
+.dta-tools .c01-selbar { flex-wrap: wrap; padding: 0; gap: 4px 6px; background: none; border: 0; }
+.dta-tools .c01-sel { height: 26px; padding: 0 8px; box-sizing: border-box; gap: 6px; border: 0; border-radius: var(--radius-m); background: var(--surface); box-shadow: 0 0 0 1px var(--line-2); }
+.dta-tools .c01-lbl { font: 400 11px/15px var(--font-sans); letter-spacing: normal; text-transform: none; color: var(--muted); white-space: nowrap; }
+.dta-tools .c01-sel .c01-in { max-width: 150px; padding: 0; font: 500 12px/16px var(--font-sans); }
+.dta-tools .c01-lvl { min-width: 22px; height: 20px; font: 500 11px/15px var(--font-sans); }
+.dta-tools .c01-sel .btn.sm { height: 20px; padding: 0 4px; }
+.dta-note { flex: none; padding: 8px 16px; color: var(--muted); border-bottom: 1px solid var(--line); }
+.dta-foot { flex: none; padding: 5px 16px; border-top: 1px solid var(--line); font-size: 11px; line-height: 15px; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dta .ui-table-wrap { flex: 1; min-height: 0; scroll-padding: 28px 0 0 200px; } /* a focused cell never sits under the sticky columns or head */
+
+.dta .ui-table td { height: 25px; }
+.dta .ui-table th { height: 28px; padding: 0 5px; color: var(--text-2); font-weight: 600; line-height: 12px; white-space: normal; }
+.dta-sheet th:nth-child(-n+2), .dta-sheet td:nth-child(-n+2) { position: sticky; z-index: 1; background: var(--surface); }
+.dta-sheet th:nth-child(-n+2) { z-index: 2; }
+.dta-sheet th:nth-child(1), .dta-sheet td:nth-child(1) { left: 0; }
+.dta-sheet th:nth-child(2), .dta-sheet td:nth-child(2) { left: 40px; box-shadow: 1px 0 0 var(--line-2); }
+.dta-id { padding: 0 5px !important; font-weight: 600; color: var(--muted); }
+.dta-tx { padding: 0 5px !important; }
+.dta-ro { padding: 0 5px !important; font-size: 11px; color: var(--text-2); }
+.dta-ro.num { text-align: end; }
+.dta-sq { display: inline-block; width: 9px; height: 9px; margin-inline-end: 6px; border-radius: 2px; }
+.dta-ci { display: block; width: 100%; height: 24px; padding: 0 5px; box-sizing: border-box; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; }
+.dta-ci.r { text-align: end; }
+.dta-ci:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--line-2); }
+.dta-ci:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
+.dta-ci[data-bad] { box-shadow: inset 0 0 0 1px var(--bad); background: var(--bad-soft); }
+.dta .ui-table select.ui-select { height: 24px; font-size: 11px; }
+.dta-cm { display: flex; align-items: center; gap: 4px; padding: 0 5px; }
+.dta-cm input[type="checkbox"] { flex: none; margin: 0; accent-color: var(--accent); }
+.dta-cm .dta-ci { flex: 1; min-width: 0; padding: 0; font-size: 11px; }
+.dta-unc { display: flex; align-items: center; gap: 3px; padding: 0 4px; }
+.dta-unc .ui-pill { height: 18px; padding: 0 6px; }
+.dta-x { padding: 0 2px; border: 0; background: none; color: var(--muted); font: inherit; cursor: pointer; }
+.dta-x:hover { color: var(--text); }
+.dta-x:focus-visible { outline: 2px solid var(--accent); }
+.dta-ub { display: flex; align-items: center; gap: 10px; font-size: 11px; line-height: 15px; color: var(--muted); }
+.dta-ub label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+.dta-ub input { margin: 0; accent-color: var(--accent); }
+
+.dta-form { display: grid; gap: 16px; padding: 12px; align-content: start; }
+.dta-form h3 { margin: 0; padding-bottom: 6px; border-bottom: 1px solid var(--line-2); font: 600 11px/15px var(--font-sans); color: var(--text-2); }
+.dta-fields { display: grid; grid-template-columns: 1fr 100px; align-items: stretch; }
+.dta-fields label { display: contents; }
+.dta-fields span { display: flex; align-items: center; min-height: 30px; border-bottom: 1px solid var(--line); }
+.dta-fields .dta-ci { height: 30px; border-bottom: 1px solid var(--line); }
+.dta-form p { margin: 10px 0 0; }
