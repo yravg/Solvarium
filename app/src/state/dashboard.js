@@ -150,7 +150,7 @@ export const dashboardActions = {
     const st = this.state;
     const c = this._custom;
     return makeAnalysisContext({
-      tab: st.tab, subState: st.sub, v, E: this.E, project: this.project, cpm: this.baseline, p6Cpm: this.p6Cpm(), plan: this.leveled,
+      tab: st.tab, subState: st.sub, v, E: this.E, project: this.project, cpm: this.baseline, p6Cpm: this.p6Cpm(), healthCpm: this.cpmForView(), healthOpts: this.healthOpts(), plan: this.leveled,
       startDate: st.startDate, datasetKey: st.datasetKey,
       // Spider profile: the analysis CPM of every screen is the Spider minute CPM of the (live) Spider source: one CPM, no second calculation
       source: c && this.project && this.project.key === 'custom' ? { kind: c.kind, name: c.name, xer: c.xer || null, spider: this.spiderOn() && this.spiderStaleInfo() === null && this.project.spiderSource ? this.project.spiderSource : null } : null,

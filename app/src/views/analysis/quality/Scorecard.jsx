@@ -9,6 +9,7 @@ import { useRevisions } from '../forensics/useRevisions.js';
 import { download } from '../../../analysis/quality/xlsx.js';
 import { thresholdsOf } from './Quality.jsx';
 import { schemeOf } from './Metrics.jsx';
+import { healthInput } from '../../../agent/dcma.js';
 import { tr } from '../../../i18n/index.js';
 
 // Assurance · Scorecard (Scorecard.dc.html, F10): file facts, 12 headline checks, WBS L1, float and link profiles,
@@ -25,7 +26,8 @@ export function scorecardModel(ctx) {
   if (!ctx.project || !(ctx.project.activities || []).length) return { empty: true };
   const g = runGuards(ctx.project);
   if (g.blocked) return { blocked: g.blocked };
-  return buildScorecard(scheduleOf(ctx.project, ctx.cpm), { meta: ctx.meta, startDate: ctx.startDate, thresholds: thresholdsOf(ctx.project), weights: weightsOf(ctx.project), scheme: schemeOf(ctx), xerVersion: xerVersionOf(ctx.project, ctx.source && ctx.source.xer) });
+  const h = healthInput(ctx, schemeOf(ctx));
+  return buildScorecard(scheduleOf(ctx.project, h.cpm), { meta: ctx.meta, startDate: ctx.startDate, thresholds: thresholdsOf(ctx.project), weights: weightsOf(ctx.project), scheme: h.scheme, xerVersion: xerVersionOf(ctx.project, ctx.source && ctx.source.xer) });
 }
 
 export default function Scorecard({ ctx }) {
@@ -37,7 +39,7 @@ export default function Scorecard({ ctx }) {
   const trend = useMemo(() => (ctx.isDemo ? [] : scoreTrend(ctx.E, revs)), [ctx.isDemo, revs]);
   const saved = weightsOf(ctx.project);
   const scheme = ctx.isDemo ? null : schemeOf(ctx);
-  const model = useMemo(() => scorecardModel(ctx), [ctx.isDemo, ctx.project, ctx.cpm, JSON.stringify(saved), JSON.stringify(scheme), JSON.stringify(thresholdsOf(ctx.project)), runN]);
+  const model = useMemo(() => scorecardModel(ctx), [ctx.isDemo, ctx.project, ctx.cpm, ctx.healthCpm, ctx.healthOpts && ctx.healthOpts.profile, JSON.stringify(saved), JSON.stringify(scheme), JSON.stringify(thresholdsOf(ctx.project)), runN]);
   // Empty, not-rated and read-error states (T-28-02): never a blank or partial score.
   const v = ctx.v || {};
   const importAnother = () => { const r = v.smFileRef && v.smFileRef.current; if (r) r.click(); else ctx.go('projects'); };

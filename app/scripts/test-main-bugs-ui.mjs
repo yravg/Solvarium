@@ -51,10 +51,26 @@ for (const [w, h] of [[1600, 900], [1024, 768]]) {
 // 78.0 is the fixed figure of the demo boards, 90 the open schedule's own score under the strict DCMA default: the tag has to say so.
 {
   const pg = await open();
-  await openTab(pg, 'Validation'); await pg.waitForSelector(T('valid-health'));
-  ok(/90/.test(await pg.innerText(T('valid-health'))), 'Validation scores the open schedule: 90');
+  await openTab(pg, 'Validation'); await pg.waitForSelector(T('dcma-report-md'));
+  const health = (await pg.innerText(T('valid-health'))).replace(/\s+/g, ' ');
+  ok(/\b90 HEALTH SCORE\b/i.test(health), 'Validation scores the open schedule: 90 · ' + health.slice(0, 160));
   await openTab(pg, 'Assurance'); await pg.waitForSelector(T('score-tag'));
-  ok(/^Demo data · Score 78.0/.test(await pg.innerText(T('score-tag'))), 'the demo boards mark 78.0 as demo data · ' + await pg.innerText(T('score-tag')));
+  ok(/^Demo data · Score 78\.0/.test(await pg.innerText(T('score-tag'))), 'the demo boards mark 78.0 as demo data · ' + await pg.innerText(T('score-tag')));
+  await pg.context().close();
+}
+
+// A Spider project (the Open demo button): Validation reads the Spider CPM and the Spider / RCS profile, and the analysis header must score the same way.
+{
+  const pg = await open();
+  await openTab(pg, 'Assurance'); await pg.waitForSelector(T('an-open-demo'));
+  await pg.click(T('an-open-demo'));
+  await pg.waitForFunction(() => /^Score /.test((document.querySelector('[data-testid="score-tag"]') || {}).textContent || ''));
+  const tag = Number(/Score ([\d.]+)/.exec(await pg.innerText(T('score-tag')))[1]);
+  await pg.click(T('sub-scorecard')); await pg.waitForSelector(T('composite'));
+  const card = Number(await pg.innerText(T('composite')));
+  await openTab(pg, 'Validation'); await pg.waitForSelector(T('dcma-report-md'));
+  const valid = Number(/(\d+) HEALTH SCORE/i.exec((await pg.innerText(T('valid-health'))).replace(/\s+/g, ' '))[1]);
+  ok(Math.round(tag) === valid && Math.round(card) === valid, 'opened demo: header ' + tag + ', Scorecard ' + card + ', Validation ' + valid + ' agree');
   await pg.context().close();
 }
 
