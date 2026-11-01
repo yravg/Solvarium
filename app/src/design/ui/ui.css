@@ -1,5 +1,25 @@
 /* Shared pieces (index.jsx). Same rules as b1.css: no raw colour, nested under html so it outranks the lazily loaded sheets.
    Sizes follow the main page mockups. The flat tab look is shared with .an-strip in b1-screens.css; segmented controls are .seg and .pill. */
+/* The bridge: B1's shell tokens and the pieces' own variables read app tokens, so themes and the dark filter keep working. --b1- names cannot collide with the app's --card, --line and so on. */
+html {
+  --b1-card: var(--surface); --b1-tray: var(--card); --b1-page: var(--panel); --b1-panel: var(--surface); --b1-subtle: var(--panel);
+  --b1-line: var(--line); --b1-line-soft: var(--line); --b1-line-strong: var(--line-2);
+  --b1-ink: var(--text); --b1-text: var(--text-2); --b1-muted: var(--muted); --b1-faint: var(--dim); --b1-placeholder: var(--dim);
+  --b1-chip: var(--card); --b1-chip-hover: var(--card-2); --b1-hover: rgba(0,0,0,.035); --b1-select: var(--accent-soft);
+  --b1-accent: var(--accent); --b1-accent-soft: var(--accent-soft); --b1-on-ink: var(--on-accent); --b1-ease: var(--ease);
+  --b1-shadow: 0 1px 2px rgba(0,0,0,.05);
+  --ui-bsc-focus: color-mix(in srgb, var(--accent) 35%, transparent); --ui-sfc-focus: color-mix(in srgb, var(--accent) 35%, transparent); --ui-sfc-danger: var(--bad); --ui-sfc-accent: var(--accent);
+  --ui-bsc-card: var(--surface); --ui-sfc-card: var(--surface); --ui-sfc-ink: var(--text); --ui-bsc-ink: var(--text); --ui-sfc-muted: var(--muted); --ui-sfc-text: var(--muted);
+  /* data colours do not move: B1's --ev-* read the app's ok, warn, bad */
+  --ev-pass: var(--ok-ink); --ev-pass-soft: color-mix(in srgb, var(--ok) 10%, var(--surface));
+  --ev-partial: var(--warn-ink); --ev-partial-soft: color-mix(in srgb, var(--warn) 12%, var(--surface));
+  --ev-fail: var(--bad-ink); --ev-fail-soft: color-mix(in srgb, var(--bad) 10%, var(--surface));
+  --ui-umc-track: var(--line);
+  /* the catalogue's .06 edge is too faint on a form row; same shadow, the mockups' .16 */
+  --ui-sfc-shadow: 0 0 0 .5px rgba(0,0,0,.16), 0 1px 1px -1px rgba(0,0,0,.1), 0 1px 2px 0 rgba(0,0,0,.05); --ui-sfc-shadow-hover: 0 0 0 .5px rgba(0,0,0,.28), 0 1px 1px -1px rgba(0,0,0,.1), 0 1px 2px 0 rgba(0,0,0,.05);
+  --ui-bsc-shadow: var(--ui-sfc-shadow); --ui-bsc-shadow-hover: var(--ui-sfc-shadow-hover);
+  .btn { --ui-btn-dark-top: var(--accent); --ui-btn-dark-bottom: var(--accent); --ui-btn-dark-hover-top: var(--accent-2); --ui-btn-dark-hover-bottom: var(--accent-2); --ui-btn-edge-top: var(--accent); --ui-btn-edge-mid: var(--accent); --ui-btn-edge-bottom: var(--accent); --ui-btn-ring: var(--accent); --ui-btn-on-ink: var(--on-accent); --ui-btn-focus: var(--accent); --ui-btn-ink: var(--text); --ui-btn-surface: var(--surface); --ui-btn-surface-hover: var(--panel); --ui-btn-line: var(--line-2); --ui-btn-muted: var(--muted); --ui-btn-hover: var(--text-2); --ui-btn-fill: var(--card); }
+}
 html {
   select.ui-select, input.ui-input { box-sizing: border-box; width: 100%; min-width: 0; height: var(--h-field); padding: 0 6px; border: 1px solid var(--line-2); border-radius: var(--radius-s); background-color: var(--surface); color: var(--text); font: 400 12px/16px var(--font-sans); }
   select.ui-select {
