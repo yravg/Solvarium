@@ -21,12 +21,18 @@ html {
   --ui-sfc-shadow: 0 0 0 .5px rgba(0,0,0,.16), 0 1px 1px -1px rgba(0,0,0,.1), 0 1px 2px 0 rgba(0,0,0,.05); --ui-sfc-shadow-hover: 0 0 0 .5px rgba(0,0,0,.28), 0 1px 1px -1px rgba(0,0,0,.1), 0 1px 2px 0 rgba(0,0,0,.05);
   --ui-bsc-shadow: var(--ui-sfc-shadow); --ui-bsc-shadow-hover: var(--ui-sfc-shadow-hover);
   .btn { --ui-btn-dark-top: var(--accent); --ui-btn-dark-bottom: var(--accent); --ui-btn-dark-hover-top: var(--accent-2); --ui-btn-dark-hover-bottom: var(--accent-2); --ui-btn-edge-top: var(--accent); --ui-btn-edge-mid: var(--accent); --ui-btn-edge-bottom: var(--accent); --ui-btn-ring: var(--accent); --ui-btn-on-ink: var(--on-accent); --ui-btn-focus: var(--accent); --ui-btn-ink: var(--text); --ui-btn-surface: var(--surface); --ui-btn-surface-hover: var(--panel); --ui-btn-line: var(--line-2); --ui-btn-muted: var(--muted); --ui-btn-hover: var(--text-2); --ui-btn-fill: var(--card); }
+  .ui-seg { --ui-seg-tray: var(--card); --ui-seg-pill: var(--surface); --ui-seg-line: var(--line); --ui-seg-ink: var(--text); --ui-seg-text: var(--text-2); --ui-seg-soft: var(--muted); --ui-seg-muted: var(--dim); --ui-seg-focus: var(--accent); --ui-seg-accent: var(--accent); --ui-seg-accent-soft: var(--accent-soft); font-family: var(--font-sans); }
 }
 
 /* Density: the app's sizes over B1's. Paint, shadow, hover and focus stay B1. */
 html {
   .btn { --h: var(--h-control); --px: 10px; --fs: 12.5px; --radius: var(--radius-m); }
   .btn.sm { --h: var(--h-control); --px: 10px; --fs: 12.5px; --radius: var(--radius-m); }
+  .seg.ui-seg { --ui-seg-h: 24px; --ui-seg-px: 10px; --ui-seg-fs: 11.5px; --ui-seg-r: var(--radius-m); --ui-seg-pad: 0px; }
+  .seg.ui-seg .ui-seg__track { gap: 3px; }
+  .ui-tabs > .ui-seg { --ui-seg-h: calc(var(--tab-h) - 6px); --ui-seg-px: var(--tab-px); --ui-seg-fs: var(--tab-fs); --ui-seg-gap: 2px; --ui-seg-line: transparent; }
+  .ui-tabs > .ui-seg .ui-seg__pill { background: var(--accent); } /* the underline stays the accent */
+  .ui-tabs .ui-seg__count { min-width: 0; height: auto; padding: 0; background: none; font-weight: 400; color: var(--muted); animation: none; } /* the badge would widen tab rows on narrow panes */
 }
 
 html {
@@ -46,16 +52,10 @@ html {
   .ui-field small { font: inherit; }
   .ui-field .ui-field-error { color: var(--bad-ink); }
 
-  .ui-seg .pill:disabled { opacity: .5; cursor: not-allowed; }
-
-  .ui-tabs { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid var(--line); }
-  .ui-tab { color: var(--muted); white-space: nowrap; cursor: pointer; }
-  .ui-tab small { margin-inline-start: 5px; font-size: 11px; font-weight: 400; color: var(--muted); }
-  .ui-tab:disabled { opacity: .5; cursor: not-allowed; }
+  .ui-tabs { --tab-h: 32px; --tab-px: 10px; --tab-fs: 12.5px; display: flex; min-height: var(--tab-h); border-bottom: 1px solid var(--line); }
 
   .ui-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-  .ui-chip { display: inline-flex; align-items: center; gap: 5px; height: var(--h-field); padding: 0 8px; border: 0; border-radius: var(--radius-m); background: transparent; box-shadow: 0 0 0 .5px rgba(0,0,0,.16); color: var(--text-2); font: 400 12px/16px var(--font-sans); white-space: nowrap; cursor: pointer; }
-  .ui-chip:hover:not(:disabled) { background: rgba(0,0,0,.055); }
+  .ui-chip { display: inline-flex; align-items: center; gap: 5px; height: var(--h-field); padding: 0 8px; border: 0; border-radius: var(--radius-m); font: 400 12px/16px var(--font-sans); white-space: nowrap; cursor: pointer; }
   .ui-chip[aria-pressed="true"] { background: var(--accent-soft); box-shadow: none; color: var(--accent-2); font-weight: 600; }
   .ui-chip small { font-size: 11px; font-weight: 400; color: var(--muted); }
   .ui-chip:disabled { opacity: .5; cursor: not-allowed; }
@@ -135,20 +135,18 @@ html {
   .ui-skeleton i:nth-child(3n) { width: 46%; }
 
   .ui-sidenav { display: grid; align-content: start; gap: 1px; min-width: 0; }
-  .ui-sidenav h4 { margin: 8px 8px 2px; font: 600 11px/15px var(--font-sans); color: var(--text-2); }
-  .ui-sidenav button { display: flex; align-items: center; gap: 6px; min-height: var(--h-row); padding: 0 8px; border: 0; border-radius: var(--radius-s); background: transparent; color: var(--text-2); font: 400 12px/16px var(--font-sans); text-align: start; cursor: pointer; }
+  .ui-sidenav h4 { margin: 8px 8px 2px; font: 600 11px/15px var(--font-sans); }
+  .ui-sidenav button { display: flex; align-items: center; gap: 6px; min-height: var(--h-row); padding: 0 8px; border: 0; background: transparent; font: 400 12px/16px var(--font-sans); text-align: start; cursor: pointer; }
   .ui-sidenav button > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .ui-sidenav button:hover:not(:disabled) { background: rgba(0,0,0,.055); }
-  .ui-sidenav button[aria-current] { background: var(--accent-soft); color: var(--accent-2); font-weight: 600; }
   .ui-sidenav button:disabled { opacity: .5; cursor: not-allowed; }
 
   .ui-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 30px; margin: 0; padding: 0 12px; list-style: none; border-bottom: 1px solid var(--line); }
   .ui-steps li { display: flex; align-items: center; gap: 6px; }
   .ui-steps li + li::before { content: "\203A"; color: var(--muted); }
-  .ui-steps button { height: 22px; padding: 0 8px; border: 0; border-radius: var(--radius-s); background: transparent; color: var(--muted); font: 400 12px/16px var(--font-sans); white-space: nowrap; cursor: pointer; }
+  .ui-steps button { height: 22px; padding: 0 8px; border: 0; background: transparent; color: var(--muted); font: 400 12px/16px var(--font-sans); white-space: nowrap; cursor: pointer; }
   .ui-steps button.on { background: var(--accent-soft); color: var(--accent-2); font-weight: 600; }
   .ui-steps button:disabled { opacity: .5; cursor: not-allowed; }
 
-  :is(.ui-tab, .ui-chip, .ui-th-sort, .ui-fold button, .ui-foldblock-head button, button.ui-kpi, .ui-sidenav button, .ui-steps button):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  :is(.ui-chip, .ui-th-sort, .ui-fold button, .ui-foldblock-head button, button.ui-kpi, .ui-sidenav button, .ui-steps button):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .ui-table-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 }

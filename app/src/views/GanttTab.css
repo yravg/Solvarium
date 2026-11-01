@@ -38,8 +38,7 @@ html {
   .gt-set { width: 320px; flex: none; min-height: 0; display: flex; flex-direction: column; border-inline-start: 1px solid var(--line); background: var(--panel); font: 400 12px/16px var(--font-sans); color: var(--text-2); overflow: hidden; }
   .gt-set-head { flex: none; display: flex; align-items: center; min-height: 36px; padding: 0 26px 0 12px; border-bottom: 1px solid var(--line); }
   .gt-set-head h3 { flex: 1; margin: 0; font: 600 12px/16px var(--font-sans); color: var(--text); }
-  .gt-set .ui-tabs { flex: none; padding: 0 4px; }
-  .gt-set .ui-tab { height: 28px; padding: 0 8px; }
+  .gt-set .ui-tabs { --tab-h: 28px; --tab-px: 8px; flex: none; padding: 0 4px; }
   /* One scroll: on a short pane the layout block must not squeeze the settings away */
   .gt-set-scroll { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
   .gt-set-body { flex: 1 0 auto; padding: 4px 12px 8px; }

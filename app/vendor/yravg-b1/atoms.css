@@ -13,6 +13,7 @@ html {
   --ui-sfc-faint: rgba(0, 0, 0, 0.27);
   --ui-sfc-text: rgba(0, 0, 0, 0.61);
   --ui-sfc-muted: rgba(0, 0, 0, 0.45);
+  --ui-sfc-wash: rgba(0, 0, 0, 0.03);
 }
 /* _affect/button.tsx .ui-button */
 html .btn {
@@ -169,4 +170,46 @@ html .ui-field > span {
 /* components/stepper-form.t1.tsx .ui-sfc__hint */
 html .ui-field small {
   color: var(--ui-sfc-muted);
+}
+/* components/stepper-form.t1.tsx .ui-sfc__step-btn */
+html .ui-steps button {
+  border-radius: 6px;
+  transition: background-color 100ms ease;
+}
+/* components/stepper-form.t1.tsx button.ui-sfc__step-btn:hover */
+html .ui-steps button:hover:not(:disabled) {
+  background: var(--ui-sfc-wash);
+}
+/* _affect/app-shell.tsx .ui-as-tool */
+html .ui-chip {
+  background: var(--b1-card);
+  box-shadow: 0 0 0 1px var(--b1-line), var(--b1-shadow);
+  color: var(--b1-text);
+  transition: box-shadow 140ms ease, color 140ms ease;
+}
+/* _affect/app-shell.tsx .ui-as-tool:hover */
+html .ui-chip:hover:not(:disabled) {
+  box-shadow: 0 0 0 1px var(--b1-line-strong), var(--b1-shadow);
+  color: var(--b1-ink);
+}
+/* _affect/app-shell.tsx .ui-as-side__item */
+html .ui-sidenav button {
+  border-radius: 8px;
+  color: var(--b1-text);
+  transition: background-color 140ms ease, color 140ms ease;
+}
+/* _affect/app-shell.tsx .ui-as-side__item:hover */
+html .ui-sidenav button:hover:not(:disabled) {
+  background: var(--b1-hover);
+  color: var(--b1-ink);
+}
+/* _affect/app-shell.tsx .ui-as-side__item[aria-current="page"] */
+html .ui-sidenav button[aria-current] {
+  background: var(--b1-select);
+  color: var(--b1-ink);
+  font-weight: 500;
+}
+/* _affect/app-shell.tsx .ui-as-side__label */
+html .ui-sidenav h4 {
+  color: var(--b1-faint);
 }

@@ -1,6 +1,7 @@
 // Shared B1 pieces for page content, ported from app/vendor/yravg-ui. How to use them: src/design/DESIGN.md "Shared pieces". Look: ui.css, loaded by main.jsx.
 // Text comes in as props, so strings stay with the page's i18n; every piece passes a testid through.
-import React, { forwardRef, useId, useState } from 'react';
+import React, { Suspense, forwardRef, useId, useState } from 'react';
+import { SegmentedNav, TabsNav } from './segmented.lazy.js';
 
 const cx = (...c) => c.filter(Boolean).join(' ');
 
@@ -13,16 +14,6 @@ export function nextItem(key, items, value, rtl) {
   if (key === 'End') return on[n - 1];
   return step ? on[(at + step + n) % n] : null;
 }
-
-// One tab stop in a group; the arrows move it and choose the item, as a radio group and tabs do.
-function rove(e, items, value, onChange) {
-  const rtl = getComputedStyle(e.currentTarget).direction === 'rtl', next = nextItem(e.key, items, value, rtl);
-  if (!next) return;
-  e.preventDefault();
-  onChange(next.value);
-  e.currentTarget.parentElement.querySelectorAll('button')[items.indexOf(next)]?.focus();
-}
-const tabStop = (items, value, it) => it.value === value || (!items.some(i => i.value === value) && it === items.find(i => !i.disabled));
 
 // The library select is a styled native select, so keyboard, mobile pickers and tests' selectOption stay right. Give it a Field or an aria-label.
 export const Select = forwardRef(function Select({ options, quiet, className, children, ...rest }, ref) {
@@ -51,30 +42,14 @@ export function Field({ label, hint, error, testid, children }) {
   );
 }
 
-// Reuses .seg and .pill, the skin of every segmented control in the app.
-export function Segmented({ label, items, value, onChange, disabled, testid }) {
-  return (
-    <div className="seg ui-seg" role="radiogroup" aria-label={label} data-testid={testid}>
-      {items.map(it => (
-        <button key={it.value} type="button" role="radio" aria-checked={it.value === value} className={cx('pill', it.value === value && 'on')}
-          tabIndex={tabStop(items, value, it) ? 0 : -1} disabled={disabled || it.disabled} title={it.title} data-testid={it.testid}
-          onClick={() => onChange(it.value)} onKeyDown={e => rove(e, items, value, onChange)}>{it.label}</button>
-      ))}
-    </div>
-  );
+// The real B1 SegmentedControl, segmented.jsx. items: { value, label, disabled, title, testid }, for Tabs also count.
+export function Segmented(props) {
+  return <Suspense fallback={null}><SegmentedNav {...props} /></Suspense>;
 }
 
 // Flat underlined tabs (DESIGN.md: sub-screens). The page renders the panel.
-export function Tabs({ label, items, value, onChange, testid }) {
-  return (
-    <div className="ui-tabs" role="tablist" aria-label={label} data-testid={testid}>
-      {items.map(it => (
-        <button key={it.value} type="button" role="tab" aria-selected={it.value === value} className="ui-tab"
-          tabIndex={tabStop(items, value, it) ? 0 : -1} disabled={it.disabled} title={it.title} data-testid={it.testid}
-          onClick={() => onChange(it.value)} onKeyDown={e => rove(e, items, value, onChange)}>{it.label}{it.count != null && <small>{it.count}</small>}</button>
-      ))}
-    </div>
-  );
+export function Tabs(props) {
+  return <Suspense fallback={<div className="ui-tabs" />}><TabsNav {...props} /></Suspense>;
 }
 
 export function FilterChips({ label, items, selected, onToggle, testid }) {

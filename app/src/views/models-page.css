@@ -22,9 +22,7 @@ html {
 
   .md-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   .md-bar { flex: none; min-height: 36px; padding: 0 8px; border-bottom: 1px solid var(--line); }
-  .md-bar .ui-tabs { flex-wrap: wrap; border-bottom: 0; }
-  .md-bar .ui-tab { height: 36px; font-size: 12px; font-weight: 500; }
-  .md-bar .ui-tab[aria-selected="true"] { font-weight: 600; }
+  .md-bar .ui-tabs { --tab-h: 36px; --tab-fs: 12px; border-bottom: 0; }
   .md-panel { flex: 1; min-height: 0; overflow-y: auto; }
   .md-conn { flex: 1; min-height: 0; display: flex; }
   .md-conn[hidden] { display: none; }
