@@ -2,14 +2,14 @@ import Rail from './Rail.jsx';
 import React from 'react';
 import sx from '../util/sx.js';
 import { tr } from '../i18n/index.js';
+import { KpiBand, KpiTile, StatusPill } from '../design/ui';
+import './SimulateTab.css';
 
 const mono = "var(--font-mono)";
-const card = { background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 8 };
-const secLbl = { fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing: '.13em', color: 'var(--muted)' };
 
 function TourOverlay({ v }) {
   return (
-    <div style={{ position: 'absolute', left: '50%', top: 20, transform: 'translateX(-50%)', width: 540, background: 'var(--ink)', color: 'var(--on-ink)', borderRadius: 10, boxShadow: '0 12px 40px rgba(20,40,32,.35)', zIndex: 30, animation: 'fadeIn .3s' }}>
+    <div style={{ position: 'absolute', left: '50%', top: 20, transform: 'translateX(-50%)', width: 540, background: 'var(--surface)', color: 'var(--text)', borderRadius: 'var(--radius-l)', boxShadow: 'var(--shadow-win-focus)', zIndex: 30, animation: 'fadeIn .3s' }}>
       <div style={{ padding: '14px 18px 12px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span style={{ fontFamily: mono, fontSize: 9.5, fontWeight: 600, letterSpacing: '.14em', color: 'var(--bad-ink)' }}>STEP {v.tourStepLabel}</span>
@@ -17,16 +17,16 @@ function TourOverlay({ v }) {
             {v.tourDots.map(d => <span key={d.key} style={{ width: 6, height: 6, borderRadius: '50%', background: d.bg, display: 'inline-block' }} />)}
           </div>
           <div style={{ flex: 1 }} />
-          <button onClick={v.onTourSkip} style={{ border: 'none', background: 'none', color: 'var(--ink-muted)', fontSize: 11, cursor: 'pointer', fontWeight: 600 }}>{tr('simulatetab.skip_tour')}</button>
+          <button onClick={v.onTourSkip} style={{ border: 'none', background: 'none', color: 'var(--muted)', fontSize: 11, cursor: 'pointer', fontWeight: 600 }}>{tr('simulatetab.skip_tour')}</button>
         </div>
         <div style={{ fontSize: 16, fontWeight: 700, marginTop: 8 }}>{v.tourTitle}</div>
-        <div style={{ fontSize: 12.5, lineHeight: 1.55, color: '#C9D8CE', marginTop: 5 }}>{v.tourBody}</div>
+        <div style={{ fontSize: 12.5, lineHeight: 1.55, color: 'var(--text-2)', marginTop: 5 }}>{v.tourBody}</div>
       </div>
       <div style={{ display: 'flex', gap: 8, padding: '0 18px 14px' }}>
         {v.tourCanBack ? (
-          <button onClick={v.onTourBack} style={{ fontSize: 12, fontWeight: 600, padding: '7px 13px', borderRadius: 6, border: '1px solid #4A6E62', background: 'transparent', color: '#C9D8CE', cursor: 'pointer' }}>{tr('simulatetab.back')}</button>
+          <button onClick={v.onTourBack} style={{ fontSize: 12, fontWeight: 600, padding: '7px 13px', borderRadius: 6, border: '1px solid var(--line-2)', background: 'transparent', color: 'var(--text-2)', cursor: 'pointer' }}>{tr('simulatetab.back')}</button>
         ) : null}
-        <button onClick={v.onTourNext} className="hv-flame" style={{ fontSize: 12, fontWeight: 700, padding: '7px 16px', borderRadius: 6, border: 'none', background: 'var(--bad)', color: 'var(--on-ink)', cursor: 'pointer' }}>{v.tourPrimary}</button>
+        <button onClick={v.onTourNext} className="btn primary">{v.tourPrimary}</button>
       </div>
     </div>
   );
@@ -35,40 +35,35 @@ function TourOverlay({ v }) {
 export default function SimulateTab({ v }) {
   return (
     <>
-      <div style={{ height: '100%', display: 'grid', gridTemplateColumns: 'auto 1fr auto', gap: 12, padding: '12px 18px' }}>
+      <div className="sim-page sc-page">
 
         {/* Priority order rail */}
         <Rail id="sim-left" side="left" label={tr('simulatetab.priority_order')} width={252}>
-        <div style={{ ...card, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-          <div style={{ padding: '10px 12px 7px', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', borderBottom: '1px solid var(--line)' }}>
-            <span style={secLbl}>{tr('simulatetab.priority_order')}</span>
-            <span style={{ fontFamily: mono, fontSize: 9.5, color: 'var(--muted)' }}>{v.ruleLabel}</span>
-          </div>
+        <div className="sim-col">
+          <div className="sim-head"><h3>{tr('ws.sched.priority_order')}</h3><span>{v.ruleLabel}</span></div>
+          <div className="sim-prio-head"><span>#</span><span>{tr('ws.sched.id')}</span><span>{tr('ws.sched.activity')}</span></div>
           <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
-            <div style={{ position: 'relative', height: v.prioH, margin: '6px 8px' }}>
+            <div style={{ position: 'relative', height: v.prioH }}>
               {v.prioRows.map(r => (
-                <div key={r.key} onClick={r.onClick} style={{ position: 'absolute', left: 0, right: 0, top: r.y, height: r.h, display: 'flex', alignItems: 'center', gap: 6, padding: '0 7px', borderRadius: 5, cursor: 'pointer', background: r.bg, transition: 'top .32s cubic-bezier(.4,0,.2,1), background .3s' }}>
-                  <span style={{ fontFamily: mono, fontSize: r.fs, color: 'var(--dim)', width: 22, textAlign: 'right', flex: 'none' }}>{r.pos}</span>
-                  <span style={{ fontFamily: mono, fontSize: r.fs, fontWeight: 600, color: r.idColor, width: 30, flex: 'none' }}>{r.id}</span>
+                <div key={r.key} onClick={r.onClick} style={{ position: 'absolute', left: 0, right: 0, top: r.y, height: r.h, display: 'flex', alignItems: 'center', gap: 6, padding: '0 8px', borderBottom: '1px solid var(--line)', cursor: 'pointer', background: r.bg, transition: 'top .32s cubic-bezier(.4,0,.2,1), background .3s' }}>
+                  <span style={{ fontSize: r.fs, color: 'var(--muted)', width: 22, textAlign: 'right', flex: 'none' }}>{r.pos}</span>
+                  <span style={{ fontSize: r.fs, fontWeight: 600, color: r.idColor, width: 34, flex: 'none' }}>{r.id}</span>
                   <span style={{ fontSize: r.fs, color: 'var(--text-2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 }}>{r.name}</span>
-                  <span style={{ fontFamily: mono, fontSize: 9, fontWeight: 600, color: r.chipColor, flex: 'none' }}>{r.chip}</span>
+                  <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--warn-ink)', flex: 'none' }}>{r.chip}</span>
                 </div>
               ))}
             </div>
           </div>
-          <div style={{ padding: '8px 12px', borderTop: '1px solid var(--line)', fontFamily: mono, fontSize: 9.5, color: 'var(--muted)', lineHeight: 1.5 }}>{tr('simulatetab.the_ordering_is_the_schedule_airl_maps')}</div>
+          <div className="sim-foot">{tr('simulatetab.the_ordering_is_the_schedule_airl_maps')}</div>
         </div>
         </Rail>
 
         {/* Center: Gantt + histograms */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, minWidth: 0 }}>
-          <div style={{ flex: 1.25, minHeight: 0, ...card, display: 'flex', flexDirection: 'column' }}>
-            <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'baseline', gap: 12, borderBottom: '1px solid var(--line)' }}>
-              <span style={secLbl}>{tr('simulatetab.schedule')}</span>
-              <span style={{ fontSize: 11.5, color: 'var(--muted)' }}>{v.ganttCaption}</span>
-              <div style={{ flex: 1 }} />
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10.5, color: 'var(--muted)' }}><span style={{ width: 10, height: 10, borderRadius: 2, background: 'var(--ink)', display: 'inline-block' }} />{tr('simulatetab.activity')}</span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10.5, color: 'var(--muted)' }}><span style={{ width: 10, height: 10, borderRadius: 2, background: 'var(--bad)', display: 'inline-block' }} />{tr('simulatetab.critical_driving')}</span>
+        <div className="sim-center">
+          <div className="sim-col" style={{ flex: 1.25 }}>
+            <div className="sim-head"><h3>{tr('ws.sched.schedule')}</h3><span className="sim-cap">{v.ganttCaption}</span>
+              <span className="sim-key"><i style={{ background: '#3F76A6' }} />{tr('simulatetab.activity')}</span>
+              <span className="sim-key"><i style={{ background: '#C2410C' }} />{tr('simulatetab.critical_driving')}</span>
             </div>
             <div style={{ flex: 1, overflow: 'auto', padding: '6px 10px 10px' }}>
               <svg width={v.gw} height={v.gh} style={{ display: 'block' }}>
@@ -112,11 +107,8 @@ export default function SimulateTab({ v }) {
             </div>
           </div>
 
-          <div style={{ flex: 1, minHeight: 170, ...card, display: 'flex', flexDirection: 'column', ...sx(v.histoFlash) }}>
-            <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'baseline', gap: 12, borderBottom: '1px solid var(--line)' }}>
-              <span style={secLbl}>{tr('simulatetab.resource_profiles')}</span>
-              <span style={{ fontSize: 11.5, color: v.overNoteColor }}>{v.overNote}</span>
-            </div>
+          <div className="sim-col sim-histo" style={sx(v.histoFlash)}>
+            <div className="sim-head"><h3>{tr('ws.sched.resource_profiles')}</h3><StatusPill tone={v.overNoteTone}>{v.overNote}</StatusPill></div>
             <div style={{ flex: 1, overflowY: 'auto', padding: '8px 10px' }}>
               {v.histos.map(h => (
                 <div key={h.key} style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 7 }}>
@@ -140,13 +132,11 @@ export default function SimulateTab({ v }) {
 
         {/* Right rail */}
         <Rail id="sim-right" side="right" label={tr('simulatetab.convergence_move_log')} width={300}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
-          <div style={{ flex: 'none', ...card }}>
-            <div style={{ padding: '10px 12px 4px', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <span style={secLbl}>{tr('simulatetab.convergence')}</span>
-              <span style={{ fontFamily: mono, fontSize: 9.5, color: 'var(--muted)' }}>{v.convXLabel}</span>
-            </div>
-            <svg width="272" height="128" style={{ display: 'block', margin: '0 12px' }}>
+        <div className="sim-col">
+          <div style={{ flex: 'none' }}>
+            <div className="sim-head"><h3>{tr('ws.sched.convergence')}</h3><span>{v.convXLabel}</span></div>
+            <svg width="272" height="128" style={{ display: 'block', margin: '4px 14px' }} role="img" aria-label={tr('ws.sched.convergence')}>
+              {!v.convYTicks.length && [30, 64, 98, 127].map(y => <line key={y} x1="26" y1={y} x2="272" y2={y} stroke="var(--track)" strokeWidth="1" />)}
               {v.convYTicks.map(t => (
                 <g key={t.key}>
                   <line x1="26" y1={t.y} x2="272" y2={t.y} stroke="var(--track)" strokeWidth="1" />
@@ -157,37 +147,29 @@ export default function SimulateTab({ v }) {
               <path d={v.convBestPath} fill="none" stroke="var(--bad)" strokeWidth="1.8" />
               {v.convDotShow ? <circle cx={v.convDotX} cy={v.convDotY} r="3" fill="var(--bad)" style={{ animation: 'blinkDot 1s infinite' }} /> : null}
             </svg>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', padding: '6px 12px 10px', gap: 4 }}>
-              <div><div style={{ fontFamily: mono, fontSize: 8.5, letterSpacing: '.1em', color: 'var(--muted)' }}>ITER</div><div style={{ fontFamily: mono, fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>{v.convIter}</div></div>
-              <div><div style={{ fontFamily: mono, fontSize: 8.5, letterSpacing: '.1em', color: 'var(--muted)' }}>BEST</div><div style={{ fontFamily: mono, fontSize: 13, fontWeight: 600, color: 'var(--bad-ink)' }}>{v.convBest}</div></div>
-              <div><div style={{ fontFamily: mono, fontSize: 8.5, letterSpacing: '.1em', color: 'var(--muted)' }}>{tr('simulatetab.accept')}</div><div style={{ fontFamily: mono, fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>{v.convAcc}</div></div>
-            </div>
-          </div>
+            <KpiBand cols={3} label={tr('ws.sched.convergence')}>
+              <KpiTile label={tr('ws.sched.iter')} value={v.convIter} />
+              <KpiTile label={tr('ws.sched.best')} value={v.convBest} tone="bad" />
+              <KpiTile label={tr('ws.sched.accept')} value={v.convAcc} />
+            </KpiBand>
+                    </div>
 
           {v.refCmpVisible ? (
-            <div style={{ flex: 'none', ...card }}>
-              <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid var(--line)', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                <span style={secLbl}>{tr('simulatetab.reference_j12051_2')}</span>
-                <span style={{ fontFamily: mono, fontSize: 9.5, color: 'var(--muted)' }}>{v.refCmpNote}</span>
-              </div>
-              <div style={{ padding: '5px 12px 10px', display: 'flex', flexDirection: 'column' }}>
+            <div className="sim-box">
+              <div className="sim-head"><h3>{tr('ws.sched.reference')}</h3><span>{v.refCmpNote}</span></div>
+              <div className="sim-kvs">
                 {v.refCmpRows.map(r => (
-                  <div key={r.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, padding: '3.5px 0', borderBottom: '1px dotted var(--line)' }}>
-                    <span style={{ fontSize: 11.5, fontWeight: r.w, color: 'var(--text-2)', whiteSpace: 'nowrap' }}>{r.name}</span>
-                    <span style={{ fontFamily: mono, fontSize: 10.5, fontWeight: r.w, color: r.color, whiteSpace: 'nowrap' }}>{r.value}</span>
-                  </div>
+                  <div key={r.key} className="sim-kv"><span style={{ fontWeight: r.w }}>{r.name}</span><b style={{ fontWeight: r.w, color: r.color }}>{r.value}</b></div>
                 ))}
               </div>
             </div>
           ) : null}
 
-          <div style={{ flex: 1, minHeight: 80, ...card, display: 'flex', flexDirection: 'column' }}>
-            <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid var(--line)' }}>
-              <span style={secLbl}>MOVE LOG</span>
-            </div>
+          <div className="sim-box" style={{ flex: 1, minHeight: 80, display: 'flex', flexDirection: 'column' }}>
+            <div className="sim-head"><h3>{tr('ws.sched.move_log')}</h3></div>
             <div style={{ flex: 1, overflowY: 'auto', padding: '6px 12px' }}>
               {v.moves.map(m => (
-                <div key={m.key} style={{ display: 'flex', gap: 7, alignItems: 'baseline', fontFamily: mono, fontSize: 10, padding: '2.5px 0', animation: 'fadeIn .25s' }}>
+                <div key={m.key} style={{ display: 'flex', gap: 7, alignItems: 'baseline', fontSize: 11, padding: '2.5px 0', animation: 'fadeIn .25s' }}>
                   <span style={{ color: m.color, fontWeight: 600, flex: 'none' }}>{m.mark}</span>
                   <span style={{ color: 'var(--text-2)' }}>{m.txt}</span>
                 </div>
@@ -199,17 +181,12 @@ export default function SimulateTab({ v }) {
           </div>
 
           {v.selVisible ? (
-            <div style={{ flex: 'none', ...card, animation: 'fadeIn .2s' }}>
-              <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid var(--line)', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                <span style={secLbl}>{tr('simulatetab.activity_2', { selId: v.selId })}</span>
-                <button onClick={v.onSelClose} style={{ border: 'none', background: 'none', color: 'var(--muted)', fontSize: 12, cursor: 'pointer', padding: 0 }}>✕</button>
-              </div>
-              <div style={{ padding: '8px 12px 6px', fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>{v.selName}</div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2px 10px', padding: '0 12px 10px' }}>
+            <div className="sim-box" style={{ flex: 'none', animation: 'fadeIn .2s' }}>
+              <div className="sim-head"><h3>{tr('ws.sched.activity_sel', { selId: v.selId })}</h3><button type="button" className="sim-x" aria-label={tr('ws.sched.close')} onClick={v.onSelClose}>✕</button></div>
+              <div style={{ padding: '6px 12px 2px', fontWeight: 600 }}>{v.selName}</div>
+              <div className="sim-kvs">
                 {v.selRows.map(r => (
-                  <div key={r.key} style={{ display: 'flex', justifyContent: 'space-between', fontFamily: mono, fontSize: 10.5, padding: '2px 0', borderBottom: '1px dotted var(--line)' }}>
-                    <span style={{ color: 'var(--muted)' }}>{r.label}</span><span style={{ color: r.color, fontWeight: 600 }}>{r.value}</span>
-                  </div>
+                  <div key={r.key} className="sim-kv"><span>{r.label}</span><b style={{ color: r.color }}>{r.value}</b></div>
                 ))}
               </div>
             </div>
