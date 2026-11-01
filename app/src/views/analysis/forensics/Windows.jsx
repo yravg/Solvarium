@@ -10,9 +10,10 @@ import { dmy, dm, fin, sgn, wdDiff, finishIso, finishActivity } from '../../../a
 import { WINDOWS, PATHS, EROSION, CONCURRENCY, HALFSTEP } from '../../../analysis/forensics/demo.js';
 import { download } from '../../../analysis/forensics/xlsx.js';
 import { tr } from '../../../i18n/index.js';
+import { Select, StatusPill } from '../../../design/ui';
 
 const Mip = ({ m }) => <span className="tag sm ink">{m}</span>;
-const ER = 'minmax(0,1fr) 108px 108px 36px 108px 36px 120px 96px';
+const ER = 'minmax(0,1fr) 116px 116px 30px 116px 30px 92px 92px';
 const HS = 'minmax(0,1fr) 42px 42px 42px 56px 58px 38px';
 
 // real-project analysis shared by Windows and Half-step: every window, and the selected one in full
@@ -49,20 +50,20 @@ function WindowCards({ ctx, data, i, setSel }) {
   const on = demo ? wins.length - 1 : i;
   const fid = demo ? 'M060' : data ? data.wins[data.wins.length - 1].finishId : '';
   return (
-    <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 7, padding: '9px 12px 10px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span className="lbl">{tr('forensics.update_windows_2')}</span><span className="cap">{tr('forensics.pairs_of_consecutive_updates_finish', { fid })}</span><div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>Σ {sgn(sum('dF'))} wd = P {sgn(sum('P'))} · R {sgn(sum('R'))}</span></div>
-      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(6, Math.max(1, wins.length))}, minmax(0, 1fr))`, gap: 6, maxHeight: 132, overflow: 'auto' }}>
+    <div className="panel">
+      <div className="fx-h"><span className="lbl">{tr('forensics.update_windows_2')}</span><span className="cap">{tr('forensics.pairs_of_consecutive_updates_finish', { fid })}</span><div style={{ flexGrow: 1 }} /><span className="cap">Σ {sgn(sum('dF'))} wd = P {sgn(sum('P'))} · R {sgn(sum('R'))}</span></div>
+      <div className="fx-wins" style={{ '--n': Math.min(6, Math.max(1, wins.length)) }}>
         {wins.map((w, k) => {
           const sel = k === on, fl = demo ? w.flags : null;
           return (
-            <button type="button" key={w.label} className={'win' + (sel ? ' on' : '')} onClick={() => setSel && setSel(k)} disabled={demo}>
-              <span style={{ display: 'flex', justifyContent: 'space-between' }}><b style={{ fontSize: 12 }}>{w.label}</b><span className={'num' + (sel ? '' : w.dF > 0 ? ' up' : ' mut')} style={sel ? { color: '#FFB9A6' } : undefined}>{w.dF ? sgn(w.dF) + ' wd' : '0 wd'}</span></span>
-              <span className="mono" style={{ fontSize: 9.5, color: sel ? 'var(--ink-muted)' : 'var(--muted)' }}>{w.pair}</span>
-              <span className="mono" style={{ fontSize: 9.5, color: sel ? 'var(--on-ink)' : 'var(--muted)' }}>P {sgn(w.P)} · R {sgn(w.R)}{fl ? ' · ⚑ ' + fl : ''}</span>
+            <button type="button" key={w.label} className={'win' + (sel ? ' on' : '')} aria-pressed={sel} onClick={() => setSel && setSel(k)} disabled={demo}>
+              <span className="fx-win-h"><b>{w.label}</b><span className={'num' + (w.dF > 0 ? ' up' : ' mut')}>{w.dF ? sgn(w.dF) + ' wd' : '0 wd'}</span></span>
+              <span className="cap">{w.pair}</span>
+              <span className="cap">P {sgn(w.P)} · R {sgn(w.R)}{fl ? ' · ' + fl : ''}</span>
             </button>
           );
         })}
-        {!wins.length ? <span className="cap">{tr('forensics.save_at_least_two_versions_of_this_4')}</span> : null}
+        {!wins.length ? <span className="cap fx-pad">{tr('forensics.save_at_least_two_versions_of_this_4')}</span> : null}
       </div>
     </div>
   );
@@ -71,11 +72,11 @@ function WindowCards({ ctx, data, i, setSel }) {
 function PathRow({ lbl, rev, chips }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-      <div style={{ flex: '0 0 84px', display: 'flex', flexDirection: 'column', gap: 1 }}><span className="lbl">{lbl}</span><b style={{ fontSize: 12.5 }}>{rev.label}</b><span className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>DD {rev.dd}</span></div>
+      <div className="fx-path-h"><span className="cap">{lbl}</span><b>{rev.label}</b><span className="cap">DD {rev.dd}</span></div>
       {chips.map((c, k) => (
         <React.Fragment key={c.id + k}>
           {k ? <span className="arr">→</span> : null}
-          <div className={'chip ' + (c.cls === 'end' ? '' : c.cls)} style={c.cls === 'end' || c.end ? { borderColor: '#171717' } : undefined} title={c.name}>
+          <div className={'chip ' + (c.cls === 'end' ? '' : c.cls)} style={c.cls === 'end' || c.end ? { borderColor: 'var(--text-2)' } : undefined} title={c.name}>
             <i>{c.was ? c.id + ' ← ' + c.was : c.id}</i><b>{c.name}</b><i className={c.up ? 'up' : undefined}>{c.efTxt}</i>
           </div>
         </React.Fragment>
@@ -104,17 +105,17 @@ function PathPanel({ ctx, cur }) {
   }
   const s = P.summary;
   return (
-    <div className="panel" style={{ display: 'flex', flexDirection: 'column' }}>
+    <div className="panel">
       <div className="ph"><span className="lbl">{tr('forensics.longest_path', { v0: demo ? 'W6' : cur ? cur.w.label : '—' })}</span><Mip m={MIP_WINDOW} /><span className="cap">{tr('forensics.remaining_work_traced_on_the_minute_cpm', { label: P.A.label, label_: P.B.label })}</span><div style={{ flexGrow: 1 }} />
+        <StatusPill tone="ok">{tr('forensics.entered')}</StatusPill><StatusPill tone="bad">{tr('forensics.left')}</StatusPill><StatusPill tone="warn">{tr('forensics.renumbered')}</StatusPill><StatusPill>{tr('forensics.completed')}</StatusPill>
         <button className="btn ghost sm" type="button" data-testid="fx-window-gantt" disabled={!demo && !cur} onClick={() => showInGantt(ctx, (demo ? P.after : cur.paths.after).map(c => c.id).filter(id => id !== '…'), tr('forensics.longest_path', { v0: demo ? 'W6' : cur.w.label }))}>{tr('forensics.show_in_gantt')}</button>
-        <span className="tag sm" style={{ borderColor: 'var(--ok)', background: '#EEF4EF', color: 'var(--ok-ink)' }}>{tr('forensics.entered')}</span><span className="tag sm bad" style={{ borderStyle: 'dashed' }}>{tr('forensics.left')}</span><span className="tag sm warn">{tr('forensics.renumbered')}</span><span className="tag sm" style={{ opacity: .6 }}>{tr('forensics.completed')}</span>
       </div>
       {!demo && !cur ? <div className="foot">{tr('forensics.save_at_least_two_versions_of_this_5')}</div> : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '12px 14px' }}>
+        <div className="fx-paths">
           <PathRow lbl={tr('forensics.before')} rev={P.A} chips={P.before} />
           <PathRow lbl={tr('forensics.after')} rev={P.B} chips={P.after} />
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '7px 10px', borderRadius: 8, background: 'var(--card)', fontSize: 11.5, color: 'var(--text-2)', flexWrap: 'wrap' }}>
-            <span><b>{s.counts[0]}</b>{' '}{tr('forensics.entered_2', { entered: s.entered })}</span><span><b>{s.counts[1]}</b>{' '}{tr('forensics.left_2', { left: s.left })}</span><span><b>{s.counts[2]}</b>{' '}{tr('forensics.completed_2', { completed: s.completed })}</span><span><b>{s.counts[3]}</b>{' '}{tr('forensics.renumbered_matched', { renumbered: s.renumbered })}</span><div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>{tr('forensics.path_volatility', { volatility: s.volatility })}</span>
+          <div className="fx-path-sum">
+            <span><b>{s.counts[0]}</b>{' '}{tr('forensics.entered_2', { entered: s.entered })}</span><span><b>{s.counts[1]}</b>{' '}{tr('forensics.left_2', { left: s.left })}</span><span><b>{s.counts[2]}</b>{' '}{tr('forensics.completed_2', { completed: s.completed })}</span><span><b>{s.counts[3]}</b>{' '}{tr('forensics.renumbered_matched', { renumbered: s.renumbered })}</span><span>{tr('forensics.path_volatility', { volatility: s.volatility })}</span>
           </div>
         </div>
       )}
@@ -145,7 +146,7 @@ function ErosionPanel({ ctx, cur, trend }) {
   const A = demo ? 'rev 06' : cur ? cur.w.A.label : '—', B = demo ? 'rev 07' : cur ? cur.w.B.label : '—';
   const neg = (v) => (v != null && v < 0 ? ' up' : '');
   return (
-    <div className="panel" style={{ display: 'flex', flexDirection: 'column' }}>
+    <div className="panel fx-wide">
       <div className="ph"><span className="lbl">{tr('forensics.milestone_float_erosion', { v0: demo ? 'W6' : cur ? cur.w.label : '—' })}</span><Mip m={MIP_WINDOW} /><span className="cap">{tr('forensics.float_to_contract_date_contract_dates')}</span></div>
       <div className="r h" style={{ gridTemplateColumns: ER }}><span>{tr('forensics.milestone')}</span><span>{tr('forensics.contract_date')}</span><span>{tr('forensics.finish_4', { A })}</span><span style={{ textAlign: 'right' }}>TF</span><span>{tr('forensics.finish_5', { B })}</span><span style={{ textAlign: 'right' }}>TF</span><span>{tr('forensics.erosion')}</span><span>{tr('forensics.float_trend')}</span></div>
       {rows.map((r, k) => (
@@ -166,9 +167,9 @@ function DelayList({ ctx, cur, retag }) {
   if (ctx.isDemo || !cur) return null;
   const L = cur.delays, DG = '58px minmax(0,1fr) 104px 64px 118px';
   return (
-    <div className="panel" style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }} data-testid="fx-delay-list">
+    <div className="panel" data-testid="fx-delay-list">
       <div className="ph"><span className="lbl">{tr('forensics.delay_list')}</span><span className="cap">{tr('forensics.delay_list_cap', { label: cur.w.label })}</span><div style={{ flexGrow: 1 }} />
-        {cur.conc.flag ? <span className="tag sm warn" data-testid="fx-delay-concurrent">⚑ {tr('forensics.concurrent_delay')}</span> : null}
+        {cur.conc.flag ? <span className="tag sm warn" data-testid="fx-delay-concurrent">{tr('forensics.concurrent_delay')}</span> : null}
         <button className="btn ghost sm" type="button" onClick={() => ctx.go('forensics', 'tia')}>{tr('forensics.open_event_log')}</button></div>
       {!L.length ? <div className="r"><span className="cap">{tr('forensics.delay_list_empty')}</span></div> : <>
         <div className="r h" style={{ gridTemplateColumns: DG }}><span>ID</span><span>{tr('forensics.event')}</span><span>{tr('forensics.dates')}</span><span>{tr('forensics.delay_via')}</span><span>{tr('forensics.party')}</span></div>
@@ -176,9 +177,9 @@ function DelayList({ ctx, cur, retag }) {
           <div key={e.id} className="r" style={{ gridTemplateColumns: DG }} data-testid="fx-delay-row">
             <span className="mono">{e.id}</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.title}</span>
             <span className="mono">{dm(e.from || e.date)} – {dm(e.to || e.from || e.date)}</span>
-            <span className={'mono' + (e.onPath ? '' : ' mut')} title={e.onPath ? tr('forensics.via_on_path') : tr('forensics.via_off_path')}>{e.via || '—'}{e.onPath ? ' ●' : ''}</span>
-            <select className="inp cellin" aria-label={tr('forensics.party')} value={e.tag || 'neutral'} onChange={ev => retag(e, ev.target.value)} data-testid="fx-delay-party">
-              {PARTIES.map(p => <option key={p} value={p}>{tr('forensics.party_' + p)}</option>)}</select>
+            <span className={e.onPath ? '' : 'mut'} title={e.onPath ? tr('forensics.via_on_path') : tr('forensics.via_off_path')}>{e.via || '—'}{e.onPath ? ' ●' : ''}</span>
+            <Select aria-label={tr('forensics.party')} value={e.tag || 'neutral'} onChange={ev => retag(e, ev.target.value)} data-testid="fx-delay-party">
+              {PARTIES.map(p => <option key={p} value={p}>{tr('forensics.party_' + p)}</option>)}</Select>
           </div>))}
       </>}
     </div>
@@ -191,22 +192,19 @@ function ConcurrencyPanel({ ctx, cur }) {
     flag: true, cap: tr('forensics.tagged_events_reach_the_longest_path', { label: cur.w.label, length: cur.conc.events.length, v2: cur.conc.overlap ? ', ' + dm(cur.conc.overlap[0]) + ' – ' + dmy(cur.conc.overlap[1]) : '' }),
     events: cur.conc.events.map(e => ({ id: e.id, title: e.title, line: tr('forensics.tag_via', { tag: e.tag, via: e.via, v2: dm(e.from || e.date), v3: dm(e.to || e.from || e.date) }) })),
   } : null;
-  if (!c) return <div className="panel" style={{ padding: '10px 14px' }}><span className="cap">{tr('forensics.concurrency_no_flag_in_fewer_than_two', { v0: cur ? cur.w.label : tr('forensics.this_window') })}</span></div>;
+  if (!c) return <div className="panel fx-pad"><span className="cap">{tr('forensics.concurrency_no_flag_in_fewer_than_two', { v0: cur ? cur.w.label : tr('forensics.this_window') })}</span></div>;
   return (
-    <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 7, padding: '10px 14px', borderColor: 'var(--line)', boxShadow: 'inset 3px 0 0 #C08A1E' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span className="tag warn">⚑ {CONCURRENCY_WORDING}</span><span className="cap">{c.cap}</span><div style={{ flexGrow: 1 }} />
+    <div className="panel fx-pad fx-stack">
+      <div className="fx-row"><span className="tag sm warn">{CONCURRENCY_WORDING}</span><span className="cap">{c.cap}</span><div style={{ flexGrow: 1 }} />
         <button className="btn sm" type="button" onClick={() => ctx.go('forensics', 'tia')}>{tr('forensics.open_event_log')}</button>
         <button className="btn ghost sm" type="button" onClick={() => download('concurrency-flag.csv', [['id', 'event', 'detail'], ...c.events.map(e => [e.id, e.title, e.line])].map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n') + '\n', 'text/csv')}>{tr('forensics.export')}</button>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+      <div className="fx-evs">
         {c.events.map(e => (
-          <div key={e.id} style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: '6px 10px', border: '1px solid var(--line)', borderRadius: 8, background: 'var(--surface)' }}>
-            <span style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}><b className="mono" style={{ fontSize: 11 }}>{e.id}</b><span style={{ fontSize: 12, fontWeight: 600 }}>{e.title}</span></span>
-            <span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>{e.line}</span>
-          </div>
+          <div key={e.id} className="fx-ev"><span><b>{e.id}</b> <b>{e.title}</b></span><span className="cap">{e.line}</span></div>
         ))}
       </div>
-      <span style={{ fontSize: 11, color: 'var(--warn-ink)' }}>{CONCURRENCY_NOTE}</span>
+      <span className="cap">{CONCURRENCY_NOTE}</span>
     </div>
   );
 }
@@ -230,31 +228,31 @@ export function HalfStepPanel({ ctx, cur, revs }) {
   const b = H && H.bars, top = b ? Math.max(1, b.a, b.a + b.p, b.b) : 1, k = 143 / top;
   const seg = (lo, hi) => ({ bottom: Math.max(0, Math.min(lo, hi)) * k, height: Math.max(2, Math.abs(hi - lo) * k) });
   return (
-    <div className="panel t-hs" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
+    <div className="panel t-hs fx-side">
       <div className="ph"><span className="lbl">{tr('forensics.half_step', { v0: demo ? H.w : cur ? cur.w.label : '—' })}</span><Mip m={MIP_HALFSTEP} /><span className="cap">{tr('forensics.bifurcated')}</span></div>
       {!demo && !cur ? <div className="foot">{tr('forensics.save_at_least_two_versions_of_this_6')}</div> : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '10px 14px 12px', flexGrow: 1, minHeight: 0 }}>
-          <span style={{ fontSize: 11.5, lineHeight: 1.5, color: 'var(--text-2)' }}><b>A*</b>{' '}{tr('forensics.plus_only_the_actual_progress_reported', { A: H.A, B: H.B })}</span>
+        <div className="fx-pad fx-stack">
+          <span><b>A*</b>{' '}{tr('forensics.plus_only_the_actual_progress_reported', { A: H.A, B: H.B })}</span>
           {b ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span className="lbl">{tr('forensics.wd_after', { v0: demo ? 'M060 Handover' : H.fid, ref: H.ref })}</span>
+            <div className="fx-stack">
+              <span className="cap">{tr('forensics.wd_after', { v0: demo ? 'M060 Handover' : H.fid, ref: H.ref })}</span>
               <div style={{ position: 'relative', height: 176, borderBottom: '1px solid var(--line-2)', display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', columnGap: 18, padding: '0 8px' }}>
                 {[b.a, b.a + b.p, b.b].map((v, j) => <div key={j} style={{ position: 'absolute', left: 0, right: 0, bottom: Math.max(0, v) * k, borderTop: '1px dashed var(--line)' }} />)}
-                {[[0, b.a, '#171717', sgn(b.a), '#171717'], [b.a, b.a + b.p, '#C08A1E', sgn(b.p), '#9A6B12'], [b.a + b.p, b.b, '#C2410C', sgn(b.r), '#B23A20'], [0, b.b, '#171717', sgn(b.b), '#171717']].map(([lo, hi, bg, t, col], j) => {
+                {[[0, b.a, 'var(--text-2)', sgn(b.a), 'var(--text)'], [b.a, b.a + b.p, 'var(--warn)', sgn(b.p), 'var(--warn-ink)'], [b.a + b.p, b.b, 'var(--bad)', sgn(b.r), 'var(--bad-ink)'], [0, b.b, 'var(--text-2)', sgn(b.b), 'var(--text)']].map(([lo, hi, bg, t, col], j) => {
                   const g = seg(lo, hi);
                   return <div key={j} style={{ position: 'relative' }}><div style={{ position: 'absolute', left: 0, right: 0, bottom: g.bottom, height: g.height, borderRadius: j === 0 || j === 3 ? '3px 3px 0 0' : 3, background: bg }} /><span className="num" style={{ position: 'absolute', left: 0, right: 0, bottom: g.bottom + g.height + 4, textAlign: 'center', fontWeight: 600, color: col }}>{t}</span></div>;
                 })}
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', columnGap: 18, padding: '0 8px', textAlign: 'center' }}>
-                <span style={{ display: 'flex', flexDirection: 'column', gap: 1 }}><b style={{ fontSize: 11.5 }}>{tr('forensics.finish_4', { A: H.A })}</b><span className="num mut">{H.aFin}</span></span>
-                <span style={{ display: 'flex', flexDirection: 'column', gap: 1 }}><b style={{ fontSize: 11.5, color: 'var(--warn-ink)' }}>{tr('forensics.progress_effect')}</b><span className="num mut">A* {H.sFin}</span></span>
-                <span style={{ display: 'flex', flexDirection: 'column', gap: 1 }}><b style={{ fontSize: 11.5, color: 'var(--bad-ink)' }}>{tr('forensics.revision_effect')}</b><span className="num mut">{H.B} − A*</span></span>
-                <span style={{ display: 'flex', flexDirection: 'column', gap: 1 }}><b style={{ fontSize: 11.5 }}>{tr('forensics.finish_5', { B: H.B })}</b><span className="num mut">{H.bFin}</span></span>
+                <span style={{ display: 'flex', flexDirection: 'column', gap: 1 }}><b>{tr('forensics.finish_4', { A: H.A })}</b><span className="num mut">{H.aFin}</span></span>
+                <span style={{ display: 'flex', flexDirection: 'column', gap: 1 }}><b style={{ color: 'var(--warn-ink)' }}>{tr('forensics.progress_effect')}</b><span className="num mut">A* {H.sFin}</span></span>
+                <span style={{ display: 'flex', flexDirection: 'column', gap: 1 }}><b style={{ color: 'var(--bad-ink)' }}>{tr('forensics.revision_effect')}</b><span className="num mut">{H.B} − A*</span></span>
+                <span style={{ display: 'flex', flexDirection: 'column', gap: 1 }}><b>{tr('forensics.finish_5', { B: H.B })}</b><span className="num mut">{H.bFin}</span></span>
               </div>
             </div>
           ) : null}
-          <span className="tag ok" style={{ alignSelf: 'flex-start' }}><span className="dot" />{tr('forensics.progress_revision_total_wd_to_the_day', { v0: sgn(H.progress), v1: sgn(H.revision), v2: sgn(H.total) })}</span>
-          <div style={{ display: 'flex', flexDirection: 'column', border: '1px solid var(--line)', borderRadius: 8, overflow: 'auto', minHeight: 0 }}>
+          <span><StatusPill tone="ok">{tr('forensics.progress_revision_total_wd_to_the_day', { v0: sgn(H.progress), v1: sgn(H.revision), v2: sgn(H.total) })}</StatusPill></span>
+          <div className="fx-box">
             <div className="r h" style={{ gridTemplateColumns: HS, columnGap: 8 }}><span>{tr('forensics.milestone')}</span><span>{H.A}</span><span>A*</span><span>{H.B}</span><span style={{ textAlign: 'right' }}>{tr('forensics.progress')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.revision')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.total')}</span></div>
             {H.rows.map((r, j) => (
               <div key={r.name} className="r" style={{ gridTemplateColumns: HS, columnGap: 8, fontWeight: r.bold ? 600 : undefined, borderBottom: j === H.rows.length - 1 ? 0 : undefined }}>
@@ -263,10 +261,10 @@ export function HalfStepPanel({ ctx, cur, revs }) {
               </div>
             ))}
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '9px 12px', border: '1px solid var(--line)', borderRadius: 8, background: 'var(--warn-soft)' }}>
-            <b style={{ fontSize: 12, color: 'var(--warn-ink)' }}>⚠ {RESPONSIBILITY_NOTE}</b>
-            <span style={{ fontSize: 11, lineHeight: 1.5, color: 'var(--muted)' }}>{tr('forensics.the_split_says_how_much_movement_came')}</span>
-            <span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>{H.options}</span>
+          <div className="fx-band fx-stack">
+            <b>{RESPONSIBILITY_NOTE}</b>
+            <span>{tr('forensics.the_split_says_how_much_movement_came')}</span>
+            <span>{H.options}</span>
           </div>
         </div>
       )}
@@ -277,14 +275,14 @@ export function HalfStepPanel({ ctx, cur, revs }) {
 export default function Windows({ ctx }) {
   const [sel, setSel] = useState(null);
   const { revs, loading, data, i, cur, skipped, retag } = useWindows(ctx, sel);
-  if (!ctx.isDemo && loading) return <div className="fx"><div className="panel" style={{ padding: 14 }}><span className="cap">{tr('forensics.loading_revisions')}</span></div></div>;
+  if (!ctx.isDemo && loading) return <div className="fx fx-b1"><div className="panel fx-pad"><span className="cap">{tr('forensics.loading_revisions')}</span></div></div>;
   return (
-    <div className="fx" data-testid="fx-windows">
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 468px', gap: 10, flexGrow: 1, minHeight: 0 }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0, minWidth: 0 }}>
-          {!ctx.isDemo && skipped.length ? <div className="panel" style={{ padding: '7px 12px', background: 'var(--warn-soft)', fontSize: 11.5 }} data-testid="fx-unschedulable">{tr('forensics.unschedulable_versions', { n: skipped.length, labels: skipped.join(', ') })}</div> : null}
-          <WindowCards ctx={ctx} data={data} i={i} setSel={setSel} />
-          <PathPanel ctx={ctx} cur={cur} />
+    <div className="fx fx-b1" data-testid="fx-windows">
+      {!ctx.isDemo && skipped.length ? <div className="fx-band" data-testid="fx-unschedulable">{tr('forensics.unschedulable_versions', { n: skipped.length, labels: skipped.join(', ') })}</div> : null}
+      <WindowCards ctx={ctx} data={data} i={i} setSel={setSel} />
+      <PathPanel ctx={ctx} cur={cur} />
+      <div className="fx-2col">
+        <div className="fx-col">
           <ErosionPanel ctx={ctx} cur={cur} trend={data && data.trend} />
           <DelayList ctx={ctx} cur={cur} retag={retag} />
           <ConcurrencyPanel ctx={ctx} cur={cur} />
