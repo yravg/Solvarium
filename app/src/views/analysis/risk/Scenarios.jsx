@@ -5,6 +5,7 @@ import { wdBefore } from '../../../engine/engine.js';
 import { records } from '../../../analysis/timecost/model.js';
 import { riskCaption, riskTags } from './Results.jsx';
 import { tr } from '../../../i18n/index.js';
+import { Select } from '../../../design/ui';
 
 // Risk · scenarios (F32). Saved runs with their revision and seed; overlaid cumulative curves and a
 // comparison table. Reopening a scenario restores its inputs and seed, so a re-run gives the same P-values.
@@ -37,7 +38,7 @@ export default function Scenarios({ ctx }) {
   const copy = () => { const t = compareTsv(rows, d); try { navigator.clipboard.writeText(t).then(() => ctx.toast(tr('risk.table_copied')), () => ctx.toast(tr('risk.copy_failed'))); } catch { ctx.toast(tr('risk.copy_failed')); } };
   const delta = n => (n ? <span style={{ color: n > 0 ? 'var(--bad-ink)' : 'var(--ok-ink)', fontWeight: 700, marginLeft: 4 }}>{n > 0 ? '+' : ''}{n}</span> : null);
   return (
-    <div className="rk" style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }} data-testid="risk-scenarios">
+    <div className="rk rk-page" data-testid="risk-scenarios">
       <RiskStyle />
       <RunBar ctx={ctx} note={tr('risk.save_the_current_run_as_a_scenario')} showConv={false}>
         <input className="cell" aria-label={tr('risk.scenario_name')} placeholder={tr('risk.scenario', { v0: list.length + 1 })} value={name} onChange={e => setName(e.target.value)} style={{ width: 150 }} />
@@ -45,9 +46,9 @@ export default function Scenarios({ ctx }) {
         <button className="btn primary sm" type="button" disabled={!res} onClick={() => { saveScenario(ctx, name.trim() || undefined, note); setName(''); setNote(''); }}>{tr('risk.save_scenario')}</button>
       </RunBar>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '10px 14px 12px 14px', minHeight: 0, overflow: 'auto' }}>
-        {!list.length ? <div className="panel" style={{ padding: 14, fontSize: 11.5, lineHeight: 1.5 }} data-testid="risk-no-scenarios"><b>{tr('risk.no_saved_scenarios')}</b> {res ? tr('risk.save_the_current_run_to_start_comparing') : tr('risk.run_the_simulation_then_save_it_here_or')}</div> : <>
-          {list.length < 2 ? <div className="panel" style={{ padding: '8px 14px', fontSize: 11.5 }} data-testid="risk-scenarios-too-few">{tr('risk.scenarios_too_few')}</div> : null}
-          {list.length >= SCENARIO_CAP ? <div className="panel" style={{ padding: '8px 14px', fontSize: 11.5, borderColor: '#D9B868', background: 'var(--panel)' }} data-testid="risk-scenarios-too-many">{tr('risk.scenarios_too_many', { n: list.length, oldest: list[0].name })}</div> : null}
+        {!list.length ? <div className="panel" style={{ padding: 14, fontSize: 12, lineHeight: 1.5 }} data-testid="risk-no-scenarios"><b>{tr('risk.no_saved_scenarios')}</b> {res ? tr('risk.save_the_current_run_to_start_comparing') : tr('risk.run_the_simulation_then_save_it_here_or')}</div> : <>
+          {list.length < 2 ? <div className="panel" style={{ padding: '8px 14px', fontSize: 12 }} data-testid="risk-scenarios-too-few">{tr('risk.scenarios_too_few')}</div> : null}
+          {list.length >= SCENARIO_CAP ? <div className="panel" style={{ padding: '8px 14px', fontSize: 12, borderColor: 'var(--warn-line)', background: 'var(--panel)' }} data-testid="risk-scenarios-too-many">{tr('risk.scenarios_too_many', { n: list.length, oldest: list[0].name })}</div> : null}
           <div className="panel" data-testid="risk-scenario-curves">
             <div className="hd"><span className="lbl">{tr('risk.cumulative_finish')}</span><span className="cap">{tr('risk.scenario_probability_of_finishing_by', { length: list.length, v1: list.length > 1 ? 's' : '' })}</span></div>
             <div style={{ padding: '0 10px 6px 6px' }}>
@@ -75,7 +76,7 @@ export default function Scenarios({ ctx }) {
           <div className="panel" data-testid="risk-scenario-table" style={{ overflowX: 'auto' }}>
             <div className="hd"><span className="lbl">{tr('risk.comparison')}</span><span className="cap">{tr('risk.finish_dates_cost_index_ld_and_weather')}</span><div style={{ flexGrow: 1 }} />
               <span className="cap">{tr('risk.baseline')}</span>
-              <select aria-label={tr('risk.baseline')} data-testid="risk-scenario-baseline" value={rows.find(r => r.base) ? rows.find(r => r.base).s.id : ''} onChange={e => setBaseId(e.target.value)} style={{ height: 22, fontSize: 11 }}>{list.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+              <Select aria-label={tr('risk.baseline')} data-testid="risk-scenario-baseline" style={{ width: 160 }} value={rows.find(r => r.base) ? rows.find(r => r.base).s.id : ''} onChange={e => setBaseId(e.target.value)}>{list.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</Select>
               <button type="button" className="btn cream sm" data-testid="risk-scenarios-copy" onClick={copy}>{tr('risk.copy_table')}</button>
               <button type="button" className="btn cream sm" data-testid="risk-scenarios-csv" onClick={() => download(`risk-scenarios-${ctx.meta.rev}.csv`, scenariosCsv(list, d))}>{tr('risk.export_csv')}</button>
               <button type="button" className="btn cream sm" data-testid="risk-scenarios-md" onClick={() => download(`risk-scenarios-${ctx.meta.rev}.md`, scenariosMd(list, d, ctx.meta.name + ' · risk scenarios'), 'text/markdown')}>{tr('risk.export_md')}</button></div>
@@ -97,5 +98,5 @@ export default function Scenarios({ ctx }) {
     </div>
   );
 }
-Scenarios.caption = riskCaption;
-Scenarios.tags = riskTags;
+Scenarios.caption = () => null;
+Scenarios.tags = () => null;
