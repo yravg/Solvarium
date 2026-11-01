@@ -97,7 +97,7 @@ console.log('one look');
 }
 
 // Raw selects in src/views: pages use <Select>. The baseline only falls; lower it when a page moves over.
-const MAX_RAW_SELECTS = 76;
+const MAX_RAW_SELECTS = 71;
 console.log('raw selects');
 {
   const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(join(d, e.name)) : /\.jsx?$/.test(e.name) ? [join(d, e.name)] : []);
