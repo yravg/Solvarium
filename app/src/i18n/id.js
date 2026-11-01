@@ -2297,6 +2297,8 @@ export default {
   'shell.parity_not_checked': 'Paritas belum dicek · {rev}',
   'shell.score_tag': 'Skor {score} · {level}',
   'shell.score_not_scored': 'Tidak dinilai · logika berputar',
+  'draglab.crash_new_levelled': 'durasi baru, setelah leveling',
+  'draglab.crash_now_vs_cpm': 'leveling kini · CPM tanpa kru',
   'shell.parity_banner_failed': 'Paritas gagal pada {rev} ({n} selisih): hasil ini memakai tanggal yang belum cocok dengan P6.',
   'shell.parity_banner_other': 'Paritas belum lolos pada {rev} ({state}): hasil ini memakai tanggal yang belum dicocokkan dengan P6.',
   'shell.parity_state_rejected': 'berkas ditolak',
