@@ -329,7 +329,7 @@ if (sec("F05–F07 Quality screen", 'dcma', 'guards')) {
   const chips = [...rq.matchAll(/data-testid="dcma-chip-(\d+)"/g)].map(m => +m[1]);
   const names = ['Logic', 'Leads', 'Lags', 'Relationship types', 'Hard constraints', 'High float', 'Negative float', 'High duration', 'Invalid dates', 'Resources', 'Missed tasks', 'Critical path test', 'CPLI', 'BEI'];
   const rib = rq.slice(rq.indexOf('data-testid="dcma-ribbon"'), rq.indexOf('data-testid="dcma-1"'));
-  ok(chips.join() === '1,2,3,4,5,6,7,8,9,10,11,12,13,14' && names.every(n => rib.includes('>' + n)), 'ribbon: 14 checks in DCMA order, named Logic … BEI');
+  ok(chips.join() === '1,2,3,4,5,6,7,8,9,10,11,12,13,14' && names.every(n => rib.includes('title="' + n)), 'ribbon: 14 checks in DCMA order, named Logic … BEI');
   ok(rq.includes('data-testid="dcma-gao-1"') && rq.includes('data-testid="dcma-thr-set"') && rq.includes('DCMA-EA PAM 200.1 defaults') && rq.includes('>BP2<'), 'Quality shows the GAO column and the threshold set');
   const rr = runDcma14(scheduleOf(rp, solveCPM(rp)), {});
   ok(rr.rows.every(r => rib.includes((r.num ?? '—') + ' / ' + (r.den ?? '—') + ' = ' + r.fmt)), 'every chip shows numerator / denominator = value from the same run as the table');
