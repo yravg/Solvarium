@@ -54,6 +54,28 @@ for (const [w, h, folded] of [[1600, 900, false], [1024, 640, true]]) {
   await pg.context().close();
 }
 
+console.log('Time and cost');
+for (const [w, h] of [[1600, 900], [1024, 640]]) {
+  const pg = await open(w, h);
+  await tab(pg, 'timecost'); await pg.waitForSelector(T('tc-crash'));
+  ok(!await pageScrolls(pg, '.tc-page'), `${w} wide, Crash: no sideways scroll`);
+  ok(await pg.locator(T('tc-curve')).count() === 1 && await pg.locator(T('tc-log-row')).count() > 0, `${w} wide: curve and step log draw`);
+  ok(!await pg.locator(T('tc-compare')).isVisible(), 'Scenario comparison waits behind its tab');
+  await pg.click(T('tc-low-compare')); await pg.waitForTimeout(150);
+  ok(await pg.locator(T('tc-compare')).isVisible() && await pg.locator(T('tc-cmp-row-total')).isVisible(), 'its tab opens it, rows and all');
+  await pg.click(T('tc-low-cut')); await pg.waitForTimeout(150);
+  await pg.click(T('tc-step')); await pg.waitForTimeout(300);
+  ok((await pg.textContent(T('tc-crash'))).includes('1 applied'), 'Crash one step applies');
+  await pg.click(T('tc-undo')); await pg.waitForTimeout(300);
+  await pg.click(T('tc-accel-open')); await pg.waitForSelector(T('tc-cut-editor'));
+  ok(!await pageScrolls(pg, '.tc-cand'), `${w} wide, Candidates: no sideways scroll`);
+  await pg.click(T('tc-side-log')); await pg.waitForTimeout(100);
+  ok(await pg.locator(T('tc-changelog')).isVisible() && !await pg.locator(T('tc-seq')).isVisible(), 'the right column swaps to the change log');
+  await pg.click(T('tc-side-export')); await pg.waitForTimeout(100);
+  ok(await pg.locator(T('tc-accel-export')).isVisible(), 'and to Export');
+  await pg.context().close();
+}
+
 await browser.close();
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);

@@ -6,6 +6,8 @@ import { tr } from '../i18n/index.js';
 import './DragLabTab.css';
 
 const mono = "var(--font-mono)";
+// Below 1440 px the rail starts folded; a state the user stored wins (owner rule 2026-11-01)
+const startFolded = () => { let s = null; try { s = localStorage.getItem('airl.rail.drag-left'); } catch {} return s === null && window.innerWidth < 1440; };
 
 function Calculator({ v, short }) {
   return (
@@ -116,7 +118,7 @@ export default function DragLabTab({ v }) {
         {v.parityBadge ? <span className="ui-pill dl-parity"><ParityBadge {...v.parityBadge} testid="draglab-parity" /></span> : null}
       </div>
       <div className="dl-body">
-        <Rail id="drag-left" side="left" label={tr('draglab.rail')} width={260} foldBelow={1440}>
+        <Rail id="drag-left" side="left" label={tr('draglab.rail')} width={260} fold={startFolded()}>
           <aside className="dl-rail" aria-label={tr('draglab.rail_aria')}>
             <h3>{tr('draglab.definition')}</h3>
             <p>{tr('draglab.def_lead')} <em>{tr('draglab.def_adds')}</em> {tr('draglab.def_rest')}</p>

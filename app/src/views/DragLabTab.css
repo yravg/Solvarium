@@ -6,7 +6,8 @@ html {
   .dl-bar > b { font-weight: 600; white-space: nowrap; }
   .dl-parity { margin-inline-start: auto; }
 
-  .dl-body { flex: 1; min-height: 0; display: flex; }
+  .dl-body { position: relative; flex: 1; min-height: 0; display: flex; }
+  .dl-body > .rail[data-peek] { position: absolute; top: 0; bottom: 0; left: 0; z-index: 45; background: var(--surface); box-shadow: var(--shadow-pop); }
   .dl-body > .rail { flex: none; border-inline-end: 1px solid var(--line); }
   .dl-body > .rail-stub { flex: none; border: 0; border-inline-end: 1px solid var(--line); border-radius: 0; }
   .dl-body > .rail-stub .rail-stub-lbl { font: 600 11px/14px var(--font-sans); letter-spacing: 0; }
