@@ -1,6 +1,15 @@
 // Strings of Projects home on the uiux Files screen (projects/ProjectsHome.jsx).
 const T = [
   ['ws.pj.title', 'Projects', 'Proyek'],
+  ['ws.pj.detail', 'Selected project', 'Proyek terpilih'],
+  ['ws.pj.detail_none', 'Select a project to see its figures and versions.', 'Pilih proyek untuk melihat angka dan versinya.'],
+  ['ws.pj.fig_activities', 'Activities', 'Aktivitas'],
+  ['ws.pj.fig_versions', 'Versions', 'Versi'],
+  ['ws.pj.fig_date', 'Data date', 'Tanggal data'],
+  ['ws.pj.fig_start', 'Start', 'Mulai'],
+  ['ws.pj.open', 'Open', 'Buka'],
+  ['ws.pj.save_version', 'Save version', 'Simpan versi'],
+  ['ws.pj.pill_props', 'Project properties', 'Properti proyek'],
   ['ws.pj.lib_title', 'Project folders', 'Folder proyek'],
   ['ws.rvux.shelf_folders', 'Project folders', 'Folder proyek'],
   ['ws.pj.lib_pop', 'Pop out', 'Lepas jendela'],

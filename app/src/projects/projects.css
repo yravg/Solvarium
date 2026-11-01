@@ -108,3 +108,10 @@
 .storage-dialog label { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 6px; font-size: 13px; text-align: left; margin: 0; }
 .storage-dialog input[type=checkbox], .storage-dialog input[type=radio] { width: auto; height: auto; margin: 0; flex: none; }
 .storage-dialog .sd-on legend { font-size: 12.5px; padding: 0 4px; }
+
+/* Projects and documents window: floats over the app without blocking it, or docks. */
+.projects-navigator.nav-window { position: fixed; z-index: 500; display: flex; flex-direction: column; max-height: none; box-sizing: border-box; border: 1px solid var(--border); }
+.nav-window .nav-title { display: flex; align-items: center; gap: 4px; cursor: move; touch-action: none; user-select: none; }
+.nav-window .nav-title h3 { flex: 1; min-width: 0; margin: 0; }
+.nav-window[data-mode]:not([data-mode=float]) .nav-title { cursor: default; }
+.nav-window .nav-body { flex: 1; min-height: 0; overflow: auto; }
