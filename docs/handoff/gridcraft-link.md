@@ -7,11 +7,15 @@ https://claude.ai/artifact/4LsydRnLxYTuJM2WPQzaFv. Milestone repo: `E:/devSchedu
 |---|---|---|
 | Roadmap, handoff, update rule in both repos | done | this commit, Milestone CLAUDE.md |
 | 1 Find it (F127 keyword) | open | |
-| 2 Link from F115 and F127 | open | needs step 3 and owner answers |
-| 3 Project and URL mapping | open | |
-| 4 Main app entry | blocked | main revamp session owns header and ribbon |
-| 5 Upstream check command | open | |
-| 6 First pin update | open | pin 66ce6be4 in Milestone `crafts/NOTICE.md`; upstream pushed 2026-11-01 |
+| 2 Pin bot (oyenza pattern) | open | Milestone repo has only ci.yml |
+| 3 First pin update | open | pin 66ce6be4; upstream pushed 2026-11-01 |
+| 4 Solvarium build from the pin | open | |
+| 5 Mount window | open | |
+| 6 Same sign-in | open | server/auth.mjs has uncommitted work |
+| 7 Cross-product files | open | owner said yes |
+| 8 Main app entry | blocked | main revamp session owns header and ribbon |
+
+Owner answered all three questions on 2026-11-01: see the roadmap.
 
 ## Work per canvas, so nothing is lost (checked 2026-11-01)
 
@@ -37,6 +41,6 @@ Sessions that touched these canvases (Orca search, resume by id):
 | dc8a53d7 (Milestone repo) | Milestone main push, GridCraft for Solvarium | 2026-10-24 |
 | 8b426ecb (Milestone repo) | Crafts port | 2026-10-22 |
 
-Known failures: none. Nothing in the link is built yet.
+Known failures: none. Nothing is built yet.
 
-Next step: owner answers the roadmap questions, then step 1 and step 3. Compare live XLG and EXT boards with the PRDs.
+Next step: step 1, then step 2. Compare live XLG and EXT boards with the PRDs.
