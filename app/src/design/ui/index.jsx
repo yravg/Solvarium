@@ -5,15 +5,7 @@ import { SegmentedNav, TabsNav } from './segmented.lazy.js';
 
 const cx = (...c) => c.filter(Boolean).join(' ');
 
-// Next enabled item for an arrow, Home or End key; null when the key does nothing.
-export function nextItem(key, items, value, rtl) {
-  const on = items.filter(i => !i.disabled), n = on.length, at = on.findIndex(i => i.value === value);
-  const step = { ArrowRight: rtl ? -1 : 1, ArrowDown: 1, ArrowLeft: rtl ? 1 : -1, ArrowUp: -1 }[key];
-  if (!n) return null;
-  if (key === 'Home') return on[0];
-  if (key === 'End') return on[n - 1];
-  return step ? on[(at + step + n) % n] : null;
-}
+export { nextItem } from './segmented.jsx';
 
 // The library select is a styled native select, so keyboard, mobile pickers and tests' selectOption stay right. Give it a Field or an aria-label.
 export const Select = forwardRef(function Select({ options, quiet, className, children, ...rest }, ref) {
@@ -152,16 +144,8 @@ export function Fold({ title, meta, actions, open, onToggle, defaultOpen = true,
   );
 }
 
-// Actions are children, usually one .btn. workspace/EmptyState.jsx adds the preset kinds on top of this piece.
-export function EmptyState({ title, body, testid, children }) {
-  return (
-    <div className="empty ui-empty" role="status" data-testid={testid}>
-      <b>{title}</b>
-      <span>{body}</span>
-      {children && <div>{children}</div>}
-    </div>
-  );
-}
+// The real B1 EmptyState, empty.jsx.
+export { EmptyState } from './empty.jsx';
 
 export function SourceNote({ title, testid, children }) {
   return <aside className="ui-source" data-testid={testid}>{title && <b>{title}</b>}<span>{children}</span></aside>;

@@ -31,13 +31,18 @@ export const P = [
   { atom: 'FilterChips, SideNav', file: '_affect/app-shell.tsx', css: 'APP_SHELL_CSS', map: [
     ['.ui-as-tool', '.ui-chip', { only: ['background', 'box-shadow', 'color', 'transition'] }], ['.ui-as-tool:hover', '.ui-chip:hover:not(:disabled)'],
     ['.ui-as-side__item', '.ui-sidenav button', { only: ['border-radius', 'color', 'transition'] }], ['.ui-as-side__item:hover', '.ui-sidenav button:hover:not(:disabled)'], ['.ui-as-side__item[aria-current="page"]', '.ui-sidenav button[aria-current]'],
-    ['.ui-as-side__label', '.ui-sidenav h4', { only: ['color'] }] ] },
+    ['.ui-as-side__label', '.ui-sidenav h4', { only: ['color'] }],
+    ['.ui-as-empty', '.ui-empty', { only: ['border'] }], ['.ui-as-empty__title', '.ui-empty .ui-as-empty__title', { only: ['font-weight', 'color'] }], ['.ui-as-empty__text', '.ui-empty .ui-as-empty__text', { only: ['color'] }] ] },
   { atom: 'Table, StatusPill', file: 'screens/evals.t1.tsx', css: 'CSS', vars: '.ui-ev', map: [ // td keeps no B1 background or colour: rows and cells carry data colours through them
     ['.ui-ev__table', '.ui-table', { only: ['width', 'border-collapse', 'border-spacing', 'table-layout'] }], ['.ui-ev__table th', '.ui-table th', { only: ['position', 'z-index', 'top', 'background', 'color'] }], ['.ui-ev__table td', '.ui-table td', { only: ['transition'] }],
     ['.ui-ev__table tbody tr:hover td', '.ui-table tbody tr:hover td'], ['.ui-ev__table tbody tr[aria-selected="true"] td', '.ui-table tbody tr[aria-selected="true"] td'], ['.ui-ev__table tbody tr:focus-visible', '.ui-table tbody tr:focus-visible'],
-    ['.ui-ev__pill', '.ui-pill', { only: ['display', 'align-items', 'gap', 'white-space', 'font-weight'] }], ['.ui-ev__pill[data-v="pass"]', '.ui-pill.ok'], ['.ui-ev__pill[data-v="partial"]', '.ui-pill.warn'], ['.ui-ev__pill[data-v="fail"]', '.ui-pill.bad'], ['.ui-ev__pill[data-v="queued"]', '.ui-pill:where(:not(.ok, .warn, .bad))', { only: ['background'] }] ] },
+    ['.ui-ev__pill', '.ui-pill', { only: ['display', 'align-items', 'gap', 'white-space', 'font-weight'] }], ['.ui-ev__pill[data-v="pass"]', '.ui-pill.ok'], ['.ui-ev__pill[data-v="partial"]', '.ui-pill.warn'], ['.ui-ev__pill[data-v="fail"]', '.ui-pill.bad'], ['.ui-ev__pill[data-v="queued"]', '.ui-pill:where(:not(.ok, .warn, .bad))', { only: ['background'] }],
+    ['.ui-ev__stat small', '.ui-kpi-v small', { only: ['font-weight', 'letter-spacing'] }], ['.ui-ev__cases-head', '.ui-section-head', { only: ['display', 'flex', 'align-items'] }], ['.ui-ev__cases-head h2', '.ui-section-head h3', { only: ['margin', 'font-weight', 'letter-spacing', 'color'] }], ['.ui-ev__cases-head h2 span', '.ui-section-head .ui-section-meta', { only: ['color'] }] ] },
   { atom: 'Meter', file: 'components/usage-meter.t1.tsx', css: 'CSS', vars: '.ui-umc', map: [['.ui-umc__track', '.ui-meter', { only: ['overflow', 'background'] }]] },
   { atom: 'Th', file: 'components/data-table.t1.tsx', css: 'CSS', vars: '.ui-dtc', map: [['.ui-dtc__th:hover', '.ui-th-sort:hover', { only: ['color'] }]] },
+  { atom: 'KpiTile, KpiBand', file: 'screens/analytics.t1.tsx', css: 'CSS', map: [ // no card rules: the ruled band stays (review decision 6)
+    ['.ui-as-rev__stats', '.ui-kpis', { only: ['display'] }], ['.ui-as-rev__cap', '.ui-kpi-l > span:first-child', { only: ['color'] }], ['.ui-as-rev__stat strong', '.ui-kpi-v', { only: ['font-weight', 'letter-spacing', 'color', 'font-variant-numeric'] }] ] },
+  { atom: 'Fold', file: '_affect/setup-guide.tsx', css: 'CSS', vars: '.ui-sg', map: [['.ui-sg__chevron', '.ui-foldblock-head i', { only: ['color'] }]] },
 ];
 
 export function generate() {
