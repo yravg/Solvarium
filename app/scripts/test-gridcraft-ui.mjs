@@ -104,6 +104,29 @@ try {
     await pg.waitForSelector(T('f182-none'), { timeout: 5000 });
     ok(/Undid/.test(await pg.innerText(T('f182-log'))) && await pg.locator(T('f182-undo')).isDisabled(), 'undo is logged, the earlier book is back and the pending change is cleared');
     await shot('f182-after-undo');
+
+    // 7. steps 6 + 7: "Open in Milestone" is absent without the ticket endpoint and works with it (fake window, mocked endpoints)
+    ok(await pg.locator(T('f182-milestone')).count() === 0, 'no ticket endpoint (and no organisation): no Open in Milestone button');
+    const MS = 'https://milestone.test';
+    let asked = null;
+    await pg.route('**/api/auth/ticket/available', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ available: true, audiences: [MS] }) }));
+    await pg.route('**/api/auth/ticket', (r) => { asked = r.request().postDataJSON(); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ticket: 'v1.' + Buffer.from(JSON.stringify({ jti: 'jti-ui-test-0001' })).toString('base64url') + '.sig', url: MS + '/#/crafts?p=1&t=x', expiresAt: 'later' }) }); });
+    await pg.route(MS + '/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>ms</title>' }));
+    await pg.evaluate(async () => {
+      const a = await import('/src/projects/auditLog.js'); a.setAuditContext({ user: 'ana@example.com', org: 5 });
+      window.__wsApp.projActive = () => ({ project: { id: 1 } });
+      const f = document.createElement('iframe'); f.id = 'fake-ms'; f.style.display = 'none'; document.body.appendChild(f);
+      window.open = () => f.contentWindow;
+    });
+    await pg.setInputFiles(T('f182-open-input'), { name: 'Plan.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: v0 }); // a new book re-renders the window
+    await pg.waitForSelector(T('f182-milestone'), { timeout: 15000 });
+    ok(true, 'with the endpoint, an organisation and a book the Open in Milestone button shows');
+    await pg.click(T('f182-milestone'));
+    await pg.waitForFunction(() => /Opening Milestone/.test(document.querySelector('[data-testid="f182-milestone-note"]')?.textContent || ''), null, { timeout: 5000 });
+    ok(asked && asked.org === 5 && asked.project === 1 && asked.audience === MS && asked.workbook.name === 'Plan.xlsx' && /^[0-9a-f]{64}$/.test(asked.workbook.sha256) && asked.workbook.size === v0.length, 'the press asks for a ticket naming organisation, project, audience and the workbook meta', asked);
+    await pg.evaluate((o) => { const w = document.getElementById('fake-ms').contentWindow; window.dispatchEvent(new MessageEvent('message', { source: w, origin: 'https://evil.test', data: { type: 'milestone:ready', jti: 'jti-ui-test-0001' } })); window.dispatchEvent(new MessageEvent('message', { source: w, origin: o, data: { type: 'milestone:ready', jti: 'jti-ui-test-0001' } })); }, MS);
+    await pg.waitForFunction(() => /Sent Plan\.xlsx/.test(document.querySelector('[data-testid="f182-milestone-note"]')?.textContent || ''), null, { timeout: 5000 });
+    ok(true, 'the workbook is sent after the ready message from the Milestone origin (the one from another origin was ignored)');
   }
   ok(!errors.length, 'no page errors', errors.slice(0, 3));
 } finally { await browser.close(); }

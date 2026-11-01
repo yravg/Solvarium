@@ -11,6 +11,9 @@ import { writeXlsx } from '../../analysis/quality/xlsx.js';
 import { addStrings } from '../../i18n/index.js';
 import gridcraft from '../../i18n/ws/gridcraft.js';
 import * as G from '../logic/gridcraftBridge.js';
+import * as M from '../logic/milestoneHandoff.js';
+import { orgRequest } from '../logic/collab.js';
+import { auditOrg } from '../../projects/auditLog.js';
 addStrings(gridcraft);
 
 const BASE = (import.meta.env && import.meta.env.BASE_URL) || '/';
@@ -27,6 +30,14 @@ export default function F182Window({ api, props }) {
   const [ready, setReady] = React.useState(false), [dirty, setDirty] = React.useState(false), [fail, setFail] = React.useState('');
   const [s, setS] = React.useState(null), [epoch, setEpoch] = React.useState(0), [reason, setReason] = React.useState(''), [err, setErr] = React.useState('');
   const viewer = api.role() === 'viewer', by = api.role();
+  // steps 6 + 7: the Milestone button exists only when the server offers sign-in tickets (docs/plans/gridcraft-shared-signin.md)
+  const [ho, setHo] = React.useState({ available: false, audience: '' }), [msBusy, setMsBusy] = React.useState(false), [msNote, setMsNote] = React.useState('');
+  const org = auditOrg();
+  React.useEffect(() => {
+    let live = true;
+    if (org != null) M.probe(orgRequest()).then(r => { if (live) setHo(r); });
+    return () => { live = false; };
+  }, [org]);
   const now = () => new Date().toISOString();
 
   // the build is there and stamped (a dev server answers a missing file with index.html, which is not JSON)
@@ -87,6 +98,13 @@ export default function F182Window({ api, props }) {
   const p = s && s.pending[0];
   const accept = () => { act({ type: 'accept', id: p.id }); api.toast(t('ws.gridcraft.accepted_toast', { id: p.id, n: p.diff.total })); api.log('import', t('ws.gridcraft.accept'), p.id + ' · ' + p.diff.total); };
   const reject = () => { act({ type: 'reject', id: p.id, reason }); setReason(''); };
+  const act0 = api.app.projActive ? api.app.projActive() : null, projectId = act0 && act0.project ? act0.project.id : null;
+  const toMilestone = async () => {
+    setMsBusy(true); setMsNote(t('ws.gridcraft.ms_sending'));
+    const r = await M.handoff({ request: orgRequest(), org, project: projectId, audience: ho.audience, book: base, open: () => window.open('about:blank', '_blank'), listen: (h) => { window.addEventListener('message', h); return () => window.removeEventListener('message', h); } });
+    setMsBusy(false);
+    setMsNote(r.ok ? t('ws.gridcraft.ms_sent', { name: base.name }) : r.code === 'popup' ? t('ws.gridcraft.ms_popup') : r.code === 'timeout' ? t('ws.gridcraft.ms_timeout') : r.error ? t('ws.gridcraft.ms_failed', { error: r.error }) : t('ws.gridcraft.ms_failed_plain'));
+  };
 
   const root = { display: 'flex', flexDirection: 'column', gap: 6, height: '100%', minHeight: 0, padding: 8, boxSizing: 'border-box', fontSize: 12 };
   if (build === 'checking') return <div className="c4" data-testid="f182" data-help="F182" role="status" style={{ padding: 16 }}>{t('ws.gridcraft.checking')}</div>;
@@ -128,6 +146,8 @@ export default function F182Window({ api, props }) {
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <Btn onClick={() => act({ type: 'undo' })} disabled={!s || !G.canUndo(s) || viewer} data-testid="f182-undo" title={t('ws.gridcraft.undo_tip')}>{t('ws.gridcraft.undo')}</Btn>
           <Btn onClick={() => downloadBytes(api, base.name, base.bytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')} disabled={!base} data-testid="f182-download">{t('ws.gridcraft.download')}</Btn>
+          {M.canOffer({ available: ho.available, org, project: projectId, hasBook: !!base }) ? <Btn onClick={toMilestone} disabled={msBusy} data-testid="f182-milestone" title={t('ws.gridcraft.to_milestone_tip')}>{t('ws.gridcraft.to_milestone')}</Btn> : null}
+          {msNote ? <span role="status" data-testid="f182-milestone-note" style={muted}>{msNote}</span> : null}
         </div>
         <ul data-testid="f182-log" aria-label={t('ws.gridcraft.log')} style={{ margin: 0, paddingLeft: 16, ...muted }}>
           {s && s.log.length ? s.log.map((l, i) => <li key={i}>{l.at.slice(11, 19)} {l.by}: {l.text}</li>) : <li style={{ listStyle: 'none', marginLeft: -16 }}>{t('ws.gridcraft.log_empty')}</li>}

@@ -9761,17 +9761,21 @@
     "app/src/workspace/features/F182.js",
     "app/src/workspace/windows/F182Window.jsx",
     "app/src/workspace/logic/gridcraftBridge.js",
+    "app/src/workspace/logic/milestoneHandoff.js",
+    "server/signin-ticket.mjs",
     "app/src/i18n/ws/gridcraft.js",
     "app/scripts/build-gridcraft.mjs",
     "deploy/serve.mjs"
    ],
    "tests": [
-    "test:gridcraft"
+    "test:gridcraft",
+    "test:signin-ticket"
    ],
    "windowId": "F182",
    "gaps": [
     "accepted workbook stays in the window, not written into the schedule",
-    "review state is not saved with the project"
+    "review state is not saved with the project",
+    "Open in Milestone needs server/index.mjs wired (one line, docs/plans/gridcraft-shared-signin.md) and the Milestone side built; hidden until then"
    ],
    "status": "partial",
    "spider_ref": null,
@@ -9779,7 +9783,7 @@
     "docs/roadmap/gridcraft-link.md"
    ],
    "help_topics_open": [],
-   "basis": "descriptor + window; upstream GridCraft at the Milestone pin in a same-origin frame, a save becomes a pending change with a cell diff (accept, reject, undo); opened from F115 and F127"
+   "basis": "descriptor + window; upstream GridCraft at the Milestone pin in a same-origin frame, a save becomes a pending change with a cell diff (accept, reject, undo); opened from F115 and F127; Open in Milestone (hidden unless the ticket endpoint answers) hands the accepted workbook to #/crafts via a one-time signed ticket"
   }
  ]
 }
