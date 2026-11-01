@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { tr, useLocale } from '../i18n/index.js';
 import { HELP_EVENT } from './open.js';
-import { parseChangelog, latestRelease, whatsNewDue } from './releases.js';
+import { latestRelease, whatsNewDue } from './releases.js';
+import { RELEASES } from './notes.js';
 import ReleaseNotes from './ReleaseNotes.jsx';
 import HelpTab from './HelpTab.jsx';
 import SupportForm from './SupportForm.jsx';
@@ -11,7 +12,6 @@ import { loadLegal } from './legal.js';
 import legalSources from './legalSources.js';
 import { loadGuides, guideForTab } from './guides.js';
 import guideSources from './guideSources.js';
-import changelog from '../../../CHANGELOG.md?raw';
 import pkg from '../../package.json';
 
 // Help overlay (M16): one modal for the help centre, release notes, support and legal pages.
@@ -32,7 +32,7 @@ const helpTarget = (sec, tab) => { const [guide, section] = String(sec || '').sp
 export default function HelpHost({ tab }) {
   const locale = useLocale();
   const guides = useMemo(() => loadGuides(guideSources, locale), [locale]);
-  const releases = useMemo(() => parseChangelog(changelog), []);
+  const releases = RELEASES;
   const legal = useMemo(() => loadLegal(legalSources, locale), [locale]);
   const [open, setOpen] = useState(null); // { view, section }
   const [notice, setNotice] = useState(false);

@@ -3342,6 +3342,8 @@ export default {
   'builder.tag': "Built with AI",
   'help.running_version': "You are running Solvarium {version}.",
   'help.unreleased': "Unreleased",
+  'help.changelog': "Changelog",
+  'help.open_app': "Open Solvarium",
   'help.not_released_yet': "not released yet",
   'help.this_version': "this version",
   'help.whats_new': "What's new",

@@ -3,7 +3,7 @@
 #
 #   1. the account API routes go to the api container (docker-compose.accounts.yml); it checks its own sessions, CSRF and limits,
 #      and some routes are public on purpose (sign-in, licence check, webhooks, inbound alerts).
-#   2. what the login page itself needs is open: /login, the hashed bundles (/assets), fonts, the favicon and /healthz.
+#   2. what the login page itself needs is open, and the public release list: /login, /changelog, the hashed bundles (/assets), fonts, the favicon and /healthz.
 #   3. everything else asks the api first (GET /api/auth/gate with the visitor's cookie). 2xx: served, with X-Solv-Admin copied from
 #      the answer (deploy/serve.mjs lets model-setup writes through only when it is 1). 401: a page gets a redirect to /login,
 #      an /api/ call keeps the 401.
@@ -21,7 +21,7 @@
 		}
 	}
 
-	@open path /login /login/ /assets/* /fonts/* /favicon.svg /healthz
+	@open path /login /login/ /changelog /changelog/ /assets/* /fonts/* /favicon.svg /healthz
 	handle @open {
 		reverse_proxy app:33033 {
 			lb_try_duration 20s

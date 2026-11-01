@@ -1,0 +1,14 @@
+/* Release list: version and date on the left, changes on the right, one rule between releases. */
+.rn-row { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); }
+.rn-v { font-size: 15px; font-weight: 600; color: var(--text); }
+.rn-d { margin-top: 2px; font-size: 12px; color: var(--muted); }
+.rn-row ul { margin: 0; padding-left: 16px; font-size: 13px; line-height: 1.5; color: var(--text); }
+.rn-row li + li { margin-top: 4px; }
+.rn-row b { font-weight: 600; }
+.rn-t { margin: 8px 0 2px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.rn-t:first-child { margin-top: 0; }
+.rn-page { min-height: 100vh; background: var(--panel); color: var(--text); font-family: var(--font-sans); }
+.rn-page main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+.rn-page h1 { margin: 0 0 4px; font-size: 22px; font-weight: 600; }
+.rn-page a { color: var(--accent-ink); }
+@media (max-width: 560px) { .rn-row { grid-template-columns: 1fr; gap: 6px; } }

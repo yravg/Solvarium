@@ -31,7 +31,7 @@ Watch, do not build yet: Wheatley (job-shop GNN).
 
 ## Open questions
 
-- Owner: clear the PSPLIB and DSLIB commercial terms. Not verified.
+- Owner: the names PSPLIB and DSLIB stay, cited as the research basis (decided 2026-11-01). The licence for commercial training is not verified.
 - The pass bars above are first guesses. Set them after the first holdout run.
 - arXiv 2607.27698 is worth reading before step 2.
 
