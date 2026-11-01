@@ -12,6 +12,8 @@ import { progressAt } from '../../../analysis/timecost/playback.js';
 import { tr } from '../../../i18n/index.js';
 import { loopBlock } from '../../../analysis/quality/integrity.js';
 import { DiagramGraph, NodeCard } from './NetworkDiagram.jsx';
+import { Input } from '../../../design/ui';
+import './timecost.css';
 
 // Time–Cost · Network (F22): time-scaled logic network, activity-on-node by default, AOA toggle.
 // Shows the current crash state; the selection lives in ctx.an.timecost.sel so it survives AON ⇄ AOA and tab switches.
@@ -135,7 +137,7 @@ const short = (s) => (s && s.length > 16 ? s.slice(0, 15) + '…' : s || '');
 
 function Legend({ mode, bands }) {
   return (
-    <div className="mono" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '4px 14px 10px', fontSize: 10, color: 'var(--muted)', flexWrap: 'wrap' }}>
+    <div className="tc-legend">
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 14, height: 2, background: RED, display: 'inline-block' }} />{tr('timecost.critical')}</span>
       {mode === 'aoa' ? <><span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 14, height: 0, borderTop: '1.5px dashed ' + MUTED, display: 'inline-block' }} />{tr('timecost.dummy')}</span><span>{tr('timecost.events_circles_one_arrow_per_activity')}</span></>
         : <span>{tr('timecost.bars_on_the_time_scale_links_elbow_from')}</span>}
@@ -159,13 +161,13 @@ export function NetworkPreview({ ctx, C }) {
   const mode = (ctx.an.timecost && ctx.an.timecost.netMode) || 'aon';
   const sel = ctx.an.timecost && ctx.an.timecost.sel;
   return (
-    <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
-      <div className="ph"><span className="lbl">{tr('timecost.logic_network')}</span><span className="cap">{tr('timecost.preview_of', { length: net.proj.activities.length, total: net.total })}</span><div style={{ flexGrow: 1 }} /><ModeSeg ctx={ctx} />
+    <section className="panel tc-pane" aria-label={tr('timecost.logic_network')}>
+      <div className="ph"><span className="lbl">{tr('timecost.logic_network')}</span><span className="cap">{tr('timecost.preview_of', { length: net.proj.activities.length, total: net.total })}</span><ModeSeg ctx={ctx} />
         <button className="btn ghost sm" type="button" onClick={() => ctx.go('timecost', 'network')}>{tr('timecost.open')}</button></div>
       <div style={{ overflow: 'auto', margin: '8px 14px 0', flex: '1 1 auto', minHeight: 0 }}><Graph ctx={ctx} net={net} mode={mode} compact day0={C.mo.day0} /></div>
-      <div className="mono" style={{ padding: '2px 14px', fontSize: 9.5, color: MUTED }}>{tr('timecost.data_date_event', { v0: sel ? tr('timecost.selected_stays_selected_across_aon_aoa', { sel }) : '', v1: C.mo.demo ? '15/10 08:00' : '', dataDateEvent: net.oa.dataDateEvent })}</div>
+      <div className="tc-note" style={{ padding: '2px 12px' }}>{tr('timecost.data_date_event', { v0: sel ? tr('timecost.selected_stays_selected_across_aon_aoa', { sel }) : '', v1: C.mo.demo ? '15/10 08:00' : '', dataDateEvent: net.oa.dataDateEvent })}</div>
       <Legend mode={mode} />
-    </div>);
+    </section>);
 }
 
 // Export SVG / PNG of the drawn network (the whole drawing, not only the scrolled part)
@@ -214,7 +216,7 @@ export default function Network({ ctx }) {
   const reveal = (id) => requestAnimationFrame(() => { const el = box.current && box.current.querySelector('[data-node="' + id + '"],[data-arrow="' + id + '"]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', inline: 'center' }); });
   const search = () => { const hit = findAct(net.proj.activities, q); setMiss(!hit); if (hit) { ctx.setAn('timecost', { sel: hit.id }); if (ctx.select) ctx.select(hit.id); reveal(hit.id); } };
   const crashed = Object.keys(C.cur.cuts).length;
-  if (!net.total) return <div style={{ padding: '10px 14px' }} data-testid="tc-network"><div className="panel" style={{ padding: 14 }} data-testid="tc-net-empty"><span className="cap">{tr('timecost.net_empty')}</span></div><Playback ctx={ctx} C={C} net={net} /></div>;
+  if (!net.total) return <div className="tc-page sc-page" data-testid="tc-network"><div className="panel" style={{ padding: 12 }} data-testid="tc-net-empty"><span className="cap">{tr('timecost.net_empty')}</span></div><Playback ctx={ctx} C={C} net={net} /></div>;
   const resName = new Map((net.proj.resources || []).map(r => [r.id, r.name || r.id]));
   const crew = a ? Object.entries(a.req || {}).filter(([, n]) => n > 0).map(([r, n]) => n + '× ' + (resName.get(r) || r)).join(', ') : '';
   const succs = a ? net.proj.activities.filter(x => (x.preds || []).some(p => p.id === a.id)).map(x => x.id).join(', ') : '';
@@ -222,15 +224,15 @@ export default function Network({ ctx }) {
   const loop = ctx.project ? loopBlock(ctx.project) : null;
   const nameOf = new Map((ctx.project ? ctx.project.activities : []).map(x => [x.id, x.name]));
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '10px 14px 12px', height: '100%', minHeight: 0, boxSizing: 'border-box' }} data-testid="tc-network">
-      {loop ? <div className="panel" style={{ padding: '8px 14px', background: '#FBE3DA', borderColor: RED, color: 'var(--bad-ink)', flex: 'none', fontSize: 11.5 }} data-testid="tc-net-loop">{tr('timecost.net_loop', { loop: [...loop.ids, loop.ids[0]].map(id => id + ' ' + (nameOf.get(id) || '')).join(' → ') })}</div> : null}
-      <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden', flex: '1 1 auto', position: 'relative' }}>
-        <div className="ph"><span className="lbl">{tr('timecost.logic_network')}</span>{diagram ? <><span className="cap" data-testid="tc-net-caption" style={{ minWidth: 0, flex: '0 1 auto', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={tr('timecost.nd_caption', { name: ctx.meta.name, rev: ctx.meta.rev })}>{tr('timecost.nd_caption', { name: ctx.meta.name, rev: ctx.meta.rev })}</span><span className="cap mono" data-testid="tc-net-counts" style={{ flex: 'none', whiteSpace: 'nowrap' }}>{mode === 'aoa' ? tr('timecost.nd_counts_aoa', { n: net.proj.activities.length, events: net.oa.events.length, dummies: net.oa.dummies.length }) : tr('timecost.nd_counts_aon', { n: net.proj.activities.length, links: on(net) })}{crashed ? ' · ' + tr('timecost.current_crash_state_crashed', { crashed }) : ''}</span></> : <span className="cap">{tr('timecost.time_scaled_activities', { length: net.proj.activities.length, v1: mode === 'aoa' ? tr('timecost.events_dummies', { length: net.oa.events.length, length_: net.oa.dummies.length }) : on(net) + ' links', v2: crashed ? tr('timecost.current_crash_state_crashed', { crashed }) : '' })}</span>}<div style={{ flexGrow: 1 }} />
+    <div className="tc-page tc-net sc-page" data-testid="tc-network">
+      {loop ? <div className="panel tc-gate" data-testid="tc-net-loop">{tr('timecost.net_loop', { loop: [...loop.ids, loop.ids[0]].map(id => id + ' ' + (nameOf.get(id) || '')).join(' → ') })}</div> : null}
+      <div className="panel tc-net-main">
+        <div className="ph"><span className="lbl">{tr('timecost.logic_network')}</span>{diagram ? <><span className="cap" data-testid="tc-net-caption" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={tr('timecost.nd_caption', { name: ctx.meta.name, rev: ctx.meta.rev })}>{tr('timecost.nd_caption', { name: ctx.meta.name, rev: ctx.meta.rev })}</span><span className="cap mono" data-testid="tc-net-counts" style={{ flex: 'none', whiteSpace: 'nowrap' }}>{mode === 'aoa' ? tr('timecost.nd_counts_aoa', { n: net.proj.activities.length, events: net.oa.events.length, dummies: net.oa.dummies.length }) : tr('timecost.nd_counts_aon', { n: net.proj.activities.length, links: on(net) })}{crashed ? ' · ' + tr('timecost.current_crash_state_crashed', { crashed }) : ''}</span></> : <span className="cap">{tr('timecost.time_scaled_activities', { length: net.proj.activities.length, v1: mode === 'aoa' ? tr('timecost.events_dummies', { length: net.oa.events.length, length_: net.oa.dummies.length }) : on(net) + ' links', v2: crashed ? tr('timecost.current_crash_state_crashed', { crashed }) : '' })}</span>}
           {!diagram && net.proj.activities.some(x => x.wbs) ? <button className={'btn sm' + (wbsOn(ctx, net.proj) ? ' ink' : ' ghost')} type="button" aria-pressed={wbsOn(ctx, net.proj)} onClick={() => ctx.setAn('timecost', { netWbs: !wbsOn(ctx, net.proj) })} data-testid="tc-net-wbs">{tr('timecost.wbs_bands')}</button> : null}
-          <input className="btn ghost sm" style={{ width: 130, borderColor: miss ? RED : undefined }} value={q} placeholder={tr('timecost.net_search')} aria-label={tr('timecost.net_search')} title={miss ? tr('timecost.net_search_none', { q }) : undefined} onChange={e => { setQ(e.target.value); setMiss(false); }} onKeyDown={e => { if (e.key === 'Enter') search(); }} data-testid="tc-net-search" />
+          <Input className="tc-net-find" invalid={miss} value={q} placeholder={tr('timecost.net_search')} aria-label={tr('timecost.net_search')} title={miss ? tr('timecost.net_search_none', { q }) : undefined} onChange={e => { setQ(e.target.value); setMiss(false); }} onKeyDown={e => { if (e.key === 'Enter') search(); }} data-testid="tc-net-search" />
           <div className="seg" data-testid="tc-net-zoom">
             <button type="button" className="pill" title={tr('timecost.zoom_out')} aria-label={tr('timecost.zoom_out')} onClick={() => setZoom(zoomStep(zoom, -1))} data-testid="tc-zoom-out">−</button>
-            <span className="mono" style={{ fontSize: 10.5, padding: '0 6px', alignSelf: 'center' }} data-testid="tc-zoom-level">{Math.round(zoom * 100)}%</span>
+            <span style={{ fontSize: 11, padding: '0 6px', alignSelf: 'center' }} data-testid="tc-zoom-level">{Math.round(zoom * 100)}%</span>
             <button type="button" className="pill" title={tr('timecost.zoom_in')} aria-label={tr('timecost.zoom_in')} onClick={() => setZoom(zoomStep(zoom, 1))} data-testid="tc-zoom-in">+</button>
             <button type="button" className="pill" title={tr('timecost.zoom_fit_title')} onClick={() => box.current && setZoom(diagram ? Math.min(4, Math.max(0.25, Math.floor((box.current.clientWidth - 16) / net.dg.W * 100) / 100)) : fitZoom(box.current.clientWidth, net.t1 - net.t0 + 2, net.PX0))} data-testid="tc-zoom-fit">{tr('timecost.zoom_fit')}</button>
           </div>
@@ -240,10 +242,10 @@ export default function Network({ ctx }) {
           <button className="btn ghost sm" type="button" title={tr('timecost.export_svg_title')} onClick={() => exportAll('svg')} data-testid="tc-net-svg">{tr('timecost.export_svg')}</button>
           <button className="btn ghost sm" type="button" title={tr('timecost.export_png_title')} onClick={() => exportAll('png')} data-testid="tc-net-png">{tr('timecost.export_png')}</button></div>
         <div ref={box} onScroll={readView} style={{ overflow: 'auto', flex: '1 1 auto', minHeight: 0, padding: '6px 8px 0' }}>{diagram ? <DiagramGraph dg={net.dg} mode={mode} day0={C.mo.day0} res={net.res} play={playDay(ctx, net)} trace={trace} view={windowed} sel={sel} dd={net.proj.dataDate | 0} pick={(id) => { ctx.setAn('timecost', { sel: id }); if (ctx.select) ctx.select(id); }} /> : <Graph ctx={ctx} net={net} mode={mode} day0={C.mo.day0} play={playDay(ctx, net)} trace={trace} view={windowed} fillRes={PS.src && PS.src.key !== 'crash' ? PS.src.res : null} />}</div>
-        {diagram ? <div className="mono" style={{ padding: '0 14px 10px', fontSize: 10.5, color: MUTED }} data-testid="tc-net-note">{tr(mode === 'aoa' ? 'timecost.nd_note_aoa' : 'timecost.nd_note_aon', { sel: sel ? ' (' + sel + ')' : '' })}</div> : <Legend mode={mode} bands={mode === 'aon' && net.on.bands.length > 0} />}
+        {diagram ? <div className="tc-note" style={{ padding: '4px 12px' }} data-testid="tc-net-note">{tr(mode === 'aoa' ? 'timecost.nd_note_aoa' : 'timecost.nd_note_aon', { sel: sel ? ' (' + sel + ')' : '' })}</div> : <Legend mode={mode} bands={mode === 'aon' && net.on.bands.length > 0} />}
         {diagram && a ? <NodeCard ctx={ctx} a={a} res={res} drv={net.drv} day0={C.mo.day0} resName={resName} succs={succs} onClose={() => { ctx.setAn('timecost', { sel: null }); if (ctx.select) ctx.select(null); }} /> : null}
       </div>
-      {diagram ? null : <div className="panel" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '8px 14px', flex: 'none', fontSize: 11.5, flexWrap: 'wrap' }} data-testid="tc-net-sel">
+      {diagram ? null : <div className="panel tc-net-sel" data-testid="tc-net-sel">
         <span className="lbl">{tr('timecost.selected')}</span>
         {a ? <>
           <b className="mono">{a.id}</b><span>{a.name}</span>

@@ -5,6 +5,7 @@ import { crashModel } from '../../../analysis/timecost/crash.js';
 import { priceProject } from '../../../analysis/timecost/costs.js';
 import { rowsCsv, download } from '../../../analysis/forensics/xlsx.js';
 import { tr } from '../../../i18n/index.js';
+import { Table, Th } from '../../../design/ui';
 
 // Scenario comparison (US-CC03): Normal vs Least-cost vs Fully crashed side by side, then every saved crash scenario of this
 // version (replayed on its own inputs, so a later setup change does not move it): working days, finish, direct, indirect, total,
@@ -30,18 +31,16 @@ export default function Compare({ C, projected, lc, main, scenarios, open, onTog
     ['direct', tr('timecost.direct_col'), c => m(c.direct)], ['indirect', tr('timecost.indirect_col'), c => m(c.indirect)], ['total', tr('timecost.total'), c => m(c.total)],
     ['ld', tr('timecost.cmp_ld'), c => m(c.ld)], ['ncut', tr('timecost.cmp_ncut'), c => String(c.nCut)],
   ];
-  const grid = '120px repeat(' + cols.length + ', minmax(96px, 1fr))';
   const csv = () => download('scenario-comparison.csv', rowsCsv([['', ...cols.map(lab)], ...rows.map(([, l, f]) => [l, ...cols.map(c => f(c))])]), 'text/csv');
   return (
-    <div className="panel" style={{ gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', overflow: 'hidden' }} data-testid="tc-compare">
-      <div className="ph"><span className="lbl">{tr('timecost.cmp_title')}</span><span className="cap">{tr('timecost.cmp_cap', { n: saved.length })}</span><div style={{ flexGrow: 1 }} />
+    <div className="panel tc-pane" data-testid="tc-compare">
+      <div className="ph"><span className="cap">{tr('timecost.cmp_cap', { n: saved.length })}</span>
         <button className="btn ghost sm" type="button" onClick={csv} data-testid="tc-compare-csv">{tr('shell.ext_csv')}</button>
         <button className="btn ghost sm" type="button" aria-expanded={open} onClick={onToggle} data-testid="tc-compare-toggle">{open ? tr('timecost.cmp_hide') : tr('timecost.cmp_show')}</button></div>
-      {open && <div style={{ overflowX: 'auto' }}>
-        <div style={{ minWidth: 120 + cols.length * 96 }}>
-          <div className="tr h" style={{ gridTemplateColumns: grid, gap: 6 }}><span />{cols.map(c => <span key={c.key} data-testid={'tc-cmp-col-' + c.key} title={c.saved ? tr('timecost.cmp_saved') : ''}>{lab(c)}{c.key !== 'normal' && !c.saved ? ' · ' + tr('timecost.tip_step', { step: c.step }) : ''}</span>)}</div>
-          {rows.map(([key, l, f]) => <div key={key} className="tr" style={{ gridTemplateColumns: grid, gap: 6, height: 22 }} data-testid={'tc-cmp-row-' + key}><span className="lbl">{l}</span>{cols.map(c => <span key={c.key} className="mono">{f(c)}</span>)}</div>)}
-        </div>
-      </div>}
+      {open && <Table label={tr('timecost.cmp_title')} style={{ minWidth: 150 + cols.length * 96 }}>
+        <colgroup><col style={{ width: 150 }} /></colgroup>
+        <thead><tr><Th />{cols.map(c => <Th key={c.key} data-testid={'tc-cmp-col-' + c.key} title={c.saved ? tr('timecost.cmp_saved') : ''}>{lab(c)}{c.key !== 'normal' && !c.saved ? ' · ' + tr('timecost.tip_step', { step: c.step }) : ''}</Th>)}</tr></thead>
+        <tbody>{rows.map(([key, l, f]) => <tr key={key} data-testid={'tc-cmp-row-' + key}><td>{l}</td>{cols.map(c => <td key={c.key}>{f(c)}</td>)}</tr>)}</tbody>
+      </Table>}
     </div>);
 }

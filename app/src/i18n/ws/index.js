@@ -11,6 +11,7 @@ import rpt from './rpt.js';
 import v3nav from './v3nav.js';
 import v3quick from './v3quick.js';
 import dock from './dock.js';
+import sched from './sched.js';
 import undosave from './undosave.js';
 import ugg from './ugg.js';
 import uiaMenu from './uiaMenu.js';
@@ -35,5 +36,5 @@ import acurisk from './acurisk.js';
 import plgshell from './plgshell.js'; // PLG-031..033 engine rules
 import comshell from './comshell.js';
 import favs from './favs.js';
-const ALL = [favs, w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, rpt, v3nav, v3quick, dock, undosave, ugg, uiaMenu, srisk, sscript, sproject, edshell, a11yAudit, resmat, whatsnew, viewback, asst, panes, datatransfer, props, hwd, wc, e4, e2, fuse, acurisk, plgshell, comshell];
+const ALL = [sched, favs, w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, rpt, v3nav, v3quick, dock, undosave, ugg, uiaMenu, srisk, sscript, sproject, edshell, a11yAudit, resmat, whatsnew, viewback, asst, panes, datatransfer, props, hwd, wc, e4, e2, fuse, acurisk, plgshell, comshell];
 export default { en: Object.assign({}, ...ALL.map(m => m.en)), id: Object.assign({}, ...ALL.map(m => m.id)) };
