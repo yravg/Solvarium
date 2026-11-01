@@ -261,6 +261,7 @@ const projPill = (label, app) => {
 
 function GroupedHeader({ v, pv, app, ro, tabMap }) {
   const m = useBar(app, v), navMode = useNavMode(), tree = navMode === 'tree';
+  const [pillMenu, setPillMenu] = React.useState(false);
   // Project tree mode: the tree is the U13 window; it opens with the mode and again each time the switch is pressed (setNavMode fires its event every time)
   React.useEffect(() => { if (!tree && app && app.wsClose) app.wsClose('U13'); }, [tree]); // back to the ribbon: the tree window goes
   const wsKey = app && app.wsProjectKey ? app.wsProjectKey() : ''; // each project brings its own saved layout (WindowHost loads it), so open the tree after that
@@ -289,7 +290,15 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
         <div className="gt-row" data-tauri-drag-region>
           <BrandLogo id="sv-g-hdr" />
           <div className="switcher-box" style={{ position: 'relative', minWidth: 96, flex: '0 1 auto' }}>
-            <button onClick={v.onSwitchToggle} className={'pill on switcher' + (v.switchOpen ? ' open' : '')} title={tr('ws.hdr.switch_tip') + ': ' + projPill(v.switchLabel, app)} aria-label={tr('ws.hdr.switch_tip') + ': ' + projPill(v.switchLabel, app)} data-testid="switcher"><G n="folder" s={14} /> <G n="chevd" s={12} /></button>
+            <button onClick={v.onSwitchToggle} className={'pill on switcher' + (v.switchOpen ? ' open' : '')} title={tr('ws.hdr.switch_tip') + ': ' + projPill(v.switchLabel, app)} aria-label={tr('ws.hdr.switch_tip') + ': ' + projPill(v.switchLabel, app)} onContextMenu={(e) => { if (!pv) return; e.preventDefault(); setPillMenu(true); }} data-testid="switcher"><G n="folder" s={14} /> <G n="chevd" s={12} /></button>
+            {pillMenu && pv ? <>
+              <div className="menu-backdrop" onClick={() => setPillMenu(false)} onContextMenu={(e) => { e.preventDefault(); setPillMenu(false); }} />
+              <div className="export-menu left" role="menu" data-testid="switcher-context" onClick={() => setPillMenu(false)} onKeyDown={(e) => { if (e.key === 'Escape') setPillMenu(false); }}>
+                <button role="menuitem" autoFocus onClick={() => pv.setNav(true)} data-testid="pill-open-nav">{tr('ws.pj.navigator')}</button>
+                <button role="menuitem" disabled={!pv.activeCutoff} onClick={() => pv.saveVersion(pv.activeCutoff.id)} data-testid="pill-save-version">{tr('ws.pj.save_version')}</button>
+                <button role="menuitem" disabled={!pv.activeCutoff} onClick={() => pv.setProps(true)} data-testid="pill-props">{tr('ws.pj.pill_props')}</button>
+              </div>
+            </> : null}
             {v.switchOpen ? (
               <div className="export-menu left" data-testid="switch-menu" style={{ width: 330 }}>
                 {v.switchGroups.map(g => (
