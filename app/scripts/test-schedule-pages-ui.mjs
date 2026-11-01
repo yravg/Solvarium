@@ -117,6 +117,33 @@ for (const [w, h] of [[1600, 900], [1024, 640]]) {
   await pg.context().close();
 }
 
+console.log('Gantt bars and tabs');
+for (const [w, h] of [[1600, 900], [1024, 640]]) {
+  const pg = await open(w, h);
+  await tab(pg, 'gantt'); await pg.waitForSelector(T('gantt-foot'));
+  const foot = pg.locator(T('gantt-foot'));
+  await pg.waitForFunction(() => !/ws.f07/.test(document.querySelector('[data-testid="gantt-foot"]').innerText)); // the strings arrive in a lazy cluster
+  ok((await foot.boundingBox()).height === 28, `${w} wide: one 28 px foot`);
+  ok(await foot.locator(T('gantt-status')).count() === 1 && await foot.locator(T('gantt-mat-empty')).count() === 1 && await foot.locator(T('gantt-mat-open')).count() === 1, 'status, materials pill and Open Materials sit in the foot');
+  ok(/none yet/.test(await foot.innerText()) && !/none yet/.test(await pg.locator(T('gantt-status')).innerText()), 'materials are said once');
+  ok(await pg.locator('.gt-foot-legend').isVisible() === (w > 1100), 'the legend goes first when the window is short');
+  ok(/critical/.test(await pg.locator(T('gantt-foot-info')).getAttribute('title')), 'the info tooltip keeps the caption and the legend');
+  ok(await pg.locator(T('gantt-foot-info')).getAttribute('tabindex') === '0', 'the info tooltip takes focus');
+  await pg.click(T('gantt-play-strip')); await pg.waitForSelector(T('gantt-playbar'));
+  ok(await pg.locator(`${T('gantt-play-speed')}.ui-select`).count() === 1, 'playback speed is the library select');
+  ok(await pg.locator(T('gantt-play')).evaluate(e => getComputedStyle(e).backgroundColor === getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)'), 'Play is filled');
+  if (!(await pg.isVisible('[data-testid="rb-gtopts"]'))) await pg.click('[data-testid="rb-overflow"]');
+  await pg.click('[data-testid="rb-gtopts"]'); await pg.waitForSelector(T('gantt-opts-pop'));
+  const pop = await pg.locator(T('gantt-opts-pop')).boundingBox();
+  ok(pop.x >= 0 && pop.x + pop.width <= w, 'the options popover stays in the window');
+  await pg.click(T('gantt-settings-open')); await pg.waitForSelector(T('gantt-settings'));
+  ok(await pg.locator(`${T('gantt-settings')} [role="tab"]`).count() >= 5 && await pg.locator(`${T('gantt-settings')} [role="tab"][aria-selected="true"]`).count() === 1, 'settings tabs are flat tabs, one selected');
+  const a = pg.locator(T('gantt-layout-select')); await a.scrollIntoViewIfNeeded();
+  ok(await a.isVisible() && await pg.locator(T('gantt-opt-progressField-phys')).count() === 1, 'settings and layout both stay reachable');
+  ok(!await pg.evaluate(() => document.documentElement.scrollWidth > innerWidth), 'no sideways scroll');
+  await pg.context().close();
+}
+
 await browser.close();
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
