@@ -11,8 +11,11 @@ function read(storage, key) {
   } catch (e) { return {}; }
 }
 
-export function migrateV3Frame(storage) {
+const SMALL_WINDOW = 1280; // below this a first run keeps the side panels closed, or a sub-screen is left about 445 px; a stored layout wins
+
+export function migrateV3Frame(storage, width = Infinity) {
   if (!storage || storage.getItem(FRAME) === '5') return false;
+  const side = width >= SMALL_WINDOW || !!storage.getItem(PANELS);
   const ribbon = read(storage, RIBBON);
   storage.setItem(RIBBON, JSON.stringify({ ...ribbon, icons: false, collapsed: false }));
   const cur = read(storage, PANELS);
@@ -21,8 +24,8 @@ export function migrateV3Frame(storage) {
   const bottom = cur.bottom && typeof cur.bottom === 'object' ? cur.bottom : {};
   storage.setItem(PANELS, JSON.stringify({
     ...cur,
-    nav: { ...(cur.nav && typeof cur.nav === 'object' ? cur.nav : {}), open: true, folded: false },
-    insp: { ...insp, open: true, folded: false, fold: [], panes: panes.includes('agent') ? (panes.length ? panes : ['props', 'agent']) : [...(panes.length ? panes : ['props']), 'agent'] },
+    nav: { ...(cur.nav && typeof cur.nav === 'object' ? cur.nav : {}), open: side, folded: false },
+    insp: { ...insp, open: side, folded: false, fold: [], panes: panes.includes('agent') ? (panes.length ? panes : ['props', 'agent']) : [...(panes.length ? panes : ['props']), 'agent'] },
     bottom: { ...bottom, open: true, ...(bottom.tab ? {} : { tab: 'pred' }) },
   }));
   storage.setItem(FRAME, '5');
