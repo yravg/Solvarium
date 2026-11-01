@@ -38,6 +38,13 @@ for (const [w, h] of [[1600, 900], [1024, 768]]) {
   const badDock = await clipped(pg, dock, 'button');
   ok(!badDock.length, 'dock composer: Send inside the pane' + (badDock.length ? ' · clipped: ' + badDock.join(', ') : ''));
 
+  await pg.setViewportSize({ width: 1600, height: 900 }); await openTab(pg, 'Forensics'); await pg.waitForSelector(T('fx-compare')); await narrow();
+  const over = await pg.evaluate((sel) => {
+    const reg = document.querySelector(sel + ' > .panel'), next = reg.nextElementSibling, side = reg.querySelector('.cat').parentElement.parentElement;
+    const bottom = Math.max(...[...side.children].map(e => e.getBoundingClientRect().bottom)), box = side.getBoundingClientRect();
+    return { side: getComputedStyle(side).overflowY, shown: Math.min(bottom, box.bottom), top: next.getBoundingClientRect().top, regBottom: reg.getBoundingClientRect().bottom };
+  }, T('fx-compare'));
+  ok(over.shown <= over.regBottom + 0.5 && over.shown <= over.top && over.side === 'auto', 'Compare: change-type list stays in its panel and scrolls · ' + JSON.stringify(over));
   await pg.context().close();
 }
 
