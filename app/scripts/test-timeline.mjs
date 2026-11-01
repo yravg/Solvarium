@@ -68,7 +68,7 @@ ok(!/fill="#(FBF7EE|F6F0E2|16261F|8A8264)"/.test(tv), 'no hard-coded chrome colo
 ok(gt.includes('data-testid="tl-style"') && gt.includes('gtTlStyleChips') && gt.includes('data-testid="tl-legend"'), 'GanttTab: style chips + PlanLab legend strip');
 ok(app.includes("gtTlTheme: gt.style || 'airl'") && app.includes("['planlab', 'PlanLab']"), 'App wires gt.style → gtTlTheme');
 ok(app.includes('tr(tabLabelKey(k))') && /'ws\.tab\.dash': \['Dashboard'/.test(readFileSync(new URL('../src/i18n/ws/a11y.js', import.meta.url), 'utf8')) && app.includes('dashVals(st, dd') && app.includes('<DashboardTab v={v} />'), 'App: Dashboard tab + dashVals + render');
-for (const id of ['dashboard', 'dash-health', 'dash-critical', 'dash-milestones', 'dash-float', 'dash-resources', 'dash-scenarios', 'dash-updates']) ok(dash.includes(`data-testid="${id}"`), 'DashboardTab panel ' + id);
+for (const id of ['dashboard', 'dash-health', 'dash-critical', 'dash-milestones', 'dash-float', 'dash-resources', 'dash-scenarios', 'dash-updates']) ok(dash.includes(`testid="${id}"`), 'DashboardTab panel ' + id);
 ok(/floatHistogram\(p, (bl|floatTF)\)/.test(app) && app.includes('onRunChecks: this.runDcmaChecks'), 'dashboard uses DCMA float histogram + run checks');
 
 console.log(`\n${n - fails}/${n} checks passed`);

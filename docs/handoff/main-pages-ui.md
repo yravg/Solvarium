@@ -16,6 +16,7 @@ Pages landed:
 - SolvaDrag: top bar, rail, library table, what-if column; rail fold below 1440 px still needs `foldBelow` in Rail.jsx.
 - F2 Project Window: 17 foldable groups in logic (`PW_GROUPS`), coloured tree icons (the board draws the Spider sprite, not shipped).
 - Forensics: Compare, EoT register, Windows, Half-step, TIA and Trend flat on the shared pieces, dates read and type DD/MM/YYYY (`DateInput.jsx`), Compare exports in a menu. EoT keeps the Name column the board drops.
+- Dashboard: one ruled surface, schedule tiles over indicator tiles, flat page tabs. The page still scrolls with the bottom pane open (owner's call, not folded).
 
 Triage, priority order. Rubric by the mockup sessions; Jev reads their evidence as text, not the pictures. Score = need + value - half the rebuild risk, a first guess.
 

@@ -120,10 +120,10 @@ export function ExpandRow({ open, onToggle, label, cols, panel, testid, children
 }
 
 // One figure. `signal` sits at the right of the label line. In a KpiBand the cells share their rules.
-export function KpiTile({ label, value, unit, note, tone, hero, signal, onClick, title, testid }) {
+export function KpiTile({ label, value, unit, note, tone, hero, signal, onClick, title, testid, className, ...rest }) {
   const Tag = onClick ? 'button' : 'div';
   return (
-    <Tag type={onClick ? 'button' : undefined} className={cx('ui-kpi', hero && 'hero')} onClick={onClick} title={title} data-testid={testid}>
+    <Tag {...rest} type={onClick ? 'button' : undefined} className={cx('ui-kpi', hero && 'hero', className)} onClick={onClick} title={title} data-testid={testid}>
       <span className="ui-kpi-l"><span>{label}</span>{signal}</span>
       <span className={cx('ui-kpi-v', tone)}>{value}{unit != null && <small>{unit}</small>}</span>
       {note != null && <span className="ui-kpi-n">{note}</span>}

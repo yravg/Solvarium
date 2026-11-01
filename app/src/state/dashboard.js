@@ -54,11 +54,11 @@ export const dashboardActions = {
     const tfOf = (id) => { const tf = bl.TF[id]; return tf == null ? '—' : tf + unit; };
     let msRows, msLabel;
     if (ms.length) {
-      msLabel = 'MILESTONES';
+      msLabel = 'Milestones';
       msRows = ms.map(a => ({ key: a.id, t: dS[a.id] ?? 0, name: a.name, date: sdv && spRow(a.id) ? spStart(a.id) : fmtD(dS[a.id] ?? 0), tf: sdv ? (tfDays(a.id) == null ? '—' : Math.round(tfDays(a.id) * 10) / 10 + 'd') : tfOf(a.id), tfColor: isCrit(a) ? '#C2410C' : '#6B6B6B', color: isCrit(a) ? '#C2410C' : '#3F76A6', onClick: () => this.setState({ tab: 'gantt', selection: a.id }) }))
         .sort((x, y) => x.t - y.t);
     } else {
-      msLabel = 'WBS PHASES';
+      msLabel = 'WBS phases';
       const groups = new Map();
       for (const a of p.activities) { const k = a.wbs || '(no WBS)'; if (!groups.has(k)) groups.set(k, { s: Infinity, f: 0, n: 0, crit: 0 }); const g = groups.get(k); g.n++; g.s = Math.min(g.s, dS[a.id] ?? 0); g.f = Math.max(g.f, dF[a.id] ?? 0); if (bl.TF[a.id] === 0) g.crit++; }
       msRows = [...groups].map(([k, g]) => ({ key: k, t: g.s, name: k + ' · ' + g.n, date: fmtD(g.s) + ' → ' + fmtD(Math.max(g.s, g.f - 1)), tf: g.crit ? g.crit + ' crit' : '—', tfColor: g.crit ? '#C2410C' : '#6B6B6B', color: g.crit ? '#C2410C' : '#3F76A6', onClick: null }))
