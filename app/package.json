@@ -1,7 +1,7 @@
 {
   "name": "airl-scheduling-engine",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "module",
   "scripts": {
     "test:coord": "node scripts/test-coord.mjs",
@@ -509,6 +509,7 @@
     "test:wc-ui": "node scripts/test-help-wave-c-ui.mjs",
     "test:help-e1-ui": "node scripts/test-help-e1-ui.mjs",
     "test:whatsnew": "node scripts/test-whatsnew.mjs",
+    "test:release-notes": "node scripts/test-release-notes.mjs",
     "test:plg-manifest": "node scripts/test-plg-manifest.mjs",
     "test:plg-runtime": "node scripts/test-plg-runtime.mjs",
     "test:community-repro": "node scripts/test-community-repro.mjs",

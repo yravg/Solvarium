@@ -35,6 +35,7 @@ export const FAST = [
   'test:fld-attrs',
   'test:spider-fld-assign',
   'test:whatsnew',
+  'test:release-notes',
   'test:motion',
   'test:aud2-nav',
   'test:benchmark-table',

@@ -3,7 +3,8 @@ import { build } from 'esbuild';
 import { readFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { parseChangelog, latestRelease, whatsNewDue, SEEN_KEY } from '../src/help/releases.js';
+import { allReleases, latestRelease, whatsNewDue, SEEN_KEY } from '../src/help/releases.js';
+import { readdirSync } from 'node:fs';
 import { GUIDE_IDS, loadGuides, searchGuides, guideForTab } from '../src/help/guides.js';
 import { glossaryGuard } from '../src/i18n/glossary.js';
 
@@ -30,9 +31,9 @@ export default (p, n) => renderToStaticMarkup(React.createElement(M[n], p));`);
 console.log('release notes (T-16-04)');
 {
   const pkg = JSON.parse(readFileSync(join(here, '../package.json'), 'utf8'));
-  const rel = parseChangelog(readFileSync(join(here, '../../CHANGELOG.md'), 'utf8'));
+  const notes = join(here, '../release-notes'), rel = allReleases(readdirSync(notes).map(f => readFileSync(join(notes, f), 'utf8')), readFileSync(join(here, '../../CHANGELOG.md'), 'utf8'));
   const latest = latestRelease(rel);
-  ok(rel.length >= 2 && rel.every(r => r.version && r.sections.length), 'CHANGELOG.md parses into ' + rel.length + ' releases, each with changes');
+  ok(rel.length >= 2 && rel.every(r => r.version && r.sections.length), 'the notes and CHANGELOG.md parse into ' + rel.length + ' releases, each with changes');
   ok(latest && latest.version === pkg.version && /^\d{4}-\d{2}-\d{2}$/.test(latest.date), 'newest release ' + (latest && latest.version) + ' (' + (latest && latest.date) + ') = package.json version ' + pkg.version);
   const s = mem();
   ok(!whatsNewDue('1.1.0', s) && s.getItem(SEEN_KEY) === '1.1.0', 'first-ever load records the version, no notice');
@@ -40,7 +41,7 @@ console.log('release notes (T-16-04)');
   ok(whatsNewDue('1.2.0', s) && !whatsNewDue('1.2.0', s), 'after a version bump the notice shows once');
   ok(!whatsNewDue('9', { getItem() { throw new Error('blocked'); } }), 'blocked storage never shows the notice');
   const html = await render('src/help/ReleaseNotes.jsx', { releases: rel, version: pkg.version });
-  ok((await render('src/help/HelpHost.jsx', { tab: 'dash' })) === '', 'the help overlay bundles with CHANGELOG.md inlined and stays closed until opened');
+  ok((await render('src/help/HelpHost.jsx', { tab: 'dash' })) === '', 'the help overlay bundles with the release notes inlined and stays closed until opened');
   ok(html.includes('data-testid="release-' + pkg.version + '"') && html.includes(latest.date), 'the view lists ' + pkg.version + ' with its date');
 }
 

@@ -20,6 +20,15 @@ export function parseChangelog(md) {
   return out;
 }
 
+// Newest version first, as numbers: 1.10 is after 1.9.
+const parts = (v) => String(v).split('.').map(Number);
+export const newestFirst = (rs) => [...rs].sort((a, b) => { const x = parts(a.version), y = parts(b.version); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return y[i] - x[i]; return 0; });
+// One note file per release (app/release-notes), then the numbered releases CHANGELOG.md still holds. Its Unreleased section is the engineers' log, not for this list.
+export function allReleases(noteFiles, md) {
+  const notes = newestFirst(parseChangelog(noteFiles.join('\n'))), seen = new Set(notes.map(r => r.version));
+  return [...notes, ...parseChangelog(md).filter(r => /^\d/.test(r.version) && !seen.has(r.version))];
+}
+
 // Newest numbered release (skips "Unreleased").
 export const latestRelease = (releases) => releases.find(r => /^\d+\.\d+/.test(r.version)) || null;
 

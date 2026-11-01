@@ -99,6 +99,7 @@ jobs:
       - run: npm run test:engine
       - run: npm run test:shell
       - run: npm run test:deploy
+      - run: npm run test:release-notes
 
   deploy:
     name: deploy to ${{ needs.plan.outputs.instance }}

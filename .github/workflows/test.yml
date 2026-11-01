@@ -519,6 +519,7 @@ jobs:
       - run: npm run test:demo-project
       - run: npm run test:gantt-asgtree
       - run: npm run test:whatsnew
+      - run: npm run test:release-notes
       - run: npm run test:motion
       - run: npm run test:aud2-nav
       - run: npm run test:benchmark-table

@@ -1,25 +1,31 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import './release-notes.css';
 
-// Release notes (T-16-04): every CHANGELOG.md entry with its version, date and changes.
+// A change may open with **a bold headline.**; the rest stays plain text.
+const Item = ({ text }) => text.replace(/`/g, '').split('**').map((t, i) => (i % 2 ? <b key={i}>{t}</b> : t));
+
+// Release notes (T-16-04): every release with its version, date and changes.
 export default function ReleaseNotes({ releases, version }) {
   return (
-    <div data-testid="release-notes" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div className="cap">{tr('help.running_version', { version })}</div>
+    <div data-testid="release-notes">
+      <div className="cap" style={{ marginBottom: 12 }}>{tr('help.running_version', { version })}</div>
       {releases.map(r => (
-        <section key={r.version} className="card" style={{ padding: '10px 14px' }} data-testid={'release-' + r.version}>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-            <b style={{ fontSize: 15 }}>{r.version === 'Unreleased' ? tr('help.unreleased') : r.version}</b>
-            <span className="mono cap">{r.date || tr('help.not_released_yet')}</span>
-            {r.version === version ? <span className="tag">{tr('help.this_version')}</span> : null}
+        <section key={r.version} className="rn-row" data-testid={'release-' + r.version}>
+          <div>
+            <div className="rn-v">{r.version === 'Unreleased' ? tr('help.unreleased') : r.version}</div>
+            <div className="rn-d">{r.date || tr('help.not_released_yet')}</div>
+            {r.version === version ? <span className="tag" style={{ marginTop: 6 }}>{tr('help.this_version')}</span> : null}
           </div>
-          {r.intro ? <p style={{ fontSize: 12, margin: '6px 0 0' }}>{r.intro}</p> : null}
-          {r.sections.map((s, i) => (
-            <div key={i} style={{ marginTop: 8 }}>
-              {s.title ? <div className="lbl">{s.title}</div> : null}
-              <ul style={{ margin: '4px 0 0', paddingLeft: 18, fontSize: 12, lineHeight: 1.45 }}>{s.items.map((it, j) => <li key={j}>{it.replace(/`/g, '')}</li>)}</ul>
-            </div>
-          ))}
+          <div>
+            {r.intro ? <p style={{ fontSize: 13, margin: '0 0 6px' }}>{r.intro}</p> : null}
+            {r.sections.map((s, i) => (
+              <div key={i}>
+                {s.title ? <div className="rn-t">{s.title}</div> : null}
+                <ul>{s.items.map((it, j) => <li key={j}><Item text={it} /></li>)}</ul>
+              </div>
+            ))}
+          </div>
         </section>
       ))}
     </div>

@@ -11,7 +11,9 @@ Roadmap: `docs/roadmap/learning-models.md`. Updated: 2026-11-01.
 | 4 Bug-replay benchmark | open | |
 | 5 Planning evals and GEPA | open | |
 
-Open questions: owner clears PSPLIB and DSLIB commercial terms.
+Decided 2026-11-01 (owner): the names PSPLIB and DSLIB stay, cited as the research basis with https://www.om-db.wi.tum.de/psplib/.
+
+Open questions: licence for training a commercial product on these sets; no licence text found for either on 2026-11-01. Owner or maintainers answer.
 
 Known failures: none, no code yet.
 
