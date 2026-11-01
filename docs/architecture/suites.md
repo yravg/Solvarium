@@ -49,6 +49,7 @@ Moved verbatim from CLAUDE.md "Commands" on 2026-10-16. The hot commands (test:e
 - `npm run test:agent-spider` — the chat agent on a Spider project answers (when / critical / duration / zero float / float / drag / rc duration), grounds the model and states proposal and Accept
   numbers from the Spider CPM / RSC plan the Gantt shows (same cell formatters), says so when the Spider view is stale, and is byte-identical on every other project (golden hashes). Must stay green.
 - `node scripts/test-spider-library-ui.mjs` — Projects "Project folders" shelf with a temporary folder of synthetic Spider JSON (writes and restores `app/library.local.json`): Open keeps the Spider
+- `node scripts/test-main-bugs-ui.mjs` — UI guards for the bugs found while mocking the main pages: Agent composer controls stay inside the card (tab and dock), Compare change-type list stays in its panel, the demo score is marked as demo, the what-if says which schedule it measures.
   source, the profile chip, the parity card; "+ My projects" keeps the source in the saved version.
 - `npm run test:deploy` — the deploy kit (`deploy/`, `.github/workflows/deploy.yml`, `.dockerignore`): scripts parse, no secrets committed, compose / Caddy basic auth /
   workflow checked, `deploy/serve.mjs` in-process, and with a working Docker daemon the image is built and the container answers `/`, `/api/model-setup`, shows the commit stamp,
