@@ -130,7 +130,7 @@ export const dragLabActions = {
       bars.push({
         key: a.id, x: s * dayW, y, w, fill: isZ ? '#A3A3A3' : (crit ? '#C2410C' : '#3F76A6'), op: 0.95,
         label: a.name + (isZ ? ' = 0' : ' (' + a.dur + 'd)'),
-        tx: s * dayW + w + 7, ty: y + 13, tfill: '#404040', anchor: 'start',
+        tx: s * dayW + w + 7, ty: y + 13, tfill: 'var(--text-2)', anchor: 'start',
       });
       if (st.zeroed && !isZ && (base.S[a.id] !== s || base.F[a.id] !== f)) {
         ghosts.push({ x: base.S[a.id] * dayW, y, w: Math.max(6, (base.F[a.id] - base.S[a.id]) * dayW) });

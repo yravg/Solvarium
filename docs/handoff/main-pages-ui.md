@@ -13,6 +13,7 @@ Updated: 2026-11-01.
 | 5 Release | open | |
 
 Pages landed:
+- SolvaDrag: top bar, rail, library table, what-if column; rail fold below 1440 px still needs `foldBelow` in Rail.jsx.
 - F2 Project Window: 17 foldable groups in logic (`PW_GROUPS`), coloured tree icons (the board draws the Spider sprite, not shipped).
 
 Triage, priority order. Rubric by the mockup sessions; Jev reads their evidence as text, not the pictures. Score = need + value - half the rebuild risk, a first guess.

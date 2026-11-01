@@ -8,12 +8,12 @@ html {
   .ws-host:has(.ydcs-page) [data-testid="ws-rail-nav"],
   .ws-host:has(.ydcs-page) [data-testid="ws-rail-bottom"] { display: none; }
 
-  /* Analysis screens with nothing selected: an empty Properties column and an empty details pane only take room from the screen.
+  /* Analysis and Schedule group screens (.sc-page) with nothing selected: an empty Properties column and an empty details pane only take room from the screen.
      Keep the icon column and the bottom tabs, so any pane is one click away; a selection or another tab brings the body back. */
-  .ws-host:has(.an-body) .ws-insp-col:has(.ws-dtabs):has(.ws-insp-pane.focus [data-testid="insp-empty"]) { display: none; }
-  .ws-host:has(.an-body):has([data-testid="bp-no-sel"]) .ws-bottom { height: auto !important; }
-  .ws-host:has(.an-body):has([data-testid="bp-no-sel"]) .ws-bp-sel,
-  .ws-host:has(.an-body):has([data-testid="bp-no-sel"]) .ws-bp-body { display: none; }
+  .ws-host:has(.an-body, .sc-page) .ws-insp-col:has(.ws-dtabs):has(.ws-insp-pane.focus [data-testid="insp-empty"]) { display: none; }
+  .ws-host:has(.an-body, .sc-page):has([data-testid="bp-no-sel"]) .ws-bottom { height: auto !important; }
+  .ws-host:has(.an-body, .sc-page):has([data-testid="bp-no-sel"]) .ws-bp-sel,
+  .ws-host:has(.an-body, .sc-page):has([data-testid="bp-no-sel"]) .ws-bp-body { display: none; }
 
   /* Sub-screens: flat tabs with an underline, as the Files screen of the reference */
   .an-strip { padding: 0 12px; gap: 4px 8px; min-height: 32px; background: var(--surface); }
