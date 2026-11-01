@@ -28,6 +28,7 @@ const on = await page.$('[data-testid^=model-ping-]');
 if (!on) console.log('  SKIP Test chat and model names: no provider is connected');
 else {
   const id = (await on.getAttribute('data-testid')).replace('model-ping-', '');
+  await page.click('[data-testid=model-row-' + id + ']'); // one provider form shows at a time
   // Card model picker: a real <select> listing the provider's models; choosing one saves it and the chat default follows
   const pick = '[data-testid=model-pick-' + id + ']';
   const opts = await page.$$eval(pick + ' option', o => o.map(x => x.value).filter(v => v && v !== '__custom__'));
@@ -50,6 +51,33 @@ else {
     const names = await page.$$eval('[data-testid=models-default-model] option', o => o.map(x => x.textContent));
     ok(names.some(n => /^Claude (Opus|Sonnet)/.test(n)) && !names.some(n => /^claude-/.test(n)), 'Models tab: the model list shows names, not ids (' + names.slice(0, 4).join(', ') + ')');
   }
+}
+// Master and detail: every provider has a row, a pick shows its form, text typed in one form survives a pick and a tab change
+{
+  const rows = await page.$$('[data-testid^=model-row-]');
+  ok(rows.length === pills.length, 'Connections lists every provider as a row (' + rows.length + ')');
+  ok((await page.$$eval('form[data-testid^=model-card-]:not([hidden])', f => f.length)) === 1, 'one provider form shows');
+  await page.click('[data-testid=model-row-custom]');
+  await page.waitForSelector('[data-testid=model-card-custom]');
+  const url = page.locator('[data-testid=model-card-custom] input[name=baseUrl]'), was = await url.inputValue();
+  await url.fill('https://unsaved.example/v1');
+  await page.click('[data-testid=model-row-ollama]');
+  ok(!(await page.isVisible('[data-testid=model-card-custom]')), 'picking a row swaps the form');
+  await page.click('[data-testid=models-tab-solvers]');
+  ok(await page.isVisible('[data-testid=models-solver-cpm]'), 'the Solvers tab lists the solvers');
+  await page.click('[data-testid=models-tab-conn]');
+  await page.click('[data-testid=model-row-custom]');
+  ok((await url.inputValue()) === 'https://unsaved.example/v1', 'unsaved text survives a row pick and a tab change');
+  await url.fill(was);
+  await page.click('[data-testid=models-tab-agents]');
+  await page.waitForSelector('[data-testid=agent-memory-plan-schedule-bot]');
+  await page.click('[data-testid=agent-memory-plan-schedule-bot]');
+  ok(await page.isVisible('[data-testid=agent-memory-body-plan-schedule-bot]'), 'an agent row opens its memory inline');
+  await page.click('[data-testid=models-tab-bench]');
+  ok(/Not run yet/.test(await page.innerText('[data-testid=models-bench]')), 'the benchmark says it has not run');
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
+  await page.waitForFunction(() => /37\/37/.test(document.querySelector('[data-testid=models-bench]').innerText), null, { timeout: 30000 });
+  ok(true, 'Run fills the results table');
 }
 ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 await browser.close();
