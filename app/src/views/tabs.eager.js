@@ -7,3 +7,4 @@ export { default as DragLabTab } from './DragLabTab.jsx';
 export { default as DataTab } from './DataTab.jsx';
 export { default as ValidationTab } from './ValidationTab.jsx';
 export { default as DashboardTab } from './DashboardTab.jsx';
+export { default as ProjectsHome } from '../projects/ProjectsHome.jsx';
