@@ -1,59 +1,67 @@
-/* Projects home on the vendored Files screen. The one bridge between vendor/yravg-b1 and the app: vendored CSS stays as it is, only its .ui-as variables and fit change here. */
-/* .ui-as redefines names the app also uses, so the app's values are captured one level up: var(--x) on the same element would be a cycle. */
-.ydcs-page { height: 100%; --a-card: var(--card); --a-panel: var(--panel); --a-line: var(--line); --a-text: var(--text); --a-muted: var(--muted); --a-accent: var(--accent); --a-accent-soft: var(--accent-soft); }
-.ui-as.pj-b1 {
-  height: 100%;
-  --font: var(--font-sans); --card: var(--surface); --panel: var(--surface); --page: var(--a-panel); --tray: var(--a-card); --subtle: var(--a-panel);
-  --chip: var(--a-card); --chip-hover: var(--card-2); --line: var(--a-line); --line-soft: var(--a-line); --line-strong: var(--line-2);
-  --ink: var(--a-text); --text: var(--text-2); --muted: var(--a-muted); --faint: var(--dim); --placeholder: var(--dim);
-  --accent: var(--a-accent); --accent-soft: var(--a-accent-soft); --button: var(--a-accent); --button-hover: var(--accent-2); --on-ink: var(--on-accent);
+/* Projects home on the vendored Files screen, template A1. The one bridge between vendor/yravg-a1 and the app: vendored CSS stays as it is, only its tokens and fit change here. */
+.yr-app-shell.pj-a1 {
+  display: block; height: 100%; min-height: 0; overflow: auto; background: var(--canvas);
+  --font: var(--font-sans); --mono: var(--font-mono); --canvas: var(--panel); --ink: var(--text); --ink-dim: var(--muted); --ink-faint: var(--dim); --ink-off: var(--dim);
+  --line-strong: var(--line-2); --danger: var(--bad);
 }
-.pj-b1 .ui-button { --ui-btn-dark-top: var(--a-accent); --ui-btn-dark-bottom: var(--a-accent); --ui-btn-dark-hover-top: var(--accent-2); --ui-btn-dark-hover-bottom: var(--accent-2); --ui-btn-edge-top: var(--a-accent); --ui-btn-edge-mid: var(--a-accent); --ui-btn-edge-bottom: var(--accent-2); --ui-btn-ring: var(--accent-2); --ui-btn-on-ink: var(--on-accent); --ui-btn-surface: var(--surface); --ui-btn-surface-hover: var(--a-panel); --ui-btn-line: var(--a-line); --ui-btn-muted: var(--a-muted); --ui-btn-hover: var(--text-2); --ui-btn-fill: var(--a-card); --ui-btn-ink: var(--a-text); }
-.pj-b1 .ui-as-main { height: 100%; margin: 0; border: 0; border-radius: 0; }
-.pj-b1 .ui-as-page { padding-top: 24px; }
-.pj-b1 .ui-as-toolbar, .pj-b1 .ui-as-toolbar__right { flex-wrap: wrap; row-gap: 8px; }
-.pj-b1 .ui-as-search input:focus { box-shadow: none; }
-.pj-b1 h3 { margin: 38px 0 0; font-size: 16px; line-height: 22px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
+.pj-a1 .yr-app-shell__btn[data-primary] { color: var(--on-accent); }
+.pj-a1 .yr-app-shell__btn[data-ghost] { border-color: transparent; background: none; }
+.pj-a1 .yr-app-shell__btn[data-ghost]:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
 
 .pj-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
 .pj-head-title { flex: 1 1 320px; min-width: 0; }
+.pj-head-title h1 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; color: var(--ink); }
+.pj-head-title p { margin: 2px 0 0; font-size: 13px; color: var(--ink-dim); }
 .pj-head-acts { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.pj-head-acts .dc-btn { height: 32px; border-radius: 9px; }
+.pj-head-acts .dc-btn { height: 32px; border-radius: 8px; }
 
-/* Folder cards hold real project text and actions the reference has not got: one line that ends in an ellipsis, actions on hover or focus. */
-.pj-b1 .ui-as-folder-card { position: relative; min-width: 0; cursor: pointer; }
-.pj-b1 .ui-as-folder-card__text { flex: 1; }
-.pj-b1 .ui-as-folder-card .ui-as-meta { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.pj-b1 .ui-as-folder-card .project-chip { margin-right: 6px; }
-.pj-b1 .ui-as-folder-card.selected { box-shadow: 0 0 0 1px var(--accent), var(--shadow); }
-.pj-b1 .ui-as-folder-card .links { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); display: flex; gap: 10px; padding-left: 12px; background: var(--card); font-size: 12px; opacity: 0; }
-.pj-b1 .ui-as-folder-card:hover .links, .pj-b1 .ui-as-folder-card:focus-within .links { opacity: 1; }
-@media (hover: none) { .pj-b1 .ui-as-folder-card .links { opacity: 1; } }
-.pj-b1 .pj-demo-saved { margin-bottom: 16px; }
-
-/* No project yet: one line, so the templates show in the first view. */
-.pj-b1 .pj-empty-line .ui-as-empty { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; gap: 4px 8px; margin-top: 0; padding: 8px 8px 8px 14px; text-align: left; }
-.pj-b1 .pj-empty-line .ui-as-empty__icon { display: none; }
-.pj-b1 .pj-empty-line .ui-as-empty__title { margin: 0; }
-.pj-b1 .pj-empty-line .ui-as-empty__text { flex: 1 1 240px; max-width: none; margin: 0; }
-.pj-b1 .pj-empty-line .ui-as-empty > .ui-button { margin-top: 0; }
-
-.pj-tile { width: 239px; min-width: 0; cursor: pointer; }
-.pj-tile .ui-as-template__name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.pj-tile .ui-as-meta { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.pj-tile .project-meta { margin-top: 4px; }
-
-.pj-strips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.pj-strips { display: flex; flex-wrap: wrap; gap: 8px; }
 .pj-strips:empty { display: none; }
-.pj-b1 .home-strip { flex: 1 1 520px; min-width: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 8px 8px 14px; border-radius: 12px; background: var(--card); box-shadow: 0 0 0 1px var(--line), var(--shadow); }
+.pj-a1 .home-strip { flex: 1 1 520px; min-width: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 8px 8px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .home-strip-text { flex: 1 1 280px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; }
 .home-strip .project-name { white-space: normal; }
 .home-strip .project-meta { margin-top: 0; }
-.pj-b1 .home-feature { display: flex; gap: 14px; align-items: stretch; margin-top: 16px; padding: 12px; border-radius: 12px; background: var(--card); box-shadow: 0 0 0 1px var(--line), var(--shadow); }
-.home-feature > .thumb { flex: 0 0 200px; height: auto; min-height: 96px; padding: 10px; box-sizing: border-box; background: var(--page); border-radius: 8px; }
+
+/* A1 stretches its tiles to the row; the catalog has few, so they stay small and the list starts in the first view. */
+.pj-a1 .yr-files__tpls { grid-auto-columns: minmax(150px, 220px); }
+.pj-a1 .yr-files__tpl { padding-bottom: 8px; }
+.pj-a1 .yr-files__tpl .yr-folder__thumb { height: 52px; }
+.pj-a1 .yr-files__tpl .yr-files__blank { width: 32px; height: 32px; }
+.pj-a1 .yr-files__tpl b, .pj-a1 .yr-files__tpl small { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* The tabs keep their full width: the tools wrap under them when both do not fit. */
+.pj-a1 .yr-files__bar > .yr-app-shell__tabs { flex: 1 1 auto; }
+.pj-a1 .yr-files__tools { margin-left: auto; }
+.pj-a1 .yr-files__tpl.tutorial { border-color: var(--accent); }
+.pj-a1 .yr-files__tools .yr-app-shell__field { width: 190px; }
+
+/* Table: the details take the free width and end in an ellipsis; a row opens on a click anywhere; actions on hover or focus. */
+.pj-a1 .yr-files__table tbody tr { cursor: pointer; }
+.pj-a1 .yr-files__table tr.selected { box-shadow: inset 2px 0 0 var(--accent); }
+.pj-a1 .yr-files__table th[aria-sort=ascending] svg { transform: rotate(180deg); }
+.pj-a1 .yr-files__name { max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.pj-a1 .pj-details { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pj-a1 .pj-actions { width: 1px; padding: 0 10px 0 0; }
+.pj-a1 .yr-folder__meta > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pj-a1 .yr-folder__card { min-width: 0; }
+/* No star on these cards, so the name takes its room; a long chip drops to its own line. */
+.pj-a1 .yr-folder__name { flex-wrap: wrap; padding-right: 12px; }
+.pj-a1 .yr-folder__name > span:not(.yr-folder__badge):not(.project-chip) { flex: 1 1 60%; }
+.pj-a1 .yr-folder__card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.pj-a1 .links { display: flex; gap: 10px; font-size: 12px; opacity: 0; }
+.pj-a1 .yr-folder__card .links { position: absolute; right: 6px; top: 12px; padding: 2px 6px; border-radius: 6px; background: var(--surface); }
+.pj-a1 tr:hover .links, .pj-a1 tr:focus-within .links, .pj-a1 .yr-folder__card:hover .links, .pj-a1 .yr-folder__card:focus-within .links { opacity: 1; }
+@media (hover: none) { .pj-a1 .links { opacity: 1; } }
+
+/* No project yet: one line, so the demos show in the first view. */
+.pj-empty-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 8px 8px 14px; border: 1px dashed var(--line-strong); border-radius: 12px; font-size: 13px; color: var(--ink-dim); }
+.pj-empty-line b { color: var(--ink); }
+.pj-empty-line span { flex: 1 1 240px; }
+
+.pj-a1 .home-feature { display: flex; gap: 14px; align-items: stretch; margin-bottom: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.home-feature > .thumb { flex: 0 0 200px; height: auto; min-height: 96px; padding: 10px; box-sizing: border-box; background: var(--canvas); border-radius: 8px; }
 .home-feature-body { flex: 1; min-width: 0; }
 .home-feature-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-.home-field { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-dim); }
-.home-field select { height: 32px; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--card); color: var(--ink); font-size: 13px; }
-.projects-lead { font-size: 12px; color: var(--text-dim); margin: 12px 0 8px; }
-@media (max-width: 720px) { .pj-b1 .ui-as-page { padding: 12px 16px; } .pj-b1 .home-feature { flex-direction: column; } .home-feature > .thumb { flex: none; height: 84px; width: 100%; } }
+.home-field { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-dim); }
+.home-field select { height: 32px; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 13px; }
+.projects-lead { font-size: 12px; color: var(--ink-dim); margin: 0 0 8px; }
+@media (max-width: 720px) { .pj-a1 .home-feature { flex-direction: column; } .home-feature > .thumb { flex: none; height: 84px; width: 100%; } }

@@ -52,15 +52,21 @@ await page.screenshot({ path: SHOT + '/projects-home.png' });
 
 // Home on the vendored Files screen: the tagged controls, list view, sort direction, no-match state, keyboard
 for (const id of ['home-shelf-all', 'home-shelf-docs', 'home-search', 'home-sort']) ok(await page.locator('[data-testid="' + id + '"]').count() === 1, 'home keeps ' + id);
-ok(await page.locator('.pj-b1 [role="tablist"]').getAttribute('aria-label') === 'Project shelves', 'the shelf tabs keep their label');
-await page.click('[role="radio"][aria-label="List"]');
-ok(await page.locator('.ui-as-folders[data-view="list"]').count() >= 1, 'list view shows the projects as rows');
-await page.click('[role="radio"][aria-label="Grid"]');
-const codes = () => page.locator('.ui-as-folders [data-testid^="project-card-"]').evaluateAll(els => els.map(e => e.dataset.testid));
+ok(await page.locator('.pj-a1 [role="tablist"]').getAttribute('aria-label') === 'Project shelves', 'the shelf tabs keep their label');
+ok(await page.getAttribute('[data-testid="home-view-list"]', 'aria-pressed') === 'true' && await page.locator('[data-testid="project-card-NEW"]').evaluate(e => e.tagName) === 'TR', 'list is the default view');
+ok(await page.locator('[data-testid="home-demos"] tbody tr').count() > 1, 'the demos are rows too');
+await page.click('[data-testid="home-view-grid"]');
+ok(await page.locator('[data-testid="project-card-NEW"]').evaluate(e => e.tagName) === 'LI' && await page.locator('ul[data-testid="home-demos"] li').count() > 1, 'grid turns projects and demos into cards');
+await page.click('[data-testid="home-shelf-templates"]');
+ok(await page.locator('li[data-testid="catalog-card-NEW"]').count() === 1, 'the view switch reaches the Templates shelf');
+await page.click('[data-testid="home-view-list"]');
+ok(await page.locator('tr[data-testid="catalog-card-NEW"]').count() === 1, 'and back to rows');
+await page.click('[data-testid="home-shelf-all"]');
+const codes = () => page.locator('[data-testid^="project-card-"]').evaluateAll(els => els.map(e => e.dataset.testid));
 const up = await codes();
-await page.click('.ui-as-sort');
+await page.click('[data-testid="home-sort-dir"]');
 ok(JSON.stringify(await codes()) === JSON.stringify([...up].reverse()), 'the sort button reverses the order');
-await page.click('.ui-as-sort');
+await page.click('[data-testid="home-sort-dir"]');
 await page.fill('[data-testid="home-search"]', 'zz-no-such-project');
 ok(await page.isVisible('text=Nothing matches'), 'a search with no hit says so');
 await page.fill('[data-testid="home-search"]', '');

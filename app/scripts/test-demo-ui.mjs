@@ -31,7 +31,7 @@ await pg.waitForSelector('[data-testid="demo-feature"]', { timeout: 30000 });
 ok((await pg.locator('[data-testid="demo-feature"] .project-name').innerText()).includes('1km road #5'), 'the featured card on the Projects home is 1km road #5');
 ok((await pg.locator('[data-testid="demo-choice"]').inputValue()) === 'spider', 'switch Demo project defaults to 1km road #5 (Recommended)');
 ok((await pg.locator('[data-testid="demo-choice"] option').allInnerTexts()).join('|') === '1km road #5 (Recommended)|Riverside Depot 30', 'switch offers 1km road #5 (Recommended) and Riverside Depot 30');
-const first = await pg.locator('#projects-demos ~ .ui-as-templates [data-testid^="catalog-card-"]').first();
+const first = await pg.locator('#projects-demos [data-testid^="catalog-card-"]').first();
 ok((await first.getAttribute('data-testid')) === 'catalog-card-SP-ROAD-5' && (await first.locator('[data-testid="demo-badge"]').count()) === 1, 'Demos shelf leads with 1km road #5, marked "Demo and benchmark project"');
 ok((await pg.locator('[data-testid="catalog-card-TUT-ROAD5"]').count()) === 1 && (await pg.locator('[data-testid="catalog-card-TUT1"]').count()) === 0, 'Templates shelf offers the 1km road #5 tutorial, not the Riverside one');
 await pg.screenshot({ path: SHOTS + '/1-projects-home.png' });

@@ -1,70 +1,116 @@
-// Projects home: the uiux Files screen, template B1, on real data. Markup follows vendor/yravg-b1/screens/files.t1.tsx; the pieces are vendored, not rebuilt.
-// Folders row = saved projects (a project is a folder of versions); templates row = catalog templates and demos; list / grid = project views.
+// Projects home: the uiux Files screen, template A1, on real data. Markup follows vendor/yravg-a1/screens/files.tsx; the pieces are vendored, not rebuilt.
+// Start row = catalog templates; project, demo and launcher rows share one table or card grid, so the view switch reaches all of them. List is the default.
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { useCss } from '../../vendor/yravg-b1/_shared';
-import { APP_SHELL_CSS, EmptyState, FilterButton, Icon, PlusSignIcon, SearchField, SectionHead, SelectMenu, SortButton, Tabs, TemplateCard, ViewToggle } from '../../vendor/yravg-b1/_affect/app-shell';
-import { GlassFolder } from '../../vendor/yravg-b1/_affect/glass-folder';
-import { Button } from '../../vendor/yravg-b1/_affect/button';
-import { FILES_CSS } from '../../vendor/yravg-b1/screens/files.t1';
+import { useCss } from '../../vendor/yravg-a1/_shared';
+import { Icon, Menu, Tabs, k, tint, useShellCss } from '../../vendor/yravg-a1/screens/app-shell';
+import { FOLDER_CSS, Thumb, gridKeys } from '../../vendor/yravg-a1/screens/folder';
+import { FILES_CSS } from '../../vendor/yravg-a1/screens/files';
 import UploadLocal from './UploadLocal.jsx';
 import ProjectAccess from './ProjectAccess.jsx';
 import './projects-home.css';
 import { CATALOG, isTutorial, isDemoGalleryProject, latestCutoff, fmtDate, ago } from './store.js';
-import { Thumb, FolderLibrary, catalogCat, seedOf } from './ProjectsTab.jsx';
+import { Thumb as ScheduleThumb, FolderLibrary, catalogCat, seedOf } from './ProjectsTab.jsx';
 import { openFeature } from '../workspace/open.js';
 import { FEATURES } from '../workspace/features.js';
 import { tr } from '../i18n/index.js';
 import { demoChoice, setDemoChoice, demoEntry, shelfCatalog, demoFirst, isChosenDemo, isDemoClone, tutorialKey, DEMO_CHOICES } from './demo.js';
 
-// The vendored pieces take no data-testid or text props: tag their DOM after render, so the source stays a plain copy.
+// The vendored pieces take no data-testid: tag their DOM after render, so the source stays a plain copy.
 function Tagged({ tag, children }) {
   const ref = useRef(null);
   useLayoutEffect(() => tag(ref.current));
   return <div ref={ref} style={{ display: 'contents' }}>{children}</div>;
 }
-const attrs = (el, a) => { if (el) for (const k in a) el.setAttribute(k, a[k]); };
-
-// A key on a control inside the card stays with that control.
-const keyOpen = (fn) => (e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); fn(); } };
+const attrs = (el, a) => { if (el) for (const n in a) el.setAttribute(n, a[n]); };
 const stop = (fn) => (e) => { e.stopPropagation(); fn(); };
 const cx = (...c) => c.filter(Boolean).join(' ');
+const Btn = ({ primary, ghost, ...p }) => <button type="button" className={k('btn')} data-primary={primary || undefined} data-ghost={ghost || undefined} {...p} />;
 
-function ProjectFolder({ p, pv, demo, i }) {
+// The badge says what a row is. A1's TypeBadge knows only office file types, which a schedule is not.
+const BADGE = { project: ['PRJ', 'var(--accent)'], blank: ['NEW', 'var(--accent)'], spider: ['SP', 'var(--ink-dim)'], psplib: ['SM', 'var(--ink-dim)'], other: ['DOC', 'var(--ink-dim)'], link: ['APP', 'var(--ink-dim)'] };
+const Badge = ({ kind }) => <span className="yr-folder__badge" style={tint(BADGE[kind][1])}>{BADGE[kind][0]}</span>;
+const THUMB = { blank: 'doc', spider: 'sheet', psplib: 'sheet', other: 'doc' };
+const catKind = (c) => (c.key === 'blank' ? 'blank' : catalogCat(c));
+const footOf = (c) => tr(c.shelf === 'demos' ? 'ws.pj.foot_demo' : c.key === 'blank' ? 'ws.pj.foot_blank' : 'ws.pj.foot_tour');
+
+function ProjectActions({ p, pv, demo }) {
   const [sharing, setSharing] = useState(false);
   const shared = !demo && typeof document !== 'undefined' && document.documentElement.dataset.store === 'remote'; // T-10-02: organisation storage only
-  const last = latestCutoff(p);
-  const meta = [p.code, tr('ws.pj.activities', { n: last ? last.activity_count : 0 }), p.cutoffs.length === 1 ? tr('ws.pj.version_one') : tr('ws.pj.versions', { n: p.cutoffs.length }),
-    last ? last.label + ' ' + fmtDate(last.cutoff_date) : tr('ws.pj.no_version'), p.industry, p.location, p.contract_no, tr('ws.pj.edited', { when: ago(p.updated_at) })].filter(Boolean).join(' · ');
   return (
-    <div className={cx('ui-as-folder-card ui-as-rise', isTutorial(p) && 'tutorial', pv.activeId === p.id && 'selected')} style={{ '--i': i }} role="button" tabIndex={0} title={p.name + '\n' + meta} aria-current={pv.activeId === p.id ? 'true' : undefined} onClick={() => pv.requestOpen(p)} onKeyDown={keyOpen(() => pv.requestOpen(p))} data-testid={'project-card-' + p.code}>
-      <span className="ui-as-folder-card__icon"><GlassFolder label="" /></span>
-      <span className="ui-as-folder-card__text">
-        <b>{p.name}</b>
-        <span className="ui-as-meta">
-          {isDemoClone(p) ? <span className="project-chip" data-testid="demo-badge">{tr('projects.demo_badge')}</span> : null}
-          {p.ai_built ? <span className="project-chip" data-testid={'ai-built-' + p.code}>{tr('builder.tag')} {fmtDate(p.ai_built)}</span> : null}
-          {meta}
-        </span>
-      </span>
+    <>
       <span className="links">
         {shared ? <button className="linkish" onClick={stop(() => setSharing(true))} data-testid={'project-share-' + p.code}>{tr('projects.share')}</button> : null}
         <button className="linkish" onClick={stop(() => pv.duplicate(p))}>{tr('ws.pj.duplicate')}</button>
         <button className="linkish danger" onClick={stop(() => pv.askDelete(p))}>{tr('ws.pj.delete')}</button>
       </span>
       {sharing ? <ProjectAccess p={p} onClose={() => setSharing(false)} /> : null}
-    </div>
+    </>
   );
 }
 
-// The badge on TemplateCard's page: the source of a catalog entry. Only DOC, PDF and XLS have a colour of their own.
-const DOC_TYPE = { blank: 'NEW', spider: 'SP', psplib: 'SM', other: 'DOC' };
-const catKind = (c) => (c.key === 'blank' ? 'blank' : catalogCat(c));
-function CatalogTile({ c, pv, i }) {
+const projectItem = (p, pv, demo) => {
+  const last = latestCutoff(p);
+  const details = [tr('ws.pj.activities', { n: last ? last.activity_count : 0 }), p.cutoffs.length === 1 ? tr('ws.pj.version_one') : tr('ws.pj.versions', { n: p.cutoffs.length }),
+    last ? last.label + ' ' + fmtDate(last.cutoff_date) : tr('ws.pj.no_version'), p.industry, p.location, p.contract_no].filter(Boolean).join(' · ');
+  return {
+    key: p.id, testid: 'project-card-' + p.code, name: p.name, code: p.code, details, edited: ago(p.updated_at), badge: 'project', thumb: { kind: 'folder', children: p.cutoffs },
+    title: p.name + '\n' + details, selected: pv.activeId === p.id, tutorial: isTutorial(p), open: () => pv.requestOpen(p), actions: <ProjectActions p={p} pv={pv} demo={demo} />,
+    chips: <>
+      {isDemoClone(p) ? <span className="project-chip" data-testid="demo-badge">{tr('projects.demo_badge')}</span> : null}
+      {p.ai_built ? <span className="project-chip" data-testid={'ai-built-' + p.code}>{tr('builder.tag')} {fmtDate(p.ai_built)}</span> : null}
+    </>,
+  };
+};
+const catalogItem = (c, pv) => ({
+  key: c.key, testid: 'catalog-card-' + c.code, name: c.name, code: c.code, details: [c.industry, c.desc].filter(Boolean).join(' · '), badge: catKind(c), thumb: { kind: THUMB[catKind(c)] },
+  title: footOf(c), tutorial: c.tutorial, open: () => pv.createFrom(c.key),
+  chips: isChosenDemo(c) ? <span className="project-chip" data-testid="demo-badge">{tr('projects.demo_badge')}</span> : null,
+});
+const launcherItem = (l) => ({
+  key: l.id, testid: 'home-launch-' + l.id, name: (FEATURES.find(f => f.id === l.id) || {}).name || l.id, code: l.code, details: tr(l.desc), badge: 'link', thumb: { kind: 'folder' },
+  title: tr(l.desc) + '\n' + tr('ws.pj.foot_window', { id: l.id }), open: () => openFeature(l.id),
+});
+
+// Files A1's table and card grid, with the app's rows. The whole row opens; the name button gives it the keyboard.
+function Items({ items, view, label, sort, dir, onSort, ...rest }) {
+  if (view === 'grid') return (
+    <ul {...rest} className="yr-files__grid" aria-label={label} onKeyDown={(e) => gridKeys(e, '.yr-folder__open')}>
+      {items.map((it, i) => (
+        <li key={it.key} className={cx('yr-folder__card', it.selected && 'selected', it.tutorial && 'tutorial')} style={{ animationDelay: Math.min(i, 10) * 35 + 'ms' }} title={it.title} aria-current={it.selected ? 'true' : undefined} data-testid={it.testid}>
+          <button type="button" className="yr-folder__open" onClick={it.open}>
+            <Thumb item={{ id: it.key, name: it.name, owner: '', ago: 0, kb: 0, ...it.thumb }} />
+            <div className="yr-folder__name"><Badge kind={it.badge} /><span>{it.name}</span>{it.chips}</div>
+            <div className="yr-folder__meta"><span>{[it.code, it.details].filter(Boolean).join(' · ')}</span></div>
+          </button>
+          {it.actions}
+        </li>
+      ))}
+    </ul>
+  );
+  const asc = dir === 'asc';
+  const th = (id, text) => (
+    <th aria-sort={sort === id ? (asc === (id !== 'edited') ? 'ascending' : 'descending') : undefined}>
+      <button type="button" onClick={() => onSort(id)}>{text}{sort === id ? <Icon name="chevron" size={12} /> : null}</button>
+    </th>
+  );
   return (
-    <div className={cx('ui-as-rise pj-tile', c.tutorial && 'tutorial')} style={{ '--i': i }} title={tr(c.shelf === 'demos' ? 'ws.pj.foot_demo' : c.key === 'blank' ? 'ws.pj.foot_blank' : 'ws.pj.foot_tour')} onClick={() => pv.createFrom(c.key)} data-testid={'catalog-card-' + c.code}>
-      <TemplateCard file={{ name: c.name, type: DOC_TYPE[catKind(c)] }} meta={[c.code, c.industry].filter(Boolean).join(' · ')} />
-      {isChosenDemo(c) ? <span className="project-chip" data-testid="demo-badge">{tr('projects.demo_badge')}</span> : null}
-      <div className="project-meta clamp">{c.desc}</div>
+    <div {...rest} className="yr-files__wrap">
+      <table className="yr-files__table" aria-label={label}>
+        <thead>
+          <tr>{th('name', tr('ws.pj.col_name'))}{th('code', tr('ws.pj.col_code'))}<th className="yr-files__hide"><span style={{ padding: '8px 10px', display: 'inline-block' }}>{tr('ws.pj.col_details')}</span></th>{th('edited', tr('ws.pj.col_edited'))}<th><span className={k('sr')}>{tr('ws.pj.col_actions')}</span></th></tr>
+        </thead>
+        <tbody>
+          {items.map((it, i) => (
+            <tr key={it.key} className={cx(it.selected && 'selected', it.tutorial && 'tutorial')} style={{ animationDelay: Math.min(i, 12) * 25 + 'ms' }} title={it.title} aria-current={it.selected ? 'true' : undefined} onClick={it.open} data-testid={it.testid}>
+              <td><span className="yr-files__cell"><Badge kind={it.badge} /><button type="button" className="yr-files__name">{it.name}</button>{it.chips}</span></td>
+              <td>{it.code}</td>
+              <td className="yr-files__hide pj-details">{it.details}</td>
+              <td>{it.edited}</td>
+              <td className="pj-actions">{it.actions}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -75,34 +121,25 @@ const HOME_LAUNCHERS = [
   { group: 'documents', id: 'F47', code: 'REPORTS', desc: 'ws.pj.desc_reports' },
   { group: 'documents', id: 'F38', code: 'DOCS', desc: 'ws.pj.desc_docs' },
 ];
-function LauncherFolder({ l, i }) {
-  const name = (FEATURES.find(f => f.id === l.id) || {}).name || l.id;
-  return (
-    <div className="ui-as-folder-card ui-as-rise" style={{ '--i': i }} role="button" tabIndex={0} title={tr(l.desc) + '\n' + tr('ws.pj.foot_window', { id: l.id })} onClick={() => openFeature(l.id)} onKeyDown={keyOpen(() => openFeature(l.id))} data-testid={'home-launch-' + l.id}>
-      <span className="ui-as-folder-card__icon"><GlassFolder label="" /></span>
-      <span className="ui-as-folder-card__text"><b>{name}</b><span className="ui-as-meta">{l.code} · {tr(l.desc)}</span></span>
-    </div>
-  );
-}
 
 // The demo, tutorial and benchmark in one place (owner ask 14 Oct 2026): 1km road #5 by default, Riverside Depot 30 on the switch.
 function DemoFeature({ pv, choice, setChoice }) {
   const e = demoEntry(choice);
   return (
     <div className="home-feature" data-testid="demo-feature">
-      <Thumb kind="spider" seed={seedOf(e.code)} />
+      <ScheduleThumb kind="spider" seed={seedOf(e.code)} />
       <div className="home-feature-body">
         <div className="project-card-top"><div><div className="project-industry">{tr('projects.demo_featured_hd')}</div><div className="project-name">{e.name}</div></div><span className="project-chip">{e.code}</span></div>
         <div className="project-meta">{e.desc}</div>
         <div className="home-feature-acts">
-          <Button size="sm" data-testid="demo-open" onClick={pv.openDemo}>{tr('projects.demo_open')}</Button>
-          <Button size="sm" variant="secondary" data-testid="demo-benchmark" title={tr('projects.demo_benchmark_hint')} onClick={pv.openBenchmark}>{tr('projects.demo_benchmark')}</Button>
-          <Button size="sm" variant="secondary" data-testid="demo-tutorial" onClick={() => pv.createFrom(tutorialKey(choice))}>{tr('projects.demo_tutorial')}</Button>
+          <Btn primary data-testid="demo-open" onClick={pv.openDemo}>{tr('projects.demo_open')}</Btn>
+          <Btn data-testid="demo-benchmark" title={tr('projects.demo_benchmark_hint')} onClick={pv.openBenchmark}>{tr('projects.demo_benchmark')}</Btn>
+          <Btn data-testid="demo-tutorial" onClick={() => pv.createFrom(tutorialKey(choice))}>{tr('projects.demo_tutorial')}</Btn>
           <span style={{ flexGrow: 1 }} />
           <label className="home-field">
             {tr('projects.demo_pick')}
             <select data-testid="demo-choice" value={choice} onChange={(ev) => setChoice(setDemoChoice(ev.target.value))} aria-describedby="demo-choice-help">
-              {DEMO_CHOICES.map(k => <option key={k} value={k}>{tr('projects.demo_opt_' + k)}</option>)}
+              {DEMO_CHOICES.map(c => <option key={c} value={c}>{tr('projects.demo_opt_' + c)}</option>)}
             </select>
           </label>
         </div>
@@ -117,121 +154,145 @@ function StartWizard({ pv }) {
   return (
     <div className="home-strip" role="region" aria-labelledby="projects-start-hd" data-testid="projects-start">
       <div className="home-strip-text"><div className="project-name" id="projects-start-hd">{tr('projects.start_hd')}</div><div className="project-meta">{tr('projects.start_lead')}</div></div>
-      <Button size="sm" data-testid="projects-start-import" title={tr('projects.start_import_t')} onClick={pv.importClick}>{tr('projects.start_import')}</Button>
-      <Button size="sm" variant="secondary" data-testid="projects-start-demo" title={tr('projects.start_demo_t')} onClick={pv.openDemo}>{tr('projects.demo_open')}</Button>
-      <Button size="sm" variant="secondary" data-testid="projects-start-blank" title={tr('projects.start_blank_t')} onClick={() => pv.createFrom('blank')}>{tr('projects.start_blank')}</Button>
+      <Btn primary data-testid="projects-start-import" title={tr('projects.start_import_t')} onClick={pv.importClick}>{tr('projects.start_import')}</Btn>
+      <Btn data-testid="projects-start-demo" title={tr('projects.start_demo_t')} onClick={pv.openDemo}>{tr('projects.demo_open')}</Btn>
+      <Btn data-testid="projects-start-blank" title={tr('projects.start_blank_t')} onClick={() => pv.createFrom('blank')}>{tr('projects.start_blank')}</Btn>
     </div>
   );
 }
 
 const SHELVES = ['all', 'mine', 'templates', 'demos', 'docs'];
 const SHELF_HEAD = { all: 'ws.rvux.shelf_mine', mine: 'ws.rvux.shelf_mine', templates: 'ws.pj.templates', demos: 'ws.pj.demos', docs: 'ws.rvux.shelf_docs' };
-const none = (q) => <div className="ui-as-rise ui-as-files-empty"><EmptyState title={tr('ws.pj.none_hd')} text={q ? tr('ws.pj.none_query', { q }) : tr('ws.pj.none_filter')} /></div>;
+const none = (q) => <div className="yr-files__none"><b>{tr('ws.pj.none_hd')}</b><span>{q ? tr('ws.pj.none_query', { q }) : tr('ws.pj.none_filter')}</span></div>;
 
 export default function ProjectsHome({ pv }) {
-  useCss('ui-app-shell', APP_SHELL_CSS);
-  useCss('ui-screen-files', FILES_CSS);
+  useShellCss();
+  useCss('folder', FOLDER_CSS);
+  useCss('files', FILES_CSS);
   const [choice, setChoice] = useState(demoChoice);
-  const [shelf, setShelf] = useState('all'), [q, setQ] = useState(''), [sort, setSort] = useState('code'), [dir, setDir] = useState('asc'), [view, setView] = useState('grid'), [filters, setFilters] = useState({});
-  const needle = q.trim().toLowerCase(), types = filters.type || [];
+  const [shelf, setShelf] = useState('all'), [q, setQ] = useState(''), [sort, setSort] = useState('code'), [dir, setDir] = useState('asc'), [view, setView] = useState('list'), [type, setType] = useState('');
+  const needle = q.trim().toLowerCase();
   const hit = (x) => !needle || [x.name, x.code, x.industry, x.desc].some(t => t && String(t).toLowerCase().includes(needle));
-  const typed = (c) => !types.length || types.includes(catKind(c));
-  const order = (a, b) => (dir === 'asc' ? 1 : -1) * (sort === 'edited' ? String(b.updated_at || '').localeCompare(String(a.updated_at || '')) : a.code.localeCompare(b.code));
+  const typed = (c) => !type || catKind(c) === type;
+  const order = (a, b) => (dir === 'asc' ? 1 : -1) * (sort === 'edited' ? String(b.updated_at || '').localeCompare(String(a.updated_at || '')) : String(a[sort] || '').localeCompare(String(b[sort] || '')));
+  const sorted = (l) => (sort === 'code' && dir === 'asc' ? l : [...l].sort(order)); // the catalog keeps its own order until the user sorts
   const allMine = pv.rows.filter(p => !isDemoGalleryProject(p)), allDemos = pv.rows.filter(isDemoGalleryProject);
-  const demos = allDemos.filter(hit).sort(order), mine = (shelf === 'all' ? pv.rows : allMine).filter(hit).sort(order); // on All, copies of demos sit in the folders row too
+  const demos = allDemos.filter(hit).sort(order), mine = (shelf === 'all' ? pv.rows : allMine).filter(hit).sort(order); // on All, copies of demos sit in the projects list too
   const allTemplates = CATALOG.filter(c => c.shelf === 'templates' && shelfCatalog(c, choice));
-  const templates = allTemplates.filter(hit).filter(typed), demoCat = demoFirst(CATALOG.filter(c => c.shelf === 'demos'), choice).filter(hit).filter(typed);
+  const templates = sorted(allTemplates.filter(hit).filter(typed)), demoCat = sorted(demoFirst(CATALOG.filter(c => c.shelf === 'demos'), choice).filter(hit).filter(typed));
   const open = pv.rows.find(p => p.id === pv.activeId);
   const nDemos = allDemos.length + CATALOG.filter(c => c.shelf === 'demos').length;
   const counts = { all: allMine.length + nDemos + allTemplates.length, mine: allMine.length, templates: allTemplates.length, demos: nDemos };
-  const on = (k) => shelf === 'all' || shelf === k;
-  const tabLabel = (k) => tr('ws.rvux.shelf_' + k) + (counts[k] != null ? ' ' + counts[k] : '');
-  const tabs = SHELVES.map(tabLabel);
-  const kinds = [...new Set(CATALOG.map(catKind))].filter(k => k !== 'blank');
-  const filter = <FilterButton label={tr('ws.pj.type')} groups={[{ id: 'type', label: tr('ws.pj.source'), options: kinds.map(k => ({ id: k, label: tr('ws.pj.src_' + k) })) }]} value={filters} onChange={setFilters} />;
+  const on = (s) => shelf === 'all' || shelf === s;
+  const kinds = [...new Set(CATALOG.map(catKind))].filter(c => c !== 'blank');
+  const sortBy = [{ id: 'code', label: tr('ws.rvux.shelf_by_code') }, { id: 'name', label: tr('ws.pj.col_name') }, { id: 'edited', label: tr('ws.rvux.shelf_by_edited') }];
+  const types = [{ id: '', label: tr('ws.pj.type_all') }, ...kinds.map(c => ({ id: c, label: tr('ws.pj.src_' + c) }))];
   const sortTip = tr(dir === 'asc' ? 'ws.pj.sort_asc' : 'ws.pj.sort_desc');
+  const flip = () => setDir(d => (d === 'asc' ? 'desc' : 'asc'));
+  const onSort = (id) => { if (id === sort) flip(); else { setSort(id); setDir('asc'); } };
+  const list = { view, sort, dir, onSort };
   const tagTools = (el) => {
     const shelves = el.querySelectorAll('[role="tab"]');
-    attrs(el.querySelector('[role="tablist"]'), { 'aria-label': tr('ws.rvux.shelf_aria') });
-    SHELVES.forEach((k, i) => attrs(shelves[i], { 'data-testid': 'home-shelf-' + k }));
-    attrs(el.querySelector('.ui-as-sort'), { 'aria-label': sortTip, title: sortTip });
-    attrs(el.querySelector('[aria-haspopup="menu"]'), { 'aria-label': tr('ws.rvux.shelf_sort'), 'data-testid': 'home-sort' });
-    attrs(el.querySelector('.ui-as-view'), { 'aria-label': tr('ws.pj.view') });
-    el.querySelectorAll('.ui-as-view__btn').forEach((b, i) => attrs(b, { 'aria-label': tr(i ? 'ws.pj.view_list' : 'ws.pj.view_grid') }));
-    attrs(el.querySelector('.ui-as-search input'), { 'data-testid': 'home-search' });
-    attrs(el.querySelector('.ui-as-search__clear'), { 'aria-label': tr('ws.pj.search_clear') });
+    SHELVES.forEach((s, i) => attrs(shelves[i], { 'data-testid': 'home-shelf-' + s }));
+    attrs(el.querySelector('[aria-haspopup="menu"]'), { 'data-testid': 'home-sort' });
   };
   return (
     <div className="ydcs ydcs-page">
-      <div className="ui-as pj-b1">
-        <div className="ui-as-main">
-          <div className="ui-as-page">
-            <div className="pj-head">
-              <div className="pj-head-title">
-                <h1 className="ui-as-page-title">{tr('ws.pj.title')}</h1>
-                <p className="ui-as-page-sub projects-sub">{[allMine.length ? tr('projects.sub_mine', { n: allMine.length }) : tr('projects.sub_mine0'), tr('projects.sub_demos', { n: nDemos }), tr('projects.sub_versions'), open ? tr('projects.sub_open', { code: open.code }) : null].filter(Boolean).join(' · ')}</p>
-              </div>
-              <div className="pj-head-acts">
-                <Button size="sm" variant="ghost" onClick={() => openFeature('U01')} data-testid="projects-pw-open" title="F2">{tr('ws.view.project_window')}</Button>
-                <Button size="sm" variant="ghost" onClick={() => pv.setNav(true)} data-testid="projects-nav-open">{tr('ws.pj.navigator')}</Button>
-                <UploadLocal />
-                <Button size="sm" variant="secondary" onClick={pv.importClick} title={tr('ws.pj.import_t')}>{tr('ws.pj.import')}</Button>
-              </div>
+      <div className="yr-app-shell pj-a1">
+        <div className={'yr-files ' + k('enter')}>
+          <div className="pj-head">
+            <div className="pj-head-title">
+              <h1>{tr('ws.pj.title')}</h1>
+              <p className="projects-sub">{[allMine.length ? tr('projects.sub_mine', { n: allMine.length }) : tr('projects.sub_mine0'), tr('projects.sub_demos', { n: nDemos }), tr('projects.sub_versions'), open ? tr('projects.sub_open', { code: open.code }) : null].filter(Boolean).join(' · ')}</p>
             </div>
-            {pv.error ? <div className="error">{pv.error}</div> : null}
-            <div className="pj-strips">
+            <div className="pj-head-acts">
+              <Btn ghost onClick={() => openFeature('U01')} data-testid="projects-pw-open" title="F2">{tr('ws.view.project_window')}</Btn>
+              <Btn ghost onClick={() => pv.setNav(true)} data-testid="projects-nav-open">{tr('ws.pj.navigator')}</Btn>
+              <UploadLocal />
+              <Btn onClick={pv.importClick} title={tr('ws.pj.import_t')}>{tr('ws.pj.import')}</Btn>
+            </div>
+          </div>
+          {pv.error ? <div className="error">{pv.error}</div> : null}
+          <div className="pj-strips">
             {allMine.length ? null : <StartWizard pv={pv} />}
             {pv.current ? (
               <div className="home-strip" data-testid="projects-open-now">
                 <div className="home-strip-text"><div className="project-industry">{tr('ws.rvux.open_now')}</div><div className="project-name">{pv.current.name} <span className="project-chip">{pv.current.code ? tr('ws.rvux.open_saved', { code: pv.current.code }) : tr('ws.rvux.open_unsaved')}</span></div><div className="project-meta">{tr('ws.rvux.open_meta', { n: pv.current.n, start: pv.current.start })}</div></div>
-                {!pv.current.code && pv.saveCurrent ? <Button size="sm" variant="secondary" data-testid="projects-open-save" onClick={pv.saveCurrent}>{tr('ws.rvux.open_save')}</Button> : null}
-                <Button size="sm" data-testid="projects-open-gantt" onClick={pv.goGantt}>{tr('ws.rvux.open_gantt')}</Button>
+                {!pv.current.code && pv.saveCurrent ? <Btn data-testid="projects-open-save" onClick={pv.saveCurrent}>{tr('ws.rvux.open_save')}</Btn> : null}
+                <Btn primary data-testid="projects-open-gantt" onClick={pv.goGantt}>{tr('ws.rvux.open_gantt')}</Btn>
               </div>
             ) : null}
-            </div>
-            <Tagged tag={tagTools}>
-              <SectionHead
-                title={tr(SHELF_HEAD[shelf])}
-                left={<Tabs items={tabs} value={tabLabel(shelf)} onChange={(l) => setShelf(SHELVES[tabs.indexOf(l)])} />}
-                right={
-                  <>
-                    {shelf === 'templates' || shelf === 'demos' ? filter : null}
-                    <SelectMenu value={sort} onChange={setSort} options={[{ value: 'code', label: tr('ws.rvux.shelf_by_code') }, { value: 'edited', label: tr('ws.rvux.shelf_by_edited') }]} />
-                    <SortButton value={dir} onChange={setDir} />
-                    <ViewToggle value={view} onChange={setView} />
-                    <SearchField placeholder={tr('ws.rvux.shelf_find')} width={172} value={q} onChange={setQ} />
-                    <Button size="sm" icon={<Icon icon={PlusSignIcon} size={15} />} onClick={() => pv.setNew(true)}>{tr('ws.pj.new_project')}</Button>
-                  </>
-                }
-              />
-            </Tagged>
-            {on('mine') ? (mine.length ? (
-              <div key={shelf + sort + dir + view + q} className="ui-as-folders" data-view={view}>{mine.map((p, i) => <ProjectFolder key={p.id} p={p} pv={pv} i={i} demo={isDemoGalleryProject(p)} />)}</div>
-            ) : allMine.length || allDemos.length ? none(q) : (
-              <div className="ui-as-rise ui-as-files-empty pj-empty-line">
-                <EmptyState title={tr('ws.pj.empty_hd')} text={tr('ws.pj.empty_text')} action={<Button size="sm" variant="secondary" data-testid="projects-demo-jump" onClick={() => { setShelf('all'); setTimeout(() => { const el = document.getElementById('projects-demos'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); }}>{tr('ws.rvux.demo_jump')}</Button>} />
+          </div>
+          {shelf === 'all' && templates.length ? (
+            <section aria-label={tr('ws.pj.templates')}>
+              <h2>{tr('ws.pj.start_template')}</h2>
+              <div className="yr-files__tpls">
+                {templates.map((c, i) => (
+                  <button key={c.key} type="button" className={cx('yr-files__tpl', c.tutorial && 'tutorial')} style={{ animationDelay: i * 50 + 'ms' }} title={[c.code, c.industry, footOf(c)].filter(Boolean).join(' · ')} onClick={() => pv.createFrom(c.key)} data-testid={'catalog-card-' + c.code}>
+                    {c.key === 'blank'
+                      ? <div className="yr-folder__thumb" style={{ placeItems: 'center' }}><span className="yr-files__blank"><Icon name="plus" size={20} /></span></div>
+                      : <Thumb item={{ id: c.key, name: c.name, owner: '', ago: 0, kb: 0, kind: THUMB[catKind(c)] }} />}
+                    <b>{c.name}</b>
+                    <small>{c.desc}</small>
+                  </button>
+                ))}
               </div>
-            )) : null}
-            {on('templates') ? <>
-              {shelf === 'all' ? <SectionHead title={tr('ws.pj.templates')} right={filter} /> : null}
-              {templates.length ? <div key={shelf + q + types} className="ui-as-templates ui-as-file-grid">{templates.map((c, i) => <CatalogTile key={c.key} c={c} pv={pv} i={i} />)}</div> : none(q)}
-            </> : null}
-            {on('demos') ? <>
-              <i id="projects-demos" />
-              {shelf === 'all' ? <SectionHead title={tr('ws.pj.demos')} /> : null}
+            </section>
+          ) : null}
+          <Tagged tag={tagTools}>
+            <div className="yr-files__bar">
+              <Tabs label={tr('ws.rvux.shelf_aria')} value={shelf} onChange={setShelf} tabs={SHELVES.map(s => ({ id: s, label: tr('ws.rvux.shelf_' + s), count: counts[s] }))} />
+              <div className="yr-files__tools">
+                <label className={k('field')}>
+                  <Icon name="search" />
+                  <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('ws.rvux.shelf_find')} aria-label={tr('ws.rvux.shelf_find')} data-testid="home-search" onKeyDown={(e) => { if (e.key === 'Escape') setQ(''); }} />
+                  {q ? <button type="button" className={k('iconbtn')} style={{ width: 22, height: 22 }} aria-label={tr('ws.pj.search_clear')} onClick={() => setQ('')}><Icon name="x" size={13} /></button> : null}
+                </label>
+                <Menu label={tr('ws.rvux.shelf_sort')} items={sortBy} value={sort} onSelect={setSort} align="end" trigger={<><Icon name="sort" size={14} />{sortBy.find(s => s.id === sort).label}</>} />
+                <button type="button" className={k('iconbtn')} aria-label={sortTip} title={sortTip} onClick={flip} data-testid="home-sort-dir"><Icon name="updown" size={15} /></button>
+                {on('templates') || shelf === 'demos' ? <Menu label={tr('ws.pj.source')} items={types} value={type} onSelect={setType} align="end" trigger={<>{type ? tr('ws.pj.src_' + type) : tr('ws.pj.type')}<Icon name="chevron" size={13} /></>} /> : null}
+                <div className="yr-files__seg" role="group" aria-label={tr('ws.pj.view')}>
+                  <button type="button" className={k('iconbtn')} aria-pressed={view === 'grid'} aria-label={tr('ws.pj.view_grid')} onClick={() => setView('grid')} data-testid="home-view-grid"><Icon name="grid" size={15} /></button>
+                  <button type="button" className={k('iconbtn')} aria-pressed={view === 'list'} aria-label={tr('ws.pj.view_list')} onClick={() => setView('list')} data-testid="home-view-list"><Icon name="list" size={15} /></button>
+                </div>
+                <Btn primary onClick={() => pv.setNew(true)}><Icon name="plus" size={15} />{tr('ws.pj.new_project')}</Btn>
+              </div>
+            </div>
+          </Tagged>
+          {on('mine') ? (
+            <section aria-label={tr(SHELF_HEAD[shelf])}>
+              <h2>{tr(SHELF_HEAD[shelf])}</h2>
+              {mine.length ? <Items items={mine.map(p => projectItem(p, pv, isDemoGalleryProject(p)))} label={tr(SHELF_HEAD[shelf])} {...list} />
+                : allMine.length || allDemos.length ? none(q) : (
+                  <div className="pj-empty-line">
+                    <b>{tr('ws.pj.empty_hd')}</b><span>{tr('ws.pj.empty_text')}</span>
+                    <Btn data-testid="projects-demo-jump" onClick={() => { setShelf('all'); setTimeout(() => { const el = document.getElementById('projects-demos'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); }}>{tr('ws.rvux.demo_jump')}</Btn>
+                  </div>
+                )}
+            </section>
+          ) : null}
+          {shelf === 'templates' ? (
+            <section aria-label={tr('ws.pj.templates')}>
+              <h2>{tr('ws.pj.templates')}</h2>
+              {templates.length ? <Items items={templates.map(c => catalogItem(c, pv))} label={tr('ws.pj.templates')} {...list} /> : none(q)}
+            </section>
+          ) : null}
+          {on('demos') ? (
+            <section id="projects-demos" aria-label={tr('ws.pj.demos')}>
+              <h2>{tr('ws.pj.demos')}</h2>
               <DemoFeature pv={pv} choice={choice} setChoice={setChoice} />
               <p className="projects-lead">{tr('ws.pj.demos_lead')}</p>
-              {demos.length && shelf === 'demos' ? <div className="ui-as-folders pj-demo-saved" data-view={view}>{demos.map((p, i) => <ProjectFolder key={p.id} p={p} pv={pv} i={i} demo />)}</div> : null}
-              {demoCat.length ? <div key={shelf + q + types} className="ui-as-templates ui-as-file-grid">{demoCat.map((c, i) => <CatalogTile key={c.key} c={c} pv={pv} i={i} />)}</div> : shelf === 'demos' && demos.length ? null : none(q)}
-            </> : null}
-            {on('docs') ? <>
-              {['portfolios', 'documents'].map(g => {
-                const ls = HOME_LAUNCHERS.filter(l => l.group === g && FEATURES.some(f => f.id === l.id));
-                return ls.length ? <React.Fragment key={g}><SectionHead title={tr('ws.pj.' + g)} /><div className="ui-as-folders" data-view={view} data-testid={'home-group-' + g[0].toUpperCase() + g.slice(1)}>{ls.map((l, i) => <LauncherFolder key={l.id} l={l} i={i} />)}</div></React.Fragment> : null;
-              })}
-              <FolderLibrary pv={pv} />
-            </> : null}
-          </div>
+              {demos.length && shelf === 'demos' ? <Items items={demos.map(p => projectItem(p, pv, true))} label={tr('ws.pj.demos')} {...list} /> : null}
+              {demoCat.length ? <Items items={demoCat.map(c => catalogItem(c, pv))} label={tr('ws.pj.demos')} data-testid="home-demos" {...list} /> : shelf === 'demos' && demos.length ? null : none(q)}
+            </section>
+          ) : null}
+          {on('docs') ? <>
+            {['portfolios', 'documents'].map(g => {
+              const ls = HOME_LAUNCHERS.filter(l => l.group === g && FEATURES.some(f => f.id === l.id));
+              return ls.length ? <section key={g} aria-label={tr('ws.pj.' + g)}><h2>{tr('ws.pj.' + g)}</h2><Items items={ls.map(launcherItem)} label={tr('ws.pj.' + g)} data-testid={'home-group-' + g[0].toUpperCase() + g.slice(1)} {...list} /></section> : null;
+            })}
+            <FolderLibrary pv={pv} />
+          </> : null}
         </div>
       </div>
     </div>
