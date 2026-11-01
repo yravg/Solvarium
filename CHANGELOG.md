@@ -9,6 +9,7 @@
 - Server: the `/gridcraft/` page gets its own Content-Security-Policy (inline module script and `wasm-unsafe-eval`, framed by this origin only); every other page keeps the strict policy.
 - Project folders has its own tab on Projects home and its own window (F181, Pop out): the newest files show under the folder tiles and open directly, a file type filter narrows the list, and All files lists everything with a Folder column.
 - Tabs and segmented controls are the real B1 control: sliding pill, tabs that scroll. A disabled button now looks disabled.
+- Tabs use the real B1 control; disabled buttons look disabled.
 - Single-file build: no byte limit any more (owner decision, 1 Nov 2026), on one condition: the app stays as fast or gets much faster. `BUDGET_BYTES` and `CEILING_BYTES` no longer gate `test:singlefile-size`, which keeps its payload and inline script checks; speed is the gate (`test:nfr-gates`, `test:perf-budget`).
 - Right dock: the tab strip no longer vanishes when you pick Properties or close a tab onto it with nothing selected, and the icon rail stays on Projects home. An empty Properties now hides only while nothing was picked on that screen and only Properties and Agent are open.
 - Project folders now uses the same Files A1 pieces as the rest of Projects home: file type tabs, a breadcrumb, folder tiles that open in place, a sortable table, and search across every folder of the type. Newest files come first.
