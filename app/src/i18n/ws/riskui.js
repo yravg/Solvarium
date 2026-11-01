@@ -1,6 +1,8 @@
 // Risk screens, strings added with the shared-piece layout.
 export default {
   en: {
+    'ws.rpt.more': 'More',
+    'ws.rpt.clear_trace': 'Clear the trace',
     'ws.rk.mode': 'Scenario',
     'ws.rk.key_figures': 'Key figures',
     'ws.rk.date_precision': 'Date precision',
@@ -18,6 +20,8 @@ export default {
     'ws.rk.ld_group': 'LD exposure and acceleration',
   },
   id: {
+    'ws.rpt.more': 'Lainnya',
+    'ws.rpt.clear_trace': 'Hapus jejak',
     'ws.rk.mode': 'Skenario',
     'ws.rk.key_figures': 'Angka utama',
     'ws.rk.date_precision': 'Ketelitian tanggal',
