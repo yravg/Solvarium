@@ -4,6 +4,7 @@ Moved verbatim from CLAUDE.md "Commands" on 2026-10-16. The hot commands (test:e
 
 - `npm run test:surface` — every control in `docs/registry/surface.json` still has its id in src; with `UI_URL` it also crawls the running app. A control leaves the map only through `removed` with a reason.
 - `npm run test:design-ui` — fast gate: every shared piece in `src/design/ui` renders with its labels, states and disabled, arrow keys skip disabled items, every `ui-*` class has a rule, and raw `<select>` in `src/views` stays at or under `MAX_RAW_SELECTS`.
+- `npm run test:b1-atoms` — fast gate: `vendor/yravg-b1/atoms.css` is the output of `scripts/gen-b1-atoms.mjs`, and every declaration in it sits verbatim in the B1 rule its comment names; a changed value, an unknown source file or an unnamed rule fails.
 - `npm run test:cpm-float-calendars` — total float / critical flag are WORKING days of
   the activity's own calendar (P6 / Spider maths), never elapsed grid days; byte-identical
   results on continuous calendars. Must stay green.
