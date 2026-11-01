@@ -118,4 +118,50 @@ console.log('step 5: a save is a pending change with a diff, never an edit');
   ok(r.reload > q.reload && s.reload > G.start('Plan.xlsx', v0).reload, 'reject and undo reload the grid with the accepted book, so it never shows an unreviewed edit');
 }
 
+console.log('steps 6 + 7: the hand-off to Milestone (logic/milestoneHandoff.js)');
+{
+  const H = await import('../src/workspace/logic/milestoneHandoff.js');
+  const MS = 'https://milestone.test', bytes = new Uint8Array([0x50, 0x4B, 1, 2, 3]);
+  const reply = (status, body) => async () => ({ status, body });
+  eq(await H.probe(reply(200, { available: true, audiences: [MS, 'https://other.test'] })), { available: true, audience: MS }, 'the probe takes the first audience when the server says yes');
+  for (const r of [reply(404, { error: 'Not found.' }), reply(401, { error: 'Sign in first.' }), reply(0, { error: 'offline' }), reply(200, { available: false, audiences: [MS] }), reply(200, { available: true, audiences: [] }), reply(200, { available: true, audiences: ['javascript:alert(1)'] }), reply(200, null), async () => { throw new Error('x'); }]) {
+    eq(await H.probe(r), { available: false, audience: '' }, 'no, an older server, a signed-out visitor or a bad answer: unavailable, so the button stays hidden');
+  }
+  ok(H.canOffer({ available: true, org: 5, project: 1, hasBook: true }) && !H.canOffer({ available: false, org: 5, project: 1, hasBook: true }) && !H.canOffer({ available: true, org: null, project: 1, hasBook: true }) && !H.canOffer({ available: true, org: 5, project: null, hasBook: true }) && !H.canOffer({ available: true, org: 5, project: 1, hasBook: false }), 'the button shows only with the endpoint, an organisation, a project and a book');
+  const meta = await H.bookMeta('Plan.xlsx', bytes);
+  ok(meta.name === 'Plan.xlsx' && meta.size === 5 && /^[0-9a-f]{64}$/.test(meta.sha256), 'the workbook meta is name, size and a SHA-256');
+  eq((await H.bookMeta('x.xlsx', new Uint8Array(0))).sha256, 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'the hash is real SHA-256');
+  const payload = (o) => 'v1.' + Buffer.from(JSON.stringify(o)).toString('base64url') + '.sig';
+  eq(H.jtiOf(payload({ jti: 'abc' })), 'abc', 'the ticket id is read from the payload');
+  eq([H.jtiOf('x'), H.jtiOf(''), H.jtiOf(null), H.jtiOf('v1.%%%.x')], ['', '', '', ''], 'junk gives no id');
+  const win = {}, other = {};
+  const ev = (o) => ({ source: win, origin: MS, data: { type: 'milestone:ready', jti: 'j1' }, ...o });
+  ok(H.readyFrom(ev(), win, MS, 'j1'), 'the ready message from the window we opened, its origin and its ticket id is heard');
+  ok(!H.readyFrom(ev({ source: other }), win, MS, 'j1') && !H.readyFrom(ev({ origin: 'https://evil.test' }), win, MS, 'j1') && !H.readyFrom(ev({ data: { type: 'milestone:ready', jti: 'j2' } }), win, MS, 'j1') && !H.readyFrom(ev({ data: { type: 'other', jti: 'j1' } }), win, MS, 'j1') && !H.readyFrom(ev({ data: null }), win, MS, 'j1') && !H.readyFrom(null, win, MS, 'j1'), 'another window, another origin, another ticket, another type and junk are ignored');
+  eq(H.workbookMessage('j1', 'Plan.xlsx', bytes), { type: 'solvarium:workbook', jti: 'j1', name: 'Plan.xlsx', bytes }, 'the workbook message shape Milestone expects');
+
+  // the whole flow with fakes: the window opens first (pop-up rule), then the ticket, then the workbook after the ready message
+  const flow = async (post, pageSays) => {
+    const calls = [], sent = [], handlers = []; let nav = '', closed = false;
+    const w = { location: { set href(v) { nav = v; } }, postMessage: (m, o, t) => sent.push({ m, o, t }), close: () => { closed = true; } };
+    const p = H.handoff({ request: async (m, path, body) => { calls.push([m, path, body]); return post; }, org: 5, project: 1, audience: MS, book: { name: 'Plan.xlsx', bytes }, open: () => w, listen: (h) => { handlers.push(h); return () => handlers.splice(handlers.indexOf(h), 1); }, timeoutMs: 30 });
+    await new Promise(r => setTimeout(r, 5));
+    if (pageSays) for (const h of [...handlers]) h({ source: w, origin: MS, data: { type: 'milestone:ready', jti: 'j1' } });
+    return { out: await p, calls, sent, nav: () => nav, closed: () => closed, handlers };
+  };
+  const good = { status: 200, body: { ticket: payload({ jti: 'j1' }), url: MS + '/#/crafts?p=1&t=T' } };
+  let f = await flow(good, true);
+  ok(f.out.ok && f.calls[0][0] === 'POST' && f.calls[0][1] === '/api/auth/ticket' && f.calls[0][2].org === 5 && f.calls[0][2].workbook.size === 5 && f.calls[0][2].audience === MS, 'the ticket request names organisation, project, audience and the workbook meta');
+  ok(f.nav() === good.body.url && f.sent.length === 1 && f.sent[0].o === MS && f.sent[0].m.type === 'solvarium:workbook' && f.sent[0].m.bytes.length === 5, 'the window goes to the url and the workbook is posted once, to the audience origin only');
+  ok(f.handlers.length === 0, 'the listener is removed afterwards');
+  f = await flow(good, false);
+  ok(!f.out.ok && f.out.code === 'timeout' && f.sent.length === 0 && f.handlers.length === 0, 'no ready message in time: nothing is sent and the listener is removed');
+  f = await flow({ status: 404, body: { error: 'Not found.' } }, false);
+  ok(!f.out.ok && f.out.error === 'Not found.' && f.closed() && f.nav() === '', 'a refused ticket closes the blank window and shows the server text');
+  f = await flow({ status: 0, body: { error: 'offline' } }, false);
+  ok(!f.out.ok && f.closed(), 'no server: the same');
+  const blocked = await H.handoff({ request: async () => good, org: 5, project: 1, audience: MS, book: { name: 'a.xlsx', bytes }, open: () => null, listen: () => () => {} });
+  ok(!blocked.ok && blocked.code === 'popup', 'a blocked pop-up is reported');
+}
+
 console.log('\n' + n + ' checks passed');
