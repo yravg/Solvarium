@@ -113,7 +113,7 @@ for (const [w, h] of [[1600, 900], [1024, 640]]) {
   await ctl.nth(3).dispatchEvent('click'); await pg.waitForTimeout(200);
   await ctl.nth(1).dispatchEvent('click'); await pg.waitForTimeout(200);
   await ctl.nth(0).dispatchEvent('click'); await pg.waitForTimeout(200);
-  ok(/1\/8|0\/8/.test(await info()), 'Place all, Prev and Reset run: back at the start');
+  ok(/Nothing placed yet/.test(await info()), 'Place all, Prev and Reset run: back at the start');
   await pg.context().close();
 }
 
