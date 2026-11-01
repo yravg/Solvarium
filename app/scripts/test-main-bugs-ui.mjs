@@ -110,6 +110,28 @@ for (const [w, h] of [[1600, 900], [1024, 768]]) {
   await boom.context().close();
 }
 
+// A first run on a small window starts with the side panels closed, so a sub-screen gets the width; a stored layout and a wide window keep the four-panel frame.
+{
+  const panels = (pg) => pg.evaluate(() => { const s = JSON.parse(localStorage.getItem('airl.ws.panels.v1:local') || '{}'); return [!!(s.nav && s.nav.open), !!(s.insp && s.insp.open)].join(); });
+  const first = async (width, seed) => {
+    const ctx = await browser.newContext({ viewport: { width, height: 768 } });
+    await ctx.addInitScript((seed) => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); if (seed && !localStorage.getItem('airl.ws.panels.v1:local')) localStorage.setItem('airl.ws.panels.v1:local', seed); } catch { /* none */ } }, seed || '');
+    const pg = await ctx.newPage(); await pg.goto(BASE); await pg.waitForSelector('.gtop');
+    return pg;
+  };
+  let pg = await first(1024);
+  ok(await panels(pg) === 'false,false', 'first run at 1024: navigator and inspector closed · ' + await panels(pg));
+  await pg.reload(); await pg.waitForSelector('.gtop');
+  ok(await panels(pg) === 'false,false', 'a reload keeps them closed');
+  await pg.context().close();
+  pg = await first(1600);
+  ok(await panels(pg) === 'true,true', 'first run at 1600: the four-panel frame');
+  await pg.context().close();
+  pg = await first(1024, JSON.stringify({ nav: { open: true }, insp: { open: true } }));
+  ok(await panels(pg) === 'true,true', 'a stored layout wins at 1024');
+  await pg.context().close();
+}
+
 await browser.close();
 console.log(fails ? fails + ' failed' : 'all passed');
 process.exit(fails ? 1 : 0);

@@ -112,7 +112,7 @@ export function createPanels(storage, user = 'local') {
   };
 }
 
-try { if (typeof localStorage !== 'undefined') migrateV3Frame(localStorage); } catch (e) { /* private mode: the shell keeps the saved layout */ }
+try { if (typeof localStorage !== 'undefined') migrateV3Frame(localStorage, typeof window !== 'undefined' ? window.innerWidth : Infinity); } catch (e) { /* private mode: the shell keeps the saved layout */ }
 
 let shared = null;
 export function getPanels() {
