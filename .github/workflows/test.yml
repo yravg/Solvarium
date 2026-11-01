@@ -48,6 +48,7 @@ jobs:
       - run: npm run test:xlg-vessels
       - run: npm run test:xlg-cd
       - run: npm run test:xlhost
+      - run: npm run test:gridcraft
       - run: npm run test:xlg-reportpanes
       - run: npm run test:xlg-demos
       - run: npm run test:xlg-hostview

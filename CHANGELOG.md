@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- GridCraft: the palette finds the field report extract (F127) as well as the workbook viewer (F115) when you search "gridcraft". New suite `npm run test:gridcraft`.
 - Right dock: the tab strip no longer vanishes when you pick Properties or close a tab onto it with nothing selected, and the icon rail stays on Projects home. An empty Properties now hides only while nothing was picked on that screen and only Properties and Agent are open.
 - Project folders now uses the same Files A1 pieces as the rest of Projects home: file type tabs, a breadcrumb, folder tiles that open in place, a sortable table, and search across every folder of the type. Newest files come first.
 - Projects home now uses the uiux Files screen A1: list is the default view, the view switch reaches projects, templates, demos and launchers, and the template tiles are small.

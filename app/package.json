@@ -105,6 +105,7 @@
     "test:xlg-vessels": "node scripts/test-xlg-vessels.mjs",
     "test:xlg-cd": "node scripts/test-xlg-cd.mjs",
     "test:xlhost": "node scripts/test-xlhost.mjs",
+    "test:gridcraft": "node scripts/test-gridcraft.mjs",
     "test:xlg-reportpanes": "node scripts/test-xlg-reportpanes.mjs",
     "test:xlg-demos": "node scripts/test-xlg-demos.mjs",
     "test:xlg-hostview": "node scripts/test-xlg-hostview.mjs",
