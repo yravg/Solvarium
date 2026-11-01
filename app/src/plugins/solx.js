@@ -7,7 +7,7 @@ import { zipSync } from 'fflate';
 import { safeUnzip } from '../io/safeZip.js';
 import { MANIFEST_FILE, MAX_ENTRIES, MAX_PACKAGE_BYTES, MAX_FILE_BYTES, parseManifest, validateManifest, pathError } from './manifest.js';
 
-const FIXED_TIME = new Date(Date.UTC(2026, 0, 1));
+const FIXED_TIME = new Date(2026, 0, 1); // local time on purpose: fflate writes local hours, so a UTC date gives other bytes in another time zone
 
 export function readSolx(bytes) {
   const bad = new Set(), names = new Set(); // safeUnzip calls the filter twice (sizes, then data): count each entry once

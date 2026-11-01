@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Left panel favourites: the far left starts as coloured icons under the Navigator tab, 26 templates with Customise, a star on feature lists and window title bars, and an All features icon that unfolds the groups in the rail. A click expands a feature in the left panel; Ctrl+click still floats it. Quick is back on the title row with five templates.
+- Agent training: the eval sets have a frozen holdout, and `train-apply` refuses a version that loses a holdout case.
+- Single-file budget raised from 3,900,000 to 4,000,000 bytes (still under the 4 MiB ceiling).
 - Single-file budget raised from 3,800,000 to 3,900,000 bytes (still under the 4 MiB ceiling): the single file was rebuilt to drop client names and the commits since 17 Oct measured 3,800,228.
 - Single-file budget raised from 3,700,000 to 3,800,000 bytes (still under the 4 MiB ceiling): the Gantt Select fields window (212 Spider fields) and the commits since 16 Oct measured 3,710,796.
 
