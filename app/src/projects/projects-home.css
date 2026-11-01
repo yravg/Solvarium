@@ -56,7 +56,9 @@
 .pj-lib { display: grid; gap: 12px; min-width: 0; }
 .pj-lib .yr-folder__top { margin: 0; }
 .pj-lib .yr-folder__crumbs { min-width: 0; font-size: 14px; color: var(--ink-dim); }
-.pj-lib-exts { font: 12px var(--mono); color: var(--ink-faint); }
+.pj-lib .pj-lib-sub { margin: 4px 0 -4px; }
+.pj-lib .yr-files__seg .yr-app-shell__iconbtn { width: auto; padding: 0 10px; font-size: 13px; white-space: nowrap; }
+.pj-lib-win { padding: 14px; }
 .pj-lib .yr-files__dirs { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
 .pj-lib .yr-files__dir { min-width: 0; }
 .pj-lib .yr-files__dir > span:first-child { flex: none; }
