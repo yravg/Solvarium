@@ -24,6 +24,7 @@ Pages landed:
 - Data: the sheet, Apply on the top row; Project and Resources stay in the rail beside it, so no second tab as on the board. Projects home held for a rebuild from the uiux Files screen.
 - Projects home: pilot of the code-reuse method, the uiux Files screen B1 on real data. Source copied to `app/vendor/yravg-b1` (README: commit, re-sync, how to use the pieces), page in `projects/ProjectsHome.jsx` (lazy), app alignment only in `projects/projects-home.css`. Map of catalogue items onto every page: `docs/handoff/main-pages/catalogue-map.md`.
 - Validation: one health table, accordion rail on native details (`RailRow.jsx`), closed bodies stay mounted; Benchmark and self-tests are closed rows, Logic integrity and the two parity rows open.
+- Data colours review (branch `ui/colours`): safe float bands on ok tokens, Volatility bars neutral with the selected red, actual cells on `--ok-ink`. Validation audit unchanged: any overload fails `auditSchedule`, so it was orange before the wave, never green.
 - Dashboard: one ruled surface, schedule tiles over indicator tiles, flat page tabs. The page still scrolls with the bottom pane open (owner's call, not folded).
 
 Triage, priority order. Rubric by the mockup sessions; Jev reads their evidence as text, not the pictures. Score = need + value - half the rebuild risk, a first guess.
