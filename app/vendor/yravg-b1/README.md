@@ -26,6 +26,10 @@ A new page copies only what it imports and adds its screen's CSS export the same
 - `TemplateCard` has no `onClick`: put it on a wrapper, the click bubbles and the inner button keeps the keyboard.
 - The source targets React 19. Here (React 18) `<style href precedence>` is not hoisted, so `Button`, `GlassFolder` and `FilterMenu` render one `<style>` per instance. It works; browsers share the parsed sheet. Upgrading to React 19 removes it.
 
+## Atom layer
+
+`src/design/ui` uses these too, same commit, copied unchanged: `_affect/segmented-control.tsx`, `components/billing-schedule.t1.tsx`, `components/stepper-form.t1.tsx`, `components/usage-meter.t1.tsx`, `components/data-table.t1.tsx`, `screens/evals.t1.tsx`, `screens/analytics.t1.tsx`. `atoms.css` is generated from their CSS and `button.tsx`, `app-shell.tsx`, `setup-guide.tsx` by `scripts/gen-b1-atoms.mjs` (do not edit it); `test:b1-atoms` holds every declaration to its source. After a re-sync run the generator, then that suite.
+
 ## Licence
 
 The `_affect` pieces derive from affectUI. `E:/dev/yravgUIUX/src/affect/vendor/LICENSE`:
