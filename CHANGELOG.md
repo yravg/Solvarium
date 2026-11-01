@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Right dock: the tab strip no longer vanishes when you pick Properties or close a tab onto it with nothing selected, and the icon rail stays on Projects home. An empty Properties now hides only while nothing was picked on that screen and only Properties and Agent are open.
+- Projects home now uses the uiux Files screen A1: list is the default view, the view switch reaches projects, templates, demos and launchers, and the template tiles are small.
 - Left panel favourites: the far left starts as coloured icons under the Navigator tab, 26 templates with Customise, a star on feature lists and window title bars, and an All features icon that unfolds the groups in the rail. A click expands a feature in the left panel; Ctrl+click still floats it. Quick is back on the title row with five templates.
 - Agent training: the eval sets have a frozen holdout, and `train-apply` refuses a version that loses a holdout case.
 - Single-file budget raised from 3,900,000 to 4,000,000 bytes (still under the 4 MiB ceiling).

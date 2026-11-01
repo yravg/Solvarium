@@ -30,7 +30,7 @@ Top to bottom: title row, tab row (File, the groups, the contextual Activity tab
 
 ## Screens
 
-- Projects home is the uiux Files screen, B1: vendored pieces in `app/vendor/yravg-b1` (see its README), real data in `projects/ProjectsHome.jsx`, aligned with the app only through the `.ui-as` variables in `projects-home.css`. Projects are folder cards, templates and demos are template cards with a page by source type. The preview never shows schedule data. No dark cards.
+- Projects home is the uiux Files screen, A1 (owner's choice over B1): vendored pieces in `app/vendor/yravg-a1` (see its README), real data in `projects/ProjectsHome.jsx`, aligned with the app only through the token overrides in `projects-home.css`. List is the default view: projects, demos and launchers are table rows, grid turns them into cards; templates also sit in the small start row on All. The preview never shows schedule data. No dark cards.
 - Projects home is a page: Navigator, right dock and bottom pane do not show on it, their stored state stays.
 - An analysis screen with nothing selected drops the empty Properties column (the icon column stays) and folds the bottom pane to its tabs. A selection or another tab brings the body back.
 - Sub-screens are flat underlined tabs. Black is not a state: an active segment is a raised neutral, an emphasised button is the accent.
