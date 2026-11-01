@@ -1,8 +1,10 @@
 // Projects home: the uiux Files screen, template A1, on real data. Markup follows vendor/yravg-a1/screens/files.tsx; the pieces are vendored, not rebuilt.
 // Start row = catalog templates; project, demo and launcher rows share one table or card grid, so the view switch reaches all of them. List is the default.
 import React, { useState } from 'react';
-import { Icon, Menu, Tabs, k, tint } from '../../vendor/yravg-a1/screens/app-shell';
-import { Thumb, gridKeys } from '../../vendor/yravg-a1/screens/folder';
+import { useCss } from '../../vendor/yravg-a1/_shared';
+import { Icon, Menu, Tabs, k, tint, useShellCss } from '../../vendor/yravg-a1/screens/app-shell';
+import { FOLDER_CSS, Thumb, gridKeys } from '../../vendor/yravg-a1/screens/folder';
+import { FILES_CSS } from '../../vendor/yravg-a1/screens/files';
 import UploadLocal from './UploadLocal.jsx';
 import ProjectAccess from './ProjectAccess.jsx';
 import './projects-home.css';
@@ -157,6 +159,9 @@ const SHELF_HEAD = { all: 'ws.rvux.shelf_mine', mine: 'ws.rvux.shelf_mine', temp
 const none = (q) => <div className="yr-files__none"><b>{tr('ws.pj.none_hd')}</b><span>{q ? tr('ws.pj.none_query', { q }) : tr('ws.pj.none_filter')}</span></div>;
 
 export default function ProjectsHome({ pv }) {
+  useShellCss();
+  useCss('folder', FOLDER_CSS);
+  useCss('files', FILES_CSS);
   const [choice, setChoice] = useState(demoChoice);
   const [shelf, setShelf] = useState('all'), [q, setQ] = useState(''), [sort, setSort] = useState('code'), [dir, setDir] = useState('asc'), [view, setView] = useState('list'), [type, setType] = useState('');
   const needle = q.trim().toLowerCase();
