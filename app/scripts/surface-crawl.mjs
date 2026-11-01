@@ -46,7 +46,7 @@ export async function crawl(url, { log = () => {} } = {}) {
     await alive();
     await app((t) => window.__wsApp.setState({ tab: t, menu: null }), tab); await p.waitForTimeout(500);
     await collect('screen ' + tab);
-    for (const sub of await p.$$eval('[data-testid^="sub-"], [data-testid^="rb-sub-"], [role=tab][data-testid]', s => s.filter(e => e.getClientRects().length).map(e => e.dataset.testid)).catch(() => [])) {
+    for (const sub of await p.$$eval('[data-testid^="sub-"], [data-testid^="rb-sub-"], [data-testid^="agent-left-"], [data-testid^="agent-right-"], [data-testid^="models-tab-"]', s => s.filter(e => e.getClientRects().length).map(e => e.dataset.testid)).catch(() => [])) {
       await p.click(T(sub), { timeout: 1500 }).catch(miss(sub)); await p.waitForTimeout(250); await collect('screen ' + tab + ' > ' + sub);
     }
     await popups('body', 'screen ' + tab);
