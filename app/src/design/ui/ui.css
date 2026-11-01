@@ -30,6 +30,9 @@ html {
   .btn.sm { --h: var(--h-control); --px: 10px; --fs: 12.5px; --radius: var(--radius-m); }
   .seg.ui-seg { --ui-seg-h: 24px; --ui-seg-px: 10px; --ui-seg-fs: 11.5px; --ui-seg-r: var(--radius-m); --ui-seg-pad: 0px; }
   .seg.ui-seg .ui-seg__track { gap: 3px; }
+  .ui-seg__scroller { contain: layout style; } /* the piece measures on mount: keeps each pass out of the page around it */
+  .ui-seg__opt { width: auto !important; } /* it also writes each option's measured width inline: same size as auto, and every write would re-lay out the page */
+  .ui-seg__opt:focus-visible { outline-offset: -2px; } /* the tray has no padding here, so the scroller would clip a ring drawn outside */
   .ui-tabs > .ui-seg { --ui-seg-h: calc(var(--tab-h) - 6px); --ui-seg-px: var(--tab-px); --ui-seg-fs: var(--tab-fs); --ui-seg-gap: 2px; --ui-seg-line: transparent; }
   .ui-tabs > .ui-seg .ui-seg__pill { background: var(--accent); } /* the underline stays the accent */
   .ui-tabs .ui-seg__count { min-width: 0; height: auto; padding: 0; background: none; font-weight: 400; color: var(--muted); animation: none; } /* the badge would widen tab rows on narrow panes */

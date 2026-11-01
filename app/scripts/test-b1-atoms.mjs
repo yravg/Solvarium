@@ -4,7 +4,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import { generate, P, VENDOR } from './gen-b1-atoms.mjs';
+import { generate, P, segmentedCss, VENDOR } from './gen-b1-atoms.mjs';
 
 const postcss = createRequire(import.meta.url)('postcss');
 let fails = 0;
@@ -50,6 +50,7 @@ ok(g.css === css, 'atoms.css is the generator\'s output: node scripts/gen-b1-ato
 const v = verify(css);
 ok(!v.bad.length && v.rules > 0, v.rules + ' rules and ' + v.decls + ' declarations verbatim in their named B1 rule' + (v.bad.length ? ': ' + v.bad.slice(0, 5).join('; ') : ''));
 ok(P.every(p => existsSync(join(VENDOR, p.file))), 'every source file is vendored');
+ok(readFileSync(join(VENDOR, 'segmented.css'), 'utf8') === segmentedCss(), 'segmented.css is the piece\'s own sheet, unchanged');
 ok(!/^html body|:not\(\.b1-full\)/m.test(css), 'rules sit at html X, not above it');
 
 // The guard itself: a changed value, an unknown file and an unnamed rule must all fail.
