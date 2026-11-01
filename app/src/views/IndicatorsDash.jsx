@@ -9,5 +9,5 @@ export default function IndicatorsDash({ inputs }) {
   const tiles = React.useMemo(() => {
     try { return indicatorTiles({ project, cpm, risk, fmtDate: inputs.fmtDate, signals: signalsOf(project.ext), finishText }); } catch { return []; }
   }, [project, cpm, risk, finishText]); // eslint-disable-line react-hooks/exhaustive-deps
-  return tiles.length ? <IndicatorTiles tiles={tiles} testid="dash-indicators" /> : null;
+  return tiles.length ? <IndicatorTiles tiles={tiles} testid="dash-indicators" hero="finish" /> : null;
 }
