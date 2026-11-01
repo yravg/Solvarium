@@ -6,6 +6,7 @@ import { healthInput } from '../../agent/dcma.js';
 import { AREAS, ANALYSIS_TABS } from '../../analysis/context.js';
 import { REGISTRY, loadArea, loadAllAreas } from './areas.lazy.js';
 import { tr, useLocale } from '../../i18n/index.js';
+import { LazyBody } from '../../workspace/shell/LazyBody.jsx';
 
 // T-08-11: each area's screens are their own chunk (areas.lazy.js); REGISTRY[area] fills in once the area has loaded.
 export { REGISTRY, loadAllAreas };
@@ -104,7 +105,7 @@ export default function AnalysisShell({ ctx, home }) {
     <div className="an">
       <SubStrip ctx={ctx} Comp={Comp} home={body === home && !!home} />
       {body === home && home ? null : <ParityBanner ctx={ctx} />}
-      <div className="an-body">{body}</div>
+      <div className="an-body"><LazyBody key={ctx.tab + ':' + ctx.sub} name={tr('shell.sub_' + ctx.tab + '_' + ctx.sub)}>{body}</LazyBody></div>
     </div>
   );
 }

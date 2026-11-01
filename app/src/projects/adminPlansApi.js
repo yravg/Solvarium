@@ -1,6 +1,6 @@
 // Admin · Plans (server/plans.mjs adminPlanRoutes): the plans table itself — what "free" / "pro" / "team" mean,
 // instance-wide. Gated server-side by SCHEDMATE_ADMIN_EMAILS; a non-admin gets 404 (same shape as openPlanApi.js).
-export async function openAdminPlansApi({ fetchImpl = globalThis.fetch, base = '' } = {}) {
+export function openAdminPlansApi({ fetchImpl = globalThis.fetch, base = '' } = {}) {
   const call = async (p, init = {}) => {
     const r = await fetchImpl(`${base}/api/admin/plans${p}`, { credentials: 'include', ...init, headers: { 'content-type': 'application/json' } });
     const j = await r.json().catch(() => ({}));
