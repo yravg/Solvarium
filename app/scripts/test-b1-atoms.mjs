@@ -9,6 +9,7 @@ import { generate, P, segmentedCss, VENDOR } from './gen-b1-atoms.mjs';
 const postcss = createRequire(import.meta.url)('postcss');
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
+const lf = (s) => s.replace(/\r/g, ''); // a Windows checkout has CRLF on both the vendored sources and the output
 const norm = (v) => v.replace(/var\(--b1-/g, 'var(--').replace(/\s+/g, ' ').trim();
 
 const cache = {};
@@ -46,11 +47,11 @@ function verify(text) {
 
 const css = readFileSync(join(VENDOR, 'atoms.css'), 'utf8'), g = generate();
 ok(!g.missing.length, 'every alias finds its source rule' + (g.missing.length ? ': ' + g.missing.join('; ') : ''));
-ok(g.css === css, 'atoms.css is the generator\'s output: node scripts/gen-b1-atoms.mjs');
+ok(lf(g.css) === lf(css), 'atoms.css is the generator\'s output: node scripts/gen-b1-atoms.mjs');
 const v = verify(css);
 ok(!v.bad.length && v.rules > 0, v.rules + ' rules and ' + v.decls + ' declarations verbatim in their named B1 rule' + (v.bad.length ? ': ' + v.bad.slice(0, 5).join('; ') : ''));
 ok(P.every(p => existsSync(join(VENDOR, p.file))), 'every source file is vendored');
-ok(readFileSync(join(VENDOR, 'segmented.css'), 'utf8') === segmentedCss(), 'segmented.css is the piece\'s own sheet, unchanged');
+ok(lf(readFileSync(join(VENDOR, 'segmented.css'), 'utf8')) === lf(segmentedCss()), 'segmented.css is the piece\'s own sheet, unchanged');
 ok(!/^html body|:not\(\.b1-full\)/m.test(css), 'rules sit at html X, not above it');
 
 // The guard itself: a changed value, an unknown file and an unnamed rule must all fail.
