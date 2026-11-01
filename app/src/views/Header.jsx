@@ -283,7 +283,9 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
     v.importError ? <div key="imperr" style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--bad-ink)', maxWidth: 230, lineHeight: 1.35 }}>{v.importError}</div> : null,
   ].filter(Boolean);
   return (
-    <div className="gtop" data-nav="groups">
+    <div className="gtop" data-nav="groups" onClickCapture={(e) => { // Ctrl+click on the project pill or the Projects button opens the Projects and documents window
+      if (pv && (e.ctrlKey || e.metaKey) && e.target.closest('[data-testid="switcher"],[data-testid="hdr-home"]')) { e.preventDefault(); e.stopPropagation(); pv.setNav(true); }
+    }}>
       {v.anyMenuOpen ? <div className="menu-backdrop" onClick={v.onMenusClose} /> : null}
       <ToastStack app={app} v={v} />
       <div className="gt-island">
