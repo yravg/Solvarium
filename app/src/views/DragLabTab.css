@@ -1,0 +1,56 @@
+/* SolvaDrag page. Same rules as b1-screens.css: tokens only, nested under html so it outranks the other lazily loaded sheets. */
+html {
+  .dl-page { container-type: inline-size; height: 100%; min-height: 0; display: flex; flex-direction: column; background: var(--surface); font: 400 12px/16px var(--font-sans); color: var(--text); }
+  .dl-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 36px; padding: 4px 12px; border-bottom: 1px solid var(--line); }
+  .dl-bar .seg { flex-wrap: wrap; }
+  .dl-bar > b { font-weight: 600; white-space: nowrap; }
+  .dl-parity { margin-inline-start: auto; }
+
+  .dl-body { flex: 1; min-height: 0; display: flex; }
+  .dl-body > .rail { flex: none; border-inline-end: 1px solid var(--line); }
+  .dl-body > .rail-stub { flex: none; border: 0; border-inline-end: 1px solid var(--line); border-radius: 0; }
+  .dl-body > .rail-stub .rail-stub-lbl { font: 600 11px/14px var(--font-sans); letter-spacing: 0; }
+  .dl-rail { overflow: auto; padding: 8px 12px; color: var(--text-2); line-height: 18px; }
+  .dl-rail h3 { margin: 0 0 8px; font: 600 12px/20px var(--font-sans); color: var(--text); }
+  .dl-rail p { margin: 0 0 10px; }
+
+  .dl-main, .dl-data { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .dl-data { flex-direction: row; }
+  .dl-calc { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .dl-calc > .ui-section { flex: none; }
+  .dl-calc .ui-section-head { flex-wrap: wrap; padding-block: 2px; }
+  .dl-calc .ui-section-meta { flex: 1 1 120px; white-space: normal; }
+  .dl-calc > .ui-table-wrap { flex: 1; }
+  .dl-calc .ui-table th { height: 26px; background: var(--panel); }
+  .dl-dot { display: inline-block; width: 8px; height: 8px; margin-inline-end: 7px; border-radius: 2px; }
+  .dl-calc td b { font-weight: 600; }
+  .dl-zero { height: 20px; max-width: 100%; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dl-zero.on { border-color: var(--bad); background: var(--bad-soft); color: var(--bad-ink); }
+  .dl-span { color: var(--bad-ink); font: 600 12px/16px var(--font-sans); white-space: nowrap; }
+  .dl-svg { padding: 8px 12px; overflow-x: auto; border-bottom: 1px solid var(--line); }
+
+  .dl-side { flex: none; width: 308px; overflow: auto; border-inline-start: 1px solid var(--line); }
+  .dl-side .ui-section-head { min-height: 36px; }
+  .dl-side .seg { flex-wrap: wrap; }
+  .dl-side .seg .pill { padding-inline: 8px; }
+  .dl-hint { margin: 6px 0 0; font: 400 11px/14px var(--font-sans); color: var(--muted); }
+  .dl-whatif { display: flex; flex-direction: column; gap: 6px; }
+  .dl-cut { display: flex; align-items: center; gap: 8px; }
+  .dl-cut input { flex: 1; min-width: 0; accent-color: var(--accent); }
+  .dl-cut b { flex: none; min-width: 40px; text-align: end; font-weight: 600; }
+  .dl-kv { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 24px; border-bottom: 1px solid var(--line); color: var(--text-2); }
+  .dl-kv b { font-weight: 600; white-space: nowrap; }
+  .dl-net { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 10px; border-radius: var(--radius-m); background: var(--card); }
+  .dl-net b { font-weight: 600; }
+  .dl-net strong { font: 600 18px/22px var(--font-sans); }
+  .dl-net.ok { background: var(--ok-soft); color: var(--ok-ink); }
+  .dl-net.bad { background: var(--bad-soft); color: var(--bad-ink); }
+
+  /* Too narrow for the table beside the what-if: the what-if comes under the table and the page scrolls */
+  @container (max-width: 800px) {
+    .dl-body { overflow: auto; }
+    .dl-data { flex-direction: column; height: max-content; min-height: 100%; }
+    .dl-calc { flex: none; }
+    .dl-side { width: auto; border-inline-start: 0; border-top: 1px solid var(--line); overflow: visible; }
+  }
+}

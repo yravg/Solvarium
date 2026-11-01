@@ -430,17 +430,14 @@ export default class App extends React.Component {
 
     // ------- drag lab -------
     const dls = st.dragLab;
-    const dlBtn = (active) => S({ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '1px', padding: '8px 11px', borderRadius: '6px', cursor: 'pointer', textAlign: 'left', border: '1px solid ' + (active ? 'var(--ink)' : '#E5E5E5'), background: active ? 'var(--ink)' : 'var(--surface)', color: active ? 'var(--on-ink)' : 'var(--text)' });
     const dlSamples = [
       ['fig1', 'Four activities (A–D)', 'FS + SS · the canonical example'],
       ['reverse', 'Reverse critical path', 'FF link · negative drag'],
       ['calendar', 'Multiple calendars', 'drag > duration via a weekend'],
       ['dataset', 'Current dataset', p.name],
-    ].map(([k, label, sub]) => ({ key: k, label, sub, onClick: () => this.setState({ dragLab: { ...dls, sample: k, zeroed: null, results: {} } }), style: dlBtn(dls.sample === k) }));
-    const dlModeChips = [['cpm', 'CPM drag'], ['airl', 'AIRL drag (resource-constrained)']].map(([k, label]) => ({
-      key: k, label, onClick: () => this.setState({ dragLab: { ...dls, mode: k, results: {}, zeroed: null } }),
-      style: S({ fontSize: '11px', fontWeight: 600, padding: '5px 10px', borderRadius: '6px', cursor: 'pointer', border: '1px solid ' + (dls.mode === k ? '#C2410C' : '#D4D4D4'), background: dls.mode === k ? '#C2410C' : 'transparent', color: dls.mode === k ? '#FFF3E8' : '#636363' }),
-    }));
+    ].map(([value, label, title]) => ({ value, label, title, testid: 'draglab-sample-' + value }));
+    const dlModeChips = [['cpm', 'CPM drag'], ['airl', 'AIRL drag (resource-constrained)']].map(([value, label]) => ({ value, label, testid: 'draglab-mode-' + value }));
+    const dragColor = (d) => (d > 0 ? 'var(--bad-ink)' : d < 0 ? 'var(--ok-ink)' : 'var(--text)');
     const dlIsDataset = dls.sample === 'dataset';
     const dlP = this.dlProject();
     const dlIsCon = dlP.defaultCal === 'wd5';
@@ -454,12 +451,12 @@ export default class App extends React.Component {
       dlRows = dlTableSrc.rows.map(r => {
         const dragShown = dlIsCon ? r.dragWd : r.drag;
         return {
-          key: r.id, id: r.id, name: r.id + ' ' + r.name, dur: r.dur,
+          key: r.id, id: r.id, code: r.id, name: r.name, dur: r.dur,
           withD: (dlIsCon ? r.withWd : r.withDur) + dlUnit, withoutD: (dlIsCon ? r.withoutWd : r.withoutDur) + dlUnit,
-          drag: (dragShown > 0 ? '+' : '') + dragShown + dlUnit, dragColor: dragShown > 0 ? '#C2410C' : dragShown < 0 ? '#3E7CB1' : '#6B6B6B',
+          drag: (dragShown > 0 ? '+' : '') + dragShown + dlUnit, dragColor: dragColor(dragShown),
           dragCost: dragShown > 0 ? this.fmtMoney(dragShown * dayCostD) : '—',
-          float: r.float + 'd', dot: r.critical ? '#C2410C' : '#C9BCA2', bg: 'transparent',
-          btn: 'included in table', onZero: () => {}, btnStyle: S({ fontSize: '10px', border: 'none', background: 'none', color: 'var(--dim)', textAlign: 'left', cursor: 'default', padding: '0' }),
+          float: r.float + 'd', dot: r.critical ? '#C2410C' : 'var(--line-2)', bg: 'transparent',
+          btn: 'included in table',
         };
       });
     } else {
@@ -469,16 +466,15 @@ export default class App extends React.Component {
         const crit = dlG.base.critical.has(a.id);
         const dragShown = res ? res.drag : null;
         return {
-          key: a.id, id: a.id, name: a.name, dur: a.dur,
+          key: a.id, id: a.id, code: a.name, dur: a.dur,
           withD: res ? res.withD + dlUnit : '·', withoutD: res ? res.withoutD + dlUnit : 'run to calc',
           drag: res ? (dragShown > 0 ? '+' : '') + dragShown + dlUnit : '—',
-          dragColor: !res ? '#A3A3A3' : dragShown > 0 ? '#C2410C' : dragShown < 0 ? '#3E7CB1' : '#6B6B6B',
+          dragColor: !res ? 'var(--muted)' : dragColor(dragShown),
           dragCost: res && dragShown > 0 ? this.fmtMoney(dragShown * dayCostD) : res && dragShown < 0 ? 'accelerating hurts' : '—',
-          float: dlG.base.TF[a.id] + 'd', dot: crit ? '#C2410C' : '#C9BCA2',
-          bg: zeroActive ? '#F3E9D3' : 'transparent',
+          float: dlG.base.TF[a.id] + 'd', dot: crit ? '#C2410C' : 'var(--line-2)',
+          bg: zeroActive ? 'var(--card)' : 'transparent', zeroed: zeroActive,
           btn: zeroActive ? '↺ restore duration' : 'Set duration to 0 → solve CPM',
           onZero: () => this.dlZero(a.id),
-          btnStyle: S({ fontSize: '10.5px', fontWeight: 600, padding: '4px 10px', borderRadius: '5px', cursor: 'pointer', border: '1px solid ' + (zeroActive ? 'var(--bad)' : '#D4D4D4'), background: zeroActive ? 'var(--bad-soft)' : 'var(--card)', color: zeroActive ? 'var(--bad-ink)' : 'var(--text-2)', justifySelf: 'start' }),
         };
       });
     }
@@ -490,7 +486,7 @@ export default class App extends React.Component {
     };
     const crashable = this.memo('crashable', [p], () => p.activities.filter(a => a.crash)); // IMP-007: once per project
     const crashA = crashable.find(a => a.id === st.crash.actId) || crashable[0] || null;
-    let crashRows = [], crashNet = '—', crashNetBg = '#6B6B6B', crashRes = null;
+    let crashRows = [], crashNet = '—', crashNetTone = '', crashRes = null;
     if (crashA && dlIsDataset) {
       crashRes = E.crashWhatIf(p, crashA.id, st.crash.cut, { mode: 'airl', order: this.order });
       if (crashRes) {
@@ -498,12 +494,12 @@ export default class App extends React.Component {
         crashRows = [
           { label: tr('draglab.crash_new_levelled'), value: wdOf(crashRes.newMakespan) + unit, color: 'var(--text)' },
           { label: tr('draglab.crash_now_vs_cpm'), value: wdOf(crashRes.baseMakespan) + unit + ' · ' + wdOf(this.baseline.makespan) + unit, color: 'var(--muted)' }, // the what-if re-levels; the status bar DUR stays the CPM without crews until levelled
-          { label: 'time saved', value: crashRes.savedWd + unit, color: crashRes.savedWd > 0 ? 'var(--ok-ink)' : '#6B6B6B' },
+          { label: 'time saved', value: crashRes.savedWd + unit, color: crashRes.savedWd > 0 ? 'var(--ok-ink)' : 'var(--muted)' },
           { label: 'time + LD saving', value: this.fmtMoney(crashRes.timeSaving + crashRes.penaltySaving), color: 'var(--ok-ink)' },
           { label: 'crash cost', value: '−' + this.fmtMoney(crashRes.crashCost), color: 'var(--bad-ink)' },
         ].map((r, i) => ({ ...r, key: 'cr' + i }));
         crashNet = (crashRes.net >= 0 ? '+' : '') + this.fmtMoney(crashRes.net);
-        crashNetBg = crashRes.net >= 0 ? '#2F6B4F' : '#B4451F';
+        crashNetTone = crashRes.net >= 0 ? 'ok' : 'bad';
       }
     }
 
@@ -636,7 +632,8 @@ export default class App extends React.Component {
       speedChips, phaseText, progressPct, onSkipPhase: this.skipPhase, replaying: st.anim.phase === 'placing', // UX-02: Skip to result in the header while a replay runs
       onRestartTour: () => this.setState({ tour: 0, tab: 'sim' }),
       // drag lab
-      dlSamples, dlModeChips, dlIsDataset, dlNote: dlNotes[dls.sample],
+      dlSamples, dlModeChips, dlIsDataset, dlSample: dls.sample, dlMode: dls.mode,
+      onDlSample: k => this.setState({ dragLab: { ...dls, sample: k, zeroed: null, results: {} } }), onDlMode: k => this.setState({ dragLab: { ...dls, mode: k, results: {}, zeroed: null } }), dlNote: dlNotes[dls.sample],
       dlShowMini: !dlIsDataset,
       dlCaption: dlP.name + (dls.zeroed ? ` — ${dls.zeroed} set to 0, CPM re-solved` : ' — baseline CPM'),
       dlDurLabel: dlG.shown ? 'project: ' + (dlIsCon ? dlG.shown.makespanWd + 'wd / ' + dlG.shown.makespan + 'd elapsed' : dlG.shown.makespan + ' days') : '',
@@ -650,7 +647,7 @@ export default class App extends React.Component {
       crashSelId: crashA ? crashA.id : '', onCrashPick: e => this.setState({ crash: { actId: e.target.value, cut: 1 } }),
       crashMax: crashA ? crashA.crash.maxCut : 1, crashCut: st.crash.cut,
       onCrashCut: e => this.setState({ crash: { ...st.crash, cut: Number(e.target.value) } }),
-      crashRows, crashNet, crashNetBg,
+      crashRows, crashNet, crashNetTone,
       // data
       dProjFields, dRes, dActs, dActsRo, dHeadGrid, dEditable, dReadonly: !dEditable,
       dContractHead: tr('data.contract_head'), dContractTip: tr('data.contract_tip'),
