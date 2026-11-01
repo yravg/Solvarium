@@ -2297,6 +2297,7 @@ export default {
   'shell.parity_not_checked': 'Parity not checked · {rev}',
   'shell.score_tag': 'Score {score} · {level}',
   'shell.score_not_scored': 'Not scored · loop in logic',
+  'shell.this_screen': 'This screen',
   'shell.score_tag_demo': 'Demo data · Score {score} · {level}',
   'shell.score_demo_title': 'Fixed figure of the demo data on this screen, not a score of the open schedule. Validation scores the open schedule.',
   'draglab.crash_new_levelled': 'new duration, levelled',
