@@ -1,4 +1,4 @@
-// Shared B1 pieces for page content, ported from app/vendor/yravg-ui. How to use them: src/design/DESIGN.md "Shared pieces". Look: ui.css, loaded by main.jsx.
+// Shared B1 pieces for page content, on the real code of app/vendor/yravg-b1 (DESIGN.md). How to use them: src/design/DESIGN.md "Shared pieces". Look: ui.css, loaded by main.jsx.
 // Text comes in as props, so strings stay with the page's i18n; every piece passes a testid through.
 import React, { Suspense, forwardRef, useId, useState } from 'react';
 import { SegmentedNav, TabsNav } from './segmented.lazy.js';
