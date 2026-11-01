@@ -258,7 +258,7 @@ export default function Compare({ ctx }) {
                   <div key={m.id} className="r" style={{ gridTemplateColumns: MV, fontWeight: m.bold ? 600 : undefined }}>
                     <span className="num">{m.id}</span><span>{m.name}{m.wasId ? <span className="tag sm warn" style={{ marginLeft: 4 }}>{tr('forensics.was_2', { wasId: m.wasId })}</span> : null}</span>
                     <span className="num">{m.was}</span><span className="num">{m.now}</span>
-                    <span className={'num ' + (m.dF > 0 ? 'up' : 'dn')} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><i className="bar" style={{ width: Math.min(44, Math.abs(m.dF) * 5), background: m.dF > 0 ? 'var(--bad)' : 'var(--ok)' }} />{sgn(m.dF)}</span>
+                    <span className={'num ' + (m.dF > 0 ? 'up' : 'dn')} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><i className="bar" style={{ width: Math.min(70, Math.abs(m.dF) * 5), background: m.dF > 0 ? 'var(--bad)' : 'var(--ok)' }} />{sgn(m.dF)}</span>
                     <span className={'num ' + (m.dTF > 0 ? 'dn' : m.dTF < 0 ? 'up' : 'mut')} style={{ textAlign: 'right' }}>{sgn(m.dTF)}</span>
                   </div>
                 ))}

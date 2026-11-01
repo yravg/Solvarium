@@ -14,6 +14,7 @@ import { tr } from '../../../i18n/index.js';
 
 // Assurance · Scorecard (Scorecard.dc.html, F10): file facts, 12 headline checks, WBS L1, float and link profiles,
 // weighted composite with maturity, and the auto-written reading of the file.
+const EDGE = { pass: 'var(--ok-ink)', warn: 'var(--warn)', fail: 'var(--bad)', 'n/c': 'var(--muted)' };
 const INK = { pass: 'var(--ok-ink)', warn: 'var(--warn-ink)', fail: 'var(--bad-ink)', 'n/c': 'var(--muted)' };
 const WCOLS = '40px minmax(0, 1fr) 76px 56px 64px 56px 150px';
 
@@ -110,7 +111,7 @@ export default function Scorecard({ ctx }) {
                 ) : null}
                 <div className="anq-heads">
                   {gr.cards.map(k => (
-                    <div key={k.no} className="card click" data-testid={'headline-' + k.no} onClick={() => list((model.set ? '' : '#') + k.no + ' ' + k.lbl, k.ids, k.no)}>
+                    <div key={k.no} className="card click" data-testid={'headline-' + k.no} onClick={() => list((model.set ? '' : '#') + k.no + ' ' + k.lbl, k.ids, k.no)} style={{ borderLeft: '3px solid ' + EDGE[k.result] }}>
                       <span className="cap">{k.lbl}</span><b style={{ fontSize: 14, lineHeight: '20px', color: INK[k.result] }}>{k.value}</b>
                       <span className="cap anq-1l">{k.sub}</span>
                       {k.gao ? <span className="mono" data-testid={'headline-gao-' + k.no} title={k.gaoTip} style={{ fontSize: 11, color: 'var(--muted)' }}>{tr('quality.gao_short', { bp: k.gao })}</span> : null}
@@ -142,7 +143,7 @@ export default function Scorecard({ ctx }) {
                 {model.floatBins.map(b => (
                   <div key={b.lbl} data-testid="float-bar" onClick={() => list(tr('quality.float_distribution') + ' · ' + b.lbl, b.ids)} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 3, height: '100%', cursor: 'pointer' }}>
                     <span className="mono" style={{ fontSize: 11, ...(b.n ? { fontWeight: 600, color: b.red ? 'var(--bad-ink)' : undefined } : { color: 'var(--muted)' }) }}>{b.n}</span>
-                    {b.n ? <div style={{ width: '100%', height: Math.round((70 * b.n) / Math.max(5, maxBin)), background: b.red ? 'var(--bad)' : 'var(--text-2)', borderRadius: '2px 2px 0 0' }} /> : <div style={{ width: '100%', height: 2, background: 'var(--track)', borderRadius: 2 }} />}
+                    {b.n ? <div style={{ width: '100%', height: Math.round((70 * b.n) / Math.max(5, maxBin)), background: b.red ? 'var(--bad)' : 'var(--ink)', borderRadius: '2px 2px 0 0' }} /> : <div style={{ width: '100%', height: 2, background: 'var(--track)', borderRadius: 2 }} />}
                   </div>
                 ))}
               </div>
@@ -192,7 +193,7 @@ export default function Scorecard({ ctx }) {
               <div style={{ flexGrow: 1, display: 'flex', flexDirection: 'column', gap: 5 }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}><span className="lbl">{tr('quality.maturity')}</span><b>{model.maturity ? model.maturity.code + ' · ' + model.maturity.name : '—'}</b></div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 3 }}>
-                  {[1, 2, 3, 4, 5].map(l => { const m = model.maturity ? model.maturity.level : 0; return <div key={l} style={{ height: 4, borderRadius: 2, background: l < m ? 'var(--text-2)' : l === m ? 'var(--accent)' : 'var(--line)' }} />; })}
+                  {[1, 2, 3, 4, 5].map(l => { const m = model.maturity ? model.maturity.level : 0; return <div key={l} style={{ height: 4, borderRadius: 2, background: l < m ? 'var(--text-2)' : l === m ? 'var(--bad)' : 'var(--line)' }} />; })}
                 </div>
                 <div className="mono" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 3 }}>
                   {['L1 <40', 'L2 40', 'L3 65', 'L4 80', 'L5 90'].map((t, i) => <span key={t} style={{ fontSize: 11, ...(model.maturity && model.maturity.level === i + 1 ? { color: 'var(--text-2)', fontWeight: 600 } : { color: 'var(--muted)' }) }}>{t}</span>)}
