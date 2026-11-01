@@ -59,6 +59,7 @@ try {
   console.log('the shelf lists the folder');
   await pg.goto(BASE); await pg.waitForSelector('.gtop');
   await openTab(pg, 'Projects');
+  await pg.click('[data-testid="home-shelf-folders"]');
   await pg.waitForSelector('[data-testid="folder-library"]', { timeout: 15000 });
   ok((await text('.projects-lead:has(+ [data-testid="folder-library"])')).includes(dir.replace(/\\/g, '/')) || (await pg.innerText('body')).includes('schedmate-library-'), 'the shelf names the temporary folder');
   ok(/Spider Project\s*3/.test(await text('[data-testid="lib-cat-spider"]')), 'the Spider category counts the three .json files: ' + await text('[data-testid="lib-cat-spider"]'));
@@ -82,7 +83,7 @@ try {
   ok(await pg.getAttribute('[data-testid="spider-parity-state"]', 'data-state') === 'passed', 'the parity card compares the exported values with the live Spider CPM: passed');
   ok(/2\/2/.test(await text('[data-testid="spider-parity-activities"]')), 'both activities match: ' + await text('[data-testid="spider-parity-activities"]'));
 
-  await openTab(pg, 'Projects'); await pg.waitForSelector('[data-testid="folder-library"]'); await pg.click('[data-testid="lib-cat-spider"]');
+  await openTab(pg, 'Projects'); await pg.click('[data-testid="home-shelf-folders"]'); await pg.waitForSelector('[data-testid="folder-library"]'); await pg.click('[data-testid="lib-cat-spider"]');
   await pg.click('[data-testid="lib-file-road.json"] button:text-is("Open")'); await pg.waitForTimeout(1500);
   { const c = await pg.$('button[title="Close"]'); if (c) await c.click(); }
   console.log('windows beside a Spider project show its own data, never the demo (Riverside / House A)');
@@ -96,6 +97,7 @@ try {
 
   console.log('a file in a sub folder, saved as a project: the version keeps the source');
   await openTab(pg, 'Projects');
+  await pg.click('[data-testid="home-shelf-folders"]');
   await pg.waitForSelector('[data-testid="folder-library"]');
   await pg.click('[data-testid="lib-cat-spider"]');
   await pg.click('.pj-lib .yr-files__dir[title="sub"]');
