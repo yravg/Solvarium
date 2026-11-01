@@ -1,6 +1,13 @@
 // Strings of Projects home on the uiux Files screen (projects/ProjectsHome.jsx).
 const T = [
   ['ws.pj.title', 'Projects', 'Proyek'],
+  ['ws.pj.start_template', 'Start from a template', 'Mulai dari templat'],
+  ['ws.pj.col_name', 'Name', 'Nama'],
+  ['ws.pj.col_code', 'Code', 'Kode'],
+  ['ws.pj.col_details', 'Details', 'Rincian'],
+  ['ws.pj.col_edited', 'Edited', 'Diubah'],
+  ['ws.pj.col_actions', 'Actions', 'Tindakan'],
+  ['ws.pj.type_all', 'All types', 'Semua jenis'],
   ['ws.pj.templates', 'Templates', 'Templat'],
   ['ws.pj.demos', 'Demos', 'Demo'],
   ['ws.pj.portfolios', 'Portfolios', 'Portofolio'],
