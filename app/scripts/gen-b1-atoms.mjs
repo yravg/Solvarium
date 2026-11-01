@@ -20,6 +20,13 @@ export const P = [
     ['.ui-button[data-variant="secondary"]', SECONDARY, { only: ['background'] }], ['.ui-button[data-variant="secondary"]:hover:not(:disabled)', SECONDARY + ':hover:not(:disabled)'],
     ['.ui-button[data-variant="ghost"]', '.btn.ghost'], ['.ui-button[data-variant="ghost"]:hover:not(:disabled)', '.btn.ghost:hover:not(:disabled)'],
     ['.ui-button:active:not(:disabled):not([data-loading])', '.btn:active:not(:disabled)'], ['.ui-button:focus-visible', '.btn:focus-visible'], ['.ui-button:disabled', '.btn:disabled'] ] },
+  { atom: 'Select', file: 'components/billing-schedule.t1.tsx', css: 'CSS', vars: '.ui-bsc', map: [ // the select stays native: only its box, hover and focus; `background` would wipe the chevron
+    ['.ui-bsc__select', 'select.ui-select', { only: ['box-shadow', 'transition'] }], ['.ui-bsc__select:hover', 'select.ui-select:hover:not(:disabled)'],
+    ['.ui-bsc select:focus-visible', 'select.ui-select:focus-visible'], ['.ui-bsc__timing', 'select.ui-select.quiet', { only: ['transition'] }] ] },
+  { atom: 'Input, Field', file: 'components/stepper-form.t1.tsx', css: 'CSS', vars: '.ui-sfc', map: [
+    ['.ui-sfc__input', 'input.ui-input', { only: ['box-shadow', 'transition'] }], ['.ui-sfc__input:hover', 'input.ui-input:hover:not(:disabled)'], ['.ui-sfc__input:focus-within', 'input.ui-input:focus'],
+    ['.ui-sfc__input[data-invalid]:focus-within', 'input.ui-input[aria-invalid="true"]:focus'], ['.ui-sfc__input input::placeholder', 'input.ui-input::placeholder'],
+    ['.ui-sfc__field', '.ui-field', { only: ['min-width'] }], ['.ui-sfc__label', '.ui-field > span', { only: ['font-weight', 'color'] }], ['.ui-sfc__hint', '.ui-field small', { only: ['color'] }] ] },
 ];
 
 export function generate() {
@@ -33,6 +40,7 @@ export function generate() {
         if (!r.selectors.includes(from)) return;
         found++;
         const decls = r.nodes.filter(n => n.type === 'decl' && (o.only ? o.only.includes(n.prop) : !(o.skip || []).includes(n.prop)));
+        if (!decls.length) return;
         const body = decls.map(d => '  ' + d.prop + ': ' + d.value.replace(/var\(--([a-z0-9-]+)/g, (m, n) => { used.add(n); return SHELL.has(n) ? 'var(--b1-' + n : m; }) + ';').join('\n');
         out.push('/* ' + p.file + ' ' + from + ' */\nhtml ' + to + ' {\n' + body + '\n}');
       });

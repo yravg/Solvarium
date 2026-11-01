@@ -10,7 +10,7 @@ html {
   --b1-chip: var(--card); --b1-chip-hover: var(--card-2); --b1-hover: rgba(0,0,0,.035); --b1-select: var(--accent-soft);
   --b1-accent: var(--accent); --b1-accent-soft: var(--accent-soft); --b1-on-ink: var(--on-accent); --b1-ease: var(--ease);
   --b1-shadow: 0 1px 2px rgba(0,0,0,.05);
-  --ui-bsc-focus: color-mix(in srgb, var(--accent) 35%, transparent); --ui-sfc-focus: color-mix(in srgb, var(--accent) 35%, transparent); --ui-sfc-danger: var(--bad); --ui-sfc-accent: var(--accent);
+  --ui-bsc-focus: var(--accent); --ui-sfc-focus: var(--accent); --ui-sfc-faint: var(--dim); --ui-sfc-danger: var(--bad); --ui-sfc-accent: var(--accent);
   --ui-bsc-card: var(--surface); --ui-sfc-card: var(--surface); --ui-sfc-ink: var(--text); --ui-bsc-ink: var(--text); --ui-sfc-muted: var(--muted); --ui-sfc-text: var(--muted);
   /* data colours do not move: B1's --ev-* read the app's ok, warn, bad */
   --ev-pass: var(--ok-ink); --ev-pass-soft: color-mix(in srgb, var(--ok) 10%, var(--surface));
@@ -30,16 +30,17 @@ html {
 }
 
 html {
-  select.ui-select, input.ui-input { box-sizing: border-box; width: 100%; min-width: 0; height: var(--h-field); padding: 0 6px; border: 1px solid var(--line-2); border-radius: var(--radius-s); background-color: var(--surface); color: var(--text); font: 400 12px/16px var(--font-sans); }
+  select.ui-select, input.ui-input { box-sizing: border-box; width: 100%; min-width: 0; height: var(--h-field); padding: 0 7px; border: 0; border-radius: var(--radius-m); background-color: var(--surface); color: var(--text); font: 400 12px/16px var(--font-sans); }
   select.ui-select {
-    appearance: none; -webkit-appearance: none; padding-right: 20px; text-overflow: ellipsis; cursor: pointer;
+    appearance: none; -webkit-appearance: none; padding-right: 21px; text-overflow: ellipsis; cursor: pointer;
     background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
     background-position: calc(100% - 11px) 50%, calc(100% - 7px) 50%; background-size: 4px 4px; background-repeat: no-repeat;
   }
-  select.ui-select.quiet { height: calc(var(--h-field) - 2px); padding-left: 4px; border-color: transparent; background-color: transparent; }
-  select.ui-select.quiet:hover:not(:disabled) { background-color: rgba(0,0,0,.055); }
-  input.ui-input[aria-invalid="true"] { border-color: var(--bad); }
-  select.ui-select:disabled, input.ui-input:disabled { background-color: var(--card); color: var(--muted); cursor: not-allowed; }
+  select.ui-select.quiet { height: calc(var(--h-field) - 2px); padding-left: 5px; background-color: transparent; box-shadow: none; }
+  select.ui-select.quiet:hover:not(:disabled) { background-color: rgba(0,0,0,.055); box-shadow: none; }
+  input.ui-input[aria-invalid="true"], input.ui-input[aria-invalid="true"]:hover:not(:disabled) { box-shadow: 0 0 0 1px var(--bad); } /* a bad value is data: 1 px, not the catalogue's .5 */
+  select.ui-select:disabled, input.ui-input:disabled { background-color: var(--card); color: var(--muted); box-shadow: none; cursor: not-allowed; }
+  .ui-table input.ui-input:focus, .ui-table select.ui-select:focus-visible { outline-offset: -2px; } /* a cell clips what sits outside it */
 
   .ui-field { display: grid; gap: 2px; min-width: 0; font: 400 11px/14px var(--font-sans); color: var(--muted); }
   .ui-field small { font: inherit; }
