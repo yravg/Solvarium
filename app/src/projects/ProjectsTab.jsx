@@ -1,3 +1,4 @@
+import { bestEffort } from '../util/safe.js';
 import React, { useState, useEffect } from 'react';
 import { navRect, clampFloat, readNavWin, NAV_WIN_KEY, DEFAULT_NAV_WIN } from './navWindow.js';
 import './projects.css';
@@ -249,7 +250,7 @@ function Navigator({ pv }) {
   const pickStorage = (k) => { setStorage(k); setSelKey(null); };
   const pickRow = (r) => { setSelKey(r.key); setVerId(null); };
   const [win, setWinState] = useState(() => { try { return readNavWin(localStorage.getItem(NAV_WIN_KEY)); } catch { return DEFAULT_NAV_WIN; } });
-  const setWin = (w) => { setWinState(w); try { localStorage.setItem(NAV_WIN_KEY, JSON.stringify(w)); } catch { /* blocked storage: the window still works, only unremembered */ } };
+  const setWin = (w) => { setWinState(w); try { localStorage.setItem(NAV_WIN_KEY, JSON.stringify(w)); } catch (e) { bestEffort('blocked storage: the window still works, only unremembered')(e); } };
   const view = () => ({ width: window.innerWidth, height: window.innerHeight });
   const rect = navRect(win.mode, win.float, view());
   const drag = (e) => {
