@@ -96,6 +96,7 @@ export const FAST = [
   'test:xlg-cd', // XLG-171..173 CD rule engine
   'test:xlhost', // XLG-231 Solvarium for Excel add-in host: ribbon registry, strings, host logic
   'test:gridcraft', // GridCraft mount: palette keyword, build pin, bridge logic
+  'test:signin-ticket', // GridCraft steps 6 + 7: one-time sign-in ticket for the Milestone hand-off (issue needs project access, expiry, single use, audience, tamper)
   'test:xlg-reportpanes', // XLG-235 F116 by ribbon command, F159 Export center, F160 Activity log
   'test:xlg-demos', // XLG-238 add-in demo projects: build, save, open, solve, the windows' cores read them
   'test:xlg-hostview', // XLG-231 / XLG-237 Field and Contract windows open on the view the ribbon command names (props.cmd)

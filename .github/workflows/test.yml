@@ -368,6 +368,7 @@ jobs:
       - run: npm run test:server-db
       - run: npm run test:server
       - run: npm run test:server-auth
+      - run: npm run test:signin-ticket
       - run: npm run test:server-ai
       - run: npm run test:server-tenants
       - run: npm run test:server-backup

@@ -106,6 +106,7 @@
     "test:xlg-cd": "node scripts/test-xlg-cd.mjs",
     "test:xlhost": "node scripts/test-xlhost.mjs",
     "test:gridcraft": "node scripts/test-gridcraft.mjs",
+    "test:signin-ticket": "node --no-warnings scripts/test-signin-ticket.mjs",
     "test:xlg-reportpanes": "node scripts/test-xlg-reportpanes.mjs",
     "test:xlg-demos": "node scripts/test-xlg-demos.mjs",
     "test:xlg-hostview": "node scripts/test-xlg-hostview.mjs",
