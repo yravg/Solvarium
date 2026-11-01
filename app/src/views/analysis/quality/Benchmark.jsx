@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './quality.css';
+import RailRow from '../../RailRow.jsx';
 import { BENCHMARK } from '../../../analysis/quality/demo.js';
 import { scheduleOf } from '../../../analysis/quality/schedule.js';
 import { runGuards } from '../../../analysis/quality/integrity.js';
@@ -168,10 +169,10 @@ export default function Benchmark({ ctx, compact }) {
     const VT = { better: tr('quality.verdict_better'), typical: tr('quality.verdict_typical'), worse: tr('quality.verdict_worse'), below: tr('quality.verdict_below'), within: tr('quality.verdict_within'), above: tr('quality.verdict_above') };
     const VC = { better: 'var(--ok-ink)', typical: 'var(--text-2)', worse: 'var(--bad)', below: 'var(--warn-ink)', within: 'var(--ok-ink)', above: 'var(--warn-ink)' };
     return (
-      <div className="anq panel" data-testid="benchmark-section" style={{ display: 'flex', flexDirection: 'column' }}>
+      <RailRow testid="benchmark-section" title={tr('quality.bench_section')} status={tr('quality.of', { length: set.length, length_: lib.length })}>
+      <div className="anq" style={{ display: 'flex', flexDirection: 'column' }}>
         <div className="ph">
-          <span className="lbl">{tr('quality.bench_section')}</span>
-          <span style={{ fontSize: 11, color: 'var(--muted)' }}>{tr('quality.of', { length: set.length, length_: lib.length })} · {setName}</span>
+          <span className="cap">{setName}</span>
           <div style={{ flexGrow: 1 }} />
           <button className="btn ghost sm" type="button" data-testid="bench-export" onClick={exportLib}>{tr('quality.export')}</button>
           <button className="btn sm" type="button" data-testid="bench-add" onClick={addRev}>{tr('quality.bench_add_this')}</button>
@@ -201,6 +202,7 @@ export default function Benchmark({ ctx, compact }) {
           </div>
         )}
       </div>
+      </RailRow>
     );
   }
 

@@ -54,7 +54,7 @@ for (const [w, h] of [[1600, 900], [1024, 768]]) {
   const pg = await open();
   await openTab(pg, 'Validation'); await pg.waitForSelector(T('dcma-report-md'));
   const health = (await pg.innerText(T('valid-health'))).replace(/\s+/g, ' ');
-  ok(/\b90 HEALTH SCORE\b/i.test(health), 'Validation scores the open schedule: 90 · ' + health.slice(0, 160));
+  ok(/\bHealth score 90\b/i.test(health), 'Validation scores the open schedule: 90 · ' + health.slice(0, 160));
   await openTab(pg, 'Assurance'); await pg.waitForSelector(T('score-tag'));
   ok(/^Demo data · Score 78\.0/.test(await pg.innerText(T('score-tag'))), 'the demo boards mark 78.0 as demo data · ' + await pg.innerText(T('score-tag')));
   await pg.context().close();
@@ -70,7 +70,7 @@ for (const [w, h] of [[1600, 900], [1024, 768]]) {
   await pg.click(T('sub-scorecard')); await pg.waitForSelector(T('composite'));
   const card = Number(await pg.innerText(T('composite')));
   await openTab(pg, 'Validation'); await pg.waitForSelector(T('dcma-report-md'));
-  const valid = Number(/(\d+) HEALTH SCORE/i.exec((await pg.innerText(T('valid-health'))).replace(/\s+/g, ' '))[1]);
+  const valid = Number(/Health score (\d+)/i.exec((await pg.innerText(T('valid-health'))).replace(/\s+/g, ' '))[1]);
   ok(Math.round(tag) === valid && Math.round(card) === valid, 'opened demo: header ' + tag + ', Scorecard ' + card + ', Validation ' + valid + ' agree');
   await pg.context().close();
 }
