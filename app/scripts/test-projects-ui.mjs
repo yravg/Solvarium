@@ -90,6 +90,7 @@ ok(j30Rows === 2 && demoCodes.length >= 2, 'navigator Demos lists DEMO-J30 × 2 
 await page.screenshot({ path: SHOT + '/projects-navigator.png' });
 await page.keyboard.press('Escape');
 ok(!(await page.isVisible('[data-testid="projects-navigator"]')), 'Esc closes navigator');
+for (const id of ['switcher', 'hdr-home']) { await page.click('[data-testid="' + id + '"]', { modifiers: ['Control'] }); await page.waitForSelector('[data-testid="projects-navigator"]'); ok(await page.locator('[data-testid="switch-menu"]').count() === 0, 'Ctrl+click on ' + id + ' opens the window, no menu'); await page.keyboard.press('Escape'); await page.waitForSelector('[data-testid="projects-navigator"]', { state: 'detached' }); }
 
 // Guarded delete
 await page.click('[data-testid="project-card-DEMO-J30"] >> text=Delete');
