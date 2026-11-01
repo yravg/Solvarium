@@ -37,7 +37,7 @@ export function revisionCards(row, openCid, live) {
 // Real file -> the same shape the demo uses.
 export function parityModel(ctx, { unit, display, floatCopy, run }) {
   const xer = ctx.source && ctx.source.xer;
-  if (!xer) return { state: 'none', reason: '', empty: true };
+  if (!xer) return { state: 'none', reason: ctx.parity && ctx.parity.reason, empty: true };
   const p = run ? runParity(xer, { unit }) : parityFor(xer, unit);
   const net = p.net;
   if (!net) return { state: p.state, reason: p.reason, empty: true };
