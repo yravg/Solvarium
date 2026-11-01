@@ -20,14 +20,12 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 .ws-status { background: var(--panel); color: var(--muted); border-top: 1px solid var(--line); height: var(--h-status); }
 
 /* Buttons, pills, tags */
-.btn { height: var(--h-control); padding: 0 10px; background: var(--surface); border: 0; box-shadow: 0 0 0 .5px rgba(0,0,0,.14), 0 1px 1px rgba(0,0,0,.04); border-radius: var(--radius-m); font: 500 12.5px/16px var(--font-sans);
-  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease, box-shadow var(--dur-fast) ease; }
-.btn:hover:not(:disabled) { background: var(--card); }
+/* The button itself is the B1 button rule, vendor/yravg-b1/atoms.css. Its edge stays this hairline: a B1 border adds 2 px to 1,040 sites and wakes the border colours of styles.css. */
+.btn { border: 0; box-shadow: 0 0 0 .5px rgba(0,0,0,.14), 0 1px 1px rgba(0,0,0,.04); }
 .btn.on { background: var(--accent-soft); color: var(--accent-ink); box-shadow: none; }
-.btn.ghost { background: transparent; box-shadow: none; }
-.btn.ghost:hover:not(:disabled) { background: rgba(0,0,0,.055); }
-.btn.primary, .gt-row .btn.primary { background: var(--accent); color: var(--on-accent); box-shadow: none; }
-.btn.primary:hover:not(:disabled), .gt-row .btn.primary:hover:not(:disabled) { background: var(--accent-2); }
+.btn.ghost { box-shadow: none; }
+.gt-row .btn.primary { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+.gt-row .btn.primary:hover:not(:disabled) { background: var(--accent-2); }
 .gt-row .btn { color: var(--text); }
 .gt-row .btn:hover:not(:disabled) { background: var(--card); color: var(--text); }
 .pill { border-radius: var(--radius-m); font-weight: 500; transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease; }

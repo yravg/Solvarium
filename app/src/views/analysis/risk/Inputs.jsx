@@ -3,7 +3,7 @@ import { RiskStyle, riskState, riskCaption, modelStore, matrixProblem, branchPro
 import { checkOmlp, DISTS, pct } from '../../../analysis/risk/sample.js';
 import { TEMPLATES, applyTemplate, coverage } from '../../../analysis/risk/uncertainty.js';
 import { tr } from '../../../i18n/index.js';
-import { Fold, Section, Segmented, Select, StatusPill, Table, Th } from '../../../design/ui';
+import { FilterChips, Fold, Section, Select, StatusPill, Table, Th } from '../../../design/ui';
 import { spearman, checkMatrix } from '../../../analysis/risk/correlate.js';
 import { uncertaintyToWorkbook, readUncertaintyWorkbook } from '../../../io/xlsxGantt.js';
 import { XLSX_MIME } from '../../../analysis/quality/xlsx.js';
@@ -90,7 +90,7 @@ function Templates({ ctx, draft, setDraft }) {
   const rows = proposal ? Object.entries(proposal) : [];
   return (
     <Fold testid="risk-templates" title={tr('risk.templates_by_activity_type')} meta={tr('risk.applied_as_proposals')}>
-      <Segmented testid="risk-template-list" label={tr('risk.templates_by_activity_type')} value={t.tpl} onChange={pick} items={TEMPLATES.map(x => ({ value: x.id, label: tr('risk.tpl_' + x.id) + (x.id === 'custom' ? '' : ` ${Math.round(x.lo * 100)}/100/${Math.round(x.hi * 100)}`) }))} />
+      <FilterChips testid="risk-template-list" label={tr('risk.templates_by_activity_type')} selected={[t.tpl]} onToggle={pick} items={TEMPLATES.map(x => ({ value: x.id, label: tr('risk.tpl_' + x.id) + (x.id === 'custom' ? '' : ` ${Math.round(x.lo * 100)}/100/${Math.round(x.hi * 100)}`) }))} />
       <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 8, flexWrap: 'wrap', fontSize: 11, color: 'var(--muted)' }}>
         <span style={{ flex: '0 1 150px', minWidth: 110 }}><Select aria-label={tr('risk.template_wbs')} value={t.wbs} onChange={e => { setT({ ...t, wbs: e.target.value }); setProposal(null); }}><option value="all">{tr('risk.all_live_activities')}</option>{wbs.map(w => <option key={w} value={w}>{w}</option>)}</Select></span>
         <span className="mono">O <input className="cell mono" style={{ width: 44, textAlign: 'right' }} aria-label={tr('risk.template_o')} value={t.lo} onChange={e => setT({ ...t, tpl: 'custom', lo: +e.target.value || 0 })} /> %</span>
