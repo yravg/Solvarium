@@ -2297,6 +2297,8 @@ export default {
   'shell.parity_not_checked': 'Parity not checked · {rev}',
   'shell.score_tag': 'Score {score} · {level}',
   'shell.score_not_scored': 'Not scored · loop in logic',
+  'draglab.crash_new_levelled': 'new duration, levelled',
+  'draglab.crash_now_vs_cpm': 'levelled now · CPM without crews',
   'shell.parity_banner_failed': 'Parity failed on {rev} ({n} mismatches): these results use dates that do not match P6 yet.',
   'shell.parity_banner_other': 'Parity not passed on {rev} ({state}): these results use dates not yet matched to P6.',
   'shell.parity_state_rejected': 'file rejected',

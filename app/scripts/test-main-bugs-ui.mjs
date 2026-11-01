@@ -48,6 +48,18 @@ for (const [w, h] of [[1600, 900], [1024, 768]]) {
   await pg.context().close();
 }
 
+// The what-if re-levels with crews, the status bar DUR is the CPM without them: both figures are named so 106 cannot read as a wrong 93.
+{
+  const pg = await open();
+  await openTab(pg, 'SolvaDrag');
+  await pg.click('button:has-text("Current dataset")');
+  const head = pg.locator('text=ACCELERATION WHAT-IF').locator('xpath=ancestor::div[2]');
+  await head.locator('select').selectOption('A4');
+  const text = (await head.innerText()).replace(/\s+/g, ' ');
+  ok(/new duration, levelled 106wd/.test(text) && text.includes('107wd · 93wd'), 'what-if names the levelled figure and shows it beside the CPM · ' + text.slice(-170));
+  await pg.context().close();
+}
+
 await browser.close();
 console.log(fails ? fails + ' failed' : 'all passed');
 process.exit(fails ? 1 : 0);
