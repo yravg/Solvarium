@@ -1,6 +1,6 @@
 // Projects home: the uiux Files screen, template A1, on real data. Markup follows vendor/yravg-a1/screens/files.tsx; the pieces are vendored, not rebuilt.
 // Start row = catalog templates; project, demo and launcher rows share one table or card grid, so the view switch reaches all of them. List is the default.
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { useCss } from '../../vendor/yravg-a1/_shared';
 import { Icon, Menu, Tabs, k, tint, useShellCss } from '../../vendor/yravg-a1/screens/app-shell';
 import { FOLDER_CSS, Thumb, gridKeys } from '../../vendor/yravg-a1/screens/folder';
@@ -9,22 +9,15 @@ import UploadLocal from './UploadLocal.jsx';
 import ProjectAccess from './ProjectAccess.jsx';
 import './projects-home.css';
 import { CATALOG, isTutorial, isDemoGalleryProject, latestCutoff, fmtDate, ago } from './store.js';
-import { Thumb as ScheduleThumb, FolderLibrary, catalogCat, seedOf } from './ProjectsTab.jsx';
+import { Thumb as ScheduleThumb, catalogCat, seedOf } from './ProjectsTab.jsx';
+import { FolderLibrary } from './FolderLibrary.jsx';
+import { Btn, Tagged, attrs, stop } from './a1.jsx';
 import { openFeature } from '../workspace/open.js';
 import { FEATURES } from '../workspace/features.js';
 import { tr } from '../i18n/index.js';
 import { demoChoice, setDemoChoice, demoEntry, shelfCatalog, demoFirst, isChosenDemo, isDemoClone, tutorialKey, DEMO_CHOICES } from './demo.js';
 
-// The vendored pieces take no data-testid: tag their DOM after render, so the source stays a plain copy.
-function Tagged({ tag, children }) {
-  const ref = useRef(null);
-  useLayoutEffect(() => tag(ref.current));
-  return <div ref={ref} style={{ display: 'contents' }}>{children}</div>;
-}
-const attrs = (el, a) => { if (el) for (const n in a) el.setAttribute(n, a[n]); };
-const stop = (fn) => (e) => { e.stopPropagation(); fn(); };
 const cx = (...c) => c.filter(Boolean).join(' ');
-const Btn = ({ primary, ghost, ...p }) => <button type="button" className={k('btn')} data-primary={primary || undefined} data-ghost={ghost || undefined} {...p} />;
 
 // The badge says what a row is. A1's TypeBadge knows only office file types, which a schedule is not.
 const BADGE = { project: ['PRJ', 'var(--accent)'], blank: ['NEW', 'var(--accent)'], spider: ['SP', 'var(--ink-dim)'], psplib: ['SM', 'var(--ink-dim)'], other: ['DOC', 'var(--ink-dim)'], link: ['APP', 'var(--ink-dim)'] };

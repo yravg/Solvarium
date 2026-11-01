@@ -26,6 +26,7 @@ Pages landed:
 - Validation: one health table, accordion rail on native details (`RailRow.jsx`), closed bodies stay mounted; Benchmark and self-tests are closed rows, Logic integrity and the two parity rows open.
 - Data colours review (branch `ui/colours`): safe float bands on ok tokens, Volatility bars neutral with the selected red, actual cells on `--ok-ink`. Validation audit unchanged: any overload fails `auditSchedule`, so it was orange before the wave, never green.
 - Projects home: moved from Files B1 to Files A1 at the owner's request. Source copied to `app/vendor/yravg-a1` (README: commit, re-sync, how to use the pieces), page in `projects/ProjectsHome.jsx` (lazy), app alignment only in `projects/projects-home.css`. List is the default view; projects, templates shelf, demos and launchers share one table or card grid. `app/vendor/yravg-b1` stays for the other pages. Map of catalogue items onto every page: `docs/handoff/main-pages/catalogue-map.md`.
+- Project folders: `projects/FolderLibrary.jsx` on the same A1 pieces (tabs, breadcrumb from `folder.tsx`, folder tiles and table from `files.tsx`), replacing the three-pane panel. Shared small pieces are in `projects/a1.jsx`.
 - Dashboard: one ruled surface, schedule tiles over indicator tiles, flat page tabs. The page still scrolls with the bottom pane open (owner's call, not folded).
 
 Triage, priority order. Rubric by the mockup sessions; Jev reads their evidence as text, not the pictures. Score = need + value - half the rebuild risk, a first guess.

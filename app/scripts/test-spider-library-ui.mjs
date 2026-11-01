@@ -98,7 +98,7 @@ try {
   await openTab(pg, 'Projects');
   await pg.waitForSelector('[data-testid="folder-library"]');
   await pg.click('[data-testid="lib-cat-spider"]');
-  await pg.click('.lib-dirs button[title="sub"]');
+  await pg.click('.pj-lib .yr-files__dir[title="sub"]');
   await pg.click('[data-testid="lib-file-plain-plan.json"] .linkish:text-is("+ My projects")');
   await pg.waitForSelector('[data-testid="calc-chip"]', { timeout: 15000 });
   await pg.waitForTimeout(500);
