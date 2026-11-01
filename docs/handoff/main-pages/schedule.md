@@ -65,11 +65,11 @@ Artboard: canvas\project\Drag.dc.html, the 4 samples switch. Verdict: **redesign
 | Type | 2 | 10 sizes in source, 8.5 to 14. |
 
 Also broken today: at content width Run all, DRAG COST and FLOAT sit off the right edge (`dlGridCols` is wider than the column; the sample chart clips too) and the Agent button covers the table.
-Changes: the rail goes. Samples become a segmented control in one top bar with the parity badge; the definition is one line. Table takes full width, all columns visible, Run all and Reset durations in its header. Sample schedule sits above it for the three samples. Current dataset adds a right column: Drag mode, then Acceleration what-if with library select, slider and an ok-tinted Net payoff.
+Changes: the rail stays (`rail-drag-left`, owner decision 2026-11-01) and holds the definition and the explanation; it folds by default below 1440 px wide and keeps its stored state. Samples become a segmented control in one top bar with the parity badge; the definition is one line. Table takes full width, all columns visible, Run all and Reset durations in its header. Sample schedule sits above it for the three samples. Current dataset adds a right column: Drag mode, then Acceleration what-if with library select, slider and an ok-tinted Net payoff.
 Files: `views/DragLabTab.jsx`, drag style strings in `App.jsx`, `design/b1-screens.css`.
 Library: segmented-control, data-table, select-menu, status-pill, button, source-note.
 Must stay: `draglab-parity`, `onCrashPick`, `onCrashCut`, `onDlRunAll`, `onDlReset`, every `r.onZero`, sample and mode chips.
-Risks: rail `drag-left` goes, the one control removed because its content moved; `test:surface` will report it and the owner should accept that on this mock. The what-if select shows a shortened option; the real list keeps `−2d max @ £2k/d`. "new duration 106wd" comes from the app while the project reads 93 wd; check that before release.
+Risks: The what-if select shows a shortened option; the real list keeps `−2d max @ £2k/d`. "new duration 106wd" comes from the app while the project reads 93 wd; check that before release.
 
 ## timecost (tab `timecost`), sub-tabs crash, candidates, network
 Artboard: canvas\project\TimeCost.dc.html, sub-tabs, lower tabs, plan tabs and curve switch. Verdict: **redesign**.

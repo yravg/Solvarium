@@ -7,8 +7,8 @@ Updated: 2026-11-01.
 | Step | State | Evidence |
 |---|---|---|
 | 1 Triage | done | table below |
-| 2 Mockups | done | 19 artboards on the canvas, owner review open |
-| 3 Shared pieces | open | waits for owner approval |
+| 2 Mockups | done | 19 artboards, owner approved the build on 2026-11-01 |
+| 3 Shared pieces | in progress | |
 | 4 Pages | open | |
 | 5 Release | open | |
 
@@ -40,8 +40,14 @@ Jev agrees least with the level of work on Simulate (0.54) and Forensics (0.58):
 
 Bugs found on the way, not fixed: the Agent composer is 978 px wide in a 405 px box, so Send is clipped; on Compare the change-type list overflows onto Milestone history; Validation says 90 where Quality says 78.0 on the same project; a what-if new duration shows 106 wd against 93 wd.
 
-Owner choices from the mockups: SolvaDrag loses its `drag-left` rail (`test:surface` reports it); the Dashboard still scrolls at 1600 x 900 unless the bottom pane folds.
+Owner rules from the canvas (2026-11-01):
+- No control is removed for a look. SolvaDrag keeps `rail-drag-left`.
+- Simulate: the manhours histogram stays as it is unless something is added.
+- Risk Results and Time and cost charts: already good, build them as the mockup draws them.
+- Project Window: coloured icons and groups like the left panel (reading of a canvas comment, confirm on review).
+- Every rebuilt board has a Before and After button.
+- Global standard for each page: 1024 px width, longer strings (German-length text), keyboard, no project open, stored layout kept.
 
 Specs per page: `docs/handoff/main-pages/` (scores with evidence, source files, library pieces, test ids that must stay).
 
-Next step: owner comments on the canvas and approves pages; then step 3.
+Next step: shared pieces, then pages in the table's order, one commit each.
