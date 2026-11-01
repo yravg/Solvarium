@@ -1,0 +1,40 @@
+/* PlanLab parity (F90), the tab and the window. Tokens only; the shared pieces carry the rest. */
+.c4.f90 { display: flex; flex-direction: column; height: 100%; min-height: 0; padding: 0; overflow: hidden; container-type: inline-size; background: var(--surface); font-size: 12px; line-height: 16px; }
+.f90 .ui-tabs { flex: none; padding-inline: 4px; }
+.f90 .ui-tab { height: 30px; }
+.f90 .ui-tab small { margin-inline-start: 5px; font-size: 11px; font-weight: 400; color: var(--muted); }
+.f90-head { flex: none; display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 12px; }
+.f90-title { font: 600 13px/18px var(--font-sans); color: var(--text); }
+.f90-m { font-size: 11px; line-height: 14px; color: var(--muted); }
+.f90-intro { flex: none; margin: 0; padding: 6px 12px; border-bottom: 1px solid var(--line); font-size: 11px; line-height: 14px; color: var(--muted); }
+.f90-split { flex: 1 1 0; min-height: 0; display: flex; }
+.f90-list { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+.f90-list > .ui-table-wrap { flex: 1 1 0; padding-bottom: 56px; }
+.f90-list td { height: 28px; }
+.f90 .f90-band th { position: static; height: 28px; background: var(--card); color: var(--text); font: 600 12px/16px var(--font-sans); white-space: normal; }
+.f90-name { all: unset; display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; }
+.f90-name:hover { color: var(--accent-2); }
+.f90-name[aria-expanded="true"] { font-weight: 600; }
+.f90-name:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.f90 .btn.sm { height: 22px; padding: 0 7px; border-radius: var(--radius-s); font-size: 12px; font-weight: 400; }
+.f90 .btn.primary.sm { font-weight: 600; }
+.f90 .f90-open { color: var(--accent-2); }
+.f90-list .f90-detail > td { height: auto; padding: 8px 12px 10px 96px; border-bottom: 1px solid var(--line-2); background: var(--panel); white-space: normal; }
+.f90-detail p { margin: 0 0 4px; color: var(--text-2); }
+.f90-detail p.f90-m { color: var(--muted); }
+.f90-detail .ui-table-wrap { margin-top: 8px; background: var(--surface); }
+.f90-detail .ui-kpis { background: var(--surface); }
+.f90 .c4-field { display: grid; gap: 2px; font-size: 11px; color: var(--muted); }
+.f90 .c4-field input { box-sizing: border-box; height: 24px; padding: 0 6px; border: 1px solid var(--line-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text); font: 400 12px/16px var(--font-sans); }
+.f90-rail { flex: 0 0 372px; min-width: 0; overflow-y: auto; border-inline-start: 1px solid var(--line-2); }
+.f90-rail h3 { margin: 0; padding: 7px 12px 0; font: 600 13px/18px var(--font-sans); color: var(--text); }
+.f90-rail-note { margin: 0; padding: 2px 12px 6px; border-bottom: 1px solid var(--line-2); }
+.f90-item { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 0 4px; padding: 6px 12px; border-bottom: 1px solid var(--line); }
+.f90-item b { display: block; font-weight: 600; color: var(--text); }
+.f90-item p { margin: 1px 0 3px; }
+@container (max-width: 1100px) {
+  .f90-split { flex-direction: column; overflow: auto; }
+  .f90-list { flex: none; }
+  .f90-list > .ui-table-wrap { flex: none; overflow: visible; }
+  .f90-rail { flex: none; overflow: visible; border-inline-start: 0; border-top: 1px solid var(--line-2); }
+}
