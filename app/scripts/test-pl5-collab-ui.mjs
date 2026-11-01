@@ -66,7 +66,7 @@ try {
   const b = await pageOf(ed);
   await b.waitForSelector('[data-testid^="project-card-"]', { timeout: 15000 });
   const code = (await b.locator('[data-testid^="project-card-"]').first().getAttribute('data-testid')).slice('project-card-'.length);
-  await b.click('[data-testid="project-card-' + code + '"]');
+  await b.dblclick('[data-testid="project-card-' + code + '"]');
   await b.locator('button:text-is("Just open")').click({ timeout: 3000 }).catch(() => {});
   await b.waitForSelector('[data-testid="version-picker"]');
   ok(true, 'two members have the same version of ' + code + ' open, each in their own browser');
