@@ -48,6 +48,16 @@ for (const [w, h] of [[1600, 900], [1024, 768]]) {
   await pg.context().close();
 }
 
+// 78.0 is the fixed figure of the demo boards, 90 the open schedule's own score under the strict DCMA default: the tag has to say so.
+{
+  const pg = await open();
+  await openTab(pg, 'Validation'); await pg.waitForSelector(T('valid-health'));
+  ok(/90/.test(await pg.innerText(T('valid-health'))), 'Validation scores the open schedule: 90');
+  await openTab(pg, 'Assurance'); await pg.waitForSelector(T('score-tag'));
+  ok(/^Demo data · Score 78.0/.test(await pg.innerText(T('score-tag'))), 'the demo boards mark 78.0 as demo data · ' + await pg.innerText(T('score-tag')));
+  await pg.context().close();
+}
+
 // The what-if re-levels with crews, the status bar DUR is the CPM without them: both figures are named so 106 cannot read as a wrong 93.
 {
   const pg = await open();
