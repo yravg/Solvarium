@@ -6,6 +6,7 @@ import { riskCaption } from './Results.jsx';
 import { TOOLS, TOLERANCE, parseReference, compare, benchmarkMd, syntheticReference, referenceCsv, stressProject, triInputs } from '../../../analysis/risk/benchmark.js';
 import { Tag } from '../reports/bits.jsx';
 import { tr } from '../../../i18n/index.js';
+import { Input } from '../../../design/ui';
 
 // Risk · Benchmark (RiskBenchmark.dc.html, F45): SchedMate's open run against a reference tool's export.
 // The reference and the last timing live in the analysis bag for the session; the run itself is never re-run here.
@@ -72,7 +73,7 @@ export default function Benchmark({ ctx }) {
   const basisNote = live ? tr('risk.bench_rank_' + cmp.rank.state, { basis: String(cmp.rank.ref || '').toUpperCase() }) : '';
   const G = { gridTemplateColumns: 'minmax(0, 1fr) 76px 76px 70px 44px 72px' };
   return (
-    <div className="rk" style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, overflow: 'auto' }} data-testid="risk-benchmark">
+    <div className="rk rk-page" data-testid="risk-benchmark">
       <RiskStyle />
       <div style={{ padding: '10px 14px 0', display: 'flex', alignItems: 'center', gap: 10 }}><div style={{ flexGrow: 1 }} />
         {cmp && !cmp.blocked ? <Tag kind={cmp.ok ? 'ok' : 'bad'}>{tr('risk.bench_counts', { pass: cmp.counts.pass, warn: cmp.counts.warn, fail: cmp.counts.fail })}</Tag> : null}
@@ -82,10 +83,10 @@ export default function Benchmark({ ctx }) {
           <div className="panel"><div className="hd"><span className="lbl">{tr('risk.bench_source')}</span></div>
             <div style={{ padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
               {Object.entries(TOOLS).map(([k, name]) => (
-                <label key={k} data-testid={'bench-tool-' + k} style={{ display: 'flex', gap: 8, alignItems: 'center', border: tool === k ? '1.5px solid var(--ink)' : '1px solid #E5E5E5', borderRadius: 8, padding: '6px 10px', background: tool === k ? '#F2F2F2' : '#FFFFFF', cursor: 'pointer' }}>
+                <label key={k} data-testid={'bench-tool-' + k} style={{ display: 'flex', gap: 8, alignItems: 'center', border: '1px solid var(--line)', borderRadius: 4, padding: '6px 10px', background: tool === k ? 'var(--card)' : 'var(--surface)', cursor: 'pointer' }}>
                   <input type="radio" name="bench-tool" checked={tool === k} onChange={() => patch(ctx, { tool: k })} />
-                  <b style={{ fontSize: 12.5 }}>{name}</b><span className="cap">{tr(k === 'spider' ? 'risk.bench_main' : 'risk.bench_additional')}</span>
-                  <div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>{refs[k] ? refs[k].name : ''}</span>
+                  <b style={{ fontSize: 12 }}>{name}</b><span className="cap">{tr(k === 'spider' ? 'risk.bench_main' : 'risk.bench_additional')}</span>
+                  <div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>{refs[k] ? refs[k].name : ''}</span>
                 </label>
               ))}
               <span className="cap">{tr('risk.bench_columns')}</span>
@@ -96,7 +97,7 @@ export default function Benchmark({ ctx }) {
               </div>
               <input ref={file} type="file" accept=".csv,.json,text/csv,application/json" style={{ display: 'none' }} onChange={onFile} />
               {err ? <span role="alert" data-testid="bench-error" style={{ fontSize: 11, color: 'var(--bad-ink)' }}>{err}</span> : null}
-              {ref && ref.synthetic ? <span data-testid="bench-synthetic-tag" style={{ fontSize: 10.5, lineHeight: 1.4, color: 'var(--warn-ink)', border: '1px dashed var(--warn)', borderRadius: 6, padding: '3px 7px' }}>{tr('risk.bench_synthetic_note')}</span> : null}
+              {ref && ref.synthetic ? <span data-testid="bench-synthetic-tag" style={{ fontSize: 11, lineHeight: 1.4, color: 'var(--warn-ink)', border: '1px dashed var(--warn)', borderRadius: 4, padding: '3px 7px' }}>{tr('risk.bench_synthetic_note')}</span> : null}
             </div></div>
           <div className="panel" data-testid="bench-compat"><div className="hd"><span className="lbl">{tr('risk.bench_same_model')}</span></div>
             {cmp ? <>
@@ -110,7 +111,7 @@ export default function Benchmark({ ctx }) {
             <div style={{ padding: '8px 12px', display: 'grid', gridTemplateColumns: '1fr 70px', gap: 6, alignItems: 'center' }}>
               {[['finishWd', 'risk.bench_tol_finish', 'wd'], ['probPts', 'risk.bench_tol_prob', 'pts'], ['ciPts', 'risk.bench_tol_ci', 'pts'], ['rank', 'risk.bench_tol_rank', 'places'], ['curvePts', 'risk.bench_tol_curve', 'pts']].map(([k, key, u]) => (
                 <React.Fragment key={k}><span style={{ fontSize: 12 }}>{tr(key)} <span className="cap">± {u}</span></span>
-                  <input data-testid={'bench-tol-' + k} type="number" min={0} step={k === 'ciPts' || k === 'probPts' || k === 'curvePts' ? 0.5 : 1} value={tol[k]} onChange={setTol(k)} style={{ height: 24, textAlign: 'center' }} /></React.Fragment>
+                  <Input data-testid={'bench-tol-' + k} type="number" min={0} step={k === 'ciPts' || k === 'probPts' || k === 'curvePts' ? 0.5 : 1} value={tol[k]} onChange={setTol(k)} style={{ textAlign: 'right' }} /></React.Fragment>
               ))}
             </div></div>
         </div>

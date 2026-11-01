@@ -84,6 +84,15 @@ html {
   .ui-section-actions { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: auto; }
   .ui-section-body.pad { padding: 0 12px 10px; }
 
+  .ui-foldblock + .ui-foldblock { border-top: 1px solid var(--line); }
+  .ui-foldblock-head { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px 0 8px; }
+  .ui-foldblock-head > button { display: inline-flex; align-items: center; gap: 6px; flex: none; max-width: 70%; height: 24px; padding: 0 4px 0 0; border: 0; border-radius: var(--radius-s); background: transparent; color: var(--text); font: 600 12px/16px var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .ui-foldblock-head i { flex: none; width: 16px; text-align: center; font: 400 15px/16px var(--font-sans); color: var(--muted); }
+  .ui-foldblock-head i::before { content: "\203A"; display: block; }
+  .ui-foldblock-head [aria-expanded="true"] i::before { transform: rotate(90deg); }
+  .ui-foldblock-body { padding: 0 12px 10px; }
+  .ui-foldblock-body[hidden] { display: none; }
+
   .ui-empty { padding: 10px; border: 1px solid var(--line); border-radius: 0; text-align: start; color: var(--muted); }
   .ui-empty b { display: block; color: var(--text); }
 
@@ -110,6 +119,6 @@ html {
   .ui-steps button.on { background: var(--accent-soft); color: var(--accent-2); font-weight: 600; }
   .ui-steps button:disabled { opacity: .5; cursor: not-allowed; }
 
-  :is(.ui-tab, .ui-chip, .ui-th-sort, .ui-fold button, button.ui-kpi, .ui-sidenav button, .ui-steps button):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  :is(.ui-tab, .ui-chip, .ui-th-sort, .ui-fold button, .ui-foldblock-head button, button.ui-kpi, .ui-sidenav button, .ui-steps button):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .ui-table-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 }

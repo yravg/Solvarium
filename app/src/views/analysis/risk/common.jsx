@@ -1,4 +1,5 @@
 import React from 'react';
+import { Input, KpiTile, Segmented, StatusPill } from '../../../design/ui';
 import { branchProblems, runBlock } from '../../../analysis/risk/mc.js';
 import { startSimulation, DEFAULT_ITERATIONS, LOW_ITERATIONS, SLOW_RUN_SECONDS, clampIterations, iterationAdvice, workersAvailable } from '../../../analysis/risk/mcPool.js';
 import { fnv1a } from '../../../analysis/risk/fingerprint.js';
@@ -7,13 +8,16 @@ import { DEMO_RUN } from '../../../analysis/risk/demo.js';
 import { convergence, staleReason, resultsStore, percentiles } from '../../../analysis/risk/sensitivity.js';
 import { wxPerAct, weatherCfg } from '../../../analysis/risk/weather.js';
 import { logAudit } from '../../../projects/auditLog.js';
-import { tr } from '../../../i18n/index.js';
+import { tr, addStrings } from '../../../i18n/index.js';
+import RISK_UI from '../../../i18n/ws/riskui.js';
 import { baseOf, records } from '../../../analysis/timecost/model.js';
 import { checkMatrix } from '../../../analysis/risk/correlate.js';
 import { SetInSetup } from '../timecost/SetupMoney.jsx';
 import { downloadFile } from '../../../util/download.js';
 import { inputsKey, riskState, buildCfg, wxReadStore, scheduleSig } from '../../../analysis/risk/runState.js';
 export { setupMoney, setupInputs, regStore, modelStore, inputsKey, savedInputs, saveInputs, riskState, templateInputs, generatedCost, pricedCost, terminalOf, trackedFor, buildCfg, wxReadStore, scheduleSig } from '../../../analysis/risk/runState.js'; // the run state lives there (CODE-09)
+
+addStrings(RISK_UI);
 
 export const num = v => (+v).toLocaleString('en-GB', { maximumFractionDigits: 1 });
 /** One setup rate: its value, or the "set in project setup" link while it is unset. */
@@ -23,24 +27,103 @@ export function Rate({ ctx, v, field, label }) {
 
 // Artboard classes the shared .an block does not carry (Risk / Exposure / CostRisk boards), scoped to .rk.
 const CSS = `
-.rk .hd{display:flex;align-items:center;gap:10px;padding:9px 14px 7px 14px;border-bottom:1px solid var(--line)}
-.rk .th{display:grid;align-items:center;height:22px;padding:0 14px;border-bottom:1px solid var(--line)}
-.rk .tr{column-gap:0;height:18px;font-size:11px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
-.rk .trk{position:relative;height:10px;border-radius:2px;background:var(--card-2)}
+.rk{container-type:inline-size;font-size:12px;line-height:16px;background:var(--surface)}
+.rk-page{display:flex;flex-direction:column;height:100%;min-height:0;overflow:auto;background:var(--surface)}
+.rk-page>*{flex:none}
+.rk-bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:38px;padding:4px 12px;border-bottom:1px solid var(--line);box-sizing:border-box}
+.rk-bar.thin{min-height:30px}
+.rk-grow{flex:1 1 0;min-width:0}
+.rk-vr{flex:none;width:1px;align-self:stretch;margin:4px 2px;background:var(--line)}
+.rk .lnk{padding:0;border:0;background:none;color:var(--accent-2);font:400 11px/14px var(--font-sans);cursor:pointer}
+.rk-file{position:relative}.rk-file:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.rk-page>.rk-main{display:flex;flex:1 1 0;min-height:0}
+.rk-main>.ui-section{flex:1 1 0;min-width:0;display:flex;flex-direction:column}
+.rk-main>.ui-section>.ui-section-body{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+.rk-rule{border-top:1px solid var(--line)}
+.rk-rail{flex:0 0 420px;min-width:0;overflow:auto;border-inline-start:1px solid var(--line-2)}
+.rk-band{display:grid;border-bottom:1px solid var(--line-2)}
+.rk-band>*{min-width:0}.rk-band>*+*{border-inline-start:1px solid var(--line-2)}
+.rk-band>.ui-section+.ui-section{border-top:0}
+.rk-band>.panel{border-top:0}
+.rk-a{grid-template-columns:minmax(0,1fr) 500px}
+.rk-reg{grid-template-columns:minmax(0,1fr) 360px;border-bottom:0}
+.rk-cost{grid-template-columns:492px minmax(0,1fr) 356px;border-bottom:0}
+.rk-ld{grid-template-columns:540px minmax(0,1fr);border-bottom:0}
+.rk-ld>:nth-child(n+3){grid-column:1/-1;border-inline-start:0;border-top:1px solid var(--line)}
+.rk-exp .ui-foldblock-body{padding:0}.rk-exp .ui-foldblock{border-bottom:1px solid var(--line)}
+.rk .ui-foldblock-head .ui-section-actions{flex:none}
+.rk .ui-section-head{flex-wrap:wrap;padding-block:3px}
+.rk .ui-section-actions{flex-wrap:wrap}
+.rk-prop{display:grid;grid-template-columns:44px 150px minmax(0,1fr) 110px auto;gap:8px;align-items:center;min-height:30px;border-bottom:1px solid var(--line)}
+.rk .kpi{border:0;border-radius:0;background:none;box-shadow:none}
+.rk-b{grid-template-columns:minmax(0,1fr) 306px 306px;border-bottom:0}
+.rk-kpis{border-bottom:1px solid var(--line-2)}
+.rk-kpis.seven .ui-kpis{grid-template-columns:1.4fr 1fr 1fr 1fr 1fr 1fr 2.2fr}
+.rk-kpis .ui-kpi{box-shadow:1px 0 0 var(--line);min-height:68px;padding:8px 12px}
+.rk-kpis .ui-kpi-v,.rk-kpis .ui-kpi.hero .ui-kpi-v{font-size:20px;line-height:24px}
+.rk-kpis .ui-meter{margin-top:6px}
+.rk-conv{display:flex;align-items:center;gap:8px;font:400 12px/16px var(--font-sans);color:var(--text);min-height:24px;flex-wrap:wrap}
+.rk-table.ui-table td.t{padding:0 8px}
+.rk .ui-table.sheet td{height:26px}
+.rk-small.ui-table,.rk-small.ui-table td{font-size:11px;padding-inline:6px}
+.rk-ci{display:block;width:100%;height:25px;padding:0 8px;border:0;background:none;color:var(--text);font:inherit;text-align:right;box-sizing:border-box}
+.rk-ci.l{text-align:start}
+.rk-ci:disabled{color:var(--muted)}
+.rk-ci:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.rk-ci.err{background:var(--bad-soft);box-shadow:inset 0 0 0 1px var(--bad)}
+.rk tr.focus>td{background:var(--accent-soft)}
+.rk tr.rk-bad>td{background:var(--bad-soft)}
+.rk tr.rk-p80>td{background:var(--card);font-weight:600}.rk tr.rk-p80>td:first-child{box-shadow:inset 2px 0 0 var(--accent)}
+.rk tr.b>td{font-weight:600}
+.rk tr.err>td{height:auto;padding:2px 8px 4px 66px;font-size:11px;color:var(--bad-ink);white-space:normal}
+.rk-ico{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:0;border-radius:var(--radius-s);background:none;color:var(--muted);cursor:pointer}
+.rk-ico:hover{background:rgba(0,0,0,.055)}
+.rk-note{margin:0;padding:4px 12px 10px;color:var(--text-2)}
+.rk-legend{display:flex;flex-wrap:wrap;gap:2px 14px;padding:2px 12px;font-size:11px;line-height:14px;color:var(--muted)}
+.rk-legend span{display:inline-flex;align-items:center;gap:4px}
+.rk-notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;padding:8px 0 10px}
+.rk-notes>div{padding:0 12px;color:var(--text-2)}.rk-notes b{display:block;margin-bottom:2px;font-weight:600;color:var(--text)}
+.rk-notes>.hot{box-shadow:inset 2px 0 0 var(--bad)}.rk-notes>.hot b{color:var(--bad-ink)}
+.rk-tor-tools{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:0 12px 4px;font-size:11px;color:var(--muted)}
+.rk-tor-head{display:flex;gap:8px;padding:0 12px 3px;border-bottom:1px solid var(--line-2);font-size:11px;line-height:14px;color:var(--muted)}
+.rk-tor-head>:first-child,.rk-tor-row>:first-child{flex:0 0 158px;min-width:0}
+.rk-tor-row{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;height:35px;padding:0 12px;border-bottom:1px solid var(--line)}
+button.rk-tor-row{cursor:pointer}button.rk-tor-row:hover{background:rgba(0,0,0,.03)}button.rk-tor-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.rk-tor-row b,.rk-tor-row small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rk-tor-row b{font-weight:600}.rk-tor-row small{font-size:11px;line-height:14px;color:var(--muted)}
+.rk-tor-bar{flex:1 1 0;min-width:0}.rk-tor-bar i{display:block;height:8px}
+.rk-tor-idx{flex:none;width:28px;text-align:end}
+.rk-tor-foot{margin:6px 12px 8px;font-size:11px;line-height:14px;color:var(--muted)}
+.rk .hd{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:32px;padding:0 12px;border:0}
+.rk .panel{border:0;border-top:1px solid var(--line);border-radius:0;background:none}
+.rk .lbl{font:500 11px/14px var(--font-sans);letter-spacing:0;text-transform:none;color:var(--muted)}
+.rk .hd>.lbl:first-of-type{font:600 13px/18px var(--font-sans);color:var(--text)}
+.rk .mono{font-family:inherit;font-variant-numeric:tabular-nums}
+.rk .cap{font-size:11px;line-height:14px}
+.rk .th{display:grid;align-items:center;height:24px;padding:0 12px;border-bottom:1px solid var(--line-2)}
+.rk .tr{column-gap:0;padding-inline:12px;height:22px;font-size:12px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.rk .trk{position:relative;height:4px;border-radius:2px;background:var(--line)}
 .rk .trk i{position:absolute;left:0;top:0;bottom:0;border-radius:2px}
-.rk .tag.sm{height:18px;padding:0 7px;font-size:9.5px;letter-spacing:.04em}
-.rk .tag.fl{border-color:var(--bad-line);background:var(--bad-soft);color:var(--bad-ink)}.rk .tag.fl .dot{background:var(--bad)}
-.rk .btn{display:inline-flex;align-items:center;gap:7px}
-.rk .btn.cream{border-color:var(--line-2);color:var(--text)}
-.rk .btn.cream.ghost{border-color:transparent;color:var(--muted)}
-.rk .btn.sm{height:26px;padding:0 10px;font-size:11.5px;border-radius:7px}
-.rk .seg button{height:24px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--muted);font:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
-.rk .seg button.on{background:var(--ink);color:var(--on-ink)}
-.rk .phc{display:inline-flex;align-items:center;height:16px;padding:0 5px;border-radius:4px;border:1px dashed var(--warn);font-family:var(--font-mono);font-size:9px;color:var(--warn-ink);white-space:nowrap}
-.rk [data-testid="risk-runbar"]>*{flex:none;white-space:nowrap}.rk [data-testid="risk-runbar"]>.rk-fit{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rk .tag,.rk .tag.sm{height:20px;padding:0 7px;border:0;border-radius:var(--radius-s);background:var(--card);color:var(--text-2);font:400 11px/14px var(--font-sans);letter-spacing:0}
+.rk .tag .dot{width:6px;height:6px;background:currentColor}
+.rk .tag.ok{background:color-mix(in srgb,var(--ok) 10%,var(--surface));color:var(--ok-ink)}
+.rk .tag.warn{background:color-mix(in srgb,var(--warn) 12%,var(--surface));color:var(--warn-ink)}
+.rk .tag.bad,.rk .tag.fl{background:color-mix(in srgb,var(--bad) 10%,var(--surface));color:var(--bad-ink)}
+.rk .btn{display:inline-flex;align-items:center;gap:5px}
+.rk .btn.cream{border-color:var(--line-2);background:var(--surface);color:var(--text);font-weight:400}
+.rk .btn.cream.ghost{border-color:transparent;background:none;color:var(--text-2)}
+.rk .btn.sm{height:24px;padding:0 8px;font-size:12px;border-radius:var(--radius-s)}
+.rk .seg{flex-wrap:wrap;padding:2px;gap:1px;border-radius:var(--radius-m);background:var(--card)}
+.rk .seg button{height:22px;padding:0 8px;border:0;border-radius:var(--radius-s);background:transparent;color:var(--muted);font:400 12px/16px var(--font-sans);white-space:nowrap;cursor:pointer}
+.rk .seg button.on{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 0 0 1px var(--line-2)}
+.rk .phc{display:inline-flex;align-items:center;height:16px;padding:0 5px;border-radius:var(--radius-s);border:1px dashed var(--warn);font-size:11px;color:var(--warn-ink);white-space:nowrap}
+.rk [data-testid="risk-runbar"]>*{flex:none;white-space:nowrap}.rk [data-testid="risk-runbar"]>.rk-grow{flex:1 1 0}.rk [data-testid="risk-runbar"]>.rk-fit{flex:1 1 90px;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .rk .click{cursor:pointer}.rk .click:hover{background:var(--card)}
-.rk input.cell{width:100%;height:20px;padding:0 5px;border:1px solid var(--line-2);border-radius:4px;background:var(--surface);font-size:11px;box-sizing:border-box}
+.rk input.cell{width:100%;height:22px;padding:0 5px;border:1px solid var(--line-2);border-radius:var(--radius-s);background:var(--surface);font-size:12px;box-sizing:border-box}
 .rk input.cell.err{border-color:var(--bad);background:var(--bad-soft)}
+@container (max-width:1180px){.rk-cost,.rk-ld{grid-template-columns:minmax(0,1fr)}.rk-cost>*+*,.rk-ld>*+*{border-inline-start:0;border-top:1px solid var(--line-2)}.rk-a{grid-template-columns:minmax(0,1fr)}.rk-a>*+*{border-inline-start:0;border-top:1px solid var(--line-2)}.rk-b{grid-template-columns:repeat(2,minmax(0,1fr))}.rk-b>:first-child{grid-column:1/-1;border-bottom:1px solid var(--line-2)}.rk-b>:nth-child(2){border-inline-start:0}}
+@container (max-width:1000px){.rk-reg{grid-template-columns:minmax(0,1fr)}.rk-reg>*+*{border-inline-start:0;border-top:1px solid var(--line-2)}.rk-kpis.seven .ui-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.rk-kpis.seven .ui-kpi:first-child,.rk-kpis.seven .ui-kpi:last-child{grid-column:span 3}.rk-page>.rk-main{flex-direction:column;flex:none}.rk-main>.ui-section{flex:none}.rk-main>.ui-section>.ui-section-body{flex:none}.rk-main .ui-table-wrap{max-height:420px}.rk-rail{flex:none;border-inline-start:0;border-top:1px solid var(--line-2)}}
+@container (max-width:640px){.rk-b{grid-template-columns:minmax(0,1fr)}.rk-b>:nth-child(3){border-inline-start:0}.rk-notes{grid-template-columns:minmax(0,1fr)}}
 `;
 export const RiskStyle = () => <style>{CSS}</style>;
 
@@ -179,58 +262,69 @@ export function unmodelledCount(ctx, st = riskState(ctx)) {
   return ctx.project.activities.filter(a => a.status !== 'Complete' && a.kind !== 'LOE' && a.dur > 0 && !st.inputs[a.id]).length;
 }
 
-// Run strip (Risk / CostRisk boards): Run · iterations · seed · note · convergence · Pre/Post · Re-run · Export.
-// convTag: the converged tag without the sparkline (Cost risk); right: items after the spacer.
-export function RunBar({ ctx, note, children, showConv = true, convTag = false, right = null, runLabel = 'Re-run ▸' }) {
-  const st = riskState(ctx), res = currentResult(ctx, st);
-  const demoView = !res && ctx.isDemo;
-  const conv = res ? convergence(res) : null;
-  const running = st.running;
-  React.useEffect(() => { if (worker && projectChanged(runFor, { cid: openCid(ctx), sched: ctx.project ? scheduleSig(ctx.project) : null })) cancelRun(ctx, tr('risk.run_cancelled_project_changed')); });
-  const set = (patch) => ctx.setAn('risk', patch);
-  const pts = conv && conv.points.length > 1 ? conv.points : null;
+// Strip caption and tags: the same note on every risk screen, in the strip or in the screen's own bar.
+export const riskCaption = ctx => <span className="mono" style={{ fontSize: 11, color: 'var(--muted)', whiteSpace: 'nowrap' }}>{tr('risk.dd_dates', { rev: ctx.meta.rev, dataDate: ctx.meta.dataDate, v2: String(ctx.meta.dataDate).slice(6, 10) || '' })}</span>;
+export function riskTags(ctx) {
+  const n = unmodelledCount(ctx);
+  return <>
+    <StatusPill tone={n ? 'warn' : 'ok'}>{tr('risk.unmodelled_deterministic_3', { n })}</StatusPill>
+    <button className="lnk" type="button" onClick={() => ctx.go('risk', 'inputs')}>{tr('risk.list')}</button>
+  </>;
+}
+
+// Convergence reading of a run: sparkline of P80 over the iterations, the last move, converged or not.
+export function ConvReading({ ctx, res, line = true }) {
+  const conv = res ? convergence(res) : null, demoView = !res && ctx.isDemo, pts = conv && conv.points.length > 1 ? conv.points : null;
   let poly = '0,3 6,15 12,6 18,12 24,8 30,11 36,9 42,10 48,9.5 54,10 64,9.8';
   if (pts) {
     const last = pts[pts.length - 1].p80, span = Math.max(1, ...pts.map(p => Math.abs(p.p80 - last)));
     poly = pts.map((p, i) => `${(i * 64 / (pts.length - 1)).toFixed(1)},${(10 + (p.p80 - last) / span * 8).toFixed(1)}`).join(' ');
   }
+  const tag = demoView || (conv && conv.converged) ? <StatusPill tone="ok">{tr('risk.converged')}</StatusPill> : conv ? <StatusPill tone="warn">{tr('risk.not_converged')}</StatusPill> : null;
+  if (!line) return tag;
+  return <>
+    <svg width="64" height="20" viewBox="0 0 64 20" style={{ display: 'block', flex: 'none' }} aria-hidden="true"><polyline points={poly} fill="none" stroke="var(--ok)" strokeWidth="1.4" /><line x1="0" y1="10" x2="64" y2="10" stroke="var(--line-2)" strokeDasharray="2 2" /></svg>
+    <span style={{ whiteSpace: 'nowrap' }}>{demoView ? tr('risk.p80_wd_last', { delta: DEMO_RUN.delta, v1: DEMO_RUN.window.toLocaleString('en-GB') }) : conv ? tr('risk.p80_wd_last', { delta: conv.delta, v1: conv.window.toLocaleString('en-GB') }) : tr('risk.no_run_yet')}</span>
+    {tag}
+  </>;
+}
+// The tile of Results: reading above, run stamp below.
+export const ConvTile = ({ ctx, res }) => <KpiTile label={tr('risk.convergence')} value={<span className="rk-conv"><ConvReading ctx={ctx} res={res} /></span>} note={<RunStamp ctx={ctx} res={res} />} />;
+
+// Run strip: iterations · seed · note · Pre/Post · Run · Export. Results shows convergence as a tile (showConv false), Cost risk only the tag (convTag).
+// right: items after the spacer. The caption and tags of the sub-strip live here, so a screen with this bar drops them from the strip.
+export function RunBar({ ctx, note, children, showConv = true, convTag = false, right = null, runLabel = 'Re-run ▸' }) {
+  const st = riskState(ctx), res = currentResult(ctx, st);
+  const running = st.running;
+  React.useEffect(() => { if (worker && projectChanged(runFor, { cid: openCid(ctx), sched: ctx.project ? scheduleSig(ctx.project) : null })) cancelRun(ctx, tr('risk.run_cancelled_project_changed')); });
+  const set = (patch) => ctx.setAn('risk', patch);
   const noParity = ctx.parity.state !== 'passed';
   const blk = runBlock(ctx.project);
   const nActs = ctx.project ? ctx.project.activities.length : 0, adv = iterationAdvice(nActs, st.iterations);
-  const tag = demoView || (conv && conv.converged) ? <span className="tag ok sm"><span className="dot" />{tr('risk.converged')}</span> : conv ? <span className="tag warn sm"><span className="dot" />{tr('risk.not_converged')}</span> : null;
   return (
-    <div style={{ padding: '10px 14px 0px 14px' }}>
-      <div className="panel" style={{ display: 'flex', alignItems: 'center', gap: 14, height: 44, padding: '0px 10px 0px 14px' }} data-testid="risk-runbar">
-        <span className="lbl">{tr('risk.run')}</span>
-        <span className="mono" style={{ fontSize: 11.5, color: 'var(--text-2)' }}>{tr('risk.iterations')}{' '}<input className="mono" aria-label={tr('risk.iterations')} value={st.iterations} onChange={e => set({ iterations: clampIterations(e.target.value) })} style={{ width: 58, border: 0, background: 'transparent', fontWeight: 700, fontSize: 11.5, color: 'var(--text)', padding: 0 }} /></span>
-        <span className="mono" style={{ fontSize: 11.5, color: 'var(--text-2)' }}>{tr('risk.seed')}{' '}<input className="mono" aria-label={tr('risk.seed')} value={st.seed} onChange={e => set({ seed: +e.target.value || 0 })} style={{ width: 34, border: 0, background: 'transparent', fontWeight: 700, fontSize: 11.5, color: 'var(--text)', padding: 0 }} /></span>
-        <div style={{ width: 1, height: 22, background: 'var(--track)' }} />
-        <span className="mono rk-fit" title={note || undefined} style={{ fontSize: 10.5, color: 'var(--muted)' }}>{note || tr('risk.cpm_on_native_calendars_whole_working')}</span>
-        {adv.low ? <span className="tag warn sm" data-testid="risk-low-iterations-setting" title={tr('risk.iter_low_hint', { min: LOW_ITERATIONS.toLocaleString('en-GB') }) + (adv.seconds10k >= SLOW_RUN_SECONDS ? ' ' + tr('risk.iter_low_slow_hint', { min: LOW_ITERATIONS.toLocaleString('en-GB'), s: Math.round(adv.seconds10k), acts: nActs.toLocaleString('en-GB') }) : '')}><span className="dot" />{tr('risk.iter_low_tag', { min: LOW_ITERATIONS.toLocaleString('en-GB') })}</span> : null}
-        {adv.slow ? <span className="tag warn sm" data-testid="risk-slow-run" title={tr('risk.iter_slow_hint', { acts: nActs.toLocaleString('en-GB'), n: st.iterations.toLocaleString('en-GB'), s: Math.round(adv.secondsNow), w: workersAvailable() })}><span className="dot" />{tr('risk.iter_slow_tag', { s: Math.round(adv.secondsNow) })}</span> : null}
-        {showConv ? <>
-          <div style={{ width: 1, height: 22, background: 'var(--track)' }} />
-          <span className="lbl">{tr('risk.convergence')}</span>
-          <svg width="64" height="20" viewBox="0 0 64 20" style={{ display: 'block' }}><polyline points={poly} fill="none" stroke="var(--ok)" strokeWidth="1.4" /><line x1="0" y1="10" x2="64" y2="10" stroke="var(--line-2)" strokeDasharray="2 2" /></svg>
-          <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-2)' }}>{demoView ? tr('risk.p80_wd_last', { delta: DEMO_RUN.delta, v1: DEMO_RUN.window.toLocaleString('en-GB') }) : conv ? tr('risk.p80_wd_last', { delta: conv.delta, v1: conv.window.toLocaleString('en-GB') }) : tr('risk.no_run_yet')}</span>
-          {tag}
-        </> : convTag ? tag : null}
-        {children}
-        {isStale(ctx, res) ? <span className="tag warn sm" data-testid="risk-stale"><span className="dot" />{tr('risk.results_stale_rerun')}</span> : null}
-        {blk ? <span className="tag warn sm" data-testid="risk-blocked" style={{ gap: 6 }}><span className="dot" />{blockText(blk)}{' '}{blk.ids.length
-          ? <button type="button" className="btn cream ghost sm" style={{ height: 18, padding: '0 4px' }} onClick={() => ctx.showInGantt && ctx.showInGantt(blk.ids, blockText(blk))}>{tr('risk.blocked_show')}</button>
-          : <button type="button" className="btn cream ghost sm" style={{ height: 18, padding: '0 4px' }} onClick={() => ctx.go('valid')}>{tr('risk.blocked_validation')}</button>}</span> : null}
-        {noParity ? <span className="tag warn sm" data-testid="risk-parity-warn"><span className="dot" />{tr('risk.parity_not_passed')}</span> : null}
-        <div style={{ flexGrow: 1 }} />
-        {right}
-        <div className="seg cream"><button type="button" className={st.mode === 'pre' ? 'on' : ''} onClick={() => set({ mode: 'pre' })}>{tr('risk.pre_mitigation')}</button><button type="button" className={st.mode === 'post' ? 'on' : ''} onClick={() => set({ mode: 'post' })}>{tr('risk.post')}</button></div>
-        {running ? <>
-          <span className="trk" style={{ width: 80 }} data-testid="risk-progress-bar"><i style={{ width: (running.total ? running.done / running.total * 100 : 0) + '%', background: 'var(--ok)' }} /></span>
-          <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-2)' }} data-testid="risk-progress">{running.done.toLocaleString('en-GB')} / {running.total.toLocaleString('en-GB')}</span>
-          <button className="btn cream sm" type="button" data-testid="risk-cancel" disabled={!!running.stopping} onClick={() => cancelRun(ctx)}>{tr('risk.cancel')}</button>
-        </> : <button className="btn ink sm" type="button" data-testid="risk-run" disabled={!!blk} onClick={() => startRun(ctx, st.mode)} title={blk ? blockText(blk) : noParity ? tr('risk.runs_with_a_visible_parity_not_passed') : ''}>{runLabel}</button>}
-        <button className="btn cream ghost sm" type="button" onClick={() => exportResult(ctx, res)}>{tr('risk.export')}</button>
-      </div>
+    <div className="rk-bar" data-testid="risk-runbar">
+      <label className="cap" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>{tr('risk.iterations')}<Input aria-label={tr('risk.iterations')} value={st.iterations} onChange={e => set({ iterations: clampIterations(e.target.value) })} style={{ width: 64, height: 24, textAlign: 'right' }} /></label>
+      <label className="cap" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>{tr('risk.seed')}<Input aria-label={tr('risk.seed')} value={st.seed} onChange={e => set({ seed: +e.target.value || 0 })} style={{ width: 44, height: 24, textAlign: 'right' }} /></label>
+      <span className="cap rk-fit" title={note || undefined}>{note || tr('risk.cpm_on_native_calendars_whole_working')}</span>
+      {adv.low ? <span className="tag warn sm" data-testid="risk-low-iterations-setting" title={tr('risk.iter_low_hint', { min: LOW_ITERATIONS.toLocaleString('en-GB') }) + (adv.seconds10k >= SLOW_RUN_SECONDS ? ' ' + tr('risk.iter_low_slow_hint', { min: LOW_ITERATIONS.toLocaleString('en-GB'), s: Math.round(adv.seconds10k), acts: nActs.toLocaleString('en-GB') }) : '')}><span className="dot" />{tr('risk.iter_low_tag', { min: LOW_ITERATIONS.toLocaleString('en-GB') })}</span> : null}
+      {adv.slow ? <span className="tag warn sm" data-testid="risk-slow-run" title={tr('risk.iter_slow_hint', { acts: nActs.toLocaleString('en-GB'), n: st.iterations.toLocaleString('en-GB'), s: Math.round(adv.secondsNow), w: workersAvailable() })}><span className="dot" />{tr('risk.iter_slow_tag', { s: Math.round(adv.secondsNow) })}</span> : null}
+      {showConv ? <><span className="rk-vr" /><span className="cap">{tr('risk.convergence')}</span><span className="rk-conv"><ConvReading ctx={ctx} res={res} /></span></> : convTag ? <ConvReading ctx={ctx} res={res} line={false} /> : null}
+      <span className="rk-vr" />{riskCaption(ctx)}{riskTags(ctx)}
+      {children}
+      {isStale(ctx, res) ? <span className="tag warn sm" data-testid="risk-stale"><span className="dot" />{tr('risk.results_stale_rerun')}</span> : null}
+      {blk ? <span className="tag warn sm" data-testid="risk-blocked" style={{ gap: 6 }}><span className="dot" />{blockText(blk)}{' '}{blk.ids.length
+        ? <button type="button" className="lnk" onClick={() => ctx.showInGantt && ctx.showInGantt(blk.ids, blockText(blk))}>{tr('risk.blocked_show')}</button>
+        : <button type="button" className="lnk" onClick={() => ctx.go('valid')}>{tr('risk.blocked_validation')}</button>}</span> : null}
+      {noParity ? <span className="tag warn sm" data-testid="risk-parity-warn"><span className="dot" />{tr('risk.parity_not_passed')}</span> : null}
+      <span className="rk-grow" />
+      {right}
+      <Segmented label={tr('ws.rk.mode')} value={st.mode} onChange={mode => set({ mode })} items={[{ value: 'pre', label: tr('risk.pre_mitigation') }, { value: 'post', label: tr('risk.post') }]} />
+      {running ? <>
+        <span className="trk" style={{ width: 80 }} data-testid="risk-progress-bar"><i style={{ width: (running.total ? running.done / running.total * 100 : 0) + '%', background: 'var(--ok)' }} /></span>
+        <span className="mono" style={{ fontSize: 11, color: 'var(--text-2)' }} data-testid="risk-progress">{running.done.toLocaleString('en-GB')} / {running.total.toLocaleString('en-GB')}</span>
+        <button className="btn cream sm" type="button" data-testid="risk-cancel" disabled={!!running.stopping} onClick={() => cancelRun(ctx)}>{tr('risk.cancel')}</button>
+      </> : <button className="btn ink sm" type="button" data-testid="risk-run" disabled={!!blk} onClick={() => startRun(ctx, st.mode)} title={blk ? blockText(blk) : noParity ? tr('risk.runs_with_a_visible_parity_not_passed') : ''}>{runLabel}</button>}
+      <button className="btn cream sm" type="button" onClick={() => exportResult(ctx, res)}>{tr('risk.export')}</button>
     </div>
   );
 }
@@ -258,9 +352,9 @@ function exportResult(ctx, res) {
 
 // Stamp every result shows (F24/F45 acceptance): iterations, seed, parity status, revision.
 export function RunStamp({ ctx, res }) {
-  if (!res) return <span className="mono rk-fit" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{ctx.isDemo ? tr('risk.it_seed_parity_demo_value', { v0: DEMO_RUN.iterations.toLocaleString('en-GB'), seed: DEMO_RUN.seed, state: ctx.parity.state, rev: ctx.meta.rev }) : tr('risk.no_run_yet')}</span>;
+  if (!res) return <span className="mono rk-fit" style={{ fontSize: 11, color: 'var(--muted)' }}>{ctx.isDemo ? tr('risk.it_seed_parity_demo_value', { v0: DEMO_RUN.iterations.toLocaleString('en-GB'), seed: DEMO_RUN.seed, state: ctx.parity.state, rev: ctx.meta.rev }) : tr('risk.no_run_yet')}</span>;
   const s = res.stamp || {};
-  return <span className="mono rk-fit" style={{ fontSize: 9.5, color: '#6B6B6B' }} data-testid="risk-stamp">{tr('risk.it_seed_parity_mitigation', { v0: res.iterations.toLocaleString('en-GB'), seed: res.seed, parity: s.parity, rev: s.rev, v4: s.mode === 'post' ? 'post' : 'pre' })}{res.fingerprint ? ` · #${res.fingerprint}` : ''}{res.cancelled ? <b style={{ color: '#9A6E12' }} data-testid="risk-cancelled">{' · ' + tr('risk.cancelled_at', { at: res.cancelled.at.toLocaleString('en-GB'), of: res.cancelled.of.toLocaleString('en-GB') })}</b> : null}</span>;
+  return <span className="mono rk-fit" style={{ fontSize: 11, color: 'var(--muted)' }} data-testid="risk-stamp">{tr('risk.it_seed_parity_mitigation', { v0: res.iterations.toLocaleString('en-GB'), seed: res.seed, parity: s.parity, rev: s.rev, v4: s.mode === 'post' ? 'post' : 'pre' })}{res.fingerprint ? ` · #${res.fingerprint}` : ''}{res.cancelled ? <b style={{ color: 'var(--warn-ink)' }} data-testid="risk-cancelled">{' · ' + tr('risk.cancelled_at', { at: res.cancelled.at.toLocaleString('en-GB'), of: res.cancelled.of.toLocaleString('en-GB') })}</b> : null}</span>;
 }
 
 // Plain reason the schedule cannot be simulated (T-45-07): open ends, a logic loop or no calendar.
