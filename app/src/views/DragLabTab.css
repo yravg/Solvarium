@@ -33,7 +33,7 @@ html {
   .dl-side { flex: none; width: 308px; overflow: auto; border-inline-start: 1px solid var(--line); }
   .dl-side .ui-section-head { min-height: 36px; }
   .dl-side .seg { flex-wrap: wrap; }
-  .dl-side .seg .pill { padding-inline: 8px; }
+  .dl-side .seg.ui-seg { --ui-seg-px: 8px; }
   .dl-hint { margin: 6px 0 0; font: 400 11px/14px var(--font-sans); color: var(--muted); }
   .dl-whatif { display: flex; flex-direction: column; gap: 6px; }
   .dl-cut { display: flex; align-items: center; gap: 8px; }

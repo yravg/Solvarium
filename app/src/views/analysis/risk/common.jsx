@@ -114,8 +114,10 @@ button.rk-tor-row{cursor:pointer}button.rk-tor-row:hover{background:rgba(0,0,0,.
 .rk .btn.cream.ghost{border-color:transparent;background:none;color:var(--text-2)}
 .rk .btn.sm{height:24px;padding:0 8px;font-size:12px;border-radius:var(--radius-s)}
 .rk .seg{flex-wrap:wrap;padding:2px;gap:1px;border-radius:var(--radius-m);background:var(--card)}
-.rk .seg button{height:22px;padding:0 8px;border:0;border-radius:var(--radius-s);background:transparent;color:var(--muted);font:400 12px/16px var(--font-sans);white-space:nowrap;cursor:pointer}
-.rk .seg button.on{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 0 0 1px var(--line-2)}
+.rk .seg.ui-seg{--ui-seg-px:8px;--ui-seg-fs:12px;--ui-seg-r:var(--radius-s)}
+.rk .seg.ui-seg .ui-seg__track{gap:1px}
+.rk .seg:not(.ui-seg) button{height:22px;padding:0 8px;border:0;border-radius:var(--radius-s);background:transparent;color:var(--muted);font:400 12px/16px var(--font-sans);white-space:nowrap;cursor:pointer}
+.rk .seg:not(.ui-seg) button.on{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 0 0 1px var(--line-2)}
 .rk .phc{display:inline-flex;align-items:center;height:16px;padding:0 5px;border-radius:var(--radius-s);border:1px dashed var(--warn);font-size:11px;color:var(--warn-ink);white-space:nowrap}
 .rk [data-testid="risk-runbar"]>*{flex:none;white-space:nowrap}.rk [data-testid="risk-runbar"]>.rk-grow{flex:1 1 0}.rk [data-testid="risk-runbar"]>.rk-fit{flex:1 1 90px;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .rk .click{cursor:pointer}.rk .click:hover{background:var(--card)}

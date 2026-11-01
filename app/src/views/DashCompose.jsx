@@ -80,7 +80,7 @@ export function PageBar({ c, page, setPage }) {
   return (<>
     <div data-testid="dash-compose-bar" role="toolbar" aria-label={t('ws.wc.dc_bar')} className="dsh-bar dsh-pages">
       <Tabs label={t('ws.wc.dc_bar')} items={pages} value={page} onChange={setPage} />
-      <button type="button" className="ui-tab" disabled={c.ro} onClick={() => { const n = DC.addPage(st, ''); put(n, t('ws.wc.dc_add_page')); setPage(n.pages[n.pages.length - 1].id); }} data-testid="dash-add-page">+ {t('ws.wc.dc_page')}</button>
+      <button type="button" className="btn ghost sm" disabled={c.ro} onClick={() => { const n = DC.addPage(st, ''); put(n, t('ws.wc.dc_add_page')); setPage(n.pages[n.pages.length - 1].id); }} data-testid="dash-add-page">+ {t('ws.wc.dc_page')}</button>
       <span className="sp" />
       <button type="button" className="btn" onClick={c.recalc} data-testid="dash-recalc">{t('ws.wc.dc_recalc')}</button>
       <span role="group" aria-label={t('ws.wc.dc_zoom')} className="dsh-zoom">
