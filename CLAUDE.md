@@ -104,6 +104,6 @@ Cursor, Claude Code and Hermes bots edit this repo at the same time. Before edit
 
 ## GridCraft upstream (shared with yraverageMilestone)
 
-- yraverageMilestone holds the only pin of https://github.com/storytold/gridcraft (`crafts/NOTICE.md`, `tools/build-crafts.mjs`). Never vendor a second copy here, never edit upstream.
+- yraverageMilestone holds the only pin of https://github.com/storytold/gridcraft (`crafts/NOTICE.md`, `tools/build-crafts.mjs`). Solvarium builds from that pin, output gitignored; never commit upstream source, never edit upstream.
 - Solvarium tailoring (F127, F115, F144, `io/fieldXlsx.js`) stays in our own layer. Before building a spreadsheet feature, check upstream GridCraft and the Milestone Crafts screen first, so nothing is built twice.
 - Plan and live state: `docs/roadmap/gridcraft-link.md`, `docs/handoff/gridcraft-link.md`.

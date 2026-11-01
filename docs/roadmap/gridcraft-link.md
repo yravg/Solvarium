@@ -1,7 +1,7 @@
 # GridCraft shared between Solvarium and yraverageMilestone (roadmap)
 
 Goal: one upstream GridCraft (https://github.com/storytold/gridcraft) serves both products. Solvarium keeps its tailored
-field and vessel work, links to the Milestone Crafts screen for the full spreadsheet, and takes upstream updates with no rework.
+field and vessel work, mounts the full spreadsheet in its own window, and takes upstream updates with no rework.
 Live state: `docs/handoff/gridcraft-link.md`.
 
 ## What exists
@@ -19,7 +19,7 @@ overwrite it, and it does not gain upstream features by itself.
 
 ## Rules
 
-1. Milestone holds the only upstream pin. Solvarium never vendors a second copy or a second build.
+1. Milestone holds the only upstream pin. Solvarium builds from that pin and never commits upstream source or output.
 2. Upstream is not edited. A change we need goes upstream, or stays in our own layer, or is a named patch applied by the build
    and listed in `crafts/NOTICE.md`.
 3. Tailored behaviour stays in the host layer and talks to upstream only through its `?host=parent` bridge
@@ -29,21 +29,26 @@ overwrite it, and it does not gain upstream features by itself.
 5. The `engine-rs` git dependency moves in step with the app pin, or the handoff records why not.
 6. ArtCraft name and logos stay out: refer to the apps by name only, as `crafts/NOTICE.md` says.
 
+## Owner decisions 2026-11-01
+
+- Mount GridCraft inside a Solvarium window. Solvarium builds the upstream web app from the pin Milestone holds, output gitignored, never committed. This replaces the earlier "link to Milestone Crafts" plan and closes Milestone GR-04 when built.
+- Updates work like oyenza-studio `.github/workflows/ytdlp-pin.yml`: a weekly and on-demand job moves the pin and opens or updates one pull request; merging it is the whole update; closing it skips that version.
+- Same sign-in between Solvarium and Milestone.
+- Client workbooks may go to Milestone.
+
 ## Steps
 
 1. Find it. Add `gridcraft` to F127 keywords. Acceptance: palette search for GridCraft lists F127 as well as F115.
-2. Link. An "Open in GridCraft" action in F115 and F127 opens the Milestone Crafts screen for the open workbook.
-   Acceptance: the patched bytes open in `app=gridcraft`, and a save returns to Solvarium as a reviewed change, never a silent edit.
-3. Mapping. Define how a Solvarium project maps to a Milestone `p=` id, and the base URL per environment. Local dev: port 55105.
-4. Main app entry. Place GridCraft in the revamp ribbon or rail. The main revamp session owns `Header.jsx` and the ribbon.
-5. Upstream check. One command reports pin against upstream HEAD, plus the changes in between. Acceptance: runs in Milestone CI or on demand.
-6. First update. Move the pin to current upstream with rule 4.
+2. Pin bot. Milestone `tools/pin-crafts.mjs` plus workflow: reads upstream HEAD, updates `APPS` in `tools/build-crafts.mjs`, `crafts/NOTICE.md` and every `rev` in `engine-rs/crates/yrm-grid/Cargo.toml` together, then opens PR "GridCraft: <sha>" on branch `crafts/gridcraft-pin`. Needs the repo setting that lets Actions create pull requests. Acceptance: a dry run on the current pin produces that three-file diff and PR title.
+3. First update. Merge the first bot PR after the rule 4 tests.
+4. Solvarium build. A script reads the pin from Milestone `crafts/NOTICE.md` and builds or fetches the web output into a gitignored folder. CSP in `deploy/serve.mjs` allows the frame and wasm. Acceptance: the same commit in both products.
+5. Mount window. New feature window hosts GridCraft through the `?host=parent` bridge, opened from F115 and F127. Acceptance: workbook bytes open, a save returns as a reviewed change, never a silent edit.
+6. Same sign-in. Shared account between both servers, design first: `server/auth.mjs` has uncommitted work and AUTH-MODE stays internal-only. Acceptance: one login opens both.
+7. Cross-product files. Open a Solvarium workbook in Milestone `#/crafts?p=<id>` after sign-in is shared.
+8. Main app entry. Place GridCraft in the revamp ribbon or rail, through the main revamp session.
 
-Order: 1, 3, 2, 5, 6, then 4 with the revamp.
+Order: 1, 2, 3, 4, 5, then 6, 7, 8.
 
 ## Open questions
 
-- Owner: XLG-6 "Open in GridCraft" was closed as superseded (`docs/handoff/2026-10-w3.md:957`). The link request reopens it. Treated as reopened.
-- Owner: the Milestone GR-04 row in `docs/parity.md` waits on a "Solvarium mount". Is this link that mount, or do you want GridCraft inside a Solvarium window?
-- Owner: Milestone is a separate deployed product with its own accounts. Which sign-in applies when a client file crosses to it?
-- Client data policy: a client workbook sent to Milestone leaves its Solvarium folder. Step 2 needs an owner decision before real files use it.
+- Hosting of the build: compile Rust on each Solvarium deploy, or copy a CI artifact? Recommendation: CI artifact.
