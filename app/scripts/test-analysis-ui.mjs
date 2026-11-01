@@ -425,6 +425,7 @@ SECTIONS.scenarios = async function (pg, ok) {
   await sub(pg, 'Risk', 'results');
   const tileP80 = await pg.locator('[data-testid="risk-tile-p80"]').innerText(), rowP80 = (await pg.locator('[data-testid="conf-P80"] td').nth(1).innerText()).trim();
   ok(tileP80.includes(rowP80), 'the P80 tile reads the confidence table row: ' + rowP80);
+  await pg.locator('[data-testid="tornado-switch"]').waitFor(); ok(await pg.locator('[data-testid="tornado-switch"] [role="radio"]').count() === 2, 'Results carries the duration and cost tornado switch');
   await sub(pg, 'Risk', 'scenarios');
   await saveScen(pg, 'Run A');
   ok(await pg.locator('[data-testid="risk-scenarios-too-few"]').count() === 1, 'one scenario: "Select at least two scenarios to compare"');
@@ -513,6 +514,10 @@ SECTIONS.uncertainty = async function (pg, ok) {
   await demoVersions(pg, 1);
   const before = { gantt: await ganttSnap(pg), csv: await scheduleCsv(pg), store: await storeSnap(pg) };
   await riskInputs(pg);
+  await pg.setViewportSize({ width: 1600, height: 900 }); await pg.waitForTimeout(300);
+  ok(await pg.evaluate(() => [...document.querySelectorAll('.ui-seg__scroller')].every(s => s.scrollWidth <= s.clientWidth + 1)), 'Risk Inputs at 1600: no segmented row hides an option');
+  ok(await pg.locator('[data-testid="risk-template-list"] button:visible').count() === 5, 'Risk Inputs: all five templates show');
+  await pg.setViewportSize({ width: 1500, height: 900 });
   const n0 = await unmodelled(pg);
   const d2 = (await pg.locator('[data-testid="risk-input-grid"] tr:has(b:text-is("J2")) td:nth-child(3)').innerText()).trim();
   await pg.fill('input[aria-label="J2 O"]', String(Math.max(1, d2 - 1)));
