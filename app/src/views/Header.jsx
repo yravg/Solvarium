@@ -19,6 +19,7 @@ import { ruleMenuItems } from '../plugins/engineList.js';
 import { HeaderButtons } from '../workspace/ShellChrome.jsx';
 import { LayoutMenu, SearchButton } from '../workspace/shell/HeaderNav.jsx';
 import { useNavMode } from '../workspace/logic/navMode.js';
+import ChatTab from '../workspace/shell/ChatTab.jsx';
 import { Ribbon, GroupTabs, RibbonFold, RibbonMenus, DisplayMenu, FileTab } from '../workspace/shell/Ribbon.jsx';
 import { useBar } from '../workspace/shell/ShellBar.jsx';
 import QuickPins from '../workspace/shell/QuickPins.jsx';
@@ -343,6 +344,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
         </div>
         <div className="gt-tabs" data-nav="groups">
           <HeaderButtons app={app} v={v} />
+          {tree ? null : <ChatTab app={app} tabs={tabMap} />}
           {tree ? null : <FileTab app={app} m={m} tabs={tabMap} />}
           {tree ? null : <GroupTabs app={app} v={v} tabs={tabMap} />}
           <div className="spacer" />

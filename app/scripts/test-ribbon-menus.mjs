@@ -54,6 +54,9 @@ ok(stepMenu(dd.find(x => x.key === 'bar:action').sub, 0, 1) === 2, 'arrows skip 
 const fsub = dd[11].sub;
 ok(fsub.filter(r => r.type === 'item').length === featItem.rows.length && fsub.some(r => r.type === 'head'), 'the Features submenu keeps every feature with its category headings');
 
+const hd = src('views/Header.jsx'), ct = src('workspace/shell/ChatTab.jsx');
+ok(hd.indexOf('<ChatTab ') > 0 && hd.indexOf('<ChatTab ') < hd.indexOf('<FileTab '), 'Chat is rendered directly before File in the tab row');
+ok(ct.includes('tabs.agent') && ct.includes('aria-label={tr(') && src('workspace/shell/KeyTips.jsx').includes('rb-chat'), 'Chat reuses the agent screen, has an accessible name and a key tip');
 const w2 = src('i18n/ws/w2.js');
 for (const k of ['ws.rb.menus_aria', 'ws.rb.menus_tip', 'ws.rb.c_menus']) {
   const line = w2.split('\n').find(l => l.includes("['" + k + "'"));
@@ -127,6 +130,25 @@ if (process.env.UI_URL) {
       await pg.keyboard.press('Escape'); await pg.keyboard.press('Escape');
       ok(fit && inView && hovered === 11, 'at ' + w + ' px: the button sits inside the ribbon, no page overflow, the dropdown and a submenu stay on screen, all 11 menus open on hover (' + hovered + ')');
     }
+    // Chat tab: directly before File, named, opens the agent chat; proof shots via SHOTS=<dir>
+    for (const w of [1440, 1024]) {
+      await pg.setViewportSize({ width: w, height: 900 }); await pg.waitForTimeout(150);
+      const nextId = await pg.locator(T('rb-chat')).evaluate(e => e.nextElementSibling && e.nextElementSibling.dataset.testid);
+      const fits = await pg.evaluate(() => { const r = document.querySelector('[data-testid="rb-chat"]').getBoundingClientRect(); return r.width > 0 && r.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; });
+      ok(nextId === 'rb-file' && fits, 'at ' + w + ' px the Chat tab sits directly before rb-file and fits');
+      if (process.env.SHOTS) {
+        await pg.locator('.gt-tabs').screenshot({ path: process.env.SHOTS + '/after-' + w + '.png' });
+        await pg.locator(T('rb-chat')).evaluate(e => { e.style.display = 'none'; });
+        await pg.locator('.gt-tabs').screenshot({ path: process.env.SHOTS + '/before-' + w + '.png' });
+        await pg.locator(T('rb-chat')).evaluate(e => { e.style.display = ''; });
+      }
+    }
+    await pg.setViewportSize({ width: 1440, height: 900 });
+    await pg.getByRole('button', { name: 'Open the agent chat' }).click(); await pg.waitForTimeout(800);
+    ok(await pg.locator(T('rb-chat')).getAttribute('aria-current') === 'page' && await pg.locator(T('hdr-group-assist') + '[aria-selected="true"]').count() === 1 && await pg.locator('textarea, [contenteditable="true"]').first().isVisible(), 'Chat opens the agent chat with its composer, Assist marked');
+    await pg.keyboard.press('Alt'); await pg.waitForTimeout(150);
+    ok(await pg.locator('[data-testid="keytips"] .keytip').first().textContent() === 'C', 'Alt shows C on the Chat tab'); await pg.keyboard.press('Escape');
+    await pg.click(T('hdr-group-plan')); await pg.waitForTimeout(200);
     // collapsed ribbon (f43b3150) still offers the button
     await pg.setViewportSize({ width: 1440, height: 900 });
     await pg.click(T('rb-collapse')); await pg.waitForTimeout(150);

@@ -482,6 +482,8 @@ const T = [
   ['ws.rb.n_calendar', 'Calendar', 'Kalender'],
   ['ws.rb.n_materials', 'Materials', 'Material'],
   ['ws.rb.c_file', 'File', 'Berkas'],
+  ['ws.rb.c_chat', 'Chat', 'Obrolan'],
+  ['ws.rb.chat_tip', 'Open the agent chat', 'Buka obrolan agen'],
   ['ws.rb.c_analyse', 'Analyse', 'Analisis'],
   ['ws.rb.k_open', 'Open', 'Buka'],
   ['ws.rb.k_print', 'Print', 'Cetak'],

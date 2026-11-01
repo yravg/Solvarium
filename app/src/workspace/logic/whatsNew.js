@@ -36,6 +36,8 @@ export const RELEASES = [
     e('GC-5', 'new', 'GridCraft spreadsheet', 'Open a workbook from the workbook viewer or the field extract in the full GridCraft grid. A save never edits anything: it shows up as a pending change with a cell diff that you accept, reject or undo.',
       s('F182', 'f182-open', 'Open a workbook, or send one here from the workbook viewer or the field extract.'),
       s('F182', 'f182-review', 'A save in the grid lands here as a pending change. Accept, reject or undo it.')),
+    e('chat-tab', 'new', 'Chat tab', 'A Chat tab left of File opens the full agent chat from any screen.',
+      t('gantt', 'rb-chat', 'Chat opens the agent chat.')),
   ] },
   { id: 'extensions', date: '2026-10-25', title: 'Extensions and the Community', entries: [
     e('F170', 'new', 'Dev Tools', 'Build an extension on a sandbox copy of the open version: files, live preview, console, the test kit, Build with AI and Create version.',

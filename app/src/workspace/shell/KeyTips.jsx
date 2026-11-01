@@ -4,7 +4,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { keyCodes, tabLetters } from '../logic/keyTips.js';
 
-const TABS = '[data-testid="rb-file"], .hdr-groups button.grp', CMDS = '.ribbon .rb-cmd:not(:disabled), .ribbon .as-step, .ribbon .as-v';
+const TABS = '[data-testid="rb-chat"], [data-testid="rb-file"], .hdr-groups button.grp', CMDS = '.ribbon .rb-cmd:not(:disabled), .ribbon .as-step, .ribbon .as-v';
 const shown = (sel) => [...document.querySelectorAll(sel)].filter(el => el.getClientRects().length);
 const at = (els, codes) => els.map((el, i) => { const r = el.getBoundingClientRect(); return { el, code: codes[i], x: r.left + r.width / 2, y: r.bottom - 3 }; });
 
