@@ -4,13 +4,13 @@ html {
   /* The Projects home is a page, not an activity view: no activity panes around it. The stored panel state stays. */
   .ws-host:has(.ydcs-page) .ws-nav,
   .ws-host:has(.ydcs-page) .ws-bottom,
-  .ws-host:has(.ydcs-page):has(.ws-dtabs):has(.ws-insp-pane.focus [data-testid="insp-empty"]) .ws-insp,
+  .ws-host:has(.ydcs-page):has(.ws-insp-col[data-rest] .ws-insp-pane.focus [data-testid="insp-empty"]) .ws-insp,
   .ws-host:has(.ydcs-page) [data-testid="ws-rail-nav"],
   .ws-host:has(.ydcs-page) [data-testid="ws-rail-bottom"] { display: none; }
 
   /* Analysis and Schedule group screens (.sc-page) with nothing selected: an empty Properties column and an empty details pane only take room from the screen.
-     Keep the icon column and the bottom tabs, so any pane is one click away; a selection or another tab brings the body back. */
-  .ws-host:has(.an-body, .sc-page, .c4.f90:not(.ws-win *)) .ws-insp-col:has(.ws-dtabs):has(.ws-insp-pane.focus [data-testid="insp-empty"]) { display: none; }
+     Keep the icon column and the bottom tabs, so any pane is one click away; a selection or a picked tab brings the body back and the strip stays (data-rest, InspectorPanel.jsx). */
+  .ws-host:has(.an-body, .sc-page, .c4.f90:not(.ws-win *)) .ws-insp-col[data-rest]:has(.ws-insp-pane.focus [data-testid="insp-empty"]) { display: none; }
   .ws-host:has(.an-body, .sc-page, .c4.f90:not(.ws-win *)):has([data-testid="bp-no-sel"]) .ws-bottom { height: auto !important; }
   .ws-host:has(.an-body, .sc-page, .c4.f90:not(.ws-win *)):has([data-testid="bp-no-sel"]) .ws-bp-sel,
   .ws-host:has(.an-body, .sc-page, .c4.f90:not(.ws-win *)):has([data-testid="bp-no-sel"]) .ws-bp-body { display: none; }
