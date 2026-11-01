@@ -38,7 +38,7 @@ Triage, priority order. Rubric by the mockup sessions; Jev reads their evidence 
 
 Jev agrees least with the level of work on Simulate (0.54) and Forensics (0.58): both may need more than a light pass.
 
-Bugs found on the way, not fixed: the Agent composer is 978 px wide in a 405 px box, so Send is clipped; on Compare the change-type list overflows onto Milestone history; Validation says 90 where Quality says 78.0 on the same project; a what-if new duration shows 106 wd against 93 wd.
+Bugs found on the way: fixed on 2026-11-01 (guard `scripts/test-main-bugs-ui.mjs`). Agent composer wraps; Compare change types scroll; the what-if's 106 wd was right and now reads as levelled beside the 93 wd CPM; 78.0 is a fixed demo figure, now tagged Demo data; on the opened demo the header and Scorecard now match Validation (70). Open: Agent tab at 1024 leaves the centre about 50 px (Agent rebuild); Quality board rows still count volume links on Spider projects; the sticky toolbar tooltip needs Ribbon.jsx (ribbon list).
 
 Owner rules from the canvas (2026-11-01):
 - No control is removed for a look. SolvaDrag keeps `rail-drag-left`.
