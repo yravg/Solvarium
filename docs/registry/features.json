@@ -9726,6 +9726,27 @@
    "basis": "descriptor + window; reported posts first, moderation actions through client.moderate (admin only)"
   },
   {
+   "id": "F181",
+   "kind": "window",
+   "title": "Project folders",
+   "area": "exchange",
+   "code": [
+    "app/src/workspace/features/F181.js",
+    "app/src/workspace/windows/F181Window.jsx",
+    "app/src/projects/FolderLibrary.jsx"
+   ],
+   "tests": [
+    "test:workspace"
+   ],
+   "windowId": "F181",
+   "gaps": [],
+   "status": "done",
+   "spider_ref": null,
+   "prd": [],
+   "help_topics_open": [],
+   "basis": "descriptor + window; hosts the Projects home shelf, walked in scripts/test-projects-ui.mjs"
+  },
+  {
    "id": "F180",
    "kind": "window",
    "title": "Publish to the store",

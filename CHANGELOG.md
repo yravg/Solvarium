@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Project folders has its own tab on Projects home and its own window (F181, Pop out): the newest files show under the folder tiles and open directly, a file type filter narrows the list, and All files lists everything with a Folder column.
 - Right dock: the tab strip no longer vanishes when you pick Properties or close a tab onto it with nothing selected, and the icon rail stays on Projects home. An empty Properties now hides only while nothing was picked on that screen and only Properties and Agent are open.
 - Project folders now uses the same Files A1 pieces as the rest of Projects home: file type tabs, a breadcrumb, folder tiles that open in place, a sortable table, and search across every folder of the type. Newest files come first.
 - Projects home now uses the uiux Files screen A1: list is the default view, the view switch reaches projects, templates, demos and launchers, and the template tiles are small.
