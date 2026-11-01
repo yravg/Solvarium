@@ -494,8 +494,10 @@ export default class App extends React.Component {
     if (crashA && dlIsDataset) {
       crashRes = E.crashWhatIf(p, crashA.id, st.crash.cut, { mode: 'airl', order: this.order });
       if (crashRes) {
+        const wdOf = t => (isCon ? E.wdBefore(p.calendars[p.defaultCal], t) : t);
         crashRows = [
-          { label: 'new duration', value: (isCon ? E.wdBefore(p.calendars[p.defaultCal], crashRes.newMakespan) : crashRes.newMakespan) + unit, color: 'var(--text)' },
+          { label: tr('draglab.crash_new_levelled'), value: wdOf(crashRes.newMakespan) + unit, color: 'var(--text)' },
+          { label: tr('draglab.crash_now_vs_cpm'), value: wdOf(crashRes.baseMakespan) + unit + ' · ' + wdOf(this.baseline.makespan) + unit, color: 'var(--muted)' }, // the what-if re-levels; the status bar DUR stays the CPM without crews until levelled
           { label: 'time saved', value: crashRes.savedWd + unit, color: crashRes.savedWd > 0 ? 'var(--ok-ink)' : '#6B6B6B' },
           { label: 'time + LD saving', value: this.fmtMoney(crashRes.timeSaving + crashRes.penaltySaving), color: 'var(--ok-ink)' },
           { label: 'crash cost', value: '−' + this.fmtMoney(crashRes.crashCost), color: 'var(--bad-ink)' },
