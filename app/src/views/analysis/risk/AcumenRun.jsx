@@ -3,13 +3,14 @@ import { readBook, readActivityUncertainty, readRiskRegister, parseUncertaintyTe
 import { acumenKey, loadAcumen, saveAcumen, runAcumen, ACUMEN_FILES } from '../../../analysis/risk/acumenState.js';
 import AcumenWorkspace, { day } from './AcumenViews.jsx';
 import { tr } from '../../../i18n/index.js';
+import { Fold } from '../../../design/ui';
 
 // Risk · Acumen Risk run (ACC-RISK.1 / .2): the Acumen files of a workbook (Activity Uncertainty and Risk Register Excel exports,
 // .uncertaintytemplate, .eventtemplate) on the P6 file's own minute CPM, with Acumen's rules (analysis/risk/acumen.js),
 // reported the way the Acumen Risk Executive Briefing does: Deterministic, Mean (Pxx), P0 Best Case, P50, P75, P100 Worst Case, Range.
 // The files and the run settings are saved with the project version (acumenState.js) and restored on reload; the result is
 // re-run. "Open Acumen Risk" goes to Risk > Acumen Risk (AcumenTab), the S3 // Risk views (AcumenViews.jsx).
-const G = { display: 'grid', gridTemplateColumns: '78px repeat(6, minmax(0, 1fr)) 40px', alignItems: 'center', gap: 4, padding: '0 14px', fontSize: 10.5, minHeight: 20 };
+const G = { display: 'grid', gridTemplateColumns: '78px repeat(6, minmax(0, 1fr)) 40px', alignItems: 'center', gap: 4, fontSize: 11, minHeight: 20 };
 const SETTINGS = ['iterations', 'fixedSeed', 'seed', 'scenario', 'track', 'utplPick', 'pValue', 'topN', 'unit', 'probMode'];
 // ponytail: the last run's traces live here for the session (drivers at another P-value, mitigation analysis); one run at a time.
 let live = null;
@@ -65,7 +66,7 @@ function useAcumen(ctx) {
 const Files = ({ A }) => (
   <span className="mono" data-testid="risk-acumen-files">{[A.unc && tr('risk.acu_f_unc', { file: A.unc.name, n: A.unc.rows.filter(r => r.shape).length }), A.register && tr('risk.acu_f_reg', { file: A.register.name, n: A.register.events.length, k: A.register.links.length }),
     A.utpl && tr('risk.acu_f_utpl', { file: A.utpl.name, n: A.utpl.items.length }), A.matrix && tr('risk.acu_f_matrix', { file: A.matrix.name })].filter(Boolean).join(' · ') || tr('risk.acu_none')}</span>);
-const ImportBtn = ({ load, testid }) => <label className="btn cream ghost sm" style={{ cursor: 'pointer' }}>{tr('risk.acu_import')}<input type="file" multiple accept=".xlsx,.uncertaintytemplate,.eventtemplate" data-testid={testid} onChange={load} style={{ display: 'none' }} /></label>;
+const ImportBtn = ({ load, testid }) => <label className="btn cream sm rk-file" style={{ cursor: 'pointer' }}>{tr('risk.acu_import')}<input className="sr-only" type="file" multiple accept=".xlsx,.uncertaintytemplate,.eventtemplate" data-testid={testid} onChange={load} /></label>;
 const Track = ({ A, set }) => <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}><span className="lbl">{tr('risk.acu_key_acts')}</span><input className="cell mono" style={{ flexGrow: 1, minWidth: 0 }} data-testid="risk-acumen-track" value={A.track || ''} placeholder={tr('risk.acu_key_hint')} onChange={e => set({ track: e.target.value })} /></label>;
 
 // Risk > Acumen Risk: Acumen's S3 // Risk tab (the Fuse strip's S3 step and the Fuse ribbon's Acumen Risk buttons open it).
@@ -85,10 +86,8 @@ export default function AcumenRun({ ctx }) {
   const { A, set, xer, load, canRun, run, busy } = useAcumen(ctx);
   const R = A.result;
   return (
-    <div className="panel" style={{ overflow: 'hidden' }} data-testid="risk-acumen">
-      <div className="hd"><span className="lbl">{tr('risk.acu_title')}</span><span className="cap">{tr('risk.acu_cap')}</span><div style={{ flexGrow: 1 }} />
-        <ImportBtn load={load} testid="risk-acumen-import" /></div>
-      <div style={{ padding: '6px 14px', display: 'flex', flexDirection: 'column', gap: 4, fontSize: 11 }}>
+    <Fold testid="risk-acumen" title={tr('risk.acu_title')} meta={tr('risk.acu_cap')} actions={<ImportBtn load={load} testid="risk-acumen-import" />}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <Files A={A} />
         <Track A={A} set={set} />
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -101,6 +100,6 @@ export default function AcumenRun({ ctx }) {
         <div className="th" style={G}><span className="lbl">{tr('risk.activity')}</span><span className="lbl">{tr('risk.acu_det')}</span><span className="lbl">{tr('risk.acu_mean')}</span><span className="lbl">{tr('risk.acu_p0')}</span><span className="lbl">{tr('risk.acu_p50')}</span><span className="lbl">{tr('risk.acu_p75')}</span><span className="lbl">{tr('risk.acu_p100')}</span><span className="lbl">{tr('risk.acu_range')}</span></div>
         {R.rows.map(r => <div key={r.code} style={{ ...G, borderBottom: '1px solid var(--line)' }} title={r.name}><b className="mono">{r.code}</b><span className="mono">{day(r.det)}</span><span className="mono">{`${day(r.mean)} (P${r.meanP})`}</span><span className="mono">{day(r.p0)}</span><span className="mono">{day(r.p[50])}</span><span className="mono">{day(r.p[75])}</span><span className="mono">{day(r.p100)}</span><span className="mono">{r.rangeDays}</span></div>)}
       </div> : null}
-    </div>
+    </Fold>
   );
 }

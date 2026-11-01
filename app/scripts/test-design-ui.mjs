@@ -75,6 +75,9 @@ console.log('surfaces');
   const s = h('Section', { title: 'Critical', meta: '15 rows', actions: 'Act', pad: true, testid: 's' }, 'Body');
   ok(s.startsWith('<section') && has(s, 'aria-labelledby=', 'Critical', '15 rows', 'Act', 'ui-section-body pad', 'Body', 'data-testid="s"'), 'Section: title labels it, meta, actions, padded body');
   ok(!h('Section', {}, 'x').includes('ui-section-head'), 'Section with no heading drops the head row');
+  const fo = (p) => h('Fold', { title: 'Templates', meta: 'as proposals', actions: 'Act', testid: 'f', ...p }, 'Body');
+  ok(has(fo({}), 'aria-expanded="true"', 'Templates', 'as proposals', 'Act', 'Body', 'data-testid="f"') && !fo({}).includes('hidden=""'), 'Fold: open by default');
+  ok(has(fo({ defaultOpen: false }), 'aria-expanded="false"', 'hidden=""', 'Body') && has(fo({ defaultOpen: false, open: true }), 'aria-expanded="true"'), 'Fold closed keeps its body mounted; a page can hold it open');
   const e = h('EmptyState', { title: 'No saved projects', body: 'Import one', testid: 'none' }, 'Act');
   ok(has(e, 'role="status"', 'No saved projects', 'Import one', 'data-testid="none"', 'Act'), 'EmptyState: title, body, action');
   const w = renderToStaticMarkup(React.createElement(UI.WsEmpty, { kind: 'x', title: 'T', body: 'B', actions: [{ id: 'go', label: 'Go', onClick() {} }] }));
@@ -97,7 +100,7 @@ console.log('one look');
 }
 
 // Raw selects in src/views: pages use <Select>. The baseline only falls; lower it when a page moves over.
-const MAX_RAW_SELECTS = 69;
+const MAX_RAW_SELECTS = 59;
 console.log('raw selects');
 {
   const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(join(d, e.name)) : /\.jsx?$/.test(e.name) ? [join(d, e.name)] : []);

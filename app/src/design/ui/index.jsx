@@ -1,6 +1,6 @@
 // Shared B1 pieces for page content, ported from app/vendor/yravg-ui. How to use them: src/design/DESIGN.md "Shared pieces". Look: ui.css, loaded by main.jsx.
 // Text comes in as props, so strings stay with the page's i18n; every piece passes a testid through.
-import React, { forwardRef, useId } from 'react';
+import React, { forwardRef, useId, useState } from 'react';
 
 const cx = (...c) => c.filter(Boolean).join(' ');
 
@@ -158,6 +158,21 @@ export function Section({ title, meta, actions, pad, testid, children }) {
         </div>
       )}
       <div className={cx('ui-section-body', pad && 'pad')}>{children}</div>
+    </section>
+  );
+}
+
+// A block of a rail that folds. The body stays mounted when closed, so drafts and testids inside it survive. `open` and `onToggle` take over when the page opens it itself.
+export function Fold({ title, meta, actions, open, onToggle, defaultOpen = true, testid, children }) {
+  const [own, setOwn] = useState(defaultOpen), on = open ?? own;
+  return (
+    <section className="ui-foldblock" data-testid={testid}>
+      <div className="ui-foldblock-head">
+        <button type="button" aria-expanded={on} onClick={() => (onToggle ? onToggle(!on) : setOwn(!on))}><i aria-hidden="true" />{title}</button>
+        {meta != null && <span className="ui-section-meta">{meta}</span>}
+        {actions != null && <span className="ui-section-actions">{actions}</span>}
+      </div>
+      <div className="ui-foldblock-body" hidden={!on}>{children}</div>
     </section>
   );
 }

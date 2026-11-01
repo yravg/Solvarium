@@ -422,6 +422,10 @@ SECTIONS.scenarios = async function (pg, ok) {
   await pg.waitForSelector('[data-testid="risk-scenarios"]');
   ok(await pg.locator('[data-testid="risk-no-scenarios"]').count() === 1, 'no saved scenarios: empty state (' + (await pg.locator('[data-testid="risk-no-scenarios"]').innerText()).slice(0, 60) + '…)');
   await runRisk(pg);
+  await sub(pg, 'Risk', 'results');
+  const tileP80 = await pg.locator('[data-testid="risk-tile-p80"]').innerText(), rowP80 = (await pg.locator('[data-testid="conf-P80"] td').nth(1).innerText()).trim();
+  ok(tileP80.includes(rowP80), 'the P80 tile reads the confidence table row: ' + rowP80);
+  await sub(pg, 'Risk', 'scenarios');
   await saveScen(pg, 'Run A');
   ok(await pg.locator('[data-testid="risk-scenarios-too-few"]').count() === 1, 'one scenario: "Select at least two scenarios to compare"');
   await runRisk(pg);
@@ -510,7 +514,7 @@ SECTIONS.uncertainty = async function (pg, ok) {
   const before = { gantt: await ganttSnap(pg), csv: await scheduleCsv(pg), store: await storeSnap(pg) };
   await riskInputs(pg);
   const n0 = await unmodelled(pg);
-  const d2 = (await pg.locator('[data-testid="risk-input-grid"] span.mono:text-is("J2")').locator('xpath=following-sibling::span[2]').innerText()).trim();
+  const d2 = (await pg.locator('[data-testid="risk-input-grid"] tr:has(b:text-is("J2")) td:nth-child(3)').innerText()).trim();
   await pg.fill('input[aria-label="J2 O"]', String(Math.max(1, d2 - 1)));
   await pg.fill('input[aria-label="J2 ML"]', d2);
   await pg.fill('input[aria-label="J2 P"]', String(+d2 + 3));
@@ -684,9 +688,9 @@ SECTIONS.ribbon = async function (pg, ok) {
   // LG3 Lags (DCMA #3, the default set since AUD2) fails in 1.5 Internals & MEP: the cell lists A25 and A27, a click on A25 opens it on the Gantt
   await pg.locator('[data-testid="ribbon-LG3"] .chip').nth(4).click();
   const cell = pg.locator('[data-testid="ribbon-cell"]');
-  const ids = await cell.locator('.tr.click > span:first-child').allInnerTexts();
+  const ids = await cell.locator('tr.click > span:first-child').allInnerTexts();
   ok(/LG3 Lags × 1\.5/.test(await cell.innerText()) && ids.includes('A25'), 'LG3 × 1.5 lists its failing activities: ' + ids.join(', '));
-  await cell.locator('.tr.click:has-text("A25")').first().click();
+  await cell.locator('tr.click:has-text("A25")').first().click();
   await pg.waitForSelector('[data-testid="gantt-focus-chip"]');
   ok(/A25 · 1 activities/.test(await pg.locator('[data-testid="gantt-focus-chip"]').innerText()), 'clicking A25 opens the Gantt on A25');
   await pg.click('[data-testid="gantt-focus-chip"]');
@@ -796,7 +800,7 @@ SECTIONS.scorecard = async function (pg, ok) {
 
 // T-47-11: Risk > Register on DEMO-RIV: empty state, add / edit / delete with every field, kept on reload, the 5×5
 // map with its pre/post toggle and cell filter, proposals accepted or rejected, and the schedule never moves
-const regRows = async (pg) => (await pg.locator('[data-testid="risk-register"] .tr.click').allInnerTexts()).map(t => t.replace(/\s+/g, ' '));
+const regRows = async (pg) => (await pg.locator('[data-testid="risk-register"] tr.click').allInnerTexts()).map(t => t.replace(/\s+/g, ' '));
 async function addRisk(pg, vals) {
   await pg.click('[data-testid="risk-register"] .hd button:has-text("Risk")');
   const f = pg.locator('[data-testid="risk-editor"] input');
@@ -830,7 +834,7 @@ SECTIONS.register = async function (pg, ok) {
   ok(rows.length === 1 && rows[0].startsWith('R-02'), 'clicking R-02\'s cell filters the register to it');
   await cellOfId('R-02').click({ position: { x: 3, y: 3 } });
   // edit, then reload: every value is kept
-  await pg.locator('[data-testid="risk-register"] .tr.click:has-text("R-01")').click();
+  await pg.locator('[data-testid="risk-register"] tr.click:has-text("R-01")').click();
   await pg.locator('[data-testid="risk-editor"] input').nth(11).fill('Package manager');
   await pg.click('[data-testid="risk-editor"] button:text-is("Save")');
   const r1 = (await regRows(pg))[0];
@@ -847,7 +851,7 @@ SECTIONS.register = async function (pg, ok) {
   await P.locator('> div').first().locator('button:text-is("Reject")').click();
   ok((await regRows(pg)).length === 3 && await P.locator('> div').count() === p0 - 2, 'Reject removes the suggestion and leaves the register at 3');
   // delete
-  await pg.locator('[data-testid="risk-register"] .tr.click:has-text("R-02")').click();
+  await pg.locator('[data-testid="risk-register"] tr.click:has-text("R-02")').click();
   await pg.click('[data-testid="risk-editor"] button:text-is("Remove")');
   rows = await regRows(pg);
   ok(rows.length === 2 && !rows.some(r => r.startsWith('R-02')), 'Remove deletes R-02');

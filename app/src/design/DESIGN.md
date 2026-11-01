@@ -54,6 +54,7 @@ Page content uses `src/design/ui`, one way for each pattern: `import { Select, T
 | A state | `StatusPill` | `tone` (`ok`, `warn`, `bad`), `dot`, `title` |
 | Share of a whole | `Meter` | `value`, `max`, `label`, `tone` |
 | A block of the page | `Section`: rules, no box | `title`, `meta`, `actions`, `pad` |
+| A rail block that folds | `Fold`: the body stays mounted | `title`, `meta`, `actions`, `defaultOpen`, or `open` with `onToggle` |
 | Nothing to show | `EmptyState`; `workspace/EmptyState.jsx` adds the preset kinds | `title`, `body`, `testid`, actions as children |
 | Where numbers come from | `SourceNote` | `title`, the text as children |
 | Loading | `Skeleton` | `lines`, `label` |
