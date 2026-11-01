@@ -6,18 +6,18 @@ Top 20 overall: Trace 1.45, Compare 1.40, Inputs 1.39, Trend 1.39, Exposure 1.38
 
 Top 10 with no mockup yet, the real new work: Plan & limits 1.36, Setup 1.30, Portfolio 1.28, Admin · Plans 1.27, U11 Activity centre 1.20, F108 Formulas 1.20, U02 Windows and layouts 1.19, F05 Storage, Save as and versions 1.15, F89 Workspace home 1.13, F101 Project menu dialogs 1.11.
 
-Fix first: Admin · Plans blanks the whole app on open. `openAdminPlansApi` is async, `AdminPlans.jsx` line 12 keeps the promise, so `api.list` throws in render and no boundary catches it. The server is not involved. Not fixed here.
+Admin · Plans blanked the whole app on open. Fixed on 2026-11-01, and a crash in one screen now stays inside that screen.
 
 Also seen: with an activity selected, the floating selection bar sits on top of open windows (F03 at 1024). Not fixed here.
 
-Shared problem: at 1024 with the default side panels, the analysis content area is 445 to 685 px wide, so most sub-screens clip or push items past the edge. This is most likely one fix in the shell, not 23 separate ones.
+Shared problem: at 1024 with an activity selected and the default side panels, the analysis content area is 445 px, and 24 of 35 sub-screens pushed items past the edge. Fixed in the shell on 2026-11-01: a first run below 1280 px starts with the navigator and inspector closed (973 px), a stored layout wins. Still past the edge at 973 px, per page: Risk Paths (+260 px), Results (+112), Cost risk (+131), Scenarios (+101), Inputs (+78); Reports Monthly (+257). Items clipped with no page scroll: Parity, Compare, Trend. Anyone with panels open at 1024 still gets 445 px.
 
 Nothing is so rare that it should stop work: `wait` is at most 0.51, and only F29 About, platform, offline & privacy settings reaches 0.5. This is Jev's guess; no usage data exists.
 
 ## How it was done
 
 - Clean head of main on the demo project (30 activities), one activity selected, Vite only, no server. Windows that need the server show their signed-out state. Default panels at 1600 x 900 and 1024 x 768.
-- Score = need + value - half the risk, the same as `main-pages-ui.md`, so the numbers compare with the 19 main pages. Jev reads measurements and visible text, not pictures.
+- Score = need + value - half the risk, the same formula as `main-pages-ui.md`. The questions were asked differently, so these numbers do not compare with the 19 main page scores. Jev reads measurements and visible text, not pictures.
 - Need, value, risk and wait were asked without a draft verdict. With one, a flipped verdict moved a score by up to 0.56 on a 13-screen sample, so it was left out. The draft came from five fact checks; `agree` is the only answer that saw it, and it is not in the table. Its weakest: Admin · Plans 0.09, Weather windows 0.30, F45 Interchange fidelity 0.31, F177 Community moderation 0.35.
 - Verdict rule: redesign when need >= 0.70 and value >= 0.65; light pass when need >= 0.45, or 3 or more native selects, or clipped containers at 1024; otherwise leave. Sub-screens may score above windows because of the narrow 1024 area, so compare within each group.
 - Facts: font sizes, native selects (sel), deepest nested boxes (depth), buttons, tables at 1600; content width, items past the right edge and clipped containers at 1024 where the width shrinks. "in mock" means a spec in `docs/handoff/main-pages/` covers it; "spec" is that spec's verdict where it differs from this rule. The owner rule on Risk Results and Time and cost charts still holds.
