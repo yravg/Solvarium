@@ -11,6 +11,7 @@ const APP = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const version = JSON.parse(fs.readFileSync(path.join(APP, 'package.json'), 'utf8')).version;
 const notes = readNotes();
 
+ok(fs.readFileSync(path.join(APP, 'src/analysis/reports/pack.js'), 'utf8').includes(`VERSION = 'Solvarium ${version}'`), 'the report footer names the same version');
 ok(notes.length > 0 && notes[0].version === version, 'the newest note is package.json version ' + version + ' (' + (notes[0] && notes[0].version) + ')');
 for (const f of fs.readdirSync(NOTES)) {
   const [r] = parseChangelog(fs.readFileSync(path.join(NOTES, f), 'utf8'));
