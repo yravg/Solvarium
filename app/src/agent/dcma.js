@@ -24,6 +24,10 @@ const spiderScheme = sc => ({ ...sc, metrics: sc.metrics.map(m => {
   return { ...m, filter: d.filter + ' AND NOT vol', denominator: d.denominator + ' AND NOT vol' };
 }) });
 
+/** What every score reads, so the analysis screens agree with Validation: the CPM on screen and the set under the calculation profile.
+ *  shortcut: the resource-critical #12 of a Spider RSC run stays in runHealth, so the two can differ by that check while such a run is on screen; move it here if a screen needs it. */
+export const healthInput = (ctx, scheme) => ({ cpm: ctx.healthCpm || ctx.cpm, scheme: ctx.healthOpts && ctx.healthOpts.profile === 'spider' ? spiderScheme(scheme) : scheme });
+
 /** Run a metric set on a project as health findings, in set order. No set given = the one saved on the version, else DEFAULT_SCHEME.
  *  opts.profile 'spider' applies the Spider / RCS profile; opts.rcpt = the resource-critical path test of the Spider RSC run on screen
  *  (state/spider.js healthOpts), which then answers #12. */

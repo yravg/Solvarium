@@ -2,6 +2,7 @@ import React, { useMemo, useState, useEffect } from 'react';
 import { setExportStamp, setCalcStamp } from '../../analysis/parity/stamp.js';
 import { headerScore } from '../../analysis/quality/scorecard.js';
 import { activeScheme } from '../../analysis/quality/schemeStore.js';
+import { healthInput } from '../../agent/dcma.js';
 import { AREAS, ANALYSIS_TABS } from '../../analysis/context.js';
 import { REGISTRY, loadArea, loadAllAreas } from './areas.lazy.js';
 import { tr, useLocale } from '../../i18n/index.js';
@@ -23,7 +24,7 @@ function ParityTag({ p }) {
 
 // Current score of what is on screen: the demo's fixed figure (marked, it is no score of the open schedule), the real scorecard composite, or "not scored" on a loop.
 function ScoreTag({ ctx }) {
-  const h = useMemo(() => (ctx.isDemo ? { score: ctx.demo.quality.score, level: ctx.demo.quality.level } : headerScore(ctx.project, ctx.cpm, activeScheme(ctx))), [ctx.isDemo, ctx.project, ctx.cpm, ctx.an && ctx.an.quality && ctx.an.quality.scheme]);
+  const h = useMemo(() => { if (ctx.isDemo) return { score: ctx.demo.quality.score, level: ctx.demo.quality.level }; const { cpm, scheme } = healthInput(ctx, activeScheme(ctx)); return headerScore(ctx.project, cpm, scheme); }, [ctx.isDemo, ctx.project, ctx.cpm, ctx.healthCpm, ctx.healthOpts && ctx.healthOpts.profile, ctx.an && ctx.an.quality && ctx.an.quality.scheme]);
   if (!h) return null;
   if (h.blocked || h.score == null) return <span className="tag warn" data-testid="score-tag"><span className="dot" />{tr('shell.score_not_scored')}</span>;
   if (ctx.isDemo) return <span className="tag warn" data-testid="score-tag" title={tr('shell.score_demo_title')}><span className="dot" />{tr('shell.score_tag_demo', { score: h.score.toFixed(1), level: h.level || '—' })}</span>;

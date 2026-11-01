@@ -8,6 +8,7 @@ import { maturity } from '../../../analysis/quality/scorecard.js';
 import { useRevisions } from '../forensics/useRevisions.js';
 import { download } from '../../../analysis/quality/xlsx.js';
 import { cellActs, actsCsv } from '../../../analysis/quality/ribbon.js';
+import { healthInput } from '../../../agent/dcma.js';
 import { tr } from '../../../i18n/index.js';
 import { ACT_FIELDS, LINK_FIELDS, clauseOf } from '../../../analysis/quality/metrics.js';
 import { buildConstruction, solveCPM } from '../../../engine/engine.js';
@@ -69,10 +70,11 @@ function editedNote(scheme) {
   return [tr('quality.edited_band', { bands, v1: bands === 1 ? '' : 's' }), tr('quality.weight_added', { weights, v1: weights === 1 ? '' : 's', added, v3: removed ? ', ' + removed + ' removed' : '' })];
 }
 
-function realModel(ctx, scheme) {
+function realModel(ctx, active) {
   const g = runGuards(ctx.project);
   if (g.blocked) return { blocked: g.blocked };
-  const s = scheduleOf(ctx.project, ctx.cpm);
+  const { cpm, scheme } = healthInput(ctx, active);
+  const s = scheduleOf(ctx.project, cpm);
   const all = [...LIBRARY, ...scheme.custom.filter(c => !libraryByCode.has(c.code))];
   const inScheme = new Map(scheme.metrics.map(m => [m.code, m]));
   const rows = all.map(d0 => {
@@ -110,7 +112,7 @@ const pctOut = (d, t) => { const n = parseFloat(String(t).replace('−', '-').re
 
 export default function Metrics({ ctx }) {
   const scheme = schemeOf(ctx);
-  const model = useMemo(() => (ctx.isDemo ? demoModel(scheme) : realModel(ctx, scheme)), [ctx.isDemo, ctx.project, ctx.cpm, scheme]);
+  const model = useMemo(() => (ctx.isDemo ? demoModel(scheme) : realModel(ctx, scheme)), [ctx.isDemo, ctx.project, ctx.cpm, ctx.healthCpm, ctx.healthOpts && ctx.healthOpts.profile, scheme]);
   const [filter, setFilter] = useState('all');
   const [sel, setSel] = useState(ctx.isDemo ? METRICS.selected : null);
   const [draft, setDraft] = useState(null);
