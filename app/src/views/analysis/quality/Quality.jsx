@@ -9,6 +9,7 @@ import { writeXlsx, download, XLSX_MIME } from '../../../analysis/quality/xlsx.j
 import { tr } from '../../../i18n/index.js';
 import { headerScore } from '../../../analysis/quality/scorecard.js';
 import { activeScheme } from '../../../analysis/quality/schemeStore.js';
+import { healthInput } from '../../../agent/dcma.js';
 import { PRESETS, presetScheme } from '../../../analysis/quality/metrics.js';
 import { coverage } from '../../../analysis/risk/uncertainty.js';
 import { riskState } from '../risk/common.jsx';
@@ -52,7 +53,7 @@ export function qualityModel(ctx, saved) {
   if (ctx.parity && ctx.parity.state === 'failed') history.push({ rev: ctx.parity.rev, bold: `Parity failed · ${ctx.parity.mismatches} mismatches`, rest: ' · every score keeps the stamp' });
   const base = { guards, history, title: tr('quality.dcma_14_point', { rev: m.rev }), thresholds: saved, thrNote: [tr('quality.saved_with_this_project_s_version_other')] };
   if (g.blocked) return { ...base, rows: [], counts: null, denomNote: '', cmap: [], cmapCap: '', cmapNote: '' };
-  const vc = ctx.p6Cpm || ctx.cpm, s = scheduleOf(p, vc); // P6 profile: the P6 view's dates and floats, as the Validation tab
+  const vc = ctx.healthCpm || ctx.p6Cpm || ctx.cpm, s = scheduleOf(p, vc); // the dates and floats of the Validation tab (P6 or Spider profile)
   const res = runDcma14(s, saved, { cpt: minuteCriticalPathTest(analysisDates(ctx)) });
   const cm = constraintMap(s);
   const hardN = cm.filter(c => c.cls === 'hard').reduce((a, c) => a + c.n, 0);
@@ -146,7 +147,7 @@ export default function Quality({ ctx }) {
     if (w) { w.document.write(html); w.document.close(); w.focus(); w.print(); } else download('dcma-14.html', html, 'text/html');
   };
   const slug = (ctx.meta.name || 'project').replace(/\W+/g, '-');
-  const reportMeta = () => { const h = model.demo ? { score: ctx.demo.quality.score } : headerScore(ctx.project, ctx.cpm, activeScheme(ctx)); return { ...ctx.meta, score: h ? h.score : null, uncertainty: uncertaintyOf(ctx) }; };
+  const reportMeta = () => { const h = model.demo ? { score: ctx.demo.quality.score } : (({ cpm, scheme }) => headerScore(ctx.project, cpm, scheme))(healthInput(ctx, activeScheme(ctx))); return { ...ctx.meta, score: h ? h.score : null, uncertainty: uncertaintyOf(ctx) }; };
   const reportCsv = () => download('dcma-14-report-' + slug + '.csv', dcmaReportCsv(reportMeta(), model.report || { rows: model.rows, counts: model.counts, thresholds: model.thresholds }), 'text/csv');
   const issueReport = () => {
     const res = model.report || { rows: model.rows, counts: model.counts };
