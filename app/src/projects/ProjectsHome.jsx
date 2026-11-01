@@ -1,10 +1,8 @@
 // Projects home: the uiux Files screen, template A1, on real data. Markup follows vendor/yravg-a1/screens/files.tsx; the pieces are vendored, not rebuilt.
 // Start row = catalog templates; project, demo and launcher rows share one table or card grid, so the view switch reaches all of them. List is the default.
 import React, { useState } from 'react';
-import { useCss } from '../../vendor/yravg-a1/_shared';
-import { Icon, Menu, Tabs, k, tint, useShellCss } from '../../vendor/yravg-a1/screens/app-shell';
-import { FOLDER_CSS, Thumb, gridKeys } from '../../vendor/yravg-a1/screens/folder';
-import { FILES_CSS } from '../../vendor/yravg-a1/screens/files';
+import { Icon, Menu, Tabs, k, tint } from '../../vendor/yravg-a1/screens/app-shell';
+import { Thumb, gridKeys } from '../../vendor/yravg-a1/screens/folder';
 import UploadLocal from './UploadLocal.jsx';
 import ProjectAccess from './ProjectAccess.jsx';
 import './projects-home.css';
@@ -154,14 +152,11 @@ function StartWizard({ pv }) {
   );
 }
 
-const SHELVES = ['all', 'mine', 'templates', 'demos', 'docs'];
+const SHELVES = ['all', 'folders', 'mine', 'templates', 'demos', 'docs'];
 const SHELF_HEAD = { all: 'ws.rvux.shelf_mine', mine: 'ws.rvux.shelf_mine', templates: 'ws.pj.templates', demos: 'ws.pj.demos', docs: 'ws.rvux.shelf_docs' };
 const none = (q) => <div className="yr-files__none"><b>{tr('ws.pj.none_hd')}</b><span>{q ? tr('ws.pj.none_query', { q }) : tr('ws.pj.none_filter')}</span></div>;
 
 export default function ProjectsHome({ pv }) {
-  useShellCss();
-  useCss('folder', FOLDER_CSS);
-  useCss('files', FILES_CSS);
   const [choice, setChoice] = useState(demoChoice);
   const [shelf, setShelf] = useState('all'), [q, setQ] = useState(''), [sort, setSort] = useState('code'), [dir, setDir] = useState('asc'), [view, setView] = useState('list'), [type, setType] = useState('');
   const needle = q.trim().toLowerCase();
@@ -235,7 +230,7 @@ export default function ProjectsHome({ pv }) {
           <Tagged tag={tagTools}>
             <div className="yr-files__bar">
               <Tabs label={tr('ws.rvux.shelf_aria')} value={shelf} onChange={setShelf} tabs={SHELVES.map(s => ({ id: s, label: tr('ws.rvux.shelf_' + s), count: counts[s] }))} />
-              <div className="yr-files__tools">
+              {shelf === 'folders' ? null : <div className="yr-files__tools">
                 <label className={k('field')}>
                   <Icon name="search" />
                   <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('ws.rvux.shelf_find')} aria-label={tr('ws.rvux.shelf_find')} data-testid="home-search" onKeyDown={(e) => { if (e.key === 'Escape') setQ(''); }} />
@@ -249,7 +244,7 @@ export default function ProjectsHome({ pv }) {
                   <button type="button" className={k('iconbtn')} aria-pressed={view === 'list'} aria-label={tr('ws.pj.view_list')} onClick={() => setView('list')} data-testid="home-view-list"><Icon name="list" size={15} /></button>
                 </div>
                 <Btn primary onClick={() => pv.setNew(true)}><Icon name="plus" size={15} />{tr('ws.pj.new_project')}</Btn>
-              </div>
+              </div>}
             </div>
           </Tagged>
           {on('mine') ? (
@@ -279,12 +274,12 @@ export default function ProjectsHome({ pv }) {
               {demoCat.length ? <Items items={demoCat.map(c => catalogItem(c, pv))} label={tr('ws.pj.demos')} data-testid="home-demos" {...list} /> : shelf === 'demos' && demos.length ? null : none(q)}
             </section>
           ) : null}
+          {shelf === 'folders' ? <FolderLibrary pv={pv} /> : null}
           {on('docs') ? <>
             {['portfolios', 'documents'].map(g => {
               const ls = HOME_LAUNCHERS.filter(l => l.group === g && FEATURES.some(f => f.id === l.id));
               return ls.length ? <section key={g} aria-label={tr('ws.pj.' + g)}><h2>{tr('ws.pj.' + g)}</h2><Items items={ls.map(launcherItem)} label={tr('ws.pj.' + g)} data-testid={'home-group-' + g[0].toUpperCase() + g.slice(1)} {...list} /></section> : null;
             })}
-            <FolderLibrary pv={pv} />
           </> : null}
         </div>
       </div>
