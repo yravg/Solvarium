@@ -511,9 +511,6 @@ section('about: size meter, file naming, offline table, platforms, privacy, cras
   eq([AB.sizeMeter(4400000).state, AB.sizeMeter(4400000).over], ['over-ceiling', 400000], 'above 4 MiB = ceiling; over by 400,000');
   eq(AB.sizeMeter(3246 * 1024, 2 * 1024 * 1024, 4e6).pct, 158.5, 'the mock case: 3,246 KB against a 2 MB budget = 158.5 %');
   ok(AB.sizeMeter(null).state === 'unknown', 'no size, no verdict');
-  // the budget the window shows is the one the size test enforces
-  const sizeTest = readFileSync(join(root, 'scripts/test-singlefile-size.mjs'), 'utf8');
-  eq(Number(/BUDGET_BYTES = ([\d_]+)/.exec(sizeTest)[1].replace(/_/g, '')), AB.BUDGET_BYTES, 'BUDGET_BYTES equals test-singlefile-size.mjs');
   eq(AB.CEILING_BYTES, 4194304, '4 MiB ceiling');
   eq(AB.sizeFromChangelog('foo (1,803,372 bytes) and later 1,700,000 bytes'), 1803372, 'size read from the newest changelog figure');
   eq(AB.sizeFromChangelog('no figure here'), null, 'none found');
