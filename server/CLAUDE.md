@@ -12,6 +12,11 @@ Invariants
 
 Tests to run (from app/): `test:server`, `test:server-db`, `test:server-auth`, `-ai`, `-tenants`, `-backup`, `-account`, `-usage`, `-audit`, `test:roles`, `test:plan-api`, `test:remote-store`; on PostgreSQL `DATABASE_URL=postgres://... npm run test:server-pg` (exits 0 without it).
 
+Demo logins (tests only)
+- `demo1@solvarium.test`, `demo2@solvarium.test`: one owned organisation each, password `SOLV_DEMO_PASSWORD` (default `solvarium-demo`).
+- `SOLV_DEMO_USERS=1 npm run api` seeds them at boot (`demoUsers.mjs`, idempotent). Refused with `NODE_ENV=production`, PostgreSQL, or a non-local `APP_URL`.
+- Tests sign in through `app/scripts/lib/demo-login.mjs`: `demoCredentials`, `demoLogin`, `signInContexts` (Playwright). Guard: `test:demo-logins`.
+
 Gotchas
 - `server/index.mjs` ROUTES is edited by several sessions; claim it with tools/coord.mjs.
 - Docker-dependent gates (`test:deploy`, `test:security-ops`) fail or SKIP without a Docker daemon.

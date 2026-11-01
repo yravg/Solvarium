@@ -3,6 +3,7 @@ import { chromium } from 'playwright';
 import { runAnalysisChecks } from './test-analysis-ui.mjs';
 
 import { openTab, activeTab } from './nav-lib.mjs';
+import { signInContexts } from './lib/demo-login.mjs';
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const SHOT = process.env.SHOT_DIR || '.';
 let fails = 0;
@@ -15,6 +16,7 @@ const tab = async (pg, name) => {
 };
 
 const browser = await chromium.launch();
+await signInContexts(browser, BASE); // API on: the app sends a signed-out visitor to /login
 const page = await (await browser.newContext({ viewport: { width: 1500, height: 900 } })).newPage();
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));

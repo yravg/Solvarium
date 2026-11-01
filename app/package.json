@@ -422,6 +422,7 @@
     "test:onboarding": "node scripts/test-onboarding.mjs",
     "test:plan-ui": "node scripts/test-plan-ui.mjs",
     "test:server-auth": "node --no-warnings scripts/test-server-auth.mjs",
+    "test:demo-logins": "node --no-warnings scripts/test-demo-logins.mjs",
     "test:server-tenants": "node --no-warnings scripts/test-server-tenants.mjs",
     "test:server-backup": "node --no-warnings scripts/test-server-backup.mjs",
     "test:server-db": "node --no-warnings scripts/test-server-db.mjs",
