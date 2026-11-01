@@ -124,6 +124,7 @@ async function shelf(listing) {
   await p.waitForSelector('.gtop');
   await tab(p, 'Projects');
   await p.waitForSelector('text=My projects');
+  await p.click('[data-testid="home-shelf-folders"]');
   await p.waitForTimeout(300);
   return { ctx, p, shown: await p.isVisible('[data-testid="folder-library"]') };
 }
@@ -136,7 +137,8 @@ ok(/P6\s*1/.test(await lib.p.textContent('[data-testid="lib-cat-p6"]')) && /PSPL
 ok(await lib.p.isVisible('text=2 macOS metadata files'), 'hidden metadata files are reported');
 ok(await lib.p.isVisible('[data-testid="lib-file-A.xer"]'), 'a file at the top of the folder is listed on opening');
 await lib.p.click('[data-testid="lib-cat-excel"]');
-ok(!(await lib.p.isVisible('[data-testid="lib-file-B.xlsb"]')), 'a file in a subfolder waits behind its folder');
+ok(await lib.p.isVisible('.pj-lib-sub:text-is("Recent files")') && await lib.p.isVisible('[data-testid="lib-file-B.xlsb"]'), 'a file in a subfolder shows in Recent files under the folder tiles');
+ok(/Excel/.test(await lib.p.textContent('[data-testid="lib-file-B.xlsb"] .pj-lib-dir')), 'a recent file names its folder');
 await lib.p.click('.pj-lib .yr-files__dir[title="Excel"]');
 ok(await lib.p.isVisible('[data-testid="lib-file-B.xlsb"] >> text=binary workbook'), 'unreadable file listed with the reason');
 await lib.p.click('[data-testid="lib-cat-psplib"]');
@@ -144,8 +146,23 @@ ok(/2 files/.test(await lib.p.textContent('.pj-lib .yr-files__dir[title="psplib"
 await lib.p.click('.pj-lib .yr-files__dir[title="psplib"]');
 await lib.p.click('.pj-lib .yr-files__dir:has-text("j120")'); // the tile sits under the mouse, and the app tooltip takes its title on hover
 ok((await lib.p.textContent('.pj-lib [aria-current="page"]')) === 'j120', 'the breadcrumb ends at the open folder');
-await lib.p.click('.pj-lib .yr-folder__crumb:text-is("psplib")');
+await lib.p.click('.pj-lib .yr-folder__crumb:text-is("PSPLIB")');
+await lib.p.click('[data-testid="lib-view-all"]');
+ok(!(await lib.p.isVisible('.pj-lib .yr-files__dir')) && /psplib/.test(await lib.p.textContent('[data-testid="lib-file-j12051_3.sm"] .pj-lib-dir')), 'All files drops the tiles and names the folder of each row');
+await lib.p.click('[data-testid="lib-view-folders"]');
+await lib.p.click('.pj-lib .yr-files__dir:has-text("psplib")');
 ok(await lib.p.isVisible('.pj-lib .yr-files__dir:has-text("j120")'), 'the breadcrumb goes back up');
+await lib.p.click('[data-testid="lib-cat-p6"]');
+await lib.p.click('[data-testid="lib-type"]');
+ok(await lib.p.isVisible('text=.xer · 1'), 'the type filter lists the extensions of the category with counts');
+await lib.p.keyboard.press('Escape');
+await lib.p.click('[data-testid="lib-pop-out"]');
+await lib.p.waitForSelector('[data-testid="ws-win-F181"] [data-testid="lib-cat-p6"]');
+ok(true, 'Pop out opens Project folders in its own window');
+ok(!(await lib.p.isVisible('[data-testid="ws-win-F181"] [data-testid="lib-pop-out"]')), 'the window has no Pop out button');
+await lib.p.click('[data-testid="ws-close-F181"]');
+await lib.p.waitForSelector('[data-testid="ws-win-F181"]', { state: 'detached' });
+await lib.p.click('[data-testid="lib-cat-psplib"]');
 await lib.p.fill('input[aria-label="Search files"]', 'j12051_3');
 ok(await lib.p.isVisible('[data-testid="lib-file-j12051_3.sm"]') && !(await lib.p.isVisible('[data-testid="lib-file-j12051_2.sm"]')), 'search finds a file in any folder of the category');
 await lib.p.fill('input[aria-label="Search files"]', 'j12051_2');

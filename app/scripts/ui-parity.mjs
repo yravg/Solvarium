@@ -81,6 +81,7 @@ async function openLive(browser, mode) {
   await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
   const pg = await ctx.newPage();
   await pg.goto(BASE + '/#tab=projects', { waitUntil: 'load' });
+  await pg.click('[data-testid="home-shelf-folders"]', { timeout: 20000 }).catch(() => {});
   if (!(await pg.waitForSelector('[data-testid="folder-library"]', { timeout: 20000 }).catch(() => null))) return { skip: 'no Project folders shelf (the server has no library.local.json folder)' };
   await pg.click('[data-testid="lib-cat-spider"]');
   await pg.fill('input[aria-label="Search files"]', '1km_road');
