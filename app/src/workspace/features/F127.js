@@ -3,7 +3,7 @@ import { defineFeature } from '../registry.js';
 
 export default defineFeature({
   id: 'F127', name: 'Field report extract: PDF, Excel and Word', category: 'exchange',
-  keywords: ['extract', 'pdf', 'signature', 'ocr', 'excel', 'template', 'word', 'mom', 'tracked changes', 'ekstrak'],
+  keywords: ['extract', 'pdf', 'signature', 'ocr', 'excel', 'template', 'word', 'gridcraft', 'mom', 'tracked changes', 'ekstrak'],
   stories: ['XLG-105', 'XLG-106', 'XLG-107', 'XLG-108', 'XLG-109', 'XLG-110', 'XLG-111', 'XLG-112', 'XLG-113', 'XLG-114', 'XLG-115', 'XLG-116', 'XLG-117'], size: { w: 1000, h: 680 },
   load: () => import('../windows/F127Window.jsx'),
 });
