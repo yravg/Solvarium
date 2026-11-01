@@ -121,7 +121,7 @@ await page.click('[data-testid="hdr-pin-menu"] [data-testid="hdr-pin-menu-f-F43"
 ok((await ids(page)).includes('hdr-pin-f-F43') === had, 'and toggled back');
 
 // stale or hostile storage never throws
-await page.evaluate(() => localStorage.setItem('schedmate.ribbon', JSON.stringify({ pins: ['nope:1', 5, 'tab:gantt', 'tab:gantt', null] })));
+await page.evaluate(() => { localStorage.removeItem('schedmate.favs'); localStorage.setItem('schedmate.ribbon', JSON.stringify({ pins: ['nope:1', 5, 'tab:gantt', 'tab:gantt', null] })); }); // no Quick template, so the saved list is the one in use
 await page.reload();
 await page.waitForSelector('[data-testid="hdr-quick"]');
 ok(JSON.stringify(await ids(page)) === JSON.stringify(['hdr-pin-tab-gantt']), 'unknown keys are skipped, duplicates and non-strings dropped');
