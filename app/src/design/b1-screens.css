@@ -19,9 +19,9 @@ html {
   .an-strip { padding: 0 12px; gap: 4px 8px; min-height: 32px; background: var(--surface); }
   .an-strip .lbl { display: none; }
   .an-strip .seg { gap: 2px; align-self: stretch; }
-  .an-strip .seg .pill { height: 32px; padding: 0 10px; border: 0; border-radius: 0; background: transparent; box-shadow: inset 0 -2px 0 transparent; font: 450 12.5px/16px var(--font-sans); }
-  .an-strip .seg .pill:hover { color: var(--text); }
-  .an-strip .seg .pill.on, .an .an-strip .seg .pill.on { background: transparent; color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
+  .an-strip .seg .pill, .ui-tab { height: 32px; padding: 0 10px; border: 0; border-radius: 0; background: transparent; box-shadow: inset 0 -2px 0 transparent; font: 450 12.5px/16px var(--font-sans); }
+  .an-strip .seg .pill:hover, .ui-tab:hover:not(:disabled) { color: var(--text); }
+  .an-strip .seg .pill.on, .an .an-strip .seg .pill.on, .ui-tab[aria-selected="true"] { background: transparent; color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
   .an .an-strip .tag { background: var(--card); color: var(--text-2); border-radius: var(--radius-s); font: 500 11px/16px var(--font-sans); padding: 1px 6px; }
 
   /* Black is not a B1 state: an active segment is a raised neutral, an emphasised button is the accent */
