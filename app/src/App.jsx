@@ -10,7 +10,7 @@ import { createLessons, chipNodeIds } from './agent/brain.js';
 import Header from './views/Header.jsx';
 import AgentTab from './views/AgentTab.jsx';
 import NotFound from './views/NotFound.jsx';
-import { ModelSetupTab, TeamTab, SimulateTab, HowTab, DragLabTab, DataTab, ValidationTab, DashboardTab } from './views/tabs.lazy.js'; // T-08-11: lazy per tab (perf.config.mjs)
+import { ModelSetupTab, TeamTab, SimulateTab, HowTab, DragLabTab, DataTab, ValidationTab, DashboardTab, ProjectsHome } from './views/tabs.lazy.js'; // T-08-11: lazy per tab (perf.config.mjs)
 const F90Window = React.lazy(() => import('./workspace/windows/F90Window.jsx')); // PlanLab parity tab (F90), lazy like the other tabs
 const MobileDigest = React.lazy(() => import('./views/MobileDigest.jsx')); // FEAT-10 /#tab=mobile
 import KpiStrip from './views/KpiStrip.jsx';
@@ -28,7 +28,7 @@ import SheetPick from './views/SheetPick.jsx';
 import SprjLogin from './views/SprjLogin.jsx';
 import ImportPreview from './views/ImportPreview.jsx';
 import ExportP6Dialog from './views/ExportP6Dialog.jsx';
-import { ProjectsHome, ProjectsDialogs } from './projects/ProjectsTab.jsx';
+import { ProjectsDialogs } from './projects/ProjectsTab.jsx';
 import AnalysisShell from './views/analysis/Shell.jsx';
 import { LazyBody } from './workspace/shell/LazyBody.jsx';
 import { ANALYSIS_TABS } from './analysis/context.js';

@@ -11,3 +11,4 @@ export const DragLabTab = lazy(() => import('./DragLabTab.jsx'));
 export const DataTab = lazy(() => import('./DataTab.jsx'));
 export const ValidationTab = lazy(() => import('./ValidationTab.jsx'));
 export const DashboardTab = lazy(() => import('./DashboardTab.jsx'));
+export const ProjectsHome = lazy(() => import('../projects/ProjectsHome.jsx')); // the landing screen; lazy keeps the vendored Files pieces out of the entry

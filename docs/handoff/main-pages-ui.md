@@ -21,6 +21,8 @@ Pages landed:
 - F2 Project Window: 17 foldable groups in logic (`PW_GROUPS`), coloured tree icons (the board draws the Spider sprite, not shipped).
 - Forensics: Compare, EoT register, Windows, Half-step, TIA and Trend flat on the shared pieces, dates read and type DD/MM/YYYY (`DateInput.jsx`), Compare exports in a menu. EoT keeps the Name column the board drops.
 - Assurance: Parity, Quality, Scorecard, Metrics, Ribbon, Cleanse and Benchmark flat on `.anq`, split by flex-wrap; Fuse untouched. Rails use Tabs with every panel mounted. The analysis strip caption shrinks with an ellipsis so tabs and tags stay on one row at 1600 px.
+- Data: the sheet, Apply on the top row; Project and Resources stay in the rail beside it, so no second tab as on the board. Projects home held for a rebuild from the uiux Files screen.
+- Projects home: pilot of the code-reuse method, the uiux Files screen B1 on real data. Source copied to `app/vendor/yravg-b1` (README: commit, re-sync, how to use the pieces), page in `projects/ProjectsHome.jsx` (lazy), app alignment only in `projects/projects-home.css`. Map of catalogue items onto every page: `docs/handoff/main-pages/catalogue-map.md`.
 - Dashboard: one ruled surface, schedule tiles over indicator tiles, flat page tabs. The page still scrolls with the bottom pane open (owner's call, not folded).
 
 Triage, priority order. Rubric by the mockup sessions; Jev reads their evidence as text, not the pictures. Score = need + value - half the rebuild risk, a first guess.

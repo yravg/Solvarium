@@ -25,6 +25,7 @@ await page.waitForSelector('.gtop');
 await tab(page, 'Projects');
 await page.waitForSelector('text=My projects');
 ok(await page.isVisible('text=No saved projects yet'), 'empty My projects state');
+ok((await page.locator('.pj-empty-line').boundingBox()).height < 70, 'the empty row is one line, so the templates stay in the first view');
 await page.screenshot({ path: SHOT + '/projects-home-empty.png' });
 
 // Demo clone → tour prompt → Just open
@@ -48,6 +49,28 @@ await page.waitForSelector(sw('NEW'));
 await tab(page, 'Projects');
 ok(await page.isVisible('[data-testid="project-card-NEW"]'), 'blank lands in My projects');
 await page.screenshot({ path: SHOT + '/projects-home.png' });
+
+// Home on the vendored Files screen: the tagged controls, list view, sort direction, no-match state, keyboard
+for (const id of ['home-shelf-all', 'home-shelf-docs', 'home-search', 'home-sort']) ok(await page.locator('[data-testid="' + id + '"]').count() === 1, 'home keeps ' + id);
+ok(await page.locator('.pj-b1 [role="tablist"]').getAttribute('aria-label') === 'Project shelves', 'the shelf tabs keep their label');
+await page.click('[role="radio"][aria-label="List"]');
+ok(await page.locator('.ui-as-folders[data-view="list"]').count() >= 1, 'list view shows the projects as rows');
+await page.click('[role="radio"][aria-label="Grid"]');
+const codes = () => page.locator('.ui-as-folders [data-testid^="project-card-"]').evaluateAll(els => els.map(e => e.dataset.testid));
+const up = await codes();
+await page.click('.ui-as-sort');
+ok(JSON.stringify(await codes()) === JSON.stringify([...up].reverse()), 'the sort button reverses the order');
+await page.click('.ui-as-sort');
+await page.fill('[data-testid="home-search"]', 'zz-no-such-project');
+ok(await page.isVisible('text=Nothing matches'), 'a search with no hit says so');
+await page.fill('[data-testid="home-search"]', '');
+await page.click('[data-testid="home-shelf-templates"]');
+ok(await page.isVisible('[data-testid="catalog-card-NEW"]') && !(await page.isVisible('[data-testid="project-card-NEW"]')), 'the Templates shelf shows templates only');
+await page.click('[data-testid="home-shelf-all"]');
+await page.focus('[data-testid="project-card-NEW"] button:text-is("Delete")');
+await page.keyboard.press('Enter');
+ok(await page.isVisible('.dialog button:text-is("Delete")'), 'Enter on a card action runs that action, not Open');
+await page.click('.dialog button:text-is("Cancel")');
 
 // Navigator: rows = project × version
 await page.click('[data-testid="projects-nav-open"]');
