@@ -4,8 +4,7 @@
 .dsh .sp { flex: 1; min-width: 0; }
 .dsh-bar { flex: none; display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; min-height: 40px; padding: 4px 16px; box-sizing: border-box; border-bottom: 1px solid var(--line); }
 .dsh-pages { padding: 0 16px 0 6px; }
-.dsh .dsh-pages .ui-tabs { border-bottom: 0; align-self: stretch; }
-.dsh .dsh-pages .ui-tab { height: 40px; }
+.dsh .dsh-pages .ui-tabs { --tab-h: 40px; border-bottom: 0; align-self: stretch; }
 .dsh-zoom { display: inline-flex; align-items: center; gap: 4px; }
 .dsh-zoom .m { width: 34px; text-align: center; }
 .dsh-title h2 { margin: 0; font: 600 16px/22px var(--font-sans); }

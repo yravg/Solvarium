@@ -20,9 +20,7 @@ html {
   .ag-scroll { flex: 1; min-height: 0; overflow-y: auto; }
   .ag-bar { position: relative; flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; min-height: 36px; padding: 0 8px; border-bottom: 1px solid var(--line); }
   .ag-side .ag-bar { flex-wrap: nowrap; padding-inline-end: 30px; }
-  .ag-bar .ui-tabs { align-self: stretch; flex-wrap: nowrap; border-bottom: 0; }
-  .ag-bar .ui-tab { height: 36px; font-size: 12px; font-weight: 500; }
-  .ag-bar .ui-tab[aria-selected="true"] { font-weight: 600; }
+  .ag-bar .ui-tabs { --tab-h: 36px; --tab-fs: 12px; align-self: stretch; border-bottom: 0; }
   .ag-bar-gap { flex: 1; }
   .ag-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; min-width: 0; margin-inline-start: auto; padding: 4px 0; }
   .ag-acts .btn .ag-chev { margin-inline-start: 2px; }
@@ -154,6 +152,6 @@ html {
   @container ag-main (max-width: 640px) {
     .ag-status { display: none; }
     .ag-acts .btn { padding: 0 6px; }
-    .ag-bar .ui-tab { padding: 0 8px; }
+    .ag-bar .ui-tabs { --tab-px: 8px; }
   }
 }

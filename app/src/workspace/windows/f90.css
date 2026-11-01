@@ -1,8 +1,7 @@
 /* PlanLab parity (F90), the tab and the window. Tokens only; the shared pieces carry the rest. */
 .c4.f90 { display: flex; flex-direction: column; height: 100%; min-height: 0; padding: 0; overflow: hidden; container-type: inline-size; background: var(--surface); font-size: 12px; line-height: 16px; }
 .f90 .ui-tabs { flex: none; padding-inline: 4px; }
-.f90 .ui-tab { height: 30px; }
-.f90 .ui-tab small { margin-inline-start: 5px; font-size: 11px; font-weight: 400; color: var(--muted); }
+.f90 .ui-tabs { --tab-h: 30px; }
 .f90-head { flex: none; display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 12px; }
 .f90-title { font: 600 13px/18px var(--font-sans); color: var(--text); }
 .f90-m { font-size: 11px; line-height: 14px; color: var(--muted); }

@@ -11,7 +11,7 @@ const here = dirname(fileURLToPath(import.meta.url)), src = join(here, '../src')
 const tmp = mkdtempSync(join(here, '../node_modules/.sm-design-ui-'));
 process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 const out = join(tmp, 'ui.mjs');
-await build({ stdin: { contents: `export * from './src/design/ui/index.jsx'; export { default as WsEmpty } from './src/workspace/EmptyState.jsx'; export { default as React } from 'react'; export { renderToStaticMarkup } from 'react-dom/server';`, resolveDir: join(here, '..'), loader: 'js' }, bundle: true, format: 'esm', platform: 'node', outfile: out, jsx: 'automatic', logLevel: 'error', external: ['react', 'react/*', 'react-dom', 'react-dom/*'] });
+await build({ stdin: { contents: `export * from './src/design/ui/index.jsx'; export { default as WsEmpty } from './src/workspace/EmptyState.jsx'; export { SegmentedNav, TabsNav, tagOptions } from './src/design/ui/segmented.jsx'; export { default as React } from 'react'; export { renderToStaticMarkup } from 'react-dom/server';`, resolveDir: join(here, '..'), loader: 'js' }, bundle: true, format: 'esm', platform: 'node', outfile: out, jsx: 'automatic', logLevel: 'error', external: ['react', 'react/*', 'react-dom', 'react-dom/*'] });
 const UI = await import(pathToFileURL(out).href);
 const { React, renderToStaticMarkup, nextItem } = UI;
 const h = (name, props, ...kids) => renderToStaticMarkup(React.createElement(UI[name] || name, props, ...kids));
@@ -30,13 +30,19 @@ console.log('controls');
   ok(f.startsWith('<label') && has(f, 'Owner', 'Who', 'role="alert"', 'Required', '<input'), 'Field wraps the control in its label, with hint and error');
 
   const items = [{ value: 'd', label: 'Day', testid: 'seg-d' }, { value: 'w', label: 'Week', disabled: true }, { value: 'm', label: 'Month' }];
-  const g = h('Segmented', { label: 'Range', items, value: 'm', onChange() {} });
-  ok(has(g, 'class="seg ui-seg"', 'role="radiogroup"', 'aria-label="Range"', 'class="pill on"', 'aria-checked="true"', 'data-testid="seg-d"'), 'Segmented reuses .seg and .pill as a radio group');
+  const g = h('SegmentedNav', { label: 'Range', items, value: 'm', onChange() {} });
+  ok(has(g, 'class="ui-seg seg"', 'ui-seg__opt', 'role="radiogroup"', 'aria-label="Range"', 'data-active="true"', 'aria-checked="true"'), 'Segmented is the real B1 SegmentedControl, still .seg, as a radio group');
+  // the piece takes no test ids, tagOptions sets them on the DOM
+  const attrs = {}, opt = (i) => ({ setAttribute: (k, v) => { attrs[i + k] = v; }, removeAttribute: (k) => { delete attrs[i + k]; } });
+  attrs['1title'] = 'stale';
+  const root = { ...opt('r'), querySelectorAll: () => [opt(0), opt(1)] };
+  UI.tagOptions({ querySelector: () => root }, [{ testid: 'seg-d', title: 'Why' }, {}], 'seg');
+  ok(attrs['rdata-testid'] === 'seg' && attrs['0data-testid'] === 'seg-d' && attrs['0title'] === 'Why' && !('1title' in attrs), 'test ids and titles reach the options, a stale title goes');
   ok(count(g, /tabindex="0"/g) === 1 && count(g, /disabled=""/g) === 1, 'Segmented: one tab stop, disabled item');
-  ok(count(h('Segmented', { label: 'Range', items, value: 'zzz', onChange() {} }), /tabindex="0"/g) === 1, 'Segmented: a value outside the list still leaves one tab stop');
-  ok(count(h('Segmented', { label: 'Range', items, value: 'd', disabled: true, onChange() {} }), /disabled=""/g) === 3, 'Segmented: whole group disabled');
-  const t = h('Tabs', { label: 'Sheets', items: [{ value: 'a', label: 'Activities', count: 12 }, { value: 'b', label: 'Resources', disabled: true }], value: 'a', onChange() {}, testid: 'tabs' });
-  ok(has(t, 'role="tablist"', 'aria-label="Sheets"', 'role="tab"', 'class="ui-tab"', 'aria-selected="true"', 'aria-selected="false"', '<small>12</small>', 'data-testid="tabs"', 'disabled=""'), 'Tabs: tablist, selected, count, disabled');
+  ok(count(h('SegmentedNav', { label: 'Range', items, value: 'zzz', onChange() {} }), /tabindex="0"/g) === 1, 'Segmented: a value outside the list still leaves one tab stop');
+  ok(count(h('SegmentedNav', { label: 'Range', items, value: 'd', disabled: true, onChange() {} }), /disabled=""/g) === 3, 'Segmented: whole group disabled');
+  const t = h('TabsNav', { label: 'Sheets', items: [{ value: 'a', label: 'Activities', count: 12 }, { value: 'b', label: 'Resources', disabled: true }], value: 'a', onChange() {}, testid: 'tabs' });
+  ok(has(t, 'class="ui-tabs"', 'role="tablist"', 'aria-label="Sheets"', 'role="tab"', 'data-variant="underline"', 'aria-selected="true"', 'aria-selected="false"', 'ui-seg__count', '>12<', 'data-testid="tabs"', 'disabled=""'), 'Tabs: the real piece, underline, tablist, selected, count, disabled');
   const c = h('FilterChips', { label: 'Filter', items: [{ value: 'x', label: 'All', count: 3 }, { value: 'y', label: 'Open' }], selected: ['x'], onToggle() {} });
   ok(has(c, 'role="toolbar"', 'aria-label="Filter"', 'aria-pressed="true"', 'aria-pressed="false"', '<small>3</small>'), 'FilterChips: pressed state and count');
   ok(nextItem('ArrowRight', items, 'd').value === 'm', 'arrow skips a disabled item');

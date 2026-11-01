@@ -26,7 +26,12 @@ export const P = [
   { atom: 'Input, Field', file: 'components/stepper-form.t1.tsx', css: 'CSS', vars: '.ui-sfc', map: [
     ['.ui-sfc__input', 'input.ui-input', { only: ['box-shadow', 'transition'] }], ['.ui-sfc__input:hover', 'input.ui-input:hover:not(:disabled)'], ['.ui-sfc__input:focus-within', 'input.ui-input:focus'],
     ['.ui-sfc__input[data-invalid]:focus-within', 'input.ui-input[aria-invalid="true"]:focus'], ['.ui-sfc__input input::placeholder', 'input.ui-input::placeholder'],
-    ['.ui-sfc__field', '.ui-field', { only: ['min-width'] }], ['.ui-sfc__label', '.ui-field > span', { only: ['font-weight', 'color'] }], ['.ui-sfc__hint', '.ui-field small', { only: ['color'] }] ] },
+    ['.ui-sfc__field', '.ui-field', { only: ['min-width'] }], ['.ui-sfc__label', '.ui-field > span', { only: ['font-weight', 'color'] }], ['.ui-sfc__hint', '.ui-field small', { only: ['color'] }],
+    ['.ui-sfc__step-btn', '.ui-steps button', { only: ['border-radius', 'transition'] }], ['button.ui-sfc__step-btn:hover', '.ui-steps button:hover:not(:disabled)'] ] },
+  { atom: 'FilterChips, SideNav', file: '_affect/app-shell.tsx', css: 'APP_SHELL_CSS', map: [
+    ['.ui-as-tool', '.ui-chip', { only: ['background', 'box-shadow', 'color', 'transition'] }], ['.ui-as-tool:hover', '.ui-chip:hover:not(:disabled)'],
+    ['.ui-as-side__item', '.ui-sidenav button', { only: ['border-radius', 'color', 'transition'] }], ['.ui-as-side__item:hover', '.ui-sidenav button:hover:not(:disabled)'], ['.ui-as-side__item[aria-current="page"]', '.ui-sidenav button[aria-current]'],
+    ['.ui-as-side__label', '.ui-sidenav h4', { only: ['color'] }] ] },
 ];
 
 export function generate() {
