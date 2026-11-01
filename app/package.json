@@ -465,6 +465,7 @@
     "test:a11y-i18n": "node scripts/test-a11y-i18n.mjs",
     "test:ribbon-menus": "node scripts/test-ribbon-menus.mjs",
     "test:design-tokens": "node scripts/test-design-tokens.mjs",
+    "test:design-ui": "node scripts/test-design-ui.mjs",
     "test:craft-shell": "node scripts/test-craft-shell.mjs",
     "test:favs": "node scripts/test-favs.mjs",
     "test:favs-ui": "node scripts/test-favs-ui.mjs",

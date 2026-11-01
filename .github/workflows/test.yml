@@ -499,6 +499,7 @@ jobs:
       - run: npm run test:agent-holdout
       - run: npm run test:surface
       - run: npm run test:design-tokens
+      - run: npm run test:design-ui
       - run: npm run test:style-bars
       - run: npm run test:baselines
       - run: npm run test:lookahead
