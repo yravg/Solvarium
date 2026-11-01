@@ -9,7 +9,7 @@ import UploadLocal from './UploadLocal.jsx';
 import ProjectAccess from './ProjectAccess.jsx';
 import './projects-home.css';
 import { CATALOG, isTutorial, isDemoGalleryProject, latestCutoff, fmtDate, ago } from './store.js';
-import { Thumb as ScheduleThumb, catalogCat, seedOf } from './ProjectsTab.jsx';
+import { catalogCat } from './ProjectsTab.jsx';
 import { FolderLibrary } from './FolderLibrary.jsx';
 import { Btn, Tagged, attrs, stop } from './a1.jsx';
 import { openFeature } from '../workspace/open.js';
@@ -41,13 +41,13 @@ function ProjectActions({ p, pv, demo }) {
   );
 }
 
-const projectItem = (p, pv, demo) => {
+const projectItem = (p, pv, demo, pick) => {
   const last = latestCutoff(p);
   const details = [tr('ws.pj.activities', { n: last ? last.activity_count : 0 }), p.cutoffs.length === 1 ? tr('ws.pj.version_one') : tr('ws.pj.versions', { n: p.cutoffs.length }),
     last ? last.label + ' ' + fmtDate(last.cutoff_date) : tr('ws.pj.no_version'), p.industry, p.location, p.contract_no].filter(Boolean).join(' · ');
   return {
     key: p.id, testid: 'project-card-' + p.code, name: p.name, code: p.code, details, edited: ago(p.updated_at), badge: 'project', thumb: { kind: 'folder', children: p.cutoffs },
-    title: p.name + '\n' + details, selected: pv.activeId === p.id, tutorial: isTutorial(p), open: () => pv.requestOpen(p), actions: <ProjectActions p={p} pv={pv} demo={demo} />,
+    title: p.name + '\n' + details, selected: pick.id === p.id, tutorial: isTutorial(p), select: () => pick.set(p.id), open: () => pv.requestOpen(p), actions: <ProjectActions p={p} pv={pv} demo={demo} />,
     chips: <>
       {isDemoClone(p) ? <span className="project-chip" data-testid="demo-badge">{tr('projects.demo_badge')}</span> : null}
       {p.ai_built ? <span className="project-chip" data-testid={'ai-built-' + p.code}>{tr('builder.tag')} {fmtDate(p.ai_built)}</span> : null}
@@ -70,7 +70,7 @@ function Items({ items, view, label, sort, dir, onSort, ...rest }) {
     <ul {...rest} className="yr-files__grid" aria-label={label} onKeyDown={(e) => gridKeys(e, '.yr-folder__open')}>
       {items.map((it, i) => (
         <li key={it.key} className={cx('yr-folder__card', it.selected && 'selected', it.tutorial && 'tutorial')} style={{ animationDelay: Math.min(i, 10) * 35 + 'ms' }} title={it.title} aria-current={it.selected ? 'true' : undefined} data-testid={it.testid}>
-          <button type="button" className="yr-folder__open" onClick={it.open}>
+          <button type="button" className="yr-folder__open" onClick={it.select || it.open} onDoubleClick={it.open}>
             <Thumb item={{ id: it.key, name: it.name, owner: '', ago: 0, kb: 0, ...it.thumb }} />
             <div className="yr-folder__name"><Badge kind={it.badge} /><span>{it.name}</span>{it.chips}</div>
             <div className="yr-folder__meta"><span>{[it.code, it.details].filter(Boolean).join(' · ')}</span></div>
@@ -94,7 +94,7 @@ function Items({ items, view, label, sort, dir, onSort, ...rest }) {
         </thead>
         <tbody>
           {items.map((it, i) => (
-            <tr key={it.key} className={cx(it.selected && 'selected', it.tutorial && 'tutorial')} style={{ animationDelay: Math.min(i, 12) * 25 + 'ms' }} title={it.title} aria-current={it.selected ? 'true' : undefined} onClick={it.open} data-testid={it.testid}>
+            <tr key={it.key} className={cx(it.selected && 'selected', it.tutorial && 'tutorial')} style={{ animationDelay: Math.min(i, 12) * 25 + 'ms' }} title={it.title} aria-current={it.selected ? 'true' : undefined} onClick={it.select || it.open} onDoubleClick={it.open} onKeyDown={(e) => { if (e.key === 'Enter' && it.select && !e.target.closest('.links')) it.open(); }} data-testid={it.testid}>
               <td><span className="yr-files__cell"><Badge kind={it.badge} /><button type="button" className="yr-files__name">{it.name}</button>{it.chips}</span></td>
               <td>{it.code}</td>
               <td className="yr-files__hide pj-details">{it.details}</td>
@@ -120,7 +120,6 @@ function DemoFeature({ pv, choice, setChoice }) {
   const e = demoEntry(choice);
   return (
     <div className="home-feature" data-testid="demo-feature">
-      <ScheduleThumb kind="spider" seed={seedOf(e.code)} />
       <div className="home-feature-body">
         <div className="project-card-top"><div><div className="project-industry">{tr('projects.demo_featured_hd')}</div><div className="project-name">{e.name}</div></div><span className="project-chip">{e.code}</span></div>
         <div className="project-meta">{e.desc}</div>
@@ -139,6 +138,32 @@ function DemoFeature({ pv, choice, setChoice }) {
         <div className="project-meta" id="demo-choice-help">{tr('projects.demo_help')}</div>
       </div>
     </div>
+  );
+}
+
+// Selected project: figures, then its versions at their data dates. Before anything is saved the pane shows the open schedule.
+function Detail({ p, pv }) {
+  const cur = pv.current;
+  if (!p && !cur) return <aside className="pj-detail"><p className="project-meta">{tr('ws.pj.detail_none')}</p></aside>;
+  const last = p ? latestCutoff(p) : null;
+  const figs = p
+    ? [[tr('ws.pj.fig_activities'), last ? last.activity_count : 0], [tr('ws.pj.fig_versions'), p.cutoffs.length], [tr('ws.pj.fig_date'), last ? fmtDate(last.cutoff_date) : '—'], [tr('ws.pj.col_edited'), ago(p.updated_at) || '—']]
+    : [[tr('ws.pj.fig_activities'), cur.n], [tr('ws.pj.fig_start'), cur.start]];
+  const versions = p ? [...p.cutoffs].sort((a, b) => String(b.cutoff_date).localeCompare(String(a.cutoff_date))) : [];
+  return (
+    <aside className="pj-detail" data-testid="pj-detail" aria-label={tr('ws.pj.detail')}>
+      <div className="project-meta">{p ? p.code : tr('ws.rvux.open_now')}</div>
+      <h2 className="pj-detail-name">{p ? p.name : cur.name}</h2>
+      <dl className="pj-figs">{figs.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      {p ? <div className="home-feature-acts"><Btn primary data-testid="detail-open" onClick={() => pv.requestOpen(p)}>{tr('ws.pj.open')}</Btn><ProjectActions p={p} pv={pv} demo={isDemoGalleryProject(p)} /></div> : null}
+      {p ? <>
+        <h3 className="pj-detail-h">{tr('ws.pj.fig_versions')}</h3>
+        <ol className="pj-versions" data-testid="detail-versions">
+          {versions.map(c => <li key={c.id}><button type="button" className="linkish" onClick={() => pv.open(p, c.id)}>{c.label}</button><span>{fmtDate(c.cutoff_date)}</span></li>)}
+        </ol>
+        {last ? <Btn data-testid="detail-save-version" onClick={() => pv.saveVersion(last.id)}>{tr('ws.pj.save_version')}</Btn> : null}
+      </> : null}
+    </aside>
   );
 }
 
@@ -163,6 +188,7 @@ export default function ProjectsHome({ pv }) {
   useCss('folder', FOLDER_CSS);
   useCss('files', FILES_CSS);
   const [choice, setChoice] = useState(demoChoice);
+  const [picked, setPicked] = useState(null);
   const [shelf, setShelf] = useState('all'), [q, setQ] = useState(''), [sort, setSort] = useState('code'), [dir, setDir] = useState('asc'), [view, setView] = useState('list'), [type, setType] = useState('');
   const needle = q.trim().toLowerCase();
   const hit = (x) => !needle || [x.name, x.code, x.industry, x.desc].some(t => t && String(t).toLowerCase().includes(needle));
@@ -184,9 +210,10 @@ export default function ProjectsHome({ pv }) {
   const flip = () => setDir(d => (d === 'asc' ? 'desc' : 'asc'));
   const onSort = (id) => { if (id === sort) flip(); else { setSort(id); setDir('asc'); } };
   const list = { view, sort, dir, onSort };
+  const selectedId = picked != null && pv.rows.some(p => p.id === picked) ? picked : pv.activeId;
+  const pick = { id: selectedId, set: setPicked };
+  const selectedP = pv.rows.find(p => p.id === selectedId) || null;
   const tagTools = (el) => {
-    const shelves = el.querySelectorAll('[role="tab"]');
-    SHELVES.forEach((s, i) => attrs(shelves[i], { 'data-testid': 'home-shelf-' + s }));
     attrs(el.querySelector('[aria-haspopup="menu"]'), { 'data-testid': 'home-sort' });
   };
   return (
@@ -207,7 +234,6 @@ export default function ProjectsHome({ pv }) {
           </div>
           {pv.error ? <div className="error">{pv.error}</div> : null}
           <div className="pj-strips">
-            {allMine.length ? null : <StartWizard pv={pv} />}
             {pv.current ? (
               <div className="home-strip" data-testid="projects-open-now">
                 <div className="home-strip-text"><div className="project-industry">{tr('ws.rvux.open_now')}</div><div className="project-name">{pv.current.name} <span className="project-chip">{pv.current.code ? tr('ws.rvux.open_saved', { code: pv.current.code }) : tr('ws.rvux.open_unsaved')}</span></div><div className="project-meta">{tr('ws.rvux.open_meta', { n: pv.current.n, start: pv.current.start })}</div></div>
@@ -216,25 +242,22 @@ export default function ProjectsHome({ pv }) {
               </div>
             ) : null}
           </div>
-          {shelf === 'all' && templates.length ? (
-            <section aria-label={tr('ws.pj.templates')}>
-              <h2>{tr('ws.pj.start_template')}</h2>
-              <div className="yr-files__tpls">
-                {templates.map((c, i) => (
-                  <button key={c.key} type="button" className={cx('yr-files__tpl', c.tutorial && 'tutorial')} style={{ animationDelay: i * 50 + 'ms' }} title={[c.code, c.industry, footOf(c)].filter(Boolean).join(' · ')} onClick={() => pv.createFrom(c.key)} data-testid={'catalog-card-' + c.code}>
-                    {c.key === 'blank'
-                      ? <div className="yr-folder__thumb" style={{ placeItems: 'center' }}><span className="yr-files__blank"><Icon name="plus" size={20} /></span></div>
-                      : <Thumb item={{ id: c.key, name: c.name, owner: '', ago: 0, kb: 0, kind: THUMB[catKind(c)] }} />}
-                    <b>{c.name}</b>
-                    <small>{c.desc}</small>
-                  </button>
-                ))}
-              </div>
-            </section>
-          ) : null}
+          <div className={cx('pj-three', shelf === 'folders' && 'wide')}>
+          <div className="pj-shelves">
+            <div role="tablist" aria-orientation="vertical" aria-label={tr('ws.rvux.shelf_aria')}>
+              {SHELVES.map(s => <button key={s} type="button" role="tab" aria-selected={shelf === s} onClick={() => setShelf(s)} data-testid={'home-shelf-' + s}><span>{tr('ws.rvux.shelf_' + s)}</span>{counts[s] != null ? <b>{counts[s]}</b> : null}</button>)}
+            </div>
+            {allMine.length ? null : <StartWizard pv={pv} />}
+            {shelf === 'all' && templates.length ? (
+              <section aria-label={tr('ws.pj.templates')}>
+                <h2>{tr('ws.pj.start_template')}</h2>
+                {templates.map(c => <button key={c.key} type="button" title={[c.code, c.industry, c.desc, footOf(c)].filter(Boolean).join(' · ')} onClick={() => pv.createFrom(c.key)} data-testid={'catalog-card-' + c.code}><span>{c.name}</span></button>)}
+              </section>
+            ) : null}
+          </div>
+          <div className="pj-main">
           <Tagged tag={tagTools}>
             <div className="yr-files__bar">
-              <Tabs label={tr('ws.rvux.shelf_aria')} value={shelf} onChange={setShelf} tabs={SHELVES.map(s => ({ id: s, label: tr('ws.rvux.shelf_' + s), count: counts[s] }))} />
               {shelf === 'folders' ? null : <div className="yr-files__tools">
                 <label className={k('field')}>
                   <Icon name="search" />
@@ -255,7 +278,7 @@ export default function ProjectsHome({ pv }) {
           {on('mine') ? (
             <section aria-label={tr(SHELF_HEAD[shelf])}>
               <h2>{tr(SHELF_HEAD[shelf])}</h2>
-              {mine.length ? <Items items={mine.map(p => projectItem(p, pv, isDemoGalleryProject(p)))} label={tr(SHELF_HEAD[shelf])} {...list} />
+              {mine.length ? <Items items={mine.map(p => projectItem(p, pv, isDemoGalleryProject(p), pick))} label={tr(SHELF_HEAD[shelf])} {...list} />
                 : allMine.length || allDemos.length ? none(q) : (
                   <div className="pj-empty-line">
                     <b>{tr('ws.pj.empty_hd')}</b><span>{tr('ws.pj.empty_text')}</span>
@@ -273,9 +296,8 @@ export default function ProjectsHome({ pv }) {
           {on('demos') ? (
             <section id="projects-demos" aria-label={tr('ws.pj.demos')}>
               <h2>{tr('ws.pj.demos')}</h2>
-              <DemoFeature pv={pv} choice={choice} setChoice={setChoice} />
               <p className="projects-lead">{tr('ws.pj.demos_lead')}</p>
-              {demos.length && shelf === 'demos' ? <Items items={demos.map(p => projectItem(p, pv, true))} label={tr('ws.pj.demos')} {...list} /> : null}
+              {demos.length && shelf === 'demos' ? <Items items={demos.map(p => projectItem(p, pv, true, pick))} label={tr('ws.pj.demos')} {...list} /> : null}
               {demoCat.length ? <Items items={demoCat.map(c => catalogItem(c, pv))} label={tr('ws.pj.demos')} data-testid="home-demos" {...list} /> : shelf === 'demos' && demos.length ? null : none(q)}
             </section>
           ) : null}
@@ -286,6 +308,9 @@ export default function ProjectsHome({ pv }) {
               return ls.length ? <section key={g} aria-label={tr('ws.pj.' + g)}><h2>{tr('ws.pj.' + g)}</h2><Items items={ls.map(launcherItem)} label={tr('ws.pj.' + g)} data-testid={'home-group-' + g[0].toUpperCase() + g.slice(1)} {...list} /></section> : null;
             })}
           </> : null}
+          </div>
+          {shelf === 'folders' ? null : <div className="pj-side"><Detail p={selectedP} pv={pv} /><DemoFeature pv={pv} choice={choice} setChoice={setChoice} /></div>}
+          </div>
         </div>
       </div>
     </div>

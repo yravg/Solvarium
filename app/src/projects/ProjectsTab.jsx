@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { navRect, clampFloat, readNavWin, NAV_WIN_KEY, DEFAULT_NAV_WIN } from './navWindow.js';
 import './projects.css';
 import * as ST from './storages.js';
 import { StorageTree, StorageTools, userStorageId } from './StorageBar.jsx';
@@ -247,11 +248,27 @@ function Navigator({ pv }) {
   };
   const pickStorage = (k) => { setStorage(k); setSelKey(null); };
   const pickRow = (r) => { setSelKey(r.key); setVerId(null); };
+  const [win, setWinState] = useState(() => { try { return readNavWin(localStorage.getItem(NAV_WIN_KEY)); } catch { return DEFAULT_NAV_WIN; } });
+  const setWin = (w) => { setWinState(w); try { localStorage.setItem(NAV_WIN_KEY, JSON.stringify(w)); } catch { /* blocked storage: the window still works, only unremembered */ } };
+  const view = () => ({ width: window.innerWidth, height: window.innerHeight });
+  const rect = navRect(win.mode, win.float, view());
+  const drag = (e) => {
+    if (win.mode !== 'float' || e.target.closest('button')) return;
+    const x = e.clientX, y = e.clientY, f = rect, el = e.currentTarget.parentElement;
+    let last = f;
+    const move = (m) => { last = clampFloat({ ...f, left: f.left + m.clientX - x, top: f.top + m.clientY - y }, view()); el.style.left = last.left + 'px'; el.style.top = last.top + 'px'; };
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); setWin({ ...win, float: last }); };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+  };
   const openLabel = pv.activeProject ? pv.activeProject.code + ' · ' + pv.activeCutoff.label : 'nothing';
   return (
-    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && pv.setNav(false)}>
-      <div className="projects-navigator" role="dialog" aria-modal="true" aria-label="Projects and documents" data-testid="projects-navigator">
-        <h3>Projects and documents</h3>
+    <div className="projects-navigator nav-window" style={rect} data-mode={win.mode} role="dialog" aria-modal="false" aria-label="Projects and documents" data-testid="projects-navigator">
+        <div className="nav-title" onPointerDown={drag}>
+          <h3>Projects and documents</h3>
+          {[['left', 'Dock left', '◧'], ['right', 'Dock right', '◨'], ['max', 'Maximize', '▢'], ['float', 'Float', '▭']].map(([m, label, g]) => (
+            <button key={m} type="button" className="dc-btn ghost compact" aria-label={label} title={label} aria-pressed={win.mode === m} onClick={() => setWin({ ...win, mode: m })} data-testid={'nav-win-' + m}>{g}</button>
+          ))}
+        </div>
         <div className="nav-crumb">Projects · {(STORAGES.find(s => s[0] === storage) || [0, (ST.rows(rec, { showHidden: true }).find(s => 'u:' + s.id === storage) || { name: '' }).name])[1]}</div>
         <StorageTools rec={rec} setRec={setRec} storage={storage} setStorage={pickStorage} showHidden={showHidden} setShowHidden={setShowHidden} onFolder={rescan} />
         <div className="nav-body">
@@ -314,7 +331,6 @@ function Navigator({ pv }) {
           <button className="dc-btn ghost" onClick={() => pv.setNav(false)}>Close</button>
           <button className="dc-btn ghost" onClick={() => { setSelKey(null); setHelp(h => !h); }}>Help</button>
         </div>
-      </div>
     </div>
   );
 }
