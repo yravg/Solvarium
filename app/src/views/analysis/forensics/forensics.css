@@ -96,7 +96,7 @@
 .fx-b1 .kpi { box-shadow: none; }
 .fx-b1 .linkbtn { color: var(--accent-2); }
 .fx-b1 .bar { height: 7px; }
-.fx-b1 .cell.a { color: var(--ok); font-weight: 500; }
+.fx-b1 .cell.a { color: var(--ok-ink); font-weight: 500; }
 .fx-red > td:first-child, .fx-b1 .r.fx-red { box-shadow: inset 3px 0 0 var(--bad); }
 .fx-b1 .fx-pad { padding: 8px 12px; }
 .fx-stack { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
