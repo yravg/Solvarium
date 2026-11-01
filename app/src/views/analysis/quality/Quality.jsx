@@ -168,7 +168,7 @@ export default function Quality({ ctx }) {
     <div className="anq" data-testid="quality-screen">
       <div className="anq-cards" style={{ '--n': g.cards.length + 1 }}>
         {g.cards.map(k => (
-          <div key={k.lbl} data-testid={k.key ? 'guard-' + k.key : undefined} className={'card' + (k.id && k.n ? ' click' : '')} onClick={() => k.n && focus(ctx, k.ids || k.id, k.lbl)} title={k.id && k.n ? tr('quality.select_in_the_gantt', { id: k.id }) : undefined}>
+          <div key={k.lbl} data-testid={k.key ? 'guard-' + k.key : undefined} className={'card' + (k.id && k.n ? ' click' : '') + (k.tone === 'bad' ? ' bad' : '')} onClick={() => k.n && focus(ctx, k.ids || k.id, k.lbl)} title={k.id && k.n ? tr('quality.select_in_the_gantt', { id: k.id }) : undefined}>
             <span className="cap">{k.lbl}</span><b style={{ fontSize: 16, lineHeight: '22px', color: TONE[k.tone] }}>{k.n}</b>
             <span className="cap anq-1l">{k.note}</span>
           </div>
@@ -180,7 +180,7 @@ export default function Quality({ ctx }) {
       </div>
       {(model.history.length ? model.history : [{ hint: true }]).map((h, i) => (
         <div key={i} className="anq-row anq-hist">
-          {h.rev ? <><b style={{ color: 'var(--bad-ink)' }}>{h.rev}</b><span><b>{h.bold}</b>{h.rest}</span></> : null}
+          {h.rev ? <><span className="res fail">{h.rev}</span><span><b style={{ color: 'var(--bad-ink)' }}>{h.bold}</b>{h.rest}</span></> : null}
           {h.hint ? <><div style={{ flexGrow: 1 }} /><span className="cap">{tr('quality.click_a_finding_to_select_it_in_the')}</span></> : null}
         </div>
       ))}

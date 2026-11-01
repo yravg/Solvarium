@@ -17,7 +17,7 @@ import { Select } from '../../../design/ui';
 const RCOLS = '200px 64px minmax(0, 1fr) 150px 120px';
 const CCOLS = '128px 56px minmax(0, 1fr) 112px 104px';
 const LCOLS = '14px minmax(0, 1fr) 150px 30px 18px';
-const QTAG = [['tag ok', null], ['tag', null], ['tag warn', null], ['tag bad', null]];
+const QTAG = [['tag ok', null], ['tag', 'var(--ok-ink)'], ['tag warn', null], ['tag bad', null]];
 const DOT = ['var(--ok-ink)', 'var(--ok-ink)', 'var(--warn)', 'var(--bad)'];
 const BANDS = [['TOP', 'var(--line-2)', 'var(--ok-soft)', 'var(--ok-ink)'], ['SECOND', 'var(--line)', 'var(--card)', 'var(--text-2)'], ['THIRD', 'var(--warn-line)', 'var(--warn-soft)', 'var(--warn-ink)'], ['BOTTOM', 'var(--bad-line)', 'var(--bad-soft)', 'var(--bad-ink)']];
 const store = () => { try { return typeof window !== 'undefined' ? window.localStorage : null; } catch { return null; } };
@@ -269,8 +269,8 @@ export default function Benchmark({ ctx, compact }) {
           <div style={{ padding: '10px 14px 4px' }}>
             <div className="cap" style={{ marginBottom: 6 }}>{tr('quality.quartiles_based_on_overall_score_n', { total: bands.total })}</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
-              {BANDS.map(([t, , , fg], i) => (
-                <div key={t} style={{ padding: '4px 8px', boxShadow: '1px 0 0 var(--line)' }} data-testid={'bench-band-' + i}>
+              {BANDS.map(([t, , bg, fg], i) => (
+                <div key={t} style={{ padding: '4px 8px', background: bg }} data-testid={'bench-band-' + i}>
                   <span className="mono" style={{ fontSize: 11, color: fg }}>{t}</span><br /><b style={{ fontSize: 16 }}>{bands.n[i]}</b><span style={{ fontSize: 11, color: 'var(--muted)' }}>{' '}{tr('quality.schedules')}</span><br /><span className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>{bands.lbl[i]}</span></div>
               ))}
             </div>

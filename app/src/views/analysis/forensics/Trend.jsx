@@ -12,7 +12,7 @@ import { tr } from '../../../i18n/index.js';
 import { KpiBand, KpiTile } from '../../../design/ui';
 
 // F17 · trend and forecasting across revisions. No artboard of its own: built from the Windows/Compare panel language.
-const INK = 'var(--text)', MUT = 'var(--muted)', UP = 'var(--bad)', GRID = 'var(--line)', AMB = 'var(--warn-ink)', ACC = 'var(--accent)';
+const INK = 'var(--text)', MUT = 'var(--muted)', UP = 'var(--bad)', GRID = 'var(--line)', AMB = 'var(--warn-ink)';
 const f2 = (v) => (v == null ? '—' : v.toFixed(2));
 const pct = (v) => (v == null ? '—' : Math.round(v * 100) + '%');
 
@@ -73,14 +73,14 @@ function SCurve({ t, sel, pick }) {
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 10 }}>
         {[0, top / 2, top].map((v, k) => <g key={k}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke={GRID} /><text x={L - 4} y={y(v) + 3} textAnchor="end" fill={MUT}>{fmt(cost ? v : Math.round(v))}</text></g>)}
         <polyline points={step.map(([a, b]) => x(a) + ',' + y(b)).join(' ')} fill="none" stroke={INK} strokeWidth="1.4" strokeDasharray="4 3" />
-        <polyline points={pts.map(p => x(p.at) + ',' + y(av(p))).join(' ')} fill="none" stroke={ACC} strokeWidth="1.8" />
+        <polyline points={pts.map(p => x(p.at) + ',' + y(av(p))).join(' ')} fill="none" stroke={AMB} strokeWidth="1.8" />
         {s && <line x1={x(s.at)} x2={x(s.at)} y1={T - 4} y2={H - B} stroke={UP} />}
-        {pts.map((p, i) => <circle key={i} cx={x(p.at)} cy={y(av(p))} r={i === sel ? 4 : 3} fill={i === sel ? UP : 'var(--surface)'} stroke={ACC} strokeWidth="1.5" onClick={() => pick(i)} style={{ cursor: 'pointer' }}><title>{cost ? tr('forensics.dd_of_planned_cost', { label: p.label, v1: dm(p.dd), actual: usdM(p.actualCost, t.currency), planned: usdM(p.plannedCost, t.currency) }) : tr('forensics.dd_of_planned', { label: p.label, v1: dm(p.dd), actual: p.actual, planned: p.planned })}</title></circle>)}
+        {pts.map((p, i) => <circle key={i} cx={x(p.at)} cy={y(av(p))} r={i === sel ? 4 : 3} fill={i === sel ? UP : 'var(--surface)'} stroke={AMB} strokeWidth="1.5" onClick={() => pick(i)} style={{ cursor: 'pointer' }}><title>{cost ? tr('forensics.dd_of_planned_cost', { label: p.label, v1: dm(p.dd), actual: usdM(p.actualCost, t.currency), planned: usdM(p.plannedCost, t.currency) }) : tr('forensics.dd_of_planned', { label: p.label, v1: dm(p.dd), actual: p.actual, planned: p.planned })}</title></circle>)}
         <text x={L} y={H - 5} fill={MUT}>{dm(t.blStart)}</text><text x={W - R} y={H - 5} textAnchor="end" fill={MUT}>{dm(t.blFin)}</text>
       </svg>
       <div className="foot" data-testid="fx-trend-scurve-legend">{cost
-        ? <><span>╌ {lg.items[0].label}</span><span style={{ color: ACC }}>— {lg.items[1].label}</span><span>{tr('forensics.scurve_total', { v: lg.total })}</span></>
-        : <><span>{tr('forensics.baseline_planned')}</span><span style={{ color: ACC }}>{tr('forensics.actual_2')}</span></>}</div>
+        ? <><span>╌ {lg.items[0].label}</span><span style={{ color: AMB }}>— {lg.items[1].label}</span><span>{tr('forensics.scurve_total', { v: lg.total })}</span></>
+        : <><span>{tr('forensics.baseline_planned')}</span><span style={{ color: AMB }}>{tr('forensics.actual_2')}</span></>}</div>
     </div>
   );
 }
