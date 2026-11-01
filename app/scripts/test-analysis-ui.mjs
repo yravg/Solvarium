@@ -1535,6 +1535,7 @@ SECTIONS.healthmd = async function (pg, ok) {
   // the headline table now ends at the next heading (a By category table sits between it and the WBS table)
   ok(md.includes('Score ' + sc.composite + ' / 100') && (md.split('## Headline checks')[1] || '').split(/\n## /)[0].split('\n').filter(l => l.startsWith('| ')).length === labels + 2 && /## WBS level 1/.test(md) && /## Reading/.test(md), 'the report carries the screen composite ' + sc.composite + ', all ' + labels + ' headline checks, the WBS table and the reading');
   await openTab(pg, 'Agent');
+  await pg.click('[data-testid="agent-left-analysis"]'); // Analysis presets sit behind the left pane's tab
   await pg.click('[data-testid="agent-analysis-presets"] button:has-text("Health score")');
   await pg.waitForFunction(() => /Scorecard · .+ · DD /.test(document.body.innerText), null, { timeout: 20000 });
   const t = (await pg.locator('body').innerText()).replace(/\s+/g, ' ');
