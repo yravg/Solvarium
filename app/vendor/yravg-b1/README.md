@@ -30,6 +30,8 @@ A new page copies only what it imports and adds its screen's CSS export the same
 
 `src/design/ui` uses these too, same commit, copied unchanged: `_affect/segmented-control.tsx`, `components/billing-schedule.t1.tsx`, `components/stepper-form.t1.tsx`, `components/usage-meter.t1.tsx`, `components/data-table.t1.tsx`, `screens/evals.t1.tsx`, `screens/analytics.t1.tsx`. `atoms.css` is generated from their CSS and `button.tsx`, `app-shell.tsx`, `setup-guide.tsx` by `scripts/gen-b1-atoms.mjs` (do not edit it); `test:b1-atoms` holds every declaration to its source. After a re-sync run the generator, then that suite.
 
+`segmented.css` is the `SEGMENTED_CSS` block of `_affect/segmented-control.tsx`, whole and unchanged, written by `scripts/gen-b1-atoms.mjs` and held equal by `test:b1-atoms`. On React 18 the piece mounts that block once per control, which recalculates the page, so `src/design/ui/segmented.jsx` drops the element and the sheet loads once. No vendored file is edited.
+
 ## Licence
 
 The `_affect` pieces derive from affectUI. `E:/dev/yravgUIUX/src/affect/vendor/LICENSE`:
