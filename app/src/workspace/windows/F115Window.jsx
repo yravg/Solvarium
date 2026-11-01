@@ -9,7 +9,8 @@ import { chatBook } from '../logic/chatWire.js';
 import { projectToGanttWorkbook, colToIdx, idxToCol } from '../../io/xlsxGantt.js';
 import { addStrings } from '../../i18n/index.js';
 import xlgsync from '../../i18n/ws/xlgsync.js';
-addStrings(xlgsync);
+import gridcraft from '../../i18n/ws/gridcraft.js';
+addStrings(xlgsync); addStrings(gridcraft);
 
 // ponytail: plain DOM grid capped at 300 rows x 120 columns (the day columns of a long campaign run past it); virtualise if planners need the whole sheet here
 const MAX_R = 300, MAX_C = 120;
@@ -25,7 +26,7 @@ export default function F115Window({ api }) {
     try {
       const report = {}, bytes = projectToGanttWorkbook(project, app.exportRes ? app.exportRes() : cpm, { day0: c.meta.day0, meta: c.meta, template: c.raw, report, strictTemplate: true });
       const now = readBook(bytes), was = readBook(c.raw);
-      return { now, changed: changedCells(was, now), computed: new Map((report.ntp || []).map(n => [n.sheet, new Set(n.computed || [])])) };
+      return { bytes, now, changed: changedCells(was, now), computed: new Map((report.ntp || []).map(n => [n.sheet, new Set(n.computed || [])])) };
     } catch (e) { return { error: e.message || String(e) }; }
   }, [rev, !!c]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => {
@@ -67,13 +68,14 @@ export default function F115Window({ api }) {
 
   return (
     <div className="c4" data-testid="f115" data-help="F115" style={{ display: 'grid', gridTemplateRows: 'auto 1fr auto', gap: 6, height: '100%', minHeight: 0, padding: 10, boxSizing: 'border-box', fontSize: 12 }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'auto 80px 1fr auto', gap: 6, alignItems: 'center' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'auto 80px 1fr auto auto', gap: 6, alignItems: 'center' }}>
         {srcBar}
         <span data-testid="f115-namebox" aria-label={t('ws.xlgview.namebox')} style={{ border: '1px solid var(--line-2)', padding: '3px 6px', fontFamily: 'monospace' }}>{sel}</span>
         <span data-testid="f115-formula" style={{ border: '1px solid var(--line-2)', padding: '3px 6px', fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {cur ? (cur.f ? '=' + cur.f : cellText(cur)) : ''}
           {cur && computed.has(sel) ? <b style={{ marginLeft: 8, color: 'var(--text)', fontFamily: 'inherit' }}>{t('ws.xlgview.computed')}</b> : null}
         </span>
+        {src === 'now' ? <button type="button" className="c4-btn" data-testid="f115-gridcraft" title={t('ws.gridcraft.from_viewer_tip')} onClick={() => api.open('F182', { name: (String(c.name || 'Workbook').replace(/.xls[xm]$/i, '') || 'Workbook') + '.xlsx', bytes: data.bytes, token: Date.now() })}>{t('ws.gridcraft.from_viewer')}</button> : <span />}
         <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}><input type="checkbox" checked={diff} onChange={e => setDiff(e.target.checked)} data-testid="f115-diff" />{t('ws.xlgview.diff')}</label>
       </div>
       <div style={{ overflow: 'auto', border: '1px solid var(--line-2)', background: '#FFF', minHeight: 0 }}>
