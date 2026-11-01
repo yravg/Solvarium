@@ -9,9 +9,10 @@ import { finishActivity, dm, dmy, sgn } from '../../../analysis/forensics/rev.js
 import { TREND } from '../../../analysis/forensics/demo.js';
 import { download } from '../../../analysis/forensics/xlsx.js';
 import { tr } from '../../../i18n/index.js';
+import { KpiBand, KpiTile } from '../../../design/ui';
 
 // F17 · trend and forecasting across revisions. No artboard of its own: built from the Windows/Compare panel language.
-const INK = '#171717', MUT = '#6B6B6B', UP = '#B4412A', GRID = '#F0F0F0', AMB = '#9A6B12';
+const INK = 'var(--text)', MUT = 'var(--muted)', UP = 'var(--bad)', GRID = 'var(--line)', AMB = 'var(--warn-ink)', ACC = 'var(--accent)';
 const f2 = (v) => (v == null ? '—' : v.toFixed(2));
 const pct = (v) => (v == null ? '—' : Math.round(v * 100) + '%');
 
@@ -30,9 +31,9 @@ function Chart({ title, cap, series, pts, sel, pick, refY, bars, fmt, testid, he
   const y = (v) => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
   const bw = Math.max(4, Math.min(22, (W - L - R) / Math.max(1, n) - 6));
   return (
-    <div className="panel" style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }} data-testid={testid}>
+    <div className="panel fx-cell" data-testid={testid}>
       <div className="ph"><span className="lbl">{title}</span>{help ? <Help text={help} /> : null}<span className="cap">{cap}</span></div>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', fontFamily: "var(--font-mono)", fontSize: 10 }}>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 10 }}>
         {[lo, (lo + hi) / 2, hi].map((v, k) => <g key={k}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke={GRID} /><text x={L - 4} y={y(v) + 3} textAnchor="end" fill={MUT}>{fmt(v)}</text></g>)}
         {refY != null && <line x1={L} x2={W - R} y1={y(refY)} y2={y(refY)} stroke={INK} strokeDasharray="4 3" strokeWidth="1" />}
         {n ? <line x1={x(sel)} x2={x(sel)} y1={T - 4} y2={H - B} stroke={UP} strokeWidth="1" /> : null}
@@ -42,11 +43,11 @@ function Chart({ title, cap, series, pts, sel, pick, refY, bars, fmt, testid, he
           if (bars) return xs.map(([i, v]) => <rect key={si + '-' + i} x={x(i) - bw / 2} width={bw} y={Math.min(y(v), y(0))} height={Math.max(1, Math.abs(y(0) - y(v)))} fill={i === sel ? UP : s.c} onClick={() => pick(i)} style={{ cursor: 'pointer' }}><title>{pts[i].label + ' · ' + dm(pts[i].dd) + ' · ' + fmt(v)}</title></rect>);
           return <g key={si}>
             <polyline points={xs.map(([i, v]) => x(i) + ',' + y(v)).join(' ')} fill="none" stroke={s.c} strokeWidth="1.8" strokeDasharray={s.dash} />
-            {xs.map(([i, v]) => <circle key={i} cx={x(i)} cy={y(v)} r={i === sel ? 4 : 3} fill={i === sel ? UP : '#FFFFFF'} stroke={s.c} strokeWidth="1.5" onClick={() => pick(i)} style={{ cursor: 'pointer' }}><title>{pts[i].label + ' · ' + dm(pts[i].dd) + ' · ' + s.name + ' ' + fmt(v)}</title></circle>)}
+            {xs.map(([i, v]) => <circle key={i} cx={x(i)} cy={y(v)} r={i === sel ? 4 : 3} fill={i === sel ? UP : 'var(--surface)'} stroke={s.c} strokeWidth="1.5" onClick={() => pick(i)} style={{ cursor: 'pointer' }}><title>{pts[i].label + ' · ' + dm(pts[i].dd) + ' · ' + s.name + ' ' + fmt(v)}</title></circle>)}
           </g>;
         })}
       </svg>
-      {series.length > 1 && <div className="foot" style={{ paddingTop: 2 }}>{series.map(s => <span key={s.name} className="mono" style={{ fontSize: 9.5, color: s.c }}>{s.dash ? '╌' : '—'} {s.name}</span>)}</div>}
+      {series.length > 1 && <div className="foot">{series.map(s => <span key={s.name} style={{ color: s.c }}>{s.dash ? '╌' : '—'} {s.name}</span>)}</div>}
     </div>
   );
 }
@@ -62,59 +63,59 @@ function SCurve({ t, sel, pick }) {
   const step = [[0, 0]]; t.curve.forEach(c => { step.push([c.t, step[step.length - 1][1]], [c.t, cv(c)]); });
   const s = pts[sel], fmt = cost ? money : String;
   return (
-    <div className="panel" style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }} data-testid="fx-trend-scurve">
+    <div className="panel fx-cell" data-testid="fx-trend-scurve">
       <div className="ph"><span className="lbl">{tr('forensics.s_curve')}</span>
         <span className="seg" data-testid="fx-trend-scurve-mode" title={t.hasCost ? undefined : tr('forensics.no_cost_loading')}>
           <button type="button" className={'pill' + (!cost ? ' on' : '')} aria-pressed={!cost} onClick={() => setMode('count')}>{tr('forensics.scurve_count')}</button>
           <button type="button" className={'pill' + (cost ? ' on' : '')} style={t.hasCost ? undefined : { opacity: 0.45, cursor: 'not-allowed' }} aria-pressed={cost} disabled={!t.hasCost} onClick={() => setMode('cost')}>{tr('forensics.scurve_cost')}</button>
         </span>
         <span className="cap">{cost ? tr('forensics.earned_cost_baseline', { baseline: t.baseline }) : tr('forensics.completed_activities_baseline', { baseline: t.baseline })}</span></div>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', fontFamily: "var(--font-mono)", fontSize: 10 }}>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 10 }}>
         {[0, top / 2, top].map((v, k) => <g key={k}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke={GRID} /><text x={L - 4} y={y(v) + 3} textAnchor="end" fill={MUT}>{fmt(cost ? v : Math.round(v))}</text></g>)}
         <polyline points={step.map(([a, b]) => x(a) + ',' + y(b)).join(' ')} fill="none" stroke={INK} strokeWidth="1.4" strokeDasharray="4 3" />
-        <polyline points={pts.map(p => x(p.at) + ',' + y(av(p))).join(' ')} fill="none" stroke={AMB} strokeWidth="1.8" />
+        <polyline points={pts.map(p => x(p.at) + ',' + y(av(p))).join(' ')} fill="none" stroke={ACC} strokeWidth="1.8" />
         {s && <line x1={x(s.at)} x2={x(s.at)} y1={T - 4} y2={H - B} stroke={UP} />}
-        {pts.map((p, i) => <circle key={i} cx={x(p.at)} cy={y(av(p))} r={i === sel ? 4 : 3} fill={i === sel ? UP : '#FFFFFF'} stroke={AMB} strokeWidth="1.5" onClick={() => pick(i)} style={{ cursor: 'pointer' }}><title>{cost ? tr('forensics.dd_of_planned_cost', { label: p.label, v1: dm(p.dd), actual: usdM(p.actualCost, t.currency), planned: usdM(p.plannedCost, t.currency) }) : tr('forensics.dd_of_planned', { label: p.label, v1: dm(p.dd), actual: p.actual, planned: p.planned })}</title></circle>)}
+        {pts.map((p, i) => <circle key={i} cx={x(p.at)} cy={y(av(p))} r={i === sel ? 4 : 3} fill={i === sel ? UP : 'var(--surface)'} stroke={ACC} strokeWidth="1.5" onClick={() => pick(i)} style={{ cursor: 'pointer' }}><title>{cost ? tr('forensics.dd_of_planned_cost', { label: p.label, v1: dm(p.dd), actual: usdM(p.actualCost, t.currency), planned: usdM(p.plannedCost, t.currency) }) : tr('forensics.dd_of_planned', { label: p.label, v1: dm(p.dd), actual: p.actual, planned: p.planned })}</title></circle>)}
         <text x={L} y={H - 5} fill={MUT}>{dm(t.blStart)}</text><text x={W - R} y={H - 5} textAnchor="end" fill={MUT}>{dm(t.blFin)}</text>
       </svg>
-      <div className="foot" style={{ paddingTop: 2 }} data-testid="fx-trend-scurve-legend">{cost
-        ? <><span className="mono" style={{ fontSize: 9.5, color: INK }}>╌ {lg.items[0].label}</span><span className="mono" style={{ fontSize: 9.5, color: AMB }}>— {lg.items[1].label}</span><span className="mono" style={{ fontSize: 9.5, color: MUT }}>{tr('forensics.scurve_total', { v: lg.total })}</span></>
-        : <><span className="mono" style={{ fontSize: 9.5, color: INK }}>{tr('forensics.baseline_planned')}</span><span className="mono" style={{ fontSize: 9.5, color: AMB }}>{tr('forensics.actual_2')}</span></>}</div>
+      <div className="foot" data-testid="fx-trend-scurve-legend">{cost
+        ? <><span>╌ {lg.items[0].label}</span><span style={{ color: ACC }}>— {lg.items[1].label}</span><span>{tr('forensics.scurve_total', { v: lg.total })}</span></>
+        : <><span>{tr('forensics.baseline_planned')}</span><span style={{ color: ACC }}>{tr('forensics.actual_2')}</span></>}</div>
     </div>
   );
 }
 
 // T-35-05 · open activities by total-float band per revision (stacked bar), and the float losers of the selected revision
-const BAND_C = ['#B4412A', '#D9822B', '#E6C07B', '#C9BFA6', '#9DB8A8', '#5E8C7A'];
+const BAND_C = ['var(--bad)', 'var(--warn)', 'color-mix(in srgb, var(--warn) 50%, var(--surface))', 'var(--line-2)', 'color-mix(in srgb, var(--accent) 45%, var(--surface))', 'var(--accent)'];
 function FloatBands({ P, sel, pick }) {
   return (
-    <div className="panel" style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }} data-testid="fx-trend-bands">
+    <div className="panel fx-cell" data-testid="fx-trend-bands">
       <div className="ph"><span className="lbl">{tr('forensics.float_bands')}</span><Help text={tr('forensics.help_float_bands')} /><span className="cap">{tr('forensics.float_bands_cap')}</span></div>
       <div style={{ padding: '6px 10px', display: 'flex', flexDirection: 'column', gap: 4 }}>
         {P.map((p, i) => { const n = p.bands.reduce((a, b) => a + b, 0) || 1; return (
           <div key={p.label + i} onClick={() => pick(i)} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontWeight: i === sel ? 600 : 400 }}>
-            <span className="mono" style={{ fontSize: 10, width: 56, color: i === sel ? INK : MUT }}>{p.label}</span>
+            <span style={{ fontSize: 11, width: 56, color: i === sel ? INK : MUT }}>{p.label}</span>
             <div style={{ display: 'flex', flexGrow: 1, height: 12, outline: i === sel ? '1px solid ' + UP : 'none' }}>
               {p.bands.map((c, k) => c ? <div key={k} style={{ width: (c * 100) / n + '%', background: BAND_C[k] }} title={p.label + ' · TF ' + FLOAT_BANDS[k].label + ' wd · ' + c} /> : null)}
             </div>
-            <span className="mono" style={{ fontSize: 10, width: 28, textAlign: 'right', color: p.bands[0] ? UP : MUT }} title={tr('forensics.float_negative_count')}>{p.bands[0]}</span>
+            <span style={{ fontSize: 11, width: 28, textAlign: 'right', color: p.bands[0] ? UP : MUT }} title={tr('forensics.float_negative_count')}>{p.bands[0]}</span>
           </div>); })}
       </div>
-      <div className="foot" style={{ paddingTop: 2 }}>{FLOAT_BANDS.map((b, k) => <span key={b.key} className="mono" style={{ fontSize: 9.5 }}><span style={{ color: BAND_C[k] }}>■</span> {b.label}</span>)}</div>
+      <div className="foot">{FLOAT_BANDS.map((b, k) => <span key={b.key}><span style={{ color: BAND_C[k] }}>■</span> {b.label}</span>)}</div>
     </div>
   );
 }
 function FloatLosers({ P, sel, ctx }) {
   const s = P[sel], prev = P[sel - 1], L = s.losers || [], LG = '64px minmax(0,1fr) 56px 56px 52px';
   return (
-    <div className="panel" style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }} data-testid="fx-trend-losers">
+    <div className="panel fx-cell" data-testid="fx-trend-losers">
       <div className="ph"><span className="lbl">{tr('forensics.float_losers')}</span><span className="cap">{prev ? tr('forensics.float_losers_cap', { label: s.label, prev: prev.label }) : ''}</span><div style={{ flexGrow: 1 }} />
         <button className="btn ghost sm" type="button" disabled={!prev || !L.length} onClick={() => showInGantt(ctx, L.map(x => x.id), tr('forensics.float_losers'))} data-testid="fx-trend-losers-gantt">{tr('forensics.show_in_gantt')}</button></div>
       {!prev ? <div className="r"><span className="cap">{tr('forensics.float_losers_baseline')}</span></div>
         : !L.length ? <div className="r"><span className="cap">{tr('forensics.float_losers_none', { prev: prev.label })}</span></div>
         : <>
           <div className="r h" style={{ gridTemplateColumns: LG }}><span>ID</span><span>{tr('forensics.activity')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.tf_before')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.tf_after')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.tf_loss')}</span></div>
-          {L.map(x => <div key={x.id} className="r click" title={tr('forensics.select_in_gantt')} onClick={() => showInGantt(ctx, [x.id], x.id)} style={{ gridTemplateColumns: LG }}><span className="mono">{x.id}</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.name}</span>
+          {L.map(x => <div key={x.id} className="r click" title={tr('forensics.select_in_gantt')} onClick={() => showInGantt(ctx, [x.id], x.id)} style={{ gridTemplateColumns: LG }}><span>{x.id}</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.name}</span>
             <span className="num" style={{ textAlign: 'right' }}>{sgn(x.from)}</span><span className={'num' + (x.to < 0 ? ' up' : '')} style={{ textAlign: 'right' }}>{sgn(x.to)}</span><span className="num up" style={{ textAlign: 'right' }}>−{x.loss}</span></div>)}
         </>}
     </div>
@@ -126,7 +127,7 @@ const PG = 'minmax(0,1fr) 54px 54px 54px 60px 60px';
 function Phases({ t, s }) {
   const rows = s.phases || [];
   return (
-    <div className="panel" style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }} data-testid="fx-trend-phases">
+    <div className="panel fx-cell" data-testid="fx-trend-phases">
       <div className="ph"><span className="lbl">{tr('forensics.by_wbs_phase')}</span><span className="cap">{tr('forensics.by_wbs_phase_cap', { label: s.label })}</span></div>
       <div className="r h" style={{ gridTemplateColumns: PG }}><span>{tr('forensics.wbs_phase')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.planned')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.actual_3')}</span><span style={{ textAlign: 'right' }}>ES (d)</span><span style={{ textAlign: 'right' }}>SPI(t)</span><span style={{ textAlign: 'right' }}>{tr('forensics.spit_cost_short')}</span></div>
       {rows.map(p => <div key={p.phase} className="r" style={{ gridTemplateColumns: PG }}><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.phase}</span>
@@ -137,7 +138,7 @@ function Phases({ t, s }) {
   );
 }
 
-const G = '64px 52px 60px 60px 52px 52px 52px 58px 64px 50px 54px';
+const G = 'minmax(64px,1fr) minmax(52px,1fr) repeat(9, minmax(48px,1fr))';
 export default function Trend({ ctx }) {
   const { revs, loading } = usePrepped(ctx);
   const key = projectKey(ctx);
@@ -149,64 +150,62 @@ export default function Trend({ ctx }) {
     try { const t = trendSeries(revs, c.cpliDate); return c.cpliDate ? t : { ...t, contract: null, points: t.points.map(p => ({ ...p, cpli: null, tf: null })) }; } catch { return null; }
   }, [ctx.isDemo, revs, key]);
   const [pick, setPick] = useState(null);
-  if (!ctx.isDemo && loading) return <div className="fx"><div className="panel" style={{ padding: 14 }}><span className="cap">{tr('forensics.loading_revisions')}</span></div></div>;
-  if (!t || !t.points.length) return <div className="fx" data-testid="fx-trend"><div className="panel" style={{ padding: 14 }}><span className="cap">{tr('forensics.save_at_least_two_versions_of_this_3')}</span></div></div>;
+  if (!ctx.isDemo && loading) return <div className="fx fx-b1"><div className="panel fx-pad"><span className="cap">{tr('forensics.loading_revisions')}</span></div></div>;
+  if (!t || !t.points.length) return <div className="fx fx-b1" data-testid="fx-trend"><div className="panel fx-pad"><span className="cap">{tr('forensics.save_at_least_two_versions_of_this_3')}</span></div></div>;
   // T-35-12 · one version: its single-point S-curve, and the trend charts give way to a message (never drawn empty)
   if (t.points.length < 2) return (
-    <div className="fx" data-testid="fx-trend">
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}><SCurve t={t} sel={0} pick={() => {}} /></div>
-      <div className="panel" style={{ padding: 14 }} data-testid="fx-trend-one"><span className="cap">{tr('forensics.save_another_version_trends')}</span></div>
+    <div className="fx fx-b1" data-testid="fx-trend">
+      <div className="fx-grid3"><SCurve t={t} sel={0} pick={() => {}} /></div>
+      <div className="panel fx-pad" data-testid="fx-trend-one"><span className="cap">{tr('forensics.save_another_version_trends')}</span></div>
     </div>);
   const P = t.points, sel = pick == null || pick >= P.length ? P.length - 1 : pick, s = P[sel];
   // T-35-12 · index tiles: two decimals, an arrow against the previous version, amber below 0.95 and red below 0.90
-  const tone = (v) => (v == null ? undefined : v < 0.9 ? UP : v < 0.95 ? AMB : undefined);
+  const tone = (v) => (v == null ? undefined : v < 0.9 ? 'bad' : v < 0.95 ? 'warn' : undefined);
   const arrow = (k) => { const a = s[k], b = sel > 0 ? P[sel - 1][k] : null; if (a == null || b == null) return ''; const d = Math.round(a * 100) - Math.round(b * 100); return d > 0 ? ' ▲' : d < 0 ? ' ▼' : ' ▬'; };
   const charts = [
     { title: tr('forensics.spi_t_and_bei'), cap: tr('forensics.earned_schedule_1_00_on_plan'), refY: 1, fmt: f2, help: tr('forensics.help_spit_bei'), series: [{ name: 'SPI(t) ES÷AT', v: p => p.spit, c: INK }, { name: 'BEI', v: p => p.bei, c: AMB, dash: '5 3' }].concat(t.hasCost ? [{ name: tr('forensics.spit_cost_series'), v: p => p.spitCost, c: UP, dash: '2 3' }] : []) },
     { title: 'CPLI', cap: tr('forensics.cpl_tf_cpl_1_00_on_the_contract_date'), refY: 1, fmt: f2, help: tr('forensics.help_cpli'), series: [{ name: 'CPLI', v: p => p.cpli, c: INK }] },
     { title: tr('forensics.tf_on_the_finish'), cap: `${t.finishId} vs contract ${dm(t.contract)} · wd`, refY: 0, fmt: v => sgn(Math.round(v)), help: tr('forensics.help_tf'), series: [{ name: 'TF', v: p => p.tf, c: INK }] },
     { title: tr('forensics.forecast_finish'), cap: `vs baseline ${dm(t.blFin)} · wd`, refY: 0, fmt: v => sgn(Math.round(v)), help: tr('forensics.help_forecast'), series: [{ name: 'Δ', v: p => p.dFinish, c: UP }] },
-    { title: tr('forensics.critical_path_volatility'), cap: tr('forensics.entered_left_critical_in_either'), fmt: pct, bars: true, help: tr('forensics.help_volatility'), series: [{ name: 'volatility', v: p => p.volatility, c: '#C9BFA6' }] },
+    { title: tr('forensics.critical_path_volatility'), cap: tr('forensics.entered_left_critical_in_either'), fmt: pct, bars: true, help: tr('forensics.help_volatility'), series: [{ name: 'volatility', v: p => p.volatility, c: 'var(--text-2)' }] },
   ];
   return (
-    <div className="fx" data-testid="fx-trend">
-      <div className="panel" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px' }}>
+    <div className="fx fx-b1" data-testid="fx-trend">
+      <div className="fx-h">
         <span className="lbl">{tr('forensics.trend_and_forecasting')}</span><span className="tag sm ink">{MIP_WINDOW}</span>
         <span className="cap">{tr('forensics.revisions_baseline_contract', { length: P.length, baseline: t.baseline, v2: dmy(t.contract), v3: t.contractFromRegister ? tr('forensics.eot_register') : tr('forensics.no_register_entry_for_baseline_finish', { finishId: t.finishId }) })}</span>
         <div style={{ flexGrow: 1 }} />
-        <span className="mono" style={{ fontSize: 10, color: MUT }}>{tr('forensics.click_any_point_to_move_the_data_date')}</span>
+        <span className="cap">{tr('forensics.click_any_point_to_move_the_data_date')}</span>
         <button className="btn ghost sm" type="button" data-testid="fx-trend-md" onClick={() => { const nm = (ctx.meta && ctx.meta.name) || 'project'; download(nm.replace(/[^\w-]+/g, '_') + '_trend.md', trendMd(t, 'Trend report · ' + nm), 'text/markdown'); }}>{tr('forensics.save_md')}</button>
       </div>
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }} data-testid="fx-trend-tiles">
-        {[
-          [tr('forensics.tile_spit_trend'), f2(s.spit) + arrow('spit'), sel > 0 && s.spit != null && P[sel - 1].spit != null ? tr('forensics.tile_vs_prev', { v: sgn(Math.round((s.spit - P[sel - 1].spit) * 100) / 100) }) : tr('forensics.earned_schedule_1_00_on_plan'), tone(s.spit), 'spit'],
-          ['BEI', f2(s.bei) + arrow('bei'), tr('forensics.tile_actual_of_planned', { a: s.actual, p: s.planned }), tone(s.bei), 'bei'],
-          ['CPLI', f2(s.cpli) + arrow('cpli'), t.contract ? tr('forensics.tile_contract', { d: dm(t.contract) }) : tr('forensics.contract_date_not_set'), tone(s.cpli), 'cpli'],
-          [tr('forensics.forecast_finish'), dm(s.finish), tr('forensics.tile_vs_baseline', { v: sgn(s.dFinish) }), s.dFinish > 0 ? UP : undefined],
-          [tr('forensics.tile_critical'), String(s.critical), tr('forensics.tile_volatility', { v: pct(s.volatility) })],
-        ].map(([k, v, d, color, id]) => <div key={k} className="kpi" style={{ flex: '1 1 120px' }} data-testid={id ? 'fx-trend-tile-' + id : undefined}><div className="k">{k}</div><div className="v" style={{ color }}>{v}</div><div className="d">{d}</div></div>)}
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
+      <KpiBand cols={5} label={tr('forensics.trend_and_forecasting')} testid="fx-trend-tiles">
+        <KpiTile label={tr('forensics.tile_spit_trend')} value={f2(s.spit) + arrow('spit')} tone={tone(s.spit)} testid="fx-trend-tile-spit" note={sel > 0 && s.spit != null && P[sel - 1].spit != null ? tr('forensics.tile_vs_prev', { v: sgn(Math.round((s.spit - P[sel - 1].spit) * 100) / 100) }) : tr('forensics.earned_schedule_1_00_on_plan')} />
+        <KpiTile label="BEI" value={f2(s.bei) + arrow('bei')} tone={tone(s.bei)} testid="fx-trend-tile-bei" note={tr('forensics.tile_actual_of_planned', { a: s.actual, p: s.planned })} />
+        <KpiTile label="CPLI" value={f2(s.cpli) + arrow('cpli')} tone={tone(s.cpli)} testid="fx-trend-tile-cpli" note={t.contract ? tr('forensics.tile_contract', { d: dm(t.contract) }) : tr('forensics.contract_date_not_set')} />
+        <KpiTile label={tr('forensics.forecast_finish')} value={dm(s.finish)} tone={s.dFinish > 0 ? 'bad' : undefined} note={tr('forensics.tile_vs_baseline', { v: sgn(s.dFinish) })} />
+        <KpiTile label={tr('forensics.tile_critical')} value={String(s.critical)} note={tr('forensics.tile_volatility', { v: pct(s.volatility) })} />
+      </KpiBand>
+      <div className="fx-grid3">
         <SCurve t={t} sel={sel} pick={setPick} />
         {charts.map(c => <Chart key={c.title} {...c} pts={P} sel={sel} pick={setPick} testid={'fx-trend-' + c.title.split(' ')[0].toLowerCase()} />)}
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
+      <div className="fx-grid2">
         <Phases t={t} s={s} />
-        <div className="panel" style={{ padding: '9px 12px', display: 'flex', flexDirection: 'column', gap: 4 }} data-testid="fx-trend-spit-defs"><span className="lbl">{tr('forensics.spit_definitions')}</span>
-          <span style={{ fontSize: 11.5 }}>{SPIT_TREND}</span><span style={{ fontSize: 11.5 }}>{SPIT_PMR}</span>
-          {t.hasCost ? <span style={{ fontSize: 11.5 }}>{tr('forensics.spit_cost_def')}</span> : <span className="cap">{tr('forensics.spit_cost_not_loaded')}</span>}</div>
+        <div className="panel fx-cell" data-testid="fx-trend-spit-defs"><div className="ph"><span className="lbl">{tr('forensics.spit_definitions')}</span></div>
+          <div className="fx-pad fx-stack"><span>{SPIT_TREND}</span><span>{SPIT_PMR}</span>
+          {t.hasCost ? <span>{tr('forensics.spit_cost_def')}</span> : <span className="cap">{tr('forensics.spit_cost_not_loaded')}</span>}</div></div>
       </div>
-      {s.bands ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
+      {s.bands ? <div className="fx-grid2">
         <FloatBands P={P} sel={sel} pick={setPick} /><FloatLosers P={P} sel={sel} ctx={ctx} />
       </div> : null}
-      <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
+      <div className="panel">
         <div className="ph"><span className="lbl">{tr('forensics.per_revision')}</span><span className="cap">{tr('forensics.selected_dd_finish', { label: s.label, v1: dmy(s.dd), v2: dmy(s.finish) })}</span><div style={{ flexGrow: 1 }} />
           <button className="btn ghost sm" type="button" onClick={() => ctx.go('forensics', 'compare')}>{tr('forensics.compare_revisions')}</button>
           <button className="btn ghost sm" type="button" onClick={() => ctx.go('forensics', 'windows')}>{tr('forensics.update_windows')}</button></div>
         <div className="r h" style={{ gridTemplateColumns: G }}><span>{tr('forensics.revision')}</span><span>DD</span><span style={{ textAlign: 'right' }}>{tr('forensics.planned')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.actual_3')}</span><span style={{ textAlign: 'right' }}>BEI</span><span style={{ textAlign: 'right' }}>SPI(t)</span><span style={{ textAlign: 'right' }}>CPLI</span><span style={{ textAlign: 'right' }}>TF</span><span style={{ textAlign: 'right' }}>{tr('forensics.finish_3')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.crit')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.volat')}</span></div>
         <div style={{ overflow: 'auto' }}>
           {P.map((p, i) => (
-            <div key={p.label + i} className="r click" onClick={() => setPick(i)} style={{ gridTemplateColumns: G, background: i === sel ? '#F0F0F0' : undefined, fontWeight: i === sel ? 600 : undefined }}>
+            <div key={p.label + i} className="r click" onClick={() => setPick(i)} style={{ gridTemplateColumns: G, background: i === sel ? 'var(--card)' : undefined, fontWeight: i === sel ? 600 : undefined }}>
               <span>{p.label}</span><span className="num">{dm(p.dd)}</span>
               <span className="num" style={{ textAlign: 'right' }}>{p.planned}</span><span className="num" style={{ textAlign: 'right' }}>{p.actual}</span>
               <span className="num" style={{ textAlign: 'right' }}>{f2(p.bei)}</span><span className="num" style={{ textAlign: 'right' }}>{f2(p.spit)}</span><span className="num" style={{ textAlign: 'right' }}>{f2(p.cpli)}</span>

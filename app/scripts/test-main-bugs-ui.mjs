@@ -40,11 +40,12 @@ for (const [w, h] of [[1600, 900], [1024, 768]]) {
 
   await pg.setViewportSize({ width: 1600, height: 900 }); await openTab(pg, 'Forensics'); await pg.waitForSelector(T('fx-compare')); await narrow();
   const over = await pg.evaluate((sel) => {
-    const reg = document.querySelector(sel + ' > .panel'), next = reg.nextElementSibling, side = reg.querySelector('.cat').parentElement.parentElement;
-    const bottom = Math.max(...[...side.children].map(e => e.getBoundingClientRect().bottom)), box = side.getBoundingClientRect();
-    return { side: getComputedStyle(side).overflowY, shown: Math.min(bottom, box.bottom), top: next.getBoundingClientRect().top, regBottom: reg.getBoundingClientRect().bottom };
+    // the page redesign runs the list in a full-height rail beside the register and history
+    const page = document.querySelector(sel), side = page.querySelector('.cat').closest('aside'), main = side.nextElementSibling;
+    const box = side.getBoundingClientRect(), last = side.querySelector('.cat:last-child').getBoundingClientRect();
+    return { side: getComputedStyle(side).overflowY, shown: Math.min(last.bottom, box.bottom), pageBottom: page.getBoundingClientRect().bottom, railRight: box.right, mainLeft: main.getBoundingClientRect().left };
   }, T('fx-compare'));
-  ok(over.shown <= over.regBottom + 0.5 && over.shown <= over.top && over.side === 'auto', 'Compare: change-type list stays in its panel and scrolls · ' + JSON.stringify(over));
+  ok(over.shown <= over.pageBottom + 0.5 && over.railRight <= over.mainLeft + 0.5 && over.side === 'auto', 'Compare: change-type list stays in its rail and scrolls · ' + JSON.stringify(over));
   await pg.context().close();
 }
 

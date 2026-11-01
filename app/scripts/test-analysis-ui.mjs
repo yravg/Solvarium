@@ -223,9 +223,12 @@ export const SECTIONS = {
     ok(total > 0 && new RegExp('All changes\\s+' + total).test(t), 'summary shows ' + total + ' changes');
     ok(inputs === 1 && inputs + outputs === total, 'group counts add up: Inputs ' + inputs + ' + Outputs ' + outputs);
     ok(/Original duration\s+8 d\s+12 d/.test(t), 'the edited duration reads 8 d → 12 d');
+    // .csv, .md and Print live in the Export menu since the Compare redesign
+    await pg.click('[data-testid="fx-compare-export"] summary');
     const [md] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="fx-compare-md"]')]);
     const mdTxt = await readDownload(md);
     ok(/Update 1/.test(mdTxt) && /Update 2/.test(mdTxt) && mdTxt.includes('J2'), 'Markdown report names both revisions and the rows');
+    await pg.click('[data-testid="fx-compare-export"] summary');
     const [csv] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="fx-compare-csv"]')]);
     const csvRows = (await readDownload(csv)).trim().split('\n').filter(l => !l.startsWith('#') && /J\d+/.test(l)).length; // the first line is the project stamp
     ok(csvRows === total, 'CSV carries the same ' + csvRows + ' rows');
@@ -989,8 +992,8 @@ async function exportDl(pg, k) {
 // T-35-12: Forensics > Trend. Construction demo (7 revisions): one point per revision in date order, hover titles with
 // version, data date and value, SPI(t) / BEI / CPLI tiles with arrows and amber / red bands, cost S-curve greyed out
 // without cost loading; DEMO-RIV with one version: single-point S-curve and "Save another version to see trends"
-const RED = 'rgb(180, 65, 42)', AMBER = 'rgb(154, 107, 18)';
-const trendTiles = (pg) => pg.locator('[data-testid^="fx-trend-tile-"]').evaluateAll(els => els.map(e => ({ id: e.dataset.testid.slice(14), v: e.querySelector('.v').innerText, c: getComputedStyle(e.querySelector('.v')).color })));
+const RED = 'bad', AMBER = 'warn'; // the tile's tone class on KpiTile
+const trendTiles = (pg) => pg.locator('[data-testid^="fx-trend-tile-"]').evaluateAll(els => els.map(e => { const v = e.querySelector('.ui-kpi-v'); return { id: e.dataset.testid.slice(14), v: v.innerText, c: v.classList[1] }; }));
 SECTIONS.trends = async function (pg, ok) {
   await pg.click('[data-testid="switcher"]'); await pg.click('[data-testid="switch-construction"]');
   await sub(pg, 'Forensics', 'trend');
