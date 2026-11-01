@@ -53,6 +53,7 @@ await page.screenshot({ path: SHOT + '/projects-home.png' });
 // Home on the vendored Files screen: the tagged controls, list view, sort direction, no-match state, keyboard
 for (const id of ['home-shelf-all', 'home-shelf-docs', 'home-search', 'home-sort']) ok(await page.locator('[data-testid="' + id + '"]').count() === 1, 'home keeps ' + id);
 ok(await page.locator('.pj-a1 [role="tablist"]').getAttribute('aria-label') === 'Project shelves', 'the shelf tabs keep their label');
+ok(await page.evaluate(() => getComputedStyle(document.querySelector('.yr-files__bar')).display) === 'flex', 'the Files styles load on the All tab, before Project folders is opened');
 ok(await page.getAttribute('[data-testid="home-view-list"]', 'aria-pressed') === 'true' && await page.locator('[data-testid="project-card-NEW"]').evaluate(e => e.tagName) === 'TR', 'list is the default view');
 ok(await page.locator('[data-testid="home-demos"] tbody tr').count() > 1, 'the demos are rows too');
 await page.click('[data-testid="home-view-grid"]');
