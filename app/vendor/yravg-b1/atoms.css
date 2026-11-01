@@ -32,6 +32,10 @@ html {
 html {
   --ui-dtc-ink: rgba(0, 0, 0, 0.88);
 }
+/* _affect/setup-guide.tsx .ui-sg */
+html {
+  --ui-sg-icon: #737373;
+}
 /* _affect/button.tsx .ui-button */
 html .btn {
   --ui-btn-ink: #171717;
@@ -230,6 +234,19 @@ html .ui-sidenav button[aria-current] {
 html .ui-sidenav h4 {
   color: var(--b1-faint);
 }
+/* _affect/app-shell.tsx .ui-as-empty */
+html .ui-empty {
+  border: 1px dashed var(--b1-line-strong);
+}
+/* _affect/app-shell.tsx .ui-as-empty__title */
+html .ui-empty .ui-as-empty__title {
+  font-weight: 500;
+  color: var(--b1-ink);
+}
+/* _affect/app-shell.tsx .ui-as-empty__text */
+html .ui-empty .ui-as-empty__text {
+  color: var(--b1-muted);
+}
 /* screens/evals.t1.tsx .ui-ev__table */
 html .ui-table {
   width: 100%;
@@ -289,6 +306,28 @@ html .ui-pill.bad {
 html .ui-pill:where(:not(.ok, .warn, .bad)) {
   background: var(--b1-chip);
 }
+/* screens/evals.t1.tsx .ui-ev__stat small */
+html .ui-kpi-v small {
+  font-weight: 400;
+  letter-spacing: 0;
+}
+/* screens/evals.t1.tsx .ui-ev__cases-head */
+html .ui-section-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+/* screens/evals.t1.tsx .ui-ev__cases-head h2 */
+html .ui-section-head h3 {
+  margin: 0;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--b1-ink);
+}
+/* screens/evals.t1.tsx .ui-ev__cases-head h2 span */
+html .ui-section-head .ui-section-meta {
+  color: var(--b1-faint);
+}
 /* components/usage-meter.t1.tsx .ui-umc__track */
 html .ui-meter {
   overflow: hidden;
@@ -297,4 +336,23 @@ html .ui-meter {
 /* components/data-table.t1.tsx .ui-dtc__th:hover */
 html .ui-th-sort:hover {
   color: var(--ui-dtc-ink);
+}
+/* screens/analytics.t1.tsx .ui-as-rev__stats */
+html .ui-kpis {
+  display: grid;
+}
+/* screens/analytics.t1.tsx .ui-as-rev__cap */
+html .ui-kpi-l > span:first-child {
+  color: var(--b1-muted);
+}
+/* screens/analytics.t1.tsx .ui-as-rev__stat strong */
+html .ui-kpi-v {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--b1-ink);
+  font-variant-numeric: tabular-nums;
+}
+/* _affect/setup-guide.tsx .ui-sg__chevron */
+html .ui-foldblock-head i {
+  color: var(--ui-sg-icon);
 }

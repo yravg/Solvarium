@@ -1,7 +1,12 @@
-// Keeps the B1 SegmentedControl out of the entry chunk (perf.config.mjs). Eager twin: segmented.eager.js. Loaded when the browser is idle, so a screen rarely waits for it.
-import { lazy } from 'react';
+// Keeps the B1 SegmentedControl out of the entry chunk (perf.config.mjs). Eager twin: segmented.eager.js. Loaded when the browser is idle; once it is in, a screen renders it directly, so Suspense adds no second commit to a tab switch.
+import { createElement, lazy } from 'react';
 
-const load = () => import('./segmented.jsx');
-export const SegmentedNav = lazy(() => load().then(m => ({ default: m.SegmentedNav })));
-export const TabsNav = lazy(() => load().then(m => ({ default: m.TabsNav })));
-globalThis.requestIdleCallback?.(load);
+let mod = null;
+const load = () => import('./segmented.jsx').then(m => (mod = m));
+const pick = (name) => {
+  const Lazy = lazy(() => load().then(m => ({ default: m[name] })));
+  return (props) => createElement(mod ? mod[name] : Lazy, props);
+};
+export const SegmentedNav = pick('SegmentedNav');
+export const TabsNav = pick('TabsNav');
+globalThis.requestIdleCallback?.(() => { load(); import('./empty.jsx'); }); // the second keeps the shell module off the first switch to Risk
