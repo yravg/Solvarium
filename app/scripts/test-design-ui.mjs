@@ -39,6 +39,7 @@ console.log('controls');
   UI.tagOptions({ querySelector: () => root }, [{ testid: 'seg-d', title: 'Why' }, {}], 'seg');
   ok(attrs['rdata-testid'] === 'seg' && attrs['0data-testid'] === 'seg-d' && attrs['0title'] === 'Why' && !('1title' in attrs), 'test ids and titles reach the options, a stale title goes');
   ok(count(g, /tabindex="0"/g) === 1 && count(g, /disabled=""/g) === 1, 'Segmented: one tab stop, disabled item');
+  ok(!/<style/.test(g), 'Segmented: the piece mounts no style element per control (segmented.css loads once)');
   ok(count(h('SegmentedNav', { label: 'Range', items, value: 'zzz', onChange() {} }), /tabindex="0"/g) === 1, 'Segmented: a value outside the list still leaves one tab stop');
   ok(count(h('SegmentedNav', { label: 'Range', items, value: 'd', disabled: true, onChange() {} }), /disabled=""/g) === 3, 'Segmented: whole group disabled');
   const t = h('TabsNav', { label: 'Sheets', items: [{ value: 'a', label: 'Activities', count: 12 }, { value: 'b', label: 'Resources', disabled: true }], value: 'a', onChange() {}, testid: 'tabs' });

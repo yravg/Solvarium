@@ -1,7 +1,14 @@
 // Segmented and Tabs on the real B1 SegmentedControl, which brings the sliding pill, the underline glide and scrolling with soft edges. Props and test ids: index.jsx.
 // A file of its own because the piece costs 5 KB gzip that the first paint does not need (segmented.lazy.js).
-import React, { useLayoutEffect, useRef } from 'react';
+import React, { cloneElement, useLayoutEffect, useRef } from 'react';
 import { SegmentedControl } from '../../../vendor/yravg-b1/_affect/segmented-control.tsx';
+import '../../../vendor/yravg-b1/segmented.css';
+
+// shortcut: on React 18 the piece's <style precedence> mounts once per control and re-registers its @property rules, which recalculates the page on every mount (Risk first switch +18 ms). The same CSS loads once as segmented.css and the element is dropped here. Delete this on React 19, which hoists and dedupes it.
+function Control(props) {
+  const el = SegmentedControl(props);
+  return cloneElement(el, undefined, ...el.props.children.filter(c => c.type !== 'style'));
+}
 
 // Next enabled item for an arrow, Home or End key; null when the key does nothing.
 export function nextItem(key, items, value, rtl) {
@@ -42,7 +49,7 @@ export function SegmentedNav({ label, items, value, onChange, disabled, testid }
   const ref = useTags(items, testid);
   return (
     <div ref={ref} style={{ display: 'contents' }} onKeyDownCapture={rtlArrows(items, value, onChange)}>
-      <SegmentedControl className="seg" aria-label={label} options={items} value={value ?? null} onChange={onChange} disabled={disabled} />
+      <Control className="seg" aria-label={label} options={items} value={value ?? null} onChange={onChange} disabled={disabled} />
     </div>
   );
 }
@@ -51,7 +58,7 @@ export function TabsNav({ label, items, value, onChange, testid }) {
   const ref = useTags(items);
   return (
     <div ref={ref} className="ui-tabs" data-testid={testid} onKeyDownCapture={rtlArrows(items, value, onChange)}>
-      <SegmentedControl kind="tabs" variant="underline" aria-label={label} options={items} value={value ?? null} onChange={onChange} />
+      <Control kind="tabs" variant="underline" aria-label={label} options={items} value={value ?? null} onChange={onChange} />
     </div>
   );
 }
