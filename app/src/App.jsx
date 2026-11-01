@@ -30,6 +30,7 @@ import ImportPreview from './views/ImportPreview.jsx';
 import ExportP6Dialog from './views/ExportP6Dialog.jsx';
 import { ProjectsHome, ProjectsDialogs } from './projects/ProjectsTab.jsx';
 import AnalysisShell from './views/analysis/Shell.jsx';
+import { LazyBody } from './workspace/shell/LazyBody.jsx';
 import { ANALYSIS_TABS } from './analysis/context.js';
 import { MAIN_TABS, LAB_TABS } from './workspace/logic/headerNav.js';
 import { tabLabelKey } from './ids.js';
@@ -708,6 +709,7 @@ export default class App extends React.Component {
         <QuickAccess app={this} v={v} />
         <WindowHost app={this} v={v}>
         <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
+          <LazyBody key={this.state.tab} name={tr('shell.this_screen')}>{/* one screen's crash stays in this area: the header, the ribbon and the other tabs keep working */}
           <React.Suspense fallback={<div className="ws-loading" data-testid="tab-loading">{tr('shell.tab_loading')}</div>}>
           {this.state.tab === 'projects' && pv ? <AnalysisShell ctx={this.analysisCtx(v)} home={<ProjectsHome pv={pv} />} /> : null}
           {ANALYSIS_TABS.includes(this.state.tab) ? <AnalysisShell ctx={this.analysisCtx(v)} /> : null}
@@ -728,6 +730,7 @@ export default class App extends React.Component {
           {v.validVisible ? <ValidationTab v={v} ctx={this.analysisCtx(v)} /> : null}
           {v.dashVisible ? <DashboardTab v={v} /> : null}
           </React.Suspense>
+          </LazyBody>
           <AgentDrawer v={v} />
           <HelpHost tab={this.state.tab} />
           <UpdatesTour />

@@ -86,6 +86,30 @@ for (const [w, h] of [[1600, 900], [1024, 768]]) {
   await pg.context().close();
 }
 
+// Admin Plans kept a promise as its api and threw in render. A crash in one screen must leave the shell standing, on an analysis sub-screen and on a main tab.
+{
+  const pg = await open();
+  await openTab(pg, 'Projects'); await pg.click(T('sub-adminplans'));
+  await pg.waitForTimeout(800);
+  ok(await pg.isVisible('.gtop') && !(await pg.locator('.ws-failed').count()), 'Admin Plans opens with the shell standing and no crash');
+  await pg.context().close();
+
+  const boom = await open();
+  await boom.route('**/projects/adminPlansApi.js*', r => r.fulfill({ contentType: 'text/javascript', body: 'export const openAdminPlansApi = () => { throw new Error("boom"); };' }));
+  await boom.route('**/views/HowTab.jsx*', r => r.fulfill({ contentType: 'text/javascript', body: 'export default function HowTab() { throw new Error("boom"); }' }));
+  await openTab(boom, 'Projects'); await boom.click(T('sub-adminplans'));
+  await boom.waitForSelector('.ws-failed', { timeout: 8000 }).catch(() => {});
+  ok(await boom.isVisible('.gtop') && await boom.isVisible(T('sub-portfolio')) && await boom.locator('.ws-failed').count() === 1, 'a crashing sub-screen stays inside its area, the strip still works');
+  await boom.click(T('sub-portfolio')); await boom.waitForTimeout(600);
+  ok(!(await boom.locator('.ws-failed').count()), 'leaving the sub-screen clears the failure');
+  await openTab(boom, 'How it works');
+  await boom.waitForSelector('.ws-failed', { timeout: 8000 }).catch(() => {});
+  ok(await boom.isVisible('.gtop') && await boom.locator('.ws-failed').count() === 1, 'a crashing main tab keeps the header');
+  await openTab(boom, 'Gantt'); await boom.waitForSelector(T('gantt-scroll'), { timeout: 8000 }).catch(() => {});
+  ok(await boom.isVisible(T('gantt-scroll')), 'another tab still opens after the crash');
+  await boom.context().close();
+}
+
 await browser.close();
 console.log(fails ? fails + ' failed' : 'all passed');
 process.exit(fails ? 1 : 0);

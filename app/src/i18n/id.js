@@ -2297,6 +2297,7 @@ export default {
   'shell.parity_not_checked': 'Paritas belum dicek · {rev}',
   'shell.score_tag': 'Skor {score} · {level}',
   'shell.score_not_scored': 'Tidak dinilai · logika berputar',
+  'shell.this_screen': 'Layar ini',
   'shell.score_tag_demo': 'Data demo · Skor {score} · {level}',
   'shell.score_demo_title': 'Angka tetap dari data demo di layar ini, bukan skor jadwal yang terbuka. Validation menilai jadwal yang terbuka.',
   'draglab.crash_new_levelled': 'durasi baru, setelah leveling',
