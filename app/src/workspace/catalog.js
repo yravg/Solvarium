@@ -1514,6 +1514,15 @@ export const CATALOG = [
   "cluster": "com"
  },
  {
+  "id": "F181",
+  "name": "Project folders: the files of the configured folders by type, folder or all at once, in their own window",
+  "short": "Project folders",
+  "category": "exchange",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "pj"
+ },
+ {
   "id": "F180",
   "name": "Publish to the store: author profile, submit an extension, my submissions and the review queue",
   "short": "Publish to the store",
