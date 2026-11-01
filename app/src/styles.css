@@ -201,14 +201,14 @@ input.hist-tags { display: block; width: 100%; margin-top: 3px; padding: 2px 4px
 .composer-card.collapsed { cursor: text; padding: 9px 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .composer-collapse { position: absolute; top: 3px; left: 50%; transform: translateX(-50%); z-index: 2; font: 600 11px var(--font-sans); padding: 2px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); cursor: pointer; box-shadow: 0 2px 6px rgba(20,40,32,.08); }
 .composer-collapse:hover { color: var(--text); }
-.pill-field { display: inline-flex; align-items: center; gap: 5px; font: 600 11px var(--font-mono); letter-spacing: .06em; color: var(--muted); text-transform: uppercase; }
+.pill-field { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; font: 600 11px var(--font-mono); letter-spacing: .06em; color: var(--muted); text-transform: uppercase; }
 .send-pill { border-radius: 14px !important; }
 .grants { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
 .grant { font: 600 11px var(--font-mono); padding: 2px 8px; border-radius: 10px; border: 1px solid var(--line-2); color: var(--muted); }
 .grant.on { border-color: var(--ink); color: var(--ink); }
 .grant button { border: none; background: none; color: var(--dim); cursor: pointer; margin-left: 4px; padding: 0; }
 .grant-add { font: 600 11px var(--font-sans); padding: 3px 6px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--surface); color: var(--text); }
-.composer-bar { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.composer-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 .drawer > div > div:first-child { padding-right: 36px !important; } /* room for the close button */
 
 
