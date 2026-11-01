@@ -1,27 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import './projects.css';
 import * as ST from './storages.js';
-import { StorageTree, StorageTools, userStorageId, pickPath, addFolder } from './StorageBar.jsx';
+import { StorageTree, StorageTools, userStorageId } from './StorageBar.jsx';
 import { CATALOG, isDemoGalleryProject, fmtDate } from './store.js';
 import ParityBadge from './ParityBadge.jsx';
 import { tr } from '../i18n/index.js';
 import { isChosenDemo } from './demo.js';
-import { TOP, shapeLibrary, pickedLibrary, entriesFromInput, entriesFromHandle, projectCat, samePath } from './libraryCats.js';
+import { shapeLibrary, projectCat, samePath } from './libraryCats.js';
 import { ProfileChoice } from '../views/SpiderBits.jsx';
 import { useViewOnly, viewOnlyTitle } from '../workspace/shell/ViewerBanner.jsx';
 
-// Project folders (library.mjs): every file under the configured folders, read in
-// place, grouped by the origin of the import file. Without the dev server's
-// /api/library (static or single-file build) the shelf offers "Pick a folder":
-// showDirectoryPicker() where the browser has it, <input webkitdirectory> elsewhere.
-const LIB_CATS = [['p6', 'P6', '.xer'], ['excel', 'Excel', '.xlsx · .xlsm · .xlsb'], ['spider', 'Spider Project', '.json · .sprj'], ['psplib', 'PSPLIB', '.sm · PSPLIB .xer'], ['other', 'Other files', 'decks, mail, archives']];
-const OPENABLE = /\.(xer|sprj|sm|json|xlsx|xlsm|xml|p6xml)$/i;
-const WHY_NOT = { xlsb: 'binary workbook: save as .xlsx', xls: 'old workbook: save as .xlsx' };
-const LIB_CAP = 500;
-const fmtSize = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
+// Project folders (library.mjs): the categories, grouped by the origin of the import file. The shelf itself is FolderLibrary.jsx.
+export const LIB_CATS = [['p6', 'P6', '.xer'], ['excel', 'Excel', '.xlsx · .xlsm · .xlsb'], ['spider', 'Spider Project', '.json · .sprj'], ['psplib', 'PSPLIB', '.sm · PSPLIB .xer'], ['other', 'Other files', 'decks, mail, archives']];
+export const OPENABLE = /\.(xer|sprj|sm|json|xlsx|xlsm|xml|p6xml)$/i;
+export const fmtSize = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
 
 // served: null while asking, true with the dev server's /api/library, false without it (pick a folder instead).
-function useFolderLibrary() {
+export function useFolderLibrary() {
   const [lib, setLib] = useState(null);
   const [served, setServed] = useState(null);
   const [scan, setScan] = useState(0);
@@ -38,118 +33,6 @@ function useFolderLibrary() {
     return () => { live = false; };
   }, [scan]);
   return [lib, () => setScan(n => n + 1), served, setLib];
-}
-
-// Pick a folder in the browser. The directory handle is not kept, so a reload asks again.
-function PickFolder({ onPicked, again }) {
-  const ref = React.useRef(null);
-  const pick = async () => {
-    if (typeof window !== 'undefined' && window.showDirectoryPicker) {
-      try { const h = await window.showDirectoryPicker(); onPicked(pickedLibrary(h.name, await entriesFromHandle(h))); } catch { /* cancelled */ }
-    } else if (ref.current) ref.current.click();
-  };
-  const onInput = (e) => { const { dir, entries } = entriesFromInput(e.target.files || []); if (entries.length) onPicked(pickedLibrary(dir, entries)); e.target.value = ''; };
-  return (
-    <>
-      <button className="linkish" onClick={pick} data-testid="lib-pick">{again ? tr('projects.pick_folder_again') : tr('projects.pick_folder')}</button>
-      <input ref={ref} type="file" webkitdirectory="" directory="" multiple hidden onChange={onInput} data-testid="lib-pick-input" />
-    </>
-  );
-}
-
-export function FolderLibrary({ pv }) {
-  const [lib, rescan, served, setLib] = useFolderLibrary();
-  const [cat, setCat] = useState('p6');
-  const [dir, setDir] = useState(null);
-  const [q, setQ] = useState('');
-  const [busy, setBusy] = useState(null);
-  const [addMsg, setAddMsg] = useState('');
-  if (served === null) return null;
-  // + Add folder: the Windows folder dialog of this computer, then the folder joins the list (library.local.json)
-  const addDir = async () => {
-    setAddMsg('');
-    const r = await pickPath('folder');
-    const f = r.path ? await addFolder(r.path) : r;
-    if (f.error) setAddMsg(tr('ws.e4.st_err_' + f.error)); else if (f.dir) rescan();
-  };
-  if (!lib) {
-    return (
-      <>
-        <h3>Project folders</h3>
-        <p className="projects-lead" data-testid="folder-library-pick">{tr('projects.pick_folder_lead')} <PickFolder onPicked={setLib} /></p>
-      </>
-    );
-  }
-  const picked = !!lib.roots[0].picked;
-  const inCat = lib.files.filter(f => f.cat === cat);
-  const byDir = new Map();
-  for (const f of inCat) byDir.set(f.dir, (byDir.get(f.dir) || 0) + 1);
-  const dirs = [...byDir].sort((a, b) => (b[0] === TOP) - (a[0] === TOP) || a[0].localeCompare(b[0], undefined, { numeric: true }));
-  const curDir = dirs.some(d => d[0] === dir) ? dir : (dirs[0] || [null])[0];
-  const needle = q.trim().toLowerCase();
-  const all = needle ? inCat.filter(f => f.rel.toLowerCase().includes(needle)) : inCat.filter(f => f.dir === curDir);
-  const rows = all.slice(0, LIB_CAP);
-  const hidden = lib.roots.reduce((n, r) => n + (r.hidden || 0), 0);
-  const open = async (f, toProject) => {
-    if (busy) return;
-    setBusy(f.id);
-    try { await pv.openLibraryFile(f, toProject); } finally { setBusy(null); }
-  };
-  return (
-    <>
-      <h3>Project folders</h3>
-      <p className="projects-lead">
-        {lib.roots.map(r => r.dir + (r.error ? ' (' + r.error + ')' : '')).join(' · ')} · {lib.files.length} files{hidden ? ' · ' + hidden + ' macOS metadata files (._*, .DS_Store) not listed' : ''} · read in place, nothing copied ·{' '}
-        {picked ? <PickFolder onPicked={setLib} again /> : <button className="linkish" onClick={rescan}>Rescan</button>}
-        {picked ? null : <> · <button className="linkish" onClick={addDir} title={tr('ws.e4.lib_add_folder_tip')} data-testid="lib-add-folder">{tr('ws.e4.lib_add_folder')}</button></>}
-        {' · '}<button className="linkish" onClick={pv.importClick} title={tr('ws.e4.lib_add_file_tip')} data-testid="lib-add-file">{tr('ws.e4.lib_add_file')}</button>
-        {addMsg ? <span role="alert" className="lib-note" style={{ color: 'var(--danger)' }} data-testid="lib-add-msg"> · {addMsg}</span> : null}
-        {picked ? <span className="lib-note" data-testid="lib-pick-note"> · {tr('projects.pick_folder_note')}</span> : null}
-      </p>
-      <div className="lib-panel" data-testid="folder-library">
-        <div className="nav-storages">
-          {LIB_CATS.map(([k, label, exts]) => (
-            <button key={k} className={cat === k ? 'active' : ''} onClick={() => { setCat(k); setDir(null); }} data-testid={'lib-cat-' + k}>
-              <span className="lib-cat-name">{label}<b>{lib.files.filter(f => f.cat === k).length}</b></span>
-              <span className="lib-cat-ext">{exts}</span>
-            </button>
-          ))}
-        </div>
-        <div className="nav-storages lib-dirs">
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={'Search ' + inCat.length + ' files'} aria-label="Search files" />
-          {dirs.map(([d, n]) => (
-            <button key={d} className={!needle && d === curDir ? 'active' : ''} onClick={() => { setDir(d); setQ(''); }} title={d}>
-              <span className="lib-dir">{d}</span><b>{n}</b>
-            </button>
-          ))}
-          {!dirs.length ? <div className="lib-none">No files of this type.</div> : null}
-        </div>
-        <div className="nav-scroll">
-          <table className="nav-table">
-            <thead><tr><th>NAME</th>{needle ? <th>FOLDER</th> : null}<th>SIZE</th><th>MODIFIED</th><th></th></tr></thead>
-            <tbody>
-              {rows.map(f => {
-                const ext = f.name.split('.').pop().toLowerCase();
-                const can = OPENABLE.test(f.name);
-                return (
-                  <tr key={f.id} className={can ? '' : 'lib-off'} onDoubleClick={() => can && open(f, false)} data-testid={'lib-file-' + f.name}>
-                    <td title={f.rel}>{f.name}</td>
-                    {needle ? <td className="mono">{f.dir}</td> : null}
-                    <td className="mono">{fmtSize(f.size)}</td>
-                    <td className="mono">{fmtDate(new Date(f.mtime).toISOString().slice(0, 10))}</td>
-                    <td className="lib-act">{busy === f.id ? 'Opening…' : can ? (
-                      <><button className="linkish" onClick={() => open(f, false)}>Open</button><button className="linkish" onClick={() => open(f, true)} title="Import and save a copy in My projects">+ My projects</button></>
-                    ) : (WHY_NOT[ext] || 'not a schedule')}</td>
-                  </tr>
-                );
-              })}
-              {all.length > rows.length ? <tr><td colSpan={5} className="lib-none">{all.length - rows.length} more: refine the search.</td></tr> : null}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </>
-  );
 }
 
 // Views of the one projects collection (pv.rows). App owns rows + handlers (see App.projVals).
