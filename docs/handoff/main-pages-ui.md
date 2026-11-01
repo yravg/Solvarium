@@ -42,7 +42,7 @@ Triage, priority order. Rubric by the mockup sessions; Jev reads their evidence 
 
 Jev agrees least with the level of work on Simulate (0.54) and Forensics (0.58): both may need more than a light pass.
 
-Bugs found on the way: fixed on 2026-11-01 (guard `scripts/test-main-bugs-ui.mjs`). Agent composer wraps; Compare change types scroll; the what-if's 106 wd was right and now reads as levelled beside the 93 wd CPM; 78.0 is a fixed demo figure, now tagged Demo data; on the opened demo the header and Scorecard now match Validation (70). Open: Agent tab at 1024 leaves the centre about 50 px (Agent rebuild); Quality board rows still count volume links on Spider projects; the sticky toolbar tooltip needs Ribbon.jsx (ribbon list).
+Bugs found on the way: fixed on 2026-11-01 (guard `scripts/test-main-bugs-ui.mjs`). Agent composer wraps; Compare change types scroll; the what-if's 106 wd was right and now reads as levelled beside the 93 wd CPM; 78.0 is a fixed demo figure, now tagged Demo data; on the opened demo the header and Scorecard now match Validation (70). Open: Agent tab at 1024 leaves the centre about 50 px (Agent rebuild); Quality board rows still count volume links on Spider projects; the sticky toolbar tooltip needs Ribbon.jsx (ribbon list). Admin Plans opens, and a crash stays inside its screen. A first run below 1280 px starts with the side panels closed; six sub-screens still overflow at 973 px, list in `main-pages/jev-screens.md`.
 
 Owner rules from the canvas (2026-11-01):
 - No control is removed for a look. SolvaDrag keeps `rail-drag-left`.
