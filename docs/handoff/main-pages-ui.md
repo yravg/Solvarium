@@ -8,7 +8,7 @@ Updated: 2026-11-01.
 |---|---|---|
 | 1 Triage | done | table below |
 | 2 Mockups | done | 19 artboards, owner approved the build on 2026-11-01 |
-| 3 Shared pieces | in progress | |
+| 3 Shared pieces | done | `app/src/design/ui`, usage in DESIGN.md "Shared pieces", guard `test:design-ui` (raw selects in src/views: 97) |
 | 4 Pages | open | |
 | 5 Release | open | |
 
@@ -50,4 +50,4 @@ Owner rules from the canvas (2026-11-01):
 
 Specs per page: `docs/handoff/main-pages/` (scores with evidence, source files, library pieces, test ids that must stay).
 
-Next step: shared pieces, then pages in the table's order, one commit each.
+Next step: pages in the table's order, one commit each. A page that moves to `Select` lowers `MAX_RAW_SELECTS` in `scripts/test-design-ui.mjs`.

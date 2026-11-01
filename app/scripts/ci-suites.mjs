@@ -20,6 +20,7 @@ export const FAST = [
   'test:imex', 'test:storage-targets', 'test:web-viewer',
   'test:jsx-literals', 'test:i18n-parity-rows', 'test:uia',
   'test:ci-suites', 'test:dead', 'test:ids', 'test:safe',
+  'test:design-ui',
   'test:fin-lev',
   'test:fin-fin',
   'test:ifc3d',

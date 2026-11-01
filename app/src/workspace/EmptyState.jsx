@@ -4,6 +4,7 @@
 // Strings are ws.dc.es_<kind>_*. The look is the `.w3 .empty` rule of windows/w3win.css (a window that adopts it wraps itself in `.w3`).
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import { EmptyState as Empty } from '../design/ui/index.jsx';
 
 // What each action of a kind does (the App instance is duck-typed).
 export const ES_ACTIONS = {
@@ -19,10 +20,8 @@ export default function EmptyState({ kind, app, title, body, actions }) {
   const acts = actions || (ES_ACTIONS[kind] || []).map(a => ({ id: a.id, label: tr('ws.dc.es_' + kind + '_' + a.id), onClick: () => a.run(app) }));
   const key = kind || 'custom';
   return (
-    <div className="empty" role="status" data-testid={'es-' + key}>
-      <b>{title || tr('ws.dc.es_' + kind + '_title')}</b>
-      <span>{body || tr('ws.dc.es_' + kind + '_body')}</span>
-      <div>{acts.map(a => <button type="button" key={a.id || a.label} className="btn sm" data-testid={'es-' + key + '-' + (a.id || a.label)} onClick={a.onClick}>{a.label}</button>)}</div>
-    </div>
+    <Empty title={title || tr('ws.dc.es_' + kind + '_title')} body={body || tr('ws.dc.es_' + kind + '_body')} testid={'es-' + key}>
+      {acts.map(a => <button type="button" key={a.id || a.label} className="btn sm" data-testid={'es-' + key + '-' + (a.id || a.label)} onClick={a.onClick}>{a.label}</button>)}
+    </Empty>
   );
 }
