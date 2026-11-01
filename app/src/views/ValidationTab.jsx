@@ -1,6 +1,5 @@
 import { tr } from '../i18n/index.js';
 import React from 'react';
-import sx from '../util/sx.js';
 import ParityBadge from '../projects/ParityBadge.jsx';
 import DcmaDrill from './DcmaDrill.jsx';
 import TranslationCoverage from './TranslationCoverage.jsx';
@@ -8,326 +7,202 @@ import Benchmark from './analysis/quality/Benchmark.jsx';
 import HelpDot from '../help/HelpDot.jsx';
 import { SpiderParityCard } from './SpiderBits.jsx';
 import AskButton from '../community/AskButton.jsx';
+import RailRow from './RailRow.jsx';
+import { KpiBand, KpiTile, Meter, Select, Skeleton, StatusPill, Table, Th } from '../design/ui';
+import './validation.css';
 
-const mono = "var(--font-mono)";
-const card = { background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 8 };
-const secLbl = { fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing: '.13em', color: 'var(--muted)' };
-
-// Traffic-light badge
-function StatusBadge({ status }) {
-  const cfg = {
-    pass: { bg: '#DCE8DD', color: 'var(--ok-ink)', icon: '✓' },
-    warn: { bg: '#F9EFD3', color: 'var(--warn-ink)', icon: '⚠' },
-    fail: { bg: '#F7E3DC', color: 'var(--bad-ink)', icon: '✗' },
-    'n/a': { bg: '#EBEBEB', color: 'var(--muted)', icon: '–' },
-  }[status] || { bg: '#EBEBEB', color: 'var(--muted)', icon: '?' };
-  return (
-    <span style={{ fontFamily: mono, fontSize: 9, fontWeight: 700, padding: '2px 7px', borderRadius: 10,
-      background: cfg.bg, color: cfg.color, border: '1px solid ' + cfg.color + '44', flex: 'none' }}>
-      {cfg.icon} {status.toUpperCase()}
-    </span>
-  );
-}
-
-// Health score badge
-function HealthScore({ score }) {
-  if (score == null) return null;
-  const color = score >= 80 ? 'var(--ok-ink)' : score >= 50 ? '#C88A2D' : '#C2410C';
-  const bg = score >= 80 ? '#DCE8DD' : score >= 50 ? '#F9EFD3' : '#F7E3DC';
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-      <div style={{ width: 44, height: 44, borderRadius: '50%', background: bg, border: '2px solid ' + color,
-        display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
-        <span style={{ fontFamily: mono, fontSize: 13, fontWeight: 700, color }}>{score}</span>
-      </div>
-      <div>
-        <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.12em', color: 'var(--muted)' }}>HEALTH SCORE</div>
-        <div style={{ fontFamily: mono, fontSize: 10, color, fontWeight: 700 }}>
-          {score >= 80 ? 'Good' : score >= 50 ? 'Fair — review warnings' : 'Poor — action required'}
-        </div>
-      </div>
-    </div>
-  );
-}
+const TONE = { PASS: 'ok', WARN: 'warn', FAIL: 'bad' };
+const word = mark => (mark === 'N/A' ? mark : mark[0] + mark.slice(1).toLowerCase());
+const pctTone = n => (n >= 90 ? 'ok' : n >= 60 ? 'warn' : 'bad');
 
 // T-23-12 · Logic integrity panel: one row per guard (count + Pass / Warning / Blocked); a loop gets a red banner
 // naming it in order; every activity named is a link to the Gantt
-const GUARD_TONE = { Pass: 'pass', Warning: 'warn', Blocked: 'fail' };
+const GUARD_TONE = { Pass: 'ok', Warning: 'warn', Blocked: 'bad' };
 function ActLink({ id, name, v }) {
-  return <button type="button" onClick={() => v.onGuardPick(id)} title={tr('validation.open_in_gantt', { id })} data-act={id}
-    style={{ background: 'none', border: 0, padding: 0, font: 'inherit', color: 'inherit', textDecoration: 'underline', cursor: 'pointer' }}>{name ? id + ' ' + name : id}</button>;
+  return <button type="button" className="vld-link" onClick={() => v.onGuardPick(id)} title={tr('validation.open_in_gantt', { id })} data-act={id}>{name ? id + ' ' + name : id}</button>;
 }
 function LogicIntegrity({ v }) {
-  const lp = v.vLoop;
+  const lp = v.vLoop, worst = v.vGuards.find(r => r.status === 'Blocked') ? 'Blocked' : v.vGuards.find(r => r.status === 'Warning') ? 'Warning' : 'Pass';
+  const n = v.vGuards.filter(r => r.status === worst).length;
   return (
-    <div style={card} data-testid="logic-integrity">
-      <div style={{ padding: '10px 14px 7px', borderBottom: '1px solid var(--line)' }}><span style={secLbl}>{tr('validation.logic_integrity')}</span></div>
-      {lp ? <div style={{ margin: '8px 14px 0', padding: '8px 12px', borderRadius: 6, background: 'var(--bad-soft)', border: '1px solid var(--bad)', color: 'var(--bad-ink)', fontSize: 11.5 }} data-testid="loop-banner">
+    <RailRow open testid="logic-integrity" title={tr('ws.rvux.valid_logic')} status={<StatusPill tone={GUARD_TONE[worst]}>{worst === 'Pass' ? tr('validation.status_Pass') : n + ' ' + tr('validation.status_' + worst)}</StatusPill>}>
+      {lp ? <div className="vld-band bad" data-testid="loop-banner">
         <b>{tr('validation.loop_banner')}</b>{' '}
         {[...lp, lp[0]].map((a, i) => <React.Fragment key={i}>{i ? ' → ' : ''}<ActLink id={a.id} name={a.name} v={v} /></React.Fragment>)}
       </div> : null}
-      <div style={{ padding: '6px 14px 10px' }}>
-        {v.vGuards.map(r => (
-          <div key={r.guard} data-testid={'guard-' + r.guard} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 11.5, padding: '4px 0', borderBottom: '1px dotted var(--line)' }}>
-            <span style={{ flex: '0 0 190px', color: 'var(--text-2)' }}>{tr('validation.guard_' + r.guard)}</span>
-            <b style={{ fontFamily: mono, flex: '0 0 36px', textAlign: 'right' }}>{r.n}</b>
-            <span style={{ fontFamily: mono, fontSize: 9.5, fontWeight: 700, color: { pass: 'var(--ok-ink)', warn: '#C88A2D', fail: '#C2410C' }[GUARD_TONE[r.status]] }} data-status={r.status}>{tr('validation.status_' + r.status)}</span>
-            <span style={{ fontFamily: mono, fontSize: 10, color: 'var(--muted)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {r.ids.slice(0, 8).map((id, i) => <React.Fragment key={id}>{i ? ', ' : ''}<ActLink id={id} v={v} /></React.Fragment>)}{r.ids.length > 8 ? ' +' + (r.ids.length - 8) : ''}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>);
+      <Table dense label={tr('ws.rvux.valid_logic')}>
+        <thead><tr><Th>{tr('ws.rvux.valid_guard')}</Th><Th num>{tr('forensics.scurve_count')}</Th><Th>{tr('ws.rvux.valid_status')}</Th><Th>{tr('quality.activities')}</Th></tr></thead>
+        <tbody>
+          {v.vGuards.map(r => (
+            <tr key={r.guard} data-testid={'guard-' + r.guard}>
+              <td>{tr('validation.guard_' + r.guard)}</td>
+              <td className="num"><b>{r.n}</b></td>
+              <td><span data-status={r.status}><StatusPill tone={GUARD_TONE[r.status]}>{tr('validation.status_' + r.status)}</StatusPill></span></td>
+              <td className="vld-ids">{r.ids.slice(0, 8).map((id, i) => <React.Fragment key={id}>{i ? ', ' : ''}<ActLink id={id} v={v} /></React.Fragment>)}{r.ids.length > 8 ? ' +' + (r.ids.length - 8) : ''}</td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+    </RailRow>
+  );
+}
+
+// The count before the first " — " and the rule after it, as one check row reads them; a message with no rule stays whole.
+function CheckCells({ r }) {
+  const at = r.message.indexOf(' — '), count = at < 0 ? '' : r.message.slice(0, at), rule = at < 0 ? r.message : r.message.slice(at + 3);
+  return <>
+    <span><StatusPill tone={TONE[r.mark]}>{word(r.mark)}</StatusPill></span>
+    <b title={tr('validation.dcma_rule_tip', { title: r.title, metric: r.metric ?? '—', threshold: r.threshold ?? '—', mark: r.mark })} data-testid="dcma-rule">{r.title}</b>
+    <span className="vld-num" title={count}>{count}</span>
+    <span className="vld-rule" title={rule}>{rule}</span>
+    <span className="vld-ids" style={{ color: r.color }}>{r.ids}</span>
+  </>;
+}
+
+function Defs({ rows }) {
+  return <dl className="vld-defs">{rows.map(r => <div key={r.key}><dt>{r.label}</dt><dd style={{ color: r.color, fontWeight: r.weight || 600 }}>{r.value}</dd></div>)}</dl>;
 }
 
 export default function ValidationTab({ v, ctx }) {
+  const score = v.vDcmaScore, clean = String(v.vAuditMark).includes('CLEAN');
+  const na = v.vDcmaRows.filter(r => r.mark === 'N/A').length;
   return (
-    <div style={{ height: '100%', display: 'grid', gridTemplateColumns: '1.15fr .85fr', gap: 12, padding: '12px 18px', minHeight: 0 }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, overflowY: 'auto' }}>
-        {/* UX-07 (strict review 2026-10-05): Validation opens on the schedule check (DCMA 14-point + the active health set); the engine
-            self-tests and the method note are diagnostics, folded below */}
-        <div style={{ fontSize: 11.5, color: 'var(--muted)' }} data-testid="valid-lead">{tr('ws.rvux.valid_dcma')}</div>
-        <div style={{ ...card, flex: 'none' }} data-testid="valid-health">
-          <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid var(--line)' }}>
-            <span style={secLbl}>SCHEDULE HEALTH</span>
-            <HelpDot to="dcma#score" />
-            {v.vDcmaSet ? <span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }} data-testid="health-set">{tr('validation.health_set', { name: v.vDcmaSet })}</span> : null}
-            <span style={{ fontSize: 11.5, color: v.vDcmaColor }}>{v.vDcmaSummary}</span>
-            <div style={{ flex: 1 }} />
-            {v.vDcmaHas ? <AskButton from="dcma" info={{ score: v.vDcmaScore, summary: v.vDcmaSummary }} /> : null}
-            {v.vDcmaHas && v.onExportHealthReport ? (
-              <button onClick={v.onExportHealthReport} className="btn sm ghost" data-testid="dcma-report-md">↓ Report .md</button>
-            ) : null}
-            {v.vDcmaHas && v.onExportHealthCsv ? <button onClick={v.onExportHealthCsv} className="btn sm ghost" data-testid="dcma-items-csv">{tr('validation.dcma_items_csv')}</button> : null}
-            {v.onOpenScorecard ? <button onClick={v.onOpenScorecard} data-testid="validation-open-scorecard" className="btn sm ghost">{tr('import.open_scorecard')}</button> : null}
-            <button onClick={v.onRunDcma} className="btn sm ink">{v.vDcmaHas ? 'Re-run' : 'Run checks'}</button>
-          </div>
-          {v.vLoop ? (
-            <div style={{ padding: '10px 14px', fontSize: 12, fontWeight: 600, color: 'var(--bad-ink)' }} data-testid="dcma-not-scored">{tr('validation.not_scored_loop')}</div>
-          ) : v.vDcmaHas ? (
-            <div style={{ padding: '6px 14px 10px' }}>
-              {v.vDcmaScore != null ? (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '8px 0 10px', borderBottom: '1px solid var(--line)', marginBottom: 6 }}>
-                  <HealthScore score={v.vDcmaScore} />
-                  {v.parityBadge ? <ParityBadge {...v.parityBadge} testid="dcma-parity" /> : null}
-                  <div style={{ fontFamily: mono, fontSize: 9.5, color: 'var(--muted)', lineHeight: 1.6 }}>
-                    {tr('validation.health_formula')}<br />
-                    {v.vDcmaRows.length} checks · {v.vDcmaRows.filter(r => r.mark === 'PASS').length} pass · {v.vDcmaRows.filter(r => r.mark === 'WARN').length} warn · {v.vDcmaRows.filter(r => r.mark === 'FAIL').length} fail{' · ' + tr('validation.na_count', { n: v.vDcmaRows.filter(r => r.mark === 'N/A').length })}
-                  </div>
-                </div>
-              ) : null}
-              {/* AUD2-C10: the strict DCMA 14 first, the Solvarium extras (not DCMA, not scored) in their own group */}
-              {[null, 'dcma', 'extras', 'ext'].map(g => [g, v.vDcmaRows.filter(r => (r.group || null) === g)]).filter(([, rs]) => rs.length).map(([g, rs]) => [
-                g ? <div key={'g-' + g} style={{ ...secLbl, padding: '8px 0 2px' }} data-testid={'dcma-group-' + g}>{g === 'ext' ? tr('ws.plgr.group_ext') : tr('validation.group_' + g)}</div> : null,
-                ...rs.map(r => (
-                <DcmaDrill key={r.key} row={r} open={v.vDcmaOpen === r.key} onToggle={v.onDcmaToggle || (() => {})} onAct={v.onDcmaAct || (() => {})}>
-                  <StatusBadge status={r.mark.toLowerCase()} />
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--text-2)' }} title={tr('validation.dcma_rule_tip', { title: r.title, metric: r.metric ?? '—', threshold: r.threshold ?? '—', mark: r.mark })} data-testid="dcma-rule">{r.title}</div>
-                    <div style={{ fontFamily: mono, fontSize: 10, color: 'var(--muted)', marginTop: 1, lineHeight: 1.4 }}>
-                      {r.message}
-                      {r.ids ? <span style={{ color: r.color }}> — {r.ids}</span> : null}
-                    </div>
-                  </div>
-                </DcmaDrill>
-              ))])}
-            </div>
-          ) : (
-            <div style={{ padding: '10px 14px', fontSize: 11, lineHeight: 1.5, color: 'var(--muted)' }}>{tr('validation.health_empty', { name: v.vDcmaSet || '' })}</div>
-          )}
-        </div>
-        <details data-testid="valid-selftests" style={{ ...card, flex: 'none' }}>
-        <summary style={{ padding: '10px 14px', cursor: 'pointer', fontSize: 11.5, fontWeight: 600, color: 'var(--text-2)' }}>{tr('ws.rvux.valid_diag')} <span style={{ color: v.vTestSummaryColor, fontWeight: 400 }}>· {v.vTestSummary}</span></summary>
-        <div style={{ minHeight: 0, display: 'flex', flexDirection: 'column', maxHeight: 520 }}>
-          <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid var(--line)' }}>
-            <span style={secLbl}>ENGINE SELF-TESTS</span>
-            <span style={{ fontSize: 11.5, color: v.vTestSummaryColor }}>{v.vTestSummary}</span>
-            <div style={{ flex: 1 }} />
-            <button onClick={v.onRerunTests} className="btn sm ink">Re-run</button>
-          </div>
-          <div style={{ flex: 1, overflowY: 'auto', padding: '8px 14px' }}>
-            {v.vTests.map(t => (
-              <div key={t.key} style={{ display: 'flex', gap: 10, padding: '8px 10px', borderRadius: 6, marginBottom: 6, background: t.bg, border: '1px solid ' + t.border }}>
-                <span style={{ fontFamily: mono, fontSize: 11, fontWeight: 700, color: t.markColor, flex: 'none', width: 38 }}>{t.mark}</span>
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text)' }}>{t.name}</div>
-                  <div style={{ fontFamily: mono, fontSize: 10, color: 'var(--muted)', marginTop: 2 }}>expected: {t.expected}</div>
-                  <div style={{ fontFamily: mono, fontSize: 10, color: t.gotColor }}>got:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; {t.got}</div>
-                </div>
-                <span style={{ fontFamily: mono, fontSize: 9.5, color: 'var(--dim)', flex: 'none' }}>{t.ms}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div style={{ flex: 'none', ...card }}>
-          <div style={{ padding: '10px 14px 7px', borderBottom: '1px solid var(--line)' }}><span style={secLbl}>METHOD</span></div>
-          <div style={{ padding: '10px 14px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 18px' }}>
-            {v.vMethod.map(m => (
-              <div key={m.key} style={{ fontSize: 11, lineHeight: 1.5, color: 'var(--muted)', display: 'flex', gap: 7 }}><span style={{ color: 'var(--bad-ink)', fontWeight: 700 }}>·</span><span><strong style={{ color: 'var(--text-2)' }}>{m.head}</strong> {m.body}</span></div>
-            ))}
-          </div>
-        </div>
-        </details>
+    <div className="vld" data-testid="valid-health">
+      {/* UX-07 (strict review 2026-10-05): Validation opens on the schedule check (DCMA 14-point + the active health set); everything else sits in the rail */}
+      <div className="vld-head">
+        <h2>{tr('ws.rvux.valid_health')}</h2>
+        <HelpDot to="dcma#score" />
+        {v.vDcmaSet ? <span className="vld-cap" data-testid="health-set">{tr('validation.health_set', { name: v.vDcmaSet })}</span> : null}
+        {v.vDcmaHas ? <StatusPill tone={/ [1-9]\d* fail/.test(v.vDcmaSummary) ? 'bad' : / [1-9]\d* warn/.test(v.vDcmaSummary) ? 'warn' : 'ok'}>{v.vDcmaSummary}</StatusPill> : <span className="vld-cap">{v.vDcmaSummary}</span>}
+        <div className="vld-grow" />
+        {v.vDcmaHas ? <AskButton from="dcma" info={{ score: v.vDcmaScore, summary: v.vDcmaSummary }} /> : null}
+        {v.vDcmaHas && v.onExportHealthReport ? <button type="button" onClick={v.onExportHealthReport} className="btn sm ghost" data-testid="dcma-report-md">↓ Report .md</button> : null}
+        {v.vDcmaHas && v.onExportHealthCsv ? <button type="button" onClick={v.onExportHealthCsv} className="btn sm ghost" data-testid="dcma-items-csv">{tr('validation.dcma_items_csv')}</button> : null}
+        {v.onOpenScorecard ? <button type="button" onClick={v.onOpenScorecard} data-testid="validation-open-scorecard" className="btn sm ghost">{tr('import.open_scorecard')}</button> : null}
+        <button type="button" onClick={v.onRunDcma} className="btn sm ink">{v.vDcmaHas ? 'Re-run' : 'Run checks'}</button>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, overflowY: 'auto' }}>
-        <div style={{ background: 'var(--panel)', border: '1px solid var(--bad)', borderRadius: 8 }}>
-          <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'baseline', gap: 10, borderBottom: '1px solid var(--line)' }}>
-            <span style={{ ...secLbl, color: 'var(--bad-ink)' }}>ALGORITHM UPDATE — SEARCH V2</span>
-            <div style={{ flex: 1 }} />
-            <span style={{ fontFamily: mono, fontSize: 9.5, color: 'var(--muted)' }}>this build</span>
-          </div>
-          <div style={{ padding: '8px 14px 4px', display: 'flex', flexDirection: 'column', gap: 5 }}>
-            {v.vChanges.map(m => (
-              <div key={m.key} style={{ fontSize: 11, lineHeight: 1.5, color: 'var(--muted)', display: 'flex', gap: 7 }}><span style={{ color: 'var(--bad-ink)', fontWeight: 700 }}>+</span><span><strong style={{ color: 'var(--text-2)' }}>{m.head}</strong> {m.body}</span></div>
-            ))}
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, padding: '8px 14px 12px' }}>
-            {v.vChangeStats.map(s => (
-              <div key={s.key} style={{ border: '1px solid var(--line)', borderRadius: 6, padding: '7px 9px', background: s.bg }}>
-                <div style={{ fontFamily: mono, fontSize: 8.5, letterSpacing: '.1em', color: s.labelColor }}>{s.label}</div>
-                <div style={{ fontFamily: mono, fontSize: 15, fontWeight: 700, color: s.color, marginTop: 2 }}>{s.value}</div>
-                <div style={{ fontFamily: mono, fontSize: 8.5, color: s.labelColor, marginTop: 1 }}>{s.sub}</div>
-              </div>
-            ))}
-          </div>
+      <div className="vld-kpis">
+        {score != null ? (
+          <KpiBand cols={3} label={tr('ws.rvux.valid_health')}>
+            <KpiTile testid="valid-score" label={tr('ws.rvux.valid_score')} value={score} tone={score >= 80 ? 'ok' : score >= 50 ? 'warn' : 'bad'} note={tr(score >= 80 ? 'ws.rvux.valid_good' : score >= 50 ? 'ws.rvux.valid_fair' : 'ws.rvux.valid_poor')} />
+            <KpiTile label={tr('parity.parity')} value={v.parityBadge ? <ParityBadge {...v.parityBadge} testid="dcma-parity" /> : tr('ws.rvux.valid_not_applicable')} />
+            <KpiTile label={tr('ws.rvux.valid_checks')} value={v.vDcmaRows.length} note={v.vDcmaSummary + ' · ' + tr('validation.na_count', { n: na })} />
+          </KpiBand>
+        ) : null}
+        <div className="vld-note">
+          {score != null ? <div>{tr('validation.health_formula')}</div> : null}
+          <div data-testid="valid-lead">{tr('ws.rvux.valid_dcma')}</div>
         </div>
-        {v.vBenches.map(b => (
-          <div key={b.key} style={card}>
-            <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid var(--line)' }}>
-              <span style={secLbl}>{b.title}</span>
-              <div style={{ flex: 1 }} />
-              <button onClick={b.onRun} style={sx(b.btnStyle)}>{b.btnLabel}</button>
+      </div>
+
+      <div className="vld-body">
+        <div className="vld-main">
+          {v.vLoop ? (
+            <div className="vld-band bad" data-testid="dcma-not-scored"><b>{tr('validation.not_scored_loop')}</b></div>
+          ) : v.vDcmaHas ? (
+            <div className="vld-table">
+              <div className="vld-tr vld-th"><span>{tr('quality.result')}</span><span>{tr('quality.check')}</span><span>{tr('forensics.scurve_count')}</span><span>{tr('quality.rule')}</span><span>{tr('quality.activities')}</span><span /></div>
+              {/* AUD2-C10: the strict DCMA 14 first, the Solvarium extras (not DCMA, not scored) in their own group */}
+              {[null, 'dcma', 'extras', 'ext'].map(g => [g, v.vDcmaRows.filter(r => (r.group || null) === g)]).filter(([, rs]) => rs.length).map(([g, rs]) => [
+                g ? <div key={'g-' + g} className="vld-group" data-testid={'dcma-group-' + g}>{g === 'ext' ? tr('ws.plgr.group_ext') : tr('validation.group_' + g)}</div> : null,
+                ...rs.map(r => (
+                  <DcmaDrill key={r.key} row={r} open={v.vDcmaOpen === r.key} onToggle={v.onDcmaToggle || (() => {})} onAct={v.onDcmaAct || (() => {})}>
+                    <CheckCells r={r} />
+                  </DcmaDrill>
+                ))])}
             </div>
-            {b.running ? (
-              <div style={{ margin: '10px 14px 0', height: 5, borderRadius: 3, background: 'var(--track)', overflow: 'hidden' }}>
-                <div style={{ height: '100%', width: b.progressPct + '%', background: 'var(--bad)', transition: 'width .2s' }} />
-              </div>
-            ) : null}
-            <div style={{ padding: '8px 14px 6px', display: 'flex', flexDirection: 'column', gap: 2 }}>
-              {b.rows.map(r => (
-                <div key={r.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontFamily: mono, fontSize: 11, padding: '3px 0', borderBottom: '1px dotted var(--line)' }}>
-                  <span style={{ color: 'var(--muted)' }}>{r.label}</span>
-                  <span style={{ color: r.color, fontWeight: r.weight }}>{r.value}</span>
-                </div>
-              ))}
-            </div>
-            <div style={{ padding: '0 14px 12px', fontSize: 10.5, lineHeight: 1.5, color: 'var(--muted)' }}>{b.note}</div>
-          </div>
-        ))}
-        {v.vSpiderCmp ? (
-          <div style={card}>
-            <div style={{ padding: '10px 14px 7px', borderBottom: '1px solid var(--line)' }}>
-              <span style={secLbl}>TOOL COMPARISON — j12051_2 (PLANLAB.ai 2024)</span>
-            </div>
-            <div style={{ padding: '8px 14px 6px' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: mono, fontSize: 10.5 }}>
-                <thead>
-                  <tr style={{ color: 'var(--muted)' }}>
-                    <th style={{ fontWeight: 600, padding: '3px 6px', textAlign: 'left', borderBottom: '1px solid var(--line)' }}>Tool</th>
-                    <th style={{ fontWeight: 600, padding: '3px 6px', textAlign: 'left', borderBottom: '1px solid var(--line)' }}>Instance</th>
-                    <th style={{ fontWeight: 600, padding: '3px 6px', textAlign: 'right', borderBottom: '1px solid var(--line)' }}>Makespan</th>
-                    <th style={{ fontWeight: 600, padding: '3px 6px', textAlign: 'left', borderBottom: '1px solid var(--line)' }}>Source</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {v.vSpiderCmp.rows.map(r => (
-                    <tr key={r.key} style={{ borderBottom: '1px dotted var(--line)' }}>
-                      <td style={{ padding: '4px 6px', fontWeight: r.weight, color: r.color }}>{r.tool}</td>
-                      <td style={{ padding: '4px 6px', color: 'var(--muted)' }}>{r.instance}</td>
-                      <td style={{ padding: '4px 6px', textAlign: 'right', fontWeight: r.weight, color: r.color }}>{r.makespan}</td>
-                      <td style={{ padding: '4px 6px', color: 'var(--muted)', fontSize: 10 }}>{r.source}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            </div>
-            ) : null}
-            {v.vJ120Picker ? (
-            <div style={card}>
-              <div style={{ padding: '10px 14px 7px', borderBottom: '1px solid var(--line)', display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={secLbl}>J120 INSTANCE PICKER</span>
-                <span style={{ fontFamily: "var(--font-mono)", fontSize: 9.5, color: 'var(--muted)' }}>{v.vJ120Picker.count} instances</span>
-              </div>
-              <div style={{ padding: '8px 14px 10px', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <select
-                  value={v.vJ120Picker.selected}
-                  onChange={e => v.vJ120Picker.onPick(e.target.value)}
-                  style={{ fontFamily: "var(--font-mono)", fontSize: 10.5, padding: '4px 8px', borderRadius: 5, border: '1px solid var(--line-2)', background: 'var(--surface)', color: 'var(--text)', cursor: 'pointer', flex: 1, maxWidth: 220 }}
-                >
-                  {v.vJ120Picker.keys.map(k => <option key={k} value={k}>{k}</option>)}
-                </select>
-                <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: 'var(--muted)' }}>loads as custom dataset → switch to custom chip</span>
-              </div>
-            </div>
-            ) : null}
-        {v.spiderParity ? <SpiderParityCard p={v.spiderParity} /> : null}
-        {v.vParity ? (
-          <div style={card} data-testid="parity-card">
-            <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid var(--line)' }}>
-              <span style={secLbl}>SOURCE-TOOL PARITY</span>
-              <span style={{ fontSize: 11, color: 'var(--muted)' }}>{v.vParity.label}</span>
-              <div style={{ flex: 1 }} />
-              <span style={{ fontFamily: mono, fontSize: 10, color: 'var(--muted)' }}>{v.vParity.n} activities compared</span>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 8, padding: '8px 14px 6px' }}>
-              {[
-                { label: 'MAKESPAN SOURCE', value: v.vParity.srcMk + ' d', sub: 'from file dates' },
-                { label: 'MAKESPAN OURS', value: v.vParity.ourMk + ' d', sub: (v.vParity.mkDelta >= 0 ? '+' : '') + v.vParity.mkDelta + ' d vs source', color: v.vParity.mkDelta === 0 ? '#2F6B4F' : '#B4451F' },
-                { label: 'ES WITHIN ±1 D', value: v.vParity.pct1 + '%', sub: 'mean |Δ| ' + v.vParity.meanAbs + ' d', color: v.vParity.pct1 >= 90 ? 'var(--ok-ink)' : v.vParity.pct1 >= 60 ? '#C88A2D' : '#C2410C' },
-                { label: 'ES WITHIN ±3 D', value: v.vParity.pct3 + '%', sub: 'early start vs ours', color: v.vParity.pct3 >= 90 ? 'var(--ok-ink)' : v.vParity.pct3 >= 60 ? '#C88A2D' : '#C2410C' },
-              ].map(s => (
-                <div key={s.label} style={{ border: '1px solid var(--line)', borderRadius: 6, padding: '7px 9px', background: 'var(--surface)' }}>
-                  <div style={{ fontFamily: mono, fontSize: 8.5, letterSpacing: '.1em', color: 'var(--muted)' }}>{s.label}</div>
-                  <div style={{ fontFamily: mono, fontSize: 15, fontWeight: 700, color: s.color || 'var(--text)', marginTop: 2 }}>{s.value}</div>
-                  <div style={{ fontFamily: mono, fontSize: 8.5, color: 'var(--muted)', marginTop: 1 }}>{s.sub}</div>
-                </div>
-              ))}
-            </div>
-            {v.vParity.reasons.length ? (
-              <div style={{ padding: '2px 14px 6px', display: 'flex', flexWrap: 'wrap', gap: 5 }}>
-                {v.vParity.reasons.map(([k, n]) => <span key={k} style={{ fontFamily: mono, fontSize: 9.5, padding: '2px 7px', borderRadius: 10, background: 'var(--card)', color: '#8A6A3A', border: '1px solid var(--line)' }}>{k} · {n}</span>)}
-              </div>
-            ) : null}
-            <div style={{ padding: '4px 14px 10px' }}>
-              <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: 'var(--muted)', marginBottom: 3 }}>TOP DEVIATIONS (EARLY START)</div>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: mono, fontSize: 10 }}>
-                <thead><tr style={{ color: 'var(--muted)', textAlign: 'left' }}><th style={{ fontWeight: 600, padding: '2px 4px' }}>ID</th><th style={{ fontWeight: 600, padding: '2px 4px' }}>Name</th><th style={{ fontWeight: 600, padding: '2px 4px' }}>Source</th><th style={{ fontWeight: 600, padding: '2px 4px' }}>Ours</th><th style={{ fontWeight: 600, padding: '2px 4px', textAlign: 'right' }}>Δ</th></tr></thead>
+          ) : (
+            <div className="vld-empty">{tr('validation.health_empty', { name: v.vDcmaSet || '' })}</div>
+          )}
+        </div>
+
+        <aside className="vld-rail" aria-label={tr('ws.rvux.valid_rail')}>
+          {v.vGuards ? <LogicIntegrity v={v} /> : null}
+          {v.spiderParity ? <SpiderParityCard p={v.spiderParity} /> : null}
+          {v.vParity ? (
+            <RailRow open testid="parity-card" title={tr('ws.rvux.valid_source_parity')} status={v.vParity.n + ' activities compared'}>
+              <div className="vld-cap vld-pad">{v.vParity.label}</div>
+              <KpiBand cols={2} label={tr('ws.rvux.valid_source_parity')}>
+                <KpiTile label={tr('ws.rvux.valid_mk_source')} value={v.vParity.srcMk + ' d'} note="from file dates" />
+                <KpiTile label={tr('ws.rvux.valid_mk_ours')} value={v.vParity.ourMk + ' d'} tone={v.vParity.mkDelta === 0 ? 'ok' : 'bad'} note={(v.vParity.mkDelta >= 0 ? '+' : '') + v.vParity.mkDelta + ' d vs source'} />
+                <KpiTile label={tr('ws.rvux.valid_es1')} value={v.vParity.pct1 + '%'} tone={pctTone(v.vParity.pct1)} note={'mean |Δ| ' + v.vParity.meanAbs + ' d'} />
+                <KpiTile label={tr('ws.rvux.valid_es3')} value={v.vParity.pct3 + '%'} tone={pctTone(v.vParity.pct3)} note="early start vs ours" />
+              </KpiBand>
+              {v.vParity.reasons.length ? <div className="vld-tags">{v.vParity.reasons.map(([k, n]) => <span key={k} className="tag">{k} · {n}</span>)}</div> : null}
+              <Table dense label={tr('ws.rvux.valid_top_dev')}>
+                <thead><tr><Th>ID</Th><Th>Name</Th><Th>Source</Th><Th>Ours</Th><Th num>Δ</Th></tr></thead>
                 <tbody>
                   {v.vParity.top.map(d => (
-                    <tr key={d.id} style={{ borderTop: '1px dotted var(--line)' }}>
-                      <td style={{ padding: '2px 4px', color: 'var(--text-2)', whiteSpace: 'nowrap' }}>{d.id}</td>
-                      <td style={{ padding: '2px 4px', color: 'var(--muted)', maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={d.name}>{d.name}</td>
-                      <td style={{ padding: '2px 4px', color: 'var(--muted)', whiteSpace: 'nowrap' }}>{d.srcLabel}</td>
-                      <td style={{ padding: '2px 4px', color: 'var(--muted)', whiteSpace: 'nowrap' }}>{d.oursLabel}</td>
-                      <td style={{ padding: '2px 4px', textAlign: 'right', fontWeight: 700, color: d.delta === 0 ? '#2F6B4F' : '#B4451F' }}>{d.deltaLabel}</td>
-                    </tr>
+                    <tr key={d.id}><td>{d.id}</td><td className="vld-clip" title={d.name}>{d.name}</td><td>{d.srcLabel}</td><td>{d.oursLabel}</td><td className="num" style={{ fontWeight: 600, color: d.delta === 0 ? 'var(--ok-ink)' : 'var(--bad-ink)' }}>{d.deltaLabel}</td></tr>
                   ))}
                 </tbody>
-              </table>
-              <div style={{ fontSize: 10, lineHeight: 1.5, color: 'var(--muted)', marginTop: 6 }}>Read-only. Deviations are expected where the source applied constraints, actuals, calendar exceptions or non-modelled lag types; the engine schedules pure logic from day 0.</div>
-            </div>
-          </div>
-        ) : null}
-        {v.vGuards ? <LogicIntegrity v={v} /> : null}
-        {ctx ? <Benchmark ctx={ctx} compact /> : null}
-        <div style={card}>
-          <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid var(--line)' }}>
-            <span style={secLbl}>FEASIBILITY AUDIT — CURRENT SCHEDULE</span>
-            <div style={{ flex: 1 }} />
-            <span style={{ fontFamily: mono, fontSize: 11, fontWeight: 700, color: v.vAuditColor }}>{v.vAuditMark}</span>
-          </div>
-          <div style={{ padding: '8px 14px 12px', display: 'flex', flexDirection: 'column', gap: 2 }}>
-            {v.vAuditRows.map(r => (
-              <div key={r.key} style={{ display: 'flex', justifyContent: 'space-between', fontFamily: mono, fontSize: 11, padding: '3px 0', borderBottom: '1px dotted var(--line)' }}>
-                <span style={{ color: 'var(--muted)' }}>{r.label}</span><span style={{ color: r.color, fontWeight: 600 }}>{r.value}</span>
+              </Table>
+              <div className="vld-cap vld-pad">Read-only. Deviations are expected where the source applied constraints, actuals, calendar exceptions or non-modelled lag types; the engine schedules pure logic from day 0.</div>
+            </RailRow>
+          ) : null}
+          <RailRow title={tr('ws.rvux.valid_feasibility')} status={<StatusPill tone={clean ? 'ok' : 'warn'}>{v.vAuditRows[0].value}</StatusPill>}>
+            <Defs rows={v.vAuditRows} />
+          </RailRow>
+          <RailRow testid="valid-selftests" title={tr('ws.rvux.valid_selftests')} status={<StatusPill tone={v.vTests.length && v.vTests.every(t => t.mark === 'PASS') ? 'ok' : 'warn'}>{v.vTestSummary}</StatusPill>}>
+            <div className="vld-acts"><button type="button" onClick={v.onRerunTests} className="btn sm ink">Re-run</button></div>
+            {v.vTests.map(t => (
+              <div key={t.key} className="vld-test">
+                <StatusPill tone={TONE[t.mark]}>{word(t.mark)}</StatusPill>
+                <div>
+                  <b>{t.name}</b>
+                  <div className="vld-cap">expected: {t.expected}</div>
+                  <div className="vld-cap" style={{ color: t.gotColor }}>got: {t.got}</div>
+                </div>
+                <span className="vld-cap">{t.ms}</span>
               </div>
             ))}
-          </div>
-        </div>
-        <TranslationCoverage />
+          </RailRow>
+          <RailRow title={tr('ws.rvux.valid_method')}>
+            <div className="vld-notes">{v.vMethod.map(m => <p key={m.key}><strong>{m.head}</strong> {m.body}</p>)}</div>
+          </RailRow>
+          <RailRow title={tr('ws.rvux.valid_algorithm')} status={tr('ws.rvux.valid_this_build')}>
+            <div className="vld-notes">{v.vChanges.map(m => <p key={m.key}><strong>{m.head}</strong> {m.body}</p>)}</div>
+            <KpiBand cols={v.vChangeStats.length} label={tr('ws.rvux.valid_algorithm')}>
+              {v.vChangeStats.map(s => <KpiTile key={s.key} label={s.label} value={<span style={{ color: s.color }}>{s.value}</span>} note={s.sub} />)}
+            </KpiBand>
+          </RailRow>
+          {v.vBenches.map(b => {
+            const pending = b.rows.length === 1, best = b.rows.find(r => r.label === 'AIRL + ordering search');
+            return (
+              <RailRow key={b.key} title={b.title} status={b.running ? b.progressPct + '%' : pending ? b.rows[0].value : best.value}>
+                <div className="vld-acts"><button type="button" onClick={b.onRun} disabled={b.running} className="btn sm ink">{b.btnLabel}</button></div>
+                {b.running ? <div className="vld-pad"><Meter value={b.progressPct} label={b.title} /></div> : null}
+                {b.running && pending ? <div className="vld-pad"><Skeleton lines={3} label={b.btnLabel} /></div> : <Defs rows={b.rows} />}
+                <div className="vld-cap vld-pad">{b.note}</div>
+              </RailRow>
+            );
+          })}
+          {v.vSpiderCmp ? (
+            <RailRow title={tr('ws.rvux.valid_tools')} status={v.vSpiderCmp.rows[0].makespan}>
+              <Table dense label={tr('ws.rvux.valid_tools')}>
+                <thead><tr><Th>Tool</Th><Th>Instance</Th><Th num>Makespan</Th><Th>Source</Th></tr></thead>
+                <tbody>
+                  {v.vSpiderCmp.rows.map(r => (
+                    <tr key={r.key}><td style={{ fontWeight: r.weight, color: r.color }}>{r.tool}</td><td>{r.instance}</td><td className="num" style={{ fontWeight: r.weight, color: r.color }}>{r.makespan}</td><td>{r.source}</td></tr>
+                  ))}
+                </tbody>
+              </Table>
+            </RailRow>
+          ) : null}
+          {v.vJ120Picker ? (
+            <RailRow title={tr('ws.rvux.valid_j120')} status={v.vJ120Picker.count + ' instances'}>
+              <div className="vld-acts">
+                <Select aria-label={tr('ws.rvux.valid_j120')} value={v.vJ120Picker.selected} onChange={e => v.vJ120Picker.onPick(e.target.value)}>
+                  {v.vJ120Picker.keys.map(k => <option key={k} value={k}>{k}</option>)}
+                </Select>
+                <span className="vld-cap">loads as custom dataset → switch to custom chip</span>
+              </div>
+            </RailRow>
+          ) : null}
+          {ctx ? <Benchmark ctx={ctx} compact /> : null}
+          <TranslationCoverage />
+        </aside>
       </div>
     </div>
   );

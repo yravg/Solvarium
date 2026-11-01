@@ -122,7 +122,7 @@ export const SECTIONS = {
     await demoVersions(pg, 1);
     await tab(pg, 'Validation');
     await runChecks(pg);
-    const warn = pg.locator('[data-testid^="dcma-check-"]:has-text("⚠ WARN")').first();
+    const warn = pg.locator('[data-testid^="dcma-check-"][data-mark="WARN"]').first();
     const key = await warn.getAttribute('data-testid');
     await warn.locator('[role="button"]').click();
     const rows = pg.locator('[data-testid="' + key + '"] [data-testid="dcma-drill-row"]');
@@ -136,7 +136,7 @@ export const SECTIONS = {
     ok(await pg.locator('body').innerText().then(t => t.includes(id)), 'Gantt shows ' + id);
     await tab(pg, 'Validation');
     ok(await pg.locator('[data-testid="' + key + '"] [data-testid="dcma-drill-table"]').isVisible(), 'back on Validation the check is still expanded');
-    const pass = pg.locator('[data-testid^="dcma-check-"]:has-text("✓ PASS")').first();
+    const pass = pg.locator('[data-testid^="dcma-check-"][data-mark="PASS"]').first();
     await pass.locator('[role="button"]').click();
     ok(/No activities fail this check/.test(await pass.innerText()), 'a passing check says no activities fail');
     const [md] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="dcma-report-md"]')]);
@@ -688,9 +688,9 @@ SECTIONS.ribbon = async function (pg, ok) {
   // LG3 Lags (DCMA #3, the default set since AUD2) fails in 1.5 Internals & MEP: the cell lists A25 and A27, a click on A25 opens it on the Gantt
   await pg.locator('[data-testid="ribbon-LG3"] .chip').nth(4).click();
   const cell = pg.locator('[data-testid="ribbon-cell"]');
-  const ids = await cell.locator('tr.click > span:first-child').allInnerTexts();
+  const ids = await cell.locator('.tr.click > span:first-child').allInnerTexts();
   ok(/LG3 Lags × 1\.5/.test(await cell.innerText()) && ids.includes('A25'), 'LG3 × 1.5 lists its failing activities: ' + ids.join(', '));
-  await cell.locator('tr.click:has-text("A25")').first().click();
+  await cell.locator('.tr.click:has-text("A25")').first().click();
   await pg.waitForSelector('[data-testid="gantt-focus-chip"]');
   ok(/A25 · 1 activities/.test(await pg.locator('[data-testid="gantt-focus-chip"]').innerText()), 'clicking A25 opens the Gantt on A25');
   await pg.click('[data-testid="gantt-focus-chip"]');
@@ -1104,7 +1104,7 @@ SECTIONS.network = async function (pg, ok) {
 
 // T-23-12: Validation > Logic integrity on a looped version: five guard rows, the score blocked, the loop named in order,
 // names link to the Gantt, and removing the looping link in the Data tab clears the banner and scores again (no reload)
-const guardRow = async (pg, g) => (await pg.locator('[data-testid="guard-' + g + '"]').innerText()).split('\n').map(s => s.trim()).filter(Boolean);
+const guardRow = async (pg, g) => (await pg.locator('[data-testid="guard-' + g + '"]').innerText()).split(/[\n\t]+/).map(s => s.trim()).filter(Boolean);
 SECTIONS.loopguard = async function (pg, ok) {
   // the shipped dataset on start and Riverside Depot: no loop, a numeric score
   for (const open of [null, 'DEMO-RIV']) {
@@ -1114,7 +1114,7 @@ SECTIONS.loopguard = async function (pg, ok) {
     ok(loops[1] === '0' && loops[2] === 'Pass' && !(await pg.locator('[data-testid="loop-banner"]').count()), (open || 'start dataset') + ': Loops 0 Pass, no banner');
   }
   await runChecks(pg);
-  ok(await pg.locator('text="HEALTH SCORE"').count() === 1, 'Riverside Depot gets a health score');
+  ok(await pg.locator('[data-testid="valid-score"]').count() === 1, 'Riverside Depot gets a health score');
   await storedVersion(pg, "const a = P.activities.find(x => x.id === 'A5'), b = P.activities.find(x => (x.preds || []).some(p => p.id === 'A5')); a.preds = [...(a.preds || []), { id: b.id, type: 'FS', lag: 0 }];");
   await tab(pg, 'Validation');
   await pg.waitForSelector('[data-testid="logic-integrity"]');
@@ -1129,7 +1129,7 @@ SECTIONS.loopguard = async function (pg, ok) {
   await runChecks(pg);
   // four-panel Validation: the schedule-health card is the first column and the logic-integrity panel the second, so both are on screen together (no longer stacked)
   const above = await pg.locator('[data-testid="logic-integrity"]').count() === 1 && await pg.locator('[data-testid="dcma-not-scored"]').isVisible();
-  ok(above && await pg.locator('[data-testid="dcma-not-scored"]').innerText() === 'Not scored: the network contains a loop' && !(await pg.locator('text="HEALTH SCORE"').count()), 'Logic integrity panel beside the DCMA card; health score: "Not scored: the network contains a loop", no number');
+  ok(above && await pg.locator('[data-testid="dcma-not-scored"]').innerText() === 'Not scored: the network contains a loop' && !(await pg.locator('[data-testid="valid-score"]').count()), 'Logic integrity panel beside the DCMA card; health score: "Not scored: the network contains a loop", no number');
   // an activity named in a finding opens the Gantt on it
   const other = ids[1];
   await pg.click('[data-testid="loop-banner"] [data-act="' + other + '"]');
@@ -1147,7 +1147,7 @@ SECTIONS.loopguard = async function (pg, ok) {
   await tab(pg, 'Validation');
   await pg.waitForSelector('[data-testid="loop-banner"]', { state: 'detached', timeout: 1000 });
   const ms = Date.now() - t0;
-  ok((await guardRow(pg, 'loops'))[2] === 'Pass' && await pg.locator('text="HEALTH SCORE"').count() === 1 && await pg.evaluate(() => window.__noReload === 1), 'loop link removed: banner gone in ' + ms + ' ms, Loops Pass, health score back, same page');
+  ok((await guardRow(pg, 'loops'))[2] === 'Pass' && await pg.locator('[data-testid="valid-score"]').count() === 1 && await pg.evaluate(() => window.__noReload === 1), 'loop link removed: banner gone in ' + ms + ' ms, Loops Pass, health score back, same page');
 };
 
 // T-56-12: Projects > Portfolio on the real store: the empty state, one row per stored project with every column,
@@ -1221,7 +1221,7 @@ SECTIONS.dcmadrill = async function (pg, ok) {
     rep[title] = { status: (part.match(/\*\*Status:\*\* ([\w/]+)/) || [])[1], thr: (part.match(/\*\*Threshold:\*\* (\S+)/) || [])[1],
       rows: part.split('\n').filter(l => /^\| (?!ID |-)/.test(l)).map(l => l.split('|').slice(1, -1).map(c => c.trim())) };
   }
-  const shown = await pg.evaluate(() => { const h = [...document.querySelectorAll('div')].find(d => d.textContent === 'HEALTH SCORE'); return +h.parentElement.parentElement.textContent.match(/^\d+/)[0]; });
+  const shown = +(await pg.innerText('[data-testid="valid-score"] .ui-kpi-v'));
   ok(+(txt.match(/## Overall Score: (\d+)\/100/) || [])[1] === shown, 'health score on screen ' + shown + ' = the report');
   const checks = pg.locator('[data-testid^="dcma-check-"]');
   const n = await checks.count();
@@ -1256,6 +1256,8 @@ SECTIONS.dcmadrill = async function (pg, ok) {
 const benchSec = (pg) => pg.locator('[data-testid="benchmark-section"] [data-testid="bench-verdict"]').evaluateAll(els => els.map(e => {
   const r = e.parentElement; return { key: r.dataset.testid.slice(6), cells: [...r.children].map(c => c.innerText.trim()), verdict: e.dataset.verdict, text: e.innerText.trim(), marker: !!r.children[2].querySelector('span[style*="50%"][style*="border"]') };
 }));
+// the Benchmark section is a closed rail row until it is opened
+const openBench = (pg) => pg.evaluate(() => { document.querySelector('[data-testid="benchmark-section"]').open = true; });
 async function benchAdd(pg, label) {
   await pg.click('[data-testid="benchmark-section"] [data-testid="bench-add"]');
   await pg.fill('[data-testid="bench-add-form"] input', label);
@@ -1264,6 +1266,7 @@ async function benchAdd(pg, label) {
 SECTIONS.benchvalid = async function (pg, ok) {
   await tab(pg, 'Validation');
   await pg.waitForSelector('[data-testid="benchmark-section"]');
+  await openBench(pg);
   ok(await pg.evaluate(() => document.querySelector('[data-testid="benchmark-section"]').parentElement === document.querySelector('[data-testid="logic-integrity"]').parentElement), 'Benchmark section sits in the DCMA schedule health column');
   const rows = await benchSec(pg);
   ok(rows.map(r => r.cells[0]).join('|') === 'Missing logic|Hard constraints|Negative float|High float|Lags|Non-FS links|High duration|Logic density|Overall score', 'nine metric rows: ' + rows.map(r => r.cells[0]).join(', '));
@@ -1281,6 +1284,8 @@ SECTIONS.benchvalid = async function (pg, ok) {
 
   await openDemo(pg, 'DEMO-RIV');
   await tab(pg, 'Validation');
+  await pg.waitForSelector('[data-testid="benchmark-section"]');
+  await openBench(pg);
   await pg.waitForSelector('[data-testid="bench-not-enough"]');
   const ne = await pg.locator('[data-testid="bench-not-enough"]').innerText();
   ok(/^Not enough projects to benchmark \(0 of 5 needed\)/.test(ne) && !(await benchSec(pg)).length && !(await pg.locator('[data-testid="benchmark-section"] >> text=P25').count())
