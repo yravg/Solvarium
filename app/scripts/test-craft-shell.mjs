@@ -74,8 +74,29 @@ if (URL_) {
   await p.evaluate(() => window.__wsApp.setState({ selection: null })); await p.waitForTimeout(300);
   ok(!(await p.locator(T('hdr-group-activity')).count()) && await p.getAttribute(T('ribbon'), 'data-group') === 'schedule', 'no selection: back on the screen group');
 
+  // an empty Properties column stays out of a screen's way only while nothing was picked: a picked tab never takes the strip away
+  const r = await open(1600, 900), strip = () => r.locator('.ws-dtabs').isVisible();
+  await r.click(T('hdr-group-analyse')); await r.waitForTimeout(800);
+  ok(!(await strip()) && await r.locator(T('insp-tab-props')).isVisible(), 'at rest on Analyse: no empty column, the icons stay');
+  for (const k of ['display', 'agent', 'props']) { await r.click(T('insp-tab-' + k)); await r.waitForTimeout(200); }
+  ok(await strip() && await r.locator(T('insp-dtab-display')).isVisible(), 'Properties picked with nothing selected: the strip stays');
+  await r.click(T('insp-tab-agent')); await r.waitForTimeout(200); await r.click(T('insp-pane-close-agent')); await r.waitForTimeout(200);
+  ok(await strip() && await r.locator(T('insp-dtab-display')).isVisible(), 'closing a tab onto empty Properties keeps the strip');
+  await r.click(T('insp-tab-display')); await r.waitForTimeout(200); await r.click(T('insp-pane-close-display')); await r.waitForTimeout(200);
+  ok(await strip(), 'the last tab left is still shown, so it can be closed');
+  await r.click(T('hdr-group-schedule')); await r.waitForTimeout(600);
+  await r.click(T('insp-tab-display')); await r.waitForTimeout(200); await r.click(T('hdr-group-risk')); await r.waitForTimeout(600);
+  ok(await strip(), 'a screen with no pick of its own: an opened tab keeps the strip');
+  const h = await (await b.newContext({ viewport: { width: 1600, height: 900 } })).newPage(); h.on('pageerror', e => errs.push(e.message));
+  await h.goto(URL_); await h.waitForSelector(T('ws-status'), { timeout: 60000 }); await h.waitForTimeout(800);
+  ok(await h.locator('.ydcs-page').isVisible() && await h.locator(T('insp-panel')).isHidden(), 'Projects home at rest: no dock');
+  await h.keyboard.press('Control+Alt+a'); await h.waitForTimeout(300);
+  ok(await h.locator(T('insp-pane-agent')).isVisible(), 'Ctrl+Alt+A opens Agent on Projects home');
+  await h.click(T('insp-pane-close-agent')); await h.waitForTimeout(300);
+  ok(await h.locator(T('insp-tab-display')).isVisible(), 'closing it leaves the icons, not an empty edge');
+
   // key tips
-  const tips = () => p.$$eval('.keytip', s => s.map(x => x.textContent));
+  const tips =() => p.$$eval('.keytip', s => s.map(x => x.textContent));
   await p.mouse.click(800, 500);
   await p.keyboard.press('Alt'); await p.waitForTimeout(150);
   const tabsT = await tips();
