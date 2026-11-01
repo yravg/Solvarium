@@ -12,6 +12,8 @@ export const loadCrit = () => critLoading || (critLoading = import('./GanttCrit.
 
 import { tr, isRtl, useLocale } from '../i18n/index.js';
 import { G } from '../workspace/shell/glyphs.jsx';
+import { Select, Input, Tabs, StatusPill } from '../design/ui';
+import './GanttTab.css';
 import { getQuick } from '../workspace/logic/quick.js';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
 // A DOM slot that another part of the shell renders (the quick strip row, the ribbon toolbar): found again when that part mounts later or is replaced.
@@ -41,6 +43,7 @@ import { aaInk } from '../workspace/logic/a11y.js';
 import { gridAction, activeRowKey } from '../workspace/logic/gridNav.js';
 
 const mono = "var(--font-mono)";
+const GSEP = <span className="gt-sep" aria-hidden="true" />;
 const MODE_IC = { act: 'gantt', res: 'users', tl: 'clock', mat: 'layers' };
 // GNT-017: above this many rows only the rows in view are in the DOM. ponytail: smaller schedules keep every row (row animation, tests that
 // reach a row below the fold); window always once those read rows through the scroll position.
@@ -250,7 +253,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
     document.addEventListener('mousedown', away); document.addEventListener('keydown', esc);
     return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc); };
   }, [optsOpen]);
-  const optsPos = () => { const b = document.querySelector('[data-testid="rb-gtopts"]'), r = b ? b.getBoundingClientRect() : null; return { left: Math.max(8, Math.min(r ? r.left : 8, window.innerWidth - 520)), top: r ? r.bottom + 4 : 120 }; };
+  const optsPos = () => { const b = document.querySelector('[data-testid="rb-gtopts"]'), r = b ? b.getBoundingClientRect() : null; return { left: Math.max(8, Math.min(r ? r.left : 8, window.innerWidth - 858)), top: r ? r.bottom + 4 : 120 }; }; // 850 wide (.gt-opts-pop): one row, two under 830 px
   const critMenu = (e) => { const r = e.currentTarget.getBoundingClientRect(); getQuick().menu({ x: r.left, y: r.bottom + 4, title: tr('ws.rvux.crit_path'), items: v.gtLayoutOpts.filter(o => o.id.startsWith('b:critical')).map(o => ({ type: 'item', key: o.id, label: o.label, hint: '', on: v.gtLayoutId === o.id, run: () => v.gtLayoutPick(o.id) })) }); };
   const zoomMenu = (e) => { // the mock's two scales first (Week, Month), then the live-only ones after a divider
     const r = e.currentTarget.getBoundingClientRect(), mock = ['week', 'month'], zs = [...v.gtZoomChips.filter(z => mock.includes(z.key)), ...v.gtZoomChips.filter(z => !mock.includes(z.key))];
@@ -276,6 +279,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
           <div className="seg" data-testid="gantt-modes">
             {v.gtModeChips.map(mc => <button key={mc.key} type="button" className={mc.on ? 'on' : ''} data-testid={'gantt-mode-' + mc.key} onClick={mc.onClick} title={mc.reason || mc.label} aria-label={mc.label} aria-pressed={!!mc.on} disabled={!!mc.off}>{MODE_IC[mc.key] ? <G n={MODE_IC[mc.key]} s={14} /> : null}<span className="lbl">{mc.label}</span>{mc.lock ? <G n="lock" s={11} /> : null}</button>)}
           </div>
+          {v.gtActMode ? GSEP : null}
           {v.gtActMode ? <WsEmbed app={app} kind="filters" mode="gantt" /> : null}
           {v.gtActMode && v.gtLayoutPick ? <GanttViewLens v={v} app={app} /> : null}
           {v.gtActMode && v.gtLayoutPick ? (
@@ -284,19 +288,23 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
               <button type="button" className={'btn chev' + (critPathOn ? ' on' : '')} data-testid="gantt-crit-menu" aria-haspopup="menu" aria-label={tr('ws.rvux.crit_path_more')} title={tr('ws.rvux.crit_path_more')} onClick={critMenu}><G n="chevd" s={11} /></button>
             </span>
           ) : null}
+          {GSEP}
           <button type="button" className="btn" data-testid="gantt-zoom-select" aria-haspopup="menu" aria-label={tr('ws.rvux.timescale')} title={tr('ws.rvux.timescale')} onClick={zoomMenu}>{(v.gtZoomChips.find(z => z.key === v.gtZoomKey) || { label: tr('ws.rvux.timescale') }).label}<G n="chevd" s={11} /></button>
           {zoomSteps.length ? (
-            <span data-testid="gantt-zoom-slider" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 26, padding: '0 8px', border: '1px solid var(--line-2)', borderRadius: 9 }}>
+            <span data-testid="gantt-zoom-slider" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 26, padding: '0 8px', border: '1px solid var(--line-2)', borderRadius: 'var(--radius-m)' }}>
               <button type="button" className="btn-link" data-testid="gantt-zoom-out" aria-label={tr('ws.f39.zoom_out')} title={tr('ws.f39.zoom_out')} disabled={zoomIdx >= zoomSteps.length - 1} onClick={() => zoomTo(zoomIdx + 1)} style={{ border: 0, background: 'none', width: 20, cursor: 'pointer', font: '600 14px/1 inherit', color: 'inherit' }}>−</button>
-              <input type="range" min={0} max={zoomSteps.length - 1} step={1} value={zoomSteps.length - 1 - zoomIdx} aria-label={tr('ws.rvux.timescale')} aria-valuetext={zoomSteps[zoomIdx].label} onChange={e => zoomTo(zoomSteps.length - 1 - Number(e.target.value))} style={{ width: 110, accentColor: 'var(--accent)' }} />
+              <input type="range" min={0} max={zoomSteps.length - 1} step={1} value={zoomSteps.length - 1 - zoomIdx} aria-label={tr('ws.rvux.timescale')} aria-valuetext={zoomSteps[zoomIdx].label} onChange={e => zoomTo(zoomSteps.length - 1 - Number(e.target.value))} style={{ width: 92, accentColor: 'var(--accent)' }} />
               <button type="button" className="btn-link" data-testid="gantt-zoom-in" aria-label={tr('ws.f39.zoom_in')} title={tr('ws.f39.zoom_in')} disabled={zoomIdx <= 0} onClick={() => zoomTo(zoomIdx - 1)} style={{ border: 0, background: 'none', width: 20, cursor: 'pointer', font: '600 14px/1 inherit', color: 'inherit' }}>+</button>
             </span>
           ) : null}
+          {ctx && v.gtActMode ? GSEP : null}
           {ctx && v.gtActMode ? <button type="button" className={'btn' + (playOpen || playing ? ' on' : '')} data-testid="gantt-play-strip" aria-expanded={playOpen || playing} aria-label={tr('ws.rvux.playback')} title={tr('ws.rvux.playback_title')} onClick={() => setPlayOpen(o => !(o || playing))}><G n={playing ? 'pause' : 'play'} s={12} /><G n={playOpen || playing ? 'chevu' : 'chevd'} s={11} /></button> : null}
           {ctx && v.gtActMode ? <button type="button" className={'btn' + (critOn ? ' on' : '')} data-testid="gantt-crit-toggle" aria-pressed={critWant} onClick={() => ctx.setAn('risk', { ganttColor: critWant ? null : 'crit' })} title={tr('gantt.crit_toggle_title')} aria-label={tr('gantt.crit_toggle')}><G n="alert" s={14} /></button> : null}
           <ResXTools v={v} />
+          {v.gtActMode ? GSEP : null}
           {v.gtActMode ? <DiagramsMenu v={v} /> : null}
           {v.gtActMode && v.gtAcwpRows != null ? <span data-testid="gantt-acwp-rows" role="status" title={tr('ws.f07.pane_acwp')} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 12, border: '1px solid var(--line-2)', fontSize: 11, color: 'var(--accent-ink)', whiteSpace: 'nowrap' }}><span aria-hidden="true">{'✓ '}</span>{tr('ws.gt.acwp_rows', { n: v.gtAcwpRows })}</span> : null}
+          {v.gtActMode && v.gtAsg ? GSEP : null}
           {v.gtActMode && v.gtAsg ? <button type="button" className={'btn' + (v.gtAsg.on ? ' on' : '')} data-testid="gantt-asg-show" aria-pressed={v.gtAsg.on ? 'true' : 'false'} title={tr('ws.gt.asg_show_t')} aria-label={tr('ws.gt.asg_show_t')} onClick={() => v.gtAsgShow(!v.gtAsg.on)}><G n="users" s={14} /></button> : null}
           {v.gtActMode && v.gtAsg && v.gtAsg.on && v.gtAsg.has ? (
             <>
@@ -304,6 +312,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
               <button type="button" className="btn" data-testid="gantt-asg-collapse" title={tr('ws.gt.asg_collapse_t')} aria-label={tr('ws.gt.asg_collapse_t')} onClick={() => v.gtAsgAll(false)}><G n="minus" s={14} /></button>
             </>
           ) : null}
+          {v.gtActMode && app.wsFeature && app.wsFeature('F108') ? GSEP : null}
           {v.gtActMode && app.wsFeature && app.wsFeature('F108') ? <button type="button" className="btn" data-testid="gt-formulas" title={tr('ws.e2.fm_tb_tip')} aria-label={tr('ws.e2.fm_title')} onClick={() => app.wsOpen('F108', { ids: v.gtRows.filter(r => r.isAct).map(r => r.aid) })}><G n="calc" s={14} /><span className="lbl">{tr('ws.e2.fm_title')}</span></button> : null}
         </div>
   );
@@ -327,7 +336,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
           {v.gtTlMode ? <button type="button" className={'btn' + (v.gtLinksOn ? ' on' : '')} onClick={v.gtLinksToggle}>{v.gtLinksLabel}</button> : null}
           {v.gtP6Toggle && v.gtActMode ? <button type="button" className={'btn' + (v.gtP6Toggle.on ? ' on' : '')} data-testid="gantt-p6-toggle" aria-pressed={v.gtP6Toggle.on} onClick={v.gtP6Toggle.onClick} title={v.gtP6Toggle.title}>{v.gtP6Toggle.label}</button> : null}
           {v.gtActMode && v.gtIntr ? (
-            <><span aria-hidden="true" style={{ fontFamily: mono, fontSize: 9.5, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--muted)' }}>{v.gtIntr.label}</span>
+            <><span aria-hidden="true" className="gt-opts-lbl">{v.gtIntr.label}</span>
             <div className="seg" role="group" data-testid="gt-intr" aria-label={v.gtIntr.label} title={v.gtIntr.off ? v.gtIntr.reason : v.gtIntr.label}>
               {v.gtIntr.chips.map(c => <button key={c.key} type="button" className={c.on ? 'on' : ''} data-testid={'gt-intr-' + c.key} aria-pressed={c.on ? 'true' : 'false'} disabled={v.gtIntr.off} title={v.gtIntr.off ? v.gtIntr.reason : c.label} onClick={c.onClick}>{c.label}</button>)}
             </div>
@@ -338,13 +347,13 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
             ) : v.gtIntr.off ? (
               <div data-testid="gt-intr-reason" data-why={v.gtIntr.why} style={{ flexBasis: '100%', display: 'flex', gap: 6, alignItems: 'flex-start', fontSize: 11, color: 'var(--muted)' }}>
                 <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.2" style={{ flex: 'none', marginTop: 2 }}>{v.gtIntr.why === 'option' ? <><rect x="2.5" y="5.5" width="7" height="5" rx="1" /><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5" /></> : <><circle cx="6" cy="6" r="4.8" /><path d="M6 5.5v3M6 3.6v.1" /></>}</svg>
-                <span>{v.gtIntr.reason}{v.gtIntr.why === 'option' ? <> <button type="button" className="btn-link" data-testid="gt-intr-f69" onClick={() => app.wsOpen('F69')} style={{ border: 'none', background: 'none', padding: 0, font: 'inherit', color: '#1F6F54', textDecoration: 'underline', cursor: 'pointer' }}>{v.gtIntr.f69}</button></> : null}</span>
+                <span>{v.gtIntr.reason}{v.gtIntr.why === 'option' ? <> <button type="button" className="btn-link" data-testid="gt-intr-f69" onClick={() => app.wsOpen('F69')} style={{ border: 'none', background: 'none', padding: 0, font: 'inherit', color: 'var(--accent-ink)', textDecoration: 'underline', cursor: 'pointer' }}>{v.gtIntr.f69}</button></> : null}</span>
               </div>
             ) : null}</>
           ) : null}
           {v.gtSpActive && v.gtActMode ? (
             <div className="seg" data-testid="gt-unit" title={tr('spider.unit_title')}>
-              {v.gtSpUnitChips.map(u => <button key={u.key} type="button" data-testid={'gt-unit-' + u.key} onClick={u.onClick} title={u.title} style={sx(u.style)}>{u.label}</button>)}
+              {v.gtSpUnitChips.map(u => <button key={u.key} type="button" data-testid={'gt-unit-' + u.key} className={u.on ? 'on' : ''} aria-pressed={u.on ? 'true' : 'false'} onClick={u.onClick} title={u.title}>{u.label}</button>)}
             </div>
           ) : null}
           {v.gtSpActive && v.gtActMode && v.gtSpChooser ? (
@@ -367,9 +376,11 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
             </button>
           ) : null}
           {v.gtActMode ? <input type="range" data-testid="gantt-zoom-slider" title={v.gtPpdValue + ' px/day'} min={Math.log(0.2)} max={Math.log(200)} step={0.02} value={Math.log(Math.max(0.2, v.gtPpdValue))} onChange={e => v.gtPpdSlider(+Math.exp(+e.target.value).toFixed(2))} style={{ width: 90 }} /> : null}
-          {v.gtActMode ? <button type="button" className="btn" data-testid="gantt-export-svg" onClick={v.gtExportSvg} title={tr('gs.exportSvg')}>⤓ SVG</button> : null}
+          {v.gtActMode ? <button type="button" className="btn" data-testid="gantt-export-svg" onClick={v.gtExportSvg} title={tr('gs.exportSvg')}>SVG</button> : null}
         </div>
   );
+  const matTip = v.gtMatInfo && v.gtMatInfo.kind !== 'error' ? tr(v.gtMatInfo.kind === 'locked' ? 'ws.gt.mat_locked' : 'ws.gt.mat_empty') : '';
+  const footInfo = [v.gtCaption, v.gtFootLeft, v.gtFootRight, legend.map(l => l.label).join(', '), matTip].filter(Boolean).join(' · ');
   const body = (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', padding: '6px 12px 8px' }}>
       {toolSlot ? createPortal(tool, toolSlot) : tool}
@@ -378,14 +389,9 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
       {optsOpen ? createPortal(<div className="gt-opts-pop" role="dialog" data-testid="gantt-opts-pop" aria-label={tr('ws.rb.c_gtopts')} style={optsPos()}>{opts}</div>, document.body) : null}
       <div style={{ flex: 1, minHeight: 0, background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 8, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         {ctx && v.gtActMode && (playOpen || playing) ? <PlayBar ctx={ctx} /> : null}
-        {v.gtMatInfo ? (v.gtMatInfo.kind === 'error' ? (
+        {v.gtMatInfo && v.gtMatInfo.kind === 'error' ? (
           <div role="alert" data-testid="gantt-mat-error" style={{ flex: 'none', margin: '6px 14px', padding: '8px 12px', border: '1px solid var(--bad)', borderRadius: 8, background: '#FBE9E4', color: '#9A2E17', fontSize: 11 }}><b>{tr('ws.gt.mat_err_t')}</b> {tr('ws.gt.mat_err_b')}</div>
-        ) : (
-          <div data-testid={v.gtMatInfo.kind === 'locked' ? 'gantt-mat-locked' : 'gantt-mat-empty'} style={{ order: 99, flex: 'none', display: 'flex', alignItems: 'center', gap: 8, padding: '2px 14px', borderTop: '1px solid #EBEBEB', background: '#F7F7F7', fontSize: 11, color: '#636363' }} title={tr(v.gtMatInfo.kind === 'locked' ? 'ws.gt.mat_locked' : 'ws.gt.mat_empty')}>
-            <G n={v.gtMatInfo.kind === 'locked' ? 'lock' : 'info'} s={12} /><span style={{ flex: '0 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tr(v.gtMatInfo.kind === 'locked' ? 'ws.gt.mat_locked' : 'ws.gt.mat_empty')}</span>
-            {v.gtMatInfo.open ? <button type="button" className="btn" data-testid="gantt-mat-open" style={{ flex: 'none', padding: '1px 8px', minHeight: 0 }} onClick={v.gtMatInfo.open}>{tr('ws.gt.mat_open')}</button> : null}
-          </div>
-        )) : null}
+        ) : null}
         {v.gtMatNote ? (
           <div data-testid="gantt-mat-note" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 10, padding: '5px 14px', borderBottom: '1px solid var(--line)', background: 'var(--card)', fontSize: 11, color: 'var(--muted)', flexWrap: 'wrap' }}>
             <span data-testid="gantt-mat-pill" style={{ fontFamily: mono, fontSize: 10, fontWeight: 600, padding: '2px 8px', borderRadius: 10, background: 'var(--card-2)', color: '#8A5A22' }}>{v.gtMatNote.pill}</span>
@@ -700,15 +706,18 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
         </div>
         )}
 
-        <div data-testid="gantt-foot" style={{ flex: 'none', padding: '5px 14px', borderTop: '1px solid var(--line)', display: 'flex', alignItems: 'center', gap: 12, fontFamily: mono, fontSize: 9.5, color: 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden' }}>
-          <span title={v.gtCaption + ' · ' + v.gtFootLeft} style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{v.gtFootLeft}</span>
-          <div style={{ flex: 1 }} />
-          {legend.map(l => (
-            <span key={l.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10, color: 'var(--muted)', flex: 'none' }}><span style={sx(l.swatch)} />{l.label}</span>
-          ))}
-          <span title={v.gtFootRight} style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{v.gtFootRight}</span>
+        <div data-testid="gantt-foot" className="gt-foot">
+          <span className="gt-foot-legend">
+            {legend.map(l => <span key={l.key}><span style={sx(l.swatch)} />{l.label}</span>)}
+          </span>
+          {v.gtActMode && v.gtStatus
+            ? <span className="gt-foot-status" data-testid="gantt-status" title={v.gtStatus}><span>{v.gtStatus}</span><span ref={curStat} data-testid="gantt-status-cursor" /></span>
+            : <span className="gt-foot-status" title={v.gtFootLeft}><span>{v.gtFootLeft}</span></span>}
+          <span className="gt-foot-right" title={v.gtFootRight}>{String(v.gtFootRight || '').split(' · ')[0]}</span>
+          <span className="gt-foot-info" role="img" tabIndex={0} data-testid="gantt-foot-info" aria-label={footInfo} title={footInfo}><G n="info" s={13} /></span>
+          {matTip ? <StatusPill dot={false} title={matTip} testid={v.gtMatInfo.kind === 'locked' ? 'gantt-mat-locked' : 'gantt-mat-empty'}>{v.gtMatInfo.kind === 'locked' ? <G n="lock" s={11} /> : null}{tr(v.gtMatInfo.kind === 'locked' ? 'ws.sched.mat_locked' : 'ws.f07.lg_nomaterials')}</StatusPill> : null}
+          {matTip && v.gtMatInfo.open ? <button type="button" className="btn sm" data-testid="gantt-mat-open" onClick={v.gtMatInfo.open}>{tr('ws.gt.mat_open')}</button> : null}
         </div>
-        {v.gtActMode && v.gtStatus ? <div data-testid="gantt-status" style={{ flex: 'none', padding: '4px 14px', borderTop: '1px solid var(--line)', fontFamily: mono, fontSize: 9.5, color: 'var(--muted)', background: 'var(--card)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{v.gtStatus}<span ref={curStat} data-testid="gantt-status-cursor" /></div> : null}
       </div>
     </div>
   );
@@ -771,47 +780,42 @@ function FillVeil({ f, tip, group }) {
 }
 
 // Gantt settings slide-over (Spider parity): tabs mirror Spider's pages; every control is described as data by ganttPanelVals.
-const ctl = { fontSize: 12, padding: '4px 6px', border: '1px solid var(--line-2)', borderRadius: 5, background: 'var(--surface)', color: 'var(--text-2)', width: '100%', boxSizing: 'border-box' };
-const lab = { fontSize: 11, color: 'var(--muted)', margin: '10px 0 4px' };
 function Control({ c, legend }) {
   const [txt, setTxt] = React.useState(''), [day, setDay] = React.useState('');
-  if (c.type === 'note') return <div style={{ fontSize: 10.5, color: '#6B6B6B', margin: '8px 0', fontStyle: 'italic' }}>{c.text}</div>;
+  if (c.type === 'note') return <div className="gt-set-note">{c.text}</div>;
   if (c.type === 'toggle') return (
-    <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, padding: '4px 0', color: 'var(--text-2)', cursor: 'pointer' }}>
+    <label className="gt-set-toggle">
       <input type="checkbox" data-testid={'gantt-set-' + c.key} checked={!!c.on} onChange={c.onClick} />{c.label}
     </label>
   );
   if (c.type === 'choice' || c.type === 'multi') return (
     <div>
-      <div style={lab}>{c.label}</div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-        {c.options.map(o => (
-          <button key={String(o.value)} type="button" disabled={o.disabled} data-testid={'gantt-opt-' + c.key + '-' + o.value} aria-pressed={o.on} onClick={o.onClick}
-            style={{ fontSize: 11.5, padding: '5px 9px', borderRadius: 6, border: '1px solid ' + (o.on ? 'var(--ink)' : '#D4D4D4'), background: o.on ? 'var(--ink)' : 'transparent', color: o.on ? 'var(--on-ink)' : o.disabled ? 'var(--dim)' : '#404040', cursor: o.disabled ? 'not-allowed' : 'pointer', textAlign: 'left' }}>{o.label}</button>
-        ))}
+      <div className="gt-set-lab">{c.label}</div>
+      <div className="seg ui-seg gt-set-seg" role="group" aria-label={c.label}>
+        {c.options.map(o => <button key={String(o.value)} type="button" className={'pill' + (o.on ? ' on' : '')} disabled={o.disabled} data-testid={'gantt-opt-' + c.key + '-' + o.value} aria-pressed={o.on} onClick={o.onClick}>{o.label}</button>)}
       </div>
     </div>
   );
   if (c.type === 'number') return (
-    <div><div style={lab}>{c.label}</div><input type="number" data-testid={'gantt-num-' + c.key} style={ctl} min={c.min} max={c.max} step={c.step} value={c.value} onChange={e => c.onChange(e.target.value)} /></div>
+    <div><div className="gt-set-lab">{c.label}</div><Input type="number" data-testid={'gantt-num-' + c.key} min={c.min} max={c.max} step={c.step} value={c.value} onChange={e => c.onChange(e.target.value)} /></div>
   );
   if (c.type === 'date') return (
-    <div><div style={lab}>{c.label}</div><input type="date" data-testid={'gantt-date-' + c.key} style={ctl} value={c.value} onChange={e => c.onChange(e.target.value)} /></div>
+    <div><div className="gt-set-lab">{c.label}</div><Input type="date" data-testid={'gantt-date-' + c.key} value={c.value} onChange={e => c.onChange(e.target.value)} /></div>
   );
   if (c.type === 'select') return (
-    <div><div style={lab}>{c.label}</div>
-      <select data-testid={'gantt-sel-' + c.key} style={ctl} value={c.value} onChange={e => c.onChange(e.target.value)}>{c.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select></div>
+    <div><div className="gt-set-lab">{c.label}</div>
+      <Select data-testid={'gantt-sel-' + c.key} aria-label={c.label} value={c.value} onChange={e => c.onChange(e.target.value)} options={c.options} /></div>
   );
   if (c.type === 'legend') return (
-    <div><div style={lab}>{c.label}</div>
+    <div><div className="gt-set-lab">{c.label}</div>
       {legend.length ? legend.map(l => <div key={l.key} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, padding: '2px 0' }}><span style={sx(l.swatch)} />{l.label}</div>) : null}</div>
   );
   if (c.type === 'notes') return (
-    <div data-testid="gantt-notes"><div style={lab}>{c.label}</div>
+    <div data-testid="gantt-notes"><div className="gt-set-lab">{c.label}</div>
       {c.items.length ? c.items.map(n => <div key={n.id} style={{ display: 'flex', gap: 6, fontSize: 11.5, padding: '2px 0' }}><span style={{ flex: 1 }}>{n.text} <span style={{ color: 'var(--muted)' }}>{n.date}{n.row ? ' · ' + n.row : ''}</span></span><button type="button" onClick={n.onRemove} aria-label={tr('gs.delete')} style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--bad-ink)' }}>✕</button></div>) : <div style={{ fontSize: 11, color: 'var(--muted)' }}>{c.empty}</div>}
-      <input data-testid="gantt-note-text" style={{ ...ctl, marginTop: 6 }} placeholder={c.textLabel} value={txt} onChange={e => setTxt(e.target.value)} />
-      <input type="date" data-testid="gantt-note-date" style={{ ...ctl, marginTop: 4 }} title={c.dateLabel} value={day} onChange={e => setDay(e.target.value)} />
-      <button type="button" data-testid="gantt-note-add" style={{ ...ctl, marginTop: 4, cursor: 'pointer', width: 'auto', padding: '4px 10px' }} onClick={() => { c.add(txt, day || null); setTxt(''); }}>{c.addLabel}</button>
+      <Input data-testid="gantt-note-text" aria-label={c.textLabel} style={{ marginTop: 6 }} placeholder={c.textLabel} value={txt} onChange={e => setTxt(e.target.value)} />
+      <Input type="date" data-testid="gantt-note-date" aria-label={c.dateLabel} style={{ marginTop: 4 }} title={c.dateLabel} value={day} onChange={e => setDay(e.target.value)} />
+      <button type="button" className="btn sm" data-testid="gantt-note-add" style={{ marginTop: 4 }} onClick={() => { c.add(txt, day || null); setTxt(''); }}>{c.addLabel}</button>
     </div>
   );
   return null;
@@ -819,43 +823,43 @@ function Control({ c, legend }) {
 
 function SettingsPanel({ v }) {
   const fileRef = React.useRef(null);
-  const btn = { fontSize: 11, fontWeight: 600, padding: '4px 9px', borderRadius: 5, border: '1px solid var(--line-2)', background: 'transparent', color: 'var(--muted)', cursor: 'pointer' };
+  const onTab = v.gtPanelTabs.find(t => t.on);
   return (
-    <aside data-testid="gantt-settings" style={{ width: 320, flex: 'none', borderLeft: '1px solid var(--line)', background: 'var(--panel)', display: 'flex', flexDirection: 'column', padding: 14, overflow: 'hidden' }}>
-      <div style={{ display: 'flex', alignItems: 'center', marginBottom: 10 }}>
-        <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing: '.13em', color: 'var(--muted)', flex: 1 }}>{tr('gs.title').toUpperCase()}</span>
-        <button type="button" onClick={v.gtPanelClose} aria-label={tr('gs.close')} style={btn}>✕</button>
+    <aside data-testid="gantt-settings" className="gt-set">
+      <div className="gt-set-head">
+        <h3>{tr('gs.title')}</h3>
+        <button type="button" className="btn sm ghost" onClick={v.gtPanelClose} aria-label={tr('gs.close')}><G n="x" s={12} /></button>
       </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 3, background: 'var(--card-2)', borderRadius: 7, padding: 3, marginBottom: 8 }}>
-        {v.gtPanelTabs.map(t => <button key={t.key} type="button" data-testid={'gantt-tab-' + t.key} onClick={t.onClick} style={{ fontSize: 11, fontWeight: 600, padding: '4px 8px', borderRadius: 5, border: 'none', cursor: 'pointer', background: t.on ? 'var(--ink)' : 'transparent', color: t.on ? 'var(--on-ink)' : 'var(--muted)' }}>{t.label}</button>)}
-      </div>
-      <div style={{ flex: 1, overflow: 'auto', paddingRight: 4 }}>
+      <Tabs label={tr('gs.title')} value={onTab ? onTab.key : ''} items={v.gtPanelTabs.map(t => ({ value: t.key, label: t.label, testid: 'gantt-tab-' + t.key }))} onChange={k => v.gtPanelTabs.find(t => t.key === k).onClick()} />
+      <div className="gt-set-scroll">
+      <div className="gt-set-body">
         {v.gtPanelSections.map((c, i) => <Control key={(c.key || c.type) + i} c={c} legend={v.gtLegend} />)}
       </div>
-      <div style={{ borderTop: '1px solid var(--line)', paddingTop: 10, marginTop: 10 }}>
-        <div style={lab}>{tr('gs.layout')}</div>
-        <select data-testid="gantt-layout-select" value={v.gtLayoutId} onChange={e => v.gtLayoutPick(e.target.value)} style={{ ...ctl, marginBottom: 8 }}>
+      <div className="gt-set-foot">
+        <div className="gt-set-lab">{tr('gs.layout')}</div>
+        <Select data-testid="gantt-layout-select" aria-label={tr('gs.layout')} value={v.gtLayoutId} onChange={e => v.gtLayoutPick(e.target.value)} style={{ marginBottom: 8 }}>
           <option value="">{tr('gs.unsaved')}</option>
           {v.gtLayoutOpts.map(o => <option key={o.id} value={o.id} title={o.title}>{o.label}</option>)}
-        </select>
-        <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
-          <button type="button" data-testid="gantt-layout-save" style={btn} onClick={v.gtLayoutSave}>{tr('gs.save')}</button>
-          <button type="button" data-testid="gantt-layout-savenew" style={btn} onClick={v.gtLayoutSaveNew}>{tr('gs.saveNew')}</button>
-          <button type="button" data-testid="gantt-layout-reset" style={btn} onClick={v.gtLayoutReset}>{tr('gs.reset')}</button>
-          {v.gtLayoutMine ? <button type="button" style={btn} onClick={v.gtLayoutDelete}>{tr('gs.delete')}</button> : null}
-          {v.gtLayoutShared ? <button type="button" data-testid="gantt-layout-copy" style={btn} onClick={v.gtLayoutCopy}>{tr('gs.copyShared')}</button> : null}
-          {v.gtIsAdmin ? <button type="button" data-testid="gantt-layout-publish" style={btn} onClick={v.gtLayoutPublish}>{tr('gs.publish')}</button> : null}
-          {v.gtIsAdmin && v.gtLayoutShared ? <button type="button" style={btn} onClick={v.gtLayoutRename}>{tr('gs.rename')}</button> : null}
-          {v.gtIsAdmin && v.gtLayoutShared ? <button type="button" style={btn} onClick={v.gtLayoutRetire}>{tr('gs.retire')}</button> : null}
-          <button type="button" style={btn} onClick={v.gtLayoutExport}>{tr('gs.exportJson')}</button>
-          <button type="button" style={btn} onClick={() => fileRef.current && fileRef.current.click()}>{tr('gs.importJson')}</button>
+        </Select>
+        <div className="gt-set-btns">
+          <button type="button" data-testid="gantt-layout-save" className="btn sm ghost" onClick={v.gtLayoutSave}>{tr('gs.save')}</button>
+          <button type="button" data-testid="gantt-layout-savenew" className="btn sm ghost" onClick={v.gtLayoutSaveNew}>{tr('gs.saveNew')}</button>
+          <button type="button" data-testid="gantt-layout-reset" className="btn sm ghost" onClick={v.gtLayoutReset}>{tr('gs.reset')}</button>
+          {v.gtLayoutMine ? <button type="button" className="btn sm ghost" onClick={v.gtLayoutDelete}>{tr('gs.delete')}</button> : null}
+          {v.gtLayoutShared ? <button type="button" data-testid="gantt-layout-copy" className="btn sm ghost" onClick={v.gtLayoutCopy}>{tr('gs.copyShared')}</button> : null}
+          {v.gtIsAdmin ? <button type="button" data-testid="gantt-layout-publish" className="btn sm ghost" onClick={v.gtLayoutPublish}>{tr('gs.publish')}</button> : null}
+          {v.gtIsAdmin && v.gtLayoutShared ? <button type="button" className="btn sm ghost" onClick={v.gtLayoutRename}>{tr('gs.rename')}</button> : null}
+          {v.gtIsAdmin && v.gtLayoutShared ? <button type="button" className="btn sm ghost" onClick={v.gtLayoutRetire}>{tr('gs.retire')}</button> : null}
+          <button type="button" className="btn sm ghost" onClick={v.gtLayoutExport}>{tr('gs.exportJson')}</button>
+          <button type="button" className="btn sm ghost" onClick={() => fileRef.current && fileRef.current.click()}>{tr('gs.importJson')}</button>
           <input ref={fileRef} data-testid="gantt-layout-import" type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={e => { v.gtLayoutImport(e.target.files[0]); e.target.value = ''; }} />
         </div>
-        <div style={{ display: 'flex', gap: 5, marginTop: 8 }}>
-          <button type="button" style={btn} onClick={v.gtExportSvg}>{tr('gs.exportSvg')}</button>
-          <button type="button" style={btn} onClick={v.gtExportCsv}>{tr('gs.exportCsv')}</button>
-          <button type="button" style={btn} onClick={v.gtExportXlsx}>{tr('gs.exportXlsx')}</button>
+        <div className="gt-set-btns">
+          <button type="button" className="btn sm ghost" onClick={v.gtExportSvg}>{tr('gs.exportSvg')}</button>
+          <button type="button" className="btn sm ghost" onClick={v.gtExportCsv}>{tr('gs.exportCsv')}</button>
+          <button type="button" className="btn sm ghost" onClick={v.gtExportXlsx}>{tr('gs.exportXlsx')}</button>
         </div>
+      </div>
       </div>
     </aside>
   );

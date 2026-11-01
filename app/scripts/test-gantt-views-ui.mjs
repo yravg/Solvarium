@@ -56,8 +56,8 @@ if (want('G-01')) {
   const ps = await page(1560);
   await gantt(ps);
   ok(await ps.locator(tid('gantt-mode-mat')).isDisabled() && /Materials is disabled: this project has no materials yet/.test(await ps.locator(tid('gantt-mode-mat')).getAttribute('title')), 'Empty: the chip is disabled and its title says why');
-  ok(/Materials is disabled.*Materials window.*materials: none yet/.test(await ps.locator(tid('gantt-mat-empty')).innerText()), 'Empty: the info line under the toolbar');
-  ok(/materials: none yet/.test(await ps.locator(tid('gantt-status')).innerText()), 'Empty: the status line says "materials: none yet"');
+  ok(/Materials is disabled.*Materials window/.test(await ps.locator(tid('gantt-mat-empty')).getAttribute('title')) && /materials: none yet/.test(await ps.locator(tid('gantt-mat-empty')).innerText()), 'Empty: the info line under the toolbar');
+  ok(!/materials: none yet/.test(await ps.locator(tid('gantt-status')).innerText()), 'Empty: the pill says "materials: none yet", the status line does not repeat it');
   await app(ps, async () => { const M = await import('/src/workspace/logic/materials.js'); window.__wsApp.wsSetExt('F59', M.riversideExample(), 'materials'); });
   await gantt(ps, { view: 'mat', resActs: false });
   ok(await ps.locator(tid('gantt-mat-empty')).count() === 0 && !(await ps.locator(tid('gantt-mode-mat')).isDisabled()), 'with materials the chip is on and the empty line is gone');
@@ -71,7 +71,7 @@ if (want('G-01')) {
   await app(ps, () => { localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: 'lite' })); window.__wsApp.setState(s => ({ gantt: { ...(s.gantt || {}), view: 'act' } })); });
   await ps.waitForTimeout(500);
   ok(await ps.locator(tid('gantt-mode-mat')).isDisabled() && await ps.locator(tid('gantt-mode-mat') + ' svg').count() === 2, 'Edition-locked: the chip stays visible, disabled, with a lock icon');
-  ok(/Not in this edition/.test(await ps.locator(tid('gantt-mat-locked')).innerText()), 'Edition-locked: the line says "Not in this edition"');
+  ok(/Not in this edition/.test(await ps.locator(tid('gantt-mat-locked')).getAttribute('title')), 'Edition-locked: the pill tooltip says "Not in this edition"');
   await app(ps, () => { localStorage.removeItem('airl.edition.v1'); window.__wsApp.wsSetExt('F59', { materials: 'bad', entries: [] }, 'bad rows'); window.__wsApp.setState(s => ({ gantt: { ...(s.gantt || {}), view: 'mat' } })); });
   await ps.waitForTimeout(500);
   ok(/Materials could not be read/.test(await ps.locator(tid('gantt-mat-error')).innerText()), 'Error: the red box says the rows could not be read');

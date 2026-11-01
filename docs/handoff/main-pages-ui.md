@@ -17,6 +17,7 @@ Pages landed:
 - Time and cost: KPI band, pill row, curve and step log, tabs for Manual cut and Scenario comparison (both stay mounted), Candidates with right column tabs, Network and Playback flat.
 - Simulate: three columns on one surface, light bottom bar; histogram untouched. The app gives it about 600 px high, so 21 of the 30 priority rows show and the list scrolls inside.
 - How it works: numbered step list, table beside the drawing on steps 1 and 4, ruled tiles on step 5. The unreachable justify and consistency blocks stay in place, undrawn.
+- Gantt bars and tabs: hairlines in the toolbar, one 28 px foot (legend, status, finish, info, materials pill, Open Materials), playback and settings on the library, light selection bar. Canvas untouched. On a short pane settings and layout share one scroll.
 - F2 Project Window: 17 foldable groups in logic (`PW_GROUPS`), coloured tree icons (the board draws the Spider sprite, not shipped).
 - Forensics: Compare, EoT register, Windows, Half-step, TIA and Trend flat on the shared pieces, dates read and type DD/MM/YYYY (`DateInput.jsx`), Compare exports in a menu. EoT keeps the Name column the board drops.
 - Assurance: Parity, Quality, Scorecard, Metrics, Ribbon, Cleanse and Benchmark flat on `.anq`, split by flex-wrap; Fuse untouched. Rails use Tabs with every panel mounted. The analysis strip caption shrinks with an ellipsis so tabs and tags stay on one row at 1600 px.
