@@ -69,3 +69,5 @@ Pages landed:
 - Agent: one surface, three panes on shared Tabs, Select, Table. Reply steps stay open by default (the old behaviour), a button folds them; the mock starts folded. Proposal table opens by default as the mock draws it. Under 760 px of page width the panes fold and open over the thread, stored state untouched. The ... menu holds Copy prompt, Save .md, New, Clear.
 - Models: left pane for who answers, tabs Connections, Agents, Accuracy benchmark, Solvers. All provider forms stay mounted (unsaved text survives a pick or a tab), Add connection is a list group, not a select. New string: the benchmark's "Not run yet" row (spec's open item).
 - Team: light pass, two ruled sections, shared tables, seat meter next to the count, role and kind as neutral tags, skeleton while loading. Nothing moved.
+
+Catalogue map: `main-pages/catalogue-map.md` names the B1 item, source and content for every page and sub-tab, with the build order and vendor bytes. The whole map needs a budget decision: about 118 KB against the 56 KB left.
