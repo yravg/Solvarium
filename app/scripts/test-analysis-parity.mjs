@@ -965,5 +965,10 @@ if (existsSync(P6_DIR)) {
   });
 }
 
+// shortcut: reads the source, no browser; a scene in test-analysis-ui is the stronger check.
+const paritySrc = readFileSync(new URL('../src/views/analysis/parity/Parity.jsx', import.meta.url), 'utf8');
+ok(paritySrc.includes('const demo = ctx.isDemo;'), 'a stored project without a file is never treated as the demo');
+ok(paritySrc.includes("if (!xer) return { state: 'none', reason: '', empty: true }"), 'no file gives the not-checked screen, not an invented pass');
+
 console.log(fails ? '\n✗ ' + fails + ' failed' : '\n✓ parity suite passed');
 process.exit(fails ? 1 : 0);

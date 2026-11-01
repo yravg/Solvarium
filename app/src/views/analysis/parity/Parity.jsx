@@ -37,7 +37,7 @@ export function revisionCards(row, openCid, live) {
 // Real file -> the same shape the demo uses.
 export function parityModel(ctx, { unit, display, floatCopy, run }) {
   const xer = ctx.source && ctx.source.xer;
-  if (!xer) return null;
+  if (!xer) return { state: 'none', reason: '', empty: true };
   const p = run ? runParity(xer, { unit }) : parityFor(xer, unit);
   const net = p.net;
   if (!net) return { state: p.state, reason: p.reason, empty: true };
@@ -102,7 +102,7 @@ export default function Parity({ ctx }) {
   const [cause, setCause] = useState(bag.cause || 'all'); // mismatch table grouped by the option in play
   const xer = ctx.source && ctx.source.xer;
   const real = useMemo(() => (ctx.isDemo ? null : parityModel(ctx, { unit, display, floatCopy, run })), [ctx.isDemo, xer, unit, display, floatCopy, run]);
-  const demo = ctx.isDemo || !real;
+  const demo = ctx.isDemo;
   const D = PARITY_DEMO;
   // Record the open version's result on its cutoff so the revision cards of later versions can show it.
   const store = ctx.store, row = store && (store.rows || []).find(r => r.id === store.openId);
