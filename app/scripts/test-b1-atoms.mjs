@@ -57,5 +57,6 @@ ok(verify(css.replace(/^ {2}([\w-]+): /m, '  $1: 12345px ')).bad.length > 0, 'a 
 ok(verify(`/* nowhere/gone.tsx .x */\nhtml .x { color: red; }`).bad.some(b => /unknown source file/.test(b)), 'an unknown source file fails');
 ok(verify(`html .x { color: red; }`).bad.some(b => /no source named/.test(b)), 'a rule with no source fails');
 
+ok(readFileSync(join(VENDOR, '../../src/design/ui/ui.css'), 'utf8').includes("@import '../../../vendor/yravg-b1/atoms.css';"), 'ui.css loads atoms.css');
 console.log(fails ? fails + ' failed' : 'all passed');
 process.exit(fails ? 1 : 0);
