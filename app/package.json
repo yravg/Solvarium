@@ -511,6 +511,7 @@
     "test:help-e1-ui": "node scripts/test-help-e1-ui.mjs",
     "test:whatsnew": "node scripts/test-whatsnew.mjs",
     "test:release-notes": "node scripts/test-release-notes.mjs",
+    "test:main-bugs-ui": "node scripts/test-main-bugs-ui.mjs",
     "test:plg-manifest": "node scripts/test-plg-manifest.mjs",
     "test:plg-runtime": "node scripts/test-plg-runtime.mjs",
     "test:community-repro": "node scripts/test-community-repro.mjs",

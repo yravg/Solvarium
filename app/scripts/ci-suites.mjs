@@ -202,6 +202,7 @@ export const NOT_IN_CI = {
   'test:resmat-gantt-ui': UI + '; expandable Resource / Material Gantt on the built-in Spider demo 1km road #5 (catalog SP-ROAD-5)',
   'test:demoinputs-ui': UI + '; clean profile: Risk / Time-cost / Reports with no project open 1km road #5, the Riverside demo switch keeps the sample',
   'test:aud2-nav-ui': UI + '; audit v2 T-A1 / T-A2 / T-A3: no tab switches the project, a project link survives a fresh browser and a reload, one 404 screen',
+  'test:main-bugs-ui': UI + '; the composer wraps, the score matches, a crashing screen stays in its screen',
   'test:whatsnew-ui': UI + '; what is new tour: start on the 1km road #5 demo, walk five updates, Esc closes, the unseen counter drops',
   'test:props-windows-ui': UI + '; wave B: resource properties and a department on the Resource Gantt in the 1km road demo, the edit sticks and Undo reverts it',
   'test:back-ui': UI + '; W7 Back / Forward on Spider Demo 1km road #5 (Projects demos shelf)',
