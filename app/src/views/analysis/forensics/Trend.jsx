@@ -86,7 +86,7 @@ function SCurve({ t, sel, pick }) {
 }
 
 // T-35-05 · open activities by total-float band per revision (stacked bar), and the float losers of the selected revision
-const BAND_C = ['var(--bad)', 'var(--warn)', 'color-mix(in srgb, var(--warn) 50%, var(--surface))', 'var(--line-2)', 'color-mix(in srgb, var(--accent) 45%, var(--surface))', 'var(--accent)'];
+const BAND_C = ['var(--bad)', 'var(--warn)', 'color-mix(in srgb, var(--warn) 50%, var(--surface))', 'var(--line-2)', 'color-mix(in srgb, var(--ok) 45%, var(--surface))', 'var(--ok-ink)'];
 function FloatBands({ P, sel, pick }) {
   return (
     <div className="panel fx-cell" data-testid="fx-trend-bands">
@@ -167,7 +167,7 @@ export default function Trend({ ctx }) {
     { title: 'CPLI', cap: tr('forensics.cpl_tf_cpl_1_00_on_the_contract_date'), refY: 1, fmt: f2, help: tr('forensics.help_cpli'), series: [{ name: 'CPLI', v: p => p.cpli, c: INK }] },
     { title: tr('forensics.tf_on_the_finish'), cap: `${t.finishId} vs contract ${dm(t.contract)} · wd`, refY: 0, fmt: v => sgn(Math.round(v)), help: tr('forensics.help_tf'), series: [{ name: 'TF', v: p => p.tf, c: INK }] },
     { title: tr('forensics.forecast_finish'), cap: `vs baseline ${dm(t.blFin)} · wd`, refY: 0, fmt: v => sgn(Math.round(v)), help: tr('forensics.help_forecast'), series: [{ name: 'Δ', v: p => p.dFinish, c: UP }] },
-    { title: tr('forensics.critical_path_volatility'), cap: tr('forensics.entered_left_critical_in_either'), fmt: pct, bars: true, help: tr('forensics.help_volatility'), series: [{ name: 'volatility', v: p => p.volatility, c: 'var(--text-2)' }] },
+    { title: tr('forensics.critical_path_volatility'), cap: tr('forensics.entered_left_critical_in_either'), fmt: pct, bars: true, help: tr('forensics.help_volatility'), series: [{ name: 'volatility', v: p => p.volatility, c: 'var(--line-2)' }] },
   ];
   return (
     <div className="fx fx-b1" data-testid="fx-trend">
