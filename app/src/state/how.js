@@ -1,5 +1,4 @@
 // How it works tab: the demo, the twice-run consistency check, replay of the best order and the tab's values. Mixed into App (T-08-01).
-import { S } from './shared.js';
 
 export const howActions = {
   // ---------- How-it-works tab ----------
@@ -64,11 +63,9 @@ export const howActions = {
     const out = {
       howVisible: st.tab === 'how',
       howNodes: STAGES.map(([title, sub], i) => ({
-        key: 'n' + i, num: String(i + 1), title, sub, hasArrow: i < 4,
+        key: 'n' + i, num: String(i + 1), title, sub,
         onClick: () => this.setState({ how: { ...how, stage: i } }),
-        style: S({ display: 'flex', alignItems: 'center', gap: '10px', width: '100%', textAlign: 'left', padding: '8px 10px', borderRadius: '7px', cursor: 'pointer', border: '1px solid ' + (i === stage ? '#171717' : '#E5E5E5'), background: i === stage ? '#171717' : '#FFFDF8' }),
-        badgeStyle: S({ width: '22px', height: '22px', borderRadius: '50%', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'IBM Plex Mono',monospace", fontSize: '11px', fontWeight: 700, background: i === stage ? '#C2410C' : '#F0F0F0', color: i === stage ? '#FFF3E8' : '#636363' }),
-        titleColor: i === stage ? '#F2F2F2' : '#171717', subColor: i === stage ? '#A3A3A3' : '#6B6B6B',
+        on: i === stage,
       })),
       howStageNum: String(stage + 1) + '/5', howTitle: STAGES[stage][0], howBody: '', howCaption: '',
       howDataVisible: false, howDataRows: [], howDataFoot: '',

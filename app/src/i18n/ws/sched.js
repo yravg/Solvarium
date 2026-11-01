@@ -18,5 +18,14 @@ const S = {
   'ws.sched.move_log': ['Move log', 'Log langkah'],
   'ws.sched.activity_sel': ['Activity {selId}', 'Aktivitas {selId}'],
   'ws.sched.close': ['Close', 'Tutup'],
+  'ws.sched.how': ['How it works', 'Cara kerja'],
+  'ws.sched.how_steps': ['{n} steps', '{n} langkah'],
+  'ws.sched.how_step': ['Step {n} of {of}', 'Langkah {n} dari {of}'],
+  'ws.sched.duration': ['Duration', 'Durasi'],
+  'ws.sched.needs': ['Needs', 'Kebutuhan'],
+  'ws.sched.logic': ['Logic', 'Logika'],
+  'ws.sched.dur': ['Dur', 'Dur'],
+  'ws.sched.late_start': ['Late start', 'Mulai akhir'],
+  'ws.sched.float': ['Float', 'Float'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };

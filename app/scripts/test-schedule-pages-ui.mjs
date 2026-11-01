@@ -94,6 +94,29 @@ for (const [w, h] of [[1600, 900], [1024, 640]]) {
   await pg.context().close();
 }
 
+console.log('How it works');
+for (const [w, h] of [[1600, 900], [1024, 640]]) {
+  const pg = await open(w, h);
+  await tab(pg, 'how'); await pg.waitForSelector('.how-page');
+  const steps = pg.locator('.how-steps button');
+  ok(await steps.count() === 5 && await pg.locator(T('rail-how-left')).count() === 1, 'five steps in the rail');
+  for (let i = 0; i < 5; i++) {
+    await steps.nth(i).dispatchEvent('click'); await pg.waitForTimeout(250);
+    ok(!await pageScrolls(pg, '.how-stage'), `${w} wide, step ${i + 1}: no sideways scroll`);
+    ok(await steps.nth(i).getAttribute('aria-current') === 'step', 'it is the current step');
+  }
+  await steps.nth(2).dispatchEvent('click'); await pg.waitForTimeout(250);
+  const info = () => pg.textContent('.how-right'), ctl = pg.locator('.how-right .btn');
+  const a = await info();
+  await ctl.nth(2).dispatchEvent('click'); await pg.waitForTimeout(200);
+  ok(await info() !== a, 'Next places one more activity');
+  await ctl.nth(3).dispatchEvent('click'); await pg.waitForTimeout(200);
+  await ctl.nth(1).dispatchEvent('click'); await pg.waitForTimeout(200);
+  await ctl.nth(0).dispatchEvent('click'); await pg.waitForTimeout(200);
+  ok(/1\/8|0\/8/.test(await info()), 'Place all, Prev and Reset run: back at the start');
+  await pg.context().close();
+}
+
 await browser.close();
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
