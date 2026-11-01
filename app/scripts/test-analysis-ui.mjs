@@ -250,7 +250,8 @@ export const SECTIONS = {
     const steps = (await rows.allInnerTexts()).map(t => ({ t, wd: +(t.match(/(\d+) wd/) || [])[1], total: +t.trim().split(/\s+/).pop() }));
     ok(steps.length >= 2 && steps.every(s => s.wd > 0 && s.total > 0), steps.length + ' crash steps with finish and total cost');
     ok(steps.every((s, i) => !i || s.wd <= steps[i - 1].wd), 'finish never gets later from one step to the next');
-    const lc = steps.find(s => /least cost/.test(s.t)), ld = steps.find(s => /least duration/.test(s.t));
+    const tags = await pg.locator('[data-testid="tc-step-tags"]').allInnerTexts(), marked = (re) => { const t = tags.find(x => re.test(x)); return t && steps.find(s => parseInt(s.t, 10) === +t.match(/step (\d+)/)[1]); }; // the marks sit under the log
+    const lc = marked(/least cost/), ld = marked(/least duration/);
     ok(lc && lc.total === Math.min(...steps.map(s => s.total)), 'least-cost row has the lowest total (' + (lc && lc.total) + ')');
     ok(ld && ld.wd === Math.min(...steps.map(s => s.wd)), 'least-duration row has the earliest finish (' + (ld && ld.wd) + ' wd)');
     await pg.click('[data-testid="tc-full"]');

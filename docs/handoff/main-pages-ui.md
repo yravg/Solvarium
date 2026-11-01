@@ -13,7 +13,8 @@ Updated: 2026-11-01.
 | 5 Release | open | |
 
 Pages landed:
-- SolvaDrag: top bar, rail, library table, what-if column; rail fold below 1440 px still needs `foldBelow` in Rail.jsx.
+- SolvaDrag: top bar, rail (starts folded below 1440 px, stored state wins), library table, what-if column.
+- Time and cost: KPI band, pill row, curve and step log, tabs for Manual cut and Scenario comparison (both stay mounted), Candidates with right column tabs, Network and Playback flat.
 - F2 Project Window: 17 foldable groups in logic (`PW_GROUPS`), coloured tree icons (the board draws the Spider sprite, not shipped).
 - Forensics: Compare, EoT register, Windows, Half-step, TIA and Trend flat on the shared pieces, dates read and type DD/MM/YYYY (`DateInput.jsx`), Compare exports in a menu. EoT keeps the Name column the board drops.
 - Dashboard: one ruled surface, schedule tiles over indicator tiles, flat page tabs. The page still scrolls with the bottom pane open (owner's call, not folded).
