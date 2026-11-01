@@ -1,0 +1,80 @@
+/* Dashboard (DashboardTab, DashCompose, the tiles of IndicatorTiles here): one ruled surface. Loaded with the page's lazy chunk. */
+.dsh { container-type: inline-size; height: 100%; overflow: auto; display: flex; flex-direction: column; background: var(--surface); color: var(--text); font: 400 12px/16px var(--font-sans); font-variant-numeric: tabular-nums; }
+.dsh .m { font-size: 11px; line-height: 15px; color: var(--muted); }
+.dsh .sp { flex: 1; min-width: 0; }
+.dsh-bar { flex: none; display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; min-height: 40px; padding: 4px 16px; box-sizing: border-box; border-bottom: 1px solid var(--line); }
+.dsh-pages { padding: 0 16px 0 6px; }
+.dsh .dsh-pages .ui-tabs { border-bottom: 0; align-self: stretch; }
+.dsh .dsh-pages .ui-tab { height: 40px; }
+.dsh-zoom { display: inline-flex; align-items: center; gap: 4px; }
+.dsh-zoom .m { width: 34px; text-align: center; }
+.dsh-title h2 { margin: 0; font: 600 16px/22px var(--font-sans); }
+.dsh-title .tag { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border: 0; border-radius: var(--radius-s); font: 400 11px/15px var(--font-sans); letter-spacing: normal; white-space: nowrap; }
+.dsh-over { flex: 1 0 auto; display: flex; flex-direction: column; }
+
+.ui-kpis.dsh-kpis { flex: none; grid-template-columns: minmax(240px, 360px) repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(82px, auto); border-bottom: 1px solid var(--line); }
+.dsh-kpis > [data-testid="dash-indicators"] { display: contents; }
+.dsh-kpis .ui-kpi-l > span:last-child:not(:first-child) { flex: none; }
+.dsh-kpis .ui-kpi-n .btn { margin-inline-start: 4px; }
+.dsh-kpis .ind .ui-kpi-n { display: block; }
+.dsh-kpis > .ui-kpi { grid-row: 1; }
+.dsh-kpis > .ui-kpi:nth-child(1) { grid-column: 2; } .dsh-kpis > .ui-kpi:nth-child(2) { grid-column: 3; } .dsh-kpis > .ui-kpi:nth-child(3) { grid-column: 4; } .dsh-kpis > .ui-kpi:nth-child(4) { grid-column: 5; }
+.dsh-kpis .ind-finish { grid-area: 1 / 1; }
+.dsh-kpis .ind-cost { grid-area: 2 / 1; }
+.dsh-kpis .ind-spi { grid-area: 2 / 2; } .dsh-kpis .ind-cpi { grid-area: 2 / 3; } .dsh-kpis .ind-success { grid-area: 2 / 4; } .dsh-kpis .ind-buffer { grid-area: 2 / 5; }
+.dsh-kpis > .ui-skeleton { grid-area: 1 / 1 / 3 / 2; padding: 8px 12px; }
+
+.dsh-cols { display: grid; grid-template-columns: 1.15fr 1fr 1fr; min-height: 0; }
+.dsh-r1 { flex: none; height: 427px; border-bottom: 1px solid var(--line); }
+.dsh-r2 { flex: 1 0 228px; }
+.dsh-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid var(--line); }
+.dsh-col:last-child { border-right: 0; }
+.dsh-col .ui-section { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.dsh-col [data-testid="dash-milestones"] { flex: 1 1 0; }
+.dsh-col [data-testid="dash-float"] { flex: none; }
+.dsh .ui-section-head { flex: none; gap: 8px; min-height: 30px; border-bottom: 1px solid var(--line); }
+.dsh .ui-section-head h3 { font: 600 11px/15px var(--font-sans); color: var(--text-2); white-space: nowrap; }
+.dsh .ui-section-body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.dsh .ui-section-actions .btn { height: 22px; padding: 0 8px; font-size: 12px; line-height: 16px; }
+.dsh-tr { display: flex; align-items: center; gap: 8px; width: 100%; height: 22px; padding: 0 12px; box-sizing: border-box; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: start; }
+button.dsh-tr { cursor: pointer; }
+button.dsh-tr:hover { background: rgba(0,0,0,.055); }
+.dsh-tr.on { background: var(--card-2); }
+.dsh-tr .n { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dsh-tr .m { flex: none; }
+.dsh button.dsh-tr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.dsh-mark { flex: none; width: 42px; display: flex; }
+.dsh-mark .ui-pill { width: 100%; height: 18px; padding: 0; justify-content: center; }
+.dsh-crit { flex: none; min-width: 28px; font-weight: 600; color: var(--bad-ink); }
+.dsh-sq { flex: none; width: 8px; height: 8px; border-radius: 2px; }
+.dsh .dsh-w34 { width: 34px; text-align: end; }
+.dsh .dsh-w64 { width: 64px; text-align: end; }
+.dsh-track { flex: 1; min-width: 0; display: inline-block; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
+.dsh-track i { display: block; height: 100%; }
+.dsh-float { padding: 6px 12px; }
+.dsh-fr { display: flex; align-items: center; gap: 8px; height: 22px; }
+.dsh-fr .m { flex: none; width: 76px; }
+.dsh-fr .v { flex: none; width: 20px; text-align: end; }
+.dsh-near { margin-top: 8px; }
+.dsh-up { display: flex; gap: 8px; padding: 5px 12px; border-bottom: 1px solid var(--line); }
+.dsh-up .k { flex: none; width: 36px; font-size: 11px; line-height: 15px; font-weight: 600; }
+.dsh-up .t { flex: 1; min-width: 0; }
+.dsh-up .t .m { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dsh-empty { padding: 10px 12px; color: var(--muted); }
+
+.dsh-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 16px; align-content: start; }
+.dsh-el { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line); }
+.dsh-el .ui-section { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.dsh-el .ui-section-body { display: flex; flex-direction: column; }
+.dsh-form { flex: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.dsh-el-body { flex: 1; min-height: 0; }
+
+/* Narrow centre (navigator and dock open, or 1024 wide): the band and the columns stack. */
+@container (max-width: 860px) {
+  .ui-kpis.dsh-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dsh-kpis > .ui-kpi, .dsh-kpis > .ui-kpi:nth-child(n), .dsh-kpis [data-testid="dash-indicators"] .ui-kpi { grid-area: auto; }
+  .dsh-cols, .dsh-grid { grid-template-columns: minmax(0, 1fr); }
+  .dsh-r1, .dsh-r2 { flex: none; height: auto; }
+  .dsh-col { max-height: 427px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .dsh-el { grid-column: auto !important; }
+}
