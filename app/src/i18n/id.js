@@ -3342,6 +3342,8 @@ export default {
   'builder.tag': "Dibuat dengan AI",
   'help.running_version': "Anda menjalankan Solvarium {version}.",
   'help.unreleased': "Belum dirilis",
+  'help.changelog': "Catatan perubahan",
+  'help.open_app': "Buka Solvarium",
   'help.not_released_yet': "belum dirilis",
   'help.this_version': "versi ini",
   'help.whats_new': "Yang baru",

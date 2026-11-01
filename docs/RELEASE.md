@@ -93,7 +93,7 @@ Lazy chunks do not help this number. In the web build, splitting the analysis su
 
 ## 7. Release notes and tag
 
-- [ ] Add the release to `CHANGELOG.md`, with the single-file size from step 5.
+- [ ] Run `node scripts/release-note.mjs X.Y.Z` from `app/`. It writes `app/release-notes/vX.Y.Z.md` from What's new and sets the version. Edit the note: one bold headline and one plain sentence per change, as people will read it at `/changelog` and in Help. `test:release-notes` refuses a version with no note, and the deploy gate runs it.
+- [ ] Add the single-file size from step 5 to `CHANGELOG.md`, which stays the engineers' log.
 - [ ] `git status` shows `airl-engine-singlefile.html` as modified (regenerated in step 5) and it is part of the release commit.
-- [ ] Set `version` in `app/package.json` to the release number.
-- [ ] Commit those files (changelog, `package.json` and the regenerated `airl-engine-singlefile.html`), then tag the commit `vX.Y.Z`. A tag does not start GitHub Actions. The test workflow runs on the pull request that contains the release commit.
+- [ ] Commit those files (the note, changelog, `package.json` and the regenerated `airl-engine-singlefile.html`), then tag the commit `vX.Y.Z`. A tag does not start GitHub Actions. The test workflow runs on the pull request that contains the release commit.
