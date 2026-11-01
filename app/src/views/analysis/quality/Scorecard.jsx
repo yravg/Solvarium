@@ -14,8 +14,7 @@ import { tr } from '../../../i18n/index.js';
 
 // Assurance · Scorecard (Scorecard.dc.html, F10): file facts, 12 headline checks, WBS L1, float and link profiles,
 // weighted composite with maturity, and the auto-written reading of the file.
-const EDGE = { pass: '#2F6B4F', warn: '#C08A1E', fail: '#C2410C', 'n/c': '#A3A3A3' };
-const INK = { pass: '#2F6B4F', warn: '#9A6C12', fail: '#B4451F', 'n/c': '#6B6B6B' };
+const INK = { pass: 'var(--ok-ink)', warn: 'var(--warn-ink)', fail: 'var(--bad-ink)', 'n/c': 'var(--muted)' };
 const WCOLS = '40px minmax(0, 1fr) 76px 56px 64px 56px 150px';
 
 const weightsOf = p => (p && p.assurance && p.assurance.weights) || {};
@@ -82,47 +81,46 @@ export default function Scorecard({ ctx }) {
   const scoreTxt =model.score == null ? '—' : model.score.toFixed(1);
 
   return (
-    <div className="anq" data-testid="scorecard-screen" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <div className="anq" data-testid="scorecard-screen">
       {ctx.isDemo ? (
-        <div data-testid="scorecard-empty" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 12px', border: '1px dashed var(--warn-line)', borderRadius: 8, background: 'var(--card)', fontSize: 11.5, color: 'var(--muted)' }}>
+        <div data-testid="scorecard-empty" className="anq-band warn anq-row">
           <span>{tr('quality.sc_no_project')}</span><div style={{ flexGrow: 1 }} />
           <button className="btn sm" type="button" onClick={() => ctx.go('projects')}>{tr('quality.sc_open_projects')}</button>
         </div>
       ) : null}
-      {model.score == null ? <div data-testid="scorecard-unscored" style={{ padding: '6px 12px', border: '1px solid var(--line)', borderRadius: 8, background: 'var(--surface)', fontSize: 11.5, color: 'var(--warn-ink)' }}>{tr('quality.sc_unscored')}</div> : null}
-      <div className="panel" style={{ display: 'grid', gridTemplateColumns: '92px repeat(' + model.facts.length + ', minmax(0, 1fr))', alignItems: 'center', gap: '0 12px', padding: '8px 14px' }}>
-        <span className="lbl" style={{ color: 'var(--text)' }}>{tr('quality.file_facts')}</span>
+      {model.score == null ? <div data-testid="scorecard-unscored" className="anq-band warn">{tr('quality.sc_unscored')}</div> : null}
+      <div className="anq-cards" role="group" aria-label={tr('quality.file_facts')} style={{ '--n': model.facts.length }}>
         {model.facts.map(([k, v, sub]) => (
-          <div key={k} style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}><span className="lbl">{k}</span>
-            <b className="mono" style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{v}{sub ? <span style={{ fontWeight: 400, color: 'var(--muted)' }}> {sub}</span> : null}</b></div>
+          <div key={k} className="card"><span className="cap">{k}</span>
+            <b className="anq-1l" title={sub ? v + ' ' + sub : v}>{v}{sub ? <span style={{ fontWeight: 400, color: 'var(--muted)' }}> {sub}</span> : null}</b></div>
         ))}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 460px', gap: 10, flexGrow: 1, minHeight: 0 }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
+      <div className="anq-split">
+        <div className="anq-main">
           <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
             <div className="ph"><span className="lbl">{tr('quality.headline_checks')}</span><span className="cap"><span style={{ color: 'var(--ok-ink)' }}>{tr('quality.pass_2', { pass: c.pass })}</span> · <span style={{ color: 'var(--warn-ink)' }}>{tr('quality.warn_2', { warn: c.warn })}</span> · <span style={{ color: 'var(--bad-ink)' }}>{tr('quality.fail_2', { fail: c.fail })}</span>{tr('quality.every_number_opens_its_activity_list', { v0: c['n/c'] ? tr('quality.not_computable_4', { v0: c['n/c'] }) : '' })}</span><div style={{ flexGrow: 1 }} />
               <button className="btn ghost sm" type="button" onClick={() => ctx.go('assurance', 'quality')}>{tr('quality.open_in_quality')}</button></div>
             {(model.groups && model.groups.length ? model.groups : [{ cat: null, cards: model.cards }]).map(gr => (
               <div key={gr.cat || 'all'} data-testid={gr.cat ? 'scorecard-group-' + gr.cat : undefined}>
                 {gr.cat ? (
-                  <div className="cat"><span>{gr.cat}</span><span style={{ fontWeight: 400, letterSpacing: '.04em', textTransform: 'none', color: 'var(--muted)' }}>{gr.prd}</span><div style={{ flexGrow: 1 }} />
+                  <div className="cat"><span>{gr.cat}</span><span className="cap">{gr.prd}</span><div style={{ flexGrow: 1 }} />
                     <span data-testid={'scorecard-group-score-' + gr.cat} style={{ fontWeight: 600, letterSpacing: '.04em', textTransform: 'none', color: 'var(--text)' }}>{gr.score == null ? '—' : tr('quality.sc_sub_score', { score: gr.score.toFixed(1) })}</span>
                     <span style={{ fontWeight: 400, letterSpacing: '.04em', textTransform: 'none', color: 'var(--muted)' }}>{gr.pass}/{gr.warn}/{gr.fail}</span></div>
                 ) : null}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 6, padding: '8px 14px 10px' }}>
+                <div className="anq-heads">
                   {gr.cards.map(k => (
-                    <div key={k.no} className="card click" data-testid={'headline-' + k.no} onClick={() => list((model.set ? '' : '#') + k.no + ' ' + k.lbl, k.ids, k.no)} style={{ borderLeft: '3px solid ' + EDGE[k.result], display: 'flex', flexDirection: 'column', gap: 1 }}>
-                      <span className="lbl">{k.lbl}</span><b style={{ fontSize: 16, color: INK[k.result] }}>{k.value}</b>
-                      <span className="mono" style={{ fontSize: 9.5, color: 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{k.sub}</span>
-                      {k.gao ? <span className="mono" data-testid={'headline-gao-' + k.no} title={k.gaoTip} style={{ fontSize: 9.5, color: 'var(--muted)' }}>{tr('quality.gao_short', { bp: k.gao })}</span> : null}
+                    <div key={k.no} className="card click" data-testid={'headline-' + k.no} onClick={() => list((model.set ? '' : '#') + k.no + ' ' + k.lbl, k.ids, k.no)}>
+                      <span className="cap">{k.lbl}</span><b style={{ fontSize: 14, lineHeight: '20px', color: INK[k.result] }}>{k.value}</b>
+                      <span className="cap anq-1l">{k.sub}</span>
+                      {k.gao ? <span className="mono" data-testid={'headline-gao-' + k.no} title={k.gaoTip} style={{ fontSize: 11, color: 'var(--muted)' }}>{tr('quality.gao_short', { bp: k.gao })}</span> : null}
                     </div>
                   ))}
                 </div>
               </div>
             ))}
             {model.groups && model.groups.length ? (
-              <div className="mono" data-testid="scorecard-prd-legend" style={{ padding: '5px 14px 8px', borderTop: '1px solid var(--line)', fontSize: 9.5, color: 'var(--muted)', lineHeight: 1.5 }}>
+              <div className="cap anq-pad" data-testid="scorecard-prd-legend">
                 {tr('quality.sc_prd_legend', { map: PRD_GROUPS.map(g => g.name + ' = ' + g.cats.join(', ')).join(' · ') })}</div>
             ) : null}
           </div>
@@ -137,67 +135,67 @@ export default function Scorecard({ ctx }) {
             <div className="tr" style={{ gridTemplateColumns: WCOLS, borderBottom: 0, background: 'var(--card)', fontWeight: 700 }}><span></span><span>{tr('quality.total')}</span><span className="n">{model.total.n}</span><span className="n">{model.total.done}</span><span className="n">{model.total.crit}</span><span className="n">{model.total.flags}</span><span className="m" style={{ color: 'var(--muted)' }}>{model.total.window}</span></div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, flexGrow: 1, minHeight: 0 }}>
+          <div className="anq-two">
             <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
               <div className="ph"><span className="lbl">{tr('quality.float_distribution')}</span><span className="cap">{tr('quality.incomplete_tf_wd_own_calendar', { incN: model.incN })}</span></div>
               <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, padding: '8px 16px 0', height: 104 }}>
                 {model.floatBins.map(b => (
                   <div key={b.lbl} data-testid="float-bar" onClick={() => list(tr('quality.float_distribution') + ' · ' + b.lbl, b.ids)} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 3, height: '100%', cursor: 'pointer' }}>
-                    <span className="mono" style={{ fontSize: 10, ...(b.n ? { fontWeight: 600, color: b.red ? 'var(--bad-ink)' : undefined } : { color: 'var(--muted)' }) }}>{b.n}</span>
-                    {b.n ? <div style={{ width: '100%', height: Math.round((70 * b.n) / Math.max(5, maxBin)), background: b.red ? 'var(--bad)' : 'var(--ink)', borderRadius: '3px 3px 0 0' }} /> : <div style={{ width: '100%', height: 2, background: 'var(--track)', borderRadius: 2 }} />}
+                    <span className="mono" style={{ fontSize: 11, ...(b.n ? { fontWeight: 600, color: b.red ? 'var(--bad-ink)' : undefined } : { color: 'var(--muted)' }) }}>{b.n}</span>
+                    {b.n ? <div style={{ width: '100%', height: Math.round((70 * b.n) / Math.max(5, maxBin)), background: b.red ? 'var(--bad)' : 'var(--text-2)', borderRadius: '2px 2px 0 0' }} /> : <div style={{ width: '100%', height: 2, background: 'var(--track)', borderRadius: 2 }} />}
                   </div>
                 ))}
               </div>
               <div style={{ display: 'flex', gap: 8, padding: '4px 16px 8px', borderTop: '1px solid var(--line)' }}>
-                {model.floatBins.map(b => <span key={b.lbl} className="mono" style={{ flex: 1, textAlign: 'center', fontSize: 9.5, color: 'var(--muted)' }}>{b.lbl}</span>)}
+                {model.floatBins.map(b => <span key={b.lbl} className="mono" style={{ flex: 1, textAlign: 'center', fontSize: 11, color: 'var(--muted)' }}>{b.lbl}</span>)}
               </div>
             </div>
 
             <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
               <div className="ph"><span className="lbl">{tr('quality.relationships_constraints')}</span><span className="cap">{tr('quality.links_activities', { L: model.L, n: model.total.n })}</span></div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12, padding: '8px 14px 10px' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 11.5 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 12 }}>
                   <span className="lbl">{tr('quality.type')}</span>
                   {model.types.map(t => (
-                    <div key={t.t} style={{ display: 'grid', gridTemplateColumns: '26px 1fr 22px', alignItems: 'center', gap: 6 }}><b className="mono" style={{ fontSize: 10.5 }}>{t.t}</b>
-                      <div style={{ height: 8, borderRadius: 4, background: t.t === 'FS' ? '#171717' : t.n ? '#636363' : '#E5E5E5', width: Math.max(2, Math.round((88 * t.n) / maxType)) + '%' }} />
-                      <span className="mono" style={{ fontSize: 10.5, textAlign: 'right' }}>{t.n}</span></div>
+                    <div key={t.t} style={{ display: 'grid', gridTemplateColumns: '26px 1fr 22px', alignItems: 'center', gap: 6 }}><b className="mono" style={{ fontSize: 11 }}>{t.t}</b>
+                      <div style={{ height: 8, borderRadius: 4, background: t.t === 'FS' ? 'var(--text-2)' : t.n ? 'var(--text-2)' : 'var(--line)', width: Math.max(2, Math.round((88 * t.n) / maxType)) + '%' }} />
+                      <span className="mono" style={{ fontSize: 11, textAlign: 'right' }}>{t.n}</span></div>
                   ))}
-                  <span className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{tr('quality.successor_incomplete_of_fs', { fsPop: model.fsPop, linkPop: model.linkPop })}</span>
+                  <span className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>{tr('quality.successor_incomplete_of_fs', { fsPop: model.fsPop, linkPop: model.linkPop })}</span>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 11.5 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 12 }}>
                   <span className="lbl">{tr('quality.constraints')}</span>
                   {model.cstr.map(k => (
                     <div key={k.lbl} style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', ...(k.none ? { color: 'var(--muted)' } : null) }}>{k.lbl}</span>
-                      <b className="mono" style={{ fontSize: 10.5, color: k.hard ? 'var(--bad-ink)' : k.none ? 'var(--muted)' : undefined }}>{k.n}</b></div>
+                      <b className="mono" style={{ fontSize: 11, color: k.hard ? 'var(--bad-ink)' : k.none ? 'var(--muted)' : undefined }}>{k.n}</b></div>
                   ))}
-                  <span className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{tr('quality.primary_secondary_slots')}</span>
+                  <span className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>{tr('quality.primary_secondary_slots')}</span>
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
+        <aside className="anq-rail">
           <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
             <div className="ph"><span className="lbl">{tr('quality.composite_score')}</span><span className="cap">{model.set ? tr('quality.sc_set_weighted', { name: model.set.name, n: model.set.n }) : tr('quality.weighted_12_checks_pass_1_warn_fail_0')}</span><div style={{ flexGrow: 1 }} /><button className="btn ghost sm" type="button" data-testid="scorecard-how-toggle" aria-expanded={how} onClick={() => setHow(!how)}>{tr('quality.sc_how_scored')}</button></div>
             {how ? (
-              <div data-testid="scorecard-how" style={{ padding: '8px 14px', fontSize: 11.5, lineHeight: 1.5, color: 'var(--text-2)', borderBottom: '1px solid var(--line)', display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <div data-testid="scorecard-how" style={{ padding: '8px 14px', fontSize: 12, lineHeight: 1.5, color: 'var(--text-2)', borderBottom: '1px solid var(--line)', display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <span>{tr('quality.sc_how_formula')}</span>
                 <span>{tr('quality.sc_how_nc')}</span>
-                <span className="mono" style={{ fontSize: 10.5 }}>{HEADLINE.map(h => h.short + ' ' + model.weights[h.no]).join(' · ')}</span>
+                <span className="mono" style={{ fontSize: 11 }}>{HEADLINE.map(h => h.short + ' ' + model.weights[h.no]).join(' · ')}</span>
                 <span>{tr('quality.sc_how_levels')}</span>
               </div>
             ) : null}
             <div style={{ display: 'flex', alignItems: 'center', gap: 18, padding: '10px 14px 6px' }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}><b style={{ fontSize: 46, letterSpacing: '-1.5px', lineHeight: 1 }} data-testid="composite">{scoreTxt}</b><span className="mono" style={{ fontSize: 12, color: 'var(--muted)' }}>/100</span></div>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}><b style={{ fontSize: 20, lineHeight: '26px', fontVariantNumeric: 'tabular-nums' }} data-testid="composite">{scoreTxt}</b><span className="mono" style={{ fontSize: 12, color: 'var(--muted)' }}>/100</span></div>
               <div style={{ flexGrow: 1, display: 'flex', flexDirection: 'column', gap: 5 }}>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}><span className="lbl">{tr('quality.maturity')}</span><b style={{ fontSize: 15 }}>{model.maturity ? model.maturity.code + ' · ' + model.maturity.name : '—'}</b></div>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}><span className="lbl">{tr('quality.maturity')}</span><b>{model.maturity ? model.maturity.code + ' · ' + model.maturity.name : '—'}</b></div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 3 }}>
-                  {[1, 2, 3, 4, 5].map(l => { const m = model.maturity ? model.maturity.level : 0; return <div key={l} style={{ height: 8, borderRadius: 2, background: l < m ? '#171717' : l === m ? '#C2410C' : '#E5E5E5' }} />; })}
+                  {[1, 2, 3, 4, 5].map(l => { const m = model.maturity ? model.maturity.level : 0; return <div key={l} style={{ height: 4, borderRadius: 2, background: l < m ? 'var(--text-2)' : l === m ? 'var(--accent)' : 'var(--line)' }} />; })}
                 </div>
                 <div className="mono" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 3 }}>
-                  {['L1 <40', 'L2 40', 'L3 65', 'L4 80', 'L5 90'].map((t, i) => <span key={t} style={{ fontSize: 9, ...(model.maturity && model.maturity.level === i + 1 ? { color: '#171717', fontWeight: 600 } : { color: '#6B6B6B' }) }}>{t}</span>)}
+                  {['L1 <40', 'L2 40', 'L3 65', 'L4 80', 'L5 90'].map((t, i) => <span key={t} style={{ fontSize: 11, ...(model.maturity && model.maturity.level === i + 1 ? { color: 'var(--text-2)', fontWeight: 600 } : { color: 'var(--muted)' }) }}>{t}</span>)}
                 </div>
               </div>
             </div>
@@ -209,10 +207,10 @@ export default function Scorecard({ ctx }) {
                   {sp ? <>
                     <svg width="200" height="40" viewBox="0 0 200 40" role="img" aria-label={tr('quality.sc_trend')} data-testid="scorecard-trend-line">
                       <polyline points={sp.points} fill="none" stroke="var(--ink)" strokeWidth="1.6" />
-                      {sp.dots.map((d, i) => <circle key={i} cx={d.x} cy={d.y} r={i === sp.dots.length - 1 ? 3 : 2} fill={i === sp.dots.length - 1 ? '#C2410C' : '#171717'}><title>{d.label + ' · ' + Math.round(d.score)}</title></circle>)}
+                      {sp.dots.map((d, i) => <circle key={i} cx={d.x} cy={d.y} r={i === sp.dots.length - 1 ? 3 : 2} fill={i === sp.dots.length - 1 ? 'var(--bad)' : 'var(--text-2)'}><title>{d.label + ' · ' + Math.round(d.score)}</title></circle>)}
                     </svg>
-                    <span className="mono" style={{ fontSize: 10, color: 'var(--muted)', lineHeight: 1.4 }}>{tr('quality.sc_trend_cap', { n: sp.dots.length })}<br />{Math.round(sp.first) + ' → ' + Math.round(sp.last) + ' (' + (sp.delta > 0 ? '+' : sp.delta < 0 ? '−' : '±') + Math.abs(sp.delta).toFixed(1) + ')'}</span>
-                  </> : <span className="mono" data-testid="scorecard-trend-none" style={{ fontSize: 10, color: 'var(--muted)' }}>{tr('quality.sc_trend_none')}</span>}
+                    <span className="mono" style={{ fontSize: 11, color: 'var(--muted)', lineHeight: 1.4 }}>{tr('quality.sc_trend_cap', { n: sp.dots.length })}<br />{Math.round(sp.first) + ' → ' + Math.round(sp.last) + ' (' + (sp.delta > 0 ? '+' : sp.delta < 0 ? '−' : '±') + Math.abs(sp.delta).toFixed(1) + ')'}</span>
+                  </> : <span className="mono" data-testid="scorecard-trend-none" style={{ fontSize: 11, color: 'var(--muted)' }}>{tr('quality.sc_trend_none')}</span>}
                 </div>
               );
             })()}
@@ -246,7 +244,7 @@ export default function Scorecard({ ctx }) {
               <div className="ph"><span className="lbl">{offending.title}</span><span className="cap">{tr('quality.sc_offending_n', { n: offending.ids.length })}</span><div style={{ flexGrow: 1 }} />
                 {offending.no ? <button className="btn ghost sm" type="button" onClick={() => openCheck(offending.no)}>{tr('quality.open_in_quality')}</button> : null}
                 <button className="btn ghost sm" type="button" aria-label={tr('quality.cancel')} onClick={() => setOffending(null)}>×</button></div>
-              <div style={{ overflowY: 'auto', fontSize: 11.5 }}>
+              <div style={{ overflowY: 'auto', fontSize: 12 }}>
                 {offending.ids.length ? offending.ids.map(id => {
                   const a = (model.acts || {})[id] || [];
                   return <div key={id} className="tr" data-testid="offending-act" title={tr('quality.sc_open_in_gantt')} onClick={() => toGantt(id)} style={{ gridTemplateColumns: '80px minmax(0, 1fr) minmax(0, 0.8fr)', cursor: 'pointer' }}><span className="m">{id}</span><span>{a[0] || ''}</span><span style={{ color: 'var(--muted)' }}>{a[1] || ''}</span></div>;
@@ -256,19 +254,19 @@ export default function Scorecard({ ctx }) {
           ) : null}
           <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flexGrow: 1, minHeight: 0 }}>
             <div className="ph"><span className="lbl">{tr('quality.reading_the_file')}</span><span className="tag warn"><span className="dot" />{tr('quality.auto_written_review_before_issue')}</span><div style={{ flexGrow: 1 }} /></div>
-            <div style={{ padding: '10px 14px 4px', display: 'flex', flexDirection: 'column', gap: 7, fontSize: 11.5, lineHeight: 1.55, color: 'var(--text-2)' }} data-testid="scorecard-reading">
-              <b style={{ fontSize: 14, lineHeight: 1.35, color: 'var(--text)' }}>{model.narrative.head}</b>
+            <div style={{ padding: '10px 14px 4px', display: 'flex', flexDirection: 'column', gap: 7, fontSize: 12, lineHeight: 1.55, color: 'var(--text-2)' }} data-testid="scorecard-reading">
+              <b style={{ fontSize: 13, lineHeight: '18px', color: 'var(--text)' }}>{model.narrative.head}</b>
               {model.narrative.lines.map((l, i) => (
                 <span key={i}>{l.text} {l.cites.map((ci, j) => <React.Fragment key={j}>{j ? ' ' : ''}<span className="cite" style={ci.no ? { cursor: 'pointer' } : undefined} onClick={ci.no ? () => openCheck(ci.no) : undefined}>{ci.text}</span></React.Fragment>)}</span>
               ))}
             </div>
             <div style={{ flexGrow: 1 }} />
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px 10px', borderTop: '1px solid var(--line)' }}><span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>{tr('quality.chips_open_the_metric')}</span><div style={{ flexGrow: 1 }} />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px 10px', borderTop: '1px solid var(--line)' }}><span className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>{tr('quality.chips_open_the_metric')}</span><div style={{ flexGrow: 1 }} />
               <button className="btn ghost sm" type="button" onClick={copy}>{tr('quality.copy_to_report')}</button>
               <button className="btn ghost sm" type="button" data-testid="scorecard-markdown" onClick={markdown}>{tr('quality.sc_markdown')}</button>
               <button className="btn ink sm" type="button" onClick={() => { setRunN(n => n + 1); ctx.toast(ctx.isDemo ? tr('quality.demo_reading_rewritten_on_your_own') : tr('quality.reading_rewritten_from', { rev: ctx.meta.rev })); }}>{tr('quality.rewrite')}</button></div>
           </div>
-        </div>
+        </aside>
       </div>
     </div>
   );

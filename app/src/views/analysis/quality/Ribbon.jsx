@@ -9,6 +9,7 @@ import { writeXlsx, download, XLSX_MIME } from '../../../analysis/quality/xlsx.j
 import { Stepper, schemeOf } from './Metrics.jsx';
 import { useRevisions } from '../forensics/useRevisions.js';
 import { tr } from '../../../i18n/index.js';
+import { Select } from '../../../design/ui';
 
 // Assurance · Ribbon (Ribbon.dc.html, F11): the scheme's metrics down, one axis across, a cell opens its activities.
 const CHIP = { pass: 'p', warn: 'w', fail: 'f', 'n/c': 'n', info: 'n' };
@@ -22,7 +23,7 @@ const ACOLS = '58px minmax(0, 1fr) 190px 150px 100px 100px 44px';
 function Cell({ c, on, onClick }) {
   const k = CHIP[c.result];
   return <span className={'chip' + (k ? ' ' + k : '')} onClick={onClick} title={c.why || undefined}
-    style={{ width: '100%', boxSizing: 'border-box', height: 18, ...(k ? {} : EMPTY), ...(on ? { outline: '2px solid var(--ink)', outlineOffset: 1 } : {}), ...(onClick ? { cursor: 'pointer' } : {}) }}>{c.text}</span>;
+    style={{ width: '100%', boxSizing: 'border-box', height: 18, ...(k ? {} : EMPTY), ...(on ? { outline: '2px solid var(--text)', outlineOffset: -1 } : {}), ...(onClick ? { cursor: 'pointer' } : {}) }}>{c.text}</span>;
 }
 function Score({ x }) {
   return (
@@ -31,7 +32,7 @@ function Score({ x }) {
         <span className="chip p" style={{ minWidth: 0, padding: '0 5px' }}>{x.pass}</span><span className="chip w" style={{ minWidth: 0, padding: '0 5px' }}>{x.warn}</span><span className="chip f" style={{ minWidth: 0, padding: '0 5px' }}>{x.fail}</span>
         <b className="mono" style={{ fontSize: 13, marginLeft: 2 }}>{x.score == null ? '—' : x.score}</b>
       </div>
-      <span className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{x.note}</span>
+      <span className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>{x.note}</span>
     </div>
   );
 }
@@ -123,20 +124,20 @@ export default function Ribbon({ ctx }) {
   const excelCell = () => cell && download(xname('ribbon-cell'), writeXlsx([{ name: 'Cell', rows: [[cell.title], ['ID', 'Name', 'WBS', 'Failing value', 'Start', 'Finish', 'TF'], ...cell.acts.map(a => [a.id, a.name, a.wbs, a.value, a.start, a.finish, a.tf])] }]), XLSX_MIME);
 
   return (
-    <div className="anq" data-testid="ribbon-screen" data-layout={layout} style={side ? { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 430px', gap: 10, alignItems: 'start' } : { display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <div className="anq" data-testid="ribbon-screen" data-layout={layout} style={side ? { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 430px', alignItems: 'start' } : { display: 'flex', flexDirection: 'column' }}>
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-        <div className="ph"><span className="lbl">{tr('quality.ribbon_analyzer')}</span><span style={{ fontSize: 11.5, color: 'var(--muted)', minWidth: 0, flex: '0 1 auto', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={model.caption}>{model.caption}</span><div style={{ flexGrow: 1 }} />
+        <div className="ph"><span className="lbl">{tr('quality.ribbon_analyzer')}</span><span style={{ fontSize: 12, color: 'var(--muted)', minWidth: 0, flex: '0 1 auto', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={model.caption}>{model.caption}</span><div style={{ flexGrow: 1 }} />
           <span className="lbl">{tr('quality.axis')}</span>
           <div className="seg">{AXES.map(([k, t]) => <button key={k} type="button" className={'pill' + (axis === k ? ' on' : '')} onClick={() => chooseAxis(k)}>{side && k === 'period' ? tr('quality.rb_time_period') : t}</button>)}</div>
           {!model.demo && axis === 'wbs' ? (
-            <select aria-label={tr('quality.ribbon_wbs_level')} data-testid="ribbon-wbs-level" value={wbsLevel} onChange={e => { setWbsLevel(+e.target.value); setPick(null); }} style={{ fontSize: 11 }}>
+            <Select aria-label={tr('quality.ribbon_wbs_level')} data-testid="ribbon-wbs-level" value={wbsLevel} onChange={e => { setWbsLevel(+e.target.value); setPick(null); }}>
               {Array.from({ length: model.depth || 1 }, (_, i) => <option key={i} value={i + 1}>{tr('quality.ribbon_wbs_level_n', { n: i + 1 })}</option>)}
-            </select>
+            </Select>
           ) : null}
           {!model.demo && axis === 'period' ? (
-            <select aria-label={tr('quality.ribbon_period_size')} data-testid="ribbon-period" value={period} onChange={e => { setPeriod(e.target.value); setPick(null); }} style={{ fontSize: 11 }}>
+            <Select aria-label={tr('quality.ribbon_period_size')} data-testid="ribbon-period" value={period} onChange={e => { setPeriod(e.target.value); setPick(null); }}>
               {PERIODS.map(k => <option key={k} value={k}>{tr('quality.ribbon_period_' + k)}</option>)}
-            </select>
+            </Select>
           ) : null}
           <div className="seg" data-testid="ribbon-layout" title={tr('quality.rb_layout_title')}>{[['side', 'quality.rb_layout_side'], ['below', 'quality.rb_layout_below']].map(([k, key]) => <button key={k} type="button" className={'pill' + (layout === k ? ' on' : '')} aria-pressed={layout === k} data-testid={'ribbon-layout-' + k} onClick={() => setLayout(k)}>{tr(key)}</button>)}</div>
           <button className="btn ghost sm" type="button" onClick={excelRibbon}>{tr('quality.excel')}</button>
@@ -145,17 +146,17 @@ export default function Ribbon({ ctx }) {
         {model.block ? (
           <div data-testid="ribbon-blocked-axis" style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '22px 14px' }}>
             <b style={{ fontSize: 13 }}>{tr('quality.ribbon_block_' + model.block + '_title')}</b>
-            <span data-testid="ribbon-one-version" style={{ fontSize: 11.5, color: 'var(--muted)' }}>{tr('quality.ribbon_block_' + model.block)}</span>
+            <span data-testid="ribbon-one-version" style={{ fontSize: 12, color: 'var(--muted)' }}>{tr('quality.ribbon_block_' + model.block)}</span>
           </div>
         ) : <>
         <div className="tr" style={{ gridTemplateColumns: COLS, columnGap: 8, padding: '0 14px', height: 40, background: 'var(--card)' }}>
           <span className="th" role="button" tabIndex={0} style={{ cursor: 'pointer' }} data-testid="ribbon-sort-code" aria-sort={sortBy === 'code' ? 'ascending' : 'none'} onClick={() => sortOn('code')}>{axis === 'wbs' ? AXIS_HEAD.wbs.replace('level 1', 'level ' + wbsLevel) : AXIS_HEAD[axis]}{sortBy === 'code' ? ' ▾' : ''}</span>
           {model.cols.map((c, j) => (
             <div key={c.key} role="button" tabIndex={0} data-testid={'ribbon-sort-' + j} aria-sort={sortBy === j ? 'descending' : 'none'} title={tr('quality.sort_worst_first')} onClick={() => sortOn(j)} style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0, cursor: 'pointer' }}>
-              <b style={{ fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={c.lbl}>{c.lbl}{sortBy === j ? ' ▾' : ''}</b>
-              <span className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{c.sub}</span></div>
+              <b style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={c.lbl}>{c.lbl}{sortBy === j ? ' ▾' : ''}</b>
+              <span className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>{c.sub}</span></div>
           ))}
-          <div role="button" tabIndex={0} data-testid="ribbon-sort-total" aria-sort={sortBy === 'total' ? 'descending' : 'none'} title={tr('quality.sort_worst_first')} onClick={() => sortOn('total')} style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0, cursor: 'pointer' }}><b style={{ fontSize: 11.5 }}>{tr('quality.project')}{sortBy === 'total' ? ' ▾' : ''}</b><span className="mono" style={{ fontSize: 9.5, color: '#6B6B6B' }}>{model.totalSub}</span></div>
+          <div role="button" tabIndex={0} data-testid="ribbon-sort-total" aria-sort={sortBy === 'total' ? 'descending' : 'none'} title={tr('quality.sort_worst_first')} onClick={() => sortOn('total')} style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0, cursor: 'pointer' }}><b style={{ fontSize: 12 }}>{tr('quality.project')}{sortBy === 'total' ? ' ▾' : ''}</b><span className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>{model.totalSub}</span></div>
         </div>
         {order.map(i => [model.rows[i], i]).map(([r, i]) => (
           <div key={r.def.code} className="tr" style={{ gridTemplateColumns: COLS, columnGap: 8, padding: '0 14px', height: 25 }} data-testid={'ribbon-' + r.def.code}>
@@ -165,7 +166,7 @@ export default function Ribbon({ ctx }) {
           </div>
         ))}
         {side ? null : <div className="tr" style={{ gridTemplateColumns: COLS, columnGap: 8, padding: '0 14px', height: 46, borderBottom: 0, background: 'var(--card)' }}>
-          <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}><span className="lbl">{tr('quality.ribbon_score')}</span><span className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{tr('quality.pass_warn_fail_pass_share')}</span></span>
+          <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}><span className="lbl">{tr('quality.ribbon_score')}</span><span className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>{tr('quality.pass_warn_fail_pass_share')}</span></span>
           {model.scores.map((x, j) => <Score key={j} x={x} />)}
           <span><Score x={model.total} /></span>
         </div>}
@@ -174,10 +175,10 @@ export default function Ribbon({ ctx }) {
 
       {side ? (
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }} data-testid="ribbon-cell">
-          <div className="ph"><span className="lbl">{tr('quality.rb_failing')}</span>{cell ? <span style={{ fontSize: 11.5, color: 'var(--muted)' }}>{cell.title}</span> : null}<div style={{ flexGrow: 1 }} />
+          <div className="ph"><span className="lbl">{tr('quality.rb_failing')}</span>{cell ? <span style={{ fontSize: 12, color: 'var(--muted)' }}>{cell.title}</span> : null}<div style={{ flexGrow: 1 }} />
             {cell ? <button className="btn ghost sm" type="button" aria-label={tr('quality.rb_close')} data-testid="ribbon-cell-close" onClick={() => { setClosed(true); setPick(null); }}>×</button> : null}</div>
           {cell ? <>
-            <div style={{ padding: '9px 14px', fontSize: 11.5, lineHeight: 1.45, color: 'var(--text-2)' }}><span className={'chip' + (cellChip ? ' ' + cellChip : '')} style={{ marginRight: 6, ...(cellChip ? {} : EMPTY) }}>{cell.chip}</span>{cell.note} · {tr('quality.rb_click_hint')}</div>
+            <div style={{ padding: '9px 14px', fontSize: 12, lineHeight: 1.45, color: 'var(--text-2)' }}><span className={'chip' + (cellChip ? ' ' + cellChip : '')} style={{ marginRight: 6, ...(cellChip ? {} : EMPTY) }}>{cell.chip}</span>{cell.note} · {tr('quality.rb_click_hint')}</div>
             <div className="tr" style={{ gridTemplateColumns: '54px minmax(0, 1fr) 118px 62px 96px', height: 26, padding: '0 14px', background: 'var(--card)' }}><span className="th">ID</span><span className="th">{tr('quality.rb_activity')}</span><span className="th">{tr('quality.rb_value')}</span><span className="th">{tr('quality.rb_float')}</span><span /></div>
             {cell.acts.map(a => (
               <div key={a.id} className="tr mono" style={{ gridTemplateColumns: '54px minmax(0, 1fr) 118px 62px 96px', minHeight: 28, padding: '0 14px', fontSize: 11 }} data-testid="ribbon-cell-row">
@@ -188,38 +189,38 @@ export default function Ribbon({ ctx }) {
                 <button className="btn ghost sm" type="button" style={{ padding: 0, justifySelf: 'end', textDecoration: 'underline' }} onClick={() => ctx.showInGantt && ctx.showInGantt([a.id], a.id)}>{tr('quality.rb_select_gantt')}</button>
               </div>
             ))}
-            {!cell.acts.length ? <div style={{ padding: '10px 14px', fontSize: 11.5, color: 'var(--muted)' }}>{tr('quality.no_activity_sits_in_this_cell')}</div> : null}
+            {!cell.acts.length ? <div style={{ padding: '10px 14px', fontSize: 12, color: 'var(--muted)' }}>{tr('quality.no_activity_sits_in_this_cell')}</div> : null}
             <div style={{ padding: '10px 14px', fontSize: 11, lineHeight: 1.45, color: 'var(--muted)' }} data-testid="ribbon-reading">{tr('quality.rb_legend')}</div>
           </> : <div style={{ padding: 14, fontSize: 12, color: 'var(--muted)' }}>{tr('quality.no_cell_fails_click_any_cell_to_list')}</div>}
         </div>
       ) : (
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 420px', gap: 10, flexGrow: 1, minHeight: 0 }}>
-        <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }} data-testid="ribbon-cell">
+      <div className="anq-split">
+        <div className="panel anq-main" data-testid="ribbon-cell">
           {cell ? <>
-            <div className="ph"><span className="lbl">{tr('quality.cell')}</span><b style={{ fontSize: 12.5 }}>{cell.title}</b><span className={'chip' + (cellChip ? ' ' + cellChip : '')} style={cellChip ? undefined : EMPTY}>{cell.chip}</span><span style={{ fontSize: 11.5, color: 'var(--muted)' }}>{cell.note}</span><div style={{ flexGrow: 1 }} />
+            <div className="ph"><span className="lbl">{tr('quality.cell')}</span><b style={{ fontSize: 12 }}>{cell.title}</b><span className={'chip' + (cellChip ? ' ' + cellChip : '')} style={cellChip ? undefined : EMPTY}>{cell.chip}</span><span style={{ fontSize: 12, color: 'var(--muted)' }}>{cell.note}</span><div style={{ flexGrow: 1 }} />
               <button className="btn ghost sm" type="button" onClick={gantt}>{tr('quality.gantt_2')}</button><button className="btn ghost sm" type="button" onClick={excelCell}>{tr('quality.excel')}</button></div>
             <div className="tr" style={{ gridTemplateColumns: ACOLS, height: 24, padding: '0 14px' }}><span className="th">ID</span><span className="th">{tr('quality.name')}</span><span className="th">WBS</span><span className="th">{tr('quality.failing_value')}</span><span className="th">{tr('quality.start')}</span><span className="th">{tr('quality.finish')}</span><span className="th" style={{ textAlign: 'right' }}>TF</span></div>
             {cell.acts.map(a => (
               <div key={a.id} className="tr mono click" style={{ gridTemplateColumns: ACOLS, height: 28, padding: '0 14px', fontSize: 11 }} onClick={() => ctx.showInGantt && ctx.showInGantt([a.id], a.id)}>
                 <span style={{ fontWeight: 600 }}>{a.id}</span>
-                <span style={{ fontFamily: "var(--font-sans)", fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.name}{a.tag ? <span className="tag" style={{ height: 17, padding: '0 7px', fontSize: 9, marginLeft: 4 }}>{a.tag}</span> : null}</span>
+                <span style={{ fontFamily: "var(--font-sans)", fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.name}{a.tag ? <span className="tag" style={{ height: 17, padding: '0 7px', fontSize: 11, marginLeft: 4 }}>{a.tag}</span> : null}</span>
                 <span style={{ color: 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.wbs}</span>
                 <span style={{ color: 'var(--bad-ink)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.value}</span>
                 <span>{a.start}</span><span>{a.finish}</span>
                 <span style={{ textAlign: 'right', ...(a.tf != null && a.tf <= 0 ? { color: 'var(--bad-ink)' } : {}) }}>{a.tf == null ? '—' : a.tf}</span>
               </div>
             ))}
-            {!cell.acts.length ? <div style={{ padding: '10px 14px', fontSize: 11.5, color: 'var(--muted)' }}>{tr('quality.no_activity_sits_in_this_cell')}</div> : null}
+            {!cell.acts.length ? <div style={{ padding: '10px 14px', fontSize: 12, color: 'var(--muted)' }}>{tr('quality.no_activity_sits_in_this_cell')}</div> : null}
             <div style={{ flexGrow: 1 }} />
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 14px', borderTop: '1px solid var(--line)', fontSize: 11, color: 'var(--muted)' }}>
               <span>{tr('quality.same_cell_on_the_other_axes')}</span>
-              {cell.other.map((t, i) => <React.Fragment key={i}>{i ? <span>·</span> : null}<span className="mono" style={{ fontSize: 10.5, color: 'var(--text-2)' }}>{t}</span></React.Fragment>)}
-              <div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 10 }}>{tr('quality.tf_in_working_days_own_calendar')}</span></div>
+              {cell.other.map((t, i) => <React.Fragment key={i}>{i ? <span>·</span> : null}<span className="mono" style={{ fontSize: 11, color: 'var(--text-2)' }}>{t}</span></React.Fragment>)}
+              <div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 11 }}>{tr('quality.tf_in_working_days_own_calendar')}</span></div>
           </> : <div style={{ padding: 14, fontSize: 12, color: 'var(--muted)' }}>{tr('quality.no_cell_fails_click_any_cell_to_list')}</div>}
         </div>
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
           <div className="ph"><span className="lbl">{tr('quality.reading_the_ribbon')}</span><div style={{ flexGrow: 1 }} /><span className="chip p">{tr('quality.pass')}</span><span className="chip w">{tr('quality.warn')}</span><span className="chip f">{tr('quality.fail_3')}</span><span className="chip n">n/c</span><span className="chip" style={EMPTY}>—</span></div>
-          <div style={{ padding: '9px 14px', display: 'flex', flexDirection: 'column', gap: 7, fontSize: 11.5, lineHeight: 1.45, color: 'var(--text-2)' }} data-testid="ribbon-reading">
+          <div style={{ padding: '9px 14px', display: 'flex', flexDirection: 'column', gap: 7, fontSize: 12, lineHeight: 1.45, color: 'var(--text-2)' }} data-testid="ribbon-reading">
             <span><b>{tr('quality.across')}</b> {model.reading.across}</span>
             <span><b>{tr('quality.down')}</b> {model.reading.down}</span>
             <span><b>{tr('quality.axes')}</b> {model.demo ? tr('quality.period_months_oct_2024_rev_07_vs_rev_06') : tr('quality.period_month_of_forecast_or_actual')}</span>
@@ -231,4 +232,5 @@ export default function Ribbon({ ctx }) {
     </div>
   );
 }
-Ribbon.caption = ctx => <Stepper on={3} ctx={ctx} />;
+Ribbon.stripRow = ctx => <Stepper on={3} ctx={ctx} />;
+Ribbon.caption = () => null;
