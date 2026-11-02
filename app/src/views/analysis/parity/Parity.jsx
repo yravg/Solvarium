@@ -7,6 +7,7 @@ import { PARITY_DEMO } from './demo.js';
 import { tr } from '../../../i18n/index.js';
 import { Select } from '../../../design/ui';
 import '../quality/quality.css';
+import './parity.css';
 import { downloadFile } from '../../../util/download.js';
 import { bestEffort } from '../../../util/safe.js';
 
@@ -14,8 +15,11 @@ import { bestEffort } from '../../../util/safe.js';
 // preconditions, the zero-tolerance comparison with P6's own dates and the mismatch table.
 // Riverside demo = artboard values; an imported XER is computed by the analysis CPM (analysis/parity).
 const OCOLS = '92px minmax(0, 1fr) 110px';
-const RCOLS = '50px minmax(0, 1fr) 80px 94px 94px 94px 94px 36px 42px 44px';
-const MCOLS = '50px 120px 30px 100px 100px 44px 84px minmax(0, 1fr)';
+// A2 widths: dates follow the display unit and never shrink; below the minimum the table scrolls sideways.
+const DATE_W = { d: 62, 'h:mm': 94, 'h:mm:ss': 116 };
+const rcols = (w) => `44px minmax(112px, 1fr) minmax(60px, 84px) ${w}px ${w}px ${w}px ${w}px 33px 40px 34px`;
+const mcols = (w) => `44px minmax(112px, 1fr) 30px ${w}px ${w}px 44px minmax(60px, 84px) minmax(112px, 1fr)`;
+const tableMin = (tracks) => tracks.reduce((a, b) => a + b, 0) + (tracks.length - 1) * 6 + 16;
 const FLOAT = [['FT_FF', 'Finish'], ['FT_SF', 'Start'], ['FT_Smallest', 'Smallest']];
 const RED = 'var(--bad)', OK = 'var(--ok-ink)', BAD = 'var(--bad-ink)';
 const Row = ({ cols, last, children, style }) => <div className="tr" style={{ gridTemplateColumns: cols, ...(last ? { borderBottom: 0 } : null), ...style }}>{children}</div>;
@@ -137,6 +141,7 @@ export default function Parity({ ctx }) {
       </div>
     );
   }
+  const dateW = DATE_W[display] || DATE_W['h:mm'], RCOLS = rcols(dateW), MCOLS = mcols(dateW);
   const options = demo ? D.options : real.options;
   const pre = demo ? D.pre : real.pre;
   const preMet = demo ? 6 : real.preMet;
@@ -168,13 +173,14 @@ export default function Parity({ ctx }) {
           </div>
       <div className="anq-split">
         <div className="anq-main">
-        <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        <div className="panel pa2" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
           <div className="ph"><span className="lbl">{tr('parity.parity_result_vs_file_dates', { rev: m.rev })}</span><span className="cap">{tr('parity.zero_tolerance_es_ef_ls_lf_tf')}</span><div style={{ flexGrow: 1 }} />
             <div className="seg">{DISPLAYS.map(d => <button key={d} type="button" className={'pill' + (display === d ? ' on' : '')} onClick={() => setDisp(d)}>{d}</button>)}</div>
             <button className="btn ghost sm" type="button" onClick={exp}>{tr('parity.export_report')}</button>
             <button className="btn ghost sm" type="button" onClick={expMd} data-testid="parity-export-md">{tr('parity.export_md')}</button>
             <button className="btn ink sm" type="button" onClick={rerun} data-testid="parity-rerun">{tr('parity.re_run_check')}</button>
           </div>
+          <div className="pa2-x"><div style={{ minWidth: tableMin([44, 112, 60, dateW, dateW, dateW, dateW, 33, 40, 34]) }}>
           <div className="tr h" style={{ gridTemplateColumns: RCOLS }}><span>ID</span><span>{tr('parity.activity')}</span><span>{tr('parity.calendar')}</span><span>ES</span><span>EF</span><span>LS</span><span>LF</span><span className="n">TF h</span><span className="n">TF wd</span><span className="n">P6</span></div>
           <div style={{ maxHeight: demo ? undefined : 260, overflow: 'auto' }} data-testid="parity-rows">
             {rows.map((r, i) => {
@@ -182,7 +188,7 @@ export default function Parity({ ctx }) {
               return (
                 <Row key={r.id + i} cols={RCOLS}>
                   <span className="m">{r.id}</span><span title={r.name}>{r.name}</span><span className="m" style={{ color: 'var(--muted)' }}>{r.cal}</span>
-                  <span className="m">{demo ? r.es : dt(r.es)}</span><span className="m">{demo ? r.ef : dt(r.ef)}</span><span className="m">{demo ? r.ls : dt(r.ls)}</span><span className="m">{demo ? r.lf : dt(r.lf)}</span>
+                  <span className="m dt">{demo ? r.es : dt(r.es)}</span><span className="m dt">{demo ? r.ef : dt(r.ef)}</span><span className="m dt">{demo ? r.ls : dt(r.ls)}</span><span className="m dt">{demo ? r.lf : dt(r.lf)}</span>
                   <span className="n" style={neg ? { color: RED } : undefined}>{demo ? r.tfh : fmtHours(r.tfh)}</span>
                   <span className="n" style={neg ? { color: RED } : undefined}>{demo ? r.tfwd : r.tfwd == null ? '—' : signed(r.tfwd.toFixed(1))}</span>
                   <span className="n" title={r.p6Fields ? tr('parity.scored_fields', { fields: r.p6Fields }) : undefined} style={{ color: r.off ? BAD : /\/\d$/.test(r.p6) ? OK : 'var(--muted)' }}>{r.p6}</span>
@@ -190,6 +196,7 @@ export default function Parity({ ctx }) {
               );
             })}
           </div>
+          </div></div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 14px 8px', fontSize: 11, color: 'var(--muted)' }}>
             <span className="mono" style={{ fontSize: 11 }}>{demo ? tr('parity.22_more_activities_all_5_5') : tr('parity.activities_not_started_ones_compared', { length: rows.length })}{!demo && real.activeActs ? ' · ' + tr('parity.active_scored_note', { n: real.activeActs }) : ''}</span>
             <span className="mono" style={{ fontSize: 11, color: OK }}>{tr('parity.cpm_to_the_minute_seconds_optional')}</span>
@@ -197,7 +204,7 @@ export default function Parity({ ctx }) {
           </div>
         </div>
 
-        <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flexGrow: 1, minHeight: 0 }}>
+        <div className="panel pa2" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flexGrow: 1, minHeight: 0 }}>
           <div className="ph"><span className="lbl">{tr('parity.mismatch_table', { v0: demo ? 'rev 05' : m.rev })}</span>
             {demo ? <span className="tag bad"><span className="dot" />{tr('parity.parity_failed_4_mismatches_rev_05')}</span>
               : state === 'failed' ? <span className="tag bad"><span className="dot" />{tr('parity.parity_failed_mismatches', { mis, rev: m.rev })}</span>
@@ -211,16 +218,18 @@ export default function Parity({ ctx }) {
             ) : null}
             <button className="btn ghost sm" type="button" onClick={exp}>{tr('parity.export')}</button>
           </div>
+          <div className="pa2-x"><div style={{ minWidth: tableMin([44, 112, 30, dateW, dateW, 44, 60, 112]) }}>
           <div className="tr h" style={{ gridTemplateColumns: MCOLS }}><span>ID</span><span>{tr('parity.activity')}</span><span>{tr('parity.field')}</span><span>{tr('parity.p6_value')}</span><span>Solvarium</span><span className="n">Δ</span><span>{tr('parity.calendar')}</span><span>{tr('parity.option_in_play')}</span></div>
           <div style={{ overflow: 'auto', minHeight: 0, maxHeight: demo ? undefined : 240 }} data-testid="parity-mismatches">
             {mism.map((x, i) => (
               <Row key={x.id + x.field + i} cols={MCOLS}>
-                <span className="m">{x.id}</span><span title={x.name}>{x.name}</span><b className="m">{x.field}</b><span className="m">{x.p6}</span>
-                <span className="m" style={{ color: BAD }}>{x.ours}</span><span className="n" style={{ color: BAD }}>{x.delta}</span><span className="m" style={{ color: 'var(--muted)' }}>{x.cal}</span><span title={x.option}>{x.option}</span>
+                <span className="m">{x.id}</span><span title={x.name}>{x.name}</span><b className="m">{x.field}</b><span className="m dt">{x.p6}</span>
+                <span className="m dt" style={{ color: BAD }}>{x.ours}</span><span className="n" style={{ color: BAD }}>{x.delta}</span><span className="m" style={{ color: 'var(--muted)' }}>{x.cal}</span><span title={x.option}>{x.option}</span>
               </Row>
             ))}
             {!demo && !mism.length ? <div style={{ padding: '8px 14px', fontSize: 11, color: 'var(--text-2)' }}>{state === 'passed' ? tr('parity.every_compared_value_equals_the_date_p6') : tr('parity.not_scored', { v0: real.reason || state })}</div> : null}
           </div>
+          </div></div>
           {demo ? (
             <div className="cap anq-pad">
               <b>{tr('parity.cause')}</b> {D.cause} <span className="res fail">{tr('parity.parity_failed')}</span>{' '}{tr('parity.stamp')}</div>
@@ -230,7 +239,7 @@ export default function Parity({ ctx }) {
         </div>
         </div>
         <aside className="anq-rail">
-        <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        <div className="panel pa2" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
           <div className="ph"><span className="lbl">{tr('parity.scheduling_options_from_file')}</span><div style={{ flexGrow: 1 }} />
             {demo ? <span className="tag ok"><span className="dot" />{tr('parity.same_as_rev_06')}</span> : <span className="tag"><span className="dot" style={{ background: 'var(--dim)' }} />P6 {real.version || '—'}</span>}
           </div>
