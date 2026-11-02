@@ -29,6 +29,8 @@ export const RELEASES = [
       s('F36', 'f36-kind-baseline', 'Compare the plan with its baseline.')),
     e('S05-alerts', 'improved', 'Alerts board', 'Alerts, recommendations and the chart now sit side by side, with severity and numbers on each card. Duplicates can be merged, and a question offers the biggest work groups as answers.',
       s('F76', 'f76-board', 'Alerts on the left, the selected alert and its recommendations beside them.')),
+    e('S03-review', 'new', 'Review edits', 'Schedule changes has a Review edits tab: go through a pending agent proposal or a scenario edit by edit, keep or undo each one, and see the impact and engine guards before you accept.',
+      s('F84', 'f84-review', 'Keep or undo each edit, then accept what is left as one undo step.', {"tab":"review"})),
   ] },
   { id: 'new-tab', date: '2026-11-02', title: 'New tab', entries: [
     e('NEW-TAB', 'new', 'New tab: what shipped in the last days', 'A New tab in the header lists the features added in the last 1, 3, 5 or 7 days. Tick the ones you want and tour them, or play one straight away.',
