@@ -102,6 +102,19 @@ const wait = (pg, sel) => pg.waitForSelector(sel, { timeout: 15000 }).catch(() =
   await ctx.close();
 }
 
+// ---- the Home menu bar folds on the room Home gets, not on the window width (pane and side menu open at 1280 px)
+{
+  const { ctx, pg, errs } = await fresh(1280, 900);
+  await pg.evaluate(() => window.__wsApp.wsOpen('F85')); await wait(pg, '[data-testid=ws-dock-home]'); await pg.waitForTimeout(800);
+  if (!(await count(pg, '[data-testid=home-side]'))) await pg.locator('[data-testid=home-side-toggle]').click();
+  await pg.waitForTimeout(500);
+  const over = await pg.evaluate(() => { const el = document.querySelector('[data-testid=home-menubar] [role=tabpanel]'); return el ? el.scrollWidth - el.clientWidth : -1; });
+  ok(over >= 0 && over <= 1, 'with the pane and the side menu open, the menu bar groups fit (overflow ' + over + ' px)');
+  ok(await count(pg, '[data-testid=home-mt-more]') === 1, 'and the later tabs fold into More');
+  ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
+  await ctx.close();
+}
+
 // ---- no schedule open (HUB-007)
 {
   const { ctx, pg, errs } = await fresh(1600, 1000, { demo: false });

@@ -10,9 +10,17 @@ Phase 0 done: the owner approved canvas version 5 on 2026-11-02 and took the rec
 |---|---|---|
 | 0 | Canvas boards HM16 to HM18, owner answers Q1 to Q6 | approved 2026-11-02 |
 | 1 | Work pane HUB-001 to 008, HUB-010, HUB-024 | built 2026-11-02 (see Phase 1) |
-| 2 | Catalogue HUB-020 to 023, Session rail SES-001 to 008 | catalogue merged 2026-11-02 (fa911e9); rail in progress |
+| 2 | Catalogue HUB-020 to 023, Session rail SES-001 to 008 | merged 2026-11-02 (catalogue fa911e9, rail a801525) |
 | 3 | SolvaMods MOD-001 to 008, Mods screen, Safe mode | waits for phase 1 and Q3 |
 | 4 | P1 rows | waits for phases 2 and 3 |
+
+## Phase 2b: the Session rail (merged 2026-11-02, a801525)
+
+- Core `workspace/logic/sessionRail.js`, view `views/SessionRail.jsx` + `session-rail.css` (prefix `srl-`), strings `i18n/ws/rail.js`; React.lazy from one slot in `HomeTab.jsx`. The rail portals itself into the shell's right edge slot (`.ws-edge-slot[data-edge=right]`), so it sits after the work pane; WindowHost untouched by it.
+- `agent/sessions.js` gains an additive `patch(id, fields)` (status, pinned, paneTabs, outputs, changes); old records read as done, unpinned, empty. Accept / Reject call `app.agentDecide` (the proposal card path; Accept bumps editRev by exactly 1). Compact keeps the first question, pending proposals and the last 2 turns, one rules summary turn for the rest. `cancelJob` moved to `activityFeed.js`, shared with the activity centre.
+- Open: Connectors reads model providers and started extensions only (P6 / MS Project / Excel / Spider have no connection state); Changes shows guard warnings, not a per-proposal DCMA score; context window per provider assumed (200k / 128k / 8k), tokens = chars / 4; jobs carry no session id, so Background tasks lists every running job.
+- Merge fix: with the pane, the rail and the side menu open the Home menu bar overlapped. The menu bar now folds on the Home page's own width (`usePageWidth`, two groups below 800 px), and the pane overlays when docking it would leave Home under 600 px (`overlay(hostW, paneW, railW)`, `PAGE_MIN`).
+- Tests: `test:session-rail` (CI), `test:session-rail-ui` 38/38, `test:home-pane-ui` 38/38 with the rail present.
 
 ## Phase 2a: the feature catalogue (merged 2026-11-02, fa911e9)
 
