@@ -7911,7 +7911,6 @@
   "wq-act-changes": "screen dash",
   "wq-act-clone": "screen dash",
   "wq-act-panes": "screen dash",
-  "wq-act-share": "screen dash",
   "wq-actions": "screen dash",
   "wq-back": "screen dash",
   "wq-bc-act": "screen dash > level-airl",
@@ -8189,6 +8188,7 @@
   "xs-why": "window F100"
  },
  "removed": {
+  "wq-act-share": "owner removed; Share stays on the title row",
   "bar-item-f:F03": "Menus entry; the window stays open from its ribbon button, Command palette and Open windows",
   "bar-item-f:F04": "Menus entry; the window stays open from its ribbon button, Command palette and Open windows",
   "bar-item-f:F101": "Menus entry; the window stays open from its ribbon button, Command palette and Open windows",

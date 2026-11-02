@@ -10,12 +10,12 @@ export const LAB_TABS = ['sim', 'how', 'drag', 'valid'];
 // Eight ribbon groups (owner choice, Option A; the eighth is the PlanLab parity tab, F90) and the Fuse tab, which holds no screens of its own (it is a mode: the Fuse strip's
 // screens belong to their groups, see ribbon.js fuseActive). Every screen is in exactly one group; Projects (the home) sits first in Plan.
 export const GROUPS = [
+  { id: 'assist', tabs: ['agent', 'models', 'how'] },
   { id: 'plan', tabs: ['projects', 'dash', 'data'] },
   { id: 'schedule', tabs: ['gantt', 'sim'] },
   { id: 'resources', tabs: ['timecost'] },
   { id: 'analyse', tabs: ['assurance', 'forensics', 'drag', 'valid'] },
   { id: 'risk', tabs: ['risk'] },
-  { id: 'assist', tabs: ['agent', 'models', 'how'] },
   { id: 'report', tabs: ['reports'] },
   { id: 'planlab', tabs: ['planlab'] },
   { id: 'fuse', tabs: [] },
@@ -66,7 +66,7 @@ export function groupPick(gid, tab, last = {}) {
 export function rememberLast(last, tab) { const g = groupOf(tab); return g ? { ...last, [g]: tab } : last; }
 
 // UI-001: the right actions of PlanLab's global chrome (Share, Changes, Clone schedule, AI) and the dated breadcrumb segments ("name / data date").
-export const RIGHT_ACTIONS = ['share', 'changes', 'clone', 'ai'];
+export const RIGHT_ACTIONS = ['changes', 'clone', 'ai'];
 export const crumbLabel = (x) => { const name = x && (x.label || x.name) || '', d = x && (x.cutoff_date || x.dataDate); return d ? name + ' / ' + d : name; };
 
 // UI-001: the version caret and the scenario caret open this one menu. Versions, then scenarios, then the open schedule when a scenario is on screen.

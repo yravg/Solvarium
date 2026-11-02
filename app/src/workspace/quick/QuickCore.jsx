@@ -255,8 +255,10 @@ export default function QuickAccess({ app, v }) {
   const onClose = () => quick.close();
   return (
     <>
-      <Z><DocTabs app={app} /></Z>
-      {showStrip ? <Z><QuickStrip app={app} history={history} rev={app.state.editRev} tip={tip} /></Z> : null}
+      <div className="wq-toprow" data-testid="wq-toprow">
+        <Z><DocTabs app={app} /></Z>
+        {showStrip ? <Z><QuickStrip app={app} history={history} rev={app.state.editRev} tip={tip} /></Z> : null}
+      </div>
       {qs.open === 'palette' && cmds ? <LazyBoundary name="palette"><Palette cmds={cmds} app={app} keymap={keymap} platform={platform} onClose={onClose} /></LazyBoundary> : null}
       {qs.open === 'overlay' && cmds ? <LazyBoundary name="shortcuts"><ShortcutOverlay cmds={cmds} keymap={keymap} platform={platform} app={app} onClose={onClose} /></LazyBoundary> : null}
       {qs.open === 'goto' ? <LazyBoundary name="go to"><GoTo app={app} history={history} onClose={onClose} /></LazyBoundary> : null}
