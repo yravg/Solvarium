@@ -31,6 +31,8 @@ export const RELEASES = [
       s('F76', 'f76-board', 'Alerts on the left, the selected alert and its recommendations beside them.')),
     e('S03-review', 'new', 'Review edits', 'Schedule changes has a Review edits tab: go through a pending agent proposal or a scenario edit by edit, keep or undo each one, and see the impact and engine guards before you accept.',
       s('F84', 'f84-review', 'Keep or undo each edit, then accept what is left as one undo step.', {"tab":"review"})),
+    e('S13-optimize', 'improved', 'Optimize results', 'Set the runtime of a scenario search, then read the result: guards, finish shift, edits, links added, critical path changes, start changes, health score and a cost total.',
+      s('F80', 'f80-runtime', 'Set how long the search runs, then start it.')),
   ] },
   { id: 'new-tab', date: '2026-11-02', title: 'New tab', entries: [
     e('NEW-TAB', 'new', 'New tab: what shipped in the last days', 'A New tab in the header lists the features added in the last 1, 3, 5 or 7 days. Tick the ones you want and tour them, or play one straight away.',
