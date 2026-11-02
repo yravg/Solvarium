@@ -6,6 +6,7 @@ import { cycleTab } from '../logic/shell.js';
 import { tr } from '../../i18n/index.js';
 import { openHelp } from '../../help/open.js';
 import { bus } from '../logic/viewBus.js';
+import { ZOOMS } from '../../analysis/gantt/settings.js';
 
 // What a ribbon item does when clicked (ribbon button and header pin alike): its own handler, else Back to CPM, else its act.
 export const itemClick = (it, app, tabs) => it.onClick || (() => (it.act.do === 'reset' ? (app.state.ready && app.reset()) : runAct(app, it.act, { tabs })));
@@ -22,6 +23,16 @@ export function runAct(app, act, o = {}) {
       return { tab: 'risk', menu: null, sub: { ...s.sub, risk: 'acumen' }, an: { ...s.an, risk: { ...risk, acumen: ac } } };
     });
     case 'gantt-view': return app.setState(s => ({ tab: 'gantt', menu: null, gantt: { ...(s.gantt || {}), view: act.view } }));
+    case 'gantt-zoom': { // Zoom In / Out one stop of the Gantt's own timescale, Best Fit = the whole project
+      const z = (app.state.gantt || {}).zoom || 'week', stops = [...ZOOMS, 'whole'], i = Math.max(0, stops.indexOf(z === 'fromDD' ? 'whole' : z));
+      app.setState({ tab: 'gantt', menu: null });
+      return app.gtSetZoom(act.to === 'fit' ? 'whole' : stops[Math.max(0, Math.min(stops.length - 1, i + (act.to === 'in' ? -1 : 1)))]);
+    }
+    case 'gantt-links': { // the Relationship Lines switch of the Gantt options (no saved choice = on up to 60 activities)
+      const gt = app.state.gantt || {}, p = app.project;
+      app.setState({ tab: 'gantt', menu: null });
+      return app.gtSet('links', !(gt.links == null ? (p ? p.activities.length <= 60 : false) : gt.links));
+    }
     case 'gantt-dd': app.setState({ tab: 'gantt', menu: null }); return app.gtSet && app.gtSet('zoom', 'fromDD'); // the Gantt's "from data date" view
     case 'calc': if (app.wsRole && app.wsRole() === 'viewer') return null; // a viewer cannot edit: every entry is greyed, a hotkey does nothing
       return import('../windows/F10Window.jsx').then(m => m.shellCalc(app.wsApi(), act.cmd, null, null));
