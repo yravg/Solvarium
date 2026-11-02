@@ -2,23 +2,34 @@
 
 Roadmap: `docs/roadmap/home-tab.md`. PRD: `docs/requirements/home-tab.prd.md`.
 Canvas: https://claude.ai/artifact/2inNPz1osskDWQDcGsmsuA, version 3, boards HM01 to HM14. HM01 to HM08 have Before and After.
-The canvas working copy is session scratch: re-read the live canvas before any edit.
+The canvas working copy was session scratch on the owner's machine and is not in the repo. Read the live canvas and its published files before any edit, and publish to the same URL.
 
 | Step | State | Evidence |
 |---|---|---|
-| PRD | done, awaiting owner review | 48 rows, HOM-001 to HOM-113, B1 mapping table |
-| Canvas | done, awaiting owner review | version 3 published 2026-11-02, all 16 boards and views rendered locally with no overflow or broken image |
-| 1 Owner approval | in progress | Q1 to Q7 answered 2026-11-02, Q8 open |
+| PRD | done, settled to canvas v3 | 52 rows, HOM-001 to HOM-114, B1 mapping table. Rows not on the canvas are marked |
+| Canvas | version 3 published, version 4 open | version 3 rendered locally with no overflow or broken image |
+| 1 Owner approval | in progress | Q1 to Q8 answered 2026-11-02. Boards for version 4 are open |
 | 2 to 12 Build | open | nothing built |
 
 ## Decisions taken
 
 - Home is a separate tab from Assist. `yravg/chat-tab` is a different effort and is not reused.
 - Look: tokens of `app/src/styles.css`, not the Milestone palette. The star, the "works offline" pill and the Crafts banner of the reference are left out.
-- The owner answered Q1 to Q7, see the PRD. Main effects: opens on Home, cards with thumbnails plus a Table switch, Accept on both screens, greeting with name and random night lines.
+- The owner answered Q1 to Q8, see the PRD. Main effects: opens on Home, cards with thumbnails plus a Table switch, Accept on both screens, greeting with name and random night lines.
+- Q7 is final: the Home tab opens Home, the Plan tab opens Projects. The earlier idea of listing Home in the Plan ribbon is dropped.
+- Q8 is final: run log first, and labelled sample data for the showcase until a logged run replaces it (HOM-113, HOM-114).
+- Home gets its own menu bar (HOM-007 to 009). The owner named milestone.yraveragehub.io as the level of detail. The live site was checked on 2026-11-02: a top bar (sidebar toggle, Back, title, command palette, Open file, New schedule, account) and a side menu (New chat, Schedules with counts and View all, Places, Crafts, footer with workspace, EN and ID, theme). "Menu bar" is read as both; board HM15 confirms it.
 - Q2 overrides the Projects home rule that a preview never shows schedule data, for Home only. Add the note to `app/src/design/DESIGN.md` when HOM-031 is built.
 - Dropzone: the registry names are wrong for B1 (`r/dropzone-clean.json` 404, `r/dropzone.json` is the classic one), so the source is `dropzone.t1.tsx`, vendored.
 - Assist is the lab: five sub-screens, nothing removed. 61 of 69 B1 components are placed.
+
+## PRD rows changed to match canvas v3
+
+- HOM-010 the hint line. HOM-020 a drop anywhere counts, the page fades. HOM-022 progress sits in the Dropzone row, not the composer. HOM-030 the More in Assist link. HOM-050 the Dropzone folds with Start from. HOM-060 the Dropzone folds with the error panel. HOM-080 no Dropzone at 1024 px, as on HM07.
+- The canvas shows no drop highlight at 1024 px. The PRD gives it to the composer. Show it on the next board pass.
+- The HM07 Indonesian view says "All projects" where the rest say "Go to Plan". The PRD keeps Go to Plan. Fix the board.
+- HM09 says the Toaster shows failed imports, and HOM-060 says no toast on a failure. The PRD keeps HOM-060. Fix the caption.
+- Five HM09 pieces have no place on a page board. HM15 places them.
 
 ## How the canvas was made
 
@@ -31,10 +42,6 @@ The canvas working copy is session scratch: re-read the live canvas before any e
 - The Indonesian on HM07 is a layout draft, not reviewed copy.
 - The tab row is under edit by another session, so its look on the boards may shift. Recapture before the side-by-side check.
 
-## Open questions
-
-Q8 in the PRD, for the owner. Q7 was read as: Home is the first screen and leads the Plan ribbon, and the Plan tab still opens Projects. The owner should confirm that reading on review.
-
 ## Known limits
 
 - Arabic right-to-left has a PRD row and no board.
@@ -42,7 +49,8 @@ Q8 in the PRD, for the owner. Q7 was read as: Home is the first screen and leads
 - `docs/registry/features.json` has no record yet. Add it when step 2 gives the tab an id and code.
 - B1 components are unproven on React 18.3.1. Check each one when it is vendored.
 - A comment store and a usage count do not exist. Three components wait for them.
+- A cloud session has no `E:/dev/yravgUIUX`, no Milestone reference on :55105, and no `AIRL_P6_DIR` fixtures. Use `app/vendor/yravg-b1`, https://uiux.yraveragehub.io/components/ and https://milestone.yraveragehub.io/.
 
 ## Next step
 
-Owner reviews the canvas, confirms Q7 and answers Q8. Then start step 2 of the roadmap.
+Add board HM15 and update HM07, HM08, HM09, HM12 and HM13, as listed in the PRD section "Needs a board before build" and in this file. Publish canvas version 4 to the same URL. Update the Canvas row here. No app code until the owner approves. End with the canvas link.
