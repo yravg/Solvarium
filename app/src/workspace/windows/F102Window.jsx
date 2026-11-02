@@ -2,24 +2,34 @@
 // for all of them. The registry is logic/whatsNew.js; the player (spotlight card) is onboarding/UpdatesTour.jsx and runs on the 1km road #5 demo.
 import React from 'react';
 import { Chip, Btn } from './c07kit.jsx';
-import { RELEASES, STATUSES, allEntries, filterReleases, unseenCount } from '../logic/whatsNew.js';
+import { RELEASES, STATUSES, allEntries, findEntry, filterReleases, unseenCount } from '../logic/whatsNew.js';
 import { startTour, useSeen, markAllSeen } from '../../onboarding/UpdatesTour.jsx';
 
 const KIND = { new: 'good', improved: 'info', soon: 'warn' };
 
-export default function F102Window({ api }) {
+export default function F102Window({ api, props }) {
   const t = React.useCallback((k, v) => api.t('ws.wn.' + k, v), [api]);
   const seen = useSeen();
-  const [q, setQ] = React.useState(''), [status, setStatus] = React.useState('all');
-  const shown = React.useMemo(() => filterReleases(RELEASES, { q, status }), [q, status]);
+  const [q, setQ] = React.useState(''), [status, setStatus] = React.useState('all'), [days, setDays] = React.useState(null), [picked, setPicked] = React.useState(() => new Set());
+  const shown = React.useMemo(() => filterReleases(RELEASES, { q, status, days }), [q, status, days]);
   const flat = shown.flatMap(r => r.entries), unseen = unseenCount(seen);
   const play = (list) => startTour(api.app, list);
+  // the New tab opens this window on a period, or on one update to play
+  React.useEffect(() => {
+    if (!props) return;
+    if ('days' in props) setDays(props.days);
+    const x = props.play && findEntry(props.play);
+    if (x) play([x]);
+  }, [props]); // eslint-disable-line react-hooks/exhaustive-deps
+  const toggle = (id) => setPicked(p => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const sel = flat.filter(x => picked.has(x.id));
   return (
     <div className="c7" data-testid="wn">
       <div className="c7-head">
         <span className="c7-title" data-testid="wn-heading">{t('title')}</span>
         <span className="c7-grow" />
         {unseen ? <Chip kind="info" testid="wn-unseen">{t('unseen', { n: unseen })}</Chip> : null}
+        {sel.length ? <Btn onClick={() => play(sel)} data-testid="wn-tour-sel">{t('tour_sel', { n: sel.length })}</Btn> : null}
         <Btn kind="primary" onClick={() => play(flat)} disabled={!flat.length} data-testid="wn-start">{t('start_n', { n: flat.length })}</Btn>
       </div>
       <div className="c7-main">
@@ -32,6 +42,11 @@ export default function F102Window({ api }) {
               <label key={s}><input type="radio" name="wn-status" checked={status === s} onChange={() => setStatus(s)} data-testid={'wn-f-' + s} />{t('f_' + s)}</label>
             ))}
           </span>
+          <span className="c7-seg" role="radiogroup" aria-label={t('c_since')} data-testid="wn-days">
+            {[1, 3, 5, 7, null].map(d => (
+              <label key={d || 'all'}><input type="radio" name="wn-days" checked={days === d} onChange={() => setDays(d)} data-testid={'wn-d-' + (d || 'all')} />{d ? t(d === 1 ? 'd_1' : 'd_n', { n: d }) : t('d_all')}</label>
+            ))}
+          </span>
           <Btn onClick={() => markAllSeen(allEntries().map(x => x.id))} disabled={!unseen} data-testid="wn-markall">{t('mark_all')}</Btn>
         </div>
         <div className="c7-note" role="status" data-testid="wn-count">{t('count', { n: flat.length })}</div>
@@ -41,6 +56,7 @@ export default function F102Window({ api }) {
             <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
               {r.entries.map(x => (
                 <li key={x.id} data-testid={'wn-e-' + x.id} data-seen={seen.has(x.id) ? '1' : '0'} style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                  {x.status !== 'soon' ? <input type="checkbox" checked={picked.has(x.id)} onChange={() => toggle(x.id)} aria-label={t('pick_of', { name: x.title })} data-testid={'wn-pick-' + x.id} /> : null}
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span className="c7-row">
                       <Chip kind={KIND[x.status]} testid={'wn-chip-' + x.id}>{t('c_' + x.status)}</Chip>
