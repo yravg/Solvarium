@@ -505,6 +505,7 @@ jobs:
       - run: npm run test:design-ui
       - run: npm run test:b1-atoms
       - run: npm run test:style-bars
+      - run: npm run test:p6-toolbars
       - run: npm run test:baselines
       - run: npm run test:lookahead
       - run: npm run test:progress-attach
