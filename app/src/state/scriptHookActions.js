@@ -1,8 +1,11 @@
 // Wave D: the "Execute after transferring performance data / after cost calculation / after scheduling" hooks of the project scripts (ext.F71.scripts), and the
 // repeat-scripts list of this session (Script history window). Pure parts: workspace/logic/scriptHooks.js. A hook run applies its result as one Undo step
 // when the script did not stop on an error and changed the schedule; a failed hook leaves the project as it was and says so on the toast.
-import { createSession, memFs } from '../workspace/logic/cmdSession.js';
 import { runHooks, addHistory } from '../workspace/logic/scriptHooks.js';
+
+// the command system (cmdSession and the registry behind it) loads the first time a hook has a script to run (bundle plan step 3)
+let cmd = null;
+const loadCmd = () => import('../workspace/logic/cmdSession.js').then(m => (cmd = m));
 
 const stamp = () => new Date().toISOString().slice(0, 16).replace('T', ' ');
 
@@ -13,8 +16,14 @@ export const scriptHookActions = {
   /** trigger: 'perf' | 'cost' | 'sched'. Returns the rows of runHooks (empty when nothing is flagged). */
   runScriptHooks(trigger) {
     if (trigger !== 'sched' && this.runAutoFormulas) this.runAutoFormulas(trigger, this.baseline); // F108 formulas flagged for this trigger ('sched' ones already ran in wsCommit)
+    return this.runProjectScripts(trigger);
+  },
+  /** the project-script part of runScriptHooks; the first run with a script waits for the command system, then runs (rows: []) */
+  runProjectScripts(trigger) {
     const P = this.project, list = (P && P.ext && P.ext.F71 && P.ext.F71.scripts) || [];
     if (!list.length || !this.E) return [];
+    if (!cmd) { loadCmd().then(() => this.runProjectScripts(trigger), (e) => this.toastUndo && this.toastUndo('Scripts could not load: ' + e.message, 8000)); return []; }
+    const { createSession, memFs } = cmd;
     this._hookGuard = this._hookGuard || { busy: false };
     const rows = runHooks(list, trigger, (s) => {
       const before = this.project, sess = createSession({ E: this.E, project: before, startDate: this.state.startDate, fs: memFs(), user: 'hook', role: 'admin' });
