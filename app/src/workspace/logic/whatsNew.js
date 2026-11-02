@@ -32,6 +32,8 @@ export const RELEASES = [
       t('home', 'home-composer', 'Ask Skedy where a feature is; the Open chip opens it in the work pane.')),
     e('session-rail', 'new', 'Session rail on Home', 'The list icon at the far right of Home opens the whole Skedy session in one panel: switch or resume sessions with their work pane tabs, see context use and Compact session, connectors, outputs, changes waiting for Accept, and background tasks with Stop.',
       t('home', 'srail-toggle', 'The list icon opens the Session rail.')),
+    e('solvamods', 'new', 'SolvaMods', 'Mods can now add a panel in the work pane, a band at the top of Home, a status-bar item, a Home menu item and /commands. Type / in the Home or Assist box for /health, /critical, /summary and your mods\' commands. Manage them on the new Mods screen, with Safe mode to turn every mod off at once. A mod only ever proposes; nothing changes until you Accept.',
+      s('F184', null, 'The Mods screen: on or off, permissions, errors and Safe mode.')),
   ] },
   { id: 'home-11', date: '2026-11-02', title: 'Home', entries: [
     e('home-tab', 'new', 'Home opens first', 'Solvarium now opens on Home: a greeting, a menu bar with File, Connections, Skedy, View, Help and Quick access, and a side menu with your recent schedules, places and add-ins. The ribbon and panes stay on the other tabs.',
