@@ -9802,6 +9802,37 @@
    ]
   },
   {
+   "id": "F184",
+   "kind": "window",
+   "title": "Mods",
+   "area": "automation",
+   "code": [
+    "app/src/workspace/features/F184.js",
+    "app/src/workspace/windows/F184Window.jsx",
+    "app/src/workspace/windows/ModPanelWindow.jsx",
+    "app/src/views/mods/ModSlots.jsx",
+    "app/src/views/mods/ModView.jsx",
+    "app/src/plugins/modsCore.js",
+    "app/src/plugins/modHost.js",
+    "app/src/plugins/viewTree.js",
+    "app/src/i18n/ws/mods.js"
+   ],
+   "tests": [
+    "test:solvamods",
+    "test:solvamods-ui"
+   ],
+   "windowId": "F184",
+   "gaps": [
+    "MOD-009 Make a mod and MOD-010 the example Critical path watcher (P1) not built",
+    "a view returned by a slash command shows in the Assist thread as text, not as a rendered view"
+   ],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/requirements/home-hub.prd.md"
+   ]
+  },
+  {
    "id": "F182",
    "kind": "window",
    "title": "GridCraft spreadsheet",

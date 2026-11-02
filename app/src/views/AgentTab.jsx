@@ -287,6 +287,7 @@ export function SpeedToggle({ chat, dock }) {
   return <button type="button" className={(dock ? 'dk-btn sm' + (fast ? ' pri' : '') : 'btn sm ghost' + (fast ? ' on' : ''))} data-testid="agent-speed" aria-pressed={fast} title={tr('agenttab.speed_tip')} onClick={() => chat.onSpeed(fast ? 'slow' : 'fast')}>{tr('agenttab.speed_fast')}</button>;
 }
 
+const ModSlash = React.lazy(() => import('./mods/ModSlots.jsx').then(m => ({ default: m.ModSlash }))); // MOD-007: the / list, on demand
 const AgentCards = React.lazy(() => import('./AgentCards.jsx')); // question card and key outputs load with the first reply that has one
 
 export default function AgentTab({ v, compact = false, act = null, app = null }) {
@@ -351,7 +352,9 @@ export default function AgentTab({ v, compact = false, act = null, app = null })
 
   const sent = useRef(''), ctl = sendControl(input, v.agBusy); // HOM-014: the Home rule, Send or Stop
   const ask = (t) => Promise.resolve(v.onAgentSend(t)).catch(bestEffort('Assist send: a turn that threw reads as not answered, with Retry'));
-  const send = () => { const t = input.trim(); if (!t) return; sent.current = t; setInput(''); ask(t); };
+  const slash = useRef(null); // MOD-007: a / command runs as a built-in preset or a mod command, not as a question
+  const send = () => { const t = input.trim(); if (!t) return; if (slash.current && slash.current.run(t)) { setInput(''); return; } sent.current = t; setInput(''); ask(t); };
+  const slashList = app && input.startsWith('/') ? <div className="smod-slash-host"><React.Suspense fallback={null}><ModSlash app={app} text={input} ctl={slash} onBuiltin={(t) => { setInput(''); ask(t); }} onRan={() => setInput('')} /></React.Suspense></div> : null;
   const stop = () => { if (v.onAgentStop && v.onAgentStop()) setInput(s => (s.trim() ? s : sent.current)); }; // Stop keeps the typed text
   const sendText = (t) => { setExamplesOpen(false); setTemplatesOpen(false); v.onAgentSend(t); };
   // the Retry rule of Home (workspace/logic/homeComposer.js retryPrompt): a line under the last reply when the model failed or nothing answered
@@ -504,6 +507,7 @@ export default function AgentTab({ v, compact = false, act = null, app = null })
 
         <div data-testid="agent-composer" className="composer-wrap compact">
           <div className="composer-card">
+            {slashList}
             <div style={{ display: 'flex', gap: 6, alignItems: 'flex-end' }}>
               <MentionInput value={input} onChange={setInput} onSubmit={send} disabled={false} groups={groups} compact inputRef={inputRef} placeholder={tr('agenttab.ask_or_instruct_use_for_activities_wbs')} />
               <button onClick={ctl.mode === 'stop' ? stop : send} data-testid={ctl.mode === 'stop' ? 'ag-stop' : 'ag-send'} aria-label={tr(ctl.mode === 'stop' ? 'ws.ag.stop' : 'ws.ag.send')} title={tr(ctl.mode === 'stop' ? 'ws.ag.stop' : 'ws.ag.send')} className="btn primary" style={{ width: 32, height: 30, padding: 0, flex: 'none', display: 'inline-grid', placeItems: 'center' }}><G n={ctl.mode === 'stop' ? 'x' : 'chevu'} s={14} /></button>
@@ -678,6 +682,7 @@ export default function AgentTab({ v, compact = false, act = null, app = null })
                 <button type="button" className="btn ghost ag-tiny ag-end" onClick={toggleCollapsed} aria-expanded="true">{tr('ws.asst.collapse')}</button>
               </div>
               <div className="composer-card">
+                {slashList}
                 <div className="ag-send">
                   <button type="button" className="ag-ib" onClick={() => { setInput(s => (s.endsWith('#') ? s : (s && !/\s$/.test(s) ? s + ' #' : s + '#'))); inputRef.current?.focus(); }}
                     title={tr('agenttab.mention_activity_wbs_activity_code')} aria-label={tr('agenttab.mention_activity_wbs_activity_code')}>#</button>
