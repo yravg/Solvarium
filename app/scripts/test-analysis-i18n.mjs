@@ -12,7 +12,8 @@ import wsShell from '../src/i18n/ws/index.js';
 import wsLazy from '../src/i18n/ws/lazy.js';
 import id from '../src/i18n/id.js';
 import { GLOSSARY, glossaryGuard, guardTranslation } from '../src/i18n/glossary.js';
-import { fmt, localeFromNavigator, LOCALES, translationCoverage } from '../src/i18n/index.js';
+import { fmt, localeFromNavigator, LOCALES, translationCoverage, loadTable } from '../src/i18n/index.js';
+await loadTable('id'); // the Indonesian table loads on demand (bundle plan step 2)
 import { AREAS, ANALYSIS_TABS, makeAnalysisContext } from '../src/analysis/context.js';
 const traverse = _traverse.default;
 
@@ -87,6 +88,7 @@ const out = join(tmp, 'bundle.mjs');
 await build({ entryPoints: [join(tmp, 'entry.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: out, jsx: 'automatic', loader: { '.js': 'jsx' }, external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'error' });
 const M = await import(pathToFileURL(out).href);
 await M.loadAllAreas(); // T-08-11: the screens are lazy per area in the app
+await M.loadTable('id'); // the Indonesian table loads on demand (bundle plan step 2)
 // The older checks below assume no draft table is loaded; the T-17-05 section restores the real loaders.
 const REAL_LOADERS = { ...M.LOADERS }; for (const k of Object.keys(M.LOADERS)) delete M.LOADERS[k];
 rmSync(tmp, { recursive: true, force: true });

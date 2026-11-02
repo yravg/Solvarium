@@ -10,7 +10,8 @@ import { CALC } from '../src/workspace/logic/menuBar.js';
 import { buildCommands } from '../src/workspace/logic/commands.js';
 import { readRibbon, setRibbon } from '../src/workspace/logic/ribbonPref.js';
 import { loadFeatures } from './lib-workspace.mjs';
-import { TABLES, tr } from '../src/i18n/index.js';
+import { TABLES, tr, loadTable } from '../src/i18n/index.js';
+await loadTable('id'); // the Indonesian table loads on demand (bundle plan step 2)
 import '../src/i18n/ws/register.js';
 
 const fix = JSON.parse(fs.readFileSync(new URL('./fixtures/p6-toolbars.json', import.meta.url), 'utf8'));

@@ -1,5 +1,5 @@
 // Indonesian table (F40): complete. Glossary terms stay English (glossary.js). status: draft, owner review pending
-import ws from './ws/index.js';
+import ws from './ws/first.js'; // first-paint shell strings; ws/late.js and the window strings add themselves later (addStrings)
 export default {
   // forensics
   'forensics.18_metrics_this_and_last_period': '18 metrik × periode ini dan sebelumnya',

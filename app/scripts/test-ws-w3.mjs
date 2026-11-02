@@ -8,6 +8,7 @@ import * as S from '../src/workspace/logic/selectionOps.js';
 import * as H from '../src/workspace/logic/history.js';
 import { createQuick } from '../src/workspace/logic/quick.js';
 import * as C from '../src/workspace/logic/commands.js';
+import '../src/i18n/ws/registerLate.js'; // the late shell strings the app loads right after start (bundle plan step 2): command reasons read them
 import { defineFeature } from '../src/workspace/registry.js';
 import ws from '../src/i18n/ws/w3.js';
 import '../src/i18n/ws/w3reg.js'; // the w3 strings are a lazy table: register them like the app does
