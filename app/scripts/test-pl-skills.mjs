@@ -285,5 +285,21 @@ const T = (m) => '2026-10-04T0' + m + ':00:00Z', human = { type: 'human', name: 
   delete globalThis.localStorage;
 }
 
+console.log('S27 Skill lab, S08 summary');
+{
+  const L = await import('../src/workspace/logic/boardsSkills.js');
+  const st = L.mapWorkflow('Before every submission: no activity over 20 days, no open ends, float owner stated.');
+  assert.equal(st.find(x => x.rule === 'max_dur').value, 20); n++;
+  assert.ok(st.some(x => x.rule === 'open_ends') && st.some(x => /float owner/.test(x.text) && x.rule === null)); n++; // a clause it cannot map is asked, not guessed
+  assert.deepEqual(L.configOf(st), { max_dur: 20, open_ends: true }); n++;
+  const proj = E.buildConstruction(), real = await runSkill({ code: L.CHECK_CODE, project: proj, config: { max_dur: 1 }, budgetMs: 5000 }, {}, { spawn }).promise; // the real worker: a mocked ctx hid a wrong API once
+  assert.ok(real.ok && real.result.findings.length === proj.activities.filter(a => a.dur > 1).length, real.error); n++;
+  assert.ok(scanSkillCode(L.CHECK_CODE).ok); n++;
+  const w = W.newWiki();
+  const r = K.createSkill(w, { title: 'Checks', code: L.CHECK_CODE, config: L.configOf(st), trigger: { kind: 'chat' }, sections: L.sectionsOf('When a submission goes out', st) }, { type: 'agent', name: 'Skill lab' }, '2026-11-02');
+  assert.ok(r.pending && !K.skills(w).length); n++; // never live before a person approves it
+  assert.ok(/258 activities/.test(L.summaryOf({ name: 'X', activities: 258, resources: 4, finish: 'D', critical: 1, healthPass: 2, healthAll: 3, alerts: 0, risks: 5 }))); n++;
+}
+
 console.log('test-pl-skills: ' + n + ' checks passed');
 process.exit(0);

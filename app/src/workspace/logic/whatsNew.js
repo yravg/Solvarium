@@ -35,6 +35,8 @@ export const RELEASES = [
       s('F80', 'f80-runtime', 'Set how long the search runs, then start it.')),
     e('S10-chainage', 'improved', 'Time-location chart on Harbour Viaduct', 'A new Harbour Viaduct copy opens with chainage from and to on its zone work and a saved time-chainage chart. A schedule with no positions now offers to take the geometry in one sentence.',
       s('F72', 'lob-tip', 'The chart counts what it placed and what has no location.')),
+    e('S27-skill-lab', 'new', 'Skill lab', 'Skills has a Skill lab: start from an idea, map the steps, test on the open schedule and deploy. A new skill waits for a person to approve it. The Library shows a project summary, and Research can export its ledger.',
+      s('F86', 'f86-lab', 'Describe the workflow, then test and deploy it.', {"tab":"lab"})),
   ] },
   { id: 'new-tab', date: '2026-11-02', title: 'New tab', entries: [
     e('NEW-TAB', 'new', 'New tab: what shipped in the last days', 'A New tab in the header lists the features added in the last 1, 3, 5 or 7 days. Tick the ones you want and tour them, or play one straight away.',
