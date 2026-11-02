@@ -3,6 +3,7 @@ import { scoreColor, riskScore, DEFAULT_THRESHOLDS } from '../../../io/acumenRis
 import { acumenMitigation } from '../../../analysis/risk/acumen.js';
 import { SCENARIOS, driversOf } from '../../../analysis/risk/acumenState.js';
 import { tr } from '../../../i18n/index.js';
+import { Select } from '../../../design/ui';
 import { bestEffort } from '../../../util/safe.js';
 
 // Acumen Risk workspace (ACC-RISK.2, ACC-FUSE.11): the S3 // Risk tab of Deltek Acumen 8.11 (Risk > Acumen Risk). Ribbon in Acumen's group
@@ -84,7 +85,7 @@ function Drivers({ row, A, set, unit }) {
         <div className="seg cream"><Seg on={crit} k={['drvCrit', true]}>{tr('ws.acr.criticality')}</Seg><Seg on={!crit} k={['drvCrit', false]}>{tr('ws.acr.contribution')}</Seg></div>
         {!crit ? <div className="seg cream"><Seg on={mode === 'acts'} k={['drvMode', 'acts']}>{tr('ws.acr.by_acts')}</Seg><Seg on={mode === 'events'} k={['drvMode', 'events']}>{tr('ws.acr.by_events')}</Seg></div> : null}
         {!crit && mode === 'acts' ? <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}><span className="lbl">{tr('ws.acr.detail')}</span>
-          <select className="cell" value={detail ? 'detail' : 'summary'} onChange={e => set({ drvDetail: e.target.value })}><option value="summary">{tr('ws.acr.d_summary')}</option><option value="detail">{tr('ws.acr.d_specified')}</option></select></label> : null}
+          <Select quiet aria-label={tr('ws.acr.detail')} value={detail ? 'detail' : 'summary'} onChange={e => set({ drvDetail: e.target.value })}><option value="summary">{tr('ws.acr.d_summary')}</option><option value="detail">{tr('ws.acr.d_specified')}</option></Select></label> : null}
       </div>
       <div style={{ textAlign: 'center', fontSize: 14 }}>{tr(crit ? 'ws.acr.crit_title' : 'ws.acr.drv_title', { act })}</div>
       {!crit ? <div className="cap" style={{ textAlign: 'center' }}>{tr('ws.acr.drv_sub', { p: drv.p, v: fmtDur(variance / 60000, unit) })}</div> : null}
@@ -313,11 +314,11 @@ export default function AcumenWorkspace({ A, set, run, busy, live, canRun, toast
     <div className="panel" role="region" data-testid="acr-workspace" aria-label={tr('ws.acr.title')} style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', background: '#F4F6F9', height: '100%', minHeight: 560 }}>
       <div style={{ display: 'flex', alignItems: 'stretch', flexWrap: 'wrap', rowGap: 6, padding: '6px 0', borderBottom: '1px solid #C9D1DB', background: '#fff', fontSize: 11 }}>
         <Grp name={tr('ws.acr.g_activities')}><label style={{ display: 'flex', gap: 4, alignItems: 'center' }}><span className="lbl">{tr('ws.acr.unit')}</span>
-          <select className="cell" data-testid="acr-unit" value={unit} onChange={e => set({ unit: e.target.value })}><option value="d">{tr('ws.acr.days')}</option><option value="h">{tr('ws.acr.hours')}</option></select></label></Grp>
+          <Select quiet data-testid="acr-unit" aria-label={tr('ws.acr.unit')} value={unit} onChange={e => set({ unit: e.target.value })}><option value="d">{tr('ws.acr.days')}</option><option value="h">{tr('ws.acr.hours')}</option></Select></label></Grp>
         <Grp name={tr('ws.acr.v_exposure')}><label style={{ display: 'flex', gap: 4, alignItems: 'center' }}><span className="lbl">{tr('ws.acr.p_value')}</span>
-          <select className="cell" data-testid="acr-p" value={A.pValue ?? 80} onChange={e => setP(+e.target.value)}>{Array.from({ length: 19 }, (_, i) => 5 + 5 * i).map(p => <option key={p} value={p}>{'P' + p}</option>)}</select></label></Grp>
+          <Select quiet data-testid="acr-p" aria-label={tr('ws.acr.p_value')} value={A.pValue ?? 80} onChange={e => setP(+e.target.value)}>{Array.from({ length: 19 }, (_, i) => 5 + 5 * i).map(p => <option key={p} value={p}>{'P' + p}</option>)}</Select></label></Grp>
         <Grp name={tr('ws.acr.v_drivers')}><label style={{ display: 'flex', gap: 4, alignItems: 'center' }}><span className="lbl">{tr('ws.acr.show_top')}</span>
-          <select className="cell" value={A.topN ?? 10} onChange={e => set({ topN: +e.target.value })}>{[3, 5, 10, 15, 20].map(n => <option key={n} value={n}>{n}</option>)}<option value={0}>{tr('ws.acr.all')}</option></select></label></Grp>
+          <Select quiet aria-label={tr('ws.acr.show_top')} value={A.topN ?? 10} onChange={e => set({ topN: +e.target.value })}>{[3, 5, 10, 15, 20].map(n => <option key={n} value={n}>{n}</option>)}<option value={0}>{tr('ws.acr.all')}</option></Select></label></Grp>
         <Grp name={tr('ws.acr.g_analysis')}>
           <button type="button" className="btn ink sm" data-testid="acr-run" disabled={!canRun || busy} onClick={run}>{busy ? tr('risk.acu_running') : tr('ws.acr.run')}</button>
           <button type="button" className="btn cream ghost sm" aria-expanded={opts} data-testid="acr-options" onClick={() => setOpts(!opts)}>{tr('ws.acr.options')}</button></Grp>

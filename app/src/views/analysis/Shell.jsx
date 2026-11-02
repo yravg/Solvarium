@@ -2,9 +2,11 @@ import React, { useMemo, useState, useEffect } from 'react';
 import { setExportStamp, setCalcStamp } from '../../analysis/parity/stamp.js';
 import { headerScore } from '../../analysis/quality/scorecard.js';
 import { activeScheme } from '../../analysis/quality/schemeStore.js';
+import { healthInput } from '../../agent/dcma.js';
 import { AREAS, ANALYSIS_TABS } from '../../analysis/context.js';
 import { REGISTRY, loadArea, loadAllAreas } from './areas.lazy.js';
 import { tr, useLocale } from '../../i18n/index.js';
+import { LazyBody } from '../../workspace/shell/LazyBody.jsx';
 
 // T-08-11: each area's screens are their own chunk (areas.lazy.js); REGISTRY[area] fills in once the area has loaded.
 export { REGISTRY, loadAllAreas };
@@ -21,11 +23,12 @@ function ParityTag({ p }) {
   return <span className="tag warn" data-testid="parity-tag"><span className="dot" />{tr('shell.parity_not_checked', { rev: p.rev })}</span>;
 }
 
-// Current score of what is on screen: the demo's figure, the real scorecard composite, or "not scored" on a loop.
+// Current score of what is on screen: the demo's fixed figure (marked, it is no score of the open schedule), the real scorecard composite, or "not scored" on a loop.
 function ScoreTag({ ctx }) {
-  const h = useMemo(() => (ctx.isDemo ? { score: ctx.demo.quality.score, level: ctx.demo.quality.level } : headerScore(ctx.project, ctx.cpm, activeScheme(ctx))), [ctx.isDemo, ctx.project, ctx.cpm, ctx.an && ctx.an.quality && ctx.an.quality.scheme]);
+  const h = useMemo(() => { if (ctx.isDemo) return { score: ctx.demo.quality.score, level: ctx.demo.quality.level }; const { cpm, scheme } = healthInput(ctx, activeScheme(ctx)); return headerScore(ctx.project, cpm, scheme); }, [ctx.isDemo, ctx.project, ctx.cpm, ctx.healthCpm, ctx.healthOpts && ctx.healthOpts.profile, ctx.an && ctx.an.quality && ctx.an.quality.scheme]);
   if (!h) return null;
   if (h.blocked || h.score == null) return <span className="tag warn" data-testid="score-tag"><span className="dot" />{tr('shell.score_not_scored')}</span>;
+  if (ctx.isDemo) return <span className="tag warn" data-testid="score-tag" title={tr('shell.score_demo_title')}><span className="dot" />{tr('shell.score_tag_demo', { score: h.score.toFixed(1), level: h.level || '—' })}</span>;
   return <span className={'tag ' + (h.score >= 65 ? 'ok' : h.score >= 40 ? 'warn' : 'bad')} data-testid="score-tag"><span className="dot" />{tr('shell.score_tag', { score: h.score.toFixed(1), level: h.level || '—' })}</span>;
 }
 
@@ -42,14 +45,14 @@ function SubStrip({ ctx, Comp, home }) {
         {area.subs.map(x => <button key={x.key} onClick={() => ctx.go(ctx.tab, x.key)} className={'pill' + (x.key === ctx.sub ? ' on' : '')} data-testid={'sub-' + x.key}>{tr('shell.sub_' + ctx.tab + '_' + x.key)}</button>)}
       </div>
       {home ? null : <>
-      {Comp && Comp.caption ? Comp.caption(ctx) : <span className="mono" style={{ fontSize: 10.5, color: 'var(--muted)' }}>{tr('shell.data_date_2', { rev: m.rev, dataDate: m.dataDate, source: m.source })}</span>}
+      {Comp && Comp.caption ? Comp.caption(ctx) : <span className="mono" title={tr('shell.data_date_2', { rev: m.rev, dataDate: m.dataDate, source: m.source })} style={{ fontSize: 10.5, color: 'var(--muted)' }}>{tr('shell.data_date_2', { rev: m.rev, dataDate: m.dataDate, source: m.source })}</span>}
       <div style={{ flexGrow: 1 }} />
       {Comp && Comp.tags ? Comp.tags(ctx) : null}
       {/* AUD2-A1 (decision #11): no screen opens a project by itself; on the built-in sample the demo is one explicit click */}
       {ctx.isDemo && ctx.openDemo && ANALYSIS_TABS.includes(ctx.tab) ? <button type="button" className="btn ghost sm" data-testid="an-open-demo" onClick={ctx.openDemo}>{tr('projects.demo_open')}</button> : null}
       <ScoreTag ctx={ctx} />
       <ParityTag p={ctx.parity} />
-      {ctx.v && ctx.v.agFabInline ? <button type="button" className="btn ink sm" data-testid="agent-fab" aria-expanded={ctx.v.agDrawerOpen} onClick={ctx.v.onAgDrawer} title={tr('agentdrawer.schedule_agent')}>{tr('agentdrawer.agent')}</button> : null}
+      {ctx.v && ctx.v.agFabInline ? <button type="button" className="btn ghost sm" data-testid="agent-fab" aria-expanded={ctx.v.agDrawerOpen} onClick={ctx.v.onAgDrawer} aria-label={tr('agentdrawer.agent')} title={tr('agentdrawer.schedule_agent')}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 2.5l1.3 3.7 3.7 1.3-3.7 1.3L8 12.5 6.7 8.8 3 7.5l3.7-1.3z" /></svg></button> : null}
       </>}
     </div>
   );
@@ -101,8 +104,9 @@ export default function AnalysisShell({ ctx, home }) {
   return (
     <div className="an">
       <SubStrip ctx={ctx} Comp={Comp} home={body === home && !!home} />
+      {Comp && Comp.stripRow ? Comp.stripRow(ctx) : null}
       {body === home && home ? null : <ParityBanner ctx={ctx} />}
-      <div className="an-body">{body}</div>
+      <div className="an-body"><LazyBody key={ctx.tab + ':' + ctx.sub} name={tr('shell.sub_' + ctx.tab + '_' + ctx.sub)}>{body}</LazyBody></div>
     </div>
   );
 }

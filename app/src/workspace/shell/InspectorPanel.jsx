@@ -84,6 +84,7 @@ export default function InspectorPanel({ app, v }) {
   const order = INSP_PANES.filter(k => st.panes.includes(k)), firstOpen = tabbed ? focus : order.find(k => !fold.includes(k));
   const pinned = st.pinned && st.pinId ? st.pinId : null, one = !!shown && (ids.length <= 1 || !!pinned) && !!app.project && app.project.activities.some(a => a.id === shown); // a body shows an activity only for one selection
   const tabKey = (e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault(); const n = order[(order.indexOf(e.currentTarget.dataset.k) + d + order.length) % order.length]; unfold(n); e.currentTarget.parentNode.querySelector('[data-k="' + n + '"]').focus(); };
+  const rest = !st.byView[view] && order.every(k => k === 'props' || k === 'agent'); // the dock as it starts, nothing picked on this screen: b1-screens.css may hide an empty Properties
   const panes = (tabbed ? [focus] : order).map(k => (fold.includes(k) ? ( // tabs: only the front pane is mounted, so a hidden pane costs nothing and no control exists twice
         <button type="button" key={k} className="ws-insp-fstrip" data-testid={'insp-fstrip-' + k} title={tr('ws.insp.unfold_pane', { name: tr(PANE_KEY[k]) })} aria-label={tr('ws.insp.unfold_pane', { name: tr(PANE_KEY[k]) })} onClick={() => unfold(k)}>
           <G n={PANE_ICON[k]} s={16} /><span className="lbl">{tr(PANE_KEY[k])}</span><span className="ch"><G n="chevl" s={14} /></span>
@@ -103,7 +104,7 @@ export default function InspectorPanel({ app, v }) {
   return (
     <aside className="ws-insp" data-testid="insp-panel" aria-label={tr('ws.insp.title')} data-tab={focus} data-panes={order.join(',')} data-mode={tabbed ? 'tabs' : 'side'}>
       {tabbed ? (
-        <div className="ws-insp-col" style={{ width: wOf(focus) }}>
+        <div className="ws-insp-col" data-rest={rest ? '' : undefined} style={{ width: wOf(focus) }}>
           <div className="ws-dtabs" role="tablist" aria-label={tr('ws.insp.panes')}>
             {order.map(k => <button type="button" key={k} role="tab" data-k={k} className="ws-dtab" aria-selected={k === focus ? 'true' : 'false'} tabIndex={k === focus ? 0 : -1} data-testid={'insp-dtab-' + k} onClick={() => unfold(k)} onKeyDown={tabKey}><G n={PANE_ICON[k]} s={13} />{tr(PANE_KEY[k])}</button>)}
           </div>

@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { openDb, databaseTarget } from './db/index.mjs';
 import { createAuth, memoryMailer, HttpError, APPROVER_ROLES } from './auth.mjs';
+import { seedDemoUsers } from './demoUsers.mjs';
 import { csrfProblem } from './guard.mjs';
 import { mailerFromEnv } from './mail.mjs';
 import { createRecords, recordRoutes } from './records.mjs';
@@ -306,5 +307,6 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const port = Number(process.env.PORT) || 33034;
   const target = databaseTarget(process.argv[2]);
   const db = await openDb(target);
+  const demo = await seedDemoUsers(db); if (demo.refused) console.error('demo users refused: ' + demo.refused);
   createServer(createApp({ db, mailer: mailerFromEnv(), limiter: createLimiter(), appUrl: process.env.APP_URL })).listen(port, () => console.log(`Solvarium API ${VERSION} on :${port} (${db.dialect})`));
 }

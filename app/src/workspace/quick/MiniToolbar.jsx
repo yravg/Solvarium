@@ -7,6 +7,7 @@ import * as O from '../logic/appOps.js';
 import { assignPreview } from '../logic/selectionOps.js';
 import { getQuick } from '../logic/quick.js';
 import { rowsRect, clampPos } from './rowDom.js';
+import { G } from '../shell/glyphs.jsx';
 
 export default function MiniToolbar({ app, ids }) {
   const [pos, setPos] = useState(null);
@@ -64,19 +65,19 @@ export default function MiniToolbar({ app, ids }) {
     if (ok) { setPop(null); setVal(''); }
   };
   const btn = (id, label, glyph, onClick, disabled, why) => (
-    <button type="button" className="wq-mt-btn" data-testid={'wq-mt-' + id} disabled={disabled} title={disabled ? why : label} onClick={onClick}><span aria-hidden="true">{glyph}</span>{label}</button>
+    <button type="button" className="wq-mt-btn" data-testid={'wq-mt-' + id} disabled={disabled} title={disabled ? why : label} onClick={onClick}><G n={glyph} s={13} />{label}</button>
   );
   const noEdit = !edit ? tr('ws.cmd.reason_viewer') : '';
   const need2 = ids.length < 2 ? tr('ws.cmd.reason_two') : '';
   return (
     <div className="wq-mt" ref={ref} role="toolbar" aria-label={tr('ws.q.mt_aria')} data-testid="wq-mini-toolbar" style={pos ? { left: pos.x, top: pos.y } : { left: -9999, top: 0 }}>
       <span className="wq-mt-n" data-testid="wq-mt-count">{tr('ws.q.mt_n', { n: ids.length })}</span>
-      {btn('link', tr('ws.q.mt_link'), '→', () => O.linkRows(app), !edit || ids.length < 2, noEdit || need2)}
-      {btn('unlink', tr('ws.q.mt_unlink'), '×', () => O.unlinkRows(app), !edit || ids.length < 2, noEdit || need2)}
-      {btn('assign', tr('ws.q.mt_assign'), '☰', () => setPop(p => (p === 'assign' ? null : 'assign')), !edit || !resources.length, noEdit || tr('ws.q.mt_nores'))}
-      {btn('duration', tr('ws.q.mt_duration'), '⌚', () => { setVal(''); setPop(p => (p === 'duration' ? null : 'duration')); }, !edit, noEdit)}
-      {btn('delay', tr('ws.q.mt_delay'), '⇥', () => { setVal(''); setPop(p => (p === 'delay' ? null : 'delay')); }, !edit, noEdit)}
-      {btn('filter', tr('ws.q.mt_filter'), '▽', () => O.filterToSelection(app), false, '')}
+      {btn('link', tr('ws.q.mt_link'), 'link', () => O.linkRows(app), !edit || ids.length < 2, noEdit || need2)}
+      {btn('unlink', tr('ws.q.mt_unlink'), 'unlink', () => O.unlinkRows(app), !edit || ids.length < 2, noEdit || need2)}
+      {btn('assign', tr('ws.q.mt_assign'), 'menu', () => setPop(p => (p === 'assign' ? null : 'assign')), !edit || !resources.length, noEdit || tr('ws.q.mt_nores'))}
+      {btn('duration', tr('ws.q.mt_duration'), 'clock', () => { setVal(''); setPop(p => (p === 'duration' ? null : 'duration')); }, !edit, noEdit)}
+      {btn('delay', tr('ws.q.mt_delay'), 'arrowr', () => { setVal(''); setPop(p => (p === 'delay' ? null : 'delay')); }, !edit, noEdit)}
+      {btn('filter', tr('ws.q.mt_filter'), 'filter', () => O.filterToSelection(app), false, '')}
       {pop ? (
         <div className="wq-mt-pop" data-testid="wq-mt-pop" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); apply(); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setPop(null); } }}>
           {pop === 'assign' ? (

@@ -1,7 +1,8 @@
 // Browser checks for the analysis tabs (Assurance, Forensics, Risk, Time–Cost, Reports).
 // Usage: node scripts/test-analysis-ui.mjs [section ...]   (dev server on :33033, or UI_URL=...)
 // Each section runs in its own browser context (fresh localStorage), so sections are independent.
-// scripts/test-projects-ui.mjs runs every section too, through runAnalysisChecks().
+// Local-mode suite: it reads localStorage directly, and a signed-in member's projects are remote. Run it with the API off.
+// scripts/test-projects-ui.mjs runs every section too, through runAnalysisChecks(), and skips them with the API on.
 import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
 
@@ -122,7 +123,7 @@ export const SECTIONS = {
     await demoVersions(pg, 1);
     await tab(pg, 'Validation');
     await runChecks(pg);
-    const warn = pg.locator('[data-testid^="dcma-check-"]:has-text("⚠ WARN")').first();
+    const warn = pg.locator('[data-testid^="dcma-check-"][data-mark="WARN"]').first();
     const key = await warn.getAttribute('data-testid');
     await warn.locator('[role="button"]').click();
     const rows = pg.locator('[data-testid="' + key + '"] [data-testid="dcma-drill-row"]');
@@ -136,7 +137,7 @@ export const SECTIONS = {
     ok(await pg.locator('body').innerText().then(t => t.includes(id)), 'Gantt shows ' + id);
     await tab(pg, 'Validation');
     ok(await pg.locator('[data-testid="' + key + '"] [data-testid="dcma-drill-table"]').isVisible(), 'back on Validation the check is still expanded');
-    const pass = pg.locator('[data-testid^="dcma-check-"]:has-text("✓ PASS")').first();
+    const pass = pg.locator('[data-testid^="dcma-check-"][data-mark="PASS"]').first();
     await pass.locator('[role="button"]').click();
     ok(/No activities fail this check/.test(await pass.innerText()), 'a passing check says no activities fail');
     const [md] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="dcma-report-md"]')]);
@@ -223,9 +224,12 @@ export const SECTIONS = {
     ok(total > 0 && new RegExp('All changes\\s+' + total).test(t), 'summary shows ' + total + ' changes');
     ok(inputs === 1 && inputs + outputs === total, 'group counts add up: Inputs ' + inputs + ' + Outputs ' + outputs);
     ok(/Original duration\s+8 d\s+12 d/.test(t), 'the edited duration reads 8 d → 12 d');
+    // .csv, .md and Print live in the Export menu since the Compare redesign
+    await pg.click('[data-testid="fx-compare-export"] summary');
     const [md] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="fx-compare-md"]')]);
     const mdTxt = await readDownload(md);
     ok(/Update 1/.test(mdTxt) && /Update 2/.test(mdTxt) && mdTxt.includes('J2'), 'Markdown report names both revisions and the rows');
+    await pg.click('[data-testid="fx-compare-export"] summary');
     const [csv] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="fx-compare-csv"]')]);
     const csvRows = (await readDownload(csv)).trim().split('\n').filter(l => !l.startsWith('#') && /J\d+/.test(l)).length; // the first line is the project stamp
     ok(csvRows === total, 'CSV carries the same ' + csvRows + ' rows');
@@ -247,7 +251,8 @@ export const SECTIONS = {
     const steps = (await rows.allInnerTexts()).map(t => ({ t, wd: +(t.match(/(\d+) wd/) || [])[1], total: +t.trim().split(/\s+/).pop() }));
     ok(steps.length >= 2 && steps.every(s => s.wd > 0 && s.total > 0), steps.length + ' crash steps with finish and total cost');
     ok(steps.every((s, i) => !i || s.wd <= steps[i - 1].wd), 'finish never gets later from one step to the next');
-    const lc = steps.find(s => /least cost/.test(s.t)), ld = steps.find(s => /least duration/.test(s.t));
+    const tags = await pg.locator('[data-testid="tc-step-tags"]').allInnerTexts(), marked = (re) => { const t = tags.find(x => re.test(x)); return t && steps.find(s => parseInt(s.t, 10) === +t.match(/step (\d+)/)[1]); }; // the marks sit under the log
+    const lc = marked(/least cost/), ld = marked(/least duration/);
     ok(lc && lc.total === Math.min(...steps.map(s => s.total)), 'least-cost row has the lowest total (' + (lc && lc.total) + ')');
     ok(ld && ld.wd === Math.min(...steps.map(s => s.wd)), 'least-duration row has the earliest finish (' + (ld && ld.wd) + ' wd)');
     await pg.click('[data-testid="tc-full"]');
@@ -418,6 +423,11 @@ SECTIONS.scenarios = async function (pg, ok) {
   await pg.waitForSelector('[data-testid="risk-scenarios"]');
   ok(await pg.locator('[data-testid="risk-no-scenarios"]').count() === 1, 'no saved scenarios: empty state (' + (await pg.locator('[data-testid="risk-no-scenarios"]').innerText()).slice(0, 60) + '…)');
   await runRisk(pg);
+  await sub(pg, 'Risk', 'results');
+  const tileP80 = await pg.locator('[data-testid="risk-tile-p80"]').innerText(), rowP80 = (await pg.locator('[data-testid="conf-P80"] td').nth(1).innerText()).trim();
+  ok(tileP80.includes(rowP80), 'the P80 tile reads the confidence table row: ' + rowP80);
+  await pg.locator('[data-testid="tornado-switch"]').waitFor(); ok(await pg.locator('[data-testid="tornado-switch"] [role="radio"]').count() === 2, 'Results carries the duration and cost tornado switch');
+  await sub(pg, 'Risk', 'scenarios');
   await saveScen(pg, 'Run A');
   ok(await pg.locator('[data-testid="risk-scenarios-too-few"]').count() === 1, 'one scenario: "Select at least two scenarios to compare"');
   await runRisk(pg);
@@ -505,8 +515,12 @@ SECTIONS.uncertainty = async function (pg, ok) {
   await demoVersions(pg, 1);
   const before = { gantt: await ganttSnap(pg), csv: await scheduleCsv(pg), store: await storeSnap(pg) };
   await riskInputs(pg);
+  await pg.setViewportSize({ width: 1600, height: 900 }); await pg.waitForTimeout(300);
+  ok(await pg.evaluate(() => [...document.querySelectorAll('.ui-seg__scroller')].every(s => s.scrollWidth <= s.clientWidth + 1)), 'Risk Inputs at 1600: no segmented row hides an option');
+  ok(await pg.locator('[data-testid="risk-template-list"] button:visible').count() === 5, 'Risk Inputs: all five templates show');
+  await pg.setViewportSize({ width: 1500, height: 900 });
   const n0 = await unmodelled(pg);
-  const d2 = (await pg.locator('[data-testid="risk-input-grid"] span.mono:text-is("J2")').locator('xpath=following-sibling::span[2]').innerText()).trim();
+  const d2 = (await pg.locator('[data-testid="risk-input-grid"] tr:has(b:text-is("J2")) td:nth-child(3)').innerText()).trim();
   await pg.fill('input[aria-label="J2 O"]', String(Math.max(1, d2 - 1)));
   await pg.fill('input[aria-label="J2 ML"]', d2);
   await pg.fill('input[aria-label="J2 P"]', String(+d2 + 3));
@@ -792,7 +806,7 @@ SECTIONS.scorecard = async function (pg, ok) {
 
 // T-47-11: Risk > Register on DEMO-RIV: empty state, add / edit / delete with every field, kept on reload, the 5×5
 // map with its pre/post toggle and cell filter, proposals accepted or rejected, and the schedule never moves
-const regRows = async (pg) => (await pg.locator('[data-testid="risk-register"] .tr.click').allInnerTexts()).map(t => t.replace(/\s+/g, ' '));
+const regRows = async (pg) => (await pg.locator('[data-testid="risk-register"] tr.click').allInnerTexts()).map(t => t.replace(/\s+/g, ' '));
 async function addRisk(pg, vals) {
   await pg.click('[data-testid="risk-register"] .hd button:has-text("Risk")');
   const f = pg.locator('[data-testid="risk-editor"] input');
@@ -826,7 +840,7 @@ SECTIONS.register = async function (pg, ok) {
   ok(rows.length === 1 && rows[0].startsWith('R-02'), 'clicking R-02\'s cell filters the register to it');
   await cellOfId('R-02').click({ position: { x: 3, y: 3 } });
   // edit, then reload: every value is kept
-  await pg.locator('[data-testid="risk-register"] .tr.click:has-text("R-01")').click();
+  await pg.locator('[data-testid="risk-register"] tr.click:has-text("R-01")').click();
   await pg.locator('[data-testid="risk-editor"] input').nth(11).fill('Package manager');
   await pg.click('[data-testid="risk-editor"] button:text-is("Save")');
   const r1 = (await regRows(pg))[0];
@@ -843,7 +857,7 @@ SECTIONS.register = async function (pg, ok) {
   await P.locator('> div').first().locator('button:text-is("Reject")').click();
   ok((await regRows(pg)).length === 3 && await P.locator('> div').count() === p0 - 2, 'Reject removes the suggestion and leaves the register at 3');
   // delete
-  await pg.locator('[data-testid="risk-register"] .tr.click:has-text("R-02")').click();
+  await pg.locator('[data-testid="risk-register"] tr.click:has-text("R-02")').click();
   await pg.click('[data-testid="risk-editor"] button:text-is("Remove")');
   rows = await regRows(pg);
   ok(rows.length === 2 && !rows.some(r => r.startsWith('R-02')), 'Remove deletes R-02');
@@ -989,8 +1003,8 @@ async function exportDl(pg, k) {
 // T-35-12: Forensics > Trend. Construction demo (7 revisions): one point per revision in date order, hover titles with
 // version, data date and value, SPI(t) / BEI / CPLI tiles with arrows and amber / red bands, cost S-curve greyed out
 // without cost loading; DEMO-RIV with one version: single-point S-curve and "Save another version to see trends"
-const RED = 'rgb(180, 65, 42)', AMBER = 'rgb(154, 107, 18)';
-const trendTiles = (pg) => pg.locator('[data-testid^="fx-trend-tile-"]').evaluateAll(els => els.map(e => ({ id: e.dataset.testid.slice(14), v: e.querySelector('.v').innerText, c: getComputedStyle(e.querySelector('.v')).color })));
+const RED = 'bad', AMBER = 'warn'; // the tile's tone class on KpiTile
+const trendTiles = (pg) => pg.locator('[data-testid^="fx-trend-tile-"]').evaluateAll(els => els.map(e => { const v = e.querySelector('.ui-kpi-v'); return { id: e.dataset.testid.slice(14), v: v.innerText, c: v.classList[1] }; }));
 SECTIONS.trends = async function (pg, ok) {
   await pg.click('[data-testid="switcher"]'); await pg.click('[data-testid="switch-construction"]');
   await sub(pg, 'Forensics', 'trend');
@@ -1096,7 +1110,7 @@ SECTIONS.network = async function (pg, ok) {
 
 // T-23-12: Validation > Logic integrity on a looped version: five guard rows, the score blocked, the loop named in order,
 // names link to the Gantt, and removing the looping link in the Data tab clears the banner and scores again (no reload)
-const guardRow = async (pg, g) => (await pg.locator('[data-testid="guard-' + g + '"]').innerText()).split('\n').map(s => s.trim()).filter(Boolean);
+const guardRow = async (pg, g) => (await pg.locator('[data-testid="guard-' + g + '"]').innerText()).split(/[\n\t]+/).map(s => s.trim()).filter(Boolean);
 SECTIONS.loopguard = async function (pg, ok) {
   // the shipped dataset on start and Riverside Depot: no loop, a numeric score
   for (const open of [null, 'DEMO-RIV']) {
@@ -1106,7 +1120,7 @@ SECTIONS.loopguard = async function (pg, ok) {
     ok(loops[1] === '0' && loops[2] === 'Pass' && !(await pg.locator('[data-testid="loop-banner"]').count()), (open || 'start dataset') + ': Loops 0 Pass, no banner');
   }
   await runChecks(pg);
-  ok(await pg.locator('text="HEALTH SCORE"').count() === 1, 'Riverside Depot gets a health score');
+  ok(await pg.locator('[data-testid="valid-score"]').count() === 1, 'Riverside Depot gets a health score');
   await storedVersion(pg, "const a = P.activities.find(x => x.id === 'A5'), b = P.activities.find(x => (x.preds || []).some(p => p.id === 'A5')); a.preds = [...(a.preds || []), { id: b.id, type: 'FS', lag: 0 }];");
   await tab(pg, 'Validation');
   await pg.waitForSelector('[data-testid="logic-integrity"]');
@@ -1121,7 +1135,7 @@ SECTIONS.loopguard = async function (pg, ok) {
   await runChecks(pg);
   // four-panel Validation: the schedule-health card is the first column and the logic-integrity panel the second, so both are on screen together (no longer stacked)
   const above = await pg.locator('[data-testid="logic-integrity"]').count() === 1 && await pg.locator('[data-testid="dcma-not-scored"]').isVisible();
-  ok(above && await pg.locator('[data-testid="dcma-not-scored"]').innerText() === 'Not scored: the network contains a loop' && !(await pg.locator('text="HEALTH SCORE"').count()), 'Logic integrity panel beside the DCMA card; health score: "Not scored: the network contains a loop", no number');
+  ok(above && await pg.locator('[data-testid="dcma-not-scored"]').innerText() === 'Not scored: the network contains a loop' && !(await pg.locator('[data-testid="valid-score"]').count()), 'Logic integrity panel beside the DCMA card; health score: "Not scored: the network contains a loop", no number');
   // an activity named in a finding opens the Gantt on it
   const other = ids[1];
   await pg.click('[data-testid="loop-banner"] [data-act="' + other + '"]');
@@ -1139,7 +1153,7 @@ SECTIONS.loopguard = async function (pg, ok) {
   await tab(pg, 'Validation');
   await pg.waitForSelector('[data-testid="loop-banner"]', { state: 'detached', timeout: 1000 });
   const ms = Date.now() - t0;
-  ok((await guardRow(pg, 'loops'))[2] === 'Pass' && await pg.locator('text="HEALTH SCORE"').count() === 1 && await pg.evaluate(() => window.__noReload === 1), 'loop link removed: banner gone in ' + ms + ' ms, Loops Pass, health score back, same page');
+  ok((await guardRow(pg, 'loops'))[2] === 'Pass' && await pg.locator('[data-testid="valid-score"]').count() === 1 && await pg.evaluate(() => window.__noReload === 1), 'loop link removed: banner gone in ' + ms + ' ms, Loops Pass, health score back, same page');
 };
 
 // T-56-12: Projects > Portfolio on the real store: the empty state, one row per stored project with every column,
@@ -1213,7 +1227,7 @@ SECTIONS.dcmadrill = async function (pg, ok) {
     rep[title] = { status: (part.match(/\*\*Status:\*\* ([\w/]+)/) || [])[1], thr: (part.match(/\*\*Threshold:\*\* (\S+)/) || [])[1],
       rows: part.split('\n').filter(l => /^\| (?!ID |-)/.test(l)).map(l => l.split('|').slice(1, -1).map(c => c.trim())) };
   }
-  const shown = await pg.evaluate(() => { const h = [...document.querySelectorAll('div')].find(d => d.textContent === 'HEALTH SCORE'); return +h.parentElement.parentElement.textContent.match(/^\d+/)[0]; });
+  const shown = +(await pg.innerText('[data-testid="valid-score"] .ui-kpi-v'));
   ok(+(txt.match(/## Overall Score: (\d+)\/100/) || [])[1] === shown, 'health score on screen ' + shown + ' = the report');
   const checks = pg.locator('[data-testid^="dcma-check-"]');
   const n = await checks.count();
@@ -1248,6 +1262,8 @@ SECTIONS.dcmadrill = async function (pg, ok) {
 const benchSec = (pg) => pg.locator('[data-testid="benchmark-section"] [data-testid="bench-verdict"]').evaluateAll(els => els.map(e => {
   const r = e.parentElement; return { key: r.dataset.testid.slice(6), cells: [...r.children].map(c => c.innerText.trim()), verdict: e.dataset.verdict, text: e.innerText.trim(), marker: !!r.children[2].querySelector('span[style*="50%"][style*="border"]') };
 }));
+// the Benchmark section is a closed rail row until it is opened
+const openBench = (pg) => pg.evaluate(() => { document.querySelector('[data-testid="benchmark-section"]').open = true; });
 async function benchAdd(pg, label) {
   await pg.click('[data-testid="benchmark-section"] [data-testid="bench-add"]');
   await pg.fill('[data-testid="bench-add-form"] input', label);
@@ -1256,6 +1272,7 @@ async function benchAdd(pg, label) {
 SECTIONS.benchvalid = async function (pg, ok) {
   await tab(pg, 'Validation');
   await pg.waitForSelector('[data-testid="benchmark-section"]');
+  await openBench(pg);
   ok(await pg.evaluate(() => document.querySelector('[data-testid="benchmark-section"]').parentElement === document.querySelector('[data-testid="logic-integrity"]').parentElement), 'Benchmark section sits in the DCMA schedule health column');
   const rows = await benchSec(pg);
   ok(rows.map(r => r.cells[0]).join('|') === 'Missing logic|Hard constraints|Negative float|High float|Lags|Non-FS links|High duration|Logic density|Overall score', 'nine metric rows: ' + rows.map(r => r.cells[0]).join(', '));
@@ -1273,6 +1290,8 @@ SECTIONS.benchvalid = async function (pg, ok) {
 
   await openDemo(pg, 'DEMO-RIV');
   await tab(pg, 'Validation');
+  await pg.waitForSelector('[data-testid="benchmark-section"]');
+  await openBench(pg);
   await pg.waitForSelector('[data-testid="bench-not-enough"]');
   const ne = await pg.locator('[data-testid="bench-not-enough"]').innerText();
   ok(/^Not enough projects to benchmark \(0 of 5 needed\)/.test(ne) && !(await benchSec(pg)).length && !(await pg.locator('[data-testid="benchmark-section"] >> text=P25').count())
@@ -1532,6 +1551,7 @@ SECTIONS.healthmd = async function (pg, ok) {
   // the headline table now ends at the next heading (a By category table sits between it and the WBS table)
   ok(md.includes('Score ' + sc.composite + ' / 100') && (md.split('## Headline checks')[1] || '').split(/\n## /)[0].split('\n').filter(l => l.startsWith('| ')).length === labels + 2 && /## WBS level 1/.test(md) && /## Reading/.test(md), 'the report carries the screen composite ' + sc.composite + ', all ' + labels + ' headline checks, the WBS table and the reading');
   await openTab(pg, 'Agent');
+  await pg.click('[data-testid="agent-left-analysis"]'); // Analysis presets sit behind the left pane's tab
   await pg.click('[data-testid="agent-analysis-presets"] button:has-text("Health score")');
   await pg.waitForFunction(() => /Scorecard · .+ · DD /.test(document.body.innerText), null, { timeout: 20000 });
   const t = (await pg.locator('body').innerText()).replace(/\s+/g, ' ');

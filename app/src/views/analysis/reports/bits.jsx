@@ -19,7 +19,7 @@ export const Head = ({ label, cap, children, style }) => (
 );
 // Reference chip that opens the screen an answer came from.
 export const Ref = ({ ctx, to, children }) => (
-  <button type="button" onClick={() => to && ctx.go(to[0], to[1])} style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 5, height: 20, padding: '0 8px', borderRadius: 5, border: '1px solid var(--ink)', background: 'transparent', fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--ink)', cursor: 'pointer' }}>↗ {children}</button>
+  <button type="button" className="lnk" onClick={() => to && ctx.go(to[0], to[1])}>{children}</button>
 );
 export const Cite = ({ children }) => <span className="cite" style={{ marginLeft: 4 }}>{children}</span>;
 

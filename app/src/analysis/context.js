@@ -102,6 +102,7 @@ export function subOf(tab, subState) {
  *   project                   open engine project { activities, resources, calendars, … } or null
  *   cpm                       solveCPM(project) result (ES/EF/LS/LF/TF maps …) or null
  *   p6Cpm                     the P6 view in the same shape (state/spider.js p6Cpm: P6 minute CPM, or the dates and floats P6 stored) or null
+ *   healthCpm, healthOpts     the CPM and profile Validation scores (state/spider.js cpmForView, healthOpts); read through agent/dcma.js healthInput
  *   plan                      AIRL leveled result or null (not run yet)
  *   startDate                 'YYYY-MM-DD', day 0 of the engine grid
  *   demo                      RIVERSIDE demo dataset (design note s4)
@@ -134,7 +135,7 @@ export function subOf(tab, subState) {
  *   d.byCode   Map(code → row) · d.finish (ms) · d.net / d.res for the raw analysis CPM
  * Cached per project and source text; the demo returns source 'demo' and no rows (screens use ctx.demo).
  */
-export function makeAnalysisContext({ calc, tab, subState, go, v, E, project, cpm, p6Cpm, plan, startDate, datasetKey, realMeta, source, an, setAn, toast, store, showInGantt, pushUpdate, selection, select, refAgent, proposeEdits, modelChat, openDemo, loadDemoInputs: loadDemo }) {
+export function makeAnalysisContext({ calc, tab, subState, go, v, E, project, cpm, p6Cpm, healthCpm, healthOpts, plan, startDate, datasetKey, realMeta, source, an, setAn, toast, store, showInGantt, pushUpdate, selection, select, refAgent, proposeEdits, modelChat, openDemo, loadDemoInputs: loadDemo }) {
   const sub = subOf(tab, subState);
   const isDemo = datasetKey === 'construction' || !project;
   const bags = an || {};
@@ -158,7 +159,7 @@ export function makeAnalysisContext({ calc, tab, subState, go, v, E, project, cp
     : isDemo ? { ...RIVERSIDE.parity } : { state: 'unknown', mismatches: null, rev: meta.rev };
   return {
     tab, sub: sub ? sub.key : null, area: sub ? sub.area : null, go,
-    v, E, project: project || null, cpm: cpm || null, p6Cpm: p6Cpm || null, plan: plan || null, startDate,
+    v, E, project: project || null, cpm: cpm || null, p6Cpm: p6Cpm || null, healthCpm: healthCpm || null, healthOpts: healthOpts || null, plan: plan || null, startDate,
     demo: RIVERSIDE, isDemo, meta, demoInputs,
     retryDemoInputs: () => setAn && setAn('demoInputs', p => ({ retry: (p.retry || 0) + 1 })),
     source: source || null, parity, calc: calc || '', an: bags, setAn, toast, store: store || null,

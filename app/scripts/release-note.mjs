@@ -27,6 +27,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   fs.writeFileSync(file, draft(version, date, last ? last.date : '0000'));
   const pkg = path.join(APP, 'package.json'), text = fs.readFileSync(pkg, 'utf8');
   fs.writeFileSync(pkg, text.replace(/("version":\s*")[^"]+"/, `$1${version}"`));
+  const pack = path.join(APP, 'src/analysis/reports/pack.js'); // the report footer keeps its own copy, read without Vite
+  fs.writeFileSync(pack, fs.readFileSync(pack, 'utf8').replace(/VERSION = 'Solvarium [^']+'/, `VERSION = 'Solvarium ${version}'`));
   const lastFile = last ? `release-notes/v${last.version}.md` : 'package.json';
   const since = spawnSync('git', ['log', '-1', '--format=%h', '--', lastFile], { cwd: APP, encoding: 'utf8' }).stdout.trim();
   const commits = spawnSync('git', ['log', since + '..HEAD', '--format=  %s', '--grep=^feat', '--grep=^fix'], { cwd: APP, encoding: 'utf8' }).stdout;

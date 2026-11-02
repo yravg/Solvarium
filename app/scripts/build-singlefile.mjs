@@ -5,8 +5,8 @@
 // T-62-01 size: the app script is about 3.2 MB of minified JS, which alone broke the 2 MB gate. The page now
 // carries it as gzip + base64 (about 1.2 MB) and a 1 KB loader inflates it with the browser's own
 // DecompressionStream (Chrome/Edge 80+, Firefox 113+, Safari 16.4+) before the app starts. Nothing is dropped:
-// the page runs the same bytes as dist/, so every result is identical. The size budget is tested by
-// scripts/test-singlefile-size.mjs (docs/RELEASE.md, "Single-file size budget").
+// the page runs the same bytes as dist/, so every result is identical. Its payload is tested by
+// scripts/test-singlefile-size.mjs (docs/RELEASE.md, "Single-file size").
 //
 // Usage: npm run build:single, then node build-singlefile.mjs [out.html] [built dir, default dist-single]
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';

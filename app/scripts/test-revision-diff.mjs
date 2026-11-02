@@ -134,7 +134,7 @@ console.log('US-FC01 print / PDF of the change register');
   ok(html.includes('@page') && html.includes('thead{display:table-header-group}') && html.includes('printed 2026-10-01') && /of \d+ matched activities changed/.test(html), 'A4 print rules with repeated table heads, a footer line and the summary statistics');
   ok(/No differences between these revisions/.test(registerHtml(diffRevisions(r1, rev('Update 2', base)))), 'identical revisions print "No differences"');
   const src = (await import('fs')).readFileSync(new URL('../src/views/analysis/forensics/Compare.jsx', import.meta.url), 'utf8');
-  ok(/data-testid="fx-compare-print"/.test(src) && /registerHtml\(d/.test(src) && /data-testid="fx-compare-chips"/.test(src) && /data-testid="fx-compare-stats"/.test(src), 'Compare view: Print / PDF button, change-type chips and the summary statistics are wired');
+  ok(/data-testid="fx-compare-print"/.test(src) && /registerHtml\(d/.test(src) && /testid="fx-compare-chips"/.test(src) && /data-testid="fx-compare-stats"/.test(src), 'Compare view: Print / PDF button, change-type chips and the summary statistics are wired');
 }
 
 console.log('US-FC01 two files straight into the compare');

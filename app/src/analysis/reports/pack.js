@@ -26,7 +26,7 @@ import { optionsOf, progressMode } from '../forensics/rev.js';
 import { withCover } from './cover.js';
 import { MIN_SET } from '../quality/benchmark.js';
 
-export const VERSION = 'Solvarium 1.1.0'; // keep equal to package.json "version" (test-analysis-reports checks it)
+export const VERSION = 'Solvarium 1.2.0'; // keep equal to package.json "version": release-note.mjs sets both, test-release-notes checks it
 export const PACKS = [
   { key: 'exec', name: 'Executive summary', fmt: 'PDF · HTML', desc: '2 pages · score, slip, P80, top drivers' },
   { key: 'schedule', name: 'Schedule report', fmt: 'PDF · HTML', desc: 'DWTS P6 layout · activity table with bars' },

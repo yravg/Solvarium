@@ -45,7 +45,17 @@ try {
   await pg.click('[data-testid="ws-view-toggle"]'); await pg.click('[data-testid="ws-pw-open"]');
   await pg.waitForSelector('[data-testid="pw"]');
   ok(await win('U01').getAttribute('role') === 'dialog' && await win('U01').getAttribute('data-mode') === 'float', 'header button opens the Project Window as a floating window');
-  ok(await pg.locator('[data-testid^="pw-cat-"]').count() === 10, 'ten category groups');
+  ok(await pg.locator('[data-testid^="pw-cat-"]').count() === 17, '17 groups');
+  await pg.click('[data-testid="pw-fold-cost"]');
+  ok(await pg.locator('[data-testid="pw-entry-F32"]').count() === 0 && await pg.getAttribute('[data-testid="pw-fold-cost"]', 'aria-expanded') === 'false', 'a group folds');
+  await pg.fill('[data-testid="pw-search"]', 'cost components');
+  ok(await pg.locator('[data-testid="pw-entry-F32"]').count() === 1, 'a search reaches into a folded group');
+  await pg.fill('[data-testid="pw-search"]', '');
+  await pg.click('[data-testid="pw-fold-cost"]');
+  await pg.click('[data-testid="pw-nav-calendars"]');
+  ok(await pg.locator('[data-testid^="pw-cat-"]').count() === 1, 'the group column shows one group');
+  await pg.click('[data-testid="pw-nav-all"]');
+  ok(await pg.locator('.pw-gh svg').count() === 17, 'every group head has its icon');
   const nEntries = await pg.locator('[data-testid^="pw-entry-"]').count();
   ok(nEntries >= 87, 'every catalog entry is listed (' + nEntries + ')');
   ok(await pg.locator('[data-testid^="pw-entry-"][data-state="planned"]').count() === 0 && await pg.getAttribute('[data-testid="pw-entry-F28"]', 'aria-disabled') !== 'true', 'no screen is planned any more: every entry is built and enabled');

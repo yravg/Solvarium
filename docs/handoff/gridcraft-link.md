@@ -6,14 +6,14 @@ https://claude.ai/artifact/4LsydRnLxYTuJM2WPQzaFv. Milestone repo: `E:/devSchedu
 | Step | State | Evidence |
 |---|---|---|
 | Roadmap, handoff, update rule in both repos | done | this commit, Milestone CLAUDE.md |
-| 1 Find it (F127 keyword) | open | |
-| 2 Pin bot (oyenza pattern) | open | Milestone repo has only ci.yml |
-| 3 First pin update | open | pin 66ce6be4; upstream pushed 2026-11-01 |
-| 4 Solvarium build from the pin | open | |
-| 5 Mount window | open | |
-| 6 Same sign-in | open | server/auth.mjs has uncommitted work |
-| 7 Cross-product files | open | owner said yes |
-| 8 Main app entry | blocked | main revamp session owns header and ribbon |
+| 1 Find it (F127 keyword) | done | b5c2723ce on yravg/gc-mount |
+| 2 Pin bot | done, unmerged | Milestone yravg/gc-pin 9dfcdf6; workflow never run |
+| 3 First pin update | blocked: owner | Milestone yravg/gc-pin-update 381e290, tests pass, needs push and merge |
+| 4 Solvarium build from the pin | done | 29470fbe2; CI artifact job not built |
+| 5 Mount window F182 | done | 29470fbe2, test:gridcraft 43, browser run |
+| 6 Same sign-in | partial | d3e088d1b design, ac46c42ce Solvarium module; auth.mjs wiring and Milestone side open |
+| 7 Cross-product files | partial | f76d50762 button, hidden until tickets are live |
+| 8 Main app entry | blocked | main revamp session owns header and ribbon; not reached |
 
 Owner answered all three questions on 2026-11-01: see the roadmap.
 
@@ -41,6 +41,8 @@ Sessions that touched these canvases (Orca search, resume by id):
 | dc8a53d7 (Milestone repo) | Milestone main push, GridCraft for Solvarium | 2026-10-24 |
 | 8b426ecb (Milestone repo) | Crafts port | 2026-10-22 |
 
-Known failures: none. Nothing is built yet.
+Known failures: none. Accepted workbooks stay in F182, not written to the schedule.
 
-Next step: step 1, then step 2. Compare live XLG and EXT boards with the PRDs.
+XLG boards named in no PRD doc (name search, 2026-11-01): DeckPreview ExportCenter FormulaTrace NameManager NtpMilestones ReportBuilder ReportPreview ResolveBreak RevisionCompare ScenarioChat ScenarioCompare SequenceRules SimopsBoard SyncGantt TransitCalc VesselMap VesselUtilisation WeatherWindows WorkbookViewer WritebackDiff.
+
+Next step: owner pushes the Milestone pin; wire tickets.

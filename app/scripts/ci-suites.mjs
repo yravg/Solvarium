@@ -20,6 +20,7 @@ export const FAST = [
   'test:imex', 'test:storage-targets', 'test:web-viewer',
   'test:jsx-literals', 'test:i18n-parity-rows', 'test:uia',
   'test:ci-suites', 'test:dead', 'test:ids', 'test:safe',
+  'test:design-ui', 'test:b1-atoms',
   'test:fin-lev',
   'test:fin-fin',
   'test:ifc3d',
@@ -94,6 +95,8 @@ export const FAST = [
   'test:xlg-vessels', // XLG-234 weather, utilisation, SIMOPS, transit cores + scenario glue
   'test:xlg-cd', // XLG-171..173 CD rule engine
   'test:xlhost', // XLG-231 Solvarium for Excel add-in host: ribbon registry, strings, host logic
+  'test:gridcraft', // GridCraft mount: palette keyword, build pin, bridge logic
+  'test:signin-ticket', // GridCraft steps 6 + 7: one-time sign-in ticket for the Milestone hand-off (issue needs project access, expiry, single use, audience, tamper)
   'test:xlg-reportpanes', // XLG-235 F116 by ribbon command, F159 Export center, F160 Activity log
   'test:xlg-demos', // XLG-238 add-in demo projects: build, save, open, solve, the windows' cores read them
   'test:xlg-hostview', // XLG-231 / XLG-237 Field and Contract windows open on the view the ribbon command names (props.cmd)
@@ -157,6 +160,7 @@ export const NOT_IN_CI = {
   'test:favs-ui': 'browser suite, needs a dev server (UI_URL)',
   'test:montecarlo': ANALYSIS, 'test:mc-benchmark': ANALYSIS, 'test:submittal': ANALYSIS, 'test:risk-correlation': ANALYSIS,
   'test:risks': ANALYSIS, 'test:costrisk': ANALYSIS, 'test:scenarios': ANALYSIS, 'test:analysis-ui': ANALYSIS,
+  'test:p6-toolbars-ui': UI,
   'test:e2e': 'alias of the four test-e2e-*.mjs flows, each its own step in the e2e job',
   'test:desktop-e2e': 'needs the built Windows installer; .github/workflows/desktop.yml runs it after cargo tauri build',
   'test:models-ui': UI + '; needs a connected model provider',
@@ -201,6 +205,7 @@ export const NOT_IN_CI = {
   'test:resmat-gantt-ui': UI + '; expandable Resource / Material Gantt on the built-in Spider demo 1km road #5 (catalog SP-ROAD-5)',
   'test:demoinputs-ui': UI + '; clean profile: Risk / Time-cost / Reports with no project open 1km road #5, the Riverside demo switch keeps the sample',
   'test:aud2-nav-ui': UI + '; audit v2 T-A1 / T-A2 / T-A3: no tab switches the project, a project link survives a fresh browser and a reload, one 404 screen',
+  'test:main-bugs-ui': UI + '; the composer wraps, the score matches, a crashing screen stays in its screen',
   'test:whatsnew-ui': UI + '; what is new tour: start on the 1km road #5 demo, walk five updates, Esc closes, the unseen counter drops',
   'test:props-windows-ui': UI + '; wave B: resource properties and a department on the Resource Gantt in the 1km road demo, the edit sticks and Undo reverts it',
   'test:back-ui': UI + '; W7 Back / Forward on Spider Demo 1km road #5 (Projects demos shelf)',
