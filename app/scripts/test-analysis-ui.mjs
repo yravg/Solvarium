@@ -1,7 +1,8 @@
 // Browser checks for the analysis tabs (Assurance, Forensics, Risk, Time–Cost, Reports).
 // Usage: node scripts/test-analysis-ui.mjs [section ...]   (dev server on :33033, or UI_URL=...)
 // Each section runs in its own browser context (fresh localStorage), so sections are independent.
-// scripts/test-projects-ui.mjs runs every section too, through runAnalysisChecks().
+// Local-mode suite: it reads localStorage directly, and a signed-in member's projects are remote. Run it with the API off.
+// scripts/test-projects-ui.mjs runs every section too, through runAnalysisChecks(), and skips them with the API on.
 import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
 
