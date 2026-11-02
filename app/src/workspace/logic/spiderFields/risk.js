@@ -16,7 +16,7 @@ import { threeScenarioFacts, scenarioMap } from '../../../analysis/risk/threeSce
 import { probBy } from '../../../analysis/risk/sensitivity.js';
 import { inverse } from '../../../analysis/risk/sample.js';
 import { MODELS } from '../riskCurves.js';
-import { inputsOf } from '../mcSetup.js';
+import { inputsOf } from '../mcInputs.js';
 import { actCost } from '../riskScenarios.js';
 import { activityCashFlows, activityFinance } from '../financeCommands.js';
 import { isoOfDay } from '../../../util/dates.js';
