@@ -7,6 +7,7 @@
 import React from 'react';
 import { tr, useLocale } from '../i18n/index.js';
 import * as D from '../workspace/logic/homeDrop.js';
+import { homeView } from '../workspace/logic/homeImport.js';
 import { MAX_UPLOAD_MB } from '../io/uploadGuard.js';
 import { Dropzone } from '../../vendor/yravg-b1/components/dropzone.t1.jsx';
 
@@ -18,6 +19,16 @@ export default function HomeDrop({ app, v }) {
   const batch = React.useRef(null);
   const [note, setNote] = React.useState(null);
   const count = (files) => setNote(D.dropNote(files ? files.length : 0));
+  const seen = React.useRef(new Set());
+  // HOM-061: a file the Dropzone refuses itself (too large, wrong type) never reaches importFile; on Home its guard message goes to the
+  // composer's error panel as a failed import does. Only the first new row of a drop counts (first of many, HOM-025).
+  const onChange = React.useCallback((items) => {
+    const fresh = items.filter(i => !seen.current.has(i.id));
+    fresh.forEach(i => seen.current.add(i.id));
+    const r = fresh[0];
+    if (r && r.status === 'error') app.setState({ homeImport: { phase: 'failed', name: r.name, size: r.size, message: r.error, file: r.file, opts: { preview: true } } });
+  }, [app]);
+  const imp = app.state.homeImport, shown = homeView({ phase: imp && imp.phase }).drop; // HOM-060: the Dropzone folds while the error panel shows
 
   // one drop or pick = one batch: the Dropzone calls onUpload once per file in the same tick, only the first imports
   const onUpload = React.useCallback((file, onProgress) => {
@@ -45,10 +56,10 @@ export default function HomeDrop({ app, v }) {
   }, [app]);
 
   return (
-    <section ref={ref} className="home-drop" data-over={(v && v.dropOver) || undefined} aria-label={tr('ws.home.dz_region')} data-testid="home-drop"
+    <section ref={ref} className="home-drop" hidden={!shown} data-over={(v && v.dropOver) || undefined} aria-label={tr('ws.home.dz_region')} data-testid="home-drop"
       onDrop={e => { e.stopPropagation(); app.setState({ dropOver: false }); count(e.dataTransfer && e.dataTransfer.files); }}
       onChangeCapture={e => { if (e.target && e.target.type === 'file') count(e.target.files); }}>
-      <Dropzone accept={D.ACCEPT} maxSize={D.MAX_BYTES} onUpload={onUpload} say={say} hint={tr('ws.home.dz_hint', { max: MAX_UPLOAD_MB })} />
+      <Dropzone accept={D.ACCEPT} maxSize={D.MAX_BYTES} onUpload={onUpload} onChange={onChange} say={say} hint={tr('ws.home.dz_hint', { max: MAX_UPLOAD_MB })} />
       {note ? <p className="home-drop-note" role="status" data-testid="home-drop-note">{tr(note.key, note.vals)}</p> : null}
     </section>
   );

@@ -1,7 +1,8 @@
 // Home tab (docs/requirements/home-tab.prd.md HOM-001 to 009, canvas board HM15): the Home menu bar in the ribbon's place, the side menu
 // in the left panel, the greeting and the context line. The view only renders: the menu model, the greeting and the schedule rows come
 // from workspace/logic/homeMenu.js; every item runs a command of workspace/logic/commands.js, as the palette does.
-// Steps 3 to 7 of docs/roadmap/home-tab.md add the composer, the starts, the recent cards and the drop area under the greeting.
+// Steps 3 to 7 of docs/roadmap/home-tab.md add the composer, the starts, the recent cards and the drop area under the greeting; step 6 puts the
+// import check, the error panel and the narrow drop highlight inside the composer (views/HomeImport.jsx, workspace/logic/homeImport.js).
 import React from 'react';
 import { tr, addStrings, useLocale, setLocale, getLocale } from '../i18n/index.js';
 import { buildCommands } from '../workspace/logic/commands.js';
@@ -15,6 +16,8 @@ import HomeComposer from './HomeComposer.jsx';
 import HomeStarts from './HomeStarts.jsx';
 import HomeRecent from './HomeRecent.jsx';
 import HomeDrop from './HomeDrop.jsx';
+import HomeImport from './HomeImport.jsx';
+import * as I from '../workspace/logic/homeImport.js';
 import './home-page.css';
 
 addStrings(home);
@@ -150,6 +153,9 @@ export default function HomeTab({ app, v }) {
   let info = null; try { info = app.wsShellInfo ? app.wsShellInfo() : null; } catch { info = null; }
   const open = !!(app.projActive && app.projActive()); // HOM-040: no project means no open schedule from the Projects store, not the built-in sample
   const ctx = open ? H.contextLine(app.project, info && info.dataDate) : null; // the same data date as the status bar (HOM-005)
+  const imp = app.state.homeImport; // step 6: the read, a failure, the check and the drop highlight in the composer (HOM-022, 023, 060, 080)
+  const iv = I.homeView({ narrow: width < 1100, over: !!v.dropOver, phase: imp && imp.phase, preview: !!v.importPreview });
+  const down = I.modelDown(v.agChat, app.state.agent && app.state.agent.msgs); // HOM-063: the chip reads Skedy · Rules and a note says why
   return (
     <div className="home" data-testid="home-page">
       <MenuBar app={app} v={v} on={on} setOn={setOn} side={side} toggleSide={() => setSideSaved(!side)} toggleRef={toggleRef} width={width} hasProject={open} />
@@ -161,10 +167,11 @@ export default function HomeTab({ app, v }) {
             <p className="home-ctx" data-testid="home-ctx">{ctx
               ? (ctx.dataDate ? tr('ws.home.ctx', { name: ctx.name, n: ctx.activities, date: ctx.dataDate }) : tr('ws.home.ctx_nodate', { name: ctx.name, n: ctx.activities }))
               : tr('ws.home.no_schedule')}</p>
-            <HomeComposer app={app} v={v} />
+            <HomeComposer app={app} v={down ? { ...v, agChat: { ...v.agChat, value: 'rules' } } : v} top={<HomeImport app={app} v={v} slot={iv.slot} />} />
+            {down ? <p className="home-cmp-down" role="status" data-testid="home-cmp-down">{tr('ws.home.cmp_model_down', { model: v.agChat.model || v.agChat.value })}</p> : null}
             <HomeDrop app={app} v={v} />
             <HomeStarts app={app} v={v} />
-            <HomeRecent app={app} />
+            {iv.recent ? <HomeRecent app={app} /> : null}
           </div>
         </main>
       </div>

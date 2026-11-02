@@ -187,17 +187,17 @@ const snap = (pg) => pg.evaluate(() => JSON.stringify(window.__wsApp.project));
   await pg.evaluate(() => window.__wsApp.setState({ dropOver: false }));
   const before = await snap(pg);
   await pg.locator('[data-testid=home-drop] input[type=file]').setInputFiles({ name: 'demo.sm', mimeType: 'text/plain', buffer: SM });
-  await pg.waitForSelector('[data-testid=import-preview]', { timeout: 15000 }).catch(() => {});
-  ok(await count(pg, '[data-testid=import-preview]') === 1, 'HOM-021: a .sm set on the Dropzone opens the import preview');
+  await pg.waitForSelector('[data-testid=home-imp-check]', { timeout: 15000 }).catch(() => {});
+  ok(await count(pg, '[data-testid=home-imp-check]') === 1, 'HOM-021: a .sm set on the Dropzone opens the import check (HOM-023)');
   ok(await count(pg, '[data-testid=home-drop] .ui-dzc__row') === 1, 'HOM-027: the file has one Dropzone row');
-  await pg.locator('[data-testid=import-preview-cancel]').click(); await pg.waitForTimeout(300);
-  ok(await count(pg, '[data-testid=import-preview]') === 0 && await snap(pg) === before, 'HOM-023: Cancel leaves the open project unchanged, byte for byte');
+  await pg.locator('[data-testid=home-imp-cancel]').click(); await pg.waitForTimeout(300);
+  ok(await count(pg, '[data-testid=home-imp-check]') === 0 && await snap(pg) === before, 'HOM-023: Cancel leaves the open project unchanged, byte for byte');
   await pg.locator('[data-testid=home-drop] input[type=file]').setInputFiles([
     { name: 'one.json', mimeType: 'application/json', buffer: JSON_FILE }, { name: 'two.sm', mimeType: 'text/plain', buffer: SM }, { name: 'three.sm', mimeType: 'text/plain', buffer: SM }]);
-  await pg.waitForSelector('[data-testid=import-preview]', { timeout: 15000 }).catch(() => {});
+  await pg.waitForSelector('[data-testid=home-imp-check]', { timeout: 15000 }).catch(() => {});
   ok(/2 other files were not imported/.test(await pg.locator('[data-testid=home-drop-note]').innerText().catch(() => '')), 'HOM-025: three files, the note says 2 were left out');
-  ok(await count(pg, '[data-testid=import-preview]') === 1, 'the first file (a .json) opens the import preview');
-  await pg.locator('[data-testid=import-preview-cancel]').click(); await pg.waitForTimeout(300);
+  ok(await count(pg, '[data-testid=home-imp-check]') === 1, 'the first file (a .json) opens the import check (HOM-023)');
+  await pg.locator('[data-testid=home-imp-cancel]').click(); await pg.waitForTimeout(300);
   ok(await snap(pg) === before, 'and Cancel again leaves the project unchanged');
   const calls = await pg.evaluate(async (text) => { // HOM-020: a drop on the greeting, outside the Dropzone, counts and imports once
     const a = window.__wsApp, orig = a.importFile; let n = 0; a.importFile = function (...x) { n++; return orig.apply(this, x); };
@@ -205,8 +205,8 @@ const snap = (pg) => pg.evaluate(() => JSON.stringify(window.__wsApp.project));
     document.querySelector('[data-testid=home-greeting]').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
     await new Promise(r => setTimeout(r, 1500)); a.importFile = orig; return n;
   }, SM.toString('latin1'));
-  ok(calls === 1 && await count(pg, '[data-testid=import-preview]') === 1, 'HOM-020: a drop anywhere on Home imports once and opens the preview (' + calls + ' call)');
-  await pg.locator('[data-testid=import-preview-cancel]').click(); await pg.waitForTimeout(300);
+  ok(calls === 1 && await count(pg, '[data-testid=home-imp-check]') === 1, 'HOM-020: a drop anywhere on Home imports once and opens the check (' + calls + ' call)');
+  await pg.locator('[data-testid=home-imp-cancel]').click(); await pg.waitForTimeout(300);
   ok(await snap(pg) === before, 'Cancel after a page drop leaves the project unchanged');
   await pg.evaluate(() => window.__wsApp.setState({ tab: 'gantt', dropOver: true })); await pg.waitForTimeout(400);
   ok(await count(pg, '.drop-overlay') === 1, 'HOM-020: other tabs keep the global drop overlay');
@@ -219,8 +219,8 @@ const snap = (pg) => pg.evaluate(() => JSON.stringify(window.__wsApp.project));
   await pg.waitForSelector('[data-testid=home-page]', { timeout: 20000 }).catch(() => {});
   ok(!(await pg.locator('[data-testid=home-drop] .ui-dzc__area').isVisible().catch(() => false)), 'HOM-080: no Dropzone at 1024 px');
   await pg.locator('[data-testid=home-drop] input[type=file]').setInputFiles({ name: 'demo.sm', mimeType: 'text/plain', buffer: SM });
-  await pg.waitForSelector('[data-testid=import-preview]', { timeout: 15000 }).catch(() => {});
-  ok(await count(pg, '[data-testid=import-preview]') === 1, 'HOM-080: a file still imports at 1024 px');
+  await pg.waitForSelector('[data-testid=home-imp-check]', { timeout: 15000 }).catch(() => {});
+  ok(await count(pg, '[data-testid=home-imp-check]') === 1, 'HOM-080: a file still imports at 1024 px');
   ok(await pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no sideways scroll at 1024 px with the drop area');
   ok(errs.length === 0, 'no page errors at 1024 px on import' + (errs.length ? ': ' + errs[0] : ''));
   await ctx.close();
@@ -287,6 +287,82 @@ const snap = (pg) => pg.evaluate(() => JSON.stringify(window.__wsApp.project));
   ok(/Demo/.test(await pg.locator('[data-testid=home-card-' + copy + ']').innerText()) && await count(pg, '[data-testid=home-demo-demo-spider-5]') === 0, 'its copy in the store is tagged Demo and the demo does not fill a second slot');
   ok(await count(pg, '[data-testid^=home-demo-]') === 4, 'the other four slots stay filled by demos');
   ok(errs.length === 0, 'no page errors with Stop, Retry and the demo fill' + (errs.length ? ': ' + errs[0] : ''));
+  await ctx.close();
+}
+
+// ---- step 6 (HOM-022, 023, 060, 061, 080; boards HM03, HM04, HM07): a failure and the check inside the composer, the narrow drop highlight
+{
+  const { ctx, pg, errs } = await fresh(1528, 900);
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
+  await pg.waitForSelector('[data-testid=home-page]', { timeout: 20000 }).catch(() => {});
+  await pg.evaluate(() => { const a = window.__wsApp; a.__toasts = 0; const t = a.toastError; a.toastError = function (...x) { a.__toasts++; return t.apply(this, x); }; });
+  const before = await snap(pg);
+  await pg.locator('[data-testid=home-drop] input[type=file]').setInputFiles({ name: 'broken.xer', mimeType: 'text/plain', buffer: Buffer.from('hello, this is not a schedule') });
+  await pg.waitForSelector('[data-testid=home-imp-fail]', { timeout: 15000 }).catch(() => {});
+  const panel = pg.locator('[data-testid=home-composer] [data-testid=home-imp-fail]');
+  ok(await panel.count() === 1 && await panel.getAttribute('role') === 'alert', 'HOM-060: a damaged .xer shows the panel inside the composer, role="alert"');
+  ok(await pg.locator('[data-testid=home-imp-fail-title]').innerText() === 'broken.xer was not opened', 'its title names the file');
+  ok(await pg.locator('[data-testid=home-imp-fail-msg]').innerText() === 'This file is named .xer but its content is not a .xer schedule (it may be renamed or damaged). It was not opened.', 'HOM-060: the reader message, unchanged');
+  ok(/Your open project was not changed\./.test(await panel.innerText()), 'and says the open project was not changed');
+  ok(await pg.evaluate(() => window.__wsApp.__toasts) === 0, 'HOM-060: no toast on Home');
+  ok(!(await pg.locator('[data-testid=home-drop]').isVisible()), 'HOM-060: the Dropzone folds away while the panel shows');
+  ok(await snap(pg) === before, 'the open project is unchanged');
+  await pg.locator('[data-testid=home-imp-copy]').click(); await pg.waitForTimeout(300);
+  ok(await pg.evaluate(() => navigator.clipboard.readText()).catch(() => '') === 'broken.xer\nThis file is named .xer but its content is not a .xer schedule (it may be renamed or damaged). It was not opened.', 'Copy details copies the file name and the message');
+  const chooser = pg.waitForEvent('filechooser', { timeout: 3000 }).then(() => true, () => false);
+  await pg.locator('[data-testid=home-imp-try]').click();
+  ok(await chooser, 'Try another file opens the picker');
+  const retried = await pg.evaluate(async () => { const a = window.__wsApp, o = a.importFile; let n = 0; a.importFile = function (...x) { n++; return o.apply(this, x); };
+    document.querySelector('[data-testid=home-imp-retry]').click(); await new Promise(r => setTimeout(r, 800)); a.importFile = o; return n; });
+  ok(retried === 1 && await panel.count() === 1, 'Retry reads the same file again and the panel shows its message again');
+  await pg.waitForTimeout(500);
+  ok(await pg.evaluate(() => window.__wsApp.__toasts) === 0, 'still no toast after Retry');
+  await pg.locator('[data-testid=home-imp-dismiss]').click(); await pg.waitForTimeout(200);
+  ok(await panel.count() === 0 && await pg.locator('[data-testid=home-drop]').isVisible(), 'the panel stays until dismissed; then the Dropzone is back');
+  await pg.locator('[data-testid=home-drop] input[type=file]').setInputFiles({ name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 x') });
+  await pg.waitForSelector('[data-testid=home-imp-fail]', { timeout: 5000 }).catch(() => {});
+  ok(/cannot open \.pdf files/.test(await pg.locator('[data-testid=home-imp-fail-msg]').innerText().catch(() => '')), 'HOM-061: a type the Dropzone refuses shows the guard message in the panel too');
+  await pg.locator('[data-testid=home-imp-dismiss]').click();
+  // HOM-022: Recent folds away while a file is read
+  await pg.evaluate(() => window.__wsApp.setState({ homeImport: { phase: 'reading', name: 'x.sm', size: 2048 } })); await pg.waitForTimeout(150);
+  ok(await count(pg, '[data-testid=home-recent]') === 0, 'HOM-022: Recent folds away while a file is read');
+  await pg.evaluate(() => window.__wsApp.setState({ homeImport: null })); await pg.waitForTimeout(150);
+  ok(await count(pg, '[data-testid=home-recent]') > 0, 'and comes back');
+  // HOM-023: the check sits in the composer; Cancel keeps the project, Import opens the file
+  await pg.locator('[data-testid=home-cmp-file]').setInputFiles({ name: 'demo.sm', mimeType: 'text/plain', buffer: SM });
+  await pg.waitForSelector('[data-testid=home-imp-check]', { timeout: 15000 }).catch(() => {});
+  ok(await count(pg, '[data-testid=home-composer] [data-testid=home-imp-check]') === 1 && await count(pg, '[data-testid=import-preview]') === 0, 'HOM-023: Attach shows the check inside the composer, no modal');
+  const chk = await pg.locator('[data-testid=home-imp-check]').innerText();
+  ok(/PSPLIB \.sm/.test(chk) && /demo\.sm/.test(chk) && /Activities/.test(chk) && /Links/.test(chk) && /Data date/.test(chk) && /Warnings/.test(chk), 'the check shows the kind, the name, Activities, Links, Data date and Warnings');
+  ok(/The open project stays as it is until you press Import\./.test(chk), 'and the sentence that nothing opens before Import');
+  await pg.locator('[data-testid=home-imp-cancel]').click(); await pg.waitForTimeout(300);
+  ok(await count(pg, '[data-testid=home-imp-check]') === 0 && await snap(pg) === before, 'Cancel leaves the open project unchanged, byte for byte');
+  await pg.locator('[data-testid=home-cmp-file]').setInputFiles({ name: 'demo.sm', mimeType: 'text/plain', buffer: SM });
+  await pg.waitForSelector('[data-testid=home-imp-check]', { timeout: 15000 }).catch(() => {});
+  await pg.locator('[data-testid=home-imp-confirm]').click(); await pg.waitForTimeout(1200);
+  ok(await pg.evaluate(() => window.__wsApp.state.customName) === 'demo.sm' && await snap(pg) !== before, 'Import opens the file');
+  // other tabs keep the toast for a failed import
+  await pg.evaluate(() => window.__wsApp.setState({ tab: 'gantt' })); await pg.waitForTimeout(400);
+  await pg.evaluate(() => window.__wsApp.importFile(new File(['hello'], 'broken.xer'), { preview: true }));
+  ok(await pg.evaluate(() => window.__wsApp.__toasts) === 1, 'HOM-060: off Home a failed import still raises the toast');
+  ok(errs.length === 0, 'no page errors in step 6' + (errs.length ? ': ' + errs[0] : ''));
+  await ctx.close();
+}
+{
+  const { ctx, pg, errs } = await fresh(1024, 768);
+  await pg.waitForSelector('[data-testid=home-page]', { timeout: 20000 }).catch(() => {});
+  await pg.locator('[data-testid=home-cmp-text]').fill('kept text');
+  await pg.evaluate(() => window.__wsApp.setState({ dropOver: true })); await pg.waitForTimeout(200);
+  const hl = pg.locator('[data-testid=home-composer] [data-testid=home-imp-drop]');
+  ok(await hl.isVisible().catch(() => false), 'HOM-080: at 1024 px a dragged file highlights the composer');
+  ok(/Drop to import into Solvarium/.test(await hl.innerText().catch(() => '')) && /\.sprj/.test(await hl.innerText().catch(() => '')), 'with the HM07 text and the format list');
+  ok(await pg.locator('[data-testid=home-composer]').evaluate(e => getComputedStyle(e).outlineStyle) === 'dashed', 'the composer has the dashed outline');
+  await pg.evaluate(() => window.__wsApp.setState({ dropOver: false })); await pg.waitForTimeout(200);
+  ok(await hl.count() === 0 && await pg.locator('[data-testid=home-cmp-text]').inputValue() === 'kept text', 'after the drag the composer is back with its text');
+  await pg.locator('[data-testid=home-drop] input[type=file]').setInputFiles({ name: 'broken.xer', mimeType: 'text/plain', buffer: Buffer.from('not a schedule') });
+  await pg.waitForSelector('[data-testid=home-imp-fail]', { timeout: 15000 }).catch(() => {});
+  ok(await count(pg, '[data-testid=home-imp-fail]') === 1 && await pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'the error panel shows at 1024 px with no sideways scroll');
+  ok(errs.length === 0, 'no page errors at 1024 px in step 6' + (errs.length ? ': ' + errs[0] : ''));
   await ctx.close();
 }
 

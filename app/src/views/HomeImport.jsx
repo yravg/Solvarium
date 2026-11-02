@@ -1,0 +1,88 @@
+// Home step 6 (docs/requirements/home-tab.prd.md HOM-022, 023, 060, 061, 080; boards HM03, HM04, HM07): what sits in the composer above
+// the text box. 'fail': the error panel (role="alert", stays until dismissed). 'check': the import check from state.importPreview, with
+// the same previewConfirm / cancel / project pick as the ImportPreview dialog (not shown on Home). 'reading': name, size and a progress
+// line. 'drop': the drop highlight when no Dropzone shows. Every value comes from workspace/logic/homeImport.js; this view only renders.
+import React from 'react';
+import { tr } from '../i18n/index.js';
+import { G } from '../workspace/shell/glyphs.jsx';
+import { Select } from '../design/ui/index.jsx';
+import { ACCEPT } from '../workspace/logic/homeDrop.js';
+import * as I from '../workspace/logic/homeImport.js';
+
+const say = (m) => (m ? tr(m.key, m.vals) : null);
+
+function FailPanel({ app, f }) {
+  const pick = React.useRef(null);
+  const [copy, setCopy] = React.useState(null); // null | 'ok' | 'failed'
+  const p = I.failPanel(f);
+  const dismiss = () => app.setState({ homeImport: null });
+  const copyNow = () => {
+    const t = I.copyDetails(f);
+    Promise.resolve().then(() => navigator.clipboard.writeText(t)).then(() => setCopy('ok'), () => setCopy('failed'));
+  };
+  return (
+    <div className="home-imp-er" role="alert" data-testid="home-imp-fail">
+      <G n="alert" s={16} />
+      <div className="home-imp-erb">
+        <span className="home-imp-ert" data-testid="home-imp-fail-title">{tr(p.title.key, p.title.vals)}</span>
+        <p className="home-imp-erm" data-testid="home-imp-fail-msg">{p.message}</p>
+        <p className="home-imp-ern">{tr(p.note)}</p>
+        <div className="home-imp-era">
+          <button type="button" className="home-imp-bg" data-testid="home-imp-try" onClick={() => pick.current && pick.current.click()}>{tr('ws.home.imp_try')}</button>
+          <input ref={pick} type="file" hidden accept={ACCEPT.join(',')} data-testid="home-imp-file"
+            onChange={e => { const file = e.target.files && e.target.files[0]; e.target.value = ''; if (file) app.importFile(file, { preview: true }); }} />
+          <button type="button" className="home-imp-bg" data-testid="home-imp-retry" disabled={!f.file} onClick={() => app.importFile(f.file, f.opts || { preview: true })}>{tr('ws.home.imp_retry')}</button>
+          <button type="button" className="home-imp-bg" data-testid="home-imp-copy" onClick={copyNow}>{tr(copy === 'ok' ? 'ws.home.imp_copied' : 'ws.home.imp_copy')}</button>
+        </div>
+        {copy === 'failed' ? <p className="home-imp-ern">{tr('ws.home.imp_copy_failed')}</p> : null}
+      </div>
+      <button type="button" className="home-imp-x" aria-label={tr('ws.home.imp_dismiss')} title={tr('ws.home.imp_dismiss')} data-testid="home-imp-dismiss" onClick={dismiss}><G n="x" s={14} /></button>
+    </div>
+  );
+}
+
+function Check({ v }) {
+  const c = I.checkModel(v.importPreview);
+  if (!c) return null;
+  const kv = [['ws.home.imp_activities', c.activities], ['ws.home.imp_links', c.links], ['ws.home.imp_dd', c.dataDate], ['ws.home.imp_warn', c.warnings || tr('ws.home.imp_warn_none')]];
+  return (
+    <section className="home-imp-fb" aria-label={tr('ws.home.imp_check')} aria-live="polite" data-testid="home-imp-check"
+      onKeyDown={e => { if (e.key === 'Escape') v.onPreviewCancel(); }}>
+      <div className="home-imp-fr">
+        <span className="home-imp-bdg" data-testid="home-imp-kind">{tr(c.badge)}</span><b title={c.name}>{c.name}</b>
+        {c.size ? <span className="home-imp-sz">{say(c.size)}</span> : null}
+      </div>
+      <div className="home-imp-kv" data-testid="home-imp-counts">{kv.map(([k, n]) => <div key={k}><span>{tr(k)}</span><b>{n}</b></div>)}</div>
+      {c.projects.length > 1 ? (
+        <label className="home-imp-pj">
+          <span>{tr('import.preview_project')}</span>
+          <Select data-testid="home-imp-project" value={c.projId || ''} onChange={e => v.onPreviewPick(e.target.value)}
+            options={c.projects.map(x => ({ value: String(x.id), label: x.shortName + ' · ' + x.tasks }))} />
+        </label>) : null}
+      {c.lines.length ? <ul className="home-imp-wl">{c.lines.map((w, i) => <li key={i}>{w}</li>)}{c.more ? <li>{tr('ws.home.imp_more', { n: c.more })}</li> : null}</ul> : null}
+      <div className="home-imp-fa">
+        <p>{tr('import.preview_keep')}</p>
+        <button type="button" className="home-imp-bg" data-testid="home-imp-cancel" onClick={v.onPreviewCancel}>{tr('import.preview_cancel')}</button>
+        <button type="button" className="home-imp-bt" data-testid="home-imp-confirm" onClick={v.onPreviewConfirm}>{tr('import.preview_confirm')}</button>
+      </div>
+    </section>
+  );
+}
+
+export default function HomeImport({ app, v, slot }) {
+  const f = app.state.homeImport;
+  if (slot === 'fail' && f) return <FailPanel key={f.name + f.message} app={app} f={f} />;
+  if (slot === 'check') return <Check v={v} />;
+  if (slot === 'reading' && f) return (
+    <div className="home-imp-fb" role="status" data-testid="home-imp-reading">
+      <div className="home-imp-fr"><G n="doc" s={16} /><b>{f.name}</b><span className="home-imp-sz">{say(I.sizeText(f.size))}</span></div>
+      <div className="home-imp-pr" aria-label={tr('ws.home.imp_reading', { name: f.name })}><i /></div>
+    </div>);
+  if (slot === 'drop') return (
+    <div className="home-imp-drop" data-testid="home-imp-drop">
+      <span className="home-imp-dt">{tr('ws.home.imp_drop')}</span>
+      <div className="home-imp-fmts" aria-label={tr('ws.home.imp_formats')}>{I.FORMATS.map(x => <span key={x}>{x}</span>)}</div>
+      <span className="home-imp-ds">{tr('import.preview_keep')}</span>
+    </div>);
+  return null;
+}

@@ -75,6 +75,14 @@ const en = {
   'ws.home.dz_announce_done': '{name} read. Check it, then press Import.', 'ws.home.dz_announce_error': '{name}: {error}',
   'ws.home.dz_one_at_a_time': 'Not imported. Drop one file at a time.',
   'ws.home.dz_left_1': '1 other file was not imported. Drop one file at a time.', 'ws.home.dz_left_n': '{n} other files were not imported. Drop one file at a time.',
+  // step 6 (HOM-022, 023, 060 to 063, 080): the error panel, the import check and the drop highlight inside the composer (workspace/logic/homeImport.js)
+  'ws.home.imp_fail_title': '{name} was not opened', 'ws.home.imp_fail_kept': 'Your open project was not changed.',
+  'ws.home.imp_try': 'Try another file', 'ws.home.imp_retry': 'Retry', 'ws.home.imp_copy': 'Copy details', 'ws.home.imp_copied': 'Copied',
+  'ws.home.imp_copy_failed': 'Could not copy. Select the text above instead.', 'ws.home.imp_dismiss': 'Dismiss',
+  'ws.home.imp_check': 'Import check', 'ws.home.imp_reading': 'Reading {name}', 'ws.home.imp_kb': '{n} KB', 'ws.home.imp_mb': '{n} MB',
+  'ws.home.imp_activities': 'Activities', 'ws.home.imp_links': 'Links', 'ws.home.imp_dd': 'Data date', 'ws.home.imp_warn': 'Warnings',
+  'ws.home.imp_warn_none': 'None', 'ws.home.imp_more': '+{n} more', 'ws.home.imp_drop': 'Drop to import into Solvarium', 'ws.home.imp_formats': 'Formats Solvarium reads',
+  'ws.home.cmp_model_down': '{model} cannot be reached, so Skedy answers with the rules for now.',
 };
 const id = {
   'ws.home.menu': 'Menu Beranda', 'ws.home.more': 'Lainnya', 'ws.home.more_about': 'Selengkapnya tentang tab ini', 'ws.home.about_tab': 'Tentang tab ini',
@@ -150,5 +158,12 @@ const id = {
   'ws.home.dz_announce_done': '{name} terbaca. Periksa, lalu tekan Impor.', 'ws.home.dz_announce_error': '{name}: {error}',
   'ws.home.dz_one_at_a_time': 'Tidak diimpor. Letakkan satu berkas sekali waktu.',
   'ws.home.dz_left_1': '1 berkas lain tidak diimpor. Letakkan satu berkas sekali waktu.', 'ws.home.dz_left_n': '{n} berkas lain tidak diimpor. Letakkan satu berkas sekali waktu.',
+  'ws.home.imp_fail_title': '{name} tidak dibuka', 'ws.home.imp_fail_kept': 'Proyek yang terbuka tidak berubah.',
+  'ws.home.imp_try': 'Coba berkas lain', 'ws.home.imp_retry': 'Coba lagi', 'ws.home.imp_copy': 'Salin detail', 'ws.home.imp_copied': 'Tersalin',
+  'ws.home.imp_copy_failed': 'Tidak bisa menyalin. Pilih teks di atas sebagai gantinya.', 'ws.home.imp_dismiss': 'Tutup',
+  'ws.home.imp_check': 'Pemeriksaan impor', 'ws.home.imp_reading': 'Membaca {name}', 'ws.home.imp_kb': '{n} KB', 'ws.home.imp_mb': '{n} MB',
+  'ws.home.imp_activities': 'Aktivitas', 'ws.home.imp_links': 'Tautan', 'ws.home.imp_dd': 'Tanggal data', 'ws.home.imp_warn': 'Peringatan',
+  'ws.home.imp_warn_none': 'Tidak ada', 'ws.home.imp_more': '+{n} lagi', 'ws.home.imp_drop': 'Letakkan untuk mengimpor ke Solvarium', 'ws.home.imp_formats': 'Format yang dibaca Solvarium',
+  'ws.home.cmp_model_down': '{model} tidak dapat dijangkau, jadi Skedy menjawab dengan aturan untuk sementara.',
 };
 export default { en, id };
