@@ -13,7 +13,7 @@ https://claude.ai/artifact/4LsydRnLxYTuJM2WPQzaFv. Milestone repo: `E:/devSchedu
 | 5 Mount window F182 | done | 29470fbe2, test:gridcraft 43, browser run |
 | 6 Same sign-in | partial | d3e088d1b design, ac46c42ce Solvarium module; auth.mjs wiring and Milestone side open |
 | 7 Cross-product files | partial | f76d50762 button, hidden until tickets are live |
-| 8 Main app entry | blocked | main revamp session owns header and ribbon; not reached |
+| 8 Main app entry | done | Plan ribbon, Project cluster, test:gridcraft |
 
 Owner answered all three questions on 2026-11-01: see the roadmap.
 
@@ -45,4 +45,4 @@ Known failures: none. Accepted workbooks stay in F182, not written to the schedu
 
 XLG boards named in no PRD doc (name search, 2026-11-01): DeckPreview ExportCenter FormulaTrace NameManager NtpMilestones ReportBuilder ReportPreview ResolveBreak RevisionCompare ScenarioChat ScenarioCompare SequenceRules SimopsBoard SyncGantt TransitCalc VesselMap VesselUtilisation WeatherWindows WorkbookViewer WritebackDiff.
 
-Next step: owner pushes the Milestone pin; wire tickets.
+Next step: owner pushes the Milestone pin; wire tickets. Tracker: docs/tracker/features.json.
