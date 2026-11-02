@@ -2,7 +2,7 @@
 // drive it (scripts/test-ws-w1.mjs). The App keeps the result in state.ws (state/wsWindows.js); WindowHost.jsx renders it.
 //
 //   ws = { v, wins: { [key]: { key, id, props } }, groups: [group], focus: key|null, z, seq, dock: { left, right, bottom }, panels: { status } }
-//   group = { gid, mode: 'float' | 'dock', zone: 'left'|'right'|'bottom'|'center'|null, x, y, w, h, z, keys: [key], active: key, max, min }
+//   group = { gid, mode: 'float' | 'dock', zone: 'left'|'right'|'bottom'|'center'|'home'|null, x, y, w, h, z, keys: [key], active: key, max, min }
 //
 // A window belongs to exactly one group; a group with several keys is a tab group (one tab visible). A dock zone holds at most one
 // group. Coordinates are workspace pixels (the area below the header), host = { w, h }. Every function returns a new ws.
@@ -15,9 +15,11 @@ export const DOCK_MIN = 160;
 // UX-01: the main view (the Gantt) keeps MAIN_MIN px under a bottom dock; below DOCK_MIN of room the dock folds to its title bar (DOCK_FOLDED)
 export const MAIN_MIN = 560, DOCK_FOLDED = 38;
 export const bottomDockHeight = (want, hostH) => { const room = hostH - MAIN_MIN; return room >= DOCK_MIN ? Math.min(want, room) : Math.min(want, DOCK_FOLDED); };
-export const ZONES = ['left', 'right', 'bottom', 'center'];
-export const DOCK_DEFAULT = { left: 320, right: 380, bottom: 260 };
-const ZONE_ORDER = { left: 0, center: 1, right: 2, bottom: 3 };
+// `home` is the work pane of the Home page (docs/requirements/home-hub.prd.md HUB-001): WindowHost renders it on Home only, and no drag hint targets it.
+export const ZONES = ['left', 'right', 'bottom', 'center', 'home'];
+export const DOCK_DEFAULT = { left: 320, right: 380, bottom: 260, home: 560 };
+export const HOME_MIN = 420, HOME_MAX_SHARE = 0.6; // HUB-004: the pane is 420 px to 60 % of the window wide
+const ZONE_ORDER = { left: 0, center: 1, right: 2, home: 2.5, bottom: 3 };
 
 export const emptyWs = () => ({ v: 1, wins: {}, groups: [], focus: null, z: 0, seq: 0, dock: { ...DOCK_DEFAULT }, panels: { status: true } });
 
@@ -325,8 +327,8 @@ export function keySnap(ws0, gid, dir, host) {
 
 export function setDockSize(ws0, zone, px, host) {
   if (!(zone in ws0.dock)) return ws0;
-  const ws = clone(ws0), max = Math.round((zone === 'bottom' ? host.h : host.w) * 0.7);
-  ws.dock[zone] = Math.round(clampN(num(px, DOCK_DEFAULT[zone]), DOCK_MIN, Math.max(DOCK_MIN, max)));
+  const ws = clone(ws0), home = zone === 'home', lo = home ? HOME_MIN : DOCK_MIN, max = Math.round((zone === 'bottom' ? host.h : host.w) * (home ? HOME_MAX_SHARE : 0.7));
+  ws.dock[zone] = Math.round(clampN(num(px, DOCK_DEFAULT[zone]), lo, Math.max(lo, max)));
   return ws;
 }
 

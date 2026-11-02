@@ -6,5 +6,6 @@ export default defineFeature({
   id: 'F132', name: 'CD risk', category: 'risk',
   keywords: ['cd risk', 'p80', 'p50', 'probability', 'liquidated damages', 'ld', 'ld cap', 'dispute', 'eot', 'extension of time', 'time bar', 'payment milestone', 'risiko cd'],
   stories: ['XLG-179', 'XLG-180', 'XLG-181', 'XLG-182'], size: { w: 1180, h: 760 },
+  minW: 580, // home-hub Q6: measured by scripts/audit-pane-width.mjs
   load: () => import('../windows/F132Window.jsx'),
 });

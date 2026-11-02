@@ -7,5 +7,6 @@ export default defineFeature({
   keywords: ['signal', 'signals', 'marker', 'markers', 'traffic light', 'indicator', 'tile', 'spi', 'cpi', 'buffer', 'success probability', 'type', 'colour', 'color', 'line form', 'view other'],
   stories: ['SP-05-27', 'SP-12-06', 'SP-05-29', 'SP-13-03', 'SP-AA-25', 'SP-11-20'],
   size: { w: 1040, h: 660 },
+  minW: 760, // home-hub Q6: measured by scripts/audit-pane-width.mjs
   load: () => import('../windows/F52Window.jsx'),
 });
