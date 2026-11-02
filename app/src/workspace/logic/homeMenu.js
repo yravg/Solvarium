@@ -8,8 +8,10 @@
 //       cmd: a command id of workspace/logic/commands.js buildCommands (built-in, open:<feature>, tab:<key>, view:<key>), or null with act
 //       act: a menu bar action of workspace/logic/menuBar.js ({ do: 'new-project' }) for the one item the palette does not carry yet
 //       needs: 'schedule' when the item does nothing without an open schedule (HOM-041 reason ws.home.needs_schedule)
-//   itemState(item, { hasProject, known })  -> { disabled: bool, reason: i18n key | '' }
+//       pref / tip: an on / off item names the setting it shows (pref, a key of `prefs` below) and its tooltip (tip, i18n key)
+//   itemState(item, { hasProject, known, prefs })  -> { disabled: bool, reason: i18n key | '', pressed?: bool }
 //       known: Set of the command ids the registry built; an id it lacks is disabled with ws.home.not_available (no dead control, HOM-007)
+//       prefs: { [pref]: bool } the live settings; `pressed` is set only for an item with `pref`
 //   menuTabs(width)           -> { shown: [tab id], more: [tab id] }   below 1100 px Help and Quick access fold into More (HOM-009)
 //   partOfDay(hour)           -> 'morning' | 'afternoon' | 'evening' | 'night'    hour 0..23, local time; night = 22..4
 //   greeting({ hour, name, seed }) -> { key, vals }  one line of the part of day, picked by seed (0 <= seed < 1, the view draws it once
@@ -40,7 +42,7 @@ export const MENU = [
     grp('models', [it('models', 'tab:models'), it('mcp', 'open:F173')]),
   ]),
   tab('skedy', [
-    grp('ask', [it('assist', 'tab:agent'), it('team', 'open:F183')]),
+    grp('ask', [it('assist', 'tab:agent'), it('team', 'open:F183'), it('first_look', 'first-look-toggle', { pref: 'firstLook', tip: 'ws.home.m_first_look_tip' })]),
     grp('checks', [it('health', 'open:F85', NEED), it('critical', 'critical-path', NEED)]),
     grp('knowledge', [it('kb', 'open:F87'), it('skills', 'open:F86')]),
     grp('model', [it('models', 'tab:models')]),
@@ -63,10 +65,11 @@ export const MENU = [
   ]),
 ];
 
-export function itemState(item, { hasProject = false, known = null } = {}) {
-  if (item.cmd && known && !known.has(item.cmd)) return { disabled: true, reason: 'ws.home.not_available' };
-  if (item.needs === 'schedule' && !hasProject) return { disabled: true, reason: 'ws.home.needs_schedule' };
-  return { disabled: false, reason: '' };
+export function itemState(item, { hasProject = false, known = null, prefs = {} } = {}) {
+  const pressed = item.pref ? { pressed: !!(prefs || {})[item.pref] } : {};
+  if (item.cmd && known && !known.has(item.cmd)) return { disabled: true, reason: 'ws.home.not_available', ...pressed };
+  if (item.needs === 'schedule' && !hasProject) return { disabled: true, reason: 'ws.home.needs_schedule', ...pressed };
+  return { disabled: false, reason: '', ...pressed };
 }
 
 // 1100 px and wider show all six; below it the last two (Help, Quick access) fold into More, File stays first

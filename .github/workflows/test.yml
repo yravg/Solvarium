@@ -87,6 +87,7 @@ jobs:
       - run: npm run test:dist-pack
       - run: npm run test:nav-mode
       - run: npm run test:home-tab
+      - run: npm run test:first-look
       - run: npm run test:home-composer
       - run: npm run test:home-starts
       - run: npm run test:home-drop
