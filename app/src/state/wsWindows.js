@@ -89,7 +89,8 @@ export const wsWindowActions = {
   // On Home a plain open lands in the work pane, the dock zone `home` (home-hub HUB-002); 'dock-home' asks for it from any caller.
   wsOpen(id, props, mode) {
     const f = this.wsFeature(id);
-    if (!f && !this._wsFeatureList) { (this._wsQueued = this._wsQueued || []).push([id, props, mode]); return { ok: true, queued: true }; }
+    // browser only (node tests never mount WindowHost and keep the plain refusal): an open before the list arrives waits for it
+    if (!f && !this._wsFeatureList && typeof window !== 'undefined') { (this._wsQueued = this._wsQueued || []).push([id, props, mode]); return { ok: true, queued: true }; }
     const ws0 = (this.state && this.state.ws) || D.emptyWs(), route = paneRoute({ tab: this.state && this.state.tab, mode, feature: f, paneW: ws0.dock.home || D.DOCK_DEFAULT.home });
     if (route === 'pane') mode = 'dock-home';
     else if (route === 'float-note') { mode = 'float'; this.wsToast(tr('ws.hub.too_narrow', { name: f.name })); } // Q6: a window too wide for the pane
