@@ -1,0 +1,534 @@
+ERMHDR	25.12	2026-08-11	Project	ADMIN	USER	dbxDatabaseNoName	Project Management	USD
+%T	COSTTYPE
+%F	cost_type_id	seq_num	cost_type
+%R	6	40000	Legal & Professional
+%R	7	20000	Consulting
+%R	10	30000	Facilities
+%R	15	70000	Travel
+%R	22	15000	Hardware
+%R	26	70008	Other (No Chargeback)
+%T	CURRTYPE
+%F	curr_id	decimal_digit_cnt	curr_symbol	decimal_symbol	digit_group_symbol	pos_curr_fmt_type	neg_curr_fmt_type	curr_type	curr_short_name	group_digit_cnt	base_exch_rate
+%R	1	2	$	.	,	#1.1	(#1.1)	US Dollar	USD	3	1
+%R	13	2	£	.	,	#1.1	(#1.1)	Pound Sterling	GBP	3	0.618603
+%R	14	2	¥	.	,	#1.1	(#1.1)	Japanese Yen	JPY	3	91.2708
+%R	15	2	€	.	,	#1.1	(#1.1)	Euro	EUR	3	0.689711
+%R	16	2	¥	.	,	#1.1	(#1.1)	Chinese Yuan Renminbi	CNY	3	6.82502
+%R	17	2	$	.	,	#1.1	(#1.1)	Canadian Dollar	CAD	3	1.03757
+%R	18	2	RUB	.	,	#1.1	(#1.1)	Russian Ruble	RUB	3	0.033948
+%R	19	2	$	.	,	#1.1	(#1.1)	Argentine Peso	ARS	3	3.79109
+%R	20	2	$b	.	,	#1.1	(#1.1)	Bolivian Boliviano	BOB	3	7.5708
+%R	21	2	R$	.	,	#1.1	(#1.1)	Brazilian Real	BRL	3	1.7665
+%R	22	2	$	.	,	#1.1	(#1.1)	Chilean Peso	CLP	3	507.58
+%R	23	2	$	.	,	#1.1	(#1.1)	Columbian Peso	COP	3	1957.74
+%R	24	2	$	.	,	#1.1	(#1.1)	Guyanese Dollar	GYD	3	202.95
+%R	25	2	Gs	.	,	#1.1	(#1.1)	Paraguayan Guarani	PYG	3	4640
+%R	26	2	S/.	.	,	#1.1	(#1.1)	Peruvian Nuevo Sol	PEN	3	2.7244
+%R	27	2	$	.	,	#1.1	(#1.1)	Surinamese Dollar	SRD	3	2.8
+%R	28	2	Bs	.	,	#1.1	(#1.1)	Venezuelan Bolivar Fuerto	VEF	3	2.1446
+%R	29	2	$U	.	,	#1.1	(#1.1)	Uruguayan Peso	UYU	3	21.247
+%T	DOCCATG
+%F	doc_catg_id	seq_num	doc_catg_name
+%R	20	1700	Contracts
+%R	23	1800	Techniques
+%R	25	1900	Sample Products
+%R	27	0	Templates
+%R	38	100	Business Case
+%R	45	2200	Checklist
+%R	47	2800	User Documentation
+%T	FINTMPL
+%F	fintmpl_id	fintmpl_name	default_flag
+%R	1	Calendar	Y
+%T	MEMOTYPE
+%F	memo_type_id	seq_num	eps_flag	proj_flag	wbs_flag	task_flag	memo_type
+%R	2	2800	Y	Y	Y	Y	Entry Criteria
+%R	4	3600	Y	Y	Y	Y	Exit Criteria
+%R	6	3400	Y	Y	Y	Y	Tools / Techniques
+%R	20	2300	Y	Y	Y	Y	Scope
+%R	21	400	Y	Y	Y	Y	Objectives
+%R	23	2500	Y	Y	Y	Y	Anticipated Problems
+%R	29	7	Y	Y	Y	Y	Change Management
+%R	41	1500	N	Y	Y	Y	Assumptions
+%R	71	7	N	N	N	Y	Resource Brokering
+%R	72	60000	N	Y	Y	Y	Description
+%R	123	1628	N	Y	Y	Y	Executive Feedback
+%T	OBS
+%F	obs_id	parent_obs_id	guid	seq_num	obs_name	obs_descr
+%R	540			0	Enterprise	<html>  <head>      </head>  <body bgcolor=""#ffffff"">    Enterprise  </body></html>
+%R	617	710	RTuNn8trL0al8RGRNaTzYR	0	LOB 1	<html>  <head>      </head>  <body>    IT Projects for Line of Business 1  </body></html>
+%R	710	540	gdh0HjJAG0aRU/mGGTqXyA	1021	IT	<html>  <head>      </head>  <body>    Information Technology  </body></html>
+%T	PCATTYPE
+%F	proj_catg_type_id	seq_num	proj_catg_short_len	proj_catg_type	export_flag
+%R	11	100	11	Priority	
+%R	13	900	7	Project Manager	
+%R	44	1200	20	Sponsor	
+%R	45	600	7	Risk Rating	
+%R	54	5800	20	Project Type	
+%R	84	2500	11	Project Status	
+%R	101	1400	7	Estimated Project Size	
+%R	117	200	20	Strategic Rating	
+%R	118	300	20	Financial Rating	
+%R	119	400	20	Technology Rating	
+%R	120	500	20	Resource Rating	
+%R	167	3900	20	Current Phase	
+%R	200	6500	20	Strategic Objective	
+%R	201	6501	20	IT Investment Class	
+%R	227	8301	20	Location	
+%R	236	8601	20	Business Segment	
+%R	237	8701	20	Business Process	
+%T	RCATTYPE
+%F	rsrc_catg_type_id	seq_num	rsrc_catg_short_len	rsrc_catg_type	export_flag
+%R	10	40000	20	Location	
+%R	15	50001	20	Classification	
+%R	83	30000	20	Contractor	
+%R	104	20000	16	Department	
+%T	UDFTYPE
+%F	udf_type_id	table_name	udf_type_name	udf_type_label	logical_data_type	super_flag	indicator_expression	summary_indicator_expression	export_flag
+%R	129	PROJECT	user_field_129	Schedule Status	FT_STATICTYPE	N			
+%R	130	PROJECT	user_field_130	Cost Status	FT_STATICTYPE	N			
+%R	131	PROJECT	user_field_131	Scope Status	FT_STATICTYPE	N			
+%R	132	PROJECT	user_field_132	Quality	FT_STATICTYPE	N			
+%R	135	PROJECT	user_field_135	Overall Status	FT_STATICTYPE	N			
+%R	161	PROJECT	user_field_161	Risk Assessment	FT_STATICTYPE	N			
+%R	446	PROJECT	user_field_446	Current Score	FT_FLOAT_2_DECIMALS	N	<EXPS><EXP op=""btwn"" val1=""4.5"" val2=""5"" ind=""86"" color="""" /><EXP op=""btwn"" val1=""4"" val2=""4.4"" ind=""83"" color="""" /><EXP op=""btwn"" val1=""3.5"" val2=""3.9"" ind=""84"" color="""" /><EXP op=""btwn"" val1=""3"" val2=""3.4"" ind=""85"" color="""" /><EXP op=""btwn"" val1=""0"" val2=""2.9"" ind=""82"" color="""" /></EXPS>	<EXPS><EXP op=""btwn"" val1=""4.5"" val2=""5"" ind=""86"" color="""" /><EXP op=""btwn"" val1=""4"" val2=""4.4"" ind=""83"" color="""" /><EXP op=""btwn"" val1=""3.5"" val2=""3.9"" ind=""84"" color="""" /><EXP op=""btwn"" val1=""3"" val2=""3.4"" ind=""85"" color="""" /><EXP op=""btwn"" val1=""0"" val2=""2.9"" ind=""82"" color="""" /></EXPS>	
+%R	447	PROJECT	user_field_447	Previous Score	FT_FLOAT_2_DECIMALS	N	<EXPS><EXP op=""btwn"" val1=""4.5"" val2=""5"" ind=""86"" color="""" /><EXP op=""btwn"" val1=""4.0"" val2=""4"" ind=""83"" color="""" /><EXP op=""btwn"" val1=""3.5"" val2=""3.9"" ind=""84"" color="""" /><EXP op=""btwn"" val1=""3"" val2=""3.4"" ind=""85"" color="""" /><EXP op=""btwn"" val1=""0"" val2=""2.9"" ind=""82"" color="""" /></EXPS>	<EXPS><EXP op=""btwn"" val1=""4.5"" val2=""5"" ind=""86"" color="""" /><EXP op=""btwn"" val1=""4"" val2=""4.4"" ind=""83"" color="""" /><EXP op=""btwn"" val1=""3.5"" val2=""3.9"" ind=""84"" color="""" /><EXP op=""btwn"" val1=""3"" val2=""3.4"" ind=""85"" color="""" /><EXP op=""btwn"" val1=""0"" val2=""2.0"" ind=""82"" color="""" /></EXPS>	
+%T	ACCOUNT
+%F	acct_id	parent_acct_id	acct_seq_num	acct_name	acct_short_name	acct_descr
+%R	668		62806	00400	00400	
+%T	FINDATES
+%F	fin_dates_id	fintmpl_id	fin_dates_name	start_date	end_date
+%R	202	1	2011-04-01	2011-04-01 00:00	2011-04-30 00:00
+%R	203	1	2011-03-01	2011-03-01 00:00	2011-03-31 00:00
+%R	204	1	2011-02-01	2011-02-01 00:00	2011-02-28 00:00
+%R	205	1	2011-01-01	2011-01-01 00:00	2011-01-31 00:00
+%R	206	1	2010-12-01	2010-12-01 00:00	2010-12-31 00:00
+%R	207	1	2010-11-01	2010-11-01 00:00	2010-11-30 00:00
+%R	208	1	2010-10-01	2010-10-01 00:00	2010-10-31 00:00
+%T	PCATVAL
+%F	proj_catg_id	proj_catg_type_id	seq_num	proj_catg_short_name	parent_proj_catg_id	proj_catg_name
+%R	22	11	2	2 High		2 High Priority
+%R	88	13	102	Cortez		Jorge Cortez
+%R	106	44	202	Wong		James Wong
+%R	243	84	200	In Process		In Process
+%R	356	101	1	Major		Major Project - >=$500k & <$2mil
+%R	406	45	4	040		040
+%R	532	118	200	3 NPV $500K to $1M		3 NPV $500K to $1M
+%R	538	119	0	5 Competitive Adv		5 Competitive Advantage
+%R	541	120	1	4 Able to Shift		4 Able to Shift
+%R	546	117	300	3 Strong Alignment		3 Strong Alignment
+%R	807	167	500	Implementation		Implementation
+%R	887	200	100	Rev Growth		Revenue Growth
+%R	896	201	300	Strategic		Strategic
+%R	1036	227	400	China		China
+%R	1051	54	300	IT		IT
+%R	1076	236	400	1040102		Plastics
+%R	1090	237	700	Supply Chain		Supply Chain
+%T	RCATVAL
+%F	rsrc_catg_id	rsrc_catg_type_id	seq_num	rsrc_catg_short_name	rsrc_catg_name	parent_rsrc_catg_id
+%R	10	10	160004	Europe	Europe	
+%R	11	10	160000	Latin America	Latin America	
+%R	12	10	90000	North America	North America	
+%R	13	10	160006	China	China	
+%R	17	10	160005	India	India	
+%R	25	10	200000	Russia	Russia	
+%R	50	15	250000	FTIC	Full Time Individual Contributor	
+%R	51	15	350000	CONTR	Contractor	
+%R	271	10	200001	Australia	Australia	
+%R	305	15	340000	INTERN	Intern	
+%R	618	83	60000	Contractor C	Contractor C	
+%R	753	104	200	IT	IT	
+%T	ROLES
+%F	role_id	parent_role_id	seq_num	role_name	role_short_name	pobs_id	def_cost_qty_link_flag	cost_qty_type	role_descr	last_checksum
+%R	748		310	IT Roles	IT		Y	QT_Hour	<HTML><BODY></BODY></HTML>	
+%R	750	748	501	Business Analyst	BA		Y	QT_Hour	<!DOCTYPE HTML PUBLIC ""-//W3C//DTD HTML 4.0 Transitional//EN""><HTML><HEAD><META http-equiv=Content-Type content=""text/html; charset=unicode""><META content=""MSHTML 5.50.4912.300"" name=GENERATOR></HEAD><BODY bgColor=#ffffff>Responsible for gathering, analyzing and defining the business requirements for the developed system or services.</BODY></HTML>	
+%R	751	748	701	DBA	DBA		Y	QT_Hour	<!DOCTYPE HTML PUBLIC ""-//W3C//DTD HTML 4.0 Transitional//EN""><HTML><HEAD><META http-equiv=Content-Type content=""text/html; charset=unicode""><META content=""MSHTML 5.50.4912.300"" name=GENERATOR></HEAD><BODY bgColor=#ffffff>Responsible for the design of data structure and database elements.</BODY></HTML>	
+%R	752	748	1301	Project Manager	PM		Y	QT_Hour	<HTML><HEAD></HEAD><BODY bgColor=#ffffff>The project manager is responsible for all aspects of a project, although many of the duties will be delegated, depending on the size of the project, e.g., planning the project, scheduling activities, managing resources, and risk management.</BODY></HTML>	
+%R	753	748	601	Quality Assurance	QA		Y	QT_Hour	<HTML><BODY bgColor=#ffffff>Responsible for all QA methods and facilities.&nbsp; Oversees the development on testing materials and software tools.</BODY></HTML>	
+%R	754	748	1201	Trainer	TRN		Y	QT_Hour		
+%R	755	748	901	Developer	DEV		Y	QT_Hour	<HTML><BODY></BODY></HTML>	
+%R	756	748	1001	Enterprise Architect	EA		Y	QT_Hour	<HTML><BODY></BODY></HTML>	
+%R	757	748	801	Relationship Manager	REL		Y	QT_Hour	<HTML><BODY></BODY></HTML>	
+%R	758	748	1101	Project Management Office	PMO		Y	QT_Hour	<HTML><BODY></BODY></HTML>	
+%T	PROJECT
+%F	proj_id	fy_start_month_num	rsrc_self_add_flag	allow_complete_flag	rsrc_multi_assign_flag	checkout_flag	project_flag	step_complete_flag	cost_qty_recalc_flag	batch_sum_flag	name_sep_char	def_complete_pct_type	proj_short_name	acct_id	orig_proj_id	source_proj_id	base_type_id	clndr_id	sum_base_proj_id	task_code_base	task_code_step	priority_num	wbs_max_sum_level	strgy_priority_num	last_checksum	critical_drtn_hr_cnt	def_cost_per_qty	last_recalc_date	plan_start_date	plan_end_date	scd_end_date	add_date	last_tasksum_date	fcst_start_date	def_duration_type	task_code_prefix	guid	def_qty_type	add_by_name	web_local_root_path	proj_url	def_rate_type	add_act_remain_flag	act_this_per_link_flag	def_task_type	act_pct_link_flag	critical_path_type	task_code_prefix_flag	def_rollup_dates_flag	use_project_baseline_flag	rem_target_link_flag	reset_planned_flag	allow_neg_act_flag	sum_assign_level	last_fin_dates_id	fintmpl_id	last_baseline_update_date	cr_external_key	apply_actuals_date	location_id	last_schedule_date	loaded_scope_level	export_flag	new_fin_dates_id	baselines_to_export	baseline_names_to_export	next_data_date	base_proj_id	base_proj_id1	base_proj_id2	close_period_flag	sum_refresh_date	trsrcsum_loaded	sumtask_loaded
+%R	4361	1	Y	Y	Y	N	Y	Y	N	Y	.	CP_Units	IT00992					178	4369	1000	10	10	0	500		0	100.0000	2011-05-01 00:00	2010-10-18 00:00		2013-10-08 12:18	2010-02-08 14:34	2010-08-13 16:50		DT_FixedDrtn	IT	LAfRZoQWSqGyB0iRRD2uZQ	QT_Hour	admin			COST_PER_QTY	N	Y	TT_Rsrc	N	CT_TotFloat	N	Y	Y	Y	Y	Y	SL_Taskrsrc	202	1			2010-03-31 07:59			7	Y									2010-08-13 16:50		
+%T	ROLELIMIT
+%F	rolelimit_id	role_id	start_date	max_qty_per_hr
+%R	333	750	2010-07-01 00:00	1
+%R	334	753	2010-07-01 00:00	1
+%R	335	751	2010-07-01 00:00	1
+%R	336	757	2010-07-01 00:00	1
+%R	337	755	2010-07-01 00:00	1
+%R	338	756	2010-07-01 00:00	1
+%R	340	758	2010-07-01 00:00	1
+%R	342	754	2010-07-01 00:00	1
+%R	344	752	2010-07-01 00:00	1
+%T	ROLERATE
+%F	role_rate_id	role_id	cost_per_qty	cost_per_qty2	cost_per_qty3	cost_per_qty4	cost_per_qty5	start_date	max_qty_per_hr
+%R	280	753	100.0000					2020-01-01 12:00	0
+%R	281	755	100.0000					2020-01-01 12:00	0
+%R	282	756	100.0000					2020-01-01 12:00	0
+%R	590	750	100.0000					2020-01-01 12:00	0
+%R	591	751	100.0000					2020-01-01 12:00	0
+%R	592	757	100.0000					2020-01-01 12:00	0
+%R	593	758	100.0000					2020-01-01 12:00	0
+%R	594	754	100.0000					2020-01-01 12:00	0
+%R	595	752	100.0000					2020-01-01 12:00	0
+%T	APPLYACTOPTIONS
+%F	proj_id	respect_duration_type
+%R	4361	N
+%T	CALENDAR
+%F	clndr_id	default_flag	clndr_name	proj_id	base_clndr_id	last_chng_date	clndr_type	day_hr_cnt	week_hr_cnt	month_hr_cnt	year_hr_cnt	rsrc_private	clndr_data
+%R	178	Y	Corporate - Standard Full Time			2000-05-23 16:14	CA_Base	8	40	172	2000	N	(0||CalendarData()((0||DaysOfWeek()((0||1()())(0||2()((0||0(f|16:00|s|08:00)())))(0||3()((0||0(f|16:00|s|08:00)())))(0||4()((0||0(f|16:00|s|08:00)())))(0||5()((0||0(f|16:00|s|08:00)())))(0||6()((0||0(f|16:00|s|08:00)())))(0||7()())))(0||Exceptions()((0||0(d|41519)())(0||1(d|41155)())(0||2(d|40364)())(0||3(d|40910)())(0||4(d|41633)())(0||5(d|41094)())(0||6(d|40427)())(0||7(d|40536)())(0||8(d|41235)())(0||9(d|40179)())(0||10(d|40903)())(0||11(d|40543)())(0||12(d|40791)())(0||13(d|41421)())(0||14(d|40728)())(0||15(d|41275)())(0||16(d|41606)())(0||17(d|40329)())(0||18(d|41459)())(0||19(d|40871)())(0||20(d|40507)())(0||21(d|41057)())(0||22(d|40693)())(0||23(d|41268)())))))
+%R	6564	N	MathisL - Lane Mathis, CIO		178	2000-05-23 16:14	CA_Rsrc	8	40	172	2000	Y	(0||CalendarData()((0||DaysOfWeek()((0||1()())(0||2()((0||0(f|16:00|s|08:00)())))(0||3()((0||0(f|16:00|s|08:00)())))(0||4()((0||0(f|16:00|s|08:00)())))(0||5()((0||0(f|16:00|s|08:00)())))(0||6()((0||0(f|16:00|s|08:00)())))(0||7()())))(0||Exceptions()((0||0(d|40431)())(0||1(d|41519)())(0||2(d|41633)())(0||3(d|40910)())(0||4(d|40364)())(0||5(d|41155)())(0||6(d|41094)())(0||7(d|40427)())(0||8(d|40536)())(0||9(d|41235)())(0||10(d|40416)())(0||11(d|40179)())(0||12(d|40417)())(0||13(d|40903)())(0||14(d|40543)())(0||15(d|40791)())(0||16(d|41421)())(0||17(d|40438)((0||0(f|17:00|s|8:00)())))(0||18(d|40728)())(0||19(d|41275)())(0||20(d|41606)())(0||21(d|40329)())(0||22(d|41459)())(0||23(d|40871)())(0||24(d|41057)())(0||25(d|40507)())(0||26(d|40693)())(0||27(d|41268)())(0||28(d|40415)())(0||29(d|40414)())(0||30(d|40413)())))))
+%R	6574	N	IT - Information Technology Group		178	2000-05-23 16:14	CA_Rsrc	8	40	172	2000	Y	(0||CalendarData()((0||DaysOfWeek()((0||1()())(0||2()((0||0(f|16:30|s|9:00)())))(0||3()((0||0(f|16:00|s|8:00)())))(0||4()((0||0(f|16:00|s|8:00)())))(0||5()((0||0(f|16:00|s|8:00)())))(0||6()((0||0(f|16:00|s|8:00)())))(0||7()())))))
+%T	DOCUMENT
+%F	doc_id	doc_seq_num	deliv_flag	doc_name	parent_doc_id	proj_id	doc_status_id	doc_catg_id	doc_date	version_name	guid	tmpl_guid	doc_short_name	author_name	private_loc	public_loc	doc_mgmt_type	cr_external_doc_key	doc_content
+%R	19953	2500	N	Business Requirements Document Template		4361		27	2003-11-04 00:00	1.0	K/7giRwmRd261i6U9LUyHg		00000123	B. Walker			DM_Local		
+%R	19954	2300	N	Project Charter Document		4361		23	2003-11-04 00:00	1.0	qcUX6V+4SGWy+TzoCGgaqQ						DM_Local		
+%R	19955	2800	N	Business Requirements Document Sample		4361		25	2003-11-04 00:00	1.0	CVveyrZDRKiovmNB9fgXdQ						DM_Local		
+%R	19956	3100	N	System Requirements Document Template		4361		27	2003-11-04 00:00	1.0	fO8xLmk1S8Crf/p+VdkMag						DM_Local		
+%R	19957	3300	N	System Requirements Document Sample		4361		25	2003-11-04 00:00	1.0	39mrPUCYShygbgX7Qd3kLA						DM_Local		
+%R	19958	1500	N	Business Case		4361		38	2003-11-04 00:00	1.0	+d+r7dL5Tm6tv4s6sD8WTA						DM_Local		
+%R	19959	3700	N	Change Control Form		4361		20	2003-11-04 00:00	1.0	ZXK8ooPWQt6bl9RQf1scHg						DM_Local		
+%R	19960	4000	N	Design Document		4361			2003-11-04 00:00	1.0	RKjZkr9kSIevQ8taudNE8Q						DM_Local		
+%R	19961	4300	N	Test Script Template		4361			2003-11-04 00:00	1.0	Xyj5cdseTeGUYSXM+6v0Dg				C:\All Files\Demo\Test Script Template.doc	C:\All Files\Demo\Test Script Template.doc	DM_Local		
+%R	19962	4600	N	Testing Results		4361		45	2003-11-04 00:00	1.0	YXQ7zZYPQdyqzzXNgPgGFA						DM_Local		
+%R	19963	4900	N	Implementation Plans		4361		47	2003-11-04 00:00	1.0	jDEIgCJPReWWD7fiIvWrTg						DM_Local		
+%R	19964	5200	N	Training Plan		4361		47	2003-11-04 00:00	1.0	euqbzhMORYGEaN8nMAtAAw						DM_Local		
+%R	19965	5500	N	Training Manual		4361		47	2003-11-04 00:00	1.0	Y6Girlo8SZqQnrzVVIV0aw						DM_Local		
+%R	19966	3500	N	PMO Standards Guide		4361		23	2003-11-04 00:00	1.0	Irq/bzPNR9qJnIbuJmI7VQ						DM_Local		
+%R	19967	1800	N	Project Initiation & Governance Policy		4361		23	2003-11-04 00:00	1.0	Ws8bF0v9Qc+XLSC4CdA0ZQ						DM_Local		
+%T	PROJPCAT
+%F	proj_id	proj_catg_type_id	proj_catg_id
+%R	4361	11	22
+%R	4361	13	88
+%R	4361	44	106
+%R	4361	45	406
+%R	4361	54	1051
+%R	4361	84	243
+%R	4361	101	356
+%R	4361	117	546
+%R	4361	118	532
+%R	4361	119	538
+%R	4361	120	541
+%R	4361	167	807
+%R	4361	200	887
+%R	4361	201	896
+%R	4361	227	1036
+%R	4361	236	1076
+%R	4361	237	1090
+%T	SCHEDOPTIONS
+%F	schedoptions_id	proj_id	sched_outer_depend_type	sched_open_critical_flag	sched_lag_early_start_flag	sched_retained_logic	sched_setplantoforecast	sched_float_type	sched_calendar_on_relationship_lag	sched_use_expect_end_flag	sched_progress_override	level_float_thrs_cnt	level_outer_assign_flag	level_outer_assign_priority	level_over_alloc_pct	level_within_float_flag	level_keep_sched_date_flag	level_all_rsrc_flag	sched_use_project_end_date_for_float	enable_multiple_longest_path_calc	limit_multiple_longest_path_calc	max_multiple_longest_path	use_total_float_multiple_longest_paths	key_activity_for_multiple_longest_paths	LevelPriorityList
+%R	1	4361	SD_Both	N	Y	Y	N	FT_FF	rcal_Successor	Y	N	0	N	5	25	N	Y	Y	Y	Y	Y	10	Y		priority_type,ASC_BY_FIELD/ASC
+%T	PROJWBS
+%F	wbs_id	proj_id	obs_id	seq_num	est_wt	proj_node_flag	sum_data_flag	status_code	wbs_short_name	wbs_name	phase_id	parent_wbs_id	ev_user_pct	ev_etc_user_value	orig_cost	indep_remain_total_cost	ann_dscnt_rate_pct	dscnt_period_type	indep_remain_work_qty	anticip_start_date	anticip_end_date	ev_compute_type	ev_etc_compute_type	guid	tmpl_guid	plan_open_state
+%R	24583	4361	617	104	1	Y	Y	WS_Open	IT00992	Digitization Program		3326			1000000.0000	0.0000	7	Month				EC_Cmp_pct	EE_PF_cpi	538nC3AkQt2XoaSiWN2Kcw		
+%R	24584	4361	617	0	0	N	Y	WS_Open	99	Key Milestones		24583			0.0000	0.0000						EC_Cmp_pct	EE_PF_cpi	VoD3DvKkT9qliAOjdoXKqg		
+%R	24585	4361	617	100	1	N	Y	WS_Open	0	Initiation Phase		24583			0.0000	0.0000						EC_Cmp_pct	EE_PF_cpi	bT9lcUi2TBSW/3foARPcEg		
+%R	24586	4361	617	200	1	N	Y	WS_Open	1	Planning Phase		24583			0.0000	0.0000						EC_Cmp_pct	EE_PF_cpi	lgYQdeFER+WeauO7iHIqjA		
+%R	24587	4361	617	300	2	N	Y	WS_Open	2	Requirements Phase		24583			0.0000	0.0000						EC_Cmp_pct	EE_PF_cpi	3ExzDMPYTZ6RTuWGHaDENQ		
+%R	24588	4361	617	400	2	N	Y	WS_Open	3	Design Phase		24583			0.0000	0.0000						EC_Cmp_pct	EE_PF_cpi	Nj64OqgoSACkBwgiI4AKMw		
+%R	24589	4361	617	500	2	N	Y	WS_Open	4	Development Phase		24583			0.0000	0.0000						EC_Cmp_pct	EE_PF_cpi	Go92eIRjRv+oU9qpxVTL8w		
+%R	24590	4361	617	600	1	N	Y	WS_Open	5	Testing Phase		24583			0.0000	0.0000						EC_Cmp_pct	EE_PF_cpi	gIJdAKDGRA2YP+aSO7d0vQ		
+%R	24591	4361	617	700	3	N	Y	WS_Open	6	Implementation Phase		24583			0.0000	0.0000						EC_Cmp_pct	EE_PF_cpi	ZJ1zMlWMTyijZvaMkuErcg		
+%T	RSRC
+%F	rsrc_id	parent_rsrc_id	clndr_id	role_id	shift_id	user_id	pobs_id	guid	rsrc_seq_num	email_addr	employee_code	office_phone	other_phone	rsrc_name	rsrc_short_name	rsrc_title_name	def_qty_per_hr	cost_qty_type	ot_factor	active_flag	auto_compute_act_flag	def_cost_qty_link_flag	ot_flag	curr_id	unit_id	rsrc_type	location_id	rsrc_notes	load_tasks_flag	level_flag	last_checksum
+%R	1158	4443	6564			91		Mf0WzZUG1BGyHgBQ2rH1XR	1				555-555-0124	Lane Mathis, CIO	MathisL		0.25	QT_Year	1.5	Y	N	Y	Y	1		RT_Labor		<HTML><BODY bgColor=#ffffff></BODY></HTML>			
+%R	1159	1158	178					Nv0WzZUG1BGyHgBQ2rH1XR	50006					Glen Anderson, VP Development	AndersonG		0.25	QT_Hour	1.5	Y	N	Y	Y	1		RT_Labor		<HTML><BODY></BODY></HTML>			
+%R	1171	1159	178	755				Sv0WzZUG1BGyHgBQ2rH1XR	20812					Ian Vincent	VincentI		1	QT_Hour	1.5	Y	N	Y	Y	1		RT_Labor					
+%R	1172	1158	178	756				Tf0WzZUG1BGyHgBQ2rH1XR	50106					Mandy Charles, VP IT Ops	CharlesM		1	QT_Hour	1.5	Y	N	Y	Y	1		RT_Labor		<HTML><BODY></BODY></HTML>			
+%R	1177	1159	178	753				Of0WzZUG1BGyHgBQ2rH1XR	20815					Shannon Zhu	ZhuS		1	QT_Hour	1.5	Y	N	Y	Y	1		RT_Labor		<HTML><BODY bgColor=#ffffff><P><BR></P></BODY></HTML>			
+%R	1183	1172	178	756				Q/0WzZUG1BGyHgBQ2rH1XR	401					Vanessa Lafferty	LaffertyV		1	QT_Hour	1.5	Y	N	Y	Y	1		RT_Labor					
+%R	1185	1172	178	756				Qf0WzZUG1BGyHgBQ2rH1XR	501					Dan Paxson	PaxsonD		1	QT_Hour	1.5	Y	N	Y	Y	1		RT_Labor		<HTML><BODY></BODY></HTML>			
+%R	1187	1159	178	753				Rf0WzZUG1BGyHgBQ2rH1XR	21011					Deepak Singh	SinghD		1	QT_Hour	1.5	Y	N	Y	Y	1		RT_Labor		<HTML><BODY></BODY></HTML>			
+%R	1188	1159	178	755				SP0WzZUG1BGyHgBQ2rH1XR	20811					Dan Sharpe	SharpeD		0.75	QT_Hour	1.5	Y	N	Y	Y	1		RT_Labor		<HTML><BODY bgColor=#ffffff><P>&nbsp;</P></BODY></HTML>			
+%R	1189	1172	178	750				Sf0WzZUG1BGyHgBQ2rH1XR	801				555-555-0125	IT Consultant	ITCon		1	QT_Hour	1.5	Y	N	Y	Y	1		RT_Labor					
+%R	1203	1158	178	758				yLk73p0J1BGyIABQ2rH1XR	1					Barbara Rice, PMO Director	RiceB		0.25	QT_Hour	1.5	Y	N	Y	Y	1		RT_Labor		<!DOCTYPE HTML PUBLIC ""-//W3C//DTD HTML 4.0 Transitional//EN""><HTML><HEAD><META http-equiv=Content-Type content=""text/html; charset=unicode""><META content=""MSHTML 6.00.6000.16981"" name=GENERATOR></HEAD><BODY bgColor=#ffffff><P>&nbsp;</P></BODY></HTML>			
+%R	1837	1203	178	758				xqIvtTMQIUOen+UbksW7hB	304					Jo Wren	WrenJ		1	QT_Hour	1.5	Y	N	Y	Y	1		RT_Labor		<HTML><BODY></BODY></HTML>			
+%R	4443		6574					3s28mZ2AFUqP2NK3UGDHYA	10					Information Technology Group	IT		1	QT_Year		Y	N	Y	N	1		RT_Labor					
+%T	ACTVTYPE
+%F	actv_code_type_id	actv_short_len	seq_num	actv_code_type	proj_id	wbs_id	actv_code_type_scope	export_flag
+%R	130	7	40001	Type of work			AS_Global	
+%R	143	20	74250	Key Milestones			AS_Global	
+%R	531	15	74350	Enterprise Milestones			AS_Global	
+%T	RSRCRATE
+%F	rsrc_rate_id	rsrc_id	max_qty_per_hr	cost_per_qty	start_date	shift_period_id	cost_per_qty2	cost_per_qty3	cost_per_qty4	cost_per_qty5
+%R	1494	1171	1	95.0000	2010-07-01 00:00					
+%R	1497	1172	1	115.0000	2010-07-01 00:00					
+%R	1506	1187	1	100.0000	2010-07-01 00:00					
+%R	1508	1183	1	105.0000	2010-07-01 00:00					
+%R	1511	1177	1	120.0000	2010-07-01 00:00					
+%R	1514	1188	0.75	65.0000	2010-07-01 00:00					
+%R	1516	1189	1	135.0000	2010-07-01 00:00					
+%R	1517	1185	1	100.0000	2010-07-01 00:00					
+%R	2176	1837	1	100.0000	2010-07-01 00:00					
+%T	RSRCRCAT
+%F	rsrc_id	rsrc_catg_type_id	rsrc_catg_id
+%R	1171	10	271
+%R	1171	15	50
+%R	1171	104	753
+%R	1172	10	11
+%R	1172	15	50
+%R	1172	104	753
+%R	1177	10	13
+%R	1177	15	50
+%R	1177	104	753
+%R	1183	10	25
+%R	1183	15	50
+%R	1183	104	753
+%R	1185	10	25
+%R	1185	15	50
+%R	1185	104	753
+%R	1187	10	17
+%R	1187	15	50
+%R	1187	104	753
+%R	1188	10	12
+%R	1188	15	305
+%R	1188	104	753
+%R	1189	10	13
+%R	1189	15	51
+%R	1189	83	618
+%R	1189	104	753
+%R	1837	10	10
+%R	1837	15	50
+%R	1837	104	753
+%T	RSRCROLE
+%F	rsrc_id	role_id	skill_level	role_short_name	role_name	rsrc_short_name	rsrc_name	rsrc_type	rsrc_role_id
+%R	1171	750	3	BA	Business Analyst	VincentI	Ian Vincent	RT_Labor	755
+%R	1171	755	3	DEV	Developer	VincentI	Ian Vincent	RT_Labor	755
+%R	1172	756	3	EA	Enterprise Architect	CharlesM	Mandy Charles, VP IT Ops	RT_Labor	756
+%R	1172	757	3	REL	Relationship Manager	CharlesM	Mandy Charles, VP IT Ops	RT_Labor	756
+%R	1177	753	3	QA	Quality Assurance	ZhuS	Shannon Zhu	RT_Labor	753
+%R	1183	751	3	DBA	DBA	LaffertyV	Vanessa Lafferty	RT_Labor	756
+%R	1183	756	3	EA	Enterprise Architect	LaffertyV	Vanessa Lafferty	RT_Labor	756
+%R	1185	756	3	EA	Enterprise Architect	PaxsonD	Dan Paxson	RT_Labor	756
+%R	1187	751	3	DBA	DBA	SinghD	Deepak Singh	RT_Labor	753
+%R	1187	753	3	QA	Quality Assurance	SinghD	Deepak Singh	RT_Labor	753
+%R	1188	755	3	DEV	Developer	SharpeD	Dan Sharpe	RT_Labor	755
+%R	1189	750	3	BA	Business Analyst	ITCon	IT Consultant	RT_Labor	750
+%R	1189	752	3	PM	Project Manager	ITCon	IT Consultant	RT_Labor	750
+%R	1189	754	3	TRN	Trainer	ITCon	IT Consultant	RT_Labor	750
+%R	1203	758	3	PMO	Project Management Office	RiceB	Barbara Rice, PMO Director	RT_Labor	758
+%R	1837	750	3	BA	Business Analyst	WrenJ	Jo Wren	RT_Labor	758
+%R	1837	758	3	PMO	Project Management Office	WrenJ	Jo Wren	RT_Labor	758
+%T	TASK
+%F	task_id	proj_id	wbs_id	clndr_id	phys_complete_pct	rev_fdbk_flag	est_wt	lock_plan_flag	auto_compute_act_flag	complete_pct_type	task_type	duration_type	status_code	task_code	task_name	rsrc_id	total_float_hr_cnt	free_float_hr_cnt	remain_drtn_hr_cnt	act_work_qty	remain_work_qty	target_work_qty	target_drtn_hr_cnt	target_equip_qty	act_equip_qty	remain_equip_qty	cstr_date	act_start_date	act_end_date	late_start_date	late_end_date	expect_end_date	early_start_date	early_end_date	restart_date	reend_date	target_start_date	target_end_date	rem_late_start_date	rem_late_end_date	cstr_type	priority_type	suspend_date	resume_date	float_path	float_path_order	guid	tmpl_guid	cstr_date2	cstr_type2	driving_path_flag	act_this_per_work_qty	act_this_per_equip_qty	external_early_start_date	external_late_end_date	create_date	update_date	create_user	update_user	location_id	crt_path_num
+%R	95364	4361	24584	178	0	N	0	N	Y	CP_Units	TT_FinMile	DT_FixedDrtn	TK_NotStart	IT9002	Gate 1 - Project Funding Approved		0	0	0	0	0	0	0	0	0	0				2011-05-16 12:34	2011-05-16 12:34		2011-05-16 12:34	2011-05-16 12:34	2011-05-16 12:34	2011-05-16 12:34	2011-05-16 12:34	2011-05-16 12:34	2011-05-16 12:34	2011-05-16 12:34		PT_Normal			1	2	Ur2Y6P2bQSCg4ns5sut4mA				Y	0	0			2010-02-08 14:34	2010-03-31 10:12	admin	admin		
+%R	95365	4361	24584	178	0	N	0	N	Y	CP_Units	TT_FinMile	DT_FixedDrtn	TK_NotStart	IT9003	Gate 2 - Requirements Approved		0	0	0	0	0	0	0	0	0	0				2012-01-09 09:11	2012-01-09 09:11		2012-01-09 09:11	2012-01-09 09:11	2012-01-09 09:11	2012-01-09 09:11	2012-01-09 09:11	2012-01-09 09:11	2012-01-09 09:11	2012-01-09 09:11		PT_Normal			1	5	eR4+4QEdRBqSlgeSZDRPKA				Y	0	0			2010-02-08 14:34	2010-03-31 10:12	admin	admin		
+%R	95366	4361	24584	178	0	N	0	N	Y	CP_Units	TT_FinMile	DT_FixedDrtn	TK_NotStart	IT9004	Gate 3 - Coding Complete		0	0	0	0	0	0	0	0	0	0				2013-02-14 11:51	2013-02-14 11:51		2013-02-14 11:51	2013-02-14 11:51	2013-02-14 11:51	2013-02-14 11:51	2013-02-14 11:51	2013-02-14 11:51	2013-02-14 11:51	2013-02-14 11:51		PT_Normal			1	8	ei8KKKwzTZKOno7qGZ+y8A				Y	0	0			2010-02-08 14:34	2010-03-31 10:12	admin	admin		
+%R	95367	4361	24584	178	0	N	0	N	Y	CP_Units	TT_FinMile	DT_FixedDrtn	TK_NotStart	IT9005	Gate 4 - Ready for Implementation		0	0	0	0	0	0	0	0	0	0				2013-05-07 12:18	2013-05-07 12:18		2013-05-07 12:18	2013-05-07 12:18	2013-05-07 12:18	2013-05-07 12:18	2013-05-07 12:18	2013-05-07 12:18	2013-05-07 12:18	2013-05-07 12:18		PT_Normal			1	10	Poa3jyEsT/CZPDlMEiIaow				Y	0	0			2010-02-08 14:34	2010-03-31 10:12	admin	admin		
+%R	95368	4361	24584	178	0	N	0	N	Y	CP_Units	TT_FinMile	DT_FixedDrtn	TK_NotStart	IT9006	Project Complete Milestone		0	0	0	0	0	0	0	0	0	0				2013-10-08 12:18	2013-10-08 12:18		2013-10-08 12:18	2013-10-08 12:18	2013-10-08 12:18	2013-10-08 12:18	2013-10-08 12:18	2013-10-08 12:18	2013-10-08 12:18	2013-10-08 12:18		PT_Normal			1	12	gZu6PX5AQc+0i8kyny2mGA				Y	0	0			2010-02-08 14:34	2010-03-31 10:12	admin	admin		
+%R	95369	4361	24584	178	0	N	0	N	Y	CP_Units	TT_FinMile	DT_FixedDrtn	TK_Complete	IT9001	Project Start Milestone				0	0	0	0	0	0	0	0		2010-12-20 00:00	2010-12-20 00:00	2011-05-02 08:00	2011-05-02 08:00		2011-05-01 00:00	2011-05-01 00:00			2010-12-21 16:00	2010-12-21 16:00				PT_Normal					orcPH5r1T7GYwVG8rNvUEw				Y	0	0			2010-02-08 14:34	2010-03-31 10:12	admin	admin		
+%R	95370	4361	24585	178	0	N	1	N	Y	CP_Units	TT_Rsrc	DT_FixedDrtn	TK_Complete	IT1000	Explore Opportunity	1171			0	215	0	215.555333	360	0	0	0		2010-10-18 08:00	2010-12-16 00:00	2011-05-02 08:00	2011-05-02 08:00		2011-05-01 00:00	2011-05-01 00:00			2010-10-18 08:00	2010-12-17 16:00				PT_Normal					FHNGDnUYQIKU06fQ77ZiIA				Y	0	0			2010-02-08 14:34	2010-03-31 10:12	admin	admin		
+%R	95371	4361	24586	178	0	N	1	N	Y	CP_Units	TT_Rsrc	DT_FixedDrtn	TK_Complete	IT1010	Define Project Charter	1171			0	300	0	300	240	0	0	0		2010-12-22 08:00	2011-02-01 16:00	2011-05-02 08:00	2011-05-02 08:00		2011-05-01 00:00	2011-05-01 00:00			2010-12-22 08:00	2011-02-01 16:00				PT_Normal					6ZpRX4iFRG+c4vLMZ9pm1w				Y	0	0			2010-02-08 14:34	2010-03-31 10:12	admin	admin		
+%R	95372	4361	24586	178	0	Y	1	N	Y	CP_Units	TT_Rsrc	DT_FixedDrtn	TK_Active	IT1020	Create Plans	1189	0	0	84.566667	355	63.42	435.42	580.566667	0	0	0		2011-02-03 08:00		2011-05-02 08:00	2011-05-16 12:34		2011-05-02 08:00	2011-05-16 12:34	2011-05-02 08:00	2011-05-16 12:34	2011-02-03 08:00	2011-05-16 12:34	2011-05-02 08:00	2011-05-16 12:34		PT_Normal			1	1	Ntow4TUVTKOTF558w8bIcw				Y	0	0			2010-02-08 14:34	2010-08-12 18:53	admin	it		
+%R	95373	4361	24587	178	0	N	1	N	Y	CP_Phys	TT_Rsrc	DT_FixedDrtn	TK_NotStart	IT1030	Define Business Requirements *	1171	0	0	525.783333	0	870.830001	870.830001	525.783333	0	0	0				2011-05-16 12:34	2011-08-16 10:21		2011-05-16 12:34	2011-08-16 10:21	2011-05-16 12:34	2011-08-16 10:21	2011-05-16 12:34	2011-08-16 10:21	2011-05-16 12:34	2011-08-16 10:21		PT_Normal			1	3	cXZAo0xJRp2UwYR3C3/6nw				Y	0	0			2010-02-08 14:34	2010-03-31 10:12	admin	admin		
+%R	95374	4361	24587	178	0	N	1	N	Y	CP_Units	TT_Rsrc	DT_FixedDrtn	TK_NotStart	IT1040	Define System Requirements	1185	0	0	870.833333	0	870.83	870.83	870.833333	0	0	0				2011-08-09 10:21	2012-01-09 09:11		2011-08-09 10:21	2012-01-09 09:11	2011-08-09 10:21	2012-01-09 09:11	2011-08-09 10:21	2012-01-09 09:11	2011-08-09 10:21	2012-01-09 09:11		PT_Normal			1	4	+7o21I2jS1mJEiWTZruFog				Y	0	0			2010-02-08 14:34	2010-03-31 10:12	admin	admin		
+%R	95375	4361	24588	178	0	N	1	N	Y	CP_Units	TT_Rsrc	DT_FixedDrtn	TK_NotStart	IT1050	Design System	1171	0	0	1266.666667	0	1741.67	1741.67	1266.666667	0	0	0				2012-01-09 09:11	2012-08-16 11:51		2012-01-09 09:11	2012-08-16 11:51	2012-01-09 09:11	2012-08-16 11:51	2012-01-09 09:11	2012-08-16 11:51	2012-01-09 09:11	2012-08-16 11:51		PT_Normal			1	6	tK4My55gRFqgRzQGx7y9Gg				Y	0	0			2010-02-08 14:34	2010-03-31 10:12	admin	admin		
+%R	95376	4361	24589	178	0	N	1	N	Y	CP_Units	TT_Rsrc	DT_FixedDrtn	TK_NotStart	IT1060	Develop System	1183	0	0	1040	0	1333.64946	1333.64946	1040	0	0	0				2012-08-16 11:51	2013-02-14 11:51		2012-08-16 11:51	2013-02-14 11:51	2012-08-16 11:51	2013-02-14 11:51	2012-08-16 11:51	2013-02-14 11:51	2012-08-16 11:51	2013-02-14 11:51		PT_Normal			1	7	9CVrl8JOTk2So9BGhlMBiw				Y	0	0			2010-02-08 14:34	2010-03-31 10:12	admin	admin		
+%R	95377	4361	24590	178	0	N	1	N	Y	CP_Units	TT_Rsrc	DT_FixedDrtn	TK_NotStart	IT1070	Test System	1171	0	0	464.45	0	870.83	870.83	464.45	0	0	0				2013-02-14 11:51	2013-05-07 12:18		2013-02-14 11:51	2013-05-07 12:18	2013-02-14 11:51	2013-05-07 12:18	2013-02-14 11:51	2013-05-07 12:18	2013-02-14 11:51	2013-05-07 12:18		PT_Normal			1	9	U1REa84RSLKBw8nHrWiaoA				Y	0	0			2010-02-08 14:34	2010-03-31 10:12	admin	admin		
+%R	95378	4361	24591	178	0	N	1	N	Y	CP_Units	TT_Rsrc	DT_FixedDrtn	TK_NotStart	IT1080	Implement System	1171	0	0	880	0	1496	1496	880	0	0	0				2013-05-07 12:18	2013-10-08 12:18		2013-05-07 12:18	2013-10-08 12:18	2013-05-07 12:18	2013-10-08 12:18	2013-05-07 12:18	2013-10-08 12:18	2013-05-07 12:18	2013-10-08 12:18		PT_Normal			1	11	g2HKSmfeSiCYTOExxd1wpg				Y	0	0			2010-02-08 14:34	2010-03-31 10:12	admin	admin		
+%T	WBSBUDG
+%F	wbs_budg_id	proj_id	wbs_id	start_date	spend_cost	benefit_cost
+%R	3429	4361	24583	2010-12-01 00:00	250000.0000	0.0000
+%R	3430	4361	24583	2011-05-01 00:00	250000.0000	0.0000
+%R	3431	4361	24583	2011-12-01 00:00	0.0000	800000.0000
+%T	WBSMEMO
+%F	wbs_memo_id	proj_id	memo_type_id	wbs_id	wbs_memo
+%R	5434	4361	41	24583	<!DOCTYPE HTML PUBLIC ""-//W3C//DTD HTML 4.0 Transitional//EN""><HTML><HEAD><META http-equiv=Content-Type content=""text/html; charset=unicode""><META content=""MSHTML 6.00.6000.16981"" name=GENERATOR></HEAD><BODY bgColor=#ffffff></BODY></HTML>
+%R	5435	4361	6	24583	<!DOCTYPE HTML PUBLIC ""-//W3C//DTD HTML 4.0 Transitional//EN""><HTML><HEAD><META http-equiv=Content-Type content=""text/html; charset=unicode""><META content=""MSHTML 6.00.6000.16981"" name=GENERATOR></HEAD><BODY bgColor=#ffffff><P><A href=""http://www.primavera.com""><FONT face=Arial></FONT></A>&nbsp;</P><P>&nbsp;</P></BODY></HTML>
+%R	5436	4361	20	24583	
+%R	5437	4361	21	24583	<!DOCTYPE HTML PUBLIC ""-//W3C//DTD HTML 4.0 Transitional//EN""><HTML><HEAD><META http-equiv=Content-Type content=""text/html; charset=unicode""><META content=""MSHTML 6.00.6000.16981"" name=GENERATOR></HEAD><BODY bgColor=#ffffff><P>&nbsp;</P></BODY></HTML>
+%R	5438	4361	23	24583	<!DOCTYPE HTML PUBLIC ""-//W3C//DTD HTML 4.0 Transitional//EN""><HTML><HEAD><META http-equiv=Content-Type content=""text/html; charset=unicode""><META content=""MSHTML 6.00.6000.16981"" name=GENERATOR></HEAD><BODY bgColor=#ffffff></BODY></HTML>
+%R	5439	4361	29	24583	<HTML><BODY></BODY></HTML>
+%R	5440	4361	123	24583	<!DOCTYPE HTML PUBLIC ""-//W3C//DTD HTML 4.0 Transitional//EN""><HTML><HEAD><META http-equiv=Content-Type content=""text/html; charset=unicode""><META content=""MSHTML 6.00.6000.16981"" name=GENERATOR></HEAD><BODY bgColor=#ffffff><DIV class=O style=""tab-stops: right 5.6892in"" v:shape=""_x0000_s1026""><DIV style=""mso-line-spacing: '100 50 0'; mso-char-wrap: 1; mso-kinsoku-overflow: 1""><SPAN style=""FONT-SIZE: 20pt; COLOR: black; FONT-FAMILY: 'Futura Bk'; mso-color-index: 2""><FONT size=1><P class=MsoNormal style=""MARGIN: 0in 0in 0pt""><STRONG><FONT face=Arial></ST1:DATE><O:P></O:P></FONT></STRONG></P></FONT></SPAN></DIV></DIV></BODY></HTML>
+%T	WBSSTEP
+%F	wbs_step_id	proj_id	wbs_id	seq_num	complete_flag	step_name	step_wt
+%R	4826	4361	24583	0	N	Gate 1	1
+%R	4827	4361	24583	100	N	Gate 2	1
+%R	4828	4361	24583	200	N	Gate 3	2
+%R	4829	4361	24583	300	N	Gate 4	2
+%T	ACTVCODE
+%F	actv_code_id	parent_actv_code_id	actv_code_type_id	actv_code_name	short_name	seq_num	color	total_assignments
+%R	1457		130	Planned Work	Planned	0		15
+%R	1511		143	Key Milestones	Key MS	0		6
+%R	2041		531	Project Kickoff	Kickoff	0		1
+%R	2042		531	Design Complete	Design	100		1
+%R	2043		531	Build Complete	Build	200		1
+%R	2044		531	Project Completion	Complete	300		1
+%T	PROJCOST
+%F	cost_item_id	acct_id	pobs_id	cost_type_id	proj_id	task_id	cost_name	po_number	vendor_name	act_cost	cost_per_qty	remain_cost	target_cost	cost_load_type	auto_compute_act_flag	target_qty	qty_name	cost_descr	contract_manager_import
+%R	18994	668		15	4361	95373	Travel expenses for requirements meeting			0.0000	3500.0000	9900.0000	9900.0000	CL_Start	Y	2.828571			
+%R	18995	668		10	4361	95373	Conference room facitilies			0.0000	800.0000	1350.0000	1350.0000	CL_End	Y	1.6875			
+%R	18996	668		7	4361	95375	Web Design Consultants			0.0000	21000.0000	58000.0000	58000.0000	CL_Uniform	Y	2.761905			
+%R	18997	668		22	4361	95376	Server		HP	0.0000	45000.0000	45000.0000	45000.0000	CL_Uniform	Y	0			
+%R	18998	668		26	4361	95378	Project Implementation Team Dinner			0.0000	500.0000	500.0000	500.0000	CL_Uniform	Y	0			
+%R	18999	668		6	4361	95378	Legal Review			0.0000	10000.0000	31000.0000	31000.0000	CL_Uniform	Y	3.1			
+%T	TASKDOC
+%F	taskdoc_id	doc_id	proj_id	wbs_id	wp_flag	task_id
+%R	21024	19958	4361	24585	Y	95370
+%R	21025	19967	4361	24585	N	95370
+%R	21026	19954	4361	24586	Y	95371
+%R	21027	19958	4361	24586	N	95371
+%R	21028	19966	4361	24586	N	95371
+%R	21029	19967	4361	24586	N	95371
+%R	21030	19953	4361	24587	Y	95373
+%R	21031	19954	4361	24587	N	95373
+%R	21032	19955	4361	24587	N	95373
+%R	21033	19958	4361	24587	N	95373
+%R	21034	19966	4361	24587	N	95373
+%R	21035	19967	4361	24587	N	95373
+%R	21036	19956	4361	24587	Y	95374
+%R	21037	19957	4361	24587	N	95374
+%R	21038	19958	4361	24587	N	95374
+%R	21039	19959	4361	24588	N	95375
+%R	21040	19960	4361	24588	N	95375
+%R	21041	19959	4361	24589	N	95376
+%R	21042	19961	4361	24590	Y	95377
+%R	21043	19962	4361	24590	Y	95377
+%R	21044	19963	4361	24591	Y	95378
+%R	21045	19964	4361	24591	Y	95378
+%R	21046	19965	4361	24591	Y	95378
+%T	TASKFDBK
+%F	task_id	proj_id	task_fdbk
+%R	95372	4361	I think we confirmed the plan with the team last week, so I will republish to all.
+%T	TASKFIN
+%F	fin_dates_id	task_id	proj_id	act_work_qty	act_work_cost	act_equip_qty	act_equip_cost	act_mat_cost	act_expense_cost	bcwp	perfm_work_qty	bcws	sched_work_qty
+%R	202	95372	4361	115	15525.0000	0	0.0000	0.0000	0.0000	17472.1464	129.423307	17819.7954	131.998485
+%R	203	95372	4361	150	20250.0000	0	0.0000	0.0000	0.0000	19905.6610	147.449341	18629.7861	137.998415
+%R	204	95371	4361	36	4050.0000	0	0.0000	0.0000	0.0000	2387.3239	21.126761	0.0000	0
+%R	204	95372	4361	90	12150.0000	0	0.0000	0.0000	0.0000	12494.3390	92.550659	16199.8140	119.998622
+%R	205	95371	4361	187	20765.0000	0	0.0000	0.0000	0.0000	23010.0702	203.628939	23730.0000	210
+%R	206	95370	4361	45	5150.0000	0	0.0000	0.0000	0.0000	5415.8190	50.861371	5812.5000	52.5
+%R	206	95371	4361	77	8785.0000	0	0.0000	0.0000	0.0000	8502.6059	75.2443	10170.0000	90
+%R	207	95370	4361	119.999971	12549.9973	0	0.0000	0.0000	0.0000	12086.4060	113.506596	11365.2185	108.054931
+%R	208	95370	4361	50.000029	5250.0027	0	0.0000	0.0000	0.0000	5450.5316	51.187366	5775.0382	55.000402
+%T	TASKMEMO
+%F	memo_id	task_id	memo_type_id	proj_id	task_memo
+%R	25494	95373	71	4361	<!DOCTYPE HTML PUBLIC ""-//W3C//DTD HTML 4.0 Transitional//EN""><HTML><HEAD><META http-equiv=Content-Type content=""text/html; charset=unicode""><META content=""MSHTML 6.00.6000.16981"" name=GENERATOR></HEAD><BODY bgColor=#ffffff></BODY></HTML>
+%R	25495	95373	29	4361	<!DOCTYPE HTML PUBLIC ""-//W3C//DTD HTML 4.0 Transitional//EN""><HTML><HEAD><META http-equiv=Content-Type content=""text/html; charset=unicode""><META content=""MSHTML 6.00.6000.16981"" name=GENERATOR></HEAD><BODY bgColor=#ffffff></BODY></HTML>
+%R	25496	95373	72	4361	<!DOCTYPE HTML PUBLIC ""-//W3C//DTD HTML 4.0 Transitional//EN""><HTML><HEAD><META http-equiv=Content-Type content=""text/html; charset=unicode""><META content=""MSHTML 6.00.6000.16981"" name=GENERATOR></HEAD><BODY bgColor=#ffffff></BODY></HTML>
+%R	25497	95373	6	4361	<!DOCTYPE HTML PUBLIC ""-//W3C//DTD HTML 4.0 Transitional//EN""><HTML><HEAD><META http-equiv=Content-Type content=""text/html; charset=unicode""><META content=""MSHTML 6.00.6000.16981"" name=GENERATOR></HEAD><BODY bgColor=#ffffff></BODY></HTML>
+%R	25499	95373	2	4361	<!DOCTYPE HTML PUBLIC ""-//W3C//DTD HTML 4.0 Transitional//EN""><HTML><HEAD><META http-equiv=Content-Type content=""text/html; charset=unicode""><META content=""MSHTML 6.00.6000.16981"" name=GENERATOR></HEAD><BODY bgColor=#ffffff></BODY></HTML>
+%R	25500	95373	4	4361	
+%T	TASKPRED
+%F	task_pred_id	task_id	pred_task_id	proj_id	pred_proj_id	pred_type	lag_hr_cnt	comments	float_path	aref	arls
+%R	32568	95369	95370	4361	4361	PR_FS	0			2011-05-01 00:00	2011-05-02 08:00
+%R	32569	95365	95374	4361	4361	PR_FS	0			2012-01-09 09:11	2012-01-09 09:11
+%R	32570	95366	95376	4361	4361	PR_FS	0			2013-02-14 11:51	2013-02-14 11:51
+%R	32571	95367	95377	4361	4361	PR_FS	0			2013-05-07 12:18	2013-05-07 12:18
+%R	32572	95371	95369	4361	4361	PR_FS	0			2011-05-01 00:00	2011-05-02 08:00
+%R	32573	95372	95371	4361	4361	PR_FS	0			2011-05-01 00:00	2011-05-02 08:00
+%R	32574	95375	95365	4361	4361	PR_FS	0			2012-01-09 09:11	2012-01-09 09:11
+%R	32575	95364	95372	4361	4361	PR_FS	0			2011-05-16 12:34	2011-05-16 12:34
+%R	32576	95373	95364	4361	4361	PR_FS	0			2011-05-16 12:34	2011-05-16 12:34
+%R	32577	95374	95373	4361	4361	PR_FS	-40			2011-08-09 10:21	2011-08-16 10:21
+%R	32578	95368	95378	4361	4361	PR_FS	0			2013-10-08 12:18	2013-10-08 12:18
+%R	32579	95378	95367	4361	4361	PR_FS	0			2013-05-07 12:18	2013-05-07 12:18
+%R	32580	95377	95366	4361	4361	PR_FS	0			2013-02-14 11:51	2013-02-14 11:51
+%R	32581	95376	95375	4361	4361	PR_FS	0			2012-08-16 11:51	2012-08-16 11:51
+%T	TASKPROC
+%F	proc_id	task_id	proj_id	seq_num	proc_name	complete_flag	proc_wt	complete_pct	proc_descr
+%R	29520	95364	4361	0	1	N	1	0	<HTML><BODY bgColor=#ffffff><P>Project Budget Defined</P><P>&nbsp;</P></BODY></HTML>
+%R	29521	95364	4361	100	2	N	1	0	<HTML><BODY bgColor=#ffffff>Project Budget Change Log Updated</BODY></HTML>
+%R	29522	95364	4361	200	3	N	1	0	<HTML><BODY bgColor=#ffffff><P>Project Budget Approval Signoff</P><P>&nbsp;</P></BODY></HTML>
+%R	29523	95373	4361	0	Review scope and objectives as stated in the Project Charter document.	N	1	0	<HTML><BODY bgColor=#ffffff><P>Review scope and objectives as stated in the <A href=""http:// "">Project Charter </A>document.</P><P>Coordinate the business requirements meeting with the Client, Business Analyst, Project Manager, and the PMO.&nbsp;&nbsp; This meeting should last at least 1/2 day, possibly more depending on the complexity of the requirements.</P><P>&nbsp;</P></BODY></HTML>
+%R	29524	95373	4361	100	Conduct business requirements meeting with team	N	2	0	<HTML><BODY bgColor=#ffffff><P>Conduct business requirements meeting with team.</P><P>Weights and priorities should be assigned to each requirement.</P>     </BODY></HTML>
+%R	29525	95373	4361	200	Create outline of requirements	N	2	0	<HTML><BODY bgColor=#ffffff>Create outline of requirements using the MS Excel template found within the <A href=""http:// "">Business Requirements Document Template</A>   .</BODY></HTML>
+%R	29526	95373	4361	300	Clearly define the business requirements	N	4	0	<HTML><BODY bgColor=#ffffff><P>Clearly define the business requirements using the <A href=""http:// "">Business Requirements Document Template </A>from the PMO Standards Guide.&nbsp; Revisit the initial <A href=""http:/// "">Business Case</A>&nbsp;document that was completed during the Initiation Phase.&nbsp; This document must be completed in order to obtain the final funding approval.&nbsp; The benefits should be clearly mapped to the business requirements so that progress can be tracked as the requirements are met later in the projectc lifecycle.</P><P>For assistance on defining requirements and best practices, please contact:</P><P>Terry (x3333 or &nbsp;<A href=""mailto:terry@yourcompany.com"">terry@yourcompany.com</A> )&nbsp;in the PMO</P><P>Lloyd (x5555 or <A href=""mailto:lloyd@yourcompany.com"">lloyd@yourcompany.com</A> ) in the Process Improvement Group</P><P>&nbsp;</P><P>&nbsp;</P></BODY></HTML>
+%R	29527	95373	4361	400	Business Requirements Document should be routed for review and approval.	N	3	0	<HTML><BODY bgColor=#ffffff><P>The <A href=""http:// "">Business Requirements Document </A>should be routed for review and approval.</P><P>Also, this document should be shared with the Quality Assurance group for&nbsp; the Testing Phase.</P><P>&nbsp;</P></BODY></HTML>
+%T	TASKRSRC
+%F	taskrsrc_id	task_id	proj_id	cost_qty_link_flag	role_id	acct_id	rsrc_id	pobs_id	skill_level	remain_qty	target_qty	remain_qty_per_hr	target_lag_drtn_hr_cnt	target_qty_per_hr	act_ot_qty	act_reg_qty	relag_drtn_hr_cnt	ot_factor	cost_per_qty	target_cost	act_reg_cost	act_ot_cost	remain_cost	act_start_date	act_end_date	restart_date	reend_date	target_start_date	target_end_date	rem_late_start_date	rem_late_end_date	rollup_dates_flag	target_crv	remain_crv	actual_crv	ts_pend_act_end_flag	guid	rate_type	act_this_per_cost	act_this_per_qty	curv_id	rsrc_type	cost_per_qty_source_type	create_user	create_date	has_rsrchours	taskrsrc_sum_id
+%R	72853	95370	4361	Y	757	668	1177			0	90	0.25	0	0.25	0	90	0	1.5	120.0000	10800.0000	10800.0000	0.0000	0.0000	2010-10-18 08:00	2010-12-16 00:00			2010-10-18 08:00	2010-12-17 16:00			Y				N	p+JCRnHwSUe6dsNhp8Dk9Q	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%R	72854	95370	4361	Y	758	668	1837			0	67.5	0.1875	0	0.1875	0	55	0	1.5	100.0000	6750.0000	5500.0000	0.0000	0.0000	2010-10-18 08:00	2010-12-16 00:00			2010-10-18 08:00	2010-12-17 16:00			Y				N	USUYgSqVQZWAHAeipSIh8w	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%R	72855	95370	4361	Y	750	668	1171			0	58.055333	0.25	0	0.25	0	70	0	1.5	95.0000	5515.2566	6650.0000	0.0000	0.0000	2010-10-18 08:00	2010-11-26 08:13			2010-10-18 08:00	2010-11-26 08:13			Y				N	fquR9yzRTzivHoMFd6X9gg	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%R	72856	95371	4361	Y	758	668	1837			0	60	0.25	0	0.25	0	60	0	1.5	100.0000	6000.0000	6000.0000	0.0000	0.0000	2010-12-22 08:00	2011-02-01 16:00			2010-12-22 08:00	2011-02-01 16:00			Y				N	Kt/vpBrsS3KmquLdwcDzbg	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%R	72857	95371	4361	Y	752	668	1189			0	120	0.5	0	0.5	0	120	0	1.5	135.0000	16200.0000	16200.0000	0.0000	0.0000	2010-12-22 08:00	2011-02-01 16:00			2010-12-22 08:00	2011-02-01 16:00			Y				N	Ynssc30YSD2LLlxz4qPrqQ	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%R	72858	95371	4361	Y	750	668	1171			0	120	0.5	0	0.5	0	120	0	1.5	95.0000	11400.0000	11400.0000	0.0000	0.0000	2010-12-22 08:00	2011-02-01 16:00			2010-12-22 08:00	2011-02-01 16:00			Y				N	zWB48i63Sq+Bm4dYZURjCw	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%R	72859	95372	4361	Y	752	668	1189			63.42	435.42	0.75	0	0.75	0	355	0	1.5	135.0000	58781.7000	47925.0000	0.0000	8561.7000	2011-02-03 08:00		2011-05-02 08:00	2011-05-16 12:34	2011-02-03 08:00	2011-05-16 12:34	2011-05-02 08:00	2011-05-16 12:34	Y				N	D4UUaRh4QCezaqhmcTAtXQ	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%R	72860	95373	4361	Y	757	668	1177			197.169057	197.169057	0.5	0	0.5	0	0	0	1.5	120.0000	23660.2868	0.0000	0.0000	23660.2868			2011-05-16 12:34	2011-07-22 14:54	2011-05-16 12:34	2011-07-22 14:54	2011-06-08 08:01	2011-08-16 10:21	Y				N	OZnig9x4TEyYAFJofRjmfQ	COST_PER_QTY	0.0000			RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%R	72861	95373	4361	Y	758	668	1837			82.153774	82.153774	0.208333	0	0.208333	0	0	0	1.5	100.0000	8215.3774	0.0000	0.0000	8215.3774			2011-05-16 12:34	2011-07-22 14:54	2011-05-16 12:34	2011-07-22 14:54	2011-06-08 08:01	2011-08-16 10:21	Y				N	X21jkM/zRO2IcJXuyIvthg	COST_PER_QTY	0.0000			RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%R	72862	95373	4361	Y	752	668	1189			197.169057	197.169057	0.5	0	0.5	0	0	0	1.5	135.0000	26617.8227	0.0000	0.0000	26617.8227			2011-05-16 12:34	2011-07-22 14:54	2011-05-16 12:34	2011-07-22 14:54	2011-06-08 08:01	2011-08-16 10:21	Y				N	4JIQv80AQbSmuBOOwCh4fg	COST_PER_QTY	0.0000			RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%R	72863	95373	4361	Y	750	668	1171			394.338113	394.338113	0.75	0	0.75	0	0	0	1.5	95.0000	37462.1207	0.0000	0.0000	37462.1207			2011-05-16 12:34	2011-08-16 10:21	2011-05-16 12:34	2011-08-16 10:21	2011-05-16 12:34	2011-08-16 10:21	Y				N	AZshXJt9TKW5TRek55NUaw	COST_PER_QTY	0.0000			RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%R	72864	95374	4361	Y	752	668	1189			217.7075	217.7075	0.25	0	0.25	0	0	0	1.5	135.0000	29390.5125	0.0000	0.0000	29390.5125			2011-08-09 10:21	2012-01-09 09:11	2011-08-09 10:21	2012-01-09 09:11	2011-08-09 10:21	2012-01-09 09:11	Y				N	8c2OOO8ZRym/Tvw+p4OkBw	COST_PER_QTY	0.0000			RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%R	72865	95374	4361	Y	756	668	1185			653.1225	653.1225	0.75	0	0.75	0	0	0	1.5	100.0000	65312.2500	0.0000	0.0000	65312.2500			2011-08-09 10:21	2012-01-09 09:11	2011-08-09 10:21	2012-01-09 09:11	2011-08-09 10:21	2012-01-09 09:11	Y				N	SKe7QuqdSUWb1YHoMdPa0A	COST_PER_QTY	0.0000			RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%R	72866	95375	4361	Y	756	668	1185			791.668182	791.668182	0.625	0	0.625	0	0	0	1.5	100.0000	79166.8182	0.0000	0.0000	79166.8182			2012-01-09 09:11	2012-08-16 11:51	2012-01-09 09:11	2012-08-16 11:51	2012-01-09 09:11	2012-08-16 11:51	Y				N	9GwdjviXRyqZ9t4DUanJgw	COST_PER_QTY	0.0000			RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%R	72867	95375	4361	Y	755	668	1188			633.334545	633.334545	0.5	0	0.5	0	0	0	1.5	65.0000	41166.7454	0.0000	0.0000	41166.7454			2012-01-09 09:11	2012-08-16 11:51	2012-01-09 09:11	2012-08-16 11:51	2012-01-09 09:11	2012-08-16 11:51	Y				N	Vx0aUb4pS8a4xtOPw84r+w	COST_PER_QTY	0.0000			RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%R	72868	95375	4361	Y	750	668	1171			316.667273	316.667273	0.25	0	0.25	0	0	0	1.5	95.0000	30083.3909	0.0000	0.0000	30083.3909			2012-01-09 09:11	2012-08-16 11:51	2012-01-09 09:11	2012-08-16 11:51	2012-01-09 09:11	2012-08-16 11:51	Y				N	Y6InWxaLTr6+AipJA+a59w	COST_PER_QTY	0.0000			RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%R	72869	95376	4361	Y	753	668	1187			188.288649	188.288649	0.25	0	0.25	0	0	0	1.5	100.0000	18828.8649	0.0000	0.0000	18828.8649			2012-08-16 11:51	2012-12-26 13:00	2012-08-16 11:51	2012-12-26 13:00	2012-10-05 10:42	2013-02-14 11:51	Y				N	7v02un7bS/Sce79zkyDSpg	COST_PER_QTY	0.0000			RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%R	72870	95376	4361	Y	751	668	1183			235.360811	235.360811	0.625	0	0.625	0	0	0	1.5	105.0000	24712.8852	0.0000	0.0000	24712.8852			2012-08-16 11:51	2012-10-22 12:26	2012-08-16 11:51	2012-10-22 12:26	2012-12-11 11:16	2013-02-14 11:51	Y				N	X6GNDykJT1yJFpzAL95nKw	COST_PER_QTY	0.0000			RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%R	72871	95376	4361	Y	755	668	1188			260	260	0.25	0	0.25	0	0	0	1.5	65.0000	16900.0000	0.0000	0.0000	16900.0000			2012-08-16 11:51	2013-02-14 11:51	2012-08-16 11:51	2013-02-14 11:51	2012-08-16 11:51	2013-02-14 11:51	Y				N	Oqt9DP7/TPKJv9HV0P5btQ	COST_PER_QTY	0.0000			RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%R	72872	95376	4361	Y	756	668	1185			650	650	0.625	0	0.625	0	0	0	1.5	100.0000	65000.0000	0.0000	0.0000	65000.0000			2012-08-16 11:51	2013-02-14 11:51	2012-08-16 11:51	2013-02-14 11:51	2012-08-16 11:51	2013-02-14 11:51	Y				N	AkyhJvQ6Sr6OJgtdNeG7pg	COST_PER_QTY	0.0000			RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%R	72873	95377	4361	Y	756	668	1185			116.110667	116.110667	0.5	0	0.5	0	0	0	1.5	100.0000	11611.0667	0.0000	0.0000	11611.0667			2013-02-14 11:51	2013-03-27 12:04	2013-02-14 11:51	2013-03-27 12:04	2013-03-27 12:05	2013-05-07 12:18	Y				N	Ph6lrYBOR4WPC4o3NfjM0g	COST_PER_QTY	0.0000			RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%R	72874	95377	4361	Y	755	668	1188			174.166	174.166	0.75	0	0.75	0	0	0	1.5	65.0000	11320.7900	0.0000	0.0000	11320.7900			2013-02-14 11:51	2013-03-27 12:04	2013-02-14 11:51	2013-03-27 12:04	2013-03-27 12:05	2013-05-07 12:18	Y				N	o8hfHPsHROmJ9JA4CuSFMw	COST_PER_QTY	0.0000			RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%R	72875	95377	4361	Y	753	668	1187			232.221333	232.221333	0.5	0	0.5	0	0	0	1.5	100.0000	23222.1333	0.0000	0.0000	23222.1333			2013-02-14 11:51	2013-05-07 12:18	2013-02-14 11:51	2013-05-07 12:18	2013-02-14 11:51	2013-05-07 12:18	Y				N	DjiHOZ0DSOS5loh4OiBvqQ	COST_PER_QTY	0.0000			RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%R	72876	95377	4361	Y	757	668	1177			116.110667	116.110667	0.5	0	0.5	0	0	0	1.5	120.0000	13933.2800	0.0000	0.0000	13933.2800			2013-02-14 11:51	2013-03-27 12:04	2013-02-14 11:51	2013-03-27 12:04	2013-03-27 12:05	2013-05-07 12:18	Y				N	61wzJrdDS9aGdlDaF3oeZA	COST_PER_QTY	0.0000			RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%R	72877	95377	4361	Y	750	668	1171			232.221333	232.221333	0.5	0	0.5	0	0	0	1.5	95.0000	22061.0266	0.0000	0.0000	22061.0266			2013-02-14 11:51	2013-05-07 12:18	2013-02-14 11:51	2013-05-07 12:18	2013-02-14 11:51	2013-05-07 12:18	Y				N	lKtQC+5bQZezZ+pKeEVwBA	COST_PER_QTY	0.0000			RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%R	72878	95378	4361	Y	757	668	1177			176	176	0.2	0	0.2	0	0	0	1.5	120.0000	21120.0000	0.0000	0.0000	21120.0000			2013-05-07 12:18	2013-10-08 12:18	2013-05-07 12:18	2013-10-08 12:18	2013-05-07 12:18	2013-10-08 12:18	Y				N	QCPN1VRkS9iR9MNI7S+Pjw	COST_PER_QTY	0.0000			RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%R	72879	95378	4361	Y	753	668	1187			220	220	0.25	0	0.25	0	0	0	1.5	100.0000	22000.0000	0.0000	0.0000	22000.0000			2013-05-07 12:18	2013-10-08 12:18	2013-05-07 12:18	2013-10-08 12:18	2013-05-07 12:18	2013-10-08 12:18	Y				N	97Km1OaTSxOTqKA9ZYAhUg	COST_PER_QTY	0.0000			RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%R	72880	95378	4361	Y	754	668	1189			528	528	0.6	0	0.6	0	0	0	1.5	135.0000	71280.0000	0.0000	0.0000	71280.0000			2013-05-07 12:18	2013-10-08 12:18	2013-05-07 12:18	2013-10-08 12:18	2013-05-07 12:18	2013-10-08 12:18	Y				N	cvdATpygQwm48U2lkfoN8g	COST_PER_QTY	0.0000			RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%R	72881	95378	4361	Y	758	668	1837			176	176	0.2	0	0.2	0	0	0	1.5	100.0000	17600.0000	0.0000	0.0000	17600.0000			2013-05-07 12:18	2013-10-08 12:18	2013-05-07 12:18	2013-10-08 12:18	2013-05-07 12:18	2013-10-08 12:18	Y				N	ctG2YeVeSfCLIkQTZMvXPw	COST_PER_QTY	0.0000			RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%R	72882	95378	4361	Y	752	668	1189			176	176	0.2	0	0.2	0	0	0	1.5	135.0000	23760.0000	0.0000	0.0000	23760.0000			2013-05-07 12:18	2013-10-08 12:18	2013-05-07 12:18	2013-10-08 12:18	2013-05-07 12:18	2013-10-08 12:18	Y				N	NxSnLtZaS8KBMFbHTCVZnw	COST_PER_QTY	0.0000			RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%R	72883	95378	4361	Y	750	668	1171			220	220	0.25	0	0.25	0	0	0	1.5	95.0000	20900.0000	0.0000	0.0000	20900.0000			2013-05-07 12:18	2013-10-08 12:18	2013-05-07 12:18	2013-10-08 12:18	2013-05-07 12:18	2013-10-08 12:18	Y				N	D7xx7cNMT1K2sgB24Dyeqg	COST_PER_QTY	0.0000			RT_Labor	ST_Rsrc	admin	2010-02-08 14:34		
+%T	TASKACTV
+%F	task_id	actv_code_type_id	actv_code_id	proj_id
+%R	95364	130	1457	4361
+%R	95364	143	1511	4361
+%R	95365	130	1457	4361
+%R	95365	143	1511	4361
+%R	95366	130	1457	4361
+%R	95366	143	1511	4361
+%R	95366	531	2042	4361
+%R	95367	130	1457	4361
+%R	95367	143	1511	4361
+%R	95367	531	2043	4361
+%R	95368	130	1457	4361
+%R	95368	143	1511	4361
+%R	95368	531	2044	4361
+%R	95369	130	1457	4361
+%R	95369	143	1511	4361
+%R	95369	531	2041	4361
+%R	95370	130	1457	4361
+%R	95371	130	1457	4361
+%R	95372	130	1457	4361
+%R	95373	130	1457	4361
+%R	95374	130	1457	4361
+%R	95375	130	1457	4361
+%R	95376	130	1457	4361
+%R	95377	130	1457	4361
+%R	95378	130	1457	4361
+%T	TRSRCFIN
+%F	fin_dates_id	taskrsrc_id	task_id	proj_id	act_qty	act_cost
+%R	202	72859	95372	4361	115	15525.0000
+%R	203	72859	95372	4361	150	20250.0000
+%R	204	72856	95371	4361	6	600.0000
+%R	204	72857	95371	4361	15	2025.0000
+%R	204	72858	95371	4361	15	1425.0000
+%R	204	72859	95372	4361	90	12150.0000
+%R	205	72856	95371	4361	40	4000.0000
+%R	205	72857	95371	4361	70	9450.0000
+%R	205	72858	95371	4361	77	7315.0000
+%R	206	72853	95370	4361	30	3900.0000
+%R	206	72854	95370	4361	10	775.0000
+%R	206	72855	95370	4361	5	475.0000
+%R	206	72856	95371	4361	14	1400.0000
+%R	206	72857	95371	4361	35	4725.0000
+%R	206	72858	95371	4361	28	2660.0000
+%R	207	72853	95370	4361	40	4600.0000
+%R	207	72854	95370	4361	35	3675.0000
+%R	207	72855	95370	4361	44.999971	4274.9973
+%R	208	72853	95370	4361	20	2300.0000
+%R	208	72854	95370	4361	10	1050.0000
+%R	208	72855	95370	4361	20.000029	1900.0027
+%T	UDFVALUE
+%F	udf_type_id	fk_id	proj_id	udf_date	udf_number	udf_text	udf_code_id
+%R	129	4361	4361			UDF_G3	
+%R	130	4361	4361			UDF_G3	
+%R	131	4361	4361			UDF_G2	
+%R	132	4361	4361			UDF_G2	
+%R	135	4361	4361			UDF_G3	
+%R	161	4361	4361			UDF_G3	
+%R	446	4361	4361		4		
+%R	447	4361	4361		4		
+%E

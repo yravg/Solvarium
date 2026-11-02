@@ -26,6 +26,7 @@ export const FAST = [
   'test:ifc3d',
   'test:transport-client',
   'test:demo-project',
+  'test:demo-files',
   'test:gantt-asgtree',
   'test:gantt-selfields',
   'test:spider-fields-golden',

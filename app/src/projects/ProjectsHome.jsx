@@ -11,6 +11,7 @@ import './projects-home.css';
 import { CATALOG, isTutorial, isDemoGalleryProject, latestCutoff, fmtDate, ago } from './store.js';
 import { catalogCat } from './ProjectsTab.jsx';
 import { FolderLibrary } from './FolderLibrary.jsx';
+import { DemoFolders } from './DemoFolders.jsx';
 import { Btn, Tagged, attrs, stop } from './a1.jsx';
 import { openFeature } from '../workspace/open.js';
 import { FEATURES } from '../workspace/features.js';
@@ -297,6 +298,7 @@ export default function ProjectsHome({ pv }) {
             <section id="projects-demos" aria-label={tr('ws.pj.demos')}>
               <h2>{tr('ws.pj.demos')}</h2>
               <p className="projects-lead">{tr('ws.pj.demos_lead')}</p>
+              <DemoFolders pv={pv} needle={needle} />
               {demos.length && shelf === 'demos' ? <Items items={demos.map(p => projectItem(p, pv, true, pick))} label={tr('ws.pj.demos')} {...list} /> : null}
               {demoCat.length ? <Items items={demoCat.map(c => catalogItem(c, pv))} label={tr('ws.pj.demos')} data-testid="home-demos" {...list} /> : shelf === 'demos' && demos.length ? null : none(q)}
             </section>
