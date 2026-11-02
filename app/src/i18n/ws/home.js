@@ -44,6 +44,13 @@ const en = {
   'ws.home.m_locale': 'Language and date order', 'ws.home.m_status_bar': 'Status bar', 'ws.home.m_focus': 'Focus mode', 'ws.home.m_presets': 'Workspace presets',
   'ws.home.m_palette': 'Command palette', 'ws.home.m_hotkeys': 'Keyboard shortcuts', 'ws.home.m_overlay': 'Shortcut overlay', 'ws.home.m_help': 'Help',
   'ws.home.m_tutorials': 'Tutorials', 'ws.home.m_tour': 'Updates tour', 'ws.home.m_whats_new': 'What is new', 'ws.home.m_about': 'About Solvarium', 'ws.home.m_licence': 'Licence',
+  'ws.home.cmp_label': 'Message Skedy', 'ws.home.cmp_ph': 'Ask Skedy about this schedule, or drop a schedule file here',
+  'ws.home.cmp_ph_none': 'Drop a schedule file here, or describe the project to build', 'ws.home.cmp_attach': 'Attach a schedule file',
+  'ws.home.cmp_sched_none': 'No schedule', 'ws.home.cmp_sched_list': 'Recent schedules', 'ws.home.cmp_all': 'All projects',
+  'ws.home.cmp_status': 'Skedy · {model}', 'ws.home.cmp_status_rules': 'Skedy · Rules', 'ws.home.cmp_status_tip': 'Open Models',
+  'ws.home.cmp_hint': 'Enter sends · Shift+Enter new line', 'ws.home.cmp_send': 'Send', 'ws.home.cmp_working': 'Skedy is working',
+  'ws.home.cmp_sent': 'Sent to Skedy.', 'ws.home.cmp_open_assist': 'Open in Assist',
+  'ws.home.cmp_not_sent': 'Skedy could not take the question yet. Your text is kept; try again.',
   'ws.home.m_back': 'Back', 'ws.home.m_forward': 'Forward', 'ws.home.m_projects': 'Projects', 'ws.home.m_find': 'Find', 'ws.home.m_favourites': 'Edit favourites',
 };
 const id = {
@@ -90,6 +97,13 @@ const id = {
   'ws.home.m_locale': 'Bahasa dan urutan tanggal', 'ws.home.m_status_bar': 'Bilah status', 'ws.home.m_focus': 'Mode fokus', 'ws.home.m_presets': 'Preset ruang kerja',
   'ws.home.m_palette': 'Palet perintah', 'ws.home.m_hotkeys': 'Pintasan keyboard', 'ws.home.m_overlay': 'Hamparan pintasan', 'ws.home.m_help': 'Bantuan',
   'ws.home.m_tutorials': 'Tutorial', 'ws.home.m_tour': 'Tur pembaruan', 'ws.home.m_whats_new': 'Yang baru', 'ws.home.m_about': 'Tentang Solvarium', 'ws.home.m_licence': 'Lisensi',
+  'ws.home.cmp_label': 'Pesan untuk Skedy', 'ws.home.cmp_ph': 'Tanya Skedy tentang jadwal ini, atau letakkan berkas jadwal di sini',
+  'ws.home.cmp_ph_none': 'Letakkan berkas jadwal di sini, atau jelaskan proyek yang akan dibuat', 'ws.home.cmp_attach': 'Lampirkan berkas jadwal',
+  'ws.home.cmp_sched_none': 'Tidak ada jadwal', 'ws.home.cmp_sched_list': 'Jadwal terbaru', 'ws.home.cmp_all': 'Semua proyek',
+  'ws.home.cmp_status': 'Skedy · {model}', 'ws.home.cmp_status_rules': 'Skedy · Aturan', 'ws.home.cmp_status_tip': 'Buka Model',
+  'ws.home.cmp_hint': 'Enter mengirim · Shift+Enter baris baru', 'ws.home.cmp_send': 'Kirim', 'ws.home.cmp_working': 'Skedy sedang bekerja',
+  'ws.home.cmp_sent': 'Terkirim ke Skedy.', 'ws.home.cmp_open_assist': 'Buka di Asisten',
+  'ws.home.cmp_not_sent': 'Skedy belum bisa menerima pertanyaan. Teks Anda tetap ada; coba lagi.',
   'ws.home.m_back': 'Kembali', 'ws.home.m_forward': 'Maju', 'ws.home.m_projects': 'Proyek', 'ws.home.m_find': 'Cari', 'ws.home.m_favourites': 'Atur favorit',
 };
 export default { en, id };
