@@ -39,4 +39,5 @@ Q1 rail on the right; Q2 pane on Home only; Q3 who installs mods; Q4 presets as 
 - The status-bar mod item on HM18 is drawn over the real capture (dashed outline says so).
 - Numbers in the rail (context %, outputs, tasks) and the mod band text are a layout draft; the build reads them from the session, `buildGrounding` and `wsJobs`.
 - The title row capture shows "Sonnet" on the No model view; only the composer chip was changed to Rules.
-- Bundle: `test:perf-budget` is red before this work (1676 KB against 950 KB); the bundle plan on `claude/kind-lovelace-ipayzf` must land first, then each phase stays within it.
+- Bundle: the bundle work landed on `claude/kind-lovelace-ipayzf` at bf21842 (initial JS 1676 → 1278 KB gzip; budget 950 KB kept, `test:perf-budget` still red; the rest is listed in `docs/handoff/home-tab.md`, "Bundle budget"). Merge that branch into `claude/home-hub` before phase 1.
+- For new UI strings after that merge: strings outside the shell load after first paint (`ws/late.js`, `refreshStrings`) and Indonesian loads only when chosen. Hub strings needed at first paint go in `ws/first.js`; the rest go in late or per-window clusters. `WindowHost` and `HelpHost` are `React.lazy`.
