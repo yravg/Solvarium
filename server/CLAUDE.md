@@ -18,6 +18,9 @@ Demo logins (tests only)
 - Tests sign in through `app/scripts/lib/demo-login.mjs`: `demoCredentials`, `demoLogin`, `signInContexts` (Playwright: one fresh account per context, so use a throwaway database with open sign-up). Guard: `test:demo-logins`.
 - `test-analysis-ui` is a local-mode suite: it reads localStorage, so run it with the API off. `test-projects-ui` skips those sections with the API on.
 
+Named accounts
+- `node server/createAccounts.mjs <accounts.json> [db file]`: creates each `{ email, password, name, orgName }`, or sets the password of an existing account. Works on an invite-only server, including production. The JSON stays out of the repo; `DATABASE_URL` picks PostgreSQL as usual.
+
 Gotchas
 - `server/index.mjs` ROUTES is edited by several sessions; claim it with tools/coord.mjs.
 - Docker-dependent gates (`test:deploy`, `test:security-ops`) fail or SKIP without a Docker daemon.

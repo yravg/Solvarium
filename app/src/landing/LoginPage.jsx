@@ -59,8 +59,8 @@ export default function LoginPage() {
   const params = new URLSearchParams(window.location.search);
   const token = linkToken(window.location.search);
   const resetToken = params.get('reset') || '';
-  const [mode, setMode] = useState(token ? 'finish' : resetToken ? 'newpass' : 'code'); // code | verify | password | signup | reset | newpass | finish
-  const [email, setEmail] = useState(''), [password, setPasswordInput] = useState(''), [orgName, setOrgName] = useState('');
+  const [mode, setMode] = useState(token ? 'finish' : resetToken ? 'newpass' : params.get('email') ? 'password' : 'code'); // code | verify | password | signup | reset | newpass | finish
+  const [email, setEmail] = useState(params.get('email') || ''), [password, setPasswordInput] = useState(''), [orgName, setOrgName] = useState('');
   const [busy, setBusy] = useState(false), [error, setError] = useState(params.get('gerr') ? tr('auth.google_failed') : ''), [sent, setSent] = useState('');
   const [code, setCode] = useState(''), [codeStatus, setCodeStatus] = useState('idle');
   const [google, setGoogle] = useState(false);
