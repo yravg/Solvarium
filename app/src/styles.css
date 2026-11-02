@@ -410,7 +410,7 @@ table[data-cr] td, table[data-cr] th { overflow: hidden; text-overflow: ellipsis
 /* sub-screens of the open screen: text buttons in three rows (as the Menus grid), so nine of them cost the width of three */
 .ribbon .rb-cl-subs .rb-items { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 18px); grid-auto-columns: max-content; gap: 1px 2px; align-content: center; }
 .ribbon .rb-cl-subs .cmd { flex-direction: row; justify-content: flex-start; height: 16px; min-width: 0; max-width: none; padding: 0 6px; border-radius: 4px; }
-.ribbon .rb-cl-subs .cmd svg { display: none; }
+.ribbon:not(.icons) .rb-cl-subs .cmd svg { display: none; }
 .ribbon .rb-cl-subs .cmd span { max-width: none; }
 .ribbon .rb-sp { flex: 1 1 0; min-width: 0; }
 /* empty spacer and empty context row take no row gap or margin, so they never wrap to a 4 px second row at 1600 */

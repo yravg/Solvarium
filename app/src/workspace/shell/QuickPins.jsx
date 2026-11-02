@@ -13,6 +13,7 @@ import * as K from '../logic/keys.js';
 import ContextMenu from '../quick/ContextMenu.jsx';
 import { useFavs, patchFavs, quickCur, quickPins, saveQuick, QUICK_MAX, QUICK_TEMPLATES } from '../logic/favs.js';
 import { G } from './glyphs.jsx';
+import { p6IconOf } from '../logic/p6Icons.js';
 
 const slug = (k) => k.replace(/[^a-z0-9]+/gi, '-');
 // The pins' own keys (Alt+C, Alt+T, Alt+M, Ctrl+E): click the pin that carries the combo, so the key and the button run one action. Not while typing.
@@ -125,7 +126,7 @@ export default function QuickPins({ app, v, tabs }) {
         return (
           <button type="button" key={k} className={'qa-pin' + (it.on ? ' on' : '')} data-testid={'hdr-pin-' + slug(k)} data-pin-combo={combo || undefined} aria-label={tip} title={tip} aria-disabled={it.disabled ? 'true' : undefined} aria-current={it.on ? 'page' : undefined}
             onClick={it.disabled ? undefined : itemClick(it, app, m.tabs)} onContextMenu={(e) => pinMenu(e, k)}>
-            {look ? <G n={look[0]} s={16} /> : <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[it.icon] || ICONS.fx} /></svg>}
+            {p6IconOf(it) || look ? <G n={p6IconOf(it) || look[0]} s={16} /> : <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[it.icon] || ICONS.fx} /></svg>}
           </button>
         );
       })}
