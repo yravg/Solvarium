@@ -7,7 +7,7 @@ Roadmap: [docs/roadmap/canvas-boards.md](../roadmap/canvas-boards.md). Canvas: h
 | 1 New tab | done | dbd46f233; `test-whatsnew`, `test-ws-w2`, `test-ws-planlab`, `test-whatsnew-ui` pass |
 | 2 Harbour Viaduct | done | 5ada69778; `test-agent-templates`, `test-projects` pass |
 | 3 Demo pack | done | 791fa56cd; `test-agent-templates` (pack checks), `test-projects`, `test-surface`, live on Harbour, 1km road #5, Riverside |
-| 4 S05 + S19 Alerts | open | |
+| 4 S05 + S19 Alerts | done | 2ecab4ac3; `test-alerts`, `test-alerts-window`, `test-surface`, live at 1600 and 1024 px, keyboard pick |
 | 5 S03 Changes | open | |
 | 6 S13 Optimize / F80 | open | |
 | 7 S10 time-location | open | |
@@ -24,13 +24,13 @@ Roadmap: [docs/roadmap/canvas-boards.md](../roadmap/canvas-boards.md). Canvas: h
 - Owner: `orca` is not on PATH, so board work runs through a plain background agent. Re-install the Orchestration skill if it is wanted.
 
 ## Known failures and gaps
-
 - CHANGELOG lines for steps 1 and 2 are not written: `CHANGELOG.md` is claimed by claude-chat-tab. Add them after that claim ends.
 - Commit 5ada69778 carries `PRD: T-demos`, which is not a real Hub card.
 - The New tab has no count badge: that needs `shell/Ribbon.jsx`, which holds another session's uncommitted changes.
 - A period of 1 day keeps today and yesterday, by the UTC calendar.
 - Demo pack reaches new copies only: a demo copy made before 791fa56cd keeps its old data. Duplicate it from the Demos shelf again. Recommendations are not pre-computed; Run on the alert fills them.
+- S19 rule rows P80 finish slips and custom scaffold days are not built: they need new rule kinds in alerts/rules.js. Time-location view of S05 stays the vertical timeline (REC-034).
 
 ## Next step
 
-Step 4: S05 + S19 Alerts.
+Step 5: S03 Changes.
