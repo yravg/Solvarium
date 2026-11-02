@@ -24,7 +24,7 @@ const W = {
   f35_verdict_ok: ['{name} is allowed for this role and project state', '{name} diizinkan untuk peran dan status proyek ini'],
   f35_families: ['Families reference', 'Rujukan keluarga'], f35_bridge: ['Agent and audit bridge', 'Jembatan agen dan audit'],
   f35_bridge_note: ['An agent proposal becomes a script of SM_ commands. Run it, and the result equals Accept; each edit writes one audit row. --dry-run lists the rows without writing.', 'Usulan agen menjadi skrip perintah SM_. Jalankan, dan hasilnya sama dengan Terima; tiap suntingan menulis satu baris audit. --dry-run mendaftar baris tanpa menulis.'],
-  f35_ask: ['Ask the agent', 'Tanya agen'], f35_propose: ['Propose', 'Usulkan'], f35_use_chat: ['Use the open chat proposal', 'Pakai usulan obrolan yang terbuka'],
+  f35_ask: ['Ask Skedy', 'Tanya Skedy'], f35_propose: ['Propose', 'Usulkan'], f35_use_chat: ['Use the open chat proposal', 'Pakai usulan obrolan yang terbuka'],
   f35_no_chat: ['No proposal in the open chat', 'Tidak ada usulan di obrolan yang terbuka'], f35_noprop: ['The agent found no edit in that sentence.', 'Agen tidak menemukan suntingan pada kalimat itu.'],
   f35_prop_n: ['{n} script lines', '{n} baris skrip'], f35_prop_skipped: ['{n} edits have no command', '{n} suntingan tanpa perintah'], f35_copy_script: ['Copy as script', 'Salin sebagai skrip'],
   f35_script: ['Script', 'Skrip'], f35_script_ph: ['Script lines appear here', 'Baris skrip muncul di sini'], f35_dry: ['--dry-run (preview only)', '--dry-run (hanya pratinjau)'],

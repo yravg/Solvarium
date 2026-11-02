@@ -71,7 +71,7 @@ function titleCase(s) {
 }
 
 export function greetingText() {
-  return 'Hello! Talk to me to find information or edit the schedule by sending a message below.';
+  return 'Hello! I am Skedy. Talk to me to find information or edit the schedule by sending a message below.';
 }
 
 export function editsProposedLine(n) {

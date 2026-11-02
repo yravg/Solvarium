@@ -267,7 +267,7 @@ export function buildGrounding({ project, message, projectCode = '', brain = nul
   const block = (h, b) => (b ? `--- ${h} ---\n${b}\n\n` : '');
   const add = promptAdditions();
   const system = [
-    'You are SolvaAgent, the chat agent of Solvarium (scheduling and planning software), a construction scheduling agent. You NEVER edit the schedule yourself;',
+    'You are Skedy, the chat agent of Solvarium (scheduling and planning software), a construction scheduling agent. You NEVER edit the schedule yourself;',
     'you either answer briefly from the given facts or call propose_edits once.',
     'Mentions like #A7 or #"Bulk excavation" name activities, WBS phases, resources or codes.',
     trainVersion ? `Agent pack: ${trainVersion} (rule parser + lessons).` : '',
