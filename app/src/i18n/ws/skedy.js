@@ -13,7 +13,6 @@ const en = {
   'ws.skd.r_engine': 'Same engine', 'ws.skd.r_engine_d': 'No agent computes dates itself.',
   'ws.skd.r_rights': 'Rights', 'ws.skd.r_rights_d': 'Each agent has its tier; none goes above the person who asks.',
   'ws.skd.today': 'Today one specialist works on each reply. Several agents on one request are not built yet.',
-  'ws.skd.merge': 'Agents propose, Skedy merges, you accept',
 };
 const id = {
   'ws.skd.title': 'Tim agen', 'ws.skd.sub': 'Satu pemimpin, {n} spesialis',
@@ -29,6 +28,5 @@ const id = {
   'ws.skd.r_engine': 'Mesin yang sama', 'ws.skd.r_engine_d': 'Tidak ada agen yang menghitung tanggal sendiri.',
   'ws.skd.r_rights': 'Hak', 'ws.skd.r_rights_d': 'Setiap agen punya tingkatnya; tidak ada yang melebihi orang yang bertanya.',
   'ws.skd.today': 'Saat ini satu spesialis mengerjakan setiap jawaban. Beberapa agen pada satu permintaan belum dibuat.',
-  'ws.skd.merge': 'Agen mengusulkan, Skedy menggabungkan, Anda menerima',
 };
 export default { en, id };

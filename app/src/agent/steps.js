@@ -42,6 +42,7 @@ export function buildProcessingSteps(message, opts = {}) {
   // S24: the specialist behind a finished reply. A reply of a called agent carries its own label.
   const worker = opts.templateId && !String(opts.mode || '').startsWith('agent:') ? workerFor(message, QUERY_TEMPLATES.find(t => t.id === templateId)) : null;
   if (worker) steps.push({ id: 'team', team: worker, label: rosterById(worker).name + ' worked on this' });
+  if (opts.templateId && opts.hasProposal) steps.push({ id: 'merge', merge: true, label: 'Agents propose, Skedy merges, you accept' });
   const total = opts.elapsedMs && opts.elapsedMs > 0 ? opts.elapsedMs : STEP_GAP * steps.length;
   const n = steps.length;
   return steps.map((s, i) => ({ ...s, elapsedMs: Math.max(60, Math.round(total * (i + 1) / n)) }));
