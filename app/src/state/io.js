@@ -57,8 +57,8 @@ export const ioActions = {
     const homeFail = (message) => this.setState({ homeImport: { phase: 'failed', name, size, message, file, opts } });
     if (trialExpired()) { const err = trWs('trial.reason_expired'); if (home) homeFail(err); else if (this.toastError) this.toastError(trWs('ws.act.failed_import', { name }), { details: err }); return err; } // T-15-03: read-only after the trial
     const jid = 'import:' + Date.now() + ':' + name;
-    wsJobs.start({ id: jid, kind: 'import', label: name });
     if (home) this.setState({ homeImport: { phase: 'reading', name, size } });
+    wsJobs.start({ id: jid, kind: 'import', label: name });
     let err;
     try { err = await this.importFileCore(file, opts); } finally { wsJobs.done(jid); }
     if (home) { if (err && typeof err === 'string') homeFail(err); else this.setState({ homeImport: null }); }
