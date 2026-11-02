@@ -169,6 +169,25 @@ export default (api, props) => renderToStaticMarkup(React.createElement(W, { api
 }
 const HDYN = ['fail', 'warn', 'pass', 'none'].map(k => 'sev_' + k).concat(['htab_find', 'htab_extra', 'htab_prog', 'htab_review', 'htab_own', 'htab_all', 'v_real', 'v_expected'], ['open_start', 'open_finish', 'dangling', 'leads', 'lags', 'hard', 'high_float', 'neg_float', 'missing_logic', 'oos', 'loops'].map(k => 'x_' + k)).map(k => 'ws.pl2s.' + k);
 
+console.log('S03 Review edits: hunks, keep and undo, guards');
+{
+  const Rv = await import('../src/workspace/logic/boardsReview.js');
+  const base = cl(p0), draft = cl(p0), cal = base.calendars;
+  const act = draft.activities.filter(x => x.dur > 2);
+  act[0].dur += 2; act[1].dur += 3; draft.activities.push({ id: 'NEW1', name: 'Added', dur: 2, preds: [{ id: act[0].id, type: 'FS', lag: 0 }], req: {}, cal: act[0].cal });
+  const h = Rv.hunksOf(base, draft);
+  ok(h.length === 3 && h.find(x => x.id === act[0].id).fields[0].after === act[0].dur && h.find(x => x.id === 'NEW1').kind === 'added', 'one hunk per changed or added activity, with before and after');
+  const k1 = Rv.keptProject(base, draft, new Set([act[1].id, 'NEW1']));
+  ok(k1.activities.length === base.activities.length && k1.activities.find(x => x.id === act[1].id).dur === base.activities.find(x => x.id === act[1].id).dur && k1.activities.find(x => x.id === act[0].id).dur === act[0].dur, 'an undone hunk goes back to the live activity, an undone addition leaves');
+  const gone = cl(p0); gone.activities = gone.activities.filter(x => x.id !== base.activities[base.activities.length - 1].id);
+  ok(Rv.hunksOf(base, gone)[0].kind === 'removed' && Rv.keptProject(base, gone, new Set(Rv.hunksOf(base, gone).map(x => x.id))).activities.length === base.activities.length, 'an undone removal comes back');
+  const imp = Rv.impactOf(E, base, k1);
+  ok(imp.ok && imp.finish[1] >= imp.finish[0] && imp.critical.length === 2 && imp.overDays.length === 2, 'impact: finish, critical and over-capacity days, before and after');
+  const loop = cl(p0), [x, y] = [loop.activities[1], loop.activities[2]]; x.preds = [...x.preds, { id: y.id, type: 'FS', lag: 0 }]; y.preds = [...y.preds, { id: x.id, type: 'FS', lag: 0 }];
+  ok(Rv.guardsOf(base, loop).loops > 0 && Rv.guardsOf(base, base).loops === 0, 'guards: a loop counts');
+  ok(Rv.guardsOf(base, draft).openEnds === 1 && cal, 'guards: a new open end counts once');
+  ok(!Rv.impactOf(E, base, loop).ok, 'impact: a draft that cannot solve says so');
+}
 console.log('F84 window (server-rendered against the real engine)');
 {
   const render = await ssr('F84');
@@ -186,6 +205,10 @@ console.log('F84 window (server-rendered against the real engine)');
   const html = (a, props) => render(makeApi(a), props);
   const count = (s, re) => (s.match(re) || []).length;
   const none = html(app(host));
+  { const sc = { id: 's1', name: 'Longer', project: cl(host) }; sc.project.activities[1].dur += 2;
+    const rv = html(app(host, { scenarios: [sc] }), { tab: 'review' });
+    ok(/data-testid="f84-review"/.test(rv) && /data-testid="f84-rv-edits"/.test(rv) && /data-testid="f84-rv-impact"/.test(rv) && /data-testid="f84-rv-guards"/.test(rv) && /data-testid="f84-rv-chart"/.test(rv) && /data-testid="f84-rv-accept"/.test(rv), 'S03: edits, chart, impact, guards and Accept');
+    ok(/data-testid="f84-rv-none"/.test(html(app(host), { tab: 'review' })), 'S03: nothing to review says so'); }
   ok(/data-testid="f84"/.test(none) && /data-help="F84"/.test(none) && /data-testid="f84-noref"/.test(none), 'no reference plan: the window says what to do');
   ok(/data-testid="f84-kpi-effort"/.test(none) && /data-testid="f84-kpi-cost"/.test(none), 'GNT-012: Effort and Cost cards sit above every tab');
   const h = html(app(host, { _undo: { project: before } }), { only: true });

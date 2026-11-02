@@ -8,6 +8,7 @@ import { useAppRev, Btn, Chip, Sec, Tabs, Kpi, signed } from './c04kit.jsx';
 import { changeRows, critCompare, fragnetView, searchSchedule, leftView, LEFT_VIEWS, kpiCards, rowWindow, gridKey } from '../logic/scheduleView.js';
 import { editActivity } from '../logic/inspector.js';
 import { fromEvent } from '../logic/keys.js';
+import F84Review from './F84Review.jsx';
 
 const ROW_H = 26, VIEW_H = 360, TONE = { late: '#B4451F', early: '#2E7D4F', same: '#6B6650', none: '#6B6650' };
 
@@ -74,10 +75,11 @@ export default function F84Window({ api, props }) {
       <div className="c4-row" data-testid="f84-cards" style={{ position: 'sticky', top: 0, zIndex: 2, justifyContent: 'flex-end' }}>
         {cards.map(c => <Kpi key={c.key} testid={'f84-kpi-' + c.key} label={t('ws.pl2s.kpi_' + c.key)} value={Math.round(c.value).toLocaleString('en-GB')} sub={c.delta == null ? null : signed(c.delta)} />)}
       </div>
-      <Tabs value={tab} onChange={setTab} tabs={[{ v: 'chg', label: t('ws.pl2s.tab_chg') }, { v: 'crit', label: t('ws.pl2s.tab_crit') }, { v: 'find', label: t('ws.pl2s.tab_find') }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ v: 'chg', label: t('ws.pl2s.tab_chg') }, { v: 'crit', label: t('ws.pl2s.tab_crit') }, { v: 'find', label: t('ws.pl2s.tab_find') }, { v: 'review', label: t('ws.pl2s.tab_review') }]} />
       <div className="c4-body">
         {msg ? <div className="c4-note" role="alert" data-testid="f84-msg">{msg}</div> : null}
-        {tab !== 'find' ? (
+        {tab === 'review' ? <F84Review api={api} fmt={fmt} /> : null}
+        {tab !== 'find' && tab !== 'review' ? (
           <div className="c4-row">
             <label>{t('ws.pl2s.ref')} <select value={refOpt ? refOpt.key : ''} onChange={e => setRefKey(e.target.value)} data-testid="f84-ref" disabled={!refs.length}>
               {refs.map(r => <option key={r.key} value={r.key}>{r.label}</option>)}
