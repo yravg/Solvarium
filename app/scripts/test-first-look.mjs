@@ -148,5 +148,11 @@ await t('learning from use: classify, count, merge, rank (hand-made usage)', asy
   ok(r1.markdown === r2.markdown && !r1.items.some(i => i.proposal), 'the same usage gives the same answer, with no proposal');
 });
 
+// the Home panel line: a first line that only announces a list takes the next line, so the fact (the activity with the most drag) is not cut off
+eq(F.firstLine(['- **Highest removal-based drag (Spider CPM):**', '- A12 Piling: 4 d']), 'Highest removal-based drag (Spider CPM): A12 Piling: 4 d', 'panel line: a heading ending in ":" joins the next line');
+eq(F.firstLine(['- 8 critical activities.', '- more']), '8 critical activities.', 'panel line: a full first line stays alone');
+eq(F.firstLine(['- Header:']), 'Header:', 'panel line: a heading with nothing after it stays as it is');
+eq(F.firstLine([]), '', 'panel line: no lines gives an empty line');
+
 console.log(fails ? `\n✗ first-look: ${fails} check(s) failed (${passes} passed)` : `\n✓ first-look suite passed (${passes} checks)`);
 process.exit(fails ? 1 : 0);
