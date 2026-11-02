@@ -29,6 +29,8 @@ const noteBox = { display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 1
 const srOnly = { position: 'absolute', width: 1, height: 1, margin: -1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' };
 const CURSORS = { nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize', n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize' };
 
+const TL_REQUEST = 'Make a TL chart from this schedule'; // the chat parser reads English (workspace/logic/chatWire.js)
+
 export default function F72Window({ api, props }) {
   const t = api.t, app = api.app;
   const [project] = useAppRev(api);
@@ -299,7 +301,7 @@ export default function F72Window({ api, props }) {
                     : <circle key={k.id} data-testid={'lob-' + k.id} cx={k.x} cy={k.y} r="4.5" fill={k.color} stroke="var(--panel)" strokeWidth="1.5"><title>{k.title}</title></circle>)}
                   {scene.legend.map((g, i) => <g key={i}><line x1={g.x} y1={g.y} x2={g.x + 22} y2={g.y} stroke={g.color} strokeWidth="2.4" strokeDasharray={g.dash || undefined} /><text x={g.x + 28} y={g.y + 3} fontSize="10" fill="var(--text-2)">{g.label}</text></g>)}
                 </svg>
-              ) : <div style={{ padding: 20, color: C.muted }} data-testid="lob-empty">{t('ws.f72.empty')}<div style={{ marginTop: 8 }}><button type="button" className="btn" data-testid="f72-goto-data" onClick={() => setTab('data')}>{t('ws.f72.goto_data')}</button> <button type="button" className="btn" data-testid="f72-goto-lib" onClick={() => setTab('library')}>{t('ws.tlx.give_geometry')}</button>{canFill ? <button type="button" className="btn ink" style={{ marginLeft: 8 }} data-testid="f72-fill-empty" onClick={fillZones} disabled={viewer}>{t('ws.f72.fill_zones')}</button> : null}</div></div>}
+              ) : <div style={{ padding: 20, color: C.muted }} data-testid="lob-empty">{t('ws.f72.empty')}<div style={{ marginTop: 4 }}>{t('ws.f72.ask_skedy_note')}</div><div style={{ marginTop: 8 }}><button type="button" className="btn ink" data-testid="f72-ask-skedy" disabled={viewer} onClick={() => { api.close('F72'); api.goTab('agent'); app.agentSend(TL_REQUEST); }}>{t('ws.f72.ask_skedy')}</button> <button type="button" className="btn" data-testid="f72-goto-data" onClick={() => setTab('data')}>{t('ws.f72.goto_data')}</button> <button type="button" className="btn" data-testid="f72-goto-lib" onClick={() => setTab('library')}>{t('ws.tlx.give_geometry')}</button>{canFill ? <button type="button" className="btn ink" style={{ marginLeft: 8 }} data-testid="f72-fill-empty" onClick={fillZones} disabled={viewer}>{t('ws.f72.fill_zones')}</button> : null}</div></div>}
             </div>
             {delta ? <div data-testid="f72-ov-note" style={{ padding: '3px 14px', fontSize: 11.5, background: 'var(--surface)', borderTop: '1px solid ' + C.line }}>{delta.moved ? t('ws.ui6.ov_delta', { n: delta.moved, name: ovName, d: (delta.finish > 0 ? '+' : '') + delta.finish }) : t('ws.ui6.ov_same', { name: ovName })}</div> : null}
             {view === 'combined' && model ? (

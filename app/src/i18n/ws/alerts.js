@@ -45,7 +45,7 @@ const S = {
   'ws.alr.history': ['History ({n})', 'Riwayat ({n})'],
   'ws.alr.dup': ['Possible duplicate', 'Kemungkinan duplikat'],
   'ws.alr.dup_flag': ['Describes the same event as "{t}"', 'Menjelaskan kejadian yang sama dengan "{t}"'],
-  'ws.alr.agent_asks': ['Skedy asks:', 'Skedy bertanya:'],
+  'ws.alr.agent_asks': ['Skedy asks:', 'Skedy bertanya:'], 'ws.alr.no_guess': ['It never guesses the scope.', 'Skedy tidak pernah menebak cakupan.'],
   'ws.alr.answer_ph': ['Your answer, for example #Concrete', 'Jawaban Anda, misalnya #Beton'],
   'ws.alr.answer': ['Answer', 'Jawab'],
   'ws.alr.answer_tip': ['Add your answer to the text and read it again', 'Tambahkan jawaban ke teks dan baca ulang'],
