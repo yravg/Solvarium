@@ -16,7 +16,7 @@ const tab = async (pg, name) => {
 };
 
 const browser = await chromium.launch();
-await signInContexts(browser, BASE); // API on: the app sends a signed-out visitor to /login
+const apiOn = await signInContexts(browser, BASE); // API on: the app sends a signed-out visitor to /login
 const page = await (await browser.newContext({ viewport: { width: 1500, height: 900 } })).newPage();
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
@@ -240,7 +240,8 @@ await page.keyboard.press('Control+Alt+KeyA');
 await page.waitForSelector('[data-testid="insp-pane-agent"] [data-testid="agent-composer"]');
 ok(await page.isVisible('[data-testid="insp-pane-agent"] [data-testid="agent-input"]'), 'Gantt: the right-dock Agent tab holds the agent composer');
 // ---- analysis tabs (each section in its own context) ----
-await runAnalysisChecks(browser, ok, errors);
+if (apiOn) console.log('  SKIP analysis sections: local-mode suite, run it with the API off');
+else await runAnalysisChecks(browser, ok, errors);
 ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 await browser.close();
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');
