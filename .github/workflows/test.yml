@@ -24,6 +24,7 @@ jobs:
     env:
       # Client P6/Excel files stay on the owner's machine (D6); CI runs the fixture suites on synthetic stand-ins.
       AIRL_P6_DIR: /tmp/synth-fixtures
+      NODE_OPTIONS: --max-old-space-size=4096   # the build needs just over the runner's 2 GB default
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
