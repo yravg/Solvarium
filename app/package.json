@@ -523,6 +523,7 @@
     "test:gantt-assign-ui": "node scripts/test-gantt-assign-ui.mjs",
     "test:wc-ui": "node scripts/test-help-wave-c-ui.mjs",
     "test:help-e1-ui": "node scripts/test-help-e1-ui.mjs",
+    "test:whatsnew-rule": "node scripts/test-whatsnew-rule.mjs",
     "test:whatsnew": "node scripts/test-whatsnew.mjs",
     "test:release-notes": "node scripts/test-release-notes.mjs",
     "test:main-bugs-ui": "node scripts/test-main-bugs-ui.mjs",
