@@ -9,13 +9,20 @@
 //   recordOf(key)                     -> the installed record behind the descriptors (the frame reads its files)
 import { registerRuntime, unregister, runtimeFeatures } from '../workspace/registry.js';
 import { canon } from '../workspace/logic/keys.js';
+import { panelId } from './modsCore.js';
 
 export const runtimeId = (key, windowId) => 'x:' + key + ':' + windowId;
 const RECORDS = new Map();
 export const recordOf = (key) => RECORDS.get(key) || null;
 
-export function descriptorsOf(record, { taken = new Set() } = {}) {
+export function descriptorsOf(record, { taken = new Set(), mods = true } = {}) {
   const m = record.manifest, wins = m.windows || [], winIds = new Set(wins.map(w => w.id));
+  // MOD-001: a homePanel of a SolvaMod is a window x:<key>:panel-<id> drawn by Solvarium from the mod's view tree (no frame); Safe mode (mods false) registers none
+  const panels = (mods && m.contributes && Array.isArray(m.contributes.homePanel) ? m.contributes.homePanel : []).map(p => ({
+    id: panelId(m.key, p.id), name: p.title, category: 'workspace', keywords: [m.key, m.name, p.id, 'mod', 'solvamod'], hotkey: null, size: { w: 560, h: 520 }, icon: p.icon || m.icon || null,
+    ext: { key: m.key, version: m.version, panel: p.id, command: p.command, author: (m.author && m.author.name) || '', verified: !!(m.author && m.author.verified) },
+    load: () => import('../workspace/windows/ModPanelWindow.jsx'),
+  }));
   // PLG-021: a JS command with a palette placement is an action descriptor x:<key>:<command> (a window of the same id keeps the id)
   const cmds = (m.commands || []).filter(c => c.kind === 'js' && !winIds.has(c.id) && (c.placements || []).some(p => p.at === 'palette')).map(c => {
     const hk = ((c.placements || []).find(p => p.at === 'palette' && p.hotkey) || {}).hotkey || null;
@@ -40,7 +47,7 @@ export function descriptorsOf(record, { taken = new Set() } = {}) {
       ext: { key: m.key, version: m.version, window: w.id, entry: w.entry, author: (m.author && m.author.name) || '', verified: !!(m.author && m.author.verified) },
       load: () => import('../workspace/windows/XFrameWindow.jsx'),
     };
-  }).concat(cmds);
+  }).concat(cmds, panels);
 }
 
 export function activate(record, opts = {}) {

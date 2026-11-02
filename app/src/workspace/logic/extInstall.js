@@ -4,7 +4,9 @@
 // (plugins/assets.js; the project part is ONE api.commit, so one undo step). Uninstall removes exactly what the package added.
 //
 //   inspectPackage(bytes)                       -> { ok, manifest?, files?, errors }   a .solx read and checked, nothing written
-//   consentModel(manifest, { files, previous, lang }) -> { name, version, author, verified, update, tiers, willNot, adds, newScopes }
+//   consentModel(manifest, { files, previous, lang }) -> { name, version, author, verified, update, tiers, willNot, adds, newScopes, points, tier, adminOnly }
+//                                                    points / tier: a SolvaMod's contribution points and highest tier (MOD-004); adminOnly: Q3, T2 / T3 mods
+//   installPackage refuses a T2 / T3 mod for anyone but an admin (Q3, plugins/modsCore.js installRefusal); ctx.role or ctx.api.role()
 //   installPackage(ctx, pkg)                    -> Promise<{ ok, errors?, key, skipped, committed }>   pkg = { manifest, files, origin? }; all or nothing
 //   uninstallPackage(ctx, key)                  -> Promise<{ ok, errors?, kept, committed }>   refused project commit = nothing removed
 //   ctx = { registry, storage, api (makeApi: project / commit / role), E, startDate, user, project (the open project's key) }
@@ -14,6 +16,7 @@ import { readSolx } from '../../plugins/solx.js';
 import { bestEffort } from '../../util/safe.js';
 import { scopeText } from '../../plugins/schema.js';
 import { refusal, allows } from '../../plugins/policy.js';
+import { installRefusal, pointsOf, modTier } from '../../plugins/modsCore.js';
 import { assetCounts, installLocal, uninstallLocal, installProject, uninstallProject, hasProjectAssets, projectReceipt } from '../../plugins/assets.js';
 
 export const TIERS = ['T0', 'T1', 'T2', 'T3'];
@@ -40,6 +43,7 @@ export function consentModel(manifest, { files = {}, previous = null, lang = 'en
   return {
     key: manifest.key, name: manifest.name, version: manifest.version, author: (manifest.author && manifest.author.name) || '', verified: !!(manifest.author && manifest.author.verified),
     description: manifest.description || '', update: previous ? { from: previous.version } : null, tiers, newScopes: previous ? ask : null, willNot, adds,
+    points: pointsOf(manifest), tier: modTier(manifest), adminOnly: !!installRefusal(manifest, 'planner'),
   };
 }
 
@@ -64,6 +68,8 @@ const label = (verb, m) => verb + ' ' + (m.name || m.key) + ' ' + m.version;
 
 export async function installPackage(ctx, pkg) {
   const { registry, storage, api } = ctx;
+  const q3 = installRefusal(pkg.manifest, ctx.role || (api && api.role ? api.role() : 'planner'));
+  if (q3) return { ok: false, errors: [q3.message], key: pkg.manifest.key, skipped: [], committed: false };
   const old = await registry.get(pkg.manifest.key);
   const r = await registry.install({ manifest: pkg.manifest, files: pkg.files || {} }, { origin: pkg.origin || null }); // F171: origin { org, company, verified } of an org store install (policy trustOf)
   if (!r.ok) return { ok: false, errors: r.errors };

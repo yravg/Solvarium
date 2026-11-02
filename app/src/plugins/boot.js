@@ -15,13 +15,23 @@ import { refusal, effectiveManifest, trustOf } from './policy.js';
 import { loadPolicy, onPolicy } from './orgStore.js';
 import { runtimeFeatures, unregister } from '../workspace/registry.js';
 import { canon } from '../workspace/logic/keys.js';
+import { isMod, readSafe } from './modsCore.js';
 
 // PLG-042: the started records that have hook or routine placements, read by app.wsHook (state/wsWindows.js) and plugins/hooks.js
 const HOOK_AT = /^(project|cpm|plan|progress|routine)\./;
 const hasHooks = (m) => (m.commands || []).some(c => (c.placements || []).some(p => HOOK_AT.test(p.at)));
 const keep = (app, slot, key, r, has) => { if (r && has(r.manifest)) (app[slot] || (app[slot] = new Map())).set(key, r); else if (app[slot]) app[slot].delete(key); };
 // PLG-052: the started records with agent tools (plugins/agentTools.js), read by the chat agent and the MCP relay
-const track = (app, key, r) => { keep(app, '_xHooks', key, r, hasHooks); keep(app, '_xTools', key, r, (m) => (m.agentTools || []).length > 0); };
+// MOD-001 / MOD-005: the started SolvaMods (manifest contributes), read by the Home band, status item, menu and slash list. Safe mode (per user,
+// plugins/modsCore.js) starts none of them and registers no mod panel; the record's other windows and commands start as before.
+const safeOf = (app) => { let st = null; try { st = typeof localStorage === 'undefined' ? null : localStorage; } catch { st = null; } return readSafe(st, app.wsUser ? app.wsUser() : 'local'); };
+const track = (app, key, r) => {
+  keep(app, '_xHooks', key, r, hasHooks); keep(app, '_xTools', key, r, (m) => (m.agentTools || []).length > 0);
+  const had = !!(app._xMods && app._xMods.has(key)), any = !!app._xModsAny;
+  keep(app, '_xMods', key, r && !safeOf(app) ? r : null, isMod);
+  if (r && isMod(r.manifest)) app._xModsAny = true; // Home loads its mod slots (the Mods item stays in Safe mode)
+  if ((had || any !== !!app._xModsAny || (app._xMods && app._xMods.has(key))) && app.setState) app.setState(s => ({ modsRev: (s.modsRev || 0) + 1 })); // Home re-reads its mod slots
+};
 // hotkeys of the built-in screens and of the other extensions' windows: the first owner keeps a key, a later window gets none
 const takenOf = (app, key) => new Set((app.wsFeatures ? app.wsFeatures() : []).filter(f => f.hotkey && !(f.ext && f.ext.key === key)).map(f => canon(f.hotkey)));
 
@@ -50,7 +60,7 @@ export async function bootExtensions(app, { registry, policy, killList, request,
     const before = runtimeFeatures().filter(d => d.ext && d.ext.key === key).map(d => d.id);
     const rec = await reg.get(key);
     if (!rec) refused.delete(key);
-    const r = await allowed(rec), now = r ? activate(r, { taken: takenOf(app, key) }).map(d => d.id) : [];
+    const r = await allowed(rec), now = r ? activate(r, { taken: takenOf(app, key), mods: !safeOf(app) }).map(d => d.id) : [];
     track(app, key, r);
     if (!now.length) { deactivate(key); return; }
     for (const id of before) if (!now.includes(id)) unregister(id);
@@ -60,6 +70,8 @@ export async function bootExtensions(app, { registry, policy, killList, request,
     rules = { policy: p, killList: rules ? rules.killList : (killList || []) };
     reg.list().then(rs => Promise.all(rs.map(r => sync(r.key).catch(bestEffort('extension sync: one record'))))).catch(bestEffort('extension sync: the registry list'));
   });
-  for (const rec of await reg.list()) { try { const r = await allowed(rec); if (r) activate(r, { taken: takenOf(app, r.key) }); track(app, rec.key, r); } catch (e) { bestEffort('one broken record never blocks the others')(e); } }
+  for (const rec of await reg.list()) { try { const r = await allowed(rec); if (r) activate(r, { taken: takenOf(app, r.key), mods: !safeOf(app) }); track(app, rec.key, r); } catch (e) { bestEffort('one broken record never blocks the others')(e); } }
+  // MOD-005: Safe mode switched on the Mods screen: every record is synced again (mod panels and slots leave or come back)
+  app._xResync = () => reg.list().then(rs => Promise.all(rs.map(r => sync(r.key).catch(bestEffort('extension sync: one record'))))).catch(bestEffort('extension sync: the registry list'));
   return { registry: reg, refused, off: () => { off(); offPolicy(); } };
 }

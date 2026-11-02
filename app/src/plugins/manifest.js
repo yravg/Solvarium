@@ -4,6 +4,7 @@
 //   validateManifest(m, { files, app }) -> { ok, errors }              shape, keys, paths, scopes, placements; with `files` ({ path: Uint8Array })
 //                                                                        every named file must be in the package and under its size cap
 //   SCOPES / PLACEMENTS / ENGINE_POINTS / ASSET_KINDS / scopeTier(scope)
+//   MOD_POINTS / MOD_EVENTS / HOME_TABS / BUILTIN_SLASH   MOD-001 (home-hub PRD 5.4): `contributes` = the UI points of a SolvaMod
 //
 // Every error is one English sentence naming the field ("windows[0].entry: path ..."); the install dialog shows them as they are.
 export const MANIFEST_FILE = 'solvarium-extension.json';
@@ -52,7 +53,21 @@ const TIERS = ['T0', 'T1', 'T2', 'T3'];
 // Windows and JS commands reach the whole sol.* API; a Spider-script command runs registry commands on the schedule; engine rules, assets, help and locales are pure data.
 export const SPIDER_SCRIPT_SCOPES = ['project:read', 'schedule:read', 'schedule:propose', 'schedule:write', 'engine:run', 'reports:read', 'reports:write', 'files:export'];
 
-const TOP = ['key', 'name', 'version', 'apps', 'minApp', 'author', 'icon', 'scopes', 'windows', 'commands', 'engine', 'assets', 'agentTools', 'help', 'locales', 'notes', 'description', 'licence', 'homepage', 'appScopes'];
+const TOP = ['key', 'name', 'version', 'apps', 'minApp', 'author', 'icon', 'scopes', 'windows', 'commands', 'engine', 'assets', 'agentTools', 'help', 'locales', 'notes', 'description', 'licence', 'homepage', 'appScopes', 'contributes'];
+// MOD-001: the UI contribution points of a SolvaMod. Every point names a JS command of the manifest (`command`); its worker returns the view tree
+// (plugins/viewTree.js) or { text } | { view } | { proposal }. Shapes:
+//   homePanel    { id, title, command }                 a runtime window x:<key>:panel-<id>; on Home it opens in the work pane
+//   band         { id, command, on? }                   a strip at the top of the Home page; refreshed on the hook events of `on`
+//   statusItem   { id, command, on?, opens? }           an item in the status bar (the command returns { text }); opens = homePanel:<id>
+//   slashCommand { name, description, command }         /name in the Home and Assist composers
+//   homeMenuItem { tab, label, opens }                   an item in the From mods group of a Home menu tab; opens = homePanel:<id> | slash:<name>
+export const MOD_POINTS = ['homePanel', 'band', 'statusItem', 'slashCommand', 'homeMenuItem'];
+export const MOD_EVENTS = ['project.opened', 'cpm.solved', 'project.saved', 'plan.levelled', 'progress.updated'];
+export const HOME_TABS = ['file', 'conn', 'skedy', 'view', 'help', 'quick']; // workspace/logic/homeMenu.js MENU ids (test:solvamods keeps them equal)
+export const BUILTIN_SLASH = ['health', 'critical', 'summary'];          // Q4: the presets as built-in commands (plugins/modsCore.js)
+const POINT_KEYS = { homePanel: ['id', 'title', 'command', 'icon'], band: ['id', 'command', 'on'], statusItem: ['id', 'command', 'on', 'opens'],
+  slashCommand: ['name', 'description', 'command'], homeMenuItem: ['tab', 'label', 'opens'] };
+const SLASH_RE = /^[a-z][a-z0-9-]{1,31}$/;
 const AUTHOR = ['name', 'verified', 'url'];
 const WINDOW = ['id', 'name', 'entry', 'placements', 'size', 'icon', 'help'];
 const COMMAND = ['id', 'name', 'kind', 'file', 'placements', 'icon', 'help'];
@@ -128,6 +143,53 @@ export function parseManifest(text) {
   const r = validateManifest(m);
   return r.ok ? { ok: true, manifest: m, errors: [] } : { ok: false, manifest: m, errors: r.errors };
 }
+
+/** MOD-001: the errors of `contributes` (pushed to e). Each point is a list of objects; ids unique per point; command = a JS command of the manifest. */
+function contributesErrors(c, commands, windows, e) {
+  if (!isObj(c)) { e.push('contributes must be an object of contribution points'); return; }
+  for (const k of Object.keys(c)) if (!MOD_POINTS.includes(k)) e.push('contributes: unknown contribution point "' + k + '" (one of ' + MOD_POINTS.join(', ') + ')');
+  const js = new Set(commands.filter(x => isObj(x) && x.kind === 'js').map(x => x.id)), taken = new Set([...windows, ...commands].filter(isObj).map(x => x.id));
+  const of = (point) => { const v = c[point]; if (v == null) return []; if (!Array.isArray(v)) { e.push('contributes.' + point + ' must be an array'); return []; } if (v.length > 16) e.push('contributes.' + point + ': at most 16 entries'); return v; };
+  const panels = new Set(of('homePanel').filter(isObj).map(p => p.id)), slashes = new Set(of('slashCommand').filter(isObj).map(p => p.name));
+  const opens = (v, at, slashOk) => {
+    const [kind, id] = typeof v === 'string' ? v.split(':') : [];
+    if (kind === 'homePanel' && panels.has(id)) return;
+    if (slashOk && kind === 'slash' && slashes.has(id)) return;
+    e.push(at + '.opens must name a homePanel of this manifest (homePanel:<id>)' + (slashOk ? ' or a slashCommand (slash:<name>)' : ''));
+  };
+  for (const point of MOD_POINTS) {
+    const seen = new Set();
+    of(point).forEach((p, i) => {
+      const at = 'contributes.' + point + '[' + i + ']';
+      if (!isObj(p)) { e.push(at + ' must be an object'); return; }
+      keysErr(p, POINT_KEYS[point], at, e);
+      if (point !== 'homeMenuItem') {
+        if (!js.has(p.command)) e.push(at + '.command must name a JS command (kind "js") of this manifest');
+      }
+      if (point === 'slashCommand') {
+        if (!SLASH_RE.test(p.name || '')) e.push(at + '.name must be 2 to 32 lower-case letters, digits or -, starting with a letter (typed as /name)');
+        else if (BUILTIN_SLASH.includes(p.name)) e.push(at + '.name "' + p.name + '" is a built-in command');
+        else if (seen.has(p.name)) e.push('contributes.' + point + ': duplicate name "' + p.name + '"'); else seen.add(p.name);
+        if (!str(p.description, 120)) e.push(at + '.description is required (at most 120 characters)');
+      } else if (point === 'homeMenuItem') {
+        if (!HOME_TABS.includes(p.tab)) e.push(at + '.tab must be one of ' + HOME_TABS.join(', '));
+        if (!str(p.label, 60)) e.push(at + '.label is required (at most 60 characters)');
+        opens(p.opens, at, true);
+      } else {
+        if (!ID_RE.test(p.id || '')) e.push(at + '.id must be lower-case letters, digits, _ or -, starting with a letter');
+        else if (seen.has(p.id)) e.push('contributes.' + point + ': duplicate id "' + p.id + '"'); else seen.add(p.id);
+        if (point === 'homePanel') {
+          if (!str(p.title, 60)) e.push(at + '.title is required (at most 60 characters)');
+          if (taken.has('panel-' + p.id)) e.push(at + '.id: "panel-' + p.id + '" is already a window or command id');
+          if (p.icon != null && !str(p.icon)) e.push(at + '.icon must be a short text');
+        }
+        if (p.on != null && !(Array.isArray(p.on) && p.on.every(x => MOD_EVENTS.includes(x)))) e.push(at + '.on must list events of ' + MOD_EVENTS.join(', '));
+        if (p.opens != null) opens(p.opens, at, false);
+      }
+    });
+  }
+}
+const keysErr = (o, allowed, at, e) => { for (const k of Object.keys(o)) if (!allowed.includes(k)) e.push(at + ': unknown key "' + k + '"'); };
 
 export function validateManifest(m, opts = {}) {
   const e = [], app = opts.app || APP_ID, files = opts.files || null;
@@ -215,6 +277,8 @@ export function validateManifest(m, opts = {}) {
     if (!isObj(m.locales)) e.push('locales must be an object');
     else for (const [lang, p] of Object.entries(m.locales)) { if (!LOCALE_RE.test(lang)) e.push('locales: "' + lang + '" is not a locale code like en or pt-BR'); file(p, 'locales.' + lang, MAX_FILE_BYTES); }
   }
+
+  if (m.contributes != null) contributesErrors(m.contributes, commands, windows, e);
 
   // scopes: known, no duplicates, and needed by some content of the package
   const scopes = list(m.scopes, 'scopes');
