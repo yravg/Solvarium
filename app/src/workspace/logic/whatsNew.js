@@ -38,6 +38,8 @@ export const RELEASES = [
     e('NEW-TAB', 'new', 'New tab: what shipped in the last days', 'A New tab in the header lists the features added in the last 1, 3, 5 or 7 days. Tick the ones you want and tour them, or play one straight away.',
       s('F102', 'wn-days', 'Choose how many days back to look.'),
       s('F102', 'wn-tour-sel', 'Tick updates, then tour only those.')),
+    e('NEW-WBS', 'new', 'New tab feature tree', 'The New tab opens a tree of each improvement by area, update and page, numbered like a WBS. A page row opens that tab or window directly.',
+      s('F102', 'wn-tree', 'Open a page from the tree.')),
   ] },
   { id: 'b1-shell', date: '2026-10-31', title: 'A cleaner workspace', entries: [
     e('b1-ribbon', 'new', 'New ribbon, File page and status bar', 'Commands sit in a compact ribbon with big and small buttons, and All toolbars shows every button as in Primavera P6. File lists every menu on one page. Duration, cost, overload and finish now sit in the status bar.',
