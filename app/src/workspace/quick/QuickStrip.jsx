@@ -1,22 +1,19 @@
 // The quick strip under the header (U06): back / forward history (Alt+Left / Alt+Right; right-click lists the history), the breadcrumb Project > Version > WBS >
-// Activity (the version and scenario carets open one schedule menu; WBS and activity open their siblings), the selection sum chip (it ends the trail, so it never pushes the right actions), the Gantt tool row (GanttTab portals it into #wq-tool-slot) and the right actions.
+// Activity (the version and scenario carets open one schedule menu; WBS and activity open their siblings), the selection sum chip (it ends the trail) and the Gantt tool row (GanttTab portals it into #wq-tool-slot). The schedule actions sit at the foot of the right rail (RailActions.jsx).
 // One 40 px row, hidden in focus mode and when the user switches it off in the Quick access window.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { getQuick } from '../logic/quick.js';
-import { usePanels } from '../shell/adapter.js';
-import { agentDockOn } from '../logic/panels.js';
 import * as O from '../logic/appOps.js';
 import { sumDuration } from '../logic/selectionOps.js';
-import { RIGHT_ACTIONS, crumbLabel, scheduleSwitcher } from '../logic/headerNav.js';
+import { crumbLabel, scheduleSwitcher } from '../logic/headerNav.js';
 import { G } from '../shell/glyphs.jsx';
-import SaveBar from './SaveBar.jsx';
 import { navStep, navGo } from '../logic/viewNav.js';
 
 const MAX_ITEMS = 14;
 
 export default function QuickStrip({ app, history, rev }) {
-  const q = getQuick(), P = usePanels();
+  const q = getQuick();
   const p = app.project, st = app.state;
   const c = app._custom && app._custom.proj && st.datasetKey === 'custom' ? app._custom.proj : null;
   const a = app.projActive ? app.projActive() : null;
@@ -51,11 +48,6 @@ export default function QuickStrip({ app, history, rev }) {
   const seg = (id, label, onClick, strong, cls, title) => (
     <button type="button" className={'seg' + (strong ? ' cur' : '') + (cls ? ' ' + cls : '')} data-testid={'wq-bc-' + id} aria-haspopup="menu" title={title} onClick={onClick}>{label}<G n="chevd" s={11} /></button>
   );
-  const acts = { // UI-001: the right actions of the global chrome (Changes, Clone schedule, AI)
-    changes: () => app.wsOpen('F84'),
-    clone: () => { if (a && app.projSaveVersion) app.projSaveVersion(a.cutoff.id); },
-    ai: () => app.agentDock(),
-  };
   const navList = (e) => menuAt(e, tr('ws.q.hist_title'), history.list().slice().reverse().map(h => item('h' + h.i, h.label, h.now ? tr('ws.q.hist_now') : '', () => navGo(app, history, h.i), h.now)));
 
   return (
@@ -77,11 +69,6 @@ export default function QuickStrip({ app, history, rev }) {
           <button type="button" data-testid="wq-note-undo" onClick={() => q.get().note.run()}>{tr('ws.ps.undo')}</button>
         </span>
       ) : null}
-      <span className="acts" role="group" aria-label={tr('ws.ui6.actions')} data-testid="wq-actions">
-        <SaveBar app={app} q={q} a={a} />
-        {RIGHT_ACTIONS.map(k => <button key={k} type="button" className="btn ghost" data-testid={'wq-act-' + k} title={tr('ws.ui6.act_' + k + '_t')} disabled={k === 'clone' && !a} aria-pressed={k === 'ai' ? (st.tab === 'gantt' ? agentDockOn(P.get('insp')) : !!(st.agent && st.agent.drawerOpen)) : undefined} aria-label={k === 'clone' ? tr('ws.ui6.act_clone') : undefined} onClick={() => acts[k]()}>{k === 'clone' ? <G n="doc" s={14} /> : <><G n={{ changes: 'history', ai: 'spark' }[k]} s={14} /><span className="lbl">{tr('ws.ui6.act_' + k)}</span></>}</button>)}
-        <button type="button" className="btn" data-testid="wq-act-panes" title={tr('ws.insp.panes_short')} aria-label={tr('ws.insp.panes_short')} onClick={() => app._wsPanesMenu && app._wsPanesMenu()}><G n="panes" s={14} /><span className="lbl">{tr('ws.insp.panes_short')}</span><G n="chevd" s={11} /></button>
-      </span>
     </div>
   );
 }

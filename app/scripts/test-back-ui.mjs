@@ -85,7 +85,7 @@ try {
   // ---- Forward, then Alt+Left
   const n2 = await step('click', false); // Forward presses until the Gantt is gone
   ok(n2 === 1, 'one Forward leaves the Gantt again (' + n2 + ' step(s))');
-  await pg.locator('body').click({ position: { x: 5, y: 450 } }).catch(() => {}); // focus off any text field
+  await pg.evaluate(() => document.activeElement && document.activeElement.blur()); // focus off any text field
   const n3 = await step('key', true);
   ok(n3 === 1, 'one Alt+Left reaches the Gantt (' + n3 + ' step(s))');
   const g3 = await view();

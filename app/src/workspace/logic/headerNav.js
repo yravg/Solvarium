@@ -66,7 +66,7 @@ export function groupPick(gid, tab, last = {}) {
 export function rememberLast(last, tab) { const g = groupOf(tab); return g ? { ...last, [g]: tab } : last; }
 
 // UI-001: the right actions of PlanLab's global chrome (Share, Changes, Clone schedule, AI) and the dated breadcrumb segments ("name / data date").
-export const RIGHT_ACTIONS = ['changes', 'clone', 'ai'];
+export const RIGHT_ACTIONS = ['changes', 'clone'];
 export const crumbLabel = (x) => { const name = x && (x.label || x.name) || '', d = x && (x.cutoff_date || x.dataDate); return d ? name + ' / ' + d : name; };
 
 // UI-001: the version caret and the scenario caret open this one menu. Versions, then scenarios, then the open schedule when a scenario is on screen.

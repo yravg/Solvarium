@@ -95,11 +95,11 @@ console.log('REC-034 compare overlay');
 
 console.log('UI-001 chrome');
 {
-  eq(H.RIGHT_ACTIONS, ['changes', 'clone', 'ai'], 'right actions: Changes, Clone schedule, AI; Share stays on the title row');
+  eq(H.RIGHT_ACTIONS, ['changes', 'clone'], 'rail actions: Changes, Clone schedule; Agent and Panes are rail buttons, Share stays on the title row');
   ok(H.crumbLabel({ label: 'Update 2', cutoff_date: '2024-08-12' }) === 'Update 2 / 2024-08-12', 'breadcrumb segment: name / data date');
   ok(H.crumbLabel({ name: 'Fast', dataDate: '2024-09-01' }) === 'Fast / 2024-09-01' && H.crumbLabel({ name: 'Fast' }) === 'Fast', 'scenario segment likewise; no date, no slash');
   const q = src('workspace/quick/QuickStrip.jsx');
-  ok(q.includes('RIGHT_ACTIONS') && q.includes('wq-act-') && q.includes('crumbLabel') && q.includes('scheduleSwitcher'), 'the quick strip renders the right actions, the dated breadcrumb and the combined schedule menu');
+  ok(q.includes('crumbLabel') && q.includes('scheduleSwitcher'), 'the quick strip renders the dated breadcrumb and the combined schedule menu');
   const vers = [{ id: 'c1', label: 'Update 1', cutoff_date: '2024-07-15' }, { id: 'c2', label: 'Update 2', cutoff_date: '2024-08-12' }];
   const scs = [{ id: 's1', name: 'Fast', creator: 'agent' }, { id: 's2', name: 'Slow', creator: 'user' }];
   const both = H.scheduleSwitcher({ versions: vers, versionId: 'c2', baselineId: 'c1', scenarios: scs, scenarioId: 's1' });

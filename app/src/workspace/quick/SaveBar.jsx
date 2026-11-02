@@ -1,6 +1,6 @@
-// UI-SAVE-UNDO: the always-visible Undo and Save buttons of the top strip (right actions, left of Changes). Undo is the shared UndoMenu (steps list, Redo);
+// UI-SAVE-UNDO: the always-visible Undo and Save buttons at the foot of the right rail, above Changes. Undo is the shared UndoMenu (steps list, Redo);
 // Save is a split button: the main click saves a new version (a schedule that is not stored yet becomes a My project first), the caret menu lists Save now,
-// Save as new version, the recent saves (manual and automatic, click restores as a new version), the Autosave switch and Open Storage. The status text next to it
+// Save as new version, the recent saves (manual and automatic, click restores as a new version), the Autosave switch and Open Storage. The status text under it
 // says what is saved and what is not. All numbers come from state/history.js (histSaveInfo, histRecent): nothing is computed twice.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
@@ -41,7 +41,7 @@ export default function SaveBar({ app, q, a }) {
     const r = e.currentTarget.parentElement.getBoundingClientRect(), tag = { save: 'ws.sv.k_save', auto: 'ws.sv.k_auto', restore: 'ws.sv.k_restore' };
     const recent = app.histRecent(10), notes = [info.tooLarge ? tr('ws.sv.m_big') : info.autoErr ? tr('ws.sv.m_err') : null].filter(Boolean);
     q.menu({
-      x: r.left, y: r.bottom + 4, title: line,
+      x: r.left, flipX: r.left - 6, y: r.top, title: line,
       items: [
         item('now', tr('ws.sv.m_now'), tr('ws.sv.m_now_h'), save, why ? { locked: true, reason: why } : canSave ? null : { disabled: true, reason: tr('ws.bar.save_none') }),
         item('as', tr('ws.sv.m_as'), tr('ws.sv.m_as_h'), () => app.wsOpen('F05', { tab: 'saveas' })),

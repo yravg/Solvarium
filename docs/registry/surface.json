@@ -7907,10 +7907,8 @@
   "wm-save": "window U02",
   "wm-win-*": "window U02",
   "wn": "window F102",
-  "wq-act-ai": "screen dash",
   "wq-act-changes": "screen dash",
   "wq-act-clone": "screen dash",
-  "wq-act-panes": "screen dash",
   "wq-actions": "screen dash",
   "wq-back": "screen dash",
   "wq-bc-act": "screen dash > level-airl",
@@ -8188,6 +8186,8 @@
   "xs-why": "window F100"
  },
  "removed": {
+  "wq-act-ai": "owner removed; the right rail has the Agent button",
+  "wq-act-panes": "the right rail has the Panes button (insp-panes)",
   "wq-act-share": "owner removed; Share stays on the title row",
   "bar-item-f:F03": "Menus entry; the window stays open from its ribbon button, Command palette and Open windows",
   "bar-item-f:F04": "Menus entry; the window stays open from its ribbon button, Command palette and Open windows",
@@ -13464,7 +13464,6 @@
   "wm-close-*",
   "wm-focus-*",
   "wm-win-*",
-  "wq-act-ai",
   "wq-act-changes",
   "wq-act-clone",
   "wq-bc-act",

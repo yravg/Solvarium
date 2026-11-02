@@ -13,7 +13,9 @@ const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
 await page.goto(BASE);
-await page.waitForSelector('[data-testid="wq-undo"]', { timeout: 30000 });
+await page.waitForFunction(() => window.__wsApp && window.__wsApp.project, null, { timeout: 30000 });
+await page.evaluate(() => window.__wsApp.setState({ tab: 'gantt' })); // the right rail, where these buttons live, is off on the Projects page
+await page.waitForSelector('[data-testid="wq-undo"]', { state: 'visible', timeout: 30000 });
 const T = (id) => '[data-testid="' + id + '"]';
 const app = (fn, arg) => page.evaluate(fn, arg);
 // one edit through the same door as a manual edit (wsCommit = a Data/Gantt edit with its Undo step)
@@ -23,9 +25,9 @@ const autoTick = async () => { await app(() => window.__wsApp.histAutosave()); a
 const setting = async (id, v) => { await page.fill(T(id), String(v)); };
 
 // 1. the buttons are there from the first paint
-ok(await page.isVisible(T('wq-undo')) && await page.isDisabled(T('wq-undo')), 'Undo button visible in the top strip, disabled with nothing to undo');
-ok(await page.isVisible(T('wq-save')) && await page.isVisible(T('wq-save-caret')), 'Save split button visible in the top strip');
-ok((await page.innerText(T('wq-save-status'))).length > 0, 'status text next to Save');
+ok(await page.isVisible(T('wq-undo')) && await page.isDisabled(T('wq-undo')), 'Undo button visible on the right rail, disabled with nothing to undo');
+ok(await page.isVisible(T('wq-save')) && await page.isVisible(T('wq-save-caret')), 'Save split button visible on the right rail');
+ok((await page.innerText(T('wq-save-status'))).length > 0, 'status text under Save');
 
 // 2. an unstored schedule: Save stores it as a project, then open the stored version (the stored path of every test below)
 await page.click(T('wq-save'));

@@ -34,9 +34,9 @@ ok(await page.locator(T('agent-presets')).count() === 0 && await page.locator(T(
 
 await page.click(T('insp-pane-close-agent'));
 ok(await page.locator(T('insp-pane-agent')).count() === 0, 'the Agent pane closes');
-await page.click(T('wq-act-ai'));
+await page.click(T('insp-tab-agent'));
 await page.waitForSelector(T('insp-pane-agent') + ' ' + T('agent-composer'));
-ok(await page.getAttribute(T('wq-act-ai'), 'aria-pressed') === 'true', 'AI quick action opens the dock on the Agent tab and shows pressed');
+ok(await page.getAttribute(T('insp-tab-agent'), 'aria-pressed') === 'true', 'AI quick action opens the dock on the Agent tab and shows pressed');
 ok(await page.locator(T('agent-drawer')).count() === 0, 'the floating drawer is not shown on the Gantt');
 
 await page.click(T('insp-pane-agent') + ' ' + T('agent-input'));
@@ -46,8 +46,8 @@ await page.waitForSelector(T('insp-pane-agent') + ' >> text=critical activities'
 ok(true, 'the dock agent answers a question');
 await page.screenshot({ path: join(process.env.TEMP || tmpdir(), 'v3-agent.png') });
 
-await page.click(T('wq-act-ai'));
-ok(await page.locator(T('insp-pane-agent')).count() === 0 && await page.getAttribute(T('wq-act-ai'), 'aria-pressed') === 'false', 'AI quick action again closes the Agent pane');
+await page.click(T('insp-tab-agent'));
+ok(await page.locator(T('insp-pane-agent')).count() === 0 && await page.getAttribute(T('insp-tab-agent'), 'aria-pressed') === 'false', 'AI quick action again closes the Agent pane');
 
 await openTab(page, 'Dashboard');
 await page.waitForSelector(T('agent-fab'));
@@ -56,8 +56,9 @@ await page.waitForSelector(T('agent-drawer') + ' ' + T('agent-input'));
 ok(true, 'Dashboard: the floating agent button opens the drawer');
 await page.click(T('agent-drawer') + ' .drawer-x');
 ok(await page.locator(T('agent-drawer')).count() === 0, 'the drawer closes');
-await page.click(T('wq-act-ai'));
-ok(await page.locator(T('agent-drawer')).count() === 1 && await page.locator(T('insp-pane-agent')).count() === 0, 'Dashboard: the AI quick action still opens the drawer, not the dock');
+await page.click(T('insp-tab-agent'));
+await page.waitForSelector(T('insp-pane-agent'));
+ok(await page.locator(T('agent-drawer')).count() === 0, 'Dashboard: the rail Agent button opens the dock, not the drawer');
 
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 await browser.close();
