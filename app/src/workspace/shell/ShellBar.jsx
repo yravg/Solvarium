@@ -13,8 +13,7 @@ import { LayoutChip } from '../ShellChrome.jsx';
 import * as D from '../logic/dock.js';
 import { bindingsOf } from '../logic/bindingsCore.js';
 import { riskState } from '../logic/riskMenu.js';
-import { scriptState } from '../logic/scriptRun.js';
-import { menuState as projectMenuState } from '../logic/projectMenu.js';
+import { barExtras, loadBarExtras } from './barLazy.js';
 import { saveRefusal, capLockReason } from '../logic/editions.js';
 
 export function ctxOf(app, v, P) {
@@ -26,7 +25,7 @@ export function ctxOf(app, v, P) {
     t: tr, features: reg, nameOf: (id) => (reg.get(id) ? reg.get(id).name : (app.wsFeatureName ? app.wsFeatureName(id) : id)), role: app.wsRole(), noProject: !app.project, ...h, fillCell: app.gtFillReady && app.gtFillReady(), saveOff: saveRefusal(app.project), capOff: capLockReason(app.project),
     windows: D.visibleOrder(ws).map(k => ({ key: k, id: ws.wins[k].id, name: app.wsFeatureName(ws.wins[k].id), on: ws.focus === k })),
     panels: { nav: p.nav.open && !p.nav.folded, insp: p.insp.open, bottom: p.bottom.open, status: ws.panels.status !== false, max: !!p.header.max }, tab: app.state.tab, focusKey: ws.focus,
-    bound: bindingsOf(app.project).filter(b => b.enabled && b.trigger === 'menu'), risk: riskState(app.project), script: scriptState(app.wsApi()), proj: projectMenuState(app.wsApi()),
+    bound: bindingsOf(app.project).filter(b => b.enabled && b.trigger === 'menu'), risk: riskState(app.project), script: barExtras() ? barExtras().scriptState(app.wsApi()) : undefined, proj: barExtras() ? barExtras().projectMenuState(app.wsApi()) : undefined,
   };
 }
 
@@ -80,10 +79,11 @@ export function Pop({ anchor, items, onPick, onClose, testid, width = 260 }) {
 
 /** The model every menu-bar view shares (flat menu row and the ribbon's Menus cluster). */
 export function useBar(app, v) {
-  const P = usePanels(), refs = useRef({});
+  const P = usePanels(), refs = useRef({}), [, bump] = useState(0);
+  useEffect(() => { let on = true; if (!barExtras()) loadBarExtras().then(() => { if (on) bump(n => n + 1); }); return () => { on = false; }; }, []); // the script and project-menu states after the first paint
   const ready = !!(app && app.wsOpen && app.state.ready);
   const ctx = ready ? ctxOf(app, v, P) : null, open = app.state.menu, tabs = [...(v.mainTabs || [])];
-  const toggle = (k) => app.setState(s => ({ menu: s.menu === k ? null : k, exportOpen: false, twOpen: false }));
+  const toggle = (k) => loadBarExtras().then(() => app.setState(s => ({ menu: s.menu === k ? null : k, exportOpen: false, twOpen: false }))); // a menu opens with its full state
   const close = () => app.setState({ menu: null });
   const pick = (it) => { close(); runAct(app, it.act, { tabs }); };
   const hover = (k) => { if (open && String(open).startsWith('bar:') && open !== k) app.setState({ menu: k }); };
