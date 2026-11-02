@@ -1,5 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Th, Mark, Tag, Head, Ref, Cite, download } from './bits.jsx';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { Head, Ref, Cite, download } from './bits.jsx';
+import { Select, Input, Table, Th, Section, Fold, KpiBand, KpiTile, StatusPill } from '../../../design/ui/index.jsx';
+import './reports.css';
 import { useReport, useAccount } from './useReport.js';
 import { draftsOf } from '../risk/Exposure.jsx';
 import { PACKS, buildReport, facts, trace as traceOf, svgOf, demoPackInputs } from '../../../analysis/reports/pack.js';
@@ -73,41 +75,39 @@ function needOf(key, R) {
   if (key === 'risk' && !R.sim) return tr('reports.run_monte_carlo_first');
   return null;
 }
+// One label and its field. `group` when the row holds several controls, so the row itself is not a label.
+const Row = ({ label, group, children }) => { const T = group ? 'div' : 'label'; return <T className="rp-row"><span>{label}</span>{children}</T>; };
 // Schedule report layout (F46 default: DWTS P6 schedule). Edits live in the reports bag until Save layout.
 function LayoutBox({ L, set, onSave }) {
   const up = (patch) => set({ layout: normalizeLayout({ ...L, ...patch }) });
-  const inp = { height: 24, padding: '0 6px', borderRadius: 6, border: '1px solid var(--line-2)', background: 'var(--surface)', font: 'inherit', fontSize: 11.5, color: 'var(--ink)', minWidth: 0 };
-  const chk = (label, on, fn, id) => <label key={id} style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 11 }}><input type="checkbox" data-testid={'layout-' + id} checked={on} onChange={e => fn(e.target.checked)} />{label}</label>;
+  const chk = (label, on, fn, id) => <label key={id} className="rp-check"><input type="checkbox" data-testid={'layout-' + id} checked={on} onChange={e => fn(e.target.checked)} />{label}</label>;
   return (
-    <div data-testid="layout-box" style={{ margin: '12px 12px 0', padding: '8px 10px', border: '1px solid var(--line)', borderRadius: 8, background: 'var(--panel)', display: 'grid', gridTemplateColumns: '84px minmax(0, 1fr)', gap: '6px 8px', alignItems: 'center' }}>
-      <span className="lbl" style={{ gridColumn: '1 / 3' }}>{tr('reports.layout_title')}</span>
-      <span className="lbl">{tr('reports.layout_kind')}</span>
-      <select data-testid="layout-id" value={L.id} onChange={e => up({ id: e.target.value })} style={inp}>{LAYOUT_IDS.map(k => <option key={k} value={k}>{tr('reports.layout_' + k)}</option>)}</select>
-      <span className="lbl">{tr('reports.layout_logo_text')}</span>
-      <input data-testid="layout-logo-text" value={L.logoText} onChange={e => up({ logoText: e.target.value })} style={inp} />
-      <span className="lbl">{tr('reports.layout_accent')}</span>
-      <input data-testid="layout-accent" type="color" value={L.accent} onChange={e => up({ accent: e.target.value })} style={{ ...inp, width: 44, padding: 0 }} />
-      <span className="lbl">{tr('reports.layout_client')}</span>
-      <input data-testid="layout-client" value={L.client} onChange={e => up({ client: e.target.value, header: { ...L.header, client: !!e.target.value } })} style={inp} />
-      <span className="lbl">{tr('reports.layout_columns')}</span>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 10px' }}>{COLUMNS.map(c => chk(COLUMN_LABEL[c], L.columns.includes(c), on => up({ columns: on ? [...L.columns, c] : L.columns.filter(k => k !== c) }), 'col-' + c))}</div>
-      <span className="lbl">{tr('reports.layout_paper')}</span>
-      <div style={{ display: 'flex', gap: 8 }}>
-        <select data-testid="layout-paper" value={L.paper} onChange={e => up({ paper: e.target.value })} style={inp}>{PAPERS.map(k => <option key={k} value={k}>{k}</option>)}</select>
-        <select data-testid="layout-rows" aria-label={tr('reports.layout_rows')} value={L.rowsPerPage} onChange={e => up({ rowsPerPage: +e.target.value })} style={inp}>{[...new Set([20, 30, 40, 60, 80, L.rowsPerPage])].sort((a, b) => a - b).map(k => <option key={k} value={k}>{k}</option>)}</select>
-      </div>
-      <span />
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 12px' }}>
-        {chk(tr('reports.layout_group'), L.groupBy === 'wbs', on => up({ groupBy: on ? 'wbs' : 'none' }), 'group')}
-        {chk(tr('reports.layout_crit'), L.critRed, on => up({ critRed: on }), 'crit')}
-        {chk(tr('reports.layout_parity'), L.footerParity, on => up({ footerParity: on }), 'parity')}
-      </div>
-      <span />
-      <div style={{ display: 'flex', gap: 6 }}>
-        <button className="btn sm" type="button" data-testid="layout-save" onClick={onSave}>{tr('reports.layout_save')}</button>
-        <button className="btn ghost sm" type="button" data-testid="layout-reset" onClick={() => set({ layout: normalizeLayout(null) })}>{tr('reports.layout_reset')}</button>
-      </div>
-    </div>
+    <Fold title={tr('reports.layout_title')} testid="layout-box">
+      <Row label={tr('reports.layout_kind')}><Select data-testid="layout-id" value={L.id} onChange={e => up({ id: e.target.value })} options={LAYOUT_IDS.map(k => ({ value: k, label: tr('reports.layout_' + k) }))} /></Row>
+      <Row label={tr('reports.layout_logo_text')}><Input data-testid="layout-logo-text" value={L.logoText} onChange={e => up({ logoText: e.target.value })} /></Row>
+      <Row label={tr('reports.layout_accent')}><Input data-testid="layout-accent" className="rp-color" type="color" value={L.accent} onChange={e => up({ accent: e.target.value })} /></Row>
+      <Row label={tr('reports.layout_client')}><Input data-testid="layout-client" value={L.client} onChange={e => up({ client: e.target.value, header: { ...L.header, client: !!e.target.value } })} /></Row>
+      <Row group label={tr('reports.layout_columns')}><div className="rp-checks">{COLUMNS.map(c => chk(COLUMN_LABEL[c], L.columns.includes(c), on => up({ columns: on ? [...L.columns, c] : L.columns.filter(k => k !== c) }), 'col-' + c))}</div></Row>
+      <Row group label={tr('reports.layout_paper')}>
+        <div className="rp-pair">
+          <Select data-testid="layout-paper" aria-label={tr('reports.layout_paper')} value={L.paper} onChange={e => up({ paper: e.target.value })} options={PAPERS} />
+          <Select data-testid="layout-rows" aria-label={tr('reports.layout_rows')} value={L.rowsPerPage} onChange={e => up({ rowsPerPage: +e.target.value })} options={[...new Set([20, 30, 40, 60, 80, L.rowsPerPage])].sort((a, b) => a - b)} />
+        </div>
+      </Row>
+      <Row group>
+        <div className="rp-checks">
+          {chk(tr('reports.layout_group'), L.groupBy === 'wbs', on => up({ groupBy: on ? 'wbs' : 'none' }), 'group')}
+          {chk(tr('reports.layout_crit'), L.critRed, on => up({ critRed: on }), 'crit')}
+          {chk(tr('reports.layout_parity'), L.footerParity, on => up({ footerParity: on }), 'parity')}
+        </div>
+      </Row>
+      <Row group>
+        <div className="rp-pair">
+          <button className="btn sm" type="button" data-testid="layout-save" onClick={onSave}>{tr('reports.layout_save')}</button>
+          <button className="btn ghost sm" type="button" data-testid="layout-reset" onClick={() => set({ layout: normalizeLayout(null) })}>{tr('reports.layout_reset')}</button>
+        </div>
+      </Row>
+    </Fold>
   );
 }
 // Cover page and report template (US-RP01): stored with the project (records of the open version, carried into every new
@@ -117,7 +117,6 @@ function TemplateBox({ ctx, R, b, set, tpl, tplApi }) {
   const recipient = (b.recipient || '').trim();
   const d = draft || { client: tpl.client, accent: tpl.accent, coverNote: tpl.coverNote, scope: tpl.source === 'recipient' ? 'recipient' : 'project' };
   const upd = (patch) => setDraft({ ...d, ...patch });
-  const inp = { height: 24, padding: '0 6px', borderRadius: 6, border: '1px solid var(--line-2)', background: 'var(--surface)', font: 'inherit', fontSize: 11.5, color: 'var(--ink)', minWidth: 0 };
   const scope = d.scope === 'recipient' && recipient ? 'recipient' : 'project';
   const onSave = () => {
     if (!tplApi) return ctx.toast(tr('reports.template_demo'));
@@ -127,27 +126,19 @@ function TemplateBox({ ctx, R, b, set, tpl, tplApi }) {
     ctx.toast(tr('reports.template_saved', { scope: scope === 'recipient' ? tr('reports.template_scope_recipient', { name: recipient }) : tr('reports.template_scope_project') }));
   };
   return (
-    <div data-testid="template-box" style={{ margin: '12px 12px 0', padding: '8px 10px', border: '1px solid var(--line)', borderRadius: 8, background: 'var(--panel)', display: 'grid', gridTemplateColumns: '84px minmax(0, 1fr)', gap: '6px 8px', alignItems: 'center' }}>
-      <span className="lbl" style={{ gridColumn: '1 / 3' }}>{tr('reports.template_title')}</span>
-      <span className="lbl">{tr('reports.template_cover')}</span>
-      <label style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 11 }}><input type="checkbox" data-testid="template-cover" checked={b.cover !== false} onChange={e => set({ cover: e.target.checked })} />{tr('reports.template_cover_on')}</label>
-      <span className="lbl">{tr('reports.template_scope')}</span>
-      <select aria-label={tr('reports.template_scope')} data-testid="template-scope" value={scope} onChange={e => upd({ scope: e.target.value })} style={inp}>
-        <option value="project">{tr('reports.template_scope_project')}</option>
-        <option value="recipient" disabled={!recipient}>{tr('reports.template_scope_recipient', { name: recipient || '—' })}</option>
-      </select>
-      <span className="lbl">{tr('reports.layout_client')}</span>
-      <input aria-label={tr('reports.layout_client')} data-testid="template-client" value={d.client} onChange={e => upd({ client: e.target.value })} style={inp} />
-      <span className="lbl">{tr('reports.layout_accent')}</span>
-      <input aria-label={tr('reports.layout_accent')} data-testid="template-accent" type="color" value={d.accent || GENERIC_TEMPLATE.accent} onChange={e => upd({ accent: e.target.value })} style={{ ...inp, width: 44, padding: 0 }} />
-      <span className="lbl">{tr('reports.template_note')}</span>
-      <input aria-label={tr('reports.template_note')} data-testid="template-note" value={d.coverNote} onChange={e => upd({ coverNote: e.target.value })} style={inp} />
-      <span />
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+    <Fold title={tr('reports.template_title')} testid="template-box">
+      <Row label={tr('reports.template_cover')}><span className="rp-check"><input type="checkbox" data-testid="template-cover" checked={b.cover !== false} onChange={e => set({ cover: e.target.checked })} />{tr('reports.template_cover_on')}</span></Row>
+      <Row label={tr('reports.template_scope')}>
+        <Select data-testid="template-scope" value={scope} onChange={e => upd({ scope: e.target.value })} options={[{ value: 'project', label: tr('reports.template_scope_project') }, { value: 'recipient', label: tr('reports.template_scope_recipient', { name: recipient || '—' }), disabled: !recipient }]} />
+      </Row>
+      <Row label={tr('reports.layout_client')}><Input data-testid="template-client" value={d.client} onChange={e => upd({ client: e.target.value })} /></Row>
+      <Row label={tr('reports.layout_accent')}><Input data-testid="template-accent" className="rp-color" type="color" value={d.accent || GENERIC_TEMPLATE.accent} onChange={e => upd({ accent: e.target.value })} /></Row>
+      <Row label={tr('reports.template_note')}><Input data-testid="template-note" value={d.coverNote} onChange={e => upd({ coverNote: e.target.value })} /></Row>
+      <div className="rp-pair rp-tplsave">
         <button className="btn sm" type="button" data-testid="template-save" onClick={onSave}>{tr('reports.template_save')}</button>
-        <span className="mono" data-testid="template-source" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{tr('reports.template_source', { source: tr('reports.template_src_' + tpl.source, { name: tpl.recipient }) })}</span>
+        <span data-testid="template-source">{tr('reports.template_source', { source: tr('reports.template_src_' + tpl.source, { name: tpl.recipient }) })}</span>
       </div>
-    </div>
+    </Fold>
   );
 }
 function PackPanel({ ctx, R }) {
@@ -157,6 +148,7 @@ function PackPanel({ ctx, R }) {
   const need = needOf(pick, R);
   const sel = b.packSel || [];
   const logoRef = useRef(null);
+  const group = useId();
   const set = (patch) => ctx.setAn('reports', patch);
   const st = R.st;
   const L = b.layout || loadLayout();
@@ -250,71 +242,64 @@ function PackPanel({ ctx, R }) {
     const r = new FileReader(); r.onload = () => set({ logo: r.result, logoName: f.name }); r.readAsDataURL(f);
   };
   return (
-    <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-      <Head label={tr('reports.report_pack')} cap={tr('reports.pick_one')} />
-      <div style={{ flex: 1, minHeight: 0, overflow: 'auto' }} data-testid="pack-scroll">
-      <div style={{ padding: '10px 12px 0', display: 'grid', gridTemplateColumns: '72px minmax(0, 1fr) auto', gap: 8, alignItems: 'center' }}>
-        <span className="lbl">{tr('reports.revision')}</span>
-        <select aria-label={tr('reports.revision')} data-testid="pack-revision" value={R.real ? R.cid || '' : DEMO_REVS[DEMO_REVS.length - 1]} onChange={e => (R.real && R.row ? ctx.store.open(R.row, e.target.value) : ctx.toast(tr('reports.demo_revision')))}
-          className="mono" style={{ height: 26, fontSize: 11, borderRadius: 6, border: '1px solid var(--line-2)', background: 'var(--surface)', minWidth: 0 }}>
-          {R.real ? (R.cuts || []).map(c => <option key={c.id} value={c.id}>{c.label} · {c.cutoff_date}</option>) : DEMO_REVS.map(r => <option key={r} value={r}>{r}</option>)}
-        </select>
-        <Tag kind={st.parityOk ? 'ok' : 'warn'} style={{ height: 20, fontSize: 9.5 }}>{tr('reports.parity_2', { v0: st.parityOk ? 'passed' : tr('reports.not_passed') })}</Tag>
-      </div>
-      <div style={{ padding: '10px 12px 0', display: 'flex', flexDirection: 'column', gap: 6 }}>
-        {PACKS.map(p => {
-          const on = p.key === pick;
-          return (
-            <div key={p.key} role="radio" aria-checked={on} tabIndex={0} data-testid={'pack-' + p.key} onClick={() => set({ pack: p.key })} onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && set({ pack: p.key })}
-              style={{ border: on ? '1.5px solid var(--ink)' : '1px solid #E5E5E5', background: on ? 'var(--card)' : 'var(--panel)', borderRadius: 8, padding: '7px 10px', display: 'grid', gridTemplateColumns: '14px minmax(0, 1fr) auto', gap: '1px 8px', alignItems: 'center', cursor: 'pointer' }}>
-              <span style={{ width: 12, height: 12, borderRadius: '50%', border: on ? '4px solid var(--ink)' : '1px solid #A3A3A3', boxSizing: 'border-box', background: on ? 'var(--panel)' : undefined }} />
-              <b style={{ fontSize: 12.5, fontWeight: on ? 700 : 600 }}>{p.name}</b>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{p.fmt}</span>
-                <input type="checkbox" data-testid={'pack-tick-' + p.key} aria-label={tr('reports.include_in_pack', { name: p.name })} checked={sel.includes(p.key)} onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}
-                  onChange={e => set({ packSel: e.target.checked ? [...sel, p.key] : sel.filter(k => k !== p.key) })} /></span>
-              <span /><span style={{ fontSize: 10.5, color: 'var(--muted)' }}>{p.desc}</span><span />
-              {needOf(p.key, R) ? <><span /><span data-testid={'pack-need-' + p.key} style={{ fontSize: 10.5, color: 'var(--bad-ink)' }}>{needOf(p.key, R)}</span><span /></> : null}
-            </div>
-          );
-        })}
-      </div>
-      <div style={{ padding: '12px 12px 0', display: 'grid', gridTemplateColumns: '72px minmax(0, 1fr)', gap: '6px 10px', alignItems: 'center' }}>
-        <span className="lbl">{tr('reports.recipient_2')}</span>
-        <input value={b.recipient || ''} placeholder={tr('reports.recipient')} onChange={e => set({ recipient: e.target.value })} style={{ height: 26, padding: '0 8px', borderRadius: 6, border: '1px solid var(--line-2)', background: 'var(--surface)', font: 'inherit', fontSize: 12, color: 'var(--ink)', minWidth: 0 }} />
-        <span className="lbl">{tr('reports.logo')}</span>
-        <button type="button" onClick={() => (b.logo ? set({ logo: null, logoName: null }) : logoRef.current && logoRef.current.click())} style={{ height: 26, display: 'flex', alignItems: 'center', padding: '0 8px', borderRadius: 6, border: '1px dashed #C9BCA3', background: 'transparent', font: 'inherit', fontSize: 11.5, color: 'var(--muted)', cursor: 'pointer', textAlign: 'left' }}>{b.logo ? b.logoName + ' · remove' : tr('reports.add_logo_generic_template')}</button>
-        <input ref={logoRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={onLogo} />
-      </div>
-      {pick === 'schedule' ? <LayoutBox L={L} set={set} onSave={() => { try { saveLayout(L); ctx.toast(tr('reports.layout_saved')); } catch { /* storage blocked */ } }} /> : null}
-      {pick !== 'workbook' ? <TemplateBox key={(tpl.id || 'g') + (b.tplRev || 0) + (b.recipient || '')} ctx={ctx} R={R} b={b} set={set} tpl={tpl} tplApi={tplApi} /> : null}
-      <div style={{ padding: '12px 12px 0' }}>
-        <div className="lbl" style={{ marginBottom: 5 }}>{tr('reports.footer_stamp_every_page')}</div>
-        <div className="mono" style={{ borderTop: '2px solid var(--ink)', background: 'var(--card)', borderRadius: '0 0 8px 8px', padding: '8px 10px', display: 'grid', gridTemplateColumns: '84px minmax(0, 1fr)', gap: '3px 8px', fontSize: 10.5, color: 'var(--text-2)' }}>
-          <span style={{ color: 'var(--muted)' }}>{tr('reports.revision')}</span><span>{st.revision}</span>
-          <span style={{ color: 'var(--muted)' }}>{tr('reports.data_date')}</span><span>{st.dataDate}</span>
-          <span style={{ color: 'var(--muted)' }}>{tr('reports.parity')}</span><span style={{ color: st.parityOk ? 'var(--ok-ink)' : 'var(--bad-ink)' }}>{st.parity}</span>
-          <span style={{ color: 'var(--muted)' }}>{tr('reports.version')}</span><span>{st.version}</span>
-          <span style={{ color: 'var(--muted)' }}>{tr('reports.generated_2')}</span><span>{st.generated}</span>
-          <span style={{ color: 'var(--muted)' }}>{tr('reports.prepared_by')}</span><span data-testid="stamp-author">{st.author || '—'}</span>
+    <div className="rp-col">
+      <Section title={tr('reports.report_pack')} meta={tr('reports.pick_one')} actions={<StatusPill tone={st.parityOk ? 'ok' : 'warn'}>{tr('reports.parity_2', { v0: st.parityOk ? 'passed' : tr('reports.not_passed') })}</StatusPill>}>
+        <div className="rp-pad"><Row label={tr('reports.revision')}>
+          <Select data-testid="pack-revision" value={R.real ? R.cid || '' : DEMO_REVS[DEMO_REVS.length - 1]} onChange={e => (R.real && R.row ? ctx.store.open(R.row, e.target.value) : ctx.toast(tr('reports.demo_revision')))}
+            options={R.real ? (R.cuts || []).map(c => ({ value: c.id, label: c.label + ' · ' + c.cutoff_date })) : DEMO_REVS} />
+        </Row></div>
+        <div role="radiogroup" aria-label={tr('reports.report_pack')}>
+          {PACKS.map(p => {
+            const on = p.key === pick, missing = needOf(p.key, R);
+            return (
+              <label key={p.key} data-testid={'pack-' + p.key} className={'rp-pack' + (on ? ' on' : '')}>
+                <input type="radio" name={group} aria-label={p.name} checked={on} onChange={() => set({ pack: p.key })} onKeyDown={e => e.key === 'Enter' && set({ pack: p.key })} />
+                <b>{p.name}</b>
+                <span className="rp-small">{p.fmt}</span>
+                <input type="checkbox" data-testid={'pack-tick-' + p.key} aria-label={tr('reports.include_in_pack', { name: p.name })} checked={sel.includes(p.key)} onChange={e => set({ packSel: e.target.checked ? [...sel, p.key] : sel.filter(k => k !== p.key) })} />
+                <span className="rp-small rp-span">{p.desc}</span>
+                {missing ? <span className="rp-small rp-span rp-bad" data-testid={'pack-need-' + p.key}>{missing}</span> : null}
+              </label>
+            );
+          })}
         </div>
-      </div>
-      <div style={{ padding: '12px 12px 0' }} data-testid="pack-recent">
-        <div className="lbl" style={{ marginBottom: 5 }}>{tr('reports.recent_exports')}</div>
-        {recent.length ? recent.slice(0, 5).map((e, i) => (
-          <div key={i} className="mono" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 8, fontSize: 10.5, color: e.ok ? 'var(--text-2)' : 'var(--bad-ink)', padding: '2px 0', borderBottom: '1px solid var(--line)' }}>
-            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.ok ? e.name : e.report + ' · ' + e.error}</span><span style={{ color: 'var(--muted)' }}>{e.revision} · {fmtDmyHm(Date.parse(e.at))}</span>
+        <div className="rp-scroll" data-testid="pack-scroll">
+          <div className="rp-pad rp-top">
+            <Row label={tr('reports.recipient_2')}><Input value={b.recipient || ''} placeholder={tr('reports.recipient')} onChange={e => set({ recipient: e.target.value })} /></Row>
+            <Row group label={tr('reports.logo')}><button type="button" className="btn sm rp-logo" onClick={() => (b.logo ? set({ logo: null, logoName: null }) : logoRef.current && logoRef.current.click())}>{b.logo ? b.logoName + ' · remove' : tr('reports.add_logo_generic_template')}</button></Row>
+            <input ref={logoRef} type="file" accept="image/*" aria-label={tr('reports.logo')} hidden onChange={onLogo} />
           </div>
-        )) : <span className="cap">{tr('reports.no_exports_yet')}</span>}
-      </div>
-      </div>
-      <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', padding: '10px 12px 12px', borderTop: '1px solid var(--line)' }}>
-        <button className="btn ink sm" type="button" data-testid="pack-generate" disabled={!!need} title={need || undefined} onClick={generate}>{tr('reports.generate')}</button>
-        <button className="btn sm" type="button" data-testid="pack-build" onClick={pack}>{tr('reports.build_pack', { n: sel.length })}</button>
-        <button className="btn sm" type="button" data-testid="pack-preview" disabled={!!need || pick === 'workbook'} onClick={preview}>{tr('reports.print_preview')}</button>
-        <button className="btn sm" type="button" data-testid="pack-pdf" title={tr('reports.pdf_title')} disabled={!!need || pick === 'workbook'} onClick={pdf}>{tr('reports.pdf_button')}</button>
-        <div style={{ flexGrow: 1 }} />
-        <button className="btn ghost sm" type="button" onClick={chart}>{tr('reports.chart_svg')}</button>
-      </div>
+          {pick === 'schedule' ? <LayoutBox L={L} set={set} onSave={() => { try { saveLayout(L); ctx.toast(tr('reports.layout_saved')); } catch { /* storage blocked */ } }} /> : null}
+          {pick !== 'workbook' ? <TemplateBox key={(tpl.id || 'g') + (b.tplRev || 0) + (b.recipient || '')} ctx={ctx} R={R} b={b} set={set} tpl={tpl} tplApi={tplApi} /> : null}
+          <Fold title={tr('reports.footer_stamp_every_page')} meta={st.revision} defaultOpen={false}>
+            <dl className="rp-stampbox">
+              <dt>{tr('reports.revision')}</dt><dd>{st.revision}</dd>
+              <dt>{tr('reports.data_date')}</dt><dd>{st.dataDate}</dd>
+              <dt>{tr('reports.parity')}</dt><dd className={st.parityOk ? 'rp-ok' : 'rp-bad'}>{st.parity}</dd>
+              <dt>{tr('reports.version')}</dt><dd>{st.version}</dd>
+              <dt>{tr('reports.generated_2')}</dt><dd>{st.generated}</dd>
+              <dt>{tr('reports.prepared_by')}</dt><dd data-testid="stamp-author">{st.author || '—'}</dd>
+            </dl>
+          </Fold>
+          <Fold title={tr('reports.recent_exports')} meta={recent.length || tr('reports.no_exports_yet')} defaultOpen={false} testid="pack-recent">
+            {recent.slice(0, 5).map((e, i) => (
+              <div key={i} className={'rp-recent' + (e.ok ? '' : ' rp-bad')}>
+                <span title={e.ok ? e.name : e.error}>{e.ok ? e.name : e.report + ' · ' + e.error}</span><span>{e.revision} · {fmtDmyHm(Date.parse(e.at))}</span>
+              </div>
+            ))}
+          </Fold>
+        </div>
+        <div className="rp-bar">
+          <button className="btn primary sm" type="button" data-testid="pack-generate" disabled={!!need} title={need || undefined} onClick={generate}>{tr('reports.generate')}</button>
+          <button className="btn sm" type="button" data-testid="pack-build" onClick={pack}>{tr('reports.build_pack', { n: sel.length })}</button>
+          <button className="btn sm" type="button" data-testid="pack-preview" disabled={!!need || pick === 'workbook'} onClick={preview}>{tr('reports.print_preview')}</button>
+          <button className="btn sm" type="button" data-testid="pack-pdf" title={tr('reports.pdf_title')} disabled={!!need || pick === 'workbook'} onClick={pdf}>{tr('reports.pdf_button')}</button>
+          <details className="rp-more" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false; }} onKeyDown={e => { if (e.key === 'Escape') e.currentTarget.open = false; }}>
+            <summary className="btn ghost sm" aria-label={tr('ws.rpt.more')} title={tr('ws.rpt.more')}><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><circle cx="2.5" cy="6" r="1" /><circle cx="6" cy="6" r="1" /><circle cx="9.5" cy="6" r="1" /></svg></summary>
+            <div onClick={e => { e.currentTarget.parentElement.open = false; }}><button className="btn ghost sm" type="button" onClick={chart}>{tr('reports.chart_svg')}</button></div>
+          </details>
+        </div>
+      </Section>
     </div>
   );
 }
@@ -364,96 +349,98 @@ function NarrativePanel({ ctx, R }) {
     setBusy(false);
   };
   return (
-    <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-      <Head label={tr('reports.draft_narrative')} cap={tr('reports.executive_summary', { rev })}>
-        {issuedNow ? <Tag kind="ok">{tr('reports.issued_at', { at: issuedNow.at })}</Tag> : reviewed ? <Tag kind="ok">{tr('reports.reviewed', { at: reviewed.at })}</Tag> : <Tag kind="warn">{tr('reports.review_before_issue')}</Tag>}
-      </Head>
-      {banners.map(bn => (
-        <div key={bn.kind} data-testid={'banner-' + bn.kind} style={{ margin: '8px 16px 0', padding: '6px 10px', borderRadius: 6, fontSize: 11.5, lineHeight: 1.45,
-          border: '1px solid ' + (bn.kind === 'issued' ? '#B9D7C4' : bn.kind === 'stale' ? '#EDB9A9' : '#E4CD98'), background: bn.kind === 'issued' ? '#E6F2EA' : bn.kind === 'stale' ? '#FBE9E2' : '#FBF1DA', color: '#404040' }}>
-          {bn.kind === 'review' ? tr('reports.banner_review') : bn.kind === 'issued' ? tr('reports.banner_issued', { at: bn.at && bn.at.includes('T') ? fmtDmyHm(Date.parse(bn.at)) : bn.at, by: bn.by || '' })
-            : tr('reports.banner_stale', { sources: bn.sources.map(x => (x === 'schedule' ? tr('reports.the_schedule') : x)).join(', ') })}
-        </div>
-      ))}
-      {discarded || !nar ? (
-        <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
-          <span className="cap">{nar ? tr('reports.draft_discarded') : tr('reports.the_schedule_does_not_solve', { error: R.error })}</span>
-          {nar ? <button className="btn sm" type="button" onClick={onAgain}>{tr('reports.draft_again')}</button> : null}
-        </div>
-      ) : (
-        <div style={{ padding: '10px 16px 0', display: 'flex', flexDirection: 'column', gap: 8, fontSize: 12, lineHeight: 1.6, color: 'var(--text-2)', overflow: 'auto', minHeight: 0 }} data-testid="narrative">
-          <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--ink)', letterSpacing: '-.2px' }}>{nar.title}</div>
-          {nar.sections.map(s => (
-            <div key={s.label}><div className="lbl" style={{ color: 'var(--ink)', marginBottom: 1 }}>{s.label}</div>
-              {s.lines.map((l, i) => <React.Fragment key={i}>{i ? ' ' : ''}{l.text}<Cite>{l.cite}{/ not run$/.test(l.cite) ? '' : ' · ' + (l.status || 'run')}</Cite></React.Fragment>)}
-            </div>
-          ))}
-          <div>
-            <div className="lbl" style={{ color: 'var(--ink)', marginBottom: 3 }}>{tr('reports.activities_driving_quality_delay_and')}{' '}<Cite>{tr('reports.trace', { rev })}</Cite></div>
-            <div style={{ display: 'grid', gridTemplateColumns: '56px minmax(0, 1fr) 96px 80px 84px 96px', gap: 8, alignItems: 'center', height: 22, borderBottom: '1px solid var(--line)' }}><Th>ID</Th><Th>{tr('reports.activity')}</Th><Th>{tr('reports.checks_failed')}</Th><Th>{R.real ? tr('reports.slip') : tr('reports.slip_w6')}</Th><Th>{tr('reports.ld_share')}</Th><Th>{tr('reports.exposure_share')}</Th></div>
-            {rows.map((r, i) => (
-              <div key={r.id} className="mono" onClick={() => openTrace(r.id)} style={{ display: 'grid', gridTemplateColumns: '56px minmax(0, 1fr) 96px 80px 84px 96px', gap: 8, alignItems: 'center', height: 24, borderBottom: i < rows.length - 1 ? '1px solid var(--line)' : 0, fontSize: 11, cursor: 'pointer' }}>
-                <b>{r.id}</b><span style={{ fontFamily: 'var(--font-sans, inherit)', fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span><span>{r.checks}</span><span>{wdS(r.contribWd ?? r.slipWd)}</span><span data-testid="narrative-ld">{r.ld == null ? '—' : fmtLd(r.ld)}</span><span>{pctS(r.share)}</span>
-              </div>
-            ))}
+    <div className="rp-col">
+      <Section title={tr('reports.draft_narrative')} meta={tr('reports.executive_summary', { rev })} actions={issuedNow ? <StatusPill tone="ok">{tr('reports.issued_at', { at: issuedNow.at })}</StatusPill> : reviewed ? <StatusPill tone="ok">{tr('reports.reviewed', { at: reviewed.at })}</StatusPill> : <StatusPill tone="warn">{tr('reports.review_before_issue')}</StatusPill>}>
+        {banners.map(bn => (
+          <p key={bn.kind} data-testid={'banner-' + bn.kind} className={'rp-banner ' + bn.kind}>
+            {bn.kind === 'review' ? tr('reports.banner_review') : bn.kind === 'issued' ? tr('reports.banner_issued', { at: bn.at && bn.at.includes('T') ? fmtDmyHm(Date.parse(bn.at)) : bn.at, by: bn.by || '' })
+              : tr('reports.banner_stale', { sources: bn.sources.map(x => (x === 'schedule' ? tr('reports.the_schedule') : x)).join(', ') })}
+          </p>
+        ))}
+        {discarded || !nar ? (
+          <div className="rp-doc">
+            <p>{nar ? tr('reports.draft_discarded') : tr('reports.the_schedule_does_not_solve', { error: R.error })}</p>
+            {nar ? <button className="btn sm" type="button" onClick={onAgain}>{tr('reports.draft_again')}</button> : null}
           </div>
+        ) : (
+          <article className="rp-doc" data-testid="narrative">
+            <h2>{nar.title}</h2>
+            {nar.sections.map(s => (
+              <React.Fragment key={s.label}><h3>{s.label}</h3>
+                <p>{s.lines.map((l, i) => <React.Fragment key={i}>{i ? ' ' : ''}{l.text}<Cite>{l.cite}{/ not run$/.test(l.cite) ? '' : ' · ' + (l.status || 'run')}</Cite></React.Fragment>)}</p>
+              </React.Fragment>
+            ))}
+            <h3>{tr('reports.activities_driving_quality_delay_and')}<Cite>{tr('reports.trace', { rev })}</Cite></h3>
+            <Drivers ctx={ctx} rows={rows} slip={R.real ? tr('reports.slip') : tr('reports.slip_w6')} ldTestid="narrative-ld" />
+          </article>
+        )}
+        <div className="rp-stamp">
+          <span>{R.st.rev}</span><span>DD {R.st.dataDate}</span><span className={R.st.parityOk ? 'rp-ok' : 'rp-bad'}>{tr('reports.parity_2', { v0: R.st.parityOk ? 'passed' : tr('reports.not_passed') })}</span><span>{R.st.version}</span><span>{tr('reports.generated_3', { generated: R.st.generated })}</span><i /><span>p 1/2</span>
         </div>
-      )}
-      <div style={{ flexGrow: 1 }} />
-      <div className="mono" style={{ margin: '0 16px', padding: '6px 0', borderTop: '1px solid var(--line-2)', fontSize: 9.5, color: 'var(--muted)', display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-        <span>{R.st.rev}</span><span>DD {R.st.dataDate}</span><span style={{ color: R.st.parityOk ? 'var(--ok-ink)' : 'var(--bad-ink)' }}>{tr('reports.parity_2', { v0: R.st.parityOk ? 'passed' : tr('reports.not_passed') })}</span><span>{R.st.version}</span><span>{tr('reports.generated_3', { generated: R.st.generated })}</span><div style={{ flexGrow: 1 }} /><span>p 1/2</span>
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 16px 12px' }}>
-        <span style={{ fontSize: 10.5, color: 'var(--muted)' }} data-testid="rewrite-note">{rw ? tr('reports.rewritten_by', { model: rw.model, changed: rw.changed, kept: rw.kept }) : tr('reports.model_rewrite_keeps_every_citation')}</span>
-        <div style={{ flexGrow: 1 }} />
-        {issuedNow ? <span className="mono" style={{ fontSize: 10.5, color: 'var(--muted)' }} data-testid="narrative-locked">{tr('reports.issued_and_locked')}</span> : <>
-          <button className="btn ghost sm" type="button" onClick={onDiscard}>{tr('reports.discard')}</button>
-          {rw ? <button className="btn ghost sm" type="button" data-testid="rewrite-undo" onClick={() => set({ rewrite: null })}>{tr('reports.use_drafted_text')}</button> : null}
-          <button className="btn sm" type="button" data-testid="rewrite-model" disabled={busy || frozen || discarded} title={mc ? mc.name : tr('reports.rewrite_connect_a_model')} onClick={onRewrite}>{busy ? tr('reports.rewriting') : tr('reports.rewrite_with_model')}</button>
-          {reviewed ? <button className="btn primary sm" type="button" data-testid="narrative-issue" onClick={onIssue}>{tr('reports.issue')}</button>
-            : <button className="btn primary sm" type="button" disabled={discarded} onClick={onReview}>{tr('reports.mark_reviewed')}</button>}
-        </>}
-      </div>
+        <div className="rp-bar">
+          <span className="rp-small" data-testid="rewrite-note">{rw ? tr('reports.rewritten_by', { model: rw.model, changed: rw.changed, kept: rw.kept }) : tr('reports.model_rewrite_keeps_every_citation')}</span>
+          <i />
+          {issuedNow ? <span className="rp-small" data-testid="narrative-locked">{tr('reports.issued_and_locked')}</span> : <>
+            <button className="btn ghost sm" type="button" onClick={onDiscard}>{tr('reports.discard')}</button>
+            {rw ? <button className="btn ghost sm" type="button" data-testid="rewrite-undo" onClick={() => set({ rewrite: null })}>{tr('reports.use_drafted_text')}</button> : null}
+            <button className="btn sm" type="button" data-testid="rewrite-model" disabled={busy || frozen || discarded} title={mc ? mc.name : tr('reports.rewrite_connect_a_model')} onClick={onRewrite}>{busy ? tr('reports.rewriting') : tr('reports.rewrite_with_model')}</button>
+            {reviewed ? <button className="btn primary sm" type="button" data-testid="narrative-issue" onClick={onIssue}>{tr('reports.issue')}</button>
+              : <button className="btn primary sm" type="button" disabled={discarded} onClick={onReview}>{tr('reports.mark_reviewed')}</button>}
+          </>}
+        </div>
+      </Section>
     </div>
   );
 }
 
+// The activities a report leans on, shared by the narrative and the Trace screen. A row, or its ID button by keyboard, opens the trace.
+export function Drivers({ ctx, rows, slip, ldTestid }) {
+  const pick = (id) => ctx.setAn('reports', { traceId: id });
+  return (
+    <Table label={tr('reports.activities_driving_quality_delay_and')} className="rp-drivers">
+      <colgroup><col style={{ width: 62 }} /><col /><col style={{ width: 92 }} /><col style={{ width: 66 }} /><col style={{ width: 70 }} /><col style={{ width: 100 }} /></colgroup>
+      <thead><tr><Th>ID</Th><Th>{tr('reports.activity')}</Th><Th num>{tr('reports.checks_failed')}</Th><Th num title={slip}>{slip}</Th><Th num>{tr('reports.ld_share')}</Th><Th num>{tr('reports.exposure_share')}</Th></tr></thead>
+      <tbody>
+        {rows.map(r => (
+          <tr key={r.id} onClick={() => pick(r.id)}>
+            <td><button type="button" className="lnk">{r.id}</button></td><td title={r.name}>{r.name}</td><td className="num">{r.checks}</td><td className="num">{wdS(r.contribWd ?? r.slipWd)}</td><td className="num" data-testid={ldTestid}>{r.ld == null ? '—' : fmtLd(r.ld)}</td><td className="num">{pctS(r.share)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </Table>
+  );
+}
+
 // ---------------------------------------------------------------- activity trace
-export function TracePanel({ ctx, R, grow }) {
+export function TracePanel({ ctx, R }) {
   const b = bag(ctx);
   const id = b.traceId || (R.real ? R.rows && R.rows[0] && R.rows[0].id : 'A1220');
   const t = R.real ? (R.F && id ? traceOf(ctx.project, R.meta, R.F, R.sim, id) : null) : DEMO_TRACE;
   const cites = R.real ? ['DCMA · ' + ctx.meta.rev, R.F && R.F.prevLabel ? 'CPM · ' + R.F.prevLabel + '→' + ctx.meta.rev.replace(/^rev /, '') : tr('reports.cpm_no_earlier_revision'), R.sim ? tr('reports.criticality', { rev: ctx.meta.rev }) : tr('reports.risk_not_run')] : t.cites;
   const opens = [[tr('reports.gantt'), () => ctx.go('gantt')], [tr('reports.dcma_list'), () => ctx.go('assurance', 'quality')], [tr('reports.diff'), () => ctx.go('forensics', 'compare')], [tr('reports.risk'), () => ctx.go('risk', 'results')]];
   return (
-    <div className="panel" style={{ display: 'flex', flexDirection: 'column', flexGrow: grow ? 1 : 0 }} data-testid="trace-panel">
-      <Head label={tr('reports.activity_trace')} cap={null}>
-        {t ? <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink)', marginRight: 'auto' }}><span className="mono" style={{ fontSize: 11, color: 'var(--muted)', fontWeight: 500 }}>{t.id}</span> {t.name}</span> : null}
-        {R.real && ctx.project ? (
-          <select aria-label={tr('reports.activity_trace')} value={id || ''} onChange={e => ctx.setAn('reports', { traceId: e.target.value })} className="mono" style={{ height: 24, fontSize: 11, maxWidth: 130, borderRadius: 6, border: '1px solid var(--line-2)', background: 'var(--surface)' }}>
-            {ctx.project.activities.filter(a => a.dur > 0).map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}
-          </select>
-        ) : <button className="btn ghost sm" type="button" onClick={() => ctx.setAn('reports', { traceId: null })}>×</button>}
-      </Head>
-      {!t ? <div className="cap" style={{ padding: 14 }}>{R.real ? tr('reports.pick_an_activity_to_trace') : ''}</div> : <>
-        <div style={{ padding: '8px 14px 0', display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
-          <span className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{tr('reports.opens_from')}</span>
-          {opens.map(([l, go]) => <button key={l} type="button" className="cite" style={{ marginLeft: 0, cursor: 'pointer' }} onClick={go}>{l}</button>)}
+    <Section testid="trace-panel" title={tr('reports.activity_trace')} meta={t ? <><b>{t.id}</b> {t.name}</> : null} actions={R.real && ctx.project ? (
+      <Select quiet className="rp-pick" aria-label={tr('reports.activity_trace')} value={id || ''} onChange={e => ctx.setAn('reports', { traceId: e.target.value })} options={ctx.project.activities.filter(a => a.dur > 0).map(a => ({ value: a.id, label: a.id + ' ' + a.name }))} />
+    ) : <button className="btn ghost sm" type="button" aria-label={tr('ws.rpt.clear_trace')} onClick={() => ctx.setAn('reports', { traceId: null })}>×</button>}>
+      {!t ? <p className="rp-empty">{R.real ? tr('reports.pick_an_activity_to_trace') : ''}</p> : <>
+        <div className="rp-opens">
+          <span>{tr('reports.opens_from')}</span>
+          {opens.map(([l, go]) => <button key={l} type="button" className="lnk" onClick={go}>{l}</button>)}
         </div>
-        <div style={{ padding: '8px 14px 0', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
-          <div style={{ border: '1px solid ' + (t.checks ? '#EDB9A9' : '#E5E5E5'), borderRadius: 8, padding: '6px 9px', background: t.checks ? '#FBE9E2' : 'var(--card)' }}><span className="lbl">{tr('reports.checks_failed')}</span><br /><b style={{ fontSize: 18 }}>{t.checks}</b><br /><span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{cites[0]}</span></div>
-          <div style={{ border: '1px solid ' + ((t.contribWd ?? t.slipWd) > 0 ? '#E4CD98' : '#E5E5E5'), borderRadius: 8, padding: '6px 9px', background: (t.contribWd ?? t.slipWd) > 0 ? 'var(--card)' : '#F7F7F7' }}><span className="lbl">{tr('reports.days_to_slip')}</span><br /><b style={{ fontSize: 18 }}>{t.contribWd ?? t.slipWd ?? '—'}</b>{t.projSlipWd != null ? <span style={{ fontSize: 11, color: 'var(--muted)' }}>{' '}{tr('reports.of_wd', { projSlipWd: t.projSlipWd })}</span> : null}<br /><span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{cites[1]}</span></div>
-          <div data-testid="trace-ld" style={{ border: '1px solid ' + (t.ld > 0 ? 'var(--line)' : '#E5E5E5'), borderRadius: 8, padding: '6px 9px', background: t.ld > 0 ? 'var(--card)' : 'var(--card)' }}><span className="lbl">{tr('reports.ld_share')}</span><br /><b style={{ fontSize: 18 }}>{t.ld == null ? '—' : fmtLd(t.ld)}</b>{t.ldInfo && t.ldInfo.placeholder ? <> <Mark>{tr('reports.ld_placeholder')}</Mark></> : null}<br /><span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{t.ldInfo ? t.ldInfo.text : tr('reports.ld_none')}</span><br /><span className="mono" data-testid="trace-exposure" title={cites[2]} style={{ fontSize: 9, color: 'var(--muted)' }}>{tr('reports.exposure_share')} {t.share == null ? '—' : Math.round(t.share * 100) + '%'}</span></div>
-        </div>
-        <div style={{ padding: '6px 14px 10px', display: 'flex', flexDirection: 'column', fontSize: 11.5, color: 'var(--text-2)' }}>
-          {t.lines.map((l, i) => (
-            <div key={l.label} style={{ display: 'grid', gridTemplateColumns: '58px minmax(0, 1fr)', gap: 8, alignItems: 'baseline', padding: '4px 0', borderBottom: i < t.lines.length - 1 ? '1px solid #F0E8D8' : 0 }}><span className="lbl">{l.label}</span><span>{l.text}<Cite>{l.cite}</Cite></span></div>
-          ))}
-        </div>
+        <KpiBand cols={3} label={tr('reports.activity_trace')}>
+          <KpiTile label={tr('reports.checks_failed')} value={t.checks} tone={t.checks ? 'bad' : undefined} note={cites[0]} />
+          <KpiTile label={tr('reports.days_to_slip')} value={t.contribWd ?? t.slipWd ?? '—'} unit={t.projSlipWd != null ? tr('reports.of_wd', { projSlipWd: t.projSlipWd }) : null} tone={(t.contribWd ?? t.slipWd) > 0 ? 'warn' : undefined} note={cites[1]} />
+          <KpiTile testid="trace-ld" label={tr('reports.ld_share')} value={t.ld == null ? '—' : fmtLd(t.ld)} note={t.ldInfo && t.ldInfo.placeholder ? <span className="rp-warn">{tr('reports.ld_placeholder')}</span> : null} />
+        </KpiBand>
+        <p className="rp-ld">{t.ldInfo ? t.ldInfo.text : tr('reports.ld_none')} · <span data-testid="trace-exposure" title={cites[2]}>{tr('reports.exposure_share')} {t.share == null ? '—' : Math.round(t.share * 100) + '%'}</span></p>
+        <dl className="rp-lines">
+          {t.lines.map(l => <React.Fragment key={l.label}><dt>{l.label}</dt><dd>{l.text}<br /><Cite>{l.cite}</Cite></dd></React.Fragment>)}
+        </dl>
       </>}
-    </div>
+    </Section>
   );
 }
+
 
 // ---------------------------------------------------------------- agent
 const Parts = ({ parts }) => <>{parts.map((p, i) => (typeof p === 'string' ? <React.Fragment key={i}>{p}</React.Fragment> : <b key={i}>{p.b}</b>))}</>;
@@ -486,41 +473,40 @@ export function AgentPanel({ ctx, R }) {
     } catch (err) { ctx.toast(err.message); }
   };
   return (
-    <div className="panel" style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0 }} data-testid="agent-panel">
-      <Head label={tr('reports.agent')} cap={tr('reports.answers_cite_their_source_edits_come')} />
-      <div style={{ padding: '10px 14px 8px', display: 'flex', flexDirection: 'column', gap: 8, overflow: 'auto', minHeight: 0, flexGrow: 1 }}>
+    <Section testid="agent-panel" title={tr('reports.agent')} meta={tr('reports.answers_cite_their_source_edits_come')}>
+      <div className="rp-chat">
         {chat.map((c, i) => { const exp = c.a.proposal && !c.verdict ? proposalExpired(c.a.proposal, env) : null; return (
           <React.Fragment key={i}>
-            <div style={{ alignSelf: 'flex-end', padding: '6px 11px', borderRadius: '10px 10px 2px 10px', background: 'var(--ink)', color: 'var(--on-ink, #F2F2F2)', fontSize: 12 }}>{c.q}</div>
+            <p className="rp-q">{c.q}</p>
             {c.a.proposal ? (
-              <div style={{ border: '1.5px dashed var(--bad)', borderRadius: 10, background: 'var(--panel)', padding: '8px 11px', display: 'flex', flexDirection: 'column', gap: 5 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="lbl" style={{ color: 'var(--bad-ink)' }}>{tr('reports.proposal')}</span><b style={{ fontSize: 12.5 }}>{c.a.proposal.title}</b><div style={{ flexGrow: 1 }} /><Tag kind={c.verdict && !exp ? 'ok' : 'warn'} style={{ height: 18, fontSize: 9.5 }}>{c.verdict || (exp ? tr('reports.proposal_expired') : tr('reports.nothing_changed_yet'))}</Tag></div>
-                <div className="mono" style={{ display: 'grid', gridTemplateColumns: '50px minmax(0, 1fr) 44px', gap: '2px 8px', fontSize: 10.5, color: 'var(--text-2)' }}>
-                  {(c.a.proposal.cuts || c.a.proposal.rows).map((x, k) => <React.Fragment key={x.id + k}><b>{x.id}</b><span style={{ fontFamily: 'inherit', fontSize: 11.5 }}>{x.name}</span><span style={{ textAlign: 'right' }}>{x.wd != null ? '−' + x.wd + ' wd' : x.after}</span></React.Fragment>)}
+              <div className="rp-prop">
+                <div className="rp-prophead"><span className="rp-small">{tr('reports.proposal')}</span><b>{c.a.proposal.title}</b><StatusPill tone={c.verdict && !exp ? 'ok' : 'warn'}>{c.verdict || (exp ? tr('reports.proposal_expired') : tr('reports.nothing_changed_yet'))}</StatusPill></div>
+                <div className="rp-cuts">
+                  {(c.a.proposal.cuts || c.a.proposal.rows).map((x, k) => <React.Fragment key={x.id + k}><b>{x.id}</b><span>{x.name}</span><span>{x.wd != null ? '−' + x.wd + ' wd' : x.after}</span></React.Fragment>)}
                 </div>
-                <span style={{ fontSize: 11.5, color: 'var(--text-2)' }}><Parts parts={c.a.proposal.summary} />{c.a.proposal.placeholder ? <Mark>{c.a.proposal.placeholder}</Mark> : null}</span>
-                {exp ? <span data-state="expired" style={{ fontSize: 11.5, color: 'var(--bad-ink)' }}>{exp}</span> : null}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  {c.a.ref ? <Ref ctx={ctx} to={c.a.ref.to}>{c.a.ref.label}</Ref> : null}<div style={{ flexGrow: 1 }} />
+                <p className="rp-small"><Parts parts={c.a.proposal.summary} />{c.a.proposal.placeholder ? <> <span className="rp-warn">{c.a.proposal.placeholder}</span></> : null}</p>
+                {exp ? <p className="rp-small rp-bad" data-state="expired">{exp}</p> : null}
+                <div className="rp-bar flush">
+                  {c.a.ref ? <Ref ctx={ctx} to={c.a.ref.to}>{c.a.ref.label}</Ref> : null}<i />
                   {c.verdict || exp ? null : <><button className="btn ghost sm" type="button" onClick={() => decide(i, 'rejected')}>{tr('reports.reject')}</button><button className="btn primary sm" type="button" onClick={() => accept(i)}>{tr('reports.accept')}</button></>}
                 </div>
               </div>
             ) : (
-              <div data-state={c.a.state} style={{ border: '1px solid ' + (c.a.state === 'parity-fail' ? '#C2410C' : '#E5E5E5'), borderRadius: '10px 10px 10px 2px', background: '#F7F7F7', padding: '8px 11px', display: 'flex', flexDirection: 'column', gap: 5 }}>
-                <span style={{ fontSize: 12.5 }}><Parts parts={c.a.text} /></span>
-                {c.a.warn ? <span style={{ fontSize: 11.5, color: 'var(--bad-ink)' }}>{c.a.warn}</span> : null}
-                {c.a.meta ? <span className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{c.a.meta}</span> : null}
+              <div className="rp-a" data-state={c.a.state}>
+                <p><Parts parts={c.a.text} /></p>
+                {c.a.warn ? <p className="rp-small rp-bad">{c.a.warn}</p> : null}
+                {c.a.meta ? <p className="rp-small">{c.a.meta}</p> : null}
                 {c.a.ref ? <Ref ctx={ctx} to={c.a.ref.to}>{c.a.ref.label}</Ref> : null}
               </div>
             )}
           </React.Fragment>
         ); })}
       </div>
-      <form onSubmit={ask} style={{ display: 'flex', gap: 6, padding: '0 14px 12px' }}>
-        <input value={q} onChange={e => setQ(e.target.value)} aria-label={tr('reports.ask')} placeholder={tr('reports.ask_about_p80_quality_trace_a1220_crash')} data-testid="agent-ask" style={{ flexGrow: 1, minWidth: 0, height: 28, padding: '0 8px', borderRadius: 6, border: '1px solid var(--line-2)', background: 'var(--surface)', font: 'inherit', fontSize: 12 }} />
-        <button className="btn ink sm" type="submit">{tr('reports.ask')}</button>
+      <form onSubmit={ask} className="rp-ask">
+        <Input value={q} onChange={e => setQ(e.target.value)} aria-label={tr('reports.ask')} placeholder={tr('reports.ask_about_p80_quality_trace_a1220_crash')} data-testid="agent-ask" />
+        <button className="btn sm" type="submit">{tr('reports.ask')}</button>
       </form>
-    </div>
+    </Section>
   );
 }
 
@@ -547,14 +533,16 @@ function Preview({ ctx }) {
 export default function Reports({ ctx }) {
   const R = useReport(ctx);
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '330px minmax(0, 1fr) 430px', gap: 10, padding: '10px 14px 12px', height: '100%', minHeight: 640, boxSizing: 'border-box' }} data-testid="reports">
-      <PackPanel ctx={ctx} R={R} />
-      <NarrativePanel ctx={ctx} R={R} />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
-        <TracePanel ctx={ctx} R={R} />
-        <AgentPanel ctx={ctx} R={R} />
+    <div className="rp">
+      <div className="rp-g" data-testid="reports">
+        <PackPanel ctx={ctx} R={R} />
+        <NarrativePanel ctx={ctx} R={R} />
+        <div className="rp-col rp-side">
+          <TracePanel ctx={ctx} R={R} />
+          <AgentPanel ctx={ctx} R={R} />
+        </div>
+        <Preview ctx={ctx} />
       </div>
-      <Preview ctx={ctx} />
     </div>
   );
 }

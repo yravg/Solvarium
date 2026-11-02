@@ -9,7 +9,7 @@ class Boundary extends React.Component {
   componentDidCatch() { /* shown in the panel; the rest of the app keeps running */ }
   render() {
     if (!this.state.err) return this.props.children;
-    return <div className="ws-failed" role="alert"><b>{tr('ws.win.load_failed', { name: this.props.name })}</b><button type="button" className="btn sm" onClick={this.props.onRetry}>{tr('ws.win.retry')}</button></div>;
+    return <div className="ws-failed" role="alert"><b>{tr('shell.area_load_failed', { name: this.props.name })}</b><button type="button" className="btn sm" onClick={this.props.onRetry}>{tr('shell.area_retry')}</button></div>;
   }
 }
 

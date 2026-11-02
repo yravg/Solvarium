@@ -85,8 +85,8 @@ for (const [tag, file] of FILES) {
   await tab(page, 'Validation');
   await page.waitForSelector('[data-testid="parity-card"]', { timeout: 15000 });
   const parity = await page.locator('[data-testid="parity-card"]').innerText();
-  const m1 = parity.match(/ES WITHIN ±1 D\s+([\d.]+)%/), m3 = parity.match(/ES WITHIN ±3 D\s+([\d.]+)%/);
-  const mkS = parity.match(/MAKESPAN SOURCE\s+(\d+) d/), mkO = parity.match(/MAKESPAN OURS\s+(\d+) d/);
+  const m1 = parity.match(/ES within ±1 d\s+([\d.]+)%/), m3 = parity.match(/ES within ±3 d\s+([\d.]+)%/);
+  const mkS = parity.match(/Makespan source\s+(\d+) d/), mkO = parity.match(/Makespan ours\s+(\d+) d/);
   const nCmp = parity.match(/(\d+) activities compared/);
   ok(m1 && m3 && mkS && mkO, `parity: source ${mkS && mkS[1]} d · ours ${mkO && mkO[1]} d · ±1d ${m1 && m1[1]}% · ±3d ${m3 && m3[1]}% · n=${nCmp && nCmp[1]}`);
   await page.locator('[data-testid="parity-card"]').scrollIntoViewIfNeeded();

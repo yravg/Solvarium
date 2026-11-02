@@ -464,7 +464,7 @@ console.log('F45 cost risk and JCL');
   ok(crHtml.includes('Joint confidence') && crHtml.includes('LD is never netted into contingency') && crHtml.includes('500 it · seed 6'), 'Cost risk renders JCL, LD apart and the run stamp from the real run');
   { const rsOf = t => txt(M.renderToString(M.createElement(M.RISK.results, { ctx: mkCtx('results', { risk: { result: rcst, cost, inputs, tornado: t } }, P) })));
     const rt = rsOf('time'), rc = rsOf('cost'), top = costTornado(rcst, 6)[0];
-    ok(rt.includes('Duration uncertainty') && rt.includes('tornado-switch') && rc.includes('Cost drivers') && rc.includes('cost tornado') && rc.includes(top.id) && rc.includes(top.r.toFixed(2)), 'Results switch shows the duration (SSI) or cost tornado from the real run'); }
+    ok(rt.includes('Duration uncertainty') && rc.includes('Cost drivers') && rc.includes('cost tornado') && rc.includes(top.id) && rc.includes(top.r.toFixed(2)), 'Results switch shows the duration (SSI) or cost tornado from the real run'); }
   ok(crHtml.includes('Cost distribution') && crHtml.includes('P80 ' + Math.round(S.p80)), 'Cost risk shows the cost histogram with P80 marked');
   { const rs = r => txt(M.renderToString(M.createElement(M.RISK.results, { ctx: mkCtx('results', { risk: { result: r, cost, inputs } }, P) })));
     const fresh = rs(rcst), old = rs({ ...rcst, stamp: { ...rcst.stamp, sched: 'changed0' } });

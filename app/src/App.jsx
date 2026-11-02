@@ -10,7 +10,7 @@ import { createLessons, chipNodeIds } from './agent/brain.js';
 import Header from './views/Header.jsx';
 import AgentTab from './views/AgentTab.jsx';
 import NotFound from './views/NotFound.jsx';
-import { ModelSetupTab, TeamTab, SimulateTab, HowTab, DragLabTab, DataTab, ValidationTab, DashboardTab } from './views/tabs.lazy.js'; // T-08-11: lazy per tab (perf.config.mjs)
+import { ModelSetupTab, TeamTab, SimulateTab, HowTab, DragLabTab, DataTab, ValidationTab, DashboardTab, ProjectsHome } from './views/tabs.lazy.js'; // T-08-11: lazy per tab (perf.config.mjs)
 const F90Window = React.lazy(() => import('./workspace/windows/F90Window.jsx')); // PlanLab parity tab (F90), lazy like the other tabs
 const MobileDigest = React.lazy(() => import('./views/MobileDigest.jsx')); // FEAT-10 /#tab=mobile
 import KpiStrip from './views/KpiStrip.jsx';
@@ -28,8 +28,9 @@ import SheetPick from './views/SheetPick.jsx';
 import SprjLogin from './views/SprjLogin.jsx';
 import ImportPreview from './views/ImportPreview.jsx';
 import ExportP6Dialog from './views/ExportP6Dialog.jsx';
-import { ProjectsHome, ProjectsDialogs } from './projects/ProjectsTab.jsx';
+import { ProjectsDialogs } from './projects/ProjectsTab.jsx';
 import AnalysisShell from './views/analysis/Shell.jsx';
+import { LazyBody } from './workspace/shell/LazyBody.jsx';
 import { ANALYSIS_TABS } from './analysis/context.js';
 import { MAIN_TABS, LAB_TABS } from './workspace/logic/headerNav.js';
 import { tabLabelKey } from './ids.js';
@@ -249,7 +250,7 @@ export default class App extends React.Component {
         smFileRef: this.smFileRef, importError: '', onImportFile: this.onImportFile, onExportCSV: () => {}, onExportXER: () => {}, exportItems: [], exportOpen: false, onExportToggle: () => {},
         simVisible: true, dragVisible: false, dataVisible: false, validVisible: false, ganttVisible: false, prioRows: [], prioH: 10, ruleLabel: '', gw: 968, gh: 200,
         gBands: [], gGrid: [], gLinks: [], gBars: [], gMilestones: [], gLabels: [], gGhosts: [], hasDeadline: false, dlX: 0, dlLabel: '', showLinks: false,
-        histos: [], histoFlash: '', overNote: '', overNoteColor: '#6B6B6B', ganttCaption: '', convYTicks: [], convCurPath: '', convBestPath: '', convDotShow: false,
+        histos: [], histoFlash: '', overNote: '', overNoteTone: undefined, ganttCaption: '', convYTicks: [], convCurPath: '', convBestPath: '', convDotShow: false,
         convDotX: 0, convDotY: 0, convIter: '0', convBest: '—', convAcc: '—', convXLabel: '', moves: [], movesEmpty: true, selVisible: false,
         tourVisible: false, playLabel: '▶ Play', speedChips: [], phaseText: 'Loading…', progressPct: 0,
         startDate: st.startDate, onStartDate: () => {}, refCmpVisible: false, refCmpRows: [], refCmpNote: '',
@@ -430,17 +431,14 @@ export default class App extends React.Component {
 
     // ------- drag lab -------
     const dls = st.dragLab;
-    const dlBtn = (active) => S({ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '1px', padding: '8px 11px', borderRadius: '6px', cursor: 'pointer', textAlign: 'left', border: '1px solid ' + (active ? 'var(--ink)' : '#E5E5E5'), background: active ? 'var(--ink)' : 'var(--surface)', color: active ? 'var(--on-ink)' : 'var(--text)' });
     const dlSamples = [
       ['fig1', 'Four activities (A–D)', 'FS + SS · the canonical example'],
       ['reverse', 'Reverse critical path', 'FF link · negative drag'],
       ['calendar', 'Multiple calendars', 'drag > duration via a weekend'],
       ['dataset', 'Current dataset', p.name],
-    ].map(([k, label, sub]) => ({ key: k, label, sub, onClick: () => this.setState({ dragLab: { ...dls, sample: k, zeroed: null, results: {} } }), style: dlBtn(dls.sample === k) }));
-    const dlModeChips = [['cpm', 'CPM drag'], ['airl', 'AIRL drag (resource-constrained)']].map(([k, label]) => ({
-      key: k, label, onClick: () => this.setState({ dragLab: { ...dls, mode: k, results: {}, zeroed: null } }),
-      style: S({ fontSize: '11px', fontWeight: 600, padding: '5px 10px', borderRadius: '6px', cursor: 'pointer', border: '1px solid ' + (dls.mode === k ? '#C2410C' : '#D4D4D4'), background: dls.mode === k ? '#C2410C' : 'transparent', color: dls.mode === k ? '#FFF3E8' : '#636363' }),
-    }));
+    ].map(([value, label, title]) => ({ value, label, title, testid: 'draglab-sample-' + value }));
+    const dlModeChips = [['cpm', 'CPM drag'], ['airl', 'AIRL drag (resource-constrained)']].map(([value, label]) => ({ value, label, testid: 'draglab-mode-' + value }));
+    const dragColor = (d) => (d > 0 ? 'var(--bad-ink)' : d < 0 ? 'var(--ok-ink)' : 'var(--text)');
     const dlIsDataset = dls.sample === 'dataset';
     const dlP = this.dlProject();
     const dlIsCon = dlP.defaultCal === 'wd5';
@@ -454,12 +452,12 @@ export default class App extends React.Component {
       dlRows = dlTableSrc.rows.map(r => {
         const dragShown = dlIsCon ? r.dragWd : r.drag;
         return {
-          key: r.id, id: r.id, name: r.id + ' ' + r.name, dur: r.dur,
+          key: r.id, id: r.id, code: r.id, name: r.name, dur: r.dur,
           withD: (dlIsCon ? r.withWd : r.withDur) + dlUnit, withoutD: (dlIsCon ? r.withoutWd : r.withoutDur) + dlUnit,
-          drag: (dragShown > 0 ? '+' : '') + dragShown + dlUnit, dragColor: dragShown > 0 ? '#C2410C' : dragShown < 0 ? '#3E7CB1' : '#6B6B6B',
+          drag: (dragShown > 0 ? '+' : '') + dragShown + dlUnit, dragColor: dragColor(dragShown),
           dragCost: dragShown > 0 ? this.fmtMoney(dragShown * dayCostD) : '—',
-          float: r.float + 'd', dot: r.critical ? '#C2410C' : '#C9BCA2', bg: 'transparent',
-          btn: 'included in table', onZero: () => {}, btnStyle: S({ fontSize: '10px', border: 'none', background: 'none', color: 'var(--dim)', textAlign: 'left', cursor: 'default', padding: '0' }),
+          float: r.float + 'd', dot: r.critical ? '#C2410C' : 'var(--line-2)', bg: 'transparent',
+          btn: 'included in table',
         };
       });
     } else {
@@ -469,16 +467,15 @@ export default class App extends React.Component {
         const crit = dlG.base.critical.has(a.id);
         const dragShown = res ? res.drag : null;
         return {
-          key: a.id, id: a.id, name: a.name, dur: a.dur,
+          key: a.id, id: a.id, code: a.name, dur: a.dur,
           withD: res ? res.withD + dlUnit : '·', withoutD: res ? res.withoutD + dlUnit : 'run to calc',
           drag: res ? (dragShown > 0 ? '+' : '') + dragShown + dlUnit : '—',
-          dragColor: !res ? '#A3A3A3' : dragShown > 0 ? '#C2410C' : dragShown < 0 ? '#3E7CB1' : '#6B6B6B',
+          dragColor: !res ? 'var(--muted)' : dragColor(dragShown),
           dragCost: res && dragShown > 0 ? this.fmtMoney(dragShown * dayCostD) : res && dragShown < 0 ? 'accelerating hurts' : '—',
-          float: dlG.base.TF[a.id] + 'd', dot: crit ? '#C2410C' : '#C9BCA2',
-          bg: zeroActive ? '#F3E9D3' : 'transparent',
+          float: dlG.base.TF[a.id] + 'd', dot: crit ? '#C2410C' : 'var(--line-2)',
+          bg: zeroActive ? 'var(--card)' : 'transparent', zeroed: zeroActive,
           btn: zeroActive ? '↺ restore duration' : 'Set duration to 0 → solve CPM',
           onZero: () => this.dlZero(a.id),
-          btnStyle: S({ fontSize: '10.5px', fontWeight: 600, padding: '4px 10px', borderRadius: '5px', cursor: 'pointer', border: '1px solid ' + (zeroActive ? 'var(--bad)' : '#D4D4D4'), background: zeroActive ? 'var(--bad-soft)' : 'var(--card)', color: zeroActive ? 'var(--bad-ink)' : 'var(--text-2)', justifySelf: 'start' }),
         };
       });
     }
@@ -490,18 +487,20 @@ export default class App extends React.Component {
     };
     const crashable = this.memo('crashable', [p], () => p.activities.filter(a => a.crash)); // IMP-007: once per project
     const crashA = crashable.find(a => a.id === st.crash.actId) || crashable[0] || null;
-    let crashRows = [], crashNet = '—', crashNetBg = '#6B6B6B', crashRes = null;
+    let crashRows = [], crashNet = '—', crashNetTone = '', crashRes = null;
     if (crashA && dlIsDataset) {
       crashRes = E.crashWhatIf(p, crashA.id, st.crash.cut, { mode: 'airl', order: this.order });
       if (crashRes) {
+        const wdOf = t => (isCon ? E.wdBefore(p.calendars[p.defaultCal], t) : t);
         crashRows = [
-          { label: 'new duration', value: (isCon ? E.wdBefore(p.calendars[p.defaultCal], crashRes.newMakespan) : crashRes.newMakespan) + unit, color: 'var(--text)' },
-          { label: 'time saved', value: crashRes.savedWd + unit, color: crashRes.savedWd > 0 ? 'var(--ok-ink)' : '#6B6B6B' },
+          { label: tr('draglab.crash_new_levelled'), value: wdOf(crashRes.newMakespan) + unit, color: 'var(--text)' },
+          { label: tr('draglab.crash_now_vs_cpm'), value: wdOf(crashRes.baseMakespan) + unit + ' · ' + wdOf(this.baseline.makespan) + unit, color: 'var(--muted)' }, // the what-if re-levels; the status bar DUR stays the CPM without crews until levelled
+          { label: 'time saved', value: crashRes.savedWd + unit, color: crashRes.savedWd > 0 ? 'var(--ok-ink)' : 'var(--muted)' },
           { label: 'time + LD saving', value: this.fmtMoney(crashRes.timeSaving + crashRes.penaltySaving), color: 'var(--ok-ink)' },
           { label: 'crash cost', value: '−' + this.fmtMoney(crashRes.crashCost), color: 'var(--bad-ink)' },
         ].map((r, i) => ({ ...r, key: 'cr' + i }));
         crashNet = (crashRes.net >= 0 ? '+' : '') + this.fmtMoney(crashRes.net);
-        crashNetBg = crashRes.net >= 0 ? '#2F6B4F' : '#B4451F';
+        crashNetTone = crashRes.net >= 0 ? 'ok' : 'bad';
       }
     }
 
@@ -517,9 +516,6 @@ export default class App extends React.Component {
     const rev = st.editRev + ':' + st.datasetKey;
     const dEditable = p.activities.length <= 40;
     const nRes = p.resources.length;
-    const gridCols = `44px 1fr 46px 42px 42px 42px 92px 74px 74px 62px 132px 50px 64px 1.1fr ${'54px '.repeat(nRes).trim()}`;
-    const dHeadGrid = S({ display: 'grid', gridTemplateColumns: gridCols, gap: '0 8px', padding: '7px 14px 5px', borderBottom: '1px solid var(--line)' });
-    const rowGrid = S({ display: 'grid', gridTemplateColumns: gridCols, gap: '0 8px', alignItems: 'center', padding: '3px 14px', borderBottom: '1px solid var(--line)' });
     const dProjFields = [
       { key: rev + ':dc', label: tr('data.indirect_rate', { unit }), value: draft.dayCost, onBlur: e => this.setDraft(d => d.dayCost = e.target.value) },
       { key: rev + ':dl', label: 'Deadline (working days)', value: draft.deadlineWd, onBlur: e => this.setDraft(d => d.deadlineWd = e.target.value) },
@@ -534,7 +530,7 @@ export default class App extends React.Component {
     const draftIds = new Set(draft.activities.map(a => a.id));
     const predCheck = (a) => parsePredText(a.preds, a.id, draftIds, this.predPrefix());
     const dActs = dEditable ? draft.activities.map((a, i) => ({
-      id: a.id, grid: rowGrid,
+      id: a.id,
       ...(({ links, errors }) => ({ predErr: errors.join('; '), predTip: describeLinks(links) }))(predCheck(a)),
       nameKey: rev + ':n' + a.id, durKey: rev + ':d' + a.id, calKey: rev + ':c' + a.id, predsKey: rev + ':p' + a.id,
       name: a.name, dur: a.dur, cal: a.cal, preds: a.preds,
@@ -557,7 +553,7 @@ export default class App extends React.Component {
       })),
     })) : [];
     const dActsRo = !dEditable ? p.activities.slice(0, 130).map(a => ({
-      id: a.id, grid: rowGrid, name: a.name, dur: a.dur, cal: a.cal || p.defaultCal,
+      id: a.id, name: a.name, dur: a.dur, cal: a.cal || p.defaultCal,
       sd: dateOfS(a.id), fd: dateOfF(a.id, a.dur), contractDate: a.contract ? (a.contractDate || '') : '',
       crashCut: a.crash ? a.crash.maxCut : '', crashCost: a.crash ? a.crash.costPerDay : '',
       preds: a.preds.map(x => x.id).join(','), req: Object.entries(a.req || {}).map(([k, v]) => v + '×' + k).join(' ') || '—',
@@ -600,7 +596,7 @@ export default class App extends React.Component {
       // histos
       histos, histoFlash: st.tour === 1 ? 'animation:pulseCard 1.2s infinite;' : '',
       overNote: overN ? overN + ' res-days over capacity' : 'all demand within capacity',
-      overNoteColor: overN ? '#C2410C' : '#2F6B4F',
+      overNoteTone: overN ? 'warn' : 'ok',
       // conv
       convYTicks, convCurPath, convBestPath,
       convDotShow: !!convDot && phase === 'searching', convDotX: convDot ? convDot.x : 0, convDotY: convDot ? convDot.y : 0,
@@ -634,7 +630,8 @@ export default class App extends React.Component {
       speedChips, phaseText, progressPct, onSkipPhase: this.skipPhase, replaying: st.anim.phase === 'placing', // UX-02: Skip to result in the header while a replay runs
       onRestartTour: () => this.setState({ tour: 0, tab: 'sim' }),
       // drag lab
-      dlSamples, dlModeChips, dlIsDataset, dlNote: dlNotes[dls.sample],
+      dlSamples, dlModeChips, dlIsDataset, dlSample: dls.sample, dlMode: dls.mode,
+      onDlSample: k => this.setState({ dragLab: { ...dls, sample: k, zeroed: null, results: {} } }), onDlMode: k => this.setState({ dragLab: { ...dls, mode: k, results: {}, zeroed: null } }), dlNote: dlNotes[dls.sample],
       dlShowMini: !dlIsDataset,
       dlCaption: dlP.name + (dls.zeroed ? ` — ${dls.zeroed} set to 0, CPM re-solved` : ' — baseline CPM'),
       dlDurLabel: dlG.shown ? 'project: ' + (dlIsCon ? dlG.shown.makespanWd + 'wd / ' + dlG.shown.makespan + 'd elapsed' : dlG.shown.makespan + ' days') : '',
@@ -648,12 +645,12 @@ export default class App extends React.Component {
       crashSelId: crashA ? crashA.id : '', onCrashPick: e => this.setState({ crash: { actId: e.target.value, cut: 1 } }),
       crashMax: crashA ? crashA.crash.maxCut : 1, crashCut: st.crash.cut,
       onCrashCut: e => this.setState({ crash: { ...st.crash, cut: Number(e.target.value) } }),
-      crashRows, crashNet, crashNetBg,
+      crashRows, crashNet, crashNetTone,
       // data
-      dProjFields, dRes, dActs, dActsRo, dHeadGrid, dEditable, dReadonly: !dEditable,
+      dProjFields, dRes, dActs, dActsRo, dEditable, dReadonly: !dEditable,
       dContractHead: tr('data.contract_head'), dContractTip: tr('data.contract_tip'),
       dCrashCutHead: tr('data.crash_cut_head'), dCrashCostHead: tr('data.crash_cost_head'), dCrashTip: tr('data.crash_tip'),
-      dResHead: p.resources.map(r => ({ key: r.id, label: String(r.name || r.id).slice(0, 8), title: r.name || r.id, color: 'var(--muted)' })),
+      dResHead: p.resources.map(r => ({ key: r.id, label: r.name || r.id, title: r.name || r.id })),
       dResSpan: nRes,
       dActsCaption: (dEditable ? 'edit cells, then Apply — the engine re-solves everything' : p.activities.length + ' activities') + ' · dates: ' + schedName + ', day 0 = ' + this.fmtDate(0),
       dReadonlyNote: 'This benchmark instance is read-only to keep it a controlled reference. Switch to Riverside Depot to edit freely.',
@@ -709,6 +706,7 @@ export default class App extends React.Component {
         <QuickAccess app={this} v={v} />
         <WindowHost app={this} v={v}>
         <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
+          <LazyBody key={this.state.tab} name={tr('shell.this_screen')}>{/* one screen's crash stays in this area: the header, the ribbon and the other tabs keep working */}
           <React.Suspense fallback={<div className="ws-loading" data-testid="tab-loading">{tr('shell.tab_loading')}</div>}>
           {this.state.tab === 'projects' && pv ? <AnalysisShell ctx={this.analysisCtx(v)} home={<ProjectsHome pv={pv} />} /> : null}
           {ANALYSIS_TABS.includes(this.state.tab) ? <AnalysisShell ctx={this.analysisCtx(v)} /> : null}
@@ -729,6 +727,7 @@ export default class App extends React.Component {
           {v.validVisible ? <ValidationTab v={v} ctx={this.analysisCtx(v)} /> : null}
           {v.dashVisible ? <DashboardTab v={v} /> : null}
           </React.Suspense>
+          </LazyBody>
           <AgentDrawer v={v} />
           <HelpHost tab={this.state.tab} />
           <UpdatesTour />

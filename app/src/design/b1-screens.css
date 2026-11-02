@@ -4,21 +4,22 @@ html {
   /* The Projects home is a page, not an activity view: no activity panes around it. The stored panel state stays. */
   .ws-host:has(.ydcs-page) .ws-nav,
   .ws-host:has(.ydcs-page) .ws-bottom,
-  .ws-host:has(.ydcs-page):has(.ws-dtabs):has(.ws-insp-pane.focus [data-testid="insp-empty"]) .ws-insp,
+  .ws-host:has(.ydcs-page):has(.ws-insp-col[data-rest] .ws-insp-pane.focus [data-testid="insp-empty"]) .ws-insp,
   .ws-host:has(.ydcs-page) [data-testid="ws-rail-nav"],
   .ws-host:has(.ydcs-page) [data-testid="ws-rail-bottom"] { display: none; }
 
-  /* Analysis screens with nothing selected: an empty Properties column and an empty details pane only take room from the screen.
-     Keep the icon column and the bottom tabs, so any pane is one click away; a selection or another tab brings the body back. */
-  .ws-host:has(.an-body) .ws-insp-col:has(.ws-dtabs):has(.ws-insp-pane.focus [data-testid="insp-empty"]) { display: none; }
-  .ws-host:has(.an-body):has([data-testid="bp-no-sel"]) .ws-bottom { height: auto !important; }
-  .ws-host:has(.an-body):has([data-testid="bp-no-sel"]) .ws-bp-sel,
-  .ws-host:has(.an-body):has([data-testid="bp-no-sel"]) .ws-bp-body { display: none; }
+  /* Analysis and Schedule group screens (.sc-page) with nothing selected: an empty Properties column and an empty details pane only take room from the screen.
+     Keep the icon column and the bottom tabs, so any pane is one click away; a selection or a picked tab brings the body back and the strip stays (data-rest, InspectorPanel.jsx). */
+  .ws-host:has(.an-body, .sc-page, .c4.f90:not(.ws-win *)) .ws-insp-col[data-rest]:has(.ws-insp-pane.focus [data-testid="insp-empty"]) { display: none; }
+  .ws-host:has(.an-body, .sc-page, .c4.f90:not(.ws-win *)):has([data-testid="bp-no-sel"]) .ws-bottom { height: auto !important; }
+  .ws-host:has(.an-body, .sc-page, .c4.f90:not(.ws-win *)):has([data-testid="bp-no-sel"]) .ws-bp-sel,
+  .ws-host:has(.an-body, .sc-page, .c4.f90:not(.ws-win *)):has([data-testid="bp-no-sel"]) .ws-bp-body { display: none; }
 
   /* Sub-screens: flat tabs with an underline, as the Files screen of the reference */
   .an-strip { padding: 0 12px; gap: 4px 8px; min-height: 32px; background: var(--surface); }
   .an-strip .lbl { display: none; }
-  .an-strip .seg { gap: 2px; align-self: stretch; }
+  .an .an-strip > span:not(.tag) { flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .an-strip .seg { flex-wrap: wrap; gap: 2px; align-self: stretch; }
   .an-strip .seg .pill { height: 32px; padding: 0 10px; border: 0; border-radius: 0; background: transparent; box-shadow: inset 0 -2px 0 transparent; font: 450 12.5px/16px var(--font-sans); }
   .an-strip .seg .pill:hover { color: var(--text); }
   .an-strip .seg .pill.on, .an .an-strip .seg .pill.on { background: transparent; color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }

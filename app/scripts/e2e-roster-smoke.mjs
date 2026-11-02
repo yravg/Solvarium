@@ -3,6 +3,7 @@ import { runFlow, tab } from './e2e-lib.mjs';
 const shots = process.env.SHOT_DIR || '.';
 await runFlow('roster', async (pg, ok) => {
   await tab(pg, 'Models');
+  await pg.click('[data-testid="models-tab-agents"]'); // the Agents table is a tab of the Models page
   const card = pg.locator('[data-testid="models-agents"]');
   await card.waitFor({ timeout: 15000 });
   ok((await card.locator('[data-testid^="agent-row-"]').count()) === 13, 'Agents card lists the roster');

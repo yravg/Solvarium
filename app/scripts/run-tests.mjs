@@ -45,6 +45,7 @@ export const OVERRIDE = {
   'analysis-ui': 'ui-browser',
   'models-ui': 'ui-browser',
   'system-one': 'agent',
+  'signin-ticket': 'server',
   'server-pg': 'server',       // prints a notice and passes without DATABASE_URL
 };
 // Suites that must not overlap another suite: run one at a time after the parallel phase.

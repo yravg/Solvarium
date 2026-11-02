@@ -8,9 +8,26 @@ Updated: 2026-11-01.
 |---|---|---|
 | 1 Triage | done | table below |
 | 2 Mockups | done | 19 artboards, owner approved the build on 2026-11-01 |
-| 3 Shared pieces | in progress | |
-| 4 Pages | open | |
+| 3 Shared pieces | done | `app/src/design/ui`, usage in DESIGN.md "Shared pieces", guard `test:design-ui` (raw selects in src/views: 97) |
+| 4 Pages | in progress | Agent: see below |
 | 5 Release | open | |
+
+Pages landed:
+- SolvaDrag: top bar, rail (starts folded below 1440 px, stored state wins), library table, what-if column.
+- Time and cost: KPI band, pill row, curve and step log, tabs for Manual cut and Scenario comparison (both stay mounted), Candidates with right column tabs, Network and Playback flat.
+- Simulate: three columns on one surface, light bottom bar; histogram untouched. The app gives it about 600 px high, so 21 of the 30 priority rows show and the list scrolls inside.
+- How it works: numbered step list, table beside the drawing on steps 1 and 4, ruled tiles on step 5. The unreachable justify and consistency blocks stay in place, undrawn.
+- Gantt bars and tabs: hairlines in the toolbar, one 28 px foot (legend, status, finish, info, materials pill, Open Materials), playback and settings on the library, light selection bar. Canvas untouched. On a short pane settings and layout share one scroll.
+- F2 Project Window: 17 foldable groups in logic (`PW_GROUPS`), coloured tree icons (the board draws the Spider sprite, not shipped).
+- Forensics: Compare, EoT register, Windows, Half-step, TIA and Trend flat on the shared pieces, dates read and type DD/MM/YYYY (`DateInput.jsx`), Compare exports in a menu. EoT keeps the Name column the board drops.
+- Assurance: Parity, Quality, Scorecard, Metrics, Ribbon, Cleanse and Benchmark flat on `.anq`, split by flex-wrap; Fuse untouched. Rails use Tabs with every panel mounted. The analysis strip caption shrinks with an ellipsis so tabs and tags stay on one row at 1600 px.
+- Data: the sheet, Apply on the top row; Project and Resources stay in the rail beside it, so no second tab as on the board. Projects home held for a rebuild from the uiux Files screen.
+- Projects home: pilot of the code-reuse method, the uiux Files screen B1 on real data. Source copied to `app/vendor/yravg-b1` (README: commit, re-sync, how to use the pieces), page in `projects/ProjectsHome.jsx` (lazy), app alignment only in `projects/projects-home.css`. Map of catalogue items onto every page: `docs/handoff/main-pages/catalogue-map.md`.
+- Validation: one health table, accordion rail on native details (`RailRow.jsx`), closed bodies stay mounted; Benchmark and self-tests are closed rows, Logic integrity and the two parity rows open.
+- Data colours review (branch `ui/colours`): safe float bands on ok tokens, Volatility bars neutral with the selected red, actual cells on `--ok-ink`. Validation audit unchanged: any overload fails `auditSchedule`, so it was orange before the wave, never green.
+- Projects home: moved from Files B1 to Files A1 at the owner's request. Source copied to `app/vendor/yravg-a1` (README: commit, re-sync, how to use the pieces), page in `projects/ProjectsHome.jsx` (lazy), app alignment only in `projects/projects-home.css`. List is the default view; projects, templates shelf, demos and launchers share one table or card grid. `app/vendor/yravg-b1` stays for the other pages. Map of catalogue items onto every page: `docs/handoff/main-pages/catalogue-map.md`.
+- Project folders: `projects/FolderLibrary.jsx` on the same A1 pieces (tabs, breadcrumb from `folder.tsx`, folder tiles and table from `files.tsx`), replacing the three-pane panel. Shared small pieces are in `projects/a1.jsx`. It is a shelf of its own beside All, not part of All or Portfolios and documents, and also window F181 (`windows/F181Window.jsx`).
+- Dashboard: one ruled surface, schedule tiles over indicator tiles, flat page tabs. The page still scrolls with the bottom pane open (owner's call, not folded).
 
 Triage, priority order. Rubric by the mockup sessions; Jev reads their evidence as text, not the pictures. Score = need + value - half the rebuild risk, a first guess.
 
@@ -38,7 +55,7 @@ Triage, priority order. Rubric by the mockup sessions; Jev reads their evidence 
 
 Jev agrees least with the level of work on Simulate (0.54) and Forensics (0.58): both may need more than a light pass.
 
-Bugs found on the way, not fixed: the Agent composer is 978 px wide in a 405 px box, so Send is clipped; on Compare the change-type list overflows onto Milestone history; Validation says 90 where Quality says 78.0 on the same project; a what-if new duration shows 106 wd against 93 wd.
+Bugs found on the way: fixed on 2026-11-01 (guard `scripts/test-main-bugs-ui.mjs`). Agent composer wraps; Compare change types scroll; the what-if's 106 wd was right and now reads as levelled beside the 93 wd CPM; 78.0 is a fixed demo figure, now tagged Demo data; on the opened demo the header and Scorecard now match Validation (70). Open: Agent tab at 1024 leaves the centre about 50 px (Agent rebuild); Quality board rows still count volume links on Spider projects; the sticky toolbar tooltip needs Ribbon.jsx (ribbon list). Admin Plans opens, and a crash stays inside its screen. A first run below 1280 px starts with the side panels closed; six sub-screens still overflow at 973 px, list in `main-pages/jev-screens.md`.
 
 Owner rules from the canvas (2026-11-01):
 - No control is removed for a look. SolvaDrag keeps `rail-drag-left`.
@@ -50,4 +67,13 @@ Owner rules from the canvas (2026-11-01):
 
 Specs per page: `docs/handoff/main-pages/` (scores with evidence, source files, library pieces, test ids that must stay).
 
-Next step: shared pieces, then pages in the table's order, one commit each.
+Risk landed: ten subs on the shared pieces, new piece `Fold`; `Re-run` stays in the run bar beside Export, where the board drew only Export. PlanLab landed: table with bands, backlog rail. Reports landed: three columns on one surface, native radios for the pack, Cover open, Footer stamp and Recent exports folded, Chart to SVG behind the more menu.
+
+Next step: pages in the table's order, one commit each. A page that moves to `Select` lowers `MAX_RAW_SELECTS` in `scripts/test-design-ui.mjs`.
+
+Pages landed:
+- Agent: one surface, three panes on shared Tabs, Select, Table. Reply steps stay open by default (the old behaviour), a button folds them; the mock starts folded. Proposal table opens by default as the mock draws it. Under 760 px of page width the panes fold and open over the thread, stored state untouched. The ... menu holds Copy prompt, Save .md, New, Clear.
+- Models: left pane for who answers, tabs Connections, Agents, Accuracy benchmark, Solvers. All provider forms stay mounted (unsaved text survives a pick or a tab), Add connection is a list group, not a select. New string: the benchmark's "Not run yet" row (spec's open item).
+- Team: light pass, two ruled sections, shared tables, seat meter next to the count, role and kind as neutral tags, skeleton while loading. Nothing moved.
+
+Atom layer, branch `ui/atoms` (2026-11-01), not landed: the inside of `design/ui` on real B1 code, nine steps, review 2 R1 to R7 applied. Generator `scripts/gen-b1-atoms.mjs`, output `vendor/yravg-b1/atoms.css`, guard `test:b1-atoms`. No byte limit on the single file (owner); speed is the gate. Next after landing: the 14 fits in catalogue-map order. Rules that moved: DESIGN.md "Shared pieces". Land note, paired n=25 production builds: Risk first switch +2 to +7 ms (a recorded cost, under one frame), Dash first -16 to -40 ms, repeat switches and first load flat. CSS +3.5 KB gzip.

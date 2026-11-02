@@ -1,38 +1,24 @@
 // Style toolbars: the toolbar sets of the programs the owner works with, each button wired to the SchedMate screen / command that does the same job.
-// Four families, named on the ribbon: "P6 style" (Primavera P6 toolbars), "SP style" (Spider Project), "Fuse style" (Deltek Acumen Fuse), "AIRL style" (our own).
-// Pure data; Ribbon.jsx draws it like every other toolbar (item = ribbon.js item). Button and program names are product names, not translated.
+// Four families, named on the ribbon: "P6 style" (the 20 toolbars of logic/p6Toolbars.js), "SP style" (Spider Project), "Fuse style" (Deltek Acumen Fuse), "AIRL style" (our own).
+// Pure data; Ribbon.jsx draws it like every other toolbar (item = ribbon.js item). SP, Fuse and AIRL button and program names are product names, not translated.
 import { canOpen } from '../registry.js';
 import { lockOf } from './editions.js';
+import { P6_BARS, p6Key, slugOf, twinOf } from './p6Toolbars.js';
 
 export const STYLES = [
-  { id: 'p6', label: 'P6 style', tip: 'Toolbars as Oracle Primavera P6' },
+  { id: 'p6', label: 'P6 style', tip: 'P6-style toolbars' },
   { id: 'sp', label: 'SP style', tip: 'Toolbars as Spider Project' },
   { id: 'fuse', label: 'Fuse style', tip: 'Toolbars as Deltek Acumen Fuse' },
   { id: 'airl', label: 'AIRL style', tip: 'SchedMate AIRL toolbars' },
 ];
-// Existing toolbars that are the P6 ones (Edit, Calculate = Schedule / Level, Layout, Display, File); every other existing toolbar is AIRL style.
-const P6_EXISTING = new Set(['edit', 'schedule.calc', 'schedule.layout', 'schedule.display', 'plan.file']);
-export const styleOf = (b) => (b.style || (P6_EXISTING.has(b.id) ? 'p6' : 'airl'));
+export const styleOf = (b) => b.style || 'airl';
 
-// spec: 'f:ID' feature window | 'cmd:id' registry command | 'tab:k' | 'sub:tab:sub' | 'calc:c' | 'gv:view' | 'gp:tab' | 'panel:sec' | 'act:name' | 'acr:view' (Risk > Acumen Risk on that view; 'acr:run' runs it)
-// bar:  [style, id, home group, caption, [[label, glyph, spec, full name?], ...]]  (full name = the tooltip when the label is shortened)
+// spec: 'f:ID' feature window ('f:ID:tab=x' opens it with that prop) | 'cmd:id' registry command | 'tab:k' | 'sub:tab:sub' | 'calc:c' | 'gv:view' | 'gp:tab' | 'panel:sec' | 'act:name' | 'acr:view' (Risk > Acumen Risk on that view; 'acr:run' runs it) | 'zoom:in|out|fit' | 'dock:zone' | 'links' | 'cols' | 'fill-down'
+// bar:  [style, id, home group, caption, [[label, glyph, spec, full name?, old test id?], ...]]  (full name = the tooltip when the label is shortened)
 const BARS = [
-  ['p6', 'project', 'plan', 'Project', [['Projects', 'folder', 'tab:projects'], ['Resources', 'users', 'f:F17'], ['Reports', 'doc', 'tab:reports'], ['Tracking', 'bars', 'f:F54'], ['Structure', 'tree', 'f:F21'], ['Portfolios', 'layers', 'f:F75'], ['Roles', 'tag', 'f:F51'], ['OBS', 'org', 'f:F74']]],
-  ['p6', 'standard', 'plan', 'Standard', [['New', 'plus', 'act:new-project'], ['Open', 'folder', 'cmd:open-storage'], ['Close All', 'x', 'act:close-all'], ['Commit', 'save', 'act:save']]],
-  ['p6', 'print', 'plan', 'Print', [['Print', 'print', 'cmd:print-preview'], ['Preview', 'eye', 'f:F47'], ['Page setup', 'display', 'f:F47'], ['Print setup', 'sliders', 'f:F47']]],
-  ['p6', 'publish', 'plan', 'Publish', [['Web site', 'share', 'f:F65'], ['Activity layouts', 'views', 'gp:layouts'], ['Tracking layouts', 'bars', 'f:F62']]],
-  ['p6', 'action', 'schedule', 'Action', [['Schedule', 'cpm', 'calc:cpm'], ['Level', 'level', 'calc:level'], ['Update progress', 'check', 'f:F34'], ['Global change', 'sliders', 'f:F26'], ['Store period', 'history', 'f:F34'], ['Thresholds', 'alert', 'f:F52'], ['Assignment costs', 'dollar', 'calc:costs'], ['Issue navigator', 'bell', 'f:F76']]],
-  ['p6', 'move', 'schedule', 'Move', [['Move up', 'chevu', 'cmd:row-up'], ['Move down', 'chevd', 'cmd:row-down'], ['Move left', 'arrowl', 'cmd:wbs-level'], ['Move right', 'arrowr', 'cmd:wbs-next-level']]],
-  ['p6', 'find', 'schedule', 'Find', [['Find', 'search', 'cmd:find'], ['Find next', 'chevr', 'cmd:find-next'], ['Go to', 'pin', 'cmd:goto']]],
-  ['p6', 'toplayout', 'schedule', 'Top Layout', [['Table', 'doc', 'tab:data'], ['Gantt Chart', 'gantt', 'gv:act'], ['Network', 'route', 'f:F55'], ['Relationships', 'link', 'sub:assurance:cleanse'], ['Chart view', 'tree', 'f:F55'], ['Usage', 'bars', 'f:F14'], ['Hide left', 'panes', 'panel:nav'], ['Resource usage', 'users', 'gv:res']]],
-  ['p6', 'bottom', 'schedule', 'Bottom Layout', [['Details', 'info', 'panel:insp'], ['Activity usage', 'bars', 'f:F14'], ['Resource usage', 'users', 'gv:res'], ['Trace logic', 'route', 'f:F53'], ['No bottom', 'panes', 'panel:bottom']]],
-  ['p6', 'assign', 'resources', 'Assign', [['Resources', 'users', 'f:F11'], ['By role', 'users', 'f:F51'], ['Roles', 'tag', 'f:F51'], ['Codes', 'tag', 'f:F49'], ['Predecessors', 'predin', 'f:F15'], ['Successors', 'succout', 'f:F15']]],
-  ['p6', 'dictionaries', 'resources', 'Dictionaries', [['Resource codes', 'tag', 'f:F49'], ['User fields', 'sliders', 'f:F49'], ['Calendars', 'cal', 'f:F03'], ['Resource shifts', 'clock', 'f:F57'], ['Cost accounts', 'dollar', 'f:F58'], ['Funding', 'dollar', 'f:F64'], ['Resource curves', 'trend', 'f:F57']]],
-  ['p6', 'activitycp', 'analyse', 'Activity Critical Path', [['Critical path', 'flag', 'cmd:critical-path'], ['Float', 'clock', 'tab:dash'], ['Drag', 'trend', 'tab:drag'], ['Why?', 'search', 'f:F53']]],
-  ['p6', 'check', 'analyse', 'Check Schedule', [['Options', 'sliders', 'f:F19'], ['Logic', 'route', 'sub:assurance:cleanse'], ['Quality', 'check', 'sub:assurance:quality'], ['DCMA', 'shield', 'f:F85'], ['Parity', 'eye', 'sub:assurance:parity'], ['Scorecard', 'bars', 'sub:assurance:scorecard'], ['Metrics', 'calc', 'sub:assurance:metrics']]],
-  ['p6', 'reports', 'report', 'Reports', [['Run reports', 'doc', 'tab:reports'], ['Batch reports', 'layers', 'f:F99'], ['Modify', 'note', 'f:F47'], ['Import', 'dl', 'f:F16'], ['Export', 'share', 'f:F12'], ['Wizard', 'spark', 'f:F47'], ['Checker', 'check', 'f:F85']]],
-  ['p6', 'tools', 'assist', 'Tools', [['Expand all', 'chevd', 'cmd:wbs-expand-all'], ['Collapse all', 'chevu', 'cmd:wbs-collapse-all'], ['Help', 'help', 'act:help'], ["What's new", 'bell', 'cmd:whats-new'], ['Hotkeys', 'key', 'cmd:hotkeys']]],
-  ['p6', 'admin', 'assist', 'Administrator', [['Preferences', 'sliders', 'f:F40'], ['Categories', 'tag', 'f:F49'], ['Currencies', 'dollar', 'f:F64'], ['Period calendars', 'cal', 'f:F77']]],
+  // what the old P6-like toolbars carried and the 20 have no button for: same test ids
+  ['airl', 'checks', 'analyse', 'Solvarium Checks', [['Float', 'clock', 'tab:dash', null, 'rb-p6-activitycp-float'], ['Drag', 'trend', 'tab:drag', null, 'rb-p6-activitycp-drag'], ['Why?', 'search', 'f:F53', null, 'rb-p6-activitycp-why-'], ['Options', 'sliders', 'f:F19', null, 'rb-p6-check-options'], ['Parity', 'eye', 'sub:assurance:parity', null, 'rb-p6-check-parity'], ['Scorecard', 'bars', 'sub:assurance:scorecard', null, 'rb-p6-check-scorecard'], ['Metrics', 'calc', 'sub:assurance:metrics', null, 'rb-p6-check-metrics']]],
+  ['airl', 'tools', 'assist', 'Solvarium Tools', [['Go to', 'pin', 'cmd:goto', null, 'rb-p6-find-go-to'], ['Hotkeys', 'key', 'cmd:hotkeys', null, 'rb-p6-tools-hotkeys'], ['Hide left', 'panes', 'panel:nav', null, 'rb-p6-toplayout-hide-left']]],
   ['sp', 'schedule', 'schedule', 'Spider Schedule', [['Calculate', 'cpm', 'calc:cpm'], ['Level (RSC)', 'level', 'calc:level'], ['Optimize', 'spark', 'cmd:optimize'], ['RC options', 'sliders', 'f:F18'], ['Results', 'bars', 'f:F44'], ['Interruptions', 'pause', 'f:F69'], ['Scheduling', 'cal', 'f:F19']]],
   ['sp', 'resources', 'resources', 'Spider Resources', [['Resources', 'users', 'f:F17'], ['Assignments', 'doc', 'f:F11'], ['Crews & skills', 'users', 'f:F51'], ['Periods', 'clock', 'f:F57'], ['Loading', 'bars', 'f:F14'], ['Structures', 'tree', 'f:F21']]],
   ['sp', 'cost', 'resources', 'Spider Materials & Cost', [['Materials', 'layers', 'f:F59'], ['Balance', 'level', 'f:F68'], ['Cost centres', 'dollar', 'f:F58'], ['Funding', 'dollar', 'f:F64'], ['Investment', 'trend', 'f:F73'], ['Earned value', 'bars', 'f:F46']]],
@@ -72,13 +58,12 @@ const BARS = [
   ['fuse', 'fi-source', 'fuse', 'Source Fields', [['Fields', 'doc', 'tab:data', 'Activity fields'], ['Codes', 'tag', 'f:F49', 'Code and user fields']]],
 ];
 
-const ACT = { 'new-project': { do: 'new-project' }, 'close-all': { do: 'close-all' }, save: { do: 'save' }, help: { do: 'help' } };
 const slug = (s) => s.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
 
 function resolve(spec, ctx, tabs) {
   const [k, a, b] = spec.split(':');
   if (k === 'f') {
-    const f = ctx.features.get(a), name = ctx.nameOf(a), base = { act: { do: 'open', id: a }, tip: name };
+    const f = ctx.features.get(a), name = ctx.nameOf(a), base = { act: { do: 'open', id: a, ...(b ? { props: Object.fromEntries([b.split('=')]) } : {}) }, tip: name };
     if (!f) return { ...base, disabled: true, reason: ctx.t('ws.shell.not_available') };
     const ok = canOpen(f, ctx.role);
     if (ok.edition) { const lk = lockOf(a, name); if (lk) return { ...base, locked: lk.tag, tip: lk.tip, reason: lk.tip }; }
@@ -89,10 +74,15 @@ function resolve(spec, ctx, tabs) {
   if (k === 'sub') return { act: { do: 'sub', tab: a, sub: b }, on: ctx.tab === a && ((ctx.sub || {})[a]) === b };
   if (k === 'calc') return { act: { do: 'calc', cmd: a }, ...(ctx.role === 'viewer' ? { disabled: true, reason: ctx.t('ws.shell.not_available') } : {}) };
   if (k === 'gv') return { act: { do: 'gantt-view', view: a } };
-  if (k === 'gp') return { act: { do: 'gantt-panel', tab: a === 'layouts' ? null : a } };
+  if (k === 'gp') return { act: a === 'rows' ? { do: 'group-dialog' } : { do: 'gantt-panel', tab: a === 'layouts' ? null : a } };
   if (k === 'panel') return { act: { do: 'panel', sec: a } };
   if (k === 'acr') return { act: { do: 'acumen', view: a }, on: ctx.tab === 'risk' && (ctx.sub || {}).risk === 'acumen' && a !== 'run' && ctx.acrView === a };
-  return { act: ACT[a] || { do: 'help' } };
+  if (k === 'zoom') return { act: { do: 'gantt-zoom', to: a } };
+  if (k === 'links') return { act: { do: 'gantt-links' } };
+  if (k === 'cols') return { act: { do: 'gantt-columns' } };
+  if (k === 'fill-down') return { act: { do: 'fill-down' }, disabled: !ctx.fillCell, reason: ctx.t('ws.rb.fill_off') };
+  if (k === 'dock') return { act: { do: 'dock', zone: a, key: ctx.focusKey || null }, disabled: !ctx.focusKey, reason: ctx.t('ws.rb.p6_no_window') };
+  return { act: { do: a } };
 }
 
 // Acumen Fuse changes the ribbon with its tab (the Fuse strip's step): the application menu, then the groups of that tab; any other screen = S1 // Projects.
@@ -101,11 +91,31 @@ const FUSE_TAB = { projects: 's1', risk: 's3', timecost: 's4', dash: 's5', foren
 export const fuseTab = (ctx) => (ctx.tab === 'assurance' ? FUSE_SUB[(ctx.sub || {}).assurance] || 's2' : FUSE_TAB[ctx.tab] || 's1');
 const fuseStep = (id, ctx) => id === 'file' || id.split('-')[0] === fuseTab(ctx);
 
+// One P6-style toolbar. Off-by-default buttons carry dOff; a command with no Solvarium function is disabled, says so and has no action.
+function p6Bar([id, home, caption, rows], ctx, tabs) {
+  return { id: 'p6.' + id, gid: home, style: 'p6', c: { id, label: ctx.t(p6Key(caption)), labelKey: p6Key(caption), items: rows.map(([label, on, spec, icon, was, hint]) => {
+    const labelKey = p6Key(label), text = ctx.t(labelKey), r = spec ? resolve(spec, ctx, tabs) : { disabled: true, reason: ctx.t('ws.rb.p6_na') };
+    return { key: 'p6:' + id + ':' + slugOf(label), label: text, labelKey, icon: 'p6:' + icon, testid: 'rb-p6-' + (was || id + '-' + slugOf(label)), spec, twin: twinOf(spec), ...(on ? {} : { dOff: true }), ...(hint ? { hint } : {}), ...r, tip: text + (hint ? ' (' + hint + ')' : '') };
+  }) } };
+}
+
+// Is this button showing? rp.off holds the buttons the user flipped from their default, so "Add or remove buttons" and its Reset work for both kinds.
+export const tbOn = (rp, barId, it) => rp.off.includes(barId + '|' + it.key) === !!it.dOff;
+
+// All toolbars: the P6 bars first, then the rest. A command a showing P6 button runs leaves the rest (a dark P6 button leaves it where it was), an empty toolbar goes,
+// and a toolbar captioned like a P6 one says it is the Solvarium one.
+export function allToolbars(p6, rest, rp) {
+  const seen = new Set(p6.flatMap(b => b.c.items.filter(i => i.twin && tbOn(rp, b.id, i)).map(i => i.twin))), caps = new Set(p6.map(b => b.c.label));
+  const left = rest.map(b => ({ ...b, c: { ...b.c, label: caps.has(b.c.label) ? b.c.label + ' +' : b.c.label, items: b.c.items.filter(i => i.special || (!seen.has(i.key) && seen.add(i.key))) } })).filter(b => b.c.items.length);
+  return [...p6, ...left];
+}
+
 // The style toolbars of the ribbon as { id, gid, style, c }. maintain on = all of them; off = the ones whose home group is `gid`.
 // The Fuse tab always shows its own (Fuse home) toolbars only, those of the open step, and Maintain leaves them out of every other group.
 export function styleBars(gid, ctx, tabs, maintain) {
-  return BARS.filter(([, id, home]) => (gid === 'fuse' || home === 'fuse' ? home === gid && fuseStep(id, ctx) : maintain || home === gid)).map(([style, id, home, label, items]) => ({
+  const show = (home) => (gid === 'fuse' || home === 'fuse' ? home === gid : maintain || home === gid);
+  return [...P6_BARS.filter(b => show(b[1])).map(b => p6Bar(b, ctx, tabs)), ...BARS.filter(([, id, home]) => show(home) && (home !== 'fuse' || fuseStep(id, ctx))).map(([style, id, home, label, items]) => ({
     id: style + '.' + id, gid: home, style,
-    c: { id, label, items: items.map(([l, icon, spec, full]) => ({ key: style + ':' + id + ':' + slug(l), label: l, icon, tip: full || l, testid: 'rb-' + style + '-' + id + '-' + slug(l), ...resolve(spec, ctx, tabs) })) },
-  }));
+    c: { id, label, items: items.map(([l, icon, spec, full, was]) => ({ key: style + ':' + id + ':' + slug(l), label: l, icon, tip: full || l, testid: was || 'rb-' + style + '-' + id + '-' + slug(l), spec, ...resolve(spec, ctx, tabs) })) },
+  }))];
 }

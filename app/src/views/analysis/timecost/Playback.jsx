@@ -3,6 +3,7 @@ import { curveFor, defaultBasis, BASES, tick, PERIOD, loadPlayPrefs, savePlayPre
 import { idxDate, k } from '../../../analysis/timecost/model.js';
 import { usePlaySource } from './usePlaySource.js';
 import { tr } from '../../../i18n/index.js';
+import { Select } from '../../../design/ui';
 
 // Time-lapse playback + S-curve strip (F23). The playback day lives in ctx.an.timecost.playT, which the
 // network above reads for its date line and bar fill, so the strip's cursor and that line always match.
@@ -64,29 +65,27 @@ export default function Playback({ ctx, C, net }) {
       : !hasBase ? tr('timecost.play_no_baseline') : null;
 
   if (empty) return (
-    <div className="panel" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', flex: 'none' }} data-testid="tc-playback">
+    <div className="panel tc-play" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: '8px 12px' }} data-testid="tc-playback">
       <span className="lbl">{tr('timecost.playback_s_curve')}</span><span className="cap" data-testid="tc-play-note">{note}</span>
     </div>);
 
   return (
-    <div className="panel" style={{ display: 'flex', flexDirection: 'column', flex: 'none', overflow: 'hidden' }} data-testid="tc-playback">
-      <div className="ph" style={{ gap: 8, flexWrap: 'wrap' }}>
+    <div className="panel tc-play" data-testid="tc-playback">
+      <div className="ph">
         <span className="lbl">{tr('timecost.playback_s_curve')}</span>
         <button className="btn ghost sm" type="button" data-testid="tc-play-back" aria-label={tr('timecost.step_back')} onClick={() => set(Math.max(DD, t - PERIOD))}>◂</button>
-        {reduced ? null : <button className="btn sm" type="button" data-testid="tc-play" onClick={() => { if (!playing && t >= t1) set(DD); else if (!playing && tc.playT == null) set(t); setPlaying(!playing); }}>{playing ? tr('timecost.pause') : tr('timecost.play')}</button>}
+        {reduced ? null : <button className="btn ink sm" type="button" data-testid="tc-play" onClick={() => { if (!playing && t >= t1) set(DD); else if (!playing && tc.playT == null) set(t); setPlaying(!playing); }}>{playing ? tr('timecost.pause') : tr('timecost.play')}</button>}
         <button className="btn ghost sm" type="button" data-testid="tc-play-fwd" aria-label={tr('timecost.step_forward')} onClick={() => set(tick(t, t1))}>▸</button>
         {reduced ? null : <div className="seg">{SPEEDS.map(([s]) => <button key={s} type="button" className={'pill' + (speed === s ? ' on' : '')} onClick={() => setSpeed(s)}>{s}×</button>)}</div>}
         <button className="btn ghost sm" type="button" data-testid="tc-play-reset" onClick={() => ctx.setAn('timecost', { playing: false, playT: null })}>{tr('timecost.reset')}</button>
-        <span className="mono" style={{ fontSize: 11, color: playing ? RED : INK }} data-testid="tc-play-date">{date}</span>
+        <span style={{ color: playing ? 'var(--bad-ink)' : 'var(--text)' }} data-testid="tc-play-date">{date}</span>
         <span className="cap" data-testid={reduced ? 'tc-play-reduced' : undefined}>{reduced ? tr('timecost.play_reduced_motion') : tr('timecost.one_week_per_tick')}</span>
         <div className="seg" data-testid="tc-curve-mode">{BASES.map(m => <button key={m} type="button" className={'pill' + (mode === m ? ' on' : '')} onClick={() => setMode(m)}>{tr('timecost.curve_' + m)}</button>)}</div>
-        <select aria-label={tr('timecost.play_source')} title={tr('timecost.play_source_title')} data-testid="tc-play-source" value={PS.sel} onChange={e => PS.set(e.target.value)} style={{ fontSize: 11, padding: '2px 4px', border: '1px solid var(--line-2)', borderRadius: 5, background: 'var(--panel)', maxWidth: 220 }}>
-          {PS.options.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}
-        </select>
-        <div style={{ flexGrow: 1 }} />
-        <span className="mono" style={{ fontSize: 10.5, color: 'var(--muted)' }} data-testid="tc-play-values">{has ? (hasBase ? tr('timecost.planned_baseline_of', { v0: fmtV(at(cur)), v1: fmtV(at(base)), v2: fmtV(cur[cur.length - 1].v) }) + ' · Δ ' + fmtV((at(cur) ?? 0) - (at(base) ?? 0)) : tr('timecost.planned_of', { v0: fmtV(at(cur)), v1: fmtV(cur[cur.length - 1].v) })) : ''}</span>
+        <Select aria-label={tr('timecost.play_source')} title={tr('timecost.play_source_title')} data-testid="tc-play-source" value={PS.sel} onChange={e => PS.set(e.target.value)} options={PS.options.map(o => ({ value: o.key, label: o.label }))} />
+        <span className="tc-sp" />
+        <span className="tc-note" data-testid="tc-play-values">{has ? (hasBase ? tr('timecost.planned_baseline_of', { v0: fmtV(at(cur)), v1: fmtV(at(base)), v2: fmtV(cur[cur.length - 1].v) }) + ' · Δ ' + fmtV((at(cur) ?? 0) - (at(base) ?? 0)) : tr('timecost.planned_of', { v0: fmtV(at(cur)), v1: fmtV(cur[cur.length - 1].v) })) : ''}</span>
       </div>
-      {note ? <div className="cap" style={{ padding: '0 14px 4px' }} data-testid="tc-play-note">{note}</div> : null}
+      {note ? <div className="cap" style={{ padding: '4px 12px' }} data-testid="tc-play-note">{note}</div> : null}
       {has ? <div style={{ overflowX: 'auto', padding: '0 8px 6px' }}>
         <svg width={W} height={H} style={{ display: 'block', fontFamily: "var(--font-mono)" }} data-testid="tc-scurve">
           {hasBase && <path d={line(base)} fill="none" stroke="var(--line-2)" strokeWidth="1.5" data-curve="baseline" />}

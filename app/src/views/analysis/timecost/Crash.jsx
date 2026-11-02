@@ -10,14 +10,12 @@ import { NetworkPreview } from './Network.jsx';
 import Compare from './Compare.jsx';
 import { tr } from '../../../i18n/index.js';
 import { rowsCsv, download } from '../../../analysis/forensics/xlsx.js';
+import { KpiBand, KpiTile, StatusPill, Table, Th, Tabs, Input } from '../../../design/ui';
+import './timecost.css';
 
 // Time–Cost · Crash (TimeCost.dc.html): KPI cards, total cost vs duration curve, step log, manual cut, acceleration
 // and the logic network preview. F20 engine, F21 screen, F44 acceleration box.
-const LOG = '22px 52px minmax(130px, 1fr) 30px 40px 38px 92px 52px 52px 52px';
-const CUT = '52px minmax(0, 1fr) 40px 52px 52px 52px 52px 52px 30px 50px 50px 150px 120px';
 const SERIES = [['total', 'series_total', '#171717'], ['direct', 'series_direct', '#3C6FA8'], ['indirect', 'series_indirect', '#C08A1E']]; // curve polylines
-const tagSm = { height: 18, padding: '0 7px', fontSize: 9.5, letterSpacing: '.04em' };
-const mini = { height: 18, width: 20, padding: 0, justifyContent: 'center' };
 
 // T-41-05 · why the curve cannot be drawn on a real project: 'gate' (the open XER has not passed parity), 'setup' (the
 // indirect rate or the end milestone is blank: the curve refuses to run, PRD US-CC01), 'cost' (no cost on the driving
@@ -37,6 +35,7 @@ export default function Crash({ ctx }) {
   const [cutBy, setCutBy] = useState({});
   const [show, setShow] = useState({ total: true, direct: true, indirect: true }); // curve series
   const [cmpOpen, setCmpOpen] = useState(true);
+  const [low, setLow] = useState('cut'); // the tab under the curve: manual cut or scenario comparison
   const [scOpen, setScOpen] = useState(false);
   const [view, setView] = useState('curve'); // 'curve' = total cost vs duration, 'delay' = LD owed vs crash cost by delay
   const [naming, setNaming] = useState(null); // Save as scenario dialog: the name being typed, null = closed
@@ -96,41 +95,29 @@ export default function Crash({ ctx }) {
   const cands = model.candidates(cur);
   const csvCands = () => download('crash-candidates.csv', rowsCsv([[ 'ID', tr('timecost.activity'), tr('timecost.path'), tr('timecost.normal') + ' wd', tr('timecost.crash_dur') + ' wd', tr('timecost.normal_cost'), tr('timecost.crash_cost'), tr('timecost.limit', { v0: mo.inputs.crashLimitPct ?? 20 }), tr('timecost.cut'), tr('timecost.slope'), 'TF', tr('timecost.status') ],
     ...cands.map(c => [c.id, c.name, c.path, c.normal, c.crashDur, c.normalCost == null ? '' : +c.normalCost.toFixed(2), c.crashCost == null ? '' : +c.crashCost.toFixed(2), c.limit, c.cut, +c.slope.toFixed(2), c.tf, c.eligible ? tr('timecost.eligible') : tr('timecost.left_out')])]), 'text/csv');
-  const kpi = (lbl, r, d, extra) => (
-    <div className="kpi" style={{ width: 186, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 2, height: 62, padding: '0 14px', ...(extra || {}) }}>
-      <span className="lbl">{lbl}</span>
-      {r ? <span className="v" style={extra && extra.vColor ? { color: extra.vColor } : null}>{r.wd}<small>wd · {fin(r)} 17:00</small></span> : <span className="v mono" style={{ fontSize: 15, color: 'var(--muted)' }}>{tr('timecost.none')}</span>}
-      <span className="d">{d}</span>
-    </div>);
+  const kpi = (lbl, r, d, tone) => <KpiTile label={lbl} value={r ? r.wd : tr('timecost.none')} unit={r ? 'wd · ' + fin(r) + ' 17:00' : null} note={d} tone={r ? tone : undefined} />;
+  const logged = [...applied.slice(1), ...projected.slice(applied.length)];
+  const lowActive = low === 'compare' && !blocked && !empty ? 'compare' : 'cut';
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }} data-testid="tc-crash">
-      <div style={{ display: 'flex', alignItems: 'stretch', gap: 10, padding: '10px 14px 0', flexWrap: 'wrap' }}>
-        {kpi(tr('timecost.normal'), normal, normal.total == null ? tr('timecost.direct', { v0: k(normal.direct), label: model.label }) : k(normal.total) + ' = ' + normal.direct.toFixed(1) + ' + ' + normal.indirect.toFixed(1) + ' ind')}
-        {kpi(tr('timecost.current'), now, tr('timecost.steps', { v0: now.total == null ? model.label : k(now.total), v1: applied.length - 1, v2: k(now.added) }), { borderColor: 'var(--ink)', boxShadow: 'inset 0 -3px 0 #C2410C' })}
-        {kpi(tr('timecost.least_cost'), lc, lc ? tr('timecost.after_step', { v0: k(lc.total), step: lc.step }) : !indirectSet ? tr('timecost.needs_the_indirect_rate') : !model.endGiven ? tr('timecost.needs_the_end_milestone') : tr('timecost.not_priced', { label: model.label }), { borderColor: 'var(--line-2)', vColor: '#2F6B4F' })}
-        {kpi(tr('timecost.least_duration_2'), ld, tr('timecost.steps_cap', { v0: (ld.total == null ? '' : k(ld.total) + ' · ') + (projected.length - 1), v1: mo.inputs.crashLimitPct ?? 20 }))}
-        <div className="kpi" style={{ width: 186, boxSizing: 'border-box', borderStyle: 'dashed', borderColor: '#D9B868', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 2, height: 62, padding: '0 14px' }}>
-          <span className="lbl">{tr('timecost.indirect_rate_3')}</span>
-          <span className="v mono" style={{ fontSize: 15, color: 'var(--warn-ink)' }}>{indirectSet ? k(mo.inputs.money.indirectRateWeek) : <SetInSetup ctx={ctx} field="indirectRateWeek" label={tr('timecost.indirect_rate_2')} />}</span>
-          <span className="d">{tr('timecost.per_week', { v0: indirectSet ? (placeholder ? tr('timecost.demo_value') : 'entered') + ' · ' + k(mo.inputs.money.indirectRateWeek / 7, 2) + '/cd' : tr('timecost.set_in_project_setup') })}</span>
-        </div>
-        <div style={{ flexGrow: 1 }} />
-        <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-end', gap: 6, position: 'relative', flex: 'none' }}>
-          <div style={{ display: 'flex', gap: 6 }}>
-            {model.label !== 'optimal' && <span className={'tag ' + (model.label === 'best found' ? '' : 'bad')} style={tagSm} data-testid="tc-label"><span className="dot" />{model.label}</span>}
-            {placeholder && <span className="tag warn" style={tagSm}><span className="dot" />{tr('timecost.placeholder_rate_every_cost_below')}</span>}
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span className="mono" style={{ width: 170, fontSize: 9, lineHeight: 1.3, color: 'var(--muted)', textAlign: 'right' }}>{tr('timecost.set_in_project_setup_by_the_planner')}</span>
-            {scenarios.length > 0 && <button className="btn sm" type="button" onClick={() => setScOpen(o => !o)}>{tr('timecost.scenarios', { length: scenarios.length })}</button>}
-            <button className="btn sm" type="button" disabled={now.step === 0 || !!ctx.isDemo || !ctx.proposeEdits} title={ctx.proposeEdits ? tr('timecost.send_to_review_title') : tr('timecost.crash_proposal_unavailable')} onClick={sendReview} data-testid="tc-send-review">{tr('timecost.send_to_review')}</button>
-            <button className="btn primary" type="button" onClick={openSave} data-testid="tc-save-scenario">{tr('timecost.save_as_scenario')}</button>
-          </div>
+    <div className="tc-page sc-page" data-testid="tc-crash">
+      <div className="tc-top">
+        <KpiBand cols={5} label={tr('ws.sched.kpi_group')}>
+          {kpi(tr('timecost.normal'), normal, normal.total == null ? tr('timecost.direct', { v0: k(normal.direct), label: model.label }) : k(normal.total) + ' = ' + normal.direct.toFixed(1) + ' + ' + normal.indirect.toFixed(1) + ' ind')}
+          {kpi(tr('timecost.current'), now, tr('timecost.steps', { v0: now.total == null ? model.label : k(now.total), v1: applied.length - 1, v2: k(now.added) }))}
+          {kpi(tr('timecost.least_cost'), lc, lc ? tr('timecost.after_step', { v0: k(lc.total), step: lc.step }) : !indirectSet ? tr('timecost.needs_the_indirect_rate') : !model.endGiven ? tr('timecost.needs_the_end_milestone') : tr('timecost.not_priced', { label: model.label }), 'ok')}
+          {kpi(tr('timecost.least_duration_2'), ld, tr('timecost.steps_cap', { v0: (ld.total == null ? '' : k(ld.total) + ' · ') + (projected.length - 1), v1: mo.inputs.crashLimitPct ?? 20 }))}
+          <KpiTile label={tr('timecost.indirect_rate_3')} value={indirectSet ? k(mo.inputs.money.indirectRateWeek) : <SetInSetup ctx={ctx} field="indirectRateWeek" label={tr('timecost.indirect_rate_2')} />} tone="warn"
+            note={tr('timecost.per_week', { v0: indirectSet ? (placeholder ? tr('timecost.demo_value') : 'entered') + ' · ' + k(mo.inputs.money.indirectRateWeek / 7, 2) + '/cd' : tr('timecost.set_in_project_setup') })} />
+        </KpiBand>
+        <div className="tc-acts">
+          <button className="btn primary sm" type="button" onClick={openSave} data-testid="tc-save-scenario">{tr('timecost.save_as_scenario')}</button>
+          <button className="btn sm" type="button" disabled={now.step === 0 || !!ctx.isDemo || !ctx.proposeEdits} title={ctx.proposeEdits ? tr('timecost.send_to_review_title') : tr('timecost.crash_proposal_unavailable')} onClick={sendReview} data-testid="tc-send-review">{tr('timecost.send_to_review')}</button>
+          {scenarios.length > 0 && <button className="btn sm" type="button" onClick={() => setScOpen(o => !o)}>{tr('timecost.scenarios', { length: scenarios.length })}</button>}
           {naming != null && (
-            <div className="panel" role="dialog" aria-label={tr('timecost.save_as_scenario')} data-testid="tc-save-dialog" style={{ position: 'absolute', top: '100%', right: 0, zIndex: 6, width: 320, padding: 12, display: 'flex', flexDirection: 'column', gap: 8, boxShadow: '0 8px 24px rgba(0,0,0,.12)' }}>
+            <div className="panel tc-pop" role="dialog" aria-label={tr('timecost.save_as_scenario')} data-testid="tc-save-dialog">
               <label className="lbl" htmlFor="tc-save-name">{tr('timecost.scenario_name')}</label>
-              <input id="tc-save-name" className="inp" autoFocus value={naming} onChange={e => { setNaming(e.target.value); setNameErr(false); }} onKeyDown={e => { if (e.key === 'Enter') saveSc(); if (e.key === 'Escape') setNaming(null); }} data-testid="tc-save-name" style={nameErr ? { borderColor: '#C2410C' } : null} />
+              <Input id="tc-save-name" autoFocus value={naming} invalid={nameErr} onChange={e => { setNaming(e.target.value); setNameErr(false); }} onKeyDown={e => { if (e.key === 'Enter') saveSc(); if (e.key === 'Escape') setNaming(null); }} data-testid="tc-save-name" />
               {nameErr && <span className="cap" style={{ color: 'var(--bad-ink)' }} data-testid="tc-save-error">{tr('timecost.scenario_name_required')}</span>}
               <span className="cap">{tr('timecost.scenario_saves', { wd: now.wd, steps: applied.length - 1 })}</span>
               <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
@@ -139,29 +126,31 @@ export default function Crash({ ctx }) {
               </div>
             </div>)}
           {scOpen && (
-            <div className="panel" style={{ position: 'absolute', top: '100%', right: 0, zIndex: 5, minWidth: 320, boxShadow: '0 8px 24px rgba(0,0,0,.12)' }}>
-              {scenarios.map(sc => <div key={sc.id} className="tr" style={{ gridTemplateColumns: 'minmax(0,1fr) 60px', cursor: 'pointer' }} onClick={() => openSc(sc)}><span>{sc.name}</span><span className="m">{sc.rev}</span></div>)}
+            <div className="panel tc-pop tc-pop-list">
+              {scenarios.map(sc => <button key={sc.id} type="button" className="tc-sc" onClick={() => openSc(sc)}><span>{sc.name}</span><span>{sc.rev}</span></button>)}
             </div>)}
         </div>
       </div>
       {blocked && (
-        <div className="panel" role="alert" data-testid="tc-gate" title={tr('timecost.gate_exempt')} style={{ margin: '8px 14px 0', padding: '8px 14px', background: '#FBE3DA', borderColor: 'var(--bad)', color: 'var(--bad-ink)', fontSize: 11.5 }}>
-          <b>{tr('timecost.gate_title')}</b>{' '}{tr('timecost.gate_text', { state: gate.state, mismatches: gate.mismatches == null ? '—' : gate.mismatches, reason: gate.reason ? ' · ' + gate.reason : '' })}{' '}<span style={{ color: '#5C3A2E' }}>{tr('timecost.gate_exempt')}</span>
+        <div className="panel tc-gate" role="alert" data-testid="tc-gate" title={tr('timecost.gate_exempt')}>
+          <b>{tr('timecost.gate_title')}</b>{' '}{tr('timecost.gate_text', { state: gate.state, mismatches: gate.mismatches == null ? '—' : gate.mismatches, reason: gate.reason ? ' · ' + gate.reason : '' })}{' '}<span>{tr('timecost.gate_exempt')}</span>
         </div>)}
-      {(model.warnings.length > 0 || hard || opened || cov || dRow || (cur.block && cur.block.kind === 'p6')) && (
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '8px 14px 0', flexWrap: 'wrap', fontSize: 11 }}>
-          {model.warnings.map(w => <span key={w} className="tag warn" style={tagSm}><span className="dot" />{w}</span>)}
-          {cov && cov.pct != null && <span className={'tag ' + (cov.state === 'full' ? 'ok' : 'warn')} style={tagSm} data-testid="tc-coverage" title={tr('timecost.coverage_title', { wd: cov.wd, missing: cov.wdMissing })}><span className="dot" />{tr('timecost.coverage', { pct: cov.pct })}</span>}
-          {dRow && <span className="tag ok" style={tagSm} data-testid="tc-deadline-tag" title={model.deadline ? tr('timecost.deadline_src_' + model.deadline.source) : ''}><span className="dot" />{tr('timecost.deadline_met_at', { step: dRow.step, wd: dRow.wd })}</span>}
-          {cur.block && cur.block.kind === 'p6' && <span className="tag bad" style={tagSm} data-testid="tc-p6-stop"><span className="dot" />{cur.stop}</span>}
-          {hard && <><span className="tag bad" style={tagSm}><span className="dot" />{cur.stop}</span><button className="btn sm" type="button" onClick={() => setHist([model.soften()])}>{tr('timecost.soften_constraints_what_if')}</button></>}
-          {opened && <span className="tag ok" style={tagSm}><span className="dot" />{tr('timecost.scenario_wd', { name: opened.name, wd: opened.state.log[opened.state.log.length - 1].wd, v2: k(opened.state.log[opened.state.log.length - 1].total) })}</span>}
-          {cur.softened && cur.softened.length > 0 && <span className="tag warn" style={tagSm}><span className="dot" />{tr('timecost.what_if_softened', { v0: cur.softened.join(', ') })}</span>}
-        </div>)}
+      <div className="tc-pills">
+        {model.label !== 'optimal' && <StatusPill tone={model.label === 'best found' ? undefined : 'bad'} testid="tc-label">{model.label}</StatusPill>}
+        {placeholder && <StatusPill tone="warn">{tr('timecost.placeholder_rate_every_cost_below')}</StatusPill>}
+        {model.warnings.map(w => <StatusPill key={w} tone="warn">{w}</StatusPill>)}
+        {cov && cov.pct != null && <StatusPill tone={cov.state === 'full' ? 'ok' : 'warn'} testid="tc-coverage" title={tr('timecost.coverage_title', { wd: cov.wd, missing: cov.wdMissing })}>{tr('timecost.coverage', { pct: cov.pct })}</StatusPill>}
+        {dRow && <StatusPill tone="ok" testid="tc-deadline-tag" title={model.deadline ? tr('timecost.deadline_src_' + model.deadline.source) : ''}>{tr('timecost.deadline_met_at', { step: dRow.step, wd: dRow.wd })}</StatusPill>}
+        {cur.block && cur.block.kind === 'p6' && <StatusPill tone="bad" testid="tc-p6-stop">{cur.stop}</StatusPill>}
+        {hard && <><StatusPill tone="bad">{cur.stop}</StatusPill><button className="btn sm" type="button" onClick={() => setHist([model.soften()])}>{tr('timecost.soften_constraints_what_if')}</button></>}
+        {opened && <StatusPill tone="ok">{tr('timecost.scenario_wd', { name: opened.name, wd: opened.state.log[opened.state.log.length - 1].wd, v2: k(opened.state.log[opened.state.log.length - 1].total) })}</StatusPill>}
+        {cur.softened && cur.softened.length > 0 && <StatusPill tone="warn">{tr('timecost.what_if_softened', { v0: cur.softened.join(', ') })}</StatusPill>}
+        <span className="tc-sp" /><span className="tc-note">{tr('timecost.set_in_project_setup_by_the_planner')}</span>
+      </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 520px', gridTemplateRows: '318px minmax(260px, 1fr) auto', gap: 10, padding: '10px 14px 12px', flexGrow: 1, minHeight: 0 }}>
-        <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
-          <div className="ph"><span className="lbl">{tr('timecost.total_cost_vs_duration')}</span><span className="cap" title={view === 'delay' ? tr('timecost.dc_cap') : tr('timecost.direct_indirect_per_step_ld_is_computed')} style={{ flex: '1 1 0', minWidth: 0, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{view === 'delay' ? tr('timecost.dc_cap') : tr('timecost.direct_indirect_per_step_ld_is_computed')}</span>
+      <div className="tc-row1">
+        <section className="panel tc-pane" aria-label={tr('timecost.total_cost_vs_duration')}>
+          <div className="ph"><span className="lbl" title={view === 'delay' ? tr('timecost.dc_cap') : tr('timecost.direct_indirect_per_step_ld_is_computed')}>{tr('timecost.total_cost_vs_duration')}</span><span className="tc-sp" />
             <div className="seg" data-testid="tc-view">{[['curve', 'dc_curve'], ['delay', 'dc_delay']].map(([v, l]) => <button key={v} type="button" className={'pill' + (view === v ? ' on' : '')} onClick={() => setView(v)} data-testid={'tc-view-' + v}>{tr('timecost.' + l)}</button>)}</div>
             <button className="btn ink sm" type="button" disabled={!!cur.stop || blocked} onClick={() => push([full[1]].filter(Boolean))} data-testid="tc-step">{tr('timecost.crash_one_step')}</button>
             <button className="btn ink sm" type="button" disabled={!lc || lc.step <= now.step || blocked} onClick={toLeast} data-testid="tc-least">{tr('timecost.to_least_cost')}</button>
@@ -176,100 +165,127 @@ export default function Crash({ ctx }) {
             </div>
           ) : view === 'delay' ? <DelayCurve mo={mo} main={main} defCal={defCal} projected={projected} now={now} />
             : <Curve applied={applied} projected={projected} lc={lc} ld={ld} now={now} fin={fin} mo={mo} main={main} defCal={defCal} show={show} dRow={dRow} />}
-          {!main && <div className="cap" data-testid="tc-no-contract" style={{ padding: '2px 14px', color: 'var(--warn-ink)' }}>{tr('timecost.contract_date_not_set')}{' '}<button type="button" className="mono" onClick={() => ctx.go('forensics', 'eot')} style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer', color: 'var(--warn-ink)', fontSize: 'inherit', textDecoration: 'underline dotted' }}>‹{tr('timecost.open_eot_register')}›</button></div>}
-          <div className="mono" style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '4px 14px 8px', fontSize: 10.5, color: 'var(--muted)', flexWrap: 'wrap' }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 16, height: 2, background: 'var(--ink)', display: 'inline-block' }} />{tr('timecost.applied')}</span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 16, height: 0, borderTop: '2px dashed var(--ink)', display: 'inline-block' }} />{tr('timecost.projected')}</span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 9, height: 9, borderRadius: '50%', background: 'var(--ok)', display: 'inline-block' }} />{tr('timecost.least_cost_2')}</span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 9, height: 9, borderRadius: '50%', border: '1.5px solid var(--ink)', boxSizing: 'border-box', display: 'inline-block' }} />{tr('timecost.least_duration_3')}</span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 9, height: 9, borderRadius: '50%', background: 'var(--bad)', display: 'inline-block' }} />{tr('timecost.current_2')}</span>
-            {dRow && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 8, height: 8, background: 'var(--warn)', transform: 'rotate(45deg)', display: 'inline-block' }} />{tr('timecost.deadline_met')}</span>}
+          {!main && <div className="cap" data-testid="tc-no-contract" style={{ padding: '2px 12px', color: 'var(--warn-ink)' }}>{tr('timecost.contract_date_not_set')}{' '}<button type="button" onClick={() => ctx.go('forensics', 'eot')} style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer', color: 'var(--warn-ink)', fontSize: 'inherit', textDecoration: 'underline dotted' }}>‹{tr('timecost.open_eot_register')}›</button></div>}
+          <div className="tc-legend">
+            <span><i style={{ width: 16, height: 2, background: 'var(--ink)' }} />{tr('timecost.applied')}</span>
+            <span><i style={{ width: 16, height: 0, borderTop: '2px dashed var(--ink)' }} />{tr('timecost.projected')}</span>
+            <span><i style={{ width: 9, height: 9, borderRadius: '50%', background: 'var(--ok)' }} />{tr('timecost.least_cost_2')}</span>
+            <span><i style={{ width: 9, height: 9, borderRadius: '50%', border: '1.5px solid var(--ink)', boxSizing: 'border-box' }} />{tr('timecost.least_duration_3')}</span>
+            <span><i style={{ width: 9, height: 9, borderRadius: '50%', background: 'var(--bad)' }} />{tr('timecost.current_2')}</span>
+            {dRow && <span><i style={{ width: 8, height: 8, background: 'var(--warn)', transform: 'rotate(45deg)' }} />{tr('timecost.deadline_met')}</span>}
             {view === 'curve' && !empty && SERIES.map(([key, lbl, color]) => (
-              <button key={key} type="button" role="switch" aria-checked={show[key]} className="mono" data-testid={'tc-series-' + key} onClick={() => setShow({ ...show, [key]: !show[key] })}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 5, border: '1px solid ' + (show[key] ? color : 'var(--dim)'), background: show[key] ? 'var(--surface)' : 'transparent', color: show[key] ? 'var(--text)' : 'var(--muted)', borderRadius: 99, padding: '1px 8px', fontSize: 10, cursor: 'pointer' }}>
-                <i style={{ width: 12, height: 0, borderTop: '2px solid ' + (show[key] ? color : 'var(--dim)'), display: 'inline-block' }} />{tr('timecost.' + lbl)}</button>))}
-            <div style={{ flexGrow: 1 }} />
-            <span>{tr('timecost.indirect')}{' '}<span style={{ color: 'var(--warn-ink)' }}>{indirectSet ? k(mo.inputs.money.indirectRateWeek) + '/wk ÷ 7' : tr('timecost.indirect_rate')}</span>{' '}{tr('timecost.calendar_days_to', { endId: model.endId })}</span>
+              <button key={key} type="button" role="switch" aria-checked={show[key]} className="btn sm tc-sw" data-testid={'tc-series-' + key} onClick={() => setShow({ ...show, [key]: !show[key] })} style={{ boxShadow: '0 0 0 1px ' + (show[key] ? color : 'var(--dim)'), color: show[key] ? 'var(--text)' : 'var(--muted)' }}>
+                <i style={{ width: 12, height: 0, borderTop: '2px solid ' + (show[key] ? color : 'var(--dim)') }} />{tr('timecost.' + lbl)}</button>))}
+            <em className="tc-sp" />
+            <span>{tr('timecost.indirect')}{' '}<b style={{ color: 'var(--warn-ink)', fontWeight: 400 }}>{indirectSet ? k(mo.inputs.money.indirectRateWeek) + '/wk ÷ 7' : tr('timecost.indirect_rate')}</b>{' '}{tr('timecost.calendar_days_to', { endId: model.endId })}</span>
             {(mo.inputs.ldDrafts || []).length > 0 && <span data-testid="tc-ld-drafts" style={{ color: 'var(--bad-ink)' }}>{tr('timecost.ld_drafts_left_out', { ids: mo.inputs.ldDrafts.map(x => x.id).join(', ') })}</span>}
             {mo.inputs.money && mo.inputs.money.ldRate != null && <span data-testid="tc-ld-basis">{ldRefOf(mo.inputs, 'whole') ? tr('timecost.ld_basis', { ref: ldRefOf(mo.inputs, 'whole') }) : tr('timecost.ld_basis_none')}</span>}
-            {placeholder && <span className="tag warn" style={tagSm}><span className="dot" />{tr('timecost.placeholder_rate')}</span>}
+            {placeholder && <StatusPill tone="warn">{tr('timecost.placeholder_rate')}</StatusPill>}
           </div>
-        </div>
+        </section>
 
-        <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
-          <div className="ph"><span className="lbl">{tr('timecost.step_log')}</span><span className="cap">{tr('timecost.applied_projected', { v0: applied.length - 1, v1: projected.length - 1 - (applied.length - 1) })}</span><div style={{ flexGrow: 1 }} />
+        <section className="panel tc-pane tc-log" aria-label={tr('timecost.step_log')}>
+          <div className="ph"><span className="lbl">{tr('timecost.step_log')}</span><span className="cap">{tr('timecost.applied_projected', { v0: applied.length - 1, v1: projected.length - 1 - (applied.length - 1) })}{projected.length > applied.length ? ' · ' + tr('timecost.projected_from_step', { step: now.step }) : ''}</span>
             <button className="btn ghost sm" type="button" onClick={csvLog} title={tr('timecost.download_log_csv')} data-testid="tc-log-csv">{tr('shell.ext_csv')}</button>
             <button className="btn sm" type="button" disabled={hist.length < 2} onClick={() => setHist(hist.slice(0, -1))} data-testid="tc-undo">{tr('timecost.undo')}</button>
             <button className="btn ghost sm" type="button" disabled={hist.length < 2} onClick={() => setHist([hist[0]])}>{tr('timecost.reset')}</button></div>
-          <div style={{ overflow: 'auto', flex: '1 1 auto', minHeight: 0 }}>
-          <div style={{ minWidth: 760 }}>
-          <div className="tr h" style={{ gridTemplateColumns: LOG, gap: 6 }}><span>#</span><span>{tr('timecost.type')}</span><span>{tr('timecost.activity')}</span><span>{tr('timecost.cut')}</span><span>{tr('timecost.slope')}</span><span title={tr('timecost.gained_title')}>{tr('timecost.gained')}</span><span>{tr('timecost.finish')}</span><span>{tr('timecost.direct_col')}</span><span>{tr('timecost.indirect_col')}</span><span>{tr('timecost.total')}</span></div>
-            {applied.slice(1).map(r => <LogRow key={'a' + r.step} r={r} names={names} lc={lc} ld={ld} sel={r.step === now.step} onPick={pick} fin={fin} />)}
-            {projected.length > applied.length && <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 14px 2px' }}><span className="lbl">{tr('timecost.projected_from_step', { step: now.step })}</span><div style={{ flexGrow: 1, borderTop: '1px dashed var(--line-2)' }} /></div>}
-            {projected.slice(applied.length).map(r => <LogRow key={'p' + r.step} r={r} names={names} lc={lc} ld={ld} projected onPick={pick} fin={fin} />)}
-            {(full[full.length - 1].stop || cur.stop) && <div className="mono" data-testid="tc-log-end" style={{ padding: '4px 14px', fontSize: 9.5, color: 'var(--muted)' }}><b style={{ color: 'var(--text-2)' }}>{tr('timecost.no_further_crashing')}</b> · {tr('timecost.stops', { v0: cur.stop || full[full.length - 1].stop })}</div>}
-          </div></div>
+          <div className="tc-scroll">
+            <Table label={tr('timecost.step_log')} className="tc-x">
+              <colgroup><col style={{ width: 22 }} /><col style={{ width: 44 }} /><col /><col style={{ width: 34 }} /><col style={{ width: 44 }} /><col style={{ width: 50 }} /><col style={{ width: 90 }} /><col style={{ width: 48 }} /><col style={{ width: 52 }} /><col style={{ width: 48 }} /></colgroup>
+              <thead><tr><Th>#</Th><Th>{tr('timecost.type')}</Th><Th>{tr('timecost.activity')}</Th><Th num>{tr('timecost.cut')}</Th><Th num>{tr('timecost.slope')}</Th><Th num title={tr('timecost.gained_title')}>{tr('timecost.gained')}</Th><Th num>{tr('timecost.finish')}</Th><Th num>{tr('timecost.direct_col')}</Th><Th num>{tr('timecost.indirect_col')}</Th><Th num>{tr('timecost.total')}</Th></tr></thead>
+              <tbody>
+                {applied.slice(1).map(r => <LogRow key={'a' + r.step} r={r} names={names} lc={lc} sel={r.step === now.step} onPick={pick} fin={fin} />)}
+                {projected.slice(applied.length).map(r => <LogRow key={'p' + r.step} r={r} names={names} lc={lc} projected onPick={pick} fin={fin} />)}
+              </tbody>
+            </Table>
+            {logged.map(r => <StepTags key={r.step} r={r} lc={lc} ld={ld} />)}
+            {(full[full.length - 1].stop || cur.stop) && <div className="tc-note tc-pad" data-testid="tc-log-end"><b>{tr('timecost.no_further_crashing')}</b> · {tr('timecost.stops', { v0: cur.stop || full[full.length - 1].stop })}</div>}
+          </div>
           <Acceleration ctx={ctx} C={C} />
-        </div>
+        </section>
+      </div>
 
-        <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
-          <div className="ph"><span className="lbl">{tr('timecost.manual_cut')}</span><span className="cap">{tr('timecost.crash_candidates_remaining_work_on_and')}</span><div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>{tr('timecost.slope_in_k_per_wd')}</span>
-            <button className="btn ghost sm" type="button" onClick={csvCands} title={tr('timecost.download_candidates_csv')} data-testid="tc-cand-csv">{tr('shell.ext_csv')}</button></div>
-          <div style={{ overflow: 'auto', flex: '1 1 auto', minHeight: 0 }}>
-          <div style={{ minWidth: 900 }}>
-          <div className="tr h" style={{ gridTemplateColumns: CUT, gap: 6 }}><span>ID</span><span>{tr('timecost.activity')}</span><span>{tr('timecost.path')}</span><span>{tr('timecost.normal')}</span><span title={tr('timecost.crash_dur_title')}>{tr('timecost.crash_dur')}</span><span title={tr('timecost.normal_cost_title')}>{tr('timecost.normal_cost')}</span><span title={tr('timecost.crash_cost_title')}>{tr('timecost.crash_cost')}</span><span>{tr('timecost.limit', { v0: mo.inputs.crashLimitPct ?? 20 })}</span><span>{tr('timecost.cut')}</span><span>{tr('timecost.slope')}</span><span>TF</span><span>{tr('timecost.cut_by')}</span><span>{tr('timecost.status')}</span></div>
-            {cands.map(c => {
-              const n = Math.min(cutBy[c.id] ?? (c.room ? 1 : 0), c.room);
-              const lastManual = [...applied].reverse().find(r => r.type === 'manual' && r.acts[0] === c.id);
-              const noTime = lastManual && lastManual.noTime;
-              return (
-                <div key={c.id} className="tr" style={{ gridTemplateColumns: CUT, gap: 6, background: noTime ? 'var(--warn-soft)' : undefined }} data-testid={'tc-cand-' + c.id}>
-                  <b className="mono">{c.id}</b><span>{c.name}</span><span className="m">{c.path}</span><span className="m">{c.normal} wd</span><span className="m" data-testid={'tc-cand-crashdur-' + c.id}>{c.crashDur} wd</span>
-                  <span className="m" data-testid={'tc-cand-ncost-' + c.id}>{c.normalCost == null ? '—' : c.normalCost.toFixed(1)}</span><span className="m" data-testid={'tc-cand-ccost-' + c.id}>{c.crashCost == null ? '—' : c.crashCost.toFixed(1)}</span>
-                  <span className="m">{c.limit}</span><span className="m">{c.cut}</span>
-                  <span className="m">{c.slope.toFixed(1)}</span>{c.tf ? <b className="mono" style={{ color: 'var(--warn-ink)' }}>+{c.tf}</b> : <span className="m">0</span>}
-                  {c.room && c.eligible && !blocked ? (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                      <button className="btn sm" type="button" style={mini} onClick={() => setCutBy({ ...cutBy, [c.id]: Math.max(1, n - 1) })}>−</button>
-                      <b className="mono" style={{ width: 18, textAlign: 'center' }}>{n}</b>
-                      <button className="btn sm" type="button" style={mini} onClick={() => setCutBy({ ...cutBy, [c.id]: Math.min(c.room, n + 1) })}>+</button>
-                      <button className="btn ink sm" type="button" style={{ height: 18, padding: '0 8px', fontSize: 10.5 }} onClick={() => push([model.manual(cur, c.id, n)])}>{tr('timecost.cut_2')}</button>
-                    </div>) : <span className="mono" style={{ color: 'var(--dim)' }}>—</span>}
-                  {noTime ? <span><span className="tag warn" style={tagSm}>{tr('timecost.bought_no_time')}</span></span>
-                    : <span className="mono" style={{ fontSize: 10, color: c.room ? 'var(--muted)' : 'var(--muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
-                      {!c.eligible ? tr(c.pinned ? 'timecost.left_out_pinned' : 'timecost.left_out') : c.room ? tr('timecost.wd_left', { room: c.room }) : tr('timecost.at_crash_limit')}
-                      {!c.eligible && <button className="btn sm" type="button" style={{ height: 18, padding: '0 6px', fontSize: 10 }} title={tr('timecost.add_back_title')} onClick={() => C.toggleAddBack(c.id)} data-testid={'tc-addback-' + c.id}>{tr('timecost.add_back')}</button>}
-                      {c.added && C.addBack.includes(c.id) && <button className="btn ghost sm" type="button" style={{ height: 18, padding: '0 6px', fontSize: 10 }} title={tr('timecost.remove_added_title')} onClick={() => C.toggleAddBack(c.id)} data-testid={'tc-removeback-' + c.id}>{tr('timecost.remove_added')}</button>}
-                    </span>}
-                </div>);
-            })}
-          </div></div>
-          <div style={{ padding: '6px 14px 10px', fontSize: 10.5, color: 'var(--muted)' }}>{tr('timecost.path_1_the_driving_path_to_higher_paths', { endId: model.endId, v1: mo.inputs.crashLimitPct ?? 20, v2: placeholder ? tr('timecost.demo_values') : '' })}</div>
-        </div>
+      <div className="tc-row2">
+        <section className="tc-pane">
+          <div className="tc-lowbar">
+            <Tabs label={tr('ws.sched.crash_detail')} value={lowActive} onChange={setLow} items={[
+              { value: 'cut', label: tr('timecost.manual_cut'), title: tr('timecost.crash_candidates_remaining_work_on_and'), testid: 'tc-low-cut' },
+              { value: 'compare', label: tr('timecost.cmp_title'), disabled: blocked || !!empty, testid: 'tc-low-compare' },
+            ]} />
+            {lowActive === 'cut' && <><span className="tc-sp" /><span className="tc-note">{tr('timecost.slope_in_k_per_wd')}</span>
+              <button className="btn ghost sm" type="button" onClick={csvCands} title={tr('timecost.download_candidates_csv')} data-testid="tc-cand-csv">{tr('shell.ext_csv')}</button></>}
+          </div>
+          <div className="tc-tabpane" hidden={lowActive !== 'cut'}>
+            <Table label={tr('timecost.manual_cut')} className="tc-x tc-cuts">
+              <colgroup><col style={{ width: 56 }} /><col /><col style={{ width: 36 }} /><col style={{ width: 48 }} /><col style={{ width: 62 }} /><col style={{ width: 76 }} /><col style={{ width: 66 }} /><col style={{ width: 62 }} /><col style={{ width: 28 }} /><col style={{ width: 44 }} /><col style={{ width: 24 }} /><col style={{ width: 122 }} /><col style={{ width: 96 }} /></colgroup>
+              <thead><tr><Th>ID</Th><Th>{tr('timecost.activity')}</Th><Th num>{tr('timecost.path')}</Th><Th num>{tr('timecost.normal')}</Th><Th num title={tr('timecost.crash_dur_title')}>{tr('timecost.crash_dur')}</Th><Th num title={tr('timecost.normal_cost_title')}>{tr('timecost.normal_cost')}</Th><Th num title={tr('timecost.crash_cost_title')}>{tr('timecost.crash_cost')}</Th><Th num>{tr('timecost.limit', { v0: mo.inputs.crashLimitPct ?? 20 })}</Th><Th num>{tr('timecost.cut')}</Th><Th num>{tr('timecost.slope')}</Th><Th num>TF</Th><Th>{tr('timecost.cut_by')}</Th><Th>{tr('timecost.status')}</Th></tr></thead>
+              <tbody>
+                {cands.map(c => {
+                  const n = Math.min(cutBy[c.id] ?? (c.room ? 1 : 0), c.room);
+                  const lastManual = [...applied].reverse().find(r => r.type === 'manual' && r.acts[0] === c.id);
+                  const noTime = lastManual && lastManual.noTime;
+                  return (
+                    <tr key={c.id} style={noTime ? { background: 'var(--warn-soft)' } : undefined} data-testid={'tc-cand-' + c.id}>
+                      <td><b>{c.id}</b></td><td title={c.name}>{c.name}</td><td className="num">{c.path}</td><td className="num">{c.normal} wd</td><td className="num" data-testid={'tc-cand-crashdur-' + c.id}>{c.crashDur} wd</td>
+                      <td className="num" data-testid={'tc-cand-ncost-' + c.id}>{c.normalCost == null ? '—' : c.normalCost.toFixed(1)}</td><td className="num" data-testid={'tc-cand-ccost-' + c.id}>{c.crashCost == null ? '—' : c.crashCost.toFixed(1)}</td>
+                      <td className="num">{c.limit}</td><td className="num">{c.cut}</td>
+                      <td className="num">{c.slope.toFixed(1)}</td><td className="num">{c.tf ? <b style={{ color: 'var(--warn-ink)' }}>+{c.tf}</b> : 0}</td>
+                      <td>{c.room && c.eligible && !blocked ? (
+                        <div className="tc-cutby">
+                          <button className="btn sm" type="button" aria-label={tr('ws.sched.cut_less', { id: c.id })} onClick={() => setCutBy({ ...cutBy, [c.id]: Math.max(1, n - 1) })}>−</button>
+                          <b>{n}</b>
+                          <button className="btn sm" type="button" aria-label={tr('ws.sched.cut_more', { id: c.id })} onClick={() => setCutBy({ ...cutBy, [c.id]: Math.min(c.room, n + 1) })}>+</button>
+                          <button className="btn ink sm" type="button" onClick={() => push([model.manual(cur, c.id, n)])}>{tr('timecost.cut_2')}</button>
+                        </div>) : '—'}</td>
+                      <td className="tc-status">{noTime ? <StatusPill tone="warn" dot={false}>{tr('timecost.bought_no_time')}</StatusPill>
+                        : <>{!c.eligible ? tr(c.pinned ? 'timecost.left_out_pinned' : 'timecost.left_out') : c.room ? tr('timecost.wd_left', { room: c.room }) : tr('timecost.at_crash_limit')}
+                          {!c.eligible && <button className="btn sm" type="button" title={tr('timecost.add_back_title')} onClick={() => C.toggleAddBack(c.id)} data-testid={'tc-addback-' + c.id}>{tr('timecost.add_back')}</button>}
+                          {c.added && C.addBack.includes(c.id) && <button className="btn ghost sm" type="button" title={tr('timecost.remove_added_title')} onClick={() => C.toggleAddBack(c.id)} data-testid={'tc-removeback-' + c.id}>{tr('timecost.remove_added')}</button>}</>}
+                      </td>
+                    </tr>);
+                })}
+              </tbody>
+            </Table>
+            <div className="tc-note tc-foot">{tr('timecost.path_1_the_driving_path_to_higher_paths', { endId: model.endId, v1: mo.inputs.crashLimitPct ?? 20, v2: placeholder ? tr('timecost.demo_values') : '' })}</div>
+          </div>
+          {!blocked && !empty && <div className="tc-tabpane" hidden={lowActive !== 'compare'}><Compare C={C} projected={projected} lc={lc} main={main} scenarios={scenarios} open={cmpOpen} onToggle={() => setCmpOpen(o => !o)} /></div>}
+        </section>
 
         <NetworkPreview ctx={ctx} C={C} />
-
-        {!blocked && !empty && <Compare C={C} projected={projected} lc={lc} main={main} scenarios={scenarios} open={cmpOpen} onToggle={() => setCmpOpen(o => !o)} />}
       </div>
     </div>
   );
 }
 
-function LogRow({ r, names, lc, ld, projected, sel, onPick, fin }) {
+// One line under the log for a step that earned a mark, so the Activity column stays clean
+function StepTags({ r, lc, ld }) {
+  const parallel = r.acts.length > 1, least = lc && lc.step === r.step, shortest = ld && ld.step === r.step;
+  if (!parallel && !least && !shortest && !r.deadlineMet && !r.noTime) return null;
+  return (
+    <div className="tc-steptags" data-testid="tc-step-tags">{tr('timecost.tip_step', { step: r.step })}
+      {parallel && <StatusPill tone="warn" testid="tc-parallel">{tr('timecost.parallel_paths', { n: r.acts.length })}</StatusPill>}
+      {least && <StatusPill tone="ok">{tr('timecost.least_cost_2')}</StatusPill>}
+      {shortest && <StatusPill>{tr('timecost.least_duration_3')}</StatusPill>}
+      {r.deadlineMet && <StatusPill tone="ok" testid="tc-log-deadline">{tr('timecost.deadline_met')}</StatusPill>}
+      {r.noTime && <StatusPill tone="warn" testid="tc-zero-days">{tr('timecost.bought_no_time')}</StatusPill>}
+    </div>);
+}
+
+function LogRow({ r, names, lc, projected, sel, onPick, fin }) {
   const label = r.acts.map(id => id + ' ' + (names[id] || '')).join(' + ') + (r.lengthen.length ? tr('timecost.give_back', { v0: r.lengthen.join(', ') }) : '');
   const manual = r.type === 'manual', m1 = (v) => (v == null ? '—' : v.toFixed(1));
   return (<>
-    <div className="tr" data-testid="tc-log-row" aria-selected={!!sel} title={tr('timecost.select_step')} onClick={() => onPick && onPick(r.step)} tabIndex={0} onKeyDown={e => { if (e.key === 'Enter' && onPick) onPick(r.step); }} style={{ gridTemplateColumns: LOG, gap: 6, height: 21, cursor: 'pointer', ...(sel ? { boxShadow: 'inset 3px 0 0 #C2410C', fontWeight: 600 } : {}), ...(manual ? { background: '#FBF1DC', borderBottom: r.noTime ? 0 : undefined } : {}), ...(projected ? { color: '#636363', fontStyle: 'italic' } : {}) }}>
-      <span className="mono" style={{ color: manual ? 'var(--warn-ink)' : 'var(--muted)' }}>{r.step}</span>
-      <span className="mono" style={{ fontSize: 10, color: manual ? 'var(--warn-ink)' : undefined }}>{projected ? r.kind : r.type}</span>
-      <span title={label}>{label}{r.acts.length > 1 && <span className="tag warn" data-testid="tc-parallel" style={{ ...tagSm, marginLeft: 4, fontStyle: 'normal' }}>{tr('timecost.parallel_paths', { n: r.acts.length })}</span>}{lc && lc.step === r.step && <span className="tag ok" style={{ ...tagSm, marginLeft: 4, fontStyle: 'normal' }}>{tr('timecost.least_cost_2')}</span>}{ld && ld.step === r.step && <span className="tag" style={{ ...tagSm, marginLeft: 4, fontStyle: 'normal' }}>{tr('timecost.least_duration_3')}</span>}{r.deadlineMet && <span className="tag ok" data-testid="tc-log-deadline" style={{ ...tagSm, marginLeft: 4, fontStyle: 'normal' }}>{tr('timecost.deadline_met')}</span>}{r.noTime && <span className="tag warn" data-testid="tc-zero-days" style={{ ...tagSm, marginLeft: 4, fontStyle: 'normal' }}>{tr('timecost.bought_no_time')}</span>}</span>
-      <span className="mono">−{r.cut}</span><span className="mono">{r.slope == null ? '—' : r.slope.toFixed(1)}</span>
-      <span className="mono" data-testid="tc-log-gained" style={r.gained === 0 ? { color: '#B23A20', fontWeight: 700 } : null}>{r.gained == null ? '—' : r.gained > 0 ? '+' + r.gained : r.gained}</span>
-      <span className="mono" title={r.wd + ' wd'}>{r.wd} wd · {fin(r)}</span>
-      <span className="mono">{m1(r.direct)}</span><span className="mono">{m1(r.indirect)}</span>
-      {lc && lc.step === r.step ? <b className="mono" style={{ color: '#2F6B4F' }}>{r.total.toFixed(1)}</b> : <span className="mono">{m1(r.total)}</span>}
-    </div>
-    {r.noTime && <div className="mono" style={{ padding: '0 14px 3px 96px', fontSize: 9.5, color: 'var(--warn-ink)', background: 'var(--warn-soft)', borderBottom: '1px solid var(--line)' }}>{r.why}</div>}
+    <tr className={'tc-row' + (sel ? ' sel' : '') + (manual ? ' manual' : '') + (projected ? ' proj' : '')} data-testid="tc-log-row" aria-selected={!!sel} title={tr('timecost.select_step')} onClick={() => onPick && onPick(r.step)} tabIndex={0} onKeyDown={e => { if (e.key === 'Enter' && onPick) onPick(r.step); }}>
+      <td>{r.step}</td>
+      <td>{projected ? r.kind : r.type}</td>
+      <td title={label}>{label}</td>
+      <td className="num">−{r.cut}</td><td className="num">{r.slope == null ? '—' : r.slope.toFixed(1)}</td>
+      <td className="num" data-testid="tc-log-gained" style={r.gained === 0 ? { color: 'var(--bad-ink)', fontWeight: 700 } : null}>{r.gained == null ? '—' : r.gained > 0 ? '+' + r.gained : r.gained}</td>
+      <td className="num" title={r.wd + ' wd'}>{r.wd} wd · {fin(r)}</td>
+      <td className="num">{m1(r.direct)}</td><td className="num">{m1(r.indirect)}</td>
+      <td className="num">{lc && lc.step === r.step ? <b style={{ color: 'var(--ok-ink)' }}>{r.total.toFixed(1)}</b> : m1(r.total)}</td>
+    </tr>
+    {r.noTime && <tr><td colSpan={10} className="tc-why">{r.why}</td></tr>}
   </>);
 }
 

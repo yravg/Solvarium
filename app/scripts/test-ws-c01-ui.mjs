@@ -490,7 +490,7 @@ if (want('F20') || want('F24')) {
   // one scroll container holds header and rows: at the right end the last header and the last cell share x and sit inside the centre column
   const sc = await pg.evaluate(() => {
     const w = document.querySelector('[data-testid="data-scroll"]'); w.scrollLeft = w.scrollWidth;
-    const head = w.firstElementChild.firstElementChild.firstElementChild, row = document.querySelector('[data-testid^="dur-"]').parentElement;
+    const head = w.querySelector('thead tr'), row = document.querySelector('[data-testid^="dur-"]').closest('tr');
     const h = head.lastElementChild.getBoundingClientRect(), c = row.lastElementChild.getBoundingClientRect(), ctr = document.querySelector('.ws-center').getBoundingClientRect();
     return { wide: w.scrollWidth > w.clientWidth, hx: Math.round(h.left), cx: Math.round(c.left), inL: h.left >= ctr.left - 1, inR: h.right <= ctr.right + 1 };
   });

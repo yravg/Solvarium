@@ -49,6 +49,11 @@ export const RELEASES = [
       t('gantt', 'ws-favs', 'Hover an icon for its name. Click it to expand it in the left panel.'),
       t('gantt', 'ws-fav-tpl', 'Pick a template here. Customise renames, reorders and saves your own.'),
       t('gantt', 'hdr-quick-tpl', 'Quick favourites have templates too.')),
+    e('GC-5', 'new', 'GridCraft spreadsheet', 'Open a workbook from the workbook viewer or the field extract in the full GridCraft grid. A save never edits anything: it shows up as a pending change with a cell diff that you accept, reject or undo.',
+      s('F182', 'f182-open', 'Open a workbook, or send one here from the workbook viewer or the field extract.'),
+      s('F182', 'f182-review', 'A save in the grid lands here as a pending change. Accept, reject or undo it.')),
+    e('P6-TB', 'new', 'P6-style toolbars', 'All toolbars now shows the 20 Primavera P6 toolbars with new colour icons. Commands with no match yet stay disabled and say so.',
+      t('gantt', null, 'Set Toolbar style to Icons and turn on All toolbars to see them.')),
   ] },
   { id: 'extensions', date: '2026-10-25', title: 'Extensions and the Community', entries: [
     e('F170', 'new', 'Dev Tools', 'Build an extension on a sandbox copy of the open version: files, live preview, console, the test kit, Build with AI and Create version.',

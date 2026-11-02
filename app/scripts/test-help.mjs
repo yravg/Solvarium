@@ -80,7 +80,7 @@ console.log('help links (T-16-02)');
   const hdr = await render('src/views/Header.jsx', { app: { state: { tab: 'gantt' }, setState() {} }, v: { stages: [], kpis: [], mainTabs: [], labTabs: [], twOpen: true, objChips: [], twEffortChips: [] } });
   ok(hdr.includes('data-testid="help-link"') && hdr.includes('data-testid="help-dot-airl-search"'), 'the header has a Help link, and the ⚙ Search popover a ? to the Search settings guide');
   const src = readFileSync(join(here, '../src/views/ValidationTab.jsx'), 'utf8');
-  ok(/SCHEDULE HEALTH<\/span>\s*<HelpDot to="dcma#score" \/>/.test(src), 'Validation schedule health has a ? to the DCMA guide');
+  ok(/valid_health'\)}<\/h2>\s*<HelpDot to="dcma#score" \/>/.test(src), 'Validation schedule health has a ? to the DCMA guide');
 }
 
 console.log('support request (T-16-03)');
