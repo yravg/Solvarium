@@ -32,6 +32,10 @@ A new page copies only what it imports and adds its screen's CSS export the same
 
 `segmented.css` is the `SEGMENTED_CSS` block of `_affect/segmented-control.tsx`, whole and unchanged, written by `scripts/gen-b1-atoms.mjs` and held equal by `test:b1-atoms`. On React 18 the piece mounts that block once per control, which recalculates the page, so `src/design/ui/segmented.jsx` drops the element and the sheet loads once. No vendored file is edited.
 
+## Converted for React 18
+
+`components/dropzone.t1.jsx` (Home tab Dropzone, HOM-027, used by `src/views/HomeDrop.jsx`) is `src/own/components/dropzone.t1.tsx` of the same commit (snapshot: `docs/design/home-tab-canvas/b1-src/own/components/dropzone.t1.tsx`), converted to plain JSX for React 18.3.1: types removed, the React 19 `<style href precedence>` replaced by `useCss` from `_shared.tsx`, and one optional `say(key, vals)` prop so its text can be translated (the source's English stays the default). Its header lists every change. The colours are mapped to app tokens in `src/views/home-page.css`. Re-sync: convert the new source the same way, then run `test:home-drop` and `test-home-tab-ui`.
+
 ## Licence
 
 The `_affect` pieces derive from affectUI. `E:/dev/yravgUIUX/src/affect/vendor/LICENSE`:

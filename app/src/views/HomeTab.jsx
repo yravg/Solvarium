@@ -14,6 +14,7 @@ import home from '../i18n/ws/home.js';
 import HomeComposer from './HomeComposer.jsx';
 import HomeStarts from './HomeStarts.jsx';
 import HomeRecent from './HomeRecent.jsx';
+import HomeDrop from './HomeDrop.jsx';
 import './home-page.css';
 
 addStrings(home);
@@ -161,6 +162,7 @@ export default function HomeTab({ app, v }) {
               ? (ctx.dataDate ? tr('ws.home.ctx', { name: ctx.name, n: ctx.activities, date: ctx.dataDate }) : tr('ws.home.ctx_nodate', { name: ctx.name, n: ctx.activities }))
               : tr('ws.home.no_schedule')}</p>
             <HomeComposer app={app} v={v} />
+            <HomeDrop app={app} v={v} />
             <HomeStarts app={app} v={v} />
             <HomeRecent app={app} />
           </div>
