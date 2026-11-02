@@ -22,6 +22,9 @@ import * as I from '../workspace/logic/homeImport.js';
 import './home-page.css';
 
 addStrings(home);
+// SolvaMods (home-hub MOD-001): the band strip and the From mods menu group load only once a mod is installed (plugins/boot.js sets app._xModsAny)
+const ModBands = React.lazy(() => import('./mods/ModSlots.jsx'));
+const ModMenuGroup = React.lazy(() => import('./mods/ModSlots.jsx').then(m => ({ default: m.ModMenuGroup })));
 
 const SIDE_KEY = 'solvarium.home.side.v1:'; // open or closed per user (HOM-008); a narrow window starts closed (HOM-009)
 const readSide = (user, width) => { try { const v = localStorage.getItem(SIDE_KEY + user); if (v === '1' || v === '0') return v === '1'; } catch (e) { bestEffort('no storage: the side menu takes its width default')(e); } return width >= 1100; };
@@ -86,6 +89,7 @@ function MenuBar({ app, v, on, setOn, side, toggleSide, toggleRef, width, hasPro
             <div className="home-items">{g.items.map(itemBtn)}</div>
             <span className="home-gl">{tr(g.label)}</span>
           </div>))}
+        {app._xModsAny ? <React.Suspense fallback={null}><ModMenuGroup app={app} tab={tab.id} /></React.Suspense> : null}
         {folded.length ? (
           <div className="home-grp">
             <div className="home-items">{folded.flatMap(g => g.items).map(itemBtn)}</div>
@@ -165,6 +169,7 @@ export default function HomeTab({ app, v }) {
         {side ? <SideMenu app={app} close={close} /> : null}
         <main className="home-pg">
           <div className="home-col">
+            {app._xModsAny ? <React.Suspense fallback={null}><ModBands app={app} /></React.Suspense> : null}
             <h1 className="home-hi" data-testid="home-greeting">{tr(hi.key, hi.vals)}</h1>
             <p className="home-ctx" data-testid="home-ctx">{ctx
               ? (ctx.dataDate ? tr('ws.home.ctx', { name: ctx.name, n: ctx.activities, date: ctx.dataDate }) : tr('ws.home.ctx_nodate', { name: ctx.name, n: ctx.activities }))
