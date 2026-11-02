@@ -30,6 +30,8 @@ export const RELEASES = [
       t('home', 'home-composer', 'Open chips of Skedy\'s reply show under the message box.')),
     e('skedy-catalogue', 'new', 'Ask Skedy where a feature is', 'Ask Skedy "Where do I set public holidays?" or "What is SolvaHealth?" and it names the feature, says where it lives and what it needs, and offers Open, with or without a model. Locked add-ins are named with the reason and an Upgrade hint.',
       t('home', 'home-composer', 'Ask Skedy where a feature is; the Open chip opens it in the work pane.')),
+    e('session-rail', 'new', 'Session rail on Home', 'The list icon at the far right of Home opens the whole Skedy session in one panel: switch or resume sessions with their work pane tabs, see context use and Compact session, connectors, outputs, changes waiting for Accept, and background tasks with Stop.',
+      t('home', 'srail-toggle', 'The list icon opens the Session rail.')),
   ] },
   { id: 'home-11', date: '2026-11-02', title: 'Home', entries: [
     e('home-tab', 'new', 'Home opens first', 'Solvarium now opens on Home: a greeting, a menu bar with File, Connections, Skedy, View, Help and Quick access, and a side menu with your recent schedules, places and add-ins. The ribbon and panes stay on the other tabs.',

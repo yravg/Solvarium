@@ -4,7 +4,7 @@
 //
 //   paneRoute({ tab, mode, feature, paneW }) -> 'pane' | 'float-note' | 'pass'   where wsOpen puts a feature opened on Home
 //   needsSchedule(feature) -> boolean                                            HUB-007: the pane shows "Needs an open schedule" instead
-//   overlay(hostW), overlayWidth(px, hostW)                                      HUB-006: below 1100 px the pane slides over the page
+//   overlay(hostW, paneW, otherW), overlayWidth(px, hostW)                       HUB-006: when the pane slides over the page
 //   tabKey(e, keys, active) -> { to } | { close } | { composer } | null          HUB-005: keys on a pane tab
 //   replyOpens(msgs, from, known) -> [{ feature, props }]                        HUB-024: the Open chips of the latest Skedy reply
 
@@ -32,7 +32,10 @@ export function needsSchedule(feature) {
   return NEEDS_SCHEDULE.includes(feature.category);
 }
 
-export const overlay = (hostW) => Number.isFinite(hostW) && hostW < OVERLAY_BELOW;
+// HUB-006, and the room Home keeps: the pane slides over the page below 1100 px, or when docking it (paneW) next to the other right-hand
+// panels (otherW, the Session rail) would leave the Home page under PAGE_MIN.
+export const PAGE_MIN = 600;
+export const overlay = (hostW, paneW = 0, otherW = 0) => Number.isFinite(hostW) && (hostW < OVERLAY_BELOW || (paneW > 0 && hostW - paneW - otherW < PAGE_MIN));
 export const overlayWidth = (px, hostW) => Math.min(px, Math.floor(hostW * OVERLAY_SHARE));
 
 // HUB-005: Left and Right move between the pane tabs (wrapping), Delete closes the active one, Esc hands the focus back to the composer.

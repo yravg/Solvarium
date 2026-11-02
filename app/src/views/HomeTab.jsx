@@ -34,6 +34,17 @@ function useWidth() {
   React.useEffect(() => { const on = () => setW(window.innerWidth); window.addEventListener('resize', on); return () => window.removeEventListener('resize', on); }, []);
   return w;
 }
+// home-hub: the work pane and the Session rail take room from Home, so the menu bar folds on the page's own width, not the window's
+function usePageWidth(ref, fallback) {
+  const [w, setW] = React.useState(0);
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => setW(el.clientWidth)); ro.observe(el); setW(el.clientWidth);
+    return () => ro.disconnect();
+  }, [ref]);
+  return w ? Math.min(w, fallback) : fallback;
+}
 
 function MenuBar({ app, v, on, setOn, side, toggleSide, toggleRef, width, hasProject }) {
   const views = [...((v && v.mainTabs) || []), ...((v && v.labTabs) || [])].map(t => ({ key: t.key, label: t.label })); // as the palette builds them (QuickCore)
@@ -59,7 +70,8 @@ function MenuBar({ app, v, on, setOn, side, toggleSide, toggleRef, width, hasPro
     setOn(next);
     const b = e.currentTarget.parentNode.querySelector('[data-testid="home-mt-' + next + '"]'); if (b) b.focus();
   };
-  const groups = width < 1100 ? tab.groups.slice(0, 3) : tab.groups, folded = width < 1100 ? tab.groups.slice(3) : [];
+  const keep = width < 800 ? 2 : 3; // home-hub: with the work pane open Home can be narrower than 800 px; the rest stay live under More
+  const groups = width < 1100 ? tab.groups.slice(0, keep) : tab.groups, folded = width < 1100 ? tab.groups.slice(keep) : [];
   const prefs = { firstLook: useFirstLookOn() }; // the on / off items (homeMenu.js `pref`) show their state
   const itemBtn = (item) => { const st = H.itemState(item, { hasProject, known, prefs }); return ( // folded or not, every item stays a live control (no control removed for a look)
     <button key={item.key} type="button" className="home-mi" data-testid={'home-mi-' + tab.id + '-' + item.key} aria-disabled={st.disabled || undefined} aria-pressed={st.pressed}
@@ -148,7 +160,8 @@ export default function HomeTab({ app, v }) {
   const [side, setSide] = React.useState(() => readSide(user, width));
   const [name, setName] = React.useState('');
   const seed = React.useRef(Math.random()).current; // one greeting line per visit (HOM-006)
-  const toggleRef = React.useRef(null);
+  const toggleRef = React.useRef(null), pageRef = React.useRef(null);
+  const pageW = usePageWidth(pageRef, width);
   React.useEffect(() => { let live = true; readAccount().then(a => { if (live && a.me && a.me.user) setName(a.me.user.name || ''); }); return () => { live = false; }; }, []);
   React.useEffect(() => { if (app.projLoad && !app.state.projRows) app.projLoad().catch(bestEffort('the side menu lists no schedules until the Projects store answers')); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const setSideSaved = (open) => { setSide(open); saveSide(user, open); };
@@ -161,8 +174,8 @@ export default function HomeTab({ app, v }) {
   const iv = I.homeView({ narrow: width < 1100, over: !!v.dropOver, phase: imp && imp.phase, preview: !!v.importPreview });
   const down = I.modelDown(v.agChat, app.state.agent && app.state.agent.msgs); // HOM-063: the chip reads Skedy · Rules and a note says why
   return (
-    <div className="home" data-testid="home-page">
-      <MenuBar app={app} v={v} on={on} setOn={setOn} side={side} toggleSide={() => setSideSaved(!side)} toggleRef={toggleRef} width={width} hasProject={open} />
+    <div className="home" data-testid="home-page" ref={pageRef}>
+      <MenuBar app={app} v={v} on={on} setOn={setOn} side={side} toggleSide={() => setSideSaved(!side)} toggleRef={toggleRef} width={pageW} hasProject={open} />
       <div className="home-body">
         {side ? <SideMenu app={app} close={close} /> : null}
         <main className="home-pg">
