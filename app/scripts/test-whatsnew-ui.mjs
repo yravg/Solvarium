@@ -158,7 +158,7 @@ ok((await text('wn-count')) !== '', 'New: All brings every release back');
 await pg.screenshot({ path: SHOTS + '/new-window.png' });
 await pg.locator(sel('hdr-group-new')).click();
 await pg.locator(sel('rb-new-newest')).click();
-await pg.locator(sel('bar-item-wn:NEW-TAB')).click();
+await pg.locator('[data-testid^="bar-item-wn:"]').first().click();
 await pg.waitForSelector('[data-testid^="wn-card"], [data-testid^="tour"]', { timeout: 8000 }).catch(() => {});
 await pg.screenshot({ path: SHOTS + '/new-play.png' });
 ok(await pg.getByRole('button', { name: 'Skip tour' }).count() > 0, 'New: a row of the Newest menu plays that update');
