@@ -33,6 +33,8 @@ export const RELEASES = [
       s('F84', 'f84-review', 'Keep or undo each edit, then accept what is left as one undo step.', {"tab":"review"})),
     e('S13-optimize', 'improved', 'Optimize results', 'Set the runtime of a scenario search, then read the result: guards, finish shift, edits, links added, critical path changes, start changes, health score and a cost total.',
       s('F80', 'f80-runtime', 'Set how long the search runs, then start it.')),
+    e('S10-chainage', 'improved', 'Time-location chart on Harbour Viaduct', 'A new Harbour Viaduct copy opens with chainage from and to on its zone work and a saved time-chainage chart. A schedule with no positions now offers to take the geometry in one sentence.',
+      s('F72', 'lob-tip', 'The chart counts what it placed and what has no location.')),
   ] },
   { id: 'new-tab', date: '2026-11-02', title: 'New tab', entries: [
     e('NEW-TAB', 'new', 'New tab: what shipped in the last days', 'A New tab in the header lists the features added in the last 1, 3, 5 or 7 days. Tick the ones you want and tour them, or play one straight away.',
