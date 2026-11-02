@@ -50,7 +50,7 @@ Labels follow the catalogue of 2026-11-01 (four runtime captions, corrected usag
 - A browser with a saved dragged order keeps it until Reset all toolbars.
 - Redo and the Undo menu keep their stroke icons (views/UndoMenu.jsx not touched).
 - `test:surface` with `UI_URL` (live crawl) not run: old ids of default-off buttons need Add or remove buttons to show, so the crawl may list them; add them to `offCrawl` if so.
-- What's new entry and registry record not written; do that before landing.
+- What's new entry P6-TB written. No registry record: toolbars are not a window or PRD row.
 - Pre-existing, not touched: in All toolbars mode the sub-screen bar (`plan.subs`) draws an empty highlighted button.
 
 Next step: owner review at http://localhost:33033 (Toolbar style > Icons), then commit.
