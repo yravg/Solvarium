@@ -16,7 +16,7 @@ const MobileDigest = React.lazy(() => import('./views/MobileDigest.jsx')); // FE
 const loadHome = () => import('./views/HomeTab.jsx');
 const HomeTab = React.lazy(loadHome); // Home tab (docs/requirements/home-tab.prd.md), the first screen
 import KpiStrip from './views/KpiStrip.jsx';
-import GanttTab from './views/GanttTab.jsx';
+const GanttTab = React.lazy(() => import('./views/GanttTab.jsx')); // the Gantt is not the first screen (Home is): its own chunk like the other tabs
 import Footer from './views/Footer.jsx';
 import AgentDrawer from './views/AgentDrawer.jsx';
 import { SpiderStale, SpiderDragBar, P6Unchecked } from './views/SpiderBits.jsx';
