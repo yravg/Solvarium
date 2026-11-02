@@ -14,6 +14,7 @@ const S = {
   'count': ['{n} updates', '{n} pembaruan'],
   // the New tab
   'c_since': ['Added in the last', 'Ditambahkan dalam'], 'c_newest': ['Newest', 'Terbaru'], 'd_1': ['1 day', '1 hari'], 'd_n': ['{n} days', '{n} hari'], 'd_all': ['All', 'Semua'], 'd_tip': ['Show the features added in this period', 'Tampilkan fitur yang ditambahkan dalam periode ini'],
+  'wbs': ['WBS', 'WBS'], 'v_tree': ['Feature tree', 'Pohon fitur'], 'v_list': ['List', 'Daftar'], 'view': ['View', 'Tampilan'], 'tree_note': ['Each improvement, by area, update and page. Click a page to open it on the project you have open.', 'Setiap peningkatan, menurut area, pembaruan dan halaman. Klik halaman untuk membukanya di proyek yang sedang terbuka.'], 'open_of': ['Open {name}', 'Buka {name}'],
   'tour_sel': ['Tour selected ({n})', 'Tur yang dipilih ({n})'], 'pick_of': ['Select {name}', 'Pilih {name}'],
   // the tour card
   'card': ['Tour of updates', 'Tur pembaruan'], 'step_of': ['Step {n} of {m}', 'Langkah {n} dari {m}'], 'prev': ['Back', 'Kembali'], 'next': ['Next', 'Berikutnya'], 'finish': ['Finish', 'Selesai'], 'skip': ['Skip tour', 'Lewati tur'],

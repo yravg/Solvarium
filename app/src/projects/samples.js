@@ -5,6 +5,7 @@
 //   Spider source (Spider RSC): refinery, tower, datacentre
 import { makeCalendar } from '../engine/engine.js';
 import { spiderToProject } from '../io/spider.js';
+import { deriveChart, toF72, addChart } from '../analysis/tlchart/derive.js';
 
 const WEEK = { wd5: [1, 1, 1, 1, 1, 0, 0], wd6: [1, 1, 1, 1, 1, 1, 0], all7: [1, 1, 1, 1, 1, 1, 1] };
 const CAL_NAME = { wd5: '5-day week', wd6: '6-day week', all7: '7-day week' };
@@ -369,6 +370,7 @@ function engineProject(s) {
   };
 }
 
+const ZONE_M = 170;
 // The design canvas's demo: 13 zones, 258 activities, 4 crews on a 6-day week. Piers 9 to 12 run longer, so the critical path crosses them and the deck pours.
 function harbour() {
   const { acts, a } = plan('wd6');
@@ -403,6 +405,8 @@ function harbour() {
     a(id('460'), Z, `Strike scaffold pier ${z}`, 3, id('450'), { SCF: 1 });
     a(id('470'), Z, `Zone ${z} complete`, 0, id('460'));
   }
+  // S10: chainage from and to, as a P6 file carries them in UDFs. Each zone is one span of 170 m; milestones in a zone keep theirs, the chart leaves them off by duration
+  for (const x of acts) { const z = /^Zone (\d+)$/.exec(x.wbs); if (z) x.uf = { TC_START: (+z[1] - 1) * ZONE_M, TC_FINISH: +z[1] * ZONE_M }; }
   const all = Array.from({ length: 13 }, (_, i) => 'A' + (i + 1) + '470').join(',');
   a('A0090', G, 'Demobilise site compound', 6, all);
   a('A0100', G, 'As-built records', 8, all);
@@ -428,5 +432,10 @@ export function buildSample(key) {
     const by = new Map(s.acts.map(x => [x.id, x]));
     for (const a of project.activities) a.crash = by.get(a.id).crash;
   } else project = engineProject(s);
-  return Object.assign(project, { name: s.name, currency: s.currency, dayCost: s.dayCost, deadlineWd: s.deadlineWd, penaltyPerDay: s.penaltyPerDay, note: s.note });
+  Object.assign(project, { name: s.name, currency: s.currency, dayCost: s.dayCost, deadlineWd: s.deadlineWd, penaltyPerDay: s.penaltyPerDay, note: s.note });
+  if (key === 'harbour') { // the chart opens drawn: series by crew, like the board's legend by trade
+    const chart = deriveChart(project, { name: 'Harbour Viaduct, time-chainage', keys: { start: 'TC_START', finish: 'TC_FINISH' } });
+    project.ext = { F72: { ...toF72(chart), series: 'res', seriesStyle: {} }, TLC: addChart({ charts: [] }, chart).lib };
+  }
+  return project;
 }
