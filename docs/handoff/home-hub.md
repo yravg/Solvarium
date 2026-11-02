@@ -4,15 +4,26 @@ PRD: [../requirements/home-hub.prd.md](../requirements/home-hub.prd.md) (HUB-, S
 
 ## State (2026-11-02)
 
-Phase 0 (design) done, waiting for the owner. No app code yet: the owner rule is design first, build after approval.
+Phase 0 done: the owner approved canvas version 5 on 2026-11-02 and took the recommended defaults for Q1 to Q6. Questions from now on go to the delivery manager (`solvarium-manager`, `bash tools/manager.sh` or the agent), who answers for the owner with the recommended default and best practice. `claude/kind-lovelace-ipayzf` (bundle work) is merged in.
 
 | Phase | Scope | State |
 |---|---|---|
-| 0 | Canvas boards HM16 to HM18, owner answers Q1 to Q6 | boards published, owner review open |
-| 1 | Work pane HUB-001 to 008, HUB-010, HUB-024 | waits for phase 0 |
+| 0 | Canvas boards HM16 to HM18, owner answers Q1 to Q6 | approved 2026-11-02 |
+| 1 | Work pane HUB-001 to 008, HUB-010, HUB-024 | built 2026-11-02 (see Phase 1) |
 | 2 | Catalogue HUB-020 to 023, Session rail SES-001 to 008 | waits for phase 1 and Q1 |
 | 3 | SolvaMods MOD-001 to 008, Mods screen, Safe mode | waits for phase 1 and Q3 |
 | 4 | P1 rows | waits for phases 2 and 3 |
+
+## Phase 1: the work pane (built 2026-11-02)
+
+- The pane is the dock zone `home` of the window system (`workspace/logic/dock.js`: `ZONES`, `DOCK_DEFAULT.home` 560, width 420 px to 60 % of the window). No second window manager: tabs, Close, Pop out (the active tab only, `wsFloat`), resize and the layout store are the existing ones. `WindowHost` renders the zone on Home only (Q2); its tabs stay stored on the other tabs.
+- Rules are pure in `workspace/logic/homePane.js`: `paneRoute` (on Home a plain `wsOpen` lands in the pane; an explicit mode, another tab, U01 and action features keep today's behaviour; a descriptor `minW` wider than the pane opens a float with a note, Q6), `needsSchedule` (by category, or descriptor `needs`), `overlay` / `overlayWidth` (below 1100 px, at most 90 %), `tabKey`, `replyOpens`.
+- HUB-002: every opener on Home goes through `wsOpen`, so the menu, side menu, starts and chips land in the pane with no change of their own. HUB-007: `NeedsSchedule` in `WindowHost` replaces the built-in sample when no schedule is open. HUB-008: the existing `LazyWindow` boundary. HUB-010: Try it here in F102. HUB-024: Open chips under the Home composer from the reply's `opens` and sources.
+- Keys: Ctrl+\ hides / shows the pane, Left / Right / Delete on a pane tab, Esc to the composer (and collapses the overlay). Ctrl+W is the browser's and is not taken.
+- Q6 audit: `scripts/audit-pane-width.mjs [560] [--json] [--write]` (dev server) opens every window feature in the pane and measures sideways overflow outside a scroll box. At 560 px, 56 of 170 windows clip; `--write` gave each a `minW` in its own descriptor (560 + overflow, rounded up to 10; F03 keeps its hand-set 900). On Home those open as a float with a note, or in the pane once it is widened past their `minW` (up to 60 % of the window). Re-run it after a window's layout changes. Fixing the layouts of those windows so they fit is a separate job.
+- Strings: `i18n/ws/hub.js` (EN + ID), loaded by WindowHost and the Home composer.
+- Verified: `test:home-pane` (pure, CI), `test:home-pane-ui` 35/35 (dev server), `test:home-tab-ui` 158/158, `test:home-tab`, `test:home-composer`, `test:workspace`, `test:ws-w1`, `test:shell`, `test:jsx-literals`, `test:i18n-parity-rows`, `test:a11y-i18n`, `test:surface`, `test:dead`, `test:whatsnew`, `test:registry`, build. `test:perf-budget` stays red: 1279 KB gzip against 1278 before this phase (+1 KB, the chip helper and strings on Home), budget 950 KB.
+- Gotcha found: class names `home` and `overlay` are global in the app (`.home` page root, `.overlay` modal); the pane uses `hpane` and `ovl`.
 
 ## Canvas version 5
 
@@ -30,9 +41,9 @@ How it was made: `docs/design/home-tab-canvas/build.mjs` (section "Version 5"). 
 - SolvaHealth (F85) with no project open shows the built-in sample as if it were the user's schedule. HUB-007 replaces that with "Needs an open schedule" in the pane.
 - Today the New tab opens the What's new tour in the left panel beside Home; a feature opened from Home floats over it.
 
-## Owner decisions open
+## Owner decisions (2026-11-02)
 
-Q1 rail on the right; Q2 pane on Home only; Q3 who installs mods; Q4 presets as built-in slash commands; Q5 locked add-ins in the catalogue; Q6 narrow windows. Each has a recommended default in PRD section 8. Also on HM17: section order (as Claude Code, or Changes first).
+Q1 rail on the right, collapsible; Q2 pane on Home only; Q3 any planner installs T0 and T1 mods, T2 and T3 need an admin; Q4 presets become built-in slash commands; Q5 the catalogue names locked add-ins with the reason and Upgrade, never opens them; Q6 a window below its minimum width opens as a float with a note. HM17 section order: as Claude Code.
 
 ## Known limits
 

@@ -4,11 +4,30 @@
 // Rules (send key, Send or Stop, turn outcome, the Retry rule, chip label, schedule list, accepted) live in workspace/logic/homeComposer.js; this view only renders.
 import React from 'react';
 import { ACCEPT } from '../workspace/logic/homeDrop.js'; // the upload guard's extensions, .sprj included (HOM-021)
-import { tr } from '../i18n/index.js';
+import { tr, addStrings } from '../i18n/index.js';
+import { replyOpens } from '../workspace/logic/homePane.js';
+import hub from '../i18n/ws/hub.js';
 import { G } from '../workspace/shell/glyphs.jsx';
 import * as C from '../workspace/logic/homeComposer.js';
 import { latestCutoff } from '../projects/store.js';
 import { bestEffort } from '../util/safe.js';
+
+addStrings(hub);
+
+// home-hub HUB-024: the features Skedy's latest reply names, as Open chips; on Home wsOpen puts them in the work pane
+function OpenChips({ app, from }) {
+  const known = new Set((app.wsFeatures ? app.wsFeatures() : []).map(f => f.id));
+  const chips = replyOpens(app.state.agent && app.state.agent.msgs, from, known);
+  if (!chips.length) return null;
+  return (
+    <span className="home-opens" role="group" aria-label={tr('ws.hub.opens_label')} data-testid="home-opens">
+      {chips.map(c => (
+        <button key={c.feature} type="button" className="home-chip" data-testid={'home-open-' + c.feature} onClick={() => app.wsOpen(c.feature, c.props)}>
+          {tr('ws.hub.open_chip', { name: app.wsFeatureName ? app.wsFeatureName(c.feature) : c.feature })}
+        </button>))}
+    </span>
+  );
+}
 
 function ScheduleChip({ app, name }) {
   const [open, setOpen] = React.useState(false);
@@ -42,7 +61,7 @@ export default function HomeComposer({ app, v, top }) { // top: what Home shows 
   const name = app.projActive && app.projActive() && app.project ? String(app.project.name || '') : ''; // the open schedule, as the context line reads it
   const [text, setText] = React.useState('');
   const [outcome, setOutcome] = React.useState(null); // null, a key of C.NOTE, or failed / fallback (C.retryPrompt): what the line under the box says
-  const turn = React.useRef(null), last = React.useRef(''), why = React.useRef(null); // the question on its way ({ text, from }); the last one sent, for Retry; why the model failed
+  const turn = React.useRef(null), last = React.useRef(''), why = React.useRef(null), lastFrom = React.useRef(-1); // the question on its way ({ text, from }); the last one sent, for Retry; why the model failed
   const fileRef = React.useRef(null);
   const busy = !!v.agBusy, ctl = C.sendControl(text, busy);
   const chip = C.statusChip(v.agChat);
@@ -52,7 +71,7 @@ export default function HomeComposer({ app, v, top }) { // top: what Home shows 
     Promise.resolve(v.onAgentSend(t)).catch(bestEffort('Home send: a turn that threw reads as failed once it ends, with Retry (HOM-062)'));
     app.setState(s => s, () => { // after React commits the user message agentSend pushed
       if (!C.accepted(before, app.state.agent.msgs, from, t)) { setOutcome('not_sent'); return; } // HOM-062: the typed text stays
-      setText(''); setOutcome('sent'); turn.current = { text: t, from }; last.current = t;
+      setText(''); setOutcome('sent'); turn.current = { text: t, from }; last.current = t; lastFrom.current = from;
       settle(); // a turn that already ended (it threw at once) never shows busy
     });
   };
@@ -95,6 +114,7 @@ export default function HomeComposer({ app, v, top }) { // top: what Home shows 
           {rp ? <span>{tr(rp.textKey, { ...rp.vals, reason: rp.reasonKey ? tr(rp.reasonKey) : '' })}</span> : <span>{tr(C.NOTE[outcome])}</span>}
           {rp && rp.action ? <button type="button" className="home-link" data-testid={rp.action === 'retry_model' ? 'home-cmp-retry-model' : 'home-cmp-retry'} onClick={() => send(last.current)}>{tr(rp.buttonKey)}</button> : null}
           <button type="button" className="home-link" data-testid="home-cmp-open-assist" onClick={toAssist}>{tr('ws.home.cmp_open_assist')}</button>
+          {lastFrom.current >= 0 ? <OpenChips app={app} from={lastFrom.current} /> : null}
         </> : null}
       </p>
     </div>

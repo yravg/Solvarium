@@ -21,6 +21,14 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'hub-11', date: '2026-11-02', title: 'Home as hub', entries: [
+    e('home-pane', 'new', 'Features open beside Home', 'On Home, a feature you open from the menu, the side menu, Start from or Skedy opens in a work pane on the right, as a tab, so your question and the feature sit side by side. Close a tab, pop it out to a window, resize the pane or hide it with Ctrl+\\; it comes back as you left it. A feature that needs a schedule says so when none is open.',
+      s('F85', null, 'SolvaHealth opens in the work pane on Home.')),
+    e('home-try-here', 'new', 'Try it here', 'Each update in the What\'s new tour that opens a window has Try it here. On Home it opens that feature in the work pane, beside the tour.',
+      s('F102', null, 'Try it here opens the update\'s window beside the tour.')),
+    e('home-open-chips', 'new', 'Open what Skedy names', 'When Skedy\'s reply on Home names a feature, an Open chip shows under the message box; it opens that feature in the work pane.',
+      t('home', 'home-composer', 'Open chips of Skedy\'s reply show under the message box.')),
+  ] },
   { id: 'home-11', date: '2026-11-02', title: 'Home', entries: [
     e('home-tab', 'new', 'Home opens first', 'Solvarium now opens on Home: a greeting, a menu bar with File, Connections, Skedy, View, Help and Quick access, and a side menu with your recent schedules, places and add-ins. The ribbon and panes stay on the other tabs.',
       t('home', 'home-menubar', 'The Home menu bar: every item runs the same command as the palette.'),

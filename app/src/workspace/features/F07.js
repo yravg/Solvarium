@@ -7,5 +7,6 @@ export default defineFeature({
   keywords: ['gantt', 'panes', 'legend', 'palette', 'time scale', 'zoom', 'links', 'driving', 'beam', 'assignment rows', 'splitter', 'cursor', 'histogram', 'EVA', 'materials'],
   stories: ['SP-11-01', 'SP-11-02', 'SP-11-03', 'SP-11-05', 'SP-11-06', 'SP-17-25', 'SP-17-30'],
   size: { w: 940, h: 640 },
+  minW: 770, // home-hub Q6: measured by scripts/audit-pane-width.mjs
   load: () => import('../windows/F07Window.jsx'),
 });

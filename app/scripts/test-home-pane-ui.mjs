@@ -1,0 +1,135 @@
+// Home as hub phase 1 in the browser (docs/requirements/home-hub.prd.md HUB-001 to 010, HUB-024; canvas board HM16): features opened on Home
+// land in the work pane as tabs, keys and Pop out work, Calendars is too wide and floats with a note, the pane stays on Home only and comes
+// back after a reload, an empty schedule says so, a failed load stays in its tab, 1024 px slides the pane over the page, and an Open chip
+// of Skedy's reply opens in the pane.
+// Needs a dev server on UI_URL (default http://127.0.0.1:33033). Run from app/: node scripts/test-home-pane-ui.mjs
+import { chromium } from 'playwright';
+const BASE = process.env.UI_URL || 'http://127.0.0.1:33033';
+let n = 0, bad = 0;
+const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '  ok  ' : '  FAIL ') + m); };
+const b = await chromium.launch();
+const fresh = async (width, height, { demo = true, ctx: keep } = {}) => {
+  const ctx = keep || await b.newContext({ viewport: { width, height } });
+  if (!keep) await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  const pg = await ctx.newPage(), errs = []; pg.on('pageerror', e => errs.push(e.message));
+  await pg.route('**/api/auth/me', r => r.fulfill({ status: 404, body: '' }));
+  await pg.goto(BASE + '/'); await pg.waitForFunction(() => window.__wsApp && window.__wsApp.state.ready, null, { timeout: 40000 }).catch(() => {});
+  await pg.waitForSelector('[data-testid=home-page]', { timeout: 20000 }).catch(() => {});
+  if (demo) {
+    await pg.waitForSelector('[data-testid=home-demo-demo-riv]', { timeout: 20000 }).catch(() => {});
+    await pg.locator('[data-testid=home-demo-demo-riv]').click();
+    await pg.waitForFunction(() => window.__wsApp.projActive(), null, { timeout: 30000 }).catch(() => {});
+    await pg.evaluate(() => window.__wsApp.setState({ tab: 'home' })); await pg.waitForTimeout(800);
+  }
+  return { ctx, pg, errs };
+};
+const count = (pg, sel) => pg.locator(sel).count();
+const inPane = (pg, id) => pg.locator('[data-testid=ws-dock-home] [data-testid="ws-win-' + id + '"], [data-testid=ws-dock-home] [data-testid="ws-pane-' + id + '"]').count();
+const wait = (pg, sel) => pg.waitForSelector(sel, { timeout: 15000 }).catch(() => null);
+
+// ---- wide window, a schedule open
+{
+  const { ctx, pg, errs } = await fresh(1600, 1000);
+  ok(await count(pg, '[data-testid=ws-dock-home]') === 0, 'no pane until a feature is opened');
+  await pg.locator('[data-testid=home-side-whats-new]').click(); await wait(pg, '[data-testid=ws-dock-home]');
+  ok(await inPane(pg, 'F102') > 0, 'HUB-002: the side menu What is new opens in the pane');
+  ok(await count(pg, '[data-testid=home-composer]') === 1, 'Home keeps its composer beside the pane');
+  await pg.locator('[data-testid=home-side-alerts]').click(); await pg.waitForTimeout(600);
+  await pg.evaluate(() => window.__wsApp.wsOpen('F85')); await wait(pg, '[data-testid=ws-dock-home] [data-testid="ws-pane-F85"]');
+  ok(await count(pg, '[data-testid=ws-dock-home] [data-testid^="ws-tab-"]') === 3, 'HUB-003: three features, three pane tabs');
+  ok(await count(pg, '.ws-layer [data-testid^="ws-win-"]') === 0, 'nothing floats over Home');
+  await pg.waitForTimeout(1500);
+  ok(await count(pg, '[data-testid=ws-dock-home] [data-testid=ws-failed-F85]') === 0 && await pg.locator('[data-testid="ws-pane-F85"]').innerText().then(t => t.length > 20), 'SolvaHealth renders inside the pane');
+  // keys (HUB-005)
+  await pg.locator('[data-testid="ws-tab-F85"]').focus(); await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(300);
+  ok(await pg.evaluate(() => { const g = window.__wsApp.state.ws.groups.find(x => x.zone === 'home'); return g.active; }) === 'F102', 'Right on the last tab wraps to the first');
+  ok(await pg.evaluate(() => document.activeElement && document.activeElement.dataset.testid) === 'ws-tab-F102', 'and the focus moves with it');
+  await pg.keyboard.press('Escape'); await pg.waitForTimeout(200);
+  ok(await pg.evaluate(() => document.activeElement && document.activeElement.dataset.testid) === 'home-cmp-text', 'Esc hands the focus back to the composer');
+  await pg.locator('[data-testid="ws-tab-F76"]').focus(); await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('Delete'); await pg.waitForTimeout(300);
+  ok(await count(pg, '[data-testid=ws-dock-home] [data-testid^="ws-tab-"]') === 2, 'Delete closes the active pane tab');
+  // Try it here (HUB-010)
+  await pg.locator('[data-testid="ws-tab-F102"]').click(); await pg.waitForTimeout(500);
+  const tryBtn = pg.locator('[data-testid^="wn-try-"]').first();
+  const tid = await tryBtn.getAttribute('data-testid').catch(() => null);
+  ok(!!tid, 'HUB-010: the tour has Try it here on an update that opens a window');
+  if (tid) {
+    const want = await pg.evaluate((id) => { /* the entry's window */ return id; }, tid.slice(7));
+    await tryBtn.click(); await pg.waitForTimeout(800);
+    const active = await pg.evaluate(() => { const ws = window.__wsApp.state.ws, g = ws.groups.find(x => x.zone === 'home'); return ws.wins[g.active].id; });
+    ok(active !== 'F102', 'Try it here opens that feature as the active pane tab (' + want + ' -> ' + active + ')');
+  }
+  // Q6: Calendars is wider than the pane
+  await pg.evaluate(() => window.__wsApp.wsOpen('F03')); await pg.waitForTimeout(800);
+  ok(await inPane(pg, 'F03') === 0 && await count(pg, '.ws-layer [data-testid="ws-win-F03"]') === 1, 'Q6: Calendars opens as a window, not in the 560 px pane');
+  ok(/more room/i.test(await pg.locator('body').innerText()), 'with a note that says why');
+  await pg.evaluate(() => window.__wsApp.wsClose('F03'));
+  // Pop out (HUB-003)
+  const key = await pg.evaluate(() => { const g = window.__wsApp.state.ws.groups.find(x => x.zone === 'home'); return g.active; });
+  await pg.locator('[data-testid="ws-float-' + key + '"]').click(); await pg.waitForTimeout(400);
+  ok(await count(pg, '.ws-layer [data-testid="ws-win-' + key + '"]') === 1, 'Pop out moves the active tab to a float');
+  await pg.evaluate((k) => window.__wsApp.wsClose(k), key);
+  // Ctrl+\ (HUB-005), Home only (Q2), remembered (HUB-004)
+  await pg.locator('[data-testid=home-cmp-text]').focus(); await pg.keyboard.press('Control+\\'); await pg.waitForTimeout(300);
+  ok(await pg.locator('[data-testid=ws-dock-home]').getAttribute('data-shut') === '1', 'Ctrl+\\ collapses the pane to its show button');
+  await pg.keyboard.press('Control+\\'); await pg.waitForTimeout(300);
+  ok(await pg.locator('[data-testid=ws-dock-home]').getAttribute('data-shut') !== '1', 'and opens it again');
+  await pg.evaluate(() => window.__wsApp.setState({ tab: 'gantt' })); await pg.waitForTimeout(800);
+  ok(await count(pg, '[data-testid=ws-dock-home]') === 0, 'Q2: the pane is not on other tabs');
+  await pg.evaluate(() => window.__wsApp.setState({ tab: 'home' })); await pg.waitForTimeout(600);
+  ok(await count(pg, '[data-testid=ws-dock-home]') === 1, 'and comes back on Home');
+  const tabsBefore = await count(pg, '[data-testid=ws-dock-home] [data-testid^="ws-tab-"]');
+  await pg.reload(); await pg.waitForFunction(() => window.__wsApp && window.__wsApp.state.ready, null, { timeout: 40000 }).catch(() => {});
+  await pg.evaluate(() => window.__wsApp.setState({ tab: 'home' })); await pg.waitForTimeout(1500);
+  ok(await count(pg, '[data-testid=ws-dock-home] [data-testid^="ws-tab-"]') === tabsBefore || await count(pg, '[data-testid=ws-dock-home] .ws-win') === 1, 'HUB-004: after a reload the pane tabs are back');
+  // HUB-008: a window that fails to load stays in its tab
+  await pg.evaluate(() => { const a = window.__wsApp; a.wsRegister({ id: 'F998', name: 'Broken test window', category: 'help', keywords: [], state: 'available', minRole: 'viewer', singleton: true, size: { w: 600, h: 400 }, load: () => Promise.reject(new Error('chunk failed (test)')) }); a.wsOpen('F998'); });
+  await wait(pg, '[data-testid=ws-failed-F998]');
+  ok(await count(pg, '[data-testid=ws-dock-home] [data-testid=ws-failed-F998]') === 1, 'HUB-008: a failed load shows its error in its pane tab');
+  ok(await count(pg, '[data-testid=home-composer]') === 1, 'and Home keeps working');
+  await pg.evaluate(() => window.__wsApp.wsClose('F998'));
+  // HUB-024: the Open chip of Skedy's reply
+  await pg.evaluate(() => { const a = window.__wsApp; a.agentSend = (t) => new Promise(res => a.setState(s => ({ agent: { ...s.agent, msgs: [...s.agent.msgs, { role: 'user', text: t, t: Date.now() }, { role: 'agent', text: 'Health checks live in SolvaHealth.', opens: [{ feature: 'F85' }], t: Date.now() + 1 }] } }), res)); a.setState({}); }); // re-render so Home sends through the stub
+  await pg.waitForTimeout(500);
+  await pg.evaluate(() => window.__wsApp.wsClose('F85'));
+  await pg.locator('[data-testid=home-cmp-text]').fill('where are the health checks?'); await pg.keyboard.press('Enter');
+  await wait(pg, '[data-testid="home-open-F85"]');
+  ok(await count(pg, '[data-testid="home-open-F85"]') === 1, 'HUB-024: the reply names SolvaHealth, so an Open chip shows on Home');
+  await pg.locator('[data-testid="home-open-F85"]').click(); await pg.waitForTimeout(800);
+  ok(await inPane(pg, 'F85') > 0, 'the chip opens it in the pane');
+  const real = errs.filter(e => !/chunk failed \(test\)/.test(e)); // React also reports the chunk the HUB-008 check breaks on purpose
+  ok(real.length === 0, 'no page errors' + (real.length ? ': ' + real[0] : ''));
+  await ctx.close();
+}
+
+// ---- no schedule open (HUB-007)
+{
+  const { ctx, pg, errs } = await fresh(1600, 1000, { demo: false });
+  await pg.evaluate(() => window.__wsApp.wsOpen('F85')); await wait(pg, '[data-testid=ws-needs-F85]');
+  ok(await count(pg, '[data-testid=ws-dock-home] [data-testid=ws-needs-F85]') === 1, 'HUB-007: with no schedule open, SolvaHealth says it needs one');
+  ok(await count(pg, '[data-testid=ws-needs-open-F85]') === 1, 'with Open a schedule');
+  await pg.evaluate(() => window.__wsApp.wsOpen('F102')); await pg.waitForTimeout(800);
+  ok(await count(pg, '[data-testid=ws-needs-F102]') === 0, 'the What is new tour does not need one');
+  ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
+  await ctx.close();
+}
+
+// ---- 1024 px (HUB-006)
+{
+  const { ctx, pg, errs } = await fresh(1024, 768);
+  await pg.evaluate(() => window.__wsApp.wsOpen('F85')); await wait(pg, '[data-testid=ws-dock-home]'); await pg.waitForTimeout(600);
+  ok(await pg.locator('[data-testid=ws-dock-home]').getAttribute('data-overlay') === '1', 'below 1100 px the pane slides over the page');
+  const w = await pg.locator('[data-testid=ws-dock-home]').evaluate(el => el.getBoundingClientRect().width);
+  ok(w <= 1024 * 0.9 + 1, 'at most 90 % of the page (' + Math.round(w) + ' px)');
+  ok(await pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no sideways scroll');
+  await pg.locator('[data-testid="ws-tab-F85"], [data-testid=ws-dock-home] .ws-win').first().focus().catch(() => {});
+  await pg.locator('[data-testid=ws-dock-home] .ws-win').first().focus(); await pg.keyboard.press('Escape'); await pg.waitForTimeout(300);
+  ok(await pg.locator('[data-testid=ws-dock-home]').getAttribute('data-shut') === '1', 'Esc collapses it');
+  ok(await pg.evaluate(() => document.activeElement && document.activeElement.dataset.testid) === 'home-cmp-text', 'and the focus returns to the composer');
+  ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
+  await ctx.close();
+}
+
+await b.close();
+console.log(`\n${n - bad}/${n} checks pass`);
+process.exit(bad ? 1 : 0);
