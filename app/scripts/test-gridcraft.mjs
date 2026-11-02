@@ -19,6 +19,10 @@ console.log('step 1: the palette finds GridCraft');
   eq(C.searchCommands(cmds, 'gridcraft').map(r => r.cmd.id).sort(), ['open:F115', 'open:F127'], '"gridcraft" lists the workbook viewer and the field extract');
   const w = (await import('../src/workspace/features/F182.js')).default;
   ok(w.keywords.includes('gridcraft') && w.id === 'F182', 'the GridCraft window is F182 and answers to "gridcraft"');
+  const R = await import('../src/workspace/logic/ribbon.js');
+  const items = R.ribbonModel('plan', { t: (k) => k, features: new Map([['F182', { ...w, state: 'ready' }]]), nameOf: (x) => x, role: 'planner', tab: 'gantt' }, {}).flatMap(c => c.items);
+  const it = items.find(i => i.key === 'f:F182');
+  ok(it && it.testid === 'rb-f-F182' && it.act.id === 'F182', 'step 8: the Plan ribbon opens GridCraft');
 }
 
 console.log('step 4: the build output is the pinned commit');

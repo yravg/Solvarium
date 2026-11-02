@@ -31,7 +31,7 @@ const SUB_ICON = { 'assurance:parity': 'eye', 'assurance:quality': 'tag', 'assur
 
 // which extra commands each group carries: [cluster id, [item specs]]  (calc:x = calculation command, f:ID = feature window, gv:v = Gantt view, reset)
 const EXTRA = {
-  plan: [['project', ['f:F05', 'm:project', 'm:action', 'm:filter']]],
+  plan: [['project', ['f:F05', 'f:F182', 'm:project', 'm:action', 'm:filter']]],
   // the mock's Schedule toolbars: Edit (below), Calculate, Layout, Display; the Gantt Menus entry stays in the Menus dropdown
   schedule: [['calc', [...CALC.map(([c]) => 'calc:' + c), 'm:calc', 'reset', 'cmd:optimize']], ['layout', ['cols', 'gp:rows', 'cmd:sort', 'cmd:filter', 'gp:show', 'gp:time', 'gp:layouts']], ['display', ['gv:act', 'gv:tl', 'gv:res', 'gv:mat', 'f:F03', 'f:F59', 'sub:logic', 'gtopts']]],
   resources: [['views', ['gv:res']], ['calc', ['calc:level', 'calc:peaks', 'calc:costs']]],
@@ -59,7 +59,7 @@ const AN = { crit: ['flag', { do: 'cmd', id: 'critical-path' }], drag: ['trend',
   dcma: ['check', { do: 'tab', tab: 'valid' }], float: ['clock', { do: 'tab', tab: 'dash' }] };
 const PANEL_ITEM = { rows: ['tree', 'group'], show: ['display', 'bars'], time: ['trend', 'timescale'], layouts: ['eye', 'layouts'] };
 const PANE_ICON = { props: 'sliders', why: 'route', notes: 'note', loading: 'bars', tags: 'tag', expect: 'check' };
-const FEATURE_ICON = { F170: 'spark', F171: 'layers', F172: 'shield', F173: 'route', F174: 'users', F176: 'note', F177: 'flag', F178: 'trend', F179: 'calc', F180: 'share', U01: 'all', F05: 'restore', F03: 'cal', F59: 'layers', F36: 'exchange', F62: 'peaks', F54: 'flag', F43: 'alert', F66: 'play', F60: 'layers', F63: 'peaks', F61: 'route', F47: 'note', F55: 'org', F72: 'clock', F53: 'search', F46: 'dollar', U02: 'views' };
+const FEATURE_ICON = { F182: 'data', F170: 'spark', F171: 'layers', F172: 'shield', F173: 'route', F174: 'users', F176: 'note', F177: 'flag', F178: 'trend', F179: 'calc', F180: 'share', U01: 'all', F05: 'restore', F03: 'cal', F59: 'layers', F36: 'exchange', F62: 'peaks', F54: 'flag', F43: 'alert', F66: 'play', F60: 'layers', F63: 'peaks', F61: 'route', F47: 'note', F55: 'org', F72: 'clock', F53: 'search', F46: 'dollar', U02: 'views' };
 
 // The contextual tab: it shows after the groups only while activities are selected, and is not one of the GROUPS (no screen, no slot, no Alt+Shift number).
 export const CONTEXT_GROUP = 'activity';
