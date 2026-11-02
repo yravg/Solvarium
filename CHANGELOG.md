@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- GridCraft now has a button: Plan ribbon, Project group, opens the F182 spreadsheet.
+- Feature tracker: new features, under development, coming soon and what waits on the owner (docs/tracker/, skill solvarium-tracker).
+- GridCraft now has a button: Plan ribbon, Project group, opens the F182 spreadsheet.
+- Feature tracker: new features, under development, coming soon and what waits on the owner (docs/tracker/, skill solvarium-tracker).
 - Two demo logins for tests (`demo1@solvarium.test`, `demo2@solvarium.test`): seeded by `SOLV_DEMO_USERS=1`, refused in production; tests sign in through `app/scripts/lib/demo-login.mjs`. New suite `npm run test:demo-logins`.
 - GridCraft sign-in hand-off (design in `docs/plans/gridcraft-shared-signin.md`): `server/signin-ticket.mjs` issues a 60-second signed one-time ticket only to a signed-in member who may open the project (demo, own or granted) and redeems it once; off unless `SCHEDMATE_TICKET_SECRET` and `SCHEDMATE_TICKET_AUDIENCES` are set. The GridCraft window (F182) gets an "Open in Milestone" button that appears only when the server offers tickets and sends the accepted workbook straight to the Milestone window after it answers. Not wired into the server routes yet. New suite `npm run test:signin-ticket`.
 - GridCraft: the palette finds the field report extract (F127) as well as the workbook viewer (F115) when you search "gridcraft". New suite `npm run test:gridcraft`.
