@@ -22,6 +22,7 @@ import { useNavMode } from '../workspace/logic/navMode.js';
 import { Ribbon, GroupTabs, RibbonFold, RibbonMenus, DisplayMenu, FileTab } from '../workspace/shell/Ribbon.jsx';
 import { useBar } from '../workspace/shell/ShellBar.jsx';
 import QuickPins from '../workspace/shell/QuickPins.jsx';
+import { useRibbonPref } from '../workspace/logic/ribbonPref.js';
 import { FavTabStar } from '../workspace/shell/Favs.jsx';
 import { ToastStack } from '../workspace/shell/ActivityCentre.jsx';
 import { usePanels } from '../workspace/shell/adapter.js';
@@ -260,6 +261,7 @@ const projPill = (label, app) => {
 };
 
 function GroupedHeader({ v, pv, app, ro, tabMap }) {
+  const rp = useRibbonPref();
   const m = useBar(app, v), navMode = useNavMode(), tree = navMode === 'tree';
   const [pillMenu, setPillMenu] = React.useState(false);
   // Project tree mode: the tree is the U13 window; it opens with the mode and again each time the switch is pressed (setNavMode fires its event every time)
@@ -314,7 +316,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
               </div>
             ) : null}
           </div>
-          {app && app.wsOpen ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}
+          {app && app.wsOpen && (tree || rp.collapsed) ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}
           <div className="spacer" />
           {app && app.wsOpen ? <BackNav app={app} tid="wq-nav" /> : null}
           {app && app.wsOpen ? <SearchButton app={app} /> : null}
@@ -362,7 +364,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
           <DisplayMenu app={app} m={m} tabs={tabMap} tree={tree} />
           {tree ? null : <RibbonFold />}
         </div>
-        {tree ? null : <div className="rb-row"><div className="rb-main"><Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} /></div></div>}
+        {tree ? null : <div className="rb-row">{app && app.wsOpen && !rp.collapsed ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}<div className="rb-main"><Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} /></div></div>}
       </div>
       <ViewerBanner />
       <EditionBanner app={app} />

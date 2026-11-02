@@ -22,10 +22,14 @@ const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still 
 
 export const RELEASES = [
   { id: 'top-row-11', date: '2026-11-02', title: 'Top of the screen', entries: [
-    e('top-one-row', 'improved', 'Schedules and strip share one row', 'The open schedules, Back and Forward, the path, Save, Changes, Clone schedule and AI now sit on one row, so the page gets more height. The strip has no second Share; Share stays on the title row.',
+    e('top-one-row', 'improved', 'Schedules and strip share one row', 'The open schedules, Back and Forward and the path now sit on one row, so the page gets more height. The strip has no second Share; Share stays on the title row.',
       t('gantt', 'wq-toprow', 'Open schedules and the strip sit on one row.')),
     e('tab-order', 'improved', 'Assist comes first', 'The ribbon tabs now read Assist, Plan, Schedule, Resources, Analyse, Risk, Report, PlanLab, Assure, Add-ins, New. Alt+Shift+1 opens Assist.',
       t('agent', 'hdr-group-assist', 'Assist is the first ribbon tab.')),
+    e('rail-actions', 'improved', 'Undo and Save on the right rail', 'Undo, Save, Changes and Clone schedule moved to the foot of the right rail. Agent and Panes are the rail buttons already there, so the second copies are gone.',
+      t('gantt', 'wq-actions', 'The schedule actions sit at the foot of the right rail.')),
+    e('quick-column', 'improved', 'Quick column is back', 'Pinned Quick commands sit in a column left of the ribbon again. When the ribbon is folded they move to the title row, so they never disappear.',
+      t('gantt', 'hdr-quick', 'Pinned commands, three to a column.')),
   ] },
   { id: 'pages-11', date: '2026-11-01', title: 'Main pages redrawn', entries: [
     e('pg-dash', 'improved', 'Dashboard page redrawn', 'The Dashboard is one ruled surface.',
