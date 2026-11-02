@@ -137,9 +137,13 @@ export const agentChatActions = {
       const an = await this.agentAnalysis(msg, q);
       if (an) { await reply(an); return; }
       const ag = this.state.agent;
+      // HUB-021 / HUB-022: "where / how do I / what is <feature>" from the feature catalogue (agent/catalogue.js, loaded on such wordings only).
+      // No model: the catalogue answers with Open chips. A model: its records ground the model, which may name only catalogue features.
+      const cat = !q && /^\s*(where|how|what|which|is there|open|di\s*mana|bagaimana|cara|apa|buka)\b/i.test(msg) ? await this.agentCatalogue(msg) : null;
+      if (cat && !(ag.model && ag.model.on && providerReady(activeProvider(ag.model)))) { gate('kb_answer'); await reply(cat.reply); return; }
       // Jev (System One, a decision model): classifies a paraphrased edit the rules missed, in one call; confidence-gated, the number comes from the wording, the planner still Accepts (agent/jevEdit.js)
       const jev = ag.model && this.modelStore && this.modelStore.decide ? providerFor(ag.model, 'typesafe') : null;
-      if (jev && providerReady(jev) && !q) {
+      if (jev && providerReady(jev) && !q && !cat) {
         gate('propose_edits');
         const j = await jevEdit({ project: p, message: msg, ask: (st, qs) => this.modelStore.decide(jev.id, st, qs) });
         if (j) {
@@ -156,7 +160,7 @@ export const agentChatActions = {
         try {
           const tag = this.agentProjectTag();
           const lessons = this.lessons ? this.lessons.forNodes(chipNodeIds(tag.project, Agent.collectChips(p, msg))).slice(-5) : [];
-          const grounding = buildGrounding({ project: p, message: msg, projectCode: tag.project, brain: this._brain, lessons, memory: (turn.mem || []).map(memoryLine), trainVersion: LIVE_TRAIN_VERSION, cpm: this.agentCpm(), xTools: this._xTools });
+          const grounding = buildGrounding({ project: p, message: msg, projectCode: tag.project, brain: this._brain, lessons, memory: (turn.mem || []).map(memoryLine), trainVersion: LIVE_TRAIN_VERSION, cpm: this.agentCpm(), xTools: this._xTools, catalogue: cat ? cat.lines : '' });
           // NFR-007: the text shows while the model writes it (at most one paint per 60 ms); JSON meant for the rules is not shown
           let said = '', due = 0;
           const onDelta = (t) => {
@@ -185,7 +189,8 @@ export const agentChatActions = {
               const w = await import('../workspace/logic/chatWire.js').then(m => m.chatIntentScenario(this, gi, msg), () => null);
               if (w) { await reply({ ...w, mode: modeTag }); return; }
             }
-            await reply({ role: 'agent', text: out.text, chips: grounding.chips, mode: modeTag });
+            // HUB-022: a model answer naming a feature the catalogue lacks is replaced by the offline answer
+            await reply(cat ? (await import('../agent/catalogue.js')).modelAnswer(this._catalogue, cat, out.text, modeTag) : { role: 'agent', text: out.text, chips: grounding.chips, mode: modeTag });
             return;
           }
         } catch (e) {
@@ -213,6 +218,7 @@ export const agentChatActions = {
         await reply({ role: 'agent', text: a.text, chips: a.chips || [], matches: a.matches || [], mode: 'rules', ...(to ? { refs: [{ kind: 'screen', label: to.label, to: to.to }] } : {}) });
         return;
       }
+      if (cat) { gate('kb_answer'); await reply(cat.reply); return; } // the model said nothing usable: the catalogue answer stands
       gate('help');
       await reply({ role: 'agent', text: 'I can query the schedule or propose edits. Use # to mention activities, WBS, or activity codes.\n\nTry:\n' + this.agentExamples().map(e => '- ' + e).join('\n'), chips: [], mode: 'rules' });
     } catch (g) {
@@ -261,6 +267,15 @@ export const agentChatActions = {
   async agentKnowledge(msg) {
     let raw = null; try { raw = localStorage.getItem('airl.wiki.v1'); } catch { /* no storage */ }
     return raw ? (await import('../agent/kbChat.js')).kbReply(msg) : null;
+  },
+  // HUB-020: the catalogue is built once per language from the running app's descriptors, commands, Home menu and What's new
+  async agentCatalogue(msg) {
+    const lang = getLocale() === 'id' ? 'id' : 'en';
+    try {
+      const [C, A] = await Promise.all([import('../agent/catalogue.js'), import('../agent/catalogueApp.js')]);
+      if (!this._catalogue || this._catalogue.lang !== lang) this._catalogue = A.appCatalogue(this, lang);
+      return C.catalogueAnswer(this._catalogue, msg);
+    } catch { return null; } // a chunk that fails to load leaves the other answers
   },
   agentAnswerCard(t, optionId) { import('../agent/kbChat.js').then(k => k.answerCardFor(this, t, optionId)); },
   agentOpenOutput(o) { import('../agent/kbChat.js').then(k => k.openOutput(this, o)); },
