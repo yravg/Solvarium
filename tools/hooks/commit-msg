@@ -1,7 +1,12 @@
 #!/bin/sh
-# Refuses a commit whose message or staged lines carry client data (codes, IDs, project / file names from the owner's files).
+# Refuses a commit whose message or staged lines carry client data (codes, IDs, project / file names from the owner's files),
+# and a feat / perf commit with no New tab (What's new) entry.
 # Installed by tools/install-hooks.sh. Skips (exit 0) on a computer without the owner's files.
 msg=$(realpath "$1") || exit 1
 root=$(git rev-parse --show-toplevel) || exit 0
 [ -f "$root/app/scripts/test-no-client-codes.mjs" ] || exit 0
-cd "$root/app" && exec node scripts/test-no-client-codes.mjs --commit "$msg" > /dev/null
+cd "$root/app" || exit 0
+node scripts/test-no-client-codes.mjs --commit "$msg" > /dev/null || exit 1
+# New tab rule: a feat or perf commit records a What's new entry, or says "What's new: none (<reason>)" (scripts/check-whatsnew-commit.mjs)
+[ -f scripts/check-whatsnew-commit.mjs ] || exit 0
+exec node scripts/check-whatsnew-commit.mjs --commit "$msg"

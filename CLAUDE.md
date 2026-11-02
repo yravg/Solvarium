@@ -96,6 +96,7 @@ Cursor, Claude Code and Hermes bots edit this repo at the same time. Before edit
 
 <!-- claude-reflect: learned rules (saved from the band; edit freely) -->
 ## Learned rules
+- New tab rule (owner, 2026-11-02): every new feature or improvement gets a What's new entry (the New tab) in the same commit: `node scripts/whatsnew-add.mjs` (from `app/`), then `node scripts/test-whatsnew.mjs`. The commit-msg hook refuses a `feat` or `perf` commit that does not stage `app/src/workspace/logic/whatsNew.js`, unless its body has the line `What's new: none (<reason>)`. Subagents that cannot touch `whatsNew.js` report the entry text; the lead records it. Re-run `bash tools/install-hooks.sh` in each clone to get the updated hook.
 - Worktrees: keep at most ~5 live under `E:\devSchedule\wt-*`. Create sparse: `git worktree add --no-checkout <path> -b <branch>` then `git -C <path> sparse-checkout set app server tools` and `git -C <path> checkout` (skip `chats/`, `project/`, `docs/`, `hub-project/` unless the task touches them). Never make a plain folder copy of the repo. Remove the worktree (`git worktree remove <path>`) once its branch is merged; the branch stays.
 - When implementing UI from the design mock, match its font families and sizes exactly, even where this conflicts with existing styles or test thresholds.
 - Missing-feature audits must check against the Spider help files as well as the PRD and PARITY_RESUME.md.
