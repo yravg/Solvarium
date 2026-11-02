@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as C from '../src/workspace/logic/homeComposer.js';
 import home from '../src/i18n/ws/home.js';
+import a11y from '../src/i18n/ws/a11y.js';
 
 let fails = 0;
 const ok = (c, m) => { if (!c) fails++; console.log((c ? 'PASS  ' : 'FAIL  ') + m); };
@@ -61,15 +62,39 @@ const U = { role: 'user', text: 'Show critical path' };
 const warn = { role: 'agent', text: 'X unavailable', warn: true, providerError: true }, ans = { role: 'agent', text: 'Critical path: A, B' };
 const stop = { role: 'agent', text: 'Stopped.', stopped: true };
 eq(C.turnOutcome([...before, U, ans], 1, 'Show critical path'), 'answered', 'a reply after the question: answered, no Retry');
-eq(C.turnOutcome([...before, U, warn, ans], 1, 'Show critical path'), 'answered', 'provider failed and the rules answered: answered (the fallback is an answer)');
+eq(C.turnOutcome([...before, U, warn, ans], 1, 'Show critical path'), 'fallback', 'provider failed and the rules answered: fallback (the rules answer stays, Retry with the model)');
 eq(C.turnOutcome([...before, U, warn], 1, 'Show critical path'), 'failed', 'provider failed and nothing else answered: failed, Retry');
 eq(C.turnOutcome([...before, U], 1, 'Show critical path'), 'failed', 'no reply at all (the send threw, the network is down): failed');
 eq(C.turnOutcome([...before, U, stop], 1, 'Show critical path'), 'stopped', 'Stop note after the question: stopped, the text comes back');
 eq(C.turnOutcome([...before, U, stop, ans], 1, 'Show critical path'), 'stopped', 'a reply after a Stop note belongs to a later turn, not this one');
 eq(C.turnOutcome([U, ans, U], 2, 'Show critical path'), 'failed', 'the same question asked again: only replies after the new one (index 2) count');
 eq(C.turnOutcome(null, 0, 'x'), 'failed', 'no thread: failed');
-eq(C.NOTE, { sent: 'ws.home.cmp_sent', answered: 'ws.home.cmp_sent', not_sent: 'ws.home.cmp_not_sent', failed: 'ws.home.cmp_failed', stopped: 'ws.home.cmp_stopped' }, 'each outcome has its line');
-eq(C.RETRY, ['failed'], 'only a failed turn offers Retry');
+eq(C.NOTE, { sent: 'ws.home.cmp_sent', answered: 'ws.home.cmp_sent', not_sent: 'ws.home.cmp_not_sent', stopped: 'ws.home.cmp_stopped' }, 'each plain outcome has its line; failed and fallback take retryPrompt');
+
+// ---- the Retry rule (owner decision 2026-11-02): three outcomes, each one line and the right button, same on Home and Assist
+eq(C.lastTurn([...before, U, ans, { role: 'user', text: ' Level ' }, warn]), { from: 3, text: 'Level' }, 'lastTurn: the last user message (index 3), trimmed');
+eq(C.lastTurn([ans]), null, 'lastTurn: no user message, no turn');
+eq(C.lastTurn(null), null, 'lastTurn: no thread');
+const W = (msg) => [U, { role: 'agent', providerError: true, warn: true, text: 'Ollama (local) unavailable (' + msg + ') — using the rule-based agent.' }, ans];
+eq(C.failReason(W('Failed to fetch'), 0, U.text), { code: 'offline', provider: 'Ollama' }, 'Failed to fetch: offline; "(local)" is cut from the provider name');
+eq(C.failReason(W('Anthropic HTTP 401: invalid x-api-key sk-ant-SECRET'), 0, U.text), { code: 'key', provider: 'Ollama' }, 'HTTP 401: no key or a wrong key; the error text itself (a key) never comes out');
+eq(C.failReason(W('HTTP 429'), 0, U.text).code, 'limit', 'HTTP 429: limit reached');
+eq(C.failReason(W('request timed out'), 0, U.text).code, 'timeout', 'timed out');
+eq(C.failReason(W('the model declined this request'), 0, U.text).code, 'declined', 'declined');
+eq(C.failReason(W('X HTTP 503'), 0, U.text).code, 'server', 'HTTP 503: server error');
+eq(C.failReason(W('the reply stopped before its end'), 0, U.text).code, 'error', 'anything else: error');
+eq(C.failReason([U, { role: 'agent', providerError: true, text: 'AI limit reached, resets at 10:00. Using the rule-based agent.' }, ans], 0, U.text), { code: 'limit', provider: '' }, 'the AI limit line (no "unavailable (") reads as limit, no provider');
+eq(C.failReason([U, ans], 0, U.text), null, 'no provider warning: no reason');
+eq(C.failReason([warn, U, ans], 0, U.text), null, 'a warning before the question belongs to an older turn');
+eq(C.failReason([U, { role: 'agent', providerError: true, text: 'A'.repeat(80) + ' unavailable (offline) — x' }], 0, U.text).provider.length, 40, 'a long provider name is cut to 40 characters');
+eq(C.retryPrompt('answered', null), { kind: 'none', textKey: null, vals: {}, reasonKey: null, buttonKey: null, action: null }, 'the model answered: nothing extra');
+eq(C.retryPrompt('fallback', { code: 'offline', provider: 'Ollama' }), { kind: 'model', textKey: 'ws.ag.rt_model_p', vals: { provider: 'Ollama' }, reasonKey: 'ws.ag.rt_why_offline', buttonKey: 'ws.ag.rt_btn_model', action: 'retry_model' }, 'rules answered after a model failure: one line with the provider and the reason, Retry with the model');
+eq(C.retryPrompt('fallback', { code: 'limit', provider: '' }).textKey, 'ws.ag.rt_model', 'no provider name: the line without it');
+eq(C.retryPrompt('fallback', null).reasonKey, 'ws.ag.rt_why_error', 'no reason found: error');
+eq(C.retryPrompt('fallback', { code: 'nope', provider: 'X' }).reasonKey, 'ws.ag.rt_why_error', 'an unknown code reads as error');
+eq(C.retryPrompt('failed', null), { kind: 'text', textKey: 'ws.ag.rt_none', vals: {}, reasonKey: null, buttonKey: 'ws.ag.rt_btn', action: 'retry' }, 'nothing answered: the text is kept, Retry');
+eq(C.retryPrompt('stopped', null), { kind: 'stopped', textKey: 'ws.home.cmp_stopped', vals: {}, reasonKey: null, buttonKey: null, action: null }, 'stopped by the user: no Retry');
+eq(C.retryPrompt('?', null).kind, 'none', 'unknown outcome: nothing');
 
 // ---- strings in every language (HOM-010 hint, HOM-012 chip, HOM-014 working line)
 const keys = Object.keys(home.en).filter(k => k.startsWith('ws.home.cmp_'));
@@ -79,7 +104,12 @@ eq(home.en['ws.home.cmp_hint'], 'Enter sends · Shift+Enter new line', 'the hint
 eq(home.en['ws.home.cmp_status'], 'Skedy · {model}', 'status chip: Skedy · <model>');
 eq(home.en['ws.home.cmp_status_rules'], 'Skedy · Rules', 'status chip without a model: Skedy · Rules');
 eq(home.en['ws.home.cmp_working'], 'Skedy is working', 'the working line (HOM-014)');
-ok(Object.values(C.NOTE).concat(['ws.home.cmp_retry', 'ws.home.cmp_stop']).every(k => home.en[k] && home.id[k]), 'HOM-014 / HOM-062 lines, Retry and Stop exist in English and Indonesian');
+ok(Object.values(C.NOTE).concat(['ws.home.cmp_stop']).every(k => home.en[k] && home.id[k]), 'HOM-014 / HOM-062 lines and Stop exist in English and Indonesian');
+const RT = ['ws.ag.rt_model', 'ws.ag.rt_model_p', 'ws.ag.rt_none', 'ws.ag.rt_btn', 'ws.ag.rt_btn_model', ...C.WHY.map(c => 'ws.ag.rt_why_' + c)];
+eq(RT.filter(k => !a11y.en[k] || !a11y.id[k]), [], 'the Retry rule strings are shell strings (a11y.js) in English and Indonesian, so Assist has them without Home');
+eq(a11y.en['ws.ag.rt_model_p'], 'The model did not answer ({provider}: {reason}). The rule-based answer is shown.', 'fallback line');
+eq(a11y.en['ws.ag.rt_none'], 'Skedy did not answer. Your text is kept.', 'nothing-answered line');
+eq(a11y.en['ws.ag.rt_btn_model'], 'Retry with the model', 'the fallback button');
 
 // ---- the view: the Assist send path, no direct edit, mounted once on Home
 const view = src('views/HomeComposer.jsx');
@@ -91,6 +121,8 @@ ok(/aria-live="polite"/.test(view), 'HOM-014: the working line is a polite live 
 ok(/v\.onAgentStop\(/.test(view) && src('state/agentChat.js').includes('onAgentStop: this.agentStop'), 'HOM-014: Stop on Home is the Assist agentStop');
 const assist = src('views/AgentTab.jsx');
 ok((assist.match(/data-testid=\{ctl\.mode === 'stop' \? 'ag-stop'/g) || []).length === 2 && /sendControl/.test(assist), 'HOM-014: both Assist composers use the same Send or Stop rule, Stop has a test id');
+ok(/retryPrompt/.test(assist) && /retryPrompt/.test(view) && /'ag-retry'|"ag-retry"/.test(assist) && /home-cmp-retry-model/.test(view), 'the Retry rule: Home and Assist both render retryPrompt (ag-retry, home-cmp-retry, home-cmp-retry-model)');
+ok(/v\.onAgentSend\(/.test(assist) && !/normalizeArgs|resolveEditIntent/.test(assist.replace(/\/\/[^\n]*/g, '')), 'Retry on Assist resends through v.onAgentSend, never edits itself');
 ok(/projRequestOpen/.test(view), 'HOM-013: picking a schedule opens it through the Projects requestOpen');
 const tab = src('views/HomeTab.jsx');
 eq((tab.match(/<HomeComposer app=\{app\} /g) || []).length, 1, 'HomeTab mounts the composer once');

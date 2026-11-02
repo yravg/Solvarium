@@ -80,8 +80,35 @@ eq(S.thumbOf({ bars: [{ es: 3, ef: 3 }], wbs: ['Design', 'Build', '', 'Close'] }
 eq(S.thumbOf({}), { kind: 'none' }, 'nothing at all: none');
 eq(S.thumbOf({ bars: [{ es: NaN, ef: 4 }, { es: 1, ef: 'x' }] }), { kind: 'none' }, 'unreadable dates are not bars');
 
+// ---- a recommended demo (owner decision 2026-11-02, HOM-043): one demo card marked, chosen from local usage, deterministic
+// the five demo cards an empty store shows on a wide window (demoFirst order, benchmark demos skipped)
+const shown = ['demo-spider-5', 'demo-riv', 'sample-offshore', 'sample-refinery', 'sample-road'];
+const R = (usage, demos = shown) => { const r = S.recommendDemo(usage, demos); return r && [r.key, r.area, r.reason]; };
+eq(R({}), ['demo-spider-5', 'default', 'ws.home.rec_why_default'], 'no usage: the first demo card, the one the Projects page picks first');
+eq(R(null), ['demo-spider-5', 'default', 'ws.home.rec_why_default'], 'no usage object: same');
+// resources: tabs gantt + timecost (2) and screen F17 (1) = 3; risk 0; spider 0
+eq(R({ tabs: ['gantt', 'timecost'], screens: ['F17'] }), ['demo-riv', 'resources', 'ws.home.rec_why_resources'], 'Gantt and resource use: Riverside (6 crews, crash costs)');
+// risk: tab risk (1) + F66 + F98 (2) = 3; resources: gantt (1)
+eq(R({ tabs: ['risk', 'gantt'], screens: ['F66', 'F98'] }), ['sample-offshore', 'risk', 'ws.home.rec_why_risk'], 'risk and Monte Carlo use: the offshore campaign, opened with its risk register');
+// spider: tab drag (1) + F06 + F13 (2) = 3; resources: F17 (1)
+eq(R({ tabs: ['drag'], screens: ['F06', 'F13', 'F17'] }), ['demo-spider-5', 'spider', 'ws.home.rec_why_spider'], 'Spider use (drag, float, Spider tables): the Spider road demo');
+// favourites count too: tab:risk (1) + F43 (1) = 2 risk; resources: tab:gantt (1)
+eq(R({ favs: ['tab:risk', 'F43', 'tab:gantt'] }), ['sample-offshore', 'risk', 'ws.home.rec_why_risk'], 'favourites count as usage');
+// a tie (resources 1, risk 1): the fixed order resources, risk, spider decides
+eq(R({ tabs: ['gantt', 'risk'] }), ['demo-riv', 'resources', 'ws.home.rec_why_resources'], 'a tie goes to the first area of the fixed order (resources)');
+// a repeated screen counts each time: F66 twice (2) beats gantt once (1)
+eq(R({ tabs: ['gantt'], screens: ['F66', 'F66'] }), ['sample-offshore', 'risk', 'ws.home.rec_why_risk'], 'each opening counts');
+eq(R({ tabs: ['reports', 'x'], screens: ['F47', 7, null] }), ['demo-spider-5', 'default', 'ws.home.rec_why_default'], 'screens of no area and junk entries: the default');
+// risk prefers offshore, then Riverside: with offshore not on show (1024 px: two demo cards) Riverside
+eq(R({ tabs: ['risk'] }, ['demo-spider-5', 'demo-riv']), ['demo-riv', 'risk', 'ws.home.rec_why_risk'], 'the preferred demo not on show: the next one of the area');
+eq(R({ tabs: ['gantt'] }, ['demo-spider-5']), ['demo-spider-5', 'default', 'ws.home.rec_why_default'], 'no demo of the area on show: the default card, with the default reason');
+eq(S.recommendDemo({ tabs: ['gantt'] }, []), null, 'no demo cards: no recommendation');
+eq(S.recommendDemo({ tabs: ['gantt'] }, null), null, 'no list: no recommendation');
+eq(Object.keys(S.REC_AREAS), ['resources', 'risk', 'spider'], 'three areas, in the tie-break order');
+eq(Object.values(S.REC_AREAS).flatMap(a => a.demos).filter(k => !CATALOG.some(c => c.key === k && c.shelf === 'demos' && c.scope !== 'benchmark')), [], 'every recommended demo is a real gallery demo that fills Recent');
+
 // ---- strings (HOM-081): every key the core names exists in English and Indonesian
-const keys = [...S.STARTS.map(s => s.label), 'ws.home.needs_a_schedule'];
+const keys = [...S.STARTS.map(s => s.label), 'ws.home.needs_a_schedule', 'ws.home.rec_tag', ...['default', ...Object.keys(S.REC_AREAS)].map(a => 'ws.home.rec_why_' + a)];
 eq(keys.filter(k => !home.en[k]), [], 'every start key has English text');
 eq(keys.filter(k => !home.id[k]), [], 'every start key has Indonesian text');
 eq(Object.keys(home.en).filter(k => !home.id[k]), [], 'Indonesian has every English key');

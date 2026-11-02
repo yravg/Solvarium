@@ -1,7 +1,7 @@
 // Home composer (docs/requirements/home-tab.prd.md HOM-010 to 014, HOM-062; canvas boards HM01, HM05): a plain text box, then Attach,
 // the schedule chip, the read-only Skedy status chip, the hint and Send. Send is the Assist path itself (v.onAgentSend: one chat session,
 // args through normalizeArgs then resolveEditIntent inside it), so a question sent here sits in the Assist thread with the same reply.
-// Rules (send key, Send or Stop, turn outcome, chip label, schedule list, accepted) live in workspace/logic/homeComposer.js; this view only renders.
+// Rules (send key, Send or Stop, turn outcome, the Retry rule, chip label, schedule list, accepted) live in workspace/logic/homeComposer.js; this view only renders.
 import React from 'react';
 import { ACCEPT } from '../workspace/logic/homeDrop.js'; // the upload guard's extensions, .sprj included (HOM-021)
 import { tr } from '../i18n/index.js';
@@ -41,8 +41,8 @@ function ScheduleChip({ app, name }) {
 export default function HomeComposer({ app, v, top }) { // top: what Home shows above the text box (views/HomeImport.jsx, HOM-023, 060, 080)
   const name = app.projActive && app.projActive() && app.project ? String(app.project.name || '') : ''; // the open schedule, as the context line reads it
   const [text, setText] = React.useState('');
-  const [outcome, setOutcome] = React.useState(null); // null, or a key of C.NOTE: what the line under the box says
-  const turn = React.useRef(null), last = React.useRef(''); // the question on its way ({ text, from }); the last one sent, for Retry
+  const [outcome, setOutcome] = React.useState(null); // null, a key of C.NOTE, or failed / fallback (C.retryPrompt): what the line under the box says
+  const turn = React.useRef(null), last = React.useRef(''), why = React.useRef(null); // the question on its way ({ text, from }); the last one sent, for Retry; why the model failed
   const fileRef = React.useRef(null);
   const busy = !!v.agBusy, ctl = C.sendControl(text, busy);
   const chip = C.statusChip(v.agChat);
@@ -58,9 +58,9 @@ export default function HomeComposer({ app, v, top }) { // top: what Home shows 
   };
   const settle = () => { // HOM-014 / HOM-062: once the turn ends, read its outcome; stopped or failed brings the text back
     if (app.state.agent.busy || !turn.current) return;
-    const { text: t, from } = turn.current, out = C.turnOutcome(app.state.agent.msgs, from, t);
-    turn.current = null;
-    if (out !== 'answered') setText(x => (x.trim() ? x : t));
+    const { text: t, from } = turn.current, msgs = app.state.agent.msgs, out = C.turnOutcome(msgs, from, t);
+    turn.current = null; why.current = C.failReason(msgs, from, t);
+    if (out === 'failed' || out === 'stopped') setText(x => (x.trim() ? x : t)); // a fallback keeps the rules answer and clears the box
     setOutcome(out);
   };
   React.useEffect(settle, [busy]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -69,6 +69,7 @@ export default function HomeComposer({ app, v, top }) { // top: what Home shows 
     e.preventDefault(); send();
   };
   const toAssist = () => app.setState({ tab: 'agent', menu: null });
+  const rp = outcome && !C.NOTE[outcome] ? C.retryPrompt(outcome, why.current) : null; // the Retry rule, the same line as Assist
   return (
     <div className="home-cmp-wrap">
       <div className="home-cmp" data-testid="home-composer">
@@ -91,8 +92,8 @@ export default function HomeComposer({ app, v, top }) { // top: what Home shows 
       </div>
       <p className="home-cmp-note" aria-live="polite" data-testid="home-cmp-note">
         {busy ? tr('ws.home.cmp_working') : outcome ? <>
-          <span>{tr(C.NOTE[outcome])}</span>
-          {C.RETRY.includes(outcome) ? <button type="button" className="home-link" data-testid="home-cmp-retry" onClick={() => send(last.current)}>{tr('ws.home.cmp_retry')}</button> : null}
+          {rp ? <span>{tr(rp.textKey, { ...rp.vals, reason: rp.reasonKey ? tr(rp.reasonKey) : '' })}</span> : <span>{tr(C.NOTE[outcome])}</span>}
+          {rp && rp.action ? <button type="button" className="home-link" data-testid={rp.action === 'retry_model' ? 'home-cmp-retry-model' : 'home-cmp-retry'} onClick={() => send(last.current)}>{tr(rp.buttonKey)}</button> : null}
           <button type="button" className="home-link" data-testid="home-cmp-open-assist" onClick={toAssist}>{tr('ws.home.cmp_open_assist')}</button>
         </> : null}
       </p>
