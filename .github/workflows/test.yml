@@ -94,6 +94,7 @@ jobs:
       - run: npm run test:home-import
       - run: npm run test:home-pane
       - run: npm run test:catalogue
+      - run: npm run test:session-rail
       - run: npm run test:access-import
       - run: npm run test:ref005
       - run: npm run test:data-transfer

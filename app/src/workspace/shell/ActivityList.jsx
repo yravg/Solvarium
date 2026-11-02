@@ -3,7 +3,7 @@ import React, { useEffect, useReducer, useState, useSyncExternalStore } from 're
 import { tr } from '../../i18n/index.js';
 import { G } from './glyphs.jsx';
 import { usePanels, unsavedEdits } from './adapter.js';
-import { runningOf, notesOf } from './activityFeed.js';
+import { runningOf, notesOf, cancelJob } from './activityFeed.js';
 import { stamp } from './bits.jsx';
 import { toasts } from './toastStore.js';
 import { jobs } from './jobStore.js';
@@ -33,12 +33,7 @@ export default function Centre({ app, v }) {
   useEffect(() => { let on = true; import('../logic/versions.js').then(m => { const l = m.listBackups(localStorage, a ? a.project.id : null); if (on) setBak(l.length ? l[0].at : null); }).catch(() => {}); return () => { on = false; }; }, [a && a.cutoff && a.cutoff.id, app.state.editRev, (app.state.updates || []).length]);
   const sv = AC.saveState({ unsaved: unsavedEdits(app), updates: app.state.updates, canSave: !!a, autosave: app._auto, lastBackup: bak });
   const dismiss = (ids) => { const next = new Set([...dismissed, ...ids]); setDismissed(next); pref.set('dismissed', [...next].slice(-60)); };
-  const cancel = (j) => {
-    if (j.id === 'mc') import('../../views/analysis/risk/common.jsx').then(m => m.cancelRun(app.analysisCtx(v)));
-    else if (j.id === 'drag') app.spiderRscDragCancel();
-    else if (j.id === 'opt') app.runOptimize();
-    else jobs.cancel(j.id); // a levelling search or any other registered job
-  };
+  const cancel = (j) => cancelJob(app, v, j);
   const report = () => { P.patchView('bottom', app.state.tab, { tab: 'report' }); P.patch('bottom', { open: true }); app.setState({ menu: null }); };
   return (
     <div className="ws-act" role="dialog" aria-label={tr('ws.act.title')} data-testid="act-centre" onPointerDown={e => e.stopPropagation()}>
