@@ -2,6 +2,7 @@ import React, { useContext, useEffect, useRef, useState } from 'react';
 import { splitHashPills } from '../agent/agent.js';
 import { formatElapsed } from '../agent/steps.js';
 import { pillLabel } from '../agent/mentions.js';
+import { rosterById } from '../agent/roster.js';
 import { tr } from '../i18n/index.js';
 import { G } from '../workspace/shell/glyphs.jsx';
 
@@ -143,7 +144,7 @@ export function ProcessingSteps({ steps, active = false, compact = false }) {
           <div key={s.id} style={{ display: 'flex', gap: 8, alignItems: 'baseline', paddingLeft: Math.min(i, 4) * 10, opacity: isLast ? 1 : 0.8 }}>
             <span style={{ flex: 1, minWidth: 0, fontFamily: s.mono ? mono : undefined, fontSize: s.mono ? (compact ? 10 : 11) : undefined }}>
               {isLast ? <span style={{ animation: 'blinkDot 1s infinite', marginRight: 4 }}>●</span> : <span style={{ color: 'var(--dim)', marginRight: 4 }}>✓</span>}
-              {s.label}
+              {s.team ? tr('ws.asst.team_worked', { name: rosterById(s.team).name }) : s.label}
               {s.detail ? <span style={{ color: 'var(--dim)' }}> · <InlineHashes text={s.detail} /></span> : null}
             </span>
             <span style={{ fontFamily: mono, fontSize: compact ? 9.5 : 11, color: 'var(--dim)', flex: 'none' }}>{formatElapsed(ms)}</span>
@@ -158,8 +159,9 @@ export function ProcessingSteps({ steps, active = false, compact = false }) {
 export function StepsFold({ steps }) {
   const [open, setOpen] = useState(true);
   if (!(steps || []).length) return null;
+  const team = steps.find(s => s.team), work = steps.filter(s => !s.team);
   return <>
-    <button type="button" className="btn ghost ag-tiny" aria-expanded={open} onClick={() => setOpen(o => !o)}><G n="check" s={13} />{tr('ws.asst.steps', { n: steps.length, time: formatElapsed(steps[steps.length - 1].elapsedMs) })}<G n={open ? 'chevu' : 'chevd'} s={12} /></button>
+    <button type="button" className="btn ghost ag-tiny" aria-expanded={open} onClick={() => setOpen(o => !o)}><G n="check" s={13} />{tr('ws.asst.steps', { n: work.length, time: formatElapsed(steps[steps.length - 1].elapsedMs) })}{team ? ' · ' + rosterById(team.team).name : ''}<G n={open ? 'chevu' : 'chevd'} s={12} /></button>
     {open ? <ProcessingSteps steps={steps} /> : null}
   </>;
 }

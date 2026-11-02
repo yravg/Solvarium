@@ -6,7 +6,10 @@
 //
 // kind 'app'    : an in-app Solvarium agent. @id routes the message to a model with the pack as system prompt.
 // kind 'hermes' : a live Hermes profile bot (Discord / Hermes). This app does not run it; @id shows a card and a hand-off prompt.
+// kind 'team'   : a specialist under Skedy (S24): a name for one set of real chat tools. tools = ids of agent/tiers.js; works = template categories,
+//                 ids = single templates, cue = wording. ownScreen: the work runs on its own screen, not from the chat.
 import { PACK_INFO } from './knowledge/info.js';
+import { tierOf, tierRank } from './tiers.js';
 
 const PER_PROFILE = {
   en: 'Memory is per profile and separate from every other bot: its own notes (MEMORY.md), its own session history and, for some, a knowledge folder. A shared folder (HermesSharedMemory) holds material several bots read. This app does not read any of it; ask the live bot in Discord or Hermes.',
@@ -17,7 +20,41 @@ const APP_MEM = {
   id: 'Menjawab dari paket pengetahuan yang dibundel (fakta, metode, definisi, sumber). Tidak mengingat obrolan Anda sebelumnya; Audit log menyimpan catatan bila aktif. Paket diperbarui lewat commit saat bot Hermes atau pemilik membuatnya ulang.',
 };
 
+const TEAM_MEM = {
+  en: 'Works on the open project through Skedy and the rule engine. It keeps no memory of its own.',
+  id: 'Bekerja pada proyek yang terbuka melalui Skedy dan mesin aturan. Tidak menyimpan memori sendiri.',
+};
+export const LEAD = {
+  name: 'Skedy',
+  role: { en: 'Talks to you, picks the specialist for the request and gives one answer and one change set.', id: 'Berbicara dengan Anda, memilih spesialis untuk permintaan, dan memberi satu jawaban dan satu set perubahan.' },
+};
+const team = (id, name, domain, role, roleId, tools, helps, examples, route = {}) => ({ id, name, kind: 'team', brand: '', domain, role: { en: role, id: roleId }, tools, helps, memory: TEAM_MEM, examples, ...route });
+
 export const ROSTER = [
+  team('schedule-analyst', 'Schedule analyst', 'Dates, float, critical path', 'Answers when, float, critical path, drag and crash advice from the schedule.', 'Menjawab waktu, float, jalur kritis, drag, dan saran crash dari jadwal.',
+    ['q', 'q:crash_advice'], ['Dates, float and critical path', 'Driving path', 'Drag and crash advice'], ['Show critical path', 'Show the driving path'], { works: ['search', 'query', 'pack_critical'], ids: ['compare-critical-path'] }),
+  team('editor', 'Editor', 'Schedule edits', 'Turns a request into checked edits: durations, lags, crews, added or removed activities.', 'Mengubah permintaan menjadi suntingan yang diperiksa: durasi, lag, kru, aktivitas ditambah atau dihapus.',
+    ['edit', 'struct', 'propose_edits'], ['Bulk duration and lag edits', 'Add or remove activities', 'Crew changes'], ['Add 20% to the duration of all #Piling activities'], { works: ['edit', 'structural', 'pack_change'] }),
+  team('optimiser', 'Optimiser', 'Levelling, search, scenarios', 'Runs levelling and the order search, and builds what-if scenarios.', 'Menjalankan perataan dan pencarian urutan, dan membuat skenario what-if.',
+    ['q:level', 'q:optimize', 'q:optimize_n', 'scenarios'], ['Resource levelling', 'Order search', 'What-if scenarios'], ['Level resources', 'Optimize'], { works: ['command', 'what_if', 'pack_whatif', 'pack_resource', 'pack_recovery'] }),
+  team('risk-analyst', 'Risk analyst', 'Risk register, QSRA', 'Reads the P-dates and the risk drivers, and proposes risks for the register.', 'Membaca tanggal-P dan pendorong risiko, dan mengusulkan risiko untuk register.',
+    ['analysis'], ['P50 and P80 finish', 'Risk drivers', 'Risks proposed for the register'], ['Identify risks'], { works: ['pack_risk'], cue: /\bidentify risks\b/i }),
+  team('assurance-agent', 'Assurance agent', 'Schedule checks', 'Runs the schedule health checks and proposes fixes for open ends.', 'Menjalankan pemeriksaan kesehatan jadwal dan mengusulkan perbaikan ujung terbuka.',
+    ['q:dcma', 'q:assurance', 'q:fix_housekeeping'], ['DCMA checks', 'Schedule assurance', 'Open ends'], ['Run DCMA checks', 'Fix open ends'], { works: ['pack_health'], ids: ['dcma-health', 'fix-open-ends'] }),
+  team('alert-watcher', 'Alert watcher', 'Alerts and rules', 'Turns rules and intake into alerts, with computed recommendations.', 'Mengubah aturan dan masukan menjadi peringatan, dengan rekomendasi terhitung.',
+    ['propose'], ['Alert rules', 'Recommendations with computed impact', 'Acknowledgements'], ['Open the Alerts window.'], { ownScreen: true }),
+  team('chart-agent', 'Chart agent', 'Time-location charts', 'Builds a time-location chart from the schedule as a new chart. The schedule is not changed.', 'Membuat bagan waktu-lokasi dari jadwal sebagai bagan baru. Jadwal tidak diubah.',
+    ['scenarios'], ['Time-location chart from the schedule', 'What it left off and why'], ['Make a TL chart from this schedule'], { cue: /\b(tl|time[- ]location)\s+chart\b/i }),
+  team('progress-agent', 'Progress agent', 'Progress updates', 'Reads a progress period and proposes the update.', 'Membaca periode kemajuan dan mengusulkan pembaruan.',
+    ['analysis'], ['Progress for a period'], ['Record progress for this period'], { ids: ['rep-progress'], cue: /\brecord progress\b/i }),
+  team('claims-analyst', 'Claims analyst', 'Delay and claims', 'Summarises the delay analysis and inserts fragnets into a copy for time impact.', 'Meringkas analisis keterlambatan dan menyisipkan fragnet ke salinan untuk dampak waktu.',
+    ['analysis'], ['Delay analysis', 'Fragnets', 'Forensic diff'], ['Insert a fragnet for the latest delay event'], { works: ['pack_forensic'], cue: /\bfragnet\b/i }),
+  team('report-writer', 'Report writer', 'Reports', 'Summarises the schedule and prepares report packs. Sending or exporting stays with you.', 'Meringkas jadwal dan menyiapkan paket laporan. Pengiriman atau ekspor tetap di tangan Anda.',
+    ['q:summary', 'analysis', 'q:pdf_sample'], ['Schedule summary', 'Report pack', 'Summary PDF'], ['Show schedule summary'], { works: ['pack_report'], ids: ['schedule-summary'] }),
+  team('builder', 'Builder', 'New schedules', 'Builds a schedule from a document or a template.', 'Membuat jadwal dari dokumen atau templat.',
+    ['propose'], ['Schedule from a document', 'Schedule from a template'], ['Open Build a schedule on the Agent page.'], { ownScreen: true }),
+  team('knowledge-keeper', 'Knowledge keeper', 'Wiki and lessons', 'Answers from your wiki and from the lessons of accepted proposals.', 'Menjawab dari wiki Anda dan dari pelajaran usulan yang diterima.',
+    ['kb_answer'], ['Wiki answers', 'Lessons on a scope'], ['Open the wiki from the Workspace.'], { ownScreen: true }),
   {
     id: 'plan-schedule-bot', name: 'Plan & Schedule Bot', kind: 'app', brand: 'SolvaGen · SolvaRisk · SolvaOpt',
     domain: 'Scheduling, optimisation, forensic delay',
@@ -84,5 +121,16 @@ export const ROSTER = [
 
 export const rosterById = (id) => ROSTER.find(a => a.id === String(id || '').toLowerCase()) || null;
 export const packInfo = (id) => PACK_INFO[id] || null;
+/** The specialist behind a finished turn, from its wording and its classified template; null when none fits (help, cost, a plain reply stays Skedy's alone). */
+export function workerFor(text, template) {
+  const team = ROSTER.filter(a => a.kind === 'team');
+  const hit = team.find(a => a.cue && a.cue.test(text || '')) || (template && (team.find(a => (a.ids || []).includes(template.id)) || team.find(a => (a.works || []).includes(template.category))));
+  return hit ? hit.id : null;
+}
+/** What a specialist may reach, from the tier table every chat turn is gated by: 'T1' or 'T0–T2'. */
+export function tierRange(agent) {
+  const r = (agent.tools || []).map(tierOf).sort((x, y) => tierRank(x) - tierRank(y)), lo = r[0], hi = r[r.length - 1];
+  return lo === hi ? lo : lo + '–' + hi;
+}
 /** Localised field of an entry ({en,id} object); falls back to English. */
 export const rosterText = (v, lang) => (v && typeof v === 'object' ? (v[lang] || v.en) : v) || '';
