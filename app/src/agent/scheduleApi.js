@@ -3,6 +3,7 @@
 // open plan only through this object: it reads and solves freely, a change is a change set that `propose` hands to the planner, and `commit`
 // is the one place that writes the plan. No module of agent/ and no state/agent*.js imports the engine (test:pl5-worker 'AGT-001'). The skills sandbox has the same contract in a worker (workspace/logic/skillWorkerCore.js SCHEDULE_API).
 import { toolGate } from './tiers.js';
+import { engineApi } from '../engine/engineApi.js';
 
 export const CHAT_SCHEDULE_API = {
   read: { args: '()', returns: 'a frozen copy of the open project (activities and resources copied, calendars shared)' },
@@ -23,6 +24,10 @@ export const CHAT_SCHEDULE_API = {
   propose: { args: '(proposal: { summary: string, edits | rows: [object] })', returns: 'the proposal with its impact, status pending (nothing is applied)' },
   commit: { args: '(changeSet: { label: string, edits: [object] }, plan: { project?, baseline?, leveled?, levelEvents?, order?, orderRule? }, by = "planner")', returns: 'undefined; the planner only (tier T2)' },
 };
+
+/** Acumen Fuse metrics { metrics, rows, project, vars } for agent code (agent/fuseDcma.js): the engine door engineApi.fuseMetrics (RS-FUSE.2),
+ *  Rust when loaded, else js (fuse.js evalMetrics, passed in so the Fuse library stays in its own chunk). Needs no open plan, so it is not on the API object. */
+export const fuseMetrics = (input, js) => engineApi.fuseMetrics(input, js);
 
 export function validateChangeSet(cs) {
   if (!cs || typeof cs !== 'object') return 'a change set is an object';
