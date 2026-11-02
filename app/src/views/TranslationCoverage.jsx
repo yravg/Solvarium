@@ -1,5 +1,5 @@
 import React from 'react';
-import { tr, translationCoverage, useLocale } from '../i18n/index.js';
+import { tr, translationCoverage, useLocale, loadTable } from '../i18n/index.js';
 import RailRow from './RailRow.jsx';
 import { Meter } from '../design/ui';
 
@@ -7,6 +7,7 @@ import { Meter } from '../design/ui';
 // its table fills; locales without a table show "English fallback". `rows` overrides the live tables (tests).
 export default function TranslationCoverage({ rows }) {
   const cur = useLocale(); // re-renders when the locale changes or a table finishes loading
+  React.useEffect(() => { loadTable('id'); }, []); // the reviewed Indonesian table loads on demand; its coverage is measured once it is in
   const list = rows || translationCoverage();
   return (
     <RailRow testid="translation-coverage" title={tr('ws.rvux.valid_coverage')} status={tr('coverage.keys', { n: list[0] ? list[0].total : 0 })}>

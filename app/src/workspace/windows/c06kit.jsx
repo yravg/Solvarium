@@ -5,10 +5,10 @@ import { tr } from '../../i18n/index.js';
 import './c06.css';
 import { makeCtx, fmtMoney, r2 } from '../logic/ctx.js';
 import strings from '../../i18n/ws/c06.strings.js';
-import { TABLES } from '../../i18n/index.js';
+import { addStrings } from '../../i18n/index.js';
 
 // the c06 strings load with the windows (not with the main chunk): register them in the English and Indonesian tables before the first render
-Object.assign(TABLES.en, strings.en); Object.assign(TABLES.id, strings.id);
+addStrings(strings);
 
 /** Re-render when the schedule or the project's ext data changes, even when the host does not re-render the window. */
 export function useRev(api) {

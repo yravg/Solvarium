@@ -1,0 +1,33 @@
+// Shell strings the first paint draws (header, tabs, rail, ribbon, inspector, status bar, Home, quick bar, the Gantt and its panes)
+// and the ones exports stamp (engine rules): bundled with the app.
+// The rest of the shell strings (menus, window dialogs, undo prompts) are in ./late.js and load right after start (workspace/strings.js).
+import w1 from './w1.js';
+import w2 from './w2.js';
+import c04sb from './c04sb.js';
+import pl4g from './pl4g.js';
+import a11y from './a11y.js';
+import rvux from './rvux.js';
+import ui6 from './ui6.js';
+import p6d from './p6d.js';
+import v3nav from './v3nav.js';
+import v3quick from './v3quick.js';
+import dock from './dock.js';
+import undosave from './undosave.js';
+import uiaMenu from './uiaMenu.js';
+import edshell from './edshell.js';
+import whatsnew from './whatsnew.js';
+import viewback from './viewback.js';
+import comshell from './comshell.js';
+import favs from './favs.js';
+import pjhome from './pjhome.js';
+import sched from './sched.js';
+import ugg from './ugg.js';
+import resmat from './resmat.js';
+import panes from './panes.js';
+import wc from './wc.js';
+import e2 from './e2.js'; // help-wave-E2
+import fuse from './fuse.js';
+import plgshell from './plgshell.js'; // PLG-031..033 engine rules
+import p6bars from './p6bars.js'; // P6-style toolbars
+const ALL = [favs, pjhome, w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, v3nav, v3quick, dock, undosave, uiaMenu, edshell, whatsnew, viewback, comshell, p6bars, sched, ugg, resmat, panes, wc, e2, fuse, plgshell];
+export default { en: Object.assign({}, ...ALL.map(m => m.en)), id: Object.assign({}, ...ALL.map(m => m.id)) };

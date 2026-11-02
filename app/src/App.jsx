@@ -13,13 +13,14 @@ import NotFound from './views/NotFound.jsx';
 import { ModelSetupTab, TeamTab, SimulateTab, HowTab, DragLabTab, DataTab, ValidationTab, DashboardTab, ProjectsHome } from './views/tabs.lazy.js'; // T-08-11: lazy per tab (perf.config.mjs)
 const F90Window = React.lazy(() => import('./workspace/windows/F90Window.jsx')); // PlanLab parity tab (F90), lazy like the other tabs
 const MobileDigest = React.lazy(() => import('./views/MobileDigest.jsx')); // FEAT-10 /#tab=mobile
-const HomeTab = React.lazy(() => import('./views/HomeTab.jsx')); // Home tab (docs/requirements/home-tab.prd.md), the first screen
+const loadHome = () => import('./views/HomeTab.jsx');
+const HomeTab = React.lazy(loadHome); // Home tab (docs/requirements/home-tab.prd.md), the first screen
 import KpiStrip from './views/KpiStrip.jsx';
-import GanttTab from './views/GanttTab.jsx';
+const GanttTab = React.lazy(() => import('./views/GanttTab.jsx')); // the Gantt is not the first screen (Home is): its own chunk like the other tabs
 import Footer from './views/Footer.jsx';
 import AgentDrawer from './views/AgentDrawer.jsx';
 import { SpiderStale, SpiderDragBar, P6Unchecked } from './views/SpiderBits.jsx';
-import HelpHost from './help/HelpHost.jsx';
+const HelpHost = React.lazy(() => import('./help/HelpHost.jsx')); // bundle plan step 4: the help overlay is its own chunk
 import UpdatesTour from './onboarding/UpdatesTour.jsx';
 import { openHelp } from './help/open.js';
 import ImportPanel from './views/ImportPanel.jsx';
@@ -75,7 +76,7 @@ import { historyActions } from './state/history.js';
 import { viewUrlActions } from './state/viewUrl.js';
 import { teamActions } from './state/team.js';
 import { wsWindowActions, wsInitial } from './state/wsWindows.js';
-import WindowHost from './workspace/WindowHost.jsx';
+const WindowHost = React.lazy(() => import('./workspace/WindowHost.jsx')); // bundle plan step 4: the window layer, rail and panels are their own chunk
 import { StatusBar } from './workspace/ShellChrome.jsx';
 import ShellBar from './workspace/shell/ShellBar.jsx';
 import { ganttEditActions } from './state/ganttEdit.js';
@@ -109,11 +110,13 @@ export default class App extends React.Component {
     projRows: [], projUi: { nav: false, new: false, props: false, tourFor: null, deleteFor: null, error: '' },
     ws: wsInitial(), // workspace windows (state/wsWindows.js, workspace/logic/dock.js)
   };
+  _preload = this.state.tab === 'home' ? loadHome() : null; // the Home chunk loads beside the lazy window layer, not after it
 
   // ---------- lifecycle ----------
   smFileRef = React.createRef();
   componentDidMount() {
     this._unLoc = onLocale(() => this.forceUpdate()); // T-17-01: a language change re-renders every tab, no reload
+    if (import.meta.env && import.meta.env.DEV && typeof window !== 'undefined') window.__wsApp = this; // UI tests' handle (dev only), set before the lazy window layer arrives
     this.E = Engine;
     const store = typeof localStorage !== 'undefined' ? localStorage : { getItem: () => null, setItem: () => {} };
     this.sessions = createSessions(store);
@@ -705,6 +708,7 @@ export default class App extends React.Component {
         <ShellBar app={this} v={v} />
         {v.kpiVisible ? <KpiStrip v={v} /> : null}
         <QuickAccess app={this} v={v} />
+        <React.Suspense fallback={<div className="ws-loading" data-testid="tab-loading">{tr('shell.tab_loading')}</div>}>{/* the status bar shows with the window layer (one ready signal) */}
         <WindowHost app={this} v={v}>
         <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
           <LazyBody key={this.state.tab} name={tr('shell.this_screen')}>{/* one screen's crash stays in this area: the header, the ribbon and the other tabs keep working */}
@@ -731,12 +735,13 @@ export default class App extends React.Component {
           </React.Suspense>
           </LazyBody>
           <AgentDrawer v={v} />
-          <HelpHost tab={this.state.tab} />
+          <React.Suspense fallback={null}><HelpHost tab={this.state.tab} /></React.Suspense>
           <UpdatesTour />
         </div>
         </WindowHost>
         {v.simVisible ? <Footer v={v} /> : null}
         <StatusBar app={this} v={v} />
+        </React.Suspense>
         {pv ? <ProjectsDialogs pv={pv} /> : null}
         {this.state.xerDlg ? <ExportP6Dialog {...this.state.xerDlg} onSelect={this.xerSelect} onFormat={this.xerFormat} onCheck={this.xerRoundTrip} onCancel={() => this.setState({ xerDlg: null })} onExport={this.xerDownload} /> : null}
       </div>

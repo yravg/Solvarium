@@ -8,7 +8,7 @@ import { templateGroups } from '../agent/templates.js';
 import { InlineHashes, PillLabels, AgentAvatar, Markdown, ProcessingSteps, StepsFold, MatchRows } from './AgentBits.jsx';
 import MentionInput from './MentionInput.jsx';
 import BrainView from './BrainView.jsx';
-import ScheduleBuilder from './ScheduleBuilder.jsx';
+const ScheduleBuilder = React.lazy(() => import('./ScheduleBuilder.jsx')); // loads with its two language tables when the planner opens it
 import AuditLogView from './AuditLogView.jsx';
 import LazyBoundary from './LazyBoundary.jsx';
 import { tr } from '../i18n/index.js';
@@ -380,7 +380,7 @@ export default function AgentTab({ v, compact = false, act = null, app = null })
   if (compact) return ( // the drawer
     <div style={{ height: '100%', minHeight: 0, minWidth: 0, overflow: 'hidden', display: 'grid', gridTemplateColumns: '1fr', gridTemplateRows: '1fr', gap: 0, padding: 0, background: 'var(--card)' }}>
       <div style={{ ...card, display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0, overflow: 'hidden', borderRadius: 0, border: 'none', position: 'relative' }}>
-        {building ? <ScheduleBuilder b={v.builder} onClose={() => setBuilding(false)} /> : null}
+        {building ? <React.Suspense fallback={null}><ScheduleBuilder b={v.builder} onClose={() => setBuilding(false)} /></React.Suspense> : null}
         {auditOpen ? <AuditLogView project={v.agProjectCode} onClose={() => setAuditOpen(false)} /> : null}
         <div ref={examplesWrapRef} style={{ padding: '0 10px', height: 28, display: 'flex', alignItems: 'center', gap: 8, borderBottom: '1px solid var(--line)', flexWrap: 'nowrap', position: 'relative', zIndex: anyOpen ? 40 : undefined, flex: 'none' }}>
           <button type="button" className="ib" aria-label={tr('ws.ag.menu')} title={tr('ws.ag.menu')} aria-expanded={topMenu} aria-haspopup="menu" data-testid="agent-top-menu" onClick={() => { setTopMenu(o => !o); setExamplesOpen(false); setTemplatesOpen(false); }}>{'⋯'}</button>
@@ -569,7 +569,7 @@ export default function AgentTab({ v, compact = false, act = null, app = null })
       </Rail>
 
       <main className="ag-main">
-        {building ? <ScheduleBuilder b={v.builder} onClose={() => setBuilding(false)} /> : null}
+        {building ? <React.Suspense fallback={null}><ScheduleBuilder b={v.builder} onClose={() => setBuilding(false)} /></React.Suspense> : null}
         {auditOpen ? <AuditLogView project={v.agProjectCode} onClose={() => setAuditOpen(false)} /> : null}
         <div ref={examplesWrapRef} className="ag-bar" style={{ zIndex: anyOpen ? 40 : undefined }}>
           <Tabs label={tr('ws.asst.view')} value={v.agView === 'network' ? 'network' : 'thread'} onChange={v.onAgView}
