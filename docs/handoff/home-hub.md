@@ -10,9 +10,18 @@ Phase 0 done: the owner approved canvas version 5 on 2026-11-02 and took the rec
 |---|---|---|
 | 0 | Canvas boards HM16 to HM18, owner answers Q1 to Q6 | approved 2026-11-02 |
 | 1 | Work pane HUB-001 to 008, HUB-010, HUB-024 | built 2026-11-02 (see Phase 1) |
-| 2 | Catalogue HUB-020 to 023, Session rail SES-001 to 008 | waits for phase 1 and Q1 |
+| 2 | Catalogue HUB-020 to 023, Session rail SES-001 to 008 | catalogue merged 2026-11-02 (fa911e9); rail in progress |
 | 3 | SolvaMods MOD-001 to 008, Mods screen, Safe mode | waits for phase 1 and Q3 |
 | 4 | P1 rows | waits for phases 2 and 3 |
+
+## Phase 2a: the feature catalogue (merged 2026-11-02, fa911e9)
+
+- `app/src/agent/catalogue.js` (pure, deterministic): 197 records from the descriptors, commands, Home menu and What's new; `findFeature`. Browser wiring `agent/catalogueApp.js`, loaded with `import()` from `agentChat.js` (a separate 8.9 KB chunk; the entry grew 356 bytes gzip).
+- HUB-021: with no model the rule path answers where / how / what is / which / open questions (EN and ID) and sets `opens`, so Home shows the Open chip. Live check: "Where do I set public holidays?" names Calendars (F03) with Open Calendars.
+- HUB-022: matching records go into an APP FEATURES grounding block; a model answer naming an unknown F/U id is replaced by the offline answer. `evalset.js` has 8 catalogue cases. HUB-023: a model edit tool call on a feature question becomes a pending proposal (test).
+- Q5: edition-locked features are named with the lock reason and an Upgrade hint and get no Open chip.
+- Open: most purposes are the category sentence (descriptors have no one-line `purpose`); feature names stay English in ID (HUB-026 partial); Assist shows no chip for `opens` yet.
+- Tests: `test:catalogue` 37 (CI), `test:agent` green.
 
 ## Phase 1: the work pane (built 2026-11-02)
 
