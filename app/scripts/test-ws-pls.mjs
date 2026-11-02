@@ -173,4 +173,21 @@ console.log('UI-002 App mixin');
   eq([calls, self.currentView()], [[], { tab: 'gantt', project: 'P1', version: 'Update 2', scenario: null }], 'unknown view, window, sort key, column or thread: nothing changes');
   delete globalThis.window;
 }
+console.log('S13 result: guards, critical path, measures');
+{
+  const O = await import('../src/workspace/logic/boardsOpt.js');
+  const E2 = await import('../src/engine/engine.js');
+  const a = E2.buildConstruction(), b = E2.buildConstruction(), ra = E2.solveCPM(a);
+  const c = [...ra.critical].map(id => b.activities.find(x => x.id === id)).find(x => x.dur > 4); c.dur -= 3;
+  const rb = E2.solveCPM(b), g = O.resultGuards(a, ra, b, rb);
+  const check = (ok, m) => { console.log((ok ? '  ok  ' : '  FAIL ') + m); if (!ok) process.exitCode = 1; };
+  check(g.pass && g.finish <= 0 && g.edits === 1 && g.linksAdded === 0, 'guards: pass, finish shift, edits, links');
+  const t = O.evalTotal([{ key: 'finish', before: 100, after: 90 }, { key: 'time', before: 10, after: 8 }, { key: 'idle', before: 1, after: 2 }]);
+  check(t.before === 11 && t.after === 10 && t.delta === -1, 'evaluation total leaves the finish days out');
+  const cr = O.critRows(a, ra, b, rb);
+  check(cr.every(r => (r.a === 'critical') !== (r.b === 'critical')), 'critical rows: only activities that joined or left');
+  const m = O.measures(a, ra, b, rb, () => 80);
+  check(m.find(x => x.key === 'links').delta === 0 && m.find(x => x.key === 'health').a === 80 && m.find(x => x.key === 'starts').a === 0, 'measures: critical, starts, links, health');
+}
+
 console.log('\nOK ' + n + ' checks');

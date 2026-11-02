@@ -19,6 +19,13 @@ import { optimiseAsync } from '../logic/optAsync.js';
 import { BIG } from '../logic/offPage.js';
 import { normalizeLevers, normalizeExclusion, LEVER_KINDS } from '../logic/optSoft.js';
 import F80Methods from './F80Methods.jsx';
+import { evalTotal, critRows, resultGuards, measures } from '../logic/boardsOpt.js';
+import { runHealth, dcmaHealthScore } from '../../agent/dcma.js';
+import { addStrings } from '../../i18n/index.js';
+import boards from '../../i18n/ws/boards.js';
+
+addStrings(boards);
+const BUDGET_S = 1.5; // the run time before S13: same seed and budget, same result
 
 const when = (ms) => (ms ? new Date(ms).toISOString().slice(0, 16).replace('T', ' ') : '');
 
@@ -27,6 +34,7 @@ export default function F80Window({ api }) {
   useAppRev(api);
   const [, bump] = React.useReducer(n => n + 1, 0);
   const [tab, setTab] = React.useState('scn');
+  const [budget, setBudget] = React.useState(BUDGET_S);
   const [name, setName] = React.useState('');
   const [variantOf, setVariantOf] = React.useState(''); // SCN-001: fork as the weather (monsoon) variant of a scenario; '' = a plain scenario
   const [selId, setSelId] = React.useState(null);
@@ -84,7 +92,7 @@ export default function F80Window({ api }) {
   };
   const optimiseRun = async () => {
     const meta = scenarioMeta(list, { name: name || t('ws.pls.opt_name'), creator: 'agent', dataDate: app.state.startDate || null, parent: app.activeScenarioId || null });
-    const x = await optimiseAsync(withCal(live), { run: meta.id, budgetMs: 1500, seed: 12, levers, exclusion: excl, cfg: opt.cfg, ...(levers.softLinks.length || opt.cfg ? { engine: 'anneal' } : {}) });
+    const x = await optimiseAsync(withCal(live), { run: meta.id, budgetMs: Math.round(Math.min(60, Math.max(0.5, +budget || BUDGET_S)) * 1000), seed: 12, levers, exclusion: excl, cfg: opt.cfg, ...(levers.softLinks.length || opt.cfg ? { engine: 'anneal' } : {}) });
     if (app.project !== live) { setMsg(t('ws.pls.opt_dropped')); return; }
     const entry = { ...meta, run: meta.id, project: x.scenario.project, base: app.cloneProject(live).activities, order: x.order, orderRule: app.orderRule, changeBaseline: app.changeBaseline || null, wasLeveled: true, evaluation: x.evaluation.rows, caveats: x.caveats };
     save([...(app.scenarios || []), entry]); setName(''); setSelId(entry.id); setMsg('');
@@ -162,6 +170,10 @@ export default function F80Window({ api }) {
   const pair = ticked.length === 2 ? ticked : sel ? [{ name: t('ws.pls.open_schedule'), project: baseProj || live }, sel] : null;
   const two = pair ? compareTwo(withCal(pair[0].project), withCal(pair[1].project), (p) => { const r = planOf(p).res; return { ...r, makespanWd: app.span(r) }; }) : null;
   const sgn = (d) => (d == null ? '—' : (d > 0 ? '+' : '') + d);
+  const health = (p, r) => { try { return dcmaHealthScore(runHealth(p, r, undefined, app.healthOpts ? app.healthOpts() : {})); } catch { return null; } };
+  const crShow = (v) => (v === 'critical' ? t('ws.opt.critical') : v == null ? '—' : t('ws.opt.float', { n: v }));
+  const res2 = pair ? [withCal(pair[0].project), withCal(pair[1].project)] : null, r2 = res2 ? res2.map(p => planOf(p).res) : null;
+  const guards = res2 ? resultGuards(res2[0], r2[0], res2[1], r2[1]) : null, crows = res2 ? critRows(res2[0], r2[0], res2[1], r2[1]) : [], more = res2 ? measures(res2[0], r2[0], res2[1], r2[1], health) : [];
   const shift = sel ? finishShift({ makespan: solveRow(baseProj || live).makespan, critical: solveRow(baseProj || live).res.critical }, { makespan: solveRow(sel.project).makespan, critical: solveRow(sel.project).res.critical }, unit) : null;
 
   // ---- derived schedules of the selected source: scenarios forked from it, Outdated when the source moved on
@@ -189,10 +201,11 @@ export default function F80Window({ api }) {
         {tab === 'scn' ? (
           <>
             <Sec title={t('ws.pls.scn_title', { n: list.length })}>
-              <div className="c4-row">
+              <div className="c4-row" style={{ flexWrap: 'wrap' }}>
                 <input type="text" value={name} placeholder={t('ws.pls.new_name')} aria-label={t('ws.pls.new_name')} onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') create(); }} data-testid="f80-name" />
                 {list.length ? <select value={variantOf} onChange={e => setVariantOf(e.target.value)} aria-label={t('ws.pls.variant_of')} data-testid="f80-variant" {...api.tip(t('ws.pls.variant_tip'))}><option value="">{t('ws.pls.variant_none')}</option>{list.filter(s => !s.variantOf).map(s => <option key={s.id} value={s.id}>{t('ws.pls.variant_of_name', { name: s.name })}</option>)}</select> : null}
                 <Btn kind="primary" onClick={create} data-testid="f80-new" {...api.tip(t('ws.pls.new_tip'))}>{t('ws.pls.new_btn')}</Btn>
+                <label className="c4-field" {...api.tip(t('ws.opt.runtime_tip'))}>{t('ws.opt.runtime')} <input type="number" min="0.5" max="60" step="0.5" value={budget} onChange={e => setBudget(e.target.value)} style={{ width: 64 }} data-testid="f80-runtime" /></label>
                 <Btn onClick={optimise} disabled={busy} aria-busy={busy} data-testid="f80-optimise" {...api.tip(t('ws.pls.opt_tip'))}>{t('ws.pls.opt_btn')}</Btn>
                 {app.activeScenarioId && app._scenarioBase ? <Btn onClick={() => { app.restoreBase(); bump(); }} data-testid="f80-base" {...api.tip(t('ws.pls.base_tip'))}>{t('ws.pls.base_btn')}</Btn> : null}
                 <Btn disabled={!list.length} onClick={exportBook} data-testid="f80-book" {...api.tip(t('ws.pls.book_tip'))}>{t('ws.pls.book_btn', { n: bookList().rest.length + 1 })}</Btn>
@@ -287,6 +300,7 @@ export default function F80Window({ api }) {
                 <table className="c4-tbl" data-testid="f80-eval">
                   <thead><tr><th>{t('ws.pls.eval_item')}</th><th>{t('ws.pls.eval_before')}</th><th>{t('ws.pls.eval_after')}</th><th>{t('ws.pls.eval_change')}</th></tr></thead>
                   <tbody>{sel.evaluation.map(r => <tr key={r.key}><td>{r.label}</td><td>{r.before}</td><td>{r.after}</td><td>{r.delta > 0 ? '+' : ''}{r.delta}</td></tr>)}</tbody>
+                  {(() => { const x = evalTotal(sel.evaluation); return <tfoot><tr data-testid="f80-eval-total"><th>{t('ws.opt.total')}</th><th>{x.before}</th><th>{x.after}</th><th>{sgn(x.delta)}</th></tr></tfoot>; })()}
                 </table>
                 <ul data-testid="f80-caveats">{(sel.caveats || []).map((c, i) => <li key={i}>{c}</li>)}</ul>
               </Sec>
@@ -305,6 +319,11 @@ export default function F80Window({ api }) {
                   <thead><tr><th>{t('ws.pls.eval_item')}</th><th>{pair[0].name}</th><th>{pair[1].name}</th><th>{t('ws.pls.eval_change')}</th></tr></thead>
                   <tbody>{two.kpi.map(k => <tr key={k.key} data-testid={'f80-two-' + k.key}><td>{t('ws.pls.kpi_' + k.key)}</td><td>{k.a == null ? '—' : Math.round(k.a * 100) / 100}</td><td>{k.b == null ? '—' : Math.round(k.b * 100) / 100}</td><td>{sgn(k.delta)}</td></tr>)}</tbody>
                 </table>
+                <div className="c4-row" style={{ flexWrap: 'wrap' }} data-testid="f80-guards"><Chip kind={guards.pass ? 'good' : 'bad'}>{t(guards.pass ? 'ws.opt.guards_pass' : 'ws.opt.guards_fail')}</Chip>{sel && sel.run ? <span className="c4-muted">{sel.run}</span> : null}
+                  <span>{t('ws.opt.g_finish', { n: sgn(guards.finish) })}</span><span>{t('ws.opt.g_edits', { n: guards.edits })}</span><span>{t('ws.opt.g_links', { n: guards.linksAdded })}</span></div>
+                <table className="c4-tbl" data-testid="f80-measures"><tbody>{more.map(m => <tr key={m.key} data-testid={'f80-m-' + m.key}><td>{t('ws.opt.m_' + m.key)}</td><td>{m.a == null ? '—' : m.a}</td><td>{m.b == null ? '—' : m.b}</td><td>{sgn(m.delta)}</td></tr>)}</tbody></table>
+                {crows.length ? <table className="c4-tbl" data-testid="f80-crit-rows"><thead><tr><th>{t('ws.opt.crit_title', { n: crows.length })}</th><th>{pair[0].name}</th><th>{pair[1].name}</th></tr></thead>
+                  <tbody>{crows.slice(0, 40).map(r => <tr key={r.id}><td>{r.id} {r.name}</td><td>{crShow(r.a)}</td><td>{crShow(r.b)}</td></tr>)}</tbody></table> : null}
                 <div className="c4-note" data-testid="f80-two-crit">{t('ws.pls.crit_diff', { gained: two.critical.gained.join(', ') || '—', lost: two.critical.lost.join(', ') || '—', kept: two.critical.kept.length })}</div>
                 {two.shifts.length ? (() => { // the largest finish movers as bars either side of zero; a bar opens the activity in the Gantt
                   const top = [...two.shifts].sort((x, y) => Math.abs(y.finish) - Math.abs(x.finish)).slice(0, 12), m = Math.max(1, ...top.map(x => Math.abs(x.finish)));
