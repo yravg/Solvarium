@@ -17,11 +17,12 @@ import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/pl2o.js';
 import ugw from '../../i18n/ws/ugw.js';
 import { Seg, Field, NumInput, Badge, Section, WinFrame, inputStyle, C, mono, useAppRev, useViewer, thStyle, tdStyle } from './c03ui.jsx';
+import boards from '../../i18n/ws/boards.js';
 
 const fmtN = (v) => String(Math.round(v * 100) / 100).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const DAY = 86400000;
 const STATUSES = ['notstarted', 'inprogress', 'complete', 'delayed'];
-addStrings(strings); addStrings(ui6); addStrings(ugw);
+addStrings(strings); addStrings(ui6); addStrings(ugw); addStrings(boards);
 const ZONE_GLYPH = { notstarted: '\u25cb', inprogress: '\u25d0', complete: '\u2713', delayed: '!' }; // G-05: a status is never colour alone
 const zoneCode = (i) => 'Z' + (i + 1);
 const noteBox = { display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 11.5, padding: '8px 10px', border: '1px solid #D9A441', borderRadius: 8, background: 'var(--warn-soft)', color: 'var(--warn-ink)' }; // board G-05 Viewer / Overlap card
@@ -298,7 +299,7 @@ export default function F72Window({ api, props }) {
                     : <circle key={k.id} data-testid={'lob-' + k.id} cx={k.x} cy={k.y} r="4.5" fill={k.color} stroke="var(--panel)" strokeWidth="1.5"><title>{k.title}</title></circle>)}
                   {scene.legend.map((g, i) => <g key={i}><line x1={g.x} y1={g.y} x2={g.x + 22} y2={g.y} stroke={g.color} strokeWidth="2.4" strokeDasharray={g.dash || undefined} /><text x={g.x + 28} y={g.y + 3} fontSize="10" fill="var(--text-2)">{g.label}</text></g>)}
                 </svg>
-              ) : <div style={{ padding: 20, color: C.muted }} data-testid="lob-empty">{t('ws.f72.empty')}<div style={{ marginTop: 8 }}><button type="button" className="btn" data-testid="f72-goto-data" onClick={() => setTab('data')}>{t('ws.f72.goto_data')}</button>{canFill ? <button type="button" className="btn ink" style={{ marginLeft: 8 }} data-testid="f72-fill-empty" onClick={fillZones} disabled={viewer}>{t('ws.f72.fill_zones')}</button> : null}</div></div>}
+              ) : <div style={{ padding: 20, color: C.muted }} data-testid="lob-empty">{t('ws.f72.empty')}<div style={{ marginTop: 8 }}><button type="button" className="btn" data-testid="f72-goto-data" onClick={() => setTab('data')}>{t('ws.f72.goto_data')}</button> <button type="button" className="btn" data-testid="f72-goto-lib" onClick={() => setTab('library')}>{t('ws.tlx.give_geometry')}</button>{canFill ? <button type="button" className="btn ink" style={{ marginLeft: 8 }} data-testid="f72-fill-empty" onClick={fillZones} disabled={viewer}>{t('ws.f72.fill_zones')}</button> : null}</div></div>}
             </div>
             {delta ? <div data-testid="f72-ov-note" style={{ padding: '3px 14px', fontSize: 11.5, background: 'var(--surface)', borderTop: '1px solid ' + C.line }}>{delta.moved ? t('ws.ui6.ov_delta', { n: delta.moved, name: ovName, d: (delta.finish > 0 ? '+' : '') + delta.finish }) : t('ws.ui6.ov_same', { name: ovName })}</div> : null}
             {view === 'combined' && model ? (
