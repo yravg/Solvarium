@@ -51,6 +51,42 @@ const count = (pg, sel) => pg.locator(sel).count();
   await ctx.close();
 }
 
+// ---- composer (step 3; HOM-010 to 012, HOM-014): typed text, Shift+Enter, Enter sends through the Assist path, the status chip opens Models
+{
+  const { ctx, pg, errs } = await fresh(1600, 1000);
+  await pg.waitForSelector('[data-testid=home-composer]', { timeout: 20000 }).catch(() => {});
+  const box = pg.locator('[data-testid=home-cmp-text]'), sendBtn = pg.locator('[data-testid=home-cmp-send]');
+  ok(await count(pg, '[data-testid=home-composer] button') === 4 && await count(pg, '[data-testid=home-cmp-text]') === 1, 'HOM-010: a text box and four buttons (Attach, schedule, status, Send)');
+  ok(/Shift\+Enter/.test(await pg.locator('.home-cmp-hint').innerText()), 'the hint names Enter and Shift+Enter');
+  ok(await sendBtn.isDisabled(), 'empty text keeps Send disabled');
+  ok(/Skedy · /.test(await pg.locator('[data-testid=home-cmp-status]').innerText()), 'HOM-012: the status chip reads Skedy · <model or Rules>');
+  await box.click(); await pg.keyboard.type('Show critical');
+  await pg.keyboard.press('Shift+Enter'); await pg.keyboard.type('path');
+  ok(await box.inputValue() === 'Show critical\npath', 'Shift+Enter makes a new line, nothing is sent');
+  ok(!(await sendBtn.isDisabled()), 'typed text makes Send live');
+  await box.fill('Show critical path');
+  const n0 = await pg.evaluate(() => window.__wsApp.state.agent.msgs.length);
+  await pg.keyboard.press('Enter'); await pg.waitForTimeout(800);
+  const users = await pg.evaluate((n) => window.__wsApp.state.agent.msgs.slice(n).filter(m => m.role === 'user').map(m => m.text), n0);
+  ok(users.length === 1 && users[0] === 'Show critical path', 'HOM-011: Enter sends the text to the shared Assist chat (' + JSON.stringify(users) + ')');
+  ok(await box.inputValue() === '', 'the box clears once the question reached the thread');
+  await pg.waitForFunction(() => !window.__wsApp.state.agent.busy, null, { timeout: 20000 }).catch(() => {});
+  const replies = await pg.evaluate((n) => window.__wsApp.state.agent.msgs.slice(n).filter(m => m.role === 'agent').length, n0);
+  ok(replies >= 1, 'the turn ended with a reply on the same thread (rule engine, no model here)');
+  await pg.locator('[data-testid=home-cmp-open-assist]').click(); await pg.waitForTimeout(1200);
+  ok(await pg.evaluate(() => window.__wsApp.state.tab) === 'agent', 'Open in Assist opens Assist');
+  ok((await pg.locator('body').innerText()).includes('Show critical path'), 'the Assist thread shows the question sent on Home');
+  await pg.locator('[data-testid=hdr-group-home]').click(); await pg.waitForSelector('[data-testid=home-cmp-status]', { timeout: 10000 }).catch(() => {});
+  await pg.locator('[data-testid=home-cmp-schedule]').click();
+  ok(await count(pg, '[data-testid=home-cmp-sched-all]') === 1, 'HOM-013: the schedule chip lists All projects last');
+  await pg.keyboard.press('Escape');
+  ok(await count(pg, '[data-testid=home-cmp-sched-all]') === 0, 'Esc closes the schedule list');
+  await pg.locator('[data-testid=home-cmp-status]').click(); await pg.waitForTimeout(800);
+  ok(await pg.evaluate(() => window.__wsApp.state.tab) === 'models', 'HOM-012: the status chip opens Models');
+  ok(errs.length === 0, 'no page errors with the composer' + (errs.length ? ': ' + errs[0] : ''));
+  await ctx.close();
+}
+
 // ---- 1024 px
 {
   const { ctx, pg, errs } = await fresh(1024, 768);
