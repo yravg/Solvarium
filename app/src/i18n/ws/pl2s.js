@@ -6,6 +6,7 @@ const S = {
   'ws.pl2s.tab_chg': ['Changes', 'Perubahan'],
   'ws.pl2s.tab_crit': ['Critical path comparison', 'Perbandingan lintasan kritis'],
   'ws.pl2s.tab_find': ['Search and views', 'Cari dan tampilan'],
+  'ws.pl2s.tab_review': ['Review edits', 'Tinjau suntingan'],
   'ws.pl2s.ref': ['Compare with', 'Bandingkan dengan'],
   'ws.pl2s.ref_undo': ['Before the last change', 'Sebelum perubahan terakhir'],
   'ws.pl2s.no_ref': ['Nothing to compare with yet. Change the schedule or save a scenario.', 'Belum ada pembanding. Ubah jadwal atau simpan skenario.'],
