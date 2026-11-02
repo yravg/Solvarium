@@ -150,7 +150,7 @@ function AgentRow({ a, onMention }) {
               <div className="md-meta"><b>{tr('roster.sources')}:</b> {pk.sources.join(' · ')}</div>
               <div className="md-meta"><b>{tr('roster.not_remember')}:</b> {tr('roster.not_remember_body')}</div>
               <div className="md-meta"><b>{tr('roster.updated')}:</b> {tr('roster.updated_body')}</div>
-            </> : <div className="md-meta">{tr('roster.hermes_note')}</div>}
+            </> : a.kind === 'hermes' ? <div className="md-meta">{tr('roster.hermes_note')}</div> : null}
             <div className="md-meta"><b>{tr('roster.ask_for')}:</b></div>
             {a.examples.map(e => <div key={e} className="md-meta">· {e}</div>)}
           </div>

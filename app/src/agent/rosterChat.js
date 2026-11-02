@@ -75,12 +75,35 @@ export function hermesCard(agent, question, lang = 'en') {
     rosterText(agent.role, lang) + '\n\nMemory: ' + rosterText(agent.memory, lang) + '\n\n' + liveBotNote(agent, question);
 }
 
+const teamPack = (agent) => ['## Role', rosterText(agent.role, 'en'), '## What it does here', ...agent.helps.map(h => '- ' + h), '## Requests that run this work in the chat', ...agent.examples.map(e => '- ' + e)].join('\n');
+
+/**
+ * A specialist under Skedy. The Editor needs no model: the wording itself goes to the rule engine (the caller's PROPOSE path, the user still Accepts).
+ * shortcut: the other specialists answer from their role and the project summary, not by running their tools, because the tool path is agentSend in
+ * state/agentChat.js; upgrade by letting a team mention fall through there with the handle stripped.
+ */
+async function teamAnswer({ agent, question }, deps, lang) {
+  const mode = 'agent:' + agent.id + ':', label = agent.name, role = rosterText(agent.role, lang);
+  if (agent.id === 'editor' && question) return { text: 'Editor: your request went to the rule engine. Nothing changes until you accept.', mode: mode + 'rules', label, propose: question };
+  if (deps.chat && question) {
+    try {
+      const out = await deps.chat(buildAgentSystem(agent, teamPack(agent), deps.summaryText, lang), [...(deps.history || []), { role: 'user', content: question }]);
+      const text = out && typeof out === 'object' ? out.text : out;
+      if (text && String(text).trim()) { const sp = splitProposeLine(text); return { text: sp.text, mode: mode + 'llm', label, propose: sp.propose }; }
+    } catch (e) { /* fall through to the card */ }
+  }
+  const how = agent.ownScreen ? 'This work has its own screen and does not run from chat yet. ' + agent.examples[0]
+    : 'Ask Skedy without the @ and this work runs now, for example:\n' + agent.examples.map(e => '- ' + e).join('\n');
+  return { text: agent.name + ': ' + role + '\n\n' + how, mode: mode + 'card', label, propose: null };
+}
+
 /**
  * Answer one routed message. deps: { chat(system, messages) | null, pack, summaryText, history, lang }.
  * Returns { text, mode, label, propose, hit? }; never throws for a model failure (falls back to the pack).
  */
 export async function answerAsAgent(route, deps) {
   const { agent, question } = route, lang = deps.lang || 'en', label = agent.name + ' · ' + memoryLabel(agent.id);
+  if (agent.kind === 'team') return teamAnswer(route, deps, lang);
   if (agent.kind !== 'app') return { text: hermesCard(agent, question, lang), mode: 'agent:' + agent.id + ':card', label, propose: null };
   const ask = question || 'Introduce yourself and what you can help with in this app.';
   if (deps.chat) {

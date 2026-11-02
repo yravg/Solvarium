@@ -3,7 +3,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ROSTER, rosterById, packInfo } from '../src/agent/roster.js';
+import { ROSTER, LEAD, rosterById, packInfo, workerFor, tierRange } from '../src/agent/roster.js';
+import { classifyQuery, QUERY_TEMPLATES } from '../src/agent/templates.js';
+import { buildProcessingSteps } from '../src/agent/steps.js';
+import { TOOL_TIER } from '../src/agent/tiers.js';
 import * as M from '../src/agent/mentions.js';
 import * as R from '../src/agent/rosterChat.js';
 import { findViolations } from '../src/agent/knowledge/sanitize.js';
@@ -25,7 +28,7 @@ for (const a of ROSTER) {
   if (!a.memory || !a.memory.en || !a.memory.id) miss.push('memory');
   if (!Array.isArray(a.examples) || !a.examples.length) miss.push('examples');
   if (!Array.isArray(a.helps) || !a.helps.length) miss.push('helps');
-  ok(!miss.length && /^[a-z0-9-]+$/.test(a.id) && ['app', 'hermes'].includes(a.kind), 'entry ' + a.id + ' complete', miss.join());
+  ok(!miss.length && /^[a-z0-9-]+$/.test(a.id) && ['app', 'hermes', 'team'].includes(a.kind), 'entry ' + a.id + ' complete', miss.join());
 }
 for (const id of ['plan-schedule-bot', 'spider-project-bot', 'deltek-acumen-bot', 'timecostcurve', 'zedd', 'worker-1', 'worker-5', 'grabber-bot', '2nd-brain', 'suhu-pmt']) ok(!!rosterById(id), 'roster has ' + id);
 const rosterText = JSON.stringify(ROSTER);
@@ -40,6 +43,44 @@ for (const f of ['src/i18n/en.js', 'src/i18n/id.js']) {
 }
 ok(read('src/i18n/ws/dock.js').includes('Hello, I am Skedy'), 'the dock greeting names Skedy');
 ok(/You are Skedy/.test(read('src/agent/models.js')), 'the model is told it is Skedy');
+
+// ---- the team of S24: Skedy leads, specialists work. One roster; each specialist names real tools of the tier table.
+const team = ROSTER.filter(a => a.kind === 'team');
+ok(team.length === 12, 'twelve specialists', team.length);
+ok(LEAD.name === 'Skedy' && !rosterById('skedy'), 'Skedy leads and is not a handle: a plain message already goes to Skedy');
+for (const a of team) {
+  ok(a.tools && a.tools.length && a.tools.every(t => TOOL_TIER[t] || TOOL_TIER[t.split(':')[0]]), a.id + ' names real tools', (a.tools || []).join());
+  ok(/^T\d(–T\d)?$/.test(tierRange(a)), a.id + ' tier comes from the tier table', tierRange(a));
+  if (a.ownScreen) continue;
+  for (const ex of a.examples) {
+    const c = classifyQuery(ex.replace(/#\S+/g, m => m), {});
+    const w = workerFor(ex, QUERY_TEMPLATES.find(t => t.id === c.templateId));
+    ok(w === a.id, a.id + ' example routes back to it: ' + ex, w + ' / ' + c.templateId);
+  }
+}
+ok(tierRange(rosterById('schedule-analyst')) === 'T0–T1', 'crash advice proposes, so the Schedule analyst reaches T1', tierRange(rosterById('schedule-analyst')));
+ok(R.routeMention('Show critical path') === null, 'one voice: with no @ nothing routes away from Skedy');
+ok(R.routeMention('@risk-analyst what drives the finish?').agent.id === 'risk-analyst', 'an @ reaches the specialist');
+
+// a finished reply names who worked on it; the busy log and a reply of a called agent do not
+const done = buildProcessingSteps('Show critical path', { templateId: 'show-critical-path', elapsedMs: 700 });
+ok(done[done.length - 1].team === 'schedule-analyst', 'the last step names the worker', JSON.stringify(done[done.length - 1]));
+ok(!buildProcessingSteps('Show critical path', {}).some(s => s.team), 'the busy log names nobody yet');
+ok(!buildProcessingSteps('x', { templateId: 'understanding-request', elapsedMs: 700 }).some(s => s.team), 'help names nobody');
+ok(!buildProcessingSteps('@risk-analyst x', { templateId: 'show-critical-path', mode: 'agent:risk-analyst:llm', elapsedMs: 700 }).some(s => s.team), 'a called agent already carries its own label');
+
+// the Editor goes through the rule engine; other specialists never claim a Hermes bot or a run that did not happen
+{
+  const ed = await R.answerAsAgent(R.routeMention('@editor add 20% to all #Piling activities'), { chat: null, pack: '', summaryText: '', history: [] });
+  ok(ed.propose === 'add 20% to all #Piling activities' && ed.mode === 'agent:editor:rules', 'Editor hands the wording to the rule engine, the model is not asked', JSON.stringify(ed));
+  const ra = await R.answerAsAgent(R.routeMention('@risk-analyst what drives the finish?'), { chat: null, pack: '', summaryText: '', history: [] });
+  ok(ra.label === 'Risk analyst' && ra.propose === null && !/Hermes/.test(ra.text) && /Identify risks/.test(ra.text), 'no model: an honest card with a real request to give Skedy', ra.text);
+  let sys = '';
+  const li = await R.answerAsAgent(R.routeMention('@risk-analyst what drives the finish?'), { chat: async (system) => { sys = system; return 'Weather.\nPROPOSE: add 20% to all #Piling activities'; }, pack: '', summaryText: 'P', history: [] });
+  ok(li.mode === 'agent:risk-analyst:llm' && li.propose === 'add 20% to all #Piling activities' && !/Hermes/.test(li.text) && /Risk analyst/.test(sys) && /Identify risks|register/.test(sys), 'a model answers in role, its PROPOSE line goes to the rule engine', li.text);
+  const al = await R.answerAsAgent(R.routeMention('@alert-watcher anything new?'), { chat: null, pack: '', summaryText: '', history: [] });
+  ok(/does not run from chat/.test(al.text), 'a specialist with its own screen says so', al.text);
+}
 
 // ---- knowledge packs
 const inApp = ROSTER.filter(a => a.kind === 'app');
