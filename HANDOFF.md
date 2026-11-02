@@ -30,3 +30,7 @@ Owner approved canvas version 4 and asked for the build. Step 2 built: `home` ta
 ## 2026-11-02 Home tab steps 3 to 5
 
 Built in parallel worktrees and merged on `claude/kind-lovelace-ipayzf` (PR 17): composer and Send on the Assist path (step 3), Start from and Recent schedules (step 4), the B1 Dropzone vendored for React 18 and wired to the importer (step 5). Attach draws a paperclip and accepts .sprj. Verified: `test:home-composer`, `test:home-starts`, `test:home-drop`, `test:home-tab`, gates, build, `test:home-tab-ui` 83/83. Open items are in `docs/handoff/home-tab.md`.
+
+## 2026-11-02 Home open items and CI
+
+Merged on `claude/kind-lovelace-ipayzf` (PR 17): Home step 6 errors and the import check inside the composer, Stop and Retry for Skedy turns (Home and Assist), demos fill Recent, `pl5-worker` fixed (fuseDcma through scheduleApi), `engine-options-clash` harness fixed (1176 results checked; 12 offshore differences wait for the owner). New tab rule enforced by the commit-msg hook (`scripts/check-whatsnew-commit.mjs`, `test:whatsnew-rule`). QA/QC: home suites, agent suites, gates, FAST gate (only local Rust fails), build, `test:home-tab-ui` 130/130. Open decisions: `docs/handoff/home-tab.md`.

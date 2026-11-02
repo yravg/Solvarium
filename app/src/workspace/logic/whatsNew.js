@@ -40,6 +40,10 @@ export const RELEASES = [
       t('home', 'home-composer', 'Your text stays here, with Retry, when Skedy does not answer.')),
     e('home-demos', 'improved', 'Demos fill Recent schedules', 'With only a few schedules saved, Home fills the empty Recent cards with demo projects tagged Demo. Click one to open it.',
       t('home', 'home-recent', 'Demo projects fill the empty Recent cards.')),
+    e('home-import-check', 'new', 'Import checks and errors on Home', 'A dropped or attached schedule is checked inside the Home message box: format, activities, links, data date and warnings, with Cancel and Import; your open project stays as it is until you press Import. If a file cannot be opened, the reason stays in the box with Try another file, Retry and Copy details.',
+      t('home', 'home-composer', 'The import check and any error show here, in the message box.')),
+    e('home-skedy-down', 'improved', 'Home says when Skedy falls back to rules', 'When the connected model cannot answer, the Skedy chip on Home reads Skedy · Rules and a short note says the rule-based agent answered.',
+      t('home', 'home-cmp-status', 'The chip shows who answers: the model, or the rules.')),
   ] },
   { id: 'top-row-11', date: '2026-11-02', title: 'Top of the screen', entries: [
     e('top-one-row', 'improved', 'Schedules and strip share one row', 'The open schedules, Back and Forward and the path now sit on one row, so the page gets more height. The strip has no second Share; Share stays on the title row.',
