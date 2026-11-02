@@ -19,7 +19,7 @@ const spiderMap = process.env.AIRL_SPIDER_MAP && existsSync(process.env.AIRL_SPI
 // Public names that also occur in the owner's files.
 const ALLOW = new Set(['1km_road', '1km-road', '1km road']);
 const PUBLIC_DIR = /[\\/](P6 \d+\.\d+|SP from P6|psplib|planlabai_dataset|__MACOSX)([\\/]|$)/i;
-const PUBLIC_FILE = /^1km[ _-](road|CS)/i;
+const PUBLIC_FILE = /^(1km[ _-](road|CS)|(Construction_Investment|Cost_Leveling|WBS_Template)\.\d+\.sprj)/i; // Spider's own demo projects (app/public/uploads/demo-files/spider)
 const GENERIC = /^(A|ACT|M|MS|T|TASK|ID|WBS|R|RISK|P|PRJ|PROJECT)\d+$/i; // collides with synthetic test IDs
 const SPIDER_CONVENTION = ['00Str', '00Fin']; // Spider's own project start / finish milestone codes
 
@@ -105,6 +105,7 @@ const SKIP_EXT = /\.(jpg|jpeg|png|gif|webp|woff2?|ttf|otf|ico|pdf|wasm|gz|zip|tg
 const textOf = (f) => {
   if (SKIP_EXT.test(f)) return [f, ''];
   const bytes = readFileSync(join(repo, f));
+  if (/\.sprj$/i.test(f)) return [f, bytes.toString('latin1')]; // binary: stored numbers collide with short names, so as below names under 4 letters skip it (test:demo-files reads these for the short ones)
   const body = /\.(xlsx|xlsm|docx|pptx)$/i.test(f) ? Object.values(safeUnzip(bytes)).map(u => new TextDecoder().decode(u).replace(/<[^>]+>/g, ' ')).join('\n') : bytes.toString('utf8');
   // long base64 runs (the single-file build): read the gzip ones inflated, never the base64 itself (random letters match short names).
   // The inflated app script embeds font base64 in turn, so the same rule runs on it. Inflated text comes back as a second part:
