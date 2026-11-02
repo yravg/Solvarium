@@ -48,6 +48,8 @@ export const RELEASES = [
       t('home', 'home-composer', 'Why the model did not answer, and how to retry, shows here.')),
     e('recommended-demo', 'new', 'A demo recommended for you', 'With no schedules yet, Home marks one demo card Recommended for you, chosen from the screens you use most, and Open a demo opens it.',
       t('home', 'home-recent', 'One demo is marked Recommended for you.')),
+    e('first-look', 'new', 'Skedy\'s first look when a schedule opens', 'Each time you open a schedule, Skedy answers a few questions about it from the schedule rules: critical path and finish, health, drag and resources, or the ones you ask most. It shows on Home and in Assist and works offline; with a model connected it also syncs a short summary of the same facts. It never edits the plan, and you can switch it off in the Home Skedy menu, the Assist header or the dock.',
+      t('home', 'home-composer', 'Skedy\'s first look shows under the message box when a schedule is open.')),
   ] },
   { id: 'top-row-11', date: '2026-11-02', title: 'Top of the screen', entries: [
     e('top-one-row', 'improved', 'Schedules and strip share one row', 'The open schedules, Back and Forward and the path now sit on one row, so the page gets more height. The strip has no second Share; Share stays on the title row.',
