@@ -7,6 +7,9 @@ import { ROOT, muted, Table, FilePick, Err, Note } from './fieldkit.jsx';
 import { readField, addFindings, fieldData, twinsOf } from '../logic/fieldView.js';
 import { sizeProblem } from '../../io/uploadGuard.js';
 import { hostPick } from '../logic/hostView.js';
+import { addStrings } from '../../i18n/index.js';
+import gridcraft from '../../i18n/ws/gridcraft.js';
+addStrings(gridcraft);
 
 // the add-in's Extract menu picks one extractor (props.cmd); standalone the picker takes all three
 const ACCEPT = { pdf: '.pdf', excel: '.xlsx,.xlsm', word: '.docx' };
@@ -43,6 +46,8 @@ export default function F127Window({ api, props }) {
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <label style={{ fontSize: 11 }}>{t('ws.xlgfield.vessel')} <input value={vessel} onChange={e => setVessel(e.target.value)} data-testid="f127-vessel" title={t('ws.xlgfield.vessel_tip')} style={{ width: 140 }} /></label>
         <FilePick multiple accept={hostPick(props, ACCEPT) || '.pdf,.xlsx,.xlsm,.docx'} label={t('ws.xlgfield.pick_files')} title={t('ws.xlgfield.pick_files_tip')} onFiles={take} testid="f127-files" />
+        <FilePick accept=".xlsx,.xlsm" label={t('ws.gridcraft.from_extract')} title={t('ws.gridcraft.from_extract_tip')} testid="f127-gridcraft"
+          onFiles={async (fs) => { const f = fs[0], big = sizeProblem(f.size); if (big) { setErr(f.name + ': ' + big); return; } api.open('F182', { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()), token: Date.now() }); }} />
         {busy ? <span role="status" style={muted}>{t('ws.xlgfield.reading')}</span> : null}
         <span style={muted}>{t('ws.xlgfield.extract_note')}</span>
       </div>

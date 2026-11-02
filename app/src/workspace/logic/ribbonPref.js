@@ -4,7 +4,7 @@ import { bestEffort } from '../../util/safe.js';
 
 const KEY = 'schedmate.ribbon', EVT = 'schedmate:ribbon';
 const store = () => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; } };
-const list = (v) => (Array.isArray(v) ? v.filter(x => typeof x === 'string').slice(0, 80) : []);
+const list = (v) => (Array.isArray(v) ? v.filter(x => typeof x === 'string').slice(0, 300) : []); // 300: every toolbar and button of the ribbon can be listed
 // Header Quick strip: ribbon item keys, at most 8, no duplicates; null = never pinned (the strip shows its defaults), [] = pinned nothing on purpose.
 export const MAX_PINS = 8;
 const pinList = (v) => (Array.isArray(v) ? [...new Set(v.filter(x => typeof x === 'string'))].slice(0, MAX_PINS) : null);

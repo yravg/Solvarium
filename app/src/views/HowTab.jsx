@@ -1,10 +1,10 @@
 import Rail from './Rail.jsx';
 import React from 'react';
-import sx from '../util/sx.js';
 import { tr } from '../i18n/index.js';
+import { Table, Th, KpiBand, KpiTile } from '../design/ui';
+import './HowTab.css';
 
 const mono = "var(--font-mono)";
-const card = { background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 8 };
 const secLbl = { fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing: '.13em', color: 'var(--muted)' };
 
 // Static schematic for the double-justification stage: forward build with a
@@ -45,75 +45,54 @@ function JustifySchematic() {
 
 export default function HowTab({ v }) {
   return (
-    <div style={{ height: '100%', display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 12, padding: '12px 18px', minHeight: 0 }}>
-
+    <div className="how-page sc-page">
       {/* Flowchart rail */}
-      <Rail id="how-left" side="left" label="HOW IT WORKS" width={280}>
-      <div style={{ ...card, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-        <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid var(--line)' }}>
-          <span style={secLbl}>HOW IT WORKS — 5 STEPS</span>
-        </div>
-        <div style={{ flex: 1, overflowY: 'auto', padding: '10px 12px', display: 'flex', flexDirection: 'column' }}>
+      <Rail id="how-left" side="left" label={tr('ws.sched.how')} width={280}>
+      <div className="how-col">
+        <div className="how-head"><h3>{tr('ws.sched.how')}</h3><span>{tr('ws.sched.how_steps', { n: v.howNodes.length })}</span></div>
+        <ol className="how-steps">
           {v.howNodes.map(n => (
-            <React.Fragment key={n.key}>
-              <button onClick={n.onClick} style={sx(n.style)}>
-                <span style={sx(n.badgeStyle)}>{n.num}</span>
-                <span style={{ minWidth: 0 }}>
-                  <span style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: n.titleColor }}>{n.title}</span>
-                  <span style={{ display: 'block', fontFamily: mono, fontSize: 9, color: n.subColor, marginTop: 1 }}>{n.sub}</span>
-                </span>
+            <li key={n.key}>
+              <button type="button" onClick={n.onClick} className={n.on ? 'on' : undefined} aria-current={n.on ? 'step' : undefined}>
+                <i>{n.num}</i>
+                <span><b>{n.title}</b><small>{n.sub}</small></span>
               </button>
-              {n.hasArrow ? (
-                <div style={{ textAlign: 'center', color: 'var(--dim)', fontSize: 11, lineHeight: '14px' }}>↓</div>
-              ) : null}
-            </React.Fragment>
+            </li>
           ))}
-        </div>
-        <div style={{ padding: '8px 12px', borderTop: '1px solid var(--line)', fontFamily: mono, fontSize: 9.5, color: 'var(--muted)', lineHeight: 1.5 }}>{tr('howtab.every_stage_below_runs_the_same_engine')}</div>
+        </ol>
+        <div className="how-foot">{tr('howtab.every_stage_below_runs_the_same_engine')}</div>
       </div>
       </Rail>
 
       {/* Stage detail */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, overflowY: 'auto' }}>
-        <div style={card}>
-          <div style={{ padding: '12px 16px 0' }}>
-            <div style={{ fontFamily: mono, fontSize: 9.5, fontWeight: 600, letterSpacing: '.14em', color: 'var(--bad-ink)' }}>STEP {v.howStageNum}</div>
-            <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--text)', marginTop: 4 }}>{v.howTitle}</div>
-            <div style={{ fontSize: 12.5, lineHeight: 1.6, color: 'var(--text-2)', marginTop: 6, maxWidth: 720 }}>{v.howBody}</div>
-          </div>
+      <div className="how-stage">
+        <div className="how-step">{tr('ws.sched.how_step', { n: v.howStageNum.split('/')[0], of: v.howStageNum.split('/')[1] })}</div>
+        <h2>{v.howTitle}</h2>
+        <p>{v.howBody}</p>
 
-          <div style={{ padding: '12px 16px 14px' }}>
-            {v.howDataVisible ? (
-              <div style={{ border: '1px solid var(--line)', borderRadius: 6, overflow: 'hidden', maxWidth: 660 }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '60px 70px 110px 1fr', gap: '0 10px', padding: '6px 12px', background: 'var(--card)', fontFamily: mono, fontSize: 9, letterSpacing: '.11em', color: 'var(--muted)' }}>
-                  <span>ID</span><span>{tr('howtab.duration')}</span><span>{tr('howtab.needs')}</span><span>{tr('howtab.logic')}</span>
-                </div>
-                {v.howDataRows.map(r => (
-                  <div key={r.key} style={{ display: 'grid', gridTemplateColumns: '60px 70px 110px 1fr', gap: '0 10px', padding: '4px 12px', borderTop: '1px solid var(--line)', fontFamily: mono, fontSize: 11 }}>
-                    <span style={{ fontWeight: 600, color: 'var(--text)' }}>{r.id}</span>
-                    <span style={{ color: 'var(--text-2)' }}>{r.dur}</span>
-                    <span style={{ color: 'var(--text-2)' }}>{r.needs}</span>
-                    <span style={{ color: 'var(--muted)' }}>{r.after}</span>
-                  </div>
-                ))}
-                <div style={{ padding: '8px 12px', borderTop: '1px solid var(--line)', fontSize: 11, lineHeight: 1.55, color: 'var(--muted)', background: 'var(--card)' }}>{v.howDataFoot}</div>
-              </div>
-            ) : null}
-
-            {v.howOrderVisible ? (
-              <div style={{ border: '1px solid var(--line)', borderRadius: 6, overflow: 'hidden', maxWidth: 480 }}>
-                {v.howOrderRows.map(r => (
-                  <div key={r.key} style={{ display: 'grid', gridTemplateColumns: '34px 40px 50px 60px 1fr', gap: '0 10px', padding: '4.5px 12px', borderTop: '1px solid var(--line)', fontFamily: mono, fontSize: 11, alignItems: 'baseline' }}>
-                    <span style={{ color: 'var(--dim)', textAlign: 'right' }}>{r.pos}</span>
-                    <span style={{ fontWeight: 700, color: 'var(--text)' }}>{r.id}</span>
-                    <span style={{ color: 'var(--text-2)' }}>{r.dur}</span>
-                    <span style={{ color: 'var(--muted)' }}>{r.ls}</span>
-                    <span style={{ color: r.tfColor }}>{r.tf}</span>
-                  </div>
-                ))}
-              </div>
-            ) : null}
-
+        <div className="how-split">
+          {v.howDataVisible || v.howOrderVisible ? (
+            <div className="how-left">
+              {v.howDataVisible ? (
+                <>
+                  <Table label={v.howTitle}>
+                    <colgroup><col style={{ width: 38 }} /><col style={{ width: 68 }} /><col style={{ width: 72 }} /><col /></colgroup>
+                    <thead><tr><Th>{tr('ws.sched.id')}</Th><Th>{tr('ws.sched.duration')}</Th><Th>{tr('ws.sched.needs')}</Th><Th>{tr('ws.sched.logic')}</Th></tr></thead>
+                    <tbody>{v.howDataRows.map(r => <tr key={r.key}><td><b>{r.id}</b></td><td>{r.dur}</td><td>{r.needs}</td><td>{r.after}</td></tr>)}</tbody>
+                  </Table>
+                  <div className="how-note">{v.howDataFoot}</div>
+                </>
+              ) : null}
+              {v.howOrderVisible ? (
+                <Table label={v.howTitle}>
+                  <colgroup><col style={{ width: 30 }} /><col style={{ width: 36 }} /><col style={{ width: 46 }} /><col style={{ width: 56 }} /><col /></colgroup>
+                  <thead><tr><Th num>#</Th><Th>{tr('ws.sched.id')}</Th><Th>{tr('ws.sched.dur')}</Th><Th title={tr('ws.sched.late_start')}>LS</Th><Th>{tr('ws.sched.float')}</Th></tr></thead>
+                  <tbody>{v.howOrderRows.map(r => <tr key={r.key}><td className="num">{r.pos}</td><td><b>{r.id}</b></td><td>{r.dur}</td><td>{r.ls}</td><td style={{ color: r.tfColor }}>{r.tf}</td></tr>)}</tbody>
+                </Table>
+              ) : null}
+            </div>
+          ) : null}
+          <div className="how-right">
             {v.howBarsVisible ? (
               <svg width={v.howBarsW} height={v.howBarsH} style={{ display: 'block', overflow: 'visible' }}>
                 {v.howTicks.map(t => (
@@ -156,7 +135,7 @@ export default function HowTab({ v }) {
                     </g>
                   ))}
                 </svg>
-                <div style={{ fontFamily: mono, fontSize: 9.5, color: 'var(--muted)', marginTop: 2 }}>{v.howCapLabel}</div>
+                <div className="how-note">{v.howCapLabel}</div>
               </div>
             ) : null}
 
@@ -166,7 +145,7 @@ export default function HowTab({ v }) {
                 <button onClick={v.onHowPrev} className="btn sm">{tr('howtab.prev')}</button>
                 <button onClick={v.onHowNext} className="btn sm ink">{tr('howtab.next')}</button>
                 <button onClick={v.onHowAll} className="btn sm">{tr('howtab.place_all')}</button>
-                <span style={{ fontFamily: mono, fontSize: 10.5, color: 'var(--text-2)', lineHeight: 1.5 }}>{v.howStepInfo}</span>
+                <span>{v.howStepInfo}</span>
               </div>
             ) : null}
 
@@ -174,19 +153,12 @@ export default function HowTab({ v }) {
 
             {v.howSearchVisible ? (
               <div>
-                <svg width="660" height="130" style={{ display: 'block', background: 'var(--card)', borderRadius: 6 }}>
+                <svg width="660" height="130" style={{ display: 'block', maxWidth: '100%', background: 'var(--card)', borderRadius: 'var(--radius-s)' }}>
                   {v.howLbShow ? <line x1="10" y1={v.howLbY} x2="650" y2={v.howLbY} stroke="var(--ink)" strokeWidth="1" strokeDasharray="4 3" opacity="0.5" /> : null}
                   <polyline points={v.howSparkPts} fill="none" stroke="#C9BCA2" strokeWidth="1" />
                   <polyline points={v.howBestPts} fill="none" stroke="var(--bad)" strokeWidth="1.8" />
                 </svg>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8, marginTop: 10, maxWidth: 660 }}>
-                  {v.howSearchStats.map(s => (
-                    <div key={s.key} style={{ border: '1px solid var(--line)', borderRadius: 6, padding: '7px 9px', background: 'var(--surface)' }}>
-                      <div style={{ fontFamily: mono, fontSize: 8.5, letterSpacing: '.08em', color: 'var(--muted)', textTransform: 'uppercase' }}>{s.label}</div>
-                      <div style={{ fontFamily: mono, fontSize: 15, fontWeight: 700, color: 'var(--text)', marginTop: 2 }}>{s.value}</div>
-                    </div>
-                  ))}
-                </div>
+                <div className="how-stats"><KpiBand cols={5} label={v.howTitle}>{v.howSearchStats.map(st => <KpiTile key={st.key} label={st.label} value={st.value} />)}</KpiBand></div>
               </div>
             ) : null}
 
@@ -240,9 +212,7 @@ export default function HowTab({ v }) {
               </div>
             ) : null}
 
-            {v.howCaption ? (
-              <div style={{ fontFamily: mono, fontSize: 9.5, color: 'var(--muted)', lineHeight: 1.5, marginTop: 10 }}>{v.howCaption}</div>
-            ) : null}
+            {v.howCaption ? <div className="how-note">{v.howCaption}</div> : null}
           </div>
         </div>
       </div>

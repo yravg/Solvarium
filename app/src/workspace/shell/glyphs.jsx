@@ -1,5 +1,6 @@
 // Mockup v3 stroke icons (24 viewBox, stroke 1.8). <G n="tree" s={20} />
 import React from 'react';
+import { P6_ICONS } from '../logic/p6Icons.js';
 
 const PATHS = {
   sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
@@ -80,6 +81,7 @@ const ALIAS = {
 };
 
 export function G({ n, s = 16, style, cls }) {
+  if (String(n).startsWith('p6:')) return <svg className={'ic p6i' + (cls ? ' ' + cls : '')} width={s} height={s} viewBox="0 0 24 24" aria-hidden="true" style={style} dangerouslySetInnerHTML={{ __html: P6_ICONS[n.slice(3)] }} />; // the full-colour toolbar icons
   const html = PATHS[ALIAS[n] || n] || PATHS.menu;
   return (
     <svg className={cls ? 'ic ' + cls : 'ic'} width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={style} dangerouslySetInnerHTML={{ __html: html }} />

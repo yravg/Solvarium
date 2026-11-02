@@ -8215,6 +8215,13 @@
   "reports-menu-variance": "report id renamed with the File page; the same reports are listed there"
  },
  "offCrawl": {
+  "model-card-typesafe": "one provider form shows at a time: reached by its row in Models > Connections",
+  "model-connect-typesafe": "one provider form shows at a time: reached by its row in Models > Connections",
+  "model-key-storage-typesafe": "one provider form shows at a time: reached by its row in Models > Connections",
+  "model-pick-typesafe": "one provider form shows at a time: reached by its row in Models > Connections",
+  "model-ping-claude-login": "needs a connected model provider, which the crawl profile has none of",
+  "model-readout-model": "needs a connected model provider, which the crawl profile has none of",
+  "models-default-model": "needs a connected model provider, which the crawl profile has none of",
   "app-version": "found by the baseline crawl, needs a state this crawl does not reach",
   "calc-stamp": "found by the baseline crawl, needs a state this crawl does not reach",
   "f173-none": "found by the baseline crawl, needs a state this crawl does not reach",

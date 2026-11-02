@@ -1,20 +1,16 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { modelLabel } from '../agent/models.js';
+import { Input, Select, StatusPill, Table, Tabs, Th } from '../design/ui/index.jsx';
+import './models-page.css';
 
 // Models tab: who answers the chat, with which model, and whether each
 // provider is ready. Keys are write-only here: the page only ever sees
 // "key saved · abcd…wxyz"; a blank key field on Save keeps the stored key.
-const mono = "var(--font-mono)";
-const card = { background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 8 };
-const secLbl = { fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing: '.13em', color: 'var(--muted)' };
-const head = { padding: '10px 12px 7px', borderBottom: '1px solid var(--line)', display: 'flex', alignItems: 'center', gap: 8 };
-const input = { width: '100%', boxSizing: 'border-box', fontSize: 11.5, padding: '5px 8px', borderRadius: 5, border: '1px solid var(--line-2)', background: 'var(--surface)', color: 'var(--text)', fontFamily: 'inherit' };
-const lbl = { display: 'grid', gridTemplateColumns: '72px 1fr', alignItems: 'center', gap: 8, fontSize: 11.5, color: 'var(--muted)' };
-const dot = (c) => ({ width: 8, height: 8, borderRadius: '50%', background: c, flex: 'none' });
 const CUSTOM = '__custom__';
+const statusOf = (p) => (p.ready ? ['ok', tr('modelsetuptab.connected')] : p.kind === 'claude-cli' ? ['warn', tr('modelsetuptab.not_connected')] : p.keySet || !p.needsKey ? ['warn', tr('modelsetuptab.not_tested')] : ['', tr('modelsetuptab.no_key')]);
 
-function ProviderCard({ p }) {
+function ProviderCard({ p, hidden }) {
   const fields = (form) => {
     const fd = new FormData(form);
     return { baseUrl: String(fd.get('baseUrl') || ''), apiKey: String(fd.get('apiKey') || ''), model: String(fd.get('model') || '') };
@@ -23,86 +19,96 @@ function ProviderCard({ p }) {
   // Model: a real dropdown of the models the provider listed (the saved one always included); pick one and it is saved at once. "Custom id…" opens a free field.
   const models = [...new Set([p.model, ...(p.models || [])].filter(Boolean))];
   const [custom, setCustom] = React.useState(false);
-  const status = p.ready ? ['#2F6B4F', tr('modelsetuptab.connected')] : cli ? ['#C88A2D', tr('modelsetuptab.not_connected')] : p.keySet || !p.needsKey ? ['#C88A2D', tr('modelsetuptab.not_tested')] : ['#A3A3A3', tr('modelsetuptab.no_key')];
+  const [tone, status] = statusOf(p);
   return (
-    <form data-testid={'model-card-' + p.id} style={{ ...card, display: 'flex', flexDirection: 'column' }}
+    <form data-testid={'model-card-' + p.id} className="md-form" hidden={hidden} aria-label={tr('ws.asst.settings', { name: p.name })}
       onSubmit={e => { e.preventDefault(); (cli ? p.onConnect : p.onTest)(fields(e.currentTarget)); }}>
-      <div style={head}>
-        <span style={dot(status[0])} />
-        <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)', flex: 1 }}>{p.name}</span>
-        {p.active ? <span style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.08em', padding: '2px 8px', borderRadius: 10, background: '#EFF5EE', color: 'var(--ok-ink)' }}>{tr('modelsetuptab.chat_default')}</span> : null}
-        <span style={{ fontFamily: mono, fontSize: 9.5, color: status[0] }}>{status[1]}</span>
+      <div className="md-form-head">
+        <span className={'md-dot ' + tone} aria-hidden="true" />
+        <b>{p.name}</b>
+        {p.active ? <StatusPill tone="ok" dot={false}>{tr('modelsetuptab.chat_default')}</StatusPill> : null}
+        <span className="md-meta">{status}</span>
       </div>
-      <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 7, flex: 1 }}>
-        <div style={{ fontSize: 11, lineHeight: 1.5, color: 'var(--muted)' }}>{p.note}</div>
-        {cli ? null : <label style={lbl}>{tr('modelsetuptab.base_url')}<input name="baseUrl" defaultValue={p.baseUrl} placeholder={tr('modelsetuptab.https_host_v1')} style={input} /></label>}
-        {p.kind !== 'ollama' && !cli ? (
-          <label style={lbl}>{tr('modelsetuptab.api_key_2')}<input name="apiKey" type="password" autoComplete="off" style={input} aria-label={tr('modelsetuptab.api_key', { name: p.name })}
-              placeholder={p.keySet ? tr('modelsetuptab.saved_blank_keeps_it', { keyHint: p.keyHint }) : p.needsKey ? tr('modelsetuptab.required') : tr('modelsetuptab.optional')} />
-          </label>
-        ) : null}
-        {p.kind !== 'ollama' && !cli && p.storedIn ? (
-          <div data-testid={'model-key-storage-' + p.id} style={{ fontFamily: mono, fontSize: 9.5, color: 'var(--muted)', marginLeft: 80 }}>
-            {tr(p.storedIn === 'hosted' ? 'models.key_stored_hosted' : p.storedIn === 'server' ? 'models.key_stored_server' : p.keyStore === 'session' ? 'models.key_stored_session' : 'models.key_stored_browser')}
-          </div>
-        ) : null}
-        {p.kind !== 'ollama' && !cli && p.storedIn === 'browser' ? ( // QA-07: static build only; remember (localStorage) is the default, session only uses sessionStorage
-          <label style={lbl} title={tr('models.key_keep_tip')}>{tr('models.key_keep')}
-            <div style={{ display: 'flex', gap: 6, minWidth: 0 }}>
-              <select value={p.keyStore === 'session' ? 'session' : 'remember'} className="grant-add" style={{ flex: 1, minWidth: 0 }} data-testid={'model-keystore-' + p.id} aria-label={tr('models.key_keep')}
-                onChange={e => p.onSave({ keyStore: e.target.value })}>
-                <option value="remember">{tr('models.key_remember')}</option>
-                <option value="session">{tr('models.key_session')}</option>
-              </select>
-              {p.keySet && p.onForget ? <button type="button" className="btn sm ghost" onClick={p.onForget} data-testid={'model-forget-' + p.id} title={tr('models.key_forget_tip')}>{tr('models.key_forget')}</button> : null}
+      <div className="md-form-body">
+        <div className="md-note">{p.note}</div>
+        <div className="md-rows">
+          {cli ? null : <label className="md-fld long">{tr('modelsetuptab.base_url')}<Input name="baseUrl" defaultValue={p.baseUrl} placeholder={tr('modelsetuptab.https_host_v1')} /></label>}
+          {p.kind !== 'ollama' && !cli ? (
+            <label className="md-fld long">{tr('modelsetuptab.api_key_2')}<Input name="apiKey" type="password" autoComplete="off" aria-label={tr('modelsetuptab.api_key', { name: p.name })}
+                placeholder={p.keySet ? tr('modelsetuptab.saved_blank_keeps_it', { keyHint: p.keyHint }) : p.needsKey ? tr('modelsetuptab.required') : tr('modelsetuptab.optional')} />
+            </label>
+          ) : null}
+          {p.kind !== 'ollama' && !cli && p.storedIn ? (
+            <div data-testid={'model-key-storage-' + p.id} className="md-ind">
+              {tr(p.storedIn === 'hosted' ? 'models.key_stored_hosted' : p.storedIn === 'server' ? 'models.key_stored_server' : p.keyStore === 'session' ? 'models.key_stored_session' : 'models.key_stored_browser')}
+            </div>
+          ) : null}
+          {p.kind !== 'ollama' && !cli && p.storedIn === 'browser' ? ( // QA-07: static build only; remember (localStorage) is the default, session only uses sessionStorage
+            <label className="md-fld long" title={tr('models.key_keep_tip')}>{tr('models.key_keep')}
+              <div className="md-two">
+                <Select value={p.keyStore === 'session' ? 'session' : 'remember'} data-testid={'model-keystore-' + p.id} aria-label={tr('models.key_keep')} onChange={e => p.onSave({ keyStore: e.target.value })}
+                  options={[{ value: 'remember', label: tr('models.key_remember') }, { value: 'session', label: tr('models.key_session') }]} />
+                {p.keySet && p.onForget ? <button type="button" className="btn sm ghost" onClick={p.onForget} data-testid={'model-forget-' + p.id} title={tr('models.key_forget_tip')}>{tr('models.key_forget')}</button> : null}
+              </div>
+            </label>
+          ) : null}
+          <label className="md-fld long">{tr('modelsetuptab.model')}
+            <div className="md-two">
+              <Select name={custom ? undefined : 'model'} value={custom ? CUSTOM : (p.model || '')} data-testid={'model-pick-' + p.id} aria-label={tr('modelsetuptab.model')}
+                onChange={e => { const m = e.target.value; if (m === CUSTOM) { setCustom(true); return; } setCustom(false); if (m && m !== p.model) p.onSave({ model: m }); }}>
+                {!p.model && !custom ? <option value="">{tr('modelsetuptab.model_id')}</option> : null}
+                {models.map(m => <option key={m} value={m}>{modelLabel(m)}</option>)}
+                <option value={CUSTOM}>{tr('modelsetuptab.custom_model')}</option>
+              </Select>
+              {custom ? <Input name="model" autoFocus defaultValue={p.model} placeholder={tr('modelsetuptab.model_id')} aria-label={tr('modelsetuptab.model_id')} data-testid={'model-custom-' + p.id}
+                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} // Enter saves the id; it must not submit the form (Save & test)
+                onBlur={e => { const m = e.target.value.trim(); if (m && m !== p.model) p.onSave({ model: m }); }} /> : null}
             </div>
           </label>
-        ) : null}
-        <label style={lbl}>{tr('modelsetuptab.model')}
-          <div style={{ display: 'flex', gap: 6, minWidth: 0 }}>
-            <select name={custom ? undefined : 'model'} value={custom ? CUSTOM : (p.model || '')} className="grant-add" style={{ flex: 1, minWidth: 0 }} data-testid={'model-pick-' + p.id} aria-label={tr('modelsetuptab.model')}
-              onChange={e => { const m = e.target.value; if (m === CUSTOM) { setCustom(true); return; } setCustom(false); if (m && m !== p.model) p.onSave({ model: m }); }}>
-              {!p.model && !custom ? <option value="">{tr('modelsetuptab.model_id')}</option> : null}
-              {models.map(m => <option key={m} value={m}>{modelLabel(m)}</option>)}
-              <option value={CUSTOM}>{tr('modelsetuptab.custom_model')}</option>
-            </select>
-            {custom ? <input name="model" autoFocus defaultValue={p.model} placeholder={tr('modelsetuptab.model_id')} style={{ ...input, flex: 1 }} data-testid={'model-custom-' + p.id}
-              onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} // Enter saves the id; it must not submit the form (Save & test)
-              onBlur={e => { const m = e.target.value.trim(); if (m && m !== p.model) p.onSave({ model: m }); }} /> : null}
-          </div>
-        </label>
-        {p.saved && p.saved.model === p.model ? <div role="status" data-testid={'model-saved-' + p.id} style={{ fontFamily: mono, fontSize: 9.5, color: '#2F6B4F', marginLeft: 80 }}>
-          {tr('modelsetuptab.model_saved', { time: new Date(p.saved.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })}{(p.models || []).length && !(p.models || []).includes(p.model) ? ' · ' + tr('modelsetuptab.model_unlisted') : ''}
-        </div> : null}
-        {models.length > 1 ? <div style={{ fontFamily: mono, fontSize: 9.5, color: 'var(--muted)', marginLeft: 80 }}>{tr('modelsetuptab.models_available', { count: models.length })}</div> : null}
-        {t.busy ? <div role="status" style={{ fontSize: 11, color: 'var(--muted)' }}>{tr(cli ? 'modelsetuptab.login_wait' : 'modelsetuptab.testing')}</div>
-          : t.ok === true ? <div style={{ fontSize: 11, color: '#2F6B4F' }}>{[tr('modelsetuptab.connected_models_listed', { count: t.count }), t.account, new Date(t.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })].filter(Boolean).join(' · ')}</div>
-          : t.ok === false ? <div role="alert" style={{ fontSize: 11, color: '#B4451F', lineHeight: 1.45 }}>{t.detail}</div> : null}
-        {ping.busy ? <div role="status" style={{ fontSize: 11, color: 'var(--muted)' }}>{tr('modelsetuptab.testing')}</div>
-          : 'ok' in ping ? <div role={ping.ok ? 'status' : 'alert'} data-testid={'model-ping-msg-' + p.id} data-ok={ping.ok ? '1' : '0'} style={{ fontSize: 11, color: ping.ok ? 'var(--ok-ink)' : 'var(--bad-ink)', lineHeight: 1.45 }}>{ping.ok ? tr('modelsetuptab.chat_ok', { model: modelLabel(p.model), s: ping.s, text: ping.text }) : ping.detail}</div> : null}
-        <div style={{ flex: 1 }} />
-        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          <button type="submit" className="btn sm primary" style={{ boxShadow: 'none' }} disabled={t.busy} data-testid={'model-connect-' + p.id}>{tr(cli ? 'modelsetuptab.connect' : 'modelsetuptab.save_test')}</button>
+          {p.saved && p.saved.model === p.model ? <div role="status" data-testid={'model-saved-' + p.id} className="md-ind md-ok">
+            {tr('modelsetuptab.model_saved', { time: new Date(p.saved.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })}{(p.models || []).length && !(p.models || []).includes(p.model) ? ' · ' + tr('modelsetuptab.model_unlisted') : ''}
+          </div> : null}
+          {models.length > 1 ? <div className="md-ind">{tr('modelsetuptab.models_available', { count: models.length })}</div> : null}
+        </div>
+        {t.busy ? <div role="status" className="md-meta">{tr(cli ? 'modelsetuptab.login_wait' : 'modelsetuptab.testing')}</div>
+          : t.ok === true ? <div className="md-ok">{[tr('modelsetuptab.connected_models_listed', { count: t.count }), t.account, new Date(t.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })].filter(Boolean).join(' · ')}</div>
+          : t.ok === false ? <div role="alert" className="md-bad">{t.detail}</div> : null}
+        {ping.busy ? <div role="status" className="md-meta">{tr('modelsetuptab.testing')}</div>
+          : 'ok' in ping ? <div role={ping.ok ? 'status' : 'alert'} data-testid={'model-ping-msg-' + p.id} data-ok={ping.ok ? '1' : '0'} className={ping.ok ? 'md-ok' : 'md-bad'}>{ping.ok ? tr('modelsetuptab.chat_ok', { model: modelLabel(p.model), s: ping.s, text: ping.text }) : ping.detail}</div> : null}
+        <div className="md-acts">
+          <button type="submit" className="btn sm primary" disabled={t.busy} data-testid={'model-connect-' + p.id}>{tr(cli ? 'modelsetuptab.connect' : 'modelsetuptab.save_test')}</button>
           <button type="button" className="btn sm ghost" onClick={e => p.onSave(fields(e.currentTarget.form))}>{tr('modelsetuptab.save')}</button>
-          {p.ready && p.onPing ? <button type="button" className="btn sm ghost" disabled={ping.busy} onClick={p.onPing} data-testid={'model-ping-' + p.id} title={tr('modelsetuptab.test_chat_tip')}>{tr('modelsetuptab.test_chat')}</button> : null}
-          {p.ready && !p.active && p.onUse ? <button type="button" className="btn sm primary" style={{ boxShadow: 'none' }} onClick={p.onUse} data-testid={'model-use-' + p.id} title={tr('modelsetuptab.use_for_chat_tip')}>{tr('modelsetuptab.use_for_chat')}</button> : null}
-          <div style={{ flex: 1 }} />
-          {p.keySet || p.connected ? <button type="button" className="btn sm ghost" onClick={p.onDisconnect} style={{ color: 'var(--bad-ink)' }}>{tr('modelsetuptab.disconnect')}</button> : null}
+          {p.ready && p.onPing ? <button type="button" className="btn sm" disabled={ping.busy} onClick={p.onPing} data-testid={'model-ping-' + p.id} title={tr('modelsetuptab.test_chat_tip')}>{tr('modelsetuptab.test_chat')}</button> : null}
+          {p.ready && !p.active && p.onUse ? <button type="button" className="btn sm primary" onClick={p.onUse} data-testid={'model-use-' + p.id} title={tr('modelsetuptab.use_for_chat_tip')}>{tr('modelsetuptab.use_for_chat')}</button> : null}
+          <span className="md-gap" />
+          {p.keySet || p.connected ? <button type="button" className="btn sm ghost md-bad-btn" onClick={p.onDisconnect}>{tr('modelsetuptab.disconnect')}</button> : null}
         </div>
       </div>
     </form>
   );
 }
 
+// One row of the connections list; models-health reads the role=img dot and its data-on.
+function ProviderRow({ p, on, onPick }) {
+  const [tone, status] = statusOf(p), label = p.name + ' — ' + tr(p.ready ? 'modelsetuptab.connected' : 'modelsetuptab.not_connected');
+  return (
+    <button type="button" className="md-pr" aria-current={on ? 'true' : undefined} onClick={onPick} title={label} data-testid={'model-row-' + p.id}>
+      <span role="img" aria-label={label} data-on={p.ready ? '1' : '0'} className={'md-dot ' + tone} />
+      <span>{p.name}</span>
+      <span className="md-meta">{status}</span>
+    </button>
+  );
+}
+
 function Score({ label, r, hint }) {
   if (!r) return null;
-  const c = r.pct >= 95 ? '#2F6B4F' : r.pct >= 75 ? '#C88A2D' : '#B4451F';
   return (
-    <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, padding: '4px 0', borderBottom: '1px dotted var(--line)' }}>
-      <span style={{ fontSize: 12, color: 'var(--text-2)', flex: 1 }}>{label}<span style={{ display: 'block', fontSize: 10.5, color: 'var(--muted)' }}>{hint}</span></span>
-      <span style={{ fontFamily: mono, fontSize: 12, fontWeight: 700, color: c }}>{r.pass}/{r.total}</span>
-      <span style={{ fontFamily: mono, fontSize: 10.5, color: c, width: 36, textAlign: 'right' }}>{r.pct}%</span>
-    </div>
+    <tr className={'md-score ' + (r.pct >= 95 ? 'ok' : r.pct >= 75 ? 'warn' : 'bad')}>
+      <td title={label}><b>{label}</b></td>
+      <td className="wrap">{hint}</td>
+      <td className="num">{r.pass}/{r.total}</td>
+      <td className="num">{r.pct}%</td>
+    </tr>
   );
 }
 
@@ -110,14 +116,9 @@ function Misses({ title, r }) {
   const bad = r ? r.rows.filter(x => !x.pass) : [];
   if (!bad.length) return null;
   return (
-    <details style={{ marginTop: 6 }}>
-      <summary style={{ fontSize: 11, color: 'var(--muted)', cursor: 'pointer' }}>{tr('modelsetuptab.missed', { title, length: bad.length })}</summary>
-      {bad.map(x => (
-        <div key={x.q} style={{ fontSize: 11, padding: '3px 0 3px 10px', borderBottom: '1px solid var(--line)' }}>
-          <span style={{ color: 'var(--text)' }}>{x.q}</span>
-          <span style={{ display: 'block', fontFamily: mono, fontSize: 10, color: 'var(--bad-ink)' }}>{x.why}</span>
-        </div>
-      ))}
+    <details>
+      <summary>{tr('modelsetuptab.missed', { title, length: bad.length })}</summary>
+      {bad.map(x => <div key={x.q} className="md-miss">{x.q}<small>{x.why}</small></div>)}
     </details>
   );
 }
@@ -126,35 +127,36 @@ function AgentRow({ a, onMention }) {
   const [open, setOpen] = React.useState(false);
   const pk = a.pack, app = a.kind === 'app';
   return (
-    <div data-testid={'agent-row-' + a.id} style={{ borderTop: '1px solid var(--line)', padding: '9px 12px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text)' }}>{a.name}</span>
-        <span style={{ fontFamily: mono, fontSize: 10, color: '#3E7CB1' }}>@{a.id}</span>
-        <span style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.06em', padding: '1px 7px', borderRadius: 9, background: app ? '#EFF5EE' : 'var(--card)', color: app ? 'var(--ok-ink)' : 'var(--muted)' }}>{app ? tr('roster.in_app') : tr('roster.hermes_only')}</span>
-        {a.brand ? <span style={{ fontSize: 10, color: 'var(--muted)' }}>{a.brand}</span> : null}
-        <span style={{ flex: 1 }} />
-        <button type="button" className="btn sm" data-testid={'agent-memory-' + a.id} aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? tr('roster.hide_memory') : tr('roster.memory')}</button>
-        <button type="button" className="btn sm primary" style={{ boxShadow: 'none' }} data-testid={'agent-mention-' + a.id} onClick={() => onMention(a.id)}>{tr('roster.mention')}</button>
-      </div>
-      <div style={{ fontSize: 11.5, color: 'var(--text-2)', marginTop: 3 }}>{a.role}</div>
-      <div style={{ fontSize: 10.5, color: 'var(--muted)', marginTop: 2 }}>{tr('roster.helps')}: {a.helps.join(' · ')}</div>
+    <tbody data-testid={'agent-row-' + a.id}>
+      <tr>
+        <td title={a.name}><b>{a.name}</b></td>
+        <td title={'@' + a.id}>@{a.id}</td>
+        <td>{app ? <StatusPill tone="ok" dot={false}>{tr('roster.in_app')}</StatusPill> : <StatusPill dot={false}>{tr('roster.hermes_only')}</StatusPill>}</td>
+        <td title={a.role}>{a.role}</td>
+        <td><div className="md-acts-cell">
+          <button type="button" className="btn sm ghost" data-testid={'agent-memory-' + a.id} aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? tr('roster.hide_memory') : tr('roster.memory')}</button>
+          <button type="button" className="btn sm" data-testid={'agent-mention-' + a.id} onClick={() => onMention(a.id)}>{tr('roster.mention')}</button>
+        </div></td>
+      </tr>
       {open ? (
-        <div data-testid={'agent-memory-body-' + a.id} style={{ marginTop: 7, padding: '8px 10px', background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 6, fontSize: 11, lineHeight: 1.55, color: 'var(--text-2)' }}>
-          <div>{a.memory}</div>
-          {pk ? (
-            <div style={{ marginTop: 6 }}>
-              <div><b>{tr('roster.pack')}:</b> {pk.version} · {tr('roster.refreshed')} {pk.refreshed} · {pk.chars.toLocaleString()} {tr('roster.chars')} · {pk.sections.length} {tr('roster.sections')}</div>
-              <div><b>{tr('roster.contains')}:</b> {pk.sections.join(' · ')}</div>
-              <div><b>{tr('roster.sources')}:</b> {pk.sources.join(' · ')}</div>
-              <div><b>{tr('roster.not_remember')}:</b> {tr('roster.not_remember_body')}</div>
-              <div><b>{tr('roster.updated')}:</b> {tr('roster.updated_body')}</div>
-            </div>
-          ) : <div style={{ marginTop: 6 }}>{tr('roster.hermes_note')}</div>}
-          <div style={{ marginTop: 6 }}><b>{tr('roster.ask_for')}:</b></div>
-          {a.examples.map(e => <div key={e} style={{ fontFamily: mono, fontSize: 10.5, color: 'var(--muted)' }}>· {e}</div>)}
-        </div>
+        <tr className="ui-fold-panel"><td colSpan={5}>
+          <div data-testid={'agent-memory-body-' + a.id} className="md-mem">
+            <div>{a.role}{a.brand ? <span className="md-meta"> {a.brand}</span> : null}</div>
+            <div><b>{tr('roster.helps')}:</b> {a.helps.join(' · ')}</div>
+            <div className="md-meta">{a.memory}</div>
+            {pk ? <>
+              <div className="md-meta"><b>{tr('roster.pack')}:</b> {pk.version} · {tr('roster.refreshed')} {pk.refreshed} · {pk.chars.toLocaleString()} {tr('roster.chars')} · {pk.sections.length} {tr('roster.sections')}</div>
+              <div className="md-meta"><b>{tr('roster.contains')}:</b> {pk.sections.join(' · ')}</div>
+              <div className="md-meta"><b>{tr('roster.sources')}:</b> {pk.sources.join(' · ')}</div>
+              <div className="md-meta"><b>{tr('roster.not_remember')}:</b> {tr('roster.not_remember_body')}</div>
+              <div className="md-meta"><b>{tr('roster.updated')}:</b> {tr('roster.updated_body')}</div>
+            </> : <div className="md-meta">{tr('roster.hermes_note')}</div>}
+            <div className="md-meta"><b>{tr('roster.ask_for')}:</b></div>
+            {a.examples.map(e => <div key={e} className="md-meta">· {e}</div>)}
+          </div>
+        </td></tr>
       ) : null}
-    </div>
+    </tbody>
   );
 }
 
@@ -164,109 +166,122 @@ export default function ModelSetupTab({ v }) {
   const b = ms.bench || {};
   const [benchId, setBenchId] = React.useState('');
   const ready = ms.providers.filter(p => p.ready && p.kind !== 'systemone'); // the benchmark list: a decision model is benchmarked by scripts/bench-jev.mjs
-  // Connections: the login card and every provider already set up; another one is added from the list
-  const [added, setAdded] = React.useState([]);
-  const shown = ms.providers.filter(p => p.kind === 'claude-cli' || p.connected || p.keySet || p.active || added.includes(p.id)).sort((a, b) => (b.kind === 'claude-cli') - (a.kind === 'claude-cli'));
+  // Connections: the login row and every provider already set up, then the rest to add
+  const shown = ms.providers.filter(p => p.kind === 'claude-cli' || p.connected || p.keySet || p.active).sort((a, b) => (b.kind === 'claude-cli') - (a.kind === 'claude-cli'));
   const rest = ms.providers.filter(p => !shown.includes(p));
+  const [tab, setTab] = React.useState('conn');
+  const [pick, setPick] = React.useState(null);
+  const cur = ms.providers.find(p => p.id === pick) || shown.find(p => p.active) || shown[0] || rest[0];
+  const SOLVERS = ['cpm', 'level', 'opt', 'spider', 'gen'], agents = ms.agents || [];
+  const tabs = [
+    { value: 'conn', label: tr('modelsetuptab.connections'), count: ms.providers.length, testid: 'models-tab-conn' },
+    { value: 'agents', label: tr('ws.asst.agents'), count: agents.length, testid: 'models-tab-agents' },
+    { value: 'bench', label: tr('modelsetuptab.accuracy_benchmark'), testid: 'models-tab-bench' },
+    { value: 'solvers', label: tr('ws.asst.solvers'), count: SOLVERS.length, testid: 'models-tab-solvers' },
+  ];
+  const row = (p) => <ProviderRow key={p.id} p={p} on={p === cur} onPick={() => setPick(p.id)} />;
   return (
-    <div data-testid="models-tab" style={{ height: '100%', minHeight: 0, overflowY: 'auto', padding: '12px 18px', display: 'grid', gridTemplateColumns: 'minmax(260px,320px) 1fr', gap: 12, alignItems: 'start' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div style={card}>
-          <div style={head}><span style={secLbl}>{tr('modelsetuptab.chat_default')}</span></div>
-          <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <label style={lbl}>{tr('modelsetuptab.answer_with')}<select value={chat.value} onChange={e => chat.onProvider(e.target.value)} className="grant-add" style={{ width: '100%' }} data-testid="models-default">
-                {chat.options.map(o => <option key={o.id} value={o.id} disabled={!o.ok}>{o.label}</option>)}
-              </select>
-            </label>
-            {chat.value !== 'rules' ? (
-              <label style={lbl}>{tr('modelsetuptab.model')}<select value={chat.model} onChange={e => chat.onModel(e.target.value)} className="grant-add" style={{ width: '100%' }} data-testid="models-default-model">
-                  {chat.models.map(m => <option key={m} value={m}>{modelLabel(m)}</option>)}
-                </select>
-              </label>
-            ) : null}
-            <div style={{ fontSize: 11, lineHeight: 1.55, color: 'var(--muted)' }}>{tr('modelsetuptab.a_model_only_phrases_the_request_every')}</div>
-          </div>
-        </div>
-
-        <div style={card} data-testid="models-readiness">
-          <div style={head}><span style={secLbl}>{tr('modelsetuptab.readiness')}</span></div>
-          <div style={{ padding: '8px 12px 10px' }}>
-            {ms.readiness.map(r => (
-              <div key={r.label} style={{ display: 'flex', gap: 8, alignItems: 'baseline', padding: '4px 0' }}>
-                <span aria-hidden="true" data-ok={r.ok ? '1' : '0'} style={{ width: 12, flex: 'none', textAlign: 'center', fontSize: 11, fontWeight: 800, color: r.ok ? 'var(--ok-ink)' : 'var(--bad-ink)' }}>{r.ok ? '✓' : '!'}</span>
-                <span className="sr-only">{tr(r.ok ? 'ws.a11y.check_ok' : 'ws.a11y.check_bad')}: </span>
-                <span style={{ fontSize: 11.5, color: 'var(--text-2)' }}><b style={{ fontWeight: 600 }}>{r.label}</b><span style={{ display: 'block', fontSize: 10.5, color: 'var(--muted)', lineHeight: 1.45 }}>{r.detail}</span></span>
-              </div>
-            ))}
-            {chat.onApply ? (
-              <label style={{ ...lbl, display: 'block', marginTop: 8 }}>{tr('modelsetuptab.apply_mode')}<select value={chat.apply} onChange={e => chat.onApply(e.target.value)} className="grant-add" style={{ width: '100%' }} data-testid="models-apply-mode">
-                  <option value="accept">{tr('agenttab.apply_accept')}</option>
-                  <option value="auto">{tr('agenttab.apply_auto')}</option>
-                </select>
-                <span style={{ display: 'block', fontSize: 10.5, color: 'var(--muted)', lineHeight: 1.45, marginTop: 4 }}>{tr('modelsetuptab.apply_explain')}</span>
-              </label>
-            ) : null}
-          </div>
-        </div>
-
-        <div style={card} data-testid="models-solvers">
-          <div style={head}><span style={secLbl}>{tr('modelsetuptab.solvers')}</span></div>
-          <div style={{ padding: '8px 12px 10px' }}>
-            {['cpm', 'level', 'opt', 'spider', 'gen'].map(k => (
-              <div key={k} data-testid={'models-solver-' + k} style={{ padding: '3px 0', fontSize: 11.5, color: 'var(--text-2)' }}><b style={{ fontWeight: 600 }}>{tr('modelsetuptab.solver_' + k)}</b><span style={{ display: 'block', fontSize: 10.5, color: 'var(--muted)', lineHeight: 1.45 }}>{tr('modelsetuptab.solver_' + k + '_d')}</span></div>
-            ))}
-          </div>
-        </div>
-
-        <div style={card} data-testid="models-bench">
-          <div style={head}><span style={secLbl}>{tr('modelsetuptab.accuracy_benchmark')}</span></div>
-          <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div style={{ fontSize: 11, lineHeight: 1.5, color: 'var(--muted)' }}>{tr('modelsetuptab.planner_requests_on_the_riverside_depot', { benchCases: ms.benchCases })} {tr('modelsetuptab.broad_set', { core: ms.benchCases, broad: ms.broadCases })}</div>
-            <div style={{ display: 'flex', gap: 6 }}>
-              <select value={benchId} onChange={e => setBenchId(e.target.value)} className="grant-add" style={{ flex: 1 }}>
-                <option value="">{tr('modelsetuptab.rules_only')}</option>
-                {ready.map(p => <option key={p.id} value={p.id}>{p.name} · {modelLabel(p.model)}</option>)}
-              </select>
-              <button type="button" className="btn sm primary" style={{ boxShadow: 'none' }} disabled={b.busy} onClick={() => ms.onBench(benchId)}>{b.busy ? tr('modelsetuptab.running') : tr('modelsetuptab.run')}</button>
-            </div>
-            <Score label={tr('modelsetuptab.rule_parser')} hint={tr('modelsetuptab.built_in_offline')} r={b.rules} />
-            <Score label={tr('modelsetuptab.broad_rules')} hint={b.broad ? tr('modelsetuptab.broad_hint', { pending: b.broad.pendingCount || 0 }) : ''} r={b.broad} />
-            <Score label={tr('modelsetuptab.model_alone')} hint={tr('modelsetuptab.its_tool_call_before_any_rule_check')} r={b.model} />
-            <Score label={tr('modelsetuptab.chat_pipeline')} hint={tr('modelsetuptab.model_rule_check_what_the_chat_proposes')} r={b.pipeline} />
-            {b.error ? <div role="alert" style={{ fontSize: 11, color: 'var(--bad-ink)' }}>{b.error}</div> : null}
-            <Misses title={tr('modelsetuptab.rule_parser')} r={b.rules} />
-            <Misses title={tr('modelsetuptab.broad_rules')} r={b.broad ? { rows: b.broad.rows.filter(x => !x.pending) } : null} />
-            <Misses title={tr('modelsetuptab.model_alone')} r={b.model} />
-            <Misses title={tr('modelsetuptab.chat_pipeline')} r={b.pipeline} />
-            {ms.autoresearch && ms.autoresearch.score != null ? <div data-testid="models-autoresearch" style={{ fontFamily: mono, fontSize: 10, color: 'var(--muted)' }}>{tr('modelsetuptab.autoresearch_best', { score: ms.autoresearch.score, date: String(ms.autoresearch.at || '').slice(0, 10) })}</div> : null}
-          </div>
-        </div>
-      </div>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ ...secLbl, flex: 1 }}>{tr('modelsetuptab.connections')}</span>
-          {rest.length ? (
-            <select value="" onChange={e => setAdded(a => [...a, e.target.value])} className="grant-add" data-testid="models-add" aria-label={tr('modelsetuptab.add_connection')}>
-              <option value="">{tr('modelsetuptab.add_connection')}</option>
-              {rest.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
+    <div data-testid="models-tab" className="md-page">
+      <aside className="md-left" aria-label={tr('ws.asst.who_answers')}>
+        <div className="md-blk">
+          <h3 className="md-sec">{tr('modelsetuptab.chat_default')}</h3>
+          <label className="md-fld">{tr('modelsetuptab.answer_with')}<Select value={chat.value} onChange={e => chat.onProvider(e.target.value)} data-testid="models-default"
+            options={chat.options.map(o => ({ value: o.id, label: o.label, disabled: !o.ok }))} /></label>
+          {chat.value !== 'rules' ? (
+            <label className="md-fld">{tr('modelsetuptab.model')}<Select value={chat.model} onChange={e => chat.onModel(e.target.value)} data-testid="models-default-model"
+              options={chat.models.map(m => ({ value: m, label: modelLabel(m) }))} /></label>
           ) : null}
+          <div className="md-meta">{tr('modelsetuptab.a_model_only_phrases_the_request_every')}</div>
         </div>
-        <div data-testid="models-health" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', fontSize: 11.5, color: 'var(--muted)' }}>
-          {ms.providers.map(p => { const s = p.name + ' — ' + tr(p.ready ? 'modelsetuptab.connected' : 'modelsetuptab.not_connected'); return (
-            <span key={p.id} role="img" aria-label={s} title={s} data-on={p.ready ? '1' : '0'} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: p.ready ? 600 : 400 }}><span aria-hidden="true" style={{ fontSize: 10, fontWeight: 800, color: p.ready ? '#2F6B4F' : '#6B6B6B' }}>{p.ready ? '✓' : '○'}</span>{p.name.replace(/ \(.*/, p.kind === 'claude-cli' ? ' (login)' : '')}</span>
-          ); })}
+        {chat.onApply ? (
+          <div className="md-blk">
+            <label className="md-fld">{tr('modelsetuptab.apply_mode')}<Select value={chat.apply} onChange={e => chat.onApply(e.target.value)} data-testid="models-apply-mode"
+              options={[{ value: 'accept', label: tr('agenttab.apply_accept') }, { value: 'auto', label: tr('agenttab.apply_auto') }]} /></label>
+            <div className="md-meta">{tr('modelsetuptab.apply_explain')}</div>
+          </div>
+        ) : null}
+        <div className="md-blk" data-testid="models-readiness">
+          <h3 className="md-sec">{tr('modelsetuptab.readiness')}</h3>
+          {ms.readiness.map(r => (
+            <div key={r.label} className="md-chk">
+              <span aria-hidden="true" data-ok={r.ok ? '1' : '0'}>{r.ok ? '✓' : '!'}</span>
+              <span className="sr-only">{tr(r.ok ? 'ws.a11y.check_ok' : 'ws.a11y.check_bad')}: </span>
+              <span><b>{r.label}</b><span className="md-meta">{r.detail}</span></span>
+            </div>
+          ))}
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', gap: 12 }}>
-          {shown.map(p => <ProviderCard key={p.id + ':' + p.rev} p={p} />)}
+      </aside>
+
+      <main className="md-main">
+        <div className="md-bar"><Tabs label={tr('ws.asst.models')} items={tabs} value={tab} onChange={setTab} /></div>
+
+        {/* stays mounted, every form too: text typed in one provider survives picking another row or tab; fields() reads its own form */}
+        <div className="md-conn" hidden={tab !== 'conn'}>
+          <div className="md-list" data-testid="models-health">
+            {shown.length ? <div className="md-grp">{tr('ws.asst.set_up')}</div> : null}
+            {shown.map(row)}
+            {rest.length ? <div className="md-grp" data-testid="models-add">{tr('modelsetuptab.add_connection')}</div> : null}
+            {rest.map(row)}
+          </div>
+          {ms.providers.map(p => <ProviderCard key={p.id + ':' + p.rev} p={p} hidden={p !== cur} />)}
         </div>
-        <div style={card} data-testid="models-agents">
-          <div style={head}><span style={secLbl}>{tr('roster.title')}</span></div>
-          <div style={{ padding: '8px 12px', fontSize: 11, lineHeight: 1.5, color: 'var(--muted)' }}>{tr('roster.intro')}</div>
-          {(ms.agents || []).map(a => <AgentRow key={a.id} a={a} onMention={ms.onMention} />)}
-        </div>
-      </div>
+
+        {tab === 'agents' ? (
+          <div className="md-panel" data-testid="models-agents">
+            <div className="md-meta md-intro">{tr('roster.intro')}</div>
+            <Table label={tr('roster.title')} className="md-table">
+              <colgroup><col style={{ width: 160 }} /><col style={{ width: 160 }} /><col style={{ width: 100 }} /><col /><col style={{ width: 200 }} /></colgroup>
+              <thead><tr><Th>{tr('ws.asst.col_agent')}</Th><Th>{tr('ws.asst.col_mention')}</Th><Th>{tr('ws.asst.col_runs')}</Th><Th>{tr('ws.asst.col_role')}</Th><Th aria-label={tr('ws.asst.col_actions')} /></tr></thead>
+              {agents.map(a => <AgentRow key={a.id} a={a} onMention={ms.onMention} />)}
+            </Table>
+          </div>
+        ) : null}
+
+        {tab === 'bench' ? (
+          <div className="md-panel" data-testid="models-bench">
+            <div className="md-bench">
+              <div>{tr('modelsetuptab.planner_requests_on_the_riverside_depot', { benchCases: ms.benchCases })} {tr('modelsetuptab.broad_set', { core: ms.benchCases, broad: ms.broadCases })}</div>
+              <div className="md-run">
+                <Select value={benchId} onChange={e => setBenchId(e.target.value)} aria-label={tr('ws.asst.bench_model')}>
+                  <option value="">{tr('modelsetuptab.rules_only')}</option>
+                  {ready.map(p => <option key={p.id} value={p.id}>{p.name} · {modelLabel(p.model)}</option>)}
+                </Select>
+                <button type="button" className="btn sm primary" disabled={b.busy} onClick={() => ms.onBench(benchId)}>{b.busy ? tr('modelsetuptab.running') : tr('modelsetuptab.run')}</button>
+              </div>
+            </div>
+            <Table label={tr('modelsetuptab.accuracy_benchmark')} className="md-table">
+              <colgroup><col style={{ width: 220 }} /><col /><col style={{ width: 90 }} /><col style={{ width: 70 }} /></colgroup>
+              <thead><tr><Th>{tr('ws.asst.col_set')}</Th><Th>{tr('ws.asst.col_what')}</Th><Th num>{tr('ws.asst.col_passed')}</Th><Th num>{tr('ws.asst.col_score')}</Th></tr></thead>
+              <tbody>
+                {!b.rules && !b.broad && !b.model && !b.pipeline ? <tr><td colSpan={4} className="md-meta">{tr('ws.asst.not_run')}</td></tr> : null}
+                <Score label={tr('modelsetuptab.rule_parser')} hint={tr('modelsetuptab.built_in_offline')} r={b.rules} />
+                <Score label={tr('modelsetuptab.broad_rules')} hint={b.broad ? tr('modelsetuptab.broad_hint', { pending: b.broad.pendingCount || 0 }) : ''} r={b.broad} />
+                <Score label={tr('modelsetuptab.model_alone')} hint={tr('modelsetuptab.its_tool_call_before_any_rule_check')} r={b.model} />
+                <Score label={tr('modelsetuptab.chat_pipeline')} hint={tr('modelsetuptab.model_rule_check_what_the_chat_proposes')} r={b.pipeline} />
+              </tbody>
+            </Table>
+            {b.error ? <div role="alert" className="md-bad md-foot">{b.error}</div> : null}
+            <div className="md-misses">
+              <Misses title={tr('modelsetuptab.rule_parser')} r={b.rules} />
+              <Misses title={tr('modelsetuptab.broad_rules')} r={b.broad ? { rows: b.broad.rows.filter(x => !x.pending) } : null} />
+              <Misses title={tr('modelsetuptab.model_alone')} r={b.model} />
+              <Misses title={tr('modelsetuptab.chat_pipeline')} r={b.pipeline} />
+              {ms.autoresearch && ms.autoresearch.score != null ? <div data-testid="models-autoresearch" className="md-meta">{tr('modelsetuptab.autoresearch_best', { score: ms.autoresearch.score, date: String(ms.autoresearch.at || '').slice(0, 10) })}</div> : null}
+            </div>
+          </div>
+        ) : null}
+
+        {tab === 'solvers' ? (
+          <div className="md-panel" data-testid="models-solvers">
+            <div className="md-meta md-intro">{tr('modelsetuptab.solvers')}</div>
+            <Table label={tr('ws.asst.solvers')}>
+              <colgroup><col style={{ width: 320 }} /><col /></colgroup>
+              <thead><tr><Th>{tr('ws.asst.col_solver')}</Th><Th>{tr('ws.asst.col_role')}</Th></tr></thead>
+              <tbody>{SOLVERS.map(k => <tr key={k} data-testid={'models-solver-' + k}><td className="wrap"><b>{tr('modelsetuptab.solver_' + k)}</b></td><td className="wrap">{tr('modelsetuptab.solver_' + k + '_d')}</td></tr>)}</tbody>
+            </Table>
+          </div>
+        ) : null}
+      </main>
     </div>
   );
 }

@@ -9726,6 +9726,27 @@
    "basis": "descriptor + window; reported posts first, moderation actions through client.moderate (admin only)"
   },
   {
+   "id": "F181",
+   "kind": "window",
+   "title": "Project folders",
+   "area": "exchange",
+   "code": [
+    "app/src/workspace/features/F181.js",
+    "app/src/workspace/windows/F181Window.jsx",
+    "app/src/projects/FolderLibrary.jsx"
+   ],
+   "tests": [
+    "test:workspace"
+   ],
+   "windowId": "F181",
+   "gaps": [],
+   "status": "done",
+   "spider_ref": null,
+   "prd": [],
+   "help_topics_open": [],
+   "basis": "descriptor + window; hosts the Projects home shelf, walked in scripts/test-projects-ui.mjs"
+  },
+  {
    "id": "F180",
    "kind": "window",
    "title": "Publish to the store",
@@ -9751,6 +9772,39 @@
    ],
    "help_topics_open": [],
    "basis": "descriptor + window; author profile, submit a .solx, my submissions, admin review queue and author verification over /api/store"
+  },
+  {
+   "id": "F182",
+   "kind": "window",
+   "title": "GridCraft spreadsheet",
+   "area": "exchange",
+   "code": [
+    "app/src/workspace/features/F182.js",
+    "app/src/workspace/windows/F182Window.jsx",
+    "app/src/workspace/logic/gridcraftBridge.js",
+    "app/src/workspace/logic/milestoneHandoff.js",
+    "server/signin-ticket.mjs",
+    "app/src/i18n/ws/gridcraft.js",
+    "app/scripts/build-gridcraft.mjs",
+    "deploy/serve.mjs"
+   ],
+   "tests": [
+    "test:gridcraft",
+    "test:signin-ticket"
+   ],
+   "windowId": "F182",
+   "gaps": [
+    "accepted workbook stays in the window, not written into the schedule",
+    "review state is not saved with the project",
+    "Open in Milestone needs server/index.mjs wired (one line, docs/plans/gridcraft-shared-signin.md) and the Milestone side built; hidden until then"
+   ],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/roadmap/gridcraft-link.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window; upstream GridCraft at the Milestone pin in a same-origin frame, a save becomes a pending change with a cell diff (accept, reject, undo); opened from F115 and F127; Open in Milestone (hidden unless the ticket endpoint answers) hands the accepted workbook to #/crafts via a one-time signed ticket"
   }
  ]
 }

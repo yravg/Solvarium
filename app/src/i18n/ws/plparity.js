@@ -6,6 +6,7 @@ const S = {
   'ws.plp.title': ['PlanLab parity', 'Kesetaraan PlanLab'],
   'ws.plp.intro': ['Every PlanLab feature we know of, and where Solvarium stands: what exists, what is partly built, what is missing, and what was added with this tab.',
     'Setiap fitur PlanLab yang kami ketahui, dan posisi Solvarium: yang sudah ada, yang baru sebagian, yang belum ada, dan yang ditambahkan bersama tab ini.'],
+  'ws.plp.col_status': ['Status', 'Status'], 'ws.plp.col_feature': ['Feature', 'Fitur'], 'ws.plp.col_code': ['Code', 'Kode'], 'ws.plp.col_effort': ['Effort · value', 'Upaya · nilai'], 'ws.plp.col_actions': ['Actions', 'Tindakan'],
   'ws.plp.all': ['All', 'Semua'], 'ws.plp.filter': ['Filter by status', 'Saring menurut status'], 'ws.plp.total': ['features', 'fitur'],
   'ws.plp.open': ['Open', 'Buka'], 'ws.plp.open_t': ['Open the screen that holds this feature', 'Buka layar yang memuat fitur ini'],
   'ws.plp.try': ['Try it', 'Coba'], 'ws.plp.hide': ['Hide', 'Sembunyikan'], 'ws.plp.run': ['Run', 'Jalankan'], 'ws.plp.running': ['Running...', 'Menjalankan...'],

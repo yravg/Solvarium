@@ -3,6 +3,7 @@ import { chromium } from 'playwright';
 import { runAnalysisChecks } from './test-analysis-ui.mjs';
 
 import { openTab, activeTab } from './nav-lib.mjs';
+import { signInContexts } from './lib/demo-login.mjs';
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const SHOT = process.env.SHOT_DIR || '.';
 let fails = 0;
@@ -15,16 +16,18 @@ const tab = async (pg, name) => {
 };
 
 const browser = await chromium.launch();
+const apiOn = await signInContexts(browser, BASE); // API on: the app sends a signed-out visitor to /login
 const page = await (await browser.newContext({ viewport: { width: 1500, height: 900 } })).newPage();
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
-page.on('console', m => { if (m.type() === 'error' && !/same key/.test(m.text())) errors.push(m.text()); });
+page.on('console', m => { if (m.type() === 'error' && !/same key/.test(m.text()) && !(apiOn && m.location().url.includes('/records/scenario/') && /404/.test(m.text()))) errors.push(m.text()); });
 await page.goto(BASE);
 await page.waitForSelector('.gtop');
 
 await tab(page, 'Projects');
 await page.waitForSelector('text=My projects');
 ok(await page.isVisible('text=No saved projects yet'), 'empty My projects state');
+ok((await page.locator('.pj-empty-line').boundingBox()).height < 70, 'the empty row is one line, so the templates stay in the first view');
 await page.screenshot({ path: SHOT + '/projects-home-empty.png' });
 
 // Demo clone → tour prompt → Just open
@@ -48,6 +51,35 @@ await page.waitForSelector(sw('NEW'));
 await tab(page, 'Projects');
 ok(await page.isVisible('[data-testid="project-card-NEW"]'), 'blank lands in My projects');
 await page.screenshot({ path: SHOT + '/projects-home.png' });
+
+// Home on the vendored Files screen: the tagged controls, list view, sort direction, no-match state, keyboard
+for (const id of ['home-shelf-all', 'home-shelf-docs', 'home-search', 'home-sort']) ok(await page.locator('[data-testid="' + id + '"]').count() === 1, 'home keeps ' + id);
+ok(await page.locator('.pj-a1 [role="tablist"]').getAttribute('aria-label') === 'Project shelves', 'the shelf tabs keep their label');
+ok(await page.evaluate(() => getComputedStyle(document.querySelector('.yr-files__bar')).display) === 'flex', 'the Files styles load on the All tab, before Project folders is opened');
+ok(await page.getAttribute('[data-testid="home-view-list"]', 'aria-pressed') === 'true' && await page.locator('[data-testid="project-card-NEW"]').evaluate(e => e.tagName) === 'TR', 'list is the default view');
+ok(await page.locator('[data-testid="home-demos"] tbody tr').count() > 1, 'the demos are rows too');
+await page.click('[data-testid="home-view-grid"]');
+ok(await page.locator('[data-testid="project-card-NEW"]').evaluate(e => e.tagName) === 'LI' && await page.locator('ul[data-testid="home-demos"] li').count() > 1, 'grid turns projects and demos into cards');
+await page.click('[data-testid="home-shelf-templates"]');
+ok(await page.locator('li[data-testid="catalog-card-NEW"]').count() === 1, 'the view switch reaches the Templates shelf');
+await page.click('[data-testid="home-view-list"]');
+ok(await page.locator('tr[data-testid="catalog-card-NEW"]').count() === 1, 'and back to rows');
+await page.click('[data-testid="home-shelf-all"]');
+const codes = () => page.locator('[data-testid^="project-card-"]').evaluateAll(els => els.map(e => e.dataset.testid));
+const up = await codes();
+await page.click('[data-testid="home-sort-dir"]');
+ok(JSON.stringify(await codes()) === JSON.stringify([...up].reverse()), 'the sort button reverses the order');
+await page.click('[data-testid="home-sort-dir"]');
+await page.fill('[data-testid="home-search"]', 'zz-no-such-project');
+ok(await page.isVisible('text=Nothing matches'), 'a search with no hit says so');
+await page.fill('[data-testid="home-search"]', '');
+await page.click('[data-testid="home-shelf-templates"]');
+ok(await page.isVisible('[data-testid="catalog-card-NEW"]') && !(await page.isVisible('[data-testid="project-card-NEW"]')), 'the Templates shelf shows templates only');
+await page.click('[data-testid="home-shelf-all"]');
+await page.focus('[data-testid="project-card-NEW"] button:text-is("Delete")');
+await page.keyboard.press('Enter');
+ok(await page.isVisible('.dialog button:text-is("Delete")'), 'Enter on a card action runs that action, not Open');
+await page.click('.dialog button:text-is("Cancel")');
 
 // Navigator: rows = project × version
 await page.click('[data-testid="projects-nav-open"]');
@@ -95,6 +127,7 @@ async function shelf(listing) {
   await p.waitForSelector('.gtop');
   await tab(p, 'Projects');
   await p.waitForSelector('text=My projects');
+  await p.click('[data-testid="home-shelf-folders"]');
   await p.waitForTimeout(300);
   return { ctx, p, shown: await p.isVisible('[data-testid="folder-library"]') };
 }
@@ -105,9 +138,37 @@ const lib = await shelf(LISTING);
 ok(lib.shown, 'folder shelf renders the listing');
 ok(/P6\s*1/.test(await lib.p.textContent('[data-testid="lib-cat-p6"]')) && /PSPLIB\s*2/.test(await lib.p.textContent('[data-testid="lib-cat-psplib"]')), 'category counts');
 ok(await lib.p.isVisible('text=2 macOS metadata files'), 'hidden metadata files are reported');
+ok(await lib.p.isVisible('[data-testid="lib-file-A.xer"]'), 'a file at the top of the folder is listed on opening');
 await lib.p.click('[data-testid="lib-cat-excel"]');
+ok(await lib.p.isVisible('.pj-lib-sub:text-is("Recent files")') && await lib.p.isVisible('[data-testid="lib-file-B.xlsb"]'), 'a file in a subfolder shows in Recent files under the folder tiles');
+ok(/Excel/.test(await lib.p.textContent('[data-testid="lib-file-B.xlsb"] .pj-lib-dir')), 'a recent file names its folder');
+await lib.p.click('.pj-lib .yr-files__dir[title="Excel"]');
 ok(await lib.p.isVisible('[data-testid="lib-file-B.xlsb"] >> text=binary workbook'), 'unreadable file listed with the reason');
 await lib.p.click('[data-testid="lib-cat-psplib"]');
+ok(/2 files/.test(await lib.p.textContent('.pj-lib .yr-files__dir[title="psplib"]')), 'a folder tile counts the files of its subfolders');
+await lib.p.click('.pj-lib .yr-files__dir[title="psplib"]');
+await lib.p.click('.pj-lib .yr-files__dir:has-text("j120")'); // the tile sits under the mouse, and the app tooltip takes its title on hover
+ok((await lib.p.textContent('.pj-lib [aria-current="page"]')) === 'j120', 'the breadcrumb ends at the open folder');
+await lib.p.click('.pj-lib .yr-folder__crumb:text-is("PSPLIB")');
+await lib.p.click('[data-testid="lib-view-all"]');
+ok(!(await lib.p.isVisible('.pj-lib .yr-files__dir')) && /psplib/.test(await lib.p.textContent('[data-testid="lib-file-j12051_3.sm"] .pj-lib-dir')), 'All files drops the tiles and names the folder of each row');
+await lib.p.click('[data-testid="lib-view-folders"]');
+await lib.p.click('.pj-lib .yr-files__dir:has-text("psplib")');
+ok(await lib.p.isVisible('.pj-lib .yr-files__dir:has-text("j120")'), 'the breadcrumb goes back up');
+await lib.p.click('[data-testid="lib-cat-p6"]');
+await lib.p.click('[data-testid="lib-type"]');
+ok(await lib.p.isVisible('text=.xer · 1'), 'the type filter lists the extensions of the category with counts');
+await lib.p.keyboard.press('Escape');
+await lib.p.click('[data-testid="lib-pop-out"]');
+await lib.p.waitForSelector('[data-testid="ws-win-F181"] [data-testid="lib-cat-p6"]');
+ok(true, 'Pop out opens Project folders in its own window');
+ok(!(await lib.p.isVisible('[data-testid="ws-win-F181"] [data-testid="lib-pop-out"]')), 'the window has no Pop out button');
+await lib.p.click('[data-testid="ws-close-F181"]');
+await lib.p.waitForSelector('[data-testid="ws-win-F181"]', { state: 'detached' });
+await lib.p.click('[data-testid="lib-cat-psplib"]');
+await lib.p.fill('input[aria-label="Search files"]', 'j12051_3');
+ok(await lib.p.isVisible('[data-testid="lib-file-j12051_3.sm"]') && !(await lib.p.isVisible('[data-testid="lib-file-j12051_2.sm"]')), 'search finds a file in any folder of the category');
+await lib.p.fill('input[aria-label="Search files"]', 'j12051_2');
 await lib.p.click('[data-testid="lib-file-j12051_2.sm"] button:text-is("Open")');
 await lib.p.waitForSelector('[data-testid="folder-library"]', { state: 'detached' });
 ok(await lib.p.isVisible('text=j12051_2.sm'), 'Open imports the file in place and leaves Projects');
@@ -153,7 +214,7 @@ ok((await page.locator('[data-testid="agent-history"] .hist-row').count()) >= 1,
 await page.click('[data-testid="agent-history"] .hist-row:has-text("Delay impact:") >> nth=0');
 ok(await page.isVisible('text=Edits proposed'), 'reopened chat shows its proposal');
 ok(await page.isVisible('.ref-chip'), 'reply carries reference chips');
-await page.click('button:text-is("Network")');
+await page.locator('[role=radio], [role=tab]').filter({ hasText: 'Network' }).first().click();
 await page.waitForSelector('[data-testid="agent-network"] circle');
 ok((await page.locator('[data-testid="agent-network"] circle').count()) > 1, 'network view draws nodes');
 
@@ -179,7 +240,8 @@ await page.keyboard.press('Control+Alt+KeyA');
 await page.waitForSelector('[data-testid="insp-pane-agent"] [data-testid="agent-composer"]');
 ok(await page.isVisible('[data-testid="insp-pane-agent"] [data-testid="agent-input"]'), 'Gantt: the right-dock Agent tab holds the agent composer');
 // ---- analysis tabs (each section in its own context) ----
-await runAnalysisChecks(browser, ok, errors);
+if (apiOn) console.log('  SKIP analysis sections: local-mode suite, run it with the API off');
+else await runAnalysisChecks(browser, ok, errors);
 ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 await browser.close();
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');

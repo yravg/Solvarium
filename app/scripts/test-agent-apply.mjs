@@ -151,8 +151,8 @@ section('Wiring');
   const chatSrc = read('../src/state/agentChat.js'), agentSrc = read('../src/state/agent.js'), tab = read('../src/views/AgentTab.jsx'), models = read('../src/views/ModelSetupTab.jsx');
   ok(agentSrc.includes('agentAutoApply(') && chatSrc.includes('agentAutoApply('), 'every chat reply passes the auto-apply check after the mode');
   ok(!/applyEdits\(|S\.commit\(/.test(chatSrc.split('agentAutoApply(t')[1] ? chatSrc.slice(chatSrc.indexOf('  agentAutoApply(t')).split('\n  },')[0] : 'applyEdits('), 'agentAutoApply has no second write path: it only calls agentDecide');
-  ok(/<select[^<]*data-testid="agent-apply-mode"/.test(tab), 'the composer has a real <select> agent-apply-mode next to the mode select');
-  ok(/<select[^<]*data-testid="models-apply-mode"/.test(models), 'the Models tab readiness card has a real <select> models-apply-mode');
+  ok(/<[sS]elect[^<]*data-testid="agent-apply-mode"/.test(tab), 'the composer has a real <select> agent-apply-mode next to the mode select');
+  ok(/<[sS]elect[^<]*data-testid="models-apply-mode"/.test(models), 'the Models tab readiness card has a real <select> models-apply-mode');
   const en = read('../src/i18n/en.js'), id = read('../src/i18n/id.js');
   for (const k of ['agenttab.apply', 'agenttab.apply_accept', 'agenttab.apply_auto', 'agenttab.apply_tip', 'agenttab.auto_applied', 'agenttab.auto_undo', 'agenttab.auto_switch_back', 'agenttab.held_for_accept', 'modelsetuptab.apply_explain']) ok(en.includes(`'${k}'`) && id.includes(`'${k}'`), 'EN + ID string ' + k);
 }

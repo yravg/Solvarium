@@ -113,9 +113,9 @@ console.log('translation coverage (T-17-03)');
   ok(live.find(r => r.code === 'en').pct === 100 && live.find(r => r.code === 'id').pct === 100 && live.filter(r => r.fallback).length === 10, 'live tables: en and id complete, ten locales on English fallback');
   M.setLocale('en');
   const h = M.renderToString(M.createElement(M.Coverage, { rows: cov }));
-  ok((h.match(/data-testid="coverage-/g) || []).length === 12 && h.includes('50%') && h.includes('dir="rtl"') && h.includes('TRANSLATION COVERAGE'), 'panel renders one row per locale with its percentage');
+  ok((h.match(/data-testid="coverage-/g) || []).length === 12 && h.includes('50%') && h.includes('dir="rtl"') && h.includes('Translation coverage'), 'panel renders one row per locale with its percentage');
   M.setLocale('id');
-  ok(M.renderToString(M.createElement(M.Coverage, { rows: cov })).includes('CAKUPAN TERJEMAHAN'), 'panel renders in Indonesian');
+  ok(M.renderToString(M.createElement(M.Coverage, { rows: cov })).includes('Cakupan terjemahan'), 'panel renders in Indonesian');
   // T-17-01: header picker and Settings panel list the twelve languages in their own names; the ten machine drafts say so
   M.setLocale('en');
   const hp = M.renderToString(M.createElement(M.LangPick, { testid: 'header-lang-pick' })), sp = M.renderToString(M.createElement(M.LangSettings));

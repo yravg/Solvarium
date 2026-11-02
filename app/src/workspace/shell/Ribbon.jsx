@@ -4,7 +4,8 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../../i18n/index.js';
 import * as HN from '../logic/headerNav.js';
-import { styleBars, styleOf } from '../logic/styleBars.js';
+import { styleBars, styleOf, tbOn, allToolbars } from '../logic/styleBars.js';
+import { p6IconOf } from '../logic/p6Icons.js';
 import { ribbonModel, fuseStrip, assureFlow, fuseActive, fuseFlowTab, barOrder, moveBar, dropEdge, ribbonGroup, tbId, maintainOn, toolbarBars, CONTEXT_GROUP, hasSelection } from '../logic/ribbon.js';
 import KeyTips from './KeyTips.jsx';
 import { G } from './glyphs.jsx';
@@ -31,14 +32,15 @@ import { ProfileChip } from '../../views/SpiderBits.jsx';
 import { runtimeFeatures } from '../registry.js';
 import { placedAt, placementLabel } from '../../plugins/commands.js';
 
-// The open group, the ribbon context and the toolbars the ribbon shows: with Maintain (default in Ribbon mode) the toolbars of every group, as Primavera P6.
+// The open group, the ribbon context and the toolbars the ribbon shows. Maintain (All toolbars) = the 20 P6-style toolbars first, then the Solvarium ones of every group.
 export function ribbonBars(app, m, tabs, rp) {
   const gid = ribbonGroup(app), base = m.ctx || { t: tr, features: new Map(), nameOf: (id) => id, role: app.wsRole ? app.wsRole() : 'planner' };
   const ctx = { ...base, tab: app.state.tab, sub: app.state.sub, acrView: (((app.state.an || {}).risk || {}).acumen || {}).view || 'exposure' };
   // PLG-011: the commands of installed extensions placed on this ribbon group; the Add-ins tab lists all of them
   const xs = gid === 'addins' ? runtimeFeatures().filter(f => f.ext && f.ext.command && (f.placements || []).some(p => p.at === 'ribbon.group')) : placedAt(runtimeFeatures(), 'ribbon.group', { gid });
   const xbar = xs.length ? [{ id: 'x:' + gid, gid, c: { id: 'ext', label: tr('ws.rb.c_ext'), items: xs.map(f => ({ key: 'f:' + f.id, label: placementLabel(f, 'ribbon.group'), icon: 'fx', tip: f.name, act: { do: 'open', id: f.id }, testid: 'rb-x-' + f.id })) } }] : [];
-  const mt = maintainOn(rp), bars = [...toolbarBars(gid, ctx, tabs, mt), ...styleBars(gid, ctx, tabs, mt), ...xbar].map(b => ({ ...b, style: styleOf(b) }));
+  const mt = maintainOn(rp), own = toolbarBars(gid, ctx, tabs, mt), st = styleBars(gid, ctx, tabs, mt), p6 = st.filter(b => b.style === 'p6'), rest = [...own, ...st.filter(b => b.style !== 'p6'), ...xbar];
+  const bars = (mt ? allToolbars(p6, rest, rp) : [...own, ...st, ...xbar]).map(b => ({ ...b, style: styleOf(b) }));
   return { gid, ctx, bars };
 }
 
@@ -49,6 +51,7 @@ const IC = {
   m_gantt: 'gantt', m_action: 'flag', m_filter: 'filter', m_risk: 'shield', m_calc: 'calc', m_view: 'eye', m_window: 'max', m_help: 'info', feat: 'layers',
 };
 const Ico = ({ n, s = 18 }) => <G n={IC[n] || n} s={s} />;
+const iconOf = (it) => p6IconOf(it) || it.icon; // a command looks the same on every toolbar
 // P6-like coloured glyphs: each button keeps one hue (from its key), so the same button is the same colour everywhere
 const HUES = ['#2f7fd1', '#2e9e5b', '#e08a1e', '#d4493f', '#7a5bc7', '#16a0a6', '#c9a227', '#c2559a'];
 const hueOf = (k) => HUES[[...String(k)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % HUES.length];
@@ -146,7 +149,7 @@ export function RibbonStyle() {
     { key: 'ribbon', label: tr('ws.rb.style_ribbon'), on: !rp.icons },
     { key: 'icons', label: tr('ws.rb.style_icons'), on: rp.icons },
   ], [rp.icons]);
-  const pick = (k) => setRibbon(k === 'icons' ? { icons: true, collapsed: false, maintain: true } : { icons: false, maintain: false }); // All toolbars = every group's buttons, as Primavera P6
+  const pick = (k) => setRibbon(k === 'icons' ? { icons: true, collapsed: false, maintain: true } : { icons: false, maintain: false }); // All toolbars = the 20 P6-style toolbars, then every group's own
   React.useEffect(() => {
     if (!open) return undefined;
     const away = (e) => { if (!e.target.closest || !e.target.closest('[data-testid="rb-style"], [data-testid="rb-style-menu"]')) setOpen(false); };
@@ -212,7 +215,7 @@ function Cmd({ it, app, tabs, dis, m }) {
     return (
       <React.Fragment>
         <button type="button" ref={el => { m.refs.current[k] = el; }} className={'cmd rb-cmd rb-sub' + (open ? ' on' : '')} style={{ '--ic': hueOf(it.key) }} data-testid={it.testid} title={it.tip} aria-label={it.label} aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'} onClick={() => m.toggle(k)}>
-          <Ico n={it.icon} /><span>{short(it.label)}</span>
+          <Ico n={iconOf(it)} /><span>{short(it.label)}</span>
         </button>
         {open ? <Pop anchor={{ current: m.refs.current[k] }} items={it.rows} onPick={m.pick} onClose={m.close} testid={'rb-menu-' + it.key} width={250} /> : null}
       </React.Fragment>
@@ -220,8 +223,8 @@ function Cmd({ it, app, tabs, dis, m }) {
   }
   const click = itemClick(it, app, tabs);
   return (
-    <button type="button" className={'cmd rb-cmd' + (it.on ? ' on' : '') + (it.locked ? ' locked' : '')} style={{ '--ic': hueOf(it.key) }} data-testid={it.testid} data-pin={it.key.startsWith('sub:') ? undefined : it.key} aria-selected={it.on ? 'true' : undefined} aria-current={it.on ? 'page' : undefined} aria-disabled={it.locked ? 'true' : undefined} data-tip={it.locked ? it.reason : undefined} disabled={it.disabled || dis} title={it.disabled || it.locked ? it.reason : it.tip} aria-label={it.locked ? it.label + ' (' + (it.locked === true ? it.reason : it.locked) + ')' : it.label} onClick={click}>
-      <Ico n={it.icon} /><span>{short(it.label)}</span>{it.locked ? <i className="rb-lock" data-testid="rb-lock"><G n="lock" s={9} />{it.locked === true ? null : it.locked}</i> : null}{it.hint ? <kbd>{it.hint}</kbd> : null}
+    <button type="button" className={'cmd rb-cmd' + (it.on ? ' on' : '') + (it.locked ? ' locked' : '')} style={{ '--ic': hueOf(it.key) }} data-testid={it.testid} data-pin={it.key.startsWith('sub:') ? undefined : it.twin || it.key} aria-selected={it.on ? 'true' : undefined} aria-current={it.on ? 'page' : undefined} aria-disabled={it.locked ? 'true' : undefined} data-tip={it.locked ? it.reason : undefined} disabled={it.disabled || dis} title={it.disabled || it.locked ? it.reason : it.tip} aria-label={it.locked ? it.label + ' (' + (it.locked === true ? it.reason : it.locked) + ')' : it.label} onClick={click}>
+      <Ico n={iconOf(it)} /><span>{short(it.label)}</span>{it.locked ? <i className="rb-lock" data-testid="rb-lock"><G n="lock" s={9} />{it.locked === true ? null : it.locked}</i> : null}{it.hint ? <kbd>{it.hint}</kbd> : null}
     </button>
   );
 }
@@ -291,7 +294,7 @@ function Bars({ app, tabs, m, ctx, rp, special, gid, bars, extra }) {
     const els = [...box.querySelectorAll(':scope > .tbx')];
     let cut = -1, rows = 1; // a new row starts where a toolbar sits left of (or at) the one before it
     els.forEach((el, i) => { if (i && el.offsetLeft <= els[i - 1].offsetLeft) rows++; if (rows > 1 && cut < 0) cut = i; });
-    setLim(cut < 0 || rp.icons ? els.length : Math.max(1, cut - 1)); // one more goes behind More, so the button itself never opens a second row; All toolbars wraps, every button in view as Primavera P6
+    setLim(cut < 0 || rp.icons ? els.length : Math.max(1, cut - 1)); // one more goes behind More, so the button itself never opens a second row; All toolbars wraps, every button in view, P6-style
   }, [lim, sig]);
   const inlineIds = lim !== null ? shown.slice(0, lim) : shown, restIds = shown.slice(inlineIds.length);
   // a docked toolbar of another group still shows on its edge: its cluster comes from that group's model
@@ -344,7 +347,7 @@ function Bars({ app, tabs, m, ctx, rp, special, gid, bars, extra }) {
   const seen = new Set();
   const openAt = (key) => (e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu(menu && menu.id === key ? null : { id: key, x: r.left, y: r.bottom + 4 }); };
   const bar = (b, edge) => {
-    const items = b.c.items.filter(it => !rp.off.includes(b.id + '|' + it.key) && (edge || it.special || (!seen.has(it.key) && seen.add(it.key))));
+    const items = b.c.items.filter(it => tbOn(rp, b.id, it) && (edge || it.special || (!seen.has(it.key) && seen.add(it.key))));
     return (
       <React.Fragment key={b.id}>
       <div className={'tbx' + (b.c.id === 'subs' ? ' rb-cl-subs' : '') + (maintain && b.gid === gid ? ' grp-cur' : '')} data-style={b.style} data-tb={b.id} data-gid={b.gid} data-testid={(edge ? 'rb-edge-tb-' : 'rb-tb-') + b.id.replace('.', '-')}>
@@ -378,9 +381,9 @@ function Bars({ app, tabs, m, ctx, rp, special, gid, bars, extra }) {
         <div className="export-menu rb-tb-pop" role="menu" data-testid="rb-tb-pop" style={{ position: 'fixed', left: Math.max(8, Math.min(menu.x, window.innerWidth - 330)), top: menu.y, zIndex: 80, maxHeight: 380, overflow: 'auto' }}>
           <>
               <div className="menu-hd">{tr('ws.rb.tb_buttons')}</div>
-              {cur.c.items.map(it => { const k = cur.id + '|' + it.key, on = !rp.off.includes(k); return (
+              {cur.c.items.map(it => { const k = cur.id + '|' + it.key, on = tbOn(rp, cur.id, it); return (
                 <button type="button" role="menuitemcheckbox" aria-checked={on ? 'true' : 'false'} key={it.key} className="export-item rb-tb-row" data-testid={'rb-tb-item-' + k.replace(/[^a-z0-9]+/gi, '-')} onClick={() => setRibbon({ off: flip(rp.off, k) })}>
-                  <span className="ck">{on ? '✓' : ''}</span>{it.icon ? <Ico n={it.icon} s={14} /> : <span className="ic0" />}<span>{barLabel(it)}</span>{it.hint ? <kbd className="rt">{it.hint}</kbd> : null}
+                  <span className="ck">{on ? '✓' : ''}</span>{it.icon ? <Ico n={iconOf(it)} s={14} /> : <span className="ic0" />}<span>{barLabel(it)}</span>{it.hint ? <kbd className="rt">{it.hint}</kbd> : null}
                 </button>
               ); })}
               <div className="msep" />
@@ -476,7 +479,7 @@ export function FileTab({ app, m, tabs }) {
 export function Ribbon({ app, v, tabs, extra, m }) {
   const ready = m.ready, fuseOk = useFuse(), fuse = fuseOk && fuseActive(app.state), rp = useRibbonPref();
   const [pinCm, pinMenu] = usePinMenu();
-  const [tbAt, setTbAt] = React.useState(null); // right-click on the ribbon: the Toolbars checklist, as Primavera P6
+  const [tbAt, setTbAt] = React.useState(null); // right-click on the ribbon: the Toolbars checklist, P6-style
   const { gid, ctx, bars } = ribbonBars(app, m, tabs, rp);
   const slim = rp.collapsed && !rp.peek;
   React.useEffect(() => {
@@ -491,7 +494,7 @@ export function Ribbon({ app, v, tabs, extra, m }) {
   const special = (it) => {
     if (it.special === 'undo') return app ? <React.Fragment key="undo"><BackNav app={app} tid="rb-nav" ribbon fallback /><UndoMenu app={app} ribbon /></React.Fragment> : null;
     if (it.special === 'redo') return <button key="redo" type="button" className="cmd rb-cmd" data-testid="rb-redo" disabled={!rd} aria-label={tr('ws.bar.redo')} title={tr('ws.bar.redo') + ' (Ctrl+Y)'} onClick={() => runAct(app, { do: 'redo' })}><G n="redo" s={18} /><span>{tr('ws.bar.redo')}</span></button>;
-    if (it.special === 'save') return <button key="save" type="button" className="cmd rb-cmd" data-testid="bar-tb-save" disabled={!ready || save.disabled} aria-disabled={save.locked ? 'true' : undefined} title={save.disabled || save.locked ? save.reason : tr('ws.bar.save')} onClick={() => { if (!save.locked) runAct(app, { do: 'save' }); }}><G n="save" s={18} /><span>{tr('ws.bar.save')}</span></button>;
+    if (it.special === 'save') return <button key="save" type="button" className="cmd rb-cmd" data-testid="bar-tb-save" disabled={!ready || save.disabled} aria-disabled={save.locked ? 'true' : undefined} title={save.disabled || save.locked ? save.reason : tr('ws.bar.save')} onClick={() => { if (!save.locked) runAct(app, { do: 'save' }); }}><Ico n={p6IconOf({ key: 'act:save' })} /><span>{tr('ws.bar.save')}</span></button>;
     return (
       <React.Fragment key="dock">
         <button type="button" ref={el => { m.refs.current.dock = el; }} className={'cmd rb-cmd' + (m.open === 'bar:dock' ? ' on' : '')} data-testid="bar-tb-dock" disabled={!ready || dock.disabled} title={dock.disabled ? dock.reason : tr('ws.bar.dock')} aria-haspopup="menu" onClick={() => m.toggle('bar:dock')}><G n="panes" s={18} /><span>{tr('ws.bar.dock')} {'▾'}</span></button>

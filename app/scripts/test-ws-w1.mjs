@@ -213,6 +213,13 @@ const feat = (id, extra = {}) => defineFeature({ id, name: 'Feature ' + id, cate
   ok(groups.length === 10 && groups.every((g, i) => g.id === CATEGORIES[i].id), 'ten category groups in registry order');
   ok(groups.reduce((s, g) => s + g.entries.length, 0) === CATALOG.length, 'each entry under exactly one category');
   ok(CATALOG.filter(c => c.id[0] === 'F').every(c => groups.filter(g => g.entries.some(e => e.id === c.id)).length === 1), 'all 75 feature screens appear exactly once');
+  // the 17 foldable groups of the Project Window
+  const pw = P.pwGroups(all), placed = pw.flatMap(g => g.entries.map(e => e.id));
+  ok(pw.length === 17 && pw[0].id === 'diagrams' && pw.at(-1).id === 'help', '17 groups in board order');
+  ok(placed.length === all.length && new Set(placed).size === all.length, 'each entry sits in exactly one group');
+  ok(CATEGORIES.every(c => P.pwGroups([{ id: 'F999', category: c.id }]).some(g => g.entries.length)), 'a feature no group names lands in the group of its category');
+  ok(P.PW_GROUPS.flatMap(g => g[2].split(' ')).every(id => CATALOG.some(c => c.id === id)), 'the groups name real catalog ids only');
+  ok(P.pwIcon('F47') === 'rtempl' && P.pwIcon('F14') === 'rgantt' && P.pwIcon('F36') === 'compare' && P.pwIcon('F119') === null, 'an entry takes the icon of its left panel launcher, else none');
   // counts
   const c = P.counts(all);
   ok(c.total === CATALOG.length && c.planned === CATALOG.length - feats.length && c.new === 1 && c.gated === 1 && c.available === 3, 'footer counts');

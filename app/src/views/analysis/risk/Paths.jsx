@@ -1,6 +1,6 @@
 import React from 'react';
 import { RiskStyle, RunBar, RunStamp, riskState, currentResult, pctS, fmtFinish } from './common.jsx';
-import { PathsPanel, riskCaption, riskTags, pathThresholds } from './Results.jsx';
+import { PathsPanel, pathThresholds } from './Results.jsx';
 import { nearCritical, mergeBias, heuristic, wdAt, ciColor, CI_GRADIENT, NEAR_CRITICAL_TOP } from '../../../analysis/risk/sensitivity.js';
 import { tr } from '../../../i18n/index.js';
 
@@ -17,7 +17,7 @@ function Gantt({ ctx, res }) {
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }} data-testid="risk-ci-gantt">
       <div className="hd"><span className="lbl">{tr('risk.criticality_gantt')}</span><span className="cap">{tr('risk.deterministic_bars_coloured_by')}</span><div style={{ flexGrow: 1 }} />
-        <span className="mono" data-testid="risk-ci-legend" style={{ fontSize: 9.5, display: 'inline-flex', alignItems: 'center', gap: 4 }}>0%<i style={{ width: 70, height: 8, borderRadius: 2, background: CI_GRADIENT, display: 'inline-block' }} />100%</span></div>
+        <span className="mono" data-testid="risk-ci-legend" style={{ fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 4 }}>0%<i style={{ width: 70, height: 8, borderRadius: 2, background: CI_GRADIENT, display: 'inline-block' }} />100%</span></div>
       <div style={{ overflow: 'auto', padding: '4px 10px 8px 10px' }}>
         <svg viewBox={`0 0 ${W} ${acts.length * rh + 6}`} width="100%" style={{ display: 'block', fontFamily: "var(--font-mono)" }}>
           {acts.map((a, i) => {
@@ -40,7 +40,7 @@ function Thresholds({ ctx, thr }) {
   const num = (k, label, unit, max) => <label className="mono" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>{label}
     <input className="cell mono" style={{ width: 40 }} type="number" min="0" max={max} aria-label={label} value={thr[k]} onChange={e => set({ [k]: Math.min(max, Math.max(0, +e.target.value || 0)) })} />{unit}</label>;
   return (
-    <div className="panel" style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: '8px 14px', fontSize: 10.5 }} data-testid="risk-thresholds">
+    <div className="panel" style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: '8px 14px', fontSize: 11 }} data-testid="risk-thresholds">
       <span className="lbl">{tr('risk.thresholds_and_filter')}</span>
       {num('nc', tr('risk.near_critical_from'), '%', 100)}{num('hidden', tr('risk.hidden_critical_from'), '%', 100)}{num('gap', tr('risk.merge_gap_from'), 'wd', 999)}
       <input className="cell" style={{ width: 120 }} aria-label={tr('risk.filter_by_id_or_name')} placeholder={tr('risk.filter_by_id_or_name')} value={thr.q} onChange={e => set({ q: e.target.value })} />
@@ -71,7 +71,7 @@ function Side({ ctx, st, res }) {
         <div className="hd"><span className="lbl">{tr('risk.near_critical_activities')}</span><span className="cap">{tr('risk.index_from_with_positive_float', { v0: thr.nc })}</span></div>
         {nc.length ? nc.map(a => <div key={a.id} className="tr" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 60px 110px', height: 22, padding: '0 14px' }}>
           <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.id} {a.name}</span><span className="mono">TF +{a.tf}</span>
-          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}><div className="trk" style={{ flexGrow: 1 }}><i style={{ width: a.ci * 100 + '%', background: ciColor(a.ci) }} /></div><b className="mono" style={{ fontSize: 10.5 }}>{pctS(a.ci)}</b></div></div>)
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}><div className="trk" style={{ flexGrow: 1 }}><i style={{ width: a.ci * 100 + '%', background: ciColor(a.ci) }} /></div><b className="mono" style={{ fontSize: 11 }}>{pctS(a.ci)}</b></div></div>)
           : <div className="cap" style={{ padding: '8px 14px' }}>{tr('risk.none_every_activity_with_float_stayed')}</div>}
       </div>
       <div className="panel" style={{ overflow: 'hidden' }} data-testid="risk-merge-bias">
@@ -87,13 +87,13 @@ function Side({ ctx, st, res }) {
 
 export default function Paths({ ctx }) {
   const st = riskState(ctx), res = currentResult(ctx, st);
-  const rcToggle = <label className="mono" style={{ fontSize: 10.5, color: 'var(--text-2)', display: 'inline-flex', alignItems: 'center', gap: 5 }} title={tr('risk.each_iteration_places_work_with_airl')}>
+  const rcToggle = <label className="mono" style={{ fontSize: 11, color: 'var(--text-2)', display: 'inline-flex', alignItems: 'center', gap: 5 }} title={tr('risk.each_iteration_places_work_with_airl')}>
     <input type="checkbox" checked={st.rc} onChange={e => ctx.setAn('risk', { rc: e.target.checked })} />{tr('risk.resource_constrained')}</label>;
   return (
-    <div className="rk" style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }} data-testid="risk-paths-screen">
+    <div className="rk rk-page" data-testid="risk-paths-screen">
       <RiskStyle />
       <RunBar ctx={ctx} note={st.rc ? tr('risk.airl_placement_per_iteration_whole') : tr('risk.cpm_on_native_calendars_whole_working')}>{rcToggle}<RunStamp ctx={ctx} res={res} /></RunBar>
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 420px', gridTemplateRows: 'auto minmax(0, 1fr)', gap: 10, padding: '10px 14px 12px 14px', flexGrow: 1, minHeight: 0, overflow: 'auto' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 420px', gridTemplateRows: 'auto minmax(0, 1fr)', gap: 10, padding: '0 0 12px', flexGrow: 1 }}>
         {res || ctx.isDemo ? <PathsPanel ctx={ctx} res={res} top={8} /> : <div className="panel" style={{ padding: 14 }} data-testid="risk-paths"><span className="lbl">{tr('risk.driving_paths')}</span><div className="cap" style={{ marginTop: 6 }}>{tr('risk.no_run_yet_the_criticality_heuristic_on')}</div></div>}
         <Side ctx={ctx} st={st} res={res} />
         {res ? <div style={{ gridColumn: '1 / 3' }}><Gantt ctx={ctx} res={res} /></div> : null}
@@ -101,5 +101,5 @@ export default function Paths({ ctx }) {
     </div>
   );
 }
-Paths.caption = riskCaption;
-Paths.tags = riskTags;
+Paths.caption = () => null;
+Paths.tags = () => null;

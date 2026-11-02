@@ -12,7 +12,7 @@ export const APPROVER_ROLES = ['owner', 'approver'];
 const LINK_MIN = 15, CODE_TRIES = 5, RESET_MIN = 60, SESSION_DAYS = 30, INVITE_DAYS = 7;
 const newCode = () => String(randomInt(0, 1000000)).padStart(6, '0'); // 6 digits, crypto random
 export const TRIAL_DAYS = 14, PASSWORD_MIN = 8; // T-15-02: the free trial a sign-up starts
-const hashPassword = (pw, salt = randomBytes(16).toString('hex')) => salt + ':' + scryptSync(String(pw), salt, 32).toString('hex');
+export const hashPassword = (pw, salt = randomBytes(16).toString('hex')) => salt + ':' + scryptSync(String(pw), salt, 32).toString('hex');
 const checkPassword = (pw, stored) => {
   const [salt, h] = String(stored || '').split(':');
   if (!salt || !h) return false;
@@ -34,7 +34,7 @@ export function memoryMailer() {
 
 // signup 'invite' (SCHEDMATE_SIGNUP=invite, the AUTH_MODE=accounts default): a new account only for an e-mail with an open invite, or for an
 // instance admin (admins = SCHEDMATE_ADMIN_EMAILS) who has to get in first. Existing users sign in as before.
-export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now(), appUrl = 'http://localhost:33033', signup = 'open', admins = [] }) {
+export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now(), appUrl = 'http://localhost:33033', signup = 'open', admins = [], brand = process.env.APP_NAME || 'Solvarium' }) {
   const iso = (plusMs = 0) => new Date(now() + plusMs).toISOString();
   const one = (h, sql, ...a) => h.get(sql, ...a);
   let lastPurge = -Infinity;
@@ -68,7 +68,7 @@ export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now()
       const t = token(), code = newCode();
       await db.run('INSERT INTO magic_links (token_hash, email, expires_at) VALUES (?, ?, ?)', hash(t), e, iso(LINK_MIN * 60000));
       await db.run('INSERT INTO login_codes (email, code_hash, expires_at, attempts) VALUES (?, ?, ?, 0) ON CONFLICT (email) DO UPDATE SET code_hash = ?, expires_at = ?, attempts = 0', e, hash(code), iso(LINK_MIN * 60000), hash(code), iso(LINK_MIN * 60000));
-      await mailer.send({ to: e, subject: 'Your Solvarium sign-in code', text: `Your Solvarium sign-in code: ${code}\nIt works once, for ${LINK_MIN} minutes.\n\nOr sign in with this link: ${appUrl}/login?signin=${t}\nThe link works once, for ${LINK_MIN} minutes.` });
+      await mailer.send({ to: e, subject: `Your ${brand} sign-in code`, text: `Your ${brand} sign-in code: ${code}\nIt works once, for ${LINK_MIN} minutes.\n\nOr sign in with this link: ${appUrl}/login?signin=${t}\nThe link works once, for ${LINK_MIN} minutes.` });
       return { sent: true };
     },
 
@@ -139,7 +139,7 @@ export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now()
       if (!(await one(db, 'SELECT id FROM users WHERE email = ?', e))) return { sent: true };
       const t = token();
       await db.run('INSERT INTO password_resets (token_hash, email, expires_at) VALUES (?, ?, ?)', hash(t), e, iso(RESET_MIN * 60000));
-      await mailer.send({ to: e, subject: 'Reset your Solvarium password', text: `Set a new Solvarium password: ${appUrl}/login?reset=${t}\nThe link works once, for ${RESET_MIN} minutes.` });
+      await mailer.send({ to: e, subject: `Reset your ${brand} password`, text: `Set a new ${brand} password: ${appUrl}/login?reset=${t}\nThe link works once, for ${RESET_MIN} minutes.` });
       return { sent: true };
     },
 
@@ -227,7 +227,7 @@ export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now()
       const t = token();
       await db.run('INSERT INTO invites (token_hash, account_id, email, role, invited_by, expires_at) VALUES (?, ?, ?, ?, ?, ?)', hash(t), orgId, e, role, user.id, iso(INVITE_DAYS * 86400000));
       const org = await one(db, 'SELECT name FROM accounts WHERE id = ?', orgId);
-      await mailer.send({ to: e, subject: `You are invited to ${org.name} on Solvarium`, text: `Join ${org.name}: ${appUrl}/login?invite=${t}\nThe invite works for ${INVITE_DAYS} days.` });
+      await mailer.send({ to: e, subject: `You are invited to ${org.name} on ${brand}`, text: `Join ${org.name}: ${appUrl}/login?invite=${t}\nThe invite works for ${INVITE_DAYS} days.` });
       return { invited: e, role, token: t };
     },
 

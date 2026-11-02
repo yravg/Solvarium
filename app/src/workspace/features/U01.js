@@ -1,6 +1,6 @@
 import { defineFeature } from '../registry.js';
 
-// U01 Project Window: every feature of the catalog in ten categories, search, favourites, recent, health strip, role preview.
+// U01 Project Window: every feature of the catalog in 17 foldable groups, search, favourites, recent, health strip, role preview.
 export default defineFeature({
   id: 'U01', name: 'Project Window', category: 'workspace', hotkey: 'F2',
   keywords: ['launcher', 'features', 'all screens', 'menu', 'categories', 'find', 'ctrl+alt+u'],
