@@ -136,10 +136,7 @@ export const agentChatActions = {
       if (detectAnalysisIntent(msg)) gate('analysis');
       const an = await this.agentAnalysis(msg, q);
       if (an) { await reply(an); return; }
-      const ag = this.state.agent;
-      // HUB-021 / HUB-022: "where / how do I / what is <feature>" from the feature catalogue (agent/catalogue.js, loaded on such wordings only).
-      // No model: the catalogue answers with Open chips. A model: its records ground the model, which may name only catalogue features.
-      const cat = !q && /^\s*(where|how|what|which|is there|open|di\s*mana|bagaimana|cara|apa|buka)\b/i.test(msg) ? await this.agentCatalogue(msg) : null;
+      const ag = this.state.agent, cat = /* HUB-021 / 022: a where / how / what-is wording loads the catalogue (agent/catalogueApp.js); no model, it answers; a model, it grounds it */ !q && /^\s*(where|how|what|which|is there|open|di\s*mana|bagaimana|cara|apa|buka)\b/i.test(msg) ? await import('../agent/catalogueApp.js').then(m => m.catalogueFor(this, msg, getLocale()), () => null) : null;
       if (cat && !(ag.model && ag.model.on && providerReady(activeProvider(ag.model)))) { gate('kb_answer'); await reply(cat.reply); return; }
       // Jev (System One, a decision model): classifies a paraphrased edit the rules missed, in one call; confidence-gated, the number comes from the wording, the planner still Accepts (agent/jevEdit.js)
       const jev = ag.model && this.modelStore && this.modelStore.decide ? providerFor(ag.model, 'typesafe') : null;
@@ -189,8 +186,7 @@ export const agentChatActions = {
               const w = await import('../workspace/logic/chatWire.js').then(m => m.chatIntentScenario(this, gi, msg), () => null);
               if (w) { await reply({ ...w, mode: modeTag }); return; }
             }
-            // HUB-022: a model answer naming a feature the catalogue lacks is replaced by the offline answer
-            await reply(cat ? (await import('../agent/catalogue.js')).modelAnswer(this._catalogue, cat, out.text, modeTag) : { role: 'agent', text: out.text, chips: grounding.chips, mode: modeTag });
+            await reply(cat ? (await import('../agent/catalogue.js')).modelAnswer(this._catalogue, cat, out.text, modeTag) /* HUB-022: unknown feature -> offline answer */ : { role: 'agent', text: out.text, chips: grounding.chips, mode: modeTag });
             return;
           }
         } catch (e) {
@@ -260,25 +256,14 @@ export const agentChatActions = {
     if (on && open !== true) P.patch('insp', togglePane(P.get('insp'), 'agent'));
     else if (!on) { P.patchView('insp', 'gantt', { tab: 'agent' }); P.patch('insp', { open: true, folded: false }); }
   },
-  // F39: analysis questions (P-dates, quality score, trace <ID>, least-cost crash, monthly metrics)
-  // answered by agent/analysisTools.js with the same facts the analysis screens use. Questions the
-  // schedule agent already matches (dcma, driving path, what to crash) and edit commands keep their path.
   // Knowledge base (KB-005) and chat-triggered skills (SKL-001): logic in agent/kbChat.js, loaded only when the user has a wiki.
   async agentKnowledge(msg) {
     let raw = null; try { raw = localStorage.getItem('airl.wiki.v1'); } catch { /* no storage */ }
     return raw ? (await import('../agent/kbChat.js')).kbReply(msg) : null;
   },
-  // HUB-020: the catalogue is built once per language from the running app's descriptors, commands, Home menu and What's new
-  async agentCatalogue(msg) {
-    const lang = getLocale() === 'id' ? 'id' : 'en';
-    try {
-      const [C, A] = await Promise.all([import('../agent/catalogue.js'), import('../agent/catalogueApp.js')]);
-      if (!this._catalogue || this._catalogue.lang !== lang) this._catalogue = A.appCatalogue(this, lang);
-      return C.catalogueAnswer(this._catalogue, msg);
-    } catch { return null; } // a chunk that fails to load leaves the other answers
-  },
   agentAnswerCard(t, optionId) { import('../agent/kbChat.js').then(k => k.answerCardFor(this, t, optionId)); },
   agentOpenOutput(o) { import('../agent/kbChat.js').then(k => k.openOutput(this, o)); },
+  // F39: analysis questions (P-dates, quality score, trace, least-cost crash, monthly metrics) by agent/analysisTools.js; ones the schedule agent matches keep their path
   async agentAnalysis(msg, q) {
     const key = detectAnalysisIntent(msg);
     if (!key || (q && q.type !== 'count' && !(key === 'openends' && q.type === 'fix_housekeeping')) || msg.includes('#')) return null;
