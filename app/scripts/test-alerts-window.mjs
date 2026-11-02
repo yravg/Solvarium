@@ -10,7 +10,8 @@ import * as S from '../src/alerts/store.js';
 import * as R from '../src/alerts/recommend.js';
 import alr from '../src/i18n/ws/alerts.js';
 import pl2o from '../src/i18n/ws/pl2o.js';
-const alerts = { en: { ...alr.en, ...pl2o.en }, id: { ...alr.id, ...pl2o.id } }; // pl2o: the strings the window chunk adds itself
+import boards from '../src/i18n/ws/boards.js';
+const alerts = { en: { ...alr.en, ...pl2o.en, ...boards.en }, id: { ...alr.id, ...pl2o.id, ...boards.id } }; // pl2o: the strings the window chunk adds itself
 import { makeApi } from '../src/workspace/api.js';
 import '../src/i18n/ws/register.js';
 
@@ -87,6 +88,15 @@ ok(/<button[^>]*disabled=""[^>]*data-testid="f76-create"/.test(hv) && !/data-tes
 const moved = { ...withAlerts, activities: withAlerts.activities.map(x => (x.id === 'A3' ? { ...x, dur: x.dur + 1 } : x)) };
 ok(/data-testid="f76-stale"/.test(html(moved, 'planner', { alert: 'a1' })) && /data-testid="f76-stale-note"/.test(html(moved, 'planner', { alert: 'a1' })), 'REC-004 stale marker when the schedule moved');
 const hr = html(withAlerts, 'planner', { tab: 'rules' });
+ok(/data-testid="f76-board"/.test(h) && /data-testid="f76-col-alerts"/.test(h) && /data-testid="f76-pane-recs"/.test(h) && /data-testid="f76-pane-tl"/.test(h), 'S05 three columns: alerts, recommendations, chart');
+ok(/data-testid="f76-pane-btn-recs"/.test(h) && /data-testid="f76-pane-btn-tl"/.test(h), 'S05 narrow screens: Recommendations and Chart switch');
+ok(/data-testid="f76-card-a1-cost"/.test(h) && /data-testid="f76-card-a1-sev"/.test(h) && /data-testid="f76-card-a1-hits"/.test(h), 'S05 alert card: numbers, severity, activities hit');
+ok(/data-testid="f76-merge-d[12]"/.test(h) && /data-testid="f76-keep-d2"/.test(h), 'S19 duplicate: merge into the first or keep both');
+ok(/data-testid="f76-spec-table"/.test(h) && /data-testid="f76-strategies"/.test(h), 'S19 disruption table and strategies table');
+ok(/data-testid="f76-to-gantt"/.test(h), 'S05 Open in Schedule from the chart');
+ok(/data-testid="f76-scope-0"/.test(hn), 'S19 needs input: scope answers to pick');
+ok(/data-testid="f76-acks"/.test(hr) && /data-testid="f76-causes"/.test(html(withAlerts, 'planner', { alert: 'a1' })), 'S19 acknowledgement list and history by cause');
+ok(/f76-col-alerts/.test(empty) && /data-testid="f76-pick"/.test(empty), 'S19 nothing selected says so');
 ok(/data-testid="f76-rules"/.test(hr) && /data-testid="f76-threshold"/.test(hr) && /f76-finding-resource_conflict/.test(hr), 'ALR-015 / ALR-016 rules tab: threshold, rules, findings');
 const hi = html(withAlerts, 'planner', { tab: 'inbox' });
 ok(/data-testid="f76-mail-create"/.test(hi) && /Paste an e-mail/.test(hi), 'INT-002 inbox tab: paste an e-mail');
