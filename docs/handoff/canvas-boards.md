@@ -8,7 +8,7 @@ Roadmap: [docs/roadmap/canvas-boards.md](../roadmap/canvas-boards.md). Canvas: h
 | 2 Harbour Viaduct | done | 5ada69778; `test-agent-templates`, `test-projects` pass |
 | 3 Demo pack | done | 791fa56cd; `test-agent-templates` (pack checks), `test-projects`, `test-surface`, live on Harbour, 1km road #5, Riverside |
 | 4 S05 + S19 Alerts | done | 2ecab4ac3; `test-alerts`, `test-alerts-window`, `test-surface`, live at 1600 and 1024 px, keyboard pick |
-| 5 S03 Changes | open | |
+| 5 S03 Changes | done | f5bdb606c; `test-pl2-schedule` (162), `test-surface`, live at 1024 px, keyboard keep and undo, Accept commits |
 | 6 S13 Optimize / F80 | open | |
 | 7 S10 time-location | open | |
 | 8 S07, S08, S27 skills | open | |
@@ -30,7 +30,8 @@ Roadmap: [docs/roadmap/canvas-boards.md](../roadmap/canvas-boards.md). Canvas: h
 - A period of 1 day keeps today and yesterday, by the UTC calendar.
 - Demo pack reaches new copies only: a demo copy made before 791fa56cd keeps its old data. Duplicate it from the Demos shelf again. Recommendations are not pre-computed; Run on the alert fills them.
 - S19 rule rows P80 finish slips and custom scaffold days are not built: they need new rule kinds in alerts/rules.js. Time-location view of S05 stays the vertical timeline (REC-034).
+- S03 Save a lesson on accept is not built: the lesson path is in agentChat.js, claimed by claude-chat-tab.
 
 ## Next step
 
-Step 5: S03 Changes.
+Step 6: S13 Optimize / F80.
