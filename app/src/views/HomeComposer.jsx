@@ -3,6 +3,7 @@
 // args through normalizeArgs then resolveEditIntent inside it), so a question sent here sits in the Assist thread with the same reply.
 // Rules (send key, Send state, chip label, schedule list, accepted) live in workspace/logic/homeComposer.js; this view only renders.
 import React from 'react';
+import { ACCEPT } from '../workspace/logic/homeDrop.js'; // the upload guard's extensions, .sprj included (HOM-021)
 import { tr } from '../i18n/index.js';
 import { G } from '../workspace/shell/glyphs.jsx';
 import * as C from '../workspace/logic/homeComposer.js';
@@ -64,8 +65,8 @@ export default function HomeComposer({ app, v }) {
           data-testid="home-cmp-text" value={text} onChange={e => { setText(e.target.value); setSent(null); }} onKeyDown={onKey} />
         <div className="home-cmp-f">
           <button type="button" className="home-cmp-ib" aria-label={tr('ws.home.cmp_attach')} title={tr('ws.home.cmp_attach')} data-testid="home-cmp-attach"
-            onClick={() => fileRef.current && fileRef.current.click()}><G n="clip" s={14} /></button>
-          <input ref={fileRef} type="file" hidden accept=".xer,.XER,.xml,.XML,.p6xml,.P6XML,.json,.xlsx,.xlsm,.csv,.sm,.SM,.txt" onChange={v.onAgAttach} data-testid="home-cmp-file" />
+            onClick={() => fileRef.current && fileRef.current.click()}><G n="attach" s={14} /></button>
+          <input ref={fileRef} type="file" hidden accept={ACCEPT.join(',')} onChange={v.onAgAttach} data-testid="home-cmp-file" />
           <ScheduleChip app={app} name={name} />
           <button type="button" className="home-cmp-ch home-cmp-st" title={tr('ws.home.cmp_status_tip')} data-testid="home-cmp-status"
             onClick={() => (v.onAgOpenModels ? v.onAgOpenModels() : app.setState({ tab: 'models' }))}>
