@@ -13,11 +13,30 @@
 //       the send reached the shared Assist thread; false keeps the typed text in the box (HOM-062)
 //   sendControl(text, busy)        -> { mode: 'send' | 'stop', disabled }   while Skedy works the one button is Stop and stays live;
 //       idle it is Send, live only when canSend (HOM-014). Home and Assist both read it.
-//   turnOutcome(msgs, from, text)  -> 'answered' | 'failed' | 'stopped'   read once the turn ends: the last user message at index >= from
-//       whose text is `text` trimmed, then the agent messages after it. A Stop note (stopped: true) first: 'stopped'. Any other agent
-//       message that is not a provider warning (providerError: true): 'answered', so a provider failure the rules answered is not a
-//       failure. Nothing else: 'failed', Retry (HOM-062). No such user message: 'failed'.
-//   NOTE: outcome -> i18n key of the line under the box (sent / not_sent / answered / failed / stopped); RETRY: outcomes that show Retry
+//   turnOutcome(msgs, from, text)  -> 'answered' | 'fallback' | 'failed' | 'stopped'   read once the turn ends: the last user message at
+//       index >= from whose text is `text` trimmed, then the agent messages after it. A Stop note (stopped: true) first: 'stopped'. Any
+//       other agent message that is not a provider warning (providerError: true): 'answered', or 'fallback' when a provider warning came
+//       before it (the model failed and the rule engine answered). Nothing else: 'failed' (HOM-062). No such user message: 'failed'.
+//   lastTurn(msgs)                 -> { from, text } | null   the last user message of the thread (index, trimmed text): what Assist reads
+//   failReason(msgs, from, text)   -> { code, provider } | null   the first provider warning after that user message (agentChat.js writes
+//       "<provider> unavailable (<error>) — using the rule-based agent.", or the models.ai_limit line). code, first match wins on the error:
+//       key (401 / 403 / api key / unauthorized / forbidden / authenticat), limit (429 / rate limit / quota / limit), timeout (timed out /
+//       timeout), offline (failed to fetch / fetch failed / network / offline / ECONNREFUSED / ENOTFOUND / ECONNRESET / load failed /
+//       unreachable), declined (declined / refused), server (a 5xx status), else error. A warning without "unavailable (" is the AI limit
+//       line: limit, provider ''. provider: the name with a trailing "(...)" cut, at most 40 characters. The error text itself never comes
+//       out (it can hold a key or a stack), only the code.
+//   retryPrompt(outcome, reason)   -> { kind, textKey, vals, reasonKey, buttonKey, action }   the Retry rule (owner decision 2026-11-02),
+//       the same on Home and Assist; keys are shell strings (i18n/ws/a11y.js ws.ag.rt_*) so Assist has them without Home:
+//       answered (or anything unknown): kind 'none', nothing shown, every other field null / {}.
+//       fallback: kind 'model', textKey ws.ag.rt_model_p (vals.provider) or ws.ag.rt_model when no provider, reasonKey
+//           ws.ag.rt_why_<code> (unknown code or no reason: error) filled in as {reason}, buttonKey ws.ag.rt_btn_model, action
+//           'retry_model': the same question sent again through the Assist path. It reaches the model again because the route is
+//           decided by the question and the project (agentChat.js asks the model first unless Fast reply found a rule answer, and a
+//           question that reached the model once did not), not by the earlier failure.
+//       failed: kind 'text', textKey ws.ag.rt_none ("Skedy did not answer. Your text is kept."), buttonKey ws.ag.rt_btn, action 'retry'.
+//       stopped: kind 'stopped', textKey ws.home.cmp_stopped, no button (the user chose to stop).
+//   WHY: the reason codes, in the order above
+//   NOTE: outcome -> i18n key of the line under the Home box for the outcomes retryPrompt does not cover (sent / not_sent / answered / stopped)
 // Refusals: nothing throws; unknown input gives the empty or default answer.
 import { sideSchedules } from './homeMenu.js';
 
@@ -54,13 +73,52 @@ export function turnOutcome(msgs, from, text) {
   let at = -1;
   for (let i = list.length - 1; i >= Math.max(0, from | 0); i--) if (list[i] && list[i].role === 'user' && String(list[i].text || '').trim() === msg) { at = i; break; }
   if (!msg || at < 0) return 'failed';
+  let down = false;
   for (const m of list.slice(at + 1)) {
     if (!m || m.role !== 'agent') continue;
     if (m.stopped) return 'stopped';
-    if (!m.providerError) return 'answered';
+    if (!m.providerError) return down ? 'fallback' : 'answered';
+    down = true;
   }
   return 'failed';
 }
 
-export const NOTE = { sent: 'ws.home.cmp_sent', answered: 'ws.home.cmp_sent', not_sent: 'ws.home.cmp_not_sent', failed: 'ws.home.cmp_failed', stopped: 'ws.home.cmp_stopped' };
-export const RETRY = ['failed'];
+export function lastTurn(msgs) {
+  const list = Array.isArray(msgs) ? msgs : [];
+  for (let i = list.length - 1; i >= 0; i--) if (list[i] && list[i].role === 'user') return { from: i, text: String(list[i].text || '').trim() };
+  return null;
+}
+
+export const WHY = ['key', 'limit', 'timeout', 'offline', 'declined', 'server', 'error'];
+const WHY_RX = [
+  ['key', /\b40[13]\b|api[ _-]?key|unauthori[sz]ed|forbidden|authenticat/i],
+  ['limit', /\b429\b|rate.?limit|quota|limit/i],
+  ['timeout', /timed? ?out/i],
+  ['offline', /failed to fetch|fetch failed|network|offline|ECONNREFUSED|ENOTFOUND|ECONNRESET|load failed|unreachable/i],
+  ['declined', /declined|refused/i],
+  ['server', /\b5\d\d\b/],
+];
+
+export function failReason(msgs, from, text) {
+  const msg = String(text || '').trim(), list = Array.isArray(msgs) ? msgs : [];
+  let at = -1;
+  for (let i = list.length - 1; i >= Math.max(0, from | 0); i--) if (list[i] && list[i].role === 'user' && String(list[i].text || '').trim() === msg) { at = i; break; }
+  if (!msg || at < 0) return null;
+  const w = list.slice(at + 1).find(m => m && m.role === 'agent' && m.providerError);
+  if (!w) return null;
+  const hit = /^([\s\S]*?) unavailable \(([\s\S]*)\) — /.exec(String(w.text || ''));
+  if (!hit) return { code: 'limit', provider: '' };
+  const found = WHY_RX.find(([, rx]) => rx.test(hit[2]));
+  return { code: found ? found[0] : 'error', provider: hit[1].replace(/\s*\([^)]*\)\s*$/, '').trim().slice(0, 40) };
+}
+
+const NONE = { kind: 'none', textKey: null, vals: {}, reasonKey: null, buttonKey: null, action: null };
+export function retryPrompt(outcome, reason) {
+  if (outcome === 'failed') return { ...NONE, kind: 'text', textKey: 'ws.ag.rt_none', buttonKey: 'ws.ag.rt_btn', action: 'retry' };
+  if (outcome === 'stopped') return { ...NONE, kind: 'stopped', textKey: 'ws.home.cmp_stopped' };
+  if (outcome !== 'fallback') return { ...NONE };
+  const r = reason || {}, code = WHY.includes(r.code) ? r.code : 'error', provider = String(r.provider || '');
+  return { kind: 'model', textKey: provider ? 'ws.ag.rt_model_p' : 'ws.ag.rt_model', vals: provider ? { provider } : {}, reasonKey: 'ws.ag.rt_why_' + code, buttonKey: 'ws.ag.rt_btn_model', action: 'retry_model' };
+}
+
+export const NOTE = { sent: 'ws.home.cmp_sent', answered: 'ws.home.cmp_sent', not_sent: 'ws.home.cmp_not_sent', stopped: 'ws.home.cmp_stopped' };

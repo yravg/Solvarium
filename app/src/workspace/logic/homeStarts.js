@@ -24,6 +24,22 @@
 //       min(es)..max(ef), one decimal, w at least 1 and x pulled in so x + w <= 100. More bars than rows: evenly spread picks of the
 //       start-sorted list (index floor(i x (n - 1) / (rows - 1))), so the thumbnail keeps the whole span. No bar with a readable date
 //       (or a zero span): the first WBS names (HOM-031 "a schedule with no dated bars shows its first WBS rows"). Nothing: none.
+//   recommendDemo(usage, demos) -> { key, area, reason } | null   the demo card marked "Recommended for you" (owner decision 2026-11-02,
+//       HOM-043 with demos). usage: what the browser already keeps, read by the view, { tabs: [tab key], screens: [feature id],
+//       favs: ['tab:<key>' | feature id] } (tabs: the header's remembered tab per group, panels.js header.last; screens: the recent
+//       screens of the launcher, newest first, app.wsRecent(), one entry per opening; favs: the user's own favourite sets, favs.js mine,
+//       a launcher resolved to its feature id). demos: the catalog keys of the demo cards on show, in order.
+//       Every entry that names an area of REC_AREAS scores 1 for it; the highest score wins, a tie goes to the first area of REC_AREAS
+//       (resources, risk, spider; ASSUMED: the order of the canvas side menu). The area's demos are tried in order, the first on show
+//       is the pick:
+//         resources: tabs gantt, timecost; screens F11 assignments, F14 resource loading, F17 resource table, F18 resource-constrained
+//           options, F44 levelling results, F51 crews, F57 resource periods -> demo-riv (Riverside: 6 crews, crash costs)
+//         risk: tab risk; screens F43, F60, F61, F62, F63, F66 Monte Carlo, F98 risk results, F132 -> sample-offshore (an offshore
+//           campaign opened with the demo pack's risk register and ranges), then demo-riv
+//         spider: tab drag; screens F06 float, drag and criticality, F13 Spider tables, F33 Spider gap register -> demo-spider-5
+//           (the Spider road: minute schedule, floats, drag, the Benchmark against Spider)
+//       No score, or no demo of the area on show: the first card (demos[0], the demo the Projects page puts first, demo.js demoFirst),
+//       area 'default'. reason: i18n key ws.home.rec_why_<area>. No demo on show: null.
 // Refusals: nothing throws; unknown input gives the empty or default answer.
 
 import { isDemoGalleryProject } from '../../projects/store.js';
@@ -90,4 +106,26 @@ export function thumbOf({ bars, wbs } = {}, rows = 8) {
   }
   const names = (Array.isArray(wbs) ? wbs : []).map(s => String(s || '').trim()).filter(Boolean).slice(0, Math.max(0, rows));
   return names.length ? { kind: 'wbs', rows: names } : { kind: 'none' };
+}
+
+const area = (tabs, screens, demos) => ({ tabs, screens, demos });
+export const REC_AREAS = {
+  resources: area(['gantt', 'timecost'], ['F11', 'F14', 'F17', 'F18', 'F44', 'F51', 'F57'], ['demo-riv']),
+  risk: area(['risk'], ['F43', 'F60', 'F61', 'F62', 'F63', 'F66', 'F98', 'F132'], ['sample-offshore', 'demo-riv']),
+  spider: area(['drag'], ['F06', 'F13', 'F33'], ['demo-spider-5']),
+};
+
+export function recommendDemo(usage, demos) {
+  const on = (Array.isArray(demos) ? demos : []).filter(k => typeof k === 'string');
+  if (!on.length) return null;
+  const u = usage || {}, list = (v) => (Array.isArray(v) ? v.filter(x => typeof x === 'string') : []);
+  const tabs = [...list(u.tabs), ...list(u.favs).filter(x => x.startsWith('tab:')).map(x => x.slice(4))];
+  const screens = [...list(u.screens), ...list(u.favs).filter(x => !x.startsWith('tab:'))];
+  let best = null, top = 0;
+  for (const [name, a] of Object.entries(REC_AREAS)) {
+    const n = tabs.filter(t => a.tabs.includes(t)).length + screens.filter(f => a.screens.includes(f)).length;
+    if (n > top) { top = n; best = name; }
+  }
+  const key = best ? REC_AREAS[best].demos.find(k => on.includes(k)) : null;
+  return key ? { key, area: best, reason: 'ws.home.rec_why_' + best } : { key: on[0], area: 'default', reason: 'ws.home.rec_why_default' };
 }

@@ -18,7 +18,8 @@ import { Select, Table, Tabs, Th } from '../design/ui/index.jsx';
 import './agent-page.css';
 import { modelLabel } from '../agent/models.js';
 import { canEdit, useRole } from '../projects/role.js';
-import { sendControl } from '../workspace/logic/homeComposer.js';
+import { sendControl, lastTurn, turnOutcome, failReason, retryPrompt } from '../workspace/logic/homeComposer.js';
+import { bestEffort } from '../util/safe.js';
 
 const mono = "var(--font-mono)";
 const card = { background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 8 };
@@ -348,9 +349,25 @@ export default function AgentTab({ v, compact = false, act = null }) {
   }, [anyOpen]);
 
   const sent = useRef(''), ctl = sendControl(input, v.agBusy); // HOM-014: the Home rule, Send or Stop
-  const send = () => { const t = input.trim(); if (!t) return; sent.current = t; setInput(''); v.onAgentSend(t); };
+  const ask = (t) => Promise.resolve(v.onAgentSend(t)).catch(bestEffort('Assist send: a turn that threw reads as not answered, with Retry'));
+  const send = () => { const t = input.trim(); if (!t) return; sent.current = t; setInput(''); ask(t); };
   const stop = () => { if (v.onAgentStop && v.onAgentStop()) setInput(s => (s.trim() ? s : sent.current)); }; // Stop keeps the typed text
   const sendText = (t) => { setExamplesOpen(false); setTemplatesOpen(false); v.onAgentSend(t); };
+  // the Retry rule of Home (workspace/logic/homeComposer.js retryPrompt): a line under the last reply when the model failed or nothing answered
+  const raw = v.agMsgs.map(m => m.raw), lt = lastTurn(raw), out = lt && !v.agBusy ? turnOutcome(raw, lt.from, lt.text) : null;
+  const rp = out ? retryPrompt(out, failReason(raw, lt.from, lt.text)) : null, kept = useRef('');
+  useEffect(() => { // nothing answered: the text sent from this box comes back, once per turn
+    const id = lt ? lt.from + ':' + lt.text : '';
+    if (!rp || rp.action !== 'retry' || kept.current === id) return;
+    kept.current = id;
+    if (sent.current === lt.text) setInput(s => (s.trim() ? s : lt.text));
+  }, [rp && rp.action, lt && lt.from]); // eslint-disable-line react-hooks/exhaustive-deps
+  const retry = () => { sent.current = lt.text; setInput(s => (s.trim() === lt.text ? '' : s)); ask(lt.text); };
+  const retryLine = rp && rp.action ? (
+    <div role="status" data-testid="ag-retry-line" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--muted)' }}>
+      <span>{tr(rp.textKey, { ...rp.vals, reason: rp.reasonKey ? tr(rp.reasonKey) : '' })}</span>
+      <button type="button" className="btn ghost ag-tiny link" data-testid="ag-retry" onClick={retry}>{tr(rp.buttonKey)}</button>
+    </div>) : null;
   const groups = v.agEntityGroups || { activity: [], wbs: [], code: [] };
   let wbsLabels; const labelsOf = () => wbsLabels || (wbsLabels = pillLabels(groups.wbs)); // once per render, only when a message shows a pill
   const scenarios = v.agScenarios || [];
@@ -470,6 +487,7 @@ export default function AgentTab({ v, compact = false, act = null }) {
               {m.text ? <MsgTools m={m} /> : null}
             </div>
           ))}
+          {retryLine}
 
           {v.agBusy ? (
             <div style={{ alignSelf: 'stretch' }}>
@@ -625,6 +643,7 @@ export default function AgentTab({ v, compact = false, act = null }) {
                   {m.text ? <MsgTools m={m} /> : null}
                 </div>
               ))}
+              {retryLine}
 
               {v.agBusy ? (
                 <div className="ag-msg">

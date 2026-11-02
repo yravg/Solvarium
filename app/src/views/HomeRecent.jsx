@@ -1,6 +1,7 @@
 // Home tab, Recent schedules (docs/requirements/home-tab.prd.md HOM-031, HOM-043, HOM-080; canvas boards HM01, HM06). The view only renders
 // workspace/logic/homeStarts.js: rows from the Projects store (app.state.projRows), shown with the Projects page's own formatters
 // (fmtDate, ago) so the values match Projects. A card or row opens the schedule as the side menu does (app.projGo, then the dashboard).
+// With an empty store one demo card is "Recommended for you" (homeStarts.recommendDemo, from the usage the browser keeps) and Open a demo opens it.
 // The thumbnail is drawn from the latest saved version's own CPM dates (app.E.solveCPM ES / EF), or its first WBS rows, never invented.
 import React from 'react';
 import { tr } from '../i18n/index.js';
@@ -10,11 +11,21 @@ import { runAct } from '../workspace/shell/barActions.js';
 import { CATALOG, latestCutoff, fmtDate, ago } from '../projects/store.js';
 import { openDemoProject, demoFirst } from '../projects/demo.js';
 import { bestEffort } from '../util/safe.js';
+import { getPanels } from '../workspace/logic/panels.js';
+import { readFavs, resolveItem } from '../workspace/logic/favs.js';
 import * as S from '../workspace/logic/homeStarts.js';
 
 const VIEW_KEY = 'solvarium.home.recent.v1:'; // Cards or Table per user (HOM-031)
 const readView = (user) => { try { return S.recentView(localStorage.getItem(VIEW_KEY + user)); } catch (e) { bestEffort('no storage: Recent schedules shows Cards')(e); return 'cards'; } };
 const saveView = (user, v) => { try { localStorage.setItem(VIEW_KEY + user, v); } catch (e) { bestEffort('no storage: the view choice lasts this visit only')(e); } };
+
+// the usage signals the browser already keeps, for homeStarts.recommendDemo: remembered header tabs, recent screens, own favourite sets
+function readUsage(app) {
+  try {
+    const fav = (x) => { const l = /^lk:/.test(x) ? resolveItem(x) : null; return !l ? x : l.type === 'tab' ? 'tab:' + l.key : l.id; };
+    return { tabs: Object.values(getPanels().get('header').last || {}), screens: app.wsRecent ? app.wsRecent() : [], favs: readFavs().mine.flatMap(t => t.items).map(fav) };
+  } catch (e) { bestEffort('no usage readable: the first demo is recommended')(e); return {}; }
+}
 
 function useWidth() {
   const [w, setW] = React.useState(() => (typeof window === 'undefined' ? 1528 : window.innerWidth));
@@ -83,11 +94,13 @@ export default function HomeRecent({ app }) {
     </div>
   );
   if (!Array.isArray(store)) return null; // the store has not answered yet (HomeTab asks it on mount)
+  const rec = !plain.length ? S.recommendDemo(readUsage(app), rows.filter(r => r.catalog).map(r => r.catalog)) : null; // one demo marked, from usage
   const none = !plain.length ? ( // HOM-043: only when the store holds no project; the demos fill the cards under it (HOM-031)
     <div className="home-em" data-testid="home-recent-empty">
       <EmptyState title={tr('ws.home.recent_none')} body={tr('ws.home.recent_none_body')}
-        actions={[{ id: 'demo', label: tr('ws.home.open_demo'), onClick: () => openDemoProject(app) }]} />
+        actions={[{ id: 'demo', label: tr('ws.home.open_demo'), onClick: () => (rec ? open({ catalog: rec.key }) : openDemoProject(app)) }]} />
     </div>) : null;
+  const isRec = (r) => !!(rec && r.catalog === rec.key);
   if (!rows.length) return <section className="home-sec" aria-label={tr('ws.home.recent')} data-testid="home-recent">{head}{none}</section>;
   return (
     <section className="home-sec" aria-label={tr('ws.home.recent')} data-testid="home-recent">
@@ -96,9 +109,10 @@ export default function HomeRecent({ app }) {
       {view === 'cards' ? (
         <div className="home-cg" data-testid="home-recent-grid">
           {rows.map(r => (
-            <button key={r.id} type="button" className="home-ca" data-testid={r.catalog ? 'home-demo-' + r.catalog : 'home-card-' + r.id} title={tr('ws.home.open_schedule', { name: r.name })} onClick={() => open(r)}>
+            <button key={r.id} type="button" className={isRec(r) ? 'home-ca home-ca-rec' : 'home-ca'} data-testid={r.catalog ? 'home-demo-' + r.catalog : 'home-card-' + r.id} title={tr('ws.home.open_schedule', { name: r.name })} onClick={() => open(r)}>
               {r.catalog ? <span className="home-th" aria-hidden="true" data-thumb="none" /> : <Thumb app={app} p={byId.get(r.id)} />}
-              <span className="home-cb"><b>{r.name}{r.demo ? <i className="home-tag">{tr('ws.home.demo')}</i> : null}</b><span>{meta(r)}</span></span>
+              <span className="home-cb"><b>{r.name}{r.demo ? <i className="home-tag">{tr('ws.home.demo')}</i> : null}</b><span>{meta(r)}</span>
+                {isRec(r) ? <span className="home-rec-why"><i className="home-tag home-rec" data-testid="home-rec">{tr('ws.home.rec_tag')}</i> {tr(rec.reason)}</span> : null}</span>
             </button>))}
           <button type="button" className="home-ca home-nw" data-testid="home-card-template" onClick={() => runAct(app, { do: 'new-project' })}>
             <Icon name="plus" size={16} />{tr('ws.home.from_template')}
@@ -114,6 +128,7 @@ export default function HomeRecent({ app }) {
                   <td key={c} className={c === 'name' ? 'nm' : c === 'activities' ? 'num' : 'mu'}>
                     {c === 'name' ? <button type="button" className="home-rn" onClick={e => { e.stopPropagation(); open(r); }}>{r.name}</button> : cell(r, c)}
                     {c === 'name' && r.demo ? <i className="home-tag">{tr('ws.home.demo')}</i> : null}
+                    {c === 'name' && isRec(r) ? <i className="home-tag home-rec" data-testid="home-rec" title={tr(rec.reason)}>{tr('ws.home.rec_tag')}</i> : null}
                   </td>))}
               </tr>))}
           </tbody>
