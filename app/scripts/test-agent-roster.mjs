@@ -66,6 +66,7 @@ ok(R.routeMention('@risk-analyst what drives the finish?').agent.id === 'risk-an
 const done = buildProcessingSteps('Show critical path', { templateId: 'show-critical-path', elapsedMs: 700 });
 ok(done[done.length - 1].team === 'schedule-analyst', 'the last step names the worker', JSON.stringify(done[done.length - 1]));
 ok(!buildProcessingSteps('Show critical path', {}).some(s => s.team), 'the busy log names nobody yet');
+ok(buildProcessingSteps('x', { templateId: 'double-duration', hasProposal: true, elapsedMs: 700 }).some(s => s.merge) && !done.some(s => s.merge), 'the team rule shows on a reply with a proposal only');
 ok(!buildProcessingSteps('x', { templateId: 'understanding-request', elapsedMs: 700 }).some(s => s.team), 'help names nobody');
 ok(!buildProcessingSteps('@risk-analyst x', { templateId: 'show-critical-path', mode: 'agent:risk-analyst:llm', elapsedMs: 700 }).some(s => s.team), 'a called agent already carries its own label');
 
