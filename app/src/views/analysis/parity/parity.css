@@ -1,7 +1,12 @@
-/* Parity tables, A2 (owner-approved): 13px text, 11px heads, 28px head, 32px rows, zebra, square rules. Tokens only, so dark follows. */
-.anq .pa2 .tr { height: 32px; padding: 0 8px; column-gap: 6px; font-size: 13px; }
-.anq .pa2 .tr.h { height: 28px; font-size: 11px; background: var(--card); }
-.anq .pa2 .tr:nth-child(even):not(.h) { background: var(--card); }
+/* Parity, A2 (owner-approved image): one column of ruled panels below the top band. 13px text, 11px heads, 28px head, 32px rows, mono dates. Tokens only, so dark follows. */
+.pa2-col { display: flex; flex-direction: column; gap: 12px; padding: 12px; }
+.pa2-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 12px; align-items: stretch; }
+.anq .pa2-col .panel { border: 1px solid var(--line); }
+.anq .pa2 .ph { padding-inline: 8px; }
+.anq .pa2 .tr { height: 32px; padding: 0 8px; column-gap: 8px; font-size: 13px; }
+.anq .pa2 .tr.h { height: 28px; font-size: 11px; }
 .anq .pa2 .tr > * { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.anq .pa2 .tr > .dt { overflow: visible; text-overflow: clip; }
+.anq .pa2 .tr > .dt { overflow: visible; text-overflow: clip; font-family: var(--font-code); font-size: 11px; }
+.anq .pa2 .tr:has(> .wrap) { height: auto; min-height: 32px; }
+.anq .pa2 .tr > .wrap { padding-block: 4px; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
 .anq .pa2-x { overflow-x: auto; }
