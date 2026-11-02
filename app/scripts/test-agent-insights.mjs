@@ -137,16 +137,16 @@ await t('runInsights: posts one generated message; the session is titled Insight
   ok(!busy.posted && busy.skipped === 'busy' && app.state.agent.msgs.length === 2, 'a busy chat is left alone');
 });
 
-await t('the on / off choice: localStorage, default off, a blocked store does not throw', () => {
+await t('the on / off choice (shared with Skedy\'s first look): localStorage, default on, a blocked store does not throw', () => {
   const st = mem();
-  ok(readInsightsOn(st) === false, 'default off');
+  ok(readInsightsOn(st) === true, 'default on');
   writeInsightsOn(st, true);
   ok(readInsightsOn(st) === true && st.getItem('airl.agent.insights.v1') === '{"on":true}', 'on is stored under airl.agent.insights.v1');
   writeInsightsOn(st, false);
   ok(readInsightsOn(st) === false, 'off again');
   const bad = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };
-  ok(readInsightsOn(bad) === false && writeInsightsOn(bad, true) === false, 'a blocked store reads off and reports the failed write');
-  ok(readInsightsOn({ getItem: () => '{nope' }) === false, 'a corrupt value reads off');
+  ok(readInsightsOn(bad) === true && writeInsightsOn(bad, true) === false, 'a blocked store reads the default (on) and reports the failed write');
+  ok(readInsightsOn({ getItem: () => '{nope' }) === true, 'a corrupt value reads the default (on)');
 });
 
 console.log(fails ? `\n✗ agent-insights: ${fails} check(s) failed (${passes} passed)` : `\n✓ agent-insights suite passed (${passes} checks)`);

@@ -21,6 +21,7 @@ import { withAliases } from './paletteAliases.js';
 import { NA_TEXT, PLAT, ROW_REASON, kid } from './rowTexts.js';
 import { readRibbon, setRibbon } from './ribbonPref.js';
 import { capLockReason } from './editions.js';
+import { firstLookOn, setFirstLookOn } from '../../agent/firstLookOn.js';
 
 const label = (id, vals) => tr('ws.cmd.' + kid(id), vals);
 const mk = (o) => ({ keys: [], status: 'built', ...o });
@@ -246,6 +247,7 @@ function builtins() {
     mk({ id: 'forward', group: 'window', keys: ['Alt+Right'], run: () => { const h = getQuick().hooks.navStep; if (h) h(1); } }),
     mk({ id: 'help', group: 'help', keys: ['F1'], run: () => { const h = getQuick().hooks.helpAt; if (h) h(); else openHelp('help'); } }),
     mk({ id: 'whats-new', group: 'help', run: () => openHelp('notes') }),
+    mk({ id: 'first-look-toggle', group: 'view', run: (app) => setFirstLookOn(app, !firstLookOn()), keywords: ['skedy', 'first look', 'insights', 'suggestions', 'pandangan pertama'] }), // Skedy's first look on open (agent/firstLook.js), the shared on / off setting
     mk({ id: 'updates-tour', group: 'help', run: (app) => app.wsOpen('F102'), keywords: ['updates', 'tour', 'walk through', 'coming soon', 'release'] }),
     mk({ id: 'data-transfer', group: 'data', run: (app) => app.wsOpen('F103'), keywords: ['transfer', 'linking fields', 'document', 'reference book'] }),
     mk({ id: 'split-compare', group: 'window', run: (app) => { const a = app.projActive && app.projActive(), t = a && compareTarget(getDocTabs(app.wsUser ? app.wsUser() : 'local'), a.cutoff.id); if (t != null) openBeside(app, '$cur', t); }, enabled: (app) => { const a = app.projActive && app.projActive(); return a && compareTarget(getDocTabs(app.wsUser ? app.wsUser() : 'local'), a.cutoff.id) != null ? null : tr('ws.dt.m_need2'); } }),
