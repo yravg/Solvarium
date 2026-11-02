@@ -6,3 +6,6 @@
 
 # Rust engine golden files: byte-compared by gen-engine-golden.mjs --check
 /engine-rs/golden/*.json text eol=lf
+
+# Vendor demo schedules ship byte for byte (sizes listed in app/src/projects/demoFiles.js): never convert line endings
+/app/public/uploads/demo-files/** -text
