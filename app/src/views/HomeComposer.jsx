@@ -13,6 +13,8 @@ import { latestCutoff } from '../projects/store.js';
 import { bestEffort } from '../util/safe.js';
 
 addStrings(hub);
+// MOD-007: typing "/" lists the built-in commands (Q4 presets) and the enabled mods' commands; the list loads on demand
+const ModSlash = React.lazy(() => import('./mods/ModSlots.jsx').then(m => ({ default: m.ModSlash })));
 
 // home-hub HUB-024: the features Skedy's latest reply names, as Open chips; on Home wsOpen puts them in the work pane
 function OpenChips({ app, from }) {
@@ -62,7 +64,7 @@ export default function HomeComposer({ app, v, top }) { // top: what Home shows 
   const [text, setText] = React.useState('');
   const [outcome, setOutcome] = React.useState(null); // null, a key of C.NOTE, or failed / fallback (C.retryPrompt): what the line under the box says
   const turn = React.useRef(null), last = React.useRef(''), why = React.useRef(null), lastFrom = React.useRef(-1); // the question on its way ({ text, from }); the last one sent, for Retry; why the model failed
-  const fileRef = React.useRef(null);
+  const fileRef = React.useRef(null), slash = React.useRef(null);
   const busy = !!v.agBusy, ctl = C.sendControl(text, busy);
   const chip = C.statusChip(v.agChat);
   const send = (typed = text) => {
@@ -84,6 +86,7 @@ export default function HomeComposer({ app, v, top }) { // top: what Home shows 
   };
   React.useEffect(settle, [busy]); // eslint-disable-line react-hooks/exhaustive-deps
   const onKey = (e) => {
+    if (slash.current && slash.current.key(e)) return; // the / list takes Up, Down, Enter and Tab while it shows
     if (C.sendKey({ key: e.key, shiftKey: e.shiftKey, isComposing: e.nativeEvent && e.nativeEvent.isComposing }) !== 'send') return;
     e.preventDefault(); send();
   };
@@ -93,6 +96,9 @@ export default function HomeComposer({ app, v, top }) { // top: what Home shows 
     <div className="home-cmp-wrap">
       <div className="home-cmp" data-testid="home-composer">
         {top}
+        {text.startsWith('/') ? <div className="smod-slash-host"><React.Suspense fallback={null}>
+          <ModSlash app={app} text={text} ctl={slash} onBuiltin={(t) => send(t)} onRan={() => { setText(''); setOutcome('sent'); }} />
+        </React.Suspense></div> : null}
         <textarea className="home-cmp-tx" aria-label={tr('ws.home.cmp_label')} placeholder={tr(name ? 'ws.home.cmp_ph' : 'ws.home.cmp_ph_none')}
           data-testid="home-cmp-text" value={text} onChange={e => { setText(e.target.value); if (!busy) setOutcome(null); }} onKeyDown={onKey} />
         <div className="home-cmp-f">
