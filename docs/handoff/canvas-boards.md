@@ -32,6 +32,7 @@ Roadmap: [docs/roadmap/canvas-boards.md](../roadmap/canvas-boards.md). Canvas: h
 - S19 rule rows P80 finish slips and custom scaffold days are not built: they need new rule kinds in alerts/rules.js. Time-location view of S05 stays the vertical timeline (REC-034).
 - S03 Save a lesson on accept is not built: the lesson path is in agentChat.js, claimed by claude-chat-tab.
 - Owner decision, S13: objective builder (OPT-004) and strict mode (OPT-001) are not built, STATE.md lists both as owner decisions. Live run progress, Cancel and keep best, and the agent note on the run are also not built.
+- Commit ed26bba05 also holds the New tab feature tree work of session claude-boards-tree: test-did-update, test-whatsnew-ui, test-whatsnew, i18n whatsnew.js, UpdatesTour, didUpdate, ribbon.js, whatsNewTree, F102Window. That session had staged them in the shared index when the commit ran. Nothing is lost, the message does not describe them, and history was not rewritten. That session should not look for them as uncommitted. From here on board commits name their paths.
 
 ## Next step
 
