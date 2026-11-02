@@ -186,6 +186,8 @@ const S = {
   'ws.ag.summary_link': ['Schedule summary', 'Ringkasan jadwal'],
   'ws.ag.rules_builtin': ['Rules (built-in)', 'Aturan (bawaan)'],
   'ws.ag.send': ['Send', 'Kirim'],
+  'ws.ag.stop': ['Stop', 'Hentikan'],
+  'ws.ag.stopped': ['Stopped. Nothing from this turn was applied.', 'Dihentikan. Tidak ada hasil giliran ini yang diterapkan.'],
   'ws.ag.p_delay': ['Delay impact', 'Dampak keterlambatan'],
   'ws.ag.h_delay': ['Push one WBS phase and see where the finish lands', 'Geser satu fase WBS dan lihat di mana tanggal selesai jatuh'],
   'ws.ag.p_accelerate': ['Accelerate a milestone', 'Percepat milestone'],
