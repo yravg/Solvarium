@@ -382,12 +382,14 @@ async function readStream(kind, r, onDelta) {
   return kind === 'ollama' ? { message } : { choices: [{ message }] };
 }
 
-/** One model call. With onDelta the reply is streamed: onDelta(text) for each piece, the same { toolArgs, text } at the end. */
-export async function callModel(p, system, messages, fetchImpl = globalThis.fetch, onDelta = null) {
+// the call's timeout, joined with the caller's Stop signal when there is one (AbortSignal.any: Chrome 116, Node 20)
+const withStop = (signal, ms) => (signal && AbortSignal.any ? AbortSignal.any([signal, AbortSignal.timeout(ms)]) : signal || AbortSignal.timeout(ms));
+/** One model call. With onDelta the reply is streamed: onDelta(text) for each piece, the same { toolArgs, text } at the end. `signal` (Stop, agent/turn.js) aborts it. */
+export async function callModel(p, system, messages, fetchImpl = globalThis.fetch, onDelta = null, signal = null) {
   if (p.kind === 'claude-cli') throw new Error(LOGIN_LOCAL_ONLY);
   if (isDecisionProvider(p)) throw new Error(p.name + ' is a decision model: it cannot chat.');
   const req = chatRequest(p, system, messages, !!onDelta);
-  const r = await fetchImpl(req.url, { method: 'POST', headers: req.headers, body: JSON.stringify(req.body), signal: AbortSignal.timeout(90000) });
+  const r = await fetchImpl(req.url, { method: 'POST', headers: req.headers, body: JSON.stringify(req.body), signal: withStop(signal, 90000) });
   if (!r.ok) {
     let detail = '';
     try { const j = await r.json(); detail = (j.error && (j.error.message || j.error)) || j.message || ''; } catch { /* no body */ }
@@ -539,7 +541,7 @@ function serverStore(initial, P = DEV_API) {
     mode: P.mode, initial,
     save: (patch) => api(P.setup, { method: 'PUT', body: JSON.stringify(patch) }),
     test: (id, patch) => api(P.test, { method: 'POST', body: JSON.stringify({ id, ...(patch || {}) }) }),
-    chat: (id, model, system, messages, onDelta) => api(P.chat, { method: 'POST', body: JSON.stringify({ id, model, system, messages, ...(onDelta ? { stream: true } : {}) }) }, onDelta),
+    chat: (id, model, system, messages, onDelta, signal) => api(P.chat, { method: 'POST', body: JSON.stringify({ id, model, system, messages, ...(onDelta ? { stream: true } : {}) }), ...(signal ? { signal } : {}) }, onDelta),
     ...(P.usage ? { usage: () => api(P.usage) } : {}),
     ...(P.decide ? { decide: (id, state, questions) => api(P.decide, { method: 'POST', body: JSON.stringify({ id, state, questions }) }) } : {}), // System One: hosted has no endpoint, so no route
   };
@@ -571,7 +573,7 @@ export function browserStore(storage, fetchImpl = globalThis.fetch, session = nu
       put({ provider: { id, connected: h.ok, models: h.ok ? h.models : cur.models, ...(h.ok && !cur.model && h.models.length ? { model: pickModel(presetById(id).model, h.models, '') } : {}) } });
       return { ...h, cfg };
     },
-    chat: (id, model, system, messages, onDelta) => callModel({ ...providerFor(cfg, id), ...(model ? { model } : {}) }, system, messages, fetchImpl, onDelta),
+    chat: (id, model, system, messages, onDelta, signal) => callModel({ ...providerFor(cfg, id), ...(model ? { model } : {}) }, system, messages, fetchImpl, onDelta, signal),
     decide: (id, state, questions) => askSystemOne(providerFor(cfg, id), state, questions, fetchImpl),
   };
 }

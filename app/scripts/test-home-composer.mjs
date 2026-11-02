@@ -50,6 +50,27 @@ eq(C.accepted(before, [...before, { role: 'user', text: 'other' }], 1, 'Show cri
 eq(C.accepted([{ role: 'user', text: 'x' }], [{ role: 'user', text: 'x' }], 1, 'x'), false, 'an old message with the same text does not count');
 eq(C.accepted(null, null, 0, 'x'), false, 'no thread: not accepted');
 
+// ---- Send or Stop (HOM-014): while Skedy works the one button is Stop and stays live; idle it is Send, live only with text
+eq(C.sendControl('Show critical path', false), { mode: 'send', disabled: false }, 'idle with text: Send, live');
+eq(C.sendControl('  ', false), { mode: 'send', disabled: true }, 'idle and blank: Send, disabled');
+eq(C.sendControl('', true), { mode: 'stop', disabled: false }, 'Skedy works: Stop, live even with an empty box');
+eq(C.sendControl('Show critical path', true), { mode: 'stop', disabled: false }, 'Skedy works with text typed: still Stop');
+
+// ---- turn outcome (HOM-014, HOM-062): read from the thread after the turn ends; a provider warning alone or a Stop note is no answer
+const U = { role: 'user', text: 'Show critical path' };
+const warn = { role: 'agent', text: 'X unavailable', warn: true, providerError: true }, ans = { role: 'agent', text: 'Critical path: A, B' };
+const stop = { role: 'agent', text: 'Stopped.', stopped: true };
+eq(C.turnOutcome([...before, U, ans], 1, 'Show critical path'), 'answered', 'a reply after the question: answered, no Retry');
+eq(C.turnOutcome([...before, U, warn, ans], 1, 'Show critical path'), 'answered', 'provider failed and the rules answered: answered (the fallback is an answer)');
+eq(C.turnOutcome([...before, U, warn], 1, 'Show critical path'), 'failed', 'provider failed and nothing else answered: failed, Retry');
+eq(C.turnOutcome([...before, U], 1, 'Show critical path'), 'failed', 'no reply at all (the send threw, the network is down): failed');
+eq(C.turnOutcome([...before, U, stop], 1, 'Show critical path'), 'stopped', 'Stop note after the question: stopped, the text comes back');
+eq(C.turnOutcome([...before, U, stop, ans], 1, 'Show critical path'), 'stopped', 'a reply after a Stop note belongs to a later turn, not this one');
+eq(C.turnOutcome([U, ans, U], 2, 'Show critical path'), 'failed', 'the same question asked again: only replies after the new one (index 2) count');
+eq(C.turnOutcome(null, 0, 'x'), 'failed', 'no thread: failed');
+eq(C.NOTE, { sent: 'ws.home.cmp_sent', answered: 'ws.home.cmp_sent', not_sent: 'ws.home.cmp_not_sent', failed: 'ws.home.cmp_failed', stopped: 'ws.home.cmp_stopped' }, 'each outcome has its line');
+eq(C.RETRY, ['failed'], 'only a failed turn offers Retry');
+
 // ---- strings in every language (HOM-010 hint, HOM-012 chip, HOM-014 working line)
 const keys = Object.keys(home.en).filter(k => k.startsWith('ws.home.cmp_'));
 ok(keys.length >= 12, 'composer strings exist (' + keys.length + ')');
@@ -58,6 +79,7 @@ eq(home.en['ws.home.cmp_hint'], 'Enter sends · Shift+Enter new line', 'the hint
 eq(home.en['ws.home.cmp_status'], 'Skedy · {model}', 'status chip: Skedy · <model>');
 eq(home.en['ws.home.cmp_status_rules'], 'Skedy · Rules', 'status chip without a model: Skedy · Rules');
 eq(home.en['ws.home.cmp_working'], 'Skedy is working', 'the working line (HOM-014)');
+ok(Object.values(C.NOTE).concat(['ws.home.cmp_retry', 'ws.home.cmp_stop']).every(k => home.en[k] && home.id[k]), 'HOM-014 / HOM-062 lines, Retry and Stop exist in English and Indonesian');
 
 // ---- the view: the Assist send path, no direct edit, mounted once on Home
 const view = src('views/HomeComposer.jsx');
@@ -66,6 +88,9 @@ ok(!/normalizeArgs|resolveEditIntent|modelStore|api\.commit|\.project\s*=[^=]/.t
 ok(/v\.onAgAttach/.test(view), 'Attach uses the Assist attach (import with preview)');
 ok(/tab: 'models'|onAgOpenModels/.test(view), 'HOM-012: the status chip opens Models');
 ok(/aria-live="polite"/.test(view), 'HOM-014: the working line is a polite live region');
+ok(/v\.onAgentStop\(/.test(view) && src('state/agentChat.js').includes('onAgentStop: this.agentStop'), 'HOM-014: Stop on Home is the Assist agentStop');
+const assist = src('views/AgentTab.jsx');
+ok((assist.match(/data-testid=\{ctl\.mode === 'stop' \? 'ag-stop'/g) || []).length === 2 && /sendControl/.test(assist), 'HOM-014: both Assist composers use the same Send or Stop rule, Stop has a test id');
 ok(/projRequestOpen/.test(view), 'HOM-013: picking a schedule opens it through the Projects requestOpen');
 const tab = src('views/HomeTab.jsx');
 eq((tab.match(/<HomeComposer app=\{app\} v=\{v\} \/>/g) || []).length, 1, 'HomeTab mounts the composer once');
