@@ -1,0 +1,22 @@
+/* S05 + S19 layout of F76: alerts, recommendations and the chart side by side; the panes share one column below about 1280 px, a single column in a narrow window. */
+.f76-board { flex: 1; min-height: 0; container-type: inline-size; }
+.f76-grid { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 12px; height: 100%; }
+.f76-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
+.f76-seg { display: none; gap: 2px; }
+.f76-panes { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 12px; }
+.f76-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; overflow: auto; }
+.f76-card { padding: 8px; border: 1px solid var(--c4-line); border-radius: 8px; cursor: pointer; display: grid; gap: 3px; font-size: 12px; }
+.f76-card b { overflow-wrap: anywhere; }
+.f76-card[aria-pressed="true"] { border-color: var(--accent); background: var(--sel, #EDF6F6); }
+.f76-spec { border-collapse: collapse; width: 100%; font-size: 12px; }
+.f76-spec th { text-align: left; color: var(--muted, #6B6B6B); font-weight: 600; padding: 2px 8px 2px 0; }
+.f76-spec td { padding: 2px 8px 2px 0; vertical-align: middle; }
+@container (max-width: 1250px) {
+  .f76-seg { display: flex; }
+  .f76-panes { grid-template-columns: minmax(0, 1fr); }
+  .f76-panes[data-pane="recs"] > [data-testid="f76-pane-tl"], .f76-panes[data-pane="tl"] > [data-testid="f76-pane-recs"] { display: none; }
+}
+@container (max-width: 640px) {
+  .f76-grid { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .f76-col { overflow: visible; }
+}

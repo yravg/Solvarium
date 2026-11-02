@@ -15,6 +15,13 @@ import * as N from '../../alerts/notify.js';
 import { KINDS } from '../../alerts/disruption.js';
 import { offPageThen } from '../logic/offPage.js';
 import F76Timeline from './F76Timeline.jsx';
+import * as B from '../../alerts/board.js';
+import { addStrings } from '../../i18n/index.js';
+import boards from '../../i18n/ws/boards.js';
+import './F76Board.css';
+
+addStrings(boards);
+const SEV_KIND = { high: 'bad', medium: 'warn', low: '' };
 
 const uid = () => 'al' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const tone = (st) => (st === 'resolved' ? 'good' : st === 'needs_input' ? 'warn' : st === 'dismissed' ? 'na' : st === 'acknowledged' ? '' : 'bad');
@@ -54,6 +61,7 @@ export default function F76Window({ api, props }) {
   const [runs, setRuns] = React.useState({}), [hover, setHover] = React.useState(null), [recSel, setRecSel] = React.useState(null);
   const [answer, setAnswer] = React.useState(''), [title, setTitle] = React.useState(''), [review, setReview] = React.useState(null), [menu, setMenu] = React.useState(null);
   const [mail, setMail] = React.useState({ from: '', subject: '', text: '' }), [showDone, setShowDone] = React.useState(false), [cons, setCons] = React.useState({ act: '', type: 'finish_by', day: 0 });
+  const [pane, setPane] = React.useState('recs');
   const stRef = React.useRef(st); stRef.current = st;
   const day0 = (app.state && app.state.startDate) || '2024-07-15';
 
@@ -106,6 +114,8 @@ export default function F76Window({ api, props }) {
     scored('answerAlert', [alert, answer, { by: who(), now: Date.now(), startDate: day0 }], (a) => { putAlert(a, t('ws.alr.answered')); autoRun(a); });
     setAnswer('');
   };
+  const merge = (dup, first) => putAlert(S.setStatus(dup, 'dismiss', { by: who(), now: Date.now(), note: t('ws.alr.merged_note', { t: first.title }) }), t('ws.alr.status_dismissed'));
+  const keepBoth = (a, b) => save([a, b].reduce((x, y) => S.upsert(x, { ...y, dupKept: true }), stRef.current), t('ws.alr.edit'));
   const act = (action) => putAlert(S.setStatus(alert, action, { by: who(), now: Date.now() }), t('ws.alr.status_' + action));
   const patchSpec = (patch) => scored('changeSpec', [alert, patch, { by: who(), now: Date.now() }], (r) => {
     if (!r.ok) return setMsg(r.error);
@@ -166,6 +176,7 @@ export default function F76Window({ api, props }) {
   const post = async (url, body) => { const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok && r.status !== 429 && r.status < 500) throw new Error('HTTP ' + r.status); return r; };
   const sendAlert = async (a) => { setSent(null); const res = await N.deliver(a, N.webhookConfig(), { post, project: project.name || '' }); setSent({ id: a.id, res: res.filter(x => N.WEBHOOK_CHANNELS.includes(x.channel)) }); };
 
+  const causes = B.causes(alerts), medianDays = B.medianDecisionDays(alerts), stratRows = B.strategyRows(recs), scopes = B.suggestScopes(project), acks = B.ackRows(alerts, Date.now());
   const costOn = M.costModelOn(project);
   const model = alert && alert.baseline ? C.chartModel({ baseline: alert.baseline, doNothing: alert.doNothing, recs }) : null;
   const badge = S.openCount(st);
@@ -182,134 +193,180 @@ export default function F76Window({ api, props }) {
       {msg ? <div className="c4-note" style={{ padding: '6px 14px 0' }} data-testid="f76-msg" role="status">{msg}</div> : null}
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
       <div className="c4-body">
-        {tab === 'alerts' ? (<>
-          <Sec title={t('ws.alr.new_title')} testid="f76-new">
-            <div className="c4-row">
-              <input type="text" value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') compose(); }} placeholder={t('ws.alr.composer_ph')} aria-label={t('ws.alr.composer_ph')} disabled={ro} style={{ flex: 1, minWidth: 240, padding: '4px 8px' }} data-testid="f76-text" {...api.tip(t('ws.alr.composer_tip'))} />
-              <Btn kind="primary" onClick={compose} disabled={ro || !text.trim() || !!busy} data-testid="f76-create" {...api.tip(t('ws.alr.create_tip'))}>{t('ws.alr.create')}</Btn>
-            </div>
-            <div className="c4-muted">{t('ws.alr.composer_help')}</div>
-          </Sec>
-          <Sec title={t('ws.alr.list_title', { n: shown.length })} right={<Check checked={showDone} onChange={setShowDone} label={t('ws.alr.show_done')} testid="f76-show-done" />} testid="f76-list">
-            {!shown.length ? <div className="c4-muted" data-testid="f76-empty">{t('ws.alr.empty')}</div> : null}
-            {shown.map(a => {
-              const dup = dups.find(d => d.a === a.id || d.b === a.id), other = dup && alerts.find(x => x.id === (dup.a === a.id ? dup.b : dup.a));
-              return (
-                <div key={a.id} className="c4-row" style={{ cursor: 'pointer', background: a.id === selId ? '#F4EEDF' : undefined, padding: '4px 6px', borderRadius: 6 }} onClick={() => { setSelId(a.id); setRecSel(null); }} data-testid={'f76-alert-' + a.id} role="button" tabIndex={0}
-                  onKeyDown={e => { if (e.key === 'Enter') { setSelId(a.id); setRecSel(null); } }} aria-pressed={a.id === selId}>
-                  <Chip kind={tone(a.status)}>{t('ws.alr.status_' + a.status)}</Chip>
-                  <b>{a.title}</b><span className="c4-muted">{S.sourceLabel(a)}</span>
-                  {a.vsBaseline ? <><DChip d={a.vsBaseline.days} /><DChip d={a.vsBaseline.cost} /></> : null}
-                  {other ? <Chip kind="warn" title={t('ws.alr.dup_flag', { t: other.title })} testid={'f76-dup-' + a.id}>{t('ws.alr.dup')}</Chip> : null}
-                </div>
-              );
-            })}
-          </Sec>
-          {alert ? (<>
-            <Sec title={alert.title} right={<span>{alert.stale || (live && live.stale) ? <Chip kind="warn" testid="f76-stale">{t('ws.alr.stale')}</Chip> : null}</span>} testid="f76-detail">
-              <div className="c4-muted" data-testid="f76-source">{S.sourceLabel(alert)} · {new Date(alert.createdAt).toISOString().slice(0, 16).replace('T', ' ')}</div>
-              {alert.text && alert.source !== 'rule' ? <div className="c4-mono" style={{ margin: '4px 0' }}>{alert.text}</div> : null}
-              {alert.source === 'rule' ? <div>{alert.text}</div> : null}
-              {alert.status === 'needs_input' ? (
-                <div className="c4-sec warn" data-testid="f76-question">
-                  <b>{t('ws.alr.agent_asks')}</b> {alert.question}
-                  <div className="c4-row" style={{ marginTop: 6 }}>
-                    <input type="text" value={answer} onChange={e => setAnswer(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') onAnswer(); }} placeholder={t('ws.alr.answer_ph')} aria-label={t('ws.alr.answer_ph')} style={{ flex: 1, padding: '4px 8px' }} data-testid="f76-answer" />
-                    <Btn onClick={onAnswer} disabled={ro || !answer.trim()} data-testid="f76-answer-btn" {...api.tip(t('ws.alr.answer_tip'))}>{t('ws.alr.answer')}</Btn>
-                  </div>
-                </div>
-              ) : null}
-              {alert.spec ? (
-                <div data-testid="f76-spec">
-                  <div className="c4-row"><b>{t('ws.alr.spec_title')}</b><span data-testid="f76-spec-line">{alert.line}</span>{alert.spec.source === 'user' ? <Chip>{t('ws.alr.spec_user')}</Chip> : null}</div>
-                  {!ro ? (
-                    <div className="c4-row">
-                      <label>{t('ws.alr.spec_kind')} <Sel value={alert.spec.kind} options={KINDS.map(k => ({ v: k, label: t('ws.alr.kind_' + k) }))} onChange={v => patchSpec({ kind: v })} testid="f76-spec-kind" /></label>
-                      <label>{t('ws.alr.spec_value')} <Num value={alert.spec.value} onChange={v => patchSpec({ value: v })} testid="f76-spec-value" step="any" /></label>
-                      <label>{t('ws.alr.spec_targets')} <Txt value={alert.spec.targets.join(', ')} width={160} onChange={v => patchSpec({ targets: v.split(/[\s,]+/).filter(Boolean) })} testid="f76-spec-targets" /></label>
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
-              {alert.baseline ? (
-                <div className="c4-grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 10, marginTop: 8 }}>
-                  <div className="c4-kpi" data-testid="f76-baseline"><span>{t('ws.alr.baseline')}</span><Rows m={alert.baseline} cur={cur} id="f76-bl" /></div>
-                  <div className="c4-kpi" data-testid="f76-donothing"><span>{t('ws.alr.do_nothing')} · {t('ws.alr.vs_baseline')}</span><Rows m={alert.doNothing} d={alert.vsBaseline} cur={cur} id="f76-dn" /></div>
-                </div>
-              ) : null}
-              {!costOn && alert.baseline ? <div className="c4-muted">{t('ws.alr.no_cost')}</div> : null}
-              <div className="c4-row" style={{ marginTop: 8 }}>
-                {['acknowledge', 'dismiss', 'resolve', 'reopen'].filter(x => (x === 'reopen' ? !S.OPEN.includes(alert.status) : S.OPEN.includes(alert.status))).map(x => (
-                  <Btn key={x} onClick={() => act(x)} disabled={ro} data-testid={'f76-' + x} {...api.tip(t('ws.alr.' + x + '_tip'))}>{t('ws.alr.' + x)}</Btn>
-                ))}
-                <Btn onClick={() => sendAlert(alert)} disabled={!Object.keys(N.webhookConfig()).length} data-testid="f76-send" {...api.tip(t('ws.alr.send_tip'))}>{t('ws.alr.send')}</Btn>
-                {sent && sent.id === alert.id ? <span data-testid="f76-sent">{sent.res.map(x => <Chip key={x.channel} kind={x.sent ? 'good' : x.reason === 'not set' ? 'na' : 'bad'} title={x.reason || ''}>{x.channel}</Chip>)}</span> : null}
-                {alert.acknowledgedBy ? <span className="c4-muted" data-testid="f76-ack">{t('ws.alr.ack_by', { n: alert.acknowledgedBy })}</span> : null}
-              </div>
-              <details style={{ marginTop: 6 }}><summary>{t('ws.alr.history', { n: (alert.history || []).length })}</summary>
-                <ul data-testid="f76-history" style={{ margin: '4px 0 0 16px' }}>{(alert.history || []).map((h, i) => <li key={i}>{new Date(h.at).toISOString().slice(0, 16).replace('T', ' ')} · {h.by} · {h.action}{h.note ? ' · ' + h.note : ''}</li>)}</ul>
-              </details>
-            </Sec>
-
-            {alert.spec ? (
-              <Sec title={t('ws.alr.recs_title', { n: recs.length })} testid="f76-recs"
-                right={<Btn onClick={recompute} disabled={ro || !!busy} data-testid="f76-recompute" {...api.tip(t('ws.alr.recompute_tip'))}>{t('ws.alr.recompute')}</Btn>}>
-                {(alert.stale || (live && live.stale)) && recs.length ? <div className="c4-note" data-testid="f76-stale-note">{t('ws.alr.stale_note')}</div> : null}
-                {!recs.length ? <Btn kind="primary" onClick={() => runFor(alert)} disabled={ro || !!busy} data-testid="f76-run">{t('ws.alr.run')}</Btn> : null}
-                {model ? <Chart model={model} hover={hover} setHover={setHover} sel={recSel} pick={setRecSel} t={t} /> : null}
-                <div className="c4-muted">{t('ws.alr.chart_legend')}</div>
-                {alert.baseline ? <F76Timeline key={alert.id} api={api} project={project} alert={alert} rec={rec} recs={recs} day0={day0} /> : null}
-                {sortedRecs.map(r => {
-                  const on = hover === r.id || recSel === r.id, ready = r.status === 'ready' || r.status === 'accepted' || r.status === 'opened';
-                  return (
-                    <div key={r.id} className="c4-sec" data-testid={'f76-rec-' + r.candId} onMouseEnter={() => setHover(r.id)} onMouseLeave={() => setHover(null)} onClick={() => setRecSel(r.id)}
-                      style={{ borderLeft: '6px solid ' + r.colour, outline: on ? '2px solid ' + r.colour : 'none', margin: '6px 0' }}>
-                      <div className="c4-row">
-                        <span style={{ width: 10, height: 10, borderRadius: 5, background: r.colour, display: 'inline-block' }} aria-hidden="true" />
-                        {ready ? <input key={r.name} aria-label={t('ws.alr.rename')} onBlur={e => e.target.value !== r.name && !ro && rename(r, e.target.value)} defaultValue={r.name} data-testid={'f76-rec-name-' + r.candId} style={{ fontWeight: 700, border: 'none', background: 'transparent', minWidth: 200 }} {...api.tip(t('ws.alr.rename_tip'))} /> : <b>{r.title}</b>}
-                        {r.stale ? <Chip kind="warn">{t('ws.alr.stale')}</Chip> : null}
-                        {r.status === 'accepted' ? <Chip kind="good">{t('ws.alr.accepted_chip')}</Chip> : null}
-                        <span className="c4-grow" />
-                        {ready ? (
-                          <span style={{ position: 'relative' }}>
-                            <Btn onClick={(e) => { e.stopPropagation(); open(r); }} data-testid={'f76-open-' + r.candId} {...api.tip(t('ws.alr.open_tip'))}>{t('ws.alr.open')}</Btn>
-                            <Btn onClick={(e) => { e.stopPropagation(); setMenu(menu === r.id ? null : r.id); }} aria-haspopup="menu" aria-expanded={menu === r.id} data-testid={'f76-menu-' + r.candId} aria-label={t('ws.alr.open_more')}>▾</Btn>
-                            {menu === r.id ? (
-                              <div role="menu" style={{ position: 'absolute', right: 0, top: '100%', zIndex: 5, background: '#fff', border: '1px solid var(--line-2)', borderRadius: 6, padding: 4, minWidth: 190 }} data-testid={'f76-menu-list-' + r.candId}>
-                                <Btn onClick={() => open(r)} role="menuitem">{t('ws.alr.open')}</Btn>
-                                <Btn onClick={() => openTab(r)} role="menuitem" data-testid={'f76-newtab-' + r.candId} {...api.tip(t('ws.alr.new_tab_tip'))}>{t('ws.alr.open_new_tab')}</Btn>
-                                <Btn onClick={() => compare(r)} role="menuitem" data-testid={'f76-compare-' + r.candId}>{t('ws.alr.compare')}</Btn>
-                                <Btn onClick={() => acceptStart(r)} disabled={ro || r.status === 'accepted'} role="menuitem" data-testid={'f76-accept-' + r.candId}>{t('ws.alr.accept')}</Btn>
-                                <Btn onClick={() => copy(r)} role="menuitem" data-testid={'f76-copy-' + r.candId}>{t('ws.alr.copy_scn')}</Btn>
-                              </div>
-                            ) : null}
-                          </span>
-                        ) : null}
+        {tab === 'alerts' ? (
+          <div className="f76-board" data-testid="f76-board"><div className="f76-grid">
+            <div className="f76-col" data-testid="f76-col-alerts">
+              <Sec title={t('ws.alr.list_title', { n: shown.length })} right={<Check checked={showDone} onChange={setShowDone} label={t('ws.alr.show_done')} testid="f76-show-done" />} testid="f76-list">
+                {!shown.length ? <div className="c4-muted" data-testid="f76-empty">{t('ws.alr.empty')}</div> : null}
+                <div style={{ display: 'grid', gap: 6 }}>
+                  {shown.map(a => {
+                    const dup = !a.dupKept && dups.find(d => d.a === a.id || d.b === a.id), other = dup && alerts.find(x => x.id === (dup.a === a.id ? dup.b : dup.a));
+                    const later = other && (a.createdAt > other.createdAt || (a.createdAt === other.createdAt && dup.b === a.id)), sev = B.severity(a);
+                    return (
+                      <div key={a.id}>
+                        <div className="f76-card" onClick={() => { setSelId(a.id); setRecSel(null); }} data-testid={'f76-alert-' + a.id} role="button" tabIndex={0}
+                          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelId(a.id); setRecSel(null); } }} aria-pressed={a.id === selId}>
+                          <div className="c4-row"><Chip kind={tone(a.status)}>{t('ws.alr.status_' + a.status)}</Chip>{sev ? <Chip kind={SEV_KIND[sev]} testid={'f76-card-' + a.id + '-sev'}>{t('ws.alr.sev_' + sev)}</Chip> : null}
+                            {other ? <Chip kind="warn" title={t('ws.alr.dup_flag', { t: other.title })} testid={'f76-dup-' + a.id}>{t('ws.alr.dup')}</Chip> : null}</div>
+                          <b>{a.title}</b><span className="c4-muted">{S.sourceLabel(a)}</span>
+                          {a.status === 'needs_input' ? <span>{a.question}</span> : null}
+                          {busy === a.id ? <span className="c4-muted">{t('ws.alr.computing_card')}</span> : null}
+                          {a.doNothing ? <Rows m={a.doNothing} d={a.vsBaseline} cur={cur} id={'f76-card-' + a.id} /> : null}
+                          {a.spec && a.spec.targets.length ? <span className="c4-muted" data-testid={'f76-card-' + a.id + '-hits'}>{t('ws.alr.hits', { n: a.spec.targets.length })} · {t('ws.alr.rec_count', { n: (runs[a.id] || a.recs || []).length })}</span> : null}
+                        </div>
+                        {other ? <div className="c4-row" style={{ marginTop: 3 }}>
+                          {later ? <Btn onClick={() => merge(a, other)} disabled={ro} data-testid={'f76-merge-' + a.id}>{t('ws.alr.merge')}</Btn> : null}
+                          <Btn onClick={() => keepBoth(a, other)} disabled={ro} data-testid={'f76-keep-' + a.id}>{t('ws.alr.keep')}</Btn>
+                        </div> : null}
                       </div>
-                      {r.status === 'computing' ? <div className="c4-muted" data-testid={'f76-computing-' + r.candId}>{t('ws.alr.computing')}</div> : null}
-                      {r.status === 'failed' ? <div className="c4-row" data-testid={'f76-failed-' + r.candId}><Chip kind="bad">{t('ws.alr.failed', { e: r.error })}</Chip><Btn onClick={() => retry(r)} disabled={!!busy} data-testid={'f76-retry-' + r.candId}>{t('ws.alr.retry')}</Btn></div> : null}
-                      {ready ? (<>
-                        <div className="c4-muted" data-testid={'f76-line-' + r.candId}>{r.line}</div>
-                        <Rows m={r.metrics} d={R.vsDoNothing(r, alert.doNothing)} cur={cur} id={'f76-r-' + r.candId} />
-                        {r.duplicateOf ? <div className="c4-muted">{t('ws.alr.same_as', { n: (recs.find(x => x.id === r.duplicateOf) || {}).name })}</div> : null}
-                        {r.edits && r.edits.length ? <div className="c4-muted">{t('ws.alr.crash_n', { n: r.edits.length })}</div> : null}
-                      </>) : null}
-                    </div>
-                  );
-                })}
-                <div className="c4-row" style={{ marginTop: 6 }}>
-                  <input type="text" value={title} onChange={e => setTitle(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') addTitle(); }} placeholder={t('ws.alr.add_ph')} aria-label={t('ws.alr.add_ph')} disabled={ro || !!busy} style={{ flex: 1, minWidth: 200, padding: '4px 8px' }} data-testid="f76-add-title" {...api.tip(t('ws.alr.add_tip'))} />
-                  <Btn onClick={addTitle} disabled={ro || !!busy || !title.trim()} data-testid="f76-add">{t('ws.alr.add')}</Btn>
+                    );
+                  })}
                 </div>
               </Sec>
-            ) : null}
-          </>) : null}
-          {S.recurring(alerts).length ? (
-            <Sec title={t('ws.alr.recurring')} testid="f76-recurring">
-              {S.recurring(alerts).slice(0, 8).map(r => <div key={r.key} className="c4-row"><b>{r.key.replace(/^(activity|resource):/, '')}</b><Chip kind="warn">{t('ws.alr.times', { n: r.count })}</Chip></div>)}
-            </Sec>
-          ) : null}
-        </>) : null}
+              <Sec title={t('ws.alr.new_title')} testid="f76-new">
+                <div className="c4-row">
+                  <input type="text" value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') compose(); }} placeholder={t('ws.alr.composer_ph')} aria-label={t('ws.alr.composer_ph')} disabled={ro} style={{ flex: 1, minWidth: 240, padding: '4px 8px' }} data-testid="f76-text" {...api.tip(t('ws.alr.composer_tip'))} />
+                  <Btn kind="primary" onClick={compose} disabled={ro || !text.trim() || !!busy} data-testid="f76-create" {...api.tip(t('ws.alr.create_tip'))}>{t('ws.alr.create')}</Btn>
+                </div>
+                <div className="c4-muted">{t('ws.alr.composer_help')}</div>
+              </Sec>
+              {S.recurring(alerts).length || causes.length ? (
+                <Sec title={t('ws.alr.causes_title')} testid="f76-recurring">
+                  {S.recurring(alerts).slice(0, 8).map(r => <div key={r.key} className="c4-row"><b>{r.key.replace(/^(activity|resource):/, '')}</b><Chip kind="warn">{t('ws.alr.times', { n: r.count })}</Chip></div>)}
+                  <div data-testid="f76-causes">{causes.map(c => <div key={c.kind} className="c4-row"><span>{t('ws.alr.kind_' + c.kind)}</span><span className="c4-grow" /><b>{c.n}</b></div>)}</div>
+                  {medianDays != null ? <div className="c4-muted" data-testid="f76-median">{t('ws.alr.median', { n: medianDays })}</div> : null}
+                  <Btn onClick={() => api.goTab('risk')} data-testid="f76-to-risk" {...api.tip(t('ws.alr.risk_link_tip'))}>{t('ws.alr.risk_link')}</Btn>
+                </Sec>
+              ) : null}
+            </div>
+            <div className="f76-main">
+              <div className="f76-seg" role="group" aria-label={t('ws.alr.pane_recs')}>
+                {['recs', 'tl'].map(k => <Btn key={k} kind={pane === k ? 'primary' : undefined} aria-pressed={pane === k} onClick={() => setPane(k)} data-testid={'f76-pane-btn-' + k}>{t('ws.alr.pane_' + k)}</Btn>)}
+              </div>
+              <div className="f76-panes" data-pane={pane}>
+                <div className="f76-col" data-testid="f76-pane-recs">
+                  {!alert ? <div className="c4-muted" data-testid="f76-pick">{t('ws.alr.pick')}</div> : null}
+                  {alert ? (<>
+                    <Sec title={alert.title} right={<span>{alert.stale || (live && live.stale) ? <Chip kind="warn" testid="f76-stale">{t('ws.alr.stale')}</Chip> : null}</span>} testid="f76-detail">
+                      <div className="c4-muted" data-testid="f76-source">{S.sourceLabel(alert)} · {new Date(alert.createdAt).toISOString().slice(0, 16).replace('T', ' ')}</div>
+                      {alert.text && alert.source !== 'rule' ? <div className="c4-mono" style={{ margin: '4px 0' }}>{alert.text}</div> : null}
+                      {alert.source === 'rule' ? <div>{alert.text}</div> : null}
+                      {alert.status === 'needs_input' ? (
+                        <div className="c4-sec warn" data-testid="f76-question">
+                          <b>{t('ws.alr.agent_asks')}</b> {alert.question}
+                          <div className="c4-row" style={{ marginTop: 6 }}>{scopes.map((w, i) => <Btn key={w} onClick={() => setAnswer('#' + w)} disabled={ro} data-testid={'f76-scope-' + i}>{w}</Btn>)}</div>
+                          <div className="c4-row" style={{ marginTop: 6 }}>
+                            <input type="text" value={answer} onChange={e => setAnswer(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') onAnswer(); }} placeholder={t('ws.alr.answer_ph')} aria-label={t('ws.alr.answer_ph')} style={{ flex: 1, padding: '4px 8px' }} data-testid="f76-answer" />
+                            <Btn onClick={onAnswer} disabled={ro || !answer.trim()} data-testid="f76-answer-btn" {...api.tip(t('ws.alr.answer_tip'))}>{t('ws.alr.answer')}</Btn>
+                          </div>
+                        </div>
+                      ) : null}
+                      {alert.spec ? (
+                        <div data-testid="f76-spec">
+                          <div className="c4-row"><b>{t('ws.alr.spec_title')}</b><span data-testid="f76-spec-line">{alert.line}</span>{alert.spec.source === 'user' ? <Chip>{t('ws.alr.spec_user')}</Chip> : null}</div>
+                          {!ro ? (
+                            <table className="f76-spec" data-testid="f76-spec-table">
+                              <thead><tr><th>{t('ws.alr.spec_type')}</th><th>{t('ws.alr.spec_applies')}</th><th>{t('ws.alr.spec_value')}</th></tr></thead>
+                              <tbody><tr>
+                                <td><Sel value={alert.spec.kind} options={KINDS.map(k => ({ v: k, label: t('ws.alr.kind_' + k) }))} onChange={v => patchSpec({ kind: v })} testid="f76-spec-kind" /></td>
+                                <td><Txt value={alert.spec.targets.join(', ')} width={160} onChange={v => patchSpec({ targets: v.split(/[\s,]+/).filter(Boolean) })} testid="f76-spec-targets" /></td>
+                                <td><Num value={alert.spec.value} onChange={v => patchSpec({ value: v })} testid="f76-spec-value" step="any" /></td>
+                              </tr></tbody>
+                            </table>
+                          ) : null}
+                          {alert.source === 'email' ? <div className="c4-muted">{t('ws.alr.mail_note')}</div> : null}
+                        </div>
+                      ) : null}
+                      {alert.baseline ? (
+                        <div className="c4-grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 10, marginTop: 8 }}>
+                          <div className="c4-kpi" data-testid="f76-baseline"><span>{t('ws.alr.baseline')}</span><Rows m={alert.baseline} cur={cur} id="f76-bl" /></div>
+                          <div className="c4-kpi" data-testid="f76-donothing"><span>{t('ws.alr.do_nothing')} · {t('ws.alr.vs_baseline')}</span><Rows m={alert.doNothing} d={alert.vsBaseline} cur={cur} id="f76-dn" /></div>
+                        </div>
+                      ) : null}
+                      {!costOn && alert.baseline ? <div className="c4-muted">{t('ws.alr.no_cost')}</div> : null}
+                      <div className="c4-row" style={{ marginTop: 8 }}>
+                        {['acknowledge', 'dismiss', 'resolve', 'reopen'].filter(x => (x === 'reopen' ? !S.OPEN.includes(alert.status) : S.OPEN.includes(alert.status))).map(x => (
+                          <Btn key={x} onClick={() => act(x)} disabled={ro} data-testid={'f76-' + x} {...api.tip(t('ws.alr.' + x + '_tip'))}>{t('ws.alr.' + x)}</Btn>
+                        ))}
+                        <Btn onClick={() => sendAlert(alert)} disabled={!Object.keys(N.webhookConfig()).length} data-testid="f76-send" {...api.tip(t('ws.alr.send_tip'))}>{t('ws.alr.send')}</Btn>
+                        {sent && sent.id === alert.id ? <span data-testid="f76-sent">{sent.res.map(x => <Chip key={x.channel} kind={x.sent ? 'good' : x.reason === 'not set' ? 'na' : 'bad'} title={x.reason || ''}>{x.channel}</Chip>)}</span> : null}
+                        {alert.acknowledgedBy ? <span className="c4-muted" data-testid="f76-ack">{t('ws.alr.ack_by', { n: alert.acknowledgedBy })}</span> : null}
+                      </div>
+                      <details style={{ marginTop: 6 }}><summary>{t('ws.alr.history', { n: (alert.history || []).length })}</summary>
+                        <ul data-testid="f76-history" style={{ margin: '4px 0 0 16px' }}>{(alert.history || []).map((h, i) => <li key={i}>{new Date(h.at).toISOString().slice(0, 16).replace('T', ' ')} · {h.by} · {h.action}{h.note ? ' · ' + h.note : ''}</li>)}</ul>
+                      </details>
+                    </Sec>
+
+                    {alert.spec ? (
+                      <Sec title={t('ws.alr.recs_title', { n: recs.length })} testid="f76-recs"
+                        right={<Btn onClick={recompute} disabled={ro || !!busy} data-testid="f76-recompute" {...api.tip(t('ws.alr.recompute_tip'))}>{t('ws.alr.recompute')}</Btn>}>
+                        {(alert.stale || (live && live.stale)) && recs.length ? <div className="c4-note" data-testid="f76-stale-note">{t('ws.alr.stale_note')}</div> : null}
+                        {!recs.length ? <Btn kind="primary" onClick={() => runFor(alert)} disabled={ro || !!busy} data-testid="f76-run">{t('ws.alr.run')}</Btn> : null}
+                        {model ? <Chart model={model} hover={hover} setHover={setHover} sel={recSel} pick={setRecSel} t={t} /> : null}
+                        <div className="c4-muted">{t('ws.alr.chart_legend')}</div>
+                        {sortedRecs.map(r => {
+                          const on = hover === r.id || recSel === r.id, ready = r.status === 'ready' || r.status === 'accepted' || r.status === 'opened';
+                          return (
+                            <div key={r.id} className="c4-sec" data-testid={'f76-rec-' + r.candId} onMouseEnter={() => setHover(r.id)} onMouseLeave={() => setHover(null)} onClick={() => setRecSel(r.id)}
+                              style={{ borderLeft: '6px solid ' + r.colour, outline: on ? '2px solid ' + r.colour : 'none', margin: '6px 0' }}>
+                              <div className="c4-row">
+                                <span style={{ width: 10, height: 10, borderRadius: 5, background: r.colour, display: 'inline-block' }} aria-hidden="true" />
+                                {ready ? <input key={r.name} aria-label={t('ws.alr.rename')} onBlur={e => e.target.value !== r.name && !ro && rename(r, e.target.value)} defaultValue={r.name} data-testid={'f76-rec-name-' + r.candId} style={{ fontWeight: 700, border: 'none', background: 'transparent', minWidth: 200 }} {...api.tip(t('ws.alr.rename_tip'))} /> : <b>{r.title}</b>}
+                                {r.stale ? <Chip kind="warn">{t('ws.alr.stale')}</Chip> : null}
+                                {r.status === 'accepted' ? <Chip kind="good">{t('ws.alr.accepted_chip')}</Chip> : null}
+                                <span className="c4-grow" />
+                                {ready ? (
+                                  <span style={{ position: 'relative' }}>
+                                    <Btn onClick={(e) => { e.stopPropagation(); open(r); }} data-testid={'f76-open-' + r.candId} {...api.tip(t('ws.alr.open_tip'))}>{t('ws.alr.open')}</Btn>
+                                    <Btn onClick={(e) => { e.stopPropagation(); setMenu(menu === r.id ? null : r.id); }} aria-haspopup="menu" aria-expanded={menu === r.id} data-testid={'f76-menu-' + r.candId} aria-label={t('ws.alr.open_more')}>▾</Btn>
+                                    {menu === r.id ? (
+                                      <div role="menu" style={{ position: 'absolute', right: 0, top: '100%', zIndex: 5, background: '#fff', border: '1px solid var(--line-2)', borderRadius: 6, padding: 4, minWidth: 190 }} data-testid={'f76-menu-list-' + r.candId}>
+                                        <Btn onClick={() => open(r)} role="menuitem">{t('ws.alr.open')}</Btn>
+                                        <Btn onClick={() => openTab(r)} role="menuitem" data-testid={'f76-newtab-' + r.candId} {...api.tip(t('ws.alr.new_tab_tip'))}>{t('ws.alr.open_new_tab')}</Btn>
+                                        <Btn onClick={() => compare(r)} role="menuitem" data-testid={'f76-compare-' + r.candId}>{t('ws.alr.compare')}</Btn>
+                                        <Btn onClick={() => acceptStart(r)} disabled={ro || r.status === 'accepted'} role="menuitem" data-testid={'f76-accept-' + r.candId}>{t('ws.alr.accept')}</Btn>
+                                        <Btn onClick={() => copy(r)} role="menuitem" data-testid={'f76-copy-' + r.candId}>{t('ws.alr.copy_scn')}</Btn>
+                                      </div>
+                                    ) : null}
+                                  </span>
+                                ) : null}
+                              </div>
+                              {r.status === 'computing' ? <div className="c4-muted" data-testid={'f76-computing-' + r.candId}>{t('ws.alr.computing')}</div> : null}
+                              {r.status === 'failed' ? <div className="c4-row" data-testid={'f76-failed-' + r.candId}><Chip kind="bad">{t('ws.alr.failed', { e: r.error })}</Chip><Btn onClick={() => retry(r)} disabled={!!busy} data-testid={'f76-retry-' + r.candId}>{t('ws.alr.retry')}</Btn></div> : null}
+                              {ready ? (<>
+                                <div className="c4-muted" data-testid={'f76-line-' + r.candId}>{r.line}</div>
+                                <Rows m={r.metrics} d={R.vsDoNothing(r, alert.doNothing)} cur={cur} id={'f76-r-' + r.candId} />
+                                {r.duplicateOf ? <div className="c4-muted">{t('ws.alr.same_as', { n: (recs.find(x => x.id === r.duplicateOf) || {}).name })}</div> : null}
+                                {r.edits && r.edits.length ? <div className="c4-muted">{t('ws.alr.crash_n', { n: r.edits.length })}</div> : null}
+                              </>) : null}
+                            </div>
+                          );
+                        })}
+                        {stratRows.length ? (
+                          <details data-testid="f76-strategies"><summary>{t('ws.alr.strategies', { n: stratRows.length })}</summary>
+                            <table className="f76-spec"><thead><tr>{['st_cand', 'st_cost', 'st_days', 'st_change', 'st_tier'].map(k => <th key={k}>{t('ws.alr.' + k)}</th>)}</tr></thead>
+                              <tbody>{stratRows.map(r => <tr key={r.id}><td>{r.name}</td><td>{r.cost}</td><td>{r.days}</td><td>{r.change}</td><td>{r.tier}</td></tr>)}</tbody></table>
+                            <div className="c4-muted">{t('ws.alr.st_rule')}</div>
+                          </details>
+                        ) : null}
+                        <div className="c4-row" style={{ marginTop: 6 }}>
+                          <input type="text" value={title} onChange={e => setTitle(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') addTitle(); }} placeholder={t('ws.alr.add_ph')} aria-label={t('ws.alr.add_ph')} disabled={ro || !!busy} style={{ flex: 1, minWidth: 200, padding: '4px 8px' }} data-testid="f76-add-title" {...api.tip(t('ws.alr.add_tip'))} />
+                          <Btn onClick={addTitle} disabled={ro || !!busy || !title.trim()} data-testid="f76-add">{t('ws.alr.add')}</Btn>
+                        </div>
+                      </Sec>
+                    ) : null}
+                  </>) : null}
+                </div>
+                <div className="f76-col" data-testid="f76-pane-tl">
+                  {alert && alert.baseline ? (<>
+                    <F76Timeline key={alert.id} api={api} project={project} alert={alert} rec={rec} recs={recs} day0={day0} />
+                    <div className="c4-row"><Btn onClick={() => api.goTab('gantt')} data-testid="f76-to-gantt" {...api.tip(t('ws.alr.to_gantt_tip'))}>{t('ws.alr.to_gantt')}</Btn></div>
+                  </>) : null}
+                </div>
+              </div>
+            </div>
+          </div></div>
+        ) : null}
 
         {tab === 'rules' ? (
           <Sec title={t('ws.alr.rules_title')} testid="f76-rules">
@@ -324,6 +381,11 @@ export default function F76Window({ api, props }) {
                 <label>{t('ws.alr.route')} <Txt value={settings.routing[r].join(', ')} width={170} onChange={v => saveSettings({ routing: { ...settings.routing, [r]: v.split(/[\s,]+/).filter(Boolean) } })} testid={'f76-route-' + r} /></label>
               </div>
             ))}
+            <div className="c4-sec" data-testid="f76-acks">
+              <b>{t('ws.alr.ack_title')}</b>
+              {!acks.length ? <div className="c4-muted">{t('ws.alr.ack_none')}</div> : null}
+              {acks.map(k => <div key={k.id} className="c4-row"><span>{k.title}</span><span className="c4-grow" /><span className="c4-muted">{k.by ? t('ws.alr.ack_read', { n: k.by }) : t('ws.alr.ack_wait', { n: k.waiting })}</span></div>)}
+            </div>
             <div className="c4-sec" data-testid="f76-hooks">
               <b>{t('ws.alr.hooks_title')}</b> <span className="c4-muted">{t('ws.alr.hooks_note')}</span>
               {N.WEBHOOK_CHANNELS.map(c => <div key={c} className="c4-row"><label style={{ minWidth: 70 }}>{t('ws.alr.ch_' + c)}</label><input type="url" value={hooks[c] || ''} onChange={e => setHooks({ ...hooks, [c]: e.target.value })} placeholder="https://" aria-label={t('ws.alr.ch_' + c)} style={{ flex: 1, padding: '4px 8px' }} data-testid={'f76-hook-' + c} autoComplete="off" /></div>)}
