@@ -34,3 +34,7 @@ Built in parallel worktrees and merged on `claude/kind-lovelace-ipayzf` (PR 17):
 ## 2026-11-02 Home open items and CI
 
 Merged on `claude/kind-lovelace-ipayzf` (PR 17): Home step 6 errors and the import check inside the composer, Stop and Retry for Skedy turns (Home and Assist), demos fill Recent, `pl5-worker` fixed (fuseDcma through scheduleApi), `engine-options-clash` harness fixed (1176 results checked; 12 offshore differences wait for the owner). New tab rule enforced by the commit-msg hook (`scripts/check-whatsnew-commit.mjs`, `test:whatsnew-rule`). QA/QC: home suites, agent suites, gates, FAST gate (only local Rust fails), build, `test:home-tab-ui` 130/130. Open decisions: `docs/handoff/home-tab.md`.
+
+## 2026-11-02 Home as hub canvas version 5
+
+Branch `claude/home-hub`. Published https://claude.ai/artifact/2inNPz1osskDWQDcGsmsuA version 5: HM16 work pane, HM17 Session rail, HM18 SolvaMods (PRD `docs/requirements/home-hub.prd.md`). Before views and pane bodies are live captures of the demo. No app code: waiting for owner approval and answers to Q1 to Q6. Verified by `build.mjs` and `render.mjs` (`errs []`) and reading every render. Detail: `docs/handoff/home-hub.md`.
