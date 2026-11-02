@@ -10,7 +10,10 @@ Canvas source, B1 source and Milestone references are in the repo: start at `doc
 | Canvas | version 4 published 2026-11-02 | `build.mjs` then `render.mjs`: `errs []`, no overflow, no broken image; every HM15 view checked for sideways overflow; renders read by eye |
 | 1 Owner approval | done 2026-11-02 | Owner approved canvas version 4 as drawn, the three HM15 points included: items map to `commands.js`, New project stays as the menu bar action, Alerts stays in the side menu |
 | 2 Tab, page shell, menu bar | done 2026-11-02 | `test:home-tab` (core, strings, wiring), `test:home-tab-ui` 25/25 on the dev server, `test:ws-w2`, `test:nav-mode`; `test:ws-w2-ui` fails only the three checks that fail on main |
-| 3 to 12 Build | open | steps 3 to 5 next |
+| 3 Composer and Send | done 2026-11-02 | `test:home-composer`; a question sent on Home lands in the Assist thread (UI test). Open: HOM-014 Stop (Assist has no stop call), HOM-062 Retry on a failed provider turn (step 8) |
+| 4 Start from and Recent | done 2026-11-02 | `test:home-starts`; starts run, health/critical/summary send the preset in a new Assist chat, cards and table match Projects, thumbnails drawn from the latest version's dates. Open: HOM-031 demos filling a short list |
+| 5 Dropzone and import | done 2026-11-02 | `test:home-drop`; B1 Dropzone vendored to `app/vendor/yravg-b1/components/dropzone.t1.jsx` (React 18), every guard extension incl. .sprj, Cancel leaves the project unchanged. Open: HOM-023 check inside the composer (still the ImportPreview modal), HOM-080 drop highlight on the composer at 1024 px, HOM-060 no toast on Home |
+| 6 to 12 Build | open | step 6 errors next |
 
 ## Decisions taken
 
@@ -78,4 +81,4 @@ Canvas source, B1 source and Milestone references are in the repo: start at `doc
 
 ## Next step
 
-Steps 3 to 5 of `docs/roadmap/home-tab.md` (composer and Send, Start from and Recent cards, Dropzone and import), each as its own component mounted in `HomeTab.jsx`.
+Step 6 of `docs/roadmap/home-tab.md` (errors, HOM-060 to 063), then the open items of steps 3 to 5 listed in the table. `test:home-tab-ui` holds 83 checks over steps 2 to 5 (dev server).

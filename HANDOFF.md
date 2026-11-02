@@ -26,3 +26,7 @@ Published https://claude.ai/artifact/2inNPz1osskDWQDcGsmsuA version 4: new board
 ## 2026-11-02 Home tab step 2
 
 Owner approved canvas version 4 and asked for the build. Step 2 built: `home` tab first, the app opens on Home, Home menu bar (six tabs, every item a `commands.js` command), side menu, greeting and context line; ribbon, document row and panes hidden on Home. Verified with `test:home-tab`, `test:home-tab-ui` (25/25, dev server), `test:ws-w2`, `test:nav-mode`, the FAST gate (only the local Rust suites fail), build. Detail: `docs/handoff/home-tab.md`.
+
+## 2026-11-02 Home tab steps 3 to 5
+
+Built in parallel worktrees and merged on `claude/kind-lovelace-ipayzf` (PR 17): composer and Send on the Assist path (step 3), Start from and Recent schedules (step 4), the B1 Dropzone vendored for React 18 and wired to the importer (step 5). Attach draws a paperclip and accepts .sprj. Verified: `test:home-composer`, `test:home-starts`, `test:home-drop`, `test:home-tab`, gates, build, `test:home-tab-ui` 83/83. Open items are in `docs/handoff/home-tab.md`.
