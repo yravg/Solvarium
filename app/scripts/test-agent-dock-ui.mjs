@@ -45,7 +45,7 @@ const thread = () => pg.locator(PANE + ' .dk-chat .m');
 
 await pg.goto(BASE);
 await pg.waitForSelector('.gtop');
-await pg.evaluate(() => { for (const k of ['airl.agent.sessions.v1', 'airl.agent.insights.v1']) localStorage.removeItem(k); });
+await pg.evaluate(() => { localStorage.removeItem('airl.agent.sessions.v1'); localStorage.setItem('airl.agent.insights.v1', '{"on":false}'); }); // the first look is on by default (agent/firstLookOn.js); this smoke starts it off
 await pg.reload(); await pg.waitForSelector('.gtop');
 await importProject('dock-a.json');
 await openAgent();
@@ -57,7 +57,7 @@ ok(await count(hist) === 1 && await count(sync) === 1, 'the Agent pane header ha
 ok(!!(await pg.getAttribute(hist, 'aria-label')) && !!(await pg.getAttribute(hist, 'title')) && !!(await pg.getAttribute(sync, 'aria-label')) && !!(await pg.getAttribute(sync, 'title')), 'both are labelled (aria-label and tooltip)');
 const order = await pg.evaluate(() => [...document.querySelectorAll('[data-testid="insp-pane-agent"] .ws-pan-hd button')].map(b => b.dataset.testid));
 ok(order.join() === 'agent-dock-history,agent-dock-insights,insp-pane-close-agent', 'they sit before close: ' + order.join(' '));
-ok(await pg.getAttribute(sync, 'aria-pressed') === 'false' && await pg.getAttribute(hist, 'aria-pressed') === 'false', 'both start unpressed (Suggestions default off)');
+ok(await pg.getAttribute(sync, 'aria-pressed') === 'false' && await pg.getAttribute(hist, 'aria-pressed') === 'false', 'both start unpressed (First look switched off for this smoke)');
 await pg.waitForTimeout(1200);
 ok(await count(PANE + ' ' + T('agent-generated')) === 0 && await store('airl.agent.sessions.v1') === null, 'Suggestions off: nothing is generated, no chat is saved');
 

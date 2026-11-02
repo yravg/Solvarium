@@ -19,6 +19,7 @@ import './agent-page.css';
 import { modelLabel } from '../agent/models.js';
 import { canEdit, useRole } from '../projects/role.js';
 import { sendControl } from '../workspace/logic/homeComposer.js';
+import { FirstLookToggle } from './HomeFirstLook.jsx';
 
 const mono = "var(--font-mono)";
 const card = { background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 8 };
@@ -287,7 +288,7 @@ export function SpeedToggle({ chat, dock }) {
 
 const AgentCards = React.lazy(() => import('./AgentCards.jsx')); // question card and key outputs load with the first reply that has one
 
-export default function AgentTab({ v, compact = false, act = null }) {
+export default function AgentTab({ v, compact = false, act = null, app = null }) {
   const [input, setInput] = useState('');
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [examplesOpen, setExamplesOpen] = useState(false);
@@ -560,6 +561,7 @@ export default function AgentTab({ v, compact = false, act = null }) {
             <button type="button" className="btn ghost" onClick={() => { setTemplatesOpen(o => !o); setExamplesOpen(false); }} aria-expanded={templatesOpen} aria-haspopup="dialog" title={tr('agenttab.query_templates_the_agent_understands')}>{tr('agenttab.templates')}<G n="chevd" s={12} /></button>
             <button type="button" className="btn" onClick={() => setBuilding(true)} data-testid="agent-build">{tr('builder.open_btn')}</button>
             <button type="button" className="btn" onClick={() => setAuditOpen(true)} data-testid="agent-audit">{tr('audit.open_btn')}</button>
+            {app ? <FirstLookToggle app={app} testid="agent-first-look-toggle" /> : null}
             <span className="tag ag-status" style={{ color: v.agStatusColor }}>{v.agStatus}</span>
           </div>
           {templatesOpen ? <TemplatesCard project={v.agProject} onSend={sendText} onClose={() => setTemplatesOpen(false)} /> : null}
