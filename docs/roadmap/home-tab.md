@@ -22,8 +22,8 @@ Structure reference: the Milestone home, board H01 of https://claude.ai/artifact
 
 Each step is one commit, failing test first. Global checks at the end of each visible step: 1024 px, long strings, keyboard, no project open.
 
-1. Owner approves the boards and answers Q8. Q1 to Q7 are answered. Accept: Q8 written in the PRD.
-2. Tab and page shell (HOM-001 to 006). Accept: `#tab=home` shows an empty page with the greeting, ribbon and panes hide and return, `test:ws-w2` and `test:surface` pass.
+1. Owner approves the boards. Q1 to Q8 are answered. Boards HM15, HM12, HM13 and HM08 are added or updated first (PRD "Needs a board before build"). Accept: the owner approves canvas version 4.
+2. Tab, page shell and menu bar (HOM-001 to 009). Accept: `#tab=home` shows the greeting, the menu bar and the side menu, ribbon and panes hide and return, `test:ws-w2` and `test:surface` pass.
 3. Composer and Send (HOM-010 to 014). Accept: a question sent on Home appears in the Assist thread with the same reply.
 4. Start from and Recent cards (HOM-030, 031). Accept: each start works, cards and table match Projects, Go to Plan opens Plan.
 5. Vendor Dropzone, drop and import (HOM-020 to 027). Accept: every format opens from Home, Cancel leaves the project unchanged, Dropzone works on React 18.
@@ -31,14 +31,14 @@ Each step is one commit, failing test first. Global checks at the end of each vi
 7. No project (HOM-040 to 043). Accept: board HM06 matches.
 8. Answer, links, Accept on Home (HOM-050 to 055). Accept: Open in Assist lands on the message, a decision on Home shows on Assist, Level sent on Home waits for Accept.
 9. Accessibility, width, language (HOM-070 to 082). Accept: suites pass, board HM07 matches, Arabic checked.
-10. Assist sub-screens and vendoring with real data (HOM-110 to 112). Accept: Thread keeps every control, Review, Knowledge and the real part of Runs show real data, Team shows an empty state.
-11. Run log (HOM-113), then Team and the rest of Runs. Accept: a logged run replays with real timing. Order depends on Q8.
+10. Run log (HOM-113). Accept: a logged run replays with real timing.
+11. Assist sub-screens and vendoring (HOM-110 to 112, 114). Accept: Thread keeps every control, Review, Knowledge and the real part of Runs show real data, Team and the rest of Runs show a logged run or a labelled sample.
 12. Landing: What's new entry, registry records, Hub cards, HOM-091 side-by-side check.
 
 ## Order and dependencies
 
-Step 3 needs no change to Assist. Steps 8 and 10 touch `agentChat.js` and `AgentTab.jsx`, which `yravg/chat-tab` also touches: check that branch first when it lands. It is not a dependency of steps 2 to 7. Step 10 needs step 5 for the vendoring pattern.
+Step 3 needs no change to Assist. Steps 8 and 11 touch `agentChat.js` and `AgentTab.jsx`, which `yravg/chat-tab` also touches: check that branch first when it lands. It is not a dependency of steps 2 to 7. Step 11 needs step 5 for the vendoring pattern and step 10 for the log.
 
 ## Open questions
 
-Q8 in the PRD.
+None. The owner confirms the menu bar reading on board HM15.
