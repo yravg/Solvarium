@@ -129,6 +129,32 @@ await pg.click(PANE + ' ' + T('agent-insights-run'));
 await generated();
 ok(await count(PANE + ' ' + T('agent-generated')) === 1, '"Run insights now" in the pane still works by hand');
 
+// ---- 8. S24: who worked on a reply, and the Agent team window from the Agent page
+console.log('skedy team');
+await openTab(pg, 'Agent');
+const COMPOSE = T('agent-input');
+await pg.waitForSelector(COMPOSE);
+await pg.click(COMPOSE);
+await pg.keyboard.type('Show critical path');
+await pg.keyboard.press('Enter');
+await pg.waitForFunction(() => /steps · .*Schedule analyst/.test(document.body.innerText), null, { timeout: 20000 });
+ok(/Skedy/.test(await pg.innerText('.ag-msg:last-child .ag-who')), 'the reply is signed Skedy');
+ok(await pg.getByRole('button', { name: /^\d+ steps · .*Schedule analyst/ }).count() >= 1, 'the steps fold names the specialist that worked on it');
+await pg.setViewportSize({ width: 1024, height: 768 });
+await pg.getByRole('tab', { name: /Assist/ }).first().click().catch(() => {});
+await pg.getByRole('button', { name: 'Agent team', exact: true }).first().focus();
+await pg.keyboard.press('Enter');
+await pg.waitForSelector(T('f183'));
+ok(await count(T('f183') + ' [data-testid^="f183-row-"]') === 12, 'the window lists twelve specialists');
+ok(/Skedy/.test(await pg.innerText(T('f183-lead'))) && /only skedy answers you/i.test(await pg.innerText(T('f183-rules'))), 'lead and rules are on the window');
+ok(await pg.innerText(T('f183-row-schedule-analyst') + ' .c7-chip') === 'T0–T1', 'a tier comes from the tier table');
+ok(await pg.evaluate(() => { const w = document.querySelector('[data-testid="f183"]'); return w.scrollWidth <= w.clientWidth + 1; }), 'no sideways scroll at 1024 px');
+await pg.focus(T('f183-call-risk-analyst'));
+await pg.keyboard.press('Enter');
+await pg.waitForFunction(() => /@?risk-analyst|Risk analyst/i.test((document.querySelector('[data-testid="agent-input"]') || {}).innerText || ''), null, { timeout: 5000 });
+ok(await count(T('f183')) === 0, 'Call puts the handle in the composer by keyboard and closes the window');
+await pg.setViewportSize({ width: 1560, height: 940 });
+
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 await browser.close();
 console.log(fails ? fails + ' FAILED' : 'test-agent-dock-ui: all passed');

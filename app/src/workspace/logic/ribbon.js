@@ -37,7 +37,7 @@ const EXTRA = {
   resources: [['views', ['gv:res']], ['calc', ['calc:level', 'calc:peaks', 'calc:costs']]],
   analyse: [['compare', ['f:F36', 'f:F62', 'f:F54']]],
   risk: [['run', ['f:F43', 'f:F66', 'f:F60', 'f:F63', 'f:F61', 'm:risk']]],
-  assist: [['help', ['m:help', 'f:F174']]],
+  assist: [['help', ['m:help', 'f:F174', 'f:F183']]],
   report: [['output', ['f:F47', 'f:F55', 'f:F72', 'f:F53', 'f:F46', 'f:F144']], ['layouts', ['f:U02', 'm:view', 'm:window']]],
   // everything for add-ins and plugins, one tab: get them, build your own (with AI or by hand), share them, ask the community, run them under company rules
   activity: [['inspect', ['pane:props', 'pane:why', 'pane:notes', 'pane:loading', 'pane:tags', 'pane:expect']], ['sel', ['cmd:link-selected', 'cmd:unlink-selected', 'cmd:delete-rows', 'fill-down']]],
@@ -46,7 +46,7 @@ const EXTRA = {
 // Every registry feature is one click from its group: the "Features" submenu lists the registry categories mapped here (all ten are covered, test:ws-w2).
 export const CAT_GROUP = { exchange: 'plan', plan: 'schedule', resources: 'resources', cost: 'resources', control: 'analyse', risk: 'risk', automation: 'assist', workspace: 'assist', help: 'assist', compare: 'report' };
 // short ribbon labels (the full registry name stays the tooltip) for the long feature names
-const SHORT = new Set(['F03', 'F59', 'F05', 'F62', 'F54', 'F43', 'F66', 'F60', 'F63', 'F61', 'F47', 'U02', 'F170', 'F171', 'F172', 'F173', 'F174', 'F176', 'F177', 'F178', 'F179', 'F180']);
+const SHORT = new Set(['F183', 'F03', 'F59', 'F05', 'F62', 'F54', 'F43', 'F66', 'F60', 'F63', 'F61', 'F47', 'U02', 'F170', 'F171', 'F172', 'F173', 'F174', 'F176', 'F177', 'F178', 'F179', 'F180']);
 // The Fuse strip under the ribbon: buttons carry the tab names of Deltek Acumen Fuse (product names, not translated), each on the SchedMate screen that does that job: [Fuse tab, tab, sub?].
 const FLOW = [['S1 // Projects', 'projects'], ['S2 // Diagnostics', 'assurance', 'fuse'], ['S2 // Logic', 'assurance', 'cleanse'], ['S2 // Benchmarking', 'assurance', 'benchmark'], ['S3 // Risk', 'risk', 'acumen'],
   ['S4 // Acceleration', 'timecost', 'crash'], ['S5 // Dashboard', 'dash'], ['Forensics', 'forensics', 'compare'], ['Metrics', 'assurance', 'metrics'], ['Fields', 'data']];
@@ -59,7 +59,7 @@ const AN = { crit: ['flag', { do: 'cmd', id: 'critical-path' }], drag: ['trend',
   dcma: ['check', { do: 'tab', tab: 'valid' }], float: ['clock', { do: 'tab', tab: 'dash' }] };
 const PANEL_ITEM = { rows: ['tree', 'group'], show: ['display', 'bars'], time: ['trend', 'timescale'], layouts: ['eye', 'layouts'] };
 const PANE_ICON = { props: 'sliders', why: 'route', notes: 'note', loading: 'bars', tags: 'tag', expect: 'check' };
-const FEATURE_ICON = { F182: 'data', F170: 'spark', F171: 'layers', F172: 'shield', F173: 'route', F174: 'users', F176: 'note', F177: 'flag', F178: 'trend', F179: 'calc', F180: 'share', U01: 'all', F05: 'restore', F03: 'cal', F59: 'layers', F36: 'exchange', F62: 'peaks', F54: 'flag', F43: 'alert', F66: 'play', F60: 'layers', F63: 'peaks', F61: 'route', F47: 'note', F55: 'org', F72: 'clock', F53: 'search', F46: 'dollar', U02: 'views' };
+const FEATURE_ICON = { F183: 'tree', F182: 'data', F170: 'spark', F171: 'layers', F172: 'shield', F173: 'route', F174: 'users', F176: 'note', F177: 'flag', F178: 'trend', F179: 'calc', F180: 'share', U01: 'all', F05: 'restore', F03: 'cal', F59: 'layers', F36: 'exchange', F62: 'peaks', F54: 'flag', F43: 'alert', F66: 'play', F60: 'layers', F63: 'peaks', F61: 'route', F47: 'note', F55: 'org', F72: 'clock', F53: 'search', F46: 'dollar', U02: 'views' };
 
 // The contextual tab: it shows after the groups only while activities are selected, and is not one of the GROUPS (no screen, no slot, no Alt+Shift number).
 export const CONTEXT_GROUP = 'activity';
