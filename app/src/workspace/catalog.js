@@ -1532,6 +1532,15 @@ export const CATALOG = [
   "cluster": "plg"
  },
  {
+  "id": "F183",
+  "name": "Agent team: Skedy leads, the specialists, what each does, the rules of the team",
+  "short": "Agent team",
+  "category": "automation",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "skedy"
+ },
+ {
   "id": "F182",
   "name": "GridCraft spreadsheet: open a workbook, edit it in the full grid, review the save as a pending change",
   "short": "GridCraft spreadsheet",

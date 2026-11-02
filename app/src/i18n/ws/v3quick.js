@@ -31,6 +31,7 @@ const S = {
   'ws.rb.chips': ['Project', 'Proyek'],
   'ws.rb.chips_tip': ['Project chips: parity, units, view, version and the rest', 'Chip proyek: paritas, satuan, tampilan, versi dan lainnya'],
   'ws.rb.c_controls': ['Controls', 'Kontrol'],
+  'ws.rb.s_F183': ['Agent team', 'Tim agen'],
   'ws.rb.controls_tip': ['Every control of the live app on this screen, as recorded from localhost:33033 (the Control sheet). Here: every shortcut and command, by area (?)', 'Setiap kontrol aplikasi di layar ini (lembar Kontrol). Di sini: semua pintasan dan perintah, per area (?)'],
   'ws.rb.tb_list': ['Toolbars (show any number)', 'Bilah alat (tampilkan sebanyak apa pun)'],
   'ws.rb.tb_reset_all': ['Reset all toolbars', 'Atur ulang semua bilah alat'],

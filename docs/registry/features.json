@@ -9774,6 +9774,34 @@
    "basis": "descriptor + window; author profile, submit a .solx, my submissions, admin review queue and author verification over /api/store"
   },
   {
+   "id": "F183",
+   "kind": "window",
+   "title": "Agent team",
+   "area": "automation",
+   "code": [
+    "app/src/workspace/features/F183.js",
+    "app/src/workspace/windows/F183Window.jsx",
+    "app/src/agent/roster.js",
+    "app/src/agent/rosterChat.js",
+    "app/src/i18n/ws/skedy.js"
+   ],
+   "tests": [
+    "test:agent-roster",
+    "test:agent-dock-ui"
+   ],
+   "windowId": "F183",
+   "gaps": [
+    "a specialist called with @ answers in role, its tools run only through Skedy",
+    "no multi-agent run: plan card, agent to Skedy messages, objection loop, per-agent settings, Stop all",
+    "custom agent from a skill"
+   ],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/roadmap/canvas-boards.md"
+   ]
+  },
+  {
    "id": "F182",
    "kind": "window",
    "title": "GridCraft spreadsheet",
