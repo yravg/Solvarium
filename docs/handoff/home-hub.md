@@ -11,8 +11,16 @@ Phase 0 done: the owner approved canvas version 5 on 2026-11-02 and took the rec
 | 0 | Canvas boards HM16 to HM18, owner answers Q1 to Q6 | approved 2026-11-02 |
 | 1 | Work pane HUB-001 to 008, HUB-010, HUB-024 | built 2026-11-02 (see Phase 1) |
 | 2 | Catalogue HUB-020 to 023, Session rail SES-001 to 008 | merged 2026-11-02 (catalogue fa911e9, rail a801525) |
-| 3 | SolvaMods MOD-001 to 008, Mods screen, Safe mode | waits for phase 1 and Q3 |
+| 3 | SolvaMods MOD-001 to 008, Mods screen, Safe mode | merged 2026-11-02 (08ee0af); MOD-009 / 010 (P1) open |
 | 4 | P1 rows | waits for phases 2 and 3 |
+
+## Phase 3: SolvaMods (merged 2026-11-02, 08ee0af)
+
+- MOD-001 `validateManifest` checks `contributes` (homePanel, band, statusItem, slashCommand, homeMenuItem); MOD-002 `plugins/viewTree.js` + `views/mods/ModView.jsx` render view data as text only; MOD-003 mod runs use caller `'mod'` capped at T1 (`agent/tiers.js`), commit without Accept gets SCOPE_DENIED; MOD-004 F171 consent shows points and tier, Q3 enforced in `installPackage` (T2 / T3 need an admin); MOD-005 Mods screen F184 (opens in the work pane), Safe mode per user; MOD-006 2 s budget, a crash stays in its band or panel with Disable mod; MOD-007 `/` in the Home and Assist composers lists `/health`, `/critical`, `/summary` (presets through the normal agent path) and the mods' commands; MOD-008 offline install from `.solx`.
+- Points: band at the top of the Home column, status item in ShellChrome, "From mods" group in the Home menu tabs, `homePanel` as runtime window `x:<key>:panel-<id>`. All lazy; with no mod installed the mod host does not load.
+- Open: MOD-009 Make a mod and MOD-010 example mod (P1). A mod proposal follows the extension path, so auto-apply mode (if a planner turned it on) auto-accepts it as for extension hooks today. A slash command that returns a view shows as text in the Assist thread. The manifest keeps the existing key / scopes / commands names (HM18's sample used id / permissions / main).
+- Tests: `test:solvamods` 78 (CI), `test:solvamods-ui` 31/31, plg / ext node suites green.
+- Merge fix (startup): since WindowHost is lazy (bundle work bf21842), a `wsOpen` before it mounts found no feature and toasted "unknown feature" (`test:plg-install-ui` timed out). `wsOpen` now queues until `wsSetFeatureList`, which runs the queue after the render; `test:plg-install-ui` passes.
 
 ## Phase 2b: the Session rail (merged 2026-11-02, a801525)
 

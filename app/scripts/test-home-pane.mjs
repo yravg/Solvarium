@@ -103,6 +103,17 @@ eq(id, en, 'the hub strings have the same keys in EN and ID');
 ok(en.every(k => k.startsWith('ws.hub.')), 'every key is ws.hub.*');
 ok(Object.values(hub.id).every(s => typeof s === 'string' && s.trim()), 'no empty Indonesian string');
 
+// ---- an open that comes before the lazy WindowHost hands over the feature list waits for it, then runs (seen in test:plg-install-ui)
+{
+  const { wsWindowActions: A } = await import('../src/state/wsWindows.js');
+  const opened = [], app = { ...A, state: { ws: D.emptyWs(), tab: 'gantt' }, setState() {}, wsToast(t) { opened.push('toast ' + t); } };
+  app.wsOpen = function (id, props, mode) { if (!this._wsFeatureList && !this.wsFeature(id)) return A.wsOpen.call(this, id, props, mode); opened.push(id); return { ok: true }; };
+  const r = app.wsOpen('F85');
+  eq([r && r.queued, opened.length], [true, 0], 'before the feature list arrives an open is queued, not refused as unknown');
+  app.wsSetFeatureList([F85]); await Promise.resolve(); await Promise.resolve();
+  eq(opened, ['F85'], 'once the list arrives the queued open runs');
+}
+
 // ---- wiring (light source checks; the browser smoke drives the rest)
 const wsw = src('state/wsWindows.js'), host2 = src('workspace/WindowHost.jsx');
 ok(/paneRoute\(/.test(wsw), 'wsOpen asks paneRoute where an open lands');
