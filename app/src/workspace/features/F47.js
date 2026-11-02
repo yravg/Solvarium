@@ -9,5 +9,6 @@ export default defineFeature({
   hotkey: 'Ctrl+P',
   stories: ['SP-11-17', 'SP-11-18', 'SP-11-07', 'SP-AA-03', 'SP-AA-23', 'SP-05-32', 'SP-AB-13'],
   size: { w: 1100, h: 760 }, minRole: 'viewer',
+  minW: 1480, // home-hub Q6: measured by scripts/audit-pane-width.mjs
   load: () => import('../windows/F47Window.jsx'),
 });

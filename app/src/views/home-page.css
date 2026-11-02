@@ -179,3 +179,9 @@
 .home-imp-ds { font-size: 12.5px; color: var(--text-2); }
 .home-cmp-down { margin: 0; font-size: 12.5px; line-height: 18px; color: var(--warn-ink); }
 @media (prefers-reduced-motion: reduce) { .home-imp-pr i { animation: none; width: 100%; opacity: .5; } }
+
+/* home-hub HUB-024: Open chips of Skedy's reply; they open in the work pane */
+.home-opens { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.home-chip { height: 24px; border: 0; border-radius: 12px; padding: 0 10px; background: var(--accent-soft); color: var(--accent-ink); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.home-chip::after { content: ' \2192'; }
+.home-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

@@ -1,6 +1,6 @@
 # PRD: Home as hub — work pane, Skedy that knows every feature, Session rail, SolvaMods
 
-Owner: Enrico. Status: draft for owner approval, 2026-11-02. Every row is `missing`.
+Owner: Enrico. Status: approved 2026-11-02 (canvas version 5 boards HM16 to HM18; Q1 to Q6 take the recommended defaults). Every row is `missing` until its phase lands.
 Canvas: https://claude.ai/artifact/2inNPz1osskDWQDcGsmsuA (version 5, boards HM16 onward, owner approval pending).
 Builds on: [home-tab.prd.md](home-tab.prd.md) (Home steps 2 to 6 built, PR yravg/yravgSolvarium#17), the extension system ([../plans/extensions-community.prd.md](../plans/extensions-community.prd.md), `app/src/plugins/`), the agent ([../architecture/agent.md](../architecture/agent.md)).
 Rule for this PRD: no app code until the owner approves the canvas boards (owner rule of the Home tab, `docs/design/home-tab-canvas/README.md`).
@@ -212,6 +212,8 @@ Lagging (1 to 3 months)
 | Q4 | Do slash commands also include built-ins (for example `/health`, `/critical`, `/summary` from the presets)? | Owner | No | Yes. The presets become built-in slash commands; mods add more. |
 | Q5 | Does Skedy's catalogue cover add-ins and windows behind an edition lock? | Owner (edition) | No | Yes. It names them with the lock reason and an Upgrade link, never opens a locked window. |
 | Q6 | Engineering: does every window render correctly inside a narrow dock zone (min width)? | Engineering | Yes, for phase 1 | Audit all windows at 420 px. A window below its min width opens as a float with a note. |
+
+Decided 2026-11-02 by the owner: Q1 to Q6 take the recommended defaults above. Further questions on this PRD go to the delivery manager (`solvarium-manager`), who answers for the owner with the recommended default and best practice.
 
 ## 9. Timeline and phasing
 

@@ -7,5 +7,6 @@ export default defineFeature({
   keywords: ['why', 'trace', 'explain', 'driving', 'predecessor', 'constraint', 'calendar', 'resource delay', 'reason of delay', 'detailed schedule', 'working intervals', 'interruptions'],
   stories: ['SP-17-10', 'SP-06-10', 'SP-06-38'],
   size: { w: 1060, h: 700 },
+  minW: 710, // home-hub Q6: measured by scripts/audit-pane-width.mjs
   load: () => import('../windows/F53Window.jsx'),
 });

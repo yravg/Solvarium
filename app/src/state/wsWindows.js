@@ -15,6 +15,7 @@ import { spiderOpt } from '../util/userPrefs.js';
 import { canOpen, runtimeFeatures } from '../workspace/registry.js';
 import { makeApi } from '../workspace/api.js';
 import { getPanels } from '../workspace/logic/panels.js';
+import { paneRoute } from '../workspace/logic/homePane.js';
 import { tr } from '../i18n/index.js';
 import { toasts } from '../workspace/shell/toastStore.js';
 import { readTenant, saveTenant, ALERTS_FEATURE } from '../workspace/logic/tenantConfig.js';
@@ -80,8 +81,12 @@ export const wsWindowActions = {
 
   // ---------- open / close ----------
   // mode: 'float' (default) | 'dock-right' | 'tab' (join the group of the latest other window): the U01 Click / Ctrl+Click / Shift+Click.
+  // On Home a plain open lands in the work pane, the dock zone `home` (home-hub HUB-002); 'dock-home' asks for it from any caller.
   wsOpen(id, props, mode) {
     const f = this.wsFeature(id);
+    const ws0 = (this.state && this.state.ws) || D.emptyWs(), route = paneRoute({ tab: this.state && this.state.tab, mode, feature: f, paneW: ws0.dock.home || D.DOCK_DEFAULT.home });
+    if (route === 'pane') mode = 'dock-home';
+    else if (route === 'float-note') { mode = 'float'; this.wsToast(tr('ws.hub.too_narrow', { name: f.name })); } // Q6: a window too wide for the pane
     if (!f) { this.wsToast(tr('ws.w1.unknown_feature', { id })); return { ok: false, error: 'unknown feature' }; }
     const g = canOpen(f, this.wsRole());
     if (!g.ok && !g.edition) { this.wsToast(tr('ws.w1.cannot_open', { name: f.name, reason: g.reason })); return { ok: false, error: g.reason }; }
@@ -95,7 +100,8 @@ export const wsWindowActions = {
     this.wsSet(ws0 => {
       let ws = D.openWin(ws0, f, props, this.wsHostSize());
       const g = D.groupOf(ws, key);
-      if ((mode === 'dock-right' || mode === 'dock-left') && g) ws = D.dockGroup(ws, g.gid, mode.slice(5));
+      if ((mode === 'dock-right' || mode === 'dock-left' || mode === 'dock-home') && g) ws = D.dockGroup(ws, g.gid, mode.slice(5));
+      if (mode === 'dock-home' && g) { const hg = D.groupOf(ws, key); if (hg && hg.min) ws = D.setMin(ws, hg.gid, false); } // a collapsed pane opens again
       else if (mode === 'tab' && g) {
         const other = D.visibleOrder(ws).filter(k => k !== key && ws.wins[k].id !== 'U01').pop(), tg = other && D.groupOf(ws, other);
         if (tg && tg.gid !== g.gid) ws = D.joinGroup(ws, key, tg.gid);

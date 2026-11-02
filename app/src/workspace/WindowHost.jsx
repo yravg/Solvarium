@@ -6,7 +6,9 @@ import './ws.css';
 import { FEATURES } from './features.js';
 import * as D from './logic/dock.js';
 import * as SH from './logic/shell.js';
-import { tr } from '../i18n/index.js';
+import { tr, addStrings } from '../i18n/index.js';
+import * as HP from './logic/homePane.js';
+import hubStrings from '../i18n/ws/hub.js';
 import LazyWindow from './LazyWindow.jsx';
 import { Icon } from './icons.jsx';
 import { LeftRailHost } from './shell/LeftRail.jsx';
@@ -22,6 +24,8 @@ import { getPanels, toggleMaximise } from './logic/panels.js';
 import * as HN from './logic/headerNav.js';
 import { onRuntimeChange } from './registry.js';
 import { watchEngineRules } from '../plugins/engineList.js';
+
+addStrings(hubStrings); // home-hub: the work pane strings (tiny, so they ride with the host)
 
 const ZONE_LABEL = { left: 'ws.win.dock_left', right: 'ws.win.dock_right', bottom: 'ws.win.dock_bottom', center: 'ws.win.dock_center' };
 const HINT_ICON = { left: 'left', right: 'right', bottom: 'down', center: 'tabs' };
@@ -50,6 +54,28 @@ function DockMenu({ app, g, onClose }) {
   );
 }
 
+// home-hub HUB-007: on Home, a feature that works on a schedule shows why it is empty instead of the built-in sample
+const needsOpen = (app, id) => !!(app.projActive && !app.projActive() && HP.needsSchedule(app.wsFeature(id)));
+function NeedsSchedule({ app, name, id }) {
+  return (
+    <div className="ws-needs" role="status" data-testid={'ws-needs-' + id}>
+      <b>{tr('ws.hub.needs_title')}</b>
+      <span>{tr('ws.hub.needs_text', { name })}</span>
+      <button type="button" className="btn sm" data-testid={'ws-needs-open-' + id} onClick={() => app.setState({ tab: 'projects', menu: null })}>{tr('ws.hub.needs_open')}</button>
+    </div>
+  );
+}
+// HUB-005: keys on a pane tab (Left / Right / Delete / Esc), the rules in logic/homePane.js
+const focusComposer = () => { const t = document.querySelector('[data-testid="home-cmp-text"]'); if (t) t.focus(); };
+function paneKey(app, g, e) {
+  const r = HP.tabKey(e, g.keys, g.active);
+  if (!r) return;
+  e.preventDefault(); e.stopPropagation();
+  if (r.to) { app.wsSetActive(g.gid, r.to); setTimeout(() => { const b = document.querySelector('[data-testid="ws-tab-' + r.to + '"]'); if (b) b.focus(); }, 0); }
+  else if (r.close) app.wsClose(r.close);
+  else if (r.composer) focusComposer();
+}
+
 function WinFrame({ app, ws, g, style, cls = '', strip = true, dragging, onTitleDown, grips }) {
   const [menu, setMenu] = useState(false);
   const focused = g.keys.includes(ws.focus);
@@ -71,7 +97,8 @@ function WinFrame({ app, ws, g, style, cls = '', strip = true, dragging, onTitle
             {g.keys.map(k => (
               <button type="button" key={k} role="tab" className="ws-tab" aria-selected={k === g.active ? 'true' : 'false'} data-testid={'ws-tab-' + k}
                 onClick={() => app.wsSetActive(g.gid, k)} onPointerDown={e => { e.stopPropagation(); onTitleDown(e, g, k); }}
-                onAuxClick={e => { if (e.button === 1) { e.preventDefault(); app.wsClose(k); } }} onMouseDown={e => { if (e.button === 1) e.preventDefault(); }}>
+                onAuxClick={e => { if (e.button === 1) { e.preventDefault(); app.wsClose(k); } }} onMouseDown={e => { if (e.button === 1) e.preventDefault(); }}
+                onKeyDown={g.zone === 'home' ? e => paneKey(app, g, e) : undefined}>
                 <span className="lbl">{name(k)}</span>
                 <span className="tx" title={tr('ws.win.close_tab', { name: name(k) })} onClick={e => { e.stopPropagation(); app.wsClose(k); }} onPointerDown={e => e.stopPropagation()}>×</span>
               </button>
@@ -88,7 +115,7 @@ function WinFrame({ app, ws, g, style, cls = '', strip = true, dragging, onTitle
           </button>
           {menu ? <DockMenu app={app} g={g} onClose={() => setMenu(false)} /> : null}
         </div>
-        {g.mode === 'dock' && !g.max ? btn('ws-float', tr('ws.win.float'), 'float', () => app.wsDrop(g.gid, { kind: 'float' })) : null}
+        {g.mode === 'dock' && !g.max ? btn('ws-float', tr('ws.win.float'), 'float', () => (g.zone === 'home' ? app.wsFloat(g.active) : app.wsDrop(g.gid, { kind: 'float' }))) : null}
         {g.mode === 'float' && !g.max ? btn('ws-min', tr('ws.win.minimise'), 'min', () => app.wsMin(g.gid, true)) : null}
         {btn('ws-max', g.max ? tr('ws.win.restore') : tr('ws.win.maximise'), g.max ? 'restore' : 'max', () => app.wsToggleMax(g.gid))}
         {btn('ws-close', tr('ws.win.close'), 'close', () => app.wsClose(g.active), true)}
@@ -96,14 +123,40 @@ function WinFrame({ app, ws, g, style, cls = '', strip = true, dragging, onTitle
       <div className="ws-body">
         {g.keys.map(k => (
           <div className="ws-pane" key={k} hidden={k !== g.active} data-testid={'ws-pane-' + k}>
-            <LazyWindow feature={app.wsFeature(ws.wins[k].id)} api={api} props={ws.wins[k].props}
+            {g.zone === 'home' && needsOpen(app, ws.wins[k].id) ? <NeedsSchedule app={app} name={name(k)} id={ws.wins[k].id} /> : <LazyWindow feature={app.wsFeature(ws.wins[k].id)} api={api} props={ws.wins[k].props}
               win={{ key: k, id: ws.wins[k].id, gid: g.gid, mode: g.max ? 'max' : g.mode, zone: g.zone, focused: ws.focus === k, active: k === g.active }}
-              close={() => app.wsClose(k)} />
+              close={() => app.wsClose(k)} />}
           </div>
         ))}
       </div>
       {grips}
     </div>
+  );
+}
+
+// home-hub HUB-001 / 004 / 006: the work pane on the right of Home. Collapsed it is a strip with its show button; below 1100 px it slides over
+// the page with a scrim, and Esc or a click on the scrim collapses it (the tabs stay).
+function HomePaneDock({ app, g, width, hostW, frame, onSplitDown }) {
+  const over = HP.overlay(hostW || (typeof window === 'undefined' ? 1528 : window.innerWidth));
+  const shut = () => { app.wsMin(g.gid, true); focusComposer(); };
+  if (g.min) {
+    return (
+      <div className="ws-dock hpane shut" data-testid="ws-dock-home" data-shut="1">
+        <button type="button" className="ws-tbtn" data-testid="ws-home-show" aria-expanded="false" title={tr('ws.hub.show')} aria-label={tr('ws.hub.show')} onClick={() => app.wsMin(g.gid, false)}><Icon n="left" s={13} /></button>
+      </div>
+    );
+  }
+  const w = over ? HP.overlayWidth(width, hostW || window.innerWidth) : width;
+  return (
+    <>
+      {over ? <button type="button" className="ws-scrim" data-testid="ws-home-scrim" aria-label={tr('ws.hub.close_scrim')} onClick={shut} /> : null}
+      <div className={'ws-dock hpane' + (over ? ' ovl' : '')} style={{ width: w }} data-testid="ws-dock-home" data-overlay={over ? '1' : '0'} role="complementary" aria-label={tr('ws.hub.pane')}
+        onKeyDown={e => { if (e.key === 'Escape' && !SH.escOwned(e.target)) { e.preventDefault(); e.stopPropagation(); if (over) shut(); else focusComposer(); } }}>
+        <div className="ws-split" onPointerDown={e => onSplitDown(e, 'home')} />
+        {frame(g)}
+        <button type="button" className="ws-tbtn ws-home-hide" data-testid="ws-home-hide" aria-expanded="true" title={tr('ws.hub.hide')} aria-label={tr('ws.hub.hide')} onClick={shut}><Icon n="right" s={13} /></button>
+      </div>
+    </>
   );
 }
 
@@ -233,6 +286,13 @@ export default function WindowHost({ app, v, children }) {
         setTimeout(() => { const f = document.querySelector('[data-testid="ws-win-' + tg.key + '"]'); if (f) f.focus(); }, 0);
         return;
       }
+      if (a === 'home-pane') { // HUB-005: Ctrl+\ shows or hides the work pane on Home
+        const hg = st.tab === 'home' && cur.groups.find(x => x.mode === 'dock' && x.zone === 'home');
+        if (!hg) return;
+        e.preventDefault(); app.wsMin(hg.gid, !hg.min);
+        if (hg.min) setTimeout(() => { const f = document.querySelector('[data-testid="ws-dock-home"] .ws-win'); if (f) f.focus(); }, 0); else focusComposer();
+        return;
+      }
       if (a === 'max' && g) { e.preventDefault(); app.wsToggleMax(g.gid); return; }
       if (a.startsWith('group-')) {
         const t = HN.groupTarget(HN.groupByNumber(Number(a.slice(6))), getPanels().get('header').last);
@@ -320,7 +380,7 @@ export default function WindowHost({ app, v, children }) {
     let px = base;
     dragRef.current = { kind: 'split' };
     track((ev) => {
-      px = zone === 'left' ? base + (ev.clientX - sx) : zone === 'right' ? base - (ev.clientX - sx) : base - (ev.clientY - sy);
+      px = zone === 'left' ? base + (ev.clientX - sx) : zone === 'right' || zone === 'home' ? base - (ev.clientX - sx) : base - (ev.clientY - sy);
       px = Math.max(D.DOCK_MIN, px);
       setSplit({ zone, px });
     }, () => { endDrag(); dragRef.current = null; app.wsDockSize(zone, px); });
@@ -328,6 +388,7 @@ export default function WindowHost({ app, v, children }) {
 
   const docked = (z) => ws.groups.find(g => g.mode === 'dock' && g.zone === z && !g.max) || null;
   const Lg = docked('left'), Rg = docked('right'), Bg = docked('bottom'), Cg = docked('center');
+  const Hg = app.state.tab === 'home' ? docked('home') : null; // the work pane: Home only (Q2), its tabs stay stored on the other tabs
   // DOM order stays stable (by group id) and z-index does the stacking: moving a node on pointerdown would swallow the click.
   const floats = ws.groups.filter(g => (g.mode === 'float' || g.max) && !g.min);
   const zRank = new Map([...floats].sort((a, b) => a.z - b.z).map((g, i) => [g.gid, i]));
@@ -374,6 +435,7 @@ export default function WindowHost({ app, v, children }) {
         <div className="ws-edge-slot" data-edge="bottom" />
         {app.state.tab === 'home' ? null : <BottomPanel app={app} />}{/* HOM-002: Home is a page; its panes keep their stored state */}
       </div>
+      {Hg ? <HomePaneDock app={app} g={Hg} width={sizeOf('home')} hostW={box ? box.width : 0} frame={frame} onSplitDown={onSplitDown} /> : null}
       {Rg ? <div className="ws-dock right" style={{ width: sizeOf('right') }} data-testid="ws-dock-right"><div className="ws-split" onPointerDown={e => onSplitDown(e, 'right')} />{frame(Rg)}</div> : null}
       <div className="ws-edge-slot" data-edge="right" />
       {app.state.tab === 'home' ? null : <InspectorPanel app={app} v={v} />}
