@@ -23,6 +23,8 @@ import * as Agent from './agent.js';
 import { buildInsights, hasAgentHistory, DEFAULT_PICK } from './insights.js';
 import { bus } from '../workspace/logic/viewBus.js';
 import { LOOK_BUS, openKey, firstLookOn } from './firstLookOn.js';
+// one panel line per answer: a first line that only announces a list (ends with ':') takes the next line too, so the fact is never cut off
+export const firstLine = (lines) => { const a = plain((lines || [])[0] || ''), b = plain((lines || [])[1] || ''); return /:\s*$/.test(a) && b ? a + ' ' + b : a; };
 
 export const CATALOGUE = Object.freeze([...DEFAULT_PICK, 'float', 'crash']);
 const TYPE_TO_ID = { critical: 'critical', dcma: 'health', drag: 'drag', overload_days: 'resources', zerofloat: 'float', crash_advice: 'crash' };
@@ -110,7 +112,7 @@ export async function firstLookOnOpen(app, { force = false, timeoutMs = 20000 } 
     return { ran: false, skipped: 'error' };
   }
   if (openKey(app) !== key || app.project !== project) return { ran: false, skipped: 'changed' };
-  const look = { key, name, status: 'ready', source: 'rules', items: offline.items.map(i => ({ id: i.id, title: i.title, line: plain(i.lines[0]) })), startHere: plain(offline.startHere) };
+  const look = { key, name, status: 'ready', source: 'rules', items: offline.items.map(i => ({ id: i.id, title: i.title, line: firstLine(i.lines) })), startHere: plain(offline.startHere) };
   cache.set(key, look); bus.set(LOOK_BUS, look);
   const t = postAssist(app, offline.markdown);
   const m = app.modelChatOf ? app.modelChatOf() : null;
