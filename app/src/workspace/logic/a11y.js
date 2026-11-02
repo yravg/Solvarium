@@ -39,7 +39,7 @@ export const NESTED = '.gtop .gt-row .pop, .gtop .gt-row .export-menu, .gtop .gt
 export const FILTER = 'invert(1) hue-rotate(180deg)';
 // the filter makes the header row a stacking context: lifted over the menu backdrop and the ribbon so its popovers stay readable and clickable
 export const LIFT = '.gtop .gt-row { position: relative; z-index: 50; }';
-const DARK = 'html { filter: ' + FILTER + '; background: #fff; }\n' + CHROME + ' { filter: ' + FILTER + '; }\n' + LIFT + '\n' + NESTED + ' { filter: none; }\nimg, video { filter: ' + FILTER + '; }';
+const DARK = 'html { filter: ' + FILTER + '; background: #fff; }\n' + CHROME + ' { filter: ' + FILTER + '; }\n' + LIFT + '\n' + NESTED + ' { filter: none; }\nimg, video, svg.p6i { filter: ' + FILTER + '; }\n.ribbon .cmd:disabled svg.p6i { filter: ' + FILTER + ' grayscale(1); }';
 /** The CSS of a theme: '' for light; the filter for dark; the same inside prefers-color-scheme for system. */
 export function themeCss(theme) {
   const t = normTheme(theme);
