@@ -14,6 +14,7 @@ import { runBroad, broadRulesAnswer } from '../agent/evalset.broad.js';
 import { answerSpiderQuery } from '../agent/spiderAnswers.js';
 import { scheduleApi } from '../agent/scheduleApi.js';
 import { finishDayOf } from '../util/finishDay.js';
+import { tr } from '../i18n/index.js';
 
 export const agentActions = {
   // AGT-001: the agent reads, solves and writes the plan only through this object (agent/scheduleApi.js)
@@ -37,6 +38,16 @@ export const agentActions = {
     // AGT-010 / AST-013: every number of the reply gets its source; a model's number that has none is flagged (agent/sources.js)
     if (m.role === 'agent') import('../agent/sources.js').then(S => S.annotate(this, t)).catch(() => {});
     return t;
+  },
+  // HOM-014 Stop, the one call of Home and Assist: the running turn ends now (agent/turn.js aborts its model call, drops its late replies)
+  agentStop() {
+    const turn = this._agentTurn;
+    if (!turn || !turn.stop) return false;
+    turn.stop();
+    this._agentTurn = null;
+    this.setState(s => ({ agent: { ...s.agent, busy: false, busySteps: [], stream: '' } }));
+    this.agentPush({ role: 'agent', text: tr('ws.ag.stopped'), chips: [], refs: [], mode: 'rules', stopped: true });
+    return true;
   },
   agentSetBusy(b) { this.setState(s => ({ agent: { ...s.agent, busy: b } })); },
   // Model layer: patch = { on, providerId, provider: { id, baseUrl, apiKey, model, disconnect } }.
@@ -110,13 +121,14 @@ export const agentActions = {
   // PlanLab-style turn: the reply carries the template it was interpreted as,
   // the processing log and the elapsed time; the busy log stays visible for a
   // minimum beat so the steps read one by one.
-  async agentReply(msg) {
+  async agentReply(msg, own = null) {
     msg = modeReply(msg, this.state.agent.chatMode);
-    const turn = this._agentTurn;
+    const turn = own || this._agentTurn;
     if (!turn) { this.agentPush(msg); return; }
     const minShow = Math.min(1800, 240 * (turn.steps ? turn.steps.length : 6));
     const wait = minShow - (Date.now() - turn.t0);
     if (wait > 0) await new Promise(r => setTimeout(r, wait));
+    if (turn.stopped) return; // HOM-014: Stop came while the reply was held
     const elapsedMs = Date.now() - turn.t0;
     const cls = classifyQuery(turn.text, { queryType: turn.queryType, structural: turn.structural, intentKind: turn.intentKind, hasProposal: !!msg.proposal });
     const steps = buildProcessingSteps(turn.text, { templateId: cls.templateId, chips: msg.chips, hasProposal: !!msg.proposal, elapsedMs, structural: turn.structural, mode: msg.mode });
