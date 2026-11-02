@@ -12,6 +12,9 @@ const S = {
   'steps_n': ['{n} steps', '{n} langkah'], 'step_1': ['1 step', '1 langkah'], 'gap': ['Not yet: {text}', 'Belum: {text}'],
   'none': ['No update matches. Clear the search or choose All.', 'Tidak ada pembaruan yang cocok. Hapus pencarian atau pilih Semua.'],
   'count': ['{n} updates', '{n} pembaruan'],
+  // the New tab
+  'c_since': ['Added in the last', 'Ditambahkan dalam'], 'c_newest': ['Newest', 'Terbaru'], 'd_1': ['1 day', '1 hari'], 'd_n': ['{n} days', '{n} hari'], 'd_all': ['All', 'Semua'], 'd_tip': ['Show the features added in this period', 'Tampilkan fitur yang ditambahkan dalam periode ini'],
+  'tour_sel': ['Tour selected ({n})', 'Tur yang dipilih ({n})'], 'pick_of': ['Select {name}', 'Pilih {name}'],
   // the tour card
   'card': ['Tour of updates', 'Tur pembaruan'], 'step_of': ['Step {n} of {m}', 'Langkah {n} dari {m}'], 'prev': ['Back', 'Kembali'], 'next': ['Next', 'Berikutnya'], 'finish': ['Finish', 'Selesai'], 'skip': ['Skip tour', 'Lewati tur'],
   'demo_title': ['The demo project', 'Proyek demo'], 'demo_open': ['Opening the 1km road #5 demo project...', 'Membuka proyek demo 1km road #5...'],
@@ -23,4 +26,5 @@ const S = {
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { en['ws.wn.' + k] = e; id['ws.wn.' + k] = i; }
+en['ws.hdr.g_new'] = 'New'; id['ws.hdr.g_new'] = 'Baru'; // the New tab, kept with its strings
 export default { en, id };

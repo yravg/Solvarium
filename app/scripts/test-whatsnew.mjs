@@ -80,5 +80,27 @@ try {
   ok(badStep, 'a step with broken props JSON is refused');
 } finally { try { fs.unlinkSync(tmp); } catch { /* not created */ } }
 
+// the New tab: what shipped in the last 1, 3, 5, 7 days, from the same registry
+{
+  const now = Date.parse('2026-11-02T09:00:00Z'), e = (id, status) => ({ id, status, title: 't', summary: 's', steps: [{ tab: 'gantt', text: 'x' }] });
+  const R = [{ id: 'a', date: '2026-11-02', title: 'A', entries: [e('A1', 'new')] }, { id: 'b', date: '2026-10-31', title: 'B', entries: [e('B1', 'improved'), e('B2', 'soon')] }, { id: 'c', date: '2026-10-26', title: 'C', entries: [e('C1', 'new')] }];
+  eq([W.ageDays('2026-11-02', now), W.ageDays('2026-11-01', now), W.ageDays('2026-10-26', now)], [0, 1, 7], 'age counts calendar days');
+  eq(W.filterReleases(R, { days: 1, now }).map(r => r.id), ['a'], 'one day keeps today and yesterday');
+  eq(W.filterReleases(R, { days: 3, now }).map(r => r.id), ['a', 'b'], 'three days');
+  eq(W.filterReleases(R, { days: 7, now }).map(r => r.id), ['a', 'b', 'c'], 'seven days reach the release on the edge');
+  eq(W.filterReleases(R, { now }).length, 3, 'no days filter keeps every release');
+  eq(W.recentEntries(7, now, R).map(x => x.id), ['A1', 'B1', 'C1'], 'New lists shipped work: a coming-soon entry stays out');
+  const { ribbonModel } = await import('../src/workspace/logic/ribbon.js');
+  const HN = await import('../src/workspace/logic/headerNav.js');
+  ok(HN.GROUPS.some(g => g.id === 'new') && HN.BAR_GROUPS.some(g => g.id === 'new'), 'New is a header tab, and a toolbar when the ribbon keeps its groups (Maintain)');
+  const m = ribbonModel('new', { t: (k) => k, features: new Map(), nameOf: (x) => x, role: 'planner', tab: 'gantt', now }, {});
+  const since = m.find(c => c.id === 'since'), top = m.find(c => c.id === 'newest');
+  eq(since.items.map(i => i.act.props.days), [1, 3, 5, 7, null], 'the ribbon offers 1, 3, 5, 7 days and everything');
+  ok(since.items.every(i => i.act.do === 'open' && i.act.id === 'F102'), 'each one opens the What\'s new window');
+  ok(top && top.items[0].rows.length === 6 && top.items[0].rows.every(i => i.act.props.play), 'the six newest are in one menu, full titles, one click each');
+  ok(!m.some(c => c.id === 'edit'), 'New carries no Edit toolbar');
+  for (const k of ['ws.hdr.g_new', 'ws.wn.c_since', 'ws.wn.c_newest', 'ws.wn.d_1', 'ws.wn.d_n', 'ws.wn.d_all', 'ws.wn.d_tip', 'ws.wn.tour_sel', 'ws.wn.pick_of']) ok(wn.en[k] && wn.id[k], 'string ' + k);
+}
+
 console.log(fails ? '\n' + fails + ' FAILED, ' + passes + ' passed' : '\nall ' + passes + ' checks passed');
 process.exit(fails ? 1 : 0);

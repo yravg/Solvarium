@@ -5,6 +5,7 @@ import { GROUPS, BAR_GROUPS, GO_KEYS, groupOf } from './headerNav.js';
 import { canOpen, CATEGORIES } from '../registry.js';
 import { lockOf } from './editions.js';
 import { CALC, buildMenuBar, calcOff } from './menuBar.js';
+import { recentEntries } from './whatsNew.js';
 import { AREAS } from '../../analysis/context.js';
 
 // 16x16 stroke paths (same look as the canvas icons)
@@ -161,6 +162,12 @@ export function ribbonModel(gid, ctx, tabs) {
     key: 'tab:' + k, label: tabs[k].label, icon: SCREEN_ICON[k] || 'fx', tip: tabs[k].label + ' · ' + t('ws.hdr.h_' + k) + (GO_KEYS[k] ? ' (G ' + GO_KEYS[k] + ')' : ''),
     onClick: tabs[k].onClick, testid: k === 'projects' ? 'hdr-home' : 'hdr-item-' + k, on: ctx.tab === k,
   }));
+  if (gid === 'new') { // the What's new window on a period, or one update played straight away
+    const now = ctx.now || Date.now(), open = (props) => ({ do: 'open', id: 'F102', props });
+    const since = [1, 3, 5, 7, null].map(days => ({ key: 'new:' + days, label: (days ? t(days === 1 ? 'ws.wn.d_1' : 'ws.wn.d_n', { n: days }) : t('ws.wn.d_all')) + ' (' + recentEntries(days, now).length + ')', icon: 'clock', tip: t('ws.wn.d_tip'), act: open({ days }), testid: 'rb-new-' + (days || 'all') }));
+    const rows = recentEntries(null, now).slice(0, 6).map(x => ({ key: 'wn:' + x.id, label: x.title, tip: x.summary, act: open({ days: null, play: x.id }) }));
+    return Object.assign([{ id: 'since', label: t('ws.wn.c_since'), items: since }, { id: 'newest', label: t('ws.wn.play'), items: [{ key: 'new:newest', label: t('ws.wn.c_newest'), icon: 'history', tip: t('ws.wn.c_newest'), rows, testid: 'rb-new-newest' }] }], { featItem });
+  }
   const clusters = [{ id: 'screens', label: t('ws.rb.c_screens'), items: screens }];
   // the sub-screens of the open analysis screen (the pill strip of the screen, one level up)
   const area = g.tabs.includes(ctx.tab) && tabs[ctx.tab] ? AREAS[ctx.tab] : null;
