@@ -5,7 +5,6 @@ import { Btn, Chip, Sec } from './c07kit.jsx';
 import { Table, Th } from '../../design/ui/index.jsx';
 import { addStrings, getLocale } from '../../i18n/index.js';
 import { ROSTER, LEAD, rosterText, tierRange } from '../../agent/roster.js';
-import { TIER_LABEL, tierOf } from '../../agent/tiers.js';
 import skedy from '../../i18n/ws/skedy.js';
 
 addStrings(skedy);
@@ -39,12 +38,13 @@ export default function F183Window({ api, close }) {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 12, alignItems: 'start' }}>
           <Sec title={t('team')} testid="f183-team">
             <Table label={t('team')} dense>
+              <colgroup><col style={{ width: 104 }} /><col /><col style={{ width: 68 }} /><col style={{ width: 84 }} /></colgroup>
               <thead><tr><Th>{t('th_agent')}</Th><Th>{t('th_does')}</Th><Th>{t('th_tier')}</Th><Th>{t('th_call')}</Th></tr></thead>
               <tbody>{team.map(a => (
                 <tr key={a.id} data-testid={'f183-row-' + a.id}>
-                  <td><b>{a.name}</b></td>
+                  <td style={{ whiteSpace: 'normal' }}><b>{a.name}</b></td>
                   <td style={{ whiteSpace: 'normal' }}>{rosterText(a.role, lang)}</td>
-                  <td><Chip title={t('tier_tip', { tools: [...new Set(a.tools.map(x => tierOf(x) + ' ' + TIER_LABEL[tierOf(x)]))].join(', ') })}>{tierRange(a)}</Chip></td>
+                  <td><Chip title={t('tier_tip')}>{tierRange(a)}</Chip></td>
                   <td><Btn onClick={() => call(a.id)} title={t('call_tip', { id: a.id })} aria-label={t('call') + ' ' + a.name} data-testid={'f183-call-' + a.id}>{t('call')}</Btn></td>
                 </tr>
               ))}</tbody>

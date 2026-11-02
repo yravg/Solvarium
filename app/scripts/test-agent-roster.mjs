@@ -53,7 +53,7 @@ for (const a of team) {
   ok(/^T\d(–T\d)?$/.test(tierRange(a)), a.id + ' tier comes from the tier table', tierRange(a));
   if (a.ownScreen) continue;
   for (const ex of a.examples) {
-    const c = classifyQuery(ex.replace(/#\S+/g, m => m), {});
+    const c = classifyQuery(ex, {});
     const w = workerFor(ex, QUERY_TEMPLATES.find(t => t.id === c.templateId));
     ok(w === a.id, a.id + ' example routes back to it: ' + ex, w + ' / ' + c.templateId);
   }

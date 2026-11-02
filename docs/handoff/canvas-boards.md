@@ -18,12 +18,16 @@ Roadmap: [docs/roadmap/canvas-boards.md](../roadmap/canvas-boards.md). Canvas: h
 | 12 S06, S20, S18, S25, S09 | blocked | overlap with the main-pages wave, check it first |
 | 13 Live runs | open | |
 | 14 Canvas status | open | |
+| 15 Skedy | done, part blocked | 2a7aac27b name, 99b69e0f8 team, 2d6852c3e F183, 1317dd037 proposals, d6460670b board lines; `test-agent-roster` (156), `test-agent`, `test-agent-sessions`, `test-agent-spider`, `test-agent-dock-ui` (live @editor to Accept, 1024 px, keyboard), `test-agent-apply-ui`, `test-e2e-agent`, `test-surface` (static), `test-registry` |
 
 ## Open questions
 - Owner: authorise `yraverage-hub` through /mcp, so cards can be claimed. Until then commits carry a feature code.
 - Owner: `orca` is not on PATH, so board work runs through a plain background agent. Re-install the Orchestration skill if it is wanted.
 
 ## Known failures and gaps
+- Skedy, held by claude-chat-tab, apply when that claim ends. (a) `state/agentChat.js` agentSend: a mention of a kind `team` agent that is neither the Editor nor `ownScreen` must continue down the normal path with `rt.question` instead of `agentAskRoster`, so @risk-analyst runs the tools; today it answers in role from the project summary, or with a card when no model is connected. (b) `state/agent.js` agentReply: pass `turn.tool` to `buildProcessingSteps`; the worker is read from the classified template today, which is display-grade. (c) `views/AgentTab.jsx`: reply head "Skedy · <worker>" (it sits on the steps fold today), a worker tag on `ProposalCard`, a Team button on the page head (it is in the Assist ribbon today). (d) `views/agent-page.css`: let `.ag-prop-head > b` wrap, then the team rule can move onto the card head. (e) `ws/w2.js`: `ws.insp.step_agent` still says the agent; a `ws.rb.c_team` caption would give F183 its own ribbon cluster, it sits in Help. (f) `CHANGELOG.md`: add the Skedy line.
+- Skedy, no backend: run plan card, agent to Skedy messages, objection loop, per-agent model and tier settings, Activity pane, Stop all, custom agent from a skill. S14 @Skedy in comments, S19 risk line after three causes, S20 history by Skedy, S21 audit row by agent.
+- `test-whatsnew-ui` fails at `bar-item-wn:NEW-TAB`: the demo-pack entries put NEW-TAB eighth on a six-row list, with or without Skedy. `test-alerts-window` fails "Indonesian table complete": `ws.lab.text_contract` in boards.js is the same in both languages, from ea49607f2. Neither is fixed here.
 - CHANGELOG lines for steps 1 and 2 are not written: `CHANGELOG.md` is claimed by claude-chat-tab. Add them after that claim ends.
 - Commit 5ada69778 carries `PRD: T-demos`, which is not a real Hub card.
 - The New tab has no count badge: that needs `shell/Ribbon.jsx`, which holds another session's uncommitted changes.
