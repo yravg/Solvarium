@@ -7,8 +7,9 @@
 // or from Dev Tools (props.solx). F172: "admin approval" turns Install into Request install for a member; "public store" off hides the
 // Solvarium catalogue.
 import React from 'react';
-import { getLocale, addStrings } from '../../i18n/index.js';
+import { getLocale, addStrings, tr } from '../../i18n/index.js';
 import strings from '../../i18n/ws/plgstore.js';
+import modStrings from '../../i18n/ws/mods.js';
 import { sharedRegistry } from '../../plugins/extBoot.js';
 import { listings, view, counts, CATEGORIES, WORKS_WITH, NAVS, SORTS } from '../../plugins/storeModel.js';
 import { scopeText } from '../../plugins/schema.js';
@@ -21,7 +22,7 @@ import { auditOrg } from '../../projects/auditLog.js';
 import { inspectPackage, consentModel, installPackage, uninstallPackage, appCtx } from '../logic/extInstall.js';
 import { Btn, Sec, Callout, Chip, Check, Tabs, Row, copyText } from './c11kit.jsx';
 import { Dialog } from './imexKit.jsx';
-addStrings(strings);
+addStrings(strings); addStrings(modStrings);
 
 const ADD_KEYS = new Set(['windows', 'commands', 'templates', 'calendars', 'layouts', 'checks', 'wiki', 'fields', 'codes', 'wbs', 'reports', 'scripts']);
 const CATALOGUE = '/extensions/';
@@ -213,6 +214,10 @@ function Consent({ t, m, terms, busy, addText, onTerms, onClose, onInstall }) {
             <ul>{g.rows.map(r => <li key={r.scope} data-scope={r.scope}>{r.text}</li>)}</ul></div>))
           : <div className="c11-note" data-testid="f171-dlg-noscope">{m.update ? t('dl_no_new') : t('dl_no_scope')}</div>}
       </Sec>
+      {m.points && m.points.length ? <Sec title={tr('ws.mods.dl_shows')} testid="f171-dlg-mod">{/* MOD-004: a SolvaMod's contribution points and tier; Q3 */}
+        <p><b>{tr('ws.mods.tier_' + m.tier)}</b> · {m.points.map(p => tr('ws.mods.pt_' + p)).join(', ')}</p>
+        <p className="c11-note">{tr('ws.mods.dl_runs')} {m.adminOnly ? tr('ws.mods.dl_admin', { tier: m.tier }) : tr('ws.mods.dl_q3')}</p>
+      </Sec> : null}
       <Sec title={t('dl_not')} testid="f171-dlg-not"><ul>{m.willNot.map(k => <li key={k}>{t(k)}</li>)}</ul></Sec>
       {m.adds.length ? <Sec title={t('dl_adds')} testid="f171-dlg-adds"><ul>{m.adds.map(a => <li key={a.kind}>{addText(a)}</li>)}</ul></Sec> : null}
       <Sec title={t('dl_for')}>

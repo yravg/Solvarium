@@ -23,6 +23,8 @@ import { runAct } from './shell/barActions.js';
 import { KpiChips, kpiFive, MetaBar } from './shell/Ribbon.jsx';
 import TourLaunch from '../onboarding/TourLaunch.jsx';
 
+// SolvaMods (home-hub MOD-001 statusItem): loaded only once a mod is installed (plugins/boot.js sets app._xModsAny)
+const ModStatus = React.lazy(() => import('../views/mods/ModSlots.jsx').then(m => ({ default: m.ModStatus })));
 const usePins = () => { const p = getPins(); useSyncExternalStore(p.subscribe, p.version, p.version); return p; };
 
 // The mock's View popover (four-panel-layout-mock.html, popHtml 'view'): the same rows in the same order, each one doing the real thing.
@@ -228,6 +230,7 @@ export function StatusBar({ app, v }) {
       {i.links ? <span className="it" data-testid="ws-sb-ganttlinks" title={i.links}>{tr('ws.sb.gantt_links', { f: i.links })}</span> : null}
       <button type="button" className={'it' + (i.dirty ? '' : ' ok')} data-testid="ws-sb-dirty" data-dirty={i.dirty ? '1' : '0'} title={tr('ws.sb.rerun')} onClick={() => runAct(app, { do: 'calc', cmd: 'cpm' })}>{i.dirty ? tr('ws.sb.dirty') + (dirtyAt.current ? ' ' + hms(dirtyAt.current) : '') : tr('ws.sb.clean')}</button>
       <span className="it" data-testid="ws-sb-engine">{v.statusText}</span>
+      {app._xModsAny ? <React.Suspense fallback={null}><ModStatus app={app} /></React.Suspense> : null}
       {nWin ? <button type="button" className="it" data-testid="ws-sb-windows" onClick={() => app.wsOpen('U02')}>{tr('ws.sb.windows', { n: nWin })}</button> : null}
       {meta}
       <span className="xtra">

@@ -1,0 +1,59 @@
+/* SolvaMods (home-hub PRD 5.4, canvas board HM18). Prefix smod- (the global .home and .overlay are taken). Tokens only. */
+.smod-bands { display: flex; flex-direction: column; gap: 8px; margin: 0 0 16px; }
+.smod-band { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--warn-line); background: var(--warn-soft); border-radius: var(--radius-m); font-size: 13px; color: var(--text); }
+.smod-band.bad { border-color: var(--bad-line); background: var(--bad-soft); }
+.smod-band p, .smod-band-b { margin: 0; flex: 1; min-width: 0; line-height: 1.45; }
+.smod-tag { flex: none; font-size: 11px; padding: 1px 6px; border: 1px solid var(--line-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text-2); }
+.smod-lnk, .smod-x { border: 0; background: transparent; font: inherit; cursor: pointer; color: var(--accent-ink); padding: 0 4px; }
+.smod-x { color: var(--muted); }
+.smod-lnk:focus-visible, .smod-x:focus-visible, .smod-btn:focus-visible, .smod-sw:focus-visible, .smod-slr:focus-visible, .smod-sti:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.smod-view p { margin: 0 0 8px; }
+.smod-view.compact { display: inline; }
+.smod-muted { color: var(--muted); }
+.smod-strong { font-weight: 600; }
+.smod-badge { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: var(--radius-s); background: var(--card-2); color: var(--text-2); }
+.smod-badge.ok { background: var(--ok-soft); color: var(--ok-ink); }
+.smod-badge.warn { background: var(--warn-soft); color: var(--warn-ink); }
+.smod-badge.bad { background: var(--bad-soft); color: var(--bad-ink); }
+.smod-badge.info { background: var(--accent-soft); color: var(--accent-ink); }
+.smod-list { margin: 0 0 8px; padding-left: 18px; }
+.smod-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 0 0 10px; }
+.smod-table th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.smod-table td { padding: 8px; border-bottom: 1px solid var(--line); }
+.smod-btn { height: 28px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+.smod-btn:disabled { color: var(--dim); cursor: default; }
+.smod-acts { display: flex; gap: 8px; margin-top: 6px; }
+.smod-panel, .smod-screen { padding: 14px 16px; font-size: 13px; color: var(--text); overflow: auto; height: 100%; box-sizing: border-box; }
+.smod-ph { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 15px; }
+.smod-tier { font-size: 11px; padding: 1px 6px; border: 1px solid var(--line-2); border-radius: var(--radius-s); color: var(--text-2); }
+.smod-tier.t1, .smod-tier.t2, .smod-tier.t3 { background: var(--accent-soft); color: var(--accent-ink); border-color: transparent; }
+.smod-err { padding: 10px 12px; border: 1px solid var(--bad-line); background: var(--bad-soft); border-radius: var(--radius-m); }
+.smod-err p { margin: 0; }
+.smod-top { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 15px; }
+.smod-top b { flex: 1; }
+.smod-safe, .smod-row { border: 1px solid var(--line); border-radius: var(--radius-m); padding: 10px 12px; margin-bottom: 10px; background: var(--surface); }
+.smod-safe { display: flex; align-items: center; gap: 10px; }
+.smod-safe p { margin: 0; flex: 1; }
+.smod-row.bad { border-color: var(--bad-line); background: var(--bad-soft); }
+.smod-row p { margin: 4px 0; }
+.smod-rh { display: flex; align-items: center; gap: 8px; }
+.smod-rh b { flex: 1; }
+.smod-pts { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.smod-pts span { font-family: var(--font-code); font-size: 11px; padding: 0 5px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--card); }
+.smod-perm summary { cursor: pointer; color: var(--text-2); }
+.smod-perm ul { margin: 4px 0; padding-left: 18px; }
+.smod-sw { flex: none; width: 32px; height: 18px; border-radius: 9px; border: 0; background: var(--track); position: relative; cursor: pointer; }
+.smod-sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--surface); transition: left var(--dur-fast) var(--ease-std); }
+.smod-sw[aria-checked="true"] { background: var(--accent); }
+.smod-sw[aria-checked="true"]::after { left: 16px; }
+.smod-sw:disabled { opacity: .5; cursor: default; }
+.smod-slash-host { position: relative; height: 0; }
+.smod-slash { position: absolute; left: 0; right: 0; bottom: 6px; z-index: 5; display: flex; flex-direction: column; padding: 6px; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--radius-m); box-shadow: var(--shadow-pop); max-height: 280px; overflow: auto; }
+.smod-gh { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 6px 8px 2px; }
+.smod-slr { display: flex; align-items: center; gap: 10px; border: 0; background: transparent; text-align: left; padding: 6px 8px; border-radius: var(--radius-s); font: inherit; font-size: 13px; color: var(--text); cursor: pointer; }
+.smod-slr span:nth-of-type(1) { flex: 1; color: var(--text-2); }
+.smod-slr[aria-selected="true"], .smod-slr:hover { background: var(--accent-soft); }
+.smod-slr code { font-family: var(--font-code); font-size: 12px; min-width: 130px; }
+.smod-sti { color: var(--accent-ink); }
+.ws-status button.it.smod-sti { padding: 0 10px; border-right: 1px solid var(--line); }
+.smod-sti.bad { color: var(--bad-ink); }
