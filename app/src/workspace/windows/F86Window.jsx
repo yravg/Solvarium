@@ -18,6 +18,7 @@ import { summaryOf } from '../logic/boardsSkills.js';
 import { openCount, emptyState } from '../../alerts/store.js';
 import { RISK_KIND } from '../../analysis/risk/register.js';
 import { bestEffort } from '../../util/safe.js';
+import { finishDayOf } from '../../util/finishDay.js';
 import { addStrings } from '../../i18n/index.js';
 import boards from '../../i18n/ws/boards.js';
 
@@ -112,7 +113,7 @@ export default function F86Window({ api, props }) {
     try { h = dcmaSummary(runHealth(project, c)); } catch (e) { bestEffort('an unsolvable plan has no health line')(e); }
     const cut = app._custom && app._custom.proj;
     try { risks = cut && app.projApi ? app.projApi.loadRecords(cut.cutoffId, RISK_KIND).length : 0; } catch { risks = 0; }
-    return summaryOf({ name: project.name, activities: project.activities.length, resources: (project.resources || []).length, finish: app.fmtDate ? app.fmtDate(c.makespan) : c.makespan, critical: c.critical ? c.critical.size : 0, healthPass: h.pass, healthAll: h.pass + h.warn + h.fail, alerts: openCount((project.ext && project.ext.F76) || emptyState()), risks });
+    return summaryOf({ name: project.name, activities: project.activities.length, resources: (project.resources || []).length, finish: app.fmtDate ? app.fmtDate(finishDayOf(c.makespan)) : finishDayOf(c.makespan), critical: c.critical ? c.critical.size : 0, healthPass: h.pass, healthAll: h.pass + h.warn + h.fail, alerts: openCount((project.ext && project.ext.F76) || emptyState()), risks });
   }, [project]); // eslint-disable-line react-hooks/exhaustive-deps
   const copySummary = async () => { try { await navigator.clipboard.writeText(summary); setMsg(t('ws.lab.copied')); } catch (e) { setMsg(t('ws.kb.err', { error: e.message })); } };
   const exportLedger = () => app.downloadText('research-ledger.csv', ['n,lever,from,to,score,kept', ...rsOut.ledger.map(e => [e.n, e.lever, e.change ? e.change.from : '', e.change ? e.change.to : '', e.score, e.kept ? 'yes' : 'no'].join(','))].join('\n'), 'text/csv;charset=utf-8');
