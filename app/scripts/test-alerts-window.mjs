@@ -82,7 +82,7 @@ ok((h.match(/data-tl-bar="/g) || []).length === live.activities.length && /data-
   const veil = chart({ t, layout: O.overlayLayout(al, { ppd: 7, win: O.horizonOf(a1, recs), dayOf: (d) => new Date(Date.UTC(2024, 6, 15) + d * 86400000) }), loading: true, fmt: String });
   ok(/data-testid="f76-tl-loading"[^>]*>Loading schedule</.test(veil) && /role="status"/.test(veil) && (veil.match(/data-tl-bar="/g) || []).length === live.activities.length, 'TLC-032 "Loading schedule" over the chart while a scenario loads; the blocks stay underneath'); }
 const hn = html(withAlerts, 'planner', { alert: 'n1' });
-ok(/data-testid="f76-question"/.test(hn) && /Which activities/.test(hn) && !/data-testid="f76-recs"/.test(hn) && !/f76-timeline/.test(hn), 'ALR-014 needs input: the question, no recommendations');
+ok(/data-testid="f76-question"/.test(hn) && /Which activities/.test(hn) && /It never guesses the scope/.test(hn) && !/data-testid="f76-recs"/.test(hn) && !/f76-timeline/.test(hn), 'ALR-014 needs input: the question, no recommendations');
 const hv = html(withAlerts, 'viewer', { alert: 'a1' });
 ok(/<button[^>]*disabled=""[^>]*data-testid="f76-create"/.test(hv) && !/data-testid="f76-spec-kind"/.test(hv), 'viewer: read only (no create, no spec edit)');
 const moved = { ...withAlerts, activities: withAlerts.activities.map(x => (x.id === 'A3' ? { ...x, dur: x.dur + 1 } : x)) };

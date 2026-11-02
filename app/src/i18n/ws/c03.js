@@ -727,6 +727,8 @@ const ROWS = [
   ['ws.f72.viewer', 'Viewer: read only', 'Pemirsa: hanya baca'],
   ['ws.f72.empty', 'No activity has a start and a finish location yet.', 'Belum ada aktivitas dengan lokasi mulai dan selesai.'],
   ['ws.f72.goto_data', 'Enter locations', 'Isi lokasi'],
+  ['ws.f72.ask_skedy', 'Ask Skedy to build it', 'Minta Skedy membuatnya'],
+  ['ws.f72.ask_skedy_note', 'Skedy can build one from the schedule. Nothing is written to the schedule.', 'Skedy dapat membuatnya dari jadwal. Tidak ada yang ditulis ke jadwal.'],
   ['ws.f72.fill_zones', 'Fill zone A / B from the names', 'Isi zona A / B dari nama'],
   ['ws.f72.status', '{n} of {total} activities placed · {c} team clashes · {u} without a location', '{n} dari {total} aktivitas ditempatkan · {c} benturan tim · {u} tanpa lokasi'],
   ['ws.f72.slope', 'slope {v} per day · {d} d', 'kemiringan {v} per hari · {d} h'],

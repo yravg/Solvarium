@@ -2507,6 +2507,11 @@
   "f172-switches": "window F172",
   "f172-versionsOnly": "window F172",
   "f173": "window F173",
+  "f183": "window F183",
+  "f183-models": "window F183",
+  "f183-call-*": "window F183",
+  "f72-ask-skedy": "window F72",
+  "f84-rv-merge": "window F84",
   "f173-allow-mmvw9861z27eb35": "window F173",
   "f173-create": "window F173",
   "f173-list": "window F173",
@@ -8255,6 +8260,7 @@
   "ws-sb-stamp": "status bar cell hidden by width or by the same text in another cell; present in the DOM"
  },
  "dynamic": [
+  "f183-call-*",
   "acr-view-briefing",
   "acr-view-drivers",
   "acr-view-exposure",

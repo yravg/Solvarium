@@ -253,7 +253,7 @@ export default function F76Window({ api, props }) {
                       {alert.source === 'rule' ? <div>{alert.text}</div> : null}
                       {alert.status === 'needs_input' ? (
                         <div className="c4-sec warn" data-testid="f76-question">
-                          <b>{t('ws.alr.agent_asks')}</b> {alert.question}
+                          <b>{t('ws.alr.agent_asks')}</b> {alert.question} <span className="c4-muted">{t('ws.alr.no_guess')}</span>
                           <div className="c4-row" style={{ marginTop: 6 }}>{scopes.map((w, i) => <Btn key={w} onClick={() => setAnswer('#' + w)} disabled={ro} data-testid={'f76-scope-' + i}>{w}</Btn>)}</div>
                           <div className="c4-row" style={{ marginTop: 6 }}>
                             <input type="text" value={answer} onChange={e => setAnswer(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') onAnswer(); }} placeholder={t('ws.alr.answer_ph')} aria-label={t('ws.alr.answer_ph')} style={{ flex: 1, padding: '4px 8px' }} data-testid="f76-answer" />
