@@ -1,0 +1,36 @@
+# Canvas boards: handoff
+
+Roadmap: [docs/roadmap/canvas-boards.md](../roadmap/canvas-boards.md). Canvas: https://claude.ai/artifact/1MrkeNLectNJjwzs9nv3bv
+
+| Step | State | Evidence |
+|---|---|---|
+| 1 New tab | done | dbd46f233; `test-whatsnew`, `test-ws-w2`, `test-ws-planlab`, `test-whatsnew-ui` pass |
+| 2 Harbour Viaduct | done | 5ada69778; `test-agent-templates`, `test-projects` pass |
+| 3 Demo pack | open | |
+| 4 S05 + S19 Alerts | open | |
+| 5 S03 Changes | open | |
+| 6 S13 Optimize / F80 | open | |
+| 7 S10 time-location | open | |
+| 8 S07, S08, S27 skills | open | |
+| 9 S14 wiki | open | |
+| 10 S16 import | open | |
+| 11 S21 admin | open | |
+| 12 S06, S20, S18, S25, S09 | blocked | overlap with the main-pages wave, check it first |
+| 13 Live runs | open | |
+| 14 Canvas status | open | |
+
+## Open questions
+
+- Owner: authorise `yraverage-hub` through /mcp, so cards can be claimed. Until then commits carry a feature code.
+- Owner: `orca` is not on PATH, so board work runs through a plain background agent. Re-install the Orchestration skill if it is wanted.
+
+## Known failures and gaps
+
+- CHANGELOG lines for steps 1 and 2 are not written: `CHANGELOG.md` is claimed by claude-chat-tab. Add them after that claim ends.
+- Commit 5ada69778 carries `PRD: T-demos`, which is not a real Hub card.
+- The New tab has no count badge: that needs `shell/Ribbon.jsx`, which holds another session's uncommitted changes.
+- A period of 1 day keeps today and yesterday, by the UTC calendar.
+
+## Next step
+
+Step 3: find what each demo lacks, then seed it.
