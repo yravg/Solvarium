@@ -63,7 +63,7 @@ const T = [
   ['ws.pj.none_hd', 'Nothing found', 'Tidak ada hasil'],
   ['ws.pj.none_query', 'Nothing matches "{q}".', 'Tidak ada yang cocok dengan "{q}".'],
   ['ws.pj.none_filter', 'Try another tab, type or search.', 'Coba tab, tipe, atau pencarian lain.'],
-  ['ws.pj.demos_lead', 'Sample schedules: a construction job and PSPLIB benchmarks. Opening one clones it; the catalog stays read-only.', 'Contoh jadwal: pekerjaan konstruksi dan benchmark PSPLIB. Membuka satu akan menyalinnya; katalog tetap hanya-baca.'],
+  ['ws.pj.demos_lead', 'Sample schedules: Primavera P6 and Spider Project demo files, a construction job and PSPLIB benchmarks. Opening one clones it; the catalog stays read-only.', 'Contoh jadwal: berkas demo Primavera P6 dan Spider Project, pekerjaan konstruksi, dan benchmark PSPLIB. Membuka satu akan menyalinnya; katalog tetap hanya-baca.'],
   ['ws.pj.activities', '{n} activities', '{n} aktivitas'],
   ['ws.pj.versions', '{n} versions', '{n} versi'],
   ['ws.pj.version_one', '1 version', '1 versi'],

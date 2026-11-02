@@ -80,10 +80,10 @@ export const projectActions = {
   // toProject also saves a My-projects copy, like Import.
   async projOpenLibraryFile(f, toProject) {
     try {
-      // A folder picked in the browser (static build) carries its File; the dev server streams the rest.
-      const r = f.file ? null : await fetch('/api/library/file?' + new URLSearchParams({ root: f.root, rel: f.rel }));
+      // A folder picked in the browser (static build) carries its File; a demo file has its url (DemoFolders.jsx); the dev server streams the rest.
+      const r = f.file ? null : await fetch(f.url || '/api/library/file?' + new URLSearchParams({ root: f.root, rel: f.rel }));
       if (r && !r.ok) throw new Error(f.name + ': ' + (await r.text() || r.status));
-      const err = await this.importFile(f.file ? new File([f.file], f.name) : new File([await r.blob()], f.name), { toProject });
+      const err = await this.importFile(f.file ? new File([f.file], f.name) : new File([await r.blob()], f.name), { toProject, ...(f.login ? { sprjLogin: f.login } : {}) });
       if (err) throw new Error(err);
     } catch (err) { this.projErr(err); }
   },
