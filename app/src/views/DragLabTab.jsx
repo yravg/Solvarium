@@ -3,11 +3,12 @@ import React from 'react';
 import ParityBadge from '../projects/ParityBadge.jsx';
 import { Select, Segmented, Table, Th, Section } from '../design/ui';
 import { tr } from '../i18n/index.js';
+import { bestEffort } from '../util/safe.js';
 import './DragLabTab.css';
 
 const mono = "var(--font-mono)";
 // Below 1440 px the rail starts folded; a state the user stored wins (owner rule 2026-11-01)
-const startFolded = () => { let s = null; try { s = localStorage.getItem('airl.rail.drag-left'); } catch {} return s === null && window.innerWidth < 1440; };
+const startFolded = () => { let s = null; try { s = localStorage.getItem('airl.rail.drag-left'); } catch (e) { bestEffort('drag rail: storage blocked')(e); } return s === null && window.innerWidth < 1440; };
 
 function Calculator({ v, short }) {
   return (

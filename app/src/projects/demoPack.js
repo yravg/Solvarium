@@ -4,6 +4,7 @@
 //   demoPack(E, project, { now, startDate })  -> { project, tag, scenarios, risks, inputs }   project = the payload with ext.F76 and the F23 baseline reference
 //   storePack(store, kv, row, cutoff, pack)   -> writes the tag, the register and the ranges as version records, the scenarios under the app's scenario key
 // A demo that states a limit in the catalog (`scope`) gets no pack: projects/store.js decides.
+import { STORAGE_KEYS } from '../ids.js';
 import * as Alerts from '../alerts/store.js';
 import { snapshotOf } from '../alerts/rules.js';
 import { expandTemplate } from '../analysis/risk/uncertainty.js';
@@ -54,7 +55,7 @@ export function demoPack(E, project, { now, startDate }) {
 }
 
 // the key of App.scenarioKey: a built-in dataset (Riverside) keeps its dataset key, so it is tagged by that and no version
-export const scenarioKeyOf = (row, cutoff, project) => 'airl.scenarios.v1:' + (project.key === 'custom' ? row.code + '|' + cutoff.label : project.key + '|') + '|' + project.name;
+export const scenarioKeyOf = (row, cutoff, project) => STORAGE_KEYS.scenariosPrefix + (project.key === 'custom' ? row.code + '|' + cutoff.label : project.key + '|') + '|' + project.name;
 
 /** kv = the storage the app's scenarios live in (localStorage in the browser). Runs once, on a fresh clone with its one version. */
 export function storePack(store, kv, row, cutoff, pack, startDate) {
