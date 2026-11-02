@@ -28,6 +28,7 @@ const page = '<script>\n/*SEED_BEGIN*/\nvar SEED_DATA={};\n/*SEED_END*/\n</scrip
 const out = swapSeed(page, data([f({ note: '</script>' })]));
 assert.ok(!out.includes('note":"</script>'), 'a closing tag in the data cannot end the script');
 assert.equal(readSeed(out).features[0].note, '</script>', 'the seed reads back');
+assert.equal(readSeed(swapSeed(page.replace(/\n/g, '\r\n'), data([f()]))).features[0].slug, 'a', 'a CRLF checkout works');
 assert.throws(() => swapSeed('<p>', {}), /SEED/, 'a page with no block throws');
 
 const real = JSON.parse(readFileSync(DATA, 'utf8'));
