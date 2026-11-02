@@ -48,13 +48,13 @@ Priority: P0 ships first, P1 follows. Status: every row is `missing`.
 
 ### Menu bar (not on canvas v3)
 
-Owner, 2026-11-02: "Home tab needs its own menu bar custom and make sure it's detailed just like milestone.yraveragehub.io". The live Milestone Home has a top bar and a side menu, so this PRD reads "menu bar" as both. Board HM15 confirms that reading and the final items. Each item reuses an existing action. Milestone is the reference for structure and detail, not for look.
+Owner, 2026-11-02: "Home tab needs its own menu bar custom and make sure it's detailed just like milestone.yraveragehub.io". Milestone's detailed menu is its Ribbon: named tabs, labelled groups, a sentence on what each tab does. Its Home also has a top bar and a side menu. This PRD takes all three, listed in `docs/design/home-tab-canvas/reference/milestone/menu-items.md`. Board HM15 confirms this reading and the final items. Milestone is the reference for structure and detail, not for look.
 
 | ID | P | Requirement | Acceptance |
 |---|---|---|---|
-| HOM-007 | P0 | Home has its own menu bar in the ribbon's place: side menu toggle, Back, page name, command palette, Open file, New project, account status. Milestone's top bar has the same set. | The bar shows on `#tab=home` only. Every button calls the existing action of that name. Back is disabled with no previous page. |
-| HOM-008 | P0 | Home has a side menu between the icon rail and the page, in the groups of Milestone's: New chat; Schedules (up to 5 recent with activity counts, then View all); Places (Projects, Assist, templates, Models); the add-ins that exist in the app; a footer with workspace, language and theme. | Each entry opens its screen. Schedule rows and counts match the Projects store. View all opens Projects. The open or closed state is remembered per user. |
-| HOM-009 | P0 | The menu bar and side menu follow the global rules: tokens only, keyboard, 1024 px, every string in `ws.home.*`. The side menu starts closed at 1024 px. | At 1024 px the toggle opens it over the page with no sideways scroll. Esc closes it and focus returns to the toggle. |
+| HOM-007 | P0 | Home has its own detailed menu bar in the ribbon's place, with tabs and labelled groups for a planner's first step. Proposed tabs: File (new, open, import, recent, export), Connections (P6, MS Project, Spider, Excel, models), Skedy (ask, presets, memory, Assist), View (recent as Cards or Table, theme, language, panels), Help (shortcuts, command palette, tutorials, about), Quick access. Each tab ends with one sentence on what it does. | The bar shows on `#tab=home` only. Every item calls an existing command from `cmdRegistry`, or is left out. No dead control. An item that needs a schedule is disabled with the reason, as in HOM-041. |
+| HOM-008 | P0 | Home has a side menu in the groups of Milestone's: New chat; Schedules (up to 5 recent with activity counts, then View all); Places (Projects, Assist, templates, Models); the add-ins that exist in the app; a footer with workspace, language and theme. It opens in the left panel beside the icon rail, never as a second icon strip and never as a floating window. | Each entry opens its screen. Schedule rows and counts match the Projects store. View all opens Projects. The open or closed state is remembered per user. |
+| HOM-009 | P0 | The menu bar and side menu follow the global rules: tokens only, keyboard, 1024 px, every string in `ws.home.*`. The side menu starts closed at 1024 px. Menu bar tabs that do not fit fold into More. | At 1024 px no item is lost and there is no sideways scroll. Arrow keys move between tabs. Esc closes the side menu and focus returns to its toggle. |
 
 ### Composer
 
@@ -215,5 +215,5 @@ Before landing, every board is checked at 1024 px, with long strings, by keyboar
 
 | # | What | Default |
 |---|---|---|
-| HM15 | Home menu bar and side menu at 1528 and 1024 px, with the five HM09 pieces placed | HOM-007 to HOM-009 as written. The owner confirms the "top bar plus side menu" reading on this board |
+| HM15 | Home menu bar, one view per tab, and the side menu, at 1528 and 1024 px, with the five HM09 pieces placed | HOM-007 to HOM-009 as written. The owner confirms the reading and the tabs on this board |
 | HM12, HM13 | "Sample data" label on the run log components, and an HM08 note that replaces "sample content never ships" | HOM-114 as written |

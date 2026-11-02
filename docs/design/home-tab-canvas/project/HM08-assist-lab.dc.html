@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HM08 Assist as the lab: five screens of real B1 components</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="board"><div class="hd"><div class="hdt"><span class="ey">HM08</span><h1 class="ttl">Assist as the lab: five screens of real B1 components</h1><p class="ext">The agent page keeps everything it has and gains Review, Team, Runs and Knowledge.</p></div><div class="vw" role="group" aria-label="Compare"><button type="button" aria-pressed="{{is_before}}" onClick="{{go_before}}">Before</button><button type="button" aria-pressed="{{is_th}}" onClick="{{go_th}}">Thread</button><button type="button" aria-pressed="{{is_rv}}" onClick="{{go_rv}}">Review</button><button type="button" aria-pressed="{{is_tm}}" onClick="{{go_tm}}">Team</button><button type="button" aria-pressed="{{is_rn}}" onClick="{{go_rn}}">Runs</button><button type="button" aria-pressed="{{is_kn}}" onClick="{{go_kn}}">Knowledge</button></div></div><div class="win">
+<sc-if value="{{is_before}}" hint-placeholder-val="{{ false }}"><div class="v"><img src="img/b-assist.png" width="1528" height="960" alt="Today: the Assist page"></div></sc-if>
+<sc-if value="{{is_th}}" hint-placeholder-val="{{ false }}"><div class="v"><img src="img/a-top.png" width="1528" height="214" alt="Title row, tab row and ribbon, Assist selected"><div class="mid"><img class="rail" src="img/a-rail.png" width="25" height="722" alt="Icon rail"><div class="as"><div class="at"><span class="on">Thread</span><span>Review</span><span>Team</span><span>Runs</span><span>Knowledge</span></div><div class="ab" style="grid-template-columns: 1.3fr 1fr 1fr"><figure><img src="img/ai-answer.png" alt="ai-answer, template B1"><img src="img/chat-composer.png" alt="chat-composer, template B1"></figure><figure><img src="img/thinking-state.png" alt="thinking-state, template B1"><img src="img/tool-call-card.png" alt="tool-call-card, template B1"></figure><figure><img src="img/model-picker.png" alt="model-picker, template B1"><img src="img/thinking-loader.png" alt="thinking-loader, template B1"></figure></div></div></div><img src="img/c-L-status.png" width="1528" height="24" alt="Status bar"></div></sc-if>
+<sc-if value="{{is_rv}}" hint-placeholder-val="{{ true }}"><div class="v"><img src="img/a-top.png" width="1528" height="214" alt="Title row, tab row and ribbon, Assist selected"><div class="mid"><img class="rail" src="img/a-rail.png" width="25" height="722" alt="Icon rail"><div class="as"><div class="at"><span>Thread</span><span class="on">Review</span><span>Team</span><span>Runs</span><span>Knowledge</span></div><div class="ab" style="grid-template-columns: 2fr 1fr"><figure><img src="img/review-center.png" alt="review-center, template B1"></figure><figure><img src="img/approval-card.png" alt="approval-card, template B1"><img src="img/agent-ledger.png" alt="agent-ledger, template B1"><img src="img/decision-inbox.png" alt="decision-inbox, template B1"></figure></div></div></div><img src="img/c-L-status.png" width="1528" height="24" alt="Status bar"></div></sc-if>
+<sc-if value="{{is_tm}}" hint-placeholder-val="{{ false }}"><div class="v"><img src="img/a-top.png" width="1528" height="214" alt="Title row, tab row and ribbon, Assist selected"><div class="mid"><img class="rail" src="img/a-rail.png" width="25" height="722" alt="Icon rail"><div class="as"><div class="at"><span>Thread</span><span>Review</span><span class="on">Team</span><span>Runs</span><span>Knowledge</span></div><div class="ab" style="grid-template-columns: 1fr 1fr"><figure><img src="img/agent-tree.png" alt="agent-tree, template B1"></figure><figure><img src="img/agent-cursors.png" alt="agent-cursors, template B1"></figure></div></div></div><img src="img/c-L-status.png" width="1528" height="24" alt="Status bar"></div></sc-if>
+<sc-if value="{{is_rn}}" hint-placeholder-val="{{ false }}"><div class="v"><img src="img/a-top.png" width="1528" height="214" alt="Title row, tab row and ribbon, Assist selected"><div class="mid"><img class="rail" src="img/a-rail.png" width="25" height="722" alt="Icon rail"><div class="as"><div class="at"><span>Thread</span><span>Review</span><span>Team</span><span class="on">Runs</span><span>Knowledge</span></div><div class="ab" style="grid-template-columns: 1fr 1fr"><figure><img src="img/trace-waterfall.png" alt="trace-waterfall, template B1"></figure><figure><img src="img/plan-vs-actual.png" alt="plan-vs-actual, template B1"><img src="img/fan-out-grid.png" alt="fan-out-grid, template B1"></figure></div></div></div><img src="img/c-L-status.png" width="1528" height="24" alt="Status bar"></div></sc-if>
+<sc-if value="{{is_kn}}" hint-placeholder-val="{{ false }}"><div class="v"><img src="img/a-top.png" width="1528" height="214" alt="Title row, tab row and ribbon, Assist selected"><div class="mid"><img class="rail" src="img/a-rail.png" width="25" height="722" alt="Icon rail"><div class="as"><div class="at"><span>Thread</span><span>Review</span><span>Team</span><span>Runs</span><span class="on">Knowledge</span></div><div class="ab" style="grid-template-columns: 1fr 1fr 1fr"><figure><img src="img/memory-panel.png" alt="memory-panel, template B1"></figure><figure><img src="img/context-map.png" alt="context-map, template B1"><img src="img/kpi-chart.png" alt="kpi-chart, template B1"></figure><figure><img src="img/autonomy-dial.png" alt="autonomy-dial, template B1"></figure></div></div></div><img src="img/c-L-status.png" width="1528" height="24" alt="Status bar"></div></sc-if>
+</div><div class="notes"><div class="note"><h2>PRD rows</h2><ul><li>HOM-110 five sub-screens, nothing removed</li><li>HOM-111 real B1 source, vendored, lazy</li><li>HOM-112 sample content never ships</li><li>HOM-113 run log foundation</li></ul></div><div class="note"><h2>Read this</h2><ul><li>Component pictures are real B1 renders from the catalogue</li><li>They still hold catalogue sample text</li><li>Boards HM09 to HM14 say what real data fills each one</li></ul></div><div class="note"><h2>Shared with Home</h2><ul><li>Same chat session, memory and lessons</li><li>Accept in either place writes the same decision</li><li>An improvement learned in one shows in the other</li></ul></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1360}}'>
+class Component extends DCLogic {
+state = { v: 'rv' };
+renderVals() {
+const v = this.state.v;
+return { is_before: v === 'before', go_before: () => this.setState({ v: 'before' }), is_th: v === 'th', go_th: () => this.setState({ v: 'th' }), is_rv: v === 'rv', go_rv: () => this.setState({ v: 'rv' }), is_tm: v === 'tm', go_tm: () => this.setState({ v: 'tm' }), is_rn: v === 'rn', go_rn: () => this.setState({ v: 'rn' }), is_kn: v === 'kn', go_kn: () => this.setState({ v: 'kn' }) };
+}
+}
+</script>
+</body>
+</html>
