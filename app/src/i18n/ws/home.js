@@ -52,6 +52,14 @@ const en = {
   'ws.home.cmp_sent': 'Sent to Skedy.', 'ws.home.cmp_open_assist': 'Open in Assist',
   'ws.home.cmp_not_sent': 'Skedy could not take the question yet. Your text is kept; try again.',
   'ws.home.m_back': 'Back', 'ws.home.m_forward': 'Forward', 'ws.home.m_projects': 'Projects', 'ws.home.m_find': 'Find', 'ws.home.m_favourites': 'Edit favourites',
+  'ws.home.start_from': 'Start from', 'ws.home.more_in_assist': 'More in Assist', 'ws.home.needs_a_schedule': 'Needs a schedule',
+  'ws.home.s_import': 'Import a schedule', 'ws.home.s_new': 'New project', 'ws.home.s_build': 'Build with Skedy',
+  'ws.home.s_health': 'Schedule health', 'ws.home.s_critical': 'Critical path', 'ws.home.s_summary': 'Schedule summary',
+  'ws.home.recent': 'Recent schedules', 'ws.home.recent_view': 'View', 'ws.home.cards': 'Cards', 'ws.home.table': 'Table', 'ws.home.go_plan': 'Go to Plan',
+  'ws.home.card_meta': '{code} · {n} activities · {when}', 'ws.home.card_meta_nocount': '{code} · {when}', 'ws.home.demo': 'Demo', 'ws.home.from_template': 'New from a template',
+  'ws.home.col_name': 'Name', 'ws.home.col_code': 'Code', 'ws.home.col_activities': 'Activities', 'ws.home.col_dataDate': 'Data date', 'ws.home.col_edited': 'Edited',
+  'ws.home.open_schedule': 'Open {name}', 'ws.home.recent_none': 'No schedules yet', 'ws.home.recent_none_body': 'Drop a file above, or look around with a demo project.',
+  'ws.home.open_demo': 'Open a demo', 'ws.home.build_label': 'Build a schedule with Skedy',
 };
 const id = {
   'ws.home.menu': 'Menu Beranda', 'ws.home.more': 'Lainnya', 'ws.home.more_about': 'Selengkapnya tentang tab ini', 'ws.home.about_tab': 'Tentang tab ini',
@@ -105,5 +113,13 @@ const id = {
   'ws.home.cmp_sent': 'Terkirim ke Skedy.', 'ws.home.cmp_open_assist': 'Buka di Asisten',
   'ws.home.cmp_not_sent': 'Skedy belum bisa menerima pertanyaan. Teks Anda tetap ada; coba lagi.',
   'ws.home.m_back': 'Kembali', 'ws.home.m_forward': 'Maju', 'ws.home.m_projects': 'Proyek', 'ws.home.m_find': 'Cari', 'ws.home.m_favourites': 'Atur favorit',
+  'ws.home.start_from': 'Mulai dari', 'ws.home.more_in_assist': 'Lainnya di Asisten', 'ws.home.needs_a_schedule': 'Perlu jadwal',
+  'ws.home.s_import': 'Impor jadwal', 'ws.home.s_new': 'Proyek baru', 'ws.home.s_build': 'Bangun dengan Skedy',
+  'ws.home.s_health': 'Kesehatan jadwal', 'ws.home.s_critical': 'Lintasan kritis', 'ws.home.s_summary': 'Ringkasan jadwal',
+  'ws.home.recent': 'Jadwal terbaru', 'ws.home.recent_view': 'Tampilan', 'ws.home.cards': 'Kartu', 'ws.home.table': 'Tabel', 'ws.home.go_plan': 'Ke Rencana',
+  'ws.home.card_meta': '{code} · {n} aktivitas · {when}', 'ws.home.card_meta_nocount': '{code} · {when}', 'ws.home.demo': 'Demo', 'ws.home.from_template': 'Baru dari templat',
+  'ws.home.col_name': 'Nama', 'ws.home.col_code': 'Kode', 'ws.home.col_activities': 'Aktivitas', 'ws.home.col_dataDate': 'Tanggal data', 'ws.home.col_edited': 'Diubah',
+  'ws.home.open_schedule': 'Buka {name}', 'ws.home.recent_none': 'Belum ada jadwal', 'ws.home.recent_none_body': 'Letakkan berkas di atas, atau lihat-lihat dengan proyek demo.',
+  'ws.home.open_demo': 'Buka demo', 'ws.home.build_label': 'Bangun jadwal dengan Skedy',
 };
 export default { en, id };

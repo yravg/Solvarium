@@ -101,6 +101,76 @@ const count = (pg, sel) => pg.locator(sel).count();
   await ctx.close();
 }
 
+// ---- step 4: Start from and Recent schedules (HOM-030, 031, 041, 043, 080; boards HM01, HM06)
+{
+  const { ctx, pg, errs } = await fresh(1600, 1000);
+  await pg.waitForSelector('[data-testid=home-starts]', { timeout: 20000 }).catch(() => {});
+  ok(await count(pg, '[data-testid^=home-start-]') === 6, 'HOM-030: six starts show');
+  const off = async (id) => pg.locator('[data-testid=home-start-' + id + ']').getAttribute('aria-disabled');
+  ok((await off('health')) === 'true' && (await off('critical')) === 'true' && (await off('summary')) === 'true', 'HOM-041: health, critical path and summary are disabled without a project');
+  ok(/needs a schedule/i.test(await pg.locator('[data-testid=home-start-health]').innerText()) && /needs a schedule/i.test(await pg.locator('[data-testid=home-start-health]').getAttribute('title') || ''), 'the reason shows as text and in the title');
+  ok((await off('import')) === null && (await off('new')) === null && (await off('build')) === null, 'import, new project and build stay live');
+  await pg.waitForSelector('[data-testid=home-recent]', { timeout: 10000 }).catch(() => {});
+  const empty = await count(pg, '[data-testid=home-recent-empty]') === 1;
+  ok(empty, 'HOM-043: an empty store shows No schedules yet with Open a demo');
+  await pg.locator('[data-testid=home-start-build]').click();
+  ok(!!(await pg.waitForSelector('[data-testid=schedule-builder]', { timeout: 10000 }).catch(() => null)), 'Build with Skedy opens the ScheduleBuilder');
+  await pg.locator('[data-testid=builder-close]').click();
+  const [chooser] = await Promise.all([pg.waitForEvent('filechooser', { timeout: 3000 }).catch(() => null), pg.locator('[data-testid=home-start-import]').click()]);
+  ok(!!chooser, 'Import a schedule opens the file picker');
+  if (empty) { await pg.locator('[data-testid=home-recent-empty] button').first().click(); await pg.waitForFunction(() => window.__wsApp.projActive(), null, { timeout: 30000 }).catch(() => {}); }
+  ok(await pg.evaluate(() => !!window.__wsApp.projActive()), 'Open a demo opens a project');
+  await pg.evaluate(() => window.__wsApp.setState({ tab: 'home' })); await pg.waitForSelector('[data-testid=home-recent-grid]', { timeout: 10000 }).catch(() => {});
+  ok((await off('health')) === null, 'with a project open, Schedule health is live');
+  const rowsN = await pg.evaluate(() => (window.__wsApp.state.projRows || []).length);
+  const cards = await count(pg, '[data-testid^=home-card-]');
+  ok(cards === Math.min(rowsN, 5) + 1, 'HOM-031: one card per stored schedule (up to 5) plus New from a template (' + cards + ')');
+  const want = await pg.evaluate(() => { const p = [...window.__wsApp.state.projRows].sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))[0]; const c = p.cutoffs.reduce((a, b) => (!a || b.cutoff_date > a.cutoff_date ? b : a), null); return { id: p.id, name: p.name, code: p.code, n: c.activity_count }; });
+  const card = await pg.locator('[data-testid=home-card-' + want.id + ']').innerText();
+  ok(card.includes(want.name) && card.includes(want.code) && card.includes(String(want.n)), 'the card shows the Projects name, code and activity count');
+  await pg.waitForSelector('[data-testid=home-card-' + want.id + '] [data-thumb=bars], [data-testid=home-card-' + want.id + '] [data-thumb=wbs]', { timeout: 10000 }).catch(() => {});
+  ok(await count(pg, '[data-testid=home-card-' + want.id + '] [data-thumb=bars] rect') > 0 || await count(pg, '[data-testid=home-card-' + want.id + '] [data-thumb=wbs]') > 0, 'the thumbnail is drawn from the schedule');
+  await pg.locator('[data-testid=home-recent-table]').click();
+  ok(await count(pg, '[data-testid=home-recent-tablebox]') === 1 && await count(pg, '[data-testid=home-recent-grid]') === 0, 'the Table switch shows the table');
+  ok(await pg.locator('[data-testid=home-recent-tablebox] th').count() === 5, 'wide table: name, code, activities, data date, edited');
+  await pg.reload(); await pg.waitForSelector('[data-testid=home-recent]', { timeout: 20000 }).catch(() => {});
+  await pg.waitForSelector('[data-testid=home-recent-tablebox]', { timeout: 10000 }).catch(() => {});
+  ok(await pg.locator('[data-testid=home-recent-table]').getAttribute('aria-pressed') === 'true', 'the switch is remembered after a reload');
+  await pg.locator('[data-testid=home-recent-cards]').click();
+  ok(await count(pg, '[data-testid=home-recent-grid]') === 1, 'the Cards switch shows the cards again');
+  await pg.locator('[data-testid=home-go-plan]').click(); await pg.waitForTimeout(500);
+  ok(await pg.evaluate(() => window.__wsApp.state.tab) === 'projects', 'Go to Plan opens Projects');
+  await pg.evaluate(() => window.__wsApp.setState({ tab: 'home' })); await pg.waitForSelector('[data-testid=home-starts]', { timeout: 10000 }).catch(() => {});
+  if (await pg.evaluate(() => !window.__wsApp.projActive())) { await pg.locator('[data-testid=home-card-' + want.id + ']').click(); await pg.waitForFunction(() => window.__wsApp.projActive(), null, { timeout: 30000 }).catch(() => {}); await pg.evaluate(() => window.__wsApp.setState({ tab: 'home' })); }
+  await pg.locator('[data-testid=home-start-health]').click();
+  await pg.waitForFunction(() => (window.__wsApp.state.agent.msgs || []).some(m => m.role === 'user'), null, { timeout: 15000 }).catch(() => {});
+  ok(await pg.evaluate(() => window.__wsApp.state.tab) === 'agent', 'Schedule health opens Assist');
+  ok(await pg.evaluate(() => (window.__wsApp.state.agent.msgs || []).some(m => m.role === 'user' && /DCMA/i.test(m.text))), 'and sends the dcma preset in a new chat');
+  await pg.evaluate(() => window.__wsApp.setState({ tab: 'home' })); await pg.waitForSelector('[data-testid=home-more-assist]', { timeout: 10000 }).catch(() => {});
+  await pg.locator('[data-testid=home-more-assist]').click(); await pg.waitForTimeout(300);
+  ok(await pg.evaluate(() => window.__wsApp.state.tab) === 'agent', 'More in Assist opens Assist');
+  await pg.evaluate(() => window.__wsApp.setState({ tab: 'home' })); await pg.waitForSelector('[data-testid^=home-card-]', { timeout: 10000 }).catch(() => {});
+  await pg.locator('[data-testid=home-card-' + want.id + ']').click(); await pg.waitForTimeout(1500);
+  ok(await pg.evaluate(() => window.__wsApp.state.tab) === 'dash', 'a card opens its schedule');
+  ok(errs.length === 0, 'no page errors in Start from and Recent' + (errs.length ? ': ' + errs[0] : ''));
+  await ctx.close();
+}
+
+// ---- step 4 at 1024 px: two start columns, three card slots, Edited drops first (HOM-080)
+{
+  const { ctx, pg } = await fresh(1024, 768);
+  await pg.waitForSelector('[data-testid=home-recent]', { timeout: 20000 }).catch(() => {});
+  if (await count(pg, '[data-testid=home-recent-empty]')) { await pg.locator('[data-testid=home-recent-empty] button').first().click(); await pg.waitForFunction(() => window.__wsApp.projActive(), null, { timeout: 30000 }).catch(() => {}); await pg.evaluate(() => window.__wsApp.setState({ tab: 'home' })); }
+  await pg.waitForSelector('[data-testid=home-recent-grid]', { timeout: 10000 }).catch(() => {});
+  ok(await count(pg, '[data-testid^=home-card-]') <= 3, '1024 px: at most three card slots');
+  const cols = await pg.evaluate(() => getComputedStyle(document.querySelector('.home-starts')).gridTemplateColumns.split(' ').length);
+  ok(cols === 2, '1024 px: starts in two columns (' + cols + ')');
+  await pg.locator('[data-testid=home-recent-table]').click();
+  ok(await pg.locator('[data-testid=home-recent-tablebox] th').count() === 4, '1024 px: Edited is dropped from the table');
+  ok(await pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no sideways scroll at 1024 px with starts and recent');
+  await ctx.close();
+}
+
 // ---- a deep link keeps working (HOM-003)
 {
   const { ctx, pg } = await fresh(1600, 1000, '#tab=models');

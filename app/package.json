@@ -154,6 +154,7 @@
     "test:home-tab": "node scripts/test-home-tab.mjs",
     "test:home-tab-ui": "node scripts/test-home-tab-ui.mjs",
     "test:home-composer": "node scripts/test-home-composer.mjs",
+    "test:home-starts": "node scripts/test-home-starts.mjs",
     "test:navtree-ui": "node scripts/test-navtree-ui.mjs",
     "test:tree-window-ui": "node scripts/test-tree-window-ui.mjs",
     "test:ref005": "node scripts/test-ref005.mjs",
