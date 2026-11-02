@@ -188,7 +188,7 @@ export const agentChatActions = {
             return;
           }
         } catch (e) {
-          await this.agentReply({ role: 'agent', text: e.resetsAt ? tr('models.ai_limit', { time: new Date(e.resetsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }) : prov.name + ' unavailable (' + e.message + ') — using the rule-based agent.', chips: [], mode: 'rules', warn: true });
+          await this.agentReply({ role: 'agent', text: e.resetsAt ? tr('models.ai_limit', { time: new Date(e.resetsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }) : prov.name + ' unavailable (' + e.message + ') — using the rule-based agent.', chips: [], mode: 'rules', warn: true, down: true }); // down: Home reads it (HOM-063)
         }
       }
       const r = Agent.resolveEditIntent(p, msg, null, null, { startDate: this.state.startDate }); // FEAT-13: calendar dates count from the start date

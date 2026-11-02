@@ -37,7 +37,7 @@ function ScheduleChip({ app, name }) {
   );
 }
 
-export default function HomeComposer({ app, v }) {
+export default function HomeComposer({ app, v, top }) { // top: what Home shows above the text box (views/HomeImport.jsx, HOM-023, 060, 080)
   const name = app.projActive && app.projActive() && app.project ? String(app.project.name || '') : ''; // the open schedule, as the context line reads it
   const [text, setText] = React.useState('');
   const [sent, setSent] = React.useState(null); // null: nothing to say; true: sent; false: not taken, the text stays
@@ -61,6 +61,7 @@ export default function HomeComposer({ app, v }) {
   return (
     <div className="home-cmp-wrap">
       <div className="home-cmp" data-testid="home-composer">
+        {top}
         <textarea className="home-cmp-tx" aria-label={tr('ws.home.cmp_label')} placeholder={tr(name ? 'ws.home.cmp_ph' : 'ws.home.cmp_ph_none')}
           data-testid="home-cmp-text" value={text} onChange={e => { setText(e.target.value); setSent(null); }} onKeyDown={onKey} />
         <div className="home-cmp-f">
