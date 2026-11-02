@@ -366,5 +366,54 @@ const snap = (pg) => pg.evaluate(() => JSON.stringify(window.__wsApp.project));
   await ctx.close();
 }
 
+// ---- owner decisions 2026-11-02: the Retry rule on Home and Assist (homeComposer.retryPrompt), a recommended demo (homeStarts.recommendDemo).
+// No model here: a connected model whose call fails is stubbed at the app level (window.__wsApp state and modelStore.chat), never in production defaults.
+{
+  const { ctx, pg, errs } = await fresh(1600, 1000);
+  await pg.waitForSelector('[data-testid=home-composer]', { timeout: 20000 }).catch(() => {});
+  const box = pg.locator('[data-testid=home-cmp-text]'), Q = 'Tell me about the roof sequence', note = pg.locator('[data-testid=home-cmp-note]');
+  await pg.evaluate(() => {
+    const a = window.__wsApp; a.__rt = { chat: a.modelStore.chat, model: a.state.agent.model, kb: a.agentKnowledge, calls: 0 };
+    a.modelStore.chat = () => { a.__rt.calls++; return Promise.reject(new Error('Failed to fetch')); };
+    a.setState(s => ({ agent: { ...s.agent, model: { on: true, providerId: 'ollama', providers: { ollama: { connected: true, model: 'test-model' } } } } }));
+  });
+  await box.fill(Q); await pg.keyboard.press('Enter');
+  await pg.waitForSelector('[data-testid=home-cmp-retry-model]', { timeout: 15000 }).catch(() => {});
+  const line = await note.innerText().catch(() => '');
+  ok(/The model did not answer \(Ollama: offline\)\. The rule-based answer is shown\./.test(line), 'model failed, rules answered: one line with the reason (' + JSON.stringify(line.split('\n')[0]) + ')');
+  ok(await count(pg, '[data-testid=home-cmp-retry-model]') === 1 && await count(pg, '[data-testid=home-cmp-retry]') === 0 && /Retry with the model/.test(line), 'the button is Retry with the model, not the plain Retry');
+  ok(await box.inputValue() === '' && await pg.evaluate(() => window.__wsApp.__rt.calls) === 1, 'the rules answer is kept and the box is clear; the model was asked once');
+  await pg.locator('[data-testid=home-cmp-retry-model]').click();
+  await pg.waitForFunction(() => window.__wsApp.__rt.calls === 2 && !window.__wsApp.state.agent.busy, null, { timeout: 15000 }).catch(() => {});
+  ok(await pg.evaluate(() => window.__wsApp.__rt.calls) === 2, 'Retry with the model sends the same question to the model again');
+  await pg.evaluate(() => window.__wsApp.setState({ tab: 'agent' }));
+  await pg.waitForSelector('[data-testid=ag-retry]', { timeout: 10000 }).catch(() => {});
+  const aLine = await pg.locator('[data-testid=ag-retry-line]').first().innerText().catch(() => '');
+  ok(/The model did not answer \(Ollama: offline\)\. The rule-based answer is shown\./.test(aLine) && /Retry with the model/.test(aLine), 'Assist shows the same line and button under the reply (ag-retry)');
+  await pg.locator('[data-testid=ag-retry]').first().click();
+  await pg.waitForFunction(() => window.__wsApp.__rt.calls === 3 && !window.__wsApp.state.agent.busy, null, { timeout: 15000 }).catch(() => {});
+  ok(await pg.evaluate(() => window.__wsApp.__rt.calls) === 3, 'ag-retry on Assist asks the model again');
+  await pg.evaluate(() => { window.__wsApp.agentKnowledge = () => Promise.reject(new Error('network down')); }); // nothing answers at all
+  const ed = pg.locator('[data-testid=agent-composer] [contenteditable]').first();
+  await ed.click(); await pg.keyboard.type('Why is the roof late');
+  await pg.locator('[data-testid=ag-send-pill], [data-testid=ag-send]').first().click();
+  await pg.waitForFunction(() => /did not answer/.test((document.querySelector('[data-testid=ag-retry-line]') || {}).innerText || '') && /^Retry$/.test(((document.querySelector('[data-testid=ag-retry]') || {}).innerText || '').trim()), null, { timeout: 10000 }).catch(() => {});
+  const fLine = await pg.locator('[data-testid=ag-retry-line]').first().innerText().catch(() => '');
+  ok(/Skedy did not answer\. Your text is kept\./.test(fLine) && (await pg.locator('[data-testid=ag-retry]').first().innerText()).trim() === 'Retry', 'Assist, nothing answered: "Skedy did not answer. Your text is kept." with Retry');
+  ok(/Why is the roof late/.test(await ed.innerText().catch(() => '')), 'and the text is back in the Assist box');
+  await pg.evaluate(() => { const a = window.__wsApp; a.modelStore.chat = a.__rt.chat; a.agentKnowledge = a.__rt.kb; a.setState(s => ({ tab: 'home', agent: { ...s.agent, model: a.__rt.model } })); });
+  await pg.waitForSelector('[data-testid^=home-demo-]', { timeout: 10000 }).catch(() => {});
+  ok(await count(pg, '[data-testid=home-recent-empty]') === 1 && await count(pg, '[data-testid=home-rec]') === 1, 'empty store: No schedules yet and exactly one card Recommended for you');
+  const recCard = pg.locator('[data-testid^=home-demo-]:has([data-testid=home-rec])');
+  const recId = await recCard.getAttribute('data-testid').catch(() => ''), recText = await recCard.innerText().catch(() => '');
+  ok(/Recommended for you/.test(recText) && recText.split('\n').length >= 3, 'the card says Recommended for you with a reason line (' + recId + ')');
+  await pg.locator('[data-testid=home-recent-empty] button').first().click();
+  await pg.waitForFunction(() => window.__wsApp.projActive(), null, { timeout: 30000 }).catch(() => {}); await pg.waitForTimeout(500);
+  const code = await pg.evaluate(() => ((window.__wsApp.projActive() || {}).project || {}).code || '');
+  ok(!!code && recText.includes(code.replace(/-\d+$/, '')), 'Open a demo opens the recommended demo (' + code + ')');
+  ok(errs.length === 0, 'no page errors with the Retry rule and the recommended demo' + (errs.length ? ': ' + errs[0] : ''));
+  await ctx.close();
+}
+
 await b.close();
 console.log(`test-home-tab-ui: ${n - bad}/${n} passed`); process.exit(bad ? 1 : 0);
