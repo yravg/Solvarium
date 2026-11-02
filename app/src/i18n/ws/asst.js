@@ -9,6 +9,7 @@ const S = {
   'ws.asst.collapse': ['Collapse', 'Ciutkan'],
   'ws.asst.expand': ['Expand', 'Bentangkan'],
   'ws.asst.steps': ['{n} steps · {time}', '{n} langkah · {time}'],
+  'ws.asst.team_worked': ['{name} worked on this', '{name} mengerjakan ini'],
   'ws.asst.field': ['Field', 'Isian'],
   'ws.asst.after': ['After', 'Sesudah'],
   'ws.asst.edits': ['Proposed edits', 'Suntingan yang diusulkan'],

@@ -3,7 +3,8 @@
 // Filtering schedule (#chips) · Generating edits…") with per-step elapsed
 // times. Pure data; AgentTab renders it progressively while busy and
 // collapsed above the reply afterwards.
-import { classifyQuery } from './templates.js';
+import { classifyQuery, QUERY_TEMPLATES } from './templates.js';
+import { workerFor, rosterById } from './roster.js';
 import { extractMentions } from './agent.js';
 import { pillText } from './mentions.js';
 
@@ -38,6 +39,9 @@ export function buildProcessingSteps(message, opts = {}) {
   if (opts.structural) steps.push({ id: 'struct', label: 'Building activity links' });
   if (isEdit) steps.push({ id: 'gen', label: 'Generating edits' });
   if (opts.mode && String(opts.mode).startsWith('llm:')) steps.splice(3, 0, { id: 'llm', label: 'Asking local model', detail: String(opts.mode).slice(4) });
+  // S24: the specialist behind a finished reply. A reply of a called agent carries its own label.
+  const worker = opts.templateId && !String(opts.mode || '').startsWith('agent:') ? workerFor(message, QUERY_TEMPLATES.find(t => t.id === templateId)) : null;
+  if (worker) steps.push({ id: 'team', team: worker, label: rosterById(worker).name + ' worked on this' });
   const total = opts.elapsedMs && opts.elapsedMs > 0 ? opts.elapsedMs : STEP_GAP * steps.length;
   const n = steps.length;
   return steps.map((s, i) => ({ ...s, elapsedMs: Math.max(60, Math.round(total * (i + 1) / n)) }));
