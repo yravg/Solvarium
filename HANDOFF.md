@@ -38,3 +38,7 @@ Merged on `claude/kind-lovelace-ipayzf` (PR 17): Home step 6 errors and the impo
 ## 2026-11-02 Home as hub canvas version 5
 
 Branch `claude/home-hub`. Published https://claude.ai/artifact/2inNPz1osskDWQDcGsmsuA version 5: HM16 work pane, HM17 Session rail, HM18 SolvaMods (PRD `docs/requirements/home-hub.prd.md`). Before views and pane bodies are live captures of the demo. No app code: waiting for owner approval and answers to Q1 to Q6. Verified by `build.mjs` and `render.mjs` (`errs []`) and reading every render. Detail: `docs/handoff/home-hub.md`.
+
+## 2026-11-02 Home as hub phases 1 to 3
+
+Owner approved canvas v5 and the recommended defaults for Q1 to Q6; the delivery manager answers this PRD's questions for the owner (reversible choices only). On `claude/home-hub` (PR 18): phase 1 work pane (dock zone `home`), phase 2 feature catalogue and Session rail, phase 3 SolvaMods (F184 Mods screen), each with New tab entries. Built in parallel worktrees and merged here; merge fixes: agentChat.js line cap, menu bar fold on the page width and pane overlay under 600 px of page, an early `wsOpen` queued until the lazy WindowHost lists the features, two catches to bestEffort. Open: phase 4 P1 rows, `minW` layouts of 56 windows, per-descriptor `purpose`. Detail and test numbers: `docs/handoff/home-hub.md`.
