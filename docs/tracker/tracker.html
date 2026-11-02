@@ -1,0 +1,140 @@
+<meta charset="utf-8">
+<title>Solvarium Feature Tracker</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: a schedule sheet. Data date on top, stage summary as a status bar, one row per feature with its steps drawn as an activity bar. */
+:root {
+  --bg: #f6f8f7; --sheet: #ffffff; --ink: #14201d; --mute: #5b6b67; --line: #dde4e2; --band: #eef2f1;
+  --accent: #0f766e; --new: #15803d; --dev: #0f766e; --soon: #64748b; --wait: #b45309;
+  --sans: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif; --mono: 'IBM Plex Mono', Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #101716; --sheet: #172120; --ink: #e6efec; --mute: #94a7a2; --line: #2a3735; --band: #1e2a28;
+  --accent: #2dd4bf; --new: #4ade80; --dev: #2dd4bf; --soon: #94a3b8; --wait: #fbbf24; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #101716; --sheet: #172120; --ink: #e6efec; --mute: #94a7a2; --line: #2a3735; --band: #1e2a28;
+  --accent: #2dd4bf; --new: #4ade80; --dev: #2dd4bf; --soon: #94a3b8; --wait: #fbbf24; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font: 14px/1.45 var(--sans); }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 24px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 16px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+h1 { font-size: 22px; font-weight: 600; margin: 0; text-wrap: balance; }
+.date { font: 12px var(--mono); color: var(--mute); }
+.label { color: var(--mute); margin: 0; max-width: 72ch; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; }
+.stats button { all: unset; box-sizing: border-box; cursor: pointer; padding: 10px 14px; display: grid; gap: 2px; border-right: 1px solid var(--line); min-width: 0; }
+.stats button:last-child { border-right: 0; }
+.stats button:focus-visible, .row summary:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.stats button[aria-pressed="true"] { background: var(--band); box-shadow: inset 0 -2px 0 var(--c); }
+.stats b { font: 500 24px var(--mono); color: var(--c); font-variant-numeric: tabular-nums; }
+.stats span { font-size: 12px; color: var(--mute); }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; }
+input[type=search] { flex: 1 1 220px; min-width: 0; padding: 7px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--sheet); color: var(--ink); font: inherit; }
+.sheet { background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.group { display: flex; justify-content: space-between; gap: 8px; padding: 6px 14px; background: var(--band); font-size: 12px; font-weight: 600; color: var(--mute); border-top: 1px solid var(--line); }
+.group:first-child { border-top: 0; }
+.row { border-top: 1px solid var(--line); }
+.group + .row { border-top: 0; }
+.row summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) 150px 96px; gap: 12px; align-items: center; padding: 9px 14px; }
+.row summary::-webkit-details-marker { display: none; }
+.name { min-width: 0; font-weight: 500; }
+.sub { display: block; font-weight: 400; font-size: 12px; color: var(--mute); }
+.bar { height: 8px; background: var(--band); border-radius: 2px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--c); }
+.steps { display: grid; gap: 3px; font: 11px var(--mono); color: var(--mute); font-variant-numeric: tabular-nums; }
+.pill { justify-self: end; font-size: 11px; padding: 2px 7px; border-radius: 3px; color: var(--c); border: 1px solid currentColor; white-space: nowrap; }
+.more { padding: 0 14px 12px; display: grid; gap: 6px; font-size: 13px; }
+.more div { max-width: 80ch; }
+.more b { font-weight: 600; }
+code { font: 12px var(--mono); overflow-wrap: anywhere; }
+.wait { color: var(--wait); }
+.act { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 260px); gap: 12px; padding: 9px 14px; border-top: 1px solid var(--line); }
+.act:first-child { border-top: 0; }
+.act span { font-size: 12px; color: var(--mute); }
+.empty { padding: 24px 14px; color: var(--mute); }
+@media (max-width: 640px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats button:nth-child(2) { border-right: 0; }
+  .stats button:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+  .row summary { grid-template-columns: minmax(0, 1fr) 84px; }
+  .row summary .steps { grid-column: 1 / -1; grid-row: 2; }
+  .act { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+</style>
+
+<div class="wrap">
+  <header><h1>Solvarium Feature Tracker</h1><span class="date" id="date"></span></header>
+  <p class="label" id="label"></p>
+  <div class="stats" id="stats" role="group" aria-label="Filter by stage"></div>
+  <div class="tools"><input type="search" id="q" placeholder="Search features, next steps, areas" aria-label="Search features"></div>
+  <div class="sheet" id="list"></div>
+</div>
+
+<script>
+/*SEED_BEGIN*/
+var SEED_DATA={"v":1,"seedId":"2026-11-02","label":"Seeded 2 Nov 2026 from the handoffs, roadmaps, CHANGELOG and git. Stage moves need evidence. Blank means unknown.","features":[{"slug":"gridcraft-link","title":"GridCraft spreadsheet (F182), shared with Milestone","area":"Spreadsheet","stage":"dev","done":4,"total":8,"where":"main","evidence":["29470fbe2","f76d50762"],"note":"Window, reviewed save and Plan ribbon button work. Sign-in and cross-product files are partial.","next":"Wire sign-in tickets into server routes; Milestone side of sign-in; CI artifact job.","blocker":"Push and merge the Milestone pin.","handoff":"docs/handoff/gridcraft-link.md"},{"slug":"chat-tab","title":"Chat tab, 44 PRD rows","area":"Agent","stage":"dev","done":7,"total":44,"where":"yravg/chat-tab","evidence":["bd787ca9f"],"note":"18 rows partial, 19 missing. 16 commits not on main; a session is working on it.","next":"Finish the boards, publish the canvas, then build in roadmap order.","blocker":"","handoff":"docs/handoff/chat-tab.md","handoffOnBranch":true},{"slug":"canvas-boards","title":"Canvas boards: app matches the design boards","area":"Workspace","stage":"dev","done":5,"total":14,"where":"main","evidence":["f5bdb606c","2ecab4ac3"],"note":"A session is working on step 6. Step 12 overlaps main pages.","next":"Step 6: S13 Optimize in F80.","blocker":"","handoff":"docs/handoff/canvas-boards.md"},{"slug":"main-pages-ui","title":"Main pages on the B1 library","area":"Workspace","stage":"dev","done":4,"total":5,"where":"main","evidence":["ff0d5278c"],"note":"18 of 18 pages landed. Open bugs: Agent tab at 1024 px, Quality rows on Spider, six sub-screens overflow at 973 px, sticky toolbar tooltip.","next":"Step 5 release: full gate, size walk, What's new, deploy.","blocker":"Confirm the deploy.","handoff":"docs/handoff/main-pages-ui.md"},{"slug":"craft-revamp","title":"Craft-style B1 shell and desktop bundles","area":"Workspace","stage":"dev","done":14,"total":15,"where":"main","evidence":["4dcf72da9","7b5f4ad05"],"note":"Desktop code done. The CI run is owed; macOS and Linux are untested.","next":"Run desktop.yml for the three installers.","blocker":"Run desktop.yml.","handoff":"docs/handoff/craft-revamp.md"},{"slug":"extensions-community","title":"Extensions and Community (F170-F180)","area":"Extensions","stage":"dev","done":34,"total":35,"where":"main","evidence":["10f0a3faa","4a0da9fe2"],"note":"Self-navigation wrapper landed with the merge. Status producer for COM-005 and /mcp in the desktop sidecar are open.","next":"Browser walk of F180 and F172 Connectors; rework PLG-031, the Level menu refresh, onto the new header.","blocker":"Answer PRD section 10.","handoff":"docs/handoff/extensions-community.md"},{"slug":"learning-models","title":"Small learning models with a holdout gate","area":"Engine","stage":"dev","done":1,"total":5,"where":"main","evidence":["b8be92bb9"],"note":"Holdout gate holds 36 of 153 cases.","next":"Step 2: evolved priority rule; move app/autoresearch to the train side first.","blocker":"Clear PSPLIB and DSLIB licences for commercial training.","handoff":"docs/handoff/learning-models.md"},{"slug":"rust-engine","title":"Rust engine port and desktop","area":"Engine","stage":"dev","where":"main","evidence":[],"note":"Browser engine runs Rust WASM by default. RS-DESK.5 and annealing search are open.","next":"First desktop.yml and image.yml run; macOS updater; annealing in Rust.","blocker":"Provide signing certificates and release secrets.","handoff":"engine-rs/CHANGELOG.md"},{"slug":"excel-addin","title":"Solvarium for Excel add-in host (F144-F160)","area":"Spreadsheet","stage":"dev","done":8,"total":8,"where":"main","evidence":[],"note":"Built. Two owner decisions keep it open.","next":"Owner decisions only.","blocker":"Choose OCR CSP or self-hosting; decide on design-board codes in tracked files.","handoff":"docs/handoff/xlg-addin-host.md"},{"slug":"spider-help-parity","title":"Spider help-topic parity","area":"Parity","stage":"dev","done":141,"total":326,"where":"main","evidence":[],"note":"Registry count: 165 partial, 20 missing.","next":"Work packages calc, views and risk-2d.","blocker":"Package 4 decisions.","handoff":"docs/parity/spider-help/NEXT.md"},{"slug":"spider-windows-gap","title":"Spider windows gap, 71 gaps in 42 windows","area":"Parity","stage":"dev","where":"main","evidence":[],"note":"W-69, W-61, W-62, W-71 and GRP-002 sending were open at last count.","next":"Recheck status against the gap list.","blocker":"Backward and ALAP as default direction; say where AIRL_SPIDER_DIR lives.","handoff":"docs/requirements/spider-windows-gap.md"},{"slug":"spider-finish-items","title":"Spider finish wave, real-data proof","area":"Parity","stage":"dev","where":"main","evidence":[],"note":"Built behind switches. Each item needs real data or a real service.","next":"Owner supplies data or services.","blocker":"See the real data and services action.","handoff":"STATE.md"},{"slug":"accuracy-gates","title":"Accuracy against the originals","area":"Parity","stage":"dev","done":2920,"total":2928,"where":"main","evidence":[],"note":"Acumen Risk cells. P6, Fuse and Spider fields have none open.","next":"Resolve 8 driver cells: evTotal 4, actRisk 4.","blocker":"","handoff":"STATE.md"},{"slug":"planlab-parity","title":"PlanLab PRD and parity tab F90","area":"Parity","stage":"dev","done":232,"total":272,"where":"main","evidence":[],"note":"35 partial, 5 missing.","next":"Rationale on accepted changes, client comment link, .mpp reader.","blocker":"","handoff":"docs/references/planlab-feature-matrix.md"},{"slug":"agent-jev-memory","title":"Agent: Jev route, memory, templates","area":"Agent","stage":"dev","where":"main","evidence":["570146b3","55c1cbb4"],"note":"Route, memory and 142 templates are in.","next":"PRD with design artifacts; Jev for lag, resource and Spider RSC edits.","blocker":"","handoff":"STATE.md"},{"slug":"audit-v2","title":"Audit v2 follow-ups","area":"Assurance","stage":"dev","done":2,"total":8,"where":"main","evidence":[],"note":"All 8 packages merged; 6 carry left-open items.","next":"D1 options in agent and side solves; E7, E8; out-of-sequence check; Rust solver options.","blocker":"Assurance thresholds read-only: ready on aud2/dcma, needs your decision.","handoff":"docs/plans/audit-v2.prd.md"},{"slug":"f01-activity-properties","title":"F01 engine-gated fields","area":"Schedule","stage":"dev","where":"main","evidence":[],"note":"Owner question due 6 Nov.","next":"","blocker":"Answer the F01 field question.","handoff":"STATE.md"},{"slug":"projects-home-panes","title":"Projects home three panes, dockable documents window","area":"Workspace","stage":"new","shipped":"2026-11-02","where":"main","evidence":["e47f9ff66"],"note":"Ctrl+click on the project pill opens the window.","next":"","blocker":"","handoff":"docs/handoff/craft-revamp.md"},{"slug":"parity-a2","title":"Parity page, one column A2 layout","area":"Assurance","stage":"new","shipped":"2026-11-02","where":"main","evidence":["a53b0c3f1"],"note":"","next":"","blocker":"","handoff":"docs/handoff/main-pages-ui.md"},{"slug":"p6-toolbars","title":"P6-style toolbars, 20 bars and 187 commands","area":"Workspace","stage":"new","shipped":"2026-11-02","where":"main","evidence":["7e4d80ebd"],"note":"145 mapped, 42 disabled and say so.","next":"Pick which disabled commands come next.","blocker":"","handoff":"docs/handoff/p6-toolbars.md"},{"slug":"new-tab","title":"New tab lists features of the last 1, 3, 5, 7 days","area":"Workspace","stage":"new","shipped":"2026-11-02","where":"main","evidence":["dbd46f233"],"note":"","next":"","blocker":"","handoff":"docs/handoff/canvas-boards.md"},{"slug":"demo-pack","title":"Harbour Viaduct demo, every demo opens with its data","area":"Workspace","stage":"new","shipped":"2026-11-02","where":"main","evidence":["5ada69778","791fa56cd"],"note":"","next":"","blocker":"","handoff":"docs/handoff/canvas-boards.md"},{"slug":"demo-logins","title":"Named-account tool and demo logins for tests","area":"Accounts","stage":"new","shipped":"2026-11-02","where":"main","evidence":["f2fd7ca75","e7ee41e64"],"note":"Demo logins are gated out of production.","next":"","blocker":"","handoff":"docs/handoff/login-page.md"},{"slug":"b1-atoms","title":"B1 atom layer inside design/ui","area":"Workspace","stage":"new","shipped":"2026-11-01","where":"main","evidence":["f878cb995","0d41c6f8b"],"note":"Guarded by test:b1-atoms.","next":"","blocker":"","handoff":"docs/handoff/main-pages-ui.md"},{"slug":"project-folders","title":"Project folders tab and window (F181)","area":"Workspace","stage":"new","shipped":"2026-11-01","where":"main","evidence":["910280ea8"],"note":"","next":"","blocker":"","handoff":"docs/handoff/craft-revamp.md"},{"slug":"left-panel","title":"Left panel favourites and Quick templates","area":"Workspace","stage":"new","shipped":"2026-11-01","where":"live","evidence":["d1316c722"],"note":"","next":"Check icon order against real Spider.","blocker":"","handoff":"docs/handoff/left-panel.md"},{"slug":"solv-bridge","title":"solv bridge: MCP servers, CLI, browser console","area":"Extensions","stage":"new","where":"main","evidence":["aa61bdf73"],"note":"12 of 12 steps.","next":"","blocker":"Hosted plans and pricing before public HTTP.","handoff":"docs/handoff/solv-bridge.md"},{"slug":"login-accounts","title":"Login page, accounts, per-project access","area":"Accounts","stage":"new","where":"main","evidence":["1d9647210","f4f9f3fc7"],"note":"11 of 11 rows. Docker PostgreSQL route not run.","next":"Finish the mail domain, then switch MAIL_FROM.","blocker":"Add the Resend DNS record; supply the Google client id.","handoff":"docs/handoff/login-page.md"},{"slug":"surface-map","title":"Surface map guard, 8,180 controls","area":"Quality","stage":"new","where":"main","evidence":["c80f541a4"],"note":"Guarded by test:surface.","next":"","blocker":"","handoff":"docs/roadmap/learning-models.md"},{"slug":"release-notes-page","title":"One release note per version, public changelog page","area":"Quality","stage":"new","where":"main","evidence":["795174741"],"note":"","next":"","blocker":"","handoff":"CHANGELOG.md"},{"slug":"xlg-unplanned-boards","title":"20 XLG boards named in no PRD","area":"Spreadsheet","stage":"soon","where":"","evidence":[],"note":"Live XLG and EXT canvases are newer than the register.","next":"Compare the boards with the PRDs, add cards.","blocker":"","handoff":"docs/handoff/gridcraft-link.md"},{"slug":"window-light-pass","title":"Light pass for 51 windows and 9 more boards","area":"Workspace","stage":"soon","where":"","evidence":[],"note":"Mock specs exist. Build state not checked.","next":"Approve the mockups.","blocker":"Approve the mockups.","handoff":"docs/handoff/main-pages/next-light.md"},{"slug":"catalogue-fits","title":"B1 catalogue fits on pages, 16 rows","area":"Workspace","stage":"soon","where":"","evidence":[],"note":"","next":"Row 1: Dashboard analytics.","blocker":"","handoff":"docs/handoff/main-pages/catalogue-map.md"},{"slug":"sharedkey-features","title":"12 sharedKey features","area":"Workspace","stage":"soon","where":"","evidence":[],"note":"","next":"","blocker":"Decide the 12 features.","handoff":"STATE.md"},{"slug":"i18n-review","title":"Human locale review (A-03)","area":"Quality","stage":"soon","where":"","evidence":[],"note":"All locale rows are machine drafts.","next":"","blocker":"Name the reviewers.","handoff":"docs/requirements/i18n-human-review.md"},{"slug":"release-gates","title":"Release gates G2 20 Nov, G3 18 Dec, G4 1 Jan 2027","area":"Quality","stage":"soon","where":"","evidence":[],"note":"","next":"","blocker":"","handoff":"docs/roadmap/friday-brief.md"}],"actions":[{"what":"Push and merge the Milestone pin branch; the pin bot workflow has never run.","unblocks":["gridcraft-link"]},{"what":"Confirm the deploy of the B1 work and which commits are live.","unblocks":["main-pages-ui","craft-revamp"]},{"what":"Run desktop.yml and image.yml for the first time.","unblocks":["craft-revamp","rust-engine"]},{"what":"Provide Authenticode and Apple certificates and the release secrets.","unblocks":["rust-engine"]},{"what":"Add the Resend DNS record, then change MAIL_FROM. Until then mail reaches only the account's own address.","unblocks":["login-accounts"]},{"what":"Supply the Google OAuth client id and secret.","unblocks":["login-accounts"]},{"what":"Clear PSPLIB and DSLIB licences for commercial training.","unblocks":["learning-models"]},{"what":"Choose OCR CSP or self-hosting on the VPS.","unblocks":["excel-addin"]},{"what":"Decide on design-board codes in tracked files and the 30 commit messages that carry client data.","unblocks":["excel-addin"]},{"what":"Answer extensions PRD section 10 and bridge hosted pricing.","unblocks":["extensions-community","solv-bridge"]},{"what":"Answer the F01 field question, due 6 Nov.","unblocks":["f01-activity-properties"]},{"what":"Decide the 12 sharedKey features.","unblocks":["sharedkey-features"]},{"what":"Approve the window mockups.","unblocks":["window-light-pass"]},{"what":"Say where AIRL_SPIDER_DIR and the fixture keys live.","unblocks":["spider-windows-gap"]},{"what":"Supply real data or services: screen-reader pass, Spider legend colours, FTP and SFTP servers, mail contract, vendor keys, hosted server, IFC model, Spider flows.","unblocks":["spider-finish-items"]},{"what":"Authorise yraverage-hub through /mcp. Orca CLI is not on PATH in Claude Code sessions.","unblocks":[]}]};
+/*SEED_END*/
+(function () {
+  var D = SEED_DATA, F = D.features || [], A = D.actions || [];
+  var STAGE = {
+    new: { name: 'New features', one: 'New', c: '--new' },
+    dev: { name: 'Under development', one: 'In development', c: '--dev' },
+    soon: { name: 'Coming soon', one: 'Coming soon', c: '--soon' }
+  };
+  var view = ['new', 'dev', 'soon', 'wait'].indexOf(location.hash.slice(1)) >= 0 ? location.hash.slice(1) : 'all';
+  var esc = function (s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; };
+  var byId = function (id) { return document.getElementById(id); };
+  var q = '';
+
+  byId('date').textContent = 'Data date ' + D.seedId;
+  byId('label').textContent = D.label;
+
+  function stats() {
+    var cells = [['new', STAGE.new.name, '--new'], ['dev', STAGE.dev.name, '--dev'], ['soon', STAGE.soon.name, '--soon'], ['wait', 'Waiting on you', '--wait']];
+    byId('stats').innerHTML = cells.map(function (c) {
+      var n = c[0] === 'wait' ? A.length : F.filter(function (f) { return f.stage === c[0]; }).length;
+      return '<button type="button" data-v="' + c[0] + '" aria-pressed="' + (view === c[0]) + '" style="--c:var(' + c[2] + ')"><b>' + n + '</b><span>' + c[1] + '</span></button>';
+    }).join('');
+  }
+
+  function row(f) {
+    var s = STAGE[f.stage], has = f.total != null, pct = has ? Math.round(f.done / f.total * 100) : 0;
+    var steps = has ? '<div class="steps" title="Steps done from the handoff"><span>' + f.done + ' / ' + f.total + '</span><div class="bar"><i style="width:' + pct + '%"></i></div></div>' : '<div class="steps">' + (f.shipped ? esc(f.shipped) : '') + '</div>';
+    var more = [];
+    if (f.note) more.push('<div>' + esc(f.note) + '</div>');
+    if (f.next) more.push('<div><b>Next:</b> ' + esc(f.next) + '</div>');
+    if (f.blocker) more.push('<div class="wait"><b>On you:</b> ' + esc(f.blocker) + '</div>');
+    if (f.where) more.push('<div><b>Where:</b> <code>' + esc(f.where) + '</code></div>');
+    if ((f.evidence || []).length) more.push('<div><b>Commits:</b> <code>' + f.evidence.map(esc).join(' ') + '</code></div>');
+    if (f.handoff) more.push('<div><b>Live state:</b> <code>' + esc(f.handoff) + '</code></div>');
+    return '<details class="row" style="--c:var(' + s.c + ')"><summary><span class="name">' + esc(f.title) + '<span class="sub">' + esc(f.area) + (f.blocker ? ' · <span class="wait">waiting on you</span>' : '') + '</span></span>' + steps + '<span class="pill">' + s.one + '</span></summary><div class="more">' + more.join('') + '</div></details>';
+  }
+
+  function list() {
+    var box = byId('list'), m = function (t) { return String(t || '').toLowerCase().indexOf(q) >= 0; };
+    if (view === 'wait') {
+      var rows = A.filter(function (a) { return m(a.what); }).map(function (a) {
+        var names = (a.unblocks || []).map(function (s) { var f = F.filter(function (x) { return x.slug === s; })[0]; return f ? f.title : s; });
+        return '<div class="act"><div>' + esc(a.what) + '</div><span>' + (names.length ? 'Unblocks ' + esc(names.join(', ')) : '') + '</span></div>';
+      });
+      box.innerHTML = rows.join('') || '<div class="empty">Nothing matches this search.</div>';
+      return;
+    }
+    var html = '';
+    ['new', 'dev', 'soon'].forEach(function (k) {
+      if (view !== 'all' && view !== k) return;
+      var rows = F.filter(function (f) { return f.stage === k && (m(f.title) || m(f.area) || m(f.next) || m(f.note)); });
+      if (rows.length) html += '<div class="group"><span>' + STAGE[k].name + '</span><span>' + rows.length + '</span></div>' + rows.map(row).join('');
+    });
+    box.innerHTML = html || '<div class="empty">Nothing matches this search.</div>';
+  }
+
+  byId('stats').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    view = view === b.dataset.v ? 'all' : b.dataset.v;
+    stats(); list();
+  });
+  byId('q').addEventListener('input', function (e) { q = e.target.value.trim().toLowerCase(); list(); });
+  stats(); list();
+})();
+</script>
