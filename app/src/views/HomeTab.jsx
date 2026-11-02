@@ -97,7 +97,7 @@ function MenuBar({ app, v, on, setOn, side, toggleSide, toggleRef, width, hasPro
               <button key={id} type="button" role="menuitem" data-testid={'home-mt-' + id} onClick={() => { setOn(id); setMoreOpen(false); }}>{tr(H.MENU.find(x => x.id === id).label)}</button>))}</span> : null}
           </span>) : null}
       </div>
-      <div className="home-mbp" role="tabpanel" aria-label={tr(tab.label)} data-testid={'home-panel-' + tab.id}>
+      <div className={'home-mbp' + (width < 1100 ? ' narrow' : '')} role="tabpanel" aria-label={tr(tab.label)} data-testid={'home-panel-' + tab.id}>
         {groups.map(g => (
           <div key={g.id} className="home-grp">
             <div className="home-items">{g.items.map(itemBtn)}</div>

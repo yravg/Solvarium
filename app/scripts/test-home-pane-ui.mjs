@@ -115,6 +115,23 @@ const wait = (pg, sel) => pg.waitForSelector(sel, { timeout: 15000 }).catch(() =
   await ctx.close();
 }
 
+// ---- docked pane and Session rail at 1600 px: Home is about 715 px wide; no menu group overlaps the next one, whatever the tab
+{
+  const { ctx, pg, errs } = await fresh(1600, 1000);
+  await pg.evaluate(() => window.__wsApp.wsOpen('F85')); await wait(pg, '[data-testid=ws-dock-home]'); await pg.waitForTimeout(800);
+  if (await count(pg, '[data-testid=srail-toggle][aria-expanded=false]')) await pg.locator('[data-testid=srail-toggle]').click();
+  await pg.waitForTimeout(500);
+  const bad = [];
+  for (const t of ['file', 'conn', 'skedy', 'view']) {
+    await pg.locator('[data-testid=home-mt-' + t + ']').click(); await pg.waitForTimeout(150);
+    const lap = await pg.evaluate(() => { const g = [...document.querySelectorAll('[data-testid=home-menubar] [role=tabpanel] > *')], r = g.map(e => e.getBoundingClientRect()); return g.some((e, i) => { const it = e.querySelector('.home-items'); return (it && it.scrollWidth > it.clientWidth + 1) || (i && r[i].left < r[i - 1].right - 1); }); }); // items wider than their group spill onto the next one
+    if (lap) bad.push(t);
+  }
+  ok(bad.length === 0, 'menu groups never overlap beside the docked pane and rail' + (bad.length ? ' (' + bad.join(', ') + ')' : ''));
+  ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
+  await ctx.close();
+}
+
 // ---- no schedule open (HUB-007)
 {
   const { ctx, pg, errs } = await fresh(1600, 1000, { demo: false });
