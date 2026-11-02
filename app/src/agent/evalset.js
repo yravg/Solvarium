@@ -51,6 +51,19 @@ export const EVAL_CASES = [
   { q: 'Add 1 week to #A23', kind: 'add_duration_days', value: 7, ids: ['A23'] },
 ];
 
+// HUB-021 / HUB-022: feature questions. The rule path (no model) must answer each from the feature catalogue (agent/catalogue.js) with an
+// Open chip for `feature`, and propose no edit; test:agent asks every one through the chat. Data only, so this file stays light.
+export const CATALOGUE_CASES = [
+  { q: 'Where do I set public holidays?', feature: 'F03' },
+  { q: 'Where do I set calendars?', feature: 'F03' },
+  { q: 'How do I run a Monte Carlo risk analysis?', feature: 'F66' },
+  { q: 'Which screen shows earned value?', feature: 'F46' },
+  { q: 'What is SolvaHealth?', feature: 'F85' },
+  { q: 'Open the knowledge base', feature: 'F87' },
+  { q: 'How do I change the theme?', feature: 'F56' },
+  { q: 'Di mana saya mengatur hari libur?', feature: 'F03' },
+];
+
 const near = (a, b) => Math.abs(Number(a) - Number(b)) < 1e-6;
 
 /** got = { kind, value, ids } (or null when nothing was proposed). */
