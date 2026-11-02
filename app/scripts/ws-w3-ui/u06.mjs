@@ -189,9 +189,8 @@ export default async function u06(h) {
   await pg.waitForSelector(T('wq-bc-act'));
   ok(/Superstructure/.test(await pg.innerText(T('wq-bc-wbs'))) && /A14 Steel frame A/.test(await pg.innerText(T('wq-bc-act'))), 'breadcrumb: project > WBS > activity');
   // 1500 px with the Gantt toolbar in the strip: the trail used to shrink to ~12 px per segment (quick.css); it keeps a readable width and the actions stay on screen
-  const wid = await pg.evaluate(() => ({ vw: innerWidth, crumbs: document.querySelector('[data-testid="wq-breadcrumb"]').getBoundingClientRect().width, segs: ['project', 'wbs', 'act'].map(k => document.querySelector('[data-testid="wq-bc-' + k + '"]').getBoundingClientRect().width), share: document.querySelector('[data-testid="wq-act-share"]').getBoundingClientRect().right }));
+  const wid = await pg.evaluate(() => ({ vw: innerWidth, crumbs: document.querySelector('[data-testid="wq-breadcrumb"]').getBoundingClientRect().width, segs: ['project', 'wbs', 'act'].map(k => document.querySelector('[data-testid="wq-bc-' + k + '"]').getBoundingClientRect().width)}));
   ok(wid.vw === 1500 && wid.crumbs >= 240 && wid.segs.every(w => w >= 44), 'breadcrumb at 1500 px with the Gantt toolbar: trail ' + Math.round(wid.crumbs) + ' px, segments ' + wid.segs.map(Math.round).join(' / ') + ' px (not ~12)');
-  ok(wid.share <= wid.vw, 'the strip actions (Share) stay inside the 1500 px viewport (right edge ' + Math.round(wid.share) + ')');
   await h.shot('u06-breadcrumb');
   await pg.click(T('wq-bc-act'));
   await pg.click(T('wq-cm-aA15'));

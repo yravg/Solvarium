@@ -9,6 +9,7 @@ import { G } from './glyphs.jsx';
 import { usePanels, selectedIds } from './adapter.js';
 import { LazyBody } from './LazyBody.jsx';
 import DockAgentHead from '../../views/DockAgentHead.jsx';
+import RailActions from '../quick/RailActions.jsx';
 import { useBus } from '../components/useBus.js';
 import { INSP_PANES, INSP_W, INSP_KEYS, PANE_FOLD, togglePane, fitPanes, paneW } from '../logic/panels.js';
 import { dockCount } from '../logic/dockFilter.js';
@@ -53,6 +54,7 @@ export default function InspectorPanel({ app, v }) {
       <span className="hr" />
       <button type="button" ref={panesBtn} className={'ib' + (pmenu ? ' on' : '')} title={tr('ws.dk.panes_menu')} aria-label={tr('ws.insp.panes_short')} aria-expanded={pmenu ? 'true' : 'false'} data-testid="insp-panes" onClick={() => app._wsPanesMenu && app._wsPanesMenu()}><G n="panes" s={19} /></button>
       <span className="grow" />
+      <RailActions app={app} />
       <button type="button" className="ib" title={tr('ws.dk.help')} aria-label={tr('ws.dk.help')} data-testid="insp-help" onClick={() => openHelp('help')}><G n="help" s={19} /></button>
       {pmenu ? <div className="ws-ctx ws-pmenu" role="menu" data-testid="insp-panes-menu" style={{ position: 'fixed', top: pmenu.top, right: pmenu.right, zIndex: 80 }} onPointerDown={e => e.stopPropagation()}>
         <div className="hd">{tr('ws.insp.panes_cap')}</div>

@@ -201,3 +201,18 @@ button.aid { cursor: pointer; text-decoration: underline dotted; }
 
 .ws-insp-icons .ib svg { width: 19px; height: 19px; }
 .ws-insp-icons .hr { width: 24px; height: 1px; background: var(--line); margin: 4px 0; flex: none; }
+/* The schedule actions at the foot of the rail. Fixed Undo menu: the rail scrolls on a short window and must not clip it. */
+.ws-insp-icons { overflow: hidden auto; scrollbar-width: none; }
+.ws-rail-acts { flex: none; display: flex; flex-direction: column; align-items: center; width: 100%; margin-top: 3px; padding-top: 3px; border-top: 1px solid var(--line); }
+.ws-rail-acts .sv, .ws-rail-acts .split { display: flex; flex-direction: column; align-items: center; }
+.ws-rail-acts .btn { position: relative; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--muted); }
+.ws-rail-acts .btn:hover:not(:disabled) { background: var(--card-2); color: var(--text); }
+.ws-rail-acts .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ws-rail-acts .btn:disabled { opacity: .45; cursor: default; }
+.ws-rail-acts .btn svg { width: 14px; height: 14px; }
+.ws-rail-acts .split > .btn:nth-of-type(2) { height: 11px; }
+.ws-rail-acts .split > .btn:nth-of-type(2) svg { width: 10px; height: 10px; }
+.ws-rail-acts .lbl { display: none; }
+.ws-rail-acts .sv-dot { position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--warn); }
+.ws-rail-acts .sv-st { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ws-rail-acts .export-menu { position: fixed; top: auto; left: auto; right: 34px; bottom: 32px; max-height: 70vh; overflow: auto; z-index: 80; }

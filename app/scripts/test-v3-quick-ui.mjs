@@ -144,7 +144,7 @@ const rowH = () => page.$eval('.gt-row', e => Math.round(e.getBoundingClientRect
 const fits = () => page.$eval('[data-testid="hdr-quick"]', q => { const r = q.getBoundingClientRect(), p = q.parentElement.getBoundingClientRect(); return r.right <= p.right + 1 && q.querySelector('.qa-add').getBoundingClientRect().right <= r.right; });
 const withPins = await rowH();
 ok(await fits(), 'at 1500 px the strip stays inside the header and keeps its + button');
-ok(await page.$$eval('.hdr-quick .qa-pin:not([hidden])', bs => { const row = bs.length ? bs[0].closest('.gt-row').getBoundingClientRect() : null; return !row || bs.every(b => b.getBoundingClientRect().right <= row.right + 1); }), 'at 1500 px every pin still drawn is whole inside the row (the rest are shed to the chevron menu)');
+ok(await page.$$eval('.hdr-quick .qa-pin:not([hidden])', bs => { const row = bs.length ? bs[0].closest('.rb-row').getBoundingClientRect() : null; return !row || bs.every(b => b.getBoundingClientRect().right <= row.right + 1); }), 'at 1500 px every pin still drawn is whole inside the row (the rest are shed to the chevron menu)');
 await page.evaluate(() => localStorage.setItem('schedmate.ribbon', JSON.stringify({ pins: [] })));
 await page.reload();
 await page.waitForSelector('[data-testid="hdr-quick"]');
