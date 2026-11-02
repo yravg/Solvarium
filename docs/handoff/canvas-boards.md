@@ -11,7 +11,7 @@ Roadmap: [docs/roadmap/canvas-boards.md](../roadmap/canvas-boards.md). Canvas: h
 | 5 S03 Changes | done | f5bdb606c; `test-pl2-schedule` (162), `test-surface`, live at 1024 px, keyboard keep and undo, Accept commits |
 | 6 S13 Optimize / F80 | done, part blocked | ed26bba05; `test-ws-pls`, `test-methods`, `test-surface`, live run at 1024 px. Objective builder and strict mode wait for the owner |
 | 7 S10 time-location | done | 60ffd1d36; `test-ws-c03` (760), `test-lob-balance`, `test-surface`, live on Harbour and on the Highway sample at 1024 px, keyboard |
-| 8 S07, S08, S27 skills | open | |
+| 8 S07, S08, S27 skills | done, part open | ea49607f2; `test-pl-skills` (119, real sandbox worker), `test-pl4-engine`, `test-pl3-collab`, `test-surface`, live at 1024 px, keyboard on the idea cards |
 | 9 S14 wiki | open | |
 | 10 S16 import | open | |
 | 11 S21 admin | open | |
@@ -34,7 +34,8 @@ Roadmap: [docs/roadmap/canvas-boards.md](../roadmap/canvas-boards.md). Canvas: h
 - Owner decision, S13: objective builder (OPT-004) and strict mode (OPT-001) are not built, STATE.md lists both as owner decisions. Live run progress, Cancel and keep best, and the agent note on the run are also not built.
 - Commit ed26bba05 also holds the New tab feature tree work of session claude-boards-tree: test-did-update, test-whatsnew-ui, test-whatsnew, i18n whatsnew.js, UpdatesTour, didUpdate, ribbon.js, whatsNewTree, F102Window. That session had staged them in the shared index when the commit ran. Nothing is lost, the message does not describe them, and history was not rewritten. That session should not look for them as uncommitted. From here on board commits name their paths.
 - Commit ed26bba05 also contains the New tab feature tree (whatsNewTree.js, F102Window.jsx, UpdatesTour.jsx jumpTo, didUpdate newTab).
+- S08 Project rules and My instructions are not built: a store the agent does not read would be a dead control, and the prompt path is in agentChat.js, claimed by claude-chat-tab. S07 Run overnight and Background runs need a server side, so an owner decision. S07 Never touch locks need runResearch support. The skills library stays a table, not cards. S27 mapping is three fixed rules, no Builder agent, and Test runs on the open schedule only. Its Indonesian contract idea text stays English because the rules read English.
 
 ## Next step
 
-Step 8: S07, S08, S27 skills.
+Steps 9 to 11 were not started: the coordinator stopped the wave after step 8 for the merge of origin/main into main. Next: step 9, S14 wiki.
