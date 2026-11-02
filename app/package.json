@@ -160,6 +160,8 @@
     "test:home-import": "node scripts/test-home-import.mjs",
     "test:home-pane": "node scripts/test-home-pane.mjs",
     "test:home-pane-ui": "node scripts/test-home-pane-ui.mjs",
+    "test:session-rail": "node scripts/test-session-rail.mjs",
+    "test:session-rail-ui": "node scripts/test-session-rail-ui.mjs",
     "test:navtree-ui": "node scripts/test-navtree-ui.mjs",
     "test:tree-window-ui": "node scripts/test-tree-window-ui.mjs",
     "test:ref005": "node scripts/test-ref005.mjs",
