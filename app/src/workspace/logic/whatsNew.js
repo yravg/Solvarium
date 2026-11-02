@@ -44,6 +44,10 @@ export const RELEASES = [
       t('home', 'home-composer', 'The import check and any error show here, in the message box.')),
     e('home-skedy-down', 'improved', 'Home says when Skedy falls back to rules', 'When the connected model cannot answer, the Skedy chip on Home reads Skedy · Rules and a short note says the rule-based agent answered.',
       t('home', 'home-cmp-status', 'The chip shows who answers: the model, or the rules.')),
+    e('clear-retry', 'improved', 'Clear Retry on Home and Assist', 'When the model does not answer, Skedy says why in one line and keeps the rule-based answer, with Retry with the model. If nothing answered, your text stays in the box with Retry.',
+      t('home', 'home-composer', 'Why the model did not answer, and how to retry, shows here.')),
+    e('recommended-demo', 'new', 'A demo recommended for you', 'With no schedules yet, Home marks one demo card Recommended for you, chosen from the screens you use most, and Open a demo opens it.',
+      t('home', 'home-recent', 'One demo is marked Recommended for you.')),
   ] },
   { id: 'top-row-11', date: '2026-11-02', title: 'Top of the screen', entries: [
     e('top-one-row', 'improved', 'Schedules and strip share one row', 'The open schedules, Back and Forward and the path now sit on one row, so the page gets more height. The strip has no second Share; Share stays on the title row.',
