@@ -12,7 +12,7 @@ export const APPROVER_ROLES = ['owner', 'approver'];
 const LINK_MIN = 15, CODE_TRIES = 5, RESET_MIN = 60, SESSION_DAYS = 30, INVITE_DAYS = 7;
 const newCode = () => String(randomInt(0, 1000000)).padStart(6, '0'); // 6 digits, crypto random
 export const TRIAL_DAYS = 14, PASSWORD_MIN = 8; // T-15-02: the free trial a sign-up starts
-const hashPassword = (pw, salt = randomBytes(16).toString('hex')) => salt + ':' + scryptSync(String(pw), salt, 32).toString('hex');
+export const hashPassword = (pw, salt = randomBytes(16).toString('hex')) => salt + ':' + scryptSync(String(pw), salt, 32).toString('hex');
 const checkPassword = (pw, stored) => {
   const [salt, h] = String(stored || '').split(':');
   if (!salt || !h) return false;

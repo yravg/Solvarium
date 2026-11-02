@@ -1,6 +1,6 @@
 // Demo accounts: boots the real server on a temporary SQLite file. Seeds twice, signs in as both users, proves every production gate refuses.
-import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:net';
@@ -42,6 +42,18 @@ try {
   const db = await openDb(join(dir, 'on.db'));
   ok((await db.get("SELECT COUNT(*) AS n FROM users WHERE email LIKE 'demo%'")).n === 2 && (await db.get('SELECT COUNT(*) AS n FROM accounts')).n === 2, 'seeding twice leaves 2 users and 2 organisations');
   await db.close();
+
+  console.log('named accounts');
+  {
+    const list = join(dir, 'a.json'), one = { email: 'named@solvarium.test', password: 'first-password', orgName: 'Named' };
+    const tool = fileURLToPath(new URL('../../server/createAccounts.mjs', import.meta.url)), file = join(dir, 'named.db');
+    const run = (password) => { writeFileSync(list, JSON.stringify([{ ...one, password }])); return spawnSync(process.execPath, ['--no-warnings', tool, list, file], { encoding: 'utf8' }).stdout; };
+    ok(/created/.test(run('first-password')) && /password set/.test(run('second-password')), 'the tool creates, then sets the password');
+    const s = await boot('named.db', { SCHEDMATE_SIGNUP: 'invite' });
+    const login = (password) => fetch(s.base + '/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: one.email, password }) }).then(r => r.status);
+    ok(await login('second-password') === 200 && await login('first-password') === 401, 'the new password works on an invite-only server, the old one stops');
+    await s.stop();
+  }
 
   console.log('invite-only server');
   { const s = await boot('invite.db', { SOLV_DEMO_USERS: '1', SCHEDMATE_SIGNUP: 'invite' }); ok(!!(await demoLogin(s.base)).session, 'the seed works with SCHEDMATE_SIGNUP=invite'); await s.stop(); }
