@@ -28,6 +28,8 @@ export const RELEASES = [
       s('F102', null, 'Try it here opens the update\'s window beside the tour.')),
     e('home-open-chips', 'new', 'Open what Skedy names', 'When Skedy\'s reply on Home names a feature, an Open chip shows under the message box; it opens that feature in the work pane.',
       t('home', 'home-composer', 'Open chips of Skedy\'s reply show under the message box.')),
+    e('skedy-catalogue', 'new', 'Ask Skedy where a feature is', 'Ask Skedy "Where do I set public holidays?" or "What is SolvaHealth?" and it names the feature, says where it lives and what it needs, and offers Open, with or without a model. Locked add-ins are named with the reason and an Upgrade hint.',
+      t('home', 'home-composer', 'Ask Skedy where a feature is; the Open chip opens it in the work pane.')),
   ] },
   { id: 'home-11', date: '2026-11-02', title: 'Home', entries: [
     e('home-tab', 'new', 'Home opens first', 'Solvarium now opens on Home: a greeting, a menu bar with File, Connections, Skedy, View, Help and Quick access, and a side menu with your recent schedules, places and add-ins. The ribbon and panes stay on the other tabs.',
