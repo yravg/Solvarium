@@ -102,5 +102,34 @@ try {
   for (const k of ['ws.hdr.g_new', 'ws.wn.c_since', 'ws.wn.c_newest', 'ws.wn.d_1', 'ws.wn.d_n', 'ws.wn.d_all', 'ws.wn.d_tip', 'ws.wn.tour_sel', 'ws.wn.pick_of']) ok(wn.en[k] && wn.id[k], 'string ' + k);
 }
 
+// the New tab's feature tree: release > area > update > page, each page opens directly
+{
+  const { featureTree, areaOf } = await import('../src/workspace/logic/whatsNewTree.js');
+  const { loadFeatures } = await import('./lib-workspace.mjs');
+  const HN = await import('../src/workspace/logic/headerNav.js');
+  const feats = new Map((await loadFeatures()).map(x => [x.d.id, x.d])), of = (id) => feats.get(id);
+  const R = [{ id: 'a', date: '2026-11-02', title: 'A', entries: [
+    { id: 'A1', status: 'new', title: 't', summary: 's', steps: [{ open: 'F76', text: 'x' }, { open: 'F76', text: 'y' }] },
+    { id: 'A2', status: 'new', title: 't', summary: 's', steps: [{ tab: 'gantt', text: 'x' }] },
+    { id: 'A3', status: 'new', title: 't', summary: 's', steps: [{ tab: 'projects', text: 'x' }] }] }];
+  const t0 = featureTree(R, of);
+  eq(t0.map(r => r.code), ['1'], 'a release is level 1');
+  eq(t0[0].areas.map(a => a.id), HN.GROUPS.map(g => g.id).filter(id => t0[0].areas.some(a => a.id === id)), 'areas keep the header order');
+  ok(t0[0].areas.every((a, i) => a.code === '1.' + (i + 1)), 'an area is level 2');
+  const pages = t0[0].areas.flatMap(a => a.entries.flatMap(x => x.pages));
+  eq(pages.length, 4, 'every step is a page');
+  ok(pages.every(p => /^\d+\.\d+\.\d+\.\d+$/.test(p.code)), 'a page is level 4');
+  eq(areaOf(R[0].entries[2], of), 'plan', 'a tab outside the groups falls to Plan');
+  const ids = new Set(HN.GROUPS.map(g => g.id));
+  ok(W.allEntries().every(x => ids.has(areaOf(x, of))), 'every recorded update lands on a header group');
+  const n = (rs) => rs.reduce((c, r) => c + r.entries.length, 0);
+  eq(featureTree(W.RELEASES, of).flatMap(r => r.areas.flatMap(a => a.entries)).length, n(W.RELEASES), 'the tree drops no update');
+  const { DID_UPDATE } = await import('../src/state/didUpdate.js');
+  const open = [], app = { state: { ribbonGrp: { g: 'new' } }, wsOpen: (...a) => open.push(a), wsSet: () => {} }, fx = DID_UPDATE.find(e => e.id === 'newTab');
+  fx.run(app, { ribbonGrp: { g: 'plan' } }); fx.run(app, { ribbonGrp: { g: 'new' } });
+  eq(open, [['F102', { view: 'tree' }, 'dock-left']], 'clicking New opens the tree once, docked beside the page');
+  for (const k of ['ws.wn.v_tree', 'ws.wn.v_list', 'ws.wn.tree_note', 'ws.wn.open_of']) ok(wn.en[k] && wn.id[k], 'string ' + k);
+}
+
 console.log(fails ? '\n' + fails + ' FAILED, ' + passes + ' passed' : '\nall ' + passes + ' checks passed');
 process.exit(fails ? 1 : 0);

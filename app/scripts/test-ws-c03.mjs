@@ -868,6 +868,21 @@ async function versionKeeps(key, value) {
   ok(svg.includes('>A4<') && (svg.match(/<(polygon|circle|rect|path)[^>]*data-marker/g) || []).length === 3, 'F52: a row with no marker draws none');
 }
 
+console.log('S10 Harbour Viaduct: chainage from and to, a chart that opens drawn');
+{
+  const { buildSample } = await import('../src/projects/samples.js');
+  const { libraryOf } = await import('../src/analysis/tlchart/derive.js');
+  const L = await import('../src/workspace/logic/lob.js');
+  const h = buildSample('harbour'), worked = h.activities.filter(x => x.dur > 0), zone = worked.filter(x => /^Zone /.test(x.wbs)), res = E.solveCPM(h);
+  ok(zone.every(x => x.uf && x.uf.TC_FINISH > x.uf.TC_START) && Math.max(...zone.map(x => x.uf.TC_FINISH)) === 2210, 'S10: zone work carries chainage from and to, 0 to 2210 m');
+  ok(h.activities.filter(x => !/^Zone /.test(x.wbs)).every(x => !x.uf), 'S10: site and procurement has no position, it stays off the chart');
+  const lib = libraryOf(h.ext);
+  ok(lib.charts.length === 1 && lib.charts[0].name === 'Harbour Viaduct, time-chainage' && lib.charts[0].dataSource === 'udf', 'S10: the chart is in the library, read from the UDFs');
+  const m = L.lobModel(h, res, L.setupOf(h.ext), h.ext, { fmt: String, critical: res.critical, day: null });
+  ok(m.segments.length === zone.length && m.unplaced.length === worked.length - zone.length, 'S10: every positioned activity is drawn, the rest are listed as unplaced');
+  ok(buildSample('road').ext === undefined, 'S10: another sample is unchanged');
+}
+
 await versionKeeps('F06', { thresholdH: 16, basis: 'finish', unit: 'd', dragCal: '24h', floats: false });
 await versionKeeps('F72', { xStart: 'xs', xFinish: 'xf', xMin: 0, xMax: 3000, series: 'team', fields: { xs: { name: 'X start', values: { A1: 10 } } }, points: [{ x: 800, caption: 'Piscina' }], deliveries: [{ value: 2700, unit: 'm2', caption: 'Casa' }], zones: [{ id: 'z1', name: 'Piscina', source: 'drawn', rect: { x: 5, y: 5, w: 20, h: 20 }, acts: ['A1'] }], layouts: [{ name: 'Casa', setup: { series: 'team' } }] });
 await versionKeeps('F55', { obs: { nodes: [{ id: 'r', name: 'Team', parent: null, person: 'R. Hale', resources: [] }, { id: 'a', name: 'Civil', parent: 'r', person: 'T. Mbeki', resources: ['LAB'] }] } });

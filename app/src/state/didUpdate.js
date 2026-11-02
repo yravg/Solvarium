@@ -10,6 +10,8 @@ const qualityScheme = (st) => st.an && st.an.quality && st.an.quality.scheme;
 export const DID_UPDATE = [
   // Workspace option 'Open the last active window': the screen a project is left on, kept per project (read by projGo)
   { id: 'lastTab', run: (app, prev) => { const c = app._custom && app._custom.proj; if (c && app.state.tab !== prev.tab && app.state.tab !== 'projects') rememberTab(c.id, app.state.tab); } },
+  // the New header tab has no screen: entering it opens the feature tree, docked so it stays beside the page a row opens
+  { id: 'newTab', sets: true, run: (app, prev) => { if ((app.state.ribbonGrp || {}).g === 'new' && (prev.ribbonGrp || {}).g !== 'new') { app.wsOpen('F102', { view: 'tree' }, 'dock-left'); app.wsSet(ws => ({ ...ws, dock: { ...ws.dock, left: Math.max(ws.dock.left, 460) } })); } } },
   // COL-001: a schedule edit goes to the colleagues who have this version open
   { id: 'liveSync', run: (app) => { if (app._live) app._live.sync(); } },
   // every update: Save version and Open change the version with none of tab / scenRev / ready changing, and a stale hash reopened the old version on reload

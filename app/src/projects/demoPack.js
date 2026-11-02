@@ -11,6 +11,7 @@ import { expandTemplate } from '../analysis/risk/uncertainty.js';
 import { registerStore } from '../analysis/risk/register.js';
 import { saveTag } from '../workspace/logic/schedulePage.js';
 import { withBaseline } from '../workspace/logic/versions.js';
+import { STORAGE_KEYS } from '../ids.js';
 
 export const BASELINE_TAG = 'Baseline';
 const BY = 'Demo data';
