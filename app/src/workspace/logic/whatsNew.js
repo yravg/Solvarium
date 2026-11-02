@@ -34,6 +34,12 @@ export const RELEASES = [
       t('home', 'home-recent', 'Your recent schedules, as cards or a table.')),
     e('f86-finish-date', 'improved', 'Skills summary finish date is one day earlier, and right', 'The schedule summary in the Skills window showed the finish one day after the last activity. It now shows the same finish as the KPI strip and the Gantt.',
       s('F86', null, 'The summary line now matches the KPI finish.')),
+    e('skedy-stop', 'new', 'Stop Skedy mid-answer', 'While Skedy works, Send turns into Stop on Home and in Assist. Stop ends the turn at once, nothing from it is applied, and your text stays in the box.',
+      t('home', 'home-cmp-send', 'Send turns into Stop while Skedy works.')),
+    e('skedy-retry', 'new', 'Retry when Skedy does not answer', 'If a question gets no answer, Home keeps your text and offers Retry, which sends it again.',
+      t('home', 'home-composer', 'Your text stays here, with Retry, when Skedy does not answer.')),
+    e('home-demos', 'improved', 'Demos fill Recent schedules', 'With only a few schedules saved, Home fills the empty Recent cards with demo projects tagged Demo. Click one to open it.',
+      t('home', 'home-recent', 'Demo projects fill the empty Recent cards.')),
   ] },
   { id: 'top-row-11', date: '2026-11-02', title: 'Top of the screen', entries: [
     e('top-one-row', 'improved', 'Schedules and strip share one row', 'The open schedules, Back and Forward and the path now sit on one row, so the page gets more height. The strip has no second Share; Share stays on the title row.',
