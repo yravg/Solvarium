@@ -20,7 +20,7 @@ const apiOn = await signInContexts(browser, BASE); // API on: the app sends a si
 const page = await (await browser.newContext({ viewport: { width: 1500, height: 900 } })).newPage();
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
-page.on('console', m => { if (m.type() === 'error' && !/same key/.test(m.text()) && !(apiOn && m.location().url.includes('/records/scenario/') && /404/.test(m.text()))) errors.push(m.text()); // remote store: 404 means no such scenario yet });
+page.on('console', m => { if (m.type() === 'error' && !/same key/.test(m.text()) && !(apiOn && m.location().url.includes('/records/scenario/') && /404/.test(m.text()))) errors.push(m.text()); });
 await page.goto(BASE);
 await page.waitForSelector('.gtop');
 
