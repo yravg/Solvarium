@@ -1,6 +1,6 @@
 // The browser side of Skedy's feature catalogue (HUB-020): gathers the inputs of agent/catalogue.js from the running app. Loaded on demand by
 // state/agentChat.js, only for a "where / how do I / what is" wording, so the catalogue stays out of the initial bundle.
-import { buildCatalogue } from './catalogue.js';
+import { buildCatalogue, catalogueAnswer } from './catalogue.js';
 import { buildCommands } from '../workspace/logic/commands.js';
 import { MENU } from '../workspace/logic/homeMenu.js';
 import { MAIN_TABS } from '../workspace/logic/headerNav.js';
@@ -13,4 +13,13 @@ export function appCatalogue(app, lang) {
   try { commands = buildCommands({ app, features, views: MAIN_TABS.map(k => ({ key: k, label: k })), role: app.wsRole ? app.wsRole() : 'planner', projects: [] }); } catch { /* the records still come from the descriptors */ }
   const S = home[lang] || home.en;
   return buildCatalogue({ features, commands, menu: MENU, whatsNew: allEntries(), t: (k) => S[k] || home.en[k] || k, lang });
+}
+
+// HUB-020: the catalogue is built once per language and kept on the app (app._catalogue, read again by modelAnswer in state/agentChat.js)
+export function catalogueFor(app, msg, locale) {
+  const lang = locale === 'id' ? 'id' : 'en';
+  try {
+    if (!app._catalogue || app._catalogue.lang !== lang) app._catalogue = appCatalogue(app, lang);
+    return catalogueAnswer(app._catalogue, msg);
+  } catch { return null; } // a broken input leaves the other answers
 }
