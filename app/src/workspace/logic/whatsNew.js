@@ -21,6 +21,11 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'skedy', date: '2026-11-02', title: 'Skedy', entries: [
+    gap(e('SKEDY-1', 'new', 'Skedy and the agent team', 'The assistant is now Skedy. It leads twelve specialists: a finished reply names the one that worked on it, and only Skedy answers unless you @ an agent.',
+      s('F183', 'f183-lead', 'Skedy leads. The table lists each specialist, what it does and how far its tools reach.'),
+      s('F183', 'f183-rules', 'These rules are enforced by the app. Use Call to put an agent in the composer.')), 'Several agents on one request are not built'),
+  ] },
   { id: 'demos-11', date: '2026-11-02', title: 'Demo projects', entries: [
     e('SMP-HV', 'new', 'Harbour Viaduct demo', 'A new demo project: a 13-zone viaduct refurbishment with 258 activities, 4 crews and two bearing batches, on the demos shelf.',
       t('projects', null, 'Open Harbour Viaduct from the demos shelf.')),
@@ -44,11 +49,6 @@ export const RELEASES = [
       s('F102', 'wn-tour-sel', 'Tick updates, then tour only those.')),
     e('NEW-WBS', 'new', 'New tab feature tree', 'The New tab opens a tree of each improvement by area, update and page, numbered like a WBS. A page row opens that tab or window directly.',
       s('F102', 'wn-tree', 'Open a page from the tree.')),
-  ] },
-  { id: 'skedy', date: '2026-11-02', title: 'Skedy', entries: [
-    gap(e('SKEDY-1', 'new', 'Skedy and the agent team', 'The assistant is now Skedy. It leads twelve specialists: a finished reply names the one that worked on it, and only Skedy answers unless you @ an agent.',
-      s('F183', 'f183-lead', 'Skedy leads. The table lists each specialist, what it does and how far its tools reach.'),
-      s('F183', 'f183-rules', 'These rules are enforced by the app. Use Call to put an agent in the composer.')), 'Several agents on one request are not built'),
   ] },
   { id: 'b1-shell', date: '2026-10-31', title: 'A cleaner workspace', entries: [
     e('b1-ribbon', 'new', 'New ribbon, File page and status bar', 'Commands sit in a compact ribbon with big and small buttons, and All toolbars shows every button as in Primavera P6. File lists every menu on one page. Duration, cost, overload and finish now sit in the status bar.',
