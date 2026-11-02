@@ -60,6 +60,29 @@ for (const k of KEYS) {
 ok(['FS', 'SS', 'FF'].every(t => linkTypes.has(t)) && lagged > 0, 'links use FS, SS, FF and lags: ' + [...linkTypes].join('/') + ', ' + lagged + ' lagged');
 ok(new Set(KEYS.flatMap(k => Object.keys(sampleProjects[k].calendars))).size >= 3, 'several working calendars across the samples');
 
+console.log('demo pack: every demo shows every feature unless its description states a limit');
+{
+  const { CATALOG } = await import('../src/projects/store.js');
+  const { baselineOf } = await import('../src/workspace/logic/versions.js');
+  const { tagProject } = await import('../src/workspace/logic/schedulePage.js');
+  const { validateRisk } = await import('../src/analysis/risk/register.js');
+  const { scenarioKeyOf } = await import('../src/projects/demoPack.js');
+  const kv = mem(), packApi = createStore({ E, storage: kv, fetchText: async (n) => fs.readFileSync('public/uploads/' + n, 'utf8') });
+  for (const e of CATALOG.filter(c => c.shelf === 'demos')) {
+    if (e.key === 'demo-spider-5') continue; // the 9 MB file, checked in the UI run
+    const row = await packApi.createProject({ from_template: e.key }), c = row.cutoffs[0], p = (await packApi.loadVersion(c.id)).project;
+    if (e.scope) { ok(/limit|only/i.test(e.desc) && !(p.ext && p.ext.F76), e.key + ': states its limit, no pack'); continue; }
+    const b = baselineOf(p), tag = b && tagProject(packApi, E, c.id, b.tag), f76 = (p.ext || {}).F76 || { alerts: [] }, ids = new Set(p.activities.map(a => a.id));
+    const risks = packApi.loadRecords(c.id, 'risk'), sc = JSON.parse(kv.getItem(scenarioKeyOf(row, c, p)) || '[]');
+    ok(tag && tag.project.activities.length === p.activities.length && tag.project.activities.some(a => a.dur !== p.activities.find(x => x.id === a.id).dur), e.key + ': baseline tag resolves and differs from the plan');
+    ok(f76.alerts.some(a => a.status === 'open' && a.vsBaseline && a.spec) && f76.alerts.some(a => a.status === 'needs_input') && f76.snapshot, e.key + ': alerts open, scored and asking, ' + f76.alerts.length);
+    ok(risks.length >= 5 && risks.every(r => !validateRisk(r, ids)), e.key + ': ' + risks.length + ' valid risks on real activities');
+    ok(packApi.loadRecords(c.id, 'risk-inputs').length === 1, e.key + ': O/ML/P ranges ready for a run');
+    ok(sc.length >= 2 && sc.every(s => s.order.length === p.activities.length && s.project.activities.length === p.activities.length), e.key + ': two scenarios with an order');
+    ok(E.solveCPM(p).ok, e.key + ': still solves');
+  }
+}
+
 console.log('pack: structure');
 const CATS = Object.keys(PACK_CATEGORIES);
 const ROUTES = ['query', 'edit', 'generative', 'analysis'];

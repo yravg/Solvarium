@@ -24,6 +24,9 @@ export const RELEASES = [
   { id: 'demos-11', date: '2026-11-02', title: 'Demo projects', entries: [
     e('SMP-HV', 'new', 'Harbour Viaduct demo', 'A new demo project: a 13-zone viaduct refurbishment with 258 activities, 4 crews and two bearing batches, on the demos shelf.',
       t('projects', null, 'Open Harbour Viaduct from the demos shelf.')),
+    e('demo-pack', 'improved', 'Every demo opens with its data', 'A new demo copy now opens with a baseline, two scenarios, alerts and a risk register, so each feature has something to show. Benchmark demos say so in their description and stay plain.',
+      s('F76', null, 'Open alerts wait here on a new demo copy.'),
+      s('F36', 'f36-kind-baseline', 'Compare the plan with its baseline.')),
   ] },
   { id: 'new-tab', date: '2026-11-02', title: 'New tab', entries: [
     e('NEW-TAB', 'new', 'New tab: what shipped in the last days', 'A New tab in the header lists the features added in the last 1, 3, 5 or 7 days. Tick the ones you want and tour them, or play one straight away.',
