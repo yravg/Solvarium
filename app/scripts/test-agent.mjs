@@ -1015,5 +1015,20 @@ const p = E.buildConstruction();
   c.agentStop();
   check('stop with no turn running does nothing', c.state.agent.busy === false && c.state.agent.msgs.length === nc + 3);
 }
+// 14. HUB-021: every catalogue case of evalset.js is answered by the rule path (no model) from the feature catalogue, with its Open chip, no edit
+{
+  const { loadKit } = await import('./agent-harness.mjs');
+  const { loadFeatures } = await import('./lib-workspace.mjs');
+  const kit = await loadKit(), features = (await loadFeatures()).map(x => x.d), bad = [];
+  for (const c of EV.CATALOGUE_CASES) {
+    const a = kit.makeApp(kit.E.datasets.construction(), { startDate: '2024-07-01' });
+    a.wsFeatures = () => features; a.agentAnalysis = async () => null;
+    await a.agentSend(c.q);
+    const r = a.state.agent.msgs.filter(m => m.role === 'agent').pop();
+    if (!r || r.mode !== 'rules' || r.proposal || !(r.opens || []).length || r.opens[0].feature !== c.feature) bad.push(c.q + ' -> ' + JSON.stringify(r && r.opens));
+    if (A.resolveEditIntent(p, c.q).kind !== 'unknown') bad.push(c.q + ' parses as an edit');
+  }
+  check(`eval: catalogue cases ${EV.CATALOGUE_CASES.length - bad.length}/${EV.CATALOGUE_CASES.length} answered offline with their Open chip`, !bad.length, bad.join(' | '));
+}
 console.log(fail ? `\n${fail} check(s) FAILED` : '\nAll agent checks passed');
 process.exit(fail ? 1 : 0);
