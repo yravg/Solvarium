@@ -27,7 +27,7 @@ const KEYS = Object.keys(SAMPLE_BUILDERS);
 const api = createStore({ E, storage: mem(), fetchText: async (n) => fs.readFileSync('public/uploads/' + n, 'utf8') });
 
 console.log('samples: seven synthetic project types in the Projects catalog');
-ok(KEYS.length === 7, 'seven sample builders: ' + KEYS.join(', '));
+ok(KEYS.length === 8, 'eight sample builders: ' + KEYS.join(', '));
 ok(SPIDER_SAMPLES.length >= 2 && SPIDER_SAMPLES.every(k => KEYS.includes(k)), 'at least two carry a Spider source: ' + SPIDER_SAMPLES.join(', '));
 const sampleSrc = fs.readFileSync(new URL('../src/projects/samples.js', import.meta.url), 'utf8');
 ok(!/OneDrive|AIRL_SPIDER_DIR|AIRL_P6_DIR|fixtures\.local|readFileSync/.test(sampleSrc), 'samples.js never reads a file or an owner folder');
@@ -39,7 +39,7 @@ for (const k of KEYS) {
   sampleProjects[k] = p;
   const acts = p.activities, ids = new Set(acts.map(a => a.id));
   ok(row.kind === 'demo' && isDemoGalleryProject(row), k + ': lands on the Demos shelf, read-only clone source');
-  ok(acts.length >= 40 && acts.length <= 150, k + ': ' + acts.length + ' activities (40 to 150)');
+  ok(acts.length >= 40 && acts.length <= (k === 'harbour' ? 258 : 150), k + ': ' + acts.length + ' activities (40 to 150, Harbour Viaduct 258 like the canvas)');
   ok(ids.size === acts.length && acts.every(a => (a.preds || []).every(q => ids.has(q.id))), k + ': unique ids, every predecessor exists');
   ok(new Set(acts.map(a => a.wbs)).size >= 5, k + ': WBS phases ' + new Set(acts.map(a => a.wbs)).size);
   ok(p.resources.length >= 4 && p.resources.every(r => r.cap >= 1) && acts.some(a => Object.keys(a.req || {}).length), k + ': ' + p.resources.length + ' resources with capacity, loaded on activities');
