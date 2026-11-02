@@ -95,7 +95,7 @@ console.log('REC-034 compare overlay');
 
 console.log('UI-001 chrome');
 {
-  eq(H.RIGHT_ACTIONS, ['share', 'changes', 'clone', 'ai'], 'right actions as PlanLab: Share, Changes, Clone schedule, AI');
+  eq(H.RIGHT_ACTIONS, ['changes', 'clone', 'ai'], 'right actions: Changes, Clone schedule, AI; Share stays on the title row');
   ok(H.crumbLabel({ label: 'Update 2', cutoff_date: '2024-08-12' }) === 'Update 2 / 2024-08-12', 'breadcrumb segment: name / data date');
   ok(H.crumbLabel({ name: 'Fast', dataDate: '2024-09-01' }) === 'Fast / 2024-09-01' && H.crumbLabel({ name: 'Fast' }) === 'Fast', 'scenario segment likewise; no date, no slash');
   const q = src('workspace/quick/QuickStrip.jsx');

@@ -106,7 +106,8 @@ try {
   await pg.check(tid('f89-optimize')); await pg.check(tid('f89-tab-risk')); await pg.click(tid('f89-checks-default'));
   void tabText;
   ok(await pg.locator(tid('wq-actions')).count() === 1, 'UI-001 right actions present in the strip');
-  for (const k of ['share', 'changes', 'clone', 'ai']) ok(await pg.locator(tid('wq-act-' + k)).count() === 1, 'UI-001 right action ' + k);
+  ok(await pg.locator(tid('wq-act-share')).count() === 0, 'UI-001 the strip has no second Share');
+  for (const k of ['changes', 'clone', 'ai']) ok(await pg.locator(tid('wq-act-' + k)).count() === 1, 'UI-001 right action ' + k);
   const bc = await pg.innerText(tid('wq-breadcrumb')).catch(() => '');
   ok(/\d{4}-\d{2}-\d{2}/.test(bc) || !(await pg.evaluate(() => !!window.__wsApp.projActive && !!window.__wsApp.projActive())), 'UI-001 the breadcrumb carries the data date of the version');
   await pg.evaluate(() => {

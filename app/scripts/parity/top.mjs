@@ -57,7 +57,6 @@ const tool = [
   // live Critical path is a split button (chevron attached): its left corners match, the right ones are square
   ['tool-crit', ['.tool > button.btn', 0, '^Critical path'], '[data-testid=gantt-crit-path]', 'y w h font color bg bd text'],
   ['tool-btn', ['.tool > button.btn', 0, '^(Week|Playback|Risk criticality|WBS on)'], '[data-testid=gantt-zoom-select],[data-testid=gantt-play-strip],[data-testid=gantt-crit-toggle],[data-testid=gantt-wbs-toggle]', 'x y w h font color bg rad bd text', { list: true, rel: 'tool-crit' }],
-  ['tool-share', '.tool > button.btn.pri', '[data-testid=wq-act-share]', 'x y w h font color bg rad bd text'],
   ['tool-act', '.tool > .new-only:last-of-type .btn.ghost', '[data-testid=wq-act-changes],[data-testid=wq-act-clone],[data-testid=wq-act-ai]', 'x y w h font color bg rad bd text', { list: true, rel: 'tool-share:left' }],
   ['tool-panes', ['.tool > button.btn', 0, '^Panes'], '[data-testid=wq-act-panes]', 'x y w h font color bg rad bd text', { rel: 'tool-share:left' }],
 ];
