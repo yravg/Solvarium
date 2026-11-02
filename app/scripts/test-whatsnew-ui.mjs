@@ -14,6 +14,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
 await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); localStorage.removeItem('airl.whatsnew.seen.v1'); } catch { /* none */ } });
+await ctx.route('**/api/auth/me', r => r.fulfill({ status: 404, body: '' })); // no account server here: past the sign-in page
 const pg = await ctx.newPage();
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
@@ -129,6 +130,27 @@ if (process.env.VERIFY) {
   console.log('steps checked: ' + checked + ', with a ring: ' + (checked - card.length - bad.length) + ', card only: ' + card.join(', '));
   fs.writeFileSync(SHOTS + '/verify.txt', bad.join('\n'));
 }
+
+// the New tab: a period opens the window filtered, ticked updates tour on their own
+await pg.keyboard.press('Escape');
+await pg.locator(sel('hdr-group-new')).click();
+await pg.waitForSelector(sel('rb-new-7'));
+await pg.screenshot({ path: SHOTS + '/new-tab.png' });
+ok(await has('rb-new-1') && await has('rb-new-3') && await has('rb-new-5') && await has('rb-new-all'), 'New: 1, 3, 5, 7 days and All');
+await pg.locator(sel('rb-new-7')).click();
+await pg.waitForSelector(sel('wn-days'));
+ok(await pg.locator(sel('wn-d-7')).isChecked(), 'New: the window opens on the period that was clicked');
+ok(await has('wn-e-NEW-TAB'), 'New: today\'s update is listed');
+await pg.locator(sel('wn-pick-NEW-TAB')).check();
+ok((await text('wn-tour-sel')).includes('(1)'), 'New: ticking an update offers a tour of just that one');
+await pg.locator(sel('wn-d-all')).check();
+ok((await text('wn-count')) !== '', 'New: All brings every release back');
+await pg.screenshot({ path: SHOTS + '/new-window.png' });
+await pg.locator(sel('rb-new-newest')).click();
+await pg.locator(sel('bar-item-wn:NEW-TAB')).click();
+await pg.waitForSelector('[data-testid^="wn-card"], [data-testid^="tour"]', { timeout: 8000 }).catch(() => {});
+await pg.screenshot({ path: SHOTS + '/new-play.png' });
+ok(await pg.getByRole('button', { name: 'Skip tour' }).count() > 0, 'New: a row of the Newest menu plays that update');
 
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 await browser.close();

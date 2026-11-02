@@ -21,6 +21,11 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'new-tab', date: '2026-11-02', title: 'New tab', entries: [
+    e('NEW-TAB', 'new', 'New tab: what shipped in the last days', 'A New tab in the header lists the features added in the last 1, 3, 5 or 7 days. Tick the ones you want and tour them, or play one straight away.',
+      s('F102', 'wn-days', 'Choose how many days back to look.'),
+      s('F102', 'wn-tour-sel', 'Tick updates, then tour only those.')),
+  ] },
   { id: 'b1-shell', date: '2026-10-31', title: 'A cleaner workspace', entries: [
     e('b1-ribbon', 'new', 'New ribbon, File page and status bar', 'Commands sit in a compact ribbon with big and small buttons, and All toolbars shows every button as in Primavera P6. File lists every menu on one page. Duration, cost, overload and finish now sit in the status bar.',
       t('gantt', 'rb-file', 'File lists every menu on one page.')),
@@ -460,12 +465,18 @@ export const RELEASES = [
 export const allEntries = (releases = RELEASES) => releases.flatMap(r => r.entries.map(x => ({ ...x, release: r.id, date: r.date, releaseTitle: r.title })));
 export const findEntry = (id, releases = RELEASES) => allEntries(releases).find(x => x.id === id) || null;
 
-/** Search (id, title, summary) and status filter; both optional. Returns the releases that still have entries. */
-export function filterReleases(releases, { q = '', status = 'all' } = {}) {
+/** Whole days since a release date (YYYY-MM-DD), by the UTC calendar. */
+export const ageDays = (date, now = Date.now()) => Math.round((Date.parse(new Date(now).toISOString().slice(0, 10)) - Date.parse(date)) / 86400000);
+
+/** Search (id, title, summary), status and last-days filter; all optional. Returns the releases that still have entries. */
+export function filterReleases(releases, { q = '', status = 'all', days = null, now = Date.now() } = {}) {
   const needle = String(q).trim().toLowerCase();
   const ok = (x) => (status === 'all' || x.status === status) && (!needle || (x.id + ' ' + x.title + ' ' + x.summary).toLowerCase().includes(needle));
-  return releases.map(r => ({ ...r, entries: r.entries.filter(ok) })).filter(r => r.entries.length);
+  return releases.filter(r => days == null || ageDays(r.date, now) <= days).map(r => ({ ...r, entries: r.entries.filter(ok) })).filter(r => r.entries.length);
 }
+
+/** Shipped entries of the last days (a coming-soon entry has not shipped). */
+export const recentEntries = (days = null, now = Date.now(), releases = RELEASES) => allEntries(filterReleases(releases, { days, now })).filter(x => x.status !== 'soon');
 
 /** Problems in a registry (empty list = fine). windowIds and targetOk come from the caller (the catalog and the source tree). */
 export function validate(releases, { windowIds, targetOk = () => true } = {}) {

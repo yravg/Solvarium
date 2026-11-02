@@ -20,6 +20,7 @@ export const GROUPS = [
   { id: 'planlab', tabs: ['planlab'] },
   { id: 'fuse', tabs: [] },
   { id: 'addins', tabs: [] }, // no screen of its own: extensions and Community are windows, the ribbon stays over the open screen
+  { id: 'new', tabs: [] }, // no screen either: what shipped in the last days, from the What's new registry
 ];
 // The groups whose commands the ribbon carries: Assure (id 'fuse') draws its own toolbars.
 export const BAR_GROUPS = GROUPS.filter(g => g.id !== 'fuse');

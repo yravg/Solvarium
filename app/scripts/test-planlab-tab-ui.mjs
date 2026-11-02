@@ -39,7 +39,7 @@ try {
   const panel = await pg.$('button[title="Close"]'); if (panel) await panel.click();
 
   // ---- the eighth group fits the header row at 1280 px
-  ok(await count('[data-testid^="hdr-group-"]') === 10 && await count(T('hdr-group-planlab')) === 1, 'the header shows ten groups at 1280 px, PlanLab parity among them');
+  ok(await count('[data-testid^="hdr-group-"]') === 11 && await count(T('hdr-group-planlab')) === 1, 'the header shows eleven groups at 1280 px, PlanLab parity among them');
   const box = await pg.locator(T('hdr-group-planlab')).boundingBox();
   ok(!!box && box.x >= 0 && box.x + box.width <= 1280, 'the PlanLab parity group sits inside the 1280 px window (' + (box ? Math.round(box.x + box.width) : '-') + ' px)');
   ok(await pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no horizontal page scroll');
