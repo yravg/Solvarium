@@ -18,6 +18,7 @@ import { Select, Table, Tabs, Th } from '../design/ui/index.jsx';
 import './agent-page.css';
 import { modelLabel } from '../agent/models.js';
 import { canEdit, useRole } from '../projects/role.js';
+import { sendControl } from '../workspace/logic/homeComposer.js';
 
 const mono = "var(--font-mono)";
 const card = { background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 8 };
@@ -346,7 +347,9 @@ export default function AgentTab({ v, compact = false, act = null }) {
     };
   }, [anyOpen]);
 
-  const send = () => { const t = input.trim(); if (!t) return; setInput(''); v.onAgentSend(t); };
+  const sent = useRef(''), ctl = sendControl(input, v.agBusy); // HOM-014: the Home rule, Send or Stop
+  const send = () => { const t = input.trim(); if (!t) return; sent.current = t; setInput(''); v.onAgentSend(t); };
+  const stop = () => { if (v.onAgentStop && v.onAgentStop()) setInput(s => (s.trim() ? s : sent.current)); }; // Stop keeps the typed text
   const sendText = (t) => { setExamplesOpen(false); setTemplatesOpen(false); v.onAgentSend(t); };
   const groups = v.agEntityGroups || { activity: [], wbs: [], code: [] };
   let wbsLabels; const labelsOf = () => wbsLabels || (wbsLabels = pillLabels(groups.wbs)); // once per render, only when a message shows a pill
@@ -484,7 +487,7 @@ export default function AgentTab({ v, compact = false, act = null }) {
           <div className="composer-card">
             <div style={{ display: 'flex', gap: 6, alignItems: 'flex-end' }}>
               <MentionInput value={input} onChange={setInput} onSubmit={send} disabled={false} groups={groups} compact inputRef={inputRef} placeholder={tr('agenttab.ask_or_instruct_use_for_activities_wbs')} />
-              <button onClick={send} disabled={v.agBusy} aria-label={tr('ws.ag.send')} title={tr('ws.ag.send')} className="btn primary" style={{ width: 32, height: 30, padding: 0, flex: 'none', display: 'inline-grid', placeItems: 'center', opacity: v.agBusy ? 0.5 : 1 }}><G n="chevu" s={14} /></button>
+              <button onClick={ctl.mode === 'stop' ? stop : send} data-testid={ctl.mode === 'stop' ? 'ag-stop' : 'ag-send'} aria-label={tr(ctl.mode === 'stop' ? 'ws.ag.stop' : 'ws.ag.send')} title={tr(ctl.mode === 'stop' ? 'ws.ag.stop' : 'ws.ag.send')} className="btn primary" style={{ width: 32, height: 30, padding: 0, flex: 'none', display: 'inline-grid', placeItems: 'center' }}><G n={ctl.mode === 'stop' ? 'x' : 'chevu'} s={14} /></button>
             </div>
           </div>
         </div>
@@ -658,7 +661,7 @@ export default function AgentTab({ v, compact = false, act = null }) {
                   <button type="button" className="ag-ib" onClick={() => { setInput(s => (s.endsWith('#') ? s : (s && !/\s$/.test(s) ? s + ' #' : s + '#'))); inputRef.current?.focus(); }}
                     title={tr('agenttab.mention_activity_wbs_activity_code')} aria-label={tr('agenttab.mention_activity_wbs_activity_code')}>#</button>
                   <MentionInput value={input} onChange={setInput} onSubmit={send} disabled={false} groups={groups} inputRef={inputRef} placeholder={tr('agenttab.ask_questions_or_instruct_the_agents_to')} />
-                  <button type="button" className="btn primary send-pill" onClick={send} disabled={v.agBusy}>{tr('agenttab.send')}</button>
+                  <button type="button" className="btn primary send-pill" onClick={ctl.mode === 'stop' ? stop : send} data-testid={ctl.mode === 'stop' ? 'ag-stop' : 'ag-send-pill'}>{tr(ctl.mode === 'stop' ? 'ws.ag.stop' : 'agenttab.send')}</button>
                 </div>
                 <div className="composer-bar">
                   <button type="button" className="ag-ib" title={tr('import.attach_title')} aria-label={tr('import.attach_title')} onClick={() => fileRef.current?.click()}><G n="clip" s={14} /></button>

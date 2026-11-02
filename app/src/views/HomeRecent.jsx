@@ -7,8 +7,8 @@ import { tr } from '../i18n/index.js';
 import { Icon } from '../../vendor/yravg-a1/screens/app-shell';
 import EmptyState from '../workspace/EmptyState.jsx';
 import { runAct } from '../workspace/shell/barActions.js';
-import { latestCutoff, isDemoGalleryProject, fmtDate, ago } from '../projects/store.js';
-import { openDemoProject } from '../projects/demo.js';
+import { CATALOG, latestCutoff, fmtDate, ago } from '../projects/store.js';
+import { openDemoProject, demoFirst } from '../projects/demo.js';
 import { bestEffort } from '../util/safe.js';
 import * as S from '../workspace/logic/homeStarts.js';
 
@@ -58,13 +58,17 @@ export default function HomeRecent({ app }) {
   const store = app.state.projRows;
   const pick = (v) => { setView(v); saveView(user, v); };
   const goPlan = () => app.setState({ tab: 'projects', menu: null });
-  const open = (id) => { const p = (store || []).find(x => x.id === id); if (p && app.projGo) app.projGo(p).then(ok => { if (ok) app.setState({ tab: 'dash', menu: null }); }); };
-  const plain = (store || []).map(p => { const c = latestCutoff(p); return { id: p.id, name: p.name, code: p.code, activities: c ? c.activity_count : null, dataDate: c ? c.cutoff_date : '', updated: p.updated_at, demo: isDemoGalleryProject(p) }; });
+  const toDash = (ok) => { if (ok) app.setState({ tab: 'dash', menu: null }); };
+  const open = (r) => { // a demo the store has no copy of opens as the Projects demo gallery does (clone once, then open)
+    if (r.catalog) { openDemoProject(app, { key: r.catalog }).then(toDash); return; }
+    const p = (store || []).find(x => x.id === r.id); if (p && app.projGo) app.projGo(p).then(toDash);
+  };
+  const plain = (store || []).map(p => { const c = latestCutoff(p); return { id: p.id, name: p.name, code: p.code, kind: p.kind, activities: c ? c.activity_count : null, dataDate: c ? c.cutoff_date : '', updated: p.updated_at }; });
   const slots = S.cardSlots(width), cols = S.tableCols(width);
-  const rows = S.recentRows(plain, view === 'cards' ? slots - 1 : slots);
+  const rows = S.recentRows(plain, view === 'cards' ? slots - 1 : slots, demoFirst(CATALOG.filter(c => c.shelf === 'demos'))); // HOM-031: demos fill a short list
   const byId = new Map((store || []).map(p => [p.id, p]));
-  const meta = (r) => (r.activities != null ? tr('ws.home.card_meta', { code: r.code, n: r.activities, when: ago(r.updated) }) : tr('ws.home.card_meta_nocount', { code: r.code, when: ago(r.updated) }));
-  const cell = (r, c) => (c === 'activities' ? (r.activities != null ? r.activities : '—') : c === 'dataDate' ? fmtDate(r.dataDate) : c === 'edited' ? ago(r.updated) : r[c]);
+  const meta = (r) => (r.catalog ? r.code : r.activities != null ? tr('ws.home.card_meta', { code: r.code, n: r.activities, when: ago(r.updated) }) : tr('ws.home.card_meta_nocount', { code: r.code, when: ago(r.updated) }));
+  const cell = (r, c) => (c === 'activities' ? (r.activities != null ? r.activities : '—') : c === 'dataDate' ? fmtDate(r.dataDate) : c === 'edited' ? (r.updated ? ago(r.updated) : '—') : r[c]);
   const head = (
     <div className="home-sh">
       <h2 className="home-cap">{tr('ws.home.recent')}</h2>
@@ -79,23 +83,21 @@ export default function HomeRecent({ app }) {
     </div>
   );
   if (!Array.isArray(store)) return null; // the store has not answered yet (HomeTab asks it on mount)
-  if (!rows.length) return ( // HOM-043: only when the store holds no project
-    <section className="home-sec" aria-label={tr('ws.home.recent')} data-testid="home-recent">
-      {head}
-      <div className="home-em" data-testid="home-recent-empty">
-        <EmptyState title={tr('ws.home.recent_none')} body={tr('ws.home.recent_none_body')}
-          actions={[{ id: 'demo', label: tr('ws.home.open_demo'), onClick: () => openDemoProject(app) }]} />
-      </div>
-    </section>
-  );
+  const none = !plain.length ? ( // HOM-043: only when the store holds no project; the demos fill the cards under it (HOM-031)
+    <div className="home-em" data-testid="home-recent-empty">
+      <EmptyState title={tr('ws.home.recent_none')} body={tr('ws.home.recent_none_body')}
+        actions={[{ id: 'demo', label: tr('ws.home.open_demo'), onClick: () => openDemoProject(app) }]} />
+    </div>) : null;
+  if (!rows.length) return <section className="home-sec" aria-label={tr('ws.home.recent')} data-testid="home-recent">{head}{none}</section>;
   return (
     <section className="home-sec" aria-label={tr('ws.home.recent')} data-testid="home-recent">
       {head}
+      {none}
       {view === 'cards' ? (
         <div className="home-cg" data-testid="home-recent-grid">
           {rows.map(r => (
-            <button key={r.id} type="button" className="home-ca" data-testid={'home-card-' + r.id} title={tr('ws.home.open_schedule', { name: r.name })} onClick={() => open(r.id)}>
-              <Thumb app={app} p={byId.get(r.id)} />
+            <button key={r.id} type="button" className="home-ca" data-testid={r.catalog ? 'home-demo-' + r.catalog : 'home-card-' + r.id} title={tr('ws.home.open_schedule', { name: r.name })} onClick={() => open(r)}>
+              {r.catalog ? <span className="home-th" aria-hidden="true" data-thumb="none" /> : <Thumb app={app} p={byId.get(r.id)} />}
               <span className="home-cb"><b>{r.name}{r.demo ? <i className="home-tag">{tr('ws.home.demo')}</i> : null}</b><span>{meta(r)}</span></span>
             </button>))}
           <button type="button" className="home-ca home-nw" data-testid="home-card-template" onClick={() => runAct(app, { do: 'new-project' })}>
@@ -107,10 +109,10 @@ export default function HomeRecent({ app }) {
           <thead><tr>{cols.map(c => <th key={c} className={c === 'activities' ? 'num' : undefined}>{tr('ws.home.col_' + c)}</th>)}</tr></thead>
           <tbody>
             {rows.map(r => (
-              <tr key={r.id} data-testid={'home-row-' + r.id} onClick={() => open(r.id)}>
+              <tr key={r.id} data-testid={r.catalog ? 'home-demorow-' + r.catalog : 'home-row-' + r.id} onClick={() => open(r)}>
                 {cols.map(c => (
                   <td key={c} className={c === 'name' ? 'nm' : c === 'activities' ? 'num' : 'mu'}>
-                    {c === 'name' ? <button type="button" className="home-rn" onClick={e => { e.stopPropagation(); open(r.id); }}>{r.name}</button> : cell(r, c)}
+                    {c === 'name' ? <button type="button" className="home-rn" onClick={e => { e.stopPropagation(); open(r); }}>{r.name}</button> : cell(r, c)}
                     {c === 'name' && r.demo ? <i className="home-tag">{tr('ws.home.demo')}</i> : null}
                   </td>))}
               </tr>))}

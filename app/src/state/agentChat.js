@@ -9,6 +9,7 @@ import { LIVE_TRAIN_VERSION, writeLiveTrainOn } from '../agent/trainMeta.js';
 import { PRESETS, buildPrompt } from '../agent/presets.js';
 import { PROVIDER_PRESETS, activeProvider, buildGrounding, chatHistory, normalizeArgs, providerFor, providerReady, readModelConfig, generativeFromModel, isDecisionProvider } from '../agent/models.js';
 import { jevEdit } from '../agent/jevEdit.js';
+import { openTurn } from '../agent/turn.js';
 import { memoryLine } from '../agent/memory/index.js';
 import { memFor, memLink, memRecordFor } from '../agent/memoryChat.js';
 import { agoLabel, bucketSessions, providerOf } from '../agent/sessions.js';
@@ -83,26 +84,26 @@ export const agentChatActions = {
     this.agentPush({ role: 'user', text: msg });
     tickOnboarding('agent');
     const busySteps = buildProcessingSteps(msg, {});
-    this._agentTurn = { t0: Date.now(), text: msg, steps: busySteps, mem: memFor(this, p, msg) };
+    const turn = this._agentTurn = Object.assign(openTurn(), { t0: Date.now(), text: msg, steps: busySteps, mem: memFor(this, p, msg) }), reply = (m) => (turn.stopped ? null : this.agentReply(m, turn)); // HOM-014: a stopped turn's replies are dropped
     this.setState(s => ({ agent: { ...s.agent, busy: true, busySteps } }));
     // AGT-002: every turn names its tool before it runs; a caller below the tool's tier gets a refusal, nothing runs (agent/tiers.js)
-    const gate = (tool) => { const g = toolGate(tool, by); Object.assign(this._agentTurn, { tool, tier: g.tier }); if (!g.ok) throw g; };
+    const gate = (tool) => { const g = toolGate(tool, by); Object.assign(turn, { tool, tier: g.tier }); if (!g.ok) throw g; };
     try {
       // @handle: a roster agent answers in-app (agent/rosterChat.js); the pills never reach the rule parser below
       const rt = routeMention(msg);
-      if (rt) { gate('kb_answer'); await this.agentAskRoster(rt, history); return; }
+      if (rt) { gate('kb_answer'); await this.agentAskRoster(rt, history, reply); return; }
       // several what-ifs in one prompt, "what if X", strategies, "make a TL chart": workspace/logic/chatWire.js, loaded on those wordings only (GEN-013/GEN-014: the generative alternation is chatWire.WANTS_GENERATIVE itself, imported, so new phrasings need one edit)
       if (/^\s*(compare|what\s+if)\b.*(\svs\.?\s|\sversus\s|;)|\b(tl|time[- ]location)\s+chart\b/i.test(msg) || WANTS_GENERATIVE.test(msg)) {
         const w = await import('../workspace/logic/chatWire.js').then(m => gate('scenarios') || m.chatWire(this, msg), () => null); // a refused gate throws past the load-failure handler
-        if (w) { await this.agentReply(w); return; }
+        if (w) { await reply(w); return; }
       }
-      { const x = (this._xTools && this._xTools.size ? await import('../plugins/agentTools.js').then(m => m.agentExtTurn(this, msg, { by })) : null) || (/\b(community|forum|komunitas)\b/i.test(msg) ? await import('../community/agentSearch.js').then(m => m.agentCommunityTurn(msg)).catch(() => null) : null); if (x) { await this.agentReply(x); return; } } // PLG-052 extension agent tools, then community search (read only)
+      { const x = (this._xTools && this._xTools.size ? await import('../plugins/agentTools.js').then(m => m.agentExtTurn(this, msg, { by })) : null) || (/\b(community|forum|komunitas)\b/i.test(msg) ? await import('../community/agentSearch.js').then(m => m.agentCommunityTurn(msg)).catch(() => null) : null); if (x) { await reply(x); return; } } // PLG-052 extension agent tools, then community search (read only)
       const q = Agent.matchQuery(p, msg, { lastDiagnoseId: this.state.agent.lastDiagnoseId });
-      if (q) this._agentTurn.queryType = q.type;
+      if (q) turn.queryType = q.type;
       if (q && q.type !== 'count' && q.type !== 'fix_housekeeping') {
         gate('q:' + q.type);
         const a = await this.agentAnswerQuery(q);
-        await this.agentReply({
+        await reply({
           role: 'agent',
           text: (a.pre ? a.pre + '\n' : '') + a.text,
           chips: a.chips || [], matches: a.matches || [],
@@ -113,13 +114,13 @@ export const agentChatActions = {
       const struct = Agent.parseStructural(p, msg);
       if (struct) {
         gate('struct');
-        this._agentTurn.structural = struct.type || 'add';
+        turn.structural = struct.type || 'add';
         if (struct.error) {
-          await this.agentReply({ role: 'agent', text: struct.error, chips: [], mode: 'rules', warn: true });
+          await reply({ role: 'agent', text: struct.error, chips: [], mode: 'rules', warn: true });
           return;
         }
         const sp = Agent.buildStructuralProposal(p, struct);
-        await this.agentReply({
+        await reply({
           role: 'agent',
           text: sp.summary,
           chips: [], mode: 'rules', matches: sp.matches || [],
@@ -131,10 +132,10 @@ export const agentChatActions = {
         return;
       }
       const kb = await this.agentKnowledge(msg);
-      if (kb) { gate('kb_answer'); await this.agentReply(kb); return; }
+      if (kb) { gate('kb_answer'); await reply(kb); return; }
       if (detectAnalysisIntent(msg)) gate('analysis');
       const an = await this.agentAnalysis(msg, q);
-      if (an) { await this.agentReply(an); return; }
+      if (an) { await reply(an); return; }
       const ag = this.state.agent;
       // Jev (System One, a decision model): classifies a paraphrased edit the rules missed, in one call; confidence-gated, the number comes from the wording, the planner still Accepts (agent/jevEdit.js)
       const jev = ag.model && this.modelStore && this.modelStore.decide ? providerFor(ag.model, 'typesafe') : null;
@@ -142,8 +143,8 @@ export const agentChatActions = {
         gate('propose_edits');
         const j = await jevEdit({ project: p, message: msg, ask: (st, qs) => this.modelStore.decide(jev.id, st, qs) });
         if (j) {
-          this._agentTurn.intentKind = j.r.kind;
-          await this.agentReply({ role: 'agent', text: j.r.summary, chips: j.r.chips, matches: j.r.matches, proposal: this.schedule().propose(j.r.proposal), mode: 'llm:' + jev.id + '/' + j.model });
+          turn.intentKind = j.r.kind;
+          await reply({ role: 'agent', text: j.r.summary, chips: j.r.chips, matches: j.r.matches, proposal: this.schedule().propose(j.r.proposal), mode: 'llm:' + jev.id + '/' + j.model });
           return;
         }
       }
@@ -155,23 +156,23 @@ export const agentChatActions = {
         try {
           const tag = this.agentProjectTag();
           const lessons = this.lessons ? this.lessons.forNodes(chipNodeIds(tag.project, Agent.collectChips(p, msg))).slice(-5) : [];
-          const grounding = buildGrounding({ project: p, message: msg, projectCode: tag.project, brain: this._brain, lessons, memory: (this._agentTurn.mem || []).map(memoryLine), trainVersion: LIVE_TRAIN_VERSION, cpm: this.agentCpm(), xTools: this._xTools });
+          const grounding = buildGrounding({ project: p, message: msg, projectCode: tag.project, brain: this._brain, lessons, memory: (turn.mem || []).map(memoryLine), trainVersion: LIVE_TRAIN_VERSION, cpm: this.agentCpm(), xTools: this._xTools });
           // NFR-007: the text shows while the model writes it (at most one paint per 60 ms); JSON meant for the rules is not shown
           let said = '', due = 0;
           const onDelta = (t) => {
             said += t;
-            if (/^\s*[{[`]/.test(said) || Date.now() < due) return;
+            if (turn.stopped || /^\s*[{[`]/.test(said) || Date.now() < due) return;
             due = Date.now() + 60;
             this.setState(s => ({ agent: { ...s.agent, stream: said } }));
           };
-          const out = await this.modelStore.chat(prov.id, prov.model, grounding.system, [...history, { role: 'user', content: msg }], onDelta).finally(() => this.refreshAiUsage());
+          const out = await this.modelStore.chat(prov.id, prov.model, grounding.system, [...history, { role: 'user', content: msg }], onDelta, turn.signal).finally(() => this.refreshAiUsage());
           const modeTag = 'llm:' + prov.id + '/' + prov.model;
           if (out.toolArgs) {
             // The model phrases the edit; agent.js decides it (wording and #mentions win).
             const norm = normalizeArgs(p, out.toolArgs, msg, this.state.startDate);
             const r = Agent.resolveEditIntent(p, msg, norm.filter, norm, { startDate: this.state.startDate });
             if (r.ok) {
-              await this.agentReply({
+              await reply({
                 role: 'agent', text: r.summary, chips: r.chips, matches: r.matches,
                 proposal: this.schedule().propose(r.proposal), mode: modeTag,
               });
@@ -182,26 +183,26 @@ export const agentChatActions = {
             const gi = generativeFromModel(out.text);
             if (gi) {
               const w = await import('../workspace/logic/chatWire.js').then(m => m.chatIntentScenario(this, gi, msg), () => null);
-              if (w) { await this.agentReply({ ...w, mode: modeTag }); return; }
+              if (w) { await reply({ ...w, mode: modeTag }); return; }
             }
-            await this.agentReply({ role: 'agent', text: out.text, chips: grounding.chips, mode: modeTag });
+            await reply({ role: 'agent', text: out.text, chips: grounding.chips, mode: modeTag });
             return;
           }
         } catch (e) {
-          await this.agentReply({ role: 'agent', text: e.resetsAt ? tr('models.ai_limit', { time: new Date(e.resetsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }) : prov.name + ' unavailable (' + e.message + ') — using the rule-based agent.', chips: [], mode: 'rules', warn: true });
+          await reply({ role: 'agent', text: e.resetsAt ? tr('models.ai_limit', { time: new Date(e.resetsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }) : prov.name + ' unavailable (' + e.message + ') — using the rule-based agent.', chips: [], mode: 'rules', warn: true, providerError: true }); // HOM-062: not an answer by itself
         }
       }
       const r = Agent.resolveEditIntent(p, msg, null, null, { startDate: this.state.startDate }); // FEAT-13: calendar dates count from the start date
       if (r.kind !== 'unknown') {
         gate('edit');
-        this._agentTurn.intentKind = r.kind;
+        turn.intentKind = r.kind;
         if (r.ok) {
-          await this.agentReply({
+          await reply({
             role: 'agent', text: r.summary, chips: r.chips, matches: r.matches,
             proposal: this.schedule().propose(r.proposal), mode: 'rules',
           });
         } else {
-          await this.agentReply({ role: 'agent', text: 'I need a clearer scope. ' + (r.warnings || []).join(' ') + '\nExample: ' + this.agentExamples()[0], chips: r.chips || [], mode: 'rules', warn: true });
+          await reply({ role: 'agent', text: 'I need a clearer scope. ' + (r.warnings || []).join(' ') + '\nExample: ' + this.agentExamples()[0], chips: r.chips || [], mode: 'rules', warn: true });
         }
         return;
       }
@@ -209,22 +210,21 @@ export const agentChatActions = {
         gate('q:' + q.type);
         const a = await this.agentAnswerQuery(q); // a promise for Level on a large schedule and DCMA on an XER
         const to = SCREEN_OF[q.type];
-        await this.agentReply({ role: 'agent', text: a.text, chips: a.chips || [], matches: a.matches || [], mode: 'rules', ...(to ? { refs: [{ kind: 'screen', label: to.label, to: to.to }] } : {}) });
+        await reply({ role: 'agent', text: a.text, chips: a.chips || [], matches: a.matches || [], mode: 'rules', ...(to ? { refs: [{ kind: 'screen', label: to.label, to: to.to }] } : {}) });
         return;
       }
       gate('help');
-      await this.agentReply({ role: 'agent', text: 'I can query the schedule or propose edits. Use # to mention activities, WBS, or activity codes.\n\nTry:\n' + this.agentExamples().map(e => '- ' + e).join('\n'), chips: [], mode: 'rules' });
+      await reply({ role: 'agent', text: 'I can query the schedule or propose edits. Use # to mention activities, WBS, or activity codes.\n\nTry:\n' + this.agentExamples().map(e => '- ' + e).join('\n'), chips: [], mode: 'rules' });
     } catch (g) {
       if (!g || !g.max) throw g;
-      await this.agentReply({ role: 'agent', text: `This is a ${TIER_LABEL[g.tier]} step (${g.tier}); this caller may go no further than ${TIER_LABEL[g.max]} (${g.max}). Nothing was run. The planner asks for it in the chat.`, chips: [], mode: 'rules', warn: true });
+      await reply({ role: 'agent', text: `This is a ${TIER_LABEL[g.tier]} step (${g.tier}); this caller may go no further than ${TIER_LABEL[g.max]} (${g.max}). Nothing was run. The planner asks for it in the chat.`, chips: [], mode: 'rules', warn: true });
     } finally {
-      this._agentTurn = null;
-      this.setState(s => ({ agent: { ...s.agent, busy: false, busySteps: [], stream: '' } }));
+      if (this._agentTurn === turn) { this._agentTurn = null; this.setState(s => ({ agent: { ...s.agent, busy: false, busySteps: [], stream: '' } })); } // after Stop the next turn owns busy
     }
   },
   // @handle routing: persona + knowledge pack + project summary go to the connected model; no model = quote the pack. The model never edits:
   // its PROPOSE line is parsed and validated by the rule engine like a typed request, and the user still has to Accept.
-  async agentAskRoster(rt, history) {
+  async agentAskRoster(rt, history, reply = (m) => this.agentReply(m)) {
     const ag = this.state.agent, p = this.project;
     const prov = ag.model && ag.model.on ? activeProvider(ag.model) : null;
     const live = !!(prov && providerReady(prov) && this.modelStore);
@@ -239,7 +239,7 @@ export const agentChatActions = {
       if (e.kind !== 'unknown' && e.ok) { msg.text += '\n\nProposed change (checked by the rule engine, needs Accept): ' + e.summary; msg.chips = e.chips; msg.matches = e.matches; msg.proposal = this.schedule().propose(e.proposal); }
       else msg.text += '\n\nThe agent suggested a change but the rule engine could not validate it, so nothing is proposed.';
     }
-    await this.agentReply(msg);
+    await reply(msg);
   },
   // Models tab: put @handle in the composer and open the chat drawer (open first: a fresh drawer ignores a draft written in the same update)
   agentMention(id) {
@@ -561,7 +561,7 @@ export const agentChatActions = {
       agentVisible: st.tab === 'agent',
       modelsVisible: st.tab === 'models',
       agMsgs: [], agBusy: ag.busy, agExamples: [], agUpdates: [],
-      onAgentSend: this.agentSend, onAgentDecide: this.agentDecide, onAgentCard: this.agentAnswerCard, onAgentOpenOutput: this.agentOpenOutput, onAgentDownload: this.downloadText,
+      onAgentSend: this.agentSend, onAgentStop: this.agentStop, onAgentDecide: this.agentDecide, onAgentCard: this.agentAnswerCard, onAgentOpenOutput: this.agentOpenOutput, onAgentDownload: this.downloadText,
       agChat: (() => {
         const cfg = ag.model || readModelConfig({ getItem: () => null });
         const prov = activeProvider(cfg), PROVIDER_PRESETS = this.modelPresets();
