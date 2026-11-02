@@ -177,7 +177,7 @@ try {
     const anaUser = { id: (await db.get("SELECT id FROM users WHERE email = 'ana@example.com'")).id, email: 'ana@example.com' };
     const was = await db.get('SELECT base_url FROM ext_connectors WHERE account_id = ? AND name = ?', A, 'crm');
     let answer = '93.184.216.34'; const asked = [], sent = [];
-    const rebind = createConnectors({ db, auth: app.auth, secret: 'test-connector-seal', allowPrivate: false,
+    const rebind = createConnectors({ db, auth: app.auth, now: () => clock, secret: 'test-connector-seal', allowPrivate: false,
       lookup: async (h) => { asked.push(h); return [{ address: answer, family: answer.includes(':') ? 6 : 4 }]; },
       fetchImpl: async (url, init, pin) => { sent.push({ url, pin, key: init.headers['x-api-key'] }); return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } }); },
       run: async ({ api }) => { try { return { ok: true, value: await api.connector('crm', { path: '/items' }) }; } catch (e) { return { ok: false, error: e.message }; } } });
