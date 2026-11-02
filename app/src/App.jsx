@@ -715,7 +715,7 @@ export default class App extends React.Component {
           {this.state.tab === 'planlab' ? <F90Window api={this.wsApi()} /> : null}
           {this.state.tab === 'notfound' ? <NotFound name={this.state.notFound} tabs={[...v.mainTabs, ...v.labTabs]} /> : null}
           {v.simVisible ? <SimulateTab v={v} /> : null}
-          {v.agentVisible ? <AgentTab v={v} /> : null}
+          {v.agentVisible ? <AgentTab v={v} app={this} /> : null}
           {v.modelsVisible ? <ModelSetupTab v={v} /> : null}
           {v.teamVisible ? <TeamTab v={v} /> : null}
           {v.howVisible ? <HowTab v={v} /> : null}

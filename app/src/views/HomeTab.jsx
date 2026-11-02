@@ -17,6 +17,7 @@ import HomeStarts from './HomeStarts.jsx';
 import HomeRecent from './HomeRecent.jsx';
 import HomeDrop from './HomeDrop.jsx';
 import HomeImport from './HomeImport.jsx';
+import HomeFirstLook, { useFirstLookOn } from './HomeFirstLook.jsx';
 import * as I from '../workspace/logic/homeImport.js';
 import './home-page.css';
 
@@ -57,9 +58,10 @@ function MenuBar({ app, v, on, setOn, side, toggleSide, toggleRef, width, hasPro
     const b = e.currentTarget.parentNode.querySelector('[data-testid="home-mt-' + next + '"]'); if (b) b.focus();
   };
   const groups = width < 1100 ? tab.groups.slice(0, 3) : tab.groups, folded = width < 1100 ? tab.groups.slice(3) : [];
-  const itemBtn = (item) => { const st = H.itemState(item, { hasProject, known }); return ( // folded or not, every item stays a live control (no control removed for a look)
-    <button key={item.key} type="button" className="home-mi" data-testid={'home-mi-' + tab.id + '-' + item.key} aria-disabled={st.disabled || undefined}
-      title={st.reason ? tr(st.reason) : undefined} onClick={() => { if (!st.disabled) run(item); }}>
+  const prefs = { firstLook: useFirstLookOn() }; // the on / off items (homeMenu.js `pref`) show their state
+  const itemBtn = (item) => { const st = H.itemState(item, { hasProject, known, prefs }); return ( // folded or not, every item stays a live control (no control removed for a look)
+    <button key={item.key} type="button" className="home-mi" data-testid={'home-mi-' + tab.id + '-' + item.key} aria-disabled={st.disabled || undefined} aria-pressed={st.pressed}
+      title={st.reason ? tr(st.reason) : item.tip ? tr(item.tip) : undefined} onClick={() => { if (!st.disabled) run(item); }}>
       <span>{tr(item.label)}</span>{item.keys ? <kbd>{item.keys}</kbd> : null}
     </button>); };
   return (
@@ -168,6 +170,7 @@ export default function HomeTab({ app, v }) {
               ? (ctx.dataDate ? tr('ws.home.ctx', { name: ctx.name, n: ctx.activities, date: ctx.dataDate }) : tr('ws.home.ctx_nodate', { name: ctx.name, n: ctx.activities }))
               : tr('ws.home.no_schedule')}</p>
             <HomeComposer app={app} v={down ? { ...v, agChat: { ...v.agChat, value: 'rules' } } : v} top={<HomeImport app={app} v={v} slot={iv.slot} />} />
+            <HomeFirstLook app={app} />
             {down ? <p className="home-cmp-down" role="status" data-testid="home-cmp-down">{tr('ws.home.cmp_model_down', { model: v.agChat.model || v.agChat.value })}</p> : null}
             <HomeDrop app={app} v={v} />
             <HomeStarts app={app} v={v} />
