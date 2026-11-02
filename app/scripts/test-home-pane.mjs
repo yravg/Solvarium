@@ -108,10 +108,12 @@ ok(Object.values(hub.id).every(s => typeof s === 'string' && s.trim()), 'no empt
   const { wsWindowActions: A } = await import('../src/state/wsWindows.js');
   const opened = [], app = { ...A, state: { ws: D.emptyWs(), tab: 'gantt' }, setState() {}, wsToast(t) { opened.push('toast ' + t); } };
   app.wsOpen = function (id, props, mode) { if (!this._wsFeatureList && !this.wsFeature(id)) return A.wsOpen.call(this, id, props, mode); opened.push(id); return { ok: true }; };
+  const hadWin = 'window' in globalThis; if (!hadWin) globalThis.window = {}; // the queue is a browser-only path
   const r = app.wsOpen('F85');
   eq([r && r.queued, opened.length], [true, 0], 'before the feature list arrives an open is queued, not refused as unknown');
   app.wsSetFeatureList([F85]); await Promise.resolve(); await Promise.resolve();
   eq(opened, ['F85'], 'once the list arrives the queued open runs');
+  if (!hadWin) delete globalThis.window;
 }
 
 // ---- wiring (light source checks; the browser smoke drives the rest)
