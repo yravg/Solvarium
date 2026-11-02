@@ -366,5 +366,46 @@ const snap = (pg) => pg.evaluate(() => JSON.stringify(window.__wsApp.project));
   await ctx.close();
 }
 
+// ---- Skedy's first look (agent/firstLook.js): on by default; opening a schedule shows the rule answers on Home and posts them in Assist;
+// the Skedy menu toggle turns it off and a re-open shows nothing. No model here, so the offline answer (from the rules) is what shows.
+{
+  const { ctx, pg, errs } = await fresh(1600, 1000);
+  await pg.waitForSelector('[data-testid=home-page]', { timeout: 20000 }).catch(() => {});
+  ok(await count(pg, '[data-testid=home-first-look]') === 0, 'first look: no open schedule, nothing on Home');
+  await pg.locator('[data-testid=home-mt-skedy]').click();
+  const item = pg.locator('[data-testid=home-mi-skedy-first_look]');
+  ok(await item.getAttribute('aria-pressed') === 'true' && /First look on open/.test(await item.innerText()), 'the Skedy menu has "First look on open", pressed by default');
+  ok(/offline/.test(await item.getAttribute('title') || '') && /model/.test(await item.getAttribute('title') || ''), 'its tooltip explains offline and online');
+  await pg.waitForSelector('[data-testid=home-demo-demo-spider-5]', { timeout: 10000 }).catch(() => {});
+  await pg.locator('[data-testid=home-demo-demo-spider-5]').click();
+  await pg.waitForFunction(() => window.__wsApp.projActive(), null, { timeout: 30000 }).catch(() => {});
+  await pg.evaluate(() => window.__wsApp.setState({ tab: 'home' }));
+  await pg.waitForSelector('[data-testid=home-first-look][data-source=rules]', { timeout: 40000 }).catch(() => {});
+  ok(await count(pg, '[data-testid=home-first-look]') === 1, 'opening a demo shows Skedy\'s first look under the composer');
+  ok(/From the rules/.test(await pg.locator('[data-testid=home-first-look-source]').innerText().catch(() => '')), 'marked "From the rules" (no model connected)');
+  ok(await count(pg, '[data-testid=home-first-look-lines] li') >= 3, 'with a few answer lines (' + await count(pg, '[data-testid=home-first-look-lines] li') + ')');
+  const posted = await pg.evaluate(() => window.__wsApp.state.agent.msgs.filter(m => m.generated === 'insights').map(m => [m.firstLook, !!m.proposal]));
+  ok(posted.length === 1 && posted[0][0] === 'rules' && !posted[0][1], 'Assist has the same first look as one posted message, no proposal (' + JSON.stringify(posted) + ')');
+  ok(await pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no sideways scroll with the panel');
+  await pg.locator('[data-testid=home-first-look-open]').click(); await pg.waitForTimeout(600);
+  ok(await pg.evaluate(() => window.__wsApp.state.tab) === 'agent', 'Open in Assist goes to Assist');
+  await pg.waitForSelector('[data-testid=agent-first-look-toggle]', { timeout: 10000 }).catch(() => {});
+  ok(await pg.locator('[data-testid=agent-first-look-toggle]').getAttribute('aria-pressed') === 'true', 'the Assist header has the same toggle, pressed');
+  ok(await count(pg, '[data-testid=agent-generated]') >= 1, 'and the thread shows the generated first look');
+  await pg.evaluate(() => window.__wsApp.setState({ tab: 'home' }));
+  await pg.locator('[data-testid=home-mt-skedy]').click();
+  await pg.locator('[data-testid=home-mi-skedy-first_look]').click(); await pg.waitForTimeout(300);
+  ok(await pg.locator('[data-testid=home-mi-skedy-first_look]').getAttribute('aria-pressed') === 'false' && await count(pg, '[data-testid=home-first-look]') === 0, 'the Skedy menu toggle turns it off and the panel goes');
+  ok(await pg.evaluate(() => localStorage.getItem('airl.agent.insights.v1')) === '{"on":false}', 'the choice is remembered (one shared setting)');
+  await pg.waitForSelector('[data-testid^=home-demo-]', { timeout: 10000 }).catch(() => {});
+  await pg.locator('[data-testid^=home-demo-]').first().click();
+  await pg.waitForFunction(() => window.__wsApp.projActive() && !/SP-ROAD-5/.test(window.__wsApp.projActive().project.code), null, { timeout: 30000 }).catch(() => {});
+  await pg.evaluate(() => window.__wsApp.setState({ tab: 'home' })); await pg.waitForTimeout(2500);
+  ok(await count(pg, '[data-testid=home-first-look]') === 0, 'a re-open with it off shows nothing on Home');
+  ok(await pg.evaluate(() => window.__wsApp.state.agent.msgs.filter(m => m.generated === 'insights').length) === 0, 'and posts nothing in Assist');
+  ok(errs.length === 0, 'no page errors with the first look' + (errs.length ? ': ' + errs[0] : ''));
+  await ctx.close();
+}
+
 await b.close();
 console.log(`test-home-tab-ui: ${n - bad}/${n} passed`); process.exit(bad ? 1 : 0);
