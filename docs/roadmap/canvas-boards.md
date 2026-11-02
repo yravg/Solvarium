@@ -28,6 +28,7 @@ Each step is one commit, with a failing test first. Accept when the board's layo
 12. S06, S20 risk; S18 drag; S25 reports; S09 models. These overlap the main-pages wave (`docs/roadmap/main-pages-ui.md`): check that wave's state first.
 13. Run S02, S11, S12, S23, S26 live and judge them. Decide S24.
 14. Update the canvas status from the real app.
+15. Skedy (S24 and the boards that show it). Accept: the answering assistant is Skedy in the UI; only Skedy answers unless the user @-mentions an agent; a finished reply names its worker; the Agent team window F183 opens from the Agent page; a proposal shows "Agents propose, Skedy merges, you accept"; model args still pass `normalizeArgs` then `resolveEditIntent`. A specialist is a name for real tools of `agent/tiers.js`. A multi-agent run is out of scope until a backend exists.
 
 ## Global checks for every board
 

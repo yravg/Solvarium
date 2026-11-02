@@ -61,6 +61,7 @@ Moved verbatim from CLAUDE.md "Architecture" on 2026-10-16.
     project plus granted projects from the store; lessons (accepted
     proposals, `airl.agent.lessons.v1`) link by scope name across projects
     and surface as "Earlier on this scope" references. Never calls the engine.
+- Team (canvas S24): `roster.js` holds `LEAD` (Skedy, not a handle) and twelve kind `team` specialists. A specialist is a name for real tools: `tools` are ids of `tiers.js` and `tierRange` computes its tier; `works` / `ids` / `cue` let `workerFor` name the worker of a finished reply (`steps.js`, shown by `StepsFold`). A plain message stays with Skedy; `routeMention` reaches a specialist only on @. `rosterChat.js` `teamAnswer`: the Editor hands the wording to the rule engine through the PROPOSE path, the others answer in role. Window: `workspace/windows/F183Window.jsx`. No multi-agent run exists.
 - `src/views/ModelSetupTab.jsx` — Models tab: chat default provider/model,
   readiness, accuracy benchmark, one card per provider (Base URL, key,
   model, Save & test, Disconnect). AgentTab's composer has Provider/Model
