@@ -125,9 +125,9 @@ const count = (html, id) => (html.match(new RegExp('data-testid="' + id + '"', '
   ok(count(html, 'portfolio-row') === 0 && !/kpi/.test(html) && !/>0</.test(html) && !/error/i.test(html), 'empty store: no table, no zeros, no error text'); }
 
 { const html = await render({ demo: true });
-  ok(/Open in Projects tab/.test(html) && /Ask the agent/.test(html), 'rows carry Open in Projects tab and Ask the agent');
+  ok(/Open in Projects tab/.test(html) && /Ask Skedy/.test(html), 'rows carry Open in Projects tab and Ask Skedy');
   const ag = await render({ demo: false, rows: await st.projects(), an: { reports: { draft: 'Why is Riv red at Update 2?' } }, view: 'Agent' });
-  ok(/value="Why is Riv red at Update 2\?"/.test(ag), 'Ask the agent hands the question to Reports › Agent' + (ag.startsWith('THROW') ? ' · ' + ag : '')); }
+  ok(/value="Why is Riv red at Update 2\?"/.test(ag), 'Ask Skedy hands the question to Reports › Agent' + (ag.startsWith('THROW') ? ' · ' + ag : '')); }
 
 console.log('gate rules editor');
 { const { M } = globalThis.__pf; const { DEFAULT_GATES, CATEGORIES } = await import('../src/analysis/reports/portfolio.js');
