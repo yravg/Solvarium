@@ -1,14 +1,14 @@
 # Handoff: Home tab and Assist lab (live state)
 
 Roadmap: `docs/roadmap/home-tab.md`. PRD: `docs/requirements/home-tab.prd.md`.
-Canvas: https://claude.ai/artifact/2inNPz1osskDWQDcGsmsuA, version 3, boards HM01 to HM14. HM01 to HM08 have Before and After.
+Canvas: https://claude.ai/artifact/2inNPz1osskDWQDcGsmsuA, version 4, boards HM01 to HM15. HM01 to HM08 and HM15 have Before and After.
 Canvas source, B1 source and Milestone references are in the repo: start at `docs/design/home-tab-canvas/README.md`. It has the start check, the publish call, the fallback when publish fails, and the owner's rules.
 
 | Step | State | Evidence |
 |---|---|---|
 | PRD | done, settled to canvas v3 | 52 rows, HOM-001 to HOM-114, B1 mapping table. Rows not on the canvas are marked |
-| Canvas | version 3 published, version 4 open | version 3 rendered locally with no overflow or broken image |
-| 1 Owner approval | in progress | Q1 to Q8 answered 2026-11-02. Boards for version 4 are open |
+| Canvas | version 4 published 2026-11-02 | `build.mjs` then `render.mjs`: `errs []`, no overflow, no broken image; every HM15 view checked for sideways overflow; renders read by eye |
+| 1 Owner approval | waiting on the owner | Q1 to Q8 answered 2026-11-02. Version 4 waits for review: HM15 tabs and items, the Alerts group, the open points below |
 | 2 to 12 Build | open | nothing built |
 
 ## Decisions taken
@@ -42,6 +42,20 @@ Canvas source, B1 source and Milestone references are in the repo: start at `doc
 - The Indonesian on HM07 is a layout draft, not reviewed copy.
 - The tab row is under edit by another session, so its look on the boards may shift. Recapture before the side-by-side check.
 
+## Canvas version 4 (2026-11-02)
+
+- HM15 added: six menu tabs (File, Connections, Skedy, View, Help, Quick access), side menu, First run, Nothing open, 1024 px, and a Command map that names the command of every item. It sits beside the cover and the Index.
+- The five HM09 pieces are placed on HM15: Smart Recommendation under the composer, Setup Guide and Progress Tracker on first run, Tips Panel when nothing is open, Notification Stack in a new side menu group "Alerts and what is new".
+- HM07: a Drop view (the composer takes the highlight at 1024 px), the Indonesian view gains Recent as Table with Go to Plan, and the greeting has the name.
+- HM08 note now reads HOM-112 and HOM-114. HM09 Toaster caption matches HOM-060. HM11 to HM13: "Sample data" label on the 16 run log pieces; comment and usage pieces keep their EmptyState.
+- The Index grows with the boards. Before this, its fixed height clipped HM13 and HM14.
+
+## Open points for the owner on HM15
+
+- HOM-007 says every item calls a `cmdRegistry` command. `app/src/workspace/logic/cmdRegistry.js` is the Spider script registry. The UI command list is `commands.js` (`buildCommands`, F28), and HM15 maps to it. Confirm, then fix the HOM-007 wording.
+- No palette command exists for New project (`menuBar.js` action `new-project`), New chat (Assist) or Templates. HM15 marks the first two amber and leaves Templates out of Places.
+- Alerts is a side menu group that HOM-008 does not list. Confirm or move it.
+
 ## Known limits
 
 - Arabic right-to-left has a PRD row and no board.
@@ -54,4 +68,4 @@ Canvas source, B1 source and Milestone references are in the repo: start at `doc
 
 ## Next step
 
-Run the start check in `docs/design/home-tab-canvas/README.md`. Add board HM15 to `build.mjs` and update HM07, HM08, HM09, HM12 and HM13, as listed in the PRD section "Needs a board before build" and in this file. Read `cmdRegistry` for the real menu items. Build, render, and look at every changed board. Publish canvas version 4 to the same URL, or use the fallback in that README. Update the Canvas row here. No app code until the owner approves. End with the canvas link.
+Owner reviews canvas version 4, HM15 first, and answers the three open points above. Then fix the HOM-007 wording, mark the HM15 row of "Needs a board before build" in the PRD as done, and start step 2. No app code until the owner approves.
