@@ -14,6 +14,7 @@ import { fmtDate } from './store.js';
 import { LIB_CATS, OPENABLE, fmtSize, useFolderLibrary } from './ProjectsTab.jsx';
 import { TOP, pickedLibrary, entriesFromInput, entriesFromHandle } from './libraryCats.js';
 import { tr } from '../i18n/index.js';
+import { bestEffort } from '../util/safe.js';
 import { openFeature } from '../workspace/open.js';
 
 const WHY_NOT = { xlsb: 'ws.pj.lib_why_xlsb', xls: 'ws.pj.lib_why_xls' };
@@ -47,7 +48,7 @@ function PickFolder({ onPicked, again }) {
   const ref = useRef(null);
   const pick = async () => {
     if (typeof window !== 'undefined' && window.showDirectoryPicker) {
-      try { const h = await window.showDirectoryPicker(); onPicked(pickedLibrary(h.name, await entriesFromHandle(h))); } catch { /* cancelled */ }
+      try { const h = await window.showDirectoryPicker(); onPicked(pickedLibrary(h.name, await entriesFromHandle(h))); } catch (e) { bestEffort('folder picker cancelled')(e); }
     } else if (ref.current) ref.current.click();
   };
   const onInput = (e) => { const { dir, entries } = entriesFromInput(e.target.files || []); if (entries.length) onPicked(pickedLibrary(dir, entries)); e.target.value = ''; };
