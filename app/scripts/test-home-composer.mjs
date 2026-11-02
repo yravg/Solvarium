@@ -68,7 +68,7 @@ ok(/tab: 'models'|onAgOpenModels/.test(view), 'HOM-012: the status chip opens Mo
 ok(/aria-live="polite"/.test(view), 'HOM-014: the working line is a polite live region');
 ok(/projRequestOpen/.test(view), 'HOM-013: picking a schedule opens it through the Projects requestOpen');
 const tab = src('views/HomeTab.jsx');
-eq((tab.match(/<HomeComposer app=\{app\} v=\{v\} \/>/g) || []).length, 1, 'HomeTab mounts the composer once');
+eq((tab.match(/<HomeComposer app=\{app\} /g) || []).length, 1, 'HomeTab mounts the composer once');
 ok(src('state/agentChat.js').includes('onAgentSend: this.agentSend'), 'onAgentSend is the Assist agentSend');
 
 console.log(fails ? `test-home-composer: ${fails} FAILED` : 'test-home-composer: all passed');

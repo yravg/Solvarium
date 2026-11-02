@@ -697,7 +697,7 @@ export default class App extends React.Component {
         {v.logic ? <LogicRepair L={v.logic} app={this} /> : null}
         {v.sheetPick ? <SheetPick p={v.sheetPick} onConfirm={v.onSheetConfirm} onCancel={v.onSheetCancel} /> : null}
         {v.sprjLogin ? <SprjLogin p={v.sprjLogin} onLogin={v.onSprjLogin} onCancel={v.onSprjLoginCancel} /> : null}
-        {v.importPreview ? <ImportPreview p={v.importPreview} onPick={v.onPreviewPick} onConfirm={v.onPreviewConfirm} onCancel={v.onPreviewCancel} /> : null}
+        {v.importPreview && this.state.tab !== 'home' ? <ImportPreview p={v.importPreview} onPick={v.onPreviewPick} onConfirm={v.onPreviewConfirm} onCancel={v.onPreviewCancel} /> : null}
         <Header v={v} pv={pv} app={this} />
         {v.spider && v.spider.stale ? <SpiderStale s={v.spider} /> : null}
         {v.spider && v.spider.p6 && !v.spider.p6.checked ? <P6Unchecked s={v.spider} /> : null}

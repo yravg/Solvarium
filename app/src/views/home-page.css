@@ -132,3 +132,46 @@
 @media (max-width: 1099px) { .home-drop .ui-dzc { display: none; } .home-drop { margin-top: 0; } .home-drop[data-over] { outline: 0; } }
 /* HOM-073: nothing moves with reduced motion */
 @media (prefers-reduced-motion: reduce) { .home-col > *, .home-drop * { animation: none !important; transition: none !important; } }
+/* step 6 (HOM-022, 023, 060, 063, 080; boards HM03, HM04, HM07): the check, the error panel and the narrow drop highlight inside the composer */
+.home-drop[hidden] { display: none; }
+.home-imp-fb { padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid var(--line); }
+.home-imp-fr { display: flex; align-items: center; gap: 8px; font-size: 13px; min-width: 0; }
+.home-imp-fr b { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-imp-sz { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.home-imp-bdg { flex: none; height: 18px; padding: 0 6px; border-radius: var(--radius-s); background: var(--text-2); color: var(--on-accent); font-size: 11px; line-height: 18px; font-weight: 600; white-space: nowrap; }
+.home-imp-pr { height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; }
+.home-imp-pr i { display: block; height: 4px; width: 40%; background: var(--accent); animation: home-imp-run 1.2s var(--ease-std) infinite; }
+@keyframes home-imp-run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.home-imp-kv { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 2px 0; }
+.home-imp-kv div { display: flex; flex-direction: column; }
+.home-imp-kv span { font-size: 11.5px; color: var(--muted); }
+.home-imp-kv b { font-size: 15px; line-height: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.home-imp-pj { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-2); }
+.home-imp-wl { margin: 0; padding: 0 0 0 16px; font-size: 12px; line-height: 17px; color: var(--text-2); }
+.home-imp-fa { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.home-imp-fa p { margin: 0; flex: 1; min-width: 200px; font-size: 12.5px; color: var(--muted); }
+.home-imp-bg, .home-imp-bt { height: var(--h-control); border: 0; border-radius: var(--radius-m); padding: 0 12px; font: inherit; font-size: 12.5px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.home-imp-bg { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--line-2); }
+.home-imp-bg:disabled { color: var(--dim); cursor: default; }
+.home-imp-bt { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.home-imp-er { margin: 10px 10px 0; padding: 12px 14px; border-radius: var(--radius-l); background: var(--bad-soft); box-shadow: inset 0 0 0 1px var(--bad-line); display: flex; gap: 10px; color: var(--bad-ink); }
+.home-imp-er > svg { margin-top: 2px; flex: none; }
+.home-imp-erb { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.home-imp-ert { font-size: 13.5px; font-weight: 600; color: var(--bad-ink); overflow-wrap: anywhere; }
+.home-imp-erm { margin: 0; font-size: 13px; line-height: 19px; color: var(--text); overflow-wrap: anywhere; }
+.home-imp-ern { margin: 0; font-size: 12.5px; color: var(--text-2); }
+.home-imp-era { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+.home-imp-x { flex: none; width: 24px; height: 24px; border: 0; border-radius: var(--radius-s); background: transparent; color: var(--text-2); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.home-imp-x:hover { background: var(--surface); }
+.home-imp-bg:focus-visible, .home-imp-bt:focus-visible, .home-imp-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* HOM-080, board HM07 Drop: with no Dropzone on show the composer is the drop target; its text box stays mounted, so typed text is kept */
+.home-cmp:has(> .home-imp-drop) { box-shadow: none; outline: 2px dashed var(--accent); outline-offset: -2px; background: var(--accent-soft); min-height: 168px; justify-content: center; }
+.home-cmp:has(> .home-imp-drop) > :not(.home-imp-drop) { display: none; }
+.home-col:has(> .home-drop[data-over]) > .home-cmp-wrap:has(.home-imp-drop) { opacity: 1; }
+.home-imp-drop { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; text-align: center; }
+.home-imp-dt { font-size: 16px; line-height: 22px; font-weight: 600; color: var(--accent-2); }
+.home-imp-fmts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.home-imp-fmts span { height: 20px; padding: 0 7px; border-radius: var(--radius-s); background: var(--surface); font-family: var(--font-code); font-size: 11.5px; line-height: 20px; color: var(--text-2); }
+.home-imp-ds { font-size: 12.5px; color: var(--text-2); }
+.home-cmp-down { margin: 0; font-size: 12.5px; line-height: 18px; color: var(--warn-ink); }
+@media (prefers-reduced-motion: reduce) { .home-imp-pr i { animation: none; width: 100%; opacity: .5; } }
