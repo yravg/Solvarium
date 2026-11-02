@@ -1,4 +1,4 @@
-// Solvarium feature tracker: docs/tracker/features.json is the data, docs/tracker/tracker.html the page (the shape of the BUN4 COP tracker).
+// Solvarium feature tracker: docs/tracker/features.json is the data, docs/tracker/tracker.html the page.
 //   node tools/tracker.mjs          validate, swap the SEED block in the page, print the digest against the last seed
 //   node tools/tracker.mjs --check  validate only, exit 1 on any problem
 // Skill: .claude/skills/solvarium-tracker. Test: app/scripts/test-tracker.mjs.
@@ -11,7 +11,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const DATA = join(ROOT, 'docs', 'tracker', 'features.json');
 export const PAGE = join(ROOT, 'docs', 'tracker', 'tracker.html');
 const STAGES = ['new', 'dev', 'soon'];
-const SEED = /(\/\*SEED_BEGIN\*\/\n)[\s\S]*?(\/\*SEED_END\*\/)/;
+const SEED = /(\/\*SEED_BEGIN\*\/\r?\n)[\s\S]*?(\/\*SEED_END\*\/)/; // \r: a Windows checkout has CRLF
 
 /** Problems in the data, as strings; `has(path)` says whether a handoff file exists. Empty means valid. */
 export function validate(d, has = () => true) {
@@ -53,7 +53,7 @@ export function swapSeed(html, data) {
   return html.replace(SEED, (_, a, b) => a + 'var SEED_DATA=' + json + ';\n' + b);
 }
 
-export const readSeed = (html) => { const m = SEED.exec(html); return m ? JSON.parse(m[0].replace(/^[\s\S]*?var SEED_DATA=/, '').replace(/;\n\/\*SEED_END\*\/$/, '')) : null; };
+export const readSeed = (html) => { const m = SEED.exec(html); return m ? JSON.parse(m[0].replace(/^[\s\S]*?var SEED_DATA=/, '').replace(/;\r?\n\/\*SEED_END\*\/$/, '')) : null; };
 
 // a commit named as evidence must exist in this clone
 function shas(d) {

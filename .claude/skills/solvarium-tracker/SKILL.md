@@ -7,7 +7,7 @@ description: Refresh the Solvarium feature tracker (New features, Under developm
 
 Data: `docs/tracker/features.json`. Page: `docs/tracker/tracker.html`. Tool: `tools/tracker.mjs`. Test: `test:tracker`.
 Published copy: https://claude.ai/artifact/CMkG41GEssZgTFM7pZVAAN
-Same shape as the BUN4 COP tracker: one data block, regenerated from evidence, with a digest of what moved.
+One data block, regenerated from evidence, with a digest of what moved.
 
 ## Refresh
 
