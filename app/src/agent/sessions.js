@@ -1,5 +1,5 @@
 // Chat sessions for the scheduling agent: local-first, one JSON array under one key.
-// A session is { id, title, project, version, preset, created, updated, turns, tags?, forkOf? }
+// A session is { id, title, project, version, preset, created, updated, turns, tags?, forkOf?, status?, pinned?, paneTabs?, outputs?, changes? }
 // where turns are the agent messages exactly as App keeps them in state.agent.msgs.
 import { STORAGE_KEYS } from '../ids.js';
 const KEY = STORAGE_KEYS.sessions;
@@ -31,6 +31,12 @@ export function createSessions(storage, now = () => Date.now()) {
     setTags(id, text) {
       const list = read(); const s = list.find(x => x.id === id); if (!s) return null;
       s.tags = parseTags(text);
+      return write(list) ? s : null;
+    },
+    // home-hub SES-008: the Session rail's own fields (additive; workspace/logic/sessionRail.js `migrate` reads old records); `updated` stays
+    patch(id, fields) {
+      const list = read(); const s = list.find(x => x.id === id); if (!s) return null;
+      for (const k of ['status', 'pinned', 'paneTabs', 'outputs', 'changes']) if (fields && k in fields) s[k] = fields[k];
       return write(list) ? s : null;
     },
     fork(id, until) {
