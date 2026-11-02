@@ -262,6 +262,7 @@ const projPill = (label, app) => {
 
 function GroupedHeader({ v, pv, app, ro, tabMap }) {
   const rp = useRibbonPref();
+  const homePage = !!(app && app.state && app.state.tab === 'home'); // HOM-002: Home has its own menu bar in the ribbon's place; quick pins sit on the title row
   const m = useBar(app, v), navMode = useNavMode(), tree = navMode === 'tree';
   const [pillMenu, setPillMenu] = React.useState(false);
   // Project tree mode: the tree is the U13 window; it opens with the mode and again each time the switch is pressed (setNavMode fires its event every time)
@@ -316,7 +317,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
               </div>
             ) : null}
           </div>
-          {app && app.wsOpen && (tree || rp.collapsed) ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}
+          {app && app.wsOpen && (tree || rp.collapsed || homePage) ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}
           <div className="spacer" />
           {app && app.wsOpen ? <BackNav app={app} tid="wq-nav" /> : null}
           {app && app.wsOpen ? <SearchButton app={app} /> : null}
@@ -364,7 +365,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
           <DisplayMenu app={app} m={m} tabs={tabMap} tree={tree} />
           {tree ? null : <RibbonFold />}
         </div>
-        {tree ? null : <div className="rb-row">{app && app.wsOpen && !rp.collapsed ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}<div className="rb-main"><Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} /></div></div>}
+        {tree || homePage ? null : <div className="rb-row">{app && app.wsOpen && !rp.collapsed ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}<div className="rb-main"><Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} /></div></div>}
       </div>
       <ViewerBanner />
       <EditionBanner app={app} />
