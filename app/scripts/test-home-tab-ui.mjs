@@ -234,5 +234,61 @@ const snap = (pg) => pg.evaluate(() => JSON.stringify(window.__wsApp.project));
   await ctx.close();
 }
 
+// ---- open items of steps 3 and 4: Stop (HOM-014), Retry on a failed turn (HOM-062), demos fill Recent tagged Demo (HOM-031).
+// No model here: a slow or failing turn is stubbed at the app level (window.__wsApp.agentKnowledge), never in production defaults.
+{
+  const { ctx, pg, errs } = await fresh(1600, 1000);
+  await pg.waitForSelector('[data-testid=home-recent]', { timeout: 20000 }).catch(() => {});
+  await pg.waitForSelector('[data-testid^=home-demo-]', { timeout: 10000 }).catch(() => {});
+  const demos = await pg.locator('[data-testid^=home-demo-]').allInnerTexts();
+  ok(await pg.evaluate(() => (window.__wsApp.state.projRows || []).length) === 0 && demos.length === 5, 'HOM-031: an empty store, five card slots filled by demos (' + demos.length + ')');
+  ok(demos.length > 0 && demos.every(t => /Demo/.test(t)), 'every demo card is tagged Demo');
+  ok(await count(pg, '[data-testid=home-demo-demo-spider-5]') === 1 && await count(pg, '[data-testid=home-recent-empty]') === 1, 'the chosen demo fills first, and No schedules yet still shows (HOM-043)');
+  const box = pg.locator('[data-testid=home-cmp-text]'), Q = 'Tell me about the roof sequence';
+  await pg.evaluate(() => { const a = window.__wsApp; a.__kb = a.agentKnowledge; a.agentKnowledge = () => new Promise(() => {}); }); // a turn that never ends
+  await box.fill(Q); await pg.keyboard.press('Enter');
+  await pg.waitForSelector('[data-testid=home-cmp-stop]', { timeout: 5000 }).catch(() => {});
+  ok(await count(pg, '[data-testid=home-cmp-stop]') === 1 && await count(pg, '[data-testid=home-cmp-send]') === 0, 'HOM-014: while Skedy works, Send is Stop');
+  ok(/working/i.test(await pg.locator('[data-testid=home-cmp-note]').innerText()), 'and the line says Skedy is working');
+  const n0 = await pg.evaluate(() => window.__wsApp.state.agent.msgs.length);
+  await pg.locator('[data-testid=home-cmp-stop]').click();
+  await pg.waitForSelector('[data-testid=home-cmp-send]', { timeout: 5000 }).catch(() => {});
+  ok(await pg.evaluate(() => !window.__wsApp.state.agent.busy) && await count(pg, '[data-testid=home-cmp-send]') === 1, 'Stop returns Skedy to idle and Stop to Send');
+  ok(await box.inputValue() === Q, 'the typed text is back in the box (' + JSON.stringify(await box.inputValue()) + ')');
+  ok(/Stopped/.test(await pg.locator('[data-testid=home-cmp-note]').innerText()), 'the line says Stopped');
+  const added = await pg.evaluate((n) => window.__wsApp.state.agent.msgs.slice(n).map(m => [m.role, !!m.stopped, !!m.proposal]), n0);
+  ok(added.length === 1 && added[0][1] && !added[0][2], 'the thread gets one Stop note and no reply or proposal (' + JSON.stringify(added) + ')');
+  await pg.evaluate(() => { window.__wsApp.agentKnowledge = () => Promise.reject(new Error('network down')); }); // a turn with no answer at all
+  await pg.locator('[data-testid=home-cmp-send]').click();
+  await pg.waitForSelector('[data-testid=home-cmp-retry]', { timeout: 8000 }).catch(() => {});
+  ok(await count(pg, '[data-testid=home-cmp-retry]') === 1, 'HOM-062: a turn with no answer offers Retry');
+  ok(await box.inputValue() === Q && /did not answer/i.test(await pg.locator('[data-testid=home-cmp-note]').innerText()), 'the text is kept and the line says Skedy did not answer');
+  await pg.evaluate(() => { const a = window.__wsApp; a.agentKnowledge = a.__kb; });
+  const n1 = await pg.evaluate(() => window.__wsApp.state.agent.msgs.length);
+  await pg.locator('[data-testid=home-cmp-retry]').click();
+  await pg.waitForFunction(() => !window.__wsApp.state.agent.busy, null, { timeout: 20000 }).catch(() => {}); await pg.waitForTimeout(300);
+  const again = await pg.evaluate((n) => window.__wsApp.state.agent.msgs.slice(n).map(m => [m.role, m.role === 'user' ? m.text : '']), n1);
+  ok(again.length >= 2 && again[0][1] === Q && again.slice(1).some(m => m[0] === 'agent'), 'Retry sends the same text again and Skedy answers (' + again.length + ' messages)');
+  ok(await box.inputValue() === '' && await count(pg, '[data-testid=home-cmp-retry]') === 0, 'after an answer the box is clear and Retry is gone');
+  await pg.evaluate(() => { const a = window.__wsApp; a.agentKnowledge = () => new Promise(() => {}); a.setState({ tab: 'agent' }); });
+  await pg.waitForTimeout(800);
+  await pg.evaluate((q) => { window.__wsApp.agentSend(q); }, Q);
+  await pg.waitForSelector('[data-testid=ag-stop]', { timeout: 5000 }).catch(() => {});
+  ok(await count(pg, '[data-testid=ag-stop]') === 1, 'HOM-014: Assist shows Stop while Skedy works');
+  await pg.locator('[data-testid=ag-stop]').first().click(); await pg.waitForTimeout(300);
+  ok(await pg.evaluate(() => !window.__wsApp.state.agent.busy) && await count(pg, '[data-testid=ag-stop]') === 0, 'Stop on Assist ends the turn with the same call');
+  await pg.evaluate(() => { const a = window.__wsApp; a.agentKnowledge = a.__kb; a.setState({ tab: 'home' }); });
+  await pg.waitForSelector('[data-testid=home-demo-demo-spider-5]', { timeout: 10000 }).catch(() => {});
+  await pg.locator('[data-testid=home-demo-demo-spider-5]').click();
+  await pg.waitForFunction(() => window.__wsApp.projActive(), null, { timeout: 30000 }).catch(() => {}); await pg.waitForTimeout(500);
+  ok(await pg.evaluate(() => window.__wsApp.state.tab) === 'dash' && /SP-ROAD-5/.test(await pg.evaluate(() => (window.__wsApp.projActive() || {}).project.code)), 'a demo card opens that demo as the Projects demo gallery does');
+  await pg.evaluate(() => window.__wsApp.setState({ tab: 'home' })); await pg.waitForSelector('[data-testid=home-recent-grid]', { timeout: 10000 }).catch(() => {});
+  const copy = await pg.evaluate(() => window.__wsApp.state.projRows[0].id);
+  ok(/Demo/.test(await pg.locator('[data-testid=home-card-' + copy + ']').innerText()) && await count(pg, '[data-testid=home-demo-demo-spider-5]') === 0, 'its copy in the store is tagged Demo and the demo does not fill a second slot');
+  ok(await count(pg, '[data-testid^=home-demo-]') === 4, 'the other four slots stay filled by demos');
+  ok(errs.length === 0, 'no page errors with Stop, Retry and the demo fill' + (errs.length ? ': ' + errs[0] : ''));
+  await ctx.close();
+}
+
 await b.close();
 console.log(`test-home-tab-ui: ${n - bad}/${n} passed`); process.exit(bad ? 1 : 0);

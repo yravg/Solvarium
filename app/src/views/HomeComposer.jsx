@@ -1,13 +1,14 @@
 // Home composer (docs/requirements/home-tab.prd.md HOM-010 to 014, HOM-062; canvas boards HM01, HM05): a plain text box, then Attach,
 // the schedule chip, the read-only Skedy status chip, the hint and Send. Send is the Assist path itself (v.onAgentSend: one chat session,
 // args through normalizeArgs then resolveEditIntent inside it), so a question sent here sits in the Assist thread with the same reply.
-// Rules (send key, Send state, chip label, schedule list, accepted) live in workspace/logic/homeComposer.js; this view only renders.
+// Rules (send key, Send or Stop, turn outcome, chip label, schedule list, accepted) live in workspace/logic/homeComposer.js; this view only renders.
 import React from 'react';
 import { ACCEPT } from '../workspace/logic/homeDrop.js'; // the upload guard's extensions, .sprj included (HOM-021)
 import { tr } from '../i18n/index.js';
 import { G } from '../workspace/shell/glyphs.jsx';
 import * as C from '../workspace/logic/homeComposer.js';
 import { latestCutoff } from '../projects/store.js';
+import { bestEffort } from '../util/safe.js';
 
 function ScheduleChip({ app, name }) {
   const [open, setOpen] = React.useState(false);
@@ -40,19 +41,29 @@ function ScheduleChip({ app, name }) {
 export default function HomeComposer({ app, v }) {
   const name = app.projActive && app.projActive() && app.project ? String(app.project.name || '') : ''; // the open schedule, as the context line reads it
   const [text, setText] = React.useState('');
-  const [sent, setSent] = React.useState(null); // null: nothing to say; true: sent; false: not taken, the text stays
+  const [outcome, setOutcome] = React.useState(null); // null, or a key of C.NOTE: what the line under the box says
+  const turn = React.useRef(null), last = React.useRef(''); // the question on its way ({ text, from }); the last one sent, for Retry
   const fileRef = React.useRef(null);
-  const busy = !!v.agBusy, live = C.canSend(text, busy);
+  const busy = !!v.agBusy, ctl = C.sendControl(text, busy);
   const chip = C.statusChip(v.agChat);
-  const send = () => {
-    if (!C.canSend(text, busy) || !v.onAgentSend) return;
-    const t = text.trim(), before = app.state.agent.msgs, from = before.length;
-    const fail = () => setSent(false); // HOM-062: the typed text stays
-    Promise.resolve(v.onAgentSend(t)).catch(fail);
+  const send = (typed = text) => {
+    if (!C.canSend(typed, busy) || !v.onAgentSend) return;
+    const t = typed.trim(), before = app.state.agent.msgs, from = before.length;
+    Promise.resolve(v.onAgentSend(t)).catch(bestEffort('Home send: a turn that threw reads as failed once it ends, with Retry (HOM-062)'));
     app.setState(s => s, () => { // after React commits the user message agentSend pushed
-      if (C.accepted(before, app.state.agent.msgs, from, t)) { setText(''); setSent(true); } else fail();
+      if (!C.accepted(before, app.state.agent.msgs, from, t)) { setOutcome('not_sent'); return; } // HOM-062: the typed text stays
+      setText(''); setOutcome('sent'); turn.current = { text: t, from }; last.current = t;
+      settle(); // a turn that already ended (it threw at once) never shows busy
     });
   };
+  const settle = () => { // HOM-014 / HOM-062: once the turn ends, read its outcome; stopped or failed brings the text back
+    if (app.state.agent.busy || !turn.current) return;
+    const { text: t, from } = turn.current, out = C.turnOutcome(app.state.agent.msgs, from, t);
+    turn.current = null;
+    if (out !== 'answered') setText(x => (x.trim() ? x : t));
+    setOutcome(out);
+  };
+  React.useEffect(settle, [busy]); // eslint-disable-line react-hooks/exhaustive-deps
   const onKey = (e) => {
     if (C.sendKey({ key: e.key, shiftKey: e.shiftKey, isComposing: e.nativeEvent && e.nativeEvent.isComposing }) !== 'send') return;
     e.preventDefault(); send();
@@ -62,7 +73,7 @@ export default function HomeComposer({ app, v }) {
     <div className="home-cmp-wrap">
       <div className="home-cmp" data-testid="home-composer">
         <textarea className="home-cmp-tx" aria-label={tr('ws.home.cmp_label')} placeholder={tr(name ? 'ws.home.cmp_ph' : 'ws.home.cmp_ph_none')}
-          data-testid="home-cmp-text" value={text} onChange={e => { setText(e.target.value); setSent(null); }} onKeyDown={onKey} />
+          data-testid="home-cmp-text" value={text} onChange={e => { setText(e.target.value); if (!busy) setOutcome(null); }} onKeyDown={onKey} />
         <div className="home-cmp-f">
           <button type="button" className="home-cmp-ib" aria-label={tr('ws.home.cmp_attach')} title={tr('ws.home.cmp_attach')} data-testid="home-cmp-attach"
             onClick={() => fileRef.current && fileRef.current.click()}><G n="attach" s={14} /></button>
@@ -73,12 +84,14 @@ export default function HomeComposer({ app, v }) {
             <i className="home-cmp-dot" aria-hidden="true" />{tr(chip.key, chip.vals)}
           </button>
           <span className="home-cmp-hint">{tr('ws.home.cmp_hint')}</span>
-          <button type="button" className="home-cmp-send" disabled={!live} data-testid="home-cmp-send" onClick={send}>{tr('ws.home.cmp_send')}</button>
+          <button type="button" className="home-cmp-send" disabled={ctl.disabled} data-testid={ctl.mode === 'stop' ? 'home-cmp-stop' : 'home-cmp-send'}
+            onClick={() => (ctl.mode === 'stop' ? v.onAgentStop && v.onAgentStop() : send())}>{tr(ctl.mode === 'stop' ? 'ws.home.cmp_stop' : 'ws.home.cmp_send')}</button>
         </div>
       </div>
       <p className="home-cmp-note" aria-live="polite" data-testid="home-cmp-note">
-        {busy ? tr('ws.home.cmp_working') : sent !== null ? <>
-          <span>{tr(sent ? 'ws.home.cmp_sent' : 'ws.home.cmp_not_sent')}</span>
+        {busy ? tr('ws.home.cmp_working') : outcome ? <>
+          <span>{tr(C.NOTE[outcome])}</span>
+          {C.RETRY.includes(outcome) ? <button type="button" className="home-link" data-testid="home-cmp-retry" onClick={() => send(last.current)}>{tr('ws.home.cmp_retry')}</button> : null}
           <button type="button" className="home-link" data-testid="home-cmp-open-assist" onClick={toAssist}>{tr('ws.home.cmp_open_assist')}</button>
         </> : null}
       </p>
