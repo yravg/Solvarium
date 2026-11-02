@@ -17,6 +17,7 @@ import F86Lab from './F86Lab.jsx';
 import { summaryOf } from '../logic/boardsSkills.js';
 import { openCount, emptyState } from '../../alerts/store.js';
 import { RISK_KIND } from '../../analysis/risk/register.js';
+import { bestEffort } from '../../util/safe.js';
 import { addStrings } from '../../i18n/index.js';
 import boards from '../../i18n/ws/boards.js';
 
@@ -108,7 +109,7 @@ export default function F86Window({ api, props }) {
   const summary = React.useMemo(() => {
     const c = api.cpm(); if (!project || !c) return '';
     let h = { pass: 0, warn: 0, fail: 0 }, risks = 0;
-    try { h = dcmaSummary(runHealth(project, c)); } catch { /* an unsolvable plan has no health line */ }
+    try { h = dcmaSummary(runHealth(project, c)); } catch (e) { bestEffort('an unsolvable plan has no health line')(e); }
     const cut = app._custom && app._custom.proj;
     try { risks = cut && app.projApi ? app.projApi.loadRecords(cut.cutoffId, RISK_KIND).length : 0; } catch { risks = 0; }
     return summaryOf({ name: project.name, activities: project.activities.length, resources: (project.resources || []).length, finish: app.fmtDate ? app.fmtDate(c.makespan) : c.makespan, critical: c.critical ? c.critical.size : 0, healthPass: h.pass, healthAll: h.pass + h.warn + h.fail, alerts: openCount((project.ext && project.ext.F76) || emptyState()), risks });

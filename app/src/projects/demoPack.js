@@ -10,6 +10,7 @@ import { expandTemplate } from '../analysis/risk/uncertainty.js';
 import { registerStore } from '../analysis/risk/register.js';
 import { saveTag } from '../workspace/logic/schedulePage.js';
 import { withBaseline } from '../workspace/logic/versions.js';
+import { STORAGE_KEYS } from '../ids.js';
 
 export const BASELINE_TAG = 'Baseline';
 const BY = 'Demo data';
@@ -54,7 +55,7 @@ export function demoPack(E, project, { now, startDate }) {
 }
 
 // the key of App.scenarioKey: a built-in dataset (Riverside) keeps its dataset key, so it is tagged by that and no version
-export const scenarioKeyOf = (row, cutoff, project) => 'airl.scenarios.v1:' + (project.key === 'custom' ? row.code + '|' + cutoff.label : project.key + '|') + '|' + project.name;
+export const scenarioKeyOf = (row, cutoff, project) => STORAGE_KEYS.scenariosPrefix + (project.key === 'custom' ? row.code + '|' + cutoff.label : project.key + '|') + '|' + project.name;
 
 /** kv = the storage the app's scenarios live in (localStorage in the browser). Runs once, on a fresh clone with its one version. */
 export function storePack(store, kv, row, cutoff, pack, startDate) {

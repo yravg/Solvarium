@@ -6,6 +6,7 @@ import * as Agent from '../../agent/agent.js';
 import { runHealth, dcmaSummary } from '../../agent/dcma.js';
 import { hunksOf, keptProject, impactOf, guardsOf } from '../logic/boardsReview.js';
 import { saveTag } from '../logic/schedulePage.js';
+import { bestEffort } from '../../util/safe.js';
 import { addStrings } from '../../i18n/index.js';
 import boards from '../../i18n/ws/boards.js';
 
@@ -30,7 +31,7 @@ export default function F84Review({ api, fmt }) {
   const kept = keptProject(live, d.project, undone), imp = impactOf(E, live, kept), g = guardsOf(live, kept), n = hunks.length - hunks.filter(h => undone.has(h.id)).length;
   const late = imp.ok && live.deadlineWd != null ? Math.max(0, imp.finish[1] - live.deadlineWd) : 0;
   let health = null;
-  try { if (imp.ok) { const c = dcmaSummary(runHealth(kept, imp.after, undefined, app.healthOpts ? app.healthOpts() : {})); health = { p: c.pass, n: c.pass + c.warn + c.fail }; } } catch { /* health is shown when it can be read: an unsolvable draft has none */ }
+  try { if (imp.ok) { const c = dcmaSummary(runHealth(kept, imp.after, undefined, app.healthOpts ? app.healthOpts() : {})); health = { p: c.pass, n: c.pass + c.warn + c.fail }; } } catch (e) { bestEffort('an unsolvable draft has no health line')(e); }
   const flip = (id) => setUndone(u => { const x = new Set(u); if (!x.delete(id)) x.add(id); return x; });
   const pick = (next) => { setKey(next); setUndone(new Set()); setMsg(''); };
   const setProp = (status) => { if (d.msgId) app.setState(s => ({ agent: { ...s.agent, msgs: s.agent.msgs.map(m => (m.proposal && m.proposal.id === d.msgId ? { ...m, proposal: { ...m.proposal, status } } : m)) } })); };
