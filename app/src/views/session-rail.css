@@ -42,7 +42,7 @@
 .srl-meta .dn { color: var(--bad-ink); font-weight: 600; }
 .srl-meta .up, .srl-meta .ok { color: var(--ok-ink); font-weight: 600; }
 .srl-meta .wn { color: var(--warn-ink); font-weight: 600; }
-.srl-act { display: flex; gap: 6px; align-items: center; }
+.srl-act { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; } /* Review, Reject and Accept wrap below the state at the 300 px rail width */
 .srl-sp { flex: 1; }
 .srl-st { height: 18px; padding: 0 6px; border-radius: 9px; font-size: 11px; line-height: 18px; font-weight: 600; white-space: nowrap; background: var(--card); color: var(--text-2); }
 .srl-st.pending { background: var(--warn-soft); color: var(--warn-ink); box-shadow: inset 0 0 0 1px var(--warn-line); }

@@ -13,9 +13,10 @@ import { createHost } from './host.js';
 import { guardHost } from './guard.js';
 import { normalizeResult } from './viewTree.js';
 import { MOD_BUDGET_MS, MOD_CALLER } from './modsCore.js';
+import { bestEffort } from '../util/safe.js';
 
 const errors = new Map(), subs = new Set();
-const notify = (ev) => { for (const f of [...subs]) { try { f(ev); } catch { /* a listener never breaks the others */ } } };
+const notify = (ev) => { for (const f of [...subs]) { try { f(ev); } catch (e) { bestEffort('mods: a listener failed; the others still run')(e); } } };
 export const modErrors = () => new Map(errors);
 export const onMods = (fn) => { subs.add(fn); return () => subs.delete(fn); };
 const setError = (key, point, message) => { errors.set(key, { point, message: String(message || 'failed'), at: Date.now() }); notify({ type: 'error', key }); };
