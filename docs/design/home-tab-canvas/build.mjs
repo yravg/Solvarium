@@ -157,6 +157,59 @@ button{cursor:default}
 .idx th{height:36px;padding:0 16px;text-align:left;font-size:12px;font-weight:500;color:var(--muted);border-bottom:1px solid var(--line-2)}
 .idx td{padding:11px 16px;border-bottom:1px solid var(--line);line-height:21px;vertical-align:top}
 .idx a{color:var(--accent-ink);font-weight:600;text-decoration:none}
+.gf{position:relative}
+.smp{position:absolute;top:10px;left:10px;height:20px;padding:0 8px;border-radius:10px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line-2);font-size:11.5px;line-height:20px;font-weight:600;color:var(--text-2)}
+.board.tall{height:1480px}
+.hd2{display:flex;flex-direction:column;gap:14px}
+.hd2 .vw{align-self:flex-start;flex-wrap:wrap}
+.mid{overflow:hidden}
+.mb{flex:none;background:var(--surface);border-bottom:1px solid var(--line-2)}
+.mbt{display:flex;align-items:stretch;height:32px;padding:0 10px;gap:2px;border-bottom:1px solid var(--line)}
+.mbt button{border:0;background:transparent;padding:0 10px;font-size:12.5px;font-weight:500;color:var(--text-2);border-bottom:2px solid transparent;display:inline-flex;align-items:center;gap:4px}
+.mbt button[aria-selected=true]{color:var(--text);font-weight:600;border-bottom-color:var(--accent)}
+.mbt .tg{gap:6px;margin:3px 8px 3px 0;padding:0 8px;border-radius:var(--radius-m);color:var(--text);border-bottom:0}
+.mbt .tg[aria-expanded=true]{background:var(--accent-soft);color:var(--accent-ink)}
+.mbp{display:flex;align-items:stretch;height:92px;padding:6px 10px 0}
+.grp{display:flex;flex-direction:column;padding:0 12px;border-right:1px solid var(--line)}
+.gi3{flex:1;display:grid;grid-auto-flow:column;grid-template-rows:repeat(3,22px);column-gap:14px;row-gap:2px;align-content:start;justify-items:start}
+.mi{height:22px;border:0;background:transparent;padding:0 4px;border-radius:var(--radius-s);display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text);white-space:nowrap}
+.mi img{width:14px;height:14px}
+.mi kbd{font-family:var(--font-code);font-size:10.5px;color:var(--muted);margin-left:2px}
+.mi[aria-disabled=true]{color:var(--dim)}
+.mi[aria-disabled=true] img{opacity:.45}
+.mi small{font-size:10.5px;color:var(--muted)}
+.gl{height:18px;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:center;white-space:nowrap}
+.pk{height:26px;border:0;display:inline-flex;align-items:center;gap:8px;padding:0 8px;border-radius:var(--radius-m);box-shadow:0 0 0 .5px rgba(0,0,0,.14),0 1px 1px rgba(0,0,0,.04);background:var(--surface);font-size:12.5px;font-weight:500;white-space:nowrap}
+.pk .cv{opacity:.55}
+.pk[aria-disabled=true]{color:var(--dim);background:var(--panel)}
+.mbd{flex:1;min-width:200px;max-width:320px;margin:0;padding:2px 14px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;font-size:12px;line-height:17px;color:var(--text-2)}
+.mbd b{font-weight:600;color:var(--text)}
+.sm{flex:none;width:248px;background:var(--panel);border-right:1px solid var(--line-2);display:flex;flex-direction:column;padding:10px 8px 0;gap:2px;overflow:hidden}
+.smn{height:30px;flex:none;border:0;border-radius:var(--radius-m);background:var(--accent-soft);color:var(--accent-ink);display:flex;align-items:center;gap:8px;padding:0 10px;font-size:13px;font-weight:600}
+.smc{display:flex;align-items:center;gap:4px;height:26px;flex:none;padding:8px 6px 0;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.smc img{width:12px;height:12px;opacity:.6}
+.smr{height:28px;flex:none;border:0;background:transparent;border-radius:var(--radius-m);display:flex;align-items:center;gap:8px;padding:0 10px;font-size:13px;color:var(--text);text-align:left}
+.smr span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.smr i{font-style:normal;font-family:var(--font-code);font-size:11px;color:var(--muted)}
+.smr.va{color:var(--accent-ink);font-weight:500;gap:4px}
+.sm .nst{margin:4px 4px 0;display:block;flex:none}
+.smf{margin-top:auto;height:48px;flex:none;border-top:1px solid var(--line-2);display:flex;align-items:center;gap:8px;padding:0 4px}
+.av{width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none}
+.smf .wn{flex:1;min-width:0;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcs{display:flex;gap:12px;align-items:flex-start}
+.pcs img{display:block;border-radius:var(--radius-l);box-shadow:0 0 0 1px var(--line)}
+.f1024{display:flex;gap:28px;align-items:flex-start;padding:24px;background:var(--card);height:100%}
+.f1024 .win.s{box-shadow:var(--shadow-win)}
+.f1024 .side{gap:12px}
+.cmap{height:100%;overflow:hidden;padding:18px 20px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:14px;background:var(--panel)}
+.cmb{background:var(--surface);border-radius:var(--radius-l);box-shadow:var(--shadow-card);padding:10px 12px;display:flex;flex-direction:column;gap:1px;font-size:12px;line-height:17px;overflow:hidden}
+.cmb h3{margin:0 0 2px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.cmb div{display:flex;gap:6px}
+.cmb div span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmb code{font-family:var(--font-code);font-size:11px;color:var(--accent-ink);white-space:nowrap}
+.cmb code.fl{color:var(--warn-ink)}
+.cmb .gh{font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-top:5px}
+.cmb p{margin:0 0 6px;font-size:12px;line-height:17px;color:var(--text-2)}
 `;
 writeFileSync(R + '/home.css', css);
 
@@ -294,18 +347,21 @@ board('HM06-no-project', 'HM06', 'No project open', 'First run or no schedule: t
 
 {
   const nb = (s, tb, st) => chrome(s, { top: tb, st, rail: 'c-S-rail', w: 1024, h: 664 });
-  const narrowTable = (rows) => `<section class="sec"><div class="sh"><span class="cap">Recent schedules</span><button type="button" class="lnk">All projects ${ic('arrow')}</button></div><table class="tb"><thead><tr><th>Name</th><th style="width:110px">Code</th><th style="width:84px;text-align:right">Activities</th><th style="width:96px">Data date</th></tr></thead><tbody>${rows}</tbody></table></section>`;
-  const r3 = '<tr><td class="nm">Riverside Depot — new build</td><td class="mu">DEMO-RIV</td><td class="num">30</td><td class="mu">15-Jul-24</td></tr><tr><td class="nm">PSPLIB j301_1<span class="tag">Demo</span></td><td class="mu">DEMO-J30</td><td class="num">30</td><td class="mu">—</td></tr>';
+  // Indonesian Recent in the Table view of HOM-031: Edited is the first column to drop at 1024 px (HOM-080). The link is Go to Plan, as in English.
+  const idRecent = `<section class="sec"><div class="sh"><span class="cap">Jadwal terbaru</span><span class="sr"><span class="sg" role="group" aria-label="Tampilan"><button type="button" aria-pressed="false">Kartu</button><button type="button" aria-pressed="true">Tabel</button></span><button type="button" class="lnk">Ke Plan ${ic('arrow')}</button></span></div><table class="tb"><thead><tr><th>Nama</th><th style="width:110px">Kode</th><th style="width:84px;text-align:right">Aktivitas</th><th style="width:110px">Tanggal data</th></tr></thead><tbody><tr><td class="nm">Riverside Depot — new build</td><td class="mu">DEMO-RIV</td><td class="num">30</td><td class="mu">15-Jul-24</td></tr><tr><td class="nm">Demo and benchmark: 1km road #5<span class="tag">Demo</span></td><td class="mu">SP-ROAD-5</td><td class="num">17</td><td class="mu">—</td></tr></tbody></table></section>`;
+  // HOM-080: no Dropzone at 1024 px, so the composer takes the drop highlight
+  const dropBox = `<div class="cmp drop" role="region" aria-label="Drop a schedule file"><span class="dt">Drop to import into Solvarium</span><div class="fmts"><span>.xer</span><span>.xml</span><span>.p6xml</span><span>.json</span><span>.sprj</span><span>.xlsx</span><span>.xlsm</span><span>.csv</span><span>.sm</span></div><span class="ds">The open project stays as it is until you press Import.</span></div>`;
   const en = nb(`${hello()}${composer()}${starts()}${recent(3)}`, 'c-S-top', 'c-S-status');
+  const drop = nb(`${hello()}${dropBox}<div class="fade">${starts()}${recent(3)}</div>`, 'c-S-top', 'c-S-status');
   const idStart = (i, t) => `<button type="button" class="sb">${ic(i)}${t}</button>`;
-  const id = nb(`<div class="hello"><h1 class="hi">Selamat siang</h1><p class="ctx"><b>Riverside Depot — new build</b> · 30 aktivitas · tanggal data 15-Jul-24</p></div><div class="cmp"><textarea class="tx" aria-label="Pesan untuk Skedy" placeholder="Tanyakan kepada Skedy tentang jadwal ini, atau letakkan berkas jadwal di sini"></textarea><div class="cf"><button type="button" class="ib" aria-label="Lampirkan berkas jadwal">${ic('clip')}</button><button type="button" class="ch">${ic('folder')}Riverside Depot — new build${ic('chev', 'cv')}</button><button type="button" class="ch st"><i class="dot"></i>Skedy · Sonnet</button><span class="hint">Enter kirim</span><button type="button" class="bt" disabled>Kirim</button></div></div><section class="sec"><div class="sh"><span class="cap">Mulai dari</span></div><div class="starts">${idStart('import', 'Impor jadwal')}${idStart('plus', 'Proyek baru')}${idStart('build', 'Bangun bersama Skedy')}${idStart('health', 'Kesehatan jadwal')}${idStart('crit', 'Lintasan kritis')}${idStart('list', 'Ringkasan jadwal')}</div></section>`, 'c-Si-top', 'c-Si-status');
-  const views = [{ id: 'en', label: 'English', html: en, first: true }, { id: 'id', label: 'Indonesian', html: id }];
+  const id = nb(`<div class="hello"><h1 class="hi">Selamat siang, Enrico</h1><p class="ctx"><b>Riverside Depot — new build</b> · 30 aktivitas · tanggal data 15-Jul-24</p></div><div class="cmp"><textarea class="tx" aria-label="Pesan untuk Skedy" placeholder="Tanyakan kepada Skedy tentang jadwal ini, atau letakkan berkas jadwal di sini"></textarea><div class="cf"><button type="button" class="ib" aria-label="Lampirkan berkas jadwal">${ic('clip')}</button><button type="button" class="ch">${ic('folder')}Riverside Depot — new build${ic('chev', 'cv')}</button><button type="button" class="ch st"><i class="dot"></i>Skedy · Sonnet</button><span class="hint">Enter kirim</span><button type="button" class="bt" disabled>Kirim</button></div></div><section class="sec"><div class="sh"><span class="cap">Mulai dari</span><button type="button" class="lnk">Lainnya di Asisten ${ic('arrow')}</button></div><div class="starts">${idStart('import', 'Impor jadwal')}${idStart('plus', 'Proyek baru')}${idStart('build', 'Bangun bersama Skedy')}${idStart('health', 'Kesehatan jadwal')}${idStart('crit', 'Lintasan kritis')}${idStart('list', 'Ringkasan jadwal')}</div></section>${idRecent}`, 'c-Si-top', 'c-Si-status');
+  const views = [{ id: 'en', label: 'English', html: en, first: true }, { id: 'drop', label: 'Drop', html: drop }, { id: 'id', label: 'Indonesian', html: id }];
   const body = `<div class="board">${header('HM07', 'At 1024 px, with long strings', 'The smallest supported window, by keyboard, with long strings.', views)}<div class="nrw"><div class="win s">
 ${swaps(views)}
 </div><div class="side">${noteCards([
-    ['PRD rows', ['HOM-080 no sideways scroll, starts go to 2 columns, Edited drops first', 'HOM-081 keys <code>ws.home.*</code> in every language', 'HOM-082 Indonesian and Arabic right-to-left hold']],
+    ['PRD rows', ['HOM-080 no sideways scroll, starts go to 2 columns, Edited drops first', 'HOM-080 no Dropzone here: the composer takes the drop highlight (Drop)', 'HOM-081 keys <code>ws.home.*</code> in every language', 'HOM-082 Indonesian and Arabic right-to-left hold']],
     ['Keyboard order', ['Composer, Attach, schedule chip, status chip, Send', 'Starts, left to right', 'Recent rows, Enter opens', 'Esc closes the schedule list']],
-    ['Note', ['Tab row folds into More, Home stays first', 'Indonesian text here is a draft for layout, not reviewed copy', 'The real page scrolls below the fold; the mock clips']],
+    ['Note', ['Tab row folds into More, Home stays first', 'Indonesian text here is a draft for layout, not reviewed copy', 'Indonesian shows Recent as Table; its link is Go to Plan, as in English', 'The real page scrolls below the fold; the mock clips']],
   ])}</div></div></div>`;
   writeFileSync(`${R}/HM07-1024-long-strings.dc.html`, page('HM07 At 1024 px', body, logicOf(views, 'en'), 1640, 1360));
   boards.push({ file: 'HM07-1024-long-strings.dc.html', title: 'HM07 · At 1024 px, with long strings', code: 'HM07', name: 'At 1024 px, with long strings', ext: 'Smallest window, keyboard order, long strings.' });
@@ -322,15 +378,17 @@ board('HM08-assist-lab', 'HM08', 'Assist as the lab: five screens of real B1 com
   { id: 'rn', label: 'Runs', html: assist('Runs', '1fr 1fr', ['trace-waterfall', ['plan-vs-actual', 'fan-out-grid']]) },
   { id: 'kn', label: 'Knowledge', html: assist('Knowledge', '1fr 1fr 1fr', ['memory-panel', ['context-map', 'kpi-chart'], 'autonomy-dial']) },
 ], [
-  ['PRD rows', ['HOM-110 five sub-screens, nothing removed', 'HOM-111 real B1 source, vendored, lazy', 'HOM-112 sample content never ships', 'HOM-113 run log foundation']],
-  ['Read this', ['Component pictures are real B1 renders from the catalogue', 'They still hold catalogue sample text', 'Boards HM09 to HM14 say what real data fills each one']],
+  ['PRD rows', ['HOM-110 five sub-screens, nothing removed', 'HOM-111 real B1 source, vendored, lazy', 'HOM-112 catalogue sample text never ships', 'HOM-113 run log foundation', 'HOM-114 run log pieces show a labelled Sample data until a logged run']],
+  ['Read this', ['Component pictures are real B1 renders from the catalogue', 'They still hold catalogue sample text; that text never ships', 'The app shows real data, the labelled sample of HOM-114, or an EmptyState', 'Boards HM09 to HM14 say what fills each one']],
   ['Shared with Home', ['Same chat session, memory and lessons', 'Accept in either place writes the same decision', 'An improvement learned in one shows in the other']],
 ], 'rv');
 
 const LAB = { R: 'Real data today', N: 'Needs run log' };
+// HOM-114: a run log piece shows a labelled sample until a logged run replaces it; comment and usage pieces keep their EmptyState
+const NOSAMPLE = new Set(['comment-thread', 'comments-panel', 'usage-meter']);
 function group(file, code, name, ext, items) {
   const rows = Math.ceil(items.length / 3), h = 170 + rows * 446 + 44;
-  const body = `<div class="gb"><div class="hdt"><span class="ey">${code}</span><h1 class="ttl">${name}</h1><p class="ext">${ext}</p></div><div class="gg">${items.map(([sl, t, st, w]) => `<figure class="gi"><div class="gf"><img src="img/${sl}.png" alt="${t}, template B1"></div><figcaption class="gc"><span class="gt">${t}<span class="gs ${st}">${LAB[st]}</span></span><span class="gw">${w}</span></figcaption></figure>`).join('')}</div></div>`;
+  const body = `<div class="gb"><div class="hdt"><span class="ey">${code}</span><h1 class="ttl">${name}</h1><p class="ext">${ext}</p></div><div class="gg">${items.map(([sl, t, st, w]) => `<figure class="gi"><div class="gf">${st === 'N' && !NOSAMPLE.has(sl) ? '<span class="smp">Sample data</span>' : ''}<img src="img/${sl}.png" alt="${t}, template B1"></div><figcaption class="gc"><span class="gt">${t}<span class="gs ${st}">${LAB[st]}</span></span><span class="gw">${w}</span></figcaption></figure>`).join('')}</div></div>`;
   writeFileSync(`${R}/${file}.dc.html`, page(`${code} ${name}`, body, 'renderVals() { return {}; }', 1640, h));
   boards.push({ file: file + '.dc.html', title: `${code} · ${name}`, code, name, ext, h, group: true });
 }
@@ -338,12 +396,12 @@ group('HM09-home-pieces', 'HM09', 'Home pieces', 'Real B1 components on Home.', 
   ['dropzone', 'Dropzone', 'R', 'Home. onUpload calls importFile; accept and maxSize from uploadGuard.'],
   ['project-card', 'Project Card', 'R', 'Recent schedules, from the Projects store.'],
   ['segmented-control', 'Segmented Control', 'R', 'Cards or Table on Recent schedules.'],
-  ['toaster', 'Toaster', 'R', 'Import finished and failed, from wsJobs and toastError.'],
-  ['smart-recommendation', 'Smart Recommendation', 'R', 'Skedy suggests one next step, from agent/insights.js.'],
-  ['setup-guide', 'Setup Guide', 'R', 'First run: import, save, ask, connect a model.'],
-  ['progress-tracker', 'Progress Tracker', 'R', 'First run progress beside the setup guide.'],
-  ['tips-panel', 'Tips Panel', 'R', 'Tips from task presets, when nothing is open.'],
-  ['notification-stack', 'Notification Stack', 'R', 'Alerts F76 and What is new.'],
+  ['toaster', 'Toaster', 'R', 'Import finished and background jobs, from wsJobs. A failed import shows the HOM-060 panel, not a toast.'],
+  ['smart-recommendation', 'Smart Recommendation', 'R', 'Under the composer when a schedule is open (HM15). One next step from agent/insights.js.'],
+  ['setup-guide', 'Setup Guide', 'R', 'First run, under the composer (HM15): import, save, ask, connect a model.'],
+  ['progress-tracker', 'Progress Tracker', 'R', 'First run progress beside the setup guide (HM15).'],
+  ['tips-panel', 'Tips Panel', 'R', 'Tips from task presets when no schedule is open (HM15).'],
+  ['notification-stack', 'Notification Stack', 'R', 'Alerts F76 and What is new, in the side menu (HM15).'],
 ]);
 group('HM10-thread', 'HM10', 'Assist · Thread', 'The conversation, with what Skedy does shown as it happens.', [
   ['chat-composer', 'Chat Composer', 'R', 'Home and Assist composer.'],
@@ -369,7 +427,7 @@ group('HM11-review', 'HM11', 'Assist · Review', 'Every change waits here, then 
   ['comment-thread', 'Comment Thread', 'N', 'Needs a comment store.'],
   ['comments-panel', 'Comments Panel', 'N', 'Needs a comment store.'],
 ]);
-group('HM12-team', 'HM12', 'Assist · Team', 'The twelve specialists working together. No multi-agent run exists today.', [
+group('HM12-team', 'HM12', 'Assist · Team', 'The twelve specialists working together. No multi-agent run exists today, so each shows a labelled sample (HOM-114).', [
   ['agent-cursors', 'Agent Cursors', 'N', 'Specialists on a report draft or the Gantt, as named pointers.'],
   ['agent-tree', 'Agent Tree', 'N', 'Skedy and who it started. Roster from roster.js.'],
   ['agent-graph', 'Agent Graph', 'N', 'Specialists and the tools of tiers.js.'],
@@ -378,7 +436,7 @@ group('HM12-team', 'HM12', 'Assist · Team', 'The twelve specialists working tog
   ['delegate-board', 'Delegate Board', 'N', 'Drag a task onto a specialist.'],
   ['conflict-radar', 'Conflict Radar', 'N', 'Two specialists editing the same activities.'],
 ]);
-group('HM13-runs', 'HM13', 'Assist · Runs', 'What ran, how long it took, where it went wrong.', [
+group('HM13-runs', 'HM13', 'Assist · Runs', 'What ran, how long it took, where it went wrong. Run log pieces show a labelled sample until a logged run (HOM-114).', [
   ['agent-monitor', 'Agent Monitor', 'R', 'One optimize or routine run.'],
   ['agent-inbox', 'Agent Inbox', 'R', 'Routines and background jobs from wsJobs.'],
   ['agent-findings', 'Agent Findings', 'R', 'DCMA checks and Fuse findings as they run.'],
@@ -407,15 +465,125 @@ group('HM14-knowledge', 'HM14', 'Assist · Knowledge', 'What Skedy knows, what i
   ['date-range-picker', 'Date Range Picker', 'R', 'History range.'],
   ['usage-meter', 'Usage Meter', 'N', 'Tokens and cost, once counted.'],
 ]);
-writeFileSync(R + '/Main.dc.html', page('Solvarium Home tab', `<div class="cvr"><div style="display: flex; flex-direction: column; gap: 12px"><span class="ey">Solvarium · draft for owner review · 2 Nov 2026</span><h1>Home tab</h1><p class="lead">A dedicated first tab: drop a schedule or ask Skedy one question, in a simpler form than Assist. Same structure as the Milestone home, drawn with Solvarium tokens on the real app chrome.</p></div>
+// ---------- HM15: the Home menu bar and side menu (HOM-007 to HOM-009), and the five HM09 pieces placed ----------
+// Every item names its command in app/src/workspace/logic/commands.js (buildCommands: built-ins, open:<feature>, tab:<key>, view:<key>, proj:<id>).
+// Item: [icon, label, command, key, needs a schedule, flag]. icon 'pick' = recent schedule list, 'seg' = Cards or Table. flag = not a palette command today.
+const MENU = [
+  ['file', 'File', 'Start, open, bring in and send out a schedule.', [
+    ['New', [['plus', 'New project', 'act:new-project', '', 0, 'menuBar.js action'], ['folder', 'Project folders', 'open:F181']]],
+    ['Open', [['folder', 'Open from storage', 'open-storage', 'Ctrl+O'], ['file', 'Open a file', 'open-file', 'Ctrl+Shift+O'], ['list', 'Windows and layouts', 'open:U02', 'Shift+F5']]],
+    ['Open a recent schedule', [['pick', 'Riverside Depot — new build', 'proj:<id>']]],
+    ['Import', [['import', 'Import wizard', 'open:F16'], ['import-t', 'Import from text', 'import-text', 'F4', 1]]],
+    ['Save and export', [['file', 'Save version', 'save-version', 'Ctrl+S', 1], ['arrow', 'Export', 'open:F12'], ['file', 'Print preview', 'print-preview', 'Ctrl+P']]],
+    ['Close', [['err', 'Close project', 'close-project', '', 1]]],
+  ]],
+  ['conn', 'Connections', 'Bring schedules in from other tools and send them back.', [
+    ['Primavera P6', [['import', 'Import XER or XML', 'open:F16'], ['arrow', 'Export XER', 'open:F12']]],
+    ['MS Project', [['import', 'Import XML', 'open:F16'], ['arrow', 'Export XML', 'open:F12']]],
+    ['Spider Project', [['list', 'Spider tables', 'open:F13'], ['build', 'Run a script', 'open:F100']]],
+    ['Excel', [['file', 'Link a workbook', 'open:F147'], ['import-t', 'Excel sync', 'open:F114'], ['list', 'GridCraft', 'open:F182']]],
+    ['Models and agents', [['ok', 'Models', 'tab:models'], ['build', 'Agents and MCP', 'open:F173']]],
+  ]],
+  ['skedy', 'Skedy', 'Ask Skedy, run a check, and see what it knows.', [
+    ['Ask', [['build', 'Open Assist', 'tab:agent'], ['list', 'Agent team', 'open:F183']]],
+    ['Checks', [['health', 'Schedule health', 'open:F85', '', 1], ['crit', 'Critical path', 'critical-path', '', 1]]],
+    ['Knowledge', [['list', 'Knowledge base', 'open:F87'], ['build', 'Skills and routines', 'open:F86']]],
+    ['Model', [['ok', 'Models', 'tab:models']]],
+  ]],
+  ['view', 'View', 'Choose how Home lists schedules and how the app looks.', [
+    ['Recent schedules', [['seg', 'Cards or Table', 'Home state, HOM-031', '', 0, 'Home state']]],
+    ['Look', [['health', 'Themes and contrast', 'open:F56'], ['list', 'Workplace colours', 'open:F40']]],
+    ['Language', [['', 'English', 'lang-en', 'Alt+Shift+E'], ['', 'Indonesian', 'lang-id', 'Alt+Shift+I'], ['list', 'Language and date order', 'open:F50']]],
+    ['Panels', [['list', 'Status bar', 'view:panel:status'], ['ok', 'Focus mode', 'focus-mode', 'Ctrl+Alt+F'], ['list', 'Workspace presets', 'open:U09']]],
+  ]],
+  ['help', 'Help', 'Find a command, learn a key, or take a tour.', [
+    ['Find', [['list', 'Command palette', 'palette', 'Ctrl+K'], ['list', 'Keyboard shortcuts', 'hotkeys'], ['list', 'Shortcut overlay', 'shortcut-overlay', '?']]],
+    ['Learn', [['file', 'Help', 'help', 'F1'], ['build', 'Tutorials', 'open:F42'], ['arrow', 'Updates tour', 'updates-tour']]],
+    ['About', [['plus', 'What is new', 'whats-new'], ['ok', 'About Solvarium', 'open:F29'], ['file', 'Licence', 'open:F97']]],
+  ]],
+  ['quick', 'Quick access', 'The commands used most, one click away. Quick favourites stay on the title row.', [
+    ['Go', [['arrow', 'Back', 'back', 'Alt+Left'], ['arrow', 'Forward', 'forward', 'Alt+Right'], ['folder', 'Projects', 'main-window', 'F11']]],
+    ['Do', [['file', 'Save version', 'save-version', 'Ctrl+S', 1], ['file', 'Open a file', 'open-file', 'Ctrl+Shift+O'], ['file', 'Print preview', 'print-preview', 'Ctrl+P']]],
+    ['Find', [['list', 'Command palette', 'palette', 'Ctrl+K'], ['list', 'Find', 'find', 'Ctrl+F', 1]]],
+    ['Favourites', [['plus', 'Edit favourites', 'open:U06']]],
+  ]],
+];
+const mItem = ([i, t, , k, n], none, fresh) => i === 'pick'
+  ? `<button type="button" class="pk" aria-haspopup="listbox"${fresh ? ' aria-disabled="true"' : ''}>${ic('folder')}${fresh ? 'No schedules yet' : t}${ic('chev', 'cv')}</button>`
+  : i === 'seg' ? `<span class="sg" role="group" aria-label="Recent schedules"><button type="button" aria-pressed="true">Cards</button><button type="button" aria-pressed="false">Table</button></span>`
+  : `<button type="button" class="mi"${n && none ? ' aria-disabled="true" title="Needs a schedule"' : ''}>${i ? ic(i) : ''}${t}${k ? `<kbd>${k}</kbd>` : ''}</button>`;
+const menuBar = (on, { none = false, side = false, narrow = false, fresh = false } = {}) => { // none: items that need a schedule are greyed, the reason is the first line of the tab sentence (HOM-041)
+  const m = MENU.find(x => x[0] === on), shown = narrow ? MENU.slice(0, 4) : MENU;
+  const groups = narrow ? m[3].slice(0, 3) : m[3], folded = narrow ? m[3].slice(3) : [];
+  const tabsRow = `<div class="mbt" role="tablist" aria-label="Home menu"><button type="button" class="tg" aria-expanded="${side}" aria-controls="home-side" aria-label="Side menu">${ic('list')}${narrow ? '' : 'Side menu'}</button>${shown.map(x => `<button type="button" role="tab" aria-selected="${x[0] === on}">${x[1]}</button>`).join('')}${narrow ? `<button type="button" aria-haspopup="menu">More ${ic('chev', 'cv')}</button>` : ''}</div>`;
+  const grp = ([gl, items]) => `<div class="grp"><div class="gi3">${items.map(it => mItem(it, none, fresh)).join('')}</div><span class="gl">${gl}</span></div>`;
+  const more = narrow ? `<div class="grp"><div class="gi3">${folded.map(([gl]) => `<button type="button" class="mi" aria-haspopup="menu">${gl}${ic('chev', 'cv')}</button>`).join('')}<button type="button" class="mi">About this tab</button></div><span class="gl">More</span></div>` : '';
+  return `<div class="mb">${tabsRow}<div class="mbp" role="tabpanel" aria-label="${m[1]}">${groups.map(grp).join('')}${more}${narrow ? '' : `<p class="mbd">${none ? '<b>Greyed items need an open schedule.</b>' : ''}${m[2]}<button type="button" class="lnk">More about this tab ${ic('arrow')}</button></p>`}</div></div>`;
+};
+const smRow = (i, t, n) => `<button type="button" class="smr">${ic(i)}<span>${t}</span>${n != null ? `<i>${n}</i>` : ''}</button>`;
+const sideMenu = () => `<nav class="sm" id="home-side" aria-label="Home side menu"><button type="button" class="smn">${ic('plus')}New chat</button>`
+  + `<div class="smc">${ic('chev')}Schedules</div>${smRow('folder', 'Riverside Depot — new build', 30)}${smRow('folder', 'Demo and benchmark: 1km road #5', 17)}${smRow('folder', 'PSPLIB j301_1', 30)}${smRow('folder', 'PSPLIB j120', 120)}<button type="button" class="smr va">View all ${ic('arrow')}</button>`
+  + `<div class="smc">${ic('chev')}Places</div>${smRow('folder', 'Projects')}${smRow('build', 'Assist')}${smRow('ok', 'Models')}`
+  + `<div class="smc">${ic('chev')}Add-ins</div>${smRow('list', 'GridCraft spreadsheet')}${smRow('file', 'Solvarium for Excel')}${smRow('plus', 'Store')}`
+  + `<div class="smc">${ic('chev')}Alerts and what is new</div><img class="nst" src="img/notification-stack.png" width="224" height="119" alt="Notification Stack, template B1">`
+  + `<div class="smf"><span class="av">E</span><span class="wn">Local workspace</span><span class="sg" role="group" aria-label="Language"><button type="button" aria-pressed="true">EN</button><button type="button" aria-pressed="false">ID</button></span><button type="button" class="bg">Theme</button></div></nav>`;
+const homeV = (inner, { tab = 'file', none = false, side = false, fresh = false, st = 'c-L-status' } = {}) => `<div class="v"><img src="img/c-L-top.png" width="1528" height="80" alt="Title row and tab row, Home selected">${menuBar(tab, { none, side, fresh })}<div class="mid"><img class="rail" src="img/c-L-rail.png" width="25" height="856" alt="Icon rail">${side ? sideMenu() : ''}<main class="pg"><div class="col">${inner}</div></main></div><img src="img/${st}.png" width="1528" height="24" alt="Status bar"></div>`;
+const smartRec = `<section class="sec" aria-label="Skedy suggests"><div class="sh"><span class="cap">Skedy suggests</span></div><div class="pcs"><img src="img/smart-recommendation.png" width="454" height="161" alt="Smart Recommendation, template B1"></div></section>`;
+const getStarted = `<section class="sec" aria-label="Get started"><div class="sh"><span class="cap">Get started</span></div><div class="pcs"><img src="img/setup-guide.png" width="245" height="230" alt="Setup Guide, template B1"><img src="img/progress-tracker.png" width="338" height="230" alt="Progress Tracker, template B1"></div></section>`;
+const tipsSec = `<section class="sec" aria-label="Tips"><div class="sh"><span class="cap">Tips</span></div><div class="pcs"><img src="img/tips-panel.png" width="486" height="290" alt="Tips Panel, template B1"></div></section>`;
+const openPage = `${hello()}${composer()}${smartRec}${starts()}${recent(3)}`;
+{
+  const n1024 = `<div class="f1024"><div class="win s"><div class="v"><img src="img/c-S-top.png" width="1024" height="80" alt="Title row and tab row, Home selected">${menuBar('file', { narrow: true })}<div class="mid"><img class="rail" src="img/c-S-rail.png" width="25" height="664" alt="Icon rail"><main class="pg"><div class="col">${hello()}${composer()}${starts()}${recent(3)}</div></main></div><img src="img/c-S-status.png" width="1024" height="24" alt="Status bar"></div></div><div class="side">${noteCards([
+    ['At 1024 px', ['Help and Quick access fold into More; File stays first', 'Groups past the third fold into More by name', 'The tab sentence moves to About this tab', 'The side menu starts closed', 'No sideways scroll, no item lost (HOM-009)']],
+    ['Keyboard', ['Tab reaches Side menu, then the tab list', 'Left and Right move between tabs, Enter opens', 'Down enters the groups of the open tab', 'Esc closes the side menu, focus returns to its toggle']],
+  ])}</div></div>`;
+  const cmb = (title, groups) => `<div class="cmb"><h3>${title}</h3>${groups.map(([gl, items]) => `<span class="gh">${gl}</span>${items.map(([, t, c, , n, f]) => `<div><span>${t}${n ? ' · needs a schedule' : ''}</span><code${f ? ' class="fl"' : ''}>${String(c).replace('<id>', '&lt;id&gt;')}</code></div>`).join('')}`).join('')}</div>`;
+  const sideMap = [
+    ['Top', [['', 'New chat', 'Assist new chat', '', 0, 1]]],
+    ['Schedules', [['', 'A recent schedule', 'proj:<id>'], ['', 'View all', 'tab:projects']]],
+    ['Places', [['', 'Projects', 'tab:projects'], ['', 'Assist', 'tab:agent'], ['', 'Models', 'tab:models'], ['', 'Templates', 'left out', '', 0, 1]]],
+    ['Add-ins', [['', 'GridCraft spreadsheet', 'open:F182'], ['', 'Solvarium for Excel', 'open:F144'], ['', 'Store', 'open:F171']]],
+    ['Alerts', [['', 'Alerts', 'open:F76'], ['', 'What is new', 'whats-new']]],
+    ['Footer', [['', 'Language', 'lang-en, lang-id'], ['', 'Theme', 'open:F56']]],
+  ];
+  const map = `<div class="cmap">${MENU.map(m => cmb(m[1], m[3])).join('')}${cmb('Side menu', sideMap)}<div class="cmb"><h3>For the owner</h3><p>Green: a command in <code>commands.js</code> today. Amber: not a palette command yet.</p><p>HOM-007 names <code>cmdRegistry</code>. That file is the Spider script registry; the UI command list is <code>commands.js</code> (F28). This board reads HOM-007 as <code>commands.js</code>.</p><p>New project is a menu bar action (<code>menuBar.js</code>), and New chat lives in Assist. Step 2 adds both to the palette, or they are left out.</p><p>Templates has no command, so it is left out of Places.</p><p>Cards or Table is Home's own switch (HOM-031).</p></div></div>`;
+  const views = [
+    { id: 'before', label: 'Before', html: shot('b-projects', 'Today: no Home menu; the app opens on Projects with the ribbon') },
+    { id: 'file', label: 'File', html: homeV(openPage, { tab: 'file' }) },
+    { id: 'conn', label: 'Connections', html: homeV(openPage, { tab: 'conn' }) },
+    { id: 'skedy', label: 'Skedy', html: homeV(openPage, { tab: 'skedy' }) },
+    { id: 'view', label: 'View', html: homeV(openPage, { tab: 'view' }) },
+    { id: 'help', label: 'Help', html: homeV(openPage, { tab: 'help' }) },
+    { id: 'quick', label: 'Quick access', html: homeV(openPage, { tab: 'quick' }) },
+    { id: 'side', label: 'Side menu', html: homeV(`${hello()}${composer()}${starts()}${recent(3)}`, { side: true }) },
+    { id: 'first', label: 'First run', html: homeV(`${hello(true)}${composer({ none: true })}${getStarted}${starts(true)}`, { none: true, fresh: true, st: 'c-L-status0' }) },
+    { id: 'none', label: 'Nothing open', html: homeV(`${hello(true)}${composer({ none: true })}${starts(true)}${tipsSec}`, { none: true, st: 'c-L-status0' }) },
+    { id: 'narrow', label: '1024 px', html: n1024 },
+    { id: 'map', label: 'Command map', html: map },
+  ];
+  views.forEach(v => { v.first = v.id === 'file'; });
+  const body = `<div class="board tall"><div class="hd2"><div class="hdt"><span class="ey">HM15</span><h1 class="ttl">Home menu bar and side menu</h1><p class="ext">Detailed like the Milestone ribbon, with Solvarium's own commands. The owner confirms the tabs and items here.</p></div><div class="vw" role="group" aria-label="Compare">${views.map(v => `<button type="button" aria-pressed="{{is_${v.id}}}" onClick="{{go_${v.id}}}">${v.label}</button>`).join('')}</div></div><div class="win">
+${swaps(views)}
+</div><div class="notes">${noteCards([
+    ['PRD rows', ['HOM-007 menu bar in the ribbon place: six tabs, labelled groups, one sentence per tab', 'HOM-008 side menu in the left panel: New chat, Schedules, Places, Add-ins, footer', 'HOM-009 tokens, keyboard, 1024 px, every string in <code>ws.home.*</code>', 'HOM-041 an item that needs a schedule is greyed with the reason (Nothing open)']],
+    ['Five HM09 pieces placed', ['Smart Recommendation: under the composer when a schedule is open', 'Setup Guide and Progress Tracker: first run, under the composer', 'Tips Panel: under the starts when no schedule is open', 'Notification Stack: Alerts and what is new, in the side menu', 'Owner: Alerts is a group added to HOM-008. Confirm or move it']],
+    ['Read this', ['Structure and detail follow milestone.yraveragehub.io; look and commands are ours', 'Every item names its command: see Command map', 'Recent rows and counts come from the Projects store', 'Piece pictures are B1 catalogue renders with sample text', 'The page scrolls below the fold; the mock clips']],
+  ])}</div></div>`;
+  writeFileSync(`${R}/HM15-menu-bar.dc.html`, page('HM15 Home menu bar and side menu', body, logicOf(views, 'file'), 1640, 1480));
+  boards.push({ file: 'HM15-menu-bar.dc.html', title: 'HM15 · Home menu bar and side menu', code: 'HM15', name: 'Home menu bar and side menu', ext: 'Six menu tabs, the side menu, 1024 px, and the five HM09 pieces placed.', h: 1480, own: true });
+}
+
+writeFileSync(R + '/Main.dc.html', page('Solvarium Home tab', `<div class="cvr"><div style="display: flex; flex-direction: column; gap: 12px"><span class="ey">Solvarium · canvas version 4 · draft for owner review · 2 Nov 2026</span><h1>Home tab</h1><p class="lead">A dedicated first tab: drop a schedule or ask Skedy one question, in a simpler form than Assist. Same structure as the Milestone home, drawn with Solvarium tokens on the real app chrome.</p></div>
 <div class="two"><div class="blk"><h2>Stays simple</h2><ul><li>Heading, composer, six starts, recent schedules</li><li>No ribbon, no panes, no modes, no model pickers</li><li>Accept works here too; Assist stays the lab for detail</li></ul></div><div class="blk"><h2>Reuses</h2><ul><li>The importers and the import check of today</li><li>The same Skedy, parser, chat session and presets</li><li>B1 pieces: Table, Section, EmptyState, .btn, .tag</li></ul></div><div class="blk"><h2>How to read a board</h2><ul><li>Before is the live app, captured 2 Nov 2026 on the demo</li><li>After uses real title row, rail and status bar captures</li><li>Each board lists its PRD rows: <span style="font-family: var(--font-code); font-size: 13px">docs/requirements/home-tab.prd.md</span></li></ul></div><div class="blk"><h2>Owner decided, 2 Nov</h2><ul><li>App opens on Home, Home is the first screen</li><li>Recent as cards with thumbnails, table as a switch</li><li>Greeting by time of day with name, funny at night</li><li>Accept on both; Assist is the lab; one shared knowledge</li><li>Most uiux B1 components go on Assist as a showcase</li></ul></div></div></div>`, 'renderVals() { return {}; }', 1640, 760));
 
-writeFileSync(R + '/Index.dc.html', page('Index of boards', `<div class="cvr"><div style="display: flex; flex-direction: column; gap: 8px"><span class="ey">Index</span><h1>Every state and its board</h1></div><table class="idx"><thead><tr><th style="width:110px">Board</th><th style="width:560px">State</th><th>What it shows</th></tr></thead><tbody>${boards.map(b => `<tr><td><a href="${b.file}">${b.code}</a></td><td>${b.name}</td><td>${b.ext}</td></tr>`).join('')}</tbody></table></div>`, 'renderVals() { return {}; }', 1640, 960));
+const IH = 300 + boards.length * 52; // the Index grows with the boards, so no row is clipped
+writeFileSync(R + '/Index.dc.html', page('Index of boards', `<div class="cvr" style="height: ${IH}px"><div style="display: flex; flex-direction: column; gap: 8px"><span class="ey">Index</span><h1>Every state and its board</h1></div><table class="idx"><thead><tr><th style="width:110px">Board</th><th style="width:560px">State</th><th>What it shows</th></tr></thead><tbody>${boards.map(b => `<tr><td><a href="${b.file}">${b.code}</a></td><td>${b.name}</td><td>${b.ext}</td></tr>`).join('')}</tbody></table></div>`, 'renderVals() { return {}; }', 1640, IH));
 
 const W = 1640, H = 1360, gx = 80;
-const b = { 'Main.dc.html': { x: 0, y: 300, w: W, h: 760, title: 'Cover: Solvarium Home tab' }, 'Index.dc.html': { x: W + gx, y: 300, w: W, h: 960, title: 'Index: every state and its board' } };
-boards.filter(x => !x.group).forEach((x, i) => { const c = i < 4 ? i : i - 4, y = i < 4 ? 2020 : 3900; b[x.file] = { x: c * (W + gx), y, w: W, h: H, title: x.title, is_interactive: true }; });
+const b = { 'Main.dc.html': { x: 0, y: 300, w: W, h: 760, title: 'Cover: Solvarium Home tab' }, 'Index.dc.html': { x: W + gx, y: 300, w: W, h: IH, title: 'Index: every state and its board' } };
+boards.filter(x => !x.group && !x.own).forEach((x, i) => { const c = i < 4 ? i : i - 4, y = i < 4 ? 2020 : 3900; b[x.file] = { x: c * (W + gx), y, w: W, h: H, title: x.title, is_interactive: true }; });
 boards.filter(x => x.group).forEach((x, i) => { b[x.file] = { x: (i % 3) * (W + gx), y: i < 3 ? 5640 : 8200, w: W, h: x.h, title: x.title }; });
+boards.filter(x => x.own).forEach((x) => { b[x.file] = { x: 2 * (W + gx), y: 300, w: W, h: x.h, title: x.title, is_interactive: true }; });
 writeFileSync(R + '/canvas.json', JSON.stringify({ v: 3, createdOnFiles: { v: 1, at: new Date().toISOString() }, title: 'Solvarium Home tab', launch: { view: 'canvas' }, pages: [], boards: b, order: Object.keys(b),
-  notes: { 'n-start': { x: 0, y: 0, text: 'Home tab: start here', kind: 'title1', maxW: 3360 }, 'n-drop': { x: 0, y: 1720, text: 'Open, drop, import, fail', kind: 'title1', maxW: 6800 }, 'n-ans': { x: 0, y: 3600, text: 'Answer, no project, smallest window, Assist lab', kind: 'title1', maxW: 6800 }, 'n-uix': { x: 0, y: 5340, text: 'uiux B1 components, what fills each one', kind: 'title1', maxW: 5080 } }, designSystems: [] }));
+  notes: { 'n-start': { x: 0, y: 0, text: 'Home tab: start here', kind: 'title1', maxW: 3360 }, 'n-menu': { x: 2 * (W + gx), y: 0, text: 'Version 4: Home menu bar and side menu', kind: 'title1', maxW: W }, 'n-drop': { x: 0, y: 1720, text: 'Open, drop, import, fail', kind: 'title1', maxW: 6800 }, 'n-ans': { x: 0, y: 3600, text: 'Answer, no project, smallest window, Assist lab', kind: 'title1', maxW: 6800 }, 'n-uix': { x: 0, y: 5340, text: 'uiux B1 components, what fills each one', kind: 'title1', maxW: 5080 } }, designSystems: [] }));
 console.log(Object.keys(b).length);
