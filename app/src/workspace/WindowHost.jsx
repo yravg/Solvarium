@@ -372,11 +372,11 @@ export default function WindowHost({ app, v, children }) {
         </div>
         {Bg ? <div className={'ws-dock bottom' + (bottomH(sizeOf('bottom')) <= D.DOCK_FOLDED ? ' folded' : '')} style={{ height: bottomH(sizeOf('bottom')) }} data-testid="ws-dock-bottom" data-folded={bottomH(sizeOf('bottom')) <= D.DOCK_FOLDED ? '1' : '0'}><div className="ws-split" onPointerDown={e => onSplitDown(e, 'bottom')} />{frame(Bg)}</div> : null}
         <div className="ws-edge-slot" data-edge="bottom" />
-        <BottomPanel app={app} />
+        {app.state.tab === 'home' ? null : <BottomPanel app={app} />}{/* HOM-002: Home is a page; its panes keep their stored state */}
       </div>
       {Rg ? <div className="ws-dock right" style={{ width: sizeOf('right') }} data-testid="ws-dock-right"><div className="ws-split" onPointerDown={e => onSplitDown(e, 'right')} />{frame(Rg)}</div> : null}
       <div className="ws-edge-slot" data-edge="right" />
-      <InspectorPanel app={app} v={v} />
+      {app.state.tab === 'home' ? null : <InspectorPanel app={app} v={v} />}
       <div className="ws-layer" ref={layerRef} data-testid="ws-layer" style={box || undefined}>
         {floats.map(g => frame(g, { style: floatStyle(g, zRank.get(g.gid)), dragging: drag && drag.started && drag.gid === g.gid, grips: grips(g) }))}
         {moving ? D.dockHints({ w: layerRef.current.clientWidth, h: layerRef.current.clientHeight }).map(h => (

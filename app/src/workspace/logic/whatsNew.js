@@ -21,6 +21,11 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'home-11', date: '2026-11-02', title: 'Home', entries: [
+    e('home-tab', 'new', 'Home opens first', 'Solvarium now opens on Home: a greeting, a menu bar with File, Connections, Skedy, View, Help and Quick access, and a side menu with your recent schedules, places and add-ins. The ribbon and panes stay on the other tabs.',
+      t('home', 'home-menubar', 'The Home menu bar: every item runs the same command as the palette.'),
+      t('home', 'home-side-toggle', 'Show or hide the side menu.')),
+  ] },
   { id: 'top-row-11', date: '2026-11-02', title: 'Top of the screen', entries: [
     e('top-one-row', 'improved', 'Schedules and strip share one row', 'The open schedules, Back and Forward and the path now sit on one row, so the page gets more height. The strip has no second Share; Share stays on the title row.',
       t('gantt', 'wq-toprow', 'Open schedules and the strip sit on one row.')),

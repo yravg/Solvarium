@@ -31,6 +31,7 @@ const S = {
   'ws.kpi.st_optimized': ['SolvaOpt · AIRL ✓', 'SolvaOpt · AIRL ✓'],
   'ws.kpi.st_leveled': ['SolvaLevel · AIRL', 'SolvaLevel · AIRL'],
   // main tab names (header, group menus, layout table)
+  'ws.tab.home': ['Home', 'Beranda'],
   'ws.tab.projects': ['Projects', 'Proyek'],
   'ws.tab.dash': ['Dashboard', 'Dasbor'],
   'ws.tab.gantt': ['Gantt', 'Gantt'],

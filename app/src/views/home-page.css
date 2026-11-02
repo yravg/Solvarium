@@ -1,0 +1,51 @@
+/* Home tab (docs/requirements/home-tab.prd.md, board HM15). Tokens of styles.css only; sizes as on the canvas. */
+.home { height: 100%; display: flex; flex-direction: column; min-height: 0; background: var(--surface); font-family: var(--font-sans); color: var(--text); }
+.home .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* menu bar, in the ribbon's place */
+.home-mb { flex: none; background: var(--surface); border-bottom: 1px solid var(--line-2); }
+.home-mbt { position: relative; display: flex; align-items: stretch; height: 32px; padding: 0 10px; gap: 2px; border-bottom: 1px solid var(--line); }
+.home-mbt button { border: 0; background: transparent; padding: 0 10px; font: inherit; font-size: 12.5px; font-weight: 500; color: var(--text-2); border-bottom: 2px solid transparent; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.home-mbt button[aria-selected="true"] { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); }
+.home-mbt button:focus-visible, .home-mi:focus-visible, .home-sr:focus-visible, .home-new:focus-visible, .home-link:focus-visible, .home-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.home-mbt .home-tg { gap: 6px; margin: 3px 8px 3px 0; padding: 0 8px; border-radius: var(--radius-m); border-bottom: 0; color: var(--text); }
+.home-mbt .home-tg[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent-ink); }
+.home-tg-ic { width: 12px; height: 9px; border-top: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; position: relative; }
+.home-tg-ic::after { content: ''; position: absolute; left: 0; right: 0; top: 2.5px; border-top: 1.5px solid currentColor; }
+.home-more { position: relative; display: inline-flex; }
+.home-more-menu { position: absolute; top: 100%; left: 0; z-index: 20; display: flex; flex-direction: column; min-width: 150px; padding: 4px; background: var(--surface); border-radius: var(--radius-m); box-shadow: var(--shadow-pop); }
+.home-more-menu button { height: 28px; border-bottom: 0; justify-content: flex-start; border-radius: var(--radius-s); }
+.home-mbp { display: flex; align-items: stretch; min-height: 92px; padding: 6px 10px 0; overflow: hidden; }
+.home-grp { display: flex; flex-direction: column; padding: 0 12px; border-right: 1px solid var(--line); min-width: 0; }
+.home-items { flex: 1; display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, 22px); column-gap: 14px; row-gap: 2px; align-content: start; justify-items: start; }
+.home-mi { height: 22px; border: 0; background: transparent; padding: 0 4px; border-radius: var(--radius-s); display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 12.5px; color: var(--text); white-space: nowrap; cursor: pointer; }
+.home-mi:hover:not([aria-disabled="true"]) { background: var(--card); }
+.home-mi[aria-disabled="true"] { color: var(--dim); cursor: default; }
+.home-mi kbd { font-family: var(--font-code); font-size: 10.5px; color: var(--muted); }
+.home-gl { height: 18px; font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); text-align: center; white-space: nowrap; }
+.home-about { flex: 1; min-width: 160px; max-width: 320px; margin: 0; padding: 2px 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 12px; line-height: 17px; color: var(--text-2); }
+.home-about b { font-weight: 600; color: var(--text); }
+.home-link { border: 0; background: transparent; padding: 0; font: inherit; font-size: 12.5px; font-weight: 500; color: var(--accent-ink); cursor: pointer; }
+
+/* body: side menu in the left panel, then the page */
+.home-body { flex: 1; min-height: 0; display: flex; }
+.home-side { flex: none; width: 248px; background: var(--panel); border-right: 1px solid var(--line-2); display: flex; flex-direction: column; gap: 2px; padding: 10px 8px 0; overflow: auto; }
+.home-new { height: 30px; flex: none; border: 0; border-radius: var(--radius-m); background: var(--accent-soft); color: var(--accent-ink); padding: 0 10px; font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
+.home-sc { flex: none; height: 26px; padding: 8px 6px 0; font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.home-sr { height: 28px; flex: none; border: 0; background: transparent; border-radius: var(--radius-m); display: flex; align-items: center; gap: 8px; padding: 0 10px; font: inherit; font-size: 13px; color: var(--text); text-align: left; cursor: pointer; }
+.home-sr:hover { background: var(--card-2); }
+.home-sr span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-sr i { font-style: normal; font-family: var(--font-code); font-size: 11px; color: var(--muted); }
+.home-va { color: var(--accent-ink); font-weight: 500; }
+.home-empty { padding: 4px 10px; font-size: 12.5px; color: var(--muted); }
+.home-sf { margin-top: auto; flex: none; min-height: 48px; border-top: 1px solid var(--line-2); display: flex; align-items: center; gap: 8px; padding: 0 4px; }
+.home-ws { flex: 1; min-width: 0; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--radius-m); background: var(--card-2); }
+.home-seg button { height: 20px; padding: 0 8px; border: 0; border-radius: var(--radius-s); background: transparent; font: inherit; font-size: 11.5px; font-weight: 500; color: var(--muted); cursor: pointer; }
+.home-seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow-card); }
+.home-theme { flex: none; height: 24px; }
+.home-pg { flex: 1; min-width: 0; overflow: auto; background: var(--surface); padding: 40px 24px 24px; }
+.home-col { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 4px; }
+.home-hi { margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -.3px; }
+.home-ctx { margin: 0; font-size: 13px; line-height: 20px; color: var(--muted); }
+@media (max-width: 1099px) { .home-pg { padding: 24px 20px; } .home-about { min-width: 90px; } }
