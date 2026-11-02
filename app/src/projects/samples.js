@@ -1,7 +1,7 @@
-// Synthetic sample projects for the Projects catalog (seven project types). Made up here, never read from a real schedule: names, durations,
+// Synthetic sample projects for the Projects catalog (eight project types). Made up here, never read from a real schedule: names, durations,
 // crews and links are generic. buildSample(key) -> an engine project; the Spider ones are written as Spider-shaped JSON first and go through
 // spiderToProject, so they carry project.spiderSource (minute CPM, resource-constrained scheduling) like an imported Spider file.
-//   engine (AIRL levelling)  : offshore, road, hospital, software
+//   engine (AIRL levelling)  : offshore, road, hospital, software, harbour
 //   Spider source (Spider RSC): refinery, tower, datacentre
 import { makeCalendar } from '../engine/engine.js';
 import { spiderToProject } from '../io/spider.js';
@@ -369,7 +369,52 @@ function engineProject(s) {
   };
 }
 
-export const SAMPLE_BUILDERS = { offshore, refinery, road, tower, hospital, datacentre, software };
+// The design canvas's demo: 13 zones, 258 activities, 4 crews on a 6-day week. Piers 9 to 12 run longer, so the critical path crosses them and the deck pours.
+function harbour() {
+  const { acts, a } = plan('wd6');
+  const G = 'Site and procurement';
+  a('A0010', G, 'Notice to proceed', 0);
+  a('A0020', G, 'Mobilise site compound', 8, 'A0010');
+  a('A0030', G, 'Traffic management approval', 12, 'A0010');
+  a('A0040', G, 'Repair method statement review', 10, 'A0010');
+  a('A0050', G, 'Order bearings batch 1', 5, 'A0040');
+  a('A0060', G, 'Order bearings batch 2', 5, 'A0040');
+  a('A0070', G, 'Bearing delivery batch 1', 30, 'A0050');
+  a('A0080', G, 'Bearing delivery batch 2', 45, 'A0060');
+  for (let z = 1; z <= 13; z++) {
+    const Z = 'Zone ' + z, id = (n) => 'A' + z + n, long = z >= 9 && z <= 12 ? 2 : 0, prev = z > 1 ? 'A' + (z - 1) + '010' : 'A0020,A0030';
+    a(id('010'), Z, `Clear ground · Zone ${z}`, z === 1 ? 14 : 4, prev);
+    a(id('020'), Z, `Access handover zone ${z}`, 0, id('010'));
+    a(id('030'), Z, `Erect scaffold pier ${z}`, 6 + long, id('020'), { SCF: 1 }, { crash: [2, 3500] });
+    a(id('040'), Z, `Core sampling pier ${z}`, 2, id('030'));
+    a(id('050'), Z, `Pile cap rework after cores pier ${z}`, 5 + long, id('040'), { CON: 1 });
+    a(id('060'), Z, `Pile cap formwork pier ${z}`, 4, id('050'), { CON: 1 });
+    a(id('070'), Z, `Pile cap pour pier ${z}`, 2, id('060'), { CON: 1 });
+    a(id('080'), Z, `Cure pile cap pier ${z}`, 7, id('070'), { CUR: 1 });
+    a(id('090'), Z, `Concrete repair span ${z}`, 8 + long, id('080'), { CON: 1 }, { crash: [2, 6000] });
+    a(id('100'), Z, 'Deck pour, stage 1', 3, id('090'), { CON: 1 });
+    a(id('110'), Z, 'Deck pour, stage 2', 3, id('100') + ':SS+2', { CON: 1 });
+    a(id('120'), Z, `Cure deck zone ${z}`, 10, id('110'), { CUR: 1 });
+    a(id('410'), Z, `Jack deck pier ${z}`, 2, `${id('120')},${z <= 6 ? 'A0070' : 'A0080'}`, { BRG: 1 });
+    a(id('420'), Z, `Remove old bearings pier ${z}`, 2, id('410'), { BRG: 1 });
+    a(id('430'), Z, `Prepare bearing plinth pier ${z}`, 2, id('420'), { BRG: 1 });
+    a(id('440'), Z, 'Bearing replacement', 3, id('430'), { BRG: 1 }, { crash: [1, 9000] });
+    a(id('450'), Z, `Lower deck pier ${z}`, 1, id('440'), { BRG: 1 });
+    a(id('460'), Z, `Strike scaffold pier ${z}`, 3, id('450'), { SCF: 1 });
+    a(id('470'), Z, `Zone ${z} complete`, 0, id('460'));
+  }
+  const all = Array.from({ length: 13 }, (_, i) => 'A' + (i + 1) + '470').join(',');
+  a('A0090', G, 'Demobilise site compound', 6, all);
+  a('A0100', G, 'As-built records', 8, all);
+  a('A0110', G, 'Practical completion', 0, 'A0090,A0100');
+  return {
+    name: 'Harbour Viaduct (sample)', cal: 'wd6', acts, currency: 'USD', dayCost: 28000, deadlineWd: 320, penaltyPerDay: 45000,
+    note: 'Synthetic. A 13-zone viaduct refurbishment: pile caps, concrete repair, deck pours and two bearing batches, shared by scaffold, concrete, curing and bearing crews on a 6-day week.',
+    resources: [res('SCF', 'Scaffold crew', 3, 6500), res('CON', 'Concrete crew', 3, 8200), res('CUR', 'Curing crew', 4, 2800), res('BRG', 'Bearing crew', 1, 9400)],
+  };
+}
+
+export const SAMPLE_BUILDERS = { offshore, refinery, road, tower, hospital, datacentre, software, harbour };
 export const SPIDER_SAMPLES = ['refinery', 'tower', 'datacentre'];
 
 /** key -> a fresh engine project; the Spider samples carry project.spiderSource. Throws on an unknown key. */
