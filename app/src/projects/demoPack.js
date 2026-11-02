@@ -4,7 +4,6 @@
 //   demoPack(E, project, { now, startDate })  -> { project, tag, scenarios, risks, inputs }   project = the payload with ext.F76 and the F23 baseline reference
 //   storePack(store, kv, row, cutoff, pack)   -> writes the tag, the register and the ranges as version records, the scenarios under the app's scenario key
 // A demo that states a limit in the catalog (`scope`) gets no pack: projects/store.js decides.
-import { STORAGE_KEYS } from '../ids.js';
 import * as Alerts from '../alerts/store.js';
 import { snapshotOf } from '../alerts/rules.js';
 import { expandTemplate } from '../analysis/risk/uncertainty.js';
