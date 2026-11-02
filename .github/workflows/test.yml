@@ -586,8 +586,8 @@ jobs:
 
   # The API server suites on a real PostgreSQL 16 (decision D1: the VPS database): the same assertions as the SQLite
   # run above, plus the plan 3.2 race (24 parallel imports against the free limit on row locks), pg_dump / pg_restore
-  # W-61 / W-62 / NFR-004: the same inputs give the same schedule on every platform. Only the engine and Spider modules are imported, so no
-  # npm ci: the job takes seconds. Hashes live in app/determinism.golden.json. Windows ARM64 has no hosted runner on a private
+  # W-61 / W-62 / NFR-004: the same inputs give the same schedule on every platform. test:nfr-gates reaches i18n (state/commit.js ->
+  # workspace/logic/editions.js -> i18n/index.js), which imports react, so the job runs npm ci. Hashes live in app/determinism.golden.json. Windows ARM64 has no hosted runner on a private
   # repository, so that platform stays ci: false in about.js.
   determinism:
     strategy:
@@ -604,6 +604,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
+      - run: npm ci
       - run: npm run test:determinism-x
       # NFR-004: the same hashes under other time zones and locales. The wall-clock budgets are not part of this matrix (a slow hosted runner would hide the hash result): see nfr-speed
       - run: npm run test:nfr-gates
@@ -621,6 +622,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm ci
       - run: npm run test:nfr-gates
         env:
           NFR_SLACK: '3'

@@ -144,7 +144,7 @@ console.log('dev server and hosted stay as they were');
 console.log('Models tab');
 {
   const view = src('views/ModelSetupTab.jsx'), chat = src('state/agentChat.js'), en = src('i18n/en.js'), id = src('i18n/id.js');
-  for (const s of ["data-testid={'model-keystore-' + p.id}", "data-testid={'model-forget-' + p.id}", "p.storedIn === 'browser'", '<select', "onSave({ keyStore:"])
+  for (const s of ["data-testid={'model-keystore-' + p.id}", "data-testid={'model-forget-' + p.id}", "p.storedIn === 'browser'", '<Select', "onSave({ keyStore:"])
     ok(view.includes(s), 'ModelSetupTab: ' + s);
   for (const s of ['keyStore: p.keyStore', 'p.keyStore].join', 'forget: true'])
     ok(chat.includes(s), 'agentModels card props: ' + s);
