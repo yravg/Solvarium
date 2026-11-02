@@ -82,6 +82,7 @@ jobs:
         working-directory: app
     env:
       AIRL_P6_DIR: /tmp/synth-fixtures
+      NODE_OPTIONS: --max-old-space-size=4096   # the build needs just over the runner's 2 GB default
       DEPLOY_TEST_DOCKER: '0'   # the deploy itself builds the image; the full image test runs in the test workflow
     steps:
       - uses: actions/checkout@v4
