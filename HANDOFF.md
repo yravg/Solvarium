@@ -22,3 +22,7 @@ Merged to main: Quick back on the title row (`c7c9369fc`), left panel favourites
 ## 2026-11-02 Home tab canvas version 4
 
 Published https://claude.ai/artifact/2inNPz1osskDWQDcGsmsuA version 4: new board HM15 (Home menu bar, side menu, first run, nothing open, 1024 px, command map), the five HM09 pieces placed, fixes to HM07, HM08, HM09, HM11 to HM13 and the Index. No app code. Verified by `build.mjs` and `render.mjs` (`errs []`, no overflow, no broken image) and by reading every changed render. Open: owner review and three points on HM15 (HOM-007 names `cmdRegistry`, not `commands.js`; no palette command for New project, New chat, Templates; the new Alerts group). Detail: `docs/handoff/home-tab.md`.
+
+## 2026-11-02 Home tab step 2
+
+Owner approved canvas version 4 and asked for the build. Step 2 built: `home` tab first, the app opens on Home, Home menu bar (six tabs, every item a `commands.js` command), side menu, greeting and context line; ribbon, document row and panes hidden on Home. Verified with `test:home-tab`, `test:home-tab-ui` (25/25, dev server), `test:ws-w2`, `test:nav-mode`, the FAST gate (only the local Rust suites fail), build. Detail: `docs/handoff/home-tab.md`.

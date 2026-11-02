@@ -8,8 +8,9 @@ Canvas source, B1 source and Milestone references are in the repo: start at `doc
 |---|---|---|
 | PRD | done, settled to canvas v3 | 52 rows, HOM-001 to HOM-114, B1 mapping table. Rows not on the canvas are marked |
 | Canvas | version 4 published 2026-11-02 | `build.mjs` then `render.mjs`: `errs []`, no overflow, no broken image; every HM15 view checked for sideways overflow; renders read by eye |
-| 1 Owner approval | waiting on the owner | Q1 to Q8 answered 2026-11-02. Version 4 waits for review: HM15 tabs and items, the Alerts group, the open points below |
-| 2 to 12 Build | open | nothing built |
+| 1 Owner approval | done 2026-11-02 | Owner approved canvas version 4 as drawn, the three HM15 points included: items map to `commands.js`, New project stays as the menu bar action, Alerts stays in the side menu |
+| 2 Tab, page shell, menu bar | done 2026-11-02 | `test:home-tab` (core, strings, wiring), `test:home-tab-ui` 25/25 on the dev server, `test:ws-w2`, `test:nav-mode`; `test:ws-w2-ui` fails only the three checks that fail on main |
+| 3 to 12 Build | open | steps 3 to 5 next |
 
 ## Decisions taken
 
@@ -56,6 +57,15 @@ Canvas source, B1 source and Milestone references are in the repo: start at `doc
 - No palette command exists for New project (`menuBar.js` action `new-project`), New chat (Assist) or Templates. HM15 marks the first two amber and leaves Templates out of Places.
 - Alerts is a side menu group that HOM-008 does not list. Confirm or move it.
 
+## Step 2 notes (2026-11-02)
+
+- Core `app/src/workspace/logic/homeMenu.js` (menu model, item state, width fold, greeting, context line, side schedules); view `app/src/views/HomeTab.jsx`, lazy; strings `app/src/i18n/ws/home.js`.
+- `home` is the first main tab and the first group; `#tab=home` is Home (the old alias to Projects is gone); a fresh start opens Home, a deep link keeps its screen.
+- On Home the ribbon row, document row, unsaved banner, Navigator, right dock and bottom panel do not render; their stored state is untouched. Quick pins move to the title row there.
+- "No project" on Home is `projActive()` (HOM-040), not the built-in sample.
+- Twelve groups: the compact tab row now holds up to 1599 px (`design/b1.css`), so 1500 px does not overflow.
+- Not yet: Cards or Table in the View tab (step 4), the Notification Stack and other B1 pieces (steps 5 and 11), New chat opens Assist (a fresh session there is step 3).
+
 ## Known limits
 
 - Arabic right-to-left has a PRD row and no board.
@@ -68,4 +78,4 @@ Canvas source, B1 source and Milestone references are in the repo: start at `doc
 
 ## Next step
 
-Owner reviews canvas version 4, HM15 first, and answers the three open points above. Then fix the HOM-007 wording, mark the HM15 row of "Needs a board before build" in the PRD as done, and start step 2. No app code until the owner approves.
+Steps 3 to 5 of `docs/roadmap/home-tab.md` (composer and Send, Start from and Recent cards, Dropzone and import), each as its own component mounted in `HomeTab.jsx`.

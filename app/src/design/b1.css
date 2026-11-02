@@ -88,7 +88,7 @@ input[type="text"], input[type="search"], input[type="number"], input[type="date
 .kpis-chips .kc .k { font: 400 11px/16px var(--font-sans); text-transform: none; letter-spacing: 0; color: var(--muted); }
 .kpis-chips .kc .v { font: 600 12px/16px var(--font-sans); color: var(--text); }
 
-@media (max-width: 1399px) {
+@media (max-width: 1599px) { /* twelve groups since Home joined (HOM-001): the compact tab row holds up to 1599 px */
   .hdr-groups .gtab, .gt-tabs .rb-file { padding: 0 6px; }
   .hdr-display [data-testid="ws-layout-chip"] { display: block; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }

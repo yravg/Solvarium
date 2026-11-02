@@ -421,7 +421,8 @@ try {
   ok(await pg.locator('[data-testid^="hdr-group-"]').count() === 10 && await pg.locator('.gt-tabs button:text-is("Gantt")').count() === 0 && await pg.locator(T('hdr-layout')).count() === 1 && await pg.locator(T('hdr-search')).count() === 1, 'default header (owner choice 3 Oct): the grouped ribbon, nine groups (Fuse last), with the Layout (sliders) button and the search button; the flat tab row is opt-in');
   // the tab row never overflows the header, even with a stored project (the version picker used to push past the edge)
   const rowFits = async () => pg.evaluate(() => { const r = document.querySelector('.gt-tabs'), a = r.getBoundingClientRect(); return [...r.children].every(c => { const b = c.getBoundingClientRect(); return b.width === 0 || b.right <= a.right + 1; }); });
-  await pg.goto(BASE); await pg.waitForSelector(T('version-picker'), { timeout: 30000 }); // a reload reopens the last stored project version (DEMO-J30 from above)
+  await pg.goto(BASE); await pg.waitForSelector(T('home-page'), { timeout: 30000 }); // a reload opens on Home (HOM-003) with the last stored project version open (DEMO-J30 from above)
+  await gotoTab('Gantt'); await pg.waitForSelector(T('version-picker'), { timeout: 30000 });
   ok(await rowFits(), 'with a stored project open (version picker, 637 px) every item of the tab row stays inside the header at 1500 px');
   const hdrH = await pg.evaluate(() => Math.round(document.querySelector('.gtop').getBoundingClientRect().height));
   ok(hdrH <= 186, 'the header stack (dark row + tab row + ribbon + the 26 px Fuse strip) is ' + hdrH + ' px, about 176');
@@ -429,7 +430,7 @@ try {
   await openRiverside(); await gotoTab('Gantt');
   await pg.click(T('hdr-layout')); await pg.waitForSelector(T('hdr-layout-pop'));
   await pg.click(T('hdr-mapping-d') + ' summary');
-  ok(await pg.locator(T('hdr-mapping') + ' tbody tr').count() === 16 && /Schedule › Gantt/.test(await txt(T('hdr-map-gantt'))) && /Resources › SolvaCost/.test(await txt(T('hdr-map-timecost'))) && /Analyse › Validation/.test(await txt(T('hdr-map-valid'))), 'the mapping table lists all 16 tabs (PlanLab joined) and Lab entries with their group');
+  ok(await pg.locator(T('hdr-mapping') + ' tbody tr').count() === 17 && /Schedule › Gantt/.test(await txt(T('hdr-map-gantt'))) && /Resources › SolvaCost/.test(await txt(T('hdr-map-timecost'))) && /Analyse › Validation/.test(await txt(T('hdr-map-valid'))), 'the mapping table lists all 16 tabs (PlanLab joined) and Lab entries with their group');
   await pg.click(T('hdr-nav-tabs')); await pg.keyboard.press('Escape');
   await pg.waitForSelector('.gt-tabs button:text-is("Gantt")');
   ok(await pg.locator('[data-testid^="hdr-group-"]').count() === 0 && await pg.locator('.ribbon').count() === 0 && await pg.locator(T('hdr-search')).count() === 1 && await pg.locator(T('level-airl')).count() === 1, 'flat navigation stays available as header.nav tabs: the tab row, no ribbon, Search and Level still once');
@@ -613,7 +614,7 @@ try {
   ok(await pg.locator(T('act-done')).count() === 0 && await pg.locator(T('act-msg')).count() === 0 && await pg.locator(T('act-badge')).count() === 0, 'Clear all empties Done, the messages and the badge');
   await pg.click(T('act-close'));
   // Save now on a stored project version
-  await pg.goto(BASE); await pg.waitForSelector(T('version-picker'), { timeout: 30000 });
+  await pg.goto(BASE); await pg.waitForSelector(T('home-page'), { timeout: 30000 }); await gotoTab('Gantt'); await pg.waitForSelector(T('version-picker'), { timeout: 30000 }); // a reload opens on Home (HOM-003)
   await app(() => { const a = window.__wsApp, p = a.project; a.wsCommit({ ...p, activities: p.activities.map((x, i) => (i === 2 ? { ...x, dur: x.dur + 1 } : x)) }, 'Edit for save'); });
   await openCentre();
   ok(/unsaved edits/.test(await txt(T('act-save-unsaved'))) && await pg.isEnabled(T('act-save-now')), 'a stored version with an edit: unsaved count and Save now enabled');
