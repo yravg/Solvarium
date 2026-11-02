@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HM06 No project open</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="board"><div class="hd"><div class="hdt"><span class="ey">HM06</span><h1 class="ttl">No project open</h1><p class="ext">First run or no schedule: the page asks for a file and says what needs one.</p></div><div class="vw" role="group" aria-label="Compare"><button type="button" aria-pressed="{{is_before}}" onClick="{{go_before}}">Before</button><button type="button" aria-pressed="{{is_after}}" onClick="{{go_after}}">After</button></div></div><div class="win">
+<sc-if value="{{is_before}}" hint-placeholder-val="{{ false }}"><div class="v"><img src="img/b-projects.png" width="1528" height="960" alt="Today: the Projects page, with the sample loaded"></div></sc-if>
+<sc-if value="{{is_after}}" hint-placeholder-val="{{ true }}"><div class="v"><img src="img/c-L-top.png" width="1528" height="80" alt="Title row and tab row, Home selected"><div class="mid"><img class="rail" src="img/c-L-rail.png" width="25" height="856" alt="Icon rail"><main class="pg"><div class="col"><div class="hello"><h1 class="hi">Good afternoon, Enrico</h1><p class="ctx">No schedule open</p></div><div class="cmp"><textarea class="tx" aria-label="Message Skedy" placeholder="Drop a schedule file here, or describe the project to build"></textarea><div class="cf"><button type="button" class="ib" aria-label="Attach a schedule file"><img src="img/ic-clip.svg" width="16" height="16" alt=""></button><button type="button" class="ch" aria-haspopup="listbox"><img src="img/ic-folder.svg" width="16" height="16" alt="">No schedule<img src="img/ic-chev.svg" width="16" height="16" alt="" class="cv"></button><button type="button" class="ch st" title="Open Models"><i class="dot"></i>Skedy · Sonnet</button><span class="hint">Enter sends · Shift+Enter new line</span><button type="button" class="bt" disabled>Send</button></div></div><div class="dzw"><img src="img/dz-idle.png" width="880" height="198" alt="Dropzone, template B1"></div><section class="sec" aria-label="Start from"><div class="sh"><span class="cap">Start from</span><button type="button" class="lnk">More in Assist <img src="img/ic-arrow.svg" width="16" height="16" alt=""></button></div><div class="starts"><button type="button" class="sb"><img src="img/ic-import.svg" width="16" height="16" alt="">Import a schedule</button><button type="button" class="sb"><img src="img/ic-plus.svg" width="16" height="16" alt="">New project</button><button type="button" class="sb"><img src="img/ic-build.svg" width="16" height="16" alt="">Build with Skedy</button><button type="button" class="sb" aria-disabled="true" title="Needs a schedule"><img src="img/ic-health.svg" width="16" height="16" alt="">Schedule health<small>Needs a schedule</small></button><button type="button" class="sb" aria-disabled="true" title="Needs a schedule"><img src="img/ic-crit.svg" width="16" height="16" alt="">Critical path<small>Needs a schedule</small></button><button type="button" class="sb" aria-disabled="true" title="Needs a schedule"><img src="img/ic-list.svg" width="16" height="16" alt="">Schedule summary<small>Needs a schedule</small></button></div></section><section class="sec" aria-label="Recent schedules"><div class="sh"><span class="cap">Recent schedules</span></div><div class="em"><div><b>No schedules yet</b><span>Drop a file above, or look around with a demo project.</span></div><button type="button" class="bg">Open a demo</button></div></section></div></main></div><img src="img/c-L-status0.png" width="1528" height="24" alt="Status bar"></div></sc-if>
+</div><div class="notes"><div class="note"><h2>PRD rows</h2><ul><li>HOM-040 defined by <code>projActive()</code>, not the sample (Q3)</li><li>HOM-041 reasons on disabled starts</li><li>HOM-042 a question starts no edit</li><li>HOM-043 empty state with a demo</li></ul></div><div class="note"><h2>Behaviour</h2><ul><li>Text with no schedule replies: Open or drop a schedule first.</li><li>Import, New project and Build with Skedy work</li><li>Reasons are text, not colour alone</li></ul></div><div class="note"><h2>Reuses</h2><ul><li><code>EmptyState</code>, <code>DEMO_CHOICES</code></li><li><code>ScheduleBuilder</code> for Build with Skedy</li><li>Status bar shows No schedule, patched into the capture for this mock</li></ul></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1360}}'>
+class Component extends DCLogic {
+state = { v: 'after' };
+renderVals() {
+const v = this.state.v;
+return { is_before: v === 'before', go_before: () => this.setState({ v: 'before' }), is_after: v === 'after', go_after: () => this.setState({ v: 'after' }) };
+}
+}
+</script>
+</body>
+</html>

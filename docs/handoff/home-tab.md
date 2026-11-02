@@ -2,7 +2,7 @@
 
 Roadmap: `docs/roadmap/home-tab.md`. PRD: `docs/requirements/home-tab.prd.md`.
 Canvas: https://claude.ai/artifact/2inNPz1osskDWQDcGsmsuA, version 3, boards HM01 to HM14. HM01 to HM08 have Before and After.
-The canvas working copy was session scratch on the owner's machine and is not in the repo. Read the live canvas and its published files before any edit, and publish to the same URL.
+Canvas source, B1 source and Milestone references are in the repo: start at `docs/design/home-tab-canvas/README.md`. It has the start check, the publish call, the fallback when publish fails, and the owner's rules.
 
 | Step | State | Evidence |
 |---|---|---|
@@ -18,7 +18,7 @@ The canvas working copy was session scratch on the owner's machine and is not in
 - The owner answered Q1 to Q8, see the PRD. Main effects: opens on Home, cards with thumbnails plus a Table switch, Accept on both screens, greeting with name and random night lines.
 - Q7 is final: the Home tab opens Home, the Plan tab opens Projects. The earlier idea of listing Home in the Plan ribbon is dropped.
 - Q8 is final: run log first, and labelled sample data for the showcase until a logged run replaces it (HOM-113, HOM-114).
-- Home gets its own menu bar (HOM-007 to 009). The owner named milestone.yraveragehub.io as the level of detail. The live site was checked on 2026-11-02: a top bar (sidebar toggle, Back, title, command palette, Open file, New schedule, account) and a side menu (New chat, Schedules with counts and View all, Places, Crafts, footer with workspace, EN and ID, theme). "Menu bar" is read as both; board HM15 confirms it.
+- Home gets its own menu bar (HOM-007 to 009). The owner named milestone.yraveragehub.io as the level of detail. The live site was read on 2026-11-02: its detail is the Ribbon of 13 tabs, plus the Home top bar and side menu. The proposed Solvarium tabs are in HOM-007, and every item must be a real `cmdRegistry` command. Board HM15 confirms them with the owner.
 - Q2 overrides the Projects home rule that a preview never shows schedule data, for Home only. Add the note to `app/src/design/DESIGN.md` when HOM-031 is built.
 - Dropzone: the registry names are wrong for B1 (`r/dropzone-clean.json` 404, `r/dropzone.json` is the classic one), so the source is `dropzone.t1.tsx`, vendored.
 - Assist is the lab: five sub-screens, nothing removed. 61 of 69 B1 components are placed.
@@ -49,8 +49,9 @@ The canvas working copy was session scratch on the owner's machine and is not in
 - `docs/registry/features.json` has no record yet. Add it when step 2 gives the tab an id and code.
 - B1 components are unproven on React 18.3.1. Check each one when it is vendored.
 - A comment store and a usage count do not exist. Three components wait for them.
-- A cloud session has no `E:/dev/yravgUIUX`, no Milestone reference on :55105, and no `AIRL_P6_DIR` fixtures. Use `app/vendor/yravg-b1`, https://uiux.yraveragehub.io/components/ and https://milestone.yraveragehub.io/.
+- A cloud session has no `E:/dev/yravgUIUX`, no Milestone on :55105 and no `AIRL_P6_DIR` fixtures. `docs/design/home-tab-canvas/` replaces the first two. Fixture checks skip by design.
+- Step 5 and step 11 vendor B1 from `docs/design/home-tab-canvas/b1-src/`, so they also work in a cloud session. Its `README` names the commit.
 
 ## Next step
 
-Add board HM15 and update HM07, HM08, HM09, HM12 and HM13, as listed in the PRD section "Needs a board before build" and in this file. Publish canvas version 4 to the same URL. Update the Canvas row here. No app code until the owner approves. End with the canvas link.
+Run the start check in `docs/design/home-tab-canvas/README.md`. Add board HM15 to `build.mjs` and update HM07, HM08, HM09, HM12 and HM13, as listed in the PRD section "Needs a board before build" and in this file. Read `cmdRegistry` for the real menu items. Build, render, and look at every changed board. Publish canvas version 4 to the same URL, or use the fallback in that README. Update the Canvas row here. No app code until the owner approves. End with the canvas link.
