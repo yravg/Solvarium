@@ -21,6 +21,8 @@ import HomeFirstLook, { useFirstLookOn } from './HomeFirstLook.jsx';
 import * as I from '../workspace/logic/homeImport.js';
 import './home-page.css';
 
+const SessionRail = React.lazy(() => import('./SessionRail.jsx')); // home-hub SES-001: the Session rail, a chunk of its own (X-003)
+
 addStrings(home);
 
 const SIDE_KEY = 'solvarium.home.side.v1:'; // open or closed per user (HOM-008); a narrow window starts closed (HOM-009)
@@ -177,6 +179,7 @@ export default function HomeTab({ app, v }) {
             {iv.recent ? <HomeRecent app={app} /> : null}
           </div>
         </main>
+        <React.Suspense fallback={null}><SessionRail app={app} v={v} width={width} /></React.Suspense>{/* renders into the shell's right edge, after the work pane */}
       </div>
     </div>
   );
