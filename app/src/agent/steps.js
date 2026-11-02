@@ -78,7 +78,7 @@ export function formatAgentTime(t, elapsedMs) {
 
 /** Chat → Markdown export (PlanLab "Save" button). */
 export function chatToMarkdown(messages, opts = {}) {
-  const lines = [`# ${opts.title || 'Schedule agent chat'}`, '', `Exported: ${new Date().toLocaleString()}`];
+  const lines = [`# ${opts.title || 'Skedy chat'}`, '', `Exported: ${new Date().toLocaleString()}`];
   if (opts.project) lines.push(`Project: ${opts.project}`);
   lines.push('', '---', '');
   for (const m of messages || []) {
