@@ -93,7 +93,7 @@ const assist = src('views/AgentTab.jsx');
 ok((assist.match(/data-testid=\{ctl\.mode === 'stop' \? 'ag-stop'/g) || []).length === 2 && /sendControl/.test(assist), 'HOM-014: both Assist composers use the same Send or Stop rule, Stop has a test id');
 ok(/projRequestOpen/.test(view), 'HOM-013: picking a schedule opens it through the Projects requestOpen');
 const tab = src('views/HomeTab.jsx');
-eq((tab.match(/<HomeComposer app=\{app\} v=\{v\} \/>/g) || []).length, 1, 'HomeTab mounts the composer once');
+eq((tab.match(/<HomeComposer app=\{app\} /g) || []).length, 1, 'HomeTab mounts the composer once');
 ok(src('state/agentChat.js').includes('onAgentSend: this.agentSend'), 'onAgentSend is the Assist agentSend');
 
 console.log(fails ? `test-home-composer: ${fails} FAILED` : 'test-home-composer: all passed');

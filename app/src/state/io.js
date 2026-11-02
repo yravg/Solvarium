@@ -50,13 +50,19 @@ export const ioActions = {
   },
   // Detect the format from name + content, build the project, and load it. Returns the error text on failure.
   // The import runs as a job in the activity centre; a failure raises an error toast with Details and Retry (U11).
+  // On Home (HOM-022, HOM-060) the read and a failure live in state.homeImport { phase: 'reading' | 'failed', name, size, message, file, opts }:
+  // the composer shows them (views/HomeImport.jsx) and no toast is raised there; every other tab keeps the toast.
   async importFile(file, opts) {
-    if (trialExpired()) { const err = trWs('trial.reason_expired'); if (this.toastError) this.toastError(trWs('ws.act.failed_import', { name: file.name || '' }), { details: err }); return err; } // T-15-03: read-only after the trial
-    const jid = 'import:' + Date.now() + ':' + (file.name || '');
-    wsJobs.start({ id: jid, kind: 'import', label: file.name || '' });
+    const home = this.state.tab === 'home', name = file.name || '', size = file.size || 0;
+    const homeFail = (message) => this.setState({ homeImport: { phase: 'failed', name, size, message, file, opts } });
+    if (trialExpired()) { const err = trWs('trial.reason_expired'); if (home) homeFail(err); else if (this.toastError) this.toastError(trWs('ws.act.failed_import', { name }), { details: err }); return err; } // T-15-03: read-only after the trial
+    const jid = 'import:' + Date.now() + ':' + name;
+    wsJobs.start({ id: jid, kind: 'import', label: name });
+    if (home) this.setState({ homeImport: { phase: 'reading', name, size } });
     let err;
     try { err = await this.importFileCore(file, opts); } finally { wsJobs.done(jid); }
-    if (err && typeof err === 'string' && this.toastError) this.toastError(trWs('ws.act.failed_import', { name: file.name || '' }), { details: err, retry: () => this.importFile(file, opts) });
+    if (home) { if (err && typeof err === 'string') homeFail(err); else this.setState({ homeImport: null }); }
+    else if (err && typeof err === 'string' && this.toastError) this.toastError(trWs('ws.act.failed_import', { name }), { details: err, retry: () => this.importFile(file, opts) });
     return err;
   },
   async importFileCore(file, opts) {
