@@ -14,6 +14,14 @@ export function runningOf(app) {
   return AC.runningJobs({ mc, drag: dj, opt, workers, jobs: jobs.list() });
 }
 
+// Cancel (or, for the optimizer, pause) a running job: the activity centre and the Session rail (views/SessionRail.jsx) share it
+export function cancelJob(app, v, j) {
+  if (j.id === 'mc') import('../../views/analysis/risk/common.jsx').then(m => m.cancelRun(app.analysisCtx(v)));
+  else if (j.id === 'drag') app.spiderRscDragCancel();
+  else if (j.id === 'opt') app.runOptimize();
+  else jobs.cancel(j.id); // a levelling search or any other registered job
+}
+
 export function notesOf(app, dismissed) {
   const problems = PB.counts(problemsOf(app)), msgs = (app.state.agent && app.state.agent.msgs) || [];
   const last = [...msgs].reverse().find(m => m.role === 'agent' && m.proposal);
