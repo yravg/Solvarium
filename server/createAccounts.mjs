@@ -15,7 +15,11 @@ for (const a of list) {
     console.log('created ' + a.email);
   } catch (e) {
     if (!(e instanceof HttpError) || e.status !== 409) throw e;
-    await db.run('UPDATE users SET password_hash = ? WHERE email = ?', hashPassword(a.password), a.email.trim().toLowerCase());
+    const email = a.email.trim().toLowerCase();
+    await db.tx(async (t) => {
+      await t.run('UPDATE users SET password_hash = ? WHERE email = ?', hashPassword(a.password), email);
+      await t.run('DELETE FROM sessions WHERE user_id = (SELECT id FROM users WHERE email = ?)', email); // same rule as a password reset
+    });
     console.log('password set ' + a.email);
   }
 }

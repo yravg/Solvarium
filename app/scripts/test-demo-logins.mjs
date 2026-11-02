@@ -48,9 +48,15 @@ try {
     const list = join(dir, 'a.json'), one = { email: 'named@solvarium.test', password: 'first-password', orgName: 'Named' };
     const tool = fileURLToPath(new URL('../../server/createAccounts.mjs', import.meta.url)), file = join(dir, 'named.db');
     const run = (password) => { writeFileSync(list, JSON.stringify([{ ...one, password }])); return spawnSync(process.execPath, ['--no-warnings', tool, list, file], { encoding: 'utf8' }).stdout; };
-    ok(/created/.test(run('first-password')) && /password set/.test(run('second-password')), 'the tool creates, then sets the password');
+    const loginAt = (base, password) => fetch(base + '/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: one.email, password }) });
+    ok(/created/.test(run('first-password')), 'the tool creates the account');
+    const before = await boot('named.db', {});
+    const old = /sm_session=([^;]+)/.exec((await loginAt(before.base, 'first-password')).headers.get('set-cookie'))[1];
+    await before.stop();
+    ok(/password set/.test(run('second-password')), 'a second run sets the password');
     const s = await boot('named.db', { SCHEDMATE_SIGNUP: 'invite' });
-    const login = (password) => fetch(s.base + '/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: one.email, password }) }).then(r => r.status);
+    ok((await fetch(s.base + '/api/auth/me', { headers: { authorization: 'Bearer ' + old } })).status === 401, 'setting a password ends the old sessions');
+    const login = (password) => loginAt(s.base, password).then(r => r.status);
     ok(await login('second-password') === 200 && await login('first-password') === 401, 'the new password works on an invite-only server, the old one stops');
     await s.stop();
   }
