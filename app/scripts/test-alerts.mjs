@@ -212,5 +212,21 @@ ok(recs.every(r => r.tier >= 1 && r.tier <= 4 && /^Tier \d: /.test(r.line) && r.
   const lr = (await import('node:fs')).readFileSync(new URL('../src/workspace/shell/LeftRail.jsx', import.meta.url), 'utf8');
   ok(/alerts: R\.openAlerts\(app\.project\)/.test(lr) && /ws\.rail\.badge_alerts/.test(lr) && w2.en['ws.rail.badge_alerts'] === '{n} open alerts' && String(w2.id['ws.rail.badge_alerts']).includes('{n}'), 'ALR-019 the rail passes the count and names the badge in English and Indonesian'); }
 
+console.log('board S05 + S19: alert cards, needs input, history');
+{
+  const B = await import('../src/alerts/board.js');
+  ok(B.severity({ vsBaseline: { days: 14 } }) === 'high' && B.severity({ vsBaseline: { days: 6 } }) === 'medium' && B.severity({ vsBaseline: { days: 0 } }) === 'low' && B.severity({}) === null, 'severity from the days against the baseline; an unscored alert has none');
+  const p = { activities: [{ id: 'A', wbs: 'Zone 1' }, { id: 'B', wbs: 'Zone 1' }, { id: 'C', wbs: 'Zone 2' }, { id: 'D' }] };
+  ok(JSON.stringify(B.suggestScopes(p)) === JSON.stringify(['Zone 1', 'Zone 2']), 'needs input: the biggest WBS groups as answers');
+  const day = 86400000, done = (kind, at) => ({ status: 'resolved', spec: { kind }, createdAt: 0, history: [{ action: 'resolve', at }] });
+  const al = [done('delay_start', 2 * day), done('delay_start', 6 * day), done('snet', 10 * day), { status: 'open', spec: null, createdAt: 0, history: [] }];
+  ok(JSON.stringify(B.causes(al)) === JSON.stringify([{ kind: 'delay_start', n: 2 }, { kind: 'snet', n: 1 }]), 'causes: counted per kind, most frequent first');
+  ok(B.medianDecisionDays(al) === 6 && B.medianDecisionDays([]) === null, 'median time from alert to decision');
+  const ack = B.ackRows([{ id: 'a', title: 'x', status: 'open', createdAt: 0 }, { id: 'b', title: 'y', status: 'acknowledged', acknowledgedBy: 'PD', createdAt: 0 }, { id: 'c', status: 'resolved', createdAt: 0 }], 3 * day);
+  ok(ack.length === 2 && ack[0].waiting === 3 && ack[1].by === 'PD', 'acknowledgement: open alerts, who read them, days without an answer');
+  const rows = B.strategyRows([{ id: 'r2', name: 'B', tier: 2, status: 'ready', ranks: { cost: 2, makespan: 3, timing_changes: 1 } }, { id: 'r1', name: 'A', tier: 1, status: 'ready', ranks: { cost: 1, makespan: 2, timing_changes: 3 } }, { id: 'r3', status: 'computing' }]);
+  ok(rows.length === 2 && rows[0].id === 'r1' && rows[0].cost === 1 && rows[1].change === 1, 'strategies table: ready candidates by tier, with their ranks');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);

@@ -27,6 +27,8 @@ export const RELEASES = [
     e('demo-pack', 'improved', 'Every demo opens with its data', 'A new demo copy now opens with a baseline, two scenarios, alerts and a risk register, so each feature has something to show. Benchmark demos say so in their description and stay plain.',
       s('F76', null, 'Open alerts wait here on a new demo copy.'),
       s('F36', 'f36-kind-baseline', 'Compare the plan with its baseline.')),
+    e('S05-alerts', 'improved', 'Alerts board', 'Alerts, recommendations and the chart now sit side by side, with severity and numbers on each card. Duplicates can be merged, and a question offers the biggest work groups as answers.',
+      s('F76', 'f76-board', 'Alerts on the left, the selected alert and its recommendations beside them.')),
   ] },
   { id: 'new-tab', date: '2026-11-02', title: 'New tab', entries: [
     e('NEW-TAB', 'new', 'New tab: what shipped in the last days', 'A New tab in the header lists the features added in the last 1, 3, 5 or 7 days. Tick the ones you want and tour them, or play one straight away.',
