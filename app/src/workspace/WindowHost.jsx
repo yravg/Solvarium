@@ -137,7 +137,14 @@ function WinFrame({ app, ws, g, style, cls = '', strip = true, dragging, onTitle
 // home-hub HUB-001 / 004 / 006: the work pane on the right of Home. Collapsed it is a strip with its show button; below 1100 px it slides over
 // the page with a scrim, and Esc or a click on the scrim collapses it (the tabs stay).
 function HomePaneDock({ app, g, width, hostW, frame, onSplitDown }) {
-  const over = HP.overlay(hostW || (typeof window === 'undefined' ? 1528 : window.innerWidth));
+  const [railW, setRailW] = useState(0); // the Session rail sits in the right edge slot; the pane overlays when Home would keep under 600 px
+  useEffect(() => {
+    const el = document.querySelector('.ws-edge-slot[data-edge="right"]');
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => setRailW(el.offsetWidth)); ro.observe(el); setRailW(el.offsetWidth);
+    return () => ro.disconnect();
+  }, []);
+  const over = HP.overlay(hostW || (typeof window === 'undefined' ? 1528 : window.innerWidth), width, railW);
   const shut = () => { app.wsMin(g.gid, true); focusComposer(); };
   if (g.min) {
     return (
