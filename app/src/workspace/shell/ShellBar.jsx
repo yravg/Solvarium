@@ -83,7 +83,7 @@ export function useBar(app, v) {
   useEffect(() => { let on = true; if (!barExtras()) loadBarExtras().then(() => { if (on) bump(n => n + 1); }); return () => { on = false; }; }, []); // the script and project-menu states after the first paint
   const ready = !!(app && app.wsOpen && app.state.ready);
   const ctx = ready ? ctxOf(app, v, P) : null, open = app.state.menu, tabs = [...(v.mainTabs || [])];
-  const toggle = (k) => loadBarExtras().then(() => app.setState(s => ({ menu: s.menu === k ? null : k, exportOpen: false, twOpen: false }))); // a menu opens with its full state
+  const toggle = (k) => { const go = () => app.setState(s => ({ menu: s.menu === k ? null : k, exportOpen: false, twOpen: false })); if (barExtras()) go(); else loadBarExtras().then(go); }; // a menu opens with its full state
   const close = () => app.setState({ menu: null });
   const pick = (it) => { close(); runAct(app, it.act, { tabs }); };
   const hover = (k) => { if (open && String(open).startsWith('bar:') && open !== k) app.setState({ menu: k }); };
