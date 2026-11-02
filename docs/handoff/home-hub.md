@@ -12,7 +12,12 @@ Phase 0 done: the owner approved canvas version 5 on 2026-11-02 and took the rec
 | 1 | Work pane HUB-001 to 008, HUB-010, HUB-024 | built 2026-11-02 (see Phase 1) |
 | 2 | Catalogue HUB-020 to 023, Session rail SES-001 to 008 | merged 2026-11-02 (catalogue fa911e9, rail a801525) |
 | 3 | SolvaMods MOD-001 to 008, Mods screen, Safe mode | merged 2026-11-02 (08ee0af); MOD-009 / 010 (P1) open |
-| 4 | P1 rows | waits for phases 2 and 3 |
+| 4 | P1 rows (HUB-009, 025, 026 rest; SES-009, 010; MOD-009, 010, 011) | next |
+
+## Next (phase 4 and follow-ups)
+
+- P1 rows: HUB-009 (Skedy knows the open pane tab), HUB-025 (Skedy drives a feature to one proposal), HUB-026 rest (ID feature names), SES-009 / 010 (sync, all schedules), MOD-009 (Make a mod), MOD-010 (Critical path watcher example), MOD-011 (mods in the catalogue).
+- Follow-ups found while building: a one-line `purpose` per feature descriptor (catalogue answers read better); Open chips in Assist (HUB-024 there); 56 windows wider than 560 px (fix their layouts, then lower `minW` with `scripts/audit-pane-width.mjs --write`); connection state for P6 / MS Project / Excel / Spider in the rail; jobs tagged with the session id.
 
 ## Phase 3: SolvaMods (merged 2026-11-02, 08ee0af)
 
