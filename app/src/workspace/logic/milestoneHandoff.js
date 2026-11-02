@@ -4,6 +4,7 @@
 // workbook (name, SHA-256, size), points the window at the ticket url, and posts the workbook bytes to that window when, and only when, it
 // answers `milestone:ready` with the ticket id from its own origin. The bytes never go through the server. Pure but for the injected
 // request / open / listen, so test:gridcraft runs it without a browser.
+import { bestEffort } from '../../util/safe.js';
 
 const isOrigin = (s) => { try { return typeof s === 'string' && /^https?:$/.test(new URL(s).protocol) && new URL(s).origin === s; } catch { return false; } };
 
@@ -46,7 +47,7 @@ export const workbookMessage = (jti, name, bytes) => ({ type: 'solvarium:workboo
 export async function handoff({ request, org, project, audience, book, open, listen, timeoutMs = 60000 }) {
   const win = open();
   if (!win) return { ok: false, code: 'popup', error: '' };
-  const close = () => { try { win.close(); } catch { /* already gone */ } };
+  const close = () => { try { win.close(); } catch (e) { bestEffort('window already closed')(e); } };
   let r;
   try { r = await request('POST', '/api/auth/ticket', { org, project, audience, workbook: await bookMeta(book.name, book.bytes) }); } catch (e) { close(); return { ok: false, code: 'failed', error: String((e && e.message) || e) }; }
   const jti = r && r.status === 200 && r.body ? jtiOf(r.body.ticket) : '';

@@ -154,8 +154,8 @@ console.log('folder picker fallback (T-07-04): a picked folder groups like the d
   const fileH = (name) => ({ kind: 'file', name, getFile: async () => ({ size: 10, lastModified: 2, name }) });
   const fromHandle = await entriesFromHandle(dirH('Picked', [fileH('plan.xlsx'), dirH('Jobs', [fileH('a.xer')])]));
   ok(fromHandle.map(e => e.rel).sort().join() === 'Jobs/a.xer,plan.xlsx' && fromHandle[0].file, 'showDirectoryPicker() handles walk to the same relative paths');
-  const src = fs.readFileSync('src/projects/ProjectsTab.jsx', 'utf8');
-  ok(src.includes('showDirectoryPicker') && src.includes('webkitdirectory') && src.includes("tr('projects.pick_folder')"), 'the shelf offers Pick a folder with both browser paths');
+  const src = fs.readFileSync('src/projects/FolderLibrary.jsx', 'utf8');
+  ok(src.includes('showDirectoryPicker') && src.includes('webkitdirectory') && src.includes("'projects.pick_folder'"), 'the shelf offers Pick a folder with both browser paths');
 }
 
 console.log('parent proposal on import (US-EN01): activity-ID overlap, two consecutive monthly revisions');

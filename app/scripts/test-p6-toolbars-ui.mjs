@@ -2,9 +2,11 @@
 // right-click checklist work, on light and dark. SHOTS=<folder> saves a screenshot per theme. Needs a browser (PW_CHANNEL=chrome where the bundled one is missing).
 import fs from 'node:fs';
 import { chromium } from 'playwright';
+import { signInContexts } from './lib/demo-login.mjs';
 const URL = process.env.UI_URL || 'http://localhost:33033/', SHOTS = process.env.SHOTS;
 const fix = JSON.parse(fs.readFileSync(new globalThis.URL('./fixtures/p6-toolbars.json', import.meta.url), 'utf8'));
 const browser = await chromium.launch(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {});
+await signInContexts(browser, URL.replace(/\/$/, '')); // API on: a signed-out visitor goes to /login
 let fail = 0; const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) fail++; };
 const T = (id) => '[data-testid="' + id + '"]';
 for (const scheme of ['light', 'dark']) {
