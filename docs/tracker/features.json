@@ -43,6 +43,7 @@
     { "slug": "release-gates", "title": "Release gates G2 20 Nov, G3 18 Dec, G4 1 Jan 2027", "area": "Quality", "stage": "soon", "where": "", "evidence": [], "note": "", "next": "", "blocker": "", "handoff": "docs/roadmap/friday-brief.md" }
   ],
   "actions": [
+    { "what": "Decide which tree :33033 serves. Today it serves the chat-tab worktree, so main is shown on :33133 until you choose.", "unblocks": ["chat-tab"] },
     { "what": "Push and merge the Milestone pin branch; the pin bot workflow has never run.", "unblocks": ["gridcraft-link"] },
     { "what": "Confirm the deploy of the B1 work and which commits are live.", "unblocks": ["main-pages-ui", "craft-revamp"] },
     { "what": "Run desktop.yml and image.yml for the first time.", "unblocks": ["craft-revamp", "rust-engine"] },
