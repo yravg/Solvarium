@@ -1,9 +1,10 @@
 import { createRequire } from 'module';
+import { fileURLToPath } from 'url';
 import http from 'http'; import fs from 'fs'; import path from 'path';
 const HERE = new URL('.', import.meta.url);
 const req = createRequire(new URL('../../../app/package.json', HERE));
 const { chromium } = req('playwright');
-const p2 = (u) => new URL(u, HERE).pathname.replace(/^/([A-Z]:)/, '$1');
+const p2 = (u) => fileURLToPath(new URL(u, HERE));
 const root = process.argv[2] || p2('project'), out = process.argv[3] || p2('renders'), only = process.argv[4];
 fs.mkdirSync(out, { recursive: true });
 const mime = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.png':'image/png', '.svg':'image/svg+xml' };
