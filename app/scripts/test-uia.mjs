@@ -14,6 +14,7 @@ import * as GA from '../src/workspace/logic/gridA11y.js';
 import * as TR from '../src/workspace/logic/transReview.js';
 import * as L from '../src/workspace/logic/locale.js';
 import * as I from '../src/i18n/index.js';
+await I.loadTable('id'); // the Indonesian table loads on demand (bundle plan step 2)
 import '../src/i18n/ws/w3reg.js'; // the w3 strings are a lazy table: register them like the app does
 import * as E from '../src/engine/engine.js';
 import * as C from '../src/workspace/logic/commands.js';
