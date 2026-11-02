@@ -15,7 +15,8 @@ Tests to run (from app/): `test:server`, `test:server-db`, `test:server-auth`, `
 Demo logins (tests only)
 - `demo1@solvarium.test`, `demo2@solvarium.test`: one owned organisation each, password `SOLV_DEMO_PASSWORD` (default `solvarium-demo`).
 - `SOLV_DEMO_USERS=1 npm run api` seeds them at boot (`demoUsers.mjs`, idempotent). Refused with `NODE_ENV=production`, PostgreSQL, or a non-local `APP_URL`.
-- Tests sign in through `app/scripts/lib/demo-login.mjs`: `demoCredentials`, `demoLogin`, `signInContexts` (Playwright). Guard: `test:demo-logins`.
+- Tests sign in through `app/scripts/lib/demo-login.mjs`: `demoCredentials`, `demoLogin`, `signInContexts` (Playwright: one fresh account per context, so use a throwaway database with open sign-up). Guard: `test:demo-logins`.
+- `test-analysis-ui` is a local-mode suite: it reads localStorage, so run it with the API off. `test-projects-ui` skips those sections with the API on.
 
 Gotchas
 - `server/index.mjs` ROUTES is edited by several sessions; claim it with tools/coord.mjs.
