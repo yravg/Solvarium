@@ -20,6 +20,7 @@ const SIGNATURE = {
   sprj: isSprj, // Spider native binary: magic 0x2E539A16
   sm: isText, txt: isText, csv: isText,
 };
+export const UPLOAD_EXTS = Object.keys(SIGNATURE); // the extensions a reader opens: file picker accept lists (Home Dropzone, HOM-021)
 
 /** Size check alone, for a File/Blob before its bytes are read. */
 export function sizeProblem(size) {
