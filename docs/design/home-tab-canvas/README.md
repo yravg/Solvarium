@@ -28,8 +28,8 @@ Read `docs/handoff/home-tab.md` and do its Next step.
 
 If step 5 works, publish from `project/` to the same URL:
 
-- `action: "publish"`, `url` as above, `root` set to the absolute path of `project`, `file_path` set to the absolute path of `project/canvas.json`.
-- `files`: every `.dc.html`, `home.css` and each `img/` file, by the same relative path.
+- `action: "publish"`, `url` as above, `root` set to the absolute path of this folder (the one that holds `project/`; the canvas serves only paths under `project/`), `file_path` set to the absolute path of `project/canvas.json`.
+- `files`: every changed `.dc.html`, `home.css` and `img/` file, keyed `project/<name>` and mapped to the same relative path. Files left out stay as published.
 - Never publish `support.js`. It is the local render harness.
 - Any board file you do not change stays as it is.
 

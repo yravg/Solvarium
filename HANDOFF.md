@@ -18,3 +18,7 @@ Owner feedback. Left rail and right inspector icon rail went from 48 / 46 px to 
 ## 2026-11-01 left panel favourites
 
 Merged to main: Quick back on the title row (`c7c9369fc`), left panel favourites, Quick templates and All features (`d1316c722`), holdout gate for the agent eval sets. Open: owner review, deploy confirmation, Hub reconnect (records in `docs/handoff/left-panel.md`). Verified with `test:favs`, `test:favs-ui`, the rail browser suites and a build; `test-ws-w3-ui` and `test-v3-quick-ui` stop on the toolbars session uncommitted `Ribbon.jsx`.
+
+## 2026-11-02 Home tab canvas version 4
+
+Published https://claude.ai/artifact/2inNPz1osskDWQDcGsmsuA version 4: new board HM15 (Home menu bar, side menu, first run, nothing open, 1024 px, command map), the five HM09 pieces placed, fixes to HM07, HM08, HM09, HM11 to HM13 and the Index. No app code. Verified by `build.mjs` and `render.mjs` (`errs []`, no overflow, no broken image) and by reading every changed render. Open: owner review and three points on HM15 (HOM-007 names `cmdRegistry`, not `commands.js`; no palette command for New project, New chat, Templates; the new Alerts group). Detail: `docs/handoff/home-tab.md`.
