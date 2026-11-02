@@ -1,7 +1,8 @@
 // Writes the Home tab canvas files into project/. Design source, not part of the app.
 import { writeFileSync, statSync } from 'fs';
+import { fileURLToPath } from 'url';
 const HERE = new URL('.', import.meta.url);
-const R = process.argv[2] || new URL('project', HERE).pathname.replace(/^/([A-Z]:)/, '$1');
+const R = process.argv[2] || fileURLToPath(new URL('project', HERE));
 const smKb = Math.round(statSync(new URL('../../../app/public/uploads/j12051_2.sm', HERE)).size / 1024);
 
 const css = String.raw`/* Solvarium tokens, copied from app/src/styles.css :root. The Home page below uses these only. */
