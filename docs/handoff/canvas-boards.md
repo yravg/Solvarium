@@ -6,7 +6,7 @@ Roadmap: [docs/roadmap/canvas-boards.md](../roadmap/canvas-boards.md). Canvas: h
 |---|---|---|
 | 1 New tab | done | dbd46f233; `test-whatsnew`, `test-ws-w2`, `test-ws-planlab`, `test-whatsnew-ui` pass |
 | 2 Harbour Viaduct | done | 5ada69778; `test-agent-templates`, `test-projects` pass |
-| 3 Demo pack | open | |
+| 3 Demo pack | done | 791fa56cd; `test-agent-templates` (pack checks), `test-projects`, `test-surface`, live on Harbour, 1km road #5, Riverside |
 | 4 S05 + S19 Alerts | open | |
 | 5 S03 Changes | open | |
 | 6 S13 Optimize / F80 | open | |
@@ -20,7 +20,6 @@ Roadmap: [docs/roadmap/canvas-boards.md](../roadmap/canvas-boards.md). Canvas: h
 | 14 Canvas status | open | |
 
 ## Open questions
-
 - Owner: authorise `yraverage-hub` through /mcp, so cards can be claimed. Until then commits carry a feature code.
 - Owner: `orca` is not on PATH, so board work runs through a plain background agent. Re-install the Orchestration skill if it is wanted.
 
@@ -30,7 +29,8 @@ Roadmap: [docs/roadmap/canvas-boards.md](../roadmap/canvas-boards.md). Canvas: h
 - Commit 5ada69778 carries `PRD: T-demos`, which is not a real Hub card.
 - The New tab has no count badge: that needs `shell/Ribbon.jsx`, which holds another session's uncommitted changes.
 - A period of 1 day keeps today and yesterday, by the UTC calendar.
+- Demo pack reaches new copies only: a demo copy made before 791fa56cd keeps its old data. Duplicate it from the Demos shelf again. Recommendations are not pre-computed; Run on the alert fills them.
 
 ## Next step
 
-Step 3: find what each demo lacks, then seed it.
+Step 4: S05 + S19 Alerts.
