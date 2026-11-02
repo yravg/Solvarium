@@ -172,6 +172,17 @@ await pg.setViewportSize({ width: 1024, height: 768 });
 ok(await prop.evaluate(el => { const h = el.querySelector('.ag-prop-head'); return h.scrollWidth <= h.clientWidth + 1; }), 'the proposal head fits at 1024 px');
 await pg.setViewportSize({ width: 1560, height: 940 });
 
+// ---- 10. S23: Ask Skedy to build it, from the empty Time-location chart, runs the real chat request
+console.log('skedy chart');
+await pg.evaluate(() => window.__wsApp.wsOpen('F72'));
+await pg.waitForSelector(T('lob-empty'));
+ok(/Nothing is written to the schedule/.test(await pg.innerText(T('lob-empty'))), 'the empty chart says what Skedy will and will not do');
+await pg.focus(T('f72-ask-skedy'));
+await pg.keyboard.press('Enter');
+await pg.waitForFunction(() => /Make a TL chart from this schedule/.test(document.body.innerText) && !document.querySelector('[data-testid="lob-empty"]'), null, { timeout: 15000 });
+await pg.waitForFunction(() => /Chart agent/.test(document.body.innerText) || /chart/i.test([...document.querySelectorAll('.ag-msg')].pop().innerText), null, { timeout: 20000 });
+ok(await pg.locator('.ag-msg').count() >= 2, 'the request went to Skedy in the chat and the window closed');
+
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 await browser.close();
 console.log(fails ? fails + ' FAILED' : 'test-agent-dock-ui: all passed');
