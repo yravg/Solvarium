@@ -10,7 +10,7 @@ Roadmap: [docs/roadmap/canvas-boards.md](../roadmap/canvas-boards.md). Canvas: h
 | 4 S05 + S19 Alerts | done | 2ecab4ac3; `test-alerts`, `test-alerts-window`, `test-surface`, live at 1600 and 1024 px, keyboard pick |
 | 5 S03 Changes | done | f5bdb606c; `test-pl2-schedule` (162), `test-surface`, live at 1024 px, keyboard keep and undo, Accept commits |
 | 6 S13 Optimize / F80 | done, part blocked | ed26bba05; `test-ws-pls`, `test-methods`, `test-surface`, live run at 1024 px. Objective builder and strict mode wait for the owner |
-| 7 S10 time-location | open | |
+| 7 S10 time-location | done | 60ffd1d36; `test-ws-c03` (760), `test-lob-balance`, `test-surface`, live on Harbour and on the Highway sample at 1024 px, keyboard |
 | 8 S07, S08, S27 skills | open | |
 | 9 S14 wiki | open | |
 | 10 S16 import | open | |
@@ -37,4 +37,4 @@ Roadmap: [docs/roadmap/canvas-boards.md](../roadmap/canvas-boards.md). Canvas: h
 
 ## Next step
 
-Step 7: S10 time-location.
+Step 8: S07, S08, S27 skills.
