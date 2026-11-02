@@ -54,7 +54,8 @@ COPY deploy/serve.mjs /src/deploy/serve.mjs
 COPY --from=wasm /pkg ./src/engine/wasm/pkg
 ARG COMMIT=
 ENV SCHEDMATE_COMMIT=${COMMIT}
-RUN NODE_OPTIONS=--max-old-space-size=4096 npm run build \
+ENV NODE_OPTIONS=--max-old-space-size=4096
+RUN npm run build \
  && ls dist/assets/*.wasm > /dev/null || { echo "the Rust engine (.wasm) is missing from the build" >&2; exit 1; } \
  && node /src/deploy/serve.mjs --precompress /src/app/dist \
  && if [ -n "$COMMIT" ]; then grep -rlq "$(printf '%s' "$COMMIT" | cut -c1-7)" dist/assets || { echo "commit stamp missing from the build" >&2; exit 1; }; fi \
