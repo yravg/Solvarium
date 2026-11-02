@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Solvarium Home tab</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="cvr"><div style="display: flex; flex-direction: column; gap: 12px"><span class="ey">Solvarium · draft for owner review · 2 Nov 2026</span><h1>Home tab</h1><p class="lead">A dedicated first tab: drop a schedule or ask Skedy one question, in a simpler form than Assist. Same structure as the Milestone home, drawn with Solvarium tokens on the real app chrome.</p></div>
+<div class="two"><div class="blk"><h2>Stays simple</h2><ul><li>Heading, composer, six starts, recent schedules</li><li>No ribbon, no panes, no modes, no model pickers</li><li>Accept works here too; Assist stays the lab for detail</li></ul></div><div class="blk"><h2>Reuses</h2><ul><li>The importers and the import check of today</li><li>The same Skedy, parser, chat session and presets</li><li>B1 pieces: Table, Section, EmptyState, .btn, .tag</li></ul></div><div class="blk"><h2>How to read a board</h2><ul><li>Before is the live app, captured 2 Nov 2026 on the demo</li><li>After uses real title row, rail and status bar captures</li><li>Each board lists its PRD rows: <span style="font-family: var(--font-code); font-size: 13px">docs/requirements/home-tab.prd.md</span></li></ul></div><div class="blk"><h2>Owner decided, 2 Nov</h2><ul><li>App opens on Home, Home is the first screen</li><li>Recent as cards with thumbnails, table as a switch</li><li>Greeting by time of day with name, funny at night</li><li>Accept on both; Assist is the lab; one shared knowledge</li><li>Most uiux B1 components go on Assist as a showcase</li></ul></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":760}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
