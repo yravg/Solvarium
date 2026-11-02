@@ -55,6 +55,7 @@ export default function F84Review({ api, fmt }) {
         <Chip>{t('ws.rv.status')}</Chip><span className="c4-grow" />
         <Btn onClick={tag} data-testid="f84-rv-tag" {...api.tip(t('ws.rv.tag_tip'))}>{t('ws.rv.tag')}</Btn>
       </div>
+      {d.msgId ? <div className="c4-muted" data-testid="f84-rv-merge">{t('ws.asst.merge')}</div> : null}
       {msg ? <div className="c4-note" role="status" data-testid="f84-rv-msg">{msg}</div> : null}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 10 }}>
         <Sec title={t('ws.rv.edits', { n: hunks.length })} testid="f84-rv-edits">

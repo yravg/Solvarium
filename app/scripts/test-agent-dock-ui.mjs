@@ -155,6 +155,23 @@ await pg.waitForFunction(() => /@?risk-analyst|Risk analyst/i.test((document.que
 ok(await count(T('f183')) === 0, 'Call puts the handle in the composer by keyboard and closes the window');
 await pg.setViewportSize({ width: 1560, height: 940 });
 
+// ---- 9. S24: agents propose, Skedy merges, you accept. @editor runs the rule engine; the proposal still waits for Accept.
+console.log('skedy proposal');
+await pg.click(COMPOSE);
+await pg.keyboard.press('Control+A');
+await pg.keyboard.press('Delete');
+await pg.keyboard.type('@editor Double the duration of #A ');
+await pg.waitForTimeout(300); // the # picker closes on the next render; Enter before that picks instead of sending
+await pg.keyboard.press('Enter');
+const prop = pg.locator('.ag-prop' + T('agent-proposal')).last(); // the Agent page card; the dock shows the same chat with its own card
+await prop.waitFor({ timeout: 20000 });
+ok(/\d+ Edits proposed/.test(await prop.innerText()) && /Agents propose, Skedy merges, you accept/.test(await pg.locator('.ag-msg').last().innerText()), 'the reply with the proposal shows the rule of the team');
+ok(await pg.locator(T('agent-accept')).count() >= 1, 'the edit waits for Accept: the model and the Editor never apply it');
+ok(/Editor/.test(await pg.locator('.ag-msg .ag-who').last().innerText()), 'the reply is signed by the agent that was called');
+await pg.setViewportSize({ width: 1024, height: 768 });
+ok(await prop.evaluate(el => { const h = el.querySelector('.ag-prop-head'); return h.scrollWidth <= h.clientWidth + 1; }), 'the proposal head fits at 1024 px');
+await pg.setViewportSize({ width: 1560, height: 940 });
+
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 await browser.close();
 console.log(fails ? fails + ' FAILED' : 'test-agent-dock-ui: all passed');
