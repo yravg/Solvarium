@@ -49,3 +49,22 @@
 .home-hi { margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -.3px; }
 .home-ctx { margin: 0; font-size: 13px; line-height: 20px; color: var(--muted); }
 @media (max-width: 1099px) { .home-pg { padding: 24px 20px; } .home-about { min-width: 90px; } }
+
+/* drop and import (HOM-020 to 027, boards HM02, HM03): the vendored B1 Dropzone, its colours mapped to the app tokens */
+.home-drop { margin-top: 20px; display: flex; flex-direction: column; gap: 8px; border-radius: var(--radius-xl); }
+.home-drop .ui-dzc { max-width: none; font-family: var(--font-sans);
+  --ui-dzc-card: var(--surface); --ui-dzc-ink: var(--text); --ui-dzc-strong: var(--text); --ui-dzc-text: var(--text-2); --ui-dzc-muted: var(--muted);
+  --ui-dzc-faint: var(--dim); --ui-dzc-icon: var(--muted); --ui-dzc-line: var(--line); --ui-dzc-dash: var(--line-2); --ui-dzc-dash-hover: var(--muted);
+  --ui-dzc-sheet-line: var(--line-2); --ui-dzc-track: var(--track); --ui-dzc-wash: var(--card); --ui-dzc-wash-big: var(--card); --ui-dzc-flash: var(--card-2);
+  --ui-dzc-accent: var(--accent); --ui-dzc-accent-soft: var(--accent-soft); --ui-dzc-ok: var(--ok); --ui-dzc-warn: var(--warn); --ui-dzc-danger: var(--bad);
+  --ui-dzc-shine: var(--surface); --ui-dzc-shadow: var(--shadow-card); --ui-dzc-focus: var(--accent); }
+.home-drop .ui-dzc__clear:hover { background: var(--card); }
+/* HOM-020: while a file is dragged over Home the Dropzone is the target and the rest of the page fades, still readable */
+.home-drop[data-over] .ui-dzc__area { border-color: var(--accent); background-color: var(--accent-soft); }
+.home-drop[data-over] { outline: 2px dashed var(--accent); outline-offset: 2px; }
+.home-col:has(> .home-drop[data-over]) > :not(.home-drop) { opacity: .4; transition: opacity var(--dur-fast) var(--ease-std); }
+.home-drop-note { margin: 0; font-size: 12.5px; line-height: 18px; color: var(--warn-ink); }
+/* HOM-080: no Dropzone below 1100 px; a drop still imports through its input */
+@media (max-width: 1099px) { .home-drop .ui-dzc { display: none; } .home-drop { margin-top: 0; } .home-drop[data-over] { outline: 0; } }
+/* HOM-073: nothing moves with reduced motion */
+@media (prefers-reduced-motion: reduce) { .home-col > *, .home-drop * { animation: none !important; transition: none !important; } }

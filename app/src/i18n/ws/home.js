@@ -45,6 +45,19 @@ const en = {
   'ws.home.m_palette': 'Command palette', 'ws.home.m_hotkeys': 'Keyboard shortcuts', 'ws.home.m_overlay': 'Shortcut overlay', 'ws.home.m_help': 'Help',
   'ws.home.m_tutorials': 'Tutorials', 'ws.home.m_tour': 'Updates tour', 'ws.home.m_whats_new': 'What is new', 'ws.home.m_about': 'About Solvarium', 'ws.home.m_licence': 'Licence',
   'ws.home.m_back': 'Back', 'ws.home.m_forward': 'Forward', 'ws.home.m_projects': 'Projects', 'ws.home.m_find': 'Find', 'ws.home.m_favourites': 'Edit favourites',
+  // drop and import (HOM-020 to 027): the Dropzone's text (keys of workspace/logic/homeDrop.js dzText) and the Home notes
+  'ws.home.dz_region': 'Drop a schedule file', 'ws.home.dz_hint': 'P6 .xer, .xml · MS Project .xml · Spider .json, .sprj · .xlsx, .xlsm, .csv · PSPLIB .sm · up to {max} MB',
+  'ws.home.dz_drop': 'Drop a schedule here or ', 'ws.home.dz_browse': 'browse', 'ws.home.dz_tap': 'Tap to ', 'ws.home.dz_choose': 'choose a file',
+  'ws.home.dz_release_1': 'Release to import 1 file', 'ws.home.dz_release_n': 'Release to import {n} files',
+  'ws.home.dz_unsupported_any': 'This file has no extension. Use a P6 .xer or .xml, an MS Project .xml, a Spider .json or .sprj, an .xlsx or an .sm file.',
+  'ws.home.dz_failed': 'The file could not be read', 'ws.home.dz_list': 'Files', 'ws.home.dz_done': 'Read',
+  'ws.home.dz_retry': 'Retry {name}', 'ws.home.dz_remove': 'Remove {name}', 'ws.home.dz_bar': 'Reading {name}',
+  'ws.home.dz_reading': 'Reading {a} of {b}', 'ws.home.dz_uploaded_1': '1 file read', 'ws.home.dz_uploaded_n': '{n} files read', 'ws.home.dz_uploaded_of': '{a} of {b} read',
+  'ws.home.dz_no_files': 'The open project stays as it is until you press Import.', 'ws.home.dz_clear': 'Clear',
+  'ws.home.dz_starting': 'starting', 'ws.home.dz_almost': 'almost done', 'ws.home.dz_left': '{t} left', 'ws.home.dz_part': '{a} of {b}',
+  'ws.home.dz_announce_done': '{name} read. Check it, then press Import.', 'ws.home.dz_announce_error': '{name}: {error}',
+  'ws.home.dz_one_at_a_time': 'Not imported. Drop one file at a time.',
+  'ws.home.dz_left_1': '1 other file was not imported. Drop one file at a time.', 'ws.home.dz_left_n': '{n} other files were not imported. Drop one file at a time.',
 };
 const id = {
   'ws.home.menu': 'Menu Beranda', 'ws.home.more': 'Lainnya', 'ws.home.more_about': 'Selengkapnya tentang tab ini', 'ws.home.about_tab': 'Tentang tab ini',
@@ -91,5 +104,17 @@ const id = {
   'ws.home.m_palette': 'Palet perintah', 'ws.home.m_hotkeys': 'Pintasan keyboard', 'ws.home.m_overlay': 'Hamparan pintasan', 'ws.home.m_help': 'Bantuan',
   'ws.home.m_tutorials': 'Tutorial', 'ws.home.m_tour': 'Tur pembaruan', 'ws.home.m_whats_new': 'Yang baru', 'ws.home.m_about': 'Tentang Solvarium', 'ws.home.m_licence': 'Lisensi',
   'ws.home.m_back': 'Kembali', 'ws.home.m_forward': 'Maju', 'ws.home.m_projects': 'Proyek', 'ws.home.m_find': 'Cari', 'ws.home.m_favourites': 'Atur favorit',
+  'ws.home.dz_region': 'Letakkan berkas jadwal', 'ws.home.dz_hint': 'P6 .xer, .xml · MS Project .xml · Spider .json, .sprj · .xlsx, .xlsm, .csv · PSPLIB .sm · hingga {max} MB',
+  'ws.home.dz_drop': 'Letakkan jadwal di sini atau ', 'ws.home.dz_browse': 'telusuri', 'ws.home.dz_tap': 'Ketuk untuk ', 'ws.home.dz_choose': 'memilih berkas',
+  'ws.home.dz_release_1': 'Lepaskan untuk mengimpor 1 berkas', 'ws.home.dz_release_n': 'Lepaskan untuk mengimpor {n} berkas',
+  'ws.home.dz_unsupported_any': 'Berkas ini tidak berekstensi. Gunakan P6 .xer atau .xml, MS Project .xml, Spider .json atau .sprj, berkas .xlsx atau .sm.',
+  'ws.home.dz_failed': 'Berkas tidak bisa dibaca', 'ws.home.dz_list': 'Berkas', 'ws.home.dz_done': 'Terbaca',
+  'ws.home.dz_retry': 'Coba lagi {name}', 'ws.home.dz_remove': 'Hapus {name}', 'ws.home.dz_bar': 'Membaca {name}',
+  'ws.home.dz_reading': 'Membaca {a} dari {b}', 'ws.home.dz_uploaded_1': '1 berkas terbaca', 'ws.home.dz_uploaded_n': '{n} berkas terbaca', 'ws.home.dz_uploaded_of': '{a} dari {b} terbaca',
+  'ws.home.dz_no_files': 'Proyek yang terbuka tetap seperti semula sampai Anda menekan Impor.', 'ws.home.dz_clear': 'Bersihkan',
+  'ws.home.dz_starting': 'memulai', 'ws.home.dz_almost': 'hampir selesai', 'ws.home.dz_left': '{t} lagi', 'ws.home.dz_part': '{a} dari {b}',
+  'ws.home.dz_announce_done': '{name} terbaca. Periksa, lalu tekan Impor.', 'ws.home.dz_announce_error': '{name}: {error}',
+  'ws.home.dz_one_at_a_time': 'Tidak diimpor. Letakkan satu berkas sekali waktu.',
+  'ws.home.dz_left_1': '1 berkas lain tidak diimpor. Letakkan satu berkas sekali waktu.', 'ws.home.dz_left_n': '{n} berkas lain tidak diimpor. Letakkan satu berkas sekali waktu.',
 };
 export default { en, id };

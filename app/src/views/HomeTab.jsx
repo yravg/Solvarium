@@ -11,6 +11,7 @@ import { latestCutoff } from '../projects/store.js';
 import { readAccount } from '../projects/account.js';
 import { bestEffort } from '../util/safe.js';
 import home from '../i18n/ws/home.js';
+import HomeDrop from './HomeDrop.jsx';
 import './home-page.css';
 
 addStrings(home);
@@ -157,6 +158,7 @@ export default function HomeTab({ app, v }) {
             <p className="home-ctx" data-testid="home-ctx">{ctx
               ? (ctx.dataDate ? tr('ws.home.ctx', { name: ctx.name, n: ctx.activities, date: ctx.dataDate }) : tr('ws.home.ctx_nodate', { name: ctx.name, n: ctx.activities }))
               : tr('ws.home.no_schedule')}</p>
+            <HomeDrop app={app} v={v} />
           </div>
         </main>
       </div>
