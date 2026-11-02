@@ -969,6 +969,9 @@ if (existsSync(P6_DIR)) {
 const paritySrc = readFileSync(new URL('../src/views/analysis/parity/Parity.jsx', import.meta.url), 'utf8');
 ok(paritySrc.includes('const demo = ctx.isDemo;'), 'a stored project without a file is never treated as the demo');
 ok(paritySrc.includes("if (!xer) return { state: 'none', reason: ctx.parity && ctx.parity.reason, empty: true }"), 'no file gives the not-checked screen, not an invented pass');
+ok(/minmax\(112px, 1fr\)/.test(paritySrc) && paritySrc.includes('tableMin'), 'A2: Activity keeps a real minimum and the table scrolls sideways instead of collapsing it');
+ok(/DATE_W = \{ d: \d+, 'h:mm': 94, 'h:mm:ss': \d+ \}/.test(paritySrc) && paritySrc.includes('className="m dt"'), 'A2: date columns follow the display unit');
+ok(existsSync(new URL('../src/views/analysis/parity/parity.css', import.meta.url)) && readFileSync(new URL('../src/views/analysis/parity/parity.css', import.meta.url), 'utf8').includes('.dt { overflow: visible'), 'A2: date cells never ellipsize');
 
 console.log(fails ? '\n✗ ' + fails + ' failed' : '\n✓ parity suite passed');
 process.exit(fails ? 1 : 0);
