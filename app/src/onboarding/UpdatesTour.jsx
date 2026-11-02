@@ -68,6 +68,13 @@ export function startTour(app, entries) {
   emit();
   enter(app, 0);
 }
+/** Open one recorded page directly, on the project that is open (no demo), with the ring on its control. area = the header group to show. */
+export function jumpTo(app, entry, step, area) {
+  if (area) app.setState({ ribbonGrp: { g: area, tab: app.state.tab } });
+  st = { steps: [{ entry, step, i: 0, n: 1 }], at: 0, demo: 'ready', note: '', rect: null, refused: '', app };
+  emit();
+  enter(app, 0);
+}
 export const stopTour = () => { token++; set(null); };
 const go = (d) => { if (!st) return; const at = st.at + d; if (at < 0) return; if (at >= st.steps.length) { stopTour(); return; } enter(st.app, at); };
 
