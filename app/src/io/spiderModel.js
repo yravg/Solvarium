@@ -6,6 +6,7 @@ import { emptyMaterials } from '../workspace/logic/materials.js';
 import { spiderOrg, spiderProgramme } from './spiderOrg.js';
 import { emptyFunding } from '../workspace/logic/finance.js';
 import { mainWbsCode } from '../workspace/logic/wbsCodes.js';
+import { importModes } from './spiderModes.js';
 
 export const MODEL_EXT_MAX_CHARS = 400000;
 
@@ -19,7 +20,7 @@ const IMPORTED = {
   userFields: 'F49 user fields', userFieldsValues: 'F49 user field values', fieldsEnumerableValues: 'F49 enumerated values',
   performance: 'F34 performance archive (actual volume, work load and cost per input)', teams: 'F51 teams', obs: 'F21 OBS', obsCont: 'F21 OBS nodes', obsObjects: 'F21 OBS objects', rbs: 'F21 RBS', rbsCont: 'F21 RBS nodes', rbsObjects: 'F21 RBS objects',
   mbs: 'F21 MBS', mbsCont: 'F21 MBS nodes', mbsObjects: 'F21 MBS objects',
-  layouts: 'F72 Time x Location layouts (code and name only; other layouts are Spider screen configuration)',
+  layouts: 'F72 Time x Location layouts (code and name only); DSH Spider Modes (Gantt layout and pane descriptions, ext.SPMODES)',
   users: 'F74 users (role from the right, flags, folder, addresses)', accessRights: 'F74 access rights', accessRightsCont: 'F74 access rights (per-node grants: reported, not read)', areas: 'F74 areas', areasParams: 'F74 area conditions',
   actionsLog: 'F31 Spider change log (kept as read-only history; newest 500 rows)',
   pbs: 'F75 programme (PBS; unverified shape)', pbsCont: 'F75 PBS nodes (unverified shape)', pbsObjects: 'F75 PBS projects (unverified shape)',
@@ -229,6 +230,9 @@ export function spiderModelExt(sp, project) {
   // ---- Time x Location (PRD 18.13, shape assumed): the layouts named for the time-location chart; the chart set-up inside Source is not decoded
   const tl = rowsOf(sp, 'layouts').filter(r => /time\s*[x\u00d7-]?\s*loc|\blob\b/i.test(str(r.Name)));
   if (tl.length) { ext.F72 = { spiderLayouts: tl.map(r => ({ code: str(r.Code), name: str(r.Name) })) }; mark('layouts'); imported.push('layouts'); }
+  // ---- Spider Modes (DSH-M01..M03): every layout's Gantt set-up and panes as widget descriptions, with the import report
+  const modes = importModes(rowsOf(sp, 'layouts'));
+  if (modes.report.length) { ext.SPMODES = modes; mark('layouts'); imported.push('layouts'); }
 
   // ---- performance actuals (F34 archive): one period per input time, the activity rows only (rows with a ResCode are the same work split by resource).
   // The archive is what F46 reads as actual cost and what the next input counts from. Spider's volume is cumulative at the row's Fin.
