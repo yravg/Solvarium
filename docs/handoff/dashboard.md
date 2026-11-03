@@ -107,8 +107,9 @@ export.
 | dsh-templates | 4 Templates + suggestions logic (`app/src/dashboard/templates.js`, `suggest.js`, `test-dashboard-templates.mjs`) | Agent-tool worktree | `.checkpoints/dsh-templates.md` |
 | dsh-agent | 6 Agent tools (`app/src/dashboard/tools.js`, `app/src/agent/**`, evalset, `test-dashboard-agent.mjs`); doors reported as lines (bridge claimed by cpa-continue) | Agent-tool worktree, Vite :33093 | `.checkpoints/dsh-agent.md` |
 | dsh-addins | 7 Add-ins (`dashboards` asset kind, code tiles on Board.jsx, Showcase share, `test-dashboard-addins.mjs`) | Agent-tool worktree, Vite :33094 | `.checkpoints/dsh-addins.md` |
-| dsh-gaps-board | D11 ghost tile, Change… button, From your words, row-2 placement, ragOf to board.js, one-image page PNG, one-row toolbar | Agent-tool worktree, Vite :33096 | `.checkpoints/dsh-gaps-board.md` |
-| dsh-gaps-panes | D05 pane bars by form, stacked placement, Mode ScaleUnit, pane strip | Agent-tool worktree, Vite :33097 | `.checkpoints/dsh-gaps-panes.md` |
+| dsh-gaps-board | D11 ghost tile, Change… button, From your words, row-2 placement, ragOf to board.js, one-image page PNG, one-row toolbar | Agent-tool worktree (removed) | finished: `2be349c83`..`22c69a633` |
+| dsh-gaps-panes | D05 pane bars by form, stacked placement, Mode ScaleUnit, pane strip | Agent-tool worktree (removed) | finished: `db0446873` |
+| dsh-doors | DSH-033 doors (`server/bridge/dash.mjs`, index.mjs, webmcp.js, bridge.manifest.json, `test-dashboard-doors.mjs`) | Agent-tool worktree (removed) | finished |
 
 Page shape fixed for wave 2: `ext.DASH.boards = { pages: [{ id, title, filters: { wbs, phase, responsible, period }, widgets: [description with layout {x,y,w,h} on 12 columns] }] }`; old `ext.DASH.pages` / `layouts` stay and convert lazily.
 
@@ -123,4 +124,4 @@ Started 2026-11-04 after the owner was silent 10 minutes on the canvas (standing
 
 ## Next step
 
-All 8 steps are on main (2026-11-04). Left: (1) when cpa-continue releases its claim, register the suites (list above) and build the bridge doors from the lines above, then regenerate `registry.json`; (2) when hard-sec releases `server/community.mjs`, accept kind dashboard so Publish works; (3) when claude-alice releases `whatsNew.js` / `features.json`, add the What's new entries and the DSH registry rows; (4) owner answers the PRD section 11 questions; (5) close the canvas differences listed above, first the D11 ghost tile and the Change… button.
+All 8 steps, the doors and the D01 / D04 / D05 / D11 / D13 canvas gaps are on origin/main (2026-11-04, last DSH code `22c69a633`, What's new `a4964bd0e`). Left: (1) owner: release or reassign the hard-sec claim on `server/community.mjs` so Showcase Publish accepts kind `dashboard`; (2) the small gaps listed under "differences left" (no ghost for a proposal that makes a new page, editor only from the proposal card, page PNG without tile borders and fills, panes that differ by owner place one widget each, banana band missing in SVG export); (3) owner answers PRD section 11. GitHub Actions is off (billing): gate locally before every push (`AIRL_P6_DIR=/nonexistent node scripts/run-suites.mjs < /dev/null` and the vite build from `app/`). In the shared main checkout commit only with `git commit -o <paths>`.
