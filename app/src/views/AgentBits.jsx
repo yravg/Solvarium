@@ -105,49 +105,32 @@ export function Markdown({ text, nums, onNum }) {
 }
 
 /**
- * Progressive processing log. While `active`, steps reveal one by one and the
- * last one shows a live timer; when done, all steps show with their elapsed
- * time, greyed and indented like PlanLab's "thinking" log.
+ * Processing log on a rail. While `active` the steps are the turn's live trace (agentSend): each lands as it really starts, the last one
+ * runs a timer; when done, each step shows the time at which it ended.
  */
 export function ProcessingSteps({ steps, active = false, compact = false }) {
-  const [visible, setVisible] = useState(active ? 0 : (steps || []).length);
   const [now, setNow] = useState(() => Date.now());
   const start = useRef(Date.now());
-
-  useEffect(() => {
-    start.current = Date.now();
-    setVisible(active ? 0 : (steps || []).length);
-  }, [steps, active]);
-
-  useEffect(() => {
-    if (!active) return;
-    const n = (steps || []).length;
-    if (visible >= n) return;
-    const t = setTimeout(() => setVisible(v => Math.min(n, v + 1)), 240 + (visible % 3) * 90);
-    return () => clearTimeout(t);
-  }, [active, steps, visible]);
-
+  useEffect(() => { if (active) start.current = Date.now() - (((steps || [])[steps.length - 1] || {}).at || 0); }, [active]);
   useEffect(() => {
     if (!active) return;
     const id = setInterval(() => setNow(Date.now()), 200);
     return () => clearInterval(id);
   }, [active]);
-
-  const shown = (steps || []).slice(0, active ? Math.max(1, visible) : (steps || []).length);
-  if (!shown.length) return null;
+  const list = steps || [];
+  if (!list.length) return null;
   return (
-    <div aria-live="polite" style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: compact ? 10.5 : 11, color: 'var(--muted)', lineHeight: 1.5, marginBottom: active || !compact ? 0 : 8 }}>
-      {shown.map((s, i) => {
-        const isLast = active && i === shown.length - 1 && visible < (steps || []).length;
-        const ms = isLast ? now - start.current : s.elapsedMs;
+    <div className={'ag-steps' + (compact ? ' compact' : '')} aria-live="polite" data-testid={active ? 'ag-steps-live' : undefined} style={{ fontSize: compact ? 10.5 : 11, marginBottom: active || !compact ? 0 : 8 }}>
+      {list.map((s, i) => {
+        const on = active && i === list.length - 1;
+        const ms = on ? now - start.current : active ? list[i + 1].at : s.elapsedMs;
         return (
-          <div key={s.id} style={{ display: 'flex', gap: 8, alignItems: 'baseline', paddingLeft: Math.min(i, 4) * 10, opacity: isLast ? 1 : 0.8 }}>
-            <span style={{ flex: 1, minWidth: 0, fontFamily: s.mono ? mono : undefined, fontSize: s.mono ? (compact ? 10 : 11) : undefined }}>
-              {isLast ? <span style={{ animation: 'blinkDot 1s infinite', marginRight: 4 }}>●</span> : <span style={{ color: 'var(--dim)', marginRight: 4 }}>✓</span>}
+          <div key={s.id + i} className={'ag-step' + (on ? ' on' : '')}>
+            <span className="ag-step-l" style={{ fontFamily: s.mono ? mono : undefined }}>
               {s.team ? tr('ws.asst.team_worked', { name: rosterById(s.team).name }) : s.merge ? tr('ws.asst.merge') : s.label}
-              {s.detail ? <span style={{ color: 'var(--dim)' }}> · <InlineHashes text={s.detail} /></span> : null}
+              {s.detail ? <span className="ag-step-d"> · <InlineHashes text={s.detail} /></span> : null}
             </span>
-            <span style={{ fontFamily: mono, fontSize: compact ? 9.5 : 11, color: 'var(--dim)', flex: 'none' }}>{formatElapsed(ms)}</span>
+            <span className="ag-step-t" style={{ fontFamily: mono, fontSize: compact ? 9.5 : 11 }}>{formatElapsed(ms)}</span>
           </div>
         );
       })}
