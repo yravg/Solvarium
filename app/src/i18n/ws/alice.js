@@ -42,6 +42,11 @@ const S = {
   'ws.alice.ph_qty_ph': ['Area = 1200', 'Area = 1200'], 'ws.alice.ph_build': ['Build placeholder model', 'Bangun model pengganti'], 'ws.alice.ph_built': ['Placeholder model built', 'Model pengganti dibangun'],
   'ws.alice.rz_title': ['Re-zoning', 'Penzonaan ulang'], 'ws.alice.rz_run': ['Compare 1 to 6 sections per level', 'Bandingkan 1 sampai 6 bagian per lantai'], 'ws.alice.rz_sections': ['Sections per level', 'Bagian per lantai'],
   'ws.alice.rz_applied': ['Re-zoned to {n} sections per level', 'Dizonakan ulang menjadi {n} bagian per lantai'],
+  'ws.alice.ifc_title': ['From a BIM model (IFC)', 'Dari model BIM (IFC)'],
+  'ws.alice.ifc_note': ['Open an IFC file and pick a recipe for each element class: each element becomes one, with its length, width, height, volume and level from the model, after the elements it stands on. Play it in 4D from the IFC window.', 'Buka berkas IFC dan pilih resep untuk setiap kelas elemen: setiap elemen menjadi satu, dengan panjang, lebar, tinggi, volume dan lantai dari model, setelah elemen tempatnya berdiri. Putar dalam 4D dari jendela IFC.'],
+  'ws.alice.ifc_open': ['Open an IFC file', 'Buka berkas IFC'], 'ws.alice.ifc_class': ['IFC class', 'Kelas IFC'], 'ws.alice.ifc_skip': ['Not scheduled', 'Tidak dijadwalkan'],
+  'ws.alice.ifc_build': ['Build baseline from the model', 'Bangun jadwal dasar dari model'], 'ws.alice.ifc_built': ['Baseline from the model: {n} elements ({skipped} without geometry left out)', 'Jadwal dasar dari model: {n} elemen ({skipped} tanpa geometri tidak dipakai)'],
+  'ws.alice.ifc_none': ['No element of a chosen class has geometry to measure.', 'Tidak ada elemen dari kelas terpilih yang punya geometri untuk diukur.'],
 };
 
 const en = {}, id = {};

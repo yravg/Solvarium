@@ -47,10 +47,10 @@ What already exists for generative what-ifs is described in `docs/references/gen
 | G9 | "Operation Continuity": one operation is not split across working periods, plus a warning when its duration is longer than one working period of its calendar | Task Continuity video | F69 continuous work exists; the too-long check is missing | partial |
 | G10 | Ordered objectives (drag to rank, lexicographic), presets, project end date, "prioritize precedence logic over resource logic", "maximize compactness by custom property / areas", "minimize constraint tardiness", resource-specific idle / peak targets, max run time | Optimization p1-p6 | weighted sum, fixed list | partial |
 | G11 | Automatic parametrization on upload: every task gets a variable range (crews min / max) without manual setup | One Pager | levers come from `ext.OPT` set by hand | partial |
-| G12 | Solutions scatter (time vs cost), click a point: "What if I add an extra crane?" card with working days, cost, deltas (+$53m, -32 days), Analyze solution | Intelligent Sequencing p3 | chat table; no scatter on the strategy front | partial |
+| G12 | Solutions scatter (time vs cost), click a point: "What if I add an extra crane?" card with working days, cost, deltas (+$53m, -32 days), Analyze solution | Intelligent Sequencing p3 | chat table; no scatter on the strategy front | done: F185 What if scatter |
 | G13 | Cost report per schedule: crews, equipment, materials, each direct vs idle; utilization ratio of crews, equipment, cranes | TCM paper | `idleByRes` total only | partial |
 | G14 | Workweek per crew (night shift) and overtime as a lever ("framing crew overtime for a week") | Core, TCM paper | calendars yes; overtime not a generative lever | partial |
-| G15 | 4D: BIM / IFC upload, baseline generated from the model, 4D playback | Pro, JC | F72 2D zones only | missing |
+| G15 | 4D: BIM / IFC upload, baseline generated from the model, 4D playback | Pro, JC | F72 2D zones only | done: baseline from the IFC model (ifcModel.js, F185 Zones) on top of the existing IFC 4D window (F12) |
 | G16 | Supports: the order between elements (Previous / Next), a hard-coded sequence the search keeps while it varies the rest; Recipe Type Construction / Temporary / Demolition | Recipes video, ETH talk 31:28 | element supports in the Recipe Matrix import (`^` / `$` nodes) | partial |
 | G18 | Duration formula language (`el.*`, `el.$.<prop>`, `pr.*`, `mat.*`, `eq.*`, `num_crews`) with "#VALUE" / DURATION ERROR, Qty Required as an equation | all recipe videos | `analysis/alice/formula.js` | done |
 | G19 | Calendar override per operation (Default / Night Shift / Overtime) while the crew keeps its own | Task Continuity video | none | missing |
@@ -59,13 +59,13 @@ What already exists for generative what-ifs is described in `docs/references/gen
 | G22 | Selective import (New / Existing recipes, update by name) and export of selected recipes to move them between projects | Import / Export videos | whole-book import / export | partial |
 | G23 | Recipe list status (Incomplete, Warnings, Used By, Copy, Delete) | Recipes video | none | missing |
 | G24 | "Trickle down": unlimited crews (= CPM), then the fewest crews per type that keep the finish (ALICE leaves it to the user) | ETH talk 38:45 | `analysis/alice/crews.js` | done |
-| G25 | What If card: Describe What's Different, Saturate all resources, LABOR / EQUIPMENT / MATERIALS / RATES levers, scenario list with day and cost range | Production rates video | chat what-ifs; no card | partial |
-| G26 | Re-zoning (breakdown) as a parameter; placeholder model when no BIM exists | ETH talk 04:05, 21:24 | none | missing |
-| G27 | Manage update: re-plan only the work left after progress | ETH talk 35:35 | data date in the engine; not checked for the generator | open |
+| G25 | What If card: Describe What's Different, Saturate all resources, LABOR / EQUIPMENT / MATERIALS / RATES levers, scenario list with day and cost range | Production rates video | chat what-ifs; no card | done: F185 What If card |
+| G26 | Re-zoning (breakdown) as a parameter; placeholder model when no BIM exists | ETH talk 04:05, 21:24 | none | done: placeholder model and re-zoning sweep (zones.js, F185 Zones) |
+| G27 | Manage update: re-plan only the work left after progress | ETH talk 35:35 | data date in the engine; not checked for the generator | done: rebuild, What If and the generator keep progress and the data date |
 | G28 | Exact-tie links FaS / SaS / FaF / SaF | Recipe Matrix | read as FS / SS / FF / SF flagged `exact` (day grid) | partial |
 | G29 | Generated schedules keep their own resource snapshot ("Changing these will not impact any schedules previously generated") | Import video | scenarios are copies | done |
 | G30 | "Elastic Min" / "Elastic Max" duration toggles | Task Continuity video | not explained in any source | blocked (no source) |
-| G17 | Binary .mpp import | One Pager | refused with a message (`uploadGuard.js` IMP-004, no pure-JS reader) | missing |
+| G17 | Binary .mpp import | One Pager | refused with a message (`uploadGuard.js` IMP-004, no pure-JS reader) | parked for the owner (see docs/handoff/alice-parity.md) |
 
 ## Proposed order (each step: failing test first, then code, then What's new entry)
 
