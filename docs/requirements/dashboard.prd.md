@@ -2,7 +2,7 @@
 
 Date: 2026-11-04. Owner: Enrico. Status: DRAFT, approach A taken by default (owner silent 10 minutes after the
 question, per the owner's standing rule). Roadmap: [../roadmap/dashboard.md](../roadmap/dashboard.md). Live state:
-[../handoff/dashboard.md](../handoff/dashboard.md). Canvas: built next with canvas-to-app-html (link added to the handoff).
+[../handoff/dashboard.md](../handoff/dashboard.md). Canvas: https://claude.ai/artifact/DCPvShGCyb8N57AHjhcbD1 (source `docs/design/dash-canvas/`).
 
 Sources studied for this PRD (2026-11-03/04):
 - the code today (dashboard, Gantt panes, F55, reports menu, plugins, community, agent), file:line in section 9;
@@ -272,7 +272,7 @@ templates (Executive summary, Milestone tracker, Cost, Cash flow, Resources, DCM
 
 | # | Milestone | Outcome | Status | Plan |
 |---|---|---|---|---|
-| 0 | Canvas | Before / After boards for the board, gallery, catalogue, agent and add-in flows; owner review | pending | canvas-to-app-html |
+| 0 | Canvas | Before / After boards for the board, gallery, catalogue, agent and add-in flows; owner review | in-progress (published, owner review open) | canvas-to-app-html |
 | 1 | Chart description + catalogue core | every section 6 row has a query with a fixture value check (no UI) | pending | — |
 | 2 | Board v2 | drag / resize grid, filters, data date, export, present mode; old boards open unchanged | pending | — |
 | 3 | Tiles = panes | any description draws as a Gantt pane and back; 4-pane cap lifted | pending | — |
