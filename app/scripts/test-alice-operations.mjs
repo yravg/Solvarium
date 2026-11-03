@@ -25,5 +25,10 @@ const crewOt = overtimeFor(project, 'concrete_crew');
 ok(A(crewOt.project, 'Slab.2').dur === 1 && A(crewOt.project, 'Wall.1').dur === 2 && A(crewOt.project, 'Slab.1').dur === 4 && crewOt.changed.length === 2, 'overtime for the concrete crew: its ops on the overtime calendar, rebar crew unchanged');
 ok(crewOt.premiumHours > 0, 'overtime hours counted for the premium: ' + crewOt.premiumHours);
 
+const m2 = parseRecipeMatrix(rows, []);
+m2.recipes[0].ops[1].continuous = true; m2.recipes[0].ops[1].calendar = 'Overtime Calendar';
+const p2 = recipeProject(m2, { hoursPerDay: 8 }).project;
+ok(A(p2, 'Slab.2').dur === 1 && A(p2, 'Slab.2').intr.continuous && A(p2, 'Slab.2').alice.calendar === 'Overtime Calendar' && continuityCheck(p2).length === 0, 'continuity and calendar set on the recipe operation survive a rebuild');
+
 console.log(`\n${n - fails}/${n} passed`);
 if (fails) process.exit(1);

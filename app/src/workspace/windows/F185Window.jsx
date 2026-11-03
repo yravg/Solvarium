@@ -1,0 +1,194 @@
+// F185 Recipes (ALICE parity, docs/roadmap/alice-parity.md G2, G3, G8, G9, G19, G22, G23): the recipes of a schedule opened from an ALICE
+// Recipe Matrix (project.alice.model). Recipes tab: list with status, Copy / Delete / Save to library, the operations of one recipe (precedence,
+// crew, min / max crews, duration formula, continuity, calendar) with the hours they give on the elements and the recipe graph; Apply rebuilds the
+// schedule through api.commit; Export writes the Recipe Matrix back; Import takes the ticked recipes of another book. Adjacency tab: groups typed
+// as elements, links and starting points (ALICE draws them on the 3D model), checked and solved into work fronts. Library tab: recipes kept in
+// this browser (api.prefs) for every project. All logic lives in analysis/alice/*; this file is only the screen.
+import React from 'react';
+import { tr, addStrings, useLocale } from '../../i18n/index.js';
+import strings from '../../i18n/ws/alice.js';
+import { Sec, Btn, Chip, Check, Tabs, useAppRev } from './c04kit.jsx';
+import { readSchedule } from '../../io/readSchedule.js';
+import { parseRecipeMatrix, recipeWorkbook, csvRows, exportRecipeMatrix } from '../../analysis/alice/recipeMatrix.js';
+import { recipeStatus, copyRecipe, deleteRecipe, updateOp, mergeRecipes, libraryAdd, fromLibrary, recipeGraph, rebuild } from '../../analysis/alice/recipeEdit.js';
+import { elementsOf, checkGroups, solveAdjacency } from '../../analysis/alice/adjacency.js';
+import { WORKWEEKS } from '../../analysis/alice/operations.js';
+import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.js';
+
+addStrings(strings);
+
+const fmtH = (xs) => {
+  if (!xs.length) return '';
+  if (xs.some(h => !Number.isFinite(h))) return '#VALUE';
+  const lo = Math.min(...xs), hi = Math.max(...xs), r = (v) => Math.round(v * 100) / 100;
+  return lo === hi ? String(r(lo)) : r(lo) + ' - ' + r(hi);
+};
+
+async function matrixOf(file) {
+  const buf = await file.arrayBuffer();
+  if (/\.csv$/i.test(file.name)) { const rows = csvRows(buf); return rows.length ? parseRecipeMatrix(rows, []) : null; }
+  const wb = recipeWorkbook(buf);
+  return wb ? parseRecipeMatrix(wb.recipes, wb.pool) : null;
+}
+
+function Graph({ recipe }) {
+  const g = recipeGraph(recipe), pos = new Map(), rows = new Map();
+  for (const n of g.nodes) { const k = rows.get(n.layer) || 0; rows.set(n.layer, k + 1); pos.set(n.id, { x: 10 + n.layer * 150, y: 10 + k * 44 }); }
+  const w = 10 + (Math.max(...g.nodes.map(n => n.layer)) + 1) * 150, h = 20 + Math.max(...rows.values()) * 44;
+  return (
+    <svg width={w} height={h} role="img" aria-label={tr('ws.alice.graph')} data-testid="f185-graph" style={{ maxWidth: '100%' }}>
+      {g.edges.map((e, i) => { const a = pos.get(e.from), b = pos.get(e.to); return a && b ? <g key={i}><line x1={a.x + 130} y1={a.y + 15} x2={b.x} y2={b.y + 15} stroke="currentColor" opacity=".5" /><text x={(a.x + 130 + b.x) / 2} y={(a.y + b.y) / 2 + 11} fontSize="10">{e.label}</text></g> : null; })}
+      {g.nodes.map(n => { const p = pos.get(n.id); return <g key={n.id}><rect x={p.x} y={p.y} width="130" height="30" rx="4" fill="none" stroke="currentColor" /><text x={p.x + 6} y={p.y + 19} fontSize="11">{(typeof n.id === 'number' ? n.id + ' ' : '') + n.name.slice(0, 20)}</text></g>; })}
+    </svg>
+  );
+}
+
+export default function F185Window({ api }) {
+  useLocale();
+  useAppRev(api);
+  const p = api.project(), a = (p && p.alice) || null;
+  const [draft, setDraft] = React.useState(() => (a && a.model) || null), [dirty, setDirty] = React.useState(false);
+  const [tab, setTab] = React.useState('recipes'), [sel, setSel] = React.useState(null), [msg, setMsg] = React.useState('');
+  const [incoming, setIncoming] = React.useState(null), [pick, setPick] = React.useState([]);
+  const prefs = React.useMemo(() => api.prefs('F185'), [api]), [lib, setLib] = React.useState(() => prefs.get('library', []) || []);
+  const [groups, setGroups] = React.useState(() => (a && a.adjacency) || []);
+  React.useEffect(() => { if (!dirty) setDraft((a && a.model) || null); }, [a && a.model]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fileRef = React.useRef(null), impRef = React.useRef(null);
+
+  const commit = (project, label) => { const r = api.commit(project, label); setMsg(r && r.ok ? label : tr('ws.alice.not_applied', { e: (r && r.error) || '' })); return r && r.ok; };
+  const edit = (m) => { setDraft(m); setDirty(true); };
+
+  if (!a || !draft) {
+    const open = async (e) => {
+      const f = e.target.files && e.target.files[0]; e.target.value = '';
+      if (!f) return;
+      try { const r = readSchedule(await f.arrayBuffer(), f.name); if (r.project && r.project.alice) commit(r.project, tr('ws.alice.opened')); else setMsg(tr('ws.alice.not_matrix')); }
+      catch (err) { setMsg(String(err && err.message || err)); }
+    };
+    return (
+      <div className="c4-body" data-testid="f185">
+        <p data-testid="f185-empty">{tr('ws.alice.empty')}</p>
+        <Btn kind="primary" data-testid="f185-open" onClick={() => fileRef.current && fileRef.current.click()}>{tr('ws.alice.open')}</Btn>
+        <input ref={fileRef} type="file" hidden accept=".csv,.xlsx,.xlsm" onChange={open} />
+        {msg ? <p role="status" data-testid="f185-msg">{msg}</p> : null}
+      </div>
+    );
+  }
+
+  const recipe = draft.recipes.find(r => r.uid === sel) || draft.recipes[0];
+  const hoursOf = (uid, num) => p.activities.filter(x => x.alice && x.alice.recipe === uid && x.alice.num === num).map(x => x.alice.hours);
+  const apply = () => { if (commit(rebuild(p, draft).project, tr('ws.alice.applied'))) setDirty(false); };
+  const exportBook = () => { const m = exportRecipeMatrix(draft); download('recipe-matrix.xlsx', writeXlsx([{ name: 'Recipes', rows: m.recipes }, { name: 'Resource pool', rows: m.pool }]), XLSX_MIME); };
+  const importFile = async (e) => {
+    const f = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    try { const m = await matrixOf(f); if (!m) { setMsg(tr('ws.alice.not_matrix')); return; } setIncoming(m); setPick(m.recipes.map(r => r.name)); }
+    catch (err) { setMsg(String(err && err.message || err)); }
+  };
+  const saveLib = (next) => { setLib(next); prefs.set('library', next); };
+
+  const els = [...elementsOf(p).keys()];
+  const setG = (i, patch) => setGroups(gs => gs.map((g, k) => (k === i ? { ...g, ...patch } : g)));
+  const toggle = (xs, v, on) => (on ? [...new Set([...(xs || []), v])] : (xs || []).filter(x => x !== v));
+  const errors = checkGroups(groups).errors;
+  const withGroups = { ...p, alice: { ...a, adjacency: groups } };
+  const solve = () => {
+    const r = solveAdjacency(withGroups, groups, { seed: 1, tries: 60 });
+    if (!r.ok) { setMsg(r.errors.join('; ')); return; }
+    commit(r.project, tr('ws.alice.solved', { f: r.finish, n: r.tried }));
+  };
+
+  return (
+    <div className="c4-body" data-testid="f185">
+      <Tabs value={tab} onChange={setTab} tabs={[{ v: 'recipes', label: tr('ws.alice.tab_recipes') }, { v: 'adjacency', label: tr('ws.alice.tab_adjacency') }, { v: 'library', label: tr('ws.alice.tab_library') }]} />
+      {msg ? <p role="status" data-testid="f185-msg">{msg}</p> : null}
+
+      {tab === 'recipes' ? <>
+        <div className="c4-row">
+          <Btn kind="primary" data-testid="f185-apply" disabled={!dirty} onClick={apply}>{tr('ws.alice.apply')}</Btn>
+          <Btn data-testid="f185-export" onClick={exportBook}>{tr('ws.alice.export')}</Btn>
+          <Btn data-testid="f185-import" onClick={() => impRef.current && impRef.current.click()}>{tr('ws.alice.import_sel')}</Btn>
+          <input ref={impRef} type="file" hidden accept=".csv,.xlsx,.xlsm" onChange={importFile} />
+          {dirty ? <Chip kind="warn" testid="f185-dirty">{tr('ws.alice.dirty')}</Chip> : null}
+        </div>
+        {incoming ? <Sec title={tr('ws.alice.import_sel')} testid="f185-import-pick">
+          <p>{tr('ws.alice.import_pick')}</p>
+          {incoming.recipes.map(r => <Check key={r.uid} checked={pick.includes(r.name)} onChange={(on) => setPick(xs => toggle(xs, r.name, on))} label={r.name}
+            sub={tr(draft.recipes.some(x => x.name === r.name) ? 'ws.alice.existing' : 'ws.alice.new')} testid={'f185-pick-' + r.uid} />)}
+          <Btn kind="primary" data-testid="f185-import-go" disabled={!pick.length} onClick={() => { edit(mergeRecipes(draft, incoming, pick)); setIncoming(null); }}>{tr('ws.alice.import_go')}</Btn>
+          <Btn onClick={() => setIncoming(null)}>{tr('ws.alice.cancel')}</Btn>
+        </Sec> : null}
+        <Sec title={tr('ws.alice.tab_recipes')} testid="f185-list">
+          <table className="c4-tbl"><thead><tr><th>{tr('ws.alice.c_name')}</th><th>{tr('ws.alice.c_type')}</th><th>{tr('ws.alice.c_ops')}</th><th>{tr('ws.alice.c_status')}</th><th /></tr></thead>
+            <tbody>{draft.recipes.map(r => {
+              const st = recipeStatus(r);
+              return (
+                <tr key={r.uid} aria-selected={recipe && r.uid === recipe.uid} data-testid={'f185-recipe-' + r.uid}>
+                  <td><button type="button" className="c4-link" onClick={() => setSel(r.uid)}>{r.name}</button></td><td>{r.type}</td><td>{r.ops.length}</td>
+                  <td><Chip kind={st.state === 'ok' ? 'good' : st.state === 'warning' ? 'warn' : 'bad'} title={st.warnings.join('\n')}>{st.state === 'warning' ? tr('ws.alice.st_warning', { n: st.warnings.length }) : tr('ws.alice.st_' + st.state)}</Chip></td>
+                  <td>
+                    <Btn data-testid={'f185-copy-' + r.uid} onClick={() => edit(copyRecipe(draft, r.uid))}>{tr('ws.alice.copy')}</Btn>
+                    <Btn data-testid={'f185-delete-' + r.uid} onClick={() => { const d = deleteRecipe(draft, r.uid); edit(d.model); if (d.warnings.length) setMsg(d.warnings.join('; ')); }}>{tr('ws.alice.delete')}</Btn>
+                    <Btn data-testid={'f185-lib-' + r.uid} onClick={() => { saveLib(libraryAdd(lib, r)); setMsg(tr('ws.alice.saved_library', { name: r.name })); }}>{tr('ws.alice.to_library')}</Btn>
+                  </td>
+                </tr>);
+            })}</tbody></table>
+        </Sec>
+        {recipe ? <Sec title={recipe.name} testid="f185-ops">
+          {recipeStatus(recipe).warnings.length ? <ul data-testid="f185-warnings">{recipeStatus(recipe).warnings.map(w => <li key={w}>{w}</li>)}</ul> : null}
+          <table className="c4-tbl"><thead><tr>{['c_num', 'c_op', 'c_prec', 'c_crew', 'c_min', 'c_max', 'c_dur', 'c_hours', 'c_cont', 'c_cal'].map(k => <th key={k}>{tr('ws.alice.' + k)}</th>)}</tr></thead>
+            <tbody>{recipe.ops.map(o => {
+              const up = (patch) => edit(updateOp(draft, recipe.uid, o.num, patch));
+              const lbl = (k) => tr('ws.alice.' + k) + ' ' + o.num;
+              return (
+                <tr key={o.num} data-testid={'f185-op-' + o.num}>
+                  <td>{o.num}</td><td>{o.name}</td>
+                  <td><input aria-label={lbl('c_prec')} value={o.precedence || ''} onChange={e => up({ precedence: e.target.value })} size={10} /></td>
+                  <td><input aria-label={lbl('c_crew')} value={o.crew || ''} onChange={e => up({ crew: e.target.value })} size={12} /></td>
+                  <td><input aria-label={lbl('c_min')} type="number" min={0} value={o.min ?? ''} onChange={e => up({ min: Math.max(0, +e.target.value || 0) })} style={{ width: 52 }} /></td>
+                  <td><input aria-label={lbl('c_max')} type="number" min={0} value={o.max ?? ''} onChange={e => up({ max: Math.max(0, +e.target.value || 0) })} style={{ width: 52 }} /></td>
+                  <td><input aria-label={lbl('c_dur')} value={o.duration || ''} onChange={e => up({ duration: e.target.value })} size={14} data-testid={'f185-dur-' + o.num} /></td>
+                  <td data-testid={'f185-hours-' + o.num}>{fmtH(hoursOf(recipe.uid, o.num))}</td>
+                  <td><input type="checkbox" aria-label={lbl('c_cont')} checked={!!o.continuous} onChange={e => up({ continuous: e.target.checked })} /></td>
+                  <td><select aria-label={lbl('c_cal')} value={o.calendar || 'Default Calendar'} onChange={e => up({ calendar: e.target.value === 'Default Calendar' ? undefined : e.target.value })}>
+                    {Object.keys(WORKWEEKS).map(c => <option key={c} value={c}>{c}</option>)}</select></td>
+                </tr>);
+            })}</tbody></table>
+          <h4>{tr('ws.alice.graph')}</h4>
+          <Graph recipe={recipe} />
+        </Sec> : null}
+      </> : null}
+
+      {tab === 'adjacency' ? <Sec title={tr('ws.alice.groups')} testid="f185-adjacency">
+        <p>{tr('ws.alice.links_note')}</p>
+        {groups.map((g, i) => (
+          <fieldset key={i} data-testid={'f185-group-' + i}>
+            <legend><input aria-label={tr('ws.alice.group_name')} value={g.name} onChange={e => setG(i, { name: e.target.value })} /></legend>
+            <p>{tr('ws.alice.counts', { e: (g.elements || []).length, s: (g.starts || []).length })}</p>
+            <table className="c4-tbl"><thead><tr><th>{tr('ws.alice.elements')}</th><th>{tr('ws.alice.in_group')}</th><th>{tr('ws.alice.starts')}</th></tr></thead>
+              <tbody>{els.map(e => <tr key={e}><td>{e}</td>
+                <td><input type="checkbox" aria-label={tr('ws.alice.elements') + ' ' + e} checked={(g.elements || []).includes(e)} onChange={ev => setG(i, { elements: toggle(g.elements, e, ev.target.checked), starts: ev.target.checked ? g.starts : toggle(g.starts, e, false) })} /></td>
+                <td><input type="checkbox" aria-label={tr('ws.alice.starts') + ' ' + e} disabled={!(g.elements || []).includes(e)} checked={(g.starts || []).includes(e)} onChange={ev => setG(i, { starts: toggle(g.starts, e, ev.target.checked) })} /></td></tr>)}</tbody></table>
+            <label>{tr('ws.alice.links')}<br />
+              <textarea rows={4} cols={40} data-testid={'f185-links-' + i} defaultValue={(g.links || []).map(l => l.join('-')).join('\n')}
+                onChange={e => setG(i, { links: e.target.value.split('\n').map(s => s.split('-').map(x => x.trim())).filter(l => l.length === 2 && l[0] && l[1]) })} /></label>
+            <Btn onClick={() => setGroups(gs => gs.filter((_, k) => k !== i))}>{tr('ws.alice.delete')}</Btn>
+          </fieldset>))}
+        <div className="c4-row">
+          <Btn data-testid="f185-group-new" onClick={() => setGroups(gs => [...gs, { name: tr('ws.alice.group_default', { n: gs.length + 1 }), elements: [], links: [], starts: [] }])}>{tr('ws.alice.group_new')}</Btn>
+          <Btn data-testid="f185-groups-save" onClick={() => commit(withGroups, tr('ws.alice.groups_saved'))}>{tr('ws.alice.save_groups')}</Btn>
+          <Btn kind="primary" data-testid="f185-solve" disabled={!groups.length || errors.length > 0} onClick={solve}>{tr('ws.alice.solve')}</Btn>
+        </div>
+        {groups.length ? (errors.length ? <ul data-testid="f185-group-errors">{errors.map(e => <li key={e}>{e}</li>)}</ul> : <Chip kind="good" testid="f185-feasible">{tr('ws.alice.feasible')}</Chip>) : null}
+      </Sec> : null}
+
+      {tab === 'library' ? <Sec title={tr('ws.alice.tab_library')} testid="f185-library">
+        {!lib.length ? <p>{tr('ws.alice.lib_empty')}</p> : (
+          <table className="c4-tbl"><tbody>{lib.map(r => (
+            <tr key={r.name}><td>{r.name}</td><td>{r.type}</td><td>{r.ops.length}</td>
+              <td><Btn data-testid={'f185-libadd-' + r.name} onClick={() => edit(fromLibrary(draft, lib, r.name))}>{tr('ws.alice.lib_add')}</Btn>
+                <Btn onClick={() => saveLib(lib.filter(x => x.name !== r.name))}>{tr('ws.alice.lib_remove')}</Btn></td></tr>))}</tbody></table>)}
+      </Sec> : null}
+    </div>
+  );
+}
