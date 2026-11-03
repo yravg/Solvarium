@@ -162,6 +162,7 @@ export const NOT_IN_CI = {
   'test:favs-ui': 'browser suite, needs a dev server (UI_URL)',
   'test:home-tab-ui': UI,
   'test:home-pane-ui': UI,
+  'test:home-thread-ui': UI,
   'test:pane-fit-ui': UI,
   'test:session-rail-ui': UI,
   'test:solvamods-ui': UI,
