@@ -6,6 +6,7 @@
 import { pickOrg, savedOrg } from './account.js';
 import { setAuditContext, syncLocalAudit } from './auditLog.js';
 import { STORAGE_KEYS } from '../ids.js';
+import { mergeSessionText } from '../agent/sessions.js';
 const P = STORAGE_KEYS.projects;
 const MAP = [
   [/^airl\.projects\.v1$/, () => ['project', 'index']],
@@ -52,14 +53,17 @@ export async function openRemoteStorage({ org, fetchImpl = globalThis.fetch, bas
   // (merge3.js), and the merge is saved; takeNotice() says what was merged. A field both changed is not saved: the cache
   // takes their record, the write waits in `open` and the refusal (code 'conflict') lists the fields for resolve(key, picks).
   // A record that cannot be merged (not JSON, created twice, two new ids in the index) is refused whole, as before.
-  // Pointers and chat history stay last-write-wins. `quiet`: the caller reads conflicts() itself, no refusal is queued.
+  // home-hub SES-009: the chat session list is written on its revision too; on 409 the two lists merge by id (agent/sessions.js
+  // mergeSessionLists), so two devices never drop each other's sessions. Pointers and lessons stay last-write-wins.
+  // `quiet`: the caller reads conflicts() itself, no refusal is queued.
   const send = (key, method, data, prior, picks, quiet = !!picks) => {
-    const [kind, id] = recordFor(key), guarded = kind === 'version' || kind === 'scenario' || id === 'index', name = method + ' ' + kind + '/' + id;
+    const [kind, id] = recordFor(key), guarded = kind === 'version' || kind === 'scenario' || kind === 'session' || id === 'index', name = method + ' ' + kind + '/' + id;
     const lost = (theirs, refusal) => { if (cache.get(key) === data) cache.set(key, theirs); if (refusal && !quiet) refused.push({ key, code: 'conflict', ...refusal }); };
     const put = async () => { // → the response when it is not a merge matter, else nothing
       for (let n = 0, text = data, note = null; n < 4; n++) { // ponytail: 4 tries; a colleague saving faster than that leaves an error and the write unsaved
         const theirs = synced.get(key);
-        if (prior !== theirs && theirs !== undefined) {
+        if (prior !== theirs && theirs !== undefined && kind === 'session') text = mergeSessionText(prior, data, theirs); // SES-009: by id, never refused
+        else if (prior !== theirs && theirs !== undefined) {
           const m = prior === undefined ? null : (await import('./merge3.js')).mergeText(prior, data, theirs, picks);
           if (!m || m.conflicts.some(c => !c.path || (id === 'index' && c.path === 'seq'))) {
             open.delete(key); errors.push(name + ': HTTP 409');

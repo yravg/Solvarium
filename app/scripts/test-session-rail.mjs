@@ -1,10 +1,13 @@
-// Session rail on Home (docs/requirements/home-hub.prd.md SES-001 to SES-008; canvas board HM17): the section models are pure
+// Session rail on Home (docs/requirements/home-hub.prd.md SES-001 to SES-010; canvas board HM17): the section models are pure
 // (workspace/logic/sessionRail.js), the session record gains status / pinned / paneTabs / outputs / changes additively (agent/sessions.js
-// patch). Hand-computed cases only. Usage: node scripts/test-session-rail.mjs
+// patch). SES-009 sync is proved against a stubbed organisation records API. Hand-computed cases only. Usage: node scripts/test-session-rail.mjs
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as R from '../src/workspace/logic/sessionRail.js';
-import { createSessions } from '../src/agent/sessions.js';
+import { createSessions, mergeSessionLists, mergeSessionText } from '../src/agent/sessions.js';
+import { openRemoteStorage } from '../src/projects/remoteStorage.js';
+import { createJobs } from '../src/workspace/shell/jobStore.js';
+import { runningJobs } from '../src/workspace/logic/activity.js';
 import { buildGrounding, chatHistory } from '../src/agent/models.js';
 import rail from '../src/i18n/ws/rail.js';
 
@@ -161,7 +164,7 @@ eq(R.connectors({ providers: [{ id: 'ollama', name: 'Ollama (local)', ready: fal
   eq(t.rows.map(r => [r.id, r.age.n, r.age.unit, r.stop, r.stopping]), [['opt', 1, 'm', true, false], ['imp1', 1, 'm', true, false], ['mc', 38, 's', true, true]], 'age in s below a minute, m below an hour; Stop where the job can stop');
   eq(t.finished, 2, 'finished: level and optimize after the session started (accepted is a change, the import was before)');
   eq(R.ageOf(3 * 3600000 + 1), { n: 3, unit: 'h' }, 'hours from an hour up');
-  eq(R.tasks({ running: [], seen: {}, now: 0, updates: null, since: 0 }), { rows: [], finished: 0 }, 'nothing running, nothing finished');
+  eq(R.tasks({ running: [], seen: {}, now: 0, updates: null, since: 0 }), { rows: [], finished: 0, scope: 'session' }, 'nothing running, nothing finished');
 }
 
 // ---- SES-008 Switcher: this schedule's sessions grouped, pinned first, the current one marked; resume carries the pane tabs
@@ -177,7 +180,7 @@ eq(R.connectors({ providers: [{ id: 'ollama', name: 'Ollama (local)', ready: fal
   ];
   const g = R.switcher(list, { project: 'RIV', current: 'a', query: '', dayStart });
   eq(g.map(x => [x.group, x.items.map(i => i.id)]), [['pinned', ['c']], ['today', ['a', 'b']], ['week', ['d']], ['older', ['f']]], 'pinned first, then today / yesterday / last 7 days / older; other schedules left out (SES-010 is P1)');
-  eq(g[1].items[0], { id: 'a', title: 'Holiday calendar check', current: true, paneTabs: 2, pending: 1, outputs: 0, status: 'waiting' }, 'a row carries its pane tabs and what waits for Accept');
+  eq(g[1].items[0], { id: 'a', title: 'Holiday calendar check', current: true, paneTabs: 2, pending: 1, outputs: 0, status: 'waiting', pinned: false }, 'a row carries its pane tabs and what waits for Accept');
   eq(g[3].items[0].title, '', 'an untitled session keeps an empty title (the view says New session)');
   eq(R.switcher(list, { project: 'RIV', current: null, query: 'why', dayStart }).map(x => x.items.map(i => i.id)), [['b']], 'search matches the title');
   eq(R.switcher(list, { project: 'RIV', current: null, query: 'zzz', dayStart }), [], 'no hit, no group');
@@ -195,6 +198,102 @@ eq(R.connectors({ providers: [{ id: 'ollama', name: 'Ollama (local)', ready: fal
   eq(R.paneTabs(null), [], 'no layout, no tabs');
   eq(R.resumePlan(ws, [{ id: 'F102', props: null }, { id: 'F85', props: null }]), { close: ['F03'], open: [{ id: 'F102', props: null }] }, 'resume closes the pane tabs the session did not have and opens the missing ones');
   eq(R.sameTabs([{ id: 'F85', props: null }], [{ id: 'F85', props: null }]), true, 'same tabs');
+}
+
+// ---- SES-010: every schedule's sessions, grouped by schedule, the open schedule first; search; pin
+{
+  const day = 86400000, dayStart = 10 * day;
+  const list = [
+    { id: 'a', title: 'Holiday calendar check', project: 'RIV', updated: dayStart + 5000, turns: [] },
+    { id: 'b', title: 'Crane plan', project: 'OTH', updated: dayStart + 9000, turns: [] },
+    { id: 'c', title: 'Weekly look-ahead', project: 'RIV', updated: dayStart - 5000, pinned: true, turns: [] },
+    { id: 'd', title: 'Old tender', project: 'TND', updated: dayStart - 40 * day, turns: [] },
+    { id: 'e', title: 'Loose question', project: '', updated: dayStart + 100, turns: [] },
+  ];
+  const names = { RIV: 'Riverside Depot', OTH: 'Other works' };
+  const all = R.switcherAll(list, { project: 'RIV', current: 'a', query: '', dayStart, names });
+  // RIV is open: first. Then by newest session: OTH (dayStart+9000), '' (dayStart+100), TND (40 days ago)
+  eq(all.map(x => [x.project, x.name, x.open]), [['RIV', 'Riverside Depot', true], ['OTH', 'Other works', false], ['', '', false], ['TND', 'TND', false]], 'one group per schedule, the open one first, then by newest session; a schedule with no known name shows its code');
+  eq(all[0].groups.map(g => [g.group, g.items.map(i => i.id)]), [['pinned', ['c']], ['today', ['a']]], 'inside a schedule the day groups stay, pinned first');
+  eq(all[0].groups[0].items[0].pinned, true, 'a row says whether it is pinned');
+  eq(R.switcherAll(list.slice(0, 2), { project: 'RIV', current: null, query: '', dayStart, names }).map(x => x.project), ['RIV', 'OTH'], '2 schedules give 2 groups, the open one first (PRD acceptance)');
+  eq(R.switcherAll(list, { project: 'RIV', current: null, query: 'crane', dayStart, names }).map(x => [x.project, x.groups[0].items[0].id]), [['OTH', 'b']], 'search matches the title across schedules');
+  eq(R.switcherAll(list, { project: 'RIV', current: null, query: 'other', dayStart, names }).map(x => x.project), ['OTH'], 'and the schedule name');
+  eq(R.switcherAll(list, { project: 'NONE', current: null, query: '', dayStart, names })[0].project, 'OTH', 'no schedule open: newest schedule first');
+  eq(R.switcherAll([], { project: 'RIV', current: null, query: '', dayStart }), [], 'no sessions, no group');
+  // a pin survives a reload: it is written to the store (patch) and read back by a new store on the same storage
+  const storage = mem();
+  const S1 = createSessions(storage, () => 1000), x = S1.create({ project: 'RIV' });
+  S1.patch(x.id, { pinned: true });
+  const S2 = createSessions(storage, () => 1000);
+  eq(R.switcherAll(S2.list(), { project: 'RIV', current: null, query: '', dayStart: 0 })[0].groups[0], { group: 'pinned', items: [{ id: x.id, title: '', current: false, paneTabs: 0, pending: 0, outputs: 0, status: 'new', pinned: true }] }, 'a pin survives a reload (a new store on the same storage reads it)');
+}
+
+// ---- SES-009: the session list merges three ways by id when two devices write it (agent/sessions.js mergeSessionLists)
+{
+  const s = (id, updated, title = id) => ({ id, title, updated, turns: [] });
+  const prior = [s('a', 1), s('b', 1), s('c', 1)];
+  // mine: added m, changed a (updated 5), deleted c; theirs: added t, changed b (updated 4), deleted nothing
+  const mine = [s('m', 6), s('a', 5, 'a mine'), s('b', 1)];
+  const theirs = [s('t', 7), s('a', 1), s('b', 4, 'b theirs'), s('c', 1)];
+  eq(mergeSessionLists(prior, mine, theirs).map(x => [x.id, x.title]), [['t', 't'], ['m', 'm'], ['a', 'a mine'], ['b', 'b theirs']], 'both new sessions stay, each side keeps its own change, my delete of an unchanged session holds; newest first');
+  eq(mergeSessionLists([s('a', 1)], [s('a', 3, 'mine')], [s('a', 2, 'theirs')]).map(x => x.title), ['mine'], 'both changed one session: the newer one wins');
+  eq(mergeSessionLists([s('a', 1)], [s('a', 2, 'mine')], [s('a', 2, 'theirs')]).map(x => x.title), ['mine'], 'a tie keeps mine');
+  eq(mergeSessionLists([s('a', 1)], [s('a', 1, 'changed')], []).map(x => x.title), ['changed'], 'they deleted it but I changed it: it stays');
+  eq(mergeSessionLists([s('a', 1)], [], [s('a', 1, 'theirs edit')]).map(x => x.title), ['theirs edit'], 'I deleted it but they changed it: it stays');
+  eq(mergeSessionLists(undefined, [s('a', 1)], [s('b', 2)]).map(x => x.id), ['b', 'a'], 'no prior (first write of a new organisation): a union');
+  eq(JSON.parse(mergeSessionText('not json', JSON.stringify([s('a', 1)]), JSON.stringify([s('b', 2)]))).map(x => x.id), ['b', 'a'], 'mergeSessionText reads broken text as an empty list');
+  const big = Array.from({ length: 150 }, (_, i) => s('m' + i, i)), big2 = Array.from({ length: 150 }, (_, i) => s('t' + i, 1000 + i));
+  eq(mergeSessionLists([], big, big2).length, 200, 'the merged list keeps the store cap (200)');
+}
+
+// SES-009 round trip with a stubbed remote (the organisation records API: list, PUT with base, 409 with the current record)
+{
+  const rec = new Map(); let stamp = 0;
+  const fetchImpl = async (u, init = {}) => {
+    const m = /\/records\/(\w+)(?:\/([^/?]+))?$/.exec(u), kind = m[1], id = m[2] && decodeURIComponent(m[2]), key = kind + '/' + id;
+    const json = (status, body) => ({ ok: status < 300, status, json: async () => body });
+    if (!init.method || init.method === 'GET') return id ? (rec.has(key) ? json(200, rec.get(key)) : json(404, {})) : json(200, [...rec.values()].filter(r => r.kind === kind));
+    if (init.method === 'PUT') {
+      const b = JSON.parse(init.body), cur = rec.get(key);
+      if (b.base != null && cur && cur.updatedAt !== b.base) return json(409, { conflict: true, current: cur });
+      const r = { kind, id, data: b.data, updatedAt: 't' + (++stamp) }; rec.set(key, r); return json(200, r);
+    }
+    rec.delete(key); return json(200, {});
+  };
+  let clock = 100;
+  const A = await openRemoteStorage({ org: 'o1', fetchImpl }), B = await openRemoteStorage({ org: 'o1', fetchImpl });
+  const SA = createSessions(A, () => clock), SB = createSessions(B, () => clock);
+  const a1 = SA.create({ project: 'RIV' }); SA.save(a1.id, [{ role: 'user', text: 'From device A', t: 1 }]); SA.patch(a1.id, { outputs: [{ kind: 'report', id: 'r1', title: 'Health report', at: 2 }] });
+  await A.flush();
+  clock = 200;
+  const b1 = SB.create({ project: 'RIV' }); SB.save(b1.id, [{ role: 'user', text: 'From device B', t: 3 }]); // B opened before A wrote: its write meets a 409 and merges
+  await B.flush();
+  eq([A.errors, B.errors], [[], []], 'both devices wrote without an error');
+  const C = await openRemoteStorage({ org: 'o1', fetchImpl }), SC = createSessions(C);
+  eq(SC.list().map(x => x.title).sort(), ['From device A', 'From device B'], 'a third device (a reload) sees the sessions of A and B');
+  eq(SC.get(a1.id).outputs.map(o => o.title), ['Health report'], 'with their outputs');
+  eq(SB.list().map(x => x.id).sort(), [a1.id, b1.id].sort(), 'device B holds the merged list after its write');
+  // offline: a plain localStorage-shaped store, no network, the same behaviour as before
+  const local = mem(), SL = createSessions(local), l1 = SL.create({ project: 'RIV' });
+  eq(JSON.parse(local.getItem('airl.agent.sessions.v1')).map(x => x.id), [l1.id], 'offline the sessions stay in the browser storage');
+}
+
+// ---- jobs carry the session that started them; Background tasks filters by it, all jobs when none carries one
+{
+  const J = createJobs(() => 0);
+  J.start({ id: 'level:1', kind: 'level', session: 's1' });
+  J.start({ id: 'imp', kind: 'import' });
+  eq(J.list().map(j => [j.id, j.session]), [['level:1', 's1'], ['imp', null]], 'a job keeps the session that started it (none: null)');
+  const run = runningJobs({ mc: null, drag: null, opt: { running: true, paused: false, iter: 3, session: 's2' }, workers: 0, jobs: J.list() });
+  eq(run.map(j => [j.id, j.session]), [['opt', 's2'], ['level:1', 's1'], ['imp', null]], 'runningJobs passes the session on (the optimizer from its run)');
+  const tk = (session, running) => R.tasks({ running, seen: {}, now: 0, updates: [], since: 0, session });
+  eq([tk('s1', run).rows.map(r => r.id), tk('s1', run).scope], [['level:1'], 'session'], 'with tagged jobs the rail lists this session\'s own');
+  eq(tk('s9', run).rows.map(r => r.id), [], 'another session sees none of them');
+  const untagged = run.map(j => ({ ...j, session: null }));
+  eq([tk('s1', untagged).rows.map(r => r.id), tk('s1', untagged).scope], [['opt', 'level:1', 'imp'], 'all'], 'no job names a session: every running job shows (scope all, the view says so)');
+  eq(tk('s1', []).scope, 'session', 'nothing running: no note');
+  ok(/\bopt\.session\s*=/.test(src('workspace/logic/optRun.js')), 'an optimize started from a Skedy session (chatOptimise) carries the session id');
 }
 
 // ---- wiring: one slot in HomeTab, lazy view, Accept through agentDecide, strings in EN and ID
