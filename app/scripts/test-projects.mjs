@@ -250,6 +250,19 @@ console.log('parent proposal on import (US-EN01): activity-ID overlap, two conse
   ok((await first).id === 9 && toasts.at(-1) === 'Saved Update 2 · data date 2027-02-01', 'when it lands the toast names the version and its data date');
   sv.projApi.saveVersion = async () => { calls++; throw new Error('disk full'); };
   ok((await sv.projSaveVersion(1)) === null && calls === 2 && !sv._savingVersion, 'a failed save releases the guard, so the user can retry');
+
+  console.log('review F106: Save version keeps the open schedule\'s data date, not the next period');
+  const dv = mkApp();
+  await imp(dv, 'D1.xer', i1, x1);
+  await dv.projLoad();
+  const row = (await dv.projApi.projects())[0], c0 = row.cutoffs[0];
+  ok(await dv.projOpen(row, c0.id), 'the version is open');
+  dv.project = { ...dv._custom.project, dataDate: 10 };
+  dv.startUTC = () => Date.UTC(2027, 0, 1); dv.toastUndo = () => {};
+  const sd = await dv.projSaveVersion(c0.id);
+  ok(sd && sd.cutoff_date === '2027-01-11', 'data date day 10 from 1 Jan 2027 saves as 2027-01-11: ' + (sd && sd.cutoff_date));
+  const sd2 = await dv.projSaveVersion(sd.id);
+  ok(sd2 && sd2.cutoff_date !== '2027-01-11', 'a date another version already has falls back to the next period: ' + (sd2 && sd2.cutoff_date));
 }
 
 {
