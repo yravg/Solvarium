@@ -67,12 +67,14 @@ export const saveInputs = (ctx, inputs) => {
   ctx.setAn('risk', { inputs, inputsKey: inputsKey(ctx) });
   return true;
 };
+// shortcut: ctx.plan is the last levelled run, not the Gantt display toggle; upgrade when the context carries st.display
+export const levelledShown = (ctx) => !!(ctx.plan && ctx.plan.ok !== false);
 export function riskState(ctx) {
   const r = ctx.an.risk || {};
   const demo = ctx.isDemo;
   const rs = regStore(ctx), ms = r.groups && r.branches ? null : modelStore(ctx);
   return {
-    iterations: r.iterations || DEFAULT_ITERATIONS, seed: r.seed ?? 42, mode: r.mode || 'pre', unit: r.unit || 'h:mm', rc: !!r.rc,
+    iterations: r.iterations || DEFAULT_ITERATIONS, seed: r.seed ?? 42, mode: r.mode || 'pre', unit: r.unit || 'h:mm', rc: r.rc !== undefined ? !!r.rc : levelledShown(ctx), // review F58: a levelled plan is sampled levelled unless the user unticks it
     inputs: (r.inputs && (!r.inputsKey || r.inputsKey === inputsKey(ctx)) ? r.inputs : null) || savedInputs(ctx) || (demo && ctx.project ? templateInputs(ctx.project) : {}),
     register: rs ? rs.list() : r.register || (demo ? DEMO_REGISTER.map(x => ({ ...x, actsShown: x.acts, acts: x.acts.map(a => DEMO_ACT_MAP[a] || a), cost: x.cost ?? 1.5, mitigationCost: x.postProb < x.prob ? 0.4 : 0 })) : []),
     proposed: r.proposed || null,

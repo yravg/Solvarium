@@ -303,5 +303,27 @@ export { createElement } from 'react';`);
   h = html({ iterations: 100000 }, stressProject(P, 5000));
   ok(/data-testid="risk-slow-run"/.test(h) && !/risk-low-iterations-setting/.test(h) , '5,000 activities x 100,000 iterations: the run bar adds the "About n s" note'); }
 
+console.log('review F58: the levelled plan and Spider\'s scenario files (shipped 1km road demo with progress)');
+{ const { readFileSync } = await import('node:fs');
+  const { readSchedule } = await import('../src/io/readSchedule.js');
+  const { siblingNames, loadSiblingInputs } = await import('../src/analysis/risk/scenarioSiblings.js');
+  const { levelledShown } = await import('../src/analysis/risk/runState.js');
+  const dir = new URL('../public/uploads/demo-files/spider/', import.meta.url);
+  const bytes = async (n) => { try { const b = readFileSync(new URL(n, dir)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); } catch { return null; } };
+  const read = (b, n) => readSchedule(b, n, {});
+  ok(JSON.stringify(siblingNames('1km_road.005.sprj')) === JSON.stringify({ opt: '1km_road_opt.005.sprj', exp: '1km_road_exp.005.sprj', pes: '1km_road_pes.005.sprj' }) && siblingNames('1km_road_opt.005.sprj') === null && siblingNames('x.xer') === null, 'siblingNames: the plan names its three scenario files; a scenario file or another format has none');
+  const base = await read(await bytes('1km_road.005.sprj'), '1km_road.005.sprj'), p = base.project;
+  const got = await loadSiblingInputs('1km_road.005.sprj', p, bytes, read);
+  const trn = got && got.inputs.trn;
+  ok(got && Object.keys(got.inputs).length === 6 && trn && trn.o === 8 && trn.ml === 8 && trn.p === 11 && !got.inputs.drl, 'the three files give three-point inputs on the 6 unfinished activities with a spread (trn, active: remaining 8 / 8 / 11); complete rows stay out');
+  ok((await loadSiblingInputs('1km_road.005.sprj', p, async (n) => (n.includes('_pes') ? null : bytes(n)), read)) === null, 'a missing scenario file gives no inputs (the run keeps the inputs on screen)');
+  ok(levelledShown({ plan: { ok: true } }) && !levelledShown({ plan: null }) && !levelledShown({ plan: { ok: false } }), 'resource-constrained is the default when a levelled plan exists');
+  const day0 = Date.parse(String(base.meta.day0).slice(0, 10)), target = (Date.UTC(2020, 1, 8) - day0) / 864e5;
+  const P = (rc) => { const r = simulate(p, { inputs: got.inputs, events: [], groups: [], branches: [] }, { iterations: 500, seed: 42, rc }); const f = r.finish[0]; return f.filter(x => x <= target).length / f.length; };
+  const pCpm = P(false), pLev = P(true);
+  console.log('    P(finish <= 08 Feb 2020): CPM ' + (pCpm * 100).toFixed(1) + '%, levelled (AIRL day grid) ' + (pLev * 100).toFixed(1) + '% (Spider: about 0%)');
+  ok(pLev < pCpm && pLev === P(true), 'the levelled sample is below the CPM one and repeats with the same seed');
+}
+
 console.log(fails ? `\n✗ ${fails} failed` : '\n✓ Monte Carlo suite passed');
 process.exit(fails ? 1 : 0);
