@@ -12,10 +12,17 @@ Canvas: https://claude.ai/artifact/DCPvShGCyb8N57AHjhcbD1 (source `docs/design/d
 | 1 Description + catalogue core | done | `b5c42d361`: `app/src/dashboard/{describe,catalogue,query,convert}.js`, `scripts/test-dashboard.mjs` 557/557 |
 | 2 Board v2 | done | `661a52abe` board.js page ops (`test-dashboard-board.mjs` 69), `75e5f87f6` Board v2 UI (Board.jsx, Chart.jsx, board.css, DashboardTab/DashCompose, state/dashboard.js, wc.js strings), `b44a5720a` review fixes, `b1c1e2492` lazy board context, `e0b8c05a0` Empty page on suggest.js/templates.js; `test-dashboard-ui.mjs` all passed on :33033 (9 XLSX sheets, 375 px 0 px over, viewer lock, drill-down) |
 | 3 Tiles = panes | done | `e22134116` description panes, Mode picker, Place in dashboard, shared `evaPane`; `43c09605b` scroll over the cap; `22f2e99e4` house Select; `b6a9a9f8e` placement through board.addWidget; `test-dashboard-panes.mjs` 1381 checks (cost / cumulative / workload / EVA description pane = built-in pane points), PROJGANTTPLACEDIAGRAMSTODASHBOARD bound |
-| 4 Templates + suggestions | logic done, gallery UI in step 2 | `469a31093`: `app/src/dashboard/templates.js` (17 built-ins in D02 order, applyTemplate with missing reasons, templatesFromModes, template files), `suggest.js` (suggestWidgets -> { suggested, notSuggested }, suggestTemplates -> [{ template, why, missing }]), `scripts/test-dashboard-templates.mjs` 520 checks |
+| 4 Templates + suggestions | done (gallery in the Board, `e0b8c05a0`) | `469a31093`: `app/src/dashboard/templates.js` (17 built-ins in D02 order, applyTemplate with missing reasons, templatesFromModes, template files), `suggest.js` (suggestWidgets -> { suggested, notSuggested }, suggestTemplates -> [{ template, why, missing }]), `scripts/test-dashboard-templates.mjs` 520 checks |
 | 5 Spider Modes import | done | `ff3133110`: `app/src/io/spiderModes.js` (`ext.SPMODES = { modes, report }`), `scripts/test-spider-modes.mjs` 32/32 with the sample (SKIP without `AIRL_SPIDER_MODES_FILE` / key `spider-modes-sample`) |
 | 6 Agent | done, doors done | `75d43e373` tools.js (8 tools, runDashTool, dashHash) + agent/dashChat.js + proposal card, `4ee99af83` page ids, `dd62a2a11` wiring in agent/dashApp.js; `test-dashboard-agent.mjs` 85/85, test:agent "eval: dashboard cases 11/11", `test-dashboard-agent-ui.mjs` all passed. Doors: `3484beef0` pricedOrRated to costs.js, `2aa3509ec` server/bridge/dash.mjs (tools `solv.dashboard.<tool>` without underscores, e.g. addwidget; WebMCP `dashboard_<tool>` behind its switch), `test-dashboard-doors.mjs` equal hash on core / MCP / CLI / WebMCP |
 | 7 Add-ins | done; Publish needs a server line | `aae077558` logic (dashboards asset kind, code tile form addin, kill reasons, share), `ff14bfabc` Board UI, `f5688cdd9` jsx-literals; `test-dashboard-addins.mjs` 58, `test-dashboard-addins-ui.mjs` 13/13 on a fresh Vite. A real Publish gets 400 until `server/community.mjs` accepts kind dashboard (claimed by hard-sec) |
+| Canvas gaps D01/D04/D11/D13 | done | `2be349c83` ragOf in board.js, `3bba0ab9d` agent widget under the KPI strip, `f53bca6e0` ghost tile + From your words + Change… (WidgetEditor.jsx), `d5bf90a69` one-image page PNG, `22c69a633` one-row toolbar with More; board 83, agent 107, UI walks green on a fresh Vite |
+| Canvas gaps D05 | done | `db0446873` panes by form, stacked tile per Mode, ScaleUnit zoom, pane strip; panes 1674 |
+| Doors DSH-033 | done | `3484beef0`, `2aa3509ec` (see step 6) |
+| What's new + registry | done | `144e6e7d4`, `13bf32bae`, `b83bce5b4`, `a4964bd0e` (DSH-2/3/3B/6/7/11/33); HT-88, HT-461-462 |
+| D4 decisions (PRD 11) | recorded | `bdfe820fe`: personal + shared, no forced template per kind, no PowerPoint, Possible x Feasible follows the sample |
+| Last gaps + personal copy for every role | in progress (agent dsh-last-gaps, until 10:30 +08:00) | open: Shared / My copy switch for every role, preview for a proposal that makes a new page, widget editor from a tile (+ Show on Gantt), page PNG borders and fills, banana band in the pane SVG export |
+| Showcase Publish (DSH-042) | blocked, owner | `server/community.mjs` claimed by hard-sec (stale); only the owner may release or reassign it |
 
 ## Research behind the PRD (2026-11-03/04)
 
@@ -110,6 +117,7 @@ export.
 | dsh-gaps-board | D11 ghost tile, Change… button, From your words, row-2 placement, ragOf to board.js, one-image page PNG, one-row toolbar | Agent-tool worktree (removed) | finished: `2be349c83`..`22c69a633` |
 | dsh-gaps-panes | D05 pane bars by form, stacked placement, Mode ScaleUnit, pane strip | Agent-tool worktree (removed) | finished: `db0446873` |
 | dsh-doors | DSH-033 doors (`server/bridge/dash.mjs`, index.mjs, webmcp.js, bridge.manifest.json, `test-dashboard-doors.mjs`) | Agent-tool worktree (removed) | finished |
+| dsh-last-gaps | personal copy for every role + 4 small gaps | Agent-tool worktree under `.claude/worktrees/`, Vite :33098 | `.checkpoints/dsh-last-gaps.md` in its worktree |
 
 Page shape fixed for wave 2: `ext.DASH.boards = { pages: [{ id, title, filters: { wbs, phase, responsible, period }, widgets: [description with layout {x,y,w,h} on 12 columns] }] }`; old `ext.DASH.pages` / `layouts` stay and convert lazily.
 
@@ -124,4 +132,6 @@ Started 2026-11-04 after the owner was silent 10 minutes on the canvas (standing
 
 ## Next step
 
-All 8 steps, the doors and the D01 / D04 / D05 / D11 / D13 canvas gaps are on origin/main (2026-11-04, last DSH code `22c69a633`, What's new `a4964bd0e`). Left: (1) owner: release or reassign the hard-sec claim on `server/community.mjs` so Showcase Publish accepts kind `dashboard`; (2) the small gaps listed under "differences left" (no ghost for a proposal that makes a new page, editor only from the proposal card, page PNG without tile borders and fills, panes that differ by owner place one widget each, banana band missing in SVG export); (3) owner answers PRD section 11. GitHub Actions is off (billing): gate locally before every push (`AIRL_P6_DIR=/nonexistent node scripts/run-suites.mjs < /dev/null` and the vite build from `app/`). In the shared main checkout commit only with `git commit -o <paths>`.
+1. When dsh-last-gaps reports: cherry-pick its commits onto main (index clean first), run the local gate from a clean detached worktree (`AIRL_P6_DIR=/nonexistent node scripts/run-suites.mjs < /dev/null` + `node node_modules/vite/bin/vite.js build --outDir <scratch>`; GitHub Actions is off), add its What's new entry (`node scripts/whatsnew-add.mjs --release dash-11 ...`) and CHANGELOG line, commit each with `git commit -o <paths>`, check `git show --stat HEAD`, push, remove its worktree (junction first with `cmd /c rmdir`).
+2. Owner (after 11:15): release / reassign the hard-sec claim for Showcase Publish; review the canvas; delete the raw sample copies in the session scratchpad `sp/` folder.
+3. Start nothing new after 10:30 +08:00 (owner rule tonight).
