@@ -119,19 +119,18 @@ export const agentActions = {
     this.setState(s => ({ agent: { ...s.agent, bench: { busy: false, id, rules, broad, model, pipeline, error } } }));
   },
   // PlanLab-style turn: the reply carries the template it was interpreted as,
-  // the processing log and the elapsed time; the busy log stays visible for a
-  // minimum beat so the steps read one by one.
+  // the processing log and the elapsed time. A turn with a live trace (agentSend) keeps the steps it really ran, each ending where the
+  // next began; other turns get the steps of their template.
   async agentReply(msg, own = null) {
     msg = modeReply(msg, this.state.agent.chatMode);
     const turn = own || this._agentTurn;
     if (!turn) { this.agentPush(msg); return; }
-    const minShow = Math.min(1800, 240 * (turn.steps ? turn.steps.length : 6));
-    const wait = minShow - (Date.now() - turn.t0);
-    if (wait > 0) await new Promise(r => setTimeout(r, wait));
-    if (turn.stopped) return; // HOM-014: Stop came while the reply was held
+    if (turn.stopped) return; // HOM-014
     const elapsedMs = Date.now() - turn.t0;
     const cls = classifyQuery(turn.text, { queryType: turn.queryType, structural: turn.structural, intentKind: turn.intentKind, hasProposal: !!msg.proposal });
-    const steps = buildProcessingSteps(turn.text, { templateId: cls.templateId, chips: msg.chips, hasProposal: !!msg.proposal, elapsedMs, structural: turn.structural, mode: msg.mode });
+    const tpl = buildProcessingSteps(turn.text, { templateId: cls.templateId, chips: msg.chips, hasProposal: !!msg.proposal, elapsedMs, structural: turn.structural, mode: msg.mode });
+    const tr = turn.trace;
+    const steps = tr ? [...tr.map((s, i) => ({ id: s.id, label: s.label, detail: s.detail, elapsedMs: Math.max(1, i + 1 < tr.length ? tr[i + 1].at : elapsedMs) })), ...tpl.filter(s => s.team || s.merge).map(s => ({ ...s, elapsedMs }))] : tpl;
     const t = this.agentPush({ ...msg, elapsedMs, template: cls.templateId, steps, tool: turn.tool, tier: turn.tier });
     if (msg.proposal && this.agentAutoApply) this.setState(s => s, () => this.agentAutoApply(t)); // AGT-003: once the reply is in state (React batches agentPush), a valid Agent proposal goes through Accept in auto-apply mode
   },

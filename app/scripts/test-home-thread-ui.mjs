@@ -59,6 +59,10 @@ for (const dark of [false, true]) {
   await pg.waitForFunction(() => !window.__wsApp.state.agent.busy, null, { timeout: 30000 }).catch(() => {});
   await pg.waitForTimeout(300);
   ok((await pg.locator('[data-testid=home-thread]').innerText()).includes(Q), 'HC2: the question is in the thread');
+  const done = await pg.evaluate(() => { const m = window.__wsApp.state.agent.msgs.filter(x => x.role === 'agent').pop(); return (m && m.steps || []).map(s => s.id + ':' + s.elapsedMs); });
+  ok(done.length >= 3 && done[0].startsWith('read:') && done.some(s => s.startsWith('prop:')), 'LS2: the finished reply keeps the steps it really ran (' + done.join(',') + ')');
+  ok(await count(pg, '[data-testid=insp-panel]') === 1, 'R1: Home keeps the right Inspector panel like every other tab');
+  ok(await pg.locator('[data-testid=srail]').getAttribute('data-open') === '0', 'R2: the Session rail starts closed');
   const replies = await pg.evaluate(() => window.__wsApp.state.agent.msgs.filter(m => m.role === 'agent').length);
   ok(replies >= 1 && await count(pg, '[data-testid=home-thread] .ag-msg') >= 2, 'HC2: the reply shows on Home (' + replies + ' agent turns)');
   ok(await count(pg, '[data-testid=home-thread] [data-testid=home-composer]') === 1, 'HC2: the composer sits under the thread');
@@ -101,6 +105,9 @@ for (const dark of [false, true]) {
   await pg.locator('[data-testid=home-cmp-text]').fill('Tell me about the roof sequence'); await pg.keyboard.press('Enter');
   await pg.waitForSelector('[data-testid=home-thread]', { timeout: 10000 }).catch(() => {});
   ok(await pg.evaluate(() => window.__wsApp.state.agent.busy), 'C2: the turn is still running');
+  const live = await pg.evaluate(() => window.__wsApp.state.agent.busySteps.map(s => s.id));
+  ok(live[0] === 'read' && live.includes('kb') && !live.includes('analyze'), 'LS1: the busy log shows the real steps so far (read, kb), not a template (' + live.join(',') + ')');
+  ok(await count(pg, '[data-testid=home-thread] [data-testid=ag-steps-live]') === 1, 'LS1: the thread shows the live steps');
   await pg.locator('[data-testid=home-thread-back]').click(); await pg.waitForTimeout(300);
   ok(await count(pg, '[data-testid=home-cmp-stop]') === 1, 'C2: on the hub the composer still offers Stop');
   await pg.locator('[data-testid=home-cmp-stop]').click(); await pg.waitForTimeout(800);

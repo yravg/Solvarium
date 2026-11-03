@@ -139,9 +139,10 @@ function WinFrame({ app, ws, g, style, cls = '', strip = true, dragging, onTitle
 function HomePaneDock({ app, g, width, hostW, frame, onSplitDown }) {
   const [railW, setRailW] = useState(0); // the Session rail sits in the right edge slot; the pane overlays when Home would keep under 600 px
   useEffect(() => {
-    const el = document.querySelector('.ws-edge-slot[data-edge="right"]');
+    const el = document.querySelector('.ws-edge-slot[data-edge="right"]'), insp = document.querySelector('[data-testid="insp-panel"]'); // the Inspector strip takes room too
     if (!el || typeof ResizeObserver === 'undefined') return undefined;
-    const ro = new ResizeObserver(() => setRailW(el.offsetWidth)); ro.observe(el); setRailW(el.offsetWidth);
+    const size = () => setRailW(el.offsetWidth + (insp ? insp.offsetWidth : 0));
+    const ro = new ResizeObserver(size); ro.observe(el); if (insp) ro.observe(insp); size();
     return () => ro.disconnect();
   }, []);
   const over = HP.overlay(hostW || (typeof window === 'undefined' ? 1528 : window.innerWidth), width, railW);
@@ -445,7 +446,7 @@ export default function WindowHost({ app, v, children }) {
       {Hg ? <HomePaneDock app={app} g={Hg} width={sizeOf('home')} hostW={box ? box.width : 0} frame={frame} onSplitDown={onSplitDown} /> : null}
       {Rg ? <div className="ws-dock right" style={{ width: sizeOf('right') }} data-testid="ws-dock-right"><div className="ws-split" onPointerDown={e => onSplitDown(e, 'right')} />{frame(Rg)}</div> : null}
       <div className="ws-edge-slot" data-edge="right" />
-      {app.state.tab === 'home' ? null : <InspectorPanel app={app} v={v} />}
+      <InspectorPanel app={app} v={v} />{/* Home keeps the right panel like every other tab (owner 2026-11-03) */}
       <div className="ws-layer" ref={layerRef} data-testid="ws-layer" style={box || undefined}>
         {floats.map(g => frame(g, { style: floatStyle(g, zRank.get(g.gid)), dragging: drag && drag.started && drag.gid === g.gid, grips: grips(g) }))}
         {moving ? D.dockHints({ w: layerRef.current.clientWidth, h: layerRef.current.clientHeight }).map(h => (

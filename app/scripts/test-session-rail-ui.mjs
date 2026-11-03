@@ -40,7 +40,9 @@ const send = async (pg, q) => {
   const { ctx, pg, errs } = await fresh(1600, 1000);
   await demo(pg);
   await wait(pg, '[data-testid=srail]');
-  ok(await pg.locator('[data-testid=srail]').getAttribute('data-open') === '1', 'SES-001: the rail is open on a wide window');
+  ok(await pg.locator('[data-testid=srail]').getAttribute('data-open') === '0', 'SES-001: the rail starts closed on a wide window (owner 2026-11-03)');
+  await pg.locator('[data-testid=srail-toggle]').click(); await pg.waitForTimeout(200);
+  ok(await pg.locator('[data-testid=srail]').getAttribute('data-open') === '1', 'SES-001: the list icon opens it');
   ok(await pg.evaluate(() => { const r = document.querySelector('[data-testid=srail]'); return !!r.closest('.ws-edge-slot[data-edge="right"]'); }), 'it sits in the shell column at the far right');
   const info = await pg.evaluate(() => window.__wsApp.wsShellInfo());
   const env = await text(pg, '[data-testid=srail-sec-env]');

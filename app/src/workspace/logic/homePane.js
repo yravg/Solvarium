@@ -38,7 +38,7 @@ export const showsNeeds = (feature, datasetKey) => datasetKey !== 'custom' && ne
 
 // HUB-006, and the room Home keeps: the pane slides over the page below 1100 px, or when docking it (paneW) next to the other right-hand
 // panels (otherW, the Session rail) would leave the Home page under PAGE_MIN.
-export const PAGE_MIN = 600;
+export const PAGE_MIN = 695; // measured: under it the Home menu bar overflows (2026-11-03, rail closed by default)
 export const overlay = (hostW, paneW = 0, otherW = 0) => Number.isFinite(hostW) && (hostW < OVERLAY_BELOW || (paneW > 0 && hostW - paneW - otherW < PAGE_MIN));
 export const overlayWidth = (px, hostW) => Math.min(px, Math.floor(hostW * OVERLAY_SHARE));
 

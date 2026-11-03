@@ -21,7 +21,7 @@ const arr = (x) => (Array.isArray(x) ? x : []);
 const r1 = (x) => Math.round(x * 10) / 10;
 
 // ---- SES-001 open / closed
-export const startOpen = (stored, width) => (width < NARROW ? false : stored == null ? true : !!stored);
+export const startOpen = (stored, width) => (width < NARROW ? false : !!stored); // closed until the user opens it (owner 2026-11-03)
 export const railMode = (open, width) => (!open ? 'closed' : width < NARROW ? 'overlay' : 'docked');
 /** The stored pref (JSON text): { open: bool | null, fold: { [section]: bool } } (true = folded). Anything else reads as nothing stored. */
 export function readPref(text) {
