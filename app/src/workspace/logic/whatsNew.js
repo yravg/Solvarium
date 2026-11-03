@@ -21,6 +21,11 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'aicap-11', date: '2026-11-03', title: 'AI capabilities', entries: [
+    e('AIC-01', 'new', 'AI Capabilities settings', 'The Models page is now AI Capabilities: Agents (Skedy and the coding agents on this computer), AI Provider Accounts with OpenAI and Google Gemini added, and Orchestration with a fallback order. Servers on your network are allowed only after you add them under Local hosts.',
+      t('models', 'models-tab-agents', 'Agents: Skedy\'s model and the coding agents found on this computer.'),
+      t('models', 'models-tab-orch', 'Orchestration: who answers each task, and who answers when the first choice fails.')),
+  ] },
   { id: 'hub-11', date: '2026-11-02', title: 'Home as hub', entries: [
     e('home-pane', 'new', 'Features open beside Home', 'On Home, a feature you open from the menu, the side menu, Start from or Skedy opens in a work pane on the right, as a tab, so your question and the feature sit side by side. Close a tab, pop it out to a window, resize the pane or hide it with Ctrl+\\; it comes back as you left it. A feature that needs a schedule says so when none is open.',
       s('F85', null, 'SolvaHealth opens in the work pane on Home.')),

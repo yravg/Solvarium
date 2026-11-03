@@ -91,6 +91,7 @@ Moved verbatim from CLAUDE.md "Commands" on 2026-10-16. The hot commands (test:e
   `AIRL_P6_DIR` pointing nowhere, so fixture checks skip there. `npm run test:ci-suites` fails when a
   `test:*` script is neither a CI step nor on `NOT_IN_CI` (with its reason) in `scripts/ci-suites.mjs`:
   a new suite goes into test.yml in the same commit.
+- `node scripts/test-aicap-ui.mjs` — AI Capabilities on the Models page: nav, Agents (Skedy, detected CLIs), Local hosts (metadata refused), a private base URL refused on a card, the fallback order, Settings > AI Capabilities; restores the setup. Dev server; `SHOTS=<dir>` saves screenshots.
 - `node scripts/test-models-ui.mjs` — header model readout (one green dot per connected provider), Models tab health strip, model names,
   Test chat (needs a connected provider, skips without one).
 - UI smoke (dev server on :33033): `node scripts/test-projects-ui.mjs`,
