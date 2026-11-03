@@ -113,6 +113,15 @@ export function evaluateWidget(desc, filters, { project, schedule, shown = sched
   return evaluateQuery(sc.project, schedule, applyFilters(desc.query, f), sc.usage ? { ...ctx, usage: sc.usage } : ctx);
 }
 
+const RANK = { green: 0, amber: 1, red: 2 };
+/** DSH-012: the worst threshold a value crosses ('red' | 'amber' | 'green' | null); the tiles (Chart.jsx) and the agent (tools.js) share it */
+export function ragOf(v, thresholds) {
+  let worst = null;
+  for (const r of thresholds || []) { const k = r.below != null && v < r.at ? r.below : r.above != null && v > r.at ? r.above : null; if (k && (worst == null || RANK[k] > RANK[worst])) worst = k; }
+  return worst;
+}
+export const worseRag = (a, b) => (a == null || (b != null && RANK[b] > RANK[a]) ? b : a);
+
 // ---------------------------------------------------------------- values table and drill-down
 /** an evaluateQuery result as a table (the tile's text alternative, one XLSX sheet / CSV file): rows per period or label, a column per series */
 export function tableOf(res, fmtT) {

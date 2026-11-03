@@ -145,4 +145,10 @@ console.log('values table (DSH-009, XLSX / CSV) and drill-down (DSH-005)');
   eq(B.drillIds(P, cpm, { query: { source: 'dcma' } }, { label: 'Pass' }), null, 'a source without activities behind a mark: no drill-down');
 }
 
+console.log('ragOf (DSH-012, one rule for the tiles and the agent)');
+{
+  const th = [{ at: 0.9, below: 'red' }, { at: 0.95, below: 'amber' }, { at: 1.2, above: 'amber' }];
+  eq([B.ragOf(0.85, th), B.ragOf(0.92, th), B.ragOf(1, th), B.ragOf(1.3, th), B.ragOf(1, undefined)], ['red', 'amber', null, 'amber', null], 'the worst threshold a value crosses');
+}
+
 console.log('\n' + n + ' passed');

@@ -1,6 +1,6 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { tableOf } from './board.js';
+import { tableOf, ragOf } from './board.js';
 import { pictureOk } from '../workspace/logic/dashboardCompose.js';
 
 // DSH step 2: one renderer for every form evaluateQuery returns that the board needs (PRD 6.1). Draws the result it is given; it never
@@ -10,16 +10,10 @@ import { pictureOk } from '../workspace/logic/dashboardCompose.js';
 const C = { acc: '#0A7473', acc2: '#7FB9B7', acc3: '#C9E2E0', ink: '#262626', dim: '#737373', grid: '#E5E5E5', axis: '#D4D4D4', red: '#DC2626', navy: '#1E3A8A' };
 const PAL = [C.acc, C.acc2, C.navy, '#D97706', '#7C3AED', '#A3A3A3', '#16A34A', '#B4793A'];
 const COLS = new Set(['histogram', 'stacked', 'waterfall']);
-const RANK = { green: 0, amber: 1, red: 2 }, TONE = { green: 'ok', amber: 'warn', red: 'bad' };
+const TONE = { green: 'ok', amber: 'warn', red: 'bad' };
 
 const digits = (v, d) => (d != null ? d : Math.abs(v) < 10 ? 2 : Math.abs(v) < 100 ? 1 : 0);
 export const fmtV = (v, d) => (v == null || !Number.isFinite(+v) ? '—' : (+v).toLocaleString(undefined, { maximumFractionDigits: digits(+v, d) }));
-/** DSH-012: the worst threshold a value crosses ('red' | 'amber' | 'green' | null) */
-export function ragOf(v, thresholds) {
-  let worst = null;
-  for (const r of thresholds || []) { const k = r.below != null && v < r.at ? r.below : r.above != null && v > r.at ? r.above : null; if (k && (worst == null || RANK[k] > RANK[worst])) worst = k; }
-  return worst;
-}
 const colorOf = (s, i, desc) => (desc.options.colors && desc.options.colors[s.name]) || s.color || (i === 0 && desc.options.colors && desc.options.colors.main) || PAL[i % PAL.length];
 
 function useSize(ref) {
