@@ -164,6 +164,9 @@ export const FEATURES = [
   ad('alice-ranked', 'opt', 'ALICE ranked objectives with a run time', 'Objektif berperingkat ALICE dengan batas waktu', W('F90'), ['src/analysis/optimize/objective.js', L + 'planlabRunners.js']),
   ad('alice-crews', 'opt', 'Fewest crews per type that keep a finish (trickle down)', 'Regu paling sedikit per jenis yang menjaga selesai', W('F90'), ['src/analysis/alice/crews.js', L + 'planlabRunners.js']),
   ad('alice-cost', 'opt', 'Direct and idle cost with utilization per crew, equipment, crane', 'Biaya langsung dan menganggur dengan utilisasi per regu, alat, derek', W('F90'), ['src/analysis/alice/costReport.js', L + 'planlabRunners.js']),
+  ad('alice-adjacency', 'opt', 'Adjacency groups: work fronts open from starting points', 'Grup kedekatan: front kerja dibuka dari titik awal', W('F90'), ['src/analysis/alice/adjacency.js', L + 'planlabRunners.js']),
+  ad('alice-materials', 'opt', 'Reusable material stock and consumables', 'Stok material pakai ulang dan habis pakai', W('F90'), ['src/analysis/alice/materials.js', L + 'planlabRunners.js']),
+  ad('alice-continuity', 'opt', 'Operation continuity: too long for one working day', 'Kontinuitas operasi: terlalu panjang untuk satu hari kerja', W('F90'), ['src/analysis/alice/operations.js', L + 'planlabRunners.js']),
 
   // ---- skills and automation
   ex('skills-wiki', 'skills', 'SKL-001', 'Skills as wiki pages with config and trigger', 'Skill sebagai halaman wiki dengan konfigurasi dan pemicu', W('F86'), [L + 'skills.js', L + 'wiki.js'], 'test:pl-skills'),

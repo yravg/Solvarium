@@ -17,12 +17,12 @@ Owner request (2026-11-03): cover every gap, including the sources not read yet,
 | 1 | G1 + G6 Recipe Matrix import / export, G18 formulas | done (logic + import routing) | `analysis/alice/recipeMatrix.js`, `formula.js`; CSV and XLSX open through `readSchedule` (layout `recipes`); the 4 ALICE sample books open, round trip identical (ALICE_RECIPE_DIR) |
 | 2 | G4 crews as modes, G24 trickle down | done (logic) | Min..Max crews -> `ext.OPT.cfg.modes`; `crews.js` `minCrews` |
 | 3 | G10 ranked objectives, G13 cost report | done (logic) | `objective.js` `rank` / `preset` / `budgetMs`, `compareScores`; `costReport.js` |
-| 4 | UI: Recipe Matrix export button, ranked objectives + run time in Optimize, crew sweep, cost report, G12 scatter, G25 What If card | open | |
-| 5 | G8 adjacency, G9 too-long check, G7 materials, G16 supports, G19 calendar override | open | |
-| 6 | G2 + G3 + G14 + G22 + G23 recipe library, editor, overtime | open | |
+| 4 | UI: ranked objectives, crew sweep, cost report as PlanLab-parity (F90) rows; Recipe Matrix export button, G12 scatter, G25 What If card | in progress | F90 rows `alice-ranked`, `alice-crews`, `alice-cost` |
+| 5 | G8 adjacency, G9 too-long check, G7 materials, G19 calendar override, G14 overtime | done (logic + F90 rows) | `adjacency.js` (forest search, soft links run `adj`), `materials.js` (stock repair, run `mat`), `operations.js`; F90 rows `alice-adjacency`, `alice-materials`, `alice-continuity` |
+| 6 | G2 + G3 + G22 + G23 recipe library and editor window (draws adjacency groups too) | open | |
 | 7 | G15 4D / IFC, G17 .mpp, G26, G27 | open | |
 
-Tests: `node scripts/test-alice-{formula,cost,crews,objectives,recipes}.mjs` (from app/), plus `test:objective`, `test:xlsx`, `test:parity-robust`, `test:projects`, `test:generative` green on 2026-11-03.
+Tests: `node scripts/test-alice-{formula,cost,crews,objectives,recipes,adjacency,materials,operations}.mjs` (from app/), plus `test:objective`, `test:xlsx`, `test:parity-robust`, `test:projects`, `test:generative` green on 2026-11-03.
 
 ## Open questions
 
@@ -30,4 +30,4 @@ Tests: `node scripts/test-alice-{formula,cost,crews,objectives,recipes}.mjs` (fr
 
 ## Next step
 
-Step 4: the UI for what step 1-3 built (Optimize window: ranked objectives, run time, crew sweep, cost report; strategy front scatter), then step 5 engine constraints.
+Step 6: a Recipes window (F-id) listing recipes with status, editing operations, drawing adjacency groups into project.alice.adjacency, export to Recipe Matrix; then G12 scatter + G25 What If card.
