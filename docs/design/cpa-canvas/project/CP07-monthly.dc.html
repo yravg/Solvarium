@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CP07 Monthly report and narrative (milestone 5)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="cpa.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="board"><div class="hd"><div class="hdt"><span class="ey">CP07 · <span class="pill D">Drawn only</span></span><h1 class="ttl">Monthly report and narrative (milestone 5)</h1><p class="ext">S-curve, variance, critical path change and a draft narrative for the period. Read only, export on a click.</p></div><div class="vw" role="group" aria-label="Compare"><button type="button" aria-pressed="{{is_before}}" onClick="{{go_before}}">Before</button><button type="button" aria-pressed="{{is_after}}" onClick="{{go_after}}">Drawn</button></div></div><div class="win">
+<sc-if value="{{is_before}}" hint-placeholder-val="{{ false }}"><div class="v" style="background: var(--panel); padding: 32px 40px; gap: 16px"><div class="panel"><h3>Today</h3>Not in the app. No pack, no window.</div></div></sc-if>
+<sc-if value="{{is_after}}" hint-placeholder-val="{{ true }}"><div class="v"><img src="img/c-L-top.png" width="1528" height="80" alt="Title row and tab row"><div class="mid"><img class="rail" src="img/c-L-rail.png" width="25" height="856" alt="Icon rail"><main class="pg" style="padding: 24px 24px 0"><div class="col" style="max-width: 1440px"><div class="wnd "><div class="wt">Monthly report · period Aug 2024<span class="x">✕</span></div><div class="wb"><div class="kpi"><div><span>Planned</span><b>18%</b></div><div><span>Earned</span><b>15%</b></div><div><span>Finish change</span><b>+5 wd</b></div><div><span>Critical joined</span><b>2</b></div></div><pre class="mono">DRAFT NARRATIVE — for review. Progress in August was 15% against 18% planned...</pre><div class="ana"><button type="button" class="bt">Export report</button><button type="button" class="bg">Ask: summarise this month</button></div></div></div></div></main></div><img src="img/c-L-status.png" width="1528" height="24" alt="Status bar"></div></sc-if>
+</div><div class="notes"><div class="note"><h2>PRD rows</h2><ul><li>5 plugin 5: report layout, dashboard tile, <code>agent.ask</code> answer only</li></ul></div><div class="note"><h2>Reuses</h2><ul><li>Forensics monthly (<code>analysis/forensics/monthly.js</code>), S-curve views</li></ul></div><div class="note"><h2>Not built</h2><ul><li>No narrative template yet; numbers here are illustrative</li></ul></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1360}}'>
+class Component extends DCLogic {
+state = { v: 'after' };
+renderVals() {
+const v = this.state.v;
+return { is_before: v === 'before', go_before: () => this.setState({ v: 'before' }), is_after: v === 'after', go_after: () => this.setState({ v: 'after' }) };
+}
+}
+</script>
+</body>
+</html>

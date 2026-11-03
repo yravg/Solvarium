@@ -153,7 +153,7 @@ door; CLI REPL + `SKILL.md` + registry file; WebMCP tools for read + propose beh
 
 | # | Milestone | Outcome | Status | Plan |
 |---|---|---|---|---|
-| 0 | Canvas | interactive canvas of the store page, plugin pages, the five plugin windows, the help flow and the agent "Copy for agent" block, approved by the owner | pending | canvas-to-app (section 11) |
+| 0 | Canvas | interactive canvas of the store page, plugin pages, the five plugin windows, the help flow and the agent "Copy for agent" block, approved by the owner | canvas published 2026-11-03 (https://claude.ai/artifact/MwiSUzXzD3s1X4jEcpxZb3), owner approval open | docs/roadmap/cpa.md, docs/handoff/cpa.md |
 | 1 | Fragnet and EOT kit | a delay event becomes a fragnet, finish shift and notice, from the app and MCP | pending | — |
 | 2 | Field progress capture | a field sheet becomes a progress proposal, from the app and the CLI | pending | — |
 | 3 | Agent doors | help tool on four doors; CLI REPL, SKILL.md, registry, installer; WebMCP read + propose behind a switch | pending | — |

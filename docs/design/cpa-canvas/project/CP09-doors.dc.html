@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CP09 Agent doors: one schema, four doors, one answer</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="cpa.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="board"><div class="hd"><div class="hdt"><span class="ey">CP09 · <span class="pill P">Partial</span> <span class="pill N">New</span></span><h1 class="ttl">Agent doors: one schema, four doors, one answer</h1><p class="ext">In-app agent, MCP, the solv CLI and WebMCP list the same CPA tools from one registry. WebMCP sits behind a switch, off by default.</p></div><div class="vw" role="group" aria-label="Compare"><button type="button" aria-pressed="{{is_before}}" onClick="{{go_before}}">Before</button><button type="button" aria-pressed="{{is_cli}}" onClick="{{go_cli}}">CLI REPL</button><button type="button" aria-pressed="{{is_webmcp}}" onClick="{{go_webmcp}}">WebMCP</button><button type="button" aria-pressed="{{is_mcp}}" onClick="{{go_mcp}}">MCP</button></div></div><div class="win">
+<sc-if value="{{is_before}}" hint-placeholder-val="{{ false }}"><div class="v" style="background: var(--panel); padding: 32px 40px; gap: 16px"><pre class="term">$ solv
+solv — Solvarium scheduling engine from the command line and over MCP
+solv tools | solv help &lt;tool&gt; | solv &lt;tool&gt; --flags | solv mcp | solv serve | solv console | ...
+  solv.server.info  Server info
+  ...</pre><div class="panel"><h3>Today</h3>CLI and MCP are built. No REPL, no SKILL.md, no registry file, no WebMCP, no CPA tools.</div></div></sc-if>
+<sc-if value="{{is_cli}}" hint-placeholder-val="{{ true }}"><div class="v" style="background: var(--panel); padding: 32px 40px; gap: 16px"><pre class="term">$ solv
+solv> <b>tools cpa</b>
+solv.cpa.fragnet    Fragnet impact and draft EOT notice
+solv.cpa.progress   Field progress preview
+solv.cpa.help       Ask for help (answers, never edits)
+solv.cpa.registry   Plugins, tools and doors
+solv> <b>cpa fragnet --dataset construction --event "late permit" --days 10 --before A4</b>
+{ "finish": { "before": "2024-11-21", "after": "2024-12-05" }, "shiftWd": 10, ... }
+solv> <b>exit</b></pre><div class="panel new"><h3>CLI-Anything parity</h3><code>solv</code> bare in a terminal opens the REPL (piped, it prints help as today). <code>server/bridge/SKILL.md</code> is the file an agent loads; <code>solv registry --write</code> writes <code>registry.json</code>; tests fail when either is stale.</div></div></sc-if>
+<sc-if value="{{is_webmcp}}" hint-placeholder-val="{{ false }}"><div class="v"><img src="img/c-L-top.png" width="1528" height="80" alt="Title row and tab row"><div class="mid"><img class="rail" src="img/c-L-rail.png" width="25" height="856" alt="Icon rail"><main class="pg" style="padding: 24px 24px 0"><div class="col" style="max-width: 1440px"><div class="split"><div style="flex:1"><div class="wnd "><div class="wt">Settings · Agent access<span class="x">✕</span></div><div class="wb"><div class="fr"><b>Let a browser agent use this tab (WebMCP)</b><span style="flex:1"></span><span class="pill D">Off</span></div><p class="ctx">When on, this tab offers read tools and proposals to an agent in the browser (Chrome WebMCP, feature-detected). Every change still waits for your Accept. Every call is an audit row.</p><div class="fr"><span class="sz">Status: this browser has no WebMCP (navigator.modelContext / document.modelContext not found)</span></div></div></div></div><div class="panel" style="flex:1"><h3>Real component</h3><img src="img/permission-request.png" width="300" alt="B1 permission request"></div></div></div></main></div><img src="img/c-L-status.png" width="1528" height="24" alt="Status bar"></div></sc-if>
+<sc-if value="{{is_mcp}}" hint-placeholder-val="{{ false }}"><div class="v" style="background: var(--panel); padding: 32px 40px; gap: 16px"><div class="split"><img src="img/tool-call-card.png" width="472" alt="B1 tool call card"><div class="panel" style="flex:1"><h3>MCP</h3><code>solv mcp</code> (stdio) and <code>solv serve</code> (HTTP) list <code>solv.cpa.*</code> with the same schemas as the CLI. Read tools are read-only; fragnet and progress return a preview, never a write. No install, deploy or publish tool on any door.</div></div></div></sc-if>
+</div><div class="notes"><div class="note"><h2>PRD rows</h2><ul><li>7: one schema, four doors; WebMCP read + propose behind a switch</li><li>7 CLI: REPL, SKILL.md, registry, one-line installer</li><li>7 rules: T0 reads, proposals need Accept, audit row per call</li></ul></div><div class="note"><h2>Built today</h2><ul><li><code>server/bridge</code>: registry, CLI, stdio + HTTP MCP, exit codes 0-7</li><li>In-app MCP relay (<code>plugins/mcpRelay.js</code>), tab tools (<code>plugins/mcp.js</code>)</li></ul></div><div class="note"><h2>New</h2><ul><li><code>server/bridge/cpa.mjs</code>, REPL, SKILL.md, registry.json</li><li><code>app/src/plugins/webmcp.js</code> (switch off)</li><li>Installer host: owner question (Hub or repo releases)</li></ul></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1360}}'>
+class Component extends DCLogic {
+state = { v: 'cli' };
+renderVals() {
+const v = this.state.v;
+return { is_before: v === 'before', go_before: () => this.setState({ v: 'before' }), is_cli: v === 'cli', go_cli: () => this.setState({ v: 'cli' }), is_webmcp: v === 'webmcp', go_webmcp: () => this.setState({ v: 'webmcp' }), is_mcp: v === 'mcp', go_mcp: () => this.setState({ v: 'mcp' }) };
+}
+}
+</script>
+</body>
+</html>
