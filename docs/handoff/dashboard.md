@@ -14,8 +14,8 @@ Canvas: https://claude.ai/artifact/DCPvShGCyb8N57AHjhcbD1 (source `docs/design/d
 | 3 Tiles = panes | done | `e22134116` description panes, Mode picker, Place in dashboard, shared `evaPane`; `43c09605b` scroll over the cap; `22f2e99e4` house Select; `b6a9a9f8e` placement through board.addWidget; `test-dashboard-panes.mjs` 1381 checks (cost / cumulative / workload / EVA description pane = built-in pane points), PROJGANTTPLACEDIAGRAMSTODASHBOARD bound |
 | 4 Templates + suggestions | logic done, gallery UI in step 2 | `469a31093`: `app/src/dashboard/templates.js` (17 built-ins in D02 order, applyTemplate with missing reasons, templatesFromModes, template files), `suggest.js` (suggestWidgets -> { suggested, notSuggested }, suggestTemplates -> [{ template, why, missing }]), `scripts/test-dashboard-templates.mjs` 520 checks |
 | 5 Spider Modes import | done | `ff3133110`: `app/src/io/spiderModes.js` (`ext.SPMODES = { modes, report }`), `scripts/test-spider-modes.mjs` 32/32 with the sample (SKIP without `AIRL_SPIDER_MODES_FILE` / key `spider-modes-sample`) |
-| 6 Agent | in progress (agent dsh-agent) | — |
-| 7 Add-ins | in progress (agent dsh-addins) | — |
+| 6 Agent | done in app; doors open | `75d43e373` tools.js (8 tools, runDashTool, dashHash) + agent/dashChat.js + proposal card, `4ee99af83` page ids, `dd62a2a11` wiring in agent/dashApp.js; `test-dashboard-agent.mjs` 85/85, test:agent "eval: dashboard cases 11/11", `test-dashboard-agent-ui.mjs` all passed. CLI / MCP / WebMCP doors not built: bridge files claimed by cpa-continue (lines below) |
+| 7 Add-ins | done; Publish needs a server line | `aae077558` logic (dashboards asset kind, code tile form addin, kill reasons, share), `ff14bfabc` Board UI, `f5688cdd9` jsx-literals; `test-dashboard-addins.mjs` 58, `test-dashboard-addins-ui.mjs` 13/13 on a fresh Vite. A real Publish gets 400 until `server/community.mjs` accepts kind dashboard (claimed by hard-sec) |
 
 ## Research behind the PRD (2026-11-03/04)
 
@@ -50,11 +50,27 @@ Canvas: https://claude.ai/artifact/DCPvShGCyb8N57AHjhcbD1 (source `docs/design/d
 
 - Step 2: "Dashboard pages: start a page from a template, filter every tile by WBS, phase, responsible and period, drag or use the arrow keys to arrange tiles, click a bar to open its activities, export to PDF, PNG, SVG, XLSX or CSV, and present full screen. The overview can now be edited and reset."
 - Step 3: "Gantt panes from the dashboard: pick a Mode (a Gantt layout or a Spider Mode) to load its panes, add as many description panes as you need (the Gantt scrolls), and Place in dashboard puts a pane on the dashboard with the same values."
+- Step 6: "Skedy builds dashboards: ask for a page ('make me an executive dashboard') or a tile ('add a banana curve for phase 2', 'remove the pie'), see the proposal card with what will change, Accept for one undo step; ask 'why is SPI red' to get the tile's values and thresholds. Skedy writes descriptions only, never code." Also: the "twelve specialists" line becomes thirteen.
+- Step 7: "Dashboard add-ins: add-ins can bring dashboard templates (shown in Browse with a By Community or By your company badge) and code tiles that draw in their own sandboxed frame; an uninstalled add-in leaves a named placeholder, a stopped one says why. Share a page to the Community Showcase as a template (no names, no values); install it from the post into your gallery."
 
 ## Suites to register (package.json / ci-suites.mjs / test.yml claimed by cpa-continue)
 
-- FAST + test.yml: `test:dashboard`, `test:dashboard-templates`, `test:dashboard-board`, `test:spider-modes`, `test:dashboard-panes` (each `node scripts/<name>.mjs`).
-- NOT_IN_CI: `test:dashboard-ui` (needs a dev server, UI_URL).
+- FAST + test.yml: `test:dashboard`, `test:dashboard-templates`, `test:dashboard-board`, `test:spider-modes`, `test:dashboard-panes`, `test:dashboard-agent`, `test:dashboard-addins` (each `node scripts/<name>.mjs`).
+- NOT_IN_CI: `test:dashboard-ui`, `test:dashboard-agent-ui`, `test:dashboard-addins-ui` (need a dev server, UI_URL).
+
+## Lines waiting for claimed files
+
+- `server/community.mjs` (hard-sec, stale) ~249-252: accept `kind === 'dashboard'` with string `data` like `layout`, and store `data`; until then Publish from the Dashboard returns 400.
+- Doors (cpa-continue): new `server/bridge/dash.mjs` exporting `dashTools` = DASH_TOOLS mapped to `solv.dashboard.<tool>` (input SOURCE + args; run = runDashTool(t, ext.DASH, normalizeDashArgs(project, t, args).args, { project, schedule: E.solveCPM(p), ctx: { startIso, priced } }); ctx.priced must equal the app's gtCostPlan for equal hashes); `index.mjs` adds `...dashTools` to TOOLS; `registry.json` one `dashboard_<tool>` entry per tool; `webmcp.js` registers the same 8 names. CLI: `solv solv.dashboard.add_widget --dataset construction --args '{"catalogue":"C08"}'`.
+- `whatsNew.js` (claude-alice): the entries above.
+- `docs/registry/features.json` (claude-alice): DSH rows.
+
+## Steps 6-7: differences left from D11 / D12
+
+- D11: no ghost tile on the board, no "Change…" button to the widget editor, no "From your words" line; explain gives values, thresholds and source but no driver activities; new widgets go to the bottom row; no page named = first page; `ragOf` copied from Chart.jsx (`shortcut:`), move both to board.js; rules parser answers dashboard requests before the model.
+- D12: no Store Dashboards category; the stopped message has no "since when"; a user-disabled add-in shows "not installed"; long tile titles are cut by the badges.
+- Behaviour change: an add-in package with any data file that fails validation is now refused whole, naming the file (`extInstall.installPackage`); before, bad items were skipped silently.
+- The long-running :33033 dev server failed the add-in tile picker until restarted (stale module graph); a fresh Vite from the same tree passes 13/13.
 
 ## Open questions (owner)
 
@@ -92,5 +108,4 @@ Started 2026-11-04 after the owner was silent 10 minutes on the canvas (standing
 
 ## Next step
 
-Owner reviews the canvas. If the owner does not reply within 10 minutes, start step 1 (description + catalogue core) and step 5
-(Spider Modes import, `app/src/io/`) with parallel agents (owner's standing instruction, 2026-11-04), then step 2.
+All 8 steps are on main (2026-11-04). Left: (1) when cpa-continue releases its claim, register the suites (list above) and build the bridge doors from the lines above, then regenerate `registry.json`; (2) when hard-sec releases `server/community.mjs`, accept kind dashboard so Publish works; (3) when claude-alice releases `whatsNew.js` / `features.json`, add the What's new entries and the DSH registry rows; (4) owner answers the PRD section 11 questions; (5) close the canvas differences listed above, first the D11 ghost tile and the Change… button.
