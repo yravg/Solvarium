@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { reducedNow, stepFor } from '../workspace/logic/motion.js';
 import { shiftDay, idxDate, k, baseOf, inputsFor, activeCrash } from '../analysis/timecost/model.js';
 import { curveFor, defaultBasis, BASES, shiftRes } from '../analysis/timecost/playback.js';
-import { priceProject } from '../analysis/timecost/costs.js';
+import { priceProject, pricedOrRated } from '../analysis/timecost/costs.js';
 import { usePlaySource } from './analysis/timecost/usePlaySource.js';
 import { tr } from '../i18n/index.js';
 import { G } from '../workspace/shell/glyphs.jsx';
@@ -83,20 +83,6 @@ export function PlayBar({ ctx }) {
 // S-curve strip under the Gantt (T-44-04): cumulative planned cost of the open schedule and, in grey, of the baseline
 // (the earliest other saved version, as on Time–Cost). Drawn on the Gantt's own day axis (x = day × px per day), so the
 // playback line and the strip cursor sit at the same x. No activities, no cost or no baseline → a plain note, never a blank strip.
-// Project-setup pricing when it prices anything, else the resources' day rates (the same rates behind the Total cost KPI):
-// units × rate × remaining duration per activity. {} when neither gives a cost.
-export function pricedOrRated(P, priced) {
-  if (priced && Object.values(priced).some(c => (c.td || 0) + (c.fixed || 0))) return priced;
-  const rate = Object.fromEntries((P.resources || []).map(r => [r.id, +r.rate || 0])), per = {};
-  for (const a of P.activities) {
-    if (a.status === 'Complete') continue;
-    const d = a.status === 'Active' ? (a.remain ?? a.dur) : a.dur;
-    const c = Object.entries(a.req || {}).reduce((s, [k2, u]) => s + (+u || 0) * (rate[k2] || 0) * d, 0);
-    if (c > 0) per[a.id] = { td: c / 1000 }; // setup prices are in thousands (k)
-  }
-  return per;
-}
-
 export function GanttSCurve({ ctx, v }) {
   const p = playState(ctx);
   const P = ctx.project, cpm = ctx.cpm, t1 = p ? p.t1 : 0, ppd = v.gtPpd || 7;

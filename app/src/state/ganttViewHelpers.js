@@ -2,8 +2,7 @@
 import { tr } from '../i18n/index.js';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
 import { revealActivity } from '../workspace/logic/appOps.js';
-import { pricedOrRated } from '../views/GanttPlay.jsx';
-import { priceProject } from '../analysis/timecost/costs.js';
+import { priceProject, pricedOrRated } from '../analysis/timecost/costs.js';
 import { inputsFor } from '../analysis/timecost/model.js';
 import { fitNameWidth } from '../workspace/logic/ganttPanes.js';
 import { readTeams } from '../workspace/logic/crews.js';
