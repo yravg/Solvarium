@@ -34,6 +34,12 @@ export const RELEASES = [
       t('home', 'srail-toggle', 'The list icon opens the Session rail.')),
     e('solvamods', 'new', 'SolvaMods', 'Mods can now add a panel in the work pane, a band at the top of Home, a status-bar item, a Home menu item and /commands. Type / in the Home or Assist box for /health, /critical, /summary and your mods\' commands. Manage them on the new Mods screen, with Safe mode to turn every mod off at once. A mod only ever proposes; nothing changes until you Accept.',
       s('F184', null, 'The Mods screen: on or off, permissions, errors and Safe mode.')),
+    e('skedy-pane-aware', 'new', 'Skedy knows the work pane', 'Ask "What does this screen do?" and Skedy answers about the feature open in the work pane. "Open <feature> and <change>" opens the screen and fills one proposal for you to Accept. Feature names answer in Indonesian, mod panels can be opened by name, and Assist replies show Open chips.',
+      t('home', 'home-composer', 'Ask Skedy about the screen open beside Home.')),
+    e('cp-watcher', 'new', 'Critical path watcher', 'An example mod in the Store. Turn it on and, after each recalculation, a band on Home says which activities joined or left the critical path and where the finish moved.',
+      s('F171', null, 'The Critical path watcher is in the Store.')),
+    e('make-a-mod', 'new', 'Make a mod', 'Tell Skedy in one sentence what a mod should show. It drafts a band, slash command or panel, shows the permissions and a preview in Mods, and installs it in this browser after your consent.',
+      s('F184', null, 'Drafts open here, with permissions and a preview.')),
   ] },
   { id: 'home-11', date: '2026-11-02', title: 'Home', entries: [
     e('home-tab', 'new', 'Home opens first', 'Solvarium now opens on Home: a greeting, a menu bar with File, Connections, Skedy, View, Help and Quick access, and a side menu with your recent schedules, places and add-ins. The ribbon and panes stay on the other tabs.',
