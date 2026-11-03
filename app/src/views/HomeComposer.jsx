@@ -59,7 +59,7 @@ function ScheduleChip({ app, name }) {
   );
 }
 
-export default function HomeComposer({ app, v, top }) { // top: what Home shows above the text box (views/HomeImport.jsx, HOM-023, 060, 080)
+export default function HomeComposer({ app, v, top, onSent }) { // top: what Home shows above the text box (views/HomeImport.jsx, HOM-023, 060, 080); onSent: Home shows the thread
   const name = app.projActive && app.projActive() && app.project ? String(app.project.name || '') : ''; // the open schedule, as the context line reads it
   const [text, setText] = React.useState('');
   const [outcome, setOutcome] = React.useState(null); // null, a key of C.NOTE, or failed / fallback (C.retryPrompt): what the line under the box says
@@ -74,6 +74,7 @@ export default function HomeComposer({ app, v, top }) { // top: what Home shows 
     app.setState(s => s, () => { // after React commits the user message agentSend pushed
       if (!C.accepted(before, app.state.agent.msgs, from, t)) { setOutcome('not_sent'); return; } // HOM-062: the typed text stays
       setText(''); setOutcome('sent'); turn.current = { text: t, from }; last.current = t; lastFrom.current = from;
+      if (onSent) onSent();
       settle(); // a turn that already ended (it threw at once) never shows busy
     });
   };

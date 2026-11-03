@@ -53,8 +53,9 @@
 
 /* composer (HOM-010 to 014, boards HM01 and HM05): box, then Attach, schedule chip, status chip, hint and Send */
 .home-cmp-wrap { margin-top: 20px; display: flex; flex-direction: column; gap: 6px; }
-.home-cmp { background: var(--surface); border-radius: var(--radius-xl); box-shadow: var(--shadow-card); display: flex; flex-direction: column; }
-.home-cmp:focus-within { box-shadow: 0 0 0 1px var(--accent), var(--shadow-card); }
+/* the outline meets WCAG 1.4.11 (3:1 on the page, light and the dark filter: test:home-thread-ui); focus = accent border plus a 1 px accent ring */
+.home-cmp { background: var(--surface); border: 1px solid color-mix(in srgb, var(--muted) 75%, var(--surface)); border-radius: var(--radius-xl); box-shadow: 0 2px 6px rgba(0,0,0,.04); display: flex; flex-direction: column; }
+.home-cmp:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 2px 6px rgba(0,0,0,.04); }
 .home-cmp-tx { display: block; width: 100%; box-sizing: border-box; height: 68px; border: 0; outline: 0; resize: none; background: transparent; padding: 14px 16px 0; font: inherit; font-size: 14px; line-height: 21px; color: var(--text); }
 .home-cmp-tx::placeholder { color: var(--muted); }
 .home-cmp-f { display: flex; align-items: center; gap: 6px; padding: 8px 10px 10px; min-width: 0; }
@@ -76,6 +77,18 @@
 .home-cmp-list .home-cmp-all { color: var(--accent-ink); font-weight: 500; }
 .home-cmp-note { margin: 0; min-height: 18px; display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); }
 @media (max-width: 1099px) { .home-cmp-hint { display: none; } }
+/* home chat inline: after a send the centre column is the thread (views/HomeThread.jsx); the composer stays at the foot of the view */
+.home-pg:has(> .home-thr) { padding-top: 0; padding-bottom: 0; } /* the bar and the composer stick to the scroller's edges, so nothing shows past them */
+.home-thr { min-height: 100%; }
+.home-thr-bar { position: sticky; top: 0; z-index: 2; background: var(--surface); display: flex; align-items: center; gap: 8px; padding: 16px 0 10px; border-bottom: 1px solid var(--line); min-width: 0; }
+.home-thr-t { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-thr-btn { height: var(--h-control); padding: 0 10px; border: 0; border-radius: var(--radius-m); box-shadow: 0 0 0 1px var(--line-2); background: var(--surface); color: var(--text); font: inherit; font-size: 12.5px; font-weight: 500; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; flex: none; }
+.home-thr-btn:disabled { color: var(--dim); cursor: default; }
+.home-thr-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.home-thr-log { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 12px 0 16px; font-size: 13px; line-height: 20px; min-width: 0; }
+.home-thr > .home-cmp-wrap { position: sticky; bottom: 0; z-index: 2; margin-top: auto; padding-bottom: 16px; background: var(--surface); }
+body:has([data-testid=agent-fab]) .home-thr > .home-cmp-wrap { padding-bottom: 60px; } /* the Skedy button floats at the bottom right; Send stays clear of it */
+.home-thr-resume { margin: 0; font-size: 12.5px; }
 /* Start from and Recent schedules (HOM-030, 031, 043, 080; boards HM01, HM06): 24 px between sections as on the canvas (4 px column gap + 20) */
 .home-col > .home-sec { margin-top: 20px; }
 .home-sec { display: flex; flex-direction: column; gap: 8px; }
@@ -170,7 +183,7 @@
 .home-imp-x:hover { background: var(--surface); }
 .home-imp-bg:focus-visible, .home-imp-bt:focus-visible, .home-imp-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 /* HOM-080, board HM07 Drop: with no Dropzone on show the composer is the drop target; its text box stays mounted, so typed text is kept */
-.home-cmp:has(> .home-imp-drop) { box-shadow: none; outline: 2px dashed var(--accent); outline-offset: -2px; background: var(--accent-soft); min-height: 168px; justify-content: center; }
+.home-cmp:has(> .home-imp-drop) { box-shadow: none; border-color: transparent; outline: 2px dashed var(--accent); outline-offset: -2px; background: var(--accent-soft); min-height: 168px; justify-content: center; }
 .home-cmp:has(> .home-imp-drop) > :not(.home-imp-drop) { display: none; }
 .home-col:has(> .home-drop[data-over]) > .home-cmp-wrap:has(.home-imp-drop) { opacity: 1; }
 .home-imp-drop { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; text-align: center; }
