@@ -38,10 +38,34 @@ const ROW_H = 60; // px per grid row (52 + 8 gap)
 
 const fileBase = (...parts) => parts.filter(Boolean).join('-').replace(/[^\w.-]+/g, '_').slice(0, 80) || 'dashboard';
 function svgText(svg) { const c = svg.cloneNode(true); c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); return new XMLSerializer().serializeToString(c); }
-function savePng(svg, name) {
-  const w = +svg.getAttribute('width'), h = +svg.getAttribute('height'), img = new Image();
+function pngOf(text, w, h, name) {
+  const img = new Image();
   img.onload = () => { const cv = document.createElement('canvas'); cv.width = w * 2; cv.height = h * 2; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.scale(2, 2); g.drawImage(img, 0, 0); cv.toBlob(bl => bl && downloadFile(name + '.png', bl, 'image/png')); };
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText(svg));
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(text);
+}
+const savePng = (svg, name) => pngOf(svgText(svg), +svg.getAttribute('width'), +svg.getAttribute('height'), name);
+const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+/** D13 page PNG: the whole page as one SVG, laid out as on screen: the header line, then every tile (frame, its chart SVG, each word of
+ *  its text where the browser laid it out, in its style, clipped to the tile). shortcut: HTML borders and fills inside a tile (KPI cells, table rules) are not drawn; draw them when the image needs them */
+function pageSvg(grid, head) {
+  const g = grid.getBoundingClientRect(), H = 30, w = Math.ceil(g.width), h = Math.ceil(g.height) + H;
+  const rg = document.createRange();
+  const out = [`<rect width="${w}" height="${h}" fill="#fff"/><text x="0" y="18" font-size="13" font-weight="600" fill="#262626">${esc(head)}</text>`];
+  [...grid.querySelectorAll('section.dshb-tile')].forEach((s, i) => {
+    const r = s.getBoundingClientRect(), X = (v) => (v - g.left).toFixed(1), Y = (v) => (v - g.top + H).toFixed(1);
+    out.push(`<clipPath id="t${i}"><rect x="${X(r.left)}" y="${Y(r.top)}" width="${r.width}" height="${r.height}" rx="6"/></clipPath><g clip-path="url(#t${i})"><rect x="${X(r.left)}" y="${Y(r.top)}" width="${r.width}" height="${r.height}" rx="6" fill="#fff" stroke="#D4D4D4"/>`);
+    for (const c of s.querySelectorAll('svg.dshb-ch')) { const k = c.getBoundingClientRect(), n = c.cloneNode(true); n.setAttribute('x', X(k.left)); n.setAttribute('y', Y(k.top)); out.push(new XMLSerializer().serializeToString(n)); }
+    for (let tw = document.createTreeWalker(s, NodeFilter.SHOW_TEXT), n = tw.nextNode(); n; n = tw.nextNode()) {
+      const e = n.parentElement; if (e.closest('svg, .tm, .dshb-grip, .dshb-menu, .dshb-ghost')) continue;
+      const cs = getComputedStyle(e), fs = parseFloat(cs.fontSize) || 12;
+      for (const m of n.textContent.matchAll(/\S+/g)) {
+        rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length); const k = rg.getBoundingClientRect(); if (!k.width) continue;
+        out.push(`<text x="${X(k.left)}" y="${Y(k.top + k.height * 0.78)}" font-size="${fs}" font-weight="${cs.fontWeight}" fill="${cs.color}">${esc(m[0])}</text>`);
+      }
+    }
+    out.push('</g>');
+  });
+  return { text: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="Inter, Segoe UI, system-ui, sans-serif">${out.join('')}</svg>`, w, h };
 }
 // a text cell that starts like a formula gets a leading ' so a spreadsheet opening the CSV does not run it (activity names come from imports)
 const csvOf = (t) => [t.head, ...t.rows].map(r => r.map(c => { let s = c == null ? '' : String(c); if (typeof c === 'string' && /^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\n');
@@ -199,9 +223,11 @@ function ExportBox({ b, page, pages, gridRef, onClose }) {
       else sheets.forEach(s => downloadFile(fileBase(b.title, s.name) + '.csv', csvOf({ head: [head(s.pg)], rows: [] }) + '\n' + csvOf(s.t), 'text/csv', { stamp: false }));
       return undefined;
     }
-    const svgs = gridRef.current ? [...gridRef.current.querySelectorAll('section.dshb-tile')].map(s => [s.getAttribute('aria-label'), s.querySelector('svg.dshb-ch')]).filter(x => x[1]) : [];
+    const grid = gridRef.current && gridRef.current.querySelector('.dshb-grid');
+    if (fmt === 'png') { if (!grid) return setMsg(tr('ws.wc.db_no_svg')); const p = pageSvg(grid, head(page)); pngOf(p.text, p.w, p.h, fileBase(b.title, page.title)); return undefined; } // D13: one image of the page
+    const svgs = grid ? [...grid.querySelectorAll('section.dshb-tile')].map(s => [s.getAttribute('aria-label'), s.querySelector('svg.dshb-ch')]).filter(x => x[1]) : [];
     if (!svgs.length) return setMsg(tr('ws.wc.db_no_svg'));
-    svgs.forEach(([t, s]) => (fmt === 'png' ? savePng(s, fileBase(b.title, t)) : downloadFile(fileBase(b.title, t) + '.svg', svgText(s), 'image/svg+xml', { stamp: false })));
+    svgs.forEach(([t, s]) => downloadFile(fileBase(b.title, t) + '.svg', svgText(s), 'image/svg+xml', { stamp: false }));
     return undefined;
   };
   const opt = (k) => <label key={k} className="dshb-radio"><input type="radio" name="dshb-x" value={k} checked={fmt === k} onChange={() => setFmt(k)} data-testid={'dash-x-' + k} />{tr('ws.wc.db_x_' + k)}</label>;
