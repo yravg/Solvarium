@@ -20,11 +20,13 @@
 .home-mbp { display: flex; align-items: stretch; min-height: 92px; padding: 6px 10px 0; overflow: hidden; overflow-x: auto; }
 .home-mbp.narrow .home-about { min-width: 0; } /* the page itself is narrow (work pane, Session rail): About gives up its room first */
 .home-grp { display: flex; flex-direction: column; padding: 0 12px; border-right: 1px solid var(--line); min-width: 0; flex: none; } /* never narrower than its items (home-hub: no overlap beside the work pane) */
-.home-items { flex: 1; display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, 22px); column-gap: 14px; row-gap: 2px; align-content: start; justify-items: start; }
-.home-mi { height: 22px; border: 0; background: transparent; padding: 0 4px; border-radius: var(--radius-s); display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 12.5px; color: var(--text); white-space: nowrap; cursor: pointer; }
+.home-items { flex: 1; display: flex; gap: 2px; align-items: flex-start; } /* ribbon look: icon over a small label, shortcut in the tooltip */
+.home-mi { min-width: 40px; max-width: 72px; height: 56px; border: 0; background: transparent; padding: 3px 4px; border-radius: var(--radius-s); display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font: inherit; font-size: 11px; line-height: 1.15; text-align: center; color: var(--text); white-space: normal; cursor: pointer; }
+.home-mi .ic { color: var(--ic, currentColor); }
+.home-sr .ic, .home-new .ic { flex: none; }
+.home-mi[aria-disabled="true"] .ic { opacity: .5; }
 .home-mi:hover:not([aria-disabled="true"]) { background: var(--card); }
 .home-mi[aria-disabled="true"] { color: var(--dim); cursor: default; }
-.home-mi kbd { font-family: var(--font-code); font-size: 10.5px; color: var(--muted); }
 .home-gl { height: 18px; font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); text-align: center; white-space: nowrap; }
 .home-about { flex: 1; min-width: 160px; max-width: 320px; margin: 0; padding: 2px 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 12px; line-height: 17px; color: var(--text-2); }
 .home-about b { font-weight: 600; color: var(--text); }
@@ -33,7 +35,7 @@
 /* body: side menu in the left panel, then the page */
 .home-body { flex: 1; min-height: 0; display: flex; }
 .home-side { flex: none; width: 248px; background: var(--panel); border-right: 1px solid var(--line-2); display: flex; flex-direction: column; gap: 2px; padding: 10px 8px 0; overflow: auto; }
-.home-new { height: 30px; flex: none; border: 0; border-radius: var(--radius-m); background: var(--accent-soft); color: var(--accent-ink); padding: 0 10px; font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
+.home-new { height: 30px; flex: none; display: flex; align-items: center; gap: 8px; border: 0; border-radius: var(--radius-m); background: var(--accent-soft); color: var(--accent-ink); padding: 0 10px; font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
 .home-sc { flex: none; height: 26px; padding: 8px 6px 0; font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .home-sr { height: 28px; flex: none; border: 0; background: transparent; border-radius: var(--radius-m); display: flex; align-items: center; gap: 8px; padding: 0 10px; font: inherit; font-size: 13px; color: var(--text); text-align: left; cursor: pointer; }
 .home-sr:hover { background: var(--card-2); }

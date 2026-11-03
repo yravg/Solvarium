@@ -49,6 +49,7 @@ export default function InspectorPanel({ app, v }) {
   useEffect(() => { app._wsPaneToggle = (n) => click(INSP_PANES[n - 1]); return () => { app._wsPaneToggle = null; }; }); // Alt+1..9 from the keyboard (shell/keys.js): the same toggle as the rail button
   const icons = (
     <div className="ws-insp-icons" role="toolbar" aria-orientation="vertical" aria-label={tr('ws.insp.panes')}>
+      {home ? <span className="srl-slot" data-testid="srail-slot" /> : null}
       {INSP_PANES.map(k => {
         const n = k === 'notes' ? notesN : k === 'filters' ? filtersN : 0, on = isOpen(k) && !fold.includes(k), name = tr(PANE_KEY[k]);
         return <button type="button" key={k} className={'ib' + (on ? ' on' : isOpen(k) ? ' fold' : '')} aria-pressed={on ? 'true' : 'false'} aria-selected={k === focus ? 'true' : 'false'} title={isOpen(k) ? tr('ws.insp.open_close', { name }) : name} aria-label={name + (n ? ' ' + n : '')} data-testid={'insp-tab-' + k} onClick={() => click(k)}><G n={PANE_ICON[k]} s={19} />{n ? <b className="bd nt" data-testid={'insp-badge-' + k}>{n}</b> : null}</button>;

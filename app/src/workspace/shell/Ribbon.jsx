@@ -8,7 +8,7 @@ import { styleBars, styleOf, tbOn, allToolbars } from '../logic/styleBars.js';
 import { p6IconOf } from '../logic/p6Icons.js';
 import { ribbonModel, fuseStrip, assureFlow, fuseActive, fuseFlowTab, barOrder, moveBar, dropEdge, ribbonGroup, tbId, maintainOn, toolbarBars, CONTEXT_GROUP, hasSelection } from '../logic/ribbon.js';
 import KeyTips from './KeyTips.jsx';
-import { G } from './glyphs.jsx';
+import { G, hueOf } from './glyphs.jsx';
 import { dockItems } from '../logic/menuBar.js';
 import { runAct, itemClick } from './barActions.js';
 import { usePinMenu } from './QuickPins.jsx';
@@ -52,9 +52,6 @@ const IC = {
 };
 const Ico = ({ n, s = 18 }) => <G n={IC[n] || n} s={s} />;
 const iconOf = (it) => p6IconOf(it) || it.icon; // a command looks the same on every toolbar
-// P6-like coloured glyphs: each button keeps one hue (from its key), so the same button is the same colour everywhere
-const HUES = ['#2f7fd1', '#2e9e5b', '#e08a1e', '#d4493f', '#7a5bc7', '#16a0a6', '#c9a227', '#c2559a'];
-const hueOf = (k) => HUES[[...String(k)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % HUES.length];
 
 // UX-09: short chip labels (DUR, COST, OVERLOAD, Δ CPM, FINISH); the full label stays in the tooltip and the accessible name
 // A crash scenario's finish is a sixth readout: it moves into the FINISH tooltip, so the status bar keeps five cells.
