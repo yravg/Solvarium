@@ -32,3 +32,11 @@ export const GENERATIVE_FIELDS = {
   add_resource: ['name', 'cap', 'like'], scale_resource: ['res', 'cap'], resequence: ['ids', 'scope'], swap_order: ['a', 'b'],
   parallelise: ['ids'], change_method: ['ids', 'mode'], weather_downtime: ['pct', 'res', 'cal'], compare: ['whatIfs'], generate: ['vary', 'n', 'groups'], mc_what_if: ['pct', 'shape', 'scope'],
 };
+
+/**
+ * DSH-030: the dashboard tools (dashboard/tools.js runDashTool). The chat (agent/dashChat.js) and later the solv CLI, MCP and WebMCP doors call
+ * them by these names with arguments that passed normalizeDashArgs. Each returns { ok, proposal } (nothing changes before Accept) or, for
+ * explain_widget, { ok, text }. DASH_REFUSE: a request for a code tile (DSH-032), answered with the add-in path, never run.
+ */
+export const DASH_TOOLS = ['create_from_template', 'add_widget', 'remove_widget', 'move_widget', 'resize_widget', 'set_query', 'set_filters', 'explain_widget'];
+export const DASH_REFUSE = 'refuse_code';

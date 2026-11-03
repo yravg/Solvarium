@@ -4,6 +4,8 @@
 // and the exact activities touched. test:agent holds the rule parser to
 // 100 %; the Models tab runs the same cases through the connected model.
 import { resolveEditIntent } from './agent.js';
+import { parseDashIntent, resolveDash } from './dashChat.js';
+import { TEMPLATES } from '../dashboard/templates.js';
 
 const PILING = ['A7', 'A8'];
 const SUPER = ['A14', 'A15', 'A16', 'A17'];
@@ -63,6 +65,32 @@ export const CATALOGUE_CASES = [
   { q: 'How do I change the theme?', feature: 'F56' },
   { q: 'Di mana saya mengatur hari libur?', feature: 'F03' },
 ];
+
+// DSH-030..032 (PRD 7.5): dashboard requests on the construction demo with the Executive summary template as the board. Each must parse to
+// its tool with these arguments (page / widget words resolved to ids on that board); test:agent and test-dashboard-agent hold the rules to 100 %.
+export const DASH_CASES = [
+  { q: 'make me an executive dashboard', tool: 'create_from_template', args: { template: 'tpl-exec' } },
+  { q: 'add a banana curve for phase 2', tool: 'add_widget', args: { catalogue: 'C08', owner: { type: 'wbs', id: 'Groundworks & foundations' } } },
+  { q: 'show cash flow monthly, cumulative', tool: 'add_widget', args: { catalogue: 'C17', period: 'month', cumulative: true } },
+  { q: 'remove the pie', tool: 'remove_widget', args: { widget: 'w6', page: 'page-tpl-exec' } },
+  { q: 'why is SPI red', tool: 'explain_widget', args: { widget: 'w3', colour: 'red', measure: 'spi' } },
+  { q: 'write me a custom javascript chart for crane lifts', tool: 'refuse_code', args: {} },
+  { q: 'move the milestone tracker to the top', tool: 'move_widget', args: { widget: 'w9', y: 0 } },
+  { q: 'make the banana curve full width', tool: 'resize_widget', args: { widget: 'w5', w: 12 } },
+  { q: 'change the pie to a bar chart', tool: 'set_query', args: { widget: 'w6', form: 'histogram' } },
+  { q: 'show the banana curve monthly', tool: 'set_query', args: { widget: 'w5', period: 'month' } },
+  { q: 'filter the dashboard to superstructure', tool: 'set_filters', args: { wbs: 'Superstructure' } },
+];
+/** the board the DASH_CASES are asked on: one page of the Executive summary template */
+export const dashEvalBoard = () => ({ boards: { pages: [{ id: 'page-tpl-exec', title: TEMPLATES[0].name, filters: { wbs: 'All', phase: 'All', responsible: 'All', period: 'week' }, widgets: TEMPLATES[0].widgets }] } });
+/** the rule parser's call for one request on `dash` -> { tool, args } | null */
+export const dashAnswer = (project, schedule, dash, q) => resolveDash({ project, schedule, dash }, parseDashIntent(project, q));
+export function scoreDashCase(c, got) {
+  if (!got) return { pass: false, why: 'not read as a dashboard request' };
+  if (got.tool !== c.tool) return { pass: false, why: `tool ${got.tool}, want ${c.tool}` };
+  const off = Object.keys(c.args).filter(k => JSON.stringify(got.args[k]) !== JSON.stringify(c.args[k]));
+  return off.length ? { pass: false, why: off.map(k => `${k} ${JSON.stringify(got.args[k])}, want ${JSON.stringify(c.args[k])}`).join('; ') } : { pass: true, why: '' };
+}
 
 const near = (a, b) => Math.abs(Number(a) - Number(b)) < 1e-6;
 

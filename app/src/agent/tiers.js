@@ -12,6 +12,8 @@ export const TOOL_TIER = {
   q: 'T0', 'q:fix_housekeeping': 'T1', 'q:compress_to': 'T1', 'q:crash_advice': 'T1', 'q:modes_sample': 'T1', 'q:level': 'T2', 'q:optimize': 'T2', 'q:optimize_n': 'T2', 'q:pdf_sample': 'T3',
   help: 'T0', reject: 'T0',
   edit: 'T1', struct: 'T1', analysis: 'T1', scenarios: 'T1', propose_edits: 'T1',
+  dash: 'T1', 'dash:explain': 'T0', // DSH-030: a dashboard proposal (agent/dashChat.js); explaining a tile only reads
+
   accept: 'T2',
 };
 export const tierOf = (tool) => TOOL_TIER[tool] || TOOL_TIER[String(tool).split(':')[0]] || 'T3'; // an unknown tool is treated as the most dangerous

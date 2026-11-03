@@ -46,7 +46,7 @@ ok(/You are Skedy/.test(read('src/agent/models.js')), 'the model is told it is S
 
 // ---- the team of S24: Skedy leads, specialists work. One roster; each specialist names real tools of the tier table.
 const team = ROSTER.filter(a => a.kind === 'team');
-ok(team.length === 12, 'twelve specialists', team.length);
+ok(team.length === 13, 'thirteen specialists', team.length);
 ok(LEAD.name === 'Skedy' && !rosterById('skedy'), 'Skedy leads and is not a handle: a plain message already goes to Skedy');
 for (const a of team) {
   ok(a.tools && a.tools.length && a.tools.every(t => TOOL_TIER[t] || TOOL_TIER[t.split(':')[0]]), a.id + ' names real tools', (a.tools || []).join());
