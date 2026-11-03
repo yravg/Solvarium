@@ -135,18 +135,31 @@ const move_widget = (dash, a) => layoutTool('move_widget', dash, a, (page, w) =>
 const resize_widget = (dash, a) => layoutTool('resize_widget', dash, a, (page, w) => resizeWidget(page, w.id, a.w ?? w.layout.w + (a.dw || 0), a.h ?? w.layout.h + (a.dh || 0)), 'Resize');
 
 const QUERY_KEYS = ['measure', 'period', 'cumulative', 'split'];
+const shown = (v) => (v == null || v === '' ? 'none' : typeof v === 'object' ? JSON.stringify(v) : String(v));
+const keysOf = (a, b) => [...new Set([...Object.keys(a || {}), ...Object.keys(b || {})])];
+/** one '~ field: old -> new' line per changed field of a widget (form, title, query, options) */
+const changeLines = (o, n) => [['form', o.form, n.form], ['title', o.title, n.title], ...keysOf(o.query, n.query).map(k => [k, o.query[k], n.query[k]]), ...keysOf(o.options, n.options).map(k => [k, o.options[k], n.options[k]])]
+  .filter(([, x, y]) => shown(x) !== shown(y)).map(([k, x, y]) => '~ ' + k + ': ' + shown(x) + ' -> ' + shown(y));
+/** a.description (the D04 editor on a proposed widget) replaces the whole widget, keeping its id and cell; else the named fields change */
 function set_query(dash, a, env) {
   const f = findWidget(dash, a.widget, a.page); if (!f.ok) return f;
   const { page, widget: w } = f, query = { ...w.query }, diff = [];
-  const form = a.form || w.form;
-  if (form !== w.form) diff.push('~ form: ' + w.form + ' -> ' + form);
-  for (const k of QUERY_KEYS) if (a[k] !== undefined && a[k] !== query[k]) { diff.push('~ ' + k + ': ' + (query[k] ?? 'none') + ' -> ' + a[k]); query[k] = a[k]; }
-  if (a.owner !== undefined && ownerText(a.owner) !== ownerText(query.owner)) { diff.push('~ filter: ' + ownerText(query.owner) + ' -> ' + ownerText(a.owner)); if (a.owner) query.owner = a.owner; else delete query.owner; }
+  let nw;
+  if (a.description) {
+    const r = normalizeDescription({ ...a.description, id: w.id, layout: w.layout }); if (!r.ok) return fail('The widget description is not valid: ' + r.error + '.');
+    nw = r.value; diff.push(...changeLines(w, nw));
+  } else {
+    const form = a.form || w.form;
+    if (form !== w.form) diff.push('~ form: ' + w.form + ' -> ' + form);
+    for (const k of QUERY_KEYS) if (a[k] !== undefined && a[k] !== query[k]) { diff.push('~ ' + k + ': ' + (query[k] ?? 'none') + ' -> ' + a[k]); query[k] = a[k]; }
+    if (a.owner !== undefined && ownerText(a.owner) !== ownerText(query.owner)) { diff.push('~ filter: ' + ownerText(query.owner) + ' -> ' + ownerText(a.owner)); if (a.owner) query.owner = a.owner; else delete query.owner; }
+    const r = normalizeDescription({ ...w, form, query }); if (!r.ok) return fail('That change is not valid: ' + r.error + '.');
+    nw = r.value;
+  }
   if (!diff.length) return fail(q(w.title || w.id) + ' already shows that.');
-  const r = normalizeDescription({ ...w, form, query }); if (!r.ok) return fail('That change is not valid: ' + r.error + '.');
-  const next = { ...page, widgets: page.widgets.map(x => (x.id === w.id ? r.value : x)) };
+  const next = { ...page, widgets: page.widgets.map(x => (x.id === w.id ? nw : x)) };
   return propose('set_query', dash, swap(boardsOf(dash).pages, next), { title: 'Change a widget on page ' + q(page.title), label: 'Dashboard: change ' + (w.title || w.id), page: page.id, widget: w.id,
-    diff: [...diff, ...noData(r.value, next, env)] });
+    diff: [...diff, ...noData(nw, next, env)] });
 }
 
 function set_filters(dash, a) {
