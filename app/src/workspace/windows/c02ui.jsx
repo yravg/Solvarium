@@ -2,6 +2,7 @@
 // Inline styles over the app's tokens (styles.css :root), so the windows match the app chrome without touching the shared stylesheet.
 import React from 'react';
 import { pressable } from '../logic/gridA11y.js';
+import './c02.css';
 
 export const mono = { fontFamily: 'var(--font-mono)' };
 export const lbl = { fontFamily: 'var(--font-mono)', fontSize: 9.5, letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--muted)' };
