@@ -232,7 +232,7 @@ const wf = read(WF);
   const wfY = yamlOf(WF);
   if (wfY) {
     const on = wfY.on || wfY[true];
-    ok(!on.push && on.workflow_dispatch, 'workflow (parsed): manual dispatch only, a push does not start a runner');
+    ok(on.push && JSON.stringify(on.push.branches) === '["main"]' && on.workflow_dispatch, 'workflow (parsed): a push to main deploys (owner 2026-11-03), other branches only by hand');
     ok(on.workflow_dispatch.inputs.instance && on.workflow_dispatch.inputs.ref, 'workflow (parsed): dispatch inputs instance + ref');
     ok(Object.keys(wfY.jobs).join() === 'plan,gate,deploy', 'workflow (parsed): plan -> gate -> deploy');
     ok(wfY.jobs.deploy.needs.includes('gate'), 'workflow (parsed): deploy needs the gate');
