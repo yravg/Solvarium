@@ -2,7 +2,9 @@
 
 ## Unreleased
 
+- Home: Skedy's steps under a reply are the ones it really ran, with real times (no template). "Create a schedule of / for ..." offers the Schedule Builder with the request filled in. The Home menu tabs carry colour icons and the menu panel folds away; the right Inspector panel stays on Home (icon strip until clicked); the Session rail starts closed. A model reply naming a feature gets its Open chip.
 - Home: a question sent from the Home message box keeps you on Home; the centre column shows the chat (reply, proposals with Accept, Open chips) with the message box under it. Home goes back to the start page and keeps the chat, Open in Assist shows the same session, New chat starts a new one. The message box outline is now 3:1 against the page (WCAG 1.4.11) and turns accent on focus. New suite `test:home-thread-ui` (browser, local).
+- AI Capabilities settings (Models page and Settings > AI Capabilities, structure after Orca, see NOTICE-ai-capabilities.md): Agents (Skedy with its model and apply mode, coding agents found on PATH, Claude Code on/off), AI Provider Accounts (OpenAI and Google Gemini added; Local hosts list), Orchestration (who answers each task, a fallback order before the built-in rules; the server names the provider that answered). The local model-setup server checks every base URL on save and before each call: this computer always, network hosts only from Local hosts, cloud metadata never, https for online hosts, no redirects (`app/netguard.mjs`). New UI walk `node scripts/test-aicap-ui.mjs` (dev server); `test:agent` gains the aicap cases.
 - GridCraft now has a button: Plan ribbon, Project group, opens the F182 spreadsheet.
 - Feature tracker: new features, under development, coming soon and what waits on the owner (docs/tracker/, skill solvarium-tracker).
 - GridCraft now has a button: Plan ribbon, Project group, opens the F182 spreadsheet.

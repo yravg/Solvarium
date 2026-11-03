@@ -588,7 +588,8 @@ const p = E.buildConstruction();
     login: async () => { cliCalls.push('login'); cliState.in = true; return { ok: true, account: 'max' }; },
     chat: async (model, system, messages) => { cliCalls.push(['chat', model, system, messages.length]); return { toolArgs: null, text: 'from the login' }; },
   };
-  const mw = MS.modelSetupMiddleware(file, fakeFetch, fakeCli);
+  const fakeLookup = async () => [{ address: '203.0.113.10', family: 4 }]; // a public answer: no real DNS in the test
+  const mw = MS.modelSetupMiddleware(file, fakeFetch, fakeCli, { lookup: fakeLookup });
   const LOCAL = { remoteAddress: '127.0.0.1' };
   const call = (method, url, body, headers = {}, socket = {}) => new Promise((resolve) => {
     const chunks = body ? [Buffer.from(JSON.stringify(body))] : [];
@@ -646,6 +647,96 @@ const p = E.buildConstruction();
   check('setup: disconnect clears key and connection', saved.apiKey === '' && saved.connected === false && !r.json.providers.claude.keySet);
   check('setup: other paths fall through', (await call('GET', '/api/library')).status === 'next');
   check('setup: local file is gitignored', /model-setup\.local\.json/.test(fs.readFileSync(new URL('../../.gitignore', import.meta.url), 'utf8')));
+}
+
+// AI Capabilities: online and local hosts, base URLs checked at the server, detected agents, orchestration fallback
+{
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'airl-aicap-')), 'model-setup.local.json');
+  const upstream = [], dns = { 'llm.example.com': '203.0.113.20', 'rebind.example.com': '10.0.0.9', 'api.openai.com': '203.0.113.30', 'api.anthropic.com': '203.0.113.40' };
+  const lookup = async (h) => { if (!dns[h]) throw new Error('ENOTFOUND'); return [{ address: dns[h], family: 4 }]; };
+  const down = new Set();
+  const fakeFetch = async (url, init) => {
+    upstream.push({ url, init });
+    if ([...down].some(h => url.includes(h))) throw new Error('connect ECONNREFUSED');
+    return { ok: true, status: 200, json: async () => (/models$/.test(url) ? { data: [{ id: 'gpt-x' }, { id: 'gpt-y' }] } : /\/messages$/.test(url) ? { content: [{ type: 'text', text: 'from claude' }] } : { choices: [{ message: { content: 'from ' + new URL(url).hostname } }] }) };
+  };
+  const detect = () => [{ id: 'claude-code', found: true }, { id: 'codex', found: false }];
+  const mw = MS.modelSetupMiddleware(file, fakeFetch, undefined, { lookup, detect });
+  const call = (method, url, body, socket = { remoteAddress: '127.0.0.1' }) => new Promise((resolve) => {
+    const chunks = body ? [Buffer.from(JSON.stringify(body))] : [];
+    const req = { method, url, headers: {}, socket, on(ev, fn) { if (ev === 'data') chunks.forEach(fn); if (ev === 'end') setTimeout(fn, 0); return req; }, destroy() {} };
+    const res = { statusCode: 200, setHeader() {}, end(t) { resolve({ status: res.statusCode, json: JSON.parse(t || '{}'), raw: t || '' }); } };
+    mw(req, res, () => resolve({ status: 'next' }));
+  });
+  const key = ['sk', 'proj', 'TESTKEY', '0000', '7777'].join('-'); // built at run time (QA-23)
+  for (const id of ['openai', 'gemini']) { const p = ML.presetById(id); check('aicap: ' + id + ' preset is an online host that needs a key', p.id === id && p.needsKey && /^https:\/\//.test(p.baseUrl) && !p.local); }
+
+  let r = await call('PUT', '/api/model-setup', { provider: { id: 'custom', baseUrl: 'https://llm.example.com/v1', apiKey: key } });
+  check('aicap: an online custom host is accepted and the key is hidden', r.status === 200 && r.json.providers.custom.baseUrl === 'https://llm.example.com/v1' && r.json.providers.custom.keySet && !r.raw.includes(key), r.raw);
+  for (const [bad, why] of [['http://169.254.169.254/latest', 'cloud metadata'], ['ftp://llm.example.com/v1', 'not http'], ['https://u:p@llm.example.com/v1', 'credentials in the URL'], ['http://10.0.0.5:8000/v1', 'private host not added'], ['http://llm.example.com/v1', 'plain http to an online host'], ['not a url', 'unreadable'], ['https://metadata.google.internal/v1', 'internal name']]) {
+    r = await call('PUT', '/api/model-setup', { provider: { id: 'custom', baseUrl: bad } });
+    check('aicap: bad base URL refused with 400 (' + why + ')', r.status === 400 && r.json.error, r.raw);
+  }
+  check('aicap: a refused URL is not stored', JSON.parse(fs.readFileSync(file, 'utf8')).providers.custom.baseUrl === 'https://llm.example.com/v1');
+  r = await call('PUT', '/api/model-setup', { provider: { id: 'lmstudio', baseUrl: 'http://localhost:1234/v1' } });
+  check('aicap: a host on this computer is always allowed over http', r.status === 200);
+  r = await call('PUT', '/api/model-setup', { localHosts: ['10.0.0.5'] }, { remoteAddress: '172.18.0.3' });
+  check('aicap: Local hosts can be changed only from this computer (a remote caller cannot open the private network)', r.status === 403 && !(JSON.parse(fs.readFileSync(file, 'utf8')).localHosts || []).length, r.raw);
+  r = await call('PUT', '/api/model-setup', { localHosts: ['10.0.0.5', '169.254.169.254'] });
+  check('aicap: a link-local (metadata) host can never be added', r.status === 400);
+  r = await call('PUT', '/api/model-setup', { localHosts: ['10.0.0.5', 'gpu-box.lan', '10.0.0.5', 'http://x/'] });
+  check('aicap: bad local host entries are refused', r.status === 400);
+  r = await call('PUT', '/api/model-setup', { localHosts: ['10.0.0.5', 'GPU-Box.lan', '10.0.0.5'] });
+  check('aicap: local hosts the user adds are kept (lower case, no duplicates)', r.status === 200 && JSON.stringify(r.json.localHosts) === '["10.0.0.5","gpu-box.lan"]', r.raw);
+  r = await call('PUT', '/api/model-setup', { provider: { id: 'ollama', baseUrl: 'http://10.0.0.5:11434' } });
+  check('aicap: an added network host is allowed over http', r.status === 200);
+
+  const n0 = upstream.length;
+  r = await call('POST', '/api/model-setup/test', { id: 'custom' });
+  check('aicap: Test connection on the online host lists its models (mocked), key sent upstream, never back', r.json.ok && r.json.models.join() === 'gpt-x,gpt-y' && upstream[n0].init.headers.Authorization === 'Bearer ' + key && upstream[n0].init.redirect === 'manual' && !r.raw.includes(key), r.raw);
+  await call('PUT', '/api/model-setup', { provider: { id: 'custom', baseUrl: 'https://rebind.example.com/v1' } });
+  const n1 = upstream.length;
+  r = await call('POST', '/api/model-setup/test', { id: 'custom' });
+  check('aicap: a name that resolves to a private address is refused at call time, nothing is sent', !r.json.ok && /private/i.test(r.json.detail) && upstream.length === n1 && !r.json.cfg.providers.custom.connected, r.raw);
+
+  // Agents: Skedy built in, plus the coding agents found on this computer; only from this computer
+  r = await call('GET', '/api/model-setup/agents');
+  check('aicap: agents list has Skedy (built in) and the detected CLIs', r.status === 200 && r.json.agents[0].id === 'skedy' && r.json.agents[0].builtIn && r.json.agents.some(a => a.id === 'claude-code' && a.found) && r.json.agents.some(a => a.id === 'codex' && !a.found) && !/[A-Z]:\\|\/usr\//.test(r.raw), r.raw);
+  r = await call('GET', '/api/model-setup/agents', null, { remoteAddress: '172.18.0.3' });
+  check('aicap: agent detection answers only this computer', r.status === 403);
+  r = await call('PUT', '/api/model-setup', { agents: { skedy: { providerId: 'custom', model: ' gpt-y ' }, 'claude-code': { on: false } } });
+  check('aicap: per-agent on/off and default model are saved', r.status === 200 && r.json.agents.skedy.model === 'gpt-y' && r.json.agents.skedy.providerId === 'custom' && r.json.agents['claude-code'].on === false, r.raw);
+  r = await call('PUT', '/api/model-setup', { agents: { evil: { on: true } } });
+  check('aicap: an unknown agent is refused', r.status === 400);
+  r = await call('PUT', '/api/model-setup', { agents: { skedy: { on: false } } });
+  check('aicap: the built-in agent cannot be switched off', r.status === 400);
+
+  // Orchestration: chat default first, then the fallback order, then the rules
+  r = await call('PUT', '/api/model-setup', { orchestration: { fallback: ['openai', 'evil'] } });
+  check('aicap: unknown provider in the fallback order refused', r.status === 400);
+  r = await call('PUT', '/api/model-setup', { orchestration: { fallback: ['typesafe'] } });
+  check('aicap: a decision model cannot be a chat fallback', r.status === 400);
+  await call('PUT', '/api/model-setup', { provider: { id: 'openai', apiKey: key } });
+  await call('POST', '/api/model-setup/test', { id: 'openai' });
+  await call('PUT', '/api/model-setup', { provider: { id: 'claude', apiKey: key } });
+  await call('POST', '/api/model-setup/test', { id: 'claude' });
+  r = await call('PUT', '/api/model-setup', { on: true, providerId: 'claude', orchestration: { fallback: ['lmstudio', 'openai', 'openai'] } });
+  check('aicap: fallback order saved without duplicates', r.status === 200 && r.json.orchestration.fallback.join() === 'lmstudio,openai', r.raw);
+  down.add('api.anthropic.com');
+  r = await call('POST', '/api/llm/chat', { id: 'claude', system: 's', messages: [{ role: 'user', content: 'hi' }] });
+  check('aicap: when the chat default fails, the next ready provider answers (lmstudio is not connected, skipped) and the reply says which', r.status === 200 && r.json.text === 'from api.openai.com' && r.json.via === 'openai', r.raw);
+  down.add('api.openai.com');
+  r = await call('POST', '/api/llm/chat', { id: 'claude', system: 's', messages: [{ role: 'user', content: 'hi' }] });
+  check('aicap: when every provider fails the error comes back (the page falls back to the rules)', r.status === 502 && /ECONNREFUSED/.test(r.json.error), r.raw);
+  const NG = await import('../netguard.mjs'), SG = await import('../../server/guard.mjs');
+  const addrs = ['127.0.0.1', '10.1.2.3', '172.16.0.1', '172.32.0.1', '192.168.1.1', '169.254.169.254', '100.64.0.1', '0.0.0.0', '224.0.0.1', '8.8.8.8', '::1', 'fd00::1', 'fe80::1', '::ffff:10.0.0.1', '::ffff:a00:1', '2606:4700::1111', 'nonsense'];
+  check('aicap: netguard and server/guard.mjs classify private addresses the same', addrs.every(a => NG.isPrivateAddress(a) === SG.isPrivateAddress(a)), addrs.filter(a => NG.isPrivateAddress(a) !== SG.isPrivateAddress(a)).join());
+  const sep = path.delimiter, bins = new Set([path.join('/bin1', 'claude'), path.join('/bin2', 'codex.cmd')]);
+  const det = MS.detectAgents({ PATH: ['/bin1', '/bin2'].join(sep), PATHEXT: '.EXE;.CMD' }, (f) => bins.has(f.toLowerCase()) || bins.has(f));
+  check('aicap: detectAgents finds CLIs on PATH (with Windows extensions) and reports found only', det.find(a => a.id === 'claude-code').found && det.find(a => a.id === 'codex').found === (process.platform === 'win32') && !det.find(a => a.id === 'aider').found && det.every(a => Object.keys(a).join() === 'id,found'));
 }
 
 // F39 analysis tools: intents, cited answers, proposals never applied
