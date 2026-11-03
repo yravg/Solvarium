@@ -161,6 +161,7 @@
     "test:home-pane": "node scripts/test-home-pane.mjs",
     "test:catalogue": "node scripts/test-catalogue.mjs",
     "test:home-pane-ui": "node scripts/test-home-pane-ui.mjs",
+    "test:pane-fit-ui": "node scripts/test-pane-fit-ui.mjs",
     "test:session-rail": "node scripts/test-session-rail.mjs",
     "test:session-rail-ui": "node scripts/test-session-rail-ui.mjs",
     "test:solvamods": "node scripts/test-solvamods.mjs",
