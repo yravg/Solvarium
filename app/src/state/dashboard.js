@@ -130,6 +130,7 @@ export const dashboardActions = {
       baseline: vb ? vb.version : blRec ? tr('ws.wc.db_last_calc') : '', scenario: scen ? scen.name : '', riskRun: !!risk, options: this.memo('dashOpts', [p], () => BD.filterOptions(p)),
       drill: (desc, filters, mark) => { const f = desc.options.followFilters ? filters : null, ids = BD.drillIds(BD.scopeFilters(p, dd, f).project, desc.query.source === 'resource' ? { ...dd, TF: bl.TF } : bl, desc, mark); if (ids && ids.length) this.showInGantt(ids, desc.title || desc.id); }, // resource tiles draw the plan on screen, the others the CPM
       askAgent: (text) => this.setState(s => ({ tab: 'agent', menu: null, agent: { ...s.agent, view: 'thread', draft: text, draftRev: s.agent.draftRev + 1 } })),
+      api, // DSH step 7: add-in code tiles run in ExtFrame (makeApi), Open in Store, Share to the Showcase
     };
   },
   // Time–Cost playback clock: runs here, not in the Playback panel, so it keeps going (and the Gantt follows) on any tab.

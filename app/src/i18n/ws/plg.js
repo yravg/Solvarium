@@ -110,6 +110,7 @@ const S = {
   'ws.plg.add_codes': ['{n} code structures', '{n} struktur kode'],
   'ws.plg.add_wbs': ['{n} WBS entries', '{n} entri WBS'],
   'ws.plg.add_reports': ['{n} report layouts', '{n} tata letak laporan'],
+  'ws.plg.add_dashboards': ['{n} dashboard templates', '{n} templat dashboard'],
   'ws.plg.add_scripts': ['{n} scripts', '{n} skrip'],
   'ws.plg.add_other': ['{n} {kind}', '{n} {kind}'],
   'ws.plg.cmd_js': ['This is a JavaScript command. It runs in the extension worker, not in this window.', 'Ini perintah JavaScript. Perintah ini berjalan di worker ekstensi, bukan di jendela ini.'],

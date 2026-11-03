@@ -1,6 +1,6 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { Select } from '../design/ui';
+import { Select, Input } from '../design/ui';
 import { PageBar } from '../views/DashCompose.jsx';
 import DashCompose from '../views/DashCompose.jsx';
 import * as DC from '../workspace/logic/dashboardCompose.js';
@@ -13,7 +13,17 @@ import { writeXlsx, XLSX_MIME } from '../analysis/quality/xlsx.js';
 import { downloadFile } from '../util/download.js';
 import { bestEffort } from '../util/safe.js';
 import Chart, { ValuesTable } from './Chart.jsx';
+import { ADDIN } from './describe.js';
+import { galleryTemplates, tileState, tileWindows, codeTileDescription, sharePost } from './addins.js';
+import { recordOf } from '../plugins/runtime.js';
+import { runtimeFeatures } from '../workspace/registry.js';
 import './board.css';
+
+// DSH step 7 (canvas D12): a code tile runs the add-in's window in its sandboxed frame (the host, guard and SDK load with the first tile)
+const ExtFrame = React.lazy(() => import('../workspace/windows/ExtFrame.jsx'));
+const store = () => { try { return typeof localStorage === 'undefined' ? null : localStorage; } catch { return null; } };
+const SRC_CLASS = { 'By Solvarium': 'sol', 'By Spider Mode': 'spd', 'By your company': 'co', 'By Community': '' }; // D02 / D12 source badges
+const srcBadge = (s) => (s ? <span className={'srcb ' + (SRC_CLASS[s] || '')}>{s}</span> : null);
 
 // DSH step 2, Board v2 (PRD 7.1; canvas D01 + D13): page tabs, title band (project, data date, baseline, scenario), filter rail, 12-column grid,
 // Edit (grip drag, corner resize, keyboard), drill-down, viewer lock with a personal copy, Empty page templates, Export, Present.
@@ -35,34 +45,60 @@ function savePng(svg, name) {
 const csvOf = (t) => [t.head, ...t.rows].map(r => r.map(c => { let s = c == null ? '' : String(c); if (typeof c === 'string' && /^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\n');
 
 // ---------------------------------------------------------------- one tile
-function Tile({ w, res, b, edit, onKey, onGrip, onCorner, onRemove, onMark, preview }) {
+// DSH-041 / DSH-043: a code tile in its add-in's sandboxed frame (ExtFrame: the same guard, host and scopes as the add-in's windows), or
+// the placeholder that says which add-in is missing or why it was stopped. The frame is as large as the grid cell.
+function CodeTile({ w, b, st, title, onRemove }) {
+  const [crash, setCrash] = React.useState(null), [gen, setGen] = React.useState(0);
+  if (st.state === 'run' && b.api) {
+    if (crash) return <div className="tb"><div className="sbox dshb-xph" role="alert"><b>{tr('ws.plg.stopped')}</b><span className="acts"><button type="button" className="btn sm" onClick={() => { setCrash(null); setGen(g => g + 1); }}>{tr('ws.plg.reload')}</button></span></div></div>;
+    return <div className="tb dshb-xtb"><React.Suspense fallback={<p className="dshb-note">{tr('ws.wc.db_x_loading')}</p>}>
+      <ExtFrame api={b.api} app={b.api.app} rec={st.rec} ext={st.ext} name={title} gen={gen} onCrash={setCrash} onDead={() => setCrash('left')} testid={'dash-x-frame-' + w.id} /></React.Suspense></div>;
+  }
+  if (st.state === 'loading') return <div className="tb"><p className="dshb-note" role="status">{tr('ws.wc.db_x_loading')}</p></div>;
+  const stop = st.state === 'stopped';
+  return (
+    <div className={'sbox dshb-xph' + (stop ? ' stop' : '')} role="status" data-testid={'dash-x-' + st.state + '-' + w.id}>
+      <b>{stop ? tr('ws.wc.db_x_stopped') : tr('ws.wc.db_x_missing', { t: title })}</b>
+      {stop ? tr('ws.wc.db_x_stopped_text', { why: st.reason }) : tr('ws.wc.db_x_missing_text', { k: st.key })}
+      <span className="acts">
+        {!stop && b.api ? <button type="button" className="btn sm primary" onClick={() => b.api.open('F171')}>{tr('ws.wc.db_x_store')}</button> : null}
+        {onRemove ? <button type="button" className="btn sm" data-testid={'dash-x-remove-' + w.id} onClick={onRemove}>{tr('ws.wc.db_x_remove')}</button> : null}
+      </span>
+    </div>);
+}
+
+function Tile({ w, res, b, edit, onKey, onGrip, onCorner, onRemove, onDrop, onMark, preview }) {
   const [menu, setMenu] = React.useState(false), [values, setValues] = React.useState(false), ref = React.useRef(null);
   const L = preview || w.layout, title = w.title || w.id, svg = () => ref.current && ref.current.querySelector('svg.dshb-ch');
   const act = (f) => () => { setMenu(false); f(); };
+  const app = b.api && b.api.app, st = w.form === ADDIN ? tileState(w, { recordOf, refused: app && app._xRefused }) : null;
+  const run = !st || st.state === 'run' || st.state === 'loading';
   return (
     <section ref={ref} className={'dshb-tile' + (edit ? ' edit' : '') + (preview ? ' moving' : '')} data-testid={'dash-el-' + w.id} aria-label={title}
       style={{ '--x': L.x + 1, '--y': L.y + 1, '--w': L.w, '--h': L.h, '--hpx': L.h * ROW_H - 8 + 'px' }}>
       {edit ? <button type="button" className="dshb-grip" data-testid={'dash-grip-' + w.id} aria-label={tr('ws.wc.db_grip', { t: title })} onKeyDown={onKey} onPointerDown={onGrip}>⠿ {preview ? tr('ws.wc.db_drop', { w: L.w }) : tr('ws.wc.db_drag')}</button> : null}
-      <div className="th"><strong>{title}</strong>{w.catalogue ? <span className="dshb-id">{tr('ws.wc.db_id', { id: w.catalogue })}</span> : null}
+      {run ? <div className="th"><strong>{title}</strong>{w.catalogue ? <span className="dshb-id">{tr('ws.wc.db_id', { id: w.catalogue })}</span> : null}
+        {st && st.rec ? <>{srcBadge(st.rec.origin && st.rec.origin.company ? 'By your company' : 'By Community')}<span className="dshb-id">{[tr('ws.wc.db_x_sandboxed'), ...(st.rec.manifest.scopes || [])].join(' · ')}</span></> : null}
         <button type="button" className="tm" aria-haspopup="menu" aria-expanded={menu} aria-label={tr('ws.wc.db_menu')} data-testid={'dash-menu-' + w.id} onClick={() => setMenu(!menu)}>⋯</button>
         {menu ? <div className="dshb-menu" role="menu">
-          <button type="button" role="menuitem" data-testid={'dash-values-' + w.id} onClick={act(() => setValues(!values))}>{values ? tr('ws.wc.db_hide_values') : tr('ws.wc.db_values')}</button>
-          <button type="button" role="menuitem" onClick={act(() => { const s = svg(); if (s) savePng(s, fileBase(b.title, title)); })}>{tr('ws.wc.db_png')}</button>
-          <button type="button" role="menuitem" onClick={act(() => { const s = svg(); if (s) downloadFile(fileBase(b.title, title) + '.svg', svgText(s), 'image/svg+xml', { stamp: false }); })}>{tr('ws.wc.db_svg')}</button>
+          {st ? null : <>
+            <button type="button" role="menuitem" data-testid={'dash-values-' + w.id} onClick={act(() => setValues(!values))}>{values ? tr('ws.wc.db_hide_values') : tr('ws.wc.db_values')}</button>
+            <button type="button" role="menuitem" onClick={act(() => { const s = svg(); if (s) savePng(s, fileBase(b.title, title)); })}>{tr('ws.wc.db_png')}</button>
+            <button type="button" role="menuitem" onClick={act(() => { const s = svg(); if (s) downloadFile(fileBase(b.title, title) + '.svg', svgText(s), 'image/svg+xml', { stamp: false }); })}>{tr('ws.wc.db_svg')}</button></>}
           {onRemove ? <button type="button" role="menuitem" data-testid={'dash-remove-' + w.id} onClick={act(onRemove)}>{tr('ws.wc.db_remove')}</button> : null}
         </div> : null}
-      </div>
-      <div className="tb">{values
+      </div> : null}
+      {st ? <CodeTile w={w} b={b} st={st} title={title} onRemove={onDrop} /> : <div className="tb">{values
         ? <ValuesTable res={res} fmtT={b.fmtT} decimals={w.options.decimals} testid={'dash-table-' + w.id} onRow={onMark} />
-        : <Chart desc={w} res={res} fmtT={b.fmtT} fmtD={b.fmtD} dataDay={b.dataDay} onMark={onMark} />}</div>
+        : <Chart desc={w} res={res} fmtT={b.fmtT} fmtD={b.fmtD} dataDay={b.dataDay} onMark={onMark} />}</div>}
       {edit ? <span className="dshb-corner" aria-label={tr('ws.wc.db_resize', { t: title })} role="separator" onPointerDown={onCorner} /> : null}
     </section>);
 }
 
 // ---------------------------------------------------------------- the 12-column grid of one page
-function Grid({ page, b, edit, onPage, testid = 'dash-grid' }) {
+function Grid({ page, b, edit, onPage, ro = true, testid = 'dash-grid' }) {
   const ref = React.useRef(null), [drag, setDrag] = React.useState(null);
-  const res = React.useMemo(() => Object.fromEntries(page.widgets.map(w => [w.id, b.evaluate(w, page.filters)])), [page, b.evaluate]);
+  const res = React.useMemo(() => Object.fromEntries(page.widgets.map(w => [w.id, w.form === ADDIN ? null : b.evaluate(w, page.filters)])), [page, b.evaluate]);
   const order = [...page.widgets].sort((x, y) => x.layout.y - y.layout.y || x.layout.x - y.layout.x); // DOM order = reading order (tab order, 375 px stacking)
   const label = tr('ws.wc.db_move_label');
   const key = (w) => (e) => {
@@ -87,7 +123,8 @@ function Grid({ page, b, edit, onPage, testid = 'dash-grid' }) {
   return (
     <div ref={ref} className="dshb-grid" data-testid={testid}>
       {order.map(w => <Tile key={w.id} w={w} res={res[w.id]} b={b} edit={edit} preview={drag && drag.id === w.id ? drag.L : null} onMark={markOf(w)}
-        onKey={key(w)} onGrip={pointer(w, 'move')} onCorner={pointer(w, 'size')} onRemove={edit ? () => onPage(B.removeWidget(page, w.id), tr('ws.wc.db_remove')) : null} />)}
+        onKey={key(w)} onGrip={pointer(w, 'move')} onCorner={pointer(w, 'size')} onRemove={edit ? () => onPage(B.removeWidget(page, w.id), tr('ws.wc.db_remove')) : null}
+        onDrop={ro ? null : () => onPage(B.removeWidget(page, w.id), tr('ws.wc.db_x_remove'))} />)}
     </div>);
 }
 
@@ -125,7 +162,7 @@ function Templates({ b, ro, onUse, onBlank }) {
   const [all, setAll] = React.useState(false);
   const suggested = React.useMemo(() => { try { return suggestTemplates(b.project, b.schedule, b.ctx); } catch { return FIRST3; } }, [b.project, b.schedule, b.ctx.priced]);
   let list = suggested;
-  if (all) list = TEMPLATES.map(template => ({ template, why: '', missing: [] }));
+  if (all) list = [...TEMPLATES, ...(store() ? galleryTemplates(store()) : [])].map(template => ({ template, why: '', missing: [] })); // DSH-040 / DSH-042: add-in and Showcase templates after the built-ins
   const facts = [b.ctx.priced ? tr('ws.wc.db_fact_cost') : tr('ws.wc.db_fact_nocost'), b.baseline ? tr('ws.wc.db_fact_bl') : tr('ws.wc.db_fact_nobl'), b.riskRun ? tr('ws.wc.db_fact_risk') : tr('ws.wc.db_fact_norisk')].join(', ');
   return (
     <section className="dshb-empty" data-testid="dash-page-empty">
@@ -135,7 +172,7 @@ function Templates({ b, ro, onUse, onBlank }) {
         <div className="tpl" key={t.id} title={why || undefined} data-testid={'dash-tpl-' + t.id}>
           <div className="mini" aria-hidden="true">{(t.widgets || []).slice(0, 6).map((w, i) => <i key={i} className={'mk ' + (w.form === 'kpi' ? 'k' : ['line', 'scurve', 'banana'].includes(w.form) ? 'l' : w.form === 'histogram' ? 'c' : w.form === 'table' ? 't' : w.form === 'stepper' ? 's' : '')} style={{ gridColumn: 'span ' + ((w.layout && w.layout.w) || (w.form === 'kpi' || w.form === 'stepper' ? 12 : 6)) }} />)}</div>
           <b>{t.name}</b><span className="d">{t.description}</span>
-          <span className="ft">{t.source ? <span className="srcb">{t.source}</span> : null}<button type="button" className="btn sm primary" disabled={ro} data-testid={'dash-tpl-use-' + t.id} onClick={() => onUse(t)}>{tr('ws.wc.db_use')}</button></span>
+          <span className="ft">{srcBadge(t.source)}<button type="button" className="btn sm primary" disabled={ro} data-testid={'dash-tpl-use-' + t.id} onClick={() => onUse(t)}>{tr('ws.wc.db_use')}</button></span>
         </div>))}
       </div>
       <div className="dshb-row">
@@ -153,7 +190,7 @@ function ExportBox({ b, page, pages, gridRef, onClose }) {
     setMsg('');
     if (fmt === 'pdf') return b.print(scope);
     if (fmt === 'xlsx' || fmt === 'csv') {
-      const sheets = list.flatMap(pg => pg.widgets.map(w => { const t = B.tableOf(b.evaluate(w, pg.filters), b.fmtT); return { name: (list.length > 1 ? pg.title + ' ' : '') + (w.title || w.id), t, pg, rows: [[head(pg)], [w.title || w.id], [], t.head, ...t.rows] }; }));
+      const sheets = list.flatMap(pg => pg.widgets.filter(w => w.form !== ADDIN).map(w => { /* a code tile's values stay in its frame */ const t = B.tableOf(b.evaluate(w, pg.filters), b.fmtT); return { name: (list.length > 1 ? pg.title + ' ' : '') + (w.title || w.id), t, pg, rows: [[head(pg)], [w.title || w.id], [], t.head, ...t.rows] }; }));
       if (fmt === 'xlsx') downloadFile(fileBase(b.title, scope === 'all' ? 'dashboard' : page.title) + '.xlsx', writeXlsx(sheets.map(({ name, rows }) => ({ name, rows }))), XLSX_MIME, { stamp: false });
       else sheets.forEach(s => downloadFile(fileBase(b.title, s.name) + '.csv', csvOf({ head: [head(s.pg)], rows: [] }) + '\n' + csvOf(s.t), 'text/csv', { stamp: false }));
       return undefined;
@@ -173,6 +210,38 @@ function ExportBox({ b, page, pages, gridRef, onClose }) {
         <p className="sbox">{tr('ws.wc.db_header', { d: b.dataDate })}</p>
         {msg ? <p className="dshb-note" role="status">{msg}</p> : null}
         <span><button type="button" className="btn primary" onClick={go} data-testid="dash-x-go">{tr('ws.wc.db_export')}</button></span>
+      </div>
+    </section>);
+}
+
+// DSH-042 (canvas D12): the page as a template on the Community Showcase. Only descriptions and layout go (saveAsTemplate strips names and values);
+// Publish needs the no-client-data tick and a look at the preview first. The reader installs it from the post into their gallery.
+function ShareBox({ b, page, onClose }) {
+  const [name, setName] = React.useState(page.title || ''), [ok, setOk] = React.useState(false), [seen, setSeen] = React.useState(false);
+  const [msg, setMsg] = React.useState(null), [busy, setBusy] = React.useState(false);
+  const nm = name.trim() || page.title || tr('ws.wc.db_new_page'), n = page.widgets.length;
+  const s = sharePost(page, { name: nm, consent: ok, title: tr('ws.wc.db_share_post_title', { t: nm }), body: tr('ws.wc.db_share_post_body', { n }) });
+  const publish = async () => {
+    setBusy(true); setMsg(null);
+    try {
+      const { getClient } = await import('../community/client.js'), r = await getClient().post(s.post);
+      setMsg(tr('ws.wc.db_share_done'));
+      if (b.api) b.api.open('F175', { id: r.post.id });
+    } catch (e) { setMsg(tr('ws.wc.db_share_failed', { msg: (e && e.message) || String(e) })); } finally { setBusy(false); }
+  };
+  return (
+    <section className="dshb-export dshb-share" data-testid="dash-share" aria-label={tr('ws.wc.db_share_title')}>
+      <div className="th"><strong>{tr('ws.wc.db_share_title')}</strong><button type="button" className="tm" aria-label={tr('ws.wc.db_close')} onClick={onClose}>×</button></div>
+      <div className="tb">
+        <p className="m">{tr('ws.wc.db_share_text', { t: nm })}</p>
+        <label className="dshb-field">{tr('ws.wc.db_share_name')}<Input value={name} maxLength={80} onChange={e => { setName(e.target.value); setSeen(false); }} data-testid="dash-share-name" /></label>
+        <label className="dshb-radio"><input type="checkbox" checked={ok} onChange={e => setOk(e.target.checked)} data-testid="dash-share-ok" />{tr('ws.wc.db_share_ok')}</label>
+        {seen && s.ok ? <div className="sbox" data-testid="dash-share-preview"><b>{s.post.title}</b>{s.post.body}<span className="dshb-id">{tr('ws.wc.db_share_tiles', { n })}</span></div> : null}
+        {msg || !s.ok ? <p className="dshb-note" role="status">{msg || s.error}</p> : null}
+        <span className="dshb-row">
+          <button type="button" className="btn" onClick={() => setSeen(true)} data-testid="dash-share-preview-btn">{tr('ws.wc.db_share_preview')}</button>
+          <button type="button" className="btn primary" disabled={!ok || !seen || !s.ok || busy} onClick={publish} data-testid="dash-share-publish">{tr('ws.wc.db_share_publish')}</button>
+        </span>
       </div>
     </section>);
 }
@@ -212,8 +281,13 @@ export default function Board({ b, c, page, setPage, overview }) {
   React.useEffect(() => { if (!printing) return undefined; const t = setTimeout(() => { document.body.classList.add('dshb-printing'); window.print(); document.body.classList.remove('dshb-printing'); setPrinting(null); }, 50); return () => clearTimeout(t); }, [printing]);
   const bb = { ...b, print: setPrinting };
   const addPage = () => { const p = B.newPage(boards.pages, ''); save({ pages: [...boards.pages, p] }, tr('ws.wc.dc_add_page')); setPage(p.id); setPanel(null); };
+  // DSH-041: the code tiles of the add-ins that run now (windows placed on dashboard.tile / kpi.card)
+  const tiles = [...new Set(runtimeFeatures().filter(d => d.ext && d.ext.key).map(d => d.ext.key))].map(recordOf).filter(Boolean)
+    .flatMap(r => tileWindows(r.manifest).map(t => ({ ...t, id: 'x:' + r.key + ':' + t.window, m: r.manifest })));
   const addWidget = (v) => {
     if (!cur || !v) return;
+    const tile = tiles.find(t => t.id === v);
+    if (tile) { putPage(B.addWidget(cur, codeTileDescription(tile.m, tile.window), { x: 0, y: B.firstFreeRow(cur) }), tr('ws.wc.db_add_widget')); return; }
     const row = CATALOGUE.find(x => x.id === v), n = (k => { while (cur.widgets.some(w => w.id === 'E' + k)) k++; return k; })(1);
     const desc = row ? row.description : DC.TYPES.includes(v) ? toDescription(DC.normalizeElement({ id: 'E' + n, type: v })) : null;
     if (desc) putPage(B.addWidget(cur, desc), tr('ws.wc.db_add_widget'));
@@ -238,10 +312,12 @@ export default function Board({ b, c, page, setPage, overview }) {
           <option value="">+ {tr('ws.wc.db_widget')}</option>
           <optgroup label={tr('ws.wc.db_elements')}>{DC.TYPES.map(ty => <option key={ty} value={ty}>{tr('ws.wc.dc_t_' + ty)}</option>)}</optgroup>
           {fams.map(f => <optgroup key={f} label={f}>{CATALOGUE.filter(r => r.family === f).map(r => <option key={r.id} value={r.id}>{r.id} · {r.title}</option>)}</optgroup>)}
+          {tiles.length ? <optgroup label={tr('ws.wc.db_addins')}>{tiles.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</optgroup> : null}
         </Select>
         <button type="button" className={'btn' + (edit ? ' primary' : '')} disabled={ro} title={lockTip} aria-pressed={edit} onClick={() => setEdit(!edit)} data-testid="dash-edit">{edit ? tr('ws.wc.db_done') : tr('ws.wc.db_edit')}</button>
         {cur.id === B.OVERVIEW_ID ? <button type="button" className="btn" disabled={ro} title={tr('ws.wc.db_reset_tip')} onClick={() => { save({ pages: boards.pages.filter(p => p.id !== B.OVERVIEW_ID) }, tr('ws.wc.db_reset')); setEdit(false); }} data-testid="dash-reset">{tr('ws.wc.db_reset')}</button> : null}
         <button type="button" className={'btn' + (panel === 'export' ? ' primary' : '')} onClick={() => setPanel(panel === 'export' ? null : 'export')} data-testid="dash-export-btn">{tr('ws.wc.db_export')}</button>
+        <button type="button" className={'btn' + (panel === 'share' ? ' primary' : '')} disabled={!cur.widgets.length} onClick={() => setPanel(panel === 'share' ? null : 'share')} data-testid="dash-share-btn">{tr('ws.wc.db_share')}</button>
       </> : null}
       <button type="button" className="btn" disabled={!presentPages.length} onClick={() => setPresent(true)} data-testid="dash-present-btn">{tr('ws.wc.db_present')}</button>
     </>);
@@ -259,11 +335,12 @@ export default function Board({ b, c, page, setPage, overview }) {
         <div className="dshb" data-testid="dash-board" style={{ zoom: c.state.zoom / 100 }}>
           <TitleBand b={b} page={view} chips={!!cur.widgets.length} />
           {panel === 'export' ? <ExportBox b={bb} page={view} pages={presentPages} gridRef={gridRef} onClose={() => setPanel(null)} /> : null}
+          {panel === 'share' ? <ShareBox key={cur.id} b={b} page={cur} onClose={() => setPanel(null)} /> : null}
           {panel === 'tpl' || !cur.widgets.length ? <Templates b={b} ro={ro} onUse={useTemplate} onBlank={() => { setPanel(null); setEdit(true); }} /> : null}
           {cur.widgets.length ? (
             <div className="dshb-body">
               <Rail b={b} page={view} onFilters={(f) => (ro ? setLocal({ ...local, [cur.id]: B.setFilters(view, f).filters }) : putPage(B.setFilters(cur, f), tr('ws.wc.db_filters')))} />
-              <div ref={gridRef} className="dshb-main"><Grid page={view} b={b} edit={edit && !ro} onPage={putPage} /></div>
+              <div ref={gridRef} className="dshb-main"><Grid page={view} b={b} edit={edit && !ro} ro={ro} onPage={putPage} /></div>
             </div>) : null}
         </div>
       ) : legacy ? <div style={{ zoom: c.state.zoom / 100 }}><DashCompose c={c} page={legacy.id} /></div> : overview}
