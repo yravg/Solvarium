@@ -317,9 +317,10 @@ eq(R.connectors({ providers: [{ id: 'ollama', name: 'Ollama (local)', ready: fal
 
 // ---- wiring: one slot in HomeTab, lazy view, Accept through agentDecide, strings in EN and ID
 {
-  const home = src('views/HomeTab.jsx'), view = src('views/SessionRail.jsx');
-  ok(/React\.lazy\(\(\) => import\('\.\/SessionRail\.jsx'\)\)/.test(home), 'HomeTab loads the rail with React.lazy (X-003)');
-  eq((home.match(/<SessionRail /g) || []).length, 1, 'HomeTab has one slot for the rail');
+  const home = src('workspace/shell/InspectorPanel.jsx'), view = src('views/SessionRail.jsx');
+  ok(/lazy\(\(\) => import\('\.\.\/\.\.\/views\/SessionRail\.jsx'\)\)/.test(home), 'the right panel loads the rail with React.lazy (X-003)');
+  eq((home.match(/<SessionRail /g) || []).length, 1, 'the right panel has one slot for the rail, on top of the Home column');
+  ok(!/SessionRail/.test(src('views/HomeTab.jsx')), 'HomeTab no longer mounts the rail itself');
   ok(/app\.agentDecide\(/.test(view) && !/\.commit\(|resolveEditIntent|engine\.js/.test(view), 'Accept and Reject call agentDecide, the proposal path itself; the rail never commits');
   ok(!/className="(home|overlay)[ "]|className=\{?'(home|overlay)[ ']/.test(view), 'no global .home / .overlay class reused');
   ok(/aria-expanded/.test(view) && /Escape/.test(view), 'the toggle carries aria-expanded; Esc closes the overlay');

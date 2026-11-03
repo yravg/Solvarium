@@ -22,7 +22,6 @@ import HomeFirstLook, { useFirstLookOn } from './HomeFirstLook.jsx';
 import * as I from '../workspace/logic/homeImport.js';
 import './home-page.css';
 
-const SessionRail = React.lazy(() => import('./SessionRail.jsx')); // home-hub SES-001: the Session rail, a chunk of its own (X-003)
 const HomeThread = React.lazy(() => import('./HomeThread.jsx')); // home chat inline: the Assist message pieces load with the first thread
 
 addStrings(home);
@@ -229,7 +228,6 @@ export default function HomeTab({ app, v }) {
             </>}
           </div>
         </main>
-        <React.Suspense fallback={null}><SessionRail app={app} v={v} width={width} /></React.Suspense>{/* renders into the shell's right edge, after the work pane */}
       </div>
     </div>
   );
