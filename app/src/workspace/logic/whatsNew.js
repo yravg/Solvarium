@@ -35,6 +35,8 @@ export const RELEASES = [
       t('gantt', 'gantt-modes', 'Pick a Mode in the pane strip above the Gantt.')),
     e('DSH-33', 'new', 'Dashboard tools on every door', 'The solv CLI, MCP and WebMCP propose and explain dashboard changes the same way as the in-app agent; nothing is applied outside the app.',
       t('agent', null, 'Skedy and the other doors give the same proposal for the same request.')),
+    e('DSH-11', 'new', 'Skedy\'s proposals show on the board', 'A new tile from Skedy appears as a dashed ghost where it will go (under the KPI strip), tiles to be removed or moved are marked, and Accept or Discard clears it. The card names the words that set each choice, and Change… opens the widget editor on the proposed tile; nothing changes before Accept. Page PNG export is one image of the whole page, and the toolbar fits one row with Recalculate, zoom and layouts under More.',
+      t('dash', 'dash-add-page', 'The board shows Skedy\'s proposal before you accept it.')),
   ] },
   { id: 'alice-11', date: '2026-11-03', title: 'ALICE parity', entries: [
     gap(e('ALICE-G1', 'new', 'Open an ALICE Recipe Matrix', 'Drop an ALICE Recipe Matrix (CSV or Excel with Recipes and Resource pool sheets) on Solvarium: each recipe becomes its operations with hours turned into working days, crews, equipment and cranes become resources, and Min to Max crews become methods the strategy generator can vary.',
