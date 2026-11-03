@@ -66,6 +66,7 @@ const PATHS = {
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   more: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
   clip: '<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9z"/>',
+  attach: '<path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2L9.8 17.4a1.8 1.8 0 0 1-2.6-2.6l8.5-8.5"/>', // a paperclip (Home composer Attach, board HM01)
   bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
   predin: '<path d="M3 12h12M10 7l5 5-5 5M21 4v16"/>',
   succout: '<path d="M3 4v16M9 12h12M16 7l5 5-5 5"/>',

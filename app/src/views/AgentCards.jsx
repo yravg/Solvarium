@@ -1,6 +1,7 @@
 // Question card (AST-009) and key outputs (AST-010) of an agent reply. Loaded with the first agent reply (AgentTab lazy), not with the app.
 import React, { useState } from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, addStrings } from '../i18n/index.js';
+import hub from '../i18n/ws/hub.js';
 import { keyOutputs } from '../agent/keyOutputs.js';
 import OverlayBars from './analysis/forensics/OverlayBars.jsx';
 import { dm } from '../analysis/forensics/rev.js';
@@ -39,6 +40,20 @@ function KeyOutputs({ outputs, v }) {
   );
 }
 
+addStrings(hub);
+// home-hub HUB-024 in Assist: the features the reply names (its opens) as Open chips; off Home wsOpen opens them as a float (the kbChat path)
+function OpenChips({ opens, v }) {
+  if (!opens || !opens.length || !v.onAgentOpenOutput) return null;
+  return (
+    <div className="ref-chips" role="group" aria-label={tr('ws.hub.opens_label')} data-testid="agent-opens" style={{ marginTop: 7, display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+      {opens.map(o => (
+        <button key={o.feature} type="button" className="ref-chip" data-testid={'agent-open-' + o.feature} onClick={() => v.onAgentOpenOutput({ feature: o.feature, props: o.props })}>
+          {tr('ws.hub.open_chip', { name: o.name || o.feature })}
+        </button>))}
+    </div>
+  );
+}
+
 // TIA-004 · the impact of a fragnet answer as split bars: unimpacted outline over the impacted bar, the fragnet in its own colour
 function ImpactVisual({ o }) {
   const key = [['forensics.unimpacted', { border: '1px solid var(--line-2)' }], ['forensics.impacted', { background: 'var(--bad)' }], ['forensics.fragnet', { background: '#E0A43A' }]];
@@ -52,5 +67,5 @@ function ImpactVisual({ o }) {
 
 export default function AgentCards({ m, v }) {
   const outputs = keyOutputs({ ...m.raw, proposal: m.proposal ? { ...m.proposal, rows: m.proposal.edits } : null }); // the proposal as the card shows it (before / after text)
-  return <>{m.raw && m.raw.visual ? <ImpactVisual o={m.raw.visual} /> : null}{m.card ? <QuestionCard card={m.card} onSend={(optId) => v.onAgentCard(m.t, optId)} /> : null}<KeyOutputs outputs={outputs} v={v} /></>;
+  return <>{m.raw && m.raw.visual ? <ImpactVisual o={m.raw.visual} /> : null}{m.card ? <QuestionCard card={m.card} onSend={(optId) => v.onAgentCard(m.t, optId)} /> : null}<KeyOutputs outputs={outputs} v={v} /><OpenChips opens={m.raw && m.raw.opens} v={v} /></>;
 }

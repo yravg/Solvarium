@@ -285,16 +285,16 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
 // ---------- header navigation (U10) ----------
 {
   const all = [...HN.MAIN_TABS, ...HN.LAB_TABS];
-  eq(HN.MAIN_TABS, ['projects', 'dash', 'gantt', 'data', 'agent', 'models', 'assurance', 'forensics', 'risk', 'timecost', 'reports', 'planlab'], 'the 12 main tabs of the header today (PlanLab parity is the last)');
+  eq(HN.MAIN_TABS, ['home', 'projects', 'dash', 'gantt', 'data', 'agent', 'models', 'assurance', 'forensics', 'risk', 'timecost', 'reports', 'planlab'], 'the 13 main tabs of the header today (Home first, PlanLab parity last)');
   const mt = HN.mappingTable();
-  ok(mt.rows.length === 16 && mt.missing.length === 0, 'every one of the 16 tabs and Lab entries has a place (nothing missing)');
-  ok(new Set(HN.GROUPS.flatMap(g => g.tabs)).size === HN.GROUPS.flatMap(g => g.tabs).length && HN.GROUPS.flatMap(g => g.tabs).length === 16, 'and each is in exactly one group (16: Projects sits first in Plan)');
-  eq(HN.GROUPS.map(g => g.id), ['assist', 'plan', 'schedule', 'resources', 'analyse', 'risk', 'report', 'planlab', 'fuse', 'addins', 'new'], 'eleven groups (Option A ribbon, PlanLab, the Assure tab, the Add-ins tab, the New tab)');
+  ok(mt.rows.length === 17 && mt.missing.length === 0, 'every one of the 17 tabs and Lab entries has a place (nothing missing)');
+  ok(new Set(HN.GROUPS.flatMap(g => g.tabs)).size === HN.GROUPS.flatMap(g => g.tabs).length && HN.GROUPS.flatMap(g => g.tabs).length === 17, 'and each is in exactly one group (17: Home is its own group, Projects sits first in Plan)');
+  eq(HN.GROUPS.map(g => g.id), ['home', 'assist', 'plan', 'schedule', 'resources', 'analyse', 'risk', 'report', 'planlab', 'fuse', 'addins', 'new'], 'twelve groups (Home, Option A ribbon, PlanLab, the Assure tab, the Add-ins tab, the New tab)');
   eq(['dash', 'gantt', 'timecost', 'risk', 'forensics', 'reports', 'sim', 'agent', 'projects'].map(HN.groupOf), ['plan', 'schedule', 'resources', 'risk', 'analyse', 'report', 'schedule', 'assist', 'plan'], 'group of each tab');
   eq(HN.breadcrumb('gantt'), [{ kind: 'home' }, { kind: 'group', id: 'schedule' }, { kind: 'tab', key: 'gantt' }], 'breadcrumb Schedule > Gantt');
   eq(HN.breadcrumb('projects'), [{ kind: 'home' }], 'Projects is the home');
   ok(HN.mappingTable([...all, 'zzz']).missing[0] === 'zzz', 'a tab with no group would be reported');
-  ok(HN.visibleGroups(1100).shown.length === 4 && HN.visibleGroups(1100).more.length === 7 && HN.visibleGroups(1340).more.length === 0 && HN.visibleGroups(1280).more.length === 0 && HN.visibleGroups(1279).more.length > 0 && HN.visibleGroups(1500).shown.length === 11, 'narrow window: 1100 px shows four groups and folds seven into More; every width from 1280 px shows all eleven');
+  ok(HN.visibleGroups(1100).shown.length === 4 && HN.visibleGroups(1100).more.length === 8 && HN.visibleGroups(1340).more.length === 0 && HN.visibleGroups(1280).more.length === 0 && HN.visibleGroups(1279).more.length > 0 && HN.visibleGroups(1500).shown.length === 12, 'narrow window: 1100 px shows four groups and folds eight into More; every width from 1280 px shows all eleven');
   ok(HN.visibleGroups(400).shown.length === 2, 'never fewer than two groups');
   // App.jsx builds its tabs from the same lists
   const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
@@ -393,7 +393,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   eq([HN.GO_KEYS.dash, HN.GO_KEYS.gantt, HN.GO_KEYS.data, HN.GO_KEYS.agent, HN.GO_KEYS.models], ['D', 'G', 'T', 'A', 'M'], 'the board keys: G D Dashboard, G G Gantt, G T Data, G A Agent, G M Models');
   ok(new Set(Object.values(HN.GO_KEYS)).size === Object.keys(HN.GO_KEYS).length, 'go-to keys are unique');
   eq([HN.goTab('d'), HN.goTab('G'), HN.goTab('z')], ['dash', 'gantt', null], 'the letter after G finds the screen (any case)');
-  eq(HN.groupByNumber(1), 'assist', 'Alt+Shift+1 = the first group'); eq(HN.groupByNumber(7), 'report', 'the seventh'); eq(HN.groupByNumber(8), 'planlab', 'the eighth'); eq(HN.groupByNumber(9), 'fuse', 'the ninth is Fuse'); eq(HN.groupByNumber(11), 'new', 'the eleventh is New'); eq(HN.groupByNumber(12), null, 'no twelfth');
+  eq(HN.groupByNumber(1), 'home', 'Alt+Shift+1 = the first group, Home'); eq(HN.groupByNumber(2), 'assist', 'the second is Assist'); eq(HN.groupByNumber(8), 'report', 'the eighth'); eq(HN.groupByNumber(9), 'planlab', 'the ninth'); eq(HN.groupByNumber(10), 'fuse', 'the tenth is Fuse'); eq(HN.groupByNumber(12), 'new', 'the twelfth is New'); eq(HN.groupByNumber(13), null, 'no thirteenth');
   eq(layoutPatch('today').ribbon.collapsed, false, 'Today leaves the ribbon open');
   eq(layoutPatch('planner').nav.open && layoutPatch('planner').bottom.open && layoutPatch('planner').insp.panes.join(), true && 'props,agent', 'Planner opens the navigator, activity details, Properties and Agent');
   eq(layoutPatch('reviewer').insp.panes, ['props', 'why', 'notes'], 'Reviewer opens Properties, Why and Notes');

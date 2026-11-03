@@ -1,5 +1,5 @@
 // English source table (F40). Keys: <area>.<slug>. Every other table must have exactly these keys (test:i18n).
-import ws from './ws/index.js';
+import ws from './ws/first.js'; // first-paint shell strings; ws/late.js and the window strings add themselves later (addStrings)
 export default {
   // forensics
   'forensics.18_metrics_this_and_last_period': '18 metrics × this and last period',

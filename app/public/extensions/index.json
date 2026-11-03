@@ -1,5 +1,30 @@
 [
  {
+  "key": "solvarium.cp-watcher",
+  "name": "Critical path watcher",
+  "version": "1.0.0",
+  "description": "An example mod: a band at the top of Home that says what changed on the critical path after each recalculation (which activities joined it, which left it, and where the finish moved). It only reads the schedule; it never changes it.",
+  "icon": "flag",
+  "author": "Solvarium",
+  "kind": "command",
+  "tier": "T0",
+  "scopes": [
+   "project:read",
+   "schedule:read",
+   "storage:device"
+  ],
+  "categories": [
+   "analysis"
+  ],
+  "worksWith": [
+   "day",
+   "spider",
+   "p6"
+  ],
+  "file": "solvarium.cp-watcher.solx",
+  "size": 1571
+ },
+ {
   "key": "solvarium.dcma-strict",
   "name": "DCMA strict check set",
   "version": "1.0.0",

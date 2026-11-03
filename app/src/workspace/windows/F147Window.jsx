@@ -49,7 +49,7 @@ export default function F147Window({ api }) {
             {linked ? <span data-testid="f147-linked">{t('ws.xlgbook.linked_now', { name: linked.name, sheet: linked.sheet || '' })}</span> : null}
             <label className="c4-btn" style={{ justifySelf: 'start', cursor: 'pointer', position: 'relative' }}>
               {t(linked ? 'ws.xlgbook.link_other' : 'ws.xlgbook.pick_file')}
-              <input type="file" accept=".xlsm,.xlsx" onChange={pick} data-testid="f147-file" style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} />
+              <input type="file" accept=".xlsm,.xlsx" onChange={pick} data-testid="f147-file" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }} />
             </label>
             {linked ? <div style={{ display: 'flex', gap: 8 }}><Btn onClick={() => setStep('map')} data-testid="f147-show">{t('ws.xlgbook.show_map')}</Btn><Btn onClick={link} disabled={busy} data-testid="f147-relink">{t('ws.xlgbook.relink')}</Btn></div> : null}
             {linked ? <span className="c4-muted">{t('ws.xlgbook.relink_sub')}</span> : null}

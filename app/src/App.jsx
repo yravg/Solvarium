@@ -13,12 +13,14 @@ import NotFound from './views/NotFound.jsx';
 import { ModelSetupTab, TeamTab, SimulateTab, HowTab, DragLabTab, DataTab, ValidationTab, DashboardTab, ProjectsHome } from './views/tabs.lazy.js'; // T-08-11: lazy per tab (perf.config.mjs)
 const F90Window = React.lazy(() => import('./workspace/windows/F90Window.jsx')); // PlanLab parity tab (F90), lazy like the other tabs
 const MobileDigest = React.lazy(() => import('./views/MobileDigest.jsx')); // FEAT-10 /#tab=mobile
+const loadHome = () => import('./views/HomeTab.jsx');
+const HomeTab = React.lazy(loadHome); // Home tab (docs/requirements/home-tab.prd.md), the first screen
 import KpiStrip from './views/KpiStrip.jsx';
-import GanttTab from './views/GanttTab.jsx';
+const GanttTab = React.lazy(() => import('./views/GanttTab.jsx')); // the Gantt is not the first screen (Home is): its own chunk like the other tabs
 import Footer from './views/Footer.jsx';
 import AgentDrawer from './views/AgentDrawer.jsx';
 import { SpiderStale, SpiderDragBar, P6Unchecked } from './views/SpiderBits.jsx';
-import HelpHost from './help/HelpHost.jsx';
+const HelpHost = React.lazy(() => import('./help/HelpHost.jsx')); // bundle plan step 4: the help overlay is its own chunk
 import UpdatesTour from './onboarding/UpdatesTour.jsx';
 import { openHelp } from './help/open.js';
 import ImportPanel from './views/ImportPanel.jsx';
@@ -74,7 +76,7 @@ import { historyActions } from './state/history.js';
 import { viewUrlActions } from './state/viewUrl.js';
 import { teamActions } from './state/team.js';
 import { wsWindowActions, wsInitial } from './state/wsWindows.js';
-import WindowHost from './workspace/WindowHost.jsx';
+const WindowHost = React.lazy(() => import('./workspace/WindowHost.jsx')); // bundle plan step 4: the window layer, rail and panels are their own chunk
 import { StatusBar } from './workspace/ShellChrome.jsx';
 import ShellBar from './workspace/shell/ShellBar.jsx';
 import { ganttEditActions } from './state/ganttEdit.js';
@@ -89,7 +91,7 @@ import { scriptHookActions } from './state/scriptHookActions.js'; // wave D (hel
 export default class App extends React.Component {
   _mixins = mixin(this, ioActions, projectActions, scheduleActions, dataTabActions, dragLabActions, howActions, scenarioActions, agentActions, agentChatActions, settingsActions, dashboardActions, spiderActions, workspaceActions, wsWindowActions, ganttEditActions, ganttMotionActions, signalsActions, whyActions, ganttViewActions, ganttLayoutActions, validViewActions, logicActions, historyActions, viewUrlActions, teamActions, p6DatesActions, scriptHookActions); // state/*.js method groups, bound per instance like arrow fields
   state = {
-    ready: false, tab: 'projects', datasetKey: 'construction', objective: 'time',
+    ready: false, tab: 'home', datasetKey: 'construction', objective: 'time',
     sub: {}, an: {}, // analysis areas: remembered sub-tab per main tab, per-area state bags (analysis/context.js)
     display: 'cpm', anim: { phase: 'idle', playing: false, speed: 4, cursor: 0 },
     convRev: 0, tour: -1, selection: null, editRev: 0,
@@ -108,11 +110,13 @@ export default class App extends React.Component {
     projRows: [], projUi: { nav: false, new: false, props: false, tourFor: null, deleteFor: null, error: '' },
     ws: wsInitial(), // workspace windows (state/wsWindows.js, workspace/logic/dock.js)
   };
+  _preload = this.state.tab === 'home' ? loadHome() : null; // the Home chunk loads beside the lazy window layer, not after it
 
   // ---------- lifecycle ----------
   smFileRef = React.createRef();
   componentDidMount() {
     this._unLoc = onLocale(() => this.forceUpdate()); // T-17-01: a language change re-renders every tab, no reload
+    if (import.meta.env && import.meta.env.DEV && typeof window !== 'undefined') window.__wsApp = this; // UI tests' handle (dev only), set before the lazy window layer arrives
     this.E = Engine;
     const store = typeof localStorage !== 'undefined' ? localStorage : { getItem: () => null, setItem: () => {} };
     this.sessions = createSessions(store);
@@ -160,6 +164,7 @@ export default class App extends React.Component {
     // T-10-06: the single file and a signed-out visitor stay on localStorage; signed in, the organisation's storage takes over.
     chooseStorage({ embed: typeof window !== 'undefined' && !!window.__AIRL_EMBED__ }).then(b => {
       document.documentElement.dataset.store = b.mode;
+      if (b.mode === 'remote') { this.sessions = createSessions(b.storage); this.setState(s => ({ agent: { ...s.agent, sessRev: s.agent.sessRev + 1, sessionId: s.agent.sessionId && this.sessions.get(s.agent.sessionId) ? s.agent.sessionId : null } })); } // home-hub SES-009: sessions sync across devices (offline: unchanged)
       // T-14-12: the organisation's plan service holds the slot counter and decides imports; unreachable = no limits
       if (b.mode === 'remote') openPlanApi({ org: b.storage.org }).catch(() => null).then(planApi => { this.projApi = createStore({ E: Engine, fetchText, storage: b.storage, planApi }); reopen(); import('./projects/live.js').then(m => { this._live = m.startLive(this, b.storage); }); }); // COL-001: live co-editing
     });
@@ -246,7 +251,7 @@ export default class App extends React.Component {
 
     if (!ready) {
       return {
-        ...chrome, kpis: [], stages: [], kpiVisible: !['projects', 'how', 'valid', 'models', 'team', 'planlab', ...ANALYSIS_TABS].includes(st.tab), statusText: 'LOADING ENGINE…', statusBg: '#EBEBEB', statusColor: '#636363', refChip: '', engineStatus: 'loading engine.js…',
+        ...chrome, kpis: [], stages: [], kpiVisible: !['home', 'projects', 'how', 'valid', 'models', 'team', 'planlab', ...ANALYSIS_TABS].includes(st.tab), statusText: 'LOADING ENGINE…', statusBg: '#EBEBEB', statusColor: '#636363', refChip: '', engineStatus: 'loading engine.js…',
         smFileRef: this.smFileRef, importError: '', onImportFile: this.onImportFile, onExportCSV: () => {}, onExportXER: () => {}, exportItems: [], exportOpen: false, onExportToggle: () => {},
         simVisible: true, dragVisible: false, dataVisible: false, validVisible: false, ganttVisible: false, prioRows: [], prioH: 10, ruleLabel: '', gw: 968, gh: 200,
         gBands: [], gGrid: [], gLinks: [], gBars: [], gMilestones: [], gLabels: [], gGhosts: [], hasDeadline: false, dlX: 0, dlLabel: '', showLinks: false,
@@ -565,7 +570,7 @@ export default class App extends React.Component {
 
     return {
       // chrome
-      ...chrome, kpis, playChip: playback ? { label: (playback.playing ? '▶ ' : '⏸ ') + 'Playback ' + playback.date, onClick: goTimecost } : null, stages, kpiVisible: !['projects', 'how', 'valid', 'models', 'team', 'planlab', ...ANALYSIS_TABS].includes(st.tab), statusText, statusBg, statusColor, refChip, domainBadge,
+      ...chrome, kpis, playChip: playback ? { label: (playback.playing ? '▶ ' : '⏸ ') + 'Playback ' + playback.date, onClick: goTimecost } : null, stages, kpiVisible: !['home', 'projects', 'how', 'valid', 'models', 'team', 'planlab', ...ANALYSIS_TABS].includes(st.tab), statusText, statusBg, statusColor, refChip, domainBadge,
       onScenSetBaseline: this.setChangeBaselineNow,
       startDate: st.startDate, startLabel: this.fmtDate(0), onStartDate: (e) => this.setState({ startDate: e.target.value || '2024-07-15' }),
       smFileRef: this.smFileRef, importError: st.importError || '', onImportFile: this.onImportFile, onExportCSV: this.onExportCSV, onExportXER: this.onExportXER,
@@ -691,12 +696,12 @@ export default class App extends React.Component {
     const pv = this.projApi ? this.projVals() : null;
     return (
       <div onDragOver={this.onDragOver} onDragLeave={this.onDragLeave} onDrop={this.onDrop} style={{ height: '100vh', minWidth: 1024, display: 'flex', flexDirection: 'column', overflow: 'clip', background: 'var(--card)', color: 'var(--text)', fontFamily: "var(--font-sans)", position: 'relative' }}>
-        {v.dropOver ? <div className="drop-overlay"><div className="drop-overlay-box">⬆ Drop schedule file<div className="drop-overlay-sub">.xer · P6 / MS Project .xml · Spider .json · .xlsx / .xlsm · .csv · PSPLIB .sm</div></div></div> : null}
+        {v.dropOver && this.state.tab !== 'home' ? <div className="drop-overlay"><div className="drop-overlay-box">⬆ Drop schedule file<div className="drop-overlay-sub">.xer · P6 / MS Project .xml · Spider .json · .xlsx / .xlsm · .csv · PSPLIB .sm</div></div></div> : null}
         {v.importSummary ? <ImportPanel s={v.importSummary} onClose={v.onImportPanelClose} onAction={v.onImportAction} onScorecard={v.onOpenScorecard} onLogic={v.logicNeeded ? v.onLogicOpen : null} /> : null}
         {v.logic ? <LogicRepair L={v.logic} app={this} /> : null}
         {v.sheetPick ? <SheetPick p={v.sheetPick} onConfirm={v.onSheetConfirm} onCancel={v.onSheetCancel} /> : null}
         {v.sprjLogin ? <SprjLogin p={v.sprjLogin} onLogin={v.onSprjLogin} onCancel={v.onSprjLoginCancel} /> : null}
-        {v.importPreview ? <ImportPreview p={v.importPreview} onPick={v.onPreviewPick} onConfirm={v.onPreviewConfirm} onCancel={v.onPreviewCancel} /> : null}
+        {v.importPreview && this.state.tab !== 'home' ? <ImportPreview p={v.importPreview} onPick={v.onPreviewPick} onConfirm={v.onPreviewConfirm} onCancel={v.onPreviewCancel} /> : null}
         <Header v={v} pv={pv} app={this} />
         {v.spider && v.spider.stale ? <SpiderStale s={v.spider} /> : null}
         {v.spider && v.spider.p6 && !v.spider.p6.checked ? <P6Unchecked s={v.spider} /> : null}
@@ -704,16 +709,18 @@ export default class App extends React.Component {
         <ShellBar app={this} v={v} />
         {v.kpiVisible ? <KpiStrip v={v} /> : null}
         <QuickAccess app={this} v={v} />
+        <React.Suspense fallback={<div className="ws-loading" data-testid="tab-loading">{tr('shell.tab_loading')}</div>}>{/* the status bar shows with the window layer (one ready signal) */}
         <WindowHost app={this} v={v}>
         <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
           <LazyBody key={this.state.tab} name={tr('shell.this_screen')}>{/* one screen's crash stays in this area: the header, the ribbon and the other tabs keep working */}
           <React.Suspense fallback={<div className="ws-loading" data-testid="tab-loading">{tr('shell.tab_loading')}</div>}>
+          {this.state.tab === 'home' ? <HomeTab app={this} v={v} /> : null}
           {this.state.tab === 'projects' && pv ? <AnalysisShell ctx={this.analysisCtx(v)} home={<ProjectsHome pv={pv} />} /> : null}
           {ANALYSIS_TABS.includes(this.state.tab) ? <AnalysisShell ctx={this.analysisCtx(v)} /> : null}
           {this.state.tab === 'planlab' ? <F90Window api={this.wsApi()} /> : null}
           {this.state.tab === 'notfound' ? <NotFound name={this.state.notFound} tabs={[...v.mainTabs, ...v.labTabs]} /> : null}
           {v.simVisible ? <SimulateTab v={v} /> : null}
-          {v.agentVisible ? <AgentTab v={v} /> : null}
+          {v.agentVisible ? <AgentTab v={v} app={this} /> : null}
           {v.modelsVisible ? <ModelSetupTab v={v} /> : null}
           {v.teamVisible ? <TeamTab v={v} /> : null}
           {v.howVisible ? <HowTab v={v} /> : null}
@@ -729,12 +736,13 @@ export default class App extends React.Component {
           </React.Suspense>
           </LazyBody>
           <AgentDrawer v={v} />
-          <HelpHost tab={this.state.tab} />
+          <React.Suspense fallback={null}><HelpHost tab={this.state.tab} /></React.Suspense>
           <UpdatesTour />
         </div>
         </WindowHost>
         {v.simVisible ? <Footer v={v} /> : null}
         <StatusBar app={this} v={v} />
+        </React.Suspense>
         {pv ? <ProjectsDialogs pv={pv} /> : null}
         {this.state.xerDlg ? <ExportP6Dialog {...this.state.xerDlg} onSelect={this.xerSelect} onFormat={this.xerFormat} onCheck={this.xerRoundTrip} onCancel={() => this.setState({ xerDlg: null })} onExport={this.xerDownload} /> : null}
       </div>

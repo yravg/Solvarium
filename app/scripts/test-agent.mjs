@@ -968,5 +968,67 @@ const p = E.buildConstruction();
   const fm = mk('fast', { text: '' }); const [m2] = await ask(fm, OTHER);
   check('speed fast: the model is the only fallback, rules help text when it says nothing', fm.calls === 1 && m2.mode === 'rules', m2.mode);
 }
+// 13. Stop (HOM-014): a turn is a token; Stop ends it at once, aborts the model call, and whatever the stopped turn produces later is dropped
+{
+  const T = await import('../src/agent/turn.js');
+  const t = T.openTurn();
+  check('turn: a new turn is live and its signal is not aborted', !t.stopped && !!t.signal && !t.signal.aborted);
+  check('turn: stop() ends it once and aborts its signal', t.stop() === true && t.stopped && t.signal.aborted && t.stop() === false);
+  const ML = await import('../src/agent/models.js');
+  let seen = null; const ac = new AbortController(); ac.abort();
+  const sigFetch = async (url, init) => { seen = init.signal; if (init.signal.aborted) throw new DOMException('aborted', 'AbortError'); return { ok: true, json: async () => ({ message: { content: 'x' } }) }; };
+  let abErr = ''; try { await ML.callModel({ id: 'ollama', kind: 'ollama', name: 'Ollama', baseUrl: 'http://x', model: 'm' }, 's', [{ role: 'user', content: 'q' }], sigFetch, null, ac.signal); } catch (e) { abErr = e.name; }
+  check('callModel: a caller signal reaches fetch (an aborted one stops the call)', !!seen && seen.aborted && abErr === 'AbortError', abErr);
+  const { loadKit } = await import('./agent-harness.mjs');
+  const kit = await loadKit();
+  const mk = () => {
+    const a = kit.makeApp(kit.E.datasets.construction(), { startDate: '2024-07-01' });
+    a.agentAnalysis = async () => null; a.refreshAiUsage = () => {};
+    a.state.agent.model = { on: true, providerId: 'ollama', providers: { ollama: { connected: true, model: 'test' } } };
+    a.pending = []; a.modelStore = { chat: (id, model, sys, msgs, onDelta, signal) => new Promise((res, rej) => a.pending.push({ res, rej, signal })) };
+    return a;
+  };
+  const tick = () => new Promise(r => setTimeout(r, 10));
+  const EDIT = 'Add 50% to the duration of all #Piling activities';
+  const a = mk(), n0 = a.state.agent.msgs.length;
+  const run = a.agentSend(EDIT); await tick();
+  check('stop: the turn waits on the model and Skedy is busy', a.pending.length === 1 && a.state.agent.busy === true);
+  a.agentStop();
+  check('stop: Skedy is idle at once and the model call is aborted', a.state.agent.busy === false && a.pending[0].signal && a.pending[0].signal.aborted);
+  a.pending[0].res({ toolArgs: { operation: 'multiply_duration', value: 1.5, filter: { wbs: 'Piling' } }, text: '' }); await run; // the model answers late
+  const after = a.state.agent.msgs.slice(n0);
+  check('stop: the late reply and its proposal never reach the thread', after.filter(m => m.role === 'agent' && !m.stopped).length === 0 && !after.some(m => m.proposal), JSON.stringify(after.map(m => [m.role, m.stopped || false])));
+  check('stop: the thread says the turn was stopped (one note, marked stopped)', after.filter(m => m.stopped).length === 1 && after[0].role === 'user');
+  const b = mk();
+  const one = b.agentSend(EDIT); await tick(); b.agentStop();
+  const two = b.agentSend('Tell me about the roof sequence'); await tick();
+  check('stop: a new turn can start right after Stop', b.state.agent.busy === true && b.pending.length === 2);
+  b.pending[0].rej(new DOMException('aborted', 'AbortError')); await one;
+  check('stop: the stopped turn ending late does not end the new turn', b.state.agent.busy === true);
+  b.pending[1].res({ text: 'NEW TURN ANSWER' }); await two;
+  const last = b.state.agent.msgs.filter(m => m.role === 'agent' && !m.stopped);
+  check('stop: only the new turn answers; the stopped one wrote no warning', last.length === 1 && last[0].text === 'NEW TURN ANSWER' && b.state.agent.busy === false, JSON.stringify(last.map(m => m.text.slice(0, 40))));
+  const c = mk(); c.modelStore = { chat: async () => { throw new Error('down'); } };
+  const nc = c.state.agent.msgs.length; await c.agentSend('Tell me about the roof sequence');
+  const cm = c.state.agent.msgs.slice(nc).filter(m => m.role === 'agent');
+  check('provider error: the warning is marked providerError and the rules still answer after it', cm.length === 2 && cm[0].providerError === true && !cm[1].providerError, JSON.stringify(cm.map(m => m.providerError || false)));
+  c.agentStop();
+  check('stop with no turn running does nothing', c.state.agent.busy === false && c.state.agent.msgs.length === nc + 3);
+}
+// 14. HUB-021: every catalogue case of evalset.js is answered by the rule path (no model) from the feature catalogue, with its Open chip, no edit
+{
+  const { loadKit } = await import('./agent-harness.mjs');
+  const { loadFeatures } = await import('./lib-workspace.mjs');
+  const kit = await loadKit(), features = (await loadFeatures()).map(x => x.d), bad = [];
+  for (const c of EV.CATALOGUE_CASES) {
+    const a = kit.makeApp(kit.E.datasets.construction(), { startDate: '2024-07-01' });
+    a.wsFeatures = () => features; a.agentAnalysis = async () => null;
+    await a.agentSend(c.q);
+    const r = a.state.agent.msgs.filter(m => m.role === 'agent').pop();
+    if (!r || r.mode !== 'rules' || r.proposal || !(r.opens || []).length || r.opens[0].feature !== c.feature) bad.push(c.q + ' -> ' + JSON.stringify(r && r.opens));
+    if (A.resolveEditIntent(p, c.q).kind !== 'unknown') bad.push(c.q + ' parses as an edit');
+  }
+  check(`eval: catalogue cases ${EV.CATALOGUE_CASES.length - bad.length}/${EV.CATALOGUE_CASES.length} answered offline with their Open chip`, !bad.length, bad.join(' | '));
+}
 console.log(fail ? `\n${fail} check(s) FAILED` : '\nAll agent checks passed');
 process.exit(fail ? 1 : 0);

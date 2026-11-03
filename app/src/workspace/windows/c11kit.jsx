@@ -9,10 +9,10 @@ import { tr } from '../../i18n/index.js';
 import css from './c11.css?inline';
 import { injectCss } from './injectCss.js';
 import c11 from '../../i18n/ws/c11.js';
-import { TABLES } from '../../i18n/index.js';
+import { addStrings } from '../../i18n/index.js';
 
 injectCss('c11', css);
-Object.assign(TABLES.en, c11.en); if (TABLES.id) Object.assign(TABLES.id, c11.id);
+addStrings(c11);
 
 export const useT = (api) => React.useCallback((k, v) => api.t('ws.c11.' + k, v), [api]);
 

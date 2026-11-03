@@ -1,0 +1,8 @@
+/* F11 Assignments grid in a narrow window (the Home work pane at 560 px): the side panel goes under the grid, which scrolls in its own box;
+   full width is unchanged (rules only inside the container query). */
+@container wspane (max-width: 900px) {
+  .f11-body { flex-direction: column; overflow: auto; }
+  .f11-main { flex: 1 0 360px; }
+  [data-testid="f11-side"] { width: auto !important; flex: none !important; overflow: visible !important; }
+  [data-testid="f11-chips"] { flex-wrap: wrap; }
+}

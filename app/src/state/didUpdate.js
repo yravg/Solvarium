@@ -4,6 +4,7 @@
 import { loopBlock } from '../analysis/quality/integrity.js';
 import { lsWrite, UPDATES_KEY } from './shared.js';
 import { rememberTab } from '../util/userPrefs.js';
+import { firstLookCheck } from '../agent/firstLookOn.js';
 
 const qualityScheme = (st) => st.an && st.an.quality && st.an.quality.scheme;
 
@@ -55,6 +56,8 @@ export const DID_UPDATE = [
     app.sessions.save(id, ag.msgs);
     app.setState(s => ({ agent: { ...s.agent, sessionId: id, sessRev: s.agent.sessRev + 1 } }));
   } },
+  // Skedy's first look: a schedule (or another version of it) opened with the setting on gets the rule answers once, on Home and in Assist (agent/firstLook.js)
+  { id: 'firstLook', run: (app) => firstLookCheck(app) },
 ];
 
 /** Run every effect of DID_UPDATE in order (App.componentDidUpdate). */

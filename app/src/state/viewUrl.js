@@ -9,13 +9,14 @@ import { tr } from '../i18n/index.js';
 import { CATALOG } from '../projects/store.js';
 import { openDemoProject } from '../projects/demo.js';
 
-export const TABS = ['projects', 'dash', 'gantt', 'data', 'agent', 'models', 'team', 'sim', 'how', 'drag', 'valid', 'assurance', 'forensics', 'risk', 'timecost', 'reports', 'planlab', 'mobile']; // mobile: the phone digest (FEAT-10, views/MobileDigest.jsx); team: Settings > Team (T-13-04), reached by link and menu, not a ribbon tab
+export const TABS = ['home', 'projects', 'dash', 'gantt', 'data', 'agent', 'models', 'team', 'sim', 'how', 'drag', 'valid', 'assurance', 'forensics', 'risk', 'timecost', 'reports', 'planlab', 'mobile']; // mobile: the phone digest (FEAT-10, views/MobileDigest.jsx); team: Settings > Team (T-13-04), reached by link and menu, not a ribbon tab
 
 // UX-08 / AUD2-A5: the address names a screen as its label does (HASH_NAME); the internal keys, the names people type or bookmark and the
 // header group names (first screen of the group) stay accepted, so old links keep working
 export const HASH_NAME = { dash: 'dashboard', valid: 'validation', sim: 'simulate', how: 'how-it-works', drag: 'solvadrag', assurance: 'solvahealth', forensics: 'solvaforensic', risk: 'solvarisk', timecost: 'solvacost' };
 export const hashName = (tab) => HASH_NAME[tab] || tab;
-export const TAB_ALIAS = { home: 'projects', project: 'projects', dcma: 'valid', timeline: 'gantt', settings: 'team', 'time-cost': 'timecost',
+export const TAB_ALIAS = { project: 'projects', // #tab=home is the Home page now (HOM-003); it used to alias Projects
+  dcma: 'valid', timeline: 'gantt', settings: 'team', 'time-cost': 'timecost',
   schedule: 'gantt', plan: 'projects', resources: 'timecost', analyse: 'assurance', assist: 'agent', report: 'reports',
   ...Object.fromEntries(Object.entries(HASH_NAME).map(([k, v]) => [v, k])) };
 // AUD2-A3 / A4 / D6: a screen that is a sub-tab of an area, reached by its own name

@@ -1,0 +1,204 @@
+// Home tab (docs/requirements/home-tab.prd.md HOM-001 to 009, canvas board HM15): the Home menu bar in the ribbon's place, the side menu
+// in the left panel, the greeting and the context line. The view only renders: the menu model, the greeting and the schedule rows come
+// from workspace/logic/homeMenu.js; every item runs a command of workspace/logic/commands.js, as the palette does.
+// Steps 3 to 7 of docs/roadmap/home-tab.md add the composer, the starts, the recent cards and the drop area under the greeting; step 6 puts the
+// import check, the error panel and the narrow drop highlight inside the composer (views/HomeImport.jsx, workspace/logic/homeImport.js).
+import React from 'react';
+import { tr, addStrings, useLocale, setLocale, getLocale } from '../i18n/index.js';
+import { buildCommands } from '../workspace/logic/commands.js';
+import { runAct } from '../workspace/shell/barActions.js';
+import * as H from '../workspace/logic/homeMenu.js';
+import { latestCutoff } from '../projects/store.js';
+import { readAccount } from '../projects/account.js';
+import { bestEffort } from '../util/safe.js';
+import home from '../i18n/ws/home.js';
+import HomeComposer from './HomeComposer.jsx';
+import HomeStarts from './HomeStarts.jsx';
+import HomeRecent from './HomeRecent.jsx';
+import HomeDrop from './HomeDrop.jsx';
+import HomeImport from './HomeImport.jsx';
+import HomeFirstLook, { useFirstLookOn } from './HomeFirstLook.jsx';
+import * as I from '../workspace/logic/homeImport.js';
+import './home-page.css';
+
+const SessionRail = React.lazy(() => import('./SessionRail.jsx')); // home-hub SES-001: the Session rail, a chunk of its own (X-003)
+
+addStrings(home);
+// SolvaMods (home-hub MOD-001): the band strip and the From mods menu group load only once a mod is installed (plugins/boot.js sets app._xModsAny)
+const ModBands = React.lazy(() => import('./mods/ModSlots.jsx'));
+const ModMenuGroup = React.lazy(() => import('./mods/ModSlots.jsx').then(m => ({ default: m.ModMenuGroup })));
+
+const SIDE_KEY = 'solvarium.home.side.v1:'; // open or closed per user (HOM-008); a narrow window starts closed (HOM-009)
+const readSide = (user, width) => { try { const v = localStorage.getItem(SIDE_KEY + user); if (v === '1' || v === '0') return v === '1'; } catch (e) { bestEffort('no storage: the side menu takes its width default')(e); } return width >= 1100; };
+const saveSide = (user, open) => { try { localStorage.setItem(SIDE_KEY + user, open ? '1' : '0'); } catch (e) { bestEffort('no storage: the side menu state lasts this visit only')(e); } };
+
+function useWidth() {
+  const [w, setW] = React.useState(() => (typeof window === 'undefined' ? 1528 : window.innerWidth));
+  React.useEffect(() => { const on = () => setW(window.innerWidth); window.addEventListener('resize', on); return () => window.removeEventListener('resize', on); }, []);
+  return w;
+}
+// home-hub: the work pane and the Session rail take room from Home, so the menu bar folds on the page's own width, not the window's
+function usePageWidth(ref, fallback) {
+  const [w, setW] = React.useState(0);
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => setW(el.clientWidth)); ro.observe(el); setW(el.clientWidth);
+    return () => ro.disconnect();
+  }, [ref]);
+  return w ? Math.min(w, fallback) : fallback;
+}
+
+function MenuBar({ app, v, on, setOn, side, toggleSide, toggleRef, width, hasProject }) {
+  const views = [...((v && v.mainTabs) || []), ...((v && v.labTabs) || [])].map(t => ({ key: t.key, label: t.label })); // as the palette builds them (QuickCore)
+  const cmds = React.useMemo(() => {
+    try { return buildCommands({ app, features: app.wsFeatures ? app.wsFeatures() : [], views, role: app.wsRole ? app.wsRole() : 'planner', projects: app.state.projRows || [] }); } catch { return []; }
+  }, [app, app.state.projRows]); // eslint-disable-line react-hooks/exhaustive-deps
+  const byId = React.useMemo(() => new Map(cmds.map(c => [c.id, c])), [cmds]);
+  const known = React.useMemo(() => new Set(byId.keys()), [byId]);
+  const fold = H.menuTabs(width), [moreOpen, setMoreOpen] = React.useState(false);
+  const tab = H.MENU.find(t => t.id === on) || H.MENU[0];
+  const run = (item) => {
+    if (item.act) { runAct(app, item.act); return; }
+    const c = byId.get(item.cmd), why = c && c.enabled ? c.enabled(app) : null;
+    if (!c || !c.run) return;
+    if (why) { if (app.wsToast) app.wsToast(why); return; }
+    c.run(app);
+  };
+  const tabKey = (e) => { // HOM-009: Left and Right move between the shown tabs
+    const ids = fold.shown, i = ids.indexOf(on);
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    const next = ids[(i + (e.key === 'ArrowRight' ? 1 : -1) + ids.length) % ids.length];
+    setOn(next);
+    const b = e.currentTarget.parentNode.querySelector('[data-testid="home-mt-' + next + '"]'); if (b) b.focus();
+  };
+  const keep = width < 800 ? 2 : 3; // home-hub: with the work pane open Home can be narrower than 800 px; the rest stay live under More
+  const groups = width < 1100 ? tab.groups.slice(0, keep) : tab.groups, folded = width < 1100 ? tab.groups.slice(keep) : [];
+  const prefs = { firstLook: useFirstLookOn() }; // the on / off items (homeMenu.js `pref`) show their state
+  const itemBtn = (item) => { const st = H.itemState(item, { hasProject, known, prefs }); return ( // folded or not, every item stays a live control (no control removed for a look)
+    <button key={item.key} type="button" className="home-mi" data-testid={'home-mi-' + tab.id + '-' + item.key} aria-disabled={st.disabled || undefined} aria-pressed={st.pressed}
+      title={st.reason ? tr(st.reason) : item.tip ? tr(item.tip) : undefined} onClick={() => { if (!st.disabled) run(item); }}>
+      <span>{tr(item.label)}</span>{item.keys ? <kbd>{item.keys}</kbd> : null}
+    </button>); };
+  return (
+    <div className="home-mb" data-testid="home-menubar">
+      <div className="home-mbt" role="tablist" aria-label={tr('ws.home.menu')}>
+        <button type="button" ref={toggleRef} className="home-tg" aria-expanded={side} aria-controls="home-side" data-testid="home-side-toggle" title={tr('ws.home.side_tip')} onClick={toggleSide}>
+          <span aria-hidden="true" className="home-tg-ic" />{width >= 1100 ? tr('ws.home.side') : <span className="sr-only">{tr('ws.home.side')}</span>}
+        </button>
+        {fold.shown.map(id => { const t = H.MENU.find(x => x.id === id); return (
+          <button key={id} type="button" role="tab" aria-selected={on === id} tabIndex={on === id ? 0 : -1} data-testid={'home-mt-' + id} onKeyDown={tabKey} onClick={() => setOn(id)}>{tr(t.label)}</button>); })}
+        {fold.more.length ? (
+          <span className="home-more">
+            <button type="button" aria-haspopup="menu" aria-expanded={moreOpen} data-testid="home-mt-more" onClick={() => setMoreOpen(o => !o)}
+              onKeyDown={e => { if (e.key === 'Escape') setMoreOpen(false); }}>{tr('ws.home.more')}</button>
+            {moreOpen ? <span className="home-more-menu" role="menu">{fold.more.map(id => (
+              <button key={id} type="button" role="menuitem" data-testid={'home-mt-' + id} onClick={() => { setOn(id); setMoreOpen(false); }}>{tr(H.MENU.find(x => x.id === id).label)}</button>))}</span> : null}
+          </span>) : null}
+      </div>
+      <div className={'home-mbp' + (width < 1100 ? ' narrow' : '')} role="tabpanel" aria-label={tr(tab.label)} data-testid={'home-panel-' + tab.id}>
+        {groups.map(g => (
+          <div key={g.id} className="home-grp">
+            <div className="home-items">{g.items.map(itemBtn)}</div>
+            <span className="home-gl">{tr(g.label)}</span>
+          </div>))}
+        {app._xModsAny ? <React.Suspense fallback={null}><ModMenuGroup app={app} tab={tab.id} /></React.Suspense> : null}
+        {folded.length ? (
+          <div className="home-grp">
+            <div className="home-items">{folded.flatMap(g => g.items).map(itemBtn)}</div>
+            <span className="home-gl">{tr('ws.home.more')}</span>
+          </div>) : null}
+        <p className="home-about" title={width < 1100 ? tr(tab.about) : undefined}>
+          {!hasProject && tab.groups.some(g => g.items.some(i => i.needs)) ? <b>{tr('ws.home.greyed')}</b> : null}
+          {width >= 1100 ? <span>{tr(tab.about)}</span> : null}
+          <button type="button" className="home-link" data-testid="home-about" onClick={() => { const c = byId.get('help'); if (c && c.run) c.run(app); }}>{tr(width >= 1100 ? 'ws.home.more_about' : 'ws.home.about_tab')}</button>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function SideMenu({ app, close }) {
+  const rows = H.sideSchedules((app.state.projRows || []).map(p => { const last = latestCutoff(p); return { id: p.id, name: p.name, activities: last ? last.activity_count : null, opened: Date.parse(p.updated_at || '') || 0 }; }));
+  const go = (tab) => app.setState({ tab, menu: null });
+  const open = (id) => { const p = (app.state.projRows || []).find(x => x.id === id); if (p && app.projGo) app.projGo(p).then(ok => { if (ok) go('dash'); }); };
+  const win = (id) => { if (app.wsOpen) app.wsOpen(id); };
+  const loc = getLocale();
+  return (
+    <nav className="home-side" id="home-side" aria-label={tr('ws.home.side_label')} data-testid="home-side" onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } }}>
+      <button type="button" className="home-new" data-testid="home-side-new-chat" onClick={() => go('agent')}>{tr('ws.home.side_new_chat')}</button>
+      <div className="home-sc">{tr('ws.home.side_schedules')}</div>
+      {rows.length ? rows.map(r => (
+        <button key={r.id} type="button" className="home-sr" data-testid={'home-side-p-' + r.id} onClick={() => open(r.id)} title={r.name}>
+          <span>{r.name}</span>{r.count != null ? <i aria-label={tr('ws.home.side_count', { n: r.count })}>{r.count}</i> : null}
+        </button>)) : <div className="home-empty">{tr('ws.home.side_none')}</div>}
+      <button type="button" className="home-sr home-va" data-testid="home-side-all" onClick={() => go('projects')}>{tr('ws.home.side_view_all')}</button>
+      <div className="home-sc">{tr('ws.home.side_places')}</div>
+      <button type="button" className="home-sr" data-testid="home-side-projects" onClick={() => go('projects')}>{tr('ws.home.side_projects')}</button>
+      <button type="button" className="home-sr" data-testid="home-side-assist" onClick={() => go('agent')}>{tr('ws.home.side_assist')}</button>
+      <button type="button" className="home-sr" data-testid="home-side-models" onClick={() => go('models')}>{tr('ws.home.side_models')}</button>
+      <div className="home-sc">{tr('ws.home.side_addins')}</div>
+      <button type="button" className="home-sr" data-testid="home-side-gridcraft" onClick={() => win('F182')}>{tr('ws.home.side_gridcraft')}</button>
+      <button type="button" className="home-sr" data-testid="home-side-excel" onClick={() => win('F144')}>{tr('ws.home.side_excel')}</button>
+      <button type="button" className="home-sr" data-testid="home-side-store" onClick={() => win('F171')}>{tr('ws.home.side_store')}</button>
+      <div className="home-sc">{tr('ws.home.side_alerts')}</div>
+      <button type="button" className="home-sr" data-testid="home-side-alerts" onClick={() => win('F76')}>{tr('ws.home.side_alerts_open')}</button>
+      <button type="button" className="home-sr" data-testid="home-side-whats-new" onClick={() => win('F102')}>{tr('ws.home.side_whats_new')}</button>
+      <div className="home-sf">
+        <span className="home-ws">{tr('ws.home.side_workspace')}</span>
+        <span className="home-seg" role="group" aria-label={tr('ws.home.g_language')}>
+          <button type="button" aria-pressed={loc === 'en'} data-testid="home-side-en" onClick={() => setLocale('en')}>EN</button>
+          <button type="button" aria-pressed={loc === 'id'} data-testid="home-side-id" onClick={() => setLocale('id')}>ID</button>
+        </span>
+        <button type="button" className="home-sr home-theme" data-testid="home-side-theme" onClick={() => win('F56')}>{tr('ws.home.side_theme')}</button>
+      </div>
+    </nav>
+  );
+}
+
+export default function HomeTab({ app, v }) {
+  useLocale(); // re-render on a language switch
+  const width = useWidth(), user = app.wsUser ? app.wsUser() : 'local';
+  const [on, setOn] = React.useState('file');
+  const [side, setSide] = React.useState(() => readSide(user, width));
+  const [name, setName] = React.useState('');
+  const seed = React.useRef(Math.random()).current; // one greeting line per visit (HOM-006)
+  const toggleRef = React.useRef(null), pageRef = React.useRef(null);
+  const pageW = usePageWidth(pageRef, width);
+  React.useEffect(() => { let live = true; readAccount().then(a => { if (live && a.me && a.me.user) setName(a.me.user.name || ''); }); return () => { live = false; }; }, []);
+  React.useEffect(() => { if (app.projLoad && !app.state.projRows) app.projLoad().catch(bestEffort('the side menu lists no schedules until the Projects store answers')); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const setSideSaved = (open) => { setSide(open); saveSide(user, open); };
+  const close = () => { setSideSaved(false); if (toggleRef.current) toggleRef.current.focus(); }; // HOM-009: Esc closes, focus returns to the toggle
+  const hi = H.greeting({ hour: new Date().getHours(), name, seed });
+  let info = null; try { info = app.wsShellInfo ? app.wsShellInfo() : null; } catch { info = null; }
+  const open = !!(app.projActive && app.projActive()); // HOM-040: no project means no open schedule from the Projects store, not the built-in sample
+  const ctx = open ? H.contextLine(app.project, info && info.dataDate) : null; // the same data date as the status bar (HOM-005)
+  const imp = app.state.homeImport; // step 6: the read, a failure, the check and the drop highlight in the composer (HOM-022, 023, 060, 080)
+  const iv = I.homeView({ narrow: width < 1100, over: !!v.dropOver, phase: imp && imp.phase, preview: !!v.importPreview });
+  const down = I.modelDown(v.agChat, app.state.agent && app.state.agent.msgs); // HOM-063: the chip reads Skedy · Rules and a note says why
+  return (
+    <div className="home" data-testid="home-page" ref={pageRef}>
+      <MenuBar app={app} v={v} on={on} setOn={setOn} side={side} toggleSide={() => setSideSaved(!side)} toggleRef={toggleRef} width={pageW} hasProject={open} />
+      <div className="home-body">
+        {side ? <SideMenu app={app} close={close} /> : null}
+        <main className="home-pg">
+          <div className="home-col">
+            {app._xModsAny ? <React.Suspense fallback={null}><ModBands app={app} /></React.Suspense> : null}
+            <h1 className="home-hi" data-testid="home-greeting">{tr(hi.key, hi.vals)}</h1>
+            <p className="home-ctx" data-testid="home-ctx">{ctx
+              ? (ctx.dataDate ? tr('ws.home.ctx', { name: ctx.name, n: ctx.activities, date: ctx.dataDate }) : tr('ws.home.ctx_nodate', { name: ctx.name, n: ctx.activities }))
+              : tr('ws.home.no_schedule')}</p>
+            <HomeComposer app={app} v={down ? { ...v, agChat: { ...v.agChat, value: 'rules' } } : v} top={<HomeImport app={app} v={v} slot={iv.slot} />} />
+            <HomeFirstLook app={app} />
+            {down ? <p className="home-cmp-down" role="status" data-testid="home-cmp-down">{tr('ws.home.cmp_model_down', { model: v.agChat.model || v.agChat.value })}</p> : null}
+            <HomeDrop app={app} v={v} />
+            <HomeStarts app={app} v={v} />
+            {iv.recent ? <HomeRecent app={app} /> : null}
+          </div>
+        </main>
+        <React.Suspense fallback={null}><SessionRail app={app} v={v} width={width} /></React.Suspense>{/* renders into the shell's right edge, after the work pane */}
+      </div>
+    </div>
+  );
+}

@@ -10,7 +10,7 @@ export default function UnsavedBanner({ app }) {
   const [, tick] = React.useReducer(n => n + 1, 0);
   const [busy, setBusy] = React.useState(false);
   React.useEffect(() => { const h = setInterval(tick, 1000); return () => clearInterval(h); }, []); // the save state is not React state (same as SaveBar)
-  if (!app.histSaveInfo || !app.state.ready || !app.project || app.state.tab === 'projects' || saveRefusal(app.project)) return null;
+  if (!app.histSaveInfo || !app.state.ready || !app.project || app.state.tab === 'projects' || app.state.tab === 'home' || saveRefusal(app.project)) return null;
   const a = app.projActive(), n = app.histSaveInfo().unsaved;
   if (a && !n) return null;
   const save = async () => {

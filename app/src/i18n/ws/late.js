@@ -1,0 +1,15 @@
+// Shell strings no first paint draws (menus, window dialogs, undo prompts): a lazy chunk the app loads right
+// after start (workspace/strings.js loadShellStrings), and every lazy window awaits it before it renders. ./first.js has the rest.
+import rpt from './rpt.js';
+import srisk from './srisk.js';
+import sscript from './sscript.js';
+import sproject from './sproject.js';
+import a11yAudit from './a11yAudit.js';
+import datatransfer from './datatransfer.js';
+import asst from './asst.js';
+import props from './props.js';
+import hwd from './hwd.js'; // help-wave-D
+import e4 from './e4.js'; // help-wave-E4
+import acurisk from './acurisk.js';
+const ALL = [rpt, srisk, sscript, sproject, a11yAudit, asst, datatransfer, props, hwd, e4, acurisk];
+export default { en: Object.assign({}, ...ALL.map(m => m.en)), id: Object.assign({}, ...ALL.map(m => m.id)) };

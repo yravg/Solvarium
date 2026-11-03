@@ -22,3 +22,27 @@ Merged to main: Quick back on the title row (`c7c9369fc`), left panel favourites
 ## 2026-11-02 Home tab canvas version 4
 
 Published https://claude.ai/artifact/2inNPz1osskDWQDcGsmsuA version 4: new board HM15 (Home menu bar, side menu, first run, nothing open, 1024 px, command map), the five HM09 pieces placed, fixes to HM07, HM08, HM09, HM11 to HM13 and the Index. No app code. Verified by `build.mjs` and `render.mjs` (`errs []`, no overflow, no broken image) and by reading every changed render. Open: owner review and three points on HM15 (HOM-007 names `cmdRegistry`, not `commands.js`; no palette command for New project, New chat, Templates; the new Alerts group). Detail: `docs/handoff/home-tab.md`.
+
+## 2026-11-02 Home tab step 2
+
+Owner approved canvas version 4 and asked for the build. Step 2 built: `home` tab first, the app opens on Home, Home menu bar (six tabs, every item a `commands.js` command), side menu, greeting and context line; ribbon, document row and panes hidden on Home. Verified with `test:home-tab`, `test:home-tab-ui` (25/25, dev server), `test:ws-w2`, `test:nav-mode`, the FAST gate (only the local Rust suites fail), build. Detail: `docs/handoff/home-tab.md`.
+
+## 2026-11-02 Home tab steps 3 to 5
+
+Built in parallel worktrees and merged on `claude/kind-lovelace-ipayzf` (PR 17): composer and Send on the Assist path (step 3), Start from and Recent schedules (step 4), the B1 Dropzone vendored for React 18 and wired to the importer (step 5). Attach draws a paperclip and accepts .sprj. Verified: `test:home-composer`, `test:home-starts`, `test:home-drop`, `test:home-tab`, gates, build, `test:home-tab-ui` 83/83. Open items are in `docs/handoff/home-tab.md`.
+
+## 2026-11-02 Home open items and CI
+
+Merged on `claude/kind-lovelace-ipayzf` (PR 17): Home step 6 errors and the import check inside the composer, Stop and Retry for Skedy turns (Home and Assist), demos fill Recent, `pl5-worker` fixed (fuseDcma through scheduleApi), `engine-options-clash` harness fixed (1176 results checked; 12 offshore differences wait for the owner). New tab rule enforced by the commit-msg hook (`scripts/check-whatsnew-commit.mjs`, `test:whatsnew-rule`). QA/QC: home suites, agent suites, gates, FAST gate (only local Rust fails), build, `test:home-tab-ui` 130/130. Open decisions: `docs/handoff/home-tab.md`.
+
+## 2026-11-02 Home as hub canvas version 5
+
+Branch `claude/home-hub`. Published https://claude.ai/artifact/2inNPz1osskDWQDcGsmsuA version 5: HM16 work pane, HM17 Session rail, HM18 SolvaMods (PRD `docs/requirements/home-hub.prd.md`). Before views and pane bodies are live captures of the demo. No app code: waiting for owner approval and answers to Q1 to Q6. Verified by `build.mjs` and `render.mjs` (`errs []`) and reading every render. Detail: `docs/handoff/home-hub.md`.
+
+## 2026-11-02 Home as hub phases 1 to 3
+
+Owner approved canvas v5 and the recommended defaults for Q1 to Q6; the delivery manager answers this PRD's questions for the owner (reversible choices only). On `claude/home-hub` (PR 18): phase 1 work pane (dock zone `home`), phase 2 feature catalogue and Session rail, phase 3 SolvaMods (F184 Mods screen), each with New tab entries. Built in parallel worktrees and merged here; merge fixes: agentChat.js line cap, menu bar fold on the page width and pane overlay under 600 px of page, an early `wsOpen` queued until the lazy WindowHost lists the features, two catches to bestEffort. Open: phase 4 P1 rows, `minW` layouts of 56 windows, per-descriptor `purpose`. Detail and test numbers: `docs/handoff/home-hub.md`.
+
+## 2026-11-03 Home as hub phase 4
+
+Merged on `claude/home-hub` (PR 18): Skedy knows the pane tab and drives "Open <feature> and <edit>" to one proposal, Indonesian screen names, mod panels in the catalogue, Open chips in Assist; Critical path watcher example mod and Make a mod; Session rail all schedules, Pin, per-user sync with a private server record (403 for anyone else, including org owner and admins). Owner decision open: organisation export and operator access still include members' sessions. Detail: `docs/handoff/home-hub.md`.

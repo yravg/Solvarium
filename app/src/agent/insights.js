@@ -1,23 +1,27 @@
-// Agent insights: what the dock's "Suggestions / sync" button posts on a project that has no agent history yet. The insights are the chat's OWN answers
+// Agent insights: what the dock's "Suggestions / sync" button and Skedy's first look (agent/firstLook.js) post. The insights are the chat's OWN answers
 // to four questions (critical path and finish, DCMA health, highest drag, overloaded resources) cut to a few lines, plus a start-here line, so every number
 // equals what the chat says for the same question, on the day grid and on a Spider project (`answer` is app.agentAnswerQuery). Deterministic, no model,
 // never edits the schedule. The wording is English like every agent reply; the dock chrome around it goes through tr().
 //
-//   buildInsights({ project, answer })   -> { items: [{ id, title, q, lines }], startHere, markdown }   (throws when every answer fails)
+//   buildInsights({ project, answer, pick? }) -> { items: [{ id, title, q, lines }], startHere, markdown }   (throws when every answer fails)
+//       pick: question ids in order (default DEFAULT_PICK, the four); 'float' and 'crash' are the extra ids of EXTRA_QUESTIONS
 //   hasAgentHistory(sessions, tag)       -> true when a session of this project + version holds an agent message
 //   runInsights(app, { auto })           -> { posted, skipped? }   pushes ONE generated message into the open chat; auto skips a project with history / an open chat
-//   readInsightsOn / writeInsightsOn     the on / off choice of the button (localStorage, default off)
+//   readInsightsOn / writeInsightsOn     the on / off choice, shared with Skedy's first look (agent/firstLookOn.js, default on)
 import * as Agent from './agent.js';
+export { readFirstLookOn as readInsightsOn, writeFirstLookOn as writeInsightsOn } from './firstLookOn.js';
 
 export const INSIGHT_QUESTIONS = Object.freeze({
   critical: 'Show critical path', health: 'Show DCMA schedule health', drag: 'Which activity has the most drag?', overload: 'How many overloaded resource-days are there?',
 });
+// questions the first look picks instead of a default once the user asks them more (agent/firstLook.js rankQuestions); read-only rule answers
+export const EXTRA_QUESTIONS = Object.freeze({ float: 'Which activities have zero float?', crash: 'Which activities are worth crashing?' });
+export const DEFAULT_PICK = Object.freeze(['critical', 'health', 'drag', 'resources']);
 const Q = INSIGHT_QUESTIONS;
-const PREF_KEY = 'airl.agent.insights.v1';
 const rows = (text) => String(text || '').split('\n').map(s => s.trim()).filter(Boolean);
 const bullet = (s) => '- ' + s;
 
-export async function buildInsights({ project, answer }) {
+export async function buildInsights({ project, answer, pick = DEFAULT_PICK }) {
   const acts = (project && project.activities) || [];
   if (!acts.length) return assemble(project, [{ id: 'empty', title: 'No activities yet', q: null, lines: [bullet('This project has no activities, so there is nothing to analyse yet.')] }], '**Start here:** add or import activities (Data tab or Import), then run the insights again.');
   const facts = { fail: '', drag: '' };
@@ -32,15 +36,15 @@ export async function buildInsights({ project, answer }) {
     } catch (e) { failed++; item.lines = [bullet('Could not compute: ' + ((e && e.message) || e))]; }
     return item;
   };
-  const items = [
-    await section('critical', 'Critical path and finish date', Q.critical, (c) => c.slice(0, 2)),
-    await section('health', 'Schedule health', Q.health, (c) => {
+  const make = { // one section per question id; `pick` chooses which and in what order
+    critical: () => section('critical', 'Critical path and finish date', Q.critical, (c) => c.slice(0, 2)),
+    health: () => section('health', 'Schedule health', Q.health, (c) => {
       const bad = c.filter(l => /^(FAIL|WARN) — /.test(l)).sort((a, b) => (a.startsWith('FAIL') ? 0 : 1) - (b.startsWith('FAIL') ? 0 : 1)).slice(0, 3);
       facts.blocked = /^Health checks blocked/.test(c[0] || '');
       facts.fail = bad.find(l => l.startsWith('FAIL')) || '';
       return [c[0], ...bad];
     }),
-    await section('drag', 'Highest drag: where a day is won', Q.drag, async (c) => {
+    drag: () => section('drag', 'Highest drag: where a day is won', Q.drag, async (c) => {
       if (!/^Highest removal-based drag/.test(c[0] || '')) { // no ranked list (none yet, still computing, not available): the chat's own sentence, then the zero-float activities
         const z = Agent.matchQuery(project, 'Which activities have zero float?', {});
         return [...c, ...(z ? await ask(z) : [])];
@@ -49,7 +53,7 @@ export async function buildInsights({ project, answer }) {
       facts.drag = top[0] || '';
       return [c[0], ...top];
     }),
-    await section('resources', 'Resource over-capacity', Q.overload, async (c) => {
+    resources: () => section('resources', 'Resource over-capacity', Q.overload, async (c) => {
       facts.over = /^\d/.test(c[0] || '');
       const out = [c[0]];
       for (const r of project.resources || []) { // peak demand of the overloaded resources: the chat's answer to the resource question
@@ -58,7 +62,11 @@ export async function buildInsights({ project, answer }) {
       }
       return out;
     }),
-  ];
+    float: () => section('float', 'Activities with zero float', EXTRA_QUESTIONS.float, (c) => c.slice(0, 3)),
+    crash: () => section('crash', 'Where crashing pays', EXTRA_QUESTIONS.crash, (c) => c.slice(0, 3)),
+  };
+  const items = [];
+  for (const id of (pick && pick.length ? pick : DEFAULT_PICK)) if (make[id]) items.push(await make[id]());
   if (failed === items.length) throw new Error(items[0].lines[0].slice(2).replace(/^Could not compute: /, ''));
   const first = (facts.fail.match(/^FAIL — ([^:]+):/) || [])[1];
   const startHere = facts.blocked ? '**Start here:** break the precedence loop; nothing else is reliable until the schedule solves.'
@@ -90,6 +98,3 @@ export async function runInsights(app, { auto = false } = {}) {
   app.agentPush({ role: 'agent', text: r.markdown, generated: 'insights', mode: 'rules', chips: [], refs: [] });
   return { posted: true };
 }
-
-export function readInsightsOn(storage) { try { return JSON.parse(storage.getItem(PREF_KEY) || '{}').on === true; } catch { return false; } }
-export function writeInsightsOn(storage, on) { try { storage.setItem(PREF_KEY, JSON.stringify({ on: !!on })); return true; } catch { return false; } }

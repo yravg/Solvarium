@@ -40,7 +40,7 @@
 .ws-tab .tx { width: 18px; height: 18px; border-radius: 5px; display: grid; place-items: center; color: inherit; opacity: .55; font-size: 13px; line-height: 1; }
 .ws-tab .tx:hover { opacity: 1; background: var(--accent-soft); color: var(--accent); }
 .ws-body { flex: 1; min-height: 0; overflow: auto; position: relative; background: var(--panel); }
-.ws-pane { position: absolute; inset: 0; overflow: auto; }
+.ws-pane { position: absolute; inset: 0; overflow: auto; container: wspane / inline-size; } /* windows may adapt with @container wspane (max-width: ...) in the work pane or a narrow float */
 .ws-pane[hidden] { display: none; }
 .ws-grip { position: absolute; z-index: 2; }
 .ws-grip.n, .ws-grip.s { left: 10px; right: 10px; height: 7px; cursor: ns-resize; }
@@ -74,6 +74,18 @@
 .ws-dock.left .ws-split::after, .ws-dock.right .ws-split::after { top: 40%; bottom: 40%; left: 3px; width: 2px; }
 .ws-dock.bottom .ws-split::after { left: 45%; right: 45%; top: 3px; height: 2px; }
 .ws-split:hover::after { background: var(--accent); }
+
+/* home-hub: the work pane on Home (dock zone home, HUB-001 / 004 / 006) */
+.ws-dock.hpane { flex-direction: row; padding: 6px 8px 6px 0; }
+.ws-dock.hpane .ws-split { width: 8px; cursor: col-resize; }
+.ws-dock.hpane .ws-split::after { top: 40%; bottom: 40%; left: 3px; width: 2px; }
+.ws-dock.hpane.shut { padding: 6px 6px; align-items: flex-start; border-left: 1px solid var(--line); }
+.ws-dock.hpane .ws-home-hide { position: absolute; top: 10px; left: -14px; z-index: 4; background: var(--surface); box-shadow: 0 0 0 1px var(--line); border-radius: 50%; }
+.ws-dock.hpane.ovl { position: absolute; top: 0; right: 0; bottom: 0; z-index: 30; background: var(--surface); box-shadow: var(--shadow-win, 0 8px 24px -8px rgba(0,0,0,.18)); }
+.ws-scrim { position: absolute; inset: 0; z-index: 29; border: 0; padding: 0; background: rgba(0,0,0,.18); cursor: default; }
+.ws-needs { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 16px; padding: 16px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); font-size: 13px; }
+.ws-needs b { font-size: 13.5px; font-weight: 600; }
+.ws-needs span { color: var(--muted); }
 
 /* centre tab strip (windows docked as centre tabs next to the main view) */
 .ws-cstrip { flex: none; display: flex; align-items: center; gap: 2px; padding: 6px 14px 0; border-bottom: 1px solid var(--line); }
