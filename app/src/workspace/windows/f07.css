@@ -1,2 +1,2 @@
-/* F07 Gantt view: in the Home work pane or a narrow float the palette colour pickers keep a touchable width. */
-@container wspane (max-width: 760px) { .f07-pick { min-width: 48px; } }
+/* F07 Gantt view: the palette colour pickers keep a touchable width at every width. */
+.f07-pick { min-width: 48px; }

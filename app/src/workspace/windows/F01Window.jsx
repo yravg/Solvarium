@@ -283,8 +283,8 @@ export default function F01Window({ api, props, close }) {
             <span className="c01-muted" data-testid="f01-volRem-why">{T('volrem_' + vr.why)}</span></>, { label: newLbl('volRem') })}
           {fld('volUnit', inp('volUnit', { ph: 'm3' }))}
           {fld('dur', <div className="c01-row" style={{ flexWrap: 'nowrap' }}>
-            {hours ? <input className="c01-in num" data-testid="f01-dur-h" value={String(r2(hrsOf(cur.dur)))} disabled={ro || cur.dph !== 'Duration'} aria-label={T('f_dur')} onChange={e => { const h = +e.target.value; set('dur', Number.isFinite(h) ? String(realH && h === realH ? act.dur : Math.max(0, Math.round(h / hpd))) : cur.dur); }} />
-              : <input className={'c01-in num' + (fieldErr('dur') ? ' bad' : '')} data-testid="f01-dur" value={prodDays != null && cur.dph === 'Productivity' ? prodDays : cur.dur} disabled={ro || cur.dph !== 'Duration'} aria-label={T('f_dur')} onChange={e => set('dur', e.target.value)} />}
+            {hours ? <input className="c01-in num" data-testid="f01-dur-h" style={{ minWidth: 48 }} value={String(r2(hrsOf(cur.dur)))} disabled={ro || cur.dph !== 'Duration'} aria-label={T('f_dur')} onChange={e => { const h = +e.target.value; set('dur', Number.isFinite(h) ? String(realH && h === realH ? act.dur : Math.max(0, Math.round(h / hpd))) : cur.dur); }} />
+              : <input className={'c01-in num' + (fieldErr('dur') ? ' bad' : '')} data-testid="f01-dur" style={{ minWidth: 48 }} value={prodDays != null && cur.dph === 'Productivity' ? prodDays : cur.dur} disabled={ro || cur.dph !== 'Duration'} aria-label={T('f_dur')} onChange={e => set('dur', e.target.value)} />}
             {!hours && realH && +cur.dur === act.dur && r2(realH / hpd) !== act.dur ? <span className="c01-muted" data-testid="f01-dur-exact">= {r2(realH / hpd)} d</span> : null}
             <span className="c01-seg"><button type="button" className={hours ? '' : 'on'} onClick={() => setHours(false)}>{T('days')}</button><button type="button" className={hours ? 'on' : ''} data-testid="f01-hours" onClick={() => setHours(true)}>{T('hours')}</button></span>
           </div>, { label: T('f_durplan') })}
