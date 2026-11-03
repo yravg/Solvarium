@@ -1,59 +1,120 @@
 // Writes the CPA canvas (community plugins and agent doors, PRD docs/plans/community-plugins-agent.prd.md) into project/.
-// Design source, not part of the app. Same format as docs/design/home-tab-canvas: real chrome captures, Before / After per board.
-// Numbers on the fragnet and progress boards are live output of app/src/agent/analysisLive.js on the construction demo (2026-11-03).
+// Design source, not part of the app. Version 2 (2026-11-03, owner review): the board format of the Milestone feature-windows canvas
+// (window on the left; What it must show, Motion, Stories and Where it lives on the right), uiux A2 components (project/a2.css, read from
+// the uiux previews by a2dump.mjs), clear box outlines, and the placement checked against zzTakeOff: Store on the Add-ins tab's own page,
+// Community as its own top tab, an installed plugin window as its own top tab, agent access in Settings.
+// Numbers on the fragnet and progress boards are live output of app/src/agent/analysisLive.js on the construction demo.
 import { writeFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 const R = process.argv[2] || fileURLToPath(new URL('project', import.meta.url));
 
-writeFileSync(R + '/cpa.css', String.raw`/* CPA boards: only additions to home.css, same tokens */
-.board{height:1360px}
-.split{display:flex;gap:20px;align-items:flex-start}
-.split>*{min-width:0}
-.panel{background:var(--surface);border-radius:var(--radius-l);box-shadow:var(--shadow-card);padding:14px 16px;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:19px}
-.panel h3{margin:0;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.wnd{background:var(--surface);border-radius:var(--radius-l);box-shadow:var(--shadow-win);display:flex;flex-direction:column;overflow:hidden}
-.wt{height:34px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--line);font-size:13px;font-weight:600}
-.wt .x{margin-left:auto;color:var(--muted);font-weight:400}
-.wb{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
-.fld{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
-.inp{height:28px;border-radius:var(--radius-m);box-shadow:0 0 0 1px var(--line-2);padding:0 8px;display:flex;align-items:center;font-size:13px;color:var(--text);background:var(--surface)}
-.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.pill{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:10px;font-size:11.5px;font-weight:600;white-space:nowrap;letter-spacing:0;text-transform:none}
-.pill.B{background:var(--ok-soft);color:var(--ok-ink);box-shadow:inset 0 0 0 1px var(--ok-line)}
-.pill.P{background:var(--warn-soft);color:var(--warn-ink);box-shadow:inset 0 0 0 1px var(--warn-line)}
-.pill.N{background:var(--accent-soft);color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--accent)}
-.pill.D{background:var(--card-2);color:var(--text-2)}
-.mono{font-family:var(--font-code);font-size:12px;line-height:18px;white-space:pre-wrap;background:var(--panel);border-radius:var(--radius-m);box-shadow:inset 0 0 0 1px var(--line);padding:10px 12px;margin:0;color:var(--text)}
-.term{font-family:var(--font-code);font-size:12.5px;line-height:19px;white-space:pre-wrap;background:#111;color:#E5E5E5;border-radius:var(--radius-l);padding:14px 16px;margin:0}
+writeFileSync(R + '/cpa.css', String.raw`/* CPA boards: board frame (Milestone canvas format) + Solvarium overrides of the A2 neutral tokens */
+:root[data-skin="neutral"]{--accent:#0A7473;--line:#D4D4D4;--line-strong:#A3A3A3}
+*{box-sizing:border-box}
+button{font:inherit;color:inherit;cursor:default}
+.board{width:1640px;height:1500px;padding:48px 56px;background:#ECEEF1;font-family:var(--font);color:#171717;font-size:13px;line-height:1.4;display:flex;flex-direction:column;gap:22px;overflow:hidden}
+.hd{display:flex;align-items:flex-end;gap:24px}
+.hdt{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.ey{display:flex;align-items:center;gap:10px;font:500 11.5px/1 ui-monospace,Consolas,monospace;letter-spacing:.08em;color:#525252}
+.tier{font:600 11px/1 ui-monospace,Consolas,monospace;letter-spacing:.08em;padding:5px 9px;border-radius:99px;background:#0A7473;color:#fff}
+.tier.later{background:#525252}
+.ttl{margin:0;font-size:36px;line-height:42px;font-weight:600;letter-spacing:-.8px}
+.ext{margin:0;font-size:14px;color:#525252}.ext b{color:#171717;font-weight:600}
+.vw{display:inline-flex;gap:2px;padding:3px;border-radius:8px;background:#fff;border:1px solid #A3A3A3}
+.vw button{height:30px;padding:0 14px;border:0;border-radius:6px;background:transparent;font-size:13px;font-weight:500;color:#525252}
+.vw button[aria-pressed=true]{background:#171717;color:#fff}
+.rw{display:flex;gap:36px;align-items:flex-start;flex:1;min-height:0}
+.win{width:1100px;height:1240px;flex:none;background:#fff;border:1px solid #A3A3A3;border-radius:8px;box-shadow:0 24px 60px -30px rgba(23,27,38,.45);overflow:hidden;position:relative}
+.v{width:100%;height:100%;display:flex;flex-direction:column}
+.v>img{display:block}
+.chrome-top{position:relative;flex:none;height:56px}
+.chrome-top img{display:block}
+.mid{flex:1;min-height:0;display:flex}
+.rail{flex:none;width:18px;background:#F8F8F8;border-right:1px solid #DEDEDE;overflow:hidden}
+.rail img{display:block}
+.pg{flex:1;min-width:0;overflow:hidden;background:var(--canvas);padding:16px;display:flex;flex-direction:column;gap:14px}
+.newtabs{position:absolute;top:34px;display:flex;gap:3px}
+.newtab{height:20px;padding:0 5px;display:flex;align-items:center;font:500 8.8px/1 Inter,'Segoe UI',sans-serif;color:#404040;background:#fff;outline:1.5px solid #EAB308;outline-offset:-1px;border-radius:3px;white-space:nowrap}
+.newtab.on{color:#171717;font-weight:600;box-shadow:inset 0 -2px 0 #0A7473}
+.unsel{position:absolute;top:49px;height:7px;background:#fff}
+.aside{width:392px;flex:none;display:flex;flex-direction:column;gap:14px}
+.card{background:#fff;border:1px solid #A3A3A3;border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.lbl{font:600 10.5px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;color:#525252}
+.must{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:12.5px;line-height:17px}
+.motion{display:flex;flex-direction:column;gap:6px;font-size:12.5px;line-height:17px}
+.motion .m{display:flex;gap:8px}.motion .m span:first-child{font:600 11px ui-monospace,Consolas,monospace;color:#0A7473;white-space:nowrap;min-width:84px}
+.stories{display:flex;flex-direction:column}
+.sto{display:flex;flex-direction:column;gap:2px;border-top:1px solid #E5E5E5;padding:6px 0}
+.sti{display:flex;align-items:center;gap:8px}
+.sid{font:600 11.5px ui-monospace,Consolas,monospace}
+.src{font:600 10px/1 ui-monospace,Consolas,monospace;padding:3px 6px;border-radius:5px;background:#F2F2F2;color:#525252}
+.stat{margin-left:auto;font:600 10.5px/1 ui-monospace,Consolas,monospace;padding:3px 7px;border-radius:99px}
+.stat.built{background:#ECF8F0;color:#166534;border:1px solid #BBE3C8}
+.stat.partial{background:#FDF6E3;color:#854D0E;border:1px solid #EFD9A0}
+.stat.new{background:#0A7473;color:#fff}
+.stat.later{background:#E5E5E5;color:#404040}
+.stt{font-size:12.5px;line-height:17px}
+.where{font-size:12.5px;line-height:17px;display:flex;flex-direction:column;gap:4px}
+.where b{font-weight:600}
+/* body pieces in the A2 look: same tokens, clear 1px outlines */
+.box{background:var(--surface);border:1px solid var(--line-strong);border-radius:6px;display:flex;flex-direction:column;overflow:hidden}
+.bar{min-height:38px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--line);font-size:13px}
+.bar strong{font-weight:600}
+.bar .sp{flex:1}
+.cnt{height:18px;padding:0 6px;border-radius:4px;background:var(--track);border:1px solid var(--line);font-size:11px;font-weight:600;line-height:16px;color:var(--ink)}
+.dim{color:var(--ink-dim)}
+.body{padding:12px;display:flex;flex-direction:column;gap:10px}
+.b2{height:28px;padding:0 10px;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-strong);border-radius:4px;background:var(--surface);font-weight:600;font-size:12px;white-space:nowrap}
+.b2.go{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.b2[aria-disabled=true]{color:var(--ink-off);border-color:var(--line)}
+.acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.acts .sp{flex:1}
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}
+.tbl th{height:30px;padding:0 10px;text-align:left;font-size:11.5px;font-weight:500;color:var(--ink-dim);border-bottom:1px solid var(--line-strong);background:color-mix(in srgb,var(--ink) 2%,var(--surface))}
+.tbl td{height:34px;padding:0 10px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbl .num{text-align:right;font-variant-numeric:tabular-nums}
+.st{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:12px}
+.st::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.st.ok{color:var(--ok)}.st.no{color:#B91C1C}.st.off{color:var(--ink-faint);font-weight:400}
+.mono{font-family:ui-monospace,'Cascadia Mono',Consolas,monospace;font-size:12px;line-height:18px;white-space:pre-wrap;background:color-mix(in srgb,var(--ink) 3%,var(--surface));border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin:0;color:var(--ink)}
+.term{font-family:ui-monospace,'Cascadia Mono',Consolas,monospace;font-size:12.5px;line-height:19px;white-space:pre-wrap;background:#0A0A0A;color:#E5E5E5;border:1px solid #404040;border-radius:6px;padding:14px 16px;margin:0}
 .term b{color:#7DD3C8;font-weight:500}
-.new{outline:2px solid #EAB308;outline-offset:3px}
-.bar{height:16px;border-radius:3px;background:var(--accent);display:inline-block;vertical-align:middle}
-.bar.f{background:#EAB308}
-.bar.g{background:var(--line-2)}
-.gl2{display:grid;grid-template-columns:120px 1fr;gap:6px 12px;align-items:center;font-size:12.5px}
-.kpi{display:flex;gap:24px}
-.kpi div{display:flex;flex-direction:column}
-.kpi span{font-size:11.5px;color:var(--muted)}
-.kpi b{font-size:18px;line-height:26px;font-weight:600;font-variant-numeric:tabular-nums}
+.kv{display:flex;gap:28px}.kv div{display:flex;flex-direction:column}.kv span{font-size:11.5px;color:var(--ink-dim)}.kv b{font-size:17px;line-height:24px;font-weight:600;font-variant-numeric:tabular-nums}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink-dim)}
+.inp{height:30px;border:1px solid var(--line-strong);border-radius:4px;padding:0 9px;display:flex;align-items:center;font-size:13px;color:var(--ink);background:var(--surface)}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.gl{display:grid;grid-template-columns:130px 1fr;gap:7px 12px;align-items:center;font-size:12.5px}
+.gb{height:16px;border-radius:3px;background:var(--accent);display:inline-block;vertical-align:middle}
+.gb.f{background:#EAB308}.gb.g{background:var(--line)}
+.alert{border:1px solid #F5C2C2;background:#FDECEC;border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.alert b{color:#B91C1C}
+.tabs2{display:flex;gap:18px;border-bottom:1px solid var(--line);padding:0 12px;height:36px;align-items:stretch}
+.tabs2 span{display:flex;align-items:center;font-size:13px;font-weight:500;color:var(--ink-dim);border-bottom:2px solid transparent}
+.tabs2 span.on{color:var(--ink);font-weight:600;border-bottom-color:var(--accent)}
+.cvr{width:1640px;background:#ECEEF1;font-family:var(--font);color:#171717;padding:64px 80px;display:flex;flex-direction:column;gap:28px;overflow:hidden}
+.cvr h1{margin:0;font-size:54px;line-height:62px;font-weight:600;letter-spacing:-1.2px}
+.lead{margin:0;max-width:1180px;font-size:18px;line-height:28px;color:#404040}
 .stl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-.stl div{background:var(--surface);border-radius:var(--radius-l);box-shadow:var(--shadow-card);padding:16px 20px;display:flex;flex-direction:column;gap:2px}
-.stl b{font-size:34px;line-height:40px;font-weight:600}
-.stl span{font-size:13px;color:var(--muted)}
-.plg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.pc{background:var(--surface);border-radius:var(--radius-l);box-shadow:0 0 0 1px var(--line);padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-height:132px}
-.pc b{font-size:13.5px}
-.pc span{font-size:12px;line-height:17px;color:var(--text-2)}
-.pc .ft{margin-top:auto;display:flex;gap:6px;align-items:center}
+.stl div{background:#fff;border:1px solid #A3A3A3;border-radius:10px;padding:16px 20px;display:flex;flex-direction:column;gap:2px}
+.stl b{font-size:34px;line-height:40px;font-weight:600}.stl span{font-size:13px;color:#525252}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.blk{background:#fff;border:1px solid #A3A3A3;border-radius:10px;padding:18px 22px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:21px}
+.blk h2{margin:0;font:600 11px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;color:#525252}
+.blk ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.idx{width:100%;border-collapse:collapse;background:#fff;border:1px solid #A3A3A3;border-radius:10px;overflow:hidden;font-size:13.5px}
+.idx th{height:34px;padding:0 14px;text-align:left;font-size:12px;font-weight:500;color:#525252;border-bottom:1px solid #A3A3A3}
+.idx td{padding:9px 14px;border-bottom:1px solid #E5E5E5;line-height:19px;vertical-align:top}
+.idx a{color:#0A7473;font-weight:600;text-decoration:none}
 `);
 
 const page = (title, body, logic, w, h) => `<!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light" data-skin="neutral">
 <head>
 <meta charset="utf-8">
 <title>${title}</title>
 <script src="./support.js"></script>
-<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="a2.css">
 <link rel="stylesheet" href="cpa.css">
 </head>
 <body>
@@ -75,14 +136,24 @@ ${logic}
 </html>
 `;
 
-// real chrome: title row + tab row, icon rail and status bar captured from the app (home-tab canvas, 2 Nov 2026)
-const chrome = (inner) => `<div class="v"><img src="img/c-L-top.png" width="1528" height="80" alt="Title row and tab row"><div class="mid"><img class="rail" src="img/c-L-rail.png" width="25" height="856" alt="Icon rail"><main class="pg" style="padding: 24px 24px 0"><div class="col" style="max-width: 1440px">${inner}</div></main></div><img src="img/c-L-status.png" width="1528" height="24" alt="Status bar"></div>`;
-const shot = (f, alt) => `<div class="v"><img src="img/${f}.png" width="1528" height="960" alt="${alt}"></div>`;
-const text = (inner) => `<div class="v" style="background: var(--panel); padding: 32px 40px; gap: 16px">${inner}</div>`;
-const noteCards = (ns) => ns.map(([h, it]) => `<div class="note"><h2>${h}</h2><ul>${it.map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('');
-const PILL = { B: 'Built', P: 'Partial', N: 'New', D: 'Drawn only' };
-const pills = (s) => s.map(k => `<span class="pill ${k}">${PILL[k]}</span>`).join(' ');
-const header = (code, name, ext, st, views) => `<div class="hd"><div class="hdt"><span class="ey">${code} · ${pills(st)}</span><h1 class="ttl">${name}</h1><p class="ext">${ext}</p></div><div class="vw" role="group" aria-label="Compare">${views.map(v => `<button type="button" aria-pressed="{{is_${v.id}}}" onClick="{{go_${v.id}}}">${v.label}</button>`).join('')}</div></div>`;
+// ---------------------------------------------------------------- real chrome (captured from the app on :33033, 3 Nov 2026, Add-ins tab
+// selected), scaled to the 1100 px window. Tabs the app does not have yet are drawn on top with a yellow NEW outline.
+const K = 1100 / 1528, TAB_END = 826 * K;
+const tabs = (extra = [], on = null) => (on ? `<span class="unsel" style="left:${(724 * K).toFixed(1)}px;width:${(64 * K).toFixed(1)}px"></span>` : '')
+  + (extra.length ? `<span class="newtabs" style="left:${(TAB_END + 3).toFixed(1)}px">${extra.map(t => `<span class="newtab${t === on ? ' on' : ''}">${t}</span>`).join('')}</span>` : '');
+const chrome = (inner, { extra = [], on = null } = {}) => `<div class="v"><div class="chrome-top"><img src="img/c-A-top.png" width="1100" height="56" alt="Title row and tab row">${tabs(extra, on)}</div><div class="mid"><div class="rail"><img src="img/c-A-rail.png" width="18" height="618" alt="Icon rail"></div><main class="pg">${inner}</main></div><img src="img/c-A-status.png" width="1100" height="17" alt="Status bar"></div>`;
+const shot = (f, alt, w = 1528, h = 960) => `<div class="v" style="background:#fff"><img src="img/${f}.png" width="1100" height="${Math.round(h * 1100 / w)}" alt="${alt}"></div>`;
+const text = (inner) => `<div class="v" style="background:var(--canvas);padding:28px 32px;gap:16px">${inner}</div>`;
+
+const STAT = { built: 'Built', partial: 'Partial', new: 'New', later: 'Later' };
+const STORIES = [];
+const aside = ({ must, motion, stories, where }) => `<div class="aside">
+<div class="card"><span class="lbl">What it must show</span><ul class="must">${must.map(x => `<li>${x}</li>`).join('')}</ul></div>
+<div class="card"><span class="lbl">Motion (animate-ui)</span><div class="motion">${motion.map(([a, b]) => `<div class="m"><span>${a}</span><span>${b}</span></div>`).join('')}</div></div>
+<div class="card"><span class="lbl">Stories</span><div class="stories">${stories.map(([id, st, t]) => `<div class="sto"><div class="sti"><span class="sid">${id}</span><span class="src">CPA</span><span class="stat ${st}">${STAT[st]}</span></div><span class="stt">${t}</span></div>`).join('')}</div></div>
+<div class="card"><span class="lbl">Where it lives</span><div class="where">${where}</div></div>
+</div>`;
+const header = (code, tier, name, ext, views) => `<div class="hd"><div class="hdt"><span class="ey"><span class="tier${tier === 'LATER' ? ' later' : ''}">${tier}</span>${code} · ${tier === 'LATER' ? 'MILESTONE 4-5' : 'MVP'}</span><h1 class="ttl">${name}</h1><p class="ext">${ext}</p></div><div class="vw" role="group" aria-label="Compare">${views.map(v => `<button type="button" aria-pressed="{{is_${v.id}}}" onClick="{{go_${v.id}}}">${v.label}</button>`).join('')}</div></div>`;
 const logicOf = (views, start) => `state = { v: '${start}' };
 renderVals() {
 const v = this.state.v;
@@ -91,163 +162,230 @@ return { ${views.map(x => `is_${x.id}: v === '${x.id}', go_${x.id}: () => this.s
 const swaps = (views) => views.map(v => `<sc-if value="{{is_${v.id}}}" hint-placeholder-val="{{ ${v.first ? 'true' : 'false'} }}">${v.html}</sc-if>`).join('\n');
 
 const boards = [];
-function board(file, code, name, ext, st, views, notes, start) {
+function board(file, code, tier, name, ext, views, side, start) {
   const s = start || views.find(v => v.id !== 'before').id;
   views.forEach(v => { v.first = v.id === s; });
-  const body = `<div class="board">${header(code, name, ext, st, views)}<div class="win">
+  side.stories.forEach(([id, st, t]) => STORIES.push({ id, st, t, code, file: file + '.dc.html' }));
+  const body = `<div class="board">${header(code, tier, name, ext, views)}<div class="rw"><div class="win">
 ${swaps(views)}
-</div><div class="notes">${noteCards(notes)}</div></div>`;
-  writeFileSync(`${R}/${file}.dc.html`, page(`${code} ${name}`, body, logicOf(views, s), 1640, 1360));
-  boards.push({ file: file + '.dc.html', title: `${code} · ${name}`, code, name, ext, st });
+</div>${aside(side)}</div></div>`;
+  writeFileSync(`${R}/${file}.dc.html`, page(`${code} ${name}`, body, logicOf(views, s), 1640, 1500));
+  boards.push({ file: file + '.dc.html', title: `${code} · ${name}`, code, tier, name, ext });
 }
-const wnd = (title, body, cls = '') => `<div class="wnd ${cls}"><div class="wt">${title}<span class="x">✕</span></div><div class="wb">${body}</div></div>`;
-const btn = (t, primary) => `<button type="button" class="${primary ? 'bt' : 'bg'}">${t}</button>`;
+const b2 = (t, go, dis) => `<button type="button" class="b2${go ? ' go' : ''}"${dis ? ' aria-disabled="true"' : ''}>${t}</button>`;
 const fld = (l, v) => `<div class="fld">${l}<span class="inp">${v}</span></div>`;
+const box = (title, inner, right = '') => `<section class="box"><div class="bar"><strong>${title}</strong>${right}</div><div class="body">${inner}</div></section>`;
 
-// ---------------------------------------------------------------- CP01 store with the five plugins
-const plug = (n, d, tag, st) => `<div class="pc${st === 'N' ? ' new' : ''}"><b>${n}</b><span>${d}</span><div class="ft"><span class="tag" style="margin:0">${tag}</span>${pills([st])}<span style="margin-left:auto"></span>${btn('Open page')}</div></div>`;
-const PLUGS = [
-  ['Fragnet and EOT kit', 'A delay event becomes a fragnet on a copy: finish shift, float used, a draft EOT notice for review.', 'cpa.fragnet · T1 propose', 'N'],
-  ['Field progress capture', 'A field sheet (CSV or xlsx) matched to activities: actual dates, % complete, refused rows, a preview to Accept.', 'cpa.progress · T1 propose', 'N'],
-  ['Productivity duration model', 'Durations from quantity x rate x crew, with a community rate library.', 'cpa.productivity · milestone 4', 'D'],
-  ['Weather window planner', 'Workable-day calendars and weather risk from a metocean table.', 'cpa.weather · milestone 4', 'D'],
-  ['Monthly report and narrative', 'S-curve, baseline variance, critical path change and a draft narrative.', 'cpa.monthly · milestone 5', 'D'],
-  ['Three-week look-ahead', 'First-party pack, on the store today.', 'solvarium.lookahead', 'B'],
+// ---------------------------------------------------------------- A2 integrations screen as the Store of the Add-ins page
+const cat = (n, c, on) => `<button type="button" role="tab" aria-selected="${on ? 'true' : 'false'}"><span>${n}</span><small>${c}</small></button>`;
+const appRow = (l, n, d, c, st, act) => `<tr><td style="width:46%;max-width:0"><div class="yr-integrations-t2__app-cell"><span class="yr-integrations-t2__logo" aria-hidden="true" style="color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,transparent)">${l}</span><span style="min-width:0"><b>${n}</b><small>${d}</small></span></div></td><td class="yr-integrations-t2__dim">${c}</td><td><span class="yr-integrations-t2__st" data-s="${st === 'Installed' ? 'on' : 'off'}">${st}</span></td><td><span class="yr-integrations-t2__acts">${act}</span></td></tr>`;
+const ibtn = (t, dis) => `<button type="button" class="yr-integrations-t2__btn"${dis ? ' disabled' : ''}>${t}</button>`;
+const STORE_ROWS = [
+  ['F', 'Fragnet and EOT kit', 'A delay event becomes a fragnet on a copy: finish shift, float used, draft EOT notice.', 'Contracts', 'Not installed', ibtn('Install')],
+  ['P', 'Field progress capture', 'A field sheet (CSV, xlsx) matched to activities: actuals, %, refused rows.', 'Field', 'Not installed', ibtn('Install')],
+  ['L', 'Three-week look-ahead', 'Look-ahead Gantt layout and a slip-one-week proposal.', 'Planning', 'Installed', ibtn('Open') + ibtn('Remove')],
+  ['O', 'Offshore calendars', 'Marine and offshore working calendars.', 'Planning', 'Installed', ibtn('Open') + ibtn('Remove')],
+  ['D', 'DCMA strict', 'The strict DCMA 14 check set.', 'Analysis', 'Not installed', ibtn('Install')],
+  ['C', 'Critical path watcher', 'Home band: what changed on the critical path.', 'Analysis', 'Not installed', ibtn('Install')],
+  ['Q', 'Productivity duration model', 'Quantity x rate x crew. Milestone 4.', 'Planning', 'Coming', ibtn('Follow')],
+  ['W', 'Weather window planner', 'Workable-day calendars from a metocean table. Milestone 4.', 'Planning', 'Coming', ibtn('Follow')],
+  ['M', 'Monthly report and narrative', 'S-curve, variance, draft narrative. Milestone 5.', 'Reports', 'Coming', ibtn('Follow')],
 ];
-board('CP01-store', 'CP01', 'Store: five community plugins beside the packs of today', 'The Store keeps every pack it lists. The two MVP plugins land first; the other three show as coming, never as a dead Install.', ['P', 'N'], [
-  { id: 'before', label: 'Before', html: shot('b-store', 'Today: the Store with the first-party packs') },
-  { id: 'after', label: 'After', html: chrome(`<div class="sh"><span class="cap">Store · Community plugins</span><span class="sr"><span class="sg" role="group" aria-label="Filter"><button type="button" aria-pressed="true">All</button><button type="button" aria-pressed="false">Planning</button><button type="button" aria-pressed="false">Contracts</button><button type="button" aria-pressed="false">Field</button></span></span></div><div class="plg">${PLUGS.map(p => plug(...p)).join('')}</div><div class="panel"><h3>Coming plugins</h3>Productivity, Weather and Monthly report show a page with "Coming in milestone 4 / 5" and a Follow button. No Install button until a package exists (no dead control).</div>`) },
-], [
-  ['PRD rows', ['5: the five plugins, each a .solx with a store page', '8 MVP: plugins 1 and 4 first', '9: milestones 4 and 5 for plugins 2, 3, 5']],
-  ['Reuses', ['F171 Store catalogue (<code>app/extensions/*/store.json</code>, <code>public/extensions/index.json</code>)', '<code>build-extensions.mjs</code> packs, PLG-010 uninstall rule', 'Existing filters and cards, one more category set']],
-  ['Open', ['Pack command inside the sandbox needs a structural / progress edit row in <code>sol.changes.propose</code> (schema PLG-002): question to the manager', 'Install counts (PRD 4) need the public store stats']],
-]);
+const store = `<div class="yr-integrations-t2"><div class="yr-integrations-t2__app" style="height:1110px;border-color:var(--line-strong)"><nav class="yr-integrations-t2__rail" aria-label="Add-ins"><div class="yr-integrations-t2__ws"><i aria-hidden="true">S</i>Add-ins</div><div><div class="yr-integrations-t2__lab">Store</div><div class="yr-integrations-t2__cats" role="tablist" aria-orientation="vertical">${cat('All', 9, true)}${cat('Installed', 2)}${cat('Company store', 0)}</div></div><div><div class="yr-integrations-t2__lab">Categories</div><div class="yr-integrations-t2__cats" role="tablist" aria-orientation="vertical">${cat('Planning', 5)}${cat('Contracts', 1)}${cat('Field', 1)}${cat('Analysis', 2)}${cat('Reports', 1)}</div></div><div><div class="yr-integrations-t2__lab">Build</div><div class="yr-integrations-t2__cats">${cat('Dev Tools', '')}${cat('Build with AI', '')}${cat('Company rules', '')}</div></div><div class="yr-integrations-t2__sum"><span><b>2</b> of 9 installed</span><div class="yr-integrations-t2__meter"><i style="width:22%"></i></div></div></nav><main class="yr-integrations-t2__main"><div class="yr-integrations-t2__head"><h2>Store</h2><span class="yr-integrations-t2__count">9</span><span class="yr-integrations-t2__dim">all add-ins</span></div><div class="yr-integrations-t2__tool"><label class="yr-integrations-t2__search"><input placeholder="Search add-ins" aria-label="Search add-ins"><kbd aria-hidden="true">/</kbd></label><label class="yr-integrations-t2__only"><input type="checkbox">Installed only</label><div class="yr-integrations-t2__keys" aria-hidden="true"><span><kbd>/</kbd> search</span><span><kbd>↵</kbd> open page</span></div></div><div class="yr-integrations-t2__scroll"><table class="yr-integrations-t2__table"><thead><tr><th scope="col">Add-in</th><th scope="col">Category</th><th scope="col">Status</th><th scope="col"><span class="yr-integrations-t2__dim">Action</span></th></tr></thead><tbody>${STORE_ROWS.map(r => appRow(...r)).join('')}</tbody></table></div></main></div></div>`;
 
-// ---------------------------------------------------------------- CP02 plugin page with Copy for agent
-const copyBlock = `<pre class="mono"># CLI
-solv cpa fragnet --dataset construction --event "late permit" --days 10 --before A4
+board('CP01-addins-store', 'CP01', 'MVP', 'Add-ins page: the Store with the five community plugins', 'Lives in: <b>Add-ins tab, its own page</b>. Today the Add-ins tab has no page and the Home body stays under it (Before).', [
+  { id: 'before', label: 'Before', html: shot('b-addins', 'Today: Add-ins selected, the Home page stays under it') },
+  { id: 'old', label: 'Store window today', html: shot('b-store', 'Today: the Store as a floating window') },
+  { id: 'after', label: 'After', html: chrome(store) },
+], {
+  must: ['The Add-ins tab opens its own page: Store, Installed, Company store, categories, and the Build group (Dev Tools, Build with AI, Company rules)', 'One row per add-in: name, one-line job, category, status, action', 'The five CPA plugins listed; the three later ones say Coming with Follow, never a dead Install', 'Search with / and Installed only, as the A2 integrations screen', 'Counts and the installed meter from the registry, never typed'],
+  motion: [['Tabs', 'Category list: sliding highlight, 180 ms'], ['List', 'Rows fade in 4 px, 20 ms stagger, on filter'], ['Button', 'Install becomes a spinner, then Installed with a check'], ['Reduce Motion', 'Swap in place, no slide or stagger']],
+  stories: [['CPA-001', 'new', 'Add-ins tab opens its own Store page'], ['CPA-002', 'new', 'The five plugins on the Store (two MVP, three Coming)'], ['CPA-003', 'built', 'Packs of today listed (F171 catalogue)']],
+  where: '<span><b>zzTakeOff:</b> Plugin Store is its own page (/app/plugins), left nav All Plugins, Installed Plugins, Categories.</span><span><b>Solvarium:</b> the Add-ins tab exists; it gets that page. The Store window (F171) stays reachable from the palette.</span>',
+});
+
+// ---------------------------------------------------------------- CP02 plugin page
+const copyBlock = `<pre class="mono"># CLI (from the repo today; one-line installer: host to pick)
+node server/bridge/solv.mjs cpa fragnet --dataset construction --event "late permit" --days 10 --before A4
 # MCP (Claude Code, Cursor, Hermes)
 { "mcpServers": { "solvarium": { "command": "node", "args": ["server/bridge/solv.mjs", "mcp"] } } }
 # Tools: solv.cpa.fragnet · solv.cpa.progress · solv.cpa.help · solv.cpa.registry
-# WebMCP (open tab, switch on): cpa_fragnet · cpa_progress · cpa_help</pre>`;
-board('CP02-plugin-page', 'CP02', 'Plugin page with a Copy for agent block', 'One page per plugin: what it does, scopes in plain words, the demo, help pages, and one block an agent can be given.', ['N'], [
-  { id: 'before', label: 'Before', html: text(`<div class="panel"><h3>Today</h3>A Store card opens the install dialog with the scopes. There is no page per plugin, no agent block, and no help pages; an agent has to read the docs to find the tool names.</div>`) },
-  { id: 'after', label: 'After', html: chrome(`<div class="split"><div style="flex:1.2;display:flex;flex-direction:column;gap:14px"><div class="hello"><h1 class="hi">Fragnet and EOT kit</h1><p class="ctx">cpa.fragnet 1.0.0 · Solvarium Community · MIT · works with day grid and P6 profiles</p></div><div class="panel"><h3>What it does</h3>Turn a delay event into a one-activity fragnet, insert it on a copy, show the finish shift, float used and a draft EOT notice. Nothing is written until you Accept.</div><div class="panel"><h3>It may</h3><ul style="margin:0;padding-left:18px"><li>Read the schedule and its CPM</li><li>Propose a change you accept or discard</li><li>Save a file you click to export</li></ul></div><div class="ana">${btn('Install', true)}${btn('Try on the demo')}${btn('Ask for help')}</div></div><div class="panel new" style="flex:1"><h3>Copy for agent</h3>${copyBlock}<div class="ana">${btn('Copy block', true)}${btn('Copy page link')}</div></div></div>`) },
-], [
-  ['PRD rows', ['7: "Copy for agent" block, the uiux.yraveragehub.io pattern', '4: an agent with only the page link installs and runs it', '6 Discover: read only']],
-  ['Behaviour', ['Copy block writes plain text, no secret, no key', 'Tool names come from the registry file, never typed by hand', 'Install opens the consent dialog of today (PLG-012)']],
-  ['Reuses', ['Consent dialog, <code>scopeText</code> (<code>plugins/schema.js</code>)', 'Registry: <code>server/bridge/registry.json</code> (new, generated)']],
-]);
+# WebMCP (open tab, Settings > Agent access on): cpa_fragnet · cpa_progress · cpa_help</pre>`;
+const included = `<table class="tbl"><thead><tr><th>Included</th><th>Kind</th><th>Placement</th></tr></thead><tbody><tr><td>Fragnet and EOT</td><td>Window</td><td>Top tab, Gantt row menu</td></tr><tr><td>cpa_fragnet</td><td>Agent tool</td><td>Chat, MCP, CLI, WebMCP</td></tr><tr><td>EOT notice</td><td>Report layout</td><td>Report · Export</td></tr></tbody></table>`;
+const plugPage = `<div class="g2" style="grid-template-columns:1.15fr 1fr"><div style="display:flex;flex-direction:column;gap:12px">
+<section class="yr-integration-settings-t2" style="max-width:none;border-color:var(--line-strong)"><div class="yr-integration-settings-t2__bar"><span class="yr-integration-settings-t2__logo" aria-hidden="true" style="background:var(--accent)">F</span><span class="yr-integration-settings-t2__name">Fragnet and EOT kit</span><span class="yr-integration-settings-t2__state" data-on="0">Not installed</span></div><div class="yr-integration-settings-t2__rows"><div class="yr-integration-settings-t2__row"><span class="yr-integration-settings-t2__lab">Version</span><span>cpa.fragnet 1.0.0 · Solvarium Community · MIT</span></div><div class="yr-integration-settings-t2__row"><span class="yr-integration-settings-t2__lab">Works with</span><span>Day grid and P6 profiles</span></div><div class="yr-integration-settings-t2__row"><span class="yr-integration-settings-t2__lab">It may</span><span>Read the schedule and its CPM · Propose a change you accept · Save a file you click to export</span></div></div></section>
+<div class="tabs2" style="background:var(--surface);border:1px solid var(--line-strong);border-radius:6px 6px 0 0"><span class="on">Overview</span><span>Discussion</span><span>Help</span><span>Release notes</span></div>
+<div class="box" style="margin-top:-15px;border-radius:0 0 6px 6px"><div class="body"><span>Turn a delay event into a one-activity fragnet, insert it on a copy, show the finish shift, float used and a draft EOT notice. Nothing is written until you Accept.</span>${included}</div></div>
+<div class="acts">${b2('Install', true)}${b2('Try on the demo')}${b2('Ask for help')}</div></div>
+<div class="box" style="outline:2px solid #EAB308;outline-offset:2px"><div class="bar"><strong>Copy for agent</strong><span class="sp"></span>${b2('Copy block', true)}</div><div class="body">${copyBlock}<span class="dim">Plain text, no key. Tool names come from server/bridge/registry.json.</span></div></div></div>`;
+board('CP02-plugin-page', 'CP02', 'MVP', 'Plugin page with Overview, Discussion, Help and Copy for agent', 'Lives in: <b>Add-ins page, a row opens its page</b>. One page per plugin, the zzTakeOff detail layout in the A2 settings look.', [
+  { id: 'before', label: 'Before', html: shot('b-store', 'Today: a Store card opens the install dialog; there is no page per plugin') },
+  { id: 'after', label: 'After', html: chrome(plugPage) },
+], {
+  must: ['Name, version, author, licence, profiles it works with', 'It may: the scopes in plain words (scopeText)', 'Tabs Overview, Discussion (its Community thread), Help, Release notes', 'Included: windows, agent tools, report layouts and where each is placed', 'Copy for agent: CLI line, MCP config, tool names; no secret', 'Install, Try on the demo, Ask for help'],
+  motion: [['Tabs', 'Underline slides between tabs (util/motion.js), 200 ms'], ['Copy', 'Copied check replaces the icon for 1.2 s'], ['Reduce Motion', 'Underline jumps, no slide']],
+  stories: [['CPA-004', 'new', 'Plugin page with tabs and Included list'], ['CPA-005', 'new', 'Copy for agent block (uiux.yraveragehub.io pattern)']],
+  where: '<span><b>zzTakeOff:</b> detail page with tabs Overview / Discussion, INCLUDED panel, RELEASE NOTES.</span><span><b>Solvarium:</b> same page inside Add-ins; Discussion links the plugin channel of the Community tab.</span>',
+});
 
-// ---------------------------------------------------------------- CP03 fragnet
-const FR = `Completion 21/11/2024 → <b>05/12/2024 (+10 wd)</b>.
-<b>Fragnet</b> draft: late permit 10 wd; tie-ins A3 → F1, F1 → A4.
-<b>Float used</b> none.
-<b>Critical path</b> 15 activities before, 15 after.
-<b>Entitlement</b> 10 wd by prospective TIA (MIP 3.6/3.7). Assumptions to check: durations and tie-ins as stated; liability not assessed; concurrent delay not netted off; no mitigation.
-<b>Recovery</b> A14 10 → 1 wd · A7 9 → 8 wd recovers 10 of 10 wd.`;
-const gantt = `<div class="gl2"><span>A3 Site clearing</span><span><i class="bar" style="width:72px;margin-left:60px"></i></span><span>F1 late permit</span><span><i class="bar f" style="width:120px;margin-left:132px"></i></span><span>A4 Bulk exc. A</span><span><i class="bar g" style="width:96px;margin-left:132px"></i> <i class="bar" style="width:96px;margin-left:24px"></i></span><span>Finish</span><span style="font-size:12px;color:var(--muted)">21/11/2024 → 05/12/2024</span></div>`;
-const notice = `<pre class="mono">DRAFT FOR REVIEW — not a notice until you edit and send it.
+// ---------------------------------------------------------------- CP03 install consent
+const consent = `<div class="yr-permission-request-t2" style="max-width:560px"><section class="yr-permission-request-t2__card" style="border-color:var(--line-strong)"><div class="yr-permission-request-t2__bar"><strong>Install Fragnet and EOT kit</strong><span class="yr-permission-request-t2__pending">Needs your OK</span><span class="yr-permission-request-t2__id">cpa.fragnet 1.0.0</span></div><dl class="yr-permission-request-t2__fields"><dt>Author</dt><dd><span class="yr-permission-request-t2__agent"><span class="yr-permission-request-t2__av" aria-hidden="true">S</span>Solvarium Community</span></dd><dt>Access</dt><dd>Read the schedule; propose changes</dd><dt>Scope</dt><dd><span class="yr-permission-request-t2__scope"><span class="yr-permission-request-t2__verb" data-v="read">read</span><span>schedule:read</span></span> <span class="yr-permission-request-t2__scope"><span class="yr-permission-request-t2__verb" data-v="write">propose</span><span>schedule:propose</span></span></dd><dt>Will</dt><dd><ul class="yr-permission-request-t2__list"><li>Add a Fragnet and EOT tab and a Gantt row menu entry</li><li>Show a proposal you Accept or discard</li></ul></dd><dt>Will not</dt><dd><ul class="yr-permission-request-t2__list yr-permission-request-t2__list--not"><li>Change the schedule without your Accept</li><li>Reach the internet</li></ul></dd></dl><div class="yr-permission-request-t2__acts"><button type="button" class="yr-permission-request-t2__btn yr-permission-request-t2__btn--go">Install</button><button type="button" class="yr-permission-request-t2__btn">Cancel</button></div></section></div>`;
+board('CP03-install', 'CP03', 'MVP', 'Install consent and a clean uninstall', 'Lives in: <b>Add-ins page, Install on a row or the plugin page</b>. A2 permission request; the org policy can require an admin.', [
+  { id: 'before', label: 'Before', html: shot('b-store', 'Today: the install dialog of the Store window (PLG-012)') },
+  { id: 'after', label: 'After', html: chrome(`<div class="g2"><div>${consent}</div>${box('After install', `<span>The Fragnet and EOT tab appears after Community; the row menu gains "Fragnet from this activity". Remove in Installed puts every store back byte for byte (PLG-010).</span><div class="acts">${b2('Open the tab', true)}${b2('Remove')}</div>`)}</div>`) },
+], {
+  must: ['What it may and will not do, in plain words, before anything installs', 'Scopes with their tier (read, propose)', 'Org policy: admin approval when the company store says so', 'Remove leaves every store byte-identical'],
+  motion: [['Dialog', 'Fade + scale 0.98 to 1, 160 ms; focus on Install'], ['Toast', 'Installed toast slides up 8 px, Undo for 6 s'], ['Reduce Motion', 'Fade only']],
+  stories: [['CPA-006', 'built', 'Consent dialog and policy (PLG-012, F172)'], ['CPA-007', 'new', 'Consent in the A2 permission look with Will / Will not']],
+  where: '<span><b>zzTakeOff:</b> install dialog then a disclaimer, from the store page.</span><span><b>Solvarium:</b> from the Add-ins page; the tab it adds sits in the top tab row.</span>',
+});
+
+// ---------------------------------------------------------------- CP04 fragnet tab
+const FR = `Completion 21/11/2024 → 05/12/2024 (+10 wd).
+Fragnet draft: late permit 10 wd; tie-ins A3 → F1, F1 → A4.
+Float used: none. Critical path 15 activities before, 15 after.
+Entitlement 10 wd by prospective TIA (MIP 3.6/3.7). Assumptions to check: durations and
+tie-ins as stated; liability not assessed; concurrent delay not netted off; no mitigation.
+Recovery A14 10 → 1 wd · A7 9 → 8 wd recovers 10 of 10 wd.`;
+const notice = `DRAFT FOR REVIEW — not a notice until you edit and send it.
 Subject: Notice of delay event — late permit
 The event "late permit" holds up A4 Bulk excavation — zone A.
 On the current programme (Demo rev 1) the prospective impact is
 10 working days to completion (21/11/2024 → 05/12/2024).
 Method: prospective TIA (MIP 3.6/3.7). Liability is not assessed.
-[Contract clause and wording: yours]</pre>`;
-board('CP03-fragnet', 'CP03', 'Fragnet and EOT kit: event to fragnet, finish shift and draft notice', 'Opens from the Gantt row menu, the dock or any door. The numbers are live output of today\'s TIA fragnet code on the construction demo.', ['P', 'N'], [
-  { id: 'before', label: 'Before', html: shot('b-assist', 'Today: the same fragnet answer comes only as a chat reply in Assist') },
-  { id: 'needs', label: 'Needs input', html: chrome(`<div class="split"><div style="flex:1">${wnd('Fragnet and EOT kit', `<div class="row3">${fld('Event', 'late permit')}${fld('Working days', '—')}${fld('Holds up', 'A4 Bulk excavation — zone A')}</div><div class="er" role="alert" style="margin:0"><div class="erb"><span class="ert">A fragnet needs the delay in working days</span><p class="erm">Say it in one line, for example "fragnet: late steel delivery, 8 days before A4". Nothing is assumed.</p></div></div><div class="ana">${btn('Preview')}</div>`)}</div><div class="panel" style="flex:1"><h3>State</h3>Same message as the chat answer today (<code>draftFragnet</code> need list). The Preview button stays enabled; it reports what is missing.</div></div>`) },
-  { id: 'after', label: 'Result', html: chrome(`<div class="split"><div style="flex:1.3">${wnd('Fragnet and EOT kit · draft on a copy', `<div class="row3">${fld('Event', 'late permit')}${fld('Working days', '10')}${fld('Holds up', 'before A4 Bulk excavation — zone A')}</div>${gantt}<pre class="mono">${FR}</pre><div class="ana">${btn('Propose on a copy', true)}${btn('Save as delay event')}${btn('Draft EOT notice')}<span class="sp"></span>${btn('Ask for help')}</div>`)}</div><div style="flex:1;display:flex;flex-direction:column;gap:14px"><div class="panel new"><h3>Draft EOT notice (export, T3 click)</h3>${notice}</div><div class="panel"><h3>Accept</h3>Propose puts the fragnet in the proposal list; Accept is one undo step. Nothing changes before.</div></div></div>`) },
-], [
-  ['PRD rows', ['5 plugin 1: fragnet, finish shift, drag, EOT notice', '6 Run and Review: propose, Accept by a person', '12 risk: "draft for review" on every export']],
-  ['Built today', ['<code>draftFragnet</code>, <code>fragnetAnswer</code> in <code>agent/analysisLive.js</code> (chat)', 'TIA store, impact, recovery (<code>analysis/forensics</code>)', 'Gantt row menu placement (PLG manifest)']],
-  ['New', ['One core <code>app/src/cpa/fragnet.js</code> for every door', 'EOT notice draft, neutral template, user owns the wording', 'Window: only after the PLG schema can propose a structural edit']],
-], 'after');
+[Contract clause and wording: yours]`;
+const gantt = `<div class="gl"><span>A3 Site clearing</span><span><i class="gb" style="width:72px;margin-left:60px"></i></span><span>F1 late permit</span><span><i class="gb f" style="width:120px;margin-left:132px"></i></span><span>A4 Bulk exc. A</span><span><i class="gb g" style="width:96px;margin-left:132px"></i> <i class="gb" style="width:96px;margin-left:24px"></i></span><span>Completion</span><span class="dim">21/11/2024 → 05/12/2024</span></div>`;
+const fragnet = (needs) => `<div class="g3">${fld('Event', 'late permit')}${fld('Working days', needs ? '—' : '10')}${fld('Holds up', 'before A4 Bulk excavation — zone A')}</div>` + (needs
+  ? `<div class="alert" role="alert"><b>A fragnet needs the delay in working days</b><span>Say it in one line, for example "fragnet: late steel delivery, 8 days before A4". Nothing is assumed.</span></div>`
+  : `${box('Impact on a copy', `${gantt}<pre class="mono">${FR}</pre>`, '<span class="sp"></span><span class="cnt">TIA prospective</span>')}<div class="g2">${box('Draft EOT notice', `<pre class="mono">${notice}</pre><div class="acts">${b2('Export .docx')}${b2('Copy')}</div>`, '<span class="sp"></span><span class="dim">export needs a click</span>')}<div class="yr-approval-card-t2" style="border-color:var(--line-strong)"><div class="yr-approval-card-t2__bar"><strong>Proposal</strong><span class="yr-approval-card-t2__count">not applied</span></div><div class="yr-approval-card-t2__body"><p class="yr-approval-card-t2__what">Insert fragnet F1 late permit (10 wd) between A3 and A4</p><div class="yr-approval-card-t2__facts"><div><span>By</span><b>cpa.fragnet</b></div><div><span>Finish</span><b>+10 wd</b></div><div><span>Undo</span><b>one step</b></div></div><p class="yr-approval-card-t2__why">Accept inserts it in this update as one undo step. Save as delay event keeps it in Forensics · TIA instead.</p></div><div class="acts" style="padding:0 14px 14px">${b2('Accept', true)}${b2('Discard')}${b2('Save as delay event')}</div></div></div>`)
+  + `<div class="acts">${b2('Preview', !needs)}<span class="sp"></span>${b2('Ask for help')}</div>`;
+board('CP04-fragnet', 'CP04', 'MVP', 'Fragnet and EOT kit: its own tab after install', 'Lives in: <b>its own top tab, "Fragnet and EOT"</b>, plus the Gantt row menu. Numbers are live output of today\'s TIA fragnet code on the construction demo.', [
+  { id: 'before', label: 'Before', html: shot('b-assist', 'Today: the same answer comes only as a chat reply in Assist') },
+  { id: 'needs', label: 'Needs input', html: chrome(fragnet(true), { extra: ['Community', 'Fragnet & EOT'], on: 'Fragnet & EOT' }) },
+  { id: 'after', label: 'Result', html: chrome(fragnet(false), { extra: ['Community', 'Fragnet & EOT'], on: 'Fragnet & EOT' }) },
+], {
+  must: ['Event, working days, the activity it holds up', 'A missing value is named, nothing is assumed (draftFragnet need list)', 'Split bars: fragnet F1 and the moved activities, completion before and after', 'TIA text: float used, critical path, entitlement with its assumptions, recovery', 'Draft EOT notice, neutral, "draft for review", export on a click', 'Proposal: Accept = one undo step; or save as a delay event'],
+  motion: [['Bars', 'Impacted bars slide right to their new start, spring 300 / 30'], ['Counter', 'Completion date and +wd count up on Preview'], ['Popover', 'Activity picker: fade + 4 px rise, 140 ms'], ['Reduce Motion', 'Bars and numbers swap in place']],
+  stories: [['CPA-010', 'partial', 'Fragnet from a delay event (chat today; one core for every door)'], ['CPA-011', 'new', 'Draft EOT notice, neutral template'], ['CPA-012', 'new', 'Fragnet and EOT tab (needs a PLG-002 structural edit row)']],
+  where: '<span><b>zzTakeOff:</b> an installed plugin adds ONE new top tab after Community (Project Schedule).</span><span><b>Solvarium:</b> the same: a placement "top tab" for an extension window; also the Gantt row menu and the chat.</span>',
+}, 'after');
 
-// ---------------------------------------------------------------- CP04 field progress
-const PROG = `Progress as of 09/08/2024 (partial): <b>8 changes on 2 activities</b>.
-- A2 status: — → Complete · actStart 15/07/2024 · actFinish 19/07/2024
-- A3 status: — → Active · actStart 22/07/2024 · remain 3
+// ---------------------------------------------------------------- CP05 progress tab
+const progTable = `<table class="tbl"><thead><tr><th style="width:70px">Row id</th><th>Activity</th><th class="num" style="width:60px">%</th><th style="width:110px">Start</th><th style="width:110px">Finish</th><th style="width:150px">Result</th></tr></thead><tbody><tr><td>A2</td><td>Mobilise &amp; site setup</td><td class="num">100</td><td>15/07/2024</td><td>19/07/2024</td><td><span class="st ok">Complete</span></td></tr><tr><td>A3</td><td>Site clearing</td><td class="num">50</td><td>22/07/2024</td><td>—</td><td><span class="st ok">Active, 3 left</span></td></tr><tr><td>ZZ9</td><td class="dim">no match</td><td class="num">10</td><td>—</td><td>—</td><td><span class="st no">Refused: unknown</span></td></tr></tbody></table>`;
+const progress = (empty) => empty
+  ? box('field-return-empty.csv', `<div class="alert" role="alert"><b>The return reports no progress</b><span>Every progress cell is empty. Fill % complete, actual start or finish, then drop it again. Your open project was not changed.</span></div>`)
+  : `${box('field-return-week-32.csv', `<div class="kv"><div><span>Rows</span><b>3</b></div><div><span>Matched</span><b>2</b></div><div><span>Refused</span><b>1</b></div><div><span>Status date</span><b>09/08/2024</b></div><div><span>Changes</span><b>8</b></div></div>${progTable}`, '<span class="sp"></span><span class="cnt">preview</span>')}<div class="g2">${box('Preview text (same on every door)', `<pre class="mono">Progress as of 09/08/2024 (partial): 8 changes on 2 activities.
+- A2 status — → Complete · actStart 15/07/2024 · actFinish 19/07/2024
+- A3 status — → Active · actStart 22/07/2024 · remain 3
 Refused: ZZ9 (unknown activity).
-Preview only: nothing is changed in the schedule.`;
-board('CP04-progress', 'CP04', 'Field progress capture: a field sheet becomes a progress proposal', 'Drop a CSV or xlsx return. Rows are matched to activities, refused rows are named, nothing changes until Accept.', ['P', 'N'], [
+Preview only: nothing is changed in the schedule.</pre>`)}${box('Accept', `<span>Propose update puts it in the proposal list; Accept commits "Progress as of 09/08/2024" as one undo step (progressLive).</span><div class="acts">${b2('Propose update', true)}${b2('Download refused rows')}${b2('Ask for help')}</div>`)}</div>`;
+board('CP05-progress', 'CP05', 'MVP', 'Field progress capture: its own tab after install', 'Lives in: <b>its own top tab, "Field progress"</b>, plus Import and drop on Home. Rows are matched, refused rows are named, nothing changes until Accept.', [
   { id: 'before', label: 'Before', html: shot('b-import', 'Today: a sheet goes through the schedule import dialog unless it is attached in the chat') },
-  { id: 'after', label: 'Preview', html: chrome(`<div class="split"><div style="flex:1.3">${wnd('Field progress capture · field-return-week-32.csv', `<div class="kv"><div><span>Rows</span><b>3</b></div><div><span>Matched</span><b>2</b></div><div><span>Refused</span><b>1</b></div><div><span>Status date</span><b>09/08/2024</b></div></div><table class="tb"><thead><tr><th>Row id</th><th>Activity</th><th>%</th><th>Start</th><th>Finish</th><th>Result</th></tr></thead><tbody><tr><td>A2</td><td>Mobilise &amp; site setup</td><td class="num">100</td><td>15/07/2024</td><td>19/07/2024</td><td>Complete</td></tr><tr><td>A3</td><td>Site clearing</td><td class="num">50</td><td>22/07/2024</td><td>—</td><td>Active, 3 left</td></tr><tr><td>ZZ9</td><td class="mu">no match</td><td class="num">10</td><td>—</td><td>—</td><td style="color:var(--bad-ink)">Refused</td></tr></tbody></table><pre class="mono">${PROG}</pre><div class="ana">${btn('Propose update', true)}${btn('Download refused rows')}<span class="sp"></span>${btn('Ask for help')}</div>`)}</div><div class="panel" style="flex:1"><h3>Doors</h3>The same rows give the same preview from the CLI (<code>solv cpa progress --file return.csv</code>), MCP (<code>solv.cpa.progress</code>) and WebMCP. Solvarium for Excel reuses the matcher.</div></div>`) },
-  { id: 'empty', label: 'Nothing reported', html: chrome(`${wnd('Field progress capture · empty-return.csv', `<div class="er" role="alert" style="margin:0"><div class="erb"><span class="ert">The return reports no progress</span><p class="erm">Every progress cell is empty. Fill % complete, actual start or finish, then drop it again.</p><p class="ern">Your open project was not changed.</p></div></div>`)}`) },
-], [
-  ['PRD rows', ['5 plugin 4: read a sheet, match rows, propose actuals', '6 Review: preview then Accept', '7: same answer from the CLI and MCP']],
-  ['Built today', ['<code>progressFromAttachment</code> (<code>agent/progressAttach.js</code>)', '<code>parseProgress</code>, <code>progressAnswer</code>, <code>statusUpdate</code>', 'Commit as one named step (<code>progressLive</code>)']],
-  ['New', ['Core <code>app/src/cpa/progress.js</code> for the doors', 'Refused rows listed with a reason', 'Window and ribbon group after the schema row (see CP01 open)']],
-], 'after');
+  { id: 'after', label: 'Preview', html: chrome(progress(false), { extra: ['Community', 'Field progress'], on: 'Field progress' }) },
+  { id: 'empty', label: 'Nothing reported', html: chrome(progress(true), { extra: ['Community', 'Field progress'], on: 'Field progress' }) },
+], {
+  must: ['Drop or pick CSV / xlsx; the sheet name and status date', 'Counts: rows, matched, refused, changes', 'One row per sheet row: activity, %, actual start and finish, result', 'Refused rows with the reason; download them', 'Same preview text from the CLI, MCP and WebMCP', 'Propose, then Accept = one named undo step'],
+  motion: [['List', 'Rows appear as they are matched, 20 ms stagger'], ['Counter', 'Matched and Refused count up'], ['Dropzone', 'Outline pulses once on drag over'], ['Reduce Motion', 'All rows at once']],
+  stories: [['CPA-020', 'partial', 'Progress preview from a field sheet (chat today; core for every door)'], ['CPA-021', 'new', 'Refused rows listed with reasons and download'], ['CPA-022', 'new', 'Field progress tab (needs a PLG-002 progress edit row)']],
+  where: '<span><b>zzTakeOff:</b> plugin windows are top tabs; imports also sit in toolbar placements.</span><span><b>Solvarium:</b> its own top tab after install; Solvarium for Excel reuses the matcher.</span>',
+});
 
-// ---------------------------------------------------------------- CP05-07 drawn only
-const drawn = (file, code, name, ext, body, notes) => board(file, code, name, ext, ['D'], [
-  { id: 'before', label: 'Before', html: text(`<div class="panel"><h3>Today</h3>Not in the app. No pack, no window.</div>`) },
-  { id: 'after', label: 'Drawn', html: chrome(body) },
-], notes);
-drawn('CP05-productivity', 'CP05', 'Productivity duration model (milestone 4)', 'Durations from quantity x rate x crew. Drawn now so the store page is honest; built after the MVP.',
-  wnd('Productivity duration model', `<table class="tb"><thead><tr><th>Activity</th><th class="num">Quantity</th><th>Unit</th><th class="num">Rate / crew day</th><th class="num">Crews</th><th class="num">Duration</th><th class="num">Today</th></tr></thead><tbody><tr><td>A7 Piling — zone A</td><td class="num">180</td><td>piles</td><td class="num">10</td><td class="num">2</td><td class="num">9 wd</td><td class="num">9 wd</td></tr><tr><td>A12 Ground slab A</td><td class="num">1,200</td><td>m²</td><td class="num">150</td><td class="num">1</td><td class="num">8 wd</td><td class="num">6 wd</td></tr></tbody></table><div class="ana">${btn('Propose durations', true)}${btn('Rate library')}</div>`),
-  [['PRD rows', ['5 plugin 2: engine rule <code>duration.model</code>, rate asset pack', 'Open question: rate library source and licence']], ['Not built', ['Engine rule host exists (PLG engine points); no model pack yet']], ['Sample', ['Synthetic rates, never a copied norm book']]]);
-drawn('CP06-weather', 'CP06', 'Weather window planner (milestone 4)', 'Workable-day calendars from a metocean table, for offshore and marine work.',
-  wnd('Weather window planner', `<div class="row3">${fld('Metocean table', 'synthetic-hs-2027.csv')}${fld('Limit Hs', '1.5 m')}${fld('Calendar', 'Marine ops 7d')}</div><div class="gl2"><span>Jan</span><span><i class="bar" style="width:80px"></i><i class="bar g" style="width:60px"></i><i class="bar" style="width:100px"></i></span><span>Feb</span><span><i class="bar g" style="width:90px"></i><i class="bar" style="width:150px"></i></span></div><div class="ana">${btn('Propose calendar', true)}${btn('Risk P80')}</div>`),
-  [['PRD rows', ['5 plugin 3: <code>calendar.pack</code>, <code>risk.model</code>, <code>file.import</code>', 'T2 calendars:write after Accept']], ['Reuses', ['Offshore calendars pack and the offshore demo dataset']], ['Not built', ['No metocean reader yet']]]);
-drawn('CP07-monthly', 'CP07', 'Monthly report and narrative (milestone 5)', 'S-curve, variance, critical path change and a draft narrative for the period. Read only, export on a click.',
-  wnd('Monthly report · period Aug 2024', `<div class="kpi"><div><span>Planned</span><b>18%</b></div><div><span>Earned</span><b>15%</b></div><div><span>Finish change</span><b>+5 wd</b></div><div><span>Critical joined</span><b>2</b></div></div><pre class="mono">DRAFT NARRATIVE — for review. Progress in August was 15% against 18% planned...</pre><div class="ana">${btn('Export report', true)}${btn('Ask: summarise this month')}</div>`),
-  [['PRD rows', ['5 plugin 5: report layout, dashboard tile, <code>agent.ask</code> answer only']], ['Reuses', ['Forensics monthly (<code>analysis/forensics/monthly.js</code>), S-curve views']], ['Not built', ['No narrative template yet; numbers here are illustrative']]]);
+// ---------------------------------------------------------------- CP06 community tab
+const channel = (n, on, c = '') => `<button type="button" role="tab" aria-selected="${on ? 'true' : 'false'}"><span>${n}</span><small>${c}</small></button>`;
+const post = (t, ch, st, n, ex) => `<tr><td style="width:52%;max-width:0"><div class="yr-integrations-t2__app-cell"><span style="min-width:0"><b>${t}</b><small>${ex}</small></span></div></td><td class="yr-integrations-t2__dim">${ch}</td><td><span class="yr-integrations-t2__st" data-s="${st === 'Answered' ? 'on' : 'off'}">${st}</span></td><td class="yr-integrations-t2__dim">${n}</td></tr>`;
+const community = `<div class="yr-integrations-t2"><div class="yr-integrations-t2__app" style="height:1110px;border-color:var(--line-strong)"><nav class="yr-integrations-t2__rail" aria-label="Community"><div class="yr-integrations-t2__ws"><i aria-hidden="true">C</i>Community</div><div><div class="yr-integrations-t2__lab">Channels</div><div class="yr-integrations-t2__cats" role="tablist" aria-orientation="vertical">${channel('All channels', true, 24)}${channel('Q &amp; A', false, 9)}${channel('Feature requests', false, 6)}${channel('Bug reports', false, 4)}${channel('Product updates', false, 3)}</div></div><div><div class="yr-integrations-t2__lab">Plugins</div><div class="yr-integrations-t2__cats">${channel('Fragnet and EOT kit', false, 3)}${channel('Field progress capture', false, 2)}${channel('Developers, AI and MCP', false, 5)}</div></div></nav><main class="yr-integrations-t2__main"><div class="yr-integrations-t2__head"><h2>All channels</h2><span class="yr-integrations-t2__count">24</span><span class="yr-integrations-t2__dim">recent posts across every channel</span></div><div class="yr-integrations-t2__tool"><label class="yr-integrations-t2__search"><input placeholder="Search posts" aria-label="Search posts"><kbd aria-hidden="true">/</kbd></label><label class="yr-integrations-t2__only"><input type="checkbox">My posts</label><span style="flex:1"></span>${b2('New post', true)}</div><div class="tabs2"><span class="on">All</span><span>Planned</span><span>Under review</span><span>In progress</span><span>Completed</span><span>Ready to test</span></div><div class="yr-integrations-t2__scroll"><table class="yr-integrations-t2__table"><thead><tr><th scope="col">Post</th><th scope="col">Channel</th><th scope="col">Status</th><th scope="col">Replies</th></tr></thead><tbody>${post('Fragnet tie-in on an SS successor', 'Fragnet and EOT kit', 'Open', 2, 'The fragnet ties FS to a successor that has an SS link. Repro pack attached.')}${post('Refused rows: activity codes with a prefix', 'Field progress capture', 'Answered', 4, 'My sheet uses "ACT-A2"; the matcher refuses it.')}${post('Connect Claude Code over MCP', 'Developers, AI and MCP', 'Answered', 6, 'Which command starts the MCP server from the repo?')}${post('Weather windows from a metocean CSV', 'Feature requests', 'Planned', 11, 'Hs limits per vessel, workable days per month.')}${post('Float on SF links after a recalc', 'Q &amp; A', 'Ready to test', 3, 'Fix is in the next release; please test on your copy.')}</tbody></table></div></main></div></div>`;
+board('CP06-community', 'CP06', 'MVP', 'Community: its own top tab with channels and plugin threads', 'Lives in: <b>its own top tab, "Community"</b>, as in zzTakeOff. Today Community opens as windows from Add-ins.', [
+  { id: 'before', label: 'Before', html: shot('b-addins', 'Today: no Community tab; it opens as windows (F173-F177)') },
+  { id: 'after', label: 'After', html: chrome(community, { extra: ['Community'], on: 'Community' }) },
+], {
+  must: ['Channel list: All, Q &amp; A, Feature requests, Bug reports, Product updates', 'One channel per plugin, linked from its page (Discussion)', 'Status tabs: All, Planned, Under review, In progress, Completed, Ready to test', 'Search, My posts, New post', 'Posts show channel, status and replies; signed in only'],
+  motion: [['Tabs', 'Status underline slides, 200 ms'], ['List', 'Posts cross-fade on channel change, 120 ms'], ['Composer', 'New post expands from the button, 180 ms'], ['Reduce Motion', 'Swap in place']],
+  stories: [['CPA-032', 'new', 'Community as its own top tab'], ['CPA-033', 'built', 'Channels, posts, statuses, repro packs (COM-001..007)'], ['CPA-034', 'new', 'One channel per installed plugin']],
+  where: '<span><b>zzTakeOff:</b> top tab bar Plans | Takeoff | Reports | <b>Community</b>; left channel sidebar; status tabs with Ready to Test.</span><span><b>Solvarium:</b> new top tab after Add-ins; the Community windows of today become its pages.</span>',
+});
 
-// ---------------------------------------------------------------- CP08 ask for help
-board('CP08-help', 'CP08', 'Ask for help: answer with sources, or a Community post you preview', 'The same help tool on every door. It answers from the plugin help pages and docs, cites them, and never edits.', ['N'], [
-  { id: 'before', label: 'Before', html: shot('b-assist', 'Today: questions go to the general chat, with no plugin context') },
-  { id: 'answer', label: 'Answered', html: chrome(`<div class="split"><div style="flex:1.2;display:flex;flex-direction:column;gap:12px"><div class="q">Why is the fragnet tied A3 → F1 → A4?</div><div class="an"><span class="who">Help · Fragnet and EOT kit</span><p>"before A4" puts the delay between A4 and its predecessors, so each predecessor of A4 (here A3) drives F1 and F1 drives A4. Say "after A4" to tie it to the successors instead.</p><span class="src">Sources: Fragnet and EOT kit help · "Tie-ins"; docs · TIA fragnet</span><div class="ana">${btn('Open help page')}${btn('Not answered')}</div></div></div><div class="panel" style="flex:1"><h3>Real component</h3><img src="img/cited-answer.png" width="300" alt="B1 cited answer"></div></div>`) },
-  { id: 'post', label: 'Not answered', html: chrome(`<div class="split"><div style="flex:1.2">${wnd('Post this question to Community · preview', `${fld('Channel', 'plugins · cpa.fragnet')}${fld('Title', 'Fragnet tie-in on an SS link')}<pre class="mono">Question: the fragnet ties FS to a successor that has an SS link.
+// ---------------------------------------------------------------- CP07 ask for help
+const cited = `<article class="yr-cited-answer-t2" style="max-width:none;border-color:var(--line-strong)"><div class="yr-cited-answer-t2__bar"><strong>Answer</strong><span class="yr-cited-answer-t2__count">2</span><span class="yr-cited-answer-t2__hide-sm">sources</span></div><div class="yr-cited-answer-t2__body"><div><span class="yr-cited-answer-t2__label">Question</span><h3 class="yr-cited-answer-t2__q">Why is the fragnet tied A3 → F1 → A4?</h3></div><p class="yr-cited-answer-t2__text"><span><span class="yr-cited-answer-t2__sent" data-lit="1">"before A4" puts the delay between A4 and its predecessors, so each predecessor of A4 (here A3) drives F1 and F1 drives A4.</span><button type="button" class="yr-cited-answer-t2__ref" data-lit="1">1</button> </span><span><span class="yr-cited-answer-t2__sent">Say "after A4" to tie it to the successors instead.</span><button type="button" class="yr-cited-answer-t2__ref">2</button></span></p></div></article>`;
+const postDraft = box('Post this question to Community · preview', `${fld('Channel', 'Fragnet and EOT kit')}${fld('Title', 'Fragnet tie-in on an SS successor')}<pre class="mono">Question: the fragnet ties FS to a successor that has an SS link.
 Repro pack (anonymised): 3 activities renamed X1..X3, dates shifted,
-no project name, no client code. Size 2 KB.</pre><div class="ana">${btn('Send', true)}${btn('Edit')}${btn('Cancel')}</div>`)}</div><div class="panel" style="flex:1"><h3>Guard</h3>Nothing is posted until Send. The repro pack goes through the COM-002 anonymiser and leak check first.</div></div>`) },
-], [
-  ['PRD rows', ['6 Ask for help on every door, read only', '6: unanswered becomes a Community post with a repro pack the person previews', '4: 80 % answered target']],
-  ['New', ['<code>app/src/cpa/help.js</code>: help pages of the two plugins, ranked answer with sources', 'Door names: <code>solv.cpa.help</code>, WebMCP <code>cpa_help</code>']],
-  ['Reuses', ['<code>sol.community.compose</code> (user previews and sends)', 'Repro anonymiser (COM-002)']],
-], 'answer');
+no project name, no client code. 2 KB.</pre><div class="acts">${b2('Send', true)}${b2('Edit')}${b2('Cancel')}</div>`);
+board('CP07-help', 'CP07', 'MVP', 'Ask for help: an answer with sources, or a post you preview', 'Lives in: <b>the plugin page (Help), the plugin tab, the chat, and every agent door</b>. Answers, never edits.', [
+  { id: 'before', label: 'Before', html: shot('b-assist', 'Today: questions go to the general chat, with no plugin context') },
+  { id: 'answer', label: 'Answered', html: chrome(`<div class="g2" style="grid-template-columns:1.2fr 1fr">${cited}${box('Sources', `<span>1 · Fragnet and EOT kit help · Tie-ins</span><span>2 · Fragnet and EOT kit help · Before or after</span><div class="acts">${b2('Open help page')}${b2('Not answered')}</div>`)}</div>`, { extra: ['Community', 'Fragnet & EOT'], on: 'Fragnet & EOT' }) },
+  { id: 'post', label: 'Not answered', html: chrome(`<div class="g2">${postDraft}${box('Guard', '<span>Nothing is posted until Send. The repro pack goes through the anonymiser and leak check (COM-002) first. The post lands in the plugin channel of the Community tab.</span>')}</div>`, { extra: ['Community', 'Fragnet & EOT'], on: 'Fragnet & EOT' }) },
+], {
+  must: ['The question, a short answer, numbered sources from the plugin help pages', 'Not answered: a Community post draft with an anonymised repro pack the person previews', 'Same help tool on chat, MCP, CLI, WebMCP (solv.cpa.help, cpa_help)', 'Never an edit'],
+  motion: [['Citation', 'Source chip highlights its sentence on hover, 120 ms'], ['Sheet', 'Post preview slides in from the right, 220 ms'], ['Reduce Motion', 'No slide, highlight only']],
+  stories: [['CPA-030', 'new', 'Help tool answers from plugin help pages with sources'], ['CPA-031', 'new', 'Unanswered becomes a Community post preview with a repro pack']],
+  where: '<span><b>zzTakeOff:</b> help is the Community (Q &amp; A, Developers / AI / MCP channels).</span><span><b>Solvarium:</b> the help tool first; Community last, in the plugin channel.</span>',
+}, 'answer');
 
-// ---------------------------------------------------------------- CP09 doors
-const repl = `$ solv
+// ---------------------------------------------------------------- CP08 agent access settings
+const sw = (on, label, help) => `<div class="yr-integration-settings-t2__row"><span class="yr-integration-settings-t2__lab">${label}</span><div class="yr-integration-settings-t2__swrow"><button type="button" role="switch" aria-checked="${on}" class="yr-integration-settings-t2__sw"></button><span>${help}</span></div></div>`;
+const access = `<div class="g2" style="grid-template-columns:1.1fr 1fr"><form class="yr-integration-settings-t2" style="max-width:none;border-color:var(--line-strong)"><div class="yr-integration-settings-t2__bar"><span class="yr-integration-settings-t2__logo" aria-hidden="true" style="background:var(--accent)">A</span><span class="yr-integration-settings-t2__name">Agent access</span><span class="yr-integration-settings-t2__state" data-on="1">MCP on</span></div><div class="yr-integration-settings-t2__rows">${sw(true, 'MCP relay', 'An assistant connects through this tab after you approve it')}${sw(false, 'WebMCP', 'Off. A browser agent may use this tab (Chrome WebMCP). This browser: not supported')}${sw(true, 'Read-only', 'New connections can view, not propose')}</div><fieldset class="yr-integration-settings-t2__rows" style="border-top:1px solid var(--line)"><div class="yr-integration-settings-t2__row"><span class="yr-integration-settings-t2__lab">Connected</span><span>No AI assistants are connected.</span></div><div class="yr-integration-settings-t2__row"><span class="yr-integration-settings-t2__lab">Tools</span><span>sol_* reads and propose · cpa_fragnet · cpa_progress · cpa_help. No install, deploy, commit or download tool.</span></div></fieldset></form>
+<div style="display:flex;flex-direction:column;gap:12px"><div class="yr-tool-call-card-t2" data-status="success"><div class="yr-tool-call-card-t2__head" style="border:1px solid var(--line-strong);border-radius:6px"><code class="yr-tool-call-card-t2__name">cpa_fragnet</code><span class="yr-tool-call-card-t2__sum">late permit, 10 wd before A4 → +10 wd</span><span class="yr-tool-call-card-t2__meta"><span class="yr-tool-call-card-t2__dot" aria-hidden="true"></span><span>webmcp</span></span></div></div>${box('Audit', '<span>Every call is a row: agent:&lt;name&gt;, tool, argument digest, result. Revoke forces a new approval.</span>')}</div></div>`;
+board('CP08-agent-access', 'CP08', 'MVP', 'Agent access: MCP relay and WebMCP switch in Settings', 'Lives in: <b>Settings, Agent access</b>, as zzTakeOff puts MCP / AI agents in Settings. WebMCP is off by default.', [
+  { id: 'before', label: 'Before', html: text(`<div class="box"><div class="bar"><strong>Today</strong></div><div class="body">MCP connections live in the F173 window (tab relay, approve, revoke). There is no WebMCP and no single Agent access page.</div></div>`) },
+  { id: 'after', label: 'After', html: chrome(access) },
+], {
+  must: ['MCP relay switch and the connected assistants with Revoke', 'WebMCP switch, default off, with the browser support status', 'Read-only default for new connections', 'The tool list the doors expose; no write, install or deploy tool', 'Audit row per call'],
+  motion: [['Switch', 'Knob slides, spring 400 / 32'], ['Row', 'A new connection fades in at the top'], ['Reduce Motion', 'Switch flips without slide']],
+  stories: [['CPA-042', 'built', 'MCP relay and tab tools (PLG-051, F173)'], ['CPA-043', 'new', 'WebMCP tools behind a switch, default off'], ['CPA-044', 'new', 'One Agent access page in Settings']],
+  where: '<span><b>zzTakeOff:</b> Settings > MCP / AI Agents: "only inside a browser tab you approve"; revoke.</span><span><b>Solvarium:</b> Settings > Agent access; the F173 window stays as the detail.</span>',
+});
+
+// ---------------------------------------------------------------- CP09 CLI
+const repl = `$ node server/bridge/solv.mjs
 solv> <b>tools cpa</b>
 solv.cpa.fragnet    Fragnet impact and draft EOT notice
 solv.cpa.progress   Field progress preview
 solv.cpa.help       Ask for help (answers, never edits)
 solv.cpa.registry   Plugins, tools and doors
 solv> <b>cpa fragnet --dataset construction --event "late permit" --days 10 --before A4</b>
-{ "finish": { "before": "2024-11-21", "after": "2024-12-05" }, "shiftWd": 10, ... }
+{ "ok": true, "finish": { "before": "2024-11-21", "after": "2024-12-05" }, "shiftWd": 10, ... }
 solv> <b>exit</b>`;
-board('CP09-doors', 'CP09', 'Agent doors: one schema, four doors, one answer', 'In-app agent, MCP, the solv CLI and WebMCP list the same CPA tools from one registry. WebMCP sits behind a switch, off by default.', ['P', 'N'], [
-  { id: 'before', label: 'Before', html: text(`<pre class="term">$ solv
+board('CP09-cli', 'CP09', 'MVP', 'solv CLI: REPL, SKILL.md, registry file', 'Lives in: <b>the terminal</b> (and CI). CLI-Anything parity; the uiux one-line installer pattern once a host is picked.', [
+  { id: 'before', label: 'Before', html: text(`<pre class="term">$ node server/bridge/solv.mjs
 solv — Solvarium scheduling engine from the command line and over MCP
-solv tools | solv help &lt;tool&gt; | solv &lt;tool&gt; --flags | solv mcp | solv serve | solv console | ...
-  solv.server.info  Server info
-  ...</pre><div class="panel"><h3>Today</h3>CLI and MCP are built. No REPL, no SKILL.md, no registry file, no WebMCP, no CPA tools.</div>`) },
-  { id: 'cli', label: 'CLI REPL', html: text(`<pre class="term">${repl}</pre><div class="panel new"><h3>CLI-Anything parity</h3><code>solv</code> bare in a terminal opens the REPL (piped, it prints help as today). <code>server/bridge/SKILL.md</code> is the file an agent loads; <code>solv registry --write</code> writes <code>registry.json</code>; tests fail when either is stale.</div>`) },
-  { id: 'webmcp', label: 'WebMCP', html: chrome(`<div class="split"><div style="flex:1">${wnd('Settings · Agent access', `<div class="fr"><b>Let a browser agent use this tab (WebMCP)</b><span style="flex:1"></span><span class="pill D">Off</span></div><p class="ctx">When on, this tab offers read tools and proposals to an agent in the browser (Chrome WebMCP, feature-detected). Every change still waits for your Accept. Every call is an audit row.</p><div class="fr"><span class="sz">Status: this browser has no WebMCP (navigator.modelContext / document.modelContext not found)</span></div>`)}</div><div class="panel" style="flex:1"><h3>Real component</h3><img src="img/permission-request.png" width="300" alt="B1 permission request"></div></div>`) },
-  { id: 'mcp', label: 'MCP', html: text(`<div class="split"><img src="img/tool-call-card.png" width="472" alt="B1 tool call card"><div class="panel" style="flex:1"><h3>MCP</h3><code>solv mcp</code> (stdio) and <code>solv serve</code> (HTTP) list <code>solv.cpa.*</code> with the same schemas as the CLI. Read tools are read-only; fragnet and progress return a preview, never a write. No install, deploy or publish tool on any door.</div></div>`) },
-], [
-  ['PRD rows', ['7: one schema, four doors; WebMCP read + propose behind a switch', '7 CLI: REPL, SKILL.md, registry, one-line installer', '7 rules: T0 reads, proposals need Accept, audit row per call']],
-  ['Built today', ['<code>server/bridge</code>: registry, CLI, stdio + HTTP MCP, exit codes 0-7', 'In-app MCP relay (<code>plugins/mcpRelay.js</code>), tab tools (<code>plugins/mcp.js</code>)']],
-  ['New', ['<code>server/bridge/cpa.mjs</code>, REPL, SKILL.md, registry.json', '<code>app/src/plugins/webmcp.js</code> (switch off)', 'Installer host: owner question (Hub or repo releases)']],
-], 'cli');
+solv tools | solv help &lt;tool&gt; | solv &lt;tool&gt; --flags | solv mcp | solv serve | solv console | ...</pre><div class="box"><div class="bar"><strong>Today</strong></div><div class="body">CLI and MCP are built. No REPL, no SKILL.md, no registry file, no CPA tools.</div></div>`) },
+  { id: 'after', label: 'After', html: text(`<pre class="term">${repl}</pre><div class="g2">${box('server/bridge/SKILL.md', '<span>Front matter (name: solv), what each CPA tool does, the REPL, the exit codes. An agent loads it.</span>')}${box('server/bridge/registry.json', '<span>Plugins, tools and the doors that list them. <code>solv registry --write</code>; a test fails when it is stale.</span>')}</div>${box('Installer (pattern, host to pick)', '<pre class="mono">npx -y https://&lt;host&gt;/cli/solv-&lt;version&gt;.tgz add cpa.fragnet</pre>')}`) },
+], {
+  must: ['Bare solv in a terminal opens the REPL; piped it prints help as today', 'tools cpa lists the CPA tools; quoted flags work', 'SKILL.md names every CPA tool and the REPL', 'registry.json generated, checked fresh by test:cpa', 'Same JSON as MCP and WebMCP for the same input'],
+  motion: [['None', 'Terminal output only']],
+  stories: [['CPA-040', 'new', 'solv cpa tools and the REPL'], ['CPA-041', 'new', 'SKILL.md and registry.json'], ['CPA-045', 'later', 'One-line installer (host: owner)']],
+  where: '<span><b>uiux.yraveragehub.io:</b> npx -y …/cli/yravg-ui-0.2.0.tgz add all.</span><span><b>Solvarium:</b> node server/bridge/solv.mjs from the repo until a host is picked.</span>',
+});
+
+// ---------------------------------------------------------------- CP10-12 later
+const later = (file, code, name, ext, inner, side) => board(file, code, 'LATER', name, ext, [
+  { id: 'before', label: 'Before', html: text(`<div class="box"><div class="bar"><strong>Today</strong></div><div class="body">Not in the app. No pack, no tab.</div></div>`) },
+  { id: 'after', label: 'Drawn', html: chrome(inner, { extra: ['Community', name.split(' (')[0]], on: name.split(' (')[0] }) },
+], side);
+later('CP10-productivity', 'CP10', 'Productivity (milestone 4)', 'Durations from quantity x rate x crew. Drawn so the Store row is honest.',
+  box('Productivity duration model', `<table class="tbl"><thead><tr><th>Activity</th><th class="num">Quantity</th><th>Unit</th><th class="num">Rate / crew day</th><th class="num">Crews</th><th class="num">Duration</th><th class="num">Today</th></tr></thead><tbody><tr><td>A7 Piling — zone A</td><td class="num">180</td><td>piles</td><td class="num">10</td><td class="num">2</td><td class="num">9 wd</td><td class="num">9 wd</td></tr><tr><td>A12 Ground slab A</td><td class="num">1,200</td><td>m²</td><td class="num">150</td><td class="num">1</td><td class="num">8 wd</td><td class="num">6 wd</td></tr></tbody></table><div class="acts">${b2('Propose durations', true)}${b2('Rate library')}</div>`),
+  { must: ['Quantity, unit, rate, crews per activity', 'Proposed duration beside today\'s', 'Community rate library with a licence field'], motion: [['Counter', 'Duration recomputes as a sliding number']], stories: [['CPA-050', 'later', 'Productivity duration model']], where: '<span>Its own top tab after install; engine rule duration.model.</span>' });
+later('CP11-weather', 'CP11', 'Weather windows (milestone 4)', 'Workable-day calendars from a metocean table, for offshore and marine work.',
+  box('Weather window planner', `<div class="g3">${fld('Metocean table', 'synthetic-hs-2027.csv')}${fld('Limit Hs', '1.5 m')}${fld('Calendar', 'Marine ops 7d')}</div><div class="gl"><span>Jan</span><span><i class="gb" style="width:80px"></i><i class="gb g" style="width:60px"></i><i class="gb" style="width:100px"></i></span><span>Feb</span><span><i class="gb g" style="width:90px"></i><i class="gb" style="width:150px"></i></span></div><div class="acts">${b2('Propose calendar', true)}${b2('Risk P80')}</div>`),
+  { must: ['Metocean table, limit, calendar', 'Workable windows per month', 'Calendar proposal after Accept (T2)'], motion: [['Bars', 'Windows grow from the left, 200 ms']], stories: [['CPA-051', 'later', 'Weather window planner']], where: '<span>Its own top tab after install; calendar.pack, risk.model.</span>' });
+later('CP12-monthly', 'CP12', 'Monthly report (milestone 5)', 'S-curve, variance, critical path change and a draft narrative. Read only, export on a click. Numbers illustrative.',
+  box('Monthly report · period Aug 2024', `<div class="kv"><div><span>Planned</span><b>18%</b></div><div><span>Earned</span><b>15%</b></div><div><span>Finish change</span><b>+5 wd</b></div><div><span>Critical joined</span><b>2</b></div></div><pre class="mono">DRAFT NARRATIVE — for review. Progress in August was 15% against 18% planned...</pre><div class="acts">${b2('Export report', true)}${b2('Ask: summarise this month')}</div>`),
+  { must: ['Period KPIs, S-curve, variance', 'Draft narrative for review', 'Export on a click'], motion: [['Chart', 'S-curve draws left to right, 400 ms']], stories: [['CPA-052', 'later', 'Monthly report and narrative']], where: '<span>Its own top tab after install; report layout and dashboard tile.</span>' });
 
 // ---------------------------------------------------------------- cover, index
-const nB = boards.length, built = boards.filter(b => b.st.includes('B') || b.st.includes('P')).length, nNew = boards.filter(b => b.st.includes('N')).length, drawnN = boards.filter(b => b.st.includes('D')).length;
-writeFileSync(R + '/Main.dc.html', page('CPA canvas', `<div class="cvr"><div style="display:flex;flex-direction:column;gap:8px"><span class="ey">Milestone 0 · canvas for owner review · 3 Nov 2026</span><h1>Community plugins and agent doors</h1></div><p class="lead">Five community plugins on the Store, one loop (discover, install, propose, Accept, report, ask for help), and four doors on one schema: in-app agent, MCP, the solv CLI and WebMCP. PRD: docs/plans/community-plugins-agent.prd.md.</p><div class="stl"><div><b>${nB}</b><span>boards</span></div><div><b>${built}</b><span>with built parts today</span></div><div><b>${nNew}</b><span>with new work (MVP)</span></div><div><b>${drawnN}</b><span>drawn only (milestones 4, 5)</span></div></div><div class="two"><div class="blk"><h2>How to read a board</h2><ul><li>Before is the app today; After uses the real title row, rail and status bar</li><li>Yellow outline = new; pills: Built, Partial, New, Drawn only</li><li>Fragnet and progress numbers are live output on the construction demo</li></ul></div><div class="blk"><h2>MVP (PRD 8)</h2><ul><li>Plugins 1 and 4 on the four doors, core shared by every door</li><li>Help tool on every door; CLI REPL, SKILL.md, registry file</li><li>WebMCP read + propose behind a switch, default off</li></ul></div></div></div>`, 'renderVals() { return {}; }', 1640, 760));
-const IH = 220 + boards.length * 62;
-writeFileSync(R + '/Index.dc.html', page('Index of boards', `<div class="cvr" style="height: ${IH}px"><div style="display:flex;flex-direction:column;gap:8px"><span class="ey">Index</span><h1>Every story and its board</h1></div><table class="idx"><thead><tr><th style="width:90px">Board</th><th style="width:520px">Story</th><th style="width:220px">Status</th><th>What it shows</th></tr></thead><tbody>${boards.map(b => `<tr><td><a href="${b.file}">${b.code}</a></td><td>${b.name}</td><td>${pills(b.st)}</td><td>${b.ext}</td></tr>`).join('')}</tbody></table></div>`, 'renderVals() { return {}; }', 1640, IH));
+const nS = STORIES.length, cnt = (s) => STORIES.filter(x => x.st === s).length;
+writeFileSync(R + '/Main.dc.html', page('CPA canvas', `<div class="cvr" style="height:1180px"><div style="display:flex;flex-direction:column;gap:8px"><span class="ey"><span class="tier">MILESTONE 0</span>canvas version 2 · 3 Nov 2026</span><h1>Community plugins and agent doors</h1></div><p class="lead">Five community plugins on the Store, one loop (discover, install, propose, Accept, report, ask for help), and four doors on one schema: in-app agent, MCP, the solv CLI and WebMCP. PRD docs/plans/community-plugins-agent.prd.md.</p><div class="stl"><div><b>${boards.length}</b><span>boards</span></div><div><b>${nS}</b><span>stories</span></div><div><b>${cnt('built') + cnt('partial')}</b><span>built or partial today</span></div><div><b>${cnt('new')}</b><span>new in the MVP</span></div></div><div class="two"><div class="blk"><h2>Where things live (checked against zzTakeOff)</h2><ul><li>Store: the Add-ins tab gets its own page (zzTakeOff: Plugin Store page)</li><li>Community: its own top tab (zzTakeOff: Community tab)</li><li>An installed plugin window: its own top tab (zzTakeOff: Project Schedule tab)</li><li>Agent access: Settings (zzTakeOff: Settings > MCP / AI Agents)</li></ul></div><div class="blk"><h2>How to read a board</h2><ul><li>Left: the window, real Solvarium chrome captured on 3 Nov 2026; Before is the app today</li><li>Yellow outline: a tab or block that is new</li><li>Right: What it must show, Motion (animate-ui), Stories, Where it lives</li><li>Body pieces are uiux A2 (tpl 2, neutral) with Solvarium teal; outlines 1 px #A3A3A3</li></ul></div><div class="blk"><h2>MVP (PRD 8)</h2><ul><li>Plugins 1 and 4: one core shared by every door</li><li>Help tool on every door; CLI REPL, SKILL.md, registry file</li><li>WebMCP read + propose behind a switch, default off</li></ul></div><div class="blk"><h2>Owner decisions open</h2><ul><li>Tabs: Community as a top tab; plugin windows as top tabs (new placement)</li><li>PLG-002 schema row for structural and progress proposals (plugin tabs)</li><li>Installer host; Hub card code</li></ul></div></div></div>`, 'renderVals() { return {}; }', 1640, 1180));
+const IH = 220 + STORIES.length * 40;
+writeFileSync(R + '/Index.dc.html', page('Index of stories', `<div class="cvr" style="height:${IH}px"><div style="display:flex;flex-direction:column;gap:8px"><span class="ey">INDEX</span><h1>Every story and its board</h1></div><table class="idx"><thead><tr><th style="width:110px">Story</th><th>What</th><th style="width:120px">Status</th><th style="width:420px">Board</th></tr></thead><tbody>${STORIES.map(s => `<tr><td><b>${s.id}</b></td><td>${s.t}</td><td><span class="stat ${s.st}">${STAT[s.st]}</span></td><td><a href="${s.file}">${s.code}</a> ${boards.find(b => b.code === s.code).name}</td></tr>`).join('')}</tbody></table></div>`, 'renderVals() { return {}; }', 1640, IH));
 
-const W = 1640, H = 1360, gx = 80, gy = 120;
-const b = { 'Main.dc.html': { x: 0, y: 300, w: W, h: 760, title: 'Cover: Community plugins and agent doors' }, 'Index.dc.html': { x: W + gx, y: 300, w: W, h: IH, title: 'Index: every story and its board' } };
-const tiers = [['MVP: store, plugin page, the two plugins', ['CP01', 'CP02', 'CP03', 'CP04']], ['MVP: help and doors', ['CP08', 'CP09']], ['Later: milestones 4 and 5, drawn only', ['CP05', 'CP06', 'CP07']]];
+const W = 1640, H = 1500, gx = 80, gy = 120;
+const b = { 'Main.dc.html': { x: 0, y: 300, w: W, h: 1180, title: 'Cover: Community plugins and agent doors' }, 'Index.dc.html': { x: W + gx, y: 300, w: W, h: IH, title: 'Index: every story and its board' } };
+const tiers = [['Add-ins page: Store, plugin page, install (3 boards)', ['CP01', 'CP02', 'CP03']], ['Plugin tabs, Community tab and help (4 boards)', ['CP04', 'CP05', 'CP06', 'CP07']], ['Agent doors: Settings and CLI (2 boards)', ['CP08', 'CP09']], ['Later: milestones 4 and 5, drawn only (3 boards)', ['CP10', 'CP11', 'CP12']]];
 const notes = { 'n-start': { x: 0, y: 0, text: 'CPA canvas: start here', kind: 'title1', maxW: 2 * W + gx } };
-let y = 300 + Math.max(760, IH) + 420;
+let y = 300 + Math.max(1180, IH) + 420;
 tiers.forEach(([t, codes], k) => {
   notes['n-t' + k] = { x: 0, y: y - 300, text: t, kind: 'title1', maxW: 4 * W + 3 * gx };
   codes.forEach((c, i) => { const x = boards.find(q => q.code === c); b[x.file] = { x: i * (W + gx), y, w: W, h: H, title: x.title, is_interactive: true }; });
   y += H + gy + 300;
 });
-writeFileSync(R + '/canvas.json', JSON.stringify({ v: 3, createdOnFiles: { v: 1, at: new Date().toISOString() }, title: 'Solvarium Community plugins and agent doors', launch: { view: 'canvas' }, pages: [], boards: b, order: Object.keys(b), notes, designSystems: [] }));
-console.log(Object.keys(b).length + ' boards');
+writeFileSync(R + '/canvas.json', JSON.stringify({ v: 3, createdOnFiles: { v: 1, at: '2026-11-03T08:20:00Z' }, title: 'Solvarium Community plugins and agent doors', launch: { view: 'canvas' }, pages: [], boards: b, order: Object.keys(b), notes, designSystems: [] }));
+console.log(Object.keys(b).length + ' boards, ' + STORIES.length + ' stories');
