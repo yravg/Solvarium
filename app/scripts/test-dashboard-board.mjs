@@ -158,6 +158,23 @@ console.log('agentSlot (canvas D11: a new agent widget goes under the KPI strip)
   ok(L(q).find(r => r[0] === 'h')[2] === 6 && !overlaps(q), 'the tiles below move down, nothing overlaps');
 }
 
+console.log('ghostOf (canvas D11: an open agent proposal drawn on the board)');
+{
+  let p = B.newPage([], 'X');
+  p = B.addWidget(p, desc('a', 'histogram', { x: 0, y: 0, w: 6, h: 4 })); p = B.addWidget(p, desc('b', 'pie', { x: 6, y: 0, w: 6, h: 4 }));
+  const dashOf = (page) => ({ boards: { pages: [page] } }), kinds = (g) => Object.fromEntries(Object.entries(g.marks).filter(([, k]) => k));
+  const add = B.addWidget(p, desc('n', 'banana'), { x: 0, y: 0, w: 12 }), g = B.ghostOf(p, dashOf(add), 'n');
+  eq(kinds(g), { n: 'add' }, 'an add: the new widget is the ghost; the tiles it pushes down are not marked');
+  eq(L(g.page), L(add), 'the page is drawn as the proposal leaves it');
+  const rm = B.ghostOf(p, dashOf(B.removeWidget(p, 'b')), 'b');
+  ok(kinds(rm).b === 'remove' && L(rm.page).some(r => r[0] === 'b' && r[1] === 6), 'a remove: the tile stays in its cell, marked');
+  eq(kinds(B.ghostOf(p, dashOf(B.moveWidget(p, 'a', 0, 5)), 'a')), { a: 'move' }, 'a move: the moved tile is marked at its new cell');
+  eq(kinds(B.ghostOf(p, dashOf({ ...p, widgets: p.widgets.map(w => (w.id === 'a' ? { ...w, form: 'line' } : w)) }), 'a')), { a: 'change' }, 'a changed widget');
+  eq(B.ghostOf(p, dashOf(p), 'a'), null, 'nothing changes on this page: no ghost');
+  eq(B.ghostOf(p, dashOf({ ...add, id: 'B9' }), 'n'), null, 'a proposal for another page: no ghost here');
+  eq(B.ghostOf(p, dashOf(B.setFilters(add, { period: 'month' })), 'n').page.filters, p.filters, 'the page keeps the filters on screen');
+}
+
 console.log('ragOf (DSH-012, one rule for the tiles and the agent)');
 {
   const th = [{ at: 0.9, below: 'red' }, { at: 0.95, below: 'amber' }, { at: 1.2, above: 'amber' }];
