@@ -410,7 +410,7 @@ export async function callModel(p, system, messages, fetchImpl = globalThis.fetc
   if (!r.ok) {
     let detail = '';
     try { const j = await r.json(); detail = (j.error && (j.error.message || j.error)) || j.message || ''; } catch { /* no body */ }
-    throw new Error(p.name + ' HTTP ' + r.status + (detail ? ': ' + String(detail).slice(0, 200) : ''));
+    throw Object.assign(new Error(p.name + ' HTTP ' + r.status + (detail ? ': ' + String(detail).slice(0, 200) : '')), { status: r.status }); // status: modelsetup.mjs providerFault
   }
   const whole = !onDelta || !r.body || /application\/json/.test((r.headers && r.headers.get('content-type')) || ''); // an endpoint that ignores `stream` answers whole
   return parseChatResponse(p.kind, whole ? await r.json() : await readStream(p.kind, r, onDelta));
