@@ -211,14 +211,14 @@ try {
       app.wsRegister({ id: 'F98', name: 'Broken window', category: 'help', state: 'available', minRole: 'viewer', singleton: true, keywords: [], size: { w: 420, h: 260 }, dock: null,
         load: () => { window.__wsTries++; return Promise.reject(new Error('chunk missing')); } });
       app.wsRegister({ id: 'F96', name: 'Admin only', category: 'help', state: 'available', minRole: 'admin', singleton: true, keywords: [], size: { w: 420, h: 260 }, load: () => Promise.resolve({ default: () => null }) });
-      app.wsOpen('F97', { msg: 'hello' });
+      app.wsOpen('F97', { msg: 'hello' }, 'float'); // as a float: on Home a plain open goes to the work pane, under the Project shell float
     });
     await pg.waitForSelector('[data-testid="probe"]');
     ok(await pg.innerText('[data-testid="probe"]') === 'hello', 'props reach the lazy window');
-    await pg.evaluate(() => window.__wsApp.wsOpen('F97', { msg: 'again' }));
+    await pg.evaluate(() => window.__wsApp.wsOpen('F97', { msg: 'again' }, 'float'));
     await pg.waitForTimeout(100);
     ok(await pg.locator('[data-testid="probe"]').count() === 1 && await pg.innerText('[data-testid="probe"]') === 'again', 'singleton: opening again re-uses the window with the new props');
-    await pg.evaluate(() => window.__wsApp.wsOpen('F98'));
+    await pg.evaluate(() => window.__wsApp.wsOpen('F98', null, 'float'));
     await pg.waitForSelector('[data-testid="ws-failed-F98"]');
     ok(/chunk missing/.test(await pg.innerText('[data-testid="ws-failed-F98"]')), 'a failing window shows the error');
     await pg.click('[data-testid="ws-retry-F98"]');
