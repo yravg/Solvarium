@@ -25,16 +25,10 @@ export const KEEP = {
   'src/agent/liveTrain.js': 'Node-only pack versioning (node:fs), used by scripts/train-apply.mjs',
   'src/agent/lookaheadChat.js': 'FEAT-25 chat lookahead; written with its hook point for agentChat.agentSend, not wired yet (test-lookahead)',
   'src/io/xlsxCdBook.js': 'XLG-174 CD book import; pure reader landed before its Contract add-in screens (test-xlg-cd)',
-  'src/agent/progressAttach.js': 'FEAT-12 progress return from the chat paperclip; hook point onAgAttach written down, not wired yet (test-progress-attach)',
   'src/i18n/fontFaces.eager.js': 'eager twin of fontFaces.lazy.js: perf.config.mjs aliases it in (single-file build, a loader not in lazyModules)',
   'src/views/analysis/areas.eager.js': 'eager twin of areas.lazy.js (perf.config.mjs alias)',
   'src/views/tabs.eager.js': 'eager twin of tabs.lazy.js (perf.config.mjs alias)',
   'src/design/ui/segmented.eager.js': 'eager twin of segmented.lazy.js (perf.config.mjs alias)',
-  'src/cpa/fragnet.js': 'CPA plugin 1 core; the bridge (server/bridge/cpa.mjs) and WebMCP call it; in-app wiring is roadmap step 5 (test-cpa)',
-  'src/cpa/progress.js': 'CPA plugin 4 core; bridge and WebMCP; in-app wiring is roadmap step 5 (test-cpa)',
-  'src/cpa/help.js': 'CPA help tool; bridge and WebMCP; in-app wiring is roadmap step 5 (test-cpa)',
-  'src/cpa/registry.js': 'CPA plugins and tool names, read by the bridge, WebMCP and registry.json (test-cpa)',
-  'src/plugins/webmcp.js': 'CPA-043 WebMCP behind a switch, default off; the Settings > Agent access switch is roadmap step 5 (test-cpa)',
   'src/workspace/logic/opc.js':'IMP-005 OPC connector contract + stub; partial until an OPC tenant exists (test-ws-pls)',
 };
 // Dead exports kept on purpose ('<file>:<name>').
