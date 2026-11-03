@@ -7,6 +7,10 @@ import { PALETTE_KEYS, paletteOf, dcmaCounts, beamOf, spiderPresetOf, legendSche
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/ugw.js';
 import { Seg, Field, NumInput, Badge, Section, WinFrame, C, mono, inputStyle, thStyle, tdStyle, useAppRev, isViewer } from './c03ui.jsx';
+import css from './f07.css?inline';
+import { injectCss } from './injectCss.js';
+
+injectCss('f07', css);
 
 addStrings(strings);
 const MAX_PANES = 4;
@@ -187,7 +191,7 @@ export default function F07Window({ api }) {
                   const cmp = compareHex(pal[k], spider[k]), cr = paperContrast(pal[k]), low = cr < LOW_CONTRAST;
                   return (
                     <tr key={k}>
-                      <td style={{ ...tdStyle, textAlign: 'left' }}><input type="color" data-testid={'f07-pal-' + k} aria-label={t('ws.f07.pal_' + k)} value={pal[k].toLowerCase()} disabled={!canEdit} onChange={e => setPal(k, e.target.value)} style={{ width: 26, height: 20, padding: 0, border: '1px solid ' + C.line2, borderRadius: 4, background: 'none' }} /></td>
+                      <td style={{ ...tdStyle, textAlign: 'left' }}><input type="color" className="f07-pick" data-testid={'f07-pal-' + k} aria-label={t('ws.f07.pal_' + k)} value={pal[k].toLowerCase()} disabled={!canEdit} onChange={e => setPal(k, e.target.value)} style={{ width: 26, height: 20, padding: 0, border: '1px solid ' + C.line2, borderRadius: 4, background: 'none' }} /></td>
                       <td style={{ ...tdStyle, textAlign: 'left', fontFamily: 'inherit', fontSize: 12.5, fontWeight: 600 }}>{t('ws.f07.pal_' + k)}{k === 'hammock' && !hasLoe ? <span style={{ color: C.muted }}> ({t('ws.f07.none_in_project')})</span> : null}</td>
                       <td style={{ ...tdStyle, textAlign: 'left' }}>
                         <HexField id={'f07-hexin-' + k} value={pal[k]} disabled={!canEdit} label={t('ws.f07.col_hex') + ' ' + t('ws.f07.pal_' + k)} onCommit={(v) => setPal(k, v)} t={t} />
