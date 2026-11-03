@@ -97,3 +97,12 @@ uninstall removes only the open project's assets (another project keeps its copy
 set attaches to the saved version.
 
 Next step: land the bridge tools once the solv-bridge session agrees (add `...extensionTools` to TOOLS, regenerate bridge.manifest.json / bridge.contract.json); a producer that posts board states to /api/community/sync (COM-005); the desktop sidecar does not bundle /mcp; other-engine results in repro packs (COM-003 follow-up); PLG-020 self-navigation gap. On this machine the Vite dev server fails (no @babel/core) and Playwright has no browser: UI suites need `npm install` and `npx playwright install`.
+
+## 2026-11-03 Community plugins and agent doors (CPA), PRD draft 1
+
+PRD `docs/plans/community-plugins-agent.prd.md` (ECC plan-prd template): five community plugins (Fragnet and EOT kit, Productivity
+duration model, Weather window planner, Field progress capture, Monthly report and narrative), one agent loop (discover, install,
+run, review, report, ask for help, improve, publish) and four doors with one schema (in-app agent, MCP, CLI, WebMCP). Found: MCP and
+the `solv` CLI are built; WebMCP is missing; the CLI lacks a REPL, a SKILL.md, a registry file and a one-line installer (CLI-Anything
+parity). Not done: the canvas (milestone 0) — `canvas-to-app` is not installed in the cloud session; no code written. zzTakeOff files
+are on the owner's machine only, so the PRD relies on section 4 of the PLG PRD.
