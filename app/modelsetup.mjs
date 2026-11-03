@@ -4,9 +4,11 @@
 // keySet + keyHint (abcd…wxyz). A blank key on save keeps the stored key;
 // only Disconnect clears it. A static build has no /api and falls back to
 // localStorage (see openModelStore in src/agent/models.js).
-import { existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, renameSync, statSync } from 'node:fs';
+import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PROVIDER_PRESETS, CLAUDE_LOGIN_MODELS, presetById, providerFor, providerHealth, pickModel, callModel, keyHint, isDecisionProvider } from './src/agent/models.js';
+import { PROVIDER_PRESETS, CLAUDE_LOGIN_MODELS, LOCAL_AGENTS, presetById, providerFor, providerHealth, providerReady, pickModel, callModel, keyHint, isDecisionProvider } from './src/agent/models.js';
+import { checkUrlShape, cleanLocalHost, guardFetch } from './netguard.mjs';
 import { askSystemOne } from './src/agent/systemOne.js';
 import { claudeStatus, claudeLogin, claudeChat, isLoopback } from './claudeCli.mjs';
 import { mcpMiddleware } from './mcpserver.mjs';
@@ -18,8 +20,17 @@ const chatDefault = (id) => known(id) && !isDecisionProvider(presetById(id)); //
 export function loadSetup(file = FILE) {
   let raw = {};
   try { raw = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}; } catch { raw = {}; }
-  return { on: !!raw.on, providerId: chatDefault(raw.providerId) ? raw.providerId : 'ollama', providers: raw.providers || {} };
+  return { on: !!raw.on, providerId: chatDefault(raw.providerId) ? raw.providerId : 'ollama', providers: raw.providers || {},
+    localHosts: Array.isArray(raw.localHosts) ? raw.localHosts : [], agents: raw.agents || {}, orchestration: { fallback: ((raw.orchestration || {}).fallback || []).filter(chatDefault) } };
 }
+
+/** AI Capabilities > Agents: which LOCAL_AGENTS binaries are on PATH. Only found / not found leaves: never a path (it names the user). */
+export function detectAgents(env = process.env, isFile = (f) => { try { return statSync(f).isFile(); } catch { return false; } }) {
+  const dirs = String(env.PATH || '').split(delimiter).filter(Boolean);
+  const exts = process.platform === 'win32' ? ['', ...String(env.PATHEXT || '.EXE;.CMD;.BAT').toLowerCase().split(';').filter(Boolean)] : [''];
+  return LOCAL_AGENTS.map(a => ({ id: a.id, found: dirs.some(d => exts.some(e => isFile(join(d, a.bin + e)))) }));
+}
+const agentOn = (cfg, id) => ((cfg.agents || {})[id] || {}).on !== false;
 
 function saveSetup(cfg, file) {
   writeFileSync(file + '.tmp', JSON.stringify(cfg, null, 2));
@@ -33,13 +44,43 @@ export function publicSetup(cfg) {
     const { apiKey, ...rest } = v;
     providers[id] = { ...rest, keySet: !!apiKey, keyHint: keyHint(apiKey) };
   }
-  return { on: cfg.on, providerId: cfg.providerId, providers };
+  // Skedy's model is the chat default; a runnable local agent's model is its provider's model (one place for each value)
+  const model = (id) => (cfg.providers[id] || {}).model || presetById(id).model;
+  const agents = { skedy: { on: true, providerId: cfg.providerId, model: model(cfg.providerId) } };
+  for (const a of LOCAL_AGENTS) if (a.providerId) agents[a.id] = { on: agentOn(cfg, a.id), providerId: a.providerId, model: model(a.providerId) };
+  return { on: cfg.on, providerId: cfg.providerId, providers, localHosts: cfg.localHosts || [], agents, orchestration: cfg.orchestration || { fallback: [] } };
 }
 
-/** Apply { on, providerId, provider: { id, baseUrl, apiKey, model, disconnect } }; throws on an unknown provider. */
-export function applyPatch(cfg, patch) {
+/** Apply { on, providerId, provider: { id, baseUrl, apiKey, model, disconnect }, localHosts, agents, orchestration }; throws on an unknown provider. */
+export function applyPatch(cfg, patch, checkUrl = null) { // checkUrl: the local server passes checkUrlShape (400 on save); the hosted API (server/ai.mjs) checks at call time
   const out = { ...cfg, providers: { ...cfg.providers } };
   if ('on' in patch) out.on = !!patch.on;
+  if (patch.localHosts != null) { // first, so one save can add a host and point a provider at it
+    if (!Array.isArray(patch.localHosts) || patch.localHosts.length > 50) throw new Error('localHosts must be a list of at most 50 hosts.');
+    out.localHosts = [...new Set(patch.localHosts.map(cleanLocalHost))];
+  }
+  if (patch.agents != null) {
+    const agents = { ...out.agents };
+    for (const [id, a] of Object.entries(patch.agents || {})) {
+      const meta = id === 'skedy' ? { providerId: null } : LOCAL_AGENTS.find(x => x.id === id && x.providerId);
+      if (!meta || !a || typeof a !== 'object') throw new Error('unknown agent ' + id + ' (Solvarium runs Skedy and Claude Code).');
+      if (id === 'skedy' && a.on === false) throw new Error('Skedy is built in and always on; pick "Built-in rules" as its model instead.');
+      if (typeof a.on === 'boolean' && id !== 'skedy') agents[id] = { ...agents[id], on: a.on };
+      let pid = meta.providerId;
+      if (id === 'skedy') {
+        pid = a.providerId != null ? String(a.providerId) : out.providerId;
+        if (a.providerId != null) { if (!chatDefault(pid)) throw new Error('unknown chat provider ' + pid); out.providerId = pid; }
+      }
+      if (typeof a.model === 'string' && a.model.trim()) out.providers[pid] = { ...out.providers[pid], model: a.model.trim().slice(0, 200) };
+    }
+    out.agents = agents;
+  }
+  if (patch.orchestration != null) {
+    const fb = (patch.orchestration || {}).fallback;
+    if (!Array.isArray(fb)) throw new Error('orchestration.fallback must be a list of provider ids.');
+    for (const id of fb) if (!chatDefault(id)) throw new Error(known(id) ? presetById(id).name + ' is a decision model: it cannot answer the chat.' : 'unknown provider ' + id);
+    out.orchestration = { fallback: [...new Set(fb)] };
+  }
   if (patch.providerId != null) {
     if (!known(patch.providerId)) throw new Error('unknown provider ' + patch.providerId);
     if (!chatDefault(patch.providerId)) throw new Error(presetById(patch.providerId).name + ' is a decision model, not a chat default.');
@@ -52,6 +93,7 @@ export function applyPatch(cfg, patch) {
     if (p.disconnect) out.providers[p.id] = { ...cur, apiKey: '', connected: false };
     else {
       const next = { ...cur };
+      if (checkUrl && typeof p.baseUrl === 'string' && p.baseUrl.trim()) checkUrl(p.baseUrl.trim(), out.localHosts); // blank = the preset's
       for (const k of ['baseUrl', 'model']) if (typeof p[k] === 'string') next[k] = p[k].trim();
       if (typeof p.connected === 'boolean') next.connected = p.connected;
       if (Array.isArray(p.models)) next.models = p.models.slice(0, 500).map(String);
@@ -93,7 +135,8 @@ export async function streamChat(res, run) {
 const CLI = { status: claudeStatus, login: claudeLogin, chat: claudeChat };
 const NOT_LOCAL = 'Claude (login) answers only on this computer: open Solvarium at http://localhost:33033 on the computer that runs it.';
 
-export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, cli = CLI) {
+/** opts: { lookup, detect }: DNS and PATH detection, both swappable in tests. */
+export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, cli = CLI, { lookup, detect = detectAgents } = {}) {
   return async function serve(req, res, next) {
     const url = new URL(req.url, 'http://local');
     if (!url.pathname.startsWith('/api/model-setup') && url.pathname !== '/api/llm/chat' && url.pathname !== '/api/llm/decide') return next();
@@ -101,24 +144,31 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
     if (req.headers['sec-fetch-site'] === 'cross-site') return send(403, { error: 'cross-site' });
     try {
       const cfg = loadSetup(file);
+      const safeFetch = guardFetch(fetchImpl, cfg.localHosts, lookup); // every provider call: base URL checked again with DNS, no redirect followed
       if (url.pathname === '/api/model-setup' && req.method === 'GET') return send(200, publicSetup(cfg));
+      if (url.pathname === '/api/model-setup/agents' && req.method === 'GET') { // installed software of this computer: told only to this computer
+        if (!isLoopback(req)) return send(403, { error: 'Agent detection answers only on this computer.' });
+        const found = new Map(detect().map(a => [a.id, !!a.found]));
+        return send(200, { agents: [{ id: 'skedy', name: 'Skedy', builtIn: true, found: true, runs: true }, ...LOCAL_AGENTS.map(a => ({ id: a.id, name: a.name, bin: a.bin, found: !!found.get(a.id), runs: !!a.providerId }))] });
+      }
       const body = await readBody(req);
       if (url.pathname === '/api/model-setup' && req.method === 'PUT') {
         let next;
-        try { next = applyPatch(cfg, body); } catch (e) { return send(400, { error: e.message }); }
+        try { next = applyPatch(cfg, body, checkUrlShape); } catch (e) { return send(400, { error: e.message }); }
         saveSetup(next, file);
         return send(200, publicSetup(next));
       }
       if (url.pathname === '/api/model-setup/test' && req.method === 'POST') {
         const { id, ...rest } = body;
         let next;
-        try { next = applyPatch(cfg, { provider: { id, ...rest } }); } catch (e) { return send(400, { error: e.message }); }
+        try { next = applyPatch(cfg, { provider: { id, ...rest } }, checkUrlShape); } catch (e) { return send(400, { error: e.message }); }
         let h;
-        if (presetById(id).kind === 'claude-cli') { // installed and signed in; `login` (the Connect button) starts the CLI's own browser login
+        if (presetById(id).kind === 'claude-cli' && !agentOn(cfg, 'claude-code')) h = { ok: false, detail: 'Claude Code is switched off under AI Capabilities > Agents.' };
+        else if (presetById(id).kind === 'claude-cli') { // installed and signed in; `login` (the Connect button) starts the CLI's own browser login
           h = !isLoopback(req) ? { ok: false, detail: NOT_LOCAL } : await cli.status();
           if (!h.ok && rest.login && isLoopback(req) && /sign/i.test(h.detail || '')) h = await cli.login();
           if (h.ok) h = { ...h, models: CLAUDE_LOGIN_MODELS };
-        } else h = await providerHealth(providerFor(next, id), fetchImpl);
+        } else h = await providerHealth(providerFor(next, id), guardFetch(fetchImpl, next.localHosts, lookup));
         const cur = next.providers[id] || {};
         const model = h.ok && !cur.model && h.models.length ? pickModel(presetById(id).model, h.models, '') : cur.model;
         next = applyPatch(next, { provider: { id, connected: h.ok, ...(h.ok ? { models: h.models } : {}), ...(model ? { model } : {}) } });
@@ -129,7 +179,7 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
         if (!known(body.id) || !isDecisionProvider(presetById(body.id))) return send(400, { error: 'not a decision provider: ' + body.id });
         const p = providerFor(cfg, body.id);
         if (!p.apiKey) return send(400, { error: p.name + ' has no API key — add one on the Models tab.' });
-        const { answers, model, usage } = await askSystemOne(p, body.state && typeof body.state === 'object' ? body.state : {}, body.questions && typeof body.questions === 'object' ? body.questions : {}, fetchImpl);
+        const { answers, model, usage } = await askSystemOne(p, body.state && typeof body.state === 'object' ? body.state : {}, body.questions && typeof body.questions === 'object' ? body.questions : {}, safeFetch);
         return send(200, { answers, model, usage });
       }
       if (url.pathname === '/api/llm/chat' && req.method === 'POST') {
@@ -139,9 +189,18 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
         if (p.needsKey && !p.apiKey) return send(400, { error: p.name + ' has no API key — add one on the Models tab.' });
         if (p.kind === 'claude-cli') { // the whole answer at once: the CLI call is not streamed
           if (!isLoopback(req)) return send(403, { error: NOT_LOCAL });
+          if (!agentOn(cfg, 'claude-code')) return send(400, { error: 'Claude Code is switched off under AI Capabilities > Agents.' });
           return send(200, await cli.chat(String(body.model || p.model), String(body.system || ''), Array.isArray(body.messages) ? body.messages : []));
         }
-        const call = (onDelta) => callModel({ ...p, ...(body.model ? { model: String(body.model) } : {}) }, String(body.system || ''), Array.isArray(body.messages) ? body.messages : [], fetchImpl, onDelta);
+        const system = String(body.system || ''), messages = Array.isArray(body.messages) ? body.messages : [];
+        // Orchestration: the asked provider first, then the fallback order (ready ones that speak over HTTP); `via` names the one that answered
+        const order = [{ ...p, ...(body.model ? { model: String(body.model) } : {}) }, ...cfg.orchestration.fallback.filter(f => f !== p.id).map(f => providerFor(cfg, f)).filter(f => providerReady(f) && f.kind !== 'claude-cli')];
+        const call = async (onDelta) => {
+          for (let i = 0; ; i++) {
+            try { const out = await callModel(order[i], system, messages, safeFetch, onDelta); return i ? { ...out, via: order[i].id, viaModel: order[i].model } : out; }
+            catch (e) { if (i === order.length - 1 || e.name === 'AbortError') throw e; }
+          }
+        };
         const out = body.stream ? await streamChat(res, call) : await call();
         return out ? send(200, out) : undefined;
       }
