@@ -44,6 +44,8 @@ export const RELEASES = [
       t('home', 'srail-toggle', 'The Session rail switcher lists all your sessions.')),
     e('home-chat-inline', 'improved', 'Chat stays on Home', 'A question you send from the Home message box now opens the chat in the middle of Home: Skedy\'s reply, proposals with Accept, and the message box under it. Home goes back to the start page and keeps the chat; Open in Assist shows the same chat there. The message box also has a clearer outline.',
       t('home', 'home-composer', 'Send a question here; the chat continues on Home.')),
+    e('home-chat-live', 'improved', 'Skedy shows its real steps', 'The steps under a reply are the ones Skedy really ran, with real times. Asking for a new schedule (create a schedule of a 3 storey building) opens the Schedule Builder with your words filled in. The Home menu tabs have colour icons and the menu folds away; the right panel stays on Home and the session rail starts closed.',
+      t('home', 'home-mb-collapse', 'Fold or show the Home menu here.')),
   ] },
   { id: 'home-11', date: '2026-11-02', title: 'Home', entries: [
     e('home-tab', 'new', 'Home opens first', 'Solvarium now opens on Home: a greeting, a menu bar with File, Connections, Skedy, View, Help and Quick access, and a side menu with your recent schedules, places and add-ins. The ribbon and panes stay on the other tabs.',

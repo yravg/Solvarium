@@ -19,8 +19,8 @@ const today = () => new Date().toISOString().slice(0, 10);
 const list = (xs, f) => (xs || []).map(f).join(', ');
 const TemplatePicker = lazy(() => import('./TemplatePicker.jsx')); // GEN-006: loaded when the planner asks for a template
 
-export default function ScheduleBuilder({ b = {}, onClose }) {
-  const [st, setSt] = useState(() => startBuilder(savedLang()));
+export default function ScheduleBuilder({ b = {}, onClose, describe = '' }) {
+  const [st, setSt] = useState(() => (describe ? answerStep(startBuilder(savedLang()), describe) : startBuilder(savedLang()))); // from chat: the request is the description
   const [draft, setDraft] = useState('');
   const [res, setRes] = useState(null);
   const [busy, setBusy] = useState(false);

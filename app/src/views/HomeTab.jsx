@@ -51,7 +51,13 @@ function usePageWidth(ref, fallback) {
   return w ? Math.min(w, fallback) : fallback;
 }
 
+const TAB_ICON = { file: 'project-open', conn: 'link', skedy: 'hints', view: 'layout-open', help: 'help', quick: 'find' }; // the ribbon's full-colour set (p6Icons.js)
+const MB_KEY = 'solvarium.home.mb.v1:'; // the menu panel shown or hidden, per user
 function MenuBar({ app, v, on, setOn, side, toggleSide, toggleRef, width, hasProject }) {
+  const user = app.wsUser ? app.wsUser() : 'local';
+  const [shut, setShut] = React.useState(() => { try { return localStorage.getItem(MB_KEY + user) === '1'; } catch { return false; } });
+  const setShutSaved = (x) => { setShut(x); try { localStorage.setItem(MB_KEY + user, x ? '1' : '0'); } catch (e) { bestEffort('no storage: the menu panel state lasts this visit only')(e); } };
+  const pick = (id) => { setOn(id); if (shut) setShutSaved(false); };
   const views = [...((v && v.mainTabs) || []), ...((v && v.labTabs) || [])].map(t => ({ key: t.key, label: t.label })); // as the palette builds them (QuickCore)
   const cmds = React.useMemo(() => {
     try { return buildCommands({ app, features: app.wsFeatures ? app.wsFeatures() : [], views, role: app.wsRole ? app.wsRole() : 'planner', projects: app.state.projRows || [] }); } catch { return []; }
@@ -90,15 +96,17 @@ function MenuBar({ app, v, on, setOn, side, toggleSide, toggleRef, width, hasPro
           <span aria-hidden="true" className="home-tg-ic" />{width >= 1100 ? tr('ws.home.side') : <span className="sr-only">{tr('ws.home.side')}</span>}
         </button>
         {fold.shown.map(id => { const t = H.MENU.find(x => x.id === id); return (
-          <button key={id} type="button" role="tab" aria-selected={on === id} tabIndex={on === id ? 0 : -1} data-testid={'home-mt-' + id} onKeyDown={tabKey} onClick={() => setOn(id)}>{tr(t.label)}</button>); })}
+          <button key={id} type="button" role="tab" aria-selected={on === id} tabIndex={on === id ? 0 : -1} data-testid={'home-mt-' + id} onKeyDown={tabKey} onClick={() => pick(id)}><G n={'p6:' + TAB_ICON[id]} s={16} />{tr(t.label)}</button>); })}
         {fold.more.length ? (
           <span className="home-more">
             <button type="button" aria-haspopup="menu" aria-expanded={moreOpen} data-testid="home-mt-more" onClick={() => setMoreOpen(o => !o)}
               onKeyDown={e => { if (e.key === 'Escape') setMoreOpen(false); }}>{tr('ws.home.more')}</button>
             {moreOpen ? <span className="home-more-menu" role="menu">{fold.more.map(id => (
-              <button key={id} type="button" role="menuitem" data-testid={'home-mt-' + id} onClick={() => { setOn(id); setMoreOpen(false); }}>{tr(H.MENU.find(x => x.id === id).label)}</button>))}</span> : null}
+              <button key={id} type="button" role="menuitem" data-testid={'home-mt-' + id} onClick={() => { pick(id); setMoreOpen(false); }}><G n={'p6:' + TAB_ICON[id]} s={16} />{tr(H.MENU.find(x => x.id === id).label)}</button>))}</span> : null}
           </span>) : null}
+        <button type="button" className="home-mb-fold" aria-expanded={!shut} aria-controls={'home-panel-' + tab.id} title={tr(shut ? 'ws.home.mb_expand' : 'ws.home.mb_collapse')} aria-label={tr(shut ? 'ws.home.mb_expand' : 'ws.home.mb_collapse')} data-testid="home-mb-collapse" onClick={() => setShutSaved(!shut)}><G n={shut ? 'chevd' : 'chevu'} s={14} /></button>
       </div>
+      {shut ? null : <>
       <div className={'home-mbp' + (width < 1100 ? ' narrow' : '')} role="tabpanel" aria-label={tr(tab.label)} data-testid={'home-panel-' + tab.id}>
         {groups.map(g => (
           <div key={g.id} className="home-grp">
@@ -116,7 +124,7 @@ function MenuBar({ app, v, on, setOn, side, toggleSide, toggleRef, width, hasPro
           {width >= 1100 ? <span>{tr(tab.about)}</span> : null}
           <button type="button" className="home-link" data-testid="home-about" onClick={() => { const c = byId.get('help'); if (c && c.run) c.run(app); }}>{tr(width >= 1100 ? 'ws.home.more_about' : 'ws.home.about_tab')}</button>
         </p>
-      </div>
+      </div></>}
     </div>
   );
 }
