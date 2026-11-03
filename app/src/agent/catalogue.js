@@ -49,8 +49,8 @@ const firstSentence = (s) => { const m = String(s || '').match(/^.*?[.!?](?=\s|$
 
 // HUB-026: the name of a screen outside English (see the contract); null keeps the English one
 function namer(lang, strings) {
-  const E = (strings && strings.en) || {}, L = (lang !== 'en' && strings && strings[lang]) || null, byText = new Map();
-  if (L) for (const k of Object.keys(E).sort()) if (k.startsWith('ws.') && typeof E[k] === 'string' && typeof L[k] === 'string' && L[k]) for (const x of [E[k], E[k].toLowerCase()]) if (!byText.has(x)) byText.set(x, k);
+  const EN = (strings && strings.en) || {}, L = (lang !== 'en' && strings && strings[lang]) || null, byText = new Map(); // EN, not E: E names the engine (test:pl5-worker)
+  if (L) for (const k of Object.keys(EN).sort()) if (k.startsWith('ws.') && typeof EN[k] === 'string' && typeof L[k] === 'string' && L[k]) for (const x of [EN[k], EN[k].toLowerCase()]) if (!byText.has(x)) byText.set(x, k);
   return (f, menuLabel) => {
     if (lang === 'en' || f.runtime) return null;
     const own = L && L['ws.' + f.id.toLowerCase() + '.title'];
