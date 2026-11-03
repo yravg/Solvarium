@@ -1,10 +1,9 @@
 name: deploy
 
-# Does not run on push. A push used to start the planner on a GitHub-hosted runner
-# and bill a minute even when the VPS secrets were missing.
-# Run by hand: Actions > deploy > Run workflow (pick the instance and a branch, tag or commit).
-# The plan below still maps main -> production and PREVIEW_BRANCH -> preview for that manual run.
-# Any other ref is not deployed. A red fast gate (build + tests) never deploys.
+# A push to main deploys that commit to production (owner decision 2026-11-03: main is always live).
+# Other branches do not start it. Run by hand for preview or any other ref: Actions > deploy > Run workflow.
+# The plan maps main -> production and PREVIEW_BRANCH -> preview for a manual run.
+# Any other ref is not deployed. A red fast gate (build + tests) never deploys; without the VPS secrets the plan skips green.
 #
 # Secrets (repository secrets, see docs/ops/DEPLOY.md):
 #   VPS_HOST  VPS_USER  VPS_SSH_KEY      required; without them the run ends green with a notice and deploys nothing
@@ -13,6 +12,8 @@ name: deploy
 # Intended public name, once its DNS A record exists: solvarium.yraveragehub.io (not created in hpanel yet).
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       instance:
