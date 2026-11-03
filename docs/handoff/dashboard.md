@@ -40,6 +40,16 @@ export.
   Add them when the claim is released.
 - No code changed. No test run (docs only).
 
+## Agents running (registry)
+
+| Agent | Step | Worktree | Checkpoint |
+|---|---|---|---|
+| dsh-core | 1 description + catalogue core (`app/src/dashboard/`, `test-dashboard.mjs`) | Agent-tool worktree under `.claude/worktrees/` | `.checkpoints/dsh-core.md` in its worktree |
+| dsh-modes | 5 Spider Modes import (`app/src/io/spiderModes.js`, `test-spider-modes.mjs`) | Agent-tool worktree under `.claude/worktrees/` | `.checkpoints/dsh-modes.md` in its worktree |
+
+Started 2026-11-04 after the owner was silent 10 minutes on the canvas (standing rule). Both commit on their branch only; the lead merges to main.
+`app/package.json`, `ci-suites.mjs` and `test.yml` are claimed by `cpa-continue`: the new suites are registered when that claim is released.
+
 ## Canvas notes
 
 - Rebuild: `cd docs/design/dash-canvas && node capture.mjs && node slice.mjs && node build.mjs && node render.mjs` (dev server on :33033).
