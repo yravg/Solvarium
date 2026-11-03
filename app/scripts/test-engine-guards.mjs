@@ -66,6 +66,20 @@ console.log('\n— D1: the Level and Optimize buttons show the reason on the toa
   const tight = mk(proj([act('T1', 5, [], { R: 1 }), act('T2', 5, [], { R: 1 })], { horizon: 7 }));
   tight.runLevel(false); tight.runOptimize();
   chk(tight.toasts.length === 2 && tight.toasts.every(t => /horizon/.test(t)) && tight.undos === 0, 'a plan that does not fit the grid is refused the same way: ' + tight.toasts.join(' | '));
+  // review F115: no Optimize on an aborted calculation, and never a longer plan than the one before it
+  const { calcState } = await import('../src/workspace/logic/calcState.js');
+  const ok2 = mk(proj([act('A1', 2, [], { R: 1 }), act('A2', 2, [], { R: 1 })]));
+  calcState.fail({ kind: 'cpm', error: '5 aborts' });
+  ok2.runOptimize();
+  chk(ok2.toasts.length === 1 && /last calculation stopped.*5 aborts/.test(ok2.toasts[0]) && ok2.undos === 0 && ok2._opt === null, 'after an aborted calculation Optimize is refused: ' + ok2.toasts[0]);
+  calcState.calculated({ kind: 'cpm' });
+  const prev = { ok: true, makespan: 37, events: ['prev'] };
+  const w = mk(proj([act('A1', 2, [], { R: 1 })]));
+  Object.assign(w, { leveled: prev, levelEvents: prev.events, order: ['A1'], span: (r) => r.makespan, completeSearch: scheduleActions.completeSearch, persistBest() { w.persisted = true; } });
+  w._undo = { label: 'Optimize', before: 37, order: ['A1'], leveled: prev, levelEvents: prev.events, display: 'cpm' };
+  w._opt = { iter: 10, best: { order: ['A1'], res: { ok: true, makespan: 39, events: [] } } };
+  w.completeSearch();
+  chk(w.leveled === prev && !w.persisted && w._opt === null && /no shorter plan.*39.*stays at 37/.test(w.toasts[0] || ''), 'a best of 39 d after 37 d keeps the 37 d plan and says so: ' + w.toasts[0]);
 }
 
 console.log('\n— D3: ARCL counts an FS lag in working days, like the plain CPM —');
