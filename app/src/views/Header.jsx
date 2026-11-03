@@ -13,6 +13,7 @@ import { ImportTemplatesMenu } from './ImportPanel.jsx';
 import { openHelp } from '../help/open.js';
 import { tr } from '../i18n/index.js';
 import { bestEffort } from '../util/safe.js';
+import { dismissOn } from '../util/dismiss.js';
 import { G } from '../workspace/shell/glyphs.jsx';
 import { modelLabel } from '../agent/models.js';
 import { ProfileChip, ProfileChoice, SpiderLevelMenu, VarLoadChip } from './SpiderBits.jsx';
@@ -81,9 +82,11 @@ function ModelReadout({ c, onSetup, short }) {
 // T-17-01: Settings behind the avatar. Language is its first section.
 function SettingsMenu({ app }) {
   const [open, setOpen] = useState(false);
+  const root = React.useRef(null), btn = React.useRef(null);
+  React.useEffect(() => open ? dismissOn(document, (t) => !!(root.current && root.current.contains(t)), (why) => { setOpen(false); if (why === 'esc' && btn.current) btn.current.focus(); }) : undefined, [open]);
   return (
-    <div style={{ position: 'relative' }}>
-      <button type="button" className="avatar" data-testid="settings-toggle" title={tr('shell.settings')} aria-label={tr('shell.settings')} aria-expanded={open ? 'true' : 'false'} onClick={() => setOpen(o => !o)} style={{ border: 0, cursor: 'pointer' }}>SM</button>
+    <div ref={root} style={{ position: 'relative' }}>
+      <button type="button" ref={btn} className="avatar" data-testid="settings-toggle" title={tr('shell.settings')} aria-label={tr('shell.settings')} aria-expanded={open ? 'true' : 'false'} onClick={() => setOpen(o => !o)} style={{ border: 0, cursor: 'pointer' }}>SM</button>
       {open ? <div className="export-menu" data-testid="settings-panel" style={{ width: 260, maxHeight: 'calc(100vh - 70px)', overflowY: 'auto' }}><div className="menu-hd">{tr('shell.settings')}</div><SaveSettings app={app} /><LangSettings /><SheetAskSetting /><LearnedExport /><AccountSettings /><button type="button" className="export-item" data-testid="settings-aicap" onClick={() => { setOpen(false); try { sessionStorage.setItem('airl.aic.sec', 'agents'); } catch (e) { bestEffort('sessionStorage blocked: AI Capabilities opens on Accounts')(e); } window.location.hash = '#tab=models'; }}>{tr('ws.aic.nav')}</button><button type="button" className="export-item" data-testid="settings-team" title={tr('team.open_tip')} onClick={() => { setOpen(false); window.location.hash = '#tab=team'; }}>{tr('team.open')}</button><button type="button" className="export-item" data-testid="settings-help" onClick={() => { setOpen(false); openHelp('help'); }}>{tr('ws.hdr.help_in_menu')}</button></div> : null}
     </div>
   );

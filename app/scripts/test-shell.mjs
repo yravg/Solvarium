@@ -2,6 +2,7 @@
 import { parsePredText, describeLinks } from '../src/util/preds.js';
 import { fmtDayP6, pickNextAction } from '../src/util/shell.js';
 import { onChunkError, shouldReload, GUARD_MS } from '../src/util/chunkReload.js';
+import { dismissOn } from '../src/util/dismiss.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -124,6 +125,21 @@ console.log('chunkReload (stale chunk after a deploy)');
   const wNo = mk({ getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } });
   ok(!onChunkError(ev(), wNo, 5) && wNo.reloads === 0, 'no sessionStorage: no reload (cannot guard a loop)');
   ok(shouldReload(0, 1) && !shouldReload(10, 11), 'shouldReload');
+}
+
+console.log('dismissOn (Settings closes on Escape / outside press)');
+{
+  const ls = {};
+  const doc = { addEventListener: (t, f) => { ls[t] = f; }, removeEventListener: (t, f) => { if (ls[t] === f) delete ls[t]; } };
+  const why = [];
+  const inside = { id: 'in' };
+  const off = dismissOn(doc, (t) => t === inside, (w) => why.push(w));
+  ls.mousedown({ target: inside }); ls.keydown({ key: 'a' });
+  ok(why.length === 0, 'press inside or another key keeps it open');
+  ls.keydown({ key: 'Escape' }); ls.mousedown({ target: { id: 'out' } });
+  ok(eq(why, ['esc', 'away']), 'Escape and an outside press close it');
+  off();
+  ok(!ls.mousedown && !ls.keydown, 'cleanup removes both listeners');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
