@@ -1,8 +1,8 @@
 /* F04 Activity types layout. The detail column sits beside the activity table; in the Home work pane or a narrow float it goes under
-   it, the type filter wraps and the k field keeps its width. */
+   it and the type filter wraps. The k field keeps its width at every width. */
 .f04-main { grid-template-columns: minmax(0, 1fr) 420px; }
+.f04-k { flex: none; }
 @container wspane (max-width: 760px) {
   .f04-main { grid-template-columns: minmax(0, 1fr); }
   [data-testid=f04-filter] { flex-wrap: wrap; }
-  .f04-k { flex: none; }
 }
