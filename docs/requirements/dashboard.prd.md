@@ -27,7 +27,7 @@ rebuild the same board by hand per project, or go back to Spider or Excel.
 
 - Owner request 2026-11-03: "1 Dashboard which can be linked with Community shared add-ins", "not miss a single chart
   and type from Spider Project", "more templates and suggestions", "agent can work to create dashboard as well".
-- The large Spider sample project defines 34 saved Modes; 18 of them carry bottom panes (up to 8 panes in one Mode).
+- The large Spider sample project defines 34 saved Modes; 15 of them carry bottom panes (43 panes) (up to 8 panes in one Mode).
   None of them survives import into Solvarium today.
 - The add-in manifest already validates `dashboard.tile` and `kpi.card` placements, but no screen renders them; the
   extensions PRD promised "dashboards" on the Showcase.
