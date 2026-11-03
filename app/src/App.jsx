@@ -35,6 +35,7 @@ import AnalysisShell from './views/analysis/Shell.jsx';
 import { LazyBody } from './workspace/shell/LazyBody.jsx';
 import { ANALYSIS_TABS } from './analysis/context.js';
 import { MAIN_TABS, LAB_TABS } from './workspace/logic/headerNav.js';
+import { calcState, staleNote } from './workspace/logic/calcState.js';
 import { tabLabelKey } from './ids.js';
 import { visibleTab, checksName } from './workspace/logic/tenantConfig.js';
 import { chooseStorage } from './projects/remoteStorage.js';
@@ -116,6 +117,7 @@ export default class App extends React.Component {
   smFileRef = React.createRef();
   componentDidMount() {
     this._unLoc = onLocale(() => this.forceUpdate()); // T-17-01: a language change re-renders every tab, no reload
+    this._unCalc = calcState.subscribe(() => { const f = !!calcState.get().failed; if (f !== !!this._calcStale) { this._calcStale = f; this.forceUpdate(); } }); // review stale-KPI: an abort or the next good run flips the marker
     if (import.meta.env && import.meta.env.DEV && typeof window !== 'undefined') window.__wsApp = this; // UI tests' handle (dev only), set before the lazy window layer arrives
     this.E = Engine;
     const store = typeof localStorage !== 'undefined' ? localStorage : { getItem: () => null, setItem: () => {} };
@@ -170,7 +172,7 @@ export default class App extends React.Component {
     });
     window.addEventListener('keydown', this.onProjEsc);
   }
-  componentWillUnmount() { if (this._unLoc) this._unLoc(); this.viewUrlStop(); clearInterval(this._playH); this.stopLoop(); window.removeEventListener('keydown', this.onProjEsc); }
+  componentWillUnmount() { if (this._unLoc) this._unLoc(); if (this._unCalc) this._unCalc(); this.viewUrlStop(); clearInterval(this._playH); this.stopLoop(); window.removeEventListener('keydown', this.onProjEsc); }
   /** Hosted: the organisation's model requests against its limit (T-12-02); a no-op elsewhere. */
   refreshAiUsage() {
     if (this.modelStore && this.modelStore.usage) this.modelStore.usage().then(aiUsage => this.setState(s => ({ agent: { ...s.agent, aiUsage } }))).catch(bestEffort('AI usage counter: no API in this build'));
@@ -695,7 +697,7 @@ export default class App extends React.Component {
     const v = this.renderVals();
     const pv = this.projApi ? this.projVals() : null;
     return (
-      <div onDragOver={this.onDragOver} onDragLeave={this.onDragLeave} onDrop={this.onDrop} style={{ height: '100vh', minWidth: 1024, display: 'flex', flexDirection: 'column', overflow: 'clip', background: 'var(--card)', color: 'var(--text)', fontFamily: "var(--font-sans)", position: 'relative' }}>
+      <div data-calc-stale={calcState.get().failed ? '1' : undefined} onDragOver={this.onDragOver} onDragLeave={this.onDragLeave} onDrop={this.onDrop} style={{ height: '100vh', minWidth: 1024, display: 'flex', flexDirection: 'column', overflow: 'clip', background: 'var(--card)', color: 'var(--text)', fontFamily: "var(--font-sans)", position: 'relative' }}>
         {v.dropOver && this.state.tab !== 'home' ? <div className="drop-overlay"><div className="drop-overlay-box">⬆ Drop schedule file<div className="drop-overlay-sub">.xer · P6 / MS Project .xml · Spider .json · .xlsx / .xlsm · .csv · PSPLIB .sm</div></div></div> : null}
         {v.importSummary ? <ImportPanel s={v.importSummary} onClose={v.onImportPanelClose} onAction={v.onImportAction} onScorecard={v.onOpenScorecard} onLogic={v.logicNeeded ? v.onLogicOpen : null} /> : null}
         {v.logic ? <LogicRepair L={v.logic} app={this} /> : null}
@@ -704,6 +706,7 @@ export default class App extends React.Component {
         {v.importPreview && this.state.tab !== 'home' ? <ImportPreview p={v.importPreview} onPick={v.onPreviewPick} onConfirm={v.onPreviewConfirm} onCancel={v.onPreviewCancel} /> : null}
         <Header v={v} pv={pv} app={this} />
         {v.spider && v.spider.stale ? <SpiderStale s={v.spider} /> : null}
+        {calcState.get().failed ? <div role="status" className="calc-stale" data-testid="calc-stale">{staleNote(calcState.get(), tr)}</div> : null}
         {v.spider && v.spider.p6 && !v.spider.p6.checked ? <P6Unchecked s={v.spider} /> : null}
         {v.spider && v.spider.level && v.spider.level.dragJob ? <SpiderDragBar job={v.spider.level.dragJob} /> : null}
         <ShellBar app={this} v={v} />

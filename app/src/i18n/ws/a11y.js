@@ -12,6 +12,7 @@ const S = {
   'ws.kpi.elapsed_weeks': ['{n} elapsed · {w} weeks', '{n} hari kalender · {w} minggu'],
   'ws.kpi.not_executable': ['plan not executable', 'rencana tidak dapat dijalankan'],
   'ws.kpi.within_capacity': ['within capacity', 'dalam kapasitas'],
+  'ws.kpi.stale': ['Last calculation {kind} aborted{why}. The KPIs show the last good run until a calculation finishes.', 'Perhitungan terakhir {kind} dibatalkan{why}. KPI menampilkan hasil baik terakhir sampai perhitungan selesai.'],
   'ws.kpi.ignores_crews': ['CPM {n} ignores crews', 'CPM {n} mengabaikan kru'],
   'ws.kpi.level_now': ['Level now', 'Ratakan sekarang'],
   'ws.kpi.optimize': ['Optimize', 'Optimalkan'],

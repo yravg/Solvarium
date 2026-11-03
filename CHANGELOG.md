@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Gantt description panes draw by form (histogram and flow bars, stacked bars, banana band) on the Gantt timescale; Place in dashboard of a Mode whose panes share one query writes one stacked tile (a TOTAL centre is a dashed line); a Mode's ScaleUnit sets the day / week / month zoom; the pane strip above the Gantt holds Mode, + Pane, Panes N · no cap and Place in dashboard.
+- ALICE parity: Recipes (F185) gets a Zones tab: build a placeholder model from levels and sections when no BIM exists (quantities per level split over the sections, each level on the one below) and compare 1 to 6 sections per level, then apply one (re-zoning as a parameter). Suite `scripts/test-alice-zones.mjs`.
 - What's new: a Dashboard release with four entries (pages and templates, Gantt panes, Skedy builds dashboards, add-ins); the Skedy entry now says thirteen specialists. Feature registry: the Dashboard and Diagrams-on-Gantt help rows list the dashboard code and suites.
 - ALICE parity: open an ALICE Recipe Matrix (CSV or Excel), ranked objectives, fewest crews, cost report, adjacency fronts, material stock and continuity (PlanLab parity rows); new Recipes window (F185) to edit recipes and operations, keep a recipe library, import ticked recipes, export the matrix, type adjacency groups, and a What if tab with labor, equipment, material and rate levers, generated solutions and a working days against cost scatter. Suites `scripts/test-alice-*.mjs`.
 - Fixes from the 3 Nov review: a window whose code was replaced by a deploy reloads the page once instead of failing ("Failed to fetch dynamically imported module"); Settings closes on Escape and on a click outside it.
@@ -9,6 +11,7 @@
 - Spider: Optimization (Solvarium) works on projects with completed or started activities; a skill asked with Number 2 books two different members, not one person twice; a crew that needs more of a resource than its Number is listed under "quantity above capacity".
 - Demos: the P6 and Spider demo files are now in the deployed app (they were left out of the image, so every one said "not found").
 - Projects: Save version says "Saving version…" at once, ignores a second click while the save runs, and ends with the saved version and its data date.
+- KPIs: after an aborted calculation a note under the header says the KPIs show the last good run (with the reason), and the KPI values are dimmed until a calculation finishes.
 - Import: a plain CSV or tab-separated TXT task list imports through the spreadsheet readers (Task / Start / End, or the column mapper) instead of stopping at "no oper table".
 
 - Gantt panes from the dashboard (DSH step 3): a pane can be any dashboard chart description, drawn on the Gantt timescale with the same values; pick a Mode (Gantt layout or imported Spider Mode) to load its panes; no 4-pane cap for description panes (the Gantt scrolls); Place in dashboard puts the panes on the first board page (one undo step). New suite `scripts/test-dashboard-panes.mjs`.

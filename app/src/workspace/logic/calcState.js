@@ -32,5 +32,8 @@ export function indicatorModel(st, { autoRecalc = true, incremental = true, now 
   return { kind, last: st.last, lastFull: st.lastFull, incrOn: incremental, incrActive: incremental && autoRecalc, label: st.label, n: st.n, mode: st.mode, touched: st.touched, pct: st.pct, elapsedS: kind === 'calculating' ? Math.round((now - st.since) / 100) / 10 : 0, canCancel: kind === 'calculating' && !!st.cancel, dirty: !!st.dirty, failed: st.failed };
 }
 
+/** review stale-KPI: after an aborted calculation the KPIs keep the last good run; the note says so (null while nothing failed) */
+export const staleNote = (st, t) => (st && st.failed ? t('ws.kpi.stale', { kind: (st.failed.kind || 'cpm').toUpperCase(), why: st.failed.error ? ': ' + st.failed.error : '' }) : null);
+
 /** the app-wide instance the commands and the status bar share */
 export const calcState = createCalcState();
