@@ -11,6 +11,8 @@ Source code comments that say "HANDOFF.md, '<section>'" mean the section of that
 | [2026-10-w2.md](2026-10-w2.md) | 6-12 Oct |
 | [2026-10-w3.md](2026-10-w3.md) | 13-14 Oct: parity waves, final6, final7, wave 8 (newest) |
 
+Feature handoffs: [review-2026-11-03.md](review-2026-11-03.md) (3 Nov review fixes, F58 risk), [alice-parity.md](alice-parity.md).
+
 ## Section index
 
 | File | Section |
