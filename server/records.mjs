@@ -50,6 +50,10 @@ export function createRecords({ db, auth, now = () => Date.now(), publish = asyn
   const iso = () => new Date(now()).toISOString();
   const { isAdmin, scope: access } = projectAccess(admins);
   const kindOf = (k) => { if (!KINDS.includes(k)) throw new HttpError(404, 'Not found.'); return k; };
+  // home-hub SES-009: a chat session list `session/u.<user id>` is private to that user: no member, owner or admin reads, writes,
+  // deletes or lists another's. Every other kind and id (the legacy `session/all` included) is unchanged.
+  const othersSession = (user, kind, id) => kind === 'session' && /^u\./.test(String(id)) && String(id) !== 'u.' + user.id;
+  const ownSession = (user, kind, id) => { if (othersSession(user, kind, id)) throw new HttpError(403, 'This chat session list belongs to another user.'); };
   // The tenant check: membership of THIS organisation, looked up per request, never taken from the body.
   const member = async (user, orgId) => {
     const role = await auth.roleIn(user.id, orgId);
@@ -148,18 +152,18 @@ export function createRecords({ db, auth, now = () => Date.now(), publish = asyn
       const role = await member(user, orgId); kindOf(kind);
       const sc = await scope(db, user, orgId, role);
       let rows = (await db.all('SELECT * FROM records WHERE account_id = ? AND kind = ?' + (project ? ' AND project = ?' : '') + ' ORDER BY updated_at DESC',
-        Number(orgId), kind, ...(project ? [String(project)] : []))).map(sc.show).filter(Boolean);
+        Number(orgId), kind, ...(project ? [String(project)] : []))).map(sc.show).filter(r => r && !othersSession(user, r.kind, r.id));
       if (q) { const needle = String(q).toLowerCase(); rows = rows.filter(r => r.data.toLowerCase().includes(needle)); }
       return rows.map(row);
     },
     async get(user, orgId, kind, id) {
-      const role = await member(user, orgId); kindOf(kind);
+      const role = await member(user, orgId); kindOf(kind); ownSession(user, kind, id);
       const r = (await scope(db, user, orgId, role)).show(await db.get('SELECT * FROM records WHERE account_id = ? AND kind = ? AND id = ?', Number(orgId), kind, String(id)));
       if (!r) throw new HttpError(404, 'Not found.');
       return row(r);
     },
     async put(user, orgId, kind, id, { project = null, data, base } = {}) {
-      const role = await writer(user, orgId); kindOf(kind);
+      const role = await writer(user, orgId); kindOf(kind); ownSession(user, kind, id);
       if (data === undefined) throw new HttpError(400, 'Give the record data.');
       // COL-001: `base` is the updatedAt the caller read. A record someone changed since then is not overwritten: 409 with the
       // current record, so the caller merges (collab.mjs mergeEdits) and sends again. Without `base` the write is last-write-wins.
@@ -196,7 +200,7 @@ export function createRecords({ db, auth, now = () => Date.now(), publish = asyn
       return saved;
     },
     async remove(user, orgId, kind, id) {
-      const role = await writer(user, orgId); kindOf(kind);
+      const role = await writer(user, orgId); kindOf(kind); ownSession(user, kind, id);
       const sc = await scope(db, user, orgId, role);
       if ((kind === 'version' || kind === 'scenario') && !sc.canCut(id)) throw new HttpError(404, 'Not found.');
       if (kind === 'project' && String(id) === 'index' && ((sc.idx && sc.idx.projects) || []).some(p => !sc.can(p))) throw new HttpError(403, 'The project list holds projects of other members: it cannot be deleted.');

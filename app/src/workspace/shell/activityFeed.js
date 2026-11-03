@@ -10,7 +10,7 @@ export function runningOf(app) {
   const dj = app._spDragJob ? app._spDragJob.get() : null;
   let workers = 0;
   try { workers = mc ? (navigator.hardwareConcurrency ? Math.min(8, navigator.hardwareConcurrency) : 4) : 0; } catch { workers = 0; }
-  const opt = { running: st.anim && st.anim.phase === 'searching', paused: !(st.anim && st.anim.playing), iter: app._opt && app._opt.iter };
+  const opt = { running: st.anim && st.anim.phase === 'searching', paused: !(st.anim && st.anim.playing), iter: app._opt && app._opt.iter, session: app._opt && app._opt.session };
   return AC.runningJobs({ mc, drag: dj, opt, workers, jobs: jobs.list() });
 }
 

@@ -1,4 +1,4 @@
-// Session rail on Home (docs/requirements/home-hub.prd.md SES-001 to SES-008, canvas board HM17): the Claude Code session panel for the
+// Session rail on Home (docs/requirements/home-hub.prd.md SES-001 to SES-010, canvas board HM17): the Claude Code session panel for the
 // current Skedy session, at the far right of Home after the work pane. HomeTab loads it with React.lazy; it renders itself into the shell's
 // right edge slot (WindowHost's last column, after the pane) and inline when that slot is missing. Every number comes from
 // workspace/logic/sessionRail.js; Accept and Reject call agentDecide, the proposal card's own path (one undo step). The rail never edits.
@@ -39,12 +39,16 @@ function Sec({ id, title, n, fold, onFold, children }) {
 }
 
 function Switcher({ app, title, close, back }) {
-  const [q, setQ] = React.useState('');
-  const ag = app.state.agent, box = React.useRef(null);
+  const [q, setQ] = React.useState(''), [all, setAll] = React.useState(false); // SES-010: this schedule, or every schedule's sessions
+  const ag = app.state.agent, box = React.useRef(null), rows = app.state.projRows;
   const list = React.useMemo(() => (app.sessions ? app.sessions.list() : []), [app.sessions, ag.sessRev]); // eslint-disable-line react-hooks/exhaustive-deps
+  const names = React.useMemo(() => Object.fromEntries((rows || []).filter(r => r && r.code).map(r => [r.code, r.name || r.code])), [rows]);
   const project = app.agentProjectTag ? app.agentProjectTag().project : '';
   const day = new Date(); day.setHours(0, 0, 0, 0);
-  const groups = R.switcher(list, { project, current: ag.sessionId, query: q, dayStart: day.getTime() });
+  const opts = { project, current: ag.sessionId, query: q, dayStart: day.getTime() };
+  const scheds = all ? R.switcherAll(list, { ...opts, names: title.project ? { ...names, [project]: title.project } : names }) : [{ project, groups: R.switcher(list, opts) }];
+  const first = scheds[0] && scheds[0].groups[0] ? scheds[0].groups[0].items[0] : null;
+  const pin = (r) => { if (!app.sessions || !app.sessions.patch(r.id, { pinned: !r.pinned })) return; app.setState(s => ({ agent: { ...s.agent, sessRev: s.agent.sessRev + 1 } })); }; // stored on the record: survives a reload, syncs with the sessions (SES-009)
   React.useEffect(() => { const i = box.current && box.current.querySelector('input'); if (i) i.focus(); }, []);
   const resume = (id) => {
     close();
@@ -59,17 +63,31 @@ function Switcher({ app, title, close, back }) {
   return (
     <div className="srl-dd" ref={box} data-testid="srail-dd" onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); close(); back(); } }}>
       <input type="search" aria-label={tr('ws.rail.search')} placeholder={tr('ws.rail.search')} value={q} data-testid="srail-search" onChange={e => setQ(e.target.value)}
-        onKeyDown={e => { if (e.key === 'Enter' && groups[0]) resume(groups[0].items[0].id); }} />
-      <div role="listbox" aria-label={tr('ws.rail.sessions')} className="srl-lb">
-        {groups.length ? groups.map(g => (
-          <React.Fragment key={g.group}>
-            <span className="srl-gh" role="presentation">{g.group === 'today' ? title.project + ' · ' + tr('ws.rail.g_today') : tr('ws.rail.g_' + g.group)}</span>
-            {g.items.map(r => (
-              <button key={r.id} type="button" role="option" aria-selected={r.current} className="srl-dr" data-testid={'srail-s-' + r.id} onClick={() => resume(r.id)}>
-                <b>{r.title || tr('ws.rail.untitled')}</b><small>{meta(r)}</small>
-              </button>))}
-          </React.Fragment>)) : <span className="srl-mu">{tr('ws.rail.none')}</span>}
+        onKeyDown={e => { if (e.key === 'Enter' && first) resume(first.id); }} />
+      <div className="srl-scope" role="group" aria-label={tr('ws.rail.sessions')}>
+        <button type="button" aria-pressed={!all} data-testid="srail-scope-this" onClick={() => setAll(false)}>{tr('ws.rail.scope_this')}</button>
+        <button type="button" aria-pressed={all} data-testid="srail-scope-all" onClick={() => setAll(true)}>{tr('ws.rail.scope_all')}</button>
       </div>
+      <ul aria-label={tr('ws.rail.sessions')} className="srl-lb" data-testid="srail-list">
+        {first ? scheds.map(sc => (
+          <React.Fragment key={'p:' + sc.project}>
+            {all ? <li className="srl-ph" data-testid={'srail-sched-' + (sc.project || 'none')} data-open={sc.open ? '1' : '0'}>{sc.project ? sc.name : tr('ws.rail.no_project')}{sc.open ? <small>{tr('ws.rail.open_sched')}</small> : null}</li> : null}
+            {sc.groups.map(g => (
+              <React.Fragment key={g.group}>
+                <li className="srl-gh">{!all && g.group === 'today' ? title.project + ' · ' + tr('ws.rail.g_today') : tr('ws.rail.g_' + g.group)}</li>
+                {g.items.map(r => {
+                  const name = r.title || tr('ws.rail.untitled');
+                  return (
+                    <li key={r.id} className="srl-row">
+                      <button type="button" aria-current={r.current ? 'true' : undefined} className="srl-dr" data-testid={'srail-s-' + r.id} onClick={() => resume(r.id)}>
+                        <b>{name}</b><small>{meta(r)}</small>
+                      </button>
+                      <button type="button" className="srl-pin" aria-pressed={r.pinned} aria-label={tr(r.pinned ? 'ws.rail.unpin' : 'ws.rail.pin', { title: name })} title={tr(r.pinned ? 'ws.rail.unpin' : 'ws.rail.pin', { title: name })} data-testid={'srail-pin-' + r.id} onClick={() => pin(r)}><G n="pin" s={12} /></button>
+                    </li>);
+                })}
+              </React.Fragment>))}
+          </React.Fragment>)) : <li className="srl-mu">{tr(all ? 'ws.rail.none_all' : 'ws.rail.none')}</li>}
+      </ul>
     </div>
   );
 }
@@ -211,6 +229,7 @@ export default function SessionRail({ app, v, width }) {
             <div key={j.id} className="srl-bg" data-testid={'srail-task-' + j.id}><i className="srl-spin" aria-hidden="true" /><span>{jobLabel(j)}</span><small>{ageText(j.age)}</small>
               {j.stop ? <button type="button" className="srl-bt" data-testid={'srail-stop-' + j.id} disabled={j.stopping} onClick={() => stop(j)}>{j.stopping ? tr('ws.rail.stopping') : tr('ws.rail.stop')}</button> : null}</div>
           )) : <div className="srl-l srl-mu"><span>{tr('ws.rail.tasks_none')}</span></div>}
+          {tk.scope === 'all' ? <div className="srl-l srl-mu" data-testid="srail-tasks-all"><span>{tr('ws.rail.tasks_all')}</span></div> : null}
           {tk.finished ? <button type="button" className="srl-lnk" data-testid="srail-finished" onClick={() => app.wsOpen('U11')}>{tr('ws.rail.finished', { n: tk.finished })}</button> : null}
         </Sec>
       </div>
