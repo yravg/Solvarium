@@ -249,10 +249,14 @@ eq(R.connectors({ providers: [{ id: 'ollama', name: 'Ollama (local)', ready: fal
 
 // SES-009 round trip with a stubbed remote (the organisation records API: list, PUT with base, 409 with the current record)
 {
-  const rec = new Map(); let stamp = 0;
+  const rec = new Map(), asked = []; let stamp = 0;
+  // an older build's organisation-wide list: it cannot be attributed to a user, so nobody reads, merges or overwrites it
+  rec.set('session/all', { kind: 'session', id: 'all', data: JSON.stringify([{ id: 'legacy', title: 'Old shared', updated: 1, turns: [] }]), updatedAt: 't0' });
   const fetchImpl = async (u, init = {}) => {
     const m = /\/records\/(\w+)(?:\/([^/?]+))?$/.exec(u), kind = m[1], id = m[2] && decodeURIComponent(m[2]), key = kind + '/' + id;
+    asked.push((init.method || 'GET') + ' ' + key);
     const json = (status, body) => ({ ok: status < 300, status, json: async () => body });
+    if (m[2] && !/^[\w.:-]+$/.test(m[2])) return json(404, {}); // the server's route takes the raw id as [\w.:-]+ (records.mjs recordRoutes)
     if (!init.method || init.method === 'GET') return id ? (rec.has(key) ? json(200, rec.get(key)) : json(404, {})) : json(200, [...rec.values()].filter(r => r.kind === kind));
     if (init.method === 'PUT') {
       const b = JSON.parse(init.body), cur = rec.get(key);
@@ -262,7 +266,8 @@ eq(R.connectors({ providers: [{ id: 'ollama', name: 'Ollama (local)', ready: fal
     rec.delete(key); return json(200, {});
   };
   let clock = 100;
-  const A = await openRemoteStorage({ org: 'o1', fetchImpl }), B = await openRemoteStorage({ org: 'o1', fetchImpl });
+  // one user (id 7) on device A and device B
+  const A = await openRemoteStorage({ org: 'o1', fetchImpl, user: 7 }), B = await openRemoteStorage({ org: 'o1', fetchImpl, user: 7 });
   const SA = createSessions(A, () => clock), SB = createSessions(B, () => clock);
   const a1 = SA.create({ project: 'RIV' }); SA.save(a1.id, [{ role: 'user', text: 'From device A', t: 1 }]); SA.patch(a1.id, { outputs: [{ kind: 'report', id: 'r1', title: 'Health report', at: 2 }] });
   await A.flush();
@@ -270,10 +275,23 @@ eq(R.connectors({ providers: [{ id: 'ollama', name: 'Ollama (local)', ready: fal
   const b1 = SB.create({ project: 'RIV' }); SB.save(b1.id, [{ role: 'user', text: 'From device B', t: 3 }]); // B opened before A wrote: its write meets a 409 and merges
   await B.flush();
   eq([A.errors, B.errors], [[], []], 'both devices wrote without an error');
-  const C = await openRemoteStorage({ org: 'o1', fetchImpl }), SC = createSessions(C);
+  const C = await openRemoteStorage({ org: 'o1', fetchImpl, user: 7 }), SC = createSessions(C);
   eq(SC.list().map(x => x.title).sort(), ['From device A', 'From device B'], 'a third device (a reload) sees the sessions of A and B');
   eq(SC.get(a1.id).outputs.map(o => o.title), ['Health report'], 'with their outputs');
   eq(SB.list().map(x => x.id).sort(), [a1.id, b1.id].sort(), 'device B holds the merged list after its write');
+  ok(rec.has('session/u.7') && !rec.has('session/u.8'), 'the list is stored under the user\'s own record id (session/u.7)');
+  // another user (id 8) of the same organisation: never sees, reads or merges user 7's list
+  const n0 = asked.length, D = await openRemoteStorage({ org: 'o1', fetchImpl, user: 8 }), SD = createSessions(D);
+  eq(SD.list(), [], 'user 8 sees none of user 7\'s sessions');
+  const d1 = SD.create({ project: 'RIV' }); SD.save(d1.id, [{ role: 'user', text: 'From user 8', t: 5 }]); await D.flush();
+  eq([...new Set(asked.slice(n0).filter(x => / session\//.test(x)))], ['GET session/u.8', 'PUT session/u.8'],'user 8 asks for and writes its own record only (no session list, no other id)');
+  eq(asked.filter(x => /^GET session\/$|session\/undefined/.test(x)), [], 'nobody lists the session records of the organisation');
+  eq(createSessions(await openRemoteStorage({ org: 'o1', fetchImpl, user: 7 })).list().map(x => x.title).sort(), ['From device A', 'From device B'], 'user 7 still sees only their own two');
+  eq([asked.filter(x => /session\/all/.test(x)), JSON.parse(rec.get('session/all').data)[0].id], [[], 'legacy'], 'an older session/all record is never read, merged or overwritten');
+  // no user id known: the sessions stay in the browser
+  const local0 = mem(), E = await openRemoteStorage({ org: 'o1', fetchImpl, local: local0 }), n1 = asked.length;
+  createSessions(E).create({ project: 'RIV' }); await E.flush();
+  eq([asked.slice(n1).filter(x => / session\//.test(x)), JSON.parse(local0.getItem('airl.agent.sessions.v1')).length], [[], 1], 'with no user id the sessions stay local');
   // offline: a plain localStorage-shaped store, no network, the same behaviour as before
   const local = mem(), SL = createSessions(local), l1 = SL.create({ project: 'RIV' });
   eq(JSON.parse(local.getItem('airl.agent.sessions.v1')).map(x => x.id), [l1.id], 'offline the sessions stay in the browser storage');

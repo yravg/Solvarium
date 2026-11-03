@@ -19,8 +19,9 @@ let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 
 console.log('key mapping');
-ok(JSON.stringify(['airl.projects.v1', 'airl.projects.v1.p.7', 'airl.projects.v1.r.7', 'airl.projects.v1.session', 'airl.agent.sessions.v1', 'airl.agent.lessons.v1'].map(recordFor))
-  === JSON.stringify([['project', 'index'], ['version', '7'], ['scenario', '7'], ['project', 'session'], ['session', 'all'], ['lesson', 'all']]), 'project, version, scenario, last-open, chat and lesson keys map to organisation records');
+ok(JSON.stringify(['airl.projects.v1', 'airl.projects.v1.p.7', 'airl.projects.v1.r.7', 'airl.projects.v1.session', 'airl.agent.sessions.v1', 'airl.agent.lessons.v1'].map(k => recordFor(k, 'u-1')))
+  === JSON.stringify([['project', 'index'], ['version', '7'], ['scenario', '7'], ['project', 'session'], ['session', 'u.u-1'], ['lesson', 'all']]), 'project, version, scenario, last-open, chat and lesson keys map to organisation records; chats per user (session/u.<id>)');
+ok(recordFor('airl.agent.sessions.v1') === null, 'with no user id the chat sessions stay in the browser (home-hub SES-009)');
 ok(recordFor('airl.view.tab') === null && recordFor('airl.projects.v1.px') === null, 'other keys stay in the browser');
 
 const mailer = memoryMailer();
@@ -44,9 +45,10 @@ try {
   const ana = await signIn('ana@example.com'), bo = await signIn('bo@example.com');
   const orgA = (await call('POST', '/api/orgs', { name: 'Org A' }, ana)).body.id;
   const orgB = (await call('POST', '/api/orgs', { name: 'Org B' }, bo)).body.id;
+  const anaId = (await call('GET', '/api/auth/me', null, ana)).body.user.id;
 
   console.log('first browser saves');
-  const s1 = await openRemoteStorage({ org: orgA, fetchImpl: as(ana) });
+  const s1 = await openRemoteStorage({ org: orgA, fetchImpl: as(ana), user: anaId });
   // signed in, the app asks the plan service for every import (App.jsx); the server refuses a project written without it
   const store1 = createStore({ E, storage: s1, fetchText, planApi: await openPlanApi({ org: orgA, fetchImpl: as(ana) }) });
   const demo = await store1.createProject({ from_template: 'demo-j30' });
@@ -59,7 +61,7 @@ try {
   ok(s1.errors.length === 0, 'every write reached the server' + (s1.errors.length ? ': ' + s1.errors[0] : ''));
 
   console.log('second browser, same user');
-  const s2 = await openRemoteStorage({ org: orgA, fetchImpl: as(ana) });
+  const s2 = await openRemoteStorage({ org: orgA, fetchImpl: as(ana), user: anaId });
   const store2 = createStore({ E, storage: s2, fetchText });
   const p2 = (await store2.projects()).find(p => p.id === demo.id);
   ok(p2 && p2.name === demo.name && p2.cutoffs.map(c => c.label).join() === 'Update 1,Update 2', 'the project and its dated "Update N" versions are there');
@@ -68,6 +70,18 @@ try {
   ok(store2.loadRecords(v2.id, 'scenarios').some(r => r.name === 'Crane delay'), 'the scenario is there');
   ok(store2.session()?.cutoff_id === v2.id, 'after a reload the last open project and version come from the organisation');
   ok(createSessions(s2).list().length === 1 && createLessons(s2).list().some(l => /Crane lead time/.test(l.text)), 'the chat session and the lesson are there');
+
+  console.log('chat sessions are per user (home-hub SES-009)');
+  const ed = await signIn('ed@example.com');
+  const inv = await call('POST', `/api/orgs/${orgA}/invites`, { email: 'ed@example.com', role: 'editor' }, ana);
+  await call('POST', '/api/invites/accept', { token: inv.body.token }, ed);
+  const edId = (await call('GET', '/api/auth/me', null, ed)).body.user.id;
+  const sEd = await openRemoteStorage({ org: orgA, fetchImpl: as(ed), user: edId });
+  ok(createSessions(sEd).list().length === 0, 'another member of the same organisation sees none of the first user\'s chats');
+  createSessions(sEd).create({ project: demo.code }); await sEd.flush();
+  ok(sEd.errors.length === 0 && createSessions(await openRemoteStorage({ org: orgA, fetchImpl: as(ana), user: anaId })).list().length === 1, 'their own chat goes to their own record; the first user still has exactly one');
+  const ids = (await call('GET', `/api/orgs/${orgA}/records/session`, null, ana)).body.map(r => r.id).sort();
+  ok(JSON.stringify(ids) === JSON.stringify(['u.' + anaId, 'u.' + edId].sort()), 'one session record per user id, no organisation-wide list (' + ids.join(', ') + ')');
 
   console.log('storage choice (T-10-06)');
   const loc = { getItem: () => null, setItem() {}, removeItem() {} };
