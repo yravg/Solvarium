@@ -73,6 +73,23 @@ export const dataTabActions = {
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
   },
+  // Gantt pane divider drag: gantt.paneW = table pane width in px; at or past the columns' width it clears (the pane shows every column).
+  gtPaneDown(w0, colsW, e) {
+    e.preventDefault(); e.stopPropagation();
+    const x0 = e.clientX;
+    let raf = 0, lastX = x0;
+    const move = (ev) => {
+      lastX = ev.clientX;
+      if (!raf) raf = requestAnimationFrame(() => {
+        raf = 0;
+        const w = Math.max(120, Math.round(w0 + lastX - x0));
+        this.setState(s => ({ gantt: { ...(s.gantt || {}), paneW: w >= colsW ? null : w } }));
+      });
+    };
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  },
   setDraft(fn) { const d = this.state.draft || this.ensureDraft(); fn(d); this.setState({ draft: { ...d } }); },
   predPrefix() { return this.state.datasetKey === 'construction' ? 'A' : 'J'; },
   // T-32-05: a contract milestone is a zero-duration activity with a typed contract date (YYYY-MM-DD)
