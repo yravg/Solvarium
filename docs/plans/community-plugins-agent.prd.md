@@ -153,7 +153,7 @@ door; CLI REPL + `SKILL.md` + registry file; WebMCP tools for read + propose beh
 
 | # | Milestone | Outcome | Status | Plan |
 |---|---|---|---|---|
-| 0 | Canvas | interactive canvas of the store page, plugin pages, the five plugin windows, the help flow and the agent "Copy for agent" block, approved by the owner | pending | canvas-to-app (section 11) |
+| 0 | Canvas | interactive canvas of the store page, plugin pages, the five plugin windows, the help flow and the agent "Copy for agent" block, approved by the owner | canvas published 2026-11-03 (https://claude.ai/artifact/MwiSUzXzD3s1X4jEcpxZb3), owner approval open | docs/roadmap/cpa.md, docs/handoff/cpa.md |
 | 1 | Fragnet and EOT kit | a delay event becomes a fragnet, finish shift and notice, from the app and MCP | pending | — |
 | 2 | Field progress capture | a field sheet becomes a progress proposal, from the app and the CLI | pending | — |
 | 3 | Agent doors | help tool on four doors; CLI REPL, SKILL.md, registry, installer; WebMCP read + propose behind a switch | pending | — |
@@ -175,6 +175,41 @@ door; CLI REPL + `SKILL.md` + registry file; WebMCP tools for read + propose beh
 The request asks for `canvas-to-app:canvas-to-app` before implementation. That skill is not installed in this session (the
 installed list has `ecc:plan-canvas`, `ecc:gan-design` and the Figma skills). Implementation does not start until milestone 0 is
 approved on a canvas, using that skill once installed, or a named stand-in the owner picks.
+
+## 11a. Stories (canvas v2, 2026-11-03)
+
+Story ids used on the canvas boards. Status as drawn: built (in the app today), partial (chat only today), new (MVP), later (milestones 4-5).
+Placement follows zzTakeOff: the Store on the Add-ins tab page, Community as its own top tab, an installed plugin window as its own top tab, agent access in Settings.
+
+| Story | What | Status | Board |
+|---|---|---|---|
+| CPA-001 | Add-ins tab opens its own Store page | new | CP01 |
+| CPA-002 | The five plugins on the Store (two MVP, three Coming) | new | CP01 |
+| CPA-003 | Packs of today listed (F171 catalogue) | built | CP01 |
+| CPA-004 | Plugin page with tabs and Included list | new | CP02 |
+| CPA-005 | Copy for agent block (uiux.yraveragehub.io pattern) | new | CP02 |
+| CPA-006 | Consent dialog and policy (PLG-012, F172) | built | CP03 |
+| CPA-007 | Consent in the A2 permission look with Will / Will not | new | CP03 |
+| CPA-010 | Fragnet from a delay event (chat today; one core for every door) | partial | CP04 |
+| CPA-011 | Draft EOT notice, neutral template | new | CP04 |
+| CPA-012 | Fragnet and EOT tab (needs a PLG-002 structural edit row) | new | CP04 |
+| CPA-020 | Progress preview from a field sheet (chat today; core for every door) | partial | CP05 |
+| CPA-021 | Refused rows listed with reasons and download | new | CP05 |
+| CPA-022 | Field progress tab (needs a PLG-002 progress edit row) | new | CP05 |
+| CPA-032 | Community as its own top tab | new | CP06 |
+| CPA-033 | Channels, posts, statuses, repro packs (COM-001..007) | built | CP06 |
+| CPA-034 | One channel per installed plugin | new | CP06 |
+| CPA-030 | Help tool answers from plugin help pages with sources | new | CP07 |
+| CPA-031 | Unanswered becomes a Community post preview with a repro pack | new | CP07 |
+| CPA-042 | MCP relay and tab tools (PLG-051, F173) | built | CP08 |
+| CPA-043 | WebMCP tools behind a switch, default off | new | CP08 |
+| CPA-044 | One Agent access page in Settings | new | CP08 |
+| CPA-040 | solv cpa tools and the REPL | new | CP09 |
+| CPA-041 | SKILL.md and registry.json | new | CP09 |
+| CPA-045 | One-line installer (host: owner) | later | CP09 |
+| CPA-050 | Productivity duration model | later | CP10 |
+| CPA-051 | Weather window planner | later | CP11 |
+| CPA-052 | Monthly report and narrative | later | CP12 |
 
 ## 12. Risks
 
