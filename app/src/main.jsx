@@ -12,8 +12,10 @@ import { registerFonts } from './i18n/fonts.js';
 import { installColResize } from './util/colResize.js';
 import { installModalFocus } from './util/modalFocus.js';
 import { installMotion } from './util/motion.js';
+import { installChunkReload } from './util/chunkReload.js';
 import { loadShellStrings } from './workspace/strings.js';
 
+installChunkReload(); // a lazy chunk gone after a deploy reloads the page once
 registerFonts();
 installColResize();
 installModalFocus(); // T-17-14 (QA-18): dialogs trap Tab and give focus back on close
