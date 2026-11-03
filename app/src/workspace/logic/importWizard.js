@@ -10,7 +10,7 @@ import { mspxmlToProject, isMSPXML } from '../../io/mspxml.js';
 import { p6xmlToProject } from '../../io/p6xml.js';
 import { xmlProblem, noActivities } from '../../io/importCheck.js';
 import { spiderToProject, parseSpiderDate } from '../../io/spider.js';
-import { listWorkbookSheets } from '../../io/xlsxGantt.js';
+import { listWorkbookSheets, csvToWorkbook } from '../../io/xlsxGantt.js';
 import { applyTemplate, normHeader } from '../../io/xlsxTemplates.js';
 import { readWorkbook, detectFormat } from '../../io/readSchedule.js';
 import { IMPORT_CODES, isImportError } from '../../io/importError.js';
@@ -54,6 +54,11 @@ export function sniff(bytes, name) {
 }
 const WIZARD_KIND = { XLSX: 'XLSX', XER: 'XER', P6XML: 'XML', MSPXML: 'XML', SPJ: 'JSON', CSV: 'TEXT', SM: 'TEXT' };
 const isSM = (text) => /^\s*\*{20,}/.test(text) || /file with basedata|jobs \(incl\./.test(text.slice(0, 2000));
+// a Spider table file named without its table suffix: a tab-separated header of Spider field codes (oper Code + DPH / DurPlan / VolPlan, link PredCode + SuccCode, assign OperCode + ResCode)
+const spiderHeader = (text) => {
+  const h = new Set(String(text).split(/\r?\n/, 1)[0].split('\t').map(s => s.trim()));
+  return h.size > 1 && ((h.has('Code') && ['DPH', 'DurPlan', 'VolPlan'].some(k => h.has(k))) || (h.has('PredCode') && h.has('SuccCode')) || (h.has('OperCode') && h.has('ResCode')));
+};
 
 // ---------------------------------------------------------------- the validator
 const F = (code, level, text, items) => ({ code, level, text, count: items.length, items: items.slice(0, 50) });
@@ -206,8 +211,9 @@ export function analyze(input, opts = {}) {
     const dec = kind0 === 'XLSX' ? { encoding: 'binary', eol: '' } : decodeTsvBytes(bytes);
     A.encoding = dec.encoding; A.eol = dec.eol;
     const tsvish = files.length > 1 || /\.zip$/i.test(first.name) || (kind0 === 'TEXT' && splitTableFiles(files.map(f => f.name)).files.some(x => x.table === 'oper'));
-    if (tsvish || (kind0 === 'TEXT' && !isSM(dec.text || ''))) return analyzeTsv(A, files, opts);
-    if (kind0 === 'TEXT') return analyzeSm(A, first, dec, opts);
+    if (tsvish || (kind0 === 'TEXT' && spiderHeader(dec.text || ''))) return analyzeTsv(A, files, opts);
+    if (kind0 === 'TEXT' && isSM(dec.text || '')) return analyzeSm(A, first, dec, opts);
+    if (kind0 === 'TEXT') return analyzeXlsx(A, first, csvToWorkbook(bytes), opts); // review F116: a plain CSV / TXT table: the spreadsheet readers and the column mapper
     if (kind0 === 'XER') return analyzeXer(A, first, bytes, opts);
     if (kind0 === 'XML') return analyzeXml(A, first, bytes, opts);
     if (kind0 === 'JSON') return analyzeJson(A, first, bytes, dec, opts);

@@ -53,10 +53,10 @@ export function parseTextDate(s) {
 export function slug(s, max = 24) {
   return String(s).toUpperCase().replace(/\(.*?\)/g, ' ').replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, max).replace(/-$/, '') || 'ROW';
 }
-/** CSV bytes (comma or semicolon, quoted cells, BOM) → the bytes of a one-sheet workbook, so a CSV table goes through the same readers as Excel. */
+/** CSV bytes (comma, semicolon or tab, quoted cells, BOM) → the bytes of a one-sheet workbook, so a CSV table goes through the same readers as Excel. */
 export function csvToWorkbook(input) {
   const lines = new TextDecoder('utf-8').decode(toU8(input)).replace(/^﻿/, '').split(/\r?\n/).filter(l => l.trim()); // ponytail: a line break inside a quoted cell is not supported; a real CSV parser if such files turn up
-  const sep = lines[0] && lines[0].split(';').length > lines[0].split(',').length ? ';' : ',';
+  const n = (s) => (lines[0] ? lines[0].split(s).length : 0), sep = ['\t', ';', ','].reduce((b, s) => (n(s) > n(b) ? s : b), ','); // a .txt export is often tab-separated (review F116)
   const cells = (l) => {
     const out = []; let cur = '', q = false;
     for (let i = 0; i < l.length; i++) {
@@ -64,7 +64,7 @@ export function csvToWorkbook(input) {
       if (ch === '"') { if (q && l[i + 1] === '"') { cur += '"'; i++; } else q = !q; } else if (ch === sep && !q) { out.push(cur); cur = ''; } else cur += ch;
     }
     out.push(cur);
-    return out.map(c => (c.trim() !== '' && !isNaN(c) ? +c : c));
+    return out.map(c => (c.trim() !== '' && !isNaN(c) ? +c : parseTextDate(c) ?? c)); // a date as text (2026-01-05, 05-Jan-26) becomes the serial the sheet readers take (review F116)
   };
   return writeXlsx([{ name: 'CSV', rows: lines.map(cells) }]);
 }
