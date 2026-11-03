@@ -102,7 +102,7 @@ export default function F32Window({ api }) {
                 </tr>
               );
             })}
-            <tr className="tot"><td colSpan={12}>{m.components.length} {t('ws.cost.components_n')} · {t('ws.cost.unlimited')}</td><td className="n" data-testid="f32-grand">{money(calc.total.total)}</td><td /></tr>
+            <tr className="tot"><td colSpan={14}>{m.components.length} {t('ws.cost.components_n')} · {t('ws.cost.unlimited')}</td><td className="n" data-testid="f32-grand">{money(calc.total.total)}</td><td /></tr>
           </tbody>
         </table></div>
         <Err text={msg} testid="f32-msg" />
