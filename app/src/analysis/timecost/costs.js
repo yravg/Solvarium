@@ -384,6 +384,20 @@ export function xerCostRows(xerTextOrParsed, meta) {
 const under = (code, node) => !!code && (code === node || code.startsWith(node + '.'));
 const remOf = (a) => (a.status === 'Active' ? (a.remain ?? a.dur) : a.dur);
 
+// Project-setup pricing when it prices anything, else the resources' day rates (the same rates behind the Total cost KPI):
+// units × rate × remaining duration per activity. {} when neither gives a cost.
+export function pricedOrRated(P, priced) {
+  if (priced && Object.values(priced).some(c => (c.td || 0) + (c.fixed || 0))) return priced;
+  const rate = Object.fromEntries((P.resources || []).map(r => [r.id, +r.rate || 0])), per = {};
+  for (const a of P.activities) {
+    if (a.status === 'Complete') continue;
+    const d = a.status === 'Active' ? (a.remain ?? a.dur) : a.dur;
+    const c = Object.entries(a.req || {}).reduce((s, [k2, u]) => s + (+u || 0) * (rate[k2] || 0) * d, 0);
+    if (c > 0) per[a.id] = { td: c / 1000 }; // setup prices are in thousands (k)
+  }
+  return per;
+}
+
 /**
  * Price the remaining work. cpm = solveCPM(project) (for dates and float); xer = xerCostRows() or null; endOverride = end milestone id
  * (default: the setup's indirect end milestone, else the project finish).
