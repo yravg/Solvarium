@@ -7,9 +7,9 @@ export function createJobs(clock = Date.now) {
   const emit = () => { ver++; subs.forEach(f => { try { f(); } catch { /* a bad listener never breaks the others */ } }); };
   return {
     list: () => list,
-    start({ id, kind, label = '', cancel }) {
+    start({ id, kind, label = '', cancel, session = null }) { // session: the Skedy session that started it (home-hub SES-007), else null
       if (cancel) cancels.set(id, cancel);
-      list = [...list.filter(j => j.id !== id), { id, kind, label, pct: null, at: clock(), cancel: !!cancel, stopping: false }];
+      list = [...list.filter(j => j.id !== id), { id, kind, label, pct: null, at: clock(), cancel: !!cancel, stopping: false, session }];
       emit();
     },
     update(id, patch) { if (list.some(j => j.id === id)) { list = list.map(j => (j.id === id ? { ...j, ...patch } : j)); emit(); } },

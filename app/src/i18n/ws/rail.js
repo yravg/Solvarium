@@ -1,4 +1,4 @@
-// Strings of the Session rail on Home (docs/requirements/home-hub.prd.md SES-001 to SES-008, canvas board HM17; keys ws.rail.*).
+// Strings of the Session rail on Home (docs/requirements/home-hub.prd.md SES-001 to SES-010, canvas board HM17; keys ws.rail.*).
 // views/SessionRail.jsx calls addStrings(this) itself; the rail is a lazy chunk, so none of it is a first-paint string.
 const en = {
   'ws.rail.label': 'Session rail',
@@ -79,6 +79,14 @@ const en = {
   'ws.rail.age_s': '{n} s',
   'ws.rail.age_m': '{n} m',
   'ws.rail.age_h': '{n} h',
+  'ws.rail.scope_this': 'This schedule',
+  'ws.rail.scope_all': 'All schedules',
+  'ws.rail.none_all': 'No sessions yet.',
+  'ws.rail.no_project': 'No schedule',
+  'ws.rail.open_sched': 'open',
+  'ws.rail.pin': 'Pin {title}',
+  'ws.rail.unpin': 'Unpin {title}',
+  'ws.rail.tasks_all': 'No job names a session yet: every running job shows.',
 };
 const id = {
   'ws.rail.label': 'Panel sesi',
@@ -159,5 +167,13 @@ const id = {
   'ws.rail.age_s': '{n} dtk',
   'ws.rail.age_m': '{n} mnt',
   'ws.rail.age_h': '{n} jam',
+  'ws.rail.scope_this': 'Jadwal ini',
+  'ws.rail.scope_all': 'Semua jadwal',
+  'ws.rail.none_all': 'Belum ada sesi.',
+  'ws.rail.no_project': 'Tanpa jadwal',
+  'ws.rail.open_sched': 'terbuka',
+  'ws.rail.pin': 'Sematkan {title}',
+  'ws.rail.unpin': 'Lepas sematan {title}',
+  'ws.rail.tasks_all': 'Belum ada tugas yang menyebut sesi: semua tugas yang berjalan ditampilkan.',
 };
 export default { en, id };
