@@ -36,6 +36,10 @@ export const KEEP = {
   'src/cpa/registry.js': 'CPA plugins and tool names, read by the bridge, WebMCP and registry.json (test-cpa)',
   'src/plugins/webmcp.js': 'CPA-043 WebMCP behind a switch, default off; the Settings > Agent access switch is roadmap step 5 (test-cpa)',
   'src/workspace/logic/opc.js':'IMP-005 OPC connector contract + stub; partial until an OPC tenant exists (test-ws-pls)',
+  'src/dashboard/describe.js': 'DSH step 1 widget description; pure core landed before the board v2 UI (DSH step 2) wires it (test-dashboard)',
+  'src/dashboard/catalogue.js': 'DSH step 1 chart catalogue; read by the board v2 UI from DSH step 2 (test-dashboard)',
+  'src/dashboard/query.js': 'DSH step 1 query evaluator; drawn by the board v2 UI from DSH step 2 (test-dashboard)',
+  'src/dashboard/convert.js': 'DSH step 1 ext.DASH to descriptions; used when board v2 opens old boards (DSH step 2) (test-dashboard)',
 };
 // Dead exports kept on purpose ('<file>:<name>').
 export const KEEP_EXPORTS = new Set([]);
