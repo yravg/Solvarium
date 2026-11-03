@@ -44,6 +44,7 @@ export function descriptorsOf(record, { taken = new Set(), mods = true } = {}) {
       hotkey: hk && !taken.has(canon(hk)) ? hk : null,
       size: w.size || { w: 760, h: 520 },
       icon: w.icon || m.icon || null,
+      placements: (w.placements || []).map(p => ({ ...p })), // a window on a ribbon group too (commands.js placedAt)
       ext: { key: m.key, version: m.version, window: w.id, entry: w.entry, author: (m.author && m.author.name) || '', verified: !!(m.author && m.author.verified) },
       load: () => import('../workspace/windows/XFrameWindow.jsx'),
     };

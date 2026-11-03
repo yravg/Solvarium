@@ -6,6 +6,9 @@ import * as E from '../src/engine/engine.js';
 import { createHost } from '../src/plugins/host.js';
 import { applyStructural, estimateProposalImpact } from '../src/agent/agent.js';
 import { EXT_LIMITS } from '../src/plugins/extEdits.js';
+import { descriptorsOf } from '../src/plugins/runtime.js';
+import { placedAt } from '../src/plugins/commands.js';
+import { readFileSync } from 'node:fs';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };
@@ -70,6 +73,14 @@ await refuse({ label: 'x', asOf: '2024-08-09', edits: [{ activityId: 'A2', field
 app.project = E.buildConstruction();
 ok((await call(host, { label: 'Longer pour', edits: [{ activityId: 'A4', field: 'duration', after: 9 }] })).ok, 'a field edit is still proposed');
 ok(applyStructural(app.project, { type: 'ext', inserts: [] }).activities.length === app.project.activities.length, 'an empty ext change adds nothing');
+
+// the CPA pack windows sit on the Add-ins ribbon group (runtime.js carries a window's placements)
+for (const pack of ['cpa-fragnet', 'cpa-progress']) {
+  const manifest = JSON.parse(readFileSync(new URL('../extensions/' + pack + '/solvarium-extension.json', import.meta.url), 'utf8'));
+  const ds = descriptorsOf({ key: manifest.key, version: manifest.version, enabled: true, manifest, files: {} });
+  ok(placedAt(ds, 'ribbon.group', { gid: 'addins' }).some(d => d.ext.window === 'main') && placedAt(ds, 'ribbon.group', { gid: 'gantt' }).length === 0, pack + ': its window is on the Add-ins ribbon group only');
+  ok(manifest.scopes.includes('schedule:propose') && !manifest.scopes.includes('schedule:write'), pack + ': proposes, never writes');
+}
 
 console.log(fail ? `\n${fail} failed, ${pass} passed` : `\nall ${pass} passed`);
 process.exit(fail ? 1 : 0);

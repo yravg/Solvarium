@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fragnet and EOT kit</title>
+<style>
+  :root { --bg: #fff; --fg: #1d2327; --muted: #5d6870; --line: #d5dadd; --accent: #0A7473; --warn: #9a4b00; --soft: #f3f6f6; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #16191b; --fg: #e6eaec; --muted: #9aa5ab; --line: #343b40; --accent: #3fb3b1; --warn: #f0a35c; --soft: #1f2427; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: var(--bg); color: var(--fg); font: 13px/1.45 "Segoe UI", system-ui, sans-serif; }
+  h1 { font-size: 15px; margin: 0 0 4px; }
+  p.lead { margin: 0 0 14px; color: var(--muted); }
+  .form { display: grid; grid-template-columns: 150px 1fr; gap: 8px 12px; align-items: center; }
+  label { color: var(--muted); }
+  input, select { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 5px 8px; width: 100%; }
+  .side { display: flex; gap: 16px; }
+  .side label { color: var(--fg); display: flex; gap: 6px; align-items: center; }
+  .side input { width: auto; }
+  .bar { grid-column: 1 / -1; display: flex; gap: 8px; margin-top: 6px; }
+  button { font: inherit; border: 1px solid var(--line); background: var(--soft); color: var(--fg); border-radius: 4px; padding: 6px 12px; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  section { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .kv { display: grid; grid-template-columns: 150px 1fr; gap: 4px 12px; }
+  .kv dt { color: var(--muted); }
+  .kv dd { margin: 0; }
+  .err { color: var(--warn); }
+  pre { white-space: pre-wrap; background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 10px; margin: 8px 0 0; font: 12px/1.5 Consolas, monospace; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<h1>Fragnet and EOT kit</h1>
+<p class="lead">A delay event becomes one fragnet activity. Nothing changes until you Accept the proposal in the chat.</p>
+<div class="form" id="f">
+  <label for="ev">Delay event</label><input id="ev" maxlength="120" placeholder="Late permit" required>
+  <label for="days">Delay (working days)</label><input id="days" type="number" min="1" max="2000" step="1" value="10" required>
+  <label for="host">Activity it holds up</label><select id="host" required></select>
+  <span id="sideL" style="color: var(--muted)">Tie the fragnet</span>
+  <div class="side" role="radiogroup" aria-labelledby="sideL">
+    <label><input type="radio" name="side" value="before" checked> before it (between it and its predecessors)</label>
+    <label><input type="radio" name="side" value="after"> after it</label>
+  </div>
+  <div class="bar"><button class="primary" id="go" type="button">Propose fragnet</button></div>
+</div>
+<p class="err" id="msg" role="alert" hidden></p>
+<section id="out" hidden aria-live="polite">
+  <dl class="kv">
+    <dt>Fragnet</dt><dd id="o-frag"></dd>
+    <dt>Ties</dt><dd id="o-ties"></dd>
+    <dt>Finish</dt><dd id="o-fin"></dd>
+  </dl>
+  <h2 style="font-size: 13px; margin: 14px 0 0">Draft EOT notice</h2>
+  <pre id="o-notice"></pre>
+  <div class="bar" style="margin-top: 8px"><button id="copy" type="button">Copy notice</button></div>
+</section>
+<script>
+(async () => {
+  const $ = (id) => document.getElementById(id);
+  const show = (t) => { $('msg').textContent = t; $('msg').hidden = !t; };
+  let acts = [], proj = null;
+  try {
+    [acts, proj] = await Promise.all([sol.activities.list(), sol.project.current()]);
+  } catch (e) { show('The schedule cannot be read: ' + (e.message || e)); return; }
+  for (const a of acts) { const o = document.createElement('option'); o.value = a.id; o.textContent = a.id + ' ' + a.name; $('host').append(o); }
+  const freeId = () => { const ids = new Set(acts.map(a => a.id)); let n = 1; while (ids.has('FRG' + n)) n++; return 'FRG' + n; };
+  $('go').addEventListener('click', async () => {
+    show(''); // a button, not a form submit: the sandbox has no allow-forms
+    const event = $('ev').value.trim() || 'Delay event', days = Number($('days').value), host = $('host').value, side = document.querySelector('input[name=side]:checked').value;
+    if (!Number.isInteger(days) || days < 1 || days > 2000) { show('The delay is a whole number of working days, 1 to 2000.'); return; }
+    const a = acts.find(x => x.id === host); if (!a) { show('Pick the activity the delay holds up.'); return; }
+    const id = freeId(), succs = acts.filter(x => x.preds.some(p => p.id === host)).map(x => ({ id: x.id }));
+    const links = side === 'before' ? { preds: a.preds.map(p => ({ id: p.id })), succs: [{ id: host }] } : { preds: [{ id: host }], succs };
+    $('go').disabled = true;
+    try {
+      const r = await sol.changes.propose({ label: 'Fragnet: ' + event + ', ' + days + ' wd ' + side + ' ' + host, edits: [{ activityId: id, field: 'insert_activity', after: { name: event, dur: days, ...links } }] });
+      const im = r.impact, shift = im ? im.delta : null;
+      $('o-frag').textContent = id + ' "' + event + '", ' + days + ' working days ' + side + ' ' + host;
+      $('o-ties').textContent = [...links.preds.map(p => p.id + ' > ' + id), ...links.succs.map(s => id + ' > ' + s.id)].join(', ') || 'none';
+      $('o-fin').textContent = im ? (im.before + ' > ' + im.after + ' (' + (shift >= 0 ? '+' : '') + shift + (im.unit ? ' ' + im.unit : '') + ')' + (im.finishLabel ? ', finish ' + im.finishLabel : '')) : 'not computed';
+      $('o-notice').textContent = [
+        'DRAFT FOR REVIEW - not a notice until you edit and send it.',
+        'Subject: Notice of delay event - ' + event,
+        'The event "' + event + '" holds up ' + host + ' ' + a.name + '.',
+        'On the current programme (' + (proj.name || 'open project') + ') the prospective impact is ' + (shift == null ? 'not computed' : shift + (im.unit ? ' ' + im.unit : '') + ' to completion') + '.',
+        'Method: prospective TIA (MIP 3.6/3.7) on a copy. Liability is not assessed.',
+        '[Contract clause and wording: yours]',
+      ].join('\n');
+      $('out').hidden = false;
+    } catch (e) { show(e.message || String(e)); }
+    finally { $('go').disabled = false; }
+  });
+  $('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('o-notice').textContent); $('copy').textContent = 'Copied'; } catch { show('Select the notice and copy it; the clipboard is not open to add-ins here.'); } });
+})();
+</script>
+</body>
+</html>

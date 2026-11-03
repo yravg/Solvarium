@@ -34,7 +34,7 @@ export function commandDescriptors(record, { taken = new Set() } = {}) {
 
 /** the commands placed on one surface: `ribbon.group` for group `gid`, `gantt.rowMenu` for an activity ({ milestone } decides `when.selected`) */
 export function placedAt(features, at, { gid = null, activity = null } = {}) {
-  return (features || []).filter(f => f.ext && f.ext.command && (f.placements || []).some(p => {
+  return (features || []).filter(f => f.ext && (f.ext.command || f.ext.window) && (f.placements || []).some(p => {
     if (p.at !== at) return false;
     if (at === 'ribbon.group') return !p.tab || p.tab === gid;
     if (at === 'gantt.rowMenu') { const sel = p.when && p.when.selected; return !!activity && (!sel || sel === 'activity' || (sel === 'milestone' && !(activity.dur > 0))); }

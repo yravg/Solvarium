@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Field progress capture</title>
+<style>
+  :root { --bg: #fff; --fg: #1d2327; --muted: #5d6870; --line: #d5dadd; --accent: #0A7473; --warn: #9a4b00; --soft: #f3f6f6; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #16191b; --fg: #e6eaec; --muted: #9aa5ab; --line: #343b40; --accent: #3fb3b1; --warn: #f0a35c; --soft: #1f2427; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: var(--bg); color: var(--fg); font: 13px/1.45 "Segoe UI", system-ui, sans-serif; }
+  h1 { font-size: 15px; margin: 0 0 4px; }
+  p.lead { margin: 0 0 14px; color: var(--muted); }
+  .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  button { font: inherit; border: 1px solid var(--line); background: var(--soft); color: var(--fg); border-radius: 4px; padding: 6px 12px; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  input { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 5px 8px; }
+  label { color: var(--muted); }
+  table { border-collapse: collapse; width: 100%; margin-top: 10px; }
+  th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; }
+  .err { color: var(--warn); }
+  .muted { color: var(--muted); }
+  section { margin-top: 14px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<h1>Field progress capture</h1>
+<p class="lead">Pick a field sheet (CSV with an id column and % complete, actual start or actual finish). The preview changes nothing; Accept in the chat records it as one undo step.</p>
+<div class="bar"><button class="primary" id="pick" type="button">Pick a CSV sheet</button><span class="muted" id="file"></span></div>
+<p class="err" id="msg" role="alert" hidden></p>
+<section id="out" hidden aria-live="polite">
+  <div class="bar"><label for="asof">Status date (data date)</label><input id="asof" type="date"> <span class="muted" id="sum"></span></div>
+  <table><thead><tr><th scope="col">Activity</th><th scope="col">% complete</th><th scope="col">Actual start</th><th scope="col">Actual finish</th><th scope="col">Result</th></tr></thead><tbody id="rows"></tbody></table>
+  <div class="bar" style="margin-top: 10px"><button class="primary" id="go" type="button">Propose progress</button></div>
+</section>
+<script>
+(async () => {
+  const $ = (id) => document.getElementById(id);
+  const show = (t) => { $('msg').textContent = t; $('msg').hidden = !t; };
+  let acts = [];
+  try { acts = await sol.activities.list(); } catch (e) { show('The schedule cannot be read: ' + (e.message || e)); return; }
+  const byId = new Map(acts.map(a => [a.id, a]));
+  // shortcut: CSV only, comma or semicolon, no quoted line breaks; xlsx goes through the chat paperclip (it parses the workbook)
+  const cells = (line, sep) => { const out = []; let cur = '', q = false; for (const ch of line) { if (ch === '"') q = !q; else if (ch === sep && !q) { out.push(cur.trim()); cur = ''; } else cur += ch; } out.push(cur.trim()); return out; };
+  const iso = (s) => { s = String(s || '').trim(); if (!s) return null; if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s; const m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/); return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : undefined; };
+  const col = (head, re) => head.findIndex(h => re.test(h));
+  let parsed = [];
+  const render = () => {
+    const tb = $('rows'); tb.textContent = '';
+    for (const r of parsed) {
+      const tr = document.createElement('tr');
+      for (const [v, bad] of [[r.id], [r.pct ?? ''], [r.actStart ?? ''], [r.actFinish ?? ''], [r.why || 'ok', !!r.why]]) { const td = document.createElement('td'); td.textContent = v; if (bad) td.className = 'err'; tr.append(td); }
+      tb.append(tr);
+    }
+    const ok = parsed.filter(r => !r.why).length;
+    $('sum').textContent = ok + ' matched, ' + (parsed.length - ok) + ' refused';
+    $('go').disabled = !ok;
+  };
+  $('pick').addEventListener('click', async () => {
+    show('');
+    let f; try { f = await sol.files.pick({ accept: '.csv' }); } catch (e) { show(e.message || String(e)); return; }
+    if (!f) return;
+    const lines = new TextDecoder().decode(f.data).replace(/^﻿/, '').split(/\r?\n/).filter(l => l.trim());
+    if (lines.length < 2) { show('The sheet has no rows.'); return; }
+    const sep = (lines[0].match(/;/g) || []).length > (lines[0].match(/,/g) || []).length ? ';' : ',', head = cells(lines[0], sep).map(h => h.toLowerCase());
+    const ci = { id: col(head, /^(activity )?id$|^activity$/), pct: col(head, /%|percent|complete/), s: col(head, /actual start|^start/), f: col(head, /actual finish|^finish/) };
+    if (ci.id < 0 || (ci.pct < 0 && ci.s < 0 && ci.f < 0)) { show('The sheet needs an id column and % complete, actual start or actual finish.'); return; }
+    $('file').textContent = f.name;
+    parsed = lines.slice(1, 501).map(l => {
+      const c = cells(l, sep), r = { id: c[ci.id] };
+      if (ci.pct >= 0 && c[ci.pct] !== '' && c[ci.pct] != null) r.pct = Number(String(c[ci.pct]).replace('%', ''));
+      if (ci.s >= 0) r.actStart = iso(c[ci.s]);
+      if (ci.f >= 0) r.actFinish = iso(c[ci.f]);
+      r.why = !byId.has(r.id) ? 'unknown activity' : r.actStart === undefined || r.actFinish === undefined ? 'a date is not YYYY-MM-DD or DD/MM/YYYY' : r.pct != null && !(r.pct >= 0 && r.pct <= 100) ? 'percent outside 0 to 100' : '';
+      return r;
+    });
+    const dates = parsed.flatMap(r => [r.actStart, r.actFinish]).filter(Boolean).sort();
+    $('asof').value = dates.at(-1) || new Date().toISOString().slice(0, 10);
+    $('out').hidden = false; render();
+  });
+  $('go').addEventListener('click', async () => {
+    show('');
+    const edits = parsed.filter(r => !r.why).map(r => ({ activityId: r.id, field: 'progress', after: { ...(r.pct != null ? { pct: r.pct } : {}), ...(r.actStart ? { actStart: r.actStart } : {}), ...(r.actFinish ? { actFinish: r.actFinish } : {}) } }));
+    $('go').disabled = true;
+    try {
+      const r = await sol.changes.propose({ label: 'Field progress to ' + $('asof').value + ' (' + edits.length + ' activities)', asOf: $('asof').value, edits });
+      $('sum').textContent = 'Proposed: accept it in the chat' + (r.impact ? ' (finish ' + r.impact.before + ' > ' + r.impact.after + ')' : '') + '.';
+    } catch (e) { show(e.message || String(e)); $('go').disabled = false; }
+  });
+})();
+</script>
+</body>
+</html>
