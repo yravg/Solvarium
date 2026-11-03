@@ -2,6 +2,11 @@
 // [en, id] pairs so the two tables cannot drift. Loaded by the window (addStrings).
 const S = {
   'ws.plgmcp.title': ['Agents and MCP', 'Agen dan MCP'],
+  'ws.plgmcp.webmcp': ['Agent access in this browser (WebMCP)', 'Akses agen di peramban ini (WebMCP)'],
+  'ws.plgmcp.webmcp_on': ['Let a browser agent use this tab', 'Izinkan agen peramban memakai tab ini'],
+  'ws.plgmcp.webmcp_sub': ['Off by default. On, a browser agent sees the read and propose tools of this tab only (sol_*, cpa_fragnet, cpa_progress, cpa_help); no install, commit or deploy tool. You accept every change.', 'Mati secara bawaan. Jika aktif, agen peramban hanya melihat alat baca dan usul di tab ini (sol_*, cpa_fragnet, cpa_progress, cpa_help); tanpa alat pasang, simpan, atau terapkan. Anda yang menerima setiap perubahan.'],
+  'ws.plgmcp.webmcp_unsupported': ['This browser does not offer WebMCP yet: the switch is saved and takes effect in a browser that does.', 'Peramban ini belum menyediakan WebMCP: pilihan disimpan dan berlaku di peramban yang mendukungnya.'],
+  'ws.plgmcp.webmcp_live': ['{n} tools registered in this tab.', '{n} alat terdaftar di tab ini.'],
   'ws.plgmcp.sub': ['Let an outside agent (Claude Code, Cursor ...) read this schedule and propose changes over MCP. It never commits, installs or deploys: you accept what it proposes.', 'Izinkan agen luar (Claude Code, Cursor ...) membaca jadwal ini dan mengusulkan perubahan lewat MCP. Agen tidak pernah menyimpan, memasang, atau menerapkan: Anda yang menerima usulannya.'],
   'ws.plgmcp.policy_off': ['Agents and MCP are switched off by your administrator (Extensions policy).', 'Agen dan MCP dimatikan oleh administrator Anda (Kebijakan ekstensi).'],
   'ws.plgmcp.no_server': ['MCP needs the Solvarium server (npm run dev, preview or the hosted app). This copy has none.', 'MCP memerlukan server Solvarium (npm run dev, preview, atau aplikasi yang di-host). Salinan ini tidak memilikinya.'],
