@@ -16,6 +16,7 @@ import { dockCount } from '../logic/dockFilter.js';
 import * as I from '../logic/inspector.js';
 
 const InspectorBody = lazy(() => import('./InspectorBody.jsx'));
+const SessionRail = lazy(() => import('../../views/SessionRail.jsx')); // home-hub SES-001: the Session rail, a chunk of its own (X-003); on Home it heads the right panel (owner 2026-11-03)
 const PANE_ICON = { filters: 'filter', display: 'display', props: 'sliders', why: 'route', notes: 'note', agent: 'spark', loading: 'bars', tags: 'tag', expect: 'check' };
 export const PANE_KEY = { filters: 'ws.insp.filters', display: 'ws.insp.display', props: 'ws.insp.tab_props', why: 'ws.insp.tab_why', notes: 'ws.insp.tab_notes', agent: 'ws.insp.tab_agent', loading: 'ws.insp.tab_loading', tags: 'ws.insp.tab_tags', expect: 'ws.insp.tab_expect' };
 const OF_ACT = ['props', 'why', 'notes', 'loading', 'tags', 'expect']; // the panes about the selected activity: its id sits in the header
@@ -75,7 +76,12 @@ export default function InspectorPanel({ app, v }) {
       </div> : null}
     </div>
   );
-  if (!open) return <aside className="ws-insp ws-insp-closed" data-testid="insp-panel" aria-label={tr('ws.insp.title')}>{icons}</aside>;
+  // Home: the Session rail on top of the right panel, the picked panes under it
+  const homeCol = (main) => (home ? <div className={'ws-insp-home' + (main ? ' has-panes' : '')} data-testid="insp-home">
+    <React.Suspense fallback={null}><SessionRail app={app} v={v} width={vw} inline /></React.Suspense>
+    {main ? <div className="ws-insp-row">{main}</div> : null}
+  </div> : main);
+  if (!open) return <aside className="ws-insp ws-insp-closed" data-testid="insp-panel" aria-label={tr('ws.insp.title')}>{homeCol(null)}{icons}</aside>;
   const wOf = (k) => (live && live.k === k ? live.w : tabbed ? st.w : paneW(st, k));
   const split = (k) => (e) => {
     e.preventDefault(); startX.current = e.clientX; const base = wOf(k); let cur = base;
@@ -106,14 +112,14 @@ export default function InspectorPanel({ app, v }) {
       )));
   return (
     <aside className="ws-insp" data-testid="insp-panel" aria-label={tr('ws.insp.title')} data-tab={focus} data-panes={order.join(',')} data-mode={tabbed ? 'tabs' : 'side'}>
-      {tabbed ? (
+      {homeCol(tabbed ? (
         <div className="ws-insp-col" data-rest={rest ? '' : undefined} style={{ width: wOf(focus) }}>
           <div className="ws-dtabs" role="tablist" aria-label={tr('ws.insp.panes')}>
             {order.map(k => <button type="button" key={k} role="tab" data-k={k} className="ws-dtab" aria-selected={k === focus ? 'true' : 'false'} tabIndex={k === focus ? 0 : -1} data-testid={'insp-dtab-' + k} onClick={() => unfold(k)} onKeyDown={tabKey}><G n={PANE_ICON[k]} s={13} />{tr(PANE_KEY[k])}</button>)}
           </div>
           {panes}
         </div>
-      ) : panes}
+      ) : panes)}
       {icons}
     </aside>
   );

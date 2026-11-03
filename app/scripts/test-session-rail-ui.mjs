@@ -43,7 +43,7 @@ const send = async (pg, q) => {
   ok(await pg.locator('[data-testid=srail]').getAttribute('data-open') === '0', 'SES-001: the rail starts closed on a wide window (owner 2026-11-03)');
   await pg.locator('[data-testid=srail-toggle]').click(); await pg.waitForTimeout(200);
   ok(await pg.locator('[data-testid=srail]').getAttribute('data-open') === '1', 'SES-001: the list icon opens it');
-  ok(await pg.evaluate(() => { const r = document.querySelector('[data-testid=srail]'); return !!r.closest('.ws-edge-slot[data-edge="right"]'); }), 'it sits in the shell column at the far right');
+  ok(await pg.evaluate(() => { const r = document.querySelector('[data-testid=srail]'); return !!r.closest('[data-testid=insp-home]') && !r.previousElementSibling; }), 'it heads the right panel on Home');
   const info = await pg.evaluate(() => window.__wsApp.wsShellInfo());
   const env = await text(pg, '[data-testid=srail-sec-env]');
   ok(env.includes(info.name) && (!info.version || env.includes(info.version)) && (!info.dataDate || env.includes(info.dataDate)), 'SES-002: Environment reads the schedule, version and data date of the status bar (' + info.name + ' / ' + info.version + ' / ' + info.dataDate + ')');

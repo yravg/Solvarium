@@ -1,8 +1,14 @@
 /* Session rail on Home (docs/requirements/home-hub.prd.md SES-001 to 010, board HM17). Tokens of styles.css only; sizes as on the canvas.
-   Class prefix srl- (the global .home and .overlay classes are taken). The rail sits in the shell's right edge slot, after the work pane. */
+   Class prefix srl- (the global .home and .overlay classes are taken). The rail heads the right panel on Home (InspectorPanel.jsx); elsewhere it would sit in the shell's right edge slot. */
 .ws-host > .ws-edge-slot[data-edge="right"]:has(> .srl) { width: auto; padding: 0; gap: 0; background: none; border-left: 0; overflow: visible; align-items: stretch; }
 .srl { flex: none; width: 300px; height: 100%; background: var(--panel); border-left: 1px solid var(--line-2); display: flex; flex-direction: column; overflow: hidden; position: relative; font-family: var(--font-sans); color: var(--text); }
 .srl.srl-c { width: 40px; align-items: center; padding-top: 6px; }
+/* Home: the rail heads the right panel (InspectorPanel.jsx homeCol); a pane picked there opens under it */
+.ws-insp-home { flex: none; display: flex; flex-direction: column; min-width: 0; min-height: 0; align-self: stretch; }
+.ws-insp-home > .srl { flex: 1 1 auto; height: auto; min-height: 0; border-left: 0; }
+.ws-insp-home.has-panes > .srl { flex: 0 1 auto; max-height: 50%; width: auto; border-bottom: 1px solid var(--line-2); }
+.ws-insp-home.has-panes > .srl.srl-c { flex-direction: row; padding: 4px 6px; }
+.ws-insp-row { flex: 1 1 auto; min-height: 0; display: flex; }
 .srl.srl-ov { position: absolute; top: 0; right: 0; bottom: 0; z-index: 40; box-shadow: var(--shadow-win); }
 .srl-scrim { position: absolute; inset: 0; z-index: 39; background: rgba(0, 0, 0, .18); }
 .srl-h { flex: none; height: 40px; display: flex; align-items: center; gap: 4px; padding: 0 6px; border-bottom: 1px solid var(--line-2); }
