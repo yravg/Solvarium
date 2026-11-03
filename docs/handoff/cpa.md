@@ -65,3 +65,10 @@ Rewritten after every finished step. Updated 2026-11-03, branch `claude/cpa-cont
 Step 5, in-app wiring: the help tool in the chat (agent intent for CPA questions), the Settings > Agent access switch that calls
 `registerWebMcp(app)`, then the canvas pages (Add-ins page, Community tab, plugin tabs). The plugin tabs need the PLG-002 schema row
 (owner). Run `npm run test:cpa` and the fast gate (`node scripts/run-suites.mjs` from `app/`).
+
+## 2026-11-03, canvas v4: the five add-ins in depth
+
+- Design doc: `docs/superpowers/specs/2026-11-03-cpa-community-addins-design.md` (owner answers D1-D7: one word Add-in with a Source filter; HTML windows; GridCraft grids; Excel round trip with review; Live preview switch; zzTakeOff depth).
+- Canvas https://claude.ai/artifact/MwiSUzXzD3s1X4jEcpxZb3 version 9 (1793701089-a644): CP04, CP05 and CP10-CP12 rebuilt with delay log, mapping, review, rate library, weather limits, report Run / Designer / Company views; stories CPA-008, 009, 013-015, 023-024, 053-059 added.
+- Lint `lint_boards.mjs`: 12/13 pass; CP00 is the workflow page, not a board (lint gap reported to the canvas-to-app session).
+- Open: zzTakeOff video findings (agent running) may add detail; GridCraft as an embeddable part; PLG-002 rows.
