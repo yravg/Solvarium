@@ -110,7 +110,14 @@ Q1 rail on the right, collapsible; Q2 pane on Home only; Q3 any planner installs
   - F11: the Team column is 56 px with a 48 px field.
   - F52: the colour swatches are 48 px.
   - `test-pane-fit-ui --only=F11,F32,F52` passes at 560, 760, 1100, 1200 and 1400 px.
-- Still open at full width (the audit at 1200 px; each one fits the 560 px pane):
-  - content cut off: F15 64 px, F21 20 px, F64 11 px
-  - squeezed fields: F07 8, F60 3, F01 1, F04 1, F67 1
-  - In the narrow layout, F04's detail panel sits below the table.
+- Live (2026-11-03): PR #18 was merged into main as cbb4046 and deployed to production (deploy run 173, success).
+- The other 8 windows also fit at full width (PR #20). Each width floor or wrap rule moved out of its `@container` block into the base style:
+  - F15 and F21: names wrap in their cells (`c02.css`).
+  - F64: the chart's right margin is 36 (was 16).
+  - F67: the round picker has `min-width: 120px` (`c04.css`).
+  - F01: the C01 colour picker and the duration fields are 48 px.
+  - F04: `.f04-k` no longer shrinks.
+  - F07: the palette pickers are 48 px.
+  - F60: the book selects are 64 px.
+- `test:pane-fit-ui` passes for all 171 windows at 560 px and at 1200 px.
+- Narrow-layout note: F04's detail panel sits below the table in the pane, by design.
