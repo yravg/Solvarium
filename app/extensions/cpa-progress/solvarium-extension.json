@@ -1,0 +1,14 @@
+{
+  "key": "solvarium.cpa-progress",
+  "name": "Field progress capture",
+  "version": "1.0.0",
+  "apps": ["solvarium"],
+  "author": { "name": "Solvarium", "verified": true },
+  "icon": "check",
+  "description": "Community plugin 4. A field sheet (CSV: id, % complete, actual start, actual finish) is matched to the activities: matched rows, refused rows with the reason and the status date are previewed, then proposed. Accept records the progress as one undo step.",
+  "licence": "MIT",
+  "scopes": ["project:read", "schedule:read", "schedule:propose", "files:import"],
+  "windows": [
+    { "id": "main", "name": "Field progress capture", "entry": "index.html", "size": { "w": 760, "h": 620 }, "placements": [{ "at": "ribbon.group", "tab": "addins", "label": "Field progress" }, { "at": "palette" }] }
+  ]
+}

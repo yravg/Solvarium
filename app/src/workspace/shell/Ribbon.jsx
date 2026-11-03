@@ -37,7 +37,7 @@ export function ribbonBars(app, m, tabs, rp) {
   const gid = ribbonGroup(app), base = m.ctx || { t: tr, features: new Map(), nameOf: (id) => id, role: app.wsRole ? app.wsRole() : 'planner' };
   const ctx = { ...base, tab: app.state.tab, sub: app.state.sub, acrView: (((app.state.an || {}).risk || {}).acumen || {}).view || 'exposure' };
   // PLG-011: the commands of installed extensions placed on this ribbon group; the Add-ins tab lists all of them
-  const xs = gid === 'addins' ? runtimeFeatures().filter(f => f.ext && f.ext.command && (f.placements || []).some(p => p.at === 'ribbon.group')) : placedAt(runtimeFeatures(), 'ribbon.group', { gid });
+  const xs = gid === 'addins' ? runtimeFeatures().filter(f => f.ext && (f.ext.command || f.ext.window) && (f.placements || []).some(p => p.at === 'ribbon.group')) : placedAt(runtimeFeatures(), 'ribbon.group', { gid });
   const xbar = xs.length ? [{ id: 'x:' + gid, gid, c: { id: 'ext', label: tr('ws.rb.c_ext'), items: xs.map(f => ({ key: 'f:' + f.id, label: placementLabel(f, 'ribbon.group'), icon: 'fx', tip: f.name, act: { do: 'open', id: f.id }, testid: 'rb-x-' + f.id })) } }] : [];
   const mt = maintainOn(rp), own = toolbarBars(gid, ctx, tabs, mt), st = styleBars(gid, ctx, tabs, mt), p6 = st.filter(b => b.style === 'p6'), rest = [...own, ...st.filter(b => b.style !== 'p6'), ...xbar];
   const bars = (mt ? allToolbars(p6, rest, rp) : [...own, ...st, ...xbar]).map(b => ({ ...b, style: styleOf(b) }));
