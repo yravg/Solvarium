@@ -57,7 +57,13 @@ export const agentActions = {
       const cfg = await this.modelStore.save(patch);
       // a model pick from a card: remember when, so the card can show "Model saved · hh:mm"
       const pm = patch.provider && patch.provider.model ? { modelSaved: { ...(this.state.agent.modelSaved || {}), [patch.provider.id]: { model: patch.provider.model, at: Date.now() } } } : {};
-      this.setState(s => ({ agent: { ...s.agent, model: cfg, ...pm } }));
+      // a Save that goes through clears the refusal of an earlier Save on the same card
+      const id = (patch.provider || {}).id;
+      this.setState(s => {
+        const tests = { ...(s.agent.modelTests || {}) };
+        if (id && tests[id] && tests[id].ok === false && !tests[id].at) delete tests[id];
+        return { agent: { ...s.agent, model: cfg, modelTests: tests, ...pm } };
+      });
     } catch (e) {
       const id = (patch.provider || {}).id || patch.providerId;
       this.setState(s => ({ agent: { ...s.agent, modelTests: { ...s.agent.modelTests, [id]: { ok: false, detail: e.message } } } }));
