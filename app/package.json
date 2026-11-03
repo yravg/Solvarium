@@ -15,6 +15,7 @@
     "test:dashboard-panes": "node scripts/test-dashboard-panes.mjs",
     "test:dashboard-agent": "node scripts/test-dashboard-agent.mjs",
     "test:dashboard-addins": "node scripts/test-dashboard-addins.mjs",
+    "test:dashboard-doors": "node scripts/test-dashboard-doors.mjs",
     "test:spider-modes": "node scripts/test-spider-modes.mjs",
     "test:dashboard-ui": "node scripts/test-dashboard-ui.mjs",
     "test:dashboard-agent-ui": "node scripts/test-dashboard-agent-ui.mjs",
