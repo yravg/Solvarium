@@ -81,8 +81,7 @@ function create_from_template(dash, a, env) {
   const tpl = a.template ? TEMPLATES.find(t => t.id === a.template) : (suggestTemplates(env.project, env.schedule, env.ctx || {})[0] || {}).template;
   if (!tpl) return fail('No template ' + q(a.template) + '. Templates: ' + TEMPLATES.map(t => t.name).join(', ') + '.');
   const { page, missing } = applyTemplate(tpl, env.project, env.schedule, env.ctx || {});
-  let id = page.id, k = 1; while (pages.some(p => p.id === id)) id = page.id + '-' + ++k;
-  const pg = { ...page, id, title: a.title || page.title };
+  const id = newPage(pages, '').id, pg = { ...page, id, title: a.title || page.title }; // the id the Board's own template gallery gives
   const diff = ['+ page ' + q(pg.title) + ' from the template, ' + pg.widgets.length + ' widgets', ...pg.widgets.map(w => '+ ' + w.title + ' · ' + w.form),
     ...missing.map(m => '! no data yet: ' + m.title + ': ' + m.why + (m.where ? ' (' + m.where + ')' : ''))];
   return propose('create_from_template', dash, [...pages, pg], { title: 'Create page ' + q(pg.title) + ' from a template', label: 'Dashboard: create page ' + pg.title, page: id, diff });
