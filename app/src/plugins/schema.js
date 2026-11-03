@@ -43,7 +43,7 @@ export const METHODS = Object.fromEntries([
   m('cpm.floats', { args: [a('ids', 'string[]', true)], returns: 'FloatRow[]', scope: 'schedule:read', via: 'makeApi.cpm', summary: 'Total float per activity (all, or the ids given), in the view unit.', example: 'const f = await sol.cpm.floats(["A12", "A13"]);', ...RO }),
   m('cpm.critical', { returns: 'string[]', scope: 'schedule:read', via: 'makeApi.cpm', summary: 'Ids of the critical activities.', example: 'const ids = await sol.cpm.critical();', ...RO }),
 
-  m('changes.propose', { args: [a('changeSet', 'ChangeSet')], returns: 'Proposal', scope: 'schedule:propose', via: 'scheduleApi.propose', summary: 'Hand a change set to the planner with its impact on the finish; nothing is written until they accept.', example: 'await sol.changes.propose({ label: "Longer pour", edits: [{ activityId: "A12", field: "duration", after: 8 }] });', ...RO }),
+  m('changes.propose', { args: [a('changeSet', 'ChangeSet')], returns: 'Proposal', scope: 'schedule:propose', via: 'scheduleApi.propose', summary: 'Hand a change set to the planner with its impact on the finish; nothing is written until they accept. New activities (insert_activity, at most 50 and 200 links) and progress (at most 500 rows, no date after asOf, complete activities locked) go in a change set of their own.', example: 'await sol.changes.propose({ label: "Longer pour", edits: [{ activityId: "A12", field: "duration", after: 8 }] });', ...RO }),
   m('changes.transaction', { args: [a('label', 'string'), a('fn', '(tx: Tx) => Promise<void> | void')], returns: 'CommitResult', scope: 'schedule:write', via: 'makeApi.commit', summary: 'Edit a copy through tx; when the callback returns, the whole copy is one api.commit (one undo step). Nothing is written if it throws.', example: 'await sol.changes.transaction("Tag trades", async (tx) => { tx.fields.set("A12", "TRADE", "Concrete"); });' }),
 
   m('engine.recalc', { returns: 'Cpm', scope: 'engine:run', via: 'scheduleApi.cpm', summary: 'Solve the CPM of a copy of the open version (the plan on screen is untouched).', example: 'const c = await sol.engine.recalc();', ...RO }),
@@ -128,8 +128,8 @@ interface Field { code: string; name: string; type: string }
 interface FieldValues extends Field { values: Record<string, unknown> }
 interface Cpm { ok: boolean; finish: number; finishDate: string; unit: 'wd' | 'd'; profile: string; activities: { id: string; es: number; ef: number; ls: number; lf: number; tf: number; critical: boolean; start: string; finish: string }[] }
 interface FloatRow { id: string; tf: number; critical: boolean }
-interface Edit { activityId: string; field: 'duration' | 'lag_after' | 'lag_before' | 'add_predecessor' | 'constraint' | 'resource'; after: unknown; relatedId?: string; linkType?: string; lag?: number }
-interface ChangeSet { label: string; edits: Edit[] }
+interface Edit { activityId: string; field: 'duration' | 'lag_after' | 'lag_before' | 'add_predecessor' | 'constraint' | 'resource' | 'insert_activity' | 'progress'; after: unknown; relatedId?: string; linkType?: string; lag?: number }
+interface ChangeSet { label: string; edits: Edit[]; asOf?: string } // insert_activity { name, dur, preds?, succs? } and progress { pct?, actStart?, actFinish? } (asOf = data date) are one change set of their own
 interface Proposal { proposed: true; id: string; impact: object | null }
 interface CommitResult { ok: boolean; error?: string }
 interface Tx { fields: { set(id: string, key: string, value: unknown): void }; activities: { update(id: string, patch: ActivityPatch): void }; links: { add(link: { from: string; to: string; type?: string; lag?: number }): void; remove(id: string): void } }

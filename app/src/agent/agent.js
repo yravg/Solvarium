@@ -5,6 +5,7 @@ import { WANTS_MC_WHATIF } from '../workspace/logic/generativeGate.js'; // T-04-
 import { readCrews, setCrew, crewChangeList } from '../workspace/logic/crews.js'; // F51: a named crew edit is the crew editor's own writer
 import { wbsCodes } from '../workspace/logic/wbsCodes.js'; // FEAT-15: "WBS 1.2" in a method what-if
 import { methodsOf, scopeIds } from '../workspace/logic/methods.js';
+import { applyExt } from '../plugins/extEdits.js';
 
 // Scheduling agent — deterministic core, ported from the Python
 // "Scheduling Agents" backend (intent.py / edits.py / agent.py fallback path)
@@ -1063,6 +1064,7 @@ export function moveKept(project, id, to) {
 }
 
 export function applyStructural(project, structural) {
+  if (structural.type === 'ext') return applyExt(project, structural); // PLG-002: an extension's insert_activity / progress proposal
   if (structural.type === 'crew') { // F51: the crew editor's writer; activities that had started keep the old members
     const r = setCrew(project, structural.crew, { members: structural.members }, { futureOnly: true, started: new Set(structural.started || []) });
     return r.error ? project : r.project;
