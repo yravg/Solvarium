@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- AI Capabilities settings (Models page and Settings > AI Capabilities, structure after Orca, see NOTICE-ai-capabilities.md): Agents (Skedy with its model and apply mode, coding agents found on PATH, Claude Code on/off), AI Provider Accounts (OpenAI and Google Gemini added; Local hosts list), Orchestration (who answers each task, a fallback order before the built-in rules; the server names the provider that answered). The local model-setup server checks every base URL on save and before each call: this computer always, network hosts only from Local hosts, cloud metadata never, https for online hosts, no redirects (`app/netguard.mjs`). New UI walk `node scripts/test-aicap-ui.mjs` (dev server); `test:agent` gains the aicap cases.
+
 - GridCraft now has a button: Plan ribbon, Project group, opens the F182 spreadsheet.
 - Feature tracker: new features, under development, coming soon and what waits on the owner (docs/tracker/, skill solvarium-tracker).
 - GridCraft now has a button: Plan ribbon, Project group, opens the F182 spreadsheet.
