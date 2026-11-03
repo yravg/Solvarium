@@ -62,10 +62,26 @@ export const PROVIDER_PRESETS = [
     note: 'OpenAI-compatible hosted gateway. Paste your andalai API key; set the base URL from your dashboard if it differs.' },
   { id: 'lmstudio', name: 'LM Studio (local)', kind: 'openai', baseUrl: 'http://localhost:1234/v1', model: '', needsKey: false, local: true,
     note: 'LM Studio local server (Developer tab → Start server).' },
+  { id: 'openai', name: 'OpenAI', kind: 'openai', baseUrl: 'https://api.openai.com/v1', model: '', needsKey: true,
+    note: 'Paste an API key from platform.openai.com → API keys. Test connection lists the models your key can use.' },
+  { id: 'gemini', name: 'Google Gemini', kind: 'openai', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: '', needsKey: true,
+    note: 'Paste a Gemini API key from aistudio.google.com → Get API key. Uses Google\'s OpenAI-compatible endpoint.' },
   { id: 'custom', name: 'Custom OpenAI-compatible', kind: 'openai', baseUrl: '', model: '', needsKey: false,
-    note: 'Any /v1/chat/completions endpoint with tool calling. Set a base URL ending in /v1.' },
+    note: 'Any /v1/chat/completions endpoint with tool calling, on this computer, your network or online. Set a base URL ending in /v1; a server on your network needs its host under Local hosts first.' },
   { id: 'typesafe', name: 'TypeSafe Jev (System One)', kind: 'systemone', decision: true, baseUrl: 'https://api.typesafe.ai/v1', model: 'jev-latest', needsKey: true,
     note: 'A decision model, not a chat model: it classifies an edit request (operation, WBS phase, direction) in one fast call and only when the rules found no edit. Paste a key from typesafe.ai. The number always comes from your wording, the answer is confidence-gated, and you still Accept.' },
+];
+
+/** AI Capabilities > Agents: coding agents the local server looks for on PATH. `providerId` = Solvarium can run it (through that provider); the others are only listed. */
+export const LOCAL_AGENTS = [
+  { id: 'claude-code', name: 'Claude Code', bin: 'claude', providerId: 'claude-login' },
+  { id: 'codex', name: 'Codex', bin: 'codex' },
+  { id: 'gemini-cli', name: 'Gemini CLI', bin: 'gemini' },
+  { id: 'opencode', name: 'OpenCode', bin: 'opencode' },
+  { id: 'cursor-agent', name: 'Cursor Agent', bin: 'cursor-agent' },
+  { id: 'copilot', name: 'GitHub Copilot CLI', bin: 'copilot' },
+  { id: 'aider', name: 'Aider', bin: 'aider' },
+  { id: 'goose', name: 'Goose', bin: 'goose' },
 ];
 
 /** A decision model (System One) answers typed questions; it cannot chat, so it is never a chat default. */
