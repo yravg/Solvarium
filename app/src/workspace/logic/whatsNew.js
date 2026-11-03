@@ -21,6 +21,17 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'dash-11', date: '2026-11-04', title: 'Dashboard', entries: [
+    e('DSH-2', 'new', 'Dashboard pages and templates', 'Start a page from a template picked for this project\'s data, filter every tile by WBS, phase, responsible and period, drag tiles or move them with the arrow keys, click a bar to open its activities, export to PDF, PNG, SVG, XLSX or CSV, and present full screen. The overview can be edited and reset; viewers read only and can make a personal copy.',
+      t('dash', 'dash-add-page', 'Add a page and pick one of the three templates that fit your data.')),
+    e('DSH-3', 'new', 'Gantt panes from the dashboard', 'Pick a Mode (a Gantt layout or a Spider Mode) to load its panes, add as many description panes as you need (the Gantt scrolls), and Place in dashboard puts the panes on the dashboard with the same values.',
+      t('gantt', 'gantt-modes', 'Pick a Mode to load its panes.'),
+      t('gantt', 'gantt-place-dashboard', 'Place the panes on the dashboard.')),
+    e('DSH-6', 'new', 'Skedy builds dashboards', 'Ask for a page (\'make me an executive dashboard\') or a tile (\'add a banana curve for phase 2\', \'remove the pie\'), see the proposal card with what will change, and Accept for one undo step; ask \'why is SPI red\' to get the tile\'s values and thresholds. Skedy writes descriptions only, never code.',
+      t('agent', null, 'Ask Skedy for a dashboard; nothing changes before Accept.')),
+    gap(e('DSH-7', 'new', 'Dashboard add-ins', 'Add-ins can bring dashboard templates (shown in Browse with a By Community or By your company badge) and code tiles that draw in their own sandboxed frame; an uninstalled add-in leaves a named placeholder and a stopped one says why. Share a page as a template with no names and no values.',
+      t('dash', 'dash-share-btn', 'Share a page as a template.')), 'Publishing to the Community Showcase waits for a server change'),
+  ] },
   { id: 'alice-11', date: '2026-11-03', title: 'ALICE parity', entries: [
     gap(e('ALICE-G1', 'new', 'Open an ALICE Recipe Matrix', 'Drop an ALICE Recipe Matrix (CSV or Excel with Recipes and Resource pool sheets) on Solvarium: each recipe becomes its operations with hours turned into working days, crews, equipment and cranes become resources, and Min to Max crews become methods the strategy generator can vary.',
       t('gantt', null, 'The recipe operations open on the Gantt, grouped by recipe.')), 'Recipe editor, adjacency and material stock are later steps'),
@@ -148,7 +159,7 @@ export const RELEASES = [
       t('gantt', 'rb-style', 'Choose All toolbars here.')),
   ] },
   { id: 'skedy', date: '2026-11-02', title: 'Skedy', entries: [
-    gap(e('SKEDY-1', 'new', 'Skedy and the agent team', 'The assistant is now Skedy. It leads twelve specialists: a finished reply names the one that worked on it, and only Skedy answers unless you @ an agent.',
+    gap(e('SKEDY-1', 'new', 'Skedy and the agent team', 'The assistant is now Skedy. It leads thirteen specialists: a finished reply names the one that worked on it, and only Skedy answers unless you @ an agent.',
       s('F183', 'f183-lead', 'Skedy leads. The table lists each specialist, what it does and how far its tools reach.'),
       s('F183', 'f183-rules', 'These rules are enforced by the app. Use Call to put an agent in the composer.')), 'Several agents on one request are not built'),
     e('SKEDY-ask', 'new', 'Ask Skedy to build a chart', 'An empty time-location chart offers Ask Skedy to build it. The request runs in chat and writes nothing to the schedule.',

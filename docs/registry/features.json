@@ -4329,16 +4329,33 @@
    "area": "spider-help-s1",
    "status": "done",
    "spider_ref": "Dashboard (help idx 88)",
-   "prd": [],
+   "prd": [
+    "DSH"
+   ],
    "code": [
     "app/src/views/DashboardTab.jsx",
     "app/src/state/dashboard.js",
     "app/src/analysis/reports/charts.js",
-    "app/src/workspace/logic/dashboardCompose.js"
+    "app/src/workspace/logic/dashboardCompose.js",
+    "app/src/dashboard/board.js",
+    "app/src/dashboard/Board.jsx",
+    "app/src/dashboard/Chart.jsx",
+    "app/src/dashboard/describe.js",
+    "app/src/dashboard/catalogue.js",
+    "app/src/dashboard/query.js",
+    "app/src/dashboard/templates.js",
+    "app/src/dashboard/suggest.js",
+    "app/src/dashboard/addins.js",
+    "app/src/dashboard/tools.js"
    ],
    "tests": [
     "test:wc-dashboard-compose",
-    "test:wc-ui"
+    "test:wc-ui",
+    "test:dashboard",
+    "test:dashboard-board",
+    "test:dashboard-templates",
+    "test:dashboard-agent",
+    "test:dashboard-addins"
    ],
    "windowId": null,
    "windows": [
@@ -7282,13 +7299,22 @@
    "status": "partial",
    "spider_ref": "Diagrams on Gantt; diagram pop-up menu (help idx 461-462)",
    "prd": [
-    "EVA-002"
+    "EVA-002",
+    "DSH"
    ],
-   "code": [],
-   "tests": [],
+   "code": [
+    "app/src/dashboard/panes.js",
+    "app/src/analysis/gantt/settings.js",
+    "app/src/state/ganttView.js",
+    "app/src/views/GanttDiagrams.jsx"
+   ],
+   "tests": [
+    "test:dashboard-panes",
+    "test:gantt-lowerpanes"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "lower panes cost / scurve / eva / workload / trend (`analysis/gantt/settings.js PANELS`). Pop-up items Parameters, Recalculate, Place in Dashboard, Delete / Delete All not verified",
+   "gap": "Description panes, the Mode picker and Place in Dashboard are built (DSH step 3); the pop-up items Parameters, Recalculate, Delete / Delete All are not verified",
    "size": "S"
   },
   {
