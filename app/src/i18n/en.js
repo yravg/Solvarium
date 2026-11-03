@@ -3695,6 +3695,8 @@ export default {
   'agenttab.copy_md': 'Copy MD',
   'agenttab.copy_prompt': 'Copy prompt',
   'agenttab.created_scenario': 'Created scenario',
+  'agenttab.dash_applied': 'Applied',
+  'agenttab.dash_discarded': 'Discarded',
   'agenttab.delete_chat': 'Delete chat: {title}',
   'agenttab.download_this_chat_as_markdown': 'Download this chat as Markdown',
   'agenttab.edits_rejected': '{n} Edits rejected',
