@@ -122,6 +122,7 @@ jobs:
       # BRG: solv.* bridge (CLI, stdio MCP, Streamable HTTP, scenario book); the yra replay SKIPs without YRA_MCP_CMD
       - run: npm run test:bridge
       - run: npm run test:cpa
+      - run: npm run test:plg-ext-edits
       - run: npm run test:dashboard
       - run: npm run test:dashboard-templates
       - run: npm run test:dashboard-board
