@@ -217,3 +217,5 @@ Before landing, every board is checked at 1024 px, with long strings, by keyboar
 |---|---|---|
 | HM15 | Home menu bar, one view per tab, and the side menu, at 1528 and 1024 px, with the five HM09 pieces placed | HOM-007 to HOM-009 as written. The owner confirms the reading and the tabs on this board |
 | HM12, HM13 | "Sample data" label on the run log components, and an HM08 note that replaces "sample content never ships" | HOM-114 as written |
+
+Home as hub (work pane, Skedy that knows every feature, Session rail, SolvaMods): see [home-hub.prd.md](home-hub.prd.md).

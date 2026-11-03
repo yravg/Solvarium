@@ -12,8 +12,8 @@ export function runningJobs({ mc, drag, opt, workers, jobs = [] }) {
   const out = [];
   if (mc) out.push({ id: 'mc', kind: 'montecarlo', done: mc.done | 0, total: mc.total | 0, pct: pct(mc.done, mc.total), detail: workers ? 'workers ' + workers : '', stopping: !!mc.stopping, cancel: true, keepsPartial: true });
   if (drag) out.push({ id: 'drag', kind: 'rscdrag', done: drag.done | 0, total: drag.total | 0, pct: drag.pct != null ? drag.pct : pct(drag.done, drag.total), detail: drag.mode || '', cancel: true, keepsPartial: false });
-  if (opt && opt.running) out.push({ id: 'opt', kind: 'optimize', done: opt.iter | 0, total: 0, pct: null, detail: opt.paused ? 'paused' : '', cancel: false, pause: true });
-  for (const j of jobs) out.push({ id: j.id, kind: j.kind, done: 0, total: 0, pct: j.pct == null ? null : j.pct, detail: j.label || '', stopping: !!j.stopping, cancel: !!j.cancel, keepsPartial: false });
+  if (opt && opt.running) out.push({ id: 'opt', kind: 'optimize', done: opt.iter | 0, total: 0, pct: null, detail: opt.paused ? 'paused' : '', cancel: false, pause: true, session: opt.session || null });
+  for (const j of jobs) out.push({ id: j.id, kind: j.kind, done: 0, total: 0, pct: j.pct == null ? null : j.pct, detail: j.label || '', stopping: !!j.stopping, cancel: !!j.cancel, keepsPartial: false, session: j.session || null }); // session: the Skedy session that started it (SES-007)
   return out;
 }
 

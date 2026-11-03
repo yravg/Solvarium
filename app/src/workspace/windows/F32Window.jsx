@@ -67,8 +67,8 @@ export default function F32Window({ api }) {
     <>
       <Sec title={t('ws.cost.components')} sub={t('ws.cost.components_sub')} testid="f32-components"
         right={<><Btn onClick={() => edit(mm => C.addComponent(mm, { basis: 'fixed', name: t('ws.cost.new_component') }), t('ws.cost.add_comp'))} disabled={example} testid="f32-add-comp">+ {t('ws.cost.add_comp')}</Btn></>}>
-        <div className="c6-scroll"><table className="c6-tbl fixed" data-testid="f32-comp-table" style={{ minWidth: 1020 }}>
-          <colgroup><col style={{ width: 54 }} /><col style={{ width: 190 }} /><col style={{ width: 100 }} /><col style={{ width: 84 }} /><col style={{ width: 92 }} /><col /><col style={{ width: 58 }} /><col style={{ width: 36 }} /><col style={{ width: 42 }} /><col style={{ width: 38 }} /><col style={{ width: 38 }} /><col style={{ width: 38 }} /><col style={{ width: 40 }} /><col style={{ width: 72 }} /><col style={{ width: 112 }} /><col style={{ width: 28 }} /></colgroup>
+        <div className="c6-scroll"><table className="c6-tbl fixed" data-testid="f32-comp-table" style={{ minWidth: 1300 }}>
+          <colgroup><col style={{ width: 66 }} /><col style={{ width: 190 }} /><col style={{ width: 100 }} /><col style={{ width: 84 }} /><col style={{ width: 92 }} /><col /><col style={{ width: 66 }} /><col style={{ width: 36 }} /><col style={{ width: 42 }} /><col style={{ width: 38 }} /><col style={{ width: 38 }} /><col style={{ width: 38 }} /><col style={{ width: 40 }} /><col style={{ width: 72 }} /><col style={{ width: 112 }} /><col style={{ width: 120 }} /></colgroup>
           <thead><tr>
             <th>{t('ws.cost.code')}</th><th>{t('ws.cost.name')}</th><th>{t('ws.cost.basis')}</th><th className="n">{t('ws.cost.unit_cost')}</th><th className="n">{t('ws.cost.quantity')}</th><th>{t('ws.cost.formula')}</th>
             <th className="n">{t('ws.cost.discount')}</th><th title={t('ws.cost.capital_hint')}>{t('ws.cost.cap')}</th><th title={t('ws.cost.sched_hint')}>{t('ws.cost.sched')}</th><th title={t('ws.cost.risk_hint')}>{t('ws.cost.risk')}</th><th title={t('ws.cost.ot_hint')}>{t('ws.cost.ot')}</th><th title={t('ws.cost.mc_hint')}>{t('ws.cost.mc')}</th><th title={t('ws.cost.funding_hint')}>{t('ws.cost.funding')}</th>
@@ -102,7 +102,7 @@ export default function F32Window({ api }) {
                 </tr>
               );
             })}
-            <tr className="tot"><td colSpan={12}>{m.components.length} {t('ws.cost.components_n')} · {t('ws.cost.unlimited')}</td><td className="n" data-testid="f32-grand">{money(calc.total.total)}</td><td /></tr>
+            <tr className="tot"><td colSpan={14}>{m.components.length} {t('ws.cost.components_n')} · {t('ws.cost.unlimited')}</td><td className="n" data-testid="f32-grand">{money(calc.total.total)}</td><td /></tr>
           </tbody>
         </table></div>
         <Err text={msg} testid="f32-msg" />

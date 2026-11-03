@@ -8,6 +8,7 @@ import * as CALC from '../logic/assignCalc.js';
 import { resizePreview, variableRows } from '../logic/resize.js';
 import { planContext, usageOf, spiderOn } from '../logic/plan.js';
 import { S, mono, useLive, Btn, Pill, Tabs, NumCell, TextCell, Check, Sel, n0, n1, n2, n3, saveProject } from './c05ui.jsx';
+import './f11.css';
 
 const TOPT = new Set(CALC.OPTIONAL_COLUMNS);
 
@@ -89,8 +90,8 @@ export default function F11Window({ api, props }) {
       </div>
       {noSrcFraction ? <div style={{ ...S.warn, margin: '8px 14px 0' }} data-testid="f11-dayhint">{t('ws.f11.day_hint')}{app && app.spiderRebuild && p.key === 'custom' ? <> <Btn onClick={() => app.spiderRebuild()} testid="f11-build-spider">{t('ws.f11.build_spider')}</Btn></> : null}</div> : null}
       {msg ? <div style={{ ...(msg.tone === 'bad' ? S.bad : S.warn), margin: '8px 14px 0' }} data-testid="f11-msg">{msg.text}</div> : null}
-      <div style={{ display: 'flex', flex: 1, minHeight: 0, gap: 12, padding: '10px 14px' }}>
-        <div style={{ ...S.card, flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+      <div className="f11-body" style={{ display: 'flex', flex: 1, minHeight: 0, gap: 12, padding: '10px 14px' }}>
+        <div className="f11-main" style={{ ...S.card, flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
           <div style={{ overflow: 'auto', flex: 1 }} data-testid="f11-grid">
             <div style={{ display: 'grid', gridTemplateColumns: tpl, alignItems: 'center', position: 'sticky', top: 0, background: 'var(--card)', zIndex: 2, borderBottom: '1px solid var(--line)' }}>
               {['act', 'res', 'type', 'num', 'nummin', 'prod', 'load', 'ldmin', 'var', 'team', 'flag', 'start', 'finish', 'float', 'hours', 'cost', ''].map(k => (
@@ -154,7 +155,7 @@ function AsgRow({ times, r, sel, onSel, edit, num, t, src, onRemove, tpl }) {
         <span data-c="load" style={S.td}><NumCell value={r.load} onCommit={num(r.key, 'load')} disabled={fixedCrew} title={t('ws.tipfix.load')} testid={'f11-load-' + r.key} blankOk={false} width={52} /></span>
         <span data-c="ldmin" style={S.td}><NumCell value={r.loadMin} onCommit={num(r.key, 'loadMin')} disabled={fixedCrew} title={t('ws.f11.col_ldmin')} testid={'f11-loadmin-' + r.key} width={52} placeholder="—" /></span>
         <span data-c="var" style={S.td}><Check checked={r.variable} onChange={v => edit(r.key, { variable: v })} testid={'f11-var-' + r.key} title={t('ws.f11.var_tip')} /></span>
-        <span data-c="team" style={S.td}><TextCell value={r.team} onCommit={v => edit(r.key, { team: v || null })} width={44} title={t('ws.f11.col_team')} testid={'f11-team-' + r.key} /></span>
+        <span data-c="team" style={S.td}><TextCell value={r.team} onCommit={v => edit(r.key, { team: v || null })} width={48} title={t('ws.f11.col_team')} testid={'f11-team-' + r.key} /></span>
         <span data-c="flag" style={{ ...S.td, color: 'var(--accent)' }} title={r.delay ? (r.delay.text || t('ws.f11.delay_by', { by: r.delay.blocker })) : ''} data-testid={r.delayFlag ? 'f11-flag-' + r.key : undefined}>{r.delayFlag ? '⚑' : ''}</span>
         <span data-c="start" style={{ ...S.td, ...S.num }} data-testid={'f11-start-' + r.key}>{times ? n0(times.start) : ''}</span>
         <span data-c="finish" style={{ ...S.td, ...S.num }} data-testid={'f11-finish-' + r.key}>{times ? n0(times.finish) : ''}</span>

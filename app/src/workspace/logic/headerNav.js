@@ -4,12 +4,13 @@
 import { ANALYSIS_TABS } from '../../analysis/context.js';
 
 export const HOME = 'projects';
-export const MAIN_TABS = ['projects', 'dash', 'gantt', 'data', 'agent', 'models', ...ANALYSIS_TABS, 'planlab'];
+export const MAIN_TABS = ['home', 'projects', 'dash', 'gantt', 'data', 'agent', 'models', ...ANALYSIS_TABS, 'planlab'];
 export const LAB_TABS = ['sim', 'how', 'drag', 'valid'];
 
 // Eight ribbon groups (owner choice, Option A; the eighth is the PlanLab parity tab, F90) and the Fuse tab, which holds no screens of its own (it is a mode: the Fuse strip's
 // screens belong to their groups, see ribbon.js fuseActive). Every screen is in exactly one group; Projects (the home) sits first in Plan.
 export const GROUPS = [
+  { id: 'home', tabs: ['home'] }, // the Home page (docs/requirements/home-tab.prd.md HOM-001): first at every width, its own menu bar instead of the ribbon
   { id: 'assist', tabs: ['agent', 'models', 'how'] },
   { id: 'plan', tabs: ['projects', 'dash', 'data'] },
   { id: 'schedule', tabs: ['gantt', 'sim'] },
@@ -22,8 +23,8 @@ export const GROUPS = [
   { id: 'addins', tabs: [] }, // no screen of its own: extensions and Community are windows, the ribbon stays over the open screen
   { id: 'new', tabs: [] }, // no screen either: what shipped in the last days, from the What's new registry
 ];
-// The groups whose commands the ribbon carries: Assure (id 'fuse') draws its own toolbars.
-export const BAR_GROUPS = GROUPS.filter(g => g.id !== 'fuse');
+// The groups whose commands the ribbon carries: Assure (id 'fuse') draws its own toolbars, Home its own menu bar.
+export const BAR_GROUPS = GROUPS.filter(g => g.id !== 'fuse' && g.id !== 'home');
 
 export const groupOf = (tab) => { const g = GROUPS.find(x => x.tabs.includes(tab)); return g ? g.id : null; };
 
@@ -48,7 +49,7 @@ export function visibleGroups(width, groups = GROUPS) {
 }
 
 // "G" then a letter opens a screen (the key column of the grouped menus). Letters are unique across the screens.
-export const GO_KEYS = { dash: 'D', gantt: 'G', data: 'T', agent: 'A', models: 'M', timecost: 'C', assurance: 'U', risk: 'R', forensics: 'F', reports: 'P', planlab: 'B', sim: 'I', how: 'H', drag: 'L', valid: 'V' };
+export const GO_KEYS = { home: 'O', dash: 'D', gantt: 'G', data: 'T', agent: 'A', models: 'M', timecost: 'C', assurance: 'U', risk: 'R', forensics: 'F', reports: 'P', planlab: 'B', sim: 'I', how: 'H', drag: 'L', valid: 'V' };
 export const goTab = (letter) => { const L = String(letter || '').toUpperCase(); const e = Object.entries(GO_KEYS).find(([, k]) => k === L); return e ? e[0] : null; };
 
 // Alt+Shift+1..7: the group by position, and the screen it opens (the last used one when it still belongs to the group).

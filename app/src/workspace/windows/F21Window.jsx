@@ -258,7 +258,7 @@ export default function F21Window({ api }) {
           <Btn kind="ink" testid="f21-phase-menu" onClick={(e) => { const b = e.currentTarget.getBoundingClientRect(); setMenu({ x: b.left, y: b.bottom + 4 }); }}>{T('phase')} ▾</Btn>
           <Btn testid="f21-new-phase" disabled={!isMain} onClick={ops.new_same} title="Alt+Ins">+ {T('new_phase')}</Btn>
         </Strip>
-        <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 360px', gap: 10, padding: 10, overflow: 'auto' }}>
+        <div className="c02-split" style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 360px', gap: 10, padding: 10, overflow: 'auto' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
             <Panel testid="f21-tree" title={ST.structLabel(s)} sub={s.hidden ? T('excluded_note') : isMain ? T('tree_main_note') : s.kind === 'programme' ? T('pbs_note') : T('tree_note')} bodyStyle={{ padding: 0 }}>
               <Table cols={cols} rows={rows} rowKey={r => r.id} selected={[...sel, ...selAct.map(id => 'a:' + id)]} rowTestid={r => 'f21-row-' + r.id.replace(/[^\w.:~-]/g, '_')} maxHeight={420}

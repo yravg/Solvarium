@@ -10,8 +10,16 @@ export function runningOf(app) {
   const dj = app._spDragJob ? app._spDragJob.get() : null;
   let workers = 0;
   try { workers = mc ? (navigator.hardwareConcurrency ? Math.min(8, navigator.hardwareConcurrency) : 4) : 0; } catch { workers = 0; }
-  const opt = { running: st.anim && st.anim.phase === 'searching', paused: !(st.anim && st.anim.playing), iter: app._opt && app._opt.iter };
+  const opt = { running: st.anim && st.anim.phase === 'searching', paused: !(st.anim && st.anim.playing), iter: app._opt && app._opt.iter, session: app._opt && app._opt.session };
   return AC.runningJobs({ mc, drag: dj, opt, workers, jobs: jobs.list() });
+}
+
+// Cancel (or, for the optimizer, pause) a running job: the activity centre and the Session rail (views/SessionRail.jsx) share it
+export function cancelJob(app, v, j) {
+  if (j.id === 'mc') import('../../views/analysis/risk/common.jsx').then(m => m.cancelRun(app.analysisCtx(v)));
+  else if (j.id === 'drag') app.spiderRscDragCancel();
+  else if (j.id === 'opt') app.runOptimize();
+  else jobs.cancel(j.id); // a levelling search or any other registered job
 }
 
 export function notesOf(app, dismissed) {

@@ -190,7 +190,7 @@ export default function Header({ v, pv, app }) {
           {v.spider ? <ProfileChip s={v.spider} open={v.calcOpen} onToggle={v.onCalcToggle} /> : null}
           {v.spider ? <VarLoadChip s={v.spider} /> : null}
           {v.unitsSwitch ? <div className="seg" title={tr('nav.units_switch_title')} data-testid="units-switch">{v.unitsSwitch.map(u => <button key={u.key} type="button" onClick={u.onClick} className={'pill' + (u.on ? ' on' : '')} data-testid={'units-' + u.key}>{u.label}</button>)}</div> : null}
-          <input type="file" accept=".sm,.SM,.txt,.xer,.XER,.xml,.XML,.p6xml,.P6XML,.json,.xlsx,.xlsm,.csv" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} data-testid="import-input" />
+          <input type="file" accept=".sm,.SM,.txt,.xer,.XER,.xml,.XML,.p6xml,.P6XML,.json,.sprj,.xlsx,.xlsm,.csv" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} data-testid="import-input" />
           {v.importError ? <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#F0A48E', maxWidth: 230, lineHeight: 1.35 }}>{v.importError}</div> : null}
           <div className="spacer" />
           {v.playChip ? <button type="button" onClick={v.playChip.onClick} className="pill on" data-testid="header-playback" title="Time–Cost playback day · open Time–Cost">{v.playChip.label}</button> : null}
@@ -262,6 +262,7 @@ const projPill = (label, app) => {
 
 function GroupedHeader({ v, pv, app, ro, tabMap }) {
   const rp = useRibbonPref();
+  const homePage = !!(app && app.state && app.state.tab === 'home'); // HOM-002: Home has its own menu bar in the ribbon's place; quick pins sit on the title row
   const m = useBar(app, v), navMode = useNavMode(), tree = navMode === 'tree';
   const [pillMenu, setPillMenu] = React.useState(false);
   // Project tree mode: the tree is the U13 window; it opens with the mode and again each time the switch is pressed (setNavMode fires its event every time)
@@ -316,11 +317,11 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
               </div>
             ) : null}
           </div>
-          {app && app.wsOpen && (tree || rp.collapsed) ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}
+          {app && app.wsOpen && (tree || rp.collapsed || homePage) ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}
           <div className="spacer" />
           {app && app.wsOpen ? <BackNav app={app} tid="wq-nav" /> : null}
           {app && app.wsOpen ? <SearchButton app={app} /> : null}
-          <input type="file" accept=".sm,.SM,.txt,.xer,.XER,.xml,.XML,.p6xml,.P6XML,.json,.xlsx,.xlsm,.csv" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} data-testid="import-input" />
+          <input type="file" accept=".sm,.SM,.txt,.xer,.XER,.xml,.XML,.p6xml,.P6XML,.json,.sprj,.xlsx,.xlsm,.csv" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} data-testid="import-input" />
           <div style={{ position: 'relative' }}>
             <button type="button" onClick={lv ? lv.onToggle : hmOpen('level', [{ type: 'head', title: tr('ws.hdr.menu_level') }, { type: 'item', key: 'level', testid: 'hdr-menu-level-now', label: levelNow, hint: 'Ctrl+F9', run: v.onLevel }, { type: 'item', key: 'reset', testid: 'hdr-menu-level-reset', label: tr('ws.rb.back_cpm'), run: v.onReset }, ...ruleMenuItems(app, tr)])} className={'btn primary' + (nextLevel ? ' next' : '')} data-testid="level-airl" disabled={ro} aria-haspopup="menu" aria-expanded={(lv ? lv.open : hm && hm.kind === 'level') ? 'true' : 'false'} title={viewOnlyTitle(ro, 'level') || (nextLevel ? levelNow + ': ' + tr('ws.rb.next_step') + ' · ' : '') + tr('ws.kpi.level_tip')}>{levelNow}<span className="caret-ic" data-testid="level-caret" title={lv ? tr('spider.level_caret_title') : tr('ws.a11y.level_menu')}><G n="chevd" s={12} /></span></button>
             {lv && lv.open ? <SpiderLevelMenu lv={lv} lead={{ label: levelNow, run: v.onLevel, disabled: ro }} /> : null}
@@ -364,7 +365,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
           <DisplayMenu app={app} m={m} tabs={tabMap} tree={tree} />
           {tree ? null : <RibbonFold />}
         </div>
-        {tree ? null : <div className="rb-row">{app && app.wsOpen && !rp.collapsed ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}<div className="rb-main"><Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} /></div></div>}
+        {tree || homePage ? null : <div className="rb-row">{app && app.wsOpen && !rp.collapsed ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}<div className="rb-main"><Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} /></div></div>}
       </div>
       <ViewerBanner />
       <EditionBanner app={app} />

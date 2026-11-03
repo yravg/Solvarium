@@ -55,6 +55,7 @@ export function matchShellKey(e) {
   if (a && !c && k.startsWith('Arrow')) return 'snap-' + k.slice(5).toLowerCase();
   if (c && a && /^[1-9]$/.test(k)) return 'focus-' + k;
   if (a && s && k === 'Enter') return 'max';
+  if (c && !a && !s && k === '\\') return 'home-pane'; // HUB-005: Ctrl+\\ shows or hides the work pane on Home
   if (k === 'Escape') return 'esc';
   return null;
 }

@@ -512,8 +512,8 @@ const mItem = ([i, t, , k, n], none, fresh) => i === 'pick'
   ? `<button type="button" class="pk" aria-haspopup="listbox"${fresh ? ' aria-disabled="true"' : ''}>${ic('folder')}${fresh ? 'No schedules yet' : t}${ic('chev', 'cv')}</button>`
   : i === 'seg' ? `<span class="sg" role="group" aria-label="Recent schedules"><button type="button" aria-pressed="true">Cards</button><button type="button" aria-pressed="false">Table</button></span>`
   : `<button type="button" class="mi"${n && none ? ' aria-disabled="true" title="Needs a schedule"' : ''}>${i ? ic(i) : ''}${t}${k ? `<kbd>${k}</kbd>` : ''}</button>`;
-const menuBar = (on, { none = false, side = false, narrow = false, fresh = false } = {}) => { // none: items that need a schedule are greyed, the reason is the first line of the tab sentence (HOM-041)
-  const m = MENU.find(x => x[0] === on), shown = narrow ? MENU.slice(0, 4) : MENU;
+const menuBar = (on, { none = false, side = false, narrow = false, fresh = false, menu = MENU } = {}) => { // none: items that need a schedule are greyed, the reason is the first line of the tab sentence (HOM-041)
+  const m = menu.find(x => x[0] === on), shown = narrow ? menu.slice(0, 4) : menu;
   const groups = narrow ? m[3].slice(0, 3) : m[3], folded = narrow ? m[3].slice(3) : [];
   const tabsRow = `<div class="mbt" role="tablist" aria-label="Home menu"><button type="button" class="tg" aria-expanded="${side}" aria-controls="home-side" aria-label="Side menu">${ic('list')}${narrow ? '' : 'Side menu'}</button>${shown.map(x => `<button type="button" role="tab" aria-selected="${x[0] === on}">${x[1]}</button>`).join('')}${narrow ? `<button type="button" aria-haspopup="menu">More ${ic('chev', 'cv')}</button>` : ''}</div>`;
   const grp = ([gl, items]) => `<div class="grp"><div class="gi3">${items.map(it => mItem(it, none, fresh)).join('')}</div><span class="gl">${gl}</span></div>`;
@@ -573,7 +573,311 @@ ${swaps(views)}
   boards.push({ file: 'HM15-menu-bar.dc.html', title: 'HM15 · Home menu bar and side menu', code: 'HM15', name: 'Home menu bar and side menu', ext: 'Six menu tabs, the side menu, 1024 px, and the five HM09 pieces placed.', h: 1480, own: true });
 }
 
-writeFileSync(R + '/Main.dc.html', page('Solvarium Home tab', `<div class="cvr"><div style="display: flex; flex-direction: column; gap: 12px"><span class="ey">Solvarium · canvas version 4 · draft for owner review · 2 Nov 2026</span><h1>Home tab</h1><p class="lead">A dedicated first tab: drop a schedule or ask Skedy one question, in a simpler form than Assist. Same structure as the Milestone home, drawn with Solvarium tokens on the real app chrome.</p></div>
+// ---------- Version 5: Home as hub (docs/requirements/home-hub.prd.md). HM16 work pane, HM17 Session rail, HM18 SolvaMods ----------
+// Pane bodies are captures of the live windows at pane width (demo Riverside Depot, 2 Nov 2026); their own title row is cut, the pane tab replaces it.
+const css5 = String.raw`
+.wp{flex:none;display:flex;flex-direction:column;background:var(--surface);border-left:1px solid var(--line-2);min-height:0;overflow:hidden}
+.wpt{flex:none;height:34px;display:flex;align-items:stretch;gap:0;padding:0 4px 0 0;background:var(--panel);border-bottom:1px solid var(--line-2)}
+.wtb{border:0;background:transparent;display:inline-flex;align-items:center;gap:6px;padding:0 6px 0 12px;max-width:190px;font-size:12.5px;font-weight:500;color:var(--muted);border-right:1px solid var(--line);border-bottom:2px solid transparent}
+.wtb span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wtb[aria-selected=true]{background:var(--surface);color:var(--text);font-weight:600;border-bottom-color:var(--accent)}
+.wtb .wx{width:18px;height:18px;border-radius:var(--radius-s);display:inline-flex;align-items:center;justify-content:center;font-size:14px;color:var(--muted)}
+.wtb.terr span:first-child{color:var(--bad-ink)}
+.wsp{flex:1}
+.ib2{width:28px;height:28px;align-self:center;border:0;border-radius:var(--radius-m);background:transparent;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.ib2.on{background:var(--accent-soft)}
+.ib2 img{width:14px;height:14px}
+.wpb{flex:1;min-height:0;overflow:hidden;position:relative;background:var(--surface)}
+.wpc{display:block;margin-top:-36px}
+.wpc.dim{opacity:.35}
+.wpe{padding:24px 20px;display:flex;flex-direction:column;gap:12px}
+.wpe .em{background:var(--surface)}
+.wpn{position:absolute;left:16px;right:16px;top:16px;z-index:2;padding:12px 14px;border-radius:var(--radius-l);background:var(--warn-soft);box-shadow:inset 0 0 0 1px var(--warn-line);display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:19px}
+.wpn b{color:var(--warn-ink)}
+.wpn div{display:flex;gap:8px}
+.chip{align-self:flex-start;height:28px;border:0;border-radius:14px;padding:0 12px;background:var(--accent-soft);color:var(--accent-ink);font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.chip.on{outline:2px solid var(--accent);outline-offset:1px}
+.wnl{padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+.wnh{display:flex;align-items:center;gap:8px;font-size:13px}
+.wnh b{font-size:15px;font-weight:600}
+.wni{border-radius:var(--radius-l);box-shadow:0 0 0 1px var(--line);padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.wni div{display:flex;align-items:center;gap:8px}
+.wni b{font-size:13.5px;font-weight:600;flex:1;min-width:0}
+.wni p{margin:0;font-size:12.5px;line-height:18px;color:var(--text-2)}
+.nb{height:18px;padding:0 6px;border-radius:var(--radius-s);background:var(--ok-soft);color:var(--ok-ink);font-size:11px;line-height:18px;font-weight:600;flex:none}
+.nb.im{background:var(--accent-soft);color:var(--accent-ink)}
+.sr{flex:none;width:300px;background:var(--panel);border-left:1px solid var(--line-2);display:flex;flex-direction:column;overflow:hidden;position:relative}
+.sr.c{width:40px;align-items:center;padding-top:6px}
+.srh{flex:none;height:40px;display:flex;align-items:center;gap:4px;padding:0 6px;border-bottom:1px solid var(--line-2)}
+.ssw{flex:1;min-width:0;height:28px;border:0;border-radius:var(--radius-m);background:transparent;display:flex;align-items:center;gap:6px;padding:0 6px;font-size:13px;text-align:left}
+.ssw b{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ssw[aria-expanded=true]{background:var(--surface);box-shadow:0 0 0 1px var(--line-2)}
+.srb{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.ssb{border:0;background:transparent;padding:0;display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600}
+.ssh img.shut{transform:rotate(-90deg)}
+.ss{padding:8px 12px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.ssh{margin:0;display:flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;color:var(--text)}
+.ssh img{width:12px;height:12px;opacity:.6}
+.ssh .ssn{margin-left:auto;font-size:12px;font-weight:500;color:var(--muted)}
+.sl{display:flex;align-items:center;gap:8px;font-size:12.5px;line-height:18px;min-width:0}
+.sl img{width:14px;height:14px;flex:none}
+.sl span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl small{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.sl.mu{color:var(--muted)}
+.sl.mu span{white-space:normal}
+.srb>*,.ss>*{min-width:0}
+.cbar{height:8px;border-radius:4px;background:var(--track);display:flex;overflow:hidden}
+.cbar i{display:block;height:8px}
+.k1{background:var(--accent-2)}.k2{background:var(--accent)}.k3{background:var(--warn)}.k4{background:var(--ok)}.k5{background:var(--dim)}
+.clg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px;font-size:11.5px;color:var(--text-2)}
+.clg span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.clg i{width:8px;height:8px;border-radius:2px;flex:none}
+.sbt{align-self:flex-start;height:24px;border:0;border-radius:var(--radius-m);padding:0 8px;background:var(--surface);box-shadow:0 0 0 .5px rgba(0,0,0,.14),0 1px 1px rgba(0,0,0,.04);font-size:12px;font-weight:500}
+.sbt.p{background:var(--accent);color:var(--on-accent);box-shadow:none;font-weight:600}
+.chg{border-radius:var(--radius-m);background:var(--surface);box-shadow:0 0 0 1px var(--line);padding:8px 10px;display:flex;flex-direction:column;gap:4px}
+.chg b{font-size:12.5px;font-weight:600;line-height:17px}
+.chg .meta{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:11.5px;color:var(--muted)}
+.chg .meta .dn{color:var(--bad-ink);font-weight:600}
+.chg .meta .ok{color:var(--ok-ink);font-weight:600}
+.chg .act{display:flex;gap:6px;align-items:center}
+.st2{height:18px;padding:0 6px;border-radius:9px;font-size:11px;line-height:18px;font-weight:600}
+.st2.w{background:var(--warn-soft);color:var(--warn-ink);box-shadow:inset 0 0 0 1px var(--warn-line)}
+.st2.a{background:var(--ok-soft);color:var(--ok-ink);box-shadow:inset 0 0 0 1px var(--ok-line)}
+.bgt{display:flex;align-items:center;gap:8px;font-size:12.5px}
+.bgt span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bgt small{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.spin{width:10px;height:10px;border-radius:50%;border:2px solid var(--accent-soft);border-top-color:var(--accent);flex:none}
+.sdd{position:absolute;left:8px;right:8px;top:38px;z-index:3;background:var(--surface);border-radius:var(--radius-l);box-shadow:var(--shadow-win);padding:8px;display:flex;flex-direction:column;gap:2px}
+.sdd input{height:28px;border:0;border-radius:var(--radius-m);box-shadow:0 0 0 1px var(--line-2);padding:0 8px;font-size:12.5px;margin-bottom:4px}
+.sdd .gh{font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:6px 6px 2px}
+.sdr{border:0;background:transparent;border-radius:var(--radius-m);display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:5px 8px;text-align:left}
+.sdr b{font-size:12.5px;font-weight:500}
+.sdr small{font-size:11.5px;color:var(--muted)}
+.sdr[aria-selected=true]{background:var(--accent-soft)}
+.sdr[aria-selected=true] b{color:var(--accent-ink);font-weight:600}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.18)}
+.ovl{position:absolute;top:0;bottom:0;right:0;z-index:2;box-shadow:var(--shadow-win)}
+.stw{position:relative;flex:none}
+.sti{position:absolute;right:250px;top:2px;height:20px;padding:0 8px;border-radius:var(--radius-s);background:var(--accent-soft);color:var(--accent-ink);font-size:11.5px;font-weight:600;line-height:20px;outline:1.5px dashed var(--accent);outline-offset:1px}
+.band{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:var(--radius-l);background:var(--warn-soft);box-shadow:inset 0 0 0 1px var(--warn-line);font-size:13px;line-height:19px}
+.band p{margin:0;flex:1;min-width:0}
+.mt{height:18px;padding:0 6px;border-radius:var(--radius-s);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line-2);font-size:11px;line-height:18px;font-weight:600;color:var(--text-2);flex:none}
+.mv{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.mv h3{margin:0;font-size:15px;font-weight:600}
+.mv p{margin:0;font-size:12.5px;color:var(--text-2)}
+.mv .tb td,.mv .tb th{padding:0 8px}
+.crb{height:18px;padding:0 6px;border-radius:var(--radius-s);background:var(--bad-soft);color:var(--bad-ink);font-size:11px;line-height:18px;font-weight:600}
+.slp{position:absolute;left:0;right:0;bottom:calc(100% + 6px);z-index:3;background:var(--surface);border-radius:var(--radius-l);box-shadow:var(--shadow-win);padding:6px;display:flex;flex-direction:column;gap:1px}
+.slr{border:0;background:transparent;border-radius:var(--radius-m);display:flex;align-items:center;gap:10px;padding:6px 8px;text-align:left;font-size:13px}
+.slr code{font-family:var(--font-code);font-size:12.5px;font-weight:600;color:var(--text);min-width:150px}
+.slr span{flex:1;color:var(--muted);font-size:12.5px}
+.slr[aria-selected=true]{background:var(--accent-soft)}
+.slr span.mt{margin-left:auto;flex:none;color:var(--text-2)}
+.slp .gh{font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:6px 8px 2px}
+.cmp.rel{position:relative}
+.mods{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.mods .top{display:flex;align-items:center;gap:8px}
+.mods .top b{font-size:15px;font-weight:600;flex:1}
+.safe{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--radius-l);box-shadow:0 0 0 1px var(--line);font-size:12.5px}
+.safe p{margin:0;flex:1;color:var(--text-2)}
+.safe b{color:var(--text)}
+.sw{width:32px;height:18px;border-radius:9px;background:var(--track);position:relative;flex:none;border:0;padding:0}
+.sw::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sw[aria-checked=true]{background:var(--accent)}
+.sw[aria-checked=true]::after{left:16px}
+.mr{border-radius:var(--radius-l);box-shadow:0 0 0 1px var(--line);padding:10px 12px;display:flex;flex-direction:column;gap:5px}
+.mr .h{display:flex;align-items:center;gap:8px}
+.mr .h b{font-size:13.5px;font-weight:600;flex:1;min-width:0}
+.mr p{margin:0;font-size:12.5px;line-height:18px;color:var(--text-2)}
+.mr .pts{display:flex;flex-wrap:wrap;gap:4px}
+.mr .pts span{height:18px;padding:0 6px;border-radius:var(--radius-s);background:var(--card-2);font-family:var(--font-code);font-size:11px;line-height:18px;color:var(--text-2)}
+.mr.bad{box-shadow:0 0 0 1px var(--bad-line);background:var(--bad-soft)}
+.tier{height:18px;padding:0 6px;border-radius:var(--radius-s);font-size:11px;line-height:18px;font-weight:600;background:var(--card-2);color:var(--text-2);flex:none}
+.tier.t1{background:var(--accent-soft);color:var(--accent-ink)}
+.tier.t2{background:var(--warn-soft);color:var(--warn-ink)}
+.dlg{position:absolute;left:50%;top:150px;transform:translateX(-50%);z-index:3;width:520px;background:var(--surface);border-radius:var(--radius-xl);box-shadow:var(--shadow-win);padding:20px 22px;display:flex;flex-direction:column;gap:12px}
+.dlg h2{margin:0;font-size:17px;font-weight:600}
+.dlg p{margin:0;font-size:13px;line-height:19px;color:var(--text-2)}
+.dlg .pr2{display:flex;flex-direction:column;gap:6px}
+.dlg .pr2 div{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:19px}
+.dlg .pr2 div span:last-child{flex:1}
+.dlg .ft{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+.code{margin:0;padding:10px 12px;border-radius:var(--radius-m);background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);font-family:var(--font-code);font-size:11.5px;line-height:17px;white-space:pre;overflow:hidden;color:var(--text)}
+.flow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px}
+.flow span.b{padding:6px 10px;border-radius:var(--radius-m);background:var(--surface);box-shadow:0 0 0 1px var(--line-2);font-weight:500}
+.flow span.b.a{background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent-ink);font-weight:600}
+.cc{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;background:var(--surface);border-radius:var(--radius-l);box-shadow:var(--shadow-card);overflow:hidden}
+.cc th{height:32px;padding:0 12px;text-align:left;font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line-2);background:var(--panel)}
+.cc td{padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top;line-height:19px}
+.cc code{font-family:var(--font-code);font-size:12px;color:var(--accent-ink)}
+.pad{height:100%;overflow:hidden;padding:20px 24px;background:var(--panel);display:flex;flex-direction:column;gap:14px}
+.two2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;min-height:0}
+.card2{background:var(--surface);border-radius:var(--radius-l);box-shadow:var(--shadow-card);padding:14px 16px;display:flex;flex-direction:column;gap:8px;min-width:0;overflow:hidden}
+.card2 h3{margin:0;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+`;
+writeFileSync(R + '/home.css', css + css5);
+
+const RIV = 'Riverside Depot — new build';
+const hubV = ({ page, pane = '', rail = '', tab = 'skedy', menu, st = 'c-L-status', side = false, extra = '', stItem = '' }) => `<div class="v" style="position: relative"><img src="img/c-L-top.png" width="1528" height="80" alt="Title row and tab row, Home selected">${menuBar(tab, { menu })}<div class="mid"><img class="rail" src="img/c-L-rail.png" width="25" height="856" alt="Icon rail">${side ? sideMenu() : ''}<main class="pg"><div class="col">${page}</div></main>${pane}${rail}</div><div class="stw"><img src="img/${st}.png" width="1528" height="24" alt="Status bar">${stItem}</div>${extra}</div>`;
+const X = (t) => `<span class="wx" role="button" aria-label="Close ${t}">×</span>`;
+const paneTabs = (tabs) => `<div class="wpt" role="tablist" aria-label="Open features">${tabs.map(([t, on, er]) => `<button type="button" role="tab" aria-selected="${!!on}" class="wtb${er ? ' terr' : ''}"><span>${t}</span>${X(t)}</button>`).join('')}<span class="wsp"></span><button type="button" class="ib2" aria-label="Pop out to a window">${ic('arrow')}</button><button type="button" class="ib2" aria-label="Collapse the work pane">${ic('chev')}</button></div>`;
+const pane = (tabs, body, w = 560) => `<aside class="wp" style="width: ${w}px" aria-label="Work pane">${paneTabs(tabs)}<div class="wpb">${body}</div></aside>`;
+const capt = (f, alt, w = 560, dim = false) => `<img class="wpc${dim ? ' dim' : ''}" src="img/${f}.png" width="${w}" height="720" alt="${alt}, live capture at pane width">`;
+const qa = (q, a, chip, more = '', src = 'From the feature catalogue · works offline') => `<div class="q">${q}</div><div class="an"><span class="who">Skedy</span><p>${a}</p>${more}${chip ? `<button type="button" class="chip on">${chip} ${ic('arrow')}</button>` : ''}${src ? `<span class="src">${src}</span>` : ''}</div>`;
+const helloS = (line) => `<div class="hello"><h1 class="hi">${line || 'Evening. One more question?'}</h1><p class="ctx"><b>${RIV}</b> · 30 activities · data date 2026-11-02</p></div>`;
+const cmpS = composer();
+const cmpRules = cmpS.replace('Skedy · Sonnet', 'Skedy · Rules'); // no model connected: the status chip reads Rules, as in the live app
+
+// ---- HM16 · Work pane
+{
+  const T3 = [['SolvaHealth · Health checks', 1], ['Calendars'], ['What’s new tour']];
+  const wnItem = (b, t, p) => `<div class="wni"><div><span class="nb${b === 'Improved' ? ' im' : ''}">${b}</span><b>${t}</b><button type="button" class="sbt p">Try it here</button><button type="button" class="sbt">Mark as seen</button></div><p>${p}</p></div>`;
+  const wnPane = `<div class="wnl"><div class="wnh"><b>What’s new tour</b><span class="tag">214 not seen yet</span></div>${[
+    ['New', 'Home opens first', 'Solvarium now opens on Home: a greeting, a menu bar and a side menu with your recent schedules.'],
+    ['New', 'Ask Skedy from Home', 'Type a question on Home and press Enter: it goes to the same Skedy chat as Assist.'],
+    ['New', 'Drop a schedule on Home', 'Drop a P6, MS Project, Spider or PSPLIB file on Home. Solvarium checks it before it opens.'],
+    ['Improved', 'Import checks and errors on Home', 'A failed import says why and keeps the open project as it was.'],
+    ['New', 'Skedy’s first look when a schedule opens', 'Critical path, health, drag and over-capacity in four lines, read-only.'],
+  ].map(x => wnItem(...x)).join('')}</div>`;
+  const tooNarrow = `<div class="wpn" role="status"><b>Calendars needs more room than the pane.</b><span>It needs about 900 px; the pane is 560 px. Below its minimum width a window opens as a float, with this note (Q6).</span><div><button type="button" class="sbt p">Open as a window</button><button type="button" class="sbt">Widen the pane</button></div></div>${capt('p-F03', 'Calendars at 560 px: the name and interval fields clip', 560, true)}`;
+  const needs = `<div class="wpe"><div class="em">${ic('folder')}<div><b>Needs an open schedule</b><span>SolvaHealth checks a schedule. Open one, then this tab fills.</span></div><button type="button" class="bt">Open a schedule</button></div><p class="prc">Today the window shows the built-in sample instead, which reads as if it were your schedule. HUB-007 replaces that on Home.</p></div>`;
+  const failed = `<div class="er" role="alert">${ic('err')}<div class="erb"><span class="ert">Calendars could not load</span><p class="erm">The window’s code did not arrive (a chunk failed to load). Your schedule and the other tabs are not affected.</p><div class="era"><button type="button" class="bt">Retry</button><button type="button" class="bg">Open as a window</button><button type="button" class="bg">Copy details</button></div></div></div>`;
+  const n1024 = `<div class="f1024"><div class="win s"><div class="v" style="position: relative"><img src="img/c-S-top.png" width="1024" height="80" alt="Title row and tab row, Home selected">${menuBar('skedy', { narrow: true })}<div class="mid" style="position: relative"><img class="rail" src="img/c-S-rail.png" width="25" height="664" alt="Icon rail"><main class="pg"><div class="col">${helloS()}${cmpS}${starts()}</div></main><div class="scrim"></div><div class="ovl">${pane(T3, capt('p-F85-520', 'SolvaHealth', 520), 520)}</div></div><img src="img/c-S-status.png" width="1024" height="24" alt="Status bar"></div></div><div class="side">${noteCards([
+    ['At 1024 px (HUB-006)', ['Below 1100 px the pane slides over the page', 'Width at most 90 % of the page: here 520 px', 'Esc or a click on the dimmed page closes it; focus returns to the item that opened it', 'No sideways scroll; tabs past the width scroll inside the tab strip']],
+    ['Keyboard (HUB-005)', ['Ctrl+\\ toggles the pane, F6 moves focus page → pane → back', 'Left and Right move between pane tabs, Delete or Ctrl+W closes the active one', 'Esc in the pane returns focus to the composer', 'Every tab, close and pop-out button has a label']],
+  ])}</div></div>`;
+  const views = [
+    { id: 'before', label: 'Before: New', html: shot('b-new', 'Today: the New tab opens the tour in the left panel, beside Home') },
+    { id: 'before2', label: 'Before: a feature', html: shot('b-store', 'Today: a feature opened from Home floats over it') },
+    { id: 'pane', label: 'Three tabs', html: hubV({ page: `${helloS()}${cmpS}${starts()}`, pane: pane(T3, capt('p-F85', 'SolvaHealth')) }) },
+    { id: 'chip', label: 'Skedy opens it', html: hubV({ page: `${helloS()}${qa('Where do I set public holidays?', 'Holidays are calendar exceptions. They live in <b>Calendars</b> (Plan tab, F03): pick the calendar, then <b>Calendar exceptions</b>. Changes there collect in the window and apply as one undoable step.', 'Open Calendars')}${cmpS}`, pane: pane([['SolvaHealth · Health checks'], ['Calendars', 1]], capt('p-F03-760', 'Calendars', 760), 760) }) },
+    { id: 'try', label: 'New: Try it here', html: hubV({ page: `${helloS()}${cmpS}${starts()}`, pane: pane([['What’s new tour', 1]], wnPane), tab: 'help' }) },
+    { id: 'narrowwin', label: 'Too narrow', html: hubV({ page: `${helloS()}${cmpS}${starts()}`, pane: pane([['SolvaHealth · Health checks'], ['Calendars', 1]], tooNarrow) }) },
+    { id: 'needs', label: 'Needs a schedule', html: hubV({ page: `${hello(true)}${composer({ none: true })}${starts(true)}`, pane: pane([['SolvaHealth · Health checks', 1]], needs), st: 'c-L-status0' }) },
+    { id: 'failed', label: 'Load failed', html: hubV({ page: `${helloS()}${cmpS}${starts()}`, pane: pane([['SolvaHealth · Health checks'], ['Calendars', 1, 1]], `<div class="wpe">${failed}</div>`) }) },
+    { id: 'narrow', label: '1024 px', html: n1024 },
+  ];
+  views.forEach(v => { v.first = v.id === 'pane'; });
+  const body = `<div class="board tall"><div class="hd2"><div class="hdt"><span class="ey">HM16 · version 5</span><h1 class="ttl">Work pane: features open beside Home</h1><p class="ext">A dock zone of the window system on the right of Home. The page keeps the composer and the thread; the feature opens next to it.</p></div><div class="vw" role="group" aria-label="Compare">${views.map(v => `<button type="button" aria-pressed="{{is_${v.id}}}" onClick="{{go_${v.id}}}">${v.label}</button>`).join('')}</div></div><div class="win">
+${swaps(views)}
+</div><div class="notes">${noteCards([
+    ['PRD rows', ['HUB-001 the right dock zone, same window code as a float', 'HUB-002 opens from New, menu, Start from, side menu add-ins, Skedy chip', 'HUB-003 tabs with Close and Pop out; HUB-004 width and tabs remembered', 'HUB-007 needs a schedule; HUB-008 a failed load stays in its tab', 'HUB-010 Try it here; HUB-024 the Open chip']],
+    ['Read this', ['Pane bodies are the live windows captured at pane width; their title row is cut, the pane tab replaces it', 'Before is the live app on the demo, 2 Nov 2026', 'Too narrow is real: Calendars clips at 560 and at 760 px', 'Pop out moves a tab to a float or its main tab without reloading']],
+    ['Owner decides', ['Q2: pane on Home only (recommended), or on every tab', 'Q6: a window below its minimum width opens as a float with a note (recommended), after an audit of every window at 420 px', 'Width: 560 px default, resizable from 420 px to 60 % of the window']],
+  ])}</div></div>`;
+  writeFileSync(`${R}/HM16-work-pane.dc.html`, page('HM16 Work pane', body, logicOf(views, 'pane'), 1640, 1480));
+  boards.push({ file: 'HM16-work-pane.dc.html', title: 'HM16 · Work pane: features open beside Home', code: 'HM16', name: 'Work pane: features open beside Home', ext: 'Three tabs, Skedy opens a feature, Try it here, too narrow, needs a schedule, load failed, 1024 px.', h: 1480, v5: 1 });
+}
+
+// ---- HM17 · Session rail (the Claude Code session panel, for a Skedy session)
+const sec = (t, n, inner, shut) => `<section class="ss"><h3 class="ssh"><button type="button" class="ssb" aria-expanded="${!shut}">${ic('chev', shut ? 'shut' : '')}${t}</button>${n != null ? `<span class="ssn">${n}</span>` : ''}</h3>${shut ? '' : inner}</section>`;
+const sline = (i, t, s, cls = '') => `<div class="sl${cls ? ' ' + cls : ''}">${i ? ic(i) : ''}<span>${t}</span>${s ? `<small>${s}</small>` : ''}</div>`;
+const CTX = [['k1', 'Messages', 9], ['k2', 'Schedule facts', 6], ['k3', 'Catalogue', 3], ['k4', 'Memory', 2], ['k5', 'Tools', 1]];
+const ctxSec = (off) => off
+  ? sec('Context', 'rule engine', `${sline('', 'No model: the rules read the schedule facts and the catalogue directly.', '', 'mu')}<div class="cbar"><i class="k2" style="width: 30%"></i><i class="k3" style="width: 12%"></i></div><div class="clg"><span><i class="k2"></i>Schedule facts 14 KB</span><span><i class="k3"></i>Catalogue 6 KB</span></div>`)
+  : sec('Context', '21 % used', `<div class="cbar">${CTX.map(([k, , p]) => `<i class="${k}" style="width: ${p}%"></i>`).join('')}</div><div class="clg">${CTX.map(([k, t, p]) => `<span><i class="${k}"></i>${t} ${p} %</span>`).join('')}</div><button type="button" class="sbt">Compact session</button>`);
+const chg = (t, meta, state, acts) => `<div class="chg"><b>${t}</b><div class="meta">${meta}</div><div class="act">${state}${acts}</div></div>`;
+const changes = (off) => sec('Changes', off ? '0' : '2', off ? sline('', 'No proposals in this session yet.', '', 'mu')
+  : chg('Delay Groundworks by 10 days', '<span>1 edit</span><span class="dn">finish +10 d</span><span>DCMA 13 / 14</span>', '<span class="st2 w">Waiting for Accept</span>', '<span class="wsp"></span><button type="button" class="sbt">Review</button><button type="button" class="sbt p">Accept</button>')
+  + chg('Public holidays 2024 on wd5', '<span>12 exceptions</span><span class="dn">finish +3 d</span><span class="ok">guards pass</span>', '<span class="st2 a">Applied</span>', '<span class="wsp"></span><button type="button" class="sbt">Undo</button>'));
+const srail = ({ off = false, dd = false, title = 'Holiday calendar check' } = {}) => `<aside class="sr" aria-label="Session rail"><div class="srh"><button type="button" class="ib2 on" aria-label="Hide the session rail" aria-expanded="true">${ic('list')}</button><button type="button" class="ssw" aria-haspopup="listbox" aria-expanded="${dd}"><b>${title}</b>${ic('chev', 'cv')}</button><button type="button" class="ib2" aria-label="New session">${ic('plus')}</button></div>${dd ? `<div class="sdd" role="listbox" aria-label="Sessions"><input type="search" aria-label="Search sessions" placeholder="Search sessions"><span class="gh">${RIV} · today</span><button type="button" class="sdr" role="option" aria-selected="true"><b>Holiday calendar check</b><small>2 pane tabs · 1 waiting for Accept</small></button><button type="button" class="sdr" role="option" aria-selected="false"><b>Why does A23 start so late?</b><small>1 h ago · done</small></button><span class="gh">Yesterday</span><button type="button" class="sdr" role="option" aria-selected="false"><b>Weekly look-ahead · pinned</b><small>3 outputs</small></button><button type="button" class="sdr" role="option" aria-selected="false"><b>Delay Groundworks scenarios</b><small>2 proposals · applied</small></button><span class="gh">Other schedules</span><button type="button" class="sdr" role="option" aria-selected="false"><b>All schedules’ sessions</b><small>SES-010, P1</small></button></div>` : ''}<div class="srb">`
+  + sec('Environment', null, `${sline('folder', RIV, 'Update 1')}${sline('', 'Data date 2026-11-02 · day grid engine', '', 'mu')}`)
+  + ctxSec(off)
+  + sec('Connectors', off ? '0 connected' : '3 connected', off ? `${sline('', 'No model connected. Answers come from the rules and the catalogue.', '', 'mu')}<button type="button" class="sbt">Connect a model</button>` : `${sline('ok', 'Claude (login)', 'model')}${sline('ok', 'Primavera P6 · XER', 'import')}${sline('ok', 'Excel sync', 'linked')}`, !off)
+  + sec('Outputs', off ? '1' : '5', off ? sline('file', 'Schedule summary card', '10:31') : `${sline('file', 'Health report (PDF)', '10:42')}${sline('list', 'Critical path list', '10:31')}<button type="button" class="lnk">Show 3 more ${ic('arrow')}</button>`)
+  + changes(off)
+  + sec('Background tasks', off ? '0' : '2 running · 3 finished', off ? sline('', 'Nothing running.', '', 'mu') : `<div class="bgt"><i class="spin"></i><span>Optimize · ordering search</span><small>2 m</small><button type="button" class="sbt">Stop</button></div><div class="bgt"><i class="spin"></i><span>Monte Carlo · 1,000 runs</span><small>38 s</small><button type="button" class="sbt">Stop</button></div>`)
+  + `</div></aside>`;
+const railC = `<aside class="sr c" aria-label="Session rail"><button type="button" class="ib2" aria-label="Show the session rail" aria-expanded="false">${ic('list')}</button></aside>`;
+{
+  const thread = `${helloS()}${qa('Add the 2024 public holidays to the 5-day calendar', 'I drafted it as a proposal: 12 exceptions on wd5. It moves the finish by 3 working days. Nothing changes until you press Accept.', '', '', 'Proposal · waiting for Accept in the Session rail')}${cmpS}`;
+  const map = `<div class="pad"><table class="cc"><thead><tr><th style="width: 22%">Claude Code session panel</th><th style="width: 30%">Solvarium Session rail</th><th>Comes from</th></tr></thead><tbody>${[
+    ['List icon toggles the panel', 'List icon on the right of Home; open or closed is remembered', 'Layout store <code>airl.ws.panels.v1</code> (SES-001)'],
+    ['Environment: the branch', 'The open schedule, its version, data date, engine mode; click to switch', '<code>projActive()</code>, status bar values (SES-002)'],
+    ['Context: % used by kind, Compact session', 'Skedy context by kind; Compact summarises old turns into session memory', '<code>buildGrounding</code>, the sizes actually sent (SES-003)'],
+    ['Connectors: count', 'Models, P6, MS Project, Spider, Excel, MCP agents, each with status', 'Models tab, connections (SES-004)'],
+    ['Outputs: files and artifacts', 'Reports, exports, scenarios, charts; a click opens it in the work pane', 'Session record <code>outputs</code> (SES-005)'],
+    ['Changes: PRs, +/- lines, checks, Mark ready', 'Proposals: edits, finish +/- days, DCMA and guards, Review, Accept, Undo', 'Proposal path <code>resolveEditIntent</code> → Accept (SES-006)'],
+    ['Background tasks: age, stop, N finished', 'Optimize, levelling, Monte Carlo, import, mod runs: age, Stop, N finished', '<code>wsJobs</code> filtered by session id (SES-007)'],
+    ['Session list (left sidebar)', 'Switcher at the top of the rail: past sessions of this schedule, New session', '<code>agent/sessions.js</code> (SES-008)'],
+  ].map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table><div class="two2"><div class="card2"><h3>What stays the same</h3><p class="ern">Accept is the only way a change lands, from the rail too. Accept here is the same call as on the proposal card: one undo step.</p><p class="ern">The rail shows one session. It is not a list of floating windows.</p></div><div class="card2"><h3>Owner decides (Q1)</h3><p class="ern">Lists open in the left panel by rule. The rail is a session panel, so this board puts it on the right, like Claude Code, collapsible to its icon. The session list inside it is a dropdown, never a floating window. Recommended: yes.</p></div></div></div>`;
+  const n1024 = `<div class="f1024"><div class="win s"><div class="v"><img src="img/c-S-top.png" width="1024" height="80" alt="Title row and tab row, Home selected">${menuBar('skedy', { narrow: true })}<div class="mid" style="position: relative"><img class="rail" src="img/c-S-rail.png" width="25" height="664" alt="Icon rail"><main class="pg"><div class="col">${thread}</div></main><div class="scrim"></div><div class="ovl">${srail()}</div></div><img src="img/c-S-status.png" width="1024" height="24" alt="Status bar"></div></div><div class="side">${noteCards([
+    ['At 1024 px', ['The rail starts closed: only its icon shows', 'Open, it slides over the page; Esc or a click outside closes it', 'With the pane open too, the rail opens over the pane']],
+    ['Keyboard', ['The list icon is a toggle button with aria-expanded', 'Section headings fold with Enter; the fold state is remembered', 'The switcher is a listbox: type to search, Enter resumes']],
+  ])}</div></div>`;
+  const views = [
+    { id: 'before', label: 'Before', html: shot('b-assist', 'Today: past sessions live in the Assist history list, away from Home') },
+    { id: 'rail', label: 'Rail open', html: hubV({ page: thread, rail: srail() }) },
+    { id: 'both', label: 'With work pane', html: hubV({ page: `${helloS()}${cmpS}${starts()}`, pane: pane([['SolvaHealth · Health checks', 1], ['Calendars']], capt('p-F85-520', 'SolvaHealth', 520), 520), rail: srail() }) },
+    { id: 'switch', label: 'Switch session', html: hubV({ page: thread, rail: srail({ dd: true }) }) },
+    { id: 'off', label: 'No model', html: hubV({ page: `${helloS()}${qa('Show schedule summary', '30 activities, 93 working days, finish 20-Nov-24. 15 are critical.', '', '', 'From the rules · no model connected')}${cmpRules}`, rail: srail({ off: true, title: 'Schedule summary' }) }) },
+    { id: 'closed', label: 'Rail closed', html: hubV({ page: thread, rail: railC }) },
+    { id: 'narrow', label: '1024 px', html: n1024 },
+    { id: 'map', label: 'Claude Code map', html: map },
+  ];
+  views.forEach(v => { v.first = v.id === 'rail'; });
+  const body = `<div class="board tall"><div class="hd2"><div class="hdt"><span class="ey">HM17 · version 5</span><h1 class="ttl">Session rail: the whole Skedy session in one place</h1><p class="ext">The Claude Code session panel, with Solvarium’s own content: environment, context, connectors, outputs, changes waiting for Accept, background tasks.</p></div><div class="vw" role="group" aria-label="Compare">${views.map(v => `<button type="button" aria-pressed="{{is_${v.id}}}" onClick="{{go_${v.id}}}">${v.label}</button>`).join('')}</div></div><div class="win">
+${swaps(views)}
+</div><div class="notes">${noteCards([
+    ['PRD rows', ['SES-001 rail on the far right, list icon toggle, remembered', 'SES-002 Environment, SES-003 Context with Compact, SES-004 Connectors', 'SES-005 Outputs open in the work pane', 'SES-006 Changes: Review, Accept, Undo through the proposal path', 'SES-007 Background tasks from <code>wsJobs</code>; SES-008 switcher']],
+    ['Read this', ['Numbers are a layout draft; the rail reads them from the session, <code>buildGrounding</code> and <code>wsJobs</code>', 'Changes are Solvarium’s pull requests: a proposal is never applied from here without Accept', 'Resuming a session brings back its thread and its pane tabs', 'Offline the rail still works: rule engine context, 0 connectors']],
+    ['Owner decides', ['Q1: the rail on the right like Claude Code, collapsible to its icon (recommended)', 'Section order: as Claude Code (recommended), or Changes first', 'Session list: this schedule first, all schedules in P1 (SES-010)']],
+  ])}</div></div>`;
+  writeFileSync(`${R}/HM17-session-rail.dc.html`, page('HM17 Session rail', body, logicOf(views, 'rail'), 1640, 1480));
+  boards.push({ file: 'HM17-session-rail.dc.html', title: 'HM17 · Session rail: the whole Skedy session in one place', code: 'HM17', name: 'Session rail: the whole Skedy session in one place', ext: 'Rail open, with the work pane, switch session, no model, closed, 1024 px, and the Claude Code map.', h: 1480, v5: 2 });
+}
+
+// ---- HM18 · SolvaMods: UI contribution points on the extension system
+{
+  const MENU_MOD = MENU.map(m => m[0] === 'skedy' ? [m[0], m[1], m[2], [...m[3], ['From mods', [['build', 'Weekly look-ahead', 'mod:lookahead'], ['list', 'Mods', 'mods']]]]] : m);
+  const band = `<div class="band" role="status"><span class="mt">Mod</span><p><b>Critical path watcher:</b> 2 activities joined the critical path since the last calculation: A10 Pile caps &amp; beams B, A13 Ground slab B.</p><button type="button" class="lnk">Show in Gantt</button><button type="button" class="ib2" aria-label="Dismiss">×</button></div>`;
+  const look = `<div class="mv"><div class="wnh"><b>Weekly look-ahead</b><span class="mt">Mod · T1 Propose</span></div><p>Activities that start in the next 3 weeks from the data date, critical first. Rendered by Solvarium from the mod’s view data.</p><table class="tb"><thead><tr><th style="width: 52px">ID</th><th>Activity</th><th class="num" style="width: 60px">Dur</th><th style="width: 80px"></th></tr></thead><tbody>${[['A9', 'Pile caps &amp; beams A', 7, 1], ['A10', 'Pile caps &amp; beams B', 6, 0], ['A11', 'U/G drainage install', 5, 0], ['A12', 'Ground slab A', 6, 1], ['A13', 'Ground slab B', 6, 0], ['A14', 'Steel frame A', 10, 1]].map(([i, n, d, c]) => `<tr><td class="mu">${i}</td><td class="nm">${n}</td><td class="num">${d} wd</td><td>${c ? '<span class="crb">Critical</span>' : ''}</td></tr>`).join('')}</tbody></table><div class="fa"><p>A button in a mod view can only ask for a proposal.</p><button type="button" class="bg">Propose: add a 2-day inspection after A12</button></div></div>`;
+  const stItem = `<span class="sti">Look-ahead: 3 start this week</span>`;
+  const slash = `<div class="cmp rel"><div class="slp" role="listbox" aria-label="Slash commands"><span class="gh">Built in</span>${[['/health', 'Schedule health (DCMA 14)'], ['/critical', 'Critical path review'], ['/summary', 'Schedule summary']].map(([c, d], i) => `<button type="button" class="slr" role="option" aria-selected="false"><code>${c}</code><span>${d}</span></button>`).join('')}<span class="gh">From mods</span><button type="button" class="slr" role="option" aria-selected="true"><code>/weekly-lookahead</code><span>Next 3 weeks, critical first</span><span class="mt">Mod</span></button><button type="button" class="slr" role="option" aria-selected="false"><code>/slip-report</code><span>What moved since the last update</span><span class="mt">Mod</span></button></div><textarea class="tx" aria-label="Message Skedy">/we</textarea>${foot({ ready: true })}</div>`;
+  const modRow = (n, by, tier, pts, desc, on, bad) => `<div class="mr${bad ? ' bad' : ''}"><div class="h"><b>${n}</b><span class="tier ${tier[0]}">${tier[1]}</span><button type="button" class="sw" role="switch" aria-checked="${on}" aria-label="${n} on or off"></button></div><p>${by} · ${desc}</p><div class="pts">${pts.map(p => `<span>${p}</span>`).join('')}</div>${bad ? `<p><b>Stopped:</b> its last run passed the 2 s budget. Home kept working.</p><div class="fa"><button type="button" class="bg">Disable mod</button><button type="button" class="bg">Show error</button></div>` : ''}</div>`;
+  const modsScreen = (safe) => `<div class="mods"><div class="top"><b>Mods</b><button type="button" class="bg">Install from file (.solx)</button><button type="button" class="bg">Get more in Store</button></div><div class="safe"><p><b>Safe mode</b> turns every mod off at once, without uninstalling. ${safe ? 'On: 3 mods are off.' : 'Off.'}</p><button type="button" class="sw" role="switch" aria-checked="${safe}" aria-label="Safe mode"></button></div>${modRow('Critical path watcher', 'Solvarium example', ['', 'T0 Read'], ['band', 'cpm.solved'], 'a band when the critical path changes', !safe)}${modRow('Weekly look-ahead', 'Your company', ['t1', 'T1 Propose'], ['homePanel', 'slashCommand', 'statusItem', 'homeMenuItem'], 'the next 3 weeks, critical first', !safe)}${modRow('Slip report', 'You, unpublished', ['t1', 'T1 Propose'], ['slashCommand'], 'what moved since the last update', false, !safe)}</div>`;
+  const consent = `<div class="scrim"></div><div class="dlg" role="dialog" aria-label="Install Weekly look-ahead"><h2>Install Weekly look-ahead?</h2><p>By your company · 1.2.0 · from the company store</p><div class="pr2"><div><span class="tier t1">T1 Propose</span><span>Reads the schedule. Any change it suggests comes to you as a proposal; nothing changes until you press Accept.</span></div><div><span class="tier">Shows</span><span>A panel in the work pane, a <code>/weekly-lookahead</code> command, a status-bar item and an item in Skedy › From mods.</span></div><div><span class="tier">Runs</span><span>In a sandbox with no page access, at most 2 s per run.</span></div></div><p>Your organisation allows T0 and T1 mods for every planner. T2 and T3 need an admin (Q3).</p><div class="ft"><button type="button" class="bg">Cancel</button><button type="button" class="bt">Install</button></div></div>`;
+  const make = `${helloS()}<div class="q">Make a mod: show a band when the finish slips more than 5 days</div><div class="an"><span class="who">Skedy</span><p>Here is a draft. It reads the finish after every calculation and shows a band; it cannot change the schedule.</p><div class="pp"><span class="pl">Draft mod · not installed</span><span class="pt">Finish slip band</span><div class="flow"><span class="b">hook <code>cpm.solved</code></span>${ic('arrow')}<span class="b">compare with the baseline finish</span>${ic('arrow')}<span class="b a">band if slip &gt; 5 wd</span></div><p class="prc">Needs: T0 Read. Points: band. Preview below uses this schedule.</p><div class="band"><span class="mt">Preview</span><p><b>Finish slip:</b> the finish is 3 wd later than the baseline. Under 5 wd, so the band stays hidden.</p></div><div class="ana"><button type="button" class="bt">Install for me</button><button type="button" class="bg">Show code</button><span class="sp"></span><button type="button" class="bg">Discard</button></div></div></div>${cmpS}`;
+  const map = `<div class="pad"><div class="two2" style="flex: 1"><div class="card2"><h3>Manifest: five new contribution points (MOD-001)</h3><pre class="code">{
+  "id": "company.weekly-lookahead",
+  "name": "Weekly look-ahead",
+  "version": "1.2.0",
+  "permissions": ["schedule:read", "changes:propose"],
+  "contributes": {
+    "homePanel":    [{ "id": "lookahead", "title": "Weekly look-ahead" }],
+    "slashCommand": [{ "name": "weekly-lookahead",
+                       "description": "Next 3 weeks, critical first" }],
+    "statusItem":   [{ "id": "starts", "when": "project" }],
+    "homeMenuItem": [{ "tab": "skedy", "label": "Weekly look-ahead",
+                       "opens": "homePanel:lookahead" }],
+    "band":         []
+  },
+  "hooks": ["cpm.solved"],
+  "main": "worker.js"
+}</pre><p class="ern">Same <code>.solx</code> manifest, Store (F171), consent by tier (<code>extInstall.js</code>), policy (F172) and publishing (F180). Only <code>contributes</code> grows; <code>validateManifest</code> checks each point.</p></div><div class="card2"><h3>How a mod reaches the screen and the schedule</h3><div class="flow"><span class="b">mod worker</span>${ic('arrow')}<span class="b">view data: text, list, table, badge, button</span>${ic('arrow')}<span class="b a">Solvarium renders it</span></div><p class="ern">No mod HTML or script ever reaches the page (MOD-002). <code>&lt;script&gt;</code> in view data shows as text.</p><div class="flow"><span class="b">mod button or command</span>${ic('arrow')}<span class="b"><code>changes.propose</code></span>${ic('arrow')}<span class="b">proposal card</span>${ic('arrow')}<span class="b a">Accept: one undo step</span></div><p class="ern">A mod never commits (MOD-003). Unattended runs (hooks, bands) are capped at T1. Sandbox: Web Worker, wall-clock budget per run, no DOM (<code>skillSandbox.js</code>, <code>plugins/jsCommand.js</code>).</p><h3>Points and where they show</h3><table class="tb"><tbody>${[['homePanel', 'a tab in the work pane (HM16)'], ['band', 'a strip at the top of Home'], ['statusItem', 'an item in the status bar'], ['slashCommand', '/name in the Home and Assist composers'], ['homeMenuItem', 'an item in a Home menu tab (HM15)']].map(([a, b]) => `<tr><td style="width: 130px"><code>${a}</code></td><td class="mu">${b}</td></tr>`).join('')}</tbody></table></div></div></div>`;
+  const views = [
+    { id: 'before', label: 'Before', html: shot('b-store', 'Today: the Store adds data packs and commands; nothing can add UI to Home') },
+    { id: 'points', label: 'Band, panel, status', html: hubV({ page: `${band}${helloS()}${cmpS}${starts()}`, pane: pane([['Weekly look-ahead · mod', 1], ['SolvaHealth · Health checks']], look), stItem, tab: 'skedy', menu: MENU_MOD }) },
+    { id: 'slash', label: 'Slash commands', html: hubV({ page: `${helloS()}<div style="height: 210px"></div>${slash}`, stItem }) },
+    { id: 'mods', label: 'Mods screen', html: hubV({ page: `${band}${helloS()}${cmpS}${starts()}`, pane: pane([['Mods', 1], ['Weekly look-ahead · mod']], modsScreen(false)), stItem }) },
+    { id: 'safe', label: 'Safe mode', html: hubV({ page: `${helloS()}${cmpS}${starts()}`, pane: pane([['Mods', 1]], modsScreen(true)) }) },
+    { id: 'consent', label: 'Install', html: hubV({ page: `${helloS()}${cmpS}${starts()}`, extra: consent }) },
+    { id: 'make', label: 'Make a mod (P1)', html: hubV({ page: make }) },
+    { id: 'map', label: 'Manifest and flow', html: map },
+  ];
+  views.forEach(v => { v.first = v.id === 'points'; });
+  const body = `<div class="board tall"><div class="hd2"><div class="hdt"><span class="ey">HM18 · version 5</span><h1 class="ttl">SolvaMods: UI contribution points</h1><p class="ext">Mods are Solvarium extensions with five new places to show up. Same Store, consent, policy and sandbox; every change still waits for Accept.</p></div><div class="vw" role="group" aria-label="Compare">${views.map(v => `<button type="button" aria-pressed="{{is_${v.id}}}" onClick="{{go_${v.id}}}">${v.label}</button>`).join('')}</div></div><div class="win">
+${swaps(views)}
+</div><div class="notes">${noteCards([
+    ['PRD rows', ['MOD-001 five points: homePanel, band, statusItem, slashCommand, homeMenuItem', 'MOD-002 view data only; MOD-003 changes only as proposals', 'MOD-004 consent by tier; MOD-005 Mods screen and Safe mode', 'MOD-006 a crash stays in its mod; MOD-007 slash commands', 'MOD-009 Make a mod and MOD-010 the example mod are P1']],
+    ['Read this', ['Dashed outline in the status bar marks the mod item drawn over the real capture', 'Mod band and panel use Riverside activities; the band text is a draft', 'Mods screen opens in the work pane, not as a float', 'Install works offline from a .solx file; the Store needs a connection']],
+    ['Owner decides', ['Q3: any planner installs T0 and T1 mods, T2 and T3 need an admin (recommended)', 'Q4: presets become built-in slash commands (recommended)', 'Q5: the catalogue names locked add-ins with the reason and Upgrade, never opens them (recommended)']],
+  ])}</div></div>`;
+  writeFileSync(`${R}/HM18-solvamods.dc.html`, page('HM18 SolvaMods', body, logicOf(views, 'points'), 1640, 1480));
+  boards.push({ file: 'HM18-solvamods.dc.html', title: 'HM18 · SolvaMods: UI contribution points', code: 'HM18', name: 'SolvaMods: UI contribution points', ext: 'Band, panel and status item, slash commands, Mods screen, Safe mode, install, Make a mod, manifest and flow.', h: 1480, v5: 3 });
+}
+
+writeFileSync(R + '/Main.dc.html', page('Solvarium Home tab', `<div class="cvr"><div style="display: flex; flex-direction: column; gap: 12px"><span class="ey">Solvarium · canvas version 5 · draft for owner review · 2 Nov 2026</span><h1>Home tab</h1><p class="lead">A dedicated first tab: drop a schedule or ask Skedy one question, in a simpler form than Assist. Same structure as the Milestone home, drawn with Solvarium tokens on the real app chrome.</p></div>
 <div class="two"><div class="blk"><h2>Stays simple</h2><ul><li>Heading, composer, six starts, recent schedules</li><li>No ribbon, no panes, no modes, no model pickers</li><li>Accept works here too; Assist stays the lab for detail</li></ul></div><div class="blk"><h2>Reuses</h2><ul><li>The importers and the import check of today</li><li>The same Skedy, parser, chat session and presets</li><li>B1 pieces: Table, Section, EmptyState, .btn, .tag</li></ul></div><div class="blk"><h2>How to read a board</h2><ul><li>Before is the live app, captured 2 Nov 2026 on the demo</li><li>After uses real title row, rail and status bar captures</li><li>Each board lists its PRD rows: <span style="font-family: var(--font-code); font-size: 13px">docs/requirements/home-tab.prd.md</span></li></ul></div><div class="blk"><h2>Owner decided, 2 Nov</h2><ul><li>App opens on Home, Home is the first screen</li><li>Recent as cards with thumbnails, table as a switch</li><li>Greeting by time of day with name, funny at night</li><li>Accept on both; Assist is the lab; one shared knowledge</li><li>Most uiux B1 components go on Assist as a showcase</li></ul></div></div></div>`, 'renderVals() { return {}; }', 1640, 760));
 
 const IH = 300 + boards.length * 52; // the Index grows with the boards, so no row is clipped
@@ -581,9 +885,10 @@ writeFileSync(R + '/Index.dc.html', page('Index of boards', `<div class="cvr" st
 
 const W = 1640, H = 1360, gx = 80;
 const b = { 'Main.dc.html': { x: 0, y: 300, w: W, h: 760, title: 'Cover: Solvarium Home tab' }, 'Index.dc.html': { x: W + gx, y: 300, w: W, h: IH, title: 'Index: every state and its board' } };
-boards.filter(x => !x.group && !x.own).forEach((x, i) => { const c = i < 4 ? i : i - 4, y = i < 4 ? 2020 : 3900; b[x.file] = { x: c * (W + gx), y, w: W, h: H, title: x.title, is_interactive: true }; });
+boards.filter(x => !x.group && !x.own && !x.v5).forEach((x, i) => { const c = i < 4 ? i : i - 4, y = i < 4 ? 2020 : 3900; b[x.file] = { x: c * (W + gx), y, w: W, h: H, title: x.title, is_interactive: true }; });
 boards.filter(x => x.group).forEach((x, i) => { b[x.file] = { x: (i % 3) * (W + gx), y: i < 3 ? 5640 : 8200, w: W, h: x.h, title: x.title }; });
 boards.filter(x => x.own).forEach((x) => { b[x.file] = { x: 2 * (W + gx), y: 300, w: W, h: x.h, title: x.title, is_interactive: true }; });
+boards.filter(x => x.v5).forEach((x) => { b[x.file] = { x: (2 + x.v5) * (W + gx), y: 300, w: W, h: x.h, title: x.title, is_interactive: true }; }); // version 5 row, right of HM15
 writeFileSync(R + '/canvas.json', JSON.stringify({ v: 3, createdOnFiles: { v: 1, at: new Date().toISOString() }, title: 'Solvarium Home tab', launch: { view: 'canvas' }, pages: [], boards: b, order: Object.keys(b),
-  notes: { 'n-start': { x: 0, y: 0, text: 'Home tab: start here', kind: 'title1', maxW: 3360 }, 'n-menu': { x: 2 * (W + gx), y: 0, text: 'Version 4: Home menu bar and side menu', kind: 'title1', maxW: W }, 'n-drop': { x: 0, y: 1720, text: 'Open, drop, import, fail', kind: 'title1', maxW: 6800 }, 'n-ans': { x: 0, y: 3600, text: 'Answer, no project, smallest window, Assist lab', kind: 'title1', maxW: 6800 }, 'n-uix': { x: 0, y: 5340, text: 'uiux B1 components, what fills each one', kind: 'title1', maxW: 5080 } }, designSystems: [] }));
+  notes: { 'n-start': { x: 0, y: 0, text: 'Home tab: start here', kind: 'title1', maxW: 3360 }, 'n-menu': { x: 2 * (W + gx), y: 0, text: 'Version 4: Home menu bar and side menu', kind: 'title1', maxW: W }, 'n-hub': { x: 3 * (W + gx), y: 0, text: 'Version 5: Home as hub · work pane, Session rail, SolvaMods', kind: 'title1', maxW: 3 * W + 2 * gx }, 'n-drop': { x: 0, y: 1720, text: 'Open, drop, import, fail', kind: 'title1', maxW: 6800 }, 'n-ans': { x: 0, y: 3600, text: 'Answer, no project, smallest window, Assist lab', kind: 'title1', maxW: 6800 }, 'n-uix': { x: 0, y: 5340, text: 'uiux B1 components, what fills each one', kind: 'title1', maxW: 5080 } }, designSystems: [] }));
 console.log(Object.keys(b).length);

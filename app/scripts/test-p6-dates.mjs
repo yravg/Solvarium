@@ -12,7 +12,8 @@ import { xerToProject, projectToXER, parseXER } from '../src/io/xer.js';
 import { mkXer, DAY24 } from './wp2-fixtures.mjs';
 import { p6Of, p6DatesOn, hasP6Dates, fmtP6, p6Delta, p6Day, p6ProjectFinish, p6View } from '../src/analysis/p6dates/p6dates.js';
 import { normalizeSettings } from '../src/analysis/gantt/settings.js';
-import { tr, setLocale } from '../src/i18n/index.js';
+import { tr, setLocale, loadTable } from '../src/i18n/index.js';
+await loadTable('id'); // the Indonesian table loads on demand (bundle plan step 2)
 import p6d from '../src/i18n/ws/p6d.js';
 import '../src/i18n/ws/w3reg.js'; // the command labels are a lazy table: register them like the app does
 
@@ -137,7 +138,7 @@ const here = dirname(fileURLToPath(import.meta.url)), srcp = (f) => join(here, '
 const tmp = mkdtempSync(join(here, '../node_modules/.sm-p6d-'));
 process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 const entry = join(tmp, 'e.js'), outF = join(tmp, 'e.mjs');
-writeFileSync(entry, `export { ganttViewActions } from ${JSON.stringify(srcp('state/ganttView.js'))}; export { p6DatesActions } from ${JSON.stringify(srcp('state/p6Dates.js'))}; export * as C from ${JSON.stringify(srcp('workspace/logic/commands.js'))}; export { setLocale as setLocaleB } from ${JSON.stringify(srcp('i18n/index.js'))};`);
+writeFileSync(entry, `export { ganttViewActions } from ${JSON.stringify(srcp('state/ganttView.js'))}; export { p6DatesActions } from ${JSON.stringify(srcp('state/p6Dates.js'))}; export * as C from ${JSON.stringify(srcp('workspace/logic/commands.js'))}; export { setLocale as setLocaleB, loadTable as loadTableB } from ${JSON.stringify(srcp('i18n/index.js'))};`);
 await build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: outF, jsx: 'automatic', external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'silent',
   loader: { '.png': 'empty', '.svg': 'empty', '.woff2': 'empty', '.md': 'text' }, define: { __SM_VERSION__: '"test"', __SM_COMMIT__: '"test"' }, plugins: [{ name: 'css', setup(b) { b.onLoad({ filter: /\.css$/ }, () => ({ contents: '', loader: 'js' })); } }] });
 const K = await import(pathToFileURL(outF).href);
@@ -212,6 +213,7 @@ console.log('— 10. inspector and KPI Finish —');
   app.p6KpiPatch(kp, eng, false);
   const exp = p6Delta(U('2025-01-09 04:00'), { ms: eng }, { finish: true });
   ok(kp[0].p6 && kp[0].p6.text.startsWith('P6 09-Jan-25 04:00 · ') && kp[0].p6.short.startsWith('P6 09-Jan-25 04:00') && kp[0].p6.differs === exp.differs, 'KPI Finish: ' + kp[0].p6.text + ' / chip ' + kp[0].p6.short);
+  await K.loadTableB('id'); // the Indonesian table loads on demand (bundle plan step 2)
   K.setLocaleB('id');
   const ri = app.p6DatesRow('FAKE') || app.p6DatesRow('DEMOB'), mon = ri.finish.slice(3, 6);
   ok(/^09-\S{3}-25 04:00$/.test(ri.finish) && mon.toLowerCase() === 'jan', 'ID: month name from the locale (' + ri.finish + ')');

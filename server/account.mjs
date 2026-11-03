@@ -25,7 +25,7 @@ export function createAccount({ db, auth, now = () => Date.now() }) {
       const org = await db.get('SELECT id, name, plan_tier, time_zone, created_at FROM accounts WHERE id = ?', orgId);
       const json = (v) => strToU8(JSON.stringify(v, null, 2));
       const files = {
-        'README.txt': strToU8(`Solvarium data export for ${org.name}\nExported ${iso()} by ${user.email}.\n\nrecords/<kind>/<id>.json holds each project, version, scenario, update, chat session and lesson.\nThe other files hold members, plan and project slots, billing and the audit logs.\nThe model key is not included; model-setup.json says only whether one is set.\n`),
+        'README.txt': strToU8(`Solvarium data export for ${org.name}\nExported ${iso()} by ${user.email}.\n\nrecords/<kind>/<id>.json holds each project, version, scenario, update and lesson. Chat sessions are private to each user, so they are not included.\nThe other files hold members, plan and project slots, billing and the audit logs.\nThe model key is not included; model-setup.json says only whether one is set.\n`),
         'organisation.json': json(org),
         'members.json': json(await all('SELECT u.email, u.name, m.role, m.created_at FROM members m JOIN users u ON u.id = m.user_id WHERE m.account_id = ? ORDER BY u.email' + db.bin, orgId)),
         'invites.json': json(await all('SELECT email, role, expires_at, accepted_at FROM invites WHERE account_id = ?', orgId)),
@@ -38,7 +38,8 @@ export function createAccount({ db, auth, now = () => Date.now() }) {
         'invoices.json': json(await all('SELECT * FROM invoices WHERE account_id = ? ORDER BY issued_at', orgId)),
         'model-setup.json': json({ keySet: !!(await db.get('SELECT 1 AS one FROM ai_setup WHERE account_id = ?', orgId)), usage: await all('SELECT window_start, count FROM ai_usage WHERE account_id = ?', orgId) }),
       };
-      for (const r of await all('SELECT * FROM records WHERE account_id = ?', orgId))
+      // home-hub, owner decision 2026-11-03: chat sessions are private to each user, so the organisation export leaves them out
+      for (const r of await all("SELECT * FROM records WHERE account_id = ? AND kind <> 'session'", orgId))
         files[`records/${r.kind}/${safe(r.id)}.json`] = json({ id: r.id, project: r.project, updatedBy: r.updated_by, updatedAt: r.updated_at, data: JSON.parse(r.data) });
       return { file: { name: `schedmate-${safe(org.name)}-${iso().slice(0, 10)}.zip`, type: 'application/zip', bytes: zipSync(files) } };
     },

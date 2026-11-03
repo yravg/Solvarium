@@ -17,6 +17,7 @@ import { saveField, setUserValue } from '../src/workspace/logic/userFields.js';
 import { applyProps } from '../src/workspace/logic/activityProps.js';
 import { createStore } from '../src/projects/store.js';
 import wsStrings from '../src/i18n/ws/index.js';
+import { rawPlugin } from './lib-esbuild-raw.mjs';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -45,7 +46,7 @@ export { whyActions } from ${src('../src/state/whyView.js')};
 export { makeApi } from ${src('../src/workspace/api.js')};
 export const render = (app, detail, tab = 'props') => renderToStaticMarkup(React.createElement(W, { app, tab, detail }));`);
 await build({ entryPoints: [join(tmp, 'body.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: join(tmp, 'body.mjs'), jsx: 'automatic', external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'silent',
-  plugins: [{ name: 'css', setup(b) { b.onLoad({ filter: /\.css$/ }, () => ({ contents: '', loader: 'js' })); } }] });
+  plugins: [rawPlugin, { name: 'css', setup(b) { b.onLoad({ filter: /\.css$/ }, () => ({ contents: '', loader: 'js' })); } }] });
 const B = await import(pathToFileURL(join(tmp, 'body.mjs')).href);
 const headless = (project, role = 'planner') => {
   const app = kit.makeApp(project, { startDate: '2024-07-15' });

@@ -498,7 +498,7 @@ console.log('\n— Export to P6 dialog —');
   const tmp = mkdtempSync(join(here, '../node_modules/.xer-dlg-'));
   const fwd = (p) => JSON.stringify(join(here, p).split(String.fromCharCode(92)).join('/'));
   writeFileSync(join(tmp, 'entry.jsx'), `export { default as Dialog, MOCK_EXPORT } from ${fwd('../src/views/ExportP6Dialog.jsx')};
-export { setLocale } from ${fwd('../src/i18n/index.js')};
+export { setLocale, loadTable } from ${fwd('../src/i18n/index.js')};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';`);
   const out = join(tmp, 'bundle.mjs');
@@ -522,6 +522,7 @@ export { createElement } from 'react';`);
     ok(hd.includes('DCMA 14 BEFORE EXPORT · ' + graded.filter(r => r.status === 'pass').length + ' / ' + graded.length + ' SCORED CHECKS PASS') && /xer-export-dcma-na[^]*#11 [^]*no baseline/.test(hd) && hd.includes('#3 Lags'), 'export dialog: pre-export DCMA 14, fails named, N/A with the reason');
     ok(!html(M.MOCK_EXPORT).includes('xer-export-dcma'), 'no DCMA block before the check has run');
   }
+  await M.loadTable('id'); // the Indonesian table loads on demand (bundle plan step 2)
   M.setLocale('id');
   const hi = html(M.MOCK_EXPORT);
   ok(hi.includes('Ekspor ke P6') && hi.includes('Format') && hi.includes('Lanjutkan dan unduh') && hi.includes('30 aktivitas'), 'dialog renders in Indonesian');
@@ -584,7 +585,7 @@ console.log('\n— round-trip check screen —');
   const tmp = mkdtempSync(join(here, '../node_modules/.xer-rt-'));
   const fwd = (p) => JSON.stringify(join(here, p).split(String.fromCharCode(92)).join('/'));
   writeFileSync(join(tmp, 'entry.jsx'), `export { default as Check, MOCK_ROUNDTRIP } from ${fwd('../src/views/RoundTripCheck.jsx')};
-export { setLocale } from ${fwd('../src/i18n/index.js')};
+export { setLocale, loadTable } from ${fwd('../src/i18n/index.js')};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';`);
   const out = join(tmp, 'bundle.mjs');
@@ -597,6 +598,7 @@ export { createElement } from 'react';`);
   ok(ok0.includes('roundtrip-ok') && ok0.includes('zero differences') && !ok0.includes('roundtrip-row'), 'success state: zero differences, no rows');
   ok(d.includes('roundtrip-diff') && (d.match(/roundtrip-row/g) || []).length === 3 && d.includes('A17') && d.includes('EXPORTED FILE'), 'differences state: one row per difference, version vs exported file');
   ok(u.includes('roundtrip-unreadable') && u.includes('could not be read back') && u.includes('missing ERMHDR'), 'unreadable-file state names the reason');
+  await M.loadTable('id'); // the Indonesian table loads on demand (bundle plan step 2)
   M.setLocale('id');
   ok(html(M.MOCK_ROUNDTRIP.diff).includes('BERKAS EKSPOR') && html(M.MOCK_ROUNDTRIP.ok).includes('tanpa perbedaan'), 'check screen renders in Indonesian');
   M.setLocale('en');

@@ -3,7 +3,7 @@
 //      docs/references/airl-engine-baseline.json (PSPLIB j30 + j120 + the repo fixtures x 4 priority rules, captured before any option code).
 //   2. Each option on a hand-computed micro project.
 //   3. Neutral ON (option on, no data for it) = baseline; ON with data: effect table on the same instances.
-// Usage: node scripts/test-engine-options-clash.mjs   (AIRL_PSPLIB_DIR overrides the PSPLIB folder; without it only the fixtures are checked)
+// Usage: node scripts/test-engine-options-clash.mjs   (AIRL_PSPLIB_DIR overrides the PSPLIB folder; without it the repo copy in public/uploads is read)
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as E from '../src/engine/engine.js';
@@ -16,8 +16,9 @@ const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } }
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + ' - got ' + JSON.stringify(a) + ' want ' + JSON.stringify(b));
 
 const base = JSON.parse(readFileSync(fileURLToPath(new URL('../../docs/references/airl-engine-baseline.json', import.meta.url)), 'utf8'));
-const items = corpus();
-ok(items.length === base.n, 'corpus size ' + items.length + ' = baseline ' + base.n);
+// the baseline's own instances (its seeded sample came from the owner's PSPLIB folder; the same .sm files ship in public/uploads)
+const items = corpus({ keys: Object.keys(base.items) });
+eq(items.map(i => i.key), Object.keys(base.items), 'corpus = the ' + base.n + ' baseline instances, none missing');
 
 // ---------------------------------------------------------------- 1. off = baseline
 const offVariants = {

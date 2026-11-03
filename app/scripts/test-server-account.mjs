@@ -41,6 +41,7 @@ try {
   const vi = await join(ana, A, 'vi@example.com', 'viewer');
   await call('PUT', `/api/orgs/${A}/records/project/p1`, { data: { name: 'Riverside test build', activities: 3 } }, ed);
   await call('PUT', `/api/orgs/${A}/records/version/v1`, { project: 'p1', data: { label: 'Baseline' } }, ana);
+  await call('PUT', `/api/orgs/${A}/records/session/all`, { data: { sessions: [{ id: 's1', title: 'private chat' }] } }, ed); // home-hub: chat sessions are private
   await call('PUT', `/api/orgs/${B}/records/project/pb`, { data: { name: 'Org B only' } }, bo);
 
   console.log('export');
@@ -50,6 +51,8 @@ try {
   const read = (n) => JSON.parse(strFromU8(zip[n]));
   ok(['README.txt', 'organisation.json', 'members.json', 'records/project/p1.json', 'records/version/v1.json', 'account-audit.json', 'audit-log.json'].every(n => names.includes(n)), 'the ZIP holds the organisation, members, every record and the audit log');
   ok(read('records/project/p1.json').data.name === 'Riverside test build' && read('members.json').length === 3, 'record contents and all three members are in it');
+  ok(!names.some(n => n.startsWith('records/session/')) && !Object.values(zip).some(b => strFromU8(b).includes('private chat')), 'chat sessions are private: none is in the organisation export (owner decision 2026-11-03)');
+  ok(/sessions are private/i.test(strFromU8(zip['README.txt'])), 'the README says chat sessions are left out');
   ok(!names.some(n => strFromU8(zip[n]).includes('Org B only')), 'nothing from another organisation is in it');
   ok(read('model-setup.json').keySet === false && !names.some(n => /cfg_enc|apiKey/.test(strFromU8(zip[n]))), 'the model key never leaves the server');
   ok((await call('GET', `/api/orgs/${A}/export`, null, bo)).status === 404, 'an outsider gets 404 for the export');

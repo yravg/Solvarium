@@ -3,7 +3,6 @@
 // The saved choice wins, then navigator.languages, then English.
 import React, { useSyncExternalStore } from 'react';
 import en from './en.js';
-import id from './id.js';
 
 // Twelve confirmed locales, each named in its own language (spec section 2).
 export const LOCALES = [
@@ -18,10 +17,11 @@ export const DEFAULT_LOCALE = 'en';
 export const REVIEWED = ['en', 'id'];
 export const isDraft = code => !REVIEWED.includes(code);
 export const STORAGE_KEY = 'schedmate_locale';
-// en and id are bundled; the other ten load on demand through LOADERS (code → () => import('./xx.js')).
-// T-17-05: the ten are machine drafts of the chrome (header, tabs, main screens); a key they lack shows in English.
-export const TABLES = { en, id };
+// en is bundled; id and the other ten load on demand through LOADERS (code → () => import('./xx.js')); English renders
+// until a table arrives. T-17-05: the ten are machine drafts of the chrome (header, tabs, main screens); a key they lack shows in English.
+export const TABLES = { en };
 export const LOADERS = {
+  id: () => import('./id.js'),
   'zh-CN': () => import('./zh-CN.js'), ja: () => import('./ja.js'), hi: () => import('./hi.js'), es: () => import('./es.js'), ar: () => import('./ar.js'),
   fr: () => import('./fr.js'), bn: () => import('./bn.js'), pt: () => import('./pt.js'), ru: () => import('./ru.js'), ur: () => import('./ur.js'),
 };
@@ -76,8 +76,8 @@ export async function loadTable(code, loader = LOADERS[code]) {
     const m = await loader();
     const tb = (m && m.default) || m;
     if (!tb || typeof tb !== 'object') throw new Error('the table is empty');
-    TABLES[code] = tb; delete failed[code];
-    return tb;
+    TABLES[code] = code === 'id' ? Object.assign({}, tb, addedId) : tb; delete failed[code];
+    return TABLES[code];
   } catch (e) {
     failed[code] = (e && e.message) || String(e);
     return null;
@@ -96,8 +96,12 @@ export function fmt(s, vals) {
   return out.map(x => (x == null || typeof x === 'boolean' ? '' : String(x))).join('');
 }
 
-// Adds strings to the bundled tables (feature-window strings arrive when their window first opens).
-export function addStrings(t) { Object.assign(TABLES.en, t.en || {}); Object.assign(TABLES.id, t.id || {}); }
+// Adds strings to the English and Indonesian tables (feature-window strings arrive when their window first opens). The Indonesian
+// ones are kept too while its table is still loading, so it has them once it arrives.
+const addedId = {};
+export function addStrings(t) { Object.assign(TABLES.en, t.en || {}); Object.assign(addedId, t.id || {}); if (TABLES.id) Object.assign(TABLES.id, t.id || {}); }
+/** Redraws every screen after strings arrived late (ws/registerLate.js); never call it while rendering. */
+export const refreshStrings = () => notify();
 
 // tr(key, vals): the UI string for the current locale, English when the locale has no entry.
 let textFilter = null;

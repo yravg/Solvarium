@@ -24,7 +24,8 @@ const pg = await ctx.newPage();
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
 await pg.addInitScript(() => { try { localStorage.setItem('airl.import.prefs.v1', JSON.stringify({ askSheet: false })); } catch { /* private mode */ } });
-const open = async (id, props) => pg.evaluate(([f, p]) => window.__wsApp.wsOpen(f, p), [id, props || {}]);
+// as floats: on Home a plain open goes to the work pane, which shows 'Needs an open schedule' before the book is imported (HUB-007)
+const open = async (id, props) => pg.evaluate(([f, p]) => window.__wsApp.wsOpen(f, p, 'float'), [id, props || {}]);
 const text = async (s) => (await pg.locator(tid(s)).first().innerText()).replace(/\s+/g, ' ');
 try {
   await pg.goto(BASE);
@@ -35,7 +36,7 @@ try {
   ok(/No vessel Gantt workbook is linked/.test(await text('f149-empty')) && await pg.locator(tid('f149-tolink')).count() === 1, 'no book: the pane says how to link one, with a Link button');
 
   await pg.setInputFiles(tid('import-input'), file);
-  await pg.click(tid('import-preview-confirm'));
+  await pg.click(tid('home-imp-confirm')); // the app opens on Home, where the import check sits in the composer (HOM-023)
   await pg.waitForSelector(tid('import-panel'), { timeout: 60000 });
   await pg.locator(tid('import-panel') + ' button[title="Close"]').click();
 

@@ -21,9 +21,9 @@ export function defaultWorkers() {
 // runs. A run is "slow" past SLOW_RUN_SECONDS; the estimate is 0.45 µs per activity per iteration per core (typed CPM
 // kernel + hour pass: 5,000 activities cost 2.1 ms per iteration on one core), divided by the workers; with no worker
 // the page itself is one core.
-export const DEFAULT_ITERATIONS = 10000, MIN_ITERATIONS = 100, MAX_ITERATIONS = 100000, LOW_ITERATIONS = 10000, SLOW_RUN_SECONDS = 30;
+import { LOW_ITERATIONS, SLOW_RUN_SECONDS } from './mcLimits.js';
+export { DEFAULT_ITERATIONS, MIN_ITERATIONS, MAX_ITERATIONS, LOW_ITERATIONS, SLOW_RUN_SECONDS, clampIterations } from './mcLimits.js'; // the light constants, also read by workspace/logic/mcInputs.js
 export const RUN_US_PER_ACT_ITER = 0.45;
-export const clampIterations = v => Math.max(MIN_ITERATIONS, Math.min(MAX_ITERATIONS, Math.round(+v) || 0));
 export const workersAvailable = () => (typeof Worker === 'undefined' ? 1 : defaultWorkers());
 export const estimateSeconds = (acts, iterations, workers = workersAvailable()) => (acts * iterations * RUN_US_PER_ACT_ITER * 1e-6) / Math.max(1, workers);
 // → { low, slow, secondsNow, seconds10k }: low = fewer than LOW_ITERATIONS; slow = this run is estimated past
