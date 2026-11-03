@@ -8,6 +8,7 @@ import * as CALC from '../logic/assignCalc.js';
 import { resizePreview, variableRows } from '../logic/resize.js';
 import { planContext, usageOf, spiderOn } from '../logic/plan.js';
 import { S, mono, useLive, Btn, Pill, Tabs, NumCell, TextCell, Check, Sel, n0, n1, n2, n3, saveProject } from './c05ui.jsx';
+import './f11.css';
 
 const TOPT = new Set(CALC.OPTIONAL_COLUMNS);
 
@@ -89,8 +90,8 @@ export default function F11Window({ api, props }) {
       </div>
       {noSrcFraction ? <div style={{ ...S.warn, margin: '8px 14px 0' }} data-testid="f11-dayhint">{t('ws.f11.day_hint')}{app && app.spiderRebuild && p.key === 'custom' ? <> <Btn onClick={() => app.spiderRebuild()} testid="f11-build-spider">{t('ws.f11.build_spider')}</Btn></> : null}</div> : null}
       {msg ? <div style={{ ...(msg.tone === 'bad' ? S.bad : S.warn), margin: '8px 14px 0' }} data-testid="f11-msg">{msg.text}</div> : null}
-      <div style={{ display: 'flex', flex: 1, minHeight: 0, gap: 12, padding: '10px 14px' }}>
-        <div style={{ ...S.card, flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+      <div className="f11-body" style={{ display: 'flex', flex: 1, minHeight: 0, gap: 12, padding: '10px 14px' }}>
+        <div className="f11-main" style={{ ...S.card, flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
           <div style={{ overflow: 'auto', flex: 1 }} data-testid="f11-grid">
             <div style={{ display: 'grid', gridTemplateColumns: tpl, alignItems: 'center', position: 'sticky', top: 0, background: 'var(--card)', zIndex: 2, borderBottom: '1px solid var(--line)' }}>
               {['act', 'res', 'type', 'num', 'nummin', 'prod', 'load', 'ldmin', 'var', 'team', 'flag', 'start', 'finish', 'float', 'hours', 'cost', ''].map(k => (

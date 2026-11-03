@@ -1,0 +1,8 @@
+/* c02 windows with a main column and a side column (F15 Links, F21 Structures) in a narrow window, such as the Home work pane at 560 px:
+   the side column goes under the main one, panel headers wrap, and table cells wrap instead of cutting names off. Full width is unchanged
+   (rules only inside the container query; the kit sets its layout inline, hence !important). */
+@container wspane (max-width: 940px) {
+  .c02-split { grid-template-columns: minmax(0, 1fr) !important; align-content: start; }
+  .c02-split section > div:first-child, .c02-split section > div:first-child > span { flex-wrap: wrap; }
+  .c02-split [data-row] > span { white-space: normal !important; }
+}
