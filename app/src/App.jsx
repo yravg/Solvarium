@@ -164,6 +164,7 @@ export default class App extends React.Component {
     // T-10-06: the single file and a signed-out visitor stay on localStorage; signed in, the organisation's storage takes over.
     chooseStorage({ embed: typeof window !== 'undefined' && !!window.__AIRL_EMBED__ }).then(b => {
       document.documentElement.dataset.store = b.mode;
+      if (b.mode === 'remote') { this.sessions = createSessions(b.storage); this.setState(s => ({ agent: { ...s.agent, sessRev: s.agent.sessRev + 1, sessionId: s.agent.sessionId && this.sessions.get(s.agent.sessionId) ? s.agent.sessionId : null } })); } // home-hub SES-009: sessions sync across devices (offline: unchanged)
       // T-14-12: the organisation's plan service holds the slot counter and decides imports; unreachable = no limits
       if (b.mode === 'remote') openPlanApi({ org: b.storage.org }).catch(() => null).then(planApi => { this.projApi = createStore({ E: Engine, fetchText, storage: b.storage, planApi }); reopen(); import('./projects/live.js').then(m => { this._live = m.startLive(this, b.storage); }); }); // COL-001: live co-editing
     });

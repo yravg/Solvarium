@@ -1,4 +1,4 @@
-// Session rail on Home in the browser (docs/requirements/home-hub.prd.md SES-001 to SES-008; canvas board HM17): the rail sits at the far
+// Session rail on Home in the browser (docs/requirements/home-hub.prd.md SES-001 to SES-010; canvas board HM17): the rail sits at the far
 // right of Home after the work pane, its list icon toggles it and the state is remembered, the Environment matches the status bar, offline
 // Context and Connectors read the rule engine and 0 connected, a proposal from the Home composer shows in Changes and Accept applies it
 // (the proposal path, one undo step), Compact folds older turns into a summary turn, an optimize shows as a background task with Stop, and
@@ -94,8 +94,10 @@ const send = async (pg, q) => {
   await pg.evaluate(() => window.__wsApp.runOptimize()); await pg.waitForTimeout(600);
   const running = await count(pg, '[data-testid=srail-task-opt]');
   ok(running === 1 && /\d+ s/.test(await text(pg, '[data-testid=srail-task-opt]')), 'SES-007: Optimize shows a running row with its age');
+  ok(await count(pg, '[data-testid=srail-tasks-all]') === 1, 'started from the header it names no session: the rail says every running job shows');
   if (running) {
     await pg.locator('[data-testid=srail-stop-opt]').click(); await pg.waitForTimeout(1500);
+    ok(await count(pg, '[data-testid=srail-tasks-all]') === 0, 'stopped: no note');
     ok(await count(pg, '[data-testid=srail-task-opt]') === 0, 'Stop ends it');
     ok(/1 finished|[1-9]\d* finished/.test(await text(pg, '[data-testid=srail-n-tasks]')), 'and the finished count goes up');
   }
@@ -106,10 +108,32 @@ const send = async (pg, q) => {
   await send(pg, 'How many activities are critical?');
   await pg.evaluate(() => { const a = window.__wsApp, ws = a.state.ws, g = ws.groups.find(x => x.zone === 'home'); [...g.keys].forEach(k => a.wsClose(k)); a.wsOpen('F76'); }); await pg.waitForTimeout(800);
   await pg.locator('[data-testid=srail-switch]').click(); await wait(pg, '[data-testid=srail-dd]');
-  ok(await count(pg, '[data-testid=srail-dd] [role=option]') >= 2, 'SES-008: the switcher lists the sessions of this schedule');
+  ok(await count(pg, '[data-testid=srail-dd] [data-testid^=srail-s-]') >= 2, 'SES-008: the switcher lists the sessions of this schedule');
   await pg.locator('[data-testid="srail-s-' + sid + '"]').click(); await pg.waitForTimeout(1200);
   ok(await pg.evaluate(() => window.__wsApp.state.agent.sessionId) === sid && await pg.evaluate(() => window.__wsApp.state.agent.msgs.some(m => m.compact)), 'resuming loads its thread');
   ok(await pg.evaluate(() => { const ws = window.__wsApp.state.ws, g = ws.groups.find(x => x.zone === 'home'); return g ? g.keys.map(k => ws.wins[k].id).sort().join() : ''; }) === 'F102,F85', 'and its 2 pane tabs');
+
+  // SES-007 follow-up: an optimize asked in this Skedy session carries its id; another session does not list it
+  await send(pg, 'Optimize'); await pg.waitForTimeout(600);
+  ok(await pg.evaluate(() => !!(window.__wsApp._opt && window.__wsApp._opt.session)) && await pg.evaluate(() => window.__wsApp._opt.session === window.__wsApp.state.agent.sessionId), 'an optimize asked in the session carries the session id');
+  ok(await count(pg, '[data-testid=srail-task-opt]') === 1 && await count(pg, '[data-testid=srail-tasks-all]') === 0, 'Background tasks lists it as this session\'s own, no note');
+  await pg.locator('[data-testid=srail-new]').click(); await pg.waitForTimeout(400);
+  ok(await count(pg, '[data-testid=srail-task-opt]') === 0, 'a new session does not list the other session\'s job');
+  await pg.evaluate(() => window.__wsApp.finishSearch()); await pg.waitForTimeout(1500);
+  await pg.evaluate((id) => window.__wsApp.agentSessionOpen(id), sid); await pg.waitForTimeout(400);
+
+  // SES-010: every schedule's sessions, the open schedule first; search; pin
+  await pg.evaluate(() => { const a = window.__wsApp, s = a.sessions.create({ project: 'OTHER-SCHED', version: '1' }); a.sessions.save(s.id, [{ role: 'user', text: 'Crane plan elsewhere', t: Date.now() }]); a.setState(st => ({ agent: { ...st.agent, sessRev: st.agent.sessRev + 1 } })); });
+  await pg.locator('[data-testid=srail-switch]').click(); await wait(pg, '[data-testid=srail-dd]');
+  await pg.locator('[data-testid=srail-scope-all]').click(); await pg.waitForTimeout(200);
+  const scheds = await pg.$$eval('[data-testid^=srail-sched-]', els => els.map(e => [e.dataset.testid, e.dataset.open]));
+  ok(scheds.length >= 2 && scheds[0][1] === '1' && scheds.some(x => x[0] === 'srail-sched-OTHER-SCHED'), 'SES-010: All schedules gives one group per schedule, the open one first (' + scheds.map(x => x[0]).join(', ') + ')');
+  await pg.locator('[data-testid=srail-search]').fill('crane plan'); await pg.waitForTimeout(200);
+  ok(await count(pg, '[data-testid^=srail-sched-]') === 1 && await count(pg, '[data-testid=srail-sched-OTHER-SCHED]') === 1, 'search finds the session of the other schedule');
+  await pg.locator('[data-testid=srail-search]').fill(''); await pg.waitForTimeout(200);
+  await pg.locator('[data-testid="srail-pin-' + sid + '"]').click(); await pg.waitForTimeout(300);
+  ok(await pg.locator('[data-testid="srail-pin-' + sid + '"]').getAttribute('aria-pressed') === 'true' && await pg.evaluate((id) => window.__wsApp.sessions.get(id).pinned === true, sid), 'Pin marks the session (aria-pressed) and stores it on the record');
+  await pg.keyboard.press('Escape'); await pg.waitForTimeout(200);
 
   // remembered per user
   await pg.locator('[data-testid=srail-toggle]').click(); await pg.waitForTimeout(200);
@@ -119,6 +143,9 @@ const send = async (pg, q) => {
   ok(await again.pg.locator('[data-testid=srail]').getAttribute('data-open') === '0', 'closed is remembered after a reload');
   await again.pg.locator('[data-testid=srail-toggle]').click(); await again.pg.waitForTimeout(200);
   ok(await again.pg.locator('[data-testid=srail]').getAttribute('data-open') === '1', 'and the icon opens it again');
+  await again.pg.locator('[data-testid=srail-switch]').click(); await wait(again.pg, '[data-testid=srail-dd]');
+  await again.pg.locator('[data-testid=srail-scope-all]').click(); await again.pg.waitForTimeout(200);
+  ok(await again.pg.locator('[data-testid="srail-pin-' + sid + '"]').getAttribute('aria-pressed').catch(() => null) === 'true', 'SES-010: the pin survives a reload');
   ok(!errs.length && !again.errs.length, 'no page errors' + (errs.length || again.errs.length ? ': ' + [...errs, ...again.errs].slice(0, 2).join(' | ') : ''));
   await ctx.close();
 }

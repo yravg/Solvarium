@@ -163,6 +163,7 @@ export function chatOptimise(app, iters, wait = (f) => setTimeout(f, 250)) {
   const go = () => {
     app.runOptimize();
     const opt = app._opt;
+    if (opt) opt.session = (app.state.agent && app.state.agent.sessionId) || null; // home-hub SES-007: the rail's Background tasks of this Skedy session
     const poll = () => {
       if (app._opt !== opt) return; // another run took over: it reports itself
       if (app.state.anim.phase === 'searching') return wait(poll);

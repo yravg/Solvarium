@@ -7,6 +7,7 @@
 //   providers and started extensions, the running jobs (`runningOf`, which reads `wsJobs`), the update feed (`state.updates`), the layout
 //   store (`state.ws`). Times are epoch ms; the view passes `now` and the local midnight `dayStart`.
 // - output: JSON section models, newest first where a list is shown. `null` = nothing to show (no schedule open, no record).
+// - SES-009 / 010 (P1): `switcherAll` lists every schedule's sessions; jobs carry their session (`tasks` scope).
 // - refusals: `compact` returns { ok: false, error } when fewer than two turns can be folded.
 // - source of the rule: the Claude Code session panel (owner's screenshot, 2026-11-02) mapped to Solvarium on HM17 "Claude Code map".
 //   ASSUMED: tokens = ceil(chars / 4) (the usual estimate; no tokenizer offline); the context window comes from the view per provider.
@@ -134,23 +135,37 @@ export function ageOf(ms) {
   const s = Math.max(0, Math.floor(ms / 1000));
   return s < 60 ? { n: s, unit: 's' } : s < 3600 ? { n: Math.floor(s / 60), unit: 'm' } : { n: Math.floor(s / 3600), unit: 'h' };
 }
+// A job carries the Skedy session that started it (jobStore `session`, the optimizer's run): with any tagged job running, only this
+// session's own show (scope 'session'); when no running job names a session, every running job shows and the view says so (scope 'all').
 export function tasks({ running, seen, now, updates, since, session = null }) {
-  const rows = arr(running).filter(j => !j.session || j.session === session).map(j => {
+  const all = arr(running), scope = all.length && !all.some(j => j.session) ? 'all' : 'session';
+  const rows = all.filter(j => scope === 'all' || j.session === session).map(j => {
     const at = j.at != null ? j.at : seen && seen[j.id] != null ? seen[j.id] : now;
     return { id: j.id, kind: j.kind, detail: j.detail || '', age: ageOf(now - at), stop: !!(j.cancel || j.pause), stopping: !!j.stopping };
   });
   const finished = arr(updates).filter(u => TASK_KINDS.includes(u.kind) && +new Date(u.when) >= since).length;
-  return { rows, finished };
+  return { rows, finished, scope };
 }
 
-// ---- SES-008 Switcher: this schedule's sessions (all schedules is SES-010, P1), pinned first, then by day; search by title
-export function switcher(list, { project, current, query = '', dayStart }) {
+// ---- SES-008 Switcher: this schedule's sessions, pinned first, then by day; search by title (`hit` widens it, SES-010)
+export function switcher(list, { project, current, query = '', dayStart, hit = null }) {
   const q = String(query).trim().toLowerCase(), day = 86400000;
-  const rows = arr(list).map(migrate).filter(s => s && s.project === project && (!q || String(s.title || '').toLowerCase().includes(q)))
+  const match = hit || ((s) => !q || String(s.title || '').toLowerCase().includes(q));
+  const rows = arr(list).map(migrate).filter(s => s && (s.project || '') === (project || '') && match(s))
     .sort((a, b) => b.updated - a.updated || (a.id < b.id ? -1 : 1));
   const groupOf = (s) => (s.pinned ? 'pinned' : s.updated >= dayStart ? 'today' : s.updated >= dayStart - day ? 'yesterday' : s.updated >= dayStart - 7 * day ? 'week' : 'older');
-  const row = (s) => ({ id: s.id, title: s.title || '', current: s.id === current, paneTabs: s.paneTabs.length, pending: pendingOf(s.turns), outputs: outputs({ turns: s.turns, stored: s.outputs }).total, status: statusOf(s, false) });
+  const row = (s) => ({ id: s.id, title: s.title || '', current: s.id === current, paneTabs: s.paneTabs.length, pending: pendingOf(s.turns), outputs: outputs({ turns: s.turns, stored: s.outputs }).total, status: statusOf(s, false), pinned: s.pinned });
   return ['pinned', 'today', 'yesterday', 'week', 'older'].map(group => ({ group, items: rows.filter(s => groupOf(s) === group).map(row) })).filter(g => g.items.length);
+}
+// ---- SES-010 every schedule's sessions: one group per schedule (its day groups inside), the open schedule first, then the schedule with
+// the newest session (ties by code). `names`: { code: display name }; an unknown code shows itself. Search matches the title or the name.
+export function switcherAll(list, { project, current, query = '', dayStart, names = {} }) {
+  const q = String(query).trim().toLowerCase(), nameOf = (p) => (names && names[p]) || p;
+  const hit = (s) => !q || String(s.title || '').toLowerCase().includes(q) || String(nameOf(s.project || '')).toLowerCase().includes(q);
+  const newest = new Map();
+  for (const s of arr(list)) if (s) { const p = s.project || ''; newest.set(p, Math.max(newest.has(p) ? newest.get(p) : -Infinity, s.updated || 0)); }
+  const codes = [...newest.keys()].sort((a, b) => (a === (project || '') ? -1 : b === (project || '') ? 1 : newest.get(b) - newest.get(a) || (a < b ? -1 : 1)));
+  return codes.map(p => ({ project: p, name: nameOf(p), open: p === (project || ''), groups: switcher(list, { project: p, current, query: q, dayStart, hit }) })).filter(x => x.groups.length);
 }
 
 // ---- pane tabs: the `home` dock group of the layout store; a resume closes the tabs the session did not have and opens the missing ones
