@@ -10,7 +10,7 @@ Canvas: https://claude.ai/artifact/DCPvShGCyb8N57AHjhcbD1 (source `docs/design/d
 | PRD | done | `docs/requirements/dashboard.prd.md`, approach A (one widget description for tile and pane) taken by default: owner silent 10 minutes after the question on 2026-11-04 |
 | 0 Canvas | done, owner review open | D00 workflow + D01-D13, 68 stories (4 built, 28 partial, 36 new), Before = real :33033 captures (Riverside demo); `lint_boards.mjs` 13/13, `render.mjs` every view: no overflow, no console error; published 2026-11-04 |
 | 1 Description + catalogue core | done | `b5c42d361`: `app/src/dashboard/{describe,catalogue,query,convert}.js`, `scripts/test-dashboard.mjs` 557/557 |
-| 2 Board v2 | in progress (agent dsh-board) | — |
+| 2 Board v2 | done | `661a52abe` board.js page ops (`test-dashboard-board.mjs` 69), `75e5f87f6` Board v2 UI (Board.jsx, Chart.jsx, board.css, DashboardTab/DashCompose, state/dashboard.js, wc.js strings), `b44a5720a` review fixes, `b1c1e2492` lazy board context, `e0b8c05a0` Empty page on suggest.js/templates.js; `test-dashboard-ui.mjs` all passed on :33033 (9 XLSX sheets, 375 px 0 px over, viewer lock, drill-down) |
 | 3 Tiles = panes | in progress (agent dsh-panes) | — |
 | 4 Templates + suggestions | logic done, gallery UI in step 2 | `469a31093`: `app/src/dashboard/templates.js` (17 built-ins in D02 order, applyTemplate with missing reasons, templatesFromModes, template files), `suggest.js` (suggestWidgets -> { suggested, notSuggested }, suggestTemplates -> [{ template, why, missing }]), `scripts/test-dashboard-templates.mjs` 520 checks |
 | 5 Spider Modes import | done | `ff3133110`: `app/src/io/spiderModes.js` (`ext.SPMODES = { modes, report }`), `scripts/test-spider-modes.mjs` 32/32 with the sample (SKIP without `AIRL_SPIDER_MODES_FILE` / key `spider-modes-sample`) |
@@ -28,6 +28,25 @@ Canvas: https://claude.ai/artifact/DCPvShGCyb8N57AHjhcbD1 (source `docs/design/d
 - Other Levels Drive library: generic business templates with dummy data, no schedule metrics; 17 project-relevant ones
   parsed for layout and widget genres; 11 templates distilled (PRD 7.3 DSH-021). Not read: one 4.8 MB zip (download
   failed 3 times) and service-desk / sales / HR folders (out of scope).
+
+## Board v2: differences left from the canvas
+
+- Old toolbar controls (Recalculate, zoom, layouts) stay, so the toolbar wraps to two rows.
+- Phase shows only All and Responsible lists crews (Riverside WBS has one level, no responsible field); `shortcut:` in code.
+- Data date chip on board pages only; the fixed overview keeps its title band.
+- Page PNG export saves one PNG per chart tile, not one page image.
+- At 375 px the Navigator stays open, so the pane is narrow (no sideways scroll).
+- Each editor filter click saves to the page (one undo step); viewer filters stay on screen only.
+- `saveLayout` does not include board pages. KPI cells show the unit on the first value only.
+
+## What's new entries waiting (whatsNew.js claimed by claude-alice)
+
+- Step 2: "Dashboard pages: start a page from a template, filter every tile by WBS, phase, responsible and period, drag or use the arrow keys to arrange tiles, click a bar to open its activities, export to PDF, PNG, SVG, XLSX or CSV, and present full screen. The overview can now be edited and reset."
+
+## Suites to register (package.json / ci-suites.mjs / test.yml claimed by cpa-continue)
+
+- FAST + test.yml: `test:dashboard`, `test:dashboard-templates`, `test:dashboard-board`, `test:spider-modes` (each `node scripts/<name>.mjs`).
+- NOT_IN_CI: `test:dashboard-ui` (needs a dev server, UI_URL).
 
 ## Open questions (owner)
 

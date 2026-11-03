@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Dashboard pages (DSH step 2): start a page from a template that fits the data, filter every tile by WBS, phase, responsible and period, drag or use the arrow keys to arrange tiles, click a bar to open its activities, export to PDF, PNG, SVG, XLSX or CSV, present full screen; viewers read only and can make a personal copy. The overview can be edited and reset. New suites `scripts/test-dashboard-board.mjs`, `scripts/test-dashboard-ui.mjs` (dev server).
 - Dashboard templates and suggestions (logic, gallery comes with the board): 17 built-in templates, suggestions driven by the schedule data with a reason for each, template files that keep the layout and never project names or values. New suite `scripts/test-dashboard-templates.mjs`.
 - Spider import keeps the Modes: each Mode becomes a Gantt layout plus pane descriptions on `ext.SPMODES`; style bits and owner types it cannot map are kept and reported. New suite `scripts/test-spider-modes.mjs`.
 - Dashboard (DSH, plan `docs/roadmap/dashboard.md`, PRD `docs/requirements/dashboard.prd.md`): design canvas D00-D13 and the core every later step builds on: one widget description for a dashboard tile and a Gantt pane, the chart catalogue (26 forms, every Spider Mode chart and schedule control) and one query that computes each chart from the schedule (`app/src/dashboard/`). New suite `scripts/test-dashboard.mjs` (557 checks). No screen changed yet.
