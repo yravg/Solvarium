@@ -78,7 +78,7 @@ export function splitVolume(vol, parts) {
 
 // ---------------------------------------------------------------- F11 table settings: the grid's tracks and which optional ones are hidden
 /** The assignments grid, left to right: key and track width. `x` is the remove button. */
-export const GRID_COLUMNS = [['act', '46px'], ['res', 'minmax(150px,1.4fr)'], ['type', '84px'], ['num', '62px'], ['nummin', '58px'], ['prod', '62px'], ['load', '58px'], ['ldmin', '58px'], ['var', '32px'], ['team', '52px'], ['flag', '24px'], ['start', '56px'], ['finish', '56px'], ['float', '50px'], ['hours', '72px'], ['cost', '82px'], ['x', '24px']].map(([key, w]) => ({ key, w }));
+export const GRID_COLUMNS = [['act', '46px'], ['res', 'minmax(150px,1.4fr)'], ['type', '84px'], ['num', '62px'], ['nummin', '58px'], ['prod', '62px'], ['load', '58px'], ['ldmin', '58px'], ['var', '32px'], ['team', '56px'], ['flag', '24px'], ['start', '56px'], ['finish', '56px'], ['float', '50px'], ['hours', '72px'], ['cost', '82px'], ['x', '24px']].map(([key, w]) => ({ key, w }));
 export const OPTIONAL_COLUMNS = ['type', 'nummin', 'prod', 'load', 'ldmin', 'var', 'team', 'flag', 'start', 'finish', 'float'];
 /** The activity's early start, early finish (day numbers) and total float (working days) on the CPM the app shows; hidden until the user turns them on. */
 export const DEFAULT_HIDDEN = ['start', 'finish', 'float'];
