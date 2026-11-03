@@ -14,6 +14,7 @@ import { applyProps, propsOf } from '../src/workspace/logic/activityProps.js';
 import { removeSelected } from '../src/workspace/logic/selectionOps.js';
 import { deleteRows } from '../src/workspace/logic/bulkEdit.js';
 import { applyStructural } from '../src/agent/agent.js';
+import { rawPlugin } from './lib-esbuild-raw.mjs';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -30,7 +31,7 @@ export { setRole } from ${src('../src/projects/role.js')};
 export * as I from ${src('../src/workspace/logic/inspector.js')};
 export const render = (app, detail, tab = 'props') => renderToStaticMarkup(React.createElement(W, { app, tab, detail }));`);
 await build({ entryPoints: [join(tmp, 'body.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: join(tmp, 'body.mjs'), jsx: 'automatic', external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'silent',
-  plugins: [{ name: 'css', setup(b) { b.onLoad({ filter: /\.css$/ }, () => ({ contents: '', loader: 'js' })); } }] });
+  plugins: [rawPlugin, { name: 'css', setup(b) { b.onLoad({ filter: /\.css$/ }, () => ({ contents: '', loader: 'js' })); } }] });
 const B = await import(pathToFileURL(join(tmp, 'body.mjs')).href);
 const headless = (project, role = 'planner') => {
   const app = kit.makeApp(project, { startDate: '2024-07-15' });

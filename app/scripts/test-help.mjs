@@ -7,6 +7,7 @@ import { allReleases, latestRelease, whatsNewDue, SEEN_KEY } from '../src/help/r
 import { readdirSync } from 'node:fs';
 import { GUIDE_IDS, loadGuides, searchGuides, guideForTab } from '../src/help/guides.js';
 import { glossaryGuard } from '../src/i18n/glossary.js';
+import { rawPlugin } from './lib-esbuild-raw.mjs';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -15,7 +16,7 @@ const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.ge
 const tmp = mkdtempSync(join(here, '../node_modules/.sm-help-'));
 process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 // Vite's ?raw import → esbuild text loader.
-const raw = { name: 'raw', setup(b) { b.onResolve({ filter: /\?raw$/ }, a => ({ path: join(a.resolveDir, a.path.slice(0, -4)) })); b.onLoad({ filter: /\.md$/ }, a => ({ contents: readFileSync(a.path, 'utf8'), loader: 'text' })); } };
+const raw = rawPlugin; // ?raw imports as text, as Vite does (lib-esbuild-raw.mjs)
 // Vite's import.meta.glob (the workspace registry the header now reaches) → an empty module map under node.
 const glob = { name: 'glob', setup(b) { b.onLoad({ filter: /\.jsx?$/ }, a => { const t = readFileSync(a.path, 'utf8'); return t.includes('import.meta.glob(') ? { contents: t.replace(/import\.meta\.glob\(/g, '((..._a) => ({}))('), loader: a.path.endsWith('x') ? 'jsx' : 'js' } : undefined; }); } };
 // Bundle one .jsx view (React from node_modules) and server-render it.
