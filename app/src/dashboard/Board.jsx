@@ -6,6 +6,8 @@ import DashCompose from '../views/DashCompose.jsx';
 import * as DC from '../workspace/logic/dashboardCompose.js';
 import * as B from './board.js';
 import { CATALOGUE } from './catalogue.js';
+import { suggestTemplates } from './suggest.js';
+import { TEMPLATES, applyTemplate } from './templates.js';
 import { toDescription } from './convert.js';
 import { writeXlsx, XLSX_MIME } from '../analysis/quality/xlsx.js';
 import { downloadFile } from '../util/download.js';
@@ -18,14 +20,8 @@ import './board.css';
 // b = v.dash.board (state/dashboard.js): the stored boards, save (api.setExt('DASH'): undo + version save), evaluate, drill.
 // The fixed overview (`overview` element) and the custom pages of ext.DASH (DashCompose) open unchanged (DSH-001, DSH-013).
 
-// Templates of the templates agent (DSH step 4) when they are in the tree; the stub below has the same shape until then.
-const MODS = import.meta.glob(['./suggest.js', './templates.js'], { eager: true });
-const suggestFn = MODS['./suggest.js'] && MODS['./suggest.js'].suggestTemplates, applyFn = MODS['./templates.js'] && MODS['./templates.js'].applyTemplate;
-// shortcut: three fixed templates (canvas D01 Empty) from catalogue rows; replaced by suggest.js / templates.js (step 4) once they are on main
-const STUB = [['exec', 'Executive project summary', 'KPI strip, banana curve, milestones, DCMA, notes', ['C36', 'C08', 'C38', 'C25', 'C37']],
-  ['cost', 'Cost: budget vs actual', 'cost histogram 035, banana 059, variance table', ['C01', 'C08', 'C26']],
-  ['look', 'Look-ahead and actions', '3-week look-ahead, action table, status chips', ['C40', 'C43', 'C38']]]
-  .map(([id, name, description, rows]) => ({ template: { id, name, description, source: 'By Solvarium', widgets: rows.map(r => CATALOGUE.find(c => c.id === r).description) }, why: '', missing: [] }));
+// Empty page: the three templates that fit the data best (DSH-023); a suggester that fails on odd data falls back to the first three.
+const FIRST3 = TEMPLATES.slice(0, 3).map(template => ({ template, why: '', missing: [] }));
 const ROW_H = 60; // px per grid row (52 + 8 gap)
 
 const fileBase = (...parts) => parts.filter(Boolean).join('-').replace(/[^\w.-]+/g, '_').slice(0, 80) || 'dashboard';
@@ -127,9 +123,9 @@ function Rail({ b, page, onFilters }) {
 
 function Templates({ b, ro, onUse, onBlank }) {
   const [all, setAll] = React.useState(false);
-  const suggested = React.useMemo(() => { try { return (suggestFn && suggestFn(b.project, b.schedule, b.ctx)) || STUB; } catch { return STUB; } }, [b.project, b.schedule, b.ctx.priced]); // a suggester that fails on odd data leaves the stub list
+  const suggested = React.useMemo(() => { try { return suggestTemplates(b.project, b.schedule, b.ctx); } catch { return FIRST3; } }, [b.project, b.schedule, b.ctx.priced]);
   let list = suggested;
-  if (all && MODS['./templates.js'] && Array.isArray(MODS['./templates.js'].TEMPLATES)) list = MODS['./templates.js'].TEMPLATES.map(template => ({ template, why: '', missing: [] }));
+  if (all) list = TEMPLATES.map(template => ({ template, why: '', missing: [] }));
   const facts = [b.ctx.priced ? tr('ws.wc.db_fact_cost') : tr('ws.wc.db_fact_nocost'), b.baseline ? tr('ws.wc.db_fact_bl') : tr('ws.wc.db_fact_nobl'), b.riskRun ? tr('ws.wc.db_fact_risk') : tr('ws.wc.db_fact_norisk')].join(', ');
   return (
     <section className="dshb-empty" data-testid="dash-page-empty">
@@ -144,7 +140,7 @@ function Templates({ b, ro, onUse, onBlank }) {
       </div>
       <div className="dshb-row">
         <button type="button" className="btn" disabled={ro} onClick={onBlank} data-testid="dash-tpl-blank">{tr('ws.wc.db_blank')}</button>
-        <button type="button" className="btn" aria-pressed={all} disabled={!MODS['./templates.js']} onClick={() => setAll(!all)}>{tr('ws.wc.db_browse')}</button>
+        <button type="button" className="btn" aria-pressed={all} onClick={() => setAll(!all)}>{tr('ws.wc.db_browse')}</button>
         <button type="button" className="btn" onClick={() => b.askAgent(tr('ws.wc.db_ask_prompt'))}>{tr('ws.wc.db_ask')}</button>
       </div>
     </section>);
@@ -223,7 +219,7 @@ export default function Board({ b, c, page, setPage, overview }) {
     if (desc) putPage(B.addWidget(cur, desc), tr('ws.wc.db_add_widget'));
   };
   const useTemplate = (t) => {
-    const r = applyFn ? applyFn(t, b.project, b.schedule, b.ctx) : { page: t.widgets.reduce((pg, w) => B.addWidget(pg, w), { ...B.newPage([], t.name), widgets: [] }) };
+    const r = applyTemplate(t, b.project, b.schedule, b.ctx);
     if (cur) putPage({ ...r.page, id: cur.id, title: cur.title || t.name }, t.name);
     else { const p = { ...r.page, id: B.newPage(boards.pages, '').id }; save({ pages: [...boards.pages, p] }, t.name); setPage(p.id); }
     setPanel(null);
