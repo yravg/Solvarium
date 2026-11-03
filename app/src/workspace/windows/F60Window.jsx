@@ -9,6 +9,7 @@ import { targetRows, DEFAULT_PROB } from '../logic/riskTargets.js';
 import { RISK_MENU, riskKeyAction, riskMenuEntry } from '../logic/riskMenu.js';
 import { useAppRev, Chip, Btn, Sec, Tabs, Radio, money } from './c09kit.jsx';
 import { Num, Sel, Txt } from './c09kit.jsx';
+import './f60.css';
 
 const snake = (s) => String(s).replace(/[A-Z]/g, c => '_' + c.toLowerCase());
 const f2 = (x) => (x == null ? '—' : (Math.round(x * 100) / 100).toString());
