@@ -6,6 +6,7 @@ import * as E from '../src/engine/engine.js';
 import { stressProject } from '../src/analysis/risk/benchmark.js';
 import { scheduleOf } from '../src/analysis/quality/schedule.js';
 import { rowsOf } from '../src/analysis/quality/metrics.js';
+import { rawPlugin } from './lib-esbuild-raw.mjs';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -61,7 +62,7 @@ console.log('GNT-013 Tags and Expectations tabs of the inspector');
   writeFileSync(entry, `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import W from ${JSON.stringify(join(here, '../src/workspace/shell/InspectorBody.jsx').replace(/\\/g, '/'))};
 export default (app, tab) => renderToStaticMarkup(React.createElement(W, { app, tab }));`);
   await build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: out, jsx: 'automatic', external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'silent',
-    plugins: [{ name: 'css', setup(b) { b.onLoad({ filter: /\.css$/ }, () => ({ contents: '', loader: 'js' })); } }] });
+    plugins: [rawPlugin, { name: 'css', setup(b) { b.onLoad({ filter: /\.css$/ }, () => ({ contents: '', loader: 'js' })); } }] });
   const render = (await import(pathToFileURL(out).href)).default;
   const recs = [], store = { loadRecords: () => recs.map(x => ({ ...x })), saveRecord: (cid, kind, rec) => { const row = { ...rec, id: recs.length + 1 }; recs.push(row); return row; } };
   const old = E.buildConstruction(), A = old.activities.find(a => a.dur > 2 && E.solveCPM(old).S[a.id] > 0);
