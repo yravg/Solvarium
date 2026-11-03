@@ -93,3 +93,8 @@
   .pw-main { flex-direction: column; }
   .pw-nav { width: auto; max-height: 34%; border-right: 0; border-bottom: 1px solid var(--line); }
 }
+/* F02 launcher cards in the Home work pane or a narrow float: an entry stays inside its card and its name wraps instead of running out */
+@container wspane (max-width: 600px) {
+  .wsw .card > .pw-ent { max-width: 100%; }
+  .wsw .card > .pw-ent .nm { white-space: normal; flex-basis: auto; }
+}

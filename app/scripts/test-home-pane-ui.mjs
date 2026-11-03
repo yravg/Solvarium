@@ -59,10 +59,16 @@ const wait = (pg, sel) => pg.waitForSelector(sel, { timeout: 15000 }).catch(() =
     const active = await pg.evaluate(() => { const ws = window.__wsApp.state.ws, g = ws.groups.find(x => x.zone === 'home'); return ws.wins[g.active].id; });
     ok(active !== 'F102', 'Try it here opens that feature as the active pane tab (' + want + ' -> ' + active + ')');
   }
-  // Q6: Calendars is wider than the pane
+  // Q6: a window whose minW is wider than the pane opens as a float with a note (Calendars fits the pane since the pane-fit pass)
+  const wideId = await pg.evaluate(() => { const a = window.__wsApp, w = a.state.ws.dock.home || 560; const f = a.wsFeatures().find(x => typeof x.load === 'function' && x.state !== 'gated' && x.minW > w); return f ? f.id : null; });
+  if (wideId) {
+    await pg.evaluate((id) => window.__wsApp.wsOpen(id), wideId); await pg.waitForTimeout(800);
+    ok(await inPane(pg, wideId) === 0 && await count(pg, '.ws-layer [data-testid="ws-win-' + wideId + '"]') === 1, 'Q6: ' + wideId + ' (minW wider than the pane) opens as a window, not in the pane');
+    ok(/more room/i.test(await pg.locator('body').innerText()), 'with a note that says why');
+    await pg.evaluate((id) => window.__wsApp.wsClose(id), wideId);
+  } else console.log('  skip Q6 float note: no window has a minW wider than the pane');
   await pg.evaluate(() => window.__wsApp.wsOpen('F03')); await pg.waitForTimeout(800);
-  ok(await inPane(pg, 'F03') === 0 && await count(pg, '.ws-layer [data-testid="ws-win-F03"]') === 1, 'Q6: Calendars opens as a window, not in the 560 px pane');
-  ok(/more room/i.test(await pg.locator('body').innerText()), 'with a note that says why');
+  ok(await inPane(pg, 'F03') >= 1, 'Calendars fits and opens in the pane');
   await pg.evaluate(() => window.__wsApp.wsClose('F03'));
   // Pop out (HUB-003)
   const key = await pg.evaluate(() => { const g = window.__wsApp.state.ws.groups.find(x => x.zone === 'home'); return g.active; });
