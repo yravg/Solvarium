@@ -66,11 +66,36 @@ Rewritten after every finished step. Updated 2026-11-04, branch `main` (cpa-cont
 - Field progress reads CSV only (shortcut in the pack); xlsx goes through the chat paperclip.
 - The shared dev server on 33033 served a broken React chunk (502, invalid hook call) to a fresh browser on 2026-11-04; the walk ran on its own Vite on 34112 with its own dep cache.
 
-## Next step (before 2026-11-04)
+## Commits of 2026-11-04 (all on origin/main)
 
-Step 5, in-app wiring: the help tool in the chat (agent intent for CPA questions), the Settings > Agent access switch that calls
-`registerWebMcp(app)`, then the canvas pages (Add-ins page, Community tab, plugin tabs). The plugin tabs need the PLG-002 schema row
-(owner). Run `npm run test:cpa` and the fast gate (`node scripts/run-suites.mjs` from `app/`).
+| What | SHA |
+|---|---|
+| DSH suites in the fast gate and CI, registry refresh | 0c8f4ac17 |
+| Step 6a PLG-002 row (`insert_activity`, `progress`) | 510ccd4d6 |
+| Step 6b Fragnet and EOT kit, Field progress capture packs | 6c1da07fc |
+| ALICE gate lines (for claude-alice) | 5f75f7f7d |
+| Step 5 chat help with sources | 89dd3729e |
+| Step 5 WebMCP switch in F173 | 43eaca628 |
+| What's new entries (recorded by claude-dashboard) | 100018d1b |
+| Gate reds after the windows (plg-store, cpa LF, safe), handoff, STATE | 52a2fd907 |
+| CI batch: test:dashboard-doors, registry lists dashboard tools, registry.json eol=lf (D2) | 5efbe4ace |
+
+## Open owner question (2026-11-04)
+
+Build the rest of step 5: CP01 Store as its own Add-ins page, CP06 Community as a top tab, CP08 one Settings page (Agent access)?
+Asked in the owner's session; not answered yet. The manager recorded GO as D8 (`.checkpoints/manager.md`, "decided for owner"); the
+session held it for the owner's own answer because the 2026-11-01 delegation ended when the owner came back. D8 terms if the owner says go:
+build from the `docs/design/cpa-canvas` boards (CP01, CP06, CP08) with the real B1 code (`yravgUIUX/src/own/*.t1.tsx`), match fonts and sizes,
+remove no control, check light and dark, What's new + CHANGELOG committed with `git commit -o`, local `npm test` + `npm run build` (CI is off),
+push after the manager's PASS, start nothing new after 10:30. Also open: CP07 Send of the help post from the chat.
+
+## Next step
+
+On the owner's go: read boards CP01, CP06, CP08 (`docs/design/cpa-canvas/project/*.dc.html`), then build them in that order. Claim the files
+first (`node tools/coord.mjs claim --as cpa-build ...`). Checks: `test:cpa`, `test:plg-ext-edits`, `test:plg-store`, `test:workspace`, the fast
+gate (`node scripts/run-tests.mjs` from `app/`), `node node_modules/vite/bin/vite.js build`, and the walk
+`UI_URL=http://localhost:<port> node scripts/test-cpa-ui.mjs` on a dev server (33033 gave fresh browsers a 502 on 2026-11-04; a separate
+Vite with its own `cacheDir` works).
 
 ## 2026-11-03, canvas v4: the five add-ins in depth
 
