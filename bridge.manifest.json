@@ -48,6 +48,46 @@
       "hash": "ed236716cd4927e6ada5605f48e45d764266d35718209f20cf19fed5f522f6de"
     },
     {
+      "name": "solv.dashboard.addwidget",
+      "since": "1.2.0",
+      "hash": "f4f1f67ce64904e94f7178ac3e175372627e8339b19b6cbb7ff42ec4d8a95529"
+    },
+    {
+      "name": "solv.dashboard.createfromtemplate",
+      "since": "1.2.0",
+      "hash": "47ce74e2889b7e131edc50a2a5ade3797baabaa7a8b5fc48718a91007e1551ff"
+    },
+    {
+      "name": "solv.dashboard.explainwidget",
+      "since": "1.2.0",
+      "hash": "21d1d6b0fd8504f0caae34f1295eeb861a34caa7d1c12d29462c8b45a507fa70"
+    },
+    {
+      "name": "solv.dashboard.movewidget",
+      "since": "1.2.0",
+      "hash": "ca10eff745aebae49e153fe5154c828d58ddd0213eaa6df89def95355cbc7bc6"
+    },
+    {
+      "name": "solv.dashboard.removewidget",
+      "since": "1.2.0",
+      "hash": "466610b42e15736e95b1f00754a3ceaeb467fe4103a203ea4cd139615e9f973f"
+    },
+    {
+      "name": "solv.dashboard.resizewidget",
+      "since": "1.2.0",
+      "hash": "6863aabe8d6d29056245d4809555b0207348a6a7fd300346275180e811b233e0"
+    },
+    {
+      "name": "solv.dashboard.setfilters",
+      "since": "1.2.0",
+      "hash": "70b47ff27fc44a3f5018380280277bc0ac39f08320b999f09f690eaa824317c0"
+    },
+    {
+      "name": "solv.dashboard.setquery",
+      "since": "1.2.0",
+      "hash": "4fe55f3542b5c352313829d592a727b81b6f24f6c05a65d42e0fe5f1aacf9f43"
+    },
+    {
       "name": "solv.datasets.list",
       "since": "1.0.0",
       "hash": "4a5161c020d7485266a39646f3247b1c0a3c5922fd73379518e5d61e58224609"
