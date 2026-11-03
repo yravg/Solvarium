@@ -6,7 +6,7 @@
 //   env = { project, schedule, shown?, ctx? } as board.js evaluateWidget reads it. args have passed agent/dashChat.js normalizeDashArgs.
 // Page ops, templates and suggestions come from board.js / templates.js / suggest.js; this file only finds the page and widget and words the diff.
 import { DASH_TOOLS } from '../agent/intents.js';
-import { boardsOf, newPage, addWidget, removeWidget, moveWidget, resizeWidget, setFilters, evaluateWidget, firstFreeRow, ragOf, worseRag } from './board.js';
+import { boardsOf, newPage, addWidget, removeWidget, moveWidget, resizeWidget, setFilters, evaluateWidget, agentSlot, ragOf, worseRag } from './board.js';
 import { normalizeDescription } from './describe.js';
 import { CATALOGUE } from './catalogue.js';
 import { TEMPLATES, applyTemplate } from './templates.js';
@@ -104,8 +104,9 @@ function add_widget(dash, a, env) {
     if (a.owner) query.owner = a.owner;
     desc = { ...d, form: a.form || d.form, query, title: a.title || (a.owner ? c.title.split(',')[0] + ' · ' + a.owner.id : c.title) };
   }
-  if (a.w || a.h) desc = { ...desc, layout: { x: 0, y: firstFreeRow(page), w: a.w || 6, h: a.h || 4 } };
-  const next = addWidget(page, desc);
+  const slot = agentSlot(page); // canvas D11: under the KPI strip; a description with its own layout keeps it
+  if (a.w || a.h) desc = { ...desc, layout: { ...slot, w: a.w || 6, h: a.h || 4 } };
+  const next = addWidget(page, desc, desc.layout ? undefined : slot);
   if (next === page) return fail('The page ' + q(page.title) + ' is full (40 widgets).');
   const w = next.widgets.find(x => !page.widgets.some(o => o.id === x.id));
   diff.push('+ widget ' + q(w.title), '+ form: ' + w.form + ' · source: ' + w.query.source);
