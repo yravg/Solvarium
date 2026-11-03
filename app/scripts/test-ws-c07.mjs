@@ -330,6 +330,18 @@ await t('F16 guard: size, extension, renamed executables (SP-14-11)', () => {
   ok(!a.ok && a.guard, 'analyze stops at the guard and names the reason');
 });
 
+await t('review F116: a plain CSV / TXT task table goes to the spreadsheet readers, not the Spider table set', () => {
+  const rows = [['Task', 'Start', 'End'], ['Dig', '2026-01-05', '2026-01-09'], ['Pour', '2026-01-12', '2026-01-16']];
+  for (const [name, sep] of [['review-import-test.csv', ','], ['plan-semi.csv', ';'], ['review-import-test2.txt', '\t']]) {
+    const A = IW.analyze({ files: [f8(name, rows.map(r => r.join(sep)).join('\r\n'))] });
+    const names = A.ok ? A.project.activities.map(a => a.name) : [];
+    ok(A.ok && A.kind === 'XLSX' && names.includes('Dig') && names.includes('Pour'), name + ': read as a task table with Dig and Pour (' + (A.error || A.layout) + ')');
+  }
+  const odd = IW.analyze({ files: [f8('notes.csv', 'Item,Qty\nBolts,4\n')] });
+  ok(!odd.ok && odd.needsMapping && !/oper table/.test(odd.error), 'a CSV of no known layout asks for a column mapping: ' + odd.error);
+  const sp = IW.analyze({ files: [f8('export.txt', 'Code\tName\tDPH\tDurPlan\nA\tA\tDuration\t8\n')] });
+  eq(sp.kind, 'TSV', 'a single tab file with a Spider oper header still goes to the Spider table set');
+});
 await t('F16 file checks before parsing (SP-14-11)', () => {
   const fc = (bytes, name) => IW.fileChecks(bytes, name).map(c => c.id + ':' + (c.ok ? 'ok' : 'no')).join();
   const xer = enc(riversideXer());
