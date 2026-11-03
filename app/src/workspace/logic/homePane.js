@@ -7,6 +7,7 @@
 //   overlay(hostW, paneW, otherW), overlayWidth(px, hostW)                       HUB-006: when the pane slides over the page
 //   tabKey(e, keys, active) -> { to } | { close } | { composer } | null          HUB-005: keys on a pane tab
 //   replyOpens(msgs, from, known) -> [{ feature, props }]                        HUB-024: the Open chips of the latest Skedy reply
+//   paneFeature(ws, tab) -> feature id | null                                    HUB-009: the window the user sees in the pane
 
 export const OVERLAY_BELOW = 1100, OVERLAY_SHARE = 0.9;
 
@@ -59,4 +60,13 @@ export function replyOpens(msgs, from, known) {
   for (const o of m.opens || []) add(o && o.feature, o && o.props);
   for (const s of m.sources || []) if (s && s.factId) add('F87', { factId: s.factId });
   return out;
+}
+
+// HUB-009: the feature of the active tab of the work pane, so Skedy knows what "this screen" is. Only on Home with the pane shown: elsewhere
+// the pane tabs are kept but not seen, and a hidden pane (min) is not what the user looks at.
+export function paneFeature(ws, tab) {
+  if (tab !== 'home' || !ws || !Array.isArray(ws.groups)) return null;
+  const g = ws.groups.find(x => x && x.mode === 'dock' && x.zone === 'home' && !x.min);
+  const w = g && ws.wins && ws.wins[g.active];
+  return (w && w.id) || null;
 }
