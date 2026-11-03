@@ -45,6 +45,7 @@ export const FAST = [
   'test:dashboard-panes',
   'test:dashboard-agent',
   'test:dashboard-addins',
+  'test:dashboard-doors',
   'test:spider-modes',
   'test:release-notes',
   'test:motion',
