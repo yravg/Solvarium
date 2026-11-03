@@ -335,6 +335,15 @@ t('progress: Complete work keeps its actuals, Active work restarts at the data d
   eq(get('E').S + ' > ' + get('E').F, '2024-01-03 08:00 > 2024-01-03 17:00', 'E: remaining 8 h from the data date, not after H');
   eq(get('F').S + ' > ' + get('F').F, '2024-01-04 08:00 > 2024-01-04 17:00', 'F after E: Thu 08:00 -> 17:00');
   eq(iso(r.start) + ' > ' + iso(r.finish), '2024-01-03 08:00 > 2024-01-04 17:00', 'project start / finish = remaining work (a completed D would say Mon 08:00)');
+  // review F102: the Spider-menu "Optimization (Solvarium)" refused every project with a completed activity (the data-date floor and the
+  // milestone check were applied to D's actual dates)
+  const net = NW.networkFromSpider(spj), model = RSC.readSpiderResourceModel(spj);
+  const v = verifySpiderSchedule(net, model, RSC.solveSpiderRsc(net, model));
+  ok(v.ok, 'the levelled schedule with a Complete row passes verifySpiderSchedule' + (v.ok ? '' : ' (' + v.problems.slice(0, 2).join(' | ') + ')'));
+  const op = spiderOptimize(net, model, { iters: 50 });
+  ok(op.ok && iso(op.res.finish) === '2024-01-04 17:00', 'spiderOptimize returns a schedule on it' + (op.ok ? '' : ' (' + op.error + ')'));
+  const moved = { ...r, S: r.S.slice(), F: r.F.slice() }; moved.S[ix.D] += 60 * 60000;
+  ok(verifySpiderSchedule(net, model, moved).problems.some(p => /D: .*actual/.test(p)), 'a Complete row moved off its actual dates is still reported');
 });
 
 // ---------------------------------------------------------------- 6c. availability periods (F57, gap W-04)
