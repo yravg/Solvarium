@@ -49,6 +49,20 @@ shots). Patterns only; no code or text copied.
 8. **Dry run** (compute everything, create nothing) and precondition text ("Reading the project..." until one is open).
 9. **Placements beyond the tab:** toolbar popover, right-click full screen, reports toolbar, sidebar.
 
+### 3b. From three zzTakeOff videos (watched 2026-11-03; notes in the session notes folder, `zztakeoff-videos.md`)
+
+Only video 1 shows zzTakeOff plugins; videos 2 and 3 are a third party's local HTML demos.
+- A plugin is a top tab, a custom screen over one shared data set: custom properties on items plus free lists (V1 1:20-6:40).
+- Custom Properties page groups fields made by a plugin apart from fields made by the user (V1 4:50).
+- Progress tracker: KPI tiles, % done and % checked bars per activity group, status set by right-click
+  (Not started, Installed, QA complete), and a "build programme" step (V1 0:00-2:40). Used on CP05 Tracker.
+- MCP: one server URL, setup tabs per agent, and a per-tab consent pop-up before an agent reads a tab (V1 7:25-8:25).
+- Store cards: name, version, one-line pitch, install count, Install (V1 13:58).
+- Activity card (V3): quantity x rate per resource line; net quantities and natural rates stay the source, grouping
+  and wastage are separate adjustments. Productivity keeps Efficiency % as that separate adjustment (V3 10:40-12:00).
+- Not shown in any video: settings tiers, admin rights, a CSV round trip, undo, error states. Those come from the
+  captured plugin store pages (section 3), not the videos.
+
 ## 4. What a community add-in is
 
 An add-in = a `.solx` pack (manifest, scopes, placements) installed from the Add-ins tab. A **community** add-in is one
