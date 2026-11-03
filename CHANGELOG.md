@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- What's new: a Dashboard release with four entries (pages and templates, Gantt panes, Skedy builds dashboards, add-ins); the Skedy entry now says thirteen specialists. Feature registry: the Dashboard and Diagrams-on-Gantt help rows list the dashboard code and suites.
 - ALICE parity: open an ALICE Recipe Matrix (CSV or Excel), ranked objectives, fewest crews, cost report, adjacency fronts, material stock and continuity (PlanLab parity rows); new Recipes window (F185) to edit recipes and operations, keep a recipe library, import ticked recipes, export the matrix, type adjacency groups, and a What if tab with labor, equipment, material and rate levers, generated solutions and a working days against cost scatter. Suites `scripts/test-alice-*.mjs`.
 - Fixes from the 3 Nov review: a window whose code was replaced by a deploy reloads the page once instead of failing ("Failed to fetch dynamically imported module"); Settings closes on Escape and on a click outside it.
 - Calculation: a completed Productivity activity no longer aborts CPM and Level for "no volume" (the 1km road demo with progress calculates again); Optimize is refused while the last calculation failed, never replaces the plan with a longer one, and its result says "AIRL day grid".
