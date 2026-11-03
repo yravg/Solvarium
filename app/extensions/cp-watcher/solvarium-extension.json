@@ -1,0 +1,17 @@
+{
+  "key": "solvarium.cp-watcher",
+  "name": "Critical path watcher",
+  "version": "1.0.0",
+  "apps": ["solvarium"],
+  "author": { "name": "Solvarium", "verified": true },
+  "icon": "flag",
+  "description": "An example mod: a band at the top of Home that says what changed on the critical path after each recalculation (which activities joined it, which left it, and where the finish moved). It only reads the schedule; it never changes it.",
+  "licence": "MIT",
+  "scopes": ["project:read", "schedule:read", "storage:device"],
+  "commands": [
+    { "id": "watch", "name": "Critical path watcher", "kind": "js", "file": "watch.js" }
+  ],
+  "contributes": {
+    "band": [{ "id": "watch", "command": "watch", "on": ["cpm.solved"] }]
+  }
+}
