@@ -4,7 +4,7 @@
 // Usage: node scripts/test-dashboard-ui.mjs   (dev server first; UI_URL=http://localhost:33091; SHOT_DIR=<dir> keeps screenshots)
 import { chromium } from 'playwright';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openTab } from './nav-lib.mjs';
@@ -88,6 +88,20 @@ try {
   const got = py || zf;
   if (got) ok(+got[0] === tiles && /Data date/.test(got[1]), (py ? 'openpyxl' : 'python zipfile (openpyxl not installed)') + ' reads ' + got[0] + ' sheets (one per widget), each with the data date header');
   else console.log('  - no python: the XLSX was not read back with an outside reader');
+  await pg.click('[data-testid="dash-export-btn"]');
+
+  console.log('export PNG: one image of the whole page (D13)');
+  await pg.click('[data-testid="dash-export-btn"]'); await pg.check('[data-testid="dash-x-png"]');
+  const pngs = [], onDl = (d) => pngs.push(d); pg.on('download', onDl);
+  await pg.click('[data-testid="dash-x-go"]'); await pg.waitForEvent('download', { timeout: 10000 }).catch(() => {}); await pg.waitForTimeout(1500); pg.off('download', onDl);
+  ok(pngs.length === 1 && /\.png$/.test(pngs[0].suggestedFilename()), 'PNG: one file for the page, not one per tile (' + pngs.length + ' files)');
+  if (pngs.length) {
+    const pf = join(SHOT || mkdtempSync(join(tmpdir(), 'dshp-')), 'after-page-export.png'); await pngs[0].saveAs(pf);
+    const buf = readFileSync(pf), gw = await pg.$eval('[data-testid="dash-grid"]', el => el.getBoundingClientRect().width), gh = await pg.$eval('[data-testid="dash-grid"]', el => el.getBoundingClientRect().height);
+    const [pw, ph] = [buf.readUInt32BE(16), buf.readUInt32BE(20)];
+    ok(buf.toString('latin1', 1, 4) === 'PNG' && Math.abs(pw - 2 * Math.ceil(gw)) <= 2 && ph >= 2 * Math.ceil(gh), 'the PNG is the whole grid at 2x (' + pw + ' x ' + ph + ')');
+  }
+  ok(await pg.locator('[data-testid="dash-x-svg"]').count() === 1, 'SVG stays one file per tile; each tile menu keeps its own PNG and SVG');
   await pg.click('[data-testid="dash-export-btn"]');
 
   console.log('present mode (DSH-008)');
