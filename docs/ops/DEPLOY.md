@@ -1,7 +1,7 @@
 # Deploying SchedMate to the VPS, and running it locally
 
 Goal: a chosen commit can be put on your Hostinger VPS, behind a password, and you can see which commit you are
-looking at. A push does not deploy, and it does not start a GitHub-hosted runner. The same kit runs on your own
+looking at. A push to `main` deploys that commit to production; other branches deploy only by hand. The same kit runs on your own
 computer with one command.
 
 What you get:
@@ -11,7 +11,7 @@ What you get:
 | `main` instance | production, built from the `main` branch, ports 80 and 443 (free HTTPS when you give it a domain) |
 | `preview` instance | the branch you are working on (default `claude/determined-lamport-360cmn`), port 8081, own password, own data |
 | Pull request | GitHub runs `.github/workflows/test.yml` (not on a push to `main`, and not when the pull request only changes docs). A red unit job does not start the browser job. |
-| Deploy | Actions > **deploy** > Run workflow, or `deploy.sh` on the VPS. A push does not start it. A red gate never deploys. |
+| Deploy | A push to `main` deploys production. Anything else: Actions > **deploy** > Run workflow, or `deploy.sh` on the VPS. A red gate never deploys. |
 | Password | HTTP basic auth in front of everything. The app can store model API keys and has no login of its own, so this stays on. |
 | Rollback | one command; the last 3 releases are kept |
 | Footer | the bottom line of the app reads `SchedMate 1.1.0 · commit 3ea6d32`: that is the deployed commit |
@@ -82,7 +82,7 @@ environment secrets, the workflow checks them before it picks an environment).
 On the **Variables** tab you can add `PREVIEW_BRANCH` to change which branch feeds the preview instance. Default:
 `claude/determined-lamport-360cmn`.
 
-A push does not start this workflow. When you run it by hand and `VPS_HOST`, `VPS_USER` and `VPS_SSH_KEY` are not all
+A push to `main` starts this workflow; other branches do not. When it runs and `VPS_HOST`, `VPS_USER` and `VPS_SSH_KEY` are not all
 set, the run ends **green** with a notice "Deploy skipped ..." and deploys nothing. Delete `schedmate-ci` and
 `schedmate-ci.pub` from your computer once the secret is saved.
 

@@ -11,7 +11,12 @@ import { initialJs } from '../autoresearch-perf/prepare.mjs';
 
 // Measured 886 KB gzip (2,667 KB raw) when this budget was set (5 Oct 2026; origin/main had 1,448 KB). Budget = measured + about 7 %.
 // Raising it is a decision: say why in the commit, and run autoresearch-perf/loop.mjs to see what the growth costs in LCP / TBT.
-export const BUDGET_GZIP_KB = 950;
+// Owner decision 2 Nov 2026: budget 1,300 KB. The five-step lazy-loading plan took initial JS from 1,676 to 1,278 KB; the rest
+// needs structural splits (docs/handoff/home-tab.md). Measured on the production build: Home greeting 543 ms cold / 283 ms warm,
+// 2,062 / 892 ms at 4x CPU throttle; 1,278 vs 950 KB costs about 0.2 s more at 10 Mbps, first visit only (hashed assets cache).
+// Target stays 950 KB. Step-down rule: each structural split lowers the budget to the new measured size plus about 2 %,
+// never above the old budget; the budget is never raised without the owner.
+export const BUDGET_GZIP_KB = 1300;
 
 const app = join(dirname(fileURLToPath(import.meta.url)), '..');
 let fails = 0;

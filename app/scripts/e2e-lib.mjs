@@ -36,7 +36,7 @@ export async function runFlow(flow, fn) {
   pg.on('pageerror', e => errors.push(e.message));
   console.log('== e2e ' + flow);
   try {
-    await pg.goto(BASE);
+    await pg.goto(BASE + '#tab=projects'); // the flows start where they were written to start; Home (the first screen since HOM-003) has its own suite
     await pg.waitForSelector('.gtop');
     await fn(pg, ok);
   } catch (e) { ok(false, flow + ' threw: ' + e.message.split('\n')[0]); }

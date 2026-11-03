@@ -53,6 +53,10 @@ export const DID_UPDATE = [
       const tag = app.agentProjectTag();
       id = app.sessions.create({ project: tag.project, version: tag.version, preset: ag.preset }).id;
     }
+    // a new array with the same messages (the single-file edition hands back copies) saves nothing and bumps nothing, or the bump loops
+    let sig; try { sig = id + '|' + JSON.stringify(ag.msgs); } catch { sig = null; } // not serialisable: save as before
+    if (sig && app._sessSaved === sig) return;
+    app._sessSaved = sig;
     app.sessions.save(id, ag.msgs);
     app.setState(s => ({ agent: { ...s.agent, sessionId: id, sessRev: s.agent.sessRev + 1 } }));
   } },
