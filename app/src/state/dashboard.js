@@ -120,7 +120,7 @@ export const dashboardActions = {
     const ctx = { priced: this.memo('dashPriced', [p, bl], () => this.gtCostPlan(p, bl)), startIso: st.startDate, day0, baseline: blRec ? { S: blRec.S, F: blRec.F } : null,
       findings: findings || undefined, revisions: this._gtTrend || [], win: Math.max(1, Math.ceil(dd.makespan)), usage: dd.usage,
       tornado: risk && risk.durStats ? ssiTornado(risk, 8).map(x => ({ name: x.name || x.id, value: x.ssi })) : null, dash: { usage: resRows.map(r => ({ label: r.name, util: r.utilPct })) } };
-    const evaluate = this.memo('dashEval', [p, bl, dd, ctx.priced, findings, risk, st.startDate], () => (desc, filters) => BD.evaluateWidget(desc, filters, { project: p, schedule: bl, shown: dd, ctx }));
+    const evaluate = this.memo('dashEval', [p, bl, dd, ctx.priced, findings, risk, st.startDate, this._gtTrend], () => (desc, filters) => BD.evaluateWidget(desc, filters, { project: p, schedule: bl, shown: dd, ctx }));
     const short = (t) => { const d = new Date(day0 + t * 86400000); return String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0'); };
     return {
       boards: BD.boardsOf(raw), ro: api.role() === 'viewer', code: this.agentProjectTag().project || p.key || 'project', project: p, schedule: bl, ctx, evaluate,
@@ -128,7 +128,7 @@ export const dashboardActions = {
       save: (next, label, legacyPages) => api.setExt('DASH', { ...raw, ...(legacyPages ? { pages: legacyPages } : {}), boards: { pages: next.pages } }, label),
       title: p.name || 'Project', dataDate: this.fmtDate(p.dataDate | 0), dataDay: p.dataDate | 0, fmtD: (t) => this.fmtDate(t), fmtT: short,
       baseline: vb ? vb.version : blRec ? tr('ws.wc.db_last_calc') : '', scenario: scen ? scen.name : '', riskRun: !!risk, options: this.memo('dashOpts', [p], () => BD.filterOptions(p)),
-      drill: (desc, filters, mark) => { const f = desc.options.followFilters ? filters : null, ids = BD.drillIds(BD.scopeFilters(p, dd, f).project, bl, desc, mark); if (ids && ids.length) this.showInGantt(ids, desc.title || desc.id); },
+      drill: (desc, filters, mark) => { const f = desc.options.followFilters ? filters : null, ids = BD.drillIds(BD.scopeFilters(p, dd, f).project, desc.query.source === 'resource' ? { ...dd, TF: bl.TF } : bl, desc, mark); if (ids && ids.length) this.showInGantt(ids, desc.title || desc.id); }, // resource tiles draw the plan on screen, the others the CPM
       askAgent: (text) => this.setState(s => ({ tab: 'agent', menu: null, agent: { ...s.agent, view: 'thread', draft: text, draftRev: s.agent.draftRev + 1 } })),
     };
   },

@@ -81,10 +81,13 @@ try {
   const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="dash-x-go"]')]);
   const file = join(mkdtempSync(join(tmpdir(), 'dshx-')), dl.suggestedFilename()); await dl.saveAs(file);
   ok(/\.xlsx$/.test(file), 'an .xlsx file is saved');
-  let py = null;
-  try { py = execFileSync('python', ['-I', '-c', 'import sys,openpyxl;wb=openpyxl.load_workbook(sys.argv[1]);print(len(wb.sheetnames));print(wb.worksheets[0].cell(1,1).value)', file], { encoding: 'utf8' }).trim().split('\n'); } catch { py = null; }
-  if (py) ok(+py[0] === tiles && /Data date/.test(py[1]), 'openpyxl reads ' + py[0] + ' sheets (one per widget), each with the data date header');
-  else console.log('  - python openpyxl not found: the XLSX was not read back with an outside reader');
+  const read = (code) => { try { return execFileSync('python', ['-I', '-c', code, file], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim().split('\n'); } catch { return null; } };
+  const py = read('import sys,openpyxl;wb=openpyxl.load_workbook(sys.argv[1]);print(len(wb.sheetnames));print(wb.worksheets[0].cell(1,1).value)');
+  // without openpyxl: the Python standard library opens the workbook package and reads sheet 1's first cell
+  const zf = py ? null : read('import sys,zipfile,re;z=zipfile.ZipFile(sys.argv[1]);n=[x for x in z.namelist() if re.match(r"xl/worksheets/sheet\\d+\\.xml$",x)];print(len(n));print(re.search(r"<t>([^<]*)</t>",z.read("xl/worksheets/sheet1.xml").decode()).group(1))');
+  const got = py || zf;
+  if (got) ok(+got[0] === tiles && /Data date/.test(got[1]), (py ? 'openpyxl' : 'python zipfile (openpyxl not installed)') + ' reads ' + got[0] + ' sheets (one per widget), each with the data date header');
+  else console.log('  - no python: the XLSX was not read back with an outside reader');
   await pg.click('[data-testid="dash-export-btn"]');
 
   console.log('present mode (DSH-008)');

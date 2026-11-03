@@ -132,9 +132,10 @@ console.log('boards: the stored shape is a trust boundary; personal copies per p
 console.log('values table (DSH-009, XLSX / CSV) and drill-down (DSH-005)');
 {
   const res = { series: [{ name: 'Cost', pts: [{ t: 0, v: 1.5 }, { t: 7, v: 2 }] }, { name: 'Base', pts: [{ t: 7, v: 3 }] }], unit: 'k' };
-  eq(B.tableOf(res, (t) => 'd' + t), { head: ['Period', 'Cost (k)', 'Base (k)'], rows: [['d0', 1.5, null], ['d7', 2, 3]] }, 'time series: one row per period, one column per series');
-  eq(B.tableOf({ series: [{ name: 'n', pts: [{ t: 0, v: 4, label: 'Active' }] }], unit: '' }, String).rows, [['Active', 4]], 'labelled points: the label is the row name');
-  eq(B.tableOf({ series: [], unit: '', text: 'hello' }, String), { head: ['Text'], rows: [['hello']] }, 'a notes tile: its text');
+  eq(B.tableOf(res, (t) => 'd' + t), { head: ['Period', 'Cost (k)', 'Base (k)'], rows: [['d0', 1.5, null], ['d7', 2, 3]], marks: [{ t0: 0, t1: 7 }, { t0: 7, t1: 14 }] }, 'time series: one row per period, one column per series, each row its period for drill-down');
+  const lt = B.tableOf({ series: [{ name: 'n', pts: [{ t: 0, v: 4, label: 'Active' }] }], unit: '' }, String);
+  eq([lt.rows, lt.marks], [[['Active', 4]], [{ label: 'Active' }]], 'labelled points: the label is the row name and its drill-down mark');
+  eq(B.tableOf({ series: [], unit: '', text: 'hello' }, String), { head: ['Text'], rows: [['hello']], marks: [{}] }, 'a notes tile: its text');
   const P = E.buildConstruction(), cpm = E.solveCPM(P);
   const crit = P.activities.filter(a => cpm.TF[a.id] === 0).map(a => a.id).sort();
   eq(B.drillIds(P, cpm, { query: { source: 'float' } }, { label: '0d (critical)' }).sort(), crit, 'the critical float bar lists exactly the critical activities');
