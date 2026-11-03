@@ -1,0 +1,87 @@
+# ALICE parity: gap list (roadmap)
+
+Goal: every ALICE Technologies capability found in the thesis reference folder exists in Solvarium, built or improved, with a test.
+Status: sources fully captured (2026-11-03); building. Live state: [docs/handoff/alice-parity.md](../handoff/alice-parity.md).
+
+## Sources read
+
+Thesis folder `_DATA STATISTIK ENRICO` (outside the repo, never copied in):
+
+- `03 REFERENSI/ALICE—Core.pdf`, `ALICE—Pro.pdf`, `US_ALICE Core One Pager_Oct 2024-1.pdf`, `Transforming your business with ALICE. JC.pdf` (text).
+- `03 REFERENSI/ALICE - Optimization.pdf`, `ALICE - Intelligent Sequencing.pdf` (image pages, read as images).
+- `03 REFERENSI/Teaching generative construction scheduling Tri-constraint method.pdf` (TCM paper, text).
+- `03 REFERENSI/02 Excel/*Recipe Matrix*` (CSV read; the XLSX are the same books).
+- `01 MAIN FILE/EMAIL DISCUSSION WITH FOUNDER SPIDER PROJECT/*.pdf`: Spider topics (bottleneck, delay reason, resource links, idle time through a hammock). Already covered by the Spider parity track (`analysis/parity/spiderDelay.js`, `spiderRsc.js`, `gantt/layers.js`); not repeated here.
+- The 11 ALICE training videos: transcribed (faster-whisper) and filmed into contact sheets with `/reanimate`; three per-topic notes (recipes, constraints, ETH talk) in the session scratchpad. The ETH talk shows slides only, never the app.
+- The zipped reading lists: academic background; one relevant item, RCPSP with Alternative Subgraphs (a recipe = an alternative branch of several activities, G2).
+
+## Already in Solvarium (keep, improve only where a row below says so)
+
+What already exists for generative what-ifs is described in `docs/references/generative-scheduling.md`.
+
+| ALICE capability | Solvarium |
+|---|---|
+| What-if "optioneering" (add a crane, double a crew, resequence, change method, downtime) | `agent/generative.js` |
+| Generate many feasible schedules, keep time vs cost front | `generateStrategies` (Pareto finish vs cost, order-only mode) |
+| Recipes as alternative methods per activity | `ext.OPT.cfg.modes` (per activity only, see G2) |
+| Objectives: duration, cost, idle, peak, lateness, milestones, mobilisations | `analysis/optimize/objective.js` (weighted, see G10) |
+| Idle cost per resource | `engine.computeCosts` `idleByRes` |
+| Space as unary resource (no two crews in one area) | exclusion groups `ext.OPT.exclusion`, `optSoft.resolveExclusion` |
+| Time windows | ARCL `project.domain.timeWindows` |
+| Un-interruptible activity | F69 continuous work `a.intr.continuous` |
+| P6 XER / XML in and out, MS Project XML in | `io/xer.js`, `io/p6xml*.js`, `io/mspxml.js` |
+| Scenario compare / accept, Monte Carlo, progress, as-built | Scenarios window, `analysis/risk`, `analysis/progress` |
+
+## Gaps (G = missing or partial)
+
+| # | ALICE capability | Evidence | Solvarium today | State |
+|---|---|---|---|---|
+| G1 | Recipe Matrix import / export: one row per operation, columns Recipe id, Recipe name, Type, Number, Operation, Precedence (`^FS` = from previous element, `$FS` = to next element, `nFS`, `nFS+8.0` lag in hours, `FaS`, `SaS`, `FaF`), External links, Subcontractor, Crew type, Min / Max crews, Equipment type(s) `;`-separated with qty, Crane type, Material + Action (Requires / Supplies) + qty, Production rate, Duration in hours (`2*10` = 2 days of 10 h) | Recipe Matrix CSVs | none | missing |
+| G2 | Recipe library: a recipe applied to every element of a type (all columns), several recipes per element, library reused on the next project, template library for infrastructure | JC brochure, `Recipe Matrix with template library` | modes per activity, no library, no element type | partial |
+| G3 | Recipe editor: graph of operations with Previous / Next element nodes, Connect task, Auto layout, crew range and equipment icons on each node | Intelligent Sequencing p4 | none | missing |
+| G4 | Min / max crews per operation as a search variable; objective "minimize number of crews" | Recipe Matrix, Optimization p2 | scale lever `cap..2cap` per resource, no per-operation range, no crew-count objective | partial |
+| G5 | Duration from production rate: work / (rate x crews x equipment); fixed or rate-based per operation | TCM paper | F140/F141 rate curves are reports; they do not drive durations | partial |
+| G6 | Resource pool sheet: crews ($/h, people per crew, qty), equipment ($/h, qty), cranes (radius ft, move time h, qty, $/h), production-rate table | ResourcePool CSV | generic resources (cap, rate); no crane radius / move time | partial |
+| G7 | Materials: consumable vs reusable (formwork shutters: one operation supplies, another requires), material pool availability, material cost | Recipe Matrix, TCM paper | not in the engine | missing |
+| G8 | Adjacency constraint: a group of elements with undirected links and starting points; an element may start only when it is a starting point or a linked neighbour is completed (OR precedence; ALICE picks direction and meeting point); 0 starting points = "infeasible"; links never cross groups | Adjacency video | exclusion groups only | missing |
+| G9 | "Operation Continuity": one operation is not split across working periods, plus a warning when its duration is longer than one working period of its calendar | Task Continuity video | F69 continuous work exists; the too-long check is missing | partial |
+| G10 | Ordered objectives (drag to rank, lexicographic), presets, project end date, "prioritize precedence logic over resource logic", "maximize compactness by custom property / areas", "minimize constraint tardiness", resource-specific idle / peak targets, max run time | Optimization p1-p6 | weighted sum, fixed list | partial |
+| G11 | Automatic parametrization on upload: every task gets a variable range (crews min / max) without manual setup | One Pager | levers come from `ext.OPT` set by hand | partial |
+| G12 | Solutions scatter (time vs cost), click a point: "What if I add an extra crane?" card with working days, cost, deltas (+$53m, -32 days), Analyze solution | Intelligent Sequencing p3 | chat table; no scatter on the strategy front | partial |
+| G13 | Cost report per schedule: crews, equipment, materials, each direct vs idle; utilization ratio of crews, equipment, cranes | TCM paper | `idleByRes` total only | partial |
+| G14 | Workweek per crew (night shift) and overtime as a lever ("framing crew overtime for a week") | Core, TCM paper | calendars yes; overtime not a generative lever | partial |
+| G15 | 4D: BIM / IFC upload, baseline generated from the model, 4D playback | Pro, JC | F72 2D zones only | missing |
+| G16 | Supports: the order between elements (Previous / Next), a hard-coded sequence the search keeps while it varies the rest; Recipe Type Construction / Temporary / Demolition | Recipes video, ETH talk 31:28 | element supports in the Recipe Matrix import (`^` / `$` nodes) | partial |
+| G18 | Duration formula language (`el.*`, `el.$.<prop>`, `pr.*`, `mat.*`, `eq.*`, `num_crews`) with "#VALUE" / DURATION ERROR, Qty Required as an equation | all recipe videos | `analysis/alice/formula.js` | done |
+| G19 | Calendar override per operation (Default / Night Shift / Overtime) while the crew keeps its own | Task Continuity video | none | missing |
+| G20 | Subcontractors grouping crews (# Available, $/hr, workweek) | Equipment video | crews carry `subcontractor` from the pool | partial |
+| G21 | Crane rules: Moveable, Radius, Move Time, Locations, "requires a movable crane" | Equipment, Recipes videos | fields kept on the resource; no behaviour (not shown in any source) | partial |
+| G22 | Selective import (New / Existing recipes, update by name) and export of selected recipes to move them between projects | Import / Export videos | whole-book import / export | partial |
+| G23 | Recipe list status (Incomplete, Warnings, Used By, Copy, Delete) | Recipes video | none | missing |
+| G24 | "Trickle down": unlimited crews (= CPM), then the fewest crews per type that keep the finish (ALICE leaves it to the user) | ETH talk 38:45 | `analysis/alice/crews.js` | done |
+| G25 | What If card: Describe What's Different, Saturate all resources, LABOR / EQUIPMENT / MATERIALS / RATES levers, scenario list with day and cost range | Production rates video | chat what-ifs; no card | partial |
+| G26 | Re-zoning (breakdown) as a parameter; placeholder model when no BIM exists | ETH talk 04:05, 21:24 | none | missing |
+| G27 | Manage update: re-plan only the work left after progress | ETH talk 35:35 | data date in the engine; not checked for the generator | open |
+| G28 | Exact-tie links FaS / SaS / FaF / SaF | Recipe Matrix | read as FS / SS / FF / SF flagged `exact` (day grid) | partial |
+| G29 | Generated schedules keep their own resource snapshot ("Changing these will not impact any schedules previously generated") | Import video | scenarios are copies | done |
+| G30 | "Elastic Min" / "Elastic Max" duration toggles | Task Continuity video | not explained in any source | blocked (no source) |
+| G17 | Binary .mpp import | One Pager | refused with a message (`uploadGuard.js` IMP-004, no pure-JS reader) | missing |
+
+## Proposed order (each step: failing test first, then code, then What's new entry)
+
+1. G1 + G6 Recipe Matrix import (CSV / XLSX) into a project with modes and resources; export back. Acceptance: both sample books import, operation count and links match, round trip identical.
+2. G5 + G4 rate-based durations and per-operation crew range as generator dimensions; crew-count objective.
+3. G10 lexicographic objectives + presets + end date in the Optimize window.
+4. G12 scatter of the strategy front with the what-if card.
+5. G13 cost and utilization report (direct vs idle per category).
+6. G8 adjacency and G9 crew continuity in the AIRL placement (engine change: needs a failing test, `engine.js` is trusted math).
+7. G7 materials (reusable / consumable) as a resource kind.
+8. G2 + G3 recipe library and recipe editor UI.
+9. G14 overtime lever, G16 support groups.
+10. G15 4D / IFC and G17 .mpp: large, separate decision.
+
+## Open questions (owner)
+
+- Q1 Scope: all 17 rows, or steps 1-5 first?
+- Q2 Videos: transcribe them (needs a speech-to-text tool on this machine) before G8 / G9?
+- Q3 G15 / G17: in scope at all?

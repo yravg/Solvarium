@@ -21,6 +21,12 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'alice-11', date: '2026-11-03', title: 'ALICE parity', entries: [
+    gap(e('ALICE-G1', 'new', 'Open an ALICE Recipe Matrix', 'Drop an ALICE Recipe Matrix (CSV or Excel with Recipes and Resource pool sheets) on Solvarium: each recipe becomes its operations with hours turned into working days, crews, equipment and cranes become resources, and Min to Max crews become methods the strategy generator can vary.',
+      t('gantt', null, 'The recipe operations open on the Gantt, grouped by recipe.')), 'Recipe editor, adjacency and material stock are later steps'),
+    e('ALICE-G10', 'new', 'Ranked objectives, fewest crews, cost report', 'In the PlanLab parity tab, filter Added: ALICE ranked objectives (preset and maximum run time), the fewest crews per type that keep a finish, and direct vs idle cost with utilization per crew, equipment and crane.',
+      s('F90', null, 'Filter Added and run the three ALICE rows.')),
+  ] },
   { id: 'aicap-11', date: '2026-11-03', title: 'AI capabilities', entries: [
     e('AIC-01', 'new', 'AI Capabilities settings', 'The Models page is now AI Capabilities: Agents (Skedy and the coding agents on this computer), AI Provider Accounts with OpenAI and Google Gemini added, and Orchestration with a fallback order. Servers on your network are allowed only after you add them under Local hosts.',
       t('models', 'models-tab-agents', 'Agents: Skedy\'s model and the coding agents found on this computer.'),

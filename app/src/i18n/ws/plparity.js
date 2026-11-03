@@ -75,6 +75,25 @@ const S = {
   'ws.plp.r.mobilisation-cost.in_weight': ['Days one restart is worth', 'Hari yang setara satu mulai ulang'], 'ws.plp.r.mobilisation-cost.in_gap': ['Idle days that count as a gap', 'Hari menganggur yang dihitung jeda'],
   'ws.plp.r.mobilisation-cost.c_plan': ['Plan', 'Rencana'], 'ws.plp.r.mobilisation-cost.c_makespan': ['Finish (day)', 'Selesai (hari)'], 'ws.plp.r.mobilisation-cost.c_events': ['Restarts', 'Mulai ulang'],
   'ws.plp.r.mobilisation-cost.c_score': ['Score (days)', 'Skor (hari)'], 'ws.plp.r.mobilisation-cost.k_saved': ['Restarts saved', 'Mulai ulang dihemat'], 'ws.plp.r.mobilisation-cost.k_days': ['Days added', 'Hari bertambah'],
+  // ALICE parity (docs/roadmap/alice-parity.md)
+  'ws.plp.r.alice-ranked.about': ['Objectives in a ranked order, as in ALICE: the first decides, the next only breaks ties. Shows each term for the plain rule plan and for the ranked search, within the run time.',
+    'Objektif dalam urutan peringkat, seperti ALICE: yang pertama menentukan, berikutnya hanya pemecah seri. Menampilkan tiap suku untuk rencana aturan biasa dan hasil pencarian berperingkat, dalam batas waktu.'],
+  'ws.plp.r.alice-ranked.in_preset': ['Preset (0 ALICE Default, 1 Duration, 2 Resources, 3 Cost)', 'Preset (0 ALICE Default, 1 Durasi, 2 Sumber daya, 3 Biaya)'], 'ws.plp.r.alice-ranked.in_seconds': ['Max run time (s)', 'Waktu proses maks (dtk)'],
+  'ws.plp.r.alice-ranked.c_rank': ['Rank', 'Peringkat'], 'ws.plp.r.alice-ranked.c_term': ['Objective', 'Objektif'], 'ws.plp.r.alice-ranked.c_rule': ['Rule plan', 'Rencana aturan'], 'ws.plp.r.alice-ranked.c_ranked': ['Ranked search', 'Pencarian berperingkat'],
+  'ws.plp.r.alice-ranked.k_preset': ['Preset', 'Preset'], 'ws.plp.r.alice-ranked.k_tried': ['Plans tried', 'Rencana dicoba'],
+  'ws.plp.v.obj_late': ['Constraint tardiness (days)', 'Keterlambatan batasan (hari)'], 'ws.plp.v.obj_makespan': ['Project duration (days)', 'Durasi proyek (hari)'], 'ws.plp.v.obj_crews': ['Number of crews', 'Jumlah regu'],
+  'ws.plp.v.obj_milestones': ['End milestones', 'Milestone akhir'], 'ws.plp.v.obj_compact': ['Compactness (group spans, days)', 'Kerapatan (rentang grup, hari)'], 'ws.plp.v.obj_idle': ['Idle unit-days', 'Unit-hari menganggur'],
+  'ws.plp.v.obj_peak': ['Peak use', 'Puncak pemakaian'], 'ws.plp.v.obj_cost': ['Cost', 'Biaya'], 'ws.plp.v.obj_mobil': ['Restarts', 'Mulai ulang'],
+  'ws.plp.r.alice-crews.about': ['ALICE trickle down: with unlimited crews the plan is the CPM plan; this lowers each crew type to the fewest units that still finish by the target (CPM finish plus the slack).',
+    'Trickle down ALICE: dengan regu tak terbatas rencananya sama dengan CPM; ini menurunkan tiap jenis regu ke jumlah paling sedikit yang masih selesai sesuai target (selesai CPM ditambah kelonggaran).'],
+  'ws.plp.r.alice-crews.in_slack': ['Days allowed after the CPM finish', 'Hari yang diizinkan setelah selesai CPM'],
+  'ws.plp.r.alice-crews.c_id': ['ID', 'ID'], 'ws.plp.r.alice-crews.c_name': ['Resource', 'Sumber daya'], 'ws.plp.r.alice-crews.c_now': ['Units now', 'Unit sekarang'], 'ws.plp.r.alice-crews.c_min': ['Fewest units', 'Unit paling sedikit'], 'ws.plp.r.alice-crews.c_saved': ['Units saved', 'Unit dihemat'],
+  'ws.plp.r.alice-crews.k_target': ['Target finish (wd)', 'Target selesai (hk)'], 'ws.plp.r.alice-crews.k_saved': ['Units saved', 'Unit dihemat'],
+  'ws.plp.r.alice-cost.about': ['Per resource of the levelled plan: unit-days in use, direct cost (use x day rate), idle cost (held but unused, as in the cost total) and utilization.',
+    'Per sumber daya dari rencana yang diratakan: unit-hari terpakai, biaya langsung (pakai x tarif harian), biaya menganggur (dipegang tapi tak dipakai, seperti di total biaya) dan utilisasi.'],
+  'ws.plp.r.alice-cost.c_id': ['ID', 'ID'], 'ws.plp.r.alice-cost.c_kind': ['Kind', 'Jenis'], 'ws.plp.r.alice-cost.c_busy': ['Unit-days used', 'Unit-hari terpakai'], 'ws.plp.r.alice-cost.c_direct': ['Direct cost', 'Biaya langsung'],
+  'ws.plp.r.alice-cost.c_idle': ['Idle cost', 'Biaya menganggur'], 'ws.plp.r.alice-cost.c_util': ['Utilization %', 'Utilisasi %'], 'ws.plp.r.alice-cost.k_direct': ['Direct cost', 'Biaya langsung'], 'ws.plp.r.alice-cost.k_idle': ['Idle cost', 'Biaya menganggur'],
+  'ws.plp.v.kind_crew': ['Crew', 'Regu'], 'ws.plp.v.kind_equipment': ['Equipment', 'Alat'], 'ws.plp.v.kind_crane': ['Crane', 'Derek'], 'ws.plp.v.kind_material': ['Material', 'Material'],
 };
 
 const en = {}, id = {};

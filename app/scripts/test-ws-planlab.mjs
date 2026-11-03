@@ -91,7 +91,7 @@ ok(SA.shiftAdvisor(P, { factor: 1 }).ok === false && SA.shiftAdvisor(P, { factor
 ok(SA.shiftAdvisor({ ...P, activities: P.activities.map(a => (a.id === 'C' ? { ...a, dur: 1 } : a)) }, { factor: 2 }).rows.every(r => r.id !== 'C'), 'a one-day activity cannot be shortened by a shift');
 
 // ---- runners: one per added row, each returns a table the tab shows
-ok(Object.keys(RN.RUNNERS).sort().join() === 'decision-delay,mobilisation-cost,reporting-age,scenario-rank,shift-advisor', 'five runners');
+ok(Object.keys(RN.RUNNERS).sort().join() === 'alice-cost,alice-crews,alice-ranked,decision-delay,mobilisation-cost,reporting-age,scenario-rank,shift-advisor', 'eight runners (five PlanLab, three ALICE)');
 for (const [id, r] of Object.entries(RN.RUNNERS)) {
   const vals = RN.inputDefaults(r, p0);
   const out = r.run(p0, vals, { scenarios: [{ name: 'Open', project: p0 }, { name: 'Copy', project: { ...p0, dayCost: 9000 } }] });
@@ -132,11 +132,11 @@ for (const a of PF.AREAS) ok(S.en['ws.plp.a.' + a] && S.id['ws.plp.a.' + a] && P
 for (const st of PF.STATUSES) ok(S.en['ws.plp.s.' + st] && S.id['ws.plp.s.' + st], 'status label ' + st);
 for (const id of Object.keys(RN.RUNNERS)) ok(PF.FEATURES.find(f => f.id === id).status === 'added', id + ' is marked Added now');
 const c = PF.counts(PF.FEATURES);
-ok(c.total === PF.FEATURES.length && c.existing + c.partial + c.missing + c.added === c.total && c.added === 5, 'counts add up, five added');
+ok(c.total === PF.FEATURES.length && c.existing + c.partial + c.missing + c.added === c.total && c.added === 8, 'counts add up, eight added');
 eq(PF.filterRows(PF.FEATURES, 'all'), PF.FEATURES, 'filter all');
 ok(PF.filterRows(PF.FEATURES, 'missing').every(f => f.status === 'missing') && PF.filterRows(PF.FEATURES, 'missing').length === c.missing, 'filter by status');
 const g = PF.groupByArea(PF.filterRows(PF.FEATURES, 'added'));
-ok(g.every(x => x.rows.length > 0) && g.reduce((s, x) => s + x.rows.length, 0) === 5, 'grouping drops empty areas');
+ok(g.every(x => x.rows.length > 0) && g.reduce((s, x) => s + x.rows.length, 0) === 8, 'grouping drops empty areas');
 ok(PF.FEATURES.filter(f => f.status === 'missing').length >= 8 && PF.backlog(PF.FEATURES).length === c.missing, 'a prioritised backlog covers every missing row');
 ok(PF.backlog(PF.FEATURES).every((f, i, a) => !i || a[i - 1].value > f.value || (a[i - 1].value === f.value && 'SML'.indexOf(a[i - 1].effort) <= 'SML'.indexOf(f.effort))), 'backlog: high value first, then small effort');
 ok(PF.FEATURES.filter(f => f.status === 'missing').every(f => [1, 2, 3].includes(f.value)), 'missing rows carry a value 1 to 3');
