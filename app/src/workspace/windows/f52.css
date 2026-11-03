@@ -1,7 +1,6 @@
 /* F52 Signals in a narrow window (the Home work pane at 560 px): the signal list goes above the editor as a short scrolling list, so the
-   intervals table gets the width; the colour swatch keeps a usable width. Full width is unchanged (rules only inside the container query). */
+   intervals table gets the width. Full width is unchanged (rules only inside the container query). */
 @container wspane (max-width: 720px) {
   .f52-split { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: auto minmax(0, 1fr); }
   .f52-split > [data-testid="f52-siglist"] { max-height: 168px; border-right: 0 !important; border-bottom: 1px solid var(--line); }
-  [data-testid="f52-intervals"] input[type="color"] { min-width: 48px; }
 }
