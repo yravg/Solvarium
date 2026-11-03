@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Dashboard (DSH, plan `docs/roadmap/dashboard.md`, PRD `docs/requirements/dashboard.prd.md`): design canvas D00-D13 and the core every later step builds on: one widget description for a dashboard tile and a Gantt pane, the chart catalogue (26 forms, every Spider Mode chart and schedule control) and one query that computes each chart from the schedule (`app/src/dashboard/`). New suite `scripts/test-dashboard.mjs` (557 checks). No screen changed yet.
 - Models: a Save that goes through now clears the refusal of an earlier Save on the same provider card.
 - Models: with streaming on, a fallback model answers only while the page has seen no text; after part of a reply the error goes to the page, which moves on to the rules.
 - Home: Skedy's steps under a reply are the ones it really ran, with real times (no template). "Create a schedule of / for ..." offers the Schedule Builder with the request filled in. The Home menu tabs carry colour icons and the menu panel folds away; the right Inspector panel stays on Home (icon strip until clicked); the Session rail starts closed. A model reply naming a feature gets its Open chip.
