@@ -8,7 +8,7 @@ import { runCompare, sideOf, resultRecord } from './compare.js';
 import { readRecord, withRecord } from './perfInput.js';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
 import { withPanes } from '../../analysis/gantt/diagrams.js';
-import { paneDescription, placeInDashboard } from '../../dashboard/panes.js';
+import { paneDescription, placeInDashboard, stackPanes, modesOf } from '../../dashboard/panes.js';
 
 /** a table as the current document of the session (the PRD: "becomes the current document afterwards") */
 export function putDoc(S, table, code, key) {
@@ -133,7 +133,7 @@ export function sessionHandlers(a) {
     PROJGANTTPLACEDIAGRAMSTODASHBOARD: () => {
       const P = cur(), gs = normalizeSettings(S.gantt || {}), panes = withPanes(gs, !!P.spiderSource).panels;
       if (!panes.length) fail('no pane on the Gantt to place: add one (Diagrams) or pick a Mode first');
-      const descs = panes.map(e => paneDescription(e, gs, P));
+      const descs = stackPanes(panes.map(e => paneDescription(e, gs, P)), (modesOf(P).find(m => 'm:' + m.code === gs.layoutId) || {}).name); // a Mode's panes that share source and period: one stacked tile (D05)
       L().edit(Q => ({ ...Q, ext: { ...(Q.ext || {}), DASH: placeInDashboard(Q.ext && Q.ext.DASH, descs) } }));
       return { notes: [descs.length + ' panes placed in the dashboard'] };
     },

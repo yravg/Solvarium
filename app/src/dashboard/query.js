@@ -72,6 +72,9 @@ function cost(p, s, q, env) {
       const per = {}; for (const x of ac) if (x.CentCode === c.Code) per[x.OperCode] = { td: (per[x.OperCode] ? per[x.OperCode].td : 0) + (parseFloat(x.Total) || 0) };
       return { name: String(c.Name || c.Code), pts: sCurve(p, s, per, 0, n).map(q2 => ({ t: q2.t, v: q2.v || 0 })), agg: 'cum' }; // a centre spread as the cost pane spreads cost
     });
+    // a centre that is the sum of the others every day (Spider's TOTAL) is a dashed line, so a stacked tile does not count it twice (D05)
+    const tot = series.length > 2 ? series.findIndex((x, k) => series.filter((o, m) => m !== k && o.pts.some(q2 => q2.v)).length > 1 && x.pts.every((q2, t) => Math.abs(q2.v - series.reduce((a, o, m) => a + (m === k ? 0 : o.pts[t].v), 0)) <= 1e-6 * Math.max(1, Math.abs(q2.v)))) : -1;
+    if (tot >= 0) series[tot] = { ...series[tot], dash: '4 3' };
     return { series, unit: r.unit };
   }
   const res = withFact(p, { series: [{ ...r.series[0], name, agg: 'cum' }], unit: r.unit }, q, env);

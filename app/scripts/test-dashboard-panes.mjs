@@ -9,11 +9,13 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import { normalizeSettings } from '../src/analysis/gantt/settings.js';
-import { paneEdit, MAX_PANES } from '../src/analysis/gantt/diagrams.js';
+import { paneEdit, MAX_PANES, paneShapes } from '../src/analysis/gantt/diagrams.js';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { costPanel, workloadPanel } from '../src/analysis/gantt/resource.js';
 import { evaPane } from '../src/workspace/logic/ganttPanes.js';
 import { normalizeDescription } from '../src/dashboard/describe.js';
-import { paneKey, builtinDescription, descPaneResult, modesOf, modeSettings, placeInDashboard, placedWidgets } from '../src/dashboard/panes.js';
+import { paneKey, builtinDescription, descPaneResult, modesOf, modeSettings, placeInDashboard, placedWidgets, stackPanes } from '../src/dashboard/panes.js';
 import { priceProject, emptyInputs } from '../src/analysis/timecost/costs.js';
 import { workspaceActions } from '../src/state/workspace.js';
 import { createSession, memFs } from '../src/workspace/logic/cmdSession.js';
@@ -35,6 +37,7 @@ const priced = priceProject(P, cpm, { ...emptyInputs(), lumpSums }, null).per;
 const win = Math.max(1, Math.ceil(cpm.makespan));
 const ctx = { priced, startIso: START, day0: DAY0, usage: cpm.usage, win };
 const gs0 = normalizeSettings({});
+let SPMODES035 = null; // the synthetic Mode 035 (set in the Mode block, placed in the Place block)
 
 console.log('value equality: a description pane draws the built-in pane\'s points');
 {
@@ -58,10 +61,10 @@ console.log('value equality: a description pane draws the built-in pane\'s point
 const tmp = mkdtempSync(join(here, '../node_modules/.sm-dashpanes-'));
 process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 const entry = join(tmp, 'gv.js'), out = join(tmp, 'gv.mjs');
-writeFileSync(entry, `export { ganttViewActions } from ${JSON.stringify(srcDir('state/ganttView.js'))};`);
+writeFileSync(entry, `export { ganttViewActions } from ${JSON.stringify(srcDir('state/ganttView.js'))}; export { PaneStrip } from ${JSON.stringify(srcDir('views/GanttDiagrams.jsx'))};`);
 await build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: out, jsx: 'automatic', external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'silent',
   loader: { '.png': 'empty', '.svg': 'empty', '.woff2': 'empty' }, plugins: [{ name: 'css', setup(b) { b.onLoad({ filter: /\.css$/ }, () => ({ contents: '', loader: 'js' })); } }] });
-const { ganttViewActions } = await import(pathToFileURL(out).href);
+const { ganttViewActions, PaneStrip } = await import(pathToFileURL(out).href);
 const noop = () => {};
 const gantt = (p, g) => {
   const c = E.solveCPM(p), dd = { S: c.S, F: c.F, makespan: c.makespan, usage: c.usage, overloads: [], kind: 'cpm', partial: null, res: c };
@@ -106,6 +109,7 @@ console.log('Mode pick: ext.SPMODES loads the Gantt layout bits and the panes');
   ok(modesOf(P).length === 0, 'no ext.SPMODES: no Modes');
   ok(modesOf({ ...P, ext: { SPMODES: 'broken' } }).length === 0, 'a broken ext.SPMODES: no Modes, no throw');
   const SP0 = { ...P, ext: { SPMODES } }, modes = modesOf(SP0);
+  SPMODES035 = { modes: [SPMODES.modes[1]] };
   eq(modes.map(m => m.code), ['001', '035'], 'the Modes read defensively (junk rows drop)');
   eq(modes[1].panes.map(d => d.id), ['035-1', '035-2', '035-3'], 'an invalid pane description drops');
   const patch = modeSettings(modes[1]);
@@ -126,6 +130,65 @@ console.log('Mode pick: ext.SPMODES loads the Gantt layout bits and the panes');
   eq(v.gtPanels.map(q => q.title), ['TOTAL', 'INDIRECT', 'DIRECT'], 'ganttVals draws the three Mode 035 panes');
   const bare = descPaneResult(SP0, cpm, modes[1].panes[0], ctx);
   ok(bare.series.length === 1 && /cost centres/.test(bare.note), 'without cost centres: the TOTAL pane and the note from evaluateQuery');
+
+  // gap 1 (D05): a histogram pane draws bars per period on the Gantt x scale, at the heights of its points
+  const ppd = v.gtPpd;
+  v.gtPanels.forEach((pn, k) => {
+    const pts = res[k].series[0].pts, bars = pn.bars || [];
+    eq(bars.length, pts.length, pn.title + ': one bar per week');
+    ok(pn.paths[0].bar === true, pn.title + ': the bar series draws no line');
+    const ys = pn.paths[0].d.split(' ').map(s => +s.split(',')[1]);
+    bars.forEach((b, i) => { ok(b.x >= pts[i].t * ppd && b.x + b.w <= (pts[i + 1] ? pts[i + 1].t : pts[i].t + 7) * ppd + 1e-9, pn.title + ' bar ' + i + ' inside its week'); near(b.y, Math.min(ys[i], pn.h - 6), pn.title + ' bar ' + i + ' top = the point'); });
+  });
+  // gap 2 (D05): the Mode's panes share source and period -> one stacked tile; TOTAL (= the sum of the others) is a dashed line, not a stack
+  const [tile] = stackPanes(modes[1].panes, modes[1].name);
+  ok(stackPanes(modes[1].panes).length === 1 && normalizeDescription(tile).ok, 'the three panes become one valid tile');
+  eq([tile.form, tile.title, tile.query.source, tile.query.split, tile.query.period, tile.query.ids], ['stacked', '035 Project cost histogram', 'cost', 'costCentre', 'week', ['T', 'I', 'D']], 'stacked, named after the Mode, the centres of every pane');
+  const tr3 = descPaneResult(SP, cpm, tile, ctx);
+  eq(tr3.series.map(s => [s.name, !!s.dash]), [['TOTAL', true], ['INDIRECT', false], ['DIRECT', false]], 'the tile: TOTAL dashed (a line), INDIRECT and DIRECT stack');
+  tr3.series.forEach((s, i) => samePts(s, res[i].series[0], 'the tile has the values of pane ' + (i + 1)));
+  // the same tile as a Gantt pane: the stack top is the TOTAL line at every week
+  const st = gantt(SP, { panels: [{ desc: tile }], links: false }).gtPanels[0];
+  const totY = st.paths[0].d.split(' ').map(s => +s.split(',')[1]), tops = new Map();
+  for (const b of st.bars) tops.set(b.t, Math.min(tops.get(b.t) ?? Infinity, b.y));
+  eq([st.paths.map(q => !!q.bar), st.bars.length], [[false, true, true], 2 * tr3.series[1].pts.length], 'stacked pane: INDIRECT + DIRECT bars, TOTAL a line');
+  tr3.series[0].pts.forEach((q, i) => near(tops.get(q.t), totY[i], 'week ' + i + ': stack top = TOTAL'));
+  eq(stackPanes([modes[1].panes[0], { ...modes[1].panes[1], query: { ...modes[1].panes[1].query, period: 'day' } }]).length, 2, 'another period: one widget per pane');
+  const owners = modes[1].panes.map((d, i) => ({ ...d, query: { ...d.query, ids: ['T'], owner: { type: 'phase', id: 'PH' + i } } }));
+  eq(stackPanes(owners).length, 3, 'panes that differ by owner (one query cannot hold them): one widget per pane');
+  eq(stackPanes([builtinDescription('cost', gs0, P), builtinDescription('scurve', gs0, P)]).length, 2, 'built-in panes are not stacked');
+  eq(stackPanes([modes[1].panes[0]]).length, 1, 'one pane stays one widget');
+  eq(stackPanes([modes[1].panes[0], { ...modes[1].panes[1], query: { split: 'costCentre', ...modes[1].panes[1].query } }]).length, 1, 'the same query with its keys in another order still stacks');
+  const twin = { costCenters: [{ Code: 'X', Name: 'X' }, { Code: 'Y', Name: 'Y' }, { Code: 'Z', Name: 'Z' }], activitiesCenters: acts.flatMap(a => ['X', 'Y'].map(c => ({ OperCode: a.id, CentCode: c, Total: '5' }))) };
+  ok(descPaneResult({ ...SP0, spiderSource: { fileRows: twin } }, cpm, { ...tile, query: { ...tile.query, ids: ['X', 'Y', 'Z'] } }, ctx).series.every(s => !s.dash), 'X = Y with Z empty: no centre is taken for a total');
+  // gap 3: ScaleUnit is seconds per pixel (docs/plans/spider-gantt-parity.prd.md) -> the nearest of day / week / month
+  eq([patch.zoom, patch.ppd], ['day', null], 'ScaleUnit 4688 s/px (18.4 px a day) -> the day zoom');
+  eq([86400 / 7, 86400 / 2.8, 86400 / 0.4, 86400 / 60].map(unit => modeSettings({ ...modes[1], gantt: { scale: { unit } } }).zoom), ['week', 'month', 'month', 'day'], 'other scales: week, month, clamped to day / week / month');
+  for (const unit of [null, 0, -5, 'x', Infinity]) ok(!('zoom' in modeSettings({ ...modes[1], gantt: { scale: { unit } } })), 'no zoom from ScaleUnit ' + unit);
+  // gap 4 (D05): the pane strip above the Gantt: Mode picker, + Pane, "Panes N · no cap", Place in dashboard
+  const appS = { project: SP, state: { gantt: { layoutId: 'm:035' } }, gtLayouts: () => [], gtPlacePanes: noop, gtApplyMode: noop, gtApplyLayout: noop };
+  const html = renderToStaticMarkup(React.createElement(PaneStrip, { v: { ...v, gtDiagrams: { panes: patch.panels, on: true, spider: false, edit: noop } }, app: appS }));
+  for (const id of ['gantt-pane-strip', 'gantt-pane-mode', 'gantt-pane-add', 'gantt-pane-count', 'gantt-place-dashboard']) ok(html.includes('data-testid="' + id + '"'), 'the strip has ' + id);
+  ok(/Panes 3 · no cap/.test(html) && />\+ Pane</.test(html), 'the chip and + Pane read as D05');
+  ok(html.indexOf('gantt-pane-mode') < html.indexOf('gantt-pane-add') && html.indexOf('gantt-pane-count') < html.indexOf('gantt-place-dashboard'), 'in D05 order');
+  eq(renderToStaticMarkup(React.createElement(PaneStrip, { v: { ...v, gtDiagrams: { panes: [], on: true, spider: false, edit: noop } }, app: { ...appS, project: P } })), '', 'no pane and no Mode: no strip (the toolbar Diagrams menu adds the first pane)');
+}
+
+console.log('draw by form: paneShapes');
+{
+  const s = (name, vs, extra) => ({ name, color: '#000000', pts: vs.map((v, t) => ({ t: t * 7, v })), ...extra });
+  const flow = paneShapes('flow', [s('Balance', [5, -5, 0])], 2, 100, [-5, 5]);
+  eq([flow.bars.length, flow.bars[0].y + flow.bars[0].h, flow.bars[1].y], [3, 50, 50], 'flow: a positive bar ends on the zero line, a negative one starts there');
+  ok(flow.bars[1].h > 0 && flow.bars[2].h <= 0.5, 'flow: below zero has height, zero is a hairline');
+  const ban = paneShapes('banana', [s('Early', [0, 6, 10]), s('Late', [0, 2, 10])], 2, 100, [0, 10]);
+  ok(!ban.bars.length && /^M.*Z$/.test(ban.band) && ban.band.split('L').length === 6, 'banana: lines and the band between its two curves');
+  eq(paneShapes('line', [s('A', [1, 2])], 2, 100, [0, 2]).bars, [], 'line: no bars');
+  const hs = paneShapes('histogram', [s('Load', [1, 2]), s('Capacity', [3, 3], { dash: '4 3' })], 2, 100, [0, 3]);
+  eq([hs.bars.length, [...hs.barred]], [2, [0]], 'histogram: the dashed capacity stays a line');
+  const two = paneShapes('histogram', [s('A', [1, 1]), s('B', [1, 1])], 2, 100, [0, 1]);
+  ok(two.bars[0].x + two.bars[0].w <= two.bars[2].x + 1e-9 && two.bars[2].t === 0, 'two bar series sit side by side in their period');
+  const stk = paneShapes('stacked', [s('A', [4, 1]), s('B', [6, 1])], 2, 100, [0, 6]);
+  eq(stk.range, [0, 10], 'stacked: the range reaches the top of the stack');
 }
 
 // ---------------------------------------------------------------- Place in dashboard
@@ -155,6 +218,15 @@ console.log('Place in dashboard: a valid widget through the ext writer, one undo
   app.undo();
   eq(placedWidgets(app.project), [], 'undo removes the placed widgets');
   // the script command now has a real effect: place every pane of the Gantt
+  // gap 2: Place in dashboard of a Mode whose panes share source and period writes one stacked tile, full width (D05)
+  app.project = { ...P, ext: { SPMODES: SPMODES035 } }; app.state.gantt = { layoutId: 'm:035' }; app.gtApplyMode('035');
+  ok(app.gtPlacePanes().ok, 'Place in dashboard with Mode 035');
+  eq(placedWidgets(app.project).map(x => [x.form, x.title, x.query.ids.join(), x.layout.w]), [['stacked', '035 Project cost histogram', 'T,I,D', 12]], 'one stacked tile named after the Mode, the whole row');
+  app.undo();
+  ok(app.gtPlacePanes([app.state.gantt.panels[1]], ['INDIRECT']).ok && placedWidgets(app.project).length === 1 && placedWidgets(app.project)[0].form === 'histogram', 'the pane button still places that one pane');
+  const sm = createSession({ E, project: { ...P, ext: { SPMODES: SPMODES035 } }, startDate: START, fs: memFs(), user: 't', role: 'planner', gantt: app.state.gantt });
+  eq(sm.run('PROJGANTTPLACEDIAGRAMSTODASHBOARD (Gantt);').exit, 0, 'the command places a Mode too');
+  eq(placedWidgets(sm.project()).map(x => [x.form, x.title]), [['stacked', '035 Project cost histogram']], 'as the same stacked tile');
   ok(entryOf('PROJGANTTPLACEDIAGRAMSTODASHBOARD').status === 'implemented', 'PROJGANTTPLACEDIAGRAMSTODASHBOARD is bound');
   const s = createSession({ E, project: P, startDate: START, fs: memFs(), user: 't', role: 'planner', gantt: { panels: ['cost', { desc: cum }] } });
   const rr = s.run('PROJGANTTPLACEDIAGRAMSTODASHBOARD (Gantt);');
