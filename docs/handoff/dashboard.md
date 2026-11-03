@@ -9,10 +9,10 @@ Canvas: https://claude.ai/artifact/DCPvShGCyb8N57AHjhcbD1 (source `docs/design/d
 |---|---|---|
 | PRD | done | `docs/requirements/dashboard.prd.md`, approach A (one widget description for tile and pane) taken by default: owner silent 10 minutes after the question on 2026-11-04 |
 | 0 Canvas | done, owner review open | D00 workflow + D01-D13, 68 stories (4 built, 28 partial, 36 new), Before = real :33033 captures (Riverside demo); `lint_boards.mjs` 13/13, `render.mjs` every view: no overflow, no console error; published 2026-11-04 |
-| 1 Description + catalogue core | open | — |
-| 2 Board v2 | open | — |
-| 3 Tiles = panes | open | — |
-| 4 Templates + suggestions | open | — |
+| 1 Description + catalogue core | done | `b5c42d361`: `app/src/dashboard/{describe,catalogue,query,convert}.js`, `scripts/test-dashboard.mjs` 557/557 |
+| 2 Board v2 | in progress (agent dsh-board) | — |
+| 3 Tiles = panes | in progress (agent dsh-panes) | — |
+| 4 Templates + suggestions | in progress (agent dsh-templates, pure logic) | — |
 | 5 Spider Modes import | open | — |
 | 6 Agent | open | — |
 | 7 Add-ins | open | — |
@@ -46,6 +46,11 @@ export.
 |---|---|---|---|
 | dsh-core | 1 description + catalogue core (`app/src/dashboard/`, `test-dashboard.mjs`) | Agent-tool worktree under `.claude/worktrees/` | `.checkpoints/dsh-core.md` in its worktree |
 | dsh-modes | 5 Spider Modes import (`app/src/io/spiderModes.js`, `test-spider-modes.mjs`) | Agent-tool worktree under `.claude/worktrees/` | `.checkpoints/dsh-modes.md` in its worktree |
+| dsh-board | 2 Board v2 (`app/src/dashboard/board.js`, `Chart.jsx`, `views/DashboardTab.jsx`, `DashCompose.jsx`, `test-dashboard-board.mjs`, `test-dashboard-ui.mjs`) | Agent-tool worktree, Vite :33091 | `.checkpoints/dsh-board.md` |
+| dsh-panes | 3 Tiles = panes (`analysis/gantt/*`, `state/ganttView.js`, `test-dashboard-panes.mjs`) | Agent-tool worktree, Vite :33092 | `.checkpoints/dsh-panes.md` |
+| dsh-templates | 4 Templates + suggestions logic (`app/src/dashboard/templates.js`, `suggest.js`, `test-dashboard-templates.mjs`) | Agent-tool worktree | `.checkpoints/dsh-templates.md` |
+
+Page shape fixed for wave 2: `ext.DASH.boards = { pages: [{ id, title, filters: { wbs, phase, responsible, period }, widgets: [description with layout {x,y,w,h} on 12 columns] }] }`; old `ext.DASH.pages` / `layouts` stay and convert lazily.
 
 Started 2026-11-04 after the owner was silent 10 minutes on the canvas (standing rule). Both commit on their branch only; the lead merges to main.
 `app/package.json`, `ci-suites.mjs` and `test.yml` are claimed by `cpa-continue`: the new suites are registered when that claim is released.
