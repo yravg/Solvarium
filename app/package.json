@@ -6,6 +6,7 @@
   "scripts": {
     "test:coord": "node scripts/test-coord.mjs",
     "test:bridge": "node scripts/test-bridge.mjs",
+    "test:cpa": "node scripts/test-cpa.mjs",
     "solv": "node ../server/bridge/solv.mjs",
     "dev": "vite",
     "build": "vite build",
