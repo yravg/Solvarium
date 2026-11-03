@@ -47,6 +47,10 @@ Not copied from Orca: binary path overrides, launch arguments, environment per a
 3. UI: AI Capabilities nav (Agents, AI Provider Accounts, Orchestration) plus the existing benchmark and solvers; Local hosts editor; Settings menu entry. Acceptance: `test-aicap-ui.mjs` green on a dev server, screenshots light and dark.
 4. Gate: `npm test` (fast), `test:server*` family, build; review and security pass; CHANGELOG, What's new, PR.
 
+## References for later waves
+
+- Owner, 2026-11-03 (relayed by the home-chat session): "We can also refer to https://www.zztakeoff.com/app/community/product-updates/new-update-mcp-ai-agents-dev-tools-plugin-store-ocr-pdf-text-search-etc how MCP / AI agents can support the work". Input for the follow-up (Codex / Gemini CLI logins, agents that run work through MCP); the CPA plugins wave may use it too. Not read into this PR.
+
 ## Open questions
 
 - Owner: should Codex / Gemini CLI logins become runnable providers (G6)? Default: follow-up PR.
