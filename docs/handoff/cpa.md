@@ -10,12 +10,12 @@ Rewritten after every finished step. Updated 2026-11-03, branch `claude/cpa-cont
 | Step | State | Evidence |
 |---|---|---|
 | 0 Canvas v2 CP01-CP12 | done | v1 published 2026-11-03, owner said "Approved, build MVP"; v2 (owner review: A2 templates, clear outlines, zzTakeOff placement, What it must show / Motion / Stories per board) published as version 6; `node docs/design/cpa-canvas/render.mjs project renders-v2` ends `errs []` |
-| 1 Cores | open | approved |
-| 2 Bridge tools | open | approved |
-| 3 CLI REPL, SKILL.md, registry | open | approved |
-| 4 WebMCP | open | approved |
-| 5 In-app help tool | open | approved |
-| 6 Pack windows | blocked | step 0, plus owner decision on the PLG-002 schema row |
+| 1 Cores | done | `app/src/cpa/fragnet.js`, `progress.js`, `help.js`, `registry.js`; `test:cpa` |
+| 2 Bridge tools | done | `server/bridge/cpa.mjs` solv.cpa.fragnet / progress / help / registry, bridge 1.2.0, manifest and contract rewritten; CLI and MCP hash equal to the core (`test:cpa`), `test:bridge` 85/0, `test:ext-bridge` 23/0 |
+| 3 CLI REPL, SKILL.md, registry | done | `solv repl` / bare solv in a TTY, `solv tools cpa`, `solv registry --write`; `server/bridge/SKILL.md`, `server/bridge/registry.json` checked fresh by `test:cpa` |
+| 4 WebMCP | done | `app/src/plugins/webmcp.js` (default off, navigator or document.modelContext, CPA + sol_* read/propose tools, unregister); `test:cpa` |
+| 5 In-app wiring | open | help tool in the chat, Settings > Agent access switch calling `registerWebMcp`, the Add-ins page / Community tab / plugin tabs of the canvas; cores are on `check-dead` KEEP until then |
+| 6 Pack windows | blocked | owner decision on the PLG-002 schema row (structural and progress edit fields) |
 | 7, 8 Later plugins | open | after the MVP |
 
 ## What the canvas shows (v2)
@@ -40,7 +40,7 @@ Rewritten after every finished step. Updated 2026-11-03, branch `claude/cpa-cont
 
 ## Open questions (who answers)
 
-- Owner: approve or reject milestone 0 (the delivery manager has no mandate file and declined to approve in the owner's place).
+- Owner: milestone 0 approved ("Approved, build MVP"); canvas v2 open for review.
 - Owner: Q1-Q7 in the roadmap; the manager's recommended defaults are listed there.
 - Owner: Hub card code for the commit footer (Hub MCP unreachable; no made-up code).
 
@@ -53,9 +53,15 @@ Rewritten after every finished step. Updated 2026-11-03, branch `claude/cpa-cont
 - What's new entry (New tab rule) when the MVP lands: "Community plugins: fragnet and field progress from the CLI, MCP and WebMCP";
   `app/src/workspace/logic/whatsNew.js` is claimed by the home-chat session at the time of writing.
 
+## Notes from the MVP build (2026-11-03)
+
+- The CPA fragnet text drops the "Recovery by optimiser" line: it runs on a wall-clock budget, so it could differ between doors and machines.
+- A staged project answers with the same impact as the dataset; its notice names the staged project (rev = record name).
+- The CSV of the canvas progress board gives status date 22/07/2024 (the latest date it reports); canvas CP05 now shows that.
+- What's new entry still to record by the owner of `whatsNew.js`: "Community plugins: fragnet and field progress from the CLI, MCP and WebMCP".
+
 ## Next step
 
-Owner reviews https://claude.ai/artifact/MwiSUzXzD3s1X4jEcpxZb3 and answers. On approval: write `app/scripts/test-cpa.mjs` first
-(acceptance in roadmap steps 1-4), then the cores, bridge tools, REPL / SKILL.md / registry, WebMCP; add `test:cpa` to
-`app/package.json`, `scripts/ci-suites.mjs` FAST and `.github/workflows/test.yml`; bump `BRIDGE_VERSION` and run
-`node server/bridge/solv.mjs manifest --write`.
+Step 5, in-app wiring: the help tool in the chat (agent intent for CPA questions), the Settings > Agent access switch that calls
+`registerWebMcp(app)`, then the canvas pages (Add-ins page, Community tab, plugin tabs). The plugin tabs need the PLG-002 schema row
+(owner). Run `npm run test:cpa` and the fast gate (`node scripts/run-suites.mjs` from `app/`).

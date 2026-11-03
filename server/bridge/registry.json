@@ -1,0 +1,75 @@
+{
+  "app": "solvarium",
+  "bridgeVersion": "1.2.0",
+  "plugins": [
+    {
+      "id": "cpa.fragnet",
+      "name": "Fragnet and EOT kit",
+      "mvp": true,
+      "milestone": 1,
+      "tools": [
+        "cpa_fragnet",
+        "cpa_help"
+      ]
+    },
+    {
+      "id": "cpa.progress",
+      "name": "Field progress capture",
+      "mvp": true,
+      "milestone": 1,
+      "tools": [
+        "cpa_progress",
+        "cpa_help"
+      ]
+    },
+    {
+      "id": "cpa.productivity",
+      "name": "Productivity duration model",
+      "mvp": false,
+      "milestone": 4,
+      "tools": []
+    },
+    {
+      "id": "cpa.weather",
+      "name": "Weather window planner",
+      "mvp": false,
+      "milestone": 4,
+      "tools": []
+    },
+    {
+      "id": "cpa.monthly",
+      "name": "Monthly report and narrative",
+      "mvp": false,
+      "milestone": 5,
+      "tools": []
+    }
+  ],
+  "tools": [
+    {
+      "name": "cpa_fragnet",
+      "bridge": "solv.cpa.fragnet",
+      "title": "Fragnet impact and draft EOT notice"
+    },
+    {
+      "name": "cpa_progress",
+      "bridge": "solv.cpa.progress",
+      "title": "Field progress preview"
+    },
+    {
+      "name": "cpa_help",
+      "bridge": "solv.cpa.help",
+      "title": "Ask for help (answers, never edits)"
+    },
+    {
+      "name": "cpa_registry",
+      "bridge": "solv.cpa.registry",
+      "title": "Plugins, tools and doors"
+    }
+  ],
+  "doors": [
+    "chat",
+    "mcp",
+    "cli",
+    "webmcp"
+  ]
+}

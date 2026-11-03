@@ -250,7 +250,7 @@ Recovery A14 10 → 1 wd · A7 9 → 8 wd recovers 10 of 10 wd.`;
 const notice = `DRAFT FOR REVIEW — not a notice until you edit and send it.
 Subject: Notice of delay event — late permit
 The event "late permit" holds up A4 Bulk excavation — zone A.
-On the current programme (Demo rev 1) the prospective impact is
+On the current programme (rev 1) the prospective impact is
 10 working days to completion (21/11/2024 → 05/12/2024).
 Method: prospective TIA (MIP 3.6/3.7). Liability is not assessed.
 [Contract clause and wording: yours]`;
@@ -274,11 +274,11 @@ board('CP04-fragnet', 'CP04', 'MVP', 'Fragnet and EOT kit: its own tab after ins
 const progTable = `<table class="tbl"><thead><tr><th style="width:70px">Row id</th><th>Activity</th><th class="num" style="width:60px">%</th><th style="width:110px">Start</th><th style="width:110px">Finish</th><th style="width:150px">Result</th></tr></thead><tbody><tr><td>A2</td><td>Mobilise &amp; site setup</td><td class="num">100</td><td>15/07/2024</td><td>19/07/2024</td><td><span class="st ok">Complete</span></td></tr><tr><td>A3</td><td>Site clearing</td><td class="num">50</td><td>22/07/2024</td><td>—</td><td><span class="st ok">Active, 3 left</span></td></tr><tr><td>ZZ9</td><td class="dim">no match</td><td class="num">10</td><td>—</td><td>—</td><td><span class="st no">Refused: unknown</span></td></tr></tbody></table>`;
 const progress = (empty) => empty
   ? box('field-return-empty.csv', `<div class="alert" role="alert"><b>The return reports no progress</b><span>Every progress cell is empty. Fill % complete, actual start or finish, then drop it again. Your open project was not changed.</span></div>`)
-  : `${box('field-return-week-32.csv', `<div class="kv"><div><span>Rows</span><b>3</b></div><div><span>Matched</span><b>2</b></div><div><span>Refused</span><b>1</b></div><div><span>Status date</span><b>09/08/2024</b></div><div><span>Changes</span><b>8</b></div></div>${progTable}`, '<span class="sp"></span><span class="cnt">preview</span>')}<div class="g2">${box('Preview text (same on every door)', `<pre class="mono">Progress as of 09/08/2024 (partial): 8 changes on 2 activities.
+  : `${box('field-return-week-30.csv', `<div class="kv"><div><span>Rows</span><b>3</b></div><div><span>Matched</span><b>2</b></div><div><span>Refused</span><b>1</b></div><div><span>Status date</span><b>22/07/2024</b></div><div><span>Changes</span><b>8</b></div></div>${progTable}`, '<span class="sp"></span><span class="cnt">preview</span>')}<div class="g2">${box('Preview text (same on every door)', `<pre class="mono">Progress as of 22/07/2024 (partial): 8 changes on 2 activities.
 - A2 status — → Complete · actStart 15/07/2024 · actFinish 19/07/2024
 - A3 status — → Active · actStart 22/07/2024 · remain 3
 Refused: ZZ9 (unknown activity).
-Preview only: nothing is changed in the schedule.</pre>`)}${box('Accept', `<span>Propose update puts it in the proposal list; Accept commits "Progress as of 09/08/2024" as one undo step (progressLive).</span><div class="acts">${b2('Propose update', true)}${b2('Download refused rows')}${b2('Ask for help')}</div>`)}</div>`;
+Preview only: nothing is changed in the schedule.</pre>`)}${box('Accept', `<span>Propose update puts it in the proposal list; Accept commits "Progress as of 22/07/2024" as one undo step (progressLive).</span><div class="acts">${b2('Propose update', true)}${b2('Download refused rows')}${b2('Ask for help')}</div>`)}</div>`;
 board('CP05-progress', 'CP05', 'MVP', 'Field progress capture: its own tab after install', 'Lives in: <b>its own top tab, "Field progress"</b>, plus Import and drop on Home. Rows are matched, refused rows are named, nothing changes until Accept.', [
   { id: 'before', label: 'Before', html: shot('b-import', 'Today: a sheet goes through the schedule import dialog unless it is attached in the chat') },
   { id: 'after', label: 'Preview', html: chrome(progress(false), { extra: ['Community', 'Field progress'], on: 'Field progress' }) },
