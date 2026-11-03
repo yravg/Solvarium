@@ -141,6 +141,8 @@ export const scheduleActions = {
     if (refusal) return this.toastUndo('Cannot optimize: ' + refusal, 15000); // nothing changed, so no undo step
     this.snapUndo('Optimize');
     if (first) { this.leveled = first; this.levelEvents = first.events; }
+    // review F115: the levelled plan the search starts from (never the capacity-blind CPM); completeSearch keeps it when the best is longer
+    this._optFrom = this.leveled && this.leveled.ok !== false ? { leveled: this.leveled, levelEvents: this.levelEvents, order: this.order.slice() } : null;
     const tw = this.tw();
     const fastEligible = this.state.objective === 'time' && this.E.isFastProject && this.E.isFastProject(this.project);
     const autoIters = fastEligible ? (this.project.activities.length > 60 ? 88000 : 20000) : this.targetIters();
@@ -202,11 +204,11 @@ export const scheduleActions = {
       this.setState({ anim: { ...this.state.anim, phase: 'idle', playing: false } });
       return this.toastUndo('Cannot optimize: ' + opt.best.res.error, 15000);
     }
-    const u0 = this._undo && this._undo.label === 'Optimize' ? this._undo : null; // review F115: never replace the plan with a longer one
-    if (u0 && this.state.objective === 'time' && typeof u0.before === 'number' && opt.best.res.ok !== false && this.span(opt.best.res) > u0.before) {
+    const u0 = this._optFrom; this._optFrom = null; // review F115: never replace the levelled plan with a longer one
+    if (u0 && this.state.objective === 'time' && opt.best.res.ok !== false && this.span(opt.best.res) > this.span(u0.leveled)) {
       Object.assign(this, { order: u0.order, leveled: u0.leveled, levelEvents: u0.levelEvents }); this._opt = null; this._critCache = null; this.stopLoop();
-      this.setState({ display: u0.display, anim: { ...this.state.anim, phase: 'idle', playing: false } });
-      return this.toastUndo('Optimize (SolvaOpt, day grid) found no shorter plan: its best is ' + this.span(opt.best.res) + ' ' + this.unit() + ', the plan stays at ' + u0.before + ' ' + this.unit() + '.', 15000);
+      this.setState({ display: 'airl', anim: { ...this.state.anim, phase: 'idle', playing: false } });
+      return this.toastUndo('Optimize (SolvaOpt, day grid) found no shorter plan: its best is ' + this.span(opt.best.res) + ' ' + this.unit() + ', the plan stays at ' + this.span(u0.leveled) + ' ' + this.unit() + '.', 15000);
     }
     this.order = opt.best.order.slice();
     // loaded level of effort, or an engine option (F57 per-day quantity, variable load): the best order levelled like Level levels it (the worker did that already)

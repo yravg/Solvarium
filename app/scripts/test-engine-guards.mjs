@@ -76,7 +76,7 @@ console.log('\n— D1: the Level and Optimize buttons show the reason on the toa
   const prev = { ok: true, makespan: 37, events: ['prev'] };
   const w = mk(proj([act('A1', 2, [], { R: 1 })]));
   Object.assign(w, { leveled: prev, levelEvents: prev.events, order: ['A1'], span: (r) => r.makespan, completeSearch: scheduleActions.completeSearch, persistBest() { w.persisted = true; } });
-  w._undo = { label: 'Optimize', before: 37, order: ['A1'], leveled: prev, levelEvents: prev.events, display: 'cpm' };
+  w._optFrom = { order: ['A1'], leveled: prev, levelEvents: prev.events };
   w._opt = { iter: 10, best: { order: ['A1'], res: { ok: true, makespan: 39, events: [] } } };
   w.completeSearch();
   chk(w.leveled === prev && !w.persisted && w._opt === null && /no shorter plan.*39.*stays at 37/.test(w.toasts[0] || ''), 'a best of 39 d after 37 d keeps the 37 d plan and says so: ' + w.toasts[0]);
