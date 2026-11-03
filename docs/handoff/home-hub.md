@@ -90,3 +90,22 @@ Q1 rail on the right, collapsible; Q2 pane on Home only; Q3 any planner installs
 - The title row capture shows "Sonnet" on the No model view; only the composer chip was changed to Rules.
 - Bundle: the bundle work landed on `claude/kind-lovelace-ipayzf` at bf21842 (initial JS 1676 → 1278 KB gzip; budget 950 KB kept, `test:perf-budget` still red; the rest is listed in `docs/handoff/home-tab.md`, "Bundle budget"). Merge that branch into `claude/home-hub` before phase 1.
 - For new UI strings after that merge: strings outside the shell load after first paint (`ws/late.js`, `refreshStrings`) and Indonesian loads only when chosen. Hub strings needed at first paint go in `ws/first.js`; the rest go in late or per-window clusters. `WindowHost` and `HelpHost` are `React.lazy`.
+
+## Window fit at 560 px (2026-11-03, owner: "fix the 56 too-wide windows next")
+
+- The first audit counted 56 windows, but its metric was wrong: it counted tables that scroll inside their own box. Rewritten `scripts/audit-pane-width.mjs` measures three things: `over` (the window itself is wider than the pane), `lost` (content cut off by a box that clips) and `cramped` (fields under 48 px). By that count 17 windows did not fit and 43 had a `minW` they did not need, so those 43 got their `minW` back off (cf1806a).
+- `.ws-pane` is a CSS size container (`container: wspane / inline-size`, `ws.css`). Each window adapts under `@container wspane (max-width: N px)`, and N is never above the smallest float width, so the full-size windows did not change (pixel-compared before and after).
+- 17 fixed in three parallel branches, all merged:
+  - fit-a: F01, F02, F03, F04, F06, F07
+  - fit-b: F11, F15, F21, F32, F52, F60 (new shared `windows/c02.css`, class `c02-split`)
+  - fit-c: the other five
+- No descriptor has a `minW` now. Q6 (open as a float with a note) stays wired for a future window that needs one.
+- Gate: `npm run test:pane-fit-ui` (dev server, in `NOT_IN_CI`): all 171 windows open at 560 px, none is wider than the pane, cuts content off or squeezes a field.
+- HUB-007 fix found on the way (7c20457): the pane's "Needs an open schedule" card checked only for a Projects store project, so a file imported from disk still got the card. `showsNeeds(feature, datasetKey)` now shows it only while the built-in sample is loaded.
+- UI suites:
+  - ws-w1-ui and xlg-book-ui failed because of pane routing. They now open their windows as floats; xlg-book-ui also confirms the import through the Home composer (HOM-023). Both pass.
+  - ws-c01-ui, ws-c03-ui, ws-c05-ui and ws-c06-ui fail the same way on origin/main, so they are not from this branch.
+- Leftovers at full width, left alone so the wide layout stays exactly as it was:
+  - F32's Properties button is cut off in its 28 px column.
+  - F11's Team input (44 px) and F52's colour input (30 px) are under 48 px.
+  - In the narrow layout, F04's detail panel sits below the table.
