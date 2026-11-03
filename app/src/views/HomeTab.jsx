@@ -11,7 +11,7 @@ import * as H from '../workspace/logic/homeMenu.js';
 import { latestCutoff } from '../projects/store.js';
 import { readAccount } from '../projects/account.js';
 import { bestEffort } from '../util/safe.js';
-import { G } from '../workspace/shell/glyphs.jsx';
+import { G, hueOf } from '../workspace/shell/glyphs.jsx';
 import home from '../i18n/ws/home.js';
 import HomeComposer from './HomeComposer.jsx';
 import HomeStarts from './HomeStarts.jsx';
@@ -51,6 +51,13 @@ function usePageWidth(ref, fallback) {
 }
 
 const TAB_ICON = { file: 'project-open', conn: 'link', skedy: 'hints', view: 'layout-open', help: 'help', quick: 'find' }; // the ribbon's full-colour set (p6Icons.js)
+// ribbon look (icon over a small label): one mono glyph per item key (glyphs.jsx); an unknown key falls back to the menu glyph
+const MI_ICON = { new_project: 'plus', folders: 'folder', open_storage: 'folder', open_file: 'doc', windows: 'panes', import_wizard: 'dl', import_text: 'note',
+  save_version: 'save', export: 'share', print: 'print', close_project: 'x', p6_import: 'dl', p6_export: 'share', msp_import: 'dl', msp_export: 'share',
+  spider_tables: 'tree', script: 'term', xl_link: 'link', xl_sync: 'sparksync', gridcraft: 'views', models: 'spark', mcp: 'route', assist: 'spark', team: 'users',
+  first_look: 'eye', health: 'check', critical: 'cpm', kb: 'layers', skills: 'tag', themes: 'display', colours: 'sliders', lang_en: 'note', lang_id: 'note',
+  locale: 'clock', status_bar: 'bars', focus: 'max', presets: 'pin', palette: 'search', hotkeys: 'key', overlay: 'help', help: 'help', tutorials: 'play',
+  tour: 'flag', whats_new: 'bell', about: 'info', licence: 'doc', back: 'arrowl', forward: 'arrowr', projects: 'menu', find: 'search', favourites: 'pin' };
 const MB_KEY = 'solvarium.home.mb.v1:'; // the menu panel shown or hidden, per user
 function MenuBar({ app, v, on, setOn, side, toggleSide, toggleRef, width, hasProject }) {
   const user = app.wsUser ? app.wsUser() : 'local';
@@ -84,9 +91,9 @@ function MenuBar({ app, v, on, setOn, side, toggleSide, toggleRef, width, hasPro
   const groups = width < 1100 ? tab.groups.slice(0, keep) : tab.groups, folded = width < 1100 ? tab.groups.slice(keep) : [];
   const prefs = { firstLook: useFirstLookOn() }; // the on / off items (homeMenu.js `pref`) show their state
   const itemBtn = (item) => { const st = H.itemState(item, { hasProject, known, prefs }); return ( // folded or not, every item stays a live control (no control removed for a look)
-    <button key={item.key} type="button" className="home-mi" data-testid={'home-mi-' + tab.id + '-' + item.key} aria-disabled={st.disabled || undefined} aria-pressed={st.pressed}
-      title={st.reason ? tr(st.reason) : item.tip ? tr(item.tip) : undefined} onClick={() => { if (!st.disabled) run(item); }}>
-      <span>{tr(item.label)}</span>{item.keys ? <kbd>{item.keys}</kbd> : null}
+    <button key={item.key} type="button" className="home-mi" style={{ '--ic': hueOf(item.key) }} data-testid={'home-mi-' + tab.id + '-' + item.key} aria-disabled={st.disabled || undefined} aria-pressed={st.pressed}
+      title={st.reason ? tr(st.reason) : (item.tip ? tr(item.tip) : tr(item.label)) + (item.keys ? ' (' + item.keys + ')' : '')} onClick={() => { if (!st.disabled) run(item); }}>
+      <G n={MI_ICON[item.key] || 'menu'} s={18} /><span>{tr(item.label)}</span>
     </button>); };
   return (
     <div className="home-mb" data-testid="home-menubar">
@@ -136,31 +143,31 @@ function SideMenu({ app, close }) {
   const loc = getLocale();
   return (
     <nav className="home-side" id="home-side" aria-label={tr('ws.home.side_label')} data-testid="home-side" onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } }}>
-      <button type="button" className="home-new" data-testid="home-side-new-chat" onClick={() => go('agent')}>{tr('ws.home.side_new_chat')}</button>
+      <button type="button" className="home-new" data-testid="home-side-new-chat" onClick={() => go('agent')}><G n="plus" s={15} style={{ color: hueOf('plus') }} />{tr('ws.home.side_new_chat')}</button>
       <div className="home-sc">{tr('ws.home.side_schedules')}</div>
       {rows.length ? rows.map(r => (
         <button key={r.id} type="button" className="home-sr" data-testid={'home-side-p-' + r.id} onClick={() => open(r.id)} title={r.name}>
-          <span>{r.name}</span>{r.count != null ? <i aria-label={tr('ws.home.side_count', { n: r.count })}>{r.count}</i> : null}
+          <G n="gantt" s={15} style={{ color: hueOf('gantt') }} /><span>{r.name}</span>{r.count != null ? <i aria-label={tr('ws.home.side_count', { n: r.count })}>{r.count}</i> : null}
         </button>)) : <div className="home-empty">{tr('ws.home.side_none')}</div>}
-      <button type="button" className="home-sr home-va" data-testid="home-side-all" onClick={() => go('projects')}>{tr('ws.home.side_view_all')}</button>
+      <button type="button" className="home-sr home-va" data-testid="home-side-all" onClick={() => go('projects')}><G n="menu" s={15} style={{ color: hueOf('menu') }} />{tr('ws.home.side_view_all')}</button>
       <div className="home-sc">{tr('ws.home.side_places')}</div>
-      <button type="button" className="home-sr" data-testid="home-side-projects" onClick={() => go('projects')}>{tr('ws.home.side_projects')}</button>
-      <button type="button" className="home-sr" data-testid="home-side-assist" onClick={() => go('agent')}>{tr('ws.home.side_assist')}</button>
-      <button type="button" className="home-sr" data-testid="home-side-models" onClick={() => go('models')}>{tr('ws.home.side_models')}</button>
+      <button type="button" className="home-sr" data-testid="home-side-projects" onClick={() => go('projects')}><G n="folder" s={15} style={{ color: hueOf('folder') }} />{tr('ws.home.side_projects')}</button>
+      <button type="button" className="home-sr" data-testid="home-side-assist" onClick={() => go('agent')}><G n="spark" s={15} style={{ color: hueOf('spark') }} />{tr('ws.home.side_assist')}</button>
+      <button type="button" className="home-sr" data-testid="home-side-models" onClick={() => go('models')}><G n="route" s={15} style={{ color: hueOf('route') }} />{tr('ws.home.side_models')}</button>
       <div className="home-sc">{tr('ws.home.side_addins')}</div>
-      <button type="button" className="home-sr" data-testid="home-side-gridcraft" onClick={() => win('F182')}>{tr('ws.home.side_gridcraft')}</button>
-      <button type="button" className="home-sr" data-testid="home-side-excel" onClick={() => win('F144')}>{tr('ws.home.side_excel')}</button>
-      <button type="button" className="home-sr" data-testid="home-side-store" onClick={() => win('F171')}>{tr('ws.home.side_store')}</button>
+      <button type="button" className="home-sr" data-testid="home-side-gridcraft" onClick={() => win('F182')}><G n="views" s={15} style={{ color: hueOf('views') }} />{tr('ws.home.side_gridcraft')}</button>
+      <button type="button" className="home-sr" data-testid="home-side-excel" onClick={() => win('F144')}><G n="calc" s={15} style={{ color: hueOf('calc') }} />{tr('ws.home.side_excel')}</button>
+      <button type="button" className="home-sr" data-testid="home-side-store" onClick={() => win('F171')}><G n="tag" s={15} style={{ color: hueOf('tag') }} />{tr('ws.home.side_store')}</button>
       <div className="home-sc">{tr('ws.home.side_alerts')}</div>
-      <button type="button" className="home-sr" data-testid="home-side-alerts" onClick={() => win('F76')}>{tr('ws.home.side_alerts_open')}</button>
-      <button type="button" className="home-sr" data-testid="home-side-whats-new" onClick={() => win('F102')}>{tr('ws.home.side_whats_new')}</button>
+      <button type="button" className="home-sr" data-testid="home-side-alerts" onClick={() => win('F76')}><G n="bell" s={15} style={{ color: hueOf('bell') }} />{tr('ws.home.side_alerts_open')}</button>
+      <button type="button" className="home-sr" data-testid="home-side-whats-new" onClick={() => win('F102')}><G n="note" s={15} style={{ color: hueOf('note') }} />{tr('ws.home.side_whats_new')}</button>
       <div className="home-sf">
         <span className="home-ws">{tr('ws.home.side_workspace')}</span>
         <span className="home-seg" role="group" aria-label={tr('ws.home.g_language')}>
           <button type="button" aria-pressed={loc === 'en'} data-testid="home-side-en" onClick={() => setLocale('en')}>EN</button>
           <button type="button" aria-pressed={loc === 'id'} data-testid="home-side-id" onClick={() => setLocale('id')}>ID</button>
         </span>
-        <button type="button" className="home-sr home-theme" data-testid="home-side-theme" onClick={() => win('F56')}>{tr('ws.home.side_theme')}</button>
+        <button type="button" className="home-sr home-theme" data-testid="home-side-theme" onClick={() => win('F56')}><G n="display" s={15} style={{ color: hueOf('display') }} />{tr('ws.home.side_theme')}</button>
       </div>
     </nav>
   );
