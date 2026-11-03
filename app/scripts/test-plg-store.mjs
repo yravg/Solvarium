@@ -16,7 +16,7 @@ const catalogue = JSON.parse(read('public/extensions/index.json'));
 
 ok(CATEGORIES.length === 13 && new Set(CATEGORIES).size === 13, 'the 13 tailored categories');
 ok(NAVS.join() === 'all,installed,company,updates' && WORKS_WITH.join() === 'day,spider,p6' && SORTS[0] === 'popular', 'nav, works-with and sort lists');
-ok(catalogue.length === 4 && catalogue.every(c => c.kind && c.tier && Array.isArray(c.scopes) && c.categories.length && c.categories.every(x => CATEGORIES.includes(x))), 'the catalogue carries kind, tier, scopes and known categories');
+ok(catalogue.length === 6 && catalogue.every(c => c.kind && c.tier && Array.isArray(c.scopes) && c.categories.length && c.categories.every(x => CATEGORIES.includes(x))), 'the catalogue carries kind, tier, scopes and known categories');
 ok(catalogue.every(c => c.worksWith.every(w => WORKS_WITH.includes(w))), 'and known works-with values');
 ok(kindOf({ windows: [{}] }) === 'window' && kindOf({ commands: [{}] }) === 'command' && kindOf({ engine: [{}] }) === 'engine' && kindOf({}) === 'pack', 'kindOf');
 ok(tierOf({ scopes: [] }) === 'T0' && tierOf({ scopes: ['project:read', 'schedule:write'] }) === 'T2', 'tierOf takes the highest scope');
@@ -34,7 +34,7 @@ const installed = [
 ];
 const all = listings({ catalogue, company, installed });
 const by = (k) => all.find(e => e.key === k);
-ok(all.length === 6, 'one card per key: 4 catalogue + 1 company + 1 file (draft and removed hidden), got ' + all.length);
+ok(all.length === 8, 'one card per key: 6 catalogue + 1 company + 1 file (draft and removed hidden), got ' + all.length);
 ok(!by('acme.draft') && !by('acme.gone'), 'an undeployed or removed company package is not offered');
 ok(by(LA).sources.has('solvarium') && by(LA).sources.has('company') && !by(LA).sources.has('file'), 'a catalogue key installed here is not "from a file"');
 ok(by(LA).installed === '1.0.0' && by(LA).update === '1.2.0' && by(LA).version === '1.2.0', 'the company deployed a newer version: Updates offers it');
@@ -43,7 +43,7 @@ ok(by('acme.local').sources.has('file') && by('acme.local').kind === 'window' &&
 ok(by(DC).verified && by(DC).categories.includes('quality'), 'first-party packs are verified and categorised');
 
 const c = counts(all);
-ok(c.all === 6 && c.installed === 2 && c.company === 2 && c.updates === 1 && c.quality === 1, 'counts: ' + JSON.stringify({ all: c.all, installed: c.installed, company: c.company, updates: c.updates }));
+ok(c.all === 8 && c.installed === 2 && c.company === 2 && c.updates === 1 && c.quality === 1, 'counts: ' + JSON.stringify({ all: c.all, installed: c.installed, company: c.company, updates: c.updates }));
 ok(view(all, { nav: 'installed' }).map(e => e.key).sort().join() === ['acme.local', LA].join(), 'Installed nav');
 ok(view(all, { nav: 'company' }).map(e => e.key).sort().join() === ['acme.cost-codes', LA].join(), 'Company nav');
 ok(view(all, { nav: 'updates' }).map(e => e.key).join() === LA, 'Updates nav');

@@ -3,7 +3,7 @@
 Roadmap: [docs/roadmap/cpa.md](../roadmap/cpa.md). PRD: [docs/plans/community-plugins-agent.prd.md](../plans/community-plugins-agent.prd.md).
 Canvas: https://claude.ai/artifact/MwiSUzXzD3s1X4jEcpxZb3 (source `docs/design/cpa-canvas/`, listed in `E:/devSchedule/mockups/INDEX.md`).
 Earlier wave: [docs/handoff/extensions-community.md](extensions-community.md) (PLG / COM, P0-P7 on main).
-Rewritten after every finished step. Updated 2026-11-03, branch `claude/cpa-continue-e37bb5`.
+Rewritten after every finished step. Updated 2026-11-04, branch `main` (cpa-continue merged; coord claim `cpa-build`).
 
 ## Status
 
@@ -14,8 +14,8 @@ Rewritten after every finished step. Updated 2026-11-03, branch `claude/cpa-cont
 | 2 Bridge tools | done | `server/bridge/cpa.mjs` solv.cpa.fragnet / progress / help / registry, bridge 1.2.0, manifest and contract rewritten; CLI and MCP hash equal to the core (`test:cpa`), `test:bridge` 85/0, `test:ext-bridge` 23/0 |
 | 3 CLI REPL, SKILL.md, registry | done | `solv repl` / bare solv in a TTY, `solv tools cpa`, `solv registry --write`; `server/bridge/SKILL.md`, `server/bridge/registry.json` checked fresh by `test:cpa` |
 | 4 WebMCP | done | `app/src/plugins/webmcp.js` (default off, navigator or document.modelContext, CPA + sol_* read/propose tools, unregister); `test:cpa` |
-| 5 In-app wiring | open | help tool in the chat, Settings > Agent access switch calling `registerWebMcp`, the Add-ins page / Community tab / plugin tabs of the canvas; cores are on `check-dead` KEEP until then |
-| 6 Pack windows | open | PLG-002 row approved 2026-11-03 (`insertActivity`, `progress`); not built |
+| 5 In-app wiring | partly done | chat help 89dd3729e (intent `cpahelp` in `agent/analysisTools.js`, answers from `cpa/help.js` with numbered sources, else a Community post draft); WebMCP switch 43eaca628 (F173 "Agent access in this browser", `plugins/webmcpSwitch.js`, re-registers at start from `extBoot.js`; `test:cpa`); plugin tabs = the step 6 windows on the Add-ins ribbon. Open: CP01 Store as its own page, CP06 Community as a top tab, CP08 one Settings page (CPA-044; F173 holds the switch for now), CP07 Send of the post from the chat |
+| 6 Pack windows | done | PLG-002 row 510ccd4d6 (`plugins/extEdits.js`: `insert_activity`, `progress` in `sol.changes.propose`, limits in the roadmap; `test:plg-ext-edits` 31 pass). Packs 6c1da07fc (`app/extensions/cpa-fragnet`, `cpa-progress`, built `.solx` in `public/extensions/`; windows on the Add-ins ribbon). Browser walk `test:cpa-ui` 15/15 on a dev server: install, propose, finish shift +10 wd and EOT draft, Accept inserts FRG1, one Undo removes it, progress preview 1 matched / 1 refused, uninstall byte-identical |
 | 7, 8 Later plugins | open | after the MVP |
 
 ## What the canvas shows (v2)
@@ -59,7 +59,14 @@ Rewritten after every finished step. Updated 2026-11-03, branch `claude/cpa-cont
 - The CSV of the canvas progress board gives status date 22/07/2024 (the latest date it reports); canvas CP05 now shows that.
 - What's new entry still to record by the owner of `whatsNew.js`: "Community plugins: fragnet and field progress from the CLI, MCP and WebMCP".
 
-## Next step
+## Notes from steps 5-6 (2026-11-04)
+
+- What's new entries asked from the holder of `whatsNew.js` (claude-dashboard): "Community add-ins: Fragnet and EOT kit, Field progress capture" and "Agent access in this browser (WebMCP)"; until recorded, the CPA feat commits carry `What's new: none (...)`.
+- The node test kit cannot open a window, so a windows-only first-party pack passes it without `--strict` (`test:plg-testkit`); `test:cpa-ui` (NOT_IN_CI) is the window check.
+- Field progress reads CSV only (shortcut in the pack); xlsx goes through the chat paperclip.
+- The shared dev server on 33033 served a broken React chunk (502, invalid hook call) to a fresh browser on 2026-11-04; the walk ran on its own Vite on 34112 with its own dep cache.
+
+## Next step (before 2026-11-04)
 
 Step 5, in-app wiring: the help tool in the chat (agent intent for CPA questions), the Settings > Agent access switch that calls
 `registerWebMcp(app)`, then the canvas pages (Add-ins page, Community tab, plugin tabs). The plugin tabs need the PLG-002 schema row

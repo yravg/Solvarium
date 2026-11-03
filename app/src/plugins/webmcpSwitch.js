@@ -5,6 +5,7 @@
 //   setWebMcp(app, on, env)    -> { ok, tools?, reason? }  saves the switch and registers or unregisters now
 //   startWebMcp(app, env)      -> the same, from the saved switch (extBoot.js at start)
 import { registerWebMcp, webMcpTarget, WEBMCP_PREF } from './webmcp.js';
+import { bestEffort } from '../util/safe.js';
 
 let live = null; // the registration of this tab: { unregister, tools }
 
@@ -14,8 +15,8 @@ export const webMcpSupported = (env = globalThis) => !!webMcpTarget(env);
 
 export function setWebMcp(app, on, env = globalThis) {
   const s = store(env);
-  try { if (s) { if (on) s.setItem(WEBMCP_PREF, '1'); else s.removeItem(WEBMCP_PREF); } } catch { /* private window: the switch holds for this tab only */ }
-  if (live) { try { live.unregister(); } catch { /* the browser dropped them already */ } live = null; }
+  try { if (s) { if (on) s.setItem(WEBMCP_PREF, '1'); else s.removeItem(WEBMCP_PREF); } } catch (e) { bestEffort('WebMCP switch: a private window keeps it for this tab only')(e); }
+  if (live) { try { live.unregister(); } catch (e) { bestEffort('WebMCP: the browser dropped the tools already')(e); } live = null; }
   if (!on) return { ok: true, tools: [] };
   const r = registerWebMcp(app, { env, on: true });
   if (r.ok) live = r;
