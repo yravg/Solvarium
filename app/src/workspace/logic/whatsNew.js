@@ -64,6 +64,8 @@ export const RELEASES = [
       s('F185', 'f185-apply', 'Apply re-plans only the work left.')),
     e('ALICE-G26', 'new', 'Placeholder model and re-zoning', 'Recipes (F185), Zones tab: build the schedule from levels and sections when there is no BIM, with the level quantities split over the sections, then compare 1 to 6 sections per level and apply the best.',
       s('F185', 'f185-zones', 'Set levels, sections and quantities, then build.')),
+    e('ALICE-G15', 'new', 'Baseline from a BIM model', 'Recipes (F185), Zones tab: open an IFC file, pick a recipe for each element class, and build the baseline: each element gets its length, width, height, volume and level from the model and follows the elements it stands on. Play it in 4D from the IFC window.',
+      s('F185', 'f185-ifc', 'Open an IFC file and map its classes to recipes.')),
   ] },
   { id: 'aicap-11', date: '2026-11-03', title: 'AI capabilities', entries: [
     e('AIC-01', 'new', 'AI Capabilities settings', 'The Models page is now AI Capabilities: Agents (Skedy and the coding agents on this computer), AI Provider Accounts with OpenAI and Google Gemini added, and Orchestration with a fallback order. Servers on your network are allowed only after you add them under Local hosts.',
