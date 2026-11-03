@@ -40,8 +40,6 @@ import { routeMention, answerAsAgent, memoryLabel } from '../agent/rosterChat.js
 import { ROSTER, packInfo, rosterText } from '../agent/roster.js';
 import { getLocale } from '../i18n/index.js';
 import { readReplySpeed, writeReplySpeed } from '../agent/replySpeed.js';
-import { WANTS_DASH, dashTurn } from '../agent/dashChat.js';
-import { dashHash } from '../dashboard/tools.js';
 
 // Schedule-agent answers that have an analysis screen behind them get a chip that opens it.
 const SCREEN_OF = {
@@ -99,12 +97,7 @@ export const agentChatActions = {
         const w = await import('../workspace/logic/chatWire.js').then(m => gate('scenarios') || m.chatWire(this, msg), () => null); // a refused gate throws past the load-failure handler
         if (w) { await reply(w); return; }
       }
-      // DSH-030..032: dashboard wording -> a proposal card for ext.DASH, an explanation of a tile, or the code-tile refusal (agent/dashChat.js)
-      if (WANTS_DASH.test(msg)) {
-        const d = dashTurn(this.agentDashEnv(), msg);
-        if (d) { gate(d.tool); step('dash', 'Reading the dashboard'); await reply(d.reply.proposal ? { ...d.reply, proposal: { ...d.reply.proposal, id: 'dsh' + Date.now() } } : d.reply); return; }
-      }
-      { const x = (this._xTools && this._xTools.size ? await import('../plugins/agentTools.js').then(m => m.agentExtTurn(this, msg, { by })) : null) || (/\b(make|create|build|draft|write|buat\w*)\b[^.?!]{0,20}\bmod\b/i.test(msg) ? await import('../plugins/makeModChat.js').then(m => m.makeModTurn(this, msg)) : null) || (/\b(community|forum|komunitas)\b/i.test(msg) ? await import('../community/agentSearch.js').then(m => m.agentCommunityTurn(msg)).catch(() => null) : null); if (x) { await reply(x); return; } } // PLG-052 extension agent tools, MOD-009 make a mod (a draft, plugins/makeModChat.js), then community search (read only)
+      { const d = await import('../agent/dashApp.js').then(m => m.dashChatTurn(this, msg)); if (d) { gate(d.tool); step('dash', 'Reading the dashboard'); await reply(d.reply); return; } } /* DSH-030..032: dashboard wording -> a proposal card for ext.DASH, a tile explained, or the code-tile refusal */ { const x = (this._xTools && this._xTools.size ? await import('../plugins/agentTools.js').then(m => m.agentExtTurn(this, msg, { by })) : null) || (/\b(make|create|build|draft|write|buat\w*)\b[^.?!]{0,20}\bmod\b/i.test(msg) ? await import('../plugins/makeModChat.js').then(m => m.makeModTurn(this, msg)) : null) || (/\b(community|forum|komunitas)\b/i.test(msg) ? await import('../community/agentSearch.js').then(m => m.agentCommunityTurn(msg)).catch(() => null) : null); if (x) { await reply(x); return; } } // PLG-052 extension agent tools, MOD-009 make a mod (a draft, plugins/makeModChat.js), then community search (read only)
       if (/\b(?:create|build|make|generate|draft|prepare|set\s+up|buat(?:kan)?|bikin|susun)\b[^.?!]{0,40}\b(?:schedules?|programmes?|jadwal)\b[^.?!]{0,20}\b(?:of|for|untuk)\b|\bnew\s+(?:schedule|project)\s+(?:of|for)\b/i.test(msg)) { gate('help'); step('build', 'Opening the Schedule Builder'); await reply({ role: 'agent', text: 'I can build it with the **Schedule Builder**: your description is filled in, then up to six scope questions (each can be skipped), a detail level, and Generate. The engine checks the schedule before anything opens, and you choose to open it as a new project or a version.', chips: [], mode: 'rules', builder: { describe: msg } }); return; } // GEN: "create a schedule of / for X" is a new schedule, not an edit of the open one; the reply opens the builder (agent/scheduleBuilder.js)
       const q = Agent.matchQuery(p, msg, { lastDiagnoseId: this.state.agent.lastDiagnoseId }); if (q) turn.queryType = q.type;
       if (q && q.type !== 'count' && q.type !== 'fix_housekeeping') {
@@ -381,8 +374,7 @@ export const agentChatActions = {
     if (accept && prop.planOnly) return; // AGT-003: a Plan proposal is for review only
     const sess = ag.sessionId && this.sessions ? this.sessions.get(ag.sessionId) : null;
     if (sess && sess.project && sess.project !== this.agentProjectTag().project) return; // expired: asked on another project
-    if (this._stream === 1) return; // a large set is streaming in; Cancel is on its progress bar
-    if (prop.dash) return this.agentDashDecide(msgT, accept, prop); // DSH-031: a dashboard proposal writes ext.DASH only
+    if (this._stream === 1) return; if (prop.dash) return import('../agent/dashApp.js').then(m => m.dashDecide(this, msgT, accept, prop)); // a large set is streaming in (Cancel is on its progress bar); DSH-031: a dashboard proposal writes ext.DASH only
     if (!accept) {
       this.setState(s => {
         const msgs = s.agent.msgs.slice();
@@ -524,23 +516,6 @@ export const agentChatActions = {
     }
     memLink(this, memRecordFor(this, prop, ag, idx, 'accepted', { before: { finish: before }, after: { finish: after }, unit }, lesson && lesson.id), auto ? 'Auto-apply' : 'Accept');
     if (this.state.dcma) this.runDcmaChecks();
-  },
-  // DSH-031: Accept writes the proposed ext.DASH as one named undo step (api.setExt, refused for a viewer); Discard and a stale card change nothing
-  agentDashDecide(msgT, accept, prop) {
-    const mark = (status) => this.setState(s => { const msgs = s.agent.msgs.slice(), i = msgs.findIndex(m => m.t === msgT); if (i >= 0) msgs[i] = { ...msgs[i], proposal: { ...msgs[i].proposal, status } }; return { agent: { ...s.agent, msgs } }; });
-    const say = (text, more = {}) => this.agentPush({ role: 'agent', mode: 'rules', chips: [], text, ...more });
-    if (!accept) { mark('rejected'); say('Proposal discarded — dashboard unchanged.'); return; }
-    const d = prop.dash;
-    if (dashHash(((this.project && this.project.ext) || {}).DASH || null) !== dashHash(d.before)) { say('Not applied: the dashboard changed since this proposal. Ask again to get one for the board as it is now.', { warn: true }); return; }
-    const r = this.wsApi().setExt('DASH', d.after, d.label);
-    if (!r || r.ok === false) { say('Not applied: ' + ((r && r.error) || 'the dashboard could not be saved') + '.', { warn: true }); return; }
-    mark('accepted');
-    say('Done. One undo step: ' + d.label + '.', { refs: [{ kind: 'screen', label: 'Open Dashboard', to: ['dash'] }, { kind: 'undo', label: 'Undo' }] });
-  },
-  // the board context the Dashboard tab reads (state/dashboard.js dashBoard): the CPM, the plan on screen and their ctx, and ext.DASH
-  agentDashEnv() {
-    const dd = this.displayData(), b = this.dashBoard(dd, this.baseline, [], this.state.dcma);
-    return { project: b.project, schedule: b.schedule, shown: dd, ctx: b.ctx, dash: (this.project.ext || {}).DASH || null };
   },
   // ---------- AGT-003 Agent auto-apply (agent/autoApply.js): a per-user setting, 'accept' (default) | 'auto' ----------
   agentReplySpeed() { return (this.state.agent && this.state.agent.speed) || readReplySpeed(); },
@@ -712,8 +687,7 @@ export const agentChatActions = {
         t: m.t, status: m.proposal.status, summary: m.proposal.summary,
         expired: m.proposal.status === 'pending' && !!sessProject && sessProject !== tag.project,
         from: sessProject,
-        dash: m.proposal.dash ? { title: m.proposal.dash.title, diff: m.proposal.dash.diff, label: m.proposal.dash.label } : null,
-        structural: !!m.proposal.structural, planOnly: !!m.proposal.planOnly, held: m.proposal.held || null, auto: !!m.proposal.auto,
+        structural: !!m.proposal.structural, dash: m.proposal.dash ? { title: m.proposal.dash.title, diff: m.proposal.dash.diff } : null, planOnly: !!m.proposal.planOnly, held: m.proposal.held || null, auto: !!m.proposal.auto,
         matches: m.proposal.matches || m.matches || [],
         scenarioName: m.proposal.scenarioName || null,
         impact: m.proposal.impact || null,

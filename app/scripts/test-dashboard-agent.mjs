@@ -154,11 +154,11 @@ export { workspaceActions } from ${JSON.stringify(new URL('../src/state/workspac
   ok(m.proposal && m.proposal.dash && m.proposal.status === 'pending', 'chat: a dashboard proposal card', m.text);
   ok(dashOf() === undefined && !snaps.length, 'chat: nothing changes before Accept');
   ok(m.tool === 'dash' && m.tier === 'T1', 'chat: the turn names its tool and tier', m.tool + ' ' + m.tier);
-  app.agentDecide(m.t, false);
+  await app.agentDecide(m.t, false);
   ok(m.t && app.state.agent.msgs.find(x => x.t === m.t).proposal.status === 'rejected' && dashOf() === undefined && !snaps.length, 'chat: Discard leaves the board unchanged');
 
   await app.agentSend('make me an executive dashboard');
-  m = last(); app.agentDecide(m.t, true);
+  m = last(); await app.agentDecide(m.t, true);
   ok(app.state.agent.msgs.find(x => x.t === m.t).proposal.status === 'accepted', 'chat: Accept marks the card');
   ok(dashOf() && dashHash(dashOf()) === dashHash(m.proposal.dash.after), 'chat: Accept writes the proposed ext.DASH');
   ok(snaps.length === 1 && snaps[0].label === m.proposal.dash.label && /^Dashboard: /.test(snaps[0].label), 'chat: one named undo step', snaps.map(s => s.label).join());
@@ -167,18 +167,18 @@ export { workspaceActions } from ${JSON.stringify(new URL('../src/state/workspac
   app.undo();
   ok(dashOf() === undefined, 'chat: undo restores the board');
 
-  app.agentDecide(m.t, true); // the card is accepted already: nothing happens twice
+  await app.agentDecide(m.t, true); // the card is accepted already: nothing happens twice
   ok(dashOf() === undefined && !snaps.length, 'chat: an answered card does not apply again');
 
-  await app.agentSend('make me an executive dashboard'); app.agentDecide(last().t, true); snaps.length = 0;
+  await app.agentSend('make me an executive dashboard'); await app.agentDecide(last().t, true); snaps.length = 0;
   await app.agentSend('remove the pie');
   m = last(); const before = dashHash(dashOf());
   ok(m.proposal && m.proposal.dash.diff[0].startsWith('- '), 'chat: remove proposes', m.text);
   await app.agentSend('add a banana curve for phase 2');
   const m2 = last();
-  app.agentDecide(m.t, true);
+  await app.agentDecide(m.t, true);
   ok(!pageOf(dashOf()).widgets.some(w => w.form === 'pie'), 'chat: the pie is gone');
-  app.agentDecide(m2.t, true);
+  await app.agentDecide(m2.t, true);
   ok(dashHash(dashOf()) !== before && pageOf(dashOf()).widgets.some(w => w.form === 'pie') === false && !pageOf(dashOf()).widgets.some(w => w.form === 'banana' && w.query.owner), 'chat: a stale proposal (the board changed since) is not applied');
   ok(/changed since/.test(last().text) && last().warn, 'chat: and says so', last().text);
 
