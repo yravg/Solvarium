@@ -2,7 +2,7 @@
 // whose content is wider than the pane (sideways overflow inside the window body). Those get a descriptor `minW`, so on Home they open as a
 // float with a note instead of clipping. Report only, unless --write: then each clipping descriptor gets minW = width + overflow (rounded up to
 // 10 px), a descriptor that already has a larger minW keeps it, and a window that fits loses the minW this script wrote.
-// Needs a dev server on UI_URL (default http://127.0.0.1:33033). Run from app/: node scripts/audit-pane-width.mjs [width=560] [--json] [--write]
+// Needs a dev server on UI_URL (default http://127.0.0.1:33033). Run from app/: node scripts/audit-pane-width.mjs [width=560] [--json] [--write] [--only=F01,F02]
 import { chromium } from 'playwright';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { FEATURES_DIR } from './lib-workspace.mjs';
@@ -17,7 +17,8 @@ await pg.goto(BASE + '/'); await pg.waitForFunction(() => window.__wsApp && wind
 await pg.waitForSelector('[data-testid=home-demo-demo-riv]', { timeout: 20000 }); await pg.locator('[data-testid=home-demo-demo-riv]').click();
 await pg.waitForFunction(() => window.__wsApp.projActive(), null, { timeout: 30000 });
 await pg.evaluate(() => window.__wsApp.setState({ tab: 'home' })); await pg.waitForTimeout(800);
-const ids = await pg.evaluate(() => window.__wsApp.wsFeatures().filter(f => typeof f.load === 'function' && f.id !== 'U01' && f.state !== 'gated').map(f => f.id));
+const ONLY = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean); // --only=F01,F02 measures just those
+const ids = (await pg.evaluate(() => window.__wsApp.wsFeatures().filter(f => typeof f.load === 'function' && f.id !== 'U01' && f.state !== 'gated').map(f => f.id))).filter(id => !ONLY.length || ONLY.includes(id));
 const rows = [];
 for (const id of ids) {
   await pg.evaluate(([id, w]) => { const a = window.__wsApp; a.wsSet(ws => ({ ...ws, dock: { ...ws.dock, home: w } })); a.wsOpen(id, null, 'dock-home'); }, [id, W]);
