@@ -132,7 +132,8 @@ export default function SessionRail({ app, v, width, inline }) { // inline: draw
     const shut = <aside className="srl srl-c" aria-label={tr('ws.rail.label')} data-testid="srail" data-open="0">
       <button type="button" ref={toggleRef} className="srl-ib" aria-expanded="false" aria-controls="srail-body" aria-label={tr('ws.rail.show')} title={tr('ws.rail.show')} data-testid="srail-toggle" onClick={() => setOpen(true)}><G n="menu" s={14} /></button>
     </aside>;
-    return slot ? createPortal(shut, slot) : shut;
+    const top = inline && document.querySelector('.ws-insp-icons > .srl-slot'); // Home: the closed rail is one icon on top of the pane strip (owner 2026-11-03)
+    return top ? createPortal(shut, top) : slot ? createPortal(shut, slot) : shut;
   }
 
   // ---- section models

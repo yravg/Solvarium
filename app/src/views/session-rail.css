@@ -2,6 +2,8 @@
    Class prefix srl- (the global .home and .overlay classes are taken). The rail heads the right panel on Home (InspectorPanel.jsx); elsewhere it would sit in the shell's right edge slot. */
 .ws-host > .ws-edge-slot[data-edge="right"]:has(> .srl) { width: auto; padding: 0; gap: 0; background: none; border-left: 0; overflow: visible; align-items: stretch; }
 .srl { flex: none; width: 300px; height: 100%; background: var(--panel); border-left: 1px solid var(--line-2); display: flex; flex-direction: column; overflow: hidden; position: relative; font-family: var(--font-sans); color: var(--text); }
+.srl-slot { display: contents; }
+.srl-slot > .srl.srl-c { width: auto; height: auto; padding: 0; border: 0; background: none; }
 .srl.srl-c { width: 40px; align-items: center; padding-top: 6px; }
 /* Home: the rail heads the right panel (InspectorPanel.jsx homeCol); a pane picked there opens under it */
 .ws-insp-home { flex: none; display: flex; flex-direction: column; min-width: 0; min-height: 0; align-self: stretch; }

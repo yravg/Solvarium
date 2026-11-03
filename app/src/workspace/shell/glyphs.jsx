@@ -81,6 +81,11 @@ const ALIAS = {
   close: 'x', float: 'panes', dens: 'sliders', expand: 'plus', collapse: 'minus',
 };
 
+// P6-like coloured glyphs: each button keeps one hue (from its key), so the same button is the same colour everywhere
+const HUES = ['#2f7fd1', '#2e9e5b', '#e08a1e', '#d4493f', '#7a5bc7', '#16a0a6', '#c9a227', '#c2559a'];
+// the standard for every menu bar (owner 2026-11-03): pass hueOf(key) as the button's --ic
+export const hueOf = (k) => HUES[[...String(k)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % HUES.length];
+
 export function G({ n, s = 16, style, cls }) {
   if (String(n).startsWith('p6:')) return <svg className={'ic p6i' + (cls ? ' ' + cls : '')} width={s} height={s} viewBox="0 0 24 24" aria-hidden="true" style={style} dangerouslySetInnerHTML={{ __html: P6_ICONS[n.slice(3)] }} />; // the full-colour toolbar icons
   const html = PATHS[ALIAS[n] || n] || PATHS.menu;
