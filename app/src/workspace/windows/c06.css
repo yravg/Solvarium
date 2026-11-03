@@ -155,3 +155,10 @@ select.c6-in { padding: 3px 2px; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .c6-skel { animation: none; } }
 [data-testid="f78-basis"] button:disabled { text-decoration: line-through; }
 .c6-btn.dashed { border-style: dashed; opacity: .6; cursor: not-allowed; }
+/* F32 components table in a narrow window (the Home work pane at 560 px): it already scrolls in .c6-scroll; there it gets room for the
+   Code, Formula and Disc. % fields and the Properties button. Full width is unchanged (rules only inside the container query). */
+@container wspane (max-width: 1000px) {
+  [data-testid="f32-comp-table"] { min-width: 1300px !important; }
+  [data-testid="f32-comp-table"] col:nth-child(1), [data-testid="f32-comp-table"] col:nth-child(7) { width: 66px !important; }
+  [data-testid="f32-comp-table"] col:nth-child(16) { width: 120px !important; }
+}

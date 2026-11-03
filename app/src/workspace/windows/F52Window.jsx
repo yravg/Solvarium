@@ -9,6 +9,7 @@ import { normalizeSettings } from '../../analysis/gantt/settings.js';
 import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.js';
 import IndicatorTiles from '../../views/IndicatorTiles.jsx';
 import F52Markers from './F52Markers.jsx';
+import './f52.css';
 import { Seg, Field, NumInput, Badge, Section, WinFrame, C, mono, inputStyle, useAppRev, useViewer, thStyle, tdStyle } from './c03ui.jsx';
 
 const FIELDS = ['tf', 'ff', 'dur', 'pct', 'margin', 'costRatio', 'spi', 'cpi', 'sp', 'buffer', 'user'];
@@ -99,7 +100,7 @@ export default function F52Window({ api, props }) {
       </div>
 
       {tab === 'signals' ? (
-        <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '220px 1fr', overflow: 'hidden' }}>
+        <div className="f52-split" style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '220px 1fr', overflow: 'hidden' }}>
           <div style={{ borderRight: '1px solid ' + C.line, overflow: 'auto', padding: 8 }} data-testid="f52-siglist">
             {Object.values(sigs).map(sg => (
               <button key={sg.code} type="button" data-testid={'f52-sig-' + sg.code} onClick={() => { setSel(sg.code); setDraft(null); }}

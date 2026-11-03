@@ -173,7 +173,7 @@ export default function F15Window({ api, props }) {
         <Seg testid="f15-tab" value={tab} onChange={setTab} options={[{ k: 'links', label: T('t_links') }, { k: 'intr', label: T('t_intr') }]} />
       </Strip>
       {tab === 'links' ? (
-        <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 330px', gap: 10, padding: 10, overflow: 'auto' }}>
+        <div className="c02-split" style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 330px', gap: 10, padding: 10, overflow: 'auto' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
             <Panel testid="f15-table" title={T('t_links') + ' · ' + rows.length} bodyStyle={{ padding: 0 }}
               right={<span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
