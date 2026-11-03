@@ -179,6 +179,14 @@ await t('review F114: the shipped 1km road demo with progress (.005) calculates;
   const r1 = runCommand(api, 'cpm', {}, {}), r2 = runCommand(api, 'level', {}, {});
   ok(r1.status === 'ok' && r2.status === 'ok' && r1.finishWd > 0 && r2.finishWd >= r1.finishWd, 'CPM ' + r1.status + ' ' + r1.finishWd + ' wd, Level ' + r2.status + ' ' + r2.finishWd + ' wd');
 });
+await t('review F110: a crew whose make-up is above a resource Number is reported (overAssigned), not scheduled silently', () => {
+  const f = build({ acts: [act('A', 8), act('B', 8)], over: { resources: [res('R1', 1)], resourcesMults: [{ Code: 'K', Name: 'Crew', ContentCodes: '2 R1 R 100' }], assignsResourcesMults: [{ OperCode: 'A', Code: 'K', Number: '1' }, { OperCode: 'B', Code: 'K', Number: '1' }] } });
+  const { project } = SP.spiderToProject(f);
+  const oa = checkWarnings(project, {}).rules.find(x => x.id === 'overAssigned');
+  eq(oa.items.map(i => [i.ids[0], i.vals.res, i.vals.need, i.vals.cap]), [['A', 'R1', 2, 1], ['B', 'R1', 2, 1]], 'crew K = 2 x R1 on a 1-unit R1: both activities named');
+  const fine = build({ acts: [act('A', 8)], over: { resources: [res('R1', 2)], resourcesMults: [{ Code: 'K', Name: 'Crew', ContentCodes: '2 R1 R 100' }], assignsResourcesMults: [{ OperCode: 'A', Code: 'K', Number: '1' }] } });
+  eq(checkWarnings(SP.spiderToProject(fine).project, {}).rules.find(x => x.id === 'overAssigned').items.length, 0, 'R1 Number 2: no warning');
+});
 await t('F10/F19 commands: an abort stops the calculation and names the objects', () => {
   const p = E.buildConstruction(), { app, api } = headless(p);
   const bad = { ...p, activities: p.activities.map(a => (a.id === 'A14' ? { ...a, dur: -2 } : a)) };
