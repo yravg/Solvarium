@@ -162,6 +162,7 @@ const P = {
   'dc_add_element': ["Add element", "Tambah elemen"],
   'dc_delete_page': ["Delete page", "Hapus halaman"],
   'dc_recalc': ["Recalculate", "Hitung ulang"],
+  'dc_more': ["More", "Lainnya"],
   'dc_zoom': ["Zoom", "Perbesar"],
   'dc_zoom_out': ["Zoom out", "Perkecil"],
   'dc_zoom_in': ["Zoom in", "Perbesar"],
