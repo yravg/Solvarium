@@ -68,7 +68,7 @@ const reg = cpaRegistry();
 ok(reg.plugins.length === 5 && reg.plugins.filter(x => x.mvp).map(x => x.id).join(',') === 'cpa.fragnet,cpa.progress', 'five plugins, the MVP two first', reg.plugins.map(x => x.id));
 const names = new Set(TOOLS.map(t => t.name));
 ok(CPA_TOOLS.every(t => names.has(t.bridge)), 'every CPA tool is a bridge tool', CPA_TOOLS.map(t => t.bridge));
-ok(readFileSync(join(REPO, 'server/bridge/registry.json'), 'utf8') === JSON.stringify(registryFile(), null, 2) + '\n', 'server/bridge/registry.json is fresh (solv registry --write)');
+ok(readFileSync(join(REPO, 'server/bridge/registry.json'), 'utf8').replace(/\r\n/g, '\n') === JSON.stringify(registryFile(), null, 2) + '\n', 'server/bridge/registry.json is fresh (solv registry --write)');
 const skill = readFileSync(join(REPO, 'server/bridge/SKILL.md'), 'utf8').replace(/\r\n/g, '\n');
 ok(skill.startsWith('---\nname: solv\n') && CPA_TOOLS.every(t => skill.includes(t.bridge)) && skill.includes('solv repl'), 'SKILL.md names every CPA tool and the REPL');
 
