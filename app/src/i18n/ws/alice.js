@@ -24,6 +24,17 @@ const S = {
   'ws.alice.lib_empty': ['The library is empty. Save a recipe to it from the Recipes tab; it stays in this browser for every project.', 'Pustaka kosong. Simpan resep dari tab Resep; tersimpan di peramban ini untuk semua proyek.'],
   'ws.alice.lib_add': ['Add to this project', 'Tambah ke proyek ini'], 'ws.alice.lib_remove': ['Remove', 'Hapus'],
   'ws.alice.warnings': ['Warnings', 'Peringatan'], 'ws.alice.not_applied': ['Not applied: {e}', 'Tidak diterapkan: {e}'],
+  'ws.alice.tab_whatif': ['What if', 'Bagaimana jika'], 'ws.alice.whatif': ['What If', 'Bagaimana Jika'],
+  'ws.alice.describe': ['Describe what is different', 'Jelaskan apa yang berbeda'], 'ws.alice.describe_ph': ['What if I add an extra crane?', 'Bagaimana jika saya menambah satu derek?'],
+  'ws.alice.saturate': ['Saturate all resources', 'Jenuhkan semua sumber daya'], 'ws.alice.saturate_sub': ['Every resource as many as the work can use: the finish the logic alone allows.', 'Setiap sumber daya sebanyak yang dapat dipakai pekerjaan: selesai yang dibolehkan logika saja.'],
+  'ws.alice.lv_labor': ['Labor', 'Tenaga kerja'], 'ws.alice.lv_equipment': ['Equipment', 'Peralatan'], 'ws.alice.lv_materials': ['Materials (reusable stock)', 'Material (stok pakai ulang)'], 'ws.alice.lv_rates': ['Rates (production)', 'Laju (produksi)'],
+  'ws.alice.run': ['Run scenario', 'Jalankan skenario'], 'ws.alice.generate': ['Generate solutions', 'Hasilkan solusi'], 'ws.alice.generating': ['Generating...', 'Menghasilkan...'],
+  'ws.alice.no_plan': ['No plan fits this scenario.', 'Tidak ada rencana yang cocok untuk skenario ini.'], 'ws.alice.no_solutions': ['No other solution found within the time limit.', 'Tidak ada solusi lain dalam batas waktu.'],
+  'ws.alice.scenarios': ['Scenarios and solutions', 'Skenario dan solusi'], 'ws.alice.scatter': ['Working days against cost', 'Hari kerja terhadap biaya'],
+  'ws.alice.axis_days': ['Working days', 'Hari kerja'], 'ws.alice.axis_cost': ['Cost', 'Biaya'], 'ws.alice.wd': ['working days', 'hari kerja'],
+  'ws.alice.as_scheduled': ['As scheduled', 'Sesuai jadwal'], 'ws.alice.scenario_n': ['Scenario {n}', 'Skenario {n}'], 'ws.alice.solution_n': ['Solution {n}', 'Solusi {n}'], 'ws.alice.solution': ['generated', 'dihasilkan'],
+  'ws.alice.c_scenario': ['Scenario', 'Skenario'], 'ws.alice.c_days': ['Working days', 'Hari kerja'], 'ws.alice.c_cost': ['Cost', 'Biaya'], 'ws.alice.c_delta': ['Against the schedule', 'Terhadap jadwal'],
+  'ws.alice.apply_solution': ['Apply this solution', 'Terapkan solusi ini'], 'ws.alice.applied_scenario': ['Applied: {name}', 'Diterapkan: {name}'],
 };
 
 const en = {}, id = {};

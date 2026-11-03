@@ -31,6 +31,10 @@ export const RELEASES = [
     gap(e('ALICE-G2', 'new', 'Recipes window', 'Open Recipes (F185) on a schedule opened from an ALICE Recipe Matrix: each recipe with its status, Copy, Delete and Save to library; edit precedence, crews, duration formula, continuity and calendar per operation, see the hours on the elements and the recipe graph, then Apply to schedule. Export the Recipe Matrix back, import only the recipes you tick from another book, and type adjacency groups to find work fronts.',
       s('F185', 'f185-list', 'Your recipes with their status.'),
       s('F185', 'f185-apply', 'Apply rebuilds the schedule from the edited recipes.')), 'Adjacency links are typed; ALICE draws them on a 3D model'),
+    gap(e('ALICE-G25', 'new', 'What If and solutions scatter', 'Recipes (F185), What if tab: describe a scenario, saturate all resources or change labor, equipment, reusable material stock and production rates, then Run to see its working days, cost and the change against the schedule. Generate solutions adds the strategy front; every point sits on one working days against cost scatter, and a click opens its card with Apply this solution.',
+      s('F185', 'f185-whatif', 'Set the levers and run a scenario.')), 'Strategies are generated in the page, at most 4 seconds'),
+    e('ALICE-G27', 'new', 'Recipe edits keep progress', 'Applying edited recipes after progress keeps every completed and started operation with its actual dates and the data date, so only the work left is re-planned; What If scenarios and generated solutions keep it too.',
+      s('F185', 'f185-apply', 'Apply re-plans only the work left.')),
   ] },
   { id: 'aicap-11', date: '2026-11-03', title: 'AI capabilities', entries: [
     e('AIC-01', 'new', 'AI Capabilities settings', 'The Models page is now AI Capabilities: Agents (Skedy and the coding agents on this computer), AI Provider Accounts with OpenAI and Google Gemini added, and Orchestration with a fallback order. Servers on your network are allowed only after you add them under Local hosts.',
