@@ -62,6 +62,7 @@ if (want('F32')) {
   ok(/790,500\.00/.test(await text(pg, tid('f32-total-TD'))), 'time-dependent cost 8,500 x 93 wd = 790,500.00');
   ok(/222,870\.00/.test(await text(pg, tid('f32-total-RES'))), 'rate card 222,870.00');
   ok(/1,013,370\.00/.test(await text(pg, tid('f32-grand'))), 'grand total 1,013,370.00');
+  ok(await pg.evaluate(() => { const g = document.querySelector('[data-testid="f32-grand"]'); return g.scrollWidth <= g.clientWidth && g.cellIndex === 1; }), 'the grand total sits in the Total column and is not cut off');
   ok(/reconciled/.test(await text(pg, tid('f32-head-chip'))), 'reconciliation chip is green');
   await shot(pg, 'F32-components');
   // add a component, rename, price per volume with a discount
