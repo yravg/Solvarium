@@ -4,6 +4,7 @@
 import { normalizeDescription, GRID_COLS } from './describe.js';
 import { evaluateQuery } from './query.js';
 import { addWidget, boardsOf, firstFreeRow, newPage } from './board.js';
+import { ZOOM_PPD } from '../analysis/gantt/settings.js';
 
 export { paneKey } from '../analysis/gantt/diagrams.js';
 
@@ -43,23 +44,42 @@ export function modesOf(project) {
 }
 const FIXED_COLS = new Set(['Name', 'Code']); // the Gantt table always shows the name and code; a Mode listing them adds nothing
 const isoOf = (sec) => (Number.isFinite(+sec) && +sec > 0 && +sec < 1e11 ? new Date(+sec * 1000).toISOString().slice(0, 10) : null); // < 1e11 s: a valid Date (an import may carry any number)
-/** the st.gantt patch of a Mode: its panes, its columns (Spider field codes, logic/spiderFieldList.js) and its scale range.
- *  shortcut: ScaleUnit, the column widths, the filter and the sort are not mapped (no decoded meaning yet); map them once the importer decodes them */
+/** ScaleUnit (seconds per pixel: Spider's scale is continuous, docs/plans/spider-gantt-parity.prd.md) -> the nearest of day / week / month, or null */
+function zoomOf(unit) {
+  const u = Number(unit); if (!(u > 0) || !Number.isFinite(u)) return null;
+  const ppd = 86400 / u, d = (z) => Math.abs(Math.log(ppd / ZOOM_PPD[z]));
+  return ['day', 'week', 'month'].reduce((a, z) => (d(z) < d(a) ? z : a));
+}
+/** the st.gantt patch of a Mode: its panes, its columns (Spider field codes, logic/spiderFieldList.js), its scale range and zoom.
+ *  shortcut: the column widths, the filter and the sort are not mapped: the Gantt sizes its field columns itself, and a Mode's Filter / Sort name
+ *  Spider filter and sort definitions the importer does not read (only their codes); map them once those tables are imported */
 export function modeSettings(mode) {
-  const g = mode.gantt || {}, sc = g.scale || {};
+  const g = mode.gantt || {}, sc = g.scale || {}, zoom = zoomOf(sc.unit);
   const fieldCols = [...new Set((Array.isArray(g.columns) ? g.columns : []).map(c => String((c && c.field) || '')).filter(f => /^\S{1,64}$/.test(f) && !FIXED_COLS.has(f)))];
-  return { panels: mode.panes.map(desc => ({ desc })), diagrams: true, layoutId: 'm:' + mode.code, fieldCols, rangeFrom: isoOf(sc.begin), rangeTo: isoOf(sc.end) };
+  return { panels: mode.panes.map(desc => ({ desc })), diagrams: true, layoutId: 'm:' + mode.code, fieldCols, rangeFrom: isoOf(sc.begin), rangeTo: isoOf(sc.end), ...(zoom ? { zoom, ppd: null } : {}) };
 }
 
-const W = 6, H = 4; // a placed pane: half the 12-column board, 4 rows
+/** D05: the panes of a Mode as one stacked tile when they share the query but for the objects they show (source, period, owner, ...; the
+ *  cost centres or members in ids), else as they are. Panes that differ by owner stay apart: one query has one owner. */
+export function stackPanes(descs, title) {
+  const q0 = descs.length > 1 && descs[0].query, split = q0 && (q0.split || (q0.source === 'cost' ? null : 'member'));
+  const rest = (q) => JSON.stringify(Object.keys(q).filter(k => !['ids', 'split', 'raw'].includes(k)).sort().map(k => [k, q[k]]));
+  if (!split || !descs.every(d => d.query.ids && d.query.ids.length && (d.query.split || split) === split && rest(d.query) === rest(q0))) return descs;
+  const { raw, ...q } = q0, colors = Object.assign({}, ...descs.map(d => d.options.colors));
+  return [normalizeDescription({ v: 1, id: descs[0].id + '-stack', title: title || descs.map(d => d.title).join(' / '), form: 'stacked',
+    query: { ...q, split, ids: [...new Set(descs.flatMap(d => d.query.ids))] }, options: { followFilters: true, ...(Object.keys(colors).length ? { colors } : {}) } }).value];
+}
+
+const W = 6, H = 4; // a placed pane: half the 12-column board, 4 rows; a stacked tile takes the whole row (D05)
 /** ext.DASH with the descriptions added as widgets of the first board page, side by side from the first free row (board.addWidget); the custom pages stay. */
 export function placeInDashboard(dash, descs) {
   const d = dash && typeof dash === 'object' ? dash : {}, pages = boardsOf(d).pages;
   let pg = pages[0] || { ...newPage([], 'Dashboard') }, y = firstFreeRow(pg), x = 0;
   for (const desc of descs) {
-    if (x + W > GRID_COLS) { x = 0; y += H; }
-    const next = addWidget(pg, { ...desc, layout: { x, y, w: W, h: H } });
-    if (next !== pg) { pg = next; x += W; }
+    const w = desc.form === 'stacked' ? GRID_COLS : W;
+    if (x + w > GRID_COLS) { x = 0; y += H; }
+    const next = addWidget(pg, { ...desc, layout: { x, y, w, h: H } });
+    if (next !== pg) { pg = next; x += w; }
   }
   return { ...d, boards: { ...(d.boards || {}), pages: [pg, ...pages.slice(1)] } };
 }

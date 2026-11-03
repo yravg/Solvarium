@@ -14,8 +14,8 @@ const GS_OWN = ['trendscen', 'trendprob', 'trendmc', 'material', 'userfield', 'c
 /** label of a pane kind in the menu */
 export const paneLabel = (k, spider) => (spider && ['eva', 'trendscen', 'trendmc'].includes(k) ? tr('ws.panes.t_' + k) : GS_OWN.includes(k) ? tr('ws.f07.pane_' + k) : k === 'overload' ? tr('ws.wc.ov_pane') : tr('gs.pn.' + k));
 
-/** The toolbar button + popover. Esc / click away close; arrow keys move between the items; Space / Enter act. */
-export function DiagramsMenu({ v }) {
+/** The toolbar button + popover (`add`: the same menu as the "+ Pane" button of the pane strip). Esc / click away close; arrow keys move between the items; Space / Enter act. */
+export function DiagramsMenu({ v, add }) {
   const d = v.gtDiagrams, [open, setOpen] = React.useState(false), root = React.useRef(null);
   React.useEffect(() => {
     if (!open) return undefined;
@@ -33,7 +33,7 @@ export function DiagramsMenu({ v }) {
     const l = items(), i = l.indexOf(document.activeElement), n = e.key === 'Home' ? 0 : e.key === 'End' ? l.length - 1 : (i + (e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length;
     if (l[n]) l[n].focus();
   };
-  const shown = d.on ? d.panes : [], built = shown.filter(k => typeof k === 'string'), full = built.length >= MAX_PANES, descN = shown.length - built.length; // DSH-014: description panes have no cap
+  const shown = d.on ? d.panes : [], full = shown.filter(k => typeof k === 'string').length >= MAX_PANES;
   const item = (role, on, testid, label, icon, onClick, disabled, title) => (
     <button type="button" role={role} aria-checked={role === 'menuitemcheckbox' ? !!on : undefined} data-testid={testid} disabled={disabled} title={title} onClick={onClick}
       style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'start', padding: '5px 10px', border: 'none', background: 'transparent', color: disabled ? 'var(--dim)' : 'var(--text)', cursor: disabled ? 'default' : 'pointer', fontSize: 12, borderRadius: 4 }}>
@@ -42,9 +42,10 @@ export function DiagramsMenu({ v }) {
     </button>);
   return (
     <span ref={root} style={{ position: 'relative', display: 'inline-block' }} onKeyDown={onKey}>
+      {add ? <button type="button" className="btn" data-testid="gantt-pane-add" aria-haspopup="menu" aria-expanded={open} title={tr('ws.panes.menu_t')} onClick={() => setOpen(o => !o)}>{tr('ws.panes.add')}</button> : (
       <button type="button" className={'btn' + (shown.length ? ' on' : '')} data-testid="gantt-diagrams" aria-haspopup="menu" aria-expanded={open} title={tr('ws.panes.menu_t')} aria-label={tr('ws.panes.menu_t')} onClick={() => setOpen(o => !o)}>
-        <G n="bars" s={13} /><span className="lbl">{tr('ws.panes.diagrams')}</span>{shown.length ? <span data-testid="gantt-diagrams-count" style={{ fontFamily: mono, fontSize: 10 }}>{(descN ? tr('ws.panes.count_nocap', { n: shown.length }) : tr('ws.gt.panes_of', { n: shown.length, max: MAX_PANES }))}</span> : null}<G n="chevd" s={11} />
-      </button>
+        <G n="bars" s={13} /><span className="lbl">{tr('ws.panes.diagrams')}</span>{shown.length ? <span data-testid="gantt-diagrams-count" style={{ fontFamily: mono, fontSize: 10 }}>{paneCount(shown)}</span> : null}<G n="chevd" s={11} />
+      </button>)}
       {open ? (
         <div role="menu" aria-label={tr('ws.panes.menu_t')} data-testid="gantt-diagrams-menu" style={{ position: 'absolute', insetInlineStart: 0, top: '100%', zIndex: 80, minWidth: 290, marginTop: 4, padding: 6, background: 'var(--panel)', color: 'var(--text)', border: '1px solid var(--line-2)', borderRadius: 8, boxShadow: 'var(--shadow-pop)' }}>
           {item('menuitemcheckbox', d.on, 'gantt-diagrams-switch', tr('ws.panes.switch'), null, () => d.edit('switch', !d.on), false, tr('ws.panes.switch_t'))}
@@ -60,20 +61,28 @@ export function DiagramsMenu({ v }) {
   );
 }
 
-/** DSH step 3 (D05): the Mode picker (Gantt layouts that carry panes and the project's Spider Modes) and Place in dashboard (every pane shown) */
-export function PaneModeTools({ v, app }) {
+/** "Panes N · no cap" (DSH-014: description panes have no cap) or "N / 4" */
+const paneCount = (shown) => (shown.some(k => typeof k !== 'string') ? tr('ws.panes.count_nocap', { n: shown.length }) : tr('ws.gt.panes_of', { n: shown.length, max: MAX_PANES }));
+
+/** DSH step 3 (D05): the pane strip above the Gantt: the Mode picker (Gantt layouts that carry panes and the project's Spider Modes), + Pane (the
+ *  Diagrams menu), the pane count and Place in dashboard (every pane shown). Shown while panes show or a Mode can load some; else the toolbar's Diagrams adds the first. */
+export function PaneStrip({ v, app }) {
   const d = v.gtDiagrams; if (!d) return null;
   const lays = (app.gtLayouts ? app.gtLayouts() : []).filter(l => l.settings.panels.length), modes = modesOf(app.project).filter(m => m.panes.length);
-  const cur = (app.state.gantt || {}).layoutId || '', pick = (id) => (id.startsWith('m:') ? app.gtApplyMode(id.slice(2)) : app.gtApplyLayout(id));
+  const cur = (app.state.gantt || {}).layoutId || '', pick = (id) => (id.startsWith('m:') ? app.gtApplyMode(id.slice(2)) : app.gtApplyLayout(id)), shown = d.on ? d.panes : [];
+  if (!shown.length && !lays.length && !modes.length) return null;
   return (
-    <>
+    <div role="toolbar" data-testid="gantt-pane-strip" aria-label={tr('ws.panes.strip')} style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
       {lays.length || modes.length ? <Select data-testid="gantt-pane-mode" aria-label={tr('ws.panes.mode_t')} title={tr('ws.panes.mode_t')} value={lays.some(l => l.id === cur) || modes.some(m => 'm:' + m.code === cur) ? cur : ''} onChange={e => e.target.value && pick(e.target.value)} style={{ flex: 'none', minWidth: 190, maxWidth: 280 }}>
         <option value="">{tr('ws.panes.mode') + ': ' + tr('ws.panes.mode_none')}</option>
         {lays.length ? <optgroup label={tr('ws.panes.mode_layouts')}>{lays.map(l => <option key={l.id} value={l.id}>{tr('ws.panes.mode') + ' ' + l.name}</option>)}</optgroup> : null}
         {modes.length ? <optgroup label={tr('ws.panes.mode_spider')}>{modes.map(m => <option key={m.code} value={'m:' + m.code}>{tr('ws.panes.mode') + ' ' + m.name}</option>)}</optgroup> : null}
       </Select> : null}
-      <button type="button" className="btn" data-testid="gantt-place-dashboard" title={tr('ws.panes.place_t')} disabled={!d.on || !d.panes.length} onClick={() => app.gtPlacePanes()}>{tr('ws.panes.place')}</button>
-    </>
+      <DiagramsMenu v={v} add />
+      {shown.length ? <span data-testid="gantt-pane-count" role="status" style={{ fontFamily: mono, fontSize: 11, padding: '2px 8px', borderRadius: 12, border: '1px solid var(--line-2)', whiteSpace: 'nowrap' }}>{paneCount(shown)}</span> : null}
+      <span style={{ flex: 1 }} />
+      <button type="button" className="btn primary" data-testid="gantt-place-dashboard" title={tr('ws.panes.place_t')} disabled={!shown.length} onClick={() => app.gtPlacePanes()}>{tr('ws.panes.place')}</button>
+    </div>
   );
 }
 
@@ -135,7 +144,9 @@ export function DiagramPanes({ v, app, gs, td, maxH }) {
           {(pn.axis || []).map((t, i) => <g key={'ax' + i} data-testid={'gantt-panel-axis-' + pn.key}><line x1="0" x2={v.gtChartW} y1={t.y} y2={t.y} stroke="var(--text)" strokeWidth="0.5" opacity="0.14" /></g>)}
           {pn.capY != null ? <line x1="0" x2={v.gtChartW} y1={pn.capY} y2={pn.capY} stroke="var(--text)" strokeDasharray="3 3" opacity="0.4" /> : null}
           {pn.budgetLine ? <g data-testid={'gantt-panel-budget-' + pn.key}><line x1="0" x2={v.gtChartW} y1={pn.budgetLine.y} y2={pn.budgetLine.y} stroke="var(--text)" strokeWidth="0.5" strokeDasharray="1 3" opacity="0.35" /><text x={v.gtChartW - 4} y={Math.max(10, pn.budgetLine.y - 3)} textAnchor="end" fontFamily={mono} fontSize="9.5" fill="var(--muted)">{pn.budgetLine.text}</text></g> : null}
-          {pn.paths.map(q => (q.d ? <path key={q.key} d={q.d} fill="none" stroke={q.color} strokeWidth="1.6" strokeDasharray={q.dash || undefined} /> : <circle key={q.key} cx={q.dot.x} cy={q.dot.y} r="4" fill={q.color} />))}
+          {pn.band ? <path data-testid={'gantt-panel-band-' + pn.key} d={pn.band.d} fill={pn.band.color} opacity="0.15" stroke="none" /> : null}
+          {(pn.bars || []).map(b => <rect key={b.key} data-testid={'gantt-panel-bar-' + pn.key} x={b.x} y={b.y} width={b.w} height={b.h} fill={b.color} />)}
+          {pn.paths.map(q => (q.bar ? null : q.d ? <path key={q.key} d={q.d} fill="none" stroke={q.color} strokeWidth="1.6" strokeDasharray={q.dash || undefined} /> : <circle key={q.key} cx={q.dot.x} cy={q.dot.y} r="4" fill={q.color} />))}
           {pn.ddLabel ? <g data-testid={'gantt-panel-ddlabel-' + pn.key}><circle cx={pn.ddLabel.x} cy={pn.ddLabel.y} r="3.5" fill={pn.paths[0] && pn.paths[0].color} /><text x={pn.ddLabel.x - 6} y={Math.max(10, pn.ddLabel.y - 6)} textAnchor="end" fontFamily={mono} fontSize="9.5" fontWeight="600" fill="var(--text)">{pn.ddLabel.text}</text></g> : null}
           {v.gtDd ? <line data-testid={'gantt-panel-dd-' + pn.key} x1={v.gtDd.x} x2={v.gtDd.x} y1="0" y2={pn.h} stroke="var(--bad)" strokeWidth="1" strokeDasharray="4 3" /> : null}
         </svg>

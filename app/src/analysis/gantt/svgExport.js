@@ -56,6 +56,7 @@ export function ganttSvg(m, opts = {}) {
   let py = oy + rowsH;
   for (const p of m.panels || []) {
     o.push(`<rect x="${tableW}" y="${py}" width="${cw}" height="${p.h}" fill="#FFFFFF" stroke="#D4D4D4"/>`);
+    for (const b of p.bars || []) o.push(`<rect x="${ox + b.x}" y="${py + b.y}" width="${b.w}" height="${b.h}" fill="${b.color}"/>`);
     for (const q of p.paths || []) o.push(`<path transform="translate(${ox},${py})" d="${q.d}" fill="none" stroke="${q.color}" stroke-width="1.6"/>`);
     py += p.h;
   }

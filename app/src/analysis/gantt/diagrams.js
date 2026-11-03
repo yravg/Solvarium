@@ -49,5 +49,27 @@ export function niceAxis(vmin, vmax, h) {
   return ticks.map(v => ({ v, y: y(v) }));
 }
 
+const BAR_FORMS = new Set(['histogram', 'stacked', 'flow']);
+/**
+ * DSH step 3 (D05): a description pane drawn by its form on the Gantt x scale (px a day, t = project day), with seriesPath's y (6 px pad).
+ * histogram / flow: a bar per point and series, side by side across its period (to the next point), up from zero or down below it;
+ * stacked: the bars pile up (the range grows to the top of the stack); a dashed series (capacity, a total) and every other form stay lines;
+ * banana: the band between its first two curves.  -> { range: [vmin, vmax], barred: Set(series index), bars: [{ key, t, x, y, w, h, color }], band: d | null }
+ */
+export function paneShapes(form, series, px, h, [vmin, vmax]) {
+  const barred = new Set(BAR_FORMS.has(form) ? series.flatMap((s, i) => (s.dash || s.point ? [] : [i])) : []), stack = form === 'stacked';
+  let lo = vmin, hi = vmax;
+  if (stack) { const sum = new Map(); for (const i of barred) for (const q of series[i].pts) { const [u, d] = sum.get(q.t) || [0, 0]; sum.set(q.t, q.v > 0 ? [u + q.v, d] : [u, d + q.v]); } for (const [u, d] of sum.values()) { hi = Math.max(hi, u); lo = Math.min(lo, d); } }
+  const span = Math.max(1e-9, hi - lo), y = (v) => h - 6 - ((v - lo) / span) * (h - 12), k = stack ? 1 : Math.max(1, barred.size), base = new Map(), bars = [];
+  [...barred].forEach((i, j) => series[i].pts.forEach((q, n, pts) => {
+    const per = ((pts[n + 1] ? pts[n + 1].t : q.t + (n ? q.t - pts[n - 1].t : 1)) - q.t) * px, gap = Math.min(1, per * 0.15), w = Math.max(0.5, (per - 2 * gap) / k);
+    const key = q.v > 0 ? 'u' + q.t : 'd' + q.t, v0 = stack ? base.get(key) || 0 : 0, v1 = v0 + q.v; if (stack) base.set(key, v1);
+    bars.push({ key: 'b' + i + ':' + q.t, t: q.t, x: +(q.t * px + gap + (stack ? 0 : j * w)).toFixed(1), y: +Math.min(y(v0), y(v1)).toFixed(1), w: +w.toFixed(1), h: Math.max(0.5, +Math.abs(y(v1) - y(v0)).toFixed(1)), color: series[i].color });
+  }));
+  const [a, b] = form === 'banana' ? series.filter(s => !s.point && s.pts.length) : [];
+  const xy = (q) => (q.t * px).toFixed(1) + ',' + y(q.v).toFixed(1), band = b ? 'M' + [...a.pts.map(xy), ...b.pts.slice().reverse().map(xy)].join(' L') + ' Z' : null;
+  return { range: stack ? [lo, hi] : [vmin, vmax], barred, bars, band };
+}
+
 /** the window that fills a pane with no data: [window id, ws.panes.* label key] (null label = the generic "open") */
 export const NOTE_ACTION = Object.freeze({ 'no monte carlo': ['F66', 'run_mc'], 'no scenarios': ['F60', 'run_scen'], 'no actual cost': ['F34', null] });
