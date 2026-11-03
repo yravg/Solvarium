@@ -14,6 +14,7 @@ import { recipeStatus, copyRecipe, deleteRecipe, updateOp, mergeRecipes, library
 import { elementsOf, checkGroups, solveAdjacency } from '../../analysis/alice/adjacency.js';
 import { WORKWEEKS } from '../../analysis/alice/operations.js';
 import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.js';
+import F185WhatIf from './F185WhatIf.jsx';
 
 addStrings(strings);
 
@@ -100,7 +101,7 @@ export default function F185Window({ api }) {
 
   return (
     <div className="c4-body" data-testid="f185">
-      <Tabs value={tab} onChange={setTab} tabs={[{ v: 'recipes', label: tr('ws.alice.tab_recipes') }, { v: 'adjacency', label: tr('ws.alice.tab_adjacency') }, { v: 'library', label: tr('ws.alice.tab_library') }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ v: 'recipes', label: tr('ws.alice.tab_recipes') }, { v: 'adjacency', label: tr('ws.alice.tab_adjacency') }, { v: 'library', label: tr('ws.alice.tab_library') }, { v: 'whatif', label: tr('ws.alice.tab_whatif') }]} />
       {msg ? <p role="status" data-testid="f185-msg">{msg}</p> : null}
 
       {tab === 'recipes' ? <>
@@ -181,6 +182,8 @@ export default function F185Window({ api }) {
         </div>
         {groups.length ? (errors.length ? <ul data-testid="f185-group-errors">{errors.map(e => <li key={e}>{e}</li>)}</ul> : <Chip kind="good" testid="f185-feasible">{tr('ws.alice.feasible')}</Chip>) : null}
       </Sec> : null}
+
+      {tab === 'whatif' ? <F185WhatIf project={p} commit={commit} /> : null}
 
       {tab === 'library' ? <Sec title={tr('ws.alice.tab_library')} testid="f185-library">
         {!lib.length ? <p>{tr('ws.alice.lib_empty')}</p> : (
