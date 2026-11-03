@@ -46,7 +46,8 @@ try {
     const names = Object.keys(payload.chunks);
     for (const f of names) src = src.split('__SM_CHUNK__(' + JSON.stringify(f) + ')').join('import("./' + f + '")');
     ok(src === readFileSync(join(assets, entry), 'utf8'), 'the app script inflates to the bytes in dist/assets/' + entry);
-    ok(names.length >= 10 && names.every(f => gunzipSync(Buffer.from(payload.chunks[f], 'base64')).toString('utf8') === readFileSync(join(assets, f), 'utf8')), 'all ' + names.length + ' lazy locale chunks inflate to the bytes in dist');
+    // owner 2026-11-03: the single file inlines every import() (perf.config.mjs inlineDynamicImports), the locale tables included, so 0 chunks ride apart
+    ok(names.every(f => gunzipSync(Buffer.from(payload.chunks[f], 'base64')).toString('utf8') === readFileSync(join(assets, f), 'utf8')), 'all ' + names.length + ' lazy locale chunks inflate to the bytes in dist');
     const cssName = (index.match(/href="\/?assets\/([^"]+\.css)"/) || [])[1];
     ok(gunzipSync(Buffer.from(payload.css, 'base64')).toString('utf8') === readFileSync(join(assets, cssName), 'utf8'), 'the stylesheet inflates to the bytes in dist/assets/' + cssName);
     const cssBytes = payload.css.length, chunkBytes = names.reduce((a, f) => a + payload.chunks[f].length, 0);
