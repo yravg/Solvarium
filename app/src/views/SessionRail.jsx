@@ -92,7 +92,7 @@ function Switcher({ app, title, close, back }) {
   );
 }
 
-export default function SessionRail({ app, v, width }) {
+export default function SessionRail({ app, v, width, inline }) { // inline: drawn where it is mounted (the top of the right panel on Home), not in the edge slot
   useLocale();
   const user = app.wsUser ? app.wsUser() : 'local';
   const [pref, setPref] = React.useState(() => { const p = R.readPref(lsRead(KEY + user)); return { open: R.startOpen(p.open, width), fold: p.fold, stored: p.open }; });
@@ -103,7 +103,7 @@ export default function SessionRail({ app, v, width }) {
   const setOpen = (open) => save({ ...pref, open, stored: width < R.NARROW ? pref.stored : open }); // the overlay of a narrow window is not remembered
   const close = () => { setOpen(false); setDd(false); refocus.current = true; }; // the focus goes to the list icon once it is drawn (below)
   const onFold = (id, shut) => save({ ...pref, fold: { ...pref.fold, [id]: shut } });
-  React.useLayoutEffect(() => { setSlot(document.querySelector('.ws-host > .ws-edge-slot[data-edge="right"]')); }, []);
+  React.useLayoutEffect(() => { if (!inline) setSlot(document.querySelector('.ws-host > .ws-edge-slot[data-edge="right"]')); }, [inline]);
   React.useEffect(() => jobs.subscribe(tick), []);
   React.useEffect(() => { if (refocus.current && toggleRef.current) { refocus.current = false; toggleRef.current.focus(); } }, [mode]);
   React.useEffect(() => { // Esc closes the overlay (SES-001), as it does the pane's
