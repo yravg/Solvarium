@@ -84,11 +84,32 @@ export function RefChips({ refs }) {
 
 const editGrid = { display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,72px) 52px 16px 52px', gap: '0 6px' };
 
+/** DSH-031 (canvas D11): a dashboard proposal: what it does, the diff lines (+ added, - removed, ~ changed, ! no data yet), Accept / Discard. bare: the dock draws the buttons */
+function DashProposal({ p, onDecide, bare }) {
+  const pending = p.status === 'pending' && !p.expired, viewOnly = !canEdit(useRole());
+  const state = p.status === 'accepted' ? tr('agenttab.dash_applied') : p.status === 'rejected' ? tr('agenttab.dash_discarded') : tr('agenttab.pending_review');
+  return (
+    <div data-testid={bare ? 'agent-proposal-more' : 'agent-proposal'} data-dash="1" style={{ marginTop: 8, border: '1px solid ' + (p.status === 'accepted' ? '#BCD4C2' : 'var(--line)'), borderRadius: 6, background: p.status === 'accepted' ? '#EFF5EE' : 'var(--card)', padding: '8px 10px' }}>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'baseline', fontSize: 12 }}><b>{tr('ws.dk.ag_prop')}</b><span className="tag" data-testid="agent-dash-state">{state}</span></div>
+      <div style={{ fontSize: 13, fontWeight: 600, margin: '6px 0 4px' }}>{p.dash.title}</div>
+      <ul style={{ listStyle: 'none', margin: 0, padding: 0, fontFamily: mono, fontSize: 11, lineHeight: 1.6 }} aria-label={p.dash.title}>
+        {p.dash.diff.map((l, i) => <li key={i} style={{ color: l[0] === '-' ? 'var(--bad-ink)' : l[0] === '!' ? '#B45309' : 'var(--text)', overflowWrap: 'anywhere' }}>{l}</li>)}
+      </ul>
+      {pending && !bare ? (viewOnly ? <span className="tag" data-testid="agent-view-only" title={tr('roles.viewer_tip')}>{tr('roles.view_only')}</span> : (
+        <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+          <button type="button" onClick={() => onDecide(p.t, true)} className="btn sm primary" data-testid="agent-accept" title={tr('agenttab.accept_tip')}>{tr('agenttab.accept')}</button>
+          <button type="button" onClick={() => onDecide(p.t, false)} className="btn sm ghost" data-testid="agent-reject">{tr('agenttab.reject')}</button>
+        </div>)) : null}
+    </div>
+  );
+}
+
 /** PlanLab-style proposal: collapsible "✓ N Edits proposed ▾" row, impact line, edits table, Accept/Reject + Scenario footer. */
 export function ProposalCard({ p, onDecide, onFocus, bare, flat }) { // bare: the dock shows Accept / Reject in the mock's Proposal box, this is the rest; flat: the Agent page look
   const [open, setOpen] = useState(!!flat);
   const pending = p.status === 'pending';
   const viewOnly = !canEdit(useRole()); // T-12-04: a viewer sees no Accept
+  if (p.dash) return <DashProposal p={p} onDecide={onDecide} bare={bare} />; // after the hooks, so their order never changes
   const n = p.editCount != null ? p.editCount : (p.edits?.length || 0);
   const impactLine = pending && p.impact ? estimatedImpactLine(p.impact, p.impact.unit || 'd') : null;
   const tone = p.status === 'accepted' ? '#2F6B4F' : p.status === 'rejected' ? '#6B6B6B' : '#171717';

@@ -3695,6 +3695,8 @@ export default {
   'agenttab.copy_md': 'Salin MD',
   'agenttab.copy_prompt': 'Salin prompt',
   'agenttab.created_scenario': 'Skenario dibuat',
+  'agenttab.dash_applied': 'Diterapkan',
+  'agenttab.dash_discarded': 'Dibuang',
   'agenttab.delete_chat': 'Hapus chat: {title}',
   'agenttab.download_this_chat_as_markdown': 'Unduh chat ini sebagai Markdown',
   'agenttab.edits_rejected': '{n} edit ditolak',

@@ -45,6 +45,8 @@ export const ROSTER = [
     ['propose'], ['Alert rules', 'Recommendations with computed impact', 'Acknowledgements'], ['Open the Alerts window.'], { ownScreen: true }),
   team('chart-agent', 'Chart agent', 'Time-location charts', 'Builds a time-location chart from the schedule as a new chart. The schedule is not changed.', 'Membuat bagan waktu-lokasi dari jadwal sebagai bagan baru. Jadwal tidak diubah.',
     ['scenarios'], ['Time-location chart from the schedule', 'What it left off and why'], ['Make a TL chart from this schedule'], { cue: /\b(tl|time[- ]location)\s+chart\b/i }),
+  team('dashboard-agent', 'Dashboard agent', 'Dashboard pages', 'Builds and changes dashboard pages from templates and the chart catalogue as proposals, and explains a tile. It writes descriptions, never code.', 'Membuat dan mengubah halaman dasbor dari templat dan katalog grafik sebagai usulan, dan menjelaskan sebuah tile. Menulis deskripsi, tidak pernah kode.',
+    ['dash', 'dash:explain'], ['Page from a template', 'Add, remove, move or change a tile', 'Why a tile is red'], ['Make me an executive dashboard'], { cue: /\b(?:dashboards?|tiles?|widgets?|banana)\b/i }),
   team('progress-agent', 'Progress agent', 'Progress updates', 'Reads a progress period and proposes the update.', 'Membaca periode kemajuan dan mengusulkan pembaruan.',
     ['analysis'], ['Progress for a period'], ['Record progress for this period'], { ids: ['rep-progress'], cue: /\brecord progress\b/i }),
   team('claims-analyst', 'Claims analyst', 'Delay and claims', 'Summarises the delay analysis and inserts fragnets into a copy for time impact.', 'Meringkas analisis keterlambatan dan menyisipkan fragnet ke salinan untuk dampak waktu.',

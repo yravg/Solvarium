@@ -145,7 +145,7 @@ await pg.getByRole('tab', { name: /Assist/ }).first().click().catch(() => {});
 await pg.getByRole('button', { name: 'Agent team', exact: true }).first().focus();
 await pg.keyboard.press('Enter');
 await pg.waitForSelector(T('f183'));
-ok(await count(T('f183') + ' [data-testid^="f183-row-"]') === 12, 'the window lists twelve specialists');
+ok(await count(T('f183') + ' [data-testid^="f183-row-"]') === 13, 'the window lists thirteen specialists');
 ok(/Skedy/.test(await pg.innerText(T('f183-lead'))) && /only skedy answers you/i.test(await pg.innerText(T('f183-rules'))), 'lead and rules are on the window');
 ok(await pg.innerText(T('f183-row-schedule-analyst') + ' .c7-chip') === 'T0–T1', 'a tier comes from the tier table');
 ok(await pg.evaluate(() => { const w = document.querySelector('[data-testid="f183"]'); return w.scrollWidth <= w.clientWidth + 1; }), 'no sideways scroll at 1024 px');
