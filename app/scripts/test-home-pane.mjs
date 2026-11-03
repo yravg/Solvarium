@@ -74,7 +74,7 @@ ok(feats.some(f => f.id === 'F03' && f.minW == null), 'F03 Calendars fits the 56
 
 // ---- HUB-006: overlay below 1100 px, at most 90 % of the page
 eq([P.overlay(1099), P.overlay(1100), P.overlay(1528)], [true, false, false], 'the pane slides over the page below 1100 px');
-eq([P.overlay(1503, 560, 300), P.overlay(1255, 560, 300), P.overlay(1255, 560, 0)], [false, true, false], 'it also slides over when docking it would leave Home under 600 px (the Session rail takes room too)');
+eq([P.overlay(1600, 560, 300), P.overlay(1503, 560, 300), P.overlay(1255, 560, 0)], [false, true, false], 'it also slides over when docking it would leave Home under 695 px, where the menu bar overflows (the Session rail takes room too)');
 eq([P.overlay(1255, 560), P.overlay(1150, 560)], [false, true], 'without the rail too: 695 px of page is enough, 565 px is not');
 eq(P.overlayWidth(560, 1024), 560, 'at 1024 px a 560 px pane fits');
 eq(P.overlayWidth(980, 1024), Math.floor(1024 * 0.9), 'and never passes 90 % of the page');

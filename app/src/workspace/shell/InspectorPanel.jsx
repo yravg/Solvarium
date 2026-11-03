@@ -41,9 +41,10 @@ export default function InspectorPanel({ app, v }) {
   });
   const ids = selectedIds(app), shown = st.pinned && st.pinId ? st.pinId : ids[0] || null;
   const notesN = shown ? I.notesOf(app.wsApi().ext('U04'), shown).length : 0, filtersN = dockCount(fdef);
-  const isOpen = (k) => st.open && st.panes.includes(k);
+  const [homeOn, setHomeOn] = useState(false), home = app.state.tab === 'home', open = st.open && (!home || homeOn); // Home shows the icon strip until a pane is picked there (owner 2026-11-03)
+  const isOpen = (k) => open && st.panes.includes(k);
   // an open pane (folded or not) closes; a closed one opens as the newest, alone when the dock was closed (the mock: nothing else comes back with it)
-  const click = (k) => { if (tabbed && isOpen(k) && k !== focus) { P.patchView('insp', view, { tab: k }); return; } if (isOpen(k)) { P.patch('insp', togglePane(st, k)); return; } if (!st.open) P.patch('insp', { panes: [k], fold: [] }); P.patchView('insp', view, { tab: k }); P.patch('insp', { open: true, folded: false }); };
+  const click = (k) => { if (home && !homeOn) { setHomeOn(true); if (st.open && st.panes.includes(k)) { P.patchView('insp', view, { tab: k }); return; } } if (tabbed && isOpen(k) && k !== focus) { P.patchView('insp', view, { tab: k }); return; } if (isOpen(k)) { P.patch('insp', togglePane(st, k)); return; } if (!st.open) P.patch('insp', { panes: [k], fold: [] }); P.patchView('insp', view, { tab: k }); P.patch('insp', { open: true, folded: false }); };
   useEffect(() => { app._wsPaneToggle = (n) => click(INSP_PANES[n - 1]); return () => { app._wsPaneToggle = null; }; }); // Alt+1..9 from the keyboard (shell/keys.js): the same toggle as the rail button
   const icons = (
     <div className="ws-insp-icons" role="toolbar" aria-orientation="vertical" aria-label={tr('ws.insp.panes')}>
@@ -74,7 +75,7 @@ export default function InspectorPanel({ app, v }) {
       </div> : null}
     </div>
   );
-  if (!st.open) return <aside className="ws-insp ws-insp-closed" data-testid="insp-panel" aria-label={tr('ws.insp.title')}>{icons}</aside>;
+  if (!open) return <aside className="ws-insp ws-insp-closed" data-testid="insp-panel" aria-label={tr('ws.insp.title')}>{icons}</aside>;
   const wOf = (k) => (live && live.k === k ? live.w : tabbed ? st.w : paneW(st, k));
   const split = (k) => (e) => {
     e.preventDefault(); startX.current = e.clientX; const base = wOf(k); let cur = base;

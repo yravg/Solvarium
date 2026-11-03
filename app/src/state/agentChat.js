@@ -13,7 +13,7 @@ import { openTurn } from '../agent/turn.js';
 import { memoryLine } from '../agent/memory/index.js';
 import { memFor, memLink, memRecordFor } from '../agent/memoryChat.js';
 import { agoLabel, bucketSessions, providerOf } from '../agent/sessions.js';
-import { buildMatchGroups, buildProcessingSteps, chatToMarkdown } from '../agent/steps.js';
+import { buildMatchGroups, chatToMarkdown } from '../agent/steps.js';
 import { buildProjectSummary, inferSoftCodes } from '../agent/projectSummary.js';
 import { chipNodeIds, localGraph } from '../agent/brain.js';
 import { applyProposals as cleanseApply } from '../analysis/quality/cleanse.js';
@@ -83,9 +83,9 @@ export const agentChatActions = {
     const history = chatHistory(this.state.agent.msgs);
     this.agentPush({ role: 'user', text: msg });
     tickOnboarding('agent');
-    const busySteps = buildProcessingSteps(msg, {});
-    const turn = this._agentTurn = Object.assign(openTurn(), { t0: Date.now(), text: msg, steps: busySteps, mem: memFor(this, p, msg) }), reply = (m) => (turn.stopped ? null : this.agentReply(m, turn)); // HOM-014: a stopped turn's replies are dropped
-    this.setState(s => ({ agent: { ...s.agent, busy: true, busySteps } }));
+    const busySteps = [{ id: 'read', label: 'Reading your message', at: 0 }]; this.setState(s => ({ agent: { ...s.agent, busy: true, busySteps } }));
+    const turn = this._agentTurn = Object.assign(openTurn(), { t0: Date.now(), text: msg, trace: busySteps, mem: memFor(this, p, msg) }), reply = (m) => (turn.stopped ? null : this.agentReply(m, turn)); // HOM-014: a stopped turn's replies are dropped
+    const step = (id, label, detail = null) => { if (turn.stopped || this._agentTurn !== turn) return; turn.trace = [...turn.trace, { id, label, detail, at: Date.now() - turn.t0 }]; this.setState(s => ({ agent: { ...s.agent, busySteps: turn.trace } })); }; // the busy log: what this turn really does, in order, at its real times; agentReply keeps it
     // AGT-002: every turn names its tool before it runs; a caller below the tool's tier gets a refusal, nothing runs (agent/tiers.js)
     const gate = (tool) => { const g = toolGate(tool, by); Object.assign(turn, { tool, tier: g.tier }); if (!g.ok) throw g; };
     try {
@@ -102,7 +102,7 @@ export const agentChatActions = {
       if (q) turn.queryType = q.type;
       if (q && q.type !== 'count' && q.type !== 'fix_housekeeping') {
         gate('q:' + q.type);
-        const a = await this.agentAnswerQuery(q);
+        step('q', 'Answering from the schedule', q.type); const a = await this.agentAnswerQuery(q);
         await reply({
           role: 'agent',
           text: (a.pre ? a.pre + '\n' : '') + a.text,
@@ -131,10 +131,10 @@ export const agentChatActions = {
         });
         return;
       }
-      const kb = await this.agentKnowledge(msg);
+      step('kb', 'Looking in the knowledge base'); const kb = await this.agentKnowledge(msg);
       if (kb) { gate('kb_answer'); await reply(kb); return; }
       if (detectAnalysisIntent(msg)) gate('analysis');
-      const an = await this.agentAnalysis(msg, q);
+      step('an', 'Checking the schedule analyses'); const an = await this.agentAnalysis(msg, q);
       if (an) { await reply(an); return; }
       const ag = this.state.agent, cat = /* HUB-021 / 022: a where / how / what-is wording loads the catalogue (agent/catalogueApp.js); no model, it answers; a model, it grounds it */ !q && /^\s*(where|how|what|which|is there|open|di\s*mana|bagaimana|cara|apa|buka)\b/i.test(msg) ? await import('../agent/catalogueApp.js').then(m => m.catalogueFor(this, msg, getLocale()), () => null) : null;
       if (cat && (cat.go || !(ag.model && ag.model.on && providerReady(activeProvider(ag.model))))) { gate(cat.go ? 'edit' : 'kb_answer'); await reply(cat.go ? cat.go(this) : cat.reply); return; } // HUB-025: "open <feature> and <edit>" opens it and proposes once, an edit (T1)
@@ -142,7 +142,7 @@ export const agentChatActions = {
       const jev = ag.model && this.modelStore && this.modelStore.decide ? providerFor(ag.model, 'typesafe') : null;
       if (jev && providerReady(jev) && !q && !cat) {
         gate('propose_edits');
-        const j = await jevEdit({ project: p, message: msg, ask: (st, qs) => this.modelStore.decide(jev.id, st, qs) });
+        step('jev', 'Classifying the edit', jev.model); const j = await jevEdit({ project: p, message: msg, ask: (st, qs) => this.modelStore.decide(jev.id, st, qs) });
         if (j) {
           turn.intentKind = j.r.kind;
           await reply({ role: 'agent', text: j.r.summary, chips: j.r.chips, matches: j.r.matches, proposal: this.schedule().propose(j.r.proposal), mode: 'llm:' + jev.id + '/' + j.model });
@@ -154,14 +154,14 @@ export const agentChatActions = {
       if (!rulesFirst && ag.model && ag.model.on && providerReady(activeProvider(ag.model))) {
         const prov = activeProvider(ag.model);
         gate('propose_edits');
-        try {
+        step('llm', 'Asking ' + prov.name, prov.model); try {
           const tag = this.agentProjectTag();
           const lessons = this.lessons ? this.lessons.forNodes(chipNodeIds(tag.project, Agent.collectChips(p, msg))).slice(-5) : [];
           const grounding = buildGrounding({ project: p, message: msg, projectCode: tag.project, brain: this._brain, lessons, memory: (turn.mem || []).map(memoryLine), trainVersion: LIVE_TRAIN_VERSION, cpm: this.agentCpm(), xTools: this._xTools, catalogue: cat ? cat.lines : '' });
           // NFR-007: the text shows while the model writes it (at most one paint per 60 ms); JSON meant for the rules is not shown
           let said = '', due = 0;
           const onDelta = (t) => {
-            said += t;
+            if (!said) step('write', 'Writing the answer'); said += t;
             if (turn.stopped || /^\s*[{[`]/.test(said) || Date.now() < due) return;
             due = Date.now() + 60;
             this.setState(s => ({ agent: { ...s.agent, stream: said } }));
@@ -173,7 +173,7 @@ export const agentChatActions = {
             const norm = normalizeArgs(p, out.toolArgs, msg, this.state.startDate);
             const r = Agent.resolveEditIntent(p, msg, norm.filter, norm, { startDate: this.state.startDate });
             if (r.ok) {
-              await reply({
+              step('prop', 'Building the proposal'); await reply({
                 role: 'agent', text: r.summary, chips: r.chips, matches: r.matches,
                 proposal: this.schedule().propose(r.proposal), mode: modeTag,
               });
@@ -186,19 +186,19 @@ export const agentChatActions = {
               const w = await import('../workspace/logic/chatWire.js').then(m => m.chatIntentScenario(this, gi, msg), () => null);
               if (w) { await reply({ ...w, mode: modeTag }); return; }
             }
-            await reply(cat ? (await import('../agent/catalogue.js')).modelAnswer(this._catalogue, cat, out.text, modeTag) /* HUB-022: unknown feature -> offline answer */ : { role: 'agent', text: out.text, chips: grounding.chips, mode: modeTag });
+            await reply(cat ? (await import('../agent/catalogue.js')).modelAnswer(this._catalogue, cat, out.text, modeTag) /* HUB-022: unknown feature -> offline answer */ : { role: 'agent', text: out.text, chips: grounding.chips, mode: modeTag, opens: [...new Set(out.text.match(/Fd{2,3}/g) || [])].map(feature => ({ feature })) }); // HUB-024: a feature the model names gets its Open chip (Home opens it in the work pane)
             return;
           }
         } catch (e) {
           await reply({ role: 'agent', text: e.resetsAt ? tr('models.ai_limit', { time: new Date(e.resetsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }) : prov.name + ' unavailable (' + e.message + ') — using the rule-based agent.', chips: [], mode: 'rules', warn: true, providerError: true, down: true }); // HOM-062: not an answer by itself
         }
       }
-      const r = Agent.resolveEditIntent(p, msg, null, null, { startDate: this.state.startDate }); // FEAT-13: calendar dates count from the start date
+      step('rules', 'Reading the request as an edit'); const r = Agent.resolveEditIntent(p, msg, null, null, { startDate: this.state.startDate }); // FEAT-13: calendar dates count from the start date
       if (r.kind !== 'unknown') {
         gate('edit');
         turn.intentKind = r.kind;
         if (r.ok) {
-          await reply({
+          step('prop', 'Building the proposal'); await reply({
             role: 'agent', text: r.summary, chips: r.chips, matches: r.matches,
             proposal: this.schedule().propose(r.proposal), mode: 'rules',
           });
@@ -209,7 +209,7 @@ export const agentChatActions = {
       }
       if (q) {
         gate('q:' + q.type);
-        const a = await this.agentAnswerQuery(q); // a promise for Level on a large schedule and DCMA on an XER
+        step('q', 'Answering from the schedule', q.type); const a = await this.agentAnswerQuery(q); // a promise for Level on a large schedule and DCMA on an XER
         const to = SCREEN_OF[q.type];
         await reply({ role: 'agent', text: a.text, chips: a.chips || [], matches: a.matches || [], mode: 'rules', ...(to ? { refs: [{ kind: 'screen', label: to.label, to: to.to }] } : {}) });
         return;

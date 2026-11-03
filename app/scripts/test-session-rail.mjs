@@ -18,7 +18,8 @@ const src = (p) => readFileSync(fileURLToPath(new URL('../src/' + p, import.meta
 const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; };
 
 // ---- SES-001: open / closed, remembered, narrow starts closed and opens as an overlay
-eq(R.startOpen(null, 1600), true, 'a wide window with nothing stored starts open');
+eq(R.startOpen(null, 1600), false, 'a wide window with nothing stored starts closed (owner 2026-11-03)');
+eq(R.startOpen(true, 1600), true, 'a stored open state wins on a wide window');
 eq(R.startOpen(false, 1600), false, 'a stored closed state wins on a wide window');
 eq(R.startOpen(true, 1024), false, 'below 1100 px the rail starts closed, whatever is stored');
 eq([R.railMode(false, 1600), R.railMode(true, 1600), R.railMode(true, 1024), R.railMode(false, 1024)], ['closed', 'docked', 'overlay', 'closed'], 'rail mode: closed, docked, overlay below 1100 px');
