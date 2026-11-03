@@ -13,7 +13,9 @@ Roadmap: [../roadmap/ai-capabilities.md](../roadmap/ai-capabilities.md). Branch 
 
 ## Open
 
-- D1 (manager, must fix before land): when a fallback provider answers, the chat label must name it (`out.via`, `out.viaModel`). One line in `app/src/state/agentChat.js` (modeTag), held by the stale claim `claude-chat-tab`; asked the starting session whether to take it.
+- D1 done (2173f02a9): the chat label uses `out.via` / `out.viaModel`; one line in `app/src/state/agentChat.js`, approved by the starting session (stale claim `claude-chat-tab` left in place for its other files).
+- CHANGELOG line written in the worktree but not committed: `CHANGELOG.md` is under the stale `claude-chat-tab` claim and the takeover approval covered agentChat.js only.
+- CI `test` red on `test:home-pane` (queued open before the feature list): fails the same on main bb33f567e, not from this work.
 - `test-e2e-wx-roster-ui` expects 13 roster agents, the roster has 25: fails on main too, not from this work.
 - No `test:aicap-ui` npm alias: `app/scripts/ci-suites.mjs` is claimed by the cpa-continue session; run `node scripts/test-aicap-ui.mjs` with a dev server.
 - The app chrome has no dark theme (F56 themes only the Gantt), so dark screenshots equal light.
@@ -25,4 +27,4 @@ Roadmap: [../roadmap/ai-capabilities.md](../roadmap/ai-capabilities.md). Branch 
 
 ## Next
 
-Fix D1 (via label), push the branch, open the PR, send the SHA to the manager for the land review.
+Manager land review of 2173f02a9; owner decides on CHANGELOG and the merge.
