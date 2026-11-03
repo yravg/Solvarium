@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CP03 Fragnet and EOT kit: event to fragnet, finish shift and draft notice</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="cpa.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="board"><div class="hd"><div class="hdt"><span class="ey">CP03 · <span class="pill P">Partial</span> <span class="pill N">New</span></span><h1 class="ttl">Fragnet and EOT kit: event to fragnet, finish shift and draft notice</h1><p class="ext">Opens from the Gantt row menu, the dock or any door. The numbers are live output of today's TIA fragnet code on the construction demo.</p></div><div class="vw" role="group" aria-label="Compare"><button type="button" aria-pressed="{{is_before}}" onClick="{{go_before}}">Before</button><button type="button" aria-pressed="{{is_needs}}" onClick="{{go_needs}}">Needs input</button><button type="button" aria-pressed="{{is_after}}" onClick="{{go_after}}">Result</button></div></div><div class="win">
+<sc-if value="{{is_before}}" hint-placeholder-val="{{ false }}"><div class="v"><img src="img/b-assist.png" width="1528" height="960" alt="Today: the same fragnet answer comes only as a chat reply in Assist"></div></sc-if>
+<sc-if value="{{is_needs}}" hint-placeholder-val="{{ false }}"><div class="v"><img src="img/c-L-top.png" width="1528" height="80" alt="Title row and tab row"><div class="mid"><img class="rail" src="img/c-L-rail.png" width="25" height="856" alt="Icon rail"><main class="pg" style="padding: 24px 24px 0"><div class="col" style="max-width: 1440px"><div class="split"><div style="flex:1"><div class="wnd "><div class="wt">Fragnet and EOT kit<span class="x">✕</span></div><div class="wb"><div class="row3"><div class="fld">Event<span class="inp">late permit</span></div><div class="fld">Working days<span class="inp">—</span></div><div class="fld">Holds up<span class="inp">A4 Bulk excavation — zone A</span></div></div><div class="er" role="alert" style="margin:0"><div class="erb"><span class="ert">A fragnet needs the delay in working days</span><p class="erm">Say it in one line, for example "fragnet: late steel delivery, 8 days before A4". Nothing is assumed.</p></div></div><div class="ana"><button type="button" class="bg">Preview</button></div></div></div></div><div class="panel" style="flex:1"><h3>State</h3>Same message as the chat answer today (<code>draftFragnet</code> need list). The Preview button stays enabled; it reports what is missing.</div></div></div></main></div><img src="img/c-L-status.png" width="1528" height="24" alt="Status bar"></div></sc-if>
+<sc-if value="{{is_after}}" hint-placeholder-val="{{ true }}"><div class="v"><img src="img/c-L-top.png" width="1528" height="80" alt="Title row and tab row"><div class="mid"><img class="rail" src="img/c-L-rail.png" width="25" height="856" alt="Icon rail"><main class="pg" style="padding: 24px 24px 0"><div class="col" style="max-width: 1440px"><div class="split"><div style="flex:1.3"><div class="wnd "><div class="wt">Fragnet and EOT kit · draft on a copy<span class="x">✕</span></div><div class="wb"><div class="row3"><div class="fld">Event<span class="inp">late permit</span></div><div class="fld">Working days<span class="inp">10</span></div><div class="fld">Holds up<span class="inp">before A4 Bulk excavation — zone A</span></div></div><div class="gl2"><span>A3 Site clearing</span><span><i class="bar" style="width:72px;margin-left:60px"></i></span><span>F1 late permit</span><span><i class="bar f" style="width:120px;margin-left:132px"></i></span><span>A4 Bulk exc. A</span><span><i class="bar g" style="width:96px;margin-left:132px"></i> <i class="bar" style="width:96px;margin-left:24px"></i></span><span>Finish</span><span style="font-size:12px;color:var(--muted)">21/11/2024 → 05/12/2024</span></div><pre class="mono">Completion 21/11/2024 → <b>05/12/2024 (+10 wd)</b>.
+<b>Fragnet</b> draft: late permit 10 wd; tie-ins A3 → F1, F1 → A4.
+<b>Float used</b> none.
+<b>Critical path</b> 15 activities before, 15 after.
+<b>Entitlement</b> 10 wd by prospective TIA (MIP 3.6/3.7). Assumptions to check: durations and tie-ins as stated; liability not assessed; concurrent delay not netted off; no mitigation.
+<b>Recovery</b> A14 10 → 1 wd · A7 9 → 8 wd recovers 10 of 10 wd.</pre><div class="ana"><button type="button" class="bt">Propose on a copy</button><button type="button" class="bg">Save as delay event</button><button type="button" class="bg">Draft EOT notice</button><span class="sp"></span><button type="button" class="bg">Ask for help</button></div></div></div></div><div style="flex:1;display:flex;flex-direction:column;gap:14px"><div class="panel new"><h3>Draft EOT notice (export, T3 click)</h3><pre class="mono">DRAFT FOR REVIEW — not a notice until you edit and send it.
+Subject: Notice of delay event — late permit
+The event "late permit" holds up A4 Bulk excavation — zone A.
+On the current programme (Demo rev 1) the prospective impact is
+10 working days to completion (21/11/2024 → 05/12/2024).
+Method: prospective TIA (MIP 3.6/3.7). Liability is not assessed.
+[Contract clause and wording: yours]</pre></div><div class="panel"><h3>Accept</h3>Propose puts the fragnet in the proposal list; Accept is one undo step. Nothing changes before.</div></div></div></div></main></div><img src="img/c-L-status.png" width="1528" height="24" alt="Status bar"></div></sc-if>
+</div><div class="notes"><div class="note"><h2>PRD rows</h2><ul><li>5 plugin 1: fragnet, finish shift, drag, EOT notice</li><li>6 Run and Review: propose, Accept by a person</li><li>12 risk: "draft for review" on every export</li></ul></div><div class="note"><h2>Built today</h2><ul><li><code>draftFragnet</code>, <code>fragnetAnswer</code> in <code>agent/analysisLive.js</code> (chat)</li><li>TIA store, impact, recovery (<code>analysis/forensics</code>)</li><li>Gantt row menu placement (PLG manifest)</li></ul></div><div class="note"><h2>New</h2><ul><li>One core <code>app/src/cpa/fragnet.js</code> for every door</li><li>EOT notice draft, neutral template, user owns the wording</li><li>Window: only after the PLG schema can propose a structural edit</li></ul></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1360}}'>
+class Component extends DCLogic {
+state = { v: 'after' };
+renderVals() {
+const v = this.state.v;
+return { is_before: v === 'before', go_before: () => this.setState({ v: 'before' }), is_needs: v === 'needs', go_needs: () => this.setState({ v: 'needs' }), is_after: v === 'after', go_after: () => this.setState({ v: 'after' }) };
+}
+}
+</script>
+</body>
+</html>

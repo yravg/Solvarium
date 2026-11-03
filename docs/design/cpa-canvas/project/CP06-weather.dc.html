@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CP06 Weather window planner (milestone 4)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="cpa.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="board"><div class="hd"><div class="hdt"><span class="ey">CP06 · <span class="pill D">Drawn only</span></span><h1 class="ttl">Weather window planner (milestone 4)</h1><p class="ext">Workable-day calendars from a metocean table, for offshore and marine work.</p></div><div class="vw" role="group" aria-label="Compare"><button type="button" aria-pressed="{{is_before}}" onClick="{{go_before}}">Before</button><button type="button" aria-pressed="{{is_after}}" onClick="{{go_after}}">Drawn</button></div></div><div class="win">
+<sc-if value="{{is_before}}" hint-placeholder-val="{{ false }}"><div class="v" style="background: var(--panel); padding: 32px 40px; gap: 16px"><div class="panel"><h3>Today</h3>Not in the app. No pack, no window.</div></div></sc-if>
+<sc-if value="{{is_after}}" hint-placeholder-val="{{ true }}"><div class="v"><img src="img/c-L-top.png" width="1528" height="80" alt="Title row and tab row"><div class="mid"><img class="rail" src="img/c-L-rail.png" width="25" height="856" alt="Icon rail"><main class="pg" style="padding: 24px 24px 0"><div class="col" style="max-width: 1440px"><div class="wnd "><div class="wt">Weather window planner<span class="x">✕</span></div><div class="wb"><div class="row3"><div class="fld">Metocean table<span class="inp">synthetic-hs-2027.csv</span></div><div class="fld">Limit Hs<span class="inp">1.5 m</span></div><div class="fld">Calendar<span class="inp">Marine ops 7d</span></div></div><div class="gl2"><span>Jan</span><span><i class="bar" style="width:80px"></i><i class="bar g" style="width:60px"></i><i class="bar" style="width:100px"></i></span><span>Feb</span><span><i class="bar g" style="width:90px"></i><i class="bar" style="width:150px"></i></span></div><div class="ana"><button type="button" class="bt">Propose calendar</button><button type="button" class="bg">Risk P80</button></div></div></div></div></main></div><img src="img/c-L-status.png" width="1528" height="24" alt="Status bar"></div></sc-if>
+</div><div class="notes"><div class="note"><h2>PRD rows</h2><ul><li>5 plugin 3: <code>calendar.pack</code>, <code>risk.model</code>, <code>file.import</code></li><li>T2 calendars:write after Accept</li></ul></div><div class="note"><h2>Reuses</h2><ul><li>Offshore calendars pack and the offshore demo dataset</li></ul></div><div class="note"><h2>Not built</h2><ul><li>No metocean reader yet</li></ul></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1360}}'>
+class Component extends DCLogic {
+state = { v: 'after' };
+renderVals() {
+const v = this.state.v;
+return { is_before: v === 'before', go_before: () => this.setState({ v: 'before' }), is_after: v === 'after', go_after: () => this.setState({ v: 'after' }) };
+}
+}
+</script>
+</body>
+</html>

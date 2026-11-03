@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CP04 Field progress capture: a field sheet becomes a progress proposal</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="cpa.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="board"><div class="hd"><div class="hdt"><span class="ey">CP04 · <span class="pill P">Partial</span> <span class="pill N">New</span></span><h1 class="ttl">Field progress capture: a field sheet becomes a progress proposal</h1><p class="ext">Drop a CSV or xlsx return. Rows are matched to activities, refused rows are named, nothing changes until Accept.</p></div><div class="vw" role="group" aria-label="Compare"><button type="button" aria-pressed="{{is_before}}" onClick="{{go_before}}">Before</button><button type="button" aria-pressed="{{is_after}}" onClick="{{go_after}}">Preview</button><button type="button" aria-pressed="{{is_empty}}" onClick="{{go_empty}}">Nothing reported</button></div></div><div class="win">
+<sc-if value="{{is_before}}" hint-placeholder-val="{{ false }}"><div class="v"><img src="img/b-import.png" width="1528" height="960" alt="Today: a sheet goes through the schedule import dialog unless it is attached in the chat"></div></sc-if>
+<sc-if value="{{is_after}}" hint-placeholder-val="{{ true }}"><div class="v"><img src="img/c-L-top.png" width="1528" height="80" alt="Title row and tab row"><div class="mid"><img class="rail" src="img/c-L-rail.png" width="25" height="856" alt="Icon rail"><main class="pg" style="padding: 24px 24px 0"><div class="col" style="max-width: 1440px"><div class="split"><div style="flex:1.3"><div class="wnd "><div class="wt">Field progress capture · field-return-week-32.csv<span class="x">✕</span></div><div class="wb"><div class="kv"><div><span>Rows</span><b>3</b></div><div><span>Matched</span><b>2</b></div><div><span>Refused</span><b>1</b></div><div><span>Status date</span><b>09/08/2024</b></div></div><table class="tb"><thead><tr><th>Row id</th><th>Activity</th><th>%</th><th>Start</th><th>Finish</th><th>Result</th></tr></thead><tbody><tr><td>A2</td><td>Mobilise &amp; site setup</td><td class="num">100</td><td>15/07/2024</td><td>19/07/2024</td><td>Complete</td></tr><tr><td>A3</td><td>Site clearing</td><td class="num">50</td><td>22/07/2024</td><td>—</td><td>Active, 3 left</td></tr><tr><td>ZZ9</td><td class="mu">no match</td><td class="num">10</td><td>—</td><td>—</td><td style="color:var(--bad-ink)">Refused</td></tr></tbody></table><pre class="mono">Progress as of 09/08/2024 (partial): <b>8 changes on 2 activities</b>.
+- A2 status: — → Complete · actStart 15/07/2024 · actFinish 19/07/2024
+- A3 status: — → Active · actStart 22/07/2024 · remain 3
+Refused: ZZ9 (unknown activity).
+Preview only: nothing is changed in the schedule.</pre><div class="ana"><button type="button" class="bt">Propose update</button><button type="button" class="bg">Download refused rows</button><span class="sp"></span><button type="button" class="bg">Ask for help</button></div></div></div></div><div class="panel" style="flex:1"><h3>Doors</h3>The same rows give the same preview from the CLI (<code>solv cpa progress --file return.csv</code>), MCP (<code>solv.cpa.progress</code>) and WebMCP. Solvarium for Excel reuses the matcher.</div></div></div></main></div><img src="img/c-L-status.png" width="1528" height="24" alt="Status bar"></div></sc-if>
+<sc-if value="{{is_empty}}" hint-placeholder-val="{{ false }}"><div class="v"><img src="img/c-L-top.png" width="1528" height="80" alt="Title row and tab row"><div class="mid"><img class="rail" src="img/c-L-rail.png" width="25" height="856" alt="Icon rail"><main class="pg" style="padding: 24px 24px 0"><div class="col" style="max-width: 1440px"><div class="wnd "><div class="wt">Field progress capture · empty-return.csv<span class="x">✕</span></div><div class="wb"><div class="er" role="alert" style="margin:0"><div class="erb"><span class="ert">The return reports no progress</span><p class="erm">Every progress cell is empty. Fill % complete, actual start or finish, then drop it again.</p><p class="ern">Your open project was not changed.</p></div></div></div></div></div></main></div><img src="img/c-L-status.png" width="1528" height="24" alt="Status bar"></div></sc-if>
+</div><div class="notes"><div class="note"><h2>PRD rows</h2><ul><li>5 plugin 4: read a sheet, match rows, propose actuals</li><li>6 Review: preview then Accept</li><li>7: same answer from the CLI and MCP</li></ul></div><div class="note"><h2>Built today</h2><ul><li><code>progressFromAttachment</code> (<code>agent/progressAttach.js</code>)</li><li><code>parseProgress</code>, <code>progressAnswer</code>, <code>statusUpdate</code></li><li>Commit as one named step (<code>progressLive</code>)</li></ul></div><div class="note"><h2>New</h2><ul><li>Core <code>app/src/cpa/progress.js</code> for the doors</li><li>Refused rows listed with a reason</li><li>Window and ribbon group after the schema row (see CP01 open)</li></ul></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1360}}'>
+class Component extends DCLogic {
+state = { v: 'after' };
+renderVals() {
+const v = this.state.v;
+return { is_before: v === 'before', go_before: () => this.setState({ v: 'before' }), is_after: v === 'after', go_after: () => this.setState({ v: 'after' }), is_empty: v === 'empty', go_empty: () => this.setState({ v: 'empty' }) };
+}
+}
+</script>
+</body>
+</html>
