@@ -22,8 +22,8 @@ Canvas: https://claude.ai/artifact/DCPvShGCyb8N57AHjhcbD1 (source `docs/design/d
 - Code map: dashboard storage `ext.DASH` (`app/src/workspace/logic/dashboardCompose.js`), Gantt panes `PANELS`
   (`app/src/analysis/gantt/settings.js:17`), plugin placements `dashboard.tile` / `kpi.card` validated but never rendered
   (`app/src/plugins/manifest.js:38-40`), no agent dashboard tool. PRD section 9 lists file:line.
-- Spider inventory: 34 Modes in the large Spider sample project (client file; name never written in tracked files), 18
-  with panes. Pane XML is `layouts.Source` `<Diags><Diag>`, each pane `<Graph><Source>` series. Style bit 64 = cumulative
+- Spider inventory: 34 Modes in the large Spider sample project (client file; name never written in tracked files), 15
+  with panes (43 panes; first count of 18 corrected by the importer test). Pane XML is `layouts.Source` `<Diags><Diag>`, each pane `<Graph><Source>` series. Style bit 64 = cumulative
   is the only bit confirmed across the sample; the rest are inferred.
 - Other Levels Drive library: generic business templates with dummy data, no schedule metrics; 17 project-relevant ones
   parsed for layout and widget genres; 11 templates distilled (PRD 7.3 DSH-021). Not read: one 4.8 MB zip (download
