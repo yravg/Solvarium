@@ -9877,7 +9877,9 @@
     "app/src/analysis/alice/recipeEdit.js",
     "app/src/analysis/alice/adjacency.js",
     "app/src/analysis/alice/operations.js",
-    "app/src/i18n/ws/alice.js"
+    "app/src/i18n/ws/alice.js",
+    "app/src/workspace/windows/F185WhatIf.jsx",
+    "app/src/analysis/alice/whatIf.js"
    ],
    "tests": [
     "test:workspace"

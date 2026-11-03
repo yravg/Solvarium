@@ -76,9 +76,15 @@ export function recipeGraph(recipe) {
   return { nodes: [...ids.map(id => ({ id, layer: layer.get(id), name: id === '^' ? 'Previous Elements' : recipe.ops.find(o => o.num === id).name })), { id: '$', layer: last, name: 'Next Elements' }], edges };
 }
 
-/** The schedule again from an edited model, keeping its elements, hours per day and adjacency groups. */
+const PROGRESS = ['status', 'actStart', 'actFinish', 'remain'];
+
+/** The schedule again from an edited model, keeping its elements, hours per day, adjacency groups and progress (G27 manage update: status,
+ *  actual dates and remaining days by activity id, and the data date, so only the work left is re-planned). */
 export function rebuild(project, model) {
   const a = project.alice || {}, r = recipeProject(model, { elements: a.elements, hoursPerDay: a.hoursPerDay || 8, name: project.name });
+  const was = new Map(project.activities.map(x => [x.id, x]));
+  r.project.activities = r.project.activities.map(x => { const o = was.get(x.id); if (!o || !o.status) return x; const y = { ...x }; for (const k of PROGRESS) if (o[k] != null) y[k] = o[k]; return y; });
+  if (project.dataDate != null) r.project.dataDate = project.dataDate;
   r.project.alice = { ...r.project.alice, adjacency: a.adjacency || [] };
   return r;
 }
