@@ -32,6 +32,28 @@ Tests: `node scripts/test-alice-{formula,cost,crews,objectives,recipes,adjacency
 
 - G17 binary .mpp import. An .mpp file is an OLE compound file whose project streams (Props, FixedData, Var2Data) are undocumented and change between Project versions; the only complete readers are MPXJ (Java / .NET) and commercial libraries. A pure-JS reader means writing the compound-file layer plus reverse-engineering those streams, with no reference files in this repo. Today the import refuses .mpp with a message (`uploadGuard.js` IMP-004) and MS Project XML (MSPXML) is read in full, so users can save as XML from Project. Owner's call (GEN-001): add a dependency or a server-side converter (MPXJ), or keep the XML route.
 
+## Close-out (2026-11-04)
+
+ALICE parity is built in the ALICE layer (`app/src/analysis/alice/`, F90 rows, F185 Recipes window); `engine.js` was not changed. Gate: `npm run test:alice` (14 suites), in the fast gate and CI (5f75f7f7d).
+
+| Rows | Commit |
+|---|---|
+| G1 G6 G18 Recipe Matrix import / export, formulas | a2cb1c7e2 |
+| G4 G24 crews as modes, trickle down; G10 ranked objectives; G13 cost report | a2cb1c7e2 |
+| G7 materials, G8 adjacency, G9 continuity, G14 overtime, G19 calendar override | 569d5895f |
+| G2 G3 G22 G23 Recipes window, library, selective import, export | 9a6ea47d1 |
+| G12 solutions scatter, G25 What If card, G27 manage update | 06bcba547 |
+| G26 placeholder model, re-zoning | 9dc193e91 |
+| G15 baseline from an IFC model (4D playback was F12) | b3d317f72 |
+| G16 kept sequences: every search keeps them, best order replays through `airl` | "feat(alice): kept sequences" (after 18c7ce5c6) |
+| G29 generated schedules keep their own snapshot | existing (scenarios are copies) |
+| runner, gate | 4e9d81c50, 5f75f7f7d; csv check 230e9d61e |
+
+Not built, with reasons:
+- G17 binary .mpp: parked for the owner (above): needs a compound-file reader plus the undocumented MPP streams, or a dependency / server converter (GEN-001). MS Project XML is read.
+- G28 exact ties FaS / SaS / FaF / SaF: read as FS / SS / FF / SF flagged `exact`; the integer day grid cannot force a zero gap, and forcing it needs an engine change (engine.js is trusted math, change only with a failing test and owner reason).
+- G30 "Elastic Min" / "Elastic Max": no source explains them (blocked, no source).
+
 ## Next step
 
-ALICE parity is built except G17 (parked above), G16 hard-coded sequence varied by the search, G28 exact ties on the day grid (partial by design) and G30 (no source). F185 still has no UI smoke script.
+None for ALICE parity beyond the parked G17 owner decision. A UI smoke script for F185 (dev server) would cover the window end to end.

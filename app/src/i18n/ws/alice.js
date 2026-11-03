@@ -47,6 +47,9 @@ const S = {
   'ws.alice.ifc_open': ['Open an IFC file', 'Buka berkas IFC'], 'ws.alice.ifc_class': ['IFC class', 'Kelas IFC'], 'ws.alice.ifc_skip': ['Not scheduled', 'Tidak dijadwalkan'],
   'ws.alice.ifc_build': ['Build baseline from the model', 'Bangun jadwal dasar dari model'], 'ws.alice.ifc_built': ['Baseline from the model: {n} elements ({skipped} without geometry left out)', 'Jadwal dasar dari model: {n} elemen ({skipped} tanpa geometri tidak dipakai)'],
   'ws.alice.ifc_none': ['No element of a chosen class has geometry to measure.', 'Tidak ada elemen dari kelas terpilih yang punya geometri untuk diukur.'],
+  'ws.alice.seq_title': ['Kept sequences', 'Urutan tetap'], 'ws.alice.seq_ph': ['L1-East > L1-Center > L1-West', 'L1-East > L1-Center > L1-West'],
+  'ws.alice.seq_note': ['One sequence per line, elements in the order they must be built. Every search keeps it while it varies the rest.', 'Satu urutan per baris, elemen sesuai urutan bangun. Setiap pencarian mempertahankannya sambil mengubah sisanya.'],
+  'ws.alice.seq_save': ['Save sequences', 'Simpan urutan'], 'ws.alice.seq_saved': ['Kept sequences saved', 'Urutan tetap disimpan'],
 };
 
 const en = {}, id = {};
