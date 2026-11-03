@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-skin="neutral">
+<head>
+<meta charset="utf-8">
+<title>CP09 solv CLI: REPL, SKILL.md, registry file</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="a2.css">
+<link rel="stylesheet" href="cpa.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="board"><div class="hd"><div class="hdt"><span class="ey"><span class="tier">MVP</span>CP09 · MVP</span><h1 class="ttl">solv CLI: REPL, SKILL.md, registry file</h1><p class="ext">Lives in: <b>the terminal</b> (and CI). CLI-Anything parity; the uiux one-line installer pattern once a host is picked.</p></div><div class="vw" role="group" aria-label="Compare"><button type="button" aria-pressed="{{is_before}}" onClick="{{go_before}}">Before</button><button type="button" aria-pressed="{{is_after}}" onClick="{{go_after}}">After</button></div></div><div class="rw"><div class="win">
+<sc-if value="{{is_before}}" hint-placeholder-val="{{ false }}"><div class="v" style="background:var(--canvas);padding:28px 32px;gap:16px"><pre class="term">$ node server/bridge/solv.mjs
+solv — Solvarium scheduling engine from the command line and over MCP
+solv tools | solv help &lt;tool&gt; | solv &lt;tool&gt; --flags | solv mcp | solv serve | solv console | ...</pre><div class="box"><div class="bar"><strong>Today</strong></div><div class="body">CLI and MCP are built. No REPL, no SKILL.md, no registry file, no CPA tools.</div></div></div></sc-if>
+<sc-if value="{{is_after}}" hint-placeholder-val="{{ true }}"><div class="v" style="background:var(--canvas);padding:28px 32px;gap:16px"><pre class="term">$ node server/bridge/solv.mjs
+solv> <b>tools cpa</b>
+solv.cpa.fragnet    Fragnet impact and draft EOT notice
+solv.cpa.progress   Field progress preview
+solv.cpa.help       Ask for help (answers, never edits)
+solv.cpa.registry   Plugins, tools and doors
+solv> <b>cpa fragnet --dataset construction --event "late permit" --days 10 --before A4</b>
+{ "ok": true, "finish": { "before": "2024-11-21", "after": "2024-12-05" }, "shiftWd": 10, ... }
+solv> <b>exit</b></pre><div class="g2"><section class="box"><div class="bar"><strong>server/bridge/SKILL.md</strong></div><div class="body"><span>Front matter (name: solv), what each CPA tool does, the REPL, the exit codes. An agent loads it.</span></div></section><section class="box"><div class="bar"><strong>server/bridge/registry.json</strong></div><div class="body"><span>Plugins, tools and the doors that list them. <code>solv registry --write</code>; a test fails when it is stale.</span></div></section></div><section class="box"><div class="bar"><strong>Installer (pattern, host to pick)</strong></div><div class="body"><pre class="mono">npx -y https://&lt;host&gt;/cli/solv-&lt;version&gt;.tgz add cpa.fragnet</pre></div></section></div></sc-if>
+</div><div class="aside">
+<div class="card"><span class="lbl">What it must show</span><ul class="must"><li>Bare solv in a terminal opens the REPL; piped it prints help as today</li><li>tools cpa lists the CPA tools; quoted flags work</li><li>SKILL.md names every CPA tool and the REPL</li><li>registry.json generated, checked fresh by test:cpa</li><li>Same JSON as MCP and WebMCP for the same input</li></ul></div>
+<div class="card"><span class="lbl">Motion (animate-ui)</span><div class="motion"><div class="m"><span>None</span><span>Terminal output only</span></div></div></div>
+<div class="card"><span class="lbl">Stories</span><div class="stories"><div class="sto"><div class="sti"><span class="sid">CPA-040</span><span class="src">CPA</span><span class="stat new">New</span></div><span class="stt">solv cpa tools and the REPL</span></div><div class="sto"><div class="sti"><span class="sid">CPA-041</span><span class="src">CPA</span><span class="stat new">New</span></div><span class="stt">SKILL.md and registry.json</span></div><div class="sto"><div class="sti"><span class="sid">CPA-045</span><span class="src">CPA</span><span class="stat later">Later</span></div><span class="stt">One-line installer (host: owner)</span></div></div></div>
+<div class="card"><span class="lbl">Where it lives</span><div class="where"><span><b>uiux.yraveragehub.io:</b> npx -y …/cli/yravg-ui-0.2.0.tgz add all.</span><span><b>Solvarium:</b> node server/bridge/solv.mjs from the repo until a host is picked.</span></div></div>
+</div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1500}}'>
+class Component extends DCLogic {
+state = { v: 'after' };
+renderVals() {
+const v = this.state.v;
+return { is_before: v === 'before', go_before: () => this.setState({ v: 'before' }), is_after: v === 'after', go_after: () => this.setState({ v: 'after' }) };
+}
+}
+</script>
+</body>
+</html>

@@ -9,16 +9,26 @@ Rewritten after every finished step. Updated 2026-11-03, branch `claude/cpa-cont
 
 | Step | State | Evidence |
 |---|---|---|
-| 0 Canvas CP01-CP09 | done, part blocked | published 2026-11-03; render check `node docs/design/cpa-canvas/render.mjs` ends `errs []`, no overflow, no broken image; owner approval open |
-| 1 Cores | blocked | waits on step 0 approval (PRD 11) |
-| 2 Bridge tools | blocked | same |
-| 3 CLI REPL, SKILL.md, registry | blocked | same |
-| 4 WebMCP | blocked | same |
-| 5 In-app help tool | blocked | same |
+| 0 Canvas v2 CP01-CP12 | done | v1 published 2026-11-03, owner said "Approved, build MVP"; v2 (owner review: A2 templates, clear outlines, zzTakeOff placement, What it must show / Motion / Stories per board) published as version 6; `node docs/design/cpa-canvas/render.mjs project renders-v2` ends `errs []` |
+| 1 Cores | open | approved |
+| 2 Bridge tools | open | approved |
+| 3 CLI REPL, SKILL.md, registry | open | approved |
+| 4 WebMCP | open | approved |
+| 5 In-app help tool | open | approved |
 | 6 Pack windows | blocked | step 0, plus owner decision on the PLG-002 schema row |
 | 7, 8 Later plugins | open | after the MVP |
 
-## What the canvas shows
+## What the canvas shows (v2)
+
+- Placement checked against zzTakeOff (local reference recordings): CP01 Store on the Add-ins tab's own page (A2 integrations
+  screen), CP02 plugin page (Overview / Discussion / Help / Release notes, Copy for agent), CP03 install consent (A2 permission
+  request), CP04 Fragnet & EOT and CP05 Field progress as their own top tabs, CP06 Community as its own top tab, CP07 help,
+  CP08 Settings > Agent access (MCP relay, WebMCP switch off), CP09 solv CLI, CP10-12 later plugins drawn only.
+- Stories CPA-001..052 are listed in PRD section 11a. New tabs are drawn as yellow-outlined chips on the real tab row; in the mock
+  they cover the favourites star to the right of New (the mock overlays the capture, the app keeps the control).
+- Body pieces use `project/a2.css` (real uiux A2 CSS, `a2dump.mjs`) with `--accent:#0A7473` and darker lines.
+
+### v1 notes
 
 - CP01 Store with the five plugins (two MVP, three drawn as coming, no dead Install), CP02 plugin page with the Copy for agent block,
   CP03 fragnet and EOT (needs input, result, draft notice), CP04 field progress (preview, nothing reported), CP05-CP07 drawn only,

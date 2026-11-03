@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-skin="neutral">
+<head>
+<meta charset="utf-8">
+<title>CP12 Monthly report (milestone 5)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="a2.css">
+<link rel="stylesheet" href="cpa.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="board"><div class="hd"><div class="hdt"><span class="ey"><span class="tier later">LATER</span>CP12 · MILESTONE 4-5</span><h1 class="ttl">Monthly report (milestone 5)</h1><p class="ext">S-curve, variance, critical path change and a draft narrative. Read only, export on a click. Numbers illustrative.</p></div><div class="vw" role="group" aria-label="Compare"><button type="button" aria-pressed="{{is_before}}" onClick="{{go_before}}">Before</button><button type="button" aria-pressed="{{is_after}}" onClick="{{go_after}}">Drawn</button></div></div><div class="rw"><div class="win">
+<sc-if value="{{is_before}}" hint-placeholder-val="{{ false }}"><div class="v" style="background:var(--canvas);padding:28px 32px;gap:16px"><div class="box"><div class="bar"><strong>Today</strong></div><div class="body">Not in the app. No pack, no tab.</div></div></div></sc-if>
+<sc-if value="{{is_after}}" hint-placeholder-val="{{ true }}"><div class="v"><div class="chrome-top"><img src="img/c-A-top.png" width="1100" height="56" alt="Title row and tab row"><span class="unsel" style="left:521.2px;width:46.1px"></span><span class="newtabs" style="left:597.6px"><span class="newtab">Community</span><span class="newtab on">Monthly report</span></span></div><div class="mid"><div class="rail"><img src="img/c-A-rail.png" width="18" height="618" alt="Icon rail"></div><main class="pg"><section class="box"><div class="bar"><strong>Monthly report · period Aug 2024</strong></div><div class="body"><div class="kv"><div><span>Planned</span><b>18%</b></div><div><span>Earned</span><b>15%</b></div><div><span>Finish change</span><b>+5 wd</b></div><div><span>Critical joined</span><b>2</b></div></div><pre class="mono">DRAFT NARRATIVE — for review. Progress in August was 15% against 18% planned...</pre><div class="acts"><button type="button" class="b2 go">Export report</button><button type="button" class="b2">Ask: summarise this month</button></div></div></section></main></div><img src="img/c-A-status.png" width="1100" height="17" alt="Status bar"></div></sc-if>
+</div><div class="aside">
+<div class="card"><span class="lbl">What it must show</span><ul class="must"><li>Period KPIs, S-curve, variance</li><li>Draft narrative for review</li><li>Export on a click</li></ul></div>
+<div class="card"><span class="lbl">Motion (animate-ui)</span><div class="motion"><div class="m"><span>Chart</span><span>S-curve draws left to right, 400 ms</span></div></div></div>
+<div class="card"><span class="lbl">Stories</span><div class="stories"><div class="sto"><div class="sti"><span class="sid">CPA-052</span><span class="src">CPA</span><span class="stat later">Later</span></div><span class="stt">Monthly report and narrative</span></div></div></div>
+<div class="card"><span class="lbl">Where it lives</span><div class="where"><span>Its own top tab after install; report layout and dashboard tile.</span></div></div>
+</div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1500}}'>
+class Component extends DCLogic {
+state = { v: 'after' };
+renderVals() {
+const v = this.state.v;
+return { is_before: v === 'before', go_before: () => this.setState({ v: 'before' }), is_after: v === 'after', go_after: () => this.setState({ v: 'after' }) };
+}
+}
+</script>
+</body>
+</html>
