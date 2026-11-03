@@ -72,6 +72,11 @@ Canvas: https://claude.ai/artifact/DCPvShGCyb8N57AHjhcbD1 (source `docs/design/d
 - Behaviour change: an add-in package with any data file that fails validation is now refused whole, naming the file (`extInstall.installPackage`); before, bad items were skipped silently.
 - The long-running :33033 dev server failed the add-in tile picker until restarted (stale module graph); a fresh Vite from the same tree passes 13/13.
 
+## Manager decisions (2026-11-04, owner asleep, mandate in .checkpoints/manager-mandate.md)
+
+- `server/community.mjs`: no takeover of the stale hard-sec claim (coordinate skill: never take over a claim, not even a stale one). Showcase Publish of a dashboard template is blocked (400) until the owner releases or reassigns the claim; check `E:/devSchedule/wt-hard-sec` for uncommitted edits first.
+- `whatsNew.js` / `features.json` / `catalog.js` (claude-alice) and `package.json` / `ci-suites.mjs` / `test.yml` (cpa-continue): no edits here; the holders add the lines. The CPA session "Plugins for Community status" was sent the suite and door lines on 2026-11-04.
+
 ## Open questions (owner)
 
 PRD section 11: personal copy wanted; template default by project kind; Spider style bits; RD-07 reading; PowerPoint
@@ -94,6 +99,8 @@ export.
 | dsh-templates | 4 Templates + suggestions logic (`app/src/dashboard/templates.js`, `suggest.js`, `test-dashboard-templates.mjs`) | Agent-tool worktree | `.checkpoints/dsh-templates.md` |
 | dsh-agent | 6 Agent tools (`app/src/dashboard/tools.js`, `app/src/agent/**`, evalset, `test-dashboard-agent.mjs`); doors reported as lines (bridge claimed by cpa-continue) | Agent-tool worktree, Vite :33093 | `.checkpoints/dsh-agent.md` |
 | dsh-addins | 7 Add-ins (`dashboards` asset kind, code tiles on Board.jsx, Showcase share, `test-dashboard-addins.mjs`) | Agent-tool worktree, Vite :33094 | `.checkpoints/dsh-addins.md` |
+| dsh-gaps-board | D11 ghost tile, Change… button, From your words, row-2 placement, ragOf to board.js, one-image page PNG, one-row toolbar | Agent-tool worktree, Vite :33096 | `.checkpoints/dsh-gaps-board.md` |
+| dsh-gaps-panes | D05 pane bars by form, stacked placement, Mode ScaleUnit, pane strip | Agent-tool worktree, Vite :33097 | `.checkpoints/dsh-gaps-panes.md` |
 
 Page shape fixed for wave 2: `ext.DASH.boards = { pages: [{ id, title, filters: { wbs, phase, responsible, period }, widgets: [description with layout {x,y,w,h} on 12 columns] }] }`; old `ext.DASH.pages` / `layouts` stay and convert lazily.
 

@@ -234,6 +234,8 @@ draws on the Gantt timescale and scrolls with the Gantt.
 | DSH-040 | An add-in can ship widget descriptions and templates (a new `dashboards` asset kind) without code. | Installing a template-only add-in adds its templates to the gallery with its source badge |
 | DSH-041 | An add-in can ship a code tile (`dashboard.tile`, `kpi.card` placements made real): sandboxed frame, data only through the existing scoped `sol.*` calls, size from the grid. | A code tile cannot read data outside its declared scopes; uninstalling removes its tiles and leaves a placeholder that says which add-in is missing |
 | DSH-042 | Share a board or template from the Dashboard to the Community Showcase (consent tick, as Gantt layouts today). | Post carries the template; another user installs it from the post |
+
+> Status 2026-11-04: DSH-042 Publish is blocked: `server/community.mjs` must accept kind `dashboard` (file claimed by another session); the in-app share flow is built.
 | DSH-043 | Existing safety layers apply unchanged: package scan, per-call guard, org policy and kill list, scope tiers. | Killed add-in's tiles stop drawing and say why |
 
 ## 8. Scope
