@@ -141,6 +141,9 @@ export const ganttViewActions = {
       const mW = matx ? { lvl: cwv('m_lvl', MAT_COL_W.lvl), name: cwv('m_name', MAT_COL_W.name), code: cwv('m_code', MAT_COL_W.code), nums: matCols().map(c => ({ ...c, w: cwv('m_' + c.k, MAT_COL_W.num) })) } : null;
       const tableW = gt.view === 'tl' ? tableW0 : matx ? mW.lvl + mW.name + mW.code + mW.nums.reduce((t, c) => t + c.w, 0) : gt.view === 'res' ? eW.rname + eW.cap + eW.peak + eW.over + eW.util + eW.qty + eW.rdur + eW.cost : eW.id + eW.name + eW.code + eW.dur + eW.sd + eW.fd + eW.tf + spW + eW.chg;
       const chartW = Math.ceil(win * ppd) + 170;
+      // Spider-style split: the table pane has its own width (gantt.paneW, dragged on the divider) and scrolls its columns (gantt.tableX) apart from the chart
+      const paneW = gt.view !== 'tl' && gt.paneW > 0 ? Math.max(120, Math.min(tableW, Math.round(gt.paneW))) : tableW;
+      const tableX = Math.max(0, Math.min(tableW - paneW, Math.round(gt.tableX || 0)));
       const denseK = getPanels().get('header').density === 'compact' ? 0.82 : 1; // U10 density: compact rows
       const crk = critKind(); // F56: hatched / outline on critical bars
       const dens = userPref('density', 'auto'); // F40: 20 px default / 24 px comfortable; 'auto' keeps the size by activity count (and follows U10 compact)
@@ -699,7 +702,7 @@ export const ganttViewActions = {
         gtZoomKey: gs.ppd == null ? gs.zoom : null, // the one toolbar's timescale select (UX-01); null = a custom slider zoom
         gtPpdValue: +ppd.toFixed(2), gtPpdSlider: (val) => this.gtSet('ppd', val),
         // narrow host (rail + settings + agent open): under 240 px of chart beside a sticky table, the table scrolls with the chart so the scale and bars stay reachable
-        gtStick: (st.gtViewW || 1000) >= (matx ? tableW + 240 : 240),
+        gtStick: (st.gtViewW || 1000) >= (matx ? paneW + 240 : 240),
         gtSetViewW: (w) => { if (Math.abs((this.state.gtViewW || 0) - w) > 24) this.setState({ gtViewW: w }); },
         gtScroll: gs.zoom === 'fromDD' ? { key: 'dd' + (p.dataDate | 0) + ':' + ppd.toFixed(2), x: (p.dataDate | 0) * ppd } : range.from > 0 ? { key: 'rg' + range.from + ':' + ppd.toFixed(2), x: range.from * ppd } : null,
         gtScaleMenu: gt.scaleMenu || null, gtScaleMenuOpen: (x, y) => this.setState(s => ({ gantt: { ...(s.gantt || {}), scaleMenu: { x, y } } })), gtScaleMenuClose: () => this.setState(s => ({ gantt: { ...(s.gantt || {}), scaleMenu: null } })),
@@ -715,7 +718,8 @@ export const ganttViewActions = {
           { key: 'ov', label: tr('ws.gt.lg_overload'), swatch: 'width:10px; height:10px; border-radius:2px; background:#C2410C; display:inline-block;' },
           { key: 'cp', label: gs.histAvail ? 'availability' : 'capacity', swatch: 'width:12px; height:0; border-top:2px dashed #171717; display:inline-block;' },
         ])],
-        gtTableW: tableW, gtChartW: chartW, gtTotalW: tableW + chartW,
+        gtTableW: paneW, gtColsW: tableW, gtTableX: tableX, gtChartW: chartW, gtTotalW: paneW + chartW,
+        gtSetTableX: (x) => { if (Math.round(x) !== tableX) this.gtSet('tableX', Math.round(x)); },
         gtRowH: rowH, gtLinksTop: headerH + sumH, gtLinksH: Math.max(10, rowsH),
         gtHasDl: !!dlElapsed, gtDlX: +((dlElapsed || 0) * ppd).toFixed(1), gtDlLabel: 'deadline wd' + (p.deadlineWd || ''),
         gtChanges: view === 'act' && !dd.crashed && !lazy ? this.gtChangeTrack({ p, dd, cpm: bl }) : null, gtReduced: this.gtReduced(), gtCollapseCmd: (cmd) => this.gtCollapseCmd(cmd),
@@ -724,9 +728,10 @@ export const ganttViewActions = {
         gtMatNote: matNote,
         gtResX: (gt.view === 'res' || gt.view === 'mat') && !matBad ? this.gtResXModel({ matx, view, gs, rows: gtResRows, mats: mgr ? mgr.data.mats : null }) : null, // expandable resource / material rows: the switch, expand all, collapse all
         gtStatus: statusLine({ n: nAct, dataDate: p.dataDate > 0 ? this.fmtDate(p.dataDate) : '', linkBeam: gs.linkBeam ? (st.selection || '—') : null, drivingOnly: gs.linkDrivingOnly, counts: layersOn ? this.memoCpm('gtDcma', [p, bl], () => dcmaCounts(p, bl)) : null, tableW, ppd, materials: view === 'act' && !matMode && !matCount && !matInvalid && !matBad && !matLock ? '' /* the foot pill says it */ : gs.showMaterials ? (matStatus || tr('ws.f07.lg_nomaterials')) : (matMode ? matStatus : view === 'act' && !matCount ? tr('ws.f07.lg_nomaterials') : '') }),
-        gtSplit: view === 'act' ? {
-          w: eW.name, onDown: (e) => this.gtColDown('name', eW.name, e),
-          onFit: () => this.gtFitName(gtRows.filter(r => r.isAct && r.aid).map(r => r.name), Math.max(0, ...gtRows.filter(r => r.isAct && r.aid).map(r => r.lvl || 0))),
+        // the divider between the table pane and the chart: drag sets the pane width (all columns wide = no stored width), double-click shows every column
+        gtSplit: view !== 'tl' ? {
+          w: paneW, onDown: (e) => this.gtPaneDown(paneW, tableW, e),
+          onFit: () => this.setState(s => ({ gantt: { ...(s.gantt || {}), paneW: null, tableX: 0 } })),
         } : null,
         gtToggleMaterials: () => this.gtSet('showMaterials', !gs.showMaterials),
         gtDd: ddl, gtRootRow: lc.rootRow, gtPhaseText: phaseTextOf(p.ext), gtNotes: notes.map(n => ({ ...n, key: n.id })), gtPanels, gtAcwpRows: (gtPanels.find(q => q.key === 'acwp' && q.rows != null) || {}).rows ?? null, gtPaneCount: gtPanels.length, gtDiagrams: { panes: gs.panels, on: gs.diagrams !== false, spider: !!p.spiderSource, edit: (a, arg) => this.gtPaneEdit(!!p.spiderSource, a, arg) }, gtOnlyCount: revCmp ? revCmp.only.length : 0,

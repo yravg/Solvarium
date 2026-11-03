@@ -50,6 +50,10 @@ const MODE_IC = { act: 'gantt', res: 'users', tl: 'clock', mat: 'layers' };
 const VIRT_ROWS = 400, HEAD_H = 76; // sticky scale (46) + project summary row (30) above the first row
 
 const NO_APP = { state: {} }; // the static render of the test suites passes no app
+// Spider-style table pane: clip the columns at the pane width, shift them by --gt-tx (the pane's own scrollbar)
+const PANE_CLIP = '[data-testid="gantt-scroll"] [data-gt-table]{overflow:hidden}';
+const PANE_SHIFT = '[data-testid="gantt-scroll"] [data-gt-table]>*{transform:translateX(calc(var(--gt-tx,0px) * -1))}';
+
 export default function GanttTab({ v, ctx, app = NO_APP }) {
   useWsStrings(); // the Gantt menus, panes and column chooser read feature-window strings (lazy chunk)
   // follow the Time–Cost playback line: keep it in view as it moves
@@ -154,6 +158,8 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
   // T-17-02: in ar/ur the activity table mirrors (dir=rtl) but the chart block stays ltr, so the time axis reads earliest on the left.
   const td = isRtl(useLocale()) ? 'rtl' : undefined;
   const playX = v.gtPlay ? v.gtPlay.x : null;
+  const tblBarRef = React.useRef(null);
+  React.useEffect(() => { const el = tblBarRef.current; if (el && Math.abs(el.scrollLeft - (v.gtTableX || 0)) > 1) el.scrollLeft = v.gtTableX || 0; }, [v.gtTableX, v.gtTableW]);
   React.useEffect(() => {
     const el = scRef.current; if (!el || playX == null) return;
     const x = v.gtTableW + playX, left = el.scrollLeft + v.gtTableW, right = el.scrollLeft + el.clientWidth - 40;
@@ -416,8 +422,11 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
             ) : null}
           </div>
         ) : (
+        <div style={{ flex: 1, minHeight: 0, position: 'relative', display: 'flex', flexDirection: 'column' }}>
+        {/* Spider-style split: the table pane clips its columns and shifts them by --gt-tx (its own scrollbar below); the chart scrolls on its own */}
+        {v.gtColsW > v.gtTableW ? <style>{PANE_CLIP + (v.gtTableX > 0 ? PANE_SHIFT : '')}</style> : null}
         <div ref={scRef} dir="ltr" data-testid="gantt-scroll" style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
-          <div ref={contentRef} style={{ position: 'relative', width: v.gtTotalW }} onMouseMove={cursorMove} onMouseLeave={cursorHide}
+          <div ref={contentRef} style={{ position: 'relative', width: v.gtTotalW, '--gt-tx': (v.gtTableX || 0) + 'px' }} onMouseMove={cursorMove} onMouseLeave={cursorHide}
             {...(v.gtActMode ? { role: 'treegrid', 'aria-label': tr('ws.gt.grid_label'), 'aria-description': tr('ws.gt.grid_hint'), 'aria-rowcount': rows.length + 2, 'aria-multiselectable': 'false', onKeyDown: gridKey } : {})}>
             {v.gtEdit ? <GanttInteract v={v} host={contentRef} onColumns={(col) => setFieldsDlg({ at: col == null ? null : String(col) })} /> : null}
             <style>{'@keyframes gtFlash{from{background-color:var(--track)}to{background-color:rgba(255,243,176,0)}}.gt-flash{animation:gtFlash 800ms ease-out}@keyframes gtGhost{from{opacity:.95}to{opacity:0}}.gt-ghostbar{border:1.5px dashed var(--line-2);background:rgba(194,182,149,.35);border-radius:2px;z-index:1;pointer-events:none;animation:gtGhost 600ms ease-out forwards}@keyframes gtRowIn{from{opacity:0}to{opacity:1}}.gt-rowin{animation:gtRowIn 120ms ease-out}@media (prefers-reduced-motion:reduce){.gt-flash,.gt-ghostbar,.gt-rowin{animation:none!important}}'}</style>
@@ -442,8 +451,6 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                     {v.gtColDown ? <div onPointerDown={e => v.gtColDown(c.k, c.w, e)} title={tr('gantttab.drag_to_resize_table')} className="hv-split" style={{ position: 'absolute', insetInlineEnd: -4, top: 0, bottom: 0, width: 9, cursor: 'col-resize', zIndex: 5, touchAction: 'none' }} /> : null}
                   </div>
                 ))}
-                {v.gtSplit ? <div data-testid="gantt-splitter" role="separator" aria-orientation="vertical" title={tr('ws.f07.splitter_title')} className="hv-split" onPointerDown={v.gtSplit.onDown} onDoubleClick={v.gtSplit.onFit}
-                  style={{ position: 'absolute', insetInlineEnd: -4, top: 0, bottom: 0, width: 9, cursor: 'col-resize', zIndex: 6, touchAction: 'none', display: 'flex', justifyContent: 'center' }}><span style={{ width: 3, height: 22, alignSelf: 'center', borderRadius: 2, background: 'var(--line-2)' }} /></div> : null}
               </div>
               <div data-testid="gantt-scale" role={v.gtActMode ? 'columnheader' : undefined} aria-label={v.gtActMode ? 'Gantt' : undefined} onContextMenu={e => { if (!v.gtActMode) return; e.preventDefault(); v.gtScaleMenuOpen(e.clientX, e.clientY); }} style={{ width: v.gtChartW, flex: 'none', position: 'relative', overflow: 'hidden' }}>
                 {v.gtMonths.map(m => (
@@ -704,6 +711,10 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
               </svg>
             ) : null}
           </div>
+        </div>
+        {v.gtColsW > v.gtTableW && v.gtStick !== false ? <div ref={tblBarRef} data-testid="gantt-table-scroll" aria-label={tr('ws.f07.splitter_title')} onScroll={e => v.gtSetTableX(e.currentTarget.scrollLeft)} style={{ flex: 'none', width: v.gtTableW, overflowX: 'scroll', overflowY: 'hidden', borderTop: '1px solid var(--line)' }}><div style={{ width: v.gtColsW, height: 1 }} /></div> : null}
+        {v.gtSplit && v.gtStick !== false ? <div data-testid="gantt-splitter" role="separator" aria-orientation="vertical" aria-valuenow={v.gtTableW} aria-valuemax={v.gtColsW} title={tr('ws.f07.splitter_title')} className="hv-split" onPointerDown={v.gtSplit.onDown} onDoubleClick={v.gtSplit.onFit}
+          style={{ position: 'absolute', left: v.gtTableW - 3, top: 0, bottom: 0, width: 7, cursor: 'col-resize', zIndex: 45, touchAction: 'none', display: 'flex', justifyContent: 'center' }}><span style={{ width: 3, height: '100%', background: 'var(--line-2)' }} /></div> : null}
         </div>
         )}
 
