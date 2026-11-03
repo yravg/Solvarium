@@ -57,3 +57,19 @@
 .smod-sti { color: var(--accent-ink); }
 .ws-status button.it.smod-sti { padding: 0 10px; border-right: 1px solid var(--line); }
 .smod-sti.bad { color: var(--bad-ink); }
+/* MOD-009 Make a mod: the draft card (HM18) */
+.smod-draft { border: 1px solid var(--line-2); border-radius: var(--radius-m); padding: 12px; margin-bottom: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.smod-draft.bad { border-color: var(--bad-line); background: var(--bad-soft); }
+.smod-draft p { margin: 0; }
+.smod-dl { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.smod-dt { font-size: 15px; }
+.smod-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.smod-flow span { font-size: 12px; padding: 2px 8px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--card); }
+.smod-flow span + span::before { content: '\2192'; margin-right: 6px; color: var(--muted); }
+.smod-flow span.a { background: var(--accent-soft); color: var(--accent-ink); border-color: transparent; }
+.smod-dperm { margin: 0; padding-left: 18px; color: var(--text-2); }
+.smod-pv .smod-view p:last-child, .smod-pv .smod-list, .smod-pv .smod-table { margin-bottom: 0; }
+.smod-btn.pri { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.smod-btn.pri:disabled { background: var(--card-2); color: var(--dim); }
+.smod-sp { flex: 1; }
+.smod-code { margin: 0; padding: 8px 10px; max-height: 260px; overflow: auto; font-family: var(--font-code); font-size: 12px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-s); white-space: pre-wrap; }

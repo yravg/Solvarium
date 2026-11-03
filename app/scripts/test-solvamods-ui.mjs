@@ -2,7 +2,9 @@
 // a mod installed from a .solx file through the Mods screen and the Store consent (points and tier shown) puts a band on Home, an item in the
 // status bar, a From mods item in the Skedy menu tab, a panel in the work pane and a /command in the composer; a mod button only proposes;
 // a crashing mod shows its error with Disable mod while Home keeps working; Safe mode hides every point and brings them back; offline the
-// installed mod still runs. Screenshots go to SHOTS (default /tmp/claude-0): mods-band-panel-status.png, mods-slash.png, mods-screen-safe.png.
+// installed mod still runs. MOD-010: the example mod Critical path watcher from the Store says what changed after a recalculation; MOD-009:
+// "make a mod: ..." in the composer drafts a mod in Mods (flow, permissions, preview), nothing runs until Install for me and the consent.
+// Screenshots go to SHOTS (default /tmp/claude-0): mods-band-panel-status.png, mods-slash.png, mods-screen-safe.png, p4-mods-watcher.png, p4-mods-draft.png.
 // Needs a dev server on UI_URL (default http://127.0.0.1:33033). Run from app/: node scripts/test-solvamods-ui.mjs
 import { chromium } from 'playwright';
 import { writeSolx } from '../src/plugins/solx.js';
@@ -50,7 +52,7 @@ const count = (sel) => pg.locator(sel).count();
 const wait = (sel, timeout = 15000) => pg.waitForSelector(sel, { timeout }).catch(() => null);
 
 // ---- no mod: nothing of the mod host
-const early = reqs.filter(u => /ModSlots|modHost|viewTree|ModView|F184Window/.test(u));
+const early = reqs.filter(u => /ModSlots|modHost|viewTree|ModView|F184Window|makeMod|ModDraft/.test(u));
 ok(!early.length, 'X-003: with no mod installed the mod host never loads | ' + early.join());
 ok(await count('[data-testid=smod-bands]') === 0 && await count('[data-testid^=home-grp-mods]') === 0, 'no band, no From mods group');
 
@@ -140,7 +142,69 @@ await pg.screenshot({ path: SHOTS + '/mods-screen-safe.png' });
 ok(await pg.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('solvarium.mods.safe.v1:') && localStorage.getItem(k) === '1')), 'Safe mode is remembered per user');
 await pg.locator('[data-testid=f184-safe-switch]').click(); await wait('[data-testid="smod-band-acme.lookahead-watch"]');
 ok(await count('[data-testid="smod-band-acme.lookahead-watch"]') === 1, 'Safe mode off: the band comes back');
-await pg.evaluate(async () => { const m = await import('/src/plugins/extBoot.js'); await m.sharedRegistry().uninstall('acme.lookahead'); await m.sharedRegistry().uninstall('acme.crash'); });
+// ---- MOD-010: the example mod Critical path watcher, from the Store like the other first-party packs
+await pg.evaluate(() => window.__wsApp.wsOpen('F171')); await wait('[data-testid=f171]');
+await pg.locator('[data-testid=f171-nav-all]').click(); await wait('[data-testid="f171-get-solvarium.cp-watcher"]', 20000);
+ok(await count('[data-testid="smod-band-solvarium.cp-watcher-watch"]') === 0, 'MOD-010: off by default (in the Store, not installed): no watcher band');
+await pg.locator('[data-testid="f171-get-solvarium.cp-watcher"]').click(); await wait('[data-testid=f171-dlg-mod]');
+ok(/T0 Read/.test(await pg.locator('[data-testid=f171-dlg-mod]').innerText().catch(() => '')) && /band/.test(await pg.locator('[data-testid=f171-dlg-mod]').innerText().catch(() => '')), 'the consent shows a T0 band');
+await pg.locator('[data-testid=f171-dlg-terms]').check(); await pg.locator('[data-testid=f171-dlg-install]').click();
+await wait('[data-testid="smod-band-solvarium.cp-watcher-watch"]', 20000);
+ok(/Watching the critical path: \d+ critical activities/.test(await pg.locator('[data-testid="smod-band-solvarium.cp-watcher-watch"]').innerText().catch(() => '')), 'installed: the band starts watching');
+const orig = await pg.evaluate(() => JSON.stringify(window.__wsApp.project));
+const grown = await pg.evaluate(() => { // a non-critical activity made 30 days longer than its float, then the recalculation hook
+  const app = window.__wsApp, b = app.baseline, a = app.project.activities.find(x => x.dur > 0 && b.TF[x.id] > 0);
+  app.wsCommit({ ...app.project, activities: app.project.activities.map(x => (x.id === a.id ? { ...x, dur: x.dur + b.TF[x.id] + 30 } : x)) }, 'test: longer ' + a.id);
+  return a.id;
+});
+await pg.waitForTimeout(600); await pg.evaluate(() => window.__wsApp.wsHook('cpm.solved'));
+await pg.waitForFunction((id) => (document.querySelector('[data-testid="smod-band-solvarium.cp-watcher-watch"]') || {}).innerText?.includes('+ ' + id), grown, { timeout: 15000 }).catch(() => {});
+const wtxt = await pg.locator('[data-testid="smod-band-solvarium.cp-watcher-watch"]').innerText().catch(() => '');
+ok(wtxt.includes('+ ' + grown) && /joined/.test(wtxt) && /finish moved from/.test(wtxt), 'after the recalculation the band says what joined the critical path and where the finish moved | ' + wtxt.replace(/\n/g, ' ').slice(0, 200));
+await pg.evaluate(() => window.__wsApp.setState({ tab: 'home' })); await pg.waitForTimeout(300);
+await pg.screenshot({ path: SHOTS + '/p4-mods-watcher.png' });
+await pg.evaluate(() => window.__wsApp.wsOpen('F184')); await wait('[data-testid="f184-switch-solvarium.cp-watcher"]');
+await pg.locator('[data-testid="f184-switch-solvarium.cp-watcher"]').click(); await pg.waitForTimeout(800);
+ok(await count('[data-testid="smod-band-solvarium.cp-watcher-watch"]') === 0, 'disabled: the watcher band is gone');
+await pg.evaluate((p) => window.__wsApp.wsCommit(JSON.parse(p), 'test: back'), orig);
+
+// ---- MOD-009: Make a mod from the Home composer
+const sched0 = await pg.evaluate(() => JSON.stringify(window.__wsApp.project.activities));
+await pg.locator('[data-testid=home-cmp-text]').fill('make a mod: show a band when the finish slips more than 5 days');
+await pg.keyboard.press('Enter');
+await wait('[data-testid=ws-dock-home] [data-testid=f184-draft]', 20000);
+ok(await count('[data-testid=ws-dock-home] [data-testid=f184-draft]') === 1, 'the draft opens in Mods, in the work pane');
+ok((await pg.locator('[data-testid=f184-draft-name]').innerText().catch(() => '')) === 'Finish slip band', 'Skedy drafted the band');
+const flow = await pg.locator('[data-testid=f184-draft-flow]').innerText().catch(() => '');
+ok(/hook cpm\.solved/.test(flow) && /over 5 wd/.test(flow), 'HM18 flow: hook cpm.solved, compare, band if over 5 wd | ' + flow.replace(/\n/g, ' '));
+ok(/T0 Read/.test(await pg.locator('[data-testid=f184-draft-needs]').innerText().catch(() => '')), 'the permissions it needs: T0 Read');
+ok(/Finish slip: the finish is 6 wd later than \d{4}-\d\d-\d\d, more than 5 wd\./.test(await pg.locator('[data-testid=f184-draft-preview]').innerText().catch(() => '')), 'a preview from the open schedule');
+await pg.waitForFunction(() => window.__wsApp.state.agent.msgs.some(m => m.role === 'agent' && /Finish slip band/.test(m.text || '')), null, { timeout: 15000 }).catch(() => {});
+ok(await pg.evaluate(() => window.__wsApp.state.agent.msgs.some(m => m.role === 'agent' && /Finish slip band/.test(m.text || ''))), 'Skedy replies in the thread | ' + JSON.stringify(await pg.evaluate(() => window.__wsApp.state.agent.msgs.slice(-2).map(m => [m.role, (m.text || '').slice(0, 120), m.mode]))));
+ok(await pg.evaluate(async () => { const m = await import('/src/plugins/extBoot.js'); return !(await m.sharedRegistry().get('local.finish-band')) && !(window.__wsApp._xMods || new Map()).has('local.finish-band'); }), 'the draft is not installed and does not run');
+ok(await pg.evaluate(() => JSON.stringify(window.__wsApp.project.activities)) === sched0, 'the schedule is unchanged');
+await pg.locator('[data-testid=f184-draft-code]').click();
+ok(/sol\.cpm\.current/.test(await pg.locator('[data-testid=f184-draft-source]').innerText().catch(() => '')), 'Show code shows the manifest and the worker code');
+await pg.screenshot({ path: SHOTS + '/p4-mods-draft.png' });
+await pg.locator('[data-testid=f184-draft-install]').click(); await wait('[data-testid=f171-dlg-mod]');
+ok(/T0 Read/.test(await pg.locator('[data-testid=f171-dlg-mod]').innerText().catch(() => '')), 'Install for me goes through the Store consent');
+await pg.locator('[data-testid=f171-dlg-terms]').check(); await pg.locator('[data-testid=f171-dlg-install]').click();
+await pg.waitForFunction(async () => { const m = await import('/src/plugins/extBoot.js'); return !!(await m.sharedRegistry().get('local.finish-band')); }, null, { timeout: 15000 }).catch(() => {});
+ok(await pg.evaluate(async () => { const m = await import('/src/plugins/extBoot.js'); const r = await m.sharedRegistry().get('local.finish-band'); return !!r && r.enabled !== false; }), 'installed locally, in this browser');
+await pg.waitForTimeout(800);
+ok(await count('[data-testid="smod-band-local.finish-band-main"]') === 0 && await pg.evaluate(() => JSON.stringify(window.__wsApp.project.activities)) === sched0, 'no slip yet: the band stays hidden, the schedule unchanged');
+// a panel from the Assist path (the same agentSend), then Discard
+await pg.evaluate(() => window.__wsApp.agentSend('make a mod: a panel with a list of the critical activities'));
+await wait('[data-testid=f184-draft-name]');
+await pg.waitForFunction(() => (document.querySelector('[data-testid=f184-draft-name]') || {}).textContent === 'Critical activities panel', null, { timeout: 15000 }).catch(() => {});
+ok(await pg.locator('[data-testid=f184-draft-preview] li').count() > 0, 'Assist path: a panel draft with its list preview');
+await pg.locator('[data-testid=f184-draft-discard]').click(); await pg.waitForTimeout(400);
+ok(await count('[data-testid=f184-draft]') === 0, 'Discard clears the draft');
+await pg.evaluate(() => window.__wsApp.agentSend('make a mod that deletes the milestones'));
+await pg.waitForFunction(() => window.__wsApp.state.agent.msgs.some(m => m.role === 'agent' && /only reads the schedule/.test(m.text || '')), null, { timeout: 15000 }).catch(() => {});
+ok(await pg.evaluate(() => window.__wsApp.state.agent.msgs.some(m => m.role === 'agent' && /only reads the schedule/.test(m.text || ''))) && await count('[data-testid=f184-draft]') === 0, 'a mod that would change the schedule is refused in words');
+
+await pg.evaluate(async () => { const m = await import('/src/plugins/extBoot.js'); for (const k of ['acme.lookahead', 'acme.crash', 'solvarium.cp-watcher', 'local.finish-band']) await m.sharedRegistry().uninstall(k); });
 
 ok(!errs.length, 'no page errors | ' + errs.slice(0, 3).join(' | '));
 await b.close();
