@@ -79,6 +79,9 @@ Canvas: https://claude.ai/artifact/DCPvShGCyb8N57AHjhcbD1 (source `docs/design/d
 
 ## Open questions (owner)
 
+- **Showcase Publish (owner):** release or reassign the hard-sec claim on `server/community.mjs` so it can accept kind `dashboard` (lines in "Lines waiting for claimed files"). hard-sec has 3 unmerged security commits and uncommitted edits in `E:/devSchedule/wt-hard-sec`, so nobody touches the file until you decide. Until then Publish returns 400.
+- **Gate 262/264:** the 2 failures sit in claimed files: `test:agent` csv case reads `app/src/io/readSchedule.js` (claude-alice), `test:cpa` checks `server/bridge/registry.json` (cpa-continue). Their holders fix them.
+
 PRD section 11: personal copy wanted; template default by project kind; Spider style bits; RD-07 reading; PowerPoint
 export.
 
