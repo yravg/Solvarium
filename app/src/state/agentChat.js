@@ -98,8 +98,8 @@ export const agentChatActions = {
         if (w) { await reply(w); return; }
       }
       { const x = (this._xTools && this._xTools.size ? await import('../plugins/agentTools.js').then(m => m.agentExtTurn(this, msg, { by })) : null) || (/\b(make|create|build|draft|write|buat\w*)\b[^.?!]{0,20}\bmod\b/i.test(msg) ? await import('../plugins/makeModChat.js').then(m => m.makeModTurn(this, msg)) : null) || (/\b(community|forum|komunitas)\b/i.test(msg) ? await import('../community/agentSearch.js').then(m => m.agentCommunityTurn(msg)).catch(() => null) : null); if (x) { await reply(x); return; } } // PLG-052 extension agent tools, MOD-009 make a mod (a draft, plugins/makeModChat.js), then community search (read only)
-      const q = Agent.matchQuery(p, msg, { lastDiagnoseId: this.state.agent.lastDiagnoseId });
-      if (q) turn.queryType = q.type;
+      if (/\b(?:create|build|make|generate|draft|prepare|set\s+up|buat(?:kan)?|bikin|susun)\b[^.?!]{0,40}\b(?:schedules?|programmes?|jadwal)\b[^.?!]{0,20}\b(?:of|for|untuk)\b|\bnew\s+(?:schedule|project)\s+(?:of|for)\b/i.test(msg)) { gate('help'); step('build', 'Opening the Schedule Builder'); await reply({ role: 'agent', text: 'I can build it with the **Schedule Builder**: your description is filled in, then up to six scope questions (each can be skipped), a detail level, and Generate. The engine checks the schedule before anything opens, and you choose to open it as a new project or a version.', chips: [], mode: 'rules', builder: { describe: msg } }); return; } // GEN: "create a schedule of / for X" is a new schedule, not an edit of the open one; the reply opens the builder (agent/scheduleBuilder.js)
+      const q = Agent.matchQuery(p, msg, { lastDiagnoseId: this.state.agent.lastDiagnoseId }); if (q) turn.queryType = q.type;
       if (q && q.type !== 'count' && q.type !== 'fix_housekeeping') {
         gate('q:' + q.type);
         step('q', 'Answering from the schedule', q.type); const a = await this.agentAnswerQuery(q);
@@ -186,7 +186,7 @@ export const agentChatActions = {
               const w = await import('../workspace/logic/chatWire.js').then(m => m.chatIntentScenario(this, gi, msg), () => null);
               if (w) { await reply({ ...w, mode: modeTag }); return; }
             }
-            await reply(cat ? (await import('../agent/catalogue.js')).modelAnswer(this._catalogue, cat, out.text, modeTag) /* HUB-022: unknown feature -> offline answer */ : { role: 'agent', text: out.text, chips: grounding.chips, mode: modeTag, opens: [...new Set(out.text.match(/Fd{2,3}/g) || [])].map(feature => ({ feature })) }); // HUB-024: a feature the model names gets its Open chip (Home opens it in the work pane)
+            await reply(cat ? (await import('../agent/catalogue.js')).modelAnswer(this._catalogue, cat, out.text, modeTag) /* HUB-022: unknown feature -> offline answer */ : { role: 'agent', text: out.text, chips: grounding.chips, mode: modeTag, opens: [...new Set(out.text.match(/\bF\d{2,3}\b/g) || [])].map(feature => ({ feature })) }); // HUB-024: a feature the model names gets its Open chip (Home opens it in the work pane)
             return;
           }
         } catch (e) {

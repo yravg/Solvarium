@@ -10,9 +10,11 @@ import LazyBoundary from './LazyBoundary.jsx';
 import { ProposalCard, Thumbs, RefChips, MsgTools } from './AgentTab.jsx';
 
 const AgentCards = React.lazy(() => import('./AgentCards.jsx'));
+const ScheduleBuilder = React.lazy(() => import('./ScheduleBuilder.jsx'));
 
 export default function HomeThread({ v }) {
   const end = React.useRef(null);
+  const [building, setBuilding] = React.useState(null); // the description a "create a schedule of ..." reply hands to the Schedule Builder
   const groups = v.agEntityGroups || { wbs: [] };
   let wbsLabels; const labelsOf = () => wbsLabels || (wbsLabels = pillLabels(groups.wbs)); // once per render, only when a message shows a pill
   React.useEffect(() => { if (end.current) end.current.scrollIntoView({ block: 'end' }); }, [v.agMsgs.length, v.agBusy, (v.agStream || '').length]);
@@ -36,6 +38,7 @@ export default function HomeThread({ v }) {
             <div className="ag-body"><Markdown text={m.text} nums={m.nums} onNum={v.onAgNum} /></div>
             <MatchRows groups={m.matchGroups} onFocus={v.onAgMatchFocus} flat />
             {m.proposal ? <ProposalCard p={m.proposal} onDecide={v.onAgentDecide} onFocus={v.onAgMatchFocus} flat /> : null}
+            {m.raw && m.raw.builder ? <div><button type="button" className="btn primary" data-testid="home-build-open" onClick={() => setBuilding(m.raw.builder.describe)}>{tr('ws.hub.build_open')}</button></div> : null}
             <LazyBoundary name="Cards"><AgentCards m={m} v={v} /></LazyBoundary>
             <div className="ag-foot"><Thumbs msgKey={m.key} vote={m.feedback} onFeedback={v.onAgentFeedback} flat /><RefChips refs={m.refs} /></div>
             {m.text ? <MsgTools m={m} /> : null}
@@ -52,6 +55,10 @@ export default function HomeThread({ v }) {
         ) : null}
       </PillLabels.Provider>
       <div ref={end} />
+      {building ? (
+        <div className="home-build" role="dialog" aria-modal="true" aria-label={tr('ws.home.build_label')} onKeyDown={e => { if (e.key === 'Escape') setBuilding(null); }}>
+          <React.Suspense fallback={null}><ScheduleBuilder b={v.builder || {}} describe={building} onClose={() => setBuilding(null)} /></React.Suspense>
+        </div>) : null}
     </div>
   );
 }

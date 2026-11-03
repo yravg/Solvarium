@@ -20,6 +20,8 @@ const en = {
   'ws.hub.thread_assist': 'Open in Assist',
   'ws.hub.thread_new': 'New chat',
   'ws.hub.thread_resume': 'Back to the chat ({n} messages)',
+  'ws.hub.build_open': 'Open the Schedule Builder',
+  'ws.home.mb_collapse': 'Hide the menu', 'ws.home.mb_expand': 'Show the menu',
 };
 const id = {
   'ws.hub.pane': 'Panel kerja',
@@ -41,5 +43,7 @@ const id = {
   'ws.hub.thread_assist': 'Buka di Assist',
   'ws.hub.thread_new': 'Obrolan baru',
   'ws.hub.thread_resume': 'Kembali ke obrolan ({n} pesan)',
+  'ws.hub.build_open': 'Buka Penyusun Jadwal',
+  'ws.home.mb_collapse': 'Sembunyikan menu', 'ws.home.mb_expand': 'Tampilkan menu',
 };
 export default { en, id };
