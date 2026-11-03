@@ -12,6 +12,9 @@
 //   peak      weight on the sum of peak usage over resources (smooths demand)
 //   late      weight on days past project.deadlineWd (zero when no deadline)
 //   mobil     weight per mobilisation: a resource idle for more than `mobilGap` days (default 5) that comes back counts one more (`mobilisation`)
+//   rank      ALICE ranked objectives (G10): keys of RANK_KEYS in priority order; when set the score is the term vector in that order,
+//             compared lexicographically (compareScores), and the weights are ignored. preset: a name of ALICE_PRESETS that fills rank.
+//             crews = sum over resources of the peak units in use (the crews the plan needs); compact = sum over WBS groups of their span (days).
 //   milestones  per-activity finish curve: `late` money (or weight units) per day finishing after `target`, `early` per day finishing before it
 //               (negative `early` = a bonus for finishing early). The curve is evaluated on the activity's levelled finish day.
 // Strict (Q-OPT-1, decided as: hard constraints are proven, not assumed): a plan is accepted only when the engine's own feasibility audit
@@ -20,13 +23,27 @@
 // rule plan is returned instead and `strict.fallback` says so.
 import * as E from '../../engine/engine.js';
 
-export const DEFAULT_SPEC = { makespan: 1, cost: 0, idle: 0, peak: 0, late: 0, mobil: 0, mobilGap: 5, milestones: [] };
+export const DEFAULT_SPEC = { makespan: 1, cost: 0, idle: 0, peak: 0, late: 0, mobil: 0, mobilGap: 5, milestones: [], rank: [] };
+export const RANK_KEYS = ['late', 'makespan', 'crews', 'milestones', 'compact', 'idle', 'peak', 'cost', 'mobil'];
+// ALICE's list: Minimize overall constraint tardiness (late), project duration (makespan), number of crews (crews), Prioritize end milestones
+// (milestones), Maximize compactness by custom property / areas (compact), Minimize resource idle time (idle). "ALICE Default" = the ticked ones as shown.
+export const ALICE_PRESETS = { 'ALICE Default': ['late', 'makespan', 'crews', 'milestones', 'idle'], 'Duration': ['makespan', 'late'], 'Resources': ['crews', 'idle', 'makespan'], 'Cost': ['cost', 'makespan'] };
+/** <0 when a is better. Numbers compare by value; vectors lexicographically (1e-9 tolerance); a failed plan (Infinity) is worst. */
+export function compareScores(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b)) {
+    const x = Array.isArray(a) ? 0 : a, y = Array.isArray(b) ? 0 : b;
+    return x === y ? 0 : x === Infinity ? 1 : y === Infinity ? -1 : x - y;
+  }
+  for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 1e-9) return a[i] - b[i];
+  return 0;
+}
 const num = (v, d = 0) => (Number.isFinite(+v) ? +v : d);
 
 export function normalizeSpec(spec = {}) {
   const s = { ...DEFAULT_SPEC, ...spec };
   for (const k of ['makespan', 'cost', 'idle', 'peak', 'late', 'mobil']) s[k] = Math.max(0, num(s[k], DEFAULT_SPEC[k]));
   s.mobilGap = Math.max(0, Math.round(num(s.mobilGap, DEFAULT_SPEC.mobilGap)));
+  s.rank = [...new Set((spec.preset && ALICE_PRESETS[spec.preset]) || spec.rank || [])].filter(k => RANK_KEYS.includes(k));
   s.milestones = (spec.milestones || []).filter(m => m && m.id != null && Number.isFinite(+m.target)).map(m => ({ id: m.id, target: +m.target, early: num(m.early), late: Math.max(0, num(m.late)) }));
   return s;
 }
@@ -45,7 +62,7 @@ export function mobilisation(project, res, gap = DEFAULT_SPEC.mobilGap) {
 export function buildObjective(specIn) {
   const spec = normalizeSpec(specIn);
   const terms = (project, res) => {
-    const c = spec.cost || spec.idle ? E.computeCosts(project, res) : null;
+    const c = spec.cost || spec.idle || spec.rank.length ? E.computeCosts(project, res) : null;
     let idle = 0, peak = 0;
     if (c) for (const r of project.resources) { const x = c.idleByRes[r.id]; if (x) { idle += x.idleUnitDays; peak += x.peak; } }
     const msDetail = [];
@@ -54,11 +71,19 @@ export function buildObjective(specIn) {
       msDetail.push({ id: m.id, finish: f, target: m.target, value: f > m.target ? (f - m.target) * m.late : (m.target - f) * m.early });
     }
     const ms = msDetail.reduce((s, x) => s + x.value, 0);
-    return { makespan: res.makespan, cost: c ? c.total : 0, idle, peak: c ? peak : 0, late: c ? c.lateWd : 0, mobil: spec.mobil ? mobilisation(project, res, spec.mobilGap).events : 0, milestones: ms, msDetail };
+    let crews = 0, compact = 0;
+    if (spec.rank.length) {
+      for (const r of project.resources) { const u = (res.usage || {})[r.id]; if (u) crews += Math.max(0, ...u); }
+      const span = {};
+      for (const a of project.activities) { if (!a.wbs || res.S[a.id] == null) continue; const g = (span[a.wbs] ||= [Infinity, -Infinity]); g[0] = Math.min(g[0], res.S[a.id]); g[1] = Math.max(g[1], res.F[a.id]); }
+      for (const g of Object.values(span)) compact += g[1] - g[0];
+    }
+    return { makespan: res.makespan, cost: c ? c.total : 0, idle, peak: c ? peak : 0, late: c ? c.lateWd : 0, mobil: spec.mobil || spec.rank.includes('mobil') ? mobilisation(project, res, spec.mobilGap).events : 0, milestones: ms, msDetail, crews, compact };
   };
   const score = (project, res) => {
     if (!res || !res.ok) return Infinity;
     const t = terms(project, res);
+    if (spec.rank.length) return spec.rank.map(k => t[k]);
     return spec.makespan * t.makespan + spec.cost * t.cost + spec.idle * t.idle + spec.peak * t.peak + spec.late * t.late + spec.mobil * t.mobil + t.milestones;
   };
   return { spec, score, terms };
@@ -72,7 +97,8 @@ function plan(project, order, strict) {
   return { res };
 }
 
-export function optimizeObjective(project, specIn, { seed = 12, iters = 400, strict = false, rules = ['LST', 'LFT', 'SLK', 'ES', 'MTS'] } = {}) {
+export function optimizeObjective(project, specIn, { seed = 12, iters = 400, strict = false, rules = ['LST', 'LFT', 'SLK', 'ES', 'MTS'], budgetMs = Infinity } = {}) {
+  const t0 = Date.now(); // ALICE "Max run time": the search stops at the budget; the rule plans always run
   const obj = buildObjective(specIn), rnd = E.mulberry32(seed);
   let tried = 0, rejected = 0, best = null;
   const consider = (order) => {
@@ -80,27 +106,27 @@ export function optimizeObjective(project, specIn, { seed = 12, iters = 400, str
     const p = plan(project, order, strict); if (!p) return null;
     if (p.rejected) { rejected++; return null; }
     const sc = obj.score(project, p.res);
-    if (!best || sc < best.score - 1e-12) best = { order: order.slice(), res: p.res, score: sc, audit: p.audit || null };
+    if (!best || compareScores(sc, best.score) < -1e-12) best = { order: order.slice(), res: p.res, score: sc, audit: p.audit || null };
     return sc;
   };
   const starts = rules.map(r => E.makeOrder(project, r));
   let baseline = null;
-  for (const o of starts) { const sc = consider(o); if (sc != null && (!baseline || sc < baseline.score)) baseline = { rule: rules[starts.indexOf(o)], score: sc }; }
+  for (const o of starts) { const sc = consider(o); if (sc != null && (!baseline || compareScores(sc, baseline.score) < 0)) baseline = { rule: rules[starts.indexOf(o)], score: sc }; }
   if (!best) return { ok: false, error: strict ? 'no rule plan passes the feasibility audit' : 'no feasible plan', tried, strict: strict ? { rejected, fallback: false } : null };
   // seeded local search: swap / insert moves on the priority order, accept equal or better (never a worse score), same count of evaluations every run
   let cur = best.order.slice(), curScore = best.score;
   const n = cur.length;
-  for (let k = 0; k < iters && n > 1; k++) {
+  for (let k = 0; k < iters && n > 1 && Date.now() - t0 < budgetMs; k++) {
     const cand = cur.slice(), i = Math.floor(rnd() * n), j = Math.floor(rnd() * n);
     if (rnd() < 0.5) { const t = cand[i]; cand[i] = cand[j]; cand[j] = t; } else { const [x] = cand.splice(i, 1); cand.splice(j, 0, x); }
     const sc = consider(cand);
-    if (sc != null && sc <= curScore) { cur = cand; curScore = sc; }
+    if (sc != null && compareScores(sc, curScore) <= 0) { cur = cand; curScore = sc; }
   }
   const audit = E.auditSchedule(project, best.res); // strict or not, the result carries its audit
   let out = { ok: true, order: best.order, res: best.res, score: best.score, terms: obj.terms(project, best.res), baseline, audit, tried, spec: obj.spec };
   if (strict) {
     if (!audit.ok) { // cannot happen when every accepted plan was audited; kept so that "strict" is a proof, not a hope
-      const alt = starts.map(o => plan(project, o, true)).filter(p => p && !p.rejected).sort((a, b) => obj.score(project, a.res) - obj.score(project, b.res))[0];
+      const alt = starts.map(o => plan(project, o, true)).filter(p => p && !p.rejected).sort((a, b) => compareScores(obj.score(project, a.res), obj.score(project, b.res)))[0];
       if (!alt) return { ok: false, error: 'strict: final plan fails the audit and no rule plan passes', tried, audit, strict: { rejected, fallback: false } };
       out = { ...out, res: alt.res, order: alt.res.order, score: obj.score(project, alt.res), terms: obj.terms(project, alt.res), audit: alt.audit };
       out.strict = { rejected, fallback: true };

@@ -161,6 +161,9 @@ export const FEATURES = [
   ad('decision-delay', 'opt', 'Decision delay: how long a decision can wait and what waiting costs', 'Penundaan keputusan: berapa lama keputusan boleh ditunda dan biayanya', T('gantt'), [L + 'decisionDelay.js', L + 'planlabRunners.js']),
   ad('shift-advisor', 'opt', 'Shift advisor: where a second shift pays', 'Penasihat shift: di mana shift kedua menguntungkan', T('timecost'), [L + 'shiftAdvisor.js', L + 'planlabRunners.js']),
   ad('mobilisation-cost', 'opt', 'Mobilisation cost in the objective: fewer crew start-ups', 'Biaya mobilisasi dalam objektif: lebih sedikit awal regu', W('F18'), ['src/analysis/optimize/objective.js', L + 'planlabRunners.js']),
+  ad('alice-ranked', 'opt', 'ALICE ranked objectives with a run time', 'Objektif berperingkat ALICE dengan batas waktu', W('F90'), ['src/analysis/optimize/objective.js', L + 'planlabRunners.js']),
+  ad('alice-crews', 'opt', 'Fewest crews per type that keep a finish (trickle down)', 'Regu paling sedikit per jenis yang menjaga selesai', W('F90'), ['src/analysis/alice/crews.js', L + 'planlabRunners.js']),
+  ad('alice-cost', 'opt', 'Direct and idle cost with utilization per crew, equipment, crane', 'Biaya langsung dan menganggur dengan utilisasi per regu, alat, derek', W('F90'), ['src/analysis/alice/costReport.js', L + 'planlabRunners.js']),
 
   // ---- skills and automation
   ex('skills-wiki', 'skills', 'SKL-001', 'Skills as wiki pages with config and trigger', 'Skill sebagai halaman wiki dengan konfigurasi dan pemicu', W('F86'), [L + 'skills.js', L + 'wiki.js'], 'test:pl-skills'),

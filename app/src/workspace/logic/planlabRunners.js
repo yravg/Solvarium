@@ -11,7 +11,9 @@ import { decisionWindow, decisionDelay } from './decisionDelay.js';
 import { reportingAge } from './reportingAge.js';
 import { rankScenarios } from './scenarioRank.js';
 import { shiftAdvisor } from './shiftAdvisor.js';
-import { optimizeObjective, mobilisation } from '../../analysis/optimize/objective.js';
+import { optimizeObjective, mobilisation, buildObjective, ALICE_PRESETS } from '../../analysis/optimize/objective.js';
+import { minCrews } from '../../analysis/alice/crews.js';
+import { costReport } from '../../analysis/alice/costReport.js';
 
 const MOB_MAX_ACTS = 300; // the search re-levels the plan hundreds of times: keep a click under a couple of seconds
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -74,6 +76,34 @@ export const RUNNERS = {
     const b = score(w) <= score(a) ? w : a; // the search may not beat the time-only plan on the combined score: then that plan stays the answer
     const rows = [{ plan: 'ws.plp.v.time_only', makespan: a.makespan, events: a.events, score: score(a) }, { plan: 'ws.plp.v.weighted', makespan: b.makespan, events: b.events, score: score(b) }];
     return { ok: true, kpis: [{ key: 'saved', value: a.events - b.events }, { key: 'days', value: b.makespan - a.makespan }], cols: ['plan', 'makespan', 'events', 'score'], rows };
+  }),
+
+  // ALICE parity (docs/roadmap/alice-parity.md G10, G24, G13): ranked objectives with a run time, the fewest crews for a finish, direct vs idle cost.
+  'alice-ranked': def('alice-ranked', [num('preset', 0, 0, Object.keys(ALICE_PRESETS).length - 1), num('seconds', 2, 0.5, 30, 0.5)], (project, v) => {
+    if (project.activities.length > MOB_MAX_ACTS) return { ok: false, error: 'ws.plp.err.too_big' };
+    const preset = Object.keys(ALICE_PRESETS)[Math.round(v.preset)], spec = { preset };
+    const run = optimizeObjective(project, spec, { seed: 12, iters: 400, budgetMs: v.seconds * 1000 });
+    if (!run.ok) return { ok: false, error: 'ws.plp.err.no_plan' };
+    const obj = buildObjective(spec), before = obj.terms(project, E.airl(project, E.makeOrder(project, 'LST'))), r2 = (x) => Math.round(x * 100) / 100;
+    const rows = obj.spec.rank.map((k, i) => ({ rank: i + 1, term: 'ws.plp.v.obj_' + k, rule: r2(before[k]), ranked: r2(run.terms[k]) }));
+    return { ok: true, kpis: [{ key: 'preset', value: preset }, { key: 'tried', value: run.tried }], cols: ['rank', 'term', 'rule', 'ranked'], rows };
+  }),
+
+  'alice-crews': def('alice-crews', [num('slack', 0, 0, 365)], (project, v) => {
+    if (project.activities.length > MOB_MAX_ACTS) return { ok: false, error: 'ws.plp.err.too_big' };
+    const cpm = E.solveCPM(project);
+    const r = cpm.ok ? minCrews(project, { target: cpm.makespanWd + v.slack }) : null;
+    if (!r || !r.ok) return { ok: false, error: 'ws.plp.err.no_plan' };
+    const rows = project.resources.filter(x => x.id in r.caps).map(x => ({ id: x.id, name: x.name || x.id, now: x.cap, min: r.caps[x.id], saved: x.cap - r.caps[x.id] }));
+    return { ok: true, kpis: [{ key: 'target', value: r.target }, { key: 'saved', value: rows.reduce((s, x) => s + Math.max(0, x.saved), 0) }], cols: ['id', 'name', 'now', 'min', 'saved'], rows };
+  }),
+
+  'alice-cost': def('alice-cost', [], (project) => {
+    const res = E.airl(project, E.makeOrder(project, 'LST'));
+    if (!res.ok) return { ok: false, error: 'ws.plp.err.no_plan' };
+    const rep = costReport(project, res), r2 = (x) => Math.round(x * 100) / 100;
+    const rows = rep.resources.map(x => ({ id: x.id, kind: 'ws.plp.v.kind_' + x.kind, busy: x.busyUnitDays, direct: r2(x.direct), idle: r2(x.idle), util: Math.round(x.utilization * 100) }));
+    return { ok: true, kpis: [{ key: 'direct', value: r2(rep.total.direct) }, { key: 'idle', value: r2(rep.total.idle) }], cols: ['id', 'kind', 'busy', 'direct', 'idle', 'util'], rows };
   }),
 };
 
