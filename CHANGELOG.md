@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- ALICE parity: Recipes (F185) builds a baseline from an IFC model (a recipe per element class, sizes and levels from the model, each element after what it stands on); ALICE suites gated as `test:alice` (13 suites). Binary .mpp import is parked for the owner (see docs/handoff/alice-parity.md).
 - Dashboard canvas gaps (D11, D04, D13, D01): Skedy's proposal draws as a ghost tile on the board (added, moved, removed tiles marked), the card shows the words behind each choice and Change… opens the new widget editor on the proposed tile; agent widgets go under the KPI strip; page PNG export is one image; the page toolbar fits one row with Recalculate, zoom and layouts under More; `ragOf` lives once in `board.js`.
 - Gantt table and chart are two panes, as in Spider Project: a full-height divider sets the table pane width (the columns keep their widths), the pane scrolls its columns with its own scrollbar, double-click on the divider shows every column. Before, the only handle sat in the header and widened the Name column.
 - Dashboard tools on every door (DSH-033): the solv CLI (`solv dashboard addwidget --dataset construction --args ...`), MCP and WebMCP (behind its switch) return the same proposal as the in-app agent for the same input (equal hash); nothing is applied outside the app. `pricedOrRated` moves to `analysis/timecost/costs.js` so the bridge prices like the app. New suite `scripts/test-dashboard-doors.mjs`.
