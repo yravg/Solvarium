@@ -35,7 +35,7 @@ page.on('pageerror', e => errors.push('pageerror: ' + e.message));
 // known pre-existing warning from timelineLayout.js (parallel SS+FF links share a key) — not an IO/UI regression
 page.on('console', m => { if (m.type() === 'error' && !/Encountered two children with the same key/.test(m.text())) errors.push('console: ' + m.text()); });
 await page.addInitScript(() => { try { localStorage.setItem('airl.import.prefs.v1', JSON.stringify({ askSheet: false })); } catch { /* private mode */ } }); // multi-sheet workbooks import their best sheet without the picker
-await page.goto(BASE);
+await page.goto(BASE + '#tab=projects'); // the import preview flow; Home has its own import check (test-home-tab-ui)
 await page.waitForSelector('.gtop');
 await page.waitForTimeout(800);
 
