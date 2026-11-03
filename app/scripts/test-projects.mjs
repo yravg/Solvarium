@@ -237,6 +237,19 @@ console.log('parent proposal on import (US-EN01): activity-ID overlap, two conse
   await imp(app, 'R2c.xer', i2, x2);
   await app.projParentChoose('cancel');
   ok(!app.state.projUi.parentFor && (await app.projApi.projects()).length === 2 && !app._parentPending, 'Keep open, do not save: nothing is stored');
+
+  console.log('review F117: Save version says so at once and ignores a second click while it runs');
+  let release, calls = 0;
+  const toasts = [];
+  const sv = { ...projectActions, toastUndo(t) { toasts.push(t); }, projErr() {}, projActive: () => null, projLoad: async () => [], state: {},
+    projApi: { saveVersion: () => { calls++; return new Promise(r => { release = () => r({ id: 9, label: 'Update 2', cutoff_date: '2027-02-01' }); }); } } };
+  const first = sv.projSaveVersion(1);
+  const second = await sv.projSaveVersion(1);
+  ok(toasts[0] === 'Saving version…' && calls === 1 && second === null, 'the first click toasts at once; the second is ignored: ' + JSON.stringify(toasts) + ', ' + calls + ' save(s)');
+  release();
+  ok((await first).id === 9 && toasts.at(-1) === 'Saved Update 2 · data date 2027-02-01', 'when it lands the toast names the version and its data date');
+  sv.projApi.saveVersion = async () => { calls++; throw new Error('disk full'); };
+  ok((await sv.projSaveVersion(1)) === null && calls === 2 && !sv._savingVersion, 'a failed save releases the guard, so the user can retry');
 }
 
 {
