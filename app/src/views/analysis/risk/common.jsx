@@ -16,6 +16,7 @@ import { SetInSetup } from '../timecost/SetupMoney.jsx';
 import { downloadFile } from '../../../util/download.js';
 import { inputsKey, riskState, buildCfg, wxReadStore, scheduleSig, saveInputs } from '../../../analysis/risk/runState.js';
 import { siblingNames, loadSiblingInputs } from '../../../analysis/risk/scenarioSiblings.js';
+import { SPIDER_RSC_MAX } from '../../../analysis/risk/spiderSampler.js';
 import { DEMO_FOLDERS, demoFileUrl } from '../../../projects/demoFiles.js';
 export { setupMoney, setupInputs, regStore, modelStore, inputsKey, savedInputs, saveInputs, riskState, templateInputs, generatedCost, pricedCost, terminalOf, trackedFor, buildCfg, wxReadStore, scheduleSig } from '../../../analysis/risk/runState.js'; // the run state lives there (CODE-09)
 
@@ -162,7 +163,7 @@ export { DEFAULT_ITERATIONS, MIN_ITERATIONS, MAX_ITERATIONS, LOW_ITERATIONS, SLO
 // ---------------------------------------------------------------- running (worker pool, or the page in slices)
 let worker = null; // the running simulation handle (mcPool.js startSimulation): { cancel(), abort() }
 function portable(p) {
-  return { name: p.name, activities: p.activities, calendars: p.calendars, defaultCal: p.defaultCal, horizon: p.horizon, dataDate: p.dataDate, resources: p.resources || [], dayCost: p.dayCost };
+  return { name: p.name, activities: p.activities, calendars: p.calendars, defaultCal: p.defaultCal, horizon: p.horizon, dataDate: p.dataDate, resources: p.resources || [], dayCost: p.dayCost, ...(p.spiderSource ? { spiderSource: p.spiderSource } : {}) }; // review F58 B: the Spider sampler levels from the source
 }
 const costSig = cost => (cost ? fnv1a(JSON.stringify(cost)) : null);
 const openCid = ctx => (ctx.isDemo ? null : baseOf(ctx).cid);
@@ -204,12 +205,13 @@ export function startRun(ctx, mode) {
   cfg.weather = weatherCfg(cfg.weather, wxPer);
   if (cfg.weather) cfg.weather = { ...cfg.weather, day0Month: month0 };
   // T-45-07: every iteration also runs the hour-resolution CPM, on the P6 file's own calendars once parity passed
-  const opts = { iterations: st.iterations, seed: st.seed, rc: st.rc, hours: true, startDate: ctx.startDate, xer: ctx.parity.state === 'passed' && ctx.source && ctx.source.xer ? ctx.source.xer : null };
+  const opts = { iterations: st.iterations, seed: st.seed, rc: st.rc, spiderRsc: st.rc && !!ctx.project.spiderSource, hours: true, startDate: ctx.startDate, xer: ctx.parity.state === 'passed' && ctx.source && ctx.source.xer ? ctx.source.xer : null };
   const stamp = { iterations: st.iterations, seed: st.seed, mode, rc: st.rc, parity: ctx.parity.state, rev: ctx.meta.rev, cid: openCid(ctx), sched: scheduleSig(ctx.project), cost: costSig(st.cost), at: new Date().toISOString(), weatherSource: wxPer && wxPer.source ? { ...wxPer.source, perOperation: Object.keys(wxPer.perAct).length } : null, weatherRefused: cfg.weather ? null : tr('risk.no_hindcast_dataset'), contract: st.contract, costDemo: !!(st.cost && st.cost.demoValue), sampled: { plan: st.rc ? 'levelled' : 'cpm', engine: 'AIRL day grid', dataDate: dayDate(ctx.startDate, ctx.project.dataDate | 0).toISOString().slice(0, 10) } };
   const key = mode === 'post' ? 'resultPost' : 'result';
   // keep the analyst data that produced the run, so demo defaults become explicit state
   const keep = { inputs: st.inputs, inputsKey: inputsKey(ctx), register: st.register, weather: st.weather, contract: st.contract, cost: st.cost };
   const finish = (result) => {
+    if (stamp.sampled && result.ok) { stamp.sampled = { ...stamp.sampled, engine: result.engine === 'spiderRsc' ? 'Spider RSC' : 'AIRL day grid', skipped: result.spiderRscSkipped || null }; if (stamp.sampled.skipped) ctx.toast(sampledText(stamp)); }
     ctx.setAn('risk', { ...keep, [key]: { ...result, stamp }, running: null, mode });
     if (result.cancelled) ctx.toast(tr('risk.cancelled_at', { at: result.cancelled.at.toLocaleString('en-GB'), of: result.cancelled.of.toLocaleString('en-GB') }));
     // keep the run's confidence and criticality records on the open Projects-store version
@@ -377,7 +379,7 @@ async function loadScenarioInputs(ctx, scen) {
   } catch { ctx.toast(tr('ws.rk.scen_missing', { files })); }
 }
 // Review F58: which plan the run sampled, from which data date
-export const sampledText = (s) => (s && s.sampled ? tr(s.sampled.plan === 'levelled' ? 'ws.rk.sampled_levelled' : 'ws.rk.sampled_cpm', { engine: s.sampled.engine, date: s.sampled.dataDate }) : '');
+export const sampledText = (s) => (s && s.sampled ? tr(s.sampled.plan === 'levelled' ? 'ws.rk.sampled_levelled' : 'ws.rk.sampled_cpm', { engine: s.sampled.engine, date: s.sampled.dataDate }) + (s.sampled.skipped ? ' · ' + tr('ws.rk.spider_skipped_' + s.sampled.skipped, { n: SPIDER_RSC_MAX }) : '') : '');
 export function RunStamp({ ctx, res }) {
   if (!res) return <span className="mono rk-fit" style={{ fontSize: 11, color: 'var(--muted)' }}>{ctx.isDemo ? tr('risk.it_seed_parity_demo_value', { v0: DEMO_RUN.iterations.toLocaleString('en-GB'), seed: DEMO_RUN.seed, state: ctx.parity.state, rev: ctx.meta.rev }) : tr('risk.no_run_yet')}</span>;
   const s = res.stamp || {};
