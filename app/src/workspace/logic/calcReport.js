@@ -15,6 +15,7 @@ import { computeCosts } from '../../engine/engine.js';
 import { parseSpiderJSON, spiderVariableLoad } from '../../io/spider.js';
 import { varLoadMode } from './varLoad.js';
 import { readSkills, whereUsed } from './crews.js';
+import { readSpiderResourceModel } from '../../analysis/parity/spiderRsc.js';
 import { dphOf, volumeOf, workloadOf } from './activityTypes.js';
 
 export const ABORT_RULES = ['negDuration', 'negVolume', 'negProductivity', 'prodNoProductivity', 'hammockNoFinish', 'teamCalendar', 'skillNoProductivity', 'linkCycle', 'prevVersionMissing', 'portfolioNoPortfolio'];
@@ -148,6 +149,15 @@ export function checkWarnings(project, plan, ctx = {}) {
   const cap = new Map((project.resources || []).map(r => [r.id, ctx.capOf ? ctx.capOf(r) : r.cap]));
   const over = [];
   for (const a of project.activities || []) for (const [r, u] of Object.entries(a.req || {})) if (cap.has(r) && u > cap.get(r)) over.push({ ids: [a.id], vals: { id: a.id, name: a.name || '', res: r, need: u, cap: cap.get(r) } });
+  // review F110: a crew's make-up lives only in the Spider model (its members are fixed demands there, not day-grid req); a member wanted above its Number is booked anyway, so say so
+  const src = srcOf(project);
+  if (src) {
+    const m = readSpiderResourceModel(src), nameOf = new Map((project.activities || []).map(a => [String(a.id), a.name || '']));
+    for (const [code, d] of m.demands) for (const x of d.fixed) {
+      const r = m.resources.get(x.res);
+      if (r && x.units > r.capacity + 1e-9 && !over.some(o => o.vals.id === code && o.vals.res === x.res)) over.push({ ids: [code], vals: { id: code, name: nameOf.get(code) || '', res: x.res, need: x.units, cap: r.capacity } });
+    }
+  }
   rules.push(rule('overAssigned', 'check', over));
   const viol = (ctx.cpm && ctx.cpm.violations) || [];
   rules.push(rule('constraintViolation', 'check', viol.map(v => ({ ids: [v.id], vals: { id: v.id, type: v.type, msg: v.msg || '' } }))));
