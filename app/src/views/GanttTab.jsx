@@ -33,7 +33,7 @@ import GanttColChooser from './GanttColChooser.jsx';
 import GroupSortDialog from './GroupSortDialog.jsx';
 const GanttSelectFields = React.lazy(() => import('./GanttSelectFields.jsx')); // the Select fields pane loads when it opens (bundle plan step 5)
 import GanttViewLens from './GanttViewLens.jsx';
-import { DiagramsMenu, DiagramPanes, PaneModeTools } from './GanttDiagrams.jsx';
+import { DiagramsMenu, DiagramPanes, PaneStrip } from './GanttDiagrams.jsx';
 import { ResTree, RxRow, Expander, ResChildRow, MatGridRow, ResXTools } from './ResMatBits.jsx';
 import { useWsStrings } from '../workspace/strings.js';
 import usePhaseComments from '../workspace/shell/PhaseComments.jsx';
@@ -303,7 +303,6 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
           <ResXTools v={v} />
           {v.gtActMode ? GSEP : null}
           {v.gtActMode ? <DiagramsMenu v={v} /> : null}
-          {v.gtActMode ? <PaneModeTools v={v} app={app} /> : null}
           {v.gtActMode && v.gtAcwpRows != null ? <span data-testid="gantt-acwp-rows" role="status" title={tr('ws.f07.pane_acwp')} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 12, border: '1px solid var(--line-2)', fontSize: 11, color: 'var(--accent-ink)', whiteSpace: 'nowrap' }}><span aria-hidden="true">{'✓ '}</span>{tr('ws.gt.acwp_rows', { n: v.gtAcwpRows })}</span> : null}
           {v.gtActMode && v.gtAsg ? GSEP : null}
           {v.gtActMode && v.gtAsg ? <button type="button" className={'btn' + (v.gtAsg.on ? ' on' : '')} data-testid="gantt-asg-show" aria-pressed={v.gtAsg.on ? 'true' : 'false'} title={tr('ws.gt.asg_show_t')} aria-label={tr('ws.gt.asg_show_t')} onClick={() => v.gtAsgShow(!v.gtAsg.on)}><G n="users" s={14} /></button> : null}
@@ -388,6 +387,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
       {app.state.gtGroupDlg ? <GroupSortDialog app={app} /> : null}
       {fieldsDlg ? <React.Suspense fallback={null}><GanttSelectFields app={app} at={fieldsDlg.at} onClose={() => setFieldsDlg(null)} /></React.Suspense> : null}
       {optsOpen ? createPortal(<div className="gt-opts-pop" role="dialog" data-testid="gantt-opts-pop" aria-label={tr('ws.rb.c_gtopts')} style={optsPos()}>{opts}</div>, document.body) : null}
+      {v.gtActMode ? <PaneStrip v={v} app={app} /> : null}
       <div style={{ flex: 1, minHeight: 0, background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 8, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         {ctx && v.gtActMode && (playOpen || playing) ? <PlayBar ctx={ctx} /> : null}
         {v.gtMatInfo && v.gtMatInfo.kind === 'error' ? (
