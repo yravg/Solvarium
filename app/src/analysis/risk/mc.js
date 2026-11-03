@@ -23,6 +23,7 @@ import { buildKernel, buildCsr } from './cpmKernel.js';
 import { networkFromXer, networkFromProject } from '../parity/network.js';
 import { solveTimeCpm } from '../parity/timeCpm.js';
 import { hourKernelFor } from './hourKernel.js';
+import { spiderSamplerFor } from './spiderSampler.js';
 
 const isDone = a => a.status === 'Complete';
 const isLOE = a => a.kind === 'LOE';
@@ -244,7 +245,10 @@ export function makeRunCtx(prep, opts = {}) {
   const gidx = useCorr ? groupIndex(cfg.groups) : new Map();
   const nGroups = useCorr ? (cfg.groups || []).length : 0;
   const M = modelled.length;
-  const kern = opts.rc ? { ok: false, reason: 'resource-constrained iterations' } : opts.engine === 'solveCPM' ? { ok: false, reason: 'solveCPM requested' } : buildKernel(project);
+  // review F58 B: opts.spiderRsc levels every iteration with the Spider RSC kernel (Spider projects of SPIDER_RSC_MAX activities or fewer, no branches); otherwise opts.rc (AIRL) applies
+  const sp = opts.spiderRsc ? (prep.branches.length ? { ok: false, why: 'branches' } : spiderSamplerFor(project, opts.startDate)) : null;
+  if (sp && sp.ok) opts = { ...opts, rc: true, spiderRscOn: sp };
+  const kern = sp && sp.ok ? { ok: false, reason: 'Spider RSC per iteration' } : opts.rc ? { ok: false, reason: 'resource-constrained iterations' } : opts.engine === 'solveCPM' ? { ok: false, reason: 'solveCPM requested' } : buildKernel(project);
   const num = kern.ok ? Int32Array : Float64Array;
   const origRemain = acts.map(a => a.remain), baseRem = new num(n), baseD = new num(n), baseDurPrep = new Float64Array(n);
   const status = new Uint8Array(n);
@@ -270,7 +274,7 @@ export function makeRunCtx(prep, opts = {}) {
   const rcx = {
     N, seed, nBlocks: Math.ceil(N / BLOCK), n, M, useCorr, nGroups,
     every: opts.progressEvery || Math.max(50, Math.floor(N / 20)),
-    engine: kern.ok ? 'kernel' : 'solveCPM', engineWhy: kern.ok ? '' : kern.reason,
+    engine: kern.ok ? 'kernel' : sp && sp.ok ? 'spiderRsc' : 'solveCPM', engineWhy: kern.ok ? '' : kern.reason, spiderRscSkipped: sp && !sp.ok ? sp.why : null,
     modIdx: Int32Array.from(modelled, at),
     specs: modelled.map(id => ({ dist: 'tri', ...prep.inputs[id], o: +prep.inputs[id].o, ml: +prep.inputs[id].ml, p: +prep.inputs[id].p })),
     mActive: Uint8Array.from(modelled, id => (byId.get(id).status === 'Active' ? 1 : 0)),
@@ -314,7 +318,10 @@ function engineSolver(prep, rcx, opts) {
     for (let k = 0; k < rcx.ovN; k++) { const i = rcx.ovList[k]; ov[ids[i]] = rcx.D[i]; }
     for (let k = 0; k < rcx.remN; k++) { const i = rcx.remList[k]; acts[i].remain = rcx.REM[i]; }
     let res, crit;
-    if (opts.rc) { res = airl(project, priority, { durOverride: ov }); crit = airlCritical(project, res); res = { ...res, EF: res.F }; }
+    if (opts.spiderRscOn) { // review F58 B: the planned durations plus the sampled ones, levelled by the Spider kernel
+      const all = { ...ov }; for (let k = 0; k < rcx.remN; k++) { const i = rcx.remList[k]; all[ids[i]] = rcx.REM[i]; }
+      res = opts.spiderRscOn.solve(all); if (!res.ok) throw new Error('Spider RSC iteration: ' + res.error); crit = res.critical;
+    } else if (opts.rc) { res = airl(project, priority, { durOverride: ov }); crit = airlCritical(project, res); res = { ...res, EF: res.F }; }
     else { res = solveCPM(project, { durOverride: ov }); crit = res.critical; }
     for (let k = 0; k < rcx.remN; k++) { const i = rcx.remList[k]; acts[i].remain = rcx.origRemain[i]; } // restore in-progress remaining durations
     out.crit.fill(0);
@@ -339,7 +346,7 @@ export function describeRun(prep, rcx, opts = {}) {
     hasCost: rcx.hasCost, hasHours: !!rcx.hr,
     hours: rcx.hr ? { unit: HOUR, det: rcx.hr.det, source: opts.xer ? 'xer' : 'project', every: rcx.hourEvery, kernel: !!rcx.hk } : null,
     weather: rcx.wx ? { treatment: rcx.wx.treatment, acts: rcx.wx.ids, skipped: rcx.wx.skipped, perAct: rcx.wx.perAct, startMonth: rcx.wx.sampled ? 'sampled' : 'planned' } : null,
-    engine: rcx.engine, engineWhy: rcx.engineWhy, block: BLOCK,
+    engine: rcx.engine, engineWhy: rcx.engineWhy, spiderRscSkipped: rcx.spiderRscSkipped, block: BLOCK,
     stop: opts.stop && opts.stop.tolWd >= 0 ? { tolWd: +opts.stop.tolWd } : null,
     idxBefore: cal.idxBefore, horizon: cal.horizon,
     extras: {
@@ -615,7 +622,7 @@ export class Aggregator {
     const costCorr = i => { const sd = sigma(this.dSum[i], this.dSq[i]); return sd > 0 && cSd > 0 ? (this.dxC[i] / n - (this.dSum[i] / n) * cMean) / (sd * cSd) : 0; };
     const merges = m.mergeIds.map((id, k) => mergeNode(id, this.mergeMaps[k], n));
     return {
-      ok: true, iterations: n, seed: m.seed, correlation: m.correlation, rc: m.rc, engine: m.engine, engineWhy: m.engineWhy, block: BLOCK,
+      ok: true, iterations: n, seed: m.seed, correlation: m.correlation, rc: m.rc, engine: m.engine, engineWhy: m.engineWhy, spiderRscSkipped: m.spiderRscSkipped || null, block: BLOCK,
       ...(cancelled ? { cancelled: { at: n, of: N } } : {}), ...(this.converged ? { converged: this.converged } : {}),
       hours: m.hasHours ? { unit: HOUR, det: m.hours.det, finish: Array.from(this.hFin.subarray(0, n)), source: m.hours.source, every: m.hours.every, kernel: m.hours.kernel } : null,
       tracked: m.tracked, finish: finish.map(a => Array.from(a)), start: this.start.map(a => Array.from(cut(a))), cost: Array.from(cost),
