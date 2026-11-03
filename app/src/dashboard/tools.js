@@ -6,7 +6,7 @@
 //   env = { project, schedule, shown?, ctx? } as board.js evaluateWidget reads it. args have passed agent/dashChat.js normalizeDashArgs.
 // Page ops, templates and suggestions come from board.js / templates.js / suggest.js; this file only finds the page and widget and words the diff.
 import { DASH_TOOLS } from '../agent/intents.js';
-import { boardsOf, newPage, addWidget, removeWidget, moveWidget, resizeWidget, setFilters, evaluateWidget, firstFreeRow } from './board.js';
+import { boardsOf, newPage, addWidget, removeWidget, moveWidget, resizeWidget, setFilters, evaluateWidget, firstFreeRow, ragOf, worseRag } from './board.js';
 import { normalizeDescription } from './describe.js';
 import { CATALOGUE } from './catalogue.js';
 import { TEMPLATES, applyTemplate } from './templates.js';
@@ -156,14 +156,6 @@ function set_filters(dash, a) {
   return propose('set_filters', dash, swap(boardsOf(dash).pages, next), { title: 'Filter page ' + q(page.title), label: 'Dashboard: filter ' + page.title, page: page.id, diff });
 }
 
-// shortcut: the same rule as Chart.jsx ragOf (DSH-012), copied because Chart.jsx is React; move both to board.js when Chart.jsx is free
-const RANK = { green: 0, amber: 1, red: 2 };
-function ragOf(v, thresholds) {
-  let worst = null;
-  for (const r of thresholds || []) { const k = r.below != null && v < r.at ? r.below : r.above != null && v > r.at ? r.above : null; if (k && (worst == null || RANK[k] > RANK[worst])) worst = k; }
-  return worst;
-}
-
 /** "why is SPI red": the tile's values from evaluateWidget, the measure asked for (SPI = EV / PV, CPI = EV / AC at the data date on an EVA tile), its thresholds */
 function explain_widget(dash, a, env) {
   const f = findWidget(dash, a.widget, a.page); if (!f.ok) return f;
@@ -178,7 +170,7 @@ function explain_widget(dash, a, env) {
     if (!pe || !pd || !pd.v) out.push(M + ' needs earned value (EV) and ' + (M === 'SPI' ? 'planned value (PV)' : 'actual cost (AC)') + '; this project records ' + (pe ? 'no ' + (M === 'SPI' ? 'PV' : 'AC') : 'no progress, so there is no EV') + ', and ' + M + ' cannot be coloured yet.');
     else { const v = pe.v / pd.v; rag = ragOf(v, th); out.push(M + ' is ' + fmt(v) + ' at day ' + pe.t + ': EV ' + fmt(pe.v) + ' against ' + den.name + ' ' + fmt(pd.v) + '.'); }
   } else {
-    for (const s of res.series) { const p = lastPt(s); if (!p) continue; const r = ragOf(p.v, th); if (r && (rag == null || RANK[r] > RANK[rag])) rag = r; }
+    for (const s of res.series) { const p = lastPt(s); if (!p) continue; rag = worseRag(rag, ragOf(p.v, th)); }
   }
   const verdict = a.colour ? (rag === a.colour ? 'It is ' + rag + '.' : 'The tile is not ' + a.colour + (rag ? '; it is ' + rag : '') + '.') : rag ? 'It is ' + rag + '.' : '';
   const shown = res.series.map(s => { const p = lastPt(s); return p ? s.name + (p.label != null ? ' ' + p.label : '') + ' ' + fmt(p.v) : null; }).filter(Boolean);
