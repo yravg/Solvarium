@@ -25,6 +25,54 @@
   "size": 1571
  },
  {
+  "key": "solvarium.cpa-fragnet",
+  "name": "Fragnet and EOT kit",
+  "version": "1.0.0",
+  "description": "Community plugin 1. A delay event becomes a one-activity fragnet: it is tied before or after the activity it holds up, the finish shift is shown before anything changes, and a neutral EOT notice is drafted for review. Accept inserts the fragnet as one undo step.",
+  "icon": "flag",
+  "author": "Solvarium",
+  "kind": "window",
+  "tier": "T1",
+  "scopes": [
+   "project:read",
+   "schedule:read",
+   "schedule:propose"
+  ],
+  "categories": [
+   "analysis",
+   "risk"
+  ],
+  "worksWith": [
+   "day"
+  ],
+  "file": "solvarium.cpa-fragnet.solx",
+  "size": 3527
+ },
+ {
+  "key": "solvarium.cpa-progress",
+  "name": "Field progress capture",
+  "version": "1.0.0",
+  "description": "Community plugin 4. A field sheet (CSV: id, % complete, actual start, actual finish) is matched to the activities: matched rows, refused rows with the reason and the status date are previewed, then proposed. Accept records the progress as one undo step.",
+  "icon": "check",
+  "author": "Solvarium",
+  "kind": "window",
+  "tier": "T3",
+  "scopes": [
+   "project:read",
+   "schedule:read",
+   "schedule:propose",
+   "files:import"
+  ],
+  "categories": [
+   "progress"
+  ],
+  "worksWith": [
+   "day"
+  ],
+  "file": "solvarium.cpa-progress.solx",
+  "size": 3579
+ },
+ {
   "key": "solvarium.dcma-strict",
   "name": "DCMA strict check set",
   "version": "1.0.0",

@@ -99,8 +99,11 @@ const FIRST = path.join(HERE, '..', 'extensions');
 const packs = fs.existsSync(FIRST) ? fs.readdirSync(FIRST).filter(n => fs.existsSync(path.join(FIRST, n, 'solvarium-extension.json'))) : [];
 if (!packs.length) console.log('skip: no first-party packs under app/extensions/');
 for (const n of packs) {
-  const x = loadExtension(path.join(FIRST, n)), r = x.ok ? await testExtension(x, { projects, strict: true }) : { ok: false, rows: [] };
-  ok(x.ok && r.ok && r.rows.some(y => y.status === 'pass'), 'first-party pack ' + n + ' passes the kit with --strict | ' + ((x.errors || []).join('; ') || JSON.stringify(r.rows.filter(y => y.status === 'fail'))));
+  const x = loadExtension(path.join(FIRST, n)), m = x.ok ? x.manifest : {};
+  // a windows-only pack (the CPA windows) has nothing the node kit can run: it must pass without --strict, every row a window not run
+  const winOnly = x.ok && (m.windows || []).length && !(m.commands || []).length && !(m.engine || []).length && !m.assets;
+  const r = x.ok ? await testExtension(x, { projects, strict: !winOnly }) : { ok: false, rows: [] };
+  ok(x.ok && r.ok && (winOnly ? r.rows.every(y => y.status === 'not run' && /window/.test(y.item || y.kind || JSON.stringify(y))) : r.rows.some(y => y.status === 'pass')), 'first-party pack ' + n + ' passes the kit' + (winOnly ? ' (windows only)' : ' with --strict') + ' | ' + ((x.errors || []).join('; ') || JSON.stringify(r.rows.filter(y => y.status === 'fail'))));
 }
 
 console.log(`plg-testkit: ${pass} pass, ${fail} fail`);

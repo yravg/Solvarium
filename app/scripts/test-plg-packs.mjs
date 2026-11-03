@@ -25,7 +25,7 @@ const START = '2024-07-15', ctxL = { user: 'u1', project: 'ROAD', now: 1 }, ctxP
 
 // ---------- build: committed packages = a fresh build ----------
 const packs = buildPacks(), byKey = Object.fromEntries(packs.map(p => [p.manifest.key, p]));
-ok(packs.length === 4 && ['solvarium.offshore-calendars', 'solvarium.dcma-strict', 'solvarium.lookahead', 'solvarium.cp-watcher'].every(k => byKey[k]), 'four first-party packs: ' + Object.keys(byKey));
+ok(packs.length === 6 && ['solvarium.offshore-calendars', 'solvarium.dcma-strict', 'solvarium.lookahead', 'solvarium.cp-watcher', 'solvarium.cpa-fragnet', 'solvarium.cpa-progress'].every(k => byKey[k]), 'six first-party packs: ' + Object.keys(byKey));
 for (const p of packs) ok(Buffer.compare(readFileSync(join(OUT, p.file)), Buffer.from(p.bytes)) === 0, p.file + ' is committed as built (run node scripts/build-extensions.mjs)');
 ok(readFileSync(join(OUT, 'index.json'), 'utf8').replace(/\r\n/g, '\n') === indexOf(packs), 'index.json is committed as built');
 ok(Buffer.compare(Buffer.from(buildPacks()[0].bytes), Buffer.from(packs[0].bytes)) === 0, 'the build is deterministic');

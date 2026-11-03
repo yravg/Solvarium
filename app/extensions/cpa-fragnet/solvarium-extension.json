@@ -1,0 +1,14 @@
+{
+  "key": "solvarium.cpa-fragnet",
+  "name": "Fragnet and EOT kit",
+  "version": "1.0.0",
+  "apps": ["solvarium"],
+  "author": { "name": "Solvarium", "verified": true },
+  "icon": "flag",
+  "description": "Community plugin 1. A delay event becomes a one-activity fragnet: it is tied before or after the activity it holds up, the finish shift is shown before anything changes, and a neutral EOT notice is drafted for review. Accept inserts the fragnet as one undo step.",
+  "licence": "MIT",
+  "scopes": ["project:read", "schedule:read", "schedule:propose"],
+  "windows": [
+    { "id": "main", "name": "Fragnet and EOT kit", "entry": "index.html", "size": { "w": 760, "h": 600 }, "placements": [{ "at": "ribbon.group", "tab": "addins", "label": "Fragnet & EOT" }, { "at": "palette" }] }
+  ]
+}
