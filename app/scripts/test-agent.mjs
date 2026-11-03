@@ -772,6 +772,29 @@ const p = E.buildConstruction();
   check('health: while paused the default is not even tried', r.json.via === 'openai' && upstream.length === n3 + 1 && upstream[n3].url.includes('openai'), r.raw);
   r = await call('POST', '/api/model-setup/test', { id: 'claude' });
   check('health: a passing Test connection lifts the pause', r.json.ok && !(r.json.cfg.paused || []).some(x => x.id === 'claude'), r.raw);
+  // Streaming (review D-b): a fallback may answer only while the page has seen no text; after part of a reply the error goes to the page
+  const streamCall = (body, m = mw) => new Promise((resolve) => {
+    let raw = '';
+    const req = { method: 'POST', url: '/api/llm/chat', headers: {}, socket: { remoteAddress: '127.0.0.1' }, on(ev, fn) { if (ev === 'data') fn(Buffer.from(JSON.stringify(body))); if (ev === 'end') setTimeout(fn, 0); return req; }, destroy() {} };
+    const res = { statusCode: 200, setHeader() {}, writeHead(s) { res.statusCode = s; }, write(t) { raw += t; }, end(t) { resolve({ status: res.statusCode, raw: raw + (t || '') }); } };
+    m(req, res, () => resolve({ status: 'next' }));
+  });
+  const ask = { id: 'claude', system: 's', messages: [{ role: 'user', content: 'hi' }], stream: true };
+  down.add('api.anthropic.com');
+  r = await streamCall(ask);
+  check('stream: a provider that fails before any text still falls back', r.status === 200 && /from api\.openai\.com/.test(r.raw) && /"via":"openai"/.test(r.raw), r.raw);
+  down.clear(); await call('POST', '/api/model-setup/allow', { id: 'claude' });
+  const enc = new TextEncoder(), lines = ['{"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}', '{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Half"}}'];
+  const half = async (url, init) => {
+    if (!url.includes('anthropic')) return fakeFetch(url, init);
+    upstream.push({ url, init });
+    let i = 0;
+    return { ok: true, status: 200, headers: { get: () => 'text/event-stream' }, body: { getReader: () => ({ read: async () => { if (i < lines.length) return { done: false, value: enc.encode('data: ' + lines[i++] + '\n') }; throw new Error('connection reset'); } }) } };
+  };
+  const mwHalf = MS.modelSetupMiddleware(file, half, undefined, { lookup, detect, now: () => clock });
+  const n4 = upstream.length;
+  r = await streamCall(ask, mwHalf);
+  check('stream: after part of a reply a failure is sent as an error, no fallback text is added after it', /"delta":"Half"/.test(r.raw) && /connection reset/.test(r.raw) && !/from api\.openai\.com/.test(r.raw) && !upstream.slice(n4).some(u => u.url.includes('openai')), r.raw);
   check('health: providerFault reads network, timeout, 401/403/429/5xx as provider faults, not 400/404 or a Stop',
     [new Error('x'), Object.assign(new Error('t'), { name: 'TimeoutError' }), ...[401, 403, 408, 429, 500, 503].map(status => Object.assign(new Error('h'), { status }))].every(MS.providerFault)
     && ![Object.assign(new Error('a'), { name: 'AbortError' }), ...[400, 404, 422].map(status => Object.assign(new Error('h'), { status }))].some(MS.providerFault));
