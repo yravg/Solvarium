@@ -34,6 +34,8 @@ app/public/data
 **/*.xer
 **/*.xlsx
 **/*.sprj
+# except the public P6 / Spider demo files the Demos folders ship (projects/demoFiles.js; review F71: without this line every one is "not found" live)
+!app/public/uploads/demo-files/**
 
 # not part of the app build
 airl-engine-singlefile.html

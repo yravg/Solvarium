@@ -201,6 +201,9 @@ if (!composeY) { note('no python3 yaml here: compose checked as text only'); ski
   for (const p of ['.git', '**/node_modules', '**/dist', '**/*.local.json', '**/.env', 'app/public/data', '**/*.xer', '**/*.xlsx', '**/*.sprj', '**/*.pem', 'engine-rs/target']) {
     ok(di.split('\n').map(l => l.trim()).includes(p), '.dockerignore lists ' + p);
   }
+  // review F71: the Demos folders' files ship with the app; the exception must come after the excludes it overrides, and be that folder only
+  const lines = di.split('\n').map(l => l.trim()), ex = lines.indexOf('!app/public/uploads/demo-files/**');
+  ok(ex > lines.indexOf('**/*.xer') && ex > lines.indexOf('**/*.sprj') && lines.filter(l => l.startsWith('!') && /xer|sprj|uploads/.test(l)).length === 1, '.dockerignore lets the shipped demo files in (after the excludes, that folder only)');
 }
 {
   const ds = read(D('deploy.sh'));
@@ -433,7 +436,7 @@ if (noDocker && process.env.DEPLOY_TEST_DOCKER === '1') {
     const usr = docker(['inspect', '--format', '{{.Config.User}}', tag]).stdout.trim();
     ok(usr === 'node', 'image runs as user node (not root): ' + usr);
     ok(docker(['run', '--rm', '--entrypoint', 'id', tag, '-u']).stdout.trim() === '1000', 'uid 1000 inside the container');
-    const leak = docker(['run', '--rm', '--entrypoint', 'sh', tag, '-c', 'find /app /data /home /root /srv /tmp -xdev \\( -name "*.local.json" -o -name ".git" -o -name ".env" -o -name "*.xer" -o -name "*.xlsx" -o -name "*.pem" -o -name "id_rsa*" \\) 2>/dev/null; ls -d /app/dist/data /app/public/data 2>/dev/null; ls /app/node_modules 2>/dev/null | head -1'], { timeout: 60_000 });
+    const leak = docker(['run', '--rm', '--entrypoint', 'sh', tag, '-c', 'find /app /data /home /root /srv /tmp -xdev -path "*/uploads/demo-files" -prune -o \\( -name "*.local.json" -o -name ".git" -o -name ".env" -o -name "*.xer" -o -name "*.xlsx" -o -name "*.pem" -o -name "id_rsa*" \\) -print 2>/dev/null; ls -d /app/dist/data /app/public/data 2>/dev/null; ls /app/node_modules 2>/dev/null | head -1'], { timeout: 60_000 });
     ok(leak.stdout.trim() === '', 'image holds no *.local.json, .git, .env, .xer, keys, client data or node_modules: [' + leak.stdout.trim() + ']');
 
     const run1 = docker(['run', '-d', '--name', name, '-p', '127.0.0.1::33033', '-v', vol + ':/data', '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', tag]);
