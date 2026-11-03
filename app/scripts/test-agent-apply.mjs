@@ -146,6 +146,18 @@ section('Compare / what-if scenarios: created, never merged into the open schedu
   ok((app.scenarios || []).length === 2 && app.project === p0 && app.undos.length === 0 && !app.state.agent.msgs.some(m => m.proposal && m.proposal.status === 'accepted'), 'two scenarios, open schedule unchanged, nothing accepted', (app.scenarios || []).length);
 }
 
+section('Model save clears an earlier refusal');
+{
+  const app = mk();
+  let refuse = true;
+  app.modelStore = { save: async () => { if (refuse) throw new Error('refused: link-local'); return { providers: {} }; } };
+  await app.agentModelSet({ provider: { id: 'custom', baseUrl: 'http://169.254.169.254' } });
+  ok(app.state.agent.modelTests.custom.ok === false, 'a refused Save shows its reason on the card');
+  refuse = false;
+  await app.agentModelSet({ provider: { id: 'custom', baseUrl: 'http://localhost:8080/v1' } });
+  ok(!app.state.agent.modelTests.custom, 'a later successful Save drops the old refusal', JSON.stringify(app.state.agent.modelTests.custom));
+}
+
 section('Wiring');
 {
   const chatSrc = read('../src/state/agentChat.js'), agentSrc = read('../src/state/agent.js'), tab = read('../src/views/AgentTab.jsx'), models = read('../src/views/ModelSetupTab.jsx');
