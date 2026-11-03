@@ -10,7 +10,7 @@ import strings from '../../i18n/ws/alice.js';
 import { Sec, Btn, Chip, Check, Tabs, useAppRev } from './c04kit.jsx';
 import { readSchedule } from '../../io/readSchedule.js';
 import { parseRecipeMatrix, recipeWorkbook, csvRows, exportRecipeMatrix } from '../../analysis/alice/recipeMatrix.js';
-import { recipeStatus, copyRecipe, deleteRecipe, updateOp, mergeRecipes, libraryAdd, fromLibrary, recipeGraph, rebuild } from '../../analysis/alice/recipeEdit.js';
+import { recipeStatus, copyRecipe, deleteRecipe, updateOp, mergeRecipes, libraryAdd, fromLibrary, recipeGraph, rebuild, setSequences } from '../../analysis/alice/recipeEdit.js';
 import { elementsOf, checkGroups, solveAdjacency } from '../../analysis/alice/adjacency.js';
 import { WORKWEEKS } from '../../analysis/alice/operations.js';
 import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.js';
@@ -54,6 +54,7 @@ export default function F185Window({ api }) {
   const [incoming, setIncoming] = React.useState(null), [pick, setPick] = React.useState([]);
   const prefs = React.useMemo(() => api.prefs('F185'), [api]), [lib, setLib] = React.useState(() => prefs.get('library', []) || []);
   const [groups, setGroups] = React.useState(() => (a && a.adjacency) || []);
+  const [seqText, setSeqText] = React.useState(() => ((a && a.sequences) || []).map(q => q.join(' > ')).join('\n'));
   React.useEffect(() => { if (!dirty) setDraft((a && a.model) || null); }, [a && a.model]); // eslint-disable-line react-hooks/exhaustive-deps
   const fileRef = React.useRef(null), impRef = React.useRef(null);
 
@@ -186,6 +187,15 @@ export default function F185Window({ api }) {
 
       {tab === 'zones' ? <F185Zones project={p} draft={draft} commit={commit} /> : null}
       {tab === 'whatif' ? <F185WhatIf project={p} commit={commit} /> : null}
+
+      {tab === 'adjacency' ? <Sec title={tr('ws.alice.seq_title')} testid="f185-sequences">
+        <p>{tr('ws.alice.seq_note')}</p>
+        <textarea rows={3} cols={40} value={seqText} onChange={e => setSeqText(e.target.value)} placeholder={tr('ws.alice.seq_ph')} aria-label={tr('ws.alice.seq_title')} data-testid="f185-seq-text" />
+        <div className="c4-row"><Btn kind="primary" data-testid="f185-seq-save" onClick={() => {
+          const r = setSequences(p, seqText.split('\n').map(l => l.split('>').map(x => x.trim()).filter(Boolean)).filter(q => q.length > 1));
+          if (r.ok) commit(r.project, tr('ws.alice.seq_saved')); else setMsg(r.error);
+        }}>{tr('ws.alice.seq_save')}</Btn></div>
+      </Sec> : null}
 
       {tab === 'library' ? <Sec title={tr('ws.alice.tab_library')} testid="f185-library">
         {!lib.length ? <p>{tr('ws.alice.lib_empty')}</p> : (

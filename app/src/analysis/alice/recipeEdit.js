@@ -4,6 +4,7 @@
 // Selective import: the selected recipes of another book; an existing name is updated in place (identifier kept), a new one appended; pool
 // entries with the same name are overridden ("the new data will override the existing"). Library: recipes kept by name across projects.
 import { parsePrecedence, recipeProject } from './recipeMatrix.js';
+import { findCycle } from '../../engine/engine.js';
 import { parseFormula } from './formula.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -78,10 +79,31 @@ export function recipeGraph(recipe) {
 
 const PROGRESS = ['status', 'actStart', 'actFinish', 'remain'];
 
+// G16 kept sequences: [[elementId, ...]], each element after the one before it (added as supports, hard logic every search keeps). The stored
+// elements keep their own supports, so a sequence can be removed; recipeProject's "<el>.^" node turns a support into links.
+const withSequences = (els, seqs) => (!els || !(seqs || []).length ? els : els.map(e => {
+  const extra = seqs.flatMap(s => { const i = s.indexOf(e.id); return i > 0 ? [s[i - 1]] : []; });
+  return extra.length ? { ...e, supports: [...new Set([...(e.supports || []), ...extra])] } : e;
+}));
+
+/** -> { ok, project } with project.alice.sequences = seqs and the schedule rebuilt, or { ok: false, error } (unknown element, repeat, loop). */
+export function setSequences(project, seqs) {
+  const a = project.alice || {}, ids = new Set((a.elements || []).map(e => e.id));
+  if (!a.model || !a.elements) return { ok: false, error: 'sequences need a schedule opened from a Recipe Matrix' };
+  for (const s of seqs) {
+    const bad = s.filter(x => !ids.has(x)); if (bad.length) return { ok: false, error: 'no element ' + bad.join(', ') };
+    if (new Set(s).size !== s.length) return { ok: false, error: 'an element appears twice in ' + s.join(' > ') };
+  }
+  const r = rebuild({ ...project, alice: { ...a, sequences: seqs } }, a.model);
+  return findCycle(r.project.activities) ? { ok: false, error: 'these sequences loop with each other or with the recipe logic' } : { ok: true, project: r.project };
+}
+
 /** The schedule again from an edited model, keeping its elements, hours per day, adjacency groups and progress (G27 manage update: status,
  *  actual dates and remaining days by activity id, and the data date, so only the work left is re-planned). */
 export function rebuild(project, model) {
-  const a = project.alice || {}, r = recipeProject(model, { elements: a.elements, hoursPerDay: a.hoursPerDay || 8, name: project.name });
+  const a = project.alice || {}, r = recipeProject(model, { elements: withSequences(a.elements, a.sequences), hoursPerDay: a.hoursPerDay || 8, name: project.name });
+  if (a.elements) r.project.alice.elements = a.elements;
+  if ((a.sequences || []).length) r.project.alice.sequences = a.sequences;
   const was = new Map(project.activities.map(x => [x.id, x]));
   r.project.activities = r.project.activities.map(x => { const o = was.get(x.id); if (!o || !o.status) return x; const y = { ...x }; for (const k of PROGRESS) if (o[k] != null) y[k] = o[k]; return y; });
   if (project.dataDate != null) r.project.dataDate = project.dataDate;
