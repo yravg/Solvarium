@@ -55,7 +55,7 @@ function DockMenu({ app, g, onClose }) {
 }
 
 // home-hub HUB-007: on Home, a feature that works on a schedule shows why it is empty instead of the built-in sample
-const needsOpen = (app, id) => !!(app.projActive && !app.projActive() && HP.needsSchedule(app.wsFeature(id)));
+const needsOpen = (app, id) => HP.showsNeeds(app.wsFeature(id), app.state && app.state.datasetKey);
 function NeedsSchedule({ app, name, id }) {
   return (
     <div className="ws-needs" role="status" data-testid={'ws-needs-' + id}>
