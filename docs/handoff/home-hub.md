@@ -12,12 +12,20 @@ Phase 0 done: the owner approved canvas version 5 on 2026-11-02 and took the rec
 | 1 | Work pane HUB-001 to 008, HUB-010, HUB-024 | built 2026-11-02 (see Phase 1) |
 | 2 | Catalogue HUB-020 to 023, Session rail SES-001 to 008 | merged 2026-11-02 (catalogue fa911e9, rail a801525) |
 | 3 | SolvaMods MOD-001 to 008, Mods screen, Safe mode | merged 2026-11-02 (08ee0af); MOD-009 / 010 (P1) open |
-| 4 | P1 rows (HUB-009, 025, 026 rest; SES-009, 010; MOD-009, 010, 011) | next |
+| 4 | P1 rows (HUB-009, 025, 026 rest; SES-009, 010; MOD-009, 010, 011) | merged 2026-11-03 (agent 0bc17ab, mods d0fae5a, rail 4071799) |
 
-## Next (phase 4 and follow-ups)
+## Phase 4 (merged 2026-11-03)
 
-- P1 rows: HUB-009 (Skedy knows the open pane tab), HUB-025 (Skedy drives a feature to one proposal), HUB-026 rest (ID feature names), SES-009 / 010 (sync, all schedules), MOD-009 (Make a mod), MOD-010 (Critical path watcher example), MOD-011 (mods in the catalogue).
-- Follow-ups found while building: a one-line `purpose` per feature descriptor (catalogue answers read better); Open chips in Assist (HUB-024 there); 56 windows wider than 560 px (fix their layouts, then lower `minW` with `scripts/audit-pane-width.mjs --write`); connection state for P6 / MS Project / Excel / Spider in the rail; jobs tagged with the session id.
+- Skedy (0bc17ab): HUB-009 the open pane tab is in the answer and the grounding (`paneFeature`); HUB-025 "Open <feature> and <edit>" opens the screen and fills ONE proposal (edit through `resolveEditIntent`, gated as T1, Accept is one undo step; the holiday-calendar example has no edit intent, so it is not the flow); HUB-026 104 of 174 screens get an Indonesian name; MOD-011 mod panels are catalogue records; HUB-024 Open chips in Assist (float there). `test:catalogue` 64.
+- Mods (d0fae5a): MOD-010 Critical path watcher, a fourth first-party pack (`app/extensions/cp-watcher`, T0 band on `cpm.solved`, off until installed); MOD-009 Make a mod from one sentence: three offline templates (band, slash command with a table, panel with a list), a model only fills template settings, validated, preview in Mods, install through the Store consent. Store counts 3 -> 4; run `node scripts/build-extensions.mjs` after a pack change. The finish band compares with the first finish it saw (mods cannot read a baseline yet). `test:solvamods` 125, UI 51/51.
+- Rail (45dd72d, 2c755a3, 4071799): SES-010 all schedules, search, Pin; SES-009 sync through the organisation storage under a per-user record `session/u.<user id>` with a 409 merge by session id; the server (`server/records.mjs`) makes that record private: another member, the org owner and a server admin get 403, lists show only the caller's own; legacy `session/all` untouched. Jobs carry the session id where Skedy starts them (optimize only today).
+- Owner decision open (privacy): the organisation data export (`server/account.mjs`) and the audited operator access (`server/operator.mjs`) still include every member's session records. Keep (export is the org's data) or exclude (sessions are private) is the owner's call.
+- Not run here: PostgreSQL (`test:server-pg` skips without a `postgres://` DATABASE_URL); records have no PostgreSQL-specific path.
+
+## Next (follow-ups)
+
+- P2 rows are designed for only (HUB-011 split pane, SES-011 shared read-only session, MOD-012 company store review); no build planned.
+- Follow-ups found while building: a one-line `purpose` per feature descriptor (catalogue answers read better); 56 windows wider than 560 px (fix their layouts, then lower `minW` with `scripts/audit-pane-width.mjs --write`); connection state for P6 / MS Project / Excel / Spider in the rail; levelling and other jobs tagged with the session id (only optimize carries it).
 
 ## Phase 3: SolvaMods (merged 2026-11-02, 08ee0af)
 
