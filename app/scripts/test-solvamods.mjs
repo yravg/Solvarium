@@ -22,6 +22,10 @@ import { MENU } from '../src/workspace/logic/homeMenu.js';
 import { PRESETS } from '../src/agent/presets.js';
 import { nodeSkillWorker } from './lib-skill-worker.mjs';
 import mods from '../src/i18n/ws/mods.js';
+import { buildPacks } from './build-extensions.mjs';
+import { createHost } from '../src/plugins/host.js';
+import { wantsMakeMod, planFromText, planFromModel, coercePlan, draftOf, checkDraft, previewOf, filesOf, READ_SCOPES } from '../src/plugins/makeMod.js';
+import { makeModTurn } from '../src/plugins/makeModChat.js';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };
@@ -231,12 +235,115 @@ const hash = (p) => JSON.stringify(p.activities);
   ok(r.kind === 'view' && viewText(r.view).includes('ID | Activity'), '/weekly-lookahead runs in the worker and returns a view the thread shows as text');
 }
 
+// ---------- MOD-010: the example mod "Critical path watcher" (a first-party pack, off until installed) ----------
+{
+  const packs = buildPacks(), w = packs.find(p => p.manifest.key === 'solvarium.cp-watcher');
+  ok(w && JSON.parse(readFileSync(new URL('../public/extensions/index.json', import.meta.url), 'utf8')).some(c => c.key === 'solvarium.cp-watcher' && c.tier === 'T0'), 'the watcher ships with the first-party packs (Store catalogue, T0)');
+  const pkg = inspectPackage(readFileSync(new URL('../public/extensions/solvarium.cp-watcher.solx', import.meta.url)));
+  ok(pkg.ok && pointsOf(pkg.manifest).join() === 'band' && pkg.manifest.contributes.band[0].on.join() === 'cpm.solved' && modTier(pkg.manifest) === 'T0', 'a band on cpm.solved, T0 read only | ' + (pkg.errors || []).join());
+  ok(!pkg.manifest.scopes.some(s => /propose|write|engine|files/.test(s)), 'no scope that proposes or writes');
+  const registry = openRegistry({ backend: memoryBackend() });
+  const bapp = { wsFeatures: () => [], wsUser: () => 'u9', state: {}, setState(p) { Object.assign(this.state, typeof p === 'function' ? p(this.state) : p); } };
+  const b = await bootExtensions(bapp, { registry, policy: {}, killList: [] });
+  ok(!bapp._xModsAny && modPoints([...((bapp._xMods || new Map()).values())]).bands.length === 0, 'off by default: nothing installed, no band');
+  const app = stubApp(), api = makeApi(app);
+  const ins = await installPackage({ registry, storage: memStore(), api, E, startDate: '2024-07-15', user: 'u9', project: '', now: 1 }, pkg);
+  ok(ins.ok && !ins.committed && app.commits.length === 0, 'it installs like the other packs, with no change to the schedule');
+  const r0 = await registry.get('solvarium.cp-watcher'), h0 = hash(app.project);
+  const first = await runMod(app, r0, 'watch', { ...O, point: 'band' });
+  const nCrit = E.solveCPM(app.project);
+  ok(first.kind === 'text' && /^Watching the critical path: \d+ critical activities, no change yet\.$/.test(first.text), 'first run: it starts watching | ' + JSON.stringify(first));
+  // a non-critical activity made 30 days longer joins the critical path; the others that it overtakes leave
+  const nc = app.project.activities.find(a => a.dur > 0 && nCrit.TF[a.id] > 0);
+  const P2 = { ...app.project, activities: app.project.activities.map(a => (a.id === nc.id ? { ...a, dur: a.dur + nCrit.TF[a.id] + 30 } : a)) };
+  app.project = P2; app.baseline = E.solveCPM(P2);
+  const after = await runMod(app, r0, 'watch', { ...O, point: 'band' });
+  const said = after.kind === 'view' ? viewText(after.view) : '';
+  ok(after.kind === 'view' && new RegExp('\\+ ' + nc.id + ' .* joined').test(said) && /The finish moved from \d{4}-\d\d-\d\d to \d{4}-\d\d-\d\d\./.test(said), 'after a recalculation the band says what joined the critical path and where the finish moved | ' + said.slice(0, 300));
+  const again = await runMod(app, r0, 'watch', { ...O, point: 'band' });
+  ok(again.kind === 'view' && viewText(again.view) === said, 'run again on the same schedule: the same text (Home re-renders do not lose the change)');
+  ok(app.commits.length === 0 && app.replies.length === 0 && hash(app.project) === hash(P2) && h0 !== hash(P2), 'the watcher never proposes or commits');
+  await registry.setEnabled('solvarium.cp-watcher', false);
+  ok(modPoints(await registry.list()).bands.length === 0, 'disabled: no band');
+  b.off();
+}
+
+// ---------- MOD-009: Make a mod (offline templates, validated, previewed, never run before install) ----------
+{
+  ok(wantsMakeMod('make a mod: show a band when the finish slips more than 5 days') && wantsMakeMod('Create a mod that lists the critical activities') && wantsMakeMod('buat mod: daftar aktivitas kritis'), 'make-a-mod wordings (EN, ID)');
+  ok(!wantsMakeMod('what is a mod?') && !wantsMakeMod('make a model of the slab') && !wantsMakeMod('show the critical path'), 'other questions are not make-a-mod');
+  const band = planFromText('make a mod: show a band when the finish slips more than 5 days');
+  ok(band.ok && JSON.stringify(band.plan) === JSON.stringify({ template: 'band', metric: 'finish', threshold: 5 }), 'HM18: band, finish, more than 5 | ' + JSON.stringify(band));
+  const d = draftOf(band.plan), chk = checkDraft(d);
+  ok(chk.ok, 'the draft passes validateManifest, the package scan and the view-tree rules | ' + chk.errors.join('; '));
+  ok(d.points.join() === 'band' && d.manifest.contributes.band[0].on.join() === 'cpm.solved' && d.tier === 'T0' && d.manifest.key === 'local.finish-band', 'a band on the cpm.solved hook, T0, local key');
+  ok(d.flow.map(f => f.key).join() === 'ws.mods.mk_f_hook,ws.mods.mk_f_ref,ws.mods.mk_f_band_slip' && d.flow[2].vals.n === 5, 'the flow of HM18: hook, compare, band if over 5');
+  const slash = planFromText('make a mod: a slash command /longest that lists the 8 longest activities');
+  ok(slash.ok && slash.plan.template === 'slash' && slash.plan.name === 'longest' && slash.plan.filter === 'longest' && slash.plan.limit === 8, 'a slash command returning a table | ' + JSON.stringify(slash));
+  const panel = planFromText('make a mod: a panel with a list of the activities with the least float');
+  ok(panel.ok && panel.plan.template === 'panel' && panel.plan.filter === 'float' && panel.plan.limit === 10, 'a panel with a list | ' + JSON.stringify(panel));
+  ok(planFromText('make a mod: /critical please').plan.name === 'critical-list', 'a built-in name is not taken');
+  ok(planFromText('make a mod').code === 'kind' && planFromText('make a mod that shortens every critical activity by 2 days').code === 'writes' && planFromText('make a mod: add a link between A1 and A2').code === 'writes', 'no kind -> asks which; a change -> refused (a draft only reads)');
+  ok(planFromText('hello').code === 'not_make', 'not a make wording');
+  for (const t of ['band', 'slash', 'panel']) { const p = (t === 'band' ? band : t === 'slash' ? slash : panel).plan, x = draftOf(p); ok(checkDraft(x).ok && x.tier === 'T0' && x.manifest.scopes.every(s => READ_SCOPES.includes(s)), t + ': valid, T0 read only | ' + checkDraft(x).errors.join('; ')); }
+  // the model may fill the template; its answer is coerced, code or extra keys refused
+  ok(JSON.stringify(planFromModel('Sure: {"template":"band","metric":"finish","threshold":8}')) === JSON.stringify({ template: 'band', metric: 'finish', threshold: 8 }), 'a model plan is used');
+  ok(planFromModel('{"template":"band","code":"sol.changes.transaction()"}') === null && planFromModel('{"template":"slash","name":"health"}') === null && planFromModel('{"template":"band","threshold":9999}') === null && planFromModel('no json') === null, 'a model plan with code, a built-in name, an out-of-range number or no JSON is refused');
+  ok(!coercePlan({ template: 'html' }).ok && !coercePlan(null).ok && !coercePlan({ template: 'panel', limit: 2.5 }).ok, 'coercePlan refuses the rest');
+  // a broken draft is caught by the checks
+  const bad = draftOf(band.plan); bad.manifest = { ...bad.manifest, scopes: ['schedule:read', 'schedule:write'] };
+  ok(!checkDraft({ ...bad, tier: modTier(bad.manifest) }).ok, 'a draft asking for a write is refused');
+  const evil = draftOf(band.plan); evil.code = { 'mod.js': 'eval("1")' };
+  ok(!checkDraft(evil).ok, 'a draft whose code fails the package scan is refused');
+  // preview = what the installed worker shows (the draft code never runs before install)
+  const app = stubApp(), host = createHost(app, { key: 'local.x', manifest: { key: 'local.x', version: '0.1.0', scopes: [] }, files: {} }, {});
+  const data = { acts: host.methods['activities.list']({}), cpm: host.methods['cpm.current']() };
+  for (const p of [slash.plan, panel.plan, { template: 'panel', filter: 'critical', limit: 5 }]) {
+    const x = draftOf(p), pv = previewOf(x, data), rec = { key: x.manifest.key, version: '0.1.0', enabled: true, manifest: x.manifest, files: filesOf(x) };
+    const run = await runMod(app, rec, 'run', { ...O, point: p.template === 'slash' ? 'slashCommand' : 'homePanel' });
+    ok(run.kind === 'view' && JSON.stringify(run.view) === JSON.stringify(normalizeView(pv.view).view), p.template + ' ' + p.filter + ': the preview equals what the installed mod shows | ' + JSON.stringify(run).slice(0, 160));
+  }
+  const fx = draftOf(band.plan), frec = { key: fx.manifest.key, version: '0.1.0', enabled: true, manifest: fx.manifest, files: filesOf(fx) };
+  const f0 = await runMod(app, frec, 'run', { ...O, point: 'band' });
+  ok(f0.kind === 'empty', 'the finish band stays hidden at no slip');
+  const fp = previewOf(fx, data), ref = data.cpm.finishDate, slipBy = 6;
+  const crit = data.cpm.activities.find(a => a.critical && app.project.activities.find(x => x.id === a.id).dur > 0).id; // a critical activity 6 wd longer: the finish slips 6 wd
+  app.project = { ...app.project, activities: app.project.activities.map(a => (a.id === crit ? { ...a, dur: a.dur + slipBy } : a)) }; app.baseline = E.solveCPM(app.project);
+  const f1 = await runMod(app, frec, 'run', { ...O, point: 'band' });
+  ok(fp.example && f1.kind === 'text' && f1.text === viewText(fp.view) && f1.text.includes(ref), 'a 6 wd slip shows the band exactly as the preview example | ' + JSON.stringify(f1) + ' vs ' + viewText(fp.view));
+  ok(previewOf(fx, null).note.key === 'ws.mods.mk_pv_none', 'no open schedule: no preview, a note');
+  // the chat turn: opens the draft in Mods, never runs it, never touches the schedule
+  const chat = stubApp(); chat.opened = []; chat.wsOpen = (id, props) => { chat.opened.push([id, props]); return { ok: true }; };
+  const h1 = hash(chat.project);
+  const reply = await makeModTurn(chat, 'make a mod: show a band when the finish slips more than 5 days');
+  ok(reply && reply.mode === 'rules' && reply.opens[0].feature === 'F184' && chat.opened[0][0] === 'F184' && chat.opened[0][1].make.template === 'band', 'the turn opens the draft in Mods (the work pane on Home) | ' + JSON.stringify(reply));
+  ok(hash(chat.project) === h1 && chat.commits.length === 0 && chat.replies.length === 0, 'drafting changes nothing');
+  ok((await makeModTurn(chat, 'what is the critical path?')) === null, 'another question goes on to the agent');
+  const no = await makeModTurn(chat, 'make a mod that deletes the milestones');
+  ok(no && no.warn && /only reads/.test(no.text) && chat.opened.length === 1, 'a change is refused in words, nothing opens');
+  chat.state.agent = { model: { on: true, providerId: 'ollama', providers: { ollama: { connected: true } } } };
+  chat.modelStore = { chat: async () => ({ text: '{"template":"slash","name":"top-float","filter":"float","limit":4}' }) };
+  const viaModel = await makeModTurn(chat, 'make a mod: a command for the activities with little float');
+  ok(viaModel && /^llm:ollama\//.test(viaModel.mode) && chat.opened.at(-1)[1].make.name === 'top-float' && chat.opened.at(-1)[1].make.limit === 4, 'with a model connected the model fills the template | ' + JSON.stringify(viaModel));
+  chat.modelStore = { chat: async () => ({ text: '{"template":"band","code":"await sol.changes.transaction()"}' }) };
+  const junk = await makeModTurn(chat, 'make a mod: show a band when the finish slips more than 5 days');
+  ok(junk.mode === 'rules' && chat.opened.at(-1)[1].make.threshold === 5, 'a model answer that is not a valid plan: the offline template stays');
+  chat.modelStore = { chat: async () => ({ text: '{"template":"band","threshold":1}' }) };
+  ok((await makeModTurn(chat, 'make a mod that deletes the milestones')).warn, 'the model cannot lift the read-only refusal');
+  for (const f of ['src/plugins/makeMod.js', 'src/plugins/makeModChat.js', 'src/views/mods/ModDraft.jsx']) {
+    const s = readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+    ok(!/modHost|jsCommand|skillSandbox|runMod|runSkill|changes\.propose|wsCommit|innerHTML/.test(s.replace(/^\/\/.*$/gm, '')), f + ': never runs a draft, never writes');
+  }
+  const agentChat = readFileSync(new URL('../src/state/agentChat.js', import.meta.url), 'utf8');
+  ok(agentChat.split('\n').length <= 800 && /import\('\.\.\/plugins\/makeModChat\.js'\)/.test(agentChat), 'agentChat loads the make-a-mod turn on demand, within its 800-line cap');
+}
+
 // ---------- strings ----------
 {
   const en = Object.keys(mods.en).sort().join(), id = Object.keys(mods.id).sort().join();
   ok(en === id, 'ws.mods: the same keys in EN and ID');
   const used = new Set();
-  for (const f of ['src/views/mods/ModSlots.jsx', 'src/workspace/windows/ModPanelWindow.jsx', 'src/workspace/windows/F184Window.jsx', 'src/plugins/modsCore.js']) {
+  for (const f of ['src/views/mods/ModSlots.jsx', 'src/workspace/windows/ModPanelWindow.jsx', 'src/workspace/windows/F184Window.jsx', 'src/plugins/modsCore.js', 'src/plugins/makeMod.js', 'src/plugins/makeModChat.js', 'src/views/mods/ModDraft.jsx']) {
     for (const m of readFileSync(new URL('../' + f, import.meta.url), 'utf8').matchAll(/'(ws\.mods\.[a-z_]*[a-z])'/g)) used.add(m[1]);
   }
   const missing = [...used].filter(k => !(k in mods.en));

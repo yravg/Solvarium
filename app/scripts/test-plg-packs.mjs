@@ -1,4 +1,5 @@
-// PLG-013: the three first-party packs (app/extensions/: offshore calendars, DCMA strict check set, three-week look-ahead layout + command).
+// PLG-013: the first-party packs (app/extensions/: offshore calendars, DCMA strict check set, three-week look-ahead layout + command, and the
+// example mod Critical path watcher, home-hub MOD-010, whose band is covered by test:solvamods).
 // The committed .solx packages under public/extensions/ are exactly what scripts/build-extensions.mjs builds; each package reads back valid;
 // and each one installs on the synthetic 1km road #5 demo and changes what the app says there: the calendars list and the CPM finish, the
 // health results of the Validation tab, the Gantt layout list and the finish of the slip proposal. Uninstall gives the stores back.
@@ -24,7 +25,7 @@ const START = '2024-07-15', ctxL = { user: 'u1', project: 'ROAD', now: 1 }, ctxP
 
 // ---------- build: committed packages = a fresh build ----------
 const packs = buildPacks(), byKey = Object.fromEntries(packs.map(p => [p.manifest.key, p]));
-ok(packs.length === 3 && ['solvarium.offshore-calendars', 'solvarium.dcma-strict', 'solvarium.lookahead'].every(k => byKey[k]), 'three first-party packs: ' + Object.keys(byKey));
+ok(packs.length === 4 && ['solvarium.offshore-calendars', 'solvarium.dcma-strict', 'solvarium.lookahead', 'solvarium.cp-watcher'].every(k => byKey[k]), 'four first-party packs: ' + Object.keys(byKey));
 for (const p of packs) ok(Buffer.compare(readFileSync(join(OUT, p.file)), Buffer.from(p.bytes)) === 0, p.file + ' is committed as built (run node scripts/build-extensions.mjs)');
 ok(readFileSync(join(OUT, 'index.json'), 'utf8').replace(/\r\n/g, '\n') === indexOf(packs), 'index.json is committed as built');
 ok(Buffer.compare(Buffer.from(buildPacks()[0].bytes), Buffer.from(packs[0].bytes)) === 0, 'the build is deterministic');
