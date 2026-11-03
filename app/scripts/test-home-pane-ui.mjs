@@ -102,6 +102,34 @@ const wait = (pg, sel) => pg.waitForSelector(sel, { timeout: 15000 }).catch(() =
   await ctx.close();
 }
 
+// ---- phase 4: Skedy knows the pane tab (HUB-009), drives a feature to one proposal (HUB-025), Open chips in Assist (HUB-024). The real chat, no model.
+{
+  const { ctx, pg, errs } = await fresh(1600, 1000);
+  const lastAgent = () => pg.evaluate(() => { const m = window.__wsApp.state.agent.msgs.filter(x => x.role === 'agent').pop(); return m ? { text: m.text, t: m.t, opens: m.opens || [], proposal: m.proposal ? m.proposal.status : null } : null; });
+  const say = async (q) => { await pg.evaluate((t) => window.__wsApp.agentSend(t), q); await pg.waitForFunction(() => !window.__wsApp.state.agent.busy, null, { timeout: 20000 }).catch(() => {}); await pg.waitForTimeout(300); };
+  await pg.evaluate(() => window.__wsApp.wsOpen('F85')); await wait(pg, '[data-testid=ws-dock-home] [data-testid="ws-pane-F85"]');
+  await say('What does this screen do?');
+  const name85 = await pg.evaluate(() => window.__wsApp.wsFeatureName('F85'));
+  const r1 = await lastAgent();
+  ok(r1 && r1.text.startsWith(name85.split(': ')[0] + ' (F85)'), 'HUB-009: "What does this screen do?" with SolvaHealth in the pane answers about it' + (r1 ? ' (' + r1.text.slice(0, 50) + ')' : ''));
+  const before = await pg.evaluate(() => JSON.stringify(window.__wsApp.project.activities.map(a => a.dur)));
+  const act = await pg.evaluate(() => window.__wsApp.project.activities.find(a => a.dur > 1).id);
+  await say('Open Activity properties and set the duration of #' + act + ' to 1 day');
+  const r2 = await lastAgent();
+  ok(await pg.evaluate(() => Object.values(window.__wsApp.state.ws.wins).some(w => w.id === 'F01')), 'HUB-025: Skedy opens Activity properties');
+  ok(r2 && r2.proposal === 'pending' && await pg.evaluate(() => window.__wsApp.state.agent.msgs.filter(m => m.proposal && m.proposal.status === 'pending').length) === 1, 'and fills exactly one proposal card');
+  ok(before === await pg.evaluate(() => JSON.stringify(window.__wsApp.project.activities.map(a => a.dur))), 'the schedule is unchanged until Accept');
+  await pg.evaluate((t) => window.__wsApp.agentDecide(t, false), r2.t); // Reject: the test leaves the demo as it was
+  await pg.evaluate(() => window.__wsApp.setState({ tab: 'agent' })); await pg.waitForTimeout(800);
+  await say('Where do I set public holidays?');
+  await wait(pg, '[data-testid="agent-open-F03"]');
+  ok(await count(pg, '[data-testid="agent-open-F03"]') >= 1, 'HUB-024 in Assist: the reply shows an Open Calendars chip');
+  await pg.locator('[data-testid="agent-open-F03"]').last().click(); await pg.waitForTimeout(1000);
+  ok(await count(pg, '.ws-layer [data-testid="ws-win-F03"]') === 1, 'the chip opens Calendars as a float there');
+  ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
+  await ctx.close();
+}
+
 // ---- the Home menu bar folds on the room Home gets, not on the window width (pane and side menu open at 1280 px)
 {
   const { ctx, pg, errs } = await fresh(1280, 900);
