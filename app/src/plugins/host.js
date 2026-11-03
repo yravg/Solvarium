@@ -26,6 +26,7 @@ import { isoAddDays } from '../util/dates.js';
 import { registerRuntime, runtimeFeatures } from '../workspace/registry.js';
 import { getLocale, tr } from '../i18n/index.js';
 import { METHODS } from './schema.js';
+import { EXT_FIELDS, extChange } from './extEdits.js';
 
 export class SolError extends Error { constructor(code, message) { super(message); this.code = code; } }
 const fail = (code, message) => { throw new SolError(code, message); };
@@ -189,9 +190,14 @@ export function createHost(app, record, opts = {}) {
 
     'changes.propose': (cs) => {
       const e = validateChangeSet(cs); need(!e, e);
-      for (const x of cs.edits) { need(x && EDIT_FIELDS.includes(x.field), 'an edit field is one of ' + EDIT_FIELDS.join(', ')); act(x.activityId); }
       const id = 'x' + Date.now().toString(36), edits = json(cs.edits);
-      const prop = sched().propose({ id, status: 'pending', summary: cs.label, kind: 'extension', edits, chips: [], matches: [], editCount: edits.length, by: key });
+      let ext = null;
+      if (edits.some(x => x && EXT_FIELDS.includes(x.field))) { // PLG-002: new activities or progress, checked whole on a copy (plugins/extEdits.js)
+        ext = extChange(P(), { ...cs, edits }, { dayOf: (iso) => dayOf(iso, start()), solve: (p) => E().solveCPM(p) });
+        need(ext.ok, ext.error);
+      } else for (const x of edits) { need(x && EDIT_FIELDS.includes(x.field), 'an edit field is one of ' + [...EDIT_FIELDS, ...EXT_FIELDS].join(', ')); act(x.activityId); }
+      const prop = sched().propose({ id, status: 'pending', summary: cs.label, kind: 'extension', edits, chips: [], matches: [], editCount: ext ? ext.rows.length : edits.length, by: key,
+        ...(ext ? { structural: ext.structural, rows: ext.rows } : {}) });
       if (app.agentReply) app.agentReply({ role: 'agent', text: record.manifest.name + ': ' + cs.label, proposal: prop, mode: 'extension:' + key });
       return { proposed: true, id, impact: (prop && prop.impact) || null };
     },
