@@ -1,8 +1,9 @@
 // DSH-030..032: the chat side of the dashboard tools (dashboard/tools.js). Pure: wording -> { tool, args } -> a reply with a proposal card,
 // an explanation, or a refusal. state/agentChat.js tests WANTS_DASH, gates the tool (tiers.js 'dash' T1 / 'dash:explain' T0) and Accepts.
-//   parseDashIntent(project, msg)                    the rule parser: { tool, args, show? } | null (not a dashboard request)
+//   parseDashIntent(project, msg)                    the rule parser: { tool, args, words, show? } | null (not a dashboard request);
+//                                                    words = the phrase of the request behind each argument (D11 "From your words")
 //   normalizeDashArgs(project, tool, args, msg?)      the trust boundary for every door: unknown tool -> null, enums / numbers / names checked
-//                                                    against the catalogue, the templates and the project; with msg, the wording wins
+//                                                    against the catalogue, the templates and the project; with msg, the wording wins (-> words)
 //   resolveDash(env, parsed)                         page and widget words -> ids on the board; "show X" changes an X that is already there
 //   dashTurn(env, msg)                               -> { tool, reply } | null; env = { project, schedule, shown?, ctx?, dash }
 // The agent writes widget descriptions only, never code (DSH-032).
@@ -38,21 +39,42 @@ const clean = (s) => String(s || '').replace(/[?.!,]+$/g, '').trim();
 function scopeOf(project, s) {
   const o = filterOptions(project), useP = o.phase.length > 0, list = useP ? o.phase : o.wbs, type = useP ? 'phase' : 'wbs';
   const n = /\b(?:phase|stage)\s+(\d+)\b/i.exec(s);
-  if (n) return list[+n[1] - 1] ? { type, id: list[+n[1] - 1] } : null;
+  if (n) return list[+n[1] - 1] ? { type, id: list[+n[1] - 1], word: lc(n[0]) } : null;
   const m = /\bfor\s+(?:the\s+)?([a-z0-9&' -]+?)(?=\s+(?:to|on|in|from|at|by|as|monthly|weekly|daily|cumulative|per)\b|[,.?!]|$)/i.exec(s);
   if (!m) return null;
   const ws = lc(m[1]).split(/\s+/).filter(w => w.length > 2 && !['wbs', 'phase', 'the', 'and'].includes(w));
   const hit = ws.length && [...o.wbs, ...o.phase].find(x => ws.every(w => lc(x).includes(w)));
-  return hit ? { type: o.wbs.includes(hit) ? 'wbs' : 'phase', id: hit } : null;
+  return hit ? { type: o.wbs.includes(hit) ? 'wbs' : 'phase', id: hit, word: lc(m[1]).trim() } : null;
 }
-const periodOf = (s) => { const m = /\b(daily|weekly|monthly|overall)\b|\bper\s+(day|week|month)\b|\bby\s+(day|week|month)\b/i.exec(s); return m ? PERIOD_ALIAS[lc(m[1])] || lc(m[2] || m[3]) : undefined; };
-const cumOf = (s) => (/\bnon-?cumulative|\bnot\s+cumulative|\bper\s+period\b/i.test(s) ? false : /\bcumulative|\brunning\s+total|\bcumulated\b/i.test(s) ? true : undefined);
+const PERIOD_RE = /\b(daily|weekly|monthly|overall)\b|\bper\s+(day|week|month)\b|\bby\s+(day|week|month)\b/i, NOT_CUM = /\bnon-?cumulative|\bnot\s+cumulative|\bper\s+period\b/i, CUM = /\bcumulative|\brunning\s+total|\bcumulated\b/i;
+const periodOf = (s) => { const m = PERIOD_RE.exec(s); return m ? PERIOD_ALIAS[lc(m[1])] || lc(m[2] || m[3]) : undefined; };
+const cumOf = (s) => (NOT_CUM.test(s) ? false : CUM.test(s) ? true : undefined);
 const pageRef = (s) => { const m = /\b(?:to|on|in|from)\s+(?:the\s+)?([a-z0-9&' -]+?)\s+page\b/i.exec(s); return m ? m[1] : undefined; };
 const stripPage = (s) => s.replace(/\s+(?:to|on|in|from)\s+(?:the\s+)?[a-z0-9&' -]+?\s+page\b/i, '');
 const refOf = (s) => clean(stripPage(s).replace(/^\s*(?:the|a|an)\s+/i, '').replace(/\s+(?:tile|widget|chart|graph)$/i, ''));
 
-/** the rule parser: wording -> { tool, args, show? } | null */
+// D11 "From your words": the phrase a rule matched, the matched word plus the noun after it ("banana curve", "cash flow")
+const phrase = (l, re) => { const m = re && re.exec(l); return m ? (/^[\w%&'-]+(?:\s+(?:curves?|charts?|graphs?|flow|tracker|histogram|dashboard|summary))?/.exec(l.slice(m.index)) || m)[0] : undefined; };
+const ruleOf = (table, id) => (table.find(r => r[1] === id) || [])[0];
+function wordsOf(s, { tool, args: a }) {
+  const l = lc(s), w = {}, put = (k, v) => { if (a[k] !== undefined && v) w[k] = v; };
+  put('catalogue', phrase(l, ruleOf(CAT_WORDS, a.catalogue))); put('template', phrase(l, ruleOf(TPL_WORDS, a.template)));
+  put('owner', a.owner && a.owner.word); put('page', a.page && a.page + ' page'); put('widget', a.widget);
+  put('period', (PERIOD_RE.exec(l) || [])[0]); put('cumulative', ((a.cumulative ? CUM : NOT_CUM).exec(l) || [])[0]); put('form', (FORM_RE.exec(l) || [])[0]);
+  const where = tool === 'move_widget' ? /.*\bto\s+(.+)$/.exec(clean(l)) : /(full[- ]width|half[- ]width|wider|narrower|bigger|larger|smaller|taller|shorter|\d+\s+(?:columns?|rows?))/.exec(l);
+  for (const k of ['x', 'y', 'w', 'h', 'dw', 'dh']) put(k, where && where[1]);
+  for (const k of ['wbs', 'phase']) put(k, (/\b(?:to|on)\s+(?:the\s+)?(.+)$/.exec(clean(stripPage(l))) || [])[1]);
+  return w;
+}
+/** the words whose argument survived normalisation (an argument dropped there drops its words) */
+const keep = (words, args) => Object.fromEntries(Object.entries(words || {}).filter(([k]) => args[k] !== undefined));
+
+/** the rule parser: wording -> { tool, args, words, show? } | null */
 export function parseDashIntent(project, msg) {
+  const p = parseRules(project, msg);
+  return p && p.tool !== DASH_REFUSE ? { ...p, words: wordsOf(msg, p) } : p;
+}
+function parseRules(project, msg) {
   const s = String(msg || '').trim(), l = lc(s);
   if (!s || !(WANTS_DASH.test(s) || (CODE.test(s) && VISUAL.test(s)))) return null;
   if (CODE.test(s) && VISUAL.test(s) && /\b(?:write|make|create|build|code|generate|give|custom|need|want)\b/i.test(s)) return { tool: DASH_REFUSE, args: { subject: clean((/\bfor\s+(.+)$/i.exec(s) || [])[1] || '') } };
@@ -117,7 +139,7 @@ export function normalizeDashArgs(project, tool, args, msg) {
   set('wbs', lc(a.wbs) === 'all' ? 'All' : pickName(o.wbs, a.wbs)); set('phase', lc(a.phase) === 'all' ? 'All' : pickName(o.phase, a.phase));
   set('responsible', lc(a.responsible) === 'all' ? 'All' : (o.responsible.find(r => lc(r.value) === lc(a.responsible) || lc(r.label) === lc(a.responsible)) || {}).value);
   set('x', int(a.x, 0, GRID_COLS - 1)); set('y', int(a.y, 0, 9999)); set('w', int(a.w, 1, GRID_COLS)); set('h', int(a.h, 1, 48)); set('dw', int(a.dw, -GRID_COLS, GRID_COLS)); set('dh', int(a.dh, -48, 48));
-  return { tool, args: out };
+  return { tool, args: out, words: said && said.tool === tool ? keep(said.words, out) : {} };
 }
 
 /** parsed wording -> the tool call on this board: normalised, page / widget words -> ids, "show X" -> change the X already there */
@@ -125,14 +147,14 @@ export function resolveDash(env, parsed) {
   if (!parsed) return null;
   if (parsed.tool === DASH_REFUSE) return parsed;
   const n = normalizeDashArgs(env.project, parsed.tool, parsed.args); if (!n) return null;
-  let { tool, args } = n;
+  let { tool, args } = n, words = keep(parsed.words, args);
   if (args.page) { const pg = findPage(env.dash, args.page); if (pg) args = { ...args, page: pg.id }; }
   if (tool === 'add_widget' && parsed.show) {
     const there = boardsOf(env.dash).pages.filter(p => !args.page || p.id === args.page).flatMap(p => p.widgets.filter(w => w.catalogue === args.catalogue).map(w => ({ p, w })));
-    if (there.length === 1) { args = { ...args, widget: there[0].w.id, page: there[0].p.id }; delete args.catalogue; tool = 'set_query'; }
+    if (there.length === 1) { args = { ...args, widget: there[0].w.id, page: there[0].p.id }; delete args.catalogue; tool = 'set_query'; words = { widget: words.catalogue, ...keep(words, args) }; }
   }
   if (args.widget) { const f = findWidget(env.dash, args.widget, args.page); if (f.ok) args = { ...args, widget: f.widget.id, page: f.page.id }; }
-  return { tool, args };
+  return { tool, args, words };
 }
 
 const NO_CODE = (subject, cat) => ['I write dashboard descriptions only, never code.',
@@ -148,7 +170,7 @@ export function dashTurn(env, msg) {
   const call = resolveDash(env, parsed), r = runDashTool(call.tool, env.dash, call.args, env);
   if (call.tool === 'explain_widget') return { tool: 'dash:explain', reply: r.ok ? { role: 'agent', mode: 'rules', chips: [], text: r.text, refs: [{ kind: 'screen', label: 'Open Dashboard', to: ['dash'] }] } : { role: 'agent', mode: 'rules', chips: [], warn: true, text: r.error } };
   if (!r.ok) return { tool: 'dash', reply: { role: 'agent', mode: 'rules', chips: [], warn: true, text: r.error } };
-  const p = r.proposal;
+  const p = r.proposal, pg = p.widget && boardsOf(p.after).pages.find(x => x.id === p.page), w = pg && pg.widgets.find(x => x.id === p.widget);
   return { tool: 'dash', reply: { role: 'agent', mode: 'rules', chips: [], text: p.title + '. Nothing changes before Accept.',
-    proposal: { status: 'pending', summary: p.title, scenarioName: 'Dashboard', editCount: 0, dash: { ...p, call, hash: dashHash(p.after) } } } };
+    proposal: { status: 'pending', summary: p.title, scenarioName: 'Dashboard', editCount: 0, dash: { ...p, call, words: call.words, source: w ? w.query.source : undefined, hash: dashHash(p.after) } } } };
 }

@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import { TEMPLATES } from '../src/dashboard/templates.js';
 import { runDashTool, dashHash } from '../src/dashboard/tools.js';
-import { WANTS_DASH, parseDashIntent, normalizeDashArgs, resolveDash } from '../src/agent/dashChat.js';
+import { WANTS_DASH, parseDashIntent, normalizeDashArgs, resolveDash, dashTurn } from '../src/agent/dashChat.js';
+import { openDashProposal, dashRevise } from '../src/agent/dashApp.js';
 import { DASH_TOOLS } from '../src/agent/intents.js';
 import { DASH_CASES, dashEvalBoard, dashAnswer, scoreDashCase, EVAL_CASES, CATALOGUE_CASES } from '../src/agent/evalset.js';
 import { BROAD_CASES } from '../src/agent/evalset.broad.js';
@@ -73,6 +74,12 @@ console.log('tools: every tool on the construction demo, the input never mutated
   const w = q.ok && wOf(q.proposal.after, 'w5');
   ok(w && w.query.period === 'month' && w.form === 'scurve' && w.id === 'w5', 'set_query: period and form, same widget');
   ok(q.proposal.diff.includes('~ period: week -> month') && q.proposal.diff.includes('~ form: banana -> scurve'), 'set_query: diff', q.proposal.diff.join(' | '));
+  const w5 = wOf(EXEC, 'w5'), byDesc = runDashTool('set_query', EXEC, { widget: 'w5', description: { ...w5, id: 'other', layout: { x: 5, y: 9, w: 1, h: 1 }, form: 'line', title: 'Spend', options: { ...w5.options, units: 'k' } } }, env);
+  const nw = byDesc.ok && wOf(byDesc.proposal.after, 'w5');
+  ok(nw && nw.form === 'line' && nw.title === 'Spend' && nw.options.units === 'k' && JSON.stringify(nw.layout) === JSON.stringify(w5.layout), 'set_query by description (the D04 editor): the widget changes, its id and cell stay');
+  ok(['~ form: banana -> line', '~ title: ' + w5.title + ' -> Spend', '~ units: none -> k'].every(l => byDesc.proposal.diff.includes(l)), 'set_query by description: one diff line per changed field', byDesc.proposal.diff.join(' | '));
+  ok(!runDashTool('set_query', EXEC, { widget: 'w5', description: { ...w5, form: 'rocket' } }, env).ok, 'set_query: an invalid description is refused');
+  ok(!runDashTool('set_query', EXEC, { widget: 'w5', description: w5 }, env).ok, 'set_query: the same description is no change');
   const f = runDashTool('set_filters', EXEC, { wbs: 'Superstructure', period: 'month' }, env);
   ok(f.ok && pageOf(f.proposal.after).filters.wbs === 'Superstructure' && pageOf(f.proposal.after).filters.period === 'month', 'set_filters');
   ok(!runDashTool('set_filters', EXEC, { period: 'week' }, env).ok, 'set_filters to what is set: nothing to propose');
@@ -108,6 +115,8 @@ console.log('normalizeDashArgs: the trust boundary for every door');
   eq(normalizeDashArgs(P, 'set_filters', { wbs: 'superstructure', responsible: 'Nobody', period: 'weekly' }).args, { wbs: 'Superstructure', period: 'week' }, 'filters checked against the project');
   const w = normalizeDashArgs(P, 'add_widget', { catalogue: 'C01', period: 'day' }, 'show the banana curve monthly');
   ok(w.args.catalogue === 'C08' && w.args.period === 'month', 'the wording wins over the model args', JSON.stringify(w.args));
+  eq(w.words, { catalogue: 'banana curve', period: 'monthly' }, 'the words that set each argument (D11 "From your words")');
+  eq(normalizeDashArgs(P, 'add_widget', { catalogue: 'C01' }).words, {}, 'no wording: no words');
   ok(normalizeDashArgs(P, 'add_widget', { title: 'x'.repeat(500) }).args.title.length === 120, 'strings capped');
 }
 
@@ -125,6 +134,11 @@ console.log('parser: wording -> tool');
   ok(r2.tool === 'set_query' && r2.args.widget === 'w6' && r2.args.form === 'histogram', 'change a form', JSON.stringify(r2));
   const r3 = resolveDash({ ...env, dash: EXEC }, parseDashIntent(P, 'add a banana curve for groundworks to the executive page'));
   ok(r3.tool === 'add_widget' && r3.args.owner.id === 'Groundworks & foundations' && r3.args.page === 'page-tpl-exec', 'D11 wording: WBS and page', JSON.stringify(r3));
+  eq(r3.words, { catalogue: 'banana curve', page: 'executive page', owner: 'groundworks' }, 'D11 wording: the words behind each argument');
+  eq(r.words, { widget: 'banana curve', period: 'monthly' }, '"show" an existing widget: its words name the widget');
+  const t = dashTurn({ ...env, dash: EXEC }, 'add a banana curve for groundworks to the executive page');
+  eq(t.reply.proposal.dash.words, r3.words, 'the proposal card carries the words');
+  ok(t.reply.proposal.dash.source === 'cost', 'and the source the values recompute from');
 }
 
 console.log('eval cases (PRD 7.5)');
@@ -183,6 +197,30 @@ export { workspaceActions } from ${JSON.stringify(new URL('../src/state/workspac
   await app.agentDecide(m2.t, true);
   ok(dashHash(dashOf()) !== before && pageOf(dashOf()).widgets.some(w => w.form === 'pie') === false && !pageOf(dashOf()).widgets.some(w => w.form === 'banana' && w.query.owner), 'chat: a stale proposal (the board changed since) is not applied');
   ok(/changed since/.test(last().text) && last().warn, 'chat: and says so', last().text);
+
+  // canvas D11: the open proposal the Board draws as a ghost, Change… to the widget editor, the editor's description back into the card
+  await app.agentSend('add a banana curve for phase 2');
+  m = last();
+  const open = () => openDashProposal(app.state.agent.msgs, dashOf());
+  ok(open() && open().t === m.t && open().dash.widget === m.proposal.dash.widget, 'ghost: the pending proposal is reachable from the board state');
+  await app.agentDecide(m.t, 'change');
+  ok(app.state.tab === 'dash' && app.state.dashEdit === m.t && app.state.agent.msgs.find(x => x.t === m.t).proposal.status === 'pending' && dashHash(dashOf()) === dashHash(m.proposal.dash.before), 'Change…: the Dashboard opens the editor on the proposal, nothing written');
+  const pw = pageOf(m.proposal.dash.after).widgets.find(w => w.id === m.proposal.dash.widget);
+  const rv = dashRevise(app, m.t, { ...pw, form: 'line', title: 'Phase spend' });
+  const card = app.state.agent.msgs.find(x => x.t === m.t).proposal;
+  ok(rv.ok && app.state.dashEdit === null && pageOf(card.dash.after).widgets.find(w => w.id === pw.id).form === 'line' && card.dash.diff.includes('+ widget "Phase spend"'), 'the editor updates the proposal and its diff', JSON.stringify(rv));
+  ok(dashHash(dashOf()) === dashHash(card.dash.before) && card.status === 'pending' && card.dash.words.catalogue === 'banana curve', 'still nothing on the board before Accept; the words stay');
+  ok(!dashRevise(app, m.t, { ...pw, form: 'rocket' }).ok, 'an invalid edit is refused, the card unchanged');
+  await app.agentDecide(m.t, true);
+  ok(pageOf(dashOf()).widgets.some(w => w.title === 'Phase spend' && w.form === 'line') && !open(), 'Accept applies the edited widget; no proposal is open after');
+  await app.agentSend('remove the milestone tracker');
+  m = last(); ok(m.proposal && m.proposal.dash, 'remove proposes'); await app.agentSend('add a banana curve for phase 1');
+  ok(open().t === last().t, 'the newest pending proposal is the one drawn');
+  await app.agentDecide(last().t, false);
+  ok(open().t === m.t, 'Discard clears it; an older open one shows again');
+  app.wsSetExt('DASH', { ...dashOf(), boards: { pages: dashOf().boards.pages.map(p => ({ ...p, title: p.title + ' 2' })) } }, 'rename');
+  ok(!open(), 'a proposal made on another board is not drawn (Accept would refuse it too)');
+  app.undo();
 
   await app.agentSend('why is SPI red');
   m = last();

@@ -131,6 +131,9 @@ export const dashboardActions = {
       drill: (desc, filters, mark) => { const f = desc.options.followFilters ? filters : null, ids = BD.drillIds(BD.scopeFilters(p, dd, f).project, desc.query.source === 'resource' ? { ...dd, TF: bl.TF } : bl, desc, mark); if (ids && ids.length) this.showInGantt(ids, desc.title || desc.id); }, // resource tiles draw the plan on screen, the others the CPM
       askAgent: (text) => this.setState(s => ({ tab: 'agent', menu: null, agent: { ...s.agent, view: 'thread', draft: text, draftRev: s.agent.draftRev + 1 } })),
       api, // DSH step 7: add-in code tiles run in ExtFrame (makeApi), Open in Store, Share to the Showcase
+      // canvas D11: the agent's open proposal is read from its card (state.agent.msgs, agent/dashApp.js openDashProposal): ghost tiles, and Change… (state.dashEdit) opens the widget editor on it
+      msgs: st.agent.msgs, dash: p.ext && p.ext.DASH ? p.ext.DASH : null, propEdit: st.dashEdit || null,
+      reviseProposal: (t, desc) => import('../agent/dashApp.js').then(m => m.dashRevise(this, t, desc)), closeProposalEdit: () => this.setState({ dashEdit: null }),
     };
   },
   // Time–Cost playback clock: runs here, not in the Playback panel, so it keeps going (and the Gantt follows) on any tab.

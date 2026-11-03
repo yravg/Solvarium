@@ -687,7 +687,7 @@ export const agentChatActions = {
         t: m.t, status: m.proposal.status, summary: m.proposal.summary,
         expired: m.proposal.status === 'pending' && !!sessProject && sessProject !== tag.project,
         from: sessProject,
-        structural: !!m.proposal.structural, dash: m.proposal.dash ? { title: m.proposal.dash.title, diff: m.proposal.dash.diff } : null, planOnly: !!m.proposal.planOnly, held: m.proposal.held || null, auto: !!m.proposal.auto,
+        structural: !!m.proposal.structural, dash: m.proposal.dash ? (({ title, diff, words, source, widget, tool }) => ({ title, diff, words, source, widget, tool }))(m.proposal.dash) : null, /* D11 card: words line, Change… */ planOnly: !!m.proposal.planOnly, held: m.proposal.held || null, auto: !!m.proposal.auto,
         matches: m.proposal.matches || m.matches || [],
         scenarioName: m.proposal.scenarioName || null,
         impact: m.proposal.impact || null,

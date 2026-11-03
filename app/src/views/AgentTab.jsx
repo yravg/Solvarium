@@ -88,6 +88,7 @@ const editGrid = { display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0
 function DashProposal({ p, onDecide, bare }) {
   const pending = p.status === 'pending' && !p.expired, viewOnly = !canEdit(useRole());
   const state = p.status === 'accepted' ? tr('agenttab.dash_applied') : p.status === 'rejected' ? tr('agenttab.dash_discarded') : tr('agenttab.pending_review');
+  const words = [...new Set(Object.values(p.dash.words || {}))], change = p.dash.widget && ['add_widget', 'set_query'].includes(p.dash.tool); // canvas D11: Change… opens the widget editor (D04) on the proposed widget
   return (
     <div data-testid={bare ? 'agent-proposal-more' : 'agent-proposal'} data-dash="1" style={{ marginTop: 8, border: '1px solid ' + (p.status === 'accepted' ? '#BCD4C2' : 'var(--line)'), borderRadius: 6, background: p.status === 'accepted' ? '#EFF5EE' : 'var(--card)', padding: '8px 10px' }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'baseline', fontSize: 12 }}><b>{tr('ws.dk.ag_prop')}</b><span className="tag" data-testid="agent-dash-state">{state}</span></div>
@@ -95,11 +96,14 @@ function DashProposal({ p, onDecide, bare }) {
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, fontFamily: mono, fontSize: 11, lineHeight: 1.6 }} aria-label={p.dash.title}>
         {p.dash.diff.map((l, i) => <li key={i} style={{ color: l[0] === '-' ? 'var(--bad-ink)' : l[0] === '!' ? '#B45309' : 'var(--text)', overflowWrap: 'anywhere' }}>{l}</li>)}
       </ul>
-      {pending && !bare ? (viewOnly ? <span className="tag" data-testid="agent-view-only" title={tr('roles.viewer_tip')}>{tr('roles.view_only')}</span> : (
+      {words.length ? <p data-testid="agent-dash-words" style={{ fontSize: 12, color: 'var(--dim)', margin: '6px 0 0' }}>{tr('agenttab.dash_words', { w: words.map(x => '"' + x + '"').join(', ') })}{p.dash.source ? ' ' + tr('agenttab.dash_words_src', { s: p.dash.source }) : ''}</p> : null}
+      {pending && viewOnly && !bare ? <span className="tag" data-testid="agent-view-only" title={tr('roles.viewer_tip')}>{tr('roles.view_only')}</span> : null}
+      {pending && !viewOnly && (!bare || change) ? (
         <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-          <button type="button" onClick={() => onDecide(p.t, true)} className="btn sm primary" data-testid="agent-accept" title={tr('agenttab.accept_tip')}>{tr('agenttab.accept')}</button>
-          <button type="button" onClick={() => onDecide(p.t, false)} className="btn sm ghost" data-testid="agent-reject">{tr('agenttab.reject')}</button>
-        </div>)) : null}
+          {bare ? null : <button type="button" onClick={() => onDecide(p.t, true)} className="btn sm primary" data-testid="agent-accept" title={tr('agenttab.accept_tip')}>{tr('agenttab.accept')}</button>}
+          {change ? <button type="button" onClick={() => onDecide(p.t, 'change')} className="btn sm" data-testid="agent-dash-change" title={tr('agenttab.dash_change_tip')}>{tr('agenttab.dash_change')}</button> : null}
+          {bare ? null : <button type="button" onClick={() => onDecide(p.t, false)} className="btn sm ghost" data-testid="agent-reject">{tr('agenttab.reject')}</button>}
+        </div>) : null}
     </div>
   );
 }

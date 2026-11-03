@@ -118,6 +118,18 @@ export function evaluateWidget(desc, filters, { project, schedule, shown = sched
   return evaluateQuery(sc.project, schedule, applyFilters(desc.query, f), sc.usage ? { ...ctx, usage: sc.usage } : ctx);
 }
 
+/** canvas D11: `page` as an open agent proposal (`after` = its whole ext.DASH, `wid` = its widget) would leave it, for the ghost on the board:
+ *  { page: the proposed widgets at their proposed cells + the removed ones in their old cells, marks: { id: 'add' | 'remove' | 'move' | 'change' } }.
+ *  Only the proposal's own widget is marked as moved (not the tiles the layout rule pushes down). null = the proposal does not change this page. */
+export function ghostOf(page, after, wid) {
+  const next = boardsOf(after).pages.find(p => p.id === page.id); if (!next) return null;
+  const was = new Map(page.widgets.map(w => [w.id, w])), body = (w) => JSON.stringify({ ...w, layout: null }), marks = {};
+  for (const w of next.widgets) { const o = was.get(w.id); marks[w.id] = !o ? 'add' : body(o) !== body(w) ? 'change' : w.id === wid && JSON.stringify(o.layout) !== JSON.stringify(w.layout) ? 'move' : null; }
+  const gone = page.widgets.filter(w => !next.widgets.some(x => x.id === w.id));
+  for (const w of gone) marks[w.id] = 'remove';
+  return Object.values(marks).some(Boolean) ? { page: { ...page, widgets: [...next.widgets, ...gone] }, marks } : null;
+}
+
 const RANK = { green: 0, amber: 1, red: 2 };
 /** DSH-012: the worst threshold a value crosses ('red' | 'amber' | 'green' | null); the tiles (Chart.jsx) and the agent (tools.js) share it */
 export function ragOf(v, thresholds) {
