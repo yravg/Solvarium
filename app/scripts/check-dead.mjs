@@ -36,8 +36,6 @@ export const KEEP = {
   'src/cpa/registry.js': 'CPA plugins and tool names, read by the bridge, WebMCP and registry.json (test-cpa)',
   'src/plugins/webmcp.js': 'CPA-043 WebMCP behind a switch, default off; the Settings > Agent access switch is roadmap step 5 (test-cpa)',
   'src/workspace/logic/opc.js':'IMP-005 OPC connector contract + stub; partial until an OPC tenant exists (test-ws-pls)',
-  'src/dashboard/templates.js': 'DSH step 4 templates and template files; used by the board UI from step 2 (test-dashboard-templates)',
-  'src/dashboard/suggest.js': 'DSH step 4 suggestions; used by the board UI from step 2 (test-dashboard-templates)',
 };
 // Dead exports kept on purpose ('<file>:<name>').
 export const KEEP_EXPORTS = new Set([]);
