@@ -47,6 +47,7 @@
     "test:storage-dlg": "node scripts/test-storage-dlg.mjs",
     "test:sprj-login": "node scripts/test-sprj-login.mjs",
     "test:engine-options-clash": "node scripts/test-engine-options-clash.mjs",
+    "psplib:sync": "node scripts/psplib-sync.mjs",
     "test:schedule-builder": "node scripts/test-schedule-builder.mjs",
     "test:agent": "node scripts/test-agent.mjs",
     "test:agent-roster": "node scripts/test-agent-roster.mjs",

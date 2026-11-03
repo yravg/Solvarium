@@ -3,11 +3,11 @@
 //      docs/references/airl-engine-baseline.json (PSPLIB j30 + j120 + the repo fixtures x 4 priority rules, captured before any option code).
 //   2. Each option on a hand-computed micro project.
 //   3. Neutral ON (option on, no data for it) = baseline; ON with data: effect table on the same instances.
-// Usage: node scripts/test-engine-options-clash.mjs   (AIRL_PSPLIB_DIR overrides the PSPLIB folder; without it the repo copy in public/uploads is read)
+// Usage: node scripts/test-engine-options-clash.mjs   (PSPLIB text: AIRL_PSPLIB_DIR, else app/.psplib-cache from Drive, else public/uploads; all hash-checked)
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as E from '../src/engine/engine.js';
-import { corpus, RULES, resultHash } from './engine-options-corpus.mjs';
+import { corpus, RULES, resultHash, MANIFEST } from './engine-options-corpus.mjs';
 import { levelWithOptions, withEngineOptions, engineOptionsOn, priorityTable, snapshotVersion, dayCapacity } from '../src/workspace/logic/engineOptions.js';
 import { mainTree, MAIN } from '../src/workspace/logic/structures.js';
 
@@ -19,6 +19,10 @@ const base = JSON.parse(readFileSync(fileURLToPath(new URL('../../docs/reference
 // the baseline's own instances (its seeded sample came from the owner's PSPLIB folder; the same .sm files ship in public/uploads)
 const items = corpus({ keys: Object.keys(base.items) });
 eq(items.map(i => i.key), Object.keys(base.items), 'corpus = the ' + base.n + ' baseline instances, none missing');
+// the PSPLIB standard (docs/references/psplib-manifest.json): same instances as the baseline, each with a hash and a Drive id; corpus() read
+// every one through readSm, which throws on a text whose hash differs, so online and offline captures are held to the same bytes
+eq(Object.keys(MANIFEST.items), Object.keys(base.items).filter(k => !k.startsWith('fixture:')), 'manifest = the baseline PSPLIB instances, same order');
+ok(Object.values(MANIFEST.items).every(i => /^[0-9a-f]{64}$/.test(i.sha256) && i.drive), 'every manifest instance has a sha256 and a Drive id');
 
 // ---------------------------------------------------------------- 1. off = baseline
 const offVariants = {
