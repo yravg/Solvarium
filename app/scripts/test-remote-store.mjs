@@ -26,7 +26,7 @@ ok(recordFor('airl.view.tab') === null && recordFor('airl.projects.v1.px') === n
 
 const mailer = memoryMailer();
 const db = await openTestDb();
-const srv = createServer(createApp({ db, mailer }));
+const srv = createServer(createApp({ db, mailer, admins: ['root@example.com'] })); // root: a server admin, to prove sessions stay private even to admins
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${srv.address().port}`;
 const call = async (method, path, body, session) => {
@@ -80,8 +80,26 @@ try {
   ok(createSessions(sEd).list().length === 0, 'another member of the same organisation sees none of the first user\'s chats');
   createSessions(sEd).create({ project: demo.code }); await sEd.flush();
   ok(sEd.errors.length === 0 && createSessions(await openRemoteStorage({ org: orgA, fetchImpl: as(ana), user: anaId })).list().length === 1, 'their own chat goes to their own record; the first user still has exactly one');
-  const ids = (await call('GET', `/api/orgs/${orgA}/records/session`, null, ana)).body.map(r => r.id).sort();
-  ok(JSON.stringify(ids) === JSON.stringify(['u.' + anaId, 'u.' + edId].sort()), 'one session record per user id, no organisation-wide list (' + ids.join(', ') + ')');
+  const listIds = async (who) => (await call('GET', `/api/orgs/${orgA}/records/session`, null, who)).body.map(r => r.id);
+  ok(JSON.stringify(await listIds(ana)) === JSON.stringify(['u.' + anaId]) && JSON.stringify(await listIds(ed)) === JSON.stringify(['u.' + edId]), 'listing session records returns the caller\'s own only');
+  const anaRec = `/api/orgs/${orgA}/records/session/u.${anaId}`;
+  const edGet = await call('GET', anaRec, null, ed), edPut = await call('PUT', anaRec, { data: '[]' }, ed), edDel = await call('DELETE', anaRec, null, ed);
+  ok(edGet.status === 403 && edPut.status === 403 && edDel.status === 403 && typeof edGet.body.error === 'string' && !('data' in edGet.body), 'another member gets 403 on GET / PUT / DELETE of a user\'s session record ({ error })');
+  ok((await call('GET', anaRec, null, ana)).status === 200, 'the user still reads their own');
+  ok((await call('GET', `/api/orgs/${orgA}/records/session/u.${edId}`, null, ana)).status === 403, 'the organisation owner is no exception');
+  const root = await signIn('root@example.com');
+  const invR = await call('POST', `/api/orgs/${orgA}/invites`, { email: 'root@example.com', role: 'editor' }, ana);
+  await call('POST', '/api/invites/accept', { token: invR.body.token }, root);
+  ok((await call('GET', anaRec, null, root)).status === 403 && (await listIds(root)).length === 0, 'a server admin is no exception either');
+  const own = await call('GET', anaRec, null, ana), stale = await call('PUT', anaRec, { data: own.body.data, base: 'not-the-revision' }, ana);
+  ok(stale.status === 409 && stale.body.current && stale.body.current.id === 'u.' + anaId, 'the base-revision 409 still answers the owner with their current record');
+  // two devices of one user, both opened before either wrote: the 409 merge keeps both sessions
+  const d1 = await openRemoteStorage({ org: orgA, fetchImpl: as(ana), user: anaId }), d2 = await openRemoteStorage({ org: orgA, fetchImpl: as(ana), user: anaId });
+  createSessions(d1).create({ project: 'D1' }); await d1.flush();
+  createSessions(d2).create({ project: 'D2' }); await d2.flush();
+  const after = createSessions(await openRemoteStorage({ org: orgA, fetchImpl: as(ana), user: anaId })).list().map(s => s.project).sort();
+  ok(d1.errors.length + d2.errors.length === 0 && JSON.stringify(after) === JSON.stringify([demo.code, 'D1', 'D2'].sort()), 'two devices of one user still merge on the server (' + after.join(', ') + ')');
+  ok((await call('PUT', `/api/orgs/${orgA}/records/session/all`, { data: '[]' }, ed)).status === 200 && (await call('GET', `/api/orgs/${orgA}/records/session/all`, null, ana)).status === 200, 'the legacy session/all keeps today\'s behaviour for old builds');
 
   console.log('storage choice (T-10-06)');
   const loc = { getItem: () => null, setItem() {}, removeItem() {} };
