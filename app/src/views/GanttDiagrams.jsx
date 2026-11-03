@@ -7,6 +7,7 @@ import { G } from '../workspace/shell/glyphs.jsx';
 import { PANELS } from '../analysis/gantt/settings.js';
 import { PANE_ICON, MAX_PANES } from '../analysis/gantt/diagrams.js';
 import { modesOf } from '../dashboard/panes.js';
+import { Select } from '../design/ui/index.jsx';
 
 const mono = 'var(--font-mono)';
 const GS_OWN = ['trendscen', 'trendprob', 'trendmc', 'material', 'userfield', 'cashflow', 'acwp'];
@@ -66,11 +67,11 @@ export function PaneModeTools({ v, app }) {
   const cur = (app.state.gantt || {}).layoutId || '', pick = (id) => (id.startsWith('m:') ? app.gtApplyMode(id.slice(2)) : app.gtApplyLayout(id));
   return (
     <>
-      {lays.length || modes.length ? <select className="btn" data-testid="gantt-pane-mode" aria-label={tr('ws.panes.mode_t')} title={tr('ws.panes.mode_t')} value={lays.some(l => l.id === cur) || modes.some(m => 'm:' + m.code === cur) ? cur : ''} onChange={e => e.target.value && pick(e.target.value)} style={{ flex: 'none', minWidth: 190, maxWidth: 280 }}>
+      {lays.length || modes.length ? <Select data-testid="gantt-pane-mode" aria-label={tr('ws.panes.mode_t')} title={tr('ws.panes.mode_t')} value={lays.some(l => l.id === cur) || modes.some(m => 'm:' + m.code === cur) ? cur : ''} onChange={e => e.target.value && pick(e.target.value)} style={{ flex: 'none', minWidth: 190, maxWidth: 280 }}>
         <option value="">{tr('ws.panes.mode') + ': ' + tr('ws.panes.mode_none')}</option>
         {lays.length ? <optgroup label={tr('ws.panes.mode_layouts')}>{lays.map(l => <option key={l.id} value={l.id}>{tr('ws.panes.mode') + ' ' + l.name}</option>)}</optgroup> : null}
         {modes.length ? <optgroup label={tr('ws.panes.mode_spider')}>{modes.map(m => <option key={m.code} value={'m:' + m.code}>{tr('ws.panes.mode') + ' ' + m.name}</option>)}</optgroup> : null}
-      </select> : null}
+      </Select> : null}
       <button type="button" className="btn" data-testid="gantt-place-dashboard" title={tr('ws.panes.place_t')} disabled={!d.on || !d.panes.length} onClick={() => app.gtPlacePanes()}>{tr('ws.panes.place')}</button>
     </>
   );

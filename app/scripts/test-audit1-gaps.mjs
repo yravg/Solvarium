@@ -39,7 +39,7 @@ console.log('EVA-002 actualCostSeries');
   eq(actualCostSeries(mk([null, per(1, '2024-07-19', [100])]), '2024-07-15').map(p => p.v), [0, 100], 'a null period is skipped, the rest is kept');
   const acwp = EVA_LEGEND.find(e => e.key === 'acwp');
   ok(acwp && acwp.wired === true, 'the ACWP legend entry is drawn by the Gantt');
-  ok(/actualCostSeries/.test(read('state/ganttView.js')), 'the Gantt EVA pane draws the ACWP series');
+  ok(/evaPane\(/.test(read('state/ganttView.js')) && /export function evaPane[\s\S]*?actualCostSeries\(project, startIso\)/.test(read('workspace/logic/ganttPanes.js')), 'the Gantt EVA pane draws the ACWP series (the shared evaPane composition)');
 }
 
 // ---------------------------------------------------------------- G-04: ACWP pane readout, budget, rows read, unreadable archive
