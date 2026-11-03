@@ -98,6 +98,35 @@ for (const dark of [false, true]) {
   await ctx.close();
 }
 
+// ---- B1: "create a schedule of a 3 storey building" opens the Schedule Builder with the description, model or not
+{
+  const { ctx, pg, errs } = await fresh();
+  await pg.locator('[data-testid=home-cmp-text]').fill('Can you help me create schedule of 3 story building'); await pg.keyboard.press('Enter');
+  await pg.waitForFunction(() => !window.__wsApp.state.agent.busy, null, { timeout: 30000 }).catch(() => {}); await pg.waitForTimeout(400);
+  const m = await pg.evaluate(() => window.__wsApp.state.agent.msgs.filter(x => x.role === 'agent').pop());
+  ok(m && m.builder && m.builder.describe === 'Can you help me create schedule of 3 story building' && m.mode === 'rules', 'B1: the reply offers the Schedule Builder with the text, without asking the model (' + (m && m.mode) + ')');
+  await pg.locator('[data-testid=home-thread] [data-testid=home-build-open]').click();
+  await pg.waitForSelector("[data-testid=schedule-builder]", { timeout: 10000 }).catch(() => {});
+  ok(await pg.evaluate(() => /3 story building/.test((document.querySelector("[data-testid=schedule-builder]") || {}).innerText || "")), 'B1: the builder opens with the description filled in');
+  ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
+  await ctx.close();
+}
+
+// ---- MB: the Home menu tabs carry colour icons and the menu panel collapses and expands (remembered)
+{
+  const { ctx, pg, errs } = await fresh();
+  ok(await count(pg, '[data-testid=home-menubar] [role=tab] svg') >= 4, 'MB: the Home menu tabs carry icons');
+  ok(await count(pg, '[data-testid^=home-panel-]') === 1, 'MB: the menu panel shows');
+  await pg.locator('[data-testid=home-mb-collapse]').click(); await pg.waitForTimeout(200);
+  ok(await count(pg, '[data-testid^=home-panel-]') === 0 && await pg.locator('[data-testid=home-mb-collapse]').getAttribute('aria-expanded') === 'false', 'MB: collapse hides the panel (aria-expanded false)');
+  await pg.reload(); await pg.waitForFunction(() => window.__wsApp && window.__wsApp.state.ready, null, { timeout: 60000 }); await pg.waitForSelector('[data-testid=home-menubar]');
+  ok(await count(pg, '[data-testid^=home-panel-]') === 0, 'MB: collapsed is remembered after a reload');
+  await pg.locator('[data-testid=home-mt-conn]').click(); await pg.waitForTimeout(200);
+  ok(await count(pg, '[data-testid=home-panel-conn]') === 1, 'MB: a tab click expands the panel on that tab');
+  ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
+  await ctx.close();
+}
+
 // ---- C2: a reply still running survives Back to Home; Stop still works there
 {
   const { ctx, pg, errs } = await fresh();

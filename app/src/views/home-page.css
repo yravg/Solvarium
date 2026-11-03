@@ -6,6 +6,8 @@
 .home-mb { flex: none; background: var(--surface); border-bottom: 1px solid var(--line-2); }
 .home-mbt { position: relative; display: flex; align-items: stretch; height: 32px; padding: 0 10px; gap: 2px; border-bottom: 1px solid var(--line); }
 .home-mbt button { border: 0; background: transparent; padding: 0 10px; font: inherit; font-size: 12.5px; font-weight: 500; color: var(--text-2); border-bottom: 2px solid transparent; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.home-mbt button.home-mb-fold { margin-left: auto; padding: 0 8px; color: var(--muted); }
+.home-mbt button.home-mb-fold:hover { color: var(--text); }
 .home-mbt button[aria-selected="true"] { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); }
 .home-mbt button:focus-visible, .home-mi:focus-visible, .home-sr:focus-visible, .home-new:focus-visible, .home-link:focus-visible, .home-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .home-mbt .home-tg { gap: 6px; margin: 3px 8px 3px 0; padding: 0 8px; border-radius: var(--radius-m); border-bottom: 0; color: var(--text); }
