@@ -53,7 +53,7 @@ export default function F35Window({ api, props }) {
   const user = (() => { try { return (api.app.wsShellInfo && api.app.wsShellInfo().user) || role; } catch { return role; } })();
   const run = (forceDry) => {
     const dryRun = forceDry != null ? forceDry : dry, c = ctxOf();
-    const sess = createSession({ E, project, fs: memFs(), user, role: c.role, readOnly: c.readOnly, archived: c.archived, hidden: c.hidden, dryRun });
+    const sess = createSession({ E, project, fs: memFs(), user, gantt: api.app.state && api.app.state.gantt, role: c.role, readOnly: c.readOnly, archived: c.archived, hidden: c.hidden, dryRun });
     const r = sess.run(script);
     let equal = null;
     if (prop && prop.ok && !dryRun && r.exit === 0) { try { equal = view(sess.project()) === view(AG.applyEdits(project, prop.proposal.edits)); } catch { equal = null; } }
