@@ -42,6 +42,8 @@ export const RELEASES = [
       s('F184', null, 'Drafts open here, with permissions and a preview.')),
     e('rail-sync', 'new', 'Sessions follow you', 'When you are signed in, your Skedy sessions follow you across devices and stay private to you. The switcher lists every schedule\'s sessions (open schedule first) with search and Pin, and Background tasks shows the jobs this session started.',
       t('home', 'srail-toggle', 'The Session rail switcher lists all your sessions.')),
+    e('home-chat-inline', 'improved', 'Chat stays on Home', 'A question you send from the Home message box now opens the chat in the middle of Home: Skedy\'s reply, proposals with Accept, and the message box under it. Home goes back to the start page and keeps the chat; Open in Assist shows the same chat there. The message box also has a clearer outline.',
+      t('home', 'home-composer', 'Send a question here; the chat continues on Home.')),
   ] },
   { id: 'home-11', date: '2026-11-02', title: 'Home', entries: [
     e('home-tab', 'new', 'Home opens first', 'Solvarium now opens on Home: a greeting, a menu bar with File, Connections, Skedy, View, Help and Quick access, and a side menu with your recent schedules, places and add-ins. The ribbon and panes stay on the other tabs.',

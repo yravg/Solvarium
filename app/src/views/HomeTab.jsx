@@ -11,6 +11,7 @@ import * as H from '../workspace/logic/homeMenu.js';
 import { latestCutoff } from '../projects/store.js';
 import { readAccount } from '../projects/account.js';
 import { bestEffort } from '../util/safe.js';
+import { G } from '../workspace/shell/glyphs.jsx';
 import home from '../i18n/ws/home.js';
 import HomeComposer from './HomeComposer.jsx';
 import HomeStarts from './HomeStarts.jsx';
@@ -22,6 +23,7 @@ import * as I from '../workspace/logic/homeImport.js';
 import './home-page.css';
 
 const SessionRail = React.lazy(() => import('./SessionRail.jsx')); // home-hub SES-001: the Session rail, a chunk of its own (X-003)
+const HomeThread = React.lazy(() => import('./HomeThread.jsx')); // home chat inline: the Assist message pieces load with the first thread
 
 addStrings(home);
 // SolvaMods (home-hub MOD-001): the band strip and the From mods menu group load only once a mod is installed (plugins/boot.js sets app._xModsAny)
@@ -164,7 +166,8 @@ export default function HomeTab({ app, v }) {
   const [side, setSide] = React.useState(() => readSide(user, width));
   const [name, setName] = React.useState('');
   const seed = React.useRef(Math.random()).current; // one greeting line per visit (HOM-006)
-  const toggleRef = React.useRef(null), pageRef = React.useRef(null);
+  const toggleRef = React.useRef(null), pageRef = React.useRef(null), refocus = React.useRef(false);
+  const [threadOn, setThreadOn] = React.useState(false);
   const pageW = usePageWidth(pageRef, width);
   React.useEffect(() => { let live = true; readAccount().then(a => { if (live && a.me && a.me.user) setName(a.me.user.name || ''); }); return () => { live = false; }; }, []);
   React.useEffect(() => { if (app.projLoad && !app.state.projRows) app.projLoad().catch(bestEffort('the side menu lists no schedules until the Projects store answers')); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -177,24 +180,45 @@ export default function HomeTab({ app, v }) {
   const imp = app.state.homeImport; // step 6: the read, a failure, the check and the drop highlight in the composer (HOM-022, 023, 060, 080)
   const iv = I.homeView({ narrow: width < 1100, over: !!v.dropOver, phase: imp && imp.phase, preview: !!v.importPreview });
   const down = I.modelDown(v.agChat, app.state.agent && app.state.agent.msgs); // HOM-063: the chip reads Skedy · Rules and a note says why
+  // home chat inline: after a send the centre column is the thread of the active session; the composer keeps its place in the tree (its turn
+  // tracking survives the switch) and moves under the thread. Back shows the hub and keeps the session; the focus goes back to the composer.
+  const msgs = v.agMsgs || [], thread = threadOn && msgs.length > 0;
+  React.useEffect(() => { if (!refocus.current) return; refocus.current = false; const t = pageRef.current && pageRef.current.querySelector('.home-cmp-tx'); if (t) t.focus(); }, [thread]);
+  const leave = () => { refocus.current = true; setThreadOn(false); };
+  const first = msgs.find(m => m.role === 'user');
   return (
     <div className="home" data-testid="home-page" ref={pageRef}>
       <MenuBar app={app} v={v} on={on} setOn={setOn} side={side} toggleSide={() => setSideSaved(!side)} toggleRef={toggleRef} width={pageW} hasProject={open} />
       <div className="home-body">
         {side ? <SideMenu app={app} close={close} /> : null}
         <main className="home-pg">
-          <div className="home-col">
+          <div className={'home-col' + (thread ? ' home-thr' : '')} data-testid={thread ? 'home-thread' : undefined}>
             {app._xModsAny ? <React.Suspense fallback={null}><ModBands app={app} /></React.Suspense> : null}
-            <h1 className="home-hi" data-testid="home-greeting">{tr(hi.key, hi.vals)}</h1>
-            <p className="home-ctx" data-testid="home-ctx">{ctx
-              ? (ctx.dataDate ? tr('ws.home.ctx', { name: ctx.name, n: ctx.activities, date: ctx.dataDate }) : tr('ws.home.ctx_nodate', { name: ctx.name, n: ctx.activities }))
-              : tr('ws.home.no_schedule')}</p>
-            <HomeComposer app={app} v={down ? { ...v, agChat: { ...v.agChat, value: 'rules' } } : v} top={<HomeImport app={app} v={v} slot={iv.slot} />} />
-            <HomeFirstLook app={app} />
+            {thread ? (
+              <div className="home-thr-bar">
+                <button type="button" className="home-thr-btn" data-testid="home-thread-back" title={tr('ws.hub.thread_back_tip')} onClick={leave}><G n="chevl" s={14} />{tr('ws.hub.thread_back')}</button>
+                <b className="home-thr-t" title={first ? first.text : undefined}>{first ? first.text : tr('ws.hub.thread')}</b>
+                <button type="button" className="home-link" data-testid="home-thread-assist" onClick={() => app.setState({ tab: 'agent', menu: null })}>{tr('ws.hub.thread_assist')}</button>
+                <button type="button" className="home-thr-btn" data-testid="home-thread-new" disabled={!!v.agBusy} onClick={() => { if (v.onAgSessionNew) v.onAgSessionNew(); leave(); }}>{tr('ws.hub.thread_new')}</button>
+              </div>
+            ) : <>
+              <h1 className="home-hi" data-testid="home-greeting">{tr(hi.key, hi.vals)}</h1>
+              <p className="home-ctx" data-testid="home-ctx">{ctx
+                ? (ctx.dataDate ? tr('ws.home.ctx', { name: ctx.name, n: ctx.activities, date: ctx.dataDate }) : tr('ws.home.ctx_nodate', { name: ctx.name, n: ctx.activities }))
+                : tr('ws.home.no_schedule')}</p>
+            </>}
+            {thread ? <React.Suspense fallback={null}><HomeThread v={v} /></React.Suspense> : null}
+            <HomeComposer app={app} v={down ? { ...v, agChat: { ...v.agChat, value: 'rules' } } : v} top={<HomeImport app={app} v={v} slot={iv.slot} />} onSent={() => setThreadOn(true)} />
+            {thread ? null : <>
+              {msgs.length ? <p className="home-thr-resume"><button type="button" className="home-link" data-testid="home-thread-resume" onClick={() => setThreadOn(true)}>{tr('ws.hub.thread_resume', { n: msgs.length })}</button></p> : null}
+              <HomeFirstLook app={app} />
+            </>}
             {down ? <p className="home-cmp-down" role="status" data-testid="home-cmp-down">{tr('ws.home.cmp_model_down', { model: v.agChat.model || v.agChat.value })}</p> : null}
-            <HomeDrop app={app} v={v} />
-            <HomeStarts app={app} v={v} />
-            {iv.recent ? <HomeRecent app={app} /> : null}
+            {thread ? null : <>
+              <HomeDrop app={app} v={v} />
+              <HomeStarts app={app} v={v} />
+              {iv.recent ? <HomeRecent app={app} /> : null}
+            </>}
           </div>
         </main>
         <React.Suspense fallback={null}><SessionRail app={app} v={v} width={width} /></React.Suspense>{/* renders into the shell's right edge, after the work pane */}

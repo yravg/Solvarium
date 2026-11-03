@@ -1,0 +1,57 @@
+// Home chat inline (owner 2026-11-03, board https://claude.ai/artifact/UkHgrxVMht4frMH3W39jPR): after a send on Home the centre column shows the
+// thread of the active Assist session, as Claude Code does. The message pieces are Assist's own (AgentTab / AgentBits exports) and every action goes
+// through v (send, Accept / Reject, feedback), so there is one chat engine and one session store; this file only lays the turns out. Lazy (HomeTab.jsx).
+import React from 'react';
+import { tr } from '../i18n/index.js';
+import { formatAgentTime } from '../agent/steps.js';
+import { pillLabels } from '../agent/mentions.js';
+import { InlineHashes, PillLabels, AgentAvatar, Markdown, ProcessingSteps, StepsFold, MatchRows } from './AgentBits.jsx';
+import LazyBoundary from './LazyBoundary.jsx';
+import { ProposalCard, Thumbs, RefChips, MsgTools } from './AgentTab.jsx';
+
+const AgentCards = React.lazy(() => import('./AgentCards.jsx'));
+
+export default function HomeThread({ v }) {
+  const end = React.useRef(null);
+  const groups = v.agEntityGroups || { wbs: [] };
+  let wbsLabels; const labelsOf = () => wbsLabels || (wbsLabels = pillLabels(groups.wbs)); // once per render, only when a message shows a pill
+  React.useEffect(() => { if (end.current) end.current.scrollIntoView({ block: 'end' }); }, [v.agMsgs.length, v.agBusy, (v.agStream || '').length]);
+  return (
+    <div className="home-thr-log" role="log" aria-label={tr('ws.hub.thread')}>
+      <PillLabels.Provider value={labelsOf}>
+        {v.agMsgs.map(m => m.role === 'user' ? (
+          <div key={m.key} className="ag-msg">
+            <div className="ag-who">{tr('agenttab.you')}</div>
+            <div className="ag-q"><InlineHashes text={m.text} /></div>
+          </div>
+        ) : (
+          <div key={m.key} className="ag-msg">
+            <div className="ag-who">
+              <AgentAvatar size={16} />
+              <span>{m.agentLabel || tr('agenttab.schedule_agent')}</span>
+              <span>{formatAgentTime(m.t, m.elapsedMs)}</span>
+              {m.mode && m.mode.startsWith('llm:') ? <span className="tag">LLM</span> : null}
+            </div>
+            <StepsFold steps={m.steps} />
+            <div className="ag-body"><Markdown text={m.text} nums={m.nums} onNum={v.onAgNum} /></div>
+            <MatchRows groups={m.matchGroups} onFocus={v.onAgMatchFocus} flat />
+            {m.proposal ? <ProposalCard p={m.proposal} onDecide={v.onAgentDecide} onFocus={v.onAgMatchFocus} flat /> : null}
+            <LazyBoundary name="Cards"><AgentCards m={m} v={v} /></LazyBoundary>
+            <div className="ag-foot"><Thumbs msgKey={m.key} vote={m.feedback} onFeedback={v.onAgentFeedback} flat /><RefChips refs={m.refs} /></div>
+            {m.text ? <MsgTools m={m} /> : null}
+          </div>
+        ))}
+        {v.agBusy ? (
+          <div className="ag-msg">
+            <div className="ag-who"><AgentAvatar size={16} />{tr('agenttab.schedule_agent')}</div>
+            <div data-testid="agent-busy">
+              <ProcessingSteps steps={v.agBusySteps} active />
+              {v.agStream ? <div data-testid="agent-stream"><Markdown text={v.agStream} /></div> : null}
+            </div>
+          </div>
+        ) : null}
+      </PillLabels.Provider>
+      <div ref={end} />
+    </div>
+  );
+}

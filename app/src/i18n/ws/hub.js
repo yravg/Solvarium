@@ -14,6 +14,12 @@ const en = {
   'ws.hub.opens_label': 'Open what Skedy named',
   'ws.hub.try_here': 'Try it here',
   'ws.hub.try_here_of': 'Try {name} here',
+  'ws.hub.thread': 'Chat with Skedy',
+  'ws.hub.thread_back': 'Home',
+  'ws.hub.thread_back_tip': 'Back to the Home page; the chat stays',
+  'ws.hub.thread_assist': 'Open in Assist',
+  'ws.hub.thread_new': 'New chat',
+  'ws.hub.thread_resume': 'Back to the chat ({n} messages)',
 };
 const id = {
   'ws.hub.pane': 'Panel kerja',
@@ -29,5 +35,11 @@ const id = {
   'ws.hub.opens_label': 'Buka yang disebut Skedy',
   'ws.hub.try_here': 'Coba di sini',
   'ws.hub.try_here_of': 'Coba {name} di sini',
+  'ws.hub.thread': 'Obrolan dengan Skedy',
+  'ws.hub.thread_back': 'Beranda',
+  'ws.hub.thread_back_tip': 'Kembali ke halaman Beranda; obrolan tetap ada',
+  'ws.hub.thread_assist': 'Buka di Assist',
+  'ws.hub.thread_new': 'Obrolan baru',
+  'ws.hub.thread_resume': 'Kembali ke obrolan ({n} pesan)',
 };
 export default { en, id };

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Home: a question sent from the Home message box keeps you on Home; the centre column shows the chat (reply, proposals with Accept, Open chips) with the message box under it. Home goes back to the start page and keeps the chat, Open in Assist shows the same session, New chat starts a new one. The message box outline is now 3:1 against the page (WCAG 1.4.11) and turns accent on focus. New suite `test:home-thread-ui` (browser, local).
 - GridCraft now has a button: Plan ribbon, Project group, opens the F182 spreadsheet.
 - Feature tracker: new features, under development, coming soon and what waits on the owner (docs/tracker/, skill solvarium-tracker).
 - GridCraft now has a button: Plan ribbon, Project group, opens the F182 spreadsheet.
