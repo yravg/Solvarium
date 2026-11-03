@@ -74,6 +74,14 @@ function Element({ el, c, onEdit, onRemove, ro }) {
 /** The page bar: Overview + board pages (dashboard/Board.jsx: `boards`, `onAddPage`, its actions as children) + custom pages, add / rename / delete page, zoom, Recalculate, layouts. */
 export function PageBar({ c, page, setPage, boards = [], onAddPage, children }) {
   const st = c.state, [layout, setLayout] = React.useState(''), [lname, setLname] = React.useState('');
+  // canvas D01: the toolbar is one row; Recalculate, zoom and layouts fold under More (none removed). A disclosure, not a menu: it holds a
+  // select and a text field. Tab walks into it, Esc closes it and gives the focus back to More; focus or a click outside closes it.
+  const [more, setMore] = React.useState(false), moreRef = React.useRef(null);
+  React.useEffect(() => {
+    if (!more) return undefined;
+    const off = (e) => { if (moreRef.current && !moreRef.current.contains(e.target)) setMore(false); };
+    document.addEventListener('pointerdown', off); return () => document.removeEventListener('pointerdown', off);
+  }, [more]);
   const t = tr, put = (next, label) => c.save(next, label);
   const cur = st.pages.find(p => p.id === page);
   const pages = [{ value: 'overview', label: t('ws.wc.dc_overview'), testid: 'dash-page-overview' }, ...boards.filter(p => p.id !== 'overview').map(p => ({ value: p.id, label: p.title || t('ws.wc.db_new_page'), testid: 'dash-page-' + p.id })),
@@ -84,15 +92,20 @@ export function PageBar({ c, page, setPage, boards = [], onAddPage, children }) 
       <button type="button" className="btn ghost sm" disabled={onAddPage ? false : c.ro} onClick={onAddPage || (() => { const n = DC.addPage(st, ''); put(n, t('ws.wc.dc_add_page')); setPage(n.pages[n.pages.length - 1].id); })} data-testid="dash-add-page">+ {t('ws.wc.dc_page')}</button>
       <span className="sp" />
       {children}
-      <button type="button" className="btn" onClick={c.recalc} data-testid="dash-recalc">{t('ws.wc.dc_recalc')}</button>
-      <span role="group" aria-label={t('ws.wc.dc_zoom')} className="dsh-zoom">
-        <button type="button" className="btn" disabled={c.ro || st.zoom <= DC.ZOOM.min} onClick={() => put(DC.setZoom(st, st.zoom - DC.ZOOM.step), t('ws.wc.dc_zoom'))} aria-label={t('ws.wc.dc_zoom_out')} data-testid="dash-zoom-out">-</button>
-        <span className="m" data-testid="dash-zoom">{st.zoom}%</span>
-        <button type="button" className="btn" disabled={c.ro || st.zoom >= DC.ZOOM.max} onClick={() => put(DC.setZoom(st, st.zoom + DC.ZOOM.step), t('ws.wc.dc_zoom'))} aria-label={t('ws.wc.dc_zoom_in')} data-testid="dash-zoom-in">+</button>
+      <span ref={moreRef} className="dsh-more" onBlur={e => { if (more && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setMore(false); }} onKeyDown={e => { if (e.key === 'Escape' && more) { e.stopPropagation(); setMore(false); moreRef.current.querySelector('[data-testid="dash-more"]').focus(); } }}>
+        <button type="button" className={'btn' + (more ? ' primary' : '')} aria-expanded={more} aria-controls="dsh-more-pop" onClick={() => setMore(!more)} data-testid="dash-more">{t('ws.wc.dc_more')} ▾</button>
+        <div id="dsh-more-pop" className="dsh-more-pop" role="group" aria-label={t('ws.wc.dc_more')} hidden={!more}>
+          <button type="button" className="btn" onClick={c.recalc} data-testid="dash-recalc">{t('ws.wc.dc_recalc')}</button>
+          <span role="group" aria-label={t('ws.wc.dc_zoom')} className="dsh-zoom">
+            <button type="button" className="btn" disabled={c.ro || st.zoom <= DC.ZOOM.min} onClick={() => put(DC.setZoom(st, st.zoom - DC.ZOOM.step), t('ws.wc.dc_zoom'))} aria-label={t('ws.wc.dc_zoom_out')} data-testid="dash-zoom-out">-</button>
+            <span className="m" data-testid="dash-zoom">{st.zoom}%</span>
+            <button type="button" className="btn" disabled={c.ro || st.zoom >= DC.ZOOM.max} onClick={() => put(DC.setZoom(st, st.zoom + DC.ZOOM.step), t('ws.wc.dc_zoom'))} aria-label={t('ws.wc.dc_zoom_in')} data-testid="dash-zoom-in">+</button>
+          </span>
+          <Select aria-label={t('ws.wc.dc_layouts')} style={{ width: 120 }} value={layout} onChange={e => { setLayout(e.target.value); if (e.target.value) { put(DC.loadLayout(st, e.target.value), t('ws.wc.dc_load_layout')); setPage('overview'); } }} data-testid="dash-layout-load"><option value="">{t('ws.wc.dc_load_layout')}</option>{st.layouts.map(l => <option key={l.name} value={l.name}>{l.name}</option>)}</Select>
+          <Input aria-label={t('ws.wc.dc_layout_name')} placeholder={t('ws.wc.dc_layout_name')} value={lname} onChange={e => setLname(e.target.value)} style={{ width: 110 }} data-testid="dash-layout-name" />
+          <button type="button" className="btn" disabled={c.ro || !lname.trim()} onClick={() => { put(DC.saveLayout(st, lname), t('ws.wc.dc_save_layout')); setLname(''); }} data-testid="dash-layout-save">{t('ws.wc.dc_save_layout')}</button>
+        </div>
       </span>
-      <Select aria-label={t('ws.wc.dc_layouts')} style={{ width: 120 }} value={layout} onChange={e => { setLayout(e.target.value); if (e.target.value) { put(DC.loadLayout(st, e.target.value), t('ws.wc.dc_load_layout')); setPage('overview'); } }} data-testid="dash-layout-load"><option value="">{t('ws.wc.dc_load_layout')}</option>{st.layouts.map(l => <option key={l.name} value={l.name}>{l.name}</option>)}</Select>
-      <Input aria-label={t('ws.wc.dc_layout_name')} placeholder={t('ws.wc.dc_layout_name')} value={lname} onChange={e => setLname(e.target.value)} style={{ width: 110 }} data-testid="dash-layout-name" />
-      <button type="button" className="btn" disabled={c.ro || !lname.trim()} onClick={() => { put(DC.saveLayout(st, lname), t('ws.wc.dc_save_layout')); setLname(''); }} data-testid="dash-layout-save">{t('ws.wc.dc_save_layout')}</button>
     </div>
     {cur ? (
       <div className="dsh-bar" role="toolbar" aria-label={DC.pageTitle(cur, cur.id)}>
