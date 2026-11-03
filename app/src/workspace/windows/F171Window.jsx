@@ -24,7 +24,7 @@ import { Btn, Sec, Callout, Chip, Check, Tabs, Row, copyText } from './c11kit.js
 import { Dialog } from './imexKit.jsx';
 addStrings(strings); addStrings(modStrings);
 
-const ADD_KEYS = new Set(['windows', 'commands', 'templates', 'calendars', 'layouts', 'checks', 'wiki', 'fields', 'codes', 'wbs', 'reports', 'scripts']);
+const ADD_KEYS = new Set(['windows', 'commands', 'templates', 'calendars', 'layouts', 'checks', 'wiki', 'fields', 'codes', 'wbs', 'reports', 'scripts', 'dashboards']);
 const CATALOGUE = '/extensions/';
 const DETAIL = ['overview', 'permissions', 'versions', 'discussion', 'docs'];
 const b64bytes = (s) => Uint8Array.from(atob(String(s || '')), c => c.charCodeAt(0));

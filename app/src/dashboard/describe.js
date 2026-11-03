@@ -5,6 +5,7 @@
 //
 //   { v: 1, id, title, catalogue?, form, query: { source, measure?, split?, owner?, ids?, period, cumulative, baseline?, alap?,
 //     withPlan?, withFact?, spend?, raw? }, options: { units?, decimals?, colors?, thresholds?, followFilters, height? }, layout?: { x, y, w, h } }
+import { isKey } from '../plugins/manifest.js';
 
 export const FORM_KEYS = ['histogram', 'stacked', 'line', 'scurve', 'banana', 'flow', 'availability', 'probtrend', 'distribution', 'scatter', 'tornado', 'pie',
   'trigger', 'timeloc', 'network', 'ganttstrip', 'kpi', 'progress', 'ranked', 'stepper', 'table', 'chips', 'notes', 'waterfall', 'picture'];
@@ -20,8 +21,8 @@ const str = (x, cap) => String(x).slice(0, cap);
 // DSH-041: a code tile of an add-in (a window placed on dashboard.tile / kpi.card) is form 'addin' with query.source 'addin' and
 // query.raw { addin: key, window: id, placement }. Not a catalogue form: the Board draws it in the sandboxed frame, the evaluator never reads it.
 export const ADDIN = 'addin', TILE_PLACEMENTS = ['dashboard.tile', 'kpi.card'];
-const KEY_RE = /^[a-z0-9][a-z0-9-]{0,39}(\.[a-z0-9][a-z0-9-]{0,39}){1,3}$/, WIN_RE = /^[a-z][a-z0-9_-]{0,39}$/; // plugins/manifest.js key and window id
-const addinRaw = (r) => (isObj(r) && KEY_RE.test(r.addin) && WIN_RE.test(r.window) && TILE_PLACEMENTS.includes(r.placement) ? { addin: r.addin, window: r.window, placement: r.placement } : null);
+const WIN_RE = /^[a-z][a-z0-9_-]{0,39}$/; // a window id of plugins/manifest.js
+const addinRaw = (r) => (isObj(r) && isKey(r.addin) && WIN_RE.test(r.window) && TILE_PLACEMENTS.includes(r.placement) ? { addin: r.addin, window: r.window, placement: r.placement } : null);
 const clamp = (x, lo, hi, d) => { const k = Math.round(+x); return Number.isFinite(k) ? Math.min(hi, Math.max(lo, k)) : d; };
 const fail = (error) => ({ ok: false, error });
 // an enum field: absent / null -> null, a known value -> itself, anything else -> the refusal text

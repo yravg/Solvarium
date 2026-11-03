@@ -90,6 +90,7 @@ const S = {
   'ws.com.inst_title': ['Install from this post', 'Pasang dari kiriman ini'], 'ws.com.inst_by': ['{name} {version} by {author}', '{name} {version} oleh {author}'], 'ws.com.inst_includes': ['Includes', 'Berisi'],
   'ws.com.inst_k_window': ['Window {name}', 'Jendela {name}'], 'ws.com.inst_k_command': ['Command {name}', 'Perintah {name}'], 'ws.com.inst_k_engine': ['Engine rule {name}', 'Aturan mesin {name}'],
   'ws.com.inst_k_asset': ['Data {name}', 'Data {name}'], 'ws.com.inst_k_layout': ['Gantt layout {name}', 'Tata letak Gantt {name}'],
+  'ws.com.inst_k_dashboard': ['Dashboard template {name}, into your Dashboard gallery', 'Templat dashboard {name}, ke galeri Dashboard Anda'],
   'ws.com.inst_scopes': ['It may', 'Ia boleh'], 'ws.com.inst_noscopes': ['It asks for no permissions.', 'Ia tidak meminta izin apa pun.'],
   'ws.com.inst_terms': ['I trust this author and accept what it may do.', 'Saya memercayai pembuatnya dan menerima apa yang boleh dilakukannya.'],
   'ws.com.inst_btn': ['Install', 'Pasang'], 'ws.com.inst_busy': ['Installing...', 'Memasang...'], 'ws.com.inst_done': ['Installed', 'Terpasang'], 'ws.com.inst_failed': ['Install failed: {msg}', 'Pemasangan gagal: {msg}'],
