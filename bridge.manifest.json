@@ -1,6 +1,6 @@
 {
   "app": "solvarium",
-  "bridgeVersion": "1.1.0",
+  "bridgeVersion": "1.2.0",
   "tools": [
     {
       "name": "solv.book.compare",
@@ -26,6 +26,26 @@
       "name": "solv.chart.items",
       "since": "1.0.0",
       "hash": "faa74faf50d0159606d8e71cea15f258201d83dfaefadd4df0084075f9c9d616"
+    },
+    {
+      "name": "solv.cpa.fragnet",
+      "since": "1.2.0",
+      "hash": "b66a53fb50d39ed13f4fdda654c0ccd4511a4dcf032de028432a098344a5935d"
+    },
+    {
+      "name": "solv.cpa.help",
+      "since": "1.2.0",
+      "hash": "89277bd1ae108726cda90ecc3ccfce416d490db3a7cf2572f6473f0df77fd074"
+    },
+    {
+      "name": "solv.cpa.progress",
+      "since": "1.2.0",
+      "hash": "539e7c7b1d713ce8043a2473eddee9dc2b2a7362644c64c23acd516d1d7bdec9"
+    },
+    {
+      "name": "solv.cpa.registry",
+      "since": "1.2.0",
+      "hash": "ed236716cd4927e6ada5605f48e45d764266d35718209f20cf19fed5f522f6de"
     },
     {
       "name": "solv.datasets.list",
