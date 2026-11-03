@@ -105,7 +105,12 @@ Q1 rail on the right, collapsible; Q2 pane on Home only; Q3 any planner installs
 - UI suites:
   - ws-w1-ui and xlg-book-ui failed because of pane routing. They now open their windows as floats; xlg-book-ui also confirms the import through the Home composer (HOM-023). Both pass.
   - ws-c01-ui, ws-c03-ui, ws-c05-ui and ws-c06-ui fail the same way on origin/main, so they are not from this branch.
-- Leftovers at full width, left alone so the wide layout stays exactly as it was:
-  - F32's Properties button is cut off in its 28 px column.
-  - F11's Team input (44 px) and F52's colour input (30 px) are under 48 px.
+- Full-width leftovers F32, F11 and F52 fixed (d1837ab, owner 2026-11-03):
+  - F32: the components table is 1300 px; Code and Disc. % are 66 px; the actions column is 120 px.
+  - F11: the Team column is 56 px with a 48 px field.
+  - F52: the colour swatches are 48 px.
+  - `test-pane-fit-ui --only=F11,F32,F52` passes at 560, 760, 1100, 1200 and 1400 px.
+- Still open at full width (the audit at 1200 px; each one fits the 560 px pane):
+  - content cut off: F15 64 px, F21 20 px, F64 11 px
+  - squeezed fields: F07 8, F60 3, F01 1, F04 1, F67 1
   - In the narrow layout, F04's detail panel sits below the table.
