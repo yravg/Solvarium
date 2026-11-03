@@ -33,6 +33,8 @@ export const RELEASES = [
       t('dash', 'dash-share-btn', 'Share a page as a template.')), 'Publishing to the Community Showcase waits for a server change'),
     e('DSH-3B', 'new', 'Gantt panes draw like their chart', 'Histograms draw as bars per period, stacked bars pile up, cash flow goes above and below zero and banana curves show their band. A Mode\'s panes go to the dashboard as one stacked tile, the Mode\'s timescale sets the Gantt zoom, and the pane strip above the Gantt holds the Mode picker, + Pane and Place in dashboard.',
       t('gantt', 'gantt-modes', 'Pick a Mode in the pane strip above the Gantt.')),
+    e('DSH-33', 'new', 'Dashboard tools on every door', 'The solv CLI, MCP and WebMCP propose and explain dashboard changes the same way as the in-app agent; nothing is applied outside the app.',
+      t('agent', null, 'Skedy and the other doors give the same proposal for the same request.')),
   ] },
   { id: 'alice-11', date: '2026-11-03', title: 'ALICE parity', entries: [
     gap(e('ALICE-G1', 'new', 'Open an ALICE Recipe Matrix', 'Drop an ALICE Recipe Matrix (CSV or Excel with Recipes and Resource pool sheets) on Solvarium: each recipe becomes its operations with hours turned into working days, crews, equipment and cranes become resources, and Min to Max crews become methods the strategy generator can vary.',
@@ -48,6 +50,8 @@ export const RELEASES = [
       s('F185', 'f185-whatif', 'Set the levers and run a scenario.')), 'Strategies are generated in the page, at most 4 seconds'),
     e('ALICE-G27', 'new', 'Recipe edits keep progress', 'Applying edited recipes after progress keeps every completed and started operation with its actual dates and the data date, so only the work left is re-planned; What If scenarios and generated solutions keep it too.',
       s('F185', 'f185-apply', 'Apply re-plans only the work left.')),
+    e('ALICE-G26', 'new', 'Placeholder model and re-zoning', 'Recipes (F185), Zones tab: build the schedule from levels and sections when there is no BIM, with the level quantities split over the sections, then compare 1 to 6 sections per level and apply the best.',
+      s('F185', 'f185-zones', 'Set levels, sections and quantities, then build.')),
   ] },
   { id: 'aicap-11', date: '2026-11-03', title: 'AI capabilities', entries: [
     e('AIC-01', 'new', 'AI Capabilities settings', 'The Models page is now AI Capabilities: Agents (Skedy and the coding agents on this computer), AI Provider Accounts with OpenAI and Google Gemini added, and Orchestration with a fallback order. Servers on your network are allowed only after you add them under Local hosts.',
