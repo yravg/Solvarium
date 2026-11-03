@@ -1,6 +1,7 @@
 // Shell helpers: predecessor text, P6 date format, next-step picker. Usage: npm run test:shell
 import { parsePredText, describeLinks } from '../src/util/preds.js';
 import { fmtDayP6, pickNextAction } from '../src/util/shell.js';
+import { onChunkError, shouldReload, GUARD_MS } from '../src/util/chunkReload.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -106,6 +107,23 @@ console.log('Main Gantt follows the crash step (opt-in)');
   ok(d.crashed && d.F.A === 2 && d.makespan === 3 && d.crashStep === 1 && d.crashDur.A === 2, 'toggle on: bars, makespan and durations come from the crash state');
   const ctx = { baseline: { critical: crit0 }, state: { anim: { phase: 'idle' } }, spiderOn: () => false, spiderRunOf: () => null }; // no Spider source: the day grid decides
   ok(scheduleActions.critSet.call(ctx, base) === crit0 && scheduleActions.critSet.call(ctx, d) === critC, 'critSet: the red path follows the crash only when crashed');
+}
+
+console.log('chunkReload (stale chunk after a deploy)');
+{
+  const store = new Map();
+  const mk = (storage) => { const w = { reloads: 0, sessionStorage: storage, location: { reload: () => { w.reloads++; } } }; return w; };
+  const okStore = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, v) };
+  const ev = () => { const e = { prevented: false, preventDefault: () => { e.prevented = true; } }; return e; };
+  const w = mk(okStore);
+  const e1 = ev();
+  ok(onChunkError(e1, w, 1000000) && w.reloads === 1 && e1.prevented, 'first chunk error reloads once and swallows the error');
+  const e2 = ev();
+  ok(!onChunkError(e2, w, 1000000 + GUARD_MS - 1) && w.reloads === 1 && !e2.prevented, 'a second error within the guard shows the error, no loop');
+  ok(onChunkError(ev(), w, 1000000 + GUARD_MS + 1) && w.reloads === 2, 'after the guard a later deploy reloads again');
+  const wNo = mk({ getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } });
+  ok(!onChunkError(ev(), wNo, 5) && wNo.reloads === 0, 'no sessionStorage: no reload (cannot guard a loop)');
+  ok(shouldReload(0, 1) && !shouldReload(10, 11), 'shouldReload');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
