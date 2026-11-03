@@ -71,7 +71,11 @@
 .dshb-empty .tpl { border: 1px solid var(--line-strong, #D4D4D4); border-radius: 6px; background: #fff; padding: 8px; display: flex; flex-direction: column; gap: 5px; font-size: 12px; }
 .dshb-empty .tpl b { font-size: 12.5px; } .dshb-empty .tpl .d { color: var(--muted); font-size: 11.5px; line-height: 15px; }
 .dshb-empty .ft { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.dshb-empty .srcb { font: 600 9.5px/1 ui-monospace, Consolas, monospace; padding: 3px 6px; border-radius: 4px; border: 1px solid #E5E5E5; background: #F5F5F5; }
+/* source badges (D02 / D12 dash.css .srcb): By Community teal, By Solvarium grey, By Spider Mode blue, By your company orange */
+.dshb .srcb { font: 600 10px/1 ui-monospace, Consolas, monospace; padding: 3px 6px; border-radius: 99px; background: #E7F1EF; color: #0A5C5B; border: 1px solid #BFDCDA; white-space: nowrap; }
+.dshb .srcb.sol { background: #F2F2F2; color: #404040; border-color: #D4D4D4; }
+.dshb .srcb.spd { background: #EEF2FF; color: #1E3A8A; border-color: #C7D2FE; }
+.dshb .srcb.co { background: #FFF7ED; color: #9A3412; border-color: #FED7AA; }
 .dshb-empty .mini { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; padding: 6px; background: #F6F7F8; border-radius: 4px; height: 92px; align-content: start; }
 .dshb-empty .mk { height: 18px; border-radius: 2px; background: #DDE7E6; }
 .dshb-empty .mk.k { height: 12px; background: #C9DCDA; } .dshb-empty .mk.l { background: linear-gradient(160deg, #DDE7E6 55%, #0A7473 56% 60%, #DDE7E6 61%); }
@@ -87,6 +91,17 @@
 .dshb-radio { display: flex; gap: 8px; align-items: center; }
 .dshb-field { display: flex; flex-direction: column; gap: 4px; color: var(--muted); }
 .dshb-export .sbox { margin: 0; border: 1px dashed #A3A3A3; border-radius: 6px; padding: 10px; font-size: 12px; color: var(--muted); background: #FAFAFA; }
+/* DSH step 7 (D12): code tile frame, the placeholder of a missing or stopped add-in, the Share box */
+.dshb-tile .dshb-xtb { padding: 0; overflow: hidden; }
+.dshb .sbox { border: 1px dashed #A3A3A3; border-radius: 6px; padding: 10px; font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; align-items: flex-start; background: #FAFAFA; }
+.dshb .sbox b { color: var(--text, #171717); }
+.dshb-xph { flex: 1; justify-content: center; }
+.dshb-tile > .dshb-xph { border-radius: 6px; margin: -1px; }
+.dshb-xph.stop { border-color: #DC2626; background: #FDECEC; }
+.dshb-xph.stop b { color: #B91C1C; }
+.dshb-xph .acts { display: flex; gap: 6px; margin-top: 4px; }
+.dshb-share { max-width: none; }
+.dshb-share .m { margin: 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .dshb-present { position: fixed; inset: 0; z-index: 1000; background: #0B0F0F; color: #fff; padding: 18px; display: flex; flex-direction: column; gap: 12px; overflow: auto; outline: none; }

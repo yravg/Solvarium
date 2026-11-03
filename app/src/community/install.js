@@ -53,7 +53,7 @@ export function readAttachment(att) {
 export function attachmentSummary(att, pkg = readAttachment(att)) {
   if (!att) return null;
   if (!pkg.ok) return { kind: att.kind, name: att.name || '', errors: pkg.errors, included: [], scopes: [] };
-  if (att.kind === 'dashboard') { const t = pkg.template; return { kind: 'dashboard', name: t.name, version: null, author: null, included: [{ kind: 'dashboard', name: t.name, n: t.widgets.length }], scopes: [] }; }
+  if (att.kind === 'dashboard') { const t = pkg.template; return { kind: 'dashboard', name: t.name, version: null, author: null, included: [{ kind: 'dashboard', name: t.name }], scopes: [] }; }
   if (att.kind === 'layout') { const l = pkg.layout; return { kind: 'layout', name: l.name || att.name || '', version: null, author: l.owner || null, included: [{ kind: 'layout', name: l.name || att.name }], scopes: [] }; }
   const m = pkg.manifest;
   const included = [...(m.windows || []).map(w => ({ kind: 'window', name: w.id })), ...(m.commands || []).map(c => ({ kind: 'command', name: c.id })), ...(m.engine || []).map(e => ({ kind: 'engine', name: e.id })),
