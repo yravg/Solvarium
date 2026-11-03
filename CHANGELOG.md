@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Risk: with a levelled plan the Monte Carlo samples it (resource-constrained on by default); a Spider demo file loads its _opt / _exp / _pes scenario files as three-point inputs; the run stamp says which plan was sampled and from which data date.
+- Risk: with a levelled plan the Monte Carlo samples it (resource-constrained on by default); a Spider demo file loads its _opt / _exp / _pes scenario files as three-point inputs; the run stamp says which plan was sampled and from which data date. On a Spider project of 500 activities or fewer every iteration is levelled by the Spider kernel (the 1km road demo now gives 0% for 08 Feb 2020, as Spider); larger ones fall back to AIRL and say so.
 - ALICE parity: Recipes (F185) builds a baseline from an IFC model (a recipe per element class, sizes and levels from the model, each element after what it stands on); ALICE suites gated as `test:alice` (13 suites). Binary .mpp import is parked for the owner (see docs/handoff/alice-parity.md).
 - Dashboard canvas gaps (D11, D04, D13, D01): Skedy's proposal draws as a ghost tile on the board (added, moved, removed tiles marked), the card shows the words behind each choice and Change… opens the new widget editor on the proposed tile; agent widgets go under the KPI strip; page PNG export is one image; the page toolbar fits one row with Recalculate, zoom and layouts under More; `ragOf` lives once in `board.js`.
 - Gantt table and chart are two panes, as in Spider Project: a full-height divider sets the table pane width (the columns keep their widths), the pane scrolls its columns with its own scrollbar, double-click on the divider shows every column. Before, the only handle sat in the header and widened the Name column.

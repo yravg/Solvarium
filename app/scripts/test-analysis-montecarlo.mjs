@@ -323,6 +323,21 @@ console.log('review F58: the levelled plan and Spider\'s scenario files (shipped
   const pCpm = P(false), pLev = P(true);
   console.log('    P(finish <= 08 Feb 2020): CPM ' + (pCpm * 100).toFixed(1) + '%, levelled (AIRL day grid) ' + (pLev * 100).toFixed(1) + '% (Spider: about 0%)');
   ok(pLev < pCpm && pLev === P(true), 'the levelled sample is below the CPM one and repeats with the same seed');
+  // step B: every iteration levelled by the Spider RSC kernel (opts.spiderRsc)
+  const cfgB = { inputs: got.inputs, events: [], groups: [], branches: [] }, oB = { iterations: 500, seed: 42, spiderRsc: true, startDate: base.meta.day0 };
+  const t0 = performance.now(), rB = simulate(p, cfgB, oB), msB = performance.now() - t0;
+  const fB = rB.ok ? rB.finish[0] : [], pB = fB.filter(x => x <= target).length / (fB.length || 1);
+  console.log('    Spider RSC sampler: P(finish <= 08 Feb 2020) ' + (pB * 100).toFixed(1) + '% (Spider: about 0%), 500 iterations in ' + Math.round(msB) + ' ms');
+  ok(rB.ok && rB.engine === 'spiderRsc' && pB === 0 && Math.min(...fB) === 16, 'B: levelled by the Spider kernel the earliest finish is day 16 (10 Feb 2020) and P(finish <= 08 Feb 2020) is 0%, as Spider');
+  ok(JSON.stringify(plainResult(simulate(p, cfgB, oB))) === JSON.stringify(plainResult(rB)), 'B: the same seed gives the same result');
+  // budget: measured 207-511 ms on the dev machine (17 activities, 500 iterations, cold in the suite); 2x headroom
+  ok(msB < 1100, 'B: 500 iterations of the 17-activity demo in under 1100 ms (' + Math.round(msB) + ' ms)');
+  const big = { ...p, activities: [...p.activities, ...Array.from({ length: 500 }, (_, i) => ({ id: 'X' + i, name: 'X' + i, dur: 1, preds: [], req: {}, cal: p.activities[0].cal }))] };
+  const rBig = simulate(big, { inputs: {}, events: [], groups: [], branches: [] }, { ...oB, rc: true, iterations: BLOCK }); // the Risk tab sets spiderRsc only with rc on
+  ok(rBig.ok && rBig.engine === 'solveCPM' && rBig.spiderRscSkipped === 'size' && rBig.rc, 'B: over 500 activities the run falls back to AIRL (step A) and says why (spiderRscSkipped: size)');
+  const pr = (w) => new Promise((res, rej) => { startSimulation({ project: p, cfg: cfgB, opts: oB }, { onDone: res, onError: rej }, { spawn: nodeWorkers().spawn, workers: w }); });
+  const d1 = firstDiff(plainResult(await pr(1)), plainResult(rB)), d3 = firstDiff(plainResult(await pr(3)), plainResult(rB));
+  ok(d1 === '' && d3 === '', 'B: 1 and 3 workers give simulate()\'s result (' + (d1 || 'identical') + ' / ' + (d3 || 'identical') + ')');
 }
 
 console.log(fails ? `\n✗ ${fails} failed` : '\n✓ Monte Carlo suite passed');
