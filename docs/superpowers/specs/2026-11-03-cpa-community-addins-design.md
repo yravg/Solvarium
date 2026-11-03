@@ -23,6 +23,8 @@ refusals that say why.
 | D6 | Follow zzTakeOff's plugin depth (section 3). | "we can follow how zztakeoff do it ... add-ins now still too shallow"; "check how other zztakeoff plugins ... works" |
 | D7 | Schedule writes only through Propose / Apply, one named undo step, verified after write. | Existing rule; also links F182 workbooks to the schedule. |
 
+| D8 | Manager, under the owner's 1-hour mandate (2026-11-03): preview first, nothing writes before the person confirms; Excel in and out through GridCraft F182. Fragnet v1: Excel out (impact sheet) only, no Excel in. Progress: match by activity id only; Excel in through an F182 template. Weather v1: a 12-month lost-days table per work type in, calendar exceptions out (hourly metocean later). Monthly: status date + baseline in; narrative + xlsx tables out. | `.checkpoints/manager-mandate.md` |
+
 My calls (owner may change): D5 default on; on projects over 2,000 activities it starts off and says why.
 
 ## 3. What zzTakeOff's plugins have that ours lacked (read 2026-11-03, clean room)
@@ -73,7 +75,7 @@ field sheet mappings).
 - **Rules:** missing days or activity is named, never assumed; before and after together refused; concurrent events
   flagged, not netted; method prospective TIA (MIP 3.6/3.7). Preview all = log order, cumulative, on one copy.
 - **Outputs:** proposal "insert F1 between A3 and A4"; Save as delay event (Forensics · TIA); EOT notice (Export .docx,
-  company letterhead); log Export .xlsx.
+  company letterhead); impact sheet Export .xlsx (F182). No Excel in for v1 (D8).
 - **Starter content:** delay log template; 3 neutral notice layouts. Contract wording stays the user's.
 - **Agent:** `solv.cpa.fragnet` (built).
 
@@ -100,13 +102,13 @@ field sheet mappings).
 
 ### 6.4 Weather window planner (`cpa.weather`), milestone 4
 - **Parts:** Weather tab · KPI card "workable days this month" · limits library · Help · tool.
-- **Grids:** metocean (Date-time · Hs m · Wind m/s · Workable) and limits (Operation · Hs limit · Wind limit · Min
-  window h · Calendar).
+- **Grid (v1, D8):** 12-month table: Work type · Jan … Dec lost days, in through the F182 template. Later: hourly metocean
+  (Date-time · Hs · Wind) and limits per operation derive the same table.
 - **Rules:** a window counts only if it lasts the minimum hours; data gaps shown, never filled; per-month workable %
   as P50 / P80 over the years given.
 - **Outputs:** calendar proposal (T2 `calendars:write` after Apply); risk model input; Export .xlsx.
 - **Starter content:** limits by vessel class; one synthetic metocean year.
-- **Reuse:** XLG WeatherWindows board (Excel host). **Agent:** `solv.cpa.weather` (to build).
+- **Reuse:** XLG design board `project/WeatherWindows.dc.html` on https://claude.ai/artifact/TwihwkRJ1rZkiTetts3tDo (design only, no source). **Agent:** `solv.cpa.weather` (to build).
 
 ### 6.5 Monthly report and narrative (`cpa.monthly`), milestone 5
 - **Parts:** Report tab with Run / Designer / Company · dashboard tile · starter reports · Help · tool.
@@ -118,7 +120,7 @@ field sheet mappings).
 - **Rules:** read only (T0); needs a baseline, else says so; narrative is a draft from the numbers only, every number
   linked to its cell.
 - **Starter content:** 4 reports (monthly progress, variance, critical path change, look-ahead).
-- **Reuse:** XLG ReportBuilder board. **Agent:** `solv.cpa.monthly` (to build), `agent:ask` "summarise this month".
+- **Reuse:** XLG design board `project/ReportBuilder.dc.html` on the same canvas (design only, no source). **Agent:** `solv.cpa.monthly` (to build), `agent:ask` "summarise this month".
 
 ## 7. Approaches considered
 
