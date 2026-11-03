@@ -3,6 +3,7 @@
 // "Place in dashboard" writes the same values as a board widget. Spider Modes (ext.SPMODES, io/spiderModes.js) load their panes here. Pure.
 import { normalizeDescription, GRID_COLS } from './describe.js';
 import { evaluateQuery } from './query.js';
+import { addWidget, boardsOf, firstFreeRow, newPage } from './board.js';
 
 export { paneKey } from '../analysis/gantt/diagrams.js';
 
@@ -51,21 +52,16 @@ export function modeSettings(mode) {
 }
 
 const W = 6, H = 4; // a placed pane: half the 12-column board, 4 rows
-/** ext.DASH with the descriptions added as widgets of ext.DASH.boards.pages[0], side by side from the first free row; the custom pages stay.
- *  shortcut: a local helper; switch to board.addWidget (app/src/dashboard/board.js, DSH step 2) once it is on main */
+/** ext.DASH with the descriptions added as widgets of the first board page, side by side from the first free row (board.addWidget); the custom pages stay. */
 export function placeInDashboard(dash, descs) {
-  const d = dash && typeof dash === 'object' ? dash : {};
-  const pages = d.boards && Array.isArray(d.boards.pages) && d.boards.pages.length ? d.boards.pages : [{ id: 'B1', title: 'Dashboard', filters: {}, widgets: [] }];
-  const widgets = Array.isArray(pages[0].widgets) ? pages[0].widgets.slice() : [];
-  let y = widgets.reduce((m, w) => Math.max(m, w && w.layout ? w.layout.y + w.layout.h : 0), 0), x = 0;
+  const d = dash && typeof dash === 'object' ? dash : {}, pages = boardsOf(d).pages;
+  let pg = pages[0] || { ...newPage([], 'Dashboard') }, y = firstFreeRow(pg), x = 0;
   for (const desc of descs) {
-    const ids = new Set(widgets.map(w => w && w.id)); let id = desc.id;
-    for (let k = 2; ids.has(id); k++) id = desc.id + '-' + k;
     if (x + W > GRID_COLS) { x = 0; y += H; }
-    const r = normalizeDescription({ ...desc, id, layout: { x, y, w: W, h: H } });
-    if (r.ok) { widgets.push(r.value); x += W; }
+    const next = addWidget(pg, { ...desc, layout: { x, y, w: W, h: H } });
+    if (next !== pg) { pg = next; x += W; }
   }
-  return { ...d, boards: { ...(d.boards || {}), pages: [{ ...pages[0], widgets }, ...pages.slice(1)] } };
+  return { ...d, boards: { ...(d.boards || {}), pages: [pg, ...pages.slice(1)] } };
 }
 /** the widgets of the first board page */
 export function placedWidgets(project) {
