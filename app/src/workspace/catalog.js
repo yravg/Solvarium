@@ -1550,6 +1550,15 @@ export const CATALOG = [
   "cluster": "mods"
  },
  {
+  "id": "F185",
+  "name": "Recipes: ALICE Recipe Matrix recipes, operations and graph, adjacency groups, recipe library, selective import and export",
+  "short": "Recipes",
+  "category": "plan",
+  "tier": 3,
+  "stories": 5,
+  "cluster": "alice"
+ },
+ {
   "id": "F182",
   "name": "GridCraft spreadsheet: open a workbook, edit it in the full grid, review the save as a pending change",
   "short": "GridCraft spreadsheet",

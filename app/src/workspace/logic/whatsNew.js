@@ -28,6 +28,9 @@ export const RELEASES = [
       s('F90', null, 'Filter Added and run the three ALICE rows.')),
     e('ALICE-G8', 'new', 'Adjacency fronts, material stock, continuity check', 'PlanLab parity tab, filter Added: ALICE adjacency groups open work fronts from starting points and keep the earliest finish; reusable materials such as formwork are held from the operation that requires them to the one that supplies them back, within the stock; continuous operations longer than their working day are flagged.',
       s('F90', null, 'Filter Added and run the adjacency, materials and continuity rows.')),
+    gap(e('ALICE-G2', 'new', 'Recipes window', 'Open Recipes (F185) on a schedule opened from an ALICE Recipe Matrix: each recipe with its status, Copy, Delete and Save to library; edit precedence, crews, duration formula, continuity and calendar per operation, see the hours on the elements and the recipe graph, then Apply to schedule. Export the Recipe Matrix back, import only the recipes you tick from another book, and type adjacency groups to find work fronts.',
+      s('F185', 'f185-list', 'Your recipes with their status.'),
+      s('F185', 'f185-apply', 'Apply rebuilds the schedule from the edited recipes.')), 'Adjacency links are typed; ALICE draws them on a 3D model'),
   ] },
   { id: 'aicap-11', date: '2026-11-03', title: 'AI capabilities', entries: [
     e('AIC-01', 'new', 'AI Capabilities settings', 'The Models page is now AI Capabilities: Agents (Skedy and the coding agents on this computer), AI Provider Accounts with OpenAI and Google Gemini added, and Orchestration with a fallback order. Servers on your network are allowed only after you add them under Local hosts.',
