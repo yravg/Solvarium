@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'gantt-11', date: '2026-11-04', title: 'Gantt', entries: [
+    e('F07', 'new', 'Table and chart as two panes', 'Like Spider Project, the table and the chart are two panes. Drag the full-height divider to show more or less of the table; the columns keep their widths and the table scrolls on its own. Double-click the divider to show every column.',
+      t('gantt', 'gantt-splitter', 'Drag this divider to size the table pane.')),
+  ] },
   { id: 'dash-11', date: '2026-11-04', title: 'Dashboard', entries: [
     e('DSH-2', 'new', 'Dashboard pages and templates', 'Start a page from a template picked for this project\'s data, filter every tile by WBS, phase, responsible and period, drag tiles or move them with the arrow keys, click a bar to open its activities, export to PDF, PNG, SVG, XLSX or CSV, and present full screen. The overview can be edited and reset; viewers read only and can make a personal copy.',
       t('dash', 'dash-add-page', 'Add a page and pick one of the three templates that fit your data.')),
