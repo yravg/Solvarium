@@ -40,6 +40,8 @@ export const KEEP = {
   'src/dashboard/catalogue.js': 'DSH step 1 chart catalogue; read by the board v2 UI from DSH step 2 (test-dashboard)',
   'src/dashboard/query.js': 'DSH step 1 query evaluator; drawn by the board v2 UI from DSH step 2 (test-dashboard)',
   'src/dashboard/convert.js': 'DSH step 1 ext.DASH to descriptions; used when board v2 opens old boards (DSH step 2) (test-dashboard)',
+  'src/dashboard/templates.js': 'DSH step 4 templates and template files; used by the board UI from step 2 (test-dashboard-templates)',
+  'src/dashboard/suggest.js': 'DSH step 4 suggestions; used by the board UI from step 2 (test-dashboard-templates)',
 };
 // Dead exports kept on purpose ('<file>:<name>').
 export const KEEP_EXPORTS = new Set([]);
