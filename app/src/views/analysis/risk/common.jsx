@@ -14,7 +14,9 @@ import { baseOf, records } from '../../../analysis/timecost/model.js';
 import { checkMatrix } from '../../../analysis/risk/correlate.js';
 import { SetInSetup } from '../timecost/SetupMoney.jsx';
 import { downloadFile } from '../../../util/download.js';
-import { inputsKey, riskState, buildCfg, wxReadStore, scheduleSig } from '../../../analysis/risk/runState.js';
+import { inputsKey, riskState, buildCfg, wxReadStore, scheduleSig, saveInputs } from '../../../analysis/risk/runState.js';
+import { siblingNames, loadSiblingInputs } from '../../../analysis/risk/scenarioSiblings.js';
+import { DEMO_FOLDERS, demoFileUrl } from '../../../projects/demoFiles.js';
 export { setupMoney, setupInputs, regStore, modelStore, inputsKey, savedInputs, saveInputs, riskState, templateInputs, generatedCost, pricedCost, terminalOf, trackedFor, buildCfg, wxReadStore, scheduleSig } from '../../../analysis/risk/runState.js'; // the run state lives there (CODE-09)
 
 addStrings(RISK_UI);
@@ -193,6 +195,8 @@ export function startRun(ctx, mode) {
   const blk = runBlock(ctx.project);
   const why = (blk && blockText(blk)) || matrixProblem(st.groups) || branchProblem(ctx.project, st.branches);
   if (why) { ctx.toast(why); return; }
+  const scen = !Object.keys(st.inputs).length && !(ctx.an.risk || {}).scenTried ? scenarioFiles(ctx) : null;
+  if (scen) { loadScenarioInputs(ctx, scen).then(() => startRun(ctx, mode)); return; } // review F58: Spider's _opt / _exp / _pes files are the three-point inputs
   const cfg = buildCfg(st, mode, ctx.project, ctx.cpm);
   const month0 = dayDate(ctx.startDate, 0).getUTCMonth();
   // per-operation weather (US-WW01): each operation with its own Hs / Tp limits and alpha, month read at the iteration's own start
@@ -201,7 +205,7 @@ export function startRun(ctx, mode) {
   if (cfg.weather) cfg.weather = { ...cfg.weather, day0Month: month0 };
   // T-45-07: every iteration also runs the hour-resolution CPM, on the P6 file's own calendars once parity passed
   const opts = { iterations: st.iterations, seed: st.seed, rc: st.rc, hours: true, startDate: ctx.startDate, xer: ctx.parity.state === 'passed' && ctx.source && ctx.source.xer ? ctx.source.xer : null };
-  const stamp = { iterations: st.iterations, seed: st.seed, mode, rc: st.rc, parity: ctx.parity.state, rev: ctx.meta.rev, cid: openCid(ctx), sched: scheduleSig(ctx.project), cost: costSig(st.cost), at: new Date().toISOString(), weatherSource: wxPer && wxPer.source ? { ...wxPer.source, perOperation: Object.keys(wxPer.perAct).length } : null, weatherRefused: cfg.weather ? null : tr('risk.no_hindcast_dataset'), contract: st.contract, costDemo: !!(st.cost && st.cost.demoValue) };
+  const stamp = { iterations: st.iterations, seed: st.seed, mode, rc: st.rc, parity: ctx.parity.state, rev: ctx.meta.rev, cid: openCid(ctx), sched: scheduleSig(ctx.project), cost: costSig(st.cost), at: new Date().toISOString(), weatherSource: wxPer && wxPer.source ? { ...wxPer.source, perOperation: Object.keys(wxPer.perAct).length } : null, weatherRefused: cfg.weather ? null : tr('risk.no_hindcast_dataset'), contract: st.contract, costDemo: !!(st.cost && st.cost.demoValue), sampled: { plan: st.rc ? 'levelled' : 'cpm', engine: 'AIRL day grid', dataDate: dayDate(ctx.startDate, ctx.project.dataDate | 0).toISOString().slice(0, 10) } };
   const key = mode === 'post' ? 'resultPost' : 'result';
   // keep the analyst data that produced the run, so demo defaults become explicit state
   const keep = { inputs: st.inputs, inputsKey: inputsKey(ctx), register: st.register, weather: st.weather, contract: st.contract, cost: st.cost };
@@ -353,10 +357,31 @@ function exportResult(ctx, res) {
 }
 
 // Stamp every result shows (F24/F45 acceptance): iterations, seed, parity status, revision.
+// Review F58: the sibling scenario files of the open Spider demo file, or null (other files: their siblings are not reachable from the page).
+// shortcut: demo shelf files only, upgrade when the Projects store keeps an imported file's siblings
+function scenarioFiles(ctx) {
+  const name = ctx.source && ctx.source.name, names = siblingNames(name);
+  const shelf = new Set(((DEMO_FOLDERS.find(f => f.id === 'spider') || {}).files || []).map(x => x[0]));
+  return names && shelf.has(name) && Object.values(names).every(n => shelf.has(n)) ? { name, names } : null;
+}
+async function loadScenarioInputs(ctx, scen) {
+  const files = Object.values(scen.names).join(', ');
+  ctx.setAn('risk', { scenTried: true });
+  ctx.toast(tr('ws.rk.scen_loading', { files }));
+  try {
+    const { readSchedule } = await import('../../../io/readSchedule.js');
+    const got = await loadSiblingInputs(scen.name, ctx.project, async n => { const r = await fetch(demoFileUrl('spider', n)); return r.ok ? r.arrayBuffer() : null; }, (b, n) => readSchedule(b, n, {}));
+    if (!got || !Object.keys(got.inputs).length) { ctx.toast(tr('ws.rk.scen_missing', { files })); return; }
+    saveInputs(ctx, got.inputs);
+    ctx.toast(tr('ws.rk.scen_loaded', { files, n: Object.keys(got.inputs).length }));
+  } catch { ctx.toast(tr('ws.rk.scen_missing', { files })); }
+}
+// Review F58: which plan the run sampled, from which data date
+export const sampledText = (s) => (s && s.sampled ? tr(s.sampled.plan === 'levelled' ? 'ws.rk.sampled_levelled' : 'ws.rk.sampled_cpm', { engine: s.sampled.engine, date: s.sampled.dataDate }) : '');
 export function RunStamp({ ctx, res }) {
   if (!res) return <span className="mono rk-fit" style={{ fontSize: 11, color: 'var(--muted)' }}>{ctx.isDemo ? tr('risk.it_seed_parity_demo_value', { v0: DEMO_RUN.iterations.toLocaleString('en-GB'), seed: DEMO_RUN.seed, state: ctx.parity.state, rev: ctx.meta.rev }) : tr('risk.no_run_yet')}</span>;
   const s = res.stamp || {};
-  return <span className="mono rk-fit" style={{ fontSize: 11, color: 'var(--muted)' }} data-testid="risk-stamp">{tr('risk.it_seed_parity_mitigation', { v0: res.iterations.toLocaleString('en-GB'), seed: res.seed, parity: s.parity, rev: s.rev, v4: s.mode === 'post' ? 'post' : 'pre' })}{res.fingerprint ? ` · #${res.fingerprint}` : ''}{res.cancelled ? <b style={{ color: 'var(--warn-ink)' }} data-testid="risk-cancelled">{' · ' + tr('risk.cancelled_at', { at: res.cancelled.at.toLocaleString('en-GB'), of: res.cancelled.of.toLocaleString('en-GB') })}</b> : null}</span>;
+  return <span className="mono rk-fit" style={{ fontSize: 11, color: 'var(--muted)' }} data-testid="risk-stamp">{tr('risk.it_seed_parity_mitigation', { v0: res.iterations.toLocaleString('en-GB'), seed: res.seed, parity: s.parity, rev: s.rev, v4: s.mode === 'post' ? 'post' : 'pre' })}{res.fingerprint ? ` · #${res.fingerprint}` : ''}{s.sampled ? <span data-testid="risk-sampled">{' · ' + sampledText(s)}</span> : null}{res.cancelled ? <b style={{ color: 'var(--warn-ink)' }} data-testid="risk-cancelled">{' · ' + tr('risk.cancelled_at', { at: res.cancelled.at.toLocaleString('en-GB'), of: res.cancelled.of.toLocaleString('en-GB') })}</b> : null}</span>;
 }
 
 // Plain reason the schedule cannot be simulated (T-45-07): open ends, a logic loop or no calendar.
