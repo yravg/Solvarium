@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Spider import keeps the Modes: each Mode becomes a Gantt layout plus pane descriptions on `ext.SPMODES`; style bits and owner types it cannot map are kept and reported. New suite `scripts/test-spider-modes.mjs`.
 - Dashboard (DSH, plan `docs/roadmap/dashboard.md`, PRD `docs/requirements/dashboard.prd.md`): design canvas D00-D13 and the core every later step builds on: one widget description for a dashboard tile and a Gantt pane, the chart catalogue (26 forms, every Spider Mode chart and schedule control) and one query that computes each chart from the schedule (`app/src/dashboard/`). New suite `scripts/test-dashboard.mjs` (557 checks). No screen changed yet.
 - Models: a Save that goes through now clears the refusal of an earlier Save on the same provider card.
 - Models: with streaming on, a fallback model answers only while the page has seen no text; after part of a reply the error goes to the page, which moves on to the rules.
