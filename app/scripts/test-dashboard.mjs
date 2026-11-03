@@ -38,7 +38,7 @@ for (const [date, amount] of [['2024-07-15', 200], ['2024-09-02', 300], ['2024-1
 const plain = { ...base, ext: {} };
 const P = { ...base, ext: { F59, F64: { ...fund, limit: { amount: 0, period: 'month' } } } };
 const cpm = E.solveCPM(P);
-// the app's cost plan on this demo is the resource-rated fallback (views/GanttPlay.jsx pricedOrRated: units x rate x days / 1000);
+// the app's cost plan on this demo is the resource-rated fallback (analysis/timecost/costs.js pricedOrRated: units x rate x days / 1000);
 // the same amounts go in here as lump sums through the real priceProject, so the evaluator and the builders read one real cost plan
 const rate = Object.fromEntries(P.resources.map(r => [r.id, r.rate || 0]));
 const lumpSums = P.activities.map(a => ({ act: a.id, amount: Object.entries(a.req || {}).reduce((s, [k, u]) => s + u * (rate[k] || 0) * a.dur, 0) / 1000 })).filter(l => l.amount > 0);
