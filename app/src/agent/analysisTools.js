@@ -19,10 +19,13 @@ import { proposeRisks, validateRisk, acceptProposal, CATEGORIES as RISK_CATEGORI
 import { scopeLessons, lessonLine } from './brain.js';
 import { docRisks, kbFacts } from './docRisks.js';
 import { buildGrounding } from './models.js';
+import { cpaHelp } from '../cpa/help.js';
 
 // T-61-06: one intent per delivered module (phases 4 to 9). The schedule-changing ones come first so
 // "cleanse to lift the quality score" is a cleanse, not a quality read-out.
 export const ANALYSIS_INTENTS = [
+  // CPA-030: a question about a CPA add-in (why / how ... fragnet, tie-in, field sheet, refused row) is help, never an edit; "fragnet: ..." stays the action
+  { key: 'cpahelp', module: 'Add-ins · Help', re: /^\s*(?:why|how|what|when|which|can|does|do|is)\b(?![^?]*:)[^?]*\b(?:fragnet|tie[- ]?ins?|tied|field (?:progress|sheet)|progress sheet|refused rows?|eot notice)\b/i },
   // T-39-10: the 'Fix open ends' preset runs the cleanse open-end and lead rules, so it lands as a cleanse proposal
   { key: 'openends', module: 'Assurance · Cleanse', re: /\bfix\s+(?:the\s+)?(?:open\s+ends?|housekeeping)\b/i },
   { key: 'cleanse', module: 'Assurance · Cleanse', re: /\bcleanse\b|clean up the (?:schedule|logic)/i },
@@ -66,6 +69,7 @@ export const ANALYSIS_PRESETS = [
   { key: 'uncertainty', label: 'Uncertainty template', q: 'Apply the uncertainty template' },
   { key: 'risks', label: 'Identify risks', q: 'Identify risks' },
   { key: 'fragnet', label: 'Insert a fragnet', q: 'Insert a fragnet for the latest delay event' },
+  { key: 'cpahelp', label: 'Add-in help', q: 'Why is the fragnet tied to the predecessors?' },
   { key: 'progress', label: 'Record progress', q: 'Record progress for this period' },
 ];
 export const presetQuestion = (pr, project) => pr.q.replace('{act}', ((project && project.activities.find(a => a.dur > 0)) || {}).id || 'A1');
@@ -178,6 +182,11 @@ function answerCore(q, env) {
   const key = detectAnalysisIntent(q);
   if (!key) return null;
   if (key === 'health') return healthAnswer(env);
+  if (key === 'cpahelp') { // CPA-030 / CPA-031: the add-in help pages with numbered sources, else a Community post draft the person previews
+    const h = cpaHelp({ question: q });
+    if (h.answered) return { key, text: [h.answer + ' ', ...h.sources.flatMap((s, i) => [{ b: '[' + (i + 1) + ']' }, ' ' + s.title + (i < h.sources.length - 1 ? ' · ' : '')])], meta: 'Add-in help · ' + h.sources.map(s => s.plugin).filter((x, i, a) => a.indexOf(x) === i).join(', ') };
+    return { key, text: ['No help page answers this. A Community post is drafted for ', { b: h.post.channel }, ': "' + h.post.title + '". Nothing is posted until you press Send in Community.'], post: h.post };
+  }
   if (env.isDemo) return { key, ...DEMO[key](q, env) };
   const { meta, F, sim } = env;
   if (!env.project) return { key, text: ['Open a project first.'] };
