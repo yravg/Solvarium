@@ -137,7 +137,7 @@ export const agentChatActions = {
       const an = await this.agentAnalysis(msg, q);
       if (an) { await reply(an); return; }
       const ag = this.state.agent, cat = /* HUB-021 / 022: a where / how / what-is wording loads the catalogue (agent/catalogueApp.js); no model, it answers; a model, it grounds it */ !q && /^\s*(where|how|what|which|is there|open|di\s*mana|bagaimana|cara|apa|buka)\b/i.test(msg) ? await import('../agent/catalogueApp.js').then(m => m.catalogueFor(this, msg, getLocale()), () => null) : null;
-      if (cat && !(ag.model && ag.model.on && providerReady(activeProvider(ag.model)))) { gate('kb_answer'); await reply(cat.reply); return; }
+      if (cat && (cat.go || !(ag.model && ag.model.on && providerReady(activeProvider(ag.model))))) { gate(cat.go ? 'edit' : 'kb_answer'); await reply(cat.go ? cat.go(this) : cat.reply); return; } // HUB-025: "open <feature> and <edit>" opens it and proposes once, an edit (T1)
       // Jev (System One, a decision model): classifies a paraphrased edit the rules missed, in one call; confidence-gated, the number comes from the wording, the planner still Accepts (agent/jevEdit.js)
       const jev = ag.model && this.modelStore && this.modelStore.decide ? providerFor(ag.model, 'typesafe') : null;
       if (jev && providerReady(jev) && !q && !cat) {
