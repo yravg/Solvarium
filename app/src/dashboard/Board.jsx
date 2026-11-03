@@ -9,6 +9,7 @@ import { CATALOGUE } from './catalogue.js';
 import { toDescription } from './convert.js';
 import { writeXlsx, XLSX_MIME } from '../analysis/quality/xlsx.js';
 import { downloadFile } from '../util/download.js';
+import { bestEffort } from '../util/safe.js';
 import Chart, { ValuesTable } from './Chart.jsx';
 import './board.css';
 
@@ -185,8 +186,8 @@ function Present({ b, pages, start, onLeave }) {
   const go = (k) => setT({ i: (k + n) % n, left: 30 });
   React.useEffect(() => { const h = setInterval(() => setT(t => (t.left > 1 ? { ...t, left: t.left - 1 } : { i: (t.i + 1) % n, left: 30 })), 1000); return () => clearInterval(h); }, [n]);
   React.useEffect(() => {
-    const el = ref.current; if (el) { el.focus(); if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); }
-    return () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
+    const el = ref.current; if (el) { el.focus(); if (el.requestFullscreen) el.requestFullscreen().catch(bestEffort('present: full screen refused, the overlay still fills the window')); }
+    return () => { if (document.fullscreenElement) document.exitFullscreen().catch(bestEffort('present: leave full screen')); };
   }, []);
   const key = (e) => { if (e.key === 'Escape') onLeave(); else if (e.key === 'ArrowRight') go(i + 1); else if (e.key === 'ArrowLeft') go(i - 1); };
   const pg = pages[i % n];

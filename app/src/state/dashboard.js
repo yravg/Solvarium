@@ -77,7 +77,7 @@ export const dashboardActions = {
     const nearCrit = nc.pct == null ? null : { ...nc, text: tr('ws.fuse.near_crit', { band: nc.band, pct: (nc.pct * 100).toFixed(1) + '%', n: nc.n, of: nc.of }) };
     const KIND_LBL = { accepted: 'ACCEPT', rejected: 'REJECT', level: 'LEVEL', optimize: 'OPTIMIZE', dcma: 'DCMA', data: 'DATA', loaded: 'LOAD', reset: 'RESET', version: 'VERSION', export: 'EXPORT' };
     const KIND_CLR = { accepted: '#2F6B4F', rejected: '#6B6B6B', level: '#3E7CB1', optimize: '#C2410C', dcma: '#7D5BA6', data: '#C88A2D' };
-    const go = (tab) => () => this.setState({ tab, tour: -1 });
+    const go = (tab) => () => this.setState({ tab, tour: -1 }), self = this;
     return {
       title: p.name || 'Project',
       subtitle: sdv ? tr('spider.dash_sub', { n: p.activities.length, r: p.resources.length, start: fmtD(0), src: tr(sdv.run ? 'spider.dash_src_rsc' : 'spider.dash_src_cpm') }) : `${p.activities.length} activities · ${p.resources.length} resources · start ${fmtD(0)} · ${dd.kind === 'cpm' ? 'CPM dates' : 'AIRL leveled dates'}`,
@@ -88,7 +88,7 @@ export const dashboardActions = {
         const raw = (p.ext && p.ext.DASH) || {}; // ext.DASH.boards (Board v2) rides along: a custom-page edit keeps the board pages
         return { state: DC.stateOf(p), ro: api.role() === 'viewer', save: (next, label) => api.setExt('DASH', raw.boards ? { ...next, boards: raw.boards } : next, label), data: (el) => DC.elementData(el, ctx), recalc: this.runDcmaChecks };
       })(),
-      board: this.dashBoard(dd, bl, resRows, dcmaF),
+      get board() { return self.dashBoard(dd, bl, resRows, dcmaF); }, // built when the Dashboard tab reads it, not for every dashVals caller
       indicators: this.indicatorInputs(), // F52: finish, cost, SPI, CPI, success probability and buffer, coloured by signals
       cards: [
         { key: 'crit', label: 'Critical', value: String(critIds.length), unit: ' act', sub: sdv ? tr('spider.dash_crit_sub', { pct: Math.round((critIds.length / nAct) * 100) }) : pv ? p6CritSub(pv, Math.round((critIds.length / nAct) * 100)) : Math.round((critIds.length / nAct) * 100) + '% of activities · zero float', color: '#C2410C', onClick: go('gantt') },
