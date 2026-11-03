@@ -133,6 +133,7 @@ jobs:
       - run: npm run test:reports-menu
       - run: npm run test:agent-sessions
       - run: npm run test:dcma-strict
+      - run: npm run test:alice
       - run: npm run test:agent-insights
       - run: npm run test:agent-memory
       - run: npm run test:agent-memory-wire
