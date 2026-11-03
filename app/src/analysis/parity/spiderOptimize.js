@@ -37,10 +37,17 @@ export function verifySpiderSchedule(net, model, res) {
   const durOf = (i) => Math.max(0, res.options && res.options.dur && i in res.options.dur ? res.options.dur[i] : tasks[i].dur);
   const iso = (ms) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
   const segsOf = new Array(n).fill(null);
+  // progress, the kernel's rules (spiderRsc.js solveSpiderRsc): a Complete activity keeps its actual dates and takes no logic, floor or duration;
+  // the remaining work of an Active one ignores its FS / SS predecessors, and an SS / SF successor of it anchors on its actual start (review F102)
+  const startOf = (l) => (tasks[l.from].status === 'Active' && tasks[l.from].actStart != null && !l.fromRem ? tasks[l.from].actStart : res.S[l.from]);
   for (let i = 0; i < n; i++) {
     if (isHam(i)) continue;
     const S = res.S[i], F = res.F[i], c = calOf(i), dd = durOf(i);
     if (S == null || F == null) { problems.push(`${tasks[i].code}: not placed`); continue; }
+    if (tasks[i].status === 'Complete' && tasks[i].actEnd != null) {
+      if (S !== (tasks[i].actStart ?? tasks[i].actEnd) || F !== tasks[i].actEnd) problems.push(`${tasks[i].code}: complete, but ${iso(S)} / ${iso(F)} are not its actual dates`);
+      continue;
+    }
     // floors: the data date and StartDir
     let floor = net.dataDate; for (const k of tasks[i].cstr || []) if (k.type === 'CS_MSOA' && k.t != null) floor = Math.max(floor, k.t);
     if (S < floor) problems.push(`${tasks[i].code}: starts ${iso(S)} before its floor ${iso(floor)}`);
@@ -55,8 +62,8 @@ export function verifySpiderSchedule(net, model, res) {
     } else if (F !== S) problems.push(`${tasks[i].code}: a milestone with start ${iso(S)} and finish ${iso(F)}`);
     // precedence with lags, in working units of the successor's calendar (FF / SF bind the finish)
     for (const l of links) {
-      if (l.to !== i || isHam(l.from)) continue;
-      const base = l.type === 'FS' || l.type === 'FF' ? res.F[l.from] : res.S[l.from];
+      if (l.to !== i || isHam(l.from) || (tasks[i].status === 'Active' && (l.type === 'FS' || l.type === 'SS'))) continue;
+      const base = l.type === 'FS' || l.type === 'FF' ? res.F[l.from] : startOf(l);
       if (base == null) continue;
       const x = shift(base, l.lag, lagCal(l));
       const okLink = l.type === 'FF' || l.type === 'SF' ? c.idx(F) >= c.idx(x) : c.idx(S) >= c.idx(x);
@@ -158,10 +165,16 @@ export function spiderOptimize(net, model, opts = {}) {
   // the best order replays identically through the kernel, and the schedule passes the independent feasibility check
   const replay = evalOrder(best.order.slice());
   const same = replay && replay.units === best.units && real.every(i => replay.res.S[i] === best.res.S[i] && replay.res.F[i] === best.res.F[i]);
-  const verify = verifySpiderSchedule(net, model, best.res);
+  let verify = verifySpiderSchedule(net, model, best.res), fallback = null;
   if (!same) return { ok: false, error: 'the best order does not replay identically', verify };
-  if (!verify.ok) return { ok: false, error: 'the best schedule fails the feasibility check: ' + verify.problems.slice(0, 3).join(' | '), verify };
+  if (!verify.ok) { // review F102: give the best dispatch variant that passes the check rather than no plan; say why
+    const s = seeds.find(x => verifySpiderSchedule(net, model, x.e.res).ok);
+    if (!s) return { ok: false, error: 'the best schedule fails the feasibility check: ' + verify.problems.slice(0, 3).join(' | '), verify };
+    fallback = { variant: s.name, problems: verify.problems.slice(0, 3) };
+    best = s.e; verify = verifySpiderSchedule(net, model, best.res);
+  }
   return {
+    fallback,
     ok: true, res: best.res, order: best.order.slice(), priorityValues: rankOf(best.order), workingUnits: best.units, workingH: best.units / U,
     evaluated, stopped, seed, iters, seeds: seeds.map(s => ({ name: s.name, workingUnits: s.units, workingH: s.units / U })), base: base.name, baseWorkingH: base.units / U,
     improved: best.units < base.units, verify,
