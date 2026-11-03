@@ -155,7 +155,7 @@ function AsgRow({ times, r, sel, onSel, edit, num, t, src, onRemove, tpl }) {
         <span data-c="load" style={S.td}><NumCell value={r.load} onCommit={num(r.key, 'load')} disabled={fixedCrew} title={t('ws.tipfix.load')} testid={'f11-load-' + r.key} blankOk={false} width={52} /></span>
         <span data-c="ldmin" style={S.td}><NumCell value={r.loadMin} onCommit={num(r.key, 'loadMin')} disabled={fixedCrew} title={t('ws.f11.col_ldmin')} testid={'f11-loadmin-' + r.key} width={52} placeholder="—" /></span>
         <span data-c="var" style={S.td}><Check checked={r.variable} onChange={v => edit(r.key, { variable: v })} testid={'f11-var-' + r.key} title={t('ws.f11.var_tip')} /></span>
-        <span data-c="team" style={S.td}><TextCell value={r.team} onCommit={v => edit(r.key, { team: v || null })} width={44} title={t('ws.f11.col_team')} testid={'f11-team-' + r.key} /></span>
+        <span data-c="team" style={S.td}><TextCell value={r.team} onCommit={v => edit(r.key, { team: v || null })} width={48} title={t('ws.f11.col_team')} testid={'f11-team-' + r.key} /></span>
         <span data-c="flag" style={{ ...S.td, color: 'var(--accent)' }} title={r.delay ? (r.delay.text || t('ws.f11.delay_by', { by: r.delay.blocker })) : ''} data-testid={r.delayFlag ? 'f11-flag-' + r.key : undefined}>{r.delayFlag ? '⚑' : ''}</span>
         <span data-c="start" style={{ ...S.td, ...S.num }} data-testid={'f11-start-' + r.key}>{times ? n0(times.start) : ''}</span>
         <span data-c="finish" style={{ ...S.td, ...S.num }} data-testid={'f11-finish-' + r.key}>{times ? n0(times.finish) : ''}</span>
