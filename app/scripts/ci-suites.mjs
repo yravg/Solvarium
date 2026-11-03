@@ -170,6 +170,7 @@ const RUNNER = 'group alias of scripts/run-tests.mjs (CODE-15); every suite of t
 const UI = 'browser smoke against a dev server on UI_URL; run locally (CLAUDE.md UI smoke list)';
 export const NOT_IN_CI = {
   'test:cpa-ui': 'needs a dev server (UI_URL)',
+  'test:f185-ui': 'browser suite, needs a dev server (UI_URL)',
   'test:dashboard-ui': 'needs a dev server (UI_URL)',
   'test:dashboard-agent-ui': 'needs a dev server (UI_URL)',
   'test:dashboard-addins-ui': 'needs a dev server (UI_URL)',
