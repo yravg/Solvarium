@@ -228,9 +228,11 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
           return send(502, { error: all.map(f => f.name).join(', ') + ' paused after failing (tried again in ' + min + ' min, or Allow now under AI Capabilities > Orchestration).' });
         }
         const call = async (onDelta) => {
+          let said = false; // once the page has text from one provider, a fallback would add a second reply after it: the error goes out instead
+          const say = onDelta && ((t) => { said = true; onDelta(t); });
           for (let i = 0; ; i++) {
-            try { const out = await callModel(order[i], system, messages, safeFetch, onDelta); health.clear(order[i].id); return order[i].id !== p.id ? { ...out, via: order[i].id, viaModel: order[i].model } : out; }
-            catch (e) { if (providerFault(e)) health.fail(order[i].id, e); if (i === order.length - 1 || e.name === 'AbortError') throw e; }
+            try { const out = await callModel(order[i], system, messages, safeFetch, say); health.clear(order[i].id); return order[i].id !== p.id ? { ...out, via: order[i].id, viaModel: order[i].model } : out; }
+            catch (e) { if (providerFault(e)) health.fail(order[i].id, e); if (said || i === order.length - 1 || e.name === 'AbortError') throw e; }
           }
         };
         const out = body.stream ? await streamChat(res, call) : await call();
