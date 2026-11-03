@@ -1,5 +1,6 @@
 // COM-006: installable posts. A Showcase post can carry an extension (.solx: { b64 } bytes from the server, or { manifest, files } as the seed
-// has it) or one Gantt layout (the layout file's JSON). The post page shows what it includes and the scopes in plain words, and installs it
+// has it), one Gantt layout (the layout file's JSON) or one Dashboard template (DSH-042: { kind: 'dashboard', data } = the template file,
+// read through importTemplateFile; it installs into the Dashboard gallery). The post page shows what it includes and the scopes in plain words, and installs it
 // after the reader ticks the consent box. What the reader agrees to is read from the package that gets installed (readAttachment), never
 // from a field beside it. The install itself goes through ONE seam:
 //   setInstaller(fn)   PLG-012 (the store's consent dialog and installer) wires itself here at landing: fn(app, attachment, pkg) -> { ok, ... }
@@ -10,6 +11,8 @@ import { activate as activateRecord } from '../plugins/runtime.js';
 import { readSolx } from '../plugins/solx.js';
 import { validateManifest } from '../plugins/manifest.js';
 import { openInSandbox } from './repro.js';
+import { importTemplateFile } from '../dashboard/templates.js';
+import { addTemplate } from '../dashboard/addins.js';
 
 let wired = null, sandbox = null;
 export const setInstaller = (fn) => { wired = typeof fn === 'function' ? fn : null; };
@@ -34,6 +37,7 @@ export function readAttachment(att) {
     const l = parse(att.data);
     return l && l.format === 'schedmate.gantt.layout' ? { ok: true, layout: l } : { ok: false, errors: ['not a Solvarium Gantt layout'] };
   }
+  if (att.kind === 'dashboard') { const r = importTemplateFile(att.data); return r.ok ? { ok: true, template: r.value } : { ok: false, errors: [r.error] }; } // DSH-042
   if (att.kind !== 'solx') return { ok: false, errors: ['unknown attachment kind ' + String(att.kind)] };
   if (att.b64 != null) {
     let bytes;
@@ -49,6 +53,7 @@ export function readAttachment(att) {
 export function attachmentSummary(att, pkg = readAttachment(att)) {
   if (!att) return null;
   if (!pkg.ok) return { kind: att.kind, name: att.name || '', errors: pkg.errors, included: [], scopes: [] };
+  if (att.kind === 'dashboard') { const t = pkg.template; return { kind: 'dashboard', name: t.name, version: null, author: null, included: [{ kind: 'dashboard', name: t.name, n: t.widgets.length }], scopes: [] }; }
   if (att.kind === 'layout') { const l = pkg.layout; return { kind: 'layout', name: l.name || att.name || '', version: null, author: l.owner || null, included: [{ kind: 'layout', name: l.name || att.name }], scopes: [] }; }
   const m = pkg.manifest;
   const included = [...(m.windows || []).map(w => ({ kind: 'window', name: w.id })), ...(m.commands || []).map(c => ({ kind: 'command', name: c.id })), ...(m.engine || []).map(e => ({ kind: 'engine', name: e.id })),
@@ -59,6 +64,10 @@ export function attachmentSummary(att, pkg = readAttachment(att)) {
 /** Installs the package the reader agreed to (pkg = the readAttachment result the card showed); deps (tests): { registry, activate }. */
 export async function installAttachment(app, att, deps = {}, pkg = readAttachment(att)) {
   if (!pkg.ok) return pkg;
+  if (att.kind === 'dashboard') { // data only, no code: into this browser's Dashboard gallery (dashboard/addins.js)
+    const r = addTemplate(deps.storage || globalThis.localStorage, { ...pkg.template, source: 'By Community' });
+    return r.ok ? { ok: true, kind: 'dashboard' } : { ok: false, errors: [r.error] };
+  }
   if (wired) return wired(app, att, pkg);
   if (att.kind === 'layout') {
     if (!app || typeof app.gtImportLayout !== 'function') return { ok: false, errors: ['the Gantt layouts are not available here'] };
