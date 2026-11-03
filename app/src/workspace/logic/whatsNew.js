@@ -31,6 +31,8 @@ export const RELEASES = [
       t('agent', null, 'Ask Skedy for a dashboard; nothing changes before Accept.')),
     gap(e('DSH-7', 'new', 'Dashboard add-ins', 'Add-ins can bring dashboard templates (shown in Browse with a By Community or By your company badge) and code tiles that draw in their own sandboxed frame; an uninstalled add-in leaves a named placeholder and a stopped one says why. Share a page as a template with no names and no values.',
       t('dash', 'dash-share-btn', 'Share a page as a template.')), 'Publishing to the Community Showcase waits for a server change'),
+    e('DSH-3B', 'new', 'Gantt panes draw like their chart', 'Histograms draw as bars per period, stacked bars pile up, cash flow goes above and below zero and banana curves show their band. A Mode\'s panes go to the dashboard as one stacked tile, the Mode\'s timescale sets the Gantt zoom, and the pane strip above the Gantt holds the Mode picker, + Pane and Place in dashboard.',
+      t('gantt', 'gantt-modes', 'Pick a Mode in the pane strip above the Gantt.')),
   ] },
   { id: 'alice-11', date: '2026-11-03', title: 'ALICE parity', entries: [
     gap(e('ALICE-G1', 'new', 'Open an ALICE Recipe Matrix', 'Drop an ALICE Recipe Matrix (CSV or Excel with Recipes and Resource pool sheets) on Solvarium: each recipe becomes its operations with hours turned into working days, crews, equipment and cranes become resources, and Min to Max crews become methods the strategy generator can vary.',

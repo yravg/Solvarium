@@ -34,7 +34,8 @@ import { levelFollowUps } from '../src/workspace/logic/levelRun.js';
 import { checkpointG1, referenceRows, SYNTHETIC_RSC, benchSynthetic, benchOpenProject, benchHouseA, benchPsplib, goalMeter, benchCsv, benchMarkdown } from '../src/workspace/logic/levelBench.js';
 import { thresholdCritical, reviewSettings, criticalSettings, applyReview, effectiveReview } from '../src/workspace/logic/critThreshold.js';
 import { scheduleOf } from '../src/analysis/quality/schedule.js';
-import { createCalcState, indicatorModel } from '../src/workspace/logic/calcState.js';
+import { createCalcState, indicatorModel, staleNote } from '../src/workspace/logic/calcState.js';
+import { tr } from '../src/i18n/index.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import c04strings from '../src/i18n/ws/c04.js';
 
@@ -260,6 +261,11 @@ await t('F25 footer calculation indicator: idle, calculating with Cancel, edited
   eq([m.kind, m.dirty, m.last.n], ['edited', true, 31], 'auto-recalc off: edited, the stamp still shows the last calculation (31 activities)');
   cs.calculated({ kind: 'cpm', ms: 0.5, n: 32, at: 3 });
   eq(indicatorModel(cs.get(), { autoRecalc: false, now: nowT }).kind, 'idle', 'running the calculation clears the edited flag');
+  eq(staleNote(cs.get(), tr), null, 'review stale-KPI: no note while nothing failed');
+  cs.fail({ kind: 'level', error: 'link cycle A → B' });
+  eq(staleNote(cs.get(), tr), 'Last calculation LEVEL aborted: link cycle A → B. The KPIs show the last good run until a calculation finishes.', 'an abort marks the KPIs as the last good run, with the reason');
+  cs.calculated({ kind: 'cpm', ms: 0.5, n: 32, at: 4 });
+  eq(staleNote(cs.get(), tr), null, 'the next finished calculation clears the note');
   eq(indicatorModel({ ...cs.get(), status: 'calculating', since: 0, label: 'cpm' }, { autoRecalc: true, now: 400 }).elapsedS, 0.4, 'elapsed seconds are read from the clock');
   ok(seen.length >= 6, 'listeners are told of every change (' + seen.length + ')');
   un(); cs.calculated({ kind: 'cpm', ms: 1, n: 1, at: 4 });
