@@ -26,6 +26,8 @@ export const RELEASES = [
       t('gantt', null, 'The recipe operations open on the Gantt, grouped by recipe.')), 'Recipe editor, adjacency and material stock are later steps'),
     e('ALICE-G10', 'new', 'Ranked objectives, fewest crews, cost report', 'In the PlanLab parity tab, filter Added: ALICE ranked objectives (preset and maximum run time), the fewest crews per type that keep a finish, and direct vs idle cost with utilization per crew, equipment and crane.',
       s('F90', null, 'Filter Added and run the three ALICE rows.')),
+    e('ALICE-G8', 'new', 'Adjacency fronts, material stock, continuity check', 'PlanLab parity tab, filter Added: ALICE adjacency groups open work fronts from starting points and keep the earliest finish; reusable materials such as formwork are held from the operation that requires them to the one that supplies them back, within the stock; continuous operations longer than their working day are flagged.',
+      s('F90', null, 'Filter Added and run the adjacency, materials and continuity rows.')),
   ] },
   { id: 'aicap-11', date: '2026-11-03', title: 'AI capabilities', entries: [
     e('AIC-01', 'new', 'AI Capabilities settings', 'The Models page is now AI Capabilities: Agents (Skedy and the coding agents on this computer), AI Provider Accounts with OpenAI and Google Gemini added, and Orchestration with a fallback order. Servers on your network are allowed only after you add them under Local hosts.',
