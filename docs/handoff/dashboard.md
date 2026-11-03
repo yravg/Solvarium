@@ -1,14 +1,14 @@
 # Handoff: Dashboard (DSH)
 
 Roadmap: [docs/roadmap/dashboard.md](../roadmap/dashboard.md). PRD: [docs/requirements/dashboard.prd.md](../requirements/dashboard.prd.md).
-Canvas: not built yet (step 0, next). Rewritten after every finished step. Updated 2026-11-04, branch `main`.
+Canvas: https://claude.ai/artifact/DCPvShGCyb8N57AHjhcbD1 (source `docs/design/dash-canvas/`, listed in `E:/devSchedule/mockups/INDEX.md`). Rewritten after every finished step. Updated 2026-11-04, branch `main`.
 
 ## Status
 
 | Step | State | Evidence |
 |---|---|---|
 | PRD | done | `docs/requirements/dashboard.prd.md`, approach A (one widget description for tile and pane) taken by default: owner silent 10 minutes after the question on 2026-11-04 |
-| 0 Canvas | open | next: canvas-to-app-html on the PRD |
+| 0 Canvas | done, owner review open | D00 workflow + D01-D13, 68 stories (4 built, 28 partial, 36 new), Before = real :33033 captures (Riverside demo); `lint_boards.mjs` 13/13, `render.mjs` every view: no overflow, no console error; published 2026-11-04 |
 | 1 Description + catalogue core | open | — |
 | 2 Board v2 | open | — |
 | 3 Tiles = panes | open | — |
@@ -40,7 +40,13 @@ export.
   Add them when the claim is released.
 - No code changed. No test run (docs only).
 
+## Canvas notes
+
+- Rebuild: `cd docs/design/dash-canvas && node capture.mjs && node slice.mjs && node build.mjs && node render.mjs` (dev server on :33033).
+- Literal `{{token}}` text in a board must be written `{&#8203;{token}&#8203;}`: the canvas runtime binds `{{...}}` even after entity decoding.
+- Numbers on After views are an illustrative Riverside set (`kit.mjs`); acceptance stays "equal to the existing calculation per period".
+
 ## Next step
 
-Run canvas-to-app-html on the PRD; publish; link it here and in `E:/devSchedule/mockups/INDEX.md`. If the owner does not
-reply within 10 minutes of the canvas, start steps 1 and 5 with parallel agents (owner's standing instruction, 2026-11-04).
+Owner reviews the canvas. If the owner does not reply within 10 minutes, start step 1 (description + catalogue core) and step 5
+(Spider Modes import, `app/src/io/`) with parallel agents (owner's standing instruction, 2026-11-04), then step 2.

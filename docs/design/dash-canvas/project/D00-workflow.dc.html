@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-skin="neutral">
+<head>
+<meta charset="utf-8">
+<title>D00 Workflow</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="a2.css">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="wf"><div style="display:flex;flex-direction:column;gap:8px"><span class="ey"><span class="tier">WORKFLOW</span>D00 · START HERE</span><h1>How a project gets its dashboard</h1><p class="ext">Three ways in, one board. The planner starts from a template or a suggestion, the agent builds through proposals, an add-in brings templates and tiles. Every chart is one description that draws as a tile or a Gantt pane.</p></div>
+<section class="lane"><h2><span>PLANNER</span>The planner</h2><div class="steps"><div class="stp"><div class="n"><i>1</i>Open Dashboard</div><span>Empty page offers 3 templates picked from the data.</span><span class="w">Plan · Dashboard</span><div class="ft"><span class="chipb">D01</span><span class="stat partial" style="margin-left:auto">Partial</span></div></div><span class="arr" aria-hidden="true">→</span><div class="stp isnew"><span class="newtag">NEW</span><div class="n"><i>2</i>Apply a template</div><span>18 templates; preview on this project.</span><span class="w">Dashboard · Templates</span><div class="ft"><span class="chipb">D02</span><span class="stat new" style="margin-left:auto">New</span></div></div><span class="arr" aria-hidden="true">→</span><div class="stp isnew"><span class="newtag">NEW</span><div class="n"><i>3</i>Tailor</div><span>Drag, resize, filters, + Widget from the catalogue.</span><span class="w">Dashboard · Edit</span><div class="ft"><span class="chipb">D01</span><span class="chipb">D03</span><span class="chipb">D04</span><span class="stat new" style="margin-left:auto">New</span></div></div><span class="arr" aria-hidden="true">→</span><div class="stp"><div class="n"><i>4</i>Same chart on the Gantt</div><span>Show on Gantt / Place in dashboard; Modes.</span><span class="w">Gantt · Panes</span><div class="ft"><span class="chipb">D05</span><span class="stat partial" style="margin-left:auto">Partial</span></div></div><span class="arr" aria-hidden="true">→</span><div class="stp"><div class="n"><i>5</i>Report</div><span>Export PDF / XLSX or Present.</span><span class="w">Dashboard · Export</span><div class="ft"><span class="chipb">D13</span><span class="stat partial" style="margin-left:auto">Partial</span></div></div></div></section>
+<section class="lane"><h2><span>AGENT</span>The agent (Skedy, MCP, CLI, WebMCP)</h2><div class="steps"><div class="stp isnew"><span class="newtag">NEW</span><div class="n"><i>1</i>Ask</div><span>"make me an executive dashboard", "add a banana curve for groundworks".</span><span class="w">Assist</span><div class="ft"><span class="chipb">D11</span><span class="stat new" style="margin-left:auto">New</span></div></div><span class="arr" aria-hidden="true">→</span><div class="stp isnew"><span class="newtag">NEW</span><div class="n"><i>2</i>Proposal</div><span>Ghost tiles + diff; nothing changes yet.</span><span class="w">Proposal card</span><div class="ft"><span class="chipb">D11</span><span class="stat new" style="margin-left:auto">New</span></div></div><span class="arr" aria-hidden="true">→</span><div class="stp isnew"><span class="newtag">NEW</span><div class="n"><i>3</i>Accept</div><span>One named undo step.</span><span class="w">Assist · Accept</span><div class="ft"><span class="chipb">D11</span><span class="stat new" style="margin-left:auto">New</span></div></div><span class="arr" aria-hidden="true">→</span><div class="stp isnew"><span class="newtag">NEW</span><div class="n"><i>4</i>Explain</div><span>"why is SPI amber?" with numbers and drivers.</span><span class="w">Assist</span><div class="ft"><span class="chipb">D11</span><span class="stat new" style="margin-left:auto">New</span></div></div></div></section>
+<section class="lane"><h2><span>SOURCES</span>Spider users and add-ins</h2><div class="steps"><div class="stp isnew"><span class="newtag">NEW</span><div class="n"><i>1</i>Open a Spider project</div><span>Modes become templates and Gantt layouts.</span><span class="w">File · Open</span><div class="ft"><span class="chipb">D10</span><span class="stat new" style="margin-left:auto">New</span></div></div><span class="arr" aria-hidden="true">→</span><div class="stp isnew"><span class="newtag">NEW</span><div class="n"><i>2</i>Install a pack</div><span>Template packs and code tiles from the Store.</span><span class="w">Add-ins · Store</span><div class="ft"><span class="chipb">D12</span><span class="stat new" style="margin-left:auto">New</span></div></div><span class="arr" aria-hidden="true">→</span><div class="stp isnew"><span class="newtag">NEW</span><div class="n"><i>3</i>Share</div><span>Publish a page as a template; no client data.</span><span class="w">Dashboard · Share</span><div class="ft"><span class="chipb">D12</span><span class="stat new" style="margin-left:auto">New</span></div></div></div></section>
+<div class="card"><span class="lbl">Rules on every path</span><ul class="must"><li>Data date on every page, export and slide</li><li>One widget description for tile and pane; values equal the existing calculation per period</li><li>Agent writes descriptions only, through Propose / Accept, one undo step</li><li>Templates and shares carry no project names or values</li></ul></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1600}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
