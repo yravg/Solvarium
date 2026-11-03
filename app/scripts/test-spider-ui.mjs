@@ -219,6 +219,8 @@ await tab('Agent');
 const composer = pg.locator('[data-testid="agent-composer"] textarea, [data-testid="agent-composer"] [contenteditable="true"]').first();
 const say = async (msg, expect) => {
   await composer.fill(msg); await composer.press('Enter');
+  // wait for the turn itself to end: the first-look panel can already show the same rule answer, so the text alone is not the reply
+  await pg.waitForFunction((m) => { const g = window.__wsApp.state.agent; return !g.busy && g.msgs.some(x => x.role === 'user' && x.text === m); }, msg, { timeout: 20000 }).catch(() => {});
   await pg.waitForFunction((t) => document.body.innerText.includes(t), expect, { timeout: 20000 }).catch(() => {});
   return await pg.evaluate(() => document.body.innerText);
 };
