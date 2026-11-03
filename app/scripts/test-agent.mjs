@@ -1097,7 +1097,7 @@ const p = E.buildConstruction();
   let err = null; try { readSchedule(bytes('a,b\n1,2\n'), 'notes.csv'); } catch (e) { err = e; }
   check('csv: a table that is no schedule fails with a message', !!err && err.message.length > 10);
   const ioSrc = fs.readFileSync(new URL('../src/state/io.js', import.meta.url), 'utf8'), tabSrc = fs.readFileSync(new URL('../src/views/AgentTab.jsx', import.meta.url), 'utf8');
-  check('csv: the chat import and the paperclip take .csv', ioSrc.includes('read = readSchedule(buf, name,') && fs.readFileSync(new URL('../src/io/readSchedule.js', import.meta.url), 'utf8').includes('CSV: (bytes, buf, opts) => READERS.XLSX(bytes, csvToWorkbook(buf), opts)') && tabSrc.includes('.xlsm,.csv,'));
+  check('csv: the chat import and the paperclip take .csv', ioSrc.includes('read = readSchedule(buf, name,') && fs.readFileSync(new URL('../src/io/readSchedule.js', import.meta.url), 'utf8').includes('return READERS.XLSX(bytes, csvToWorkbook(buf), opts)') && tabSrc.includes('.xlsm,.csv,'));
 }
 // 12. reply speed: slow (default) asks the model first, fast answers from the rules when they find an intent and asks the model only when they find nothing
 {
