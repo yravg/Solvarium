@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Models: a Save that goes through now clears the refusal of an earlier Save on the same provider card.
+- Models: with streaming on, a fallback model answers only while the page has seen no text; after part of a reply the error goes to the page, which moves on to the rules.
 - Home: Skedy's steps under a reply are the ones it really ran, with real times (no template). "Create a schedule of / for ..." offers the Schedule Builder with the request filled in. The Home menu tabs carry colour icons and the menu panel folds away; the right Inspector panel stays on Home (icon strip until clicked); the Session rail starts closed. A model reply naming a feature gets its Open chip.
 - Home: a question sent from the Home message box keeps you on Home; the centre column shows the chat (reply, proposals with Accept, Open chips) with the message box under it. Home goes back to the start page and keeps the chat, Open in Assist shows the same session, New chat starts a new one. The message box outline is now 3:1 against the page (WCAG 1.4.11) and turns accent on focus. New suite `test:home-thread-ui` (browser, local).
 - Demos now has three folders for every account: Primavera P6 24.12 (13 XER), Primavera P6 25.12 (1 XER) and Spider Project (38 .sprj). The files ship with the app; `npm run test:demo-files` opens each one.
