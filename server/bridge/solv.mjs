@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // solv: the Solvarium command line (BRG-8). Same tools, same schemas, same answers as the MCP servers.
-//   solv tools                                  list the tools
+//   solv | solv repl                            interactive prompt (bare solv in a terminal); exit or quit leaves
+//   solv tools [noun]                           list the tools (solv tools cpa: the solv.cpa.* tools)
 //   solv help [tool]                            a tool's flags from its schema
 //   solv <tool> [--flag value ...] [--json '{...}'] [--out file] [--pretty]
 //        tool: solv.schedule.cpm, schedule.cpm or "schedule cpm"; --kebab-case flags map to camelCase; numbers / booleans / JSON are coerced from the schema;
@@ -9,7 +10,7 @@
 //   solv serve [--port 55190] [--host 127.0.0.1] MCP over Streamable HTTP
 //   solv console [--port 55191]                 the workflow and every tool in a browser (loopback only)
 //   solv key add <label> [--plan free|pro] | list | revoke <id> | plan <id> <plan>
-//   solv manifest [--write]   ·   solv contract [--write]
+//   solv manifest [--write]   ·   solv contract [--write]   ·   solv registry [--write] (server/bridge/registry.json)
 // Exit codes: 0 ok, 1 usage, 2 invalid_input, 3 forbidden, 4 not_found, 5 unknown_tool, 6 unavailable, 7 quota_exceeded.
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -17,6 +18,9 @@ import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { REPO, BridgeError, ERROR_CODES, workspace } from './core.mjs';
 import { solvBridge, localCtx } from './index.mjs';
+import { registryFile } from './cpa.mjs';
+
+export { registryFile };
 
 const EXIT = Object.fromEntries(ERROR_CODES.map((c, i) => [c, i + 2]));
 const camel = s => s.replace(/-([a-z])/g, (m, c) => c.toUpperCase());
@@ -63,12 +67,16 @@ export async function main(argv = process.argv.slice(2), io = { out: s => proces
   const bridge = solvBridge(), ctx = localCtx(), [cmd, ...rest] = argv;
   const print = (v, pretty) => io.out(JSON.stringify(v, null, pretty ? 2 : 0) + '\n');
   try {
+    if ((!cmd && process.stdin.isTTY && process.stdout.isTTY) || cmd === 'repl') return runRepl({ ...io });
     if (!cmd || cmd === 'help' && !rest.length || cmd === '--help' || cmd === '-h') {
       io.out('solv — Solvarium scheduling engine from the command line and over MCP\n\nsolv tools | solv help <tool> | solv <tool> --flags | solv mcp | solv serve | solv console | solv key ... | solv manifest | solv contract\n\n'
         + bridge.list(ctx).map(t => '  ' + t.name.padEnd(26) + t.title).join('\n') + '\n');
       return 0;
     }
-    if (cmd === 'tools') { rest.includes('--json') ? print(bridge.list(ctx), true) : io.out(bridge.list(ctx).map(t => t.name.padEnd(26) + t.title).join('\n') + '\n'); return 0; }
+    if (cmd === 'tools') {
+      const noun = rest.find(x => !x.startsWith('--')), list = bridge.list(ctx).filter(t => !noun || t.name.startsWith('solv.' + noun + '.'));
+      rest.includes('--json') ? print(list, true) : io.out(list.map(t => t.name.padEnd(26) + t.title).join('\n') + '\n'); return 0;
+    }
     if (cmd === 'help') { const r = resolveTool(bridge, rest); if (!r) throw new BridgeError('unknown_tool', 'no tool ' + rest.join(' ')); io.out(helpText(bridge.describe(bridge.tool(r.name)))); return 0; }
     if (cmd === 'mcp') { const { serveStdio } = await import('./stdio.mjs'); await serveStdio({ bridge, ctx }); return 0; }
     if (cmd === 'serve') {
@@ -103,6 +111,11 @@ export async function main(argv = process.argv.slice(2), io = { out: s => proces
       if (rest.includes('--write')) { writeFileSync(join(REPO, 'bridge.contract.json'), JSON.stringify(c, null, 2) + '\n'); io.err('wrote bridge.contract.json\n'); } else print(c, true);
       return 0;
     }
+    if (cmd === 'registry') {
+      const f = registryFile();
+      if (rest.includes('--write')) { writeFileSync(join(REPO, 'server/bridge/registry.json'), JSON.stringify(f, null, 2) + '\n'); io.err('wrote server/bridge/registry.json\n'); } else print(f, true);
+      return 0;
+    }
     const r = resolveTool(bridge, argv);
     if (!r) throw new BridgeError('unknown_tool', 'no tool or command ' + cmd + ' (solv tools lists them)');
     const { args, opt } = parseFlags(r.rest, bridge.tool(r.name).input);
@@ -119,6 +132,20 @@ export async function main(argv = process.argv.slice(2), io = { out: s => proces
     io.err('error ' + (code || 'usage') + ': ' + ((e && e.message) || e) + '\n');
     return code ? EXIT[code] : 1;
   }
+}
+
+/** one REPL line -> argv: whitespace splits, "double" or 'single' quotes keep spaces */
+export const splitLine = (line) => [...String(line).matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map(m => m[1] ?? m[2] ?? m[3]);
+
+/** solv repl: each line is a solv command (without the leading solv). `lines` runs a script (tests); without it, reads the terminal. */
+export async function runRepl({ lines = null, out = s => process.stdout.write(s), err = s => process.stderr.write(s) } = {}) {
+  const run = async (line) => { const argv = splitLine(line); if (!argv.length) return true; if (/^(exit|quit)$/.test(argv[0])) return false; if (/^(repl|mcp|serve|console)$/.test(argv[0])) { err(argv[0] + ' does not run inside the REPL: start it from the shell\n'); return true; } await main(argv, { out, err }); return true; };
+  if (lines) { for (const l of lines) if (!(await run(l))) break; return 0; }
+  const { createInterface } = await import('node:readline');
+  const rl = createInterface({ input: process.stdin, output: process.stdout, prompt: 'solv> ' });
+  out('solv repl — a solv command per line (tools, help <tool>, <tool> --flags); exit leaves\n'); rl.prompt();
+  for await (const l of rl) { if (!(await run(l))) break; rl.prompt(); }
+  rl.close(); return 0;
 }
 
 /** bridge.contract.json: the manifest plus the golden calls with their answers (ids, times and file names made stable). */
