@@ -78,7 +78,12 @@ export function verifySpiderSchedule(net, model, res) {
     const booked = res.assigned && res.assigned[i] ? res.assigned[i] : fixedD;
     // every fixed demand is booked with its units, every pool demand with an allowed member
     for (const a of fixedD) if (!booked.some(b => b.res === a.res && !b.pool && Math.abs(b.units - a.units) < 1e-9)) problems.push(`${tasks[i].code}: fixed demand ${a.res} x ${a.units} not booked`);
-    for (const p of dem.pools) { const b = booked.find(x => x.pool === p.pool); if (!b) problems.push(`${tasks[i].code}: skill pool ${p.pool} not booked`); else if (!p.allowed.includes(b.res)) problems.push(`${tasks[i].code}: pool ${p.pool} member ${b.res} is not allowed`); }
+    for (const p of dem.pools) { // review F112: a pool demand may be spread over several distinct members; together they book its units
+      const bs = booked.filter(x => x.pool === p.pool);
+      if (!bs.length) problems.push(`${tasks[i].code}: skill pool ${p.pool} not booked`);
+      for (const b of bs) if (!p.allowed.includes(b.res)) problems.push(`${tasks[i].code}: pool ${p.pool} member ${b.res} is not allowed`);
+      if (bs.length > 1 && (new Set(bs.map(b => b.res)).size < bs.length || Math.abs(bs.reduce((s, b) => s + b.units, 0) - p.units) > 1e-9)) problems.push(`${tasks[i].code}: pool ${p.pool} members ${bs.map(b => b.res + ' x ' + b.units).join(', ')} do not book its ${p.units} units once each`);
+    }
     for (const b of booked) {
       if (!occ.has(b.res)) occ.set(b.res, []);
       // a variable assignment books the units of each of its steps (RCS-014), anything else its flat units over the whole activity

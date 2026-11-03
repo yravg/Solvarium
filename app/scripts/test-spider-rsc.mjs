@@ -346,6 +346,23 @@ t('progress: Complete work keeps its actuals, Active work restarts at the data d
   ok(verifySpiderSchedule(net, model, moved).problems.some(p => /D: .*actual/.test(p)), 'a Complete row moved off its actual dates is still reported');
 });
 
+t('review F112: a skill with Number 2 books two different members, never one person twice', () => {
+  // SK = {B1, B2}, one person each. X (8 h) needs SK x 2: B1 and B2 together. Y (8 h) needs SK x 1 and must wait for X.
+  const spj = build({
+    acts: [act('X', 8), act('Y', 8)],
+    over: { resources: [res('B1', 1), res('B2', 1)], resourcesSkills: [{ Code: 'SK', Name: 'Skill', ContentCodes: 'R B1 100 |R B2 100' }],
+      assignsResourcesSkills: [{ OperCode: 'X', Code: 'SK', Number: '2', Load: '100' }, { OperCode: 'Y', Code: 'SK', Number: '1', Load: '100' }] },
+  });
+  const net = NW.networkFromSpider(spj), model = RSC.readSpiderResourceModel(spj), r = RSC.solveSpiderRsc(net, model);
+  const ix = Object.fromEntries(net.tasks.map((x, i) => [x.code, i]));
+  const xs = (r.assigned[ix.X] || []).map(b => b.res + 'x' + b.units).sort().join(' ');
+  eq(xs, 'B1x1 B2x1', 'X books B1 and B2, one unit each');
+  ok(r.S[ix.Y] >= r.F[ix.X], 'Y waits for X: both members are busy (' + iso(r.S[ix.Y]) + ' vs ' + iso(r.F[ix.X]) + ')');
+  ok(verifySpiderSchedule(net, model, r).ok, 'the schedule passes verifySpiderSchedule');
+  const one = RSC.solveSpiderRsc(net, model), bad = { ...one, assigned: one.assigned.map((a, i) => (i === ix.X ? [{ res: 'B1', units: 2, pool: 'SK' }] : a)) };
+  ok(!verifySpiderSchedule(net, model, bad).ok, 'one 1-unit member booked twice is reported by the check');
+});
+
 // ---------------------------------------------------------------- 6c. availability periods (F57, gap W-04)
 // ASSUMPTION (the PRD text does not give the rule, so it is stated here and in HANDOFF.md): an availability period replaces the resource's
 // Number inside its dates (the latest-starting covering period wins, periods.js availableOn); an activity starts only where Number x Load fits the
