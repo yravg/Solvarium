@@ -32,6 +32,8 @@ const track = (app, key, r) => {
   if (r && isMod(r.manifest)) app._xModsAny = true; // Home loads its mod slots (the Mods item stays in Safe mode)
   if ((had || any !== !!app._xModsAny || (app._xMods && app._xMods.has(key))) && app.setState) app.setState(s => ({ modsRev: (s.modsRev || 0) + 1 })); // Home re-reads its mod slots
 };
+// every start, stop or refusal re-renders the app once, so a Dashboard code tile follows an install, uninstall or kill without a reload
+const ping = (app) => { if (app.setState) app.setState(s => ({ xRev: (s.xRev || 0) + 1 })); };
 // hotkeys of the built-in screens and of the other extensions' windows: the first owner keeps a key, a later window gets none
 const takenOf = (app, key) => new Set((app.wsFeatures ? app.wsFeatures() : []).filter(f => f.hotkey && !(f.ext && f.ext.key === key)).map(f => canon(f.hotkey)));
 
@@ -62,8 +64,9 @@ export async function bootExtensions(app, { registry, policy, killList, request,
     if (!rec) refused.delete(key);
     const r = await allowed(rec), now = r ? activate(r, { taken: takenOf(app, key), mods: !safeOf(app) }).map(d => d.id) : [];
     track(app, key, r);
-    if (!now.length) { deactivate(key); return; }
-    for (const id of before) if (!now.includes(id)) unregister(id);
+    if (!now.length) deactivate(key);
+    else for (const id of before) if (!now.includes(id)) unregister(id);
+    ping(app);
   };
   const off = reg.onChange((ev) => { sync(ev.key).catch(() => { /* a broken record stays inactive; the registry still lists it */ }); });
   const offPolicy = onPolicy((p) => {
@@ -71,6 +74,7 @@ export async function bootExtensions(app, { registry, policy, killList, request,
     reg.list().then(rs => Promise.all(rs.map(r => sync(r.key).catch(bestEffort('extension sync: one record'))))).catch(bestEffort('extension sync: the registry list'));
   });
   for (const rec of await reg.list()) { try { const r = await allowed(rec); if (r) activate(r, { taken: takenOf(app, r.key), mods: !safeOf(app) }); track(app, rec.key, r); } catch (e) { bestEffort('one broken record never blocks the others')(e); } }
+  app._xRefused = refused; ping(app); // DSH-041 / DSH-043: the Dashboard's code tiles read why an add-in does not run (dashboard/addins.js tileState)
   // MOD-005: Safe mode switched on the Mods screen: every record is synced again (mod panels and slots leave or come back)
   app._xResync = () => reg.list().then(rs => Promise.all(rs.map(r => sync(r.key).catch(bestEffort('extension sync: one record'))))).catch(bestEffort('extension sync: the registry list'));
   return { registry: reg, refused, off: () => { off(); offPolicy(); } };

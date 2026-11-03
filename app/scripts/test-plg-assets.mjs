@@ -35,9 +35,10 @@ const FILES = {
   'a/rates.json': [{ id: 'crane', name: 'Crane barge', rate: 1200 }],
   'a/workbooks.json': [{ id: 'cost', name: 'Cost sheet standard' }],
   'a/tour.json': [{ id: 'step1', title: 'Open the look-ahead layout' }],
+  'a/dash.json': { kind: 'solvarium.dashboard-template', v: 1, id: 'weekly', name: 'Weekly board', widgets: [] },
 };
 const KIND_FILE = { templates: 'a/templates.json', layouts: 'a/layout.json', checks: 'a/checks.json', wiki: 'a/wiki.json', calendars: 'a/calendars.json', fields: 'a/fields.json', codes: 'a/codes.json',
-  wbs: 'a/wbs.json', reports: 'a/reports.json', scripts: 'a/print.spd', jobs: 'a/jobs.json', risks: 'a/risks.json', rates: 'a/rates.json', workbooks: 'a/workbooks.json', tour: 'a/tour.json' };
+  wbs: 'a/wbs.json', reports: 'a/reports.json', scripts: 'a/print.spd', jobs: 'a/jobs.json', risks: 'a/risks.json', rates: 'a/rates.json', workbooks: 'a/workbooks.json', tour: 'a/tour.json', dashboards: 'a/dash.json' };
 const manifest = (version = '1.0.0', assets = Object.fromEntries(Object.entries(KIND_FILE).map(([k, p]) => [k, [p]]))) => ({ key: 'acme.pack', name: 'Acme pack', version, apps: ['solvarium'], author: { name: 'Acme Planning' }, assets });
 const record = (m = manifest(), files = FILES) => ({ key: m.key, version: m.version, manifest: m, files: Object.fromEntries(Object.entries(files).map(([k, v]) => [k, enc(v)])) });
 const ctx = { user: 'u1', project: 'P1', now: Date.UTC(2026, 9, 24) };

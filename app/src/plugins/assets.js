@@ -18,7 +18,11 @@
 //   fields     project.ext.F49.fields (user fields)   codes  project.ext.F49.fields as enum fields (a code structure = a user field with values)
 //   wbs        project.ext.F21.empty (WBS paths)      reports  project.ext.PLG.reportLayouts   scripts  project.ext.F71.scripts (F71 project scripts)
 //   jobs, risks, rates, workbooks, tour  project.ext.PLG.<kind>
+//   dashboards solvarium.dash.templates.v1 (dashboard/addins.js gallery; DSH-040): template files, each through importTemplateFile; the badge
+//              is By your company for the organisation's own store install (record.origin.company), else By Community
 import { readTemplate } from '../workspace/logic/templateLib.js';
+import { importTemplateFile } from '../dashboard/templates.js';
+import { TEMPLATES_KEY as DASH_KEY, MAX_GALLERY } from '../dashboard/addins.js';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
 import { importScheme } from '../analysis/quality/metrics.js';
 import { checkField, TYPES } from '../workspace/logic/userFields.js';
@@ -63,6 +67,7 @@ const MAKE = {
   },
   wbs: (raw) => { need(typeof raw === 'string' && raw.trim() && raw.length <= 200, 'a WBS entry is a path like "Phase / Sub-phase"'); return raw.split('/').map(s => s.trim()).filter(Boolean).join(' / '); },
   reports: (raw) => { need(isObj(raw) && txt(raw.name) && Array.isArray(raw.columns) && raw.columns.every(c => typeof c === 'string'), 'a report layout is { id, name, columns }'); return { id: plainId(raw.id, 'report layout'), name: txt(raw.name, 80), columns: raw.columns.slice(0, 60) }; },
+  dashboards: (raw, key) => { need(isObj(raw), 'a dashboard template is a template file'); const r = importTemplateFile(JSON.stringify(raw)); need(r.ok, r.error); return { ...r.value, id: 'x:' + key + ':' + plainId(raw.id, 'dashboard template') }; },
   scripts: (raw) => { need(isObj(raw) && txt(raw.name) && typeof raw.text === 'string' && raw.text.length <= 200000, 'a script is { id, name, text }'); return { id: 'x:' + plainId(raw.id, 'script'), name: txt(raw.name, 80), text: raw.text, owner: 'extension' }; },
 };
 const generic = (raw) => { need(isObj(raw), 'an entry is a JSON object with an id'); plainId(raw.id, 'entry'); return JSON.parse(JSON.stringify(raw)); };
@@ -94,6 +99,7 @@ const LOCAL = {
   layouts: { key: 'schedmate.gantt.layouts.v1', empty: () => [], get: (s) => s, put: (s, l) => l },
   checks: { key: 'schedmate.schemes', empty: () => ({ format: 'schedmate.schemes', version: 1, sets: [], attach: {} }), get: (s) => s.sets || [], put: (s, l) => ({ ...s, sets: l }) },
   wiki: { key: STORAGE_KEYS.wiki, empty: (now) => newWiki(new Date(now).toISOString()), get: (s) => s.pages || [], put: (s, l) => ({ ...s, pages: l }) },
+  dashboards: { key: DASH_KEY, empty: () => [], get: (s) => (Array.isArray(s) ? s : []), put: (s, l) => l, cap: MAX_GALLERY },
 };
 export const LOCAL_KINDS = Object.keys(LOCAL);
 export const PROJECT_KINDS = ASSET_KINDS.filter(k => !LOCAL[k]);
@@ -121,6 +127,7 @@ export function installLocal(storage, record, ctx = {}) {
         const { attach, ...set } = it; row = { ...set, updated: now, ext: key };
         if (attach && ctx.project) { const at = store.attach || {}; if (!Object.hasOwn(receipt.attach, ctx.project)) receipt.attach[ctx.project] = at[ctx.project] ?? null; store = { ...store, attach: { ...at, [ctx.project]: id } }; }
       } else if (kind === 'wiki') row = { ...it, parent: null, rev: 1, by: record.manifest.name, at: new Date(now).toISOString(), history: [], skill: null, ext: key };
+      else if (kind === 'dashboards') row = { ...it, source: record.origin && record.origin.company ? 'By your company' : 'By Community', ext: key };
       else row = { ...it, ext: key };
       list.push(row); have.add(id); (added[kind] = added[kind] || []).push(id);
     }
