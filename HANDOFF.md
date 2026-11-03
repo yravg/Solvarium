@@ -42,3 +42,7 @@ Branch `claude/home-hub`. Published https://claude.ai/artifact/2inNPz1osskDWQDcG
 ## 2026-11-02 Home as hub phases 1 to 3
 
 Owner approved canvas v5 and the recommended defaults for Q1 to Q6; the delivery manager answers this PRD's questions for the owner (reversible choices only). On `claude/home-hub` (PR 18): phase 1 work pane (dock zone `home`), phase 2 feature catalogue and Session rail, phase 3 SolvaMods (F184 Mods screen), each with New tab entries. Built in parallel worktrees and merged here; merge fixes: agentChat.js line cap, menu bar fold on the page width and pane overlay under 600 px of page, an early `wsOpen` queued until the lazy WindowHost lists the features, two catches to bestEffort. Open: phase 4 P1 rows, `minW` layouts of 56 windows, per-descriptor `purpose`. Detail and test numbers: `docs/handoff/home-hub.md`.
+
+## 2026-11-03 Home as hub phase 4
+
+Merged on `claude/home-hub` (PR 18): Skedy knows the pane tab and drives "Open <feature> and <edit>" to one proposal, Indonesian screen names, mod panels in the catalogue, Open chips in Assist; Critical path watcher example mod and Make a mod; Session rail all schedules, Pin, per-user sync with a private server record (403 for anyone else, including org owner and admins). Owner decision open: organisation export and operator access still include members' sessions. Detail: `docs/handoff/home-hub.md`.
