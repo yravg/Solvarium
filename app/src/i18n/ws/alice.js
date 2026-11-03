@@ -35,6 +35,13 @@ const S = {
   'ws.alice.as_scheduled': ['As scheduled', 'Sesuai jadwal'], 'ws.alice.scenario_n': ['Scenario {n}', 'Skenario {n}'], 'ws.alice.solution_n': ['Solution {n}', 'Solusi {n}'], 'ws.alice.solution': ['generated', 'dihasilkan'],
   'ws.alice.c_scenario': ['Scenario', 'Skenario'], 'ws.alice.c_days': ['Working days', 'Hari kerja'], 'ws.alice.c_cost': ['Cost', 'Biaya'], 'ws.alice.c_delta': ['Against the schedule', 'Terhadap jadwal'],
   'ws.alice.apply_solution': ['Apply this solution', 'Terapkan solusi ini'], 'ws.alice.applied_scenario': ['Applied: {name}', 'Diterapkan: {name}'],
+  'ws.alice.tab_zones': ['Zones', 'Zona'], 'ws.alice.ph_title': ['Placeholder model', 'Model pengganti'],
+  'ws.alice.ph_note': ['No BIM yet? Build the schedule from levels and sections: one element per level, section and recipe, the level quantities split over its sections, each level on top of the one below.', 'Belum ada BIM? Bangun jadwal dari lantai dan bagian: satu elemen per lantai, bagian dan resep, kuantitas lantai dibagi ke bagian-bagiannya, setiap lantai di atas lantai di bawahnya.'],
+  'ws.alice.ph_levels': ['Levels', 'Lantai'], 'ws.alice.ph_sections': ['Sections per level (names, or a count)', 'Bagian per lantai (nama, atau jumlah)'],
+  'ws.alice.ph_recipes': ['Recipes, in build order', 'Resep, sesuai urutan bangun'], 'ws.alice.ph_qty': ['Quantities per level, one per line: name = total', 'Kuantitas per lantai, satu per baris: nama = total'],
+  'ws.alice.ph_qty_ph': ['Area = 1200', 'Area = 1200'], 'ws.alice.ph_build': ['Build placeholder model', 'Bangun model pengganti'], 'ws.alice.ph_built': ['Placeholder model built', 'Model pengganti dibangun'],
+  'ws.alice.rz_title': ['Re-zoning', 'Penzonaan ulang'], 'ws.alice.rz_run': ['Compare 1 to 6 sections per level', 'Bandingkan 1 sampai 6 bagian per lantai'], 'ws.alice.rz_sections': ['Sections per level', 'Bagian per lantai'],
+  'ws.alice.rz_applied': ['Re-zoned to {n} sections per level', 'Dizonakan ulang menjadi {n} bagian per lantai'],
 };
 
 const en = {}, id = {};
