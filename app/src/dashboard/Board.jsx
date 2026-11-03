@@ -14,7 +14,7 @@ import { downloadFile } from '../util/download.js';
 import { bestEffort } from '../util/safe.js';
 import Chart, { ValuesTable } from './Chart.jsx';
 import { ADDIN } from './describe.js';
-import { galleryTemplates, tileState, tileWindows, codeTileDescription, sharePost } from './addins.js';
+import { galleryTemplates, tileState, tileWindows, codeTileDescription, sharePost, sourceOf } from './addins.js';
 import { recordOf } from '../plugins/runtime.js';
 import { runtimeFeatures } from '../workspace/registry.js';
 import './board.css';
@@ -78,7 +78,7 @@ function Tile({ w, res, b, edit, onKey, onGrip, onCorner, onRemove, onDrop, onMa
       style={{ '--x': L.x + 1, '--y': L.y + 1, '--w': L.w, '--h': L.h, '--hpx': L.h * ROW_H - 8 + 'px' }}>
       {edit ? <button type="button" className="dshb-grip" data-testid={'dash-grip-' + w.id} aria-label={tr('ws.wc.db_grip', { t: title })} onKeyDown={onKey} onPointerDown={onGrip}>⠿ {preview ? tr('ws.wc.db_drop', { w: L.w }) : tr('ws.wc.db_drag')}</button> : null}
       {run ? <div className="th"><strong>{title}</strong>{w.catalogue ? <span className="dshb-id">{tr('ws.wc.db_id', { id: w.catalogue })}</span> : null}
-        {st && st.rec ? <>{srcBadge(st.rec.origin && st.rec.origin.company ? 'By your company' : 'By Community')}<span className="dshb-id">{[tr('ws.wc.db_x_sandboxed'), ...(st.rec.manifest.scopes || [])].join(' · ')}</span></> : null}
+        {st && st.rec ? <>{srcBadge(sourceOf(st.rec))}<span className="dshb-id">{[tr('ws.wc.db_x_sandboxed'), ...(st.rec.manifest.scopes || [])].join(' · ')}</span></> : null}
         <button type="button" className="tm" aria-haspopup="menu" aria-expanded={menu} aria-label={tr('ws.wc.db_menu')} data-testid={'dash-menu-' + w.id} onClick={() => setMenu(!menu)}>⋯</button>
         {menu ? <div className="dshb-menu" role="menu">
           {st ? null : <>
