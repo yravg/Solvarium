@@ -19,6 +19,7 @@ import { makeCalendar } from '../../engine/engine.js';
 import { safeUnzip } from '../../io/safeZip.js';
 import { toU8, listSheets, parseSharedStrings, parseSheet } from '../../io/xlsxGantt.js';
 import { parseFormula, hoursToDays } from './formula.js';
+import { WORKWEEKS } from './operations.js';
 
 /** .xlsx / .xlsm bytes -> { recipes: rows, pool: rows } when a sheet's first row is a Recipe Matrix header, else null.
  *  The pool is the sheet named like "Resource pool" (any case / spacing). */
@@ -160,7 +161,8 @@ export function recipeProject(model, { elements, hoursPerDay = 8, name = 'Recipe
         const f = parseFormula(o.duration || '0'), h = f.ok ? f.fn(vars) : NaN;
         return { hours: h, dur: Number.isFinite(h) ? hoursToDays(h, hoursPerDay) : null, req, vars };
       };
-      const base = variant(o.min);
+      const base = variant(o.min), hpdOp = (o.calendar && WORKWEEKS[o.calendar]) || hoursPerDay; // G19 / G9: set in the Recipes window, not part of the matrix
+      if (hpdOp !== hoursPerDay && Number.isFinite(base.hours)) base.dur = hoursToDays(base.hours, hpdOp);
       if (base.dur == null) warnings.push(`${wbs} #${o.num} ${o.name}: DURATION ERROR "${o.duration}" (#VALUE), 1 day used`);
       const preds = [];
       for (const l of parsePrecedence(o.precedence).links) {
@@ -173,8 +175,8 @@ export function recipeProject(model, { elements, hoursPerDay = 8, name = 'Recipe
         if (!from.length) warnings.push(`${wbs} #${o.num}: external link ${x.uid}.${x.ref}${x.type} names no element of recipe ${x.uid}`);
         for (const e of from) preds.push(toLink(`${e}.${x.ref}`, x.type, x.lagH));
       }
-      activities.push({ id, name: o.name, dur: base.dur ?? 1, preds, req: base.req, cal: 'wd5', crash: null, wbs,
-        alice: { element: el.id, recipe: r.uid, num: o.num, type: r.type, subcontractor: o.sub, hours: base.hours, materials: o.materials.map(m => ({ ...m, amount: base.vars['mat.' + slug(m.name)] })), cranes: o.cranes, rates: o.rates } });
+      activities.push({ id, name: o.name, dur: base.dur ?? 1, preds, req: base.req, cal: 'wd5', crash: null, wbs, ...(o.continuous ? { intr: { continuous: true } } : {}),
+        alice: { element: el.id, recipe: r.uid, num: o.num, type: r.type, subcontractor: o.sub, hours: base.hours, materials: o.materials.map(m => ({ ...m, amount: base.vars['mat.' + slug(m.name)] })), cranes: o.cranes, rates: o.rates, ...(o.calendar ? { calendar: o.calendar } : {}), ...(o.continuous ? { continuous: true } : {}) } });
       if (o.max > o.min) modes[id] = Array.from({ length: o.max - o.min + 1 }, (_, i) => { const v = variant(o.min + i); return { name: `${o.min + i} crew${o.min + i > 1 ? 's' : ''}`, dur: v.dur ?? 1, req: v.req, cost: 0 }; });
     }
     exitsOf.set(el.id, exits);
@@ -195,7 +197,7 @@ export function recipeProject(model, { elements, hoursPerDay = 8, name = 'Recipe
     key: 'custom', name, unit: 'd', horizon, defaultCal: 'wd5',
     calendars: { wd5: makeCalendar('wd5', 'Mon-Fri', [1, 1, 1, 1, 1, 0, 0], 0, horizon) },
     resources: res, activities, dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: 'USD',
-    ext: { OPT: { cfg: { modes } } }, alice: { hoursPerDay, materials: pool.materials, rates: pool.rateList },
+    ext: { OPT: { cfg: { modes } } }, alice: { hoursPerDay, materials: pool.materials, rates: pool.rateList, model, elements: els },
   };
   return { project, meta: { warnings: [...model.warnings, ...warnings], hoursPerDay, elements: els, aliceRecipes: true, sheetName: name } };
 }

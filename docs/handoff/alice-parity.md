@@ -19,7 +19,7 @@ Owner request (2026-11-03): cover every gap, including the sources not read yet,
 | 3 | G10 ranked objectives, G13 cost report | done (logic) | `objective.js` `rank` / `preset` / `budgetMs`, `compareScores`; `costReport.js` |
 | 4 | UI: ranked objectives, crew sweep, cost report as PlanLab-parity (F90) rows; Recipe Matrix export button, G12 scatter, G25 What If card | in progress | F90 rows `alice-ranked`, `alice-crews`, `alice-cost` |
 | 5 | G8 adjacency, G9 too-long check, G7 materials, G19 calendar override, G14 overtime | done (logic + F90 rows) | `adjacency.js` (forest search, soft links run `adj`), `materials.js` (stock repair, run `mat`), `operations.js`; F90 rows `alice-adjacency`, `alice-materials`, `alice-continuity` |
-| 6 | G2 + G3 + G22 + G23 recipe library and editor window (draws adjacency groups too) | open | |
+| 6 | G2 + G3 + G22 + G23 recipe library and editor window (draws adjacency groups too) | done | F185 Recipes window (`windows/F185Window.jsx`, logic `recipeEdit.js`): status, Copy / Delete / library, op edits incl. G9 continuity and G19 calendar, hours per op, recipe graph, Apply via `api.commit`, export, selective import, adjacency groups typed + solved; checked in the browser on :33033 (edit, Apply, export 2.5 KB xlsx, library, solve F1>F2>F3 fronts) |
 | 7 | G15 4D / IFC, G17 .mpp, G26, G27 | open | |
 
 Tests: `node scripts/test-alice-{formula,cost,crews,objectives,recipes,adjacency,materials,operations}.mjs` (from app/), plus `test:objective`, `test:xlsx`, `test:parity-robust`, `test:projects`, `test:generative` green on 2026-11-03.
@@ -30,4 +30,4 @@ Tests: `node scripts/test-alice-{formula,cost,crews,objectives,recipes,adjacency
 
 ## Next step
 
-Step 6: a Recipes window (F-id) listing recipes with status, editing operations, drawing adjacency groups into project.alice.adjacency, export to Recipe Matrix; then G12 scatter + G25 What If card.
+Step 4 rest: G12 time-vs-cost scatter of the strategy front and the G25 What If card; then step 7 (G15 4D / IFC, G17 .mpp, G26, G27). F185 has no UI smoke script yet.
