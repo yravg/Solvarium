@@ -21,12 +21,14 @@ Owner request (2026-11-03): cover every gap, including the sources not read yet,
 | 5 | G8 adjacency, G9 too-long check, G7 materials, G19 calendar override, G14 overtime | done (logic + F90 rows) | `adjacency.js` (forest search, soft links run `adj`), `materials.js` (stock repair, run `mat`), `operations.js`; F90 rows `alice-adjacency`, `alice-materials`, `alice-continuity` |
 | 6 | G2 + G3 + G22 + G23 recipe library and editor window (draws adjacency groups too) | done | F185 Recipes window (`windows/F185Window.jsx`, logic `recipeEdit.js`): status, Copy / Delete / library, op edits incl. G9 continuity and G19 calendar, hours per op, recipe graph, Apply via `api.commit`, export, selective import, adjacency groups typed + solved; checked in the browser on :33033 (edit, Apply, export 2.5 KB xlsx, library, solve F1>F2>F3 fronts) |
 | 7 | G15 4D / IFC, G17 .mpp, G26, G27 | done except G17 (parked) | G15 done: IFC reading and 4D playback already existed (F12, `workspace/logic/ifcBind.js`, no dependency); added the baseline generated from the model, `ifcModel.js` (recipe per IFC class, L / W / H / volume / level from the element box, supports from what each element stands on) and "From a BIM model (IFC)" in the F185 Zones tab (`test-alice-ifc.mjs` 5/5, checked on :33033). G26 done: `zones.js` placeholder model (levels x sections x recipes, quantities split, level on level) + re-zoning sweep, F185 Zones tab (`test-alice-zones.mjs` 10/10, checked on :33033). G27 done: `rebuild` keeps status, actual dates, remaining days and the data date (`test-alice-update.mjs` 5/5; What If and the generator already keep them) |
+| 8 | G16 kept sequences; gate and smoke | done | 8b3fa0332 (setSequences, F185 Adjacency tab, test-alice-sequence 13/13); gate `test:alice` 4e9d81c50 + 5f75f7f7d; browser smoke `test:f185-ui` 60a645996 + 6f1735be9 (18/18 light + dark) |
 
-Tests: `node scripts/test-alice-{formula,cost,crews,objectives,recipes,adjacency,materials,operations}.mjs` (from app/), plus `test:objective`, `test:xlsx`, `test:parity-robust`, `test:projects`, `test:generative` green on 2026-11-03.
+Tests: `npm run test:alice` (14 suites, fast gate and CI); `UI_URL=http://localhost:33033 npm run test:f185-ui` (browser, not in CI). Real ALICE sample books: set `ALICE_RECIPE_DIR` (thesis folder, never copied into the repo).
 
 ## Open questions
 
-- Package / CI files (`app/package.json`, `scripts/ci-suites.mjs`, `.github/workflows/test.yml`) are claimed by `cpa-continue`; a new `test:alice` suite needs them (coordinate before commit).
+- Owner: G17 binary .mpp import: add a dependency or a server converter (MPXJ), or keep the MS Project XML route (GEN-001). See "Parked for the owner".
+- Owner: G28 exact ties (FaS / SaS / FaF / SaF) need an engine change to force a zero gap; today they read as FS / SS / FF / SF flagged `exact`.
 
 ## Parked for the owner
 
@@ -45,9 +47,9 @@ ALICE parity is built in the ALICE layer (`app/src/analysis/alice/`, F90 rows, F
 | G12 solutions scatter, G25 What If card, G27 manage update | 06bcba547 |
 | G26 placeholder model, re-zoning | 9dc193e91 |
 | G15 baseline from an IFC model (4D playback was F12) | b3d317f72 |
-| G16 kept sequences: every search keeps them, best order replays through `airl` | "feat(alice): kept sequences" (after 18c7ce5c6) |
+| G16 kept sequences: every search keeps them, best order replays through `airl` | 8b3fa0332 |
 | G29 generated schedules keep their own snapshot | existing (scenarios are copies) |
-| runner, gate | 4e9d81c50, 5f75f7f7d; csv check 230e9d61e |
+| runner, gate, smoke | 4e9d81c50, 5f75f7f7d, 60a645996, 6f1735be9; csv check 230e9d61e |
 
 Not built, with reasons:
 - G17 binary .mpp: parked for the owner (above): needs a compound-file reader plus the undocumented MPP streams, or a dependency / server converter (GEN-001). MS Project XML is read.
@@ -56,4 +58,4 @@ Not built, with reasons:
 
 ## Next step
 
-None for ALICE parity beyond the parked G17 owner decision. A UI smoke script for F185 (dev server) would cover the window end to end.
+Nothing open for ALICE parity until the owner answers the two open questions. Resume a session from `.checkpoints/resume-alice.md` (untracked) or from this file: read the close-out table, run `npm run test:alice` from app/, then act on the owner's G17 / G28 answer.
