@@ -7,6 +7,7 @@ import { allows } from '../../plugins/policy.js';
 import { loadPolicy, devicePolicy, onPolicy } from '../../plugins/orgStore.js';
 import { approveTab, stopTab, approvedTabs, onRelay } from '../../plugins/mcpRelay.js';
 import { extTools } from '../../plugins/agentTools.js';
+import { webMcpOn, webMcpSupported, setWebMcp, webMcpTools } from '../../plugins/webmcpSwitch.js';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/plgmcp.js';
 import { bestEffort } from '../../util/safe.js';
@@ -27,6 +28,8 @@ export default function F173Window({ api }) {
   React.useEffect(() => { refresh(); }, [refresh]);
   const on = allows(policy, 'agents').ok;
   const tools = extTools(api.app);
+  const [wm, setWm] = React.useState(webMcpOn), [wmTools, setWmTools] = React.useState(webMcpTools);
+  const toggleWm = (v) => { const r = setWebMcp(api.app, v); setWm(v); setWmTools(r.ok ? r.tools || [] : []); };
 
   const create = async () => {
     setErr('');
@@ -93,6 +96,10 @@ export default function F173Window({ api }) {
           </Sec>
         </>
       ) : null}
+      <Sec title={t('webmcp')}>
+        <Check checked={wm} onChange={toggleWm} label={t('webmcp_on')} sub={webMcpSupported() ? t('webmcp_sub') : t('webmcp_unsupported')} testid="f173-webmcp" />
+        {wm && wmTools.length ? <p className="c11-note" data-testid="f173-webmcp-live">{t('webmcp_live', { n: wmTools.length })}</p> : null}
+      </Sec>
       <Sec title={t('tools')}>
         {tools.length ? <ul data-testid="f173-tools">{tools.map(x => <li key={x.name}><code>{x.name}</code> <Chip>{x.tier}</Chip> {x.description}</li>)}</ul> : <p className="c11-note">{t('tools_none')}</p>}
       </Sec>

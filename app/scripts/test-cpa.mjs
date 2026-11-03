@@ -119,5 +119,20 @@ ok(Array.isArray(JSON.parse(wc.content[0].text)), 'sol_cpm_critical returns the 
 w.unregister();
 ok(unreg.length === reg2.length, 'unregister takes every tool back');
 
+section('CPA-043 / CPA-044 the switch (F173 Agent access): saved per browser, on registers, off unregisters');
+{
+  const { setWebMcp, startWebMcp, webMcpOn, webMcpTools } = await import('../src/plugins/webmcpSwitch.js');
+  const mem = {}, ls = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } };
+  const n0 = reg2.length, env = { ...fake('navigator'), localStorage: ls };
+  ok(!webMcpOn(env) && startWebMcp(app, env).reason === 'off' && reg2.length === n0, 'default off: start registers nothing');
+  const on = setWebMcp(app, true, env);
+  ok(on.ok && webMcpOn(env) && webMcpTools().length === reg2.length - n0 && webMcpTools().includes('cpa_help'), 'on: saved and the tools register', on);
+  const u0 = unreg.length;
+  ok(setWebMcp(app, false, env).ok && !webMcpOn(env) && unreg.length - u0 === on.tools.length && webMcpTools().length === 0, 'off: saved and every tool is taken back');
+  setWebMcp(app, true, env); const n1 = reg2.length; setWebMcp(app, true, env);
+  ok(unreg.length - u0 === 2 * on.tools.length && reg2.length - n1 === on.tools.length, 'switching on twice never registers a tool twice');
+  ok(setWebMcp(app, true, { localStorage: ls }).reason === 'unsupported' && webMcpOn({ localStorage: ls }), 'a browser without WebMCP keeps the switch and registers nothing');
+}
+
 console.log(fails ? `\n${fails} failed` : '\nall passed');
 process.exit(fails ? 1 : 0);
