@@ -108,6 +108,11 @@
 .dshb-pband { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; }
 .dshb-present .dshb-tile { color: #171717; }
 
+/* canvas D01: the page toolbar's More (views/DashCompose.jsx PageBar): Recalculate, zoom and layouts in a popover under the button */
+.dsh-more { position: relative; display: inline-flex; }
+.dsh-more-pop { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: max-content; max-width: min(460px, 90vw); padding: 10px; background: #fff; border: 1px solid var(--line-strong, #D4D4D4); border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.12); }
+.dsh-more-pop[hidden] { display: none; }
+
 /* canvas D11: ghost tiles of an open agent proposal (dashed, labelled; the add pulses once 600 ms, no pulse under Reduce Motion) */
 .dshb-tile[data-ghost] { border: 2px dashed var(--acc); background: #F0F7F6; }
 .dshb-tile.ghost-remove { border-color: #DC2626; background: #FDF2F2; opacity: .75; }

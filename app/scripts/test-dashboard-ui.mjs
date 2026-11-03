@@ -48,6 +48,24 @@ try {
   await pg.waitForTimeout(300);
   await shot('after-board');
 
+  console.log('toolbar (D01): one row at 1528 px, the old controls under More, every control keyboard reachable');
+  await pg.setViewportSize({ width: 1528, height: 1000 }); await pg.waitForTimeout(300);
+  const rows = await pg.$$eval('[data-testid="dash-compose-bar"] > *', els => new Set(els.filter(e => e.offsetParent && !e.hidden).map(e => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2))).size);
+  ok(rows === 1, 'the page toolbar is one row at 1528 px (' + rows + ' rows)');
+  await shot('after-toolbar-1528');
+  ok(await pg.locator('[data-testid="dash-recalc"]').isHidden() && await pg.getAttribute('[data-testid="dash-more"]', 'aria-expanded') === 'false', 'Recalculate, zoom and layouts are folded under More');
+  await pg.focus('[data-testid="dash-more"]'); await pg.keyboard.press('Enter');
+  await pg.waitForSelector('[data-testid="dash-recalc"]', { state: 'visible' });
+  const reach = [];
+  for (let i = 0; i < 6; i++) { await pg.keyboard.press('Tab'); reach.push(await pg.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-testid'))); }
+  ok(['dash-recalc', 'dash-zoom-in', 'dash-layout-load', 'dash-layout-name'].every(id => reach.includes(id)), 'Tab walks through every folded control (' + reach.join(', ') + ')');
+  ok(await pg.locator('[data-testid="dash-recalc"]').isHidden(), 'tabbing out of More closes it');
+  await pg.focus('[data-testid="dash-more"]'); await pg.keyboard.press('Enter'); await pg.keyboard.press('Tab');
+  await shot('after-more');
+  await pg.keyboard.press('Escape');
+  ok(await pg.locator('[data-testid="dash-recalc"]').isHidden() && await pg.evaluate(() => document.activeElement.getAttribute('data-testid')) === 'dash-more', 'Esc closes More and gives the focus back to it');
+  await pg.setViewportSize({ width: 1500, height: 1000 });
+
   console.log('filters drive every tile (DSH-004)');
   const grid = () => pg.$eval('[data-testid="dash-grid"]', el => el.innerHTML);
   const before = await grid();
