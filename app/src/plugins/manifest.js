@@ -45,7 +45,7 @@ const WHEN_PROFILE = ['day', 'spider', 'p6'];
 // PRD 6.10
 export const ENGINE_POINTS = ['priority.rule', 'duration.model', 'calendar.pack', 'check.pack', 'risk.model', 'cost.rule', 'field.calc', 'objective', 'import.format', 'export.format'];
 // PRD 6.2, one key per store an asset installer writes into (PLG-010)
-export const ASSET_KINDS = ['templates', 'jobs', 'calendars', 'codes', 'wbs', 'fields', 'layouts', 'reports', 'checks', 'risks', 'scripts', 'wiki', 'rates', 'workbooks', 'tour'];
+export const ASSET_KINDS = ['templates', 'jobs', 'calendars', 'codes', 'wbs', 'fields', 'layouts', 'reports', 'checks', 'risks', 'scripts', 'wiki', 'rates', 'workbooks', 'tour', 'dashboards'];
 const COMMAND_KINDS = ['spider-script', 'js'];
 const TIERS = ['T0', 'T1', 'T2', 'T3'];
 

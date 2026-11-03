@@ -17,6 +17,11 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const str = (x, cap) => String(x).slice(0, cap);
+// DSH-041: a code tile of an add-in (a window placed on dashboard.tile / kpi.card) is form 'addin' with query.source 'addin' and
+// query.raw { addin: key, window: id, placement }. Not a catalogue form: the Board draws it in the sandboxed frame, the evaluator never reads it.
+export const ADDIN = 'addin', TILE_PLACEMENTS = ['dashboard.tile', 'kpi.card'];
+const KEY_RE = /^[a-z0-9][a-z0-9-]{0,39}(\.[a-z0-9][a-z0-9-]{0,39}){1,3}$/, WIN_RE = /^[a-z][a-z0-9_-]{0,39}$/; // plugins/manifest.js key and window id
+const addinRaw = (r) => (isObj(r) && KEY_RE.test(r.addin) && WIN_RE.test(r.window) && TILE_PLACEMENTS.includes(r.placement) ? { addin: r.addin, window: r.window, placement: r.placement } : null);
 const clamp = (x, lo, hi, d) => { const k = Math.round(+x); return Number.isFinite(k) ? Math.min(hi, Math.max(lo, k)) : d; };
 const fail = (error) => ({ ok: false, error });
 // an enum field: absent / null -> null, a known value -> itself, anything else -> the refusal text
@@ -25,7 +30,7 @@ const pick = (x, list, what) => (x == null ? { v: null } : list.includes(x) ? { 
 /** query alone (query.js evaluates queries that did not come through a description too) -> { ok, value | error } */
 export function normalizeQuery(q) {
   if (!isObj(q)) return fail('query must be an object');
-  const src = pick(q.source, SOURCE_KEYS, 'source'); if (src.err || !src.v) return fail(src.err || 'query.source missing');
+  const src = pick(q.source, [...SOURCE_KEYS, ADDIN], 'source'); if (src.err || !src.v) return fail(src.err || 'query.source missing');
   const per = pick(q.period == null ? 'day' : q.period, PERIODS, 'period'); if (per.err) return fail(per.err);
   const split = pick(q.split, SPLITS, 'split'); if (split.err) return fail(split.err);
   const spend = pick(q.spend, SPENDS, 'spend'); if (spend.err) return fail(spend.err);
@@ -41,7 +46,8 @@ export function normalizeQuery(q) {
   if (q.baseline !== undefined) out.baseline = q.baseline == null ? null : str(q.baseline, MAX.str);
   for (const k of ['alap', 'withPlan', 'withFact']) if (q[k] !== undefined) out[k] = !!q[k];
   if (q.spend !== undefined) out.spend = spend.v;
-  if (isObj(q.raw)) out.raw = q.raw;
+  if (src.v === ADDIN) { const r = addinRaw(q.raw); if (!r) return fail('an add-in tile names its add-in key, window and placement (dashboard.tile or kpi.card)'); out.raw = r; }
+  else if (isObj(q.raw)) out.raw = q.raw;
   return { ok: true, value: out };
 }
 
@@ -68,10 +74,11 @@ export function normalizeDescription(input) {
   if (!isObj(input)) return fail('a description must be an object');
   if (input.v != null && input.v !== 1) return fail('unsupported description version ' + str(input.v, MAX.str));
   if (input.id == null || String(input.id).trim() === '') return fail('description id missing');
-  const form = pick(input.form, FORM_KEYS, 'form'); if (form.err || !form.v) return fail(form.err || 'form missing');
+  const form = pick(input.form, [...FORM_KEYS, ADDIN], 'form'); if (form.err || !form.v) return fail(form.err || 'form missing');
   const cat = input.catalogue == null ? { v: null } : typeof input.catalogue === 'string' && /^C(0[1-9]|[1-3]\d|4[0-3])$/.test(input.catalogue) ? { v: input.catalogue } : { err: "unknown catalogue row '" + str(input.catalogue, MAX.str) + "'" };
   if (cat.err) return fail(cat.err);
   const q = normalizeQuery(input.query); if (!q.ok) return q;
+  if ((form.v === ADDIN) !== (q.value.source === ADDIN)) return fail('form addin and query.source addin only come together');
   const value = { v: 1, id: str(input.id, MAX.id), title: input.title == null ? '' : str(input.title, MAX.title) };
   if (cat.v) value.catalogue = cat.v;
   Object.assign(value, { form: form.v, query: q.value, options: normalizeOptions(input.options) });

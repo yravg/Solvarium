@@ -17,7 +17,7 @@ import { bestEffort } from '../../util/safe.js';
 import { scopeText } from '../../plugins/schema.js';
 import { refusal, allows } from '../../plugins/policy.js';
 import { installRefusal, pointsOf, modTier } from '../../plugins/modsCore.js';
-import { assetCounts, installLocal, uninstallLocal, installProject, uninstallProject, hasProjectAssets, projectReceipt } from '../../plugins/assets.js';
+import { readAssets, assetCounts, installLocal, uninstallLocal, installProject, uninstallProject, hasProjectAssets, projectReceipt } from '../../plugins/assets.js';
 
 export const TIERS = ['T0', 'T1', 'T2', 'T3'];
 
@@ -70,6 +70,8 @@ export async function installPackage(ctx, pkg) {
   const { registry, storage, api } = ctx;
   const q3 = installRefusal(pkg.manifest, ctx.role || (api && api.role ? api.role() : 'planner'));
   if (q3) return { ok: false, errors: [q3.message], key: pkg.manifest.key, skipped: [], committed: false };
+  const bad = readAssets(pkg).errors; // a data file that does not validate (a template widget of an unknown form, ...) refuses the package, named
+  if (bad.length) return { ok: false, errors: bad, key: pkg.manifest.key, skipped: [], committed: false };
   const old = await registry.get(pkg.manifest.key);
   const r = await registry.install({ manifest: pkg.manifest, files: pkg.files || {} }, { origin: pkg.origin || null }); // F171: origin { org, company, verified } of an org store install (policy trustOf)
   if (!r.ok) return { ok: false, errors: r.errors };

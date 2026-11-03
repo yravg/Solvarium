@@ -3,7 +3,7 @@
 // Widgets are catalogue default descriptions (catalogue.js) laid out on the study grid: KPI strip on top, 2-3 chart rows, detail table last.
 // Template files are a trust boundary (other workspaces, add-ins): importTemplateFile runs every widget through normalizeDescription.
 import { CATALOGUE } from './catalogue.js';
-import { normalizeDescription, PERIODS, GRID_COLS } from './describe.js';
+import { normalizeDescription, PERIODS, GRID_COLS, ADDIN } from './describe.js';
 import { evaluateQuery } from './query.js';
 
 const CAT = Object.fromEntries(CATALOGUE.map(c => [c.id, c]));
@@ -109,7 +109,7 @@ function whereOf(note) {
 /** template -> { page, missing: [{ widget, title, why, where }] }. A widget whose query gives no series and no text is listed with the evaluator's note. */
 export function applyTemplate(template, project, schedule, ctx = {}) {
   const widgets = clone(template.widgets), missing = [];
-  for (const w of widgets) {
+  for (const w of widgets.filter(x => x.form !== ADDIN)) { // a code tile draws in its frame, nothing to evaluate
     const r = evaluateQuery(project, schedule, w.query, ctx);
     if (!r.series.length && r.text == null) { const why = r.note || 'Nothing to show'; missing.push({ widget: w.id, title: w.title, why, where: whereOf(why) }); }
   }
@@ -146,8 +146,9 @@ function stripWidget(w, i) {
   if (q.baseline != null) q.baseline = 'baseline';
   const dash = w.query.raw && w.query.raw.dash;
   if (dash && typeof dash.type === 'string') q.raw = { dash: dash.type === 'text' ? { type: 'text', text: (String(dash.text || '').match(/\{\{\w+\}\}/g) || []).join(' ') } : { type: dash.type } };
+  if (w.form === ADDIN) q.raw = w.query.raw; // the add-in key and window: a public package name, never the tile's code or data
   if (o.colors) { if (o.colors.main) o.colors = { main: o.colors.main }; else delete o.colors; }
-  const title = w.catalogue && CAT[w.catalogue] ? CAT[w.catalogue].title : w.form === 'notes' ? 'Notes' : '';
+  const title = w.catalogue && CAT[w.catalogue] ? CAT[w.catalogue].title : w.form === 'notes' ? 'Notes' : w.form === ADDIN ? w.title : ''; // a code tile's title is its add-in window's name
   return { ...w, id: 'w' + (i + 1), title, query: q, options: o };
 }
 
