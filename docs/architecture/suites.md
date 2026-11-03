@@ -43,6 +43,7 @@ Moved verbatim from CLAUDE.md "Commands" on 2026-10-16. The hot commands (test:e
   profile record carried by every version). The optional gate on the owner's exports (`AIRL_SPIDER_DIR`) scores the parity card
   at 100 %, edits through the source against edits of the full file, and the levelled-export parity (17 / 17). Must stay green.
 - `node scripts/test-spider-ui.mjs` — Playwright smoke on a SYNTHETIC Spider JSON built in the test: calculation profile (chip, Search
+- `npm run test:f185-ui` (UI_URL) — Recipes window (F185, ALICE parity) in the dev harness, light and dark: empty state on the demo, Zones placeholder model and re-zoning sweep, IFC file mapped to recipes, kept sequence, What If scenario with scatter and card, no page or console errors. Browser only (NOT_IN_CI). The logic suites run as `npm run test:alice` (fast gate).
   settings, version properties, KPI stamp), Gantt columns (hours / days, chooser, header sort, minute dates), Spider RSC from the Level
   menu, parity card, Dashboard, edits that keep the source live (Data tab, agent), the stale notice and its fix, reload and Save version.
 - `npm run test:spider-app` — the Spider engine inside the app, pure logic: edits that keep the Spider source live, the RSC run and its day-grid adapter (usage counts crew members and
