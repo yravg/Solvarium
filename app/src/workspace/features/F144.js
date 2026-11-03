@@ -6,6 +6,5 @@ export default defineFeature({
   id: 'F144', name: 'Solvarium for Excel: the add-in ribbon over the linked workbook, every command in a task pane, dialog or sheet', category: 'compare',
   keywords: ['excel', 'add-in', 'addin', 'ribbon', 'office', 'workbook', 'task pane', 'xlsm', 'pita', 'solvarium for excel'],
   stories: ['XLG-231', 'XLG-232'], size: { w: 1280, h: 800 },
-  minW: 1160, // home-hub Q6: measured by scripts/audit-pane-width.mjs
   load: () => import('../windows/F144Window.jsx'),
 });

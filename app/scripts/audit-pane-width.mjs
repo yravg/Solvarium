@@ -59,7 +59,7 @@ if (process.argv.includes('--write')) {
     if (next !== src) { writeFileSync(f, next); n++; }
   }
   // a window that fits now loses the minW this script wrote (a hand-set minW, without the marker, stays)
-  for (const r of rows.filter(x => x.where === 'pane' && x.over <= 8)) {
+  for (const r of rows.filter(x => x.where === 'pane' && x.over <= 8 && !(x.lost > 8) && !x.cramped)) { // fits on all three counts
     const f = FEATURES_DIR + r.id + '.js', src = readFileSync(f, 'utf8'), next = src.replace(/\n\s*minW: \d+, \/\/ home-hub Q6: measured by scripts\/audit-pane-width\.mjs/, '');
     if (next !== src) { writeFileSync(f, next); n++; }
   }

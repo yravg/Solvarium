@@ -7,6 +7,5 @@ export default defineFeature({
   keywords: ['diagram', 'diagrams', 'network', 'activity network', 'layered', 'wbs chart', 'obs chart', 'org chart', 'predecessor', 'successor', 'drag to link', 'svg', 'export'],
   stories: ['SP-11-11', 'SP-11-12', 'SP-04-13', 'SP-AA-28'],
   size: { w: 1180, h: 760 },
-  minW: 2000, // home-hub Q6: measured by scripts/audit-pane-width.mjs
   load: () => import('../windows/F55Window.jsx'),
 });

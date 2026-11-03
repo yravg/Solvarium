@@ -6,6 +6,5 @@ export default defineFeature({
   keywords: ['discrepancy', 'gap', 'register', 'book', 'spider', 'asserted', 'informational', 'evidence', 'parity', 'release review', 'g-18', 'test comment'],
   stories: ['SP-21-01', 'SP-21-02', 'SP-20-39', 'SP-20-40', 'SP-20-41', 'SP-20-42', 'SP-20-43', 'SP-20-46'],
   size: { w: 1100, h: 720 }, minRole: 'viewer',
-  minW: 880, // home-hub Q6: measured by scripts/audit-pane-width.mjs
   load: () => import('../windows/F33Window.jsx'),
 });
