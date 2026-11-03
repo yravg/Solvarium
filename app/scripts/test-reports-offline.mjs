@@ -19,7 +19,7 @@ const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails
 let html = process.env.SINGLE_HTML, tmp = null;
 if (!html) {
   tmp = mkdtempSync(join(tmpdir(), 'schedmate-offline-'));
-  execFileSync(process.execPath, [join(app, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', join(tmp, 'dist'), '--emptyOutDir', '--logLevel', 'error'], { cwd: app, stdio: 'inherit' });
+  execFileSync(process.execPath, [join(app, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', join(tmp, 'dist'), '--emptyOutDir', '--logLevel', 'error'], { cwd: app, stdio: 'inherit', env: { ...process.env, SM_SINGLE: '1' } }); // the one-entry edition, the only one build-singlefile.mjs inlines
   rmSync(join(tmp, 'dist/data'), { recursive: true, force: true }); // local client schedules never leave the dev server
   html = join(tmp, 'single.html');
   execFileSync(process.execPath, [join(app, 'scripts/build-singlefile.mjs'), html, join(tmp, 'dist')], { stdio: 'ignore' });
