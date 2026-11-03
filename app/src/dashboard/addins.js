@@ -18,7 +18,10 @@ const KIND = 'solvarium.dashboard-template';
 const rows = (storage) => { try { const l = JSON.parse(storage.getItem(TEMPLATES_KEY) || '[]'); return Array.isArray(l) ? l : []; } catch { return []; } };
 const check = (t) => importTemplateFile(JSON.stringify({ ...(t && typeof t === 'object' ? t : {}), kind: KIND, v: 1 }));
 
-export const galleryTemplates = (storage) => rows(storage).map(check).filter(r => r.ok).map(r => r.value);
+/** the source badge of an installed add-in record: its organisation's own store install (origin.company) or the community */
+export const sourceOf = (rec) => (rec && rec.origin && rec.origin.company ? 'By your company' : 'By Community');
+
+export const galleryTemplates =(storage) => rows(storage).map(check).filter(r => r.ok).map(r => r.value);
 
 // shortcut: one copy per template id (saveAsTemplate builds it from the name), so two posts of the same name keep the first; key on a content hash if that bites
 export function addTemplate(storage, template) {

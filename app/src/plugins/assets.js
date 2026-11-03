@@ -22,7 +22,7 @@
 //              is By your company for the organisation's own store install (record.origin.company), else By Community
 import { readTemplate } from '../workspace/logic/templateLib.js';
 import { importTemplateFile } from '../dashboard/templates.js';
-import { TEMPLATES_KEY as DASH_KEY, MAX_GALLERY } from '../dashboard/addins.js';
+import { TEMPLATES_KEY as DASH_KEY, MAX_GALLERY, sourceOf } from '../dashboard/addins.js';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
 import { importScheme } from '../analysis/quality/metrics.js';
 import { checkField, TYPES } from '../workspace/logic/userFields.js';
@@ -127,7 +127,7 @@ export function installLocal(storage, record, ctx = {}) {
         const { attach, ...set } = it; row = { ...set, updated: now, ext: key };
         if (attach && ctx.project) { const at = store.attach || {}; if (!Object.hasOwn(receipt.attach, ctx.project)) receipt.attach[ctx.project] = at[ctx.project] ?? null; store = { ...store, attach: { ...at, [ctx.project]: id } }; }
       } else if (kind === 'wiki') row = { ...it, parent: null, rev: 1, by: record.manifest.name, at: new Date(now).toISOString(), history: [], skill: null, ext: key };
-      else if (kind === 'dashboards') row = { ...it, source: record.origin && record.origin.company ? 'By your company' : 'By Community', ext: key };
+      else if (kind === 'dashboards') row = { ...it, source: sourceOf(record), ext: key };
       else row = { ...it, ext: key };
       list.push(row); have.add(id); (added[kind] = added[kind] || []).push(id);
     }
