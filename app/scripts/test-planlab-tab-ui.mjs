@@ -92,7 +92,7 @@ try {
     if (id === 'scenario-rank') ok(!err && (await count(T('f90-kpi-scenario-rank-best'))) === 1, 'scenario-rank: the best schedule is named');
     await shot('run-' + id);
   }
-  ok(await count('[data-testid^="f90-row-"]') === 8, 'the Added filter still holds eight rows after the runs');
+  ok(await count('[data-testid^="f90-row-"]') === 11, 'the Added filter still holds eleven rows after the runs');
 
   // ---- nothing was edited by the runs
   ok(await pg.getAttribute('[data-testid="ws-sb-dirty"]', 'data-dirty') === '0', 'the runs left the schedule alone (status bar: no unsaved changes)');

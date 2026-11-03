@@ -94,6 +94,20 @@ const S = {
   'ws.plp.r.alice-cost.c_id': ['ID', 'ID'], 'ws.plp.r.alice-cost.c_kind': ['Kind', 'Jenis'], 'ws.plp.r.alice-cost.c_busy': ['Unit-days used', 'Unit-hari terpakai'], 'ws.plp.r.alice-cost.c_direct': ['Direct cost', 'Biaya langsung'],
   'ws.plp.r.alice-cost.c_idle': ['Idle cost', 'Biaya menganggur'], 'ws.plp.r.alice-cost.c_util': ['Utilization %', 'Utilisasi %'], 'ws.plp.r.alice-cost.k_direct': ['Direct cost', 'Biaya langsung'], 'ws.plp.r.alice-cost.k_idle': ['Idle cost', 'Biaya menganggur'],
   'ws.plp.v.kind_crew': ['Crew', 'Regu'], 'ws.plp.v.kind_equipment': ['Equipment', 'Alat'], 'ws.plp.v.kind_crane': ['Crane', 'Derek'], 'ws.plp.v.kind_material': ['Material', 'Material'],
+  'ws.plp.err.no_adjacency': ['No adjacency groups on this schedule yet. Draw them in the Recipes window, or open a Recipe Matrix that has them.', 'Belum ada grup kedekatan di jadwal ini. Gambar di jendela Resep, atau buka Recipe Matrix yang memilikinya.'],
+  'ws.plp.err.no_alice': ['This needs a schedule opened from an ALICE Recipe Matrix (materials come from its Resource pool).', 'Ini butuh jadwal yang dibuka dari ALICE Recipe Matrix (material dari Resource pool-nya).'],
+  'ws.plp.v.infeasible': ['infeasible', 'tidak layak'], 'ws.plp.v.none': ['none yet', 'belum ada'], 'ws.plp.v.no_too_long': ['No continuous operation is longer than its working day.', 'Tidak ada operasi kontinu yang lebih panjang dari hari kerjanya.'], 'ws.plp.v.over_stock': ['Held at once / stock', 'Dipegang bersamaan / stok'], 'ws.plp.v.consumed': ['Consumed (cost in last column)', 'Terpakai (biaya di kolom terakhir)'],
+  'ws.plp.r.alice-adjacency.about': ['ALICE adjacency: an element may start only when it is a starting point or a linked neighbour is completed. Tries opening orders from the starting points and keeps the earliest finish.',
+    'Kedekatan ALICE: elemen boleh mulai hanya bila titik awal atau tetangga terhubung sudah selesai. Mencoba urutan pembukaan dari titik awal dan menyimpan selesai paling awal.'],
+  'ws.plp.r.alice-adjacency.in_tries': ['Orders to try', 'Urutan yang dicoba'], 'ws.plp.r.alice-adjacency.c_group': ['Group', 'Grup'], 'ws.plp.r.alice-adjacency.c_element': ['Element', 'Elemen'], 'ws.plp.r.alice-adjacency.c_opener': ['Opened after', 'Dibuka setelah'],
+  'ws.plp.r.alice-adjacency.c_problem': ['Problem', 'Masalah'], 'ws.plp.r.alice-adjacency.k_finish': ['Finish (wd)', 'Selesai (hk)'], 'ws.plp.r.alice-adjacency.k_tried': ['Orders tried', 'Urutan dicoba'], 'ws.plp.r.alice-adjacency.k_state': ['State', 'Status'],
+  'ws.plp.r.alice-materials.about': ['Reusable materials (formwork) are held from the operation that requires them to the one that supplies them back; the stock caps what is held at once. Consumables are totalled with their cost.',
+    'Material pakai ulang (bekisting) dipegang dari operasi yang membutuhkannya sampai operasi yang mengembalikannya; stok membatasi yang dipegang bersamaan. Habis pakai dijumlahkan dengan biayanya.'],
+  'ws.plp.r.alice-materials.c_material': ['Material', 'Material'], 'ws.plp.r.alice-materials.c_what': ['What', 'Apa'], 'ws.plp.r.alice-materials.c_value': ['Value', 'Nilai'], 'ws.plp.r.alice-materials.c_day': ['Day / cost', 'Hari / biaya'],
+  'ws.plp.r.alice-materials.k_over': ['Stock overruns', 'Kelebihan stok'], 'ws.plp.r.alice-materials.k_finish': ['Finish within stock (wd)', 'Selesai dalam stok (hk)'],
+  'ws.plp.r.alice-continuity.about': ['Operations marked continuous whose hours do not fit in one working day of their calendar (ALICE shows a yellow dot). Put them on a longer workweek or split them.',
+    'Operasi bertanda kontinu yang jamnya tidak muat dalam satu hari kerja kalendernya (ALICE menampilkan titik kuning). Pindahkan ke minggu kerja lebih panjang atau pecah.'],
+  'ws.plp.r.alice-continuity.c_id': ['ID', 'ID'], 'ws.plp.r.alice-continuity.c_message': ['Warning', 'Peringatan'], 'ws.plp.r.alice-continuity.k_count': ['Warnings', 'Peringatan'],
 };
 
 const en = {}, id = {};

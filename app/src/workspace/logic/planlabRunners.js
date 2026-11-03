@@ -14,6 +14,9 @@ import { shiftAdvisor } from './shiftAdvisor.js';
 import { optimizeObjective, mobilisation, buildObjective, ALICE_PRESETS } from '../../analysis/optimize/objective.js';
 import { minCrews } from '../../analysis/alice/crews.js';
 import { costReport } from '../../analysis/alice/costReport.js';
+import { solveAdjacency } from '../../analysis/alice/adjacency.js';
+import { stockCheck, resolveStock } from '../../analysis/alice/materials.js';
+import { continuityCheck } from '../../analysis/alice/operations.js';
 
 const MOB_MAX_ACTS = 300; // the search re-levels the plan hundreds of times: keep a click under a couple of seconds
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -104,6 +107,29 @@ export const RUNNERS = {
     const rep = costReport(project, res), r2 = (x) => Math.round(x * 100) / 100;
     const rows = rep.resources.map(x => ({ id: x.id, kind: 'ws.plp.v.kind_' + x.kind, busy: x.busyUnitDays, direct: r2(x.direct), idle: r2(x.idle), util: Math.round(x.utilization * 100) }));
     return { ok: true, kpis: [{ key: 'direct', value: r2(rep.total.direct) }, { key: 'idle', value: r2(rep.total.idle) }], cols: ['id', 'kind', 'busy', 'direct', 'idle', 'util'], rows };
+  }),
+
+  // G8 adjacency groups (project.alice.adjacency: [{ name, elements, links, starts }]), G7 material stock, G9 continuity check
+  'alice-adjacency': def('alice-adjacency', [num('tries', 60, 1, 400)], (project, v) => {
+    const groups = (project.alice && project.alice.adjacency) || [];
+    if (!groups.length) return { ok: true, kpis: [{ key: 'state', value: 'ws.plp.v.none' }, { key: 'tried', value: 0 }], cols: ['problem'], rows: [{ problem: 'ws.plp.err.no_adjacency' }] };
+    const r = solveAdjacency(project, groups, { seed: 1, tries: v.tries });
+    if (!r.ok) return { ok: true, kpis: [{ key: 'state', value: 'ws.plp.v.infeasible' }, { key: 'tried', value: r.tried || 0 }], cols: ['problem'], rows: r.errors.map(e => ({ problem: e })) };
+    const rows = groups.flatMap((g, i) => Object.entries(r.parents[i]).map(([el, from]) => ({ group: g.name, element: el, opener: from })));
+    return { ok: true, kpis: [{ key: 'finish', value: r.finish }, { key: 'tried', value: r.tried }], cols: ['group', 'element', 'opener'], rows };
+  }),
+
+  'alice-materials': def('alice-materials', [], (project) => {
+    if (!(project.alice && project.alice.materials && project.alice.materials.length)) return { ok: true, kpis: [{ key: 'over', value: 0 }, { key: 'finish', value: null }], cols: ['material'], rows: [{ material: 'ws.plp.err.no_alice' }] };
+    const before = stockCheck(project, E.airl(project, E.makeOrder(project, 'LST'))), fix = resolveStock(project);
+    const rows = [...before.violations.map(x => ({ material: x.material, what: 'ws.plp.v.over_stock', value: x.use + ' / ' + x.qty, day: x.day })),
+      ...before.consumables.map(c => ({ material: c.name, what: 'ws.plp.v.consumed', value: c.total, day: c.cost }))];
+    return { ok: true, kpis: [{ key: 'over', value: before.violations.length }, { key: 'finish', value: fix.ok ? fix.res.makespanWd : null }], cols: ['material', 'what', 'value', 'day'], rows };
+  }),
+
+  'alice-continuity': def('alice-continuity', [], (project) => {
+    const w = continuityCheck(project);
+    return { ok: true, kpis: [{ key: 'count', value: w.length }], cols: ['id', 'message'], rows: w.length ? w : [{ id: '', message: 'ws.plp.v.no_too_long' }] };
   }),
 };
 
