@@ -28,6 +28,7 @@ Object.assign(REGB_BOUND, {
   PROJCOMPAREBASEPROJ: ['implemented', 'compares with the project set by PROJSETBASEPROJ (F36); the result is reported and kept in the session'],
   PROJCOMPAREPREVPROJ: ['implemented', 'compares with the project set by PROJSETPRECPROJ (F36); the result is reported and kept in the session'],
   PROJDELCOMPARE: ['implemented', 'clears the comparison kept in the session'],
+  PROJGANTTPLACEDIAGRAMSTODASHBOARD: ['implemented', 'places every pane of the Gantt (the app passes its pane list; headless: the default panes) as widgets of the first dashboard page (DSH step 3)'],
   PROJMONITORJSONEXPORT: ['implemented', 'writes <folder>/<code>_monit.json: { kind: schedmate-monitor, period, rows } (the rows of the text export)'],
   PROJMONITORJSONIMPORT: ['implemented', 'reads <folder>/<code>_monit.json into the Performance Input rows; PROJMONITORAPPLY then applies them'],
   PROJMONITORDOCEXPORT: ['implemented', 'ASSUMED: makes the table the current document MONIT_<code>; path is not used (documents live in the session)'],

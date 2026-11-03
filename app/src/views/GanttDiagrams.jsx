@@ -6,6 +6,7 @@ import { tr } from '../i18n/index.js';
 import { G } from '../workspace/shell/glyphs.jsx';
 import { PANELS } from '../analysis/gantt/settings.js';
 import { PANE_ICON, MAX_PANES } from '../analysis/gantt/diagrams.js';
+import { modesOf } from '../dashboard/panes.js';
 
 const mono = 'var(--font-mono)';
 const GS_OWN = ['trendscen', 'trendprob', 'trendmc', 'material', 'userfield', 'cashflow', 'acwp'];
@@ -31,7 +32,7 @@ export function DiagramsMenu({ v }) {
     const l = items(), i = l.indexOf(document.activeElement), n = e.key === 'Home' ? 0 : e.key === 'End' ? l.length - 1 : (i + (e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length;
     if (l[n]) l[n].focus();
   };
-  const shown = d.on ? d.panes : [], full = shown.length >= MAX_PANES;
+  const shown = d.on ? d.panes : [], built = shown.filter(k => typeof k === 'string'), full = built.length >= MAX_PANES, descN = shown.length - built.length; // DSH-014: description panes have no cap
   const item = (role, on, testid, label, icon, onClick, disabled, title) => (
     <button type="button" role={role} aria-checked={role === 'menuitemcheckbox' ? !!on : undefined} data-testid={testid} disabled={disabled} title={title} onClick={onClick}
       style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'start', padding: '5px 10px', border: 'none', background: 'transparent', color: disabled ? 'var(--dim)' : 'var(--text)', cursor: disabled ? 'default' : 'pointer', fontSize: 12, borderRadius: 4 }}>
@@ -41,7 +42,7 @@ export function DiagramsMenu({ v }) {
   return (
     <span ref={root} style={{ position: 'relative', display: 'inline-block' }} onKeyDown={onKey}>
       <button type="button" className={'btn' + (shown.length ? ' on' : '')} data-testid="gantt-diagrams" aria-haspopup="menu" aria-expanded={open} title={tr('ws.panes.menu_t')} aria-label={tr('ws.panes.menu_t')} onClick={() => setOpen(o => !o)}>
-        <G n="bars" s={13} /><span className="lbl">{tr('ws.panes.diagrams')}</span>{shown.length ? <span data-testid="gantt-diagrams-count" style={{ fontFamily: mono, fontSize: 10 }}>{tr('ws.gt.panes_of', { n: shown.length, max: MAX_PANES })}</span> : null}<G n="chevd" s={11} />
+        <G n="bars" s={13} /><span className="lbl">{tr('ws.panes.diagrams')}</span>{shown.length ? <span data-testid="gantt-diagrams-count" style={{ fontFamily: mono, fontSize: 10 }}>{(descN ? tr('ws.panes.count_nocap', { n: shown.length }) : tr('ws.gt.panes_of', { n: shown.length, max: MAX_PANES }))}</span> : null}<G n="chevd" s={11} />
       </button>
       {open ? (
         <div role="menu" aria-label={tr('ws.panes.menu_t')} data-testid="gantt-diagrams-menu" style={{ position: 'absolute', insetInlineStart: 0, top: '100%', zIndex: 80, minWidth: 290, marginTop: 4, padding: 6, background: 'var(--panel)', color: 'var(--text)', border: '1px solid var(--line-2)', borderRadius: 8, boxShadow: 'var(--shadow-pop)' }}>
@@ -55,6 +56,23 @@ export function DiagramsMenu({ v }) {
         </div>
       ) : null}
     </span>
+  );
+}
+
+/** DSH step 3 (D05): the Mode picker (Gantt layouts that carry panes and the project's Spider Modes) and Place in dashboard (every pane shown) */
+export function PaneModeTools({ v, app }) {
+  const d = v.gtDiagrams; if (!d) return null;
+  const lays = (app.gtLayouts ? app.gtLayouts() : []).filter(l => l.settings.panels.length), modes = modesOf(app.project).filter(m => m.panes.length);
+  const cur = (app.state.gantt || {}).layoutId || '', pick = (id) => (id.startsWith('m:') ? app.gtApplyMode(id.slice(2)) : app.gtApplyLayout(id));
+  return (
+    <>
+      {lays.length || modes.length ? <select className="btn" data-testid="gantt-pane-mode" aria-label={tr('ws.panes.mode_t')} title={tr('ws.panes.mode_t')} value={lays.some(l => l.id === cur) || modes.some(m => 'm:' + m.code === cur) ? cur : ''} onChange={e => e.target.value && pick(e.target.value)} style={{ maxWidth: 260 }}>
+        <option value="">{tr('ws.panes.mode') + ': ' + tr('ws.panes.mode_none')}</option>
+        {lays.length ? <optgroup label={tr('ws.panes.mode_layouts')}>{lays.map(l => <option key={l.id} value={l.id}>{tr('ws.panes.mode') + ' ' + l.name}</option>)}</optgroup> : null}
+        {modes.length ? <optgroup label={tr('ws.panes.mode_spider')}>{modes.map(m => <option key={m.code} value={'m:' + m.code}>{tr('ws.panes.mode') + ' ' + m.name}</option>)}</optgroup> : null}
+      </select> : null}
+      <button type="button" className="btn" data-testid="gantt-place-dashboard" title={tr('ws.panes.place_t')} disabled={!d.on || !d.panes.length} onClick={() => app.gtPlacePanes()}>{tr('ws.panes.place')}</button>
+    </>
   );
 }
 
@@ -88,6 +106,7 @@ export function DiagramPanes({ v, app, gs, td, maxH }) {
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
               <span style={{ flex: 1, minWidth: 0, fontSize: 11.5, fontWeight: 500, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{pn.title}{pn.badge ? <span data-testid={'gantt-panel-badge-' + pn.key} style={{ marginInlineStart: 6, padding: '0 6px', borderRadius: 8, border: '1px solid var(--line-2)', color: 'var(--accent-ink)', fontSize: 9.5, fontWeight: 600 }}>{pn.badge}</span> : null}</span>
               {pn.onMove ? [[-1, '↑', 'ws.f07.pane_up', pi === 0], [1, '↓', 'ws.f07.pane_down', pi === list.length - 1]].map(([d, g, k, off]) => <button key={d} type="button" data-testid={'gantt-panel-' + (d < 0 ? 'up-' : 'down-') + pn.key} title={tr(k)} aria-label={tr(k)} disabled={off} onClick={() => pn.onMove(d)} style={{ ...btn, cursor: off ? 'default' : 'pointer', color: off ? 'var(--line-2)' : 'var(--muted)' }}>{g}</button>) : null}
+              {pn.onPlace ? <button type="button" data-testid={'gantt-panel-place-' + pn.key} title={tr('ws.panes.place_one')} aria-label={tr('ws.panes.place_one')} onClick={pn.onPlace} style={btn}><G n="share" s={11} /></button> : null}
               <button type="button" data-testid={'gantt-panel-close-' + pn.key} title={tr('ws.f07.pane_close')} aria-label={tr('ws.f07.pane_close')} onClick={pn.onClose} style={btn}>✕</button>
             </div>
             {pn.warn ? <div role="alert" data-testid={'gantt-panel-warn-' + pn.key} style={{ marginTop: 4, padding: '3px 6px', border: '1px solid var(--warn)', borderRadius: 4, color: 'var(--warn-ink)', fontSize: 10.5 }}><span aria-hidden="true">{'⚠ '}</span>{pn.warn}</div> : null}

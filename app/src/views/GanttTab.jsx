@@ -33,7 +33,7 @@ import GanttColChooser from './GanttColChooser.jsx';
 import GroupSortDialog from './GroupSortDialog.jsx';
 const GanttSelectFields = React.lazy(() => import('./GanttSelectFields.jsx')); // the Select fields pane loads when it opens (bundle plan step 5)
 import GanttViewLens from './GanttViewLens.jsx';
-import { DiagramsMenu, DiagramPanes } from './GanttDiagrams.jsx';
+import { DiagramsMenu, DiagramPanes, PaneModeTools } from './GanttDiagrams.jsx';
 import { ResTree, RxRow, Expander, ResChildRow, MatGridRow, ResXTools } from './ResMatBits.jsx';
 import { useWsStrings } from '../workspace/strings.js';
 import usePhaseComments from '../workspace/shell/PhaseComments.jsx';
@@ -303,6 +303,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
           <ResXTools v={v} />
           {v.gtActMode ? GSEP : null}
           {v.gtActMode ? <DiagramsMenu v={v} /> : null}
+          {v.gtActMode ? <PaneModeTools v={v} app={app} /> : null}
           {v.gtActMode && v.gtAcwpRows != null ? <span data-testid="gantt-acwp-rows" role="status" title={tr('ws.f07.pane_acwp')} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 12, border: '1px solid var(--line-2)', fontSize: 11, color: 'var(--accent-ink)', whiteSpace: 'nowrap' }}><span aria-hidden="true">{'✓ '}</span>{tr('ws.gt.acwp_rows', { n: v.gtAcwpRows })}</span> : null}
           {v.gtActMode && v.gtAsg ? GSEP : null}
           {v.gtActMode && v.gtAsg ? <button type="button" className={'btn' + (v.gtAsg.on ? ' on' : '')} data-testid="gantt-asg-show" aria-pressed={v.gtAsg.on ? 'true' : 'false'} title={tr('ws.gt.asg_show_t')} aria-label={tr('ws.gt.asg_show_t')} onClick={() => v.gtAsgShow(!v.gtAsg.on)}><G n="users" s={14} /></button> : null}

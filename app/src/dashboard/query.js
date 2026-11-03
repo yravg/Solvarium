@@ -12,14 +12,12 @@
 //     dash       the custom-page element context (dashboardCompose.js elementData) for the 'activities' counts
 // Values are unrounded: options.decimals is applied by the renderer. Rows that cannot be evaluated yet return { series: [], note }.
 import { solveCPM } from '../engine/engine.js';
-import { costPanel, evaPanel, workloadPanel, trendPanel, dailySeries, sumSeries, bucketize } from '../analysis/gantt/resource.js';
+import { costPanel, workloadPanel, trendPanel, dailySeries, sumSeries, bucketize } from '../analysis/gantt/resource.js';
 import { sCurve } from '../analysis/timecost/playback.js';
-import { earnedSeries, actualCostSeries, materialPanel, userFieldPanel, cashFlowPanel, scenarioTrendPanel, probTrendPanel, mcTrendPanel } from '../workspace/logic/ganttPanes.js';
-import { spiderEvaPanel } from '../analysis/gantt/spiderPanes.js';
+import { evaPane, actualCostSeries, materialPanel, userFieldPanel, cashFlowPanel, scenarioTrendPanel, probTrendPanel, mcTrendPanel } from '../workspace/logic/ganttPanes.js';
 import { materialSeries, normalizeMaterials } from '../workspace/logic/materials.js';
 import { makeCtx } from '../workspace/logic/ctx.js';
 import { computeTable } from '../workspace/logic/userFields.js';
-import { progressPct } from '../analysis/gantt/progress.js';
 import { runHealth, dcmaSummary, floatHistogram } from '../agent/dcma.js';
 import { lastMcRun } from '../workspace/logic/resultsStats.js';
 import { elementData } from '../workspace/logic/dashboardCompose.js';
@@ -70,7 +68,7 @@ function cost(p, s, q, env) {
   if (q.split === 'costCentre') {
     const rows = ((p.spiderSource || {}).fileRows) || {}, ac = rows.activitiesCenters || [];
     if (!(rows.costCenters || []).length || !ac.length) return { ...withFact(p, { series: [{ ...r.series[0], name, agg: 'cum' }], unit: r.unit }, q, env), note: 'The INDIRECT / DIRECT split needs cost centres; this model has none, so the total is shown' };
-    const series = rows.costCenters.map(c => {
+    const ids = q.ids || [], series = rows.costCenters.filter(c => !ids.length || ids.includes(String(c.Code))).map(c => { // ids = the centres a pane shows (a Spider Mode pane names one)
       const per = {}; for (const x of ac) if (x.CentCode === c.Code) per[x.OperCode] = { td: (per[x.OperCode] ? per[x.OperCode].td : 0) + (parseFloat(x.Total) || 0) };
       return { name: String(c.Name || c.Code), pts: sCurve(p, s, per, 0, n).map(q2 => ({ t: q2.t, v: q2.v || 0 })), agg: 'cum' }; // a centre spread as the cost pane spreads cost
     });
@@ -120,15 +118,11 @@ function cash(p, s, q, env) {
   const want = { income: 'Funding', expense: 'Expense', balance: 'Balance' }[q.spend];
   return { series: r.series.filter(x => !want || x.name === want).map(x => ({ ...x, agg: 'cum' })), unit: '' };
 }
-// the EVA pane exactly as the Gantt composes it (state/ganttView.js panelDefs.eva). shortcut: the composition is copied, move it into one shared helper when DSH step 3 draws tiles as panes
+// the EVA pane exactly as the Gantt composes it (ganttPanes.js evaPane, shared with state/ganttView.js)
 function eva(p, s, q, env) {
   if (q.measure === 'indices') return { note: NOT_YET.indices };
-  const sp = p.spiderSource && spiderEvaPanel(p, s.S, s.F, env.day0); if (sp && sp.series) return tag(sp, 'cum');
-  const dataP = env.priced, bacOf = a => { const c = dataP && dataP[a.id]; return c ? (c.td || 0) + (c.fixed || 0) : 0; }, pctOf = a => progressPct(a, 'phys', { bac: 1 });
-  const r = evaPanel(p, s, { bacOf, pctOf }); if (!r.series) return r;
-  const ev = earnedSeries(p, bacOf, pctOf); if (ev) r.series = [r.series[0], { name: 'EV', color: '#2F6B4F', pts: ev }, ...r.series.slice(1)];
-  const ac = actualCostSeries(p, env.startIso); if (ac) r.series = [...r.series, { name: 'AC', color: evaColor('acwp', '#1A56C8'), pts: ac }];
-  return { ...tag(r, 'cum'), unit: '' };
+  const r = evaPane(p, s, env.priced, { startIso: env.startIso, day0: env.day0 });
+  return r.series ? tag(r, 'cum') : r;
 }
 function risk(p, s, q, env) {
   const m = q.measure || 'mc';
@@ -219,5 +213,6 @@ export function evaluateQuery(project, schedule, query, ctx = {}) {
   const clean = series.map(({ agg, ...s }) => s);
   const res = out(clean, r.unit || '', notes.join(' · ') || undefined);
   if (r.text != null) res.text = r.text;
+  if (r.indexed) res.indexed = true; // not on the time axis: a Gantt pane spaces the points evenly
   return res;
 }

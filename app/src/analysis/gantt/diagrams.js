@@ -5,7 +5,9 @@
 import { PANELS } from './settings.js';
 
 export const SPIDER_SET = Object.freeze(['eva', 'trendscen', 'trendmc']);
-export const MAX_PANES = 4; // the same cap as the Gantt view window (F07)
+export const MAX_PANES = 4; // the same cap as the Gantt view window (F07); built-in panes only, description panes have none (DSH-014)
+/** the key of a pane entry: a built-in key, or 'd:' + the id of a { desc } pane (DSH step 3) */
+export const paneKey = (e) => (typeof e === 'string' ? e : 'd:' + e.desc.id);
 /** glyph (workspace/shell/glyphs.jsx) of each pane kind */
 export const PANE_ICON = Object.freeze({ cost: 'dollar', scurve: 'cpm', eva: 'trend', acwp: 'dollar', workload: 'bars', overload: 'peaks', trend: 'history', trendscen: 'peaks', trendprob: 'peaks', trendmc: 'peaks', material: 'layers', userfield: 'tag', cashflow: 'dollar' });
 
@@ -19,17 +21,18 @@ export const withPanes = (gs, isSpider) => (isSpider || gs.diagrams === false ? 
 
 /**
  * One edit of the strip -> the patch for st.gantt ({ panels, diagrams }). `gs` = the stored settings (normalizeSettings), action:
- *   'toggle' key  tick / untick one kind     'spider'  add Spider's three     'hide'  none and the switch off     'switch' on|off  the switch
+ *   'toggle' key  tick / untick one kind (or close a description pane by its key)     'add' desc  a description pane     'spider'  add Spider's three     'hide'  none and the switch off     'switch' on|off  the switch
  * Unticking the last pane of a Spider project switches the strip off, otherwise Spider's default would come back.
  */
 export function paneEdit(gs, isSpider, action, arg) {
-  const cur = effectivePanes({ ...gs, diagrams: true }, isSpider), on = gs.diagrams !== false;
-  const keep = (list) => ({ panels: list.filter(k => PANELS.includes(k)), diagrams: list.length || !isSpider ? true : false });
-  if (action === 'toggle') { const l = cur.includes(arg) ? cur.filter(k => k !== arg) : cur.length >= MAX_PANES ? cur : [...cur, arg]; return keep(on ? l : [arg]); }
-  if (action === 'spider') return keep([...(on ? cur : []), ...SPIDER_SET.filter(k => !(on ? cur : []).includes(k))].slice(0, MAX_PANES));
+  const cur = effectivePanes({ ...gs, diagrams: true }, isSpider), on = gs.diagrams !== false, built = (l) => l.filter(e => typeof e === 'string').length;
+  const keep = (list) => ({ panels: list.filter(k => typeof k !== 'string' || PANELS.includes(k)), diagrams: list.length || !isSpider ? true : false });
+  if (action === 'toggle') { const l = cur.some(e => paneKey(e) === arg) ? cur.filter(e => paneKey(e) !== arg) : built(cur) >= MAX_PANES || !PANELS.includes(arg) ? cur : [...cur, arg]; return keep(on ? l : PANELS.includes(arg) ? [arg] : []); }
+  if (action === 'add') { const base = on ? cur : []; return arg && arg.id != null && !base.some(e => paneKey(e) === 'd:' + arg.id) ? keep([...base, { desc: arg }]) : keep(base); } // DSH-014: a description pane, no cap
+  if (action === 'spider') { const base = on ? cur : []; let room = MAX_PANES - built(base); return keep([...base, ...SPIDER_SET.filter(k => !base.includes(k) && room-- > 0)]); }
   if (action === 'hide') return { panels: [], diagrams: false };
   if (action === 'switch') return arg ? { panels: gs.panels, diagrams: true } : { panels: gs.panels, diagrams: false };
-  if (action === 'move') { const a = cur.slice(), i = a.indexOf(arg.key), j = i + arg.d; if (i < 0 || j < 0 || j >= a.length) return null; [a[i], a[j]] = [a[j], a[i]]; return { panels: a, diagrams: true }; }
+  if (action === 'move') { const a = cur.slice(), i = a.findIndex(e => paneKey(e) === arg.key), j = i + arg.d; if (i < 0 || j < 0 || j >= a.length) return null; [a[i], a[j]] = [a[j], a[i]]; return { panels: a, diagrams: true }; }
   return null;
 }
 
