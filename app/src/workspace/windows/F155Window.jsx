@@ -48,7 +48,9 @@ export default function F155Window({ api }) {
     import('../logic/chatWire.js').then(m => { m.addScenario(app, { name: nm, project: sc, note: nm }); setMsg(t('ws.xlgvessel.wx_applied', { name: nm })); api.open('F153', { cmd: 'compare' }); })
       .catch(e => setMsg(e.message || String(e)));
   };
-  const W = 560, xs = (d) => 90 + (d / Math.max(span, win.to)) * (W - 100);
+  // the scale runs to the moved finish too, so a bar pushed past the plan's end stays inside the lane chart instead of being cut off
+  const last = Math.max(span, win.to, ...(res && !res.error ? res.acts.map(a => a.end2) : []));
+  const W = 560, xs = (d) => 90 + (d / last) * (W - 100);
   return (
     <div className="c4" data-testid="f155" data-help="F155">
       <div className="c4-head"><span className="c4-title">{t('ws.xlgvessel.wx_title')}</span></div>
