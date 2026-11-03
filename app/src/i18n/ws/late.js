@@ -11,5 +11,6 @@ import props from './props.js';
 import hwd from './hwd.js'; // help-wave-D
 import e4 from './e4.js'; // help-wave-E4
 import acurisk from './acurisk.js';
-const ALL = [rpt, srisk, sscript, sproject, a11yAudit, asst, datatransfer, props, hwd, e4, acurisk];
+import aicap from './aicap.js'; // AI Capabilities on the Models page
+const ALL = [rpt, srisk, sscript, sproject, a11yAudit, asst, datatransfer, props, hwd, e4, acurisk, aicap];
 export default { en: Object.assign({}, ...ALL.map(m => m.en)), id: Object.assign({}, ...ALL.map(m => m.id)) };

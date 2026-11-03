@@ -1,7 +1,7 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { modelLabel } from '../agent/models.js';
-import { Input, Select, StatusPill, Table, Tabs, Th } from '../design/ui/index.jsx';
+import { Fold, Input, Select, SideNav, StatusPill, Table, Th } from '../design/ui/index.jsx';
 import './models-page.css';
 
 // Models tab: who answers the chat, with which model, and whether each
@@ -160,6 +160,157 @@ function AgentRow({ a, onMention }) {
   );
 }
 
+// AI Capabilities (structure after Orca's settings, see NOTICE-ai-capabilities.md): agents, Local hosts and the fallback order live on the
+// local model-setup server (modelsetup.mjs); the hosted and single-file builds have none of them, so those panes say where they work.
+const aicApi = (path, init) => fetch(path, { ...init, headers: { 'Content-Type': 'application/json' } })
+  .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status); return j; });
+function useAiCap(on) {
+  const [st, setSt] = React.useState({ agents: null, cfg: null, err: '' });
+  const load = React.useCallback(() => {
+    if (!on) return;
+    Promise.all([aicApi('/api/model-setup/agents'), aicApi('/api/model-setup')])
+      .then(([a, cfg]) => setSt({ agents: a.agents, cfg, err: '' }), e => setSt(s => ({ ...s, err: e.message })));
+  }, [on]);
+  React.useEffect(load, [load]);
+  const save = (patch) => aicApi('/api/model-setup', { method: 'PUT', body: JSON.stringify(patch) })
+    .then(cfg => setSt(s => ({ ...s, cfg, err: '' })), e => setSt(s => ({ ...s, err: e.message })));
+  return { ...st, load, save };
+}
+
+function ChatDefault({ chat }) {
+  return <>
+    <label className="md-fld">{tr('modelsetuptab.answer_with')}<Select value={chat.value} onChange={e => chat.onProvider(e.target.value)} data-testid="models-default"
+      options={chat.options.map(o => ({ value: o.id, label: o.label, disabled: !o.ok }))} /></label>
+    {chat.value !== 'rules' ? (
+      <label className="md-fld">{tr('modelsetuptab.model')}<Select value={chat.model} onChange={e => chat.onModel(e.target.value)} data-testid="models-default-model"
+        options={chat.models.map(m => ({ value: m, label: modelLabel(m) }))} /></label>
+    ) : null}
+  </>;
+}
+
+function AgentsPane({ ms, chat, aic, local }) {
+  const login = ms.providers.find(p => p.kind === 'claude-cli'), found = (aic.agents || []).filter(a => !a.builtIn && a.found).length;
+  const ccOn = !aic.cfg || !aic.cfg.agents || !aic.cfg.agents['claude-code'] || aic.cfg.agents['claude-code'].on !== false;
+  const agents = ms.agents || [];
+  return (
+    <div className="md-panel" data-testid="aic-agents">
+      <div className="md-head"><h2>{tr('ws.aic.agents')}</h2><span className="md-meta">{tr('ws.aic.agents_intro')}</span>
+        {local ? <span className="md-head-acts"><span className="md-meta" data-testid="aic-detected">{tr('ws.aic.detected', { n: found })}</span>
+          <button type="button" className="btn sm" onClick={aic.load} title={tr('ws.aic.refresh_tip')} data-testid="aic-refresh">{tr('ws.aic.refresh')}</button></span> : null}
+      </div>
+      <div className="md-agent" data-testid="aic-agent-skedy">
+        <div className="md-agent-head"><b>{tr('ws.aic.skedy')}</b><StatusPill tone="ok" dot={false}>{tr('ws.aic.built_in')}</StatusPill></div>
+        <div className="md-agent-body">
+          <ChatDefault chat={chat} />
+          {chat.onApply ? (
+            <label className="md-fld">{tr('modelsetuptab.apply_mode')}<Select value={chat.apply} onChange={e => chat.onApply(e.target.value)} data-testid="models-apply-mode"
+              options={[{ value: 'accept', label: tr('agenttab.apply_accept') }, { value: 'auto', label: tr('agenttab.apply_auto') }]} /></label>
+          ) : null}
+          <div className="md-meta">{tr('modelsetuptab.a_model_only_phrases_the_request_every')} {tr('modelsetuptab.apply_explain')}</div>
+        </div>
+      </div>
+      {!local ? <div className="md-meta md-intro" data-testid="aic-local-only">{tr('ws.aic.local_only')}</div> : null}
+      {aic.err ? <div role="alert" className="md-bad md-intro">{aic.err}</div> : null}
+      {(aic.agents || []).filter(a => !a.builtIn).map(a => {
+        const cc = a.id === 'claude-code' && login;
+        return (
+          <div key={a.id} className="md-agent" data-testid={'aic-agent-' + a.id} data-found={a.found ? '1' : '0'}>
+            <div className="md-agent-head">
+              <span className={'md-dot ' + (a.found ? 'ok' : '')} aria-hidden="true" />
+              <b>{a.name}</b><code className="md-meta">{a.bin}</code>
+              <span className="md-meta">{tr(a.found ? 'ws.aic.found' : 'ws.aic.not_found')}</span>
+              <span className="md-gap" />
+              {cc ? <label className="md-switch"><input type="checkbox" checked={ccOn} data-testid="aic-agent-on-claude-code" aria-label={tr('ws.aic.on_tip', { name: a.name })}
+                onChange={e => aic.save({ agents: { 'claude-code': { on: e.target.checked } } })} />{tr('ws.aic.on')}</label> : null}
+            </div>
+            <div className="md-agent-body">
+              {cc ? <>
+                <label className="md-fld">{tr('modelsetuptab.model')}<Select value={login.model} data-testid="aic-agent-model-claude-code" disabled={!ccOn}
+                  onChange={e => login.onSave({ model: e.target.value })} options={[...new Set([login.model, ...(login.models || [])].filter(Boolean))].map(m => ({ value: m, label: modelLabel(m) }))} /></label>
+                <div className="md-meta">{tr('ws.aic.cc_note')} {tr(login.ready ? 'modelsetuptab.connected' : 'modelsetuptab.not_connected')}.</div>
+              </> : <div className="md-meta">{tr('ws.aic.not_run')}</div>}
+            </div>
+          </div>
+        );
+      })}
+      <div data-testid="models-agents"><Fold title={tr('ws.aic.team')} meta={agents.length}>
+        <div className="md-meta md-intro">{tr('roster.intro')}</div>
+        <Table label={tr('roster.title')} className="md-table">
+          <colgroup><col style={{ width: 160 }} /><col style={{ width: 160 }} /><col style={{ width: 100 }} /><col /><col style={{ width: 200 }} /></colgroup>
+          <thead><tr><Th>{tr('ws.asst.col_agent')}</Th><Th>{tr('ws.asst.col_mention')}</Th><Th>{tr('ws.asst.col_runs')}</Th><Th>{tr('ws.asst.col_role')}</Th><Th aria-label={tr('ws.asst.col_actions')} /></tr></thead>
+          {agents.map(a => <AgentRow key={a.id} a={a} onMention={ms.onMention} />)}
+        </Table>
+      </Fold></div>
+    </div>
+  );
+}
+
+function HostsPanel({ aic }) {
+  const hosts = (aic.cfg && aic.cfg.localHosts) || [], [draft, setDraft] = React.useState('');
+  const add = (e) => { e.preventDefault(); const h = draft.trim(); if (h) aic.save({ localHosts: [...hosts, h] }).then(() => setDraft('')); };
+  return (
+    <form className="md-hosts" data-testid="aic-hosts" onSubmit={add} aria-label={tr('ws.aic.hosts')}>
+      <div className="md-grp">{tr('ws.aic.hosts')}</div>
+      <div className="md-meta md-hosts-note">{tr('ws.aic.hosts_intro')}</div>
+      {hosts.length ? hosts.map(h => (
+        <div key={h} className="md-host" data-testid={'aic-host-' + h}><code>{h}</code>
+          <button type="button" className="btn sm ghost" aria-label={tr('ws.aic.host_remove', { host: h })} onClick={() => aic.save({ localHosts: hosts.filter(x => x !== h) })}>×</button></div>
+      )) : <div className="md-meta md-hosts-note">{tr('ws.aic.hosts_none')}</div>}
+      <div className="md-two md-hosts-add">
+        <Input value={draft} onChange={e => setDraft(e.target.value)} placeholder={tr('ws.aic.host_ph')} aria-label={tr('ws.aic.host_ph')} data-testid="aic-host-input" />
+        <button type="submit" className="btn sm" data-testid="aic-host-add">{tr('ws.aic.host_add')}</button>
+      </div>
+      {aic.err ? <div role="alert" className="md-bad md-hosts-note" data-testid="aic-hosts-err">{aic.err}</div> : null}
+    </form>
+  );
+}
+
+function OrchPane({ ms, chat, aic, local }) {
+  const byId = Object.fromEntries(ms.providers.map(p => [p.id, p]));
+  const chatWho = chat.value === 'rules' ? tr('ws.aic.rules') : tr('ws.aic.skedy') + ' · ' + ((byId[chat.value] || {}).name || chat.value) + ' · ' + modelLabel(chat.model);
+  const jev = byId.typesafe;
+  const fb = ((aic.cfg && aic.cfg.orchestration) || {}).fallback || [];
+  const pickable = ms.providers.filter(p => p.kind !== 'systemone' && p.kind !== 'claude-cli' && p.id !== chat.value && !fb.includes(p.id));
+  const set = (list) => aic.save({ orchestration: { fallback: list } });
+  const move = (i, d) => { const l = fb.slice(); [l[i], l[i + d]] = [l[i + d], l[i]]; set(l); };
+  return (
+    <div className="md-panel" data-testid="aic-orch">
+      <div className="md-head"><h2>{tr('ws.aic.orch')}</h2><span className="md-meta">{tr('ws.aic.orch_intro')}</span></div>
+      <Table label={tr('ws.aic.orch')} className="md-table">
+        <colgroup><col style={{ width: 280 }} /><col /></colgroup>
+        <thead><tr><Th>{tr('ws.aic.col_task')}</Th><Th>{tr('ws.aic.col_who')}</Th></tr></thead>
+        <tbody>
+          <tr data-testid="aic-task-chat"><td className="wrap">{tr('ws.aic.t_chat')}</td><td className="wrap">{chatWho}</td></tr>
+          <tr data-testid="aic-task-decide"><td className="wrap">{tr('ws.aic.t_decide')}</td><td className="wrap">{jev && jev.ready ? jev.name : tr('ws.aic.rules')}</td></tr>
+          <tr data-testid="aic-task-risk"><td className="wrap">{tr('ws.aic.t_risk')}</td><td className="wrap">{chatWho}</td></tr>
+        </tbody>
+      </Table>
+      <div className="md-head"><h2>{tr('ws.aic.fallback')}</h2></div>
+      {!local ? <div className="md-meta md-intro" data-testid="aic-local-only">{tr('ws.aic.local_only')}</div> : (
+        <ol className="md-fb" data-testid="aic-fallback">
+          <li><span className="md-fb-n">1</span><b>{chat.value === 'rules' ? tr('ws.aic.rules') : (byId[chat.value] || {}).name}</b><span className="md-meta">{tr('ws.aic.primary')}</span></li>
+          {fb.map((id, i) => { const p = byId[id] || { name: id }; return (
+            <li key={id} data-testid={'aic-fb-' + id}><span className="md-fb-n">{i + 2}</span><span className={'md-dot ' + (p.ready ? 'ok' : '')} aria-hidden="true" /><b>{p.name}</b>
+              {!p.ready ? <span className="md-meta">{tr('ws.aic.skipped')}</span> : null}<span className="md-gap" />
+              <button type="button" className="btn sm ghost" disabled={!i} aria-label={tr('ws.aic.up', { name: p.name })} onClick={() => move(i, -1)}>↑</button>
+              <button type="button" className="btn sm ghost" disabled={i === fb.length - 1} aria-label={tr('ws.aic.down', { name: p.name })} onClick={() => move(i, 1)}>↓</button>
+              <button type="button" className="btn sm ghost" aria-label={tr('ws.aic.remove', { name: p.name })} onClick={() => set(fb.filter(x => x !== id))}>×</button>
+            </li>); })}
+          {chat.value === 'rules' ? <li className="md-meta" data-testid="aic-fb-idle">{tr('ws.aic.fb_idle')}</li>
+            : <li><span className="md-fb-n">{fb.length + 2}</span><b>{tr('ws.aic.rules')}</b><span className="md-meta">{tr('ws.aic.rules_last')}</span></li>}
+          {pickable.length ? <li><Select value="" data-testid="aic-fb-add" aria-label={tr('ws.aic.add_fb')} onChange={e => e.target.value && set([...fb, e.target.value])}
+            options={[{ value: '', label: tr('ws.aic.add_fb') }, ...pickable.map(p => ({ value: p.id, label: p.name + (p.ready ? '' : ' — ' + tr('modelsetuptab.not_connected')) }))]} /></li> : null}
+        </ol>
+      )}
+      {aic.err ? <div role="alert" className="md-bad md-intro">{aic.err}</div> : null}
+    </div>
+  );
+}
+
+const SECTIONS = ['agents', 'conn', 'orch', 'bench', 'solvers'];
+export const AIC_SECTION_KEY = 'airl.aic.sec'; // Settings > AI Capabilities leaves the section here for one open (the tab URL keeps no extra keys)
+const startSection = () => { try { const s = sessionStorage.getItem(AIC_SECTION_KEY); sessionStorage.removeItem(AIC_SECTION_KEY); return SECTIONS.includes(s) ? s : 'conn'; } catch { return 'conn'; } };
+
 export default function ModelSetupTab({ v }) {
   const ms = v.ms;
   const chat = v.agChat;
@@ -169,37 +320,25 @@ export default function ModelSetupTab({ v }) {
   // Connections: the login row and every provider already set up, then the rest to add
   const shown = ms.providers.filter(p => p.kind === 'claude-cli' || p.connected || p.keySet || p.active).sort((a, b) => (b.kind === 'claude-cli') - (a.kind === 'claude-cli'));
   const rest = ms.providers.filter(p => !shown.includes(p));
-  const [tab, setTab] = React.useState('conn');
+  const [tab, setTab] = React.useState(startSection);
   const [pick, setPick] = React.useState(null);
   const cur = ms.providers.find(p => p.id === pick) || shown.find(p => p.active) || shown[0] || rest[0];
-  const SOLVERS = ['cpm', 'level', 'opt', 'spider', 'gen'], agents = ms.agents || [];
-  const tabs = [
-    { value: 'conn', label: tr('modelsetuptab.connections'), count: ms.providers.length, testid: 'models-tab-conn' },
-    { value: 'agents', label: tr('ws.asst.agents'), count: agents.length, testid: 'models-tab-agents' },
+  const SOLVERS = ['cpm', 'level', 'opt', 'spider', 'gen'];
+  const local = ms.providers.some(p => p.storedIn === 'server'), aic = useAiCap(local);
+  const nav = [
+    { heading: tr('ws.aic.h_caps') },
+    { value: 'agents', label: tr('ws.aic.agents'), testid: 'models-tab-agents' },
+    { value: 'conn', label: tr('ws.aic.accounts'), testid: 'models-tab-conn' },
+    { value: 'orch', label: tr('ws.aic.orch'), testid: 'models-tab-orch' },
+    { heading: tr('ws.aic.h_quality') },
     { value: 'bench', label: tr('modelsetuptab.accuracy_benchmark'), testid: 'models-tab-bench' },
-    { value: 'solvers', label: tr('ws.asst.solvers'), count: SOLVERS.length, testid: 'models-tab-solvers' },
+    { value: 'solvers', label: tr('ws.asst.solvers'), testid: 'models-tab-solvers' },
   ];
   const row = (p) => <ProviderRow key={p.id} p={p} on={p === cur} onPick={() => setPick(p.id)} />;
   return (
     <div data-testid="models-tab" className="md-page">
       <aside className="md-left" aria-label={tr('ws.asst.who_answers')}>
-        <div className="md-blk">
-          <h3 className="md-sec">{tr('modelsetuptab.chat_default')}</h3>
-          <label className="md-fld">{tr('modelsetuptab.answer_with')}<Select value={chat.value} onChange={e => chat.onProvider(e.target.value)} data-testid="models-default"
-            options={chat.options.map(o => ({ value: o.id, label: o.label, disabled: !o.ok }))} /></label>
-          {chat.value !== 'rules' ? (
-            <label className="md-fld">{tr('modelsetuptab.model')}<Select value={chat.model} onChange={e => chat.onModel(e.target.value)} data-testid="models-default-model"
-              options={chat.models.map(m => ({ value: m, label: modelLabel(m) }))} /></label>
-          ) : null}
-          <div className="md-meta">{tr('modelsetuptab.a_model_only_phrases_the_request_every')}</div>
-        </div>
-        {chat.onApply ? (
-          <div className="md-blk">
-            <label className="md-fld">{tr('modelsetuptab.apply_mode')}<Select value={chat.apply} onChange={e => chat.onApply(e.target.value)} data-testid="models-apply-mode"
-              options={[{ value: 'accept', label: tr('agenttab.apply_accept') }, { value: 'auto', label: tr('agenttab.apply_auto') }]} /></label>
-            <div className="md-meta">{tr('modelsetuptab.apply_explain')}</div>
-          </div>
-        ) : null}
+        <SideNav label={tr('ws.aic.nav')} items={nav} value={tab} onChange={setTab} testid="aic-nav" />
         <div className="md-blk" data-testid="models-readiness">
           <h3 className="md-sec">{tr('modelsetuptab.readiness')}</h3>
           {ms.readiness.map(r => (
@@ -213,29 +352,22 @@ export default function ModelSetupTab({ v }) {
       </aside>
 
       <main className="md-main">
-        <div className="md-bar"><Tabs label={tr('ws.asst.models')} items={tabs} value={tab} onChange={setTab} /></div>
-
         {/* stays mounted, every form too: text typed in one provider survives picking another row or tab; fields() reads its own form */}
-        <div className="md-conn" hidden={tab !== 'conn'}>
-          <div className="md-list" data-testid="models-health">
-            {shown.length ? <div className="md-grp">{tr('ws.asst.set_up')}</div> : null}
-            {shown.map(row)}
-            {rest.length ? <div className="md-grp" data-testid="models-add">{tr('modelsetuptab.add_connection')}</div> : null}
-            {rest.map(row)}
+        <div className="md-conn" hidden={tab !== 'conn'} data-testid="aic-accounts">
+          <div className="md-list">
+            <div data-testid="models-health">
+              {shown.length ? <div className="md-grp">{tr('ws.asst.set_up')}</div> : null}
+              {shown.map(row)}
+              {rest.length ? <div className="md-grp" data-testid="models-add">{tr('modelsetuptab.add_connection')}</div> : null}
+              {rest.map(row)}
+            </div>
+            {local ? <HostsPanel aic={aic} /> : null}
           </div>
           {ms.providers.map(p => <ProviderCard key={p.id + ':' + p.rev} p={p} hidden={p !== cur} />)}
         </div>
 
-        {tab === 'agents' ? (
-          <div className="md-panel" data-testid="models-agents">
-            <div className="md-meta md-intro">{tr('roster.intro')}</div>
-            <Table label={tr('roster.title')} className="md-table">
-              <colgroup><col style={{ width: 160 }} /><col style={{ width: 160 }} /><col style={{ width: 100 }} /><col /><col style={{ width: 200 }} /></colgroup>
-              <thead><tr><Th>{tr('ws.asst.col_agent')}</Th><Th>{tr('ws.asst.col_mention')}</Th><Th>{tr('ws.asst.col_runs')}</Th><Th>{tr('ws.asst.col_role')}</Th><Th aria-label={tr('ws.asst.col_actions')} /></tr></thead>
-              {agents.map(a => <AgentRow key={a.id} a={a} onMention={ms.onMention} />)}
-            </Table>
-          </div>
-        ) : null}
+        {tab === 'agents' ? <AgentsPane ms={ms} chat={chat} aic={aic} local={local} /> : null}
+        {tab === 'orch' ? <OrchPane ms={ms} chat={chat} aic={aic} local={local} /> : null}
 
         {tab === 'bench' ? (
           <div className="md-panel" data-testid="models-bench">
