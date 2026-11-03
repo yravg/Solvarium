@@ -41,6 +41,11 @@ const withLayout = (page, id, f) => {
 
 /** the row under the lowest widget (where a new widget goes) */
 export const firstFreeRow = (page) => page.widgets.reduce((m, w) => Math.max(m, w.layout.y + w.layout.h), 0);
+/** canvas D11: where the agent puts a new widget: full width under the top KPI strip, else the first free row (the at of addWidget) */
+export function agentSlot(page) {
+  const k = page.widgets.filter(w => w.form === 'kpi'), top = Math.min(...k.map(w => w.layout.y));
+  return k.length ? { x: 0, y: Math.max(...k.filter(w => w.layout.y === top).map(w => w.layout.y + w.layout.h)), w: GRID_COLS } : { x: 0, y: firstFreeRow(page) };
+}
 
 // ---------------------------------------------------------------- page ops
 export function newPage(pages, title) {
