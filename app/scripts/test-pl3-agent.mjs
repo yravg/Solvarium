@@ -23,7 +23,7 @@ const ok = (c, m, got) => { console.log((c ? '  ✓ ' : '  ✗ ') + m + (!c && g
 const section = (s) => console.log(s);
 const read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
 
-// agentReply keeps the processing log on screen for up to 1.8 s; the tests do not wait for it
+// agentReply no longer holds the processing log; the reply keeps the steps the turn really ran
 const realTimeout = globalThis.setTimeout;
 globalThis.setTimeout = (f, ms, ...a) => realTimeout(f, Math.min(ms || 0, 1), ...a);
 
@@ -271,20 +271,19 @@ section('NFR-007 the first step is on screen well within 3 s, however slow the m
   const a = mk(); a.state.agent.model = { on: true, providerId: 'ollama', providers: { ollama: { connected: true, model: 'test' } } }; a.refreshAiUsage = () => {}; a.modelStore = { chat: () => new Promise(() => {}) };
   const t0 = performance.now(); a.agentSend('Tell me about the roof sequence'); // not awaited: it never settles
   const ag = a.state.agent, last = ag.msgs[ag.msgs.length - 1];
-  ok(ag.busy && ag.busySteps.length >= 4 && ag.busySteps[0].label && last.role === 'user' && performance.now() - t0 < 100,
+  ok(ag.busy && ag.busySteps.length >= 1 && ag.busySteps[0].label && last.role === 'user' && performance.now() - t0 < 100,
     `the question and the processing log (${ag.busySteps.length} steps) are in the state before the first await, with the model still silent`, Math.round(performance.now() - t0) + ' ms');
   await new Promise(r => realTimeout(r, 50));
   ok(a.state.agent.busy && a.state.agent.msgs[a.state.agent.msgs.length - 1].role === 'user', 'while the model is silent the turn stays busy: no reply is made up');
-  // the thread reveals the log one step at a time (views/AgentBits.jsx ProcessingSteps); the delays are read from the source
-  const bits = read('../src/views/AgentBits.jsx'), tab = read('../src/views/AgentTab.jsx'), d = /setVisible\(v => Math\.min\(n, v \+ 1\)\), (\d+) \+ \(visible % 3\) \* (\d+)\)/.exec(bits);
-  const at = (k) => { let ms = 0; for (let i = 0; i < k; i++) ms += +d[1] + (i % 3) * +d[2]; return ms; };
-  ok(d && at(1) < 3000 && at(ag.busySteps.length) < 3000 && /<ProcessingSteps steps=\{v\.agBusySteps\} active/.test(tab),
-    d && `the thread shows step 1 after ${at(1)} ms and all ${ag.busySteps.length} after ${at(ag.busySteps.length)} ms`);
-  // a rule answer with the real clock: the log is held on screen for at most 1.8 s, then the reply
+  // the log is the turn's live trace: the thread shows every step as it lands, with no timed reveal (views/AgentBits.jsx ProcessingSteps)
+  const bits = read('../src/views/AgentBits.jsx'), tab = read('../src/views/AgentTab.jsx');
+  ok(!/setVisible|setTimeout/.test(bits.slice(bits.indexOf('export function ProcessingSteps'), bits.indexOf('export function StepsFold'))) && /<ProcessingSteps steps=\{v\.agBusySteps\} active/.test(tab),
+    'the thread shows each step the moment the turn records it (no reveal timer)');
+  // a rule answer with the real clock: no hold, the reply keeps the steps it really ran
   globalThis.setTimeout = realTimeout;
   const b = mk(), t1 = performance.now(); await b.agentSend('When does #A14 finish?');
-  const ms = performance.now() - t1;
-  ok(ms < 3000 && b.state.agent.msgs.some(m => m.role === 'agent' && m.elapsedMs < 3000 && (m.steps || []).length >= 4), `a rule answer is complete in ${Math.round(ms)} ms and keeps its processing log`);
+  const ms = performance.now() - t1, rep = b.state.agent.msgs.filter(m => m.role === 'agent').pop();
+  ok(ms < 3000 && rep && rep.elapsedMs < 3000 && (rep.steps || []).length >= 2 && rep.steps[0].id === 'read', `a rule answer is complete in ${Math.round(ms)} ms and keeps its processing log (${(rep && rep.steps || []).map(s => s.id).join(',')})`);
 }
 
 console.log(fails ? `\n${fails} check(s) failed` : '\nAll PlanLab wave 3 agent checks passed');
