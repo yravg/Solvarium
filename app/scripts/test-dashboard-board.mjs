@@ -145,6 +145,19 @@ console.log('values table (DSH-009, XLSX / CSV) and drill-down (DSH-005)');
   eq(B.drillIds(P, cpm, { query: { source: 'dcma' } }, { label: 'Pass' }), null, 'a source without activities behind a mark: no drill-down');
 }
 
+console.log('agentSlot (canvas D11: a new agent widget goes under the KPI strip)');
+{
+  let p = B.newPage([], 'X');
+  eq(B.agentSlot(p), { x: 0, y: 0 }, 'an empty page: the first row');
+  p = B.addWidget(p, desc('h', 'histogram', { x: 0, y: 0, w: 6, h: 4 }));
+  eq(B.agentSlot(p), { x: 0, y: 4 }, 'no KPI strip: the first free row');
+  p = B.addWidget(p, desc('k1', 'kpi', { x: 0, y: 0, w: 6, h: 2 })); p = B.addWidget(p, desc('k2', 'kpi', { x: 6, y: 0, w: 6, h: 2 }));
+  eq(B.agentSlot(p), { x: 0, y: 2, w: 12 }, 'a KPI strip: the row under it, full width');
+  const q = B.addWidget(p, desc('new', 'banana'), B.agentSlot(p));
+  eq(L(q).find(r => r[0] === 'new'), ['new', 0, 2, 12, 4], 'addWidget puts it there');
+  ok(L(q).find(r => r[0] === 'h')[2] === 6 && !overlaps(q), 'the tiles below move down, nothing overlaps');
+}
+
 console.log('ragOf (DSH-012, one rule for the tiles and the agent)');
 {
   const th = [{ at: 0.9, below: 'red' }, { at: 0.95, below: 'amber' }, { at: 1.2, above: 'amber' }];

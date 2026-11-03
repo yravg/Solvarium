@@ -44,6 +44,8 @@ console.log('tools: every tool on the construction demo, the input never mutated
   ok(w && w.form === 'banana' && w.query.owner.id === 'Groundworks & foundations' && /Groundworks/.test(w.title), 'add: banana for the WBS, titled for it', w && w.title);
   ok(after.widgets.length === pageOf(EXEC).widgets.length + 1, 'add: one more widget');
   ok(r.proposal.diff.some(l => l === '+ form: banana · source: cost') && r.proposal.diff.some(l => l === '+ filter: WBS = Groundworks & foundations'), 'add: D11 diff lines', r.proposal.diff.join(' | '));
+  eq(w.layout, { x: 0, y: 2, w: 12, h: 4 }, 'add: under the KPI strip, full width (canvas D11)');
+  ok(r.proposal.diff.includes('+ place: row 3, column 1, 12 columns') && r.proposal.diff.some(l => /^~ move ".+" to row 7/.test(l)), 'add: the place and the tiles it moves down are in the diff', r.proposal.diff.join(' | '));
   const byDesc = runDashTool('add_widget', EXEC, { description: { v: 1, id: 'mine', title: 'My line', form: 'line', query: { source: 'cost', period: 'week' }, options: {} } }, env);
   ok(byDesc.ok && pageOf(byDesc.proposal.after).widgets.some(x => x.id === 'mine' && x.form === 'line'), 'add by description');
   ok(!runDashTool('add_widget', EXEC, { description: { id: 'x', form: 'rocket', query: { source: 'cost' } } }, env).ok, 'add: an invalid description is refused');
