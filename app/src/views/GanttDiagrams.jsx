@@ -66,7 +66,7 @@ export function PaneModeTools({ v, app }) {
   const cur = (app.state.gantt || {}).layoutId || '', pick = (id) => (id.startsWith('m:') ? app.gtApplyMode(id.slice(2)) : app.gtApplyLayout(id));
   return (
     <>
-      {lays.length || modes.length ? <select className="btn" data-testid="gantt-pane-mode" aria-label={tr('ws.panes.mode_t')} title={tr('ws.panes.mode_t')} value={lays.some(l => l.id === cur) || modes.some(m => 'm:' + m.code === cur) ? cur : ''} onChange={e => e.target.value && pick(e.target.value)} style={{ maxWidth: 260 }}>
+      {lays.length || modes.length ? <select className="btn" data-testid="gantt-pane-mode" aria-label={tr('ws.panes.mode_t')} title={tr('ws.panes.mode_t')} value={lays.some(l => l.id === cur) || modes.some(m => 'm:' + m.code === cur) ? cur : ''} onChange={e => e.target.value && pick(e.target.value)} style={{ flex: 'none', minWidth: 190, maxWidth: 280 }}>
         <option value="">{tr('ws.panes.mode') + ': ' + tr('ws.panes.mode_none')}</option>
         {lays.length ? <optgroup label={tr('ws.panes.mode_layouts')}>{lays.map(l => <option key={l.id} value={l.id}>{tr('ws.panes.mode') + ' ' + l.name}</option>)}</optgroup> : null}
         {modes.length ? <optgroup label={tr('ws.panes.mode_spider')}>{modes.map(m => <option key={m.code} value={'m:' + m.code}>{tr('ws.panes.mode') + ' ' + m.name}</option>)}</optgroup> : null}
@@ -84,7 +84,9 @@ export function DiagramPanes({ v, app, gs, td, maxH }) {
   const all = v.gtPanels || [], sum = all.reduce((a, q) => a + q.h, 0), cap = maxH ? Math.max(120, Math.floor(maxH * 0.45)) : 0;
   // the stack never takes more than 45 % of the scroller, so the rows stay in reach on a short window; a height the owner set by hand is kept
   const own = (q) => !!(gs.panelHs || {})[q.key], fixedSum = all.reduce((a, q) => a + (own(q) ? q.h : 0), 0), freeSum = sum - fixedSum, room = Math.max(40 * all.filter(q => !own(q)).length, cap - fixedSum);
-  const list = cap && sum > cap && freeSum > room ? all.map(q => (own(q) ? q : { ...q, h: Math.max(40, Math.floor(q.h * room / freeSum)) })) : all;
+  // DSH-014: more panes than the cap allows (description panes have none) do not squeeze: they keep their height and flow under the rows, the Gantt scrolls to them
+  const flow = !!cap && sum > cap && all.length > MAX_PANES;
+  const list = !flow && cap && sum > cap && freeSum > room ? all.map(q => (own(q) ? q : { ...q, h: Math.max(40, Math.floor(q.h * room / freeSum)) })) : all;
   const setH = (key, h) => app.gtSet('panelHs', { ...(gs.panelHs || {}), [key]: Math.max(40, Math.min(600, Math.round(h))) });
   return list.map((pn, pi) => {
     const sticky = v.gtStick === false ? 'relative' : 'sticky', titleW = Math.round(v.gtTableW * 0.42), below = list.slice(pi + 1).reduce((a, q) => a + q.h, 0);
@@ -97,7 +99,7 @@ export function DiagramPanes({ v, app, gs, td, maxH }) {
     };
     const btn = { border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 12, color: 'var(--muted)', padding: '0 2px', lineHeight: 1 };
     return (
-      <div key={pn.key} data-testid={'gantt-panel-' + pn.key} style={{ position: 'sticky', bottom: below, zIndex: 24, display: 'flex', width: v.gtTotalW, height: pn.h, background: 'var(--panel)', borderTop: '2px solid var(--line-2)' }}>
+      <div key={pn.key} data-testid={'gantt-panel-' + pn.key} style={{ position: flow ? 'relative' : 'sticky', bottom: flow ? undefined : below, zIndex: 24, display: 'flex', width: v.gtTotalW, height: pn.h, background: 'var(--panel)', borderTop: '2px solid var(--line-2)' }}>
         <div role="separator" aria-orientation="horizontal" aria-label={tr('ws.panes.resize')} title={tr('ws.panes.resize')} tabIndex={0} data-testid={'gantt-panel-resize-' + pn.key} aria-valuenow={pn.h} aria-valuemin={40} aria-valuemax={600}
           onPointerDown={resizeDown} onKeyDown={e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); setH(pn.key, pn.h + (e.key === 'ArrowUp' ? STEP : -STEP)); } }}
           style={{ position: 'absolute', insetInlineStart: 0, insetInlineEnd: 0, top: -4, height: 6, cursor: 'ns-resize', zIndex: 27, touchAction: 'none', borderTop: '2px solid transparent' }} />
@@ -106,7 +108,7 @@ export function DiagramPanes({ v, app, gs, td, maxH }) {
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
               <span style={{ flex: 1, minWidth: 0, fontSize: 11.5, fontWeight: 500, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{pn.title}{pn.badge ? <span data-testid={'gantt-panel-badge-' + pn.key} style={{ marginInlineStart: 6, padding: '0 6px', borderRadius: 8, border: '1px solid var(--line-2)', color: 'var(--accent-ink)', fontSize: 9.5, fontWeight: 600 }}>{pn.badge}</span> : null}</span>
               {pn.onMove ? [[-1, '↑', 'ws.f07.pane_up', pi === 0], [1, '↓', 'ws.f07.pane_down', pi === list.length - 1]].map(([d, g, k, off]) => <button key={d} type="button" data-testid={'gantt-panel-' + (d < 0 ? 'up-' : 'down-') + pn.key} title={tr(k)} aria-label={tr(k)} disabled={off} onClick={() => pn.onMove(d)} style={{ ...btn, cursor: off ? 'default' : 'pointer', color: off ? 'var(--line-2)' : 'var(--muted)' }}>{g}</button>) : null}
-              {pn.onPlace ? <button type="button" data-testid={'gantt-panel-place-' + pn.key} title={tr('ws.panes.place_one')} aria-label={tr('ws.panes.place_one')} onClick={pn.onPlace} style={btn}><G n="share" s={11} /></button> : null}
+              {pn.onPlace ? <button type="button" data-testid={'gantt-panel-place-' + pn.key} title={tr('ws.panes.place_one')} aria-label={tr('ws.panes.place_one')} onClick={pn.onPlace} style={btn}>⊞</button> : null}
               <button type="button" data-testid={'gantt-panel-close-' + pn.key} title={tr('ws.f07.pane_close')} aria-label={tr('ws.f07.pane_close')} onClick={pn.onClose} style={btn}>✕</button>
             </div>
             {pn.warn ? <div role="alert" data-testid={'gantt-panel-warn-' + pn.key} style={{ marginTop: 4, padding: '3px 6px', border: '1px solid var(--warn)', borderRadius: 4, color: 'var(--warn-ink)', fontSize: 10.5 }}><span aria-hidden="true">{'⚠ '}</span>{pn.warn}</div> : null}
