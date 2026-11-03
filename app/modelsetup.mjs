@@ -153,6 +153,7 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
       }
       const body = await readBody(req);
       if (url.pathname === '/api/model-setup' && req.method === 'PUT') {
+        if (body.localHosts != null && !isLoopback(req)) return send(403, { error: 'Local hosts can be changed only on this computer.' }); // they open the private network to this server
         let next;
         try { next = applyPatch(cfg, body, checkUrlShape); } catch (e) { return send(400, { error: e.message }); }
         saveSetup(next, file);

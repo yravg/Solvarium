@@ -683,6 +683,8 @@ const p = E.buildConstruction();
   check('aicap: a refused URL is not stored', JSON.parse(fs.readFileSync(file, 'utf8')).providers.custom.baseUrl === 'https://llm.example.com/v1');
   r = await call('PUT', '/api/model-setup', { provider: { id: 'lmstudio', baseUrl: 'http://localhost:1234/v1' } });
   check('aicap: a host on this computer is always allowed over http', r.status === 200);
+  r = await call('PUT', '/api/model-setup', { localHosts: ['10.0.0.5'] }, { remoteAddress: '172.18.0.3' });
+  check('aicap: Local hosts can be changed only from this computer (a remote caller cannot open the private network)', r.status === 403 && !(JSON.parse(fs.readFileSync(file, 'utf8')).localHosts || []).length, r.raw);
   r = await call('PUT', '/api/model-setup', { localHosts: ['10.0.0.5', '169.254.169.254'] });
   check('aicap: a link-local (metadata) host can never be added', r.status === 400);
   r = await call('PUT', '/api/model-setup', { localHosts: ['10.0.0.5', 'gpu-box.lan', '10.0.0.5', 'http://x/'] });
