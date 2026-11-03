@@ -40,9 +40,8 @@ Rewritten after every finished step. Updated 2026-11-03, branch `claude/cpa-cont
 
 ## Open questions (who answers)
 
-- Owner: milestone 0 approved ("Approved, build MVP"); canvas v2 open for review.
-- Owner: Q1-Q7 in the roadmap; the manager's recommended defaults are listed there.
-- Owner: Hub card code for the commit footer (Hub MCP unreachable; no made-up code).
+- Owner (2026-11-03, in chat): canvas v4 approved; Q1-Q7 delegated to the manager, answers recorded in the roadmap; no Hub footer for now.
+- Owner: confirm the PLG-002 row (two new edit kinds, `insertActivity` and `progress`, roadmap) before step 6.
 
 ## Known failures and notes
 

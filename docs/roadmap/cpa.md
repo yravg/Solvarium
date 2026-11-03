@@ -40,11 +40,19 @@ New suite `test:cpa` goes into the fast gate (`app/scripts/ci-suites.mjs`) and `
 
 ## Open questions (owner)
 
-Recommended defaults from the delivery manager (2026-11-03), not yet confirmed by the owner:
+Decided 2026-11-03: the owner, in chat, approved canvas v4 and let the delivery manager decide Q1-Q7; these are the manager's answers.
 - Q1 the five plugins as listed: yes.
 - Q2 EOT notice: one neutral template, "draft for review" on every export.
 - Q3 rate library: community-contributed with a licence field, no copied norm books.
 - Q4 WebMCP: switch default off; detect `navigator.modelContext` and `document.modelContext`.
 - Q5 installer host: deferred; document `node server/bridge/solv.mjs` from the repo.
-- Q6 Hub card code for the commit footer: owner to pick (no made-up code).
-- Q7 pack windows: deferred until the owner decides the PLG-002 schema row for structural / progress edits.
+- Q6 Hub card footer: none for now (owner); CPA commits carry no `PRD:` Hub line.
+- Q7 pack windows: build after the PLG-002 row below; the owner confirms the row before step 6 starts.
+
+PLG-002 row (manager's proposal): `sol.changes.propose` gains two edit kinds.
+- `insertActivity`: name, integer working-day duration 0-3650, FS / SS / FF / SF links with integer lags; at most 50 activities and
+  200 links per proposal; unknown ids and loops refused; through `normalizeArgs` -> `resolveEditIntent` -> `spiderSyncEdit`; applied only
+  on Accept, one undo removes the set.
+- `progress`: per activity percent 0-100, actual start / finish on the day grid; finish not before start, no date after the data date;
+  complete activities locked; at most 500 rows per proposal.
+- Acceptance: install then uninstall leaves the project byte-identical; j301_1 = 43 and j12051_2 = 227 d stay green.
