@@ -18,7 +18,7 @@ const CODE = /\b(?:code|coded|javascript|java\s*script|js|typescript|python|html
 const VISUAL = /\b(?:charts?|tiles?|widgets?|dashboards?|graphs?|visuals?|plots?|panes?)\b/i;
 
 // catalogue rows by wording, most specific first ('cost' last: banana and cash flow are costs too)
-const CAT_WORDS = [[/\bbanana/, 'C08'], [/cash\s*flow/, 'C17'], [/\bfinanc/, 'C16'], [/\bdisburse/, 'C15'], [/\bs-?curve/, 'C26'], [/earned\s+value|\beva\b|\bspi\b|\bcpi\b/, 'C20'],
+const CAT_WORDS = [[/\bbanana/, 'C08'], [/cash\s*flow/, 'C17'], [/\bfinanc/, 'C16'], [/\bdisburse/, 'C15'], [/\bs-?curve/, 'C26'], [/earned\s+value|\beva\b/, 'C20'], // not SPI / CPI: "show SPI(t) this month" is the monthly analysis
   [/milestone/, 'C38'], [/\bdcma\b|\bhealth\s+checks?/, 'C36'], [/\bfloat\b|\bcritical\b/, 'C37'], [/\bpie\b|\bstatus\b|%\s*complete|percent\s+complete/, 'C25'], [/overload/, 'C23'],
   [/labou?r|manpower/, 'C06'], [/resource/, 'C05'], [/material/, 'C13'], [/tornado/, 'C32'], [/distribution|monte\s*carlo/, 'C29'], [/look-?ahead/, 'C40'],
   [/time[- ]location/, 'C18'], [/scenario/, 'C42'], [/\bprogress\b/, 'C41'], [/\bdelay/, 'C43'], [/\bcost/, 'C01']];
