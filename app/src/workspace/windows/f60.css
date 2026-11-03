@@ -1,6 +1,6 @@
-/* F60 Generate from books in a narrow window (the Home work pane at 560 px): the table scrolls in its own box and its selects keep a
-   usable width. Full width is unchanged (rules only inside the container query). */
+/* F60 Generate from books: the table selects keep a usable width at every width; in a narrow window (the Home work pane at 560 px) the
+   table scrolls in its own box. */
+[data-testid="f60-books"] .c4-tbl select { min-width: 64px; }
 @container wspane (max-width: 720px) {
   [data-testid="f60-books"] .c4-tbl { display: block; overflow-x: auto; }
-  [data-testid="f60-books"] .c4-tbl select { min-width: 64px; }
 }
