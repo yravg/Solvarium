@@ -21,6 +21,12 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'cpa-11', date: '2026-11-04', title: 'Community add-ins', entries: [
+    e('CPA-5', 'new', 'Fragnet and EOT kit, Field progress capture', 'Install them from the Store; each opens from the Add-ins ribbon. Fragnet: a delay event becomes one fragnet activity before or after the activity it holds up, with the finish shift and a draft EOT notice for review; Accept inserts it as one undo step. Field progress: pick a CSV sheet, preview matched and refused rows, set the data date, then propose progress.',
+      s('F171', 'f171-cat-all', 'Find the two add-ins in the Store and install them.')),
+    e('CPA-6', 'new', 'Agent access in this browser (WebMCP)', 'Agents and MCP (F173): off by default. When on, a browser agent sees this tab\'s read and propose tools only. The chat also answers questions about the add-ins, with numbered sources.',
+      s('F173', 'f173-webmcp', 'Turn agent access on for this browser tab.')),
+  ] },
   { id: 'gantt-11', date: '2026-11-04', title: 'Gantt', entries: [
     e('F07', 'new', 'Table and chart as two panes', 'Like Spider Project, the table and the chart are two panes. Drag the full-height divider to show more or less of the table; the columns keep their widths and the table scrolls on its own. Double-click the divider to show every column.',
       t('gantt', 'gantt-splitter', 'Drag this divider to size the table pane.')),
