@@ -64,12 +64,13 @@ eq(P.paneRoute({ tab: 'home', feature: null, paneW: 560 }), 'pass', 'an unknown 
 // ---- HUB-007: which features need an open schedule; every category is decided
 eq(CATEGORY_IDS.filter(c => !P.NEEDS_SCHEDULE.includes(c) && !P.NO_SCHEDULE.includes(c)), [], 'every feature category is either needs-a-schedule or not');
 eq([P.needsSchedule(F85), P.needsSchedule(F03), P.needsSchedule(F102)], [true, true, false], 'Health and Calendars need a schedule, the What\'s new tour does not');
+eq([P.showsNeeds(F03, 'construction'), P.showsNeeds(F03, 'custom'), P.showsNeeds(F102, 'construction')], [true, false, false], 'the card shows over the built-in sample only: an imported file (not in the Projects store) is an open schedule too');
 eq(P.needsSchedule({ id: 'F16', category: 'exchange', needs: false }), false, 'a descriptor can say needs: false');
 eq(P.needsSchedule({ id: 'Fx', category: 'help', needs: 'schedule' }), true, 'a descriptor can say needs: schedule');
 const feats = (await loadFeatures()).map(x => x.d);
 ok(feats.every(f => typeof P.needsSchedule(f) === 'boolean'), 'every shipped feature gets a yes or no (' + feats.length + ')');
 eq(feats.filter(f => f.minW != null && !(f.minW >= 420)).map(f => f.id), [], 'a minW, when set, is at least 420 px');
-ok(feats.some(f => f.id === 'F03' && f.minW >= 760), 'F03 Calendars carries its measured minimum width (clips at 560 and 760 px on HM16)');
+ok(feats.some(f => f.id === 'F03' && f.minW == null), 'F03 Calendars fits the 560 px pane now (window-fit 2026-11-03), so it carries no minW');
 
 // ---- HUB-006: overlay below 1100 px, at most 90 % of the page
 eq([P.overlay(1099), P.overlay(1100), P.overlay(1528)], [true, false, false], 'the pane slides over the page below 1100 px');

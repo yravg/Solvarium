@@ -4,6 +4,7 @@
 //
 //   paneRoute({ tab, mode, feature, paneW }) -> 'pane' | 'float-note' | 'pass'   where wsOpen puts a feature opened on Home
 //   needsSchedule(feature) -> boolean                                            HUB-007: the pane shows "Needs an open schedule" instead
+//   showsNeeds(feature, datasetKey) -> boolean                                   HUB-007: ... while only the built-in sample is loaded
 //   overlay(hostW, paneW, otherW), overlayWidth(px, hostW)                       HUB-006: when the pane slides over the page
 //   tabKey(e, keys, active) -> { to } | { close } | { composer } | null          HUB-005: keys on a pane tab
 //   replyOpens(msgs, from, known) -> [{ feature, props }]                        HUB-024: the Open chips of the latest Skedy reply
@@ -32,6 +33,8 @@ export function needsSchedule(feature) {
   if (feature.needs === 'schedule') return true;
   return NEEDS_SCHEDULE.includes(feature.category);
 }
+// An open schedule is any user dataset (key 'custom'): one from the Projects store or a file imported from disk. The built-in sample is not.
+export const showsNeeds = (feature, datasetKey) => datasetKey !== 'custom' && needsSchedule(feature);
 
 // HUB-006, and the room Home keeps: the pane slides over the page below 1100 px, or when docking it (paneW) next to the other right-hand
 // panels (otherW, the Session rail) would leave the Home page under PAGE_MIN.
