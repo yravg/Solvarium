@@ -29,7 +29,7 @@ await pg.waitForSelector(sel('f171'), { timeout: 30000 });
 ok(await has('f171-empty'), 'nothing installed at first');
 await pg.click(sel('f171-nav-all'));
 await pg.waitForSelector(sel('f171-get-' + KEY), { timeout: 20000 });
-ok(await has('f171-get-solvarium.offshore-calendars') && await has('f171-get-solvarium.dcma-strict'), 'the catalogue lists the three first-party packs');
+ok(await has('f171-get-solvarium.offshore-calendars') && await has('f171-get-solvarium.dcma-strict') && await has('f171-get-solvarium.cp-watcher'), 'the catalogue lists the first-party packs, the example mod Critical path watcher among them');
 
 await pg.click(sel('f171-get-' + KEY));
 await pg.waitForSelector(sel('f171-dlg'), { timeout: 20000 });
