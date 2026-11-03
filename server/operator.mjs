@@ -19,11 +19,12 @@ export function createOperator({ db, audit, usage }) {
       const one = body.kind != null || body.id != null;
       let out;
       if (one) {
+        if (String(body.kind) === 'session') throw new HttpError(404, 'Not found.'); // home-hub, owner decision 2026-11-03: chat sessions are private, never readable here
         const r = await db.get('SELECT kind, id, project, data, updated_at FROM records WHERE account_id = ? AND kind = ? AND id = ?', org.id, String(body.kind), String(body.id));
         if (!r) throw new HttpError(404, 'Not found.');
         out = { org: org.id, record: { kind: r.kind, id: r.id, project: r.project, updated_at: r.updated_at, data: JSON.parse(r.data) } };
       } else {
-        const rows = await db.all('SELECT kind, id, project, updated_at FROM records WHERE account_id = ? ORDER BY kind, id', org.id);
+        const rows = await db.all("SELECT kind, id, project, updated_at FROM records WHERE account_id = ? AND kind <> 'session' ORDER BY kind, id", org.id); // chat sessions stay private
         out = { org: org.id, name: org.name, records: rows.map(r => ({ kind: r.kind, id: r.id, project: r.project, updated_at: r.updated_at })) };
       }
       await audit.systemAdd(user, org.id, { action: 'operator-access', subject: one ? body.kind + '/' + body.id : 'record list', message: reason.slice(0, 500), result: 'read' });
