@@ -249,6 +249,7 @@ try {
     await overServer(store, 'dev server');
     const deny = await thrown(() => store.chat('deepseek', 'deny', 's', [], () => {}));
     ok(deny && deny.status === 502 && /HTTP 401: bad key/.test(deny.message), 'dev server: a refusal before the first piece keeps its error status', deny && deny.status + ' ' + deny.message);
+    await fetch('/api/model-setup/allow', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: 'deepseek' }) }); // the 401 paused it (model health)
     const part = [], cut = await thrown(() => store.chat('deepseek', 'cut', 's', [], (t) => part.push(t)));
     ok(cut && same(part, [TEXT[0]]) && !cut.status, 'dev server: a reply that drops mid-way reaches the page as an error event', cut ? cut.message : 'no error');
     await noKeyOnWire('dev server');

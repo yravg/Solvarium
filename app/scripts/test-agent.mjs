@@ -657,14 +657,16 @@ const p = E.buildConstruction();
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'airl-aicap-')), 'model-setup.local.json');
   const upstream = [], dns = { 'llm.example.com': '203.0.113.20', 'rebind.example.com': '10.0.0.9', 'api.openai.com': '203.0.113.30', 'api.anthropic.com': '203.0.113.40' };
   const lookup = async (h) => { if (!dns[h]) throw new Error('ENOTFOUND'); return [{ address: dns[h], family: 4 }]; };
-  const down = new Set();
+  const down = new Set(), bad = new Set();
+  let clock = Date.parse('2026-11-03T12:00:00Z');
   const fakeFetch = async (url, init) => {
     upstream.push({ url, init });
     if ([...down].some(h => url.includes(h))) throw new Error('connect ECONNREFUSED');
+    if ([...bad].some(h => url.includes(h))) return { ok: false, status: 400, json: async () => ({ error: { message: 'bad request' } }) };
     return { ok: true, status: 200, json: async () => (/models$/.test(url) ? { data: [{ id: 'gpt-x' }, { id: 'gpt-y' }] } : /\/messages$/.test(url) ? { content: [{ type: 'text', text: 'from claude' }] } : { choices: [{ message: { content: 'from ' + new URL(url).hostname } }] }) };
   };
   const detect = () => [{ id: 'claude-code', found: true }, { id: 'codex', found: false }];
-  const mw = MS.modelSetupMiddleware(file, fakeFetch, undefined, { lookup, detect });
+  const mw = MS.modelSetupMiddleware(file, fakeFetch, undefined, { lookup, detect, now: () => clock });
   const call = (method, url, body, socket = { remoteAddress: '127.0.0.1' }) => new Promise((resolve) => {
     const chunks = body ? [Buffer.from(JSON.stringify(body))] : [];
     const req = { method, url, headers: {}, socket, on(ev, fn) { if (ev === 'data') chunks.forEach(fn); if (ev === 'end') setTimeout(fn, 0); return req; }, destroy() {} };
@@ -672,6 +674,8 @@ const p = E.buildConstruction();
     mw(req, res, () => resolve({ status: 'next' }));
   });
   const key = ['sk', 'proj', 'TESTKEY', '0000', '7777'].join('-'); // built at run time (QA-23)
+  const hi = (id) => call('POST', '/api/llm/chat', { id, system: 's', messages: [{ role: 'user', content: 'hi' }] });
+  const pausedOf = async (id) => ((await call('GET', '/api/model-setup')).json.paused || []).find(x => x.id === id);
   for (const id of ['openai', 'gemini']) { const p = ML.presetById(id); check('aicap: ' + id + ' preset is an online host that needs a key', p.id === id && p.needsKey && /^https:\/\//.test(p.baseUrl) && !p.local); }
 
   let r = await call('PUT', '/api/model-setup', { provider: { id: 'custom', baseUrl: 'https://llm.example.com/v1', apiKey: key } });
@@ -731,6 +735,46 @@ const p = E.buildConstruction();
   down.add('api.openai.com');
   r = await call('POST', '/api/llm/chat', { id: 'claude', system: 's', messages: [{ role: 'user', content: 'hi' }] });
   check('aicap: when every provider fails the error comes back (the page falls back to the rules)', r.status === 502 && /ECONNREFUSED/.test(r.json.error), r.raw);
+
+  // Model health (after pandacode's model_health): a provider that fails is paused, so the next turn does not wait on it
+  const n2 = upstream.length;
+  r = await hi('claude');
+  check('health: every provider paused -> 502 at once, nothing sent upstream, the error says paused', r.status === 502 && upstream.length === n2 && /paused/i.test(r.json.error), r.raw);
+  r = await call('GET', '/api/model-setup');
+  const pc = (r.json.paused || []).find(x => x.id === 'claude');
+  check('health: setup lists paused providers with until (10 min) and the reason, never the key', pc && pc.until - clock === 10 * 60e3 && /ECONNREFUSED/.test(pc.reason) && r.json.paused.some(x => x.id === 'openai') && !r.raw.includes(key), r.raw);
+  r = await call('PUT', '/api/model-setup', { on: true });
+  check('health: a save keeps the paused list in its answer', r.status === 200 && r.json.paused.length === 2, r.raw);
+  down.clear();
+  r = await call('POST', '/api/model-setup/allow', { id: 'claude' });
+  check('health: Allow now lifts the pause', r.status === 200 && !r.json.paused.some(x => x.id === 'claude') && r.json.paused.some(x => x.id === 'openai'), r.raw);
+  r = await call('POST', '/api/model-setup/allow', { id: 'evil' });
+  check('health: Allow now refuses an unknown provider', r.status === 400);
+  r = await hi('claude');
+  check('health: an allowed provider answers itself again (no via)', r.status === 200 && r.json.text === 'from claude' && !r.json.via, r.raw);
+  clock += 11 * 60e3; // openai's first pause is over
+  down.add('api.openai.com');
+  await hi('openai');
+  check('health: a further failure doubles the pause (20 min)', ((await pausedOf('openai')) || {}).until - clock === 20 * 60e3);
+  for (let i = 0; i < 5; i++) { clock += 3 * 3600e3; await hi('openai'); }
+  check('health: the pause stops growing at 2 h', ((await pausedOf('openai')) || {}).until - clock === 2 * 3600e3);
+  down.clear(); clock += 3 * 3600e3;
+  r = await hi('openai');
+  check('health: a success clears the pause and its count', r.status === 200 && !(await pausedOf('openai')), r.raw);
+  bad.add('api.anthropic.com');
+  r = await hi('claude');
+  check('health: our own request error (HTTP 400) falls through but pauses nothing', r.status === 200 && r.json.via === 'openai' && !(await pausedOf('claude')), r.raw);
+  bad.clear(); down.add('api.anthropic.com');
+  r = await hi('claude');
+  check('health: a paused chat default is skipped for the fallback', r.status === 200 && r.json.via === 'openai' && (await pausedOf('claude')), r.raw);
+  const n3 = upstream.length; down.clear();
+  r = await hi('claude');
+  check('health: while paused the default is not even tried', r.json.via === 'openai' && upstream.length === n3 + 1 && upstream[n3].url.includes('openai'), r.raw);
+  r = await call('POST', '/api/model-setup/test', { id: 'claude' });
+  check('health: a passing Test connection lifts the pause', r.json.ok && !(r.json.cfg.paused || []).some(x => x.id === 'claude'), r.raw);
+  check('health: providerFault reads network, timeout, 401/403/429/5xx as provider faults, not 400/404 or a Stop',
+    [new Error('x'), Object.assign(new Error('t'), { name: 'TimeoutError' }), ...[401, 403, 408, 429, 500, 503].map(status => Object.assign(new Error('h'), { status }))].every(MS.providerFault)
+    && ![Object.assign(new Error('a'), { name: 'AbortError' }), ...[400, 404, 422].map(status => Object.assign(new Error('h'), { status }))].some(MS.providerFault));
   const NG = await import('../netguard.mjs'), SG = await import('../../server/guard.mjs');
   const addrs = ['127.0.0.1', '10.1.2.3', '172.16.0.1', '172.32.0.1', '192.168.1.1', '169.254.169.254', '100.64.0.1', '0.0.0.0', '224.0.0.1', '8.8.8.8', '::1', 'fd00::1', 'fe80::1', '::ffff:10.0.0.1', '::ffff:a00:1', '2606:4700::1111', 'nonsense'];
   check('aicap: netguard and server/guard.mjs classify private addresses the same', addrs.every(a => NG.isPrivateAddress(a) === SG.isPrivateAddress(a)), addrs.filter(a => NG.isPrivateAddress(a) !== SG.isPrivateAddress(a)).join());

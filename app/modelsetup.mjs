@@ -132,11 +132,31 @@ export async function streamChat(res, run) {
   return null;
 }
 
+/** A provider fault (network, timeout, key rejected, rate limit, 5xx) pauses the provider; our own request errors (other 4xx) and a Stop do not. */
+export const providerFault = (e) => (e.status ? [401, 403, 408, 429].includes(e.status) || e.status >= 500 : e.name !== 'AbortError');
+const PAUSE_MS = 10 * 60e3, PAUSE_MAX = 2 * 3600e3;
+/**
+ * Model health (after pandacode's model_health): a chat provider that faults is skipped for 10 min, doubling with each further fault up
+ * to 2 h; a success, a passing Test or Allow now clears it. shortcut: kept in memory, so a server restart tries every provider again once.
+ */
+function modelHealth(now) {
+  const m = new Map(); // id -> { fails, until, reason }
+  const paused = (id) => (m.get(id) || {}).until > now();
+  return {
+    paused,
+    fail(id, e) { const fails = ((m.get(id) || {}).fails || 0) + 1; m.set(id, { fails, until: now() + Math.min(PAUSE_MS * 2 ** (fails - 1), PAUSE_MAX), reason: String(e.message).slice(0, 200) }); },
+    clear: (id) => m.delete(id),
+    list: () => [...m].filter(([id]) => paused(id)).map(([id, h]) => ({ id, ...h })),
+  };
+}
+
 const CLI = { status: claudeStatus, login: claudeLogin, chat: claudeChat };
 const NOT_LOCAL = 'Claude (login) answers only on this computer: open Solvarium at http://localhost:33033 on the computer that runs it.';
 
-/** opts: { lookup, detect }: DNS and PATH detection, both swappable in tests. */
-export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, cli = CLI, { lookup, detect = detectAgents } = {}) {
+/** opts: { lookup, detect, now }: DNS, PATH detection and the clock of the pauses, all swappable in tests. */
+export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, cli = CLI, { lookup, detect = detectAgents, now = Date.now } = {}) {
+  const health = modelHealth(now);
+  const pub = (cfg) => ({ ...publicSetup(cfg), paused: health.list() });
   return async function serve(req, res, next) {
     const url = new URL(req.url, 'http://local');
     if (!url.pathname.startsWith('/api/model-setup') && url.pathname !== '/api/llm/chat' && url.pathname !== '/api/llm/decide') return next();
@@ -145,7 +165,7 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
     try {
       const cfg = loadSetup(file);
       const safeFetch = guardFetch(fetchImpl, cfg.localHosts, lookup); // every provider call: base URL checked again with DNS, no redirect followed
-      if (url.pathname === '/api/model-setup' && req.method === 'GET') return send(200, publicSetup(cfg));
+      if (url.pathname === '/api/model-setup' && req.method === 'GET') return send(200, pub(cfg));
       if (url.pathname === '/api/model-setup/agents' && req.method === 'GET') { // installed software of this computer: told only to this computer
         if (!isLoopback(req)) return send(403, { error: 'Agent detection answers only on this computer.' });
         const found = new Map(detect().map(a => [a.id, !!a.found]));
@@ -157,7 +177,12 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
         let next;
         try { next = applyPatch(cfg, body, checkUrlShape); } catch (e) { return send(400, { error: e.message }); }
         saveSetup(next, file);
-        return send(200, publicSetup(next));
+        return send(200, pub(next));
+      }
+      if (url.pathname === '/api/model-setup/allow' && req.method === 'POST') { // Allow now: try a paused provider on the next turn
+        if (!known(body.id)) return send(400, { error: 'unknown provider ' + body.id });
+        health.clear(body.id);
+        return send(200, pub(cfg));
       }
       if (url.pathname === '/api/model-setup/test' && req.method === 'POST') {
         const { id, ...rest } = body;
@@ -174,7 +199,8 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
         const model = h.ok && !cur.model && h.models.length ? pickModel(presetById(id).model, h.models, '') : cur.model;
         next = applyPatch(next, { provider: { id, connected: h.ok, ...(h.ok ? { models: h.models } : {}), ...(model ? { model } : {}) } });
         saveSetup(next, file);
-        return send(200, { ...h, cfg: publicSetup(next) });
+        if (h.ok) health.clear(id);
+        return send(200, { ...h, cfg: pub(next) });
       }
       if (url.pathname === '/api/llm/decide' && req.method === 'POST') { // System One: typed questions in, answers out; the key stays here
         if (!known(body.id) || !isDecisionProvider(presetById(body.id))) return send(400, { error: 'not a decision provider: ' + body.id });
@@ -194,12 +220,17 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
           return send(200, await cli.chat(String(body.model || p.model), String(body.system || ''), Array.isArray(body.messages) ? body.messages : []));
         }
         const system = String(body.system || ''), messages = Array.isArray(body.messages) ? body.messages : [];
-        // Orchestration: the asked provider first, then the fallback order (ready ones that speak over HTTP); `via` names the one that answered
-        const order = [{ ...p, ...(body.model ? { model: String(body.model) } : {}) }, ...cfg.orchestration.fallback.filter(f => f !== p.id).map(f => providerFor(cfg, f)).filter(f => providerReady(f) && f.kind !== 'claude-cli')];
+        // Orchestration: the asked provider first, then the fallback order (ready ones that speak over HTTP), paused ones skipped; `via` names the one that answered
+        const all = [{ ...p, ...(body.model ? { model: String(body.model) } : {}) }, ...cfg.orchestration.fallback.filter(f => f !== p.id).map(f => providerFor(cfg, f)).filter(f => providerReady(f) && f.kind !== 'claude-cli')];
+        const order = all.filter(f => !health.paused(f.id));
+        if (!order.length) { // every one failed lately: answer at once so the page goes to the rules without waiting on a timeout
+          const min = Math.ceil((Math.min(...health.list().map(h => h.until)) - now()) / 60e3);
+          return send(502, { error: all.map(f => f.name).join(', ') + ' paused after failing (tried again in ' + min + ' min, or Allow now under AI Capabilities > Orchestration).' });
+        }
         const call = async (onDelta) => {
           for (let i = 0; ; i++) {
-            try { const out = await callModel(order[i], system, messages, safeFetch, onDelta); return i ? { ...out, via: order[i].id, viaModel: order[i].model } : out; }
-            catch (e) { if (i === order.length - 1 || e.name === 'AbortError') throw e; }
+            try { const out = await callModel(order[i], system, messages, safeFetch, onDelta); health.clear(order[i].id); return order[i].id !== p.id ? { ...out, via: order[i].id, viaModel: order[i].model } : out; }
+            catch (e) { if (providerFault(e)) health.fail(order[i].id, e); if (i === order.length - 1 || e.name === 'AbortError') throw e; }
           }
         };
         const out = body.stream ? await streamChat(res, call) : await call();
