@@ -15,7 +15,7 @@ Rewritten after every finished step. Updated 2026-11-03, branch `claude/cpa-cont
 | 3 CLI REPL, SKILL.md, registry | done | `solv repl` / bare solv in a TTY, `solv tools cpa`, `solv registry --write`; `server/bridge/SKILL.md`, `server/bridge/registry.json` checked fresh by `test:cpa` |
 | 4 WebMCP | done | `app/src/plugins/webmcp.js` (default off, navigator or document.modelContext, CPA + sol_* read/propose tools, unregister); `test:cpa` |
 | 5 In-app wiring | open | help tool in the chat, Settings > Agent access switch calling `registerWebMcp`, the Add-ins page / Community tab / plugin tabs of the canvas; cores are on `check-dead` KEEP until then |
-| 6 Pack windows | blocked | owner decision on the PLG-002 schema row (structural and progress edit fields) |
+| 6 Pack windows | open | PLG-002 row approved 2026-11-03 (`insertActivity`, `progress`); not built |
 | 7, 8 Later plugins | open | after the MVP |
 
 ## What the canvas shows (v2)
@@ -41,7 +41,7 @@ Rewritten after every finished step. Updated 2026-11-03, branch `claude/cpa-cont
 ## Open questions (who answers)
 
 - Owner (2026-11-03, in chat): canvas v4 approved; Q1-Q7 delegated to the manager, answers recorded in the roadmap; no Hub footer for now.
-- Owner: confirm the PLG-002 row (two new edit kinds, `insertActivity` and `progress`, roadmap) before step 6.
+- Owner (2026-11-03, in chat): PLG-002 row approved (two new edit kinds, `insertActivity` and `progress`, limits in the roadmap); step 6 is unblocked.
 
 ## Known failures and notes
 

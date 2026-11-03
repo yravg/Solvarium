@@ -47,9 +47,9 @@ Decided 2026-11-03: the owner, in chat, approved canvas v4 and let the delivery 
 - Q4 WebMCP: switch default off; detect `navigator.modelContext` and `document.modelContext`.
 - Q5 installer host: deferred; document `node server/bridge/solv.mjs` from the repo.
 - Q6 Hub card footer: none for now (owner); CPA commits carry no `PRD:` Hub line.
-- Q7 pack windows: build after the PLG-002 row below; the owner confirms the row before step 6 starts.
+- Q7 pack windows: build after the PLG-002 row below.
 
-PLG-002 row (manager's proposal): `sol.changes.propose` gains two edit kinds.
+PLG-002 row (manager's proposal, approved by the owner in chat 2026-11-03): `sol.changes.propose` gains two edit kinds.
 - `insertActivity`: name, integer working-day duration 0-3650, FS / SS / FF / SF links with integer lags; at most 50 activities and
   200 links per proposal; unknown ids and loops refused; through `normalizeArgs` -> `resolveEditIntent` -> `spiderSyncEdit`; applied only
   on Accept, one undo removes the set.
