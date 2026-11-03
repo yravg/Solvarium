@@ -17,9 +17,12 @@ page.on('pageerror', e => errors.push(e.message));
 await page.goto(BASE);
 await page.waitForSelector('.gtop');
 
-// 1. landing
+// 1. landing: Home is the first screen (HOM-003); Projects is one click away
+await page.waitForSelector('[data-testid="home-menubar"]');
+ok(await page.evaluate(() => window.__wsApp.state.tab) === 'home', 'first visit lands on Home');
+await openTab(page, 'Projects');
 await page.waitForSelector('text=My projects');
-ok(true, 'first visit lands on Projects');
+ok(true, 'Projects opens from the ribbon');
 ok(!(await page.isVisible('text=Show the problem')), 'tour does not auto-start');
 
 // 2. switcher
