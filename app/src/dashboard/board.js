@@ -1,0 +1,143 @@
+// DSH step 2: the board pages of ext.DASH.boards (DSH-001..006, PRD 7.1). Pure: every op returns a new page; nothing here touches the DOM.
+//   page = { id, title, filters: { wbs, phase, responsible, period }, widgets: [description with layout { x, y, w, h } on the 12-column grid] }
+// Widgets pass normalizeDescription (describe.js) on the way in, so a board read from a project file, a personal copy, a template or the agent
+// is validated once here. Layout rule: snap to whole cells, no overlap; the widget being placed keeps its cell and the ones it lands on move down.
+import { normalizeDescription, GRID_COLS } from './describe.js';
+import { boardDescriptions } from './convert.js';
+import { CATALOGUE } from './catalogue.js';
+import { occupiedDays } from '../workspace/logic/loading.js';
+
+export const DEFAULT_FILTERS = Object.freeze({ wbs: 'All', phase: 'All', responsible: 'All', period: 'week' });
+export const FILTER_PERIODS = ['day', 'week', 'month'];
+export const OVERVIEW_ID = 'overview';
+export const PERSONAL_KEY = 'solvarium.dash.personal.v1';
+const MAX_PAGES = 20, MAX_WIDGETS = 40, MAX_STR = 120;
+// default size per form when a description has no layout (w columns, h rows of 60 px)
+const SIZE = { kpi: [12, 2], stepper: [12, 3], table: [12, 4], chips: [6, 2], notes: [6, 3], pie: [4, 4], progress: [6, 4], ranked: [6, 4] };
+const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+
+// ---------------------------------------------------------------- layout
+const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+/** widgets with their layouts settled: `fixedId` keeps its cell, every other widget (top to bottom) moves down until it overlaps nothing placed */
+function settle(widgets, fixedId) {
+  const placed = [], out = new Map();
+  const fixed = widgets.find(w => w.id === fixedId);
+  if (fixed) { placed.push(fixed.layout); out.set(fixed, fixed); }
+  for (const w of widgets.filter(x => x !== fixed).sort((a, b) => a.layout.y - b.layout.y || a.layout.x - b.layout.x)) {
+    const L = { ...w.layout };
+    for (let o = placed.find(p => hit(p, L)); o; o = placed.find(p => hit(p, L))) L.y = o.y + o.h;
+    placed.push(L); out.set(w, L.y === w.layout.y ? w : { ...w, layout: L });
+  }
+  return widgets.map(w => out.get(w));
+}
+const cell = (L) => { const w = Math.min(GRID_COLS, Math.max(1, Math.round(+L.w) || 1)), h = Math.min(48, Math.max(1, Math.round(+L.h) || 1));
+  return { x: Math.min(GRID_COLS - w, Math.max(0, Math.round(+L.x) || 0)), y: Math.max(0, Math.round(+L.y) || 0), w, h }; };
+const withLayout = (page, id, f) => {
+  const w = page.widgets.find(x => x.id === id); if (!w) return page;
+  return { ...page, widgets: settle(page.widgets.map(x => (x === w ? { ...x, layout: cell(f(x.layout)) } : x)), id) };
+};
+
+/** the row under the lowest widget (where a new widget goes) */
+export const firstFreeRow = (page) => page.widgets.reduce((m, w) => Math.max(m, w.layout.y + w.layout.h), 0);
+
+// ---------------------------------------------------------------- page ops
+export function newPage(pages, title) {
+  let i = pages.length + 1; while (pages.some(p => p.id === 'B' + i)) i++;
+  return { id: 'B' + i, title: String(title || '').slice(0, MAX_STR), filters: { ...DEFAULT_FILTERS }, widgets: [] };
+}
+
+/** desc (untrusted) placed at `at` { x, y } or, without it, at its own layout or the first free row; refused (same page back) when invalid or full */
+export function addWidget(page, desc, at) {
+  const r = normalizeDescription(desc); if (!r.ok || page.widgets.length >= MAX_WIDGETS) return page;
+  const d = r.value, [dw, dh] = SIZE[d.form] || [6, 4], base = d.layout || { x: 0, y: firstFreeRow(page), w: dw, h: dh };
+  let id = d.id, k = 1; while (page.widgets.some(w => w.id === id)) id = d.id + '-' + ++k;
+  const w = { ...d, id, layout: cell(at ? { ...base, ...at } : base) };
+  return { ...page, widgets: settle([...page.widgets, w], id) };
+}
+export const removeWidget = (page, id) => (page.widgets.some(w => w.id === id) ? { ...page, widgets: page.widgets.filter(w => w.id !== id) } : page);
+export const moveWidget = (page, id, x, y) => withLayout(page, id, (L) => ({ ...L, x, y }));
+export const resizeWidget = (page, id, w, h) => withLayout(page, id, (L) => ({ ...L, w, h, x: Math.min(L.x, GRID_COLS - Math.max(1, Math.round(+w) || 1)) }));
+
+function normFilters(f) {
+  const x = isObj(f) ? f : {}, out = { ...DEFAULT_FILTERS };
+  for (const k of ['wbs', 'phase', 'responsible']) if (typeof x[k] === 'string' && x[k]) out[k] = x[k].slice(0, MAX_STR);
+  if (FILTER_PERIODS.includes(x.period)) out.period = x.period;
+  return out;
+}
+export const setFilters = (page, patch) => ({ ...page, filters: normFilters({ ...page.filters, ...(isObj(patch) ? patch : {}) }) });
+
+/** the page filters as the widget query sees them: the page period (a whole-project widget keeps 'project'). The activity filters
+ *  (WBS, phase, responsible) are applied to the project by scopeFilters, so every source follows them, not only the owner-aware ones. */
+export function applyFilters(query, filters) {
+  if (!filters || query.period === 'project') return query;
+  return { ...query, period: filters.period };
+}
+
+// ---------------------------------------------------------------- activity filters
+const phaseOf = (a) => String(a.wbs || '').split(' / ')[0];
+// shortcut: Responsible = the crews (resources) an activity books, or its `responsible` text when an import sets one; switch to an OBS owner when F55 lands on activities
+const respOf = (a) => (a.responsible ? [String(a.responsible)] : Object.keys(a.req || {}).filter(k => a.req[k] > 0));
+
+/** the values the filter rail offers: WBS paths, top WBS levels (empty when they equal the WBS), responsible { value, label } */
+export function filterOptions(project) {
+  const acts = project.activities || [], uniq = (xs) => [...new Set(xs.filter(Boolean))];
+  const wbs = uniq(acts.map(a => a.wbs)), phase = uniq(acts.map(phaseOf));
+  const names = new Map((project.resources || []).map(r => [r.id, r.name || r.id]));
+  return { wbs, phase: phase.length === wbs.length && phase.every(p => wbs.includes(p)) ? [] : phase,
+    responsible: uniq(acts.flatMap(respOf)).map(v => ({ value: v, label: names.get(v) || v })) };
+}
+
+/** the project cut to the filtered activities and the resource usage of those activities on the shown schedule (null = no filter, use schedule.usage) */
+export function scopeFilters(project, schedule, filters) {
+  const f = filters || DEFAULT_FILTERS;
+  if (f.wbs === 'All' && f.phase === 'All' && f.responsible === 'All') return { project, usage: null };
+  const keep = (a) => (f.wbs === 'All' || a.wbs === f.wbs || String(a.wbs || '').startsWith(f.wbs + ' / ')) && (f.phase === 'All' || phaseOf(a) === f.phase)
+    && (f.responsible === 'All' || respOf(a).includes(f.responsible));
+  const acts = project.activities.filter(keep), len = (Math.max(project.horizon | 0, Math.ceil(schedule.makespan || 0)) + 2);
+  const usage = Object.fromEntries((project.resources || []).map(r => [r.id, new Int16Array(len)]));
+  // the engine's booking rule (engine.js bookUsage) on the shown start dates. shortcut: in-progress activities book their whole duration, not the remaining window; read res.pieces when a split plan is shown
+  for (const a of acts) {
+    if (a.kind === 'LOE' || a.status === 'Complete' || schedule.S[a.id] === undefined) continue;
+    const days = occupiedDays(project, a, schedule.S[a.id]);
+    for (const [rid, u] of Object.entries(a.req || {})) if (u && usage[rid]) for (const t of days) if (t < len) usage[rid][t] += u;
+  }
+  return { project: { ...project, activities: acts }, usage };
+}
+
+// ---------------------------------------------------------------- stored boards, legacy pages, the overview template
+function normPage(p) {
+  if (!isObj(p) || p.id == null || String(p.id).trim() === '') return null;
+  let page = { id: String(p.id).slice(0, 64), title: String(p.title || '').slice(0, MAX_STR), filters: normFilters(p.filters), widgets: [] };
+  for (const w of Array.isArray(p.widgets) ? p.widgets : []) { const r = normalizeDescription(w); if (r.ok && r.value.layout && !page.widgets.some(x => x.id === r.value.id) && page.widgets.length < MAX_WIDGETS) page.widgets.push(r.value); }
+  page = { ...page, widgets: settle(page.widgets) };
+  return page;
+}
+/** ext.DASH -> { pages } (the board pages; ext.DASH.pages / layouts / zoom stay the custom pages of dashboardCompose.js) */
+export function boardsOf(dash) {
+  const raw = isObj(dash) && isObj(dash.boards) && Array.isArray(dash.boards.pages) ? dash.boards.pages : [];
+  return { pages: raw.map(normPage).filter(Boolean).slice(0, MAX_PAGES) };
+}
+/** one custom page of ext.DASH ({ id, name, elements }) as a board page (DSH-013), through convert.js */
+export function pageFromLegacy(pg) {
+  const conv = boardDescriptions({ ext: { DASH: { pages: [pg] } } })[0];
+  return normPage({ id: pg.id, title: pg.name, widgets: conv ? conv.widgets : [] });
+}
+/** DSH-001: the fixed overview as an editable page; Reset deletes it and the fixed overview shows again */
+export function overviewPage() {
+  const C = (row, id, title, layout) => ({ ...CATALOGUE.find(c => c.id === row).description, id, title, layout });
+  return normPage({ id: OVERVIEW_ID, title: 'Project overview', widgets: [
+    C('C36', 'ov-health', 'Health checks (DCMA)', { x: 0, y: 0, w: 12, h: 2 }),
+    C('C38', 'ov-ms', 'Milestones', { x: 0, y: 2, w: 12, h: 3 }),
+    C('C37', 'ov-float', 'Float distribution', { x: 0, y: 5, w: 4, h: 4 }),
+    C('C25', 'ov-status', 'Activity status', { x: 4, y: 5, w: 4, h: 4 }),
+    C('C05', 'ov-res', 'Resource allocation', { x: 8, y: 5, w: 4, h: 4 }),
+  ] });
+}
+
+// ---------------------------------------------------------------- personal copies (DSH-006): one per user and project, in this browser
+const readAll = (storage) => { try { const j = JSON.parse(storage.getItem(PERSONAL_KEY) || '{}'); return isObj(j) ? j : {}; } catch { return {}; } };
+export function readPersonal(storage, code) { const x = readAll(storage)[code]; return isObj(x) ? boardsOf({ boards: x }) : null; }
+export function writePersonal(storage, code, boards) {
+  const all = readAll(storage); if (boards) all[code] = { pages: boards.pages }; else delete all[code];
+  try { storage.setItem(PERSONAL_KEY, JSON.stringify(all)); return true; } catch { return false; } // storage full or blocked: the copy stays in memory only
+}
