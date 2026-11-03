@@ -1,6 +1,6 @@
 # test:engine-options-clash red on main (2026-11-02)
 
-Status: harness fixed; 12 results still differ, all on one fixture. The baseline recapture needs the owner's sign-off.
+Status: resolved 2026-11-03. The owner accepted today's offshore plan; the `fixture:offshore` row was re-recorded (4 x `504a82c5` -> `bc0866a3`, makespan 42 unchanged) by recomputing every baseline key from the repo copies (`corpus({ keys })`), with no other row changed. `test:engine-options-clash` 329 pass, 0 fail.
 
 ## What failed
 
