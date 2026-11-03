@@ -38,6 +38,13 @@ export const FAST = [
   'test:spider-fld-assign',
   'test:whatsnew',
   'test:cpa',
+  'test:dashboard',
+  'test:dashboard-templates',
+  'test:dashboard-board',
+  'test:dashboard-panes',
+  'test:dashboard-agent',
+  'test:dashboard-addins',
+  'test:spider-modes',
   'test:release-notes',
   'test:motion',
   'test:aud2-nav',
@@ -160,6 +167,9 @@ const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs tes
 const RUNNER = 'group alias of scripts/run-tests.mjs (CODE-15); every suite of the group is a CI step or listed here';
 const UI = 'browser smoke against a dev server on UI_URL; run locally (CLAUDE.md UI smoke list)';
 export const NOT_IN_CI = {
+  'test:dashboard-ui': 'needs a dev server (UI_URL)',
+  'test:dashboard-agent-ui': 'needs a dev server (UI_URL)',
+  'test:dashboard-addins-ui': 'needs a dev server (UI_URL)',
   'test:favs-ui': 'browser suite, needs a dev server (UI_URL)',
   'test:home-tab-ui': UI,
   'test:home-pane-ui': UI,
