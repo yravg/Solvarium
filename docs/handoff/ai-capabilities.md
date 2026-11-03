@@ -10,6 +10,7 @@ Roadmap: [../roadmap/ai-capabilities.md](../roadmap/ai-capabilities.md). Branch 
 | 2 Design board + manager approval | done, one condition (D1) | canvas https://claude.ai/artifact/GcmxLGgMMXtmjW3itqch2F; manager PASS 2026-11-03 with D1 |
 | 3 UI | done | Models page = AI Capabilities nav; Settings > AI Capabilities; `node scripts/test-aicap-ui.mjs` 20/20 on :33047 |
 | 4 Gate, review, CHANGELOG, PR | in progress | fast gate 263/263 after two fixes; test:server* family, security, deploy, dead, build green |
+| AIC-04 Model health pause (after pandacode `model_health`) | done | `app/modelsetup.mjs` `providerFault` + in-memory pause 10 min doubling to 2 h, skipped in the fallback order, `POST /api/model-setup/allow`, paused list on GET/PUT; Orchestration shows "Paused … Allow now"; test:agent 19 `health:` checks, test-aicap-ui green |
 
 ## Open
 
@@ -24,6 +25,7 @@ Roadmap: [../roadmap/ai-capabilities.md](../roadmap/ai-capabilities.md). Branch 
 
 - `app/netguard.mjs` copies `isPrivateAddress` from `server/guard.mjs` (that file is claimed by another session and `server/` is not in the web-app image); test-agent asserts both agree.
 - No address pin on the local server: a DNS rebinding between the check and the fetch is not caught (the hosted API pins).
+- Model health pauses live in server memory (a restart tries every provider again once) and cover only the local server's HTTP providers: Claude (login) through the CLI and the hosted `/api/ai/chat` have no pause.
 
 ## Next
 

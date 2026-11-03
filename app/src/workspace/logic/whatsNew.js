@@ -25,6 +25,8 @@ export const RELEASES = [
     e('AIC-01', 'new', 'AI Capabilities settings', 'The Models page is now AI Capabilities: Agents (Skedy and the coding agents on this computer), AI Provider Accounts with OpenAI and Google Gemini added, and Orchestration with a fallback order. Servers on your network are allowed only after you add them under Local hosts.',
       t('models', 'models-tab-agents', 'Agents: Skedy\'s model and the coding agents found on this computer.'),
       t('models', 'models-tab-orch', 'Orchestration: who answers each task, and who answers when the first choice fails.')),
+    e('AIC-04', 'new', 'Failing models pause', 'A chat model that fails (no connection, key rejected, rate limit, server error) is skipped for 10 minutes, then longer if it fails again, so the next message goes straight to the fallback or the rules instead of waiting. Orchestration shows the pause, with Allow now.',
+      t('models', 'models-tab-orch', 'Orchestration: a paused model says when it is tried again; Allow now tries it on the next message.')),
   ] },
   { id: 'hub-11', date: '2026-11-02', title: 'Home as hub', entries: [
     e('home-pane', 'new', 'Features open beside Home', 'On Home, a feature you open from the menu, the side menu, Start from or Skedy opens in a work pane on the right, as a tab, so your question and the feature sit side by side. Close a tab, pop it out to a window, resize the pane or hide it with Ctrl+\\; it comes back as you left it. A feature that needs a schedule says so when none is open.',

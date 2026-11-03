@@ -174,7 +174,9 @@ function useAiCap(on) {
   React.useEffect(load, [load]);
   const save = (patch) => aicApi('/api/model-setup', { method: 'PUT', body: JSON.stringify(patch) })
     .then(cfg => setSt(s => ({ ...s, cfg, err: '' })), e => setSt(s => ({ ...s, err: e.message })));
-  return { ...st, load, save };
+  const allow = (id) => aicApi('/api/model-setup/allow', { method: 'POST', body: JSON.stringify({ id }) }) // lift a model-health pause (modelsetup.mjs)
+    .then(cfg => setSt(s => ({ ...s, cfg, err: '' })), e => setSt(s => ({ ...s, err: e.message })));
+  return { ...st, load, save, allow };
 }
 
 function ChatDefault({ chat }) {
@@ -273,6 +275,9 @@ function OrchPane({ ms, chat, aic, local }) {
   const pickable = ms.providers.filter(p => p.kind !== 'systemone' && p.kind !== 'claude-cli' && p.id !== chat.value && !fb.includes(p.id));
   const set = (list) => aic.save({ orchestration: { fallback: list } });
   const move = (i, d) => { const l = fb.slice(); [l[i], l[i + d]] = [l[i + d], l[i]]; set(l); };
+  const pausedById = Object.fromEntries(((aic.cfg && aic.cfg.paused) || []).map(h => [h.id, h]));
+  const pause = (id, name) => { const h = pausedById[id]; return h ? <><span className="md-meta md-bad" title={h.reason} data-testid={'aic-paused-' + id}>{tr('ws.aic.paused', { time: new Date(h.until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })}</span>
+    <button type="button" className="btn sm" onClick={() => aic.allow(id)} aria-label={tr('ws.aic.allow_tip', { name })} data-testid={'aic-allow-' + id}>{tr('ws.aic.allow')}</button></> : null; };
   return (
     <div className="md-panel" data-testid="aic-orch">
       <div className="md-head"><h2>{tr('ws.aic.orch')}</h2><span className="md-meta">{tr('ws.aic.orch_intro')}</span></div>
@@ -288,10 +293,10 @@ function OrchPane({ ms, chat, aic, local }) {
       <div className="md-head"><h2>{tr('ws.aic.fallback')}</h2></div>
       {!local ? <div className="md-meta md-intro" data-testid="aic-local-only">{tr('ws.aic.local_only')}</div> : (
         <ol className="md-fb" data-testid="aic-fallback">
-          <li><span className="md-fb-n">1</span><b>{chat.value === 'rules' ? tr('ws.aic.rules') : (byId[chat.value] || {}).name}</b><span className="md-meta">{tr('ws.aic.primary')}</span></li>
+          <li><span className="md-fb-n">1</span><b>{chat.value === 'rules' ? tr('ws.aic.rules') : (byId[chat.value] || {}).name}</b><span className="md-meta">{tr('ws.aic.primary')}</span>{pause(chat.value, (byId[chat.value] || {}).name)}</li>
           {fb.map((id, i) => { const p = byId[id] || { name: id }; return (
             <li key={id} data-testid={'aic-fb-' + id}><span className="md-fb-n">{i + 2}</span><span className={'md-dot ' + (p.ready ? 'ok' : '')} aria-hidden="true" /><b>{p.name}</b>
-              {!p.ready ? <span className="md-meta">{tr('ws.aic.skipped')}</span> : null}<span className="md-gap" />
+              {!p.ready ? <span className="md-meta">{tr('ws.aic.skipped')}</span> : null}{pause(id, p.name)}<span className="md-gap" />
               <button type="button" className="btn sm ghost" disabled={!i} aria-label={tr('ws.aic.up', { name: p.name })} onClick={() => move(i, -1)}>↑</button>
               <button type="button" className="btn sm ghost" disabled={i === fb.length - 1} aria-label={tr('ws.aic.down', { name: p.name })} onClick={() => move(i, 1)}>↓</button>
               <button type="button" className="btn sm ghost" aria-label={tr('ws.aic.remove', { name: p.name })} onClick={() => set(fb.filter(x => x !== id))}>×</button>
