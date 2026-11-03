@@ -201,6 +201,15 @@ const CSS = `
 .c01-chip.ok.sym::before { content: '\\2713'; } .c01-chip.warn.sym::before { content: '!'; } .c01-chip.dash.sym::before { content: '\\2013'; }
 .c01-msg.err::before { content: '\\2717\\a0'; }
 @media (max-width: 720px) { .c01-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .c01-tree { width: 140px; } .c01-split { grid-template-columns: 1fr; } .c01-cols { grid-template-columns: 1fr; } }
+/* Home work pane or a narrow float: the page list goes on top as wrapping chips, the field grid drops to two columns */
+@container wspane (max-width: 700px) {
+  .c01-body { flex-direction: column; }
+  .c01-tree { width: auto; max-height: 40%; border-right: 0; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 2px; }
+  .c01-tree .cap { flex-basis: 100%; }
+  .c01-tree button { width: auto; }
+  .c01-tree button .tag { margin-left: 4px; }
+}
+@container wspane (max-width: 600px) { .c01-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .c01-grid .span3 { grid-column: 1 / -1; } .c01-row > input[type=color] { min-width: 48px; } }
 `;
 
 let injected = false;

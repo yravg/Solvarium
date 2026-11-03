@@ -8,6 +8,10 @@ import { tableToCsv, tableToXlsx } from '../logic/tableExport.js';
 import { download as saveFile, XLSX_MIME } from '../../analysis/quality/xlsx.js';
 import { effectiveReview, applyReview } from '../logic/critThreshold.js';
 import { Seg, Field, NumInput, Badge, Section, WinFrame, thStyle, tdStyle, C, mono, useAppRev, startDateOf, isViewer } from './c03ui.jsx';
+import css from './f06.css?inline';
+import { injectCss } from './injectCss.js';
+
+injectCss('f06', css);
 
 const fmt = (v, unit) => {
   if (v == null || !Number.isFinite(v)) return '—';
@@ -103,7 +107,7 @@ export default function F06Window({ api }) {
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 4, padding: '8px 14px 0' }}>
+      <div className="f06-bar" style={{ display: 'flex', gap: 4, padding: '8px 14px 0' }}>
         <Seg testid="f06-tab" value={tab} onChange={setTab} options={[{ value: 'rows', label: t('ws.f06.tab_rows') }, { value: 'examples', label: t('ws.f06.tab_examples') }, { value: 'consistency', label: t('ws.f06.tab_consistency') }]} />
         <span style={{ flex: 1 }} />
         <button type="button" className="btn ghost" data-testid="f06-reset-layout" onClick={() => { setSort({ key: null, dir: 1 }); if (api.app.gtSet) { api.app.gtSet('sortKey', null); api.app.gtSet('reserveCols', []); api.app.gtSet('spiderCols', ['ff', 'drag', 'crit']); } }}>{t('ws.f06.reset_layout')}</button>

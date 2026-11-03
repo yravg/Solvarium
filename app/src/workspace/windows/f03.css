@@ -1,0 +1,4 @@
+/* F03 Calendars layout. The side column (result, constraints, where used, shading) sits beside the tables; in the Home work pane or a
+   narrow float it goes under them. */
+.f03-main { grid-template-columns: minmax(0, 1fr) 300px; }
+@container wspane (max-width: 760px) { .f03-main { grid-template-columns: minmax(0, 1fr); } }

@@ -7,6 +7,5 @@ export default defineFeature({
   keywords: ['float', 'reserve', 'drag', 'critical', 'threshold', 'flex', 'super', 'free float', 'total float', 'negative float', 'NET', 'NLT'],
   stories: ['SP-06-05', 'SP-06-06', 'SP-06-07', 'SP-06-08', 'SP-18-12', 'SP-20-05', 'SP-05-21'],
   size: { w: 1040, h: 640 },
-  minW: 920, // home-hub Q6: measured by scripts/audit-pane-width.mjs
   load: () => import('../windows/F06Window.jsx'),
 });

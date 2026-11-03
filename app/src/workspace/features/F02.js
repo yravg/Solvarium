@@ -6,6 +6,5 @@ export default defineFeature({
   keywords: ['view menu', 'status bar', 'window title', 'shell', 'chrome', 'f6', 'navigation'],
   stories: ['SP-04-01', 'SP-04-02', 'SP-04-04', 'SP-04-06', 'SP-04-12', 'SP-17-08'],
   size: { w: 620, h: 600 }, icon: 'shell',
-  minW: 640, // home-hub Q6: measured by scripts/audit-pane-width.mjs
   load: () => import('../windows/F02Window.jsx'),
 });
