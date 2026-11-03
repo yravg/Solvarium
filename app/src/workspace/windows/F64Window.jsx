@@ -60,7 +60,7 @@ export default function F64Window({ api, props }) {
   // ---------------- funding vs expense
   const runs = FN.shortfallRuns(rows);
   const renderCharts = () => {
-    const W = 1000, H = 250, L = 56, R = 16, T = 18, B = 30, iw = W - L - R, ih = H - T - B, n = rows.length;
+    const W = 1000, H = 250, L = 56, R = 36, T = 18, B = 30, iw = W - L - R, ih = H - T - B, n = rows.length;
     const max = Math.max(1, ...rows.map(r => Math.max(r.fundCum, r.expCum))), tk = ticks(0, max, 4), top = tk.list[tk.list.length - 1] || max;
     const x = (i) => L + (n > 1 ? i * iw / (n - 1) : iw / 2), y = (v) => T + ih - (v / top) * ih;
     const fl = rows.map((r, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(r.fundCum).toFixed(1)).join(' '), el = rows.map((r, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(r.expCum).toFixed(1)).join(' ');

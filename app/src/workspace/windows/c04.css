@@ -152,10 +152,10 @@
 .c4-pfrun .c4-btn { background: transparent; color: #E8F1EC; border-color: #4C7165; }
 .c4-conflict { position: relative; border: 1px solid var(--warn-line); background: var(--panel); border-radius: 6px; padding: 4px 10px 6px; margin: 2px 0 6px; }
 .c4-conflict > .c4-chip { position: absolute; right: 8px; top: 6px; }
-/* Home work pane fit (home-hub Q6): below 700 px the F66 tab strip wraps and its wide tables scroll in their own box; the F67 round picker
-   keeps a usable width while it has no rounds. Nothing here applies at the windows' normal float size. */
+/* Home work pane fit (home-hub Q6): below 700 px the F66 tab strip wraps and its wide tables scroll in their own box. The F67 round picker
+   keeps a usable width while it has no rounds, at every width. */
+[data-testid="f67"] [data-testid="f67-round-sel"] { min-width: 120px; }
 @container wspane (max-width: 700px) {
   [data-testid="f66"] .c4-tabs { flex-wrap: wrap; }
   [data-testid="f66"] .c4-tbl { display: block; overflow-x: auto; }
-  [data-testid="f67"] [data-testid="f67-round-sel"] { min-width: 120px; }
 }
