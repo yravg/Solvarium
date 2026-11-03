@@ -53,7 +53,10 @@ export function perfAliases(single) {
 /** Rollup output options for the edition. */
 export function perfOutput(single) {
   const groups = Object.entries(PERF.manualChunks);
-  if (single || !groups.length) return {};
+  // the single file holds every module: a plain import() (React.lazy, the late strings, the command system) would otherwise stay a separate
+  // chunk that a file:// or offline page cannot fetch; the x.lazy.js / x.eager.js twins cover the loaders listed above, this covers the rest
+  if (single) return { inlineDynamicImports: true };
+  if (!groups.length) return {};
   return { manualChunks(id) { const n = id.replace(/\\/g, '/'); for (const [name, subs] of groups) if (subs.some(s => n.includes(s))) return name; return undefined; } };
 }
 

@@ -67,6 +67,8 @@ Tick every box in order. When a step fails, stop and fix the cause before you co
 
 No byte limit since 1 Nov 2026 (owner decision): the size may grow on one condition, that the app stays as fast or gets much faster. Speed is the gate: `test:nfr-gates`, `test:perf-budget`, and first load and tab switch measured before and after a change that adds weight. `BUDGET_BYTES` and `CEILING_BYTES` are gone from `app/scripts/test-singlefile-size.mjs`, which keeps its payload and inline script checks. The About window's size meter keeps the 4.0 MB and 4 MiB marks as reference only.
 
+Owner decision 3 Nov 2026: the single file is 7.1 MB (7,311,932 bytes) and that is accepted. The web build loads Home, the window layer, the help overlay, the command system and the late shell strings with plain `import()` (the 1,300 KB initial-JS plan), and a file:// or offline page cannot fetch such a chunk. So `perf.config.mjs` builds the one-entry edition with `inlineDynamicImports`: every module, the ten locale tables included, sits in the one inlined script, and no locale chunk rides apart any more. `test-store-local-ui` (offline, file://) and `test:reports-offline` pass on it.
+
 | Measured | Bytes | Note |
 |---|---|---|
 | 1 Oct 2026 | 1,612,494 (1575 KB) | the first budget was this plus about 10 % |
