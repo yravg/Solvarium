@@ -1,6 +1,6 @@
 # test:engine-options-clash red on main (2026-11-02)
 
-Status: harness fixed; 12 results still differ, all on one fixture. The baseline recapture needs the owner's sign-off.
+Status: resolved 2026-11-03. The owner accepted today's offshore plan; the `fixture:offshore` row was re-recorded (4 x `504a82c5` -> `bc0866a3`, makespan 42 unchanged) by recomputing every baseline key from the repo copies (`corpus({ keys })`), with no other row changed. `test:engine-options-clash` 329 pass, 0 fail.
 
 ## What failed
 
@@ -58,3 +58,29 @@ If the offshore plan of today is accepted, recapture the baseline on the machine
     node scripts/test-engine-options-clash.mjs
 
 The diff must touch only the `fixture:offshore` row (4 x `504a82c5` -> `bc0866a3`). If anything else changes, do not commit.
+
+## PSPLIB standard, online or offline (2026-11-03)
+
+Owner asked: capture online or offline with the same standard, either side may improve it, always in sync.
+
+- The standard is `docs/references/psplib-manifest.json`. It holds the 91 PSPLIB instances of the baseline, in baseline order, each with the sha256 of its text (CRLF read as LF) and its file id in the owner's shared Drive folder.
+- `engine-options-corpus.mjs` `readSm(key)` reads the first source that has the file:
+  1. `AIRL_PSPLIB_DIR` (offline). It accepts `<set> xer.tgz`, `<set>.sm` or the Drive / repo layout `j30.sm`, `j60.sm`, `j1201_j12050`, `j12051-j1260`.
+  2. `app/.psplib-cache` (online, gitignored).
+  3. `public/uploads`.
+
+  A text whose hash differs throws with the key and the path. Nothing falls through to another source.
+- `capture-airl-baseline.mjs` captures the manifest's instances by default, so it no longer re-samples. `--resample` draws a new seeded sample from `AIRL_PSPLIB_DIR` and records it in the manifest. Drive ids for any new instances are then added by hand.
+- `npm run psplib:sync` (from `app/`) has these modes:
+  - no flag: checks the offline sources;
+  - `--online`: also downloads each Drive file and checks it;
+  - `--pull`: downloads from Drive into the cache;
+  - `--adopt local|drive|repo`: the standard takes that side's hashes. Then copy the corrected files to the other sides, recapture, and commit the manifest and the baseline together.
+
+  Drive is read-only from scripts; uploads are done by hand.
+- `test:engine-options-clash` checks that the manifest equals the baseline PSPLIB keys, in order, and that each instance has a hash and a Drive id. The corpus read hash-checks every text.
+- Verified 2026-11-03:
+  - all 91 Drive files equal the repo copies byte for byte;
+  - capture from the repo copy, from the Drive cache and from a local folder in the Drive layout writes a baseline byte-identical to the committed one;
+  - a changed local file fails both capture and sync by name;
+  - `--adopt local` moves exactly that hash.

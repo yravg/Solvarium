@@ -17,6 +17,7 @@
 
 # Ad-hoc screenshots from UI sessions.
 /app/*.png
+/app/shots/plg-qa/
 # Client fixture file names for the tests (see app/scripts/fixtures.mjs).
 /app/scripts/fixtures.local.json
 # Names collected by test-no-client-codes.mjs for the commit-msg hook (client data).
@@ -55,3 +56,5 @@ qa-artifacts/
 
 # Home tab canvas renders: local check output; committed only when publish fails (docs/design/home-tab-canvas/README.md)
 docs/design/home-tab-canvas/renders/
+# PSPLIB files pulled from Drive by app/scripts/psplib-sync.mjs --pull (hash-checked against docs/references/psplib-manifest.json)
+/app/.psplib-cache/
