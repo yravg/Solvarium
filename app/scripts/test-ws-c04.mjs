@@ -96,7 +96,7 @@ await t('F10 aborts: negative duration, negative quantity, link cycle name the o
 });
 await t('F10 aborts on the Spider source: hammock without finish conditions, productivity without productivity, team calendar, negative workload', () => {
   const f = build({
-    acts: [act('A', 16), act('B', 8), act('H', 0, { DPH: 'Hammock' }), act('P', 0, { DPH: 'Productivity', VolPlan: '120' }), act('Q', 0, { DPH: 'Productivity' }), act('W', 8, { Calen: 'CAL' }), act('K', 8)],
+    acts: [act('A', 16), act('B', 8), act('H', 0, { DPH: 'Hammock' }), act('P', 0, { DPH: 'Productivity', VolPlan: '120' }), act('Q', 0, { DPH: 'Productivity' }), act('D', 0, { DPH: 'Productivity', VolFact: '500', FactStart: '01/01/20  08:00:00', FactFin: '01/03/20  17:00:00', DurFact: '24' }), act('W', 8, { Calen: 'CAL' }), act('K', 8)],
     links: [link('A', 'B'), link('A', 'H'), link('B', 'H')],
     over: {
       calendars: [...build({ acts: [] }).calendars, { Code: 'WE', Name: 'Weekends only', WeekCode: 'WWE', Sat: '8', Sun: '8' }],
@@ -108,7 +108,7 @@ await t('F10 aborts on the Spider source: hammock without finish conditions, pro
   const { project } = SP.spiderToProject(f);
   const by = Object.fromEntries(checkAborts(project).rules.map(x => [x.id, x]));
   eq(by.hammockNoFinish.items.map(i => i.ids[0]), ['H'], 'H has only start-side links (FS): no finish condition');
-  eq(by.prodNoProductivity.items.map(i => [i.ids[0], i.vals.why]), [['P', 'assignment'], ['Q', 'volume']], 'P has volume but no assignment, Q has no volume');
+  eq(by.prodNoProductivity.items.map(i => [i.ids[0], i.vals.why]), [['P', 'assignment'], ['Q', 'volume']], 'P has volume but no assignment, Q has no volume; D is complete (FactFin), so it needs no plan volume (review F114)');
   eq(by.teamCalendar.items.map(i => [i.ids[0], i.vals.calendars]), [['W', 'CAL AND WE']], 'W: Mon-Fri activity calendar AND a weekend-only resource never work together');
   eq(by.negProductivity.items.map(i => [i.ids[0], i.vals.what, i.vals.value]), [['K', 'R1.WorkLoadPlan', -4]], 'K: negative workload');
   // cross-check with the minute engine: it detects the same empty calendar intersection (and falls back to the activity calendar)
@@ -169,6 +169,15 @@ await t('F10/F19 commands: CPM, Level, Peaks, Costs on Riverside through the app
   const r3 = runCommand(api, 'cpm', { chainPeaks: false, chainCosts: false }, { log });
   eq([app.state.display, r3.finishWd, !!r3.peaks, !!r3.costs], ['cpm', cpm.makespanWd, false, false], 'CPM again: the CPM is displayed, chains off = no peaks / costs');
   eq(log.list().length, 3, 'three runs logged');
+});
+await t('review F114: the shipped 1km road demo with progress (.005) calculates; its complete Productivity rows have no VolPlan', async () => {
+  const buf = readFileSync(new URL('../public/uploads/demo-files/spider/1km_road.005.sprj', import.meta.url));
+  const { readSchedule } = await import('../src/io/readSchedule.js');
+  const { project } = await readSchedule(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length), '1km_road.005.sprj', {});
+  eq(checkAborts(project).aborts.length, 0, 'no abort (drl, drc, pnd, snb, rlt are Complete)');
+  const { api } = headless(project);
+  const r1 = runCommand(api, 'cpm', {}, {}), r2 = runCommand(api, 'level', {}, {});
+  ok(r1.status === 'ok' && r2.status === 'ok' && r1.finishWd > 0 && r2.finishWd >= r1.finishWd, 'CPM ' + r1.status + ' ' + r1.finishWd + ' wd, Level ' + r2.status + ' ' + r2.finishWd + ' wd');
 });
 await t('F10/F19 commands: an abort stops the calculation and names the objects', () => {
   const p = E.buildConstruction(), { app, api } = headless(p);

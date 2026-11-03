@@ -48,11 +48,13 @@ export function checkAborts(project, ctx = {}) {
     const neg = [];
     for (const r of src.assigns || []) for (const f of ['Number', 'Load', 'WorkLoadPlan']) { const v = num(r[f]); if (v != null && v < 0) neg.push({ ids: [String(r.OperCode)], vals: { id: String(r.OperCode), what: String(r.ResCode) + '.' + f, value: v } }); }
     rules.push(rule('negProductivity', 'check', neg));
-    // a productivity activity derives its duration from volume / productivity: no volume, or no assignment to take the productivity from, cannot be calculated
+    // a productivity activity derives its duration from volume / productivity: no volume, or no assignment to take the productivity from, cannot be calculated.
+    // A complete one keeps its actual dates and DurFact (io/spider.js spiderProgress) and Spider stores only VolFact for it: nothing to derive (review F114).
     const assigned = new Set([...(src.assigns || []), ...(src.assignsResourcesMults || [])].map(r => String(r.OperCode)));
+    const done = new Set(acts.filter(a => a.status === 'Complete').map(a => String(a.id)));
     const prod = [];
     for (const a of src.activities || []) {
-      if (String(a.DPH) !== 'Productivity') continue;
+      if (String(a.DPH) !== 'Productivity' || done.has(String(a.Code))) continue;
       const v = num(a.VolPlan), c = String(a.Code);
       if (!(v > 0) || !assigned.has(c)) prod.push({ ids: [c], vals: { id: c, name: String(a.Name || ''), why: !(v > 0) ? 'volume' : 'assignment' } });
     }
