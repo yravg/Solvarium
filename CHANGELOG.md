@@ -7,6 +7,7 @@
 - Calculation: a completed Productivity activity no longer aborts CPM and Level for "no volume" (the 1km road demo with progress calculates again); Optimize is refused while the last calculation failed, never replaces the plan with a longer one, and its result says "AIRL day grid".
 - Spider: Optimization (Solvarium) works on projects with completed or started activities; a skill asked with Number 2 books two different members, not one person twice; a crew that needs more of a resource than its Number is listed under "quantity above capacity".
 - Demos: the P6 and Spider demo files are now in the deployed app (they were left out of the image, so every one said "not found").
+- Projects: Save version says "Saving version…" at once, ignores a second click while the save runs, and ends with the saved version and its data date.
 - Import: a plain CSV or tab-separated TXT task list imports through the spreadsheet readers (Task / Start / End, or the column mapper) instead of stopping at "no oper table".
 
 - Gantt panes from the dashboard (DSH step 3): a pane can be any dashboard chart description, drawn on the Gantt timescale with the same values; pick a Mode (Gantt layout or imported Spider Mode) to load its panes; no 4-pane cap for description panes (the Gantt scrolls); Place in dashboard puts the panes on the first board page (one undo step). New suite `scripts/test-dashboard-panes.mjs`.

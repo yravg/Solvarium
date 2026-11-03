@@ -201,12 +201,15 @@ export const projectActions = {
   },
   // Save version: the open version snapshots the working schedule (edits, start date); any other row clones its stored payload.
   async projSaveVersion(cutoffId) {
+    if (this._savingVersion) return null; // review F117: a second click while the first save runs would write a second version
+    this._savingVersion = true;
     try {
       const autoId = this.histAutoId ? this.histAutoId() : null;
       const a = this.projActive();
       const isOpen = !!a && a.cutoff.id === cutoffId;
       const why = saveRefusal(isOpen ? this.project : null); // W-58: edition cap / Free Viewer; null unless an edition is chosen
       if (why) { this.toastUndo(why); return null; }
+      this.toastUndo('Saving version…', 60000); // review F117: say so at once; the save can take several seconds
       const c = await this.projApi.saveVersion(cutoffId, isOpen ? { project: this.project, startDate: this.state.startDate } : {});
       if (isOpen) {
         this._custom.project = (await this.projApi.loadVersion(c.id)).project;
@@ -217,8 +220,9 @@ export const projectActions = {
       await this.projLoad();
       if (this.histSaved) await this.histSaved(c, isOpen, autoId); // backup, undo journal, autosave cleared (state/history.js, F05)
       if (isOpen && this.wsHook) this.wsHook('project.saved', { id: c.id }); // PLG-042 extension hooks, warn only
+      this.toastUndo('Saved ' + c.label + ' · data date ' + c.cutoff_date);
       return c;
-    } catch (err) { this.projErr(err); return null; }
+    } catch (err) { this.projErr(err); return null; } finally { this._savingVersion = false; }
   },
   async projPatchCutoff(cid, body, closeProps) {
     try {
