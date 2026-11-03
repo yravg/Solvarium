@@ -5,7 +5,7 @@
 //   STORAGE_KEYS      localStorage keys that more than one file reads (scripts/test-ids.mjs keeps them out of other files)
 
 export const TAB = Object.freeze({
-  projects: 'projects', dash: 'dash', gantt: 'gantt', data: 'data', agent: 'agent', models: 'models',
+  home: 'home', projects: 'projects', dash: 'dash', gantt: 'gantt', data: 'data', agent: 'agent', models: 'models',
   assurance: 'assurance', forensics: 'forensics', risk: 'risk', timecost: 'timecost', reports: 'reports',
   sim: 'sim', how: 'how', drag: 'drag', valid: 'valid', planlab: 'planlab',
 });

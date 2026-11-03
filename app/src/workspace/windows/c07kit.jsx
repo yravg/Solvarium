@@ -11,11 +11,11 @@ import * as MT from '../logic/materials.js';
 import { costBasis } from '../logic/eva.js';
 import { makeCtx } from '../logic/ctx.js';
 import c07 from '../../i18n/ws/c07.js';
-import { TABLES } from '../../i18n/index.js';
+import { addStrings } from '../../i18n/index.js';
 
 injectCss('c07', css);
 // the strings travel with the window chunk, not the main one: registered once, English and Indonesian (other locales fall back to English per key)
-Object.assign(TABLES.en, c07.en); if (TABLES.id) Object.assign(TABLES.id, c07.id);
+addStrings(c07);
 
 export const useT = (api) => React.useCallback((k, v) => api.t('ws.c7.' + k, v), [api]);
 

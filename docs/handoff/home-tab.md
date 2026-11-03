@@ -8,8 +8,13 @@ Canvas source, B1 source and Milestone references are in the repo: start at `doc
 |---|---|---|
 | PRD | done, settled to canvas v3 | 52 rows, HOM-001 to HOM-114, B1 mapping table. Rows not on the canvas are marked |
 | Canvas | version 4 published 2026-11-02 | `build.mjs` then `render.mjs`: `errs []`, no overflow, no broken image; every HM15 view checked for sideways overflow; renders read by eye |
-| 1 Owner approval | waiting on the owner | Q1 to Q8 answered 2026-11-02. Version 4 waits for review: HM15 tabs and items, the Alerts group, the open points below |
-| 2 to 12 Build | open | nothing built |
+| 1 Owner approval | done 2026-11-02 | Owner approved canvas version 4 as drawn, the three HM15 points included: items map to `commands.js`, New project stays as the menu bar action, Alerts stays in the side menu |
+| 2 Tab, page shell, menu bar | done 2026-11-02 | `test:home-tab` (core, strings, wiring), `test:home-tab-ui` 25/25 on the dev server, `test:ws-w2`, `test:nav-mode`; `test:ws-w2-ui` fails only the three checks that fail on main |
+| 3 Composer and Send | done 2026-11-02 | `test:home-composer`; a question sent on Home lands in the Assist thread (UI test). Stop (HOM-014) on Home and Assist through a turn token (`agent/turn.js`), Retry (HOM-062) when no answer comes: done 2026-11-02 |
+| 4 Start from and Recent | done 2026-11-02 | `test:home-starts`; starts run, health/critical/summary send the preset in a new Assist chat, cards and table match Projects, thumbnails drawn from the latest version's dates. Demos fill a short list, tagged Demo (HOM-031): done 2026-11-02 |
+| 5 Dropzone and import | done 2026-11-02 | `test:home-drop`; B1 Dropzone vendored to `app/vendor/yravg-b1/components/dropzone.t1.jsx` (React 18), every guard extension incl. .sprj, Cancel leaves the project unchanged. Check inside the composer (HOM-023), composer drop highlight below 1100 px (HOM-080), Recent folds while reading (HOM-022): done 2026-11-02 |
+| 6 Errors | done 2026-11-02 | `test:home-import`; failure panel inside the composer with role=alert, Try another file, Retry, Copy details, no toast on Home (HOM-060), one message per guard case (HOM-061), Skedy · Rules chip after a provider failure (HOM-063). `test:home-tab-ui` 130/130 |
+| 7 to 12 Build | open | step 7 (no project) next |
 
 ## Decisions taken
 
@@ -56,6 +61,24 @@ Canvas source, B1 source and Milestone references are in the repo: start at `doc
 - No palette command exists for New project (`menuBar.js` action `new-project`), New chat (Assist) or Templates. HM15 marks the first two amber and leaves Templates out of Places.
 - Alerts is a side menu group that HOM-008 does not list. Confirm or move it.
 
+## Step 2 notes (2026-11-02)
+
+- Core `app/src/workspace/logic/homeMenu.js` (menu model, item state, width fold, greeting, context line, side schedules); view `app/src/views/HomeTab.jsx`, lazy; strings `app/src/i18n/ws/home.js`.
+- `home` is the first main tab and the first group; `#tab=home` is Home (the old alias to Projects is gone); a fresh start opens Home, a deep link keeps its screen.
+- On Home the ribbon row, document row, unsaved banner, Navigator, right dock and bottom panel do not render; their stored state is untouched. Quick pins move to the title row there.
+- "No project" on Home is `projActive()` (HOM-040), not the built-in sample.
+- Twelve groups: the compact tab row now holds up to 1599 px (`design/b1.css`), so 1500 px does not overflow.
+- Not yet: Cards or Table in the View tab (step 4), the Notification Stack and other B1 pieces (steps 5 and 11), New chat opens Assist (a fresh session there is step 3).
+
+## Owner decisions open (2026-11-02)
+
+- HOM-062 reading: a provider error that the rule engine then answers counts as answered, so Retry shows only when no answer comes at all. The PRD acceptance line expects Retry after any provider error. Confirm the reading or ask for Retry there too.
+- HOM-043 with demos: on an empty store "No schedules yet" still shows, and the demo cards fill below it. Hiding the panel when demos fill would change HOM-043.
+- HOM-024: the sheet picker, Spider login and mapper keep working from Home but are not re-run by the browser test.
+- After Dismiss of a failed import, the vendored Dropzone keeps the failed row until Clear or Remove.
+- Engine baseline: `docs/handoff/engine-options-clash.md` (12 offshore fixture results differ, finish unchanged; recapture needs the owner's machine and sign-off).
+- Bundle budget (owner: run the five-step plan, keep 950 KB): done 2026-11-02, initial JS 1676 -> 1278 KB gzip (i18n split and lazy Indonesian, command system, WindowHost and HelpHost, Monte Carlo setup and Select fields, GanttTab). Budget kept, `test:perf-budget` still red: nothing broke, the plan itself tops out near 1090 KB. Left for 950: the scheduling path structures/filterBuilder -> tableEngine (~200 KB), the Gantt state mixins (~110), the agent mixins (~140, agentVals draws the header chip and Home composer at first paint), en.js by area (77), feature descriptors (61), io/spider.js (imported by ~20 core modules). Each needs a structural change, not a lazy import. Owner decides: a structural round, or a new budget.
+
 ## Known limits
 
 - Arabic right-to-left has a PRD row and no board.
@@ -68,4 +91,4 @@ Canvas source, B1 source and Milestone references are in the repo: start at `doc
 
 ## Next step
 
-Owner reviews canvas version 4, HM15 first, and answers the three open points above. Then fix the HOM-007 wording, mark the HM15 row of "Needs a board before build" in the PRD as done, and start step 2. No app code until the owner approves.
+Step 6 of `docs/roadmap/home-tab.md` (errors, HOM-060 to 063), then the open items of steps 3 to 5 listed in the table. `test:home-tab-ui` holds 83 checks over steps 2 to 5 (dev server).

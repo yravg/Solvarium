@@ -3,7 +3,6 @@ import { tr as trWs } from '../i18n/index.js';
 import { CATALOG, isTutorial, latestCutoff } from '../projects/store.js';
 import { openDemoProject, openBenchmark } from '../projects/demo.js';
 import { activeProvider, providerReady } from '../agent/models.js';
-import { openBuilt, trIn } from '../agent/scheduleBuilder.js';
 import { saveScheduleModel } from '../projects/p6schedule.js';
 import { saveSourceXer, loadSourceXer } from '../projects/sourceXer.js';
 import { saveSourceXlsx, loadSourceXlsx } from '../projects/sourceXlsx.js';
@@ -109,6 +108,7 @@ export const projectActions = {
   // T-61-14: open on the Gantt tab; Undo (10 s) removes the project or version and returns to the previous screen.
   async builderOpen(res, mode, lang) {
     const a = this.projActive(), prevTab = this.state.tab, prevDs = this.state.datasetKey;
+    const { openBuilt, trIn } = await import('../agent/scheduleBuilder.js'); // the builder and its two language tables load with it
     const r = await openBuilt(this.projApi, res, mode, { cutoffId: a && a.cutoff.id, today: new Date().toISOString().slice(0, 10) });
     const rows = await this.projLoad();
     if (!(await this.projOpen(rows.find(p => p.id === r.projectId), r.cutoffId))) throw new Error(this.state.projUi.error || 'Open failed');

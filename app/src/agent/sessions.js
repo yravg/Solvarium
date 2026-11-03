@@ -1,5 +1,5 @@
 // Chat sessions for the scheduling agent: local-first, one JSON array under one key.
-// A session is { id, title, project, version, preset, created, updated, turns, tags?, forkOf? }
+// A session is { id, title, project, version, preset, created, updated, turns, tags?, forkOf?, status?, pinned?, paneTabs?, outputs?, changes? }
 // where turns are the agent messages exactly as App keeps them in state.agent.msgs.
 import { STORAGE_KEYS } from '../ids.js';
 const KEY = STORAGE_KEYS.sessions;
@@ -33,6 +33,12 @@ export function createSessions(storage, now = () => Date.now()) {
       s.tags = parseTags(text);
       return write(list) ? s : null;
     },
+    // home-hub SES-008: the Session rail's own fields (additive; workspace/logic/sessionRail.js `migrate` reads old records); `updated` stays
+    patch(id, fields) {
+      const list = read(); const s = list.find(x => x.id === id); if (!s) return null;
+      for (const k of ['status', 'pinned', 'paneTabs', 'outputs', 'changes']) if (fields && k in fields) s[k] = fields[k];
+      return write(list) ? s : null;
+    },
     fork(id, until) {
       const src = read().find(x => x.id === id); if (!src) return null;
       const s = { ...src, id: uid(), title: (src.title || 'chat') + ' (fork)', created: now(), updated: now(), turns: src.turns.slice(0, until + 1), forkOf: id };
@@ -43,7 +49,25 @@ export function createSessions(storage, now = () => Date.now()) {
   };
 }
 
-export const providerOf = (s) => ((s.turns || []).some(t => /^llm/.test(t.mode || '')) ? 'llm' : 'rules');
+// home-hub SES-009: two devices write the one session list of an organisation (projects/remoteStorage.js). Merged three ways by id against
+// `prior` (the list this device read): a session added on either side stays; a delete holds unless the other side changed that session;
+// a session both changed keeps the newer `updated` (a tie keeps mine). Newest first, capped as the store is.
+export function mergeSessionLists(prior, mine, theirs) {
+  const map = (l) => new Map((Array.isArray(l) ? l : []).filter(s => s && s.id).map(s => [s.id, s]));
+  const P = map(prior), M = map(mine), T = map(theirs), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const out = [];
+  for (const id of new Set([...M.keys(), ...T.keys()])) {
+    const p = P.get(id), m = M.get(id), t = T.get(id);
+    if (m && t) out.push(same(m, p) ? t : same(t, p) ? m : (t.updated || 0) > (m.updated || 0) ? t : m);
+    else if (m) { if (!p || !same(m, p)) out.push(m); } // they deleted it: gone unless I changed it
+    else if (!p || !same(t, p)) out.push(t); // I deleted it: gone unless they changed it
+  }
+  return out.sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, MAX);
+}
+const parseList = (text) => { try { const v = JSON.parse(text); return Array.isArray(v) ? v : []; } catch { return []; } };
+export const mergeSessionText = (prior, mine, theirs) => JSON.stringify(mergeSessionLists(prior === undefined ? [] : parseList(prior), parseList(mine), parseList(theirs)));
+
+export const providerOf =(s) => ((s.turns || []).some(t => /^llm/.test(t.mode || '')) ? 'llm' : 'rules');
 
 export function bucketSessions(list, query = '', now = Date.now()) {
   const f = String(query).trim().toLowerCase();

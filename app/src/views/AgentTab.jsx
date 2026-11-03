@@ -8,7 +8,7 @@ import { templateGroups } from '../agent/templates.js';
 import { InlineHashes, PillLabels, AgentAvatar, Markdown, ProcessingSteps, StepsFold, MatchRows } from './AgentBits.jsx';
 import MentionInput from './MentionInput.jsx';
 import BrainView from './BrainView.jsx';
-import ScheduleBuilder from './ScheduleBuilder.jsx';
+const ScheduleBuilder = React.lazy(() => import('./ScheduleBuilder.jsx')); // loads with its two language tables when the planner opens it
 import AuditLogView from './AuditLogView.jsx';
 import LazyBoundary from './LazyBoundary.jsx';
 import { tr } from '../i18n/index.js';
@@ -18,6 +18,9 @@ import { Select, Table, Tabs, Th } from '../design/ui/index.jsx';
 import './agent-page.css';
 import { modelLabel } from '../agent/models.js';
 import { canEdit, useRole } from '../projects/role.js';
+import { sendControl, lastTurn, turnOutcome, failReason, retryPrompt } from '../workspace/logic/homeComposer.js';
+import { bestEffort } from '../util/safe.js';
+import { FirstLookToggle } from './HomeFirstLook.jsx';
 
 const mono = "var(--font-mono)";
 const card = { background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 8 };
@@ -284,9 +287,10 @@ export function SpeedToggle({ chat, dock }) {
   return <button type="button" className={(dock ? 'dk-btn sm' + (fast ? ' pri' : '') : 'btn sm ghost' + (fast ? ' on' : ''))} data-testid="agent-speed" aria-pressed={fast} title={tr('agenttab.speed_tip')} onClick={() => chat.onSpeed(fast ? 'slow' : 'fast')}>{tr('agenttab.speed_fast')}</button>;
 }
 
+const ModSlash = React.lazy(() => import('./mods/ModSlots.jsx').then(m => ({ default: m.ModSlash }))); // MOD-007: the / list, on demand
 const AgentCards = React.lazy(() => import('./AgentCards.jsx')); // question card and key outputs load with the first reply that has one
 
-export default function AgentTab({ v, compact = false, act = null }) {
+export default function AgentTab({ v, compact = false, act = null, app = null }) {
   const [input, setInput] = useState('');
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [examplesOpen, setExamplesOpen] = useState(false);
@@ -346,8 +350,28 @@ export default function AgentTab({ v, compact = false, act = null }) {
     };
   }, [anyOpen]);
 
-  const send = () => { const t = input.trim(); if (!t) return; setInput(''); v.onAgentSend(t); };
+  const sent = useRef(''), ctl = sendControl(input, v.agBusy); // HOM-014: the Home rule, Send or Stop
+  const ask = (t) => Promise.resolve(v.onAgentSend(t)).catch(bestEffort('Assist send: a turn that threw reads as not answered, with Retry'));
+  const slash = useRef(null); // MOD-007: a / command runs as a built-in preset or a mod command, not as a question
+  const send = () => { const t = input.trim(); if (!t) return; if (slash.current && slash.current.run(t)) { setInput(''); return; } sent.current = t; setInput(''); ask(t); };
+  const slashList = app && input.startsWith('/') ? <div className="smod-slash-host"><React.Suspense fallback={null}><ModSlash app={app} text={input} ctl={slash} onBuiltin={(t) => { setInput(''); ask(t); }} onRan={() => setInput('')} /></React.Suspense></div> : null;
+  const stop = () => { if (v.onAgentStop && v.onAgentStop()) setInput(s => (s.trim() ? s : sent.current)); }; // Stop keeps the typed text
   const sendText = (t) => { setExamplesOpen(false); setTemplatesOpen(false); v.onAgentSend(t); };
+  // the Retry rule of Home (workspace/logic/homeComposer.js retryPrompt): a line under the last reply when the model failed or nothing answered
+  const raw = v.agMsgs.map(m => m.raw), lt = lastTurn(raw), out = lt && !v.agBusy ? turnOutcome(raw, lt.from, lt.text) : null;
+  const rp = out ? retryPrompt(out, failReason(raw, lt.from, lt.text)) : null, kept = useRef('');
+  useEffect(() => { // nothing answered: the text sent from this box comes back, once per turn
+    const id = lt ? lt.from + ':' + lt.text : '';
+    if (!rp || rp.action !== 'retry' || kept.current === id) return;
+    kept.current = id;
+    if (sent.current === lt.text) setInput(s => (s.trim() ? s : lt.text));
+  }, [rp && rp.action, lt && lt.from]); // eslint-disable-line react-hooks/exhaustive-deps
+  const retry = () => { sent.current = lt.text; setInput(s => (s.trim() === lt.text ? '' : s)); ask(lt.text); };
+  const retryLine = rp && rp.action ? (
+    <div role="status" data-testid="ag-retry-line" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--muted)' }}>
+      <span>{tr(rp.textKey, { ...rp.vals, reason: rp.reasonKey ? tr(rp.reasonKey) : '' })}</span>
+      <button type="button" className="btn ghost ag-tiny link" data-testid="ag-retry" onClick={retry}>{tr(rp.buttonKey)}</button>
+    </div>) : null;
   const groups = v.agEntityGroups || { activity: [], wbs: [], code: [] };
   let wbsLabels; const labelsOf = () => wbsLabels || (wbsLabels = pillLabels(groups.wbs)); // once per render, only when a message shows a pill
   const scenarios = v.agScenarios || [];
@@ -359,7 +383,7 @@ export default function AgentTab({ v, compact = false, act = null }) {
   if (compact) return ( // the drawer
     <div style={{ height: '100%', minHeight: 0, minWidth: 0, overflow: 'hidden', display: 'grid', gridTemplateColumns: '1fr', gridTemplateRows: '1fr', gap: 0, padding: 0, background: 'var(--card)' }}>
       <div style={{ ...card, display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0, overflow: 'hidden', borderRadius: 0, border: 'none', position: 'relative' }}>
-        {building ? <ScheduleBuilder b={v.builder} onClose={() => setBuilding(false)} /> : null}
+        {building ? <React.Suspense fallback={null}><ScheduleBuilder b={v.builder} onClose={() => setBuilding(false)} /></React.Suspense> : null}
         {auditOpen ? <AuditLogView project={v.agProjectCode} onClose={() => setAuditOpen(false)} /> : null}
         <div ref={examplesWrapRef} style={{ padding: '0 10px', height: 28, display: 'flex', alignItems: 'center', gap: 8, borderBottom: '1px solid var(--line)', flexWrap: 'nowrap', position: 'relative', zIndex: anyOpen ? 40 : undefined, flex: 'none' }}>
           <button type="button" className="ib" aria-label={tr('ws.ag.menu')} title={tr('ws.ag.menu')} aria-expanded={topMenu} aria-haspopup="menu" data-testid="agent-top-menu" onClick={() => { setTopMenu(o => !o); setExamplesOpen(false); setTemplatesOpen(false); }}>{'⋯'}</button>
@@ -467,6 +491,7 @@ export default function AgentTab({ v, compact = false, act = null }) {
               {m.text ? <MsgTools m={m} /> : null}
             </div>
           ))}
+          {retryLine}
 
           {v.agBusy ? (
             <div style={{ alignSelf: 'stretch' }}>
@@ -482,9 +507,10 @@ export default function AgentTab({ v, compact = false, act = null }) {
 
         <div data-testid="agent-composer" className="composer-wrap compact">
           <div className="composer-card">
+            {slashList}
             <div style={{ display: 'flex', gap: 6, alignItems: 'flex-end' }}>
               <MentionInput value={input} onChange={setInput} onSubmit={send} disabled={false} groups={groups} compact inputRef={inputRef} placeholder={tr('agenttab.ask_or_instruct_use_for_activities_wbs')} />
-              <button onClick={send} disabled={v.agBusy} aria-label={tr('ws.ag.send')} title={tr('ws.ag.send')} className="btn primary" style={{ width: 32, height: 30, padding: 0, flex: 'none', display: 'inline-grid', placeItems: 'center', opacity: v.agBusy ? 0.5 : 1 }}><G n="chevu" s={14} /></button>
+              <button onClick={ctl.mode === 'stop' ? stop : send} data-testid={ctl.mode === 'stop' ? 'ag-stop' : 'ag-send'} aria-label={tr(ctl.mode === 'stop' ? 'ws.ag.stop' : 'ws.ag.send')} title={tr(ctl.mode === 'stop' ? 'ws.ag.stop' : 'ws.ag.send')} className="btn primary" style={{ width: 32, height: 30, padding: 0, flex: 'none', display: 'inline-grid', placeItems: 'center' }}><G n={ctl.mode === 'stop' ? 'x' : 'chevu'} s={14} /></button>
             </div>
           </div>
         </div>
@@ -547,7 +573,7 @@ export default function AgentTab({ v, compact = false, act = null }) {
       </Rail>
 
       <main className="ag-main">
-        {building ? <ScheduleBuilder b={v.builder} onClose={() => setBuilding(false)} /> : null}
+        {building ? <React.Suspense fallback={null}><ScheduleBuilder b={v.builder} onClose={() => setBuilding(false)} /></React.Suspense> : null}
         {auditOpen ? <AuditLogView project={v.agProjectCode} onClose={() => setAuditOpen(false)} /> : null}
         <div ref={examplesWrapRef} className="ag-bar" style={{ zIndex: anyOpen ? 40 : undefined }}>
           <Tabs label={tr('ws.asst.view')} value={v.agView === 'network' ? 'network' : 'thread'} onChange={v.onAgView}
@@ -557,6 +583,7 @@ export default function AgentTab({ v, compact = false, act = null }) {
             <button type="button" className="btn ghost" onClick={() => { setTemplatesOpen(o => !o); setExamplesOpen(false); }} aria-expanded={templatesOpen} aria-haspopup="dialog" title={tr('agenttab.query_templates_the_agent_understands')}>{tr('agenttab.templates')}<G n="chevd" s={12} /></button>
             <button type="button" className="btn" onClick={() => setBuilding(true)} data-testid="agent-build">{tr('builder.open_btn')}</button>
             <button type="button" className="btn" onClick={() => setAuditOpen(true)} data-testid="agent-audit">{tr('audit.open_btn')}</button>
+            {app ? <FirstLookToggle app={app} testid="agent-first-look-toggle" /> : null}
             <span className="tag ag-status" style={{ color: v.agStatusColor }}>{v.agStatus}</span>
           </div>
           {templatesOpen ? <TemplatesCard project={v.agProject} onSend={sendText} onClose={() => setTemplatesOpen(false)} /> : null}
@@ -622,6 +649,7 @@ export default function AgentTab({ v, compact = false, act = null }) {
                   {m.text ? <MsgTools m={m} /> : null}
                 </div>
               ))}
+              {retryLine}
 
               {v.agBusy ? (
                 <div className="ag-msg">
@@ -654,11 +682,12 @@ export default function AgentTab({ v, compact = false, act = null }) {
                 <button type="button" className="btn ghost ag-tiny ag-end" onClick={toggleCollapsed} aria-expanded="true">{tr('ws.asst.collapse')}</button>
               </div>
               <div className="composer-card">
+                {slashList}
                 <div className="ag-send">
                   <button type="button" className="ag-ib" onClick={() => { setInput(s => (s.endsWith('#') ? s : (s && !/\s$/.test(s) ? s + ' #' : s + '#'))); inputRef.current?.focus(); }}
                     title={tr('agenttab.mention_activity_wbs_activity_code')} aria-label={tr('agenttab.mention_activity_wbs_activity_code')}>#</button>
                   <MentionInput value={input} onChange={setInput} onSubmit={send} disabled={false} groups={groups} inputRef={inputRef} placeholder={tr('agenttab.ask_questions_or_instruct_the_agents_to')} />
-                  <button type="button" className="btn primary send-pill" onClick={send} disabled={v.agBusy}>{tr('agenttab.send')}</button>
+                  <button type="button" className="btn primary send-pill" onClick={ctl.mode === 'stop' ? stop : send} data-testid={ctl.mode === 'stop' ? 'ag-stop' : 'ag-send-pill'}>{tr(ctl.mode === 'stop' ? 'ws.ag.stop' : 'agenttab.send')}</button>
                 </div>
                 <div className="composer-bar">
                   <button type="button" className="ag-ib" title={tr('import.attach_title')} aria-label={tr('import.attach_title')} onClick={() => fileRef.current?.click()}><G n="clip" s={14} /></button>

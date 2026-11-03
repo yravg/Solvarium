@@ -9,6 +9,7 @@ import { normalizeSettings } from '../../analysis/gantt/settings.js';
 import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.js';
 import IndicatorTiles from '../../views/IndicatorTiles.jsx';
 import F52Markers from './F52Markers.jsx';
+import './f52.css';
 import { Seg, Field, NumInput, Badge, Section, WinFrame, C, mono, inputStyle, useAppRev, useViewer, thStyle, tdStyle } from './c03ui.jsx';
 
 const FIELDS = ['tf', 'ff', 'dur', 'pct', 'margin', 'costRatio', 'spi', 'cpi', 'sp', 'buffer', 'user'];
@@ -99,7 +100,7 @@ export default function F52Window({ api, props }) {
       </div>
 
       {tab === 'signals' ? (
-        <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '220px 1fr', overflow: 'hidden' }}>
+        <div className="f52-split" style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '220px 1fr', overflow: 'hidden' }}>
           <div style={{ borderRight: '1px solid ' + C.line, overflow: 'auto', padding: 8 }} data-testid="f52-siglist">
             {Object.values(sigs).map(sg => (
               <button key={sg.code} type="button" data-testid={'f52-sig-' + sg.code} onClick={() => { setSel(sg.code); setDraft(null); }}
@@ -129,7 +130,7 @@ export default function F52Window({ api, props }) {
                     <td style={td}><input style={{ ...inputStyle, width: 70 }} aria-label={t('ws.f52.from')} data-testid={'f52-from-' + i} defaultValue={it.from == null ? '' : it.from} key={'f' + sel + i + (it.from == null ? '' : it.from)} onBlur={e => { const v = num(e.target.value); if (v !== it.from) edit(d => { d.intervals[i].from = v; }); }} /></td>
                     <td style={td}><input style={{ ...inputStyle, width: 70 }} aria-label={t('ws.f52.to')} data-testid={'f52-to-' + i} defaultValue={it.to == null ? '' : it.to} key={'t' + sel + i + (it.to == null ? '' : it.to)} onBlur={e => { const v = num(e.target.value); if (v !== it.to) edit(d => { d.intervals[i].to = v; }); }} /></td>
                     <td style={td}><input style={{ ...inputStyle, width: 54 }} aria-label={t('ws.f52.icode')} data-testid={'f52-icode-' + i} value={it.code || ''} onChange={e => edit(d => { d.intervals[i].code = e.target.value; })} /></td>
-                    <td style={td}><input type="color" aria-label={t('ws.f52.colour')} data-testid={'f52-color-' + i} value={(it.color || '#888888').toLowerCase()} onChange={e => edit(d => { d.intervals[i].color = e.target.value; })} style={{ width: 30, height: 22, padding: 0, border: '1px solid ' + C.line2, borderRadius: 4 }} /></td>
+                    <td style={td}><input type="color" aria-label={t('ws.f52.colour')} data-testid={'f52-color-' + i} value={(it.color || '#888888').toLowerCase()} onChange={e => edit(d => { d.intervals[i].color = e.target.value; })} style={{ width: 48, height: 22, padding: 0, border: '1px solid ' + C.line2, borderRadius: 4 }} /></td>
                     <td style={td}>
                       <select aria-label={t('ws.f52.icon')} data-testid={'f52-icon-' + i} style={inputStyle} value={it.icon || ''} onChange={e => edit(d => { d.intervals[i].icon = e.target.value || null; })}>
                         <option value="">{t('ws.f52.icon_none')}</option>{ICON_NAMES.map(n => <option key={n} value={n}>{ICONS[n]} {n}</option>)}
@@ -188,11 +189,11 @@ export default function F52Window({ api, props }) {
                 <tr key={k} data-testid={'f52-type-' + k}>
                   <td style={{ ...td, fontWeight: 700 }}>{k}</td>
                   <td style={td}><input style={{ ...inputStyle, width: '100%', minWidth: 160 }} data-testid={'f52-tdesc-' + k} defaultValue={types[k].desc} key={types[k].desc} onBlur={e => { if (e.target.value !== types[k].desc) setType(k, { desc: e.target.value }); }} /></td>
-                  <td style={td}><input type="color" data-testid={'f52-tcolor-' + k} value={types[k].color.toLowerCase()} onChange={e => setType(k, { color: e.target.value })} style={{ width: 30, height: 22, padding: 0, border: '1px solid ' + C.line2, borderRadius: 4 }} disabled={viewer} /></td>
+                  <td style={td}><input type="color" data-testid={'f52-tcolor-' + k} value={types[k].color.toLowerCase()} onChange={e => setType(k, { color: e.target.value })} style={{ width: 48, height: 22, padding: 0, border: '1px solid ' + C.line2, borderRadius: 4 }} disabled={viewer} /></td>
                   <td style={td}><select style={inputStyle} data-testid={'f52-tline-' + k} value={types[k].line} onChange={e => setType(k, { line: e.target.value })} disabled={viewer}>{LINE_FORMS.map(l => <option key={l} value={l}>{t('ws.f52.line_' + l)}</option>)}</select></td>
                   <td style={td}><span style={{ display: 'inline-flex', gap: 4 }}>
-                    <input type="color" data-testid={'f52-t2d1-' + k} value={types[k].color2d1.toLowerCase()} onChange={e => setType(k, { color2d1: e.target.value })} style={{ width: 26, height: 20, padding: 0, border: '1px solid ' + C.line2, borderRadius: 4 }} disabled={viewer} />
-                    <input type="color" data-testid={'f52-t2d2-' + k} value={types[k].color2d2.toLowerCase()} onChange={e => setType(k, { color2d2: e.target.value })} style={{ width: 26, height: 20, padding: 0, border: '1px solid ' + C.line2, borderRadius: 4 }} disabled={viewer} /></span></td>
+                    <input type="color" data-testid={'f52-t2d1-' + k} value={types[k].color2d1.toLowerCase()} onChange={e => setType(k, { color2d1: e.target.value })} style={{ width: 48, height: 20, padding: 0, border: '1px solid ' + C.line2, borderRadius: 4 }} disabled={viewer} />
+                    <input type="color" data-testid={'f52-t2d2-' + k} value={types[k].color2d2.toLowerCase()} onChange={e => setType(k, { color2d2: e.target.value })} style={{ width: 48, height: 20, padding: 0, border: '1px solid ' + C.line2, borderRadius: 4 }} disabled={viewer} /></span></td>
                   <td style={td}><input type="checkbox" data-testid={'f52-t2dshow-' + k} checked={types[k].show2d} onChange={e => setType(k, { show2d: e.target.checked })} disabled={viewer} /></td>
                 </tr>))}</tbody>
             </table>

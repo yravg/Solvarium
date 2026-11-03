@@ -1541,6 +1541,15 @@ export const CATALOG = [
   "cluster": "skedy"
  },
  {
+  "id": "F184",
+  "name": "Mods: SolvaMods on Home, on / off, permissions, errors and Safe mode",
+  "short": "Mods",
+  "category": "automation",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "mods"
+ },
+ {
   "id": "F182",
   "name": "GridCraft spreadsheet: open a workbook, edit it in the full grid, review the save as a pending change",
   "short": "GridCraft spreadsheet",

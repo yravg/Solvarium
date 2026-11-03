@@ -26,6 +26,7 @@ try {
   const ana = await signIn('ana@example.com'), op = await signIn('op@example.com');
   const A = (await call('POST', '/api/orgs', { name: 'Customer A' }, ana)).body.id;
   await call('PUT', `/api/orgs/${A}/records/project/p1`, { data: { name: 'Tower' } }, ana);
+  await call('PUT', `/api/orgs/${A}/records/session/all`, { data: { sessions: [{ id: 's1', title: 'private chat' }] } }, ana); // home-hub: chat sessions are private
   const path = `/api/ops/orgs/${A}/read`, reason = 'Support ticket 4411: import fails';
 
   console.log('who may');
@@ -43,6 +44,8 @@ try {
   const one = await call('POST', path, { reason, kind: 'project', id: 'p1' }, op);
   ok(one.status === 200 && one.body.record.data.name === 'Tower', 'one named record is read with its data');
   ok((await call('POST', path, { reason, kind: 'project', id: 'nope' }, op)).status === 404, 'a record that does not exist is 404');
+  ok(!list.body.records.some(r => r.kind === 'session'), 'chat sessions are not in the operator\'s record list (owner decision 2026-11-03)');
+  ok((await call('POST', path, { reason, kind: 'session', id: 'all' }, op)).status === 404, 'a chat session cannot be read through operator access (404, as if absent)');
   ok((await call('PUT', `/api/orgs/${A}/records/project/p1`, { data: { name: 'x' } }, op)).status === 404, 'the operator has no write route into the workspace');
 
   console.log('audited in the customer trail');

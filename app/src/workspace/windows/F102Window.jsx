@@ -27,6 +27,8 @@ export default function F102Window({ api, props }) {
   const toggle = (id) => setPicked(p => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const sel = flat.filter(x => picked.has(x.id));
   const featureOf = (id) => api.app.wsFeature(id);
+  // home-hub HUB-010: an update that opens a window gets Try it here; on Home it opens in the work pane beside this tour
+  const canTry = (x) => x.status !== 'soon' && /^[FU]\d/.test(x.windowId || '') && !!featureOf(x.windowId);
   const tree = view === 'tree' ? featureTree(shown, featureOf) : [];
   const pageName = (p) => (p.tab ? api.t(tabLabelKey(p.tab)) : (featureOf(p.open) || {}).name || p.open);
   const pick = (x) => <input type="checkbox" checked={picked.has(x.id)} onChange={() => toggle(x.id)} onClick={e => e.stopPropagation()} aria-label={t('pick_of', { name: x.title })} data-testid={'wn-pick-' + x.id} />;
@@ -110,6 +112,7 @@ export default function F102Window({ api, props }) {
                   </span>
                   {x.status !== 'soon' && !seen.has(x.id) ? <Btn onClick={() => markAllSeen([x.id])} data-testid={'wn-seen-' + x.id}>{t('mark_seen')}</Btn> : null}
                   <Btn onClick={() => play([x])} aria-label={t('play_of', { name: x.title })} data-testid={'wn-play-' + x.id}>{t('play')}</Btn>
+                  {canTry(x) ? <Btn onClick={() => api.open(x.windowId, x.steps[0].props)} aria-label={api.t('ws.hub.try_here_of', { name: x.title })} data-testid={'wn-try-' + x.id}>{api.t('ws.hub.try_here')}</Btn> : null}
                 </li>
               ))}
             </ul>

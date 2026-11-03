@@ -12,6 +12,7 @@ import { registerFonts } from './i18n/fonts.js';
 import { installColResize } from './util/colResize.js';
 import { installModalFocus } from './util/modalFocus.js';
 import { installMotion } from './util/motion.js';
+import { loadShellStrings } from './workspace/strings.js';
 
 registerFonts();
 installColResize();
@@ -31,7 +32,8 @@ if (location.hostname === '127.0.0.1' && !dragRoute && !landing) import('./deskt
 const loginRoute = /\/login\/?$/.test(location.pathname);
 const changelogRoute = /\/changelog\/?$/.test(location.pathname);
 const account = () => readAccount({ embed: !!window.__AIRL_EMBED__ });
-const openApp = () => account().then(a => (a.state === 'signed-out' ? location.replace('/login' + location.search) : root.render(<App />)));
+// the late shell strings (menus, Gantt panes, dialogs) load beside the account check; screens redraw when they arrive
+const openApp = () => { loadShellStrings().catch(e => console.warn('shell strings: ' + e.message)); return account().then(a => (a.state === 'signed-out' ? location.replace('/login' + location.search) : root.render(<App />))); };
 const openLogin = () => account().then(a => (a.state === 'signed-in' ? location.replace('/') : import('./landing/LoginPage.jsx').then(m => root.render(<m.default />))));
 if (dragRoute) import('./landing/DragPage.jsx').then(m => root.render(<m.default />));
 else if (loginRoute) openLogin();

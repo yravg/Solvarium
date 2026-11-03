@@ -6,6 +6,7 @@
 import { pickOrg, savedOrg } from './account.js';
 import { setAuditContext, syncLocalAudit } from './auditLog.js';
 import { STORAGE_KEYS } from '../ids.js';
+import { mergeSessionText } from '../agent/sessions.js';
 const P = STORAGE_KEYS.projects;
 const MAP = [
   [/^airl\.projects\.v1$/, () => ['project', 'index']],
@@ -13,35 +14,42 @@ const MAP = [
   [/^airl\.projects\.v1\.p\.(\d+)$/, (m) => ['version', m[1]]],
   [/^airl\.projects\.v1\.r\.(\d+)$/, (m) => ['scenario', m[1]]],
   [/^airl\.projects\.v1\.l\.(\d+)$/, (m) => ['scenario', 'live.' + m[1]]], // the shared unsaved edits of a version (live.js)
-  [/^airl\.agent\.sessions\.v1$/, () => ['session', 'all']],
+  // home-hub SES-009: chat sessions are per user, one record per signed-in user id (`session/u.<id>`); with no user id they stay in the
+  // browser. An older build's organisation-wide `session/all` cannot be attributed to anyone: it is never read, merged or written.
+  [/^airl\.agent\.sessions\.v1$/, (m, user) => (user == null || user === '' ? null : ['session', 'u.' + user])],
   [/^airl\.agent\.lessons\.v1$/, () => ['lesson', 'all']],
 ];
-const KINDS = ['project', 'version', 'scenario', 'session', 'lesson'];
+const KINDS = ['project', 'version', 'scenario', 'lesson']; // listed whole when the storage opens; a user's session record is read by its id
 
-/** 'airl.projects.v1.p.7' → ['version', '7']; null for a key that stays in the browser. */
-export function recordFor(key) {
-  for (const [re, to] of MAP) { const m = re.exec(key); if (m) return to(m); }
+/** 'airl.projects.v1.p.7' → ['version', '7']; null for a key that stays in the browser. `user`: the signed-in user id (sessions). */
+export function recordFor(key, user = null) {
+  for (const [re, to] of MAP) { const m = re.exec(key); if (m) return to(m, user); }
   return null;
 }
 function keyFor(kind, id) {
   const k = kind === 'project' ? (id === 'index' ? P : id === 'session' ? P + '.session' : null)
     : kind === 'version' ? P + '.p.' + id : kind === 'scenario' ? (id.startsWith('live.') ? P + '.l.' + id.slice(5) : P + '.r.' + id)
-    : kind === 'session' && id === 'all' ? STORAGE_KEYS.sessions : kind === 'lesson' && id === 'all' ? STORAGE_KEYS.lessons : null;
+    : kind === 'lesson' && id === 'all' ? STORAGE_KEYS.lessons : null;
   return k && recordFor(k) ? k : null;
 }
 
 const memory = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
 
 /** Opens the organisation's records; throws when the user cannot read them (signed out, not a member). */
-export async function openRemoteStorage({ org, fetchImpl = globalThis.fetch, base = '', local = memory() }) {
+export async function openRemoteStorage({ org, fetchImpl = globalThis.fetch, base = '', local = memory(), user = null }) {
   const url = (kind, id) => `${base}/api/orgs/${encodeURIComponent(org)}/records/${kind}${id ? '/' + encodeURIComponent(id) : ''}`;
   const call = (u, init = {}) => fetchImpl(u, { credentials: 'include', ...init, headers: { 'content-type': 'application/json', ...(init.headers || {}) } });
+  const recordOf = (k) => recordFor(k, user);
   const cache = new Map(), stamps = new Map(), synced = new Map(); // stamps, synced: the updatedAt and the text each record was last read or written at (COL-001)
+  const unavailable = (r) => Object.assign(new Error('Organisation storage unavailable (HTTP ' + r.status + ')'), { status: r.status });
+  const take = (k, rec) => { if (k && typeof rec.data === 'string') { cache.set(k, rec.data); stamps.set(k, rec.updatedAt); synced.set(k, rec.data); } };
   for (const kind of KINDS) {
     const r = await call(url(kind));
-    if (!r.ok) throw Object.assign(new Error('Organisation storage unavailable (HTTP ' + r.status + ')'), { status: r.status });
-    for (const rec of await r.json()) { const k = keyFor(kind, rec.id); if (k && typeof rec.data === 'string') { cache.set(k, rec.data); stamps.set(k, rec.updatedAt); synced.set(k, rec.data); } }
+    if (!r.ok) throw unavailable(r);
+    for (const rec of await r.json()) take(keyFor(kind, rec.id), rec);
   }
+  const mine = recordOf(STORAGE_KEYS.sessions); // this user's own session list only, never the organisation's
+  if (mine) { const r = await call(url(...mine)); if (r.ok) take(STORAGE_KEYS.sessions, await r.json()); else if (r.status !== 404) throw unavailable(r); }
   let chain = Promise.resolve();
   const errors = [], refused = [], notices = [], open = new Map(); // open: key -> { from, mine, conflicts }, a save waiting for the planner's picks
   // `prior`: what the cache held before this write. HTTP 402 is the server's entitlement gate (the project has no plan
@@ -52,14 +60,17 @@ export async function openRemoteStorage({ org, fetchImpl = globalThis.fetch, bas
   // (merge3.js), and the merge is saved; takeNotice() says what was merged. A field both changed is not saved: the cache
   // takes their record, the write waits in `open` and the refusal (code 'conflict') lists the fields for resolve(key, picks).
   // A record that cannot be merged (not JSON, created twice, two new ids in the index) is refused whole, as before.
-  // Pointers and chat history stay last-write-wins. `quiet`: the caller reads conflicts() itself, no refusal is queued.
+  // home-hub SES-009: the chat session list is written on its revision too; on 409 the two lists merge by id (agent/sessions.js
+  // mergeSessionLists), so two devices never drop each other's sessions. Pointers and lessons stay last-write-wins.
+  // `quiet`: the caller reads conflicts() itself, no refusal is queued.
   const send = (key, method, data, prior, picks, quiet = !!picks) => {
-    const [kind, id] = recordFor(key), guarded = kind === 'version' || kind === 'scenario' || id === 'index', name = method + ' ' + kind + '/' + id;
+    const [kind, id] = recordOf(key), guarded = kind === 'version' || kind === 'scenario' || kind === 'session' || id === 'index', name = method + ' ' + kind + '/' + id;
     const lost = (theirs, refusal) => { if (cache.get(key) === data) cache.set(key, theirs); if (refusal && !quiet) refused.push({ key, code: 'conflict', ...refusal }); };
     const put = async () => { // → the response when it is not a merge matter, else nothing
       for (let n = 0, text = data, note = null; n < 4; n++) { // ponytail: 4 tries; a colleague saving faster than that leaves an error and the write unsaved
         const theirs = synced.get(key);
-        if (prior !== theirs && theirs !== undefined) {
+        if (prior !== theirs && theirs !== undefined && kind === 'session') text = mergeSessionText(prior, data, theirs); // SES-009: by id, never refused
+        else if (prior !== theirs && theirs !== undefined) {
           const m = prior === undefined ? null : (await import('./merge3.js')).mergeText(prior, data, theirs, picks);
           if (!m || m.conflicts.some(c => !c.path || (id === 'index' && c.path === 'seq'))) {
             open.delete(key); errors.push(name + ': HTTP 409');
@@ -97,14 +108,14 @@ export async function openRemoteStorage({ org, fetchImpl = globalThis.fetch, bas
   };
   return {
     mode: 'remote', org, errors,
-    getItem: (k) => (recordFor(k) ? (cache.has(k) ? cache.get(k) : null) : local.getItem(k)),
+    getItem: (k) => (recordOf(k) ? (cache.has(k) ? cache.get(k) : null) : local.getItem(k)),
     // `from` (live.js): the text this value was edited from, when that is not what the cache holds
-    setItem: (k, v, from) => { if (!recordFor(k)) return local.setItem(k, v); const prior = from !== undefined ? from : cache.has(k) ? cache.get(k) : undefined; cache.set(k, String(v)); send(k, 'PUT', String(v), prior, undefined, from !== undefined); },
-    removeItem: (k) => { if (!recordFor(k)) return local.removeItem(k); cache.delete(k); send(k, 'DELETE'); },
+    setItem: (k, v, from) => { if (!recordOf(k)) return local.setItem(k, v); const prior = from !== undefined ? from : cache.has(k) ? cache.get(k) : undefined; cache.set(k, String(v)); send(k, 'PUT', String(v), prior, undefined, from !== undefined); },
+    removeItem: (k) => { if (!recordOf(k)) return local.removeItem(k); cache.delete(k); send(k, 'DELETE'); },
     /** Reads one record again after the writes so far (a colleague saved it); `at` = its revision, skipped when this browser wrote that one. */
     pull: (k, at) => (chain = chain.then(async () => {
       if (at && stamps.get(k) === at) return;
-      const r = await call(url(...recordFor(k))), rec = r.ok ? await r.json() : null;
+      const r = await call(url(...recordOf(k))), rec = r.ok ? await r.json() : null;
       if (rec && typeof rec.data === 'string') { if (cache.get(k) === synced.get(k)) cache.set(k, rec.data); synced.set(k, rec.data); stamps.set(k, rec.updatedAt); } // a write still on its way keeps its text
     }).catch(() => {})),
     /** Resolves when every write so far has reached the server. */
@@ -134,6 +145,6 @@ export async function chooseStorage({ embed = false, local = typeof localStorage
   if (!org) { setAuditContext({ user: null, org: null }); return { mode: 'local', storage: local, reason: 'signed out' }; }
   setAuditContext({ user: me.user, org: org.id, fetchImpl });
   syncLocalAudit({ storage: local }).catch(() => {}); // rows written while signed out or offline go up once
-  try { return { mode: 'remote', storage: await open({ org: org.id, fetchImpl, local }), reason: 'signed in' }; }
+  try { return { mode: 'remote', storage: await open({ org: org.id, fetchImpl, local, user: me.user.id || null }), reason: 'signed in' }; }
   catch (e) { return { mode: 'local', storage: local, reason: e.message }; }
 }
