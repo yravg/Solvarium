@@ -14,6 +14,7 @@ import { readGanttWorkbook, ganttToProject, taskSheetToProject, csvToWorkbook } 
 import { importWithTemplates } from './xlsxTemplates.js';
 import { IMPORT_CODES, isImportError } from './importError.js';
 import { tr } from '../i18n/index.js';
+import { isRecipeMatrix, parseRecipeMatrix, recipeProject, recipeWorkbook, csvRows } from '../analysis/alice/recipeMatrix.js';
 
 const extOf = (name) => (String(name || '').match(/\.([^.]+)$/) || [, ''])[1].toLowerCase();
 
@@ -41,6 +42,8 @@ export function detectFormat(bytes, name = '') {
  * -> { project, meta, layout: 'gantt' | 'tasks' | 'template' }; no layout fits: throws ImportError NO_TASK_TABLE, detail { buf, sheet }.
  */
 export function readWorkbook(buf, opts = {}) {
+  const rm = !opts.sheet && recipeWorkbook(buf); // ALICE Recipe Matrix (Recipes + Resource pool sheets): G1, docs/roadmap/alice-parity.md
+  if (rm) return { ...recipeProject(parseRecipeMatrix(rm.recipes, rm.pool), { name: rm.sheetName }), layout: 'recipes' };
   const so = opts.sheet ? { sheet: opts.sheet } : {};
   let gantt = null;
   try { gantt = readGanttWorkbook(buf, so); } catch (err) { if (!isImportError(err, IMPORT_CODES.NO_DATE_HEADER)) throw err; }
@@ -76,7 +79,11 @@ function readXml(bytes) {
 // one reader per format: (bytes, buf, opts) -> [kind, { project, meta }, extra fields of the result]
 const READERS = {
   XLSX: (bytes, buf, opts) => { const { layout, ...r } = readWorkbook(buf, opts); return ['XLSX', r, { buf, layout }]; },
-  CSV: (bytes, buf, opts) => READERS.XLSX(bytes, csvToWorkbook(buf), opts),
+  CSV: (bytes, buf, opts) => {
+    const rows = csvRows(bytes);
+    if (isRecipeMatrix(rows[0])) return ['XLSX', recipeProject(parseRecipeMatrix(rows, []), { name: opts.name || 'Recipe Matrix' }), { buf: csvToWorkbook(buf), layout: 'recipes' }];
+    return READERS.XLSX(bytes, csvToWorkbook(buf), opts);
+  },
   XER: (bytes, buf, opts) => { const xerText = decodeXERBytes(bytes); return ['XER', xerToProject(xerText, opts.projId != null ? { projId: opts.projId } : {}), { xerText }]; },
   P6XML: readXml, MSPXML: readXml,
   SPJ: (bytes, buf, opts) => {
