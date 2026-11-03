@@ -13,6 +13,7 @@ import { levelAroundLOE, loeHold, reserveLOE, cpmWithLOE } from '../workspace/lo
 import { dayGridPlan } from '../workspace/logic/dayGridCalc.js';
 import { engineApi } from '../engine/engineApi.js';
 import { cpmWithCalc, calcEngineOptions } from '../workspace/logic/calcEngine.js';
+import { calcState } from '../workspace/logic/calcState.js';
 
 export const scheduleActions = {
   // ---------- dataset / schedule state ----------
@@ -131,6 +132,8 @@ export const scheduleActions = {
     }
     // NFR-003: from 2,000 activities the whole search (first plan, optimizer, every step) runs in the engine worker (engineJob.js
     // searchAsync); the page keeps a stand-in as _opt that the worker's events fill, and the plan before stays on screen until the best arrives
+    const failed = calcState.get().failed; // review F115: an aborted calculation leaves an old plan on screen; optimizing it would report a stale result
+    if (failed) return this.toastUndo('Cannot optimize: the last calculation stopped with an error' + (failed.error ? ' (' + failed.error + ')' : '') + '. Fix it and run CPM (F9) first.', 15000);
     const big = this.project.activities.length >= 2000;
     const loop = loopBlock(this.project);
     const first = !this.leveled && !big && !loop ? this.safeLevel() : null;
@@ -199,12 +202,18 @@ export const scheduleActions = {
       this.setState({ anim: { ...this.state.anim, phase: 'idle', playing: false } });
       return this.toastUndo('Cannot optimize: ' + opt.best.res.error, 15000);
     }
+    const u0 = this._undo && this._undo.label === 'Optimize' ? this._undo : null; // review F115: never replace the plan with a longer one
+    if (u0 && this.state.objective === 'time' && typeof u0.before === 'number' && opt.best.res.ok !== false && this.span(opt.best.res) > u0.before) {
+      Object.assign(this, { order: u0.order, leveled: u0.leveled, levelEvents: u0.levelEvents }); this._opt = null; this._critCache = null; this.stopLoop();
+      this.setState({ display: u0.display, anim: { ...this.state.anim, phase: 'idle', playing: false } });
+      return this.toastUndo('Optimize (SolvaOpt, day grid) found no shorter plan: its best is ' + this.span(opt.best.res) + ' ' + this.unit() + ', the plan stays at ' + u0.before + ' ' + this.unit() + '.', 15000);
+    }
     this.order = opt.best.order.slice();
     // loaded level of effort, or an engine option (F57 per-day quantity, variable load): the best order levelled like Level levels it (the worker did that already)
     this.leveled = !opt.remote && (this._optLoe || engineOptionsOn(this.project)) ? levelWithOptions(this.E, this.project, this.order, { keepOrder: true }) : opt.best.res;
     this.levelEvents = this.leveled.events; this._critCache = null; this._dragCache = {};
     if (this.state.objective === 'time' && this.leveled && this.leveled.ok && !this.project.domain) this.persistBest(this.leveled.makespan, this.order);
-    if (this._undo && this._undo.label === 'Optimize') this.toastUndo('SolvaOpt · AIRL · ' + this._undo.before + ' → ' + this.span(this.leveled) + ' ' + this.unit());
+    if (this._undo && this._undo.label === 'Optimize') this.toastUndo('SolvaOpt · AIRL day grid · ' + this._undo.before + ' → ' + this.span(this.leveled) + ' ' + this.unit());
     this.pushUpdate('optimize', 'Optimize completed', 'best ' + this.span(this.leveled) + this.unit() + ' after ' + fmtNum(opt.iter || 0) + ' evaluations');
     this.stopLoop();
     this.setState({ display: 'airl', anim: { ...this.state.anim, phase: 'done', playing: false }, convRev: this.state.convRev + 1, tour: this.state.tour === 3 ? 4 : this.state.tour });
