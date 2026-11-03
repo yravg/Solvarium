@@ -8,6 +8,10 @@ import * as AT from '../logic/activityTypes.js';
 import { solve, fmtWhen } from '../logic/c02common.js';
 import * as LK from '../logic/links.js';
 import { Root, Strip, Panel, Seg, Btn, Note, Tag, Field, Table, Check, inp, lbl, mono } from './c02ui.jsx';
+import css from './f04.css?inline';
+import { injectCss } from './injectCss.js';
+
+injectCss('f04', css);
 
 const TYPE_TAG = { Duration: null, Productivity: 'ok', Hammock: 'warn', Milestone: 'ink', Switch: 'bad', Trigger: 'bad' };
 const num = (v) => { const x = Number(String(v).replace(',', '.')); return Number.isFinite(x) ? x : NaN; };
@@ -161,7 +165,7 @@ export default function F04Window({ api, props }) {
       ) : null}
       <Panel testid="f04-scale" title={T('scale_panel')} sub={a.scalable ? T('scalable') : T('not_scalable')}>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <span style={lbl}>k</span><input style={{ ...inp, width: 60, textAlign: 'right' }} aria-label={tr('ws.au.scale_k')} data-testid="f04-k" value={k} onChange={e => setK(e.target.value)} />
+          <span style={lbl}>k</span><input className="f04-k" style={{ ...inp, width: 60, textAlign: 'right' }} aria-label={tr('ws.au.scale_k')} data-testid="f04-k" value={k} onChange={e => setK(e.target.value)} />
           <span style={{ fontSize: 11.5, color: 'var(--muted)' }}>{T('scale_note')}</span>
         </div>
         {sc ? (
@@ -186,7 +190,7 @@ export default function F04Window({ api, props }) {
       <Strip title={T('title')} sub={<>{project.spiderSource ? <Tag kind="ink">{T('src_spider')}</Tag> : <Tag>{T('src_grid')}</Tag>} <span style={{ fontSize: 11.5 }}>{kind === 'spider' ? T('dates_spider') : T('dates_grid')}</span></>}>
         <Seg testid="f04-filter" value={filter} onChange={setFilter} options={[{ k: 'all', label: T('all') }, ...AT.TYPES.map(t => ({ k: t, label: t + ' ' + acts.filter(x => AT.dphOf(x) === t).length }))]} />
       </Strip>
-      <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 420px', gap: 10, padding: 10, overflow: 'auto' }}>
+      <div className="f04-main" style={{ flex: 1, minHeight: 0, display: 'grid', gap: 10, padding: 10, overflow: 'auto' }}>
         <Panel testid="f04-table" title={T('activities')} sub={T('table_sub')} bodyStyle={{ padding: 0 }}>
           <Table cols={cols} rows={rows} selected={a ? [a.id] : []} onSelect={setSel} rowTestid={r => 'f04-row-' + r.id} />
           <div style={{ display: 'flex', gap: 6, alignItems: 'center', padding: '8px 10px', borderTop: '1px solid var(--line)' }}>

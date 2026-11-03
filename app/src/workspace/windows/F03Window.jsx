@@ -6,6 +6,10 @@ import { tr } from '../../i18n/index.js';
 import * as CB from '../logic/calendarBook.js';
 import { solve, effect, fmtWhen, setDateConstraint, dateConstraints } from '../logic/c02common.js';
 import { Root, Strip, Panel, Seg, Btn, Note, Tag, Field, Table, Menu, Check, DayBar, inp, lbl, mono } from './c02ui.jsx';
+import css from './f03.css?inline';
+import { injectCss } from './injectCss.js';
+
+injectCss('f03', css);
 
 const DAYS = CB.DAY_KEYS;
 const hh = (h) => (h > 0 ? h.toFixed(2) : '–');
@@ -244,7 +248,7 @@ export default function F03Window({ api }) {
         <Btn testid="f03-new" onClick={() => { const r = CB.addCalendar(book, { name: T('new_name') }); if (change(r)) setSel([r.book.calendars[r.book.calendars.length - 1].code]); }}>+ {T('new_calendar')}</Btn>
         <Btn testid="f03-menu-btn" onClick={(e) => { const b = e.currentTarget.getBoundingClientRect(); setMenu({ x: b.left, y: b.bottom + 4 }); }}>{T('actions')} ▾</Btn>
       </Strip>
-      <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 300px', gap: 10, padding: 10, overflow: 'auto' }}>
+      <div className="f03-main" style={{ flex: 1, minHeight: 0, display: 'grid', gap: 10, padding: 10, overflow: 'auto' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
           <Panel testid="f03-table" title={view === 'calendars' ? T('v_calendars') : view === 'weeks' ? T('v_weeks') : T('v_exceptions')} bodyStyle={{ padding: 0 }}
             sub={view === 'calendars' ? T('table_hint') : null}>

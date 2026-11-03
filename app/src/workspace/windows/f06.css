@@ -1,0 +1,2 @@
+/* F06 Float, drag & criticality: in the Home work pane or a narrow float the tab and download toolbar wraps instead of running wide. */
+@container wspane (max-width: 900px) { .f06-bar { flex-wrap: wrap; } }
