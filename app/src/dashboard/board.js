@@ -6,6 +6,8 @@ import { normalizeDescription, GRID_COLS } from './describe.js';
 import { boardDescriptions } from './convert.js';
 import { CATALOGUE } from './catalogue.js';
 import { occupiedDays } from '../workspace/logic/loading.js';
+import { floatHistogram } from '../agent/dcma.js';
+import { evaluateQuery } from './query.js';
 
 export const DEFAULT_FILTERS = Object.freeze({ wbs: 'All', phase: 'All', responsible: 'All', period: 'week' });
 export const FILTER_PERIODS = ['day', 'week', 'month'];
@@ -102,6 +104,38 @@ export function scopeFilters(project, schedule, filters) {
     for (const [rid, u] of Object.entries(a.req || {})) if (u && usage[rid]) for (const t of days) if (t < len) usage[rid][t] += u;
   }
   return { project: { ...project, activities: acts }, usage };
+}
+
+/** one widget's values on the page: the filters cut the activities (and the usage of the shown plan), the page period drives the query;
+ *  a widget with followFilters off sees the whole project. schedule = the CPM the panes read, shown = the plan on screen (its usage) */
+export function evaluateWidget(desc, filters, { project, schedule, shown = schedule, ctx = {} }) {
+  const f = desc.options.followFilters ? filters : null, sc = scopeFilters(project, shown, f);
+  return evaluateQuery(sc.project, schedule, applyFilters(desc.query, f), sc.usage ? { ...ctx, usage: sc.usage } : ctx);
+}
+
+// ---------------------------------------------------------------- values table and drill-down
+/** an evaluateQuery result as a table (the tile's text alternative, one XLSX sheet / CSV file): rows per period or label, a column per series */
+export function tableOf(res, fmtT) {
+  if (res.text != null && !res.series.length) return { head: ['Text'], rows: [[res.text]] };
+  const unit = res.unit ? ' (' + res.unit + ')' : '', keys = new Map();
+  for (const s of res.series) for (const q of s.pts) { const k = q.label != null ? 'l:' + q.label : 't:' + q.t; if (!keys.has(k)) keys.set(k, { name: q.label != null ? q.label : fmtT(q.t), t: q.t }); }
+  const order = [...keys].sort((a, b) => a[1].t - b[1].t);
+  const rows = order.map(([k, r]) => [r.name, ...res.series.map(s => { const q = s.pts.find(p => (p.label != null ? 'l:' + p.label : 't:' + p.t) === k); return q ? q.v : null; })]);
+  return { head: ['Period', ...res.series.map(s => s.name + unit)], rows };
+}
+
+/** the activities behind one mark of a widget (DSH-005): mark = { label } of a labelled bar / slice, or { t0, t1 } of a period; null = no list */
+export function drillIds(project, schedule, desc, mark) {
+  const q = desc.query, acts = project.activities;
+  if (q.source === 'float') { const b = floatHistogram(project, schedule).find(x => x.label === mark.label); return b ? b.ids : null; }
+  if (q.source === 'activities' || q.source === 'milestones') {
+    const m = q.measure || 'status', st = (a) => (a.status === 'Complete' ? 'Complete' : a.status === 'Active' ? 'Active' : 'Not started');
+    const by = q.source === 'milestones' ? (a) => a.dur === 0 && a.name === mark.label : m === 'wbs' ? (a) => (String(a.wbs || '').split(' / ')[0] || '(no WBS)') === mark.label : m === 'status' ? (a) => st(a) === mark.label : null;
+    return by ? acts.filter(by).map(a => a.id) : null;
+  }
+  if (mark.t0 == null || !['cost', 'resource', 'eva', 'userfield', 'cash', 'material'].includes(q.source)) return null;
+  const ids = q.source === 'resource' ? q.ids || [] : [];
+  return acts.filter(a => schedule.S[a.id] < mark.t1 && schedule.F[a.id] > mark.t0 && (q.source !== 'resource' || Object.keys(a.req || {}).some(k => a.req[k] > 0 && (!ids.length || ids.includes(k))))).map(a => a.id);
 }
 
 // ---------------------------------------------------------------- stored boards, legacy pages, the overview template

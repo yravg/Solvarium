@@ -89,6 +89,10 @@ console.log('scopeFilters + evaluation: the WBS filter changes the values');
   // usage of the filtered activities = the engine usage of the same activities (the others booked nothing)
   const only = { ...P, activities: P.activities.map(a => (a.wbs === 'Superstructure' ? a : { ...a, req: {} })) }, ref = E.solveCPM(only).usage;
   for (const r of P.resources) eq(Array.from(sc.usage[r.id]).slice(0, 120), Array.from(ref[r.id]).slice(0, 120), 'filtered usage of ' + r.id + ' = engine usage of those activities');
+  const res = (f2, follow = true) => B.evaluateWidget({ query: { source: 'resource', measure: 'hours', period: 'day' }, options: { followFilters: follow } }, f2, { project: P, schedule: cpm });
+  const tot = (r) => r.series.filter(s => s.name !== 'Capacity').reduce((a, s) => a + s.pts.reduce((x, q) => x + q.v, 0), 0);
+  ok(tot(res(f)) < tot(res(B.DEFAULT_FILTERS)) && tot(res(f)) > 0, 'evaluateWidget: the WBS filter lowers the labour hours to that WBS');
+  eq(tot(res(f, false)), tot(res(B.DEFAULT_FILTERS)), 'a widget that opts out keeps the whole project');
   const crew = B.scopeFilters(P, cpm, { ...B.DEFAULT_FILTERS, responsible: 'EXC' });
   ok(crew.project.activities.every(a => (a.req || {}).EXC > 0), 'responsible filter keeps the activities that book that crew');
 }
@@ -123,6 +127,21 @@ console.log('boards: the stored shape is a trust boundary; personal copies per p
   ok(mem.has(B.PERSONAL_KEY), 'stored under ' + B.PERSONAL_KEY);
   mem.set(B.PERSONAL_KEY, '{not json'); eq(B.readPersonal(storage, 'DEMO-RIV'), null, 'a broken store reads as no copy');
   eq(B.readPersonal({ getItem: () => { throw new Error('blocked'); } }, 'X'), null, 'a blocked storage reads as no copy');
+}
+
+console.log('values table (DSH-009, XLSX / CSV) and drill-down (DSH-005)');
+{
+  const res = { series: [{ name: 'Cost', pts: [{ t: 0, v: 1.5 }, { t: 7, v: 2 }] }, { name: 'Base', pts: [{ t: 7, v: 3 }] }], unit: 'k' };
+  eq(B.tableOf(res, (t) => 'd' + t), { head: ['Period', 'Cost (k)', 'Base (k)'], rows: [['d0', 1.5, null], ['d7', 2, 3]] }, 'time series: one row per period, one column per series');
+  eq(B.tableOf({ series: [{ name: 'n', pts: [{ t: 0, v: 4, label: 'Active' }] }], unit: '' }, String).rows, [['Active', 4]], 'labelled points: the label is the row name');
+  eq(B.tableOf({ series: [], unit: '', text: 'hello' }, String), { head: ['Text'], rows: [['hello']] }, 'a notes tile: its text');
+  const P = E.buildConstruction(), cpm = E.solveCPM(P);
+  const crit = P.activities.filter(a => cpm.TF[a.id] === 0).map(a => a.id).sort();
+  eq(B.drillIds(P, cpm, { query: { source: 'float' } }, { label: '0d (critical)' }).sort(), crit, 'the critical float bar lists exactly the critical activities');
+  eq(B.drillIds(P, cpm, { query: { source: 'activities', measure: 'wbs' } }, { label: 'Envelope' }).sort(), P.activities.filter(a => a.wbs === 'Envelope').map(a => a.id).sort(), 'a WBS bar lists that WBS');
+  const t0 = 10, t1 = 17, wk = B.drillIds(P, cpm, { query: { source: 'resource', ids: ['EXC'] } }, { t0, t1 });
+  eq(wk.sort(), P.activities.filter(a => (a.req || {}).EXC > 0 && cpm.S[a.id] < t1 && cpm.F[a.id] > t0).map(a => a.id).sort(), 'a resource column lists the activities booking it in that period');
+  eq(B.drillIds(P, cpm, { query: { source: 'dcma' } }, { label: 'Pass' }), null, 'a source without activities behind a mark: no drill-down');
 }
 
 console.log('\n' + n + ' passed');

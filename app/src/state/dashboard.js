@@ -10,6 +10,9 @@ import { tr } from '../i18n/index.js';
 import * as DC from '../workspace/logic/dashboardCompose.js';
 import { ssiTornado } from '../analysis/risk/sensitivity.js';
 import { demoChoice, openDemoProject } from '../projects/demo.js';
+import * as BD from '../dashboard/board.js';
+import { baselineOf as calcBaselineOf } from '../workspace/logic/calcBaseline.js';
+import { baselineOf as versionBaselineOf } from '../workspace/logic/versions.js';
 
 // the Critical card on a P6 view names P6's rule (state/spider.js p6Cpm): longest path, else total float <= the project's threshold in days of the project calendar
 const p6CritSub = (pv, pct) => { const o = pv.minuteAd.net.options, h = (pv.minuteAd.net.calMeta[o.projCal] || {}).hoursPerDay || 8;
@@ -82,8 +85,10 @@ export const dashboardActions = {
       compose: (() => {   // composable pages (help wave C): saved in ext.DASH; the overview above is the default page and is never stored
         const api = this.wsApi(), risk = st.an && st.an.risk && st.an.risk.result;
         const ctx = { project: p, TF: bl.TF, usage: resRows.map(r => ({ label: r.name, util: r.utilPct })), tornado: risk && risk.durStats ? ssiTornado(risk, 8).map(x => ({ name: x.name || x.id, value: x.ssi })) : null };
-        return { state: DC.stateOf(p), ro: api.role() === 'viewer', save: (next, label) => api.setExt('DASH', next, label), data: (el) => DC.elementData(el, ctx), recalc: this.runDcmaChecks };
+        const raw = (p.ext && p.ext.DASH) || {}; // ext.DASH.boards (Board v2) rides along: a custom-page edit keeps the board pages
+        return { state: DC.stateOf(p), ro: api.role() === 'viewer', save: (next, label) => api.setExt('DASH', raw.boards ? { ...next, boards: raw.boards } : next, label), data: (el) => DC.elementData(el, ctx), recalc: this.runDcmaChecks };
       })(),
+      board: this.dashBoard(dd, bl, resRows, dcmaF),
       indicators: this.indicatorInputs(), // F52: finish, cost, SPI, CPI, success probability and buffer, coloured by signals
       cards: [
         { key: 'crit', label: 'Critical', value: String(critIds.length), unit: ' act', sub: sdv ? tr('spider.dash_crit_sub', { pct: Math.round((critIds.length / nAct) * 100) }) : pv ? p6CritSub(pv, Math.round((critIds.length / nAct) * 100)) : Math.round((critIds.length / nAct) * 100) + '% of activities · zero float', color: '#C2410C', onClick: go('gantt') },
@@ -105,6 +110,26 @@ export const dashboardActions = {
       scenLine: (this.scenarios || []).length + ' forks' + (this.crashScenRows().length ? ' · ' + this.crashScenRows().length + ' crash' : ''),
       scenRows: (this.scenarios || []).map(s => ({ key: s.id, name: s.name, active: s.id === this.activeScenarioId, when: new Date(s.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), onClick: () => this.restoreScenario(s.id) })).concat(this.crashScenRows()),
       updates: st.updates.slice(0, 30).map(u => ({ key: u.t, title: u.title, detail: u.detail, kind: KIND_LBL[u.kind] || u.kind.toUpperCase(), color: KIND_CLR[u.kind] || '#636363', time: String(u.when.getHours()).padStart(2, '0') + ':' + String(u.when.getMinutes()).padStart(2, '0') })),
+    };
+  },
+  // DSH step 2: the board pages of ext.DASH (dashboard/Board.jsx). bl = the CPM the Gantt panes read, dd = the plan on screen (its usage).
+  dashBoard(dd, bl, resRows, findings) {
+    const st = this.state, p = this.project, api = this.wsApi(), raw = (p.ext && p.ext.DASH) || {};
+    const risk = st.an && st.an.risk && st.an.risk.result, blRec = calcBaselineOf(p), vb = versionBaselineOf(p), scen = (this.scenarios || []).find(x => x.id === this.activeScenarioId);
+    const day0 = Date.UTC(+st.startDate.slice(0, 4), +st.startDate.slice(5, 7) - 1, +st.startDate.slice(8, 10));
+    const ctx = { priced: this.memo('dashPriced', [p, bl], () => this.gtCostPlan(p, bl)), startIso: st.startDate, day0, baseline: blRec ? { S: blRec.S, F: blRec.F } : null,
+      findings: findings || undefined, revisions: this._gtTrend || [], win: Math.max(1, Math.ceil(dd.makespan)), usage: dd.usage,
+      tornado: risk && risk.durStats ? ssiTornado(risk, 8).map(x => ({ name: x.name || x.id, value: x.ssi })) : null, dash: { usage: resRows.map(r => ({ label: r.name, util: r.utilPct })) } };
+    const evaluate = this.memo('dashEval', [p, bl, dd, ctx.priced, findings, risk, st.startDate], () => (desc, filters) => BD.evaluateWidget(desc, filters, { project: p, schedule: bl, shown: dd, ctx }));
+    const short = (t) => { const d = new Date(day0 + t * 86400000); return String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0'); };
+    return {
+      boards: BD.boardsOf(raw), ro: api.role() === 'viewer', code: this.agentProjectTag().project || p.key || 'project', project: p, schedule: bl, ctx, evaluate,
+      // one undo step for the board pages and, when a custom page is converted, the custom pages it leaves (DSH-013)
+      save: (next, label, legacyPages) => api.setExt('DASH', { ...raw, ...(legacyPages ? { pages: legacyPages } : {}), boards: { pages: next.pages } }, label),
+      title: p.name || 'Project', dataDate: this.fmtDate(p.dataDate | 0), dataDay: p.dataDate | 0, fmtD: (t) => this.fmtDate(t), fmtT: short,
+      baseline: vb ? vb.version : blRec ? tr('ws.wc.db_last_calc') : '', scenario: scen ? scen.name : '', riskRun: !!risk, options: this.memo('dashOpts', [p], () => BD.filterOptions(p)),
+      drill: (desc, filters, mark) => { const f = desc.options.followFilters ? filters : null, ids = BD.drillIds(BD.scopeFilters(p, dd, f).project, bl, desc, mark); if (ids && ids.length) this.showInGantt(ids, desc.title || desc.id); },
+      askAgent: (text) => this.setState(s => ({ tab: 'agent', menu: null, agent: { ...s.agent, view: 'thread', draft: text, draftRev: s.agent.draftRev + 1 } })),
     };
   },
   // Time–Cost playback clock: runs here, not in the Playback panel, so it keeps going (and the Gantt follows) on any tab.
