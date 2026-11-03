@@ -62,7 +62,7 @@ export function layoutContents(settings) {
   if (s.filterDef) out.push({ k: 'filter', label: 'filter ' + (s.filterDef.name || '') });
   out.push({ k: 'structure', label: 'structure ' + (s.structure || 'wbs').toUpperCase() });
   if (s.expandLevel != null) out.push({ k: 'level', label: 'level ' + s.expandLevel });
-  if ((s.panels || []).length) out.push({ k: 'panes', label: 'lower panes ' + s.panels.join(', ') });
+  if ((s.panels || []).length) out.push({ k: 'panes', label: 'lower panes ' + s.panels.map(e => (typeof e === 'string' ? e : (e && e.desc && e.desc.title) || 'pane')).join(', ') }); // a pane is a key or { desc } (DSH step 3)
   if (s.colorPreset && s.colorPreset !== 'none') out.push({ k: 'colours', label: 'colours ' + s.colorPreset });
   out.push({ k: 'scale', label: 'time scale ' + (s.zoom || 'week') });
   return out;

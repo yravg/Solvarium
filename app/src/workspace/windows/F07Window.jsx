@@ -135,6 +135,7 @@ export default function F07Window({ api }) {
   const cur = () => normalizeSettings(app.state.gantt || {});
   const togglePane = (k) => editPanes('toggle', k);
   const movePane = (k, d) => editPanes('move', { key: k, d });
+  const builtN = gs.panels.filter(x => typeof x === 'string').length; // the cap counts built-in panes only; description panes have none (DSH-014)
   const setH = (k, h) => set('panelHs', { ...cur().panelHs, [k]: h });
   const names = project ? project.activities.map(a => a.name) : [];
   const depth = project ? Math.max(0, ...project.activities.map(a => (a.wbs ? String(a.wbs).split(' / ').length : 0))) : 0;
@@ -158,7 +159,7 @@ export default function F07Window({ api }) {
               const on = gs.panels.includes(k), idx = gs.panels.indexOf(k);
               return (
                 <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '3px 0' }}>
-                  <Check label={t('ws.f07.pane_' + k)} on={on} testid={'f07-pane-' + k} disabled={!on && (gs.panels.length >= MAX_PANES || (k === 'acwp' && !hasCostPlan))} hint={!on && gs.panels.length >= MAX_PANES ? t('ws.f07.pane_limit', { max: MAX_PANES }) : !on && k === 'acwp' && !hasCostPlan ? t('ws.f07.pane_nocost') : undefined} onChange={() => togglePane(k)} />
+                  <Check label={t('ws.f07.pane_' + k)} on={on} testid={'f07-pane-' + k} disabled={!on && (builtN >= MAX_PANES || (k === 'acwp' && !hasCostPlan))} hint={!on && builtN >= MAX_PANES ? t('ws.f07.pane_limit', { max: MAX_PANES }) : !on && k === 'acwp' && !hasCostPlan ? t('ws.f07.pane_nocost') : undefined} onChange={() => togglePane(k)} />
                   <span style={{ flex: 1 }} />
                   {on ? <>
                     <button type="button" className="btn ghost" style={{ padding: '1px 6px' }} disabled={idx === 0} onClick={() => movePane(k, -1)} title={t('ws.f07.pane_up')} data-testid={'f07-pane-up-' + k}>↑</button>
@@ -169,7 +170,7 @@ export default function F07Window({ api }) {
               );
             })}
             {!hasCostPlan && !gs.panels.includes('acwp') ? <div data-testid="f07-pane-nocost" style={{ fontSize: 11, color: C.muted, marginTop: 4 }}><span aria-hidden="true">{'⊘ '}</span>{t('ws.f07.pane_nocost')}</div> : null}
-            {gs.panels.length >= MAX_PANES ? <div data-testid="f07-pane-limit" style={{ fontSize: 11, color: C.muted, marginTop: 4 }}><span aria-hidden="true">{'ⓘ '}</span>{t('ws.f07.pane_limit', { max: MAX_PANES })}</div> : null}
+            {builtN >= MAX_PANES ? <div data-testid="f07-pane-limit" style={{ fontSize: 11, color: C.muted, marginTop: 4 }}><span aria-hidden="true">{'ⓘ '}</span>{t('ws.f07.pane_limit', { max: MAX_PANES })}</div> : null}
             <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>{t('ws.f07.panes_note')}</div>
           </div>
         </Section>

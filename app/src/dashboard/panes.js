@@ -41,7 +41,7 @@ export function modesOf(project) {
       panes: (Array.isArray(x.panes) ? x.panes : []).map(normalizeDescription).filter(r => r.ok).map(r => r.value) }));
 }
 const FIXED_COLS = new Set(['Name', 'Code']); // the Gantt table always shows the name and code; a Mode listing them adds nothing
-const isoOf = (sec) => (Number.isFinite(+sec) && +sec > 0 ? new Date(+sec * 1000).toISOString().slice(0, 10) : null);
+const isoOf = (sec) => (Number.isFinite(+sec) && +sec > 0 && +sec < 1e11 ? new Date(+sec * 1000).toISOString().slice(0, 10) : null); // < 1e11 s: a valid Date (an import may carry any number)
 /** the st.gantt patch of a Mode: its panes, its columns (Spider field codes, logic/spiderFieldList.js) and its scale range.
  *  shortcut: ScaleUnit, the column widths, the filter and the sort are not mapped (no decoded meaning yet); map them once the importer decodes them */
 export function modeSettings(mode) {

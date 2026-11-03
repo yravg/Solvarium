@@ -113,6 +113,7 @@ console.log('Mode pick: ext.SPMODES loads the Gantt layout bits and the panes');
   eq([patch.diagrams, patch.layoutId, patch.fieldCols, patch.rangeFrom, patch.rangeTo], [true, 'm:035', ['BSC', 'DurSumD'], START, '2024-11-12'], 'and its Gantt bits: columns (the fixed Name dropped), the scale range');
   eq(normalizeSettings(patch).panels.length, 3, 'the panes survive normalizeSettings');
   eq(modeSettings(modes[0]).panels, [], 'a Gantt-only Mode loads no panes');
+  eq([modeSettings({ ...modes[0], gantt: { columns: 'x', scale: { begin: 1e20, end: -5 } } }).rangeFrom, modeSettings({ ...modes[0], gantt: null }).fieldCols], [null, []], 'an out-of-range scale or a broken Gantt part maps to nothing, no throw');
   // with Spider cost centres: TOTAL / INDIRECT / DIRECT, TOTAL = INDIRECT + DIRECT at every week
   const acts = P.activities.filter(a => priced[a.id]);
   const fileRows = { costCenters: [{ Code: 'T', Name: 'TOTAL' }, { Code: 'I', Name: 'INDIRECT' }, { Code: 'D', Name: 'DIRECT' }],
