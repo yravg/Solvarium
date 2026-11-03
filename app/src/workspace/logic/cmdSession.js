@@ -77,7 +77,7 @@ const dateOfDay = (P, i) => addDays(P.startDate, i);
 export function createSession(env = {}) {
   const E = env.E, fs = env.fs || memFs(), now = env.now || (() => Date.now());
   const S = { project: env.project ? structuredClone(env.project) : null, code: env.code || (env.project && env.project.key) || null, ver: env.ver || '1', open: {}, fileOptions: {}, sched: {}, resSel: null, calcRes: { all: false },
-    risk: {}, monitor: { include: null, rows: null }, plan: null, cost: null, base: null, trend: [], costOpts: {}, c07: undefined, mc: null };
+    risk: {}, monitor: { include: null, rows: null }, plan: null, cost: null, base: null, trend: [], costOpts: {}, c07: undefined, mc: null, gantt: env.gantt || null }; // gantt: the app's Gantt settings (its panes)
   const injected = !!(S.project && !S.project.startDate && env.startDate); if (injected) S.project.startDate = env.startDate; // the open app project carries no date of its own: day 0 is the KPI start date
   if (S.project) S.open[S.code] = { project: S.project, ver: S.ver };
   const cfg = { role: env.role || 'admin', readOnly: !!env.readOnly, archived: !!env.archived, hidden: env.hidden || null, dryRun: !!env.dryRun, skip: !!env.skipUnsupported, profile: env.profile || 'auto', seed: env.seed ?? 12, iters: env.iters || 300, spendUserFields: !!env.spendUserFields };

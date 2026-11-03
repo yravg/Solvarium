@@ -11,7 +11,8 @@ import { tr } from '../i18n/index.js';
 import { signalsOf } from '../workspace/logic/signals.js';
 import { DEFAULT_SETTINGS, normalizeSettings } from '../analysis/gantt/settings.js';
 import { makeLayout, saveLayout, listLayouts, deleteLayout, exportLayout, importLayout, publishLayout, renameShared, retireShared, copyToUser, unsupportedSettings } from '../analysis/gantt/layouts.js';
-import { paneEdit } from '../analysis/gantt/diagrams.js';
+import { paneEdit, withPanes } from '../analysis/gantt/diagrams.js';
+import { paneDescription, placeInDashboard, modesOf, modeSettings } from '../dashboard/panes.js';
 import { comparedSchedule, compareOptions } from '../analysis/gantt/layers.js';
 import { evaAvailable } from '../analysis/gantt/progress.js';
 import { structuresAvailable, expandOneLevel } from '../analysis/gantt/filters.js';
@@ -75,6 +76,20 @@ export const ganttLayoutActions = {
   gtPaneEdit(isSpider, action, arg) {
     const e = paneEdit(normalizeSettings(this.state.gantt || {}), isSpider, action, arg);
     if (e) this.setState(s => ({ gantt: { ...(s.gantt || {}), ...e } }));
+  },
+  // DSH step 3: the panes (all the Gantt shows, or the given entries) as widgets of the dashboard, through api.setExt (one undo step, refused for a viewer)
+  gtPlacePanes(entries, titles = []) {
+    const p = this.project, gs = normalizeSettings(this.state.gantt || {}), list = entries || withPanes(gs, !!(p && p.spiderSource)).panels;
+    if (!p || !list.length) { if (this.toastUndo) this.toastUndo(tr('ws.panes.place_none')); return { ok: false, error: tr('ws.panes.place_none') }; }
+    const descs = list.map((e, i) => paneDescription(e, gs, p, titles[i])), label = tr('ws.panes.placed', { n: descs.length });
+    const r = this.wsApi().setExt('DASH', placeInDashboard(p.ext && p.ext.DASH, descs), label);
+    if (r.ok && this.toastUndo) this.toastUndo(label);
+    return r;
+  },
+  /** a Spider Mode (ext.SPMODES): its panes and the Gantt bits that map (dashboard/panes.js modeSettings) */
+  gtApplyMode(code) {
+    const m = modesOf(this.project).find(x => x.code === code);
+    if (m) this.setState(s => ({ gantt: { ...(s.gantt || {}), ...modeSettings(m) } }));
   },
   gtToggleIn(key, item) {
     const cur = normalizeSettings(this.state.gantt || {})[key] || [];

@@ -11,8 +11,9 @@ import { linkPath } from '../analysis/gantt/linkPath.js';
 import { LAZY, lastOnly } from '../analysis/gantt/rowWindow.js';
 import { progressPct, pctTypeNote, activityBac } from '../analysis/gantt/progress.js';
 import { normalizeSettings, PANE_H, ASG_COLS } from '../analysis/gantt/settings.js';
-import { withPanes, paneRange, niceAxis, SPIDER_SET, NOTE_ACTION } from '../analysis/gantt/diagrams.js';
-import { spiderTrendPanel, spiderEvaPanel, spiderActExpenses } from '../analysis/gantt/spiderPanes.js';
+import { withPanes, paneRange, niceAxis, SPIDER_SET, NOTE_ACTION, paneKey } from '../analysis/gantt/diagrams.js';
+import { descPaneResult } from '../dashboard/panes.js';
+import { spiderTrendPanel, spiderActExpenses } from '../analysis/gantt/spiderPanes.js';
 import { resolvePpd, resolveRange, buildTiers, nonWorkBands, shadingCalendar, dataDateLine } from '../analysis/gantt/timescale.js';
 import { freeFloats, floatOf, floatSpan, floatTail, alapBar, flexLine, constraintMarks, drivingLinkSet, longestPathLinks, fragnetTieIns, TIE_LINK, splitGaps, resourceDependencies, cpmSourceLabel, minuteFloatText } from '../analysis/gantt/layers.js';
 import { getPanels } from '../workspace/logic/panels.js';
@@ -26,7 +27,7 @@ import { resourceGanttRows } from '../analysis/gantt/resourceRows.js';
 import { materialGanttRows, matCols, MAT_COL_W } from '../analysis/gantt/materialRows.js';
 import { MG } from '../analysis/gantt/expandRows.js';
 import { materialActRows, legacyAsgRows, MAT_GREEN } from '../analysis/gantt/actSubRows.js';
-import { costPanel, evaPanel, workloadPanel, trendPanel, seriesPath } from '../analysis/gantt/resource.js';
+import { costPanel, workloadPanel, trendPanel, seriesPath } from '../analysis/gantt/resource.js';
 import { ganttSvgPages, toCsv, ganttXlsxSheets, placeAnnotations } from '../analysis/gantt/svgExport.js';
 import { messageCounts, managerTexts } from '../workspace/logic/ganttExtraCols.js';
 import { fieldColumns } from '../workspace/logic/spiderFieldList.js';
@@ -39,7 +40,7 @@ import { makeCtx as matCtx } from '../workspace/logic/ctx.js';
 import { reasonText } from '../workspace/logic/whyReason.js';
 import { signalsOf, markerOf, typeColor, ganttLine, lineCss, typeOf } from '../workspace/logic/signals.js';
 import { userPref, critKind, critCss, evaColor } from '../util/userPrefs.js';
-import { paletteOf, lineColorsOf, phaseTextOf, isHammock, linkFilter, asgRows, paneAxis, statusLine, dcmaCounts, earnedSeries, actualCostSeries, acwpPanel, scenarioTrendPanel, probTrendPanel, mcTrendPanel, materialPanel, userFieldPanel, cashFlowPanel } from '../workspace/logic/ganttPanes.js';
+import { paletteOf, lineColorsOf, phaseTextOf, isHammock, linkFilter, asgRows, paneAxis, statusLine, dcmaCounts, evaPane, acwpPanel, scenarioTrendPanel, probTrendPanel, mcTrendPanel, materialPanel, userFieldPanel, cashFlowPanel } from '../workspace/logic/ganttPanes.js';
 import { computeTable } from '../workspace/logic/userFields.js';
 import { SPIDER_COLS, ASG_COL_DEFS, CHOOSABLE_COLS, LEVEL_ONLY_COLS, spiderCell, spiderSortValue, fmtFloatValue, sortCodes } from '../analysis/gantt/spiderCols.js';
 import { finishDayOf } from '../util/finishDay.js';
@@ -531,30 +532,18 @@ export const ganttViewActions = {
       if (view === 'act' && paneKeys.length) {
         const startIso = new Date(day0).toISOString().slice(0, 10);
         const dataP = this.gtCostPlan(p, bl);
-        const evaBase = () => {
-          if (!dataP) return { note: 'cost not set up (F42)' };
-          const bacOf = a => { const c = dataP[a.id]; return c ? (c.td || 0) + (c.fixed || 0) : 0; }, pctOf = a => progressPct(a, 'phys', { bac: 1 });
-          const r = evaPanel(p, bl, { bacOf, pctOf });
-          const ev = r.series && earnedSeries(p, bacOf, pctOf); // F07: BCWP over time from the actuals, not only the one point at the data date
-          if (ev) r.series = [r.series[0], { name: 'EV', color: '#2F6B4F', pts: ev }, ...r.series.slice(1)];
-          return r;
-        };
-        const spiderEva = () => { const sp = p.spiderSource && spiderEvaPanel(p, dd.S, dd.F, day0); return sp && sp.series ? sp : null; }; // Spider: BCWS / ACWP / BCWP from the file's expenses and performance
+        const evaOf = (ac) => evaPane(p, bl, dataP, { startIso, day0, spider: dd, ac }); // workspace/logic/ganttPanes.js: the one EVA composition (the dashboard query uses it too)
         const overModel = () => this.memoCpm('gtOver', [p, bl, this.leveled], () => overModelOf(this, p)); // Resource overloads indicator, built only when the pane is on
-        const panelDefs = { cost: () => costPanel(p, bl, dataP, false), scurve: () => costPanel(p, bl, dataP, true),
-          eva: () => {
-            const sp = spiderEva(); if (sp) return sp;
-            const r = evaBase();
-            const ac = r.series && actualCostSeries(p, startIso); if (ac) r.series = [...r.series, { name: 'AC', color: evaColor('acwp', '#1A56C8'), pts: ac }]; // EVA-002: ACWP from the F34 archive
-            return r;
-          },
-          acwp: () => acwpPanel(p, startIso, spiderEva() || evaBase(), { ac: evaColor('acwp', '#C2410C'), ev: evaColor('ev', '#2F6B4F'), pv: evaColor('pv', '#A3A3A3') }, p.spiderSource && p.spiderSource.project && +p.spiderSource.project.CurTime ? (+p.spiderSource.project.CurTime * 1000 - day0) / 86400000 : null), // G-04: the actual cost pane (a Spider file's data date = its CurTime)
+        const panelDefs = { cost: () => costPanel(p, bl, dataP, false), scurve: () => costPanel(p, bl, dataP, true), eva: () => evaOf(true),
+          acwp: () => acwpPanel(p, startIso, evaOf(false), { ac: evaColor('acwp', '#C2410C'), ev: evaColor('ev', '#2F6B4F'), pv: evaColor('pv', '#A3A3A3') }, p.spiderSource && p.spiderSource.project && +p.spiderSource.project.CurTime ? (+p.spiderSource.project.CurTime * 1000 - day0) / 86400000 : null), // G-04: the actual cost pane (a Spider file's data date = its CurTime)
           workload: () => workloadPanel(p, dd.usage, win, gs.panelRes, gs.histMode, gs.histCentre), overload: () => ({ note: '', overModel: overModel() }), trend: () => trendPanel(this._gtTrend || []), trendscen: () => spT('3 scenarios', () => scenarioTrendPanel(p)), trendprob: () => probTrendPanel(p), trendmc: () => spT('monte carlo', () => mcTrendPanel(p)),
           material: () => materialPanel(p, matCtx(p, bl, startIso), gs.panelMat, Math.max(1, Math.ceil(bl.makespan))),
           userfield: () => userFieldPanel(p, bl, computeTable(p, { cpm: bl, day0 }).values, gs.panelField),
           cashflow: () => cashFlowPanel(p, bl, dataP, startIso) };
-        for (const key of paneKeys) {
-          const h = (gs.panelHs || {})[key] || PANE_H[key] || gs.panelH, res = (panelDefs[key] || (() => ({ note: '' })))();
+        const descCtx = { priced: dataP, startIso, day0, usage: dd.usage, win, revisions: this._gtTrend || [] }; // DSH step 3: a { desc } pane is the dashboard query on the Gantt timescale
+        for (const pe of paneKeys) {
+          const key = paneKey(pe), desc = typeof pe === 'string' ? null : pe.desc;
+          const h = (gs.panelHs || {})[key] || (desc && desc.options.height) || PANE_H[key] || gs.panelH, res = desc ? descPaneResult(p, bl, desc, descCtx) : (panelDefs[key] || (() => ({ note: '' })))();
           const col = (gs.panelColors || {})[key];
           const all = (res.series || []).flatMap(s => s.pts.map(q => q.v));
           const [vmin, vmax] = paneRange(res, all); // from 0 up (cash and stock may go below); a Spider trend pane is fitted to its data
@@ -565,8 +554,9 @@ export const ganttViewActions = {
           const LEG = { PV: 'BCWS', EV: 'BCWP', AC: 'ACWP' };
           const axis0 = res.fit ? niceAxis(vmin, vmax, h) : paneAxis(vmax, h, vmin), axis = SPIDER_SET.includes(key) ? axis0.map(t => ({ ...t, label: f2(t.v) })) : axis0, na = NOTE_ACTION[res.note];
           // the days the workload is over the capacity: a red band across the pane (the resource view draws the same on its rows)
+          const title = desc ? desc.title || desc.id : p.spiderSource && SPIDER_SET.includes(key) ? tr('ws.panes.t_' + key) : ['trendscen', 'trendprob', 'trendmc', 'material', 'userfield', 'cashflow', 'acwp'].includes(key) ? tr('ws.f07.pane_' + key) : key === 'overload' ? tr('ws.wc.ov_pane') : T('pn.' + key);
           const overBands = key === 'workload' && gs.highlightOver && res.cap != null && res.series ? res.series[0].pts.filter(q => q.v > res.cap).map(q => ({ key: 'pob' + q.t, x: +(q.t * ppd).toFixed(1), w: Math.max(1, ppd) })) : [];
-          gtPanels.push({ ...acwpExtra(key, res, h, vmin, vmax, ppd), key, legend: (res.series || []).map((q, i) => ({ name: LEG[q.name] || q.name, color: i === 0 && col ? col : q.color, dash: q.dash, end: SPIDER_SET.includes(key) && q.pts.length ? f2(q.pts[q.pts.length - 1].v) : '' })), axis, vmax, onClose: () => this.gtPaneEdit(!!p.spiderSource, 'toggle', key), onMove: (d) => this.gtPaneEdit(!!p.spiderSource, 'move', { key, d }), title: (p.spiderSource && SPIDER_SET.includes(key) ? tr('ws.panes.t_' + key) : ['trendscen', 'trendprob', 'trendmc', 'material', 'userfield', 'cashflow', 'acwp'].includes(key) ? tr('ws.f07.pane_' + key) : key === 'overload' ? tr('ws.wc.ov_pane') : T('pn.' + key)) + (res.spi != null ? ' · SPI ' + res.spi : '') + (res.cap ? ' · cap ' + res.cap : ''), h, paths, note: noteTxt, readout: res.read ? acwpReadout(res.read) : null, onNote: na && typeof this.wsOpen === 'function' ? () => this.wsOpen(na[0]) : null, noteLabel: na && na[1] ? tr('ws.panes.' + na[1]) : null, overBands, ...(key === 'overload' ? { overBars: res.overModel ? barRects(res.overModel, ppd) : [], overNote: res.overModel && !res.overModel.windows.length ? tr('ws.wc.ov_none') : '', onOverMenu: (b) => typeof this.wsOpen === 'function' && this.wsOpen('F14', { tab: 'over', range: [b.from, b.to], view: this.leveled ? 'leveled' : 'unleveled' }) } : {}), capY: res.cap != null ? h - 6 - ((res.cap - vmin) / (vmax - vmin)) * (h - 12) : null });
+          gtPanels.push({ ...acwpExtra(key, res, h, vmin, vmax, ppd), key, legend: (res.series || []).map((q, i) => ({ name: LEG[q.name] || q.name, color: i === 0 && col ? col : q.color, dash: q.dash, end: SPIDER_SET.includes(key) && q.pts.length ? f2(q.pts[q.pts.length - 1].v) : '' })), axis, vmax, onClose: () => this.gtPaneEdit(!!p.spiderSource, 'toggle', key), onMove: (d) => this.gtPaneEdit(!!p.spiderSource, 'move', { key, d }), onPlace: () => this.gtPlacePanes([pe], [title]), title: title + (res.spi != null ? ' · SPI ' + res.spi : '') + (res.cap ? ' · cap ' + res.cap : ''), h, paths, note: noteTxt, readout: res.read ? acwpReadout(res.read) : null, onNote: na && typeof this.wsOpen === 'function' ? () => this.wsOpen(na[0]) : null, noteLabel: na && na[1] ? tr('ws.panes.' + na[1]) : null, overBands, ...(key === 'overload' ? { overBars: res.overModel ? barRects(res.overModel, ppd) : [], overNote: res.overModel && !res.overModel.windows.length ? tr('ws.wc.ov_none') : '', onOverMenu: (b) => typeof this.wsOpen === 'function' && this.wsOpen('F14', { tab: 'over', range: [b.from, b.to], view: this.leveled ? 'leveled' : 'unleveled' }) } : {}), capY: res.cap != null ? h - 6 - ((res.cap - vmin) / (vmax - vmin)) * (h - 12) : null });
         }
       }
       // ---- table header, columns and legend ----

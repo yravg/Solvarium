@@ -6,6 +6,9 @@ import { fromTable, docTable } from './docSheets.js';
 import { scenOf, setDur, threeVersions, onlyIn, orderIssues } from './riskScenarios.js';
 import { runCompare, sideOf, resultRecord } from './compare.js';
 import { readRecord, withRecord } from './perfInput.js';
+import { normalizeSettings } from '../../analysis/gantt/settings.js';
+import { withPanes } from '../../analysis/gantt/diagrams.js';
+import { paneDescription, placeInDashboard } from '../../dashboard/panes.js';
 
 /** a table as the current document of the session (the PRD: "becomes the current document afterwards") */
 export function putDoc(S, table, code, key) {
@@ -126,6 +129,14 @@ export function sessionHandlers(a) {
     PROJCOMPAREBASEPROJ: compare('baseline', () => { if (!S.base) fail('no baseline: PROJSETBASEPROJ first'); return { label: S.base.code + ' ' + S.base.ver, project: S.base.project }; }),
     PROJCOMPAREPREVPROJ: compare('previous', () => { if (!S.prec) fail('no preceding version: PROJSETPRECPROJ first'); return { label: S.prec.code + ' ' + S.prec.ver, project: S.prec.project }; }),
     PROJDELCOMPARE: () => { S.compare = null; return {}; },
+    // DSH step 3: the panes of the Gantt (the app passes its settings as env.gantt; headless = the default panes: Spider's three on a Spider project) as dashboard widgets
+    PROJGANTTPLACEDIAGRAMSTODASHBOARD: () => {
+      const P = cur(), gs = normalizeSettings(S.gantt || {}), panes = withPanes(gs, !!P.spiderSource).panels;
+      if (!panes.length) fail('no pane on the Gantt to place: add one (Diagrams) or pick a Mode first');
+      const descs = panes.map(e => paneDescription(e, gs, P));
+      L().edit(Q => ({ ...Q, ext: { ...(Q.ext || {}), DASH: placeInDashboard(Q.ext && Q.ext.DASH, descs) } }));
+      return { notes: [descs.length + ' panes placed in the dashboard'] };
+    },
 
     PROJMONITORJSONEXPORT: (st) => {
       const w = [], P = cur(), rows = rowsOfTable(w), per = S.monitor.period, path = jsonPath(st.pos[0]);

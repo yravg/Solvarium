@@ -12,9 +12,11 @@
 //   dcmaCounts(project, cpm)                     -> { noPred, noSucc } the same open-end counts as the Validation tab
 import { drivingLinkSet } from '../../analysis/gantt/layers.js';
 import { openEndSets } from '../../analysis/gantt/filters.js';
-import { userPref } from '../../util/userPrefs.js';
+import { userPref, evaColor } from '../../util/userPrefs.js';
 import { threeVersions, scenOf } from './riskScenarios.js';
-import { costPanel } from '../../analysis/gantt/resource.js';
+import { costPanel, evaPanel } from '../../analysis/gantt/resource.js';
+import { spiderEvaPanel } from '../../analysis/gantt/spiderPanes.js';
+import { progressPct } from '../../analysis/gantt/progress.js';
 import { materialSeries, normalizeMaterials } from './materials.js';
 import { fundingSchedule } from './finance.js';
 import { dayOf } from './projectProps.js';
@@ -230,6 +232,23 @@ function readArchive(project, startIso) {
   }
   per.sort((x, y) => x.t - y.t);
   return { per, bad, rows };
+}
+
+/**
+ * The EVA pane as the Gantt composes it (one place for the Gantt pane and the dashboard query): a Spider file's own BCWS / ACWP / BCWP first
+ * (on `spider` = the schedule on screen, default cpm), else PV from the cost plan on cpm, EV over time from the actuals and (ac) AC from the F34 archive.
+ * -> { series, spi } or { note }
+ */
+export function evaPane(project, cpm, priced, { startIso, day0, spider = cpm, ac = true } = {}) {
+  const sp = project.spiderSource && spiderEvaPanel(project, spider.S, spider.F, day0); if (sp && sp.series) return sp;
+  if (!priced) return { note: 'cost not set up (F42)' };
+  const bacOf = a => { const c = priced[a.id]; return c ? (c.td || 0) + (c.fixed || 0) : 0; }, pctOf = a => progressPct(a, 'phys', { bac: 1 });
+  const r = evaPanel(project, cpm, { bacOf, pctOf });
+  const ev = r.series && earnedSeries(project, bacOf, pctOf); // F07: BCWP over time from the actuals, not only the one point at the data date
+  if (ev) r.series = [r.series[0], { name: 'EV', color: '#2F6B4F', pts: ev }, ...r.series.slice(1)];
+  const acs = ac && r.series && actualCostSeries(project, startIso); // EVA-002: ACWP from the F34 archive
+  if (acs) r.series = [...r.series, { name: 'AC', color: evaColor('acwp', '#1A56C8'), pts: acs }];
+  return r;
 }
 
 /** Value of a series at day t: the last point at or before t (null before the first). */

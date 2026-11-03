@@ -1,6 +1,7 @@
 // Every Gantt display setting a layout saves (F47-F53). One table so a layout reproduces the view exactly.
 // Defaults follow the owner decisions of 2026-09-30: Spider link arrows, physical % progress fill.
 import { userDefaults } from '../../util/userPrefs.js';
+import { normalizeDescription } from '../../dashboard/describe.js';
 export const LINK_STYLES = ['spider', 'p6'];
 export const PROGRESS_FIELDS = ['phys', 'dur', 'eva'];
 export const ZOOMS = ['hour', 'day', 'week', 'month', 'quarter', 'year'];
@@ -101,7 +102,10 @@ export function normalizeSettings(s) {
   o.groupToLevel = o.groupToLevel == null || o.groupToLevel === '' ? null : num(o.groupToLevel, 1, 12, null) | 0;
   o.hideUpTo = o.hideUpTo == null || o.hideUpTo === '' ? null : num(o.hideUpTo, 1, 12, null);
   o.diagrams = typeof o.diagrams === 'boolean' ? o.diagrams : null; // the switch "Show diagrams under the Gantt": null = by project (on for a Spider project), false = the old empty strip
-  o.panels = (Array.isArray(o.panels) ? o.panels : []).filter(x => PANELS.includes(x));
+  // a pane is a built-in key or { desc } (DSH step 3: a widget description, dashboard/describe.js); a bad description drops, a key shows once
+  const seen = new Set();
+  o.panels = (Array.isArray(o.panels) ? o.panels : []).map(x => (PANELS.includes(x) ? x : x && typeof x === 'object' ? ((r) => (r.ok ? { desc: r.value } : null))(normalizeDescription(x.desc)) : null))
+    .filter(x => { const k = x && (typeof x === 'string' ? x : 'd:' + x.desc.id); return k && !seen.has(k) && seen.add(k); }).slice(0, 64);
   o.panelH = num(o.panelH, 20, 600, D.panelH);
   o.histMode = oneOf(o.histMode, HIST_MODES, D.histMode);
   o.histBucket = oneOf(o.histBucket, HIST_BUCKETS, D.histBucket);
