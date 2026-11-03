@@ -20,7 +20,7 @@ Owner request (2026-11-03): cover every gap, including the sources not read yet,
 | 4 | UI: ranked objectives, crew sweep, cost report as PlanLab-parity (F90) rows; Recipe Matrix export button, G12 scatter, G25 What If card | done | F90 rows `alice-ranked`, `alice-crews`, `alice-cost`; export in F185; F185 What if tab (`windows/F185WhatIf.jsx`, logic `whatIf.js`, `test-alice-whatif.mjs` 9/9): levers labor / equipment / materials / rates / saturate, scenario list with deltas, generated solutions re-scored on one cost, working days vs cost scatter, card with Apply; checked in the browser on :33033 |
 | 5 | G8 adjacency, G9 too-long check, G7 materials, G19 calendar override, G14 overtime | done (logic + F90 rows) | `adjacency.js` (forest search, soft links run `adj`), `materials.js` (stock repair, run `mat`), `operations.js`; F90 rows `alice-adjacency`, `alice-materials`, `alice-continuity` |
 | 6 | G2 + G3 + G22 + G23 recipe library and editor window (draws adjacency groups too) | done | F185 Recipes window (`windows/F185Window.jsx`, logic `recipeEdit.js`): status, Copy / Delete / library, op edits incl. G9 continuity and G19 calendar, hours per op, recipe graph, Apply via `api.commit`, export, selective import, adjacency groups typed + solved; checked in the browser on :33033 (edit, Apply, export 2.5 KB xlsx, library, solve F1>F2>F3 fronts) |
-| 7 | G15 4D / IFC, G17 .mpp, G26, G27 | in progress | G27 done: `rebuild` keeps status, actual dates, remaining days and the data date (`test-alice-update.mjs` 5/5; What If and the generator already keep them) |
+| 7 | G15 4D / IFC, G17 .mpp, G26, G27 | in progress | G26 done: `zones.js` placeholder model (levels x sections x recipes, quantities split, level on level) + re-zoning sweep, F185 Zones tab (`test-alice-zones.mjs` 10/10, checked on :33033). G27 done: `rebuild` keeps status, actual dates, remaining days and the data date (`test-alice-update.mjs` 5/5; What If and the generator already keep them) |
 
 Tests: `node scripts/test-alice-{formula,cost,crews,objectives,recipes,adjacency,materials,operations}.mjs` (from app/), plus `test:objective`, `test:xlsx`, `test:parity-robust`, `test:projects`, `test:generative` green on 2026-11-03.
 
@@ -30,4 +30,4 @@ Tests: `node scripts/test-alice-{formula,cost,crews,objectives,recipes,adjacency
 
 ## Next step
 
-Step 7 rest: G26 re-zoning / placeholder model, then G15 4D / IFC and G17 .mpp. F185 has no UI smoke script yet.
+Step 7 rest: G15 4D / IFC and G17 .mpp (both need a reader: IFC STEP text, MPP compound file). F185 has no UI smoke script yet.
