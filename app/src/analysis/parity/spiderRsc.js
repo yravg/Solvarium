@@ -271,6 +271,26 @@ const fits = (items, req, reqCh, cap) => {
   for (const sh of shares.sort((a, b) => b - a)) { const k = bins.findIndex(b => b >= sh - 1e-9); if (k < 0) return false; bins[k] -= sh; }
   return true;
 };
+// review F112: the members a skill demand of `units` books. Number N on a skill is N units spread over distinct members in pool order, each up to
+// its own Number, when the pool holds that many; a one-unit demand or a pool smaller than the demand keeps the single-member booking (it runs
+// over capacity like a fixed demand). fits(rc, u) -> null or a conflict { next }. -> { picks: [{ res, units }] } or { blk }.
+// shortcut: a member takes min(left, its Number) or nothing (no partial take of a half-busy member); upgrade if a probe shows Spider splitting finer.
+export function poolPicks(units, allowed, capOf, fits) {
+  const total = allowed.reduce((s, rc) => s + capOf(rc), 0);
+  let best = null;
+  if (units <= 1 + 1e-9 || total < units - 1e-9) {
+    for (const rc of allowed) { const cf = fits(rc, units); if (!cf) return { picks: [{ res: rc, units }] }; if (!best || cf.next < best.next) best = cf; }
+    return { blk: best };
+  }
+  let left = units; const picks = [];
+  for (const rc of allowed) {
+    if (left <= 1e-9) break;
+    const take = Math.min(left, capOf(rc)), cf = fits(rc, take);
+    if (!cf) { picks.push({ res: rc, units: take }); left -= take; } else if (!best || cf.next < best.next) best = cf;
+  }
+  return left > 1e-9 ? { blk: best } : { picks };
+}
+
 function firstConflict(segs, occ, req, cap, spanOcc, av = null, reqCh = null) {
   const live = (o, l, r) => (spanOcc ? o.s < r && o.f > l : o.segs.some(([x, y]) => x < r && y > l));
   const capOf = (l) => { let c = cap, end = null; if (av) for (const p of av) if (p.s <= l && l < p.f) { c = p.cap; end = p.f; } return { c, end }; };
@@ -522,9 +542,10 @@ export function solveSpiderRsc(net, model, opts = {}) {
       const segs = segmentsOf(c, c.startAt(w), dd), chosen = []; let blk = null;
       for (const a of dem.fixed) { const r = model.resources.get(a.res), cf = firstConflict(segs, occ.get(a.res) || [], a.units, r.capacity, span, r.avail, a.ch); if (cf) { blk = cf; break; } chosen.push(a); }
       if (!blk) for (const p of dem.pools) {
-        let best = null;
-        for (const rc of p.allowed) { const mine = chosen.filter(x => x.res === rc).map(x => ({ s: 0, f: 0, u: x.units, ch: x.ch, code: t.code, segs })), cf = firstConflict(segs, [...(occ.get(rc) || []), ...mine], p.units, model.resources.get(rc).capacity, span, model.resources.get(rc).avail); if (!cf) { best = null; break; } if (!best || cf.next < best.next) best = cf; }
-        if (best) { blk = best; break; }
+        const fits = (rc, u) => { const mine = chosen.filter(x => x.res === rc).map(x => ({ s: 0, f: 0, u: x.units, ch: x.ch, code: t.code, segs })); return firstConflict(segs, [...(occ.get(rc) || []), ...mine], u, model.resources.get(rc).capacity, span, model.resources.get(rc).avail); };
+        const pk = p.min != null ? poolPicks(1, p.allowed, () => 1, (rc) => fits(rc, p.units)) : poolPicks(p.units, p.allowed, (rc) => model.resources.get(rc).capacity, fits);
+        if (pk.blk) { blk = pk.blk; break; }
+        for (const x of pk.picks) chosen.push({ res: x.res, units: p.min != null ? p.units : x.units });
       }
       if (!blk) break;
       const nw = c.idx(blk.next); w = nw > w ? nw : w + 1;
@@ -596,15 +617,14 @@ export function solveSpiderRsc(net, model, opts = {}) {
           chosen.push(a);
         }
         if (!blk) for (const p of dem.pools) {
-          let pick2 = null, best = null;
-          for (const rc of p.allowed) {
+          const fits = (rc, u) => {
             const mine = chosen.filter(x => x.res === rc).map(x => ({ s: start, f: finish, u: need(x), ch: chOf(x), code: t.code, segs }));
-            const cf = firstConflict(segs, [...(occ.get(rc) || []), ...mine], need(p), model.resources.get(rc).capacity, o.occupancy === 'span', model.resources.get(rc).avail);
-            if (!cf) { pick2 = rc; break; }
-            if (!best || cf.next < best.next) best = cf;
-          }
-          if (!pick2) { blk = best; lastRes = p.pool; break; }
-          chosen.push({ res: pick2, units: p.units, pool: p.pool, ...(p.min != null ? { min: p.min } : {}) });
+            return firstConflict(segs, [...(occ.get(rc) || []), ...mine], u, model.resources.get(rc).capacity, o.occupancy === 'span', model.resources.get(rc).avail);
+          };
+          // a variable pool demand (min set) keeps one member: its floor and top-up are per assignment
+          const pk = p.min != null ? poolPicks(1, p.allowed, () => 1, (rc) => fits(rc, need(p))) : poolPicks(p.units, p.allowed, (rc) => model.resources.get(rc).capacity, fits);
+          if (pk.blk) { blk = pk.blk; lastRes = p.pool; break; }
+          for (const x of pk.picks) chosen.push({ res: x.res, units: p.min != null ? p.units : x.units, pool: p.pool, ...(p.min != null ? { min: p.min } : {}) });
         }
         if (!blk) {
           const lj = lims.length ? limitJump(t.code, w, c, openLim) : null;
