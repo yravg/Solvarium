@@ -11,7 +11,7 @@ export const HELP_PAGES = [
   { plugin: 'cpa.progress', id: 'status-date', title: 'Status date and Accept', text: 'The status date is the one the sheet states, else the latest date it reports. The preview changes nothing; commit progress applies it as one named undo step.' },
 ];
 const STOP = new Set('a an the is are was why how what when where which who do does did i my me to of in on for and or it its this that with be can from by as at not no'.split(' '));
-const words = (s) => String(s).toLowerCase().match(/[a-z0-9%]+/g)?.map(w => w.replace(/(ies|es|s|ed|ing)$/, '')).filter(w => w.length > 2 && !STOP.has(w)) || [];
+const words = (s) => String(s).toLowerCase().match(/[a-z0-9%]+/g)?.map(w => w.replace(/ied$/, 'ie').replace(/(ies|es|s|ed|ing)$/, '')).filter(w => w.length > 2 && !STOP.has(w)) || [];
 const PLUGIN_WORDS = { 'cpa.fragnet': words('fragnet delay eot tie extension time impact tia'), 'cpa.progress': words('progress sheet field row refused status actual percent') };
 
 export function cpaHelp({ question } = {}) {
