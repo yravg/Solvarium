@@ -274,24 +274,22 @@ templates (Executive summary, Milestone tracker, Cost, Cash flow, Resources, DCM
 
 | # | Milestone | Outcome | Status | Plan |
 |---|---|---|---|---|
-| 0 | Canvas | Before / After boards for the board, gallery, catalogue, agent and add-in flows; owner review | in-progress (published, owner review open) | canvas-to-app-html |
-| 1 | Chart description + catalogue core | every section 6 row has a query with a fixture value check (no UI) | pending | — |
-| 2 | Board v2 | drag / resize grid, filters, data date, export, present mode; old boards open unchanged | pending | — |
-| 3 | Tiles = panes | any description draws as a Gantt pane and back; 4-pane cap lifted | pending | — |
-| 4 | Templates + suggestions | gallery, 11 + pack templates, save / import / export, suggestions | pending | — |
-| 5 | Spider Modes import | Modes of the sample project import with value equality | pending | — |
-| 6 | Agent | agent tools, eval cases, other doors | pending | — |
-| 7 | Add-ins | `dashboards` asset kind, code tiles, Showcase share | pending | — |
-
+| 0 | Canvas | Before / After boards for the board, gallery, catalogue, agent and add-in flows; owner review | complete (published; owner review open) | canvas-to-app-html |
+| 1 | Chart description + catalogue core | every section 6 row has a query with a fixture value check (no UI) | complete | `b5c42d361` |
+| 2 | Board v2 | drag / resize grid, filters, data date, export, present mode; old boards open unchanged | complete | `661a52abe`..`b1c1e2492`, gaps `2be349c83`..`22c69a633` |
+| 3 | Tiles = panes | any description draws as a Gantt pane and back; 4-pane cap lifted | complete | `e22134116`..`b6a9a9f8e`, gaps `db0446873` |
+| 4 | Templates + suggestions | gallery, 11 + pack templates, save / import / export, suggestions | complete | `469a31093`, `e0b8c05a0` |
+| 5 | Spider Modes import | Modes of the sample project import with value equality | complete | `ff3133110` |
+| 6 | Agent | agent tools, eval cases, other doors | complete | `75d43e373`..`dd62a2a11`, doors `2aa3509ec` |
+| 7 | Add-ins | `dashboards` asset kind, code tiles, Showcase share | complete except Showcase Publish (server claim, owner) | `aae077558`..`f5688cdd9` |
 ## 11. Open questions
 
-- [ ] Personal copy vs shared board: is a personal copy wanted at all, or only the shared board? (default: both)
-- [ ] Template defaults by project kind (DSH-024).
+- [x] Personal copy vs shared board: both (manager decision D4, 2026-11-04, owner asleep under mandate). Built: the shared board per project plus a personal copy per user in this browser (DSH-006, step 2).
+- [x] Template defaults by project kind (DSH-024): no forced default per kind (D4); the Empty page ranks the templates by the data the project has (suggestTemplates).
 - [ ] Style / Style1 bit meanings in Spider Modes beyond bit 64 = cumulative are inferred; confirm against Spider
       screens before DSH-M01 claims value equality for every pane.
-- [ ] RD-07 text (possible x feasible as demand curves) contradicts the sample (Gantt with difference columns); this PRD
-      follows the sample. Owner to confirm.
-- [ ] Is PowerPoint export of a page wanted (the Other Levels set has PowerPoint dashboards)? (default: no, PDF / PNG)
+- [x] RD-07 text (possible x feasible as demand curves) contradicts the sample (Gantt with difference columns): follow the sample (D4).
+- [x] PowerPoint export of a page: no (D4); PDF, PNG, SVG, XLSX and CSV stay.
 
 ## 12. Risks
 
