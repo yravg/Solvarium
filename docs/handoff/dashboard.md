@@ -12,7 +12,7 @@ Canvas: https://claude.ai/artifact/DCPvShGCyb8N57AHjhcbD1 (source `docs/design/d
 | 1 Description + catalogue core | done | `b5c42d361`: `app/src/dashboard/{describe,catalogue,query,convert}.js`, `scripts/test-dashboard.mjs` 557/557 |
 | 2 Board v2 | in progress (agent dsh-board) | — |
 | 3 Tiles = panes | in progress (agent dsh-panes) | — |
-| 4 Templates + suggestions | in progress (agent dsh-templates, pure logic) | — |
+| 4 Templates + suggestions | logic done, gallery UI in step 2 | `469a31093`: `app/src/dashboard/templates.js` (17 built-ins in D02 order, applyTemplate with missing reasons, templatesFromModes, template files), `suggest.js` (suggestWidgets -> { suggested, notSuggested }, suggestTemplates -> [{ template, why, missing }]), `scripts/test-dashboard-templates.mjs` 520 checks |
 | 5 Spider Modes import | done | `ff3133110`: `app/src/io/spiderModes.js` (`ext.SPMODES = { modes, report }`), `scripts/test-spider-modes.mjs` 32/32 with the sample (SKIP without `AIRL_SPIDER_MODES_FILE` / key `spider-modes-sample`) |
 | 6 Agent | open | — |
 | 7 Add-ins | open | — |
