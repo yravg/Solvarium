@@ -71,5 +71,39 @@
     "mcp",
     "cli",
     "webmcp"
+  ],
+  "dashboard": [
+    {
+      "name": "solv.dashboard.createfromtemplate",
+      "title": "Propose a dashboard page from a template"
+    },
+    {
+      "name": "solv.dashboard.addwidget",
+      "title": "Propose adding a widget"
+    },
+    {
+      "name": "solv.dashboard.removewidget",
+      "title": "Propose removing a widget"
+    },
+    {
+      "name": "solv.dashboard.movewidget",
+      "title": "Propose moving a widget"
+    },
+    {
+      "name": "solv.dashboard.resizewidget",
+      "title": "Propose resizing a widget"
+    },
+    {
+      "name": "solv.dashboard.setquery",
+      "title": "Propose changing what a widget shows"
+    },
+    {
+      "name": "solv.dashboard.setfilters",
+      "title": "Propose new page filters"
+    },
+    {
+      "name": "solv.dashboard.explainwidget",
+      "title": "Explain a widget (why it is red, its values and thresholds)"
+    }
   ]
 }

@@ -7,6 +7,7 @@ import { cpaHelp } from '../../app/src/cpa/help.js';
 import { cpaRegistry, CPA_TOOLS } from '../../app/src/cpa/registry.js';
 import { E, obj, out, PROJECT, DATASETS, DEFAULT_START, load, ann } from './tools.mjs';
 import { fail, APP, BRIDGE_VERSION } from './core.mjs';
+import { dashTools } from './dash.mjs';
 
 const SOURCE = { dataset: { type: 'string', enum: Object.keys(DATASETS), description: 'A dataset the bridge ships (solv.datasets.list)' }, project: PROJECT };
 function envOf(a, ws) {
@@ -30,4 +31,5 @@ export const cpaTools = [
 ];
 
 /** server/bridge/registry.json: the CPA plugins, tools and doors, for agents that read files (solv registry --write; test:cpa checks it). */
-export const registryFile = () => ({ app: APP, bridgeVersion: BRIDGE_VERSION, ...cpaRegistry() });
+// registry.json also lists the solv.dashboard.* doors (server/bridge/dash.mjs), so one file names every tool an agent can find
+export const registryFile = () => ({ app: APP, bridgeVersion: BRIDGE_VERSION, ...cpaRegistry(), dashboard: dashTools.map(t => ({ name: t.name, title: t.title })) });
