@@ -40,7 +40,7 @@
 .ws-tab .tx { width: 18px; height: 18px; border-radius: 5px; display: grid; place-items: center; color: inherit; opacity: .55; font-size: 13px; line-height: 1; }
 .ws-tab .tx:hover { opacity: 1; background: var(--accent-soft); color: var(--accent); }
 .ws-body { flex: 1; min-height: 0; overflow: auto; position: relative; background: var(--panel); }
-.ws-pane { position: absolute; inset: 0; overflow: auto; }
+.ws-pane { position: absolute; inset: 0; overflow: auto; container: wspane / inline-size; } /* windows may adapt with @container wspane (max-width: ...) in the work pane or a narrow float */
 .ws-pane[hidden] { display: none; }
 .ws-grip { position: absolute; z-index: 2; }
 .ws-grip.n, .ws-grip.s { left: 10px; right: 10px; height: 7px; cursor: ns-resize; }
