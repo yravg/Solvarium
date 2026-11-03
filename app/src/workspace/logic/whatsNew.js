@@ -40,6 +40,8 @@ export const RELEASES = [
       s('F171', null, 'The Critical path watcher is in the Store.')),
     e('make-a-mod', 'new', 'Make a mod', 'Tell Skedy in one sentence what a mod should show. It drafts a band, slash command or panel, shows the permissions and a preview in Mods, and installs it in this browser after your consent.',
       s('F184', null, 'Drafts open here, with permissions and a preview.')),
+    e('rail-sync', 'new', 'Sessions follow you', 'When you are signed in, your Skedy sessions follow you across devices and stay private to you. The switcher lists every schedule\'s sessions (open schedule first) with search and Pin, and Background tasks shows the jobs this session started.',
+      t('home', 'srail-toggle', 'The Session rail switcher lists all your sessions.')),
   ] },
   { id: 'home-11', date: '2026-11-02', title: 'Home', entries: [
     e('home-tab', 'new', 'Home opens first', 'Solvarium now opens on Home: a greeting, a menu bar with File, Connections, Skedy, View, Help and Quick access, and a side menu with your recent schedules, places and add-ins. The ribbon and panes stay on the other tabs.',
