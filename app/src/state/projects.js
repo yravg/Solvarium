@@ -210,7 +210,10 @@ export const projectActions = {
       const why = saveRefusal(isOpen ? this.project : null); // W-58: edition cap / Free Viewer; null unless an edition is chosen
       if (why) { this.toastUndo(why); return null; }
       this.toastUndo('Saving version…', 60000); // review F117: say so at once; the save can take several seconds
-      const c = await this.projApi.saveVersion(cutoffId, isOpen ? { project: this.project, startDate: this.state.startDate } : {});
+      // review F106: the version keeps the open schedule's data date when no other version has it; else the store's next period
+      const dd = isOpen && this.project.dataDate > 0 && this.startUTC ? new Date(this.startUTC() + this.project.dataDate * 86400000).toISOString().slice(0, 10) : null;
+      const free = dd && !(a.project.cutoffs || []).some(x => x.cutoff_date === dd);
+      const c = await this.projApi.saveVersion(cutoffId, isOpen ? { project: this.project, startDate: this.state.startDate, ...(free ? { cutoff_date: dd } : {}) } : {});
       if (isOpen) {
         this._custom.project = (await this.projApi.loadVersion(c.id)).project;
         Object.assign(this._custom.proj, { cutoffId: c.id, label: c.label });
