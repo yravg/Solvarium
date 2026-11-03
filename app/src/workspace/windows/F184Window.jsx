@@ -1,7 +1,7 @@
 // F184 Mods (home-hub PRD MOD-005, canvas board HM18 "Mods screen" and "Safe mode"): the installed SolvaMods with on / off, tier, contribution
 // points, permissions and the last error, and Safe mode (every mod off at once, without uninstalling; remembered per user). Install from a
 // .solx file hands the bytes to the Store's consent dialog (F171, PLG-012), so the consent, the tier rows, the policy (F172) and Q3 are the
-// Store's own. Works offline: the registry is this browser's (plugins/localRegistry.js).
+// Store's own. Works offline: the registry is this browser's (plugins/localRegistry.js). props.make: a Make a mod draft (MOD-009, views/mods/ModDraft.jsx).
 import React from 'react';
 import { tr, addStrings, useLocale, getLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/mods.js';
@@ -9,13 +9,14 @@ import { sharedRegistry } from '../../plugins/extBoot.js';
 import { isMod, pointsOf, modTier, readSafe, writeSafe } from '../../plugins/modsCore.js';
 import { modErrors, onMods, clearModError } from '../../plugins/modHost.js';
 import { scopeText } from '../../plugins/schema.js';
+import ModDraft from '../../views/mods/ModDraft.jsx';
 import '../../views/mods/mods.css';
 
 addStrings(strings);
 
 const store = () => { try { return typeof localStorage === 'undefined' ? null : localStorage; } catch { return null; } };
 
-export default function F184Window({ api }) {
+export default function F184Window({ api, props }) {
   useLocale();
   const app = api.app, user = app.wsUser ? app.wsUser() : 'local', reg = sharedRegistry();
   const [list, setList] = React.useState(null), [safe, setSafe] = React.useState(() => readSafe(store(), user)), [nostore, setNostore] = React.useState(false);
@@ -37,6 +38,7 @@ export default function F184Window({ api }) {
         <input ref={fileRef} type="file" hidden accept=".solx" onChange={fromFile} data-testid="f184-file" />
         <button type="button" className="smod-btn" data-testid="f184-store" onClick={() => api.open('F171')}>{tr('ws.mods.store')}</button>
       </div>
+      {props && props.make ? <ModDraft api={api} plan={props.make} /> : null}
       <div className="smod-safe" data-testid="f184-safe">
         <p><b>{tr('ws.mods.safe')}</b> {tr('ws.mods.safe_text')} {safe ? tr(n === 1 ? 'ws.mods.safe_on_1' : 'ws.mods.safe_on', { n }) : tr('ws.mods.safe_off')}{nostore ? ' ' + tr('ws.mods.safe_nostore') : ''}</p>
         <button type="button" className="smod-sw" role="switch" aria-checked={safe} aria-label={tr('ws.mods.safe')} data-testid="f184-safe-switch" onClick={() => setSafeMode(!safe)} />
