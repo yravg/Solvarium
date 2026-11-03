@@ -81,6 +81,11 @@ export const wsWindowActions = {
   // ---------- open / close ----------
   // mode: 'float' (default) | 'dock-right' | 'tab' (join the group of the latest other window): the U01 Click / Ctrl+Click / Shift+Click.
   wsOpen(id, props, mode) {
+    // the window layer is a lazy chunk (bundle plan step 4): a window asked for before WindowHost handed over its list opens once the list is here
+    if (!this._wsFeatureList && !this.wsFeature(id) && typeof window !== 'undefined') {
+      import('../workspace/features.js').then(m => { if (!this._wsFeatureList) this.wsSetFeatureList(m.FEATURES); this.wsOpen(id, props, mode); });
+      return { ok: true, pending: true };
+    }
     const f = this.wsFeature(id);
     if (!f) { this.wsToast(tr('ws.w1.unknown_feature', { id })); return { ok: false, error: 'unknown feature' }; }
     const g = canOpen(f, this.wsRole());
