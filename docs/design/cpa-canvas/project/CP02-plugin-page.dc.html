@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CP02 Plugin page with a Copy for agent block</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="cpa.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="board"><div class="hd"><div class="hdt"><span class="ey">CP02 · <span class="pill N">New</span></span><h1 class="ttl">Plugin page with a Copy for agent block</h1><p class="ext">One page per plugin: what it does, scopes in plain words, the demo, help pages, and one block an agent can be given.</p></div><div class="vw" role="group" aria-label="Compare"><button type="button" aria-pressed="{{is_before}}" onClick="{{go_before}}">Before</button><button type="button" aria-pressed="{{is_after}}" onClick="{{go_after}}">After</button></div></div><div class="win">
+<sc-if value="{{is_before}}" hint-placeholder-val="{{ false }}"><div class="v" style="background: var(--panel); padding: 32px 40px; gap: 16px"><div class="panel"><h3>Today</h3>A Store card opens the install dialog with the scopes. There is no page per plugin, no agent block, and no help pages; an agent has to read the docs to find the tool names.</div></div></sc-if>
+<sc-if value="{{is_after}}" hint-placeholder-val="{{ true }}"><div class="v"><img src="img/c-L-top.png" width="1528" height="80" alt="Title row and tab row"><div class="mid"><img class="rail" src="img/c-L-rail.png" width="25" height="856" alt="Icon rail"><main class="pg" style="padding: 24px 24px 0"><div class="col" style="max-width: 1440px"><div class="split"><div style="flex:1.2;display:flex;flex-direction:column;gap:14px"><div class="hello"><h1 class="hi">Fragnet and EOT kit</h1><p class="ctx">cpa.fragnet 1.0.0 · Solvarium Community · MIT · works with day grid and P6 profiles</p></div><div class="panel"><h3>What it does</h3>Turn a delay event into a one-activity fragnet, insert it on a copy, show the finish shift, float used and a draft EOT notice. Nothing is written until you Accept.</div><div class="panel"><h3>It may</h3><ul style="margin:0;padding-left:18px"><li>Read the schedule and its CPM</li><li>Propose a change you accept or discard</li><li>Save a file you click to export</li></ul></div><div class="ana"><button type="button" class="bt">Install</button><button type="button" class="bg">Try on the demo</button><button type="button" class="bg">Ask for help</button></div></div><div class="panel new" style="flex:1"><h3>Copy for agent</h3><pre class="mono"># CLI
+solv cpa fragnet --dataset construction --event "late permit" --days 10 --before A4
+# MCP (Claude Code, Cursor, Hermes)
+{ "mcpServers": { "solvarium": { "command": "node", "args": ["server/bridge/solv.mjs", "mcp"] } } }
+# Tools: solv.cpa.fragnet · solv.cpa.progress · solv.cpa.help · solv.cpa.registry
+# WebMCP (open tab, switch on): cpa_fragnet · cpa_progress · cpa_help</pre><div class="ana"><button type="button" class="bt">Copy block</button><button type="button" class="bg">Copy page link</button></div></div></div></div></main></div><img src="img/c-L-status.png" width="1528" height="24" alt="Status bar"></div></sc-if>
+</div><div class="notes"><div class="note"><h2>PRD rows</h2><ul><li>7: "Copy for agent" block, the uiux.yraveragehub.io pattern</li><li>4: an agent with only the page link installs and runs it</li><li>6 Discover: read only</li></ul></div><div class="note"><h2>Behaviour</h2><ul><li>Copy block writes plain text, no secret, no key</li><li>Tool names come from the registry file, never typed by hand</li><li>Install opens the consent dialog of today (PLG-012)</li></ul></div><div class="note"><h2>Reuses</h2><ul><li>Consent dialog, <code>scopeText</code> (<code>plugins/schema.js</code>)</li><li>Registry: <code>server/bridge/registry.json</code> (new, generated)</li></ul></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1360}}'>
+class Component extends DCLogic {
+state = { v: 'after' };
+renderVals() {
+const v = this.state.v;
+return { is_before: v === 'before', go_before: () => this.setState({ v: 'before' }), is_after: v === 'after', go_after: () => this.setState({ v: 'after' }) };
+}
+}
+</script>
+</body>
+</html>
