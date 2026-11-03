@@ -167,7 +167,7 @@ export const agentChatActions = {
             this.setState(s => ({ agent: { ...s.agent, stream: said } }));
           };
           const out = await this.modelStore.chat(prov.id, prov.model, grounding.system, [...history, { role: 'user', content: msg }], onDelta, turn.signal).finally(() => this.refreshAiUsage());
-          const modeTag = 'llm:' + prov.id + '/' + prov.model;
+          const modeTag = 'llm:' + (out.via || prov.id) + '/' + (out.viaModel || prov.model); // AI Capabilities fallback: name the provider that answered
           if (out.toolArgs) {
             // The model phrases the edit; agent.js decides it (wording and #mentions win).
             const norm = normalizeArgs(p, out.toolArgs, msg, this.state.startDate);
