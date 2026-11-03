@@ -31,8 +31,7 @@ export default function DashboardTab({ v }) {
   useWsStrings(); // the indicator tiles read feature-window strings (ws.f52.*, a lazy chunk): load them here instead of waiting for a window to open
   const d = v.dash, [page, setPage] = React.useState('overview');
   if (!d) return null;
-  const c = d.compose, b = d.board, known = c.state.pages.some(p => p.id === page) || b.boards.pages.some(p => p.id === page);
-  const cur = known ? page : 'overview', zoom = { zoom: c.state.zoom / 100 };
+  const c = d.compose, b = d.board, zoom = { zoom: c.state.zoom / 100 };
   // the fixed overview (DSH-001 default); Edit on the Overview tab turns it into the editable "Project overview" board page, Reset brings this back
   const overview = (
       <div data-testid="dash-overview" className="dsh-over" style={zoom}>
@@ -146,7 +145,7 @@ export default function DashboardTab({ v }) {
       </div>);
   return (
     <div data-testid="dashboard" className="dsh">
-      <Board b={b} c={c} page={cur} setPage={setPage} overview={overview} />
+      <Board key={b.code} b={b} c={c} page={page} setPage={setPage} overview={overview} />
     </div>
   );
 }

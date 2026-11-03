@@ -34,7 +34,8 @@ function savePng(svg, name) {
   img.onload = () => { const cv = document.createElement('canvas'); cv.width = w * 2; cv.height = h * 2; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.scale(2, 2); g.drawImage(img, 0, 0); cv.toBlob(bl => bl && downloadFile(name + '.png', bl, 'image/png')); };
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText(svg));
 }
-const csvOf = (t) => [t.head, ...t.rows].map(r => r.map(c => { const s = c == null ? '' : String(c); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\n');
+// a text cell that starts like a formula gets a leading ' so a spreadsheet opening the CSV does not run it (activity names come from imports)
+const csvOf = (t) => [t.head, ...t.rows].map(r => r.map(c => { let s = c == null ? '' : String(c); if (typeof c === 'string' && /^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\n');
 
 // ---------------------------------------------------------------- one tile
 function Tile({ w, res, b, edit, onKey, onGrip, onCorner, onRemove, onMark, preview }) {
@@ -55,7 +56,7 @@ function Tile({ w, res, b, edit, onKey, onGrip, onCorner, onRemove, onMark, prev
         </div> : null}
       </div>
       <div className="tb">{values
-        ? <ValuesTable res={res} fmtT={b.fmtT} decimals={w.options.decimals} testid={'dash-table-' + w.id} onRow={(i) => { const r = res.series[0] && res.series[0].pts[i]; if (r) onMark(r.label != null ? { label: r.label } : { t0: r.t, t1: (res.series[0].pts[i + 1] || { t: r.t + 1 }).t }); }} />
+        ? <ValuesTable res={res} fmtT={b.fmtT} decimals={w.options.decimals} testid={'dash-table-' + w.id} onRow={onMark} />
         : <Chart desc={w} res={res} fmtT={b.fmtT} fmtD={b.fmtD} dataDay={b.dataDay} onMark={onMark} />}</div>
       {edit ? <span className="dshb-corner" aria-label={tr('ws.wc.db_resize', { t: title })} role="separator" onPointerDown={onCorner} /> : null}
     </section>);
@@ -71,6 +72,7 @@ function Grid({ page, b, edit, onPage, testid = 'dash-grid' }) {
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return;
     e.preventDefault(); const L = w.layout;
     onPage(e.shiftKey ? B.resizeWidget(page, w.id, L.w + d[0], L.h + d[1]) : B.moveWidget(page, w.id, L.x + d[0], L.y + d[1]), label);
+    requestAnimationFrame(() => { const g = ref.current && ref.current.querySelector('[data-testid="dash-grip-' + w.id + '"]'); if (g && document.activeElement !== g) g.focus(); }); // a move down re-orders the tiles in the DOM
   };
   const pointer = (w, mode) => (e) => {
     if (e.button !== 0 || !ref.current) return;
@@ -124,8 +126,8 @@ function Rail({ b, page, onFilters }) {
 
 function Templates({ b, ro, onUse, onBlank }) {
   const [all, setAll] = React.useState(false);
-  let list = STUB;
-  if (suggestFn) try { list = suggestFn(b.project, b.schedule, b.ctx) || STUB; } catch { list = STUB; }
+  const suggested = React.useMemo(() => { try { return (suggestFn && suggestFn(b.project, b.schedule, b.ctx)) || STUB; } catch { return STUB; } }, [b.project, b.schedule, b.ctx.priced]); // a suggester that fails on odd data leaves the stub list
+  let list = suggested;
   if (all && MODS['./templates.js'] && Array.isArray(MODS['./templates.js'].TEMPLATES)) list = MODS['./templates.js'].TEMPLATES.map(template => ({ template, why: '', missing: [] }));
   const facts = [b.ctx.priced ? tr('ws.wc.db_fact_cost') : tr('ws.wc.db_fact_nocost'), b.baseline ? tr('ws.wc.db_fact_bl') : tr('ws.wc.db_fact_nobl'), b.riskRun ? tr('ws.wc.db_fact_risk') : tr('ws.wc.db_fact_norisk')].join(', ');
   return (
@@ -154,9 +156,9 @@ function ExportBox({ b, page, pages, gridRef, onClose }) {
     setMsg('');
     if (fmt === 'pdf') return b.print(scope);
     if (fmt === 'xlsx' || fmt === 'csv') {
-      const sheets = list.flatMap(pg => pg.widgets.map(w => { const t = B.tableOf(b.evaluate(w, pg.filters), b.fmtT); return { name: (list.length > 1 ? pg.title + ' ' : '') + (w.title || w.id), t, rows: [[head(pg)], [w.title || w.id], [], t.head, ...t.rows] }; }));
+      const sheets = list.flatMap(pg => pg.widgets.map(w => { const t = B.tableOf(b.evaluate(w, pg.filters), b.fmtT); return { name: (list.length > 1 ? pg.title + ' ' : '') + (w.title || w.id), t, pg, rows: [[head(pg)], [w.title || w.id], [], t.head, ...t.rows] }; }));
       if (fmt === 'xlsx') downloadFile(fileBase(b.title, scope === 'all' ? 'dashboard' : page.title) + '.xlsx', writeXlsx(sheets.map(({ name, rows }) => ({ name, rows }))), XLSX_MIME, { stamp: false });
-      else sheets.forEach(s => downloadFile(fileBase(b.title, s.name) + '.csv', head(page) + '\n' + csvOf(s.t), 'text/csv', { stamp: false }));
+      else sheets.forEach(s => downloadFile(fileBase(b.title, s.name) + '.csv', csvOf({ head: [head(s.pg)], rows: [] }) + '\n' + csvOf(s.t), 'text/csv', { stamp: false }));
       return undefined;
     }
     const svgs = gridRef.current ? [...gridRef.current.querySelectorAll('section.dshb-tile')].map(s => [s.getAttribute('aria-label'), s.querySelector('svg.dshb-ch')]).filter(x => x[1]) : [];
@@ -179,13 +181,14 @@ function ExportBox({ b, page, pages, gridRef, onClose }) {
 }
 
 function Present({ b, pages, start, onLeave }) {
-  const [i, setI] = React.useState(Math.max(0, start)), [left, setLeft] = React.useState(30), ref = React.useRef(null), n = pages.length;
-  React.useEffect(() => { const h = setInterval(() => setLeft(s => { if (s > 1) return s - 1; setI(k => (k + 1) % n); return 30; }), 1000); return () => clearInterval(h); }, [n]);
+  const [{ i, left }, setT] = React.useState({ i: Math.max(0, start), left: 30 }), ref = React.useRef(null), n = pages.length;
+  const go = (k) => setT({ i: (k + n) % n, left: 30 });
+  React.useEffect(() => { const h = setInterval(() => setT(t => (t.left > 1 ? { ...t, left: t.left - 1 } : { i: (t.i + 1) % n, left: 30 })), 1000); return () => clearInterval(h); }, [n]);
   React.useEffect(() => {
     const el = ref.current; if (el) { el.focus(); if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); }
     return () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
   }, []);
-  const key = (e) => { if (e.key === 'Escape') onLeave(); else if (e.key === 'ArrowRight') { setI((i + 1) % n); setLeft(30); } else if (e.key === 'ArrowLeft') { setI((i - 1 + n) % n); setLeft(30); } };
+  const key = (e) => { if (e.key === 'Escape') onLeave(); else if (e.key === 'ArrowRight') go(i + 1); else if (e.key === 'ArrowLeft') go(i - 1); };
   const pg = pages[i % n];
   return (
     <div ref={ref} className="dshb-present" role="dialog" aria-modal="true" aria-label={tr('ws.wc.db_present')} tabIndex={-1} onKeyDown={key} data-testid="dash-present">
@@ -203,7 +206,7 @@ export default function Board({ b, c, page, setPage, overview }) {
   const gridRef = React.useRef(null), [local, setLocal] = React.useState({}); // a viewer's filters: on screen only, the shared board is read-only
   const personal = b.ro && viewMine && !!mine, boards = personal ? mine : b.boards, ro = b.ro && !personal;
   const save = (next, label, legacy) => {
-    if (personal) { B.writePersonal(localStorage, b.code, next); setMine(next); } else b.save(next, label, legacy);
+    if (personal) { const n = B.boardsOf({ boards: next }); B.writePersonal(localStorage, b.code, n); setMine(n); } else b.save(next, label, legacy);
   };
   const putPage = (pg, label) => save({ pages: boards.pages.map(x => (x.id === pg.id ? pg : x)) }, label);
   const cur = boards.pages.find(p => p.id === page) || null, legacy = !cur && c.state.pages.find(p => p.id === page);
@@ -254,7 +257,7 @@ export default function Board({ b, c, page, setPage, overview }) {
             : <><b>{tr('ws.wc.db_ro')}</b><span>— {tr('ws.wc.db_ro_text')}</span>
               <button type="button" className="btn sm" data-testid="dash-copy" onClick={() => { const m = mine || { pages: b.boards.pages }; B.writePersonal(localStorage, b.code, m); setMine(m); setViewMine(true); }}>{tr('ws.wc.db_copy')}</button></>}
         </div>) : null}
-      <PageBar c={c} page={page} setPage={(p) => { setPage(p); setPanel(null); setEdit(false); }} boards={boards.pages} onAddPage={ro ? null : addPage}>{actions}</PageBar>
+      <PageBar c={c} page={cur ? cur.id : legacy ? legacy.id : 'overview'} setPage={(p) => { setPage(p); setPanel(null); setEdit(false); }} boards={boards.pages} onAddPage={ro ? null : addPage}>{actions}</PageBar>
       {cur ? (
         <div className="dshb" data-testid="dash-board" style={{ zoom: c.state.zoom / 100 }}>
           <TitleBand b={b} page={view} chips={!!cur.widgets.length} />
