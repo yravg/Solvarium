@@ -71,17 +71,19 @@ function Element({ el, c, onEdit, onRemove, ro }) {
     </div>);
 }
 
-/** The page bar: Overview + custom pages, add / rename / delete page, zoom, Recalculate, layouts. */
-export function PageBar({ c, page, setPage }) {
+/** The page bar: Overview + board pages (dashboard/Board.jsx: `boards`, `onAddPage`, its actions as children) + custom pages, add / rename / delete page, zoom, Recalculate, layouts. */
+export function PageBar({ c, page, setPage, boards = [], onAddPage, children }) {
   const st = c.state, [layout, setLayout] = React.useState(''), [lname, setLname] = React.useState('');
   const t = tr, put = (next, label) => c.save(next, label);
   const cur = st.pages.find(p => p.id === page);
-  const pages = [{ value: 'overview', label: t('ws.wc.dc_overview'), testid: 'dash-page-overview' }, ...st.pages.map(p => ({ value: p.id, label: DC.pageTitle(p, p.id), testid: 'dash-page-' + p.id }))];
+  const pages = [{ value: 'overview', label: t('ws.wc.dc_overview'), testid: 'dash-page-overview' }, ...boards.filter(p => p.id !== 'overview').map(p => ({ value: p.id, label: p.title || t('ws.wc.db_new_page'), testid: 'dash-page-' + p.id })),
+    ...st.pages.map(p => ({ value: p.id, label: DC.pageTitle(p, p.id), testid: 'dash-page-' + p.id }))];
   return (<>
     <div data-testid="dash-compose-bar" role="toolbar" aria-label={t('ws.wc.dc_bar')} className="dsh-bar dsh-pages">
       <Tabs label={t('ws.wc.dc_bar')} items={pages} value={page} onChange={setPage} />
-      <button type="button" className="btn ghost sm" disabled={c.ro} onClick={() => { const n = DC.addPage(st, ''); put(n, t('ws.wc.dc_add_page')); setPage(n.pages[n.pages.length - 1].id); }} data-testid="dash-add-page">+ {t('ws.wc.dc_page')}</button>
+      <button type="button" className="btn ghost sm" disabled={onAddPage ? false : c.ro} onClick={onAddPage || (() => { const n = DC.addPage(st, ''); put(n, t('ws.wc.dc_add_page')); setPage(n.pages[n.pages.length - 1].id); })} data-testid="dash-add-page">+ {t('ws.wc.dc_page')}</button>
       <span className="sp" />
+      {children}
       <button type="button" className="btn" onClick={c.recalc} data-testid="dash-recalc">{t('ws.wc.dc_recalc')}</button>
       <span role="group" aria-label={t('ws.wc.dc_zoom')} className="dsh-zoom">
         <button type="button" className="btn" disabled={c.ro || st.zoom <= DC.ZOOM.min} onClick={() => put(DC.setZoom(st, st.zoom - DC.ZOOM.step), t('ws.wc.dc_zoom'))} aria-label={t('ws.wc.dc_zoom_out')} data-testid="dash-zoom-out">-</button>

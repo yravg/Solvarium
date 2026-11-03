@@ -2,7 +2,7 @@ import React from 'react';
 import ParityBadge from '../projects/ParityBadge.jsx';
 import { tr } from '../i18n/index.js';
 import LazyBoundary from './LazyBoundary.jsx';
-import DashCompose, { PageBar } from './DashCompose.jsx';
+import Board from '../dashboard/Board.jsx';
 import { useWsStrings } from '../workspace/strings.js';
 import { KpiTile, Section, Skeleton, StatusPill } from '../design/ui';
 import './dashboard.css';
@@ -31,12 +31,11 @@ export default function DashboardTab({ v }) {
   useWsStrings(); // the indicator tiles read feature-window strings (ws.f52.*, a lazy chunk): load them here instead of waiting for a window to open
   const d = v.dash, [page, setPage] = React.useState('overview');
   if (!d) return null;
-  const c = d.compose, cur = c.state.pages.some(p => p.id === page) ? page : 'overview', zoom = { zoom: c.state.zoom / 100 };
-  return (
-    <div data-testid="dashboard" className="dsh">
-      <PageBar c={c} page={cur} setPage={setPage} />
-      {cur !== 'overview' ? <div style={zoom}><DashCompose c={c} page={cur} /></div> : null}
-      {cur === 'overview' ? <div data-testid="dash-overview" className="dsh-over" style={zoom}>
+  const c = d.compose, b = d.board, known = c.state.pages.some(p => p.id === page) || b.boards.pages.some(p => p.id === page);
+  const cur = known ? page : 'overview', zoom = { zoom: c.state.zoom / 100 };
+  // the fixed overview (DSH-001 default); Edit on the Overview tab turns it into the editable "Project overview" board page, Reset brings this back
+  const overview = (
+      <div data-testid="dash-overview" className="dsh-over" style={zoom}>
         <div className="dsh-bar dsh-title">
           <h2>{d.title}</h2>
           <span className="m">{d.subtitle}</span>
@@ -144,7 +143,10 @@ export default function DashboardTab({ v }) {
             </Section>
           </div>
         </div>
-      </div> : null}
+      </div>);
+  return (
+    <div data-testid="dashboard" className="dsh">
+      <Board b={b} c={c} page={cur} setPage={setPage} overview={overview} />
     </div>
   );
 }
