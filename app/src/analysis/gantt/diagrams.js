@@ -28,7 +28,8 @@ export function paneEdit(gs, isSpider, action, arg) {
   const cur = effectivePanes({ ...gs, diagrams: true }, isSpider), on = gs.diagrams !== false, built = (l) => l.filter(e => typeof e === 'string').length;
   const keep = (list) => ({ panels: list.filter(k => typeof k !== 'string' || PANELS.includes(k)), diagrams: list.length || !isSpider ? true : false });
   if (action === 'toggle') { const l = cur.some(e => paneKey(e) === arg) ? cur.filter(e => paneKey(e) !== arg) : built(cur) >= MAX_PANES || !PANELS.includes(arg) ? cur : [...cur, arg]; return keep(on ? l : PANELS.includes(arg) ? [arg] : []); }
-  if (action === 'add') { const base = on ? cur : []; return arg && arg.id != null && !base.some(e => paneKey(e) === 'd:' + arg.id) ? keep([...base, { desc: arg }]) : keep(base); } // DSH-014: a description pane, no cap
+  if (action === 'add') { const base = on ? cur : [], i = arg && arg.id != null ? base.findIndex(e => paneKey(e) === 'd:' + arg.id) : -2; // DSH-014: a description pane, no cap; one already shown is replaced in place (D04 editor)
+    return i === -2 ? keep(base) : keep(i < 0 ? [...base, { desc: arg }] : base.map((e, k) => (k === i ? { desc: arg } : e))); }
   if (action === 'spider') { const base = on ? cur : []; let room = MAX_PANES - built(base); return keep([...base, ...SPIDER_SET.filter(k => !base.includes(k) && room-- > 0)]); }
   if (action === 'hide') return { panels: [], diagrams: false };
   if (action === 'switch') return arg ? { panels: gs.panels, diagrams: true } : { panels: gs.panels, diagrams: false };

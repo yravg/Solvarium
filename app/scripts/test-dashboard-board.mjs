@@ -191,6 +191,17 @@ console.log('ghostOf (canvas D11: an open agent proposal drawn on the board)');
   ok(gp.page.widgets.length === np.widgets.length && Object.values(gp.marks).every(k => k === 'add'), 'its ghost: every proposed widget marked as an add');
 }
 
+console.log('setWidget (canvas D04: the widget editor from a tile)');
+{
+  let p = B.newPage([], 'X');
+  p = B.addWidget(p, desc('a', 'histogram', { x: 0, y: 0, w: 6, h: 4 })); p = B.addWidget(p, desc('b', 'pie', { x: 6, y: 0, w: 6, h: 4 }));
+  const n = B.setWidget(p, 'a', { ...desc('zz', 'line', { x: 3, y: 9, w: 2, h: 2 }), title: 'New title' });
+  eq(n.widgets.map(w => [w.id, w.form, w.title]), [['a', 'line', 'New title'], ['b', 'pie', 'b']], 'the edited description replaces the widget, keeping its id');
+  eq(L(n), L(p), 'and its cell: the editor never moves a tile');
+  ok(B.setWidget(p, 'a', { id: 'a', form: 'nope', query: {} }) === p, 'an invalid description is refused, the page unchanged');
+  ok(B.setWidget(p, 'missing', desc('missing')) === p, 'an unknown widget: the page unchanged');
+}
+
 console.log('ragOf (DSH-012, one rule for the tiles and the agent)');
 {
   const th = [{ at: 0.9, below: 'red' }, { at: 0.95, below: 'amber' }, { at: 1.2, above: 'amber' }];
