@@ -184,7 +184,7 @@ export function structureScore(spec, page) {
 
 /** a page drawn as a small RGBA raster ({ width, height, data }): page background, tile cards, an accent glyph per form. The look side of the
  *  score compares this with the source picture at the same size.
- *  shortcut: a schematic render, not the DOM; a screenshot of the real board (html-to-canvas) would score look closer, upgrade if owners want pixel parity */
+ *  Node fallback only: in the browser Recreate.jsx scores against the real board rendered to an image */
 export function rasterOf(page, W = 96, H = 64) {
   const t = tokensOf(page.style), col = (v, d) => rgb(v, t) || d;
   const bg = col('var(--canvas)', [245, 245, 245]), card = col('var(--surface)', [255, 255, 255]), acc = col('var(--accent)', [40, 80, 160]), line = col('var(--line)', [220, 220, 220]);
@@ -223,8 +223,9 @@ export function lookScore(a, b) {
   return { score: (inter + ssim) / 2, hist: inter, ssim };
 }
 
-/** -> { score, structure, look, diffs } (look null when there is no source picture, e.g. a link read as text: structure alone then) */
-export function matchScore(spec, page, srcRaster = null) {
-  const st = structureScore(spec, page), lk = srcRaster ? lookScore(srcRaster, rasterOf(page, srcRaster.width, srcRaster.height)) : null;
+/** -> { score, structure, look, diffs } (look null when there is no source picture, e.g. a link read as text: structure alone then).
+ *  ours = our board rendered to a raster of the source's size (Recreate.jsx, the real Grid through Board pageSvg); without it (Node) the schematic */
+export function matchScore(spec, page, srcRaster = null, ours = null) {
+  const st = structureScore(spec, page), lk = srcRaster ? lookScore(srcRaster, ours || rasterOf(page, srcRaster.width, srcRaster.height)) : null;
   return { score: lk ? W_STRUCT * st.score + W_LOOK * lk.score : st.score, structure: st, look: lk, diffs: st.diffs };
 }

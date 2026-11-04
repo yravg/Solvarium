@@ -58,6 +58,8 @@ ok(await page.locator('[data-testid=dash-rec-spec] tbody tr').count() === ref.wi
 ok(await page.locator('[data-testid=dash-rec-accept]').isDisabled(), 'a binding at 0.4 asks first: Accept waits');
 const opt = await page.locator('[data-testid=dash-rec-ask-1] option:not([disabled])').first().getAttribute('value');
 await page.selectOption('[data-testid=dash-rec-ask-1]', opt);
+await page.waitForSelector('[data-testid=dash-rec-score][data-look=board]', { timeout: 15000 }).catch(() => {});
+ok(await page.getAttribute('[data-testid=dash-rec-score]', 'data-look') === 'board', 'look is scored against our real board rendered to an image, not the schematic');
 const score = parseFloat(await page.locator('[data-testid=dash-rec-score] b').innerText());
 ok(score >= 0.6, 'match score on a real screenshot: ' + score + ' (structure × 0.7 + look × 0.3)');
 console.log('  ' + (await page.locator('[data-testid=dash-rec-score]').innerText()).replace(/\s+/g, ' '));
