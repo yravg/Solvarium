@@ -38,8 +38,25 @@
 .dshb-corner { position: absolute; right: -5px; bottom: -5px; width: 10px; height: 10px; border-radius: 2px; background: var(--acc); border: 2px solid var(--surface); z-index: 4; cursor: nwse-resize; touch-action: none; }
 
 .dshb-chart { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--plot-bg); border-radius: var(--plot-r); box-shadow: var(--plot-sh); }
-.dshb-chart > svg { display: block; flex: none; max-width: 100%; }
+.dshb-plot { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+.dshb-plot > svg { display: block; flex: none; max-width: 100%; }
 .dshb-hit { cursor: pointer; }
+/* DFS-002..008 (Chart.jsx reads description.format): combo columns, areas, markers, labels, axis titles, second axis, clamp markers, hover line,
+   dimmed marks of a cross-filtered tile, the multi-series tooltip, subtitle and footnote; keyboard focus on marks */
+.dshb-ch .ar { opacity: .16; } .dshb-ch .mk { stroke: var(--surface); stroke-width: var(--g-w); }
+.dshb-ch .at { font-family: var(--font); font-size: var(--tick); fill: var(--ch-ink); } .dshb-ch .tk2 { font-size: var(--tick); }
+.dshb-ch .gx { stroke: var(--g-c); stroke-width: var(--g-w); stroke-dasharray: var(--g-dash); }
+.dshb-ch .clip { font-size: var(--tick-x); fill: var(--danger); } .dshb-ch .hv { stroke: var(--ink-faint); stroke-width: var(--g-w); stroke-dasharray: 3 3; }
+.dshb-ch .dim, .dshb-ch g.dim .bar { opacity: .3; }
+.dshb-ch [tabindex]:focus { outline: none; } .dshb-ch [tabindex]:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+.dshb-ch g[role=button]:focus-visible .bar, .dshb-ch path[role=button]:focus-visible { stroke: var(--ink); stroke-width: var(--g-w); }
+.dshb-tip { position: absolute; z-index: 6; pointer-events: none; min-width: 120px; max-width: 220px; padding: 6px 8px; display: flex; flex-direction: column; gap: 2px;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.14); font-size: var(--tick); }
+.dshb-tip span { display: flex; align-items: center; gap: 5px; white-space: nowrap; } .dshb-tip i { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+.dshb-tip em { font-style: normal; margin-inline-start: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
+.dshb-sub, .dshb-foot { margin: 0 0 4px; font-size: max(11px, calc(var(--fs) - 1px)); color: var(--muted); line-height: 1.35; }
+.dshb-foot { margin: 4px 0 0; font-size: 11px; }
+.dshb-pie.lg-bottom { flex-direction: column; align-items: flex-start; } .dshb-pie.lg-top { flex-direction: column-reverse; align-items: flex-start; }
 /* chart marks (Chart.jsx classes): every colour, size and line from the tokens */
 .dshb-ch text { font-family: var(--tick-f); font-weight: var(--tick-w); fill: var(--tick-c); }
 .dshb-ch .tk { font-size: var(--tick); } .dshb-ch .tx { font-size: var(--tick-x); }

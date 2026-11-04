@@ -1,6 +1,6 @@
 // DFS-001..008: the Format block contract (src/dashboard/format.js) and its place in normalizeDescription. Run: npm run test:dash-format
 import assert from 'node:assert/strict';
-import { normalizeFormat, seriesLook, sortTop, ruleColor, fmtNumber, axisRange, passes, mergeFormat, paintable, dateLabel, tileVars, shapeLabelled } from '../src/dashboard/format.js';
+import { normalizeFormat, seriesLook, sortTop, ruleColor, fmtNumber, axisRange, passes, mergeFormat, paintable, dateLabel, tileVars, shapeLabelled, ruleHit, ruleText } from '../src/dashboard/format.js';
 import { normalizeDescription } from '../src/dashboard/describe.js';
 
 let n = 0; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; }; const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -39,6 +39,8 @@ const s3 = normalizeFormat({ scale3: { low: '#000000', mid: '#808080', high: '#F
 eq([ruleColor(s3, 0, 0, 10), ruleColor(s3, 5, 0, 10), ruleColor(s3, 10, 0, 10)], ['#000000', '#808080', '#ffffff'], '3-colour scale');
 eq([fmtNumber(12345, 'k', 1), fmtNumber(2.5e6, 'm'), fmtNumber(0.314, 'pct'), fmtNumber(1234.5, 'auto', 1)], ['12.3k', '2.5m', '31%', '1,234.5'], 'number formats');
 eq(axisRange(3, 241), { min: 0, max: 250, step: 50 }, 'nice auto range'); eq(axisRange(3, 241, { min: 0, max: 500 }), { min: 0, max: 500, step: 100 }, 'fixed min/max');
+const rf = normalizeFormat({ rules: [{ when: 'below', at: 5, color: '#DC2626' }, { when: 'between', at: 5, to: 10, color: '#D97706' }] });
+eq([ruleHit(rf, 3).color, ruleHit(rf, 7).color, ruleHit(rf, 12), ruleText(ruleHit(rf, 7))], ['#DC2626', '#D97706', null, 'between 5 and 10'], 'rule hit and its words');
 // options the canvas draws (F01 label position per series, F02 right align and Mmm-yy, F04 border width and shadow kinds)
 eq(normalizeFormat({ series: { Late: { pos: 'above', labels: true } }, labels: { position: 'below' }, title: { align: 'right' }, axes: { x: { date: 'mmm-yy' } } }),
   { series: { Late: { labels: true, pos: 'above' } }, labels: { position: 'below' }, axes: { x: { date: 'mmm-yy' } }, title: { align: 'right' } }, 'label positions, right align, Mmm-yy');
