@@ -12,6 +12,7 @@ import { csrfProblem } from './guard.mjs';
 import { mailerFromEnv } from './mail.mjs';
 import { createRecords, recordRoutes } from './records.mjs';
 import { createAi } from './ai.mjs';
+import { createLinkSnap } from './linkSnap.mjs';
 import { streamChat } from '../app/modelsetup.mjs';
 import { createAccount, accountRoutes } from './account.mjs';
 import { createUsage, usageRoutes } from './usage.mjs';
@@ -88,6 +89,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
   };
   const records = createRecords({ db, auth, now, publish, admins });
   const ai = createAi({ db, now, ...aiOpts });
+  const linkSnap = createLinkSnap({ allowPrivate: aiOpts && aiOpts.allowPrivate, lookup: aiOpts && aiOpts.lookup });
   const account = createAccount({ db, auth, now });
   const share = createShare({ db, auth, audit: null, mailer, now, appUrl });
   const usage = createUsage({ db, auth, now, operators, backupDir });
@@ -235,6 +237,8 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ['GET', /^\/api\/ai\/setup$/, async ({ req, user }) => ai.setup(await orgFor(req, user)), true],
     ['PUT', /^\/api\/ai\/setup$/, async ({ req, user, body }) => ai.save(await orgFor(req, user, ['owner']), body), true],
     ['POST', /^\/api\/ai\/setup\/test$/, async ({ req, user, body }) => { const { id, ...rest } = body; return ai.test(await orgFor(req, user, ['owner']), id, rest); }, true],
+    // AUTO-DASH AD-80: a public dashboard link read for recreate (linkSnap.mjs: https, public hosts, 2 MB; a login wall asks for a screenshot)
+    ['POST', /^\/api\/recreate\/link$/, async ({ req, user, body }) => { await orgFor(req, user); return linkSnap(body && body.url); }, true],
     ['GET', /^\/api\/ai\/usage$/, async ({ req, user }) => ai.usage(await orgFor(req, user)), true],
     // NFR-007: with `stream` the text goes out as server-sent events while the model writes it (modelsetup.mjs streamChat)
     ['POST', /^\/api\/ai\/chat$/, async ({ req, res, user, body }) => { const org = await orgFor(req, user); return body.stream ? streamChat(res, (onDelta) => ai.chat(org, body, onDelta)) : ai.chat(org, body); }, true],

@@ -14,7 +14,7 @@ Roadmap: [../roadmap/auto-dash.md](../roadmap/auto-dash.md).
 | 5 Generative layer | done | 6d6817224 + dc9917743: draftGen.js; chat door (agent/dashApp.js dashDoor: no template and 2+ question words + ready provider -> draftTemplate, else auto dashboard); MAX_PAGES 20 on drafted proposals; AD-21 save after 3 project passes (Gallery.jsx). test:dash-gen-ai 38 |
 | 6 Stress run | open | |
 | 7 Auto dashboard | done | dc9917743 + UI commit: dashboard/autoDash.js (profileOf kind / tier / baseline / lessons, autoDash first passing template per audience+kind with a reason per tile, fixAll fallback; pending proposal, Accept = one undo step and remembers the audience as a kind dash lesson). A01 gallery + fix-all in Gallery.jsx. test:dash-auto 18, test:dash-gallery-ui 10 (browser), dashboard-ui and dashboard-agent-ui green, build green |
-| 8 Recreate | open | |
+| 8 Recreate | done | `dashboard/recreate.js`, `Recreate.jsx`, `server/linkSnap.mjs`; `test:dash-recreate` 88 (12 own boards score 1.00 on recorded answers, a different board scores 0.27 and is rejected (< 0.6)), `test:dash-recreate-ui` 15 (real screenshot 0.84: structure 1.00, look 0.47) |
 
 ## Decisions (decided overnight by lead, owner to confirm)
 
@@ -47,10 +47,18 @@ Roadmap: [../roadmap/auto-dash.md](../roadmap/auto-dash.md).
 - AD-21: "3 different projects" = 3 project codes on which the drafted page passed the gate when the Templates panel was open, counted in localStorage (solvarium.dash.draftPasses.v1); saved as a company template tagged drafted by Skedy.
 - AD-12: fix-all fixes form swaps (R3, R4, R6), decoration (R7), bar axis (R8), colours (R2, R5, contrast), duplicates, empty tiles (R11), count and order (R12); R1, R9, R10 and fit need words and stay listed.
 
+- Step 8 (decided overnight by lead, owner to confirm): the source keeps its tile count and order; the R12 count / order rule is reported as "kept from the source", every other gate rule blocks Accept (fix-all tried first).
+- Step 8: a KPI needs a reference for its signed delta and the picture's numbers are never used: DCMA = 100 % "vs guidance", else 0 "vs <word from the source title>" / "vs zero"; a baseline series wins.
+- Step 8: Accept stays disabled until every binding under 0.6 is answered (the select of catalogue rows of that form).
+- Step 8: look score = colour histogram (64 bins) + 8x8 block SSIM between the source at 96x64 and a schematic raster of our board (tile cards + one glyph per form), not a DOM screenshot. On a real screenshot of our own board it gives 0.47, so "100 % same" is about 0.84 overall; structure reaches 1.00. Upgrade: rasterise the real board (html-to-canvas) when owners want pixel parity.
+- Step 8: a link is read server-side only (POST /api/recreate/link, signed in): https, public addresses (guard.mjs, every redirect hop), 3 hops, 2 MB, 10 s; HTML goes to the model as its visible words (no look score), an image as an image. Local mode without the API: the link says to paste a screenshot.
+- Step 8: vision = provider kind anthropic, or a model name that reads images (gpt-4o/4.1/5, gemini, llava, qwen-vl, pixtral, llama 4, gemma 3 ...); Claude login (CLI) and decision models have none. Pictures are re-encoded through a canvas (JPEG, max 1600 px) before sending; nothing is stored.
+- Step 8: AD-84 (test-autodash-ui) consent check lives in `test:dash-recreate-ui`; the PRD file names `test-autodash-recreate.mjs` / fixtures dir are not used (recorded answers are built from our own gated boards in the suite).
+
 ## Known failures
 
 None. (test-dash-format-ui flake fixed: Vite HMR reload from other sessions; HMR socket blocked.)
 
 ## Next step
 
-Step 6 (stress, autodash-stress), then step 8 (recreate). Open from 7: the A04 audience question card, avoid-form lessons, reading stress lessons in profileOf.
+Step 6 (stress, autodash-stress). Step 8 done; open from 8: real-board raster for the look score, owner check of the decisions above. Open from 7: the A04 audience question card, avoid-form lessons, reading stress lessons in profileOf.

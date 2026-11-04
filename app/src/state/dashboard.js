@@ -5,7 +5,7 @@ import { listScenarios as listCrashScenarios } from '../analysis/timecost/model.
 import { thresholdCritical } from '../workspace/logic/critThreshold.js';
 import { pillText } from '../agent/mentions.js';
 import { tick as playTick } from '../analysis/timecost/playback.js';
-import { activeProvider, providerReady } from '../agent/models.js';
+import { activeProvider, providerReady, hasVision } from '../agent/models.js';
 import { tr } from '../i18n/index.js';
 import * as DC from '../workspace/logic/dashboardCompose.js';
 import { ssiTornado } from '../analysis/risk/sensitivity.js';
@@ -145,6 +145,7 @@ export const dashboardActions = {
       // the activities behind one mark (DSH-005 drill-down, DFS-008 cross-filter): resource tiles draw the plan on screen, the others the CPM
       ids: idsOf, drill: (desc, filters, mark) => { const ids = idsOf(desc, filters, mark); if (ids && ids.length) this.showInGantt(ids, desc.title || desc.id); },
       askAgent: (text) => this.setState(s => ({ tab: 'agent', menu: null, agent: { ...s.agent, view: 'thread', draft: text, draftRev: s.agent.draftRev + 1 } })),
+      modelChat: () => this.modelChatOf(), // AUTO-DASH step 8: recreate sends the picture to the active model (vision checked)
       api, // DSH step 7: add-in code tiles run in ExtFrame (makeApi), Open in Store, Share to the Showcase
       // canvas D11: the agent's open proposal is read from its card (state.agent.msgs, agent/dashApp.js openDashProposal): ghost tiles, and Change… (state.dashEdit) opens the widget editor on it
       msgs: st.agent.msgs, dash: p.ext && p.ext.DASH ? p.ext.DASH : null, propEdit: st.dashEdit || null,
@@ -190,7 +191,7 @@ export const dashboardActions = {
   modelChatOf() {
     const ag = this.state.agent, prov = ag.model && ag.model.on ? activeProvider(ag.model) : null;
     if (!prov || !providerReady(prov) || !this.modelStore) return null;
-    return { name: prov.name + ' · ' + prov.model, chat: (system, messages) => this.modelStore.chat(prov.id, prov.model, system, messages).finally(() => this.refreshAiUsage()) };
+    return { name: prov.name + ' · ' + prov.model, vision: hasVision(prov), chat: (system, messages) => this.modelStore.chat(prov.id, prov.model, system, messages).finally(() => this.refreshAiUsage()) };
   },
   // One context object for every analysis screen (shape documented in analysis/context.js).
   analysisCtx(v) {

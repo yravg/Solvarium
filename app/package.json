@@ -14,6 +14,8 @@
     "test:dash-gen": "node scripts/test-dash-gen.mjs",
     "test:dash-gen-ai": "node scripts/test-dash-gen-ai.mjs",
     "test:dash-auto": "node scripts/test-dash-auto.mjs",
+    "test:dash-recreate": "node scripts/test-dash-recreate.mjs",
+    "test:dash-recreate-ui": "node scripts/test-dash-recreate-ui.mjs",
     "test:dashboard-board": "node scripts/test-dashboard-board.mjs",
     "test:dashboard-panes": "node scripts/test-dashboard-panes.mjs",
     "test:dashboard-agent": "node scripts/test-dashboard-agent.mjs",

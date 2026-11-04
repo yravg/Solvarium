@@ -335,22 +335,32 @@ function alternate(messages) {
   for (const m of messages) {
     if (!m.content) continue;
     const last = out[out.length - 1];
-    if (last && last.role === m.role) last.content += '\n\n' + m.content;
-    else out.push({ role: m.role, content: m.content });
+    if (last && last.role === m.role) { last.content += '\n\n' + m.content; if (m.images) last.images = [...(last.images || []), ...m.images]; }
+    else out.push({ role: m.role, content: m.content, ...(m.images ? { images: m.images } : {}) });
   }
   while (out.length && out[0].role !== 'user') out.shift();
   return out;
 }
 
-/** Wire request for one turn: messages are [{ role: 'user'|'assistant', content }]. `stream` asks the provider for the reply piece by piece. */
+/** AUTO-DASH AD-84: can the provider read an image? (recreate refuses, with the fix, when it cannot). By kind, then by model name. */
+export const hasVision = (p) => !!p && (p.kind === 'anthropic' || (p.kind !== 'claude-cli' && p.kind !== 'systemone' && /vision|[-:]vl|llava|gpt-4o|gpt-4\.1|gpt-5|o[34]|gemini|claude|pixtral|llama-?4|qwen[\d.]*-?vl|minicpm-v|moondream|gemma-?3/i.test(p.model || '')));
+// a message may carry images: [{ type: 'image/png', data: base64 }] (recreate); each provider gets its own content shape
+const withImages = (kind, m) => {
+  if (!m.images || !m.images.length) return m;
+  if (kind === 'anthropic') return { role: m.role, content: [...m.images.map(i => ({ type: 'image', source: { type: 'base64', media_type: i.type, data: i.data } })), { type: 'text', text: m.content }] };
+  if (kind === 'ollama') return { role: m.role, content: m.content, images: m.images.map(i => i.data) };
+  return { role: m.role, content: [{ type: 'text', text: m.content }, ...m.images.map(i => ({ type: 'image_url', image_url: { url: 'data:' + i.type + ';base64,' + i.data } }))] };
+};
+
+/** Wire request for one turn: messages are [{ role: 'user'|'assistant', content, images? }]. `stream` asks the provider for the reply piece by piece. */
 export function chatRequest(p, system, messages, stream = false) {
   const base = trimUrl(p.baseUrl);
   const headers = { 'Content-Type': 'application/json', ...headersFor(p) };
   if (p.kind === 'anthropic') {
     // No temperature: current Claude models think adaptively and only accept the default.
-    return { url: base + '/messages', headers, body: { model: p.model, max_tokens: 4096, system, messages: alternate(messages), tools: [ANTHROPIC_TOOL, ANTHROPIC_WHATIF], tool_choice: { type: 'auto' }, ...(stream ? { stream } : {}) } };
+    return { url: base + '/messages', headers, body: { model: p.model, max_tokens: 4096, system, messages: alternate(messages).map(m => withImages('anthropic', m)), tools: [ANTHROPIC_TOOL, ANTHROPIC_WHATIF], tool_choice: { type: 'auto' }, ...(stream ? { stream } : {}) } };
   }
-  const msgs = [{ role: 'system', content: system }, ...messages];
+  const msgs = [{ role: 'system', content: system }, ...messages.map(m => withImages(p.kind, m))];
   if (p.kind === 'ollama') return { url: base + '/api/chat', headers, body: { model: p.model, stream, messages: msgs, tools: [TOOL, WHATIF_TOOL], options: { temperature: 0 } } };
   return { url: base + '/chat/completions', headers, body: { model: p.model, stream, messages: msgs, tools: [TOOL, WHATIF_TOOL], tool_choice: 'auto', temperature: 0 } };
 }
