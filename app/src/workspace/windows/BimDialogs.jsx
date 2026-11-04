@@ -235,6 +235,28 @@ export function TextureDialog({ count, total, onApply, onClose }) {
   );
 }
 
+// AI Assistant (BIM-137): a sentence selects elements. Offline rule reader (src/bim/assist.js): the dialog shows what it understood,
+// what it did not, and how many elements match, before anything is selected.
+const ASK_EXAMPLES = ['walls on Level 2', 'doors not linked', 'critical columns', 'all except windows'];
+export function AskDialog({ run, noProject, onSelect, onClose }) {
+  const [text, setText] = React.useState('');
+  const r = React.useMemo(() => (text.trim() ? run(text) : null), [text]); // eslint-disable-line react-hooks/exhaustive-deps
+  const got = r ? [...r.q.cls.map(c => c.replace(/^Ifc/, '')), ...r.q.notCls.map(c => tr('ws.bim.ask_not', { v: c.replace(/^Ifc/, '') })), ...r.q.storeys, r.q.name && tr('ws.bim.ask_name', { v: r.q.name }), r.q.family && tr('ws.bim.ask_family', { v: r.q.family }), r.q.linked === true && tr('ws.bim.ask_linked'), r.q.linked === false && tr('ws.bim.ask_unlinked'), r.q.critical && tr('ws.bim.ask_critical'), r.q.all && !r.q.cls.length && tr('ws.bim.ask_all')].filter(Boolean) : [];
+  const why = !r ? tr('ws.bim.ask_empty') : !got.length ? tr('ws.bim.ask_none') : !r.ids.length ? tr('ws.bim.ask_zero') : '';
+  return (
+    <Dialog title={tr('ws.bim.t_ai_assistant')} onClose={onClose} width={460} testid="bim-ask">
+      <form className="bim-form" onSubmit={(e) => { e.preventDefault(); if (!why) onSelect(r.ids); }}>
+        <Row label={tr('ws.bim.ask_label')}><input type="text" value={text} autoFocus onChange={e => setText(e.target.value)} placeholder={ASK_EXAMPLES[0]} data-testid="bim-ask-text" /></Row>
+        <p className="bim-note">{tr('ws.bim.ask_try')} {ASK_EXAMPLES.map((x, i) => <React.Fragment key={x}>{i ? ' · ' : ''}<button type="button" className="bim-link" onClick={() => setText(x)}>{x}</button></React.Fragment>)}</p>
+        <p className="bim-note" role="status" data-testid="bim-ask-got">{got.length ? tr('ws.bim.ask_got', { v: got.join(' · ') }) : ''}{r && r.q.unknown.length ? ' ' + tr('ws.bim.ask_unknown', { v: r.q.unknown.join(', ') }) : ''}</p>
+        <p className="bim-note" data-testid="bim-ask-count">{r && got.length ? tr('ws.bim.ask_count', { n: r.ids.length }) : ''}{noProject && r && (r.q.linked != null || r.q.critical) ? ' ' + tr('ws.bim.ask_noproj') : ''}</p>
+        <p className="bim-note">{tr('ws.bim.ask_note')}</p>
+        <Btns><button type="submit" className="bim-btn primary" aria-disabled={why ? 'true' : undefined} title={why || undefined} data-testid="bim-ask-ok">{tr('ws.bim.ask_select')}</button><button type="button" className="bim-btn" onClick={onClose}>{tr('ws.bim.t_cancel')}</button></Btns>
+      </form>
+    </Dialog>
+  );
+}
+
 // Keyboard Shortcuts (BIM-116): every key the BIM workspace answers, by area. Names of keys stay as printed on the keyboard.
 const KEYS = [
   ['k_ribbon', [['← → Home End', 'k_tabs'], ['Tab, Enter', 'k_cmds']]],

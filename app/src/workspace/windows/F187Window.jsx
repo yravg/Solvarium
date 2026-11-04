@@ -23,7 +23,8 @@ import BimSchedule from './BimSchedule.jsx';
 import BimAnimation from './BimAnimation.jsx';
 import { playState } from '../../views/GanttPlay.jsx';
 import { statesAt, overlayAt } from '../../bim/fourd.js';
-import { FindDialog, InfoDialog, RenameDialog, SettingsDialog, RuleDialog, KeysDialog, ShotDialog, ColoursDialog, TextureDialog } from './BimDialogs.jsx';
+import { FindDialog, InfoDialog, RenameDialog, SettingsDialog, RuleDialog, KeysDialog, ShotDialog, ColoursDialog, TextureDialog, AskDialog } from './BimDialogs.jsx';
+import { parseAsk, runAsk } from '../../bim/assist.js';
 import { cleanTextures } from '../../bim/textures.js';
 import { levelsOf, linksOf, linkTo } from '../../bim/links.js';
 import { cleanSettings, fmtQty, BACKGROUNDS, storeysOf } from '../../bim/panes.js';
@@ -48,14 +49,14 @@ const HEXC = /^#[0-9a-f]{6}$/i;
 const ORTHO = VIEW_TABS[1], CC3 = VIEW_TABS[3], CCO = VIEW_TABS[4];
 // Viewer Mode of the colour-coded views (BIM-141): takeoffs and classifications come with the cost stage
 const CC_MODES = [['Custom Breakdowns', ''], ['Quantity Takeoffs', 'BIM-190'], ['Classification', 'BIM-191']];
-const DIALOGS = ['Find Elements', 'Project Information', 'Rename Project', 'General Settings', 'Viewport Settings', 'Units'];
+const DIALOGS = ['Find Elements', 'AI Assistant', 'Project Information', 'Rename Project', 'General Settings', 'Viewport Settings', 'Units'];
 const SETTINGS = ['General Settings', 'Viewport Settings', 'Units', 'Schedule Settings'];
 const SV = 'Schedule Viewer';
 // the Selection tab (BIM-137) runs the same actions as the view menu
 const SEL_CMDS = { 'Select Previous': 'Previous Selection', 'Select Next': 'Next Selection', 'Invert Selection': 'Invert Selection', 'By Type': 'By Type', 'By Color': 'By Color', 'Entire Family': 'Entire Family', 'Entire Category': 'Entire Category', 'Copy GUIDs': 'Copy GUIDs', 'Copy Source IDs': 'Copy Source IDs' };
 // Selection Sets ribbon tab and pane toolbar (BIM-130 to BIM-134); the Manage window's own buttons share the runner
 const SET_CMDS = ['New Selection Set', 'New Smart Set', 'New Folder', 'Manage Selection Sets', 'Update All', 'Update Selected'];
-const NEED_MODEL = ['Find Elements', 'Project Information', 'Rename Project', ...Object.keys(SEL_CMDS), ...SET_CMDS, 'Enable Sectioning', 'Splitting Planes', 'Element Colors', 'Texture Editor', 'Perspective Color Coded', 'Ortho Color Coded', 'Assignment', 'Baseline Schedule', 'Edit Spatial Structure', 'Move to Building/Storey', 'Move Above/Below Storey'];
+const NEED_MODEL = ['Find Elements', 'Project Information', 'Rename Project', ...Object.keys(SEL_CMDS), ...SET_CMDS, 'Enable Sectioning', 'Splitting Planes', 'Element Colors', 'Texture Editor', 'AI Assistant', 'Perspective Color Coded', 'Ortho Color Coded', 'Assignment', 'Baseline Schedule', 'Edit Spatial Structure', 'Move to Building/Storey', 'Move Above/Below Storey'];
 const familyOf = (e) => String(e.family || '').split(':')[0].trim(); // 'Basic Wall:200' -> 'Basic Wall' (ours: IFC has no family, the type name carries it)
 const ERR = { engine: 'ws.bim.err_engine', schema: 'ws.bim.err_schema', broken: 'ws.bim.err_broken', size: 'ws.bim.err_size' };
 
@@ -234,13 +235,13 @@ export default function F187Window({ api, props }) {
   }, [bdNeed.join('|'), model]); // eslint-disable-line react-hooks/exhaustive-deps
   // Group by Total Float (BIM-061): the linked activity's total float from the CPM (LS - ES, grid days); only when a rule asks for it
   const wantsFloat = !!(bd && bd.rules.some(r => r.by === 'Total Float'));
-  const floatVals = React.useMemo(() => {
-    if (!wantsFloat || !model || !p) return null;
+  const floatsNow = () => {
     const c = api.cpm(), byEl = linksOf(p, model.data.index).byId, out = {};
     if (!c || !c.LS || !c.ES) return out;
     for (const e of model.data.index) { const a = byEl.get(e.id); if (a != null && c.LS[a] != null && c.ES[a] != null) out[e.id] = c.LS[a] - c.ES[a]; }
     return out;
-  }, [wantsFloat, model, p]); // eslint-disable-line react-hooks/exhaustive-deps
+  };
+  const floatVals = React.useMemo(() => (wantsFloat && model && p ? floatsNow() : null), [wantsFloat, model, p]); // eslint-disable-line react-hooks/exhaustive-deps
   const bdTree = React.useMemo(() => (model && bd && !bdNeed.length ? groupTree(bd, model.data.index, levelsOf(spatialEff), floatVals ? { ...bdVals, [FLOAT]: floatVals } : bdVals) : null), [model, spatialEff, bd, bdVals, bdNeed.length, floatVals]);
   const ccView = lay.view === CC3 || lay.view === CCO;
   const paint = React.useMemo(() => (ccView && ccMode === CC_MODES[0][0] && bdTree ? { colours: colourMap(bdTree.leaves), only: ccOnly } : null), [ccView, ccMode, bdTree, ccOnly]);
@@ -511,6 +512,13 @@ export default function F187Window({ api, props }) {
     api.setExt('F187', { ...(api.ext('F187') || {}), textures: next }, tr('ws.bim.tex_label'));
     setMsg(tr(how === 'reset' ? 'ws.bim.tex_reset_done' : how === 'set' ? 'ws.bim.tex_done' : 'ws.bim.tex_removed', { n: sel.length, p: t ? t.p : '' }));
   };
+  // AI Assistant (BIM-137): the sentence is read against this model's classes and storeys; linked and critical come from the project
+  const askCtx = React.useMemo(() => (model ? { classes: [...new Set(model.data.index.map(e => e.cls))], storeys: [...new Set(levels.values())] } : null), [model, levels]);
+  const askRun = (text) => {
+    const q = parseAsk(text, askCtx), links = p ? linksOf(p, model.data.index).byId : new Map();
+    const fl = q.critical && p ? floatsNow() : {};
+    return { q, ids: runAsk(q, model.data.index, { levels, linked: new Set(links.keys()), float: new Map(Object.entries(fl).map(([k, v]) => [Number(k), v])) }) };
+  };
   const saveShot = (o) => {
     const url = view3d.current && view3d.current.shot(o);
     if (!url) return;
@@ -595,6 +603,7 @@ export default function F187Window({ api, props }) {
         {lay.show.bottom ? <div className="bim-dock b" data-testid="bim-bottom"><DockTabs side="bottom" value={lay.bottom} onChange={v => put({ bottom: v })} /><DockBody side="bottom" name={lay.bottom}>{bottomFor(lay.bottom)}</DockBody></div> : null}
       </>}
       {vpMenu && model ? <BimMenu at={[vpMenu.x, vpMenu.y]} label={tr('ws.bim.vp_menu')} testid="bim-vp-menu" prefix="bim-vp-m-" items={vpItems()} onPick={runVp} onClose={() => { setVpMenu(null); const c = document.querySelector('[data-testid="bim-canvas"]'); if (c && vpMenu.keyboard) c.focus(); }} /> : null}
+      {dlg === 'AI Assistant' && model ? <AskDialog run={askRun} noProject={!p} onSelect={(ids) => { selectIds(ids); setDlg(''); }} onClose={() => setDlg('')} /> : null}
       {dlg === 'Find Elements' && model ? <FindDialog index={model.data.index} selected={sel} onFind={model.find} onSelect={selectIds} onCreate={ssEdit ? (ids) => { setDlg(''); setSsForm({ kind: 'set', ids, parent: ssParent }); } : null} createWhy={ssWhy} onClose={() => setDlg('')} /> : null}
       {dlg === 'Edit Spatial Structure' && model ? <SpatialDialog buildings={spBuildings} edits={spEdits} onClose={() => setDlg('')}
         onSave={(m) => { saveSpatial(Object.entries(m).reduce((e, [b, l]) => setLayout(e, b, l), spEdits), tr('ws.bim.sp_edit_l')); setDlg(''); setMsg(tr('ws.bim.sp_saved')); }} /> : null}

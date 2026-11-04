@@ -8,6 +8,7 @@ import { buildModel, boundsOf, boundsOfIds, elementAt } from '../src/bim/scene3d
 import { levelsOf, linksOf, linkTo, unlink, countsOf, previewRule } from '../src/bim/links.js';
 import { groupKey, fourD } from '../src/workspace/logic/ifcBind.js';
 import { statesAt, overlayAt } from '../src/bim/fourd.js';
+import { parseAsk, runAsk, askUnderstood } from '../src/bim/assist.js';
 import { TEXTURES, TEX_SIZES, TEX_PX, texturePixels, cleanTextures, boxUVs } from '../src/bim/textures.js';
 import { cleanBreakdowns, groupTree, colourMap, propsOf, nextBreakdownId, PALETTE, FLOAT } from '../src/bim/breakdowns.js';
 import { cleanViews, viewsOf, addView, removeView, renameView, moveView, nextViewName, camAt, LEG_MS } from '../src/bim/views.js';
@@ -259,6 +260,23 @@ ok(overlayAt(own, cpm4, '2024-07-15', 20).month === 2 && overlayAt(own, cpm4, '2
   const m = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 10, 0, 0, 1];
   const uv = boxUVs(new Float32Array([3, 1, 2, 4, 0, 6]), new Float32Array([1, 0, 0, 0, 1, 0]), m, 2);
   ok([...uv].join() === [2 / 2, 1 / 2, 14 / 2, 6 / 2].join(), 'box UVs: a wall maps (z, y), a floor (x, z), in world metres over the tile size');
+}
+
+// AI Assistant (BIM-137): a sentence read by rules against the model's classes and storeys; what is not understood is reported
+{
+  const ctx = { classes: ['IfcWall', 'IfcWallStandardCase', 'IfcDoor', 'IfcSlab', 'IfcColumn'], storeys: ['Level 1', 'Level 10', 'Roof'] };
+  const index = [{ id: 1, cls: 'IfcWall', name: 'Wall A', family: 'Basic Wall:200' }, { id: 2, cls: 'IfcWallStandardCase', name: 'Wall B', family: 'Basic Wall:300' },
+    { id: 3, cls: 'IfcDoor', name: 'Door 1', family: 'Single' }, { id: 4, cls: 'IfcSlab', name: 'Floor', family: 'Slab 250' }, { id: 5, cls: 'IfcColumn', name: 'C1', family: 'Steel' }];
+  const levels = new Map([[1, 'Level 1'], [2, 'Level 10'], [3, 'Level 1'], [4, 'Roof'], [5, 'Level 10']]);
+  const env = { levels, linked: new Set([1, 3]), float: new Map([[1, 0], [3, 5], [5, -1]]) };
+  const ask = (s) => runAsk(parseAsk(s, ctx), index, env).join();
+  ok(ask('select all walls') === '1,2' && ask('dinding') === '1,2', 'plural and Indonesian class words reach every wall class (StandardCase too)');
+  ok(ask('walls on Level 10') === '2' && ask('doors at level 1') === '3' && ask('lantai 10') === '2,5', 'storey names win longest first ("Level 10" is not "Level 1"); "lantai 10" finds the storey');
+  ok(ask('walls not linked') === '2' && ask('linked elements') === '1,3' && ask('critical') === '1,5', 'linked, not linked and critical (total float 0 or less) come from the project');
+  ok(ask('everything except walls and doors') === '4,5' && ask('walls named "Wall B"') === '2' && ask('family steel') === '5', 'except, named and family');
+  const q = parseAsk('show windows on mars', ctx);
+  ok(!askUnderstood(q) && runAsk(q, index, env).length === 0 && q.unknown.join() === 'windows,mars', 'nothing understood selects nothing and names the words it did not understand');
+  ok(parseAsk('walls on level 7', ctx).unknown.join() === 'level 7' && ask('') === '', 'a storey number the model lacks is reported; an empty sentence selects nothing');
 }
 
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
