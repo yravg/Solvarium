@@ -34,11 +34,11 @@ const LATE = 'Late (ALAP) cumulative', EARLY = 'Early (ASAP) cumulative';
 
 console.log('series (DFS-002)');
 const base = draw(BAN);
-ok(count(base, /class="ln"/g) === 2 && texts(base, 'lg').length === 2, 'the banana draws two curves and a two-item legend');
-ok(/class="ln"[^>]*style="stroke:#DC2626/.test(draw(BAN, { series: { [LATE]: { color: '#DC2626' } } })), 'the late curve in the picked colour');
+ok(count(base, /class="ln(?: dr)?"/g) === 2 && texts(base, 'lg').length === 2, 'the banana draws two curves and a two-item legend');
+ok(/class="ln(?: dr)?"[^>]*style="stroke:#DC2626/.test(draw(BAN, { series: { [LATE]: { color: '#DC2626' } } })), 'the late curve in the picked colour');
 const col = draw(BAN, { series: { [EARLY]: { type: 'column' } } });
-ok(count(col, /class="ln"/g) === 1 && count(col, /<rect class="col"/g) > 5, 'Early as columns, Late stays a line (combo)');
-ok(/class="ln"[^>]*stroke-width:4/.test(draw(BAN, { series: { [LATE]: { width: 4 } } })), 'line width');
+ok(count(col, /class="ln(?: dr)?"/g) === 1 && count(col, /<rect class="col"/g) > 5, 'Early as columns, Late stays a line (combo)');
+ok(/class="ln(?: dr)?"[^>]*stroke-width:4/.test(draw(BAN, { series: { [LATE]: { width: 4 } } })), 'line width');
 ok(count(draw(BAN, { series: { [LATE]: { markers: true } } }), /class="mk"/g) >= 10, 'markers on the late curve');
 ok(texts(draw(BAN, { series: { [LATE]: { labels: true } } }), 'vl').length === 1, 'data labels at the end: one label');
 ok(texts(draw(BAN, { labels: { show: true, position: 'above' } }), 'vl').length > 4, 'data labels above every (shown) point');
