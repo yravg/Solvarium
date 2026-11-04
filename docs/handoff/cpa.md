@@ -14,7 +14,7 @@ Rewritten after every finished step. Updated 2026-11-04, branch `main` (cpa-cont
 | 2 Bridge tools | done | `server/bridge/cpa.mjs` solv.cpa.fragnet / progress / help / registry, bridge 1.2.0, manifest and contract rewritten; CLI and MCP hash equal to the core (`test:cpa`), `test:bridge` 85/0, `test:ext-bridge` 23/0 |
 | 3 CLI REPL, SKILL.md, registry | done | `solv repl` / bare solv in a TTY, `solv tools cpa`, `solv registry --write`; `server/bridge/SKILL.md`, `server/bridge/registry.json` checked fresh by `test:cpa` |
 | 4 WebMCP | done | `app/src/plugins/webmcp.js` (default off, navigator or document.modelContext, CPA + sol_* read/propose tools, unregister); `test:cpa` |
-| 5 In-app wiring | done (CPA-034 open) | chat help 89dd3729e; WebMCP switch 43eaca628; pages (2026-11-04, this commit): CP01 the Add-ins tab is the Store page (`F171Window` with `props.page`; `storeModel` MAKERS / COMING / maker filter; `store.json` maker; Coming rows Follow, never Install; Build group F170 / F179 / F172; installed meter), CP06 Community top tab (`F174Window` as page, group `community`, go key K), CP08 Settings > Agent access (`settings-agent-access` opens F173). `test:plg-store` 58, `test:ws-w2` 361, `test:nav-mode` 61, `test:cpa-ui` all passed on Vite 34112. Open: CPA-034 one channel per plugin (needs `server/community.mjs` channels, claude-dashboard's file), CP07 Send of the help post from the chat, audit row per MCP call on the page |
+| 5 In-app wiring | done (CPA-034 open) | chat help 89dd3729e; WebMCP switch 43eaca628; pages 307e37c1f (2026-11-04; What's new a6eac5126 by claude-dashboard): CP01 the Add-ins tab is the Store page (`F171Window` with `props.page`; `storeModel` MAKERS / COMING / maker filter; `store.json` maker; Coming rows Follow, never Install; Build group F170 / F179 / F172; installed meter), CP06 Community top tab (`F174Window` as page, group `community`, go key K), CP08 Settings > Agent access (`settings-agent-access` opens F173). `test:plg-store` 58, `test:ws-w2` 361, `test:nav-mode` 61, `test:cpa-ui` all passed on Vite 34112. Open: CPA-034 one channel per plugin (needs `server/community.mjs` channels, claude-dashboard's file), CP07 Send of the help post from the chat, audit row per MCP call on the page |
 | 6 Pack windows | done | PLG-002 row 510ccd4d6 (`plugins/extEdits.js`: `insert_activity`, `progress` in `sol.changes.propose`, limits in the roadmap; `test:plg-ext-edits` 31 pass). Packs 6c1da07fc (`app/extensions/cpa-fragnet`, `cpa-progress`, built `.solx` in `public/extensions/`; windows on the Add-ins ribbon). Browser walk `test:cpa-ui` 15/15 on a dev server: install, propose, finish shift +10 wd and EOT draft, Accept inserts FRG1, one Undo removes it, progress preview 1 matched / 1 refused, uninstall byte-identical |
 | 7, 8 Later plugins | open | after the MVP |
 
@@ -70,6 +70,7 @@ Rewritten after every finished step. Updated 2026-11-04, branch `main` (cpa-cont
 
 | What | SHA |
 |---|---|
+| Step 5 pages: Add-ins Store page, Community tab, Settings > Agent access | 307e37c1f |
 | DSH suites in the fast gate and CI, registry refresh | 0c8f4ac17 |
 | Step 6a PLG-002 row (`insert_activity`, `progress`) | 510ccd4d6 |
 | Step 6b Fragnet and EOT kit, Field progress capture packs | 6c1da07fc |
@@ -83,13 +84,13 @@ Rewritten after every finished step. Updated 2026-11-04, branch `main` (cpa-cont
 ## Open owner question (2026-11-04)
 
 Answered: the owner said "build" (2026-11-04) and step 5 pages were built under the D8 terms. Still open for the owner: CP07 Send of the help post from
-the chat; CPA-034 plugin channels (server side). What's new entry for the pages asked from claude-dashboard (holder of `whatsNew.js`).
+the chat; CPA-034 plugin channels (server side). What's new for the pages recorded by claude-dashboard in a6eac5126. Light and dark (IDE Dark theme) checked on all three pages, no page error.
 
 ## Next step
 
 Steps 0-6 done for the MVP. Next: CPA-034 plugin channels with the owner of `server/community.mjs`; CP07 Send from the chat; then steps 7-8 (later
 plugins: productivity, weather, monthly report), each from its board CP10-CP12. Known: a window docked in Home's pane zone stays hidden on other tabs
-(pre-existing window manager behaviour, seen with F173); `acumen-risk-golden` and `analysis-i18n` are red on HEAD without this change.
+(pre-existing window manager behaviour, seen with F173); `acumen-risk-golden` (evTotal, actRisk) and `analysis-i18n` (glossary terms translated in ws.p6.*) are red on clean origin/main b296d313e too; gate item for their owners.
 
 ## 2026-11-03, canvas v4: the five add-ins in depth
 
