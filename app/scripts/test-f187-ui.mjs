@@ -513,6 +513,23 @@ for (const scheme of ['light', 'dark']) {
       ok(await pg.getAttribute(T('bim-cmd-assignment'), 'aria-pressed') === 'false' && /Against baseline on/.test(await pg.textContent(T('bim-legend'))) && /As baseline \(\d+\)/.test(await pg.textContent(T('bim-legend'))), 'Baseline Schedule replaces it: each element against its baseline on the 4D date');
       await pg.click(T('bim-cmd-baseline-schedule'));
       ok(await pg.locator(T('bim-legend')).count() === 0 && /Colour scheme off/.test(await pg.textContent(T('bim-msg'))), 'a second click turns the scheme off');
+      // B2 Manage > Spatial (BIM-173): add a storey, move an element up and back; the Level Map reads the edited tree
+      await pg.click(T('bim-tab-manage')); await pg.click(T('bim-cmd-edit-spatial-structure'));
+      ok(await pg.inputValue(D('bim-sp-name-0')) === 'Level 1' && await pg.getAttribute(D('bim-sp-del-0'), 'aria-disabled') === 'true', 'Edit Spatial Structure lists the storeys; one holding elements cannot be removed');
+      await pg.click(D('bim-sp-add'));
+      ok(await pg.inputValue(D('bim-sp-name-1')) === 'Level 2', 'Add storey appends the next level');
+      await pg.fill(D('bim-sp-name-1'), 'Upper'); await pg.click(D('bim-sp-ok'));
+      ok(await pg.waitForFunction((r) => new RegExp(r).test((document.querySelector('[data-testid="bim-msg"]') || {}).textContent || ''), "Spatial structure saved", { timeout: 10000 }).then(() => true, () => false), 'OK saves the structure on the project');
+      await pg.focus(T('bim-dock-level-map')); await pg.keyboard.press('Enter');
+      ok(/Upper/.test(await pg.textContent(T('bim-lm-storey'))), 'the Level Map lists the new storey');
+      await pg.fill(T('bim-be-filter'), 'Wall A'); await pg.click(T('bim-be-tab-elements')); await pg.click(T('bim-be-row-wall-a')); await pg.fill(T('bim-be-filter'), '');
+      await pg.click(T('bim-cmd-move-above-below-storey')); await pg.click(D('bim-sps-above'));
+      ok(await pg.waitForFunction((r) => new RegExp(r).test((document.querySelector('[data-testid="bim-msg"]') || {}).textContent || ''), "Moved 1 elements; 0 stayed", { timeout: 10000 }).then(() => true, () => false), 'Move Above/Below Storey moves the selection one storey up');
+      await pg.selectOption(T('bim-lm-storey'), { label: 'Upper' });
+      ok(/^1 elements on this storey/.test(await pg.textContent(T('bim-lm-count'))), 'the moved wall is on the new storey');
+      await pg.click(T('bim-cmd-move-to-building-storey'));
+      await pg.selectOption(D('bim-spm-storey'), { label: 'Level 1' }); await pg.click(D('bim-spm-ok'));
+      ok(await pg.waitForFunction((r) => new RegExp(r).test((document.querySelector('[data-testid="bim-msg"]') || {}).textContent || ''), "Moved 1 elements to Level 1", { timeout: 10000 }).then(() => true, () => false) && /^0 elements on this storey/.test(await pg.textContent(T('bim-lm-count'))), 'Move to Building/Storey puts it back');
       await pg.focus(T('bim-dock-properties')); await pg.keyboard.press('Enter');
       // B1 rows BIM-111 (File menu), BIM-115 (unsaved mark), BIM-116 (keys), BIM-003 (cancel an open)
       ok(await pg.isVisible(T('bim-dirty')) && /Unsaved changes: \d+/.test(await pg.getAttribute(T('bim-dirty'), 'title')), 'the title carries the unsaved mark after the link edits');
