@@ -109,7 +109,7 @@ export function GroupTabs({ app, v, tabs }) {
   return (
     <div className="hdr-groups" role="tablist" aria-label={tr('ws.hdr.groups')}>
       {shown.map(gid => (
-        <button type="button" key={gid} data-gid={gid} role="tab" className={'gtab grp' + (gid === 'fuse' ? ' fuse-tab' : '')} aria-selected={cur === gid ? 'true' : 'false'} data-testid={'hdr-group-' + gid} onClick={() => pick(gid)} onKeyDown={key}>{tr('ws.hdr.g_' + gid)}</button>
+        <button type="button" key={gid} data-gid={gid} role="tab" className={'gtab grp' + (gid === 'fuse' ? ' fuse-tab' : '')} aria-selected={cur === gid ? 'true' : 'false'} title={gid === 'model' ? tr('ws.model.tip') : undefined} data-testid={'hdr-group-' + gid} onClick={() => pick(gid)} onKeyDown={key}>{tr('ws.hdr.g_' + gid)}</button>
       ))}
       {hasSelection(app.state) && app.project ? <button type="button" data-gid={CONTEXT_GROUP} role="tab" className="gtab grp ctx" aria-selected={cur === CONTEXT_GROUP ? 'true' : 'false'} data-testid={'hdr-group-' + CONTEXT_GROUP} onClick={() => pick(CONTEXT_GROUP)} onKeyDown={key}>{tr('ws.hdr.g_' + CONTEXT_GROUP)}</button> : null}
       {more.length ? (
@@ -409,25 +409,52 @@ function ToolbarsPop({ at, bars, rp, onClose }) {
     </div>, document.body);
 }
 
+// The workflow tab template (Assure, Model): numbered steps with a caption, then groups of view buttons, each with a caption. One DOM for every workflow tab.
+function Flow({ tid, cls = '', aria, steps, cur, cap, groups, label, sTid, onStep, vBtn }) {
+  return (
+    <div className={'assure' + cls} data-testid={tid} role="navigation" aria-label={aria} title={aria}>
+      <div className="as-grp">
+        <div className="as-steps">
+          {steps.map((s, i) => <button type="button" key={s.id} className={'as-step' + (i === cur ? ' on' : i < cur ? ' done' : '')} aria-current={i === cur ? 'step' : undefined} title={s.tip} data-testid={sTid(s)} onClick={() => onStep(s, i)}><i>{s.n}</i><span>{label(s)}</span></button>)}
+        </div>
+        <span className="as-cap">{cap}</span>
+      </div>
+      {groups.map(g => <div className="as-grp" key={g.cap}><div className="as-vs">{g.items.map(vBtn)}</div><span className="as-cap">{g.cap}</span></div>)}
+    </div>
+  );
+}
+
 // Assure: the workflow steps in the ribbon (the old S1 // .. S5 // names stay in the tooltips and in search). Diagnose shows its views beside the steps.
 function AssureFlow({ app, m, tabs, ctx }) {
   const { steps, tools } = assureFlow(fuseStrip({ ...ctx, tab: app.state.tab, sub: app.state.sub }, tabs));
   const go = (it) => runAct(app, it.act, { tabs: m.tabs });
-  const cur = steps.findIndex(s => s.on);
   const btn = (it) => <button type="button" key={it.key} className={'as-v' + (it.on ? ' on' : '')} aria-current={it.on ? 'page' : undefined} title={it.tip} data-testid={'fuse-' + it.key} onClick={() => go(it)}>{it.label.replace(/^S\d \/\/ /, '')}</button>;
+  return <Flow tid="fuse-strip" aria={tr('ws.rb.flow_tip')} steps={steps.map(s => ({ ...s, tip: s.views.map(x => x.tip).join('\n') }))} cur={steps.findIndex(s => s.on)} cap={tr('ws.as.flow')}
+    label={s => tr('ws.as.s_' + s.id)} sTid={s => 'fuse-' + s.views[0].key} onStep={s => go(s.views[0])} vBtn={btn}
+    groups={[{ cap: tr('ws.as.diagnose'), items: steps[1].views.slice(1) }, { cap: tr('ws.as.tools'), items: tools }]} />;
+}
+
+// Model: ALICE and Intelligent Scheduling in seven steps (boards IS21-IS28). A step opens its first built view; the step's views sit beside the strip and again as sub-tabs under the ribbon.
+const modelFlow = (app, ctx, tabs) => ribbonModel('model', { ...ctx, tab: app.state.tab, sub: app.state.sub }, tabs).flow;
+const modelCur = (app, steps) => Math.max(0, Math.min(app.state.modelStep || 0, steps.length - 1));
+const modelOpen = (app, m, it) => { app.setState({ modelView: it.key }); runAct(app, it.act, { tabs: m.tabs }); };
+const modelOn = (app, s) => app.state.modelView && s.views.some(v => v.key === app.state.modelView) ? app.state.modelView : (s.views.find(v => !v.disabled) || {}).key;
+function ModelFlow({ app, m, tabs, ctx }) {
+  const { steps, tools } = modelFlow(app, ctx, tabs), cur = modelCur(app, steps), on = modelOn(app, steps[cur]);
+  const btn = (it) => <button type="button" key={it.key} className={'as-v' + (it.key === on ? ' on' : '')} aria-current={it.key === on ? 'page' : undefined} disabled={it.disabled} title={it.reason || it.tip} data-testid={it.testid} onClick={() => modelOpen(app, m, it)}><G n={it.icon} s={14} /><span>{it.label}</span>{it.hint ? <kbd>{it.hint}</kbd> : null}</button>;
+  const step = (s, i) => { const v = s.views.find(x => !x.disabled); app.setState({ modelStep: i, modelView: v ? v.key : null }); if (v) runAct(app, v.act, { tabs: m.tabs }); };
+  return <Flow tid="model-strip" cls=" model" aria={tr('ws.model.tip')} steps={steps.map(s => ({ ...s, tip: tr(s.id === 'compare' ? 'ws.model.t_compare' : 'ws.model.s_' + s.id) }))} cur={cur} cap={tr('ws.model.cap')}
+    label={s => tr('ws.model.s_' + s.id)} sTid={s => 'model-s-' + s.id} onStep={step} vBtn={btn}
+    groups={[{ cap: tr('ws.model.views', { step: tr('ws.model.s_' + steps[cur].id) }), items: steps[cur].views }, { cap: tr('ws.as.tools'), items: tools }]} />;
+}
+// the sub-tab strip under the ribbon (the .an-strip look of Assure's screens): one pill per view of the open step
+function ModelSubs({ app, m, tabs, ctx }) {
+  const { steps } = modelFlow(app, ctx, tabs), s = steps[modelCur(app, steps)], on = modelOn(app, s);
   return (
-    <div className="assure" data-testid="fuse-strip" role="navigation" aria-label={tr('ws.rb.flow_tip')} title={tr('ws.rb.flow_tip')}>
-      <div className="as-grp">
-        <div className="as-steps">
-          {steps.map((s, i) => {
-            const it = s.views[0];
-            return <button type="button" key={s.id} className={'as-step' + (i === cur ? ' on' : i < cur ? ' done' : '')} aria-current={i === cur ? 'step' : undefined} title={s.views.map(x => x.tip).join('\n')} data-testid={'fuse-' + it.key} onClick={() => go(it)}><i>{s.n}</i><span>{tr('ws.as.s_' + s.id)}</span></button>;
-          })}
-        </div>
-        <span className="as-cap">{tr('ws.as.flow')}</span>
+    <div className="an-strip model-subs" data-testid="model-subs" role="navigation" aria-label={tr('ws.model.views', { step: tr('ws.model.s_' + s.id) })}>
+      <div className="seg">
+        {s.views.map(it => <button type="button" key={it.key} className={'pill' + (it.key === on ? ' on' : '')} aria-current={it.key === on ? 'page' : undefined} disabled={it.disabled} title={it.reason || it.tip} data-testid={'model-sub-' + it.key.slice(6)} onClick={() => modelOpen(app, m, it)}><G n={it.icon} s={14} />{it.label}{it.hint ? <kbd>{it.hint}</kbd> : null}</button>)}
       </div>
-      <div className="as-grp"><div className="as-vs">{steps[1].views.slice(1).map(btn)}</div><span className="as-cap">{tr('ws.as.diagnose')}</span></div>
-      <div className="as-grp"><div className="as-vs">{tools.map(btn)}</div><span className="as-cap">{tr('ws.as.tools')}</span></div>
     </div>
   );
 }
@@ -499,7 +526,8 @@ export function Ribbon({ app, v, tabs, extra, m }) {
       </React.Fragment>
     );
   };
-  const flow = fuse ? <AssureFlow app={app} m={m} tabs={tabs} ctx={ctx} /> : null;
+  const model = gid === 'model' && ready;
+  const flow = fuse ? <AssureFlow app={app} m={m} tabs={tabs} ctx={ctx} /> : model ? <ModelFlow app={app} m={m} tabs={tabs} ctx={ctx} /> : null;
   return (
     <>
     {pinMenu}
@@ -508,6 +536,7 @@ export function Ribbon({ app, v, tabs, extra, m }) {
       {flow}
       <Bars app={app} tabs={tabs} m={m} ctx={ctx} rp={rp} special={special} gid={gid} bars={bars} extra={extra} />
     </div>}
+    {model ? <ModelSubs app={app} m={m} tabs={tabs} ctx={ctx} /> : null}
     {tbAt ? <ToolbarsPop at={tbAt} bars={bars} rp={rp} onClose={() => setTbAt(null)} /> : null}
     </>
   );

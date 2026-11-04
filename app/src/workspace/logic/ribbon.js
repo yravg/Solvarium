@@ -93,6 +93,27 @@ export function assureFlow(strip) {
   return { steps, tools: ASSURE_TOOLS.map(k => by.get(k)) };
 }
 
+// Model (owner, 4 Nov; boards IS21-IS28 in docs/design/is-canvas): ALICE and Intelligent Scheduling as one workflow tab, built like Assure.
+// view = [key, opens ('F185:<tab>' | 'F90:<row>' | 'F186' | 'F12:<tab>'), stage ('built' or the stage that brings it), p6 icon]. A view not built yet shows its stage, never hidden.
+export const MODEL = [
+  ['scope', [['boq', 'F186', 'built', 'import'], ['scopesets', '', 'S3', 'filter'], ['ifcscope', '', 'S6', 'stored-image'], ['matrix', 'F185:recipes', 'built', 'project-open'],
+    ['rimport', 'F185:recipes', 'built', 'import'], ['rexport', 'F185:recipes', 'built', 'export'], ['library', 'F185:library', 'built', 'portfolios']]],
+  ['zones', [['zoneeditor', '', 'S3', 'wbs'], ['placeholder', 'F185:zones', 'built', 'box-template'], ['ifcbase', 'F185:zones', 'built', 'baselines'], ['rezone', 'F185:zones', 'built', 'reorganize']]],
+  ['methods', [['method', '', 'S3', 'trace-logic'], ['recipes', 'F185:recipes', 'built', 'steps'], ['crewrange', 'F185:recipes', 'built', 'assign-resource'], ['rates', 'F185:recipes', 'built', 'timescale'],
+    ['adjacency', 'F185:adjacency', 'built', 'network'], ['sequences', 'F185:adjacency', 'built', 'rel-lines'], ['continuity', 'F90:alice-continuity', 'built', 'integrity'], ['materials', 'F90:alice-materials', 'built', 'assignments']]],
+  ['generate', [['template', '', 'S3', 'project-new'], ['preview', '', 'S3', 'print-preview'], ['ingantt', '', 'S3', 'gantt'], ['strategy', 'F185:whatif', 'built', 'schedule']]],
+  ['optimize', [['ranked', 'F90:alice-ranked', 'built', 'sc-settings'], ['crews', 'F90:alice-crews', 'built', 'assign-by-role'], ['fronts', 'F90:alice-adjacency', 'built', 'network'], ['levelrange', '', 'S7', 'level'], ['daily', '', 'S7', 'activities']]],
+  ['compare', [['regen', '', 'S4', 'refresh'], ['whatif', 'F185:whatif', 'built', 'global-change'], ['scenarios', 'F185:whatif', 'built', 'layout-open'], ['scatter', 'F185:whatif', 'built', 'chart-view'],
+    ['cost', 'F90:alice-cost', 'built', 'report-run'], ['apply', 'F185:recipes', 'built', 'commit'], ['updscope', '', 'S7', 'update-progress'], ['costver', '', 'S7', 'baseline-assign']]],
+  ['fourd', [['fourd', 'F12:ifc', 'built', 'progress-line'], ['periodmap', '', 'S6', 'timescaled'], ['lob', '', 'S5', 'bars'], ['lookahead', '', 'S5', 'zoom-fit'], ['udf', '', 'S5', 'udf'], ['bi', '', 'S5', 'code-activity']]],
+];
+export const MODEL_TOOLS = [['options', '', 'S3', 'user-prefs'], ['islib', '', 'S7', 'portfolios'], ['skedy', '', 'S3', 'hints']];
+// the menu toolbars: the same screens as the steps, kept both ways (owner, 4 Nov); 'p6' is the one entry only here
+const MODEL_P6 = ['p6', 'F12:export', 'built', 'send-project'];
+export const MODEL_BARS = [['import', ['boq', 'ifcscope', 'matrix']], ['ifc', ['placeholder', 'ifcbase', 'fourd']], ['methods', ['method', 'recipes', 'adjacency']],
+  ['generate', ['template', 'strategy', 'preview']], ['optimize', ['ranked', 'crews', 'levelrange']], ['export', ['rexport', 'bi', 'p6']]];
+const MODEL_BY = new Map([...MODEL.flatMap(([, v]) => v), ...MODEL_TOOLS, MODEL_P6].map(e => [e[0], e]));
+
 export function ribbonModel(gid, ctx, tabs) {
   const { t } = ctx, g = GROUPS.find(x => x.id === gid) || (gid === CONTEXT_GROUP ? { id: gid, tabs: [] } : GROUPS[0]);
   const feature = (id) => {
@@ -168,6 +189,17 @@ export function ribbonModel(gid, ctx, tabs) {
     const since = [1, 3, 5, 7, null].map(days => ({ key: 'new:' + days, label: (days ? t(days === 1 ? 'ws.wn.d_1' : 'ws.wn.d_n', { n: days }) : t('ws.wn.d_all')) + ' (' + recentEntries(days, now).length + ')', icon: 'clock', tip: t('ws.wn.d_tip'), act: open({ days, view: 'tree' }), testid: 'rb-new-' + (days || 'all') }));
     const rows = recentEntries(null, now).slice(0, 6).map(x => ({ key: 'wn:' + x.id, label: x.title, tip: x.summary, act: open({ days: null, play: x.id }) }));
     return Object.assign([{ id: 'since', label: t('ws.wn.c_since'), items: since }, { id: 'newest', label: t('ws.wn.play'), items: [{ key: 'new:newest', label: t('ws.wn.c_newest'), icon: 'history', tip: t('ws.wn.c_newest'), rows, testid: 'rb-new-newest' }, { key: 'new:tree', label: t('ws.wn.wbs'), icon: 'views', tip: t('ws.wn.tree_note'), act: open({ days: null, view: 'tree' }), testid: 'rb-new-tree' }] }], { featItem });
+  }
+  if (gid === 'model') { // a built view opens its window (F185 on its tab, F90 on its row); `flow` is the step strip Ribbon.jsx draws
+    const view = ([k, opens, stage, icon], tid) => {
+      const label = t('ws.model.v_' + k), base = { key: 'model:' + k, label, icon: 'p6:' + icon, tip: label, testid: tid + k };
+      if (stage !== 'built') return { ...base, disabled: true, reason: t('ws.model.soon', { s: stage }), hint: stage };
+      const [id, arg] = opens.split(':'), f = feature(id);
+      const props = !arg ? undefined : id === 'F90' ? { row: arg } : { tab: arg }; // runAct adds the token at click time (act.fresh)
+      return { ...f, ...base, tip: f.disabled || f.locked ? f.reason : label + ' · ' + ctx.nameOf(id), act: { do: 'open', id, props, fresh: !!props } };
+    };
+    const bars = MODEL_BARS.map(([id, keys]) => ({ id, label: t('ws.model.tb_' + id), items: keys.map(k => view(MODEL_BY.get(k), 'rb-model-')) }));
+    return Object.assign(bars, { featItem, flow: { steps: MODEL.map(([id, v], i) => ({ id, n: i + 1, views: v.map(e => view(e, 'model-v-')) })), tools: MODEL_TOOLS.map(e => view(e, 'model-v-')) } });
   }
   const clusters = [{ id: 'screens', label: t('ws.rb.c_screens'), items: screens }];
   // the sub-screens of the open analysis screen (the pill strip of the screen, one level up)
