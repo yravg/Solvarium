@@ -338,6 +338,13 @@ console.log('review F58: the levelled plan and Spider\'s scenario files (shipped
   const pr = (w) => new Promise((res, rej) => { startSimulation({ project: p, cfg: cfgB, opts: oB }, { onDone: res, onError: rej }, { spawn: nodeWorkers().spawn, workers: w }); });
   const d1 = firstDiff(plainResult(await pr(1)), plainResult(rB)), d3 = firstDiff(plainResult(await pr(3)), plainResult(rB));
   ok(d1 === '' && d3 === '', 'B: 1 and 3 workers give simulate()\'s result (' + (d1 || 'identical') + ' / ' + (d3 || 'identical') + ')');
+  // the Risk menu window (F66): mode RCS on a Spider project takes the same sampler
+  const { payloadOf } = await import('../src/workspace/logic/mcSetup.js');
+  const p66 = { ...p, ext: { F66: { mode: 'rcs', base: 'manual', inputs: got.inputs, iterations: 500, seed: 42 } } };
+  const pl = payloadOf(p66, undefined, base.meta.day0), plCpm = payloadOf({ ...p66, ext: { F66: { ...p66.ext.F66, mode: 'sched' } } }, undefined, base.meta.day0);
+  ok(pl.ok && pl.opts.spiderRsc && pl.project.spiderSource && !plCpm.opts.spiderRsc && payloadOf(p66).opts.spiderRsc === undefined, 'F66: mode RCS on a Spider project with a start date asks for the Spider sampler; Scheduling mode or no start date does not');
+  const r66 = pl.ok ? simulate(pl.project, pl.cfg, pl.opts) : { ok: false }, f66 = r66.ok ? r66.finish[0] : [];
+  ok(r66.ok && r66.engine === 'spiderRsc' && f66.length && f66.every(x => x > target), 'F66: the run is levelled by the Spider kernel and P(finish <= 08 Feb 2020) is 0% (' + (r66.engine || r66.error) + ')');
 }
 
 console.log(fails ? `\n✗ ${fails} failed` : '\n✓ Monte Carlo suite passed');

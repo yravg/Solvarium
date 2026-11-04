@@ -15,8 +15,12 @@ import './c08.css';   // the blue .c8-banner.info box of the empty Distribution 
 import { Num, Sel, Txt, saveText, HBars } from './c09kit.jsx';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/pl3k.js';
+import RISK_UI from '../../i18n/ws/riskui.js';
+import { SPIDER_RSC_MAX } from '../../analysis/risk/spiderSampler.js';
 
 addStrings(strings);
+addStrings(RISK_UI); // review F58: the "Sampled: ..." line
+const sampledLine = (res, startIso, dd) => { const date = Number.isFinite(Date.parse(startIso)) ? new Date(Date.parse(String(startIso).slice(0, 10)) + (dd | 0) * 86400000).toISOString().slice(0, 10) : '—'; return res.engine === 'spiderRsc' || res.rc ? tr('ws.rk.sampled_levelled', { engine: res.engine === 'spiderRsc' ? 'Spider RSC' : 'AIRL day grid', date }) + (res.spiderRscSkipped ? ' · ' + tr('ws.rk.spider_skipped_' + res.spiderRscSkipped, { n: SPIDER_RSC_MAX }) : '') : tr('ws.rk.sampled_cpm', { date }); };
 
 const snake = (s) => String(s).replace(/[A-Z]/g, c => '_' + c.toLowerCase());
 const f1 = (x) => (x == null ? '—' : (Math.round(x * 10) / 10).toString());
@@ -84,7 +88,7 @@ export default function F66Window({ api, props }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   const run = async (patch) => {       // patch: a setup change that needs a new run (the subject), stored with the run
-    const st = { ...setupOf(app.project), ...patch }, pl0 = payloadOf(app.project, st);
+    const st = { ...setupOf(app.project), ...patch }, pl0 = payloadOf(app.project, st, app.state && app.state.startDate);
     if (!pl0.ok) { setErr(t('ws.mc.err_' + pl0.error) || pl0.error); return; }
     // QSR-009: time buffers are zeroed for the run (their inputs dropped) and recorded, so the result shows risk against the plan without its padding
     const found = detectBuffers(pl0.project), zb = found.length ? zeroBuffers(pl0.project, found) : null, drop = new Set(found.map(b => b.id));
@@ -116,7 +120,7 @@ export default function F66Window({ api, props }) {
   const importScen = () => { upd({ base: 'scenarios', select: null }, t('ws.mc.from_scen')); setReport(t('ws.mc.from_scen_report', { n: Object.keys(inputsOf(app.project, { ...s, base: 'scenarios', select: null }).inputs).length })); };
   const del = () => { const d = deleteResults(s); upd({ runs: [], trends: [] }, t('ws.mc.delete')); setView(null); setConfirmDel(false); if (app.setState) app.setState(st => ({ an: { ...st.an, risk: withoutF66Run(st.an.risk) } })); setReport(t('ws.mc.deleted', { runs: d.runs, trends: d.trends })); };
   const verify = async () => {
-    const pl = payloadOf(app.project, s); if (!pl.ok) { setErr(pl.error); return; }
+    const pl = payloadOf(app.project, s, app.state && app.state.startDate); if (!pl.ok) { setErr(pl.error); return; }
     setBusy(0);
     try { setDet(await verifyWorkers(pl, [1, 4, 8])); } catch (e) { setErr(String(e && e.message || e)); }
     setBusy(null);
@@ -247,7 +251,7 @@ export default function F66Window({ api, props }) {
               {rd.det != null ? <Kpi label={t('ws.mc.r_det')} value={rd.det + ' wd'} sub={t('ws.mc.r_detrank', { x: Math.round(rd.detRank * 100) })} testid="f66-det" /> : null}
               {sum.cost && rd.unit !== 'cost' ? <Kpi label={t('ws.mc.r_cost80')} value={money(cur, sum.cost[80])} sub={'P50 ' + money(cur, sum.cost[50])} testid="f66-cost" /> : null}
             </div>
-            <div className="c4-stamp" style={{ marginTop: 6 }} data-testid="f66-stamp">{t('ws.mc.stamp', { seed: view.res.seed, n: view.res.iterations, fp: view.res.fingerprint || '—', mode: t('ws.mc.mode_' + view.setup.mode) })}</div>
+            <div className="c4-stamp" style={{ marginTop: 6 }} data-testid="f66-stamp">{t('ws.mc.stamp', { seed: view.res.seed, n: view.res.iterations, fp: view.res.fingerprint || '—', mode: t('ws.mc.mode_' + view.setup.mode) })}<span data-testid="f66-sampled">{' · ' + sampledLine(view.res, app.state && app.state.startDate, view.project.dataDate)}</span></div>
             {(() => { const rs = runStats(view.res); return <div className="c4-stamp" data-testid="f66-runstats">{t('ws.k3.stats', { n: rs.iterations.toLocaleString('en-US'), of: rs.of.toLocaleString('en-US'), how: t(rs.converged ? 'ws.k3.how_conv' : 'ws.k3.how_cap'), s: rs.ms == null ? '—' : (rs.ms / 1000).toFixed(1), d: f1(rs.precisionWd) })}</div>; })()}
             {rd.unit === 'wd' ? <div style={{ marginTop: 8 }}><Hist bins={histogramWd(view.res, 24, k)} p={sum.p} /></div> : null}
           </Sec>
