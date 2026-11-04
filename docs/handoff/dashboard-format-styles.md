@@ -7,7 +7,7 @@ Roadmap: [../roadmap/dashboard-format-styles.md](../roadmap/dashboard-format-sty
 | Step | State | Evidence |
 |---|---|---|
 | PRD, roadmap, handoff | done | this commit |
-| 0 Canvas | open | |
+| 0 Canvas | done, owner review open | https://claude.ai/artifact/E5Ay4ayRXCYoiGdHMU7Ha3, source `docs/design/dfs-canvas/`; F00-F15, 26 stories (12 partial, 14 new); lint 15/15, render every view clean. Before captured from a vite preview of main (:33033 Vite was stuck) |
 | 1 Style tokens | open | |
 | 2-5 Format pane | open | |
 | 6-7 Chart forms | open | |
@@ -27,4 +27,4 @@ None.
 
 ## Next step
 
-Owner chooses canvas first (step 0) or build from step 1. Step 1 lands alone, because it touches `Chart.jsx` and `board.css`.
+Owner (2026-11-04): "Draw canvas then start building all ... start to build it if no reply from me in 10 minutes". Canvas being drawn; build starts 10 minutes after it is published unless the owner replies.
