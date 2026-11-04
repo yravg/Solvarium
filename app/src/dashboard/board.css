@@ -38,8 +38,25 @@
 .dshb-corner { position: absolute; right: -5px; bottom: -5px; width: 10px; height: 10px; border-radius: 2px; background: var(--acc); border: 2px solid var(--surface); z-index: 4; cursor: nwse-resize; touch-action: none; }
 
 .dshb-chart { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--plot-bg); border-radius: var(--plot-r); box-shadow: var(--plot-sh); }
-.dshb-chart > svg { display: block; flex: none; max-width: 100%; }
+.dshb-plot { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+.dshb-plot > svg { display: block; flex: none; max-width: 100%; }
 .dshb-hit { cursor: pointer; }
+/* DFS-002..008 (Chart.jsx reads description.format): combo columns, areas, markers, labels, axis titles, second axis, clamp markers, hover line,
+   dimmed marks of a cross-filtered tile, the multi-series tooltip, subtitle and footnote; keyboard focus on marks */
+.dshb-ch .ar { opacity: .16; } .dshb-ch .mk { stroke: var(--surface); stroke-width: var(--g-w); }
+.dshb-ch .at { font-family: var(--font); font-size: var(--tick); fill: var(--ch-ink); } .dshb-ch .tk2 { font-size: var(--tick); }
+.dshb-ch .gx { stroke: var(--g-c); stroke-width: var(--g-w); stroke-dasharray: var(--g-dash); }
+.dshb-ch .clip { font-size: var(--tick-x); fill: var(--danger); } .dshb-ch .hv { stroke: var(--ink-faint); stroke-width: var(--g-w); stroke-dasharray: 3 3; }
+.dshb-ch .dim, .dshb-ch g.dim .bar { opacity: .3; }
+.dshb-ch [tabindex]:focus { outline: none; } .dshb-ch [tabindex]:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+.dshb-ch g[role=button]:focus-visible .bar, .dshb-ch path[role=button]:focus-visible { stroke: var(--ink); stroke-width: var(--g-w); }
+.dshb-tip { position: absolute; z-index: 6; pointer-events: none; min-width: 120px; max-width: 220px; padding: 6px 8px; display: flex; flex-direction: column; gap: 2px;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.14); font-size: var(--tick); }
+.dshb-tip span { display: flex; align-items: center; gap: 5px; white-space: nowrap; } .dshb-tip i { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+.dshb-tip em { font-style: normal; margin-inline-start: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
+.dshb-sub, .dshb-foot { margin: 0 0 4px; font-size: max(11px, calc(var(--fs) - 1px)); color: var(--muted); line-height: 1.35; }
+.dshb-foot { margin: 4px 0 0; font-size: 11px; }
+.dshb-pie.lg-bottom { flex-direction: column; align-items: flex-start; } .dshb-pie.lg-top { flex-direction: column-reverse; align-items: flex-start; }
 /* chart marks (Chart.jsx classes): every colour, size and line from the tokens */
 .dshb-ch text { font-family: var(--tick-f); font-weight: var(--tick-w); fill: var(--tick-c); }
 .dshb-ch .tk { font-size: var(--tick); } .dshb-ch .tx { font-size: var(--tick-x); }
@@ -183,6 +200,35 @@
 .dshb-ed-prev { height: 340px; }
 .dshb-ed-desc pre { margin: 0; padding: 10px; background: var(--well); border-radius: 6px; font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .dshb-ed-err { margin: 0; padding: 8px 12px; border: 1px solid var(--danger-line); border-radius: 6px; background: var(--danger-soft); color: var(--danger-ink); font-size: 12.5px; }
+/* DFS F01-F04: the Format tab (section pane, series rows, swatches, toggles), the change toast with Undo, warnings that do not block Done */
+.dshb-fp { display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; }
+.dshb-fp .row, .dshb-ser .row { display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; }
+.dshb-fp .lab, .dshb-fseg .lab { font: 600 var(--xs)/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.dshb-fseg { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.dshb-ser { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; display: flex; flex-direction: column; gap: 6px; }
+.dshb-ser.sel { border-color: var(--acc); background: var(--sel); }
+.dshb-ser .row > b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dshb-ed .sq { width: 20px; height: 20px; border-radius: 4px; border: 1px solid var(--line-strong); padding: 0; cursor: pointer; flex: none; }
+.dshb-ed .sq.on, .dshb-ed .sq[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 1px; }
+.dshb-ed .sq:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.dshb-ed input[type=color] { width: 32px; height: 24px; padding: 0 2px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface); }
+.dshb-grad { flex: 1; min-width: 80px; height: 10px; border-radius: 99px; }
+.dshb-ed-warn { margin: 0; padding: 6px 10px; border: 1px solid var(--warn-line, var(--warn)); border-radius: 6px; background: var(--warn-soft); color: var(--warn-ink); font-size: 12px; }
+.dshb-toast { display: flex; align-items: center; gap: 10px; align-self: flex-start; padding: 6px 10px; border-radius: 6px; background: var(--ink); color: var(--surface); font-size: 12.5px; }
+.dshb-toast .btn { background: transparent; color: inherit; border-color: color-mix(in srgb, var(--surface) 40%, transparent); }
+@media (prefers-reduced-motion: no-preference) { .dshb-toast { animation: dshb-up 160ms ease-out; } }
+@keyframes dshb-up { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+/* DFS F05 / F06: the cross-filter bar, the painter bar and the paint buttons on each tile (real buttons, keyboard reachable) */
+.dshb-xbar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.dshb-xbar .fchip { min-height: 26px; padding: 0 8px; display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line-strong); border-radius: 99px; font-size: 12px; background: var(--surface); }
+.dshb-xbar .fchip.on { border-color: var(--acc); background: var(--sel); } .dshb-xbar .fchip.hint { color: var(--muted); border-style: dashed; }
+.dshb-xbar .x { border: 0; background: none; color: inherit; font-size: 14px; cursor: pointer; border-radius: 99px; width: 20px; height: 20px; }
+.dshb-xbar .x:focus-visible, .dshb-paintbtn:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+.dshb-paintbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; padding: 6px 10px; border: 1px dashed var(--acc); border-radius: 6px; background: var(--sel); font-size: 12.5px; }
+.dshb-paintbtn { position: absolute; inset: auto 8px 8px auto; z-index: 4; border: 1px solid var(--acc); background: var(--surface); color: var(--acc); border-radius: 6px; padding: 4px 8px; font: inherit; font-size: 12px; cursor: copy; }
+.dshb-paintbtn.src { cursor: default; color: var(--ink-2); border-style: dashed; }
+.dshb-tile.painted { outline: 2px solid var(--ok); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) { .dshb-tile.painted { transition: outline-color 1s; } }
 
 .dshb-print { display: none; }
 @page dshb { size: A3 landscape; margin: 10mm; }
