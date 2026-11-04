@@ -92,6 +92,25 @@ try {
   await pg.waitForFunction(([id, h]) => +document.querySelector('[data-testid="dash-el-' + id + '"]').style.getPropertyValue('--h') === h, [first, l0[3] + 1]);
   ok(true, 'Shift+ArrowDown makes it one row taller');
   await shot('after-edit');
+
+  console.log('widget editor from a tile (canvas D04): Edit widget…, Done = one undo step, Show on Gantt as a pane');
+  const wOf = (id) => pg.evaluate(([p, w]) => window.__wsApp.project.ext.DASH.boards.pages.find(x => x.id === p).widgets.find(x => x.id === w), [pageId, id]);
+  const lay0 = (await wOf(first)).layout;
+  await pg.click('[data-testid="dash-menu-' + first + '"]'); await pg.click('[data-testid="dash-editw-' + first + '"]');
+  await pg.waitForSelector('[data-testid="dash-editor"]');
+  ok(new RegExp('"id": "' + first + '"').test(await pg.textContent('[data-testid="dash-ed-json"]')), 'Edit widget… opens the editor on that tile');
+  await pg.fill('[data-testid="dash-ed-title"]', 'Edited in D04');
+  await pg.check('[data-testid="dash-ed-gantt"]');
+  await shot('after-tile-editor');
+  await pg.click('[data-testid="dash-ed-done"]');
+  await pg.waitForSelector('[data-testid="dash-editor"]', { state: 'detached' });
+  const wd = await wOf(first);
+  ok(wd.title === 'Edited in D04' && JSON.stringify(wd.layout) === JSON.stringify(lay0), 'Done saves the description to the shared board, same cell');
+  ok(/Edited in D04/.test(await pg.textContent('[data-testid="dash-el-' + first + '"]')), 'the tile shows the edit');
+  ok(await pg.evaluate((id) => ((window.__wsApp.state.gantt || {}).panels || []).some(e => e && e.desc && e.desc.id === id && e.desc.title === 'Edited in D04'), first), 'Show on Gantt as a pane: the description is a Gantt pane (panes path)');
+  await pg.keyboard.press('Control+z'); await pg.waitForTimeout(300);
+  ok((await wOf(first)).title !== 'Edited in D04', 'one undo step takes the edit back');
+  await pg.keyboard.press('Control+y'); await pg.waitForTimeout(300);
   await pg.click('[data-testid="dash-edit"]');
 
   console.log('export XLSX (DSH-007)');

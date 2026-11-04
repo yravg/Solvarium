@@ -61,6 +61,11 @@ export function addWidget(page, desc, at) {
   const w = { ...d, id, layout: cell(at ? { ...base, ...at } : base) };
   return { ...page, widgets: settle([...page.widgets, w], id) };
 }
+/** canvas D04: the widget editor's description (untrusted) replaces widget `id`, keeping its id and cell; refused (same page back) when invalid */
+export function setWidget(page, id, desc) {
+  const w = page.widgets.find(x => x.id === id), r = w && normalizeDescription({ ...desc, id, layout: w.layout });
+  return r && r.ok ? { ...page, widgets: page.widgets.map(x => (x === w ? r.value : x)) } : page;
+}
 export const removeWidget = (page, id) => (page.widgets.some(w => w.id === id) ? { ...page, widgets: page.widgets.filter(w => w.id !== id) } : page);
 export const moveWidget = (page, id, x, y) => withLayout(page, id, (L) => ({ ...L, x, y }));
 export const resizeWidget = (page, id, w, h) => withLayout(page, id, (L) => ({ ...L, w, h, x: Math.min(L.x, GRID_COLS - Math.max(1, Math.round(+w) || 1)) }));

@@ -93,7 +93,7 @@ function CodeTile({ w, b, st, title, onRemove }) {
     </div>);
 }
 
-function Tile({ w, res, b, edit, onKey, onGrip, onCorner, onRemove, onDrop, onMark, preview, mark }) { // mark: canvas D11 ghost of an open agent proposal
+function Tile({ w, res, b, edit, onKey, onGrip, onCorner, onRemove, onDrop, onMark, onEdit, preview, mark }) { // mark: canvas D11 ghost of an open agent proposal
   const [menu, setMenu] = React.useState(false), [values, setValues] = React.useState(false), ref = React.useRef(null);
   const L = preview || w.layout, title = w.title || w.id, svg = () => ref.current && ref.current.querySelector('svg.dshb-ch');
   const act = (f) => () => { setMenu(false); f(); };
@@ -109,6 +109,7 @@ function Tile({ w, res, b, edit, onKey, onGrip, onCorner, onRemove, onDrop, onMa
         {mark ? null : <button type="button" className="tm" aria-haspopup="menu" aria-expanded={menu} aria-label={tr('ws.wc.db_menu')} data-testid={'dash-menu-' + w.id} onClick={() => setMenu(!menu)}>⋯</button>}
         {menu ? <div className="dshb-menu" role="menu">
           {st ? null : <>
+            {onEdit ? <button type="button" role="menuitem" data-testid={'dash-editw-' + w.id} onClick={act(onEdit)}>{tr('ws.wc.db_edit_widget')}</button> : null}
             <button type="button" role="menuitem" data-testid={'dash-values-' + w.id} onClick={act(() => setValues(!values))}>{values ? tr('ws.wc.db_hide_values') : tr('ws.wc.db_values')}</button>
             <button type="button" role="menuitem" onClick={act(() => { const s = svg(); if (s) savePng(s, fileBase(b.title, title)); })}>{tr('ws.wc.db_png')}</button>
             <button type="button" role="menuitem" onClick={act(() => { const s = svg(); if (s) downloadFile(fileBase(b.title, title) + '.svg', svgText(s), 'image/svg+xml', { stamp: false }); })}>{tr('ws.wc.db_svg')}</button></>}
@@ -124,7 +125,7 @@ function Tile({ w, res, b, edit, onKey, onGrip, onCorner, onRemove, onDrop, onMa
 }
 
 // ---------------------------------------------------------------- the 12-column grid of one page
-function Grid({ page, b, edit, onPage, ro = true, testid = 'dash-grid', marks }) {
+function Grid({ page, b, edit, onPage, onEditWidget, ro = true, testid = 'dash-grid', marks }) {
   const ref = React.useRef(null), [drag, setDrag] = React.useState(null);
   const res = React.useMemo(() => Object.fromEntries(page.widgets.map(w => [w.id, w.form === ADDIN ? null : b.evaluate(w, page.filters)])), [page, b.evaluate]);
   const order = [...page.widgets].sort((x, y) => x.layout.y - y.layout.y || x.layout.x - y.layout.x); // DOM order = reading order (tab order, 375 px stacking)
@@ -151,7 +152,7 @@ function Grid({ page, b, edit, onPage, ro = true, testid = 'dash-grid', marks })
   return (
     <div ref={ref} className="dshb-grid" data-testid={testid}>
       {order.map(w => <Tile key={w.id} w={w} res={res[w.id]} b={b} edit={edit} mark={marks && marks[w.id]} preview={drag && drag.id === w.id ? drag.L : null} onMark={markOf(w)}
-        onKey={key(w)} onGrip={pointer(w, 'move')} onCorner={pointer(w, 'size')} onRemove={edit ? () => onPage(B.removeWidget(page, w.id), tr('ws.wc.db_remove')) : null}
+        onEdit={edit && onEditWidget ? () => onEditWidget(w.id) : null} onKey={key(w)} onGrip={pointer(w, 'move')} onCorner={pointer(w, 'size')} onRemove={edit ? () => onPage(B.removeWidget(page, w.id), tr('ws.wc.db_remove')) : null}
         onDrop={ro ? null : () => onPage(B.removeWidget(page, w.id), tr('ws.wc.db_x_remove'))} />)}
     </div>);
 }
@@ -296,7 +297,7 @@ function Present({ b, pages, start, onLeave }) {
 
 // ---------------------------------------------------------------- the Dashboard tab body
 export default function Board({ b, c, page, setPage, overview }) {
-  const [edit, setEdit] = React.useState(false), [panel, setPanel] = React.useState(null), [present, setPresent] = React.useState(false), [printing, setPrinting] = React.useState(null);
+  const [edit, setEdit] = React.useState(false), [wEdit, setWEdit] = React.useState(null), [panel, setPanel] = React.useState(null), [present, setPresent] = React.useState(false), [printing, setPrinting] = React.useState(null);
   // DSH-006 (D4: shared and personal): every role may keep a personal copy per user and project in this browser; a viewer opens on theirs
   const readMine = () => (store() ? B.readPersonal(store(), b.code, b.user) : null);
   const [mine, setMine] = React.useState(readMine), [viewMine, setViewMine] = React.useState(!!mine && b.ro);
@@ -317,6 +318,7 @@ export default function Board({ b, c, page, setPage, overview }) {
   const propGhost = previewing ? B.ghostOf({ ...propNew, widgets: [] }, prop.dash.after, prop.dash.widget) : null;
   const propPage = prop && B.boardsOf(prop.dash.after).pages.find(p => p.id === prop.dash.page), propWidget = propPage && propPage.widgets.find(w => w.id === prop.dash.widget);
   const editing = !!(propWidget && b.propEdit === prop.t);
+  const tileW = wEdit && edit && !ro && cur ? cur.widgets.find(w => w.id === wEdit) : null; // canvas D04: the editor opened from a tile's menu in Edit
   React.useEffect(() => { if (editing && boards.pages.some(p => p.id === prop.dash.page)) setPage(prop.dash.page); }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
   const onOverview = !previewing && (page === 'overview' || (!cur && !legacy));
   React.useEffect(() => { if (!printing) return undefined; const t = setTimeout(() => { document.body.classList.add('dshb-printing'); window.print(); document.body.classList.remove('dshb-printing'); setPrinting(null); }, 50); return () => clearTimeout(t); }, [printing]);
@@ -377,10 +379,15 @@ export default function Board({ b, c, page, setPage, overview }) {
             : <><b>{tr('ws.wc.db_ro')}</b><span>— {tr('ws.wc.db_ro_text')}</span>
               <button type="button" className="btn sm" data-testid="dash-copy" onClick={makeCopy}>{tr('ws.wc.db_copy')}</button></>}
         </div>) : null}
-      <PageBar c={c} page={cur ? cur.id : legacy ? legacy.id : previewing ? propNew.id : 'overview'} setPage={(p) => { setPage(p); setPanel(null); setEdit(false); }} boards={propNew ? [...boards.pages, { ...propNew, title: tr('ws.wc.db_ghost_page', { t: propNew.title || tr('ws.wc.db_new_page') }) }] : boards.pages} onAddPage={ro ? null : addPage} moreItems={copySwitch}>{actions}</PageBar>
+      <PageBar c={c} page={cur ? cur.id : legacy ? legacy.id : previewing ? propNew.id : 'overview'} setPage={(p) => { setPage(p); setPanel(null); setEdit(false); setWEdit(null); }} boards={propNew ? [...boards.pages, { ...propNew, title: tr('ws.wc.db_ghost_page', { t: propNew.title || tr('ws.wc.db_new_page') }) }] : boards.pages} onAddPage={ro ? null : addPage} moreItems={copySwitch}>{actions}</PageBar>
       {editing ? (
         <div className="dshb" data-testid="dash-board" style={{ zoom: c.state.zoom / 100 }}>
           <WidgetEditor key={prop.t + ':' + prop.dash.hash} b={b} desc={propWidget} filters={propPage.filters} onDone={(d) => b.reviseProposal(prop.t, d)} onCancel={b.closeProposalEdit} />
+        </div>
+      ) : tileW ? (
+        <div className="dshb" data-testid="dash-board" style={{ zoom: c.state.zoom / 100 }}>
+          <WidgetEditor key={cur.id + ':' + tileW.id} b={b} desc={tileW} filters={cur.filters} onCancel={() => setWEdit(null)} gantt={{ on: b.ganttPane(tileW.id), set: b.setGanttPane }}
+            onDone={(d) => { putPage(B.setWidget(cur, tileW.id, d), tr('ws.wc.db_ed_saved', { t: d.title || tileW.id })); setWEdit(null); return { ok: true }; }} />
         </div>
       ) : cur ? (
         <div className="dshb" data-testid="dash-board" style={{ zoom: c.state.zoom / 100 }}>
@@ -391,7 +398,7 @@ export default function Board({ b, c, page, setPage, overview }) {
           {cur.widgets.length ? (
             <div className="dshb-body">
               <Rail b={b} page={view} onFilters={(f) => (ro ? setLocal({ ...local, [cur.id]: B.setFilters(view, f).filters }) : putPage(B.setFilters(cur, f), tr('ws.wc.db_filters')))} />
-              <div ref={gridRef} className="dshb-main">{ghost ? <Grid page={ghost.page} b={b} edit={false} marks={ghost.marks} onPage={() => {}} /> : <Grid page={view} b={b} edit={edit && !ro} ro={ro} onPage={putPage} />}</div>
+              <div ref={gridRef} className="dshb-main">{ghost ? <Grid page={ghost.page} b={b} edit={false} marks={ghost.marks} onPage={() => {}} /> : <Grid page={view} b={b} edit={edit && !ro} ro={ro} onPage={putPage} onEditWidget={setWEdit} />}</div>
             </div>) : null}
         </div>
       ) : propGhost ? (
