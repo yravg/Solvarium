@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Dashboard: a personal copy of the board for every role, per user and project, with Reset to shared (DSH-006, decision D4); a page proposed by Skedy shows as a "Proposed page · not applied" tab (D11); "Edit widget…" opens the widget editor from any tile in Edit mode, with Show on Gantt as a pane (D04); the page PNG draws tile borders and fills (D13); the Gantt pane SVG export includes the banana band (D05).
 - Intelligent Scheduling, step 1 (no screen yet): a schedule generator builds activities and links from scope, a methodology and ordered zones (copy to children, constructive level offsets, relinking around missing work, % of duration lags, hours rounded up to whole working days), with a stable key on every row. Suite test:gen.
 - ALICE parity: durations from production rates on any schedule (Recipes, F185); subcontractor shared capacity parked (engine change).
 - ALICE parity: any schedule can get a crew range per task for the strategy generator in one click (Recipes, F185).
