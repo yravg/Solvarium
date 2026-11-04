@@ -65,6 +65,18 @@ export async function spatialTree({ api, id }) {
   return root && node(root);
 }
 
+/** Building Explorer rows: class, family (the type object's name, else ObjectType, else ''), and the IfcSystem-like groups that hold it. */
+export function elementIndex({ api, id }, ids) {
+  const f = api.file(id), byType = f.inverse('IFCRELDEFINESBYTYPE', 'RelatedObjects'), groups = f.inverse('IFCRELASSIGNSTOGROUP', 'RelatedObjects');
+  const ref = (r, a) => { const x = f.attr(r, a); return x && x.ref; };
+  return ids.map(el => {
+    const up = f.type(el), t = (byType.get(el) || []).map(r => ref(r, 'RelatingType')).find(Boolean);
+    const systems = (groups.get(el) || []).map(r => ref(r, 'RelatingGroup')).filter(g => g && /SYSTEM$/.test(f.type(g) || ''))
+      .map(g => ({ id: g, name: val(f.attr(g, 'Name')) || f.schema.pretty(f.type(g)) }));
+    return { id: el, cls: f.schema.pretty(up) || up, name: val(f.attr(el, 'Name')), family: val(t ? f.attr(t, 'Name') : null) || val(f.attr(el, 'ObjectType')) || '', systems };
+  });
+}
+
 const QTY = /^(Length|Area|Volume|Count|Weight|Time)Value$/;
 
 export function properties({ api, id }, el) {
