@@ -25,9 +25,10 @@ import ugg from './ugg.js';
 import resmat from './resmat.js';
 import panes from './panes.js';
 import wc from './wc.js';
+import dfsfmt from './dfsfmt.js';
 import e2 from './e2.js'; // help-wave-E2
 import fuse from './fuse.js';
 import plgshell from './plgshell.js'; // PLG-031..033 engine rules
 import p6bars from './p6bars.js'; // P6-style toolbars
-const ALL = [favs, pjhome, w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, v3nav, v3quick, dock, undosave, uiaMenu, edshell, whatsnew, viewback, comshell, p6bars, sched, ugg, resmat, panes, wc, e2, fuse, plgshell];
+const ALL = [favs, pjhome, w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, v3nav, v3quick, dock, undosave, uiaMenu, edshell, whatsnew, viewback, comshell, p6bars, sched, ugg, resmat, panes, wc, dfsfmt, e2, fuse, plgshell];
 export default { en: Object.assign({}, ...ALL.map(m => m.en)), id: Object.assign({}, ...ALL.map(m => m.id)) };

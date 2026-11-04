@@ -86,14 +86,18 @@ export function sortTop(rows, fmt, otherLabel = 'Other') {
   return r;
 }
 
+/** the first rule a value matches (null = none): the renderers name it next to the colour, so colour is never the only signal */
+export function ruleHit(fmt, v) {
+  if (!fmt || num(v) == null) return null;
+  return (fmt.rules || []).find(r => (r.when === 'above' ? v > r.at : r.when === 'below' ? v < r.at : v >= Math.min(r.at, r.to) && v <= Math.max(r.at, r.to))) || null;
+}
+/** a rule as words: "below 5", "between 5 and 10" */
+export const ruleText = (r) => (r.when === 'between' ? 'between ' + r.at + ' and ' + r.to : r.when + ' ' + r.at);
+
 /** value -> colour from the rules (first match wins), then the 3-colour scale over [lo, hi]; null = the series colour */
 export function ruleColor(fmt, v, lo, hi) {
   if (!fmt || num(v) == null) return null;
-  for (const r of fmt.rules || []) {
-    if (r.when === 'above' && v > r.at) return r.color;
-    if (r.when === 'below' && v < r.at) return r.color;
-    if (r.when === 'between' && v >= Math.min(r.at, r.to) && v <= Math.max(r.at, r.to)) return r.color;
-  }
+  const r = ruleHit(fmt, v); if (r) return r.color;
   if (fmt.scale3 && num(lo) != null && num(hi) != null && hi > lo) {
     const t = (v - lo) / (hi - lo), mix = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
     return t <= 0.5 ? mix(fmt.scale3.low, fmt.scale3.mid, Math.max(0, t) * 2) : mix(fmt.scale3.mid, fmt.scale3.high, Math.min(1, (t - 0.5) * 2));
