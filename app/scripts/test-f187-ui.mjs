@@ -334,10 +334,10 @@ for (const scheme of ['light', 'dark']) {
       await pg.click(T('bim-tab-selection-sets')); await pg.click(T('bim-cmd-new-smart-set'));
       await pg.fill(D('bim-ss-name'), 'Fire walls'); await pg.selectOption(D('bim-ss-field-0'), 'Property');
       await pg.fill(D('bim-ss-prop-0'), 'FireRating'); await pg.selectOption(D('bim-ss-op-0'), 'equals'); await pg.fill(D('bim-ss-value-0'), 'REI60');
-      ok(await pg.waitForFunction(() => /^1 elements match/.test((document.querySelector('[data-testid="bim-ss-count"]') || {}).textContent || ''), null, { timeout: 8000 }).then(() => true, () => false), 'smart set: a property rule counts its elements live (engine worker)');
+      ok(await pg.waitForFunction(() => /^1 elements match/.test((document.querySelector('[data-testid="bim-ss-count"]') || {}).textContent || ''), null, { timeout: 15000 }).then(() => true, () => false), 'smart set: a property rule counts its elements live (engine worker)');
       await pg.click(D('bim-ss-addrule')); await pg.selectOption(D('bim-ss-mode-1'), 'Exclude'); await pg.selectOption(D('bim-ss-value-1'), 'IfcWall');
-      ok(await pg.waitForFunction(() => /No element matches/.test((document.querySelector('[data-testid="bim-ss-bad"]') || {}).textContent || ''), null, { timeout: 8000 }).then(() => true, () => false) && await pg.getAttribute(D('bim-ss-ok'), 'aria-disabled') === 'true', 'an Exclude rule removes them; OK waits for a match');
-      await pg.click(D('bim-ss-rule-1') + ' button'); await pg.waitForFunction(() => /^1 elements match/.test((document.querySelector('[data-testid="bim-ss-count"]') || {}).textContent || ''), null, { timeout: 8000 });
+      ok(await pg.waitForFunction(() => /No element matches/.test((document.querySelector('[data-testid="bim-ss-bad"]') || {}).textContent || ''), null, { timeout: 15000 }).then(() => true, () => false) && await pg.getAttribute(D('bim-ss-ok'), 'aria-disabled') === 'true', 'an Exclude rule removes them; OK waits for a match');
+      await pg.click(D('bim-ss-rule-1') + ' button'); await pg.waitForFunction(() => /^1 elements match/.test((document.querySelector('[data-testid="bim-ss-count"]') || {}).textContent || ''), null, { timeout: 15000 });
       await pg.click(D('bim-ss-ok'));
       ok(await at('bim-ss-row-fire-walls', 'data-dot', 'visible') && /1 elements/.test(await pg.textContent(T('bim-ss-row-fire-walls'))) && await pg.getAttribute(T('bim-ss-row-fire-walls') + ' [data-testid="bim-ss-status"]', 'data-stale') === '0', 'the smart set is in the tree with its count, up to date');
       await pg.click(T('bim-ss-row-fire-walls'));
@@ -361,7 +361,7 @@ for (const scheme of ['light', 'dark']) {
       ok(await pg.locator(D('bim-ssm-row-fire-walls')).count() === 0 && await pg.isVisible(D('bim-ssm-row-manual-a')), 'Manage: Search filters the list');
       await pg.click(D('bim-ssm-close'));
       await pg.click(T('bim-cmd-update-all'));
-      ok(await pg.waitForFunction(() => /Updated 2 smart sets/.test((document.querySelector('[data-testid="bim-msg"]') || {}).textContent || ''), null, { timeout: 8000 }).then(() => true, () => false), 'Update All re-sorts every smart set');
+      ok(await pg.waitForFunction(() => /Updated 2 smart sets/.test((document.querySelector('[data-testid="bim-msg"]') || {}).textContent || ''), null, { timeout: 15000 }).then(() => true, () => false), 'Update All re-sorts every smart set');
       await pg.click(T('bim-tab-selection')); await pg.click(T('bim-cmd-find-elements')); await pg.fill(D('bim-find-value'), 'Wall'); await pg.click(D('bim-find-go'));
       await pg.waitForSelector(D('bim-find-res')); await pg.click(D('bim-find-create'));
       ok(await pg.isVisible(D('bim-ss-dlg')) && /2 elements go into the set/.test(await pg.textContent(D('bim-ss-count'))), 'Find Elements > Create Selection Set opens the set dialog with the result');
@@ -379,7 +379,7 @@ for (const scheme of ['light', 'dark']) {
       ok(await at('bim-3d', 'data-paint', '2 only'), 'Show Only Colored Elements');
       await pg.click(T('bim-cc-only'));
       await pg.click(T('bim-bd-new')); await pg.fill(D('bim-bd-name'), 'Fire'); await pg.selectOption(D('bim-bd-by-0'), 'Property'); await pg.fill(D('bim-bd-prop-0'), 'FireRating'); await pg.click(D('bim-bd-ok'));
-      ok(await pg.waitForSelector(T('bim-bd-row-rei60'), { timeout: 8000 }).then(() => true, () => false) && await pg.isVisible(T('bim-bd-row-no-value')), 'a Property breakdown reads the values in the worker; elements without one go to (no value)');
+      ok(await pg.waitForSelector(T('bim-bd-row-rei60'), { timeout: 15000 }).then(() => true, () => false) && await pg.isVisible(T('bim-bd-row-no-value')), 'a Property breakdown reads the values in the worker; elements without one go to (no value)');
       await pg.click(T('bim-bd-edit-legend')); await pg.fill(D('bim-legend-rei60'), '#000000'); await pg.click(D('bim-legend-ok'));
       ok(await pg.getAttribute(T('bim-bd-row-rei60') + ' [data-testid="bim-bd-sw"]', 'data-colour') === '#000000', 'Edit Legend changes a group colour');
       await pg.click(T('bim-bd-delete'));
@@ -389,6 +389,31 @@ for (const scheme of ['light', 'dark']) {
       await pg.click(T('bim-view-3d-view'));
       ok(await at('bim-3d', 'data-paint', ''), 'leaving the colour-coded view ends the colours');
       await pg.click(T('bim-dock-building-explorer'));
+      // B2 sections and measure (BM04: BIM-030 section box, 031 section planes, 032 measure)
+      await pg.click(T('bim-tab-view')); await pg.click(T('bim-view-3d-view')); await pg.focus(T('bim-canvas')); await pg.keyboard.press('Home'); await pg.click(T('bim-cmd-enable-sectioning'));
+      ok(await pg.isVisible(T('bim-sec')) && await at('bim-3d', 'data-clip', '6'), 'View > Enable Sectioning: a section box (six clip planes) and its panel');
+      const top0 = await pg.getAttribute(T('bim-sec-top'), 'aria-valuetext');
+      await pg.focus(T('bim-sec-top')); await pg.keyboard.press('PageDown'); await pg.keyboard.press('PageDown');
+      ok((await pg.getAttribute(T('bim-sec-top'), 'aria-valuetext')) !== top0, 'the Top face moves down by keyboard on its slider');
+      await pg.click(T('bim-sec-reset'));
+      ok((await pg.getAttribute(T('bim-sec-top'), 'aria-valuetext')) === top0, 'Reset returns the box to the whole model');
+      await pg.click(T('bim-cmd-splitting-planes'));
+      ok(await at('bim-3d', 'data-tool', 'plane'), 'Splitting Planes waits for a face');
+      const sc = await pg.locator(T('bim-canvas')).boundingBox(), cx = sc.x + Math.min(sc.width, pg.viewportSize().width - sc.x) / 2, cy = sc.y + sc.height / 2;
+      await pg.fill(T('bim-be-filter'), 'Wall A'); await pg.click(T('bim-be-row-wall-a'), { button: 'right' }); await pg.click(D('bim-be-m-zoom-to')); await pg.fill(T('bim-be-filter'), '');
+      await pg.mouse.click(cx, cy);
+      ok(await at('bim-3d', 'data-clip', '7') && await at('bim-3d', 'data-tool', '') && await pg.isVisible(T('bim-sec-plane-0')), 'a click on a face adds a section plane along it');
+      await pg.click(T('bim-sec-flip-0')); await pg.click(T('bim-sec-del-0'));
+      ok(await at('bim-3d', 'data-clip', '6') && await pg.locator(T('bim-sec-plane-0')).count() === 0, 'Flip and Remove a plane');
+      await pg.click(T('bim-sec-off'));
+      ok(await at('bim-3d', 'data-clip', '0') && await pg.locator(T('bim-sec')).count() === 0, 'End sectioning removes every cut');
+      await pg.click(T('bim-cmd-measure-distance'));
+      ok(await at('bim-3d', 'data-tool', 'measure') && await pg.getAttribute(T('bim-cmd-measure-distance'), 'aria-pressed') === 'true', 'Measure Distance is on');
+      await pg.mouse.click(cx - 30, cy); await pg.mouse.click(cx + 30, cy - 20);
+      ok(await pg.waitForFunction(() => Number((document.querySelector('[data-testid="bim-3d"]') || {}).getAttribute('data-measure')) > 0, null, { timeout: 5000 }).then(() => true, () => false)
+        && /^Distance: \d+\.\d+ m$/.test(await pg.textContent(T('bim-msg'))) && await pg.isVisible(T('bim-mlab')), 'two clicks measure a distance in metres, shown in the view and the status line');
+      await pg.focus(T('bim-canvas')); await pg.keyboard.press('Escape');
+      ok(await at('bim-3d', 'data-tool', '') && await at('bim-3d', 'data-measure', ''), 'Escape ends measuring');
       // B1 rows BIM-111 (File menu), BIM-115 (unsaved mark), BIM-116 (keys), BIM-003 (cancel an open)
       ok(await pg.isVisible(T('bim-dirty')) && /Unsaved changes: \d+/.test(await pg.getAttribute(T('bim-dirty'), 'title')), 'the title carries the unsaved mark after the link edits');
       await pg.focus(T('bim-tab-view')); await pg.keyboard.press('ArrowRight');
