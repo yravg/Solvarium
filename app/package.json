@@ -376,6 +376,7 @@
     "test:pl2-optim": "node scripts/test-pl2-optim.mjs",
     "test:pl2-wire": "node scripts/test-pl2-wire.mjs",
     "test:generative": "node scripts/test-generative.mjs",
+    "test:gen": "node scripts/test-gen.mjs",
     "test:mc-whatif": "node scripts/test-mc-whatif.mjs",
     "test:generative-order": "node scripts/test-generative-order.mjs",
     "test:methods": "node scripts/test-methods.mjs",
