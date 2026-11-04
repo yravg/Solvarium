@@ -43,7 +43,7 @@ export const QUESTIONS = [
   ['Q03', 'What is driving the end date?', ['fin', 'dcma'], ['net', 'crit'], 'floatT'],
   ['Q04', 'How much float is left?', ['dcma', 'fin'], ['floatR', 'heat'], 'floatT'],
   ['Q05', 'Are we doing the planned work?', ['prog', 'pv'], ['strip', 'evaL'], 'progT'],
-  ['Q06', 'Are we efficient on time and cost?', ['pv', 'spend'], ['evaL', 'banana'], 'costT'],
+  ['Q06', 'Are we efficient on time and cost?', ['pv', 'spend'], ['evaL', 'costB'], 'costT'],
   ['Q07', 'Is the schedule fit to use?', ['dcma', 'prog'], ['dur', 'scat'], 'dcmaT'],
   ['Q08', 'Which milestones slipped?', ['fin', 'slip'], ['mta', 'stepper'], 'msT'],
   ['Q09', 'What must happen next?', ['fin', 'prog'], ['spark', 'crit'], 'look'],
