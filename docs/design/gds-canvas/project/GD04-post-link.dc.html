@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-skin="neutral">
+<head>
+<meta charset="utf-8">
+<title>GD04 Drive links in Community posts</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="a2.css">
+<link rel="stylesheet" href="cpa.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="board" style="height:1180px">
+<div class="hd"><div class="hdt"><span class="ey"><span class="tier">BUILT</span>GD04 · GDS-008</span><h1 class="ttl">Google Drive links in Community posts</h1><p class="ext"><b>Extends:</b> Community post F175 and composer F176 (community/drive.js)</p><p class="ext">Lives in: <b>under the post or reply text</b>, one card per Drive, Docs, Sheets, Slides or folder link.</p></div><div class="vw" role="group" aria-label="Compare"><button type="button" aria-pressed="{{is_before}}" onClick="{{go_before}}">Before</button><button type="button" aria-pressed="{{is_after}}" onClick="{{go_after}}">After</button></div></div>
+<div class="rw"><div class="win" style="height:700px">
+<sc-if value="{{is_before}}" hint-placeholder-val="{{ false }}"><div class="v" style="background:#fff;padding:32px;gap:12px;font-size:14px"><b style="font-size:20px">Show the calc stamp on printed Gantt pages</b><p style="margin:0">When we print for the client the page should carry the engine, profile and data date. Mock-up of the footer: https://docs.google.com/spreadsheets/d/1SolvaPrintStampDemo/edit</p><p style="margin:0;color:#525252">Before: the link was plain text inside the body; nothing said what it was or where it went.</p></div></sc-if>
+<sc-if value="{{is_after}}" hint-placeholder-val="{{ true }}"><div class="v"><img src="img/a-post-link.png" width="1100" height="691" alt="After: the post with a Google Sheet card under its text"></div></sc-if>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:14px;font-size:14px">
+<h2 style="margin:0;font-size:18px">What it must show</h2>
+<ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px"><li>Only https links on drive.google.com or docs.google.com become cards; look-alike hosts stay text.</li><li>Each card is rebuilt from the file id (no query, no fragment) and opens in a new tab with no referrer.</li><li>Same link twice: one card.</li><li>The new post box names the links it found, so the poster sees it before Post.</li><li>Readers still need access in Google; Solvarium never copies the file.</li></ul>
+<h2 style="margin:0;font-size:18px">Tests</h2>
+<p style="margin:0">test:community-model driveLinksIn (kinds, canonical urls, look-alike host, empty input), test:gds-ui (card on the seeded post).</p>
+</div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1180}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { before: false }; }
+renderVals() { const b = !!this.state.before; return { is_before: b, is_after: !b, go_before: () => this.setState({ before: true }), go_after: () => this.setState({ before: false }) }; }
+}
+</script>
+</body>
+</html>

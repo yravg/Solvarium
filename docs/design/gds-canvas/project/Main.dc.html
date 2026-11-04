@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-skin="neutral">
+<head>
+<meta charset="utf-8">
+<title>Google Drive and Sheets</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="a2.css">
+<link rel="stylesheet" href="cpa.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="board" style="height:1180px">
+<div class="hd"><div class="hdt"><span class="ey"><span class="tier">BUILT</span>GDS · cover</span><h1 class="ttl">Google Drive and Sheets in Solvarium</h1><p class="ext"><b>PRD:</b> docs/requirements/google-drive-sheets.prd.md · <b>Window:</b> F188 · <b>Handoff:</b> docs/handoff/google-drive-sheets.md</p></div></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px">
+<section style="background:#fff;border:1px solid #A3A3A3;border-radius:8px;padding:24px;display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:20px">What a planner does</h2>
+<ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px">
+<li>Home &gt; Connections &gt; Google opens the window (GD01).</li>
+<li>Connect Google: one consent popup, the token stays in this tab only.</li>
+<li>Open from Drive: pick a .xer / .xml / .xlsx / .json / .sm / .sprj; it opens through the usual import preview.</li>
+<li>Save to Drive: P6 XER, P6 XML or MS Project XML, a new file or a new revision of the last one.</li>
+<li>Send activities to a new Sheet; edit names and durations there; Read changes; tick rows; Apply (undo works).</li>
+<li>Recent Drive files come back on Home (GD03); Drive links in posts show as cards (GD04).</li>
+</ol>
+</section>
+<section style="background:#fff;border:1px solid #A3A3A3;border-radius:8px;padding:24px;display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:20px">Decided overnight by lead, owner to confirm</h2>
+<ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px">
+<li><b>D1</b> client id and Picker key from the build env (VITE_GOOGLE_CLIENT_ID, VITE_GOOGLE_API_KEY). Owner action: register the Google Cloud project, consent screen and origins.</li>
+<li><b>D2</b> browser-only tokens, no server secret, nothing stored.</li>
+<li><b>D3</b> its own window F188; no existing control moved or removed.</li>
+<li>Scopes: drive.file and spreadsheets, never the whole Drive.</li>
+</ul>
+</section>
+<section style="background:#fff;border:1px solid #A3A3A3;border-radius:8px;padding:24px;display:flex;flex-direction:column;gap:10px;grid-column:span 2">
+<h2 style="margin:0;font-size:20px">Boards</h2>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;font-size:14px">
+<a href="GD01-connections.dc.html" style="padding:14px;border:1px solid #D4D4D4;border-radius:8px;color:#171717;text-decoration:none"><b>GD01</b><br>Connections &gt; Google</a>
+<a href="GD02-window.dc.html" style="padding:14px;border:1px solid #D4D4D4;border-radius:8px;color:#171717;text-decoration:none"><b>GD02</b><br>F188 window and review</a>
+<a href="GD03-home-recent.dc.html" style="padding:14px;border:1px solid #D4D4D4;border-radius:8px;color:#171717;text-decoration:none"><b>GD03</b><br>Recent Drive files on Home</a>
+<a href="GD04-post-link.dc.html" style="padding:14px;border:1px solid #D4D4D4;border-radius:8px;color:#171717;text-decoration:none"><b>GD04</b><br>Drive links in posts</a>
+</div>
+<p style="margin:0;color:#525252;font-size:13px">Every After is a screenshot of the running app on :33033 (2026-11-05). Not checked against real Google: no client id on this machine yet.</p>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1180}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
