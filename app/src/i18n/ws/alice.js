@@ -53,6 +53,10 @@ const S = {
   'ws.alice.auto_note': ['Or let the strategy generator vary this schedule as it is: every task that uses a crew gets a range from half to double its crews, its duration scaled to match.', 'Atau biarkan pembuat strategi memvariasikan jadwal ini apa adanya: setiap tugas yang memakai regu mendapat rentang dari setengah sampai dua kali regunya, durasinya disesuaikan.'],
   'ws.alice.auto': ['Give every task a crew range', 'Beri setiap tugas rentang regu'], 'ws.alice.auto_done': ['{n} tasks got a crew range for the strategy generator', '{n} tugas mendapat rentang regu untuk pembuat strategi'],
   'ws.alice.auto_none': ['No task to add a range to: each already has one, is done or started, or uses no crew.', 'Tidak ada tugas untuk diberi rentang: masing-masing sudah punya, sudah selesai atau mulai, atau tanpa regu.'],
+  'ws.alice.rates_title': ['Durations from production rates', 'Durasi dari laju produksi'],
+  'ws.alice.rates_note': ['Quantity one crew does per working day. A task with a quantity and a rated crew gets quantity / (rate x crews) days; tasks marked fixed keep theirs.', 'Kuantitas yang dikerjakan satu regu per hari kerja. Tugas dengan kuantitas dan regu berlaju mendapat kuantitas / (laju x regu) hari; tugas bertanda tetap mempertahankan durasinya.'],
+  'ws.alice.rates_apply': ['Set durations from rates', 'Tetapkan durasi dari laju'], 'ws.alice.rates_done': ['{n} durations set from production rates', '{n} durasi ditetapkan dari laju produksi'],
+  'ws.alice.rates_none': ['No duration changed: no task has both a quantity and a rated crew, or they already match.', 'Tidak ada durasi berubah: tidak ada tugas dengan kuantitas dan regu berlaju, atau sudah sesuai.'],
 };
 
 const en = {}, id = {};
