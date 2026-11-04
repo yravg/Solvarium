@@ -246,6 +246,27 @@ console.log('AD-60..63: bridge, stage bar, status strip and MTA on the project')
   noted(evaluateQuery(cur, cpm, row('C54'), ctx), 'MTA without stored versions: a note');
 }
 
+console.log('AD-60 cost and cash bridges on real actual cost and funding');
+{
+  const BAC = Object.values(priced).reduce((t, c) => t + (c.td || 0) + (c.fixed || 0), 0), wf = (r) => r.series[0].pts;
+  // 7 activities with actual cost booked in a period that finished on day 20, read at a data date of day 30
+  const done = placed.filter(a => a.dur > 0).slice(0, 7), F34 = { archive: [{ id: 1, finish: '2024-08-04', rows: done.map((a, k) => ({ id: a.id, actualCost: 10 + k })) }] };
+  const AC = done.reduce((t, a, k) => t + 10 + k, 0), cp = { ...P, dataDate: 30, ext: { ...P.ext, F34 } };
+  const r = evaluateQuery(cp, cpm, row('C50'), ctx), pts = wf(r);
+  const { evaPane } = await import('../src/workspace/logic/ganttPanes.js'), ep = evaPane(cp, cpm, priced, { startIso: START, day0: DAY0 });
+  const at = (n) => { let v = null; for (const q of ep.series.find(x => x.name === n).pts) if (q.t <= 30) v = q.v; return v; }, EV = at('EV') || 0;
+  eq(pts.map(q => [q.label, !!q.total]), [['Budget (BAC)', true], ['Overrun to date (AC − EV)', false], ['Forecast (EAC)', true]], 'cost bridge: BAC, overrun, EAC');
+  ok(Math.abs(at('AC') - AC) < 1e-9, 'the archive gives AC ' + AC);
+  ok(Math.abs(pts[0].v - BAC) < 1e-9 && Math.abs(pts[1].v - (AC - EV)) < 1e-9, 'cost bridge: BAC ' + BAC.toFixed(2) + ' and AC − EV ' + (AC - EV).toFixed(2));
+  ok(Math.abs(pts[2].v - (BAC + AC - EV)) < 1e-9 && Math.abs(pts[0].v + pts[1].v - pts[2].v) < 1e-9, 'cost bridge: EAC = BAC + AC − EV, the steps sum exactly');
+  // two funding tranches: funding, expense, balance; the balance closes the bridge
+  const F64 = { tranches: [{ date: '2024-07-15', amount: 200 }, { date: '2024-09-01', amount: 150 }] }, fp = { ...P, ext: { ...P.ext, F64 } };
+  const c = wf(evaluateQuery(fp, cpm, row('C51'), ctx));
+  eq(c.map(q => [q.label, !!q.total]), [['Funding', false], ['Expense', false], ['Balance', true]], 'cash bridge: funding, expense, balance');
+  ok(c[0].v === 350 && c[1].v < 0 && Math.abs(-c[1].v - BAC) < 1e-6, 'cash bridge: funding 350, expense −' + (-c[1].v).toFixed(2) + ' (the whole cost plan)');
+  ok(Math.abs(c[0].v + c[1].v - c[2].v) < 1e-9, 'cash bridge: the steps sum exactly to the balance ' + c[2].v.toFixed(2));
+}
+
 console.log('determinism');
 {
   const ids = ['C11', 'C12', 'C18', 'C30', 'C31', 'C33', 'C34', 'C42'], run = () => JSON.stringify(ids.map(id => evaluateQuery(P, cpm, row(id), ctx)));
