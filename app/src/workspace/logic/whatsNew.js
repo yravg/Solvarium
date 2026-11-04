@@ -26,6 +26,8 @@ export const RELEASES = [
       s('F171', 'f171-cat-all', 'Find the two add-ins in the Store and install them.')),
     e('CPA-6', 'new', 'Agent access in this browser (WebMCP)', 'Agents and MCP (F173): off by default. When on, a browser agent sees this tab\'s read and propose tools only. The chat also answers questions about the add-ins, with numbered sources.',
       s('F173', 'f173-webmcp', 'Turn agent access on for this browser tab.')),
+    e('CPA-7', 'new', 'Add-ins Store page, Community tab, Agent access in Settings', 'The Add-ins tab opens the Store as a page with a Source filter (By Solvarium, By Community, By your company) and Coming add-ins you can Follow; Community is its own top tab; Settings > Agent access opens MCP and the WebMCP switch (off by default).',
+      s('F171', null, 'Open the Store and filter by Source.')),
   ] },
   { id: 'gantt-11', date: '2026-11-04', title: 'Gantt', entries: [
     e('F07', 'new', 'Two table panes beside the chart', 'Like Spider Project, the table is two panes beside the chart: ID, Activity and Code on the left, the other columns on the right. Drag the divider in the middle or the one beside the chart to size each pane; the columns keep their widths and each pane scrolls on its own. Double-click a divider to show every column of its pane.',
