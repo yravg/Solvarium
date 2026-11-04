@@ -1,0 +1,8 @@
+{
+  "repo": "https://github.com/getcadcraft/bimcraft",
+  "tag": "bimcraft-v0.8.1",
+  "commit": "a538e4330319a2ee4d371a58c68b149d372762b1",
+  "licence": "Apache-2.0",
+  "copy": "app/ifc (cc-ifc engine) + manifold-3d from the commit's devshell/vendor.json, checked by sha256",
+  "patches": []
+}
