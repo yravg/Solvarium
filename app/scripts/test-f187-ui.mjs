@@ -168,6 +168,16 @@ for (const scheme of ['light', 'dark']) {
       await pg.click(D('bim-find-go')); await pg.waitForSelector(D('bim-find-res') + ':has-text("1 found")');
       ok(/Element #40 selected/.test(await pg.textContent(T('bim-msg'))), 'Find by property value (worker) selects Wall A');
       await pg.keyboard.press('Escape');
+      // AI Assistant (BIM-137): a sentence previews what it understood and the count, then selects
+      await pg.click(T('bim-cmd-ai-assistant')); // Selection tab, Assistant group
+      await pg.fill(D('bim-ask-text'), 'show windows');
+      await pg.waitForSelector(D('bim-ask-got') + ':has-text("Not understood: windows")');
+      ok(await pg.getAttribute(D('bim-ask-ok'), 'aria-disabled') === 'true', 'AI Assistant: a sentence it does not understand selects nothing and says which words');
+      await pg.fill(D('bim-ask-text'), 'walls named "Wall B"');
+      await pg.waitForSelector(D('bim-ask-count') + ':has-text("1 elements match")');
+      ok(/Wall · name has "wall b"/.test(await pg.textContent(D('bim-ask-got'))), 'AI Assistant: shows what it understood (class and name)');
+      await pg.click(D('bim-ask-ok'));
+      ok(/Element #45 selected/.test(await pg.textContent(T('bim-msg'))) && !(await pg.isVisible(D('bim-ask'))), 'AI Assistant: Select picks Wall B and closes');
       await pg.click(T('bim-be-expand'));
       await pg.click(T('bim-be-row-wall-b'), { button: 'right' });
       ok(await pg.isVisible(D('bim-be-menu')), 'right-click opens the node menu');
