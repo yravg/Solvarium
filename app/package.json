@@ -11,6 +11,7 @@
     "test:cpa-ui": "node scripts/test-cpa-ui.mjs",
     "test:dashboard": "node scripts/test-dashboard.mjs",
     "test:dashboard-templates": "node scripts/test-dashboard-templates.mjs",
+    "test:dash-gen": "node scripts/test-dash-gen.mjs",
     "test:dashboard-board": "node scripts/test-dashboard-board.mjs",
     "test:dashboard-panes": "node scripts/test-dashboard-panes.mjs",
     "test:dashboard-agent": "node scripts/test-dashboard-agent.mjs",

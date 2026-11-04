@@ -41,6 +41,7 @@ export const FAST = [
   'test:plg-ext-edits',
   'test:dashboard',
   'test:dashboard-templates',
+  'test:dash-gen',
   'test:dashboard-board',
   'test:dashboard-panes',
   'test:dashboard-agent',
