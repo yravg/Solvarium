@@ -75,6 +75,6 @@ export function dashDecide(app, msgT, accept, prop) {
   const r = app.wsApi().setExt('DASH', d.after, d.label);
   if (!r || r.ok === false) { say('Not applied: ' + ((r && r.error) || 'the dashboard could not be saved') + '.', { warn: true }); return; }
   mark('accepted');
-  if (d.auto && app.lessons) try { app.lessons.add({ kind: 'dash', project: app.project.code, record: { audience: d.auto.audience } }); } catch { /* memory full or off: the board change stands */ }
+  if (d.auto && app.lessons) app.lessons.add({ kind: 'dash', project: app.project.code, record: { audience: d.auto.audience } }); // step 7: the next auto dashboard remembers the audience
   say('Done. One undo step: ' + d.label + '.', { refs: [{ kind: 'screen', label: 'Open Dashboard', to: ['dash'] }, { kind: 'undo', label: 'Undo' }] });
 }

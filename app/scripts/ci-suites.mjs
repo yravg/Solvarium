@@ -192,6 +192,7 @@ export const NOT_IN_CI = {
   'test:f187-ui': 'browser suite, needs a dev server (UI_URL)',
   'test:dashboard-ui': 'needs a dev server (UI_URL)',
   'test:dashboard-agent-ui': 'needs a dev server (UI_URL)',
+  'test:dash-gallery-ui': 'needs a dev server (UI_URL)',
   'test:dashboard-addins-ui': 'needs a dev server (UI_URL)',
   'test:dash-styles-ui': 'needs a dev server (UI_URL)',
   'test:dash-forms-ui': 'browser suite, starts its own vite (port 33097) and Chromium',
