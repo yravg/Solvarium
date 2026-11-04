@@ -33,7 +33,7 @@ export const BIM_RIBBON = [
     ['Schedule', [['Zone Editor', 'tabs-v', 'BIM-181', 'B2'], ['Methodology Editor', 'steps', 'BIM-181', 'B2'], ['Creation Template', 'step-templates', 'BIM-181', 'B2']]],
   ]],
   ['View', [
-    ['Viewers', [['Perspective', 'box-template', 'BIM-114', 'built'], ['Ortho', 'tabs-h', 'BIM-114', 'built'], ['Schedule', 'progress-line', 'BIM-183', 'built'], ['Perspective Color Coded', 'chart-view', 'BIM-141', 'built'], ['Ortho Color Coded', 'chart-view', 'BIM-141', 'built'], ['Level Map', 'layout-new', 'BIM-166', 'built'], ['Assignment', 'assignments', 'BIM-186', 'B2'], ['Baseline Schedule', 'baselines', 'BIM-186', 'B2']]],
+    ['Viewers', [['Perspective', 'box-template', 'BIM-114', 'built'], ['Ortho', 'tabs-h', 'BIM-114', 'built'], ['Schedule', 'progress-line', 'BIM-183', 'built'], ['Perspective Color Coded', 'chart-view', 'BIM-141', 'built'], ['Ortho Color Coded', 'chart-view', 'BIM-141', 'built'], ['Level Map', 'layout-new', 'BIM-166', 'built'], ['Assignment', 'assignments', 'BIM-186', 'built'], ['Baseline Schedule', 'baselines', 'BIM-186', 'built']]],
     ['Sectioning', [['Enable Sectioning', 'hide-top', 'BIM-030', 'built'], ['Splitting Planes', 'tabs-merge', 'BIM-031', 'built']]],
     ['Workspace', [['Windows', 'arrange', 'BIM-113', 'built'], ['Export Layout', 'layout-save', 'BIM-113', 'built'], ['Import Layout', 'layout-open', 'BIM-113', 'built'], ['Reset Layout', 'undo', 'BIM-113', 'built']]],
   ]],
