@@ -33,7 +33,7 @@ export const BIM_RIBBON = [
     ['Schedule', [['Zone Editor', 'tabs-v', 'BIM-181', 'B2'], ['Methodology Editor', 'steps', 'BIM-181', 'B2'], ['Creation Template', 'step-templates', 'BIM-181', 'B2']]],
   ]],
   ['View', [
-    ['Viewers', [['Perspective', 'box-template', 'BIM-114', 'B1'], ['Ortho', 'tabs-h', 'BIM-114', 'B1'], ['Schedule', 'progress-line', 'BIM-183', 'B1'], ['Perspective Color Coded', 'chart-view', 'BIM-141', 'B2'], ['Ortho Color Coded', 'chart-view', 'BIM-141', 'B2'], ['Level Map', 'layout-new', 'BIM-166', 'B2'], ['Assignment', 'assignments', 'BIM-186', 'B2'], ['Baseline Schedule', 'baselines', 'BIM-186', 'B2']]],
+    ['Viewers', [['Perspective', 'box-template', 'BIM-114', 'B1'], ['Ortho', 'tabs-h', 'BIM-114', 'B1'], ['Schedule', 'progress-line', 'BIM-183', 'built'], ['Perspective Color Coded', 'chart-view', 'BIM-141', 'B2'], ['Ortho Color Coded', 'chart-view', 'BIM-141', 'B2'], ['Level Map', 'layout-new', 'BIM-166', 'B2'], ['Assignment', 'assignments', 'BIM-186', 'B2'], ['Baseline Schedule', 'baselines', 'BIM-186', 'B2']]],
     ['Sectioning', [['Enable Sectioning', 'hide-top', 'BIM-030', 'B2'], ['Splitting Planes', 'tabs-merge', 'BIM-031', 'B2']]],
     ['Workspace', [['Windows', 'arrange', 'BIM-113', 'built'], ['Export Layout', 'layout-save', 'BIM-113', 'built'], ['Import Layout', 'layout-open', 'BIM-113', 'built'], ['Reset Layout', 'undo', 'BIM-113', 'built']]],
   ]],
@@ -62,7 +62,7 @@ export const APP_MENU = ['New', 'New from IFC', 'Projects and Versions', 'Online
 // docks: [name, side, matrix row, stage]
 export const DOCKS = [['Building Explorer', 'left', 'BIM-120', 'built'], ['Selection Sets', 'left', 'BIM-130', 'B2'], ['Custom Breakdowns', 'left', 'BIM-140', 'B2'],
   ['Properties', 'right', 'BIM-160', 'built'], ['Selection Info', 'right', 'BIM-163', 'B2'], ['Materials', 'right', 'BIM-164', 'B3'], ['Documents', 'right', 'BIM-165', 'B3'], ['Level Map', 'right', 'BIM-166', 'B2'],
-  ['Schedule Editor', 'bottom', 'BIM-182', 'built'], ['Schedule Animation', 'bottom', 'BIM-184', 'B1'], ['Quantity Takeoff', 'bottom', 'BIM-190', 'B3'], ['Assigned Items', 'bottom', 'BIM-194', 'B3'], ['Cost Editor', 'bottom', 'BIM-193', 'B3'], ['Clash Detection', 'bottom', 'BIM-200', 'B4'], ['BCF Manager', 'bottom', 'BIM-202', 'B4'], ['Console', 'bottom', 'BIM-204', 'B3']];
+  ['Schedule Editor', 'bottom', 'BIM-182', 'built'], ['Schedule Animation', 'bottom', 'BIM-184', 'built'], ['Quantity Takeoff', 'bottom', 'BIM-190', 'B3'], ['Assigned Items', 'bottom', 'BIM-194', 'B3'], ['Cost Editor', 'bottom', 'BIM-193', 'B3'], ['Clash Detection', 'bottom', 'BIM-200', 'B4'], ['BCF Manager', 'bottom', 'BIM-202', 'B4'], ['Console', 'bottom', 'BIM-204', 'B3']];
 export const VIEW_TABS = ['3D View', '2D\\3D Orthographic View', 'Schedule Viewer', '3D Color Coded View', 'Orthographic Color Coded View'];
 // 3D view toolbar, reference order (BIM-150): [label, icon, stage]; 'built' in step 3a (Bim3dView.jsx)
 export const VIEW_TOOLS = [['Navigation Mode', 'select-all', 'built'], ['Selection Mode', 'box-template', 'built'], ['Selection Modes', 'cp-select', 'B1'], ['Pan', 'move-right', 'built'], ['Zoom', 'zoom-in', 'built'], ['Fit to Bounds', 'zoom-fit', 'built'],

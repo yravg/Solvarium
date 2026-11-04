@@ -3,7 +3,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { Dialog } from './imexKit.jsx';
-import { BACKGROUNDS, UNIT_SYSTEMS, QTY_KINDS, cleanSettings, modelStats, unitOf } from '../../bim/panes.js';
+import { BACKGROUNDS, UNIT_SYSTEMS, QTY_KINDS, SHOW_AS, cleanSettings, modelStats, unitOf } from '../../bim/panes.js';
 import { RULE_FIELDS, RULE_OPS, previewRule } from '../../bim/links.js';
 
 const FIELDS = ['Name', 'GlobalId', 'Family', 'Property'];
@@ -116,6 +116,13 @@ export function SettingsDialog({ kind, settings, onSave, onClose }) {
             {QTY_KINDS.map(k => <tr key={k}><th scope="row">{k}</th><td>{unitOf(s.system, k)}</td><td><input type="number" min="0" max="6" step="1" value={s.decimals[k]} aria-label={k + ' decimals'} data-testid={'bim-set-dec-' + k.toLowerCase()}
               onChange={e => put({ decimals: { ...s.decimals, [k]: Number(e.target.value) } })} /></td></tr>)}
           </tbody></table>
+        </> : null}
+        {kind === 'Schedule Settings' ? <>
+          <Row label="In progress"><input type="color" value={s.animProgress} onChange={e => put({ animProgress: e.target.value })} data-testid="bim-set-animProgress" /></Row>
+          <label className="bim-ck"><input type="checkbox" checked={!!s.animDone} onChange={e => put({ animDone: e.target.checked ? '#16A34A' : '' })} data-testid="bim-set-animDoneOn" />{tr('ws.bim.set_done')}</label>
+          {s.animDone ? <Row label="Done"><input type="color" value={s.animDone} onChange={e => put({ animDone: e.target.value })} data-testid="bim-set-animDone" /></Row> : null}
+          <Row label="Not started"><select value={s.animFuture} onChange={e => put({ animFuture: e.target.value })} data-testid="bim-set-animFuture">{SHOW_AS.map(x => <option key={x}>{x}</option>)}</select></Row>
+          <Row label="Not linked"><select value={s.animUnlinked} onChange={e => put({ animUnlinked: e.target.value })} data-testid="bim-set-animUnlinked">{SHOW_AS.map(x => <option key={x}>{x}</option>)}</select></Row>
         </> : null}
         <Btns><button type="submit" className="bim-btn primary" data-testid="bim-set-ok">OK</button><button type="button" className="bim-btn" onClick={onClose}>Cancel</button></Btns>
       </form>

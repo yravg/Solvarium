@@ -3,6 +3,7 @@
 //   buildModel(meshes, { highlight })  -> model { group, count, highlight }: one mesh per part, userData.id = the element's express id
 //   boundsOf(model) / viewPose(bounds, view, camera, target?) -> { position, target, near, far } that frames the model, or null when empty
 //   setRenderMode(model, mode) / setOpacity(model, pct) / select(model, ids) / elementAt(model, raycaster) / disposeModel(model)
+//   setStates(model, states, colours): the 4D colours of step 6 under the selection
 import * as THREE from 'three';
 
 export const VIEWS = ['Top', 'Bottom', 'Front', 'Back', 'Left', 'Right', 'Isometric'];
@@ -61,7 +62,9 @@ export function viewPose(bounds, view, camera, target) {
   return { position: center.clone().addScaledVector(dir, d), target: center, near: Math.max(r * 1e-3, (d - r) * 0.5), far: (d + r) * 2 };
 }
 
-const allMats = (model) => [...model.materials, model.highlight];
+const allMats = (model) => [...model.materials, model.highlight, ...Object.values(model.stateMats || {})];
+const baseOf = (mesh) => mesh.userData.base || mesh.userData.mat;
+const showOf = (mesh) => !mesh.userData.userHidden && !mesh.userData.stateHidden;
 
 export function setRenderMode(model, mode) {
   for (const m of allMats(model)) { m.wireframe = mode === 'Wireframe'; m.needsUpdate = true; }
@@ -87,11 +90,36 @@ export function setOpacity(model, pct) {
 
 export function select(model, ids) {
   const on = new Set(ids);
-  for (const mesh of model.group.children) mesh.material = on.has(mesh.userData.id) ? model.highlight : mesh.userData.mat;
+  for (const mesh of model.group.children) mesh.material = on.has(mesh.userData.id) ? model.highlight : baseOf(mesh);
+  model.selected = on;
 }
 
 export function setHidden(model, hidden) {
-  for (const mesh of model.group.children) mesh.visible = !hidden.has(mesh.userData.id);
+  for (const mesh of model.group.children) { mesh.userData.userHidden = hidden.has(mesh.userData.id); mesh.visible = showOf(mesh); }
+}
+
+/** 4D (BM06, BM07): states = Map elementId -> 'done' | 'progress' | 'notstarted' (an element not in it is not linked), or null to switch 4D off.
+ *  c = { progress: '#rrggbb', done: '#rrggbb' or '' (the element keeps its colour), future / unlinked: 'Transparent' | 'Hidden' | 'Shown' }.
+ *  The selection highlight and the user's hidden set stay on top; opacity and render mode apply to the state materials too. */
+export function setStates(model, states, c = {}) {
+  const mats = model.stateMats || (model.stateMats = {});
+  const mat = (k, color, alpha) => {
+    const m = mats[k] || (mats[k] = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }));
+    m.color.set(color); m.userData.alpha = alpha; m.wireframe = model.mode === 'Wireframe';
+    m.opacity = alpha * (model.opacity || 100) / 100; m.transparent = m.opacity < 1; m.depthWrite = !m.transparent; m.needsUpdate = true;
+    return m;
+  };
+  const ghost = mat('ghost', '#9CA3AF', 0.15);
+  const prog = states ? mat('progress', /^#[0-9a-f]{6}$/i.test(c.progress) ? c.progress : '#F59E0B', 1) : null;
+  const done = states && /^#[0-9a-f]{6}$/i.test(c.done) ? mat('done', c.done, 1) : null;
+  for (const mesh of model.group.children) {
+    const st = states ? states.get(mesh.userData.id) || 'unlinked' : null, how = st === 'notstarted' ? c.future : st === 'unlinked' ? c.unlinked : 'Shown';
+    mesh.userData.base = !st ? null : st === 'progress' ? prog : st === 'done' ? done : how === 'Shown' ? null : ghost;
+    mesh.userData.stateHidden = !!st && how === 'Hidden';
+    mesh.visible = showOf(mesh);
+    if (!(model.selected && model.selected.has(mesh.userData.id))) mesh.material = baseOf(mesh);
+  }
+  model.states = states;
 }
 
 /** the nearest visible element on the ray, skipping `skip` (locked elements); three.js itself would also hit hidden meshes */

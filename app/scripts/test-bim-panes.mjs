@@ -6,7 +6,8 @@ import * as THREE from 'three';
 import { DEFAULT_SETTINGS, cleanSettings, fmtQty, modelStats, unitOf } from '../src/bim/panes.js';
 import { buildModel, boundsOf, boundsOfIds, elementAt } from '../src/bim/scene3d.js';
 import { levelsOf, linksOf, linkTo, unlink, countsOf, previewRule } from '../src/bim/links.js';
-import { groupKey } from '../src/workspace/logic/ifcBind.js';
+import { groupKey, fourD } from '../src/workspace/logic/ifcBind.js';
+import { statesAt, overlayAt } from '../src/bim/fourd.js';
 import { DEFAULT_SETTINGS as DEFAULT_GANTT, normalizeSettings } from '../src/analysis/gantt/settings.js';
 import { catalog } from '../src/workspace/logic/tableEngine.js';
 import { evalFilter } from '../src/workspace/logic/filterBuilder.js';
@@ -18,6 +19,8 @@ console.log('settings');
 ok(JSON.stringify(cleanSettings(null)) === JSON.stringify(cleanSettings(DEFAULT_SETTINGS)), 'nothing stored = the defaults');
 const bad = cleanSettings({ tooltip: 'yes', background: 'Neon', selection: 'red', system: 'Furlongs', decimals: { Length: 9, Area: 1, Volume: -1, Weight: 1.5 }, zoomOnSelect: true });
 ok(bad.tooltip === true && bad.background === 'Gradient' && bad.selection === '#0A7473' && bad.system === 'Metric' && bad.zoomOnSelect === true, 'unknown values fall back, valid ones stay');
+const an = cleanSettings({ animProgress: 'orange', animDone: '#16a34a', animFuture: 'Gone', animUnlinked: 'Hidden' });
+ok(an.animProgress === '#F59E0B' && an.animDone === '#16a34a' && an.animFuture === 'Transparent' && an.animUnlinked === 'Hidden' && cleanSettings({}).animDone === '', '4D colours: hex or the element colour, show-as from the list');
 ok(JSON.stringify(bad.decimals) === JSON.stringify({ Length: 2, Area: 1, Volume: 2, Weight: 0 }), 'decimals: integers 0 to 6 only');
 
 console.log('quantities in the chosen units');
@@ -92,6 +95,22 @@ ok(fld && fld.name === 'Elements' && fld.get(acts[2]) === 2 && fld.get(acts[3]) 
 ok(!catalog('activities', { activities: acts, ext: {} }, {}).some(f => f.key === 'bimEl'), 'no field on a project without BIM links');
 ok([...evalFilter(own, { conds: [{ join: 'AND', field: 'bimEl', op: '=', value: '0' }] }, {}).ids].join() === 'A400', 'filter: activities that have no elements');
 ok(DEFAULT_GANTT.elmCol === false && normalizeSettings({ elmCol: 1 }).elmCol === true, 'Gantt setting elmCol: off by default, kept as a boolean');
+
+console.log('4D (step 6): element states equal the IFC tab fourD on the same day, overlay');
+const cpm4 = { S: { A110: 0, A120: 5, A210: 10, A400: 30 }, F: { A110: 10, A120: 15, A210: 20, A400: 35 } };
+const L4 = linksOf(own, els), ids4 = els.map(e => e.id);
+for (const d of [0, 5, 12, 20, 40]) {
+  const r = statesAt(own, cpm4, L4.byId, d, ids4);
+  const rows = [...L4.byId].map(([id, a]) => ({ key: String(id), name: '', cls: '', n: 1, activity: a, state: 'bound' }));
+  const ref = fourD(rows, acts, cpm4, d).list;
+  ok(ref.every(x => r.states.get(Number(x.key)) === x.st) && r.counts.unlinked === ids4.length - L4.byId.size, 'day ' + d + ': same states as fourD');
+}
+const r12 = statesAt(own, cpm4, L4.byId, 12, ids4);
+ok(r12.counts.done === 1 && r12.counts.progress === 4 && r12.counts.notstarted === 0 && r12.counts.unlinked === 0, 'counts for the legend: done, in progress, not started, not linked');
+ok(statesAt(own, cpm4, new Map(), 12, ids4).counts.unlinked === 5, 'nothing linked: every element counts as not linked');
+const ov = overlayAt(own, cpm4, '2024-07-15', 12);
+ok(ov.week === 2 && ov.month === 1 && ov.pct === 54.3, 'overlay: week 2, month 1, planned 54.3 % (duration weighted)');
+ok(overlayAt(own, cpm4, '2024-07-15', 20).month === 2 && overlayAt(own, cpm4, '2024-07-15', 40).pct === 100, 'month follows the calendar; all done = 100 %');
 
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
 process.exit(fails ? 1 : 0);
