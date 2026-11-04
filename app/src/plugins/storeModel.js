@@ -46,6 +46,16 @@ export function placesOf(m) {
   return out;
 }
 
+// Go there (CPA CP13): the tab an add-in without a window of its own shows on. A window opens inside the Add-ins tab (null), a data pack
+// lives in its list (null); a Home point goes Home, a ribbon or Gantt menu command goes to the Gantt.
+export function goTarget(m) {
+  if ((m && m.windows || []).length) return null;
+  const ks = placesOf(m).map(p => p.k);
+  if (ks.some(k => k.startsWith('home_'))) return 'home';
+  if (ks.includes('ribbon') || ks.includes('gantt_menu')) return 'gantt';
+  return null;
+}
+
 export const tierOf = (m) => (m.scopes || []).reduce((t, s) => (RANK[scopeTier(s)] > RANK[t] ? scopeTier(s) : t), 'T0');
 
 export function listings({ catalogue = [], company = [], installed = [], pub = [], coming = [] } = {}) {
