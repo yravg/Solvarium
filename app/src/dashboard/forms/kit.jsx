@@ -1,4 +1,5 @@
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import { seriesLook, fmtNumber, axisRange } from '../format.js';
 
 // DFS-030: the shared parts of the form drawings (forms/*.jsx). Same rules as Chart.jsx (DFS-021): no colour, text size, line width or radius
@@ -69,7 +70,7 @@ export const Svg = ({ form, w, h, label, children, className = '' }) => (
   <svg className={'dshb-ch dfs ' + className} data-form={form} width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label}>{children}</svg>);
 export const head = (desc) => (desc.title ? desc.title + ': ' : '');
 /** "Title: A 1, 2 … 9 (last 9); B …" — the summary of a few series for aria-label */
-export const summary = (desc, series, f = (s) => { const v = s.pts.map(p => p.v).filter(x => x != null); return s.name + ' ' + (v.length ? valOf(desc, Math.min(...v)) + ' to ' + valOf(desc, Math.max(...v)) + ', last ' + valOf(desc, v[v.length - 1]) : 'no values'); }) =>
+export const summary = (desc, series, f = (s) => { const v = s.pts.map(p => p.v).filter(x => x != null); return v.length ? tr('ws.wc.db_fa_series', { s: s.name, lo: valOf(desc, Math.min(...v)), hi: valOf(desc, Math.max(...v)), v: valOf(desc, v[v.length - 1]) }) : tr('ws.wc.db_fa_novalues', { s: s.name }); }) =>
   head(desc) + series.slice(0, 8).map(f).join('; ');
 
 /** x positions of the union of t over the series: [L, w-R] split in equal bands (one per t) */
