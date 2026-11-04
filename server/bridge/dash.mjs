@@ -21,10 +21,11 @@ export function dashEnv(project, startIso, demo = false) {
 }
 
 const SOURCE = { dataset: { type: 'string', enum: Object.keys(DATASETS), description: 'A dataset the bridge ships (solv.datasets.list); it has no dashboard yet' }, project: PROJECT,
-  args: { type: 'object', description: 'The tool arguments, as the in-app agent gives them (page, widget, catalogue, template, form, period, owner, x, y, w, h ...); checked by normalizeDashArgs, unknown keys dropped' } };
+  args: { type: 'object', description: 'The tool arguments, as the in-app agent gives them (page, widget, catalogue, template, form, period, owner, x, y, w, h, format ...); checked by normalizeDashArgs, unknown keys dropped' } };
 const TITLES = { create_from_template: 'Propose a dashboard page from a template', add_widget: 'Propose adding a widget', remove_widget: 'Propose removing a widget',
   move_widget: 'Propose moving a widget', resize_widget: 'Propose resizing a widget', set_query: 'Propose changing what a widget shows',
-  set_filters: 'Propose new page filters', explain_widget: 'Explain a widget (why it is red, its values and thresholds)' };
+  set_filters: 'Propose new page filters', explain_widget: 'Explain a widget (why it is red, its values and thresholds)',
+  format_widget: 'Propose a format change on a widget (series colours, legend, axes, labels, sort and top N, tile look)' };
 
 function run(t, a, ws) {
   if ((a.dataset == null) === (a.project == null)) fail('invalid_input', 'give exactly one of dataset or project');

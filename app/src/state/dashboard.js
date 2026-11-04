@@ -126,13 +126,16 @@ export const dashboardActions = {
     const short = (t) => { const d = new Date(day0 + t * 86400000); return String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0'); };
     // the signed-in user keys the personal copies, 'local' until known (state/ganttLayouts.js, resolved once); the node agent kit mixes no Gantt layouts
     const gtl = typeof this.gtUser === 'function'; if (gtl) this.gtResolveUser();
+    // the activities behind one mark (DSH-005 drill-down, DFS-008 cross-filter): resource tiles draw the plan on screen, the others the CPM
+    const idsOf = (desc, filters, mark) => { const f = desc.options.followFilters ? filters : null; return BD.drillIds(BD.scopeFilters(p, dd, f).project, desc.query.source === 'resource' ? { ...dd, TF: bl.TF } : bl, desc, mark); };
     return {
       boards: BD.boardsOf(raw), ro: api.role() === 'viewer', code: this.agentProjectTag().project || p.key || 'project', user: gtl ? this.gtUser() : 'local', project: p, schedule: bl, ctx, evaluate,
       // one undo step for the board pages and, when a custom page is converted, the custom pages it leaves (DSH-013)
       save: (next, label, legacyPages) => api.setExt('DASH', { ...raw, ...(legacyPages ? { pages: legacyPages } : {}), boards: { pages: next.pages } }, label),
       title: p.name || 'Project', dataDate: this.fmtDate(p.dataDate | 0), dataDay: p.dataDate | 0, fmtD: (t) => this.fmtDate(t), fmtT: short,
       baseline: vb ? vb.version : blRec ? tr('ws.wc.db_last_calc') : '', scenario: scen ? scen.name : '', riskRun: !!risk, options: this.memo('dashOpts', [p], () => BD.filterOptions(p)),
-      drill: (desc, filters, mark) => { const f = desc.options.followFilters ? filters : null, ids = BD.drillIds(BD.scopeFilters(p, dd, f).project, desc.query.source === 'resource' ? { ...dd, TF: bl.TF } : bl, desc, mark); if (ids && ids.length) this.showInGantt(ids, desc.title || desc.id); }, // resource tiles draw the plan on screen, the others the CPM
+      // the activities behind one mark (DSH-005 drill-down, DFS-008 cross-filter): resource tiles draw the plan on screen, the others the CPM
+      ids: idsOf, drill: (desc, filters, mark) => { const ids = idsOf(desc, filters, mark); if (ids && ids.length) this.showInGantt(ids, desc.title || desc.id); },
       askAgent: (text) => this.setState(s => ({ tab: 'agent', menu: null, agent: { ...s.agent, view: 'thread', draft: text, draftRev: s.agent.draftRev + 1 } })),
       api, // DSH step 7: add-in code tiles run in ExtFrame (makeApi), Open in Store, Share to the Showcase
       // canvas D11: the agent's open proposal is read from its card (state.agent.msgs, agent/dashApp.js openDashProposal): ghost tiles, and Change… (state.dashEdit) opens the widget editor on it

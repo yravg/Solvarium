@@ -30,7 +30,8 @@ const env = { project: P, schedule: cpm, ctx: { startIso: SD, priced } };
 const inApp = (t, args, dash = BOARD) => runDashTool(t, dash, normalizeDashArgs(P, t, args).args, env);
 const CALLS = { create_from_template: { template: 'tpl-exec' }, add_widget: { catalogue: 'C08', owner: { type: 'wbs', id: 'Groundworks & foundations' } },
   remove_widget: { widget: 'w6' }, move_widget: { widget: 'w9', x: 0, y: 0 }, resize_widget: { widget: 'w5', w: 12, h: 5 },
-  set_query: { widget: 'w5', period: 'month', form: 'scurve' }, set_filters: { wbs: 'Superstructure', period: 'month' }, explain_widget: { widget: 'w4' } };
+  set_query: { widget: 'w5', period: 'month', form: 'scurve' }, set_filters: { wbs: 'Superstructure', period: 'month' }, explain_widget: { widget: 'w4' },
+  format_widget: { widget: 'w5', format: { series: { 'Late (ALAP) cumulative': { color: '#DC2626' } }, legend: { position: 'hidden' } } } };
 const REF = Object.fromEntries(DASH_TOOLS.map(t => [t, inApp(t, CALLS[t])]));
 
 console.log('the in-app answers (the reference)');

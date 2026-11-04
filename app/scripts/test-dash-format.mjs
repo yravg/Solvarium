@@ -1,6 +1,6 @@
 // DFS-001..008: the Format block contract (src/dashboard/format.js) and its place in normalizeDescription. Run: npm run test:dash-format
 import assert from 'node:assert/strict';
-import { normalizeFormat, seriesLook, sortTop, ruleColor, fmtNumber, axisRange, passes } from '../src/dashboard/format.js';
+import { normalizeFormat, seriesLook, sortTop, ruleColor, fmtNumber, axisRange, passes, mergeFormat, paintable, dateLabel, tileVars, shapeLabelled, ruleHit, ruleText } from '../src/dashboard/format.js';
 import { normalizeDescription } from '../src/dashboard/describe.js';
 
 let n = 0; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; }; const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -39,6 +39,26 @@ const s3 = normalizeFormat({ scale3: { low: '#000000', mid: '#808080', high: '#F
 eq([ruleColor(s3, 0, 0, 10), ruleColor(s3, 5, 0, 10), ruleColor(s3, 10, 0, 10)], ['#000000', '#808080', '#ffffff'], '3-colour scale');
 eq([fmtNumber(12345, 'k', 1), fmtNumber(2.5e6, 'm'), fmtNumber(0.314, 'pct'), fmtNumber(1234.5, 'auto', 1)], ['12.3k', '2.5m', '31%', '1,234.5'], 'number formats');
 eq(axisRange(3, 241), { min: 0, max: 250, step: 50 }, 'nice auto range'); eq(axisRange(3, 241, { min: 0, max: 500 }), { min: 0, max: 500, step: 100 }, 'fixed min/max');
+const rf = normalizeFormat({ rules: [{ when: 'below', at: 5, color: '#DC2626' }, { when: 'between', at: 5, to: 10, color: '#D97706' }] });
+eq([ruleHit(rf, 3).color, ruleHit(rf, 7).color, ruleHit(rf, 12), ruleText(ruleHit(rf, 7))], ['#DC2626', '#D97706', null, 'between 5 and 10'], 'rule hit and its words');
+// options the canvas draws (F01 label position per series, F02 right align and Mmm-yy, F04 border width and shadow kinds)
+eq(normalizeFormat({ series: { Late: { pos: 'above', labels: true } }, labels: { position: 'below' }, title: { align: 'right' }, axes: { x: { date: 'mmm-yy' } } }),
+  { series: { Late: { labels: true, pos: 'above' } }, labels: { position: 'below' }, axes: { x: { date: 'mmm-yy' } }, title: { align: 'right' } }, 'label positions, right align, Mmm-yy');
+eq(seriesLook(normalizeFormat({ series: { Late: { pos: 'above' } }, labels: { position: 'end' } }), 'Late').labelPos, 'above', 'a series position beats the global one');
+eq([true, false, 'offset', 'glow'].map(s => normalizeFormat({ tile: { shadow: s } }).tile), [{ shadow: 'soft' }, { shadow: 'none' }, { shadow: 'offset' }, undefined], 'shadow kinds (true = soft)');
+eq(normalizeFormat({ tile: { borderWidth: 7, border: '#0A7473' } }).tile, { border: '#0A7473', borderWidth: 2 }, 'border width clamped 0-2');
+eq(tileVars({ bg: '#F6FAF9', borderWidth: 2, border: '#0A7473', radius: 12, shadow: 'soft', density: 'roomy' }), { '--surface': '#F6FAF9', '--bd': '2px solid #0A7473', '--sh': '0 10px 24px -14px rgba(0,0,0,.4)', '--r': '12px', '--pad': '14px 18px', '--hd-h': '38px', '--hd-fs': '13.5px', '--fs': '13.5px' }, 'tile tokens');
+eq([tileVars({ borderWidth: 0 })['--bd'], tileVars({ border: '#000000' })['--bd'], Object.keys(tileVars(null)).length], ['none', '1px solid #000000', 0], 'no border, colour only, nothing');
+const D0 = Date.UTC(2024, 6, 15);
+eq([dateLabel(46, 'dd/mm', D0), dateLabel(46, 'mmm', D0), dateLabel(46, 'week', D0), dateLabel(46, 'mmm-yy', D0), dateLabel(0, 'week', D0)], ['30/08', '30-Aug', 'Wk 35', 'Aug-24', 'Wk 29'], 'date formats (ISO week)');
+eq(mergeFormat({ series: { Late: { color: '#DC2626' } }, legend: { position: 'top' } }, { series: { Late: { labels: true }, Early: { color: '#000000' } }, legend: null, junk: 1 }),
+  { series: { Late: { color: '#DC2626', labels: true }, Early: { color: '#000000' } } }, 'merge: per key, null removes, unknown dropped');
+eq(paintable({ legend: { position: 'right' }, filter: [{ field: 'wbs', op: 'eq', value: 'A' }] }), { legend: { position: 'right' } }, 'the painter copies look, not the tile filter');
+const lres = { series: [{ name: 'Cost', pts: rows.map((r, i) => ({ t: i, v: r.value, label: r.label })) }, { name: 'BL', pts: rows.map((r, i) => ({ t: i, v: 1, label: r.label })) }] };
+const sh = shapeLabelled(lres, normalizeFormat({ sort: { by: 'value' }, top: { n: 2 } }));
+eq(sh.series[0].pts.map(p => [p.t, p.label, p.v]), [[0, 'B', 9], [1, 'D', 7], [2, 'Other (2)', 4]], 'top 2 + Other (2) on a result');
+eq(sh.series[1].pts.map(p => [p.label, p.v]), [['B', 1], ['D', 1], ['Other (2)', 2]], 'the other series follow the labels');
+ok(shapeLabelled(lres, {}) === lres && shapeLabelled({ series: [{ name: 'T', pts: [{ t: 0, v: 1 }] }] }, normalizeFormat({ top: { n: 1 } })).series[0].pts.length === 1, 'no sort: unchanged; a time series keeps its order');
 ok(passes({ wbs: '1.2', v: 4 }, [{ field: 'wbs', op: 'eq', value: '1.2' }, { field: 'v', op: 'gt', value: 3 }]) && !passes({ wbs: '1.3' }, [{ field: 'wbs', op: 'in', value: ['1.2'] }]), 'filters');
 
 console.log(`test:dash-format ${n} passed`);

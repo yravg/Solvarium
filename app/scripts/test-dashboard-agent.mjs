@@ -233,4 +233,24 @@ export { workspaceActions } from ${JSON.stringify(new URL('../src/state/workspac
   m = last();
   ok(m.proposal && !m.proposal.dash && m.proposal.edits.length === 2, 'chat: a schedule edit still goes to the edit rules');
 }
+console.log('DFS-010: format through the proposal card');
+{
+  const turn = (msg) => dashTurn({ ...env, dash: EXEC }, msg);
+  const t = turn('make the late curve red'), p = t.reply.proposal;
+  ok(p && p.dash.tool === 'format_widget' && /Nothing changes before Accept/.test(t.reply.text), 'a format request makes a proposal card');
+  eq(p.dash.diff, ['~ format series "Late (ALAP) cumulative" color: style -> #DC2626', '= data, filters and layout unchanged'], 'the card lists the format change');
+  eq(wOf(EXEC, 'w5').format, undefined, 'nothing changes before Accept (the board is frozen)');
+  const after = wOf(p.dash.after, 'w5'), before = wOf(EXEC, 'w5');
+  eq([after.query, after.layout, after.options], [before.query, before.layout, before.options].map(x => JSON.parse(JSON.stringify(x))), 'data, layout and options unchanged');
+  ok(/Which tile\? "% complete", "DCMA 14 check bar"/.test(turn('top 5 only').reply.text), 'two tiles fit: Skedy asks which one');
+  ok(/No series "pink" on "Banana curve, total spending" \(series: "Early \(ASAP\) cumulative", "Late \(ALAP\) cumulative"\)/.test(turn('make the pink curve red on the banana curve').reply.text), 'an unknown series: the answer names the series there are');
+  const second = runDashTool('format_widget', p.dash.after, { widget: 'w5', format: { series: { 'Late (ALAP) cumulative': { color: '#DC2626' } } } }, env);
+  ok(!second.ok && /already looks that way/.test(second.error), 'the same format again is refused');
+  const bad = normalizeDashArgs(P, 'format_widget', { widget: 'w5', format: { glow: 1, legend: { position: 'sideways' }, series: { Late: { color: 'red' } } } });
+  eq(bad.args, { widget: 'w5' }, 'door args: unknown keys, bad enums and non-hex colours dropped at normalizeFormat');
+  ok(!runDashTool('format_widget', EXEC, bad.args, env).ok, 'an empty format is refused with what can be set');
+  const keep = runDashTool('format_widget', p.dash.after, normalizeDashArgs(P, 'format_widget', { widget: 'w5', format: { legend: { position: 'hidden' } } }).args, env);
+  eq(wOf(keep.proposal.after, 'w5').format, { series: { 'Late (ALAP) cumulative': { color: '#DC2626' } }, legend: { position: 'hidden' } }, 'a second format merges into the first');
+  ok(!WANTS_DASH.test('make A14 three days longer') && WANTS_DASH.test('hide the legend') && WANTS_DASH.test('make the late curve red'), 'format wording reads as a dashboard request, schedule edits do not');
+}
 console.log(`\nAll ${n} dashboard agent checks passed`);
