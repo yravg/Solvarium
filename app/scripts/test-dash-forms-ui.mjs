@@ -1,6 +1,6 @@
 // DFS-030 / 032 in a browser: the real Chart.jsx in real board tiles (scripts/dash-forms/harness.html), every form from its fixture, in all
 // 13 styles x light / dark. Fails when a form falls back to the generic drawing (no data-form), a mark or text overflows its tile, a text is
-// under 11 px, or an svg has no role img / values summary. Starts its own vite (port 33097, UI_PORT to change) and stops it.
+// under 11 px, or an svg has no role img (or group, when its marks are clickable) / values summary. Starts its own vite (port 33097, UI_PORT to change) and stops it.
 // Usage: node scripts/test-dash-forms-ui.mjs   (SHOT_DIR=<dir> keeps F11-F13 screenshots in A1, A2 and B6)
 import { chromium } from 'playwright';
 import { spawn, spawnSync } from 'node:child_process';
@@ -29,7 +29,7 @@ try {
       for (const tile of document.querySelectorAll('[data-testid^="tile-"]')) {
         const form = tile.dataset.testid.slice(5), box = tile.querySelector('.dshb-chart').getBoundingClientRect(), chart = tile.querySelector('.dshb-chart');
         if (!native.includes(form) && !chart.querySelector('[data-form="' + form + '"]')) bad.push(form + ': falls back (no data-form)');
-        for (const s of chart.querySelectorAll('svg')) if (s.getAttribute('role') !== 'img' || (s.getAttribute('aria-label') || '').length < 6) { bad.push(form + ': svg without role img / summary'); break; }
+        for (const s of chart.querySelectorAll('svg')) if (!['img', 'group'].includes(s.getAttribute('role')) || (s.getAttribute('aria-label') || '').length < 6) { bad.push(form + ': svg without role img / summary'); break; }
         if (native.includes(form)) continue; // Chart.jsx's own renderers: step 1 rules (test:dash-styles-ui)
         for (const e of chart.querySelectorAll('*')) {
           if (e.closest('title') || e.tagName === 'title') continue;
