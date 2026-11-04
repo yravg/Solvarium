@@ -45,17 +45,20 @@ besides manifold-3d), and a runtime embed of `IfcAPI` in our page.
 | 0 | Canvas, matrix, PRD, roadmap, handoff | canvas published and in the mockups INDEX; lint 11/11; owner go | B0 |
 | 1 | Pin and build CadCraft engine | `npm run build:cadcraft` writes `app/public/cadcraft/ifc/api.js`, LICENSE, NOTICE; nothing new tracked by git; `test:cadcraft-pin` checks pin, output list, no MPL files | B1 |
 | 2 | Engine adapter `bim/engine.js` | a synthetic IFC4 (built in the test) opens; spatial tree, property sets and meshes come back; IFC2X3 and IFC4X3 samples too; refused schema gives today's message | B1 |
-| 3 | Model viewer window BM01 | window opens from F12 and Features; orbit, pan, zoom at cursor, fit, view cube, keyboard; loading and error states as drawn; UI check drives real mouse and keys | B1 |
-| 4 | Tree and properties BM02 | tree ⇄ 3D selection in step; property sets and quantities shown; find; 10 000-row tree virtualised | B1 |
+| 3 | BIM workspace shell BM12 | F187 opens from Features and F12; ten ribbon tabs, groups and commands equal the ribbon list (a test compares); File menu; docks with tabs; view tabs; commands not built show disabled with their stage; 1024 px; keyboard | B1 |
+| 3a | 3D view and toolbar BM01, BM16 | real geometry; orbit, pan, zoom at cursor, fit, predefined views, render mode, opacity, window select; right-click groups; loading and error states as drawn; UI check drives real mouse and keys | B1 |
+| 4 | Building Explorer BM13, properties BM17, Find Elements BM14, Project Information BM18, Settings BM25 | four explorer tabs, three-state dots; tree ⇄ 3D selection in step; property tabs; 10 000-row tree virtualised; dialogs as drawn | B1 |
 | 5 | Links BM05 | element and set links, link by rule with preview, both-way highlight, Elements column in the Gantt; `ext.F12.ifc` binds migrate with no loss (test on a stored project) | B1 |
-| 6 | 4D playback BM06 and status colours BM07 | play / pause / step / speed, week / day, Gantt date in step, legend with counts; reduced motion steps; states equal `fourD` on the same date | B1 |
+| 6 | Schedule Editor palette, Schedule Viewer, Schedule Animation BM19; 4D playback BM06; status colours BM07 | task ⇄ elements; overlay week / month / completed cost / %; play / pause / step / speed, week / day, Gantt date in step, legend with counts; reduced motion steps; states equal `fourD` on the same date | B1 |
 | 7 | Model tab entries BM11 | steps 1, 2 and 7 gain the entries; F12 "4D in the IFC window" kept; needs the Model tab on main | B1 |
-| 8 | Sets, sections, colour by, planned vs actual | BM03, BM04, BM07 float / property, BM06 baseline view as drawn | B2 |
-| 9 | Quantities, 5D, federated, versions | BM08, BM10 as drawn; model store decision Q3 first | B3 |
-| 10 | Clash and BCF | BM09; only after the owner keeps it in scope (Q4) | B4 |
+| 8 | Sets, sections, colour by, planned vs actual | BM03, BM14, BM15, BM04, BM07 float / property, BM18 appearance / spatial, BM19 zones / methodology, BM06 baseline view as drawn | B2 |
+| 9 | Quantities, 5D, federated, versions, console, add-ins, online | BM08, BM20, BM21, BM24, BM25, BM10 as drawn; model store decision Q3 first | B3 |
+| 10 | Clash and BCF | BM09, BM22, BM23; only after the owner keeps it in scope (Q4) | B4 |
+| 11 | Region / vendor add-ins | BM24 B5 commands; only after Q8 | B5 |
 
-Order: 1 → 2 → 3 → 4 → 5 → 6 → 7 (7 waits for the Model tab). B2 to B4 each need their own go.
-Scope change (owner, 2026-11-04): steps 1 and 2 are done; steps 3 to 7 wait for the PRD and canvas being rebuilt for full reference parity (state in the handoff).
+Order: 1 → 2 → 3 → 3a → 4 → 5 → 6 → 7. Steps 1 and 2 done (d0efd404a, 82b9c8708). B2 to B5 each need their own go.
+Matrix after the reference parity pass (4 Nov): 108 rows, 1 built, 39 partial, 65 missing, 3 out (sections K to T added).
+Scope change (owner, 2026-11-04): PRD and canvas rebuilt for full reference parity (canvas v6, boards BM12 to BM25); steps 3 to 7 replanned above.
 
 ## Open questions
 
