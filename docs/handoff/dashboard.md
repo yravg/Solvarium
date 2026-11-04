@@ -22,7 +22,7 @@ Canvas: https://claude.ai/artifact/DCPvShGCyb8N57AHjhcbD1 (source `docs/design/d
 | What's new + registry | done | `144e6e7d4`, `13bf32bae`, `b83bce5b4`, `a4964bd0e` (DSH-2/3/3B/6/7/11/33); HT-88, HT-461-462 |
 | D4 decisions (PRD 11) | recorded | `bdfe820fe`: personal + shared, no forced template per kind, no PowerPoint, Possible x Feasible follows the sample |
 | Last gaps + personal copy for every role | done | `20a19f880`+`11a7cf81c` personal copy for every role (Shared / My copy under More, Reset to shared, per user + project), `1c3f012f6` proposed-page tab, `8fd26b333`+`da56dfaf0` Edit widget… from a tile + Show on Gantt, `ad99f0ef8` page PNG borders and fills, `7172c6c5e` banana band in pane SVG; What's new `f3d9ecd06`, CHANGELOG `2171b7430`; gate at 2171b7430: all 275 suites + build |
-| Showcase Publish (DSH-042) | blocked, owner | `server/community.mjs` claimed by hard-sec (stale); only the owner may release or reassign it |
+| Showcase Publish (DSH-042) | done | `024d0799c`: server/community.mjs accepts attachment kind dashboard (template file only, else 400); test-server-community 178; owner released the file from the hard-sec claim on 2026-11-04; gate 275/275 + build at d7294df05 |
 
 ## Research behind the PRD (2026-11-03/04)
 
@@ -132,4 +132,4 @@ Started 2026-11-04 after the owner was silent 10 minutes on the canvas (standing
 
 ## Next step
 
-Dashboard is complete on origin/main (last DSH code `da56dfaf0`, 2026-11-04). Left for the owner: release / reassign the hard-sec claim on `server/community.mjs` so Showcase Publish accepts kind `dashboard`; review the canvas. Small differences still open: the copy switch sits under More, not on the page bar; personal copies live in this browser only, without undo; the page PNG skips CSS pseudo-elements (milestone joining line); the proposed-page tab has no filter rail; the D05 tile menu has no "Show on Gantt" (the D04 editor switch does it). GitHub Actions is off: gate locally (`AIRL_P6_DIR=/nonexistent node scripts/run-suites.mjs < /dev/null` + vite build) before any push; commit with `git commit -o <paths>` in the shared main checkout.
+Dashboard is complete on origin/main (last DSH code `da56dfaf0`, 2026-11-04). Left for the owner: review the canvas. Next feature proposed: Power BI-style Format pane, 12 chart styles (uiux A1-A6 / B1-B6) and charts published to yravgUIUX (owner choice pending: canvas first or build). Small differences still open: the copy switch sits under More, not on the page bar; personal copies live in this browser only, without undo; the page PNG skips CSS pseudo-elements (milestone joining line); the proposed-page tab has no filter rail; the D05 tile menu has no "Show on Gantt" (the D04 editor switch does it). GitHub Actions is off: gate locally (`AIRL_P6_DIR=/nonexistent node scripts/run-suites.mjs < /dev/null` + vite build) before any push; commit with `git commit -o <paths>` in the shared main checkout.
