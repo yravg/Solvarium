@@ -121,7 +121,7 @@ function HBars({ desc, res, size, onMark, sel }) {
   const vs = s.pts.map(p => p.v), lo = Math.min(...vs), hi = Math.max(...vs);
   const mx = Math.max(1e-9, ...s.pts.map(p => Math.abs(p.v))), sc = (w - lw - 44) / mx;
   return (
-    <svg className="dshb-ch" width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="group" aria-label={desc.title}>
+    <svg className="dshb-ch" width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="group" aria-label={desc.title + ': ' + s.pts.map(p => (p.label ?? p.t) + ' ' + fmtV(p.v, d)).join(', ')}>
       {s.pts.map((p, i) => { const y = i * rh + 3, bw = Math.abs(p.v) * sc, txt = (p.label ?? p.t) + ': ' + num(p.v) + ruleNote(fmt, p.v); return (
         <g key={i} className={'dshb-hit' + (sel != null && p.label !== sel ? ' dim' : '')} tabIndex={0} role="button" aria-label={txt} aria-pressed={sel === p.label}
           onClick={(e) => onMark({ label: p.label }, e)} onKeyDown={press((e) => onMark({ label: p.label }, e))}>
