@@ -233,9 +233,17 @@ function timeloc(p, s) {
 }
 /** F16 / C33 network: every placed activity and its logic links, laid out in levels (level = the longest chain of predecessors before it),
  *  rows in start order within a level; critical = total float 0 or less on the schedule given */
+const NET_CAP = 200; // AD-70 size cap: a tile cannot show thousands of nodes
 function network(p, s, q) {
-  const ids = q.ids && q.ids.length ? new Set(q.ids) : null, acts = placed(p, s).filter(a => !ids || ids.has(a.id)).sort(byStart(s));
+  const ids = q.ids && q.ids.length ? new Set(q.ids) : null, TF = s.TF || {}, crit = (a) => TF[a.id] != null && TF[a.id] <= 0;
+  let acts = placed(p, s).filter(a => !ids || ids.has(a.id)).sort(byStart(s)), capNote;
   if (!acts.length) return { note: 'Nothing to show' };
+  if (acts.length > NET_CAP) { // the critical path, then its direct predecessors / successors in start order, up to the cap
+    const keep = new Set(acts.filter(crit).map(a => a.id)), near = new Set();
+    for (const a of acts) for (const x of a.preds || []) { if (keep.has(a.id)) near.add(x.id); if (keep.has(x.id)) near.add(a.id); }
+    capNote = acts.length + ' activities: showing the critical path and its neighbours only';
+    acts = [...acts.filter(a => keep.has(a.id)), ...acts.filter(a => !keep.has(a.id) && near.has(a.id))].slice(0, NET_CAP).sort(byStart(s));
+  }
   const by = new Map(acts.map(a => [a.id, a])), lvl = new Map(), succ = new Map(acts.map(a => [a.id, []]));
   for (const a of acts) for (const x of a.preds || []) if (by.has(x.id) && x.id !== a.id) succ.get(x.id).push(a.id);
   const level = (id, seen) => { // memoised longest path; a loop (refused by the CPM, but data can hold one) stops at the repeated node
@@ -243,9 +251,10 @@ function network(p, s, q) {
     let v = 0; for (const x of by.get(id).preds || []) if (by.has(x.id) && x.id !== id) v = Math.max(v, level(x.id, seen) + 1);
     seen.delete(id); lvl.set(id, v); return v;
   };
-  const row = new Map(), TF = s.TF || {};
-  const pts = acts.map(a => { const t = level(a.id, new Set()), v = row.get(t) || 0; row.set(t, v + 1); return { t, v, label: a.id, to: succ.get(a.id), crit: TF[a.id] != null && TF[a.id] <= 0 }; });
-  return indexed([{ name: 'Activities', pts }]);
+  const row = new Map();
+  const pts = acts.map(a => { const t = level(a.id, new Set()), v = row.get(t) || 0; row.set(t, v + 1); return { t, v, label: a.id, to: succ.get(a.id), crit: crit(a) }; });
+  const r = indexed([{ name: 'Activities', pts }]);
+  return capNote ? { ...r, note: capNote } : r;
 }
 function structure(p, s, q, env) {
   const m = q.measure || 'network';
