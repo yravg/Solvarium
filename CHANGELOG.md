@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Docs: Google Drive and Google Sheets integration (GDS) PRD, roadmap and handoff; waiting on owner decisions D1-D3 (OAuth client, token model, where Sheets sync lives).
 - Community (F174 / F175), livelier look (B1 base, B6 poster band, B2 dense pills): each channel opens on a banner in its rail colour with post, open and done counts; post rows carry a channel-colour stripe and chip, reply, I see this too and view pills; status tabs and chips are coloured; on a post, I see this too and Helpful are reaction pills. Channel filter strings moved to `ws.com.*` (`test:jsx-literals`).
 - Community (F174): an empty or unreachable community server no longer leaves every channel blank; the channel page falls back to the built-in sample posts. The channel filter box has its own label (EN / ID). Fix: a window already sitting in the Home work pane, opened again from another tab (Ask the community from the DCMA result), now floats instead of staying hidden. `test:community-ui` opens the demo before the calc log step (a fresh browser opens no schedule).
 - Icons: one colour standard. Every stroke glyph drawn by `G` (ribbon, Quick bar, menus) that has a coloured twin now draws it: P6 toolbar twins where one exists, 31 new `g-*` coloured icons in `p6Icons.js` for the rest (peaks, trend, cost, play, flag, lock, bell ...). Window chrome (chevrons, close, panes, menu) stays a line. Community (F174): channel, title and post icons use the left rail's multi-colour pictures (`TI`, new `bug` and `cube`), no tinted squares.
