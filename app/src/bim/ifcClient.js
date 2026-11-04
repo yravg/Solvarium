@@ -29,8 +29,9 @@ const call = (msg, transfer = []) => { const id = ++seq; return [id, new Promise
 export function openIfc(bytes) {
   const [id, done] = call({ op: 'open', bytes }, [bytes]);
   return done.then(r => ({
-    schema: r.schema, meshes: r.meshes, spatial: r.spatial, index: r.index,
+    schema: r.schema, meshes: r.meshes, spatial: r.spatial, index: r.index, units: r.units,
     props: (el) => call({ op: 'props', model: id, el })[1].then(x => x.props),
+    find: (ids, q) => call({ op: 'find', model: id, ids, q })[1].then(x => x.ids),
     close: () => { if (w) w.postMessage({ id, op: 'close' }); }, // closes only this model
   }));
 }

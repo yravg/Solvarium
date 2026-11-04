@@ -78,6 +78,46 @@ export function elementIndex({ api, id }, ids) {
 }
 
 const QTY = /^(Length|Area|Volume|Count|Weight|Time)Value$/;
+const PREFIX = { EXA: 1e18, PETA: 1e15, TERA: 1e12, GIGA: 1e9, MEGA: 1e6, KILO: 1e3, HECTO: 1e2, DECA: 10, DECI: 0.1, CENTI: 0.01, MILLI: 1e-3, MICRO: 1e-6, NANO: 1e-9 };
+const en = (v) => (v && typeof v === 'object' && 'enum' in v ? v.enum : val(v)); // enumerations come back as { enum }
+const UNIT_KIND = { LENGTHUNIT: ['Length', 1], AREAUNIT: ['Area', 2], VOLUMEUNIT: ['Volume', 3], MASSUNIT: ['Weight', 1] };
+
+/** SI factor of the project's quantity units: { Length, Area, Volume, Weight } (value * factor = metres, m², m³, kg); null for a unit that is not
+ *  an SI unit. shortcut: IfcConversionBasedUnit (feet, inches) gives null and the pane shows the file value with "file units"; read its
+ *  ConversionFactor when an imperial model needs it. */
+export function unitScales({ api, id }) {
+  const f = api.file(id), out = { Length: 1, Area: 1, Volume: 1, Weight: 1 };
+  const proj = f.ofType('IFCPROJECT')[0], ua = proj && f.attr(proj, 'UnitsInContext'), list = (ua && ua.ref && f.attr(ua.ref, 'Units')) || [];
+  for (const u of list) {
+    const uid = u && u.ref;
+    if (!uid) continue;
+    const kind = UNIT_KIND[en(f.attr(uid, 'UnitType'))];
+    if (!kind) continue;
+    if (f.type(uid) !== 'IFCSIUNIT') { out[kind[0]] = null; continue; }
+    const pre = en(f.attr(uid, 'Prefix')), base = en(f.attr(uid, 'Name')) === 'GRAM' ? 1e-3 : 1;
+    out[kind[0]] = base * (pre ? PREFIX[pre] ** kind[1] : 1);
+  }
+  return out;
+}
+
+/** Find Elements (BIM-133): ids among `ids` that match q = { cls, field: 'Name' | 'GlobalId' | 'Family' | 'Property', prop, op: 'contains' |
+ *  'equals' | 'starts' | 'exists', value }. Property: any property or quantity of that name (exists = the element has it). */
+export function findElements(model, ids, q) {
+  const f = model.api.file(model.id), want = String(q.value ?? '').trim().toLowerCase(), prop = String(q.prop || '').trim().toLowerCase();
+  const test = (x) => {
+    if (q.op === 'exists') return x != null && x !== '';
+    const s = String(x ?? '').toLowerCase();
+    return q.op === 'equals' ? s === want : q.op === 'starts' ? s.startsWith(want) : s.includes(want);
+  };
+  return elementIndex(model, ids).filter(e => {
+    if (q.cls && e.cls !== q.cls) return false;
+    if (q.field === 'Name') return test(e.name);
+    if (q.field === 'GlobalId') return test(val(f.attr(e.id, 'GlobalId')));
+    if (q.field === 'Family') return test(e.family);
+    const p = properties(model, e.id), hit = [...p.psets, ...p.qsets].flatMap(s => s.props).filter(x => String(x.name).toLowerCase() === prop);
+    return q.op === 'exists' ? hit.length > 0 : hit.some(x => test(x.value));
+  }).map(e => e.id);
+}
 
 export function properties({ api, id }, el) {
   const f = api.file(id), up = f.type(el);
@@ -88,7 +128,7 @@ export function properties({ api, id }, el) {
     if (!sid) continue;
     const line = api.GetLine(id, sid, true), name = val(line.Name);
     if (f.type(sid) === 'IFCPROPERTYSET') psets.push({ name, props: (line.HasProperties || []).map(p => ({ name: val(p.Name), value: val(p.NominalValue) })) });
-    else if (f.type(sid) === 'IFCELEMENTQUANTITY') qsets.push({ name, props: (line.Quantities || []).map(q => ({ name: val(q.Name), value: val(q[Object.keys(q).find(k => QTY.test(k))]) })) });
+    else if (f.type(sid) === 'IFCELEMENTQUANTITY') qsets.push({ name, props: (line.Quantities || []).map(q => { const k = Object.keys(q).find(x => QTY.test(x)); return { name: val(q.Name), value: val(q[k]), kind: k ? k.replace(/Value$/, '') : '' }; }) });
   }
   return { attributes, psets, qsets };
 }
