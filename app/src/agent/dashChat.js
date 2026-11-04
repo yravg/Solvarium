@@ -13,29 +13,51 @@ import { boardsOf, filterOptions, evaluateWidget } from '../dashboard/board.js';
 import { CATALOGUE } from '../dashboard/catalogue.js';
 import { TEMPLATES } from '../dashboard/templates.js';
 import { FORM_KEYS, PERIODS, GRID_COLS } from '../dashboard/describe.js';
-import { normalizeFormat } from '../dashboard/format.js';
+import { normalizeFormatPatch } from '../dashboard/format.js';
+import { STYLES, STYLE_IDS, SKINS } from '../dashboard/styles.js';
 
 // DFS-010: format wording ("make the late curve red", "hide the legend", "top 5 only", "start the axis at zero") reads as a dashboard request too
 const COLOURS = { red: '#DC2626', amber: '#D97706', orange: '#EA580C', yellow: '#CA8A04', green: '#15803D', teal: '#0A7473', blue: '#1E3A8A', purple: '#7C3AED', grey: '#737373', gray: '#737373', black: '#171717' };
 const COLOUR_RE = /\b(red|amber|orange|yellow|green|teal|blue|purple|gr[ae]y|black)\b/i, SERIES_NOUN = /\b(?:curves?|lines?|series|bars?|columns?)\b/i;
 const FORMAT_WORDS = /\blegend\b|\bgrid\s*lines?\b|\b(?:data|value)\s+labels?\b|\baxis\b|\b(?:top|bottom)\s+\d+\s+only\b|\b(?:show|keep)\s+(?:the\s+|only\s+the\s+)?(?:top|bottom)\s+\d+\b/i;
-export const WANTS_DASH = new RegExp(/\b(?:dashboards?|tiles?|widgets?|banana|s-?curves?|pie|doughnut|donut|kpis?|cash\s*flow|spi|cpi|histogram|tornado|milestone\s+tracker|full[- ]width|half[- ]width)\b|\b(?:code|javascript|typescript|python|html)\b[^.?!]*\b(?:charts?|graphs?|visuals?)\b/.source
-  + '|' + FORMAT_WORDS.source + '|\\b(?:make|colou?r|turn|paint)\\s+(?:the\\s+)?[a-z ]{1,30}?\\s+(?:curve|line|series|bars?|columns?)\\s+(?:to\\s+|in\\s+)?' + COLOUR_RE.source.slice(2), 'i');
+// DFS-009 / DFS-020: the painter ("paint this tile onto the cost page") and the page style ("use the Ledger style", "make this page dark")
+const PAINT_WORDS = /\b(?:paint|copy|apply)\b[^.?!]*\b(?:on(?:to)?|to|over)\b[^.?!]*\b(?:page|tiles?|widgets?)\b/;
+const STYLE_WORDS = /\b(?:classic|own|ledger|editorial|console|tactile|poster|affect\s*ui|[ab][1-6])\s+(?:style|look)\b|\b(?:sol|solvarium|buds|tide|neutral|blu)\s+skin\b|\b(?:make|turn|switch|set|go|use)\b[^.?!]*\b(?:page|dashboard|board)\b[^.?!]*\b(?:dark|light)\b|\b(?:dark|light)\s+(?:mode|style)\b[^.?!]*\b(?:page|dashboard|board)\b/;
+export const WANTS_DASH = new RegExp(/\b(?:dashboards?|tiles?|widgets?|banana|s-?curves?|pie|doughnut|donut|kpis?|cash\s*flow|spi|cpi|histogram|tornado|milestone\s+tracker|full[- ]width|half[- ]width|heat[- ]?maps?|small\s+multiples?|sparklines?|bullet\s+(?:charts?|graphs?)|scatter|gantt\s+strip|materials?\s+gantt|network\s+diagram|waterfall|horizontal\s+bars?|distribution\s+of\s+(?:activity\s+)?durations?)\b|\b(?:code|javascript|typescript|python|html)\b[^.?!]*\b(?:charts?|graphs?|visuals?)\b/.source
+  + '|' + PAINT_WORDS.source + '|' + STYLE_WORDS.source + '|' + FORMAT_WORDS.source + '|\\b(?:make|colou?r|turn|paint)\\s+(?:the\\s+)?[a-z ]{1,30}?\\s+(?:curve|line|series|bars?|columns?)\\s+(?:to\\s+|in\\s+)?' + COLOUR_RE.source.slice(2), 'i');
 const CODE = /\b(?:code|coded|javascript|java\s*script|js|typescript|python|html|css|script|programm?(?:e|ing))\b/i;
 const VISUAL = /\b(?:charts?|tiles?|widgets?|dashboards?|graphs?|visuals?|plots?|panes?)\b/i;
 
 // catalogue rows by wording, most specific first ('cost' last: banana and cash flow are costs too)
-const CAT_WORDS = [[/\bbanana/, 'C08'], [/cash\s*flow/, 'C17'], [/\bfinanc/, 'C16'], [/\bdisburse/, 'C15'], [/\bs-?curve/, 'C26'], [/earned\s+value|\beva\b/, 'C20'], // not SPI / CPI: "show SPI(t) this month" is the monthly analysis
+const CAT_WORDS = [[/heat[- ]?map/, 'C44'], [/small\s+multiples?/, 'C45'], [/spark\s*lines?(?:\s+table)?|spark\s+table/, 'C46'], [/\bbullet/, 'C47'], [/\bkpi\s+(?:card\s+)?with\s+(?:a\s+)?(?:trend|sparkline)|\btrend\s+kpi/, 'C48'], // DFS-031 dense forms
+  [/materials?\s+gantt|material\s+arrival/, 'C11'], [/possible\s+(?:x|vs\.?|versus|and)\s+feasible/, 'C12'], [/\bscatter/, 'C31'], [/\bnetwork|logic\s+diagram/, 'C33'], [/gantt\s+strip|\bwbs\s+gantt/, 'C34'],
+  [/distribution\s+of\s+(?:activity\s+)?durations?|durations?\s+distribution/, 'C30'], [/\bbanana/, 'C08'], [/cash\s*flow/, 'C17'], [/\bfinanc/, 'C16'], [/\bdisburse/, 'C15'], [/\bs-?curve/, 'C26'], [/earned\s+value|\beva\b/, 'C20'], // not SPI / CPI: "show SPI(t) this month" is the monthly analysis
   [/milestone/, 'C38'], [/\bdcma\b|\bhealth\s+checks?/, 'C36'], [/\bfloat\b|\bcritical\b/, 'C37'], [/\bpie\b|\bstatus\b|%\s*complete|percent\s+complete/, 'C25'], [/overload/, 'C23'],
   [/labou?r|manpower/, 'C06'], [/resource/, 'C05'], [/material/, 'C13'], [/tornado/, 'C32'], [/distribution|monte\s*carlo/, 'C29'], [/look-?ahead/, 'C40'],
   [/time[- ]location/, 'C18'], [/scenario/, 'C42'], [/\bprogress\b/, 'C41'], [/\bdelay/, 'C43'], [/\bcost/, 'C01']];
 const TPL_WORDS = [[/\bexecutive|\bexec\b|\bsummary\b|\bmanagement\b/, 'tpl-exec'], [/\bportfolio|\bpmo\b/, 'tpl-pmo'], [/milestone/, 'tpl-milestones'], [/\bdelay|\bconstraint/, 'tpl-delay'],
   [/\bcash|\bfunding|\bfinanc/, 'tpl-cash'], [/\bcost|\bbudget/, 'tpl-cost'], [/\bsite\b|\bdaily\b|\bweekly\b/, 'tpl-site'], [/\bprogress/, 'tpl-progress'], [/look-?ahead/, 'tpl-lookahead'],
   [/\bkpi|scorecard/, 'tpl-kpi'], [/\bdcma\b|\bhealth\b/, 'tpl-dcma'], [/\beva\b|earned\s+value/, 'tpl-eva'], [/\bresource/, 'tpl-resource-risk'], [/monte\s*carlo|\brisk\b/, 'tpl-monte-carlo']];
-const FORM_ALIAS = { doughnut: 'pie', donut: 'pie', bar: 'histogram', bars: 'histogram', column: 'histogram', columns: 'histogram', 's-curve': 'scurve', 'scurve': 'scurve', 'stacked bar': 'stacked' };
+// every render form by the words people use for it (the form key itself also counts); the longest wording wins ("kpi with trend" before "kpi")
+const FORM_ALIAS = {
+  doughnut: 'pie', donut: 'pie', 'pie chart': 'pie', gauge: 'pie', bar: 'histogram', bars: 'histogram', column: 'histogram', columns: 'histogram', 'bar chart': 'histogram', 'column chart': 'histogram',
+  'stacked bar': 'stacked', 'stacked bars': 'stacked', 'stacked column': 'stacked', 'stacked columns': 'stacked', 'line chart': 'line', 'line graph': 'line',
+  's-curve': 'scurve', 's curve': 'scurve', 'cumulative curve': 'scurve', 'banana curve': 'banana', envelope: 'banana', 'cash flow chart': 'flow', 'income and expense': 'flow', flows: 'flow',
+  'capacity line': 'availability', 'availability line': 'availability', 'probability trend': 'probtrend', 'probability distribution': 'distribution', histogram: 'histogram',
+  'scatter plot': 'scatter', 'scatter chart': 'scatter', 'tornado chart': 'tornado', 'trigger graph': 'trigger', 'trigger chart': 'trigger',
+  'time-location': 'timeloc', 'time location': 'timeloc', 'time-location chart': 'timeloc', 'time x location': 'timeloc', 'linear schedule': 'timeloc', flowline: 'timeloc',
+  'network diagram': 'network', 'logic diagram': 'network', 'gantt strip': 'ganttstrip', gantt: 'ganttstrip', 'gantt chart': 'ganttstrip',
+  'kpi tile': 'kpi', 'kpi strip': 'kpi', 'big number': 'kpi', 'progress bar': 'progress', 'progress bars': 'progress', 'ranked bars': 'ranked', 'ranked bar': 'ranked', 'horizontal bars': 'ranked', 'horizontal bar chart': 'ranked',
+  'milestone stepper': 'stepper', 'status table': 'table', 'status chips': 'chips', 'count chips': 'chips', 'notes box': 'notes', 'text box': 'notes', note: 'notes',
+  'waterfall chart': 'waterfall', 'bridge chart': 'waterfall', image: 'picture', photo: 'picture', 'heat map': 'heatmap', 'heat-map': 'heatmap',
+  'small multiples': 'smallmultiples', 'small multiple': 'smallmultiples', trellis: 'smallmultiples', 'sparkline table': 'sparktable', 'spark table': 'sparktable', sparklines: 'sparktable', sparkline: 'sparktable',
+  'bullet chart': 'bullet', 'bullet graph': 'bullet', 'kpi with trend': 'kpispark', 'kpi with a trend': 'kpispark', 'kpi with sparkline': 'kpispark', 'kpi with a sparkline': 'kpispark', 'kpi card with trend': 'kpispark', 'trend kpi': 'kpispark',
+};
 const PERIOD_ALIAS = { daily: 'day', weekly: 'week', monthly: 'month', overall: 'project', days: 'day', weeks: 'week', months: 'month' };
 const SPLITS = ['costCentre', 'component', 'member'], RAG = ['red', 'amber', 'green'];
-const FORM_RE = /\b(pie|doughnut|donut|bars?|columns?|histogram|line|table|kpi|s-?curve|stacked|ranked|waterfall|banana)\b/i;
+const FORM_WORDS = [...new Set([...Object.keys(FORM_ALIAS), ...FORM_KEYS])].sort((a, b) => b.length - a.length).map(w => w.replace(/[- ]/g, '[- ]?')).join('|');
+const FORM_RE = new RegExp('\\b(' + FORM_WORDS + ')\\b', 'i');
+const SET_FORM = new RegExp('\\b(?:change|switch|turn|make|show|display|draw)\\s+(?:the\\s+)?(.+?)\\s+(?:to|into|as)\\s+(?:an?\\s+)?(' + FORM_WORDS + ')\\b', 'i');
 
 const first = (table, s) => (table.find(([re]) => re.test(s)) || [])[1] || null;
 const lc = (s) => String(s || '').toLowerCase();
@@ -66,10 +88,12 @@ function wordsOf(s, { tool, args: a }) {
   const l = lc(s), w = {}, put = (k, v) => { if (a[k] !== undefined && v) w[k] = v; };
   put('catalogue', phrase(l, ruleOf(CAT_WORDS, a.catalogue))); put('template', phrase(l, ruleOf(TPL_WORDS, a.template)));
   put('owner', a.owner && a.owner.word); put('page', a.page && a.page + ' page'); put('widget', a.widget);
-  put('period', (PERIOD_RE.exec(l) || [])[0]); put('cumulative', ((a.cumulative ? CUM : NOT_CUM).exec(l) || [])[0]); put('form', (FORM_RE.exec(l) || [])[0]);
+  put('period', (PERIOD_RE.exec(l) || [])[0]); put('cumulative', ((a.cumulative ? CUM : NOT_CUM).exec(l) || [])[0]); put('form', ((tool === 'set_query' && SET_FORM.exec(l)) || [])[2] || (FORM_RE.exec(l) || [])[0]);
   const where = tool === 'move_widget' ? /.*\bto\s+(.+)$/.exec(clean(l)) : /(full[- ]width|half[- ]width|wider|narrower|bigger|larger|smaller|taller|shorter|\d+\s+(?:columns?|rows?))/.exec(l);
   for (const k of ['x', 'y', 'w', 'h', 'dw', 'dh']) put(k, where && where[1]);
   if (tool === 'format_widget') { put('format', clean(l)); put('series', a.series); }
+  if (tool === 'paint_format') put('to', a.to && a.to + ' page');
+  if (tool === 'set_page_style') put('style', ((STYLE_NAME.exec(l) || SKIN.exec(l) || MODE_RE.exec(l)) || [])[0]);
   for (const k of ['wbs', 'phase']) put(k, (/\b(?:to|on)\s+(?:the\s+)?(.+)$/.exec(clean(stripPage(l))) || [])[1]);
   return w;
 }
@@ -99,6 +123,29 @@ function formatIntent(s) {
   return { tool: 'format_widget', args: { widget: ref, page: pageRef(s), format: Object.keys(fmt).length ? fmt : undefined, series, paint } };
 }
 
+/** DFS-009 format painter: "paint the banana curve onto the cost page", "copy the format of X to every tile" -> paint_format { widget (the
+ *  source; none for "this tile": the tool asks which), page, to (the target page words; none = the source's own page) } | null */
+function paintIntent(s) {
+  const m = /^\s*(?:please\s+)?(?:paint|copy|apply)\s+(?:the\s+)?(?:(?:format|look|style)\s+(?:of\s+)?)?(.+?)\s+(?:on(?:to)?|to|over)\s+(?:the\s+)?(.+)$/i.exec(clean(s));
+  if (!m) return null;
+  const src = /^(?:(?:this|that|the|my)\s+)?(?:(?:tile|widget|chart|one)(?:'s)?(?:\s+(?:format|look))?)?$/i.test(m[1].trim()) ? undefined : refOf(m[1]), t = lc(m[2]);
+  const page = /^(?:all|every)\s+(?:the\s+)?(?:other\s+)?(?:tiles?|widgets?|charts?)(?:\s+(?:on|in)\s+(?:the\s+)?(.+?)\s+page)?$/.exec(t) || /^(.+?)\s+page$/.exec(t);
+  if (!page) return null;
+  const to = page[1] && !/^(?:this|that|same)$/.test(page[1]) ? page[1] : undefined;
+  return { tool: 'paint_format', args: { widget: src, to } };
+}
+const MODE_RE = /\b(?:dark|light)\b/i;
+const STYLE_NAME = /\b(classic|own|ledger|editorial|console|tactile|poster|affect\s*ui|[ab][1-6])\s+(?:style|look)\b/i, SKIN = /\b(sol|solvarium|buds|tide|neutral|blu)\s+skin\b/i;
+/** DFS-020 page style: "use the Ledger style", "make this page dark", "switch the cost page to the tide skin" -> set_page_style { page, style } | null */
+function styleIntent(s) {
+  if (/^\s*(?:why|explain|how|what|which|where)\b/i.test(s) || !STYLE_WORDS.test(lc(s))) return null;
+  const n = STYLE_NAME.exec(s), k = SKIN.exec(s), mode = /\b(?:page|dashboard|board|style|mode|tiles?)\b/i.test(s) ? (/\b(dark|light)\b/i.exec(s) || [])[1] : undefined;
+  if (!n && !k && !mode) return null;
+  const style = { ...(n ? { name: n[1].replace(/\s+/g, '') } : {}), ...(k ? { skin: lc(k[1]) === 'solvarium' ? 'sol' : lc(k[1]) } : {}), ...(mode ? { mode: lc(mode) } : {}) };
+  const own = (/\b(?:make|turn|switch|set|put)\s+(?:the\s+)?([a-z0-9&' -]+?)\s+page\b/i.exec(s) || [])[1], page = pageRef(s) || (own && !/^(?:this|that|my|current)$/i.test(own) ? own : undefined);
+  return { tool: 'set_page_style', args: { page, style } };
+}
+
 /** the rule parser: wording -> { tool, args, words, show? } | null */
 export function parseDashIntent(project, msg) {
   const p = parseRules(project, msg);
@@ -108,6 +155,7 @@ function parseRules(project, msg) {
   const s = String(msg || '').trim(), l = lc(s);
   if (!s || !(WANTS_DASH.test(s) || (CODE.test(s) && VISUAL.test(s)))) return null;
   if (CODE.test(s) && VISUAL.test(s) && /\b(?:write|make|create|build|code|generate|give|custom|need|want)\b/i.test(s)) return { tool: DASH_REFUSE, args: { subject: clean((/\bfor\s+(.+)$/i.exec(s) || [])[1] || '') } };
+  const ps = paintIntent(s) || styleIntent(s); if (ps) return ps;
   const fm = formatIntent(s); if (fm) return fm;
   let m;
   if ((m = /^\s*(?:why|explain|how\s+come|what\s+makes)\b\s*(.*)$/i.exec(s)) && /\b(?:red|amber|yellow|green|spi|cpi|tiles?|widgets?|kpis?)\b/i.test(s)) {
@@ -131,7 +179,7 @@ function parseRules(project, msg) {
     const to = (/\b(?:to|on)\s+(?:the\s+)?(.+)$/i.exec(stripPage(s)) || [])[1], sc = to ? scopeOf(project, 'for ' + to) : null, per = periodOf(s);
     return sc || per ? { tool: 'set_filters', args: { page: pageRef(s), ...(sc ? { [sc.type]: sc.id } : {}), period: per } } : null;
   }
-  if ((m = /\b(?:change|switch|turn|make|show|display|draw)\s+(?:the\s+)?(.+?)\s+(?:to|into|as)\s+(?:an?\s+)?(pie|doughnut|donut|bars?|columns?|histogram|line|table|kpi|s-?curve|stacked|ranked|waterfall)\b/i.exec(s)))
+  if ((m = SET_FORM.exec(s)))
     return { tool: 'set_query', args: { widget: refOf(m[1]), page: pageRef(s), form: lc(m[2]) } };
   if (/\b(?:make|create|build|set\s+up|give|start|generate|prepare|new)\b/i.test(s) && /\b(?:dashboard|board)\b/i.test(s) && !/^\s*(?:add|put|insert|show)\b/i.test(s)) {
     return { tool: 'create_from_template', args: { template: first(TPL_WORDS, l) || undefined } };
@@ -147,7 +195,7 @@ function parseRules(project, msg) {
 const str = (x, cap) => (x == null || x === '' ? undefined : String(x).slice(0, cap));
 const int = (x, lo, hi) => { const k = Math.round(Number(x)); return x == null || x === '' || !Number.isFinite(k) ? undefined : Math.min(hi, Math.max(lo, k)); };
 const bool = (x) => (x === true || x === 'true' || x === 'yes' || x === 1 ? true : x === false || x === 'false' || x === 'no' || x === 0 ? false : undefined);
-const formOf = (x) => { const k = lc(x); const f = FORM_ALIAS[k] || k; return FORM_KEYS.includes(f) ? f : undefined; };
+const formOf = (x) => { const k = lc(x).replace(/\s+/g, ' ').trim(), f = FORM_ALIAS[k] || FORM_ALIAS[k.replace(/-/g, ' ')] || FORM_ALIAS[k.replace(/ /g, '-')] || k.replace(/[- ]/g, ''); return FORM_KEYS.includes(f) ? f : undefined; };
 const periodArg = (x) => { const k = lc(x); const p = PERIOD_ALIAS[k] || k; return PERIODS.includes(p) ? p : undefined; };
 const pickName = (list, x) => (x == null ? undefined : list.find(v => lc(v) === lc(x)));
 
@@ -169,7 +217,13 @@ export function normalizeDashArgs(project, tool, args, msg) {
   else if (a.owner && typeof a.owner === 'object') { const list = a.owner.type === 'phase' ? o.phase : a.owner.type === 'wbs' ? o.wbs : []; const id = pickName(list, a.owner.id); if (id) out.owner = { type: a.owner.type, id }; }
   set('wbs', lc(a.wbs) === 'all' ? 'All' : pickName(o.wbs, a.wbs)); set('phase', lc(a.phase) === 'all' ? 'All' : pickName(o.phase, a.phase));
   set('responsible', lc(a.responsible) === 'all' ? 'All' : (o.responsible.find(r => lc(r.value) === lc(a.responsible) || lc(r.label) === lc(a.responsible)) || {}).value);
-  if (a.format && typeof a.format === 'object') { const fm = normalizeFormat(a.format); if (Object.keys(fm).length) out.format = fm; } // DFS-010: format.js is the boundary
+  if (a.format && typeof a.format === 'object') { const fm = normalizeFormatPatch(a.format); if (Object.keys(fm).length) out.format = fm; } // DFS-010: format.js is the boundary (a null removes a key)
+  set('to', str(a.to, 120));
+  if (a.style && typeof a.style === 'object') { // DFS-020: a style id (A2) or name (Ledger; the tool picks the page's own A / B family), a skin, light / dark
+    const nm = a.style.name == null ? '' : lc(String(a.style.name).replace(/\s+/g, '')), name = STYLE_IDS.find(id => lc(id) === nm) || (STYLES.find(x => lc(x.name).replace(/\s+/g, '') === nm) || {}).name;
+    const sk = lc(a.style.skin) === 'solvarium' ? 'sol' : lc(a.style.skin), st = { ...(name ? { name } : {}), ...(SKINS.some(x => x[0] === sk) ? { skin: sk } : {}), ...(['dark', 'light'].includes(lc(a.style.mode)) ? { mode: lc(a.style.mode) } : {}) };
+    if (Object.keys(st).length) out.style = st;
+  }
   set('series', str(a.series, 64)); set('paint', /^#[0-9a-fA-F]{6}$/.test(a.paint) ? a.paint : COLOURS[lc(a.paint)]);
   set('x', int(a.x, 0, GRID_COLS - 1)); set('y', int(a.y, 0, 9999)); set('w', int(a.w, 1, GRID_COLS)); set('h', int(a.h, 1, 48)); set('dw', int(a.dw, -GRID_COLS, GRID_COLS)); set('dh', int(a.dh, -48, 48));
   return { tool, args: out, words: said && said.tool === tool ? keep(said.words, out) : {} };
@@ -182,6 +236,7 @@ export function resolveDash(env, parsed) {
   const n = normalizeDashArgs(env.project, parsed.tool, parsed.args); if (!n) return null;
   let { tool, args } = n, words = keep(parsed.words, args);
   if (args.page) { const pg = findPage(env.dash, args.page); if (pg) args = { ...args, page: pg.id }; }
+  if (args.to) { const pg = findPage(env.dash, args.to); if (pg) args = { ...args, to: pg.id }; }
   if (tool === 'add_widget' && parsed.show) {
     const there = boardsOf(env.dash).pages.filter(p => !args.page || p.id === args.page).flatMap(p => p.widgets.filter(w => w.catalogue === args.catalogue).map(w => ({ p, w })));
     if (there.length === 1) { args = { ...args, widget: there[0].w.id, page: there[0].p.id }; delete args.catalogue; tool = 'set_query'; words = { widget: words.catalogue, ...keep(words, args) }; }

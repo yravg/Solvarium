@@ -8,7 +8,7 @@ import { runDashTool, dashHash } from '../src/dashboard/tools.js';
 import { WANTS_DASH, parseDashIntent, normalizeDashArgs, resolveDash, dashTurn } from '../src/agent/dashChat.js';
 import { openDashProposal, dashRevise } from '../src/agent/dashApp.js';
 import { DASH_TOOLS } from '../src/agent/intents.js';
-import { DASH_CASES, dashEvalBoard, dashAnswer, scoreDashCase, EVAL_CASES, CATALOGUE_CASES } from '../src/agent/evalset.js';
+import { DASH_CASES, dashEvalBoard, dashCaseBoard, dashAnswer, scoreDashCase, EVAL_CASES, CATALOGUE_CASES } from '../src/agent/evalset.js';
 import { BROAD_CASES } from '../src/agent/evalset.broad.js';
 import { ANALYSIS_PRESETS } from '../src/agent/analysisTools.js';
 import { priceProject, emptyInputs } from '../src/analysis/timecost/costs.js';
@@ -144,7 +144,7 @@ console.log('parser: wording -> tool');
 console.log('eval cases (PRD 7.5)');
 {
   const bad = [];
-  for (const c of DASH_CASES) { const s = scoreDashCase(c, dashAnswer(P, cpm, EXEC, c.q)); if (!s.pass) bad.push(c.q + ' — ' + s.why); }
+  for (const c of DASH_CASES) { const s = scoreDashCase(c, dashAnswer(P, cpm, c.cost ? dashCaseBoard(c) : EXEC, c.q)); if (!s.pass) bad.push(c.q + ' — ' + s.why); }
   ok(!bad.length, `eval: dashboard cases ${DASH_CASES.length - bad.length}/${DASH_CASES.length}`, bad.join(' | '));
   for (const q of ['make me an executive dashboard', 'add a banana curve for phase 2', 'show cash flow monthly, cumulative', 'remove the pie', 'why is SPI red']) ok(DASH_CASES.some(c => c.q === q), 'PRD case listed: ' + q);
 }
@@ -252,5 +252,44 @@ console.log('DFS-010: format through the proposal card');
   const keep = runDashTool('format_widget', p.dash.after, normalizeDashArgs(P, 'format_widget', { widget: 'w5', format: { legend: { position: 'hidden' } } }).args, env);
   eq(wOf(keep.proposal.after, 'w5').format, { series: { 'Late (ALAP) cumulative': { color: '#DC2626' } }, legend: { position: 'hidden' } }, 'a second format merges into the first');
   ok(!WANTS_DASH.test('make A14 three days longer') && WANTS_DASH.test('hide the legend') && WANTS_DASH.test('make the late curve red'), 'format wording reads as a dashboard request, schedule edits do not');
+}
+console.log('DFS-009 / DFS-020 / format removal: the painter, the page style and a null that removes a format key');
+{
+  const COST = freeze(dashEvalBoard(true)), turn = (dash, msg) => dashTurn({ ...env, dash }, msg), pg = (dash, id) => dash.boards.pages.find(p => p.id === id);
+  // a source tile with a look of its own: the banana curve with a red late curve and the legend at the bottom
+  const styled = runDashTool('format_widget', COST, { widget: 'w5', format: { series: { 'Late (ALAP) cumulative': { color: '#DC2626' } }, legend: { position: 'bottom' } } }, env).proposal.after;
+  const t = turn(styled, 'paint the banana curve onto the cost page'), p = t.reply.proposal;
+  ok(p && p.dash.tool === 'paint_format' && /Nothing changes before Accept/.test(t.reply.text), 'painter: a proposal card');
+  const c1 = pg(p.dash.after, 'page-cost').widgets[0];
+  eq(c1.format, { legend: { position: 'bottom' } }, 'painter: the legend goes over; the red second series has no second series on the target to go to (colours go by role)');
+  eq(pg(styled, 'page-cost').widgets[0].format, undefined, 'painter: nothing changes before Accept');
+  eq([c1.query, c1.layout, c1.options], (({ query, layout, options }) => [query, layout, options])(JSON.parse(JSON.stringify(pg(styled, 'page-cost').widgets[0]))), 'painter: data, layout and options unchanged');
+  ok(p.dash.diff.some(l => /^~ paint "Cost to date with trend": 1 format change$/.test(l)) && p.dash.diff[p.dash.diff.length - 1] === '= data, filters and layout unchanged', 'painter: the card lists what changes', p.dash.diff.join(' | '));
+  ok(/^Which tile do I paint from\? /.test(turn(styled, 'paint this tile onto the cost page').reply.text), 'painter: "this tile" without a tile asks which one');
+  ok(/has no format of its own/.test(turn(COST, 'paint the banana curve onto the cost page').reply.text), 'painter: a source without a format says so');
+  ok(/No page "nowhere"/.test(runDashTool('paint_format', styled, { widget: 'w5', to: 'nowhere' }, env).error), 'painter: an unknown target page is refused');
+  const same = runDashTool('paint_format', styled, { widget: 'w5' }, env);
+  ok(same.ok && pg(same.proposal.after, 'page-tpl-exec').widgets.filter(w => w.format && w.format.legend).length > 1, 'painter: no target page = every other tile on the source page');
+
+  const s1 = turn(COST, 'use the Ledger style').reply.proposal;
+  ok(s1 && s1.dash.tool === 'set_page_style', 'style: a proposal card');
+  eq(pg(s1.dash.after, 'page-tpl-exec').style, { name: 'A2', skin: 'sol', mode: 'light' }, 'style: Ledger on a Classic page is A2 (the A family)');
+  eq(pg(COST, 'page-tpl-exec').style, undefined, 'style: nothing changes before Accept');
+  eq(s1.dash.diff, ['~ style: Classic · sol · light -> A2 Ledger · sol · light', '= tiles, data and layout unchanged'], 'style: the card shows old and new style');
+  const bPage = { boards: { pages: COST.boards.pages.map(p => (p.id === 'page-cost' ? { ...p, style: { name: 'B1', skin: 'neutral', mode: 'light' } } : p)) } };
+  eq(pg(runDashTool('set_page_style', bPage, normalizeDashArgs(P, 'set_page_style', { page: 'page-cost', style: { name: 'ledger' } }).args, env).proposal.after, 'page-cost').style, { name: 'B2', skin: 'neutral', mode: 'light' }, 'style: Ledger on a B page is B2, the skin stays');
+  const dark = resolveDash({ ...env, dash: COST }, parseDashIntent(P, 'make the cost page dark'));
+  eq(pg(runDashTool(dark.tool, COST, dark.args, env).proposal.after, 'page-cost').style.mode, 'dark', 'style: "make the cost page dark" darkens that page');
+  ok(/already uses/.test(runDashTool('set_page_style', COST, { style: { mode: 'light' } }, env).error), 'style: the style it has is no change');
+  ok(/No style "Gothic"/.test(runDashTool('set_page_style', COST, { style: { name: 'Gothic' } }, env).error), 'style: an unknown style name is refused by the tool');
+  eq(normalizeDashArgs(P, 'set_page_style', { style: { name: 'gothic', skin: 'neon', mode: 'dim', x: 1 } }).args, {}, 'style door args: unknown name, skin and mode dropped at the boundary');
+  ok(['use the Ledger style', 'make this page dark', 'switch the dashboard to the tide skin', 'paint this tile onto the cost page'].every(q => WANTS_DASH.test(q)) && !WANTS_DASH.test('How do I change the theme?') && !WANTS_DASH.test('paint A14 red in the Gantt'), 'painter and style wording reads as a dashboard request; the app theme question does not');
+
+  const removal = normalizeDashArgs(P, 'format_widget', { widget: 'w5', format: { legend: null, series: { 'Late (ALAP) cumulative': { color: null } }, glow: null, axes: { y: { min: null, wobble: null } } } });
+  eq(removal.args.format, { legend: null, series: { 'Late (ALAP) cumulative': { color: null } }, axes: { y: { min: null } } }, 'removal: a null on a known format key survives the boundary, unknown keys still drop');
+  const rm = runDashTool('format_widget', styled, normalizeDashArgs(P, 'format_widget', { widget: 'w5', format: { legend: null } }).args, env);
+  ok(rm.ok, 'removal: a null makes a proposal', rm.error);
+  eq(pg(rm.proposal.after, 'page-tpl-exec').widgets.find(w => w.id === 'w5').format, { series: { 'Late (ALAP) cumulative': { color: '#DC2626' } } }, 'removal: format_widget legend: null removes the legend key, the rest stays');
+  ok(rm.proposal.diff.includes('~ format legend position: bottom -> style'), 'removal: the card says the key goes back to the style', rm.proposal.diff.join(' | '));
 }
 console.log(`\nAll ${n} dashboard agent checks passed`);

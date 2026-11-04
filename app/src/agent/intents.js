@@ -36,7 +36,7 @@ export const GENERATIVE_FIELDS = {
 /**
  * DSH-030: the dashboard tools (dashboard/tools.js runDashTool). The chat (agent/dashChat.js) and later the solv CLI, MCP and WebMCP doors call
  * them by these names with arguments that passed normalizeDashArgs. Each returns { ok, proposal } (nothing changes before Accept) or, for
- * explain_widget, { ok, text }. format_widget (DFS-010) merges a format patch (dashboard/format.js) into one widget. DASH_REFUSE: a request for a code tile (DSH-032), answered with the add-in path, never run.
+ * explain_widget, { ok, text }. format_widget (DFS-010) merges a format patch (dashboard/format.js) into one widget; paint_format (DFS-009) copies one tile's look onto the tiles of a page; set_page_style (DFS-020) sets a page's style, skin or light / dark. DASH_REFUSE: a request for a code tile (DSH-032), answered with the add-in path, never run.
  */
-export const DASH_TOOLS = ['create_from_template', 'add_widget', 'remove_widget', 'move_widget', 'resize_widget', 'set_query', 'set_filters', 'explain_widget', 'format_widget'];
+export const DASH_TOOLS = ['create_from_template', 'add_widget', 'remove_widget', 'move_widget', 'resize_widget', 'set_query', 'set_filters', 'explain_widget', 'format_widget', 'paint_format', 'set_page_style'];
 export const DASH_REFUSE = 'refuse_code';

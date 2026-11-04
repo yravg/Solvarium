@@ -143,6 +143,30 @@ export function mergeFormat(base, patch) {
   return normalizeFormat(deep(normalizeFormat(base), patch));
 }
 
+// the keys a patch may remove with null (normalizeFormat's shape); '*' = any series name
+const AX = ['min', 'max', 'step', 'grid', 'title', 'number'], SER = ['color', 'type', 'width', 'markers', 'labels', 'pos'];
+const SHAPE = { series: { '*': SER }, labels: ['show', 'position'], axes: { y: AX, x: ['grid', 'title', 'date'], y2: [...AX, 'series'] }, legend: ['position'], title: ['subtitle', 'footnote', 'align'],
+  rules: 1, scale3: 1, sort: 1, top: 1, tile: ['bg', 'border', 'borderWidth', 'shadow', 'radius', 'density'], interact: ['crossFilter'], filter: 1 };
+/** the nulls of an untrusted patch at known paths only (one level of a key list, objects recurse) */
+function nullsOf(p, shape) {
+  const out = {};
+  for (const [k, v] of Object.entries(p).slice(0, 64)) {
+    const sub = Array.isArray(shape) ? (shape.includes(k) ? 1 : undefined) : shape['*'] ? shape['*'] : shape[k];
+    if (sub === undefined) continue;
+    const key = shape['*'] ? cap(k, MAX.str) : k;
+    if (v === null) out[key] = null;
+    else if (isObj(v) && sub !== 1) { const n = nullsOf(v, sub); if (Object.keys(n).length) out[key] = n; }
+  }
+  return out;
+}
+/** an untrusted format PATCH (the agent, the doors) -> normalizeFormat's values plus a null for every known key the patch removes;
+ *  mergeFormat then deletes those keys. Unknown keys and bad values drop, as in normalizeFormat. */
+export function normalizeFormatPatch(p) {
+  if (!isObj(p)) return {};
+  const deep = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b)) o[k] = v === null ? null : deep(isObj(o[k]) ? o[k] : {}, v); return o; };
+  return deep(normalizeFormat(p), nullsOf(p, SHAPE));
+}
+
 /** DFS-009: the part of a format the painter copies: everything but the tile filter (data, not look) */
 export function paintable(fmt) { const f = normalizeFormat(fmt); delete f.filter; return f; }
 

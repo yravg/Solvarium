@@ -540,7 +540,7 @@ const p = E.buildConstruction();
   check('eval: scoring accepts exact answers', perfect.pass === perfect.total);
   check('eval: scoring rejects a wrong scope', !EV.scoreCase(EV.EVAL_CASES[0], { ...EV.EVAL_CASES[0], ids: ['A7'] }).pass);
   // DSH-030..032: the dashboard cases (PRD 7.5) on the Executive summary board
-  const board = EV.dashEvalBoard(), cpm = E.solveCPM(p), bad = EV.DASH_CASES.map(c => [c, EV.scoreDashCase(c, EV.dashAnswer(p, cpm, board, c.q))]).filter(([, s]) => !s.pass);
+  const board = EV.dashEvalBoard(), cpm = E.solveCPM(p), bad = EV.DASH_CASES.map(c => [c, EV.scoreDashCase(c, EV.dashAnswer(p, cpm, EV.dashCaseBoard(c), c.q))]).filter(([, s]) => !s.pass);
   check(`eval: dashboard cases ${EV.DASH_CASES.length - bad.length}/${EV.DASH_CASES.length}`, !bad.length, bad.map(([c, s]) => c.q + ' — ' + s.why).join(' | '));
   check('eval: no edit case reads as a dashboard request', EV.EVAL_CASES.every(c => !EV.dashAnswer(p, cpm, board, c.q)));
 }
