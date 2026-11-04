@@ -17,9 +17,9 @@ Roadmap: [../roadmap/dashboard-format-styles.md](../roadmap/dashboard-format-sty
 ## Open questions (owner)
 
 1. Default page style: decided by the owner on 2026-11-04, keep Classic (today's look) for new and existing boards.
-2. Cross-filter on by default (proposed) or off?
-3. uiux items as a standalone port with a shared fixture (proposed), or import later?
-4. Offer the 4 uiux skins in the picker (proposed)?
+2. Cross-filter: decided 2026-11-04, on by default; each tile can turn it off (Format, Interaction).
+3. uiux items: decided 2026-11-04, standalone port with the shared fixture.
+4. uiux skins: decided 2026-11-04, the 4 skins stay in the Style picker.
 
 ## Known failures
 
@@ -27,7 +27,7 @@ None.
 
 ## Next step
 
-DFS is built and on main (90c836d36). Owner answers on questions 2 to 4.
+DFS is built and on main (90c836d36). All owner questions answered. Known flake: test-dash-format-ui F03 can time out on a busy machine (passes on rerun).
 
 ## Test note (2026-11-04)
 
