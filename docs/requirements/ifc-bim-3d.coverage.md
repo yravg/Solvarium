@@ -70,7 +70,7 @@ Missing in the row); **missing** = nothing; **out** = out of scope, with the rea
 | ID | Capability | Src | CadCraft (BimCraft) | Solvarium today | Status | Board | Stage |
 |---|---|---|---|---|---|---|---|
 | BIM-060 | Colour elements by schedule status | W V09 0:16:20 | yes as a mechanism (`setColors(Map key → hex)`); the status itself comes from our schedule | Built: 4D state colours in the 3D view (scene3d setStates; 33160d25b) | built | BM07 | B1 |
-| BIM-061 | Colour by float, zone or any property | P | yes (colour by property) | Exists: colour by any property through Custom Breakdowns (breakdowns.js, scene3d setColours). Missing: colour by float or zone | partial | BM07 | B2 |
+| BIM-061 | Colour by float, zone or any property | P | yes (colour by property) | Exists: colour by any property through Custom Breakdowns, and by Total Float band of the linked activity (breakdowns.js; bb08b4286). Missing: colour by zone (ALICE zones are not tied to IFC elements) | partial | BM07 | B2 |
 | BIM-063 | Legend in the view | W V09 | unverified | Built: view legend of the colour-coded views (BimBreakdowns.jsx) | built | BM07 | B2 |
 
 ## F. 4D: link to activities, playback
