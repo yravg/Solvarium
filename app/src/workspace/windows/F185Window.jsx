@@ -48,13 +48,14 @@ function Graph({ recipe }) {
   );
 }
 
-export default function F185Window({ api }) {
+export default function F185Window({ api, props }) {
   useLocale();
   useAppRev(api);
   const p = api.project(), a = (p && p.alice) || null;
   const [draft, setDraft] = React.useState(() => (a && a.model) || null), [dirty, setDirty] = React.useState(false);
-  const [tab, setTab] = React.useState('recipes'), [sel, setSel] = React.useState(null), [msg, setMsg] = React.useState('');
+  const [tab, setTab] = React.useState((props && props.tab) || 'recipes'), [sel, setSel] = React.useState(null), [msg, setMsg] = React.useState('');
   const [incoming, setIncoming] = React.useState(null), [pick, setPick] = React.useState([]);
+  React.useEffect(() => { if (props && props.tab) setTab(props.tab); }, [props && props.tab, props && props.token]); // deep link: openFeature('F185', { tab, token })
   const prefs = React.useMemo(() => api.prefs('F185'), [api]), [lib, setLib] = React.useState(() => prefs.get('library', []) || []);
   const [groups, setGroups] = React.useState(() => (a && a.adjacency) || []);
   const [seqText, setSeqText] = React.useState(() => ((a && a.sequences) || []).map(q => q.join(' > ')).join('\n'));
