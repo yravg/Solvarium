@@ -5,7 +5,7 @@ import { p6Key } from '../../workspace/logic/p6Toolbars.js';
 const ROWS = [
   ['Project', 'Proyek'], ['Assign', 'Tetapkan'], ['Edit', 'Ubah'], ['Layout', 'Tata letak'], ['Enterprise', 'Perusahaan'], ['Print', 'Cetak'], ['Action', 'Aksi'], ['Administrator', 'Administrator'],
   ['Bottom Layout', 'Tata letak bawah'], ['Dictionaries', 'Kamus'], ['Display', 'Tampilan'], ['Find', 'Cari'], ['Publish', 'Terbitkan'], ['Reports', 'Laporan'], ['Standard', 'Standar'], ['Tools', 'Alat'],
-  ['Top Layout', 'Tata letak atas'], ['Move', 'Pindah'], ['Activity Critical Path', 'Jalur kritis aktivitas'], ['Check Schedule', 'Periksa jadwal'],
+  ['Top Layout', 'Tata letak atas'], ['Move', 'Pindah'], ['Activity Critical Path', 'Critical Path aktivitas'], ['Check Schedule', 'Periksa jadwal'],
   ['Activities', 'Aktivitas'], ['Second Activities', 'Aktivitas kedua'], ['WBS', 'WBS'], ['Resource Assignments', 'Penugasan sumber daya'], ['Work Products and Documents', 'Produk kerja dan dokumen'], ['Expenses', 'Biaya lain'],
   ['Thresholds', 'Ambang batas'], ['Issues', 'Isu'], ['Risks', 'Risiko'], ['Assign Baselines...', 'Tetapkan baseline...'], ['Maintain Baselines...', 'Kelola baseline...'], ['Set Default Project...', 'Atur proyek default...'],
   ['Resources...', 'Sumber daya...'], ['Resources by Role...', 'Sumber daya menurut peran...'], ['Roles...', 'Peran...'], ['Activity Codes...', 'Kode aktivitas...'], ['Predecessors...', 'Predecessor...'], ['Successors...', 'Successor...'], ['Steps', 'Langkah'],
@@ -32,14 +32,14 @@ const ROWS = [
   ['Table', 'Tabel'], ['Gantt Chart', 'Bagan Gantt'], ['Activity Network', 'Jaringan aktivitas'], ['Relationship Lines', 'Garis hubungan'], ['Chart View', 'Tampilan bagan'], ['Hide Left Column', 'Sembunyikan kolom kiri'], ['Hide Top Window', 'Sembunyikan jendela atas'],
   ['Arrange Children', 'Atur anak'], ['Align Children', 'Ratakan anak'], ['Chart Box Template', 'Templat kotak bagan'],
   ['Move Up', 'Naikkan'], ['Move Down', 'Turunkan'], ['Move Left', 'Geser kiri'], ['Move Right', 'Geser kanan'],
-  ['Backward Resource Driven Critical Path', 'Jalur kritis berbasis sumber daya mundur'], ['Increase Maximum Multiple Critical Path Count', 'Tambah jumlah maksimum jalur kritis'], ['Maximum Multiple Critical Path Count', 'Jumlah maksimum jalur kritis'],
-  ['Decrease Maximum Multiple Critical Path Count', 'Kurangi jumlah maksimum jalur kritis'], ['Select Maximum Multiple Critical Path Count', 'Pilih jumlah maksimum jalur kritis'], ['Enable Group and Sort', 'Aktifkan kelompok dan urutan'],
-  ['Backward Activity Critical Path', 'Jalur kritis aktivitas mundur'], ['Forward Activity Critical Path', 'Jalur kritis aktivitas maju'],
+  ['Backward Resource Driven Critical Path', 'Critical Path berbasis sumber daya mundur'], ['Increase Maximum Multiple Critical Path Count', 'Tambah jumlah maksimum Critical Path'], ['Maximum Multiple Critical Path Count', 'Jumlah maksimum Critical Path'],
+  ['Decrease Maximum Multiple Critical Path Count', 'Kurangi jumlah maksimum Critical Path'], ['Select Maximum Multiple Critical Path Count', 'Pilih jumlah maksimum Critical Path'], ['Enable Group and Sort', 'Aktifkan kelompok dan urutan'],
+  ['Backward Activity Critical Path', 'Critical Path aktivitas mundur'], ['Forward Activity Critical Path', 'Critical Path aktivitas maju'],
   ['Schedule Check Settings', 'Pengaturan pemeriksaan jadwal'], ['Relationship Types', 'Jenis hubungan'], ['Logic', 'Logika'], ['Negative Lags', 'Lag negatif'], ['Positive Lags', 'Lag positif'], ['Long Lags', 'Lag panjang'], ['Hard Constraints', 'Batasan keras'], ['Soft Constraints', 'Batasan lunak'],
   ['Large Float', 'Float besar'], ['Negative Float', 'Float negatif'], ['Large Durations', 'Durasi besar'],
   ['Invalid Progress Dates - Incomplete activities before the data date', 'Tanggal progres tidak valid - aktivitas belum selesai sebelum data date'], ['Invalid Progress Dates - Activities with actual dates after the data date', 'Tanggal progres tidak valid - aktivitas dengan tanggal aktual setelah data date'],
   ['Resource / Cost - Activities that do not have an expense or a resource assigned', 'Sumber daya / biaya - aktivitas tanpa biaya atau sumber daya'], ['Late Activities - Activities scheduled to finish later than the project baseline', 'Aktivitas terlambat - dijadwalkan selesai setelah baseline proyek'],
-  ['Activities Missing Baseline', 'Aktivitas tanpa baseline'], ['Out of Sequence Activities', 'Aktivitas di luar urutan'],
+  ['Activities Missing Baseline', 'Aktivitas tanpa Baseline'], ['Out of Sequence Activities', 'Aktivitas di luar urutan'],
 ];
 const OTHER = {
   'ws.rb.p6_na': ['Not available yet', 'Belum tersedia'],
