@@ -1550,6 +1550,15 @@ export const CATALOG = [
   "cluster": "mods"
  },
  {
+  "id": "F188",
+  "name": "Google Drive and Sheets: open from Drive, save to Drive, the activity table to a Google Sheet and back with a review",
+  "short": "Google Drive and Sheets",
+  "category": "exchange",
+  "tier": 3,
+  "stories": 6,
+  "cluster": "gds"
+ },
+ {
   "id": "F187",
   "name": "BIM workspace: the reference ten-tab ribbon, File menu, docks and view tabs for IFC models",
   "short": "BIM workspace",

@@ -10,6 +10,7 @@ import { APP_VERSION } from '../../version.js';
 import { EMOJI, faceOf } from '../../community/reactions.js';
 import { STYLES, SKINS, normalizeStyle, tokensOf, directionOf } from '../../dashboard/styles.js';
 import { loadStyleFonts } from '../../dashboard/styleFonts.js';
+import { bestEffort } from '../../util/safe.js';
 import { engineApi } from '../../engine/engineApi.js';
 
 injectCss('com', css);
@@ -113,7 +114,7 @@ export function useCmLook() {
   React.useEffect(() => { const f = () => bump(n => n + 1); lookSubs.add(f); return () => lookSubs.delete(f); }, []);
   const set = React.useCallback((patch) => {
     look = normalizeStyle({ ...look, ...patch });
-    try { localStorage.setItem(LOOK_KEY, JSON.stringify(look)); } catch { /* blocked storage: this session only */ }
+    try { localStorage.setItem(LOOK_KEY, JSON.stringify(look)); } catch (e) { bestEffort('community look: blocked storage, this session only')(e); }
     loadStyleFonts(look);
     lookSubs.forEach(f => f());
   }, []);
