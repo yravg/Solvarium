@@ -35,6 +35,8 @@ export const RELEASES = [
       t('dash', 'dash-add-page', 'Open a tile\'s editor and pick Format.')),
     e('DFS-4', 'new', 'Dashboard charts draw your project', 'Scatter, time x location, network, Gantt strip, distributions, materials Gantt and scenario comparison read the open schedule. Skedy knows every chart by name, paints one tile\'s look onto a page and sets a page\'s style or dark mode through a proposal card. The Format tab gets the palette From page style / Custom switch and a middle value for the 3-colour scale.',
       t('dash', 'dash-add-page', 'Add a scatter or network tile on your project.')),
+    e('DFS-5', 'new', 'Each dashboard style shows its own detail', 'Ledger gets a toolbar with keyboard keys, Editorial a numbered margin of findings, Console a command line (filter, style, export), Tactile a sliding Week / Month switch and Poster a giant headline number. B styles draw the y axis as a column and A1 lines draw in. KPI cards fit their numbers in every style, a series colour that would be hard to see in dark mode is drawn with a readable palette colour, the template gallery follows the style, and a page or template with an unknown style says so.',
+      t('dash', 'dash-style', 'Pick Console or Poster under Style.')),
   ] },
   { id: 'cpa-11', date: '2026-11-04', title: 'Community add-ins', entries: [
     e('CPA-5', 'new', 'Fragnet and EOT kit, Field progress capture', 'Install them from the Store; each opens from the Add-ins ribbon. Fragnet: a delay event becomes one fragnet activity before or after the activity it holds up, with the finish shift and a draft EOT notice for review; Accept inserts it as one undo step. Field progress: pick a CSV sheet, preview matched and refused rows, set the data date, then propose progress.',
