@@ -80,11 +80,21 @@ export const DASH_CASES = [
   { q: 'change the pie to a bar chart', tool: 'set_query', args: { widget: 'w6', form: 'histogram' } },
   { q: 'show the banana curve monthly', tool: 'set_query', args: { widget: 'w5', period: 'month' } },
   { q: 'filter the dashboard to superstructure', tool: 'set_filters', args: { wbs: 'Superstructure' } },
+  // DFS-010: format requests (the series by name on the board, the one tile the format fits when none is named)
+  { q: 'make the late curve red', tool: 'format_widget', args: { widget: 'w5', format: { series: { 'Late (ALAP) cumulative': { color: '#DC2626' } } } } },
+  { q: 'hide the legend', tool: 'format_widget', args: { widget: 'w5', format: { legend: { position: 'hidden' } } } },
+  { q: 'top 5 only on the pie', tool: 'format_widget', args: { widget: 'w6', format: { sort: { by: 'value', dir: 'desc' }, top: { n: 5, from: 'top', other: true } } } },
+  { q: 'start the axis at zero', tool: 'format_widget', args: { widget: 'w5', format: { axes: { y: { min: 0 } } } } },
+  { q: 'show data labels on the banana curve', tool: 'format_widget', args: { widget: 'w5', format: { labels: { show: true } } } },
+  { q: 'put the legend at the bottom', tool: 'format_widget', args: { widget: 'w5', format: { legend: { position: 'bottom' } } } },
 ];
+/** the cost the DASH_CASES see: each activity's crew rate x units x duration as a fixed amount (the rated fallback, no inputs needed) */
+export const dashEvalCtx = (project) => ({ startIso: '2024-07-15', priced: Object.fromEntries(project.activities.map(a => [a.id, { td: 0,
+  fixed: Object.entries(a.req || {}).reduce((s, [k, u]) => s + u * (((project.resources || []).find(r => r.id === k) || {}).rate || 0) * a.dur, 0) }]).filter(([, c]) => c.fixed > 0)) });
 /** the board the DASH_CASES are asked on: one page of the Executive summary template */
 export const dashEvalBoard = () => ({ boards: { pages: [{ id: 'page-tpl-exec', title: TEMPLATES[0].name, filters: { wbs: 'All', phase: 'All', responsible: 'All', period: 'week' }, widgets: TEMPLATES[0].widgets }] } });
 /** the rule parser's call for one request on `dash` -> { tool, args } | null */
-export const dashAnswer = (project, schedule, dash, q) => resolveDash({ project, schedule, dash }, parseDashIntent(project, q));
+export const dashAnswer = (project, schedule, dash, q, ctx = dashEvalCtx(project)) => resolveDash({ project, schedule, dash, ctx }, parseDashIntent(project, q));
 export function scoreDashCase(c, got) {
   if (!got) return { pass: false, why: 'not read as a dashboard request' };
   if (got.tool !== c.tool) return { pass: false, why: `tool ${got.tool}, want ${c.tool}` };
