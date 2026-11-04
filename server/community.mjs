@@ -11,6 +11,8 @@ import { mentionsIn } from './collab.mjs';
 import { out as auditOut } from './audit.mjs';
 import { FORMAT, packHash, validatePack } from '../app/src/community/repro.js';
 import { statusFor, nextStatus, entryFor, releaseNotePosts } from '../app/src/community/statusSync.js';
+import { EMOJI_KINDS } from '../app/src/community/reactions.js';
+
 
 export const APP = 'solvarium';
 const RATE = { post: [5, 3600e3], comment: [30, 3600e3], report: [20, 3600e3] };
@@ -159,7 +161,7 @@ export function createCommunity({ db, auth, audit, collab = null, now = () => Da
     mergedInto: N(p.merged_into), reactions: reactions || { same: 0, helpful: 0 }, createdAt: p.created_at, updatedAt: p.updated_at,
   });
   const outComment = (c, reactions) => ({ id: Number(c.id), postId: Number(c.post_id), parentId: N(c.parent_id), author: c.author, authorId: c.user_id || null,
-    body: c.body, system: !!Number(c.system), staff: !!Number(c.staff), hidden: !!Number(c.hidden), reactions: { helpful: (reactions && reactions.helpful) || 0 }, createdAt: c.created_at });
+    body: c.body, system: !!Number(c.system), staff: !!Number(c.staff), hidden: !!Number(c.hidden), reactions: { ...(reactions || {}), helpful: (reactions && reactions.helpful) || 0 }, createdAt: c.created_at });
   const postOut = async (p) => outPost(p, (await reactionsOf([Number(p.id)])).get(Number(p.id)));
   const systemComment = async (post, text) => {
     await db.run('INSERT INTO community_comments (post_id, parent_id, user_id, author, body, system, staff, created_at) VALUES (?, NULL, NULL, ?, ?, 1, 1, ?)', post.id, 'Solvarium', escapeHtml(text), iso());
@@ -312,7 +314,7 @@ export function createCommunity({ db, auth, audit, collab = null, now = () => Da
 
     async react(user, q, id, b = {}) {
       const app = appOf(q), { p } = await readable(user, app, id);
-      if (!['same', 'helpful'].includes(b.kind)) throw new HttpError(400, 'React with same or helpful.');
+      if (!['same', 'helpful', ...EMOJI_KINDS].includes(b.kind)) throw new HttpError(400, 'React with same, helpful or one of: ' + EMOJI_KINDS.join(', ') + '.');
       let cid = 0;
       if (b.commentId != null) {
         if (b.kind === 'same') throw new HttpError(400, '"I see this too" is for the post.');

@@ -146,6 +146,10 @@ try {
   ok((await call('POST', C + '/posts/' + pid + '/react', { kind: 'same' }, vi)).body.reactions.same === 1, 'a second press takes it back');
   ok((await call('POST', C + '/posts/' + pid + '/react', { kind: 'helpful', commentId: sc.body.id }, ana)).body.reactions.helpful === 1, 'helpful on a reply');
   ok((await call('POST', C + '/posts/' + pid + '/react', { kind: 'same', commentId: sc.body.id }, ana)).status === 400, '"I see this too" on a reply: 400');
+  ok((await call('POST', C + '/posts/' + pid + '/react', { kind: 'party' }, vi)).body.reactions.party === 1, 'an emoji reaction on the post');
+  ok((await call('POST', C + '/posts/' + pid + '/react', { kind: 'heart', commentId: sc.body.id }, ed)).body.reactions.heart === 1, 'an emoji reaction on a reply');
+  ok((await call('GET', C + '/posts/' + pid, null, ana)).body.comments.find(c => c.id === sc.body.id).reactions.heart === 1, 'the reply carries its emoji count');
+  ok((await call('POST', C + '/posts/' + pid + '/react', { kind: '<script>' }, vi)).status === 400, 'an unknown reaction kind: 400');
   ok((await call('POST', C + '/posts/' + pid + '/accept', { commentId: sc.body.id }, ed)).status === 403, 'someone else cannot mark the answer');
   ok((await call('POST', C + '/posts/' + pid + '/accept', { commentId: sc.body.id }, ana)).body.accepted === sc.body.id, 'the poster marks the staff reply as the answer');
   ok((await call('POST', C + '/posts/' + pid, { body: '<p>hijack</p>' }, ed)).status === 403, 'someone else cannot edit the post');

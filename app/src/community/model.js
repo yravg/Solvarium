@@ -64,7 +64,7 @@ export function rowOf(p, { now = Date.now(), t }) {
     replies: t(p.replies === 1 ? 'ws.com.reply_1' : 'ws.com.replies_n', { n: p.replies || 0 }),
     status: p.status || null, type: t('ws.com.type_' + p.type),
     repro: p.repro ? t('ws.com.repro_chip', { n: p.repro.activities, profile: p.repro.profile }) : null,
-    card: p.card || null, staff: !!p.staffReplied, locked: !!p.locked, same: p.same || 0, views: p.views || 0, channel: p.channel,
+    card: p.card || null, staff: !!p.staffReplied, locked: !!p.locked, same: p.same || 0, views: p.views || 0, emoji: p.emoji || {}, channel: p.channel,
   };
 }
 
