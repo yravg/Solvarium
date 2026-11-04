@@ -3,7 +3,7 @@
 Roadmap: [../roadmap/ifc-bim-3d.md](../roadmap/ifc-bim-3d.md). PRD: [../requirements/ifc-bim-3d.prd.md](../requirements/ifc-bim-3d.prd.md).
 Matrix: [../requirements/ifc-bim-3d.coverage.md](../requirements/ifc-bim-3d.coverage.md).
 Canvas: https://claude.ai/artifact/PKGSYTJazLbpz5T6dFNpBy (source `docs/design/ifc3d-canvas/`, listed in `E:/devSchedule/mockups/INDEX.md`).
-Rewritten after every finished step. Updated 2026-11-04, branch `main`.
+Rewritten after every finished step. Updated 2026-11-04 (session bim-b1), branch `main`.
 
 ## Status
 
@@ -38,6 +38,22 @@ Rewritten after every finished step. Updated 2026-11-04, branch `main`.
 - Embed calls (from headers): `IfcModel.create`, `ifc.load(arrayBuffer)`, `new Viewer3D(canvas, { onPick })`, `setModel`,
   `setColors`, `setSection`, `vis.isolate`. The viewer is about 9 app modules; the engine is the clean part.
 
+## Step 1 findings (2026-11-04)
+
+- Pin: tag `bimcraft-v0.8.1` = commit a538e4330319a2ee4d371a58c68b149d372762b1. Cache `app/.cadcraft/src` (shallow git fetch of that sha).
+- Import tree: `app/ifc/` is 24 flat ES modules; the only import from outside the folder is `manifold-3d` (optional, by bare name; we
+  pass the module to `IfcAPI.Init({ manifold })` instead of an import map). `open-async.js` builds a Worker from `step.js` via
+  `import.meta.resolve` + blob URLs.
+- manifold-3d 3.5.4 is not in the repo: upstream fetches it from getcadcraft.com/assets/vendor/ by the sizes and sha256 in its
+  `devshell/vendor.json`. The build does the same (LICENSE, SOURCE.txt, manifold.js, manifold.wasm only) and refuses any mismatch.
+  The `oracles` list (web-ifc, opencascade) is never read.
+- Output allow-list: LICENSE, NOTICE, `cadcraft.build.json`, `ifc/*.js`, `manifold-3d/{LICENSE,SOURCE.txt,manifold.js,manifold.wasm}`;
+  anything else or any MPL / GPL text fails `checkOutput`.
+- Not done here (for the UI session): three.js is not added yet (no user of it before the viewer); there is no in-app About /
+  licences page, so the Apache-2.0 credit (CadCraft cc-ifc, manifold-3d) must be added with the first screen that uses the engine;
+  production CSP (`deploy/serve.mjs`) gives the app page no `'wasm-unsafe-eval'` and no `worker-src blob:`, which the engine needs;
+  `deploy/deploy.sh` does not copy `app/public/cadcraft/` yet (GridCraft has `gridcraft_output`).
+
 ## Open questions (owner)
 
 Q1 CadCraft + three.js as dependencies (recommended: yes, engine only, pinned) · Q2 B1 scope · Q3 where model files live ·
@@ -53,7 +69,5 @@ Q4 clash in scope · Q5 BIM edition flag · Q6 accept a pre-1.0 engine with a pi
 
 ## Next step
 
-Owner, 2026-11-04, to this session: "Do what not done, once finish, inform main session to build". Taken as the go for B1
-with the recommended answers to Q1 (CadCraft cc-ifc engine + three.js, pinned) and Q2 (B1 scope as in the PRD); Q3 to Q6
-keep their recommendations until the owner says otherwise. Build starts at roadmap step 1 (pin + `build-cadcraft.mjs` +
-`test:cadcraft-pin`), with this handoff and the roadmap as the brief.
+Step 2: engine adapter `app/src/bim/engine.js` with `test:bim-engine` (synthetic IFC2X3 / IFC4 / IFC4X3). After that this
+session stops (owner scope change); steps 3 to 7 go to the session rebuilding the PRD and canvas.
