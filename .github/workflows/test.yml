@@ -132,6 +132,7 @@ jobs:
       - run: npm run test:dashboard
       - run: npm run test:dashboard-templates
       - run: npm run test:dash-gen
+      - run: npm run test:dash-gen-ai
       - run: npm run test:dashboard-board
       - run: npm run test:dashboard-panes
       - run: npm run test:dashboard-agent

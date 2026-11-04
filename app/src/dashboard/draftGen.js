@@ -1,0 +1,110 @@
+// AUTO-DASH step 5 (AD-20): the model drafts a new template as JSON in the grammar shape of templateGen.js. A draft is used only after
+// schema -> coercion (allowed forms, catalogue ids; the source always comes from the catalogue row) -> fill -> gatePage. A rejected draft
+// goes back to the model with the reasons for MAX_REPAIRS bounded repair tries; then the user sees the reasons. The result is a pending
+// dashboard proposal (the dashTurn shape): nothing reaches the board before Accept. The model is an injected async function, so tests
+// pass a recorded one and no model call happens there.
+//
+//   draft: { name, question?, audience?, kind?, slots: [{ catalogue: 'C38', form?, label, period?, target?, vs? }] }  (7-9 slots, status first)
+import { CATALOGUE } from './catalogue.js';
+import { normalizeDescription, FORM_KEYS, PERIODS } from './describe.js';
+import { evaluateQuery } from './query.js';
+import { gateTile, gatePage } from './gate.js';
+import { messageTitle, AUDIENCES, KINDS } from './templateGen.js';
+import { boardsOf, newPage } from './board.js';
+import { dashHash } from './tools.js';
+
+export const MAX_REPAIRS = 1;
+const CAT = Object.fromEntries(CATALOGUE.map(c => [c.id, c.description]));
+const STATUS = new Set(['kpi', 'kpispark', 'bullet']), ACTION = new Set(['table', 'chips', 'notes']);
+const UNSAFE = /[<>]|javascript:|\bon\w+\s*=|[\u0000-\u001f]/i; // a label is plain text; markup or a handler is refused, not escaped
+const lc = (x) => String(x == null ? '' : x).toLowerCase().trim();
+
+/** model text or object -> { ok, draft } | { ok: false, reasons } (unknown keys dropped, every field checked) */
+export function checkDraft(input) {
+  let d = input;
+  if (typeof d === 'string') { try { d = JSON.parse(d.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { return { ok: false, reasons: ['the draft is not JSON'] }; } }
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return { ok: false, reasons: ['the draft must be one JSON object'] };
+  const reasons = [], text = (x, what, cap) => {
+    if (typeof x !== 'string' || !x.trim()) { reasons.push(what + ' is missing'); return ''; }
+    if (UNSAFE.test(x)) { reasons.push(what + ' holds markup or script; use plain words'); return ''; }
+    return x.trim().slice(0, cap);
+  };
+  const name = text(d.name, 'name', 120);
+  const audience = d.audience == null ? 'planner' : AUDIENCES.some(a => a.id === lc(d.audience)) ? lc(d.audience) : (reasons.push('unknown audience ' + JSON.stringify(String(d.audience).slice(0, 40))), '');
+  const kind = d.kind == null ? 'building' : KINDS.some(k => k.id === lc(d.kind)) ? lc(d.kind) : (reasons.push('unknown kind ' + JSON.stringify(String(d.kind).slice(0, 40))), '');
+  if (!Array.isArray(d.slots) || d.slots.length < 7 || d.slots.length > 9) return { ok: false, reasons: [...reasons, 'slots must be a list of 7-9 tiles'] };
+  const slots = d.slots.map((s, i) => {
+    const at = 'tile ' + (i + 1);
+    if (!s || typeof s !== 'object') { reasons.push(at + ' is not an object'); return null; }
+    const cat = String(s.catalogue || '').toUpperCase();
+    if (!CAT[cat]) { reasons.push(at + ': unknown catalogue id ' + JSON.stringify(String(s.catalogue).slice(0, 20))); return null; }
+    const form = s.form == null ? CAT[cat].form : lc(s.form);
+    if (!FORM_KEYS.includes(form)) { reasons.push(at + ': unknown form ' + JSON.stringify(String(s.form).slice(0, 30))); return null; }
+    if (s.period != null && !PERIODS.includes(lc(s.period))) { reasons.push(at + ': unknown period ' + JSON.stringify(String(s.period).slice(0, 20))); return null; }
+    const label = text(s.label, at + ' label', 40); if (!label) return null;
+    const vs = s.vs == null ? undefined : text(s.vs, at + ' vs', 20) || undefined;
+    return { catalogue: cat, form, label, ...(s.period != null ? { period: lc(s.period) } : {}), ...(Number.isFinite(+s.target) && s.target !== null && s.target !== '' ? { target: +s.target } : {}), ...(vs ? { vs } : {}) };
+  });
+  if (reasons.length) return { ok: false, reasons };
+  return { ok: true, draft: { name, question: text(d.question, 'question', 200) || name, audience, kind, slots } };
+}
+
+// status tiles share row 0, the rest go two to a row
+function layoutOf(slots) {
+  const top = slots.filter(s => STATUS.has(s.form)).length || 1;
+  let k = 0;
+  return slots.map((s, i) => (i < top && STATUS.has(s.form) ? { x: i * 12 / top, y: 0, w: 12 / top, h: 2 } : { x: (k % 2) * 6, y: 2 + 4 * Math.floor(k++ / 2), w: 6, h: 4 }));
+}
+
+/** a checked draft -> { page, gate, reasons } (reasons = what the model must fix; empty when the page passes) */
+export function fillDraft(draft, project, schedule, ctx = {}) {
+  const L = layoutOf(draft.slots), widgets = [], reasons = [];
+  // shortcut: mirrors fillTemplate (templateGen.js), whose labels come from its private key table; merge once fillTemplate takes a label
+  draft.slots.forEach((s, i) => {
+    const d = CAT[s.catalogue], r = normalizeDescription({ ...d, id: 'w' + (i + 1), title: s.label, form: s.form, query: { ...d.query, ...(s.period ? { period: s.period } : {}) }, layout: L[i] });
+    if (!r.ok) { reasons.push('tile ' + (i + 1) + ': ' + r.error); return; }
+    const res = evaluateQuery(project, schedule, r.value.query, ctx), title = messageTitle(r.value, res, s.label, s);
+    const w = { ...r.value, title: title || s.label }, f = gateTile(w, res, ctx);
+    if (!title) reasons.push('tile ' + (i + 1) + ' (' + s.label + '): no value to state on this project');
+    f.forEach(x => reasons.push('tile ' + (i + 1) + ' ' + x.rule + ': ' + x.why + ' - ' + x.fix));
+    widgets.push(w);
+  });
+  const page = { id: 'page-draft', title: draft.name, filters: { wbs: 'All', phase: 'All', responsible: 'All', period: 'week' }, widgets,
+    gen: { template: 'draft', question: draft.question, audience: draft.audience, kind: draft.kind, source: 'Drafted by Skedy' } };
+  const gate = gatePage(page, project, schedule, ctx);
+  for (const f of gate.failures) { const m = (f.tile ? f.tile + ' ' : '') + f.rule + ': ' + f.why + ' - ' + f.fix; if (!reasons.some(r => r.endsWith(f.why + ' - ' + f.fix))) reasons.push(m); }
+  return { page, gate, reasons: gate.pass && !reasons.length ? [] : reasons };
+}
+
+const PROMPT = (ask) => ['Draft one dashboard page as JSON only, no prose. Shape: { "name", "question", "audience" (' + AUDIENCES.map(a => a.id).join(', ') + '), "kind" (' + KINDS.map(k => k.id).join(', ') + '),',
+  '"slots": 7-9 of { "catalogue": id, "form", "label", "period"?, "target"?, "vs"? } }. Order: KPI status tiles first, then cause charts, then action tables.',
+  'Labels are short plain words; the value is added from data. Catalogue: ' + CATALOGUE.map(c => c.id + ' ' + c.description.title + ' (' + c.description.form + ')').join('; ') + '.',
+  'Question: ' + ask].join('\n');
+
+/** ask -> the model drafts -> checked, filled, gated; one bounded repair loop. -> { ok, reply, tries } (reply = a chat message; a proposal when ok) */
+export async function draftTemplate(env, ask, model, maxRepairs = MAX_REPAIRS) {
+  const msgs = [{ role: 'user', content: PROMPT(String(ask).slice(0, 500)) }];
+  let reasons = [], tries = 0;
+  while (tries <= maxRepairs) {
+    tries++;
+    let out; try { out = await model(msgs); } catch (e) { reasons = ['the model did not answer: ' + String((e && e.message) || e).slice(0, 120)]; break; }
+    const c = checkDraft(out);
+    if (c.ok) {
+      const f = fillDraft(c.draft, env.project, env.schedule, env.ctx || {});
+      if (!f.reasons.length) return { ok: true, tries, reply: proposalOf(env, f.page) };
+      reasons = f.reasons;
+    } else reasons = c.reasons;
+    msgs.push({ role: 'assistant', content: typeof out === 'string' ? out : JSON.stringify(out) }, { role: 'user', content: 'The draft was refused:\n- ' + reasons.join('\n- ') + '\nSend the corrected JSON only.' });
+  }
+  return { ok: false, tries, reasons, reply: { role: 'agent', mode: 'rules', chips: [], warn: true, text: 'The drafted page did not pass the quality gate:\n- ' + reasons.join('\n- ') } };
+}
+
+// the pending proposal of dashTurn / dashApp: Accept writes `after` (if the board still hashes to `before`); nothing before that
+function proposalOf(env, page) {
+  const pages = boardsOf(env.dash).pages, id = newPage(pages, '').id, pg = { ...page, id };
+  const p = { tool: 'create_from_template', title: 'Create page "' + pg.title + '" drafted by Skedy', label: 'Dashboard: create page ' + pg.title, page: id,
+    diff: ['+ page "' + pg.title + '" drafted by Skedy, passed the quality gate, ' + pg.widgets.length + ' widgets', ...pg.widgets.map(w => '+ ' + w.title + ' · ' + w.form)],
+    before: env.dash == null ? null : env.dash, after: { ...(env.dash || {}), boards: { pages: [...pages, pg] } } };
+  return { role: 'agent', mode: 'rules', chips: [], text: p.title + '. Nothing changes before Accept.',
+    proposal: { status: 'pending', summary: p.title, scenarioName: 'Dashboard', editCount: 0, dash: { ...p, call: { tool: 'create_from_template', args: {} }, words: {}, hash: dashHash(p.after) } } };
+}
