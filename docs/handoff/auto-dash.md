@@ -62,3 +62,25 @@ None. (test-dash-format-ui flake fixed: Vite HMR reload from other sessions; HMR
 ## Next step
 
 Step 6 (stress, autodash-stress). Step 8 done; open from 8: real-board raster for the look score, owner check of the decisions above. Open from 7: the A04 audience question card, avoid-form lessons, reading stress lessons in profileOf.
+
+## Leftovers closed (2026-11-05, autodash-rest)
+
+| Item | State | Evidence |
+|---|---|---|
+| A04 "Who reads it?" | done | 6de89eaf2: no audience named or remembered -> choice chips (ref kind `say`), Planner first "(default)", answer remembered (dashDoor `remember`). test:dash-gen-ai 48, test:dash-gallery-ui (browser) |
+| Avoid-form lessons | done | 6de89eaf2: board save writes `{ dropped: form }` per removed / switched-away form (state/dashboard.js, `formsDropped`); 2 rows = avoided; reply says "you removed it twice". test:dash-auto |
+| Stress lessons read | done (reader) | 07897ed6a: profileOf `known` = `dash:<C>:<cause>` rows whose cause holds; autoDash names them. The rows reach the store only when autodash-stress commits stressLessons.js + its App.jsx line (not on main at 07897ed6a) |
+| R8 shared scale | done | 74e425f90: same row + form + unit = compared, one value range; failure carries `scale`, fix-all applies it after relayout. 300/300 templates still pass |
+| Measured text fit | done | d6ddd6e1c: canvas measureText (OffscreenCanvas or canvas) in the look font at 12 px; Node keeps 0.56 em. All Riverside gallery cards pass in the browser |
+| Recreate look score | done | 1b8f08ca7: the recreated page drawn off screen by the board Grid, pageSvg -> image -> 96x64 raster. Real screenshot case: 0.94 (structure 1.00, look 0.79), was 0.84 / 0.47 |
+| fillTemplate label | done | 5e56cc574: `templateGen.fillTile(desc, label, opts, ...)` shared by fillTemplate and fillDraft |
+| suites.md rows | handed to lead | file held by claude-ifc3d |
+| Browser Fix all | done, with a made failure | 0659428a7: no template fails on the demos (probe: construction, j30, j120 0 fails; tiny drag networks fail only R12 count, not fixable), so the browser check breaks a gallery page on purpose and runs the app's fixAll in the page; the Fix all button itself is not clicked |
+
+Decisions (decided overnight by lead, owner to confirm):
+- A04: the answer is remembered as soon as it is given (not only on Accept), when no audience was known.
+- Avoid: removing or switching a form away twice on a saved page = avoided; a removed page or a new board teaches nothing.
+- R8 "compared" = same row, same form, same unit; ranges from Format axis bounds, else the data (bars from zero).
+- Look score: the source is compared with our page without its 30 px header band, drawn 1200 px wide.
+
+Next: owner check of the decisions; when stressLessons.js lands, a browser check that a no-baseline project names the C49 lesson.
