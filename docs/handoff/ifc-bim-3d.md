@@ -24,7 +24,8 @@ Rewritten after every finished step. Updated 2026-11-04 (session bim-b1), branch
 | B1 rows BIM-111, 115, 116, 003 | done, part open | File menu Open / Close Project / Save (a version of the schedule project) / Quit; unsaved mark; Keyboard Shortcuts dialog and ribbon tabs as one tab stop (arrows); Cancel an open (worker stopped, next open restarts it); test-f187-ui. Open: New, Save As, Projects and Versions, Online Projects, Export to IFC (B3: model store / IFC writer, owner question Q3); version label in the title (the file name shows) |
 | B2 Selection tab (BIM-137) | done | Select Previous / Next, Invert, By Type, By Color, Entire Family / Category, Copy GUIDs / Source IDs; test:bim-ribbon built list, test-f187-ui |
 | B2 Selection Sets (BIM-020, 021, 130, 131, 132, 134) | done, part open | src/bim/sets.js (ext.F187.sets by GlobalId, rules, sig), BimSets.jsx pane / set dialog / Manage window, ribbon Selection Sets tab, Find > Create Selection Set; test:bim-panes, test-f187-ui. Open: Templates, Excel import / export, app-made folders (BIM-135, 136: B3); right-click menu on the set tree (not in the reference help) |
-| B2 rest | in progress | owner said keep going (2026-11-04); order: colour-coded views, sections and measure, the other B2 rows |
+| B2 Custom Breakdowns, colour-coded views (BIM-140, 141, 061, 063) | done, part open | src/bim/breakdowns.js, BimBreakdowns.jsx (pane, breakdown dialog, Edit Legend, view legend), scene3d setColours, worker op values (engine propValues), view tabs 3D / Orthographic Color Coded; tests test:bim-panes, test:bim-scene, test-f187-ui. Open: Templates (B3), Viewer Mode Quantity Takeoffs / Classification (B3), colour by float or zone (BIM-061 partial) |
+| B2 rest | in progress | owner said keep going (2026-11-04); order: sections and measure, the other B2 rows |
 | B3, B4, B5 | open | each needs its own go |
 
 ## How the canvas was made

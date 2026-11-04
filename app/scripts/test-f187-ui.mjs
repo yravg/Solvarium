@@ -368,6 +368,27 @@ for (const scheme of ['light', 'dark']) {
       await pg.keyboard.press('Escape');
       await pg.click(T('bim-dock-building-explorer'));
 
+      // B2 Custom Breakdowns and the colour-coded views (BM15: BIM-140, 141, 063)
+      await pg.click(T('bim-dock-custom-breakdowns'));
+      ok(await pg.isVisible(T('bim-bd-empty')), 'Custom Breakdowns dock: empty until New');
+      await pg.click(T('bim-bd-new')); await pg.fill(D('bim-bd-name'), 'Works by level'); await pg.click(D('bim-bd-addrule')); await pg.click(D('bim-bd-ok'));
+      ok(await pg.isVisible(T('bim-bd-row-level-1-wall')) && /\(2\)/.test(await pg.textContent(T('bim-bd-row-level-1-wall'))), 'Building Level > Category tree with counts');
+      await pg.click(T('bim-view-3d-color-coded-view'));
+      ok(await at('bim-3d', 'data-paint', '2') && /Level 1 \/ Wall/.test(await pg.textContent(T('bim-legend'))), '3D Color Coded View paints the elements and shows the legend');
+      await pg.click(T('bim-cc-only'));
+      ok(await at('bim-3d', 'data-paint', '2 only'), 'Show Only Colored Elements');
+      await pg.click(T('bim-cc-only'));
+      await pg.click(T('bim-bd-new')); await pg.fill(D('bim-bd-name'), 'Fire'); await pg.selectOption(D('bim-bd-by-0'), 'Property'); await pg.fill(D('bim-bd-prop-0'), 'FireRating'); await pg.click(D('bim-bd-ok'));
+      ok(await pg.waitForSelector(T('bim-bd-row-rei60'), { timeout: 8000 }).then(() => true, () => false) && await pg.isVisible(T('bim-bd-row-no-value')), 'a Property breakdown reads the values in the worker; elements without one go to (no value)');
+      await pg.click(T('bim-bd-edit-legend')); await pg.fill(D('bim-legend-rei60'), '#000000'); await pg.click(D('bim-legend-ok'));
+      ok(await pg.getAttribute(T('bim-bd-row-rei60') + ' [data-testid="bim-bd-sw"]', 'data-colour') === '#000000', 'Edit Legend changes a group colour');
+      await pg.click(T('bim-bd-delete'));
+      ok((await pg.inputValue(T('bim-bd-pick'))) === 'b1' && await pg.locator(T('bim-bd-row-rei60')).count() === 0, 'Delete drops the breakdown; the first one is active again');
+      await pg.click(T('bim-tab-view')); await pg.click(T('bim-cmd-ortho-color-coded'));
+      ok(await at('bim-3d', 'data-proj', 'Ortho') && await pg.getAttribute(T('bim-view-orthographic-color-coded-view'), 'aria-selected') === 'true', 'View > Ortho Color Coded: the orthographic colour-coded view');
+      await pg.click(T('bim-view-3d-view'));
+      ok(await at('bim-3d', 'data-paint', ''), 'leaving the colour-coded view ends the colours');
+      await pg.click(T('bim-dock-building-explorer'));
       // B1 rows BIM-111 (File menu), BIM-115 (unsaved mark), BIM-116 (keys), BIM-003 (cancel an open)
       ok(await pg.isVisible(T('bim-dirty')) && /Unsaved changes: \d+/.test(await pg.getAttribute(T('bim-dirty'), 'title')), 'the title carries the unsaved mark after the link edits');
       await pg.focus(T('bim-tab-view')); await pg.keyboard.press('ArrowRight');

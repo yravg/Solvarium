@@ -176,3 +176,15 @@
 .bim-ssm-t tbody tr:focus-visible { outline: 2px solid var(--accent, #0A7473); outline-offset: -2px; }
 .bim-ssm-t tbody tr[draggable="true"] { cursor: grab; }
 .bim-ssm-n { display: inline-flex; align-items: center; gap: 4px; }
+/* Custom Breakdowns and the colour-coded views (BM15) */
+.bim-sw { width: 10px; height: 10px; border-radius: 2px; flex: none; display: inline-block; border: 1px solid rgba(0,0,0,.2); }
+.bim-bd-pick { margin-left: auto; max-width: 110px; font: inherit; font-size: 11px; }
+.bim-bd-quick { display: flex; align-items: center; gap: 6px; padding: 4px 8px; font-size: 11px; color: var(--text-2, #525252); border-top: 1px solid var(--line, #E5E5E5); }
+.bim-bd-quick select { font: inherit; flex: 1; min-width: 0; }
+.bim-num { width: 64px; }
+.bim-cc { display: flex; align-items: center; gap: 12px; font-weight: 500; }
+.bim-cc select { font: inherit; }
+.bim-legend { position: absolute; right: 8px; bottom: 8px; z-index: 2; max-height: calc(100% - 64px); overflow: auto; padding: 6px 10px; border-radius: 6px; font-size: 11px; background: var(--panel, #fff); color: var(--text, #171717); border: 1px solid var(--line-2, #D4D4D4); box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+.bim-legend ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
+.bim-legend li { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.bim-legend em, .bim-legend li em { font-style: normal; color: var(--text-3, #737373); }

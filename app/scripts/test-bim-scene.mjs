@@ -3,7 +3,7 @@
 // predefined views put the whole model in the frustum; render mode, opacity and the selection change the materials and undo cleanly.
 // Node only (fast gate).
 import * as THREE from 'three';
-import { buildModel, boundsOf, viewPose, VIEWS, RENDER_MODES, setRenderMode, setOpacity, select, setHidden, setStates, setDim, elementAt, elementsInRect, combineSel, disposeModel } from '../src/bim/scene3d.js';
+import { buildModel, boundsOf, viewPose, VIEWS, RENDER_MODES, setRenderMode, setOpacity, select, setHidden, setStates, setColours, setDim, elementAt, elementsInRect, combineSel, disposeModel } from '../src/bim/scene3d.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) fails++; };
@@ -118,6 +118,15 @@ select(md, [41]);
 ok(md.group.children[1].material === md.highlight, 'a dimmed element can still be selected');
 select(md, []); setDim(md, null);
 ok(md.group.children[1].material === md.group.children[1].userData.mat, 'ending the dim restores the colour');
+
+console.log('Colour-coded views (BIM-141)');
+const mc = buildModel(meshes);
+setColours(mc, new Map([[40, '#2563EB']]), false);
+ok(mc.group.children[0].material.color.getHexString() === '2563eb' && mc.group.children[1].material === mc.group.children[1].userData.mat && mc.group.children[1].visible, 'a coloured element takes its breakdown colour; the rest keeps its own');
+setColours(mc, new Map([[40, '#2563EB']]), true);
+ok(!mc.group.children[1].visible, 'Show Only Colored Elements hides the rest');
+setColours(mc, null);
+ok(mc.group.children[1].visible && mc.group.children[0].material === mc.group.children[0].userData.mat, 'ending the colour view restores colours and visibility');
 
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
 process.exit(fails ? 1 : 0);

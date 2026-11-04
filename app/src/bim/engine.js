@@ -119,6 +119,17 @@ export function findElements(model, ids, q) {
   }).map(e => e.id);
 }
 
+/** Custom Breakdowns (BIM-140): { [id]: value } of the first property or quantity named prop (any case) on each of ids; missing ones are left out. */
+export function propValues(model, ids, prop) {
+  const want = String(prop || '').trim().toLowerCase(), out = {};
+  if (!want) return out;
+  for (const el of ids) {
+    const p = properties(model, el), hit = [...p.psets, ...p.qsets].flatMap(x => x.props).find(x => String(x.name).toLowerCase() === want);
+    if (hit && hit.value != null && hit.value !== '') out[el] = hit.value;
+  }
+  return out;
+}
+
 export function properties({ api, id }, el) {
   const f = api.file(id), up = f.type(el);
   const attributes = { Class: f.schema.pretty(up) || up, Name: val(f.attr(el, 'Name')), GlobalId: val(f.attr(el, 'GlobalId')) };
