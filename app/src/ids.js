@@ -20,4 +20,6 @@ export const STORAGE_KEYS = Object.freeze({
   wiki: 'airl.wiki.v1',                    // project wiki facts
   scenariosPrefix: 'airl.scenarios.v1:',   // + '<project>|<version>|<name>'
   liveTrainAutoApply: 'airl.liveTrain.autoApply',
+  traces: 'airl.agent.traces.v1',          // A1 turn traces ring (agent/traces.js), local only
+  tracesOn: 'airl.agent.traces.on',        // A1 opt-in switch, off by default
 });

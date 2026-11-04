@@ -3517,6 +3517,8 @@ export default {
   'modelsetuptab.no_key': 'No key',
   'modelsetuptab.not_tested': 'Not tested',
   'modelsetuptab.planner_requests_on_the_riverside_depot': '{benchCases} planner requests on the Riverside Depot demo. A pass needs the right operation, value and exact activities.',
+  'modelsetuptab.traces_on': "Record chat traces (this computer only)",
+  'modelsetuptab.traces_export': "Export traces (JSONL)",
   'modelsetuptab.apply_mode': "Agent apply",
   'modelsetuptab.apply_explain': "Accept required (default) keeps the review step; Auto-apply lets the Agent mode apply a validated proposal of up to 50 activities at once, with Undo. Switch back any time.",
   'modelsetuptab.readiness': 'Readiness',

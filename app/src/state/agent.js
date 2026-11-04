@@ -1,4 +1,5 @@
 // Scheduling agent: model setup and test, the accuracy benchmark, replies, chat sessions, forks, the knowledge network and query answering. Mixed into App (T-08-01).
+import { createTraces, traceRow } from '../agent/traces.js';
 import * as Agent from '../agent/agent.js';
 import { MODES_SAMPLE } from '../agent/samples/modesSample.js';
 import { buildAssuranceNarrative, dcmaHealthScore, runHealth } from '../agent/dcma.js';
@@ -138,6 +139,7 @@ export const agentActions = {
     const tr = turn.trace;
     const steps = tr ? [...tr.map((s, i) => ({ id: s.id, label: s.label, detail: s.detail, elapsedMs: Math.max(1, i + 1 < tr.length ? tr[i + 1].at : elapsedMs) })), ...tpl.filter(s => s.team || s.merge).map(s => ({ ...s, elapsedMs }))] : tpl;
     const t = this.agentPush({ ...msg, elapsedMs, template: cls.templateId, steps, tool: turn.tool, tier: turn.tier });
+    (this._traces ||= createTraces()).record(traceRow({ ts: Date.now(), sessionId: this.state.agent.sessionId, message: turn.text, intentKind: turn.intentKind, args: turn.args, proposal: msg.proposal, mode: msg.mode, elapsedMs })); // A1: opt-in, no-op when off
     if (msg.proposal && this.agentAutoApply) this.setState(s => s, () => this.agentAutoApply(t)); // AGT-003: once the reply is in state (React batches agentPush), a valid Agent proposal goes through Accept in auto-apply mode
   },
   // ---------- agent sessions (history), forks, knowledge network ----------

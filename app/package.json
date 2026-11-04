@@ -83,6 +83,7 @@
     "test:save-undo-ui": "node scripts/test-save-undo-ui.mjs",
     "test:first-run-ui": "node scripts/test-first-run-ui.mjs",
     "test:agent-sessions": "node scripts/test-agent-sessions.mjs",
+    "test:agent-traces": "node scripts/test-agent-traces.mjs",
     "test:dcma-strict": "node scripts/test-dcma-strict.mjs",
     "test:alice": "node scripts/test-alice.mjs",
     "test:f185-ui": "node scripts/test-f185-ui.mjs",

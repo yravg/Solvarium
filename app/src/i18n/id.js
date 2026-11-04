@@ -3517,6 +3517,8 @@ export default {
   'modelsetuptab.no_key': 'Tanpa kunci',
   'modelsetuptab.not_tested': 'Belum diuji',
   'modelsetuptab.planner_requests_on_the_riverside_depot': '{benchCases} permintaan perencana pada demo Riverside Depot. Lolos jika operasi, nilai, dan aktivitasnya tepat.',
+  'modelsetuptab.traces_on': "Rekam jejak chat (hanya komputer ini)",
+  'modelsetuptab.traces_export': "Ekspor jejak (JSONL)",
   'modelsetuptab.apply_mode': "Penerapan Agent",
   'modelsetuptab.apply_explain': "Perlu Accept (bawaan) mempertahankan langkah tinjauan; Terapkan otomatis membuat mode Agent langsung menerapkan usulan tervalidasi hingga 50 aktivitas, dengan Undo. Dapat dikembalikan kapan saja.",
   'modelsetuptab.readiness': 'Kesiapan',

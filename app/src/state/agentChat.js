@@ -171,6 +171,7 @@ export const agentChatActions = {
           if (out.toolArgs) {
             // The model phrases the edit; agent.js decides it (wording and #mentions win).
             const norm = normalizeArgs(p, out.toolArgs, msg, this.state.startDate);
+            turn.args = norm; // A1 trace
             const r = Agent.resolveEditIntent(p, msg, norm.filter, norm, { startDate: this.state.startDate });
             if (r.ok) {
               step('prop', 'Building the proposal'); await reply({
@@ -383,6 +384,7 @@ export const agentChatActions = {
         return { agent: { ...s.agent, msgs } };
       });
       memRecordFor(this, prop, ag, idx, 'rejected');
+      this._traces && this._traces.outcome(prop.id, 'reject');
       this.agentPush({ role: 'agent', text: 'Proposal rejected — schedule unchanged.', chips: [], mode: 'rules' });
       this.pushUpdate('rejected', 'Proposal rejected', prop.summary);
       return;
@@ -514,6 +516,7 @@ export const agentChatActions = {
       });
       this.setState(s => ({ agent: { ...s.agent, brainRev: s.agent.brainRev + 1 } }));
     }
+    this._traces && this._traces.outcome(prop.id, 'accept');
     memLink(this, memRecordFor(this, prop, ag, idx, 'accepted', { before: { finish: before }, after: { finish: after }, unit }, lesson && lesson.id), auto ? 'Auto-apply' : 'Accept');
     if (this.state.dcma) this.runDcmaChecks();
   },

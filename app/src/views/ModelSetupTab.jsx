@@ -1,6 +1,7 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { modelLabel } from '../agent/models.js';
+import { createTraces } from '../agent/traces.js';
 import { Fold, Input, Select, SideNav, StatusPill, Table, Th } from '../design/ui/index.jsx';
 import './models-page.css';
 
@@ -89,6 +90,18 @@ function ProviderCard({ p, hidden }) {
 }
 
 // One row of the connections list; models-health reads the role=img dot and its data-on.
+// A1 turn traces: opt-in switch and JSONL export; rows stay in this browser's storage.
+function TracesRow() {
+  const T = React.useMemo(() => createTraces(), []), [on, setOn] = React.useState(T.on);
+  const exp = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([T.jsonl()], { type: 'application/x-ndjson' })); a.download = 'skedy-traces.jsonl'; a.click(); };
+  return (
+    <div className="md-fld">
+      <label className="md-switch"><input type="checkbox" checked={on} data-testid="models-traces-on" onChange={e => { T.setOn(e.target.checked); setOn(e.target.checked); }} /> {tr('modelsetuptab.traces_on')}</label>
+      <button type="button" className="btn sm" data-testid="models-traces-export" onClick={exp}>{tr('modelsetuptab.traces_export')}</button>
+    </div>
+  );
+}
+
 function ProviderRow({ p, on, onPick }) {
   const [tone, status] = statusOf(p), label = p.name + ' — ' + tr(p.ready ? 'modelsetuptab.connected' : 'modelsetuptab.not_connected');
   return (
@@ -208,6 +221,7 @@ function AgentsPane({ ms, chat, aic, local }) {
             <label className="md-fld">{tr('modelsetuptab.apply_mode')}<Select value={chat.apply} onChange={e => chat.onApply(e.target.value)} data-testid="models-apply-mode"
               options={[{ value: 'accept', label: tr('agenttab.apply_accept') }, { value: 'auto', label: tr('agenttab.apply_auto') }]} /></label>
           ) : null}
+          <TracesRow />
           <div className="md-meta">{tr('modelsetuptab.a_model_only_phrases_the_request_every')} {tr('modelsetuptab.apply_explain')}</div>
         </div>
       </div>
