@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-skin="neutral">
+<head>
+<meta charset="utf-8">
+<title>A10 Zones, placeholder model and baseline from IFC</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="a2.css">
+<link rel="stylesheet" href="alice.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="board"><div class="hd"><div class="hdt"><span class="ey"><span class="tier">MVP</span>A10 · CORE · ALICE</span><h1 class="ttl">Zones, placeholder model and baseline from IFC</h1><p class="ext"><b>Extends:</b> IFC reader and 4D playback (<code>workspace/logic/ifcBind.js</code>), F72 time-location kept, F185 Zones tab</p><p class="ext">Lives in: <b>Recipes · Zones</b>; 4D stays in its IFC window; time-location in F72.</p></div></div><div class="rw"><div class="win">
+<sc-if value="{{is_after}}" hint-placeholder-val="{{ true }}"><div class="v"><img src="img/c-top.png" width="1100" height="155" alt="Solvarium title row, ribbon and project tab row"><div class="mid"><div class="rail"><img src="img/c-rail.png" width="18" height="520" alt="Left icon rail"></div><main class="pg"><div class="band"><h2>Recipes · Harbour Office Block (sample)</h2><span class="tag">F185</span></div><div class="wtabs"><span class="">Recipes</span><span class="">Adjacency</span><span class="">Library</span><span class="">What if</span><span class="on">Zones</span></div><div class="col2e">
+<section class="box"><div class="bar"><strong>Placeholder model (no BIM yet)</strong><span class="sp"></span></div><div class="body"><div class="fld">Levels<span class="inp">3</span></div><div class="fld">Sections per level<span class="inp">3</span></div><div class="fld">Recipes<span class="inp">Column, Slab, Wall</span></div><div class="fld">Quantities<span class="inp">Area = 1200</span></div><div class="acts"><button type="button" class="b2 go">Build model</button></div></div></section>
+<section class="box"><div class="bar"><strong>Re-zoning sweep</strong><span class="sp"></span></div><div class="body"><table class="tbl"><colgroup><col><col><col></colgroup><thead><tr><th>Sections</th><th>Days</th><th>Cost</th></tr></thead><tbody><tr><td>1</td><td>78</td><td>$1.09m</td></tr><tr><td>2</td><td>66</td><td>$1.13m</td></tr><tr><td><b>3</b></td><td><b>62</b></td><td><b>$1.16m</b></td></tr><tr><td>4</td><td>61</td><td>$1.19m</td></tr></tbody></table></div></section></div>
+<section class="box"><div class="bar"><strong>From a BIM model (IFC)</strong><span class="sp"></span></div><div class="body"><table class="tbl"><colgroup><col><col><col></colgroup><thead><tr><th>IFC class</th><th>Elements</th><th>Recipe</th></tr></thead><tbody><tr><td>IfcColumn</td><td>27</td><td><span class="inp">Column</span></td></tr><tr><td>IfcSlab</td><td>9</td><td><span class="inp">Slab</span></td></tr><tr><td>IfcWall</td><td>18</td><td><span class="inp">Wall</span></td></tr></tbody></table><span class="dim">Size and level from each element box; supports from what each element stands on. 4D playback stays in the IFC window.</span></div></section><div class="nflow"><div class="note" style="position:static;max-width:none"><b>Build model</b>: levels x sections x recipes with quantities split; each level stands on the one below.</div><div class="note" style="position:static;max-width:none"><b>Drop an .ifc</b>: classes map to recipes by name; Build makes the baseline from the model.</div></div></main><div class="rail r"><img src="img/c-rrail.png" width="18" height="520" alt="Right icon rail"></div></div><img src="img/c-status.png" width="1100" height="15" alt="Status bar"></div></sc-if>
+</div><div class="aside">
+<div class="card"><span class="lbl">What it must show</span><ul class="must"><li>Placeholder model when there is no BIM</li><li>Re-zoning sweep 1..6 sections with Apply</li><li>IFC class to recipe mapping</li><li>4D playback unchanged</li></ul></div>
+<div class="card"><span class="lbl">Motion</span><div class="motion"><div class="m"><span>Sweep</span><span>rows fill as each run ends</span></div><div class="m"><span>Reduce Motion</span><span>table appears at once</span></div></div></div>
+<div class="card"><span class="lbl">Stories</span><div class="stories"><div class="sto"><div class="sti"><span class="sid">G26</span><span class="src">ALICE</span><span class="stat built">Built</span></div><span class="stt">Placeholder model and re-zoning (9dc193e91)</span></div><div class="sto"><div class="sti"><span class="sid">G15</span><span class="src">ALICE</span><span class="stat built">Built</span></div><span class="stt">Baseline from IFC (b3d317f72)</span></div></div></div>
+<div class="card"><span class="lbl">Where it lives</span><div class="where"><span><b>Code:</b> <code>alice/zones.js</code>, <code>alice/ifcModel.js</code>.</span></div></div>
+</div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1600}}'>
+class Component extends DCLogic {
+state = { v: 'after' };
+renderVals() {
+const v = this.state.v;
+return { is_after: v === 'after', go_after: () => this.setState({ v: 'after' }) };
+}
+}
+</script>
+</body>
+</html>

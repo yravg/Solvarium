@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-skin="neutral">
+<head>
+<meta charset="utf-8">
+<title>A11 Materials, manage update and the owner decisions</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="a2.css">
+<link rel="stylesheet" href="alice.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="board"><div class="hd"><div class="hdt"><span class="ey"><span class="tier later">LATER</span>A11 · LATER · ALICE</span><h1 class="ttl">Materials, manage update and the owner decisions</h1><p class="ext"><b>Extends:</b> Materials (<code>alice/materials.js</code>), data date in the engine, upload guard IMP-004</p><p class="ext">Lives in: <b>Recipes</b> (materials per operation); <b>Assist · PlanLab parity · alice-materials</b>.</p></div></div><div class="rw"><div class="win">
+<sc-if value="{{is_after}}" hint-placeholder-val="{{ true }}"><div class="v"><img src="img/c-top.png" width="1100" height="155" alt="Solvarium title row, ribbon and project tab row"><div class="mid"><div class="rail"><img src="img/c-rail.png" width="18" height="520" alt="Left icon rail"></div><main class="pg"><div class="band"><h2>Recipes · Harbour Office Block (sample)</h2><span class="tag">F185</span></div><div class="col2e">
+<section class="box"><div class="bar"><strong>Materials</strong><span class="sp"></span></div><div class="body"><table class="tbl"><colgroup><col><col><col><col></colgroup><thead><tr><th>Material</th><th>Kind</th><th>Stock</th><th>Use</th></tr></thead><tbody><tr><td>Formwork shutters</td><td>reusable</td><td>4 sets</td><td>Form takes, Cure returns</td></tr><tr><td>Concrete C32</td><td>consumable</td><td>900 m3</td><td>Pour requires el.$.Area*0.25</td></tr></tbody></table></div></section>
+<section class="box"><div class="bar"><strong>Manage update</strong><span class="sp"></span></div><div class="body"><span>Data date day 18: 14 done, 3 started. Apply and What If re-plan only the work left; actual dates stay.</span></div></section></div>
+<div class="isnew" style=""><span class="newtag">NEW</span><section class="box"><div class="bar"><strong>Waiting for the owner</strong><span class="sp"></span></div><div class="body"><table class="tbl"><colgroup><col><col><col></colgroup><thead><tr><th>Row</th><th>What</th><th>Why it waits</th></tr></thead><tbody><tr><td>G17</td><td>Binary .mpp import</td><td>dependency or server converter (MPXJ); MS Project XML is read</td></tr><tr><td>G20</td><td>Subcontractor pooled capacity</td><td>engine change in levelling</td></tr><tr><td>G28</td><td>Exact ties FaS / SaS / FaF / SaF</td><td>engine change to force a zero gap</td></tr><tr><td>G21</td><td>Crane rules (radius, move time)</td><td>no source shows the behaviour</td></tr><tr><td>G30</td><td>Elastic Min / Max</td><td>no source explains it</td></tr></tbody></table></div></section></div>
+<div class="part" style=""><span class="parttag">PARTIAL</span><section class="box"><div class="bar"><strong>Exact ties today</strong><span class="sp"></span></div><div class="body"><span><code>3FaS</code> reads as <code>3SS</code> flagged <code>exact</code>.</span></div></section><div class="note pn" data-pin><b>Exists:</b> recipeMatrix parsePrecedence keeps the exact flag · <b>Missing:</b> a zero gap forced by the engine (owner decision)</div></div><div class="nflow"><div class="note" style="position:static;max-width:none"><b>A reusable material</b>: one operation takes it, another returns it; stock repairs the order.</div><div class="note" style="position:static;max-width:none"><b>Waiting rows</b> are drawn, not hidden: each says which decision unblocks it.</div></div></main><div class="rail r"><img src="img/c-rrail.png" width="18" height="520" alt="Right icon rail"></div></div><img src="img/c-status.png" width="1100" height="15" alt="Status bar"></div></sc-if>
+</div><div class="aside">
+<div class="card"><span class="lbl">What it must show</span><ul class="must"><li>Reusable and consumable materials with stock</li><li>Manage update keeps actuals</li><li>Owner rows listed with the reason</li></ul></div>
+<div class="card"><span class="lbl">Motion</span><div class="motion"><div class="m"><span>None</span><span>static board</span></div><div class="m"><span>Reduce Motion</span><span>static</span></div></div></div>
+<div class="card"><span class="lbl">Stories</span><div class="stories"><div class="sto"><div class="sti"><span class="sid">G7</span><span class="src">ALICE</span><span class="stat built">Built</span></div><span class="stt">Materials (569d5895f)</span></div><div class="sto"><div class="sti"><span class="sid">G27</span><span class="src">ALICE</span><span class="stat built">Built</span></div><span class="stt">Manage update</span></div><div class="sto"><div class="sti"><span class="sid">G28</span><span class="src">ALICE</span><span class="stat partial">Partial</span></div><span class="stt">Exact ties</span><span class="gap"><b>Exists:</b> read as SS / FF flagged exact (recipeMatrix.js) · <b>Missing:</b> zero gap in the engine</span></div><div class="sto"><div class="sti"><span class="sid">G21</span><span class="src">ALICE</span><span class="stat partial">Partial</span></div><span class="stt">Crane rules</span><span class="gap"><b>Exists:</b> fields kept on the resource · <b>Missing:</b> behaviour (no source)</span></div><div class="sto"><div class="sti"><span class="sid">G17</span><span class="src">ALICE</span><span class="stat new">New</span></div><span class="stt">Binary .mpp import (owner)</span></div><div class="sto"><div class="sti"><span class="sid">G20</span><span class="src">ALICE</span><span class="stat new">New</span></div><span class="stt">Subcontractor pooled capacity (owner)</span></div><div class="sto"><div class="sti"><span class="sid">G30</span><span class="src">ALICE</span><span class="stat new">New</span></div><span class="stt">Elastic Min / Max (no source)</span></div></div></div>
+<div class="card"><span class="lbl">Where it lives</span><div class="where"><span><b>Decisions:</b> docs/handoff/alice-parity.md, Open questions (GEN-001).</span></div></div>
+</div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1600}}'>
+class Component extends DCLogic {
+state = { v: 'after' };
+renderVals() {
+const v = this.state.v;
+return { is_after: v === 'after', go_after: () => this.setState({ v: 'after' }) };
+}
+}
+</script>
+</body>
+</html>
