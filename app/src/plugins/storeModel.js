@@ -32,6 +32,20 @@ export function kindOf(m) {
   if ((m.engine || []).length) return 'engine';
   return 'pack';
 }
+// Shows on: where an installed add-in appears, from its manifest (contributes = SolvaMod points, placements of windows and commands,
+// assets = the lists a data pack adds to). [{ k, v? }] in manifest order, no repeats; v = the ribbon group of a ribbon.group placement.
+const POINT_PLACE = { band: 'home_band', homePanel: 'home_panel', statusItem: 'status', slashCommand: 'slash', homeMenuItem: 'home_menu' };
+const AT_PLACE = { 'ribbon.group': 'ribbon', 'gantt.rowMenu': 'gantt_menu', 'gantt.barMenu': 'gantt_menu', 'link.menu': 'gantt_menu', palette: 'palette', 'main.tab': 'tab', 'dock.right': 'dock', 'dock.bottom': 'dock' };
+const ASSET_PLACE = ['calendars', 'checks', 'layouts', 'wiki'];
+export function placesOf(m) {
+  const out = [], seen = new Set(), add = (k, v) => { const id = k + ':' + (v || ''); if (!seen.has(id)) { seen.add(id); out.push(v ? { k, v } : { k }); } };
+  for (const p of Object.keys((m && m.contributes) || {})) if (POINT_PLACE[p]) add(POINT_PLACE[p]);
+  for (const w of (m && m.windows) || []) { for (const p of w.placements || []) add(AT_PLACE[p.at] || 'palette', p.at === 'ribbon.group' ? p.tab : null); add('palette'); } // every window is in the palette (runtime.js)
+  for (const c of (m && m.commands) || []) for (const p of c.placements || []) add(AT_PLACE[p.at] || 'palette', p.at === 'ribbon.group' ? p.tab : null);
+  for (const k of Object.keys((m && m.assets) || {})) add(ASSET_PLACE.includes(k) ? k : 'asset', ASSET_PLACE.includes(k) ? null : k);
+  return out;
+}
+
 export const tierOf = (m) => (m.scopes || []).reduce((t, s) => (RANK[scopeTier(s)] > RANK[t] ? scopeTier(s) : t), 'T0');
 
 export function listings({ catalogue = [], company = [], installed = [], pub = [], coming = [] } = {}) {
