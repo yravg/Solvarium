@@ -20,7 +20,11 @@ import { runtimeFeatures } from '../workspace/registry.js';
 import { openDashProposal } from '../agent/dashApp.js';
 import WidgetEditor from './WidgetEditor.jsx';
 import StylePicker from './StylePicker.jsx';
-import { STYLES, normalizeStyle, tokensOf, densityOf, styleLabel } from './styles.js';
+import { STYLES, normalizeStyle, tokensOf, densityOf, styleLabel, directionOf } from './styles.js';
+import { PageHead, Margin, Keys } from './PageDetails.jsx';
+import { slugOf } from './pageDetails.js';
+import { loadStyleFonts } from './styleFonts.js';
+import { FORM_DRAW } from './forms/index.js';
 import { tileVars } from './format.js';
 import './board.css';
 
@@ -53,14 +57,23 @@ function inlined(svg) {
   });
   c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); return c;
 }
-const svgText = (svg) => new XMLSerializer().serializeToString(inlined(svg));
+// DFS group B: the y axis is an HTML column beside the chart (Chart.jsx .dshb-yax); the file of the chart gets it back as SVG text on its left
+function fileSvg(svg) {
+  const c = inlined(svg), h = +svg.getAttribute('height'), row = svg.parentElement, ax = row && row.classList.contains('dshb-yrow') ? row.querySelector('.dshb-yax') : null;
+  if (!ax) return { text: new XMLSerializer().serializeToString(c), w: +svg.getAttribute('width'), h };
+  const a = ax.getBoundingClientRect(), cw = Math.ceil(a.width), w = +svg.getAttribute('width') + cw, cs = getComputedStyle(ax);
+  const ticks = [...ax.children].map(sp => { const k = sp.getBoundingClientRect(); return `<text x="${(k.right - a.left).toFixed(1)}" y="${(k.top - a.top + k.height * 0.78).toFixed(1)}" text-anchor="end">${esc(sp.textContent)}</text>`; }).join('');
+  c.removeAttribute('xmlns'); c.setAttribute('x', cw);
+  return { text: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><g font-family="${esc(cs.fontFamily)}" font-size="${cs.fontSize}" fill="${cs.color}">${ticks}</g>${new XMLSerializer().serializeToString(c)}</svg>`, w, h };
+}
+const svgText = (svg) => fileSvg(svg).text;
 const bgOf = (el) => { for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (inked(c)) return c; } return 'white'; };
 function pngOf(text, w, h, name, bg) {
   const img = new Image();
   img.onload = () => { const cv = document.createElement('canvas'); cv.width = w * 2; cv.height = h * 2; const g = cv.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, cv.width, cv.height); g.scale(2, 2); g.drawImage(img, 0, 0); cv.toBlob(bl => bl && downloadFile(name + '.png', bl, 'image/png')); };
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(text);
 }
-const savePng = (svg, name) => pngOf(svgText(svg), +svg.getAttribute('width'), +svg.getAttribute('height'), name, bgOf(svg));
+const savePng = (svg, name) => { const f = fileSvg(svg); pngOf(f.text, f.w, f.h, name, bgOf(svg)); };
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const inked = (c) => !!c && c !== 'transparent' && !/^rgba\(.*,\s*0\)$/.test(c);
 const SIDES = [['Top', (k, w) => [k.left, k.top + w / 2, k.right, k.top + w / 2]], ['Right', (k, w) => [k.right - w / 2, k.top, k.right - w / 2, k.bottom]],
@@ -124,20 +137,36 @@ function CodeTile({ w, b, st, title, onRemove }) {
     </div>);
 }
 
-function Tile({ w, res, b, edit, onKey, onGrip, onCorner, onRemove, onDrop, onMark, onEdit, preview, mark, look, pitch, onStyle, sel, onSwitch, onXf, onPainter, paint, painted }) { // mark: canvas D11 ghost of an open agent proposal
+// DFS-020 (canvas F08) the tile header's direction detail: Ledger a count chip and, on a wide chart, the keys its marks take; Editorial the tile's
+// number in the margin's order; Console a status dot and the dash/<page>/ path. A time chart (Chart.jsx Series) takes ← → and Esc.
+const pathOf = (slug) => 'dash/' + slug + '/'; // a path, not prose
+const POINTS = new Set(['kpi', 'stepper', 'table', 'notes', 'pie', 'ranked', 'picture']);
+function HeadDetail({ dir, w, res, n, slug }) {
+  if (dir === 'editorial') return <span className="dshb-idx" aria-hidden="true">{n}</span>;
+  if (dir === 'console') return <><span className={'dshb-dot' + (res && (res.series.length || res.text != null) ? '' : ' off')} aria-hidden="true" />{w.layout.w >= 6 ? <span className="dshb-path" aria-hidden="true">{pathOf(slug)}</span> : null}</>;
+  return null;
+}
+function LedgerChips({ w, res }) {
+  const s = w.form !== 'kpi' && res && res.series, many = s && s.length > 1 && w.form !== 'stepper', rows = s && s.length && (w.form === 'stepper' || s[0].pts.some(p => p.label != null)) && s[0].pts.length > 1 ? s[0].pts.length : 0;
+  const keys = w.layout.w >= 6 && s && s.length && !POINTS.has(w.form) && !FORM_DRAW[w.form];
+  return <>{many || rows ? <span className="dshb-cnt">{many ? tr('ws.wc.dfp_series', { n: s.length }) : w.form === 'stepper' ? rows : tr('ws.wc.dfp_rows', { n: rows })}</span> : null}
+    {keys ? <Keys items={[['←', ''], ['→', tr('ws.wc.dfp_k_point')], [tr('ws.wc.dfp_key_esc'), tr('ws.wc.dfp_k_clear')]]} /> : null}</>;
+}
+
+function Tile({ w, res, b, edit, onKey, onGrip, onCorner, onRemove, onDrop, onMark, onEdit, preview, mark, look, pitch, onStyle, sel, onSwitch, onXf, onPainter, paint, painted, n, slug }) { // mark: canvas D11 ghost of an open agent proposal
   const [menu, setMenu] = React.useState(false), [values, setValues] = React.useState(false), [styles, setStyles] = React.useState(false), [forms, setForms] = React.useState(false), ref = React.useRef(null);
   const own = w.options.style, eff = own ? { ...look, name: own } : look; // DFS-020: a tile override draws in its own style on the page skin and mode
   const L = preview || w.layout, title = w.title || w.id, svg = () => ref.current && ref.current.querySelector('svg.dshb-ch');
   const act = (f) => () => { setMenu(false); setStyles(false); setForms(false); f(); };
   const fmt = w.format || {}, xfOn = !(fmt.interact && fmt.interact.crossFilter === false);
   const app = b.api && b.api.app, st = w.form === ADDIN ? tileState(w, { recordOf, refused: app && app._xRefused }) : null;
-  const run = !st || st.state === 'run' || st.state === 'loading';
+  const run = !st || st.state === 'run' || st.state === 'loading', dir = directionOf(eff.name), bare = w.form === 'kpi' && eff.name !== 'classic'; // dense styles draw KPI cards without the header strip
   return (
-    <section ref={ref} className={'dshb-tile' + (edit ? ' edit' : '') + (preview ? ' moving' : '') + (mark ? ' ghost-' + mark : '') + (painted ? ' painted' : '') + (paint && paint.src ? ' paint-' + paint.src : '')} data-testid={'dash-el-' + w.id} data-ghost={mark || undefined}
+    <section ref={ref} className={'dshb-tile' + (edit ? ' edit' : '') + (preview ? ' moving' : '') + (mark ? ' ghost-' + mark : '') + (painted ? ' painted' : '') + (paint && paint.src ? ' paint-' + paint.src : '') + (bare ? ' bare' : '')} data-testid={'dash-el-' + w.id} data-ghost={mark || undefined}
       aria-label={mark ? title + ' · ' + tr('ws.wc.db_ghost_' + mark) : title}
       data-dstyle={eff.name} style={{ ...(own ? tokensOf(eff) : null), ...tileVars(fmt.tile), '--x': L.x + 1, '--y': L.y + 1, '--w': L.w, '--h': L.h, '--hpx': L.h * pitch.rowH - pitch.gap + 'px' }}>
       {edit ? <button type="button" className="dshb-grip" data-testid={'dash-grip-' + w.id} aria-label={tr('ws.wc.db_grip', { t: title })} onKeyDown={onKey} onPointerDown={onGrip}>⠿ {preview ? tr('ws.wc.db_drop', { w: L.w }) : tr('ws.wc.db_drag')}</button> : null}
-      {run ? <div className="th"><strong style={fmt.title && fmt.title.align ? { textAlign: fmt.title.align } : undefined}>{title}</strong>{w.catalogue ? <span className="dshb-id">{tr('ws.wc.db_id', { id: w.catalogue })}</span> : null}{own ? <span className="dshb-id" data-testid={'dash-own-style-' + w.id} title={tr('ws.wc.db_tile_style', { s: styleLabel(own) })}>{own === 'classic' ? styleLabel(own) : own}</span> : null}
+      {run ? <div className="th"><HeadDetail dir={dir} w={w} res={res} n={n} slug={slug} /><strong style={fmt.title && fmt.title.align ? { textAlign: fmt.title.align } : undefined}>{title}</strong>{w.catalogue ? <span className="dshb-id">{tr('ws.wc.db_id', { id: w.catalogue })}</span> : null}{dir === 'ledger' ? <LedgerChips w={w} res={res} /> : null}{own ? <span className="dshb-id" data-testid={'dash-own-style-' + w.id} title={tr('ws.wc.db_tile_style', { s: styleLabel(own) })}>{own === 'classic' ? styleLabel(own) : own}</span> : null}
         {st && st.rec ? <>{srcBadge(sourceOf(st.rec))}<span className="dshb-id">{[tr('ws.wc.db_x_sandboxed'), ...(st.rec.manifest.scopes || [])].join(' · ')}</span></> : null}
         {mark ? null : <button type="button" className="tm" aria-haspopup="menu" aria-expanded={menu} aria-label={tr('ws.wc.db_menu')} data-testid={'dash-menu-' + w.id} onClick={() => setMenu(!menu)}>⋯</button>}
         {menu ? <div className="dshb-menu" role="menu">
@@ -161,7 +190,7 @@ function Tile({ w, res, b, edit, onKey, onGrip, onCorner, onRemove, onDrop, onMa
       </div> : null}
       {st ? <CodeTile w={w} b={b} st={st} title={title} onRemove={onDrop} /> : <div className="tb">{values
         ? <ValuesTable res={res} fmtT={b.fmtT} decimals={w.options.decimals} testid={'dash-table-' + w.id} onRow={onMark} />
-        : <Chart desc={w} res={res} fmtT={b.fmtT} fmtD={b.fmtD} dataDay={b.dataDay} onMark={onMark} look={lookKey(eff)} day0={b.ctx && b.ctx.day0} sel={sel} />}</div>}
+        : <Chart desc={w} res={res} fmtT={b.fmtT} fmtD={b.fmtD} dataDay={b.dataDay} onMark={onMark} look={lookKey(eff)} day0={b.ctx && b.ctx.day0} sel={sel} caption={bare ? title : undefined} />}</div>}
       {paint ? <button type="button" className={'dshb-paintbtn' + (paint.src === w.id ? ' src' : '')} disabled={paint.src === w.id} data-testid={'dash-paint-' + w.id} onClick={paint.on}>
         {paint.src === w.id ? tr('ws.wc.dff_painter_src') : paint.src ? tr('ws.wc.dff_paint_this', { t: title }) : tr('ws.wc.dff_copy_from', { t: title })}</button> : null}
       {edit ? <span className="dshb-corner" aria-label={tr('ws.wc.db_resize', { t: title })} role="separator" onPointerDown={onCorner} /> : null}
@@ -171,8 +200,8 @@ function Tile({ w, res, b, edit, onKey, onGrip, onCorner, onRemove, onDrop, onMa
 
 // ---------------------------------------------------------------- the 12-column grid of one page
 // DFS-008: cross = the clicked mark's filter of the other tiles (board.js crossOf; on screen only, the viewer too); forms = a viewer's Switch chart
-// (on screen only); painter = { src, keep } of the format painter (DFS-009)
-function Grid({ page: pg0, b, edit, onPage, onEditWidget, ro = true, testid = 'dash-grid', marks, look, cross, setCross, forms, setForms, painter, setPainter }) {
+// (on screen only); painter = { src, keep } of the format painter (DFS-009); ctl = the page detail's board actions (PageDetails.jsx), the main board only
+function Grid({ page: pg0, b, edit, onPage, onEditWidget, ro = true, testid = 'dash-grid', marks, look, cross, setCross, forms, setForms, painter, setPainter, ctl, bar }) { // bar: the cross-filter bar, under the page detail
   const ref = React.useRef(null), [drag, setDrag] = React.useState(null), [painted, setPainted] = React.useState(null), lk = look || normalizeStyle(pg0.style), pitch = pitchOf(lk), ROW_H = pitch.rowH;
   const page = forms && Object.keys(forms).length ? { ...pg0, widgets: pg0.widgets.map(w => (forms[w.id] ? { ...w, form: forms[w.id] } : w)) } : pg0;
   const res = React.useMemo(() => Object.fromEntries(page.widgets.map(w => { if (w.form === ADDIN) return [w.id, null];
@@ -209,6 +238,18 @@ function Grid({ page: pg0, b, edit, onPage, onEditWidget, ro = true, testid = 'd
   const paint = (ids) => { onPage(B.paintFormat(page, painter.src, ids, names), tr('ws.wc.dff_painted_n', { n: ids === 'all' ? page.widgets.length - 1 : ids.length })); setPainted(ids === 'all' ? page.widgets.map(w => w.id).filter(id => id !== painter.src) : ids); setTimeout(() => setPainted(null), 1000); if (!painter.keep) setPainter(null); };
   const paintOf = (w) => (painter ? { src: painter.src, on: () => (painter.src ? paint([w.id]) : setPainter({ ...painter, src: w.id })) } : null);
   React.useEffect(() => { if (painter && painter.page !== page.id) setPainter(null); }, [page.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const slug = slugOf(page.title), margin = ctl && directionOf(lk.name) === 'editorial';
+  const grid = (
+    <div ref={ref} className="dshb-grid" data-testid={testid}>
+      {order.map((w, i) => <Tile key={w.id} w={w} res={res[w.id]} b={b} edit={edit} mark={marks && marks[w.id]} look={lk} pitch={pitch} n={i + 1} slug={slug}
+        sel={cross && cross.from === w.id ? cross.label : null} paint={paintOf(w)} painted={painted && painted.includes(w.id)}
+        onSwitch={setCross && !marks && w.form !== ADDIN ? (f) => (ro ? setForms({ ...forms, [w.id]: f }) : onPage(B.setForm(pg0, w.id, f), tr('ws.wc.dff_switched', { t: w.title || w.id, f: tr('ws.wc.dff_fm_' + f) }))) : null}
+        onXf={edit ? (on) => onPage(B.setWidget(pg0, w.id, { ...w, format: { ...(w.format || {}), interact: { crossFilter: on } } }), tr('ws.wc.dff_xf_short')) : null}
+        onPainter={edit && setPainter ? () => setPainter({ src: w.id, keep: false, page: page.id }) : null}
+        onStyle={edit ? (id) => onPage(B.setWidget(page, w.id, { ...w, options: { ...w.options, style: id || undefined } }), tr('ws.wc.db_tile_style', { s: id ? styleLabel(id) : tr('ws.wc.db_tile_style_page') })) : null} preview={drag && drag.id === w.id ? drag.L : null} onMark={markOf(w)}
+        onEdit={edit && onEditWidget ? (sec) => onEditWidget(w.id, sec) : null} onKey={key(w)} onGrip={pointer(w, 'move')} onCorner={pointer(w, 'size')} onRemove={edit ? () => onPage(B.removeWidget(page, w.id), tr('ws.wc.db_remove')) : null}
+        onDrop={ro ? null : () => onPage(B.removeWidget(page, w.id), tr('ws.wc.db_x_remove'))} />)}
+    </div>);
   return (
     <>
       {painter ? <div className="dshb-paintbar" role="status" data-testid="dash-paintbar">
@@ -217,16 +258,8 @@ function Grid({ page: pg0, b, edit, onPage, onEditWidget, ro = true, testid = 'd
         <label className="dshb-radio"><input type="checkbox" checked={!!painter.keep} onChange={e => setPainter({ ...painter, keep: e.target.checked })} data-testid="dash-paint-keep" />{tr('ws.wc.dff_paint_keep')}</label>
         <button type="button" className="btn sm" data-testid="dash-paint-done" onClick={() => setPainter(null)}>{tr('ws.wc.dff_paint_done')}</button>
       </div> : null}
-    <div ref={ref} className="dshb-grid" data-testid={testid}>
-      {order.map(w => <Tile key={w.id} w={w} res={res[w.id]} b={b} edit={edit} mark={marks && marks[w.id]} look={lk} pitch={pitch}
-        sel={cross && cross.from === w.id ? cross.label : null} paint={paintOf(w)} painted={painted && painted.includes(w.id)}
-        onSwitch={setCross && !marks && w.form !== ADDIN ? (f) => (ro ? setForms({ ...forms, [w.id]: f }) : onPage(B.setForm(pg0, w.id, f), tr('ws.wc.dff_switched', { t: w.title || w.id, f: tr('ws.wc.dff_fm_' + f) }))) : null}
-        onXf={edit ? (on) => onPage(B.setWidget(pg0, w.id, { ...w, format: { ...(w.format || {}), interact: { crossFilter: on } } }), tr('ws.wc.dff_xf_short')) : null}
-        onPainter={edit && setPainter ? () => setPainter({ src: w.id, keep: false, page: page.id }) : null}
-        onStyle={edit ? (id) => onPage(B.setWidget(page, w.id, { ...w, options: { ...w.options, style: id || undefined } }), tr('ws.wc.db_tile_style', { s: id ? styleLabel(id) : tr('ws.wc.db_tile_style_page') })) : null} preview={drag && drag.id === w.id ? drag.L : null} onMark={markOf(w)}
-        onEdit={edit && onEditWidget ? (sec) => onEditWidget(w.id, sec) : null} onKey={key(w)} onGrip={pointer(w, 'move')} onCorner={pointer(w, 'size')} onRemove={edit ? () => onPage(B.removeWidget(page, w.id), tr('ws.wc.db_remove')) : null}
-        onDrop={ro ? null : () => onPage(B.removeWidget(page, w.id), tr('ws.wc.db_x_remove'))} />)}
-    </div></>);
+      {ctl ? <PageHead look={lk} page={page} order={order} res={res} ctl={ctl} options={b.options} /> : null}{bar}
+      {margin ? <div className="dshb-edrow"><Margin order={order} res={res} />{grid}</div> : grid}</>);
 }
 
 // ---------------------------------------------------------------- bands
@@ -286,7 +319,7 @@ function Templates({ b, ro, onUse, onBlank }) {
       <div className="tpls">{list.map(({ template: t, why }) => (
         <div className="tpl" key={t.id} title={why || undefined} data-testid={'dash-tpl-' + t.id}>
           <div className="mini" aria-hidden="true">{(t.widgets || []).slice(0, 6).map((w, i) => <i key={i} className={'mk ' + (w.form === 'kpi' ? 'k' : ['line', 'scurve', 'banana'].includes(w.form) ? 'l' : w.form === 'histogram' ? 'c' : w.form === 'table' ? 't' : w.form === 'stepper' ? 's' : '')} style={{ gridColumn: 'span ' + ((w.layout && w.layout.w) || (w.form === 'kpi' || w.form === 'stepper' ? 12 : 6)) }} />)}</div>
-          <b>{t.name}</b><span className="d">{t.description}</span>
+          <b>{t.name}</b><span className="d">{t.description}</span>{t.styleWas ? <span className="dshb-warn" data-testid={'dash-tpl-unknown-' + t.id}>{tr('ws.wc.dfp_tpl_unknown', { s: t.styleWas })}</span> : null}
           <span className="ft">{srcBadge(t.source)}<button type="button" className="btn sm primary" disabled={ro} data-testid={'dash-tpl-use-' + t.id} onClick={() => onUse(t)}>{tr('ws.wc.db_use')}</button></span>
         </div>))}
       </div>
@@ -298,8 +331,10 @@ function Templates({ b, ro, onUse, onBlank }) {
     </section>);
 }
 
-function ExportBox({ b, page, pages, gridRef, onClose, look }) {
-  const [fmt, setFmt] = React.useState('pdf'), [scope, setScope] = React.useState('page'), [msg, setMsg] = React.useState(''), [light, setLight] = React.useState(true);
+function ExportBox({ b, page, pages, gridRef, onClose, look, fmt0 }) { // fmt0: the format a Console 'export <fmt>' picked (the Export button takes the focus)
+  const goRef = React.useRef(null);
+  React.useEffect(() => { if (fmt0 && goRef.current) goRef.current.focus(); }, [fmt0]);
+  const [fmt, setFmt] = React.useState(fmt0 || 'pdf'), [scope, setScope] = React.useState('page'), [msg, setMsg] = React.useState(''), [light, setLight] = React.useState(true);
   const list = scope === 'all' ? pages : [page], head = (pg) => [b.title, pg.title, tr('ws.wc.db_data_date', { d: b.dataDate }), b.baseline ? tr('ws.wc.db_baseline', { b: b.baseline }) : tr('ws.wc.db_baseline_none'), tr('ws.wc.db_scenario', { s: b.scenario || tr('ws.wc.db_scen_current') })].join(' · ');
   const go = () => {
     setMsg('');
@@ -329,7 +364,7 @@ function ExportBox({ b, page, pages, gridRef, onClose, look }) {
         <p className="dshb-note" data-testid="dash-x-look-note">{tr('ws.wc.db_x_look_note', { s: styleLabel(look.name), m: tr(look.mode === 'dark' ? 'ws.wc.db_dark' : 'ws.wc.db_light') })}</p>
         <p className="sbox">{tr('ws.wc.db_header', { d: b.dataDate })}</p>
         {msg ? <p className="dshb-note" role="status">{msg}</p> : null}
-        <span><button type="button" className="btn primary" onClick={go} data-testid="dash-x-go">{tr('ws.wc.db_export')}</button></span>
+        <span><button type="button" ref={goRef} className="btn primary" onClick={go} data-testid="dash-x-go">{tr('ws.wc.db_export')}</button></span>
       </div>
     </section>);
 }
@@ -376,6 +411,7 @@ function Present({ b, pages, start, onLeave, mode }) {
   }, []);
   const key = (e) => { if (e.key === 'Escape') onLeave(); else if (e.key === 'ArrowRight') go(i + 1); else if (e.key === 'ArrowLeft') go(i - 1); };
   const pg = pages[i % n], look = { ...normalizeStyle(pg.style), ...(mode ? { mode } : {}) };
+  React.useEffect(() => { loadStyleFonts(look); }, [look.name, look.skin]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div ref={ref} className="dshb-present" role="dialog" aria-modal="true" aria-label={tr('ws.wc.db_present')} tabIndex={-1} onKeyDown={key} data-testid="dash-present" style={tokensOf(look)}>
       <div className="dshb-pband"><h2>{b.title} · {pg.title}</h2><span className="dd">{tr('ws.wc.db_data_date', { d: b.dataDate })}</span><span className="sp" />
@@ -411,7 +447,7 @@ export default function Board({ b, c, page, setPage, overview }) {
   const [myMode, setMyMode] = React.useState({});
   const look = { ...normalizeStyle(cur && cur.style), ...(ro && cur && myMode[cur.id] ? { mode: myMode[cur.id] } : {}) }, tok = tokensOf(look);
   const setLook = (patch) => { if (!cur) return; if (ro) { if (patch.mode) setMyMode({ ...myMode, [cur.id]: patch.mode }); return; }
-    const next = { ...normalizeStyle(cur.style), ...patch }; putPage({ ...cur, style: next }, tr('ws.wc.db_style_set', { s: styleLabel(next.name) + ' · ' + next.skin + ' · ' + next.mode })); };
+    const rest = { ...cur }, next = { ...normalizeStyle(cur.style), ...patch }; delete rest.styleWas; putPage({ ...rest, style: next }, tr('ws.wc.db_style_set', { s: styleLabel(next.name) + ' · ' + next.skin + ' · ' + next.mode })); };
   // canvas D11: the agent's open proposal on this page as ghost tiles (not while editing, not on a personal copy); Change… opens the D04 editor on its widget
   const prop = React.useMemo(() => openDashProposal(b.msgs, b.dash), [b.msgs, b.dash]);
   const ghost = prop && view && !edit && !personal ? B.ghostOf(view, prop.dash.after, prop.dash.widget) : null;
@@ -426,6 +462,18 @@ export default function Board({ b, c, page, setPage, overview }) {
   React.useEffect(() => { if (!printing) return undefined; const t = setTimeout(() => { document.body.classList.add('dshb-printing'); window.print(); document.body.classList.remove('dshb-printing'); setPrinting(null); }, 50); return () => clearTimeout(t); }, [printing]);
   const printLook = (pg) => ({ ...normalizeStyle(pg.style), ...(printing && printing.light ? { mode: 'light' } : pg === cur ? { mode: look.mode } : {}) });
   const bb = { ...b, print: setPrinting };
+  React.useEffect(() => { loadStyleFonts(look); }, [look.name, look.skin]); // eslint-disable-line react-hooks/exhaustive-deps -- DFS fonts: only a look that draws with a web font fetches it
+  // DFS-020 page details (PageDetails.jsx): the Console line, the Tactile thumb and the Ledger keys run these, the same calls as the rail, Style and Export
+  const [xfmt, setXfmt] = React.useState(null);
+  const onFilters = (f) => (ro ? setLocal({ ...local, [cur.id]: B.setFilters(view, f).filters }) : putPage(B.setFilters(cur, f), tr('ws.wc.db_filters')));
+  const toggleEdit = ro ? null : () => { setEdit(x => !x); setWEdit(null); };
+  const ctl = cur ? { ro, onFilters, setLook, toggleEdit, dataDate: b.dataDate, openExport: (f) => { setXfmt(f); setPanel('export'); } } : null;
+  // Ledger keys (shown on its toolbar), on the whole board while the focus is in it: F the filter rail, E Edit; not while typing
+  const boardKeys = (e) => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+    const k = e.key.toLowerCase(), rail = k === 'f' && e.currentTarget.querySelector('[data-testid="dash-rail"] .opt.on, [data-testid="dash-rail"] .opt');
+    if (rail) { e.preventDefault(); rail.focus(); } else if (k === 'e' && toggleEdit) { e.preventDefault(); toggleEdit(); }
+  };
   const addPage = () => { const p = B.newPage(boards.pages, ''); save({ pages: [...boards.pages, p] }, tr('ws.wc.dc_add_page')); setPage(p.id); setPanel(null); };
   // DSH-041: the code tiles of the add-ins that run now (windows placed on dashboard.tile / kpi.card)
   const tiles = [...new Set(runtimeFeatures().filter(d => d.ext && d.ext.key).map(d => d.ext.key))].map(recordOf).filter(Boolean)
@@ -470,7 +518,7 @@ export default function Board({ b, c, page, setPage, overview }) {
         {edit && !ro && cur.widgets.length > 1 ? <button type="button" className={'btn' + (painter ? ' primary' : '')} aria-pressed={!!painter} title={tr('ws.wc.dff_painter_tip')} data-testid="dash-painter"
           onClick={() => setPainter(painter ? null : { src: null, keep: false, page: cur.id })} onDoubleClick={() => setPainter(p => ({ ...(p || { src: null, page: cur.id }), keep: true }))}>{tr('ws.wc.dff_painter')}</button> : null}
         {cur.id === B.OVERVIEW_ID ? <button type="button" className="btn" disabled={ro} title={tr('ws.wc.db_reset_tip')} onClick={() => { save({ pages: boards.pages.filter(p => p.id !== B.OVERVIEW_ID) }, tr('ws.wc.db_reset')); setEdit(false); }} data-testid="dash-reset">{tr('ws.wc.db_reset')}</button> : null}
-        <button type="button" className={'btn' + (panel === 'export' ? ' primary' : '')} onClick={() => setPanel(panel === 'export' ? null : 'export')} data-testid="dash-export-btn">{tr('ws.wc.db_export')}</button>
+        <button type="button" className={'btn' + (panel === 'export' ? ' primary' : '')} onClick={() => { setXfmt(null); setPanel(panel === 'export' ? null : 'export'); }} data-testid="dash-export-btn">{tr('ws.wc.db_export')}</button>
         <button type="button" className={'btn' + (panel === 'share' ? ' primary' : '')} disabled={!cur.widgets.length} onClick={() => setPanel(panel === 'share' ? null : 'share')} data-testid="dash-share-btn">{tr('ws.wc.db_share')}</button>
       </> : null}
       <button type="button" className="btn" disabled={!presentPages.length} onClick={() => setPresent(true)} data-testid="dash-present-btn">{tr('ws.wc.db_present')}</button>
@@ -496,18 +544,18 @@ export default function Board({ b, c, page, setPage, overview }) {
               putPage(h && h !== tileW.options.height ? B.resizeWidget(pg, tileW.id, L.w, B.rowsFor(h, pitchOf(look))) : pg, tr('ws.wc.db_ed_saved', { t: d.title || tileW.id })); setWEdit(null); return { ok: true }; }} />
         </div>
       ) : cur ? (
-        <div className="dshb" data-testid="dash-board" data-dstyle={look.name} data-dmode={look.mode} style={{ ...tok, zoom: c.state.zoom / 100 }}>
+        <div className="dshb" data-testid="dash-board" data-dstyle={look.name} data-dmode={look.mode} data-dskin={look.skin} style={{ ...tok, zoom: c.state.zoom / 100 }} onKeyDown={boardKeys}>
           <TitleBand b={b} page={view} chips={!!cur.widgets.length} tools={<StylePicker look={look} canStyle={!ro} onChange={setLook} />} />
-          {panel === 'export' ? <ExportBox b={bb} page={view} pages={presentPages} gridRef={gridRef} look={look} onClose={() => setPanel(null)} /> : null}
+          {cur.styleWas ? <p className="dshb-warn" role="status" data-testid="dash-style-unknown">{tr(ro ? 'ws.wc.dfp_unknown_ro' : 'ws.wc.dfp_unknown', { s: cur.styleWas })}</p> : null}
+          {panel === 'export' ? <ExportBox key={xfmt || 'x'} fmt0={xfmt} b={bb} page={view} pages={presentPages} gridRef={gridRef} look={look} onClose={() => { setPanel(null); setXfmt(null); }} /> : null}
           {panel === 'share' ? <ShareBox key={cur.id} b={b} page={cur} onClose={() => setPanel(null)} /> : null}
           {panel === 'tpl' || !cur.widgets.length ? <Templates b={b} ro={ro} onUse={useTemplate} onBlank={() => { setPanel(null); setEdit(true); }} /> : null}
           {cur.widgets.length ? (
             <div className="dshb-body">
-              <Rail b={b} page={view} onFilters={(f) => (ro ? setLocal({ ...local, [cur.id]: B.setFilters(view, f).filters }) : putPage(B.setFilters(cur, f), tr('ws.wc.db_filters')))} />
+              <Rail b={b} page={view} onFilters={onFilters} />
               <div ref={gridRef} className="dshb-main">{ghost ? <Grid page={ghost.page} b={b} edit={false} marks={ghost.marks} onPage={() => {}} look={look} /> : <>
-                <XBar page={view} cross={cross} onClear={() => setCrossAll(null)} b={b} />
-                <Grid page={view} b={b} edit={edit && !ro} ro={ro} onPage={putPage} onEditWidget={setWEdit} look={look} cross={cross} setCross={setCross}
-                  forms={ro ? viewForms[cur.id] || {} : null} setForms={(f) => setViewForms({ ...viewForms, [cur.id]: f })} painter={edit && !ro ? painter : null} setPainter={setPainter} /></>}</div>
+                <Grid bar={<XBar page={view} cross={cross} onClear={() => setCrossAll(null)} b={b} />} page={view} b={b} edit={edit && !ro} ro={ro} onPage={putPage} onEditWidget={setWEdit} look={look} cross={cross} setCross={setCross}
+                  forms={ro ? viewForms[cur.id] || {} : null} setForms={(f) => setViewForms({ ...viewForms, [cur.id]: f })} painter={edit && !ro ? painter : null} setPainter={setPainter} ctl={ctl} /></>}</div>
             </div>) : null}
         </div>
       ) : propGhost ? (
