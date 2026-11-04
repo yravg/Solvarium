@@ -8,6 +8,7 @@ import { buildModel, boundsOf, boundsOfIds, elementAt } from '../src/bim/scene3d
 import { levelsOf, linksOf, linkTo, unlink, countsOf, previewRule } from '../src/bim/links.js';
 import { groupKey, fourD } from '../src/workspace/logic/ifcBind.js';
 import { statesAt, overlayAt } from '../src/bim/fourd.js';
+import { cleanSets, setsOf, addSet, editSet, removeSet, moveSet, copySets, pasteSets, ruleIds, modelSig, setTree } from '../src/bim/sets.js';
 import { DEFAULT_SETTINGS as DEFAULT_GANTT, normalizeSettings } from '../src/analysis/gantt/settings.js';
 import { catalog } from '../src/workspace/logic/tableEngine.js';
 import { evalFilter } from '../src/workspace/logic/filterBuilder.js';
@@ -111,6 +112,33 @@ ok(statesAt(own, cpm4, new Map(), 12, ids4).counts.unlinked === 5, 'nothing link
 const ov = overlayAt(own, cpm4, '2024-07-15', 12);
 ok(ov.week === 2 && ov.month === 1 && ov.pct === 54.3, 'overlay: week 2, month 1, planned 54.3 % (duration weighted)');
 ok(overlayAt(own, cpm4, '2024-07-15', 20).month === 2 && overlayAt(own, cpm4, '2024-07-15', 40).pct === 100, 'month follows the calendar; all done = 100 %');
+
+// B2 Selection Sets (BM14, BIM-020, 021, 130 to 132, 134): src/bim/sets.js
+{
+  const ix = [{ id: 1, guid: 'g1', cls: 'IfcColumn' }, { id: 2, guid: 'g2', cls: 'IfcColumn' }, { id: 3, guid: 'g3', cls: 'IfcSlab' }, { id: 4, guid: 'g4', cls: 'IfcWall' }];
+  const lv = new Map([[1, 'Level 1'], [2, 'Level 2'], [3, 'Level 2'], [4, 'Level 1']]);
+  const find = async (ids, q) => (q.prop === 'LoadBearing' && q.value === 'True' ? [1, 3] : []);
+  const ctx = { index: ix, levels: lv, find };
+  ok((await ruleIds([{ mode: 'Inclusive', field: 'Category', value: 'IfcColumn' }], ctx)).join() === '1,2', 'smart set: Inclusive Category');
+  ok((await ruleIds([{ mode: 'Inclusive', field: 'Category', value: 'IfcColumn' }, { mode: 'Intersect', field: 'Buildings', value: 'Level 2' }], ctx)).join() === '2', 'Intersect keeps the elements both rules match');
+  ok((await ruleIds([{ mode: 'Inclusive', field: 'Buildings', value: 'Level 2' }, { mode: 'Exclude', field: 'Property', prop: 'LoadBearing', op: 'equals', value: 'True' }], ctx)).join() === '2', 'Exclude removes a property match (worker find)');
+  ok((await ruleIds([{ mode: 'Inclusive', field: 'Property', prop: '', op: 'equals', value: 'x' }], ctx)).length === 0, 'a property rule without a name matches nothing');
+  let s = []; let r = addSet(s, { kind: 'folder', name: 'Construction Sequence' }); s = r.sets; const f = r.id;
+  r = addSet(s, { kind: 'set', name: 'Walls L1', parent: f, guids: ['g4', 'gone'] }); s = r.sets; const w = r.id;
+  r = addSet(s, { kind: 'smart', name: 'Slab L2', parent: f, rules: [{ mode: 'Inclusive', field: 'Category', value: 'IfcSlab' }], guids: ['g3'], sig: modelSig(ix) }); s = r.sets; const sm = r.id;
+  ok(s.map(x => x.id).join() === 's1,s2,s3' && s[1].parent === f, 'add: ids s1.., sets go under their folder');
+  const t = setTree(s, ix, modelSig(ix));
+  ok(t.children.length === 1 && t.children[0].ids.join() === '4,3' && t.children[0].children[0].missing === 1, 'tree: folder holds both sets; a vanished GlobalId counts as missing');
+  ok(!t.children[0].children[1].stale && setTree(s, ix.slice(0, 3), modelSig(ix.slice(0, 3))).children[0].children[1].stale, 'a smart set needs Update after the model changes');
+  ok(moveSet(s, f, w) === null && moveSet(s, w, '') [1].parent === '', 'move: a folder never goes into a set or itself; a set moves to the top');
+  const clip = copySets(s, f), p = pasteSets(s, clip, '');
+  ok(p.sets.length === 6 && p.sets[3].name === 'Construction Sequence - Copy' && p.sets[4].parent === p.id && p.sets[4].guids.join() === 'g4,gone', 'copy / paste a folder with its sets, fresh ids');
+  ok(removeSet(p.sets, f).map(x => x.id).join() === 's4,s5,s6', 'delete a folder deletes what is in it');
+  ok(editSet(s, w, { name: 'Walls level 1', locked: true }).find(x => x.id === w).locked && editSet(s, w, { kind: 'folder' })[1].kind === 'set', 'edit keeps id and kind');
+  const dirty = cleanSets([{ id: 'a', kind: 'set', parent: 'b', guids: ['x', 3] }, { id: 'b', kind: 'set' }, { id: 'c', kind: 'nope' }, { id: 'd', kind: 'smart', rules: [{ field: 'Bad' }, { field: 'Category', value: 'IfcWall', mode: 'X' }] }, { id: 'e', kind: 'folder', parent: 'f' }, { id: 'f', kind: 'folder', parent: 'e' }]);
+  ok(dirty.length === 5 && dirty[0].parent === '' && dirty[0].guids.join() === 'x' && dirty[2].rules.length === 1 && dirty[2].rules[0].mode === 'Inclusive' && dirty[3].parent === '' , 'clean: unknown kind and rule dropped, parent must be a folder, loops broken');
+  ok(setsOf({ ext: { F187: { sets: s } } }).length === 3 && setsOf(null).length === 0, 'setsOf reads ext.F187.sets');
+}
 
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
 process.exit(fails ? 1 : 0);

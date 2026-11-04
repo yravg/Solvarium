@@ -328,6 +328,46 @@ for (const scheme of ['light', 'dark']) {
       await pg.click(T('bim-be-row-wall-b')); await pg.click(T('bim-cmd-copy-guids'));
       ok(await pg.waitForFunction(() => /Copied to the clipboard: 1|did not accept/.test((document.querySelector('[data-testid="bim-msg"]') || {}).textContent || ''), null, { timeout: 5000 }).then(() => true, () => false), 'Selection > Copy GUIDs copies, or says the clipboard refused');
 
+      // B2 Selection Sets (BM14: BIM-020, 021, 130 to 134): pane, smart set rules with a live count, folder, set from the selection, lock, Manage, Update
+      await pg.click(T('bim-dock-selection-sets'));
+      ok(await pg.isVisible(T('bim-ss')) && /0 groups/.test(await pg.textContent(T('bim-ss-row-selection-sets'))), 'Selection Sets dock: Structure > Selection Sets (0 groups)');
+      await pg.click(T('bim-tab-selection-sets')); await pg.click(T('bim-cmd-new-smart-set'));
+      await pg.fill(D('bim-ss-name'), 'Fire walls'); await pg.selectOption(D('bim-ss-field-0'), 'Property');
+      await pg.fill(D('bim-ss-prop-0'), 'FireRating'); await pg.selectOption(D('bim-ss-op-0'), 'equals'); await pg.fill(D('bim-ss-value-0'), 'REI60');
+      ok(await pg.waitForFunction(() => /^1 elements match/.test((document.querySelector('[data-testid="bim-ss-count"]') || {}).textContent || ''), null, { timeout: 8000 }).then(() => true, () => false), 'smart set: a property rule counts its elements live (engine worker)');
+      await pg.click(D('bim-ss-addrule')); await pg.selectOption(D('bim-ss-mode-1'), 'Exclude'); await pg.selectOption(D('bim-ss-value-1'), 'IfcWall');
+      ok(await pg.waitForFunction(() => /No element matches/.test((document.querySelector('[data-testid="bim-ss-bad"]') || {}).textContent || ''), null, { timeout: 8000 }).then(() => true, () => false) && await pg.getAttribute(D('bim-ss-ok'), 'aria-disabled') === 'true', 'an Exclude rule removes them; OK waits for a match');
+      await pg.click(D('bim-ss-rule-1') + ' button'); await pg.waitForFunction(() => /^1 elements match/.test((document.querySelector('[data-testid="bim-ss-count"]') || {}).textContent || ''), null, { timeout: 8000 });
+      await pg.click(D('bim-ss-ok'));
+      ok(await at('bim-ss-row-fire-walls', 'data-dot', 'visible') && /1 elements/.test(await pg.textContent(T('bim-ss-row-fire-walls'))) && await pg.getAttribute(T('bim-ss-row-fire-walls') + ' [data-testid="bim-ss-status"]', 'data-stale') === '0', 'the smart set is in the tree with its count, up to date');
+      await pg.click(T('bim-ss-row-fire-walls'));
+      ok(/Element #\d+ selected/.test(await pg.textContent(T('bim-msg'))), 'clicking a set selects its elements');
+      await pg.click(T('bim-ss-row-fire-walls') + ' [data-testid="bim-ss-dot"]');
+      ok(await at('bim-ss-row-fire-walls', 'data-dot', 'hidden'), 'its dot hides the elements'); await pg.click(T('bim-ss-row-fire-walls') + ' [data-testid="bim-ss-dot"]');
+      await pg.click(T('bim-cmd-new-folder')); await pg.fill(D('bim-ss-name'), 'Sequence'); await pg.click(D('bim-ss-ok'));
+      await pg.click(T('bim-ss-row-fire-walls')); await pg.click(T('bim-cmd-new-selection-set'));
+      ok(/1 elements go into the set/.test(await pg.textContent(D('bim-ss-count'))), 'New Selection Set takes the selection');
+      await pg.selectOption(D('bim-ss-path'), { label: 'Selection Sets / Sequence' }); await pg.fill(D('bim-ss-name'), 'Manual A'); await pg.click(D('bim-ss-ok'));
+      await pg.click(T('bim-ss-row-sequence') + ' .bim-be-tw');
+      ok(await pg.isVisible(T('bim-ss-row-manual-a')) && /1 groups/.test(await pg.textContent(T('bim-ss-row-sequence'))), 'a manual set goes into the chosen folder');
+      await pg.click(T('bim-ss-row-manual-a') + ' [data-testid="bim-ss-lock"]');
+      ok(await pg.waitForFunction(() => { const b = document.querySelector('[data-testid="bim-ss-row-manual-a"] [data-testid="bim-ss-lock"]'); return b && b.getAttribute('aria-pressed') === 'true'; }, null, { timeout: 5000 }).then(() => true, () => false), 'the lock marks the set locked');
+      await pg.click(T('bim-cmd-manage-selection-sets'));
+      await pg.click(D('bim-ssm-row-manual-a'));
+      ok(await pg.getAttribute(D('bim-ssm-delete'), 'aria-disabled') === 'true' && /locked/.test(await pg.getAttribute(D('bim-ssm-delete'), 'title')), 'Manage: a locked set cannot be deleted');
+      await pg.click(D('bim-ssm-row-fire-walls')); await pg.click(D('bim-ssm-copy')); await pg.click(D('bim-ssm-row-sequence')); await pg.click(D('bim-ssm-paste'));
+      ok(await pg.isVisible(D('bim-ssm-row-fire-walls-copy')) && (await pg.textContent(D('bim-ssm-row-fire-walls-copy'))).endsWith('1'), 'Manage: Copy / Paste puts a copy with its count into the folder');
+      await pg.fill(D('bim-ssm-search'), 'manual');
+      ok(await pg.locator(D('bim-ssm-row-fire-walls')).count() === 0 && await pg.isVisible(D('bim-ssm-row-manual-a')), 'Manage: Search filters the list');
+      await pg.click(D('bim-ssm-close'));
+      await pg.click(T('bim-cmd-update-all'));
+      ok(await pg.waitForFunction(() => /Updated 2 smart sets/.test((document.querySelector('[data-testid="bim-msg"]') || {}).textContent || ''), null, { timeout: 8000 }).then(() => true, () => false), 'Update All re-sorts every smart set');
+      await pg.click(T('bim-tab-selection')); await pg.click(T('bim-cmd-find-elements')); await pg.fill(D('bim-find-value'), 'Wall'); await pg.click(D('bim-find-go'));
+      await pg.waitForSelector(D('bim-find-res')); await pg.click(D('bim-find-create'));
+      ok(await pg.isVisible(D('bim-ss-dlg')) && /2 elements go into the set/.test(await pg.textContent(D('bim-ss-count'))), 'Find Elements > Create Selection Set opens the set dialog with the result');
+      await pg.keyboard.press('Escape');
+      await pg.click(T('bim-dock-building-explorer'));
+
       // B1 rows BIM-111 (File menu), BIM-115 (unsaved mark), BIM-116 (keys), BIM-003 (cancel an open)
       ok(await pg.isVisible(T('bim-dirty')) && /Unsaved changes: \d+/.test(await pg.getAttribute(T('bim-dirty'), 'title')), 'the title carries the unsaved mark after the link edits');
       await pg.focus(T('bim-tab-view')); await pg.keyboard.press('ArrowRight');
