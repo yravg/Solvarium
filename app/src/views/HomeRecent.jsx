@@ -14,6 +14,7 @@ import { bestEffort } from '../util/safe.js';
 import { getPanels } from '../workspace/logic/panels.js';
 import { readFavs, resolveItem } from '../workspace/logic/favs.js';
 import * as S from '../workspace/logic/homeStarts.js';
+import { RECENT_KEY as DRIVE_RECENT } from '../io/google/drive.js';
 
 const VIEW_KEY = 'solvarium.home.recent.v1:'; // Cards or Table per user (HOM-031)
 const readView = (user) => { try { return S.recentView(localStorage.getItem(VIEW_KEY + user)); } catch (e) { bestEffort('no storage: Recent schedules shows Cards')(e); return 'cards'; } };
@@ -134,6 +135,22 @@ export default function HomeRecent({ app }) {
           </tbody>
         </table>
       )}
+      <DriveRecent app={app} />
     </section>
+  );
+}
+
+// GDS-004: the Drive files opened or saved through F188 lately; a click opens F188 on that file (Google asks for the token on a click there)
+function DriveRecent({ app }) {
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem(DRIVE_RECENT) || '[]'); } catch (e) { bestEffort('home: Drive recent list unreadable')(e); }
+  if (!Array.isArray(list) || !list.length) return null;
+  return (
+    <div className="home-drive" data-testid="home-drive">
+      <span className="home-tag">{tr('ws.home.drive_recent')}</span>
+      {list.slice(0, 5).map(r => (
+        <button key={r.id} type="button" className="home-lnk" data-testid={'home-drive-' + r.id} title={tr('ws.home.drive_open', { name: r.name })} onClick={() => app.wsOpen && app.wsOpen('F188', { reopen: { id: r.id, name: r.name } })}>{r.name}</button>
+      ))}
+    </div>
   );
 }

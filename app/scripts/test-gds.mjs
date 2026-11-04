@@ -46,5 +46,13 @@ ok(G.diffSheet(P, [G.SHEET_HEAD, ['A1', 'Dig', -1], ['A2', 'Pour', 2.5]]).bad.le
 const after = G.applySheet(P, [d.changes[1]]);
 ok(after.activities[1].dur === 5 && P.activities[1].dur === 2 && after.activities[0] === P.activities[0], 'applySheet: a new project, the source untouched, unchanged rows shared');
 
+console.log('recent Drive files (GDS-004)');
+{ let r = [];
+  for (let k = 1; k <= 7; k++) r = G.pushRecent(r, { id: 'f' + k, name: 'Plan ' + k + '.xer' }, 1000 + k);
+  ok(r.length === 5 && r[0].id === 'f7' && r[4].id === 'f3', 'pushRecent: newest first, five kept');
+  r = G.pushRecent(r, { id: 'f4', name: 'Plan 4 v2.xer' }, 2000);
+  ok(r.length === 5 && r[0].id === 'f4' && r[0].name === 'Plan 4 v2.xer' && r.filter(x => x.id === 'f4').length === 1, 'pushRecent: the same file moves to the top once, with its new name');
+  ok(G.pushRecent([], { id: '../x', name: 'a' }, 1).length === 0 && G.pushRecent([], { id: 'ok1', name: 'x'.repeat(500) }, 1)[0].name.length === 120, 'pushRecent: refuses a bad id, cuts a long name');
+  ok(G.pushRecent('junk', { id: 'a1', name: 'a' }, 1).length === 1, 'pushRecent: a broken stored list starts again'); }
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

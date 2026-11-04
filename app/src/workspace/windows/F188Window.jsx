@@ -6,34 +6,36 @@ import * as G from '../../io/google/drive.js';
 
 let session = null; // { token, expiresAt }: this tab only, gone on reload or Disconnect
 const live = () => (session && session.expiresAt > Date.now() + 30000 ? session : null);
-const DRIVE_KEY = 'gds.lastDrive', SHEET_KEY = 'gds.lastSheet';
+const DRIVE_KEY = 'gds.lastDrive', SHEET_KEY = 'gds.lastSheet', RECENT = 'gds.recent'; // RECENT: airl.ws.F188.gds.recent = G.RECENT_KEY (Home reads it)
 
-export default function F188Window({ api, gdsFetch, gdsConfig }) {
+export default function F188Window({ api, props, gdsFetch, gdsConfig }) {
   useAppRev(api);
   const t = (k, v) => api.t('ws.gds.' + k, v), cfg = gdsConfig || G.googleConfig(), f = gdsFetch || ((...a) => globalThis.fetch(...a));
   const prefs = api.prefs('F188'), app = api.app, project = api.project();
   const [, bump] = React.useState(0), [busy, setBusy] = React.useState(''), [msg, setMsg] = React.useState(null);
   const [fmt, setFmt] = React.useState('xer'), [over, setOver] = React.useState(false), [sheetId, setSheetId] = React.useState(() => prefs.get(SHEET_KEY, ''));
   const [review, setReview] = React.useState(null), [keep, setKeep] = React.useState({});
-  const lastDrive = prefs.get(DRIVE_KEY, null);
+  const lastDrive = prefs.get(DRIVE_KEY, null), recent = prefs.get(RECENT, []), reopen = props && props.reopen && props.reopen.id;
+  const remember = (file) => prefs.set(RECENT, G.pushRecent(prefs.get(RECENT, []), file));
   const run = (label, go) => async () => {
     setBusy(label); setMsg(null);
     try { await go(); } catch (e) { setMsg({ bad: true, text: t('failed', { msg: (e && e.message) || String(e) }) }); } finally { setBusy(''); }
   };
   const tok = async () => { if (!live()) { session = await G.connect(cfg.clientId); bump(n => n + 1); } return session.token; };
   const connect = run('connect', tok);
-  const disconnect = () => { if (session) G.revoke(session.token); session = null; prefs.set(DRIVE_KEY, null); prefs.set(SHEET_KEY, ''); setSheetId(''); setReview(null); bump(n => n + 1); };
+  const disconnect = () => { if (session) G.revoke(session.token); session = null; prefs.set(DRIVE_KEY, null); prefs.set(RECENT, []); prefs.set(SHEET_KEY, ''); setSheetId(''); setReview(null); bump(n => n + 1); };
   const open = run('open', async () => {
     const token = await tok(), p = await G.pick({ token, apiKey: cfg.apiKey });
     if (!p) return;
-    const bytes = await G.download(f, token, p.id);
-    await app.importFile(new File([bytes], p.name), { preview: true });
+    await openId(token, p);
   });
+  const openId = async (token, p) => { const bytes = await G.download(f, token, p.id); remember(p); await app.importFile(new File([bytes], p.name), { preview: true }); };
+  const openRecent = (p) => run('open', async () => openId(await tok(), p));
   const save = run('save', async () => {
     const token = await tok(), files = app.captureFiles(() => app.onExportXER(fmt));
     if (!files.length) throw new Error(t('needs_schedule'));
     const { name, blob } = files[0], r = await G.upload(f, token, { name, blob, fileId: over && lastDrive && lastDrive.name === name ? lastDrive.id : null });
-    prefs.set(DRIVE_KEY, { id: r.id, name: r.name || name }); setMsg({ text: t('saved', { name: r.name || name }) });
+    prefs.set(DRIVE_KEY, { id: r.id, name: r.name || name }); remember({ id: r.id, name: r.name || name }); setMsg({ text: t('saved', { name: r.name || name }) });
   });
   const push = run('push', async () => {
     const token = await tok(), rows = G.tableOf(project), r = await G.sheetCreate(f, token, (app.exportBase ? app.exportBase() : 'Solvarium') + ' activities', rows);
@@ -67,6 +69,14 @@ export default function F188Window({ api, gdsFetch, gdsConfig }) {
           <div className="c4-row">
             <Btn onClick={open} disabled={off || !cfg.apiKey || !!busy} title={t('open_tip')} data-testid="f188-open">{t('open')}</Btn>
           </div>
+          {recent.length ? (
+            <div data-testid="f188-recent">
+              <p className="c4-muted">{t('recent')}</p>
+              <div className="c4-row">
+                {recent.map(r => <Btn key={r.id} kind={r.id === reopen ? 'primary' : undefined} onClick={openRecent(r)} disabled={off || !!busy} data-testid={'f188-recent-' + r.id}>{r.name}</Btn>)}
+              </div>
+            </div>
+          ) : null}
           <div className="c4-row">
             <label>{t('fmt')} <select value={fmt} onChange={e => setFmt(e.target.value)} data-testid="f188-fmt">
               {['xer', 'xml', 'msp'].map(k => <option key={k} value={k}>{t('fmt_' + k)}</option>)}

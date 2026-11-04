@@ -57,6 +57,8 @@ export const RELEASES = [
       s('F174', 'cm-look', 'Open Style and pick Poster or Ledger.')),
     e('GDS-1', 'new', 'Google Drive and Sheets', 'Home > Connections > Google opens a window to open schedules from Google Drive, save P6 XER, P6 XML or MS Project files back to Drive, send the activity table to a new Google Sheet and read changes back with a review before they apply. It needs a Google client id set up by an admin.',
       s('F188', 'f188-connect', 'Connect Google, then open or save a schedule.')),
+    e('GDS-004', 'new', 'Recent Google Drive files on Home', 'The Drive files you opened or saved through Google Drive and Sheets show under Recent schedules on Home; a click opens the Google window on that file. Disconnect clears the list.',
+      t('home', 'home-drive', 'Pick a recent Drive file under Recent schedules.')),
   ] },
   { id: 'gantt-11', date: '2026-11-04', title: 'Gantt', entries: [
     e('F07', 'new', 'Two table panes beside the chart', 'Like Spider Project, the table is two panes beside the chart: ID, Activity and Code on the left, the other columns on the right. Drag the divider in the middle or the one beside the chart to size each pane; the columns keep their widths and each pane scrolls on its own. Double-click a divider to show every column of its pane.',
