@@ -32,6 +32,8 @@ export const KEEP = {
   'src/views/tabs.eager.js': 'eager twin of tabs.lazy.js (perf.config.mjs alias)',
   'src/design/ui/segmented.eager.js': 'eager twin of segmented.lazy.js (perf.config.mjs alias)',
   'src/workspace/logic/opc.js':'IMP-005 OPC connector contract + stub; partial until an OPC tenant exists (test-ws-pls)',
+  'src/dashboard/templateGen.js': 'AUTO-DASH step 4 template grammar; the A01 gallery and auto dashboard (steps 5-7) wire it, test-dash-gen holds it',
+  'src/dashboard/gate.js': 'AUTO-DASH step 4 quality gate; used by templateGen.js, wired with the A02 gate report (steps 5-7), test-dash-gen holds it',
 };
 // Dead exports kept on purpose ('<file>:<name>').
 export const KEEP_EXPORTS = new Set([]);
