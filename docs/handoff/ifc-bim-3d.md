@@ -18,7 +18,8 @@ Rewritten after every finished step. Updated 2026-11-04 (session bim-b1), branch
 | 3b Engine in a worker + production policy + deploy copy | done | 8c0eabb08: owner chose "Engine in a worker"; src/bim/ifc.worker.js under IFC_WORKER_CSP, page CSP unchanged, deploy.sh cadcraft_output; checked on dist served by serve.mjs |
 | 4 Building Explorer + Properties (BM13, BM14, BM17, BM18, BM25) | done, part open | 0a90182e8: four explorer tabs, three-state dots, show / hide / isolate / expand / collapse / filter, virtualised tree, tree to 3D selection both ways, Properties tab (attributes, psets, qsets). Step 4 rest (commit after 7fdf3365c): title, Project Information, Rename Project, Find Elements (worker find op), explorer right-click and Shift+F10 menu, Lock, hover tooltip, General / Viewport / Units settings; test:bim-panes, test-f187-ui. Open: the other three property tabs (they come with step 5 and stage B3) |
 | 5 Links (BM05) | done, part open | Schedule Editor bottom dock (task table, Selection, Link Selection, Unlink, Link by Rule with preview, Find In), links by GlobalId in ext.F187.links, F12 group binds read through unchanged until the first edit, stale and deleted-activity lists, both-way highlight (task to elements, elements to tasks and the Gantt selection), Gantt Elements column (settings elmCol) and table field bimEl (F24 filter Elements = 0); test:bim-panes, test-f187-ui. Open: link from a selection set (sets come in B2, BM14) |
-| 6 to 9 (B1) | open | roadmap order |
+| 6 4D (BM06, BM07, BM19) | done, part open | Schedule Animation dock on the app's one playback clock (an.timecost via views/GanttPlay.jsx playState: the Gantt date line follows), play / pause / step day-week-month / scrub / reset, Space and arrows, legend counts, Display Tasks or Selection; 4D colours in 3D (scene3d setStates under the selection; states from ifcBind stateAt, tested equal to fourD); View > Schedule = Schedule Viewer overlay (week, month, planned completed %); Schedule Settings (in-progress colour, done colour or own, not started / not linked Transparent, Hidden or Shown); test:bim-scene, test:bim-panes, test-f187-ui. Open: Completed Cost (B3, BIM-190), Schedule Editor toolbar commands New Schedule / Task Editor / Task Report (no B1 row; Task Report is B3 BIM-185), element fade-in (we step without fades) |
+| 7 to 9 (B1) | open | roadmap order |
 | B2, B3, B4, B5 | open | each needs its own go |
 
 ## How the canvas was made
@@ -89,8 +90,8 @@ and meaning in our own p6Icons set, never the reference's artwork. Details: PRD 
 
 ## Next step
 
-Steps 4 and 5 are done. Next: roadmap step 6 (BM19 Schedule Editor rest, Schedule Viewer overlay, Schedule Animation; BM06 4D
-playback; BM07 status colours equal to fourD on the same date), then step 7 and the 3a leftovers.
+Steps 4, 5 and 6 are done. Next: roadmap step 7 (BM11 Model tab entries; needs the Model tab on main), then the 3a leftovers
+(window select BIM-151, viewport right-click BIM-153, Set Rotate Type, view cube) and the B1 rows BIM-111 File menu, BIM-115 title / unsaved mark, BIM-116 shortcuts, BIM-003 cancel.
 Step 5 touched shared files on purpose: src/workspace/logic/tableEngine.js (field bimEl only when a project has links), src/state/ganttView.js,
 ganttLayouts.js, analysis/gantt/settings.js and spiderCols.js (the elm column), i18n/ws/first.js (+ bimshell.js, three Gantt strings).
 The suite for links lives in test:bim-panes because package.json and test.yml were claimed by the skedy-agentic session.

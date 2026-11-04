@@ -14,12 +14,14 @@ export const DEFAULT_SETTINGS = Object.freeze({
   tooltip: true, zoomOnSelect: false, // General Settings
   background: 'Gradient', selection: '#0A7473', edges: false, // Viewport Settings
   system: 'Metric', decimals: Object.freeze({ Length: 2, Area: 2, Volume: 2, Weight: 0 }), // Units
+  animProgress: '#F59E0B', animDone: '', animFuture: 'Transparent', animUnlinked: 'Transparent', // Schedule Settings > Colors (4D, BM06 / BM07)
 });
+export const SHOW_AS = ['Transparent', 'Hidden', 'Shown'];
 
 /** a stored or imported settings object, field by field: unknown values fall back to the default (a trust boundary) */
 export function cleanSettings(x) {
   const o = x && typeof x === 'object' ? x : {}, d = DEFAULT_SETTINGS;
-  const bool = (v, def) => (typeof v === 'boolean' ? v : def);
+  const bool = (v, def) => (typeof v === 'boolean' ? v : def), hex = (v) => /^#[0-9a-f]{6}$/i.test(v);
   const dec = o.decimals && typeof o.decimals === 'object' ? o.decimals : {};
   return {
     tooltip: bool(o.tooltip, d.tooltip), zoomOnSelect: bool(o.zoomOnSelect, d.zoomOnSelect),
@@ -27,6 +29,8 @@ export function cleanSettings(x) {
     selection: /^#[0-9a-f]{6}$/i.test(o.selection) ? o.selection : d.selection,
     edges: bool(o.edges, d.edges),
     system: UNIT_SYSTEMS.includes(o.system) ? o.system : d.system,
+    animProgress: hex(o.animProgress) ? o.animProgress : d.animProgress, animDone: o.animDone === '' || hex(o.animDone) ? o.animDone : d.animDone,
+    animFuture: SHOW_AS.includes(o.animFuture) ? o.animFuture : d.animFuture, animUnlinked: SHOW_AS.includes(o.animUnlinked) ? o.animUnlinked : d.animUnlinked,
     decimals: Object.fromEntries(QTY_KINDS.map(k => [k, Number.isInteger(dec[k]) && dec[k] >= 0 && dec[k] <= 6 ? dec[k] : d.decimals[k]])),
   };
 }

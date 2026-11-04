@@ -3,7 +3,7 @@
 // predefined views put the whole model in the frustum; render mode, opacity and the selection change the materials and undo cleanly.
 // Node only (fast gate).
 import * as THREE from 'three';
-import { buildModel, boundsOf, viewPose, VIEWS, RENDER_MODES, setRenderMode, setOpacity, select, elementAt, disposeModel } from '../src/bim/scene3d.js';
+import { buildModel, boundsOf, viewPose, VIEWS, RENDER_MODES, setRenderMode, setOpacity, select, setHidden, setStates, elementAt, disposeModel } from '../src/bim/scene3d.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) fails++; };
@@ -75,6 +75,28 @@ ok(elementAt(m, ray) === 41, 'a ray finds the element id');
 ok(elementAt(m, new THREE.Raycaster(new THREE.Vector3(5, 50, 20), new THREE.Vector3(0, 0, -1))) === null, 'a ray that misses gives null');
 disposeModel(m);
 ok(m.group.children.length === 0, 'dispose empties the group');
+
+console.log('4D state colours (step 6, BM06 / BM07)');
+const m4 = buildModel(meshes), own40 = m4.group.children[0].material;
+setStates(m4, new Map([[40, 'progress'], [41, 'notstarted']]), { progress: '#F59E0B', done: '', future: 'Transparent', unlinked: 'Transparent' });
+ok(m4.group.children[0].material.color.getHexString() === 'f59e0b', 'in progress takes the progress colour');
+ok(m4.group.children[1].material.opacity < 0.3 && m4.group.children[1].visible, 'not started is shown transparent');
+select(m4, [40]);
+ok(m4.group.children[0].material === m4.highlight, 'the selection still wins over the state colour');
+select(m4, []);
+ok(m4.group.children[0].material.color.getHexString() === 'f59e0b', 'clearing the selection returns to the state colour');
+setStates(m4, new Map([[40, 'done']]), { progress: '#F59E0B', done: '#16A34A', future: 'Hidden', unlinked: 'Hidden' });
+ok(m4.group.children[0].material.color.getHexString() === '16a34a' && !m4.group.children[1].visible, 'done colour; an unlinked element can be hidden');
+setHidden(m4, new Set([40]));
+ok(!m4.group.children[0].visible, 'hidden by the user stays hidden whatever its state');
+setHidden(m4, new Set());
+setStates(m4, new Map([[40, 'done']]), { progress: '#F59E0B', done: '', future: 'Hidden', unlinked: 'Transparent' });
+ok(m4.group.children[0].material === own40, 'done with no done colour keeps the element colour');
+setStates(m4, null);
+ok(m4.group.children[0].material === own40 && m4.group.children[1].visible && m4.group.children[1].material === m4.group.children[1].userData.mat, '4D off restores every element');
+setOpacity(m4, 50);
+ok(Math.abs(m4.group.children[0].material.opacity - 0.5) < 1e-9, 'opacity still applies after 4D');
+ok(elementAt(m4, ray) === 41, 'picks after 4D off');
 
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
 process.exit(fails ? 1 : 0);
