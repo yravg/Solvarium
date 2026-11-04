@@ -107,7 +107,15 @@
     },
     {
       "name": "solv.dashboard.formatwidget",
-      "title": "Propose a format change on a widget (series colours, legend, axes, labels, sort and top N, tile look)"
+      "title": "Propose a format change on a widget (series colours, legend, axes, labels, sort and top N, tile look; a null value removes that key)"
+    },
+    {
+      "name": "solv.dashboard.paintformat",
+      "title": "Propose painting one widget's look onto the other widgets of a page (args.widget = the source, args.to = the target page; the format painter)"
+    },
+    {
+      "name": "solv.dashboard.setpagestyle",
+      "title": "Propose a page style (args.style = { name: a style id A1-B6, Classic or a style name such as Ledger, skin, mode: light | dark })"
     }
   ]
 }
