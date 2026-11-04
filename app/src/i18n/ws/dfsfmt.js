@@ -36,6 +36,11 @@ const P = {
   'dff_overlap': ["Rules overlap: values in both ranges take the first rule. Reorder or narrow them; saving is allowed.", "Aturan tumpang tindih: nilai pada kedua rentang memakai aturan pertama. Ubah urutan atau persempit; menyimpan tetap boleh."],
   'dff_rules_note': ["First matching rule wins. Up to 8 rules. Applies to bars, columns, slices and KPI cells; the rule is named next to the colour.", "Aturan pertama yang cocok berlaku. Maksimal 8 aturan. Berlaku untuk batang, kolom, irisan dan sel KPI; aturan disebut di samping warna."],
   'dff_s3_low': ["Lowest", "Terendah"], 'dff_s3_mid': ["Middle", "Tengah"], 'dff_s3_high': ["Highest", "Tertinggi"],
+  // F03: the value the middle colour sits at (a number or the median of the tile's values); F01: the palette from the page style or custom
+  'dff_s3_at': ["Middle at", "Tengah pada"], 'dff_s3_halfway': ["half way", "setengah jalan"], 'dff_s3_median': ["Median ({v})", "Median ({v})"], 'dff_s3_median_hint': ["Set the middle to the median of the values on this tile", "Atur tengah ke median nilai pada petak ini"],
+  'dff_s3_note': ["Colours mix between the three points; the middle is half way unless you give a value or the median.", "Warna bercampur di antara tiga titik; tengah berada setengah jalan kecuali Anda memberi nilai atau median."],
+  'dff_palette': ["Palette", "Palet"], 'dff_pal_style': ["From page style", "Dari gaya halaman"], 'dff_pal_custom': ["Custom", "Kustom"],
+  'dff_toast_pal_style': ["Series colours follow the page style", "Warna seri mengikuti gaya halaman"], 'dff_toast_pal_custom': ["Series colours fixed; pick one per series", "Warna seri ditetapkan; pilih satu per seri"],
   // sort (F03)
   'dff_sort_by': ["Sort by", "Urutkan menurut"], 'dff_as_queried': ["As queried", "Sesuai kueri"], 'dff_by_value': ["Value", "Nilai"], 'dff_by_name': ["Name", "Nama"],
   'dff_dir': ["Direction", "Arah"], 'dff_desc': ["Desc", "Turun"], 'dff_asc': ["Asc", "Naik"], 'dff_show_only': ["Show only", "Tampilkan hanya"], 'dff_which': ["Top or bottom", "Atas atau bawah"],

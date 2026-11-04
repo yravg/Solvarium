@@ -37,6 +37,12 @@ eq(sortTop(rows, normalizeFormat({ top: { n: 1, from: 'bottom', other: false } }
 eq(ruleColor(normalizeFormat({ rules: [{ when: 'below', at: 5, color: '#DC2626' }] }), 3), '#DC2626', 'rule hit'); eq(ruleColor(normalizeFormat({ rules: [{ when: 'below', at: 5, color: '#DC2626' }] }), 6), null, 'rule miss');
 const s3 = normalizeFormat({ scale3: { low: '#000000', mid: '#808080', high: '#FFFFFF' } });
 eq([ruleColor(s3, 0, 0, 10), ruleColor(s3, 5, 0, 10), ruleColor(s3, 10, 0, 10)], ['#000000', '#808080', '#ffffff'], '3-colour scale');
+// F03: the middle colour sits at a value of its own (a number, or the median the editor fills in), not only half way
+const s3at = normalizeFormat({ scale3: { low: '#000000', mid: '#808080', high: '#FFFFFF', at: 2 } });
+eq([ruleColor(s3at, 2, 0, 10), ruleColor(s3at, 1, 0, 10), ruleColor(s3at, 6, 0, 10), ruleColor(s3at, 10, 0, 10)], ['#808080', '#404040', '#c0c0c0', '#ffffff'], '3-colour scale: mid colour at its own value (2 of 0-10)');
+eq(normalizeFormat({ scale3: { low: '#000000', mid: '#808080', high: '#FFFFFF', at: 'x' } }).scale3, { low: '#000000', mid: '#808080', high: '#FFFFFF' }, 'a non-number mid value is dropped');
+eq(ruleColor(s3at, 5, 3, 10), ruleColor(s3, 5, 3, 10), 'a mid value outside the data range falls back to half way');
+eq(mergeFormat(s3at, { scale3: { at: null } }).scale3, { low: '#000000', mid: '#808080', high: '#FFFFFF' }, 'a null mid value goes back to half way');
 eq([fmtNumber(12345, 'k', 1), fmtNumber(2.5e6, 'm'), fmtNumber(0.314, 'pct'), fmtNumber(1234.5, 'auto', 1)], ['12.3k', '2.5m', '31%', '1,234.5'], 'number formats');
 eq(axisRange(3, 241), { min: 0, max: 250, step: 50 }, 'nice auto range'); eq(axisRange(3, 241, { min: 0, max: 500 }), { min: 0, max: 500, step: 100 }, 'fixed min/max');
 const rf = normalizeFormat({ rules: [{ when: 'below', at: 5, color: '#DC2626' }, { when: 'between', at: 5, to: 10, color: '#D97706' }] });

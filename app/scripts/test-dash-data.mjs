@@ -3,6 +3,11 @@
 // against the schedule or the builder it reads, on the construction demo and the Riverside demo; an empty project or missing data gives a note.
 // Usage: node scripts/test-dash-data.mjs
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { build } from 'esbuild';
+import '../src/i18n/ws/register.js';
 import * as E from '../src/engine/engine.js';
 import { CATALOGUE } from '../src/dashboard/catalogue.js';
 import { evaluateQuery } from '../src/dashboard/query.js';
@@ -161,6 +166,23 @@ console.log('Riverside demo: the same forms on a 30-activity WBS schedule with p
   eq(evaluateQuery(R, rc, row('C31'), {}).note, 'No costs entered (F42)', 'the demo has no cost plan: the scatter says so, no invented money');
   eq(evaluateQuery(R, rc, row('C42'), {}).note, 'No optimistic or pessimistic scenario entered (F60)', 'no scenarios: a note');
   eq(evaluateQuery(R, rc, row('C11'), {}).note, 'No materials entered (F59)', 'no materials: a note');
+}
+
+console.log('the forms draw the project results (server-rendered, as test:dash-forms draws the sample)');
+{
+  const here = dirname(fileURLToPath(import.meta.url)), tmp = mkdtempSync(join(here, '../node_modules/.dfs-data-')), entry = join(tmp, 'e.jsx'), out = join(tmp, 'o.mjs'); // inside node_modules: the bundle finds react
+  try {
+    writeFileSync(entry, `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import { FORM_DRAW } from ${JSON.stringify(join(here, '../src/dashboard/forms/index.js').replace(/\\/g, '/'))};
+export default (form, p) => renderToStaticMarkup(React.createElement(FORM_DRAW[form], { onMark() {}, fmtT: (t) => 'd' + t, fmtD: (t) => 'd' + t, ...p }));`);
+    await build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: out, jsx: 'automatic', plugins: [{ name: 'css', setup(b) { b.onLoad({ filter: /\.css$/ }, () => ({ contents: '', loader: 'js' })); } }], external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'silent' });
+    const { default: draw } = await import(pathToFileURL(out).href), size = { w: 460, h: 220, fs: { tick: 11, tx: 11, lg: 11, bar: 11 } };
+    const R = DEMO.project, rc = E.solveCPM(R), lev = E.airl(P, E.makeOrder(P, 'LST'));
+    for (const [id, proj, sch, c] of [['C11', P, cpm, ctx], ['C12', P, cpm, { ...ctx, shown: lev }], ['C18', P, cpm, ctx], ['C18', R, rc, {}], ['C30', P, cpm, ctx], ['C31', P, cpm, ctx], ['C33', P, cpm, ctx], ['C33', R, rc, {}], ['C34', R, rc, {}]]) {
+      const d = normalizeDescription(CATALOGUE.find(x => x.id === id).description).value, res = evaluateQuery(proj, sch, d.query, c), html = draw(d.form, { desc: d, res, size, dataDay: proj.dataDate | 0 });
+      ok(html.includes('data-form="' + d.form + '"') || html.includes(d.form), id + ' on ' + (proj === R ? 'Riverside' : 'construction') + ': the ' + d.form + ' drawing renders');
+      ok(!/NaN|Infinity/.test(html), id + ': no NaN or Infinity in the drawing');
+    }
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
 }
 
 console.log('determinism');

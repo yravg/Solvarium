@@ -9,7 +9,7 @@
 //       Axis = { min?, max?, step?, grid, title, number: auto|k|m|pct }
 //     legend: { position: top|bottom|right|hidden },                                             DFS-004
 //     title: { subtitle, footnote, align: left|center|right },                                         DFS-004
-//     rules: [{ when: above|below|between, at, to?, color }],  scale3: { low, mid, high },        DFS-005 (rules max 8)
+//     rules: [{ when: above|below|between, at, to?, color }],  scale3: { low, mid, high, at? (the mid colour's value; else half way) },  DFS-005 (rules max 8)
 //     sort: { by: value|name, dir: asc|desc },  top: { n: 1-50, from: top|bottom, other },       DFS-006
 //     tile: { bg?, border?, borderWidth?: 0-2, shadow?: none|soft|offset, radius?: 0-24, density?: compact|normal|roomy },  DFS-007 (height stays options.height)
 //     interact: { crossFilter },  filter: [{ field, op: eq|ne|gt|lt|in, value }]                   DFS-008 (filter max 8)
@@ -45,7 +45,7 @@ export function normalizeFormat(f) {
   }) : {};
   const rules = Array.isArray(f.rules) ? f.rules.filter(isObj).filter(r => one(r.when, ENUMS.when) && num(r.at) != null && HEX.test(r.color) && (r.when !== 'between' || num(r.to) != null))
     .slice(0, MAX.rules).map(r => prune({ when: r.when, at: r.at, to: r.when === 'between' ? r.to : null, color: r.color })) : [];
-  const s3 = isObj(f.scale3) && ['low', 'mid', 'high'].every(k => HEX.test(f.scale3[k])) ? { low: f.scale3.low, mid: f.scale3.mid, high: f.scale3.high } : null;
+  const s3 = isObj(f.scale3) && ['low', 'mid', 'high'].every(k => HEX.test(f.scale3[k])) ? { low: f.scale3.low, mid: f.scale3.mid, high: f.scale3.high, ...(num(f.scale3.at) != null ? { at: f.scale3.at } : {}) } : null;
   const filter = Array.isArray(f.filter) ? f.filter.filter(isObj).filter(r => typeof r.field === 'string' && r.field && one(r.op, ENUMS.op) && r.value != null)
     .slice(0, MAX.filter).map(r => ({ field: cap(r.field, MAX.str), op: r.op, value: Array.isArray(r.value) ? r.value.slice(0, 50).map(v => cap(v, MAX.str)) : typeof r.value === 'number' ? r.value : cap(r.value, MAX.str) })) : [];
   return prune({
@@ -99,8 +99,9 @@ export function ruleColor(fmt, v, lo, hi) {
   if (!fmt || num(v) == null) return null;
   const r = ruleHit(fmt, v); if (r) return r.color;
   if (fmt.scale3 && num(lo) != null && num(hi) != null && hi > lo) {
-    const t = (v - lo) / (hi - lo), mix = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
-    return t <= 0.5 ? mix(fmt.scale3.low, fmt.scale3.mid, Math.max(0, t) * 2) : mix(fmt.scale3.mid, fmt.scale3.high, Math.min(1, (t - 0.5) * 2));
+    const mix = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+    const at = num(fmt.scale3.at) != null && fmt.scale3.at > lo && fmt.scale3.at < hi ? fmt.scale3.at : (lo + hi) / 2; // F03: the mid colour's own value, else half way
+    return v <= at ? mix(fmt.scale3.low, fmt.scale3.mid, Math.max(0, (v - lo) / (at - lo))) : mix(fmt.scale3.mid, fmt.scale3.high, Math.min(1, (v - at) / (hi - at)));
   }
   return null;
 }
@@ -146,7 +147,7 @@ export function mergeFormat(base, patch) {
 // the keys a patch may remove with null (normalizeFormat's shape); '*' = any series name
 const AX = ['min', 'max', 'step', 'grid', 'title', 'number'], SER = ['color', 'type', 'width', 'markers', 'labels', 'pos'];
 const SHAPE = { series: { '*': SER }, labels: ['show', 'position'], axes: { y: AX, x: ['grid', 'title', 'date'], y2: [...AX, 'series'] }, legend: ['position'], title: ['subtitle', 'footnote', 'align'],
-  rules: 1, scale3: 1, sort: 1, top: 1, tile: ['bg', 'border', 'borderWidth', 'shadow', 'radius', 'density'], interact: ['crossFilter'], filter: 1 };
+  rules: 1, scale3: ['at'], sort: 1, top: 1, tile: ['bg', 'border', 'borderWidth', 'shadow', 'radius', 'density'], interact: ['crossFilter'], filter: 1 };
 /** the nulls of an untrusted patch at known paths only (one level of a key list, objects recurse) */
 function nullsOf(p, shape) {
   const out = {};
