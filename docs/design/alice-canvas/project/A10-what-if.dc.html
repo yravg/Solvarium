@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-skin="neutral">
+<head>
+<meta charset="utf-8">
+<title>A10 Explore Scenarios: What If</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="a2.css">
+<link rel="stylesheet" href="alice.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="board"><div class="hd"><div class="hdt"><span class="ey"><span class="tier">CORE</span>A10 · CORE · ALICE</span><h1 class="ttl">Explore Scenarios: What If</h1><p class="ext"><b>Extends:</b> F185 What if tab (whatIf.js), Scenarios window and generative chat (kept)</p><p class="ext">Lives in: <b>Schedule ribbon · Method · What if</b>; scenarios also in the Scenarios window.</p></div><div class="vw vs" role="group" aria-label="States"><button type="button" aria-pressed="{{is_after}}" onClick="{{go_after}}">After</button><button type="button" aria-pressed="{{is_empty}}" onClick="{{go_empty}}">Empty</button></div></div><div class="rw"><div class="win">
+<sc-if value="{{is_after}}" hint-placeholder-val="{{ true }}"><div class="v"><img src="img/c-top.png" width="1100" height="155" alt="Solvarium title row, ribbon and project tab row"><div class="mid"><div class="rail"><img src="img/c-rail.png" width="18" height="520" alt="Left icon rail"></div><main class="pg"><div class="lg"><div class="lg2"><div class="part" style=""><span class="parttag">PARTIAL</span><section class="lgw"><div class="lgh"><h3>What If</h3><span style="flex:1"></span><button type="button" class="lgb">Reset</button><button type="button" class="lgb pri">Create Solution</button></div><div class="lgbody"><div class="lgf"><span>Name</span><span class="lgi ">Extra crane</span></div><div class="lgf"><span>Describe What's Different</span><span class="lgi ph">IE. Available Carpenter crews changed from 2 to 3</span></div><span class="ltl"><span class="tog" role="switch" aria-checked="false" aria-label="Saturate all resources"></span>Saturate all resources</span><div class="lgtabs" role="tablist"><span role="tab" aria-selected="false" class="">LABOR</span><span role="tab" aria-selected="true" class="on">EQUIPMENT</span><span role="tab" aria-selected="false" class="">MATERIALS</span><span role="tab" aria-selected="false" class="">RATES</span></div><table class="lgt"><thead><tr><th>Resource</th><th class="n">Now</th><th>What if</th></tr></thead><tbody><tr><td>Tower crane</td><td class="n">1</td><td><span class="lgi dd" style="height:28px">2</span></td></tr><tr><td>Concrete pump</td><td class="n">2</td><td><span class="lgi dd" style="height:28px">2</span></td></tr></tbody></table></div></section><div class="note pn" data-pin><b>Exists:</b> F185 What if levers labor / equipment / materials / rates / saturate (06bcba547) · <b>Missing:</b> Name and Describe What's Different fields, Reset</div></div><section class="lgw"><div class="lgtb"><b>4 Scenarios</b><span class="sp"></span><button type="button" class="lgb">+ What If</button><kbd>↑↓</kbd><kbd>↵</kbd></div><table class="lgt"><thead><tr><th>Scenario</th><th class="n">Days</th><th class="n">Cost</th></tr></thead><tbody><tr><td>Unlimited</td><td class="n">54 - 58</td><td class="n">$1.24m - $1.31m</td></tr><tr><td>Current</td><td class="n">61 - 64</td><td class="n">$1.15m - $1.18m</td></tr><tr class="sel"><td>Extra crane</td><td class="n">57 - 59</td><td class="n">$1.20m - $1.22m</td></tr><tr><td>Overtime week 3</td><td class="n">59 - 61</td><td class="n">$1.17m - $1.19m</td></tr></tbody></table></section></div></div><div class="nflow"><div class="note" style="position:static;max-width:none"><b>Create Solution</b> runs the search with these levers; the scenario joins the list with its day and cost range.</div><div class="note" style="position:static;max-width:none"><b>Saturate all resources</b> lifts every cap at once.</div></div></main><div class="rail r"><img src="img/c-rrail.png" width="18" height="520" alt="Right icon rail"></div></div><img src="img/c-status.png" width="1100" height="15" alt="Status bar"></div></sc-if>
+<sc-if value="{{is_empty}}" hint-placeholder-val="{{ false }}"><div class="v"><img src="img/c-top.png" width="1100" height="155" alt="Solvarium title row, ribbon and project tab row"><div class="mid"><div class="rail"><img src="img/c-rail.png" width="18" height="520" alt="Left icon rail"></div><main class="pg"><div class="lg"><section class="lgw"><div class="lgh"><h3>What If</h3><span style="flex:1"></span></div><div class="lgbody"><div class="lgtabs" role="tablist"><span role="tab" aria-selected="false" class="">LABOR</span><span role="tab" aria-selected="false" class="">EQUIPMENT</span><span role="tab" aria-selected="false" class="">MATERIALS</span><span role="tab" aria-selected="true" class="on">RATES</span></div><div class="ldrop">No Production Rates Assigned</div></div></section></div><div class="nflow"><div class="note" style="position:static;max-width:none"><b>RATES with no rate</b> on any task: the tab says so.</div><div class="note" style="position:static;max-width:none">Add a rate in Project Resources (A07).</div></div></main><div class="rail r"><img src="img/c-rrail.png" width="18" height="520" alt="Right icon rail"></div></div><img src="img/c-status.png" width="1100" height="15" alt="Status bar"></div></sc-if>
+</div><div class="aside">
+<div class="card"><span class="lbl">What it must show</span><ul class="must"><li>+ What If card: Name, Describe What's Different, Reset, Create Solution</li><li>Saturate all resources</li><li>Tabs LABOR, EQUIPMENT, MATERIALS, RATES</li><li>Scenario list with day and cost ranges</li></ul></div>
+<div class="card"><span class="lbl">Motion</span><div class="motion"><div class="m"><span>New row</span><span>highlights 600 ms</span></div><div class="m"><span>Reduce Motion</span><span>no highlight</span></div></div></div>
+<div class="card"><span class="lbl">Stories</span><div class="stories"><div class="sto"><div class="sti"><span class="sid">G25</span><span class="src">ALICE</span><span class="stat built">Built</span></div><span class="stt">What If card</span></div><div class="sto"><div class="sti"><span class="sid">G29</span><span class="src">ALICE</span><span class="stat built">Built</span></div><span class="stt">Scenarios keep their snapshot</span></div><div class="sto"><div class="sti"><span class="sid">A10-1</span><span class="src">ALICE</span><span class="stat partial">Partial</span></div><span class="stt">Card fields as in ALICE</span><span class="gap"><b>Exists:</b> levers and list in F185 · <b>Missing:</b> Name, Describe What's Different, Reset</span></div></div></div>
+<div class="card"><span class="lbl">Where it lives</span><div class="where"><span><b>Code:</b> <code>alice/whatIf.js</code>, <code>windows/F185WhatIf.jsx</code>.</span></div></div>
+</div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1600}}'>
+class Component extends DCLogic {
+state = { v: 'after' };
+renderVals() {
+const v = this.state.v;
+return { is_after: v === 'after', go_after: () => this.setState({ v: 'after' }), is_empty: v === 'empty', go_empty: () => this.setState({ v: 'empty' }) };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-skin="neutral">
+<head>
+<meta charset="utf-8">
+<title>A11 Optimization settings and Solutions</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="a2.css">
+<link rel="stylesheet" href="alice.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="board"><div class="hd"><div class="hdt"><span class="ey"><span class="tier">CORE</span>A11 · CORE · ALICE</span><h1 class="ttl">Optimization settings and Solutions</h1><p class="ext"><b>Extends:</b> Optimize (objective.js, weighted, kept), F90 rows alice-ranked / alice-cost, F185 scatter</p><p class="ext">Lives in: <b>Schedule ribbon · Calculate · Optimize</b>; solutions scatter in <b>Recipes · What if</b>.</p></div></div><div class="rw"><div class="win">
+<sc-if value="{{is_after}}" hint-placeholder-val="{{ true }}"><div class="v"><img src="img/c-top.png" width="1100" height="155" alt="Solvarium title row, ribbon and project tab row"><div class="mid"><div class="rail"><img src="img/c-rail.png" width="18" height="520" alt="Left icon rail"></div><main class="pg"><div class="lg"><div class="lg2"><div class="part" style=""><span class="parttag">PARTIAL</span><section class="lgw"><div class="lgh"><h3>Optimization settings</h3><span style="flex:1"></span></div><div class="lgtb"><b>5 objectives</b> · drag to rank<span class="sp"></span><kbd>↑↓</kbd><kbd>alt+↑↓</kbd></div><table class="lgt"><thead><tr><th class="n">Rank</th><th>Objective</th><th>Target</th></tr></thead><tbody><tr><td class="n">1</td><td>Minimize duration</td><td>end 30-Sep-2026</td></tr><tr><td class="n">2</td><td>Minimize number of crews</td><td>-</td></tr><tr><td class="n">3</td><td>Minimize idle cost</td><td>Concrete Crew</td></tr><tr><td class="n">4</td><td>Maximize compactness by area</td><td>Level</td></tr><tr><td class="n">5</td><td>Minimize constraint tardiness</td><td>-</td></tr></tbody></table><div class="lgbody"><div class="lrow"><div class="lgf"><span>Preset</span><span class="lgi dd">ALICE Default</span></div><div class="lgf"><span>Max run time</span><span class="lgi ">30 s</span></div></div><span class="ltl"><span class="tog on" role="switch" aria-checked="true" aria-label="Prioritize precedence logic over resource logic"></span>Prioritize precedence logic over resource logic</span></div></section><div class="note pn" data-pin><b>Exists:</b> ranked objectives with presets and run time as F90 row alice-ranked (a2cb1c7e2); weighted Optimize kept · <b>Missing:</b> the ranked list inside the Optimize window</div></div><section class="lgw"><div class="lgh"><h3>Solutions</h3><span class="sub">8 solutions</span><span style="flex:1"></span></div><div class="lgbody"><svg width="440" height="210" viewBox="0 0 440 210" role="img" aria-label="Solutions: working days against cost"><line x1="40" y1="190" x2="430" y2="190" stroke="#D4D4D4"/><line x1="40" y1="10" x2="40" y2="190" stroke="#D4D4D4"/><circle cx="90" cy="50" r="4" fill="#94A3B8"/><circle cx="130" cy="80" r="4" fill="#94A3B8"/><circle cx="160" cy="120" r="7" fill="#0A7473"/><circle cx="210" cy="100" r="4" fill="#94A3B8"/><circle cx="250" cy="150" r="4" fill="#94A3B8"/><circle cx="310" cy="140" r="4" fill="#94A3B8"/><circle cx="360" cy="170" r="4" fill="#94A3B8"/><circle cx="410" cy="160" r="4" fill="#94A3B8"/><text x="44" y="20" font-size="10" fill="#737373">Cost</text><text x="350" y="204" font-size="10" fill="#737373">Working days</text></svg><div class="okl" style="flex-direction:column;align-items:flex-start"><b>What if I add an extra crane?</b><span>57 working days (−4) · $1.21m (+$46k)</span><span class="lbar"><button type="button" class="lgb pri">Analyze solution</button><button type="button" class="lgb">Apply</button></span></div></div></section></div><div class="isnew" style=""><span class="newtag">NEW</span><section class="lgw"><div class="lgh"><h3>Waiting for the owner</h3><span style="flex:1"></span></div><table class="lgt"><thead><tr><th>Row</th><th>What</th><th>Why it waits</th></tr></thead><tbody><tr><td>G17</td><td>Binary .mpp import</td><td>dependency or server converter; MS Project XML is read</td></tr><tr><td>G20</td><td>Subcontractor pooled capacity</td><td>engine change</td></tr><tr><td>G28</td><td>Exact ties FaS / SaS / FaF / SaF</td><td>engine change</td></tr><tr><td>G21</td><td>Crane rules</td><td>no source</td></tr><tr><td>G30</td><td>Elastic Min / Max</td><td>no source</td></tr></tbody></table></section></div></div><div class="nflow"><div class="note" style="position:static;max-width:none"><b>Drag an objective</b> (or Alt+↑↓): the first decides, the next only breaks ties; weighted mode stays as a switch.</div><div class="note" style="position:static;max-width:none"><b>Click a point</b>: the card gives days, cost and deltas; Analyze solution opens it as a scenario.</div></div></main><div class="rail r"><img src="img/c-rrail.png" width="18" height="520" alt="Right icon rail"></div></div><img src="img/c-status.png" width="1100" height="15" alt="Status bar"></div></sc-if>
+</div><div class="aside">
+<div class="card"><span class="lbl">What it must show</span><ul class="must"><li>Ranked objectives with a target per row, preset, max run time</li><li>Prioritize precedence logic over resource logic</li><li>Solutions scatter, working days vs cost</li><li>Card with deltas, Analyze solution, Apply</li><li>Owner rows drawn with the reason</li></ul></div>
+<div class="card"><span class="lbl">Motion</span><div class="motion"><div class="m"><span>Drag rank</span><span>row settles 160 ms</span></div><div class="m"><span>Reduce Motion</span><span>keyboard only</span></div></div></div>
+<div class="card"><span class="lbl">Stories</span><div class="stories"><div class="sto"><div class="sti"><span class="sid">G10</span><span class="src">ALICE</span><span class="stat built">Built</span></div><span class="stt">Ranked objectives (a2cb1c7e2)</span></div><div class="sto"><div class="sti"><span class="sid">G12</span><span class="src">ALICE</span><span class="stat built">Built</span></div><span class="stt">Solutions scatter (06bcba547)</span></div><div class="sto"><div class="sti"><span class="sid">G13</span><span class="src">ALICE</span><span class="stat built">Built</span></div><span class="stt">Cost report</span></div><div class="sto"><div class="sti"><span class="sid">A11-1</span><span class="src">ALICE</span><span class="stat partial">Partial</span></div><span class="stt">Ranked list in the Optimize window</span><span class="gap"><b>Exists:</b> F90 row alice-ranked · <b>Missing:</b> the list in Optimize</span></div><div class="sto"><div class="sti"><span class="sid">G17</span><span class="src">ALICE</span><span class="stat new">New</span></div><span class="stt">Binary .mpp import (owner)</span></div></div></div>
+<div class="card"><span class="lbl">Where it lives</span><div class="where"><span><b>Code:</b> <code>objective.js</code>, <code>costReport.js</code>, <code>whatIf.js</code>.</span></div></div>
+</div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1600}}'>
+class Component extends DCLogic {
+state = { v: 'after' };
+renderVals() {
+const v = this.state.v;
+return { is_after: v === 'after', go_after: () => this.setState({ v: 'after' }) };
+}
+}
+</script>
+</body>
+</html>
