@@ -86,7 +86,20 @@ const HUES = ['#2f7fd1', '#2e9e5b', '#e08a1e', '#d4493f', '#7a5bc7', '#16a0a6', 
 // the standard for every menu bar (owner 2026-11-03): pass hueOf(key) as the button's --ic
 export const hueOf = (k) => HUES[[...String(k)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % HUES.length];
 
+// owner 2026-11-04: one colour standard for every icon. A stroke glyph with a coloured twin draws the twin; window chrome (chevrons, close, panes, menu, more, max, plus/minus) stays a line.
+const COLOUR = {
+  search: 'find', gantt: 'gantt', cal: 'calendar', undo: 'undo', save: 'layout-save', calc: 'schedule', level: 'level', cpm: 'trace-logic', help: 'help',
+  link: 'link', unlink: 'unlink', trash: 'delete', print: 'print', folder: 'project-open', filter: 'filter', users: 'users', doc: 'report-run', check: 'checker',
+  tree: 'wbs', org: 'obs', views: 'layout-open', clip: 'attach', attach: 'attach', bars: 'res-profile',
+  peaks: 'g-peaks', trend: 'g-trend', dollar: 'g-dollar', spark: 'g-spark', sparksync: 'g-spark', play: 'g-play', pause: 'g-pause', flag: 'g-flag', clock: 'g-clock',
+  bell: 'g-bell', eye: 'g-eye', key: 'g-key', lock: 'g-lock', shield: 'g-shield', history: 'g-history', info: 'g-info', alert: 'g-alert', tag: 'g-tag', note: 'g-note',
+  sliders: 'g-sliders', route: 'g-route', display: 'g-display', term: 'g-term', layers: 'g-layers', share: 'g-share', pin: 'g-pin', dl: 'g-dl', redo: 'g-redo',
+  predin: 'g-predin', succout: 'g-succout', restore: 'g-restore', sort: 'g-sort',
+};
+
 export function G({ n, s = 16, style, cls }) {
+  const twin = COLOUR[ALIAS[n] || n];
+  if (twin && P6_ICONS[twin]) n = 'p6:' + twin;
   if (String(n).startsWith('p6:')) return <svg className={'ic p6i' + (cls ? ' ' + cls : '')} width={s} height={s} viewBox="0 0 24 24" aria-hidden="true" style={style} dangerouslySetInnerHTML={{ __html: P6_ICONS[n.slice(3)] }} />; // the full-colour toolbar icons
   const html = PATHS[ALIAS[n] || n] || PATHS.menu;
   return (
