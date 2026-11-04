@@ -12,8 +12,9 @@ import { downloadFile } from '../../util/download.js';
 import { BIM_RIBBON, APP_MENU, DOCKS, VIEW_TABS, VIEW_TOOLS, cleanLayout, DEFAULT_LAYOUT, LAYOUT_KIND } from '../logic/bimRibbon.js';
 import { MAX_BYTES } from '../logic/ifcBind.js';
 import { openIfc as openInWorker, LICENCE } from '../../bim/ifcClient.js';
-import { VIEWS, RENDER_MODES } from '../../bim/scene3d.js';
-import Bim3dView from './Bim3dView.jsx';
+import { VIEWS, RENDER_MODES, SEL_MODES, combineSel } from '../../bim/scene3d.js';
+import Bim3dView, { ROTATE_TYPES } from './Bim3dView.jsx';
+import BimMenu from './BimMenu.jsx';
 import BimExplorer from './BimExplorer.jsx';
 import BimProps from './BimProps.jsx';
 import BimSchedule from './BimSchedule.jsx';
@@ -27,7 +28,8 @@ import './bim.css';
 
 const MENU_BUILT = ['Exchange', 'New from IFC'];
 const MODES = { 'Navigation Mode': 'nav', 'Selection Mode': 'select', Pan: 'pan', Zoom: 'zoom', 'Rotate Mode': 'rotate' };
-const POPS = ['Render Mode', 'Predefined Views', 'Opacity'];
+const POPS = ['Selection Modes', 'Set Rotate Type', 'Render Mode', 'Predefined Views', 'Opacity'];
+const ORTHO = VIEW_TABS[1];
 const DIALOGS = ['Find Elements', 'Project Information', 'Rename Project', 'General Settings', 'Viewport Settings', 'Units'];
 const SETTINGS = ['General Settings', 'Viewport Settings', 'Units', 'Schedule Settings'];
 const SV = 'Schedule Viewer';
@@ -85,7 +87,7 @@ export default function F187Window({ api }) {
       if (f.size > MAX_BYTES) throw Object.assign(new Error('too large'), { code: 'size' });
       setBusy(f.name);
       const m = await openInWorker(await f.arrayBuffer()); // the engine runs in its own worker (bim/ifc.worker.js)
-      setSel([]); setPop(''); setHidden(new Set()); setLocked(new Set()); setDlg(''); setRender(settings.edges ? 'Shaded with edges' : RENDER_MODES[0]);
+      setSel([]); setPop(''); setHidden(new Set()); setLocked(new Set()); setDim(null); setVpMenu(null); visHist.current = []; selHist.current = { list: [], i: -1, nav: false }; setDlg(''); setRender(settings.edges ? 'Shaded with edges' : RENDER_MODES[0]);
       setModel({ name: f.name, schema: m.schema, meshes: m.meshes, data: { spatial: m.spatial, index: m.index }, units: m.units, props: m.props, find: m.find, close: m.close, opened: new Date().toLocaleString() });
       put({ view: VIEW_TABS[0] });
     } catch (x) {
@@ -102,10 +104,19 @@ export default function F187Window({ api }) {
   const byId = React.useMemo(() => new Map(model ? model.data.index.map(e => [e.id, e]) : []), [model]);
   const labelOf = React.useCallback((id) => { const e = byId.get(id); return e ? (e.name || e.cls.replace(/^Ifc/, '') + ' #' + id) + ' · ' + e.cls : '#' + id; }, [byId]);
   const zoom = (ids) => { if (view3d.current) view3d.current.zoomTo(ids); };
+  // Selection Modes (BIM-151): a pick or a window makes a new selection, or adds, intersects or subtracts
+  const [selMode, setSelMode] = React.useState(SEL_MODES[0]), [rotateType, setRotateType] = React.useState(ROTATE_TYPES[0]), modeRef = React.useRef(selMode); modeRef.current = selMode;
   const pick = React.useCallback((id) => {
-    setSel(id == null ? [] : [id]);
+    const how = modeRef.current;
+    if (id == null && how !== 'New') return;
+    setSel(cur => combineSel(cur, id == null ? [] : [id], how));
     setMsg(id == null ? '' : tr('ws.bim.picked', { id }));
   }, []);
+  const windowSel = React.useCallback((ids) => { setSel(cur => { const n = combineSel(cur, ids, modeRef.current); setMsg(tr('ws.bim.selected_n', { n: n.length })); return n; }); }, []);
+  // Previous / Next Selection and Undo Visibility (viewport right-click, BIM-153)
+  const selHist = React.useRef({ list: [], i: -1, nav: false }), visHist = React.useRef([]);
+  React.useEffect(() => { const h = selHist.current; if (h.nav) { h.nav = false; return; } if (!sel.length) return; h.list = [...h.list.slice(0, h.i + 1), sel].slice(-50); h.i = h.list.length - 1; }, [sel]);
+  const [dim, setDim] = React.useState(null), [vpMenu, setVpMenu] = React.useState(null);
   const selectIds = React.useCallback((ids) => { setSel(ids); setMsg(ids.length === 1 ? tr('ws.bim.picked', { id: ids[0] }) : tr('ws.bim.selected_n', { n: ids.length })); }, []);
   const selectFromTree = (ids) => { selectIds(ids); if (settings.zoomOnSelect) zoom(ids); };
   const dockFor = (name) => (!model ? null
@@ -150,13 +161,46 @@ export default function F187Window({ api }) {
     else if (POPS.includes(label)) setPop(x => (x === label ? '' : label));
     else if (DIALOGS.includes(label)) { setPop(''); setDlg(label); }
     else if (label === 'Schedule') put({ view: SV });
+    else if (label === 'Perspective' || label === 'Ortho') put({ view: label === 'Ortho' ? ORTHO : VIEW_TABS[0] });
+  };
+  // viewport right-click (BIM-153): a click on an element outside the selection selects it first
+  const openVp = React.useCallback((at) => { setPop(''); if (at.id != null) setSel(cur => (cur.includes(at.id) ? cur : [at.id])); setVpMenu(at); }, []);
+  const allIds = () => model.data.index.map(e => e.id);
+  const setVis = (nextHidden, nextDim) => { visHist.current = [...visHist.current, { hidden, dim }].slice(-30); setHidden(nextHidden); setDim(nextDim); };
+  const vpItems = () => {
+    const none = !sel.length, h = selHist.current, b2 = (c, r) => ({ off: true, title: tr('ws.bim.stage', { c, s: 'B2', r }) });
+    return [
+      { head: true, label: 'Select' }, { label: 'Entire Family', off: none }, { label: 'Entire Category', off: none }, { label: 'Previous Selection', off: h.i < 1 }, { label: 'Next Selection', off: h.i >= h.list.length - 1 },
+      { label: 'Select Visible' }, { label: 'Invert Selection' },
+      { head: true, label: 'Visibility' }, { label: 'Show All', off: !hidden.size && !dim }, { label: 'Hide Selected', off: none }, { label: 'Isolate Selected', off: none }, { label: 'Isolate With Dim', off: none }, { label: 'Undo Visibility', off: !visHist.current.length },
+      { head: true, label: 'Appearance' }, { label: 'Render Type…' }, { label: 'Opacity…' }, { label: 'Element Colour', ...b2('Element Colors', 'BIM-171') },
+      { head: true, label: 'Viewport Options' }, { label: 'Background…' }, { label: 'Tooltip', checked: !!settings.tooltip }, { label: 'Grid', ...b2('Grid Options', 'BIM-150') },
+    ];
+  };
+  const runVp = (m) => {
+    const first = byId.get(sel[0]), vis = allIds().filter(id => !hidden.has(id)), h = selHist.current;
+    setVpMenu(null);
+    if (m === 'Entire Family' && first) selectIds(model.data.index.filter(e => e.cls === first.cls && e.family === first.family).map(e => e.id));
+    else if (m === 'Entire Category' && first) selectIds(model.data.index.filter(e => e.cls === first.cls).map(e => e.id));
+    else if (m === 'Previous Selection' || m === 'Next Selection') { h.i += m === 'Previous Selection' ? -1 : 1; h.nav = true; selectIds(h.list[h.i]); }
+    else if (m === 'Select Visible') selectIds(vis);
+    else if (m === 'Invert Selection') selectIds(vis.filter(id => !sel.includes(id)));
+    else if (m === 'Show All') setVis(new Set(), null);
+    else if (m === 'Hide Selected') setVis(new Set([...hidden, ...sel]), dim);
+    else if (m === 'Isolate Selected') setVis(new Set(allIds().filter(id => !sel.includes(id))), null);
+    else if (m === 'Isolate With Dim') setVis(hidden, new Set(sel));
+    else if (m === 'Undo Visibility') { const last = visHist.current[visHist.current.length - 1]; visHist.current = visHist.current.slice(0, -1); setHidden(last.hidden); setDim(last.dim); }
+    else if (m === 'Render Type…') setPop('Render Mode');
+    else if (m === 'Opacity…') setPop('Opacity');
+    else if (m === 'Background…') setDlg('Viewport Settings');
+    else if (m === 'Tooltip') saveSettings({ ...settings, tooltip: !settings.tooltip });
   };
   const centre = () => {
     if (busy) return <p className="bim-busy" role="status" data-testid="bim-busy">{tr('ws.bim.opening', { f: busy })}</p>;
     if (!model) return <div className="bim-empty"><b>{tr('ws.bim.no_model_t')}</b><span>{tr('ws.bim.no_model')}</span><button type="button" className="bim-btn" data-testid="bim-open-ifc" onClick={() => ifcRef.current && ifcRef.current.click()}>{tr('ws.bim.open_ifc')}</button></div>;
-    if (lay.view !== VIEW_TABS[0] && lay.view !== SV) return <p className="bim-note">{tr('ws.bim.view_later', { v: lay.view })}</p>;
+    if (lay.view !== VIEW_TABS[0] && lay.view !== SV && lay.view !== ORTHO) return <p className="bim-note">{tr('ws.bim.view_later', { v: lay.view })}</p>;
     const ov = lay.view === SV && p && cpm && day4 != null ? overlayAt(p, cpm, startIso, day4) : null;
-    return <>{ov ? <p className="bim-sv" data-testid="bim-sv" role="status">{tr('ws.bim.sv_line', { w: ov.week, m: ov.month, p: ov.pct })} · <span title={tr('ws.bim.stage', { c: 'Completed Cost', s: 'B3', r: 'BIM-190' })}>Completed Cost: —</span> · {play.date}</p> : lay.view === SV ? <p className="bim-sv" data-testid="bim-sv">{tr('ws.bim.sv_noproj')}</p> : null}<Bim3dView ref={view3d} states={fourOn ? fd.states : null} colours={colours} meshes={model.meshes} label={tr('ws.bim.canvas', { f: model.name, n: model.meshes.length })} mode={mode} render={render} opacity={opacity} selected={sel} hidden={hidden} locked={locked} settings={settings} labelOf={labelOf} onPick={pick}
+    return <>{ov ? <p className="bim-sv" data-testid="bim-sv" role="status">{tr('ws.bim.sv_line', { w: ov.week, m: ov.month, p: ov.pct })} · <span title={tr('ws.bim.stage', { c: 'Completed Cost', s: 'B3', r: 'BIM-190' })}>Completed Cost: —</span> · {play.date}</p> : lay.view === SV ? <p className="bim-sv" data-testid="bim-sv">{tr('ws.bim.sv_noproj')}</p> : null}<Bim3dView ref={view3d} states={fourOn ? fd.states : null} colours={colours} dim={dim} projection={lay.view === ORTHO ? 'Ortho' : 'Perspective'} rotateType={rotateType} onWindow={windowSel} onContext={openVp} meshes={model.meshes} label={tr('ws.bim.canvas', { f: model.name, n: model.meshes.length })} mode={mode} render={render} opacity={opacity} selected={sel} hidden={hidden} locked={locked} settings={settings} labelOf={labelOf} onPick={pick}
       onError={(x) => { setModel(null); setErr(tr('ws.bim.err_webgl', { m: (x && x.message) || String(x) })); }} /></>;
   };
   const tab = BIM_RIBBON.find(t => t[0] === lay.tab);
@@ -201,6 +245,8 @@ export default function F187Window({ api }) {
               {VIEW_TOOLS.map(([l, i, s]) => <Cmd key={l} c={[l, i, 'BIM-150', s]} onRun={run} size={16} off={!model} pressed={MODES[l] ? MODES[l] === mode : POPS.includes(l) ? pop === l : undefined} />)}
               {model && pop ? (
                 <div className="bim-pop" data-testid="bim-pop" role="group" aria-label={pop}>
+                  {pop === 'Selection Modes' ? SEL_MODES.map(m => <button type="button" key={m} aria-pressed={m === selMode} data-testid={'bim-selmode-' + slug(m)} onClick={() => { setSelMode(m); setPop(''); }}>{m}</button>) : null}
+                  {pop === 'Set Rotate Type' ? ROTATE_TYPES.map(r => <button type="button" key={r} aria-pressed={r === rotateType} data-testid={'bim-rotate-' + slug(r)} onClick={() => { setRotateType(r); setPop(''); }}>{r}</button>) : null}
                   {pop === 'Render Mode' ? RENDER_MODES.map(r => <button type="button" key={r} aria-pressed={r === render} data-testid={'bim-render-' + slug(r)} onClick={() => setRender(r)}>{r}</button>) : null}
                   {pop === 'Predefined Views' ? VIEWS.map(v => <button type="button" key={v} data-testid={'bim-view3d-' + slug(v)} onClick={() => view3d.current && view3d.current.view(v)}>{v}</button>) : null}
                   {pop === 'Opacity' ? <label>{tr('ws.bim.opacity', { p: opacity })}<input type="range" min="10" max="100" step="10" value={opacity} data-testid="bim-opacity" onChange={e => setOpacity(Number(e.target.value))} /></label> : null}
@@ -215,6 +261,7 @@ export default function F187Window({ api }) {
         </div>
         {lay.show.bottom ? <div className="bim-dock b" data-testid="bim-bottom"><DockTabs side="bottom" value={lay.bottom} onChange={v => put({ bottom: v })} /><DockBody side="bottom" name={lay.bottom}>{bottomFor(lay.bottom)}</DockBody></div> : null}
       </>}
+      {vpMenu && model ? <BimMenu at={[vpMenu.x, vpMenu.y]} label={tr('ws.bim.vp_menu')} testid="bim-vp-menu" prefix="bim-vp-m-" items={vpItems()} onPick={runVp} onClose={() => { setVpMenu(null); const c = document.querySelector('[data-testid="bim-canvas"]'); if (c && vpMenu.keyboard) c.focus(); }} /> : null}
       {dlg === 'Find Elements' && model ? <FindDialog index={model.data.index} selected={sel} onFind={model.find} onSelect={selectIds} onClose={() => setDlg('')} /> : null}
       {dlg === 'Project Information' && model ? <InfoDialog name={bimName} model={model} project={p} onClose={() => setDlg('')} /> : null}
       {dlg === 'Rename Project' && model ? <RenameDialog name={bimName} onSave={rename} onClose={() => setDlg('')} /> : null}

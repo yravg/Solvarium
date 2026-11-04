@@ -150,4 +150,10 @@
 .bim-se-t tr.st-done td:last-child { color: var(--text-2, #525252); }
 .bim-cv { position: relative; }
 .bim-sv { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 2; margin: 0; padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; background: var(--panel, #fff); color: var(--text, #171717); border: 1px solid var(--line-2, #D4D4D4); box-shadow: 0 2px 8px rgba(0,0,0,.12); white-space: nowrap; max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; }
+.bim-rect { position: absolute; z-index: 2; pointer-events: none; border: 1px solid var(--accent, #0A7473); background: rgba(10, 116, 115, .10); }
+.bim-rect.touch { border-style: dashed; background: rgba(10, 116, 115, .05); }
+.bim-menu-h { padding: 4px 10px 2px; font-size: 10.5px; font-weight: 600; color: var(--text-3, #737373); text-transform: uppercase; letter-spacing: .04em; }
+.bim-menu-ctx button[aria-disabled="true"] { color: var(--text-3, #8A8A8A); cursor: default; }
+.bim-menu-ctx button[aria-checked="true"]::before { content: '✓'; margin-right: 6px; }
+.bim-menu-ctx { max-height: calc(100vh - 8px); overflow: auto; }
 @media (prefers-reduced-motion: reduce) { .bim-ws * { transition: none !important; } }
