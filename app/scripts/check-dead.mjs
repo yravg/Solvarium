@@ -16,6 +16,8 @@ const rel = (f) => relative(APP, f).split(sep).join('/');
 
 // Unreachable from the page on purpose. Each entry says who uses it.
 export const KEEP = {
+  'src/analysis/gen/generate.js': 'Intelligent Scheduling S1 generator (docs/roadmap/intelligent-scheduling.md); the S3 wizard window wires it, test-gen holds it',
+  'src/analysis/gen/units.js': 'Intelligent Scheduling 8.4a hours -> days / minutes; used by gen/generate.js, test-gen holds it',
   'src/i18n/ws/index.js': 'the union of ws/first.js (bundled) and ws/late.js (lazy): node tests import every shell string from it (bundle plan step 2)',
   'src/plugins/shared/core.js': 'PLG-061 shared extension runtime for Hub and Milestone (README beside it); the app keeps its own host until a second app adopts it (test-plg-shared-runtime)',
   'src/plugins/shared/adapters/solvarium.js': 'PLG-061 Solvarium adapter of the shared runtime (test-plg-shared-runtime)',
