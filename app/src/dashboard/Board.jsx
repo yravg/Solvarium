@@ -312,10 +312,13 @@ export default function Board({ b, c, page, setPage, overview }) {
   // canvas D11: the agent's open proposal on this page as ghost tiles (not while editing, not on a personal copy); Change… opens the D04 editor on its widget
   const prop = React.useMemo(() => openDashProposal(b.msgs, b.dash), [b.msgs, b.dash]);
   const ghost = prop && view && !edit && !personal ? B.ghostOf(view, prop.dash.after, prop.dash.widget) : null;
+  // a proposal that makes a page the board has not got yet: its own "Proposed page · not applied" tab, read only, every widget a ghost; Accept or Discard ends it
+  const propNew = prop && !personal ? B.proposedPage(boards, prop.dash.after, prop.dash.page) : null, previewing = !!propNew && page === propNew.id;
+  const propGhost = previewing ? B.ghostOf({ ...propNew, widgets: [] }, prop.dash.after, prop.dash.widget) : null;
   const propPage = prop && B.boardsOf(prop.dash.after).pages.find(p => p.id === prop.dash.page), propWidget = propPage && propPage.widgets.find(w => w.id === prop.dash.widget);
   const editing = !!(propWidget && b.propEdit === prop.t);
   React.useEffect(() => { if (editing && boards.pages.some(p => p.id === prop.dash.page)) setPage(prop.dash.page); }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
-  const onOverview = page === 'overview' || (!cur && !legacy);
+  const onOverview = !previewing && (page === 'overview' || (!cur && !legacy));
   React.useEffect(() => { if (!printing) return undefined; const t = setTimeout(() => { document.body.classList.add('dshb-printing'); window.print(); document.body.classList.remove('dshb-printing'); setPrinting(null); }, 50); return () => clearTimeout(t); }, [printing]);
   const bb = { ...b, print: setPrinting };
   const addPage = () => { const p = B.newPage(boards.pages, ''); save({ pages: [...boards.pages, p] }, tr('ws.wc.dc_add_page')); setPage(p.id); setPanel(null); };
@@ -374,7 +377,7 @@ export default function Board({ b, c, page, setPage, overview }) {
             : <><b>{tr('ws.wc.db_ro')}</b><span>— {tr('ws.wc.db_ro_text')}</span>
               <button type="button" className="btn sm" data-testid="dash-copy" onClick={makeCopy}>{tr('ws.wc.db_copy')}</button></>}
         </div>) : null}
-      <PageBar c={c} page={cur ? cur.id : legacy ? legacy.id : 'overview'} setPage={(p) => { setPage(p); setPanel(null); setEdit(false); }} boards={boards.pages} onAddPage={ro ? null : addPage} moreItems={copySwitch}>{actions}</PageBar>
+      <PageBar c={c} page={cur ? cur.id : legacy ? legacy.id : previewing ? propNew.id : 'overview'} setPage={(p) => { setPage(p); setPanel(null); setEdit(false); }} boards={propNew ? [...boards.pages, { ...propNew, title: tr('ws.wc.db_ghost_page', { t: propNew.title || tr('ws.wc.db_new_page') }) }] : boards.pages} onAddPage={ro ? null : addPage} moreItems={copySwitch}>{actions}</PageBar>
       {editing ? (
         <div className="dshb" data-testid="dash-board" style={{ zoom: c.state.zoom / 100 }}>
           <WidgetEditor key={prop.t + ':' + prop.dash.hash} b={b} desc={propWidget} filters={propPage.filters} onDone={(d) => b.reviseProposal(prop.t, d)} onCancel={b.closeProposalEdit} />
@@ -390,6 +393,11 @@ export default function Board({ b, c, page, setPage, overview }) {
               <Rail b={b} page={view} onFilters={(f) => (ro ? setLocal({ ...local, [cur.id]: B.setFilters(view, f).filters }) : putPage(B.setFilters(cur, f), tr('ws.wc.db_filters')))} />
               <div ref={gridRef} className="dshb-main">{ghost ? <Grid page={ghost.page} b={b} edit={false} marks={ghost.marks} onPage={() => {}} /> : <Grid page={view} b={b} edit={edit && !ro} ro={ro} onPage={putPage} />}</div>
             </div>) : null}
+        </div>
+      ) : propGhost ? (
+        <div className="dshb" data-testid="dash-board" style={{ zoom: c.state.zoom / 100 }}>
+          <TitleBand b={b} page={propNew} />
+          <div className="dshb-main"><Grid page={propGhost.page} b={b} edit={false} marks={propGhost.marks} onPage={() => {}} /></div>
         </div>
       ) : legacy ? <div style={{ zoom: c.state.zoom / 100 }}><DashCompose c={c} page={legacy.id} /></div> : overview}
       {present ? <Present b={b} pages={presentPages} start={Math.max(0, presentPages.findIndex(p => p.id === page))} onLeave={() => setPresent(false)} /> : null}
