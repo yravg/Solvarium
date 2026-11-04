@@ -114,6 +114,8 @@ export const wsWindowActions = {
       let ws = D.openWin(ws0, f, props, this.wsHostSize());
       const g = D.groupOf(ws, key);
       if ((mode === 'dock-right' || mode === 'dock-left' || mode === 'dock-home') && g) ws = D.dockGroup(ws, g.gid, mode.slice(5));
+      // the work pane shows on Home only: a window already in it, opened again from another tab, floats so it is seen
+      if (mode !== 'dock-home' && g && g.zone === 'home' && this.state && this.state.tab !== 'home') ws = D.floatWin(ws, key, null, this.wsHostSize());
       if (mode === 'dock-home' && g) { const hg = D.groupOf(ws, key); if (hg && hg.min) ws = D.setMin(ws, hg.gid, false); } // a collapsed pane opens again
       else if (mode === 'tab' && g) {
         const other = D.visibleOrder(ws).filter(k => k !== key && ws.wins[k].id !== 'U01').pop(), tg = other && D.groupOf(ws, other);

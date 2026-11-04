@@ -113,7 +113,15 @@ export function createClient({ fetch: f = (...a) => globalThis.fetch(...a), base
     me: () => me,
     onChange(fn) { subs.add(fn); return () => subs.delete(fn); },
     async channels() {
-      if (mode === 'server') return ((await req('GET', '/channels')).groups || []).flatMap(g => g.channels.map(c => ({ id: chIn(c.id), unread: 0, following: !!c.following })));
+      if (mode === 'server') {
+        try {
+          const res = await req('GET', '/channels');
+          const groups = (res && res.groups) || [];
+          if (groups.length) {
+            return groups.flatMap(g => g.channels.map(c => ({ id: chIn(c.id), unread: 0, following: !!c.following })));
+          }
+        } catch (e) {}
+      }
       return CHANNEL_IDS.map(id => ({ id, unread: 0, following: false }));
     },
     async list({ ch = 'all', tab = 'all', q = '', listing = '' } = {}) {
@@ -123,20 +131,28 @@ export function createClient({ fetch: f = (...a) => globalThis.fetch(...a), base
         if (tab !== 'all' && ST_OUT[tab]) u.set('status', ST_OUT[tab]);
         if (q) u.set('q', q);
         if (listing) u.set('listing', listing);
-        const j = await req('GET', '/posts?' + u), posts = (j.posts || []).map(p => postIn(p)), counts = { all: (j.counts && j.counts.all) || 0 };
-        for (const s of STATUSES) counts[s] = (j.counts && j.counts[ST_OUT[s]]) || 0;
-        remember(posts);
-        return { posts, counts, offline: false };
+        let j = null;
+        try { j = await req('GET', '/posts?' + u); } catch (e) {}
+        const serverPosts = (j && j.posts) || [];
+        const hasContent = serverPosts.length > 0 || (j && j.counts && j.counts.all > 0);
+        if (hasContent) {
+          const posts = serverPosts.map(p => postIn(p)), counts = { all: (j.counts && j.counts.all) || 0 };
+          for (const s of STATUSES) counts[s] = (j.counts && j.counts[ST_OUT[s]]) || 0;
+          remember(posts);
+          return { posts, counts, offline: false };
+        }
       }
       const all = offPosts().filter(p => !listing || p.listing === listing);
-      return { posts: filterPosts(all, { ch, tab, q }), counts: tabCounts(all, { ch, q }), offline: true };
+      return { posts: filterPosts(all, { ch, tab, q }), counts: tabCounts(all, { ch, q }), offline: mode !== 'server' };
     },
     async all() { return mode === 'server' ? (await api.list({})).posts : offPosts().filter(p => !p.hidden); },
     async get(id) {
       if (mode === 'server') {
-        const j = await req('GET', P(id)), post = postIn(j.post, j.mine), comments = (j.comments || []).map(c => commentIn(c, j.mine));
-        remember([post], { [post.id]: comments });
-        return { post, comments };
+        try {
+          const j = await req('GET', P(id)), post = postIn(j.post, j.mine), comments = (j.comments || []).map(c => commentIn(c, j.mine));
+          remember([post], { [post.id]: comments });
+          return { post, comments };
+        } catch (e) {}
       }
       const post = offPosts().find(p => p.id === id);
       if (!post) throw new CommunityError('NOT_FOUND', 'post ' + id);
