@@ -25,6 +25,15 @@ export function normalizeStyle(x) {
   return { name: STYLE_IDS.includes(o.name) ? o.name : DEFAULT_STYLE.name, skin: SKIN_IDS.includes(o.skin) ? o.skin : DEFAULT_STYLE.skin, mode: MODES.includes(o.mode) ? o.mode : DEFAULT_STYLE.mode };
 }
 export const styleLabel = (id) => { const s = STYLES.find(x => x.id === id) || STYLES[0]; return s.id === 'classic' ? s.name : s.id + ' ' + s.name; };
+/** untrusted -> the style name it asks for when that name is unknown (so the board can say it fell back to Classic), else null */
+export function unknownStyle(x) {
+  const n = x && typeof x === 'object' && !Array.isArray(x) ? x.name : undefined;
+  return n == null || STYLE_IDS.includes(n) ? null : String(n).replace(/[^\w .-]/g, '').slice(0, 24) || '?';
+}
+// the uiux direction of a style (template-groups.md): each carries one page detail on the board (PageDetails.jsx); group B draws the y axis as an HTML column
+const DIRECTION = { A2: 'ledger', B2: 'ledger', A3: 'editorial', B3: 'editorial', A4: 'console', B4: 'console', A5: 'tactile', B5: 'tactile', A6: 'poster', B6: 'poster' };
+export const directionOf = (name) => DIRECTION[name] || null;
+export const groupB = (name) => /^B[1-6]$/.test(name || '');
 
 const SANS = "Inter, ui-sans-serif, system-ui, sans-serif", JAKARTA = '"Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif';
 // derived tokens: written once, resolved on the element against the colours below
@@ -124,6 +133,56 @@ export function tokensOf(look) {
   const { name, skin, mode } = normalizeStyle(look), dark = mode === 'dark';
   return { ...DERIVED, ...BASE, ...SKIN[skin], ...(dark ? { ...DARK, ...SKIN_DARK[skin] } : {}), ...STYLE[name], ...(dark ? STYLE_DARK[name] || {} : {}),
     ...(name === 'classic' && skin === 'sol' && !dark ? CLASSIC_TODAY : {}) };
+}
+// the web fonts a look draws with that the app does not carry by default (perf.config.mjs uiFonts 'system'): self-hosted in public/fonts, loaded on
+// demand (styleFonts.js). JetBrains Mono (--mono) and the Editorial serif are not shipped: uiux names them, the system stacks draw them (ui-monospace, Georgia)
+export const WEB_FONTS = { 'Plus Jakarta Sans': { file: 'plus-jakarta-sans-latin.woff2', weight: '400 700' } };
+/** look -> the family names of WEB_FONTS its tokens draw with ([] for Classic and the Solvarium skin: no font request) */
+export function fontsOf(look) {
+  const t = tokensOf(look), used = [t['--font'], t['--num-f'], t['--tick-f']].join(' ').replace(/var\(--font\)/g, t['--font']).replace(/var\(--mono\)/g, t['--mono']).replace(/var\(--serif\)/g, t['--serif']);
+  return Object.keys(WEB_FONTS).filter(f => used.includes(f));
+}
+// ---------------------------------------------------------------- a small CSS colour resolver (hex, rgb[a], white / black / transparent, var(), color-mix in srgb)
+/** CSS colour + tokens -> [r, g, b, a] (throws on a form it cannot read) */
+export function colourOf(v, t, depth = 0) {
+  v = String(v).trim(); if (depth > 12) throw new Error('var loop at ' + v);
+  let m;
+  if ((m = /^var\((--[\w-]+)\)$/.exec(v))) { if (!(m[1] in t)) throw new Error('unset ' + m[1]); return colourOf(t[m[1]], t, depth + 1); }
+  if ((m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v))) { const h = m[1].length === 3 ? [...m[1]].map(c => c + c).join('') : m[1]; return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)).concat(1); }
+  if ((m = /^rgba?\(([^)]+)\)$/.exec(v))) { const p = m[1].split(',').map(Number); return [p[0], p[1], p[2], p[3] ?? 1]; }
+  if (v === 'white') return [255, 255, 255, 1]; if (v === 'black') return [0, 0, 0, 1]; if (v === 'transparent') return [0, 0, 0, 0];
+  if ((m = /^color-mix\(in srgb,\s*(.+?)\s+([\d.]+)%,\s*(.+)\)$/.exec(v))) {
+    const a = colourOf(m[1], t, depth + 1), b = colourOf(m[3], t, depth + 1), p = +m[2] / 100, al = a[3] * p + b[3] * (1 - p);
+    return al ? [0, 1, 2].map(i => (a[i] * a[3] * p + b[i] * b[3] * (1 - p)) / al).concat(al) : [0, 0, 0, 0];
+  }
+  throw new Error('cannot read colour ' + v);
+}
+const over = (fg, bg) => [0, 1, 2].map(i => fg[i] * fg[3] + bg[i] * (1 - fg[3]));
+const lum = (c) => { const [r, g, b] = c.map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+/** WCAG contrast of two CSS colours (or token names / var()) in token set t, both laid over the page canvas */
+export function contrastOf(fgV, bgV, t) {
+  const v = (x) => (/^--/.test(x) ? t[x] : x), page = over(colourOf(t['--canvas'], t), [255, 255, 255]), bg = over(colourOf(v(bgV), t), page), fg = over(colourOf(v(fgV), t), bg);
+  const a = lum(fg), b = lum(bg); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+const readCache = new Map();
+/** a fixed series colour (hex / rgb from a query, a template or a user pick) -> itself when it reads at 3 : 1 on the tile (bg: a Format tile
+ *  background, else the look's surface), else the nearest palette token var(--c1..8) that does; a token or anything unreadable is kept.
+ *  The stored value never changes: this is how it is drawn in this look and mode. */
+export function readableColour(c, look, bg) {
+  if (typeof c !== 'string' || !/^(#|rgb)/i.test(c.trim())) return c;
+  const L = normalizeStyle(look), key = c + '|' + L.name + L.skin + L.mode + '|' + (bg || '');
+  if (L.name === 'classic' && L.skin === 'sol' && L.mode === 'light' && !bg) return c; // Classic today draws exactly as before (its PV grey #A3A3A3 is 2.5 : 1 and stays)
+  if (readCache.has(key)) return readCache.get(key);
+  let out = c;
+  try {
+    const t = { ...tokensOf(L), ...(bg ? { '--surface': bg } : {}) };
+    if (contrastOf(c, '--surface', t) < 3) {
+      const rgb = colourOf(c, t), d = (k) => colourOf(t[k], t).slice(0, 3).reduce((s, x, i) => s + (x - rgb[i]) ** 2, 0);
+      const ok = ['--c1', '--c2', '--c3', '--c4', '--c5', '--c6', '--c7', '--c8'].filter(k => contrastOf(t[k], '--surface', t) >= 3).sort((a, b) => d(a) - d(b));
+      out = ok.length ? 'var(' + ok[0] + ')' : 'var(--ink)';
+    }
+  } catch { out = c; } // a colour form the resolver cannot read (a Format tile background like a CSS name) draws as stored
+  readCache.set(key, out); return out;
 }
 /** the grid pitch of a style in px: { row, gap } (Board.jsx drag and the 375 px tile heights use row + gap) */
 export function densityOf(look) { const t = tokensOf(look); return { row: parseFloat(t['--row']), gap: parseFloat(t['--gap']) }; }

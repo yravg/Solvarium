@@ -5,7 +5,7 @@
 import { CATALOGUE } from './catalogue.js';
 import { normalizeDescription, PERIODS, GRID_COLS, ADDIN } from './describe.js';
 import { evaluateQuery } from './query.js';
-import { normalizeStyle } from './styles.js';
+import { normalizeStyle, unknownStyle } from './styles.js';
 
 const CAT = Object.fromEntries(CATALOGUE.map(c => [c.id, c]));
 const FILTERS = { wbs: 'All', phase: 'All', responsible: 'All', period: 'week' };
@@ -114,7 +114,8 @@ export function applyTemplate(template, project, schedule, ctx = {}) {
     const r = evaluateQuery(project, schedule, w.query, ctx);
     if (!r.series.length && r.text == null) { const why = r.note || 'Nothing to show'; missing.push({ widget: w.id, title: w.title, why, where: whereOf(why) }); }
   }
-  const style = template.style ? { style: normalizeStyle(template.style) } : {}; // DFS-024: the template keeps its style
+  const was = unknownStyle(template.style) || (typeof template.styleWas === 'string' ? template.styleWas : null);
+  const style = template.style ? { style: normalizeStyle(template.style), ...(was ? { styleWas: was } : {}) } : {}; // DFS-024: the template keeps its style (an unknown one: Classic, named)
   return { page: { id: 'page-' + template.id, title: template.name, filters: { ...FILTERS, ...clone(template.filters || {}) }, widgets, ...style }, missing };
 }
 
@@ -184,5 +185,5 @@ export function importTemplateFile(src) {
     widgets.push(r.value);
   }
   return { ok: true, value: { id: text(f.id, 64) || 'file-template', name: f.name.trim().slice(0, 80), purpose: text(f.purpose, 40) || 'My templates', source: FILE_SOURCES.includes(f.source) ? f.source : FILE_SOURCES[0],
-    description: text(f.description, 200), tags: tagsOf(f.tags), filters: filtersOf(f.filters), widgets, ...(f.style != null ? { style: normalizeStyle(f.style) } : {}) } };
+    description: text(f.description, 200), tags: tagsOf(f.tags), filters: filtersOf(f.filters), widgets, ...(f.style != null ? { style: normalizeStyle(f.style), ...(unknownStyle(f.style) ? { styleWas: unknownStyle(f.style) } : {}) } : {}) } };
 }

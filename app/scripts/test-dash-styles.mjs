@@ -2,8 +2,9 @@
 // and the token check of Chart.jsx and board.css (DFS-021). Node, no browser.
 // Usage: node scripts/test-dash-styles.mjs
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import * as S from '../src/dashboard/styles.js';
+import * as D from '../src/dashboard/pageDetails.js';
 import { normalizeDescription } from '../src/dashboard/describe.js';
 import { boardsOf } from '../src/dashboard/board.js';
 import { TEMPLATES, saveAsTemplate, exportTemplateFile, importTemplateFile, applyTemplate } from '../src/dashboard/templates.js';
@@ -15,26 +16,7 @@ const src = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const UIUX = S.STYLE_IDS.filter(id => id !== 'classic');
 const LOOKS = S.STYLE_IDS.flatMap(name => S.SKINS.flatMap(([skin]) => ['light', 'dark'].map(mode => ({ name, skin, mode }))));
 
-// ---------------------------------------------------------------- a small CSS colour resolver (hex, rgb[a], white / black / transparent, var(), color-mix in srgb)
-function colour(v, t, depth = 0) {
-  v = String(v).trim(); if (depth > 12) throw new Error('var loop at ' + v);
-  let m;
-  if ((m = /^var\((--[\w-]+)\)$/.exec(v))) { if (!(m[1] in t)) throw new Error('unset ' + m[1]); return colour(t[m[1]], t, depth + 1); }
-  if ((m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v))) { const h = m[1].length === 3 ? [...m[1]].map(c => c + c).join('') : m[1]; return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)).concat(1); }
-  if ((m = /^rgba?\(([^)]+)\)$/.exec(v))) { const p = m[1].split(',').map(Number); return [p[0], p[1], p[2], p[3] ?? 1]; }
-  if (v === 'white') return [255, 255, 255, 1]; if (v === 'black') return [0, 0, 0, 1]; if (v === 'transparent') return [0, 0, 0, 0];
-  if ((m = /^color-mix\(in srgb,\s*(.+?)\s+([\d.]+)%,\s*(.+)\)$/.exec(v))) {
-    const a = colour(m[1], t, depth + 1), b = colour(m[3], t, depth + 1), p = +m[2] / 100, al = a[3] * p + b[3] * (1 - p);
-    return al ? [0, 1, 2].map(i => (a[i] * a[3] * p + b[i] * b[3] * (1 - p)) / al).concat(al) : [0, 0, 0, 0];
-  }
-  throw new Error('cannot read colour ' + v);
-}
-const over = (fg, bg) => [0, 1, 2].map(i => fg[i] * fg[3] + bg[i] * (1 - fg[3]));
-const lum = (c) => { const [r, g, b] = c.map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-function contrast(fgV, bgV, t) {
-  const page = over(colour(t['--canvas'], t), [255, 255, 255]), bg = over(colour(bgV, t), page), fg = over(colour(fgV, t), bg);
-  const a = lum(fg), b = lum(bg); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-}
+const colour = S.colourOf, contrast = S.contrastOf; // the CSS colour resolver lives in styles.js (the renderer uses it too)
 
 console.log('token table');
 {
@@ -152,13 +134,87 @@ console.log('DFS-021: Chart.jsx and board.css read variables');
     eq(at(/\brx\s*=\s*["'{]?\s*[\d.]/), [], 'no fixed corner radius in forms/' + f);
     eq(at(/\b(fill|stroke)\s*=\s*["'](?!none|transparent)[a-z#]/i), [], 'no fixed fill / stroke colour attribute in forms/' + f);
   }
-  // board.css: every tile, chart, KPI, stepper, table, editor and export rule reads tokens; hex stays only in the template gallery's source badges and
-  // mini thumbnails (fixed pictures), the Present overlay (always dark) the viewer lock bar and the More popover (page toolbar chrome, outside the board)
-  const css = src('../src/dashboard/board.css').split('\n'), keep = /srcb|\.mini|\.mk\b|\.mk\.|dshb-present|dshb-pband|dshb-lock|dsh-more-pop \{/;
-  const hex = css.map((l, i) => [i + 1, l]).filter(([, l]) => /#[0-9a-fA-F]{3,8}\b/.test(l) && !keep.test(l)).map(([i]) => i);
-  eq(hex, [], 'board.css: no hex outside the gallery badges, thumbnails, Present and the lock bar (lines listed)');
+  // board.css: every tile, chart, KPI, stepper, table, editor, export and gallery rule reads tokens; hex stays only in today's gallery badges and
+  // thumbnails for Classic on the Solvarium skin in light (Classic unchanged), the Present overlay (always dark), the viewer lock bar and the More popover
+  const CLASSIC_TODAY = '.dshb[data-dstyle=classic][data-dskin=sol][data-dmode=light]';
+  const css = src('../src/dashboard/board.css').split('\n'), keep = /dshb-present|dshb-pband|dshb-lock|dsh-more-pop \{/;
+  const hex = css.map((l, i) => [i + 1, l]).filter(([, l]) => /#[0-9a-fA-F]{3,8}\b/.test(l) && !keep.test(l) && !l.startsWith(CLASSIC_TODAY)).map(([i]) => i);
+  eq(hex, [], 'board.css: no hex outside the Classic-today gallery colours, Present and the lock bar (lines listed)');
+  ok(css.filter(l => l.startsWith(CLASSIC_TODAY)).every(l => /\.srcb|\.mk/.test(l)), 'the Classic-today block holds only the gallery badges and thumbnails');
+  ok(/\.dshb \.srcb \{[^}]*color-mix\(in srgb, var\(--src\)/.test(css.join('\n')) && /\.dshb-empty \.mk \{[^}]*var\(--accent\)/.test(css.join('\n')), 'every other look: badges and thumbnails mix the page tokens (style and mode)');
   ok(/grid-auto-rows:\s*var\(--row\)/.test(css.join('\n')) && /gap:\s*var\(--gap\)/.test(css.join('\n')), 'the grid pitch comes from the style');
   ok(/@media \(prefers-reduced-motion: no-preference\)[^\n]*--mo-d/.test(css.join('\n')), 'style transitions only without Reduce Motion');
+}
+
+console.log('page details (canvas F08): directions, the Console command line, the Poster headline, the Editorial findings');
+{
+  eq(S.STYLE_IDS.map(S.directionOf), [null, null, 'ledger', 'editorial', 'console', 'tactile', 'poster', null, 'ledger', 'editorial', 'console', 'tactile', 'poster'], 'one direction per style, A and B alike');
+  eq(S.STYLE_IDS.filter(S.groupB), ['B1', 'B2', 'B3', 'B4', 'B5', 'B6'], 'group B = the affectUI layout');
+  const O = { wbs: ['Groundworks & foundations', 'Superstructure'], phase: ['Build'], responsible: [{ value: 'r1', label: 'Site team' }] };
+  eq(D.parseCommand('filter wbs=ground period=Month', O), { kind: 'filter', patch: { wbs: 'Groundworks & foundations', period: 'month' } }, 'filter: a prefix names the option, any case');
+  eq(D.parseCommand('filter resp="site team" phase=all', O), { kind: 'filter', patch: { responsible: 'r1', phase: 'All' } }, 'filter: a quoted label, resp = responsible, All');
+  eq(D.parseCommand('filter clear', O).patch, { wbs: 'All', phase: 'All', responsible: 'All' }, 'filter clear');
+  eq(D.parseCommand('filter colour=red', O), { kind: 'error', key: 'cmd_bad_field', slots: { f: 'colour' } }, 'an unknown field is named');
+  eq(D.parseCommand('filter wbs=roof', O), { kind: 'error', key: 'cmd_bad_value', slots: { f: 'wbs', v: 'roof' } }, 'an unknown value is named');
+  eq(D.parseCommand('style b6 dark tide', O), { kind: 'style', patch: { name: 'B6', mode: 'dark', skin: 'tide' } }, 'style: name, mode and skin in one line');
+  eq(D.parseCommand('style C3', O), { kind: 'error', key: 'cmd_bad_style', slots: { v: 'C3' } }, 'style: an unknown style is refused, nothing changes');
+  eq(D.parseCommand('export PNG', O), { kind: 'export', fmt: 'png' }, 'export png');
+  eq(D.parseCommand('export gif', O).key, 'cmd_export_use', 'export: only the five formats');
+  eq([D.parseCommand('help').kind, D.parseCommand(' ').kind, D.parseCommand('edit').kind, D.parseCommand('rm -rf /').key], ['help', 'none', 'edit', 'cmd_unknown'], 'help, empty, edit, unknown');
+  ok(D.parseCommand('x'.repeat(5000)).slots.c.length <= 24, 'a long line is cut, never echoed whole');
+  eq(D.filterCommand({ wbs: 'All', phase: 'All', responsible: 'All', period: 'week' }), 'filter wbs=All phase=All resp=All period=week', 'the placeholder is the current filter');
+  const order = [{ id: 'k', form: 'kpi', title: 'KPIs', options: { thresholds: [{ at: 0.95, below: 'amber' }] } }, { id: 'n', form: 'notes', title: 'Notes', options: {} }, { id: 'h', form: 'ranked', title: 'Float', options: {} }, { id: 's', form: 'banana', title: 'Banana', options: {} }];
+  const res = { k: { series: [{ name: 'CPI', pts: [{ t: 0, v: 1.02 }] }, { name: 'SPI', pts: [{ t: 0, v: 0.94 }] }] }, n: { series: [], text: 'Finish holds at 20-Nov. Piling is late.' },
+    h: { series: [{ name: 'd', pts: [{ t: 0, v: 3, label: 'Envelope' }, { t: 1, v: 9, label: 'Groundworks' }] }] }, s: { series: [{ name: 'Early', pts: [{ t: 0, v: 5 }, { t: 1, v: 241 }] }, { name: 'Late', pts: [{ t: 1, v: 200 }] }] } };
+  const hl = D.headlineOf(order, res);
+  ok(hl.name === 'SPI' && hl.v === 0.94 && hl.rag === 'amber', 'Poster hero: the KPI that needs attention (SPI amber), not the first (' + JSON.stringify({ n: hl.name, v: hl.v }) + ')');
+  eq(D.headlineOf(order.slice(1), res), null, 'no KPI tile: no hero');
+  eq(D.findingsOf(order, res).map(f => [f.label, f.v ?? f.text]), [['SPI', 0.94], ['Notes', 'Finish holds at 20-Nov.'], ['Float: Groundworks', 9], ['Banana · Early', 241]], 'Editorial findings: one per tile in reading order (the KPI tile: its value that needs attention)');
+  eq(D.findingsOf(order, res, 2).length, 2, 'at most max findings');
+  eq([1, 4, 5, 9, 14].map(D.roman), ['i', 'iv', 'v', 'ix', 'xiv'], 'roman numerals');
+  eq([D.slugOf('Executive project summary'), D.slugOf(''), D.slugOf('Überblick 2')], ['executive', 'page', 'berblick'], 'Console path: the first word');
+}
+
+console.log('DFS step 1 notice: an unknown style is named, the page falls back to Classic');
+{
+  eq([S.unknownStyle({ name: 'C3' }), S.unknownStyle({ name: 'A2' }), S.unknownStyle(null), S.unknownStyle({ name: '<b>x</b>' })], ['C3', null, null, 'bxb'], 'unknownStyle: the asked name, cleaned');
+  const W = { v: 1, id: 'w', form: 'kpi', query: { source: 'float' }, options: {}, layout: { x: 0, y: 0, w: 6, h: 2 } };
+  const pg = (p) => boardsOf({ boards: { pages: [{ id: 'P', title: 'X', widgets: [W], ...p }] } }).pages[0];
+  const u = pg({ style: { name: 'B7', skin: 'tide' } });
+  eq([u.style, u.styleWas], [{ name: 'classic', skin: 'tide', mode: 'light' }, 'B7'], 'a stored page with an unknown style: Classic, and the name it asked for');
+  eq(pg(u).styleWas, 'B7', 'saved again (still Classic), the notice stays');
+  ok(!('styleWas' in pg({ ...u, style: { name: 'A2' } })), 'a picked style ends the notice');
+  ok(!('styleWas' in pg({ style: { name: 'A2' } })), 'a known style has no notice');
+  const t = importTemplateFile(JSON.stringify({ kind: 'solvarium.dashboard-template', v: 1, name: 'T', widgets: [W], style: { name: 'B7' } }));
+  ok(t.ok && t.value.styleWas === 'B7' && t.value.style.name === 'classic', 'an imported template names its unknown style');
+  eq(applyTemplate(t.value, { tasks: [] }, { es: [], ef: [] }).page.styleWas, 'B7', 'and the page made from it carries the notice');
+}
+
+console.log('style fonts: loaded only when a look draws with them (no font request for Classic)');
+{
+  eq(Object.keys(S.WEB_FONTS), ['Plus Jakarta Sans'], 'the self-hosted face the uiux skins need');
+  ok(Object.values(S.WEB_FONTS).every(f => existsSync(new URL('../public/fonts/' + f.file, import.meta.url))), 'every face is a file in public/fonts');
+  for (const L of LOOKS) {
+    const want = L.name !== 'classic' && ['buds', 'tide'].includes(L.skin) && !['A4', 'B4'].includes(L.name) ? ['Plus Jakarta Sans'] : [];
+    eq(S.fontsOf(L), want, L.name + '/' + L.skin + '/' + L.mode + ': fonts ' + (want.join() || 'none'));
+  }
+}
+
+console.log('readable colours: a fixed series colour (query, template, user) that fails 3 : 1 on the tile draws as the nearest palette token');
+{
+  const src2 = src('../src/dashboard/query.js') + src('../src/analysis/gantt/resource.js'), fixed = [...new Set(src2.match(/'#[0-9A-Fa-f]{6}'/g).map(x => x.slice(1, -1)))];
+  for (const tp of TEMPLATES) for (const w of tp.widgets) { const o = w.options || {}; Object.values(o.colors || {}).forEach(c => fixed.push(c)); Object.values((w.format && w.format.series) || {}).forEach(s => s.color && fixed.push(s.color)); }
+  ok(fixed.includes('#171717'), 'the cost curve colour of the Gantt panel (#171717, the dark-mode Early line) is in the set (' + fixed.length + ' colours)');
+  ok(fixed.every(c => S.readableColour(c, S.DEFAULT_STYLE) === c), 'Classic today (Solvarium, light): every colour as stored, unchanged');
+  for (const L of S.STYLE_IDS.flatMap(name => ['light', 'dark'].map(mode => ({ name, skin: 'sol', mode }))).filter(L => !(L.name === 'classic' && L.mode === 'light'))) {
+    const t = S.tokensOf(L), bad = fixed.filter(c => contrast(S.readableColour(c, L), '--surface', t) < 3);
+    ok(!bad.length, L.name + '/' + L.mode + ': every fixed series colour reads at 3 : 1 on the tile' + (bad.length ? ' (' + bad.join(', ') + ')' : ''));
+    ok(fixed.filter(c => contrast(c, '--surface', t) >= 3).every(c => S.readableColour(c, L) === c), L.name + '/' + L.mode + ': a colour that reads is kept as stored');
+  }
+  eq(S.readableColour('#171717', { name: 'A4', mode: 'dark' }).slice(0, 7), 'var(--c', 'dark: the near-black cost line becomes a palette token');
+  ok(/^var\(--c[1-8]\)$/.test(S.readableColour('#FFFFFF', { name: 'A1' })), 'light: a white pick becomes a palette token');
+  eq(S.readableColour('var(--c3)', { name: 'A1', mode: 'dark' }), 'var(--c3)', 'a token is the style already: kept');
+  eq(S.readableColour('#171717', { name: 'A1', mode: 'dark' }, '#FFFFFF'), '#171717', 'a light tile background (Format tile) keeps the dark line');
 }
 
 console.log('\n' + n + ' checks passed');
