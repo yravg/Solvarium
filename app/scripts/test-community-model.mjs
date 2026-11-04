@@ -6,6 +6,7 @@ import { GROUPS, CHANNEL_IDS, WIRE, postableChannels, isChannel, TABS, STATUSES,
 import { relAge, initials, encodeState, decodeState, filterPosts, tabCounts, rowOf, statusOf, canAnswer, threadOf, relatedOf, maybeAnswered, threadForListing, sandboxResult, packCard } from '../src/community/model.js';
 import { buildReproPack, leaks } from '../src/community/repro.js';
 import { EMOJI_KINDS, emojiCounts, faceOf } from '../src/community/reactions.js';
+import { driveLinksIn } from '../src/community/drive.js';
 import { postIn, commentIn } from '../src/community/client.js';
 import { buildConstruction } from '../src/engine/engine.js';
 import { writeSolx } from '../src/plugins/solx.js';
@@ -309,5 +310,11 @@ ok(JSON.stringify(emojiCounts({ same: 2, helpful: 1, party: 3, heart: 0, x: 9 })
   ok(p.emoji.thumbs === 2 && p.mineEmoji.join() === 'thumbs', 'postIn: emoji counts and mine on the post');
   const c = commentIn({ id: 3, postId: 7, reactions: { helpful: 1, heart: 4 } }, { reactions: [{ kind: 'heart', commentId: 3 }] });
   ok(c.emoji.heart === 4 && c.mineEmoji.join() === 'heart' && c.helpful === 1, 'commentIn: emoji counts and mine on the reply'); }
+// GDS-008: Google Drive / Docs / Sheets links in a post become link cards; anything else stays text
+{ const L = driveLinksIn('See https://docs.google.com/spreadsheets/d/1AbC_x-9/edit#gid=0 and https://drive.google.com/file/d/0Bz-77/view?usp=sharing, also https://evil.example/drive.google.com/file/d/x and https://drive.google.com/file/d/0Bz-77/view again.');
+  ok(L.length === 2 && L[0].kind === 'sheet' && L[0].id === '1AbC_x-9' && L[1].kind === 'file' && L[1].id === '0Bz-77', 'driveLinksIn: a Sheet and a Drive file, each once, no look-alike host');
+  ok(L[0].url === 'https://docs.google.com/spreadsheets/d/1AbC_x-9' && L[1].url === 'https://drive.google.com/file/d/0Bz-77/view', 'driveLinksIn: rebuilt canonical links, no query or fragment carried');
+  ok(driveLinksIn('https://docs.google.com/document/d/D0c1/edit')[0].kind === 'doc' && driveLinksIn('https://drive.google.com/drive/folders/F01d')[0].kind === 'folder', 'driveLinksIn: docs and folders');
+  ok(driveLinksIn('').length === 0 && driveLinksIn(null).length === 0 && driveLinksIn('javascript:alert(1) docs.google.com/spreadsheets/d/x').length === 0, 'driveLinksIn: empty, null and a link without https give nothing'); }
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

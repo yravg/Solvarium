@@ -302,6 +302,7 @@
     "test:workspace": "node scripts/test-workspace.mjs",
     "test:community-model": "node scripts/test-community-model.mjs",
     "test:gds": "node scripts/test-gds.mjs",
+    "test:gds-ui": "node scripts/test-gds-ui.mjs",
     "test:community-ui": "node scripts/test-community-ui.mjs",
     "test:pl-skills": "node scripts/test-pl-skills.mjs",
     "test:pl2-agent": "node scripts/test-pl2-agent.mjs",

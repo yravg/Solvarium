@@ -3,6 +3,7 @@
 // when real names would go), Cancel / Save draft / Post, the tips and the calc stamp. Opened with { channel }, { draft } (an extension's
 // sol.community.compose, plugins/host.js), { ask: { from, info } } (Ask the community, COM-004) or { listing } (a store listing's thread).
 import React from 'react';
+import { driveLinksIn } from '../../community/drive.js';
 import { useT, useCommunity, errText, Icon, ModeBanner, calcContext, packOf, useCmLook, lookProps } from './CommunityKit.jsx';
 import { COMPOSE_TYPES, PACK_ICON, postableChannels, defaultType, isChannel, ck } from '../../community/channels.js';
 import { maybeAnswered, packLines } from '../../community/model.js';
@@ -126,6 +127,7 @@ export default function F176Window({ api, props, close }) {
           <div className="cm-field">
             <label htmlFor="cm-body">{t('body_l')}</label>
             <textarea id="cm-body" value={f.body} rows={7} onChange={e => set({ body: e.target.value })} data-testid="cm-body" />
+            <small className="cm-muted" data-testid="cm-drive-hint">{t('drive_hint')}{driveLinksIn(f.body).length ? ' · ' + driveLinksIn(f.body).map(l => t('drive_' + l.kind)).join(', ') : ''}</small>
           </div>
           <section className="cm-pack" aria-labelledby="cm-pack-h" data-testid="cm-pack-sec">
             <div className="cm-row">

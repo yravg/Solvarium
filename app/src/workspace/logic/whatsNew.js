@@ -59,6 +59,8 @@ export const RELEASES = [
       s('F188', 'f188-connect', 'Connect Google, then open or save a schedule.')),
     e('GDS-004', 'new', 'Recent Google Drive files on Home', 'The Drive files you opened or saved through Google Drive and Sheets show under Recent schedules on Home; a click opens the Google window on that file. Disconnect clears the list.',
       t('home', 'home-drive', 'Pick a recent Drive file under Recent schedules.')),
+    e('GDS-008', 'new', 'Google Drive links in Community posts', 'Paste a Google Drive, Docs or Sheets link into a post or reply and it shows as a link card that opens in Google in a new tab. The new post box names the links it found.',
+      s('F175', 'cm-drive-links', 'Open a post with a Google Sheets link.')),
   ] },
   { id: 'gantt-11', date: '2026-11-04', title: 'Gantt', entries: [
     e('F07', 'new', 'Two table panes beside the chart', 'Like Spider Project, the table is two panes beside the chart: ID, Activity and Code on the left, the other columns on the right. Drag the divider in the middle or the one beside the chart to size each pane; the columns keep their widths and each pane scrolls on its own. Double-click a divider to show every column of its pane.',
