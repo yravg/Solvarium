@@ -120,7 +120,7 @@ export const dashboardActions = {
     const risk = st.an && st.an.risk && st.an.risk.result, blRec = calcBaselineOf(p), vb = versionBaselineOf(p), scen = (this.scenarios || []).find(x => x.id === this.activeScenarioId);
     const day0 = Date.UTC(+st.startDate.slice(0, 4), +st.startDate.slice(5, 7) - 1, +st.startDate.slice(8, 10));
     const ctx = { priced: this.memo('dashPriced', [p, bl], () => this.gtCostPlan(p, bl)), startIso: st.startDate, day0, baseline: blRec ? { S: blRec.S, F: blRec.F } : null,
-      findings: findings || undefined, revisions: this._gtTrend || [], win: Math.max(1, Math.ceil(dd.makespan)), usage: dd.usage,
+      findings: findings || undefined, revisions: this._gtTrend || [], win: Math.max(1, Math.ceil(dd.makespan)), usage: dd.usage, shown: dd,
       tornado: risk && risk.durStats ? ssiTornado(risk, 8).map(x => ({ name: x.name || x.id, value: x.ssi })) : null, dash: { usage: resRows.map(r => ({ label: r.name, util: r.utilPct })) } };
     const evaluate = this.memo('dashEval', [p, bl, dd, ctx.priced, findings, risk, st.startDate, this._gtTrend], () => (desc, filters) => BD.evaluateWidget(desc, filters, { project: p, schedule: bl, shown: dd, ctx }));
     const short = (t) => { const d = new Date(day0 + t * 86400000); return String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0'); };

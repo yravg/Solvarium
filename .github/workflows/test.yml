@@ -135,6 +135,7 @@ jobs:
       - run: npm run test:dash-format
       - run: npm run test:dash-forms
       - run: npm run test:dash-fixture
+      - run: npm run test:dash-data
       - run: npm run test:dash-interact
       - run: npm run test:dash-chart
       - run: npm run test:spider-modes
