@@ -10,8 +10,19 @@ const STATUS = new Set(['kpi', 'kpispark', 'bullet']), ACTION = new Set(['table'
 const TIME = new Set(['line', 'scurve', 'banana', 'flow', 'histogram', 'stacked']), BARS = new Set(['histogram', 'stacked', 'ranked', 'waterfall', 'bullet', 'progress']);
 const BANNED = /^(radar|gauge|.*3d.*)$/i;
 const ROLE_SERIES = /baseline|plan|actual|forecast|\bBL\d*/i;
-// shortcut: text width is estimated (12 px font, 0.56 em per character, 1200 px board, 24 px padding); measure in the browser when tiles get a font size of their own
+// text fit: measured with canvas measureText in the browser (the look's font, 12 px); Node has no canvas, so there the width is estimated
+// (0.56 em per character). Board 1200 px, 24 px padding.
 const CH = 12 * 0.56, BOARD = 1200;
+let ctx2d;
+const canvas2d = () => {
+  if (ctx2d === undefined) try { ctx2d = (typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(1, 1) : typeof document !== 'undefined' ? document.createElement('canvas') : null)?.getContext('2d') || null; } catch { ctx2d = null; }
+  return ctx2d;
+};
+const fontOf = (t) => { const f = String(t['--font'] || 'sans-serif'), m = /^var\((--[\w-]+)\)$/.exec(f); return '12px ' + (m ? t[m[1]] || 'sans-serif' : f); };
+export function textWidth(text, font) {
+  const c = canvas2d(); if (!c) return text.length * CH;
+  c.font = font; return c.measureText(text).width;
+}
 
 const rank = (form) => (STATUS.has(form) ? 0 : ACTION.has(form) ? 2 : 1);
 const hueOf = (hex) => {
@@ -44,7 +55,8 @@ export function gateTile(w, res, ctx = {}, look = DEFAULT_STYLE) {
   if (!res.series.length && res.text == null) add('R11', 'empty: ' + (res.note || 'nothing to show'), 'use a fallback tile or drop it');
   if (w.query.baseline != null && !ctx.baseline) add('baseline', 'the tile compares with a baseline the project does not have', 'store a baseline or use a tile without one');
   const px = (w.layout ? w.layout.w : 12) / 12 * BOARD - 24, lines = STATUS.has(w.form) ? 1 : 2;
-  if (title.length * CH > px * lines) add('fit', 'the title needs ' + Math.round(title.length * CH) + ' px, the tile has ' + Math.round(px * lines), 'shorten the title or widen the tile');
+  const need = textWidth(title, fontOf(tokensOf(look)));
+  if (need > px * lines) add('fit', 'the title needs ' + Math.round(need) + ' px, the tile has ' + Math.round(px * lines), 'shorten the title or widen the tile');
   for (const mode of ['light', 'dark']) {
     const t = tokensOf({ ...look, mode }), bg = (fmt.tile && fmt.tile.bg) || '--surface';
     if (contrastOf('--ink', bg, t) < 4.5) add('contrast', 'text under 4.5 : 1 in ' + mode, 'use a darker text or lighter tile');
