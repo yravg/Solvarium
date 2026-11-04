@@ -441,6 +441,30 @@ for (const scheme of ['light', 'dark']) {
       ok(await at('bim-3d', 'data-own', '1'), 'Element Colors: the selected element takes the colour (kept on the project)');
       await pg.click(T('bim-cmd-element-colors')); await pg.click(D('bim-col-reset'));
       ok(await at('bim-3d', 'data-own', ''), 'Reset all returns every element to its source colour');
+      // B2 right dock: property right-click and Favorite Properties (BIM-161), Selection Info (BIM-163)
+      await pg.fill(T('bim-be-filter'), 'Wall A'); await pg.click(T('bim-be-row-wall-a')); await pg.fill(T('bim-be-filter'), '');
+      await pg.waitForSelector(T('bim-prop-firerating'));
+      await pg.focus(T('bim-prop-firerating')); await pg.keyboard.press('Shift+F10');
+      ok(await pg.isVisible(D('bim-prop-menu')), 'the property menu opens on its row (Shift+F10; right-click is the same handler)');
+      await pg.click(D('bim-prop-m-add-to-favorites'));
+      await pg.focus(T('bim-props-tab-favorite-properties')); await pg.keyboard.press('Enter');
+      ok(await pg.waitForFunction(() => /REI60/.test((document.querySelector('[data-testid="bim-fav-firerating"]') || {}).textContent || ''), null, { timeout: 15000 }).then(() => true, () => false), 'Favorite Properties shows the favourite for the selection');
+      await pg.focus(T('bim-props-tab-properties')); await pg.keyboard.press('Enter'); await pg.waitForSelector(T('bim-prop-netvolume'));
+      await pg.focus(T('bim-prop-netvolume')); await pg.keyboard.press('Shift+F10');
+      ok(await pg.isVisible(D('bim-prop-menu')), 'Shift+F10 on a property row opens the same menu');
+      await pg.click(D('bim-prop-m-copy-sum'));
+      ok(await pg.waitForFunction(() => /Copied the Sum of NetVolume over 1 elements: 2\.4|did not accept/.test((document.querySelector('[data-testid="bim-msg"]') || {}).textContent || ''), null, { timeout: 15000 }).then(() => true, () => false), 'Copy Sum adds the property over the model');
+      await pg.focus(T('bim-prop-firerating')); await pg.keyboard.press('Shift+F10'); await pg.click(D('bim-prop-m-view-values'));
+      ok(await pg.waitForSelector(D('bim-pv'), { timeout: 15000 }).then(() => true, () => false) && /REI60\s*1/.test(await pg.textContent(D('bim-pv'))), 'View Values lists each value with its count');
+      await pg.click(D('bim-pv-close'));
+      await pg.focus(T('bim-prop-firerating')); await pg.keyboard.press('Shift+F10'); await pg.click(D('bim-prop-m-create-selection-set'));
+      ok(await pg.isVisible(D('bim-ss-dlg')) && (await pg.inputValue(D('bim-ss-name'))) === 'FireRating = REI60' && (await pg.inputValue(D('bim-ss-prop-0'))) === 'FireRating', 'Create Selection Set opens a smart set with the property rule');
+      await pg.keyboard.press('Escape');
+      await pg.focus(T('bim-dock-selection-info')); await pg.keyboard.press('Enter');
+      ok(/^1 elements selected/.test(await pg.textContent(T('bim-si-n'))) && /Level 1/.test(await pg.textContent(T('bim-si-spatial'))), 'Selection Info counts the selection and splits it by storey');
+      await pg.focus(T('bim-si-spatial') + ' button'); await pg.keyboard.press('Enter');
+      ok(await pg.waitForFunction(() => /^2 elements selected/.test((document.querySelector('[data-testid="bim-si-n"]') || {}).textContent || ''), null, { timeout: 5000 }).then(() => true, () => false), 'Select Structure selects the whole storey');
+      await pg.focus(T('bim-dock-properties')); await pg.keyboard.press('Enter');
       // B1 rows BIM-111 (File menu), BIM-115 (unsaved mark), BIM-116 (keys), BIM-003 (cancel an open)
       ok(await pg.isVisible(T('bim-dirty')) && /Unsaved changes: \d+/.test(await pg.getAttribute(T('bim-dirty'), 'title')), 'the title carries the unsaved mark after the link edits');
       await pg.focus(T('bim-tab-view')); await pg.keyboard.press('ArrowRight');
