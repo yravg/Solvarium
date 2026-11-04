@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-skin="neutral">
+<head>
+<meta charset="utf-8">
+<title>A05 Calendar per operation and overtime as a lever</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="a2.css">
+<link rel="stylesheet" href="alice.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="board"><div class="hd"><div class="hdt"><span class="ey"><span class="tier">MVP</span>A05 · CORE · ALICE</span><h1 class="ttl">Calendar per operation and overtime as a lever</h1><p class="ext"><b>Extends:</b> Project calendars (kept), F185 operation Calendar (G19), overtime (G14)</p><p class="ext">Lives in: <b>Recipes · operation · Calendar</b>; overtime in <b>Recipes · What if · RATES</b>; calendars stay in the project calendar editor.</p></div></div><div class="rw"><div class="win">
+<sc-if value="{{is_after}}" hint-placeholder-val="{{ true }}"><div class="v"><img src="img/c-top.png" width="1100" height="155" alt="Solvarium title row, ribbon and project tab row"><div class="mid"><div class="rail"><img src="img/c-rail.png" width="18" height="520" alt="Left icon rail"></div><main class="pg"><div class="band"><h2>Recipes · Harbour Office Block (sample)</h2><span class="tag">F185</span></div><div class="wtabs"><span class="on">Recipes</span><span class="">Adjacency</span><span class="">Library</span><span class="">What if</span><span class="">Zones</span></div>
+<section class="box"><div class="bar"><strong>Slab · operation calendars</strong><span class="sp"></span></div><div class="body"><table class="tbl"><colgroup><col><col><col><col><col></colgroup><thead><tr><th>#</th><th>Operation</th><th>Crew</th><th>Calendar</th><th>Hours / day</th></tr></thead><tbody><tr><td>1</td><td>Form</td><td>Carpenters</td><td>Default Calendar</td><td>8</td></tr><tr><td>3</td><td>Pour</td><td>Concrete Crew</td><td><b>Overtime Calendar</b></td><td>10</td></tr><tr><td>4</td><td>Cure</td><td>(none)</td><td>Default Calendar</td><td>24 h lag</td></tr></tbody></table></div></section>
+<div class="part" style=""><span class="parttag">PARTIAL</span><section class="box"><div class="bar"><strong>Overtime lever · one crew</strong><span class="sp"></span></div><div class="body"><span>Concrete Crew on Overtime: 6 operations, premium 12 h at 1.5. Finish −2 wd.</span><div class="acts"><button type="button" class="b2">Apply overtime</button><button type="button" class="b2">Compare in What if</button></div></div></section><div class="note pn" data-pin><b>Exists:</b> overtimeFor(project, resId) in alice/operations.js and the What If RATES lever · <b>Missing:</b> a date range for the overtime (today: every operation of that crew)</div></div>
+<section class="box"><div class="bar"><strong>Project calendars (traditional, kept)</strong><span class="sp"></span></div><div class="body"><table class="tbl"><colgroup><col><col><col></colgroup><thead><tr><th>Calendar</th><th>Workweek</th><th>Used by</th></tr></thead><tbody><tr><td>Default Calendar</td><td>Mon-Fri 8 h</td><td>all crews</td></tr><tr><td>Night Shift Calendar</td><td>Sun-Thu 8 h</td><td>none</td></tr><tr><td>Overtime Calendar</td><td>Mon-Fri 10 h</td><td>1 operation</td></tr></tbody></table></div></section><div class="nflow"><div class="note" style="position:static;max-width:none"><b>Pick a calendar on one operation</b>: its hours are re-cut into days with that workweek; the crew keeps its own calendar elsewhere.</div><div class="note" style="position:static;max-width:none"><b>Apply overtime</b> to a crew: every one of its operations moves to Overtime; premium hours are reported, not added to engine cost (stated shortcut).</div></div></main><div class="rail r"><img src="img/c-rrail.png" width="18" height="520" alt="Right icon rail"></div></div><img src="img/c-status.png" width="1100" height="15" alt="Status bar"></div></sc-if>
+</div><div class="aside">
+<div class="card"><span class="lbl">What it must show</span><ul class="must"><li>Calendar override per operation (Default / Night Shift / Overtime)</li><li>Hours re-cut to days with that calendar</li><li>Overtime for one crew as a lever with premium hours</li><li>Project calendar editor unchanged</li></ul></div>
+<div class="card"><span class="lbl">Motion</span><div class="motion"><div class="m"><span>Change</span><span>days cell cross-fade 120 ms</span></div><div class="m"><span>Reduce Motion</span><span>instant</span></div></div></div>
+<div class="card"><span class="lbl">Stories</span><div class="stories"><div class="sto"><div class="sti"><span class="sid">G19</span><span class="src">ALICE</span><span class="stat built">Built</span></div><span class="stt">Calendar override per operation (569d5895f)</span></div><div class="sto"><div class="sti"><span class="sid">G14</span><span class="src">ALICE</span><span class="stat partial">Partial</span></div><span class="stt">Overtime for a crew as a lever</span><span class="gap"><b>Exists:</b> overtimeFor in alice/operations.js, What If levers · <b>Missing:</b> a date range for the overtime</span></div></div></div>
+<div class="card"><span class="lbl">Where it lives</span><div class="where"><span><b>Window:</b> F185 · Recipes and What if.</span><span><b>Code:</b> <code>alice/operations.js</code> WORKWEEKS (ASSUMED Overtime = 10 h).</span></div></div>
+</div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1600}}'>
+class Component extends DCLogic {
+state = { v: 'after' };
+renderVals() {
+const v = this.state.v;
+return { is_after: v === 'after', go_after: () => this.setState({ v: 'after' }) };
+}
+}
+</script>
+</body>
+</html>

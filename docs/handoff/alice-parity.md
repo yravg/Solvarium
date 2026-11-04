@@ -66,6 +66,16 @@ Not built, with reasons:
 
 G1-G30: 25 done, G21 partial (no source), G17 G20 G28 parked for the owner (dependency or engine change), G30 blocked (no source). All built rows are on origin/main; `npm run test:alice` 16/16 suites green, `test:f185-ui` green light and dark. A reuse map for the Intelligent Scheduling generator (docs/roadmap/intelligent-scheduling.md) was sent to its session: S1 reuses `findCycle`, `setSequences` validation, `rateDurations`, `autoParametrize`; S4 reuses the `rebuild` progress carry; S6 reuses `ifcElements`; methodology expansion, template rules, % DUR lag and gen_key are new.
 
+## Placement canvas (2026-11-04)
+
+Canvas https://claude.ai/artifact/JAaMKWfTBe1xbVh4yFhTon (source `docs/design/alice-canvas`, `node build.mjs && node render.mjs`; lint 11/11 with `--after-only`). After only: the owner did not answer the Before / After question, so the skill default applies. A00 maps every G row to the traditional screen it keeps and the ALICE version beside it. 42 stories: 26 built, 9 partial, 7 new.
+
+Build list from the canvas (open, not built; each a NEW or PARTIAL mark):
+- A01 / A04: Schedule ribbon gets a `method` cluster (Recipes F185, Continuity F69, What if); palette and Features submenu stay.
+- A03: F185 Export "Edit in GridCraft" (bytes into F182 props), F182 "Use as Recipe Matrix" for a book that passes `isRecipeMatrix`, into F185 selective import; the diff names recipe and operation. Upstream GridCraft untouched.
+- A04: Activities grid column Continuous (same flag as F69), CONT mark on the Gantt bar, Validation extras row "Continuity fits its calendar", three fixes (Overtime Calendar, Allow split, Show in Recipes).
+- A02 formula autocomplete; A05 overtime date range; A06 lever ranges in Optimize; A08 Ranked / Weighted switch in Optimize.
+
 ## Next step
 
 Nothing open for ALICE parity until the owner answers the two open questions. Resume a session from `.checkpoints/resume-alice.md` (untracked) or from this file: read the close-out table, run `npm run test:alice` from app/, then act on the owner's G17 / G20 / G28 answer.
