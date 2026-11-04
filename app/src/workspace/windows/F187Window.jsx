@@ -23,7 +23,8 @@ import BimSchedule from './BimSchedule.jsx';
 import BimAnimation from './BimAnimation.jsx';
 import { playState } from '../../views/GanttPlay.jsx';
 import { statesAt, overlayAt } from '../../bim/fourd.js';
-import { FindDialog, InfoDialog, RenameDialog, SettingsDialog, RuleDialog, KeysDialog, ShotDialog, ColoursDialog } from './BimDialogs.jsx';
+import { FindDialog, InfoDialog, RenameDialog, SettingsDialog, RuleDialog, KeysDialog, ShotDialog, ColoursDialog, TextureDialog } from './BimDialogs.jsx';
+import { cleanTextures } from '../../bim/textures.js';
 import { levelsOf, linksOf, linkTo } from '../../bim/links.js';
 import { cleanSettings, fmtQty, BACKGROUNDS, storeysOf } from '../../bim/panes.js';
 import { spatialOf, applySpatial, setLayout, moveTo as spMoveTo, stepStorey } from '../../bim/spatial.js';
@@ -54,7 +55,7 @@ const SV = 'Schedule Viewer';
 const SEL_CMDS = { 'Select Previous': 'Previous Selection', 'Select Next': 'Next Selection', 'Invert Selection': 'Invert Selection', 'By Type': 'By Type', 'By Color': 'By Color', 'Entire Family': 'Entire Family', 'Entire Category': 'Entire Category', 'Copy GUIDs': 'Copy GUIDs', 'Copy Source IDs': 'Copy Source IDs' };
 // Selection Sets ribbon tab and pane toolbar (BIM-130 to BIM-134); the Manage window's own buttons share the runner
 const SET_CMDS = ['New Selection Set', 'New Smart Set', 'New Folder', 'Manage Selection Sets', 'Update All', 'Update Selected'];
-const NEED_MODEL = ['Find Elements', 'Project Information', 'Rename Project', ...Object.keys(SEL_CMDS), ...SET_CMDS, 'Enable Sectioning', 'Splitting Planes', 'Element Colors', 'Perspective Color Coded', 'Ortho Color Coded', 'Assignment', 'Baseline Schedule', 'Edit Spatial Structure', 'Move to Building/Storey', 'Move Above/Below Storey'];
+const NEED_MODEL = ['Find Elements', 'Project Information', 'Rename Project', ...Object.keys(SEL_CMDS), ...SET_CMDS, 'Enable Sectioning', 'Splitting Planes', 'Element Colors', 'Texture Editor', 'Perspective Color Coded', 'Ortho Color Coded', 'Assignment', 'Baseline Schedule', 'Edit Spatial Structure', 'Move to Building/Storey', 'Move Above/Below Storey'];
 const familyOf = (e) => String(e.family || '').split(':')[0].trim(); // 'Basic Wall:200' -> 'Basic Wall' (ours: IFC has no family, the type name carries it)
 const ERR = { engine: 'ws.bim.err_engine', schema: 'ws.bim.err_schema', broken: 'ws.bim.err_broken', size: 'ws.bim.err_size' };
 
@@ -340,6 +341,7 @@ export default function F187Window({ api, props }) {
     else if (label === 'Enable Sectioning') toggleBox();
     else if (label === 'Screenshot') { setPop(''); setDlg('Screenshot'); }
     else if (label === 'Element Colors') { if (ssWhy) setMsg(ssWhy); else setDlg('Element Colors'); }
+    else if (label === 'Texture Editor') { if (ssWhy) setMsg(ssWhy); else setDlg('Texture Editor'); }
     else if (label === 'Splitting Planes') { setPop(''); setTool(t => (t === 'plane' ? '' : 'plane')); setSection(x => x || { box: null, planes: [] }); setMsg(tr('ws.bim.sec_pick')); }
     else if (label === 'Measure Distance') { setPop(''); setTool(t => (t === 'measure' ? '' : 'measure')); setMsg(tr('ws.bim.measure_go')); }
     else if (label === 'Perspective Color Coded' || label === 'Ortho Color Coded') put({ view: label === 'Ortho Color Coded' ? CCO : CC3 });
@@ -400,7 +402,7 @@ export default function F187Window({ api, props }) {
         {!bd ? <span data-testid="bim-cc-none">{tr('ws.bim.cc_none')}</span> : null}
       </div> : null}
       {secPanel()}
-      {paint ? <ViewLegend title={bdTree.root.label} leaves={bdTree.leaves} /> : schemeLeaves ? <ViewLegend title={tr(scheme === 'assignment' ? 'ws.bim.sch_assign_t' : 'ws.bim.sch_base_t', { d: play ? play.date : '' })} leaves={schemeLeaves.map(l => ({ ...l, key: tr('ws.bim.sch_' + l.key) }))} /> : null}<Bim3dView ref={view3d} states={fourOn && !ccView && !schemePaint ? fd.states : null} paint={paint || schemePaint} onCamera={setCam} own={own} fov={fov} grid={grid} aspect={aspect} section={section} tool={tool} onSection={onSection} onMeasure={onMeasure} fmtLen={fmtLen} colours={colours} dim={dim} projection={lay.view === ORTHO || lay.view === CCO ? 'Ortho' : 'Perspective'} rotateType={rotateType} onWindow={windowSel} onContext={openVp} meshes={model.meshes} label={tr('ws.bim.canvas', { f: model.name, n: model.meshes.length })} mode={mode} render={render} opacity={opacity} selected={sel} hidden={hidden} locked={locked} settings={settings} labelOf={labelOf} onPick={pick}
+      {paint ? <ViewLegend title={bdTree.root.label} leaves={bdTree.leaves} /> : schemeLeaves ? <ViewLegend title={tr(scheme === 'assignment' ? 'ws.bim.sch_assign_t' : 'ws.bim.sch_base_t', { d: play ? play.date : '' })} leaves={schemeLeaves.map(l => ({ ...l, key: tr('ws.bim.sch_' + l.key) }))} /> : null}<Bim3dView ref={view3d} states={fourOn && !ccView && !schemePaint ? fd.states : null} paint={paint || schemePaint} onCamera={setCam} own={own} tex={tex} fov={fov} grid={grid} aspect={aspect} section={section} tool={tool} onSection={onSection} onMeasure={onMeasure} fmtLen={fmtLen} colours={colours} dim={dim} projection={lay.view === ORTHO || lay.view === CCO ? 'Ortho' : 'Perspective'} rotateType={rotateType} onWindow={windowSel} onContext={openVp} meshes={model.meshes} label={tr('ws.bim.canvas', { f: model.name, n: model.meshes.length })} mode={mode} render={render} opacity={opacity} selected={sel} hidden={hidden} locked={locked} settings={settings} labelOf={labelOf} onPick={pick}
       onError={(x) => { setModel(null); setErr(tr('ws.bim.err_webgl', { m: (x && x.message) || String(x) })); }} /></>;
   };
   // Enable Sectioning (BIM-030): the section box starts around the whole model; off ends the box (planes stay)
@@ -498,6 +500,16 @@ export default function F187Window({ api, props }) {
     else for (const id of sel) { const g = (byId.get(id) || {}).guid; if (!g) continue; if (how === 'set') next[g] = c; else delete next[g]; }
     api.setExt('F187', { ...(api.ext('F187') || {}), colours: next }, tr('ws.bim.col_label'));
     setMsg(tr(how === 'reset' ? 'ws.bim.col_reset_done' : 'ws.bim.col_done', { n: sel.length }));
+  };
+  // Texture Editor (BIM-171): ext.F187.textures = { GlobalId: { p: pattern, s: tile metres } }, one undo step per change
+  const texStore = React.useMemo(() => cleanTextures(ext && ext.textures), [ext]);
+  const tex = React.useMemo(() => { if (!model) return null; const m = new Map(); for (const e of model.data.index) { const t = texStore[e.guid]; if (t) m.set(e.id, t); } return m.size ? m : null; }, [model, texStore]);
+  const applyTextures = (how, t) => {
+    const next = { ...texStore };
+    if (how === 'reset') for (const k of Object.keys(next)) delete next[k];
+    else for (const id of sel) { const g = (byId.get(id) || {}).guid; if (!g) continue; if (how === 'set') next[g] = t; else delete next[g]; }
+    api.setExt('F187', { ...(api.ext('F187') || {}), textures: next }, tr('ws.bim.tex_label'));
+    setMsg(tr(how === 'reset' ? 'ws.bim.tex_reset_done' : how === 'set' ? 'ws.bim.tex_done' : 'ws.bim.tex_removed', { n: sel.length, p: t ? t.p : '' }));
   };
   const saveShot = (o) => {
     const url = view3d.current && view3d.current.shot(o);
@@ -598,6 +610,7 @@ export default function F187Window({ api, props }) {
       {bdForm && model ? <BreakdownDialog item={bdForm.id ? bds.find(b => b.id === bdForm.id) : null} onSave={saveBd} onClose={() => setBdForm(null)} /> : null}
       {dlg === 'Edit Legend' && bd && bdTree ? <LegendDialog bd={bd} leaves={bdTree.leaves} onSave={(legend) => saveBds(bds.map(b => (b.id === bd.id ? { ...b, legend } : b)), tr('ws.bim.bd_legend_l', { s: bd.name }))} onClose={() => setDlg('')} /> : null}
       {dlg === 'Screenshot' && model ? <ShotDialog onShot={saveShot} onClose={() => setDlg('')} /> : null}
+      {dlg === 'Texture Editor' && model ? <TextureDialog count={sel.length} total={Object.keys(texStore).length} onApply={applyTextures} onClose={() => setDlg('')} /> : null}
       {dlg === 'Element Colors' && model ? <ColoursDialog count={sel.length} total={Object.keys(ownStore).length} onApply={applyColours} onClose={() => setDlg('')} /> : null}
       {dlg === 'Keyboard Shortcuts' ? <KeysDialog onClose={() => setDlg('')} /> : null}
       {SETTINGS.includes(dlg) ? <SettingsDialog kind={dlg} settings={settings} onSave={saveSettings} onClose={() => setDlg('')} /> : null}

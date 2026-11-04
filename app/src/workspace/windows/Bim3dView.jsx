@@ -10,7 +10,7 @@
 // Camera (B2): onCamera({ pos, target }) after every move (one per frame), ref.cam() / ref.setCam(pos, target) / ref.plan(ids) (element
 // footprints on the ground, for the Level Map, BIM-166). Walk Mode (BIM-005, mode 'walk'): W A S D or the arrows walk, Q / E go down / up,
 // Shift is faster, a drag looks around.
-// Test hooks: data-cam (camera x,z), data-fov, data-grid, data-aspect, data-own (coloured elements), data-view, data-clip (clip planes), data-measure (last distance in metres), data-render, data-opacity, data-tris, data-4d (the element states shown), data-paint (coloured elements), data-proj, data-rotate.
+// Test hooks: data-cam (camera x,z), data-fov, data-grid, data-aspect, data-own (coloured elements), data-tex (textured elements), data-view, data-clip (clip planes), data-measure (last distance in metres), data-render, data-opacity, data-tris, data-4d (the element states shown), data-paint (coloured elements), data-proj, data-rotate.
 import React from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -28,7 +28,7 @@ const BUTTONS = {
 };
 export const ROTATE_TYPES = ['Around Target', 'Around Model Centre', 'Around Selection'];
 
-const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, render, opacity, selected, hidden, locked, settings, labelOf, onPick, onWindow, onContext, onError, states, colours, paint, dim, projection = 'Perspective', rotateType = ROTATE_TYPES[0], section = null, tool = '', onSection, onMeasure, fmtLen = (d) => d.toFixed(2) + ' m', fov = 45, grid = null, aspect = 'Free', own = null, onCamera }, ref) {
+const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, render, opacity, selected, hidden, locked, settings, labelOf, onPick, onWindow, onContext, onError, states, colours, paint, dim, projection = 'Perspective', rotateType = ROTATE_TYPES[0], section = null, tool = '', onSection, onMeasure, fmtLen = (d) => d.toFixed(2) + ' m', fov = 45, grid = null, aspect = 'Free', own = null, tex = null, onCamera }, ref) {
   const wrap = React.useRef(null), cv = React.useRef(null), s = React.useRef(null);
   const [view, setView] = React.useState('Isometric'), [tris, setTris] = React.useState(0), [tip, setTip] = React.useState(null), [rect, setRect] = React.useState(null), [mlab, setMlab] = React.useState(null), [mlen, setMlen] = React.useState(''), [camAt, setCamAt] = React.useState('');
 
@@ -273,7 +273,7 @@ const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, ren
   React.useEffect(() => { const c = s.current; if (c && (states || c.model.states)) { setStates(c.model, states || null, colours); c.draw(); } }, [states, colours, meshes]);
   // colour-coded views (BIM-141): after the 4D effect, which they replace (the window never passes both)
   React.useEffect(() => { const c = s.current; if (c && (paint || c.model.colours)) { setColours(c.model, paint ? paint.colours : null, !!(paint && paint.only)); if (!paint && c.model.states) setStates(c.model, c.model.states, colours); c.draw(); } }, [paint, meshes]); // eslint-disable-line react-hooks/exhaustive-deps
-  React.useEffect(() => { const c = s.current; if (c && (own || c.model.own)) { setOwnColours(c.model, own || null); c.draw(); } }, [own, meshes]);
+  React.useEffect(() => { const c = s.current; if (c && (own || tex || c.model.own || c.model.tex)) { setOwnColours(c.model, own || null, tex || null); c.draw(); } }, [own, tex, meshes]);
   React.useEffect(() => { const c = s.current; if (c) { c.persp.fov = Math.min(120, Math.max(10, Number(fov) || 45)); c.persp.updateProjectionMatrix(); c.draw(); } }, [fov, meshes]);
   React.useEffect(() => { const c = s.current; if (c) { c.setGrid(grid); c.draw(); } }, [grid, meshes]);
   React.useEffect(() => { const c = s.current; if (c) { c.aspect = aspect; c.size(); } }, [aspect, meshes]);
@@ -285,7 +285,7 @@ const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, ren
 
   return (
     <div ref={wrap} className={'bim-3d bg-' + ((settings && settings.background) || 'Gradient').toLowerCase()} data-testid="bim-3d" data-view={view} data-render={render} data-opacity={opacity} data-tris={tris} data-mode={mode}
-      data-4d={states ? [...states.values()].sort().join() : ''} data-proj={projection} data-rotate={rotateType} data-dim={dim ? dim.size : ''} data-paint={paint ? paint.colours.size + (paint.only ? ' only' : '') : ''} data-clip={clipPlanes(section).length} data-tool={tool} data-measure={mlen} data-fov={fov} data-grid={grid && grid.on ? grid.step : ''} data-aspect={aspect} data-own={own ? own.size : ''} data-cam={camAt}>
+      data-4d={states ? [...states.values()].sort().join() : ''} data-proj={projection} data-rotate={rotateType} data-dim={dim ? dim.size : ''} data-paint={paint ? paint.colours.size + (paint.only ? ' only' : '') : ''} data-clip={clipPlanes(section).length} data-tool={tool} data-measure={mlen} data-fov={fov} data-grid={grid && grid.on ? grid.step : ''} data-aspect={aspect} data-own={own ? own.size : ''} data-tex={tex ? tex.size : ''} data-cam={camAt}>
       <canvas ref={cv} tabIndex={0} role="img" aria-label={label} aria-describedby="bim-3d-keys" data-testid="bim-canvas" />
       <span id="bim-3d-keys" hidden>{tr('ws.bim.keys')}</span>
       {rect ? <div className={'bim-rect' + (rect.touching ? ' touch' : '')} data-testid="bim-rect" style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }} /> : null}
