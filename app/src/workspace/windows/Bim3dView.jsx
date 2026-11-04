@@ -219,7 +219,23 @@ const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, ren
       gridObj = new THREE.GridHelper(n * step, n, 0x737373, 0xB0B0B0); gridObj.position.set(c.x, b.min.y - 1e-3, c.z); scene.add(gridObj);
     };
     // Screenshot (BIM-154): the view at scale times its size, over the chosen background (Current = the view's own)
-    const shot = ({ type = 'png', scale = 1, bg = 'Current' }) => {
+    // the Level Map in the screenshot's bottom-right corner (BIM-154): every footprint from above, the camera dot and its look line
+    const mapInset = (g, w, h, k) => {
+      const pr = plan(null); if (!pr.length) return;
+      const e = pr.reduce((a, p) => [Math.min(a[0], p.x0), Math.min(a[1], p.z0), Math.max(a[2], p.x1), Math.max(a[3], p.z1)], [Infinity, Infinity, -Infinity, -Infinity]);
+      const sx = Math.max(e[2] - e[0], 1e-6), sz = Math.max(e[3] - e[1], 1e-6), side = Math.round(Math.min(w, h) * 0.28), pad = Math.round(8 * k), inner = Math.round(6 * k);
+      const f = (side - 2 * inner) / Math.max(sx, sz), bw = Math.round(sx * f + 2 * inner), bh = Math.round(sz * f + 2 * inner), x0 = w - bw - pad, y0 = h - bh - pad;
+      const X = (x) => x0 + inner + (x - e[0]) * f, Y = (z) => y0 + inner + (z - e[1]) * f, cl = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+      g.save();
+      g.fillStyle = 'rgba(255,255,255,0.92)'; g.fillRect(x0, y0, bw, bh);
+      g.lineWidth = Math.max(1, k); g.strokeStyle = '#525252'; g.strokeRect(x0 + 0.5, y0 + 0.5, bw - 1, bh - 1);
+      g.fillStyle = '#A3A3A3'; for (const p of pr) g.fillRect(X(p.x0), Y(p.z0), Math.max(1, (p.x1 - p.x0) * f), Math.max(1, (p.z1 - p.z0) * f));
+      const c = camera.position, t = controls.target, cx = cl(X(c.x), x0 + 4 * k, x0 + bw - 4 * k), cy = cl(Y(c.z), y0 + 4 * k, y0 + bh - 4 * k);
+      g.strokeStyle = '#2563EB'; g.lineWidth = 1.5 * k; g.setLineDash([3 * k, 2 * k]); g.beginPath(); g.moveTo(cx, cy); g.lineTo(cl(X(t.x), x0, x0 + bw), cl(Y(t.z), y0, y0 + bh)); g.stroke(); g.setLineDash([]);
+      g.fillStyle = '#2563EB'; g.strokeStyle = '#FFFFFF'; g.beginPath(); g.arc(cx, cy, 4 * k, 0, 2 * Math.PI); g.fill(); g.stroke();
+      g.restore();
+    };
+    const shot = ({ type = 'png', scale = 1, bg = 'Current', map = false }) => {
       const w0 = el.width, h0 = el.height, w = Math.round(w0 * scale), h = Math.round(h0 * scale);
       renderer.setPixelRatio(1); renderer.setSize(w, h, false); if (camera === persp) persp.updateProjectionMatrix();
       draw();
@@ -229,6 +245,7 @@ const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, ren
       else g.fillStyle = fill === 'Dark' ? '#1F2937' : fill === 'Transparent' && type !== 'jpeg' ? 'rgba(0,0,0,0)' : '#FFFFFF'; // a JPG has no transparency
       g.fillRect(0, 0, w, h);
       g.drawImage(el, 0, 0);
+      if (map) mapInset(g, w, h, scale);
       renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); size();
       return out.toDataURL(type === 'jpeg' ? 'image/jpeg' : 'image/png', 0.92);
     };

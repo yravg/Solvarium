@@ -438,6 +438,11 @@ for (const scheme of ['light', 'dark']) {
       const [shotDl] = await Promise.all([pg.waitForEvent('download'), pg.click(D('bim-shot-ok'))]);
       const shotBytes = fs.readFileSync(await shotDl.path());
       ok(/\.jpg$/.test(shotDl.suggestedFilename()) && shotBytes[0] === 0xFF && shotBytes[1] === 0xD8 && shotBytes.length > 1000, 'Screenshot saves a real JPG (FF D8 header) of the view');
+      // Level Map overlay (BIM-154): a dark PNG at 1x carries the light plan inset in its bottom-right corner, the opposite corner stays dark
+      await pg.click(T('bim-cmd-screenshot')); await pg.selectOption(D('bim-shot-scale'), '1'); await pg.selectOption(D('bim-shot-bg'), 'Dark'); await pg.check(D('bim-shot-map'));
+      const [mapDl] = await Promise.all([pg.waitForEvent('download'), pg.click(D('bim-shot-ok'))]);
+      const mapPx = await pg.evaluate(async (b64) => { const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const at = (x, y) => [...g.getImageData(x, y, 1, 1).data]; return { br: at(im.width - 12, im.height - 12), tl: at(4, 4) }; }, fs.readFileSync(await mapDl.path()).toString('base64'));
+      ok(/.png$/.test(mapDl.suggestedFilename()) && mapPx.br[0] + mapPx.br[1] + mapPx.br[2] > 300 && mapPx.tl[0] + mapPx.tl[1] + mapPx.tl[2] < 200, 'Screenshot with Level Map overlay: the plan inset sits in the bottom-right corner of the image');
       await pg.fill(T('bim-be-filter'), 'Wall B'); await pg.click(T('bim-be-row-wall-b')); await pg.fill(T('bim-be-filter'), '');
       await pg.click(T('bim-tab-manage')); await pg.click(T('bim-cmd-element-colors'));
       await pg.fill(D('bim-col-pick'), '#00ff00'); await pg.click(D('bim-col-apply'));
