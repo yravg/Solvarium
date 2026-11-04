@@ -19,6 +19,7 @@ import { priceProject, emptyInputs } from '../src/analysis/timecost/costs.js';
 import { threeVersions, setDur } from '../src/workspace/logic/riskScenarios.js';
 import { elementData } from '../src/workspace/logic/dashboardCompose.js';
 import { DEMO } from '../src/analysis/timecost/demo.js';
+import { sampleResult } from '../src/dashboard/forms/sample.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -148,6 +149,25 @@ console.log('C42 scenario comparison: finish and cost of the three F60 versions'
   eq(r.series[0].pts.map(q => [q.label, q.v]), [['Optimistic', three.opt.wd], ['Most likely', three.exp.wd], ['Pessimistic', three.pes.wd]], 'finish in working days per version (ranked bars read series 0)');
   ok(three.opt.wd < three.exp.wd && three.exp.wd < three.pes.wd, 'A7 is critical: shorter optimistic, longer pessimistic finish');
   eq(r.series[1].pts.map(q => q.v), [three.opt.cost, three.exp.cost, three.pes.cost], 'cost per version');
+}
+
+console.log('AD-70: the 6 forms draw the project, never the sample fixture');
+{
+  const sp = setDur(setDur(P, 'pes', 'A7', 15), 'opt', 'A7', 6), vals = (r) => r.series.map(x => x.pts.map(q => [q.t, q.v]));
+  for (const [id, proj] of [['C31', P], ['C18', P], ['C33', P], ['C34', P], ['C30', P], ['C42', sp]]) {
+    const c = CATALOGUE.find(x => x.id === id), r = evaluateQuery(proj, cpm, c.description.query, ctx);
+    ok(r.series.length && JSON.stringify(vals(r)) !== JSON.stringify(vals(sampleResult(c.description.form))), id + ' ' + c.description.form + ': project values, not the fixture');
+    noted(evaluateQuery(empty, emptyCpm, c.description.query, ctx), id + ' empty project: a note, no sample');
+  }
+  // size cap: a wide network keeps the critical path and its direct neighbours, and says so
+  const N = 400, big = { ...P, activities: [{ id: 'S', name: 'S', dur: 1, preds: [] }, ...Array.from({ length: N }, (_, i) => ({ id: 'X' + i, name: 'X' + i, dur: i === 0 ? 50 : 1 + (i % 5), preds: [{ id: 'S', type: 'FS', lag: 0 }] })),
+    { id: 'E', name: 'E', dur: 1, preds: Array.from({ length: N }, (_, i) => ({ id: 'X' + i, type: 'FS', lag: 0 })) }], ext: {} };
+  const bc = E.solveCPM(big), nw = evaluateQuery(big, bc, row('C33'), {}), ids = nw.series[0].pts.map(q => q.label);
+  ok(/402 activities: showing the critical path and its neighbours only/.test(nw.note || ''), 'a large network says what it shows (' + nw.note + ')');
+  eq(ids.length, 200, 'capped at 200 nodes');
+  ok(['S', 'X0', 'E'].every(x => ids.includes(x)), 'the whole critical path S - X0 - E is kept');
+  ok(ids.every(x => ['S', 'X0', 'E'].includes(x) || bc.TF[x] > 0), 'the rest are its neighbours (off the path)');
+  ok(nw.series[0].pts.every(q => q.to.every(t => ids.includes(t))), 'links point only at shown nodes');
 }
 
 console.log('Riverside demo: the same forms on a 30-activity WBS schedule with progress');

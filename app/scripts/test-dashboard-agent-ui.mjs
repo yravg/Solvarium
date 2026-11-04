@@ -102,6 +102,7 @@ await add.locator('[data-testid=agent-dash-change]').click();
 await page.waitForSelector('[data-testid=dash-editor]', { timeout: 15000 });
 ok(/"form": "banana"/.test(await page.textContent('[data-testid=dash-ed-json]')), 'Change… opens the widget editor on the proposed widget');
 await page.click('[data-testid=dash-ed-tab-form]'); // DFS-001: Data, Form, Options and Format are tabs
+for (const f of ['scatter', 'timeloc', 'network', 'ganttstrip', 'distribution', 'ranked']) ok(await page.locator('[data-testid=dash-ed-form-' + f + ']').count() === 1, 'AD-70: the Form tab offers ' + f);
 await page.click('[data-testid=dash-ed-form-line]');
 await page.click('[data-testid=dash-ed-tab-options]');
 await page.fill('[data-testid=dash-ed-title]', 'Groundworks spend');
