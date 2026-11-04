@@ -3,6 +3,7 @@ import { tr } from '../i18n/index.js';
 import { tableOf, ragOf } from './board.js';
 import { pictureOk } from '../workspace/logic/dashboardCompose.js';
 import { tokensOf, DEFAULT_STYLE } from './styles.js';
+import { FORM_DRAW } from './forms/index.js';
 
 // DSH step 2: one renderer for every form evaluateQuery returns that the board needs (PRD 6.1). Draws the result it is given; it never
 // computes values. Look: docs/design/dash-canvas/kit.mjs (ts, donut, stepper, kpi strip). Charts are SVG (class dshb-ch: the tile's PNG / SVG export);
@@ -167,8 +168,9 @@ export default function Chart({ desc, res, fmtT, fmtD, dataDay, onMark, look }) 
   else if (desc.form === 'stepper') body = <Stepper res={res} fmtD={fmtD} onMark={mark} />;
   else if (desc.form === 'table') body = <ValuesTable res={res} fmtT={fmtT} decimals={desc.options.decimals} />;
   else if (size.w === 0) body = null; // measured on the next frame
+  else if (FORM_DRAW[desc.form]) { const Form = FORM_DRAW[desc.form]; body = <Form desc={desc} res={res} size={size} fmtT={fmtT} fmtD={fmtD} dataDay={dataDay} onMark={mark} />; } // DFS-030 / 031: forms/*.jsx
   else if (desc.form === 'pie') body = <Pie desc={desc} res={res} size={size} onMark={mark} />;
-  else if (['ranked', 'progress', 'chips', 'tornado'].includes(desc.form)) body = <HBars desc={desc} res={res} size={size} onMark={mark} />;
+  else if (desc.form === 'ranked') body = <HBars desc={desc} res={res} size={size} onMark={mark} />;
   else body = <Series desc={desc} res={res} size={size} fmtT={fmtT} dataDay={dataDay} onMark={mark} />;
   return <div ref={ref} className="dshb-chart">{body}{!empty && res.note ? <p className="dshb-note">{res.note}</p> : null}</div>;
 }
