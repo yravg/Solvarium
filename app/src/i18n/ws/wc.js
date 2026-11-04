@@ -276,6 +276,7 @@ const P = {
   'db_ghost_remove': ["To be removed · not applied", "Akan dihapus · belum diterapkan"],
   'db_ghost_move': ["Moves here · not applied", "Pindah ke sini · belum diterapkan"],
   'db_ghost_change': ["Changes · not applied", "Berubah · belum diterapkan"],
+  'db_ghost_page': ["{t} · Proposed page · not applied", "{t} · Halaman diusulkan · belum diterapkan"],
   'db_ed_title': ["Widget editor · {t}", "Editor widget · {t}"],
   'db_ed_note': ["Proposed by Skedy: Done updates the proposal; the board changes only on Accept.", "Diusulkan Skedy: Selesai memperbarui usulan; papan berubah hanya saat Terima."],
   'db_ed_cancel': ["Cancel", "Batal"],
