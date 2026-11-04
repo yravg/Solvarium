@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Intelligent Scheduling, step 2 logic (window next): a bill of quantities in .csv or .xlsx becomes scope items with unit costs, its building / level / zone columns become zone sets, and "Create relations" chains a zone set finish-to-start (unknown, repeated or looping zones are refused). Generated activities carry the BoQ quantity, so ALICE production rates set their durations.
 - Dashboard: Share to the Community Showcase now publishes (DSH-042). The community server accepts a Dashboard template attachment (kind dashboard, the template file only; anything else is refused with 400) next to Gantt layouts and .solx packages; readers install it from the post into their gallery. The owner released `server/community.mjs` from the stale hard-sec claim for this.
 - Dashboard: a personal copy of the board for every role, per user and project, with Reset to shared (DSH-006, decision D4); a page proposed by Skedy shows as a "Proposed page · not applied" tab (D11); "Edit widget…" opens the widget editor from any tile in Edit mode, with Show on Gantt as a pane (D04); the page PNG draws tile borders and fills (D13); the Gantt pane SVG export includes the banana band (D05).
 - Intelligent Scheduling, step 1 (no screen yet): a schedule generator builds activities and links from scope, a methodology and ordered zones (copy to children, constructive level offsets, relinking around missing work, % of duration lags, hours rounded up to whole working days), with a stable key on every row. Suite test:gen.

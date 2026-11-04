@@ -3,6 +3,9 @@
 import { generate, toDayProject } from '../src/analysis/gen/generate.js';
 import { toDays, lagToDays, toMinutes, pctLagHours } from '../src/analysis/gen/units.js';
 import { solveCPM } from '../src/engine/engine.js';
+import { boqRows, guessMapping, mappingKey, scopeFromRows, zoneSetsFrom, createRelations } from '../src/analysis/gen/boq.js';
+import { rateDurations } from '../src/analysis/alice/rateDur.js';
+import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -100,6 +103,40 @@ console.log('acceptance 7 (S1 part): 5,000 leaves');
     zoneSets: [zoneSet('sec', secs, { links: chain(secs.map(s => 'sec:' + s)) })], template: { rules: [{ kind: 'zone', set: 'sec' }, { kind: 'meth', level: 2 }] }, settings: { hoursPerDay: 8 } });
   const p = toDayProject(g, {}), ms = performance.now() - t0, cpm = solveCPM(p);
   ok(g.ok && g.leaves.length === 5000 && cpm.ok && ms < 30000, '5,000 leaves and ' + g.links.length + ' links generated and converted in ' + Math.round(ms) + ' ms (target under 30 s); CPM solves');
+}
+
+console.log('S2: BoQ scope, zone sets from location columns, "Create relations" (SOLIS-002, 030, 031)');
+{ const csv = 'Item Code,Description,Qty,Unit,Unit Rate,Building,Level\r\n' +
+    ['B1', 'B2'].flatMap(b => ['L1', 'L2', 'L3'].flatMap(l => [['COL', 'Columns', 12, 'm3', 300], ['SLB', 'Slab "flat"', 40, 'm2', 80]].map(r => [r[0], '"' + r[1].replace(/"/g, '""') + '"', r[2], r[3], r[4], b, l].join(',')))).join('\r\n') +
+    '\r\n,Subtotal,,,,,\r\nCOL,bad row,twelve,m3,300,B1,L1\r\n';
+  const read = boqRows(new TextEncoder().encode(csv));
+  ok(read.ok && read.rows.length === 15 && read.rows[0][0] === 'Item Code', 'CSV rows read with the ALICE csvRows reader (quoted cells, doubled quotes): ' + (read.rows && read.rows.length));
+  const head = read.rows[0], map = guessMapping(head);
+  ok(map.code === 0 && map.desc === 1 && map.qty === 2 && map.unit === 3 && map.unitCost === 4 && map.zones.join() === '5,6', 'columns found by header name (case and spaces ignored): code, description, qty, unit, unit rate; Building and Level as zone columns');
+  ok(mappingKey(head) === mappingKey(['item code', 'DESCRIPTION', 'qty', 'unit', 'unit rate', 'building', 'level']) && mappingKey(head) !== mappingKey(head.slice(0, 6)), 'a saved mapping is keyed by the header names, so the same BoQ layout finds it again');
+  const sc = scopeFromRows(read.rows, map);
+  ok(sc.scope.length === 12 && sc.skipped === 1 && sc.errors.length === 1 && /row 15/.test(sc.errors[0]), 'scope: 12 rows; the blank-code subtotal is skipped; a non-number quantity is an error naming its row (' + sc.errors.join('; ') + ')');
+  ok(sc.costItems.COL.unitCost === 300 && sc.scope[0].tags.building === 'B1' && sc.scope[0].tags.level === 'L1', 'unit costs by code; each row tagged with its zone values');
+  const zs = zoneSetsFrom(sc.scope, map, head);
+  ok(zs.length === 2 && zs[0].id === 'building' && zs[1].items.map(i => i.name).join() === 'L1,L2,L3' && zs[1].items[0].match.level === 'L1', 'zone sets Building (B1, B2) and Level (L1-L3) in the order the BoQ lists them, each item matching its tag');
+  const lv = createRelations(zs[1]);
+  ok(lv.ok && lv.zoneSet.links.length === 2 && lv.zoneSet.links.every(l => l.type === 'FS' && l.copyToChildren) && lv.zoneSet.links[0].pred === 'level:L1', '"Create relations": FS chain L1 > L2 > L3, copied to children');
+  ok(!createRelations(zs[1], ['level:L1', 'level:L9']).ok && /no zone level:L9/.test(createRelations(zs[1], ['level:L1', 'level:L9']).error), 'an unknown zone is refused');
+  ok(/twice/.test(createRelations(zs[1], ['level:L1', 'level:L2', 'level:L1']).error || ''), 'a zone listed twice is refused');
+  ok(/loop/.test(createRelations(lv.zoneSet, ['level:L3', 'level:L1']).error || ''), 'an order that loops with the links already there is refused');
+  const g = generate({ scope: sc.scope, costItems: sc.costItems, zoneSets: [zs[0], lv.zoneSet],
+    methodology: { items: [{ id: 'm1', name: 'Columns', level: 2, codes: ['COL'] }, { id: 'm2', name: 'Slab', level: 2, codes: ['SLB'] }], links: chain(['m1', 'm2']) },
+    template: { rules: [{ kind: 'zone', set: 'building' }, { kind: 'zone', set: 'level' }, { kind: 'meth', level: 2 }] }, settings: { hoursPerDay: 8 } });
+  ok(g.ok && g.leaves.length === 12 && g.leaves.find(l => l.key === 'm1|building:B1|level:L1').cost === 12 * 300 && g.links.filter(l => l.origin === 'zone').length === 2 * 2 * 2, 'the BoQ feeds generate() with no hand editing: 12 leaves, cost from the BoQ, level links in both buildings');
+  const p = toDayProject(g, {});
+  ok(p.activities.every(a => a.volume === a.gen.qty), 'generated activities carry the BoQ quantity as volume');
+  p.resources = [{ id: 'crew', name: 'Concrete crew', kind: 'labour', cap: 4 }];
+  for (const a of p.activities) a.req = { crew: 1 };
+  const rd = rateDurations(p, { crew: 10 });
+  ok(rd.project.activities.find(a => a.gen.key === 'm2|building:B1|level:L1').dur === 4, 'ALICE rateDurations sets durations from the BoQ quantity: 40 m2 at 10 per crew-day = 4 d');
+  const x = boqRows(writeXlsx([{ name: 'BoQ', rows: read.rows.slice(0, 13) }]));
+  ok(x.ok && x.rows.length === 13 && x.rows[1][2] === 12 && x.sheet === 'BoQ', 'an .xlsx BoQ reads through the same rows (sheet BoQ)');
+  ok(!boqRows(new Uint8Array([0x50, 0x4b, 1, 2])).ok, 'a broken workbook is refused with a message, not thrown');
 }
 
 console.log(fails ? `\n✗ ${fails} failed` : '\n✓ generator suite passed');
