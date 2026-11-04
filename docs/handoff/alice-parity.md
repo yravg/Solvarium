@@ -76,6 +76,10 @@ Build list from the canvas (open, not built; each a NEW or PARTIAL mark):
 - A04: Activities grid column Continuous (same flag as F69), CONT mark on the Gantt bar, Validation extras row "Continuity fits its calendar", three fixes (Overtime Calendar, Allow split, Show in Recipes).
 - A02 formula autocomplete; A05 overtime date range; A06 lever ranges in Optimize; A08 Ranked / Weighted switch in Optimize.
 
+### Canvas version 2 (2026-11-04): every ALICE screen, A2 Ledger
+
+Owner: "still far from what ALICE have, make it 100% identical using template A2 (ledger) from UIUX". Redrawn as one board per ALICE screen, matched in function, panels, field labels, order and states from the training-video notes: A01 Project Recipes list, A02 Import Recipes (3 steps), A03 recipe graph, A04 task card INFO..RATES, A05 DURATION tab + Operation Continuity, A06 Recipe Matrix in GridCraft, A07 Project Resources (7 tabs), A08 plan view / supports / Choose A Recipe, A09 Adjacent Groups, A10 What If, A11 Optimization + Solutions. Style is the uiux A2 Ledger direction (32 px rows, hairlines, radius 4 / 6, toolbar with count and kbd, one accent #0A7473) on Solvarium tokens; ALICE's brand and visual skin are not copied. 47 stories: 24 built, 12 partial, 11 new. Lint 11/11 `--after-only`. Old v1 board files removed. The v1 build list above still holds; v2 adds: tabbed task card (A04), Import summary (A02-2), Recipe Link / LOE nodes (A03-2), plan view with tree and element dashboard (A08), drawing tools for adjacency (A09).
+
 ## Next step
 
 Nothing open for ALICE parity until the owner answers the two open questions. Resume a session from `.checkpoints/resume-alice.md` (untracked) or from this file: read the close-out table, run `npm run test:alice` from app/, then act on the owner's G17 / G20 / G28 answer.
