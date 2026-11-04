@@ -633,7 +633,7 @@ export const ganttViewActions = {
         return { title: (p.name || 'Gantt') + ' — ' + this.fmtDate(0) + ' — ' + this.calcStamp(), cols, rows: rowsM, top: months, bottom: t2, bands, vlines: vlines.map(v => ({ x: v.x, color: v.color })),
           links: gtLinks.map(l => ({ d: l.d, stroke: l.stroke, width: l.w, dash: l.dash })), dd: ddl, deadline: dlElapsed ? { x: dlElapsed * ppd } : null,
           legend: actLegend.map(l => ({ label: l.label, color: swatchColor(l.swatch) })),
-          annotations: notes, chartW, headH: 46, panels: gtPanels.map(pn => ({ title: pn.title, h: pn.h, note: pn.note, paths: pn.paths.filter(q => q.d && !q.bar).map(q => ({ d: q.d, color: q.color })), bars: pn.bars })) };
+          annotations: notes, chartW, headH: 46, panels: gtPanels.map(pn => ({ title: pn.title, h: pn.h, note: pn.note, paths: pn.paths.filter(q => q.d && !q.bar).map(q => ({ d: q.d, color: q.color })), bars: pn.bars, band: pn.band })) };
       };
       const p6Item = view === 'act' && this.p6DatesHas && this.p6DatesHas() ? [{ key: 'p6', label: tr('ws.p6d.col_item'), title: tr('ws.p6d.toggle_t'), on: !!p6v, locked: false, onClick: () => this.p6DatesToggle() }] : []; // FEAT-04
       const fileBase = (p.name || 'gantt').replace(/[^\w.-]+/g, '_');
