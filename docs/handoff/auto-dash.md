@@ -10,8 +10,8 @@ Roadmap: [../roadmap/auto-dash.md](../roadmap/auto-dash.md).
 | 1 PRD + canvas | done | PRD docs/requirements/auto-dash.prd.md (AD-01..AD-84); canvas https://claude.ai/artifact/Soaw4oWKD24GXgX3pheuZs, source docs/design/autodash-canvas/ (13 boards: cover, index, A00 workflow, A01-A10, each with Before / After + Empty / Error / Locked); lint 10/10, render every view clean; Before captured from an own vite on :33097 (SOLV_API_URL=http://127.0.0.1:9), stopped after |
 | 2 Live data for 6 forms | done | queries were already built in a588b47e2 (C18, C30, C31, C33, C34, C42 on the project; notes when data is missing); step 2 added the network size cap (200, critical path + neighbours, note), the six forms on the Form tab, and tests that values differ from forms/sample.js FIXTURE. test:dash-data 167, dashboard-agent-ui 29, dash/dashboard suites green, build green |
 | 3 New forms | done | AD-60 bridges (C49 finish, C50 cost to EAC, C51 cash) on the existing waterfall drawing; AD-61 stage bar (F32, C52, source `register`); AD-62 status strip cell (F33, C53); AD-63 MTA (F34, C54, stored versions). Form tab offers all four. test:dash-forms 114, test:dash-data 192, test:dashboard 610, test:dash-forms-ui 32 forms x 26 looks green |
-| 4 Grammar + gate | open | |
-| 5 Generative layer | open | |
+| 4 Grammar + gate | done | 57d45f2a1 + 4351e2edd: templateGen.js 300 templates (15 questions x 4 audiences x 5 kinds, 7 tiles, D0 fallbacks, R1 titles from live values, C49-C54 used); gate.js R1-R12 + data, baseline, duplicates, text fit (estimated 12 px on 1200 px), contrast light and dark; test:dash-gen 361, 300/300 pass on the construction demo with and without baseline, 19 bad pages rejected. Not done: A01 gallery (AD-03), fix-all (AD-12), R8 shared scale |
+| 5 Generative layer | in progress | agent autodash-ai, checkpoint .checkpoints/autodash-ai.md |
 | 6 Stress run | open | |
 | 7 Auto dashboard | open | |
 | 8 Recreate | open | |
