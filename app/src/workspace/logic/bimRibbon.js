@@ -30,7 +30,7 @@ export const BIM_RIBBON = [
     ['Exchange', [['Import', 'import', 'BIM-193', 'B3'], ['Export', 'export', 'BIM-193', 'B3']]],
   ], '?'],
   ['Schedule', [
-    ['Schedule', [['Zone Editor', 'tabs-v', 'BIM-181', 'B2'], ['Methodology Editor', 'steps', 'BIM-181', 'B2'], ['Creation Template', 'step-templates', 'BIM-181', 'B2']]],
+    ['Schedule', [['Zone Editor', 'tabs-v', 'BIM-181', 'built'], ['Methodology Editor', 'steps', 'BIM-181', 'built'], ['Creation Template', 'step-templates', 'BIM-181', 'B3']]], // zones and methods are ALICE's (F185); the creation template waits for the IS template (Model tab, S3)
   ]],
   ['View', [
     ['Viewers', [['Perspective', 'box-template', 'BIM-114', 'built'], ['Ortho', 'tabs-h', 'BIM-114', 'built'], ['Schedule', 'progress-line', 'BIM-183', 'built'], ['Perspective Color Coded', 'chart-view', 'BIM-141', 'built'], ['Ortho Color Coded', 'chart-view', 'BIM-141', 'built'], ['Level Map', 'layout-new', 'BIM-166', 'built'], ['Assignment', 'assignments', 'BIM-186', 'built'], ['Baseline Schedule', 'baselines', 'BIM-186', 'built']]],
