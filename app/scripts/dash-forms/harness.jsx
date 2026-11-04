@@ -12,7 +12,7 @@ import { sampleResult, SAMPLE_DATA_DAY } from '../../src/dashboard/forms/sample.
 
 const q = new URLSearchParams(location.search), look = { name: q.get('style') || 'classic', skin: 'sol', mode: q.get('mode') || 'light' };
 const GROUPS = { F11: ['scurve', 'flow', 'availability', 'probtrend', 'distribution', 'scatter'], F12: ['trigger', 'timeloc', 'network', 'ganttstrip', 'waterfall', 'tornado'],
-  F13: ['heatmap', 'smallmultiples', 'sparktable', 'bullet', 'kpispark', 'progress', 'chips'] };
+  F13: ['heatmap', 'smallmultiples', 'sparktable', 'bullet', 'kpispark', 'progress', 'chips'], A: ['waterfall', 'stagebar', 'statusstrip', 'mta'] };
 const forms = GROUPS[q.get('group')] || FORM_KEYS.filter(f => f !== 'picture');
 const D0 = Date.UTC(2024, 6, 15), MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const fmtT = (t) => { const d = new Date(D0 + t * 864e5); return String(d.getUTCDate()).padStart(2, '0') + '-' + MON[d.getUTCMonth()]; };

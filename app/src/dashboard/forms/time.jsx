@@ -1,7 +1,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { ruleColor } from '../format.js';
-import { fontsOf, lookOf, valOf, yScale, YAxis, gutter, legend, Svg, summary, xBands, XLabels, ddX, pathOf, stepPath, clip, textW } from './kit.jsx';
+import { fontsOf, lookOf, valOf, yScale, YAxis, gutter, legend, Svg, summary, head, xBands, XLabels, ddX, pathOf, stepPath, clip, textW } from './kit.jsx';
 
 // DFS-030, the time-axis family (canvas F11 / F12): S-curve (planned / actual / forecast split at the data date), flow above and below zero,
 // availability vs demand (over-cap part stacked, step availability), probability trend (0-100 %, required line), trigger (the crossing marked).
@@ -101,4 +101,30 @@ export function Trigger(p) {
     <text className="dl bad" x={Math.min(xb.x(hit.t) + 6, w - R - textW('crossed 00-Xxx', fs.bar))} y={y(at) + fs.bar * 1.4}>{tr('ws.wc.db_f_crossed', { t: p.fmtT && !hit.label ? p.fmtT(hit.t) : hit.label ?? hit.t })}</text></g> : null;
   return <Plot {...p} form="trigger" lines={lines} zone={{ above: at, cls: 'neg' }} refs={[{ v: at, label: tr('ws.wc.db_f_trigger', { v: valOf(desc, at) }), cls: 'bad' }]} extra={extra}
     label={summary(desc, res.series) + '; ' + (hit ? tr('ws.wc.db_fa_trig_hit', { v: valOf(desc, at), t: hit.label ?? (p.fmtT ? p.fmtT(hit.t) : hit.t) }) : tr('ws.wc.db_fa_trig_no', { v: valOf(desc, at) }))} labelled={res.series.some(s => s.pts.some(q => q.label != null))} />;
+}
+
+/** AD-63 milestone trend analysis: x = report date, y = the forecast of each milestone at that report; the 45 degree line is "done"
+ *  (a forecast reaching its report date). A flat line is a stable forecast, a rising one a slip. */
+export function Mta({ desc, res, size, onMark, fmtD }) {
+  const w = Math.max(160, size.w), h = Math.max(90, size.h), fs = fontsOf(size), all = res.series.flatMap(s => s.pts), fmt = (t) => (fmtD ? fmtD(t) : String(t));
+  const lg = legend(desc, res.series.map((s, i) => ({ name: s.name, color: lookOf(desc, s, i).color, kind: 'line' })), w, h, fs);
+  const rlo = Math.min(...all.map(q => q.t)), rhi = Math.max(rlo + 1, ...all.map(q => q.t)), T = lg.top + 4, B = lg.bottom + fs.tx + 8;
+  const sc = yScale(desc, Math.min(rlo, ...all.map(q => q.v)), Math.max(...all.map(q => q.v)), T, h - B, 'y', { zero: false });
+  const L = Math.ceil(Math.max(28, ...sc.ticks.map(v => textW(fmt(v), fs.tick))) + 8), R = lg.right + 8, x = (t) => L + ((w - L - R) * (t - rlo)) / (rhi - rlo), y = sc.y;
+  const d0 = Math.max(rlo, sc.min), d1 = Math.min(rhi, sc.max), reports = [...new Map(all.map(q => [q.t, q.label])).entries()].sort((a, b) => a[0] - b[0]);
+  const every = Math.max(1, Math.ceil((reports.length * fs.tx * 5) / Math.max(1, w - L - R)));
+  const say = (s) => { const a = s.pts[0], b = s.pts[s.pts.length - 1]; return tr('ws.wc.db_fa_mta', { s: s.name, a: fmt(a.v), r: a.label, b: fmt(b.v), q: b.label }); };
+  return (
+    <Svg form="mta" w={w} h={h} label={head(desc) + res.series.map(say).join('; ')}>
+      {lg.el}
+      {sc.ticks.map(v => <g key={v}>{sc.grid ? <line className="g" x1={L} x2={w - R} y1={y(v)} y2={y(v)} /> : null}<text className="tk" x={L - 4} y={y(v) + fs.tick * 0.35} textAnchor="end">{fmt(v)}</text></g>)}
+      {d1 > d0 ? <line className="diag" x1={x(d0)} y1={y(d0)} x2={x(d1)} y2={y(d1)}><title>{tr('ws.wc.db_f_mta_done')}</title></line> : null}
+      {res.series.map((s, i) => { const c = lookOf(desc, s, i).color, mark = () => onMark({ label: s.name });
+        return <g key={i} className="dshb-hit" tabIndex={0} role="button" aria-label={say(s)} onClick={mark} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mark(); } }}>
+          <path className="ln" d={pathOf(s.pts.map(q => [x(q.t), y(q.v)]))} style={{ stroke: c }} />
+          {s.pts.map((q, k) => <circle key={k} className="mk" cx={x(q.t)} cy={y(q.v)} r={Math.max(2.5, fs.tick * 0.25)} style={{ fill: c }}><title>{s.name + ' · ' + q.label + ': ' + fmt(q.v)}</title></circle>)}
+        </g>; })}
+      {reports.map(([t, l], k) => { if (k % every) return null; const s = clip(l, 8), half = textW(s, fs.tx) * 0.58;
+        return <text key={t} className="tx" x={Math.max(L + half, Math.min(w - R - half, x(t)))} y={h - lg.bottom - 4} textAnchor="middle">{s}</text>; })}
+    </Svg>);
 }

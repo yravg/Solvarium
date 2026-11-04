@@ -54,8 +54,8 @@ console.log('describe: a description is validated at the trust boundary');
   const r = normalizeDescription(good);
   ok(r.ok, 'a minimal description normalizes');
   eq(r.value.query.period, 'week', 'the period stays');
-  eq(FORM_KEYS.length, 30, '30 render-form keys: 25 + the 5 DFS-031 dense forms (F06 baseline overlay is a query option, not a form)');
-  eq(SOURCE_KEYS.length, 14, '14 query sources');
+  eq(FORM_KEYS.length, 33, '33 render-form keys: 25 + the 5 DFS-031 dense forms + 3 AUTO-DASH forms (F06 baseline overlay is a query option, not a form)');
+  eq(SOURCE_KEYS.length, 16, '16 query sources (AD-60 bridge, AD-61 register)');
   const bad = (x, why) => { const o = normalizeDescription(x); ok(!o.ok && typeof o.error === 'string' && o.error.includes(why), 'refused: ' + why + ' (got ' + o.error + ')'); };
   bad(null, 'object'); bad('x', 'object'); bad([], 'object');
   bad({ ...good, v: 2 }, 'version');
@@ -87,13 +87,13 @@ console.log('describe: a description is validated at the trust boundary');
   eq(normalizeDescription(r.value).value, r.value, 'normalize is idempotent');
 }
 
-console.log('catalogue: 31 forms, 48 rows, every row normalizes, statuses equal the PRD');
+console.log('catalogue: 34 forms, 54 rows, every row normalizes, statuses equal the PRD');
 {
-  eq(FORMS.map(f => f.id), Array.from({ length: 31 }, (_, i) => 'F' + String(i + 1).padStart(2, '0')), 'forms F01..F26');
-  eq(CATALOGUE.map(c => c.id), Array.from({ length: 48 }, (_, i) => 'C' + String(i + 1).padStart(2, '0')), 'rows C01..C48 (C44-C48: DFS-031)');
+  eq(FORMS.map(f => f.id), Array.from({ length: 34 }, (_, i) => 'F' + String(i + 1).padStart(2, '0')), 'forms F01..F26');
+  eq(CATALOGUE.map(c => c.id), Array.from({ length: 54 }, (_, i) => 'C' + String(i + 1).padStart(2, '0')), 'rows C01..C54 (C44-C48: DFS-031, C49-C54: AUTO-DASH)');
   ok(FORMS.every(f => ['built', 'partial', 'new'].includes(f.status)), 'every form has a status built / partial / new');
   ok(FORMS.every(f => f.form === null ? f.id === 'F06' : FORM_KEYS.includes(f.form)), 'every form maps to a form key (F06 = the baseline overlay option)');
-  eq(new Set(FORMS.filter(f => f.form).map(f => f.form)).size, 30, 'each form key once');
+  eq(new Set(FORMS.filter(f => f.form).map(f => f.form)).size, 33, 'each form key once');
   for (const c of CATALOGUE) {
     const r = normalizeDescription(c.description);
     ok(r.ok, c.id + ' default description normalizes: ' + (r.error || ''));
@@ -104,7 +104,7 @@ console.log('catalogue: 31 forms, 48 rows, every row normalizes, statuses equal 
   ok(searchCatalogue('035').some(c => c.id === 'C01'), 'search by Spider Mode number 035 finds C01');
   ok(searchCatalogue('Mode 570').some(c => c.id === 'C17'), 'search "Mode 570" finds the cash flow');
   ok(searchCatalogue('workload').some(c => c.description.query.source === 'resource'), 'search by measure finds a resource row');
-  eq(searchCatalogue('').length, 48, 'an empty search lists every row');
+  eq(searchCatalogue('').length, 54, 'an empty search lists every row');
   const prd = join(here, '../../docs/requirements/dashboard.prd.md');
   if (!existsSync(prd)) console.log('  SKIP PRD status check (docs/ not checked out)');
   else {

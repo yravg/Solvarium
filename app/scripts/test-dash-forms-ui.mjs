@@ -43,7 +43,7 @@ try {
       }
       return { bad, tiles: document.querySelectorAll('[data-testid^="tile-"]').length };
     }, [...NATIVE]);
-    ok(r.tiles === 29 && !r.bad.length, name + '/' + mode + ': 29 forms, ' + (r.bad.length ? r.bad.slice(0, 6).join('; ') : 'own drawings, inside their tiles, text >= 11 px, svg named'));
+    ok(r.tiles === 32 && !r.bad.length, name + '/' + mode + ': 32 forms, ' + (r.bad.length ? r.bad.slice(0, 6).join('; ') : 'own drawings, inside their tiles, text >= 11 px, svg named'));
   }
   ok(!errors.length, 'no page error' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   if (SHOT) for (const group of ['F11', 'F12', 'F13']) for (const name of ['A1', 'A2', 'B6']) {

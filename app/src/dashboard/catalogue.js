@@ -15,6 +15,8 @@ export const FORMS = [
   // DFS-031 (dashboard-format-styles PRD 6.3): the dense forms
   ['F27', 'Heatmap (WBS x period)', 'heatmap', 'new'], ['F28', 'Small multiples', 'smallmultiples', 'new'], ['F29', 'Sparkline table', 'sparktable', 'new'],
   ['F30', 'Bullet chart', 'bullet', 'new'], ['F31', 'KPI card with trend sparkline', 'kpispark', 'new'],
+  // AUTO-DASH AD-61..63 (the waterfall F25 draws the AD-60 bridges)
+  ['F32', 'Stage bar', 'stagebar', 'new'], ['F33', 'Status strip cell', 'statusstrip', 'new'], ['F34', 'Milestone trend analysis', 'mta', 'new'],
 ].map(([id, name, form, status]) => ({ id, name, form, status }));
 
 const W = 'week', M = 'month', PR = 'project';
@@ -69,6 +71,13 @@ const ROWS = [
   ['C46', null, 'Workload sparkline table by WBS', 'controls', 'M', 'sparktable', { source: 'activities', measure: 'wbsload', period: W }],
   ['C47', null, 'Percent complete vs planned by WBS (bullet)', 'controls', 'M', 'bullet', { source: 'activities', measure: 'progress', period: PR }],
   ['C48', null, 'Cost to date with trend', 'cost', 'M', 'kpispark', { source: 'cost', cumulative: true, period: W }],
+  // AUTO-DASH AD-60..63 (canvas A06-A09)
+  ['C49', null, 'Finish date bridge', 'controls', 'M', 'waterfall', { source: 'bridge', measure: 'finish', baseline: 'baseline', period: PR }],
+  ['C50', null, 'Cost bridge to EAC', 'cost', 'M', 'waterfall', { source: 'bridge', measure: 'cost', period: PR }],
+  ['C51', null, 'Cash bridge', 'cash', 'M', 'waterfall', { source: 'bridge', measure: 'cash', period: PR }],
+  ['C52', null, 'Permits, RFIs and submittals by stage', 'controls', 'M', 'stagebar', { source: 'register', period: PR }],
+  ['C53', null, 'Status strip by WBS', 'controls', 'M', 'statusstrip', { source: 'activities', measure: 'strip', period: PR }],
+  ['C54', null, 'Milestone trend analysis', 'controls', 'M', 'mta', { source: 'milestones', measure: 'trend', period: PR }],
 ];
 
 export const CATALOGUE = ROWS.map(([id, mode, title, family, status, form, query]) => ({

@@ -205,6 +205,47 @@ export default (form, p) => renderToStaticMarkup(React.createElement(FORM_DRAW[f
   } finally { rmSync(tmp, { recursive: true, force: true }); }
 }
 
+console.log('AD-60..63: bridge, stage bar, status strip and MTA on the project');
+{
+  const wf = (r) => r.series[0].pts, steps = (r) => wf(r).filter(q => !q.total).reduce((t, q) => t + q.v, 0);
+  // AD-60 finish bridge: baseline finish (0) -> the change per WBS on the critical path -> forecast finish, relative to the baseline
+  const crit = placed.filter(a => a.dur > 0 && cpm.TF[a.id] <= 0)[1], late = { ...P, activities: P.activities.map(a => (a.id === crit.id ? { ...a, dur: a.dur + 5 } : a)) }, lc = E.solveCPM(late);
+  const fb = evaluateQuery(late, lc, row('C49'), { ...ctx, baseline: { S: cpm.S, F: cpm.F } }), moved = lc.makespan - cpm.makespan;
+  ok(moved > 0 && wf(fb)[0].total && wf(fb)[0].v === 0 && wf(fb).at(-1).total, 'finish bridge: opens on the baseline finish and closes on the forecast');
+  ok(Math.abs(steps(fb) - moved) < 1e-9 && Math.abs(wf(fb).at(-1).v - moved) < 1e-9, 'finish bridge: the steps sum to the forecast finish (+' + moved + ' d)');
+  const grew = (lc.F[crit.id] - lc.S[crit.id]) - (cpm.F[crit.id] - cpm.S[crit.id]);
+  ok(grew >= 5 && wf(fb).some(q => q.label === crit.wbs && q.v === grew), 'finish bridge: the longer activity shows on its WBS (+5 wd = +' + grew + ' calendar d)');
+  noted(evaluateQuery(late, lc, row('C49'), ctx), 'finish bridge without a baseline: a note');
+  noted(evaluateQuery(P, cpm, row('C50'), ctx), 'cost bridge without actual cost: a note');
+  noted(evaluateQuery(P, cpm, row('C50'), {}), 'cost bridge without costs: a note');
+  noted(evaluateQuery(P, cpm, row('C51'), ctx), 'cash bridge without financing: a note');
+  // AD-61 stage bar: stage totals equal the register count; the age over 14 d at the data date
+  const REG = { stages: ['Raised', 'With designer', 'Answered', 'Closed'], items: [
+    ...Array.from({ length: 6 }, (_, i) => ({ id: 'R' + i, kind: 'RFI', stage: 'With designer', opened: i * 5 })), { id: 'R9', kind: 'RFI', stage: 'Closed', opened: 1 },
+    { id: 'S1', kind: 'Submittal', stage: 'Raised', opened: 20 }, { id: 'X', kind: 'RFI', stage: 12, opened: 'bad' }, null] };
+  const reg = { ...P, dataDate: 30, ext: { ...P.ext, REG } }, sb = evaluateQuery(reg, cpm, row('C52'), ctx), pts = sb.series[0].pts;
+  eq(pts.map(q => q.label), REG.stages, 'stage bar: one bar per stage in the register order');
+  eq(pts.reduce((t, q) => t + q.v, 0), 8, 'stage bar: totals equal the register count (8 good rows; the malformed rows are skipped)');
+  eq(pts[1].over, 4, 'stage bar: 4 RFIs with the designer over 14 d at day 30 (opened 0, 5, 10, 15)');
+  eq(evaluateQuery(reg, cpm, { ...row('C52'), measure: 'RFI' }, ctx).series[0].pts.reduce((t, q) => t + q.v, 0), 7, 'stage bar: measure RFI counts the RFIs only');
+  noted(evaluateQuery(P, cpm, row('C52'), ctx), 'stage bar without a register: a note');
+  // AD-62 status strip: per WBS the share done / in progress / not started, summing to 100
+  const R = DEMO.project, rc = E.solveCPM(R), st = evaluateQuery(R, rc, row('C53'), {});
+  eq(st.series.map(x => x.name), ['Done', 'In progress', 'Not started'], 'status strip: three shares');
+  for (let i = 0; i < st.series[0].pts.length; i++) { const t = st.series.reduce((u, x) => u + x.pts[i].v, 0); ok(Math.abs(t - 100) < 1e-9, 'status strip ' + st.series[0].pts[i].label + ': shares sum to 100'); }
+  ok(st.series[0].pts.some(q => q.v > 0) && st.series[2].pts.some(q => q.v > 0), 'status strip: the demo has done and not-started work');
+  noted(evaluateQuery(empty, emptyCpm, row('C53'), ctx), 'status strip on an empty project: a note');
+  // AD-63 MTA: forecast of each milestone per stored version, the current plan last; fewer than 2 versions = a note (no invented history)
+  const ms = placed.filter(a => a.dur === 0), shift = (S, d) => Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v + d]));
+  const versions = [{ label: 'Upd 1', report: 0, S: shift(cpm.S, -4) }, { label: 'Upd 2', report: 10, S: shift(cpm.S, -2) }], cur = { ...P, dataDate: 20 };
+  const mta = evaluateQuery(cur, cpm, row('C54'), { ...ctx, versions });
+  ok(mta.series.length >= 1 && mta.series.every(x => ms.some(a => a.name === x.name || a.id === x.name)), 'MTA: one line per milestone');
+  const m0 = mta.series[0], a0 = ms.find(a => a.name === m0.name || a.id === m0.name);
+  eq(m0.pts.map(q => [q.t, q.v]), [[0, cpm.S[a0.id] - 4], [10, cpm.S[a0.id] - 2], [20, cpm.S[a0.id]]], 'MTA: x = report date, y = forecast; the current plan is the last point');
+  noted(evaluateQuery(cur, cpm, row('C54'), { ...ctx, versions: versions.slice(0, 1) }), 'MTA with one stored version: a note');
+  noted(evaluateQuery(cur, cpm, row('C54'), ctx), 'MTA without stored versions: a note');
+}
+
 console.log('determinism');
 {
   const ids = ['C11', 'C12', 'C18', 'C30', 'C31', 'C33', 'C34', 'C42'], run = () => JSON.stringify(ids.map(id => evaluateQuery(P, cpm, row(id), ctx)));

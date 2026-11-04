@@ -9,6 +9,7 @@ import { activeProvider, providerReady } from '../agent/models.js';
 import { tr } from '../i18n/index.js';
 import * as DC from '../workspace/logic/dashboardCompose.js';
 import { ssiTornado } from '../analysis/risk/sensitivity.js';
+import { dateIdx } from '../analysis/timecost/model.js';
 import { demoChoice, openDemoProject } from '../projects/demo.js';
 import * as BD from '../dashboard/board.js';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
@@ -114,13 +115,20 @@ export const dashboardActions = {
       updates: st.updates.slice(0, 30).map(u => ({ key: u.t, title: u.title, detail: u.detail, kind: KIND_LBL[u.kind] || u.kind.toUpperCase(), color: KIND_CLR[u.kind] || '#636363', time: String(u.when.getHours()).padStart(2, '0') + ':' + String(u.when.getMinutes()).padStart(2, '0') })),
     };
   },
+  // AD-63 MTA: the stored versions (the Gantt's loaded revisions, not the TIA ones) solved once, on this day grid: { label, report, S }
+  dashVersions() {
+    if (typeof this.gtLoadRevs === 'function') this.gtLoadRevs();
+    return this.memo('dashVersions', [this._gtRevs, this.state.startDate], () => (this._gtRevs || []).filter(r => !r.tia).map(r => {
+      try { const c = this.E.solveCPM(r.project), sh = dateIdx(this.state.startDate, r.startDate) || 0; return c.ok ? { label: r.label, report: (r.project.dataDate | 0) + sh, S: Object.fromEntries(Object.entries(c.S).map(([k, v]) => [k, v + sh])) } : null; } catch { return null; }
+    }).filter(Boolean));
+  },
   // DSH step 2: the board pages of ext.DASH (dashboard/Board.jsx). bl = the CPM the Gantt panes read, dd = the plan on screen (its usage).
   dashBoard(dd, bl, resRows, findings) {
     const st = this.state, p = this.project, api = this.wsApi(), raw = (p.ext && p.ext.DASH) || {};
     const risk = st.an && st.an.risk && st.an.risk.result, blRec = calcBaselineOf(p), vb = versionBaselineOf(p), scen = (this.scenarios || []).find(x => x.id === this.activeScenarioId);
     const day0 = Date.UTC(+st.startDate.slice(0, 4), +st.startDate.slice(5, 7) - 1, +st.startDate.slice(8, 10));
     const ctx = { priced: this.memo('dashPriced', [p, bl], () => this.gtCostPlan(p, bl)), startIso: st.startDate, day0, baseline: blRec ? { S: blRec.S, F: blRec.F } : null,
-      findings: findings || undefined, revisions: this._gtTrend || [], win: Math.max(1, Math.ceil(dd.makespan)), usage: dd.usage, shown: dd,
+      findings: findings || undefined, revisions: this._gtTrend || [], versions: this.dashVersions(), win: Math.max(1, Math.ceil(dd.makespan)), usage: dd.usage, shown: dd,
       tornado: risk && risk.durStats ? ssiTornado(risk, 8).map(x => ({ name: x.name || x.id, value: x.ssi })) : null, dash: { usage: resRows.map(r => ({ label: r.name, util: r.utilPct })) } };
     const evaluate = this.memo('dashEval', [p, bl, dd, ctx.priced, findings, risk, st.startDate, this._gtTrend], () => (desc, filters) => BD.evaluateWidget(desc, filters, { project: p, schedule: bl, shown: dd, ctx }));
     const short = (t) => { const d = new Date(day0 + t * 86400000); return String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0'); };
