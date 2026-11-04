@@ -82,7 +82,7 @@ Missing in the row); **missing** = nothing; **out** = out of scope, with the rea
 | BIM-042 | Elements column and filter in the Gantt | P | no (no Gantt) | Built: Gantt Elements column and table field bimEl (state/ganttView.js, analysis/gantt/settings.js) | built | BM05 | B1 |
 | BIM-043 | Links survive a model update | P | unverified | Exists: links by GlobalId, stale and deleted-activity lists (bim/links.js). Missing: replace the model with a new version (BM10, B3) | partial | BM05, BM10 | B1 |
 | BIM-050 | 4D simulation: play the schedule on the model | W V09 0:16:20, B033 | yes (date slider and play) | Built: Schedule Animation play / pause / step / scrub on the app playback clock (BimAnimation.jsx; 33160d25b) | built | BM06 | B1 |
-| BIM-051 | Planned vs actual / baseline colouring | P | unverified | missing | missing | BM06 | B2 |
+| BIM-051 | Planned vs actual / baseline colouring | P | unverified | Built: View > Baseline Schedule colours each element ahead of, as or behind its baseline on the 4D date, counts in the legend (src/bim/schemes.js; 75484ff4e) | built | BM06 | B2 |
 | BIM-052 | 4D date in step with the Gantt | P | no | Built: the Gantt date line follows the 4D date (views/GanttPlay.jsx playState; 33160d25b) | built | BM06 | B1 |
 | BIM-054 | Animation settings (step, speed, colours) | W B023 | unverified | Exists: step by day / week / month, speed, Schedule Settings colours (BimAnimation.jsx, BimDialogs.jsx). Missing: element fade-in | partial | BM06 | B1 |
 
@@ -203,7 +203,7 @@ Missing in the row); **missing** = nothing; **out** = out of scope, with the rea
 | BIM-183 | Schedule Viewer overlay: week, month, completed cost, completed % | W 0:16:40, 0:35:36 | no | Exists: Schedule Viewer overlay by week and month, planned completed % (fourd.js). Missing: completed cost (B3, BIM-190) | partial | BM19 | B1 |
 | BIM-184 | Schedule Animation pane: display tasks, selection, task tree | W 0:16:40 | partial (4D slider) | Built: Schedule Animation pane, Display Tasks or Selection (BimAnimation.jsx; 33160d25b) | built | BM19 | B1 |
 | BIM-185 | Task Report: period, compare, cost / cumulative / material / labour / equipment / activity with chart | W 0:46:50 | no | Exists: cost and resource curves in Reports. Missing: per-period task report | partial | BM19 | B3 |
-| BIM-186 | Assignment and Baseline Schedule views (assigned / unassigned elements; planned vs actual) | H release notes | no | missing | missing | BM19 | B2 |
+| BIM-186 | Assignment and Baseline Schedule views (assigned / unassigned elements; planned vs actual) | H release notes | no | Built: View > Assignment (linked / not linked) and Baseline Schedule colour views (src/bim/schemes.js; 75484ff4e) | built | BM19 | B2 |
 
 ## S. Quantity Takeoff and Cost
 
