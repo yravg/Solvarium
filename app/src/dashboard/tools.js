@@ -8,6 +8,7 @@
 import { DASH_TOOLS } from '../agent/intents.js';
 import { boardsOf, newPage, addWidget, removeWidget, moveWidget, resizeWidget, setFilters, evaluateWidget, agentSlot, ragOf, worseRag } from './board.js';
 import { normalizeDescription } from './describe.js';
+import { mergeFormat } from './format.js';
 import { CATALOGUE } from './catalogue.js';
 import { TEMPLATES, applyTemplate } from './templates.js';
 import { suggestTemplates } from './suggest.js';
@@ -195,7 +196,28 @@ function explain_widget(dash, a, env) {
   return { ok: true, text: text.join('\n'), widget: w.id, page: page.id, colour: rag };
 }
 
-const TOOLS = { create_from_template, add_widget, remove_widget, move_widget, resize_widget, set_query, set_filters, explain_widget };
+// ---------------------------------------------------------------- DFS-010: format through the same proposal card
+/** a format as flat leaves: 'series "Late" color' -> '#DC2626' (arrays as one value) */
+const leaves = (o, pre = '', out = {}) => { for (const [k, v] of Object.entries(o || {})) { const key = pre === 'series' ? pre + ' ' + q(k) : pre ? pre + ' ' + k : k; if (isObj(v)) leaves(v, key, out); else out[key] = v; } return out; };
+/** one '~ format <path>: old -> new' line per changed leaf (style = the page style's own) */
+export const formatLines = (o, n) => { const a = leaves(o), b = leaves(n); return keysOf(a, b).filter(k => shown(a[k]) !== shown(b[k])).map(k => '~ format ' + k + ': ' + (a[k] === undefined ? 'style' : shown(a[k])) + ' -> ' + (b[k] === undefined ? 'style' : shown(b[k]))); };
+/** a.format = a patch (mergeFormat: objects merge, null removes); a.series = series words no series of the tile matched (the resolver turns a
+ *  match into format.series, so a leftover is a miss: the answer names the series there are) */
+function format_widget(dash, a, env) {
+  if (!a.widget && a.choices) return fail(a.choices.length ? 'Which tile? ' + a.choices.map(q).join(', ') + '.' : 'The dashboard has no widgets yet.');
+  const f = findWidget(dash, a.widget, a.page); if (!f.ok) return f;
+  const { page, widget: w } = f, name = w.title || w.id;
+  if (a.series) { const names = evaluateWidget(w, page.filters, env).series.map(s => q(s.name)); return fail('No series ' + q(a.series) + ' on ' + q(name) + (names.length ? ' (series: ' + names.join(', ') + ').' : '; it shows no values yet.')); }
+  if (!isObj(a.format) || !Object.keys(a.format).length) return fail('Say what to change on ' + q(name) + ': a series colour, the legend, the axes, data labels, sort or top N.');
+  const r = normalizeDescription({ ...w, format: mergeFormat(w.format, a.format) }); if (!r.ok) return fail('That format is not valid: ' + r.error + '.');
+  const diff = formatLines(w.format, r.value.format);
+  if (!diff.length) return fail(q(name) + ' already looks that way.');
+  const next = { ...page, widgets: page.widgets.map(x => (x.id === w.id ? r.value : x)) };
+  return propose('format_widget', dash, swap(boardsOf(dash).pages, next), { title: 'Format a widget on page ' + q(page.title), label: 'Dashboard: format ' + name, page: page.id, widget: w.id,
+    diff: [...diff, '= data, filters and layout unchanged'] });
+}
+
+const TOOLS = { create_from_template, add_widget, remove_widget, move_widget, resize_widget, set_query, set_filters, explain_widget, format_widget };
 /** the one entry for every door */
 export function runDashTool(tool, dash, args, env) {
   if (!DASH_TOOLS.includes(tool)) return fail('Unknown dashboard tool ' + q(String(tool).slice(0, 40)) + '.');

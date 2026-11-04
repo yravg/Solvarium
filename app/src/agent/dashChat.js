@@ -9,12 +9,18 @@
 // The agent writes widget descriptions only, never code (DSH-032).
 import { DASH_TOOLS, DASH_REFUSE } from './intents.js';
 import { runDashTool, findPage, findWidget, dashHash } from '../dashboard/tools.js';
-import { boardsOf, filterOptions } from '../dashboard/board.js';
+import { boardsOf, filterOptions, evaluateWidget } from '../dashboard/board.js';
 import { CATALOGUE } from '../dashboard/catalogue.js';
 import { TEMPLATES } from '../dashboard/templates.js';
 import { FORM_KEYS, PERIODS, GRID_COLS } from '../dashboard/describe.js';
+import { normalizeFormat } from '../dashboard/format.js';
 
-export const WANTS_DASH = /\b(?:dashboards?|tiles?|widgets?|banana|s-?curves?|pie|doughnut|donut|kpis?|cash\s*flow|spi|cpi|histogram|tornado|milestone\s+tracker|full[- ]width|half[- ]width)\b|\b(?:code|javascript|typescript|python|html)\b[^.?!]*\b(?:charts?|graphs?|visuals?)\b/i;
+// DFS-010: format wording ("make the late curve red", "hide the legend", "top 5 only", "start the axis at zero") reads as a dashboard request too
+const COLOURS = { red: '#DC2626', amber: '#D97706', orange: '#EA580C', yellow: '#CA8A04', green: '#15803D', teal: '#0A7473', blue: '#1E3A8A', purple: '#7C3AED', grey: '#737373', gray: '#737373', black: '#171717' };
+const COLOUR_RE = /\b(red|amber|orange|yellow|green|teal|blue|purple|gr[ae]y|black)\b/i, SERIES_NOUN = /\b(?:curves?|lines?|series|bars?|columns?)\b/i;
+const FORMAT_WORDS = /\blegend\b|\bgrid\s*lines?\b|\b(?:data|value)\s+labels?\b|\baxis\b|\b(?:top|bottom)\s+\d+\s+only\b|\b(?:show|keep)\s+(?:the\s+|only\s+the\s+)?(?:top|bottom)\s+\d+\b/i;
+export const WANTS_DASH = new RegExp(/\b(?:dashboards?|tiles?|widgets?|banana|s-?curves?|pie|doughnut|donut|kpis?|cash\s*flow|spi|cpi|histogram|tornado|milestone\s+tracker|full[- ]width|half[- ]width)\b|\b(?:code|javascript|typescript|python|html)\b[^.?!]*\b(?:charts?|graphs?|visuals?)\b/.source
+  + '|' + FORMAT_WORDS.source + '|\\b(?:make|colou?r|turn|paint)\\s+(?:the\\s+)?[a-z ]{1,30}?\\s+(?:curve|line|series|bars?|columns?)\\s+(?:to\\s+|in\\s+)?' + COLOUR_RE.source.slice(2), 'i');
 const CODE = /\b(?:code|coded|javascript|java\s*script|js|typescript|python|html|css|script|programm?(?:e|ing))\b/i;
 const VISUAL = /\b(?:charts?|tiles?|widgets?|dashboards?|graphs?|visuals?|plots?|panes?)\b/i;
 
@@ -63,11 +69,35 @@ function wordsOf(s, { tool, args: a }) {
   put('period', (PERIOD_RE.exec(l) || [])[0]); put('cumulative', ((a.cumulative ? CUM : NOT_CUM).exec(l) || [])[0]); put('form', (FORM_RE.exec(l) || [])[0]);
   const where = tool === 'move_widget' ? /.*\bto\s+(.+)$/.exec(clean(l)) : /(full[- ]width|half[- ]width|wider|narrower|bigger|larger|smaller|taller|shorter|\d+\s+(?:columns?|rows?))/.exec(l);
   for (const k of ['x', 'y', 'w', 'h', 'dw', 'dh']) put(k, where && where[1]);
+  if (tool === 'format_widget') { put('format', clean(l)); put('series', a.series); }
   for (const k of ['wbs', 'phase']) put(k, (/\b(?:to|on)\s+(?:the\s+)?(.+)$/.exec(clean(stripPage(l))) || [])[1]);
   return w;
 }
 /** the words whose argument survived normalisation (an argument dropped there drops its words) */
 const keep = (words, args) => Object.fromEntries(Object.entries(words || {}).filter(([k]) => args[k] !== undefined));
+
+/** DFS-010: format wording -> { tool: 'format_widget', args: { widget?, page?, format, series?, paint? } } | null. series + paint = "make the X
+ *  curve red": the resolver finds the series X on the board. A "why ... red" question is not a format request. */
+function formatIntent(s) {
+  const l = lc(clean(s)), fmt = {}, hide = /\b(?:hide|remove|no|without|turn\s+off|drop|switch\s+off)\b/;
+  if (/^\s*(?:why|explain|how\s+come|what)\b/.test(l)) return null;
+  let m, series, paint;
+  if (/\blegend\b/.test(l)) { const pos = (/\b(top|bottom|right)\b/.exec(l) || [])[1]; if (hide.test(l)) fmt.legend = { position: 'hidden' }; else if (pos) fmt.legend = { position: pos }; else if (/\bshow\b/.test(l)) fmt.legend = { position: 'top' }; }
+  if (/\b(?:data|value)\s+labels?\b/.test(l)) fmt.labels = { show: !hide.test(l) };
+  if (/\bgrid\s*lines?\b/.test(l)) fmt.axes = { y: { grid: !hide.test(l) } };
+  if (/\baxis\b/.test(l)) {
+    const y = {}, lo = /\b(?:start|begin)\w*\b[^.?!]*?\b(?:at|from)\s+(zero|\d+(?:\.\d+)?)\b/.exec(l) || /\bmin(?:imum)?\s+(?:of\s+)?(zero|\d+(?:\.\d+)?)\b/.exec(l), hi = /\b(?:max(?:imum)?|up\s+to|end\w*\s+at)\s+(\d+(?:\.\d+)?)\b/.exec(l);
+    if (lo) y.min = lo[1] === 'zero' ? 0 : +lo[1];
+    if (hi) y.max = +hi[1];
+    if (Object.keys(y).length) fmt.axes = { y: { ...((fmt.axes || {}).y || {}), ...y } };
+  }
+  if ((m = /\b(top|bottom)\s+(\d+)\b/.exec(l)) && !/\blegend\b/.test(l)) { fmt.top = { n: +m[2], from: m[1], other: !/\b(?:no|without)\s+other\b/.test(l) }; fmt.sort = { by: 'value', dir: m[1] === 'top' ? 'desc' : 'asc' }; }
+  const c = COLOUR_RE.exec(l);
+  if (c && (m = /\b(?:make|colou?r|turn|paint|set|draw|show)\s+(?:the\s+)?(.+?)\s+(?:curve|line|series|bars?|columns?)\b/.exec(l))) { series = m[1].trim(); paint = COLOURS[c[1]]; }
+  if (!Object.keys(fmt).length && !series) return null;
+  const on = /\b(?:on|of|in|for)\s+(?:the\s+)?([a-z0-9&%' -]+?)(?:\s+(?:tile|widget|chart|graph))?$/.exec(stripPage(l)), ref = on && !/^(?:top|bottom|right|left|zero|\d|axis|legend|page)\b/.test(on[1]) ? on[1] : undefined;
+  return { tool: 'format_widget', args: { widget: ref, page: pageRef(s), format: Object.keys(fmt).length ? fmt : undefined, series, paint } };
+}
 
 /** the rule parser: wording -> { tool, args, words, show? } | null */
 export function parseDashIntent(project, msg) {
@@ -78,6 +108,7 @@ function parseRules(project, msg) {
   const s = String(msg || '').trim(), l = lc(s);
   if (!s || !(WANTS_DASH.test(s) || (CODE.test(s) && VISUAL.test(s)))) return null;
   if (CODE.test(s) && VISUAL.test(s) && /\b(?:write|make|create|build|code|generate|give|custom|need|want)\b/i.test(s)) return { tool: DASH_REFUSE, args: { subject: clean((/\bfor\s+(.+)$/i.exec(s) || [])[1] || '') } };
+  const fm = formatIntent(s); if (fm) return fm;
   let m;
   if ((m = /^\s*(?:why|explain|how\s+come|what\s+makes)\b\s*(.*)$/i.exec(s)) && /\b(?:red|amber|yellow|green|spi|cpi|tiles?|widgets?|kpis?)\b/i.test(s)) {
     const colour = (/\b(red|amber|yellow|green)\b/i.exec(s) || [])[1], measure = (/\b(spi|cpi)\b/i.exec(s) || [])[1];
@@ -138,6 +169,8 @@ export function normalizeDashArgs(project, tool, args, msg) {
   else if (a.owner && typeof a.owner === 'object') { const list = a.owner.type === 'phase' ? o.phase : a.owner.type === 'wbs' ? o.wbs : []; const id = pickName(list, a.owner.id); if (id) out.owner = { type: a.owner.type, id }; }
   set('wbs', lc(a.wbs) === 'all' ? 'All' : pickName(o.wbs, a.wbs)); set('phase', lc(a.phase) === 'all' ? 'All' : pickName(o.phase, a.phase));
   set('responsible', lc(a.responsible) === 'all' ? 'All' : (o.responsible.find(r => lc(r.value) === lc(a.responsible) || lc(r.label) === lc(a.responsible)) || {}).value);
+  if (a.format && typeof a.format === 'object') { const fm = normalizeFormat(a.format); if (Object.keys(fm).length) out.format = fm; } // DFS-010: format.js is the boundary
+  set('series', str(a.series, 64)); set('paint', /^#[0-9a-fA-F]{6}$/.test(a.paint) ? a.paint : COLOURS[lc(a.paint)]);
   set('x', int(a.x, 0, GRID_COLS - 1)); set('y', int(a.y, 0, 9999)); set('w', int(a.w, 1, GRID_COLS)); set('h', int(a.h, 1, 48)); set('dw', int(a.dw, -GRID_COLS, GRID_COLS)); set('dh', int(a.dh, -48, 48));
   return { tool, args: out, words: said && said.tool === tool ? keep(said.words, out) : {} };
 }
@@ -154,7 +187,27 @@ export function resolveDash(env, parsed) {
     if (there.length === 1) { args = { ...args, widget: there[0].w.id, page: there[0].p.id }; delete args.catalogue; tool = 'set_query'; words = { widget: words.catalogue, ...keep(words, args) }; }
   }
   if (args.widget) { const f = findWidget(env.dash, args.widget, args.page); if (f.ok) args = { ...args, widget: f.widget.id, page: f.page.id }; }
+  if (tool === 'format_widget') args = resolveFormat(env, args);
   return { tool, args, words };
+}
+
+// forms drawn as time series (legend, axes, labels) and as labelled bars / slices (sort, top N)
+const SERIES_FORMS = new Set(['histogram', 'stacked', 'line', 'scurve', 'banana', 'flow', 'availability', 'probtrend', 'distribution', 'scatter', 'waterfall']);
+const LABEL_FORMS = new Set(['ranked', 'pie', 'progress', 'chips', 'tornado']);
+/** DFS-010: no tile named -> the one tile the format can apply to (a "Which one?" list when several); "the X curve" -> the series whose name holds X */
+function resolveFormat(env, args) {
+  const pages = boardsOf(env.dash).pages.filter(p => !args.page || p.id === args.page), all = pages.flatMap(p => p.widgets.map(w => ({ p, w })));
+  const names = (x) => { try { return evaluateWidget(x.w, x.p.filters, env).series.map(s => s.name); } catch { return []; } };
+  const ws = args.series ? lc(args.series).split(/\s+/).filter(w => w && w !== 'the') : [], hit = (x) => names(x).find(n => ws.every(w => lc(n).includes(w)));
+  let at = args.widget ? all.filter(x => x.w.id === args.widget) : null;
+  if (!at || !at.length) {
+    const f = args.format || {}, want = args.series ? hit : f.top || f.sort ? (x) => LABEL_FORMS.has(x.w.form) : (x) => SERIES_FORMS.has(x.w.form);
+    at = all.filter(want);
+    if (at.length !== 1) return { ...args, widget: undefined, choices: (at.length ? at : all).map(x => x.w.title || x.w.id) };
+  }
+  const x = at[0], out = { ...args, widget: x.w.id, page: x.p.id };
+  if (args.series && args.paint) { const nm = hit(x); if (nm) { out.format = { ...(out.format || {}), series: { [nm]: { color: args.paint } } }; delete out.series; delete out.paint; } }
+  return out;
 }
 
 const NO_CODE = (subject, cat) => ['I write dashboard descriptions only, never code.',
