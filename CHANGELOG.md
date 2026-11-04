@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- ALICE parity: any schedule can get a crew range per task for the strategy generator in one click (Recipes, F185).
 - ALICE parity: kept sequences between elements in Recipes (F185), honoured by every search; ALICE parity closed out in docs/handoff/alice-parity.md (G17 .mpp parked for the owner).
 - Risk: with a levelled plan the Monte Carlo samples it (resource-constrained on by default); a Spider demo file loads its _opt / _exp / _pes scenario files as three-point inputs; the run stamp says which plan was sampled and from which data date. On a Spider project of 500 activities or fewer every iteration is levelled by the Spider kernel (the 1km road demo now gives 0% for 08 Feb 2020, as Spider); larger ones fall back to AIRL and say so. The Risk menu window (Monte Carlo, F66) does the same in its RCS mode and its stamp names the sampled plan.
 - ALICE parity: Recipes (F185) builds a baseline from an IFC model (a recipe per element class, sizes and levels from the model, each element after what it stands on); ALICE suites gated as `test:alice` (13 suites). Binary .mpp import is parked for the owner (see docs/handoff/alice-parity.md).
