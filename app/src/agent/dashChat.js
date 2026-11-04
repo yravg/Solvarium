@@ -49,7 +49,7 @@ const FORM_ALIAS = {
   'network diagram': 'network', 'logic diagram': 'network', 'gantt strip': 'ganttstrip', gantt: 'ganttstrip', 'gantt chart': 'ganttstrip',
   'kpi tile': 'kpi', 'kpi strip': 'kpi', 'big number': 'kpi', 'progress bar': 'progress', 'progress bars': 'progress', 'ranked bars': 'ranked', 'ranked bar': 'ranked', 'horizontal bars': 'ranked', 'horizontal bar chart': 'ranked',
   'milestone stepper': 'stepper', 'status table': 'table', 'status chips': 'chips', 'count chips': 'chips', 'notes box': 'notes', 'text box': 'notes', note: 'notes',
-  'waterfall chart': 'waterfall', 'bridge chart': 'waterfall', image: 'picture', photo: 'picture', 'heat map': 'heatmap', 'heat-map': 'heatmap',
+  'waterfall chart': 'waterfall', 'bridge chart': 'waterfall', bridge: 'waterfall', 'finish bridge': 'waterfall', 'cost bridge': 'waterfall', 'cash bridge': 'waterfall', 'stage bar': 'stagebar', 'stage bars': 'stagebar', 'status strip': 'statusstrip', 'status strips': 'statusstrip', 'milestone trend': 'mta', 'milestone trend analysis': 'mta', mta: 'mta', image: 'picture', photo: 'picture', 'heat map': 'heatmap', 'heat-map': 'heatmap',
   'small multiples': 'smallmultiples', 'small multiple': 'smallmultiples', trellis: 'smallmultiples', 'sparkline table': 'sparktable', 'spark table': 'sparktable', sparklines: 'sparktable', sparkline: 'sparktable',
   'bullet chart': 'bullet', 'bullet graph': 'bullet', 'kpi with trend': 'kpispark', 'kpi with a trend': 'kpispark', 'kpi with sparkline': 'kpispark', 'kpi with a sparkline': 'kpispark', 'kpi card with trend': 'kpispark', 'trend kpi': 'kpispark',
 };

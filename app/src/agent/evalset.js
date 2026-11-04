@@ -95,6 +95,12 @@ export const DASH_CASES = [
   { q: 'turn the pie into a bullet chart', tool: 'set_query', args: { widget: 'w6', form: 'bullet' } },
   { q: 'show the milestone tracker as a KPI with trend', tool: 'set_query', args: { widget: 'w9', form: 'kpispark' } },
   { q: 'change the banana curve to an S curve', tool: 'set_query', args: { widget: 'w5', form: 'scurve' } },
+  // AUTO-DASH AD-60..63: the four new forms by name
+  { q: 'change the pie to a bridge', tool: 'set_query', args: { widget: 'w6', form: 'waterfall' } },
+  { q: 'turn the pie into a stage bar', tool: 'set_query', args: { widget: 'w6', form: 'stagebar' } },
+  { q: 'show the banana curve as a status strip', tool: 'set_query', args: { widget: 'w5', form: 'statusstrip' } },
+  { q: 'show the milestone tracker as a milestone trend analysis', tool: 'set_query', args: { widget: 'w9', form: 'mta' } },
+  { q: 'change the milestone tracker to an MTA', tool: 'set_query', args: { widget: 'w9', form: 'mta' } },
   { q: 'change the pie to a tornado chart', tool: 'set_query', args: { widget: 'w6', form: 'tornado' } },
   { q: 'change the DCMA check bar to a waterfall', tool: 'set_query', args: { widget: 'w7', form: 'waterfall' } },
   { q: 'show the pie as a doughnut', tool: 'set_query', args: { widget: 'w6', form: 'pie' } },

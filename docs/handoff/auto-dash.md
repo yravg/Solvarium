@@ -33,6 +33,7 @@ Roadmap: [../roadmap/auto-dash.md](../roadmap/auto-dash.md).
 - Step 3: no register exists in the app yet. The stage bar reads `project.ext.REG = { stages?, items: [{ kind, stage, opened }] }` (untrusted: malformed rows skipped); without it the tile says so. Age = days open at the data date, late over 14 d.
 - Step 3: the status strip counts activities per WBS (done = Complete or actual finish; in progress = Active, actual start or progress > 0), not duration-weighted.
 - Step 3: MTA reads the Gantt's stored revisions (not TIA ones), solved once per load; needs 2 stored versions, the current plan is drawn as the last point "Now"; up to 8 milestones (the ones that moved most).
+- Step 3 follow-ups: dashChat aliases for the four forms (test:dashboard-agent 152, 5 evalset cases); cost and cash bridges checked on an F34 actual-cost archive and F64 tranches (test:dash-data 199). No code change was needed in the bridges.
 - Step 3: message titles (R1, e.g. "Finish moved +12 wd") are left to step 4 (grammar); the tiles use the widget title.
 
 ## Known failures
