@@ -3,7 +3,7 @@
 // predefined views put the whole model in the frustum; render mode, opacity and the selection change the materials and undo cleanly.
 // Node only (fast gate).
 import * as THREE from 'three';
-import { buildModel, boundsOf, viewPose, VIEWS, RENDER_MODES, setRenderMode, setOpacity, select, setHidden, setStates, elementAt, disposeModel } from '../src/bim/scene3d.js';
+import { buildModel, boundsOf, viewPose, VIEWS, RENDER_MODES, setRenderMode, setOpacity, select, setHidden, setStates, setDim, elementAt, elementsInRect, combineSel, disposeModel } from '../src/bim/scene3d.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) fails++; };
@@ -97,6 +97,27 @@ ok(m4.group.children[0].material === own40 && m4.group.children[1].visible && m4
 setOpacity(m4, 50);
 ok(Math.abs(m4.group.children[0].material.opacity - 0.5) < 1e-9, 'opacity still applies after 4D');
 ok(elementAt(m4, ray) === 41, 'picks after 4D off');
+
+console.log('window select and selection modes (BIM-151)');
+const mw = buildModel(meshes), wcam = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
+wcam.position.set(5, 0, 30); wcam.lookAt(5, 0, 0); wcam.updateMatrixWorld(); wcam.updateProjectionMatrix();
+const half = new THREE.Vector3(10.5, 0, 0).project(wcam).x;
+ok(elementsInRect(mw, wcam, { x0: -1, y0: -1, x1: 1, y1: 1 }, false).join() === '40,41', 'a window around both selects both');
+ok(elementsInRect(mw, wcam, { x0: -1, y0: -1, x1: 0, y1: 1 }, false).join() === '40', 'inside (left to right): only the element fully in the window');
+ok(elementsInRect(mw, wcam, { x0: -0.02, y0: -0.02, x1: 0.02, y1: 0.02 }, false).length === 0, 'inside: a window in the gap selects nothing');
+ok(elementsInRect(mw, wcam, { x0: half - 0.05, y0: -0.05, x1: 1, y1: 0.05 }, true).join() === '41', 'touching (right to left): an element the window crosses');
+mw.group.children[1].visible = false;
+ok(elementsInRect(mw, wcam, { x0: -1, y0: -1, x1: 1, y1: 1 }, false).join() === '40', 'hidden elements are not window-selected');
+ok(combineSel([1, 2], [2, 3], 'New').join() === '2,3' && combineSel([1, 2], [2, 3], 'Add').join() === '1,2,3' && combineSel([1, 2], [2, 3], 'Intersect').join() === '2' && combineSel([1, 2], [2, 3], 'Subtract').join() === '1', 'selection modes: new, add, intersect, subtract');
+
+console.log('Isolate With Dim (BIM-153)');
+const md = buildModel(meshes), own0 = md.group.children[0].material;
+setDim(md, [40]);
+ok(md.group.children[0].material === own0 && md.group.children[1].material.opacity < 0.2, 'the rest is a ghost, the kept element is untouched');
+select(md, [41]);
+ok(md.group.children[1].material === md.highlight, 'a dimmed element can still be selected');
+select(md, []); setDim(md, null);
+ok(md.group.children[1].material === md.group.children[1].userData.mat, 'ending the dim restores the colour');
 
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
 process.exit(fails ? 1 : 0);

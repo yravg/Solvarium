@@ -4,6 +4,7 @@
 // A node click selects its elements in every view (root = all); a 3D pick opens the path to that element here.
 // Keyboard on the tree: arrows move, Right / Left open / close, Space toggles the dot, Enter selects, Home / End.
 import React from 'react';
+import BimMenu from './BimMenu.jsx';
 import { tr } from '../../i18n/index.js';
 import { G } from '../shell/glyphs.jsx';
 import { TABS, buildTree, rows as flatRows, dot, groupKeys } from '../../bim/explorer.js';
@@ -24,33 +25,6 @@ function pathTo(root, id) { // group keys from the root down to the first leaf o
 }
 
 const MENU = ['Select', 'Add to Selection', 'Isolate', 'Hide', 'Show', 'Zoom To', 'Lock'];
-
-function Menu({ at, node, locked, onPick, onClose }) {
-  const ref = React.useRef(null);
-  const close = React.useRef(onClose); close.current = onClose;
-  React.useEffect(() => { // once per open: focus the first item; a press outside closes
-    const b = ref.current && ref.current.querySelector('button'); if (b) b.focus();
-    const out = (e) => { if (ref.current && !ref.current.contains(e.target)) close.current(); };
-    document.addEventListener('mousedown', out);
-    return () => document.removeEventListener('mousedown', out);
-  }, []);
-  const allLocked = node.ids.length > 0 && node.ids.every(i => locked.has(i));
-  const key = (e) => {
-    const items = [...ref.current.querySelectorAll('button')], i = items.indexOf(document.activeElement);
-    if (e.key === 'ArrowDown') items[(i + 1) % items.length].focus();
-    else if (e.key === 'ArrowUp') items[(i - 1 + items.length) % items.length].focus();
-    else if (e.key === 'Home') items[0].focus();
-    else if (e.key === 'End') items[items.length - 1].focus();
-    else if (e.key === 'Escape' || e.key === 'Tab') onClose();
-    else return;
-    e.preventDefault(); e.stopPropagation();
-  };
-  return (
-    <div ref={ref} className="bim-menu-ctx" role="menu" aria-label={node.label} style={{ left: at[0], top: at[1] }} data-testid="bim-be-menu" onKeyDown={key}>
-      {MENU.map(m => <button type="button" role="menuitem" key={m} data-testid={'bim-be-m-' + slug(m)} onClick={() => onPick(m)}>{m === 'Lock' && allLocked ? 'Unlock' : m}</button>)}
-    </div>
-  );
-}
 
 export default function BimExplorer({ data, hidden, onHidden, selected, onSelect, locked, onLocked, onZoom }) {
   const [tab, setTab] = React.useState(TABS[0]);
@@ -160,7 +134,8 @@ export default function BimExplorer({ data, hidden, onHidden, selected, onSelect
           </div>
         </div>
       )}
-      {menu ? <Menu at={menu.at} node={menu.node} locked={locked} onPick={m => runMenu(m, menu.node)} onClose={() => { setMenu(null); if (box.current) box.current.focus(); }} /> : null}
+      {menu ? <BimMenu at={menu.at} label={menu.node.label} testid="bim-be-menu" prefix="bim-be-m-" items={MENU.map(m => ({ label: m, text: m === 'Lock' && menu.node.ids.length > 0 && menu.node.ids.every(i => locked.has(i)) ? 'Unlock' : m }))}
+        onPick={m => runMenu(m, menu.node)} onClose={() => { setMenu(null); if (box.current) box.current.focus(); }} /> : null}
     </div>
   );
 }
