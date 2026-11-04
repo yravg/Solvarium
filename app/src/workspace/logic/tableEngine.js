@@ -41,6 +41,7 @@ import { fields as attrFields } from './spiderFields/attrs.js';
 import * as ASG from './spiderFields/assign.js';
 import { spiderCosts, spiderCostRows } from './spiderFields/cost.js';
 import { engineApi } from '../../engine/engineApi.js';
+import { elementCounts } from '../../bim/counts.js';
 
 export const VIEWS = ['activities', 'links', 'resources', 'calendars', 'assignments', 'costComponents', 'costCentres', 'materials', 'materialSets', 'users', 'project', 'teams'];
 // T-01: the other views of the catalogue pane (tableViews.js) are raw: parked Spider tables shown read-only from the import carry, so they have no saved layout of their own
@@ -346,6 +347,8 @@ export function catalog(view, project, ctx = {}) {
     const sv = list.find(f => f.key === 'sv'); sv.get = (a) => { const ev = list.find(f => f.key === 'ev').get(a, {}), pv = list.find(f => f.key === 'pv').get(a, {}); return ev - pv; };
     for (const r of project.resources || []) list.push(F('req.' + r.id, r.id + ' u', 'Number:' + r.id, 'assign', 'number', { editable: true, w: 56, res: r.id, get: (a) => (a.req || {})[r.id] || 0 }));
     for (const k of ['materials']) if ((project.materials || []).length) list.push(F('mat', 'Materials', 'Materials', k, 'text', { w: 120, get: () => '' }));
+    // F187 (BIM-042): model elements linked to the activity, only on a project with BIM links or IFC tab binds; F24 filters "Elements = 0"
+    if (project.ext && (project.ext.F187 && project.ext.F187.links || project.ext.F12 && project.ext.F12.ifc)) { let n; list.push(F('bimEl', 'Elements', 'BimElements', 'primary', 'number', { w: 60, get: (a) => (n = n || elementCounts(project)).get(a.id) || 0 })); }
     // CST-004: one money column per base cost centre (Spider CentCost); the mark says whether the centre applies the unit cost or ignores it (quantity)
     for (const c of CC.normalizeCentres((project.ext || {}).F58).centres) if (!c.derived) list.push(F('cent.' + c.id, c.name, 'CentCost:' + c.code, 'investment', 'money', {
       w: 90, unitCost: c.ignoreUnitCost ? 'ignored' : 'applied', mods: { exp: true }, get: (a, m) => { const o = objOf(project, ctx); return objExp(project, a, o && o.cent.get(a.id + '\u0001' + c.id), (m || {}).exp, ctx); } }));

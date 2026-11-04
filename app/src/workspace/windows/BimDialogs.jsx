@@ -1,9 +1,10 @@
 // F187 dialogs (IFC / BIM 3D step 4): Find Elements (BM14, BIM-133), Project Information and Rename Project (BM18, BIM-170), General
-// Settings, Viewport Settings and Units (BM25, BIM-207). All on the shared modal (imexKit Dialog: Escape closes, focus returns).
+// Settings, Viewport Settings and Units (BM25, BIM-207), Link by Rule (BM05, BIM-041). All on the shared modal (imexKit Dialog: Escape closes, focus returns).
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { Dialog } from './imexKit.jsx';
 import { BACKGROUNDS, UNIT_SYSTEMS, QTY_KINDS, cleanSettings, modelStats, unitOf } from '../../bim/panes.js';
+import { RULE_FIELDS, RULE_OPS, previewRule } from '../../bim/links.js';
 
 const FIELDS = ['Name', 'GlobalId', 'Family', 'Property'];
 const OPS = [['contains', 'Contains'], ['equals', 'Equals'], ['starts', 'Starts With'], ['exists', 'Has Value']];
@@ -118,6 +119,40 @@ export function SettingsDialog({ kind, settings, onSave, onClose }) {
         </> : null}
         <Btns><button type="submit" className="bim-btn primary" data-testid="bim-set-ok">OK</button><button type="button" className="bim-btn" onClick={onClose}>Cancel</button></Btns>
       </form>
+    </Dialog>
+  );
+}
+
+// Link by rule (BM05, BIM-041): the activity name on the left, one or two conditions over the element; the preview lists each activity's
+// elements and the activities with no match; Apply makes the preview's links in one undo step. An element two activities match stays unlinked.
+export function RuleDialog({ activities, index, levels, onApply, onClose }) {
+  const [c1, setC1] = React.useState({ op: 'contains', field: 'Class word' }), [two, setTwo] = React.useState(true), [c2, setC2] = React.useState({ op: 'ends with', field: 'Level' });
+  const pv = React.useMemo(() => previewRule(activities, index, levels, two ? [c1, c2] : [c1]), [activities, index, levels, c1, c2, two]);
+  const cond = (c, set, n) => (
+    <div className="bim-rule" data-testid={'bim-rule-c' + n}>
+      <span className="bim-rule-l">Activity name</span>
+      <select aria-label={tr('ws.bim.rule_op', { n })} value={c.op} onChange={e => set(x => ({ ...x, op: e.target.value }))} data-testid={'bim-rule-op' + n}>{RULE_OPS.map(o => <option key={o}>{o}</option>)}</select>
+      <select aria-label={tr('ws.bim.rule_field', { n })} value={c.field} onChange={e => set(x => ({ ...x, field: e.target.value }))} data-testid={'bim-rule-field' + n}>{RULE_FIELDS.map(f => <option key={f}>{f}</option>)}</select>
+    </div>
+  );
+  return (
+    <Dialog title="Link by Rule" onClose={onClose} width={520} testid="bim-rule">
+      <div className="bim-form">
+        {cond(c1, setC1, 1)}
+        <label className="bim-ck"><input type="checkbox" checked={two} onChange={e => setTwo(e.target.checked)} data-testid="bim-rule-two" />{tr('ws.bim.rule_and')}</label>
+        {two ? cond(c2, setC2, 2) : null}
+        <div className="bim-res" data-testid="bim-rule-preview" aria-live="polite">
+          <table className="bim-kv"><caption>{tr('ws.bim.rule_preview')}</caption><tbody>
+            {pv.rows.map(r => <tr key={r.id}><th>{r.id} {r.name}</th><td>{tr('ws.bim.n_el', { n: r.ids.length })}</td></tr>)}
+            {pv.unmatched.map(r => <tr key={r.id} className="bim-nomatch"><th>{r.id} {r.name}</th><td>{tr('ws.bim.rule_nomatch')}</td></tr>)}
+          </tbody></table>
+          {pv.ambiguous ? <p className="bim-note" data-testid="bim-rule-amb">{tr('ws.bim.rule_amb', { n: pv.ambiguous })}</p> : null}
+        </div>
+        <Btns>
+          <button type="button" className="bim-btn primary" aria-disabled={pv.total ? undefined : 'true'} data-testid="bim-rule-apply" onClick={pv.total ? () => { onApply(pv); onClose(); } : undefined}>{tr('ws.bim.rule_apply', { n: pv.total })}</button>
+          <button type="button" className="bim-btn" onClick={onClose}>Cancel</button>
+        </Btns>
+      </div>
     </Dialog>
   );
 }

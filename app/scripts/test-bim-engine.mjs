@@ -97,16 +97,16 @@ for (const schema of ['IFC2X3', 'IFC4', 'IFC4X3']) {
   const ids = E.meshes(m).map(x => x.id).sort((a, b) => a - b);
   eq(ids, [40, 45], schema + ': both walls have geometry');
   eq(E.elementIndex(m, ids), [
-    { id: 40, cls: 'IfcWall', name: 'Wall A', family: 'Basic Wall 200', systems: [{ id: 62, name: 'Partition system' }] },
-    { id: 45, cls: 'IfcWall', name: 'Wall B', family: 'Basic Wall 200', systems: [] },
-  ], schema + ': class, family from the wall type, the system that holds Wall A');
+    { id: 40, cls: 'IfcWall', name: 'Wall A', guid: '2O2Fr$t4X7Zf8NOew3FLOH', family: 'Basic Wall 200', systems: [{ id: 62, name: 'Partition system' }] },
+    { id: 45, cls: 'IfcWall', name: 'Wall B', guid: '3P2Fr$t4X7Zf8NOew3FLOH', family: 'Basic Wall 200', systems: [] },
+  ], schema + ': class, GlobalId (links key), family from the wall type, the system that holds Wall A');
   const t = await E.spatialTree(m);
   eq(t.children[0].children[0].children[0].children.map(c => c.id), [40, 45], schema + ': both walls on Level 1');
   m.close();
 }
 {
   const m = E.openModel(eng, enc(frame('IFC4')));
-  eq(E.elementIndex(m, [40]), [{ id: 40, cls: 'IfcWall', name: 'Wall A', family: '', systems: [] }], 'no type and no system: empty family, no systems');
+  eq(E.elementIndex(m, [40]), [{ id: 40, cls: 'IfcWall', name: 'Wall A', guid: '2O2Fr$t4X7Zf8NOew3FLOH', family: '', systems: [] }], 'no type and no system: empty family, no systems');
   m.close();
 }
 

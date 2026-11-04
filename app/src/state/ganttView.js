@@ -30,6 +30,7 @@ import { materialActRows, legacyAsgRows, MAT_GREEN } from '../analysis/gantt/act
 import { costPanel, workloadPanel, trendPanel, seriesPath } from '../analysis/gantt/resource.js';
 import { ganttSvgPages, toCsv, ganttXlsxSheets, placeAnnotations } from '../analysis/gantt/svgExport.js';
 import { messageCounts, managerTexts } from '../workspace/logic/ganttExtraCols.js';
+import { elementCounts } from '../bim/counts.js';
 import { fieldColumns } from '../workspace/logic/spiderFieldList.js';
 import { ganttViewHelpers } from './ganttViewHelpers.js';
 import { writeXlsx, download, XLSX_MIME } from '../analysis/quality/xlsx.js';
@@ -118,6 +119,8 @@ export const ganttViewActions = {
       if (whyOn && !spKeys.includes('why')) spKeys.push('why');
       const xMsg = view === 'act' && gs.msgCol ? this.memo('xMsg', [p.ext], () => messageCounts(p)) : null, xMgr = view === 'act' && gs.mgrCol ? this.memo('xMgr', [p.ext], () => managerTexts(p)) : null; // E2: messages / managers columns
       if (xMsg) spKeys.push('msgs'); if (xMgr) spKeys.push('mgr');
+      const xElm = view === 'act' && gs.elmCol ? this.memo('xElm', [p.ext], () => elementCounts(p)) : null; // F187: elements linked to the activity
+      if (xElm) spKeys.push('elm');
       // Select fields (Columns...): the Spider fields chosen in the window, after the fixed columns (logic/spiderFieldList.js)
       // f_DRAGH / f_DRAGD: the drag the Spider columns use (the levelled run's, else the Spider CPM's, else the day grid's), computed after the first render
       const fDrag = view === 'act' && gs.fieldCols.some(c => /^f_DRAG[HD]/.test(c)) ? (sdv ? (sdv.run ? sdv.run.drag : this.spiderDragState().map) : dgOk ? this.dgDragState(dgv.a).map : null) : null;
@@ -222,7 +225,7 @@ export const ganttViewActions = {
           const e = k === 'exp' && spExp ? spExp.get(a.id) : null;
           return { text: e > 0 ? fmtAmount(e, getLocale()) : t.length ? fmtAmount(asgExpenses(t), getLocale()) : '', color: '#404040' };
         };
-        const cellOf = (c) => (fldBy.has(c.k) ? { text: fld.text(fldBy.get(c.k), a), color: '#404040' } : ASG_COL_DEFS[c.k] ? asgCellOf(c.k) : c.k === 'why' ? whyCell() : c.k === 'sig' ? sigCell() : c.k === 'msgs' ? { text: String(xMsg.get(a.id) || ''), num: xMsg.get(a.id) || 0, color: '#404040' } : c.k === 'mgr' ? { text: xMgr.get(a.id) || '', color: '#404040' } : sr ? spiderCell(c.k, sr, { ...spOpt, delayText: c.k === 'dly' ? spOpt.delayText : '' }) : dsr ? spiderCell(c.k, dsr, { unit: spU, drag: dgDrag && dgDrag.map, pending: !!(dgDrag && dgDrag.pending) }) : { text: '—', num: null, color: '#6B6B6B' });
+        const cellOf = (c) => (fldBy.has(c.k) ? { text: fld.text(fldBy.get(c.k), a), color: '#404040' } : ASG_COL_DEFS[c.k] ? asgCellOf(c.k) : c.k === 'why' ? whyCell() : c.k === 'sig' ? sigCell() : c.k === 'msgs' ? { text: String(xMsg.get(a.id) || ''), num: xMsg.get(a.id) || 0, color: '#404040' } : c.k === 'mgr' ? { text: xMgr.get(a.id) || '', color: '#404040' } : c.k === 'elm' ? { text: String(xElm.get(a.id) || ''), num: xElm.get(a.id) || 0, color: '#404040' } : sr ? spiderCell(c.k, sr, { ...spOpt, delayText: c.k === 'dly' ? spOpt.delayText : '' }) : dsr ? spiderCell(c.k, dsr, { unit: spU, drag: dgDrag && dgDrag.map, pending: !!(dgDrag && dgDrag.pending) }) : { text: '—', num: null, color: '#6B6B6B' });
         const spCells = spCols.map(cellOf);
         const p6r = p6v ? p6v.row(a.id, this.p6EngineOf(a.id, dd, md)) : null;
         const p6Cells = p6v ? (p6r ? [{ text: p6r.start, title: p6r.early || '' }, { text: p6r.finish, title: p6r.late ? tr('ws.p6d.late') + ' ' + p6r.late : '' },
