@@ -478,6 +478,34 @@ for (const scheme of ['light', 'dark']) {
       await pg.focus(T('bim-canvas')); await pg.keyboard.press('w'); await pg.keyboard.press('Shift+d');
       ok(await pg.waitForFunction((a) => { const c = document.querySelector('[data-testid="bim-3d"]').getAttribute('data-cam'); return c && c !== a; }, camB, { timeout: 5000 }).then(() => true, () => false), 'W and D walk the camera');
       await pg.click(T('bim-cmd-navigation-mode'));
+      // B2 Animation Viewpoint and Animation Scene (BIM-062): saved on the project, go to, walkthrough, scene restores the view tab
+      await pg.click(T('bim-cmd-animation-viewpoint'));
+      ok(await pg.isVisible(T('bim-vw-empty')) && await pg.getAttribute(T('bim-vw-play'), 'aria-disabled') === 'true', 'Animation Viewpoint opens empty; the walkthrough needs two viewpoints');
+      await pg.fill(T('bim-vw-name'), 'Entry'); await pg.click(T('bim-vw-save'));
+      ok(await pg.waitForFunction((r) => new RegExp(r).test((document.querySelector('[data-testid="bim-msg"]') || {}).textContent || ''), "Saved Entry", { timeout: 10000 }).then(() => true, () => false) && await pg.isVisible(T('bim-vw-row-v1')), 'Save Viewpoint keeps the camera under a name');
+      const camE = await pg.getAttribute(T('bim-3d'), 'data-cam');
+      await pg.click(T('bim-cmd-predefined-views')); await pg.click(T('bim-view3d-top')); await pg.click(T('bim-cmd-animation-viewpoint'));
+      await pg.waitForFunction((a) => document.querySelector('[data-testid="bim-3d"]').getAttribute('data-cam') !== a, camE);
+      await pg.click(T('bim-vw-save'));
+      ok(/Viewpoint 2/.test(await pg.textContent(T('bim-vw-go-v2'))), 'an unnamed viewpoint gets the next default name');
+      await pg.click(T('bim-vw-go-v1'));
+      ok(await pg.waitForFunction((a) => document.querySelector('[data-testid="bim-3d"]').getAttribute('data-cam') === a, camE, { timeout: 5000 }).then(() => true, () => false), 'Go to puts the camera back on the saved viewpoint');
+      await pg.click(T('bim-vw-ren-v2')); await pg.fill(T('bim-vw-rename-v2'), 'Roof'); await pg.keyboard.press('Enter');
+      ok(await pg.waitForFunction(() => /Roof/.test((document.querySelector('[data-testid="bim-vw-go-v2"]') || {}).textContent || ''), null, { timeout: 5000 }).then(() => true, () => false), 'Rename edits a viewpoint name in place');
+      await pg.click(T('bim-vw-up-v2'));
+      ok(await pg.waitForFunction(() => (document.querySelector('[data-testid="bim-vw-viewpoint"] li') || {}).dataset?.testid === 'bim-vw-row-v2', null, { timeout: 5000 }).then(() => true, () => false), 'Move up changes the walkthrough order');
+      await pg.click(T('bim-vw-play'));
+      ok(await pg.waitForFunction((r) => new RegExp(r).test((document.querySelector('[data-testid="bim-msg"]') || {}).textContent || ''), "Playing the walkthrough through 2 viewpoints", { timeout: 10000 }).then(() => true, () => false) && await pg.getAttribute(T('bim-vw-play'), 'aria-pressed') === 'true', 'Play walkthrough runs');
+      ok(await pg.waitForFunction((r) => new RegExp(r).test((document.querySelector('[data-testid="bim-msg"]') || {}).textContent || ''), "Walkthrough done: 2 viewpoints", { timeout: 10000 }).then(() => true, () => false) && await pg.waitForFunction((a) => document.querySelector('[data-testid="bim-3d"]').getAttribute('data-cam') === a, camE, { timeout: 5000 }).then(() => true, () => false), 'the walkthrough ends on the last viewpoint');
+      await pg.click(T('bim-cmd-animation-scene'));
+      await pg.fill(T('bim-vw-name'), 'Overview'); await pg.click(T('bim-vw-save'));
+      ok(await pg.waitForFunction((r) => new RegExp(r).test((document.querySelector('[data-testid="bim-msg"]') || {}).textContent || ''), "Saved Overview", { timeout: 10000 }).then(() => true, () => false) && await pg.isVisible(T('bim-vw-row-v3')), 'Save Scene');
+      await pg.click(T('bim-view-2d-3d-orthographic-view'));
+      await pg.click(T('bim-vw-go-v3')); // the popover stays open across the view tab change
+      ok(await at('bim-3d', 'data-proj', 'Perspective') && await pg.getAttribute(T('bim-view-3d-view'), 'aria-selected') === 'true' && await pg.waitForFunction((r) => new RegExp(r).test((document.querySelector('[data-testid="bim-msg"]') || {}).textContent || ''), "Applied scene Overview", { timeout: 10000 }).then(() => true, () => false), 'Apply scene restores its view tab');
+      await pg.click(T('bim-vw-del-v3'));
+      ok(await pg.waitForFunction((r) => new RegExp(r).test((document.querySelector('[data-testid="bim-msg"]') || {}).textContent || ''), "Deleted Overview", { timeout: 10000 }).then(() => true, () => false) && await pg.isVisible(T('bim-vw-empty')), 'Delete removes the scene; undo brings it back');
+      await pg.click(T('bim-cmd-animation-scene'));
       await pg.focus(T('bim-dock-properties')); await pg.keyboard.press('Enter');
       // B1 rows BIM-111 (File menu), BIM-115 (unsaved mark), BIM-116 (keys), BIM-003 (cancel an open)
       ok(await pg.isVisible(T('bim-dirty')) && /Unsaved changes: \d+/.test(await pg.getAttribute(T('bim-dirty'), 'title')), 'the title carries the unsaved mark after the link edits');
