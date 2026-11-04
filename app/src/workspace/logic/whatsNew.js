@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'dfs-11', date: '2026-11-04', title: 'Dashboard styles', entries: [
+    e('DFS-1', 'new', 'Dashboard styles', 'Pick a page style under Style on the title band: Classic (today) or one of the 12 uiux styles A1-A6 / B1-B6, with a skin (Solvarium, buds, tide, neutral, blu) and Light or Dark. One tile can have its own style. Ledger (A2 / B2) fits about 1.6x more tiles on a screen and keeps text at 11 px or more. Exports, Present and print follow the style; templates keep it.',
+      t('dash', 'dash-style', 'Open Style and pick a look for the page.')),
+  ] },
   { id: 'cpa-11', date: '2026-11-04', title: 'Community add-ins', entries: [
     e('CPA-5', 'new', 'Fragnet and EOT kit, Field progress capture', 'Install them from the Store; each opens from the Add-ins ribbon. Fragnet: a delay event becomes one fragnet activity before or after the activity it holds up, with the finish shift and a draft EOT notice for review; Accept inserts it as one undo step. Field progress: pick a CSV sheet, preview matched and refused rows, set the data date, then propose progress.',
       s('F171', 'f171-cat-all', 'Find the two add-ins in the Store and install them.')),
