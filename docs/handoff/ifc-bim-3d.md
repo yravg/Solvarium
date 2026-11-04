@@ -106,12 +106,22 @@ and meaning in our own p6Icons set, never the reference's artwork. Details: PRD 
 
 ## Next step
 
-Steps 4, 5 and 6 are done. Next: roadmap step 7 (BM11 Model tab entries; needs the Model tab on main), then the 3a leftovers
-(window select BIM-151, viewport right-click BIM-153, Set Rotate Type, view cube) and the B1 rows BIM-111 File menu, BIM-115 title / unsaved mark, BIM-116 shortcuts, BIM-003 cancel.
-Step 5 touched shared files on purpose: src/workspace/logic/tableEngine.js (field bimEl only when a project has links), src/state/ganttView.js,
-ganttLayouts.js, analysis/gantt/settings.js and spiderCols.js (the elm column), i18n/ws/first.js (+ bimshell.js, three Gantt strings).
-The suite for links lives in test:bim-panes because package.json and test.yml were claimed by the skedy-agentic session.
-Shared file touched in step 4: src/workspace/quick/QuickCore.jsx (Shift+F10 belongs to the Building Explorer tree, like the f09 grid).
-Known gate failures not from this work (2026-11-04): test:safe (3 empty catches in uncommitted community/client.js),
-test:perf-budget (initial JS 1372 KB of 1300; no BIM code in the initial chunk), test:acumen-risk-golden, test:jsx-literals.
-Matrix rows BIM-001, 002, 004, 152 are built by aa2f95f10 and BIM-150 is partial; the coverage table still says partial / missing: update it with the next docs pass.
+B2 is done (2026-11-05, head d4c0e97cc): every B2 command in bimRibbon.js is built. Last commits: 791035ac5 Level Map + Walk,
+661f0941b viewpoints / scenes (BIM-062), 75484ff4e Assignment / Baseline (BIM-186, BIM-051), b6fec1919 spatial edits (BIM-173),
+8683bf562 Model tab entries (BIM-100), 75cb7ae21 Zone / Methodology Editor (BIM-181), bb08b4286 colour by total float (BIM-061),
+728c76c38 screenshot Level Map overlay (BIM-154), 908b73bf7 Texture Editor (BIM-171), d4c0e97cc AI Assistant (BIM-137).
+
+What B2 rows still miss, and why it is not B2 work:
+- BIM-061 colour by zone: ALICE zones are level x section placeholders, not tied to IFC elements (needs a zone-from-model write in
+  the claude-alice area; owner or that session decides).
+- BIM-181 zones from model sets or levels: same write into the ALICE zones; Creation Template is B3.
+- BIM-137 AI Assistant is an offline rule reader; a language-model path needs a provider key and the src/agent area.
+- Templates (BIM-130, BIM-140), Quantity Takeoffs / Classification (BIM-141), materials (BIM-163), clashes on the plan (BIM-166): B3.
+
+Next: B3, B4 and B5 wait for a go from the owner or the manager. Do not start them without it.
+Known gate failures not from this work: test-imex-ui fails 2 checks ("ticking it again restores them", "the error is a pink
+box...") with the old harness z-index too; the shared :33033 dev server answered 504 on every source file during this wave, so the
+UI suites ran on a private Vite on :33187 (config copy in .checkpoints/ifc3d-scratch/vite.private.mjs).
+Shared files touched on purpose in earlier steps: src/workspace/logic/tableEngine.js, src/state/ganttView.js, ganttLayouts.js,
+analysis/gantt/settings.js, spiderCols.js, i18n/ws/first.js, src/workspace/quick/QuickCore.jsx, src/workspace/dev/harness.jsx
+(window z-index 150, bb08b4286). Links suite lives in test:bim-panes (package.json and test.yml claimed by skedy-agentic).
