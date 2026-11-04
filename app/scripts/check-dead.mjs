@@ -17,7 +17,6 @@ const rel = (f) => relative(APP, f).split(sep).join('/');
 // Unreachable from the page on purpose. Each entry says who uses it.
 export const KEEP = {
   'src/analysis/gen/generate.js': 'Intelligent Scheduling S1 generator (docs/roadmap/intelligent-scheduling.md); the S3 wizard window wires it, test-gen holds it',
-  'src/dashboard/draftGen.js': 'AUTO-DASH step 5 model drafter; the chat door wires it after dashChat.js is free, test-dash-gen-ai holds it',
   'src/analysis/gen/units.js': 'Intelligent Scheduling 8.4a hours -> days / minutes; used by gen/generate.js, test-gen holds it',
   'src/i18n/ws/index.js': 'the union of ws/first.js (bundled) and ws/late.js (lazy): node tests import every shell string from it (bundle plan step 2)',
   'src/plugins/shared/core.js': 'PLG-061 shared extension runtime for Hub and Milestone (README beside it); the app keeps its own host until a second app adopts it (test-plg-shared-runtime)',
@@ -33,8 +32,6 @@ export const KEEP = {
   'src/views/tabs.eager.js': 'eager twin of tabs.lazy.js (perf.config.mjs alias)',
   'src/design/ui/segmented.eager.js': 'eager twin of segmented.lazy.js (perf.config.mjs alias)',
   'src/workspace/logic/opc.js':'IMP-005 OPC connector contract + stub; partial until an OPC tenant exists (test-ws-pls)',
-  'src/dashboard/templateGen.js': 'AUTO-DASH step 4 template grammar; the A01 gallery and auto dashboard (steps 5-7) wire it, test-dash-gen holds it',
-  'src/dashboard/gate.js': 'AUTO-DASH step 4 quality gate; used by templateGen.js, wired with the A02 gate report (steps 5-7), test-dash-gen holds it',
 };
 // Dead exports kept on purpose ('<file>:<name>').
 export const KEEP_EXPORTS = new Set([]);

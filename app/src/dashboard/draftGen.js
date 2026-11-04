@@ -13,7 +13,7 @@ import { messageTitle, AUDIENCES, KINDS } from './templateGen.js';
 import { boardsOf, newPage } from './board.js';
 import { dashHash } from './tools.js';
 
-export const MAX_REPAIRS = 1;
+export const MAX_REPAIRS = 1, MAX_PAGES = 20; // MAX_PAGES = board.js / tools.js keep 20 pages
 const CAT = Object.fromEntries(CATALOGUE.map(c => [c.id, c.description]));
 const STATUS = new Set(['kpi', 'kpispark', 'bullet']), ACTION = new Set(['table', 'chips', 'notes']);
 const UNSAFE = /[<>]|javascript:|\bon\w+\s*=|[\u0000-\u001f]/i; // a label is plain text; markup or a handler is refused, not escaped
@@ -91,7 +91,7 @@ export async function draftTemplate(env, ask, model, maxRepairs = MAX_REPAIRS) {
     const c = checkDraft(out);
     if (c.ok) {
       const f = fillDraft(c.draft, env.project, env.schedule, env.ctx || {});
-      if (!f.reasons.length) return { ok: true, tries, reply: proposalOf(env, f.page) };
+      if (!f.reasons.length) { const reply = proposalOf(env, f.page); return { ok: !!reply.proposal, tries, reply }; }
       reasons = f.reasons;
     } else reasons = c.reasons;
     msgs.push({ role: 'assistant', content: typeof out === 'string' ? out : JSON.stringify(out) }, { role: 'user', content: 'The draft was refused:\n- ' + reasons.join('\n- ') + '\nSend the corrected JSON only.' });
@@ -99,11 +99,14 @@ export async function draftTemplate(env, ask, model, maxRepairs = MAX_REPAIRS) {
   return { ok: false, tries, reasons, reply: { role: 'agent', mode: 'rules', chips: [], warn: true, text: 'The drafted page did not pass the quality gate:\n- ' + reasons.join('\n- ') } };
 }
 
-// the pending proposal of dashTurn / dashApp: Accept writes `after` (if the board still hashes to `before`); nothing before that
-function proposalOf(env, page) {
-  const pages = boardsOf(env.dash).pages, id = newPage(pages, '').id, pg = { ...page, id };
-  const p = { tool: 'create_from_template', title: 'Create page "' + pg.title + '" drafted by Skedy', label: 'Dashboard: create page ' + pg.title, page: id,
-    diff: ['+ page "' + pg.title + '" drafted by Skedy, passed the quality gate, ' + pg.widgets.length + ' widgets', ...pg.widgets.map(w => '+ ' + w.title + ' · ' + w.form)],
+// the pending proposal of dashTurn / dashApp: Accept writes `after` (if the board still hashes to `before`); nothing before that. A full board
+// (MAX_PAGES) gets a refusal, not a proposal that boardsOf would cut.
+export function proposalOf(env, page, by = 'drafted by Skedy') {
+  const pages = boardsOf(env.dash).pages;
+  if (pages.length >= MAX_PAGES) return { role: 'agent', mode: 'rules', chips: [], warn: true, text: 'The dashboard has ' + MAX_PAGES + ' pages, the most it keeps. Remove one first.' };
+  const id = newPage(pages, '').id, pg = { ...page, id };
+  const p = { tool: 'create_from_template', title: 'Create page "' + pg.title + '" ' + by, label: 'Dashboard: create page ' + pg.title, page: id,
+    diff: ['+ page "' + pg.title + '" ' + by + ', passed the quality gate, ' + pg.widgets.length + ' widgets', ...pg.widgets.map(w => '+ ' + w.title + ' · ' + w.form)],
     before: env.dash == null ? null : env.dash, after: { ...(env.dash || {}), boards: { pages: [...pages, pg] } } };
   return { role: 'agent', mode: 'rules', chips: [], text: p.title + '. Nothing changes before Accept.',
     proposal: { status: 'pending', summary: p.title, scenarioName: 'Dashboard', editCount: 0, dash: { ...p, call: { tool: 'create_from_template', args: {} }, words: {}, hash: dashHash(p.after) } } };

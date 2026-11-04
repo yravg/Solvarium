@@ -5,7 +5,8 @@
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import { generateTemplates, fillTemplate } from '../src/dashboard/templateGen.js';
-import { checkDraft, fillDraft, draftTemplate, MAX_REPAIRS } from '../src/dashboard/draftGen.js';
+import { checkDraft, fillDraft, draftTemplate, MAX_REPAIRS, MAX_PAGES } from '../src/dashboard/draftGen.js';
+import { dashDoor } from '../src/agent/dashApp.js';
 import { priceProject, emptyInputs } from '../src/analysis/timecost/costs.js';
 import { boardsOf } from '../src/dashboard/board.js';
 
@@ -86,5 +87,21 @@ eq(m.sent.length, 4, 'the bound is the argument: 1 + 3 tries');
 r = await draftTemplate(env, 'q', async () => { throw new Error('offline'); });
 ok(!r.ok && /did not answer: offline/.test(r.reply.text), 'a model error is shown, not thrown');
 eq(JSON.stringify(dash), frozen, 'no path wrote to the board');
+
+console.log('MAX_PAGES and the chat door');
+const full = { boards: { pages: Array.from({ length: MAX_PAGES }, (_, i) => ({ id: 'p' + i, title: 'P' + i, widgets: [] })) } };
+r = await draftTemplate({ ...env, dash: full }, 'q', recorded(JSON.stringify(good)));
+ok(!r.ok && !r.reply.proposal && /20 pages/.test(r.reply.text), 'a full board gets a refusal, no proposal');
+m = recorded(JSON.stringify(good));
+let d = await dashDoor(env, 'make me a dashboard on crane clashes and hoist waits', { model: m });
+ok(m.sent.length === 1 && d.reply.proposal && /drafted by Skedy/.test(d.reply.proposal.summary), 'no template matches: the door drafts with the provider');
+m = recorded(JSON.stringify(good));
+d = await dashDoor(env, 'make me a dashboard for the client', { model: m });
+ok(m.sent.length === 0 && /proposed by Skedy for the client/.test(d.reply.proposal.summary), 'plain "a dashboard for the client" is the auto dashboard, no model call');
+d = await dashDoor(env, 'make me a dashboard on crane clashes and hoist waits', {});
+ok(d.reply.proposal && /proposed by Skedy/.test(d.reply.proposal.summary), 'no provider: the auto dashboard answers');
+d = await dashDoor(env, 'make an executive summary dashboard', { model: m });
+ok(m.sent.length === 0 && /Executive/i.test(d.reply.proposal.summary), 'a named template keeps the template path');
+eq(JSON.stringify(dash), frozen, 'the door never writes the board');
 
 console.log('test-dash-gen-ai: ' + n + ' checks passed');
