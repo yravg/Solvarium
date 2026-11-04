@@ -47,6 +47,8 @@ export const RELEASES = [
       t('agent', null, 'Skedy and the other doors give the same proposal for the same request.')),
     e('DSH-11', 'new', 'Skedy\'s proposals show on the board', 'A new tile from Skedy appears as a dashed ghost where it will go (under the KPI strip), tiles to be removed or moved are marked, and Accept or Discard clears it. The card names the words that set each choice, and Change… opens the widget editor on the proposed tile; nothing changes before Accept. Page PNG export is one image of the whole page, and the toolbar fits one row with Recalculate, zoom and layouts under More.',
       t('dash', 'dash-add-page', 'The board shows Skedy\'s proposal before you accept it.')),
+    e('DSH-D4', 'new', 'Personal copy, proposed pages, edit any tile', 'Keep a personal copy of the board (Shared / My copy under More) whatever your role, and reset it to the shared board at any time. A page proposed by Skedy shows as a \'Proposed page · not applied\' tab before you accept it. Edit any tile with \'Edit widget…\' in Edit mode and show it on the Gantt as a pane. The page PNG now looks like the screen, and the Gantt SVG export includes the banana band.',
+      t('dash', 'dash-add-page', 'Use More to switch between the shared board and your copy.')),
   ] },
   { id: 'alice-11', date: '2026-11-03', title: 'ALICE parity', entries: [
     gap(e('ALICE-G1', 'new', 'Open an ALICE Recipe Matrix', 'Drop an ALICE Recipe Matrix (CSV or Excel with Recipes and Resource pool sheets) on Solvarium: each recipe becomes its operations with hours turned into working days, crews, equipment and cranes become resources, and Min to Max crews become methods the strategy generator can vary.',
