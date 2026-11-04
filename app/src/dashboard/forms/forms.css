@@ -1,0 +1,46 @@
+/* DFS-030 / DFS-031: the form drawings (forms/*.jsx). Like board.css .dshb-ch, every rule reads the style tokens (styles.js): no hex here.
+   DFS-023 floor: drawn text never under 11 px in any style, Classic included (its board ticks are 9.5 px; the new drawings raise them). */
+.dshb-ch.dfs .tk { font-size: max(11px, var(--tick)); }
+.dshb-ch.dfs .tx, .dshb-ch.dfs .ddt { font-size: max(11px, var(--tick-x)); }
+.dshb-ch.dfs .lg { font-size: max(11px, var(--lg)); }
+.dshb-ch.dfs .lb { font-size: max(11px, var(--bar-fs)); }
+.dshb-ch.dfs .vl, .dshb-ch.dfs .dl, .dshb-ch.dfs .cv { font-size: max(11px, var(--bar-vfs)); font-family: var(--font); fill: var(--ch-ink); }
+.dshb-ch.dfs .dl.bad, .dshb-ch.dfs .vl.bad { fill: var(--danger-ink); font-weight: 600; }
+.dshb-ch.dfs .dl.warn { fill: var(--warn-ink); } .dshb-ch.dfs .dl.ok { fill: var(--ok-ink); }
+.dshb-ch.dfs .cv.on { fill: var(--on-accent); }
+.dshb-ch.dfs .base { stroke: var(--line-strong); stroke-width: var(--g-w); }
+.dshb-ch.dfs .ref { stroke: var(--ink-dim); stroke-width: var(--g-w); stroke-dasharray: 4 3; }
+.dshb-ch.dfs .ref.bad { stroke: var(--danger); stroke-dasharray: none; stroke-width: calc(var(--lw) * .75); }
+.dshb-ch.dfs .ref.warn { stroke: var(--warn); }
+.dshb-ch.dfs .cross { stroke: var(--ink-dim); stroke-width: var(--g-w); stroke-dasharray: 2 2; }
+.dshb-ch.dfs .zone { fill: var(--danger-soft); opacity: .7; } .dshb-ch.dfs .zone.ok { fill: var(--ok-soft); }
+.dshb-ch.dfs .area { opacity: var(--band-o); stroke: none; }
+.dshb-ch.dfs .mk { stroke: var(--surface); stroke-width: var(--g-w); } .dshb-ch.dfs .mk.dot { opacity: .78; }
+.dshb-ch.dfs .mk.crit { fill: var(--danger); }
+.dshb-ch.dfs .ln.thick { stroke-width: calc(var(--lw) + 1.5px); }
+.dshb-ch.dfs .clash { fill: none; stroke: var(--danger); stroke-width: calc(var(--lw) * .75); }
+.dshb-ch.dfs .edge { fill: none; stroke: var(--ink-dim); stroke-width: var(--g-w); }
+.dshb-ch.dfs .edge.crit { stroke: var(--danger); stroke-width: var(--lw); }
+.dshb-ch.dfs .node { fill: var(--surface); stroke: var(--line-strong); stroke-width: var(--g-w); rx: var(--bar-r); }
+.dshb-ch.dfs .node.crit { stroke: var(--danger); stroke-width: var(--lw); }
+.dshb-ch.dfs .track { fill: var(--track); }
+.dshb-ch.dfs .bb { fill: var(--ink-dim); } .dshb-ch.dfs .bb.b0 { opacity: .14; } .dshb-ch.dfs .bb.b1 { opacity: .24; } .dshb-ch.dfs .bb.b2 { opacity: .36; }
+.dshb-ch.dfs .tgt { stroke: var(--ink); stroke-width: calc(var(--lw) + .5px); }
+.dshb-ch.dfs .bar.bl { fill: var(--ink-dim); opacity: .55; }
+.dshb-ch.dfs .bar.over { fill: var(--danger); }
+.dshb-ch.dfs .cell { stroke: var(--surface); stroke-width: 1px; }
+.dshb-ch.dfs .cell.none { fill: none; stroke: var(--line); stroke-dasharray: 2 2; }
+/* HTML forms: chips, sparkline table, KPI with sparkline */
+.dfs-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--gap); align-content: flex-start; overflow: hidden; }
+.dfs-chips .chip { display: inline-flex; align-items: center; gap: 6px; padding: var(--kpad); border: var(--kbd); border-left-width: 3px; border-radius: var(--kr); background: var(--kbg); color: var(--ink); font: inherit; font-size: max(11px, var(--fs)); cursor: pointer; }
+.dfs-chips .chip i { width: .7em; height: .7em; border-radius: var(--ms-r); flex: none; }
+.dfs-chips .chip b { font-family: var(--num-f); font-weight: var(--num-w); }
+.dfs-chips .chip em { font-style: normal; font-size: max(11px, var(--lab)); color: var(--ink-dim); }
+.dfs-chips .chip.bad em { color: var(--danger-ink); } .dfs-chips .chip.warn em { color: var(--warn-ink); } .dfs-chips .chip.ok em { color: var(--ok-ink); }
+.dfs-chips .more { font-size: max(11px, var(--lab)); color: var(--ink-dim); align-self: center; }
+.dfs-spt { table-layout: auto; }
+.dfs-spt th, .dfs-spt td { font-size: max(11px, var(--tbl-fs)); padding-block: 1px; vertical-align: middle; }
+.dfs-spt svg { display: block; }
+.dfs-kspark .kp small { font-size: max(11px, var(--lab)); color: var(--ink-dim); }
+.dfs-kspark .kp small.up::first-letter, .dfs-kspark .kp small.dn::first-letter { color: var(--ink); }
+.dfs-kspark .kp svg { display: block; margin-block: 2px; max-width: 100%; }
