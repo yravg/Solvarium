@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-skin="neutral">
+<head>
+<meta charset="utf-8">
+<title>IS06 Scheduling options: Generator defaults (duration, lag calendar, rounding, colours)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="a2.css">
+<link rel="stylesheet" href="is.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="board"><div class="hd"><div class="hdt"><span class="ey"><span class="tier">S3</span>IS06 · INTELLIGENT SCHEDULING</span><h1 class="ttl">Scheduling options: Generator defaults (duration, lag calendar, rounding, colours)</h1><p class="ext"><b>Extends:</b> Scheduling options window (F19) General / Reserves / Semantics / Resource-constrained / P6 tabs; Calendars (F03)</p><p class="ext">Lives in: Scheduling options gains a <b>Generator</b> tab; the wizard reads it (IS07).</p></div><div class="vw" role="group" aria-label="Compare"><button type="button" aria-pressed="{{is_before}}" onClick="{{go_before}}">Before</button><button type="button" aria-pressed="{{is_gen}}" onClick="{{go_gen}}">Generator tab</button></div></div><div class="rw"><div class="win">
+<sc-if value="{{is_before}}" hint-placeholder-val="{{ false }}"><div class="v" style="background:#fff"><img src="img/b-f19.png" width="1100" height="691" alt="Scheduling options today"><div class="cap">Today: Scheduling options holds CPM commands, scope, direction, durations and P6 options. There is no default duration for generated tasks, no lag calendar for generated links, no rounding rule shown and no colour by methodology or zone.</div></div></sc-if>
+<sc-if value="{{is_gen}}" hint-placeholder-val="{{ true }}"><div class="v"><img src="img/c-top.png" width="1100" height="155" alt="Solvarium title row, ribbon and project tab row"><div class="mid"><div class="rail"><img src="img/c-rail.png" width="18" height="520" alt="Left icon rail"></div><main class="pg"><div class="part" style=""><span class="parttag">PARTIAL</span><div class="aw" style="width:1030px;height:520px;"><div class="at"><b>Scheduling options</b><span class="s">· Solvarium day grid</span><span class="sp"></span><i>⤢</i><i>✕</i></div><div class="cb"><span class="seg"><span>General</span><span>Reserves</span><span>Semantics profile</span><span>Resource-constrained</span><span>P6 options</span><span class="on">Generator</span></span></div><div class="ab"><div class="mp"><div class="g3"><div class="fl">Default task duration<span class="in">40 working hours (5 d)</span></div><div class="fl">Lag calendar<span class="in">Successor calendar<span style="color:#737373">▾</span></span></div><div class="fl">Constraint priority<span class="in">As soon as possible<span style="color:#737373">▾</span></span></div><div class="fl">First day of week<span class="in">Monday<span style="color:#737373">▾</span></span></div><div class="fl">Project start<span class="in">15/07/2024</span></div><div class="fl">Name joiner<span class="in">" – " (item – zone)</span></div></div><div class="g2"><div class="fl">Hours to days (day engines)<span class="in">Round up, minimum 1 day<span style="color:#737373">▾</span></span></div><div class="fl">Spider engine<span class="in">Minutes, exact</span></div></div><div class="fl">Colour bars by <span class="seg"><span>Critical</span><span class="on">Methodology item</span><span>Zone item</span></span></div><table class="tbl"><colgroup><col style="width:200px"><col style="width:200px"><col style="width:200px"></colgroup><thead><tr><th>Hours</th><th>Day engines</th><th>Spider</th></tr></thead><tbody><tr><td>40 h</td><td>5 d</td><td>40 h</td></tr><tr><td>6 h</td><td>1 d</td><td>6 h</td></tr><tr><td>12 h</td><td>2 d</td><td>12 h</td></tr><tr><td>30 % of a 40 h task</td><td>2 d</td><td>12 h</td></tr></tbody></table></div></div><div class="af"><span>Generator defaults are saved with this version.</span><span class="sp"></span><button type="button" class="b2">Reset to defaults</button><button type="button" class="b2">Cancel</button><button type="button" class="b2 go">Apply</button></div></div><div class="note pn" data-pin><b>Exists:</b> Scheduling options tabs, calendars, data date · <b>Missing:</b> Generator tab: default duration, lag calendar, constraint priority, name joiner, rounding, colours</div></div><div class="nflow"><div class="note" style="position:static;max-width:none"><b>Default task duration</b>: 40 working hours; day engines show 5 d (round up, minimum 1 day).</div><div class="note" style="position:static;max-width:none"><b>Rounding table</b>: what the day engines and Spider get from the same hours.</div><div class="note" style="position:static;max-width:none"><b>Apply</b> saves with this version; Reset restores 40 h.</div></div></main><div class="rail r"><img src="img/c-rrail.png" width="18" height="520" alt="Right icon rail"></div></div><img src="img/c-status.png" width="1100" height="15" alt="Status bar"></div></sc-if>
+</div><div class="aside">
+<div class="card"><span class="lbl">What it must show</span><ul class="must"><li>Default duration in working hours with day-engine value</li><li>Lag calendar: predecessor, successor, 24 h</li><li>Constraint priority, first day of week, start</li><li>Name joiner</li><li>Rounding rule and table</li><li>Colour by critical / methodology / zone</li></ul></div>
+<div class="card"><span class="lbl">Motion</span><div class="motion"><div class="m"><span>Tab change</span><span>instant</span></div><div class="m"><span>Reduce Motion</span><span>same</span></div></div></div>
+<div class="card"><span class="lbl">Stories</span><div class="stories"><div class="sto"><div class="sti"><span class="sid">SOLIS-050</span><span class="src">SOLIS</span><span class="stat partial">Partial</span></div><span class="stt">Settings for the generator</span><span class="gap"><b>Exists:</b> Scheduling options and calendars · <b>Missing:</b> default duration, lag calendar, constraint priority</span></div><div class="sto"><div class="sti"><span class="sid">SOLIS-042</span><span class="src">SOLIS</span><span class="stat partial">Partial</span></div><span class="stt">Default duration and naming</span><span class="gap"><b>Exists:</b> generator · <b>Missing:</b> settings</span></div></div></div>
+<div class="card"><span class="lbl">Where it lives</span><div class="where"><span><b>Screen:</b> Scheduling options (F19), new tab.</span><span><b>Covers:</b> V06, B022, B024, B025; B8.4a.</span></div></div>
+</div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1600}}'>
+class Component extends DCLogic {
+state = { v: 'gen' };
+renderVals() {
+const v = this.state.v;
+return { is_before: v === 'before', go_before: () => this.setState({ v: 'before' }), is_gen: v === 'gen', go_gen: () => this.setState({ v: 'gen' }) };
+}
+}
+</script>
+</body>
+</html>
