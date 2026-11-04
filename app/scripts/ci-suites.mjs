@@ -51,6 +51,7 @@ export const FAST = [
   'test:dash-forms',
   'test:dash-fixture',
   'test:dash-interact',
+  'test:dash-chart',
   'test:spider-modes',
   'test:release-notes',
   'test:motion',
