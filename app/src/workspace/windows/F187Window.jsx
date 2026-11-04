@@ -32,7 +32,7 @@ import { FACES, faceOf, withFace, MAX_PLANES } from '../../bim/section.js';
 import BimSets, { SetDialog, ManageDialog } from './BimSets.jsx';
 import { setsOf, addSet, editSet, removeSet, moveSet, copySets, pasteSets, ruleIds, modelSig } from '../../bim/sets.js';
 import BimBreakdowns, { BreakdownDialog, LegendDialog, ViewLegend } from './BimBreakdowns.jsx';
-import { breakdownsOf, nextBreakdownId, cleanBreakdowns, propsOf, groupTree, colourMap } from '../../bim/breakdowns.js';
+import { breakdownsOf, nextBreakdownId, cleanBreakdowns, propsOf, groupTree, colourMap, FLOAT } from '../../bim/breakdowns.js';
 import BimViews from './BimViews.jsx';
 import { viewsOf, addView, removeView, renameView, moveView, nextViewName, camAt, LEG_MS } from '../../bim/views.js';
 import { assignmentOf, baselineOf } from '../../bim/schemes.js';
@@ -231,7 +231,16 @@ export default function F187Window({ api, props }) {
       (x) => { if (live) { setMsg(tr('ws.bim.bd_err', { m: (x && x.message) || String(x) })); setBdVals(v => ({ ...v, ...Object.fromEntries(bdNeed.map(k => [k, {}])) })); } });
     return () => { live = false; };
   }, [bdNeed.join('|'), model]); // eslint-disable-line react-hooks/exhaustive-deps
-  const bdTree = React.useMemo(() => (model && bd && !bdNeed.length ? groupTree(bd, model.data.index, levelsOf(spatialEff), bdVals) : null), [model, spatialEff, bd, bdVals, bdNeed.length]);
+  // Group by Total Float (BIM-061): the linked activity's total float from the CPM (LS - ES, grid days); only when a rule asks for it
+  const wantsFloat = !!(bd && bd.rules.some(r => r.by === 'Total Float'));
+  const floatVals = React.useMemo(() => {
+    if (!wantsFloat || !model || !p) return null;
+    const c = api.cpm(), byEl = linksOf(p, model.data.index).byId, out = {};
+    if (!c || !c.LS || !c.ES) return out;
+    for (const e of model.data.index) { const a = byEl.get(e.id); if (a != null && c.LS[a] != null && c.ES[a] != null) out[e.id] = c.LS[a] - c.ES[a]; }
+    return out;
+  }, [wantsFloat, model, p]); // eslint-disable-line react-hooks/exhaustive-deps
+  const bdTree = React.useMemo(() => (model && bd && !bdNeed.length ? groupTree(bd, model.data.index, levelsOf(spatialEff), floatVals ? { ...bdVals, [FLOAT]: floatVals } : bdVals) : null), [model, spatialEff, bd, bdVals, bdNeed.length, floatVals]);
   const ccView = lay.view === CC3 || lay.view === CCO;
   const paint = React.useMemo(() => (ccView && ccMode === CC_MODES[0][0] && bdTree ? { colours: colourMap(bdTree.leaves), only: ccOnly } : null), [ccView, ccMode, bdTree, ccOnly]);
   const saveBds = (next, label) => api.setExt('F187', { ...(api.ext('F187') || {}), breakdowns: cleanBreakdowns(next) }, label);
