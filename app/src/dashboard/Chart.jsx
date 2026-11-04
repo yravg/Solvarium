@@ -81,7 +81,7 @@ export function ValuesTable({ res, fmtT, decimals, onRow, testid }) {
       <thead><tr>{t.head.map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
       <tbody>{t.rows.map((r, i) => (
         <tr key={i}>{r.map((c, j) => (j === 0
-          ? <th key={j} scope="row">{onRow ? <button type="button" className="dshb-rowbtn" onClick={() => onRow(t.marks[i])}>{c}</button> : c}</th>
+          ? <th key={j} scope="row">{onRow ? <button type="button" className="dshb-rowbtn" onClick={(e) => onRow(t.marks[i], e)}>{c}</button> : c}</th>
           : <td key={j} className={typeof c === 'number' ? 'num' : undefined}>{typeof c === 'number' ? fmtV(c, decimals) : c ?? ''}</td>))}</tr>))}
       </tbody>
     </table>);
