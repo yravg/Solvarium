@@ -4,7 +4,7 @@
 import { ANALYSIS_TABS } from '../../analysis/context.js';
 
 export const HOME = 'projects';
-export const MAIN_TABS = ['home', 'projects', 'dash', 'gantt', 'data', 'agent', 'models', ...ANALYSIS_TABS, 'planlab'];
+export const MAIN_TABS = ['home', 'projects', 'dash', 'gantt', 'data', 'agent', 'models', ...ANALYSIS_TABS, 'planlab', 'addins', 'community'];
 export const LAB_TABS = ['sim', 'how', 'drag', 'valid'];
 
 // Eight ribbon groups (owner choice, Option A; the eighth is the PlanLab parity tab, F90) and the Fuse tab, which holds no screens of its own (it is a mode: the Fuse strip's
@@ -20,7 +20,8 @@ export const GROUPS = [
   { id: 'report', tabs: ['reports'] },
   { id: 'planlab', tabs: ['planlab'] },
   { id: 'fuse', tabs: [] },
-  { id: 'addins', tabs: [] }, // no screen of its own: extensions and Community are windows, the ribbon stays over the open screen
+  { id: 'addins', tabs: ['addins'] }, // CPA board CP01: the Add-ins page is the Store (F171 as a page); the other add-in windows stay on its ribbon
+  { id: 'community', tabs: ['community'] }, // CPA board CP06: Community as its own top tab (F174 as a page), as zzTakeOff puts it
   { id: 'new', tabs: [] }, // no screen either: what shipped in the last days, from the What's new registry
 ];
 // The groups whose commands the ribbon carries: Assure (id 'fuse') draws its own toolbars, Home its own menu bar.
@@ -49,7 +50,7 @@ export function visibleGroups(width, groups = GROUPS) {
 }
 
 // "G" then a letter opens a screen (the key column of the grouped menus). Letters are unique across the screens.
-export const GO_KEYS = { home: 'O', dash: 'D', gantt: 'G', data: 'T', agent: 'A', models: 'M', timecost: 'C', assurance: 'U', risk: 'R', forensics: 'F', reports: 'P', planlab: 'B', sim: 'I', how: 'H', drag: 'L', valid: 'V' };
+export const GO_KEYS = { home: 'O', dash: 'D', gantt: 'G', data: 'T', agent: 'A', models: 'M', timecost: 'C', assurance: 'U', risk: 'R', forensics: 'F', reports: 'P', planlab: 'B', sim: 'I', how: 'H', drag: 'L', valid: 'V', addins: 'E', community: 'K' };
 export const goTab = (letter) => { const L = String(letter || '').toUpperCase(); const e = Object.entries(GO_KEYS).find(([, k]) => k === L); return e ? e[0] : null; };
 
 // Alt+Shift+1..7: the group by position, and the screen it opens (the last used one when it still belongs to the group).

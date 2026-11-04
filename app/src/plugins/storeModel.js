@@ -8,13 +8,21 @@
 //   listings({ catalogue, company, installed, pub }) -> [{ key, name, version, author, verified, description, icon, kind, tier, categories, worksWith,
 //                                                     installs, rating, sources: Set('solvarium'|'public'|'company'|'file'), installed: version | null,
 //                                                     update: version | null, file?, org? }]
-//   view(list, { nav, category, q, works, sort }) -> the cards shown        counts(list) -> { all, installed, company, updates, [category]: n }
+//   view(list, { nav, category, q, works, sort, maker }) -> the cards shown    counts(list) -> { all, installed, company, updates, [category]: n, by_<maker>: n }
+//   CPA board CP01: every listing has a maker (MAKERS, the Source filter: who made it, the word stays Add-in); COMING lists the add-ins drawn
+//   but not built yet: a row with `coming` offers Follow, never Install.
 import { scopeTier } from './manifest.js';
 
 export const CATEGORIES = ['progress', 'analysis', 'quality', 'reports', 'io', 'integrations', 'resources', 'cost', 'risk', 'templates', 'offshore', 'excel', 'ai'];
 export const WORKS_WITH = ['day', 'spider', 'p6'];
 export const NAVS = ['all', 'installed', 'company', 'updates'];
 export const SORTS = ['popular', 'name', 'updated'];
+export const MAKERS = ['solvarium', 'community', 'company'];
+export const COMING = [
+  { key: 'community.productivity', name: 'Productivity duration model', description: 'Duration from quantity x rate x crew, with a rate library.', categories: ['resources'], milestone: 'M4' },
+  { key: 'community.weather', name: 'Weather window planner', description: 'Workable-day calendars from a metocean table and weather limits per vessel.', categories: ['offshore'], milestone: 'M4' },
+  { key: 'community.monthly', name: 'Monthly report and narrative', description: 'S-curve, variance and a draft narrative for the monthly report.', categories: ['reports'], milestone: 'M5' },
+];
 const RANK = { T0: 0, T1: 1, T2: 2, T3: 3 };
 const cmpVer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
 
@@ -26,7 +34,7 @@ export function kindOf(m) {
 }
 export const tierOf = (m) => (m.scopes || []).reduce((t, s) => (RANK[scopeTier(s)] > RANK[t] ? scopeTier(s) : t), 'T0');
 
-export function listings({ catalogue = [], company = [], installed = [], pub = [] } = {}) {
+export function listings({ catalogue = [], company = [], installed = [], pub = [], coming = [] } = {}) {
   const by = new Map();
   const put = (key, base, src) => {
     const cur = by.get(key);
@@ -35,7 +43,7 @@ export function listings({ catalogue = [], company = [], installed = [], pub = [
     for (const [k, v] of Object.entries(base)) if (v != null && v !== '' && !(Array.isArray(v) && !v.length) && (cur[k] == null || cur[k] === '' || (Array.isArray(cur[k]) && !cur[k].length))) cur[k] = v;
     return cur;
   };
-  for (const c of catalogue || []) put(c.key, { key: c.key, name: c.name, version: c.version, author: c.author || 'Solvarium', verified: c.author === 'Solvarium', description: c.description || '', icon: c.icon || null, kind: c.kind || 'pack', tier: c.tier || 'T0', scopes: c.scopes || null, categories: c.categories || [], worksWith: c.worksWith || [], installs: c.installs ?? null, rating: c.rating ?? null, file: c.file, updatedAt: c.updatedAt || null }, 'solvarium');
+  for (const c of catalogue || []) put(c.key, { key: c.key, name: c.name, version: c.version, author: c.author || 'Solvarium', verified: c.author === 'Solvarium', description: c.description || '', icon: c.icon || null, kind: c.kind || 'pack', tier: c.tier || 'T0', scopes: c.scopes || null, categories: c.categories || [], worksWith: c.worksWith || [], installs: c.installs ?? null, rating: c.rating ?? null, file: c.file, updatedAt: c.updatedAt || null, maker: c.maker || null }, 'solvarium');
   // PLG-060: approved listings of the public store (plugins/storePublic.js toCatalogue); `publicKey` marks where Get fetches it
   for (const c of pub || []) { const e = put(c.key, { ...c }, 'public'); e.publicKey = c.key; if (cmpVer(c.version, e.version) > 0) e.version = c.version; }
   for (const p of company || []) {
@@ -49,7 +57,9 @@ export function listings({ catalogue = [], company = [], installed = [], pub = [
     if (by.get(r.key).sources.size > 1) e.sources.delete('file'); // a catalogue or company listing installed here is not "from a file"
     e.installed = r.version; e.enabled = !!r.enabled;
   }
+  for (const c of coming || []) if (!by.has(c.key)) put(c.key, { ...c, version: '', author: '', maker: 'community', coming: c.milestone }, 'solvarium');
   for (const e of by.values()) {
+    if (!e.maker) e.maker = e.sources.has('company') && !e.sources.has('solvarium') ? 'company' : 'solvarium';
     if (!e.kind) e.kind = 'pack';
     if (!e.tier) e.tier = 'T0';
     if (e.installed && cmpVer(e.version, e.installed) > 0) e.update = e.version;
@@ -60,7 +70,9 @@ export function listings({ catalogue = [], company = [], installed = [], pub = [
 export function counts(list) {
   const out = { all: list.length, installed: 0, company: 0, updates: 0 };
   for (const c of CATEGORIES) out[c] = 0;
+  for (const m of MAKERS) out['by_' + m] = 0;
   for (const e of list) {
+    out['by_' + e.maker]++;
     if (e.installed) out.installed++;
     if (e.sources.has('company')) out.company++;
     if (e.update) out.updates++;
@@ -69,10 +81,10 @@ export function counts(list) {
   return out;
 }
 
-export function view(list, { nav = 'all', category = '', q = '', works = '', sort = 'popular' } = {}) {
+export function view(list, { nav = 'all', category = '', q = '', works = '', sort = 'popular', maker = '' } = {}) {
   const words = String(q).toLowerCase().split(/\s+/).filter(Boolean);
   const out = list.filter(e => (nav === 'all' || (nav === 'installed' ? !!e.installed : nav === 'company' ? e.sources.has('company') : !!e.update))
-    && (!category || e.categories.includes(category))
+    && (!category || e.categories.includes(category)) && (!maker || e.maker === maker)
     && (!works || !e.worksWith.length || e.worksWith.includes(works)) // a listing that names nothing is not filtered out (unknown)
     && words.every(w => (e.name + ' ' + e.key + ' ' + e.description + ' ' + e.author).toLowerCase().includes(w)));
   const byName = (a, b) => String(a.name).localeCompare(String(b.name));
