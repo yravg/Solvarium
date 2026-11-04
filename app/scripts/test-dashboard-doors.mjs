@@ -24,14 +24,17 @@ let fails = 0;
 const ok = (c, m, got) => { console.log((c ? '  ✓ ' : '  ✗ ') + m + (!c && got !== undefined ? '  → ' + (typeof got === 'string' ? got : JSON.stringify(got)).slice(0, 300) : '')); if (!c) fails++; };
 
 // the in-app answer: the board, the CPM and the cost plan the app's gtCostPlan gives (state/ganttViewHelpers.js)
-const SD = '2024-07-15', BOARD = dashEvalBoard(), P = { ...E.buildConstruction(), ext: { DASH: BOARD } }, cpm = E.solveCPM(P);
+// the banana curve keeps a legend at the bottom, so the painter has a look to copy and a null can remove it
+const EB = dashEvalBoard(), BOARD = { boards: { pages: EB.boards.pages.map(p => ({ ...p, widgets: p.widgets.map(w => (w.id === 'w5' ? { ...w, format: { legend: { position: 'bottom' } } } : w)) })) } };
+const SD = '2024-07-15', P = { ...E.buildConstruction(), ext: { DASH: BOARD } }, cpm = E.solveCPM(P);
 const priced = ganttViewHelpers.gtCostPlan.call({ state: { startDate: SD } }, P, cpm);
 const env = { project: P, schedule: cpm, ctx: { startIso: SD, priced } };
 const inApp = (t, args, dash = BOARD) => runDashTool(t, dash, normalizeDashArgs(P, t, args).args, env);
 const CALLS = { create_from_template: { template: 'tpl-exec' }, add_widget: { catalogue: 'C08', owner: { type: 'wbs', id: 'Groundworks & foundations' } },
   remove_widget: { widget: 'w6' }, move_widget: { widget: 'w9', x: 0, y: 0 }, resize_widget: { widget: 'w5', w: 12, h: 5 },
   set_query: { widget: 'w5', period: 'month', form: 'scurve' }, set_filters: { wbs: 'Superstructure', period: 'month' }, explain_widget: { widget: 'w4' },
-  format_widget: { widget: 'w5', format: { series: { 'Late (ALAP) cumulative': { color: '#DC2626' } }, legend: { position: 'hidden' } } } };
+  format_widget: { widget: 'w5', format: { series: { 'Late (ALAP) cumulative': { color: '#DC2626' } }, legend: { position: 'hidden' } } },
+  paint_format: { widget: 'w5' }, set_page_style: { style: { name: 'Ledger', mode: 'dark' } } };
 const REF = Object.fromEntries(DASH_TOOLS.map(t => [t, inApp(t, CALLS[t])]));
 
 console.log('the in-app answers (the reference)');
@@ -64,6 +67,9 @@ try {
     const core = await br.call(name, a), m = await viaMcp(name, a), c = await viaCli([name, '--project', st.id, '--args', JSON.stringify(CALLS[t])]);
     ok(dashHash(core) === want && dashHash(m) === want && dashHash(c) === want, t + ': core, MCP and CLI hash ' + want, [dashHash(core), dashHash(m), dashHash(c)]);
   }
+
+  const rm = { widget: 'w5', format: { legend: null } }, rmRef = inApp('format_widget', rm), rmCore = await br.call(dashToolName('format_widget'), { project: st.id, args: rm });
+  ok(rmRef.ok && !rmRef.proposal.after.boards.pages[0].widgets.find(w => w.id === 'w5').format && dashHash(rmCore) === dashHash(rmRef), 'format_widget: a null removes the key, the same through the bridge', rmRef.error || rmRef.proposal.diff);
 
   console.log('a shipped dataset (no board yet): the same answer as in-app with no ext.DASH');
   const plain = { ...P, ext: {} }, envPlain = { ...env, project: plain };

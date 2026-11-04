@@ -33,6 +33,8 @@ export const RELEASES = [
       t('dash', 'dash-add-page', 'Add a tile and pick one of the new forms.')), 'scatter, time-location, network, Gantt strip and distribution of durations draw sample data until their project queries are built'),
     e('DFS-3', 'new', 'Format a dashboard tile', 'Format a dashboard tile: series colours, line or column, data labels, axes and a second axis, legend and titles, colour rules, sort and top N, and the tile\'s look, with a live preview and undo. Click a bar to filter the page (Shift+click drills), switch a tile\'s chart, paint one tile\'s look onto others, or ask Skedy to format a tile.',
       t('dash', 'dash-add-page', 'Open a tile\'s editor and pick Format.')),
+    e('DFS-4', 'new', 'Dashboard charts draw your project', 'Scatter, time x location, network, Gantt strip, distributions, materials Gantt and scenario comparison read the open schedule. Skedy knows every chart by name, paints one tile\'s look onto a page and sets a page\'s style or dark mode through a proposal card. The Format tab gets the palette From page style / Custom switch and a middle value for the 3-colour scale.',
+      t('dash', 'dash-add-page', 'Add a scatter or network tile on your project.')),
   ] },
   { id: 'cpa-11', date: '2026-11-04', title: 'Community add-ins', entries: [
     e('CPA-5', 'new', 'Fragnet and EOT kit, Field progress capture', 'Install them from the Store; each opens from the Add-ins ribbon. Fragnet: a delay event becomes one fragnet activity before or after the activity it holds up, with the finish shift and a draft EOT notice for review; Accept inserts it as one undo step. Field progress: pick a CSV sheet, preview matched and refused rows, set the data date, then propose progress.',

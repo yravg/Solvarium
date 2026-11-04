@@ -25,7 +25,9 @@ const SOURCE = { dataset: { type: 'string', enum: Object.keys(DATASETS), descrip
 const TITLES = { create_from_template: 'Propose a dashboard page from a template', add_widget: 'Propose adding a widget', remove_widget: 'Propose removing a widget',
   move_widget: 'Propose moving a widget', resize_widget: 'Propose resizing a widget', set_query: 'Propose changing what a widget shows',
   set_filters: 'Propose new page filters', explain_widget: 'Explain a widget (why it is red, its values and thresholds)',
-  format_widget: 'Propose a format change on a widget (series colours, legend, axes, labels, sort and top N, tile look)' };
+  format_widget: 'Propose a format change on a widget (series colours, legend, axes, labels, sort and top N, tile look; a null value removes that key)',
+  paint_format: 'Propose painting one widget\'s look onto the other widgets of a page (args.widget = the source, args.to = the target page; the format painter)',
+  set_page_style: 'Propose a page style (args.style = { name: a style id A1-B6, Classic or a style name such as Ledger, skin, mode: light | dark })' };
 
 function run(t, a, ws) {
   if ((a.dataset == null) === (a.project == null)) fail('invalid_input', 'give exactly one of dataset or project');

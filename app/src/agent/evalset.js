@@ -6,6 +6,7 @@
 import { resolveEditIntent } from './agent.js';
 import { parseDashIntent, resolveDash } from './dashChat.js';
 import { TEMPLATES } from '../dashboard/templates.js';
+import { CATALOGUE } from '../dashboard/catalogue.js';
 
 const PILING = ['A7', 'A8'];
 const SUPER = ['A14', 'A15', 'A16', 'A17'];
@@ -87,12 +88,51 @@ export const DASH_CASES = [
   { q: 'start the axis at zero', tool: 'format_widget', args: { widget: 'w5', format: { axes: { y: { min: 0 } } } } },
   { q: 'show data labels on the banana curve', tool: 'format_widget', args: { widget: 'w5', format: { labels: { show: true } } } },
   { q: 'put the legend at the bottom', tool: 'format_widget', args: { widget: 'w5', format: { legend: { position: 'bottom' } } } },
+  // every render form by its everyday name (FORM_ALIAS), as a change of form and, for the catalogue rows of the dense / structure forms, as an add
+  { q: 'change the pie to a heat map', tool: 'set_query', args: { widget: 'w6', form: 'heatmap' } },
+  { q: 'show the banana curve as small multiples', tool: 'set_query', args: { widget: 'w5', form: 'smallmultiples' } },
+  { q: 'change the DCMA check bar to a sparkline table', tool: 'set_query', args: { widget: 'w7', form: 'sparktable' } },
+  { q: 'turn the pie into a bullet chart', tool: 'set_query', args: { widget: 'w6', form: 'bullet' } },
+  { q: 'show the milestone tracker as a KPI with trend', tool: 'set_query', args: { widget: 'w9', form: 'kpispark' } },
+  { q: 'change the banana curve to an S curve', tool: 'set_query', args: { widget: 'w5', form: 'scurve' } },
+  { q: 'change the pie to a tornado chart', tool: 'set_query', args: { widget: 'w6', form: 'tornado' } },
+  { q: 'change the DCMA check bar to a waterfall', tool: 'set_query', args: { widget: 'w7', form: 'waterfall' } },
+  { q: 'show the pie as a doughnut', tool: 'set_query', args: { widget: 'w6', form: 'pie' } },
+  { q: 'change the banana curve to a scatter plot', tool: 'set_query', args: { widget: 'w5', form: 'scatter' } },
+  { q: 'change the milestone tracker to a gantt strip', tool: 'set_query', args: { widget: 'w9', form: 'ganttstrip' } },
+  { q: 'change the DCMA check bar to horizontal bars', tool: 'set_query', args: { widget: 'w7', form: 'ranked' } },
+  { q: 'change the pie to status chips', tool: 'set_query', args: { widget: 'w6', form: 'chips' } },
+  { q: 'change the banana curve to a time-location chart', tool: 'set_query', args: { widget: 'w5', form: 'timeloc' } },
+  { q: 'change the milestone tracker to a network diagram', tool: 'set_query', args: { widget: 'w9', form: 'network' } },
+  { q: 'add a heat map', tool: 'add_widget', args: { catalogue: 'C44' } },
+  { q: 'add small multiples of resource load', tool: 'add_widget', args: { catalogue: 'C45' } },
+  { q: 'add a sparkline table', tool: 'add_widget', args: { catalogue: 'C46' } },
+  { q: 'add a bullet chart of progress', tool: 'add_widget', args: { catalogue: 'C47' } },
+  { q: 'add a KPI with trend', tool: 'add_widget', args: { catalogue: 'C48' } },
+  { q: 'add a scatter of finish against cost', tool: 'add_widget', args: { catalogue: 'C31' } },
+  { q: 'add the network diagram', tool: 'add_widget', args: { catalogue: 'C33' } },
+  { q: 'add a gantt strip', tool: 'add_widget', args: { catalogue: 'C34' } },
+  { q: 'add the materials gantt', tool: 'add_widget', args: { catalogue: 'C11' } },
+  { q: 'show the distribution of durations', tool: 'add_widget', args: { catalogue: 'C30' } },
+  // DFS-009 the format painter and DFS-020 the page style through the proposal card
+  { q: 'paint the banana curve onto the cost page', cost: true, tool: 'paint_format', args: { widget: 'w5', to: 'page-cost' } },
+  { q: 'paint this tile onto the cost page', cost: true, tool: 'paint_format', args: { widget: undefined, to: 'page-cost' } },
+  { q: 'copy the format of the banana curve to every tile', cost: true, tool: 'paint_format', args: { widget: 'w5', to: undefined } },
+  { q: 'use the Ledger style', tool: 'set_page_style', args: { style: { name: 'Ledger' } } },
+  { q: 'make this page dark', tool: 'set_page_style', args: { page: undefined, style: { mode: 'dark' } } },
+  { q: 'use the B4 style on the cost page', cost: true, tool: 'set_page_style', args: { page: 'page-cost', style: { name: 'B4' } } },
+  { q: 'switch the dashboard to the tide skin', tool: 'set_page_style', args: { style: { skin: 'tide' } } },
+  { q: 'make the cost page light', cost: true, tool: 'set_page_style', args: { page: 'page-cost', style: { mode: 'light' } } },
 ];
 /** the cost the DASH_CASES see: each activity's crew rate x units x duration as a fixed amount (the rated fallback, no inputs needed) */
 export const dashEvalCtx = (project) => ({ startIso: '2024-07-15', priced: Object.fromEntries(project.activities.map(a => [a.id, { td: 0,
   fixed: Object.entries(a.req || {}).reduce((s, [k, u]) => s + u * (((project.resources || []).find(r => r.id === k) || {}).rate || 0) * a.dur, 0) }]).filter(([, c]) => c.fixed > 0)) });
-/** the board the DASH_CASES are asked on: one page of the Executive summary template */
-export const dashEvalBoard = () => ({ boards: { pages: [{ id: 'page-tpl-exec', title: TEMPLATES[0].name, filters: { wbs: 'All', phase: 'All', responsible: 'All', period: 'week' }, widgets: TEMPLATES[0].widgets }] } });
+/** the board the DASH_CASES are asked on: one page of the Executive summary template; with cost, a Cost page with one KPI-with-trend tile (painter and style targets) */
+const F0 = { wbs: 'All', phase: 'All', responsible: 'All', period: 'week' };
+export const dashEvalBoard = (cost = false) => ({ boards: { pages: [{ id: 'page-tpl-exec', title: TEMPLATES[0].name, filters: F0, widgets: TEMPLATES[0].widgets },
+  ...(cost ? [{ id: 'page-cost', title: 'Cost', filters: F0, widgets: [{ ...CATALOGUE.find(c => c.id === 'C48').description, id: 'c1', layout: { x: 0, y: 0, w: 6, h: 4 } }] }] : [])] } });
+/** the board a case is asked on: the cases marked cost: true see the Cost page too */
+export const dashCaseBoard = (c) => dashEvalBoard(!!c.cost);
 /** the rule parser's call for one request on `dash` -> { tool, args } | null */
 export const dashAnswer = (project, schedule, dash, q, ctx = dashEvalCtx(project)) => resolveDash({ project, schedule, dash, ctx }, parseDashIntent(project, q));
 export function scoreDashCase(c, got) {

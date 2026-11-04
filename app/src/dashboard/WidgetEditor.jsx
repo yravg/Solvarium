@@ -83,6 +83,10 @@ export default function WidgetEditor({ b, desc, filters, onDone, onCancel, gantt
       <button type="button" className="btn sm" onClick={() => setTab('data')}>{t('open_data')}</button></div>
   ) : (
     <div className="dshb-fp">
+      {/* F01: the palette follows the page style (no stored colour) or is custom (each series keeps a hex, seeded from the style's colours) */}
+      <Seg label={t('palette')} value={series.some(n => sv(n).color) ? 'custom' : 'style'} testid="dash-fmt-pal"
+        onChange={v => setHex(null) || setF({ series: Object.fromEntries(series.map((n, i) => [n, { color: v === 'style' ? null : sv(n).color || pal[i % Math.min(8, pal.length)] }])) }, t(v === 'style' ? 'toast_pal_style' : 'toast_pal_custom'))}
+        items={[['style', t('pal_style')], ['custom', t('pal_custom')]]} />
       {series.map((n, i) => { const s = sv(n), sel = pick === i, col = s.color || null;
         return (
           <div key={n} className={'dshb-ser' + (sel ? ' sel' : '')} data-testid={'dash-fmt-ser-' + i}>
@@ -135,6 +139,7 @@ export default function WidgetEditor({ b, desc, filters, onDone, onCancel, gantt
     </div>);
 
   const s3 = fmt.scale3 || { low: '#DC2626', mid: '#D97706', high: '#15803D' };
+  const median = (() => { const v = res ? res.series.flatMap(s => s.pts.map(p => p.v)).filter(x => typeof x === 'number' && Number.isFinite(x)).sort((a, b) => a - b) : []; return v.length ? (v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2) : null; })(); // F03 mid = the median of every value on the tile
   const secColours = (
     <div className="dshb-fp">
       <Seg label={t('cc_mode')} value={ccMode} onChange={v => { setCcMode(v); if (v === 'scale' && !fmt.scale3) setF({ scale3: s3 }, t('toast_scale')); if (v === 'rules' && fmt.scale3) setF({ scale3: null }, t('toast_rule')); }} items={[['rules', t('cc_rules')], ['scale', t('cc_scale')]]} testid="dash-fmt-cc" />
@@ -151,11 +156,18 @@ export default function WidgetEditor({ b, desc, filters, onDone, onCancel, gantt
         {overlap ? <p className="dshb-ed-warn" role="status" data-testid="dash-fmt-overlap">{t('overlap')}</p> : null}
         <span><button type="button" className="btn sm" disabled={rules.length >= 8} data-testid="dash-fmt-rule-add" onClick={() => setF({ rules: [...rules, { when: 'below', at: 5, color: '#DC2626' }] }, t('toast_rule'))}>+ {t('rule_add')}</button></span>
         <p className="dshb-note">{t('rules_note')}</p>
-      </> : (
+      </> : <>
         <div className="row" role="group" aria-label={t('cc_scale')}>
-          {['low', 'mid', 'high'].map(k => <label key={k} className="dshb-radio"><input type="color" value={s3[k].toLowerCase()} onChange={e => setF({ scale3: { ...s3, [k]: e.target.value.toUpperCase() } }, t('toast_scale'))} />{t('s3_' + k)}</label>)}
+          {['low', 'mid', 'high'].map(k => <label key={k} className="dshb-radio"><input type="color" value={s3[k].toLowerCase()} data-testid={'dash-fmt-s3-' + k} onChange={e => setF({ scale3: { ...s3, [k]: e.target.value.toUpperCase() } }, t('toast_scale'))} />{t('s3_' + k)}</label>)}
           <span className="dshb-grad" style={{ background: `linear-gradient(90deg, ${s3.low}, ${s3.mid}, ${s3.high})` }} aria-hidden="true" />
-        </div>)}
+        </div>
+        <div className="row">
+          {field(t('s3_at'), <Input type="number" step="any" placeholder={t('s3_halfway')} value={s3.at ?? ''} style={{ width: 80 }} data-testid="dash-fmt-s3-at"
+            onChange={e => { const v = numOrNull(e.target.value); if (!Number.isNaN(v)) setF({ scale3: { ...s3, at: v } }, t('toast_scale')); }} />)}
+          {median != null ? <button type="button" className="btn sm" title={t('s3_median_hint')} data-testid="dash-fmt-s3-median" onClick={() => setF({ scale3: { ...s3, at: median } }, t('toast_scale'))}>{t('s3_median', { v: +median.toFixed(2) })}</button> : null}
+        </div>
+        <p className="dshb-note">{t('s3_note')}</p>
+      </>}
     </div>);
 
   const so = fmt.sort, tp = fmt.top;
