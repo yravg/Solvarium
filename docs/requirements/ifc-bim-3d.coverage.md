@@ -116,7 +116,7 @@ Missing in the row); **missing** = nothing; **out** = out of scope, with the rea
 
 | ID | Capability | Src | CadCraft (BimCraft) | Solvarium today | Status | Board | Stage |
 |---|---|---|---|---|---|---|---|
-| BIM-100 | BIM entries in the Model tab steps 1, 2 and 7 | owner (Model tab, IS21 to IS28) | n/a | missing: Model tab designed and parked; BIM only in Export (F12) tab IFC 4D binding | missing | BM11 | B1 |
+| BIM-100 | BIM entries in the Model tab steps 1, 2 and 7 | owner (Model tab, IS21 to IS28) | n/a | Exists: Model tab step 1 Model viewer, step 7 Model viewer: 4D, Link schedule to elements, Colour by (8683bf562). Missing: step 2 Zones from levels (needs ALICE zones) | partial | BM11 | B1 |
 | BIM-101 | Viewer runs in the browser with no server | P | yes: plain ES modules, no build step | Exists: F12 3D is pure canvas, no library | built | BM01 | — |
 
 ## K. Workspace shell, ribbon, docks (reference parity, added 2026-11-04)
@@ -190,7 +190,7 @@ Missing in the row); **missing** = nothing; **out** = out of scope, with the rea
 | BIM-170 | Information: Project Information (general, statistics, cost), Rename Project | W 0:13:02; H quick-review | unverified | Built: Project Information and Rename Project (BimDialogs.jsx, panes.js) | built | BM18 | B1 |
 | BIM-171 | Appearance: Element Colors (reset to saved, default, source), Texture Editor | W 0:13:02; H visual-processing | partial (colours) | Exists: Element Colors: colour, default, source, reset all, by GlobalId (ext.F187.colours; 3ea3590e7). Missing: Texture Editor (B2) | partial | BM18 | B2 |
 | BIM-172 | Modify: Sources, Families (rename, merge), Properties (reevaluate), Tools, Delete Elements, Set Relation, Systems (add / remove elements) | W 0:13:02; H quick-review | unverified | missing | missing | BM18 | B3 |
-| BIM-173 | Spatial: Edit Spatial Structure, Move to Building / Storey, Move Above / Below Storey | W 0:13:02; H quick-review | no | missing | missing | BM18 | B2 |
+| BIM-173 | Spatial: Edit Spatial Structure, Move to Building / Storey, Move Above / Below Storey | W 0:13:02; H quick-review | no | Built: Manage > Edit Spatial Structure (rename, add, reorder, remove empty storeys), Move to Building / Storey, Move Above / Below Storey, kept on the project, IFC unchanged (b6fec1919) | built | BM18 | B2 |
 | BIM-174 | Knowledge Base: Manage Templates (sets, breakdowns, takeoffs, clash, methodology) | H ribbon-view | no | Exists: task presets and templates (`src/agent/` presets). Missing: BIM templates | partial | BM18 | B3 |
 
 ## R. Schedule tab, Schedule Viewer, Schedule Animation
@@ -198,7 +198,7 @@ Missing in the row); **missing** = nothing; **out** = out of scope, with the rea
 | ID | Capability | Src | CadCraft (BimCraft) | Solvarium today | Status | Board | Stage |
 |---|---|---|---|---|---|---|---|
 | BIM-180 | Schedule Editor palette (the Schedule tab itself holds Zone Editor, Methodology Editor, Creation Template): New Schedule, Edit, Delete, Duplicate, Export, Report, Import (XER, MPP / XML, Excel); New Task, New Relation, Creation Wizard, Task Editor, Task Report; Schedule Settings (time, animation, colours) | W 0:16:40; H schedule | no | Exists: XER / XML / Excel import, Gantt, schedule settings (`src/io/`). Missing: BIM tab entries | partial | BM19 | B1 |
-| BIM-181 | Zone Editor, Methodology Editor, Creation Template, Smart Scheduling (generate the schedule from the model) | W 0:13:02, 0:24:55 | no | Exists: Model tab steps Zones, Methods, Generate (IS matrix). Missing: zones from model sets | partial | BM19 | B2 |
+| BIM-181 | Zone Editor, Methodology Editor, Creation Template, Smart Scheduling (generate the schedule from the model) | W 0:13:02, 0:24:55 | no | Exists: Zone Editor and Methodology Editor in the BIM Schedule tab open the ALICE zones and recipes (F185; 75cb7ae21). Missing: zones from model sets or levels, Creation Template (B3) | partial | BM19 | B2 |
 | BIM-182 | Schedule Editor palette linked to the model (select a task: its elements highlight) | W 0:16:40 | no | Built: select a task and its elements highlight, both ways (BimSchedule.jsx, links.js) | built | BM19 | B1 |
 | BIM-183 | Schedule Viewer overlay: week, month, completed cost, completed % | W 0:16:40, 0:35:36 | no | Exists: Schedule Viewer overlay by week and month, planned completed % (fourd.js). Missing: completed cost (B3, BIM-190) | partial | BM19 | B1 |
 | BIM-184 | Schedule Animation pane: display tasks, selection, task tree | W 0:16:40 | partial (4D slider) | Built: Schedule Animation pane, Display Tasks or Selection (BimAnimation.jsx; 33160d25b) | built | BM19 | B1 |
