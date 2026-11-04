@@ -28,6 +28,13 @@ ok(fx.gate.pass, 'fix-all gives a passing page: ' + JSON.stringify(fx.gate.failu
 ok(fx.fixed.includes('duplicate') && fx.fixed.includes('R12'), 'fix-all names what it fixed');
 ok(JSON.stringify(broken.widgets.map(w => w.id)).includes('dup'), 'the input page is not mutated');
 
+const ch = ws.filter(w => !['kpi', 'kpispark', 'bullet', 'table', 'chips', 'notes'].includes(w.form)).pop(); // the last chart: relayout keeps it beside the added one
+const twoScales = { ...good, widgets: ws.map(w => (w.id === ch.id ? { ...w, format: { axes: { y: { min: 0, max: 1e6 } } } } : w)).concat({ ...ch, id: 'side', query: { ...ch.query, top: 3 }, layout: { ...ch.layout, x: (ch.layout.x + 6) % 12 } }) };
+const sc = gatePage(twoScales, P, S, ctx).failures.filter(f => f.rule === 'R8' && f.scale);
+ok(sc.length === 2 && sc[0].scale.max === sc[1].scale.max, 'R8: both side-by-side charts fail with one shared scale: ' + JSON.stringify(sc.map(f => f.scale)));
+const fs8 = fixAll(twoScales, P, S, ctx), ax = fs8.page.widgets.filter(w => w.id === ch.id || w.id === 'side').map(w => JSON.stringify(w.format.axes.y));
+ok(fs8.fixed.includes('R8') && !fs8.gate.failures.some(f => f.rule === 'R8') && ax.length === 2 && ax[0] === ax[1], 'fix-all applies the shared scale: ' + ax.join(' / '));
+
 console.log('profile and lessons');
 const pr = profileOf(P, ctx, [{ kind: 'dash', record: { audience: 'client', avoid: ['pie'] } }, { kind: 'analysis', record: {} }]);
 ok(pr.baseline && pr.audience === 'client' && pr.avoid[0] === 'pie' && pr.kind === 'building', 'profile reads baseline, remembered audience, avoided forms');
