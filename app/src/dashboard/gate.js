@@ -54,13 +54,30 @@ export function gateTile(w, res, ctx = {}, look = DEFAULT_STYLE) {
   return f;
 }
 
-/** a page -> { pass, failures } on this project */
+// the value range a chart draws (an axis bound set in Format wins; bars start at zero) -> [lo, hi] | null (not a chart with values)
+const NO_AXIS = new Set([...STATUS, ...ACTION, 'pie', 'donut']);
+function rangeOf(w, res) {
+  const v = NO_AXIS.has(w.form) ? [] : res.series.flatMap(s => s.pts.map(p => +p.v)).filter(Number.isFinite);
+  if (!v.length) return null;
+  const y = (w.format && w.format.axes && w.format.axes.y) || {}, lo = Math.min(...v);
+  return [y.min != null ? y.min : BARS.has(w.form) ? Math.min(0, lo) : lo, y.max != null ? y.max : Math.max(...v)];
+}
+
+/** a page -> { pass, failures } on this project (an R8 shared-scale failure carries scale: { min, max } for fix-all) */
 export function gatePage(page, project, schedule, ctx = {}) {
-  const ws = page.widgets || [], look = page.style || DEFAULT_STYLE, failures = [], seen = new Map();
+  const ws = page.widgets || [], look = page.style || DEFAULT_STYLE, failures = [], seen = new Map(), rows = new Map();
   for (const w of ws) {
-    failures.push(...gateTile(w, evaluateQuery(project, schedule, w.query, ctx), ctx, look));
+    const res = evaluateQuery(project, schedule, w.query, ctx), r = rangeOf(w, res);
+    failures.push(...gateTile(w, res, ctx, look));
+    if (r && w.layout) { const k = w.layout.y + '|' + w.form + '|' + (res.unit || ''); rows.set(k, [...(rows.get(k) || []), { w, r }]); }
     const k = w.form + JSON.stringify(w.query);
     if (seen.has(k)) failures.push({ rule: 'duplicate', tile: w.id, why: 'the same tile as ' + seen.get(k), fix: 'drop the duplicate' }); else seen.set(k, w.id);
+  }
+  // R8 shared scale: charts of one form and unit side by side are compared, so they draw on one value range
+  for (const g of rows.values()) {
+    if (g.length < 2 || g.every(x => x.r[0] === g[0].r[0] && x.r[1] === g[0].r[1])) continue;
+    const scale = { min: Math.min(...g.map(x => x.r[0])), max: Math.max(...g.map(x => x.r[1])) };
+    for (const { w } of g) failures.push({ rule: 'R8', tile: w.id, why: 'compared side by side with ' + g.filter(x => x.w !== w).map(x => x.w.id).join(', ') + ' on another scale', fix: 'give the charts in this row one scale (' + scale.min + ' to ' + scale.max + ')', scale });
   }
   if (ws.length < 7 || ws.length > 9) failures.push({ rule: 'R12', tile: null, why: ws.length + ' tiles; a page holds 7-9', fix: ws.length < 7 ? 'add tiles that answer the question' : 'move tiles to another page' });
   const order = [...ws].sort((a, b) => a.layout.y - b.layout.y || a.layout.x - b.layout.x).map(w => rank(w.form));

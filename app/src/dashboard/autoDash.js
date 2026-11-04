@@ -1,6 +1,6 @@
 // AUTO-DASH AD-03 / AD-12 / AD-21 / step 7: the gallery, fix-all, the drafted-template save and the auto dashboard. Pure (storage handed in).
 //   galleryOf(project, schedule, ctx, { question?, audience?, kind? })  -> [{ spec, page, gate, dropped }]  the specs the filters keep, filled + gated
-//   fixAll(page, project, schedule, ctx)       -> { page, fixed: [rule], gate }  the fixes the gate can make itself (form swap, decoration, axis,
+//   fixAll(page, project, schedule, ctx)       -> { page, fixed: [rule], gate }  the fixes the gate can make itself (form swap, decoration, axis, shared scale,
 //                                                 duplicates, empty tiles, order); R1 / fit stay for the user (a title needs words)
 //   profileOf(project, ctx, lessons)           -> { kind, tier, baseline, audience, avoid }  what Skedy reads before it picks
 //   autoDash(env, { audience?, lessons? })     -> { ok, reply }  one page from the passing templates that fit, a reason per tile, a pending proposal
@@ -35,7 +35,7 @@ export function fixAll(page, project, schedule, ctx = {}) {
     if (bad('R3', w.id) || bad('R6', w.id)) { form = 'ranked'; fixed.add(bad('R3', w.id) ? 'R3' : 'R6'); }
     if (bad('R4', w.id)) { form = 'bullet'; fixed.add('R4'); }
     if (bad('R7', w.id)) { if (fmt.tile) fmt.tile = { ...fmt.tile, shadow: 'none' }; delete fmt.labels; if (fmt.axes && fmt.axes.x) fmt.axes = { ...fmt.axes, x: { ...fmt.axes.x, grid: false } }; fixed.add('R7'); }
-    if (bad('R8', w.id)) { fmt.axes = { ...fmt.axes, y: { ...fmt.axes.y, min: 0 } }; fixed.add('R8'); }
+    if (g0.failures.some(f => f.rule === 'R8' && f.tile === w.id && !f.scale)) { fmt.axes = { ...fmt.axes, y: { ...fmt.axes.y, min: 0 } }; fixed.add('R8'); }
     if (bad('R5', w.id) || bad('R2', w.id) || bad('contrast', w.id)) { delete fmt.series; if (fmt.tile) { const { bg, ...t } = fmt.tile; fmt.tile = t; } fixed.add('colour'); }
     const { colors, ...opt } = w.options || {}, keepOpt = bad('R2', w.id) || bad('contrast', w.id) ? opt : w.options;
     return { ...w, form, format: fmt, ...(keepOpt ? { options: keepOpt } : {}) };
@@ -47,8 +47,14 @@ export function fixAll(page, project, schedule, ctx = {}) {
   if (ws.length > 9) { ws = ws.slice(0, 9); fixed.add('R12'); }
   const before = JSON.stringify(ws.map(w => w.id)), out = relayout(ws);
   if (JSON.stringify(out.map(w => w.id)) !== before || g0.failures.some(f => f.rule === 'R12' && !f.tile)) fixed.add('R12');
-  const p = { ...page, widgets: out };
-  return { page: p, fixed: [...fixed], gate: gatePage(p, project, schedule, ctx) };
+  let p = { ...page, widgets: out }, g = gatePage(p, project, schedule, ctx);
+  // R8 shared scale, on the final rows: the gate hands the range the compared charts share
+  const sc = new Map(g.failures.filter(f => f.rule === 'R8' && f.scale).map(f => [f.tile, f.scale]));
+  if (sc.size) {
+    p = { ...p, widgets: out.map(w => (sc.has(w.id) ? { ...w, format: { ...w.format, axes: { ...(w.format.axes || {}), y: { ...((w.format.axes || {}).y || {}), ...sc.get(w.id) } } } } : w)) };
+    g = gatePage(p, project, schedule, ctx); fixed.add('R8');
+  }
+  return { page: p, fixed: [...fixed], gate: g };
 }
 
 export const AVOID_AFTER = 2; // A04: a form removed or switched away from twice is avoided

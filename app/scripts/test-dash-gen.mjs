@@ -73,6 +73,7 @@ const BAD = [
   ['R6', 'categories on a time chart', swap(chart, { form: 'line', query: C.C37.query, catalogue: 'C37' })],
   ['R7', 'drop shadow', swap(chart, { format: { tile: { shadow: 'soft' } } })],
   ['R8', 'bar axis not from zero', swap(chart, { form: 'histogram', format: { axes: { y: { min: 10 } } } })],
+  ['R8', 'side-by-side charts on two scales', plus({ ...chart, id: 'side', query: { ...chart.query, top: 3 }, format: { axes: { y: { min: 0, max: 1e6 } } }, layout: { ...chart.layout, x: (chart.layout.x + 6) % 12 } })],
   ['R9', 'KPI without a delta', swap(kpi, { title: 'Critical 0' })],
   ['R10', 'DCMA without guidance', plus(tile('C36', { form: 'kpi', title: 'DCMA pass 86 % (-14)' }))],
   ['R11', 'empty tile', plus(tile('C03', { title: 'Material 0 t' }))],
