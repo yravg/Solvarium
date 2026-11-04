@@ -198,8 +198,11 @@ export function overviewPage() {
 
 // ---------------------------------------------------------------- personal copies (DSH-006): one per user and project, in this browser
 const readAll = (storage) => { try { const j = JSON.parse(storage.getItem(PERSONAL_KEY) || '{}'); return isObj(j) ? j : {}; } catch { return {}; } };
-export function readPersonal(storage, code) { const x = readAll(storage)[code]; return isObj(x) ? boardsOf({ boards: x }) : null; }
-export function writePersonal(storage, code, boards) {
-  const all = readAll(storage); if (boards) all[code] = { pages: boards.pages }; else delete all[code];
+// the local user keeps the bare project code, so the copies made before accounts still read; a signed-in user (state/ganttLayouts.js gtUser) gets their own
+const slot = (code, user) => (user && user !== 'local' ? user + ' · ' + code : code);
+export function readPersonal(storage, code, user) { const x = readAll(storage)[slot(code, user)]; return isObj(x) ? boardsOf({ boards: x }) : null; }
+/** boards = null deletes the copy; "Reset to shared" writes the shared boards over it */
+export function writePersonal(storage, code, boards, user) {
+  const all = readAll(storage), k = slot(code, user); if (boards) all[k] = { pages: boards.pages }; else delete all[k];
   try { storage.setItem(PERSONAL_KEY, JSON.stringify(all)); return true; } catch { return false; } // storage full or blocked: the copy stays in memory only
 }

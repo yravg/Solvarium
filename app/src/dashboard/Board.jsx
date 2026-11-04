@@ -297,13 +297,15 @@ function Present({ b, pages, start, onLeave }) {
 // ---------------------------------------------------------------- the Dashboard tab body
 export default function Board({ b, c, page, setPage, overview }) {
   const [edit, setEdit] = React.useState(false), [panel, setPanel] = React.useState(null), [present, setPresent] = React.useState(false), [printing, setPrinting] = React.useState(null);
-  const [mine, setMine] = React.useState(() => (typeof localStorage === 'undefined' ? null : B.readPersonal(localStorage, b.code)));
-  const [viewMine, setViewMine] = React.useState(!!mine && b.ro);
+  // DSH-006 (D4: shared and personal): every role may keep a personal copy per user and project in this browser; a viewer opens on theirs
+  const readMine = () => (store() ? B.readPersonal(store(), b.code, b.user) : null);
+  const [mine, setMine] = React.useState(readMine), [viewMine, setViewMine] = React.useState(!!mine && b.ro);
+  React.useEffect(() => { const m = readMine(); setMine(m); setViewMine(!!m && b.ro); }, [b.code, b.user, b.ro]); // eslint-disable-line react-hooks/exhaustive-deps
+  const keepMine = (m) => { if (store()) B.writePersonal(store(), b.code, m, b.user); setMine(m); };
   const gridRef = React.useRef(null), [local, setLocal] = React.useState({}); // a viewer's filters: on screen only, the shared board is read-only
-  const personal = b.ro && viewMine && !!mine, boards = personal ? mine : b.boards, ro = b.ro && !personal;
-  const save = (next, label, legacy) => {
-    if (personal) { const n = B.boardsOf({ boards: next }); B.writePersonal(localStorage, b.code, n); setMine(n); } else b.save(next, label, legacy);
-  };
+  const personal = viewMine && !!mine, boards = personal ? mine : b.boards, ro = b.ro && !personal;
+  const save = (next, label, legacy) => { if (personal) keepMine(B.boardsOf({ boards: next })); else b.save(next, label, legacy); }; // a copy edit never reaches ext.DASH
+  const makeCopy = () => { keepMine(mine || { pages: b.boards.pages }); setViewMine(true); };
   const putPage = (pg, label) => save({ pages: boards.pages.map(x => (x.id === pg.id ? pg : x)) }, label);
   const cur = boards.pages.find(p => p.id === page) || null, legacy = !cur && c.state.pages.find(p => p.id === page);
   const view = cur && ro && local[cur.id] ? { ...cur, filters: local[cur.id] } : cur;
@@ -338,6 +340,12 @@ export default function Board({ b, c, page, setPage, overview }) {
   const presentPages = boards.pages.filter(p => p.widgets.length);
   const lockTip = ro ? tr('ws.wc.db_ro_reason') : undefined;
   const fams = [...new Set(CATALOGUE.map(r => r.family))];
+  // the Shared / My copy switch sits under More (canvas D01: the page toolbar stays one row); My copy makes the copy when there is none
+  const copySwitch = (
+    <span className="dsh-zoom" role="group" aria-label={tr('ws.wc.db_v_label')}>
+      <button type="button" className={'btn' + (personal ? '' : ' primary')} aria-pressed={!personal} onClick={() => setViewMine(false)} data-testid="dash-view-shared">{tr('ws.wc.db_v_shared')}</button>
+      <button type="button" className={'btn' + (personal ? ' primary' : '')} aria-pressed={personal} title={mine ? undefined : tr('ws.wc.db_copy')} onClick={makeCopy} data-testid="dash-view-mine">{tr('ws.wc.db_v_mine')}</button>
+    </span>);
   const actions = (
     <>
       {onOverview && !cur ? <button type="button" className="btn" disabled={ro} title={lockTip} onClick={editOverview} data-testid="dash-edit">{tr('ws.wc.db_edit')}</button> : null}
@@ -359,14 +367,14 @@ export default function Board({ b, c, page, setPage, overview }) {
     </>);
   return (
     <>
-      {b.ro ? (
+      {b.ro || personal ? (
         <div className="dshb-lock" role="status" data-testid="dash-lock">
-          {personal ? <><span>{tr('ws.wc.db_mine')}</span><button type="button" className="btn sm" onClick={() => setViewMine(false)}>{tr('ws.wc.db_shared')}</button>
-            <button type="button" className="btn sm" onClick={() => { B.writePersonal(localStorage, b.code, null); setMine(null); setViewMine(false); }}>{tr('ws.wc.db_drop_copy')}</button></>
+          {personal ? <><span>{tr('ws.wc.db_mine')}</span><button type="button" className="btn sm" title={tr('ws.wc.db_reset_shared_tip')} onClick={() => keepMine({ pages: b.boards.pages })} data-testid="dash-reset-shared">{tr('ws.wc.db_reset_shared')}</button>
+            <button type="button" className="btn sm" onClick={() => { keepMine(null); setViewMine(false); }}>{tr('ws.wc.db_drop_copy')}</button></>
             : <><b>{tr('ws.wc.db_ro')}</b><span>— {tr('ws.wc.db_ro_text')}</span>
-              <button type="button" className="btn sm" data-testid="dash-copy" onClick={() => { const m = mine || { pages: b.boards.pages }; B.writePersonal(localStorage, b.code, m); setMine(m); setViewMine(true); }}>{tr('ws.wc.db_copy')}</button></>}
+              <button type="button" className="btn sm" data-testid="dash-copy" onClick={makeCopy}>{tr('ws.wc.db_copy')}</button></>}
         </div>) : null}
-      <PageBar c={c} page={cur ? cur.id : legacy ? legacy.id : 'overview'} setPage={(p) => { setPage(p); setPanel(null); setEdit(false); }} boards={boards.pages} onAddPage={ro ? null : addPage}>{actions}</PageBar>
+      <PageBar c={c} page={cur ? cur.id : legacy ? legacy.id : 'overview'} setPage={(p) => { setPage(p); setPanel(null); setEdit(false); }} boards={boards.pages} onAddPage={ro ? null : addPage} moreItems={copySwitch}>{actions}</PageBar>
       {editing ? (
         <div className="dshb" data-testid="dash-board" style={{ zoom: c.state.zoom / 100 }}>
           <WidgetEditor key={prop.t + ':' + prop.dash.hash} b={b} desc={propWidget} filters={propPage.filters} onDone={(d) => b.reviseProposal(prop.t, d)} onCancel={b.closeProposalEdit} />

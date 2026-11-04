@@ -57,8 +57,8 @@ try {
   await pg.focus('[data-testid="dash-more"]'); await pg.keyboard.press('Enter');
   await pg.waitForSelector('[data-testid="dash-recalc"]', { state: 'visible' });
   const reach = [];
-  for (let i = 0; i < 6; i++) { await pg.keyboard.press('Tab'); reach.push(await pg.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-testid'))); }
-  ok(['dash-recalc', 'dash-zoom-in', 'dash-layout-load', 'dash-layout-name'].every(id => reach.includes(id)), 'Tab walks through every folded control (' + reach.join(', ') + ')');
+  for (let i = 0; i < 8; i++) { await pg.keyboard.press('Tab'); reach.push(await pg.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-testid'))); }
+  ok(['dash-recalc', 'dash-zoom-in', 'dash-layout-load', 'dash-layout-name', 'dash-view-shared', 'dash-view-mine'].every(id => reach.includes(id)), 'Tab walks through every folded control (' + reach.join(', ') + ')');
   ok(await pg.locator('[data-testid="dash-recalc"]').isHidden(), 'tabbing out of More closes it');
   await pg.focus('[data-testid="dash-more"]'); await pg.keyboard.press('Enter'); await pg.keyboard.press('Tab');
   await shot('after-more');
@@ -153,6 +153,30 @@ try {
   await pg.evaluate(() => window.__wsApp.setState({ role: 'planner' }));
   await back();
   ok(await pg.locator('[data-testid="dash-lock"]').count() === 0, 'a planner has no lock');
+
+  console.log('personal copy for an editor too (DSH-006, D4): Shared / My copy, Reset to shared');
+  const sharedN = () => pg.evaluate((id) => window.__wsApp.project.ext.DASH.boards.pages.find(p => p.id === id).widgets.length, pageId);
+  const tilesN = () => pg.locator('[data-testid="dash-grid"] section.dshb-tile').count();
+  const n0 = await sharedN();
+  const view = async (k) => { if (await pg.locator('[data-testid="dash-view-' + k + '"]').isHidden()) await pg.click('[data-testid="dash-more"]'); await pg.click('[data-testid="dash-view-' + k + '"]'); };
+  await pg.click('[data-testid="dash-more"]');
+  ok(await pg.getAttribute('[data-testid="dash-view-shared"]', 'aria-pressed') === 'true', 'an editor opens the shared board; the Shared / My copy switch is under More (the toolbar stays one row)');
+  await view('mine');
+  await pg.waitForSelector('[data-testid="dash-lock"]');
+  ok(await pg.getAttribute('[data-testid="dash-view-mine"]', 'aria-pressed') === 'true' && !(await pg.isDisabled('[data-testid="dash-edit"]')), 'My copy: the personal copy, editable');
+  await pg.selectOption('[data-testid="dash-add-element"]', 'C25');
+  await pg.waitForFunction((n) => document.querySelectorAll('[data-testid="dash-grid"] section.dshb-tile').length === n + 1, n0);
+  ok(await sharedN() === n0, 'a widget added on My copy leaves the shared board unchanged (' + n0 + ' widgets)');
+  await shot('after-personal-editor');
+  await view('shared');
+  ok(await tilesN() === n0, 'Shared shows the shared board again');
+  await view('mine');
+  ok(await tilesN() === n0 + 1, 'My copy keeps its edit');
+  await pg.click('[data-testid="dash-reset-shared"]');
+  await pg.waitForFunction((n) => document.querySelectorAll('[data-testid="dash-grid"] section.dshb-tile').length === n, n0);
+  ok(await pg.locator('[data-testid="dash-reset-shared"]').count() === 1, 'Reset to shared: the copy is the shared board again, still My copy');
+  await view('shared');
+  ok(await pg.locator('[data-testid="dash-lock"]').count() === 0, 'back on the shared board');
 
   console.log('overview Edit / Reset (DSH-001) and drill-down (DSH-005)');
   await pg.click('[data-testid="dash-page-overview"]');
