@@ -36,10 +36,15 @@ Roadmap: [../roadmap/auto-dash.md](../roadmap/auto-dash.md).
 - Step 3 follow-ups: dashChat aliases for the four forms (test:dashboard-agent 152, 5 evalset cases); cost and cash bridges checked on an F34 actual-cost archive and F64 tranches (test:dash-data 199). No code change was needed in the bridges.
 - Step 3: message titles (R1, e.g. "Finish moved +12 wd") are left to step 4 (grammar); the tiles use the widget title.
 
+- Step 4: every template is 7 tiles (3 KPI, 2 cause, 1 project-kind chart, 1 action table, R12 7-9); the audience changes one KPI (disjoint pools), the kind one chart, so all 300 differ. Data tier is not a count axis: each slot falls back to the first candidate with data that passes the tile rules.
+- Step 4: a KPI delta (R9) comes from the baseline series, else a named target (DCMA 100 % "vs guidance", finish slip 0), else the previous time point; a KPI with none of these is not used.
+- Step 4: text fit is estimated (12 px, 0.56 em per character, 1200 px board), not measured; the shared-scale part of R8 is not checked.
+- Step 4: the A01 gallery (AD-03) and fix-all (AD-12) move to steps 5-7; both modules are on check-dead KEEP until then. What's new AD-04 is marked "soon".
+
 ## Known failures
 
 None. (test-dash-format-ui flake fixed: Vite HMR reload from other sessions; HMR socket blocked.)
 
 ## Next step
 
-Step 4: grammar + gate (roadmap step 4).
+Step 5: generative layer (roadmap step 5): model drafts pass normalizeDashArgs and gatePage (app/src/dashboard/gate.js).
