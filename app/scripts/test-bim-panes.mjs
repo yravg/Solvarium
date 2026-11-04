@@ -8,6 +8,7 @@ import { buildModel, boundsOf, boundsOfIds, elementAt } from '../src/bim/scene3d
 import { levelsOf, linksOf, linkTo, unlink, countsOf, previewRule } from '../src/bim/links.js';
 import { groupKey, fourD } from '../src/workspace/logic/ifcBind.js';
 import { statesAt, overlayAt } from '../src/bim/fourd.js';
+import { cleanBreakdowns, groupTree, colourMap, propsOf, nextBreakdownId, PALETTE } from '../src/bim/breakdowns.js';
 import { cleanSets, setsOf, addSet, editSet, removeSet, moveSet, copySets, pasteSets, ruleIds, modelSig, setTree } from '../src/bim/sets.js';
 import { DEFAULT_SETTINGS as DEFAULT_GANTT, normalizeSettings } from '../src/analysis/gantt/settings.js';
 import { catalog } from '../src/workspace/logic/tableEngine.js';
@@ -138,6 +139,25 @@ ok(overlayAt(own, cpm4, '2024-07-15', 20).month === 2 && overlayAt(own, cpm4, '2
   const dirty = cleanSets([{ id: 'a', kind: 'set', parent: 'b', guids: ['x', 3] }, { id: 'b', kind: 'set' }, { id: 'c', kind: 'nope' }, { id: 'd', kind: 'smart', rules: [{ field: 'Bad' }, { field: 'Category', value: 'IfcWall', mode: 'X' }] }, { id: 'e', kind: 'folder', parent: 'f' }, { id: 'f', kind: 'folder', parent: 'e' }]);
   ok(dirty.length === 5 && dirty[0].parent === '' && dirty[0].guids.join() === 'x' && dirty[2].rules.length === 1 && dirty[2].rules[0].mode === 'Inclusive' && dirty[3].parent === '' , 'clean: unknown kind and rule dropped, parent must be a folder, loops broken');
   ok(setsOf({ ext: { F187: { sets: s } } }).length === 3 && setsOf(null).length === 0, 'setsOf reads ext.F187.sets');
+}
+
+// B2 Custom Breakdowns (BM15, BIM-140, 141): src/bim/breakdowns.js
+{
+  const ix = [{ id: 1, cls: 'IfcColumn', family: 'Concrete:300' }, { id: 2, cls: 'IfcColumn', family: 'Concrete:300' }, { id: 3, cls: 'IfcSlab', family: 'Floor:200' }, { id: 4, cls: 'IfcWall', family: '' }];
+  const lv = new Map([[1, 'Level 1'], [2, 'Level 2'], [3, 'Level 2'], [4, 'Level 1']]);
+  const vals = { NetVolume: { 1: 2.5, 2: 7, 3: '12.0', 4: 'n/a' }, Mark: { 1: 'C-01', 2: 'C-02', 3: 'S-01' } };
+  const [bd] = cleanBreakdowns([{ id: 'b1', name: 'Works by level', rules: [{ by: 'Building Level' }, { by: 'Category' }] }]);
+  const t = groupTree(bd, ix, lv, vals);
+  ok(t.root.label === 'Breakdown: Works by level' && t.root.children.map(c => c.label + ' (' + c.ids.length + ')').join() === 'Level 1 (2),Level 2 (2)', 'groups by Building Level with counts');
+  ok(t.leaves.map(l => l.key).join() === 'Level 1 / Column,Level 1 / Wall,Level 2 / Column,Level 2 / Slab' && t.leaves[0].colour === PALETTE[0] && t.leaves[1].colour === PALETTE[1], 'nested Category leaves, palette colours in tree order');
+  const rg = groupTree(cleanBreakdowns([{ id: 'b2', name: 'Volume', colour: 'Gradient', rules: [{ by: 'Property Range', prop: 'NetVolume', step: 5 }] }])[0], ix, lv, vals);
+  ok(rg.leaves.map(l => l.label + ':' + l.ids.join('')).join() === '0 – 5:1,5 – 10:2,10 – 15:3,(no value):4', 'Property Range buckets numbers; text and missing values go to (no value), last');
+  ok(rg.leaves[0].colour === '#2563eb' && rg.leaves[3].colour === '#9CA3AF', 'Gradient runs blue to red; no value is grey');
+  const sub = groupTree(cleanBreakdowns([{ id: 'b3', name: 'Mark', rules: [{ by: 'Property', prop: 'Mark', start: 1, len: 1 }], legend: { C: '#000000', bad: 'red' } }])[0], ix, lv, vals);
+  ok(sub.leaves.map(l => l.label + l.ids.length).join() === 'C2,S1,(no value)1' && sub.leaves[0].colour === '#000000', 'Property substring (start 1, length 1); a legend colour wins');
+  ok(colourMap(sub.leaves).get(2) === '#000000' && colourMap(sub.leaves).size === 4, 'colourMap: every element of a leaf gets its colour');
+  ok(cleanBreakdowns([{ id: 'x', rules: [{ by: 'Property' }] }, { id: 'y', rules: [{ by: 'Family' }], legend: { a: 'nope' } }]).map(b => b.id + Object.keys(b.legend).length).join() === 'y0', 'clean: a property rule needs a name, a breakdown needs a rule, bad colours dropped');
+  ok(propsOf(cleanBreakdowns([{ id: 'z', rules: [{ by: 'Property', prop: 'Mark' }, { by: 'Property Range', prop: 'NetVolume' }, { by: 'Category' }] }])[0]).join() === 'Mark,NetVolume' && nextBreakdownId([{ id: 'b4' }]) === 'b5', 'propsOf lists the properties to load; ids b1..');
 }
 
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');

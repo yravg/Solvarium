@@ -4,6 +4,7 @@
 //   boundsOf(model) / viewPose(bounds, view, camera, target?) -> { position, target, near, far } that frames the model, or null when empty
 //   setRenderMode(model, mode) / setOpacity(model, pct) / select(model, ids) / elementAt(model, raycaster) / disposeModel(model)
 //   setStates(model, states, colours): the 4D colours of step 6 under the selection
+//   setColours(model, colours, only): the colour-coded views (Custom Breakdowns), the same layer as the 4D states
 import * as THREE from 'three';
 
 export const VIEWS = ['Top', 'Bottom', 'Front', 'Back', 'Left', 'Right', 'Isometric'];
@@ -64,7 +65,7 @@ export function viewPose(bounds, view, camera, target) {
 
 const allMats = (model) => [...model.materials, model.highlight, ...Object.values(model.stateMats || {})];
 const baseOf = (mesh) => mesh.userData.dimmed || mesh.userData.base || mesh.userData.mat;
-const showOf = (mesh) => !mesh.userData.userHidden && !mesh.userData.stateHidden;
+const showOf = (mesh) => !mesh.userData.userHidden && !mesh.userData.stateHidden && !mesh.userData.colourHidden;
 
 export function setRenderMode(model, mode) {
   for (const m of allMats(model)) { m.wireframe = mode === 'Wireframe'; m.needsUpdate = true; }
@@ -123,6 +124,19 @@ export function setStates(model, states, c = {}) {
   }
   repaint(model);
   model.states = states;
+}
+
+/** Colour-coded views (BIM-141): colours = Map elementId -> '#rrggbb' (a Custom Breakdown), or null to end them; only = hide the
+*  elements without a colour (Show Only Colored Elements). Same layer as the 4D states: under Isolate With Dim and the selection. */
+export function setColours(model, colours, only = false) {
+  for (const mesh of model.group.children) {
+    const c = colours ? colours.get(mesh.userData.id) : null;
+    mesh.userData.base = c && HEX.test(c) ? stateMat(model, 'c' + c.toLowerCase(), c, 1) : null;
+    mesh.userData.colourHidden = !!colours && only && !c;
+    mesh.visible = showOf(mesh);
+  }
+  repaint(model);
+  model.colours = colours;
 }
 
 /** Isolate With Dim (BIM-153): every element outside ids is drawn as a grey ghost; null ends it. Over the 4D colours, under the selection. */

@@ -4,7 +4,8 @@
 //   { id, op: 'props', model, el } -> { id, ok, props } (engine.js properties) for the model that open id made
 //   { id, op: 'close' }        -> frees the model that open id made, if it is still the open one (no reply)
 //   { id, op: 'find', model, ids, q } -> { id, ok, ids } (engine.js findElements over `ids`)
-import { loadEngine, openModel, meshes, spatialTree, elementIndex, properties, findElements, unitScales } from './engine.js';
+//   { id, op: 'values', model, ids, prop } -> { id, ok, values } (engine.js propValues: { elementId: value })
+import { loadEngine, openModel, meshes, spatialTree, elementIndex, properties, findElements, propValues, unitScales } from './engine.js';
 
 let model = null, openId = 0;
 const close = () => { if (model) model.close(); model = null; };
@@ -12,10 +13,11 @@ const fail = (id, e) => self.postMessage({ id, ok: false, code: (e && e.code) ||
 
 self.onmessage = async ({ data }) => {
   if (data.op === 'close') { if (data.id === openId) close(); return; }
-  if (data.op === 'props' || data.op === 'find') {
+  if (data.op === 'props' || data.op === 'find' || data.op === 'values') {
     if (!model || data.model !== openId) { fail(data.id, Object.assign(new Error('the model is closed'), { code: 'closed' })); return; }
     try {
       if (data.op === 'props') self.postMessage({ id: data.id, ok: true, props: properties(model, data.el) });
+      else if (data.op === 'values') self.postMessage({ id: data.id, ok: true, values: propValues(model, data.ids, data.prop) });
       else self.postMessage({ id: data.id, ok: true, ids: findElements(model, data.ids, data.q) });
     } catch (e) { fail(data.id, e); }
     return;

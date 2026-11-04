@@ -3,12 +3,12 @@
 // Home = Isometric, F = Fit. Selection Mode: a left drag draws a window (left to right: elements inside, right to left: elements it
 // touches, BIM-151). projection 'Perspective' | 'Ortho' (BIM-114); rotateType moves the orbit centre before a rotate (ours: the
 // reference names the tool, not its choices). The parent drives it through a ref: view(name), zoomTo(ids).
-// Test hooks: data-view, data-render, data-opacity, data-tris, data-4d (the element states shown), data-proj, data-rotate.
+// Test hooks: data-view, data-render, data-opacity, data-tris, data-4d (the element states shown), data-paint (coloured elements), data-proj, data-rotate.
 import React from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { tr } from '../../i18n/index.js';
-import { buildModel, boundsOf, boundsOfIds, viewPose, setRenderMode, setOpacity, select, setHidden, setStates, setDim, elementAt, elementsInRect, disposeModel } from '../../bim/scene3d.js';
+import { buildModel, boundsOf, boundsOfIds, viewPose, setRenderMode, setOpacity, select, setHidden, setStates, setColours, setDim, elementAt, elementsInRect, disposeModel } from '../../bim/scene3d.js';
 
 const BUTTONS = {
   nav: { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN },
@@ -19,7 +19,7 @@ const BUTTONS = {
 };
 export const ROTATE_TYPES = ['Around Target', 'Around Model Centre', 'Around Selection'];
 
-const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, render, opacity, selected, hidden, locked, settings, labelOf, onPick, onWindow, onContext, onError, states, colours, dim, projection = 'Perspective', rotateType = ROTATE_TYPES[0] }, ref) {
+const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, render, opacity, selected, hidden, locked, settings, labelOf, onPick, onWindow, onContext, onError, states, colours, paint, dim, projection = 'Perspective', rotateType = ROTATE_TYPES[0] }, ref) {
   const wrap = React.useRef(null), cv = React.useRef(null), s = React.useRef(null);
   const [view, setView] = React.useState('Isometric'), [tris, setTris] = React.useState(0), [tip, setTip] = React.useState(null), [rect, setRect] = React.useState(null);
 
@@ -140,6 +140,8 @@ const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, ren
   React.useEffect(() => { const c = s.current; if (c) { c.selected = selected; select(c.model, selected); c.draw(); } }, [selected, meshes]);
   React.useEffect(() => { const c = s.current; if (c && hidden) { setHidden(c.model, hidden); c.draw(); } }, [hidden, meshes]);
   React.useEffect(() => { const c = s.current; if (c && (states || c.model.states)) { setStates(c.model, states || null, colours); c.draw(); } }, [states, colours, meshes]);
+  // colour-coded views (BIM-141): after the 4D effect, which they replace (the window never passes both)
+  React.useEffect(() => { const c = s.current; if (c && (paint || c.model.colours)) { setColours(c.model, paint ? paint.colours : null, !!(paint && paint.only)); if (!paint && c.model.states) setStates(c.model, c.model.states, colours); c.draw(); } }, [paint, meshes]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { const c = s.current; if (c && (dim || c.model.dim)) { setDim(c.model, dim || null); c.draw(); } }, [dim, meshes]);
   React.useEffect(() => { if (s.current) { s.current.locked = locked || new Set(); s.current.tooltip = !!(settings && settings.tooltip); if (!s.current.tooltip) setTip(null); } }, [locked, settings, meshes]);
   React.useEffect(() => { const c = s.current; if (c && settings) { c.model.highlight.color.set(settings.selection); c.draw(); } }, [settings, meshes]);
@@ -147,7 +149,7 @@ const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, ren
 
   return (
     <div ref={wrap} className={'bim-3d bg-' + ((settings && settings.background) || 'Gradient').toLowerCase()} data-testid="bim-3d" data-view={view} data-render={render} data-opacity={opacity} data-tris={tris} data-mode={mode}
-      data-4d={states ? [...states.values()].sort().join() : ''} data-proj={projection} data-rotate={rotateType} data-dim={dim ? dim.size : ''}>
+      data-4d={states ? [...states.values()].sort().join() : ''} data-proj={projection} data-rotate={rotateType} data-dim={dim ? dim.size : ''} data-paint={paint ? paint.colours.size + (paint.only ? ' only' : '') : ''}>
       <canvas ref={cv} tabIndex={0} role="img" aria-label={label} aria-describedby="bim-3d-keys" data-testid="bim-canvas" />
       <span id="bim-3d-keys" hidden>{tr('ws.bim.keys')}</span>
       {rect ? <div className={'bim-rect' + (rect.touching ? ' touch' : '')} data-testid="bim-rect" style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }} /> : null}
