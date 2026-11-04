@@ -21,6 +21,7 @@
     "test:dash-forms": "node scripts/test-dash-forms.mjs",
     "test:dash-fixture": "node scripts/test-dash-fixture.mjs",
     "test:dash-forms-ui": "node scripts/test-dash-forms-ui.mjs",
+    "test:dash-interact": "node scripts/test-dash-interact.mjs",
     "test:dash-styles-ui": "node scripts/test-dash-styles-ui.mjs",
     "test:spider-modes": "node scripts/test-spider-modes.mjs",
     "test:dashboard-ui": "node scripts/test-dashboard-ui.mjs",
