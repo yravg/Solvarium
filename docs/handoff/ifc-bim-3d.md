@@ -9,7 +9,7 @@ Rewritten after every finished step. Updated 2026-11-04, branch `main`.
 
 | Step | State | Evidence |
 |---|---|---|
-| 0 Canvas, matrix, PRD, roadmap, handoff | done, waiting for the owner's go | canvas v4 (link above): cover, index, BM01 to BM11, 33 stories (0 built, 13 partial, 20 new); lint_boards 11/11; render_boards: no console errors, no broken images; matrix 45 rows (1 built, 17 partial, 25 missing, 2 out) |
+| 0 Canvas, matrix, PRD, roadmap, handoff | done, waiting for the owner's go | canvas v5 (link above): cover, index, BM01 to BM11, 33 stories (0 built, 13 partial, 20 new); lint_boards 11/11; render_boards: no console errors, no broken images; matrix 45 rows (1 built, 17 partial, 25 missing, 2 out); published copy carries a reference strip per board (REFS=1 build) |
 | 1 Pin and build CadCraft engine | blocked | owner question Q1 (new dependency) |
 | 2 to 7 (B1) | open | after step 1 |
 | B2, B3, B4 | open | each needs its own go |
@@ -23,7 +23,9 @@ Rewritten after every finished step. Updated 2026-11-04, branch `main`.
   `../is-canvas/gtab.mjs`; icons from `app/src/workspace/logic/p6Icons.js`.
 - Check: `node E:/dev/canvas-to-app/skills/canvas-to-app/scripts/lint_boards.mjs docs/design/ifc3d-canvas/project` and
   `node docs/design/dash-canvas/render.mjs <abs project> <abs renders>` (renders are not committed).
-- Publish: Design type, files under `project/` (root = `docs/design/ifc3d-canvas`).
+- Publish: Design type, files under `project/`. The published boards are the `REFS=1 node build.mjs <scratchpad>/project` build: a
+  "Reference: the original UI" strip under each board with webinar frames (0:10:10, 0:13:02, 0:16:40, 0:35:36) that live only in the
+  canvas's private asset store (copied from the IS canvas). The committed `project/` has no frames.
 
 ## CadCraft findings (2026-11-04, read-only; nothing run)
 
@@ -44,11 +46,14 @@ Q4 clash in scope · Q5 BIM edition flag · Q6 accept a pre-1.0 engine with a pi
 ## Known gaps
 
 - Boards draw the model as an isometric sketch of boxes, not real geometry; the real look comes with step 3.
-- No reference frames on the boards (clean room); webinar times are given as text where the IS matrix recorded them.
+- BM04, BM09, BM10 have no reference frame: none of the recorded frames shows sections, clash or federated models.
+- The frames show reference features not yet in the matrix: Systems and Workset trees, Move to building / storey, an orthographic and a colour-coded view tab. Add as matrix rows when B2 is planned.
 - BM11 depends on the Model tab, which is designed and parked (not on main).
-- `docs/requirements/README.md` does not list this PRD yet: the file is claimed by another session (claude-dashboard).
+- `docs/requirements/README.md` does not list this PRD yet: the file is claimed by claude-dashboard; the orchestrator was asked to add the row.
 
 ## Next step
 
-Owner answers Q1 and Q2. On yes: step 1 (pin + `build-cadcraft.mjs` + `test:cadcraft-pin`), in a new session, with this
-handoff and the roadmap as its brief.
+Owner, 2026-11-04, to this session: "Do what not done, once finish, inform main session to build". Taken as the go for B1
+with the recommended answers to Q1 (CadCraft cc-ifc engine + three.js, pinned) and Q2 (B1 scope as in the PRD); Q3 to Q6
+keep their recommendations until the owner says otherwise. Build starts at roadmap step 1 (pin + `build-cadcraft.mjs` +
+`test:cadcraft-pin`), with this handoff and the roadmap as the brief.
