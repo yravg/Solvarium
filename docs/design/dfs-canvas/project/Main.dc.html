@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-skin="neutral">
+<head>
+<meta charset="utf-8">
+<title>DFS canvas</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="a2.css">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="cvr" style="height:1180px"><div style="display:flex;flex-direction:column;gap:8px"><span class="ey"><span class="tier">MILESTONE 0</span>canvas version 1 · 4 Nov 2026</span><h1>Dashboard Format pane, 12 chart styles and uiux charts</h1></div><p class="lead">PRD docs/requirements/dashboard-format-styles.prd.md (DFS-001 … DFS-042). A Power BI-like Format tab in the widget editor, the 12 uiux styles (A1-A6 own layout, B1-B6 affectUI layout; Ledger, Editorial, Console, Tactile, Poster) with skins and dark mode, a drawing for every catalogue form plus five dense forms, and our schedule charts published as uiux items with a shared fixture.</p>
+<div class="stl"><div><b>16</b><span>boards (incl. workflow)</span></div><div><b>26</b><span>story rows · 21 DFS ids</span></div><div><b>0</b><span>built today</span></div><div><b>26</b><span>new 14 + partial 12</span></div></div>
+<div class="two"><div class="blk"><h2>Format pane: series, axes, colours, tile, interaction, painter (6 boards)</h2><ul><li><b>F01</b> Format tab: series, live preview, undo</li><li><b>F02</b> Axes, legend, title, number formats, second y axis</li><li><b>F03</b> Conditional colours (rules, 3-colour scale) and sort / top N with Other</li><li><b>F04</b> Tile look: background, border, shadow, radius, density, height</li><li><b>F05</b> Interaction: cross-filter, tile filters, Switch chart, multi-series tooltip</li><li><b>F06</b> Format painter, Skedy format proposals and door format args</li></ul></div><div class="blk"><h2>Styles: picker, 12 styles, dark and export, dense (4 boards)</h2><ul><li><b>F07</b> Style picker: 12 uiux styles, per-tile override, skins, light / dark</li><li><b>F08</b> The Executive project summary in each of the 12 styles</li><li><b>F09</b> Dark mode and exports that follow style and mode</li><li><b>F10</b> Dense mode (Ledger): today vs dense, tile count, 11 px and 4.5:1 floors</li></ul></div><div class="blk"><h2>Chart forms, uiux items, templates (5 boards)</h2><ul><li><b>F11</b> Chart forms part 1: S-curve, flow, availability, probability, distribution, scatter</li><li><b>F12</b> Chart forms part 2: trigger, time-location, network, Gantt strip, waterfall, tornado</li><li><b>F13</b> New dense forms: heatmap, small multiples, sparkline table, bullet, KPI with sparkline</li><li><b>F14</b> Our charts as uiux items on uiux.yraveragehub.io, 12 styles, shared fixture</li><li><b>F15</b> Styles in templates and Showcase share</li></ul></div><div class="blk"><h2>How to read a board</h2><ul><li><span class="isnew" style="padding:0 4px">yellow outline</span> = NEW: the app has nothing like it</li><li><span class="part" style="padding:0 4px">amber dashed</span> = PARTIAL: the note says <b>Exists</b> where and what is <b>Missing</b></li><li>Dark note = behaviour: <b>trigger</b> then result</li><li>Pills: <span class="stat built">Built</span> <span class="stat partial">Partial</span> <span class="stat new">New</span>; status from the PRD evidence and the code (paths on each board)</li><li><b>Before</b> = real screenshot (Riverside demo, 4 Nov 2026; :33033 answered 504, so a vite preview of the same main tree was captured); After numbers are illustrative</li><li>Style chips on F07-F14 switch the page live (CSS tokens, as DFS-021 asks)</li></ul></div></div>
+<div class="blk"><h2>Sources</h2><ul><li>App code: app/src/dashboard (Chart.jsx, WidgetEditor.jsx, describe.js, board.css, Board.jsx, templates.js)</li><li>Styles: E:/dev/yravgUIUX kpi-chart .tsx / .t1-.t11 CSS, assets/brand.css skins, docs/roadmap/template-groups.md and pro-templates.md (read only)</li><li>Open owner decisions: default style (uiux A1 is not today's look), cross-filter default, port vs import, skins (PRD §9)</li></ul></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1180}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
