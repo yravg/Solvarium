@@ -3,7 +3,8 @@
 // card chips, "Solvarium team replied") and the empty state. The channel, tab and search stay in the link (state/viewUrl.js cm=...).
 import React from 'react';
 import { useT, useCommunity, errText, Icon, Avatar, StatusChip, ModeBanner } from './CommunityKit.jsx';
-import { GROUPS, ICON, BELL, REPLY_ICON, PACK_ICON, TABS, ck } from '../../community/channels.js';
+import { TI } from '../shell/treeIcons.jsx';
+import { GROUPS, BELL, REPLY_ICON, PACK_ICON, TABS, ck, CHANNEL_TI } from '../../community/channels.js';
 import { decodeState, encodeState, rowOf } from '../../community/model.js';
 import { useWsStrings } from '../strings.js';
 
@@ -14,7 +15,11 @@ export default function F174Window({ api, props }) {
   const [st, setSt] = React.useState(() => decodeState((props && props.cm) || (api.app && api.app._viewCm) || ''));
   const [qDraft, setQDraft] = React.useState(st.q);
   const [data, setData] = React.useState(null), [chans, setChans] = React.useState([]), [err, setErr] = React.useState(null);
+  const [allPosts, setAllPosts] = React.useState([]);
+  const [chFilter, setChFilter] = React.useState('');
+  const [collapsed, setCollapsed] = React.useState({});
   const tabRefs = React.useRef({});
+  const navRefs = React.useRef({});
 
   // a link or Ask opened this window again with another state
   React.useEffect(() => { if (props && props.cm) { const s = decodeState(props.cm); setSt(s); setQDraft(s.q); } }, [props && props.cm]);
@@ -27,6 +32,7 @@ export default function F174Window({ api, props }) {
     setErr(null);
     client.list(st).then(d => { if (live) setData(d); }, e => { if (live) setErr(errText(e, t)); });
     client.channels().then(c => { if (live) setChans(c); }, () => {});
+    client.all().then(ps => { if (live) setAllPosts(ps || []); }, () => {});
     return () => { live = false; };
   }, [client, st.ch, st.tab, st.q, rev, mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -36,6 +42,13 @@ export default function F174Window({ api, props }) {
   const clear = () => { setQDraft(''); set({ q: '', tab: 'all' }); };
   const following = !!chInfo(st.ch).following;
   const follow = () => client.follow('channel:' + st.ch, !following).catch(e => api.toast(errText(e, t)));
+  const toggleGroup = (gid) => setCollapsed(prev => ({ ...prev, [gid]: !prev[gid] }));
+
+  const chPostCount = React.useCallback((id) => {
+    if (id === 'all') return allPosts.length;
+    return allPosts.filter(p => p.channel === id).length;
+  }, [allPosts]);
+
   const tabKey = (e, i) => {
     const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
     if (!d) return;
@@ -44,36 +57,105 @@ export default function F174Window({ api, props }) {
     set({ tab: next });
     const el = tabRefs.current[next]; if (el) el.focus();
   };
+
   const counts = (data && data.counts) || {};
   const rows = data ? data.posts.map(p => rowOf(p, { t: api.t })) : [];
+
+  const filterMatches = (id) => {
+    if (!chFilter) return true;
+    const name = t('ch_' + ck(id)).toLowerCase();
+    const desc = t('chd_' + ck(id)).toLowerCase();
+    return name.includes(chFilter.toLowerCase()) || desc.includes(chFilter.toLowerCase());
+  };
 
   return (
     <div className="cm" data-testid="cm-page">
       <div className="cm-page">
         <nav className="cm-side" aria-label={t('channels_nav')} data-testid="cm-side">
-          {GROUPS.map(g => (
-            <div key={g.id}>
-              <h3>{t('grp_' + g.id)}{g.badge ? <span className="cm-badge">{t('badge_' + g.badge)}</span> : null}</h3>
-              <ul>
-                {g.items.map(id => {
-                  const n = chInfo(id).unread || 0;
-                  return (
-                    <li key={id}>
-                      <button type="button" className="cm-nav" aria-current={st.ch === id ? 'page' : undefined} onClick={() => pick(id)} data-testid={'cm-ch-' + id}>
-                        <Icon d={ICON[id]} />
-                        <span className="cm-navt">{t('ch_' + ck(id))}</span>
-                        {n ? <span className="cm-unread" aria-label={t('unread', { n })}>{n}</span> : null}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
+          <div className="cm-side-filter">
+            <span className="cm-side-filter-icon">
+              <Icon d="M21 21l-4.35-4.35M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0z" size={14} color="#94A3B8" />
+            </span>
+            <input
+              type="text"
+              className="cm-side-search"
+              placeholder={t('search_channels')}
+              value={chFilter}
+              onChange={e => setChFilter(e.target.value)}
+              aria-label={t('search_channels')}
+            />
+            {chFilter ? (
+              <button type="button" className="cm-side-clear" onClick={() => setChFilter('')} aria-label="Clear filter">×</button>
+            ) : null}
+          </div>
+          {GROUPS.map(g => {
+            const visibleItems = g.items.filter(filterMatches);
+            if (!visibleItems.length) return null;
+            const isCol = !!collapsed[g.id];
+            return (
+              <div key={g.id} className="cm-grp">
+                <button
+                  type="button"
+                  className="cm-grp-head"
+                  onClick={() => toggleGroup(g.id)}
+                  aria-expanded={!isCol}
+                  title={isCol ? 'Expand group' : 'Collapse group'}
+                >
+                  <span className="cm-grp-title">{t('grp_' + g.id)}</span>
+                  {g.badge ? <span className="cm-badge">{t('badge_' + g.badge)}</span> : null}
+                  <svg
+                    className={"cm-grp-arrow" + (isCol ? " collapsed" : "")}
+                    viewBox="0 0 24 24"
+                    width="12"
+                    height="12"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </button>
+                {!isCol ? (
+                  <ul>
+                    {visibleItems.map(id => {
+                      const n = chInfo(id).unread || 0;
+                      const count = chPostCount(id);
+                      const isCurrent = st.ch === id;
+                      return (
+                        <li key={id}>
+                          <button
+                            type="button"
+                            className="cm-nav"
+                            aria-current={isCurrent ? 'page' : undefined}
+                            onClick={() => pick(id)}
+                            data-testid={'cm-ch-' + id}
+                            title={t('chd_' + ck(id))}
+                            ref={el => { navRefs.current[id] = el; }}
+                          >
+                            <span className="cm-nav-icon"><TI n={CHANNEL_TI[id]} s={18} /></span>
+                            <span className="cm-navt">{t('ch_' + ck(id))}</span>
+                            {n ? (
+                              <span className="cm-unread" aria-label={t('unread', { n })}>{n}</span>
+                            ) : count > 0 ? (
+                              <span className="cm-count" aria-label={`${count} posts`}>{count}</span>
+                            ) : null}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : null}
+              </div>
+            );
+          })}
         </nav>
         <div className="cm-main">
           <header className="cm-head">
-            <span className="cm-tile"><Icon d={ICON[st.ch]} size={22} /></span>
+            <span className="cm-tile">
+              <TI n={CHANNEL_TI[st.ch]} s={28} />
+            </span>
             <div className="cm-headt">
               <h1 data-testid="cm-title">{t('ch_' + ck(st.ch))}</h1>
               <p className="cm-muted">{t('chd_' + ck(st.ch))}</p>
@@ -111,23 +193,34 @@ export default function F174Window({ api, props }) {
           {!data && !err ? <p className="cm-muted" role="status">{t('loading')}</p> : null}
           {data && rows.length ? (
             <ul className="cm-list" data-testid="cm-list">
-              {rows.map(r => (
-                <li key={r.id}>
-                  <button type="button" className="cm-post" onClick={() => api.open('F175', { id: r.id })} aria-label={t('open_post', { title: r.title })} data-testid={'cm-post-' + r.id}>
-                    <span className="cm-post-t"><b>{r.title}</b><span className="cm-muted">{r.age}</span><span className="cm-avs">{r.avatars.map((a, i) => <Avatar key={i} person={{ name: a.name, initials: a.ini }} size={24} />)}</span></span>
-                    <span className="cm-ex">{r.excerpt}</span>
-                    <span className="cm-meta">
-                      <span className="cm-row" style={{ gap: 4 }}><Icon d={REPLY_ICON} size={14} />{r.replies}</span>
-                      <StatusChip status={r.status} t={t} />
-                      <span className="cm-chip type">{r.type}</span>
-                      {r.repro ? <span className="cm-chip pack"><Icon d={PACK_ICON} size={12} />{t('pack_chip', { x: r.repro })}</span> : null}
-                      {r.card ? <span className="cm-chip card" title={t('card_tip', { card: r.card })}>{r.card}</span> : null}
-                      {r.locked ? <span className="cm-chip">{t('locked')}</span> : null}
-                      {r.staff ? <span className="cm-chip staff">{t('staff_replied')}</span> : null}
-                    </span>
-                  </button>
-                </li>
-              ))}
+              {rows.map(r => {
+                const postItem = data?.posts?.find(p => p.id === r.id);
+                const itemCh = postItem?.channel || st.ch;
+                return (
+                  <li key={r.id}>
+                    <button type="button" className="cm-post" onClick={() => api.open('F175', { id: r.id })} aria-label={t('open_post', { title: r.title })} data-testid={'cm-post-' + r.id}>
+                      <span className="cm-post-t">
+                        <span className="cm-post-icon" title={t('ch_' + ck(itemCh))}>
+                          <TI n={CHANNEL_TI[itemCh]} s={16} />
+                        </span>
+                        <b>{r.title}</b>
+                        <span className="cm-muted">{r.age}</span>
+                        <span className="cm-avs">{r.avatars.map((a, i) => <Avatar key={i} person={{ name: a.name, initials: a.ini }} size={24} />)}</span>
+                      </span>
+                      <span className="cm-ex">{r.excerpt}</span>
+                      <span className="cm-meta">
+                        <span className="cm-row" style={{ gap: 4 }}><Icon d={REPLY_ICON} size={14} />{r.replies}</span>
+                        <StatusChip status={r.status} t={t} />
+                        <span className="cm-chip type">{r.type}</span>
+                        {r.repro ? <span className="cm-chip pack"><Icon d={PACK_ICON} size={12} />{t('pack_chip', { x: r.repro })}</span> : null}
+                        {r.card ? <span className="cm-chip card" title={t('card_tip', { card: r.card })}>{r.card}</span> : null}
+                        {r.locked ? <span className="cm-chip">{t('locked')}</span> : null}
+                        {r.staff ? <span className="cm-chip staff">{t('staff_replied')}</span> : null}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           ) : null}
           {data && !rows.length ? (
