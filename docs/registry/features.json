@@ -9921,6 +9921,32 @@
     "docs/roadmap/alice-parity.md"
    ],
    "basis": "descriptor + window over analysis/alice (recipeEdit, adjacency, operations, recipeMatrix): recipe list with status, op edits, graph, Apply via api.commit, Recipe Matrix export, selective import, adjacency groups, browser library"
+  },
+  {
+   "id": "F186",
+   "kind": "window",
+   "title": "BoQ to zones",
+   "area": "plan",
+   "code": [
+    "app/src/workspace/features/F186.js",
+    "app/src/workspace/windows/F186Window.jsx",
+    "app/src/analysis/gen/boq.js",
+    "app/src/i18n/ws/gen.js"
+   ],
+   "tests": [
+    "test:gen",
+    "test:workspace"
+   ],
+   "windowId": "F186",
+   "gaps": [
+    "the S3 generator window that reads ext F186 is not built"
+   ],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/roadmap/intelligent-scheduling.md"
+   ],
+   "basis": "descriptor + window over analysis/gen/boq: BoQ columns by header, scope items with unit costs, zone sets, finish-to-start relations, saved as generator input"
   }
  ]
 }
