@@ -51,6 +51,7 @@ jobs:
       - run: npm run test:xlhost
       - run: npm run test:gridcraft
       - run: npm run test:cadcraft-pin
+      - run: npm run test:bim-engine
       - run: npm run test:tracker
       - run: npm run test:xlg-reportpanes
       - run: npm run test:xlg-demos
