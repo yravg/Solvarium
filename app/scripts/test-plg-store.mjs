@@ -93,6 +93,18 @@ ok(!/PENDING/.test(read('src/workspace/windows/F172Window.jsx')), 'F172 shows no
     ok(strings.en['ws.plgstore.place_' + k] && strings.id['ws.plgstore.place_' + k], 'place string ' + k);
 }
 
+// CPA canvas v4 CP01 / CP13 (owner, 4 Nov 2026): the Add-ins tab is a focused page and an installed add-in opens inside it
+{
+  const { isFocusTab } = await import('../src/workspace/logic/focusTabs.js');
+  ok(isFocusTab('addins') && !isFocusTab('home') && !isFocusTab('gantt') && !isFocusTab(undefined), 'only the Add-ins tab is a focus tab');
+  const shell = ['src/views/Header.jsx', 'src/workspace/shell/LeftRail.jsx', 'src/workspace/WindowHost.jsx'].map(read).join('\n');
+  ok((shell.match(/isFocusTab\(/g) || []).length >= 4, 'the ribbon, Navigator, bottom pane and right panel hide on a focus tab');
+  ok(/f171-mine-/.test(win) && /f171-addin-/.test(win) && /f171-go-/.test(win) && /f171-popout-/.test(win) && /f171-only/.test(win), 'page mode: My add-ins, the add-in inside, Go there, Pop out, Installed only');
+  const man = (k) => JSON.parse(read('extensions/' + k + '/solvarium-extension.json'));
+  const { goTarget } = await import('../src/plugins/storeModel.js');
+  ok(goTarget(man('cp-watcher')) === 'home' && goTarget(man('cpa-fragnet')) === null && goTarget(man('lookahead')) === 'gantt' && goTarget(man('offshore-calendars')) === null, 'Go there: a Home band goes Home, a ribbon command goes to the Gantt, a window opens here, a data pack has no Go there');
+}
+
 // strings: every key used by the window, in en and id, none empty
 const used = [...new Set([...win.matchAll(/\bs\('([a-z_]+)'/g)].map(m => m[1]))];
 const dyn = [...CATEGORIES.map(x => 'cat_' + x), ...NAVS.map(x => 'nav_' + x), ...WORKS_WITH.map(x => 'works_' + x), ...SORTS.map(x => 'sort_' + x),

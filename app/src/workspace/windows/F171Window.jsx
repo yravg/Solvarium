@@ -12,7 +12,10 @@ import { getLocale, addStrings, tr } from '../../i18n/index.js';
 import strings from '../../i18n/ws/plgstore.js';
 import modStrings from '../../i18n/ws/mods.js';
 import { sharedRegistry } from '../../plugins/extBoot.js';
-import { listings, view, counts, CATEGORIES, WORKS_WITH, NAVS, SORTS, MAKERS, COMING, placesOf } from '../../plugins/storeModel.js';
+import { listings, view, counts, CATEGORIES, WORKS_WITH, NAVS, SORTS, MAKERS, COMING, placesOf, goTarget } from '../../plugins/storeModel.js';
+import { runtimeId } from '../../plugins/runtime.js';
+import LazyWindow from '../LazyWindow.jsx';
+import './addinsPage.css';
 import { scopeText } from '../../plugins/schema.js';
 import { allows, refusal } from '../../plugins/policy.js';
 import { orgStore, loadPolicy, devicePolicy, onPolicy } from '../../plugins/orgStore.js';
@@ -46,6 +49,14 @@ export default function F171Window({ api, props }) {
   const [works, setWorks] = React.useState(''), [sort, setSort] = React.useState('popular'), [maker, setMaker] = React.useState(''), [follow, setFollow] = React.useState(readFollow);
   const [detail, setDetail] = React.useState(null), [dtab, setDtab] = React.useState('overview'), [versions, setVersions] = React.useState(null);
   const [dlg, setDlg] = React.useState(null), [msg, setMsg] = React.useState(null), [busy, setBusy] = React.useState(false);
+  // CPA canvas v4: as the Add-ins tab (props.page) the Store is a focused page; mine = the installed add-in open inside it (CP13)
+  const page = !!(props && props.page), [mine, setMine] = React.useState((props && props.mine) || null), searchRef = React.useRef(null);
+  React.useEffect(() => {
+    if (!page) return undefined;
+    const onKey = (e) => { if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '') && !(e.target && e.target.isContentEditable) && searchRef.current) { e.preventDefault(); setMine(null); searchRef.current.focus(); } };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [page]);
   const refresh = React.useCallback(() => reg.list().then(setList).catch(() => setList([])), [reg]);
   React.useEffect(() => { refresh(); return reg.onChange(() => { refresh(); }); }, [reg, refresh]);
   React.useEffect(() => { fetch(CATALOGUE + 'index.json').then(r => (r.ok ? r.json() : null)).then(j => setCat(Array.isArray(j) ? j : false)).catch(() => setCat(false)); }, []);
@@ -96,11 +107,12 @@ export default function F171Window({ api, props }) {
       const m = dlg.model, r = await installPackage(ctx(), dlg.pkg);
       setDlg(null);
       setMsg(r.ok ? { kind: r.skipped.length ? 'warn' : 'info', text: [t('st_done_install', { name: m.name, version: m.version }), ...r.skipped].join(' ') } : { kind: 'bad', text: r.errors.join('; ') });
-      if (r.ok) { setNav('installed'); setDetail(null); }
+      if (r.ok) { setNav('installed'); setDetail(null); setMine(null); }
     } finally { setBusy(false); }
   };
   const doUninstall = async (c) => {
     if (!window.confirm(t('st_uninstall_q', { name: c.name }))) return;
+    if (mine === c.key) setMine(null);
     setBusy(true);
     try { const r = await uninstallPackage(ctx(), c.key); setMsg(r.errors ? { kind: 'bad', text: r.errors.join('; ') } : { kind: r.kept.length ? 'warn' : 'info', text: [t('st_done_uninstall', { name: c.name }), ...r.kept].join(' ') }); } finally { setBusy(false); }
   };
@@ -168,45 +180,68 @@ export default function F171Window({ api, props }) {
       {action(c)}
     </li>
   );
+  // ---- page mode (CPA CP01 / CP13): My add-ins, table rows, the add-in inside, Go there
+  const recOf = (key) => (list || []).find(r => r.key === key) || null;
+  const winOf = (r) => (r && (r.manifest.windows || [])[0]) || null;
+  const goTo = (r) => { const tab = goTarget(r.manifest); if (tab) api.goTab(tab); };
+  const openRow = (c) => { const r = recOf(c.key); if (!r) return; if (winOf(r)) { setMine(c.key); setDetail(null); } else goTo(r); };
+  const rowOpen = (c) => {
+    const r = recOf(c.key); if (!r) return null;
+    if (winOf(r)) return <Btn onClick={() => openRow(c)} testid={'f171-open-in-' + c.key}>{s('open_here')}</Btn>;
+    return goTarget(r.manifest) ? <Btn onClick={() => goTo(r)} testid={'f171-go-' + c.key}>{s('go_there')}</Btn> : null;
+  };
+  const statusOf = (c) => (c.coming ? 'coming' : c.installed ? (c.update ? 'update' : 'on') : 'off');
+  const prow = (c) => (
+    <li key={c.key} className="adp-row" data-testid={(c.installed ? 'f171-row-' : 'f171-c-') + c.key}>
+      <span className="adp-logo" aria-hidden="true">{initials(c.name)}</span>
+      <div className="adp-cell">
+        <span className="adp-name"><button type="button" className="adp-link" onClick={() => showDetail(c)} data-testid={'f171-open-' + c.key} title={s('open')}>{c.name}</button>
+          <Chip testid={'f171-by-' + c.key}>{s('by_' + c.maker)}</Chip>{c.verified ? <Chip kind="ok">{t('st_verified')}</Chip> : null}</span>
+        <span className="adp-desc">{c.description || ''}</span>
+        {c.installed ? where(c) : null}
+      </div>
+      <span className="adp-cat">{c.categories && c.categories[0] ? s('cat_' + c.categories[0]) : ''}</span>
+      <span className="adp-st" data-s={statusOf(c)} data-testid={'f171-st-' + c.key}>{c.coming ? s('coming', { m: c.coming }) : c.installed ? t('st_is_installed', { version: c.installed }) : s('st_not')}</span>
+      <span className="adp-acts">{c.installed && !c.update ? <>{rowOpen(c)}
+        <Check checked={c.enabled} off={viewer || busy} label={t('st_on')} onChange={(on) => reg.setEnabled(c.key, on)} testid={'f171-on-' + c.key} />
+        <Btn kind="danger" disabled={viewer || busy} onClick={() => doUninstall(c)} testid={'f171-un-' + c.key}>{t('st_uninstall')}</Btn></> : action(c)}</span>
+    </li>
+  );
+  const mineView = (key) => {
+    const r = recOf(key), c = all.find(x => x.key === key); if (!r || !c) return null;
+    const w = winOf(r), id = w ? runtimeId(key, w.id) : null, feat = id && api.app && api.app.wsFeature ? api.app.wsFeature(id) : null, tab = goTarget(r.manifest);
+    const places = placesOf(r.manifest).map(placeText).join(' · ');
+    return (
+      <div className="adp-addin" data-testid={'f171-addin-' + key}>
+        <div className="adp-strip">
+          <span className="adp-logo" aria-hidden="true">{initials(c.name)}</span><b>{c.name}</b><Chip>{s('by_' + c.maker)}</Chip><span className="c11-note">{c.installed}</span>
+          {places ? <span className="c11-note">· {s('shows_on')}: {w ? s('shows_here') + ' · ' : ''}{places}</span> : null}<span className="c11-grow" />
+          {w ? <Btn onClick={() => api.open(id)} disabled={!feat} testid={'f171-popout-' + key} title={s('pop_out_tip')}>{s('pop_out')}</Btn> : null}
+          {!w && tab ? <Btn kind="primary" onClick={() => goTo(r)} testid={'f171-go-' + key}>{s('go_there')}</Btn> : null}
+          <Btn onClick={() => showDetail(c)} testid={'f171-about-' + key}>{s('about')}</Btn>
+          <Check checked={c.enabled} off={viewer || busy} label={t('st_on')} onChange={(on) => reg.setEnabled(key, on)} testid={'f171-on-' + key} />
+          <Btn kind="danger" disabled={viewer || busy} onClick={() => doUninstall(c)} testid={'f171-un-' + key}>{t('st_uninstall')}</Btn>
+        </div>
+        {w ? (feat ? <div className="adp-win" data-testid={'f171-addin-win-' + key}><LazyWindow feature={feat} api={api} props={{}} win={{ key: 'page-' + key, id, mode: 'page', zone: 'page', focused: true, active: true }} close={() => setMine(null)} /></div>
+          : <Callout testid={'f171-addin-off-' + key}>{s('addin_off')}</Callout>)
+          : <Sec title={s('where_title')} testid={'f171-where-box-' + key}><p style={{ whiteSpace: 'normal' }}>{tab === 'home' ? s('where_home') : tab ? s('where_gantt') : s('where_list', { places })}</p>
+            {tab ? <Btn kind="primary" onClick={() => goTo(r)} testid={'f171-go2-' + key}>{s('go_there')}</Btn> : null}</Sec>}
+      </div>
+    );
+  };
   const d = detail && all.find(c => c.key === detail);
   const rec = d && (list || []).find(r => r.key === d.key);
   const scopes = (rec && rec.manifest.scopes) || (d && d.scopes) || null;
   const emptyText = nav === 'installed' ? s('none_installed') : nav === 'company' && !store.connected ? s('no_company') : s('none');
   const help = (rec && rec.manifest.help) || [];
-
-  return (
-    <div className="c11" data-testid="f171">
-      <div className="c11-head"><span className="c11-title">{props && props.page ? s('page_title') : s('title')}</span><span className="c11-sub">{s('sub')}</span><span className="c11-grow" />
-        <span className="c11-note" data-testid="f171-meter">{s('meter', { n: n.installed, all: n.all - all.filter(c => c.coming).length })}</span>
-        <label className="c11-btn" style={{ cursor: viewer ? 'not-allowed' : 'pointer' }} data-testid="f171-file-label">{t('st_from_file')}
-          <input type="file" accept=".solx" onChange={fromFile} disabled={viewer || busy} data-testid="f171-file" style={{ display: 'none' }} /></label>
-      </div>
-      <div className="c11-body" style={{ display: 'flex', flexDirection: 'row', gap: 12, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-        <nav aria-label={s('nav')} data-testid="f171-nav" style={{ flex: '0 0 190px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-          {NAVS.map(k => <Chip key={k} pressed={nav === k} onClick={() => { setNav(k); setDetail(null); }} testid={'f171-nav-' + k}>{s('nav_' + k)} ({n[k]})</Chip>)}
-          <div className="c11-note" style={{ marginTop: 8 }}>{s('categories')}</div>
-          <Chip pressed={!category} onClick={() => setCategory('')} testid="f171-cat-all">{s('cat_all')}</Chip>
-          {CATEGORIES.map(c => <Chip key={c} pressed={category === c} onClick={() => { setCategory(c); setDetail(null); }} testid={'f171-cat-' + c}>{s('cat_' + c)} ({n[c]})</Chip>)}
-          <div className="c11-note" style={{ marginTop: 8 }}>{s('source')}</div>
-          <Chip pressed={!maker} onClick={() => setMaker('')} testid="f171-src-all">{s('src_all')}</Chip>
-          {MAKERS.map(m => <Chip key={m} pressed={maker === m} onClick={() => { setMaker(m); setDetail(null); }} testid={'f171-src-' + m}>{s('by_' + m)} ({n['by_' + m]})</Chip>)}
-          <div className="c11-note" style={{ marginTop: 8 }}>{s('build')}</div>
-          <Btn onClick={() => api.open('F170')} testid="f171-build-dev">{s('build_dev')}</Btn>
-          <Btn onClick={() => api.open('F179')} testid="f171-build-ai">{s('build_ai')}</Btn>
-          <Btn onClick={() => api.open('F172')} testid="f171-build-rules">{s('build_rules')}</Btn>
-        </nav>
-        <section style={{ flex: '1 1 320px', minWidth: 0 }}>
-          {viewer ? <Callout kind="lock" testid="f171-viewer">{t('st_viewer')}</Callout> : null}
-          {!publicOn ? <Callout kind="lock" testid="f171-public-off">{s('public_off')}</Callout> : null}
-          {!install.ok && install.request ? <Callout kind="warn" testid="f171-approval">{s('approval')}</Callout> : null}
-          {cat === false && publicOn ? <Callout testid="f171-nocat">{t('st_no_catalogue')}</Callout> : null}
-          {msg ? <Callout kind={msg.kind} testid="f171-msg">{msg.text}</Callout> : null}
-          <Row>
-            <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={s('search')} aria-label={s('search')} data-testid="f171-search" style={{ flex: 1, minWidth: 120 }} />
-            <select value={works} onChange={e => setWorks(e.target.value)} aria-label={s('works')} data-testid="f171-works"><option value="">{s('works_any')}</option>{WORKS_WITH.map(w => <option key={w} value={w}>{s('works_' + w)}</option>)}</select>
-            <select value={sort} onChange={e => setSort(e.target.value)} aria-label={s('sort')} data-testid="f171-sort">{SORTS.map(x => <option key={x} value={x}>{s('sort_' + x)}</option>)}</select>
-          </Row>
-          {d ? (
+  const callouts = (<>
+    {viewer ? <Callout kind="lock" testid="f171-viewer">{t('st_viewer')}</Callout> : null}
+    {!publicOn ? <Callout kind="lock" testid="f171-public-off">{s('public_off')}</Callout> : null}
+    {!install.ok && install.request ? <Callout kind="warn" testid="f171-approval">{s('approval')}</Callout> : null}
+    {cat === false && publicOn ? <Callout testid="f171-nocat">{t('st_no_catalogue')}</Callout> : null}
+    {msg ? <Callout kind={msg.kind} testid="f171-msg">{msg.text}</Callout> : null}
+  </>);
+  const detailEl = d ? (
             <div data-testid="f171-detail">
               <Row><Btn onClick={() => setDetail(null)} testid="f171-back">{s('back')}</Btn><b>{d.name}</b><span className="c11-note">{d.version}</span><span className="c11-grow" />{action(d)}</Row>
               <Tabs tabs={DETAIL.map(k => [k, s('tab_' + k)])} value={dtab} onChange={(k) => { setDtab(k); if (k === 'discussion') discuss(d); }} testid="f171-dtab" />
@@ -221,11 +256,87 @@ export default function F171Window({ api, props }) {
                 : dtab === 'discussion' ? <Sec title={s('tab_discussion')} testid="f171-d-discussion"><p className="c11-note">{s('discussion_note')}</p><Btn onClick={() => discuss(d)} testid="f171-discuss">{s('discussion_open')}</Btn></Sec>
                 : <Sec title={s('tab_docs')} testid="f171-d-docs">{help.length ? <ul>{help.map((h, i) => <li key={i}>{h.title || h.id || h.file || ''}</li>)}</ul> : <div className="c11-note">{s('no_docs')}</div>}</Sec>}
             </div>
-          ) : list && cat !== null && !shown.length ? <Callout testid={nav === 'installed' ? 'f171-empty' : 'f171-none'}>{emptyText}</Callout>
+  ) : null;
+  const consentEl = dlg ? <Consent t={t} m={dlg.model} terms={dlg.terms} busy={busy} addText={addText} onTerms={(v) => setDlg(x => ({ ...x, terms: v }))} onClose={() => setDlg(null)} onInstall={doInstall} /> : null;
+  const fileLabel = (<label className="c11-btn" style={{ cursor: viewer ? 'not-allowed' : 'pointer' }} data-testid="f171-file-label">{t('st_from_file')}
+    <input type="file" accept=".solx" onChange={fromFile} disabled={viewer || busy} data-testid="f171-file" style={{ display: 'none' }} /></label>);
+  const meterN = n.all - all.filter(c => c.coming).length;
+  const filters = (<>
+    <input ref={searchRef} type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={s('search')} aria-label={s('search')} data-testid="f171-search" style={{ flex: 1, minWidth: 120 }} />
+    <select value={works} onChange={e => setWorks(e.target.value)} aria-label={s('works')} data-testid="f171-works"><option value="">{s('works_any')}</option>{WORKS_WITH.map(w => <option key={w} value={w}>{s('works_' + w)}</option>)}</select>
+    <select value={sort} onChange={e => setSort(e.target.value)} aria-label={s('sort')} data-testid="f171-sort">{SORTS.map(x => <option key={x} value={x}>{s('sort_' + x)}</option>)}</select>
+  </>);
+  const listEl = list && cat !== null && !shown.length ? <Callout testid={nav === 'installed' ? 'f171-empty' : 'f171-none'}>{emptyText}</Callout> : null;
+
+  if (page) {
+    const mineRecs = (list || []).slice().sort((a, b) => String(a.manifest.name).localeCompare(String(b.manifest.name)));
+    const navBtn = (on, onClick, testid, label, count) => <button type="button" className="adp-nav-b" aria-pressed={on ? 'true' : 'false'} onClick={onClick} data-testid={testid}><span>{label}</span>{count != null ? <small>{count}</small> : null}</button>;
+    return (
+      <div className="c11 adp" data-testid="f171" data-page="1">
+        <nav className="adp-nav" aria-label={s('nav')} data-testid="f171-nav">
+          <div className="adp-ws"><i aria-hidden="true">S</i>{s('page_title')}</div>
+          <div className="adp-lab">{s('store')}</div>
+          {NAVS.map(k => navBtn(!mine && nav === k, () => { setNav(k); setDetail(null); setMine(null); }, 'f171-nav-' + k, s('nav_' + k), n[k]))}
+          <div className="adp-lab">{s('mine')}</div>
+          {mineRecs.length ? mineRecs.map(r => navBtn(mine === r.key, () => (winOf(r) ? (setMine(r.key), setDetail(null)) : setMine(r.key)), 'f171-mine-' + r.key, r.manifest.name, winOf(r) ? null : (goTarget(r.manifest) === 'home' ? s('hint_home') : goTarget(r.manifest) ? s('hint_gantt') : s('hint_data'))))
+            : <div className="c11-note adp-pad" data-testid="f171-mine-none">{s('mine_none')}</div>}
+          <div className="adp-lab">{s('source')}</div>
+          {navBtn(!maker, () => { setMaker(''); setMine(null); }, 'f171-src-all', s('src_all'))}
+          {MAKERS.map(m => navBtn(maker === m, () => { setMaker(m); setDetail(null); setMine(null); }, 'f171-src-' + m, s('by_' + m), n['by_' + m]))}
+          <div className="adp-lab">{s('categories')}</div>
+          {navBtn(!category, () => { setCategory(''); setMine(null); }, 'f171-cat-all', s('cat_all'))}
+          {CATEGORIES.map(c => navBtn(category === c, () => { setCategory(c); setDetail(null); setMine(null); }, 'f171-cat-' + c, s('cat_' + c), n[c]))}
+          <div className="adp-lab">{s('build')}</div>
+          {navBtn(false, () => api.open('F170'), 'f171-build-dev', s('build_dev'))}
+          {navBtn(false, () => api.open('F179'), 'f171-build-ai', s('build_ai'))}
+          {navBtn(false, () => api.open('F172'), 'f171-build-rules', s('build_rules'))}
+          <div className="adp-sum" data-testid="f171-meter"><span>{s('meter', { n: n.installed, all: meterN })}</span><span className="adp-meter" aria-hidden="true"><i style={{ width: (meterN ? Math.round(100 * n.installed / meterN) : 0) + '%' }} /></span></div>
+        </nav>
+        <main className="adp-main">
+          {callouts}
+          {mine ? mineView(mine) : <>
+            <div className="adp-head"><h2>{nav === 'all' ? s('store') : s('nav_' + nav)}</h2><span className="adp-count">{shown.length}</span><span className="c11-note">{s('sub')}</span></div>
+            <div className="adp-tool">{filters}
+              <label className="c11-check"><input type="checkbox" checked={nav === 'installed'} onChange={e => { setNav(e.target.checked ? 'installed' : 'all'); setDetail(null); }} data-testid="f171-only" /><span>{s('installed_only')}</span></label>
+              {fileLabel}<span className="c11-note adp-keys" aria-hidden="true"><kbd>/</kbd> {s('key_search')}</span></div>
+            {d ? detailEl : listEl || <ul className="adp-table" data-testid={nav === 'installed' ? 'f171-list' : 'f171-cat'}>
+              <li className="adp-row adp-th" aria-hidden="true"><span /><span>{s('col_addin')}</span><span className="adp-cat">{s('col_cat')}</span><span>{s('col_status')}</span><span className="adp-acts">{s('col_action')}</span></li>
+              {shown.map(prow)}</ul>}
+          </>}
+        </main>
+        {consentEl}
+      </div>
+    );
+  }
+
+  return (
+    <div className="c11" data-testid="f171">
+      <div className="c11-head"><span className="c11-title">{s('title')}</span><span className="c11-sub">{s('sub')}</span><span className="c11-grow" />
+        <span className="c11-note" data-testid="f171-meter">{s('meter', { n: n.installed, all: n.all - all.filter(c => c.coming).length })}</span>
+        {fileLabel}
+      </div>
+      <div className="c11-body" style={{ display: 'flex', flexDirection: 'row', gap: 12, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+        <nav aria-label={s('nav')} data-testid="f171-nav" style={{ flex: '0 0 190px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+          {NAVS.map(k => <Chip key={k} pressed={nav === k} onClick={() => { setNav(k); setDetail(null); setMine(null); }} testid={'f171-nav-' + k}>{s('nav_' + k)} ({n[k]})</Chip>)}
+          <div className="c11-note" style={{ marginTop: 8 }}>{s('categories')}</div>
+          <Chip pressed={!category} onClick={() => { setCategory(''); setMine(null); }} testid="f171-cat-all">{s('cat_all')}</Chip>
+          {CATEGORIES.map(c => <Chip key={c} pressed={category === c} onClick={() => { setCategory(c); setDetail(null); setMine(null); }} testid={'f171-cat-' + c}>{s('cat_' + c)} ({n[c]})</Chip>)}
+          <div className="c11-note" style={{ marginTop: 8 }}>{s('source')}</div>
+          <Chip pressed={!maker} onClick={() => { setMaker(''); setMine(null); }} testid="f171-src-all">{s('src_all')}</Chip>
+          {MAKERS.map(m => <Chip key={m} pressed={maker === m} onClick={() => { setMaker(m); setDetail(null); setMine(null); }} testid={'f171-src-' + m}>{s('by_' + m)} ({n['by_' + m]})</Chip>)}
+          <div className="c11-note" style={{ marginTop: 8 }}>{s('build')}</div>
+          <Btn onClick={() => api.open('F170')} testid="f171-build-dev">{s('build_dev')}</Btn>
+          <Btn onClick={() => api.open('F179')} testid="f171-build-ai">{s('build_ai')}</Btn>
+          <Btn onClick={() => api.open('F172')} testid="f171-build-rules">{s('build_rules')}</Btn>
+        </nav>
+        <section style={{ flex: '1 1 320px', minWidth: 0 }}>
+          {callouts}
+          <Row>{filters}</Row>
+          {d ? detailEl : list && cat !== null && !shown.length ? <Callout testid={nav === 'installed' ? 'f171-empty' : 'f171-none'}>{emptyText}</Callout>
             : <ul style={{ padding: 0, margin: 0 }} data-testid={nav === 'installed' ? 'f171-list' : 'f171-cat'}>{shown.map(card)}</ul>}
         </section>
       </div>
-      {dlg ? <Consent t={t} m={dlg.model} terms={dlg.terms} busy={busy} addText={addText} onTerms={(v) => setDlg(x => ({ ...x, terms: v }))} onClose={() => setDlg(null)} onInstall={doInstall} /> : null}
+      {consentEl}
     </div>
   );
 }

@@ -4,6 +4,7 @@
 import React, { Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import cssLeft from './shell-left.css?inline';
+import { isFocusTab } from '../logic/focusTabs.js';
 import cssRight from './shell-right.css?inline';
 import cssBottom from './shell-bottom.css?inline';
 import cssTop from './shell-top.css?inline';
@@ -207,6 +208,6 @@ export function LeftRailHost({ app }) {
     apply();
     return P.subscribe(() => { apply(); const cur = JSON.stringify(P.get('header')); if (cur !== last) { last = cur; app.forceUpdate(); } });
   }, []);
-  return <><Rail app={app} /><FavPane app={app} />{app.state.tab === 'home' ? null : <NavPanel app={app} />}<FavToast app={app} /></>;
+  return <><Rail app={app} /><FavPane app={app} />{app.state.tab === 'home' || isFocusTab(app.state.tab) ? null : <NavPanel app={app} />}<FavToast app={app} /></>;
 }
 export default LeftRailHost;
