@@ -42,7 +42,12 @@ export function buildModel(meshes, { highlight = '#0f766e' } = {}) {
   return model;
 }
 
-export const boundsOf = (model) => new THREE.Box3().setFromObject(model.group);
+/** the box of the visible elements (all of them when every element is hidden), so Fit frames what the user sees */
+export function boundsOf(model) {
+  const b = new THREE.Box3();
+  for (const mesh of model.group.children) if (mesh.visible) b.expandByObject(mesh);
+  return b.isEmpty() ? new THREE.Box3().setFromObject(model.group) : b;
+}
 
 /** The camera pose for a predefined view, or 'Fit' (keeps the camera's direction to the target). */
 export function viewPose(bounds, view, camera, target) {
@@ -89,9 +94,17 @@ export function setHidden(model, hidden) {
   for (const mesh of model.group.children) mesh.visible = !hidden.has(mesh.userData.id);
 }
 
-export function elementAt(model, raycaster) {
-  const hit = raycaster.intersectObjects(model.group.children, false).find(h => h.object.isMesh);
+/** the nearest visible element on the ray, skipping `skip` (locked elements); three.js itself would also hit hidden meshes */
+export function elementAt(model, raycaster, skip) {
+  const hit = raycaster.intersectObjects(model.group.children, false).find(h => h.object.isMesh && h.object.visible && !(skip && skip.has(h.object.userData.id)));
   return hit ? hit.object.userData.id : null;
+}
+
+/** the box of some elements (Zoom To); empty when none of them has geometry */
+export function boundsOfIds(model, ids) {
+  const want = new Set(ids), b = new THREE.Box3();
+  for (const mesh of model.group.children) if (want.has(mesh.userData.id)) b.expandByObject(mesh);
+  return b;
 }
 
 export function disposeModel(model) {

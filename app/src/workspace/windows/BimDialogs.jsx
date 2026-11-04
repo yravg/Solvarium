@@ -1,0 +1,123 @@
+// F187 dialogs (IFC / BIM 3D step 4): Find Elements (BM14, BIM-133), Project Information and Rename Project (BM18, BIM-170), General
+// Settings, Viewport Settings and Units (BM25, BIM-207). All on the shared modal (imexKit Dialog: Escape closes, focus returns).
+import React from 'react';
+import { tr } from '../../i18n/index.js';
+import { Dialog } from './imexKit.jsx';
+import { BACKGROUNDS, UNIT_SYSTEMS, QTY_KINDS, cleanSettings, modelStats, unitOf } from '../../bim/panes.js';
+
+const FIELDS = ['Name', 'GlobalId', 'Family', 'Property'];
+const OPS = [['contains', 'Contains'], ['equals', 'Equals'], ['starts', 'Starts With'], ['exists', 'Has Value']];
+const Row = ({ label, children }) => <label className="bim-fr"><span>{label}</span>{children}</label>;
+const Btns = ({ children }) => <div className="bim-acts">{children}</div>;
+
+export function FindDialog({ index, selected, onFind, onSelect, onClose }) {
+  const cats = React.useMemo(() => [...new Set(index.map(e => e.cls))].sort(), [index]);
+  const byId = React.useMemo(() => new Map(index.map(e => [e.id, e])), [index]);
+  const blank = { source: 'all', cls: '', field: 'Name', prop: '', op: 'contains', value: '' };
+  const [q, setQ] = React.useState(blank), [res, setRes] = React.useState(null), [busy, setBusy] = React.useState(false), [err, setErr] = React.useState('');
+  const set = (k) => (e) => setQ(x => ({ ...x, [k]: e.target.value }));
+  const need = q.op !== 'exists' && !q.value.trim(), needProp = q.field === 'Property' && !q.prop.trim();
+  const find = async (e) => {
+    e.preventDefault();
+    if (need || needProp || busy) return;
+    setBusy(true); setErr('');
+    try {
+      const ids = await onFind(q.source === 'sel' ? selected : index.map(x => x.id), { cls: q.cls, field: q.field, prop: q.prop, op: q.op, value: q.value });
+      setRes(ids); onSelect(ids);
+    } catch (x) { setErr((x && x.message) || String(x)); } finally { setBusy(false); }
+  };
+  return (
+    <Dialog title="Find Elements" onClose={onClose} width={520} testid="bim-find">
+      <form className="bim-form" onSubmit={find}>
+        <Row label="Source"><select value={q.source} onChange={set('source')} data-testid="bim-find-source"><option value="all">Entire Project</option><option value="sel" disabled={!selected.length}>{tr('ws.bim.find_sel', { n: selected.length })}</option></select></Row>
+        <Row label="Category"><select value={q.cls} onChange={set('cls')} data-testid="bim-find-cls"><option value="">All</option>{cats.map(c => <option key={c} value={c}>{c}</option>)}</select></Row>
+        <div className="bim-rule">
+          <select aria-label={tr('ws.bim.find_field')} value={q.field} onChange={e => setQ(x => ({ ...x, field: e.target.value }))} data-testid="bim-find-field">{FIELDS.map(f => <option key={f}>{f}</option>)}</select>
+          {q.field === 'Property' ? <input aria-label={tr('ws.bim.find_prop')} placeholder={tr('ws.bim.find_prop')} value={q.prop} onChange={set('prop')} data-testid="bim-find-prop" /> : null}
+          <select aria-label={tr('ws.bim.find_op')} value={q.op} onChange={set('op')} data-testid="bim-find-op">{OPS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+          {q.op !== 'exists' ? <input aria-label={tr('ws.bim.find_value')} placeholder={tr('ws.bim.find_value')} value={q.value} onChange={set('value')} data-testid="bim-find-value" /> : null}
+        </div>
+        {need || needProp ? <p className="bim-note">{tr(needProp ? 'ws.bim.find_need_prop' : 'ws.bim.find_need_value')}</p> : null}
+        <Btns>
+          <button type="button" className="bim-btn" onClick={() => { setQ(blank); setRes(null); setErr(''); }} data-testid="bim-find-new">New Search</button>
+          <button type="submit" className="bim-btn primary" aria-disabled={need || needProp || busy ? 'true' : undefined} data-testid="bim-find-go">Find</button>
+          <button type="button" className="bim-btn" aria-disabled="true" title={tr('ws.bim.stage', { c: 'Create Selection Set', s: 'B2', r: 'BIM-130' })}>Create Selection Set</button>
+        </Btns>
+      </form>
+      {err ? <p className="bim-err" role="alert">{err}</p> : null}
+      {busy ? <p className="bim-note" role="status">{tr('ws.bim.finding')}</p> : null}
+      {res ? (
+        <div className="bim-res" data-testid="bim-find-res">
+          <p role="status"><b>{tr('ws.bim.found', { n: res.length })}</b>{res.length ? ' · ' + tr('ws.bim.found_sel') : ''}</p>
+          {res.length ? <table className="bim-kv"><thead><tr><th>Name</th><th>Category</th><th>Family</th></tr></thead><tbody>
+            {res.slice(0, 200).map(id => { const e = byId.get(id) || { id, cls: '', family: '' }; return <tr key={id}><td><button type="button" className="bim-link" onClick={() => onSelect([id])}>{e.name || e.cls.replace(/^Ifc/, '') + ' #' + id}</button></td><td>{e.cls}</td><td>{e.family}</td></tr>; })}
+          </tbody></table> : null}
+          {res.length > 200 ? <p className="bim-note">{tr('ws.bim.found_more', { n: res.length - 200 })}</p> : null}
+        </div>
+      ) : null}
+    </Dialog>
+  );
+}
+
+const INFO_TABS = ['General', 'Project Information', 'Statistics', 'Cost'];
+export function InfoDialog({ name, model, project, onClose }) {
+  const [tab, setTab] = React.useState('General');
+  const st = React.useMemo(() => modelStats(model.data), [model]);
+  const acts = project ? (project.activities || []).length : 0;
+  const rows = {
+    General: [['Name', name], ['Source', model.name], ['Schema', model.schema], ['IFC project', (model.data.spatial && model.data.spatial.name) || ''], ['Opened', model.opened]],
+    'Project Information': project ? [['Schedule', project.name || ''], ['Activities', acts]] : null,
+    Statistics: [['Sources', '1 (' + model.name + ', ' + model.schema + ')'], ['Elements', st.elements], ['Buildings / storeys', st.buildings + ' / ' + st.storeys], ['Categories / families', st.categories + ' / ' + st.families], ['Systems', st.systems],
+      ['Selection sets', tr('ws.bim.stage', { c: 'Selection sets', s: 'B2', r: 'BIM-130' })], ['Schedules', project ? tr('ws.bim.info_sched', { n: acts }) : '0']],
+  };
+  return (
+    <Dialog title="Project Information" onClose={onClose} width={460} testid="bim-info">
+      <div className="bim-be-tabs" role="tablist" aria-label="Project Information">{INFO_TABS.map(t => <button type="button" key={t} role="tab" aria-selected={t === tab} data-testid={'bim-info-' + t.toLowerCase().replace(/ /g, '-')} onClick={() => setTab(t)}>{t}</button>)}</div>
+      <div role="tabpanel" className="bim-info-b" data-testid="bim-info-body">
+        {tab === 'Cost' ? <p className="bim-note">{tr('ws.bim.info_cost')}</p>
+          : rows[tab] ? <table className="bim-kv"><tbody>{rows[tab].map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{String(v)}</td></tr>)}</tbody></table>
+          : <p className="bim-note">{tr('ws.bim.info_noproj')}</p>}
+      </div>
+      <Btns><button type="button" className="bim-btn" onClick={onClose} data-testid="bim-info-close">Close</button></Btns>
+    </Dialog>
+  );
+}
+
+export function RenameDialog({ name, onSave, onClose }) {
+  const [v, setV] = React.useState(name), t = v.trim(), bad = !t || t.length > 120;
+  return (
+    <Dialog title="Rename Project" onClose={onClose} width={400} testid="bim-rename">
+      <form className="bim-form" onSubmit={(e) => { e.preventDefault(); if (!bad) { onSave(t); onClose(); } }}>
+        <Row label="Name"><input value={v} maxLength={160} autoFocus onChange={e => setV(e.target.value)} aria-invalid={bad} data-testid="bim-rename-input" /></Row>
+        {bad ? <p className="bim-note" role="status">{tr('ws.bim.rename_bad')}</p> : null}
+        <Btns><button type="submit" className="bim-btn primary" aria-disabled={bad ? 'true' : undefined} data-testid="bim-rename-ok">OK</button><button type="button" className="bim-btn" onClick={onClose}>Cancel</button></Btns>
+      </form>
+    </Dialog>
+  );
+}
+
+export function SettingsDialog({ kind, settings, onSave, onClose }) {
+  const [s, setS] = React.useState(settings);
+  const put = (patch) => setS(x => cleanSettings({ ...x, ...patch }));
+  const check = (k, label) => <label className="bim-ck"><input type="checkbox" checked={s[k]} onChange={e => put({ [k]: e.target.checked })} data-testid={'bim-set-' + k} />{label}</label>;
+  return (
+    <Dialog title={kind} onClose={onClose} width={420} testid="bim-settings">
+      <form className="bim-form" onSubmit={(e) => { e.preventDefault(); onSave(s); onClose(); }}>
+        {kind === 'General Settings' ? <>{check('tooltip', tr('ws.bim.set_tooltip'))}{check('zoomOnSelect', tr('ws.bim.set_zoom'))}</> : null}
+        {kind === 'Viewport Settings' ? <>
+          <Row label="Background"><select value={s.background} onChange={e => put({ background: e.target.value })} data-testid="bim-set-background">{BACKGROUNDS.map(b => <option key={b}>{b}</option>)}</select></Row>
+          <Row label="Selection colour"><input type="color" value={s.selection} onChange={e => put({ selection: e.target.value })} data-testid="bim-set-selection" /></Row>
+          {check('edges', tr('ws.bim.set_edges'))}
+        </> : null}
+        {kind === 'Units' ? <>
+          <Row label="System"><select value={s.system} onChange={e => put({ system: e.target.value })} data-testid="bim-set-system">{UNIT_SYSTEMS.map(u => <option key={u}>{u}</option>)}</select></Row>
+          <table className="bim-kv"><thead><tr><th>Quantity</th><th>Unit</th><th>Decimals</th></tr></thead><tbody>
+            {QTY_KINDS.map(k => <tr key={k}><th scope="row">{k}</th><td>{unitOf(s.system, k)}</td><td><input type="number" min="0" max="6" step="1" value={s.decimals[k]} aria-label={k + ' decimals'} data-testid={'bim-set-dec-' + k.toLowerCase()}
+              onChange={e => put({ decimals: { ...s.decimals, [k]: Number(e.target.value) } })} /></td></tr>)}
+          </tbody></table>
+        </> : null}
+        <Btns><button type="submit" className="bim-btn primary" data-testid="bim-set-ok">OK</button><button type="button" className="bim-btn" onClick={onClose}>Cancel</button></Btns>
+      </form>
+    </Dialog>
+  );
+}

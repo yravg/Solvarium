@@ -90,4 +90,27 @@
 .bim-kv caption { text-align: left; font-weight: 600; padding: 2px 0; }
 .bim-kv th, .bim-kv td { border-bottom: 1px solid var(--line, #E5E5E5); padding: 2px 4px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
 .bim-kv th { font-weight: 400; color: var(--text-2, #525252); width: 45%; }
+.bim-title { margin-left: auto; align-self: center; font-size: 11px; color: var(--text-2, #525252); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; padding: 0 6px; }
+.bim-3d.bg-light { background: #fff; }
+.bim-3d.bg-dark { background: #1F2937; }
+.bim-tip { position: absolute; z-index: 2; pointer-events: none; background: var(--panel, #fff); color: var(--text, #171717); border: 1px solid var(--line-2, #D4D4D4); border-radius: 4px; padding: 2px 6px; font-size: 11px; box-shadow: 0 2px 8px rgba(0,0,0,.15); white-space: nowrap; }
+.bim-lk { display: inline-flex; flex: none; }
+.bim-menu-ctx { position: fixed; z-index: 50; display: flex; flex-direction: column; min-width: 160px; padding: 4px; background: var(--panel, #fff); border: 1px solid var(--line-2, #D4D4D4); border-radius: 6px; box-shadow: 0 8px 20px rgba(0,0,0,.16); }
+.bim-menu-ctx button { border: 0; background: none; font: inherit; font-size: 12px; text-align: left; padding: 4px 10px; border-radius: 4px; color: var(--text, #171717); cursor: pointer; }
+.bim-menu-ctx button:hover, .bim-menu-ctx button:focus-visible { background: var(--accent-soft, #E6F2F2); outline: none; }
+.bim-form { display: flex; flex-direction: column; gap: 8px; }
+.bim-fr { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 8px; }
+.bim-fr select, .bim-fr input:not([type="color"]), .bim-rule select, .bim-rule input, .bim-kv input { font: inherit; font-size: 12px; padding: 3px 6px; border: 1px solid var(--line-2, #D4D4D4); border-radius: 4px; background: var(--panel, #fff); color: var(--text, #171717); min-width: 0; }
+.bim-kv input[type="number"] { width: 64px; }
+.bim-rule { display: flex; flex-wrap: wrap; gap: 6px; }
+.bim-rule > * { flex: 1 1 110px; }
+.bim-ck { display: flex; gap: 8px; align-items: center; }
+.bim-acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+.bim-acts .bim-btn { min-width: 0; }
+.bim-btn.primary { background: var(--accent, #0A7473); border-color: var(--accent, #0A7473); color: #fff; }
+.bim-btn.primary[aria-disabled="true"] { opacity: .55; color: #fff; }
+.bim-res { margin-top: 10px; max-height: 260px; overflow: auto; }
+.bim-res p { margin: 0 0 6px; }
+.bim-link { border: 0; background: none; padding: 0; font: inherit; color: var(--accent, #0A7473); text-decoration: underline; cursor: pointer; text-align: left; }
+.bim-info-b { padding: 8px 0; min-height: 150px; }
 @media (prefers-reduced-motion: reduce) { .bim-ws * { transition: none !important; } }

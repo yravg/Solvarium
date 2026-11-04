@@ -16,11 +16,15 @@ import { VIEWS, RENDER_MODES } from '../../bim/scene3d.js';
 import Bim3dView from './Bim3dView.jsx';
 import BimExplorer from './BimExplorer.jsx';
 import BimProps from './BimProps.jsx';
+import { FindDialog, InfoDialog, RenameDialog, SettingsDialog } from './BimDialogs.jsx';
+import { cleanSettings } from '../../bim/panes.js';
 import './bim.css';
 
 const MENU_BUILT = ['Exchange', 'New from IFC'];
 const MODES = { 'Navigation Mode': 'nav', 'Selection Mode': 'select', Pan: 'pan', Zoom: 'zoom', 'Rotate Mode': 'rotate' };
 const POPS = ['Render Mode', 'Predefined Views', 'Opacity'];
+const DIALOGS = ['Find Elements', 'Project Information', 'Rename Project', 'General Settings', 'Viewport Settings', 'Units'];
+const NEED_MODEL = ['Find Elements', 'Project Information', 'Rename Project'];
 const ERR = { engine: 'ws.bim.err_engine', schema: 'ws.bim.err_schema', broken: 'ws.bim.err_broken', size: 'ws.bim.err_size' };
 
 addStrings(strings);
@@ -74,22 +78,32 @@ export default function F187Window({ api }) {
       if (f.size > MAX_BYTES) throw Object.assign(new Error('too large'), { code: 'size' });
       setBusy(f.name);
       const m = await openInWorker(await f.arrayBuffer()); // the engine runs in its own worker (bim/ifc.worker.js)
-      setSel([]); setPop(''); setHidden(new Set());
-      setModel({ name: f.name, schema: m.schema, meshes: m.meshes, data: { spatial: m.spatial, index: m.index }, props: m.props, close: m.close });
+      setSel([]); setPop(''); setHidden(new Set()); setLocked(new Set()); setDlg(''); setRender(settings.edges ? 'Shaded with edges' : RENDER_MODES[0]);
+      setModel({ name: f.name, schema: m.schema, meshes: m.meshes, data: { spatial: m.spatial, index: m.index }, units: m.units, props: m.props, find: m.find, close: m.close, opened: new Date().toLocaleString() });
       put({ view: VIEW_TABS[0] });
     } catch (x) {
       setErr(tr(ERR[x && x.code] || 'ws.bim.err_other', { f: f.name, m: (x && x.message) || String(x) }));
     } finally { setBusy(''); }
   };
-  const [hidden, setHidden] = React.useState(() => new Set());
+  const [hidden, setHidden] = React.useState(() => new Set()), [locked, setLocked] = React.useState(() => new Set()), [dlg, setDlg] = React.useState('');
+  const [settings, setSettingsState] = React.useState(() => cleanSettings(prefs.get('settings', null)));
+  const saveSettings = (x) => { const c = cleanSettings(x); prefs.set('settings', c); setSettingsState(c); setMsg(tr('ws.bim.settings_saved')); };
+  // the BIM project name (Rename Project): kept on the project (undoable) when one is open, else for this session only
+  const ext = (p && api.ext('F187')) || null, [localName, setLocalName] = React.useState('');
+  const bimName = (ext && ext.name) || localName || (model && model.data.spatial && model.data.spatial.name) || (model ? model.name.replace(/.ifc$/i, '') : '');
+  const rename = (n) => { if (p) api.setExt('F187', { ...(ext || {}), name: n }, tr('ws.bim.rename_label', { n })); else setLocalName(n); setMsg(tr('ws.bim.renamed', { n })); };
+  const byId = React.useMemo(() => new Map(model ? model.data.index.map(e => [e.id, e]) : []), [model]);
+  const labelOf = React.useCallback((id) => { const e = byId.get(id); return e ? (e.name || e.cls.replace(/^Ifc/, '') + ' #' + id) + ' · ' + e.cls : '#' + id; }, [byId]);
+  const zoom = (ids) => { if (view3d.current) view3d.current.zoomTo(ids); };
   const pick = React.useCallback((id) => {
     setSel(id == null ? [] : [id]);
     setMsg(id == null ? '' : tr('ws.bim.picked', { id }));
   }, []);
   const selectIds = React.useCallback((ids) => { setSel(ids); setMsg(ids.length === 1 ? tr('ws.bim.picked', { id: ids[0] }) : tr('ws.bim.selected_n', { n: ids.length })); }, []);
+  const selectFromTree = (ids) => { selectIds(ids); if (settings.zoomOnSelect) zoom(ids); };
   const dockFor = (name) => (!model ? null
-    : name === 'Building Explorer' ? <BimExplorer key={model.name + model.meshes.length} data={model.data} hidden={hidden} onHidden={setHidden} selected={sel} onSelect={selectIds} />
-    : name === 'Properties' ? <BimProps selected={sel} read={model.props} /> : null);
+    : name === 'Building Explorer' ? <BimExplorer key={model.opened + model.name} data={model.data} hidden={hidden} onHidden={setHidden} selected={sel} onSelect={selectFromTree} locked={locked} onLocked={setLocked} onZoom={zoom} />
+    : name === 'Properties' ? <BimProps selected={sel} read={model.props} units={model.units} settings={settings} /> : null);
 
   const importLayout = async (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = '';
@@ -107,12 +121,13 @@ export default function F187Window({ api }) {
     else if (MODES[label]) { setMode(MODES[label]); setPop(''); }
     else if (label === 'Fit to Bounds') { setPop(''); view3d.current && view3d.current.view('Fit'); }
     else if (POPS.includes(label)) setPop(x => (x === label ? '' : label));
+    else if (DIALOGS.includes(label)) { setPop(''); setDlg(label); }
   };
   const centre = () => {
     if (busy) return <p className="bim-busy" role="status" data-testid="bim-busy">{tr('ws.bim.opening', { f: busy })}</p>;
     if (!model) return <div className="bim-empty"><b>{tr('ws.bim.no_model_t')}</b><span>{tr('ws.bim.no_model')}</span><button type="button" className="bim-btn" data-testid="bim-open-ifc" onClick={() => ifcRef.current && ifcRef.current.click()}>{tr('ws.bim.open_ifc')}</button></div>;
     if (lay.view !== VIEW_TABS[0]) return <p className="bim-note">{tr('ws.bim.view_later', { v: lay.view })}</p>;
-    return <Bim3dView ref={view3d} meshes={model.meshes} label={tr('ws.bim.canvas', { f: model.name, n: model.meshes.length })} mode={mode} render={render} opacity={opacity} selected={sel} hidden={hidden} onPick={pick}
+    return <Bim3dView ref={view3d} meshes={model.meshes} label={tr('ws.bim.canvas', { f: model.name, n: model.meshes.length })} mode={mode} render={render} opacity={opacity} selected={sel} hidden={hidden} locked={locked} settings={settings} labelOf={labelOf} onPick={pick}
       onError={(x) => { setModel(null); setErr(tr('ws.bim.err_webgl', { m: (x && x.message) || String(x) })); }} />;
   };
   const tab = BIM_RIBBON.find(t => t[0] === lay.tab);
@@ -125,6 +140,7 @@ export default function F187Window({ api }) {
       <div className="bim-rtabs" role="tablist" aria-label={tr('ws.bim.ribbon')}>
         <button type="button" className="bim-appb" aria-expanded={menu} data-testid="bim-file" onClick={() => setMenu(m => !m)}><G n="p6:projects" s={14} />{tr('ws.bim.file')}</button>
         {BIM_RIBBON.map(([n]) => <button type="button" key={n} role="tab" aria-selected={n === lay.tab} data-testid={'bim-tab-' + slug(n)} onClick={() => { put({ tab: n }); setMenu(false); }}>{n}</button>)}
+        {model ? <span className="bim-title" data-testid="bim-title" title={bimName + ' : ' + model.name}>{bimName} : {model.name}</span> : null}
       </div>
       {menu ? (
         <div className="bim-menu" data-testid="bim-menu">
@@ -138,7 +154,7 @@ export default function F187Window({ api }) {
         </div>
       ) : <>
         <div className="bim-rb" data-testid={'bim-ribbon-' + slug(tab[0])}>
-          {tab[1].map(([g, cs]) => <div className="bim-rg" key={g} role="group" aria-label={g}><div className="bim-rcs">{cs.map(c => <Cmd key={c[0]} c={c} onRun={run} />)}</div><span className="bim-rgc">{g}</span></div>)}
+          {tab[1].map(([g, cs]) => <div className="bim-rg" key={g} role="group" aria-label={g}><div className="bim-rcs">{cs.map(c => <Cmd key={c[0]} c={c} onRun={run} off={!model && NEED_MODEL.includes(c[0])} />)}</div><span className="bim-rgc">{g}</span></div>)}
           {tab[2] === '?' ? <span className="bim-rq">{tr('ws.bim.best_fit')}</span> : null}
           {wins ? (
             <div className="bim-wins" data-testid="bim-windows" role="group" aria-label={tr('ws.bim.windows')}>
@@ -170,6 +186,10 @@ export default function F187Window({ api }) {
         </div>
         {lay.show.bottom ? <div className="bim-dock b" data-testid="bim-bottom"><DockTabs side="bottom" value={lay.bottom} onChange={v => put({ bottom: v })} /><DockBody side="bottom" name={lay.bottom} /></div> : null}
       </>}
+      {dlg === 'Find Elements' && model ? <FindDialog index={model.data.index} selected={sel} onFind={model.find} onSelect={selectIds} onClose={() => setDlg('')} /> : null}
+      {dlg === 'Project Information' && model ? <InfoDialog name={bimName} model={model} project={p} onClose={() => setDlg('')} /> : null}
+      {dlg === 'Rename Project' && model ? <RenameDialog name={bimName} onSave={rename} onClose={() => setDlg('')} /> : null}
+      {['General Settings', 'Viewport Settings', 'Units'].includes(dlg) ? <SettingsDialog kind={dlg} settings={settings} onSave={saveSettings} onClose={() => setDlg('')} /> : null}
     </div>
   );
 }

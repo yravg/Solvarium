@@ -16,7 +16,7 @@ Rewritten after every finished step. Updated 2026-11-04 (session bim-b1), branch
 | 3 BIM workspace shell F187 (BM12) | done | 4e5fbdfd9: ten-tab ribbon (96 commands, stage tooltips), File menu + Exchange, docks, view tabs; View > Workspace built (Windows, Export / Import / Reset Layout); test:bim-ribbon 14/14, test-f187-ui light + dark |
 | 3a 3D view and toolbar (BM01, BM16) | done, part open | aa2f95f10: File > New from IFC, three.js 0.170.0 view, modes, Fit, 7 views, render mode, opacity, click pick; test:bim-scene, test-f187-ui (WebGL). Open: window select (BIM-151), right-click menu (BIM-153), Set Rotate Type, view cube; production CSP + deploy copy (owner) |
 | 3b Engine in a worker + production policy + deploy copy | done | 8c0eabb08: owner chose "Engine in a worker"; src/bim/ifc.worker.js under IFC_WORKER_CSP, page CSP unchanged, deploy.sh cadcraft_output; checked on dist served by serve.mjs |
-| 4 Building Explorer + Properties (BM13, BM17) | done, part open | 0a90182e8: four explorer tabs, three-state dots, show / hide / isolate / expand / collapse / filter, virtualised tree, tree to 3D selection both ways, Properties tab (attributes, psets, qsets); test:bim-explorer, test-f187-ui. Open: right-click menu (BIM-123), Lock, Find Elements (BM14), Project Information (BM18), Settings (BM25), the other three property tabs |
+| 4 Building Explorer + Properties (BM13, BM14, BM17, BM18, BM25) | done, part open | 0a90182e8: four explorer tabs, three-state dots, show / hide / isolate / expand / collapse / filter, virtualised tree, tree to 3D selection both ways, Properties tab (attributes, psets, qsets). Step 4 rest (commit after 7fdf3365c): title, Project Information, Rename Project, Find Elements (worker find op), explorer right-click and Shift+F10 menu, Lock, hover tooltip, General / Viewport / Units settings; test:bim-panes, test-f187-ui. Open: the other three property tabs (they come with step 5 and stage B3) |
 | 5 to 9 (B1) | open | roadmap order |
 | B2, B3, B4, B5 | open | each needs its own go |
 
@@ -88,9 +88,9 @@ and meaning in our own p6Icons set, never the reference's artwork. Details: PRD 
 
 ## Next step
 
-Step 4, first part, is done (0a90182e8): Building Explorer and Properties work in F187 on the IFC worker. Next, the rest of step 4:
-Project Information (BM18, Manage tab, the Statistics tab from the element index), Find Elements (BM14 dialog: source, category,
-property condition, which needs a worker 'find' op), the explorer right-click menu (BIM-123), and Settings (BM25). Then roadmap step 5.
+Step 4 is done. Next: roadmap step 5 (BM05 links: element and set links to activities, link by rule with preview, both-way
+highlight, Elements column in the Gantt, carry the old ext.F12.ifc binds over with no loss), then steps 6 and 7 and the 3a leftovers.
+Shared file touched in step 4: src/workspace/quick/QuickCore.jsx (Shift+F10 belongs to the Building Explorer tree, like the f09 grid).
 Known gate failures not from this work (2026-11-04): test:safe (3 empty catches in uncommitted community/client.js),
 test:perf-budget (initial JS 1372 KB of 1300; no BIM code in the initial chunk), test:acumen-risk-golden, test:jsx-literals.
 Matrix rows BIM-001, 002, 004, 152 are built by aa2f95f10 and BIM-150 is partial; the coverage table still says partial / missing: update it with the next docs pass.
