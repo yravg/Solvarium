@@ -4,6 +4,7 @@
 // an extension or a layout shows what it includes and its scopes, and installs after the consent box (community/install.js). Opened with
 // { id }, or { listing: key } from a store listing's Discussion tab (the thread whose post names the listing).
 import React from 'react';
+import { driveLinksIn } from '../../community/drive.js';
 import { useT, useCommunity, errText, Icon, Avatar, StatusChip, ModeBanner, ReactionBar, useCmLook, lookProps } from './CommunityKit.jsx';
 import { PACK_ICON, ck, THUMB_ICON, SAME_ICON, hueOf } from '../../community/channels.js';
 import { relAge, statusOf, canAnswer, threadOf, relatedOf, threadForListing, encodeState, sandboxResult } from '../../community/model.js';
@@ -47,6 +48,22 @@ function InstallCard({ api, t, att }) {
   );
 }
 
+// GDS-008: Google Drive / Docs / Sheets links in the text as cards (community/drive.js); a new tab, no referrer
+function DriveLinks({ text, t, testid }) {
+  const links = driveLinksIn(text);
+  if (!links.length) return null;
+  return (
+    <div className="cm-drive" data-testid={testid}>
+      {links.map(l => (
+        <a key={l.kind + l.id} className={'cm-drive-card ' + l.kind} href={l.url} target="_blank" rel="noopener noreferrer">
+          <span className="cm-drive-ic" aria-hidden="true" />
+          <span><b>{t('drive_' + l.kind)}</b><small>{t('drive_open')}</small></span>
+        </a>
+      ))}
+    </div>
+  );
+}
+
 function Reply({ c, post, me, t, onHelpful, onEmo, onReply, onAnswer, children }) {
   const accepted = post.answerId === c.id;
   return (
@@ -59,6 +76,7 @@ function Reply({ c, post, me, t, onHelpful, onEmo, onReply, onAnswer, children }
         {accepted ? <span className="cm-chip accepted" data-testid="cm-accepted">{t('accepted')}</span> : null}
       </div>
       <p className="cm-body">{c.body}</p>
+      <DriveLinks text={c.body} t={t} testid={'cm-drive-links-' + c.id} />
       {c.diff ? <p className="cm-diff">{c.diff}</p> : null}
       <div className="cm-row">
         <button type="button" className="cm-react" aria-pressed={!!c.mineHelpful} onClick={() => onHelpful(c)} data-testid={'cm-helpful-' + c.id}><Icon d={THUMB_ICON} size={14} />{t('helpful', { n: c.helpful || 0 })}</button>
@@ -157,6 +175,7 @@ export default function F175Window({ api, props }) {
           <h1 data-testid="cm-post-title">{post.title}</h1>
           <div className="cm-row"><Avatar person={post.author} /><b>{post.author.name}</b><span className="cm-muted">{post.author.staff ? t('role_staff') : t('role_planner')}</span></div>
           <p className="cm-body">{post.body}</p>
+          <DriveLinks text={post.body} t={t} testid="cm-drive-links" />
           {pack ? (
             <section className="cm-pack" aria-labelledby="cm-pack-h" data-testid="cm-pack">
               <div className="cm-row"><Icon d={PACK_ICON} /><h2 id="cm-pack-h">{t('pack_title')}</h2>
