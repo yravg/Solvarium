@@ -29,6 +29,9 @@ for (const scheme of ['light', 'dark']) {
     await pg.goto(BASE + '/ws-harness.html?f=F185');
     await pg.waitForSelector(W + '[data-testid="f185-empty"]', { timeout: 60000 });
     ok(true, 'the demo shows the open-a-Recipe-Matrix state');
+    await pg.click(W + '[data-testid="f185-autoparam"]'); await pg.waitForTimeout(500);
+    const nModes = await pg.evaluate(() => Object.keys(((window.__wsApi.project().ext || {}).OPT || {}).cfg?.modes || {}).length);
+    ok(nModes > 0 || /No task/.test(await pg.textContent(W + '[data-testid="f185-msg"]')), 'Give every task a crew range: ' + nModes + ' tasks with modes on the demo');
     await pg.evaluate(async () => {
       const M = await import('/src/analysis/alice/recipeMatrix.js');
       const H = ['Recipe Name', 'Number', 'Operation name', 'Precedence', 'Crew Type', 'Min. Crews Required', 'Max. Crews Required', 'ALICE duration (hours)'];

@@ -13,6 +13,7 @@ import { parseRecipeMatrix, recipeWorkbook, csvRows, exportRecipeMatrix } from '
 import { recipeStatus, copyRecipe, deleteRecipe, updateOp, mergeRecipes, libraryAdd, fromLibrary, recipeGraph, rebuild, setSequences } from '../../analysis/alice/recipeEdit.js';
 import { elementsOf, checkGroups, solveAdjacency } from '../../analysis/alice/adjacency.js';
 import { WORKWEEKS } from '../../analysis/alice/operations.js';
+import { autoParametrize } from '../../analysis/alice/autoParam.js';
 import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.js';
 import F185WhatIf from './F185WhatIf.jsx';
 import F185Zones from './F185Zones.jsx';
@@ -73,6 +74,10 @@ export default function F185Window({ api }) {
         <p data-testid="f185-empty">{tr('ws.alice.empty')}</p>
         <Btn kind="primary" data-testid="f185-open" onClick={() => fileRef.current && fileRef.current.click()}>{tr('ws.alice.open')}</Btn>
         <input ref={fileRef} type="file" hidden accept=".csv,.xlsx,.xlsm" onChange={open} />
+        {p ? <>
+          <p>{tr('ws.alice.auto_note')}</p>
+          <Btn data-testid="f185-autoparam" onClick={() => { const r = autoParametrize(p); if (r.added) commit(r.project, tr('ws.alice.auto_done', { n: r.added })); else setMsg(tr('ws.alice.auto_none')); }}>{tr('ws.alice.auto')}</Btn>
+        </> : null}
         {msg ? <p role="status" data-testid="f185-msg">{msg}</p> : null}
       </div>
     );

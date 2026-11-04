@@ -50,6 +50,9 @@ const S = {
   'ws.alice.seq_title': ['Kept sequences', 'Urutan tetap'], 'ws.alice.seq_ph': ['L1-East > L1-Center > L1-West', 'L1-East > L1-Center > L1-West'],
   'ws.alice.seq_note': ['One sequence per line, elements in the order they must be built. Every search keeps it while it varies the rest.', 'Satu urutan per baris, elemen sesuai urutan bangun. Setiap pencarian mempertahankannya sambil mengubah sisanya.'],
   'ws.alice.seq_save': ['Save sequences', 'Simpan urutan'], 'ws.alice.seq_saved': ['Kept sequences saved', 'Urutan tetap disimpan'],
+  'ws.alice.auto_note': ['Or let the strategy generator vary this schedule as it is: every task that uses a crew gets a range from half to double its crews, its duration scaled to match.', 'Atau biarkan pembuat strategi memvariasikan jadwal ini apa adanya: setiap tugas yang memakai regu mendapat rentang dari setengah sampai dua kali regunya, durasinya disesuaikan.'],
+  'ws.alice.auto': ['Give every task a crew range', 'Beri setiap tugas rentang regu'], 'ws.alice.auto_done': ['{n} tasks got a crew range for the strategy generator', '{n} tugas mendapat rentang regu untuk pembuat strategi'],
+  'ws.alice.auto_none': ['No task to add a range to: each already has one, is done or started, or uses no crew.', 'Tidak ada tugas untuk diberi rentang: masing-masing sudah punya, sudah selesai atau mulai, atau tanpa regu.'],
 };
 
 const en = {}, id = {};
