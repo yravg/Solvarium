@@ -51,14 +51,14 @@ for (const f of ['F01', 'F19', 'F49', 'F72', 'F18', 'F05']) {
   await pg.click('[data-testid="hdr-group-fuse"]'); await pg.waitForTimeout(1500);
   await pg.screenshot({ path: IMG + 'b-ribbon-assure.png', clip: { x: 0, y: 0, width: 1528, height: 200 } });
   await ctx.close(); }
-for (const [f, tab, name] of [['F186', '', 'b-f186'], ['F90', '', 'b-f90'], ['F185', 'recipes', 'b-f185-recipes'], ['F185', 'whatif', 'b-f185-whatif']]) {
+for (const [f, tab, name] of [['F186', '', 'b-f186'], ['F90', '', 'b-f90'], ['F12', 'ifc', 'b-f12-ifc'], ['F185', 'recipes', 'b-f185-recipes'], ['F185', 'whatif', 'b-f185-whatif']]) {
   const ctx = await b.newContext({ viewport: { width: 1100, height: 691 }, deviceScaleFactor: 1, colorScheme: 'light' });
   await ctx.addInitScript(skip);
   const pg = await ctx.newPage(); pg.on('pageerror', e => errs.push(f + ': ' + e.message));
   await pg.goto(BASE + '/ws-harness.html?f=' + f);
   await pg.waitForSelector(`[data-ws-harness="${f}"]`, { timeout: 90000 }); await pg.waitForTimeout(2500);
   if (f === 'F185') { await pg.waitForSelector('[data-testid="f185-empty"]'); await sample(pg); await pg.waitForTimeout(1200); }
-  if (tab) { const t = pg.locator(`[data-ws-harness="${f}"] [data-testid="tab-${tab}"]`); if (await t.count()) { await t.first().click(); await pg.waitForTimeout(1200); } else errs.push(f + ': no tab-' + tab); }
+  if (tab) { const t = pg.locator(`[data-ws-harness="${f}"] [data-testid="tab-${tab}"], [data-ws-harness="${f}"] [data-testid="${f.toLowerCase()}-tab-${tab}"]`); if (await t.count()) { await t.first().click(); await pg.waitForTimeout(1200); } else errs.push(f + ': no tab-' + tab); }
   await pg.screenshot({ path: IMG + name + '.png' });
   await ctx.close();
 }
