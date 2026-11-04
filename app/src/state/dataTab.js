@@ -73,8 +73,8 @@ export const dataTabActions = {
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
   },
-  // Gantt pane divider drag: gantt.paneW = table pane width in px; at or past the columns' width it clears (the pane shows every column).
-  gtPaneDown(w0, colsW, e) {
+  // Gantt pane divider drag: gantt[key] = pane width in px (paneW = right / only table pane, paneL = left pane); at or past the columns' width it clears (the pane shows every column).
+  gtPaneDown(key, w0, colsW, e) {
     e.preventDefault(); e.stopPropagation();
     const x0 = e.clientX;
     let raf = 0, lastX = x0;
@@ -82,8 +82,8 @@ export const dataTabActions = {
       lastX = ev.clientX;
       if (!raf) raf = requestAnimationFrame(() => {
         raf = 0;
-        const w = Math.max(120, Math.round(w0 + lastX - x0));
-        this.setState(s => ({ gantt: { ...(s.gantt || {}), paneW: w >= colsW ? null : w } }));
+        const w = Math.max(40, Math.round(w0 + lastX - x0));
+        this.setState(s => ({ gantt: { ...(s.gantt || {}), [key]: w >= colsW ? null : w } }));
       });
     };
     const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };

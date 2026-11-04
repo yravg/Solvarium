@@ -213,15 +213,22 @@ if (want('F07')) {
   const w0 = await paneW(), nameW0 = await pg.locator('[data-testid="gt-head-name"]').evaluate(e => e.getBoundingClientRect().width);
   const sp = await pg.locator('[data-testid="gantt-splitter"]').boundingBox();
   ok(sp.height > 200, 'F07: the divider runs the full height of the Gantt (' + Math.round(sp.height) + ' px)');
-  await pg.mouse.move(sp.x + sp.width / 2, sp.y + sp.height / 2); await pg.mouse.down(); await pg.mouse.move(sp.x + sp.width / 2 - 150, sp.y + sp.height / 2, { steps: 6 }); await pg.mouse.up();
+  await pg.mouse.move(sp.x + sp.width / 2, box.y + 100); await pg.mouse.down(); await pg.mouse.move(sp.x + sp.width / 2 - 150, box.y + 100, { steps: 6 }); await pg.mouse.up();
   await pg.waitForFunction((w) => Math.abs(document.querySelector('[data-testid="gantt-scroll"] [data-gt-table]').getBoundingClientRect().width - (w - 150)) < 3, w0);
   ok(Math.abs(await pg.locator('[data-testid="gt-head-name"]').evaluate(e => e.getBoundingClientRect().width) - nameW0) < 1, 'F07: dragging the divider 150 px left narrows the table pane, the columns keep their widths');
   await pg.locator('[data-testid="gantt-table-scroll"]').evaluate(e => { e.scrollLeft = 80; e.dispatchEvent(new Event('scroll')); });
   await pg.waitForFunction(() => window.__wsApp.state.gantt.tableX === 80);
   ok(true, 'F07: the table pane scrolls its columns with its own scrollbar');
-  await pg.locator('[data-testid="gantt-splitter"]').dblclick();
-  await pg.waitForFunction((w) => Math.abs(document.querySelector('[data-testid="gantt-scroll"] [data-gt-table]').getBoundingClientRect().width - w) < 3 && !document.querySelector('[data-testid="gantt-table-scroll"]'), w0);
+  await pg.mouse.dblclick(sp.x + sp.width / 2 - 150, box.y + 100);
+  await pg.waitForFunction((w) => Math.abs(document.querySelector('[data-testid="gantt-scroll"] [data-gt-table]').getBoundingClientRect().width - w) < 3 && !window.__wsApp.state.gantt.paneW, w0);
   ok(true, 'F07: double-click on the divider shows every column again');
+  const spl = await pg.locator('[data-testid="gantt-splitter-l"]').boundingBox();
+  await pg.mouse.move(spl.x + spl.width / 2, box.y + 100); await pg.mouse.down(); await pg.mouse.move(spl.x + spl.width / 2 - 100, box.y + 100, { steps: 6 }); await pg.mouse.up();
+  await pg.waitForFunction(() => window.__wsApp.state.gantt.paneL > 0);
+  ok(Math.abs((await pg.locator('[data-testid="gantt-splitter"]').boundingBox()).x - sp.x + 100) < 3, 'F07: the middle divider narrows the left table pane (ID, Activity, Code); the right pane keeps its width');
+  await pg.mouse.dblclick(spl.x + spl.width / 2 - 100, box.y + 100);
+  await pg.waitForFunction(() => !window.__wsApp.state.gantt.paneL);
+  ok(true, 'F07: double-click on the middle divider shows the left pane columns again');
   // palette
   await pg.evaluate(() => { document.querySelector('[data-ws-harness]').style.display = ''; });
   await pg.evaluate(() => { const i = document.querySelector('[data-testid="f07-pal-critical"]'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, '#0000ff'); i.dispatchEvent(new Event('input', { bubbles: true })); });

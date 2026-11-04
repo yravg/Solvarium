@@ -142,8 +142,14 @@ export const ganttViewActions = {
       const tableW = gt.view === 'tl' ? tableW0 : matx ? mW.lvl + mW.name + mW.code + mW.nums.reduce((t, c) => t + c.w, 0) : gt.view === 'res' ? eW.rname + eW.cap + eW.peak + eW.over + eW.util + eW.qty + eW.rdur + eW.cost : eW.id + eW.name + eW.code + eW.dur + eW.sd + eW.fd + eW.tf + spW + eW.chg;
       const chartW = Math.ceil(win * ppd) + 170;
       // Spider-style split: the table pane has its own width (gantt.paneW, dragged on the divider) and scrolls its columns (gantt.tableX) apart from the chart
-      const paneW = gt.view !== 'tl' && gt.paneW > 0 ? Math.max(120, Math.min(tableW, Math.round(gt.paneW))) : tableW;
-      const tableX = Math.max(0, Math.min(tableW - paneW, Math.round(gt.tableX || 0)));
+      // Activity view: two table panes side by side (ID, Activity, Code | the rest), each with its own width and scroll, as in Spider Project
+      const two = view === 'act' && !matx;
+      const leftCols = two ? eW.id + eW.name + eW.code : 0, rightCols = tableW - leftCols;
+      const paneL = two ? (gt.paneL > 0 ? Math.max(40, Math.min(leftCols, Math.round(gt.paneL))) : leftCols) : 0;
+      const paneR = two ? (gt.paneW > 0 ? Math.max(0, Math.min(rightCols, Math.round(gt.paneW))) : rightCols) : 0;
+      const tableXL = Math.max(0, Math.min(leftCols - paneL, Math.round(gt.tableXL || 0)));
+      const paneW = two ? paneL + paneR : gt.view !== 'tl' && gt.paneW > 0 ? Math.max(120, Math.min(tableW, Math.round(gt.paneW))) : tableW;
+      const tableX = Math.max(0, Math.min(two ? rightCols - paneR : tableW - paneW, Math.round(gt.tableX || 0)));
       const denseK = getPanels().get('header').density === 'compact' ? 0.82 : 1; // U10 density: compact rows
       const crk = critKind(); // F56: hatched / outline on critical bars
       const dens = userPref('density', 'auto'); // F40: 20 px default / 24 px comfortable; 'auto' keeps the size by activity count (and follows U10 compact)
@@ -718,7 +724,9 @@ export const ganttViewActions = {
           { key: 'ov', label: tr('ws.gt.lg_overload'), swatch: 'width:10px; height:10px; border-radius:2px; background:#C2410C; display:inline-block;' },
           { key: 'cp', label: gs.histAvail ? 'availability' : 'capacity', swatch: 'width:12px; height:0; border-top:2px dashed #171717; display:inline-block;' },
         ])],
-        gtTableW: paneW, gtColsW: tableW, gtTableX: tableX, gtChartW: chartW, gtTotalW: paneW + chartW,
+        gtTableW: paneW, gtColsW: tableW, gtTableX: tableX,
+        gtTwo: two ? { l: paneL, r: paneR, lCols: leftCols, rCols: rightCols, xl: tableXL, setXL: (x) => { if (Math.round(x) !== tableXL) this.gtSet('tableXL', Math.round(x)); },
+          onDownL: (e) => this.gtPaneDown('paneL', paneL, leftCols, e), onFitL: () => this.setState(s => ({ gantt: { ...(s.gantt || {}), paneL: null, tableXL: 0 } })) } : null, gtChartW: chartW, gtTotalW: paneW + chartW,
         gtSetTableX: (x) => { if (Math.round(x) !== tableX) this.gtSet('tableX', Math.round(x)); },
         gtRowH: rowH, gtLinksTop: headerH + sumH, gtLinksH: Math.max(10, rowsH),
         gtHasDl: !!dlElapsed, gtDlX: +((dlElapsed || 0) * ppd).toFixed(1), gtDlLabel: 'deadline wd' + (p.deadlineWd || ''),
@@ -730,7 +738,7 @@ export const ganttViewActions = {
         gtStatus: statusLine({ n: nAct, dataDate: p.dataDate > 0 ? this.fmtDate(p.dataDate) : '', linkBeam: gs.linkBeam ? (st.selection || '—') : null, drivingOnly: gs.linkDrivingOnly, counts: layersOn ? this.memoCpm('gtDcma', [p, bl], () => dcmaCounts(p, bl)) : null, tableW, ppd, materials: view === 'act' && !matMode && !matCount && !matInvalid && !matBad && !matLock ? '' /* the foot pill says it */ : gs.showMaterials ? (matStatus || tr('ws.f07.lg_nomaterials')) : (matMode ? matStatus : view === 'act' && !matCount ? tr('ws.f07.lg_nomaterials') : '') }),
         // the divider between the table pane and the chart: drag sets the pane width (all columns wide = no stored width), double-click shows every column
         gtSplit: view !== 'tl' ? {
-          w: paneW, onDown: (e) => this.gtPaneDown(paneW, tableW, e),
+          w: paneW, onDown: (e) => two ? this.gtPaneDown('paneW', paneR, rightCols, e) : this.gtPaneDown('paneW', paneW, tableW, e),
           onFit: () => this.setState(s => ({ gantt: { ...(s.gantt || {}), paneW: null, tableX: 0 } })),
         } : null,
         gtToggleMaterials: () => this.gtSet('showMaterials', !gs.showMaterials),
