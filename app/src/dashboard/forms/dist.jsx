@@ -29,7 +29,7 @@ export function Distribution({ desc, res, size, onMark }) {
   const T = lg.top + fs.tick + 4, B = lg.bottom + fs.tx + 8, sc = yScale(desc, 0, Math.max(...bins.map(b => b.mass), 1) * 1.05, T, h - B);
   const L = gutter(sc, fs), R = lg.right + textW('100%', fs.tick) + 8, bw = (w - L - R) / Math.max(1, bins.length), yc = (c) => h - B - ((h - B - T) * c) / 100;
   const cum = [[L, yc(0)], ...bins.map((b, i) => [L + (i + 1) * bw, yc(b.cum)])], every = Math.max(1, Math.ceil((bins.length * fs.tx * 4.5) / (w - L - R)));
-  const label = head(desc) + s.name + ': ' + bins.length + ' intervals; ' + marks.map(m => 'P' + m.P + ' ' + (pv ? valOf(desc, m.v) : m.v)).join(', ');
+  const label = head(desc) + tr('ws.wc.db_fa_dist', { s: s.name, n: bins.length }) + '; ' + marks.map(m => 'P' + m.P + ' ' + (pv ? valOf(desc, m.v) : m.v)).join(', ');
   return (
     <Svg form="distribution" w={w} h={h} label={label}>
       <YAxis sc={sc} L={L} R={R} w={w} fs={fs} />
@@ -56,7 +56,7 @@ export function Scatter({ desc, res, size, fmtT, onMark }) {
   const x0 = Math.min(...xs), x1 = Math.max(...xs), x = (t) => L + ((w - L - R) * (t - x0)) / (x1 - x0 || 1);
   const sx = [...all.map(p => p.t)].sort((a, b) => a - b), p80 = sx[Math.min(sx.length - 1, Math.floor(sx.length * 0.8))];
   const inT = tp ? all.filter(p => p.t <= tp.t && p.v <= tp.v).length : 0, r = Math.max(2.4, fs.tick * 0.24), fx = (t) => (fmtT ? fmtT(t) : t);
-  const label = head(desc) + all.length + ' points, x ' + fx(x0) + ' to ' + fx(x1) + ', y ' + valOf(desc, Math.min(...ys)) + ' to ' + valOf(desc, Math.max(...ys)) + '; P80 x ' + fx(p80) + (tp ? '; ' + inT + ' inside the target' : '');
+  const label = head(desc) + tr('ws.wc.db_fa_scatter', { n: all.length, x0: fx(x0), x1: fx(x1), y0: valOf(desc, Math.min(...ys)), y1: valOf(desc, Math.max(...ys)), p: fx(p80) }) + (tp ? '; ' + tr('ws.wc.db_fa_inside', { n: inT }) : '');
   return (
     <Svg form="scatter" w={w} h={h} label={label}>
       {tp ? <g><rect className="zone ok" x={L} y={sc.y(tp.v)} width={Math.max(0, x(tp.t) - L)} height={Math.max(0, h - B - sc.y(tp.v))} />

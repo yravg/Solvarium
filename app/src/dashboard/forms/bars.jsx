@@ -107,7 +107,7 @@ export function Bullet({ desc, res, size, onMark }) {
   const mx = Math.max(100, ...rows.map(r => Math.max(r.value, tOf.get(r.label) || 0))), lw = Math.min(w * 0.34, Math.max(...rows.map(r => textW(clip(r.label, 22), fs.bar))) + 8), vw = textW('100/100', fs.bar) + 6;
   const sc = (w - lw - vw) / mx, T = fs.tick + 4, good = lookOf(desc, act, 0, 'column').color;
   return (
-    <Svg form="bullet" w={w} h={h} label={head(desc) + rows.map(r => r.label + ' ' + valOf(desc, r.value) + (tOf.has(r.label) ? ' of target ' + valOf(desc, tOf.get(r.label)) + (r.value < tOf.get(r.label) ? ' (behind)' : '') : '')).join(', ')}>
+    <Svg form="bullet" w={w} h={h} label={head(desc) + rows.map(r => (tOf.has(r.label) ? tr(r.value < tOf.get(r.label) ? 'ws.wc.db_fa_behind' : 'ws.wc.db_fa_of_target', { l: r.label, v: valOf(desc, r.value), t: valOf(desc, tOf.get(r.label)) }) : r.label + ' ' + valOf(desc, r.value))).join(', ')}>
       {[0, 0.5, 1].map(k => <text key={k} className="tk" x={lw + k * mx * sc} y={fs.tick} textAnchor={k === 0 ? 'start' : k === 1 ? 'end' : 'middle'}>{valOf(desc, k * mx)}</text>)}
       {rows.map((r, i) => { const y = T + i * rh, t = tOf.get(r.label), bands = t != null ? [Math.min(mx, t * 1.2), t, t * 0.8] : [mx, mx * 0.75, mx * 0.5], behind = t != null && r.value < t;
         return <g key={i} className="dshb-hit" onClick={() => onMark({ label: r.label })}>
