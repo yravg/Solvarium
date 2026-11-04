@@ -1,0 +1,50 @@
+/* F187 BIM workspace (board BM12, docs/design/ifc3d-canvas): app tokens only, light and dark through the app variables. */
+.bim-ws { height: 100%; display: flex; flex-direction: column; min-width: 0; min-height: 0; font-family: var(--font-sans, 'Inter', sans-serif); font-size: 12px; color: var(--text, #171717); background: var(--panel, #fff); }
+.bim-rtabs { display: flex; gap: 2px; align-items: flex-end; padding: 0 6px; min-height: 28px; background: var(--card, #F5F5F5); border-bottom: 1px solid var(--line, #E5E5E5); overflow-x: auto; flex: none; }
+.bim-rtabs button { border: 0; background: none; font: inherit; padding: 5px 9px; border-radius: 5px 5px 0 0; color: var(--text-2, #404040); white-space: nowrap; cursor: pointer; }
+.bim-rtabs button[aria-selected="true"] { background: var(--panel, #fff); box-shadow: inset 0 2px 0 var(--accent, #0A7473); font-weight: 600; color: var(--text, #171717); }
+.bim-rtabs .bim-appb { display: inline-flex; gap: 5px; align-items: center; background: var(--accent, #0A7473); color: #fff; border-radius: 5px; margin: 0 6px 3px 0; padding: 3px 11px; font-weight: 600; }
+.bim-rb { display: flex; align-items: stretch; flex-wrap: wrap; padding: 4px 6px 0; border-bottom: 1px solid var(--line, #E5E5E5); position: relative; flex: none; min-height: 86px; }
+.bim-rg { display: flex; flex-direction: column; border-right: 1px solid var(--line, #E5E5E5); padding: 0 3px; }
+.bim-rcs { display: flex; gap: 1px; flex: 1; }
+.bim-rgc { font-size: 10.5px; color: var(--text-3, #737373); text-align: center; padding: 2px 0; }
+.bim-cmd { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 50px; max-width: 78px; padding: 3px 4px; border: 0; border-radius: 4px; background: none; font: inherit; font-size: 10.5px; line-height: 12px; color: var(--text, #262626); text-align: center; cursor: pointer; }
+.bim-cmd:hover, .bim-cmd:focus-visible { background: var(--card, #F5F5F5); }
+.bim-cmd[aria-disabled="true"] { cursor: default; color: var(--text-3, #8A8A8A); }
+.bim-cmd[aria-disabled="true"] svg { opacity: .55; }
+.bim-vtl .bim-cmd { min-width: 0; width: 24px; height: 24px; padding: 0; justify-content: center; }
+.bim-vtl .bim-cmd span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.bim-rq { position: absolute; right: 8px; bottom: 4px; font-size: 10.5px; color: #92400E; background: #FEF3C7; border-radius: 3px; padding: 1px 6px; }
+.bim-wins { align-self: center; margin: 0 8px; display: flex; gap: 12px; background: var(--panel, #fff); border: 1px solid var(--line-2, #D4D4D4); border-radius: 6px; padding: 6px 10px; box-shadow: 0 6px 16px rgba(0,0,0,.12); z-index: 2; }
+.bim-wins label { display: inline-flex; gap: 5px; align-items: center; }
+.bim-msg { margin: 0; padding: 4px 10px; font-size: 12px; color: var(--text-2, #404040); background: var(--card, #FAFAFA); border-bottom: 1px solid var(--line, #E5E5E5); }
+.bim-body { display: grid; flex: 1; min-height: 160px; }
+.bim-dock { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.bim-dock.l { border-right: 1px solid var(--line, #E5E5E5); }
+.bim-dock.r { border-left: 1px solid var(--line, #E5E5E5); }
+.bim-dock.b { border-top: 1px solid var(--line, #E5E5E5); height: 150px; flex: none; }
+.bim-dtabs { display: flex; flex-wrap: wrap; gap: 1px; padding: 2px; background: var(--card, #F5F5F5); border-top: 1px solid var(--line, #E5E5E5); }
+.bim-dock.r .bim-dtabs, .bim-dock.b .bim-dtabs { border-top: 0; border-bottom: 1px solid var(--line, #E5E5E5); }
+.bim-dtabs button { border: 0; background: none; font: inherit; font-size: 11px; padding: 2px 7px; border-radius: 3px; color: var(--text-2, #525252); cursor: pointer; }
+.bim-dtabs button[aria-selected="true"] { background: var(--accent, #0A7473); color: #fff; font-weight: 600; }
+.bim-dbody { flex: 1; overflow: auto; padding: 8px 10px; min-height: 0; }
+.bim-note { margin: 0; color: var(--text-3, #737373); }
+.bim-center { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.bim-vtabs { display: flex; gap: 1px; background: var(--card, #F5F5F5); border-bottom: 1px solid var(--line, #E5E5E5); overflow-x: auto; }
+.bim-vtabs button { border: 0; background: none; font: inherit; font-size: 11px; padding: 4px 8px; white-space: nowrap; color: var(--text-2, #525252); cursor: pointer; }
+.bim-vtabs button[aria-selected="true"] { background: var(--panel, #fff); font-weight: 600; color: var(--text, #171717); box-shadow: inset 0 -2px 0 var(--accent, #0A7473); }
+.bim-vtl { display: flex; flex-wrap: wrap; gap: 1px; padding: 2px 4px; border-bottom: 1px solid var(--line, #E5E5E5); }
+.bim-cv { flex: 1; display: flex; align-items: center; justify-content: center; background: linear-gradient(var(--card, #FAFAFA), var(--line, #ECECEC)); min-height: 120px; }
+.bim-empty { display: flex; flex-direction: column; gap: 6px; max-width: 420px; padding: 18px; border: 1px dashed var(--line-2, #D4D4D4); border-radius: 6px; background: var(--panel, #fff); }
+.bim-menu { flex: 1; display: grid; grid-template-columns: 200px 1fr; min-height: 0; }
+.bim-menu ul { list-style: none; margin: 0; padding: 8px; background: var(--card, #F5F5F5); }
+.bim-menu li button { display: block; width: 100%; text-align: left; border: 0; background: none; font: inherit; padding: 5px 8px; border-radius: 4px; color: var(--text, #171717); }
+.bim-menu li button[aria-disabled="true"] { color: var(--text-3, #8A8A8A); }
+.bim-menu li button[aria-current="page"] { background: var(--accent, #0A7473); color: #fff; }
+.bim-exch { padding: 16px 24px; display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+.bim-exch h3 { margin: 0; font-size: 20px; font-weight: 600; }
+.bim-cards { display: flex; gap: 16px; flex-wrap: wrap; }
+.bim-cards section { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 280px; padding: 16px; border: 1px solid var(--line-2, #D4D4D4); border-top: 3px solid var(--accent, #0A7473); border-radius: 6px; }
+.bim-btn { border: 1px solid var(--line-2, #D4D4D4); background: var(--panel, #fff); color: var(--text, #171717); font: inherit; font-weight: 600; padding: 5px 14px; border-radius: 5px; cursor: pointer; min-width: 140px; }
+.bim-btn[aria-disabled="true"] { color: var(--text-3, #8A8A8A); cursor: default; }
+@media (prefers-reduced-motion: reduce) { .bim-ws * { transition: none !important; } }
