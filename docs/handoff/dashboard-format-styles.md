@@ -8,7 +8,7 @@ Roadmap: [../roadmap/dashboard-format-styles.md](../roadmap/dashboard-format-sty
 |---|---|---|
 | PRD, roadmap, handoff | done | this commit |
 | 0 Canvas | done, owner review open | https://claude.ai/artifact/E5Ay4ayRXCYoiGdHMU7Ha3, source `docs/design/dfs-canvas/`; F00-F15, 26 stories (12 partial, 14 new); lint 15/15, render every view clean. Before captured from a vite preview of main (:33033 Vite was stuck) |
-| 1 Style tokens | open | |
+| 1 Style tokens | done | 45dbe404b cherry-picked; gate 276/276 + build; addins-ui green; default Classic (lead call). Not built: Ledger kbd toolbar, Editorial margin index, Console command line, Tactile thumb, Poster hero number, B y-axis column, A1 draw-in; fonts not loaded (system fallback); gallery thumbs not themed |
 | 2-5 Format pane | open | |
 | 6-7 Chart forms | open | |
 | 8-9 uiux items + fixture | open | |
