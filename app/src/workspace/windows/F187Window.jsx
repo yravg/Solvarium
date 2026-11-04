@@ -34,7 +34,10 @@ const ORTHO = VIEW_TABS[1];
 const DIALOGS = ['Find Elements', 'Project Information', 'Rename Project', 'General Settings', 'Viewport Settings', 'Units'];
 const SETTINGS = ['General Settings', 'Viewport Settings', 'Units', 'Schedule Settings'];
 const SV = 'Schedule Viewer';
-const NEED_MODEL = ['Find Elements', 'Project Information', 'Rename Project'];
+// the Selection tab (BIM-137) runs the same actions as the view menu
+const SEL_CMDS = { 'Select Previous': 'Previous Selection', 'Select Next': 'Next Selection', 'Invert Selection': 'Invert Selection', 'By Type': 'By Type', 'By Color': 'By Color', 'Entire Family': 'Entire Family', 'Entire Category': 'Entire Category', 'Copy GUIDs': 'Copy GUIDs', 'Copy Source IDs': 'Copy Source IDs' };
+const NEED_MODEL = ['Find Elements', 'Project Information', 'Rename Project', ...Object.keys(SEL_CMDS)];
+const familyOf = (e) => String(e.family || '').split(':')[0].trim(); // 'Basic Wall:200' -> 'Basic Wall' (ours: IFC has no family, the type name carries it)
 const ERR = { engine: 'ws.bim.err_engine', schema: 'ws.bim.err_schema', broken: 'ws.bim.err_broken', size: 'ws.bim.err_size' };
 
 addStrings(strings);
@@ -170,6 +173,7 @@ export default function F187Window({ api }) {
     else if (label === 'Fit to Bounds') { setPop(''); view3d.current && view3d.current.view('Fit'); }
     else if (POPS.includes(label)) setPop(x => (x === label ? '' : label));
     else if (DIALOGS.includes(label)) { setPop(''); setDlg(label); }
+    else if (SEL_CMDS[label]) runVp(SEL_CMDS[label]);
     else if (label === 'Schedule') put({ view: SV });
     else if (label === 'Perspective' || label === 'Ortho') put({ view: label === 'Ortho' ? ORTHO : VIEW_TABS[0] });
   };
@@ -187,10 +191,20 @@ export default function F187Window({ api }) {
       { head: true, label: 'Viewport Options' }, { label: 'Background…' }, { label: 'Tooltip', checked: !!settings.tooltip }, { label: 'Grid', ...b2('Grid Options', 'BIM-150') },
     ];
   };
+  const colours0 = React.useMemo(() => new Map(model ? model.meshes.map(x => { const c = x.parts[0] && x.parts[0].color; return [x.id, c ? [c.x, c.y, c.z, c.w].map(v => Math.round(v * 255)).join() : '']; }) : []), [model]);
+  const colourOf = (id) => colours0.get(id);
   const runVp = (m) => {
     const first = byId.get(sel[0]), vis = allIds().filter(id => !hidden.has(id)), h = selHist.current;
     setVpMenu(null);
-    if (m === 'Entire Family' && first) selectIds(model.data.index.filter(e => e.cls === first.cls && e.family === first.family).map(e => e.id));
+    const needSel = ['Entire Family', 'Entire Category', 'By Type', 'By Color', 'Copy GUIDs', 'Copy Source IDs'];
+    if (needSel.includes(m) && !first) { setMsg(tr('ws.bim.need_sel', { c: m })); return; }
+    if (m === 'By Type') selectIds(model.data.index.filter(e => e.cls === first.cls && e.family === first.family).map(e => e.id));
+    else if (m === 'Entire Family') selectIds(model.data.index.filter(e => e.cls === first.cls && familyOf(e) === familyOf(first)).map(e => e.id));
+    else if (m === 'By Color') { const col = colourOf(sel[0]); selectIds(model.meshes.filter(x => colourOf(x.id) === col).map(x => x.id)); }
+    else if (m === 'Copy GUIDs' || m === 'Copy Source IDs') {
+      const txt = sel.map(id => (m === 'Copy GUIDs' ? (byId.get(id) || {}).guid : '#' + id)).filter(Boolean).join('\n');
+      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject(new Error('no clipboard'))).then(() => setMsg(tr('ws.bim.copied', { n: sel.length })), () => setMsg(tr('ws.bim.copy_bad')));
+    }
     else if (m === 'Entire Category' && first) selectIds(model.data.index.filter(e => e.cls === first.cls).map(e => e.id));
     else if (m === 'Previous Selection' || m === 'Next Selection') { h.i += m === 'Previous Selection' ? -1 : 1; h.nav = true; selectIds(h.list[h.i]); }
     else if (m === 'Select Visible') selectIds(vis);

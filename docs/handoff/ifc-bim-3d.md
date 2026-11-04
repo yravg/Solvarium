@@ -22,7 +22,9 @@ Rewritten after every finished step. Updated 2026-11-04 (session bim-b1), branch
 | 7 Model tab entries (BM11) | blocked | the Model tab (IS21 to IS28) is parked, not on main; BIM-100 waits for it |
 | 3a leftovers (BM16) | done, part open | Perspective / Ortho (BIM-114), window select + Selection Modes (BIM-151), Set Rotate Type (choices are ours: target, model centre, selection), viewport right-click and Shift+F10 menu (BIM-153: Select, Visibility incl. Isolate With Dim and Undo Visibility, Appearance, Viewport Options); test:bim-scene, test-f187-ui. Open: view cube, Element Colour and Grid (B2), Appearance colour per element (B2) |
 | B1 rows BIM-111, 115, 116, 003 | done, part open | File menu Open / Close Project / Save (a version of the schedule project) / Quit; unsaved mark; Keyboard Shortcuts dialog and ribbon tabs as one tab stop (arrows); Cancel an open (worker stopped, next open restarts it); test-f187-ui. Open: New, Save As, Projects and Versions, Online Projects, Export to IFC (B3: model store / IFC writer, owner question Q3); version label in the title (the file name shows) |
-| B2, B3, B4, B5 | open | each needs its own go |
+| B2 Selection tab (BIM-137) | done | Select Previous / Next, Invert, By Type, By Color, Entire Family / Category, Copy GUIDs / Source IDs; test:bim-ribbon built list, test-f187-ui |
+| B2 rest | in progress | owner said keep going (2026-11-04); order: Selection Sets, colour-coded views, sections and measure, the other B2 rows |
+| B3, B4, B5 | open | each needs its own go |
 
 ## How the canvas was made
 
