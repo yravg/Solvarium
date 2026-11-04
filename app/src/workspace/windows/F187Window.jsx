@@ -25,7 +25,9 @@ import { playState } from '../../views/GanttPlay.jsx';
 import { statesAt, overlayAt } from '../../bim/fourd.js';
 import { FindDialog, InfoDialog, RenameDialog, SettingsDialog, RuleDialog, KeysDialog, ShotDialog, ColoursDialog } from './BimDialogs.jsx';
 import { levelsOf, linksOf, linkTo } from '../../bim/links.js';
-import { cleanSettings, fmtQty, BACKGROUNDS } from '../../bim/panes.js';
+import { cleanSettings, fmtQty, BACKGROUNDS, storeysOf } from '../../bim/panes.js';
+import { spatialOf, applySpatial, setLayout, moveTo as spMoveTo, stepStorey } from '../../bim/spatial.js';
+import { SpatialDialog, MoveDialog, StepDialog } from './BimSpatial.jsx';
 import { FACES, faceOf, withFace, MAX_PLANES } from '../../bim/section.js';
 import BimSets, { SetDialog, ManageDialog } from './BimSets.jsx';
 import { setsOf, addSet, editSet, removeSet, moveSet, copySets, pasteSets, ruleIds, modelSig } from '../../bim/sets.js';
@@ -52,7 +54,7 @@ const SV = 'Schedule Viewer';
 const SEL_CMDS = { 'Select Previous': 'Previous Selection', 'Select Next': 'Next Selection', 'Invert Selection': 'Invert Selection', 'By Type': 'By Type', 'By Color': 'By Color', 'Entire Family': 'Entire Family', 'Entire Category': 'Entire Category', 'Copy GUIDs': 'Copy GUIDs', 'Copy Source IDs': 'Copy Source IDs' };
 // Selection Sets ribbon tab and pane toolbar (BIM-130 to BIM-134); the Manage window's own buttons share the runner
 const SET_CMDS = ['New Selection Set', 'New Smart Set', 'New Folder', 'Manage Selection Sets', 'Update All', 'Update Selected'];
-const NEED_MODEL = ['Find Elements', 'Project Information', 'Rename Project', ...Object.keys(SEL_CMDS), ...SET_CMDS, 'Enable Sectioning', 'Splitting Planes', 'Element Colors', 'Perspective Color Coded', 'Ortho Color Coded', 'Assignment', 'Baseline Schedule'];
+const NEED_MODEL = ['Find Elements', 'Project Information', 'Rename Project', ...Object.keys(SEL_CMDS), ...SET_CMDS, 'Enable Sectioning', 'Splitting Planes', 'Element Colors', 'Perspective Color Coded', 'Ortho Color Coded', 'Assignment', 'Baseline Schedule', 'Edit Spatial Structure', 'Move to Building/Storey', 'Move Above/Below Storey'];
 const familyOf = (e) => String(e.family || '').split(':')[0].trim(); // 'Basic Wall:200' -> 'Basic Wall' (ours: IFC has no family, the type name carries it)
 const ERR = { engine: 'ws.bim.err_engine', schema: 'ws.bim.err_schema', broken: 'ws.bim.err_broken', size: 'ws.bim.err_size' };
 
@@ -136,6 +138,13 @@ export default function F187Window({ api }) {
   const bimName = (ext && ext.name) || localName || (model && model.data.spatial && model.data.spatial.name) || (model ? model.name.replace(/.ifc$/i, '') : '');
   const rename = (n) => { if (p) api.setExt('F187', { ...(ext || {}), name: n }, tr('ws.bim.rename_label', { n })); else setLocalName(n); setMsg(tr('ws.bim.renamed', { n })); };
   const byId = React.useMemo(() => new Map(model ? model.data.index.map(e => [e.id, e]) : []), [model]);
+  // Manage > Spatial (BIM-173): the edits sit over the IFC tree; every pane reads the effective tree (spatialEff, mdata), the model
+  // object itself never changes (a new one would close the worker)
+  const spEdits = React.useMemo(() => spatialOf(p), [p]);
+  const spatialEff = React.useMemo(() => (model ? applySpatial(model.data.spatial, spEdits) : null), [model, spEdits]);
+  const mdata = React.useMemo(() => (model ? { ...model.data, spatial: spatialEff } : null), [model, spatialEff]);
+  const spBuildings = React.useMemo(() => (model ? storeysOf(spatialEff, model.data.index) : []), [model, spatialEff]);
+  const saveSpatial = (next, label) => api.setExt('F187', { ...(api.ext('F187') || {}), spatial: next }, label);
   const labelOf = React.useCallback((id) => { const e = byId.get(id); return e ? (e.name || e.cls.replace(/^Ifc/, '') + ' #' + id) + ' · ' + e.cls : '#' + id; }, [byId]);
   const zoom = (ids) => { if (view3d.current) view3d.current.zoomTo(ids); };
   // Selection Modes (BIM-151): a pick or a window makes a new selection, or adds, intersects or subtracts
@@ -199,7 +208,7 @@ export default function F187Window({ api }) {
     else if (t === 'Paste' && ssClip) { const r = pasteSets(sets, ssClip, ssParent); saveSets(r.sets, tr('ws.bim.ss_paste_l', { s: ssClip[0].name })); setSsActive(r.id); setMsg(tr('ws.bim.ss_saved', { s: ssClip[0].name + ' - Copy', n: ssClip[0].guids.length })); }
   };
   const moveTo = (id, parent) => { const s = sets.find(x => x.id === id), next = moveSet(sets, id, parent); if (!next) { setMsg(tr('ws.bim.ss_move_bad')); return; } saveSets(next, tr('ws.bim.ss_move_l', { s: s.name })); };
-  const ssCtx = React.useMemo(() => (model ? { index: model.data.index, levels: levelsOf(model.data.spatial), find: model.find } : null), [model]);
+  const ssCtx = React.useMemo(() => (model ? { index: model.data.index, levels: levelsOf(spatialEff), find: model.find } : null), [model, spatialEff]);
   // Custom Breakdowns and the colour-coded views (B2, BM15): kept on the project (ext.F187.breakdowns); property values read once per model
   const bds = React.useMemo(() => breakdownsOf(p), [p]);
   const [bdId, setBdId] = React.useState(''), [bdForm, setBdForm] = React.useState(null), [bdVals, setBdVals] = React.useState({}), [ccOnly, setCcOnly] = React.useState(false), [ccMode, setCcMode] = React.useState(CC_MODES[0][0]);
@@ -214,7 +223,7 @@ export default function F187Window({ api }) {
       (x) => { if (live) { setMsg(tr('ws.bim.bd_err', { m: (x && x.message) || String(x) })); setBdVals(v => ({ ...v, ...Object.fromEntries(bdNeed.map(k => [k, {}])) })); } });
     return () => { live = false; };
   }, [bdNeed.join('|'), model]); // eslint-disable-line react-hooks/exhaustive-deps
-  const bdTree = React.useMemo(() => (model && bd && !bdNeed.length ? groupTree(bd, model.data.index, levelsOf(model.data.spatial), bdVals) : null), [model, bd, bdVals, bdNeed.length]);
+  const bdTree = React.useMemo(() => (model && bd && !bdNeed.length ? groupTree(bd, model.data.index, levelsOf(spatialEff), bdVals) : null), [model, spatialEff, bd, bdVals, bdNeed.length]);
   const ccView = lay.view === CC3 || lay.view === CCO;
   const paint = React.useMemo(() => (ccView && ccMode === CC_MODES[0][0] && bdTree ? { colours: colourMap(bdTree.leaves), only: ccOnly } : null), [ccView, ccMode, bdTree, ccOnly]);
   const saveBds = (next, label) => api.setExt('F187', { ...(api.ext('F187') || {}), breakdowns: cleanBreakdowns(next) }, label);
@@ -240,10 +249,10 @@ export default function F187Window({ api }) {
   const dockFor = (name) => (!model ? null
     : name === 'Custom Breakdowns' ? <BimBreakdowns list={bds} active={bd ? bd.id : ''} onActive={setBdId} tree={bdTree} loading={!!bd && !bdTree} hidden={hidden} onHidden={setHidden} onSelect={selectFromTree} canEdit={ssEdit} offWhy={ssWhy} onRun={runBd} onQuick={quickBd} />
     : name === 'Selection Sets' ? <BimSets sets={sets} index={model.data.index} sig={sig} hidden={hidden} onHidden={setHidden} selected={sel} onSelect={selectFromTree} active={ssActive} onActive={setSsActive} canEdit={ssEdit} offWhy={ssWhy} onRun={runSets} onSave={saveSets} />
-    : name === 'Building Explorer' ? <BimExplorer key={model.opened + model.name} data={model.data} hidden={hidden} onHidden={setHidden} selected={sel} onSelect={selectFromTree} locked={locked} onLocked={setLocked} onZoom={zoom} />
+    : name === 'Building Explorer' ? <BimExplorer key={model.opened + model.name} data={mdata} hidden={hidden} onHidden={setHidden} selected={sel} onSelect={selectFromTree} locked={locked} onLocked={setLocked} onZoom={zoom} />
     : name === 'Properties' ? <BimProps selected={sel} read={model.props} units={model.units} settings={settings} model={model} favs={favs} onFavs={saveFavs} onSelect={selectFromTree} onMsg={setMsg} onCreateSet={createSetFrom} />
-    : name === 'Level Map' ? <BimLevelMap data={model.data} view3d={view3d} cam={cam} />
-    : name === 'Selection Info' ? <BimSelInfo data={model.data} sets={sets} selected={sel} onSelect={selectFromTree} /> : null);
+    : name === 'Level Map' ? <BimLevelMap data={mdata} view3d={view3d} cam={cam} />
+    : name === 'Selection Info' ? <BimSelInfo data={mdata} sets={sets} selected={sel} onSelect={selectFromTree} /> : null);
   // the bottom dock works without a model too (it lists the activities and their stored element counts)
   // 4D (step 6): the app's one playback clock (an.timecost, as the Gantt date line); states from the CPM dates of the linked activities
   const app = api.app, startIso = (app && app.state && app.state.startDate) || '', cpm = p ? api.cpm() : null;
@@ -267,7 +276,7 @@ export default function F187Window({ api }) {
   const colours = React.useMemo(() => ({ progress: settings.animProgress, done: settings.animDone, future: settings.animFuture, unlinked: settings.animUnlinked }), [settings]);
   const bottomFor = (name) => (name === 'Schedule Animation' ? <BimAnimation project={p} cpm={cpm} start={startIso} play={play} byId={links4 && links4.byId} counts={fd && fd.counts} colours={colours} selected={sel} onSelect={selectFromTree} onSettings={() => setDlg('Schedule Settings')} />
     : name === 'Schedule Editor' && (model || p) ? <BimSchedule api={api} data={model && model.data} selected={sel} onSelect={selectFromTree} onOpenRule={() => setDlg('Link by Rule')} onMsg={setMsg} /> : dockFor(name));
-  const levels = React.useMemo(() => (model ? levelsOf(model.data.spatial) : new Map()), [model]);
+  const levels = React.useMemo(() => (model ? levelsOf(spatialEff) : new Map()), [model, spatialEff]);
   const applyRule = (pv) => {
     const L = linksOf(api.project(), model.data.index), guid = new Map(model.data.index.map(e => [e.id, e.guid]));
     let links = L.store, moved = 0;
@@ -290,6 +299,12 @@ export default function F187Window({ api }) {
     else if (label === 'Export Layout') { const f = 'bim-layout.json'; downloadFile(f, JSON.stringify({ kind: LAYOUT_KIND, v: 1, layout: lay }, null, 2), 'application/json', { stamp: false }); setMsg(tr('ws.bim.layout_saved', { f })); }
     else if (label === 'Import Layout') fileRef.current && fileRef.current.click();
     else if (MODES[label]) { setMode(MODES[label]); setPop(''); if (label === 'Walk Mode') { setMsg(tr('ws.bim.walk_help')); const c = document.querySelector('[data-testid="bim-canvas"]'); if (c) c.focus(); } }
+    else if (label === 'Edit Spatial Structure' || label === 'Move to Building/Storey' || label === 'Move Above/Below Storey') {
+      if (!ssEdit) setMsg(!p ? tr('ws.bim.sp_noproj') : tr('ws.bim.sp_viewer'));
+      else if (!spBuildings.length) setMsg(tr('ws.bim.lm_none'));
+      else if (label !== 'Edit Spatial Structure' && !sel.length) setMsg(tr('ws.bim.need_sel', { c: label }));
+      else setDlg(label);
+    }
     else if (label === 'Assignment') runScheme('assignment');
     else if (label === 'Baseline Schedule') runScheme('baseline');
     else if (label === 'Level Map') put({ right: 'Level Map', show: { ...lay.show, right: true } });
@@ -547,6 +562,12 @@ export default function F187Window({ api }) {
       </>}
       {vpMenu && model ? <BimMenu at={[vpMenu.x, vpMenu.y]} label={tr('ws.bim.vp_menu')} testid="bim-vp-menu" prefix="bim-vp-m-" items={vpItems()} onPick={runVp} onClose={() => { setVpMenu(null); const c = document.querySelector('[data-testid="bim-canvas"]'); if (c && vpMenu.keyboard) c.focus(); }} /> : null}
       {dlg === 'Find Elements' && model ? <FindDialog index={model.data.index} selected={sel} onFind={model.find} onSelect={selectIds} onCreate={ssEdit ? (ids) => { setDlg(''); setSsForm({ kind: 'set', ids, parent: ssParent }); } : null} createWhy={ssWhy} onClose={() => setDlg('')} /> : null}
+      {dlg === 'Edit Spatial Structure' && model ? <SpatialDialog buildings={spBuildings} edits={spEdits} onClose={() => setDlg('')}
+        onSave={(m) => { saveSpatial(Object.entries(m).reduce((e, [b, l]) => setLayout(e, b, l), spEdits), tr('ws.bim.sp_edit_l')); setDlg(''); setMsg(tr('ws.bim.sp_saved')); }} /> : null}
+      {dlg === 'Move to Building/Storey' && model ? <MoveDialog buildings={spBuildings} count={sel.length} onClose={() => setDlg('')}
+        onMove={(st) => { const g = sel.map(id => byId.get(id) && byId.get(id).guid).filter(Boolean), name = (spBuildings.flatMap(b => b.storeys).find(s => s.guid === st) || {}).name; saveSpatial(spMoveTo(spEdits, g, st), tr('ws.bim.sp_move_l', { n: g.length, s: name })); setDlg(''); setMsg(tr('ws.bim.sp_moved', { n: g.length, s: name })); }} /> : null}
+      {dlg === 'Move Above/Below Storey' && model ? <StepDialog count={sel.length} onClose={() => setDlg('')}
+        onStep={(dir) => { const r = stepStorey(spBuildings, sel, id => byId.get(id) && byId.get(id).guid, dir); if (r.moved) saveSpatial({ ...spEdits, moves: { ...spEdits.moves, ...r.moves } }, tr(dir > 0 ? 'ws.bim.sp_above_l' : 'ws.bim.sp_below_l', { n: r.moved })); setDlg(''); setMsg(tr('ws.bim.sp_stepped', { n: r.moved, k: r.stuck })); }} /> : null}
       {dlg === 'Project Information' && model ? <InfoDialog name={bimName} model={model} project={p} onClose={() => setDlg('')} /> : null}
       {dlg === 'Rename Project' && model ? <RenameDialog name={bimName} onSave={rename} onClose={() => setDlg('')} /> : null}
       {dlg === 'Link by Rule' && model && p ? <RuleDialog activities={p.activities || []} index={model.data.index} levels={levels} onApply={applyRule} onClose={() => setDlg('')} /> : null}

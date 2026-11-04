@@ -57,7 +57,7 @@ export function storeysOf(spatial, index) {
   const have = new Set(index.map(e => e.id)), out = [];
   const under = (n, acc) => { if (have.has(n.id)) acc.push(n.id); (n.children || []).forEach(c => under(c, acc)); return acc; };
   const walk = (n) => {
-    if (/^IfcBuilding$/i.test(n.type || '')) out.push({ id: n.id, name: n.name || 'Building', storeys: (n.children || []).filter(c => /storey/i.test(c.type || '')).map(c => ({ id: c.id, name: c.name || 'Storey', ids: under(c, []) })) });
+    if (/^IfcBuilding$/i.test(n.type || '')) out.push({ id: n.id, guid: n.guid, name: n.name || 'Building', storeys: (n.children || []).filter(c => /storey/i.test(c.type || '')).map(c => ({ id: c.id, guid: c.guid, name: c.name || 'Storey', ids: under(c, []) })) });
     else (n.children || []).forEach(walk);
   };
   if (spatial) walk(spatial);
