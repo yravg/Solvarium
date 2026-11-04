@@ -75,6 +75,7 @@
     "test:dcma-strict": "node scripts/test-dcma-strict.mjs",
     "test:alice": "node scripts/test-alice.mjs",
     "test:f185-ui": "node scripts/test-f185-ui.mjs",
+    "test:f186-ui": "node scripts/test-f186-ui.mjs",
     "test:agent-insights": "node scripts/test-agent-insights.mjs",
     "test:agent-memory": "node scripts/test-agent-memory.mjs",
     "test:agent-memory-wire": "node scripts/test-agent-memory-wire.mjs",
