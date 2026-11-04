@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fix (gate): P6 toolbar strings (Indonesian) keep the locked glossary terms Critical Path and Baseline untranslated (`test:analysis-i18n`); `test:reports-menu` checks that runAct passes an open act's props, including the fresh token the Model tab added, instead of one literal line. No feature removed.
 - IFC / BIM 3D, Selection tab (F187, BIM-137, stage B2): Select Previous and Next, Invert Selection, By Type (same class and type), By Color, Entire Family, Entire Category, and Copy GUIDs / Copy Source IDs to the clipboard (one per line). A command that needs a selection says so when nothing is selected.
 - Fix: the Home Google Drive line uses the accent token, not a hex colour (`test:home-import` keeps home-page.css free of hex).
 - IFC / BIM 3D, workspace rows (F187, BIM-111, BIM-115, BIM-116, BIM-003): File menu Open, Close Project (links stay on the project), Save (saves a version of the schedule project, which holds the BIM name and links) and Quit work; New, Save As, Projects and Versions, Online Projects and Export to IFC say they come with B3. The title shows an unsaved mark. Keyboard Shortcuts (the ? next to the ribbon tabs) lists every key by area, and the ribbon tabs are one tab stop moved with the arrows, Home and End. Opening a model can be cancelled; the next open starts a new engine.
