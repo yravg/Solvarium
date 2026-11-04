@@ -17,7 +17,7 @@ export function Timeloc({ desc, res, size, fmtT, onMark }) {
   const seen = new Map(), clash = []; for (const s of res.series) for (const p of s.pts) { const k = p.v + ':' + p.t; if (seen.has(k) && seen.get(k) !== s.name) clash.push(p); else seen.set(k, s.name); }
   const fx = (t) => (fmtT ? fmtT(t) : t);
   return (
-    <Svg form="timeloc" w={w} h={h} label={head(desc) + res.series.map(s => s.name + ' ' + fx(Math.min(...s.pts.map(p => p.t))) + ' to ' + fx(Math.max(...s.pts.map(p => p.t)))).join('; ') + '; ' + clash.length + ' clash' + (clash.length === 1 ? '' : 'es')}>
+    <Svg form="timeloc" w={w} h={h} label={head(desc) + res.series.map(s => tr('ws.wc.db_fa_span', { s: s.name, a: fx(Math.min(...s.pts.map(p => p.t))), b: fx(Math.max(...s.pts.map(p => p.t))) })).join('; ') + '; ' + tr('ws.wc.db_fa_clashes', { n: clash.length })}>
       {vs.map(v => <g key={v}><line className="g" x1={L} x2={w - R} y1={y(v)} y2={y(v)} /><text className="lb" x={2} y={y(v) + fs.bar * 0.35}>{clip(locs.get(v), Math.floor((L - 6) / (fs.bar * 0.6)))}</text></g>)}
       {[0, 0.5, 1].map(k => <text key={k} className="tx" x={L + (w - L - R) * k} y={h - lg.bottom - 4} textAnchor={k === 0 ? 'start' : k === 1 ? 'end' : 'middle'}>{fx(Math.round(t0 + (t1 - t0) * k))}</text>)}
       {res.series.map((s, i) => { const l = lookOf(desc, s, i), P = s.pts.slice().sort((a, b) => a.v - b.v || a.t - b.t).map(p => [x(p.t), y(p.v)]);
@@ -36,7 +36,7 @@ export function Network({ desc, res, size, onMark }) {
   const L = Math.min(lv, fitL - 1), nw = Math.min(fs.bar * 6, (w - 8) / (L + 1) - 14), gx = L ? (w - 8 - nw) / L : 0, gy = rows ? Math.min(nh * 1.8, (h - T - B - nh - (cut ? fs.tick + 2 : 0)) / rows) : 0;
   const pos = new Map(shown.map(p => [String(p.label), [4 + p.t * gx, T + p.v * gy]])), crit = nodes.filter(p => p.crit).length;
   return (
-    <Svg form="network" w={w} h={h} label={head(desc) + nodes.length + ' activities, ' + crit + ' critical; critical path ' + nodes.filter(p => p.crit).sort((a, b) => a.t - b.t).map(p => p.label).join(' ') + (cut ? '; ' + shown.length + ' shown' : '')}>
+    <Svg form="network" w={w} h={h} label={head(desc) + tr('ws.wc.db_fa_network', { n: nodes.length, c: crit, p: nodes.filter(p => p.crit).sort((a, b) => a.t - b.t).map(p => p.label).join(' ') }) + (cut ? '; ' + tr('ws.wc.db_f_shown', { n: shown.length, m: nodes.length }) : '')}>
       {shown.flatMap(p => (p.to || []).filter(id => pos.has(String(id))).map(id => { const [x0, y0] = pos.get(String(p.label)), [x1, y1] = pos.get(String(id)), c = p.crit && (nodes.find(q => String(q.label) === String(id)) || {}).crit;
         return <path key={p.label + '>' + id} className={'edge' + (c ? ' crit' : '')} d={`M${(x0 + nw).toFixed(1)} ${(y0 + nh / 2).toFixed(1)}C${(x0 + nw + gx / 3).toFixed(1)} ${(y0 + nh / 2).toFixed(1)} ${(x1 - gx / 3).toFixed(1)} ${(y1 + nh / 2).toFixed(1)} ${x1.toFixed(1)} ${(y1 + nh / 2).toFixed(1)}`} strokeDasharray={c ? undefined : '4 3'} />; }))}
       {shown.map(p => { const [x, y] = pos.get(String(p.label)); return <g key={p.label} className="dshb-hit" onClick={() => onMark({ label: p.label })}>
@@ -58,7 +58,7 @@ export function Ganttstrip({ desc, res, size, fmtT, dataDay, onMark }) {
   const of = (s, l) => s && s.pts.find(p => String(p.label ?? p.t) === l), fx = (t) => (fmtT ? fmtT(t) : t), cc = lookOf(desc, cur, 0).color;
   const late = rows.filter(l => { const a = of(bl, l), b = of(cur, l); return a && b && b.v > a.v; });
   return (
-    <Svg form="ganttstrip" w={w} h={h} label={head(desc) + rows.length + ' rows, ' + fx(t0) + ' to ' + fx(t1) + (bl ? '; ' + late.length + ' late against ' + bl.name + (late.length ? ': ' + late.join(', ') : '') : '')}>
+    <Svg form="ganttstrip" w={w} h={h} label={head(desc) + tr('ws.wc.db_fa_strip', { n: rows.length, a: fx(t0), b: fx(t1) }) + (bl ? '; ' + tr('ws.wc.db_fa_late', { n: late.length, b: bl.name }) + (late.length ? ': ' + late.join(', ') : '') : '')}>
       {[0, 0.5, 1].map(k => <text key={k} className="tx" x={lw + (w - lw - R) * k} y={lg.top + fs.tx} textAnchor={k === 0 ? 'start' : k === 1 ? 'end' : 'middle'}>{fx(Math.round(t0 + (t1 - t0) * k))}</text>)}
       {rows.map((l, i) => { const y = T + i * rh, a = of(bl, l), b = of(cur, l), isLate = a && b && b.v > a.v;
         return <g key={l} className="dshb-hit" onClick={() => onMark({ label: l })}>

@@ -26,7 +26,7 @@ export function Heatmap({ desc, res, size, fmtT, onMark }) {
     return [`color-mix(in srgb, ${v < 0 ? 'var(--danger)' : 'var(--c1)'} ${p}%, var(--surface))`, p > 52]; };
   const wide = xb.pw >= textW('-00', fs.bar) + 2;
   return (
-    <Svg form="heatmap" w={w} h={h} label={head(desc) + rows.length + ' rows x ' + xb.n + ' periods, ' + valOf(desc, lo) + ' to ' + valOf(desc, hi) + '; ' + rows.map(s => s.name + ' last ' + valOf(desc, vals(s).pop())).join(', ') + (more ? '; ' + more + ' more rows' : '')}>
+    <Svg form="heatmap" w={w} h={h} label={head(desc) + tr('ws.wc.db_fa_heat', { r: rows.length, c: xb.n, lo: valOf(desc, lo), hi: valOf(desc, hi) }) + '; ' + rows.map(s => tr('ws.wc.db_fa_last', { s: s.name, v: valOf(desc, vals(s).pop()) })).join(', ') + (more ? '; ' + tr('ws.wc.db_f_more', { n: more }) : '')}>
       {rows.map((s, i) => { const y = i * ch, m = new Map(s.pts.map(p => [p.t, p.v]));
         return <g key={i}><text className="lb" x={2} y={y + ch * 0.64}>{clip(s.name, Math.floor((lw - 6) / (fs.bar * 0.6)))}</text>
           {xb.ts.map(t => { const v = m.get(t), x = xb.x(t) - xb.pw / 2; if (v == null) return <rect key={t} className="cell none" x={x + 0.5} y={y + 0.5} width={Math.max(0.5, xb.pw - 1)} height={ch - 1}><title>{`${s.name} · ${fmtT ? fmtT(t) : t}: ${tr('ws.wc.db_f_nodata')}`}</title></rect>;
@@ -44,7 +44,7 @@ export function Smallmultiples({ desc, res, size, onMark }) {
   const { rows, more } = rowsOf(desc, ser, cols * maxRows), nr = Math.ceil(rows.length / cols), cw = w / cols, chh = (h - (more ? fs.tick + 2 : 0)) / Math.max(1, nr);
   const capOf = (s) => (s.cap != null ? s.cap : cap ? Math.max(...vals(cap)) : null), mx = Math.max(1e-9, ...rows.flatMap(s => [...vals(s), capOf(s) || 0]));
   return (
-    <Svg form="smallmultiples" w={w} h={h} label={head(desc) + rows.map(s => s.name + ' peak ' + valOf(desc, Math.max(...vals(s))) + (capOf(s) != null ? ' cap ' + valOf(desc, capOf(s)) : '')).join('; ') + (more ? '; ' + more + ' more' : '')}>
+    <Svg form="smallmultiples" w={w} h={h} label={head(desc) + rows.map(s => tr(capOf(s) != null ? 'ws.wc.db_fa_peak_cap' : 'ws.wc.db_fa_peak', { s: s.name, v: valOf(desc, Math.max(...vals(s))), c: valOf(desc, capOf(s)) })).join('; ') + (more ? '; ' + tr('ws.wc.db_f_more', { n: more }) : '')}>
       {rows.map((s, i) => { const x0 = (i % cols) * cw, y0 = Math.floor(i / cols) * chh, top = y0 + fs.bar + 4, bot = y0 + chh - 4, n = Math.max(1, s.pts.length), bw = (cw - 8) / n, c = capOf(s), l = lookOf(desc, s, i, 'column'), y = (v) => bot - ((bot - top) * v) / mx;
         const peak = Math.max(...vals(s));
         return <g key={i} className="dshb-hit" onClick={() => onMark({ label: s.name })}>
@@ -65,7 +65,7 @@ export function Sparktable({ desc, res, size, onMark }) {
   const fs = fontsOf(size), rh = Math.max(fs.bar * 2.5, 27), fit = Math.max(1, Math.floor(Math.max(40, size.h) / rh) - 1), { rows, more } = rowsOf(desc, res.series, fit); // shortcut: row height estimated from the text size, not measured; test:dash-forms-ui checks every style
   const sw = Math.max(40, Math.min(120, Math.max(160, size.w) * 0.28)), fmt = desc.format || {}, u = res.unit ? ' ' + res.unit : '';
   return (
-    <table className="dshb-tbl dfs-spt" data-form="sparktable" aria-label={head(desc) + rows.length + ' rows'}>
+    <table className="dshb-tbl dfs-spt" data-form="sparktable" aria-label={head(desc) + tr('ws.wc.db_fa_rows', { n: rows.length })}>
       <thead><tr><th scope="col">{tr('ws.wc.db_f_item')}</th><th scope="col">{tr('ws.wc.db_f_trend')}</th><th scope="col" className="num">{tr('ws.wc.db_f_total')}</th><th scope="col" className="num">{tr('ws.wc.db_f_peak')}</th><th scope="col" className="num">{tr('ws.wc.db_f_last')}</th></tr></thead>
       <tbody>{rows.map((s, i) => { const v = vals(s), last = v[v.length - 1], rc = ruleColor(fmt, last, Math.min(...v), Math.max(...v)), l = lookOf(desc, s, i);
         return <tr key={s.name}><th scope="row"><button type="button" className="dshb-rowbtn" onClick={() => onMark({ label: s.name })}>{clip(s.name, 28)}</button></th>

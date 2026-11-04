@@ -70,7 +70,7 @@ export function Flow(p) {
   const line = (s, i) => typeOf(desc, s, i, /balance|cumulative|net/i.test(s.name) || s.dash ? 'line' : 'column') !== 'column';
   return <Plot {...p} form="flow" zone={{ below: 0, cls: 'neg' }} cols={res.series.map((s, i) => [s, i]).filter(([s, i]) => !line(s, i)).map(([s, i]) => asCol(desc, s, i, 'a', out(s) ? -1 : 1))}
     lines={res.series.map((s, i) => [s, i]).filter(([s, i]) => line(s, i)).map(([s, i]) => asLine(desc, s, i))}
-    label={summary(desc, res.series) + (res.series.some(out) ? ' (' + res.series.filter(out).map(s => s.name).join(', ') + ' drawn below zero)' : '')} />;
+    label={summary(desc, res.series) + (res.series.some(out) ? '; ' + tr('ws.wc.db_fa_below', { s: res.series.filter(out).map(s => s.name).join(', ') }) : '')} />;
 }
 /** availability vs demand: the demand (every solid series, summed) up to the capacity, the part above it stacked in the danger colour; capacity a step line */
 export function Availability(p) {
@@ -82,7 +82,7 @@ export function Availability(p) {
   const nOver = over.size, peak = Math.max(0, ...over.values());
   return <Plot {...p} form="availability" cols={[{ name: name + ' ≤ ' + tr('ws.wc.db_f_cap'), vals: under, color: dl.color, stack: 'd' }, { name: tr('ws.wc.db_f_over'), vals: over, color: 'var(--danger)', stack: 'd' }]}
     lines={cap.map((s, i) => ({ ...asLine(desc, s, i + 2), type: 'step', dash: undefined }))}
-    label={summary(desc, [...dem, ...cap]) + '; over capacity in ' + nOver + ' periods' + (nOver ? ', peak ' + valOf(desc, peak) + ' over' : '')} />;
+    label={summary(desc, [...dem, ...cap]) + '; ' + tr(nOver ? 'ws.wc.db_fa_over_peak' : 'ws.wc.db_fa_over', { n: nOver, v: valOf(desc, peak) })} />;
 }
 /** probability trend: 0-100 % with markers and the last value; options.thresholds[0] (or a Format rule) is the required level */
 export function Probtrend(p) {
@@ -100,5 +100,5 @@ export function Trigger(p) {
   const extra = hit ? ({ xb, y, fs, w, R }) => <g><circle className="mk crit" cx={xb.x(hit.t)} cy={y(at)} r={Math.max(4, fs.tick * 0.4)} />
     <text className="dl bad" x={Math.min(xb.x(hit.t) + 6, w - R - textW('crossed 00-Xxx', fs.bar))} y={y(at) + fs.bar * 1.4}>{tr('ws.wc.db_f_crossed', { t: p.fmtT && !hit.label ? p.fmtT(hit.t) : hit.label ?? hit.t })}</text></g> : null;
   return <Plot {...p} form="trigger" lines={lines} zone={{ above: at, cls: 'neg' }} refs={[{ v: at, label: tr('ws.wc.db_f_trigger', { v: valOf(desc, at) }), cls: 'bad' }]} extra={extra}
-    label={summary(desc, res.series) + '; trigger ' + valOf(desc, at) + (hit ? ', first crossed at ' + (hit.label ?? (p.fmtT ? p.fmtT(hit.t) : hit.t)) : ', not crossed')} labelled={res.series.some(s => s.pts.some(q => q.label != null))} />;
+    label={summary(desc, res.series) + '; ' + (hit ? tr('ws.wc.db_fa_trig_hit', { v: valOf(desc, at), t: hit.label ?? (p.fmtT ? p.fmtT(hit.t) : hit.t) }) : tr('ws.wc.db_fa_trig_no', { v: valOf(desc, at) }))} labelled={res.series.some(s => s.pts.some(q => q.label != null))} />;
 }
