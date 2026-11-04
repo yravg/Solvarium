@@ -5,6 +5,8 @@
 import { GROUPS, CHANNEL_IDS, WIRE, postableChannels, isChannel, TABS, STATUSES, defaultType, ck } from '../src/community/channels.js';
 import { relAge, initials, encodeState, decodeState, filterPosts, tabCounts, rowOf, statusOf, canAnswer, threadOf, relatedOf, maybeAnswered, threadForListing, sandboxResult, packCard } from '../src/community/model.js';
 import { buildReproPack, leaks } from '../src/community/repro.js';
+import { EMOJI_KINDS, emojiCounts, faceOf } from '../src/community/reactions.js';
+import { postIn, commentIn } from '../src/community/client.js';
 import { buildConstruction } from '../src/engine/engine.js';
 import { writeSolx } from '../src/plugins/solx.js';
 import { GROUPS as SERVER_GROUPS } from '../../server/community.mjs';
@@ -300,5 +302,12 @@ const PROJ = buildConstruction();
   ok(seedPosts(NOW).every(p => isChannel(p.channel) && p.channel !== 'all'), 'every seeded post sits in a real channel');
 }
 
+// emoji reactions: slugs in, faces out, only counted kinds, mine per post / reply
+ok(EMOJI_KINDS.length === 6 && EMOJI_KINDS.every(k => faceOf(k)), 'six emoji kinds, each with a face');
+ok(JSON.stringify(emojiCounts({ same: 2, helpful: 1, party: 3, heart: 0, x: 9 })) === '{"party":3}', 'emojiCounts keeps only emoji kinds with a count');
+{ const p = postIn({ id: 7, channel: 'cpm-qa', type: 'question', title: 't', reactions: { same: 1, thumbs: 2 } }, { reactions: [{ kind: 'thumbs', commentId: null }, { kind: 'heart', commentId: 3 }] });
+  ok(p.emoji.thumbs === 2 && p.mineEmoji.join() === 'thumbs', 'postIn: emoji counts and mine on the post');
+  const c = commentIn({ id: 3, postId: 7, reactions: { helpful: 1, heart: 4 } }, { reactions: [{ kind: 'heart', commentId: 3 }] });
+  ok(c.emoji.heart === 4 && c.mineEmoji.join() === 'heart' && c.helpful === 1, 'commentIn: emoji counts and mine on the reply'); }
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

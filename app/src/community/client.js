@@ -23,6 +23,7 @@ import { bestEffort } from '../util/safe.js';
 import { CHANNEL_IDS, WIRE, STATUSES } from './channels.js';
 import { filterPosts, tabCounts, packCard } from './model.js';
 import { seedPosts, seedComments, SEED_REPORTS } from './seed.js';
+import { EMOJI_KINDS, emojiCounts } from './reactions.js';
 
 export const OFFLINE = 'OFFLINE';
 const CODE = { 400: 'VALIDATION', 401: 'SIGNED_OUT', 403: 'FORBIDDEN', 404: 'NOT_FOUND', 409: 'CONFLICT', 413: 'TOO_LARGE', 429: 'RATE_LIMITED' };
@@ -46,6 +47,7 @@ export const htmlText = (html) => String(html == null ? '' : html)
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /** Plain text from a textarea as the HTML the server keeps: a paragraph per blank line, <br> per line. */
 export const textHtml = (text) => String(text || '').trim().split(/\n\s*\n/).map(p => '<p>' + esc(p.trim()).replace(/\n/g, '<br>') + '</p>').join('');
+const mineEmoji = (mine, commentId) => EMOJI_KINDS.filter(k => mineOf(mine, k, commentId));
 const sid = (v) => (v == null ? null : String(v));
 const mineOf = (mine, kind, commentId) => !!(mine && (mine.reactions || []).some(r => r.kind === kind && sid(r.commentId) === sid(commentId)));
 export function postIn(p, mine = null) {
@@ -53,7 +55,7 @@ export function postIn(p, mine = null) {
   return {
     id: String(p.id), channel: chIn(p.channel), type: TYPE_IN[p.type] || p.type, title: p.title, body: p.body != null ? htmlText(p.body) : (p.excerpt || ''),
     status: ST_IN[p.status] || null, author: { id: p.authorId, name: p.author }, participants: [], createdAt: p.createdAt, activityAt: p.updatedAt || p.createdAt,
-    replies: p.replies || 0, staffReplied: !!p.staffReplied, same: re.same || 0, mineSame: mineOf(mine, 'same', null), following: !!(mine && mine.following), followers: null,
+    emoji: emojiCounts(re), mineEmoji: mineEmoji(mine, null), replies: p.replies || 0, staffReplied: !!p.staffReplied, same: re.same || 0, mineSame: mineOf(mine, 'same', null), following: !!(mine && mine.following), followers: null,
     answerId: sid(p.accepted), locked: !!p.locked, hidden: !!p.hidden, mergedInto: sid(p.mergedInto), card: p.card || null, company: p.company || null, listing: p.listing || null,
     attachment: p.attachment || null, org: p.org ?? null,
     repro: p.reproPack ? packCard(p.reproPack) : p.repro ? { activities: p.repro.activities, profile: p.repro.profile, stamp: p.repro.stamp, hash: p.repro.resultHash } : null,
@@ -61,7 +63,7 @@ export function postIn(p, mine = null) {
 }
 export const commentIn = (c, mine = null) => ({
   id: String(c.id), postId: String(c.postId), parentId: sid(c.parentId), author: { id: c.authorId, name: c.author, staff: !!c.staff }, body: htmlText(c.body), createdAt: c.createdAt,
-  helpful: (c.reactions && c.reactions.helpful) || 0, mineHelpful: mineOf(mine, 'helpful', c.id), staff: !!c.staff, system: !!c.system, hidden: !!c.hidden, diff: null,
+  helpful: (c.reactions && c.reactions.helpful) || 0, mineHelpful: mineOf(mine, 'helpful', c.id), emoji: emojiCounts(c.reactions), mineEmoji: mineEmoji(mine, c.id), staff: !!c.staff, system: !!c.system, hidden: !!c.hidden, diff: null,
 });
 const num = (v) => (v == null || v === '' ? undefined : Number(v));
 

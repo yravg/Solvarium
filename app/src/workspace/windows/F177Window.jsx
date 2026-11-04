@@ -1,7 +1,7 @@
 // F177 Community moderation (admins; the server checks again): reported posts first with who reported and why, then every post, each with
 // Hide / Show again, Lock / Unlock, Move to a channel, Merge as duplicate of another post and Set status (client.moderate, PRD 7.4).
 import React from 'react';
-import { useT, useCommunity, errText, StatusChip, ModeBanner } from './CommunityKit.jsx';
+import { useT, useCommunity, errText, StatusChip, ModeBanner, useCmLook, lookProps } from './CommunityKit.jsx';
 import { CHANNEL_IDS, STATUSES, ck } from '../../community/channels.js';
 import { seedPosts } from '../../community/seed.js';
 
@@ -35,6 +35,7 @@ function Row({ p, posts, t, act, report }) {
 const keepHidden = (ps, prev) => { const m = new Map(ps.map(p => [p.id, p])); for (const p of prev || []) if (p.hidden && !m.has(p.id)) m.set(p.id, p); return [...m.values()]; };
 
 export default function F177Window({ api }) {
+  const [cmLook] = useCmLook();
   const t = useT(api);
   const { client, mode, rev } = useCommunity();
   const [posts, setPosts] = React.useState(null), [reports, setReports] = React.useState([]), [msg, setMsg] = React.useState(null);
@@ -53,7 +54,7 @@ export default function F177Window({ api }) {
   const list = posts || [];
   const reported = list.filter(p => byPost.has(p.id)), rest = list.filter(p => !byPost.has(p.id));
   return (
-    <div className="cm" data-testid="cm-modwin">
+    <div className="cm" {...lookProps(cmLook)} data-testid="cm-modwin">
       <div className="cm-mod">
         <div><h1>{t('mod_h')}</h1><p className="cm-muted">{t('mod_lead')}</p></div>
         <ModeBanner mode={mode} t={t} />

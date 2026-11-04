@@ -2,13 +2,15 @@
 // New post, search (Enter applies), status tabs with counts, the post rows (age, avatars, excerpt, replies, status, type, repro pack and board
 // card chips, "Solvarium team replied") and the empty state. The channel, tab and search stay in the link (state/viewUrl.js cm=...).
 import React from 'react';
-import { useT, useCommunity, errText, Icon, Avatar, StatusChip, ModeBanner } from './CommunityKit.jsx';
+import { useT, useCommunity, errText, Icon, Avatar, StatusChip, ModeBanner, useCmLook, lookProps, LookPicker } from './CommunityKit.jsx';
 import { TI } from '../shell/treeIcons.jsx';
 import { GROUPS, BELL, REPLY_ICON, PACK_ICON, TABS, ck, CHANNEL_TI, hueOf, THUMB_ICON, EYE_ICON } from '../../community/channels.js';
+import { faceOf } from '../../community/reactions.js';
 import { decodeState, encodeState, rowOf } from '../../community/model.js';
 import { useWsStrings } from '../strings.js';
 
 export default function F174Window({ api, props }) {
+  const [cmLook] = useCmLook();
   useWsStrings(); // as a page (Community tab) no window host has loaded the feature-window strings yet
   const t = useT(api);
   const { client, mode, me, rev } = useCommunity();
@@ -69,7 +71,7 @@ export default function F174Window({ api, props }) {
   };
 
   return (
-    <div className="cm" data-testid="cm-page">
+    <div className="cm" {...lookProps(cmLook)} data-testid="cm-page">
       <div className="cm-page">
         <nav className="cm-side" aria-label={t('channels_nav')} data-testid="cm-side">
           <div className="cm-side-filter">
@@ -172,6 +174,7 @@ export default function F174Window({ api, props }) {
                   <Icon d={BELL} />{following ? t('following') : t('follow')}
                 </button>
               ) : null}
+              <LookPicker t={t} />
               <button type="button" className="cm-btn primary" onClick={() => api.open('F176', { channel: st.ch === 'all' ? null : st.ch })} data-testid="cm-new">{t('new_post')}</button>
             </div>
           </header>
@@ -216,6 +219,7 @@ export default function F174Window({ api, props }) {
                       <span className="cm-meta">
                         <span className="cm-pill reply"><Icon d={REPLY_ICON} size={13} />{r.replies}</span>
                         {r.same ? <span className="cm-pill react" title={t('react_tip')}><Icon d={THUMB_ICON} size={13} />{r.same}</span> : null}
+                        {Object.keys(r.emoji).map(k => <span key={k} className="cm-pill emo" title={t('react_n', { name: t('emo_' + k), n: r.emoji[k] })}><span aria-hidden="true">{faceOf(k)}</span>{r.emoji[k]}</span>)}
                         {r.views ? <span className="cm-pill" title={t('views_tip')}><Icon d={EYE_ICON} size={13} />{r.views}</span> : null}
                         <span className="cm-chip chan" title={t('ch_' + ck(itemCh))}>{t('ch_' + ck(itemCh))}</span>
                         <StatusChip status={r.status} t={t} />
