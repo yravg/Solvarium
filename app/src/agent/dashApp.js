@@ -1,6 +1,9 @@
 // DSH-030..032: the dashboard tools in the App's chat. state/agentChat.js loads this module for every turn and for a dashboard card's
 // Accept / Discard (kept out of agentChat.js, which stays under the 800-line rule). The wording and the tools are agent/dashChat.js.
-import { WANTS_DASH, dashTurn } from './dashChat.js';
+import { WANTS_DASH, dashTurn, parseDashIntent } from './dashChat.js';
+import { autoDash } from '../dashboard/autoDash.js';
+import { draftTemplate } from '../dashboard/draftGen.js';
+import { activeProvider, providerReady } from './models.js';
 import { dashHash, runDashTool } from '../dashboard/tools.js';
 import { boardsOf } from '../dashboard/board.js';
 
@@ -10,9 +13,29 @@ function dashEnv(app) {
   return { project: b.project, schedule: b.schedule, shown: dd, ctx: b.ctx, dash: (app.project.ext || {}).DASH || null };
 }
 
+// "make me a dashboard (for the client)" names no question: the auto dashboard (step 7). More words than that ("a dashboard on crane
+// clashes") are a question no template answers: the model drafts one (AD-20) when a provider is ready, else the auto dashboard.
+const FILLER = /\b(?:please|make|create|build|set|up|give|start|generate|prepare|new|me|us|a|an|the|my|our|this|for|of|dashboards?|boards?|pages?|project|one|planners?|pms?|clients?|executives?|exec|building|infrastructure|plant|shutdown|portfolio|can|you|i|want|need|to|with|on|about)\b/gi;
+const AUD = [[/\bplanners?\b/i, 'planner'], [/\bpms?\b|project\s+managers?/i, 'pm'], [/\bclients?\b|\bowners?\b/i, 'client'], [/\bexec(?:utive)?s?\b|\bboard\s+members?\b/i, 'executive']];
+
+/** the dashboard door, pure: env as dashEnv, opt = { model?: async (msgs) -> text, lessons? } -> { tool, reply } | null */
+export async function dashDoor(env, msg, opt = {}) {
+  const p = parseDashIntent(env.project, msg);
+  if (p && p.tool === 'create_from_template' && !p.args.template) {
+    const rest = String(msg).replace(FILLER, ' ').replace(/[^a-z0-9 ]/gi, ' ').trim().split(/\s+/).filter(w => w.length > 2);
+    if (rest.length >= 2 && opt.model) return { tool: 'dash', reply: (await draftTemplate(env, msg, opt.model)).reply };
+    const aud = (AUD.find(([re]) => re.test(msg)) || [])[1];
+    return { tool: 'dash', reply: autoDash(env, { audience: aud, lessons: opt.lessons }).reply };
+  }
+  return dashTurn(env, msg);
+}
+
 /** one chat turn -> { tool, reply } | null (not dashboard wording: the chat goes on) */
-export function dashChatTurn(app, msg) {
-  const d = WANTS_DASH.test(msg) ? dashTurn(dashEnv(app), msg) : null;
+export async function dashChatTurn(app, msg) {
+  if (!WANTS_DASH.test(msg)) return null;
+  const ag = app.state.agent, prov = ag.model && ag.model.on ? activeProvider(ag.model) : null;
+  const model = prov && providerReady(prov) && app.modelStore ? (msgs) => app.modelStore.chat(prov.id, prov.model, 'You draft dashboard pages as JSON.', msgs).then(r => r.text).finally(() => app.refreshAiUsage && app.refreshAiUsage()) : null;
+  const d = await dashDoor(dashEnv(app), msg, { model, lessons: app.lessons ? app.lessons.list() : [] });
   return d && d.reply.proposal ? { ...d, reply: { ...d.reply, proposal: { ...d.reply.proposal, id: 'dsh' + Date.now() } } } : d;
 }
 
@@ -52,5 +75,6 @@ export function dashDecide(app, msgT, accept, prop) {
   const r = app.wsApi().setExt('DASH', d.after, d.label);
   if (!r || r.ok === false) { say('Not applied: ' + ((r && r.error) || 'the dashboard could not be saved') + '.', { warn: true }); return; }
   mark('accepted');
+  if (d.auto && app.lessons) try { app.lessons.add({ kind: 'dash', project: app.project.code, record: { audience: d.auto.audience } }); } catch { /* memory full or off: the board change stands */ }
   say('Done. One undo step: ' + d.label + '.', { refs: [{ kind: 'screen', label: 'Open Dashboard', to: ['dash'] }, { kind: 'undo', label: 'Undo' }] });
 }
