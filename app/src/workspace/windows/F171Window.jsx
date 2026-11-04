@@ -12,7 +12,7 @@ import { getLocale, addStrings, tr } from '../../i18n/index.js';
 import strings from '../../i18n/ws/plgstore.js';
 import modStrings from '../../i18n/ws/mods.js';
 import { sharedRegistry } from '../../plugins/extBoot.js';
-import { listings, view, counts, CATEGORIES, WORKS_WITH, NAVS, SORTS, MAKERS, COMING } from '../../plugins/storeModel.js';
+import { listings, view, counts, CATEGORIES, WORKS_WITH, NAVS, SORTS, MAKERS, COMING, placesOf } from '../../plugins/storeModel.js';
 import { scopeText } from '../../plugins/schema.js';
 import { allows, refusal } from '../../plugins/policy.js';
 import { orgStore, loadPolicy, devicePolicy, onPolicy } from '../../plugins/orgStore.js';
@@ -143,6 +143,11 @@ export default function F171Window({ api, props }) {
     if (!install.ok && install.request) return <Btn onClick={() => request(c)} disabled={viewer} testid={'f171-request-' + c.key} title={s('approval')}>{s('request')}</Btn>;
     return <Btn kind="primary" disabled={viewer || busy} onClick={() => get(c)} testid={'f171-get-' + c.key}>{c.update ? s('update_to', { version: c.update }) : t('st_install')}</Btn>;
   };
+  const placeText = (p) => s('place_' + p.k, { g: p.k === 'ribbon' ? api.t('ws.hdr.g_' + p.v) : p.v });
+  const where = (c) => {
+    const rec = (list || []).find(r => r.key === c.key), ps = rec ? placesOf(rec.manifest) : [];
+    return ps.length ? <div className="c11-note" data-testid={'f171-where-' + c.key} style={{ whiteSpace: 'normal', marginTop: 4 }}><b>{s('shows_on')}:</b> {ps.map(placeText).join(' · ')}</div> : null;
+  };
   const card = (c) => (
     <li key={c.key} className="c11-sec" data-testid={(c.installed ? 'f171-row-' : 'f171-c-') + c.key} style={{ listStyle: 'none', display: 'flex', gap: 10, alignItems: 'flex-start' }}>
       <span aria-hidden="true" style={{ width: 36, height: 36, flex: '0 0 36px', border: '1.5px solid currentColor', borderRadius: 8, display: 'grid', placeItems: 'center', fontFamily: 'var(--font-mono, monospace)', fontWeight: 600, opacity: 0.8 }}>{initials(c.name)}</span>
@@ -158,6 +163,7 @@ export default function F171Window({ api, props }) {
           {[...c.sources].map(x => <Chip key={x}>{s('src_' + x)}</Chip>)}
           <span className="c11-note">{c.installs != null ? s('installs', { n: c.installs }) : s('installs_none')} · {c.rating != null ? s('rating', { n: c.rating }) : s('rating_none')}</span>
         </div>
+        {c.installed ? where(c) : null}
       </div>
       {action(c)}
     </li>
