@@ -246,10 +246,11 @@ export function createCommunity({ db, auth, audit, collab = null, now = () => Da
       if (listing && !LISTING.test(listing)) throw new HttpError(400, 'A listing is an extension key such as acme.lookahead.');
       let attachment = null;
       if (b.attachment != null) { // installed only after the reader's consent on their own computer (community/install.js)
-        const a = b.attachment, kind = a && a.kind, bytes = kind === 'layout' ? a.data : a && a.b64;
-        if (!['layout', 'solx'].includes(kind) || typeof bytes !== 'string' || (kind === 'solx' && !/^[A-Za-z0-9+/=]*$/.test(bytes))) throw new HttpError(400, 'An attachment is a Gantt layout { data } or a .solx package { b64 }.');
+        const a = b.attachment, kind = a && a.kind, text = kind === 'layout' || kind === 'dashboard', bytes = text ? a.data : a && a.b64;
+        if (!['layout', 'solx', 'dashboard'].includes(kind) || typeof bytes !== 'string' || (kind === 'solx' && !/^[A-Za-z0-9+/=]*$/.test(bytes))) throw new HttpError(400, 'An attachment is a Gantt layout { data }, a Dashboard template { data } or a .solx package { b64 }.');
         if (bytes.length > MAX.attachment) throw new HttpError(413, 'An attachment is at most 2 MB.');
-        attachment = JSON.stringify({ kind, name: String(a.name || '').replace(/\s+/g, ' ').trim().slice(0, 120), [kind === 'layout' ? 'data' : 'b64']: bytes });
+        if (kind === 'dashboard') { let t = null; try { t = JSON.parse(bytes); } catch { /* refused below */ } if (!t || t.kind !== 'solvarium.dashboard-template') throw new HttpError(400, 'A Dashboard attachment is a Solvarium dashboard template file.'); } // the reader's install validates every widget (templates.js importTemplateFile)
+        attachment = JSON.stringify({ kind, name: String(a.name || '').replace(/\s+/g, ' ').trim().slice(0, 120), [text ? 'data' : 'b64']: bytes });
       }
       const card = b.card ? String(b.card).trim().toUpperCase() : null;
       if (card && (card.length > 30 || !CARD.test(card))) throw new HttpError(400, 'A card link is a board code such as PLG-031.');
