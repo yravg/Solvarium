@@ -70,6 +70,8 @@ export const RELEASES = [
       s('F185', 'f185-sequences', 'Type a sequence and save it.')),
     e('ALICE-G11', 'new', 'Crew ranges for any schedule', 'Recipes (F185) on any schedule: Give every task a crew range lets the strategy generator vary each task from half to double its crews, with its duration scaled to match, without setting levers by hand.',
       s('F185', 'f185-autoparam', 'Give every task a crew range.')),
+    e('ALICE-G5', 'new', 'Durations from production rates', 'Recipes (F185) on any schedule: enter what one crew does per working day and Set durations from rates gives each task with a quantity quantity / (rate x crews) days; tasks marked fixed keep theirs.',
+      s('F185', 'f185-rates', 'Enter a rate per crew and set the durations.')),
   ] },
   { id: 'aicap-11', date: '2026-11-03', title: 'AI capabilities', entries: [
     e('AIC-01', 'new', 'AI Capabilities settings', 'The Models page is now AI Capabilities: Agents (Skedy and the coding agents on this computer), AI Provider Accounts with OpenAI and Google Gemini added, and Orchestration with a fallback order. Servers on your network are allowed only after you add them under Local hosts.',
