@@ -196,3 +196,13 @@
 .bim-sec-pl { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 6px; white-space: nowrap; }
 .bim-sec .bim-btn { min-width: 0; padding: 2px 8px; }
 .bim-mlab { position: absolute; transform: translate(-50%, -130%); z-index: 2; padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: 600; background: #DC2626; color: #fff; pointer-events: none; white-space: nowrap; }
+/* Level Map (BM17) */
+.bim-lm-pick { display: flex; gap: 6px; padding: 6px 8px; }
+.bim-lm-pick select { flex: 1; min-width: 0; font: inherit; font-size: 11px; }
+.bim-lm-svg { display: block; width: calc(100% - 16px); margin: 0 8px; height: auto; touch-action: none; cursor: crosshair; border-radius: 4px; }
+.bim-lm-svg:focus-visible { outline: 2px solid var(--accent, #0A7473); outline-offset: 2px; }
+.bim-lm-bg { fill: var(--card, #F5F5F5); stroke: var(--line, #E5E5E5); }
+.bim-lm-el { fill: #A3A3A3; stroke: #525252; stroke-width: .5; }
+.bim-lm-look { stroke: #2563EB; stroke-width: 1.5; stroke-dasharray: 3 2; }
+.bim-lm-dot { fill: #2563EB; stroke: #fff; stroke-width: 1.5; cursor: grab; }
+.bim-lm-dot.out { fill: #fff; stroke: #2563EB; stroke-width: 2; }

@@ -134,7 +134,7 @@ export default function BimExplorer({ data, hidden, onHidden, selected, onSelect
           </div>
         </div>
       )}
-      {menu ? <BimMenu at={menu.at} label={menu.node.label} testid="bim-be-menu" prefix="bim-be-m-" items={MENU.map(m => ({ label: m, text: m === 'Lock' && menu.node.ids.length > 0 && menu.node.ids.every(i => locked.has(i)) ? 'Unlock' : m }))}
+      {menu ? <BimMenu at={menu.at} label={menu.node.label} testid="bim-be-menu" prefix="bim-be-m-" items={MENU.map(m => ({ label: m, text: m === 'Lock' && menu.node.ids.length > 0 && menu.node.ids.every(i => locked.has(i)) ? tr('ws.bim.t_unlock') : m }))}
         onPick={m => runMenu(m, menu.node)} onClose={() => { setMenu(null); if (box.current) box.current.focus(); }} /> : null}
     </div>
   );

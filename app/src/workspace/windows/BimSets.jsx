@@ -49,12 +49,12 @@ export default function BimSets({ sets, index, sig, hidden, onHidden, selected, 
   const off = (t) => (!canEdit && t !== 'Manage Selection Sets' ? offWhy : t === 'New Selection Set' && !selected.length ? tr('ws.bim.need_sel', { c: t }) : '');
   return (
     <div className="bim-be" data-testid="bim-ss">
-      <div className="bim-be-tools" role="toolbar" aria-label="Selection Sets">
+      <div className="bim-be-tools" role="toolbar" aria-label={tr('ws.bim.t_selection_sets')}>
         {TOOLS.map(([t, i]) => <button type="button" key={t} className="bim-ib" data-testid={'bim-ss-' + slug(t)} aria-disabled={off(t) ? 'true' : undefined} title={off(t) || t} aria-label={t} onClick={off(t) ? undefined : () => onRun(t)}><G n={'p6:' + i} s={14} /></button>)}
         <label className="bim-be-find"><G n="p6:filter" s={13} /><input type="search" value={filter} placeholder={tr('ws.bim.be_filter')} aria-label={tr('ws.bim.be_filter')} data-testid="bim-ss-filter" onChange={e => setFilter(e.target.value)} /></label>
       </div>
-      <p className="bim-se-sum">Structure</p>
-      <div ref={box} className="bim-be-tree" role="tree" tabIndex={0} aria-label="Selection Sets" aria-activedescendant={act ? 'bim-ss-r-' + act.node.key : undefined} data-testid="bim-ss-tree" onKeyDown={key}>
+      <p className="bim-se-sum">{tr('ws.bim.t_structure')}</p>
+      <div ref={box} className="bim-be-tree" role="tree" tabIndex={0} aria-label={tr('ws.bim.t_selection_sets')} aria-activedescendant={act ? 'bim-ss-r-' + act.node.key : undefined} data-testid="bim-ss-tree" onKeyDown={key}>
         {list.map(r => {
           const n = r.node, d = dot(n, hidden), isOpen = open.has(n.key) || !!filter, s = n.set;
           return (
@@ -98,10 +98,10 @@ export function SetDialog({ form, sets, ctx, onSave, onClose }) {
   return (
     <Dialog title={title} onClose={onClose} width={560} testid="bim-ss-dlg">
       <form className="bim-form" onSubmit={ok}>
-        <Row label="Path"><select value={v.parent} onChange={e => setV(x => ({ ...x, parent: e.target.value }))} data-testid="bim-ss-path">{paths.map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select></Row>
-        <Row label="Name"><input value={v.name} maxLength={120} autoFocus onChange={e => setV(x => ({ ...x, name: e.target.value }))} aria-invalid={!name} data-testid="bim-ss-name" /></Row>
-        <Row label="Description"><input value={v.desc} maxLength={500} onChange={e => setV(x => ({ ...x, desc: e.target.value }))} data-testid="bim-ss-desc" /></Row>
-        {kind === 'smart' ? <fieldset className="bim-ss-rules"><legend>Rules</legend>
+        <Row label={tr('ws.bim.t_path')}><select value={v.parent} onChange={e => setV(x => ({ ...x, parent: e.target.value }))} data-testid="bim-ss-path">{paths.map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select></Row>
+        <Row label={tr('ws.bim.t_name')}><input value={v.name} maxLength={120} autoFocus onChange={e => setV(x => ({ ...x, name: e.target.value }))} aria-invalid={!name} data-testid="bim-ss-name" /></Row>
+        <Row label={tr('ws.bim.t_description')}><input value={v.desc} maxLength={500} onChange={e => setV(x => ({ ...x, desc: e.target.value }))} data-testid="bim-ss-desc" /></Row>
+        {kind === 'smart' ? <fieldset className="bim-ss-rules"><legend>{tr('ws.bim.t_rules')}</legend>
           {v.rules.map((r, i) => (
             <div className="bim-rule" key={i} data-testid={'bim-ss-rule-' + i}>
               <select aria-label={tr('ws.bim.ss_mode', { n: i + 1 })} value={r.mode} onChange={e => setRule(i, { mode: e.target.value })} data-testid={'bim-ss-mode-' + i}>{RULE_MODES.map(m => <option key={m}>{m}</option>)}</select>
@@ -115,11 +115,11 @@ export function SetDialog({ form, sets, ctx, onSave, onClose }) {
               <button type="button" className="bim-ib" aria-label={tr('ws.bim.ss_rule_del', { n: i + 1 })} title={tr('ws.bim.ss_rule_del', { n: i + 1 })} aria-disabled={v.rules.length < 2 ? 'true' : undefined} onClick={v.rules.length < 2 ? undefined : () => setV(x => ({ ...x, rules: x.rules.filter((_, j) => j !== i) }))}><G n="p6:delete" s={13} /></button>
             </div>
           ))}
-          <button type="button" className="bim-btn" data-testid="bim-ss-addrule" onClick={() => setV(x => ({ ...x, rules: [...x.rules, { ...blankRule, mode: 'Intersect' }] }))}>New Rule</button>
+          <button type="button" className="bim-btn" data-testid="bim-ss-addrule" onClick={() => setV(x => ({ ...x, rules: [...x.rules, { ...blankRule, mode: 'Intersect' }] }))}>{tr('ws.bim.t_new_rule')}</button>
         </fieldset> : null}
         <p className="bim-note" role="status" data-testid="bim-ss-count">{kind === 'smart' ? (n ? tr('ws.bim.ss_matches', { n: n.length }) : tr('ws.bim.finding')) : kind === 'folder' ? tr('ws.bim.ss_folder_note') : item ? tr('ws.bim.ss_n_el', { n: item.guids.length }) : tr('ws.bim.ss_from', { n: (form.ids || []).length })}</p>
         {bad ? <p className="bim-note" data-testid="bim-ss-bad">{bad}</p> : null}
-        <div className="bim-acts"><button type="submit" className="bim-btn primary" aria-disabled={bad || (kind === 'smart' && !n) ? 'true' : undefined} data-testid="bim-ss-ok">OK</button><button type="button" className="bim-btn" onClick={onClose}>Cancel</button></div>
+        <div className="bim-acts"><button type="submit" className="bim-btn primary" aria-disabled={bad || (kind === 'smart' && !n) ? 'true' : undefined} data-testid="bim-ss-ok">OK</button><button type="button" className="bim-btn" onClick={onClose}>{tr('ws.bim.t_cancel')}</button></div>
       </form>
     </Dialog>
   );
@@ -137,18 +137,18 @@ export function ManageDialog({ sets, index, sig, active, onActive, canEdit, offW
   const ro = !canEdit ? offWhy : '', need = !cur ? tr('ws.bim.ss_pick') : '';
   const move = (k) => (e) => { e.preventDefault(); const id = drag.current; drag.current = ''; if (id && id !== k) onMove(id, k === 'root' ? '' : k); };
   return (
-    <Dialog title="Manage Selection Sets" onClose={onClose} width={620} testid="bim-ssm">
+    <Dialog title={tr('ws.bim.t_manage_selection_sets')} onClose={onClose} width={620} testid="bim-ssm">
       <div className="bim-acts start">
         {btn('New Selection Set', ro || (!hasSel ? tr('ws.bim.need_sel', { c: 'New Selection Set' }) : ''))}{btn('New Selection Set Folder', ro)}
         {btn('Edit', ro || need || lockedWhy)}{btn('Delete', ro || need || lockedWhy)}{btn('Copy', need)}{btn('Paste', ro || (!clip ? tr('ws.bim.ss_clip_empty') : ''))}
       </div>
       <div className="bim-acts start">
-        <label className="bim-be-find"><G n="p6:find" s={13} /><input type="search" placeholder="Search" aria-label="Search" value={q} onChange={e => setQ(e.target.value)} data-testid="bim-ssm-search" /></label>
-        <label className="bim-ck"><input type="checkbox" checked={moving} disabled={!canEdit} onChange={e => setMoving(e.target.checked)} data-testid="bim-ssm-moving" />Allow Moving</label>
+        <label className="bim-be-find"><G n="p6:find" s={13} /><input type="search" placeholder={tr('ws.bim.t_search')} aria-label={tr('ws.bim.t_search')} value={q} onChange={e => setQ(e.target.value)} data-testid="bim-ssm-search" /></label>
+        <label className="bim-ck"><input type="checkbox" checked={moving} disabled={!canEdit} onChange={e => setMoving(e.target.checked)} data-testid="bim-ssm-moving" />{tr('ws.bim.t_allow_moving')}</label>
       </div>
       <div className="bim-res">
         <table className="bim-kv bim-ssm-t" onDragOver={moving ? (e) => e.preventDefault() : undefined} onDrop={moving ? move('root') : undefined}>
-          <thead><tr><th>Selection set</th><th>Element Count</th></tr></thead>
+          <thead><tr><th>{tr('ws.bim.t_selection_set')}</th><th>{tr('ws.bim.t_element_count')}</th></tr></thead>
           <tbody>
             {list.map(r => (
               <tr key={r.node.key} tabIndex={0} aria-selected={r.node.key === active} data-testid={'bim-ssm-row-' + slug(r.node.label)} draggable={moving && !r.node.set.locked}
@@ -162,7 +162,7 @@ export function ManageDialog({ sets, index, sig, active, onActive, canEdit, offW
         </table>
         {!list.length ? <p className="bim-note">{tr(sets.length ? 'ws.bim.ss_none_match' : 'ws.bim.ss_none')}</p> : null}
       </div>
-      <div className="bim-acts"><button type="button" className="bim-btn" onClick={onClose} data-testid="bim-ssm-close">Close</button></div>
+      <div className="bim-acts"><button type="button" className="bim-btn" onClick={onClose} data-testid="bim-ssm-close">{tr('ws.bim.t_close')}</button></div>
     </Dialog>
   );
 }
