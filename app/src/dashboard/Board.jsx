@@ -7,6 +7,7 @@ import * as DC from '../workspace/logic/dashboardCompose.js';
 import * as B from './board.js';
 import { CATALOGUE } from './catalogue.js';
 import { suggestTemplates } from './suggest.js';
+import Gallery from './Gallery.jsx';
 import { TEMPLATES, applyTemplate } from './templates.js';
 import { toDescription } from './convert.js';
 import { writeXlsx, XLSX_MIME } from '../analysis/quality/xlsx.js';
@@ -306,7 +307,7 @@ function Rail({ b, page, onFilters }) {
     </nav>);
 }
 
-function Templates({ b, ro, onUse, onBlank }) {
+function Templates({ b, ro, onUse, onBlank, pages, onPage }) {
   const [all, setAll] = React.useState(false);
   const suggested = React.useMemo(() => { try { return suggestTemplates(b.project, b.schedule, b.ctx); } catch { return FIRST3; } }, [b.project, b.schedule, b.ctx.priced]);
   let list = suggested;
@@ -328,6 +329,7 @@ function Templates({ b, ro, onUse, onBlank }) {
         <button type="button" className="btn" aria-pressed={all} onClick={() => setAll(!all)}>{tr('ws.wc.db_browse')}</button>
         <button type="button" className="btn" onClick={() => b.askAgent(tr('ws.wc.db_ask_prompt'))}>{tr('ws.wc.db_ask')}</button>
       </div>
+      <Gallery b={b} ro={ro} pages={pages} onPage={onPage} />
     </section>);
 }
 
@@ -486,10 +488,10 @@ export default function Board({ b, c, page, setPage, overview }) {
     const desc = row ? row.description : DC.TYPES.includes(v) ? toDescription(DC.normalizeElement({ id: 'E' + n, type: v })) : null;
     if (desc) putPage(B.addWidget(cur, desc), tr('ws.wc.db_add_widget'));
   };
-  const useTemplate = (t) => {
-    const r = applyTemplate(t, b.project, b.schedule, b.ctx);
-    if (cur) putPage({ ...r.page, id: cur.id, title: cur.title || t.name }, t.name);
-    else { const p = { ...r.page, id: B.newPage(boards.pages, '').id }; save({ pages: [...boards.pages, p] }, t.name); setPage(p.id); }
+  const useTemplate = (t) => usePage(applyTemplate(t, b.project, b.schedule, b.ctx).page, t.name);
+  const usePage = (page, name) => { // AUTO-DASH AD-03: a gallery page lands the same way, one undo step
+    if (cur) putPage({ ...page, id: cur.id, title: cur.title || name }, name);
+    else { const p = { ...page, id: B.newPage(boards.pages, '').id }; save({ pages: [...boards.pages, p] }, name); setPage(p.id); }
     setPanel(null);
   };
   const editOverview = () => { save({ pages: [B.overviewPage(), ...boards.pages.filter(p => p.id !== B.OVERVIEW_ID)] }, tr('ws.wc.db_edit')); setEdit(true); };
@@ -549,7 +551,7 @@ export default function Board({ b, c, page, setPage, overview }) {
           {cur.styleWas ? <p className="dshb-warn" role="status" data-testid="dash-style-unknown">{tr(ro ? 'ws.wc.dfp_unknown_ro' : 'ws.wc.dfp_unknown', { s: cur.styleWas })}</p> : null}
           {panel === 'export' ? <ExportBox key={xfmt || 'x'} fmt0={xfmt} b={bb} page={view} pages={presentPages} gridRef={gridRef} look={look} onClose={() => { setPanel(null); setXfmt(null); }} /> : null}
           {panel === 'share' ? <ShareBox key={cur.id} b={b} page={cur} onClose={() => setPanel(null)} /> : null}
-          {panel === 'tpl' || !cur.widgets.length ? <Templates b={b} ro={ro} onUse={useTemplate} onBlank={() => { setPanel(null); setEdit(true); }} /> : null}
+          {panel === 'tpl' || !cur.widgets.length ? <Templates b={b} ro={ro} onUse={useTemplate} onBlank={() => { setPanel(null); setEdit(true); }} pages={boards.pages} onPage={usePage} /> : null}
           {cur.widgets.length ? (
             <div className="dshb-body">
               <Rail b={b} page={view} onFilters={onFilters} />
