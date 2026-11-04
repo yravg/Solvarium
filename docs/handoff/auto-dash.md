@@ -6,7 +6,7 @@ Roadmap: [../roadmap/auto-dash.md](../roadmap/auto-dash.md).
 
 | Step | State | Evidence |
 |---|---|---|
-| 0 Research | in progress | agent autodash-research, checkpoint `.checkpoints/autodash-research.md` |
+| 0 Research | done | docs/research/auto-dash-research.md (Drive 102 titles listed, 12 parsed; 15 questions, 12 anti-slop rules; recreate = structure not numbers) |
 | 1 PRD + canvas | open | |
 | 2 Live data for 6 forms | open | |
 | 3 New forms | open | |
@@ -22,4 +22,4 @@ test-dash-format-ui F03 can time out on a busy machine.
 
 ## Next step
 
-Finish research, then the PRD and canvas.
+Write the PRD and draw the canvas (step 1).
