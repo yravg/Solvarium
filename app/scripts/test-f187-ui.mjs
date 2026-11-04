@@ -157,7 +157,7 @@ for (const scheme of ['light', 'dark']) {
       await pg.click(T('bim-cmd-rename-project'));
       await pg.fill(D('bim-rename-input'), '  ');
       ok(await pg.getAttribute(D('bim-rename-ok'), 'aria-disabled') === 'true', 'Rename: an empty name is refused');
-      await pg.fill(D('bim-rename-input'), 'Tower A'); await pg.click(D('bim-rename-ok'));
+      await pg.fill(D('bim-rename-input'), 'Tower A'); await pg.press(D('bim-rename-input'), 'Enter'); // Enter submits; a click here could land on the canvas
       ok(await pg.textContent(T('bim-title')) === 'Tower A : two-walls.ifc', 'Rename Project changes the title');
       await pg.click(T('bim-tab-selection')); await pg.click(T('bim-cmd-find-elements'));
       await pg.fill(D('bim-find-value'), 'wall b'); await pg.click(D('bim-find-go'));
@@ -384,6 +384,9 @@ for (const scheme of ['light', 'dark']) {
       ok(await pg.getAttribute(T('bim-bd-row-rei60') + ' [data-testid="bim-bd-sw"]', 'data-colour') === '#000000', 'Edit Legend changes a group colour');
       await pg.click(T('bim-bd-delete'));
       ok((await pg.inputValue(T('bim-bd-pick'))) === 'b1' && await pg.locator(T('bim-bd-row-rei60')).count() === 0, 'Delete drops the breakdown; the first one is active again');
+      await pg.click(T('bim-bd-new')); await pg.fill(D('bim-bd-name'), 'Float'); await pg.selectOption(D('bim-bd-by-0'), 'Total Float'); await pg.click(D('bim-bd-ok'));
+      ok(await pg.waitForFunction(() => [...document.querySelectorAll('[data-testid^="bim-bd-row-"]')].some(r => /critical|days|no value/.test(r.textContent)), null, { timeout: 10000 }).then(() => true, () => false), 'Group by Total Float bands the elements by their activity float (BIM-061)');
+      await pg.click(T('bim-bd-delete'));
       await pg.click(T('bim-tab-view')); await pg.click(T('bim-cmd-ortho-color-coded'));
       ok(await at('bim-3d', 'data-proj', 'Ortho') && await pg.getAttribute(T('bim-view-orthographic-color-coded-view'), 'aria-selected') === 'true', 'View > Ortho Color Coded: the orthographic colour-coded view');
       await pg.click(T('bim-view-3d-view'));

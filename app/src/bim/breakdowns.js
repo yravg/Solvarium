@@ -1,12 +1,15 @@
 // IFC / BIM 3D, B2 Custom Breakdowns and the colour-coded views (board BM15; matrix BIM-140, BIM-141, BIM-061, BIM-063), pure.
 // Stored on the project as ext.F187.breakdowns = [{ id, name, rules, colour: 'Discrete' | 'Gradient', legend: { groupKey: '#rrggbb' } }].
 // rules nest in order, each groups by one of GROUP_BY: Category, Family, Building Level, Property (its value, or a substring of it:
-// start and length, counted from 1) or Property Range (numeric buckets of `step`). Property values come from the engine worker.
+// start and length, counted from 1), Property Range (numeric buckets of `step`) or Total Float (bands of the linked activity's total float,
+// working days on the engine grid; vals[FLOAT] = { elementId: float }, BIM-061). Property values come from the engine worker.
 //   cleanBreakdowns(x)                     stored or imported value -> a valid list
 //   propsOf(bd)                            the property names a breakdown needs (load them with model.values before grouping)
 //   groupTree(bd, index, levels, vals)     { root, leaves }: nodes in the Building Explorer shape; leaves carry their colour
 //   colourMap(leaves)                      Map elementId -> '#rrggbb' for the colour-coded views
-export const GROUP_BY = ['Category', 'Family', 'Building Level', 'Property', 'Property Range'];
+export const GROUP_BY = ['Category', 'Family', 'Building Level', 'Property', 'Property Range', 'Total Float'];
+export const FLOAT = '@float'; // the vals key F187 fills from the links and the CPM
+const FLOAT_BANDS = [[0, '0 or less (critical)'], [5, '1 – 5 days'], [20, '6 – 20 days'], [Infinity, '21 days or more']];
 export const COLOUR_RULES = ['Discrete', 'Gradient'];
 export const NO_VALUE = '(no value)';
 // discrete colours: distinct hues that read on the light and dark view backgrounds (ours; the reference picks its own)
@@ -41,6 +44,7 @@ function valueOf(r, e, levels, vals) {
   if (r.by === 'Category') return String(e.cls || '').replace(/^Ifc/, '') || NO_VALUE;
   if (r.by === 'Family') return String(e.family || '').split(':')[0].trim() || NO_VALUE;
   if (r.by === 'Building Level') return levels.get(e.id) || NO_VALUE;
+  if (r.by === 'Total Float') { const f = ((vals && vals[FLOAT]) || {})[e.id]; return f == null || !Number.isFinite(f) ? NO_VALUE : FLOAT_BANDS.find(([hi]) => f <= hi)[1]; }
   const v = ((vals && vals[r.prop]) || {})[e.id];
   if (v == null || v === '') return NO_VALUE;
   if (r.by === 'Property') { const s = String(v); return (r.start || r.len ? s.substr(Math.max(0, (r.start || 1) - 1), r.len || undefined) : s) || NO_VALUE; }
