@@ -9947,6 +9947,32 @@
     "docs/roadmap/intelligent-scheduling.md"
    ],
    "basis": "descriptor + window over analysis/gen/boq: BoQ columns by header, scope items with unit costs, zone sets, finish-to-start relations, saved as generator input"
+  },
+  {
+   "id": "F188",
+   "kind": "window",
+   "title": "Google Drive and Sheets",
+   "area": "exchange",
+   "code": [
+    "app/src/workspace/features/F188.js",
+    "app/src/workspace/windows/F188Window.jsx",
+    "app/src/io/google/drive.js",
+    "app/src/i18n/ws/gds.js"
+   ],
+   "tests": [
+    "test:gds"
+   ],
+   "windowId": "F188",
+   "gaps": [
+    "not verified against real Google: needs VITE_GOOGLE_CLIENT_ID and VITE_GOOGLE_API_KEY; without them the window says so and the buttons stay off"
+   ],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/requirements/google-drive-sheets.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window; open from Drive, save XER / XML / MSP to Drive, activity table to a Sheet with a ticked read-back review; test:gds 16 checks (7fdf3365c)"
   }
  ]
 }
