@@ -74,7 +74,8 @@ const ST = {
 };
 const LBL = { empty: 'Empty', error: 'Error', locked: 'Locked', needs: 'Needs input' };
 const stateViews = (code, have) => { const s = ST[code]; if (!s) return [];
-  const shell = (mid, dim) => +code.slice(2) >= 12 ? ws({ tab: 'Manage', mid: center(mid) }) : viewer({ center: mid, dim: dim ? ALLTOOLS.slice(2) : [] });
+  const TAB = { BM14: 'Selection Sets', BM15: 'View', BM16: 'View', BM19: 'Schedule', BM20: 'Cost', BM21: 'Cost', BM22: 'Clash Detection', BM24: 'Add-ins', BM25: 'Settings' };
+  const shell = (mid, dim) => +code.slice(2) >= 12 ? ws({ tab: TAB[code] || 'Manage', mid: center(mid) }) : viewer({ center: mid, dim: dim ? ALLTOOLS.slice(2) : [] });
   const box = (inner) => `<div class="empty" style="background:#fff">${inner}</div>`;
   const out = [];
   if (s[0]) out.push({ id: 'empty', html: shell(box(`<b style="color:var(--ink)">${s[0][0]}</b><span>${s[0][1]}</span>${btn(s[0][2], 'primary')}`)), notes: [`<b>${s[0][2]}</b>: starts the first step; the empty text names what is missing.`, '<b>No project open</b>: the window says so and every command that needs one is greyed with the reason.'] });
@@ -83,7 +84,20 @@ const stateViews = (code, have) => { const s = ST[code]; if (!s) return [];
   if (s[3]) out.push({ id: 'needs', html: shell(`${frame(all('notstarted'))}<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.08)"><div role="dialog" aria-label="${s[3][0]}" style="width:360px;background:#fff;border:1px solid #A3A3A3;border-radius:6px;box-shadow:0 12px 30px rgba(0,0,0,.18);font-size:12px"><div style="display:flex;align-items:center;height:30px;padding:0 10px;border-bottom:1px solid #E5E5E5"><b>${s[3][0]}</b></div><div style="padding:12px;display:flex;flex-direction:column;gap:10px"><label style="display:flex;flex-direction:column;gap:4px">${s[3][1]}<input type="text" value="${s[3][2]}" style="height:26px;border:1px solid #A3A3A3;border-radius:4px;padding:0 6px"></label><div class="acts" style="justify-content:flex-end">${btn(s[3][3], 'primary')}${btn('Cancel')}</div></div></div></div>`), notes: [`<b>${s[3][3]}</b> stays off until the field is valid; Enter confirms, Esc cancels and changes nothing.`, '<b>Every confirmed change</b> is one undo step.'] });
   return out.filter(v => !have.includes(v.id)).map(v => ({ id: v.id, label: LBL[v.id], html: page(nw(v.html), v.notes) }));
 };
-const board = (o) => K.board(R, write, { ...o, views: [...o.views, ...stateViews(o.code, o.views.map(v => v.id))] });
+const MX = readFileSync(HERE('../../requirements/ifc-bim-3d.coverage.md'), 'utf8').split('\n').filter(l => /^\| BIM-\d+ /.test(l)).map(l => l.split('|').map(c => c.trim()));
+// a hand-written story (BM01..BM11) takes its status from its matrix row (rule 6: status is computed); its text stays the board's own
+const syncSt = (stories) => stories.map(([id, st, ...r]) => { const c = MX.find(x => x[1] === id); const m = c && ({ built: 'built', partial: 'partial', missing: 'new' })[c[6]];
+  if (!m || m === st) return [id, st, ...r]; if (m !== 'partial') return [id, m, r[0]]; const x = c[5].match(/Exists: (.*?)\. Missing: (.*)$/); return [id, m, r[0], x ? x[1] : c[5], x ? x[2] : '']; });
+// matrix rows that name this board but are not in its hand-written list are added, so no row is left off a board (rule 2)
+const extraSt = (code, have) => MX.filter(c => c[7].split(/,\s*/).includes(code) && c[6] !== 'out' && !have.includes(c[1])).map(c => [c[1], 'missing', c[2]]);
+// a hand-drawn PARTIAL note (BM01..BM11) is rewritten from the matrix rows of its board; with no partial row left the marker goes
+const fixPart = (code, html) => { const p = MX.filter(c => c[7].split(/,\s*/).includes(code) && c[6] === 'partial').map(c => c[5].match(/Exists: (.*?)\. Missing: (.*)$/)).filter(Boolean);
+  if (!html.includes('class="note pn" data-pin>')) return html;
+  if (!p.length) return html.replace('<div class="part" style="', '<div style="').replace('<span class="parttag">PARTIAL</span>', '').replace(/<div class="note pn" data-pin>.*?<\/div>/, '');
+  const more = p.length > 2 ? ` (+${p.length - 2} more rows, see Stories)` : '';
+  return html.replace(/<div class="note pn" data-pin>.*?<\/div>/, `<div class="note pn" data-pin><b>Exists:</b> ${p.slice(0, 2).map(m => m[1]).join('; ')} · <b>Missing:</b> ${p.slice(0, 2).map(m => m[2]).join('; ')}${more}</div>`); };
+const board = (o) => K.board(R, write, { ...o, side: { ...o.side, stories: syncSt([...o.side.stories, ...extraSt(o.code, o.side.stories.map(s => s[0]))]) },
+  views: [...o.views.map(v => +o.code.slice(2) < 12 ? { ...v, html: fixPart(o.code, v.html) } : v), ...stateViews(o.code, o.views.map(v => v.id))] });
 for (const f of ['support.js', 'a2.css']) copyFileSync(HERE('../dash-canvas/project/' + f), R + '/' + f);
 
 // ---------------------------------------------------------------- icons: the app's full-colour set (owner's global rule)
@@ -384,7 +398,6 @@ board({ file: 'BM11-model-tab', code: 'BM11', tier: 'B1', name: 'Where it sits: 
 // ================================================================ reference parity (owner, 4 Nov 2026): BM12..BM25
 // Ribbon, docks and palette toolbars from ./ribbon.mjs (frames + public help). Stories are read from the matrix rows of each
 // board (docs/requirements/ifc-bim-3d.coverage.md sections K to T), so status is computed, not typed.
-const MX = readFileSync(HERE('../../requirements/ifc-bim-3d.coverage.md'), 'utf8').split('\n').filter(l => /^\| BIM-(1[1-9]\d|2\d\d) /.test(l)).map(l => l.split('|').map(c => c.trim()));
 const storiesOf = (code) => MX.filter(c => c[7] === code && c[6] !== 'out').map(c => {
   const st = c[6] === 'partial' ? 'partial' : c[6] === 'built' ? 'built' : 'new', m = c[5].match(/Exists: (.*?)\. Missing: (.*)$/);
   return st === 'partial' ? [c[1], st, c[2], m ? m[1] : c[5], m ? m[2] : ''] : [c[1], st, c[2]]; });
@@ -424,8 +437,9 @@ const dlg = (title, inner, w = 420) => `<div class="dlg" style="width:${w}px" ro
 const over = (inner) => `<div class="ovr">${inner}</div>`;
 const fldR = (l, v) => `<div class="rule"><span style="width:130px;color:#525252">${l}</span>${v}</div>`;
 // first non-Before view carries the board's PARTIAL marker (Exists / Missing from the matrix); the others are NEW
-const parity = (o) => { const p = partsOf(o.code);
-  const views = o.views.map((v, i) => v.inner == null ? v : { id: v.id, label: v.label, html: page(i === 1 && p ? pt(v.inner, p[0], p[1]) : nw(v.inner), v.notes) });
+// a board whose stories are all built draws its views plain (rule 11: built = no marker)
+const parity = (o) => { const p = partsOf(o.code), done = storiesOf(o.code).every(s => s[1] === 'built');
+  const views = o.views.map((v, i) => v.inner == null ? v : { id: v.id, label: v.label, html: page(done ? v.inner : i === 1 && p ? pt(v.inner, p[0], p[1]) : nw(v.inner), v.notes) });
   board({ ...o, views, side: { ...o.side, stories: storiesOf(o.code) } }); };
 const shotB = (f, cap) => ({ id: 'before', label: 'Before', html: shot(f, 'Today in Solvarium', cap) });
 
