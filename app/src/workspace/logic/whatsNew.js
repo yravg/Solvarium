@@ -79,6 +79,8 @@ export const RELEASES = [
     gap(e('SOLIS-S2', 'new', 'BoQ to zones', 'Open a bill of quantities (.csv or .xlsx): its columns are found by header name, its rows become scope items with unit costs, and its building, level or section columns become zone sets. Create relations chains a zone set finish-to-start; Save as generator input keeps it all on the project for the schedule generator.',
       s('F186', 'f186-open', 'Open a bill of quantities.'),
       s('F186', 'f186-save', 'Save it as the generator input.')), 'the generator window that turns it into a schedule is the next stage'),
+    e('SOLIS-RB', 'new', 'Intelligent toolbar on the Schedule tab', 'A new Intelligent toolbar after Edit on the Schedule tab reaches every Intelligent Scheduling screen. BoQ opens BoQ to zones; the Intelligent menu lists all 21 entries by workflow (Input, Logic, Generate, Views, Change). Entries not built yet stay visible, greyed out, with the stage they come in.',
+      s('F186', null, 'Open BoQ to zones from the Intelligent toolbar.')),
   ] },
   { id: 'aicap-11', date: '2026-11-03', title: 'AI capabilities', entries: [
     e('AIC-01', 'new', 'AI Capabilities settings', 'The Models page is now AI Capabilities: Agents (Skedy and the coding agents on this computer), AI Provider Accounts with OpenAI and Google Gemini added, and Orchestration with a fallback order. Servers on your network are allowed only after you add them under Local hosts.',
