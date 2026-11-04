@@ -157,3 +157,7 @@
 .bim-menu-ctx button[aria-checked="true"]::before { content: '✓'; margin-right: 6px; }
 .bim-menu-ctx { max-height: calc(100vh - 8px); overflow: auto; }
 @media (prefers-reduced-motion: reduce) { .bim-ws * { transition: none !important; } }
+.bim-dirty { align-self: center; font-weight: 700; color: var(--accent, #0A7473); margin-left: -2px; }
+.bim-keysb { align-self: center; margin-left: 4px; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line-2, #D4D4D4); background: var(--panel, #fff); color: var(--text-2, #525252); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; flex: none; }
+.bim-keysb:focus-visible, .bim-keysb:hover { border-color: var(--accent, #0A7473); color: var(--accent, #0A7473); }
+.bim-res kbd { font-family: var(--font-mono, monospace); font-size: 11px; }

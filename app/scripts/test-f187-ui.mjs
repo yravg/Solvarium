@@ -56,8 +56,9 @@ for (const scheme of ['light', 'dark']) {
     ok(true, 'a foreign file is refused by name');
     await pg.reload(); await pg.waitForSelector(T('f187'));
     ok(await pg.locator(T('bim-left')).count() === 0, 'the layout is kept in this browser');
-    await pg.focus(T('bim-tab-manage')); await pg.keyboard.press('Tab');
-    ok(await pg.evaluate(() => document.activeElement && document.activeElement.dataset.testid === 'bim-tab-selection'), 'keyboard: Tab moves along the ribbon tabs');
+    await pg.focus(T('bim-tab-manage')); await pg.keyboard.press('ArrowRight');
+    ok(await pg.evaluate(() => document.activeElement && document.activeElement.dataset.testid === 'bim-tab-selection'), 'keyboard: arrows move along the ribbon tabs (one tab stop)');
+    await pg.keyboard.press('ArrowLeft');
     ok(await pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no horizontal page overflow at 1024 px');
 
     // step 3a: File > New from IFC opens the synthetic frame (scripts/lib/ifc-frame.mjs) through the real chooser and draws it
@@ -311,6 +312,40 @@ for (const scheme of ['light', 'dark']) {
       ok(await pg.isVisible(D('bim-vp-menu')) && await pg.evaluate(() => document.activeElement && document.activeElement.getAttribute('role') === 'menuitem'), 'Shift+F10 on the view opens the menu with focus inside');
       await pg.keyboard.press('Escape');
       ok(await pg.locator(D('bim-vp-menu')).count() === 0 && await pg.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-testid') === 'bim-canvas'), 'Escape closes it and focus returns to the view');
+
+      // B1 rows BIM-111 (File menu), BIM-115 (unsaved mark), BIM-116 (keys), BIM-003 (cancel an open)
+      ok(await pg.isVisible(T('bim-dirty')) && /Unsaved changes: \d+/.test(await pg.getAttribute(T('bim-dirty'), 'title')), 'the title carries the unsaved mark after the link edits');
+      await pg.focus(T('bim-tab-view')); await pg.keyboard.press('ArrowRight');
+      ok(await pg.getAttribute(T('bim-tab-settings'), 'aria-selected') === 'true' && await pg.evaluate(() => document.activeElement.getAttribute('data-testid') === 'bim-tab-settings'), 'ArrowRight moves to the next ribbon tab');
+      await pg.keyboard.press('Home');
+      ok(await pg.getAttribute(T('bim-tab-manage'), 'aria-selected') === 'true', 'Home goes to the first ribbon tab');
+      await pg.click(T('bim-keys'));
+      ok(await pg.isVisible(D('bim-keys-dlg')) && /Shift\+F10/.test(await pg.textContent(D('bim-keys-dlg'))) && /Schedule Animation/.test(await pg.textContent(D('bim-keys-dlg'))), 'Keyboard Shortcuts lists the keys by area');
+      await pg.keyboard.press('Escape');
+      await pg.click(T('bim-file'));
+      ok(await pg.getAttribute(T('bim-menu-close-project'), 'aria-disabled') === null && await pg.getAttribute(T('bim-menu-open'), 'aria-disabled') === null, 'File: Open and Close Project work');
+      ok(/stage B3/.test(await pg.getAttribute(T('bim-menu-export-to-ifc'), 'title')) && /stage B3/.test(await pg.getAttribute(T('bim-menu-projects-and-versions'), 'title')), 'File: model store commands say they come with B3');
+      const saveOff = await pg.getAttribute(T('bim-menu-save'), 'aria-disabled');
+      ok(saveOff === null || /save it there first/.test(await pg.getAttribute(T('bim-menu-save'), 'title')), 'File: Save saves the project version, or says why it cannot');
+      await pg.click(T('bim-menu-close-project'));
+      ok(await pg.isVisible(T('bim-open-ifc')) && /Model closed/.test(await pg.textContent(T('bim-msg'))), 'Close Project frees the model; links stay on the project');
+      // Cancel: the engine download is held back so the open is still running when Cancel is pressed
+      const pc = await ctx.newPage();
+      await pc.route('**/cadcraft/**', r => setTimeout(() => r.continue().catch(() => {}), 2500));
+      await pc.goto(BASE + '/ws-harness.html?f=F187'); await pc.waitForSelector(T('f187'), { timeout: 60000 });
+      await pc.click(T('bim-file'));
+      const [cc] = await Promise.all([pc.waitForEvent('filechooser'), pc.click(T('bim-menu-open'))]);
+      await cc.setFiles({ name: 'slow.ifc', mimeType: 'application/octet-stream', buffer: Buffer.from(frame('IFC4')) });
+      await pc.click(T('bim-cancel-open'), { timeout: 5000 });
+      await pc.waitForSelector(T('bim-msg') + ':has-text("cancelled")', { timeout: 5000 });
+      ok(await pc.isVisible(T('bim-open-ifc')) && await pc.locator(T('bim-busy')).count() === 0, 'Cancel stops an open in progress (BIM-003)');
+      await pc.unroute('**/cadcraft/**');
+      await pc.click(T('bim-file'));
+      const [cd] = await Promise.all([pc.waitForEvent('filechooser'), pc.click(T('bim-menu-open'))]);
+      await cd.setFiles({ name: 'again.ifc', mimeType: 'application/octet-stream', buffer: Buffer.from(frame('IFC4')) });
+      await pc.waitForSelector(T('bim-canvas'), { timeout: 30000 });
+      ok(true, 'after a cancel the next open starts a new engine and works');
+      await pc.close();
     } else console.log('  skip 3D: no app/public/cadcraft (node scripts/build-cadcraft.mjs)');
   } catch (e) { ok(false, 'crashed: ' + (e.stack || e)); }
   ok(errors.length === 0, 'no page or console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
