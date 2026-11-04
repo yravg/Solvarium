@@ -23,7 +23,8 @@ import { playState } from '../../views/GanttPlay.jsx';
 import { statesAt, overlayAt } from '../../bim/fourd.js';
 import { FindDialog, InfoDialog, RenameDialog, SettingsDialog, RuleDialog, KeysDialog } from './BimDialogs.jsx';
 import { levelsOf, linksOf, linkTo } from '../../bim/links.js';
-import { cleanSettings } from '../../bim/panes.js';
+import { cleanSettings, fmtQty } from '../../bim/panes.js';
+import { FACES, faceOf, withFace, MAX_PLANES } from '../../bim/section.js';
 import BimSets, { SetDialog, ManageDialog } from './BimSets.jsx';
 import { setsOf, addSet, editSet, removeSet, moveSet, copySets, pasteSets, ruleIds, modelSig } from '../../bim/sets.js';
 import BimBreakdowns, { BreakdownDialog, LegendDialog, ViewLegend } from './BimBreakdowns.jsx';
@@ -44,7 +45,7 @@ const SV = 'Schedule Viewer';
 const SEL_CMDS = { 'Select Previous': 'Previous Selection', 'Select Next': 'Next Selection', 'Invert Selection': 'Invert Selection', 'By Type': 'By Type', 'By Color': 'By Color', 'Entire Family': 'Entire Family', 'Entire Category': 'Entire Category', 'Copy GUIDs': 'Copy GUIDs', 'Copy Source IDs': 'Copy Source IDs' };
 // Selection Sets ribbon tab and pane toolbar (BIM-130 to BIM-134); the Manage window's own buttons share the runner
 const SET_CMDS = ['New Selection Set', 'New Smart Set', 'New Folder', 'Manage Selection Sets', 'Update All', 'Update Selected'];
-const NEED_MODEL = ['Find Elements', 'Project Information', 'Rename Project', ...Object.keys(SEL_CMDS), ...SET_CMDS];
+const NEED_MODEL = ['Find Elements', 'Project Information', 'Rename Project', ...Object.keys(SEL_CMDS), ...SET_CMDS, 'Enable Sectioning', 'Splitting Planes', 'Perspective Color Coded', 'Ortho Color Coded'];
 const familyOf = (e) => String(e.family || '').split(':')[0].trim(); // 'Basic Wall:200' -> 'Basic Wall' (ours: IFC has no family, the type name carries it)
 const ERR = { engine: 'ws.bim.err_engine', schema: 'ws.bim.err_schema', broken: 'ws.bim.err_broken', size: 'ws.bim.err_size' };
 
@@ -89,6 +90,8 @@ export default function F187Window({ api }) {
   // the opened model: geometry lives in memory only (engine.js); a new file or closing the window frees it
   const opening = React.useRef(null); // the AbortController of an open in progress (BIM-003 Cancel)
   const [model, setModel] = React.useState(null), [busy, setBusy] = React.useState(''), [err, setErr] = React.useState('');
+  // sections and measure (B2, BM04): the cut lives in the view only; tool '' | 'plane' | 'measure'
+  const [section, setSection] = React.useState(null), [tool, setTool] = React.useState(''), [secAll, setSecAll] = React.useState(null);
   const [mode, setMode] = React.useState('nav'), [render, setRender] = React.useState(RENDER_MODES[0]), [opacity, setOpacity] = React.useState(100);
   const [sel, setSel] = React.useState([]), [pop, setPop] = React.useState(''), ifcRef = React.useRef(null), view3d = React.useRef(null);
   React.useEffect(() => () => { if (model) model.close(); }, [model]);
@@ -101,7 +104,7 @@ export default function F187Window({ api }) {
       if (f.size > MAX_BYTES) throw Object.assign(new Error('too large'), { code: 'size' });
       setBusy(f.name);
       const m = await openInWorker(await f.arrayBuffer(), { signal: ac.signal }); // the engine runs in its own worker (bim/ifc.worker.js)
-      setSel([]); setPop(''); setHidden(new Set()); setLocked(new Set()); setDim(null); setVpMenu(null); visHist.current = []; selHist.current = { list: [], i: -1, nav: false }; setDlg(''); setRender(settings.edges ? 'Shaded with edges' : RENDER_MODES[0]);
+      setSel([]); setPop(''); setSection(null); setTool(''); setHidden(new Set()); setLocked(new Set()); setDim(null); setVpMenu(null); visHist.current = []; selHist.current = { list: [], i: -1, nav: false }; setDlg(''); setRender(settings.edges ? 'Shaded with edges' : RENDER_MODES[0]);
       setModel({ name: f.name, schema: m.schema, meshes: m.meshes, data: { spatial: m.spatial, index: m.index }, units: m.units, props: m.props, find: m.find, values: m.values, close: m.close, opened: new Date().toLocaleString() });
       put({ view: VIEW_TABS[0] });
     } catch (x) {
@@ -109,7 +112,7 @@ export default function F187Window({ api }) {
       setErr(tr(ERR[x && x.code] || 'ws.bim.err_other', { f: f.name, m: (x && x.message) || String(x) }));
     } finally { setBusy(''); opening.current = null; }
   };
-  const closeModel = () => { setModel(null); setSel([]); setHidden(new Set()); setLocked(new Set()); setDim(null); setMsg(tr('ws.bim.closed')); };
+  const closeModel = () => { setSection(null); setTool(''); setModel(null); setSel([]); setHidden(new Set()); setLocked(new Set()); setDim(null); setMsg(tr('ws.bim.closed')); };
   // File > Save: the BIM name and links live on the schedule project, so Save saves a version of it (the Save version command)
   const active = api.app && api.app.projActive ? api.app.projActive() : null, unsaved = api.app && api.app.histSaveInfo ? api.app.histSaveInfo().unsaved : 0;
   const saveProject = () => Promise.resolve(api.app.projSaveVersion(active.cutoff.id)).then(c => { if (c) setMsg(tr('ws.bim.saved', { v: c.label })); });
@@ -267,6 +270,9 @@ export default function F187Window({ api }) {
     else if (SET_CMDS.includes(label)) runSets(label);
     else if (label === 'Schedule') put({ view: SV });
     else if (label === 'Perspective' || label === 'Ortho') put({ view: label === 'Ortho' ? ORTHO : VIEW_TABS[0] });
+    else if (label === 'Enable Sectioning') toggleBox();
+    else if (label === 'Splitting Planes') { setPop(''); setTool(t => (t === 'plane' ? '' : 'plane')); setSection(x => x || { box: null, planes: [] }); setMsg(tr('ws.bim.sec_pick')); }
+    else if (label === 'Measure Distance') { setPop(''); setTool(t => (t === 'measure' ? '' : 'measure')); setMsg(tr('ws.bim.measure_go')); }
     else if (label === 'Perspective Color Coded' || label === 'Ortho Color Coded') put({ view: label === 'Ortho Color Coded' ? CCO : CC3 });
   };
   // viewport right-click (BIM-153): a click on an element outside the selection selects it first
@@ -322,9 +328,52 @@ export default function F187Window({ api }) {
         <label className="bim-ck"><input type="checkbox" checked={ccOnly} onChange={e => setCcOnly(e.target.checked)} data-testid="bim-cc-only" />{tr('ws.bim.cc_only')}</label>
         {!bd ? <span data-testid="bim-cc-none">{tr('ws.bim.cc_none')}</span> : null}
       </div> : null}
-      {paint ? <ViewLegend title={bdTree.root.label} leaves={bdTree.leaves} /> : null}<Bim3dView ref={view3d} states={fourOn && !ccView ? fd.states : null} paint={paint} colours={colours} dim={dim} projection={lay.view === ORTHO || lay.view === CCO ? 'Ortho' : 'Perspective'} rotateType={rotateType} onWindow={windowSel} onContext={openVp} meshes={model.meshes} label={tr('ws.bim.canvas', { f: model.name, n: model.meshes.length })} mode={mode} render={render} opacity={opacity} selected={sel} hidden={hidden} locked={locked} settings={settings} labelOf={labelOf} onPick={pick}
+      {secPanel()}
+      {paint ? <ViewLegend title={bdTree.root.label} leaves={bdTree.leaves} /> : null}<Bim3dView ref={view3d} states={fourOn && !ccView ? fd.states : null} paint={paint} section={section} tool={tool} onSection={onSection} onMeasure={onMeasure} fmtLen={fmtLen} colours={colours} dim={dim} projection={lay.view === ORTHO || lay.view === CCO ? 'Ortho' : 'Perspective'} rotateType={rotateType} onWindow={windowSel} onContext={openVp} meshes={model.meshes} label={tr('ws.bim.canvas', { f: model.name, n: model.meshes.length })} mode={mode} render={render} opacity={opacity} selected={sel} hidden={hidden} locked={locked} settings={settings} labelOf={labelOf} onPick={pick}
       onError={(x) => { setModel(null); setErr(tr('ws.bim.err_webgl', { m: (x && x.message) || String(x) })); }} /></>;
   };
+  // Enable Sectioning (BIM-030): the section box starts around the whole model; off ends the box (planes stay)
+  const toggleBox = () => {
+    if (section && section.box) { setSection(x => ({ ...x, box: null })); return; }
+    const b = view3d.current && view3d.current.box();
+    if (!b) return;
+    setSecAll(b); setSection(x => ({ planes: [], ...(x || {}), box: b })); setMsg(tr('ws.bim.sec_on'));
+  };
+  const fmtLen = React.useCallback((d) => fmtQty('Length', d, 1, settings), [settings]);
+  const onMeasure = React.useCallback((d, ended) => { if (ended) { setTool(''); setMsg(''); } else if (d != null) setMsg(tr('ws.bim.measured', { d: fmtQty('Length', d, 1, settings) })); else setMsg(tr('ws.bim.measure_next')); }, [settings]);
+  const secPanel = () => {
+    if (!section || (!section.box && !section.planes.length && tool !== 'plane')) return null;
+    const all = secAll || section.box, step = all ? Math.max(0.01, Math.max(...all.max.map((v, i) => v - all.min[i])) / 200) : 0.01;
+    const lim = (f) => { const a = { Top: 1, Bottom: 1, Front: 2, Back: 2, Right: 0, Left: 0 }[f]; return [all.min[a], all.max[a]]; };
+    return (
+      <div className="bim-sec" data-testid="bim-sec" role="group" aria-label={tr('ws.bim.sec_t')}>
+        {section.box ? <>
+          <b>Section box</b> <span className="bim-note">{tr('ws.bim.sec_drag')}</span>
+          <div className="bim-sec-faces">{FACES.map(f => { const [lo, hi] = lim(f); return (
+            <label key={f}><span>{f}</span><input type="range" min={lo} max={hi} step={step} value={faceOf(section.box, f)} data-testid={'bim-sec-' + f.toLowerCase()} aria-valuetext={fmtLen(faceOf(section.box, f))}
+              onChange={e => { const v = Number(e.target.value); setSection(x => ({ ...x, box: withFace(x.box, f, v) })); }} /></label>); })}</div>
+          <div className="bim-acts start">
+            <button type="button" className="bim-btn" data-testid="bim-sec-reset" onClick={() => setSection(x => ({ ...x, box: secAll }))}>Reset</button>
+            <button type="button" className="bim-btn" data-testid="bim-sec-fit" aria-disabled={sel.length ? undefined : 'true'} title={sel.length ? 'Fit to selection' : tr('ws.bim.need_sel', { c: 'Fit to selection' })} onClick={sel.length ? () => { const b = view3d.current.box(sel); if (b) setSection(x => ({ ...x, box: b })); } : undefined}>Fit to selection</button>
+          </div>
+        </> : null}
+        {section.planes.map((pl, i) => (
+          <div className="bim-sec-pl" key={i} data-testid={'bim-sec-plane-' + i}>
+            <span>{tr('ws.bim.sec_plane', { n: i + 1 })}</span>
+            <input type="range" min={-step * 100} max={step * 100} step={step} value={pl.off} aria-label={tr('ws.bim.sec_move', { n: i + 1 })} aria-valuetext={fmtLen(pl.off)} data-testid={'bim-sec-off-' + i}
+              onChange={e => { const v = Number(e.target.value); setSection(x => ({ ...x, planes: x.planes.map((q, j) => (j === i ? { ...q, off: v } : q)) })); }} />
+            <button type="button" className="bim-btn" data-testid={'bim-sec-flip-' + i} onClick={() => setSection(x => ({ ...x, planes: x.planes.map((q, j) => (j === i ? { n: q.n.map(v => -v || 0), c: -q.c, off: -q.off } : q)) }))}>{tr('ws.bim.sec_flip')}</button>
+            <button type="button" className="bim-btn" data-testid={'bim-sec-del-' + i} onClick={() => setSection(x => ({ ...x, planes: x.planes.filter((_, j) => j !== i) }))}>{tr('ws.bim.sec_del')}</button>
+          </div>
+        ))}
+        <div className="bim-acts start">
+          <button type="button" className="bim-btn" aria-pressed={tool === 'plane'} data-testid="bim-sec-addplane" aria-disabled={section.planes.length >= MAX_PLANES ? 'true' : undefined} onClick={section.planes.length >= MAX_PLANES ? undefined : () => setTool(t => (t === 'plane' ? '' : 'plane'))}>{tr('ws.bim.sec_add')}</button>
+          <button type="button" className="bim-btn" data-testid="bim-sec-off" onClick={() => { setSection(null); setTool(''); }}>{tr('ws.bim.sec_end')}</button>
+        </div>
+      </div>
+    );
+  };
+  const onSection = React.useCallback((x) => { if (x.planes && x.planes.length > MAX_PLANES) return; setSection(x); setTool(t => (t === 'plane' ? '' : t)); }, []);
   const tab = BIM_RIBBON.find(t => t[0] === lay.tab);
   // BIM-116: the ribbon tabs are one tab stop; Left / Right / Home / End move and open a tab, Tab goes on to its commands
   const tabKey = (e, from) => {
@@ -374,7 +423,7 @@ export default function F187Window({ api }) {
           <div className="bim-center">
             <div className="bim-vtabs" role="tablist" aria-label={tr('ws.bim.views')}>{VIEW_TABS.map(v => <button type="button" key={v} role="tab" aria-selected={v === lay.view} data-testid={'bim-view-' + slug(v)} onClick={() => put({ view: v })}>{v}</button>)}</div>
             <div className="bim-vtl" role="toolbar" aria-label={tr('ws.bim.tools')}>
-              {VIEW_TOOLS.map(([l, i, s]) => <Cmd key={l} c={[l, i, 'BIM-150', s]} onRun={run} size={16} off={!model} pressed={MODES[l] ? MODES[l] === mode : POPS.includes(l) ? pop === l : undefined} />)}
+              {VIEW_TOOLS.map(([l, i, s]) => <Cmd key={l} c={[l, i, 'BIM-150', s]} onRun={run} size={16} off={!model} pressed={MODES[l] ? MODES[l] === mode : POPS.includes(l) ? pop === l : l === 'Measure Distance' ? tool === 'measure' : undefined} />)}
               {model && pop ? (
                 <div className="bim-pop" data-testid="bim-pop" role="group" aria-label={pop}>
                   {pop === 'Selection Modes' ? SEL_MODES.map(m => <button type="button" key={m} aria-pressed={m === selMode} data-testid={'bim-selmode-' + slug(m)} onClick={() => { setSelMode(m); setPop(''); }}>{m}</button>) : null}
