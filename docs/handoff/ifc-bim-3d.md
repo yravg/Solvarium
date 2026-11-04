@@ -14,7 +14,8 @@ Rewritten after every finished step. Updated 2026-11-04 (session bim-b1), branch
 | 1 Pin and build CadCraft engine | done | d0efd404a (claim bim-b1, orchestrator session) |
 | 2 Engine adapter `app/src/bim/engine.js` | done | 82b9c8708 (bim-b1) |
 | 3 BIM workspace shell F187 (BM12) | done | 4e5fbdfd9: ten-tab ribbon (96 commands, stage tooltips), File menu + Exchange, docks, view tabs; View > Workspace built (Windows, Export / Import / Reset Layout); test:bim-ribbon 14/14, test-f187-ui light + dark |
-| 3a to 9 (B1) | open | roadmap order; next 3a (3D view, three.js) |
+| 3a 3D view and toolbar (BM01, BM16) | done, part open | aa2f95f10: File > New from IFC, three.js 0.170.0 view, modes, Fit, 7 views, render mode, opacity, click pick; test:bim-scene, test-f187-ui (WebGL). Open: window select (BIM-151), right-click menu (BIM-153), Set Rotate Type, view cube; production CSP + deploy copy (owner) |
+| 4 to 9 (B1) | open | roadmap order; next 4 (Building Explorer, Properties: BM13, BM17, BM14, BM18, BM25) |
 | B2, B3, B4, B5 | open | each needs its own go |
 
 ## How the canvas was made
@@ -85,8 +86,11 @@ and meaning in our own p6Icons set, never the reference's artwork. Details: PRD 
 
 ## Next step
 
-Step 3 done (4e5fbdfd9, 2026-11-04). Next: roadmap step 3a, the 3D view (BM01 / BM16) in F187's centre. First add three.js (Q1),
-the Apache-2.0 credits, the production CSP and the deploy copy listed under step 1 findings; then load an IFC through
-`app/src/bim/engine.js` and enable the view toolbar commands one by one (each is aria-disabled with its stage today).
+Step 3a done in part (aa2f95f10, 2026-11-04; owner go for three.js, Q1). Open in 3a: window select (BIM-151), the viewport right-click
+menu (BIM-153), Set Rotate Type, view cube. Owner decisions before live use: the app page CSP has no 'wasm-unsafe-eval' (test:gridcraft
+asserts that on purpose), so either allow it on the page or run the engine in a module worker with its own policy; deploy/deploy.sh must
+copy app/public/cadcraft like gridcraft_output. Next build step: roadmap step 4, Building Explorer and Properties in the F187 docks from
+`spatialTree` / `properties` (engine.js), linked to the 3D selection (Bim3dView onPick / selected).
 Known gate failures not from this work (2026-11-04): test:safe (3 empty catches in uncommitted community/client.js),
-test:acumen-risk-golden (evTotal, actRisk), test:jsx-literals (@babel/parser not installed).
+test:perf-budget (initial JS 1372 KB of 1300; no BIM code in the initial chunk), test:acumen-risk-golden, test:jsx-literals.
+Matrix rows BIM-001, 002, 004, 152 are built by aa2f95f10 and BIM-150 is partial; the coverage table still says partial / missing: update it with the next docs pass.
