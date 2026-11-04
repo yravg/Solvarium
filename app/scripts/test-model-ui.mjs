@@ -44,6 +44,8 @@ for (const scheme of ['light', 'dark']) {
     // BIM entries (IFC / BIM 3D board BM11, BIM-100): appended to steps 1, 2 and 7, nothing moved
     await click('model-v-bim4d'); ok(await seen('f187') && (await pg.getAttribute('[data-testid="bim-view-schedule-viewer"]', 'aria-selected')) === 'true' && (await pg.getAttribute('[data-testid="bim-dock-schedule-animation"]', 'aria-selected')) === 'true', 'Model viewer: 4D opens the BIM window on the Schedule Viewer with Schedule Animation');
     await click('hdr-group-model'); await click('model-s-fourd'); await click('model-v-bimlink'); ok((await pg.getAttribute('[data-testid="bim-dock-schedule-editor"]', 'aria-selected')) === 'true', 'Link schedule to elements opens the Schedule Editor dock');
+    await click('bim-tab-schedule'); await click('bim-cmd-zone-editor');
+    ok(await seen('f185') && /Zone Editor opens in Recipes/.test(await pg.textContent('[data-testid="bim-msg"]')), 'the BIM Schedule tab Zone Editor opens the ALICE zones (BIM-181)');
     await click('hdr-group-model'); await click('model-s-zones');
     ok(await pg.isDisabled('[data-testid="model-v-bimzones"]') && (await pg.getAttribute('[data-testid="model-v-bimzones"]', 'title')) === 'Coming in B2', 'Zones from levels (not built) is disabled with its stage');
     await click('hdr-group-model'); await click('model-s-compare'); await click('model-v-whatif'); ok(await seen('f185'), 'What If opens Recipes again');

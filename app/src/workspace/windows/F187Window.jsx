@@ -313,6 +313,11 @@ export default function F187Window({ api, props }) {
       else if (label !== 'Edit Spatial Structure' && !sel.length) setMsg(tr('ws.bim.need_sel', { c: label }));
       else setDlg(label);
     }
+    else if (label === 'Zone Editor' || label === 'Methodology Editor') { // BIM-181: one zone and method store, ALICE's (F185), as the Model tab steps 2 and 3
+      const tab = label === 'Zone Editor' ? 'zones' : 'recipes';
+      if (api.open) api.open('F185', { tab, token: Date.now() });
+      setMsg(tr('ws.bim.open_alice', { c: label }));
+    }
     else if (label === 'Assignment') runScheme('assignment');
     else if (label === 'Baseline Schedule') runScheme('baseline');
     else if (label === 'Level Map') put({ right: 'Level Map', show: { ...lay.show, right: true } });
