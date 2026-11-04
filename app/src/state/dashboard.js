@@ -122,8 +122,9 @@ export const dashboardActions = {
       tornado: risk && risk.durStats ? ssiTornado(risk, 8).map(x => ({ name: x.name || x.id, value: x.ssi })) : null, dash: { usage: resRows.map(r => ({ label: r.name, util: r.utilPct })) } };
     const evaluate = this.memo('dashEval', [p, bl, dd, ctx.priced, findings, risk, st.startDate, this._gtTrend], () => (desc, filters) => BD.evaluateWidget(desc, filters, { project: p, schedule: bl, shown: dd, ctx }));
     const short = (t) => { const d = new Date(day0 + t * 86400000); return String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0'); };
+    this.gtResolveUser(); // once per session (state/ganttLayouts.js): the signed-in user keys the personal copies, 'local' until then
     return {
-      boards: BD.boardsOf(raw), ro: api.role() === 'viewer', code: this.agentProjectTag().project || p.key || 'project', project: p, schedule: bl, ctx, evaluate,
+      boards: BD.boardsOf(raw), ro: api.role() === 'viewer', code: this.agentProjectTag().project || p.key || 'project', user: this.gtUser(), project: p, schedule: bl, ctx, evaluate,
       // one undo step for the board pages and, when a custom page is converted, the custom pages it leaves (DSH-013)
       save: (next, label, legacyPages) => api.setExt('DASH', { ...raw, ...(legacyPages ? { pages: legacyPages } : {}), boards: { pages: next.pages } }, label),
       title: p.name || 'Project', dataDate: this.fmtDate(p.dataDate | 0), dataDay: p.dataDate | 0, fmtD: (t) => this.fmtDate(t), fmtT: short,

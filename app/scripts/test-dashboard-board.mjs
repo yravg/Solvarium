@@ -125,6 +125,15 @@ console.log('boards: the stored shape is a trust boundary; personal copies per p
   eq(B.readPersonal(storage, 'DEMO-RIV'), bd, 'the personal copy reads back for its project');
   eq(B.readPersonal(storage, 'OTHER'), { pages: [] }, 'another project keeps its own');
   ok(mem.has(B.PERSONAL_KEY), 'stored under ' + B.PERSONAL_KEY);
+  // per user too (DSH-006, D4): a signed-in user has their own copy; the local user reads the copies made before accounts
+  eq(B.readPersonal(storage, 'DEMO-RIV', 'local'), bd, 'the local user reads the copy kept by project code');
+  eq(B.readPersonal(storage, 'DEMO-RIV', 'u1'), null, 'another user has no copy of this project');
+  B.writePersonal(storage, 'DEMO-RIV', { pages: [] }, 'u1');
+  eq(B.readPersonal(storage, 'DEMO-RIV', 'u1'), { pages: [] }, 'the user reads their own copy back');
+  eq(B.readPersonal(storage, 'DEMO-RIV'), bd, 'the local copy is untouched by another user');
+  eq(B.readPersonal(storage, 'OTHER', 'u1'), null, 'per user and per project');
+  B.writePersonal(storage, 'DEMO-RIV', null, 'u1');
+  ok(B.readPersonal(storage, 'DEMO-RIV', 'u1') === null && B.readPersonal(storage, 'DEMO-RIV') !== null, 'deleting a user copy leaves the others');
   mem.set(B.PERSONAL_KEY, '{not json'); eq(B.readPersonal(storage, 'DEMO-RIV'), null, 'a broken store reads as no copy');
   eq(B.readPersonal({ getItem: () => { throw new Error('blocked'); } }, 'X'), null, 'a blocked storage reads as no copy');
 }

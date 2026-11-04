@@ -72,7 +72,7 @@ function Element({ el, c, onEdit, onRemove, ro }) {
 }
 
 /** The page bar: Overview + board pages (dashboard/Board.jsx: `boards`, `onAddPage`, its actions as children) + custom pages, add / rename / delete page, zoom, Recalculate, layouts. */
-export function PageBar({ c, page, setPage, boards = [], onAddPage, children }) {
+export function PageBar({ c, page, setPage, boards = [], onAddPage, children, moreItems }) {
   const st = c.state, [layout, setLayout] = React.useState(''), [lname, setLname] = React.useState('');
   // canvas D01: the toolbar is one row; Recalculate, zoom and layouts fold under More (none removed). A disclosure, not a menu: it holds a
   // select and a text field. Tab walks into it, Esc closes it and gives the focus back to More; focus or a click outside closes it.
@@ -104,6 +104,7 @@ export function PageBar({ c, page, setPage, boards = [], onAddPage, children }) 
           <Select aria-label={t('ws.wc.dc_layouts')} style={{ width: 120 }} value={layout} onChange={e => { setLayout(e.target.value); if (e.target.value) { put(DC.loadLayout(st, e.target.value), t('ws.wc.dc_load_layout')); setPage('overview'); } }} data-testid="dash-layout-load"><option value="">{t('ws.wc.dc_load_layout')}</option>{st.layouts.map(l => <option key={l.name} value={l.name}>{l.name}</option>)}</Select>
           <Input aria-label={t('ws.wc.dc_layout_name')} placeholder={t('ws.wc.dc_layout_name')} value={lname} onChange={e => setLname(e.target.value)} style={{ width: 110 }} data-testid="dash-layout-name" />
           <button type="button" className="btn" disabled={c.ro || !lname.trim()} onClick={() => { put(DC.saveLayout(st, lname), t('ws.wc.dc_save_layout')); setLname(''); }} data-testid="dash-layout-save">{t('ws.wc.dc_save_layout')}</button>
+          {moreItems}
         </div>
       </span>
     </div>
