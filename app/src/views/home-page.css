@@ -203,3 +203,5 @@ body:has([data-testid=agent-fab]) .home-thr > .home-cmp-wrap { padding-bottom: 6
 .home-chip { height: 24px; border: 0; border-radius: 12px; padding: 0 10px; background: var(--accent-soft); color: var(--accent-ink); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .home-chip::after { content: ' \2192'; }
 .home-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.home-drive { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; margin-top: 10px; font-size: 12.5px; }
+.home-drive .home-tag { margin-left: 0; background: color-mix(in srgb, #1A73E8 12%, var(--card-2)); color: var(--text); }

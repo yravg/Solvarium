@@ -16,6 +16,7 @@ const S = {
   review: ['{n} changes to review', '{n} perubahan untuk ditinjau'], none: ['The Sheet matches the schedule.', 'Sheet sama dengan jadwal.'],
   unknown: ['Not in this schedule (skipped): {ids}', 'Tidak ada di jadwal ini (dilewati): {ids}'], bad: ['Duration is not a whole number of days (skipped): {ids}', 'Durasi bukan bilangan hari bulat (dilewati): {ids}'],
   f_name: ['Name', 'Nama'], f_dur: ['Duration', 'Durasi'], apply: ['Apply {n} changes', 'Terapkan {n} perubahan'], applied: ['Applied {n} changes from Google Sheets', 'Menerapkan {n} perubahan dari Google Sheets'],
+  recent: ['Recent in Drive (this browser). Disconnect clears the list.', 'Terakhir di Drive (browser ini). Putuskan menghapus daftar.'],
   needs_schedule: ['Open a schedule first.', 'Buka jadwal dulu.'], failed: ['Google: {msg}', 'Google: {msg}'], working: ['Working...', 'Memproses...'],
 };
 const en = {}, id = {};
