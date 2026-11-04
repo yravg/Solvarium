@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-skin="neutral">
+<head>
+<meta charset="utf-8">
+<title>A06 Crew ranges, production rates, trickle down</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="a2.css">
+<link rel="stylesheet" href="alice.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="board"><div class="hd"><div class="hdt"><span class="ey"><span class="tier">MVP</span>A06 · CORE · ALICE</span><h1 class="ttl">Crew ranges, production rates, trickle down</h1><p class="ext"><b>Extends:</b> Optimize modes (<code>ext.OPT.cfg.modes</code>), F185 empty-state actions, F90 row alice-crews; F140 / F141 rate reports kept</p><p class="ext">Lives in: <b>Recipes</b> (empty state and levers); <b>Assist · PlanLab parity · alice-crews</b>; rate reports stay in F140 / F141.</p></div><div class="vw vs" role="group" aria-label="States"><button type="button" aria-pressed="{{is_after}}" onClick="{{go_after}}">After</button><button type="button" aria-pressed="{{is_needs}}" onClick="{{go_needs}}">Needs input</button></div></div><div class="rw"><div class="win">
+<sc-if value="{{is_after}}" hint-placeholder-val="{{ true }}"><div class="v"><img src="img/c-top.png" width="1100" height="155" alt="Solvarium title row, ribbon and project tab row"><div class="mid"><div class="rail"><img src="img/c-rail.png" width="18" height="520" alt="Left icon rail"></div><main class="pg"><div class="band"><h2>Recipes · Harbour Office Block (sample)</h2><span class="tag">F185</span></div><div class="col2e">
+<section class="box"><div class="bar"><strong>Give every task a crew range</strong><span class="sp"></span></div><div class="body"><span class="dim">Any schedule: half to double the crew, duration scaled. Existing modes are kept.</span><table class="tbl"><colgroup><col><col><col></colgroup><thead><tr><th>Task</th><th>Crew</th><th>Modes</th></tr></thead><tbody><tr><td>Slab L2-B · Form</td><td>Carpenters 2</td><td>1:20 h · 2:10 h · 3:7 h · 4:5 h</td></tr><tr><td>Wall L1</td><td>Concrete Crew 1</td><td>1:3 d · 2:2 d</td></tr></tbody></table><div class="acts"><button type="button" class="b2 go">Give every task a crew range</button></div></div></section>
+<section class="box"><div class="bar"><strong>Durations from production rates</strong><span class="sp"></span></div><div class="body"><table class="tbl"><colgroup><col><col></colgroup><thead><tr><th>Crew</th><th>Qty per crew-day</th></tr></thead><tbody><tr><td>Concrete Crew</td><td><span class="inp">50 m3</span></td></tr><tr><td>Carpenters</td><td><span class="inp">25 m2</span></td></tr></tbody></table><span class="dim">dur = ceil(quantity / (rate x crews)); fixed, done and started tasks keep theirs.</span><div class="acts"><button type="button" class="b2 go">Set durations</button></div></div></section></div>
+<section class="box"><div class="bar"><strong>Trickle down · fewest crews that keep the finish</strong><span class="sp"></span></div><div class="body"><table class="tbl"><colgroup><col><col><col><col></colgroup><thead><tr><th>Crew type</th><th>Unlimited (CPM)</th><th>Fewest</th><th>Finish</th></tr></thead><tbody><tr><td>Carpenters</td><td>6</td><td>3</td><td>62 d (same)</td></tr><tr><td>Concrete Crew</td><td>4</td><td>2</td><td>62 d (same)</td></tr><tr><td>Rebar Crew</td><td>3</td><td>2</td><td>62 d (same)</td></tr></tbody></table></div></section>
+<div class="part" style=""><span class="parttag">PARTIAL</span><section class="box"><div class="bar"><strong>Search levers in Optimize</strong><span class="sp"></span></div><div class="body"><span>Crews per operation min..max are search dimensions; the objective <b>minimize number of crews</b> can be ranked (A08).</span></div></section><div class="note pn" data-pin><b>Exists:</b> ext.OPT.cfg.modes and the crew-count objective (objective.js) · <b>Missing:</b> a column in Optimize that shows each lever range</div></div><div class="nflow"><div class="note" style="position:static;max-width:none"><b>Give every task a crew range</b>: every crew-like task gets modes; Optimize then has levers without manual setup.</div><div class="note" style="position:static;max-width:none"><b>Set durations</b> from rates: changed tasks are listed with old and new duration before commit.</div></div></main><div class="rail r"><img src="img/c-rrail.png" width="18" height="520" alt="Right icon rail"></div></div><img src="img/c-status.png" width="1100" height="15" alt="Status bar"></div></sc-if>
+<sc-if value="{{is_needs}}" hint-placeholder-val="{{ false }}"><div class="v"><img src="img/c-top.png" width="1100" height="155" alt="Solvarium title row, ribbon and project tab row"><div class="mid"><div class="rail"><img src="img/c-rail.png" width="18" height="520" alt="Left icon rail"></div><main class="pg"><div class="band"><h2>Recipes · Harbour Office Block (sample)</h2><span class="tag">F185</span></div><section class="box"><div class="bar"><strong>Durations from production rates</strong><span class="sp"></span></div><div class="body"><div class="warnline">Enter a rate for at least one crew. Tasks need a quantity (volume, or the cost entries) to change.</div><table class="tbl"><colgroup><col><col></colgroup><thead><tr><th>Crew</th><th>Qty per crew-day</th></tr></thead><tbody><tr><td>Concrete Crew</td><td><span class="inp"> </span></td></tr><tr><td>Carpenters</td><td><span class="inp"> </span></td></tr></tbody></table><div class="acts"><button type="button" class="b2" aria-disabled="true">Set durations</button></div></div></section><div class="nflow"><div class="note" style="position:static;max-width:none"><b>No rate typed</b>: Set durations is greyed with the reason.</div><div class="note" style="position:static;max-width:none">A rate of 0 or below changes nothing.</div></div></main><div class="rail r"><img src="img/c-rrail.png" width="18" height="520" alt="Right icon rail"></div></div><img src="img/c-status.png" width="1100" height="15" alt="Status bar"></div></sc-if>
+</div><div class="aside">
+<div class="card"><span class="lbl">What it must show</span><ul class="must"><li>Auto crew ranges on any schedule, existing modes kept</li><li>Durations from rates: ceil(qty / (rate x crews))</li><li>Trickle down: unlimited, fewest, same finish</li><li>Crew range as an Optimize dimension</li></ul></div>
+<div class="card"><span class="lbl">Motion</span><div class="motion"><div class="m"><span>Apply</span><span>changed rows tint 300 ms</span></div><div class="m"><span>Reduce Motion</span><span>no tint animation</span></div></div></div>
+<div class="card"><span class="lbl">Stories</span><div class="stories"><div class="sto"><div class="sti"><span class="sid">G11</span><span class="src">ALICE</span><span class="stat built">Built</span></div><span class="stt">Automatic crew ranges (d8a3d5ddf)</span></div><div class="sto"><div class="sti"><span class="sid">G5</span><span class="src">ALICE</span><span class="stat built">Built</span></div><span class="stt">Durations from production rates (7b3e3851f)</span></div><div class="sto"><div class="sti"><span class="sid">G4</span><span class="src">ALICE</span><span class="stat built">Built</span></div><span class="stt">Min / max crews as a search variable</span></div><div class="sto"><div class="sti"><span class="sid">G24</span><span class="src">ALICE</span><span class="stat built">Built</span></div><span class="stt">Trickle down</span></div><div class="sto"><div class="sti"><span class="sid">A06-1</span><span class="src">ALICE</span><span class="stat partial">Partial</span></div><span class="stt">Lever ranges visible in Optimize</span><span class="gap"><b>Exists:</b> modes stored in ext.OPT · <b>Missing:</b> a column in the Optimize window</span></div></div></div>
+<div class="card"><span class="lbl">Where it lives</span><div class="where"><span><b>Code:</b> <code>alice/autoParam.js</code>, <code>rateDur.js</code>, <code>crews.js</code>.</span></div></div>
+</div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1600}}'>
+class Component extends DCLogic {
+state = { v: 'after' };
+renderVals() {
+const v = this.state.v;
+return { is_after: v === 'after', go_after: () => this.setState({ v: 'after' }), is_needs: v === 'needs', go_needs: () => this.setState({ v: 'needs' }) };
+}
+}
+</script>
+</body>
+</html>
