@@ -39,7 +39,7 @@ const D1 = { ...P, resources: [], activities: P.activities.map(a => ({ ...a, req
 ok(r1.profile.tier === 1 && r1.crashes.length === 0, 'construction without resources = D1, zero crashes');
 ok(s1.passRate === 100, 'D1: every template passes the gate (' + s1.passRate + ' %, failing ' + r1.templates.filter(t => !t.pass).length + ')');
 const D0 = { ...D1, activities: D1.activities.map(({ blStart, blFinish, ...a }) => a) }, s0 = summarise([stressOne({ label: 'd0', project: D0, meta: {} }, T)]);
-ok(s0.crashes === 0, 'D0 (logic only): zero crashes, pass ' + s0.passRate + ' %');
+ok(s0.crashes === 0 && s0.passRate === 100, 'D0 (logic only, no baseline): every template passes the gate (' + s0.passRate + ' %)');
 
 console.log('report helpers');
 ok(/^[0-9a-f]{10}$/.test(hashOf('any name.xer')) && hashOf('a') !== hashOf('b'), 'file names become 10-hex hashes');

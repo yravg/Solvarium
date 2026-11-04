@@ -149,6 +149,7 @@ function risk(p, s, q, env) {
 function trend(p, s, q, env) { const r = trendPanel(env.revisions || []); return r.series ? indexed(r.series, r.unit) : r; }
 function dcma(p, s, q, env) {
   const c = dcmaSummary(env.findings || runHealth(p, s)), all = c.pass + c.warn + c.fail, one = (name, v) => ({ name, pts: [{ t: 0, v }] });
+  if (q.measure === 'fail') return indexed([one('Fail', c.fail)], 'checks'); // AUTO-DASH D0 KPI: failing checks against the guidance of 0
   return indexed([one('Pass share', all ? (100 * c.pass) / all : 0), one('Pass', c.pass), one('Warn', c.warn), one('Fail', c.fail)], '%');
 }
 function milestones(p, s, q, env) {
@@ -169,6 +170,7 @@ const byWbs = (p, s, f) => [...new Set(p.activities.map(a => a.wbs || '—'))].m
 }).filter(x => x.pts.length > 1);
 function float(p, s, q) {
   if (q.measure === 'wbs') return { series: byWbs(p, s, a => s.TF[a.id] ?? 0).map(x => ({ ...x, agg: 'min' })), unit: 'd' };
+  if (q.measure === 'negative') return indexed([{ name: 'Negative float', pts: [{ t: 0, v: p.activities.filter(a => (s.TF[a.id] ?? 0) < 0).length }] }], 'activities'); // AUTO-DASH D0 KPI, vs 0
   return indexed([{ name: 'Activities', pts: floatHistogram(p, s).map((b, i) => ({ t: i, v: b.count, label: b.label })) }]); }
 function activities(p, s, q, env) {
   const m = q.measure || 'status', dash = { TF: s.TF, usage: null, tornado: null, ...(env.dash || {}), project: p };
