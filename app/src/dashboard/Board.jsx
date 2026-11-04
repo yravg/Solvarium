@@ -377,7 +377,7 @@ export default function Board({ b, c, page, setPage, overview }) {
           {fams.map(f => <optgroup key={f} label={f}>{CATALOGUE.filter(r => r.family === f).map(r => <option key={r.id} value={r.id}>{r.id} · {r.title}</option>)}</optgroup>)}
           {tiles.length ? <optgroup label={tr('ws.wc.db_addins')}>{tiles.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</optgroup> : null}
         </Select>
-        <button type="button" className={'btn' + (edit ? ' primary' : '')} disabled={ro} title={lockTip} aria-pressed={edit} onClick={() => setEdit(!edit)} data-testid="dash-edit">{edit ? tr('ws.wc.db_done') : tr('ws.wc.db_edit')}</button>
+        <button type="button" className={'btn' + (edit ? ' primary' : '')} disabled={ro} title={lockTip} aria-pressed={edit} onClick={() => { setEdit(!edit); setWEdit(null); }} data-testid="dash-edit">{edit ? tr('ws.wc.db_done') : tr('ws.wc.db_edit')}</button>
         {cur.id === B.OVERVIEW_ID ? <button type="button" className="btn" disabled={ro} title={tr('ws.wc.db_reset_tip')} onClick={() => { save({ pages: boards.pages.filter(p => p.id !== B.OVERVIEW_ID) }, tr('ws.wc.db_reset')); setEdit(false); }} data-testid="dash-reset">{tr('ws.wc.db_reset')}</button> : null}
         <button type="button" className={'btn' + (panel === 'export' ? ' primary' : '')} onClick={() => setPanel(panel === 'export' ? null : 'export')} data-testid="dash-export-btn">{tr('ws.wc.db_export')}</button>
         <button type="button" className={'btn' + (panel === 'share' ? ' primary' : '')} disabled={!cur.widgets.length} onClick={() => setPanel(panel === 'share' ? null : 'share')} data-testid="dash-share-btn">{tr('ws.wc.db_share')}</button>
