@@ -62,6 +62,15 @@ ok(!profileOf(P, ctx, once).avoid.includes(f0) && profileOf(P, ctx, twice).avoid
 const ra = autoDash(env, { audience: 'planner', lessons: twice }), formsA = boardsOf(ra.reply.proposal.dash.after).pages[0].widgets.map(w => w.form);
 ok(ra.ok && !formsA.includes(f0) && new RegExp('no ' + f0 + '.*twice').test(ra.reply.text), 'autoDash honours the lesson and says so: ' + f0);
 
+console.log('stress-run lessons (step 6, dash:<catalogue>:<cause> rows of the lessons store)');
+const stress = [{ key: 'dash:C49:no-baseline', project: 'Dashboards', request: 'Finish bridge (C49)', impact: 'needs a baseline: without one it always falls back' },
+  { key: 'dash:C29:no-risk-run', project: 'Dashboards', request: 'P80 (C29)', impact: 'needs a Monte Carlo run: without one it always falls back' }];
+const noBl = profileOf(P, {}, stress), withBl = profileOf(P, ctx, stress);
+ok(noBl.known.map(k => k.catalogue).join() === 'C49,C29' && withBl.known.map(k => k.catalogue).join() === 'C29', 'the profile keeps the stress lessons whose cause holds on this project (a baseline clears no-baseline)');
+const rs = autoDash({ ...env, ctx: {} }, { audience: 'planner', lessons: stress });
+ok(rs.ok && /Lesson \(stress run\): Finish bridge \(C49\) needs a baseline/.test(rs.reply.text), 'autoDash names the stress lesson for the tile it could not use');
+ok(!/stress run/.test(autoDash(env, { audience: 'planner', lessons: stress }).reply.text.split('\n').filter(l => /C49/.test(l)).join()), 'with a baseline the C49 lesson is not said');
+
 console.log('AD-21 save after 3 passes');
 const mem = new Map(), st = { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
 ok(!canSave(draftPasses(st, pg)).ok && /0 of 3/.test(canSave([]).why), 'save is off with the reason');

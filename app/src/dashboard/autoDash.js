@@ -2,7 +2,7 @@
 //   galleryOf(project, schedule, ctx, { question?, audience?, kind? })  -> [{ spec, page, gate, dropped }]  the specs the filters keep, filled + gated
 //   fixAll(page, project, schedule, ctx)       -> { page, fixed: [rule], gate }  the fixes the gate can make itself (form swap, decoration, axis, shared scale,
 //                                                 duplicates, empty tiles, order); R1 / fit stay for the user (a title needs words)
-//   profileOf(project, ctx, lessons)           -> { kind, tier, baseline, audience, avoid }  what Skedy reads before it picks
+//   profileOf(project, ctx, lessons)           -> { kind, tier, baseline, audience, avoid, known }  what Skedy reads before it picks (known = stress lessons)
 //   autoDash(env, { audience?, lessons? })     -> { ok, reply }  one page from the passing templates that fit, a reason per tile, a pending proposal
 //   draftPasses / recordPass / canSave         AD-21: a drafted page is saved only after it passed the gate on 3 projects
 import { generateTemplates, fillTemplate, tierOf, QUESTIONS, AUDIENCES, KINDS } from './templateGen.js';
@@ -64,6 +64,9 @@ export function formsDropped(before, after) {
   return ((before && before.boards && before.boards.pages) || []).flatMap(p => (now.has(p.id) ? (p.widgets || []).filter(w => now.get(p.id).get(w.id) !== w.form).map(w => w.form) : []));
 }
 
+// step 6 stress lessons (stressLessons.js, rows keyed dash:<catalogue>:<cause>): a cause the project has cleared is not said
+const CLEARED = { 'no-baseline': (p, ctx) => !!ctx.baseline, 'no-risk-run': (p, ctx, tier) => tier >= 4, 'no-versions': (p, ctx) => (ctx.versions || []).length >= 2, 'no-register': (p) => !!(p.ext && p.ext.REG) };
+
 /** lessons: the agent memory rows; kind 'dash' rows carry { project?, record: { audience?, avoid?: [form], dropped?: form } } */
 export function profileOf(project, ctx = {}, lessons = []) {
   const kind = KINDS.some(k => k.id === project.kind) ? project.kind : (project.ext && project.ext.SPMODES ? 'plant' : 'building');
@@ -71,7 +74,12 @@ export function profileOf(project, ctx = {}, lessons = []) {
   const aud = [...mine].reverse().map(l => l.record.audience).find(a => AUDIENCES.some(x => x.id === a));
   const n = {}; for (const l of mine) if (typeof l.record.dropped === 'string') n[l.record.dropped] = (n[l.record.dropped] || 0) + 1;
   const avoid = [...new Set([...mine.flatMap(l => (Array.isArray(l.record.avoid) ? l.record.avoid : [])), ...Object.keys(n).filter(f => n[f] >= AVOID_AFTER)].map(String))];
-  return { kind, tier: tierOf(project, ctx), baseline: !!ctx.baseline, audience: aud || null, avoid };
+  const tier = tierOf(project, ctx), known = [];
+  for (const l of lessons || []) {
+    const m = l && /^dash:(C\d+):([\w-]+)$/.exec(l.key || '');
+    if (m && !(CLEARED[m[2]] && CLEARED[m[2]](project, ctx, tier))) known.push({ catalogue: m[1], cause: m[2], request: String(l.request || m[1]), impact: String(l.impact || '') });
+  }
+  return { kind, tier, baseline: !!ctx.baseline, audience: aud || null, avoid, known };
 }
 
 // why a tile is on the page, from the data it reads (A04: "baseline present", "cost loaded", ...)
@@ -101,7 +109,8 @@ export function autoDash(env, opt = {}) {
   if (!r.proposal) return { ok: false, reply: r };
   const lines = page.widgets.map(w => w.title + ' - ' + reasonOf(w, audience));
   const head = [(pr.audience && !opt.audience ? 'For the ' + audience + ', as last time (memory).' : 'For the ' + audience + '.') + ' Tier D' + pr.tier + (pr.baseline ? ', baseline present.' : ', no baseline.'),
-    ...(pr.avoid.length ? ['Lesson: no ' + pr.avoid.join(', ') + ' (you removed it twice).'] : []), 'Gate: pass, ' + page.widgets.length + ' tiles (' + pick.spec.id + ').'];
+    ...(pr.avoid.length ? ['Lesson: no ' + pr.avoid.join(', ') + ' (you removed it twice).'] : []),
+    ...pr.known.filter(k => pick.spec.slots.some(c => c[0].catalogue === k.catalogue) && !page.widgets.some(w => w.catalogue === k.catalogue)).map(k => 'Lesson (stress run): ' + k.request + ' ' + k.impact + '.'), 'Gate: pass, ' + page.widgets.length + ' tiles (' + pick.spec.id + ').'];
   return { ok: true, profile: pr, reply: { ...r, text: [...head, ...lines.map(l => '- ' + l), r.text].join('\n'), proposal: { ...r.proposal, dash: { ...r.proposal.dash, reasons: lines, auto: { audience } } } } };
 }
 
