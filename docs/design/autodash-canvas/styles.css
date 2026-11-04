@@ -1,0 +1,17 @@
+/* AUTO-DASH canvas additions on top of the Dashboard canvas CSS */
+.box .bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13px}.box .bar .sp,.row .sp{flex:1}
+.box .body{padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dim{color:var(--ink-dim)}
+.msg.s{background:#F5F5F5;border:1px solid #E5E5E5;display:flex;flex-direction:column;gap:6px}
+.rsn{margin:0;padding-left:18px;font-size:12px;display:flex;flex-direction:column;gap:2px}
+.tgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tcard{background:#fff;border:1px solid var(--line-strong);border-radius:6px;padding:10px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;min-width:0}
+.tcard .dim{font-size:11px}.tmini{height:90px;overflow:hidden;background:#F6F6F6;border-radius:4px;padding:6px}
+.ghost{opacity:.55;height:260px;overflow:hidden;border:1px dashed #A3A3A3;border-radius:6px;padding:8px}
+.chk{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px;font-size:12px}
+.chk li::before{content:'✓ ';color:#166534}.chk li.bad::before{content:'✕ ';color:#B91C1C}.chk li.warn::before{content:'▲ ';color:#92400E}
+.drop{border:2px dashed #A3A3A3;border-radius:8px;padding:22px;text-align:center;color:var(--ink-dim);font-size:12.5px}
+.thumb .tmini{height:130px}
+.conf{display:inline-block;width:70px;height:6px;background:#E5E5E5;border-radius:3px;vertical-align:middle;overflow:hidden}.conf i{display:block;height:100%}
+.strip{display:flex;width:100%;height:10px;border-radius:3px;overflow:hidden}.strip i{display:block;height:100%}
