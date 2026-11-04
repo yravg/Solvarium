@@ -11,6 +11,7 @@ project (github.com/getcadcraft, mainly BimCraft v0.8.1) and Solvarium today.
 - **W**: the reference webinar (youtube ZVbCkgO2hOE), as recorded in
   [intelligent-scheduling.coverage.md](intelligent-scheduling.coverage.md) sections F (V rows) and G (B rows). Times are
   the ones recorded there.
+- **H**: the reference product's public help centre and release notes, read 2026-11-04 (inventory with every URL: shared session notes bexel-ui-inventory.md, outside the repo). Command names only; no text, icons or images copied.
 - **P**: the reference product's public description of its model features. Not seen in the webinar; the capability is
   recorded, its exact screen is not. Clean room: no vendor text, frames or icons in the repo.
 - **CadCraft column**: read from the org's repos on 2026-11-04 (README, help pages, file headers, `PROVENANCE.md`,
@@ -118,12 +119,128 @@ Missing in the row); **missing** = nothing; **out** = out of scope, with the rea
 | BIM-100 | BIM entries in the Model tab steps 1, 2 and 7 | owner (Model tab, IS21 to IS28) | n/a | missing: Model tab designed and parked; BIM only in Export (F12) tab IFC 4D binding | missing | BM11 | B1 |
 | BIM-101 | Viewer runs in the browser with no server | P | yes: plain ES modules, no build step | Exists: F12 3D is pure canvas, no library | built | BM01 | — |
 
+## K. Workspace shell, ribbon, docks (reference parity, added 2026-11-04)
+
+| ID | Capability | Src | CadCraft (BimCraft) | Solvarium today | Status | Board | Stage |
+|---|---|---|---|---|---|---|---|
+| BIM-110 | BIM workspace screen: inner ribbon with the ten reference tabs Manage, Selection, Clash Detection, Cost, Schedule, View, Settings, Online, Add-ins, Selection Sets, each command in the same group, order and name, with our own coloured icon of the same meaning | W 0:13:02, 0:16:40; H ribbon-view | no (own toolbar) | missing (the app ribbon has no BIM tab) | missing | BM12 | B1 |
+| BIM-111 | Application menu: New Project, Open, Save, Save As, Export to IFC, Exchange (import / export project data) | H create-and-open-project | partial (open / save IFC) | Exists: project open / save in File. Missing: BIM project commands | partial | BM12 | B1 |
+| BIM-112 | Dock layout: left (Building Explorer, Selection Sets, Custom Breakdowns), right (Properties, Selection Info, Materials, Documents, Level Map), bottom (Schedule Editor, Schedule Animation, Quantity Takeoff, Assigned Items, Cost Editor, Clash, BCF Manager, Console); drag, group, float | W 0:16:40, 0:10:10; H ribbon-view | unverified | Exists: workspace windows float and dock (`docs/WORKSPACE.md`). Missing: BIM palettes | partial | BM12 | B1 |
+| BIM-113 | View > Workspace: Windows check list, Export Layout, Import Layout, Reset Layout | H ribbon-view | no | Exists: layout save / reset of the app workspace. Missing: BIM palette list, export / import as a file | partial | BM12 | B1 |
+| BIM-114 | Centre view tabs: Perspective, Ortho, Schedule, Perspective Color Coded, Ortho Color Coded, Level Map, Assignment, Baseline Schedule; drag to reorder, split into tab groups | W 0:16:40; H 3d-viewport | partial (perspective / ortho) | missing | missing | BM12 | B1 |
+| BIM-115 | Title shows project : version and an unsaved mark; Auto-Save covers schedules, templates, cost | H ribbon-view; W 2026-07 | no | Exists: project autosave and dirty mark. Missing: BIM data in it | partial | BM12 | B1 |
+| BIM-116 | Shortcut list and keyboard access to every ribbon command | H shortcuts | unverified | Exists: app shortcut sheet. Missing: BIM commands | partial | BM12 | B1 |
+
+## L. Building Explorer (left dock)
+
+| ID | Capability | Src | CadCraft (BimCraft) | Solvarium today | Status | Board | Stage |
+|---|---|---|---|---|---|---|---|
+| BIM-120 | Building Explorer with four tabs: Elements (category > family (count) > element), Spatial Structure (building > storey), Systems, Workset Structure | W 0:16:40; H quick-review | partial (spatial tree) | missing (F12 has a flat group table only) | missing | BM13 | B1 |
+| BIM-121 | Three-state visibility dot per node: hidden, visible, partly visible; click toggles | W 0:16:40; H quick-review | partial (visibility) | missing | missing | BM13 | B1 |
+| BIM-122 | Toolbar: show, hide, lock, isolate, expand all, collapse all, filter | W 0:16:40 | partial | missing | missing | BM13 | B1 |
+| BIM-123 | Select a node: selects in every view; root selects all; right-click Select, Add to Selection, Isolate, Hide, Show, Zoom To | H quick-review | partial | missing | missing | BM13 | B1 |
+
+## M. Selection Sets and Find Elements
+
+| ID | Capability | Src | CadCraft (BimCraft) | Solvarium today | Status | Board | Stage |
+|---|---|---|---|---|---|---|---|
+| BIM-130 | Selection Sets pane: tree Structure > folders > sets with counts, visibility dot, lock, status dot; toolbar New Set, New Smart Set, New Folder, Templates, Filter, Manage, selection mode, Settings | W 0:35:36, 0:10:10; H selection-sets | partial (saved search sets) | missing | missing | BM14 | B2 |
+| BIM-131 | Smart set rule dialog: path, name, description, rules (Inclusive / Intersect / Exclude; Buildings, Category, property query with condition) | H selection-sets | partial | missing | missing | BM14 | B2 |
+| BIM-132 | Manage Selection Sets window: New Set, New Folder, Edit, Delete, Copy, Paste, search, allow moving, element count | H selection-sets | no | missing | missing | BM14 | B2 |
+| BIM-133 | Find Elements dialog: source, category, property conditions; Find; Create Selection Set | H selection-sets | yes (rule-based Find) | missing | missing | BM14 | B1 |
+| BIM-134 | Update All / Update Selected smart sets (by hand; auto refresh off by default) | H selection-sets; W 2025-08 | unverified | missing | missing | BM14 | B2 |
+| BIM-135 | App-made set folders: model update (added / missing / changed), clash groups, check results, assistant selections | W 0:35:36 | no | missing | missing | BM14 | B3 |
+| BIM-136 | Selection Sets import / export Excel; set templates | H selection-sets | no | missing | missing | BM14 | B3 |
+| BIM-137 | Selection tab: Copy GUIDs, Copy Source IDs, Select Previous / Next, Invert, by Type, by Colour, Entire Family / Category, assistant selection | H release notes; context-menu | unverified | missing | missing | BM14 | B2 |
+
+## N. Custom Breakdowns and colour-coded views
+
+| ID | Capability | Src | CadCraft (BimCraft) | Solvarium today | Status | Board | Stage |
+|---|---|---|---|---|---|---|---|
+| BIM-140 | Custom Breakdowns pane: New, Edit, Edit Legend, Templates; rules group by source, property (substring), level, property range | W 0:16:40; H custom-breakdown | unverified | missing | missing | BM15 | B2 |
+| BIM-141 | Colour-coded views (perspective, ortho) by breakdown, takeoff or classification; legend; show only coloured elements | W 0:35:36; H custom-breakdown | yes (colour by property) | missing | missing | BM15 | B2 |
+
+## O. 3D view toolbar and viewport menu
+
+| ID | Capability | Src | CadCraft (BimCraft) | Solvarium today | Status | Board | Stage |
+|---|---|---|---|---|---|---|---|
+| BIM-150 | 3D toolbar in reference order: Navigation, Selection (window), Selection modes, Pan, Zoom, Fit, Rotate, Rotate type, Walk, Aspect ratio, Render mode, Predefined views, Opacity, Field of view, Measure, Background, Grid, Screenshot, Animation viewpoint, Animation scene, Spot elevation, Rotate model, Translate model | W 0:13:02; H 3d-view-tools | partial (orbit, fit, views, measure, walk) | Exists: orbit, zoom (F12). Missing: the rest | partial | BM16 | B1 |
+| BIM-151 | Window select: left-to-right inside, right-to-left touching; new / add / intersect / subtract | H 3d-view-tools | unverified | missing | missing | BM16 | B1 |
+| BIM-152 | Render mode wireframe / shaded / shaded with edges; opacity 10 to 100 % | H 3d-view-tools | yes (see-through) | missing | missing | BM16 | B1 |
+| BIM-153 | Viewport right-click: Select (family, category, previous, next, visible, invisible, type, colour, invert), Visibility (show, hide, isolate, isolate with dim, undo), Appearance (colour, opacity, render type), Viewport options (background, grid, tooltip) | H context-menu | partial (isolate, ghost) | missing | missing | BM16 | B1 |
+| BIM-154 | Screenshot to PNG / JPG with resolution, background, level-map overlay | H 3d-view-tools | yes (snapshot) | Exists: F12 PNG of the box view. Missing: options | partial | BM16 | B2 |
+| BIM-155 | Spot elevation; rotate / translate a source model | H 3d-view-tools | partial (measure) | missing | missing | BM16 | B3 |
+
+## P. Right dock: properties, selection info, materials, documents, level map
+
+| ID | Capability | Src | CadCraft (BimCraft) | Solvarium today | Status | Board | Stage |
+|---|---|---|---|---|---|---|---|
+| BIM-160 | Properties tabs: Properties, Favorite Properties, Relations, Sub-element Properties | W 0:16:40; H quick-review | partial (property sets) | missing | missing | BM17 | B1 |
+| BIM-161 | Property right-click: add to favourites (sum, avg), select elements with the property / by value, view values, copy value (avg, min, max, sum), create a selection set or rule | H quick-review | no | missing | missing | BM17 | B2 |
+| BIM-162 | New / edit / delete a custom property, with a formula builder | H quick-review | no | missing | missing | BM17 | B3 |
+| BIM-163 | Selection Info: count; select structure by family, spatial, sets, systems, worksets, materials | H quick-review | no | missing | missing | BM17 | B2 |
+| BIM-164 | Materials palette (layers, select by material) | H quick-review | unverified | missing | missing | BM17 | B3 |
+| BIM-165 | Documents palette: link a file or web page to elements; document registry | H quick-review | no | Exists: project reference documents (P6 refdocs import). Missing: element links | partial | BM17 | B3 |
+| BIM-166 | Level Map: storey plan with a camera dot; navigate; show clashes | H quick-review | no | missing | missing | BM17 | B2 |
+
+## Q. Manage tab
+
+| ID | Capability | Src | CadCraft (BimCraft) | Solvarium today | Status | Board | Stage |
+|---|---|---|---|---|---|---|---|
+| BIM-170 | Information: Project Information (general, statistics, cost), Rename Project | W 0:13:02; H quick-review | unverified | Exists: project properties window. Missing: model statistics | partial | BM18 | B1 |
+| BIM-171 | Appearance: Element Colors (reset to saved, default, source), Texture Editor | W 0:13:02; H visual-processing | partial (colours) | missing | missing | BM18 | B2 |
+| BIM-172 | Modify: Sources, Families (rename, merge), Properties (reevaluate), Tools, Delete Elements, Set Relation, Systems (add / remove elements) | W 0:13:02; H quick-review | unverified | missing | missing | BM18 | B3 |
+| BIM-173 | Spatial: Edit Spatial Structure, Move to Building / Storey, Move Above / Below Storey | W 0:13:02; H quick-review | no | missing | missing | BM18 | B2 |
+| BIM-174 | Knowledge Base: Manage Templates (sets, breakdowns, takeoffs, clash, methodology) | H ribbon-view | no | Exists: task presets and templates (`src/agent/` presets). Missing: BIM templates | partial | BM18 | B3 |
+
+## R. Schedule tab, Schedule Viewer, Schedule Animation
+
+| ID | Capability | Src | CadCraft (BimCraft) | Solvarium today | Status | Board | Stage |
+|---|---|---|---|---|---|---|---|
+| BIM-180 | Schedule Editor palette (the Schedule tab itself holds Zone Editor, Methodology Editor, Creation Template): New Schedule, Edit, Delete, Duplicate, Export, Report, Import (XER, MPP / XML, Excel); New Task, New Relation, Creation Wizard, Task Editor, Task Report; Schedule Settings (time, animation, colours) | W 0:16:40; H schedule | no | Exists: XER / XML / Excel import, Gantt, schedule settings (`src/io/`). Missing: BIM tab entries | partial | BM19 | B1 |
+| BIM-181 | Zone Editor, Methodology Editor, Creation Template, Smart Scheduling (generate the schedule from the model) | W 0:13:02, 0:24:55 | no | Exists: Model tab steps Zones, Methods, Generate (IS matrix). Missing: zones from model sets | partial | BM19 | B2 |
+| BIM-182 | Schedule Editor palette linked to the model (select a task: its elements highlight) | W 0:16:40 | no | Exists: Gantt. Missing: model link | partial | BM19 | B1 |
+| BIM-183 | Schedule Viewer overlay: week, month, completed cost, completed % | W 0:16:40, 0:35:36 | no | missing | missing | BM19 | B1 |
+| BIM-184 | Schedule Animation pane: display tasks, selection, task tree | W 0:16:40 | partial (4D slider) | Exists: F12 4D date slider. Missing: the pane | partial | BM19 | B1 |
+| BIM-185 | Task Report: period, compare, cost / cumulative / material / labour / equipment / activity with chart | W 0:46:50 | no | Exists: cost and resource curves in Reports. Missing: per-period task report | partial | BM19 | B3 |
+| BIM-186 | Assignment and Baseline Schedule views (assigned / unassigned elements; planned vs actual) | H release notes | no | missing | missing | BM19 | B2 |
+
+## S. Quantity Takeoff and Cost
+
+| ID | Capability | Src | CadCraft (BimCraft) | Solvarium today | Status | Board | Stage |
+|---|---|---|---|---|---|---|---|
+| BIM-190 | Quantity Takeoff palette: New, New Folder, Edit, Delete, Duplicate, Selection, Templates; one tab per takeoff; columns Structure, Count, Volume (Sum) and others | W 0:13:02; H quantity-takeoff | partial (quantity totals CSV) | missing | missing | BM20 | B3 |
+| BIM-191 | Takeoff editor: scope, breakdown rules, quantities (sum, count, discrete), multi-position options | H quantity-takeoff | no | missing | missing | BM20 | B3 |
+| BIM-192 | Takeoff reports XLSX: flat, breakdown, styled | H quantity-takeoff | no | Exists: XLSX writer (`src/io/`). Missing: takeoff report | partial | BM20 | B3 |
+| BIM-193 | Cost Editor: Classification Editor, Cost Item Definitions, Resources; New Classification, Define Code, Import / Export, Creation Wizard, Auto Assign, Check Applicable Elements | W 0:10:10; H cost-editor | no | Exists: BoQ items and rates (F186). Missing: model classification | partial | BM21 | B3 |
+| BIM-194 | Assigned Items: cost versions (new, edit, delete, duplicate, export, import, report), mappings, filter by selection; cost assignment new / edit / delete / select elements | W 0:10:10 | no | missing | missing | BM21 | B3 |
+| BIM-195 | Cost tab on the ribbon with the same commands | W ribbon | no | missing | missing | BM21 | B3 |
+
+## T. Clash palette, BCF, reports, scripting, add-ins, settings, online
+
+| ID | Capability | Src | CadCraft (BimCraft) | Solvarium today | Status | Board | Stage |
+|---|---|---|---|---|---|---|---|
+| BIM-200 | Clash palette: job list (Name, Total, High, Medium, Low, New, Active, Solved); New Job, Rename, Delete, Duplicate, Update, Update All, Overview, Export, Clash Report; types hard, hard conservative, clearance, duplicate, containment | H clash-detection | yes (clash checks) | missing | missing | BM22 | B4 |
+| BIM-201 | Clash results: group, filter, view mode (others hidden / dimmed), details, viewpoint, statuses and priorities, PDF / HTML report | H clash-detection | partial | missing | missing | BM22 | B4 |
+| BIM-202 | BCF Manager palette and Import Issues (BCF from set folders); drag a set to make an issue | W 1:05:20; H bcf | yes (BCF 2.1) | missing | missing | BM23 | B4 |
+| BIM-203 | Report: publish reports (reference: Power BI) as Solvarium Reports / Dashboard pages: schedule analysis, DCMA 14 check, look-ahead, clash | H power-bi | no | Exists: Reports, Dashboard, DCMA 14 (built). Missing: BIM data in them | partial | BM24 | B3 |
+| BIM-204 | API Console: scripts list, editor, Execute, Output | W 1:02:20 | no | Exists: Skedy agent in Assist. Missing: model API console | partial | BM24 | B3 |
+| BIM-205 | Add-ins: Import properties from Excel, IFC Model Checker, Property Checker (IDS 1.0), Download More Add-ins, Quick Start, API docs | H data-enrichment | partial (IDS unverified) | Exists: Add-ins tab, community add-ins. Missing: BIM add-ins | partial | BM24 | B3 |
+| BIM-206 | Region / vendor add-ins: Unreal export, GAEB, NATSPEC checker, Portfolio publish | H data-enrichment | no | missing | missing | BM24 | B5 |
+| BIM-207 | Settings tab: General Settings, Viewport Settings, Units (metric / imperial per quantity) | H settings | partial | Exists: app settings. Missing: BIM viewport and units | partial | BM25 | B1 |
+| BIM-208 | Online tab: commit changes, get latest, revisions history, manage users; publish a version, import from the cloud, launch the web portal | H teamworks, cde | no | Exists: server project store, versions, users (`server/`). Missing: model versions in it | partial | BM25 | B3 |
+| BIM-209 | Export to IFC with filter and split; project data exchange file | H export-ifc | yes (IFC write) | missing | missing | BM25 | B3 |
+| BIM-210 | Open the reference's native formats (project file, exchange file from authoring-tool publishers) | H environment | no | out: proprietary formats; IFC is the open route | out | — | — |
+
 ## Counts
 
-45 rows (counted from the Status column with awk): **1 built, 17 partial, 25 missing, 2 out.**
-Canvas stories: 33, one per board story; the other rows are drawn inside their boards' views (BM01, BM02, BM06, BM07,
-BM10) or are out / built.
+108 rows (counted from the Status column with awk, 2026-11-04 after the reference-parity pass): **1 built, 39 partial, 65 missing, 3 out.**
+Sections A to J (45 rows) are the first pass; K to T (63 rows, BIM-110 to BIM-210) add every screen, pane and ribbon command of
+the reference product found in its webinar frames and public help centre. Stage B5 holds region / vendor add-ins (owner question Q8).
 
-CadCraft column over the 45 rows: **yes 23, partial 5, unverified 13, no 3, n/a 1.** The "no" rows (Gantt column, 4D
-date in step with the Gantt, cloud) and the unverified 5D / cost / planned-vs-actual rows stay in our own layer whatever
-engine is chosen.
+CadCraft column over the 108 rows: **yes 30, partial 23, unverified 22, no 32, n/a 1.** The "no" rows (ribbon shell, docks, Gantt link,
+schedule tab, cost, reports, online) stay in our own layer whatever engine is chosen.
+
+Not found in any public source, drawn as ours and marked so on the boards: the contents of the Cost and Selection Sets ribbon tabs and
+of the Clash Detection ribbon tab (the palette is documented), the meaning of the lock and right-hand dot in Selection Sets, the
+Building Explorer right-click menu.

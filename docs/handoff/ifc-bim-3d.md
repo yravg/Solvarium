@@ -9,10 +9,12 @@ Rewritten after every finished step. Updated 2026-11-04 (session bim-b1), branch
 
 | Step | State | Evidence |
 |---|---|---|
-| 0 Canvas, matrix, PRD, roadmap, handoff | done, waiting for the owner's go | canvas v5 (link above): cover, index, BM01 to BM11, 33 stories (0 built, 13 partial, 20 new); lint_boards 11/11; render_boards: no console errors, no broken images; matrix 45 rows (1 built, 17 partial, 25 missing, 2 out); published copy carries a reference strip per board (REFS=1 build) |
-| 1 Pin and build CadCraft engine | blocked | owner question Q1 (new dependency) |
-| 2 to 7 (B1) | open | after step 1 |
-| B2, B3, B4 | open | each needs its own go |
+| 0 Canvas, matrix, PRD, roadmap, handoff | done | canvas v6 (link above), 4 Nov: cover, index, BM01 to BM25, 95 stories (0 built, 35 partial, 60 new); lint_boards 25/25; render_boards: no console errors, no broken images; matrix 108 rows (1 built, 39 partial, 65 missing, 3 out) |
+| 0b Reference parity pass (owner: "all features & icons used by BexelManager, 100% same") | done | matrix sections K to T (BIM-110 to BIM-210), PRD parity rule and Q7 to Q9, ribbon list `docs/design/ifc3d-canvas/ribbon.mjs` (10 tabs, 96 commands, palette toolbars), boards BM12 to BM25 |
+| 1 Pin and build CadCraft engine | done | d0efd404a (claim bim-b1, orchestrator session) |
+| 2 Engine adapter `app/src/bim/engine.js` | done | 82b9c8708 (bim-b1) |
+| 3 to 9 (B1) | open | roadmap order; this session (claude-ifc3d) builds from step 3 |
+| B2, B3, B4, B5 | open | each needs its own go |
 
 ## How the canvas was made
 
@@ -24,7 +26,7 @@ Rewritten after every finished step. Updated 2026-11-04 (session bim-b1), branch
 - Check: `node E:/dev/canvas-to-app/skills/canvas-to-app/scripts/lint_boards.mjs docs/design/ifc3d-canvas/project` and
   `node docs/design/dash-canvas/render.mjs <abs project> <abs renders>` (renders are not committed).
 - Publish: Design type, files under `project/`. The published boards are the `REFS=1 node build.mjs <scratchpad>/project` build: a
-  "Reference: the original UI" strip under each board with webinar frames (0:10:10, 0:13:02, 0:16:40, 0:35:36) that live only in the
+  "Reference: the original UI" strip under each board with webinar frames (24 frames, 0:09:30 to 1:05:20; caption per frame in build.mjs `F`) that live only in the
   canvas's private asset store (copied from the IS canvas). The committed `project/` has no frames.
 
 ## CadCraft findings (2026-11-04, read-only; nothing run)
@@ -67,19 +69,23 @@ Rewritten after every finished step. Updated 2026-11-04 (session bim-b1), branch
 
 ## Open questions (owner)
 
-Q1 CadCraft + three.js as dependencies (recommended: yes, engine only, pinned) · Q2 B1 scope · Q3 where model files live ·
-Q4 clash in scope · Q5 BIM edition flag · Q6 accept a pre-1.0 engine with a pin. Details: PRD section 8.
+Q1, Q2 answered (go, 4 Nov). Open: Q3 where model files live · Q4 clash in scope · Q5 BIM edition flag · Q6 pre-1.0 engine ·
+Q7 BIM workspace as its own screen (recommended) or a top tab · Q8 region / vendor add-ins (B5) · Q9 icons: same place, name
+and meaning in our own p6Icons set, never the reference's artwork. Details: PRD section 8.
 
 ## Known gaps
 
 - Boards draw the model as an isometric sketch of boxes, not real geometry; the real look comes with step 3.
-- BM04, BM09, BM10 have no reference frame: none of the recorded frames shows sections, clash or federated models.
-- The frames show reference features not yet in the matrix: Systems and Workset trees, Move to building / storey, an orthographic and a colour-coded view tab. Add as matrix rows when B2 is planned.
-- BM11 depends on the Model tab, which is designed and parked (not on main).
+- BM04, BM09, BM10, BM17, BM22 have no reference frame: they follow the public help only.
+- No public source shows the contents of the Cost, Selection Sets and Clash Detection ribbon tabs, the Selection Sets lock and
+  right dot, or the Building Explorer right-click menu: boards draw our best fit and say so; a trial install would confirm.
+- BM11 depends on the Model tab (on main since 9df8d659b).
 - `docs/requirements/README.md` does not list this PRD yet: the file is claimed by claude-dashboard; the orchestrator was asked to add the row.
 
 ## Next step
 
-This session (bim-b1) stopped after step 2 on the owner's scope change. Steps 3 to 7 (viewer BM01, tree BM02, links BM05,
-4D BM06 / BM07, Model tab BM11) belong to the session rebuilding the PRD and canvas for full reference parity. Before the
-first screen: add three.js (Q1), the Apache-2.0 credits, the production CSP and the deploy copy listed under step 1 findings.
+PRD and canvas rebuilt for full reference parity (owner: "Please revisit the PRD, rebuilt canvas, then start implementation"):
+canvas v6, matrix sections K to T. Session claude-ifc3d builds from roadmap step 3: the BIM workspace shell F187 (BM12), ten-tab
+ribbon from the ribbon list (moved to `app/src/workspace/logic/bimRibbon.js`), docks and view tabs; every command not built yet
+disabled with its stage. Before the first 3D screen (step 3a): add three.js (Q1), the Apache-2.0 credits, the production CSP and
+the deploy copy listed under step 1 findings.
