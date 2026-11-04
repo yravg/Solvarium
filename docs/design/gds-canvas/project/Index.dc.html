@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-skin="neutral">
+<head>
+<meta charset="utf-8">
+<title>Index of stories</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="a2.css">
+<link rel="stylesheet" href="gds.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="cvr" style="height:940px"><div style="display:flex;flex-direction:column;gap:8px"><span class="ey">INDEX</span><h1>Every story and its board</h1></div><table class="idx"><thead><tr><th style="width:120px">Story</th><th>What</th><th style="width:110px">Status</th><th style="width:420px">Board</th></tr></thead><tbody><tr><td><b>GDS-001</b></td><td>Connections shows Google with Connect / Disconnect and the account<br><span class="gap"><b>Exists:</b> Connections > Drive and Sheets opens F188, Connect / Disconnect live in F188 · <b>Missing:</b> GOOGLE group on the tab and the account e-mail (needs userinfo.email or the token hint)</span></td><td><span class="wst partial">Partial</span></td><td>GD01 · Home > Connections: the Google account</td></tr><tr><td><b>GDS-009</b></td><td>Disconnect revokes the token and clears every stored Google id</td><td><span class="wst built">Built</span></td><td>GD01 · Home > Connections: the Google account</td></tr><tr><td><b>GDS-002</b></td><td>Open from Drive through the import preview</td><td><span class="wst built">Built</span></td><td>GD02 · F188 Drive tab: open, recent, save</td></tr><tr><td><b>GDS-003</b></td><td>Save to Drive, overwrite asks first<br><span class="gap"><b>Exists:</b> F188 save() with Replace tick · <b>Missing:</b> the confirm step before a Replace</span></td><td><span class="wst partial">Partial</span></td><td>GD02 · F188 Drive tab: open, recent, save</td></tr><tr><td><b>GDS-002b</b></td><td>Recent files as rows with time and size (today: name buttons)</td><td><span class="wst new">New</span></td><td>GD02 · F188 Drive tab: open, recent, save</td></tr><tr><td><b>GDS-005</b></td><td>Send to Google Sheets: activity table becomes a new Sheet</td><td><span class="wst built">Built</span></td><td>GD03 · F188 Sheets tab: send, read back, review, Apply</td></tr><tr><td><b>GDS-006</b></td><td>Pull from Sheets with the same review as the Excel import, Apply via api.commit<br><span class="gap"><b>Exists:</b> F188 pull() / apply(), diffSheet / applySheet · <b>Missing:</b> old / new side-by-side table like the Excel import review; link paste</span></td><td><span class="wst partial">Partial</span></td><td>GD03 · F188 Sheets tab: send, read back, review, Apply</td></tr><tr><td><b>GDS-007</b></td><td>Sheet link stays on the project: Open in Sheets, last pushed / pulled, conflict warning</td><td><span class="wst new">New</span></td><td>GD04 · Linked Sheet: kept on the project, pushed / pulled, conflict</td></tr><tr><td><b>GDS-004</b></td><td>Recent Drive files on Home with the Drive badge<br><span class="gap"><b>Exists:</b> Home "Google Drive" strip of links (pushRecent) · <b>Missing:</b> cards in Recent schedules with the badge and time</span></td><td><span class="wst partial">Partial</span></td><td>GD05 · Drive outside the window: Home recent and Community links</td></tr><tr><td><b>GDS-008</b></td><td>Community post: Drive file link card, never the file</td><td><span class="wst built">Built</span></td><td>GD05 · Drive outside the window: Home recent and Community links</td></tr></tbody></table></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":940}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
