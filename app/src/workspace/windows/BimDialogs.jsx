@@ -1,5 +1,5 @@
 // F187 dialogs (IFC / BIM 3D step 4): Find Elements (BM14, BIM-133), Project Information and Rename Project (BM18, BIM-170), General
-// Settings, Viewport Settings and Units (BM25, BIM-207), Link by Rule (BM05, BIM-041). Find > Create Selection Set opens the set dialog (B2). All on the shared modal (imexKit Dialog: Escape closes, focus returns).
+// Settings, Viewport Settings and Units (BM25, BIM-207), Link by Rule (BM05, BIM-041). Find > Create Selection Set opens the set dialog (B2). All on the shared modal (imexKit Dialog: Escape closes, focus returns).
 import { TEXTURES, TEX_SIZES, TEX_PX, texturePixels } from '../../bim/textures.js';
 import React from 'react';
 import { tr } from '../../i18n/index.js';
