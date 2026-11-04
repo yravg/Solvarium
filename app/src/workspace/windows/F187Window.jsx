@@ -21,9 +21,9 @@ import BimSchedule from './BimSchedule.jsx';
 import BimAnimation from './BimAnimation.jsx';
 import { playState } from '../../views/GanttPlay.jsx';
 import { statesAt, overlayAt } from '../../bim/fourd.js';
-import { FindDialog, InfoDialog, RenameDialog, SettingsDialog, RuleDialog, KeysDialog } from './BimDialogs.jsx';
+import { FindDialog, InfoDialog, RenameDialog, SettingsDialog, RuleDialog, KeysDialog, ShotDialog, ColoursDialog } from './BimDialogs.jsx';
 import { levelsOf, linksOf, linkTo } from '../../bim/links.js';
-import { cleanSettings, fmtQty } from '../../bim/panes.js';
+import { cleanSettings, fmtQty, BACKGROUNDS } from '../../bim/panes.js';
 import { FACES, faceOf, withFace, MAX_PLANES } from '../../bim/section.js';
 import BimSets, { SetDialog, ManageDialog } from './BimSets.jsx';
 import { setsOf, addSet, editSet, removeSet, moveSet, copySets, pasteSets, ruleIds, modelSig } from '../../bim/sets.js';
@@ -34,7 +34,9 @@ import './bim.css';
 // BIM-111: these need the BIM model store or an IFC writer (owner question Q3), so stage B3
 const MENU_LATER = { New: 'BIM-111', 'Projects and Versions': 'BIM-209', 'Online Projects': 'BIM-209', 'Save As': 'BIM-111', 'Export to IFC': 'BIM-111' };
 const MODES = { 'Navigation Mode': 'nav', 'Selection Mode': 'select', Pan: 'pan', Zoom: 'zoom', 'Rotate Mode': 'rotate' };
-const POPS = ['Selection Modes', 'Set Rotate Type', 'Render Mode', 'Predefined Views', 'Opacity'];
+const POPS = ['Selection Modes', 'Set Rotate Type', 'Render Mode', 'Predefined Views', 'Opacity', 'Field of View', 'Background', 'Grid Options', 'Set Aspect Ratio'];
+const ASPECTS = ['Free', '16:9', '4:3', '1:1'], GRID_STEPS = [0.5, 1, 2, 5, 10];
+const HEXC = /^#[0-9a-f]{6}$/i;
 const ORTHO = VIEW_TABS[1], CC3 = VIEW_TABS[3], CCO = VIEW_TABS[4];
 // Viewer Mode of the colour-coded views (BIM-141): takeoffs and classifications come with the cost stage
 const CC_MODES = [['Custom Breakdowns', ''], ['Quantity Takeoffs', 'BIM-190'], ['Classification', 'BIM-191']];
@@ -45,7 +47,7 @@ const SV = 'Schedule Viewer';
 const SEL_CMDS = { 'Select Previous': 'Previous Selection', 'Select Next': 'Next Selection', 'Invert Selection': 'Invert Selection', 'By Type': 'By Type', 'By Color': 'By Color', 'Entire Family': 'Entire Family', 'Entire Category': 'Entire Category', 'Copy GUIDs': 'Copy GUIDs', 'Copy Source IDs': 'Copy Source IDs' };
 // Selection Sets ribbon tab and pane toolbar (BIM-130 to BIM-134); the Manage window's own buttons share the runner
 const SET_CMDS = ['New Selection Set', 'New Smart Set', 'New Folder', 'Manage Selection Sets', 'Update All', 'Update Selected'];
-const NEED_MODEL = ['Find Elements', 'Project Information', 'Rename Project', ...Object.keys(SEL_CMDS), ...SET_CMDS, 'Enable Sectioning', 'Splitting Planes', 'Perspective Color Coded', 'Ortho Color Coded'];
+const NEED_MODEL = ['Find Elements', 'Project Information', 'Rename Project', ...Object.keys(SEL_CMDS), ...SET_CMDS, 'Enable Sectioning', 'Splitting Planes', 'Element Colors', 'Perspective Color Coded', 'Ortho Color Coded'];
 const familyOf = (e) => String(e.family || '').split(':')[0].trim(); // 'Basic Wall:200' -> 'Basic Wall' (ours: IFC has no family, the type name carries it)
 const ERR = { engine: 'ws.bim.err_engine', schema: 'ws.bim.err_schema', broken: 'ws.bim.err_broken', size: 'ws.bim.err_size' };
 
@@ -92,6 +94,8 @@ export default function F187Window({ api }) {
   const [model, setModel] = React.useState(null), [busy, setBusy] = React.useState(''), [err, setErr] = React.useState('');
   // sections and measure (B2, BM04): the cut lives in the view only; tool '' | 'plane' | 'measure'
   const [section, setSection] = React.useState(null), [tool, setTool] = React.useState(''), [secAll, setSecAll] = React.useState(null);
+  // view tools (B2, BM16): Field of View, Grid Options, Set Aspect Ratio live in this browser session; Element Colors on the project
+  const [fov, setFov] = React.useState(45), [grid, setGrid] = React.useState({ on: false, step: 1 }), [aspect, setAspect] = React.useState('Free');
   const [mode, setMode] = React.useState('nav'), [render, setRender] = React.useState(RENDER_MODES[0]), [opacity, setOpacity] = React.useState(100);
   const [sel, setSel] = React.useState([]), [pop, setPop] = React.useState(''), ifcRef = React.useRef(null), view3d = React.useRef(null);
   React.useEffect(() => () => { if (model) model.close(); }, [model]);
@@ -271,6 +275,8 @@ export default function F187Window({ api }) {
     else if (label === 'Schedule') put({ view: SV });
     else if (label === 'Perspective' || label === 'Ortho') put({ view: label === 'Ortho' ? ORTHO : VIEW_TABS[0] });
     else if (label === 'Enable Sectioning') toggleBox();
+    else if (label === 'Screenshot') { setPop(''); setDlg('Screenshot'); }
+    else if (label === 'Element Colors') { if (ssWhy) setMsg(ssWhy); else setDlg('Element Colors'); }
     else if (label === 'Splitting Planes') { setPop(''); setTool(t => (t === 'plane' ? '' : 'plane')); setSection(x => x || { box: null, planes: [] }); setMsg(tr('ws.bim.sec_pick')); }
     else if (label === 'Measure Distance') { setPop(''); setTool(t => (t === 'measure' ? '' : 'measure')); setMsg(tr('ws.bim.measure_go')); }
     else if (label === 'Perspective Color Coded' || label === 'Ortho Color Coded') put({ view: label === 'Ortho Color Coded' ? CCO : CC3 });
@@ -280,13 +286,13 @@ export default function F187Window({ api }) {
   const allIds = () => model.data.index.map(e => e.id);
   const setVis = (nextHidden, nextDim) => { visHist.current = [...visHist.current, { hidden, dim }].slice(-30); setHidden(nextHidden); setDim(nextDim); };
   const vpItems = () => {
-    const none = !sel.length, h = selHist.current, b2 = (c, r) => ({ off: true, title: tr('ws.bim.stage', { c, s: 'B2', r }) });
+    const none = !sel.length, h = selHist.current;
     return [
       { head: true, label: 'Select' }, { label: 'Entire Family', off: none }, { label: 'Entire Category', off: none }, { label: 'Previous Selection', off: h.i < 1 }, { label: 'Next Selection', off: h.i >= h.list.length - 1 },
       { label: 'Select Visible' }, { label: 'Invert Selection' },
       { head: true, label: 'Visibility' }, { label: 'Show All', off: !hidden.size && !dim }, { label: 'Hide Selected', off: none }, { label: 'Isolate Selected', off: none }, { label: 'Isolate With Dim', off: none }, { label: 'Undo Visibility', off: !visHist.current.length },
-      { head: true, label: 'Appearance' }, { label: 'Render Type…' }, { label: 'Opacity…' }, { label: 'Element Colour', ...b2('Element Colors', 'BIM-171') },
-      { head: true, label: 'Viewport Options' }, { label: 'Background…' }, { label: 'Tooltip', checked: !!settings.tooltip }, { label: 'Grid', ...b2('Grid Options', 'BIM-150') },
+      { head: true, label: 'Appearance' }, { label: 'Render Type…' }, { label: 'Opacity…' }, { label: 'Element Colour', off: none },
+      { head: true, label: 'Viewport Options' }, { label: 'Background…' }, { label: 'Tooltip', checked: !!settings.tooltip }, { label: 'Grid', checked: grid.on },
     ];
   };
   const colours0 = React.useMemo(() => new Map(model ? model.meshes.map(x => { const c = x.parts[0] && x.parts[0].color; return [x.id, c ? [c.x, c.y, c.z, c.w].map(v => Math.round(v * 255)).join() : '']; }) : []), [model]);
@@ -315,6 +321,8 @@ export default function F187Window({ api }) {
     else if (m === 'Render Type…') setPop('Render Mode');
     else if (m === 'Opacity…') setPop('Opacity');
     else if (m === 'Background…') setDlg('Viewport Settings');
+    else if (m === 'Element Colour') { if (ssWhy) setMsg(ssWhy); else setDlg('Element Colors'); }
+    else if (m === 'Grid') setGrid(g => ({ ...g, on: !g.on }));
     else if (m === 'Tooltip') saveSettings({ ...settings, tooltip: !settings.tooltip });
   };
   const centre = () => {
@@ -329,7 +337,7 @@ export default function F187Window({ api }) {
         {!bd ? <span data-testid="bim-cc-none">{tr('ws.bim.cc_none')}</span> : null}
       </div> : null}
       {secPanel()}
-      {paint ? <ViewLegend title={bdTree.root.label} leaves={bdTree.leaves} /> : null}<Bim3dView ref={view3d} states={fourOn && !ccView ? fd.states : null} paint={paint} section={section} tool={tool} onSection={onSection} onMeasure={onMeasure} fmtLen={fmtLen} colours={colours} dim={dim} projection={lay.view === ORTHO || lay.view === CCO ? 'Ortho' : 'Perspective'} rotateType={rotateType} onWindow={windowSel} onContext={openVp} meshes={model.meshes} label={tr('ws.bim.canvas', { f: model.name, n: model.meshes.length })} mode={mode} render={render} opacity={opacity} selected={sel} hidden={hidden} locked={locked} settings={settings} labelOf={labelOf} onPick={pick}
+      {paint ? <ViewLegend title={bdTree.root.label} leaves={bdTree.leaves} /> : null}<Bim3dView ref={view3d} states={fourOn && !ccView ? fd.states : null} paint={paint} own={own} fov={fov} grid={grid} aspect={aspect} section={section} tool={tool} onSection={onSection} onMeasure={onMeasure} fmtLen={fmtLen} colours={colours} dim={dim} projection={lay.view === ORTHO || lay.view === CCO ? 'Ortho' : 'Perspective'} rotateType={rotateType} onWindow={windowSel} onContext={openVp} meshes={model.meshes} label={tr('ws.bim.canvas', { f: model.name, n: model.meshes.length })} mode={mode} render={render} opacity={opacity} selected={sel} hidden={hidden} locked={locked} settings={settings} labelOf={labelOf} onPick={pick}
       onError={(x) => { setModel(null); setErr(tr('ws.bim.err_webgl', { m: (x && x.message) || String(x) })); }} /></>;
   };
   // Enable Sectioning (BIM-030): the section box starts around the whole model; off ends the box (planes stay)
@@ -374,6 +382,25 @@ export default function F187Window({ api }) {
     );
   };
   const onSection = React.useCallback((x) => { if (x.planes && x.planes.length > MAX_PLANES) return; setSection(x); setTool(t => (t === 'plane' ? '' : t)); }, []);
+  // Element Colors (BIM-171): ext.F187.colours = { GlobalId: '#rrggbb' }, one undo step per change
+  const ownStore = (ext && ext.colours && typeof ext.colours === 'object') ? ext.colours : {};
+  const own = React.useMemo(() => { if (!model) return null; const m = new Map(); for (const e of model.data.index) { const c = ownStore[e.guid]; if (HEXC.test(c || '')) m.set(e.id, c); } return m.size ? m : null; }, [model, ownStore]);
+  const applyColours = (how, c) => {
+    const next = { ...ownStore };
+    if (how === 'reset') for (const k of Object.keys(next)) delete next[k];
+    else for (const id of sel) { const g = (byId.get(id) || {}).guid; if (!g) continue; if (how === 'set') next[g] = c; else delete next[g]; }
+    api.setExt('F187', { ...(api.ext('F187') || {}), colours: next }, tr('ws.bim.col_label'));
+    setMsg(tr(how === 'reset' ? 'ws.bim.col_reset_done' : 'ws.bim.col_done', { n: sel.length }));
+  };
+  const saveShot = (o) => {
+    const url = view3d.current && view3d.current.shot(o);
+    if (!url) return;
+    const bin = atob(url.split(',')[1]), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const f = (bimName || 'bim').replace(/[^\w.-]+/g, '_') + '-view.' + (o.type === 'jpeg' ? 'jpg' : 'png');
+    downloadFile(f, bytes, o.type === 'jpeg' ? 'image/jpeg' : 'image/png', { stamp: false });
+    setMsg(tr('ws.bim.shot_saved', { f }));
+  };
   const tab = BIM_RIBBON.find(t => t[0] === lay.tab);
   // BIM-116: the ribbon tabs are one tab stop; Left / Right / Home / End move and open a tab, Tab goes on to its commands
   const tabKey = (e, from) => {
@@ -430,6 +457,11 @@ export default function F187Window({ api }) {
                   {pop === 'Set Rotate Type' ? ROTATE_TYPES.map(r => <button type="button" key={r} aria-pressed={r === rotateType} data-testid={'bim-rotate-' + slug(r)} onClick={() => { setRotateType(r); setPop(''); }}>{r}</button>) : null}
                   {pop === 'Render Mode' ? RENDER_MODES.map(r => <button type="button" key={r} aria-pressed={r === render} data-testid={'bim-render-' + slug(r)} onClick={() => setRender(r)}>{r}</button>) : null}
                   {pop === 'Predefined Views' ? VIEWS.map(v => <button type="button" key={v} data-testid={'bim-view3d-' + slug(v)} onClick={() => view3d.current && view3d.current.view(v)}>{v}</button>) : null}
+                  {pop === 'Field of View' ? <label>{tr('ws.bim.fov', { d: fov })}<input type="range" min="20" max="90" step="5" value={fov} data-testid="bim-fov" onChange={e => setFov(Number(e.target.value))} /></label> : null}
+                  {pop === 'Background' ? BACKGROUNDS.map(b => <button type="button" key={b} aria-pressed={b === settings.background} data-testid={'bim-bg-' + b.toLowerCase()} onClick={() => { saveSettings({ ...settings, background: b }); setPop(''); }}>{b}</button>) : null}
+                  {pop === 'Grid Options' ? <><label className="bim-ck"><input type="checkbox" checked={grid.on} data-testid="bim-grid-on" onChange={e => setGrid(g => ({ ...g, on: e.target.checked }))} />{tr('ws.bim.grid_on')}</label>
+                    <label>{tr('ws.bim.grid_step')}<select value={grid.step} data-testid="bim-grid-step" onChange={e => setGrid(g => ({ ...g, on: true, step: Number(e.target.value) }))}>{GRID_STEPS.map(n => <option key={n} value={n}>{fmtQty('Length', n, 1, settings)}</option>)}</select></label></> : null}
+                  {pop === 'Set Aspect Ratio' ? ASPECTS.map(a => <button type="button" key={a} aria-pressed={a === aspect} data-testid={'bim-aspect-' + slug(a)} onClick={() => { setAspect(a); setPop(''); }}>{a}</button>) : null}
                   {pop === 'Opacity' ? <label>{tr('ws.bim.opacity', { p: opacity })}<input type="range" min="10" max="100" step="10" value={opacity} data-testid="bim-opacity" onChange={e => setOpacity(Number(e.target.value))} /></label> : null}
                 </div>
               ) : null}
@@ -451,6 +483,8 @@ export default function F187Window({ api }) {
       {ssForm && model ? <SetDialog form={ssForm} sets={sets} ctx={ssCtx} onSave={saveForm} onClose={() => setSsForm(null)} /> : null}
       {bdForm && model ? <BreakdownDialog item={bdForm.id ? bds.find(b => b.id === bdForm.id) : null} onSave={saveBd} onClose={() => setBdForm(null)} /> : null}
       {dlg === 'Edit Legend' && bd && bdTree ? <LegendDialog bd={bd} leaves={bdTree.leaves} onSave={(legend) => saveBds(bds.map(b => (b.id === bd.id ? { ...b, legend } : b)), tr('ws.bim.bd_legend_l', { s: bd.name }))} onClose={() => setDlg('')} /> : null}
+      {dlg === 'Screenshot' && model ? <ShotDialog onShot={saveShot} onClose={() => setDlg('')} /> : null}
+      {dlg === 'Element Colors' && model ? <ColoursDialog count={sel.length} total={Object.keys(ownStore).length} onApply={applyColours} onClose={() => setDlg('')} /> : null}
       {dlg === 'Keyboard Shortcuts' ? <KeysDialog onClose={() => setDlg('')} /> : null}
       {SETTINGS.includes(dlg) ? <SettingsDialog kind={dlg} settings={settings} onSave={saveSettings} onClose={() => setDlg('')} /> : null}
     </div>

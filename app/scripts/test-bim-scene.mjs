@@ -3,7 +3,7 @@
 // predefined views put the whole model in the frustum; render mode, opacity and the selection change the materials and undo cleanly.
 // Node only (fast gate).
 import * as THREE from 'three';
-import { buildModel, boundsOf, viewPose, VIEWS, RENDER_MODES, setRenderMode, setOpacity, select, setHidden, setStates, setColours, setDim, elementAt, elementsInRect, combineSel, disposeModel } from '../src/bim/scene3d.js';
+import { buildModel, boundsOf, viewPose, VIEWS, RENDER_MODES, setRenderMode, setOpacity, select, setHidden, setStates, setColours, setOwnColours, setDim, elementAt, elementsInRect, combineSel, disposeModel } from '../src/bim/scene3d.js';
 import { clipPlanes, boxOf, faceOf, withFace, planeFromHit, hitAt, snap } from '../src/bim/section.js';
 
 let fails = 0;
@@ -149,6 +149,19 @@ console.log('Sections and measure (BIM-030 to BIM-032)');
   const ident = (v) => [v.x * 100, v.z * 100];
   const sn = snap({ point: h.verts[0].clone().add(new THREE.Vector3(0.01, 0, 0)), verts: h.verts }, ident, 10);
   ok(sn.snapped && sn.point.distanceTo(h.verts[0]) < 1e-9 && !snap({ point: new THREE.Vector3(999, 0, 999), verts: h.verts }, ident, 10).snapped, 'measure snaps to a near corner, not to a far one');
+}
+
+console.log('Element Colors (BIM-171)');
+{
+  const mo = buildModel(meshes), src0 = mo.group.children[0].material;
+  setOwnColours(mo, new Map([[40, '#00FF00']]));
+  ok(mo.group.children[0].material.color.getHexString() === '00ff00' && mo.group.children[1].material === mo.group.children[1].userData.mat, 'an element takes its own colour; the rest keeps the source');
+  select(mo, [40]);
+  ok(mo.group.children[0].material === mo.highlight, 'the selection stays on top of an own colour');
+  select(mo, []); setDim(mo, [41]);
+  ok(mo.group.children[0].material.opacity < 0.2, 'Isolate With Dim stays on top of an own colour');
+  setDim(mo, null); setOwnColours(mo, null);
+  ok(mo.group.children[0].material === src0, 'Source colour returns the IFC material');
 }
 
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');

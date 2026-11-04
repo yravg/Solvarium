@@ -6,7 +6,7 @@
 export const BIM_RIBBON = [
   ['Manage', [
     ['Information', [['Project Information', 'details', 'BIM-170', 'built'], ['Rename Project', 'layout-saveas', 'BIM-170', 'built']]],
-    ['Appearance', [['Element Colors', 'chart-view', 'BIM-171', 'B2'], ['Texture Editor', 'stored-image', 'BIM-171', 'B2']]],
+    ['Appearance', [['Element Colors', 'chart-view', 'BIM-171', 'built'], ['Texture Editor', 'stored-image', 'BIM-171', 'B2']]],
     ['Modify', [['Sources', 'layout-open', 'BIM-172', 'B3'], ['Families', 'group', 'BIM-172', 'B3'], ['Properties', 'udf', 'BIM-172', 'B3'], ['Tools', 'user-prefs', 'BIM-172', 'B3'], ['Delete Elements', 'delete', 'BIM-172', 'B3'], ['Set Relation', 'link', 'BIM-172', 'B3'], ['Systems', 'trace-logic', 'BIM-172', 'B3']]],
     ['Spatial', [['Edit Spatial Structure', 'wbs', 'BIM-173', 'B2'], ['Move to Building/Storey', 'move-right', 'BIM-173', 'B2'], ['Move Above/Below Storey', 'move-up', 'BIM-173', 'B2'], ['Auto Distribute Elements', 'reorganize', 'BIM-023', 'B3']]],
     ['Review', [['BCF Manager', 'issues', 'BIM-202', 'B4']]],
@@ -66,8 +66,8 @@ export const DOCKS = [['Building Explorer', 'left', 'BIM-120', 'built'], ['Selec
 export const VIEW_TABS = ['3D View', '2D\\3D Orthographic View', 'Schedule Viewer', '3D Color Coded View', 'Orthographic Color Coded View'];
 // 3D view toolbar, reference order (BIM-150): [label, icon, stage]; 'built' in step 3a (Bim3dView.jsx)
 export const VIEW_TOOLS = [['Navigation Mode', 'select-all', 'built'], ['Selection Mode', 'box-template', 'built'], ['Selection Modes', 'cp-select', 'built'], ['Pan', 'move-right', 'built'], ['Zoom', 'zoom-in', 'built'], ['Fit to Bounds', 'zoom-fit', 'built'],
-  ['Rotate Mode', 'refresh', 'built'], ['Set Rotate Type', 'cp-both', 'built'], ['Walk Mode', 'spotlight', 'B2'], ['Set Aspect Ratio', 'page-setup', 'B2'], ['Render Mode', 'stored-image', 'built'], ['Predefined Views', 'tabs-h', 'built'],
-  ['Opacity', 'hide-left', 'built'], ['Field of View', 'print-preview', 'B2'], ['Measure Distance', 'timescale', 'built'], ['Background', 'layout-new', 'B2'], ['Grid Options', 'table', 'B2'], ['Screenshot', 'print', 'B2'],
+  ['Rotate Mode', 'refresh', 'built'], ['Set Rotate Type', 'cp-both', 'built'], ['Walk Mode', 'spotlight', 'B2'], ['Set Aspect Ratio', 'page-setup', 'built'], ['Render Mode', 'stored-image', 'built'], ['Predefined Views', 'tabs-h', 'built'],
+  ['Opacity', 'hide-left', 'built'], ['Field of View', 'print-preview', 'built'], ['Measure Distance', 'timescale', 'built'], ['Background', 'layout-new', 'built'], ['Grid Options', 'table', 'built'], ['Screenshot', 'print', 'built'],
   ['Animation Viewpoint', 'baselines', 'B2'], ['Animation Scene', 'layout-save', 'B2'], ['Spot Elevation', 'move-up', 'B3'], ['Rotate', 'cp-forward', 'B3'], ['Translate', 'move-left', 'B3']];
 
 /** every command of every tab, flat: [tab, group, label, icon, row, stage] */

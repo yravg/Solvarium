@@ -5,6 +5,7 @@
 //   setRenderMode(model, mode) / setOpacity(model, pct) / select(model, ids) / elementAt(model, raycaster) / disposeModel(model)
 //   setStates(model, states, colours): the 4D colours of step 6 under the selection
 //   setColours(model, colours, only): the colour-coded views (Custom Breakdowns), the same layer as the 4D states
+//   setOwnColours(model, colours): Element Colors, the element's own colour under every other layer
 import * as THREE from 'three';
 
 export const VIEWS = ['Top', 'Bottom', 'Front', 'Back', 'Left', 'Right', 'Isometric'];
@@ -137,6 +138,18 @@ export function setColours(model, colours, only = false) {
   }
   repaint(model);
   model.colours = colours;
+}
+
+/** Element Colors (BIM-171): colours = Map elementId -> '#rrggbb' replaces the IFC colour (the element's own layer, under 4D, the
+ *  colour-coded views, the dim and the selection); null or a missing id returns to the source colour. */
+export function setOwnColours(model, colours) {
+  for (const mesh of model.group.children) {
+    if (!mesh.userData.src) mesh.userData.src = mesh.userData.mat;
+    const c = colours ? colours.get(mesh.userData.id) : null;
+    mesh.userData.mat = c && HEX.test(c) ? stateMat(model, 'own' + c.toLowerCase(), c, 1) : mesh.userData.src;
+  }
+  repaint(model);
+  model.own = colours;
 }
 
 /** Isolate With Dim (BIM-153): every element outside ids is drawn as a grey ghost; null ends it. Over the 4D colours, under the selection. */
