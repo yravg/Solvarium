@@ -2,7 +2,7 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { tableOf, ragOf } from './board.js';
 import { pictureOk } from '../workspace/logic/dashboardCompose.js';
-import { tokensOf, DEFAULT_STYLE } from './styles.js';
+import { tokensOf, DEFAULT_STYLE, groupB, readableColour } from './styles.js';
 import { FORM_DRAW } from './forms/index.js';
 import { seriesLook, ruleColor, ruleHit, ruleText, fmtNumber, axisRange, dateLabel, shapeLabelled } from './format.js';
 
@@ -22,7 +22,9 @@ const TONE = { green: 'ok', amber: 'warn', red: 'bad' };
 
 const digits = (v, d) => (d != null ? d : Math.abs(v) < 10 ? 2 : Math.abs(v) < 100 ? 1 : 0);
 export const fmtV = (v, d) => (v == null || !Number.isFinite(+v) ? '—' : (+v).toLocaleString(undefined, { maximumFractionDigits: digits(+v, d) }));
-const colorOf = (s, i, desc) => (desc.format && desc.format.series && desc.format.series[s.name] && desc.format.series[s.name].color) || (desc.options.colors && desc.options.colors[s.name]) || s.color || (i === 0 && desc.options.colors && desc.options.colors.main) || pal(i);
+// a fixed colour (the user's pick, a template's, a query's) that fails 3 : 1 on this tile in this look and mode draws as the nearest palette token (stored value kept)
+const tileBg = (desc) => desc.format && desc.format.tile && desc.format.tile.bg;
+const colorOf = (s, i, desc, lk) => readableColour((desc.format && desc.format.series && desc.format.series[s.name] && desc.format.series[s.name].color) || (desc.options.colors && desc.options.colors[s.name]) || s.color || (i === 0 && desc.options.colors && desc.options.colors.main) || pal(i), lk, tileBg(desc));
 /** a value as the y axis format says (k / m / %), else as before */
 const numOf = (desc) => { const nb = desc.format && desc.format.axes && desc.format.axes.y && desc.format.axes.y.number, d = desc.options.decimals; return nb && nb !== 'auto' ? (v) => fmtNumber(v, nb, d ?? (Math.abs(v) < 10 ? 1 : 0)) : (v) => fmtV(v, d); };
 const ruleNote = (fmt, v) => { const r = ruleHit(fmt, v); return r ? ' · ' + ruleText(r) : ''; };
@@ -43,14 +45,15 @@ function useSize(ref, look, box) {
   return box ? { w: box.w, h: box.h, fs: FS0 } : s;
 }
 
-function Kpi({ desc, res }) {
+function Kpi({ desc, res, caption, noteId, w }) {
+  const n = Math.min(6, Math.max(1, res.series.length)), tight = n > 1 && w > 0 && w / n < 90; // a card under 90 px cannot hold its number: two columns, label and number on one line
   const d = desc.options.decimals, unit = desc.options.units || res.unit || '', fmt = desc.format;
   return (
-    <div className="dshb-kstrip" style={{ '--n': Math.min(6, Math.max(1, res.series.length)) }}>
+    <div className={'dshb-kstrip' + (tight ? ' tight' : '')} aria-describedby={noteId} style={{ '--n': n }}>
       {res.series.map((s, i) => {
         const p = s.pts[s.pts.length - 1], v = p ? p.v : null, r = v == null ? null : ragOf(v, desc.options.thresholds), rule = v == null ? null : ruleHit(fmt, v);
-        const u = v == null || (i > 0 && !desc.options.units) ? '' : unit; // shortcut: a result carries one unit (dcma: the pass share %, then counts); per-series units when query.js gives them
-        return <div key={s.name} className={'kp' + (r ? ' ' + TONE[r] : '')} style={rule ? { '--kc': rule.color } : undefined}><span>{s.name}</span><b>{fmtV(v, d)}{u === '%' ? ' %' : u ? ' ' + u : ''}</b>{rule ? <em>{ruleText(rule)}</em> : r ? <em>{tr('ws.wc.db_rag_' + r)}</em> : null}</div>;
+        const u = v == null || (i > 0 && !desc.options.units) ? '' : unit, txt = fmtV(v, d) + (u === '%' ? ' %' : u ? ' ' + u : ''), lab = caption && i === 0 ? caption + ' · ' + s.name : s.name; // shortcut: a result carries one unit (dcma: the pass share %, then counts); per-series units when query.js gives them
+        return <div key={s.name} className={'kp' + (r ? ' ' + TONE[r] : '')} style={rule ? { '--kc': rule.color } : undefined}><span title={tight ? lab : undefined}>{lab}</span><b style={{ '--nch': txt.length }}>{txt}</b>{rule ? <em>{ruleText(rule)}</em> : r ? <em>{tr('ws.wc.db_rag_' + r)}</em> : null}</div>;
       })}
     </div>);
 }
@@ -87,7 +90,7 @@ export function ValuesTable({ res, fmtT, decimals, onRow, testid }) {
     </table>);
 }
 
-function Pie({ desc, res, size, onMark, sel }) {
+function Pie({ desc, res, size, onMark, sel, lk }) {
   const s = res.series[0], d = desc.options.decimals, fmt = desc.format || {}, sz = Math.max(60, Math.min(size.w * 0.5, size.h - 8, 180)), r = sz / 2 - 8, cx = sz / 2;
   const leg = (fmt.legend && fmt.legend.position) || 'right';
   if (!s.pts.some(p => p.label != null)) { // one value: the doughnut as a gauge (study rule: only as a gauge)
@@ -95,12 +98,12 @@ function Pie({ desc, res, size, onMark, sel }) {
     return (
       <svg className="dshb-ch" width={sz} height={sz} viewBox={`0 0 ${sz} ${sz}`} role="img" aria-label={desc.title + ': ' + fmtV(v, d) + ' %' + ruleNote(fmt, v)}>
         <circle className="ring-t" cx={cx} cy={cx} r={r} />
-        <circle className="ring" cx={cx} cy={cx} r={r} style={{ stroke: ruleColor(fmt, v) || colorOf(s, 0, desc) }} strokeDasharray={`${(L * pct) / 100} ${L}`} transform={`rotate(-90 ${cx} ${cx})`} />
+        <circle className="ring" cx={cx} cy={cx} r={r} style={{ stroke: ruleColor(fmt, v) || colorOf(s, 0, desc, lk) }} strokeDasharray={`${(L * pct) / 100} ${L}`} transform={`rotate(-90 ${cx} ${cx})`} />
         <text className="gv" x={cx} y={cx + 5} textAnchor="middle">{fmtV(v, d)}%</text>
       </svg>);
   }
   const tot = s.pts.reduce((a, p) => a + Math.max(0, p.v), 0) || 1, vs = s.pts.map(p => p.v), lo = Math.min(...vs), hi = Math.max(...vs); let a0 = -Math.PI / 2;
-  const fill = (p, i) => ruleColor(fmt, p.v, lo, hi) || (fmt.series && fmt.series[p.label] && fmt.series[p.label].color) || pal(i);
+  const fill = (p, i) => ruleColor(fmt, p.v, lo, hi) || readableColour((fmt.series && fmt.series[p.label] && fmt.series[p.label].color) || pal(i), lk, tileBg(desc));
   const arcs = s.pts.map((p, i) => {
     const a1 = a0 + (2 * Math.PI * Math.max(0, p.v)) / tot, big = a1 - a0 > Math.PI ? 1 : 0, P = (a) => [cx + r * Math.cos(a), cx + r * Math.sin(a)];
     const dd = p.v >= tot ? `M${cx} ${cx - r}A${r} ${r} 0 1 1 ${cx - 0.01} ${cx - r}Z` : `M${cx} ${cx}L${P(a0).join(' ')}A${r} ${r} 0 ${big} 1 ${P(a1).join(' ')}Z`;
@@ -116,7 +119,7 @@ function Pie({ desc, res, size, onMark, sel }) {
     </div>);
 }
 
-function HBars({ desc, res, size, onMark, sel }) {
+function HBars({ desc, res, size, onMark, sel, lk }) {
   const s = res.series[0], d = desc.options.decimals, fmt = desc.format || {}, num = numOf(desc), lw = Math.min(140, size.w * 0.35), rh = Math.max(20, Math.round(size.fs.bar * 2)), h = s.pts.length * rh + 6, w = Math.max(120, size.w);
   const vs = s.pts.map(p => p.v), lo = Math.min(...vs), hi = Math.max(...vs);
   const mx = Math.max(1e-9, ...s.pts.map(p => Math.abs(p.v))), sc = (w - lw - 44) / mx;
@@ -126,7 +129,7 @@ function HBars({ desc, res, size, onMark, sel }) {
         <g key={i} className={'dshb-hit' + (sel != null && p.label !== sel ? ' dim' : '')} tabIndex={0} role="button" aria-label={txt} aria-pressed={sel === p.label}
           onClick={(e) => onMark({ label: p.label }, e)} onKeyDown={press((e) => onMark({ label: p.label }, e))}>
           <text className="lb" x="4" y={y + rh * 0.62}>{String(p.label ?? p.t).slice(0, 22)}</text>
-          <rect className="bar" x={lw} y={y + 3} width={Math.max(0.5, bw)} height={rh - 7} style={{ fill: ruleColor(fmt, p.v, lo, hi) || colorOf(s, 0, desc) }}><title>{txt}</title></rect>
+          <rect className="bar" x={lw} y={y + 3} width={Math.max(0.5, bw)} height={rh - 7} style={{ fill: ruleColor(fmt, p.v, lo, hi) || colorOf(s, 0, desc, lk) }}><title>{txt}</title></rect>
           <text className="vl" x={lw + bw + 3} y={y + rh * 0.62}>{num(p.v)}</text>
         </g>); })}
     </svg>);
@@ -141,20 +144,16 @@ function scaleOf(lo, hi, a) {
 
 /** time series (and labelled columns): kit.mjs ts() — columns stack, dashed series are lines (capacity), banana fills between its two curves.
  *  Format: per series colour / type (line, column, area) / width / markers / labels and the second axis; axes, legend position, rules. */
-function Series({ desc, res, size, fmtT, dataDay, onMark, sel }) {
+function Series({ desc, res, size, fmtT, dataDay, onMark, sel, yCol, lk }) {
   const [hk, setHk] = React.useState(null), tipId = React.useId();
   const fmt = desc.format || {}, ax = fmt.axes || {}, ya = ax.y || {}, xa = ax.x || {}, y2a = ax.y2 || {}, num = numOf(desc);
-  const w = Math.max(160, size.w), h = Math.max(90, size.h), form = desc.form, d = desc.options.decimals;
+  const h = Math.max(90, size.h), form = desc.form, d = desc.options.decimals;
   const ts = [...new Set(res.series.flatMap(s => s.pts.map(p => p.t)))].sort((a, b) => a - b), n = ts.length;
   if (!n) return null;
   const labelled = res.series.some(s => s.pts.some(p => p.label != null)), lab = new Map(res.series.flatMap(s => s.pts.filter(p => p.label != null).map(p => [p.t, p.label])));
-  const looks = res.series.map((s, i) => ({ ...seriesLook(fmt, s.name, i, COLS.has(form) && !s.dash ? 'column' : 'line'), color: colorOf(s, i, desc), own: fmt.series && fmt.series[s.name] }));
+  const looks = res.series.map((s, i) => ({ ...seriesLook(fmt, s.name, i, COLS.has(form) && !s.dash ? 'column' : 'line'), color: colorOf(s, i, desc, lk), own: fmt.series && fmt.series[s.name] }));
   const isCol = (i) => looks[i].type === 'column', on2 = (i) => looks[i].axis === 'y2', has2 = looks.some(l => l.axis === 'y2');
   const leg = (fmt.legend && fmt.legend.position) || 'top', fs = size.fs, vals = res.series.map(s => new Map(s.pts.map(p => [p.t, p.v])));
-  const lgW = leg === 'right' ? Math.min(w * 0.3, 18 + Math.max(...res.series.map(s => s.name.length)) * fs.lg * 0.58) : 0;
-  const L = Math.max(38, Math.round(fs.tick * 4)) + (ya.title ? Math.round(fs.tick * 1.8) : 0), R = 8 + lgW + (has2 ? Math.max(34, Math.round(fs.tick * 3.6)) + (y2a.title ? Math.round(fs.tick * 1.8) : 0) : 0);
-  const T = leg === 'top' ? Math.max(22, Math.round(fs.lg + 13)) : Math.round(fs.tick + 6), lgB = leg === 'bottom' ? Math.round(fs.lg + 10) : 0;
-  const B = Math.max(18, Math.round(fs.tx + 9.5)) + (xa.title ? Math.round(fs.tx * 1.8) : 0) + lgB, pw = (w - L - R) / n;
   const range = (two) => { // the data span of one axis: lines by value, columns stacked
     let max = 0, min = 0;
     res.series.forEach((s, i) => { if (on2(i) === two && !isCol(i)) for (const v of vals[i].values()) { max = Math.max(max, v); min = Math.min(min, v); } });
@@ -162,6 +161,13 @@ function Series({ desc, res, size, fmtT, dataDay, onMark, sel }) {
     return [min, max];
   };
   const s1 = scaleOf(...range(false), ya), s2 = has2 ? scaleOf(...range(true), y2a) : null;
+  const yt = (v) => (ya.number && ya.number !== 'auto' ? fmtNumber(v, ya.number, Math.abs(v) < 10 && v ? 1 : 0) : fmtV(v, v && Math.abs(v) < 10 ? 1 : 0));
+  // DFS group B (the affectUI layout, canvas F08): the left axis is an HTML column beside the plot (.dshb-yax), so the SVG leaves it its width
+  const cw = yCol ? Math.ceil(Math.max(...s1.ticks.map(v => yt(v).length)) * fs.tick * 0.62) + 10 : 0, w = Math.max(160, size.w - cw);
+  const lgW = leg === 'right' ? Math.min(w * 0.3, 18 + Math.max(...res.series.map(s => s.name.length)) * fs.lg * 0.58) : 0;
+  const L = (yCol ? 6 : Math.max(38, Math.round(fs.tick * 4))) + (ya.title ? Math.round(fs.tick * 1.8) : 0), R = 8 + lgW + (has2 ? Math.max(34, Math.round(fs.tick * 3.6)) + (y2a.title ? Math.round(fs.tick * 1.8) : 0) : 0);
+  const T = leg === 'top' ? Math.max(22, Math.round(fs.lg + 13)) : Math.round(fs.tick + 6), lgB = leg === 'bottom' ? Math.round(fs.lg + 10) : 0;
+  const B = Math.max(18, Math.round(fs.tx + 9.5)) + (xa.title ? Math.round(fs.tx * 1.8) : 0) + lgB, pw = (w - L - R) / n;
   const yOf = (sc) => (v) => T + ((h - T - B) * (sc.max - Math.max(sc.min, Math.min(sc.max, v)))) / (sc.max - sc.min);
   const y1 = yOf(s1), y2 = s2 ? yOf(s2) : y1, yS = (i) => (on2(i) ? y2 : y1), scS = (i) => (on2(i) ? s2 : s1);
   const x = (k) => L + k * pw, step = n > 1 ? ts[1] - ts[0] : 1, xr = w - R + 4;
@@ -187,10 +193,9 @@ function Series({ desc, res, size, fmtT, dataDay, onMark, sel }) {
     return <g key={'lg' + i}><rect x={at[0]} y={it.col ? at[1] - 8 : at[1] - 5} width="9" height={it.col ? 9 : 3} style={{ fill: it.color }} /><text className="lg" x={+at[0].toFixed(1) + 12} y={at[1]}>{it.name}</text></g>;
   });
   const gw = (pw * 0.72) / colsOn.length;
-  return (
-    <>
+  const svg = (
       <svg className="dshb-ch" width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={desc.title + ': ' + res.series.map(s => s.name).join(', ')}>
-        {s1.ticks.map((v, k) => <g key={k}>{ya.grid === false ? null : <line className="g" x1={L} x2={w - R} y1={y1(v)} y2={y1(v)} />}<text className="tk" x={L - 4} y={y1(v) + 3} textAnchor="end">{ya.number && ya.number !== 'auto' ? fmtNumber(v, ya.number, Math.abs(v) < 10 && v ? 1 : 0) : fmtV(v, v && Math.abs(v) < 10 ? 1 : 0)}</text></g>)}
+        {s1.ticks.map((v, k) => <g key={k}>{ya.grid === false ? null : <line className="g" x1={L} x2={w - R} y1={y1(v)} y2={y1(v)} />}{yCol ? null : <text className="tk" x={L - 4} y={y1(v) + 3} textAnchor="end">{yt(v)}</text>}</g>)}
         {s2 ? s2.ticks.map((v, k) => <text key={'r' + k} className="tk2" x={xr} y={y2(v) + 3}>{y2a.number && y2a.number !== 'auto' ? fmtNumber(v, y2a.number, 0) : fmtV(v, v && Math.abs(v) < 10 ? 1 : 0)}</text>) : null}
         {ya.title ? <text className="at" x={fs.tick + 1} y={(T + h - B) / 2} textAnchor="middle" transform={`rotate(-90 ${fs.tick + 1} ${(T + h - B) / 2})`}>{ya.title}</text> : null}
         {s2 && y2a.title ? <text className="at" x={w - lgW - fs.tick} y={(T + h - B) / 2} textAnchor="middle" transform={`rotate(90 ${w - lgW - fs.tick} ${(T + h - B) / 2})`}>{y2a.title}</text> : null}
@@ -210,7 +215,7 @@ function Series({ desc, res, size, fmtT, dataDay, onMark, sel }) {
           const yb = yS(i)(Math.max(scS(i).min, 0)), lbl = lk.labels ? (lk.labelPos === 'end' ? [pts[pts.length - 1]] : pts.filter(p => p[3] % every === 0)) : [];
           return <g key={i}>
             {lk.type === 'area' ? <path className="ar" d={dd + `L${pts[pts.length - 1][0].toFixed(1)} ${yb.toFixed(1)}L${pts[0][0].toFixed(1)} ${yb.toFixed(1)}Z`} style={{ fill: lk.color }} /> : null}
-            <path className="ln" d={dd} style={{ stroke: lk.color, ...(lk.own && lk.own.width ? { strokeWidth: lk.own.width } : null) }} strokeDasharray={res.series[i].dash || undefined} />
+            <path className={'ln' + (res.series[i].dash ? '' : ' dr')} pathLength={res.series[i].dash ? undefined : 1} d={dd} style={{ stroke: lk.color, ...(lk.own && lk.own.width ? { strokeWidth: lk.own.width } : null) }} strokeDasharray={res.series[i].dash || undefined} />
             {lk.markers ? pts.map(p => <circle key={p[3]} className="mk" cx={p[0]} cy={p[1]} r={Math.max(2.5, lk.width + 1)} style={{ fill: lk.color }} />) : null}
             {pts.filter(p => clip(i, p[2])).map(p => <text key={'c' + p[3]} className="clip" x={p[0]} y={p[1] + (p[2] > scS(i).max ? -3 : 10)} textAnchor="middle">{p[2] > scS(i).max ? '▲' : '▼'}</text>)}
             {lbl.map(p => <text key={'v' + p[3]} className="vl" x={p[0]} y={lk.labelPos === 'below' ? p[1] + fs.bar + 3 : p[1] - 5} textAnchor={lk.labelPos === 'end' ? 'end' : 'middle'}>{num(p[2])}</text>)}
@@ -222,8 +227,11 @@ function Series({ desc, res, size, fmtT, dataDay, onMark, sel }) {
           onKeyDown={key} onFocus={() => setHk(k => k ?? 0)} onBlur={() => setHk(null)} onPointerLeave={() => setHk(null)}>
           {ts.map((t, k) => <rect key={'h' + t} x={x(k)} y={T} width={pw} height={h - T - B} fill="transparent" onPointerEnter={() => setHk(k)} onClick={(e) => onMark(markOf(k), e)} />)}
         </g>
-      </svg>
-      {hk != null ? <div className="dshb-tip" id={tipId} role="tooltip" style={{ left: Math.min(x(hk) + pw / 2 + 8, w - 150), top: T }}>
+      </svg>);
+  return (
+    <>
+      {yCol ? <div className="dshb-yrow"><div className="dshb-yax" aria-hidden="true" style={{ width: cw, height: h }}>{s1.ticks.map((v, k) => <span key={k} style={{ top: y1(v) }}>{yt(v)}</span>)}</div>{svg}</div> : svg}
+      {hk != null ? <div className="dshb-tip" id={tipId} role="tooltip" style={{ left: cw + Math.min(x(hk) + pw / 2 + 8, w - 150), top: T }}>
         <b>{tLab(ts[hk])}</b>{tipRows(hk).map(([nm, v, c]) => <span key={nm}><i style={{ background: c }} />{nm} <em>{v}</em></span>)}
       </div> : null}
     </>);
@@ -232,29 +240,30 @@ function Series({ desc, res, size, fmtT, dataDay, onMark, sel }) {
 /** desc: a normalized description; res: evaluateQuery(...); fmtT: day -> short label; fmtD: day -> date; dataDay: the data date on the day grid;
  *  look: the tile's style key (name / mode), so the chart measures its text sizes again after a style switch; day0: day 0 in UTC ms (date formats);
  *  sel: the label this tile is cross-filtered on (the other marks dim); box: a fixed size (server render) */
-export default function Chart({ desc, res: raw, fmtT: fT0, fmtD, dataDay, onMark, look, day0, sel, box }) {
+export default function Chart({ desc, res: raw, fmtT: fT0, fmtD, dataDay, onMark, look, day0, sel, box, caption }) {
   const ref = React.useRef(null), size = useSize(ref, look, box), mark = onMark || (() => {}), fmt = desc.format || {};
+  const [name, skin, mode] = String(look || '').split('/'), lk = { name, skin, mode }; // look = 'name/skin/mode' (Board.jsx lookKey); unknown parts: Classic
   const res = shapeLabelled(raw, fmt, tr('ws.wc.dff_other')); // DFS-006: sort and top N for every labelled form
   const dk = fmt.axes && fmt.axes.x && fmt.axes.x.date, fmtT = dk && day0 != null ? (t) => dateLabel(t, dk, day0) : fT0;
-  const empty = !res.series.length && res.text == null, tt = fmt.title || {};
+  const empty = !res.series.length && res.text == null, tt = fmt.title || {}, noteId = React.useId(), bare = caption != null && desc.form === 'kpi' && !empty; // bare: a dense-style KPI tile, title in the card (Board.jsx)
   let body = null;
   const pic = desc.form === 'picture' && desc.query.raw && desc.query.raw.dash && desc.query.raw.dash.picture;
   if (pic && pictureOk(pic)) return <div className="dshb-chart"><img className="dshb-pic" src={pic} alt={desc.title || tr('ws.wc.dc_picture')} /></div>;
   if (empty) body = <p className="dshb-note">{res.note || tr('ws.wc.dc_no_data')}</p>;
   else if (desc.form === 'notes' || res.text != null) body = <div className="dshb-notes">{res.text}</div>;
-  else if (desc.form === 'kpi') body = <Kpi desc={desc} res={res} />;
+  else if (desc.form === 'kpi') body = <Kpi desc={desc} res={res} caption={bare ? caption : null} noteId={bare && res.note ? noteId : undefined} w={size.w} />;
   else if (desc.form === 'stepper') body = <Stepper res={res} fmtD={fmtD} onMark={mark} />;
   else if (desc.form === 'table') body = <ValuesTable res={res} fmtT={fmtT} decimals={desc.options.decimals} />;
   else if (size.w === 0) body = null; // measured on the next frame
   else if (FORM_DRAW[desc.form]) { const Form = FORM_DRAW[desc.form]; body = <Form desc={desc} res={res} size={size} fmtT={fmtT} fmtD={fmtD} dataDay={dataDay} onMark={mark} />; } // DFS-030 / 031: forms/*.jsx
-  else if (desc.form === 'pie') body = <Pie desc={desc} res={res} size={size} onMark={mark} sel={sel} />;
-  else if (desc.form === 'ranked') body = <HBars desc={desc} res={res} size={size} onMark={mark} sel={sel} />;
-  else body = <Series desc={desc} res={res} size={size} fmtT={fmtT} dataDay={dataDay} onMark={mark} sel={sel} />;
+  else if (desc.form === 'pie') body = <Pie desc={desc} res={res} size={size} onMark={mark} sel={sel} lk={lk} />;
+  else if (desc.form === 'ranked') body = <HBars desc={desc} res={res} size={size} onMark={mark} sel={sel} lk={lk} />;
+  else body = <Series desc={desc} res={res} size={size} fmtT={fmtT} dataDay={dataDay} onMark={mark} sel={sel} yCol={groupB(lk.name)} lk={lk} />;
   return (
     <div className={'dshb-chart' + (tt.subtitle || tt.footnote ? ' titled' : '')}>
       {tt.subtitle ? <p className="dshb-sub" style={{ textAlign: tt.align || undefined }}>{tt.subtitle}</p> : null}
       <div ref={ref} className="dshb-plot">{body}</div>
-      {!empty && res.note ? <p className="dshb-note">{res.note}</p> : null}
+      {!empty && res.note ? <p className={'dshb-note' + (bare ? ' one' : '')} id={bare ? noteId : undefined} title={bare ? res.note : undefined}>{res.note}</p> : null}
       {tt.footnote ? <p className="dshb-foot" style={{ textAlign: tt.align || undefined }}>{tt.footnote}</p> : null}
     </div>);
 }
