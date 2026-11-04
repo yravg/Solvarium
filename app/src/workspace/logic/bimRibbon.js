@@ -14,8 +14,8 @@ export const BIM_RIBBON = [
     ['Scripting', [['API Console', 'job-services', 'BIM-204', 'B3']]],
   ]],
   ['Selection', [
-    ['Selection', [['Find Elements', 'find', 'BIM-133', 'built'], ['Select Previous', 'cp-back', 'BIM-137', 'B2'], ['Select Next', 'cp-forward', 'BIM-137', 'B2'], ['Invert Selection', 'select-all', 'BIM-137', 'B2'], ['By Type', 'filter', 'BIM-137', 'B2'], ['By Color', 'chart-view', 'BIM-137', 'B2'], ['Entire Family', 'group', 'BIM-137', 'B2'], ['Entire Category', 'code-activity', 'BIM-137', 'B2']]],
-    ['Clipboard', [['Copy GUIDs', 'copy', 'BIM-137', 'B2'], ['Copy Source IDs', 'copy', 'BIM-137', 'B2']]],
+    ['Selection', [['Find Elements', 'find', 'BIM-133', 'built'], ['Select Previous', 'cp-back', 'BIM-137', 'built'], ['Select Next', 'cp-forward', 'BIM-137', 'built'], ['Invert Selection', 'select-all', 'BIM-137', 'built'], ['By Type', 'filter', 'BIM-137', 'built'], ['By Color', 'chart-view', 'BIM-137', 'built'], ['Entire Family', 'group', 'BIM-137', 'built'], ['Entire Category', 'code-activity', 'BIM-137', 'built']]],
+    ['Clipboard', [['Copy GUIDs', 'copy', 'BIM-137', 'built'], ['Copy Source IDs', 'copy', 'BIM-137', 'built']]],
     ['Assistant', [['AI Assistant', 'hints', 'BIM-137', 'B2']]],
   ]],
   ['Clash Detection', [
