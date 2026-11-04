@@ -115,6 +115,7 @@ export const FAST = [
   'test:xlhost', // XLG-231 Solvarium for Excel add-in host: ribbon registry, strings, host logic
   'test:gridcraft', // GridCraft mount: palette keyword, build pin, bridge logic
   'test:cadcraft-pin', // IFC / BIM 3D step 1: CadCraft engine pin, output allow-list, no copyleft, gitignored (real output checks skip without it)
+  'test:bim-panes', // IFC / BIM 3D step 4: Settings cleaning, units (metric / imperial, file units), Project Information statistics, zoom to and locked picks
   'test:bim-explorer', // IFC / BIM 3D step 4: Building Explorer trees (four tabs, counts, dots, filter, 100 000 rows) and 3D hide
   'test:bim-scene', // IFC / BIM 3D step 3a: three.js scene of an opened model (bounds, fit, views, render mode, opacity, selection, pick)
   'test:bim-ribbon', // IFC / BIM 3D step 3: F187 ribbon list (ten reference tabs, 96 commands, own icons, matrix rows, stages) and layout cleaning
@@ -174,6 +175,7 @@ export const FAST = [
   'test:plg-buildai', // PLG-050 Build with AI: scripted provider, Jev decision first, candidate checked + scanned + test kit, one repair round, unsafe answers refused
   'test:plg-store', // F171 Store: listings from catalogue + company store + installed, navs, 13 categories, search, works-with, sorts, updates, window wiring, en + id
   'test:mcp', // PLG-051 / PLG-052 MCP: tools from the schema, no write tool, read-only T0, relay tokens + revoke + tab, headless org MCP with audit, extension agent tools
+  'test:gds', // GDS Google Drive and Sheets: config gate, Drive / Sheets request shapes on a fake fetch, Sheet diff and apply
   'test:community-model', // COM-002/004/006 community model, client against server/community.mjs on SQLite, offline copy, drafts, repro pack cards, Ask drafts, installable posts
 ];
 

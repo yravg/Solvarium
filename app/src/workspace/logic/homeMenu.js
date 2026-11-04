@@ -39,6 +39,7 @@ export const MENU = [
     grp('msp', [it('msp_import', 'open:F16'), it('msp_export', 'open:F12')]),
     grp('spider', [it('spider_tables', 'open:F13'), it('script', 'open:F100')]),
     grp('excel', [it('xl_link', 'open:F147'), it('xl_sync', 'open:F114'), it('gridcraft', 'open:F182')]),
+    grp('google', [it('google', 'open:F188')]),
     grp('models', [it('models', 'tab:models'), it('mcp', 'open:F173')]),
   ]),
   tab('skedy', [

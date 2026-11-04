@@ -1,0 +1,106 @@
+// F188 Google Drive and Sheets (GDS-001/002/003/005/006/009). Logic and wire calls: io/google/drive.js. The token lives in this module for
+// the session only (never stored); a schedule change from the Sheet goes through api.commit after the reader ticks the rows.
+import React from 'react';
+import { useAppRev, Chip, Btn, Sec } from './c04kit.jsx';
+import * as G from '../../io/google/drive.js';
+
+let session = null; // { token, expiresAt }: this tab only, gone on reload or Disconnect
+const live = () => (session && session.expiresAt > Date.now() + 30000 ? session : null);
+const DRIVE_KEY = 'gds.lastDrive', SHEET_KEY = 'gds.lastSheet';
+
+export default function F188Window({ api, gdsFetch, gdsConfig }) {
+  useAppRev(api);
+  const t = (k, v) => api.t('ws.gds.' + k, v), cfg = gdsConfig || G.googleConfig(), f = gdsFetch || ((...a) => globalThis.fetch(...a));
+  const prefs = api.prefs('F188'), app = api.app, project = api.project();
+  const [, bump] = React.useState(0), [busy, setBusy] = React.useState(''), [msg, setMsg] = React.useState(null);
+  const [fmt, setFmt] = React.useState('xer'), [over, setOver] = React.useState(false), [sheetId, setSheetId] = React.useState(() => prefs.get(SHEET_KEY, ''));
+  const [review, setReview] = React.useState(null), [keep, setKeep] = React.useState({});
+  const lastDrive = prefs.get(DRIVE_KEY, null);
+  const run = (label, go) => async () => {
+    setBusy(label); setMsg(null);
+    try { await go(); } catch (e) { setMsg({ bad: true, text: t('failed', { msg: (e && e.message) || String(e) }) }); } finally { setBusy(''); }
+  };
+  const tok = async () => { if (!live()) { session = await G.connect(cfg.clientId); bump(n => n + 1); } return session.token; };
+  const connect = run('connect', tok);
+  const disconnect = () => { if (session) G.revoke(session.token); session = null; prefs.set(DRIVE_KEY, null); prefs.set(SHEET_KEY, ''); setSheetId(''); setReview(null); bump(n => n + 1); };
+  const open = run('open', async () => {
+    const token = await tok(), p = await G.pick({ token, apiKey: cfg.apiKey });
+    if (!p) return;
+    const bytes = await G.download(f, token, p.id);
+    await app.importFile(new File([bytes], p.name), { preview: true });
+  });
+  const save = run('save', async () => {
+    const token = await tok(), files = app.captureFiles(() => app.onExportXER(fmt));
+    if (!files.length) throw new Error(t('needs_schedule'));
+    const { name, blob } = files[0], r = await G.upload(f, token, { name, blob, fileId: over && lastDrive && lastDrive.name === name ? lastDrive.id : null });
+    prefs.set(DRIVE_KEY, { id: r.id, name: r.name || name }); setMsg({ text: t('saved', { name: r.name || name }) });
+  });
+  const push = run('push', async () => {
+    const token = await tok(), rows = G.tableOf(project), r = await G.sheetCreate(f, token, (app.exportBase ? app.exportBase() : 'Solvarium') + ' activities', rows);
+    prefs.set(SHEET_KEY, r.id); setSheetId(r.id); setMsg({ text: t('pushed', { n: rows.length - 1 }), url: r.url });
+  });
+  const pull = run('pull', async () => {
+    const token = await tok(), d = G.diffSheet(api.project(), await G.sheetRead(f, token, sheetId.trim()));
+    setReview(d); setKeep(Object.fromEntries(d.changes.map((c, i) => [i, true])));
+  });
+  const apply = () => {
+    const pick = review.changes.filter((c, i) => keep[i]);
+    const r = api.commit(G.applySheet(api.project(), pick), t('applied', { n: pick.length }));
+    if (r && r.ok === false) setMsg({ bad: true, text: t('failed', { msg: r.error || '' }) }); else { setReview(null); setMsg({ text: t('applied', { n: pick.length }) }); }
+  };
+  const on = !!live(), off = !cfg.ready, noSched = !project;
+  const nKeep = review ? review.changes.filter((c, i) => keep[i]).length : 0;
+  return (
+    <div className="c4" data-testid="f188">
+      <div className="c4-head">
+        <span className="c4-title">{t('title')}</span>
+        {on ? <Chip kind="good" testid="f188-on">{t('connected')}</Chip> : null}
+        <span className="c4-grow" />
+        {on ? <Btn onClick={disconnect} data-testid="f188-disconnect">{t('disconnect')}</Btn>
+          : <Btn kind="primary" onClick={connect} disabled={off || !!busy} data-testid="f188-connect">{t('connect')}</Btn>}
+      </div>
+      <div className="c4-body">
+        <p>{t('lead')}</p>
+        {off ? <Sec kind="warn" testid="f188-noconfig"><p>{t('no_config')}</p></Sec> : <p className="c4-muted">{t('scope_note')}</p>}
+        {msg ? <p className={msg.bad ? 'c4-bad' : 'c4-good'} role={msg.bad ? 'alert' : 'status'} data-testid="f188-msg">{msg.text}{msg.url ? <> <a href={msg.url} target="_blank" rel="noopener noreferrer">{t('open_sheet')}</a></> : null}</p> : null}
+        <Sec title={t('g_drive')} testid="f188-drive">
+          <div className="c4-row">
+            <Btn onClick={open} disabled={off || !cfg.apiKey || !!busy} title={t('open_tip')} data-testid="f188-open">{t('open')}</Btn>
+          </div>
+          <div className="c4-row">
+            <label>{t('fmt')} <select value={fmt} onChange={e => setFmt(e.target.value)} data-testid="f188-fmt">
+              {['xer', 'xml', 'msp'].map(k => <option key={k} value={k}>{t('fmt_' + k)}</option>)}
+            </select></label>
+            {lastDrive ? <label><input type="checkbox" checked={over} onChange={e => setOver(e.target.checked)} data-testid="f188-over" /> {t('overwrite')} ({lastDrive.name})</label> : null}
+            <Btn onClick={save} disabled={off || noSched || !!busy} title={noSched ? t('needs_schedule') : undefined} data-testid="f188-save">{t('save')}</Btn>
+          </div>
+        </Sec>
+        <Sec title={t('g_sheets')} testid="f188-sheets">
+          <div className="c4-row">
+            <Btn onClick={push} disabled={off || noSched || !!busy} data-testid="f188-push">{t('push')}</Btn>
+          </div>
+          <div className="c4-row">
+            <label>{t('sheet_id')} <input type="text" value={sheetId} onChange={e => setSheetId(e.target.value)} spellCheck={false} data-testid="f188-sheet" /></label>
+            <Btn onClick={pull} disabled={off || noSched || !sheetId.trim() || !!busy} data-testid="f188-pull">{t('pull')}</Btn>
+          </div>
+          {review ? (
+            <div data-testid="f188-review">
+              <p><b>{review.changes.length ? t('review', { n: review.changes.length }) : t('none')}</b></p>
+              {review.changes.length ? (
+                <ul style={{ margin: 0, paddingLeft: 18 }}>
+                  {review.changes.map((c, i) => (
+                    <li key={i}><label><input type="checkbox" checked={!!keep[i]} onChange={e => setKeep(k => ({ ...k, [i]: e.target.checked }))} data-testid={'f188-chg-' + i} /> {c.id} · {t('f_' + c.field)}: {String(c.from)} → {String(c.to)}</label></li>
+                  ))}
+                </ul>
+              ) : null}
+              {review.unknown.length ? <p className="c4-muted">{t('unknown', { ids: review.unknown.slice(0, 12).join(', ') })}</p> : null}
+              {review.bad.length ? <p className="c4-bad">{t('bad', { ids: review.bad.slice(0, 12).join(', ') })}</p> : null}
+              {review.changes.length ? <Btn kind="primary" onClick={apply} disabled={!nKeep} data-testid="f188-apply">{t('apply', { n: nKeep })}</Btn> : null}
+            </div>
+          ) : null}
+        </Sec>
+        {busy ? <p className="c4-muted" role="status">{t('working')}</p> : null}
+      </div>
+    </div>
+  );
+}

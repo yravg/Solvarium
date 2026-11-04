@@ -55,6 +55,8 @@ export const RELEASES = [
       s('F174', 'cm-stats', 'Look at the channel banner and the post counts.')),
     e('CPA-STYLE', 'new', 'Pick a style for the Community, emoji reactions', 'Style on the channel page switches every Community window between Classic and the uiux styles B1 affectUI, B2 Ledger, B3 Editorial, B4 Console, B5 Tactile and B6 Poster, with five colour skins and light or dark; it is kept in this browser. Posts and replies take emoji reactions from a picker.',
       s('F174', 'cm-look', 'Open Style and pick Poster or Ledger.')),
+    e('GDS-1', 'new', 'Google Drive and Sheets', 'Home > Connections > Google opens a window to open schedules from Google Drive, save P6 XER, P6 XML or MS Project files back to Drive, send the activity table to a new Google Sheet and read changes back with a review before they apply. It needs a Google client id set up by an admin.',
+      s('F188', 'f188-connect', 'Connect Google, then open or save a schedule.')),
   ] },
   { id: 'gantt-11', date: '2026-11-04', title: 'Gantt', entries: [
     e('F07', 'new', 'Two table panes beside the chart', 'Like Spider Project, the table is two panes beside the chart: ID, Activity and Code on the left, the other columns on the right. Drag the divider in the middle or the one beside the chart to size each pane; the columns keep their widths and each pane scrolls on its own. Double-click a divider to show every column of its pane.',
