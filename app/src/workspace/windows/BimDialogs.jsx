@@ -1,5 +1,6 @@
 // F187 dialogs (IFC / BIM 3D step 4): Find Elements (BM14, BIM-133), Project Information and Rename Project (BM18, BIM-170), General
-// Settings, Viewport Settings and Units (BM25, BIM-207), Link by Rule (BM05, BIM-041). Find > Create Selection Set opens the set dialog (B2). All on the shared modal (imexKit Dialog: Escape closes, focus returns).
+// Settings, Viewport Settings and Units (BM25, BIM-207), Link by Rule (BM05, BIM-041). Find > Create Selection Set opens the set dialog (B2). All on the shared modal (imexKit Dialog: Escape closes, focus returns).
+import { TEXTURES, TEX_SIZES, TEX_PX, texturePixels } from '../../bim/textures.js';
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { Dialog } from './imexKit.jsx';
@@ -200,6 +201,33 @@ export function ColoursDialog({ count, total, onApply, onClose }) {
           {btn('default', tr('ws.bim.col_default'), () => onApply('set', DEFAULT_COLOUR), off)}
           {btn('source', tr('ws.bim.col_source'), () => onApply('source'), off)}
           {btn('reset', tr('ws.bim.col_reset', { n: total }), () => onApply('reset'), total ? '' : tr('ws.bim.col_none'))}
+          <button type="button" className="bim-btn" onClick={onClose}>{tr('ws.bim.t_cancel')}</button>
+        </Btns>
+      </div>
+    </Dialog>
+  );
+}
+
+// Texture Editor (BIM-171): a procedural texture (pattern and tile size in metres) for the selected elements, tinted by their own
+// colour; Remove takes it off the selection, Remove all off every element. The swatch draws the same pixels the 3D view uses.
+export function TextureDialog({ count, total, onApply, onClose }) {
+  const [t, setT] = React.useState({ p: TEXTURES[0], s: 1 });
+  const sw = React.useRef(null);
+  React.useEffect(() => { const c = sw.current, g = c && c.getContext && c.getContext('2d'); if (g) g.putImageData(new ImageData(new Uint8ClampedArray(texturePixels(t.p)), TEX_PX, TEX_PX), 0, 0); }, [t.p]);
+  const off = !count ? tr('ws.bim.need_sel', { c: 'Texture Editor' }) : '';
+  const btn = (id, label, run, why) => <button type="button" className="bim-btn" data-testid={'bim-tex-' + id} aria-disabled={why ? 'true' : undefined} title={why || label} onClick={why ? undefined : () => { run(); onClose(); }}>{label}</button>;
+  return (
+    <Dialog title={tr('ws.bim.t_texture_editor')} onClose={onClose} width={420} testid="bim-tex">
+      <div className="bim-form">
+        <p className="bim-note" role="status">{tr('ws.bim.col_sel', { n: count })}</p>
+        <Row label={tr('ws.bim.tex_pattern')}><select value={t.p} onChange={e => setT(x => ({ ...x, p: e.target.value }))} data-testid="bim-tex-pattern">{TEXTURES.map(p => <option key={p} value={p}>{tr('ws.bim.tex_' + p.toLowerCase())}</option>)}</select></Row>
+        <Row label={tr('ws.bim.tex_size')}><select value={t.s} onChange={e => setT(x => ({ ...x, s: Number(e.target.value) }))} data-testid="bim-tex-size">{TEX_SIZES.map(s => <option key={s} value={s}>{tr('ws.bim.tex_m', { n: s })}</option>)}</select></Row>
+        <Row label={tr('ws.bim.tex_preview')}><canvas ref={sw} width={TEX_PX} height={TEX_PX} style={{ width: 64, height: 64, border: '1px solid var(--line, #D4D4D4)', imageRendering: 'pixelated' }} role="img" aria-label={tr('ws.bim.tex_' + t.p.toLowerCase())} data-testid="bim-tex-swatch" /></Row>
+        <p className="bim-note">{tr('ws.bim.tex_note')}</p>
+        <Btns>
+          {btn('apply', tr('ws.bim.col_apply'), () => onApply('set', t), off)}
+          {btn('remove', tr('ws.bim.tex_remove'), () => onApply('remove'), off)}
+          {btn('reset', tr('ws.bim.tex_reset', { n: total }), () => onApply('reset'), total ? '' : tr('ws.bim.tex_none'))}
           <button type="button" className="bim-btn" onClick={onClose}>{tr('ws.bim.t_cancel')}</button>
         </Btns>
       </div>

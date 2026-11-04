@@ -5,8 +5,9 @@
 //   setRenderMode(model, mode) / setOpacity(model, pct) / select(model, ids) / elementAt(model, raycaster) / disposeModel(model)
 //   setStates(model, states, colours): the 4D colours of step 6 under the selection
 //   setColours(model, colours, only): the colour-coded views (Custom Breakdowns), the same layer as the 4D states
-//   setOwnColours(model, colours): Element Colors, the element's own colour under every other layer
+//   setOwnColours(model, colours, textures): Element Colors and the Texture Editor, the element's own look under every other layer
 import * as THREE from 'three';
+import { texturePixels, boxUVs, TEX_PX } from './textures.js';
 
 export const VIEWS = ['Top', 'Bottom', 'Front', 'Back', 'Left', 'Right', 'Isometric'];
 export const RENDER_MODES = ['Shaded', 'Wireframe', 'Shaded with edges'];
@@ -140,17 +141,32 @@ export function setColours(model, colours, only = false) {
   model.colours = colours;
 }
 
-/** Element Colors (BIM-171): colours = Map elementId -> '#rrggbb' replaces the IFC colour (the element's own layer, under 4D, the
- *  colour-coded views, the dim and the selection); null or a missing id returns to the source colour. */
-export function setOwnColours(model, colours) {
+/** Element Colors and Texture Editor (BIM-171): colours = Map elementId -> '#rrggbb' replaces the IFC colour, textures = Map elementId ->
+ *  { p: pattern, s: tile metres } lays a procedural texture over it (tinted by the own colour, else white). The element's own layer: under
+ *  4D, the colour-coded views, the dim and the selection; null or a missing id returns to the source colour. */
+export function setOwnColours(model, colours, textures = null) {
   for (const mesh of model.group.children) {
     if (!mesh.userData.src) mesh.userData.src = mesh.userData.mat;
-    const c = colours ? colours.get(mesh.userData.id) : null;
-    mesh.userData.mat = c && HEX.test(c) ? stateMat(model, 'own' + c.toLowerCase(), c, 1) : mesh.userData.src;
+    const id = mesh.userData.id, c = colours ? colours.get(id) : null, t = textures ? textures.get(id) : null, hex = c && HEX.test(c) ? c.toLowerCase() : '';
+    if (t) {
+      const g = mesh.geometry;
+      if (g.userData.uvSize !== t.s) { g.setAttribute('uv', new THREE.BufferAttribute(boxUVs(g.attributes.position.array, g.attributes.normal.array, mesh.matrixWorld.elements, t.s), 2)); g.userData.uvSize = t.s; }
+      mesh.userData.mat = texMat(model, t.p, hex || '#ffffff');
+    } else mesh.userData.mat = hex ? stateMat(model, 'own' + hex, hex, 1) : mesh.userData.src;
   }
   repaint(model);
-  model.own = colours;
+  model.own = colours; model.tex = textures;
 }
+// one material per pattern and tint, one DataTexture per pattern; kept with the state materials so opacity, wireframe and dispose reach them
+const texMat = (model, p, hex) => {
+  const k = 'tex' + p + hex, mats = model.stateMats || (model.stateMats = {});
+  if (!mats[k]) {
+    const maps = model.texMaps || (model.texMaps = {});
+    if (!maps[p]) { const tx = new THREE.DataTexture(texturePixels(p), TEX_PX, TEX_PX, THREE.RGBAFormat); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.colorSpace = THREE.SRGBColorSpace; tx.magFilter = THREE.LinearFilter; tx.needsUpdate = true; maps[p] = tx; }
+    mats[k] = stateMat(model, k, hex, 1); mats[k].map = maps[p]; mats[k].needsUpdate = true;
+  }
+  return mats[k];
+};
 
 /** Isolate With Dim (BIM-153): every element outside ids is drawn as a grey ghost; null ends it. Over the 4D colours, under the selection. */
 export function setDim(model, ids) {
@@ -180,6 +196,7 @@ export function disposeModel(model) {
     model.group.remove(mesh);
   }
   for (const m of allMats(model)) m.dispose();
+  for (const t of Object.values(model.texMaps || {})) t.dispose();
   if (model.edges) model.edges.dispose();
 }
 
