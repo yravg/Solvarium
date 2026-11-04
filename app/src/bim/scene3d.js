@@ -63,7 +63,7 @@ export function viewPose(bounds, view, camera, target) {
 }
 
 const allMats = (model) => [...model.materials, model.highlight, ...Object.values(model.stateMats || {})];
-const baseOf = (mesh) => mesh.userData.base || mesh.userData.mat;
+const baseOf = (mesh) => mesh.userData.dimmed || mesh.userData.base || mesh.userData.mat;
 const showOf = (mesh) => !mesh.userData.userHidden && !mesh.userData.stateHidden;
 
 export function setRenderMode(model, mode) {
@@ -101,25 +101,36 @@ export function setHidden(model, hidden) {
 /** 4D (BM06, BM07): states = Map elementId -> 'done' | 'progress' | 'notstarted' (an element not in it is not linked), or null to switch 4D off.
  *  c = { progress: '#rrggbb', done: '#rrggbb' or '' (the element keeps its colour), future / unlinked: 'Transparent' | 'Hidden' | 'Shown' }.
  *  The selection highlight and the user's hidden set stay on top; opacity and render mode apply to the state materials too. */
-export function setStates(model, states, c = {}) {
+const stateMat = (model, k, color, alpha) => {
   const mats = model.stateMats || (model.stateMats = {});
-  const mat = (k, color, alpha) => {
-    const m = mats[k] || (mats[k] = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }));
-    m.color.set(color); m.userData.alpha = alpha; m.wireframe = model.mode === 'Wireframe';
-    m.opacity = alpha * (model.opacity || 100) / 100; m.transparent = m.opacity < 1; m.depthWrite = !m.transparent; m.needsUpdate = true;
-    return m;
-  };
-  const ghost = mat('ghost', '#9CA3AF', 0.15);
-  const prog = states ? mat('progress', /^#[0-9a-f]{6}$/i.test(c.progress) ? c.progress : '#F59E0B', 1) : null;
-  const done = states && /^#[0-9a-f]{6}$/i.test(c.done) ? mat('done', c.done, 1) : null;
+  const m = mats[k] || (mats[k] = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }));
+  m.color.set(color); m.userData.alpha = alpha; m.wireframe = model.mode === 'Wireframe';
+  m.opacity = alpha * (model.opacity || 100) / 100; m.transparent = m.opacity < 1; m.depthWrite = !m.transparent; m.needsUpdate = true;
+  return m;
+};
+const HEX = /^#[0-9a-f]{6}$/i;
+const repaint = (model) => { for (const mesh of model.group.children) if (!(model.selected && model.selected.has(mesh.userData.id))) mesh.material = baseOf(mesh); };
+
+export function setStates(model, states, c = {}) {
+  const ghost = stateMat(model, 'ghost', '#9CA3AF', 0.15);
+  const prog = states ? stateMat(model, 'progress', HEX.test(c.progress) ? c.progress : '#F59E0B', 1) : null;
+  const done = states && HEX.test(c.done) ? stateMat(model, 'done', c.done, 1) : null;
   for (const mesh of model.group.children) {
     const st = states ? states.get(mesh.userData.id) || 'unlinked' : null, how = st === 'notstarted' ? c.future : st === 'unlinked' ? c.unlinked : 'Shown';
     mesh.userData.base = !st ? null : st === 'progress' ? prog : st === 'done' ? done : how === 'Shown' ? null : ghost;
     mesh.userData.stateHidden = !!st && how === 'Hidden';
     mesh.visible = showOf(mesh);
-    if (!(model.selected && model.selected.has(mesh.userData.id))) mesh.material = baseOf(mesh);
   }
+  repaint(model);
   model.states = states;
+}
+
+/** Isolate With Dim (BIM-153): every element outside ids is drawn as a grey ghost; null ends it. Over the 4D colours, under the selection. */
+export function setDim(model, ids) {
+  const keep = ids ? new Set(ids) : null, ghost = keep ? stateMat(model, 'dim', '#9CA3AF', 0.12) : null;
+  for (const mesh of model.group.children) mesh.userData.dimmed = keep && !keep.has(mesh.userData.id) ? ghost : null;
+  repaint(model);
+  model.dim = keep;
 }
 
 /** the nearest visible element on the ray, skipping `skip` (locked elements); three.js itself would also hit hidden meshes */
@@ -143,4 +154,38 @@ export function disposeModel(model) {
   }
   for (const m of allMats(model)) m.dispose();
   if (model.edges) model.edges.dispose();
+}
+
+/** window select (BIM-151): elements whose screen box lies inside the window (touching = false, a left-to-right drag) or crosses it
+ *  (touching = true, right to left). rect is in normalised device coordinates (-1..1, y up). Hidden elements are skipped. */
+export function elementsInRect(model, camera, rect, touching) {
+  const x0 = Math.min(rect.x0, rect.x1), x1 = Math.max(rect.x0, rect.x1), y0 = Math.min(rect.y0, rect.y1), y1 = Math.max(rect.y0, rect.y1);
+  const boxes = new Map(), b = new THREE.Box3(), v = new THREE.Vector3();
+  for (const mesh of model.group.children) {
+    if (!mesh.visible) continue;
+    b.setFromObject(mesh);
+    const e = boxes.get(mesh.userData.id) || { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity, behind: false };
+    for (let i = 0; i < 8; i++) {
+      v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(camera);
+      if (v.z > 1) e.behind = true;
+      e.x0 = Math.min(e.x0, v.x); e.x1 = Math.max(e.x1, v.x); e.y0 = Math.min(e.y0, v.y); e.y1 = Math.max(e.y1, v.y);
+    }
+    boxes.set(mesh.userData.id, e);
+  }
+  const out = [];
+  for (const [id, e] of boxes) {
+    const hit = touching ? e.x1 >= x0 && e.x0 <= x1 && e.y1 >= y0 && e.y0 <= y1 : !e.behind && e.x0 >= x0 && e.x1 <= x1 && e.y0 >= y0 && e.y1 <= y1;
+    if (hit) out.push(id);
+  }
+  return out;
+}
+
+export const SEL_MODES = ['New', 'Add', 'Intersect', 'Subtract'];
+/** the selection after a pick or a window, by Selection Modes */
+export function combineSel(cur, ids, how) {
+  const a = new Set(cur), b = new Set(ids);
+  if (how === 'Add') return [...a, ...ids.filter(x => !a.has(x))];
+  if (how === 'Intersect') return cur.filter(x => b.has(x));
+  if (how === 'Subtract') return cur.filter(x => !b.has(x));
+  return [...ids];
 }
