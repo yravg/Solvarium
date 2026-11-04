@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 // P6-style toolbars of the All toolbars mode: the 20 bars, their order, button order and default visibility equal the catalogue (fixture), every command has
 // its own colour icon, every enabled button runs a real action, a disabled one says why, a shown shortcut is really bound, the old test ids stay.
 import assert from 'node:assert/strict';
@@ -30,6 +31,13 @@ fix.toolbars.forEach((t, i) => {
 });
 assert.equal(items.length, 187, '187 commands');
 assert.equal(P6_BARS.length, 20);
+// the coloured twins of the stroke glyphs (shell/glyphs.jsx COLOUR): every one draws and no shape argument is missing
+const twins = Object.keys(P6_ICONS).filter(k => k.startsWith('g-'));
+assert.equal(twins.length, 31, '31 coloured glyph twins');
+for (const k of twins) assert.ok(/<(path|rect|circle)/.test(P6_ICONS[k]) && !/undefined|NaN/.test(P6_ICONS[k]), k + ' draws cleanly');
+const glyphSrc = readFileSync(new URL('../src/workspace/shell/glyphs.jsx', import.meta.url), 'utf8');
+const colourBlock = glyphSrc.slice(glyphSrc.indexOf('const COLOUR'), glyphSrc.indexOf('};', glyphSrc.indexOf('const COLOUR')));
+for (const [, id] of colourBlock.matchAll(/: '([a-z0-9-]+)'/g)) assert.ok(P6_ICONS[id], 'COLOUR target ' + id + ' exists');
 
 // one icon per command: hand-written shapes on the 24 grid, no bitmap, no resource name
 for (const [k, svg] of Object.entries(P6_ICONS)) {
