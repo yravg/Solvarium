@@ -7,7 +7,7 @@ Roadmap: [../roadmap/skedy-agentic.md](../roadmap/skedy-agentic.md). Related: [l
 | Step | State | Evidence |
 |---|---|---|
 | Survey and existing-work check | done | roadmap "What already exists", 2026-11-04 |
-| A1 Turn traces | open (next) | |
+| A1 Turn traces | done (branch worktree-agent-a541884b649943c2e, not merged) | 8df5486fe; test:agent-traces 10/10, test:agent 405, test:agent-sessions 57, test:generative 155/155; fast gate not run (killed, low memory) |
 | A2 Plan and execute | open | needs A1 |
 | A3 Workflow automation | open | needs A2 |
 | A4 Generative kinds and generator entry | open | |
