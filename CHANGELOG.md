@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- IFC / BIM 3D, Selection Sets (F187, BIM-020, 021, 130, 131, 132, 134, stage B2): the Selection Sets left dock lists Structure > Selection Sets > folders > sets with element counts, a visibility dot, a lock and, for smart sets, a status dot (needs Update after a model change). New Selection Set takes the selection; New Smart Set has rules (Inclusive, Intersect, Exclude on Category, Buildings or a property condition) with a live count; New Folder; Manage Selection Sets (new set, new folder, edit, delete, copy, paste, search, drag only with Allow Moving); Update All and Update Selected re-sort smart sets by hand (locked sets stay). Find Elements > Create Selection Set saves a result. Sets are kept on the schedule project by GlobalId; every change is one undo step.
 - Fix (gate): P6 toolbar strings (Indonesian) keep the locked glossary terms Critical Path and Baseline untranslated (`test:analysis-i18n`); `test:reports-menu` checks that runAct passes an open act's props, including the fresh token the Model tab added, instead of one literal line. No feature removed.
 - IFC / BIM 3D, Selection tab (F187, BIM-137, stage B2): Select Previous and Next, Invert Selection, By Type (same class and type), By Color, Entire Family, Entire Category, and Copy GUIDs / Copy Source IDs to the clipboard (one per line). A command that needs a selection says so when nothing is selected.
 - Fix: the Home Google Drive line uses the accent token, not a hex colour (`test:home-import` keeps home-page.css free of hex).

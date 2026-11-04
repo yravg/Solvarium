@@ -161,3 +161,18 @@
 .bim-keysb { align-self: center; margin-left: 4px; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line-2, #D4D4D4); background: var(--panel, #fff); color: var(--text-2, #525252); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; flex: none; }
 .bim-keysb:focus-visible, .bim-keysb:hover { border-color: var(--accent, #0A7473); color: var(--accent, #0A7473); }
 .bim-res kbd { font-family: var(--font-mono, monospace); font-size: 11px; }
+/* Selection Sets (BM14): the tree is short, so rows flow (no virtual list); status dot green = up to date, amber = needs Update */
+.bim-be-row.st { position: static; }
+.bim-ss-end { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; }
+.bim-sdot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok, #16A34A); flex: none; }
+.bim-sdot.stale { background: var(--warn, #D97706); }
+.bim-ib.lk { width: 18px; height: 18px; opacity: .35; }
+.bim-ib.lk.on, .bim-ib.lk:focus-visible, .bim-be-row:hover .bim-ib.lk { opacity: 1; }
+.bim-acts.start { justify-content: flex-start; }
+.bim-ss-rules { border: 1px solid var(--line, #E5E5E5); border-radius: 4px; padding: 6px 8px; display: grid; gap: 6px; margin: 0; }
+.bim-ss-rules legend { font-size: 11px; color: var(--text-2, #525252); padding: 0 4px; }
+.bim-ssm-t tbody tr { cursor: default; }
+.bim-ssm-t tbody tr[aria-selected="true"] { background: var(--accent-soft, #E6F2F2); }
+.bim-ssm-t tbody tr:focus-visible { outline: 2px solid var(--accent, #0A7473); outline-offset: -2px; }
+.bim-ssm-t tbody tr[draggable="true"] { cursor: grab; }
+.bim-ssm-n { display: inline-flex; align-items: center; gap: 4px; }

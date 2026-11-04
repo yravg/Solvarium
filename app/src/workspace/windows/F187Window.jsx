@@ -24,6 +24,8 @@ import { statesAt, overlayAt } from '../../bim/fourd.js';
 import { FindDialog, InfoDialog, RenameDialog, SettingsDialog, RuleDialog, KeysDialog } from './BimDialogs.jsx';
 import { levelsOf, linksOf, linkTo } from '../../bim/links.js';
 import { cleanSettings } from '../../bim/panes.js';
+import BimSets, { SetDialog, ManageDialog } from './BimSets.jsx';
+import { setsOf, addSet, editSet, removeSet, moveSet, copySets, pasteSets, ruleIds, modelSig } from '../../bim/sets.js';
 import './bim.css';
 
 // BIM-111: these need the BIM model store or an IFC writer (owner question Q3), so stage B3
@@ -36,7 +38,9 @@ const SETTINGS = ['General Settings', 'Viewport Settings', 'Units', 'Schedule Se
 const SV = 'Schedule Viewer';
 // the Selection tab (BIM-137) runs the same actions as the view menu
 const SEL_CMDS = { 'Select Previous': 'Previous Selection', 'Select Next': 'Next Selection', 'Invert Selection': 'Invert Selection', 'By Type': 'By Type', 'By Color': 'By Color', 'Entire Family': 'Entire Family', 'Entire Category': 'Entire Category', 'Copy GUIDs': 'Copy GUIDs', 'Copy Source IDs': 'Copy Source IDs' };
-const NEED_MODEL = ['Find Elements', 'Project Information', 'Rename Project', ...Object.keys(SEL_CMDS)];
+// Selection Sets ribbon tab and pane toolbar (BIM-130 to BIM-134); the Manage window's own buttons share the runner
+const SET_CMDS = ['New Selection Set', 'New Smart Set', 'New Folder', 'Manage Selection Sets', 'Update All', 'Update Selected'];
+const NEED_MODEL = ['Find Elements', 'Project Information', 'Rename Project', ...Object.keys(SEL_CMDS), ...SET_CMDS];
 const familyOf = (e) => String(e.family || '').split(':')[0].trim(); // 'Basic Wall:200' -> 'Basic Wall' (ours: IFC has no family, the type name carries it)
 const ERR = { engine: 'ws.bim.err_engine', schema: 'ws.bim.err_schema', broken: 'ws.bim.err_broken', size: 'ws.bim.err_size' };
 
@@ -132,7 +136,55 @@ export default function F187Window({ api }) {
   const [dim, setDim] = React.useState(null), [vpMenu, setVpMenu] = React.useState(null);
   const selectIds = React.useCallback((ids) => { setSel(ids); setMsg(ids.length === 1 ? tr('ws.bim.picked', { id: ids[0] }) : tr('ws.bim.selected_n', { n: ids.length })); }, []);
   const selectFromTree = (ids) => { selectIds(ids); if (settings.zoomOnSelect) zoom(ids); };
+  // Selection Sets (B2, BM14): kept on the project (ext.F187.sets), one undo step per change; a viewer or no project only reads
+  const sets = React.useMemo(() => setsOf(p), [p]);
+  const sig = React.useMemo(() => (model ? modelSig(model.data.index) : ''), [model]);
+  const [ssActive, setSsActive] = React.useState(''), [ssForm, setSsForm] = React.useState(null), [ssClip, setSsClip] = React.useState(null);
+  const viewer = api.role && api.role() === 'viewer', ssEdit = !!p && !viewer, ssWhy = !p ? tr('ws.bim.ss_noproj') : viewer ? tr('ws.bim.ss_viewer') : '';
+  const saveSets = (next, label) => api.setExt('F187', { ...(api.ext('F187') || {}), sets: next }, label);
+  const ssCur = sets.find(s => s.id === ssActive), ssParent = ssCur ? (ssCur.kind === 'folder' ? ssCur.id : ssCur.parent) : '';
+  const guidsOf = (ids) => ids.map(id => (byId.get(id) || {}).guid).filter(Boolean);
+  const saveForm = (v) => {
+    const f = ssForm, item = f.id ? sets.find(s => s.id === f.id) : null, kind = item ? item.kind : f.kind;
+    const content = kind === 'smart' ? { rules: v.rules, guids: guidsOf(v.ids), sig } : kind === 'set' && !item ? { guids: guidsOf(v.ids) } : {};
+    let next, id;
+    if (item) { next = editSet(sets, item.id, { name: v.name, desc: v.desc, ...content }); id = item.id; if (v.parent !== item.parent) next = moveSet(next, id, v.parent) || next; }
+    else ({ sets: next, id } = addSet(sets, { kind, name: v.name, desc: v.desc, parent: v.parent, ...content }));
+    saveSets(next, tr(item ? 'ws.bim.ss_edit_l' : 'ws.bim.ss_new_l', { s: v.name }));
+    setSsActive(id); setMsg(tr('ws.bim.ss_saved', { s: v.name, n: (next.find(s => s.id === id) || {}).guids.length }));
+  };
+  // Update All / Update Selected (BIM-134): smart sets re-sort by hand; locked ones stay as they were
+  const updateSets = async (only) => {
+    const pick = only ? sets.filter(s => s.id === ssActive || (ssCur && ssCur.kind === 'folder' && s.parent === ssCur.id)) : sets;
+    const smart = pick.filter(s => s.kind === 'smart'), todo = smart.filter(s => !s.locked);
+    if (!todo.length) { setMsg(tr('ws.bim.ss_no_smart')); return; }
+    setMsg(tr('ws.bim.ss_updating'));
+    try {
+      const got = new Map();
+      for (const s of todo) got.set(s.id, guidsOf(await ruleIds(s.rules, ssCtx)));
+      saveSets(setsOf(api.project()).map(s => (got.has(s.id) ? { ...s, guids: got.get(s.id), sig } : s)), tr('ws.bim.ss_update_l'));
+      const left = smart.length - todo.length;
+      setMsg(tr('ws.bim.ss_updated', { n: todo.length, l: left ? tr('ws.bim.ss_updated_l', { n: left }) : '' }));
+    } catch (x) { setMsg(tr('ws.bim.err_other', { f: model.name, m: (x && x.message) || String(x) })); }
+  };
+  const runSets = (t) => {
+    if (t !== 'Manage Selection Sets' && t !== 'Copy' && ssWhy) { setMsg(ssWhy); return; }
+    if (t === 'New Selection Set') { if (!sel.length) { setMsg(tr('ws.bim.need_sel', { c: t })); return; } setSsForm({ kind: 'set', ids: sel, parent: ssParent }); }
+    else if (t === 'New Smart Set') setSsForm({ kind: 'smart', parent: ssParent });
+    else if (t === 'New Folder' || t === 'New Selection Set Folder') setSsForm({ kind: 'folder', parent: ssParent });
+    else if (t === 'Manage Selection Sets') setDlg(t);
+    else if (t === 'Update All' || t === 'Update Selected') updateSets(t === 'Update Selected');
+    else if (!ssCur && t !== 'Paste') setMsg(tr('ws.bim.ss_pick'));
+    else if (ssCur && ssCur.locked && (t === 'Edit' || t === 'Delete')) setMsg(tr('ws.bim.ss_is_locked', { s: ssCur.name }));
+    else if (t === 'Edit') setSsForm({ id: ssCur.id });
+    else if (t === 'Delete') { saveSets(removeSet(sets, ssCur.id), tr('ws.bim.ss_del_l', { s: ssCur.name })); setSsActive(''); setMsg(tr('ws.bim.ss_deleted', { s: ssCur.name })); }
+    else if (t === 'Copy') { setSsClip(copySets(sets, ssCur.id)); setMsg(tr('ws.bim.ss_copied', { s: ssCur.name })); }
+    else if (t === 'Paste' && ssClip) { const r = pasteSets(sets, ssClip, ssParent); saveSets(r.sets, tr('ws.bim.ss_paste_l', { s: ssClip[0].name })); setSsActive(r.id); setMsg(tr('ws.bim.ss_saved', { s: ssClip[0].name + ' - Copy', n: ssClip[0].guids.length })); }
+  };
+  const moveTo = (id, parent) => { const s = sets.find(x => x.id === id), next = moveSet(sets, id, parent); if (!next) { setMsg(tr('ws.bim.ss_move_bad')); return; } saveSets(next, tr('ws.bim.ss_move_l', { s: s.name })); };
+  const ssCtx = React.useMemo(() => (model ? { index: model.data.index, levels: levelsOf(model.data.spatial), find: model.find } : null), [model]);
   const dockFor = (name) => (!model ? null
+    : name === 'Selection Sets' ? <BimSets sets={sets} index={model.data.index} sig={sig} hidden={hidden} onHidden={setHidden} selected={sel} onSelect={selectFromTree} active={ssActive} onActive={setSsActive} canEdit={ssEdit} offWhy={ssWhy} onRun={runSets} onSave={saveSets} />
     : name === 'Building Explorer' ? <BimExplorer key={model.opened + model.name} data={model.data} hidden={hidden} onHidden={setHidden} selected={sel} onSelect={selectFromTree} locked={locked} onLocked={setLocked} onZoom={zoom} />
     : name === 'Properties' ? <BimProps selected={sel} read={model.props} units={model.units} settings={settings} /> : null);
   // the bottom dock works without a model too (it lists the activities and their stored element counts)
@@ -174,6 +226,7 @@ export default function F187Window({ api }) {
     else if (POPS.includes(label)) setPop(x => (x === label ? '' : label));
     else if (DIALOGS.includes(label)) { setPop(''); setDlg(label); }
     else if (SEL_CMDS[label]) runVp(SEL_CMDS[label]);
+    else if (SET_CMDS.includes(label)) runSets(label);
     else if (label === 'Schedule') put({ view: SV });
     else if (label === 'Perspective' || label === 'Ortho') put({ view: label === 'Ortho' ? ORTHO : VIEW_TABS[0] });
   };
@@ -296,10 +349,12 @@ export default function F187Window({ api }) {
         {lay.show.bottom ? <div className="bim-dock b" data-testid="bim-bottom"><DockTabs side="bottom" value={lay.bottom} onChange={v => put({ bottom: v })} /><DockBody side="bottom" name={lay.bottom}>{bottomFor(lay.bottom)}</DockBody></div> : null}
       </>}
       {vpMenu && model ? <BimMenu at={[vpMenu.x, vpMenu.y]} label={tr('ws.bim.vp_menu')} testid="bim-vp-menu" prefix="bim-vp-m-" items={vpItems()} onPick={runVp} onClose={() => { setVpMenu(null); const c = document.querySelector('[data-testid="bim-canvas"]'); if (c && vpMenu.keyboard) c.focus(); }} /> : null}
-      {dlg === 'Find Elements' && model ? <FindDialog index={model.data.index} selected={sel} onFind={model.find} onSelect={selectIds} onClose={() => setDlg('')} /> : null}
+      {dlg === 'Find Elements' && model ? <FindDialog index={model.data.index} selected={sel} onFind={model.find} onSelect={selectIds} onCreate={ssEdit ? (ids) => { setDlg(''); setSsForm({ kind: 'set', ids, parent: ssParent }); } : null} createWhy={ssWhy} onClose={() => setDlg('')} /> : null}
       {dlg === 'Project Information' && model ? <InfoDialog name={bimName} model={model} project={p} onClose={() => setDlg('')} /> : null}
       {dlg === 'Rename Project' && model ? <RenameDialog name={bimName} onSave={rename} onClose={() => setDlg('')} /> : null}
       {dlg === 'Link by Rule' && model && p ? <RuleDialog activities={p.activities || []} index={model.data.index} levels={levels} onApply={applyRule} onClose={() => setDlg('')} /> : null}
+      {dlg === 'Manage Selection Sets' && model && !ssForm ? <ManageDialog sets={sets} index={model.data.index} sig={sig} active={ssActive} onActive={setSsActive} canEdit={ssEdit} offWhy={ssWhy} hasSel={sel.length > 0} clip={ssClip} onCmd={runSets} onMove={moveTo} onClose={() => setDlg('')} /> : null}
+      {ssForm && model ? <SetDialog form={ssForm} sets={sets} ctx={ssCtx} onSave={saveForm} onClose={() => setSsForm(null)} /> : null}
       {dlg === 'Keyboard Shortcuts' ? <KeysDialog onClose={() => setDlg('')} /> : null}
       {SETTINGS.includes(dlg) ? <SettingsDialog kind={dlg} settings={settings} onSave={saveSettings} onClose={() => setDlg('')} /> : null}
     </div>
