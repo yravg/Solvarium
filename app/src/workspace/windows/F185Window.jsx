@@ -14,6 +14,8 @@ import { recipeStatus, copyRecipe, deleteRecipe, updateOp, mergeRecipes, library
 import { elementsOf, checkGroups, solveAdjacency } from '../../analysis/alice/adjacency.js';
 import { WORKWEEKS } from '../../analysis/alice/operations.js';
 import { autoParametrize } from '../../analysis/alice/autoParam.js';
+import { rateDurations } from '../../analysis/alice/rateDur.js';
+import { crewLike } from '../logic/generate.js';
 import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.js';
 import F185WhatIf from './F185WhatIf.jsx';
 import F185Zones from './F185Zones.jsx';
@@ -56,6 +58,7 @@ export default function F185Window({ api }) {
   const prefs = React.useMemo(() => api.prefs('F185'), [api]), [lib, setLib] = React.useState(() => prefs.get('library', []) || []);
   const [groups, setGroups] = React.useState(() => (a && a.adjacency) || []);
   const [seqText, setSeqText] = React.useState(() => ((a && a.sequences) || []).map(q => q.join(' > ')).join('\n'));
+  const [rates, setRates] = React.useState(() => ({ ...((p && p.ext && p.ext.ALICE_RATES) || {}) }));
   React.useEffect(() => { if (!dirty) setDraft((a && a.model) || null); }, [a && a.model]); // eslint-disable-line react-hooks/exhaustive-deps
   const fileRef = React.useRef(null), impRef = React.useRef(null);
 
@@ -77,6 +80,12 @@ export default function F185Window({ api }) {
         {p ? <>
           <p>{tr('ws.alice.auto_note')}</p>
           <Btn data-testid="f185-autoparam" onClick={() => { const r = autoParametrize(p); if (r.added) commit(r.project, tr('ws.alice.auto_done', { n: r.added })); else setMsg(tr('ws.alice.auto_none')); }}>{tr('ws.alice.auto')}</Btn>
+          <Sec title={tr('ws.alice.rates_title')} testid="f185-rates">
+            <p>{tr('ws.alice.rates_note')}</p>
+            <div className="c4-row">{p.resources.filter(crewLike).map(r => <label key={r.id} className="c4-field">{r.name || r.id} <input type="number" min={0} step="any" value={rates[r.id] ?? ''}
+              onChange={e => setRates(x => ({ ...x, [r.id]: e.target.value }))} style={{ width: 80 }} data-testid={'f185-rate-' + r.id} /></label>)}</div>
+            <Btn data-testid="f185-rates-apply" onClick={() => { const r = rateDurations(p, rates); if (r.changed.length) commit(r.project, tr('ws.alice.rates_done', { n: r.changed.length })); else setMsg(tr('ws.alice.rates_none')); }}>{tr('ws.alice.rates_apply')}</Btn>
+          </Sec>
         </> : null}
         {msg ? <p role="status" data-testid="f185-msg">{msg}</p> : null}
       </div>
