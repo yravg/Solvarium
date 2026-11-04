@@ -5,13 +5,14 @@ import Chart from './Chart.jsx';
 import { normalizeDescription, SOURCE_KEYS, PERIODS } from './describe.js';
 
 // Canvas D04 (widget editor: Data, Form, Options, live preview, the saved description), opened from the agent's proposal card (canvas D11
-// Change…) on the proposed widget. Every field writes the description; normalizeDescription (the trust boundary) checks it, the preview
-// draws it on the open project. Done hands it to onDone (dashApp.dashRevise: the card's proposal changes, the board only on Accept).
+// Change…) on the proposed widget, or from a tile's menu in Edit (Edit widget…). Every field writes the description; normalizeDescription
+// (the trust boundary) checks it, the preview draws it on the open project. Done hands it to onDone (dashApp.dashRevise: the card's proposal
+// changes, the board only on Accept; a tile: the board, one undo step). gantt = { on, set(on, desc) }: the "Show on Gantt as a pane" switch.
 const FORMS = ['histogram', 'stacked', 'line', 'scurve', 'banana', 'flow', 'pie', 'kpi']; // the forms D04 draws; the widget's own form is added when it is another
 const SPLITS = ['', 'costCentre', 'component', 'member'], OWNERS = ['', 'project', 'phase', 'wbs'], RAG = ['red', 'amber', 'green'];
 
-export default function WidgetEditor({ b, desc, filters, onDone, onCancel }) {
-  const [d, setD] = React.useState(desc), [err, setErr] = React.useState(''), [busy, setBusy] = React.useState(false);
+export default function WidgetEditor({ b, desc, filters, onDone, onCancel, gantt }) {
+  const [d, setD] = React.useState(desc), [err, setErr] = React.useState(''), [busy, setBusy] = React.useState(false), [pane, setPane] = React.useState(!!(gantt && gantt.on));
   const norm = normalizeDescription(d), q = d.query || {}, o = d.options || {};
   const res = React.useMemo(() => (norm.ok ? b.evaluate(norm.value, filters) : null), [JSON.stringify(norm.value), filters, b.evaluate]); // eslint-disable-line react-hooks/exhaustive-deps
   const setQ = (patch) => { setErr(''); setD(x => ({ ...x, query: { ...x.query, ...patch } })); };
@@ -20,6 +21,7 @@ export default function WidgetEditor({ b, desc, filters, onDone, onCancel }) {
   const ownerIds = q.owner && q.owner.type === 'phase' ? b.options.phase : q.owner && q.owner.type === 'wbs' ? b.options.wbs : [];
   const done = async () => {
     if (!norm.ok) return;
+    if (gantt && (pane || gantt.on)) gantt.set(pane, norm.value); // the pane shows the description as saved
     if (JSON.stringify(norm.value) === JSON.stringify(normalizeDescription(desc).value)) { onCancel(); return; }
     setBusy(true); const r = await onDone(norm.value); setBusy(false);
     if (r && r.ok === false) setErr(r.error);
@@ -70,6 +72,7 @@ export default function WidgetEditor({ b, desc, filters, onDone, onCancel }) {
               <span><button type="button" className="btn sm" disabled={th.length >= 8} onClick={() => setO({ thresholds: [...th, { at: 0, below: 'red' }] })}>+ {tr('ws.wc.db_ed_th_add')}</button></span>
             </div>
             <label className="dshb-radio"><input type="checkbox" checked={o.followFilters !== false} onChange={e => setO({ followFilters: e.target.checked })} />{tr('ws.wc.db_ed_follow')}</label>
+            {gantt ? <label className="dshb-radio"><input type="checkbox" checked={pane} onChange={e => setPane(e.target.checked)} data-testid="dash-ed-gantt" />{tr('ws.wc.db_ed_gantt')}</label> : null}
           </fieldset>
         </div>
         <div className="dshb-ed-main">

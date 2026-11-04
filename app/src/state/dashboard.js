@@ -11,6 +11,8 @@ import * as DC from '../workspace/logic/dashboardCompose.js';
 import { ssiTornado } from '../analysis/risk/sensitivity.js';
 import { demoChoice, openDemoProject } from '../projects/demo.js';
 import * as BD from '../dashboard/board.js';
+import { normalizeSettings } from '../analysis/gantt/settings.js';
+import { withPanes, paneKey } from '../analysis/gantt/diagrams.js';
 import { baselineOf as calcBaselineOf } from '../workspace/logic/calcBaseline.js';
 import { baselineOf as versionBaselineOf } from '../workspace/logic/versions.js';
 
@@ -135,6 +137,9 @@ export const dashboardActions = {
       api, // DSH step 7: add-in code tiles run in ExtFrame (makeApi), Open in Store, Share to the Showcase
       // canvas D11: the agent's open proposal is read from its card (state.agent.msgs, agent/dashApp.js openDashProposal): ghost tiles, and Change… (state.dashEdit) opens the widget editor on it
       msgs: st.agent.msgs, dash: p.ext && p.ext.DASH ? p.ext.DASH : null, propEdit: st.dashEdit || null,
+      // canvas D04 "Show on Gantt as a pane": the widget's description on the Gantt panes (analysis/gantt/diagrams.js paneEdit, as the + Pane menu)
+      ganttPane: (id) => withPanes(normalizeSettings(st.gantt || {}), !!p.spiderSource).panels.some(e => paneKey(e) === 'd:' + id),
+      setGanttPane: (on, desc) => this.gtPaneEdit(!!p.spiderSource, on ? 'add' : 'toggle', on ? desc : 'd:' + desc.id),
       reviseProposal: (t, desc) => import('../agent/dashApp.js').then(m => m.dashRevise(this, t, desc)), closeProposalEdit: () => this.setState({ dashEdit: null }),
     };
   },

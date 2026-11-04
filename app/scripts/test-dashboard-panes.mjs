@@ -91,6 +91,8 @@ console.log('ganttVals: a description pane on the Gantt timescale');
   eq(normalizeSettings({ panels: ['cost', { desc: { id: 'x' } }, { desc: cost }, 'bogus'] }).panels.map(paneKey), ['cost', 'd:' + cost.id], 'an invalid description and an unknown key drop');
   const add = paneEdit(s8, false, 'add', { ...cost, id: 'p8' });
   eq(add.panels.length, 9, 'paneEdit add: a ninth description pane is accepted');
+  const re = paneEdit(s8, false, 'add', { ...cost, id: 'p3', title: 'Edited' }); // D04 "Show on Gantt as a pane" after the widget editor changed it
+  ok(re.panels.length === 8 && re.panels[3].desc.title === 'Edited', 'paneEdit add of a pane already shown: replaced in place, not added twice');
   eq(paneEdit(normalizeSettings({ panels: ['cost', 'scurve', 'eva', 'workload', ...eight] }), false, 'toggle', 'trend').panels.filter(x => typeof x === 'string').length, MAX_PANES, 'built-in panes keep their cap of ' + MAX_PANES);
   eq(paneEdit(s8, false, 'toggle', 'd:p3').panels.map(paneKey), eight.filter((_, i) => i !== 3).map(paneKey), 'closing a description pane removes it by key');
   eq(paneEdit(s8, false, 'move', { key: 'd:p0', d: 1 }).panels.slice(0, 2).map(paneKey), ['d:p1', 'd:p0'], 'moving a description pane');
