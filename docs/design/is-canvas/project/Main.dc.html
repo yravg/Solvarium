@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-skin="neutral">
+<head>
+<meta charset="utf-8">
+<title>Intelligent Scheduling canvas</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="a2.css">
+<link rel="stylesheet" href="is.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="cvr" style="height:900px"><div style="display:flex;flex-direction:column;gap:8px"><span class="ey"><span class="tier">STAGE S2</span>canvas version 1 · 4 Nov 2026</span><h1>Intelligent Scheduling: a schedule generated from scope, a methodology and zones</h1></div><p class="lead">Intelligent Scheduling PRD rev B (SOLIS). Stage S1 (the generator core, no screen) is built and tested (test:gen). This canvas draws stage S2: a bill of quantities becomes scope items and zone sets, the input of the generator. Later stages (S3 wizard, S4 regeneration, S5 views, S6 IFC) get their boards when they start.</p>
+<div class="stl"><div><b>1</b><span>boards</span></div><div><b>3</b><span>stories</span></div><div><b>0</b><span>built today</span></div><div><b>3</b><span>new 2 + partial 1</span></div></div>
+<div class="two"><div class="blk"><h2>Stage S2 (1 board)</h2><ul><li><b>IS02</b> BoQ to zones: scope items, zone sets and relations from a bill of quantities</li></ul></div><div class="blk"><h2>How to read a board</h2><ul><li><span class="isnew" style="padding:0 4px">yellow outline</span> = NEW: the app has nothing like it</li><li><span class="part" style="padding:0 4px">amber dashed</span> = PARTIAL: the note says <b>Exists</b> where and what is <b>Missing</b></li><li>Dark note = behaviour: <b>trigger</b> then result</li><li>Pills: <span class="stat built">Built</span> <span class="stat partial">Partial</span> <span class="stat new">New</span>; status from the roadmap and handoff</li><li><b>Before</b> = real screenshot of :33033 (4 Nov 2026); the road BoQ on After views is synthetic</li></ul></div></div>
+<div class="blk"><h2>Not drawn yet (stated, not skipped)</h2><ul><li>S3 wizard: methodology and zone editors, template rules, preview counts, write a version</li><li>S4 regeneration, S5 line of balance / look-ahead / export codes, S6 IFC and period map</li></ul></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
