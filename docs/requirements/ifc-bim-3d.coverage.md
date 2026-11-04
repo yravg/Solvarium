@@ -151,7 +151,7 @@ Missing in the row); **missing** = nothing; **out** = out of scope, with the rea
 | BIM-134 | Update All / Update Selected smart sets (by hand; auto refresh off by default) | H selection-sets; W 2025-08 | unverified | Built: Update All / Update Selected (src/bim/sets.js sig, f74c28e69) | built | BM14 | B2 |
 | BIM-135 | App-made set folders: model update (added / missing / changed), clash groups, check results, assistant selections | W 0:35:36 | no | missing | missing | BM14 | B3 |
 | BIM-136 | Selection Sets import / export Excel; set templates | H selection-sets | no | missing | missing | BM14 | B3 |
-| BIM-137 | Selection tab: Copy GUIDs, Copy Source IDs, Select Previous / Next, Invert, by Type, by Colour, Entire Family / Category, assistant selection | H release notes; context-menu | unverified | Built: Selection tab commands (bimRibbon.js, 0fe00d370), test:bim-ribbon, test-f187-ui | built | BM14 | B2 |
+| BIM-137 | Selection tab: Copy GUIDs, Copy Source IDs, Select Previous / Next, Invert, by Type, by Colour, Entire Family / Category, assistant selection | H release notes; context-menu | unverified | Built: Selection tab commands (bimRibbon.js, 0fe00d370) and AI Assistant selection by a sentence, offline rule reader in English or Indonesian (d4c0e97cc); language-model path open (needs provider key) | built | BM14 | B2 |
 
 ## N. Custom Breakdowns and colour-coded views
 
