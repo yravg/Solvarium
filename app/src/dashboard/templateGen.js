@@ -17,7 +17,9 @@ const T = {
   dcma: ['C36', 'DCMA pass', { form: 'kpi', target: 100, vs: 'vs guidance' }], spend: ['C48', 'Spend to date', {}],
   pv: ['C20', 'Planned value', { form: 'kpi' }], ev: ['C28', 'Earned value', { form: 'kpi' }], cost: ['C26', 'Cost to date', { form: 'kpi' }],
   prog: ['C47', 'Progress', {}], cash: ['C17', 'Cash balance', { form: 'kpi' }], p80: ['C29', 'Finish spread', { form: 'kpi' }],
-  over: ['C23', 'Overload', { form: 'kpi' }], stageK: ['C52', 'Open items', { form: 'kpi' }],
+  over: ['C23', 'Overload', { form: 'kpi' }],
+  // D0 KPIs: the reference is guidance (DCMA: no failing check; float: no negative float), never an invented baseline
+  dcmaF: ['C36', 'DCMA fails', { form: 'kpi', query: { measure: 'fail' }, target: 0, vs: 'vs guidance' }], negF: ['C37', 'Negative float', { form: 'kpi', query: { measure: 'negative' }, target: 0, vs: 'vs 0' }], stageK: ['C52', 'Open items', { form: 'kpi' }],
   // cause charts
   bridge: ['C49', 'Finish bridge', {}], trend: ['C22', 'Finish trend', {}], crit: ['C12', 'Critical path', {}], net: ['C33', 'Network', {}],
   floatR: ['C37', 'Float', { form: 'ranked' }], heat: ['C44', 'Float by WBS', {}], strip: ['C53', 'Status by WBS', {}], prog41: ['C41', 'Progress by WBS', {}],
@@ -33,8 +35,8 @@ const T = {
   riskT: ['C32', 'Risk list', { form: 'table' }], look: ['C40', 'Look-ahead', {}], stageT: ['C52', 'Stuck items', { form: 'table' }],
   diffT: ['C22', 'Version changes', { form: 'table' }],
 };
-// fallbacks appended to each slot (D0, plus the D1 KPIs fin / slip)
-const FALL = { status: ['dcma', 'prog', 'over', 'fin', 'slip'], // fin / slip: so a project without resources still fills 3 status slots (R12)
+// fallbacks appended to each slot
+const FALL = { status: ['dcma', 'prog', 'over', 'fin', 'slip', 'dcmaF', 'negF'], // fin / slip (D1), dcmaF / negF (D0): every tier fills 3 status slots (R12)
   cause: ['floatR', 'heat', 'net', 'spark', 'dur', 'scat'], action: ['dcmaT', 'progT', 'floatT'] };
 
 // id, question, [status x2], [cause x2], action
