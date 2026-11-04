@@ -11,9 +11,9 @@ Roadmap: [../roadmap/auto-dash.md](../roadmap/auto-dash.md).
 | 2 Live data for 6 forms | done | queries were already built in a588b47e2 (C18, C30, C31, C33, C34, C42 on the project; notes when data is missing); step 2 added the network size cap (200, critical path + neighbours, note), the six forms on the Form tab, and tests that values differ from forms/sample.js FIXTURE. test:dash-data 167, dashboard-agent-ui 29, dash/dashboard suites green, build green |
 | 3 New forms | done | AD-60 bridges (C49 finish, C50 cost to EAC, C51 cash) on the existing waterfall drawing; AD-61 stage bar (F32, C52, source `register`); AD-62 status strip cell (F33, C53); AD-63 MTA (F34, C54, stored versions). Form tab offers all four. test:dash-forms 114, test:dash-data 192, test:dashboard 610, test:dash-forms-ui 32 forms x 26 looks green |
 | 4 Grammar + gate | done | 57d45f2a1 + 4351e2edd: templateGen.js 300 templates (15 questions x 4 audiences x 5 kinds, 7 tiles, D0 fallbacks, R1 titles from live values, C49-C54 used); gate.js R1-R12 + data, baseline, duplicates, text fit (estimated 12 px on 1200 px), contrast light and dark; test:dash-gen 361, 300/300 pass on the construction demo with and without baseline, 19 bad pages rejected. Not done: A01 gallery (AD-03), fix-all (AD-12), R8 shared scale |
-| 5 Generative layer | done (door open) | 6d6817224: draftGen.js (checkDraft, fillDraft, draftTemplate, MAX_REPAIRS=1, recorded model), proposal only on Accept; test:dash-gen-ai 32. Open: chat door not wired, no MAX_PAGES on drafts, gallery save AD-21 |
+| 5 Generative layer | done | 6d6817224 + dc9917743: draftGen.js; chat door (agent/dashApp.js dashDoor: no template and 2+ question words + ready provider -> draftTemplate, else auto dashboard); MAX_PAGES 20 on drafted proposals; AD-21 save after 3 project passes (Gallery.jsx). test:dash-gen-ai 38 |
 | 6 Stress run | open | |
-| 7 Auto dashboard | open | |
+| 7 Auto dashboard | done | dc9917743 + UI commit: dashboard/autoDash.js (profileOf kind / tier / baseline / lessons, autoDash first passing template per audience+kind with a reason per tile, fixAll fallback; pending proposal, Accept = one undo step and remembers the audience as a kind dash lesson). A01 gallery + fix-all in Gallery.jsx. test:dash-auto 18, test:dash-gallery-ui 10 (browser), dashboard-ui and dashboard-agent-ui green, build green |
 | 8 Recreate | open | |
 
 ## Decisions (decided overnight by lead, owner to confirm)
@@ -41,10 +41,16 @@ Roadmap: [../roadmap/auto-dash.md](../roadmap/auto-dash.md).
 - Step 4: text fit is estimated (12 px, 0.56 em per character, 1200 px board), not measured; the shared-scale part of R8 is not checked.
 - Step 4: the A01 gallery (AD-03) and fix-all (AD-12) move to steps 5-7; both modules are on check-dead KEEP until then. What's new AD-04 is marked "soon".
 
+- Step 5/7: plain "make me a dashboard (for the client)" = auto dashboard; 2+ words beyond filler, audience and kind = a question for the model draft (no provider: auto dashboard).
+- Step 7: no audience named or remembered -> planner (the A04 "Who reads it?" question is not asked yet; autoDash supports opt.ask). Kind = project.kind if set, plant for a Spider Modes project, else building.
+- Step 7: lessons read are kind dash rows { record: { audience, avoid: [form] } }; only audience is written (on Accept). Avoid-form lessons ("you removed the pie twice") are not written yet; step 6 stress lessons (dash:<C>:<cause>) are not read.
+- AD-21: "3 different projects" = 3 project codes on which the drafted page passed the gate when the Templates panel was open, counted in localStorage (solvarium.dash.draftPasses.v1); saved as a company template tagged drafted by Skedy.
+- AD-12: fix-all fixes form swaps (R3, R4, R6), decoration (R7), bar axis (R8), colours (R2, R5, contrast), duplicates, empty tiles (R11), count and order (R12); R1, R9, R10 and fit need words and stay listed.
+
 ## Known failures
 
 None. (test-dash-format-ui flake fixed: Vite HMR reload from other sessions; HMR socket blocked.)
 
 ## Next step
 
-Step 5: generative layer (roadmap step 5): model drafts pass normalizeDashArgs and gatePage (app/src/dashboard/gate.js).
+Step 6 (stress, autodash-stress), then step 8 (recreate). Open from 7: the A04 audience question card, avoid-form lessons, reading stress lessons in profileOf.
