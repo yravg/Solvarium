@@ -82,8 +82,18 @@
 .dshb-kstrip { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--gap); }
 .dshb-kstrip .kp { border: var(--kbd); border-radius: var(--kr); padding: var(--kpad); display: flex; flex-direction: column; gap: 1px; background: var(--kbg); border-left: max(var(--kl), 0px) solid var(--kc, var(--line-strong)); min-width: 0; }
 .dshb-kstrip .kp span { font-size: var(--lab); font-weight: var(--lab-w); text-transform: var(--lab-tt); letter-spacing: var(--lab-ls); color: var(--muted); }
+.dshb-kstrip .kp { container-type: inline-size; }
 .dshb-kstrip .kp b { font: var(--num-w) var(--num)/var(--num-lh) var(--num-f); letter-spacing: var(--num-ls); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  font-size: max(min(var(--num), 17px), min(var(--num), calc(var(--row) / 2))); } /* a big style number fits a 2-row KPI tile; never under today's 17 px */
+  font-size: max(11px, min(max(min(var(--num), 17px), min(var(--num), calc(var(--row) / 2))), calc(100cqi / (var(--nch, 6) * .64)))); } /* a big style number fits a 2-row KPI tile (never under 17 px) unless the card is too narrow for its characters: then it shrinks, never to an ellipsis */
+.dshb-kstrip.tight { grid-template-columns: repeat(min(var(--n), 2), minmax(0, 1fr)); gap: 4px; }
+.dshb-kstrip.tight .kp { position: relative; flex-direction: row; align-items: baseline; gap: 4px; padding: 2px 6px; }
+.dshb-kstrip.tight .kp span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dshb-kstrip.tight .kp b { flex: none; font-size: max(11px, min(var(--num), 15px, calc(100cqi / (var(--nch, 6) * .64)))); }
+.dshb-kstrip.tight .kp em { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* the tone stays on the border; its word for screen readers */
+.dshb-tile.bare .th { position: absolute; top: 2px; inset-inline-end: 2px; z-index: 2; height: auto; padding: 0; border: 0; background: transparent; color: inherit; }
+.dshb-tile.bare .th > :not(.tm, .dshb-menu) { display: none; } /* the title is in the first card (Chart caption) and in the tile's aria-label */
+@media (hover: hover) { .dshb-tile.bare:not(:hover, :focus-within) .th .tm { opacity: 0; } }
+.dshb-note.one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* full text in title and the strip's aria-describedby */
 .dshb-tile:not([data-dstyle=classic]):has(.dshb-kstrip) .tb { padding: 4px 6px; } /* the KPI cards carry their own frame and padding */
 .dshb-kstrip .kp em { font-style: normal; font-size: 11px; color: var(--muted); }
 .dshb-kstrip .kp.ok { --kc: var(--ok); } .dshb-kstrip .kp.warn { --kc: var(--warn); } .dshb-kstrip .kp.bad { --kc: var(--danger); }
