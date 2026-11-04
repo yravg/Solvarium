@@ -17,7 +17,7 @@ for (const f of fs.readdirSync(root).filter(x=>x.endsWith('.dc.html') && (!only|
   const btns = await p.locator('.vw button').count();
   const n = f.replace('.dc.html','');
   if (!btns) { await p.screenshot({path:`${out}/r-${n}.png`}); }
-  for (let i=0;i<btns;i++){ await p.locator('.vw button').nth(i).click(); await p.waitForTimeout(350); await p.screenshot({path:`${out}/r-${n}-${i}.png`}); 
+  for (let i=0;i<btns;i++){ await p.locator('.vw button').nth(i).click(); await p.waitForTimeout(350); await p.screenshot({path:`${out}/r-${n}-${i}.png`,fullPage:true}); 
     const o = await p.evaluate(()=>{ const c=document.querySelector('.pg'); const w=document.querySelector('.note'); return { pg:c?[c.scrollHeight,c.clientHeight]:null, notes:[...document.querySelectorAll('.note')].map(e=>e.scrollHeight>e.clientHeight), cf:[...document.querySelectorAll('.cf')].map(e=>e.scrollWidth>e.clientWidth), brokenImg:[...document.images].filter(i=>!i.naturalWidth).map(i=>i.src) }; });
     console.log(n,i,JSON.stringify(o)); }
 }
