@@ -139,7 +139,12 @@ export const dashboardActions = {
     return {
       boards: BD.boardsOf(raw), ro: api.role() === 'viewer', code: this.agentProjectTag().project || p.key || 'project', user: gtl ? this.gtUser() : 'local', project: p, schedule: bl, ctx, evaluate,
       // one undo step for the board pages and, when a custom page is converted, the custom pages it leaves (DSH-013)
-      save: (next, label, legacyPages) => api.setExt('DASH', { ...raw, ...(legacyPages ? { pages: legacyPages } : {}), boards: { pages: next.pages } }, label),
+      save: (next, label, legacyPages) => {
+        const r = api.setExt('DASH', { ...raw, ...(legacyPages ? { pages: legacyPages } : {}), boards: { pages: next.pages } }, label);
+        // AUTO-DASH A04: a form removed or switched away from is one lesson row; twice = autoDash avoids it (lazy: keeps the templates out of the first chunk)
+        if (r && r.ok !== false && this.lessons) import('../dashboard/autoDash.js').then(m => { for (const f of m.formsDropped(raw, { boards: { pages: next.pages } })) this.lessons.add({ kind: 'dash', project: p.code, record: { dropped: f } }); }).catch(() => { /* lessons are an aid, not data */ });
+        return r;
+      },
       title: p.name || 'Project', dataDate: this.fmtDate(p.dataDate | 0), dataDay: p.dataDate | 0, fmtD: (t) => this.fmtDate(t), fmtT: short,
       baseline: vb ? vb.version : blRec ? tr('ws.wc.db_last_calc') : '', scenario: scen ? scen.name : '', riskRun: !!risk, options: this.memo('dashOpts', [p], () => BD.filterOptions(p)),
       // the activities behind one mark (DSH-005 drill-down, DFS-008 cross-filter): resource tiles draw the plan on screen, the others the CPM

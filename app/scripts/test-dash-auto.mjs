@@ -3,7 +3,7 @@
 // Usage: node scripts/test-dash-auto.mjs
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import { galleryOf, fixAll, profileOf, autoDash, draftPasses, recordPass, canSave, NEED_PASSES } from '../src/dashboard/autoDash.js';
+import { galleryOf, fixAll, profileOf, autoDash, formsDropped, draftPasses, recordPass, canSave, NEED_PASSES } from '../src/dashboard/autoDash.js';
 import { gatePage } from '../src/dashboard/gate.js';
 import { boardsOf } from '../src/dashboard/board.js';
 
@@ -43,6 +43,17 @@ ok(gatePage(pg, P, S, ctx).pass && d.auto.audience === 'client', 'the proposed p
 ok(JSON.stringify(dash) === frozen, 'the board is untouched before Accept');
 ok(autoDash(env, { audience: 'executive' }).reply.proposal.dash.auto.audience === 'executive', 'a named audience wins');
 ok(autoDash({ ...env, ctx: {} }, {}).ok, 'tier D0 still gets a page (fallback tiles)');
+
+console.log('avoid-form lessons (A04 "you removed the pie twice")');
+const auto0 = boardsOf(d.after).pages[0], f0 = auto0.widgets[3].form, b1 = { boards: { pages: [auto0] } };
+const gone = { boards: { pages: [{ ...auto0, widgets: auto0.widgets.filter((w, i) => i !== 3) }] } };
+const swapped = { boards: { pages: [{ ...auto0, widgets: auto0.widgets.map((w, i) => (i === 3 ? { ...w, form: 'table' } : w)) }] } };
+ok(JSON.stringify(formsDropped(b1, gone)) === JSON.stringify([f0]) && JSON.stringify(formsDropped(b1, swapped)) === JSON.stringify([f0]), 'a removed or switched-away form is seen');
+ok(!formsDropped(b1, b1).length && !formsDropped(null, b1).length && !formsDropped({ boards: { pages: [auto0, { ...auto0, id: 'x' }] } }, b1).length, 'no change, a new board or a removed page = no form lesson');
+const once = [{ kind: 'dash', record: { dropped: f0 } }], twice = [...once, { kind: 'dash', record: { dropped: f0 } }];
+ok(!profileOf(P, ctx, once).avoid.includes(f0) && profileOf(P, ctx, twice).avoid.includes(f0), 'twice removed = avoided, once is not');
+const ra = autoDash(env, { audience: 'planner', lessons: twice }), formsA = boardsOf(ra.reply.proposal.dash.after).pages[0].widgets.map(w => w.form);
+ok(ra.ok && !formsA.includes(f0) && new RegExp('no ' + f0 + '.*twice').test(ra.reply.text), 'autoDash honours the lesson and says so: ' + f0);
 
 console.log('AD-21 save after 3 passes');
 const mem = new Map(), st = { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
