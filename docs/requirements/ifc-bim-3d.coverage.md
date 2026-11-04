@@ -61,9 +61,9 @@ Missing in the row); **missing** = nothing; **out** = out of scope, with the rea
 
 | ID | Capability | Src | CadCraft (BimCraft) | Solvarium today | Status | Board | Stage |
 |---|---|---|---|---|---|---|---|
-| BIM-030 | Section box | P | yes (also multi-box volumes) | missing | missing | BM04 | B2 |
-| BIM-031 | Section planes | P | yes | missing | missing | BM04 | B2 |
-| BIM-032 | Measure distance with snapping | P | yes (also face area) | missing | missing | BM04 | B2 |
+| BIM-030 | Section box | P | yes (also multi-box volumes) | Built: section box with face handles, sliders, Reset, Fit to selection (src/bim/section.js; 0925855f3) | built | BM04 | B2 |
+| BIM-031 | Section planes | P | yes | Built: splitting planes on a clicked face, move, flip, remove, up to six (src/bim/section.js; 0925855f3) | built | BM04 | B2 |
+| BIM-032 | Measure distance with snapping | P | yes (also face area) | Built: Measure Distance with corner snapping, metres or feet (src/bim/section.js; 0925855f3) | built | BM04 | B2 |
 
 ## E. Colouring
 
@@ -164,11 +164,11 @@ Missing in the row); **missing** = nothing; **out** = out of scope, with the rea
 
 | ID | Capability | Src | CadCraft (BimCraft) | Solvarium today | Status | Board | Stage |
 |---|---|---|---|---|---|---|---|
-| BIM-150 | 3D toolbar in reference order: Navigation, Selection (window), Selection modes, Pan, Zoom, Fit, Rotate, Rotate type, Walk, Aspect ratio, Render mode, Predefined views, Opacity, Field of view, Measure, Background, Grid, Screenshot, Animation viewpoint, Animation scene, Spot elevation, Rotate model, Translate model | W 0:13:02; H 3d-view-tools | partial (orbit, fit, views, measure, walk) | Exists: 3D toolbar with selection modes, pan, zoom, fit, rotate type, views, render mode, opacity (Bim3dView.jsx). Missing: view cube, measure, grid, screenshot, animation viewpoints | partial | BM16 | B1 |
+| BIM-150 | 3D toolbar in reference order: Navigation, Selection (window), Selection modes, Pan, Zoom, Fit, Rotate, Rotate type, Walk, Aspect ratio, Render mode, Predefined views, Opacity, Field of view, Measure, Background, Grid, Screenshot, Animation viewpoint, Animation scene, Spot elevation, Rotate model, Translate model | W 0:13:02; H 3d-view-tools | partial (orbit, fit, views, measure, walk) | Exists: 3D toolbar with selection modes, pan, zoom, fit, rotate type, views, render mode, opacity, field of view, background, grid, aspect ratio, measure, screenshot (Bim3dView.jsx; 3ea3590e7). Missing: view cube, Animation Viewpoint / Scene (B2) | partial | BM16 | B1 |
 | BIM-151 | Window select: left-to-right inside, right-to-left touching; new / add / intersect / subtract | H 3d-view-tools | unverified | Built: window select and Selection Modes (Bim3dView.jsx), test:bim-scene, test-f187-ui | built | BM16 | B1 |
 | BIM-152 | Render mode wireframe / shaded / shaded with edges; opacity 10 to 100 % | H 3d-view-tools | yes (see-through) | Built: render modes and opacity (scene3d.js, Bim3dView.jsx), test:bim-scene | built | BM16 | B1 |
 | BIM-153 | Viewport right-click: Select (family, category, previous, next, visible, invisible, type, colour, invert), Visibility (show, hide, isolate, isolate with dim, undo), Appearance (colour, opacity, render type), Viewport options (background, grid, tooltip) | H context-menu | partial (isolate, ghost) | Built: viewport right-click and Shift+F10 menu (Bim3dView.jsx), test-f187-ui | built | BM16 | B1 |
-| BIM-154 | Screenshot to PNG / JPG with resolution, background, level-map overlay | H 3d-view-tools | yes (snapshot) | Exists: F12 PNG of the box view. Missing: options | partial | BM16 | B2 |
+| BIM-154 | Screenshot to PNG / JPG with resolution, background, level-map overlay | H 3d-view-tools | yes (snapshot) | Exists: Screenshot PNG / JPG at 1, 2 or 4 times, background choice (3ea3590e7). Missing: level-map overlay | partial | BM16 | B2 |
 | BIM-155 | Spot elevation; rotate / translate a source model | H 3d-view-tools | partial (measure) | missing | missing | BM16 | B3 |
 
 ## P. Right dock: properties, selection info, materials, documents, level map
@@ -188,7 +188,7 @@ Missing in the row); **missing** = nothing; **out** = out of scope, with the rea
 | ID | Capability | Src | CadCraft (BimCraft) | Solvarium today | Status | Board | Stage |
 |---|---|---|---|---|---|---|---|
 | BIM-170 | Information: Project Information (general, statistics, cost), Rename Project | W 0:13:02; H quick-review | unverified | Built: Project Information and Rename Project (BimDialogs.jsx, panes.js) | built | BM18 | B1 |
-| BIM-171 | Appearance: Element Colors (reset to saved, default, source), Texture Editor | W 0:13:02; H visual-processing | partial (colours) | missing | missing | BM18 | B2 |
+| BIM-171 | Appearance: Element Colors (reset to saved, default, source), Texture Editor | W 0:13:02; H visual-processing | partial (colours) | Exists: Element Colors: colour, default, source, reset all, by GlobalId (ext.F187.colours; 3ea3590e7). Missing: Texture Editor (B2) | partial | BM18 | B2 |
 | BIM-172 | Modify: Sources, Families (rename, merge), Properties (reevaluate), Tools, Delete Elements, Set Relation, Systems (add / remove elements) | W 0:13:02; H quick-review | unverified | missing | missing | BM18 | B3 |
 | BIM-173 | Spatial: Edit Spatial Structure, Move to Building / Storey, Move Above / Below Storey | W 0:13:02; H quick-review | no | missing | missing | BM18 | B2 |
 | BIM-174 | Knowledge Base: Manage Templates (sets, breakdowns, takeoffs, clash, methodology) | H ribbon-view | no | Exists: task presets and templates (`src/agent/` presets). Missing: BIM templates | partial | BM18 | B3 |
