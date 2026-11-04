@@ -15,7 +15,20 @@ import { P6_ICONS } from '../../../app/src/workspace/logic/p6Icons.js';
 const { nw, pt, sn, flow, chrome, shot, pill, tbl } = K;
 const HERE = (f) => fileURLToPath(new URL(f, import.meta.url));
 const R = process.argv[2] || HERE('project');
-const write = (f, s) => writeFileSync(f, s.replace(/· (MVP|MILESTONES 5-7) · DASHBOARD/g, '· IFC / BIM 3D').replace(/class="src">DSH</g, 'class="src">BIM<').replace(/dash\.css/g, 'bim.css').replace('<link rel="stylesheet" href="a2.css">', '<link rel="stylesheet" href="a2.css">\n<link rel="stylesheet" href="app.css">'));
+// REFS=1 (publish build only; output dir = argv[2] in the scratchpad, never git): under every board, a strip of reference frames from the
+// webinar (ZVbCkgO2hOE). The frames live only in the canvas's private asset store (/_blob/ ids copied from the IS canvas, 4 Nov); the
+// time is the frame's time as the IS canvas recorded it. Boards with no matching frame say so.
+const F = { tree4d: ['540be532d0fe99799aa484cc4caf99dc', '0:16:40', 'spatial tree, schedule viewer and schedule animation panel'], qto: ['1f9ef61c070f95b9c5d429240212a91d', '0:13:02', 'spatial tree with a storey selected, 3D view, quantity takeoff panel'],
+  sets4d: ['2d377a5d78aa09b25f403e0a98000aed', '0:35:36', 'selection sets tree, 4D view coloured by phase, completed cost and %'], cost: ['79dff8a98f5567b9fda3758b19b39ffc', '0:10:10', 'groups of works sets, 3D view, cost items assigned to elements'] };
+const REF_OF = { BM01: ['qto', 'tree4d'], BM02: ['tree4d', 'qto'], BM03: ['sets4d', 'cost'], BM04: [], BM05: ['cost', 'sets4d'], BM06: ['tree4d', 'sets4d'], BM07: ['sets4d'], BM08: ['qto', 'sets4d'], BM09: [], BM10: [], BM11: ['cost', 'qto'] };
+const NOREF = { BM04: 'no section or measure screen in the recorded frames', BM09: 'no clash screen in the recorded frames (the reference ribbon has a Clash Detection tab, frame 0:13:02)', BM10: 'no federated-model screen in the recorded frames' };
+const REFS = !!process.env.REFS, RH = 460;
+const refStrip = (code) => { const l = REF_OF[code] || [];
+  const fig = (k) => { const [id, at, what] = F[k]; return `<figure style="margin:0;display:flex;flex-direction:column;gap:6px;width:520px"><img src="/_blob/${id}" alt="Reference frame at ${at}: ${what}" style="width:520px;height:293px;object-fit:contain;background:#F5F5F5;border:1px solid #E5E5E5;border-radius:6px"><figcaption style="font-size:12px;color:#525252">Reference: webinar ZVbCkgO2hOE at ${at} · ${what}</figcaption></figure>`; };
+  return `<section style="flex:none;height:${RH - 40}px;background:#fff;border:1px solid #D4D4D4;border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box"><h3 style="margin:0;font:600 12px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#525252">Reference: the original UI <span style="text-transform:none;font-weight:400;color:#737373;letter-spacing:0">private canvas only, never in git</span></h3><div style="display:flex;gap:16px">${l.length ? l.map(fig).join('') : `<div style="width:1060px;height:293px;display:flex;align-items:center;justify-content:center;background:#F5F5F5;border:1px dashed #D4D4D4;border-radius:6px;color:#737373">Reference: ${NOREF[code]}</div>`}</div></section>`; };
+const withRefs = (f, s) => { const code = (f.match(/\/(BM\d\d)-[^/]*\.dc\.html$/) || [])[1]; if (!REFS || !code) return s;
+  return s.replace('<div class="board">', `<div class="board" style="height:${1600 + RH}px">`).replace('"height":1600}', `"height":${1600 + RH}}`).replace(/<\/div>\n<\/x-dc>/, refStrip(code) + '</div>\n</x-dc>'); };
+const write = (f, s) => writeFileSync(f, withRefs(f, s).replace(/· (MVP|MILESTONES 5-7) · DASHBOARD/g, '· IFC / BIM 3D').replace(/class="src">DSH</g, 'class="src">BIM<').replace(/dash\.css/g, 'bim.css').replace('<link rel="stylesheet" href="a2.css">', '<link rel="stylesheet" href="a2.css">\n<link rel="stylesheet" href="app.css">'));
 const board = (o) => K.board(R, write, o);
 for (const f of ['support.js', 'a2.css']) copyFileSync(HERE('../dash-canvas/project/' + f), R + '/' + f);
 
@@ -326,7 +339,7 @@ write(R + '/Main.dc.html', K.page('IFC / BIM 3D canvas', `<div class="cvr" style
 <div class="blk"><h2>Open for the owner</h2><ul><li>Q1 take CadCraft as the 3D engine (new dependency) · Q2 B1 scope first · Q3 where model files live · Q4 clash in scope · Q5 BIM edition flag for the viewer</li><li>Build waits for the owner's go</li></ul></div></div>`, 'renderVals() { return {}; }', 1640, 1100));
 const IH = 260 + S.length * 40 + cnt('partial') * 30;
 write(R + '/Index.dc.html', K.page('Index of stories', `<div class="cvr" style="height:${IH}px"><div style="display:flex;flex-direction:column;gap:8px"><span class="ey">INDEX</span><h1>Every story and its board</h1></div><table class="idx"><thead><tr><th style="width:120px">Story</th><th>What</th><th style="width:110px">Status</th><th style="width:420px">Board</th></tr></thead><tbody>${S.map(s => `<tr><td><b>${s.id}</b></td><td>${s.t}${s.st === 'partial' ? `<div class="gap"><b>Exists:</b> ${s.today} · <b>Missing:</b> ${s.miss}</div>` : ''}</td><td><span class="stat ${s.st}">${K.STAT[s.st]}</span></td><td>${s.code} · ${B.find(b => b.code === s.code).name}</td></tr>`).join('')}</tbody></table></div>`, 'renderVals() { return {}; }', 1640, IH));
-const Wb = 1640, H = 1600, gx = 80;
+const Wb = 1640, H = 1600 + (REFS ? RH : 0), gx = 80;
 const boards = { 'Main.dc.html': { x: 0, y: 300, w: Wb, h: 1100, title: 'Cover: IFC / BIM 3D' }, 'Index.dc.html': { x: Wb + gx, y: 300, w: Wb, h: IH, title: 'Index: every story and its board' } };
 B.forEach((b, i) => { boards[b.file] = { x: (i % 4) * (Wb + gx), y: 300 + Math.max(1100, IH) + 200 + Math.floor(i / 4) * (H + 120), w: Wb, h: H, title: b.title, is_interactive: true }; });
 const notes = { 'n-start': { x: 0, y: 0, text: 'IFC / BIM 3D canvas: start here (stages B1 to B4; build waits for the owner)', kind: 'title1', maxW: 3 * Wb + 2 * gx } };
