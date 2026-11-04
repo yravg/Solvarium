@@ -104,6 +104,10 @@
     {
       "name": "solv.dashboard.explainwidget",
       "title": "Explain a widget (why it is red, its values and thresholds)"
+    },
+    {
+      "name": "solv.dashboard.formatwidget",
+      "title": "Propose a format change on a widget (series colours, legend, axes, labels, sort and top N, tile look)"
     }
   ]
 }
