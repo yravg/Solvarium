@@ -1550,6 +1550,15 @@ export const CATALOG = [
   "cluster": "mods"
  },
  {
+  "id": "F186",
+  "name": "BoQ to zones: scope items, zone sets and zone relations from a bill of quantities, the input of the schedule generator",
+  "short": "BoQ to zones",
+  "category": "plan",
+  "tier": 3,
+  "stories": 3,
+  "cluster": "gen"
+ },
+ {
   "id": "F185",
   "name": "Recipes: ALICE Recipe Matrix recipes, operations and graph, adjacency groups, recipe library, selective import and export",
   "short": "Recipes",
