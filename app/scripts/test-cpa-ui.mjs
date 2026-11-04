@@ -1,6 +1,7 @@
 // UI walk of the CPA pack windows (docs/roadmap/cpa.md step 6) on the demo the app opens: install Fragnet and EOT kit from the Store, its
 // window is on the Add-ins ribbon, Propose fragnet posts a pending proposal and writes nothing, the window shows the finish shift and the draft
 // EOT notice, Accept inserts the fragnet as one undo step, Undo gives the project back; then Field progress capture proposes a CSV sheet.
+// Step 5 pages: the Add-ins tab is the Store page (Source filter, Coming + Follow), Community is a top tab, Settings > Agent access opens F173.
 // Uninstall leaves the project as it was. Dev server up: UI_URL (default http://localhost:33033).
 //   UI_URL=http://localhost:33033 node scripts/test-cpa-ui.mjs
 import { chromium } from 'playwright';
@@ -109,6 +110,21 @@ await pg.evaluate(() => window.__wsApp.wsOpen('F171', { nav: 'installed' }));
 for (const k of [FK, PK]) { await pg.waitForSelector(sel('f171-un-' + k), { timeout: 20000 }); await pg.click(sel('f171-un-' + k)); await pg.waitForTimeout(800); }
 await pg.waitForSelector(sel('f171-empty'), { timeout: 20000 }).catch(() => {});
 ok(await proj() === before, 'after uninstall the project is byte-identical');
+// ---------- step 5 pages: Add-ins Store (CP01), Community tab (CP06), Settings > Agent access (CP08) ----------
+await pg.click('button.grp[data-gid="addins"]');
+ok(await pg.waitForSelector('.ws-page ' + sel('f171-meter'), { timeout: 15000 }).then(() => true, () => false) && /tab=addins/.test(pg.url()), 'the Add-ins tab opens the Store as its own page');
+await pg.click('.ws-page ' + sel('f171-src-community'));
+await pg.waitForTimeout(300);
+ok(await pg.locator('.ws-page [data-testid^="f171-follow-"]').count() === 3 && await pg.locator('.ws-page [data-testid^="f171-get-"]').count() === 2, 'Source By Community: the two MVP add-ins and three Coming rows with Follow, no dead Install');
+await pg.click('.ws-page ' + sel('f171-follow-community.weather'));
+ok((await pg.locator('.ws-page ' + sel('f171-follow-community.weather')).textContent()) === 'Following', 'Follow marks a Coming add-in');
+await pg.click('.ws-page ' + sel('f171-follow-community.weather'));
+await pg.click('button.grp[data-gid="community"]');
+ok(await pg.waitForSelector(sel('cm-page'), { timeout: 15000 }).then(() => true, () => false) && /tab=community/.test(pg.url()), 'Community is its own top tab');
+await pg.click(sel('settings-toggle'));
+await pg.click(sel('settings-agent-access'));
+ok(await pg.waitForSelector(sel('f173-webmcp'), { timeout: 15000 }).then(() => true, () => false) && !(await pg.locator(sel('f173-webmcp')).isChecked()), 'Settings > Agent access opens MCP and the WebMCP switch, off by default');
+
 ok(!errors.length, 'no page error: ' + errors.slice(0, 3).join(' | '));
 
 if (process.env.CPA_DEBUG) console.log(logs.slice(-25).join(' || '));

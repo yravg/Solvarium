@@ -5,8 +5,10 @@ import React from 'react';
 import { useT, useCommunity, errText, Icon, Avatar, StatusChip, ModeBanner } from './CommunityKit.jsx';
 import { GROUPS, ICON, BELL, REPLY_ICON, PACK_ICON, TABS, ck } from '../../community/channels.js';
 import { decodeState, encodeState, rowOf } from '../../community/model.js';
+import { useWsStrings } from '../strings.js';
 
 export default function F174Window({ api, props }) {
+  useWsStrings(); // as a page (Community tab) no window host has loaded the feature-window strings yet
   const t = useT(api);
   const { client, mode, me, rev } = useCommunity();
   const [st, setSt] = React.useState(() => decodeState((props && props.cm) || (api.app && api.app._viewCm) || ''));

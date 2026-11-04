@@ -5,7 +5,7 @@
 //   node scripts/test-plg-store.mjs
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { listings, view, counts, kindOf, tierOf, CATEGORIES, WORKS_WITH, NAVS, SORTS } from '../src/plugins/storeModel.js';
+import { listings, view, counts, kindOf, tierOf, CATEGORIES, WORKS_WITH, NAVS, SORTS, MAKERS, COMING } from '../src/plugins/storeModel.js';
 import strings from '../src/i18n/ws/plgstore.js';
 
 let pass = 0, fail = 0;
@@ -69,10 +69,20 @@ ok(/refusal\(pkg\.manifest, policy/.test(win), 'every install is checked against
 ok(/props\.solx/.test(win), 'Dev Tools hands a built package to the Store');
 ok(!/PENDING/.test(read('src/workspace/windows/F172Window.jsx')), 'F172 shows no switch as "not enforced" any more');
 
+// CPA CP01: the Source filter (who made it) and the Coming rows (Follow, never Install)
+{
+  const cl = listings({ catalogue, coming: COMING }), cn = counts(cl);
+  ok(cl.length === catalogue.length + 3 && cl.filter(e => e.coming).every(e => !e.file && e.maker === 'community'), 'the three later add-ins are listed as Coming, by Community, with no file');
+  ok(view(cl, { maker: 'community' }).map(e => e.key).sort().join() === ['community.monthly', 'community.productivity', 'community.weather', 'solvarium.cpa-fragnet', 'solvarium.cpa-progress'].join(), 'Source By Community: the five CPA add-ins');
+  ok(cn.by_solvarium === 4 && cn.by_community === 5 && cn.by_company === 0 && MAKERS.every(m => ('by_' + m) in cn), 'Source counts come from the listing: 4 / 5 / 0');
+  ok(listings({ catalogue, coming: [{ ...COMING[0], key: catalogue[0].key }] }).length === catalogue.length, 'a Coming entry never hides a built one with the same key');
+  ok(/c\.coming/.test(win) && /f171-follow-/.test(win) && /f171-src-/.test(win), 'the window draws Follow for a Coming row and the Source filter');
+}
+
 // strings: every key used by the window, in en and id, none empty
 const used = [...new Set([...win.matchAll(/\bs\('([a-z_]+)'/g)].map(m => m[1]))];
 const dyn = [...CATEGORIES.map(x => 'cat_' + x), ...NAVS.map(x => 'nav_' + x), ...WORKS_WITH.map(x => 'works_' + x), ...SORTS.map(x => 'sort_' + x),
-  ...['window', 'command', 'engine', 'pack'].map(x => 'kind_' + x), ...['solvarium', 'company', 'file'].map(x => 'src_' + x), ...['overview', 'permissions', 'versions', 'discussion', 'docs'].map(x => 'tab_' + x)];
+  ...['window', 'command', 'engine', 'pack'].map(x => 'kind_' + x), ...['solvarium', 'company', 'file'].map(x => 'src_' + x), ...MAKERS.map(x => 'by_' + x), ...['overview', 'permissions', 'versions', 'discussion', 'docs'].map(x => 'tab_' + x)];
 const miss = [...used.filter(k => !k.endsWith('_')), ...dyn].filter(k => !strings.en['ws.plgstore.' + k] || !strings.id['ws.plgstore.' + k]);
 ok(!miss.length, 'every Store string in en and id: missing ' + miss.join(', '));
 ok(Object.keys(strings.en).join() === Object.keys(strings.id).join(), 'en and id have the same keys');

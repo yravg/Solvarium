@@ -45,6 +45,7 @@
   "worksWith": [
    "day"
   ],
+  "maker": "community",
   "file": "solvarium.cpa-fragnet.solx",
   "size": 3527
  },
@@ -69,6 +70,7 @@
   "worksWith": [
    "day"
   ],
+  "maker": "community",
   "file": "solvarium.cpa-progress.solx",
   "size": 3579
  },

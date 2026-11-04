@@ -14,7 +14,7 @@ Rewritten after every finished step. Updated 2026-11-04, branch `main` (cpa-cont
 | 2 Bridge tools | done | `server/bridge/cpa.mjs` solv.cpa.fragnet / progress / help / registry, bridge 1.2.0, manifest and contract rewritten; CLI and MCP hash equal to the core (`test:cpa`), `test:bridge` 85/0, `test:ext-bridge` 23/0 |
 | 3 CLI REPL, SKILL.md, registry | done | `solv repl` / bare solv in a TTY, `solv tools cpa`, `solv registry --write`; `server/bridge/SKILL.md`, `server/bridge/registry.json` checked fresh by `test:cpa` |
 | 4 WebMCP | done | `app/src/plugins/webmcp.js` (default off, navigator or document.modelContext, CPA + sol_* read/propose tools, unregister); `test:cpa` |
-| 5 In-app wiring | partly done | chat help 89dd3729e (intent `cpahelp` in `agent/analysisTools.js`, answers from `cpa/help.js` with numbered sources, else a Community post draft); WebMCP switch 43eaca628 (F173 "Agent access in this browser", `plugins/webmcpSwitch.js`, re-registers at start from `extBoot.js`; `test:cpa`); plugin tabs = the step 6 windows on the Add-ins ribbon. Open: CP01 Store as its own page, CP06 Community as a top tab, CP08 one Settings page (CPA-044; F173 holds the switch for now), CP07 Send of the post from the chat |
+| 5 In-app wiring | done (CPA-034 open) | chat help 89dd3729e; WebMCP switch 43eaca628; pages (2026-11-04, this commit): CP01 the Add-ins tab is the Store page (`F171Window` with `props.page`; `storeModel` MAKERS / COMING / maker filter; `store.json` maker; Coming rows Follow, never Install; Build group F170 / F179 / F172; installed meter), CP06 Community top tab (`F174Window` as page, group `community`, go key K), CP08 Settings > Agent access (`settings-agent-access` opens F173). `test:plg-store` 58, `test:ws-w2` 361, `test:nav-mode` 61, `test:cpa-ui` all passed on Vite 34112. Open: CPA-034 one channel per plugin (needs `server/community.mjs` channels, claude-dashboard's file), CP07 Send of the help post from the chat, audit row per MCP call on the page |
 | 6 Pack windows | done | PLG-002 row 510ccd4d6 (`plugins/extEdits.js`: `insert_activity`, `progress` in `sol.changes.propose`, limits in the roadmap; `test:plg-ext-edits` 31 pass). Packs 6c1da07fc (`app/extensions/cpa-fragnet`, `cpa-progress`, built `.solx` in `public/extensions/`; windows on the Add-ins ribbon). Browser walk `test:cpa-ui` 15/15 on a dev server: install, propose, finish shift +10 wd and EOT draft, Accept inserts FRG1, one Undo removes it, progress preview 1 matched / 1 refused, uninstall byte-identical |
 | 7, 8 Later plugins | open | after the MVP |
 
@@ -82,20 +82,14 @@ Rewritten after every finished step. Updated 2026-11-04, branch `main` (cpa-cont
 
 ## Open owner question (2026-11-04)
 
-Build the rest of step 5: CP01 Store as its own Add-ins page, CP06 Community as a top tab, CP08 one Settings page (Agent access)?
-Asked in the owner's session; not answered yet. The manager recorded GO as D8 (`.checkpoints/manager.md`, "decided for owner"); the
-session held it for the owner's own answer because the 2026-11-01 delegation ended when the owner came back. D8 terms if the owner says go:
-build from the `docs/design/cpa-canvas` boards (CP01, CP06, CP08) with the real B1 code (`yravgUIUX/src/own/*.t1.tsx`), match fonts and sizes,
-remove no control, check light and dark, What's new + CHANGELOG committed with `git commit -o`, local `npm test` + `npm run build` (CI is off),
-push after the manager's PASS, start nothing new after 10:30. Also open: CP07 Send of the help post from the chat.
+Answered: the owner said "build" (2026-11-04) and step 5 pages were built under the D8 terms. Still open for the owner: CP07 Send of the help post from
+the chat; CPA-034 plugin channels (server side). What's new entry for the pages asked from claude-dashboard (holder of `whatsNew.js`).
 
 ## Next step
 
-On the owner's go: read boards CP01, CP06, CP08 (`docs/design/cpa-canvas/project/*.dc.html`), then build them in that order. Claim the files
-first (`node tools/coord.mjs claim --as cpa-build ...`). Checks: `test:cpa`, `test:plg-ext-edits`, `test:plg-store`, `test:workspace`, the fast
-gate (`node scripts/run-tests.mjs` from `app/`), `node node_modules/vite/bin/vite.js build`, and the walk
-`UI_URL=http://localhost:<port> node scripts/test-cpa-ui.mjs` on a dev server (33033 gave fresh browsers a 502 on 2026-11-04; a separate
-Vite with its own `cacheDir` works).
+Steps 0-6 done for the MVP. Next: CPA-034 plugin channels with the owner of `server/community.mjs`; CP07 Send from the chat; then steps 7-8 (later
+plugins: productivity, weather, monthly report), each from its board CP10-CP12. Known: a window docked in Home's pane zone stays hidden on other tabs
+(pre-existing window manager behaviour, seen with F173); `acumen-risk-golden` and `analysis-i18n` are red on HEAD without this change.
 
 ## 2026-11-03, canvas v4: the five add-ins in depth
 

@@ -1,7 +1,7 @@
 // PLG-013: build the first-party extension packs (app/extensions/<folder>/: solvarium-extension.json and the files beside it) into .solx
 // packages under app/public/extensions/, plus index.json, the catalogue the Installed list (F171) offers. Deterministic (plugins/solx.js
 // writeSolx: sorted entries, fixed time), so the committed packages are exactly what this script writes. F171: a pack folder may hold store.json
-// ({ categories, worksWith }: the Store's category and works-with filters); it is catalogue data, not part of the package.
+// ({ categories, worksWith, maker }: the Store's category, works-with and Source filters; maker 'community' when a community member made it); it is catalogue data, not part of the package.
 //   node scripts/build-extensions.mjs           write the packages
 //   node scripts/build-extensions.mjs --check   exit 1 when a committed package or the index differs from a fresh build (CI)
 import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync, existsSync } from 'node:fs';
@@ -29,7 +29,7 @@ export function buildPacks() {
   });
 }
 export const indexOf = (packs) => JSON.stringify(packs.map(p => ({ key: p.manifest.key, name: p.manifest.name, version: p.manifest.version, description: p.manifest.description || '', icon: p.manifest.icon || null, author: (p.manifest.author && p.manifest.author.name) || '',
-  kind: kindOf(p.manifest), tier: tierOf(p.manifest), scopes: p.manifest.scopes || [], categories: (p.store && p.store.categories) || [], worksWith: (p.store && p.store.worksWith) || [], file: p.file, size: p.bytes.length })), null, 1) + '\n';
+  kind: kindOf(p.manifest), tier: tierOf(p.manifest), scopes: p.manifest.scopes || [], categories: (p.store && p.store.categories) || [], worksWith: (p.store && p.store.worksWith) || [], ...(p.store && p.store.maker ? { maker: p.store.maker } : {}), file: p.file, size: p.bytes.length })), null, 1) + '\n';
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const packs = buildPacks(), index = indexOf(packs), check = process.argv.includes('--check');
