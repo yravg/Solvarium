@@ -169,13 +169,16 @@ const swaps = (views) => views.map(v => `<sc-if value="{{is_${v.id}}}" hint-plac
 
 export const STORIES = [];
 export const BOARDS = [];
-export function board(R, writeFileSync, { file, code, tier = 'MVP', name, ext, lives, views, side, start }) {
+export function board(R, writeFileSync, { file, code, tier = 'MVP', name, ext, lives, views, side, start, refs }) {
   const s = start || views.find(v => v.id !== 'before').id;
   views.forEach(v => { v.first = v.id === s; });
   side.stories.forEach(([id, st, tx, today, miss]) => STORIES.push({ id, st, t: tx, today, miss, code, file: file + '.dc.html' }));
-  const body = `<div class="board">${header(code, tier, name, ext, lives, views)}<div class="rw"><div class="win">
+  // refs: reference snapshots of the original UI, drawn under the board (owner asked, 2026-11-04)
+  const shots = refs ? refs.shots : [], rows = shots.length ? Math.ceil(shots.length / 3) : 0, h = 1600 + (rows ? 64 + rows * 330 : 0);
+  const refHtml = rows ? `<section class="refs" style="height:${rows * 330 + 40}px"><h3>Reference: the original UI <span>${refs && refs.note || ''}</span></h3><div class="refg">${shots.map(r => `<figure><img src="${r.img}" alt="${r.cap}" loading="lazy"><figcaption>${r.cap}</figcaption></figure>`).join('')}</div></section>` : '';
+  const body = `<div class="board" style="height:${h}px">${header(code, tier, name, ext, lives, views)}<div class="rw"><div class="win">
 ${swaps(views)}
-</div>${aside(side)}</div></div>`;
-  writeFileSync(`${R}/${file}.dc.html`, page(`${code} ${name}`, body, logicOf(views, s), 1640, 1600));
-  BOARDS.push({ file: file + '.dc.html', title: `${code} · ${name}`, code, tier, name });
+</div>${aside(side)}</div>${refHtml}</div>`;
+  writeFileSync(`${R}/${file}.dc.html`, page(`${code} ${name}`, body, logicOf(views, s), 1640, h));
+  BOARDS.push({ file: file + '.dc.html', title: `${code} · ${name}`, code, tier, name, h });
 }
