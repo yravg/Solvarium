@@ -16,7 +16,8 @@ Rewritten after every finished step. Updated 2026-11-04 (session bim-b1), branch
 | 3 BIM workspace shell F187 (BM12) | done | 4e5fbdfd9: ten-tab ribbon (96 commands, stage tooltips), File menu + Exchange, docks, view tabs; View > Workspace built (Windows, Export / Import / Reset Layout); test:bim-ribbon 14/14, test-f187-ui light + dark |
 | 3a 3D view and toolbar (BM01, BM16) | done, part open | aa2f95f10: File > New from IFC, three.js 0.170.0 view, modes, Fit, 7 views, render mode, opacity, click pick; test:bim-scene, test-f187-ui (WebGL). Open: window select (BIM-151), right-click menu (BIM-153), Set Rotate Type, view cube; production CSP + deploy copy (owner) |
 | 3b Engine in a worker + production policy + deploy copy | done | 8c0eabb08: owner chose "Engine in a worker"; src/bim/ifc.worker.js under IFC_WORKER_CSP, page CSP unchanged, deploy.sh cadcraft_output; checked on dist served by serve.mjs |
-| 4 to 9 (B1) | open | roadmap order; next 4 (Building Explorer, Properties: BM13, BM17, BM14, BM18, BM25) |
+| 4 Building Explorer + Properties (BM13, BM17) | done, part open | 0a90182e8: four explorer tabs, three-state dots, show / hide / isolate / expand / collapse / filter, virtualised tree, tree to 3D selection both ways, Properties tab (attributes, psets, qsets); test:bim-explorer, test-f187-ui. Open: right-click menu (BIM-123), Lock, Find Elements (BM14), Project Information (BM18), Settings (BM25), the other three property tabs |
+| 5 to 9 (B1) | open | roadmap order |
 | B2, B3, B4, B5 | open | each needs its own go |
 
 ## How the canvas was made
@@ -87,11 +88,9 @@ and meaning in our own p6Icons set, never the reference's artwork. Details: PRD 
 
 ## Next step
 
-Steps 3 and 3a are done, and the engine runs in its own worker (8c0eabb08). Production needs only the engine folder on the host: build it
-with app/scripts/build-cadcraft.mjs and put it at <root>/cadcraft (or set CADCRAFT_DIR); deploy.sh copies it. Still open in 3a:
-window select (BIM-151), the right-click menu (BIM-153), Set Rotate Type and the view cube. Next build step: roadmap step 4, Building
-Explorer and Properties in the F187 docks. Add 'tree' and 'props' ops to ifc.worker.js (engine.js spatialTree / properties), and link
-them to the 3D selection (Bim3dView onPick / selected).
+Step 4, first part, is done (0a90182e8): Building Explorer and Properties work in F187 on the IFC worker. Next, the rest of step 4:
+Project Information (BM18, Manage tab, the Statistics tab from the element index), Find Elements (BM14 dialog: source, category,
+property condition, which needs a worker 'find' op), the explorer right-click menu (BIM-123), and Settings (BM25). Then roadmap step 5.
 Known gate failures not from this work (2026-11-04): test:safe (3 empty catches in uncommitted community/client.js),
 test:perf-budget (initial JS 1372 KB of 1300; no BIM code in the initial chunk), test:acumen-risk-golden, test:jsx-literals.
 Matrix rows BIM-001, 002, 004, 152 are built by aa2f95f10 and BIM-150 is partial; the coverage table still says partial / missing: update it with the next docs pass.
