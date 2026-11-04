@@ -16,7 +16,7 @@ Roadmap: [../roadmap/dashboard-format-styles.md](../roadmap/dashboard-format-sty
 
 ## Open questions (owner)
 
-1. Default page style: A1 (proposed) or B1?
+1. Default page style: decided by the owner on 2026-11-04, keep Classic (today's look) for new and existing boards.
 2. Cross-filter on by default (proposed) or off?
 3. uiux items as a standalone port with a shared fixture (proposed), or import later?
 4. Offer the 4 uiux skins in the picker (proposed)?
@@ -27,7 +27,7 @@ None.
 
 ## Next step
 
-Owner (2026-11-04): "Draw canvas then start building all ... start to build it if no reply from me in 10 minutes". Canvas being drawn; build starts 10 minutes after it is published unless the owner replies.
+DFS is built and on main (90c836d36). Owner answers on questions 2 to 4.
 
 ## Test note (2026-11-04)
 
