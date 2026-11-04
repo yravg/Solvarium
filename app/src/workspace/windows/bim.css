@@ -188,3 +188,11 @@
 .bim-legend ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
 .bim-legend li { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .bim-legend em, .bim-legend li em { font-style: normal; color: var(--text-3, #737373); }
+/* sections and measure (BM04) */
+.bim-sec { position: absolute; left: 8px; bottom: 8px; z-index: 2; width: min(300px, calc(100% - 16px)); max-height: calc(100% - 64px); overflow: auto; padding: 6px 10px; border-radius: 6px; font-size: 11px; background: var(--panel, #fff); color: var(--text, #171717); border: 1px solid var(--line-2, #D4D4D4); box-shadow: 0 2px 8px rgba(0,0,0,.12); display: grid; gap: 4px; }
+.bim-sec-faces { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 10px; }
+.bim-sec-faces label { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 4px; }
+.bim-sec-faces input, .bim-sec-pl input { width: 100%; min-width: 0; }
+.bim-sec-pl { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 6px; white-space: nowrap; }
+.bim-sec .bim-btn { min-width: 0; padding: 2px 8px; }
+.bim-mlab { position: absolute; transform: translate(-50%, -130%); z-index: 2; padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: 600; background: #DC2626; color: #fff; pointer-events: none; white-space: nowrap; }

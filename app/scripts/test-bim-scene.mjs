@@ -4,6 +4,7 @@
 // Node only (fast gate).
 import * as THREE from 'three';
 import { buildModel, boundsOf, viewPose, VIEWS, RENDER_MODES, setRenderMode, setOpacity, select, setHidden, setStates, setColours, setDim, elementAt, elementsInRect, combineSel, disposeModel } from '../src/bim/scene3d.js';
+import { clipPlanes, boxOf, faceOf, withFace, planeFromHit, hitAt, snap } from '../src/bim/section.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) fails++; };
@@ -127,6 +128,28 @@ setColours(mc, new Map([[40, '#2563EB']]), true);
 ok(!mc.group.children[1].visible, 'Show Only Colored Elements hides the rest');
 setColours(mc, null);
 ok(mc.group.children[1].visible && mc.group.children[0].material === mc.group.children[0].userData.mat, 'ending the colour view restores colours and visibility');
+
+console.log('Sections and measure (BIM-030 to BIM-032)');
+{
+  const ms = buildModel(meshes), b3 = boundsOf(ms), box = boxOf(b3);
+  ok(clipPlanes(null).length === 0 && clipPlanes({ box, planes: [] }).length === 6, 'a section box is six clip planes');
+  const keep = (planes, v) => planes.every(pl => pl.distanceToPoint(v) >= -1e-9);
+  const c = b3.getCenter(new THREE.Vector3());
+  ok(keep(clipPlanes({ box, planes: [] }), c) && !keep(clipPlanes({ box, planes: [] }), c.clone().add(new THREE.Vector3(0, 1000, 0))), 'the box keeps what is inside, cuts what is outside');
+  const lower = withFace(box, 'Top', c.y);
+  ok(faceOf(lower, 'Top') === c.y && !keep(clipPlanes({ box: lower, planes: [] }), new THREE.Vector3(c.x, c.y + 0.01, c.z)), 'moving the Top face cuts above it');
+  ok(faceOf(withFace(box, 'Top', box.min[1] - 5), 'Top') > box.min[1] && faceOf(withFace(box, 'Left', NaN), 'Left') === box.min[0], 'a face never passes its opposite face; a bad value is ignored');
+  const pl = planeFromHit(new THREE.Vector3(0, 0, 2), new THREE.Vector3(0, 0, 1));
+  ok(keep(clipPlanes({ box: null, planes: [pl] }), new THREE.Vector3(0, 0, 1)) && !keep(clipPlanes({ box: null, planes: [pl] }), new THREE.Vector3(0, 0, 3)), 'a plane from a face cuts away the side the face looks at');
+  ok(!keep(clipPlanes({ box: null, planes: [{ ...pl, off: 1.5 }] }), new THREE.Vector3(0, 0, 1)), 'moving a plane (offset) cuts further in');
+  const down = new THREE.Raycaster(new THREE.Vector3(0.1, 1000, 0.1), new THREE.Vector3(0, -1, 0)), h = hitAt(ms, down);
+  ok(h && h.id != null && h.normal.y > 0.9 && h.verts.length === 3, 'hitAt gives the element, the face normal towards the camera and its corners');
+  const cut = clipPlanes({ box: withFace(box, 'Top', h.point.y - 0.01), planes: [] }), h2 = hitAt(ms, down, null, cut);
+  ok(!h2 || h2.point.y < h.point.y, 'a hit in the cut part is skipped');
+  const ident = (v) => [v.x * 100, v.z * 100];
+  const sn = snap({ point: h.verts[0].clone().add(new THREE.Vector3(0.01, 0, 0)), verts: h.verts }, ident, 10);
+  ok(sn.snapped && sn.point.distanceTo(h.verts[0]) < 1e-9 && !snap({ point: new THREE.Vector3(999, 0, 999), verts: h.verts }, ident, 10).snapped, 'measure snaps to a near corner, not to a far one');
+}
 
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
 process.exit(fails ? 1 : 0);

@@ -3,12 +3,15 @@
 // Home = Isometric, F = Fit. Selection Mode: a left drag draws a window (left to right: elements inside, right to left: elements it
 // touches, BIM-151). projection 'Perspective' | 'Ortho' (BIM-114); rotateType moves the orbit centre before a rotate (ours: the
 // reference names the tool, not its choices). The parent drives it through a ref: view(name), zoomTo(ids).
-// Test hooks: data-view, data-render, data-opacity, data-tris, data-4d (the element states shown), data-paint (coloured elements), data-proj, data-rotate.
+// Sections and measure (B2, BM04): section = { box, planes } clips the view (bim/section.js); the box shows six face handles to drag;
+// tool 'plane' cuts along a clicked face, tool 'measure' measures between two clicks (snapping to face corners; Escape ends).
+// Test hooks: data-view, data-clip (clip planes), data-measure (last distance in metres), data-render, data-opacity, data-tris, data-4d (the element states shown), data-paint (coloured elements), data-proj, data-rotate.
 import React from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { tr } from '../../i18n/index.js';
-import { buildModel, boundsOf, boundsOfIds, viewPose, setRenderMode, setOpacity, select, setHidden, setStates, setColours, setDim, elementAt, elementsInRect, disposeModel } from '../../bim/scene3d.js';
+import { buildModel, boundsOf, boundsOfIds, viewPose, setRenderMode, setOpacity, select, setHidden, setStates, setColours, setDim, elementsInRect, disposeModel } from '../../bim/scene3d.js';
+import { clipPlanes, boxOf, faceCentre, faceAxis, withFace, FACES, planeFromHit, hitAt, snap } from '../../bim/section.js';
 
 const BUTTONS = {
   nav: { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN },
@@ -19,9 +22,9 @@ const BUTTONS = {
 };
 export const ROTATE_TYPES = ['Around Target', 'Around Model Centre', 'Around Selection'];
 
-const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, render, opacity, selected, hidden, locked, settings, labelOf, onPick, onWindow, onContext, onError, states, colours, paint, dim, projection = 'Perspective', rotateType = ROTATE_TYPES[0] }, ref) {
+const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, render, opacity, selected, hidden, locked, settings, labelOf, onPick, onWindow, onContext, onError, states, colours, paint, dim, projection = 'Perspective', rotateType = ROTATE_TYPES[0], section = null, tool = '', onSection, onMeasure, fmtLen = (d) => d.toFixed(2) + ' m' }, ref) {
   const wrap = React.useRef(null), cv = React.useRef(null), s = React.useRef(null);
-  const [view, setView] = React.useState('Isometric'), [tris, setTris] = React.useState(0), [tip, setTip] = React.useState(null), [rect, setRect] = React.useState(null);
+  const [view, setView] = React.useState('Isometric'), [tris, setTris] = React.useState(0), [tip, setTip] = React.useState(null), [rect, setRect] = React.useState(null), [mlab, setMlab] = React.useState(null), [mlen, setMlen] = React.useState('');
 
   React.useEffect(() => {
     const el = cv.current, box = wrap.current;
@@ -39,7 +42,30 @@ const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, ren
     const controls = new OrbitControls(camera, el);
     controls.zoomToCursor = true;
     controls.listenToKeyEvents(el);
-    const draw = () => { renderer.render(scene, camera); setTris(renderer.info.render.triangles); };
+    // a second scene over the clipped model: the section box handles and the measure line are never cut
+    const over = new THREE.Scene(), handles = new THREE.Group(), mline = new THREE.Group();
+    over.add(handles, mline);
+    let measure = { a: null, b: null };
+    const toScreen = (v) => { const q = v.clone().project(camera), rr = el.getBoundingClientRect(); return [(q.x + 1) / 2 * rr.width, (1 - q.y) / 2 * rr.height]; };
+    const draw = () => {
+      renderer.clippingPlanes = s.current ? s.current.planes : [];
+      renderer.render(scene, camera); setTris(renderer.info.render.triangles);
+      renderer.clippingPlanes = []; renderer.autoClear = false; renderer.clearDepth(); renderer.render(over, camera); renderer.autoClear = true;
+      if (measure.a && measure.b) { const m = toScreen(measure.a.clone().add(measure.b).multiplyScalar(0.5)); setMlab({ x: m[0], y: m[1] }); } else setMlab(null);
+    };
+    const handleMat = new THREE.MeshBasicMaterial({ color: accent, depthTest: false }), dotMat = new THREE.MeshBasicMaterial({ color: '#DC2626', depthTest: false }), lineMat = new THREE.LineBasicMaterial({ color: '#DC2626', depthTest: false });
+    const setHandles = (box) => {
+      for (const k of [...handles.children]) { handles.remove(k); k.geometry.dispose(); }
+      if (!box) return;
+      const size = Math.max(...box.max.map((v, i) => v - box.min[i])) * 0.02 || 0.05;
+      for (const f of FACES) { const h = new THREE.Mesh(new THREE.SphereGeometry(size, 12, 8), handleMat); h.position.set(...faceCentre(box, f)); h.userData.face = f; h.renderOrder = 2; handles.add(h); }
+    };
+    const setLine = () => {
+      for (const k of [...mline.children]) { mline.remove(k); k.geometry.dispose(); }
+      const pts = [measure.a, measure.b].filter(Boolean), b = boundsOf(model), r0 = b.isEmpty() ? 0.05 : b.getSize(new THREE.Vector3()).length() * 0.004;
+      for (const q of pts) { const d = new THREE.Mesh(new THREE.SphereGeometry(r0, 10, 6), dotMat); d.position.copy(q); d.renderOrder = 3; mline.add(d); }
+      if (pts.length === 2) { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat); l.renderOrder = 3; mline.add(l); }
+    };
     // the ortho frustum shows what the perspective camera shows at the target's distance
     const fitOrtho = () => {
       const d = persp.position.distanceTo(controls.target), h = d * Math.tan(THREE.MathUtils.degToRad(persp.fov / 2)), w = h * persp.aspect;
@@ -73,7 +99,7 @@ const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, ren
     const ro = new ResizeObserver(size); ro.observe(box);
     controls.addEventListener('change', draw);
     controls.addEventListener('start', () => setView(''));
-    let down = null, win = null, hoverReq = 0;
+    let down = null, win = null, hoverReq = 0, drag = null;
     const ndc = (x, y) => { const r = el.getBoundingClientRect(); return [((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1]; };
     const rayAt = (e) => {
       const r = el.getBoundingClientRect(), ray = new THREE.Raycaster();
@@ -82,6 +108,15 @@ const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, ren
     };
     const pd = (e) => {
       down = [e.clientX, e.clientY]; setTip(null);
+      // a section box handle: drag along its axis, the cut follows the pointer
+      if (e.button === 0 && handles.children.length) {
+        const hh = rayAt(e)[0].intersectObjects(handles.children, false)[0];
+        if (hh) {
+          const f = hh.object.userData.face, box = s.current.section.box, c = new THREE.Vector3(...faceCentre(box, f)), ax = new THREE.Vector3(...faceAxis(f));
+          const a = toScreen(c), b = toScreen(c.clone().add(ax)), sv = [b[0] - a[0], b[1] - a[1]], len2 = sv[0] * sv[0] + sv[1] * sv[1];
+          if (len2 > 1e-6) { drag = { f, box, x: e.clientX, y: e.clientY, sv, len2, start: c.getComponent(faceAxis(f).indexOf(1)) }; controls.enabled = false; el.setPointerCapture && el.setPointerCapture(e.pointerId); return; }
+        }
+      }
       if (s.current.mode === 'select' && e.button === 0) { win = [e.clientX, e.clientY]; el.setPointerCapture && el.setPointerCapture(e.pointerId); return; }
       // Set Rotate Type: the orbit centre moves to the model or the selection before a rotate (the view re-centres on it)
       const rt = s.current.rotateType, sel = s.current.selected || [];
@@ -92,13 +127,15 @@ const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, ren
     };
     // hover tooltip (General Settings): one ray per animation frame, never while a button is held
     const pm = (e) => {
+      if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y, t = (dx * drag.sv[0] + dy * drag.sv[1]) / drag.len2; s.current.onSection({ ...s.current.section, box: withFace(drag.box, drag.f, drag.start + t) }); return; }
       if (win && e.buttons & 1) { const r = el.getBoundingClientRect(); setRect({ x: Math.min(win[0], e.clientX) - r.left, y: Math.min(win[1], e.clientY) - r.top, w: Math.abs(e.clientX - win[0]), h: Math.abs(e.clientY - win[1]), touching: e.clientX < win[0] }); return; }
       if (!s.current.tooltip || e.buttons) return;
       cancelAnimationFrame(hoverReq);
-      hoverReq = requestAnimationFrame(() => { const [ray, x, y] = rayAt(e), id = elementAt(model, ray); setTip(id == null ? null : { id, x, y }); });
+      hoverReq = requestAnimationFrame(() => { const [ray, x, y] = rayAt(e), id = (hitAt(model, ray, null, s.current.planes) || {}).id ?? null; setTip(id == null ? null : { id, x, y }); });
     };
     const pl = () => { cancelAnimationFrame(hoverReq); setTip(null); };
     const pu = (e) => {
+      if (drag) { drag = null; controls.enabled = true; return; }
       if (win && e.button === 0) {
         const start = win; win = null; setRect(null);
         if (Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 4) {
@@ -108,30 +145,45 @@ const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, ren
         }
       }
       if (!down || e.button !== 0 || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
-      s.current.pick(elementAt(model, rayAt(e)[0], s.current.locked));
+      const tl = s.current.tool, hit = hitAt(model, rayAt(e)[0], tl ? null : s.current.locked, s.current.planes);
+      if (tl === 'plane') { if (hit) s.current.onSection({ ...(s.current.section || { box: null }), planes: [...((s.current.section && s.current.section.planes) || []), planeFromHit(hit.point, hit.normal)] }); return; }
+      if (tl === 'measure') {
+        if (!hit) return;
+        const q = snap(hit, toScreen).point;
+        if (!measure.a || measure.b) measure = { a: q, b: null }; else measure = { ...measure, b: q };
+        setLine(); draw();
+        const d = measure.b ? measure.a.distanceTo(measure.b) : null;
+        setMlen(d == null ? '' : String(Math.round(d * 1e6) / 1e6)); s.current.onMeasure(d);
+        return;
+      }
+      s.current.pick(hit ? hit.id : null);
     };
     // viewport right-click (BIM-153): only a click, not the end of a right-drag pan
     const cm = (e) => {
       e.preventDefault();
       if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
       const r = el.getBoundingClientRect();
-      s.current.onContext({ id: elementAt(model, rayAt(e)[0], s.current.locked), x: e.clientX, y: e.clientY, left: e.clientX - r.left, top: e.clientY - r.top });
+      s.current.onContext({ id: (hitAt(model, rayAt(e)[0], s.current.locked, s.current.planes) || {}).id ?? null, x: e.clientX, y: e.clientY, left: e.clientX - r.left, top: e.clientY - r.top });
     };
     const key = (e) => {
+      if (e.key === 'Escape' && (measure.a || s.current.tool === 'measure')) { measure = { a: null, b: null }; setLine(); draw(); setMlen(''); s.current.onMeasure(null, true); return; }
       if (e.key === 'Home') { e.preventDefault(); go('Isometric'); } else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); go('Fit'); }
       else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) { e.preventDefault(); const r = el.getBoundingClientRect(); s.current.onContext({ id: null, x: r.left + r.width / 2, y: r.top + r.height / 2, keyboard: true }); }
     };
     el.addEventListener('pointerdown', pd); el.addEventListener('pointerup', pu); el.addEventListener('keydown', key); el.addEventListener('pointermove', pm); el.addEventListener('pointerleave', pl); el.addEventListener('contextmenu', cm);
-    s.current = { model, controls, draw, go, project, pick: () => {}, onWindow: () => {}, onContext: () => {}, locked: new Set(), tooltip: false, mode: 'nav', rotateType: ROTATE_TYPES[0], selected: [] };
+    s.current = { model, controls, draw, go, project, setHandles, clearMeasure: () => { measure = { a: null, b: null }; setLine(); setMlen(''); }, pick: () => {}, onWindow: () => {}, onContext: () => {}, onSection: () => {}, onMeasure: () => {}, locked: new Set(), tooltip: false, mode: 'nav', rotateType: ROTATE_TYPES[0], selected: [], planes: [], section: null, tool: '' };
     size(); go('Isometric');
     return () => {
       ro.disconnect(); controls.dispose();
       el.removeEventListener('pointerdown', pd); el.removeEventListener('pointerup', pu); el.removeEventListener('keydown', key); el.removeEventListener('pointermove', pm); el.removeEventListener('pointerleave', pl); el.removeEventListener('contextmenu', cm); cancelAnimationFrame(hoverReq);
+      setHandles(null); measure = { a: null, b: null }; setLine(); [handleMat, dotMat, lineMat].forEach(m => m.dispose());
       disposeModel(model); renderer.dispose(); s.current = null;
     };
   }, [meshes]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  React.useEffect(() => { if (s.current) Object.assign(s.current, { pick: onPick, onWindow: onWindow || (() => {}), onContext: onContext || (() => {}) }); }, [onPick, onWindow, onContext, meshes]);
+  React.useEffect(() => { if (s.current) Object.assign(s.current, { pick: onPick, onWindow: onWindow || (() => {}), onContext: onContext || (() => {}), onSection: onSection || (() => {}), onMeasure: onMeasure || (() => {}) }); }, [onPick, onWindow, onContext, onSection, onMeasure, meshes]);
+  React.useEffect(() => { const c = s.current; if (c) { c.section = section; c.planes = clipPlanes(section); c.setHandles(section && section.box); c.draw(); } }, [section, meshes]);
+  React.useEffect(() => { const c = s.current; if (c) { c.tool = tool; if (tool !== 'measure') { c.clearMeasure(); c.draw(); } } }, [tool, meshes]);
   React.useEffect(() => { const c = s.current; if (c) { c.mode = mode; c.controls.mouseButtons = BUTTONS[mode] || BUTTONS.nav; } }, [mode, meshes]);
   React.useEffect(() => { if (s.current) s.current.rotateType = rotateType; }, [rotateType, meshes]);
   React.useEffect(() => { const c = s.current; if (c) c.project(projection); }, [projection, meshes]);
@@ -145,14 +197,15 @@ const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, ren
   React.useEffect(() => { const c = s.current; if (c && (dim || c.model.dim)) { setDim(c.model, dim || null); c.draw(); } }, [dim, meshes]);
   React.useEffect(() => { if (s.current) { s.current.locked = locked || new Set(); s.current.tooltip = !!(settings && settings.tooltip); if (!s.current.tooltip) setTip(null); } }, [locked, settings, meshes]);
   React.useEffect(() => { const c = s.current; if (c && settings) { c.model.highlight.color.set(settings.selection); c.draw(); } }, [settings, meshes]);
-  React.useImperativeHandle(ref, () => ({ view: (name) => s.current && s.current.go(name), zoomTo: (ids) => s.current && ids.length && s.current.go('Fit', ids) }), []);
+  React.useImperativeHandle(ref, () => ({ view: (name) => s.current && s.current.go(name), zoomTo: (ids) => s.current && ids.length && s.current.go('Fit', ids), box: (ids) => (s.current ? boxOf(ids && ids.length ? boundsOfIds(s.current.model, ids) : boundsOf(s.current.model)) : null) }), []);
 
   return (
     <div ref={wrap} className={'bim-3d bg-' + ((settings && settings.background) || 'Gradient').toLowerCase()} data-testid="bim-3d" data-view={view} data-render={render} data-opacity={opacity} data-tris={tris} data-mode={mode}
-      data-4d={states ? [...states.values()].sort().join() : ''} data-proj={projection} data-rotate={rotateType} data-dim={dim ? dim.size : ''} data-paint={paint ? paint.colours.size + (paint.only ? ' only' : '') : ''}>
+      data-4d={states ? [...states.values()].sort().join() : ''} data-proj={projection} data-rotate={rotateType} data-dim={dim ? dim.size : ''} data-paint={paint ? paint.colours.size + (paint.only ? ' only' : '') : ''} data-clip={clipPlanes(section).length} data-tool={tool} data-measure={mlen}>
       <canvas ref={cv} tabIndex={0} role="img" aria-label={label} aria-describedby="bim-3d-keys" data-testid="bim-canvas" />
       <span id="bim-3d-keys" hidden>{tr('ws.bim.keys')}</span>
       {rect ? <div className={'bim-rect' + (rect.touching ? ' touch' : '')} data-testid="bim-rect" style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }} /> : null}
+      {mlab && mlen ? <div className="bim-mlab" data-testid="bim-mlab" style={{ left: mlab.x, top: mlab.y }}>{fmtLen(Number(mlen))}</div> : null}
       {tip ? <div className="bim-tip" role="tooltip" style={{ left: tip.x + 12, top: tip.y + 12 }} data-testid="bim-tip">{labelOf ? labelOf(tip.id) : '#' + tip.id}</div> : null}
     </div>
   );
