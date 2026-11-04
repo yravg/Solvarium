@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-skin="neutral">
+<head>
+<meta charset="utf-8">
+<title>IS19 Export with zone and methodology as activity codes, and BI tables</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="a2.css">
+<link rel="stylesheet" href="is.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="board"><div class="hd"><div class="hdt"><span class="ey"><span class="tier">S5</span>IS19 · INTELLIGENT SCHEDULING</span><h1 class="ttl">Export with zone and methodology as activity codes, and BI tables</h1><p class="ext"><b>Extends:</b> Export to P6 (XER / P6 XML write activity codes), xlsx export</p><p class="ext">Lives in: The Export to P6 dialog gains a generator mapping; Report ▸ BI tables.</p></div><div class="vw" role="group" aria-label="Compare"><button type="button" aria-pressed="{{is_x}}" onClick="{{go_x}}">Mapping</button></div></div><div class="rw"><div class="win">
+<sc-if value="{{is_x}}" hint-placeholder-val="{{ true }}"><div class="v"><img src="img/c-top.png" width="1100" height="155" alt="Solvarium title row, ribbon and project tab row"><div class="mid"><div class="rail"><img src="img/c-rail.png" width="18" height="520" alt="Left icon rail"></div><main class="pg"><div class="part" style=""><span class="parttag">PARTIAL</span><div class="aw" style="width:1030px;height:440px;"><div class="at"><b>Export to P6</b><span class="s">· generated schedule</span><span class="sp"></span><i>⤢</i><i>✕</i></div><div class="ab"><div class="mp"><table class="tbl"><colgroup><col style="width:220px"><col style="width:320px"><col style="width:160px"></colgroup><thead><tr><th>Solvarium field</th><th>P6</th><th>Values</th></tr></thead><tbody><tr><td>Zone path</td><td>Activity code "ZONE" (project)</td><td>14</td></tr><tr><td>Methodology item</td><td>Activity code "METH"</td><td>6</td></tr><tr><td>gen_key</td><td>UDF "GENKEY" (text)</td><td>one per task</td></tr><tr><td>WBS</td><td>WBS (template order)</td><td>22 nodes</td></tr></tbody></table><div class="isnew" style=""><span class="newtag">NEW</span><span class="ck"><i class="on">✓</i>Also write flat BI tables (tasks, cost by zone, EV by period) as xlsx</span></div><span class="note-s">A re-import of this XER gives the same activity count, links and codes.</span></div></div><div class="af"><span class="sp"></span><button type="button" class="b2">Cancel</button><button type="button" class="b2 go">Export</button></div></div><div class="note pn" data-pin><b>Exists:</b> XER / P6 XML / xlsx export with activity codes · <b>Missing:</b> zone and methodology codes, gen_key UDF, BI tables</div></div><div class="nflow"><div class="note" style="position:static;max-width:none"><b>Mapping</b>: zone path and methodology item become P6 activity codes; gen_key a UDF; WBS in template order.</div><div class="note" style="position:static;max-width:none"><b>BI tables</b>: flat xlsx for dashboards.</div></div></main><div class="rail r"><img src="img/c-rrail.png" width="18" height="520" alt="Right icon rail"></div></div><img src="img/c-status.png" width="1100" height="15" alt="Status bar"></div></sc-if>
+</div><div class="aside">
+<div class="card"><span class="lbl">What it must show</span><ul class="must"><li>Zone and methodology as activity codes</li><li>gen_key as UDF</li><li>WBS in template order</li><li>Round trip keeps count, links, codes</li><li>Flat BI tables</li></ul></div>
+<div class="card"><span class="lbl">Motion</span><div class="motion"><div class="m"><span>Export</span><span>progress</span></div><div class="m"><span>Reduce Motion</span><span>same</span></div></div></div>
+<div class="card"><span class="lbl">Stories</span><div class="stories"><div class="sto"><div class="sti"><span class="sid">SOLIS-075</span><span class="src">SOLIS</span><span class="stat partial">Partial</span></div><span class="stt">Generator codes on export</span><span class="gap"><b>Exists:</b> XER / P6 XML activity codes · <b>Missing:</b> zone / methodology mapping</span></div><div class="sto"><div class="sti"><span class="sid">SOLIS-076</span><span class="src">SOLIS</span><span class="stat new">New</span></div><span class="stt">BI flat tables</span></div></div></div>
+<div class="card"><span class="lbl">Where it lives</span><div class="where"><span><b>Screen:</b> Export to P6 dialog.</span><span><b>Covers:</b> V35, B006; AT6.</span></div></div>
+</div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1600}}'>
+class Component extends DCLogic {
+state = { v: 'x' };
+renderVals() {
+const v = this.state.v;
+return { is_x: v === 'x', go_x: () => this.setState({ v: 'x' }) };
+}
+}
+</script>
+</body>
+</html>

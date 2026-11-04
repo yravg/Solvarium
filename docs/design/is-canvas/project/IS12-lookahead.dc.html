@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-skin="neutral">
+<head>
+<meta charset="utf-8">
+<title>IS12 Look-ahead for a period, grouped by any fields</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="a2.css">
+<link rel="stylesheet" href="is.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="board"><div class="hd"><div class="hdt"><span class="ey"><span class="tier">S5</span>IS12 · INTELLIGENT SCHEDULING</span><h1 class="ttl">Look-ahead for a period, grouped by any fields</h1><p class="ext"><b>Extends:</b> analysis/lookahead (period selection), Skedy next-month look-ahead preset</p><p class="ext">Lives in: <b>Schedule</b> ribbon ▸ Look-ahead (new window); the Skedy preset opens it.</p></div><div class="vw" role="group" aria-label="Compare"><button type="button" aria-pressed="{{is_la}}" onClick="{{go_la}}">Grouped</button></div></div><div class="rw"><div class="win">
+<sc-if value="{{is_la}}" hint-placeholder-val="{{ true }}"><div class="v"><img src="img/c-top.png" width="1100" height="155" alt="Solvarium title row, ribbon and project tab row"><div class="mid"><div class="rail"><img src="img/c-rail.png" width="18" height="520" alt="Left icon rail"></div><main class="pg"><div class="part" style=""><span class="parttag">PARTIAL</span><div class="aw" style="width:1030px;height:520px;"><div class="at"><b>Look-ahead</b><span class="s">· 4 weeks from the data date</span><span class="sp"></span><i>⤢</i><i>✕</i></div><div class="cb"><div class="fl"><span class="in">04/11/2026 – 01/12/2026<span style="color:#737373">▾</span></span></div><span class="seg"><span>2 weeks</span><span class="on">4 weeks</span><span>6 weeks</span><span>Month</span></span><span class="sep"></span>Group by <span class="chip k">Month</span><span class="chip k">Subcontractor</span><span class="chip k">Building</span><span class="chip k">Level</span><span class="chip">+</span></div><div class="ab"><div class="mp"><table class="tbl"><colgroup><col style="width:360px"><col style="width:80px"><col style="width:80px"><col style="width:220px"><col style="width:150px"></colgroup><thead><tr><th>Group / task</th><th>Start</th><th>Finish</th><th>Qty in period</th><th>Cost in period</th></tr></thead><tbody><tr><td><b>November 2026</b></td><td></td><td></td><td></td><td><b>£ 214,300</b></td></tr><tr><td>&nbsp;&nbsp;&nbsp;<b>Concrete Co</b></td><td></td><td></td><td></td><td>£ 162,000</td></tr><tr><td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Building 01 / Level 3</td><td></td><td></td><td></td><td></td></tr><tr><td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Slabs – Level 3</td><td>06/11</td><td>12/11</td><td>70 m3</td><td>£ 9,800</td></tr><tr><td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Columns – Level 4</td><td>13/11</td><td>19/11</td><td>30 of 38 m3 (pro-rated)</td><td>£ 5,400</td></tr><tr><td>&nbsp;&nbsp;&nbsp;<b>Masonry Ltd</b></td><td></td><td></td><td></td><td>£ 52,300</td></tr><tr><td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Building 01 / Level 1</td><td></td><td></td><td></td><td></td></tr><tr><td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Walls – Level 1</td><td>04/11</td><td>15/11</td><td>310 m2</td><td>£ 18,600</td></tr></tbody></table></div></div><div class="af"><span>Tasks overlapping the period; quantities pro-rated by overlap.</span><span class="sp"></span><button type="button" class="b2">Save as filters</button><button type="button" class="b2">Export xlsx</button><button type="button" class="b2 go">Share</button></div></div><div class="note pn" data-pin><b>Exists:</b> look-ahead period selection and Skedy preset · <b>Missing:</b> group by any fields, pro-rated qty, saved filters, xlsx</div></div><div class="nflow"><div class="note" style="position:static;max-width:none"><b>Period</b>: date range or a preset from the data date.</div><div class="note" style="position:static;max-width:none"><b>Group by</b> chips in order: Month, Subcontractor, Building, Level; drag to reorder.</div><div class="note" style="position:static;max-width:none"><b>Save as filters</b>, one per group; <b>Export xlsx</b> as shown.</div></div></main><div class="rail r"><img src="img/c-rrail.png" width="18" height="520" alt="Right icon rail"></div></div><img src="img/c-status.png" width="1100" height="15" alt="Status bar"></div></sc-if>
+</div><div class="aside">
+<div class="card"><span class="lbl">What it must show</span><ul class="must"><li>Date range and presets</li><li>Group by ordered field chips</li><li>Qty and cost pro-rated by overlap</li><li>Save groups as filters</li><li>Export xlsx</li></ul></div>
+<div class="card"><span class="lbl">Motion</span><div class="motion"><div class="m"><span>Regroup</span><span>rows reorder 150 ms</span></div><div class="m"><span>Reduce Motion</span><span>instant</span></div></div></div>
+<div class="card"><span class="lbl">Stories</span><div class="stories"><div class="sto"><div class="sti"><span class="sid">SOLIS-071</span><span class="src">SOLIS</span><span class="stat partial">Partial</span></div><span class="stt">Look-ahead grouped by fields</span><span class="gap"><b>Exists:</b> analysis/lookahead, Skedy preset · <b>Missing:</b> grouping, pro-rating, filters, xlsx</span></div></div></div>
+<div class="card"><span class="lbl">Where it lives</span><div class="where"><span><b>Screen:</b> new window Look-ahead.</span><span><b>Covers:</b> V37, V38, B034; B8.6; W4; Q8.</span></div></div>
+</div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1600}}'>
+class Component extends DCLogic {
+state = { v: 'la' };
+renderVals() {
+const v = this.state.v;
+return { is_la: v === 'la', go_la: () => this.setState({ v: 'la' }) };
+}
+}
+</script>
+</body>
+</html>

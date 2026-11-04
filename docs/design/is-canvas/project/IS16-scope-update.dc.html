@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-skin="neutral">
+<head>
+<meta charset="utf-8">
+<title>IS16 Scope update: match old and new sources, decide on missing rows</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="a2.css">
+<link rel="stylesheet" href="is.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="board"><div class="hd"><div class="hdt"><span class="ey"><span class="tier">S7</span>IS16 · INTELLIGENT SCHEDULING</span><h1 class="ttl">Scope update: match old and new sources, decide on missing rows</h1><p class="ext"><b>Extends:</b> BoQ to zones (F186) saved mapping by header names</p><p class="ext">Lives in: BoQ to zones ▸ <b>Update scope</b>.</p></div><div class="vw" role="group" aria-label="Compare"><button type="button" aria-pressed="{{is_up}}" onClick="{{go_up}}">Match</button></div></div><div class="rw"><div class="win">
+<sc-if value="{{is_up}}" hint-placeholder-val="{{ true }}"><div class="v"><img src="img/c-top.png" width="1100" height="155" alt="Solvarium title row, ribbon and project tab row"><div class="mid"><div class="rail"><img src="img/c-rail.png" width="18" height="520" alt="Left icon rail"></div><main class="pg"><div class="isnew" style=""><span class="newtag">NEW</span><div class="aw" style="width:1030px;height:480px;"><div class="at"><b>Update scope</b><span class="s">· BoQ rev 1 → BoQ rev 2</span><span class="sp"></span><i>⤢</i><i>✕</i></div><div class="ab"><div class="mp"><table class="tbl"><colgroup><col style="width:360px"><col style="width:360px"><col style="width:160px"></colgroup><thead><tr><th>Old source</th><th>New source</th><th>Match</th></tr></thead><tbody><tr><td>Frame BoQ rev 1.xlsx · sheet BoQ</td><td>Frame BoQ rev 2.xlsx · sheet BoQ</td><td><span class="pill ok">same headers</span></td></tr><tr><td>Facade BoQ.csv</td><td>(none)</td><td><span class="pill warn">no new file</span></td></tr></tbody></table><div class="kp4"><div>Rows matched<b>998</b></div><div>Changed qty<b>14</b></div><div>New rows<b>6</b></div><div>Missing rows<b>10</b></div></div><div class="fl">Missing rows <span class="seg"><span>Delete</span><span>Keep</span><span class="on">Keep and tag "removed"</span></span></div><span class="note-s">Rows match by code and zone tags; a changed description does not break a match.</span></div></div><div class="af"><span>Then: re-price into a new cost version (IS17) and Regenerate (IS09).</span><span class="sp"></span><button type="button" class="b2">Cancel</button><button type="button" class="b2 go">Update scope</button></div></div></div><div class="nflow"><div class="note" style="position:static;max-width:none"><b>Match sources</b> old to new; counts of matched, changed, new, missing rows.</div><div class="note" style="position:static;max-width:none"><b>Missing rows</b>: delete, keep, or keep and tag.</div></div></main><div class="rail r"><img src="img/c-rrail.png" width="18" height="520" alt="Right icon rail"></div></div><img src="img/c-status.png" width="1100" height="15" alt="Status bar"></div></sc-if>
+</div><div class="aside">
+<div class="card"><span class="lbl">What it must show</span><ul class="must"><li>Old to new source matching</li><li>Counts matched / changed / new / missing</li><li>Missing policy: delete, keep, keep and tag</li><li>One undo step; next steps named</li></ul></div>
+<div class="card"><span class="lbl">Motion</span><div class="motion"><div class="m"><span>Match</span><span>counts roll</span></div><div class="m"><span>Reduce Motion</span><span>counts appear</span></div></div></div>
+<div class="card"><span class="lbl">Stories</span><div class="stories"><div class="sto"><div class="sti"><span class="sid">SOLIS-072</span><span class="src">SOLIS</span><span class="stat new">New</span></div><span class="stt">Scope update with match sources and missing policy</span></div></div></div>
+<div class="card"><span class="lbl">Where it lives</span><div class="where"><span><b>Screen:</b> BoQ to zones window, new mode.</span><span><b>Covers:</b> V39, V40; W5.</span></div></div>
+</div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1600}}'>
+class Component extends DCLogic {
+state = { v: 'up' };
+renderVals() {
+const v = this.state.v;
+return { is_up: v === 'up', go_up: () => this.setState({ v: 'up' }) };
+}
+}
+</script>
+</body>
+</html>

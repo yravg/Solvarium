@@ -1,6 +1,6 @@
 # Roadmap: Intelligent Scheduling (schedule generator from scope, methodology and zones)
 
-Source: PRD rev B "Intelligent Scheduling module for Solvarium" (owner's Drive, PRD-Solvarium-Intelligent-Scheduling-revB.pdf, 3 Nov 2026), written clean-room from the BEXEL Learn Live Day 04 webinar (youtube ZVbCkgO2hOE). No vendor code, assets or text ship. Live state: [docs/handoff/intelligent-scheduling.md](../handoff/intelligent-scheduling.md).
+Source: PRD rev B "Intelligent Scheduling module for Solvarium" (owner's Drive, PRD-Solvarium-Intelligent-Scheduling-revB.pdf, 3 Nov 2026), written clean-room from the BEXEL Learn Live Day 04 webinar (youtube ZVbCkgO2hOE). No vendor code, assets or text ship. Live state: [docs/handoff/intelligent-scheduling.md](../handoff/intelligent-scheduling.md). Every item with its screen, status and stage: [docs/requirements/intelligent-scheduling.coverage.md](../requirements/intelligent-scheduling.coverage.md); every screen is drawn in docs/design/is-canvas (boards IS01 to IS20).
 
 ## Goal
 
@@ -26,6 +26,7 @@ A planner defines a methodology (order of work types, two levels) and zone sets 
 | S4 | Regeneration (8.5): diff by gen_key, keep ids, progress and manual overrides, never delete started work, % DUR lags recomputed | PRD acceptance 5 (10 rows removed = 10 changes, manual crane task and its SS link kept) |
 | S5 | Views: line of balance by zone (062), look-ahead grouped by fields (071), custom task fields (054), zone / methodology as P6 activity codes on export (075) | PRD acceptance 6 (XER round trip keeps count, links, codes) |
 | S6 | IFC scope and 4D/period map (003, 065) | later; not planned in detail |
+| S7 (proposed, owner to confirm) | Cost versions and snapshots (010, 074), task activities and daily output Sum / Max (052, 053), range levelling (070), library exchange (025), scope update (072), BI tables (076) | boards IS10, IS13, IS15, IS16, IS17, IS19 built as drawn |
 
 Performance (PRD acceptance 7): 5,000 leaves generated and written under 30 s; checked from S1 on with a synthetic 5,000-leaf case.
 

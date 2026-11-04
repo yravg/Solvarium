@@ -31,5 +31,15 @@ for (const scheme of ['light', 'dark']) {
   await pg.screenshot({ path: IMG + 'b-f185-zones-' + scheme + '.png' });
   await ctx.close();
 }
+// Before views of the screens the Intelligent Scheduling boards change: each window alone in the harness, light, 1100 x 691
+for (const f of ['F01', 'F19', 'F49', 'F72', 'F18', 'F05']) {
+  const ctx = await b.newContext({ viewport: { width: 1100, height: 691 }, deviceScaleFactor: 1, colorScheme: 'light' });
+  await ctx.addInitScript(skip);
+  const pg = await ctx.newPage(); pg.on('pageerror', e => errs.push(f + ': ' + e.message));
+  await pg.goto(BASE + '/ws-harness.html?f=' + f);
+  await pg.waitForSelector(`[data-ws-harness="${f}"]`, { timeout: 90000 }); await pg.waitForTimeout(2500);
+  await pg.screenshot({ path: IMG + 'b-' + f.toLowerCase() + '.png' });
+  await ctx.close();
+}
 console.log('errs', errs.slice(0, 3));
 await b.close();
