@@ -20,6 +20,7 @@ export const GROUPS = [
   { id: 'report', tabs: ['reports'] },
   { id: 'planlab', tabs: ['planlab'] },
   { id: 'fuse', tabs: [] },
+  { id: 'model', tabs: [] }, // Model (owner, 4 Nov): ALICE and Intelligent Scheduling as one workflow; no screen of its own, its views open windows (ribbon.js MODEL)
   { id: 'addins', tabs: ['addins'] }, // CPA board CP01: the Add-ins page is the Store (F171 as a page); the other add-in windows stay on its ribbon
   { id: 'community', tabs: ['community'] }, // CPA board CP06: Community as its own top tab (F174 as a page), as zzTakeOff puts it
   { id: 'new', tabs: [] }, // no screen either: what shipped in the last days, from the What's new registry

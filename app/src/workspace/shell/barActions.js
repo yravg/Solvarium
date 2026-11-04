@@ -14,7 +14,7 @@ export const itemClick = (it, app, tabs) => it.onClick || (() => (it.act.do === 
 export function runAct(app, act, o = {}) {
   const st = app.state;
   switch (act.do) {
-    case 'open': return app.wsOpen(act.id, act.props);
+    case 'open': return app.wsOpen(act.id, act.fresh ? { ...act.props, token: Date.now() } : act.props); // fresh: a deep link re-selects its tab / row on every click (Model views)
     case 'tab': return app.setState({ tab: act.tab, menu: null });
     case 'pane': { const P = getPanels(); P.patchView('insp', st.tab, { tab: act.k }); return P.patch('insp', { open: true, folded: false }); }
     case 'sub': return app.setState(s => ({ tab: act.tab, menu: null, sub: { ...s.sub, [act.tab]: act.sub } }));
