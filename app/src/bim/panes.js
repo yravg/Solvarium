@@ -50,3 +50,16 @@ export function modelStats({ spatial, index }) {
   const fam = new Set(index.map(e => e.cls + '\u0000' + e.family)), sys = new Set(index.flatMap(e => e.systems.map(s => s.id)));
   return { elements: index.length, buildings: count('IfcBuilding'), storeys: count('IfcBuildingStorey'), categories: new Set(index.map(e => e.cls)).size, families: fam.size, systems: sys.size };
 }
+
+// Level Map (BIM-166)
+/** [{ id, name, storeys: [{ id, name, ids }] }] from the spatial tree; ids = elements under the storey (with geometry) */
+export function storeysOf(spatial, index) {
+  const have = new Set(index.map(e => e.id)), out = [];
+  const under = (n, acc) => { if (have.has(n.id)) acc.push(n.id); (n.children || []).forEach(c => under(c, acc)); return acc; };
+  const walk = (n) => {
+    if (/^IfcBuilding$/i.test(n.type || '')) out.push({ id: n.id, name: n.name || 'Building', storeys: (n.children || []).filter(c => /storey/i.test(c.type || '')).map(c => ({ id: c.id, name: c.name || 'Storey', ids: under(c, []) })) });
+    else (n.children || []).forEach(walk);
+  };
+  if (spatial) walk(spatial);
+  return out;
+}

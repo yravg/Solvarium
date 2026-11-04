@@ -29,10 +29,10 @@ export function FindDialog({ index, selected, onFind, onSelect, onCreate, create
     } catch (x) { setErr((x && x.message) || String(x)); } finally { setBusy(false); }
   };
   return (
-    <Dialog title="Find Elements" onClose={onClose} width={520} testid="bim-find">
+    <Dialog title={tr('ws.bim.t_find_elements')} onClose={onClose} width={520} testid="bim-find">
       <form className="bim-form" onSubmit={find}>
-        <Row label="Source"><select value={q.source} onChange={set('source')} data-testid="bim-find-source"><option value="all">Entire Project</option><option value="sel" disabled={!selected.length}>{tr('ws.bim.find_sel', { n: selected.length })}</option></select></Row>
-        <Row label="Category"><select value={q.cls} onChange={set('cls')} data-testid="bim-find-cls"><option value="">All</option>{cats.map(c => <option key={c} value={c}>{c}</option>)}</select></Row>
+        <Row label={tr('ws.bim.t_source')}><select value={q.source} onChange={set('source')} data-testid="bim-find-source"><option value="all">{tr('ws.bim.t_entire_project')}</option><option value="sel" disabled={!selected.length}>{tr('ws.bim.find_sel', { n: selected.length })}</option></select></Row>
+        <Row label={tr('ws.bim.t_category')}><select value={q.cls} onChange={set('cls')} data-testid="bim-find-cls"><option value="">{tr('ws.bim.t_all')}</option>{cats.map(c => <option key={c} value={c}>{c}</option>)}</select></Row>
         <div className="bim-rule">
           <select aria-label={tr('ws.bim.find_field')} value={q.field} onChange={e => setQ(x => ({ ...x, field: e.target.value }))} data-testid="bim-find-field">{FIELDS.map(f => <option key={f}>{f}</option>)}</select>
           {q.field === 'Property' ? <input aria-label={tr('ws.bim.find_prop')} placeholder={tr('ws.bim.find_prop')} value={q.prop} onChange={set('prop')} data-testid="bim-find-prop" /> : null}
@@ -41,9 +41,9 @@ export function FindDialog({ index, selected, onFind, onSelect, onCreate, create
         </div>
         {need || needProp ? <p className="bim-note">{tr(needProp ? 'ws.bim.find_need_prop' : 'ws.bim.find_need_value')}</p> : null}
         <Btns>
-          <button type="button" className="bim-btn" onClick={() => { setQ(blank); setRes(null); setErr(''); }} data-testid="bim-find-new">New Search</button>
-          <button type="submit" className="bim-btn primary" aria-disabled={need || needProp || busy ? 'true' : undefined} data-testid="bim-find-go">Find</button>
-          <button type="button" className="bim-btn" data-testid="bim-find-create" aria-disabled={onCreate && res && res.length ? undefined : 'true'} title={!onCreate ? createWhy : !res || !res.length ? tr('ws.bim.find_first') : 'Create Selection Set'} onClick={onCreate && res && res.length ? () => onCreate(res) : undefined}>Create Selection Set</button>
+          <button type="button" className="bim-btn" onClick={() => { setQ(blank); setRes(null); setErr(''); }} data-testid="bim-find-new">{tr('ws.bim.t_new_search')}</button>
+          <button type="submit" className="bim-btn primary" aria-disabled={need || needProp || busy ? 'true' : undefined} data-testid="bim-find-go">{tr('ws.bim.t_find')}</button>
+          <button type="button" className="bim-btn" data-testid="bim-find-create" aria-disabled={onCreate && res && res.length ? undefined : 'true'} title={!onCreate ? createWhy : !res || !res.length ? tr('ws.bim.find_first') : tr('ws.bim.t_create_set')} onClick={onCreate && res && res.length ? () => onCreate(res) : undefined}>{tr('ws.bim.t_create_set')}</button>
         </Btns>
       </form>
       {err ? <p className="bim-err" role="alert">{err}</p> : null}
@@ -51,7 +51,7 @@ export function FindDialog({ index, selected, onFind, onSelect, onCreate, create
       {res ? (
         <div className="bim-res" data-testid="bim-find-res">
           <p role="status"><b>{tr('ws.bim.found', { n: res.length })}</b>{res.length ? ' · ' + tr('ws.bim.found_sel') : ''}</p>
-          {res.length ? <table className="bim-kv"><thead><tr><th>Name</th><th>Category</th><th>Family</th></tr></thead><tbody>
+          {res.length ? <table className="bim-kv"><thead><tr><th>{tr('ws.bim.t_name')}</th><th>{tr('ws.bim.t_category')}</th><th>{tr('ws.bim.t_family')}</th></tr></thead><tbody>
             {res.slice(0, 200).map(id => { const e = byId.get(id) || { id, cls: '', family: '' }; return <tr key={id}><td><button type="button" className="bim-link" onClick={() => onSelect([id])}>{e.name || e.cls.replace(/^Ifc/, '') + ' #' + id}</button></td><td>{e.cls}</td><td>{e.family}</td></tr>; })}
           </tbody></table> : null}
           {res.length > 200 ? <p className="bim-note">{tr('ws.bim.found_more', { n: res.length - 200 })}</p> : null}
@@ -73,14 +73,14 @@ export function InfoDialog({ name, model, project, onClose }) {
       ['Selection sets', setsOf(project).filter(s => s.kind !== 'folder').length], ['Schedules', project ? tr('ws.bim.info_sched', { n: acts }) : '0']],
   };
   return (
-    <Dialog title="Project Information" onClose={onClose} width={460} testid="bim-info">
-      <div className="bim-be-tabs" role="tablist" aria-label="Project Information">{INFO_TABS.map(t => <button type="button" key={t} role="tab" aria-selected={t === tab} data-testid={'bim-info-' + t.toLowerCase().replace(/ /g, '-')} onClick={() => setTab(t)}>{t}</button>)}</div>
+    <Dialog title={tr('ws.bim.t_project_information')} onClose={onClose} width={460} testid="bim-info">
+      <div className="bim-be-tabs" role="tablist" aria-label={tr('ws.bim.t_project_information')}>{INFO_TABS.map(t => <button type="button" key={t} role="tab" aria-selected={t === tab} data-testid={'bim-info-' + t.toLowerCase().replace(/ /g, '-')} onClick={() => setTab(t)}>{t}</button>)}</div>
       <div role="tabpanel" className="bim-info-b" data-testid="bim-info-body">
         {tab === 'Cost' ? <p className="bim-note">{tr('ws.bim.info_cost')}</p>
           : rows[tab] ? <table className="bim-kv"><tbody>{rows[tab].map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{String(v)}</td></tr>)}</tbody></table>
           : <p className="bim-note">{tr('ws.bim.info_noproj')}</p>}
       </div>
-      <Btns><button type="button" className="bim-btn" onClick={onClose} data-testid="bim-info-close">Close</button></Btns>
+      <Btns><button type="button" className="bim-btn" onClick={onClose} data-testid="bim-info-close">{tr('ws.bim.t_close')}</button></Btns>
     </Dialog>
   );
 }
@@ -88,11 +88,11 @@ export function InfoDialog({ name, model, project, onClose }) {
 export function RenameDialog({ name, onSave, onClose }) {
   const [v, setV] = React.useState(name), t = v.trim(), bad = !t || t.length > 120;
   return (
-    <Dialog title="Rename Project" onClose={onClose} width={400} testid="bim-rename">
+    <Dialog title={tr('ws.bim.t_rename_project')} onClose={onClose} width={400} testid="bim-rename">
       <form className="bim-form" onSubmit={(e) => { e.preventDefault(); if (!bad) { onSave(t); onClose(); } }}>
-        <Row label="Name"><input value={v} maxLength={160} autoFocus onChange={e => setV(e.target.value)} aria-invalid={bad} data-testid="bim-rename-input" /></Row>
+        <Row label={tr('ws.bim.t_name')}><input value={v} maxLength={160} autoFocus onChange={e => setV(e.target.value)} aria-invalid={bad} data-testid="bim-rename-input" /></Row>
         {bad ? <p className="bim-note" role="status">{tr('ws.bim.rename_bad')}</p> : null}
-        <Btns><button type="submit" className="bim-btn primary" aria-disabled={bad ? 'true' : undefined} data-testid="bim-rename-ok">OK</button><button type="button" className="bim-btn" onClick={onClose}>Cancel</button></Btns>
+        <Btns><button type="submit" className="bim-btn primary" aria-disabled={bad ? 'true' : undefined} data-testid="bim-rename-ok">OK</button><button type="button" className="bim-btn" onClick={onClose}>{tr('ws.bim.t_cancel')}</button></Btns>
       </form>
     </Dialog>
   );
@@ -107,25 +107,25 @@ export function SettingsDialog({ kind, settings, onSave, onClose }) {
       <form className="bim-form" onSubmit={(e) => { e.preventDefault(); onSave(s); onClose(); }}>
         {kind === 'General Settings' ? <>{check('tooltip', tr('ws.bim.set_tooltip'))}{check('zoomOnSelect', tr('ws.bim.set_zoom'))}</> : null}
         {kind === 'Viewport Settings' ? <>
-          <Row label="Background"><select value={s.background} onChange={e => put({ background: e.target.value })} data-testid="bim-set-background">{BACKGROUNDS.map(b => <option key={b}>{b}</option>)}</select></Row>
-          <Row label="Selection colour"><input type="color" value={s.selection} onChange={e => put({ selection: e.target.value })} data-testid="bim-set-selection" /></Row>
+          <Row label={tr('ws.bim.t_background')}><select value={s.background} onChange={e => put({ background: e.target.value })} data-testid="bim-set-background">{BACKGROUNDS.map(b => <option key={b}>{b}</option>)}</select></Row>
+          <Row label={tr('ws.bim.t_selection_colour')}><input type="color" value={s.selection} onChange={e => put({ selection: e.target.value })} data-testid="bim-set-selection" /></Row>
           {check('edges', tr('ws.bim.set_edges'))}
         </> : null}
         {kind === 'Units' ? <>
-          <Row label="System"><select value={s.system} onChange={e => put({ system: e.target.value })} data-testid="bim-set-system">{UNIT_SYSTEMS.map(u => <option key={u}>{u}</option>)}</select></Row>
-          <table className="bim-kv"><thead><tr><th>Quantity</th><th>Unit</th><th>Decimals</th></tr></thead><tbody>
+          <Row label={tr('ws.bim.t_system')}><select value={s.system} onChange={e => put({ system: e.target.value })} data-testid="bim-set-system">{UNIT_SYSTEMS.map(u => <option key={u}>{u}</option>)}</select></Row>
+          <table className="bim-kv"><thead><tr><th>{tr('ws.bim.t_quantity')}</th><th>{tr('ws.bim.t_unit')}</th><th>{tr('ws.bim.t_decimals')}</th></tr></thead><tbody>
             {QTY_KINDS.map(k => <tr key={k}><th scope="row">{k}</th><td>{unitOf(s.system, k)}</td><td><input type="number" min="0" max="6" step="1" value={s.decimals[k]} aria-label={k + ' decimals'} data-testid={'bim-set-dec-' + k.toLowerCase()}
               onChange={e => put({ decimals: { ...s.decimals, [k]: Number(e.target.value) } })} /></td></tr>)}
           </tbody></table>
         </> : null}
         {kind === 'Schedule Settings' ? <>
-          <Row label="In progress"><input type="color" value={s.animProgress} onChange={e => put({ animProgress: e.target.value })} data-testid="bim-set-animProgress" /></Row>
+          <Row label={tr('ws.bim.t_in_progress')}><input type="color" value={s.animProgress} onChange={e => put({ animProgress: e.target.value })} data-testid="bim-set-animProgress" /></Row>
           <label className="bim-ck"><input type="checkbox" checked={!!s.animDone} onChange={e => put({ animDone: e.target.checked ? '#16A34A' : '' })} data-testid="bim-set-animDoneOn" />{tr('ws.bim.set_done')}</label>
-          {s.animDone ? <Row label="Done"><input type="color" value={s.animDone} onChange={e => put({ animDone: e.target.value })} data-testid="bim-set-animDone" /></Row> : null}
-          <Row label="Not started"><select value={s.animFuture} onChange={e => put({ animFuture: e.target.value })} data-testid="bim-set-animFuture">{SHOW_AS.map(x => <option key={x}>{x}</option>)}</select></Row>
-          <Row label="Not linked"><select value={s.animUnlinked} onChange={e => put({ animUnlinked: e.target.value })} data-testid="bim-set-animUnlinked">{SHOW_AS.map(x => <option key={x}>{x}</option>)}</select></Row>
+          {s.animDone ? <Row label={tr('ws.bim.t_done')}><input type="color" value={s.animDone} onChange={e => put({ animDone: e.target.value })} data-testid="bim-set-animDone" /></Row> : null}
+          <Row label={tr('ws.bim.t_not_started')}><select value={s.animFuture} onChange={e => put({ animFuture: e.target.value })} data-testid="bim-set-animFuture">{SHOW_AS.map(x => <option key={x}>{x}</option>)}</select></Row>
+          <Row label={tr('ws.bim.t_not_linked')}><select value={s.animUnlinked} onChange={e => put({ animUnlinked: e.target.value })} data-testid="bim-set-animUnlinked">{SHOW_AS.map(x => <option key={x}>{x}</option>)}</select></Row>
         </> : null}
-        <Btns><button type="submit" className="bim-btn primary" data-testid="bim-set-ok">OK</button><button type="button" className="bim-btn" onClick={onClose}>Cancel</button></Btns>
+        <Btns><button type="submit" className="bim-btn primary" data-testid="bim-set-ok">OK</button><button type="button" className="bim-btn" onClick={onClose}>{tr('ws.bim.t_cancel')}</button></Btns>
       </form>
     </Dialog>
   );
@@ -138,13 +138,13 @@ export function RuleDialog({ activities, index, levels, onApply, onClose }) {
   const pv = React.useMemo(() => previewRule(activities, index, levels, two ? [c1, c2] : [c1]), [activities, index, levels, c1, c2, two]);
   const cond = (c, set, n) => (
     <div className="bim-rule" data-testid={'bim-rule-c' + n}>
-      <span className="bim-rule-l">Activity name</span>
+      <span className="bim-rule-l">{tr('ws.bim.t_activity_name')}</span>
       <select aria-label={tr('ws.bim.rule_op', { n })} value={c.op} onChange={e => set(x => ({ ...x, op: e.target.value }))} data-testid={'bim-rule-op' + n}>{RULE_OPS.map(o => <option key={o}>{o}</option>)}</select>
       <select aria-label={tr('ws.bim.rule_field', { n })} value={c.field} onChange={e => set(x => ({ ...x, field: e.target.value }))} data-testid={'bim-rule-field' + n}>{RULE_FIELDS.map(f => <option key={f}>{f}</option>)}</select>
     </div>
   );
   return (
-    <Dialog title="Link by Rule" onClose={onClose} width={520} testid="bim-rule">
+    <Dialog title={tr('ws.bim.t_link_by_rule')} onClose={onClose} width={520} testid="bim-rule">
       <div className="bim-form">
         {cond(c1, setC1, 1)}
         <label className="bim-ck"><input type="checkbox" checked={two} onChange={e => setTwo(e.target.checked)} data-testid="bim-rule-two" />{tr('ws.bim.rule_and')}</label>
@@ -158,7 +158,7 @@ export function RuleDialog({ activities, index, levels, onApply, onClose }) {
         </div>
         <Btns>
           <button type="button" className="bim-btn primary" aria-disabled={pv.total ? undefined : 'true'} data-testid="bim-rule-apply" onClick={pv.total ? () => { onApply(pv); onClose(); } : undefined}>{tr('ws.bim.rule_apply', { n: pv.total })}</button>
-          <button type="button" className="bim-btn" onClick={onClose}>Cancel</button>
+          <button type="button" className="bim-btn" onClick={onClose}>{tr('ws.bim.t_cancel')}</button>
         </Btns>
       </div>
     </Dialog>
@@ -171,13 +171,13 @@ export function ShotDialog({ onShot, onClose }) {
   const [v, setV] = React.useState({ type: 'png', scale: 2, bg: 'Current' });
   const bgs = SHOT_BGS.filter(b => b !== 'Transparent' || v.type === 'png');
   return (
-    <Dialog title="Screenshot" onClose={onClose} width={400} testid="bim-shot">
+    <Dialog title={tr('ws.bim.t_screenshot')} onClose={onClose} width={400} testid="bim-shot">
       <form className="bim-form" onSubmit={(e) => { e.preventDefault(); onShot({ ...v, bg: bgs.includes(v.bg) ? v.bg : 'Current' }); onClose(); }}>
-        <Row label="Format"><select value={v.type} onChange={e => setV(x => ({ ...x, type: e.target.value }))} data-testid="bim-shot-type"><option value="png">PNG</option><option value="jpeg">JPG</option></select></Row>
-        <Row label="Resolution"><select value={v.scale} onChange={e => setV(x => ({ ...x, scale: Number(e.target.value) }))} data-testid="bim-shot-scale">{[1, 2, 4].map(n => <option key={n} value={n}>{tr('ws.bim.shot_scale', { n })}</option>)}</select></Row>
-        <Row label="Background"><select value={bgs.includes(v.bg) ? v.bg : 'Current'} onChange={e => setV(x => ({ ...x, bg: e.target.value }))} data-testid="bim-shot-bg">{bgs.map(b => <option key={b}>{b}</option>)}</select></Row>
+        <Row label={tr('ws.bim.t_format')}><select value={v.type} onChange={e => setV(x => ({ ...x, type: e.target.value }))} data-testid="bim-shot-type"><option value="png">PNG</option><option value="jpeg">JPG</option></select></Row>
+        <Row label={tr('ws.bim.t_resolution')}><select value={v.scale} onChange={e => setV(x => ({ ...x, scale: Number(e.target.value) }))} data-testid="bim-shot-scale">{[1, 2, 4].map(n => <option key={n} value={n}>{tr('ws.bim.shot_scale', { n })}</option>)}</select></Row>
+        <Row label={tr('ws.bim.t_background')}><select value={bgs.includes(v.bg) ? v.bg : 'Current'} onChange={e => setV(x => ({ ...x, bg: e.target.value }))} data-testid="bim-shot-bg">{bgs.map(b => <option key={b}>{b}</option>)}</select></Row>
         <p className="bim-note">{tr('ws.bim.shot_note')}</p>
-        <Btns><button type="submit" className="bim-btn primary" data-testid="bim-shot-ok">Save</button><button type="button" className="bim-btn" onClick={onClose}>Cancel</button></Btns>
+        <Btns><button type="submit" className="bim-btn primary" data-testid="bim-shot-ok">{tr('ws.bim.t_save')}</button><button type="button" className="bim-btn" onClick={onClose}>{tr('ws.bim.t_cancel')}</button></Btns>
       </form>
     </Dialog>
   );
@@ -190,16 +190,16 @@ export function ColoursDialog({ count, total, onApply, onClose }) {
   const off = !count ? tr('ws.bim.need_sel', { c: 'Element Colors' }) : '';
   const btn = (id, label, run, why) => <button type="button" className="bim-btn" data-testid={'bim-col-' + id} aria-disabled={why ? 'true' : undefined} title={why || label} onClick={why ? undefined : () => { run(); onClose(); }}>{label}</button>;
   return (
-    <Dialog title="Element Colors" onClose={onClose} width={420} testid="bim-col">
+    <Dialog title={tr('ws.bim.t_element_colors')} onClose={onClose} width={420} testid="bim-col">
       <div className="bim-form">
         <p className="bim-note" role="status">{tr('ws.bim.col_sel', { n: count })}</p>
-        <Row label="Colour"><input type="color" value={c} onChange={e => setC(e.target.value)} data-testid="bim-col-pick" /></Row>
+        <Row label={tr('ws.bim.t_colour')}><input type="color" value={c} onChange={e => setC(e.target.value)} data-testid="bim-col-pick" /></Row>
         <Btns>
           {btn('apply', tr('ws.bim.col_apply'), () => onApply('set', c), off)}
           {btn('default', tr('ws.bim.col_default'), () => onApply('set', DEFAULT_COLOUR), off)}
           {btn('source', tr('ws.bim.col_source'), () => onApply('source'), off)}
           {btn('reset', tr('ws.bim.col_reset', { n: total }), () => onApply('reset'), total ? '' : tr('ws.bim.col_none'))}
-          <button type="button" className="bim-btn" onClick={onClose}>Cancel</button>
+          <button type="button" className="bim-btn" onClick={onClose}>{tr('ws.bim.t_cancel')}</button>
         </Btns>
       </div>
     </Dialog>
@@ -217,13 +217,13 @@ const KEYS = [
 ];
 export function KeysDialog({ onClose }) {
   return (
-    <Dialog title="Keyboard Shortcuts" onClose={onClose} width={480} testid="bim-keys-dlg">
+    <Dialog title={tr('ws.bim.t_keyboard_shortcuts')} onClose={onClose} width={480} testid="bim-keys-dlg">
       <div className="bim-res">
         {KEYS.map(([g, rows]) => <table key={g} className="bim-kv"><caption>{tr('ws.bim.' + g)}</caption><tbody>
           {rows.map(([k, d]) => <tr key={d}><th scope="row"><kbd>{k}</kbd></th><td>{tr('ws.bim.' + d)}</td></tr>)}
         </tbody></table>)}
       </div>
-      <Btns><button type="button" className="bim-btn" onClick={onClose} data-testid="bim-keys-close">Close</button></Btns>
+      <Btns><button type="button" className="bim-btn" onClick={onClose} data-testid="bim-keys-close">{tr('ws.bim.t_close')}</button></Btns>
     </Dialog>
   );
 }

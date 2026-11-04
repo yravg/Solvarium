@@ -98,15 +98,15 @@ export default function BimProps({ selected, read, units, settings, model, favs,
         {TABS.map(([t, s, r]) => <button type="button" key={t} role="tab" aria-selected={t === tab} data-testid={'bim-props-tab-' + t.toLowerCase().replace(/ /g, '-')} aria-disabled={s === 'built' ? undefined : 'true'} title={s === 'built' ? t : tr('ws.bim.stage', { c: t, s, r })} onClick={s === 'built' ? () => setTab(t) : undefined}>{t}</button>)}
       </div>
       <div className="bim-props-b" data-testid="bim-props-body">{body}</div>
-      {menu ? <BimMenu at={menu.at} label={menu.name} testid="bim-prop-menu" prefix="bim-prop-m-" items={MENU.map(m => ({ label: m, text: m === 'Add to Favorites' && favs.includes(menu.name) ? 'Remove from Favorites' : m }))} onPick={m => runMenu(m, menu)} onClose={() => setMenu(null)} /> : null}
+      {menu ? <BimMenu at={menu.at} label={menu.name} testid="bim-prop-menu" prefix="bim-prop-m-" items={MENU.map(m => ({ label: m, text: m === 'Add to Favorites' && favs.includes(menu.name) ? tr('ws.bim.t_remove_from_favorites') : m }))} onPick={m => runMenu(m, menu)} onClose={() => setMenu(null)} /> : null}
       {view ? (
         <Dialog title={tr('ws.bim.pv_t', { p: view.name })} onClose={() => setView(null)} width={420} testid="bim-pv">
           <div className="bim-res">{(() => {
             const counts = new Map(); for (const v of Object.values(view.vals)) counts.set(show(v), (counts.get(show(v)) || 0) + 1);
             const rows = [...counts].sort((a, b) => b[1] - a[1]);
-            return rows.length ? <table className="bim-kv"><thead><tr><th>Value</th><th>Elements</th></tr></thead><tbody>{rows.map(([v, n]) => <tr key={v}><td>{v}</td><td className="n">{n}</td></tr>)}</tbody></table> : <p className="bim-note">{tr('ws.bim.fav_noval')}</p>;
+            return rows.length ? <table className="bim-kv"><thead><tr><th>{tr('ws.bim.t_value')}</th><th>{tr('ws.bim.t_elements')}</th></tr></thead><tbody>{rows.map(([v, n]) => <tr key={v}><td>{v}</td><td className="n">{n}</td></tr>)}</tbody></table> : <p className="bim-note">{tr('ws.bim.fav_noval')}</p>;
           })()}</div>
-          <div className="bim-acts"><button type="button" className="bim-btn" onClick={() => setView(null)} data-testid="bim-pv-close">Close</button></div>
+          <div className="bim-acts"><button type="button" className="bim-btn" onClick={() => setView(null)} data-testid="bim-pv-close">{tr('ws.bim.t_close')}</button></div>
         </Dialog>
       ) : null}
     </div>

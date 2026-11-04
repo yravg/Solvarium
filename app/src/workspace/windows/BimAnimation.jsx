@@ -27,18 +27,18 @@ export default function BimAnimation({ project, cpm, start, play, byId, counts, 
   const day = (x) => (x == null ? '' : isoOf(x, start));
   return (
     <div className="bim-an" data-testid="bim-an" tabIndex={0} role="group" aria-label={tr('ws.bim.an_label')} onKeyDown={key} data-day={play.t}>
-      <div className="bim-be-tools" role="toolbar" aria-label="Schedule Animation">
-        <label className="bim-an-disp">Display <select value={display} onChange={e => setDisplay(e.target.value)} data-testid="bim-an-display"><option>Tasks</option><option>Selection</option></select></label>
+      <div className="bim-be-tools" role="toolbar" aria-label={tr('ws.bim.t_schedule_animation')}>
+        <label className="bim-an-disp">{tr('ws.bim.t_display')} <select value={display} onChange={e => setDisplay(e.target.value)} data-testid="bim-an-display"><option value="Tasks">{tr('ws.bim.t_tasks')}</option><option value="Selection">{tr('ws.bim.t_selection')}</option></select></label>
         <button type="button" className="bim-ib" data-testid="bim-an-back" title={tr('ws.bim.an_back')} aria-label={tr('ws.bim.an_back')} onClick={play.back}><G n="p6:cp-back" s={16} /></button>
-        <button type="button" className="bim-ib wide" data-testid="bim-an-play" aria-pressed={play.playing} onClick={play.play}><G n={play.playing ? 'p6:g-pause' : 'p6:g-play'} s={16} /><span>{play.playing ? 'Pause' : 'Play'}</span></button>
+        <button type="button" className="bim-ib wide" data-testid="bim-an-play" aria-pressed={play.playing} onClick={play.play}><G n={play.playing ? 'p6:g-pause' : 'p6:g-play'} s={16} /><span>{play.playing ? tr('ws.bim.t_pause') : tr('ws.bim.t_play')}</span></button>
         <button type="button" className="bim-ib" data-testid="bim-an-fwd" title={tr('ws.bim.an_fwd')} aria-label={tr('ws.bim.an_fwd')} onClick={play.fwd}><G n="p6:cp-forward" s={16} /></button>
         <input type="range" min={play.t0} max={Math.max(play.t0, play.t1)} step="1" value={play.t} onChange={e => play.scrub(Number(e.target.value))} aria-label={tr('ws.bim.an_date')} aria-valuetext={play.date} data-testid="bim-an-scrub" />
         <b className="bim-an-date" data-testid="bim-an-date">{play.date}</b>
         <span className="bim-an-steps" role="group" aria-label={tr('ws.bim.an_step')}>
-          {GANTT_SPEEDS.map(([n, d]) => <button type="button" key={n} aria-pressed={play.step === d} data-testid={'bim-an-step-' + n} onClick={() => play.speed(d)}>{n === 'day' ? 'Day' : n === 'week' ? 'Week' : 'Month'}</button>)}
+          {GANTT_SPEEDS.map(([n, d]) => <button type="button" key={n} aria-pressed={play.step === d} data-testid={'bim-an-step-' + n} onClick={() => play.speed(d)}>{n === 'day' ? tr('ws.bim.t_day') : n === 'week' ? tr('ws.bim.t_week') : tr('ws.bim.t_month')}</button>)}
         </span>
-        <button type="button" className="bim-ib wide" data-testid="bim-an-reset" aria-disabled={play.on ? undefined : 'true'} title={tr('ws.bim.an_reset')} onClick={play.on ? play.reset : undefined}><G n="p6:undo" s={16} /><span>Reset</span></button>
-        <button type="button" className="bim-ib wide" data-testid="bim-an-settings" onClick={onSettings}><G n="p6:user-prefs" s={16} /><span>Settings</span></button>
+        <button type="button" className="bim-ib wide" data-testid="bim-an-reset" aria-disabled={play.on ? undefined : 'true'} title={tr('ws.bim.an_reset')} onClick={play.on ? play.reset : undefined}><G n="p6:undo" s={16} /><span>{tr('ws.bim.t_reset')}</span></button>
+        <button type="button" className="bim-ib wide" data-testid="bim-an-settings" onClick={onSettings}><G n="p6:user-prefs" s={16} /><span>{tr('ws.bim.t_settings')}</span></button>
       </div>
       <p className="bim-an-legend" data-testid="bim-an-legend">
         {LEGEND.map(([k, l]) => <span key={k}><i className="bim-sw" style={{ background: sw[k] }} />{l} <b data-testid={'bim-an-n-' + k}>{counts ? counts[k] : 0}</b></span>)}
@@ -47,7 +47,7 @@ export default function BimAnimation({ project, cpm, start, play, byId, counts, 
       {!linkedActs.size ? <p className="bim-note" data-testid="bim-an-none">{tr('ws.bim.an_none')}</p> : (
         <div className="bim-se-list">
           <table className="bim-se-t"><colgroup><col /><col className="w-t" /><col className="w-t" /><col className="w-t" /></colgroup>
-            <thead><tr><th>Task</th><th>Start</th><th>Finish</th><th>State</th></tr></thead>
+            <thead><tr><th>{tr('ws.bim.t_task')}</th><th>{tr('ws.bim.t_start')}</th><th>{tr('ws.bim.t_finish')}</th><th>{tr('ws.bim.t_state')}</th></tr></thead>
             <tbody>{tasks.map(a => {
               const s = cpm.S ? cpm.S[a.id] : null, f = cpm.F ? cpm.F[a.id] : null, st = stateAt(a, cpm, play.t);
               return (

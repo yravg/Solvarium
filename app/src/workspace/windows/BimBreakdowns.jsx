@@ -39,9 +39,9 @@ export default function BimBreakdowns({ list, active, onActive, tree, loading, h
   };
   return (
     <div className="bim-be" data-testid="bim-bd">
-      <div className="bim-be-tools" role="toolbar" aria-label="Custom Breakdowns">
+      <div className="bim-be-tools" role="toolbar" aria-label={tr('ws.bim.t_custom_breakdowns')}>
         {TOOLS.map(([t, i]) => <button type="button" key={t} className="bim-ib" data-testid={'bim-bd-' + slug(t)} aria-disabled={off(t) ? 'true' : undefined} title={off(t) || t} aria-label={t} onClick={off(t) ? undefined : () => onRun(t)}><G n={'p6:' + i} s={14} /></button>)}
-        <button type="button" className="bim-ib" aria-disabled="true" aria-label="Templates" title={tr('ws.bim.stage', { c: 'Templates', s: 'B3', r: 'BIM-140' })}><G n="p6:step-templates" s={14} /></button>
+        <button type="button" className="bim-ib" aria-disabled="true" aria-label={tr('ws.bim.t_templates')} title={tr('ws.bim.stage', { c: tr('ws.bim.t_templates'), s: 'B3', r: 'BIM-140' })}><G n="p6:step-templates" s={14} /></button>
         <select className="bim-bd-pick" aria-label={tr('ws.bim.bd_list')} value={active} onChange={e => onActive(e.target.value)} data-testid="bim-bd-pick">
           {!list.length ? <option value="">{tr('ws.bim.bd_none')}</option> : list.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
         </select>
@@ -64,7 +64,7 @@ export default function BimBreakdowns({ list, active, onActive, tree, loading, h
           </div>
         )}
       {bd ? (
-        <label className="bim-bd-quick">Group by
+        <label className="bim-bd-quick">{tr('ws.bim.t_group_by')}
           <select value={bd.rules[0].by} disabled={!canEdit} onChange={e => onQuick(e.target.value)} data-testid="bim-bd-quick">
             {[...new Set([bd.rules[0].by, ...QUICK])].map(g => <option key={g}>{g}</option>)}
           </select>
@@ -82,27 +82,27 @@ export function BreakdownDialog({ item, onSave, onClose }) {
   const needProp = v.rules.some(r => (r.by === 'Property' || r.by === 'Property Range') && !String(r.prop).trim()), name = v.name.trim();
   const bad = !name ? tr('ws.bim.ss_need_name') : needProp ? tr('ws.bim.find_need_prop') : '';
   return (
-    <Dialog title={item ? tr('ws.bim.ss_edit_t', { s: item.name }) : 'New breakdown'} onClose={onClose} width={560} testid="bim-bd-dlg">
+    <Dialog title={item ? tr('ws.bim.ss_edit_t', { s: item.name }) : tr('ws.bim.t_new_breakdown')} onClose={onClose} width={560} testid="bim-bd-dlg">
       <form className="bim-form" onSubmit={(e) => { e.preventDefault(); if (!bad) { onSave({ ...v, name }); onClose(); } }}>
-        <Row label="Name"><input value={v.name} maxLength={120} autoFocus onChange={e => setV(x => ({ ...x, name: e.target.value }))} aria-invalid={!name} data-testid="bim-bd-name" /></Row>
-        <fieldset className="bim-ss-rules"><legend>Rules</legend>
+        <Row label={tr('ws.bim.t_name')}><input value={v.name} maxLength={120} autoFocus onChange={e => setV(x => ({ ...x, name: e.target.value }))} aria-invalid={!name} data-testid="bim-bd-name" /></Row>
+        <fieldset className="bim-ss-rules"><legend>{tr('ws.bim.t_rules')}</legend>
           {v.rules.map((r, i) => (
             <div className="bim-rule" key={i} data-testid={'bim-bd-rule-' + i}>
               <select aria-label={tr('ws.bim.bd_by', { n: i + 1 })} value={r.by} onChange={e => set(i, { by: e.target.value })} data-testid={'bim-bd-by-' + i}>{GROUP_BY.map(g => <option key={g}>{g}</option>)}</select>
               {r.by === 'Property' || r.by === 'Property Range' ? <input aria-label={tr('ws.bim.find_prop')} placeholder={tr('ws.bim.find_prop')} value={r.prop} onChange={e => set(i, { prop: e.target.value })} data-testid={'bim-bd-prop-' + i} /> : null}
               {r.by === 'Property' ? <>
-                <input type="number" min="0" max="999" aria-label={tr('ws.bim.bd_sub_start')} title={tr('ws.bim.bd_sub_start')} placeholder="Start" value={r.start || ''} onChange={e => set(i, { start: Number(e.target.value) })} className="bim-num" data-testid={'bim-bd-start-' + i} />
-                <input type="number" min="0" max="999" aria-label={tr('ws.bim.bd_sub_len')} title={tr('ws.bim.bd_sub_len')} placeholder="Length" value={r.len || ''} onChange={e => set(i, { len: Number(e.target.value) })} className="bim-num" data-testid={'bim-bd-len-' + i} />
+                <input type="number" min="0" max="999" aria-label={tr('ws.bim.bd_sub_start')} title={tr('ws.bim.bd_sub_start')} placeholder={tr('ws.bim.t_start')} value={r.start || ''} onChange={e => set(i, { start: Number(e.target.value) })} className="bim-num" data-testid={'bim-bd-start-' + i} />
+                <input type="number" min="0" max="999" aria-label={tr('ws.bim.bd_sub_len')} title={tr('ws.bim.bd_sub_len')} placeholder={tr('ws.bim.t_length')} value={r.len || ''} onChange={e => set(i, { len: Number(e.target.value) })} className="bim-num" data-testid={'bim-bd-len-' + i} />
               </> : null}
-              {r.by === 'Property Range' ? <input type="number" min="0" step="any" aria-label={tr('ws.bim.bd_step')} title={tr('ws.bim.bd_step')} placeholder="Step" value={r.step} onChange={e => set(i, { step: Number(e.target.value) })} className="bim-num" data-testid={'bim-bd-step-' + i} /> : null}
+              {r.by === 'Property Range' ? <input type="number" min="0" step="any" aria-label={tr('ws.bim.bd_step')} title={tr('ws.bim.bd_step')} placeholder={tr('ws.bim.t_step')} value={r.step} onChange={e => set(i, { step: Number(e.target.value) })} className="bim-num" data-testid={'bim-bd-step-' + i} /> : null}
               <button type="button" className="bim-ib" aria-label={tr('ws.bim.ss_rule_del', { n: i + 1 })} title={tr('ws.bim.ss_rule_del', { n: i + 1 })} aria-disabled={v.rules.length < 2 ? 'true' : undefined} onClick={v.rules.length < 2 ? undefined : () => setV(x => ({ ...x, rules: x.rules.filter((_, j) => j !== i) }))}><G n="p6:delete" s={13} /></button>
             </div>
           ))}
           <button type="button" className="bim-btn" data-testid="bim-bd-addrule" aria-disabled={v.rules.length >= 5 ? 'true' : undefined} onClick={v.rules.length >= 5 ? undefined : () => setV(x => ({ ...x, rules: [...x.rules, { ...blank, by: 'Category' }] }))}>{tr('ws.bim.bd_add_level')}</button>
         </fieldset>
-        <Row label="Colours"><select value={v.colour} onChange={e => setV(x => ({ ...x, colour: e.target.value }))} data-testid="bim-bd-colour">{COLOUR_RULES.map(c => <option key={c}>{c}</option>)}</select></Row>
+        <Row label={tr('ws.bim.t_colours')}><select value={v.colour} onChange={e => setV(x => ({ ...x, colour: e.target.value }))} data-testid="bim-bd-colour">{COLOUR_RULES.map(c => <option key={c}>{c}</option>)}</select></Row>
         {bad ? <p className="bim-note" data-testid="bim-bd-bad">{bad}</p> : null}
-        <div className="bim-acts"><button type="submit" className="bim-btn primary" aria-disabled={bad ? 'true' : undefined} data-testid="bim-bd-ok">OK</button><button type="button" className="bim-btn" onClick={onClose}>Cancel</button></div>
+        <div className="bim-acts"><button type="submit" className="bim-btn primary" aria-disabled={bad ? 'true' : undefined} data-testid="bim-bd-ok">OK</button><button type="button" className="bim-btn" onClick={onClose}>{tr('ws.bim.t_cancel')}</button></div>
       </form>
     </Dialog>
   );
@@ -112,14 +112,14 @@ export function BreakdownDialog({ item, onSave, onClose }) {
 export function LegendDialog({ bd, leaves, onSave, onClose }) {
   const [m, setM] = React.useState(() => Object.fromEntries(leaves.map(l => [l.key, l.colour])));
   return (
-    <Dialog title={'Edit Legend: ' + bd.name} onClose={onClose} width={440} testid="bim-legend-dlg">
+    <Dialog title={tr('ws.bim.t_edit_legend', { s: bd.name })} onClose={onClose} width={440} testid="bim-legend-dlg">
       <form className="bim-form" onSubmit={(e) => { e.preventDefault(); onSave(Object.fromEntries(leaves.filter(l => m[l.key] !== l.colour || bd.legend[l.key]).map(l => [l.key, m[l.key]]))); onClose(); }}>
         <div className="bim-res"><table className="bim-kv"><tbody>
           {leaves.map(l => <tr key={l.key}><th scope="row">{l.key} <em>({l.ids.length})</em></th><td><input type="color" value={m[l.key]} aria-label={tr('ws.bim.bd_colour_of', { g: l.key })} onChange={e => setM(x => ({ ...x, [l.key]: e.target.value }))} data-testid={'bim-legend-' + slug(l.key)} /></td></tr>)}
         </tbody></table></div>
         <div className="bim-acts">
           <button type="button" className="bim-btn" data-testid="bim-legend-reset" onClick={() => { onSave({}); onClose(); }}>{tr('ws.bim.bd_reset')}</button>
-          <button type="submit" className="bim-btn primary" data-testid="bim-legend-ok">OK</button><button type="button" className="bim-btn" onClick={onClose}>Cancel</button>
+          <button type="submit" className="bim-btn primary" data-testid="bim-legend-ok">OK</button><button type="button" className="bim-btn" onClick={onClose}>{tr('ws.bim.t_cancel')}</button>
         </div>
       </form>
     </Dialog>
