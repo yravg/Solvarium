@@ -125,6 +125,7 @@ export default class App extends React.Component {
     const store = typeof localStorage !== 'undefined' ? localStorage : { getItem: () => null, setItem: () => {} };
     this.sessions = createSessions(store);
     this.lessons = createLessons(store);
+    import('./dashboard/stressLessons.js').then(m => m.addDashLessons(this.lessons)).catch(bestEffort('dashboard lessons not loaded')); // AUTO-DASH AD-40: the stress-run lessons, once per browser (lazy: keeps the dashboard catalogue out of the first chunk)
     const liveTrainOn = readLiveTrainOn();
     if (liveTrainOn !== this.state.agent.liveTrainOn) {
       this.setState(s => ({ agent: { ...s.agent, liveTrainOn } }));

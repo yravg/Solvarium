@@ -61,3 +61,6 @@ qa-artifacts/
 docs/design/home-tab-canvas/renders/
 # PSPLIB files pulled from Drive by app/scripts/psplib-sync.mjs --pull (hash-checked against docs/references/psplib-manifest.json)
 /app/.psplib-cache/
+
+# AUTO-DASH stress report (client file names inside): local only
+/.local/
