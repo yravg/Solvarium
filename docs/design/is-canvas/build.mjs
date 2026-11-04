@@ -6,11 +6,12 @@
 import { writeFileSync, readFileSync, copyFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import * as K from '../dash-canvas/kit.mjs';
+import { CSS as BCSS, drawAll } from './boards.mjs';
 const { nw, pt, sn, flow, chrome, shot, b2, pill, tbl } = K;
 const HERE = (f) => fileURLToPath(new URL(f, import.meta.url));
 const R = process.argv[2] || HERE('project');
 // the kit labels its header and stories for the Dashboard; this canvas is SOLIS
-const write = (f, s) => writeFileSync(f, s.replace(/· (MVP|MILESTONES 5-7) · DASHBOARD/g, '· STAGE S2 · INTELLIGENT SCHEDULING').replace(/class="src">DSH</g, 'class="src">SOLIS<').replace(/dash\.css/g, 'is.css'));
+const write = (f, s) => writeFileSync(f, s.replace(/· (MVP|MILESTONES 5-7) · DASHBOARD/g, '· INTELLIGENT SCHEDULING').replace(/class="src">DSH</g, 'class="src">SOLIS<').replace(/dash\.css/g, 'is.css'));
 const board = (o) => K.board(R, write, o);
 for (const f of ['support.js', 'a2.css']) copyFileSync(HERE('../dash-canvas/project/' + f), R + '/' + f);
 writeFileSync(R + '/is.css', readFileSync(HERE('../dash-canvas/base.css'), 'utf8') + String.raw`
@@ -24,6 +25,7 @@ writeFileSync(R + '/is.css', readFileSync(HERE('../dash-canvas/base.css'), 'utf8
 .alert{border:1px solid #F5C2C2;background:#FDECEC;border-radius:6px;padding:8px 10px;font-size:12px;display:flex;flex-direction:column;gap:2px}.alert b{color:#B91C1C}
 .kvs{display:flex;gap:18px;font-size:12px}.kvs b{font-size:15px;font-weight:600;display:block}
 .acts{display:flex;gap:8px;flex-wrap:wrap}
+${BCSS}
 .empty{border:1px dashed var(--line-strong);border-radius:6px;padding:22px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;font-size:12.5px;color:var(--ink-dim)}
 `);
 
@@ -49,7 +51,7 @@ ${pt(`<div class="sec"><h4>Zone sets</h4><p>In the order the BoQ lists them. Cre
 </div></div>`;
 
 board({
-  file: 'IS02-boq-zones', code: 'IS02', name: 'BoQ to zones: scope items, zone sets and relations from a bill of quantities',
+  file: 'IS02-boq-zones', code: 'IS02', tier: 'S2', name: 'BoQ to zones: scope items, zone sets and relations from a bill of quantities',
   ext: 'Recipes window (F185) Zones tab: levels x sections typed by hand (analysis/alice/zones.js); xlsx / csv readers (io/xlsxGantt.js, alice csvRows)',
   lives: '<b>Plan</b> feature list and command search: <b>BoQ to zones</b> (new window, category Plan); later the generator wizard (S3) opens from it.',
   views: [
@@ -67,17 +69,22 @@ board({
   },
 });
 
+drawAll({ board, K });
+K.BOARDS.sort((a, b) => a.code.localeCompare(b.code));
+
 // ---------------------------------------------------------------- cover, index, canvas.json
 const S = K.STORIES, B = K.BOARDS, cnt = (s) => S.filter(x => x.st === s).length;
-write(R + '/Main.dc.html', K.page('Intelligent Scheduling canvas', `<div class="cvr" style="height:900px"><div style="display:flex;flex-direction:column;gap:8px"><span class="ey"><span class="tier">STAGE S2</span>canvas version 1 · 4 Nov 2026</span><h1>Intelligent Scheduling: a schedule generated from scope, a methodology and zones</h1></div><p class="lead">Intelligent Scheduling PRD rev B (SOLIS). Stage S1 (the generator core, no screen) is built and tested (test:gen). This canvas draws stage S2: a bill of quantities becomes scope items and zone sets, the input of the generator. Later stages (S3 wizard, S4 regeneration, S5 views, S6 IFC) get their boards when they start.</p>
+const STG = { S2: 'S2 BoQ to zones (built)', S3: 'S3 wizard and editors', S4: 'S4 regeneration', S5: 'S5 views and export', S6: 'S6 4D stand-in', S7: 'S7 proposed: cost, activities, levelling, library, update' };
+write(R + '/Main.dc.html', K.page('Intelligent Scheduling canvas', `<div class="cvr" style="height:1100px"><div style="display:flex;flex-direction:column;gap:8px"><span class="ey"><span class="tier">FULL SCOPE</span>canvas version 2 · 4 Nov 2026</span><h1>Intelligent Scheduling: a schedule generated from scope, a methodology and zones</h1></div><p class="lead">Every screen of the coverage matrix (docs/requirements/intelligent-scheduling.coverage.md: 43 requirements, 24 behaviour rules, 5 workflows, 7 acceptance tests, 45 webinar features, 44 recorded commands). Each editor keeps the reference's arrangement (object list left, work area middle, properties right, commands on top, counts below) inside Solvarium's own windows. Before = real screenshots of the app today. Clean room: no vendor text, icons or images.</p>
 <div class="stl"><div><b>${B.length}</b><span>boards</span></div><div><b>${S.length}</b><span>stories</span></div><div><b>${cnt('built')}</b><span>built today</span></div><div><b>${cnt('new') + cnt('partial')}</b><span>new ${cnt('new')} + partial ${cnt('partial')}</span></div></div>
-<div class="two"><div class="blk"><h2>Stage S2 (1 board)</h2><ul>${B.map(b => `<li><b>${b.code}</b> ${b.name}</li>`).join('')}</ul></div><div class="blk"><h2>How to read a board</h2><ul><li><span class="isnew" style="padding:0 4px">yellow outline</span> = NEW: the app has nothing like it</li><li><span class="part" style="padding:0 4px">amber dashed</span> = PARTIAL: the note says <b>Exists</b> where and what is <b>Missing</b></li><li>Dark note = behaviour: <b>trigger</b> then result</li><li>Pills: <span class="stat built">Built</span> <span class="stat partial">Partial</span> <span class="stat new">New</span>; status from the roadmap and handoff</li><li><b>Before</b> = real screenshot of :33033 (4 Nov 2026); the road BoQ on After views is synthetic</li></ul></div></div>
-<div class="blk"><h2>Not drawn yet (stated, not skipped)</h2><ul><li>S3 wizard: methodology and zone editors, template rules, preview counts, write a version</li><li>S4 regeneration, S5 line of balance / look-ahead / export codes, S6 IFC and period map</li></ul></div></div>`, 'renderVals() { return {}; }', 1640, 900));
+<div class="two"><div class="blk"><h2>Boards by stage</h2><ul>${Object.keys(STG).map(k => `<li><b>${STG[k]}</b>: ${B.filter(b => b.tier === k).map(b => b.code).join(', ')}</li>`).join('')}</ul></div><div class="blk"><h2>How to read a board</h2><ul><li><span class="isnew" style="padding:0 4px">yellow outline</span> = NEW: the app has nothing like it</li><li><span class="part" style="padding:0 4px">amber dashed</span> = PARTIAL: the note says <b>Exists</b> where and what is <b>Missing</b></li><li>Dark note = behaviour: <b>trigger</b> then result</li><li>Pills: <span class="stat built">Built</span> <span class="stat partial">Partial</span> <span class="stat new">New</span></li><li><b>Before</b> = real screenshot (4 Nov 2026); samples are synthetic (2 buildings x 6 levels, a 5-section road)</li></ul></div></div>
+<div class="blk"><h2>Workflow order</h2><ul><li>BoQ to zones (IS02) → Scope sets (IS05) → Methodology (IS03) → Zones (IS04) → Settings (IS06) → Wizard (IS07) → Preview (IS08) → Gantt (IS01)</li><li>Then: Line of balance (IS11), Activity properties (IS10), Levelling (IS13), Look-ahead (IS12), Custom fields (IS14), Period map (IS18), Export (IS19), Skedy (IS20)</li><li>Change: Scope update (IS16) → Cost versions (IS17) → Regenerate (IS09); Library (IS15) moves methodologies between projects</li></ul></div>
+<div class="blk"><h2>Open for the owner</h2><ul><li>Q3 cost versions behind BAC (IS17) · Q5 where libraries live (IS15) · Q12 ALICE recipe as a methodology item (not drawn)</li><li>S7 is a proposed stage for the rows no stage named yet</li></ul></div></div>`, 'renderVals() { return {}; }', 1640, 1100));
 const IH = 260 + S.length * 40 + cnt('partial') * 30;
 write(R + '/Index.dc.html', K.page('Index of stories', `<div class="cvr" style="height:${IH}px"><div style="display:flex;flex-direction:column;gap:8px"><span class="ey">INDEX</span><h1>Every story and its board</h1></div><table class="idx"><thead><tr><th style="width:120px">Story</th><th>What</th><th style="width:110px">Status</th><th style="width:420px">Board</th></tr></thead><tbody>${S.map(s => `<tr><td><b>${s.id}</b></td><td>${s.t}${s.st === 'partial' ? `<div class="gap"><b>Exists:</b> ${s.today} · <b>Missing:</b> ${s.miss}</div>` : ''}</td><td><span class="stat ${s.st}">${K.STAT[s.st]}</span></td><td>${s.code} · ${B.find(b => b.code === s.code).name}</td></tr>`).join('')}</tbody></table></div>`, 'renderVals() { return {}; }', 1640, IH));
 const Wb = 1640, H = 1600, gx = 80;
-const boards = { 'Main.dc.html': { x: 0, y: 300, w: Wb, h: 900, title: 'Cover: Intelligent Scheduling' }, 'Index.dc.html': { x: Wb + gx, y: 300, w: Wb, h: IH, title: 'Index: every story and its board' } };
-B.forEach((b, i) => { boards[b.file] = { x: (i + 2) * (Wb + gx), y: 300, w: Wb, h: H, title: b.title, is_interactive: true }; });
-const notes = { 'n-start': { x: 0, y: 0, text: 'Intelligent Scheduling canvas: start here (stage S2)', kind: 'title1', maxW: 3 * Wb + 2 * gx } };
+const boards = { 'Main.dc.html': { x: 0, y: 300, w: Wb, h: 1100, title: 'Cover: Intelligent Scheduling' }, 'Index.dc.html': { x: Wb + gx, y: 300, w: Wb, h: IH, title: 'Index: every story and its board' } };
+B.forEach((b, i) => { boards[b.file] = { x: (i % 6) * (Wb + gx), y: 300 + Math.max(1100, IH) + 200 + Math.floor(i / 6) * (H + 200), w: Wb, h: H, title: b.title, is_interactive: true }; });
+const notes = { 'n-start': { x: 0, y: 0, text: 'Intelligent Scheduling canvas: start here (every screen, stages S2 to S7)', kind: 'title1', maxW: 3 * Wb + 2 * gx } };
 writeFileSync(R + '/canvas.json', JSON.stringify({ v: 3, createdOnFiles: { v: 1, at: '2026-11-04T00:00:00Z' }, title: 'Solvarium Intelligent Scheduling: BoQ, zones and the generator', launch: { view: 'canvas' }, pages: [], boards, order: Object.keys(boards), notes, designSystems: [] }));
 console.log(Object.keys(boards).length + ' boards, ' + S.length + ' stories (' + cnt('built') + ' built, ' + cnt('partial') + ' partial, ' + cnt('new') + ' new)');

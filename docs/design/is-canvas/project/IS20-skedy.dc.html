@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-skin="neutral">
+<head>
+<meta charset="utf-8">
+<title>IS20 Skedy builds and explains a generated schedule</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="a2.css">
+<link rel="stylesheet" href="is.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="board"><div class="hd"><div class="hdt"><span class="ey"><span class="tier">S3</span>IS20 · INTELLIGENT SCHEDULING</span><h1 class="ttl">Skedy builds and explains a generated schedule</h1><p class="ext"><b>Extends:</b> Skedy "Build a schedule"; tool calls pass normalizeArgs and resolveEditIntent</p><p class="ext">Lives in: Assist ▸ Skedy; tools list_templates, preview_generation, generate, explain_link.</p></div><div class="vw" role="group" aria-label="Compare"><button type="button" aria-pressed="{{is_sk}}" onClick="{{go_sk}}">Chat</button></div></div><div class="rw"><div class="win">
+<sc-if value="{{is_sk}}" hint-placeholder-val="{{ true }}"><div class="v"><img src="img/c-top.png" width="1100" height="155" alt="Solvarium title row, ribbon and project tab row"><div class="mid"><div class="rail"><img src="img/c-rail.png" width="18" height="520" alt="Left icon rail"></div><main class="pg"><div class="part" style=""><span class="parttag">PARTIAL</span><div class="aw" style="width:1030px;height:540px;"><div class="at"><b>Skedy</b><span class="s">· Assist</span><span class="sp"></span><i>⤢</i><i>✕</i></div><div class="ab"><div class="mp"><div class="bub u">Build a schedule for this BoQ, level by level, both buildings.</div><div class="tc"><code>list_templates()</code><span>2 templates: Frame by level, Road by section</span></div><div class="tc"><code>preview_generation(template: "Frame by level")</code><span>151 tasks · 102 leaf · 207 relations · 18 empty paths skipped · 0 cycles</span></div><div class="bub a">"Frame by level" gives 151 tasks. Columns on each level wait for the slab below (constructive +1). Six links bridge items a level does not have, for example Beams on Level 5 of Building 02. Write it as "Generated 1"?</div><div class="acts"><button type="button" class="b2 go">Generate</button><button type="button" class="b2">Open the wizard</button><button type="button" class="b2">Explain a link</button></div><div class="tc"><code>explain_link("SLB|B01|L03>COL|B01|L04:FS")</code><span>constructive +1 from the methodology link Slabs → Columns on zone set Levels</span></div></div></div></div><div class="note pn" data-pin><b>Exists:</b> Skedy chat, Build a schedule button · <b>Missing:</b> generator tools, preview before writing, link explanation</div></div><div class="nflow"><div class="note" style="position:static;max-width:none"><b>Tools</b>: list templates, preview, generate, explain a link; each call shown as a card.</div><div class="note" style="position:static;max-width:none"><b>Generate</b> needs the user's click; Skedy never writes by itself.</div></div></main><div class="rail r"><img src="img/c-rrail.png" width="18" height="520" alt="Right icon rail"></div></div><img src="img/c-status.png" width="1100" height="15" alt="Status bar"></div></sc-if>
+</div><div class="aside">
+<div class="card"><span class="lbl">What it must show</span><ul class="must"><li>Tool cards for each call</li><li>Preview counts before writing</li><li>Generate only on the user's click</li><li>Explain any link by gen_key</li></ul></div>
+<div class="card"><span class="lbl">Motion</span><div class="motion"><div class="m"><span>Reply</span><span>text streams</span></div><div class="m"><span>Reduce Motion</span><span>text appears</span></div></div></div>
+<div class="card"><span class="lbl">Stories</span><div class="stories"><div class="sto"><div class="sti"><span class="sid">SOLIS-046</span><span class="src">SOLIS</span><span class="stat partial">Partial</span></div><span class="stt">Skedy calls the generator and explains</span><span class="gap"><b>Exists:</b> Build a schedule button · <b>Missing:</b> generator tools</span></div></div></div>
+<div class="card"><span class="lbl">Where it lives</span><div class="where"><span><b>Screen:</b> Assist ▸ Skedy.</span><span><b>Rule:</b> args pass normalizeArgs then resolveEditIntent.</span></div></div>
+</div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1600}}'>
+class Component extends DCLogic {
+state = { v: 'sk' };
+renderVals() {
+const v = this.state.v;
+return { is_sk: v === 'sk', go_sk: () => this.setState({ v: 'sk' }) };
+}
+}
+</script>
+</body>
+</html>
