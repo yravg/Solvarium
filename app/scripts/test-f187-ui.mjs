@@ -149,7 +149,7 @@ for (const scheme of ['light', 'dark']) {
       ok(await pg.textContent(T('bim-title')) === 'Synthetic project : two-walls.ifc', 'title: BIM project : model file');
       await pg.click(T('bim-tab-manage')); await pg.click(T('bim-cmd-project-information'));
       ok(/two-walls\.ifc/.test(await pg.textContent(D('bim-info-body'))), 'Project Information > General names the source');
-      await pg.click(D('bim-info-statistics'));
+      await pg.focus(D('bim-info-statistics')); await pg.keyboard.press('Enter'); // a click here sometimes lands on the 3D canvas behind the dialog
       const stats = await pg.textContent(D('bim-info-body'));
       ok(/Elements2/.test(stats) && /Buildings \/ storeys1 \/ 1/.test(stats) && /Systems1/.test(stats), 'Statistics: 2 elements, 1 building, 1 storey, 1 system');
       await pg.keyboard.press('Escape');
@@ -506,6 +506,13 @@ for (const scheme of ['light', 'dark']) {
       await pg.click(T('bim-vw-del-v3'));
       ok(await pg.waitForFunction((r) => new RegExp(r).test((document.querySelector('[data-testid="bim-msg"]') || {}).textContent || ''), "Deleted Overview", { timeout: 10000 }).then(() => true, () => false) && await pg.isVisible(T('bim-vw-empty')), 'Delete removes the scene; undo brings it back');
       await pg.click(T('bim-cmd-animation-scene'));
+      // B2 View > Assignment and Baseline Schedule (BIM-186, BIM-051): colour scheme with a legend, off again on a second click
+      await pg.click(T('bim-tab-view')); await pg.click(T('bim-cmd-assignment'));
+      ok(await pg.getAttribute(T('bim-cmd-assignment'), 'aria-pressed') === 'true' && /Assigned \(\d+\)/.test(await pg.textContent(T('bim-legend'))) && /Not assigned \(\d+\)/.test(await pg.textContent(T('bim-legend'))) && await at('bim-3d', 'data-paint', '2'), 'Assignment colours linked and not linked elements, with counts');
+      await pg.click(T('bim-cmd-baseline-schedule'));
+      ok(await pg.getAttribute(T('bim-cmd-assignment'), 'aria-pressed') === 'false' && /Against baseline on/.test(await pg.textContent(T('bim-legend'))) && /As baseline \(\d+\)/.test(await pg.textContent(T('bim-legend'))), 'Baseline Schedule replaces it: each element against its baseline on the 4D date');
+      await pg.click(T('bim-cmd-baseline-schedule'));
+      ok(await pg.locator(T('bim-legend')).count() === 0 && /Colour scheme off/.test(await pg.textContent(T('bim-msg'))), 'a second click turns the scheme off');
       await pg.focus(T('bim-dock-properties')); await pg.keyboard.press('Enter');
       // B1 rows BIM-111 (File menu), BIM-115 (unsaved mark), BIM-116 (keys), BIM-003 (cancel an open)
       ok(await pg.isVisible(T('bim-dirty')) && /Unsaved changes: \d+/.test(await pg.getAttribute(T('bim-dirty'), 'title')), 'the title carries the unsaved mark after the link edits');

@@ -10,6 +10,7 @@ import { groupKey, fourD } from '../src/workspace/logic/ifcBind.js';
 import { statesAt, overlayAt } from '../src/bim/fourd.js';
 import { cleanBreakdowns, groupTree, colourMap, propsOf, nextBreakdownId, PALETTE } from '../src/bim/breakdowns.js';
 import { cleanViews, viewsOf, addView, removeView, renameView, moveView, nextViewName, camAt, LEG_MS } from '../src/bim/views.js';
+import { assignmentOf, baselineOf } from '../src/bim/schemes.js';
 import { cleanSets, setsOf, addSet, editSet, removeSet, moveSet, copySets, pasteSets, ruleIds, modelSig, setTree } from '../src/bim/sets.js';
 import { DEFAULT_SETTINGS as DEFAULT_GANTT, normalizeSettings } from '../src/analysis/gantt/settings.js';
 import { catalog } from '../src/workspace/logic/tableEngine.js';
@@ -188,6 +189,21 @@ ok(overlayAt(own, cpm4, '2024-07-15', 20).month === 2 && overlayAt(own, cpm4, '2
   ok(renameView(l, 'v1', 'Lobby')[0].name === 'Lobby' && removeView(l, 'v2').length === 2, 'rename and remove');
   const path = l.filter(v => v.kind === 'viewpoint');
   ok(camAt(path, 0).pos[0] === 0 && Math.abs(camAt(path, LEG_MS / 2).pos[0] - 5) < 1e-9 && camAt(path, LEG_MS).pos[0] === 10 && camAt(path, LEG_MS + 1) === null && camAt([], 0) === null, 'camAt eases from one viewpoint to the next, then ends');
+}
+
+// Assignment and Baseline Schedule views (BIM-186, BIM-051)
+{
+  const byId = new Map([[1, 'A'], [2, 'B'], [3, 'C'], [4, 'M'], [5, 'N']]);
+  const a = assignmentOf(byId, [1, 2, 6]);
+  ok(a.map(g => g.key + ':' + g.ids.join('/')).join() === 'assigned:1/2,unassigned:6' && a[0].colour !== a[1].colour, 'assignmentOf splits linked and not linked elements');
+  // current dates: A 0..10, B 5..15, C 20..30, M milestone 8; baselines: A 0..10 (on time), B 0..10 (late now), C 10..20 (late), M 12 (early now)
+  const project = { activities: [{ id: 'A', dur: 10, blStart: 0, blFinish: 10 }, { id: 'B', dur: 10, blStart: 0, blFinish: 10 }, { id: 'C', dur: 10, blStart: 10, blFinish: 20 }, { id: 'M', dur: 0, blFinish: 12 }, { id: 'N', dur: 5 }] };
+  const cpm = { S: { A: 0, B: 5, C: 20, M: 8, N: 0 }, F: { A: 10, B: 15, C: 30, M: 8, N: 5 } };
+  const at = (d) => baselineOf(project, cpm, byId, d, [1, 2, 3, 4, 5, 9]).map(g => g.key + ':' + g.ids.join('/')).join();
+  ok(at(9) === 'ahead:4,ontime:1/2/3,behind:,nobaseline:5,unlinked:9', 'day 9: the milestone is done before its baseline day, the rest on time');
+  ok(at(10) === 'ahead:4,ontime:1,behind:2/3,nobaseline:5,unlinked:9', 'day 10: B runs past its baseline finish, C has not started on its baseline start');
+  ok(at(12) === 'ahead:,ontime:1/4,behind:2/3,nobaseline:5,unlinked:9', 'day 12: the milestone is on time again (both done)');
+  ok(baselineOf(project, cpm, byId, 0, [1]).map(g => g.key).join() === 'ahead,ontime,behind', 'empty "no baseline" and "not linked" groups are left out');
 }
 
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');

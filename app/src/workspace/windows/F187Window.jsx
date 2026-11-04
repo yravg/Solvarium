@@ -33,6 +33,7 @@ import BimBreakdowns, { BreakdownDialog, LegendDialog, ViewLegend } from './BimB
 import { breakdownsOf, nextBreakdownId, cleanBreakdowns, propsOf, groupTree, colourMap } from '../../bim/breakdowns.js';
 import BimViews from './BimViews.jsx';
 import { viewsOf, addView, removeView, renameView, moveView, nextViewName, camAt, LEG_MS } from '../../bim/views.js';
+import { assignmentOf, baselineOf } from '../../bim/schemes.js';
 import './bim.css';
 
 // BIM-111: these need the BIM model store or an IFC writer (owner question Q3), so stage B3
@@ -51,7 +52,7 @@ const SV = 'Schedule Viewer';
 const SEL_CMDS = { 'Select Previous': 'Previous Selection', 'Select Next': 'Next Selection', 'Invert Selection': 'Invert Selection', 'By Type': 'By Type', 'By Color': 'By Color', 'Entire Family': 'Entire Family', 'Entire Category': 'Entire Category', 'Copy GUIDs': 'Copy GUIDs', 'Copy Source IDs': 'Copy Source IDs' };
 // Selection Sets ribbon tab and pane toolbar (BIM-130 to BIM-134); the Manage window's own buttons share the runner
 const SET_CMDS = ['New Selection Set', 'New Smart Set', 'New Folder', 'Manage Selection Sets', 'Update All', 'Update Selected'];
-const NEED_MODEL = ['Find Elements', 'Project Information', 'Rename Project', ...Object.keys(SEL_CMDS), ...SET_CMDS, 'Enable Sectioning', 'Splitting Planes', 'Element Colors', 'Perspective Color Coded', 'Ortho Color Coded'];
+const NEED_MODEL = ['Find Elements', 'Project Information', 'Rename Project', ...Object.keys(SEL_CMDS), ...SET_CMDS, 'Enable Sectioning', 'Splitting Planes', 'Element Colors', 'Perspective Color Coded', 'Ortho Color Coded', 'Assignment', 'Baseline Schedule'];
 const familyOf = (e) => String(e.family || '').split(':')[0].trim(); // 'Basic Wall:200' -> 'Basic Wall' (ours: IFC has no family, the type name carries it)
 const ERR = { engine: 'ws.bim.err_engine', schema: 'ws.bim.err_schema', broken: 'ws.bim.err_broken', size: 'ws.bim.err_size' };
 
@@ -252,6 +253,17 @@ export default function F187Window({ api }) {
   const day4 = play ? play.t : null;
   const fd = React.useMemo(() => (links4 && day4 != null ? statesAt(p, cpm, links4.byId, day4, elIds) : null), [links4, day4, cpm, elIds, p]);
   const fourOn = !!(fd && (play.on || lay.view === SV));
+  // View > Assignment / Baseline Schedule (BIM-186, BIM-051): a colour scheme on the 3D and ortho views, legend with counts; the
+  // baseline view compares the states on the 4D date (the app's playback clock)
+  const [scheme, setScheme] = React.useState('');
+  const schemeLeaves = React.useMemo(() => (!links4 || ccView ? null : scheme === 'assignment' ? assignmentOf(links4.byId, elIds) : scheme === 'baseline' && day4 != null ? baselineOf(p, cpm, links4.byId, day4, elIds) : null), [scheme, links4, elIds, day4, p, cpm, ccView]);
+  const schemePaint = React.useMemo(() => (schemeLeaves ? { colours: colourMap(schemeLeaves), only: false } : null), [schemeLeaves]);
+  const runScheme = (s) => {
+    if (!p) { setMsg(tr('ws.bim.sch_noproj')); return; }
+    const on = scheme !== s; setScheme(on ? s : '');
+    if (on && ccView) put({ view: VIEW_TABS[0] });
+    setMsg(on ? tr(s === 'assignment' ? 'ws.bim.sch_assign_on' : 'ws.bim.sch_base_on') : tr('ws.bim.sch_off'));
+  };
   const colours = React.useMemo(() => ({ progress: settings.animProgress, done: settings.animDone, future: settings.animFuture, unlinked: settings.animUnlinked }), [settings]);
   const bottomFor = (name) => (name === 'Schedule Animation' ? <BimAnimation project={p} cpm={cpm} start={startIso} play={play} byId={links4 && links4.byId} counts={fd && fd.counts} colours={colours} selected={sel} onSelect={selectFromTree} onSettings={() => setDlg('Schedule Settings')} />
     : name === 'Schedule Editor' && (model || p) ? <BimSchedule api={api} data={model && model.data} selected={sel} onSelect={selectFromTree} onOpenRule={() => setDlg('Link by Rule')} onMsg={setMsg} /> : dockFor(name));
@@ -278,6 +290,8 @@ export default function F187Window({ api }) {
     else if (label === 'Export Layout') { const f = 'bim-layout.json'; downloadFile(f, JSON.stringify({ kind: LAYOUT_KIND, v: 1, layout: lay }, null, 2), 'application/json', { stamp: false }); setMsg(tr('ws.bim.layout_saved', { f })); }
     else if (label === 'Import Layout') fileRef.current && fileRef.current.click();
     else if (MODES[label]) { setMode(MODES[label]); setPop(''); if (label === 'Walk Mode') { setMsg(tr('ws.bim.walk_help')); const c = document.querySelector('[data-testid="bim-canvas"]'); if (c) c.focus(); } }
+    else if (label === 'Assignment') runScheme('assignment');
+    else if (label === 'Baseline Schedule') runScheme('baseline');
     else if (label === 'Level Map') put({ right: 'Level Map', show: { ...lay.show, right: true } });
     else if (label === 'Fit to Bounds') { setPop(''); view3d.current && view3d.current.view('Fit'); }
     else if (POPS.includes(label)) setPop(x => (x === label ? '' : label));
@@ -349,7 +363,7 @@ export default function F187Window({ api }) {
         {!bd ? <span data-testid="bim-cc-none">{tr('ws.bim.cc_none')}</span> : null}
       </div> : null}
       {secPanel()}
-      {paint ? <ViewLegend title={bdTree.root.label} leaves={bdTree.leaves} /> : null}<Bim3dView ref={view3d} states={fourOn && !ccView ? fd.states : null} paint={paint} onCamera={setCam} own={own} fov={fov} grid={grid} aspect={aspect} section={section} tool={tool} onSection={onSection} onMeasure={onMeasure} fmtLen={fmtLen} colours={colours} dim={dim} projection={lay.view === ORTHO || lay.view === CCO ? 'Ortho' : 'Perspective'} rotateType={rotateType} onWindow={windowSel} onContext={openVp} meshes={model.meshes} label={tr('ws.bim.canvas', { f: model.name, n: model.meshes.length })} mode={mode} render={render} opacity={opacity} selected={sel} hidden={hidden} locked={locked} settings={settings} labelOf={labelOf} onPick={pick}
+      {paint ? <ViewLegend title={bdTree.root.label} leaves={bdTree.leaves} /> : schemeLeaves ? <ViewLegend title={tr(scheme === 'assignment' ? 'ws.bim.sch_assign_t' : 'ws.bim.sch_base_t', { d: play ? play.date : '' })} leaves={schemeLeaves.map(l => ({ ...l, key: tr('ws.bim.sch_' + l.key) }))} /> : null}<Bim3dView ref={view3d} states={fourOn && !ccView && !schemePaint ? fd.states : null} paint={paint || schemePaint} onCamera={setCam} own={own} fov={fov} grid={grid} aspect={aspect} section={section} tool={tool} onSection={onSection} onMeasure={onMeasure} fmtLen={fmtLen} colours={colours} dim={dim} projection={lay.view === ORTHO || lay.view === CCO ? 'Ortho' : 'Perspective'} rotateType={rotateType} onWindow={windowSel} onContext={openVp} meshes={model.meshes} label={tr('ws.bim.canvas', { f: model.name, n: model.meshes.length })} mode={mode} render={render} opacity={opacity} selected={sel} hidden={hidden} locked={locked} settings={settings} labelOf={labelOf} onPick={pick}
       onError={(x) => { setModel(null); setErr(tr('ws.bim.err_webgl', { m: (x && x.message) || String(x) })); }} /></>;
   };
   // Enable Sectioning (BIM-030): the section box starts around the whole model; off ends the box (planes stay)
@@ -491,7 +505,7 @@ export default function F187Window({ api }) {
         </div>
       ) : <>
         <div className="bim-rb" data-testid={'bim-ribbon-' + slug(tab[0])}>
-          {tab[1].map(([g, cs]) => <div className="bim-rg" key={g} role="group" aria-label={g}><div className="bim-rcs">{cs.map(c => <Cmd key={c[0]} c={c} onRun={run} off={!model && NEED_MODEL.includes(c[0])} />)}</div><span className="bim-rgc">{g}</span></div>)}
+          {tab[1].map(([g, cs]) => <div className="bim-rg" key={g} role="group" aria-label={g}><div className="bim-rcs">{cs.map(c => <Cmd key={c[0]} c={c} onRun={run} off={!model && NEED_MODEL.includes(c[0])} pressed={c[0] === 'Assignment' ? scheme === 'assignment' : c[0] === 'Baseline Schedule' ? scheme === 'baseline' : undefined} />)}</div><span className="bim-rgc">{g}</span></div>)}
           {tab[2] === '?' ? <span className="bim-rq">{tr('ws.bim.best_fit')}</span> : null}
           {wins ? (
             <div className="bim-wins" data-testid="bim-windows" role="group" aria-label={tr('ws.bim.windows')}>
