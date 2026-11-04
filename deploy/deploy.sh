@@ -229,6 +229,16 @@ gridcraft_output() { # F182: copy the prebuilt GridCraft web output into the bui
     warn "no stamped GridCraft output in $src: the GridCraft window will say it is missing. Put the app/public/gridcraft folder that app/scripts/build-gridcraft.mjs makes (or the CI artifact) there."
   fi
 }
+cadcraft_output() { # IFC / BIM 3D: copy the prebuilt CadCraft IFC engine (app/scripts/build-cadcraft.mjs) into the build context; never compiled here
+  local src=${CADCRAFT_DIR:-$ROOT/cadcraft} dst=$REPO/app/public/cadcraft
+  rm -rf "$dst"
+  if [ -f "$src/ifc/api.js" ] && [ -f "$src/cadcraft.build.json" ]; then
+    mkdir -p "$dst" && cp -R "$src/." "$dst/"
+    info "CadCraft engine: $(sed -n 's/.*"commit": *"\([0-9a-f]\{12\}\).*/\1/p' "$dst/cadcraft.build.json" | head -n 1) from $src"
+  else
+    warn "no stamped CadCraft engine in $src: the BIM workspace will say the IFC engine did not load. Put the app/public/cadcraft folder that app/scripts/build-cadcraft.mjs makes there."
+  fi
+}
 do_deploy() {
   local ref=$1 sha short
   [[ $ref =~ ^[A-Za-z0-9._][A-Za-z0-9._/@-]*$ ]] || die "odd git ref '$ref'"
@@ -257,6 +267,7 @@ do_deploy() {
   local ca net; ca=$(envget BUILD_CA_FILE); net=$(envget BUILD_NETWORK)
   export BUILD_CA_FILE=${ca:-/dev/null} BUILD_NETWORK=${net:-default}
   gridcraft_output
+  cadcraft_output
   info "building image schedmate-$INSTANCE:$short (first build takes a few minutes, later ones reuse the cache)"
   compose build --pull
 

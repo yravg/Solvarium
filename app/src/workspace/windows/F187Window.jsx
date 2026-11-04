@@ -3,7 +3,7 @@
 // bottom docks with their tabs, and the centre view tabs and 3D toolbar. A command whose stage is not 'built' stays visible and focusable,
 // aria-disabled, with its stage and matrix row in the tooltip. Built: View > Workspace (Windows, Export / Import / Reset Layout; the layout
 // lives in this browser, api.prefs) and, step 3a, File > New from IFC with the 3D view (Bim3dView.jsx) and its toolbar modes, fit, views,
-// render mode and opacity. Building Explorer and properties fill in step 4 (bim/engine.js spatialTree / properties).
+// render mode and opacity. Building Explorer and properties fill in step 4. The IFC engine runs in its own worker (bim/ifcClient.js).
 import React from 'react';
 import { tr, addStrings, useLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/bim.js';
@@ -11,7 +11,7 @@ import { G } from '../shell/glyphs.jsx';
 import { downloadFile } from '../../util/download.js';
 import { BIM_RIBBON, APP_MENU, DOCKS, VIEW_TABS, VIEW_TOOLS, cleanLayout, DEFAULT_LAYOUT, LAYOUT_KIND } from '../logic/bimRibbon.js';
 import { MAX_BYTES } from '../logic/ifcBind.js';
-import { loadEngine, openModel, meshes as meshesOf, LICENCE } from '../../bim/engine.js';
+import { openIfc as openInWorker, LICENCE } from '../../bim/ifcClient.js';
 import { VIEWS, RENDER_MODES } from '../../bim/scene3d.js';
 import Bim3dView from './Bim3dView.jsx';
 import './bim.css';
@@ -70,10 +70,9 @@ export default function F187Window({ api }) {
     try {
       if (f.size > MAX_BYTES) throw Object.assign(new Error('too large'), { code: 'size' });
       setBusy(f.name);
-      const [eng, buf] = await Promise.all([loadEngine(), f.arrayBuffer()]);
-      const m = openModel(eng, buf), parts = meshesOf(m);
+      const m = await openInWorker(await f.arrayBuffer()); // the engine runs in its own worker (bim/ifc.worker.js)
       setSel([]); setPop('');
-      setModel({ name: f.name, schema: m.schema, meshes: parts, close: m.close });
+      setModel({ name: f.name, schema: m.schema, meshes: m.meshes, close: m.close });
       put({ view: VIEW_TABS[0] });
     } catch (x) {
       setErr(tr(ERR[x && x.code] || 'ws.bim.err_other', { f: f.name, m: (x && x.message) || String(x) }));

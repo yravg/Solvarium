@@ -89,7 +89,9 @@ export function meshes({ api, id }) {
       const geo = api.GetGeometry(id, g.geometryExpressID), v = geo.GetVertexData(), idx = geo.GetIndexData();
       const positions = new Float32Array(v.length / 2), normals = new Float32Array(v.length / 2);
       for (let i = 0, j = 0; i < v.length; i += 6, j += 3) { positions.set(v.subarray(i, i + 3), j); normals.set(v.subarray(i + 3, i + 6), j); }
-      parts.push({ positions, normals, indices: idx, matrix: g.flatTransformation, color: g.color });
+      // own copies and plain values: ifc.worker.js transfers these buffers, and a view of the wasm heap must never be detached
+      const c = g.color || {};
+      parts.push({ positions, normals, indices: new Uint32Array(idx), matrix: Array.from(g.flatTransformation), color: { x: c.x, y: c.y, z: c.z, w: c.w ?? 1 } });
     }
     out.push({ id: fm.expressID, parts });
   });

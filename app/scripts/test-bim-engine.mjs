@@ -30,6 +30,21 @@ console.log('only engine.js imports upstream');
   eq(users.map(f => f.slice(APP.length + 1).replace(/\\/g, '/')), ['src/bim/engine.js'], 'no other src file names the engine output');
 }
 
+console.log('production: the engine runs in its own worker, with its own policy (owner, 2026-11-04: engine in a worker)');
+{
+  const S = await import('../../deploy/serve.mjs');
+  const page = S.contentSecurityPolicy('');
+  ok(!/wasm-unsafe-eval/.test(page), 'the app page keeps its strict policy (no wasm)');
+  ok(S.cspFor('/assets/ifc.worker-AbC_12.js', '.js', page) === S.IFC_WORKER_CSP, 'the IFC worker gets its own policy');
+  ok(/script-src 'self' 'wasm-unsafe-eval'/.test(S.IFC_WORKER_CSP) && /connect-src 'self'/.test(S.IFC_WORKER_CSP) && /default-src 'none'/.test(S.IFC_WORKER_CSP) && !/https?:|\*|unsafe-eval'(?!.)|'unsafe-inline'/.test(S.IFC_WORKER_CSP.replace("'wasm-unsafe-eval'", '')), 'worker: wasm and this origin only, nothing from elsewhere');
+  ok(S.cspFor('/assets/ifc.worker-x.js.map', '.map', page) === null && S.cspFor('/assets/other.worker-x.js', '.js', page) === null, 'only that worker gets it');
+  const src = (f) => readFileSync(join(APP, f), 'utf8');
+  ok(/new Worker\(new URL\('\.\/ifc\.worker\.js', import\.meta\.url\), \{ type: 'module' \}\)/.test(src('src/bim/ifcClient.js')), 'the page opens models through src/bim/ifc.worker.js');
+  ok(!/bim\/engine\.js/.test(src('src/workspace/windows/F187Window.jsx')), 'the window does not load the engine on the page');
+  const dep = readFileSync(join(APP, '..', 'deploy', 'deploy.sh'), 'utf8');
+  ok(/cadcraft_output\(\)/.test(dep) && /app\/public\/cadcraft/.test(dep) && /cadcraft\.build\.json/.test(dep) && /^\s*cadcraft_output$/m.test(dep), 'deploy.sh copies the stamped engine output into the build, like GridCraft');
+}
+
 
 if (!existsSync(join(OUT, 'ifc', 'api.js'))) {
   console.log('SKIP  no app/public/cadcraft output (node scripts/build-cadcraft.mjs)');
@@ -70,6 +85,9 @@ for (const schema of ['IFC2X3', 'IFC4', 'IFC4X3']) {
   }
   const span = (a) => Math.round((Math.max(...a) - Math.min(...a)) * 1000) / 1000;
   eq([span(xs), span(ys), span(zs)], [4, 3, 0.2], 'the wall body is 4 m long, 3 m high (Y up), 0.2 m thick');
+  // the worker transfers these buffers to the page: each must own its buffer (never a view of the wasm heap) and clone plainly
+  ok(meshes.every(e => e.parts.every(q => [q.positions, q.normals, q.indices].every(a => a.byteOffset === 0 && a.buffer.byteLength === a.byteLength))), 'every array owns its buffer (safe to transfer)');
+  ok(Array.isArray(part.matrix) && Object.keys(part.color).join() === 'x,y,z,w' && structuredClone(meshes)[0].parts[0].indices.length === part.indices.length, 'plain matrix and colour: the meshes clone to a worker message');
   m.close();
 }
 
