@@ -88,13 +88,21 @@ function DockBody({ side, name, children }) {
   return <div className={'bim-dbody' + (d[3] === 'built' && children ? ' fill' : '')} data-testid={'bim-' + side + '-body'}>{body}</div>;
 }
 
-export default function F187Window({ api }) {
+export default function F187Window({ api, props }) {
   useLocale();
   const prefs = React.useMemo(() => api.prefs('F187'), [api]);
   const [lay, setLay] = React.useState(() => cleanLayout(prefs.get('layout', null)));
   const [menu, setMenu] = React.useState(false), [wins, setWins] = React.useState(false), [msg, setMsg] = React.useState('');
   const fileRef = React.useRef(null);
   const put = (patch) => setLay(l => { const n = cleanLayout({ ...l, ...patch }); prefs.set('layout', n); return n; });
+  // deep link from the Model tab (BIM-100): 4d = Schedule Viewer with Schedule Animation, link = Schedule Editor, colour = the colour-coded
+  // view with Custom Breakdowns; viewer just opens (no model yet: the window's own Open state)
+  React.useEffect(() => {
+    const t = props && props.tab, go = (f) => setLay(l => { const n = cleanLayout(f(l)); prefs.set('layout', n); return n; });
+    if (t === '4d') go(l => ({ ...l, view: 'Schedule Viewer', bottom: 'Schedule Animation', show: { ...l.show, bottom: true } }));
+    else if (t === 'link') go(l => ({ ...l, bottom: 'Schedule Editor', show: { ...l.show, bottom: true } }));
+    else if (t === 'colour') go(l => ({ ...l, view: '3D Color Coded View', left: 'Custom Breakdowns', show: { ...l.show, left: true } }));
+  }, [props && props.tab, props && props.token]); // eslint-disable-line react-hooks/exhaustive-deps
   const p = api.project();
   // the opened model: geometry lives in memory only (engine.js); a new file or closing the window frees it
   const opening = React.useRef(null); // the AbortController of an open in progress (BIM-003 Cancel)
