@@ -331,7 +331,7 @@ function Templates({ b, ro, onUse, onBlank, pages, onPage }) {
         <button type="button" className="btn" onClick={() => b.askAgent(tr('ws.wc.db_ask_prompt'))}>{tr('ws.wc.db_ask')}</button>
       </div>
       <Gallery b={b} ro={ro} pages={pages} onPage={onPage} />
-      <Recreate b={b} ro={ro} onPage={onPage} />
+      <Recreate b={b} ro={ro} onPage={onPage} Grid={Grid} pageSvg={pageSvg} />
     </section>);
 }
 
