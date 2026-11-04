@@ -1550,6 +1550,15 @@ export const CATALOG = [
   "cluster": "mods"
  },
  {
+  "id": "F187",
+  "name": "BIM workspace: the reference ten-tab ribbon, File menu, docks and view tabs for IFC models",
+  "short": "BIM workspace",
+  "category": "plan",
+  "tier": 3,
+  "stories": 7,
+  "cluster": "bim"
+ },
+ {
   "id": "F186",
   "name": "BoQ to zones: scope items, zone sets and zone relations from a bill of quantities, the input of the schedule generator",
   "short": "BoQ to zones",
