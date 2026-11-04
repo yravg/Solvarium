@@ -34,7 +34,7 @@ ok(T.every(t => t.slots.every(s => s.every(d => normalizeDescription(d).ok))), '
 ok(T.every(t => t.slots.length >= 7 && t.slots.length <= 9), 'R12 at spec level: 7-9 tiles');
 ok(T.every(t => t.tier >= 0 && t.tier <= 4), 'every spec names the data tier it wants (D0-D4)');
 const cats = new Set(T.flatMap(t => t.slots.flat().map(d => d.catalogue)));
-for (const c of ['C49', 'C52', 'C53', 'C54']) ok(cats.has(c), 'the grammar uses the AUTO-DASH form row ' + c);
+for (const c of ['C49', 'C50', 'C51', 'C52', 'C53', 'C54']) ok(cats.has(c), 'the grammar uses the AUTO-DASH form row ' + c);
 ok([...cats].every(c => CATALOGUE.some(r => r.id === c)), 'only catalogue rows');
 
 console.log('data tier of the demo');
