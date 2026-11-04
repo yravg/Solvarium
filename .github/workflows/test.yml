@@ -131,6 +131,7 @@ jobs:
       - run: npm run test:dashboard-addins
       - run: npm run test:dashboard-doors
       - run: npm run test:dash-styles
+      - run: npm run test:dash-format
       - run: npm run test:spider-modes
       - run: npm run test:reports-menu
       - run: npm run test:agent-sessions
