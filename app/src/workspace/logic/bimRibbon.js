@@ -64,10 +64,10 @@ export const DOCKS = [['Building Explorer', 'left', 'BIM-120', 'B1'], ['Selectio
   ['Properties', 'right', 'BIM-160', 'B1'], ['Selection Info', 'right', 'BIM-163', 'B2'], ['Materials', 'right', 'BIM-164', 'B3'], ['Documents', 'right', 'BIM-165', 'B3'], ['Level Map', 'right', 'BIM-166', 'B2'],
   ['Schedule Editor', 'bottom', 'BIM-182', 'B1'], ['Schedule Animation', 'bottom', 'BIM-184', 'B1'], ['Quantity Takeoff', 'bottom', 'BIM-190', 'B3'], ['Assigned Items', 'bottom', 'BIM-194', 'B3'], ['Cost Editor', 'bottom', 'BIM-193', 'B3'], ['Clash Detection', 'bottom', 'BIM-200', 'B4'], ['BCF Manager', 'bottom', 'BIM-202', 'B4'], ['Console', 'bottom', 'BIM-204', 'B3']];
 export const VIEW_TABS = ['3D View', '2D\\3D Orthographic View', 'Schedule Viewer', '3D Color Coded View', 'Orthographic Color Coded View'];
-// 3D view toolbar, reference order (BIM-150): [label, icon, stage]
-export const VIEW_TOOLS = [['Navigation Mode', 'select-all', 'B1'], ['Selection Mode', 'box-template', 'B1'], ['Selection Modes', 'cp-select', 'B1'], ['Pan', 'move-right', 'B1'], ['Zoom', 'zoom-in', 'B1'], ['Fit to Bounds', 'zoom-fit', 'B1'],
-  ['Rotate Mode', 'refresh', 'B1'], ['Set Rotate Type', 'cp-both', 'B1'], ['Walk Mode', 'spotlight', 'B2'], ['Set Aspect Ratio', 'page-setup', 'B2'], ['Render Mode', 'stored-image', 'B1'], ['Predefined Views', 'tabs-h', 'B1'],
-  ['Opacity', 'hide-left', 'B1'], ['Field of View', 'print-preview', 'B2'], ['Measure Distance', 'timescale', 'B2'], ['Background', 'layout-new', 'B2'], ['Grid Options', 'table', 'B2'], ['Screenshot', 'print', 'B2'],
+// 3D view toolbar, reference order (BIM-150): [label, icon, stage]; 'built' in step 3a (Bim3dView.jsx)
+export const VIEW_TOOLS = [['Navigation Mode', 'select-all', 'built'], ['Selection Mode', 'box-template', 'built'], ['Selection Modes', 'cp-select', 'B1'], ['Pan', 'move-right', 'built'], ['Zoom', 'zoom-in', 'built'], ['Fit to Bounds', 'zoom-fit', 'built'],
+  ['Rotate Mode', 'refresh', 'built'], ['Set Rotate Type', 'cp-both', 'B1'], ['Walk Mode', 'spotlight', 'B2'], ['Set Aspect Ratio', 'page-setup', 'B2'], ['Render Mode', 'stored-image', 'built'], ['Predefined Views', 'tabs-h', 'built'],
+  ['Opacity', 'hide-left', 'built'], ['Field of View', 'print-preview', 'B2'], ['Measure Distance', 'timescale', 'B2'], ['Background', 'layout-new', 'B2'], ['Grid Options', 'table', 'B2'], ['Screenshot', 'print', 'B2'],
   ['Animation Viewpoint', 'baselines', 'B2'], ['Animation Scene', 'layout-save', 'B2'], ['Spot Elevation', 'move-up', 'B3'], ['Rotate', 'cp-forward', 'B3'], ['Translate', 'move-left', 'B3']];
 
 /** every command of every tab, flat: [tab, group, label, icon, row, stage] */

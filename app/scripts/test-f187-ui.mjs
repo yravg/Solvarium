@@ -5,6 +5,7 @@
 // no horizontal overflow. Usage: UI_URL=http://localhost:33033 node scripts/test-f187-ui.mjs   (browser only: NOT_IN_CI in scripts/ci-suites.mjs)
 import fs from 'node:fs';
 import { chromium } from 'playwright';
+import { frame } from './lib/ifc-frame.mjs';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 let fails = 0;
@@ -12,7 +13,7 @@ const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) fails
 const W = '[data-ws-harness="F187"] ';
 const T = (t) => W + `[data-testid="${t}"]`;
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] }); // software WebGL in headless runs
 for (const scheme of ['light', 'dark']) {
   console.log(scheme);
   const ctx = await browser.newContext({ viewport: { width: 1024, height: 900 }, colorScheme: scheme, acceptDownloads: true });
@@ -56,6 +57,41 @@ for (const scheme of ['light', 'dark']) {
     await pg.focus(T('bim-tab-manage')); await pg.keyboard.press('Tab');
     ok(await pg.evaluate(() => document.activeElement && document.activeElement.dataset.testid === 'bim-tab-selection'), 'keyboard: Tab moves along the ribbon tabs');
     ok(await pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no horizontal page overflow at 1024 px');
+
+    // step 3a: File > New from IFC opens the synthetic frame (scripts/lib/ifc-frame.mjs) through the real chooser and draws it
+    if (fs.existsSync(new URL('../public/cadcraft/ifc/api.js', import.meta.url))) {
+      ok(await pg.getAttribute(T('bim-cmd-fit-to-bounds'), 'aria-disabled') === 'true', 'view tools wait for a model');
+      await pg.click(T('bim-file'));
+      const [c3] = await Promise.all([pg.waitForEvent('filechooser'), pg.click(T('bim-menu-new-from-ifc'))]);
+      await c3.setFiles({ name: 'bad.ifc', mimeType: 'application/octet-stream', buffer: Buffer.from("ISO-10303-21;\nHEADER;\nFILE_SCHEMA(('IFC4X1'));\nENDSEC;") });
+      await pg.waitForSelector(T('bim-err'));
+      ok(/bad\.ifc not opened: unsupported schema IFC4X1/.test(await pg.textContent(T('bim-err'))), 'an unsupported schema is refused by name, nothing drawn');
+      const [c4] = await Promise.all([pg.waitForEvent('filechooser'), pg.click(T('bim-open-ifc'))]);
+      await c4.setFiles({ name: 'frame.ifc', mimeType: 'application/octet-stream', buffer: Buffer.from(frame('IFC4')) });
+      await pg.waitForFunction((s) => Number(document.querySelector(s)?.dataset.tris) > 0, W + '[data-testid="bim-3d"]', { timeout: 60000 });
+      ok(await pg.locator(T('bim-err')).count() === 0 && /frame\.ifc, 1 elements/.test(await pg.getAttribute(T('bim-canvas'), 'aria-label')), 'the wall is drawn with WebGL, error cleared');
+      ok(/Apache-2\.0/.test(await pg.textContent(T('bim-credit'))), 'the engine licence credit shows with the model');
+      const v3 = T('bim-3d');
+      await pg.click(T('bim-cmd-predefined-views')); await pg.click(T('bim-view3d-top'));
+      ok(await pg.getAttribute(v3, 'data-view') === 'Top', 'Predefined Views > Top');
+      const cb = await pg.locator(T('bim-canvas')).boundingBox();
+      await pg.mouse.move(cb.x + cb.width / 2, cb.y + cb.height / 2); await pg.mouse.down(); await pg.mouse.move(cb.x + cb.width / 2 + 80, cb.y + cb.height / 2 + 30, { steps: 5 }); await pg.mouse.up();
+      ok(await pg.getAttribute(v3, 'data-view') === '', 'a left drag orbits the camera off the named view');
+      await pg.click(T('bim-cmd-fit-to-bounds'));
+      ok(await pg.getAttribute(v3, 'data-view') === 'Fit', 'Fit to Bounds');
+      await pg.mouse.click(cb.x + cb.width / 2, cb.y + cb.height / 2);
+      await pg.waitForSelector(T('bim-msg') + ':has-text("selected")');
+      ok(/Element #40 selected/.test(await pg.textContent(T('bim-msg'))), 'a click on the wall picks it');
+      await pg.click(T('bim-cmd-render-mode')); await pg.click(T('bim-render-wireframe'));
+      ok(await pg.getAttribute(v3, 'data-render') === 'Wireframe', 'Render Mode > Wireframe');
+      await pg.click(T('bim-cmd-opacity')); await pg.fill(T('bim-opacity'), '40');
+      ok(await pg.getAttribute(v3, 'data-opacity') === '40', 'Opacity 40 %');
+      await pg.click(T('bim-cmd-pan'));
+      ok(await pg.getAttribute(T('bim-cmd-pan'), 'aria-pressed') === 'true' && await pg.getAttribute(v3, 'data-mode') === 'pan', 'Pan mode pressed');
+      await pg.focus(T('bim-canvas')); await pg.keyboard.press('Home');
+      ok(await pg.getAttribute(v3, 'data-view') === 'Isometric', 'keyboard: Home on the view is Isometric');
+      ok(await pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no overflow with the model open');
+    } else console.log('  skip 3D: no app/public/cadcraft (node scripts/build-cadcraft.mjs)');
   } catch (e) { ok(false, 'crashed: ' + (e.stack || e)); }
   ok(errors.length === 0, 'no page or console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   await ctx.close();

@@ -115,6 +115,7 @@ export const FAST = [
   'test:xlhost', // XLG-231 Solvarium for Excel add-in host: ribbon registry, strings, host logic
   'test:gridcraft', // GridCraft mount: palette keyword, build pin, bridge logic
   'test:cadcraft-pin', // IFC / BIM 3D step 1: CadCraft engine pin, output allow-list, no copyleft, gitignored (real output checks skip without it)
+  'test:bim-scene', // IFC / BIM 3D step 3a: three.js scene of an opened model (bounds, fit, views, render mode, opacity, selection, pick)
   'test:bim-ribbon', // IFC / BIM 3D step 3: F187 ribbon list (ten reference tabs, 96 commands, own icons, matrix rows, stages) and layout cleaning
   'test:bim-engine', // IFC / BIM 3D step 2: src/bim/engine.js on synthetic IFC2X3 / IFC4 / IFC4X3 (tree, psets, qsets, meshes, schema gate; skips without the engine output)
   'test:tracker', // feature tracker: data checks, digest, seed swap

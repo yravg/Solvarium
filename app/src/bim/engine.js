@@ -9,6 +9,8 @@
 import { IFC_SCHEMAS, schemaSupported } from '../workspace/logic/ifcBind.js';
 
 const engines = new Map();
+/** The engine's Apache-2.0 licence and NOTICE, shown with every screen that uses it. */
+export const LICENCE = Object.freeze({ licence: '/cadcraft/LICENSE', notice: '/cadcraft/NOTICE' });
 
 export function loadEngine(base = '/cadcraft/') {
   if (!engines.has(base)) {
