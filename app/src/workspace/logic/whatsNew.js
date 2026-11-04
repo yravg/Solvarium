@@ -21,6 +21,11 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'model-11', date: '2026-11-04', title: 'Model tab', entries: [
+    gap(e('SOLIS-MT', 'new', 'Model tab: ALICE and Intelligent Scheduling', 'A new Model tab beside Assure walks the work in seven steps: Scope, Zones, Methods, Generate, Optimize, Compare, 4D / Dashboard. Each step shows its views beside the strip and as sub-tabs under the ribbon; a view opens its window (Recipes on its tab, PlanLab parity on its row, the IFC 4D window). Views not built yet stay greyed with the stage that brings them. The same screens sit on the Import, IFC, Methods, Generate, Optimize and Export toolbars.',
+      t('gantt', 'hdr-group-model', 'Open the Model tab.'),
+      t('gantt', 'model-s-methods', 'Pick a step; its views show beside the strip and as sub-tabs.')), 'Zone editor, methodology editor, generate from template and the other Intelligent Scheduling screens arrive in stages S3 to S7.'),
+  ] },
   { id: 'dfs-11', date: '2026-11-04', title: 'Dashboard styles', entries: [
     e('DFS-1', 'new', 'Dashboard styles', 'Pick a page style under Style on the title band: Classic (today) or one of the 12 uiux styles A1-A6 / B1-B6, with a skin (Solvarium, buds, tide, neutral, blu) and Light or Dark. One tile can have its own style. Ledger (A2 / B2) fits about 1.6x more tiles on a screen and keeps text at 11 px or more. Exports, Present and print follow the style; templates keep it.',
       t('dash', 'dash-style', 'Open Style and pick a look for the page.')),

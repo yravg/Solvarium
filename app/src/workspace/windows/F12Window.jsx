@@ -27,6 +27,7 @@ export default function F12Window({ api, props }) {
   const t = useT(api), th = (k, v) => api.t('ws.hwd.' + k, v), app = api.app, rev = useRev(api);
   const [fmt, setFmt] = React.useState((props && props.format) || 'msp');
   const [tab, setTab] = React.useState((props && props.tab) === 'ifc' ? 'ifc' : 'export');   // I-09: the export dialog or the IFC 4D binding
+  React.useEffect(() => { if (props && props.tab) setTab(props.tab === 'ifc' ? 'ifc' : 'export'); }, [props && props.tab, props && props.token]); // deep link on an open window (Model tab)
   const [opts, setOpts] = React.useState({});
   const [done, setDone] = React.useState(null);
   const [busy, setBusy] = React.useState(false); // a picture is being drawn

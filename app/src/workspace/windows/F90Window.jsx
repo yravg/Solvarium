@@ -96,10 +96,17 @@ function Row({ api, r, open, toggle }) {
   );
 }
 
-export default function F90Window({ api }) {
+export default function F90Window({ api, props }) {
   const t = api.t, prefs = api.prefs('F90');
   const [filter, setFilter] = React.useState(() => { const f = prefs.get('filter', 'all'); return STATUSES.includes(f) ? f : 'all'; });
   const [openIds, setOpenIds] = React.useState([]);
+  // deep link: api.open('F90', { row, token }) shows every row, opens that one and scrolls to it (Model tab views)
+  const row = props && props.row;
+  React.useEffect(() => {
+    if (!row) return;
+    setFilter('all'); setOpenIds(o => (o.includes(row) ? o : [...o, row]));
+    setTimeout(() => { const el = document.querySelector('[data-testid="f90-row-' + row + '"]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' }); }, 60);
+  }, [row, props && props.token]);
   const c = counts(FEATURES), rows = filterRows(FEATURES, filter), groups = groupByArea(rows);
   const pick = (v) => { setFilter(v); prefs.set('filter', v); };
   const toggle = (id) => setOpenIds(o => (o.includes(id) ? o.filter(x => x !== id) : [...o, id]));
