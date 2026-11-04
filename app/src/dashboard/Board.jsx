@@ -19,6 +19,8 @@ import { recordOf } from '../plugins/runtime.js';
 import { runtimeFeatures } from '../workspace/registry.js';
 import { openDashProposal } from '../agent/dashApp.js';
 import WidgetEditor from './WidgetEditor.jsx';
+import StylePicker from './StylePicker.jsx';
+import { STYLES, normalizeStyle, tokensOf, densityOf, styleLabel } from './styles.js';
 import './board.css';
 
 // DSH step 7 (canvas D12): a code tile runs the add-in's window in its sandboxed frame (the host, guard and SDK load with the first tile)
@@ -34,16 +36,30 @@ const srcBadge = (s) => (s ? <span className={'srcb ' + (SRC_CLASS[s] || '')}>{s
 
 // Empty page: the three templates that fit the data best (DSH-023); a suggester that fails on odd data falls back to the first three.
 const FIRST3 = TEMPLATES.slice(0, 3).map(template => ({ template, why: '', missing: [] }));
-const ROW_H = 60; // px per grid row (52 + 8 gap)
+// DFS-020: the grid pitch (row + gap) and every token come from the page style (styles.js); a tile with options.style draws in its own
+const pitchOf = (look) => { const d = densityOf(look); return { rowH: d.row + d.gap, gap: d.gap }; };
+const lookKey = (l) => l.name + '/' + l.skin + '/' + l.mode;
 
 const fileBase = (...parts) => parts.filter(Boolean).join('-').replace(/[^\w.-]+/g, '_').slice(0, 80) || 'dashboard';
-function svgText(svg) { const c = svg.cloneNode(true); c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); return new XMLSerializer().serializeToString(c); }
-function pngOf(text, w, h, name) {
+// DFS-022: a chart's marks take their colours, sizes and lines from the style tokens (CSS), which a file outside the page cannot read; the copy
+// gets the values the browser drew with, so a PNG / SVG shows the chosen style and mode
+const DRAWN = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'font-family', 'font-size', 'font-weight', 'shape-rendering', 'rx'];
+function inlined(svg) {
+  const c = svg.cloneNode(true), src = [svg, ...svg.querySelectorAll('*')], dst = [c, ...c.querySelectorAll('*')];
+  src.forEach((e, i) => { // a value the parent already has is inherited (or the default): only the differences are written
+    const cs = getComputedStyle(e), up = i ? getComputedStyle(e.parentElement) : null, d = dst[i];
+    for (const k of DRAWN) { const v = cs.getPropertyValue(k); if (v && !(k === 'rx' && v === 'auto') && (!up || up.getPropertyValue(k) !== v)) d.style.setProperty(k, v); }
+  });
+  c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); return c;
+}
+const svgText = (svg) => new XMLSerializer().serializeToString(inlined(svg));
+const bgOf = (el) => { for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (inked(c)) return c; } return 'white'; };
+function pngOf(text, w, h, name, bg) {
   const img = new Image();
-  img.onload = () => { const cv = document.createElement('canvas'); cv.width = w * 2; cv.height = h * 2; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.scale(2, 2); g.drawImage(img, 0, 0); cv.toBlob(bl => bl && downloadFile(name + '.png', bl, 'image/png')); };
+  img.onload = () => { const cv = document.createElement('canvas'); cv.width = w * 2; cv.height = h * 2; const g = cv.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, cv.width, cv.height); g.scale(2, 2); g.drawImage(img, 0, 0); cv.toBlob(bl => bl && downloadFile(name + '.png', bl, 'image/png')); };
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(text);
 }
-const savePng = (svg, name) => pngOf(svgText(svg), +svg.getAttribute('width'), +svg.getAttribute('height'), name);
+const savePng = (svg, name) => pngOf(svgText(svg), +svg.getAttribute('width'), +svg.getAttribute('height'), name, bgOf(svg));
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const inked = (c) => !!c && c !== 'transparent' && !/^rgba\(.*,\s*0\)$/.test(c);
 const SIDES = [['Top', (k, w) => [k.left, k.top + w / 2, k.right, k.top + w / 2]], ['Right', (k, w) => [k.right - w / 2, k.top, k.right - w / 2, k.bottom]],
@@ -62,19 +78,19 @@ function boxSvg(e, X, Y) {
  *  HTML parts, its chart SVG, each word of its text where the browser laid it out, in its style, clipped to the tile) */
 function pageSvg(grid, head) {
   const g = grid.getBoundingClientRect(), H = 30, w = Math.ceil(g.width), h = Math.ceil(g.height) + H;
-  const rg = document.createRange();
-  const out = [`<rect width="${w}" height="${h}" fill="#fff"/><text x="0" y="18" font-size="13" font-weight="600" fill="#262626">${esc(head)}</text>`];
+  const rg = document.createRange(), page = getComputedStyle(grid.closest('.dshb') || grid);
+  const out = [`<rect width="${w}" height="${h}" fill="${bgOf(grid)}"/><text x="0" y="18" font-size="13" font-weight="600" fill="${page.color}">${esc(head)}</text>`];
   [...grid.querySelectorAll('section.dshb-tile')].forEach((s, i) => {
-    const r = s.getBoundingClientRect(), X = (v) => (v - g.left).toFixed(1), Y = (v) => (v - g.top + H).toFixed(1);
-    out.push(`<clipPath id="t${i}"><rect x="${X(r.left)}" y="${Y(r.top)}" width="${r.width}" height="${r.height}" rx="6"/></clipPath><g clip-path="url(#t${i})"><rect x="${X(r.left)}" y="${Y(r.top)}" width="${r.width}" height="${r.height}" rx="6" fill="#fff" stroke="#D4D4D4"/>`);
+    const r = s.getBoundingClientRect(), X = (v) => (v - g.left).toFixed(1), Y = (v) => (v - g.top + H).toFixed(1), rx = parseFloat(getComputedStyle(s).borderTopLeftRadius) || 0;
+    out.push(`<clipPath id="t${i}"><rect x="${X(r.left)}" y="${Y(r.top)}" width="${r.width}" height="${r.height}" rx="${rx}"/></clipPath><g clip-path="url(#t${i})">${boxSvg(s, X, Y)}`); // the tile's own fill and frame
     for (const e of s.querySelectorAll('*')) if (!e.closest('svg, .tm, .dshb-grip, .dshb-menu, .dshb-ghost, .dshb-corner')) out.push(boxSvg(e, X, Y));
-    for (const c of s.querySelectorAll('svg.dshb-ch')) { const k = c.getBoundingClientRect(), n = c.cloneNode(true); n.setAttribute('x', X(k.left)); n.setAttribute('y', Y(k.top)); out.push(new XMLSerializer().serializeToString(n)); }
+    for (const c of s.querySelectorAll('svg.dshb-ch')) { const k = c.getBoundingClientRect(), n = inlined(c); n.removeAttribute('xmlns'); n.setAttribute('x', X(k.left)); n.setAttribute('y', Y(k.top)); out.push(new XMLSerializer().serializeToString(n)); }
     for (let tw = document.createTreeWalker(s, NodeFilter.SHOW_TEXT), n = tw.nextNode(); n; n = tw.nextNode()) {
       const e = n.parentElement; if (e.closest('svg, .tm, .dshb-grip, .dshb-menu, .dshb-ghost')) continue;
       const cs = getComputedStyle(e), fs = parseFloat(cs.fontSize) || 12;
       for (const m of n.textContent.matchAll(/\S+/g)) {
         rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length); const k = rg.getBoundingClientRect(); if (!k.width) continue;
-        out.push(`<text x="${X(k.left)}" y="${Y(k.top + k.height * 0.78)}" font-size="${fs}" font-weight="${cs.fontWeight}" fill="${cs.color}">${esc(m[0])}</text>`);
+        out.push(`<text x="${X(k.left)}" y="${Y(k.top + k.height * 0.78)}" font-size="${fs}" font-weight="${cs.fontWeight}" font-family="${esc(cs.fontFamily)}" fill="${cs.color}">${esc(m[0])}</text>`);
       }
     }
     out.push('</g>');
@@ -107,18 +123,19 @@ function CodeTile({ w, b, st, title, onRemove }) {
     </div>);
 }
 
-function Tile({ w, res, b, edit, onKey, onGrip, onCorner, onRemove, onDrop, onMark, onEdit, preview, mark }) { // mark: canvas D11 ghost of an open agent proposal
-  const [menu, setMenu] = React.useState(false), [values, setValues] = React.useState(false), ref = React.useRef(null);
+function Tile({ w, res, b, edit, onKey, onGrip, onCorner, onRemove, onDrop, onMark, onEdit, preview, mark, look, pitch, onStyle }) { // mark: canvas D11 ghost of an open agent proposal
+  const [menu, setMenu] = React.useState(false), [values, setValues] = React.useState(false), [styles, setStyles] = React.useState(false), ref = React.useRef(null);
+  const own = w.options.style, eff = own ? { ...look, name: own } : look; // DFS-020: a tile override draws in its own style on the page skin and mode
   const L = preview || w.layout, title = w.title || w.id, svg = () => ref.current && ref.current.querySelector('svg.dshb-ch');
-  const act = (f) => () => { setMenu(false); f(); };
+  const act = (f) => () => { setMenu(false); setStyles(false); f(); };
   const app = b.api && b.api.app, st = w.form === ADDIN ? tileState(w, { recordOf, refused: app && app._xRefused }) : null;
   const run = !st || st.state === 'run' || st.state === 'loading';
   return (
     <section ref={ref} className={'dshb-tile' + (edit ? ' edit' : '') + (preview ? ' moving' : '') + (mark ? ' ghost-' + mark : '')} data-testid={'dash-el-' + w.id} data-ghost={mark || undefined}
       aria-label={mark ? title + ' · ' + tr('ws.wc.db_ghost_' + mark) : title}
-      style={{ '--x': L.x + 1, '--y': L.y + 1, '--w': L.w, '--h': L.h, '--hpx': L.h * ROW_H - 8 + 'px' }}>
+      data-dstyle={eff.name} style={{ ...(own ? tokensOf(eff) : null), '--x': L.x + 1, '--y': L.y + 1, '--w': L.w, '--h': L.h, '--hpx': L.h * pitch.rowH - pitch.gap + 'px' }}>
       {edit ? <button type="button" className="dshb-grip" data-testid={'dash-grip-' + w.id} aria-label={tr('ws.wc.db_grip', { t: title })} onKeyDown={onKey} onPointerDown={onGrip}>⠿ {preview ? tr('ws.wc.db_drop', { w: L.w }) : tr('ws.wc.db_drag')}</button> : null}
-      {run ? <div className="th"><strong>{title}</strong>{w.catalogue ? <span className="dshb-id">{tr('ws.wc.db_id', { id: w.catalogue })}</span> : null}
+      {run ? <div className="th"><strong>{title}</strong>{w.catalogue ? <span className="dshb-id">{tr('ws.wc.db_id', { id: w.catalogue })}</span> : null}{own ? <span className="dshb-id" data-testid={'dash-own-style-' + w.id} title={tr('ws.wc.db_tile_style', { s: styleLabel(own) })}>{own === 'classic' ? styleLabel(own) : own}</span> : null}
         {st && st.rec ? <>{srcBadge(sourceOf(st.rec))}<span className="dshb-id">{[tr('ws.wc.db_x_sandboxed'), ...(st.rec.manifest.scopes || [])].join(' · ')}</span></> : null}
         {mark ? null : <button type="button" className="tm" aria-haspopup="menu" aria-expanded={menu} aria-label={tr('ws.wc.db_menu')} data-testid={'dash-menu-' + w.id} onClick={() => setMenu(!menu)}>⋯</button>}
         {menu ? <div className="dshb-menu" role="menu">
@@ -127,20 +144,24 @@ function Tile({ w, res, b, edit, onKey, onGrip, onCorner, onRemove, onDrop, onMa
             <button type="button" role="menuitem" data-testid={'dash-values-' + w.id} onClick={act(() => setValues(!values))}>{values ? tr('ws.wc.db_hide_values') : tr('ws.wc.db_values')}</button>
             <button type="button" role="menuitem" onClick={act(() => { const s = svg(); if (s) savePng(s, fileBase(b.title, title)); })}>{tr('ws.wc.db_png')}</button>
             <button type="button" role="menuitem" onClick={act(() => { const s = svg(); if (s) downloadFile(fileBase(b.title, title) + '.svg', svgText(s), 'image/svg+xml', { stamp: false }); })}>{tr('ws.wc.db_svg')}</button></>}
+          {onStyle ? <button type="button" role="menuitem" aria-expanded={styles} data-testid={'dash-tstyle-' + w.id} onClick={() => setStyles(!styles)}>{tr('ws.wc.db_tile_style', { s: own ? styleLabel(own) : tr('ws.wc.db_tile_style_page') })} ▸</button> : null}
+          {onStyle && styles ? <div className="sub" role="group" aria-label={tr('ws.wc.db_tile_style', { s: '' })}>
+            {[null, ...STYLES.map(x => x.id)].map(id => <button type="button" key={id || 'page'} role="menuitemradio" aria-checked={(own || null) === id} data-testid={'dash-tstyle-' + w.id + '-' + (id || 'page')}
+              onClick={act(() => onStyle(id))}>{id ? styleLabel(id) : tr('ws.wc.db_tile_style_page')}</button>)}</div> : null}
           {onRemove ? <button type="button" role="menuitem" data-testid={'dash-remove-' + w.id} onClick={act(onRemove)}>{tr('ws.wc.db_remove')}</button> : null}
         </div> : null}
       </div> : null}
       {st ? <CodeTile w={w} b={b} st={st} title={title} onRemove={onDrop} /> : <div className="tb">{values
         ? <ValuesTable res={res} fmtT={b.fmtT} decimals={w.options.decimals} testid={'dash-table-' + w.id} onRow={onMark} />
-        : <Chart desc={w} res={res} fmtT={b.fmtT} fmtD={b.fmtD} dataDay={b.dataDay} onMark={onMark} />}</div>}
+        : <Chart desc={w} res={res} fmtT={b.fmtT} fmtD={b.fmtD} dataDay={b.dataDay} onMark={onMark} look={lookKey(eff)} />}</div>}
       {edit ? <span className="dshb-corner" aria-label={tr('ws.wc.db_resize', { t: title })} role="separator" onPointerDown={onCorner} /> : null}
       {mark ? <span className="dshb-ghost" aria-hidden="true">{tr('ws.wc.db_ghost_' + mark)}</span> : null}
     </section>);
 }
 
 // ---------------------------------------------------------------- the 12-column grid of one page
-function Grid({ page, b, edit, onPage, onEditWidget, ro = true, testid = 'dash-grid', marks }) {
-  const ref = React.useRef(null), [drag, setDrag] = React.useState(null);
+function Grid({ page, b, edit, onPage, onEditWidget, ro = true, testid = 'dash-grid', marks, look }) {
+  const ref = React.useRef(null), [drag, setDrag] = React.useState(null), lk = look || normalizeStyle(page.style), pitch = pitchOf(lk), ROW_H = pitch.rowH;
   const res = React.useMemo(() => Object.fromEntries(page.widgets.map(w => [w.id, w.form === ADDIN ? null : b.evaluate(w, page.filters)])), [page, b.evaluate]);
   const order = [...page.widgets].sort((x, y) => x.layout.y - y.layout.y || x.layout.x - y.layout.x); // DOM order = reading order (tab order, 375 px stacking)
   const label = tr('ws.wc.db_move_label');
@@ -165,14 +186,15 @@ function Grid({ page, b, edit, onPage, onEditWidget, ro = true, testid = 'dash-g
   const markOf = (w) => (m) => b.drill(w, page.filters, m);
   return (
     <div ref={ref} className="dshb-grid" data-testid={testid}>
-      {order.map(w => <Tile key={w.id} w={w} res={res[w.id]} b={b} edit={edit} mark={marks && marks[w.id]} preview={drag && drag.id === w.id ? drag.L : null} onMark={markOf(w)}
+      {order.map(w => <Tile key={w.id} w={w} res={res[w.id]} b={b} edit={edit} mark={marks && marks[w.id]} look={lk} pitch={pitch}
+        onStyle={edit ? (id) => onPage(B.setWidget(page, w.id, { ...w, options: { ...w.options, style: id || undefined } }), tr('ws.wc.db_tile_style', { s: id ? styleLabel(id) : tr('ws.wc.db_tile_style_page') })) : null} preview={drag && drag.id === w.id ? drag.L : null} onMark={markOf(w)}
         onEdit={edit && onEditWidget ? () => onEditWidget(w.id) : null} onKey={key(w)} onGrip={pointer(w, 'move')} onCorner={pointer(w, 'size')} onRemove={edit ? () => onPage(B.removeWidget(page, w.id), tr('ws.wc.db_remove')) : null}
         onDrop={ro ? null : () => onPage(B.removeWidget(page, w.id), tr('ws.wc.db_x_remove'))} />)}
     </div>);
 }
 
 // ---------------------------------------------------------------- bands
-function TitleBand({ b, page, chips }) {
+function TitleBand({ b, page, chips, tools }) { // tools: the screen-only controls at the end of the band (the Style picker)
   const f = page.filters;
   return (
     <div className="dshb-band">
@@ -181,6 +203,7 @@ function TitleBand({ b, page, chips }) {
       <span className="tag">{b.baseline ? tr('ws.wc.db_baseline', { b: b.baseline }) : tr('ws.wc.db_baseline_none')}</span>
       <span className="tag">{tr('ws.wc.db_scenario', { s: b.scenario || tr('ws.wc.db_scen_current') })}</span>
       {chips ? <><span className="fchip">{tr('ws.wc.db_f_wbs')} <b>{f.wbs === 'All' ? tr('ws.wc.db_all') : f.wbs}</b></span><span className="fchip">{tr('ws.wc.db_f_period')} <b>{tr('ws.wc.db_' + f.period)}</b></span></> : null}
+      {tools ? <span className="dshb-tools">{tools}</span> : null}
     </div>);
 }
 
@@ -226,12 +249,12 @@ function Templates({ b, ro, onUse, onBlank }) {
     </section>);
 }
 
-function ExportBox({ b, page, pages, gridRef, onClose }) {
-  const [fmt, setFmt] = React.useState('pdf'), [scope, setScope] = React.useState('page'), [msg, setMsg] = React.useState('');
+function ExportBox({ b, page, pages, gridRef, onClose, look }) {
+  const [fmt, setFmt] = React.useState('pdf'), [scope, setScope] = React.useState('page'), [msg, setMsg] = React.useState(''), [light, setLight] = React.useState(true);
   const list = scope === 'all' ? pages : [page], head = (pg) => [b.title, pg.title, tr('ws.wc.db_data_date', { d: b.dataDate }), b.baseline ? tr('ws.wc.db_baseline', { b: b.baseline }) : tr('ws.wc.db_baseline_none'), tr('ws.wc.db_scenario', { s: b.scenario || tr('ws.wc.db_scen_current') })].join(' · ');
   const go = () => {
     setMsg('');
-    if (fmt === 'pdf') return b.print(scope);
+    if (fmt === 'pdf') return b.print({ scope, light }); // DFS-022: the PDF prints on the light set of the style unless As on screen
     if (fmt === 'xlsx' || fmt === 'csv') {
       const sheets = list.flatMap(pg => pg.widgets.filter(w => w.form !== ADDIN).map(w => { /* a code tile's values stay in its frame */ const t = B.tableOf(b.evaluate(w, pg.filters), b.fmtT); return { name: (list.length > 1 ? pg.title + ' ' : '') + (w.title || w.id), t, pg, rows: [[head(pg)], [w.title || w.id], [], t.head, ...t.rows] }; }));
       if (fmt === 'xlsx') downloadFile(fileBase(b.title, scope === 'all' ? 'dashboard' : page.title) + '.xlsx', writeXlsx(sheets.map(({ name, rows }) => ({ name, rows }))), XLSX_MIME, { stamp: false });
@@ -239,7 +262,7 @@ function ExportBox({ b, page, pages, gridRef, onClose }) {
       return undefined;
     }
     const grid = gridRef.current && gridRef.current.querySelector('.dshb-grid');
-    if (fmt === 'png') { if (!grid) return setMsg(tr('ws.wc.db_no_svg')); const p = pageSvg(grid, head(page)); pngOf(p.text, p.w, p.h, fileBase(b.title, page.title)); return undefined; } // D13: one image of the page
+    if (fmt === 'png') { if (!grid) return setMsg(tr('ws.wc.db_no_svg')); const p = pageSvg(grid, head(page)); pngOf(p.text, p.w, p.h, fileBase(b.title, page.title), bgOf(grid)); return undefined; } // D13: one image of the page
     const svgs = grid ? [...grid.querySelectorAll('section.dshb-tile')].map(s => [s.getAttribute('aria-label'), s.querySelector('svg.dshb-ch')]).filter(x => x[1]) : [];
     if (!svgs.length) return setMsg(tr('ws.wc.db_no_svg'));
     svgs.forEach(([t, s]) => downloadFile(fileBase(b.title, t) + '.svg', svgText(s), 'image/svg+xml', { stamp: false }));
@@ -252,6 +275,9 @@ function ExportBox({ b, page, pages, gridRef, onClose }) {
       <div className="tb">
         <fieldset><legend className="sr-only">{tr('ws.wc.db_export_title')}</legend>{['pdf', 'png', 'svg', 'xlsx', 'csv'].map(opt)}</fieldset>
         <label className="dshb-field">{tr('ws.wc.db_pages')}<Select value={scope} onChange={e => setScope(e.target.value)} data-testid="dash-x-scope" options={[{ value: 'page', label: tr('ws.wc.db_this_page') }, { value: 'all', label: tr('ws.wc.db_all_pages') }]} /></label>
+        {fmt === 'pdf' ? <fieldset><legend className="dshb-field">{tr('ws.wc.db_x_look')}</legend>
+          {[[true, 'light'], [false, 'screen']].map(([v, k]) => <label key={k} className="dshb-radio"><input type="radio" name="dshb-xl" checked={light === v} onChange={() => setLight(v)} data-testid={'dash-x-look-' + k} />{tr('ws.wc.db_x_look_' + k)}</label>)}</fieldset> : null}
+        <p className="dshb-note" data-testid="dash-x-look-note">{tr('ws.wc.db_x_look_note', { s: styleLabel(look.name), m: tr(look.mode === 'dark' ? 'ws.wc.db_dark' : 'ws.wc.db_light') })}</p>
         <p className="sbox">{tr('ws.wc.db_header', { d: b.dataDate })}</p>
         {msg ? <p className="dshb-note" role="status">{msg}</p> : null}
         <span><button type="button" className="btn primary" onClick={go} data-testid="dash-x-go">{tr('ws.wc.db_export')}</button></span>
@@ -281,7 +307,7 @@ function ShareBox({ b, page, onClose }) {
         <p className="m">{tr('ws.wc.db_share_text', { t: nm })}</p>
         <label className="dshb-field">{tr('ws.wc.db_share_name')}<Input value={name} maxLength={80} onChange={e => { setName(e.target.value); setSeen(false); }} data-testid="dash-share-name" /></label>
         <label className="dshb-radio"><input type="checkbox" checked={ok} onChange={e => setOk(e.target.checked)} data-testid="dash-share-ok" />{tr('ws.wc.db_share_ok')}</label>
-        {seen && s.ok ? <div className="sbox" data-testid="dash-share-preview"><b>{s.post.title}</b>{s.post.body}<span className="dshb-id">{tr('ws.wc.db_share_tiles', { n })}</span></div> : null}
+        {seen && s.ok ? <div className="sbox" data-testid="dash-share-preview"><b>{s.post.title}</b>{s.post.body}<span className="dshb-id">{tr('ws.wc.db_share_tiles', { n })}</span>{s.post.attachment.style ? <span className="dshb-id">{tr('ws.wc.db_share_style', { s: s.post.attachment.style })}</span> : null}</div> : null}
         {msg || !s.ok ? <p className="dshb-note" role="status">{msg || s.error}</p> : null}
         <span className="dshb-row">
           <button type="button" className="btn" onClick={() => setSeen(true)} data-testid="dash-share-preview-btn">{tr('ws.wc.db_share_preview')}</button>
@@ -291,7 +317,7 @@ function ShareBox({ b, page, onClose }) {
     </section>);
 }
 
-function Present({ b, pages, start, onLeave }) {
+function Present({ b, pages, start, onLeave, mode }) {
   const [{ i, left }, setT] = React.useState({ i: Math.max(0, start), left: 30 }), ref = React.useRef(null), n = pages.length;
   const go = (k) => setT({ i: (k + n) % n, left: 30 });
   React.useEffect(() => { const h = setInterval(() => setT(t => (t.left > 1 ? { ...t, left: t.left - 1 } : { i: (t.i + 1) % n, left: 30 })), 1000); return () => clearInterval(h); }, [n]);
@@ -300,12 +326,12 @@ function Present({ b, pages, start, onLeave }) {
     return () => { if (document.fullscreenElement) document.exitFullscreen().catch(bestEffort('present: leave full screen')); };
   }, []);
   const key = (e) => { if (e.key === 'Escape') onLeave(); else if (e.key === 'ArrowRight') go(i + 1); else if (e.key === 'ArrowLeft') go(i - 1); };
-  const pg = pages[i % n];
+  const pg = pages[i % n], look = { ...normalizeStyle(pg.style), ...(mode ? { mode } : {}) };
   return (
-    <div ref={ref} className="dshb-present" role="dialog" aria-modal="true" aria-label={tr('ws.wc.db_present')} tabIndex={-1} onKeyDown={key} data-testid="dash-present">
+    <div ref={ref} className="dshb-present" role="dialog" aria-modal="true" aria-label={tr('ws.wc.db_present')} tabIndex={-1} onKeyDown={key} data-testid="dash-present" style={tokensOf(look)}>
       <div className="dshb-pband"><h2>{b.title} · {pg.title}</h2><span className="dd">{tr('ws.wc.db_data_date', { d: b.dataDate })}</span><span className="sp" />
         <span>{tr('ws.wc.db_present_band', { i: (i % n) + 1, n, s: left })}</span><button type="button" className="btn sm" onClick={onLeave}>{tr('ws.wc.db_leave')}</button></div>
-      <Grid page={pg} b={b} edit={false} onPage={() => {}} testid="dash-present-grid" />
+      <Grid page={pg} b={b} edit={false} onPage={() => {}} testid="dash-present-grid" look={look} />
     </div>);
 }
 
@@ -324,6 +350,11 @@ export default function Board({ b, c, page, setPage, overview }) {
   const putPage = (pg, label) => save({ pages: boards.pages.map(x => (x.id === pg.id ? pg : x)) }, label);
   const cur = boards.pages.find(p => p.id === page) || null, legacy = !cur && c.state.pages.find(p => p.id === page);
   const view = cur && ro && local[cur.id] ? { ...cur, filters: local[cur.id] } : cur;
+  // DFS-020 / DFS-022: the page style; a viewer's Light / Dark is their own (on screen only, like their filters)
+  const [myMode, setMyMode] = React.useState({});
+  const look = { ...normalizeStyle(cur && cur.style), ...(ro && cur && myMode[cur.id] ? { mode: myMode[cur.id] } : {}) }, tok = tokensOf(look);
+  const setLook = (patch) => { if (!cur) return; if (ro) { if (patch.mode) setMyMode({ ...myMode, [cur.id]: patch.mode }); return; }
+    const next = { ...normalizeStyle(cur.style), ...patch }; putPage({ ...cur, style: next }, tr('ws.wc.db_style_set', { s: styleLabel(next.name) + ' · ' + next.skin + ' · ' + next.mode })); };
   // canvas D11: the agent's open proposal on this page as ghost tiles (not while editing, not on a personal copy); Change… opens the D04 editor on its widget
   const prop = React.useMemo(() => openDashProposal(b.msgs, b.dash), [b.msgs, b.dash]);
   const ghost = prop && view && !edit && !personal ? B.ghostOf(view, prop.dash.after, prop.dash.widget) : null;
@@ -336,6 +367,7 @@ export default function Board({ b, c, page, setPage, overview }) {
   React.useEffect(() => { if (editing && boards.pages.some(p => p.id === prop.dash.page)) setPage(prop.dash.page); }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
   const onOverview = !previewing && (page === 'overview' || (!cur && !legacy));
   React.useEffect(() => { if (!printing) return undefined; const t = setTimeout(() => { document.body.classList.add('dshb-printing'); window.print(); document.body.classList.remove('dshb-printing'); setPrinting(null); }, 50); return () => clearTimeout(t); }, [printing]);
+  const printLook = (pg) => ({ ...normalizeStyle(pg.style), ...(printing && printing.light ? { mode: 'light' } : pg === cur ? { mode: look.mode } : {}) });
   const bb = { ...b, print: setPrinting };
   const addPage = () => { const p = B.newPage(boards.pages, ''); save({ pages: [...boards.pages, p] }, tr('ws.wc.dc_add_page')); setPage(p.id); setPanel(null); };
   // DSH-041: the code tiles of the add-ins that run now (windows placed on dashboard.tile / kpi.card)
@@ -395,36 +427,36 @@ export default function Board({ b, c, page, setPage, overview }) {
         </div>) : null}
       <PageBar c={c} page={cur ? cur.id : legacy ? legacy.id : previewing ? propNew.id : 'overview'} setPage={(p) => { setPage(p); setPanel(null); setEdit(false); setWEdit(null); }} boards={propNew ? [...boards.pages, { ...propNew, title: tr('ws.wc.db_ghost_page', { t: propNew.title || tr('ws.wc.db_new_page') }) }] : boards.pages} onAddPage={ro ? null : addPage} moreItems={copySwitch}>{actions}</PageBar>
       {editing ? (
-        <div className="dshb" data-testid="dash-board" style={{ zoom: c.state.zoom / 100 }}>
+        <div className="dshb" data-testid="dash-board" data-dstyle={look.name} data-dmode={look.mode} style={{ ...tok, zoom: c.state.zoom / 100 }}>
           <WidgetEditor key={prop.t + ':' + prop.dash.hash} b={b} desc={propWidget} filters={propPage.filters} onDone={(d) => b.reviseProposal(prop.t, d)} onCancel={b.closeProposalEdit} />
         </div>
       ) : tileW ? (
-        <div className="dshb" data-testid="dash-board" style={{ zoom: c.state.zoom / 100 }}>
+        <div className="dshb" data-testid="dash-board" data-dstyle={look.name} data-dmode={look.mode} style={{ ...tok, zoom: c.state.zoom / 100 }}>
           <WidgetEditor key={cur.id + ':' + tileW.id} b={b} desc={tileW} filters={cur.filters} onCancel={() => setWEdit(null)} gantt={{ on: b.ganttPane(tileW.id), set: b.setGanttPane }}
             onDone={(d) => { putPage(B.setWidget(cur, tileW.id, d), tr('ws.wc.db_ed_saved', { t: d.title || tileW.id })); setWEdit(null); return { ok: true }; }} />
         </div>
       ) : cur ? (
-        <div className="dshb" data-testid="dash-board" style={{ zoom: c.state.zoom / 100 }}>
-          <TitleBand b={b} page={view} chips={!!cur.widgets.length} />
-          {panel === 'export' ? <ExportBox b={bb} page={view} pages={presentPages} gridRef={gridRef} onClose={() => setPanel(null)} /> : null}
+        <div className="dshb" data-testid="dash-board" data-dstyle={look.name} data-dmode={look.mode} style={{ ...tok, zoom: c.state.zoom / 100 }}>
+          <TitleBand b={b} page={view} chips={!!cur.widgets.length} tools={<StylePicker look={look} canStyle={!ro} onChange={setLook} />} />
+          {panel === 'export' ? <ExportBox b={bb} page={view} pages={presentPages} gridRef={gridRef} look={look} onClose={() => setPanel(null)} /> : null}
           {panel === 'share' ? <ShareBox key={cur.id} b={b} page={cur} onClose={() => setPanel(null)} /> : null}
           {panel === 'tpl' || !cur.widgets.length ? <Templates b={b} ro={ro} onUse={useTemplate} onBlank={() => { setPanel(null); setEdit(true); }} /> : null}
           {cur.widgets.length ? (
             <div className="dshb-body">
               <Rail b={b} page={view} onFilters={(f) => (ro ? setLocal({ ...local, [cur.id]: B.setFilters(view, f).filters }) : putPage(B.setFilters(cur, f), tr('ws.wc.db_filters')))} />
-              <div ref={gridRef} className="dshb-main">{ghost ? <Grid page={ghost.page} b={b} edit={false} marks={ghost.marks} onPage={() => {}} /> : <Grid page={view} b={b} edit={edit && !ro} ro={ro} onPage={putPage} onEditWidget={setWEdit} />}</div>
+              <div ref={gridRef} className="dshb-main">{ghost ? <Grid page={ghost.page} b={b} edit={false} marks={ghost.marks} onPage={() => {}} look={look} /> : <Grid page={view} b={b} edit={edit && !ro} ro={ro} onPage={putPage} onEditWidget={setWEdit} look={look} />}</div>
             </div>) : null}
         </div>
       ) : propGhost ? (
-        <div className="dshb" data-testid="dash-board" style={{ zoom: c.state.zoom / 100 }}>
+        <div className="dshb" data-testid="dash-board" data-dstyle={look.name} data-dmode={look.mode} style={{ ...tok, zoom: c.state.zoom / 100 }}>
           <TitleBand b={b} page={propNew} />
           <div className="dshb-main"><Grid page={propGhost.page} b={b} edit={false} marks={propGhost.marks} onPage={() => {}} /></div>
         </div>
       ) : legacy ? <div style={{ zoom: c.state.zoom / 100 }}><DashCompose c={c} page={legacy.id} /></div> : overview}
-      {present ? <Present b={b} pages={presentPages} start={Math.max(0, presentPages.findIndex(p => p.id === page))} onLeave={() => setPresent(false)} /> : null}
+      {present ? <Present b={b} pages={presentPages} mode={ro && cur ? myMode[cur.id] : null} start={Math.max(0, presentPages.findIndex(p => p.id === page))} onLeave={() => setPresent(false)} /> : null}
       {printing ? (
         <div className="dshb-print" aria-hidden="true">
-          {(printing === 'all' ? presentPages : [cur]).filter(Boolean).map(pg => <div key={pg.id} className="dshb-ppage"><TitleBand b={b} page={pg} chips /><Grid page={pg} b={b} edit={false} onPage={() => {}} testid={'dash-print-' + pg.id} /></div>)}
+          {(printing.scope === 'all' ? presentPages : [cur]).filter(Boolean).map(pg => <div key={pg.id} className="dshb-ppage" style={tokensOf(printLook(pg))}><TitleBand b={b} page={pg} chips /><Grid page={pg} b={b} edit={false} onPage={() => {}} testid={'dash-print-' + pg.id} look={printLook(pg)} /></div>)}
         </div>) : null}
     </>);
 }

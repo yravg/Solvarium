@@ -11,6 +11,7 @@
 // reaches data, and a refused or missing add-in never runs.
 import { saveAsTemplate, exportTemplateFile, importTemplateFile } from './templates.js';
 import { ADDIN, TILE_PLACEMENTS } from './describe.js';
+import { styleLabel } from './styles.js';
 
 export const TEMPLATES_KEY = 'solvarium.dash.templates.v1';
 export const MAX_GALLERY = 60;
@@ -60,5 +61,5 @@ export function sharePost(page, { name, consent, title, body } = {}) {
   const t = r.value;
   return { ok: true, template: t, post: { channel: 'showcase', type: 'discussion', visibility: 'community', title: String(title || 'Dashboard template: ' + t.name).slice(0, 200),
     body: String(body || 'A dashboard template with ' + t.widgets.length + ' tiles. Install it from this post to add it to your Dashboard gallery. Only descriptions and layout are included: no names, no values.'),
-    attachment: { kind: 'dashboard', name: t.name, data } } };
+    attachment: { kind: 'dashboard', name: t.name, data, ...(t.style ? { style: styleLabel(t.style.name) } : {}) } } }; // DFS-024: the post names the page style
 }

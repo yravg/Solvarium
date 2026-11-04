@@ -4,8 +4,9 @@
 // unknown keys dropped. query.raw is kept as-is (the importer's untouched Spider data); nothing here ever evaluates it.
 //
 //   { v: 1, id, title, catalogue?, form, query: { source, measure?, split?, owner?, ids?, period, cumulative, baseline?, alap?,
-//     withPlan?, withFact?, spend?, raw? }, options: { units?, decimals?, colors?, thresholds?, followFilters, height? }, layout?: { x, y, w, h } }
+//     withPlan?, withFact?, spend?, raw? }, options: { units?, decimals?, colors?, thresholds?, followFilters, height?, style? }, layout?: { x, y, w, h } }
 import { isKey } from '../plugins/manifest.js';
+import { STYLE_IDS } from './styles.js';
 
 export const FORM_KEYS = ['histogram', 'stacked', 'line', 'scurve', 'banana', 'flow', 'availability', 'probtrend', 'distribution', 'scatter', 'tornado', 'pie',
   'trigger', 'timeloc', 'network', 'ganttstrip', 'kpi', 'progress', 'ranked', 'stepper', 'table', 'chips', 'notes', 'waterfall', 'picture'];
@@ -67,6 +68,7 @@ function normalizeOptions(o) {
     if (t.length) out.thresholds = t;
   }
   if (x.height != null) out.height = clamp(x.height, 60, 800, 220);
+  if (STYLE_IDS.includes(x.style)) out.style = x.style; // DFS-020: a tile's own style (styles.js); unknown or absent = follows the page
   return out;
 }
 

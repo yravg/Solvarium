@@ -1,0 +1,154 @@
+// DFS step 1: the dashboard style table (src/dashboard/styles.js), the page / tile / template style fields, the dense floors (DFS-023)
+// and the token check of Chart.jsx and board.css (DFS-021). Node, no browser.
+// Usage: node scripts/test-dash-styles.mjs
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as S from '../src/dashboard/styles.js';
+import { normalizeDescription } from '../src/dashboard/describe.js';
+import { boardsOf } from '../src/dashboard/board.js';
+import { TEMPLATES, saveAsTemplate, exportTemplateFile, importTemplateFile, applyTemplate } from '../src/dashboard/templates.js';
+import { sharePost } from '../src/dashboard/addins.js';
+
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
+const src = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+const UIUX = S.STYLE_IDS.filter(id => id !== 'classic');
+const LOOKS = S.STYLE_IDS.flatMap(name => S.SKINS.flatMap(([skin]) => ['light', 'dark'].map(mode => ({ name, skin, mode }))));
+
+// ---------------------------------------------------------------- a small CSS colour resolver (hex, rgb[a], white / black / transparent, var(), color-mix in srgb)
+function colour(v, t, depth = 0) {
+  v = String(v).trim(); if (depth > 12) throw new Error('var loop at ' + v);
+  let m;
+  if ((m = /^var\((--[\w-]+)\)$/.exec(v))) { if (!(m[1] in t)) throw new Error('unset ' + m[1]); return colour(t[m[1]], t, depth + 1); }
+  if ((m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v))) { const h = m[1].length === 3 ? [...m[1]].map(c => c + c).join('') : m[1]; return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)).concat(1); }
+  if ((m = /^rgba?\(([^)]+)\)$/.exec(v))) { const p = m[1].split(',').map(Number); return [p[0], p[1], p[2], p[3] ?? 1]; }
+  if (v === 'white') return [255, 255, 255, 1]; if (v === 'black') return [0, 0, 0, 1]; if (v === 'transparent') return [0, 0, 0, 0];
+  if ((m = /^color-mix\(in srgb,\s*(.+?)\s+([\d.]+)%,\s*(.+)\)$/.exec(v))) {
+    const a = colour(m[1], t, depth + 1), b = colour(m[3], t, depth + 1), p = +m[2] / 100, al = a[3] * p + b[3] * (1 - p);
+    return al ? [0, 1, 2].map(i => (a[i] * a[3] * p + b[i] * b[3] * (1 - p)) / al).concat(al) : [0, 0, 0, 0];
+  }
+  throw new Error('cannot read colour ' + v);
+}
+const over = (fg, bg) => [0, 1, 2].map(i => fg[i] * fg[3] + bg[i] * (1 - fg[3]));
+const lum = (c) => { const [r, g, b] = c.map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+function contrast(fgV, bgV, t) {
+  const page = over(colour(t['--canvas'], t), [255, 255, 255]), bg = over(colour(bgV, t), page), fg = over(colour(fgV, t), bg);
+  const a = lum(fg), b = lum(bg); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+console.log('token table');
+{
+  eq(S.STYLE_IDS, ['classic', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'B1', 'B2', 'B3', 'B4', 'B5', 'B6'], 'Classic plus the 12 uiux styles, in the uiux order');
+  eq(S.SKINS.map(s => s[0]), ['sol', 'buds', 'tide', 'neutral', 'blu'], 'the Solvarium skin plus the 4 uiux skins');
+  const keys = Object.keys(S.tokensOf(S.DEFAULT_STYLE)).sort();
+  for (const k of ['--font', '--mono', '--line', '--line-strong', '--accent', '--ink', '--ink-dim', '--surface', '--canvas', '--row', '--gap', '--hd-h', '--pad', '--r', '--sh', '--lw', '--tick', '--c1', '--c8', '--mo-d'])
+    ok(keys.includes(k), 'the table names ' + k);
+  for (const L of LOOKS) {
+    const t = S.tokensOf(L);
+    ok(Object.keys(t).sort().join() === keys.join(), L.name + '/' + L.skin + '/' + L.mode + ': the same complete token set');
+    ok(Object.values(t).every(v => typeof v === 'string' && v && !/undefined/.test(v)), L.name + '/' + L.skin + '/' + L.mode + ': no empty value');
+    for (const k of ['--accent', '--surface', '--canvas', '--ink', '--ink-dim', '--line', '--c1', '--c2', '--c3', '--c4', '--c5', '--c6', '--c7', '--c8', '--band', '--g-c', '--tick-c']) colour(t[k], t); // every colour resolves
+  }
+  ok(S.tokensOf({ name: 'A1', mode: 'dark' })['--surface'] !== S.tokensOf({ name: 'A1' })['--surface'], 'dark has its own surface');
+  ok(S.tokensOf({ name: 'A1', skin: 'buds' })['--accent'] === '#0E7A47', 'the buds skin accent (uiux brand.css)');
+  ok(S.tokensOf({ name: 'A4' })['--font'] === 'var(--mono)', 'Console draws in the mono font');
+  ok(S.tokensOf({ name: 'A3' })['--num-f'] === 'var(--serif)', 'Editorial numbers are serif');
+  ok(S.tokensOf({ name: 'A2' })['--sh'] === 'none' && S.tokensOf({ name: 'A2' })['--fs'] === '13px', 'DFS-020: Ledger is 13 px with no shadow');
+}
+
+console.log('Classic (sol, light) is today');
+{
+  const t = S.tokensOf(S.DEFAULT_STYLE);
+  eq(S.DEFAULT_STYLE, { name: 'classic', skin: 'sol', mode: 'light' }, 'the default look (lead decision, PRD 9 Q1 open)');
+  eq([t['--accent'], t['--line'], t['--line-strong'], t['--surface'], t['--ink'], t['--muted']], ['#0A7473', '#EBEBEB', '#D4D4D4', '#fff', '#171717', '#636363'], 'today\'s page colours (styles.css :root, board.css)');
+  eq([t['--c1'], t['--c2'], t['--c3'], t['--c4'], t['--c5'], t['--c6'], t['--c7'], t['--c8']], ['#0A7473', '#7FB9B7', '#1E3A8A', '#D97706', '#7C3AED', '#A3A3A3', '#16A34A', '#B4793A'], 'today\'s chart palette (Chart.jsx PAL)');
+  eq([t['--g-c'], t['--tick-c'], t['--ch-ink'], t['--band'], t['--sd']], ['#E5E5E5', '#737373', '#262626', '#C9E2E0', '#DC2626'], 'today\'s chart ink (Chart.jsx C)');
+  eq([t['--row'], t['--gap'], t['--hd-h'], t['--pad'], t['--r'], t['--bd'], t['--sh']], ['52px', '8px', '30px', '8px 10px', '6px', '1px solid var(--line-strong)', 'none'], 'today\'s density (board.css)');
+  eq([t['--tick'], t['--tick-x'], t['--lg'], t['--bar-fs'], t['--bar-vfs'], t['--gauge-fs'], t['--lw']], ['9.5px', '8.5px', '9px', '10px', '9.5px', '17px', '2px'], 'today\'s chart text sizes and line width');
+  eq(S.densityOf(S.DEFAULT_STYLE), { row: 52, gap: 8 }, 'the grid pitch stays 60 px');
+}
+
+console.log('normalizeStyle');
+{
+  eq(S.normalizeStyle(null), S.DEFAULT_STYLE, 'nothing -> the default');
+  eq(S.normalizeStyle({ name: 'C3', skin: 'pink', mode: 'dim' }), S.DEFAULT_STYLE, 'unknown name, skin and mode fall back to Classic / Solvarium / light');
+  eq(S.normalizeStyle({ name: 'B6', skin: 'tide', mode: 'dark', extra: 1 }), { name: 'B6', skin: 'tide', mode: 'dark' }, 'known values kept, extra keys dropped');
+  eq(S.normalizeStyle('A2'), S.DEFAULT_STYLE, 'a bare string is not a look');
+  eq(S.styleLabel('A2'), 'A2 Ledger', 'label'); eq(S.styleLabel('classic'), 'Classic', 'Classic label');
+}
+
+console.log('DFS-023 floors: text >= 11 px in the 12 uiux styles, contrast >= 4.5 : 1 in every look');
+{
+  const SIZES = ['--fs', '--hd-fs', '--num', '--lab', '--tbl-fs', '--xs', '--xxs', '--tick', '--tick-x', '--lg', '--bar-fs', '--bar-vfs', '--gauge-fs'];
+  for (const L of LOOKS.filter(l => l.name !== 'classic')) {
+    const t = S.tokensOf(L), small = SIZES.filter(k => !(parseFloat(t[k]) >= 11));
+    ok(!small.length, L.name + '/' + L.skin + '/' + L.mode + ': no text under 11 px' + (small.length ? ' (' + small.map(k => k + ' ' + t[k]).join(', ') + ')' : ''));
+  }
+  const TEXT = [['--ink', '--surface'], ['--ink-dim', '--surface'], ['--tick-c', '--surface'], ['--ch-ink', '--surface'], ['--ink', '--canvas'], ['--ink-dim', '--canvas'],
+    ['--ok-ink', '--surface'], ['--warn-ink', '--surface'], ['--danger-ink', '--surface'], ['--danger-ink', '--danger-soft'], ['--on-accent', '--accent'], ['--ink', '--sel'], ['--ink-2', '--track'], ['--tick-c', '--plot-bg'], ['--ink-dim', '--kbg']];
+  let worst = 99;
+  for (const L of LOOKS) {
+    const t = S.tokensOf(L);
+    for (const [fg, bg] of TEXT) { const c = contrast(t[fg], t[bg] === 'transparent' ? t['--surface'] : t[bg], t); worst = Math.min(worst, c); ok(c >= 4.5, L.name + '/' + L.skin + '/' + L.mode + ': ' + fg + ' on ' + bg + ' ' + c.toFixed(2) + ' : 1'); }
+  }
+  console.log('  lowest text contrast over ' + LOOKS.length + ' looks: ' + worst.toFixed(2) + ' : 1');
+}
+
+console.log('DFS-023 dense: tiles fully visible on a 1528 px screen (page body 652 px high, canvas F10), Executive summary repeated down the page');
+{
+  const exec = TEMPLATES.find(t => t.id === 'tpl-exec'), BODY = 652;
+  const rows = Math.max(...exec.widgets.map(w => w.layout.y + w.layout.h));
+  const visible = (look) => { const { row, gap } = S.densityOf(look), P = row + gap; let k = 0;
+    for (let c = 0; c < 10; c++) for (const w of exec.widgets) if ((c * rows + w.layout.y + w.layout.h) * P - gap <= BODY) k++;
+    return k; };
+  const today = visible(S.DEFAULT_STYLE);
+  for (const name of ['A2', 'B2']) { const d = visible({ name }); ok(d >= 1.5 * today, name + ' Ledger: ' + d + ' tiles vs ' + today + ' today = ' + (d / today).toFixed(2) + 'x (>= 1.5x)'); }
+  eq(today, 8, 'today 8 tiles of the Executive summary fit (canvas F10 Before)');
+}
+
+console.log('style on tiles, pages and templates (DFS-020, DFS-024)');
+{
+  const d = (o) => normalizeDescription({ v: 1, id: 'a', form: 'histogram', query: { source: 'float' }, options: o });
+  eq(d({ style: 'A4' }).value.options.style, 'A4', 'a tile override keeps a known style');
+  ok(!('style' in d({ style: 'C3' }).value.options), 'an unknown tile style is dropped (the tile follows the page)');
+  ok(!('style' in d({}).value.options), 'no override: follows the page');
+  const W = { v: 1, id: 'w', form: 'kpi', query: { source: 'float' }, options: {}, layout: { x: 0, y: 0, w: 6, h: 2 } };
+  const pg = (style) => boardsOf({ boards: { pages: [{ id: 'B1', title: 'X', widgets: [W], ...(style !== undefined ? { style } : {}) }] } }).pages[0];
+  eq(pg({ name: 'A2', skin: 'blu', mode: 'dark' }).style, { name: 'A2', skin: 'blu', mode: 'dark' }, 'a stored page keeps its style');
+  eq(pg({ name: 'C3' }).style, S.DEFAULT_STYLE, 'an unknown page style falls back to Classic');
+  ok(!('style' in pg()), 'a page without a style keeps none (draws Classic)');
+
+  const page = { id: 'B1', title: 'X', filters: { period: 'week' }, widgets: [{ ...W, options: { style: 'B6' } }], style: { name: 'A2', skin: 'tide', mode: 'dark' } };
+  const t = saveAsTemplate(page, { name: 'Dense' });
+  eq(t.style, page.style, 'Save as template keeps the page style');
+  eq(t.widgets[0].options.style, 'B6', 'and the tile override');
+  const back = importTemplateFile(exportTemplateFile(t));
+  ok(back.ok, 'the template file reads back'); eq(back.value.style, page.style, 'the file keeps the style');
+  eq(applyTemplate(back.value, { tasks: [] }, { es: [], ef: [] }).page.style, page.style, 'applying it on another project gives the same style');
+  const bad = importTemplateFile(JSON.stringify({ ...JSON.parse(exportTemplateFile(t)), style: { name: 'C3', skin: 'tide' } }));
+  eq(bad.value.style, { name: 'classic', skin: 'tide', mode: 'light' }, 'an imported unknown style falls back to Classic, the known skin kept');
+  ok(!('style' in saveAsTemplate({ ...page, style: undefined }, { name: 'p' })), 'a page without a style makes a template without one');
+  const sp = sharePost(page, { name: 'Dense', consent: true });
+  ok(sp.ok && JSON.parse(sp.post.attachment.data).style.name === 'A2', 'the Showcase post carries the style name');
+  ok(sp.post.attachment.style === 'A2 Ledger', 'and names it on the attachment');
+}
+
+console.log('DFS-021: Chart.jsx and board.css read variables');
+{
+  const chart = src('../src/dashboard/Chart.jsx');
+  const lines = (re) => chart.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => re.test(l)).map(([i]) => i);
+  eq(lines(/#[0-9a-fA-F]{3,8}\b/), [], 'no hex colour in Chart.jsx (lines listed)');
+  eq(lines(/font-?size\s*[=:]\s*["'{]?\s*[\d.]/i), [], 'no fixed font size in Chart.jsx');
+  eq(lines(/stroke-?width\s*[=:]\s*["'{]?\s*[\d.]/i), [], 'no fixed stroke width in Chart.jsx');
+  eq(lines(/\brx\s*=\s*["'{]?\s*[\d.]/), [], 'no fixed corner radius in Chart.jsx');
+  eq(lines(/\b(fill|stroke)\s*=\s*["'](?!none|transparent)[a-z#]/i), [], 'no fixed fill / stroke colour attribute in Chart.jsx');
+  // board.css: every tile, chart, KPI, stepper, table, editor and export rule reads tokens; hex stays only in the template gallery's source badges and
+  // mini thumbnails (fixed pictures), the Present overlay (always dark) the viewer lock bar and the More popover (page toolbar chrome, outside the board)
+  const css = src('../src/dashboard/board.css').split('\n'), keep = /srcb|\.mini|\.mk\b|\.mk\.|dshb-present|dshb-pband|dshb-lock|dsh-more-pop \{/;
+  const hex = css.map((l, i) => [i + 1, l]).filter(([, l]) => /#[0-9a-fA-F]{3,8}\b/.test(l) && !keep.test(l)).map(([i]) => i);
+  eq(hex, [], 'board.css: no hex outside the gallery badges, thumbnails, Present and the lock bar (lines listed)');
+  ok(/grid-auto-rows:\s*var\(--row\)/.test(css.join('\n')) && /gap:\s*var\(--gap\)/.test(css.join('\n')), 'the grid pitch comes from the style');
+  ok(/@media \(prefers-reduced-motion: no-preference\)[^\n]*--mo-d/.test(css.join('\n')), 'style transitions only without Reduce Motion');
+}
+
+console.log('\n' + n + ' checks passed');
