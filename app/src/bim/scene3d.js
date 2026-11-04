@@ -85,6 +85,10 @@ export function select(model, ids) {
   for (const mesh of model.group.children) mesh.material = on.has(mesh.userData.id) ? model.highlight : mesh.userData.mat;
 }
 
+export function setHidden(model, hidden) {
+  for (const mesh of model.group.children) mesh.visible = !hidden.has(mesh.userData.id);
+}
+
 export function elementAt(model, raycaster) {
   const hit = raycaster.intersectObjects(model.group.children, false).find(h => h.object.isMesh);
   return hit ? hit.object.userData.id : null;
