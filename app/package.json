@@ -137,6 +137,7 @@
     "test:xlhost": "node scripts/test-xlhost.mjs",
     "test:gridcraft": "node scripts/test-gridcraft.mjs",
     "test:cadcraft-pin": "node scripts/test-cadcraft-pin.mjs",
+    "test:bim-engine": "node scripts/test-bim-engine.mjs",
     "test:tracker": "node scripts/test-tracker.mjs",
     "test:signin-ticket": "node --no-warnings scripts/test-signin-ticket.mjs",
     "test:xlg-reportpanes": "node scripts/test-xlg-reportpanes.mjs",

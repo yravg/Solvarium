@@ -54,6 +54,17 @@ Rewritten after every finished step. Updated 2026-11-04 (session bim-b1), branch
   production CSP (`deploy/serve.mjs`) gives the app page no `'wasm-unsafe-eval'` and no `worker-src blob:`, which the engine needs;
   `deploy/deploy.sh` does not copy `app/public/cadcraft/` yet (GridCraft has `gridcraft_output`).
 
+## Engine adapter (step 2) for the UI session
+
+- `app/src/bim/engine.js` is the only file that imports `/cadcraft/` (`test:bim-engine` asserts it). `loadEngine(base = '/cadcraft/')`
+  resolves the base to a full URL first: Vite dev rewrites a root-relative `import()` with `?import` and refuses files in `public/`.
+  A missing or broken engine throws `{ code: 'engine' }`: show the F12 box view instead.
+- `openModel(api, bytes)` runs readIfc's schema gate first (upstream would guess IFC4 for any schema) and throws `{ code: 'schema' }`
+  with today's message, or `{ code: 'broken' }`. `spatialTree` is async (upstream API); `properties` and `meshes` are sync.
+- `meshes` returns positions / normals / indices per part with a column-major matrix in metres, Y up; nothing is stored.
+- The engine is on the main thread here; `open-async.js` (Worker scan) is available for the background load of BM01.
+- `src/bim/engine.js` is on `KEEP` in `scripts/check-dead.mjs` until the viewer imports it; drop that line then.
+
 ## Open questions (owner)
 
 Q1 CadCraft + three.js as dependencies (recommended: yes, engine only, pinned) · Q2 B1 scope · Q3 where model files live ·
@@ -69,5 +80,6 @@ Q4 clash in scope · Q5 BIM edition flag · Q6 accept a pre-1.0 engine with a pi
 
 ## Next step
 
-Step 2: engine adapter `app/src/bim/engine.js` with `test:bim-engine` (synthetic IFC2X3 / IFC4 / IFC4X3). After that this
-session stops (owner scope change); steps 3 to 7 go to the session rebuilding the PRD and canvas.
+This session (bim-b1) stopped after step 2 on the owner's scope change. Steps 3 to 7 (viewer BM01, tree BM02, links BM05,
+4D BM06 / BM07, Model tab BM11) belong to the session rebuilding the PRD and canvas for full reference parity. Before the
+first screen: add three.js (Q1), the Apache-2.0 credits, the production CSP and the deploy copy listed under step 1 findings.

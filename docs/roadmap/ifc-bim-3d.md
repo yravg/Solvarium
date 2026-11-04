@@ -55,6 +55,7 @@ besides manifold-3d), and a runtime embed of `IfcAPI` in our page.
 | 10 | Clash and BCF | BM09; only after the owner keeps it in scope (Q4) | B4 |
 
 Order: 1 → 2 → 3 → 4 → 5 → 6 → 7 (7 waits for the Model tab). B2 to B4 each need their own go.
+Scope change (owner, 2026-11-04): steps 1 and 2 are done; steps 3 to 7 wait for the PRD and canvas being rebuilt for full reference parity (state in the handoff).
 
 ## Open questions
 

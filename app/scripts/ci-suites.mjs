@@ -115,6 +115,7 @@ export const FAST = [
   'test:xlhost', // XLG-231 Solvarium for Excel add-in host: ribbon registry, strings, host logic
   'test:gridcraft', // GridCraft mount: palette keyword, build pin, bridge logic
   'test:cadcraft-pin', // IFC / BIM 3D step 1: CadCraft engine pin, output allow-list, no copyleft, gitignored (real output checks skip without it)
+  'test:bim-engine', // IFC / BIM 3D step 2: src/bim/engine.js on synthetic IFC2X3 / IFC4 / IFC4X3 (tree, psets, qsets, meshes, schema gate; skips without the engine output)
   'test:tracker', // feature tracker: data checks, digest, seed swap
   'test:signin-ticket', // GridCraft steps 6 + 7: one-time sign-in ticket for the Milestone hand-off (issue needs project access, expiry, single use, audience, tamper)
   'test:xlg-reportpanes', // XLG-235 F116 by ribbon command, F159 Export center, F160 Activity log
