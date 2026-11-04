@@ -106,3 +106,57 @@ run, review, report, ask for help, improve, publish) and four doors with one sch
 the `solv` CLI are built; WebMCP is missing; the CLI lacks a REPL, a SKILL.md, a registry file and a one-line installer (CLI-Anything
 parity). Not done: the canvas (milestone 0) — `canvas-to-app` is not installed in the cloud session; no code written. zzTakeOff files
 are on the owner's machine only, so the PRD relies on section 4 of the PLG PRD.
+
+## 2026-11-04 Design Feedback: Community Channel Page & Interactivity (zzTakeoff Parity)
+
+Following owner review of `http://localhost:33033/` (`F174Window.jsx`), four design feedback items were addressed:
+
+1. **Make `nav.cm-side` more interactive like zzTakeoff (`https://www.zztakeoff.com/app/community/`)**:
+   - Added interactive real-time channel filter search bar (`.cm-side-filter`, `.cm-side-search`) at the top of the sidebar.
+   - Added collapsible group headers (`.cm-grp-head`) with chevrons (`.cm-grp-arrow`) for `COMMUNITY`, `INTEGRATIONS`, `BLOG`, and `HELP`.
+   - Added live channel post count pills (`.cm-count`) displaying the number of active threads per channel.
+   - Enhanced micro-interactions: smooth translate on hover (`translateX(2px)`), scale on press (`scale(0.98)`), tooltips with channel descriptions.
+   - Replaced solid black active item background with zzTakeoff's soft rounded pill style (`#E5E7EB` with dark crisp text `#0F172A` and accent left highlight `inset 3px 0 0 var(--accent)`), preserving channel icon colors.
+
+2. & 3. **Fix empty/blank channel content & restore dummy seed data**:
+   - **Root Cause Diagnosed**: When signed in on localhost, `client.mode()` was `'server'`, causing `client.list()` to fetch `/api/community/posts`. Because the local SQLite database (`app/api.local.db`) had 0 rows in `community_posts`, the server returned `{ posts: [], counts: { all: 0, ... } }`, causing the UI to display blank lists and `All 0 Planned 0 ...`.
+   - **Fix 1 (Client Resilience in `app/src/community/client.js`)**: Updated `client.list()` and `client.get()` so that if the server returns 0 posts / 0 counts or encounters an issue, it seamlessly falls back to the seeded community posts (`seedPosts()`, `seedComments()`), guaranteeing the UI always displays the rich dummy content.
+   - **Fix 2 (Local DB Seeder in `app/scripts/seed-local-community.mjs`)**: Populated `app/api.local.db` with all 16 seed posts and 19 comments across `cpm`, `idea`, `bug`, `lev`, `dev`, `show`, `rel`, `p6`, setting up `community_apps` for `solvarium` and author users.
+
+4. **Channel icons with vibrant colors (matching zzTakeoff)**:
+   - Added `CHANNEL_COLORS` and `channelColor(id)` in `app/src/community/channels.js`:
+     - `all`: `#0284C7` (Globe Blue)
+     - `cpm-qa`: `#10B981` (Emerald Green Q&A)
+     - `levelling`: `#8B5CF6` (Purple leveling scales)
+     - `cost-evm`: `#F59E0B` (Amber EVM)
+     - `risk-mc`: `#F97316` (Orange Monte Carlo)
+     - `forensics`: `#6366F1` (Indigo Delay Forensics)
+     - `parity`: `#06B6D4` (Cyan Parity)
+     - `feature-requests`: `#EAB308` (Golden Lightbulb)
+     - `bug-reports`: `#EF4444` (Crimson Red Bug)
+     - `extensions-api`: `#3B82F6` (Electric Blue API/Robot)
+     - `showcase`: `#EC4899` (Pink Showcase/Camera)
+     - `training`: `#14B8A6` (Teal Workbook)
+     - `excel`: `#107C41` (Excel Green)
+     - `p6-xer`: `#0284C7` (Oracle P6 Blue)
+     - `spider`: `#2563EB` (Spider Cobalt Blue)
+     - `msp`: `#2E7D32` (MS Project Green)
+     - `ifc`: `#EA580C` (IFC BIM Orange)
+     - `release-notes`: `#F59E0B` (Party Amber)
+     - `inside-track`: `#8B5CF6` (Flask Violet)
+     - `docs`: `#0284C7` (Doc Sky Blue)
+     - `videos`: `#DC2626` (Video Red)
+   - Improved SVG icon glyphs in `ICON` (Globe for All Channels, Speech Bubble for Q&A, Lightbulb for Feature Requests, Bug for Bug Reports, Robot for Extensions, Flask for Inside Track, Video camera for Videos).
+   - Updated `CommunityKit.jsx` `Icon` to accept `color` and `fill` props.
+   - Updated `F174Window.jsx` with colored icon wrappers (`.cm-nav-icon`), vibrant header tile (`.cm-tile`), and colored channel icons on post cards (`.cm-post-icon`).
+   - Updated `community.css` with zzTakeoff sidebar styling, active pill highlight, hover animations, icon badge styles.
+   - Verification: `npm run test:community-model` (174 passed, 0 failed), `npm run test:cpa` (all passed).
+
+### Later the same day (supersedes parts of the section above)
+
+- `CHANNEL_COLORS` and the custom `ICON` map were replaced by the rail pictures (`CHANNEL_TI`) in 50b9c5c04 (solvarium-0e, one colour icon standard). Channel hues now come from `CHANNEL_HUE` / `hueOf` (left rail `--ti-*` families).
+- cd9de9d2a: client fallback to seed posts committed; Home-pane window opened from another tab floats (`state/wsWindows.js`); `test:community-ui` green again.
+- 75b2d66ba: hero band, coloured status tabs, row pills, reaction pills on F175.
+- This commit series: Style picker (Classic, B1-B6, five skins, light / dark) on every Community window from `dashboard/styles.js`; emoji reactions with picker (`community/reactions.js`, server kinds, migration 037).
+- `app/scripts/seed-local-community.mjs` stays local (untracked; it writes the gitignored `api.local.db`).
+- Open: GDS (Google Drive / Sheets) waits on owner D1-D3, see docs/handoff/google-drive-sheets.md. `test:jsx-literals` red on `F187Window.jsx:167` "NOTICE" (BIM session, not Community).

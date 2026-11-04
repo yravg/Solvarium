@@ -65,6 +65,7 @@ Rewritten after every finished step. Updated 2026-11-04, branch `main` (cpa-cont
 - What's new entries asked from the holder of `whatsNew.js` (claude-dashboard): "Community add-ins: Fragnet and EOT kit, Field progress capture" and "Agent access in this browser (WebMCP)"; until recorded, the CPA feat commits carry `What's new: none (...)`.
 - The node test kit cannot open a window, so a windows-only first-party pack passes it without `--strict` (`test:plg-testkit`); `test:cpa-ui` (NOT_IN_CI) is the window check.
 - Field progress reads CSV only (shortcut in the pack); xlsx goes through the chat paperclip.
+- Community channel page (F174Window): Updated with zzTakeOff parity (vibrant icon colors across all 20 channels, interactive sidebar with filter and collapsible groups, live post counts, active soft pill highlight) and resolved blank dummy data via client fallback + local db seeding (see extensions-community.md).
 - The shared dev server on 33033 served a broken React chunk (502, invalid hook call) to a fresh browser on 2026-11-04; the walk ran on its own Vite on 34112 with its own dep cache.
 
 ## Commits of 2026-11-04 (all on origin/main)
