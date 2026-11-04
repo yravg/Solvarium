@@ -76,5 +76,21 @@ const S = {
   'ws.plgstore.discussion_note': ['The discussion of this listing is its Community thread.', 'Diskusi listing ini adalah utas Komunitasnya.'],
   'ws.plgstore.no_docs': ['This extension has no docs beyond its description.', 'Ekstensi ini tidak punya dokumen selain deskripsinya.'],
   'ws.plgstore.installed_here': ['Installed {version}', 'Terpasang {version}'],
+  // CPA board CP01: the Add-ins page (Source filter, Coming rows, Build group, installed meter)
+  'ws.plgstore.page_title': ['Add-ins Store', 'Toko Add-in'],
+  'ws.plgstore.source': ['Source', 'Sumber'],
+  'ws.plgstore.src_all': ['All sources', 'Semua sumber'],
+  'ws.plgstore.by_solvarium': ['By Solvarium', 'Oleh Solvarium'],
+  'ws.plgstore.by_community': ['By Community', 'Oleh Komunitas'],
+  'ws.plgstore.by_company': ['By your company', 'Oleh perusahaan Anda'],
+  'ws.plgstore.coming': ['Coming in {m}', 'Hadir di {m}'],
+  'ws.plgstore.follow': ['Follow', 'Ikuti'],
+  'ws.plgstore.following': ['Following', 'Diikuti'],
+  'ws.plgstore.follow_tip': ['Not built yet. Follow marks it for you on this computer.', 'Belum dibuat. Ikuti menandainya untuk Anda di komputer ini.'],
+  'ws.plgstore.build': ['Build', 'Buat'],
+  'ws.plgstore.build_dev': ['Dev Tools', 'Alat Pengembang'],
+  'ws.plgstore.build_ai': ['Build with AI', 'Buat dengan AI'],
+  'ws.plgstore.build_rules': ['Company rules', 'Aturan perusahaan'],
+  'ws.plgstore.meter': ['{n} of {all} installed', '{n} dari {all} terpasang'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };

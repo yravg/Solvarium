@@ -11,7 +11,9 @@ import Header from './views/Header.jsx';
 import AgentTab from './views/AgentTab.jsx';
 import NotFound from './views/NotFound.jsx';
 import { ModelSetupTab, TeamTab, SimulateTab, HowTab, DragLabTab, DataTab, ValidationTab, DashboardTab, ProjectsHome } from './views/tabs.lazy.js'; // T-08-11: lazy per tab (perf.config.mjs)
-const F90Window = React.lazy(() => import('./workspace/windows/F90Window.jsx')); // PlanLab parity tab (F90), lazy like the other tabs
+const F90Window = React.lazy(() => import('./workspace/windows/F90Window.jsx'));
+const F171Window = React.lazy(() => import('./workspace/windows/F171Window.jsx')); // CPA CP01: the Add-ins tab's page is the Store
+const F174Window = React.lazy(() => import('./workspace/windows/F174Window.jsx')); // CPA CP06: the Community tab // PlanLab parity tab (F90), lazy like the other tabs
 const MobileDigest = React.lazy(() => import('./views/MobileDigest.jsx')); // FEAT-10 /#tab=mobile
 const loadHome = () => import('./views/HomeTab.jsx');
 const HomeTab = React.lazy(loadHome); // Home tab (docs/requirements/home-tab.prd.md), the first screen
@@ -253,7 +255,7 @@ export default class App extends React.Component {
 
     if (!ready) {
       return {
-        ...chrome, kpis: [], stages: [], kpiVisible: !['home', 'projects', 'how', 'valid', 'models', 'team', 'planlab', ...ANALYSIS_TABS].includes(st.tab), statusText: 'LOADING ENGINE…', statusBg: '#EBEBEB', statusColor: '#636363', refChip: '', engineStatus: 'loading engine.js…',
+        ...chrome, kpis: [], stages: [], kpiVisible: !['home', 'projects', 'how', 'valid', 'models', 'team', 'planlab', 'addins', 'community', ...ANALYSIS_TABS].includes(st.tab), statusText: 'LOADING ENGINE…', statusBg: '#EBEBEB', statusColor: '#636363', refChip: '', engineStatus: 'loading engine.js…',
         smFileRef: this.smFileRef, importError: '', onImportFile: this.onImportFile, onExportCSV: () => {}, onExportXER: () => {}, exportItems: [], exportOpen: false, onExportToggle: () => {},
         simVisible: true, dragVisible: false, dataVisible: false, validVisible: false, ganttVisible: false, prioRows: [], prioH: 10, ruleLabel: '', gw: 968, gh: 200,
         gBands: [], gGrid: [], gLinks: [], gBars: [], gMilestones: [], gLabels: [], gGhosts: [], hasDeadline: false, dlX: 0, dlLabel: '', showLinks: false,
@@ -572,7 +574,7 @@ export default class App extends React.Component {
 
     return {
       // chrome
-      ...chrome, kpis, playChip: playback ? { label: (playback.playing ? '▶ ' : '⏸ ') + 'Playback ' + playback.date, onClick: goTimecost } : null, stages, kpiVisible: !['home', 'projects', 'how', 'valid', 'models', 'team', 'planlab', ...ANALYSIS_TABS].includes(st.tab), statusText, statusBg, statusColor, refChip, domainBadge,
+      ...chrome, kpis, playChip: playback ? { label: (playback.playing ? '▶ ' : '⏸ ') + 'Playback ' + playback.date, onClick: goTimecost } : null, stages, kpiVisible: !['home', 'projects', 'how', 'valid', 'models', 'team', 'planlab', 'addins', 'community', ...ANALYSIS_TABS].includes(st.tab), statusText, statusBg, statusColor, refChip, domainBadge,
       onScenSetBaseline: this.setChangeBaselineNow,
       startDate: st.startDate, startLabel: this.fmtDate(0), onStartDate: (e) => this.setState({ startDate: e.target.value || '2024-07-15' }),
       smFileRef: this.smFileRef, importError: st.importError || '', onImportFile: this.onImportFile, onExportCSV: this.onExportCSV, onExportXER: this.onExportXER,
@@ -721,6 +723,8 @@ export default class App extends React.Component {
           {this.state.tab === 'projects' && pv ? <AnalysisShell ctx={this.analysisCtx(v)} home={<ProjectsHome pv={pv} />} /> : null}
           {ANALYSIS_TABS.includes(this.state.tab) ? <AnalysisShell ctx={this.analysisCtx(v)} /> : null}
           {this.state.tab === 'planlab' ? <F90Window api={this.wsApi()} /> : null}
+          {this.state.tab === 'addins' ? <div className="ws-page" style={{ height: '100%', overflow: 'auto' }}><F171Window api={this.wsApi()} props={{ page: true }} /></div> : null}
+          {this.state.tab === 'community' ? <div className="ws-page" style={{ height: '100%', overflow: 'auto' }}><F174Window api={this.wsApi()} props={{}} /></div> : null}
           {this.state.tab === 'notfound' ? <NotFound name={this.state.notFound} tabs={[...v.mainTabs, ...v.labTabs]} /> : null}
           {v.simVisible ? <SimulateTab v={v} /> : null}
           {v.agentVisible ? <AgentTab v={v} app={this} /> : null}

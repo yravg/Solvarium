@@ -7,7 +7,7 @@
 export const TAB = Object.freeze({
   home: 'home', projects: 'projects', dash: 'dash', gantt: 'gantt', data: 'data', agent: 'agent', models: 'models',
   assurance: 'assurance', forensics: 'forensics', risk: 'risk', timecost: 'timecost', reports: 'reports',
-  sim: 'sim', how: 'how', drag: 'drag', valid: 'valid', planlab: 'planlab',
+  sim: 'sim', how: 'how', drag: 'drag', valid: 'valid', planlab: 'planlab', addins: 'addins', community: 'community',
 });
 export const TABS = Object.freeze(Object.values(TAB));
 export const tabLabelKey = (id) => 'ws.tab.' + id;

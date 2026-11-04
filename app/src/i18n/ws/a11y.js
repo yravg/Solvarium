@@ -49,6 +49,8 @@ const S = {
   'ws.tab.timecost': ['SolvaCost', 'SolvaCost'],
   'ws.tab.reports': ['Reports', 'Laporan'],
   'ws.tab.planlab': ['PlanLab parity', 'Kesetaraan PlanLab'],
+  'ws.tab.addins': ['Add-ins Store', 'Toko Add-in'],
+  'ws.tab.community': ['Community', 'Komunitas'],
   // Gantt chrome
   'ws.gt.mode_act': ['Activities', 'Aktivitas'],
   'ws.gt.mode_res': ['Resources', 'Sumber daya'],

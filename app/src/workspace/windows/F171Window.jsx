@@ -5,13 +5,14 @@
 // opens a detail: Overview, Permissions (scopes in plain words), Versions, Discussion (the Community thread of the listing, F175) and Docs.
 // Every install goes through the consent dialog (board Install.dc.html); an update asks only for the new scopes. Install from a .solx file,
 // or from Dev Tools (props.solx). F172: "admin approval" turns Install into Request install for a member; "public store" off hides the
-// Solvarium catalogue.
+// Solvarium catalogue. CPA board CP01: the Add-ins tab shows this window as its page (props.page); a Source filter (who made it), a badge per row,
+// the Coming add-ins with Follow (never a dead Install), the Build group (Dev Tools, Build with AI, Company rules) and the installed meter.
 import React from 'react';
 import { getLocale, addStrings, tr } from '../../i18n/index.js';
 import strings from '../../i18n/ws/plgstore.js';
 import modStrings from '../../i18n/ws/mods.js';
 import { sharedRegistry } from '../../plugins/extBoot.js';
-import { listings, view, counts, CATEGORIES, WORKS_WITH, NAVS, SORTS } from '../../plugins/storeModel.js';
+import { listings, view, counts, CATEGORIES, WORKS_WITH, NAVS, SORTS, MAKERS, COMING } from '../../plugins/storeModel.js';
 import { scopeText } from '../../plugins/schema.js';
 import { allows, refusal } from '../../plugins/policy.js';
 import { orgStore, loadPolicy, devicePolicy, onPolicy } from '../../plugins/orgStore.js';
@@ -22,15 +23,19 @@ import { auditOrg } from '../../projects/auditLog.js';
 import { inspectPackage, consentModel, installPackage, uninstallPackage, appCtx } from '../logic/extInstall.js';
 import { Btn, Sec, Callout, Chip, Check, Tabs, Row, copyText } from './c11kit.jsx';
 import { Dialog } from './imexKit.jsx';
+import { useWsStrings } from '../strings.js';
 addStrings(strings); addStrings(modStrings);
 
 const ADD_KEYS = new Set(['windows', 'commands', 'templates', 'calendars', 'layouts', 'checks', 'wiki', 'fields', 'codes', 'wbs', 'reports', 'scripts', 'dashboards']);
 const CATALOGUE = '/extensions/';
 const DETAIL = ['overview', 'permissions', 'versions', 'discussion', 'docs'];
 const b64bytes = (s) => Uint8Array.from(atob(String(s || '')), c => c.charCodeAt(0));
+const FOLLOW_KEY = 'airl.store.follow.v1';
+const readFollow = () => { try { return new Set(JSON.parse(localStorage.getItem(FOLLOW_KEY) || '[]')); } catch (e) { return new Set(); } };
 const initials = (name) => String(name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 
 export default function F171Window({ api, props }) {
+  useWsStrings(); // as a page (Add-ins tab) no window host has loaded the ws.plg.* table yet
   const t = (k, v) => api.t('ws.plg.' + k, v), s = (k, v) => api.t('ws.plgstore.' + k, v);
   const reg = React.useMemo(() => sharedRegistry(), []);
   const org = auditOrg(), store = React.useMemo(() => orgStore(), []), pubStore = React.useMemo(() => publicStore(), []);
@@ -38,7 +43,7 @@ export default function F171Window({ api, props }) {
   const [list, setList] = React.useState(null), [cat, setCat] = React.useState(null), [company, setCompany] = React.useState([]);
   const [policy, setPolicy] = React.useState(() => devicePolicy()), [killList, setKill] = React.useState([]);
   const [nav, setNav] = React.useState((props && props.nav) || 'all'), [category, setCategory] = React.useState(''), [q, setQ] = React.useState('');
-  const [works, setWorks] = React.useState(''), [sort, setSort] = React.useState('popular');
+  const [works, setWorks] = React.useState(''), [sort, setSort] = React.useState('popular'), [maker, setMaker] = React.useState(''), [follow, setFollow] = React.useState(readFollow);
   const [detail, setDetail] = React.useState(null), [dtab, setDtab] = React.useState('overview'), [versions, setVersions] = React.useState(null);
   const [dlg, setDlg] = React.useState(null), [msg, setMsg] = React.useState(null), [busy, setBusy] = React.useState(false);
   const refresh = React.useCallback(() => reg.list().then(setList).catch(() => setList([])), [reg]);
@@ -52,8 +57,8 @@ export default function F171Window({ api, props }) {
   const addText = (a) => (ADD_KEYS.has(a.kind) ? t('add_' + a.kind, { n: a.n }) : t('add_other', { n: a.n, kind: a.kind }));
   // PLG-060: the public store answers only a signed-in user; offline or signed out it is simply not a source
   React.useEffect(() => { if (publicOn) pubStore.listings().then(r => setPub(r.status === 200 && r.body ? (r.body.listings || []).map(toCatalogue) : [])).catch(bestEffort('public store: offline')); else setPub([]); }, [pubStore, publicOn]);
-  const all = React.useMemo(() => listings({ catalogue: publicOn && cat ? cat : [], company, installed: list || [], pub: publicOn ? pub : [] }), [cat, company, list, publicOn, pub]);
-  const shown = view(all, { nav, category, q, works, sort }), n = counts(all);
+  const all = React.useMemo(() => listings({ catalogue: publicOn && cat ? cat : [], company, installed: list || [], pub: publicOn ? pub : [], coming: publicOn ? COMING : [] }), [cat, company, list, publicOn, pub]);
+  const shown = view(all, { nav, category, q, works, sort, maker }), n = counts(all);
 
   const open = (pkg) => {
     const prev = (list || []).find(r => r.key === pkg.manifest.key);
@@ -121,7 +126,13 @@ export default function F171Window({ api, props }) {
     else setMsg({ kind: 'bad', text: s('pub_failed', { why: (r.body && r.body.error) || r.status }) });
   };
 
+  const toggleFollow = (key) => setFollow(f => {
+    const next = new Set(f); if (next.has(key)) next.delete(key); else next.add(key);
+    try { localStorage.setItem(FOLLOW_KEY, JSON.stringify([...next])); } catch (e) { bestEffort('store follow: storage blocked, kept for this visit')(e); }
+    return next;
+  });
   const action = (c) => {
+    if (c.coming) return <Btn aria-pressed={follow.has(c.key)} onClick={() => toggleFollow(c.key)} testid={'f171-follow-' + c.key} title={s('follow_tip')}>{follow.has(c.key) ? s('following') : s('follow')}</Btn>;
     if (c.installed && !c.update) {
       return (<span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
         <Chip testid={'f171-have-' + c.key}>{t('st_is_installed', { version: c.installed })}</Chip>
@@ -137,12 +148,13 @@ export default function F171Window({ api, props }) {
       <span aria-hidden="true" style={{ width: 36, height: 36, flex: '0 0 36px', border: '1.5px solid currentColor', borderRadius: 8, display: 'grid', placeItems: 'center', fontFamily: 'var(--font-mono, monospace)', fontWeight: 600, opacity: 0.8 }}>{initials(c.name)}</span>
       <div style={{ flex: 1, minWidth: 0 }}>
         <button type="button" onClick={() => showDetail(c)} data-testid={'f171-open-' + c.key} title={s('open')} style={{ fontWeight: 600, background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit', font: 'inherit' }}>{c.name}</button>{' '}
-        <span className="c11-note">{t('st_by', { author: c.author || s('src_file') })} · {c.version}</span>{' '}
+        {c.coming ? <span className="c11-note">{s('coming', { m: c.coming })}</span> : <span className="c11-note">{t('st_by', { author: c.author || s('src_file') })} · {c.version}</span>}{' '}
         {c.verified ? <Chip kind="ok">{t('st_verified')}</Chip> : null}
         {c.description ? <div className="c11-note" style={{ whiteSpace: 'normal' }}>{c.description}</div> : null}
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginTop: 4 }}>
-          <Chip testid={'f171-kind-' + c.key}>{s('kind_' + c.kind)}</Chip>
-          <Chip kind={c.tier === 'T3' ? 'warn' : undefined} testid={'f171-tier-' + c.key}>{c.tier} · {t('tier_' + c.tier)}</Chip>
+          <Chip testid={'f171-by-' + c.key}>{s('by_' + c.maker)}</Chip>
+          {c.coming ? null : <><Chip testid={'f171-kind-' + c.key}>{s('kind_' + c.kind)}</Chip>
+          <Chip kind={c.tier === 'T3' ? 'warn' : undefined} testid={'f171-tier-' + c.key}>{c.tier} · {t('tier_' + c.tier)}</Chip></>}
           {[...c.sources].map(x => <Chip key={x}>{s('src_' + x)}</Chip>)}
           <span className="c11-note">{c.installs != null ? s('installs', { n: c.installs }) : s('installs_none')} · {c.rating != null ? s('rating', { n: c.rating }) : s('rating_none')}</span>
         </div>
@@ -158,7 +170,8 @@ export default function F171Window({ api, props }) {
 
   return (
     <div className="c11" data-testid="f171">
-      <div className="c11-head"><span className="c11-title">{s('title')}</span><span className="c11-sub">{s('sub')}</span><span className="c11-grow" />
+      <div className="c11-head"><span className="c11-title">{props && props.page ? s('page_title') : s('title')}</span><span className="c11-sub">{s('sub')}</span><span className="c11-grow" />
+        <span className="c11-note" data-testid="f171-meter">{s('meter', { n: n.installed, all: n.all - all.filter(c => c.coming).length })}</span>
         <label className="c11-btn" style={{ cursor: viewer ? 'not-allowed' : 'pointer' }} data-testid="f171-file-label">{t('st_from_file')}
           <input type="file" accept=".solx" onChange={fromFile} disabled={viewer || busy} data-testid="f171-file" style={{ display: 'none' }} /></label>
       </div>
@@ -168,6 +181,13 @@ export default function F171Window({ api, props }) {
           <div className="c11-note" style={{ marginTop: 8 }}>{s('categories')}</div>
           <Chip pressed={!category} onClick={() => setCategory('')} testid="f171-cat-all">{s('cat_all')}</Chip>
           {CATEGORIES.map(c => <Chip key={c} pressed={category === c} onClick={() => { setCategory(c); setDetail(null); }} testid={'f171-cat-' + c}>{s('cat_' + c)} ({n[c]})</Chip>)}
+          <div className="c11-note" style={{ marginTop: 8 }}>{s('source')}</div>
+          <Chip pressed={!maker} onClick={() => setMaker('')} testid="f171-src-all">{s('src_all')}</Chip>
+          {MAKERS.map(m => <Chip key={m} pressed={maker === m} onClick={() => { setMaker(m); setDetail(null); }} testid={'f171-src-' + m}>{s('by_' + m)} ({n['by_' + m]})</Chip>)}
+          <div className="c11-note" style={{ marginTop: 8 }}>{s('build')}</div>
+          <Btn onClick={() => api.open('F170')} testid="f171-build-dev">{s('build_dev')}</Btn>
+          <Btn onClick={() => api.open('F179')} testid="f171-build-ai">{s('build_ai')}</Btn>
+          <Btn onClick={() => api.open('F172')} testid="f171-build-rules">{s('build_rules')}</Btn>
         </nav>
         <section style={{ flex: '1 1 320px', minWidth: 0 }}>
           {viewer ? <Callout kind="lock" testid="f171-viewer">{t('st_viewer')}</Callout> : null}
