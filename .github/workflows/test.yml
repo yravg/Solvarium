@@ -464,6 +464,7 @@ jobs:
       - run: npm run test:ids
       - run: npm run test:safe
       - run: npm run test:generative
+      - run: npm run test:gen
       - run: npm run test:mc-whatif
       - run: npm run test:generative-order
       - run: npm run test:methods

@@ -6,7 +6,7 @@ Roadmap: [docs/roadmap/intelligent-scheduling.md](../roadmap/intelligent-schedul
 
 | Stage | State | Evidence |
 |---|---|---|
-| S1 generator core | in progress | - |
+| S1 generator core | done (pending push) | app/src/analysis/gen/generate.js + units.js, test:gen (PRD acceptance 1-4, 8, duplicates, cycles, 5,000 leaves in 215 ms) |
 | S2 BoQ scope and zone sets | open | - |
 | S3 wizard window | open | - |
 | S4 regeneration | open | - |
@@ -19,8 +19,8 @@ The twelve owner questions are in the roadmap. None blocks S1.
 
 ## Known failures
 
-None yet.
+None. Not yet generated (warned): links between level-1 groups, zone links that are not copy-to-children; Spider minutes output (units.toMinutes exists, no writer).
 
 ## Next step
 
-S1: write `app/scripts/test-gen.mjs` with PRD acceptance tests 1-4 and 8 (failing), then `app/src/analysis/gen/` until it passes, register `test:gen` (package.json, scripts/ci-suites.mjs, .github/workflows/test.yml).
+S2: scope items from a BoQ (xlsx/csv through the io readers, saved column mapping) and zone sets from a location column with "Create relations" (FS chain), producing the generate() input. Test-first in test:gen with a synthetic BoQ.

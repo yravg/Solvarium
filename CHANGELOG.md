@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Intelligent Scheduling, step 1 (no screen yet): a schedule generator builds activities and links from scope, a methodology and ordered zones (copy to children, constructive level offsets, relinking around missing work, % of duration lags, hours rounded up to whole working days), with a stable key on every row. Suite test:gen.
 - ALICE parity: durations from production rates on any schedule (Recipes, F185); subcontractor shared capacity parked (engine change).
 - ALICE parity: any schedule can get a crew range per task for the strategy generator in one click (Recipes, F185).
 - ALICE parity: kept sequences between elements in Recipes (F185), honoured by every search; ALICE parity closed out in docs/handoff/alice-parity.md (G17 .mpp parked for the owner).
