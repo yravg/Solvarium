@@ -21,12 +21,13 @@ import BimSchedule from './BimSchedule.jsx';
 import BimAnimation from './BimAnimation.jsx';
 import { playState } from '../../views/GanttPlay.jsx';
 import { statesAt, overlayAt } from '../../bim/fourd.js';
-import { FindDialog, InfoDialog, RenameDialog, SettingsDialog, RuleDialog } from './BimDialogs.jsx';
+import { FindDialog, InfoDialog, RenameDialog, SettingsDialog, RuleDialog, KeysDialog } from './BimDialogs.jsx';
 import { levelsOf, linksOf, linkTo } from '../../bim/links.js';
 import { cleanSettings } from '../../bim/panes.js';
 import './bim.css';
 
-const MENU_BUILT = ['Exchange', 'New from IFC'];
+// BIM-111: these need the BIM model store or an IFC writer (owner question Q3), so stage B3
+const MENU_LATER = { New: 'BIM-111', 'Projects and Versions': 'BIM-209', 'Online Projects': 'BIM-209', 'Save As': 'BIM-111', 'Export to IFC': 'BIM-111' };
 const MODES = { 'Navigation Mode': 'nav', 'Selection Mode': 'select', Pan: 'pan', Zoom: 'zoom', 'Rotate Mode': 'rotate' };
 const POPS = ['Selection Modes', 'Set Rotate Type', 'Render Mode', 'Predefined Views', 'Opacity'];
 const ORTHO = VIEW_TABS[1];
@@ -75,6 +76,7 @@ export default function F187Window({ api }) {
   const put = (patch) => setLay(l => { const n = cleanLayout({ ...l, ...patch }); prefs.set('layout', n); return n; });
   const p = api.project();
   // the opened model: geometry lives in memory only (engine.js); a new file or closing the window frees it
+  const opening = React.useRef(null); // the AbortController of an open in progress (BIM-003 Cancel)
   const [model, setModel] = React.useState(null), [busy, setBusy] = React.useState(''), [err, setErr] = React.useState('');
   const [mode, setMode] = React.useState('nav'), [render, setRender] = React.useState(RENDER_MODES[0]), [opacity, setOpacity] = React.useState(100);
   const [sel, setSel] = React.useState([]), [pop, setPop] = React.useState(''), ifcRef = React.useRef(null), view3d = React.useRef(null);
@@ -83,17 +85,25 @@ export default function F187Window({ api }) {
     const f = e.target.files && e.target.files[0]; e.target.value = '';
     if (!f) return;
     setErr(''); setMsg('');
+    const ac = new AbortController(); opening.current = ac;
     try {
       if (f.size > MAX_BYTES) throw Object.assign(new Error('too large'), { code: 'size' });
       setBusy(f.name);
-      const m = await openInWorker(await f.arrayBuffer()); // the engine runs in its own worker (bim/ifc.worker.js)
+      const m = await openInWorker(await f.arrayBuffer(), { signal: ac.signal }); // the engine runs in its own worker (bim/ifc.worker.js)
       setSel([]); setPop(''); setHidden(new Set()); setLocked(new Set()); setDim(null); setVpMenu(null); visHist.current = []; selHist.current = { list: [], i: -1, nav: false }; setDlg(''); setRender(settings.edges ? 'Shaded with edges' : RENDER_MODES[0]);
       setModel({ name: f.name, schema: m.schema, meshes: m.meshes, data: { spatial: m.spatial, index: m.index }, units: m.units, props: m.props, find: m.find, close: m.close, opened: new Date().toLocaleString() });
       put({ view: VIEW_TABS[0] });
     } catch (x) {
+      if (x && x.code === 'cancel') { setModel(null); setMsg(tr('ws.bim.open_cancelled', { f: f.name })); return; } // the worker stopped, with the model before
       setErr(tr(ERR[x && x.code] || 'ws.bim.err_other', { f: f.name, m: (x && x.message) || String(x) }));
-    } finally { setBusy(''); }
+    } finally { setBusy(''); opening.current = null; }
   };
+  const closeModel = () => { setModel(null); setSel([]); setHidden(new Set()); setLocked(new Set()); setDim(null); setMsg(tr('ws.bim.closed')); };
+  // File > Save: the BIM name and links live on the schedule project, so Save saves a version of it (the Save version command)
+  const active = api.app && api.app.projActive ? api.app.projActive() : null, unsaved = api.app && api.app.histSaveInfo ? api.app.histSaveInfo().unsaved : 0;
+  const saveProject = () => Promise.resolve(api.app.projSaveVersion(active.cutoff.id)).then(c => { if (c) setMsg(tr('ws.bim.saved', { v: c.label })); });
+  const fileRun = { 'New from IFC': () => ifcRef.current && ifcRef.current.click(), Open: () => ifcRef.current && ifcRef.current.click(), 'Close Project': closeModel, Save: saveProject, Quit: () => api.close('F187') };
+  const fileOff = (m) => (MENU_LATER[m] ? tr('ws.bim.stage', { c: m, s: 'B3', r: MENU_LATER[m] }) : m === 'Close Project' && !model ? tr('ws.bim.need_model', { c: m }) : m === 'Save' && !active ? tr('ws.bim.save_none') : '');
   const [hidden, setHidden] = React.useState(() => new Set()), [locked, setLocked] = React.useState(() => new Set()), [dlg, setDlg] = React.useState('');
   const [settings, setSettingsState] = React.useState(() => cleanSettings(prefs.get('settings', null)));
   const saveSettings = (x) => { const c = cleanSettings(x); prefs.set('settings', c); setSettingsState(c); setMsg(tr('ws.bim.settings_saved')); };
@@ -196,7 +206,7 @@ export default function F187Window({ api }) {
     else if (m === 'Tooltip') saveSettings({ ...settings, tooltip: !settings.tooltip });
   };
   const centre = () => {
-    if (busy) return <p className="bim-busy" role="status" data-testid="bim-busy">{tr('ws.bim.opening', { f: busy })}</p>;
+    if (busy) return <p className="bim-busy" role="status" data-testid="bim-busy">{tr('ws.bim.opening', { f: busy })} <button type="button" className="bim-btn" data-testid="bim-cancel-open" onClick={() => opening.current && opening.current.abort()}>{tr('ws.bim.cancel')}</button></p>;
     if (!model) return <div className="bim-empty"><b>{tr('ws.bim.no_model_t')}</b><span>{tr('ws.bim.no_model')}</span><button type="button" className="bim-btn" data-testid="bim-open-ifc" onClick={() => ifcRef.current && ifcRef.current.click()}>{tr('ws.bim.open_ifc')}</button></div>;
     if (lay.view !== VIEW_TABS[0] && lay.view !== SV && lay.view !== ORTHO) return <p className="bim-note">{tr('ws.bim.view_later', { v: lay.view })}</p>;
     const ov = lay.view === SV && p && cpm && day4 != null ? overlayAt(p, cpm, startIso, day4) : null;
@@ -204,6 +214,14 @@ export default function F187Window({ api }) {
       onError={(x) => { setModel(null); setErr(tr('ws.bim.err_webgl', { m: (x && x.message) || String(x) })); }} /></>;
   };
   const tab = BIM_RIBBON.find(t => t[0] === lay.tab);
+  // BIM-116: the ribbon tabs are one tab stop; Left / Right / Home / End move and open a tab, Tab goes on to its commands
+  const tabKey = (e, from) => {
+    const names = BIM_RIBBON.map(t => t[0]), i = names.indexOf(from), k = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: names.length - 1 }[e.key];
+    if (k == null) return;
+    e.preventDefault();
+    const n = names[(k + names.length) % names.length]; put({ tab: n });
+    const b = e.currentTarget.parentElement.querySelector('[data-testid="bim-tab-' + slug(n) + '"]'); if (b) b.focus();
+  };
   const cols = [lay.show.left ? '240px' : '', 'minmax(0,1fr)', lay.show.right ? '250px' : ''].filter(Boolean).join(' ');
 
   return (
@@ -212,13 +230,15 @@ export default function F187Window({ api }) {
       <input ref={ifcRef} type="file" hidden accept=".ifc" onChange={openIfc} data-testid="bim-ifc-file" />
       <div className="bim-rtabs" role="tablist" aria-label={tr('ws.bim.ribbon')}>
         <button type="button" className="bim-appb" aria-expanded={menu} data-testid="bim-file" onClick={() => setMenu(m => !m)}><G n="p6:projects" s={14} />{tr('ws.bim.file')}</button>
-        {BIM_RIBBON.map(([n]) => <button type="button" key={n} role="tab" aria-selected={n === lay.tab} data-testid={'bim-tab-' + slug(n)} onClick={() => { put({ tab: n }); setMenu(false); }}>{n}</button>)}
+        {BIM_RIBBON.map(([n]) => <button type="button" key={n} role="tab" aria-selected={n === lay.tab} data-testid={'bim-tab-' + slug(n)} tabIndex={n === lay.tab ? 0 : -1} onKeyDown={e => tabKey(e, n)} onClick={() => { put({ tab: n }); setMenu(false); }}>{n}</button>)}
+        <button type="button" className="bim-keysb" data-testid="bim-keys" title={tr('ws.bim.keys_t')} aria-label={tr('ws.bim.keys_t')} onClick={() => setDlg('Keyboard Shortcuts')}>?</button>
         {model ? <span className="bim-title" data-testid="bim-title" title={bimName + ' : ' + model.name}>{bimName} : {model.name}</span> : null}
+        {model && unsaved ? <span className="bim-dirty" data-testid="bim-dirty" title={tr('ws.bim.unsaved', { n: unsaved })} aria-label={tr('ws.bim.unsaved', { n: unsaved })}>*</span> : null}
       </div>
       {menu ? (
         <div className="bim-menu" data-testid="bim-menu">
-          <ul>{APP_MENU.map(m => <li key={m}><button type="button" data-testid={'bim-menu-' + slug(m)} aria-disabled={MENU_BUILT.includes(m) ? undefined : 'true'} aria-current={m === 'Exchange' ? 'page' : undefined} title={MENU_BUILT.includes(m) ? m : tr('ws.bim.stage', { c: m, s: 'B1', r: 'BIM-111' })}
-            onClick={m === 'New from IFC' ? () => { setMenu(false); ifcRef.current && ifcRef.current.click(); } : undefined}>{m}</button></li>)}</ul>
+          <ul>{APP_MENU.map(m => <li key={m}><button type="button" data-testid={'bim-menu-' + slug(m)} aria-disabled={fileOff(m) ? 'true' : undefined} aria-current={m === 'Exchange' ? 'page' : undefined} title={fileOff(m) || m}
+            onClick={fileOff(m) || !fileRun[m] ? undefined : () => { setMenu(false); fileRun[m](); }}>{m}</button></li>)}</ul>
           <div className="bim-exch" data-testid="bim-exchange">
             <h3>{tr('ws.bim.exchange_t')}</h3>
             <div className="bim-cards">{['exchange_p', 'exchange_i'].map(k => <section key={k}><b>{tr('ws.bim.' + k)}</b>{['export', 'import'].map(a => <button type="button" key={a} className="bim-btn" aria-disabled="true" title={tr('ws.bim.stage', { c: tr('ws.bim.' + a), s: 'B3', r: 'BIM-209' })}>{tr('ws.bim.' + a)}</button>)}</section>)}</div>
@@ -266,6 +286,7 @@ export default function F187Window({ api }) {
       {dlg === 'Project Information' && model ? <InfoDialog name={bimName} model={model} project={p} onClose={() => setDlg('')} /> : null}
       {dlg === 'Rename Project' && model ? <RenameDialog name={bimName} onSave={rename} onClose={() => setDlg('')} /> : null}
       {dlg === 'Link by Rule' && model && p ? <RuleDialog activities={p.activities || []} index={model.data.index} levels={levels} onApply={applyRule} onClose={() => setDlg('')} /> : null}
+      {dlg === 'Keyboard Shortcuts' ? <KeysDialog onClose={() => setDlg('')} /> : null}
       {SETTINGS.includes(dlg) ? <SettingsDialog kind={dlg} settings={settings} onSave={saveSettings} onClose={() => setDlg('')} /> : null}
     </div>
   );

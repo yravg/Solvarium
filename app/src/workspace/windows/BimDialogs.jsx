@@ -163,3 +163,25 @@ export function RuleDialog({ activities, index, levels, onApply, onClose }) {
     </Dialog>
   );
 }
+
+// Keyboard Shortcuts (BIM-116): every key the BIM workspace answers, by area. Names of keys stay as printed on the keyboard.
+const KEYS = [
+  ['k_ribbon', [['← → Home End', 'k_tabs'], ['Tab, Enter', 'k_cmds']]],
+  ['k_view', [['← → ↑ ↓', 'k_pan'], ['Home', 'k_iso'], ['F', 'k_fit'], ['Shift+F10', 'k_vmenu']]],
+  ['k_tree', [['↑ ↓', 'k_move'], ['→ ←', 'k_open'], ['Enter', 'k_pick'], ['Space', 'k_dot'], ['Shift+F10', 'k_tmenu']]],
+  ['k_sched', [['Enter, Space', 'k_task']]],
+  ['k_anim', [['Space', 'k_play'], ['← →', 'k_step']]],
+  ['k_dlg', [['Escape', 'k_close'], ['↑ ↓ Home End', 'k_menu']]],
+];
+export function KeysDialog({ onClose }) {
+  return (
+    <Dialog title="Keyboard Shortcuts" onClose={onClose} width={480} testid="bim-keys-dlg">
+      <div className="bim-res">
+        {KEYS.map(([g, rows]) => <table key={g} className="bim-kv"><caption>{tr('ws.bim.' + g)}</caption><tbody>
+          {rows.map(([k, d]) => <tr key={d}><th scope="row"><kbd>{k}</kbd></th><td>{tr('ws.bim.' + d)}</td></tr>)}
+        </tbody></table>)}
+      </div>
+      <Btns><button type="button" className="bim-btn" onClick={onClose} data-testid="bim-keys-close">Close</button></Btns>
+    </Dialog>
+  );
+}
