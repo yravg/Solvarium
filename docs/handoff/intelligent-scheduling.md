@@ -28,6 +28,21 @@ None in the suites. Open, not failures:
 - The workspace harness does not apply the app theme; dark was checked by injecting a11y.themeCss('dark').
 - Not yet generated (warned): links between level-1 groups, zone links that are not copy-to-children; Spider minutes output (units.toMinutes exists, no writer).
 
+## Model tab build notes (from the ALICE session, 4 Nov, not applied)
+
+F90 row deep link for the six PlanLab entries (rb-model-* to f90-row-alice-continuity, materials, ranked, crews, adjacency, cost). F90Window.jsx is outside both claims; whoever holds it applies:
+1. `export default function F90Window({ api })` becomes `({ api, props })`.
+2. After `const toggle = ...`:
+```jsx
+  // deep link: openFeature('F90', { row, token }) shows all rows, opens the row and scrolls to it
+  React.useEffect(() => {
+    const id = props && props.row; if (!id) return;
+    setFilter('all'); setOpenIds(o => (o.includes(id) ? o : [...o, id]));
+    requestAnimationFrame(() => { const el = document.querySelector('[data-testid="f90-row-' + id + '"]'); if (el) { el.scrollIntoView({ block: 'center' }); el.querySelector('button')?.focus(); } });
+  }, [props && props.row, props && props.token]);
+```
+Caller: `openFeature('F90', { row: 'alice-continuity', token: Date.now() })`. setFilter('all') does not write prefs. Test: ws UI smoke opens F90 with { row: 'alice-cost' } while the filter is 'missing' and checks f90-detail-alice-cost is visible.
+
 ## Next step
 
 Owner review of the full canvas (28 boards, version 6, https://claude.ai/artifact/Y5KMJDHjCc7iRV22QBVKZK) and the coverage matrix. No code before the owner's go. Model tab after the go: first make the Assure strip a shared workflow template (one descriptor per workflow tab in logic/ribbon.js, Assure renders and tests the same), then add the Model tab (strings ws.model.*, testids model-*) from gtab.mjs GSTEPS / GTOOLS, test: every entry opens its window or shows its stage. Webinar reference frames for the snapshot strips: capture with the browser pane visible (scratchpad frames flow; private artifact only). Open owner questions: Q3 (cost versions behind BAC), Q5 (where libraries live), Q12 (ALICE recipe as a methodology item), and whether S7 is a stage. After the go: build S3 to boards IS01, IS03 to IS08 and IS20 (tests first), reuse ALICE autoParam and rateDur after generation, and keep the matrix status column current with each commit.
