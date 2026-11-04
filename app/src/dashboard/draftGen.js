@@ -20,7 +20,7 @@ const UNSAFE = /[<>]|javascript:|\bon\w+\s*=|[\u0000-\u001f]/i; // a label is pl
 const lc = (x) => String(x == null ? '' : x).toLowerCase().trim();
 
 /** model text or object -> { ok, draft } | { ok: false, reasons } (unknown keys dropped, every field checked) */
-export function checkDraft(input) {
+export function checkDraft(input, { min = 7, max = 9 } = {}) { // recreate (recreate.js) keeps the source's tile count: min 1, max 12
   let d = input;
   if (typeof d === 'string') { try { d = JSON.parse(d.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { return { ok: false, reasons: ['the draft is not JSON'] }; } }
   if (!d || typeof d !== 'object' || Array.isArray(d)) return { ok: false, reasons: ['the draft must be one JSON object'] };
@@ -32,7 +32,7 @@ export function checkDraft(input) {
   const name = text(d.name, 'name', 120);
   const audience = d.audience == null ? 'planner' : AUDIENCES.some(a => a.id === lc(d.audience)) ? lc(d.audience) : (reasons.push('unknown audience ' + JSON.stringify(String(d.audience).slice(0, 40))), '');
   const kind = d.kind == null ? 'building' : KINDS.some(k => k.id === lc(d.kind)) ? lc(d.kind) : (reasons.push('unknown kind ' + JSON.stringify(String(d.kind).slice(0, 40))), '');
-  if (!Array.isArray(d.slots) || d.slots.length < 7 || d.slots.length > 9) return { ok: false, reasons: [...reasons, 'slots must be a list of 7-9 tiles'] };
+  if (!Array.isArray(d.slots) || d.slots.length < min || d.slots.length > max) return { ok: false, reasons: [...reasons, 'slots must be a list of ' + min + '-' + max + ' tiles'] };
   const slots = d.slots.map((s, i) => {
     const at = 'tile ' + (i + 1);
     if (!s || typeof s !== 'object') { reasons.push(at + ' is not an object'); return null; }
@@ -43,7 +43,8 @@ export function checkDraft(input) {
     if (s.period != null && !PERIODS.includes(lc(s.period))) { reasons.push(at + ': unknown period ' + JSON.stringify(String(s.period).slice(0, 20))); return null; }
     const label = text(s.label, at + ' label', 40); if (!label) return null;
     const vs = s.vs == null ? undefined : text(s.vs, at + ' vs', 20) || undefined;
-    return { catalogue: cat, form, label, ...(s.period != null ? { period: lc(s.period) } : {}), ...(Number.isFinite(+s.target) && s.target !== null && s.target !== '' ? { target: +s.target } : {}), ...(vs ? { vs } : {}) };
+    const L = s.layout, lay = L && ['x', 'y', 'w', 'h'].every(k => Number.isInteger(L[k]) && L[k] >= 0 && L[k] <= 48) && L.w >= 1 && L.h >= 1 && L.x + L.w <= 12 ? { x: L.x, y: L.y, w: L.w, h: L.h } : null;
+    return { catalogue: cat, form, label, ...(lay ? { layout: lay } : {}), ...(s.period != null ? { period: lc(s.period) } : {}), ...(Number.isFinite(+s.target) && s.target !== null && s.target !== '' ? { target: +s.target } : {}), ...(vs ? { vs } : {}) };
   });
   if (reasons.length) return { ok: false, reasons };
   return { ok: true, draft: { name, question: text(d.question, 'question', 200) || name, audience, kind, slots } };
@@ -61,7 +62,7 @@ export function fillDraft(draft, project, schedule, ctx = {}) {
   const L = layoutOf(draft.slots), widgets = [], reasons = [];
   // shortcut: mirrors fillTemplate (templateGen.js), whose labels come from its private key table; merge once fillTemplate takes a label
   draft.slots.forEach((s, i) => {
-    const d = CAT[s.catalogue], r = normalizeDescription({ ...d, id: 'w' + (i + 1), title: s.label, form: s.form, query: { ...d.query, ...(s.period ? { period: s.period } : {}) }, layout: L[i] });
+    const d = CAT[s.catalogue], r = normalizeDescription({ ...d, id: 'w' + (i + 1), title: s.label, form: s.form, query: { ...d.query, ...(s.period ? { period: s.period } : {}) }, layout: s.layout || L[i] });
     if (!r.ok) { reasons.push('tile ' + (i + 1) + ': ' + r.error); return; }
     const res = evaluateQuery(project, schedule, r.value.query, ctx), title = messageTitle(r.value, res, s.label, s);
     const w = { ...r.value, title: title || s.label }, f = gateTile(w, res, ctx);
