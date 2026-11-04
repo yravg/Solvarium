@@ -7,9 +7,8 @@
 //   draft: { name, question?, audience?, kind?, slots: [{ catalogue: 'C38', form?, label, period?, target?, vs? }] }  (7-9 slots, status first)
 import { CATALOGUE } from './catalogue.js';
 import { normalizeDescription, FORM_KEYS, PERIODS } from './describe.js';
-import { evaluateQuery } from './query.js';
-import { gateTile, gatePage } from './gate.js';
-import { messageTitle, AUDIENCES, KINDS } from './templateGen.js';
+import { gatePage } from './gate.js';
+import { fillTile, AUDIENCES, KINDS } from './templateGen.js';
 import { boardsOf, newPage } from './board.js';
 import { dashHash } from './tools.js';
 
@@ -60,12 +59,10 @@ function layoutOf(slots) {
 /** a checked draft -> { page, gate, reasons } (reasons = what the model must fix; empty when the page passes) */
 export function fillDraft(draft, project, schedule, ctx = {}) {
   const L = layoutOf(draft.slots), widgets = [], reasons = [];
-  // shortcut: mirrors fillTemplate (templateGen.js), whose labels come from its private key table; merge once fillTemplate takes a label
   draft.slots.forEach((s, i) => {
     const d = CAT[s.catalogue], r = normalizeDescription({ ...d, id: 'w' + (i + 1), title: s.label, form: s.form, query: { ...d.query, ...(s.period ? { period: s.period } : {}) }, layout: s.layout || L[i] });
     if (!r.ok) { reasons.push('tile ' + (i + 1) + ': ' + r.error); return; }
-    const res = evaluateQuery(project, schedule, r.value.query, ctx), title = messageTitle(r.value, res, s.label, s);
-    const w = { ...r.value, title: title || s.label }, f = gateTile(w, res, ctx);
+    const { w, title, failures: f } = fillTile(r.value, s.label, s, project, schedule, ctx);
     if (!title) reasons.push('tile ' + (i + 1) + ' (' + s.label + '): no value to state on this project');
     f.forEach(x => reasons.push('tile ' + (i + 1) + ' ' + x.rule + ': ' + x.why + ' - ' + x.fix));
     widgets.push(w);
