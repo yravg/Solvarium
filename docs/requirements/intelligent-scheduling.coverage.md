@@ -11,7 +11,7 @@ Status: **built** = in the app and covered by a test. **partial** = the logic or
 
 Stage: S1 to S6 as in the roadmap. S7 (proposed, owner to confirm) holds the PRD rows that no stage named yet: cost versions, library exchange, task activities, range levelling, scope update, snapshots, BI.
 
-Board codes: IS01 Schedule editor, IS02 BoQ to zones, IS03 Methodology editor, IS04 Zone editor, IS05 Scope sets and location check, IS06 Schedule settings, IS07 Creation template and wizard, IS08 Preview and cycle report, IS09 Regeneration diff, IS10 Task editor, IS11 Line of balance by zone, IS12 Look-ahead, IS13 Range levelling, IS14 Custom task fields, IS15 Library exchange, IS16 Scope update, IS17 Cost versions, IS18 Period map and task report, IS19 Export codes and BI, IS20 Skedy generator tools.
+Board codes: IS01 Schedule editor, IS02 BoQ to zones, IS03 Methodology editor, IS04 Zone editor, IS05 Scope sets and location check, IS06 Schedule settings, IS07 Creation template and wizard, IS08 Preview and cycle report, IS09 Regeneration diff, IS10 Task editor, IS11 Line of balance by zone, IS12 Look-ahead, IS13 Range levelling, IS14 Custom task fields, IS15 Library exchange, IS16 Scope update, IS17 Cost versions, IS18 Period map and task report, IS19 Export codes and BI, IS20 Skedy generator tools, IS21 Generate tab (one workflow tab for ALICE and Intelligent Scheduling, built like Assure), IS22 to IS28 its seven steps (Scope, Zones, Methods, Generate, Optimize, Compare and Regenerate, 4D / Dashboard); every screen above has one entry there, not-built entries greyed with their stage.
 
 ## Counts
 

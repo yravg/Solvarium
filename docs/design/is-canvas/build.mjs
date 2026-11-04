@@ -3,15 +3,32 @@
 // ../dash-canvas/kit.mjs (page shell, real chrome, markers, aside). Before = real screenshots of :33033 taken by capture.mjs (Recipes window F185,
 // Zones tab; 1km road demo chrome). The BoQ on the After views is one synthetic road BoQ (5 sections x 5 items), never client data.
 // Run: node capture.mjs && node slice.mjs && node build.mjs && node ../dash-canvas/render.mjs <this>/project <this>/renders
-import { writeFileSync, readFileSync, copyFileSync } from 'fs';
+import { writeFileSync, readFileSync, copyFileSync, existsSync } from 'fs';
 import { fileURLToPath } from 'url';
+import { execSync } from 'child_process';
 import * as K from '../dash-canvas/kit.mjs';
 import { CSS as BCSS, drawAll } from './boards.mjs';
+import { GCSS, drawGen } from './gtab.mjs';
 const { nw, pt, sn, flow, chrome, shot, b2, pill, tbl } = K;
 const HERE = (f) => fileURLToPath(new URL(f, import.meta.url));
 const R = process.argv[2] || HERE('project');
 // the kit labels its header and stories for the Dashboard; this canvas is SOLIS
-const write = (f, s) => writeFileSync(f, s.replace(/· (MVP|MILESTONES 5-7) · DASHBOARD/g, '· INTELLIGENT SCHEDULING').replace(/class="src">DSH</g, 'class="src">SOLIS<').replace(/dash\.css/g, 'is.css'));
+// REFS=1 (publish build, output in the scratchpad only): under every board, stacked, the webinar frame (ref/<code>.jpg, never in git)
+// and today's build (the board's own Before screenshot of the running app). Owner, 4 Nov: "Both, stacked".
+const REF_AT = { IS01: '0:24:55', IS02: '0:09:30', IS03: '0:11:14', IS04: '0:11:52', IS05: '0:13:02', IS06: '0:14:41', IS07: '0:15:14', IS08: '0:15:48', IS09: '1:03:20', IS10: '0:35:36',
+  IS11: '0:27:49', IS12: '0:55:45', IS13: '0:45:35', IS14: '0:53:55', IS15: '0:29:00', IS16: '0:58:33', IS17: '1:01:30', IS18: '0:16:20', IS19: '0:52:00', IS21: '0:14:07',
+  IS22: '0:10:05', IS23: '0:11:52', IS24: '0:17:30', IS25: '0:23:35', IS26: '0:45:35', IS27: '1:03:20', IS28: '1:04:25' };
+const REFS = !!process.env.REFS, RH = 1420, SHA = REFS ? execSync('git rev-parse --short HEAD').toString().trim() : '';
+const refStrip = (code, s) => {
+  const today = (s.match(/img\/(b-[a-z0-9-]+)\.png/) || [])[1], at = REF_AT[code], have = at && existsSync(R + '/ref/' + code + '.jpg');
+  const fig = (img, cap) => `<figure style="margin:0;display:flex;flex-direction:column;gap:6px">${img ? `<img src="${img}" alt="${cap}" style="width:1100px;height:619px;object-fit:contain;background:#F5F5F5;border:1px solid #E5E5E5;border-radius:6px">` : `<div style="width:1100px;height:619px;display:flex;align-items:center;justify-content:center;background:#F5F5F5;border:1px dashed #D4D4D4;border-radius:6px;color:#737373">${cap}</div>`}<figcaption style="font-size:12.5px;color:#525252">${cap}</figcaption></figure>`;
+  return `<section style="flex:none;height:${RH - 40}px;background:#fff;border:1px solid #D4D4D4;border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box"><h3 style="margin:0;font:600 12px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#525252">Snapshots <span style="text-transform:none;font-weight:400;color:#737373;letter-spacing:0">reference above, today's build below; private canvas only</span></h3>`
+    + fig(have ? `ref/${code}.jpg` : '', at ? `Reference: BEXEL Learn Live Day 04 webinar (youtube ZVbCkgO2hOE) at ${at}${have ? '' : ' (frame pending)'}` : 'Reference: none (Solvarium-only feature)')
+    + fig(today ? `img/${today}.png` : '', today ? `Today's build: Solvarium at commit ${SHA}, localhost:33033, light theme (the screen this board changes; the board's own feature is not built yet unless its stories say built)` : 'Today\'s build: not built yet') + '</section>';
+};
+const withRefs = (f, s) => { const code = (f.match(/\/(IS\d\d)-[^/]*\.dc\.html$/) || [])[1]; if (!REFS || !code) return s;
+  return s.replace('<div class="board">', `<div class="board" style="height:${1600 + RH}px">`).replace('"height":1600}', `"height":${1600 + RH}}`).replace(/<\/div>\n<\/x-dc>/, refStrip(code, s) + '</div>\n</x-dc>'); };
+const write = (f, s) => writeFileSync(f, withRefs(f, s.replace(/· (MVP|MILESTONES 5-7) · DASHBOARD/g, '· INTELLIGENT SCHEDULING').replace(/class="src">DSH</g, 'class="src">SOLIS<').replace(/dash\.css/g, 'is.css')));
 const board = (o) => K.board(R, write, o);
 for (const f of ['support.js', 'a2.css']) copyFileSync(HERE('../dash-canvas/project/' + f), R + '/' + f);
 writeFileSync(R + '/is.css', readFileSync(HERE('../dash-canvas/base.css'), 'utf8') + String.raw`
@@ -26,6 +43,7 @@ writeFileSync(R + '/is.css', readFileSync(HERE('../dash-canvas/base.css'), 'utf8
 .kvs{display:flex;gap:18px;font-size:12px}.kvs b{font-size:15px;font-weight:600;display:block}
 .acts{display:flex;gap:8px;flex-wrap:wrap}
 ${BCSS}
+${GCSS}
 .empty{border:1px dashed var(--line-strong);border-radius:6px;padding:22px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;font-size:12.5px;color:var(--ink-dim)}
 `);
 
@@ -70,6 +88,7 @@ board({
 });
 
 drawAll({ board, K });
+drawGen({ board, K });
 K.BOARDS.sort((a, b) => a.code.localeCompare(b.code));
 
 // ---------------------------------------------------------------- cover, index, canvas.json
@@ -82,7 +101,7 @@ write(R + '/Main.dc.html', K.page('Intelligent Scheduling canvas', `<div class="
 <div class="blk"><h2>Open for the owner</h2><ul><li>Q3 cost versions behind BAC (IS17) · Q5 where libraries live (IS15) · Q12 ALICE recipe as a methodology item (not drawn)</li><li>S7 is a proposed stage for the rows no stage named yet</li></ul></div></div>`, 'renderVals() { return {}; }', 1640, 1100));
 const IH = 260 + S.length * 40 + cnt('partial') * 30;
 write(R + '/Index.dc.html', K.page('Index of stories', `<div class="cvr" style="height:${IH}px"><div style="display:flex;flex-direction:column;gap:8px"><span class="ey">INDEX</span><h1>Every story and its board</h1></div><table class="idx"><thead><tr><th style="width:120px">Story</th><th>What</th><th style="width:110px">Status</th><th style="width:420px">Board</th></tr></thead><tbody>${S.map(s => `<tr><td><b>${s.id}</b></td><td>${s.t}${s.st === 'partial' ? `<div class="gap"><b>Exists:</b> ${s.today} · <b>Missing:</b> ${s.miss}</div>` : ''}</td><td><span class="stat ${s.st}">${K.STAT[s.st]}</span></td><td>${s.code} · ${B.find(b => b.code === s.code).name}</td></tr>`).join('')}</tbody></table></div>`, 'renderVals() { return {}; }', 1640, IH));
-const Wb = 1640, H = 1600, gx = 80;
+const Wb = 1640, H = 1600 + (REFS ? RH : 0), gx = 80;
 const boards = { 'Main.dc.html': { x: 0, y: 300, w: Wb, h: 1100, title: 'Cover: Intelligent Scheduling' }, 'Index.dc.html': { x: Wb + gx, y: 300, w: Wb, h: IH, title: 'Index: every story and its board' } };
 B.forEach((b, i) => { boards[b.file] = { x: (i % 6) * (Wb + gx), y: 300 + Math.max(1100, IH) + 200 + Math.floor(i / 6) * (H + 200), w: Wb, h: H, title: b.title, is_interactive: true }; });
 const notes = { 'n-start': { x: 0, y: 0, text: 'Intelligent Scheduling canvas: start here (every screen, stages S2 to S7)', kind: 'title1', maxW: 3 * Wb + 2 * gx } };
