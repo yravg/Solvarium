@@ -15,7 +15,7 @@ Updated 2026-11-04 (overnight wave).
 | Step | State | Evidence |
 |---|---|---|
 | 0 Owner decisions D1-D3 | decided overnight, owner to confirm | this file |
-| 1 Canvas | open | built straight from the PRD overnight; canvas still owed for the owner's review |
+| 1 Canvas | done | https://claude.ai/artifact/VwhpyrwrXga9RiMWy4tNw1 (version 1793811524-c50e, source `docs/design/gds-canvas/`, in mockups INDEX): cover, GD01-GD04, Before / After on real chrome |
 | 2 Auth (connect, revoke, config gate) | done | `io/google/drive.js`, `test:gds` |
 | 3 Open from Drive (Picker, import preview) | done | F188 Open from Drive, `app.importFile(..., { preview: true })` |
 | 4 Save to Drive (new file or new revision) | done | `app.captureFiles` in `state/io.js` reuses the XER / P6 XML / MSP exporters |
@@ -28,4 +28,6 @@ Not verified against real Google (no client id on this machine): the Picker and 
 
 Known failures: none from GDS.
 
-Next step: owner registers the Google client id and API key, sets them in `app/.env.local`, tries Open / Save / Send / Read on a real Drive; then step 1 canvas.
+Owner action (open): register the Google Cloud project, consent screen and origins (localhost:33033, live host), set `VITE_GOOGLE_CLIENT_ID` and `VITE_GOOGLE_API_KEY` in `app/.env.local`, rebuild, try Open / Save / Send / Read on a real Drive; confirm D1-D3; review the canvas.
+
+Next step: GDS-007 (Sheet link kept on the project, last pushed / pulled, conflict warning) after the owner's real-Google check.

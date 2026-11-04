@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-skin="neutral">
+<head>
+<meta charset="utf-8">
+<title>GD02 Google Drive and Sheets window</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="a2.css">
+<link rel="stylesheet" href="cpa.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="board" style="height:1180px">
+<div class="hd"><div class="hdt"><span class="ey"><span class="tier">BUILT</span>GD02 · GDS-002 003 005 006 009</span><h1 class="ttl">F188: Drive, Sheets and the review before Apply</h1><p class="ext"><b>New window:</b> F188 Google Drive and Sheets (io/google/drive.js)</p></div><div class="vw" role="group" aria-label="State"><button type="button" aria-pressed="{{is_before}}" onClick="{{go_before}}">Not set up (real)</button><button type="button" aria-pressed="{{is_after}}" onClick="{{go_after}}">Connected (drawn)</button></div></div>
+<div class="rw">
+<div style="width:560px;flex:none;background:#fff;border:1px solid #A3A3A3;border-radius:8px;overflow:hidden;box-shadow:0 24px 60px -30px rgba(23,27,38,.45)">
+<sc-if value="{{is_before}}" hint-placeholder-val="{{ false }}"><img src="img/a-f188.png" width="544" height="800" alt="F188 on this build: no client id, the setup note and every Google button off" style="display:block"></sc-if>
+<sc-if value="{{is_after}}" hint-placeholder-val="{{ true }}"><div style="padding:16px;display:flex;flex-direction:column;gap:12px;font-size:13px">
+<div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px">Google Drive and Sheets</b><span style="padding:2px 8px;border-radius:99px;background:#D8EFE9;color:#0B5F4A;font-size:11px;font-weight:600">Connected for this session</span><span style="flex:1"></span><button type="button" style="height:30px;padding:0 12px;border:1px solid #D4D4D4;border-radius:6px;background:#fff">Disconnect</button></div>
+<p style="margin:0;color:#0B5F4A">Saved Riverside Depot.xer to Drive.</p>
+<section style="border:1px solid #E5E5E5;border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px"><b>Google Drive</b>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" style="height:30px;padding:0 12px;border:1px solid #D4D4D4;border-radius:6px;background:#fff">Open from Drive</button></div>
+<span style="color:#525252">Recent in Drive (this browser). Disconnect clears the list.</span>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" style="height:30px;padding:0 12px;border:0;border-radius:6px;background:#0A7473;color:#fff">Road update.xer</button><button type="button" style="height:30px;padding:0 12px;border:1px solid #D4D4D4;border-radius:6px;background:#fff">Depot.xml</button></div>
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label>Format <select><option>P6 XER</option><option>P6 XML</option><option>MS Project XML</option></select></label><label><input type="checkbox" checked> Replace the file saved last time</label><button type="button" style="height:30px;padding:0 12px;border:1px solid #D4D4D4;border-radius:6px;background:#fff">Save to Drive</button></div>
+</section>
+<section style="border:1px solid #E5E5E5;border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px"><b>Google Sheets</b>
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" style="height:30px;padding:0 12px;border:1px solid #D4D4D4;border-radius:6px;background:#fff">Send activities to a new Sheet</button></div>
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label>Sheet id <input type="text" value="[SHEET ID]"></label><button type="button" style="height:30px;padding:0 12px;border:1px solid #D4D4D4;border-radius:6px;background:#fff">Read changes from the Sheet</button></div>
+<b>3 changes to review</b>
+<label><input type="checkbox" checked> A4 · Name: Bulk excavation — zone A → Bulk excavation zone A (rock)</label>
+<label><input type="checkbox" checked> A4 · Duration: 6 → 8</label>
+<label><input type="checkbox"> A9 · Duration: 4 → 3</label>
+<span style="color:#525252">Not in this schedule (skipped): Z1</span>
+<span style="color:#B91C1C">Duration is not a whole number of days (skipped): A12</span>
+<div><button type="button" style="height:32px;padding:0 14px;border:0;border-radius:6px;background:#0A7473;color:#fff">Apply 2 changes</button></div>
+</section>
+</div></sc-if>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:14px;font-size:14px">
+<h2 style="margin:0;font-size:18px">What it must show</h2>
+<ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
+<li>Without a client id: the setup note names the two env keys; every Google button is off (real screenshot).</li>
+<li>Connect: one Google popup from the click; the token lives in this tab, never stored.</li>
+<li>Open from Drive goes through the usual import preview; Save to Drive reuses the XER / P6 XML / MSP exporters.</li>
+<li>Read changes lists every change with a tick box; unknown ids and bad durations are named, never applied.</li>
+<li>Apply goes through api.commit: one undo step, Spider stays in sync.</li>
+</ul>
+<h2 style="margin:0;font-size:18px">Owner action</h2>
+<p style="margin:0">Register the Google Cloud project, consent screen and origins (localhost:33033, live host); put VITE_GOOGLE_CLIENT_ID and VITE_GOOGLE_API_KEY in app/.env.local; try Open, Save, Send and Read on a real Drive.</p>
+<h2 style="margin:0;font-size:18px">Tests</h2>
+<p style="margin:0">test:gds (request shapes, diff and apply on a fake fetch), test:gds-ui (window without a client id).</p>
+</div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1180}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { before: false }; }
+renderVals() { const b = !!this.state.before; return { is_before: b, is_after: !b, go_before: () => this.setState({ before: true }), go_after: () => this.setState({ before: false }) }; }
+}
+</script>
+</body>
+</html>
