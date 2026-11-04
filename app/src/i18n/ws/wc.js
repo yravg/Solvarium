@@ -316,6 +316,8 @@ const P = {
   'db_ed_f_banana': ["Banana", "Pisang"], 'db_ed_f_flow': ["Flow", "Aliran"], 'db_ed_f_pie': ["Pie", "Pai"], 'db_ed_f_kpi': ["KPI", "KPI"],
   'db_ed_f_heatmap': ["Heatmap", "Peta panas"], 'db_ed_f_smallmultiples': ["Small multiples", "Grafik kecil berjajar"], 'db_ed_f_sparktable': ["Sparkline table", "Tabel sparkline"],
   'db_ed_f_bullet': ["Bullet", "Bullet"], 'db_ed_f_kpispark': ["KPI with trend", "KPI dengan tren"],
+  'db_ed_f_scatter': ["Scatter", "Sebaran"], 'db_ed_f_timeloc': ["Time x location", "Waktu x lokasi"], 'db_ed_f_network': ["Network", "Jaringan"],
+  'db_ed_f_ganttstrip': ["Gantt strip", "Strip Gantt"], 'db_ed_f_distribution': ["Distribution", "Distribusi"], 'db_ed_f_ranked': ["Ranked bars", "Batang berperingkat"],
   'db_ed_sample': ["No data for this form on the open project: a sample drawing from the synthetic fixture, not your project.", "Tidak ada data untuk bentuk ini di proyek yang terbuka: gambar contoh dari fixture sintetis, bukan proyek Anda."],
   // DFS-030 / DFS-031 form drawings (dashboard/forms)
   'db_f_cap': ["cap", "kapasitas"], 'db_f_over': ["Over capacity", "Melebihi kapasitas"], 'db_f_demand': ["Demand", "Kebutuhan"],

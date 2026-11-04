@@ -11,7 +11,7 @@ import { mergeFormat, tileVars, ruleHit } from './format.js';
 // normalizeDescription (the trust boundary; format.js for the Format block) checks it, the preview draws it on the open project. Each change
 // can be undone here (toast, Ctrl+Z); Done hands the description to onDone (dashApp.dashRevise: the card's proposal changes, the board only on
 // Accept; a tile: the board, one undo step). gantt = { on, set(on, desc) }: the "Show on Gantt as a pane" switch. section: the Format section to open.
-const FORMS = ['histogram', 'stacked', 'line', 'scurve', 'banana', 'flow', 'pie', 'kpi', 'heatmap', 'smallmultiples', 'sparktable', 'bullet', 'kpispark']; // the forms D04 draws; the widget's own form is added when it is another
+const FORMS = ['histogram', 'stacked', 'line', 'scurve', 'banana', 'flow', 'pie', 'kpi', 'heatmap', 'smallmultiples', 'sparktable', 'bullet', 'kpispark', 'scatter', 'timeloc', 'network', 'ganttstrip', 'distribution', 'ranked']; // the forms D04 draws (AD-70: the six project-data forms too); the widget's own form is added when it is another
 const SPLITS = ['', 'costCentre', 'component', 'member'], OWNERS = ['', 'project', 'phase', 'wbs'], RAG = ['red', 'amber', 'green'];
 const TABS = ['data', 'form', 'options', 'format'], SECS = ['series', 'axes', 'legend', 'colours', 'sort', 'tile'];
 const HEX = /^#[0-9a-fA-F]{6}$/;
