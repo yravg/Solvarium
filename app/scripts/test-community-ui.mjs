@@ -46,7 +46,7 @@ async function boot({ who = null, width = 1500, height = 1000 }) {
   await open('F174');
   await pg.waitForSelector(sel('cm-list'), { timeout: 30000 });
   ok(!(await has('cm-mode')), 'a server: no offline banner');
-  ok((await pg.locator(sel('cm-side') + ' h3').count()) === 4, 'four channel groups');
+  ok((await pg.locator(sel('cm-side') + ' .cm-grp-head').count()) === 4, 'four channel groups');
   ok((await pg.getAttribute(sel('cm-ch-all'), 'aria-current')) === 'page', 'All channels is the current one');
   await pg.click(sel('cm-ch-cpm-qa'));
   await pg.waitForFunction(() => /CPM and scheduling/.test(document.querySelector('[data-testid="cm-title"]').textContent));
@@ -157,6 +157,10 @@ async function boot({ who = null, width = 1500, height = 1000 }) {
   ok(true, 'the listing now opens that thread');
 
   console.log('pass 1: Ask the community (COM-004)');
+  // a fresh browser opens no schedule any more; F10 needs one for its Ask button
+  await pg.evaluate(async () => { const m = await import('/src/projects/demo.js'); await m.openDemoProject(window.__wsApp); });
+  if (await has('login-gate')) await pg.locator(sel('login-cancel')).evaluate(el => el.click());
+  await pg.waitForTimeout(5000); // the demo load settles the workspace and closes windows opened before it
   await open('F10');
   await pg.waitForSelector(sel('ask-calc'), { timeout: 30000 });
   await pg.locator(sel('ask-calc')).evaluate(el => el.click()); // F10 may sit under the floating community windows
