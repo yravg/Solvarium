@@ -27,6 +27,7 @@ ok(BIM_RIBBON.find(t => t[0] === 'Schedule')[1].flatMap(g => g[1].map(c => c[0])
 ok(cmds.filter(c => c[5] === 'built').map(c => c[2]).join() === 'Project Information,Rename Project,Find Elements,Windows,Export Layout,Import Layout,Reset Layout,General Settings,Viewport Settings,Units', 'built: Information, Find Elements and Settings (step 4), View > Workspace (step 3)');
 ok(APP_MENU.length === 11 && APP_MENU.includes('Exchange') && VIEW_TABS.length === 5, 'File menu 11 entries, 5 view tabs');
 ok(['left', 'right', 'bottom'].every(s => DOCKS.some(d => d[1] === s)), 'docks on the left, right and bottom');
+ok(DOCKS.filter(d => d[3] === 'built').map(d => d[0]).join() === 'Building Explorer,Properties,Schedule Editor', 'built docks: Building Explorer, Properties (step 4), Schedule Editor (step 5 links)');
 
 // layout: a file is a trust boundary
 const bad = cleanLayout({ tab: 'Hack', view: 3, left: 'Properties', right: '<img>', bottom: 'Console', show: { left: false, right: 'no' } });

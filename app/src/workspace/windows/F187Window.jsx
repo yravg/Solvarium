@@ -16,7 +16,9 @@ import { VIEWS, RENDER_MODES } from '../../bim/scene3d.js';
 import Bim3dView from './Bim3dView.jsx';
 import BimExplorer from './BimExplorer.jsx';
 import BimProps from './BimProps.jsx';
-import { FindDialog, InfoDialog, RenameDialog, SettingsDialog } from './BimDialogs.jsx';
+import BimSchedule from './BimSchedule.jsx';
+import { FindDialog, InfoDialog, RenameDialog, SettingsDialog, RuleDialog } from './BimDialogs.jsx';
+import { levelsOf, linksOf, linkTo } from '../../bim/links.js';
 import { cleanSettings } from '../../bim/panes.js';
 import './bim.css';
 
@@ -104,6 +106,16 @@ export default function F187Window({ api }) {
   const dockFor = (name) => (!model ? null
     : name === 'Building Explorer' ? <BimExplorer key={model.opened + model.name} data={model.data} hidden={hidden} onHidden={setHidden} selected={sel} onSelect={selectFromTree} locked={locked} onLocked={setLocked} onZoom={zoom} />
     : name === 'Properties' ? <BimProps selected={sel} read={model.props} units={model.units} settings={settings} /> : null);
+  // the bottom dock works without a model too (it lists the activities and their stored element counts)
+  const bottomFor = (name) => (name === 'Schedule Editor' && (model || p) ? <BimSchedule api={api} data={model && model.data} selected={sel} onSelect={selectFromTree} onOpenRule={() => setDlg('Link by Rule')} onMsg={setMsg} /> : dockFor(name));
+  const levels = React.useMemo(() => (model ? levelsOf(model.data.spatial) : new Map()), [model]);
+  const applyRule = (pv) => {
+    const L = linksOf(api.project(), model.data.index), guid = new Map(model.data.index.map(e => [e.id, e.guid]));
+    let links = L.store, moved = 0;
+    for (const r of pv.rows) { const x = linkTo(links, r.ids.map(id => guid.get(id)).filter(Boolean), r.id); links = x.links; moved += x.moved; }
+    api.setExt('F187', { ...(api.ext('F187') || {}), links }, tr('ws.bim.rule_label'));
+    setMsg(tr('ws.bim.rule_done', { n: pv.total, a: pv.rows.length, u: pv.unmatched.length, m: moved }));
+  };
 
   const importLayout = async (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = '';
@@ -184,11 +196,12 @@ export default function F187Window({ api }) {
           </div>
           {lay.show.right ? <div className="bim-dock r" data-testid="bim-right"><DockTabs side="right" value={lay.right} onChange={v => put({ right: v })} /><DockBody side="right" name={lay.right}>{dockFor(lay.right)}</DockBody></div> : null}
         </div>
-        {lay.show.bottom ? <div className="bim-dock b" data-testid="bim-bottom"><DockTabs side="bottom" value={lay.bottom} onChange={v => put({ bottom: v })} /><DockBody side="bottom" name={lay.bottom} /></div> : null}
+        {lay.show.bottom ? <div className="bim-dock b" data-testid="bim-bottom"><DockTabs side="bottom" value={lay.bottom} onChange={v => put({ bottom: v })} /><DockBody side="bottom" name={lay.bottom}>{bottomFor(lay.bottom)}</DockBody></div> : null}
       </>}
       {dlg === 'Find Elements' && model ? <FindDialog index={model.data.index} selected={sel} onFind={model.find} onSelect={selectIds} onClose={() => setDlg('')} /> : null}
       {dlg === 'Project Information' && model ? <InfoDialog name={bimName} model={model} project={p} onClose={() => setDlg('')} /> : null}
       {dlg === 'Rename Project' && model ? <RenameDialog name={bimName} onSave={rename} onClose={() => setDlg('')} /> : null}
+      {dlg === 'Link by Rule' && model && p ? <RuleDialog activities={p.activities || []} index={model.data.index} levels={levels} onApply={applyRule} onClose={() => setDlg('')} /> : null}
       {['General Settings', 'Viewport Settings', 'Units'].includes(dlg) ? <SettingsDialog kind={dlg} settings={settings} onSave={saveSettings} onClose={() => setDlg('')} /> : null}
     </div>
   );

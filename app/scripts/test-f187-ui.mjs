@@ -199,6 +199,31 @@ for (const scheme of ['light', 'dark']) {
       ok(/bg-dark/.test(await pg.getAttribute(T('bim-3d'), 'class')), 'Viewport Settings: dark background');
       await pg.click(T('bim-cmd-units')); await pg.selectOption(D('bim-set-system'), 'Metric'); await pg.click(D('bim-set-ok'));
       await pg.click(T('bim-cmd-viewport-settings')); await pg.selectOption(D('bim-set-background'), 'Gradient'); await pg.click(D('bim-set-ok'));
+
+      // step 5 (BM05): Schedule Editor bottom dock, link / unlink, both-way highlight, Link by Rule
+      ok(await pg.isVisible(T('bim-se')) && /0 of 2 elements linked/.test(await pg.textContent(T('bim-se-sum'))), 'Schedule Editor lists the activities; nothing linked yet');
+      const first = pg.locator(W + '[data-testid^="bim-se-row-"]').first(), actId = (await first.getAttribute('data-act'));
+      ok(await pg.getAttribute(T('bim-se-link'), 'aria-disabled') === 'true', 'Link Selection is off until a task and elements are chosen');
+      await first.click();
+      ok(await first.getAttribute('aria-selected') === 'true', 'a click picks the task');
+      await pg.click(T('bim-be-row-wall-a')); await pg.click(T('bim-se-link'));
+      ok(/1 of 2 elements linked/.test(await pg.textContent(T('bim-se-sum'))) && await pg.textContent(T('bim-se-n-' + actId)) === '1', 'Link Selection links Wall A to the task');
+      ok(/hl/.test(await first.getAttribute('class') || ''), 'the selected element marks its task (element to task)');
+      await pg.click(T('bim-be-row-wall-b')); await first.click();
+      ok(/Element #40 selected/.test(await pg.textContent(T('bim-msg'))) && await pg.getAttribute(T('bim-be-row-wall-a'), 'aria-selected') === 'true', 'a task click selects its elements in the tree and 3D (task to element)');
+      await first.focus(); await pg.keyboard.press('Enter');
+      ok(await first.getAttribute('aria-selected') === 'true', 'a task row works from the keyboard');
+      await pg.click(T('bim-se-unlink'));
+      ok(/0 of 2 elements linked/.test(await pg.textContent(T('bim-se-sum'))) && !(await pg.textContent(T('bim-se-n-' + actId))), 'Unlink');
+      await pg.click(T('bim-se-rule'));
+      ok(await pg.isVisible(D('bim-rule-preview')) && await pg.locator(D('bim-rule-preview') + ' tr').count() > 0, 'Link by Rule shows a preview with every activity');
+      await pg.selectOption(D('bim-rule-field1'), 'Element name'); await pg.click(D('bim-rule-two'));
+      ok(await pg.locator(D('bim-rule-c2')).count() === 0, 'the second condition can be turned off');
+      await pg.keyboard.press('Escape');
+      ok(await pg.locator(D('bim-rule')).count() === 0 && /0 of 2/.test(await pg.textContent(T('bim-se-sum'))), 'Cancel leaves the links as they were');
+      await pg.fill(T('bim-se-find'), actId);
+      ok(await pg.locator(W + '[data-testid^="bim-se-row-"]').count() >= 1 && await first.isVisible(), 'Find In narrows the task list');
+      await pg.fill(T('bim-se-find'), '');
     } else console.log('  skip 3D: no app/public/cadcraft (node scripts/build-cadcraft.mjs)');
   } catch (e) { ok(false, 'crashed: ' + (e.stack || e)); }
   ok(errors.length === 0, 'no page or console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
