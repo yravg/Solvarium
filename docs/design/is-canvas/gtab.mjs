@@ -3,7 +3,9 @@
 // The entry list is the one the app will keep (workspace/logic/ribbon.js); ALICE entries come from the ALICE session (deep link 59a73b001).
 // Before = the real Assure ribbon (img/b-ribbon-assure.png, captured from the app at 1528 px).
 
-// [label, source, opens, stage ('built' or the stage that brings it), testid]
+// [label, source, opens (window and tab), stage ('built' or the stage that brings it), element it lands on inside the window]
+// Each entry gets its own ribbon id rb-model-<slug>; ALICE entries open with openFeature('F185', { tab, token }) (deep link 59a73b001).
+// F90 entries open F90 only: landing on the row needs a props.row in F90Window (scroll and highlight), not built yet.
 export const GSTEPS = [
   ['Scope', [['BoQ to zones', 'IS02', 'F186', 'built', 'rb-f-F186'], ['Scope sets and location check', 'IS05', '', 'S3'], ['IFC model as scope', 'IS05', '', 'S6'],
     ['Open Recipe Matrix', 'ALICE', 'F185 recipes', 'built', 'f185-open'], ['Import recipes (selective)', 'ALICE', 'F185 recipes', 'built', 'f185-import'], ['Export Recipe Matrix', 'ALICE', 'F185 recipes', 'built', 'f185-export'], ['Recipe library', 'ALICE', 'F185 library', 'built', 'f185-library']]],
@@ -13,14 +15,15 @@ export const GSTEPS = [
   ['Generate', [['Generate from template', 'IS07', '', 'S3'], ['Preview and cycle check', 'IS08', '', 'S3'], ['Generated schedule in the Gantt', 'IS01', '', 'S3'], ['Strategy generator', 'ALICE', 'F185 whatif', 'built', 'f185-generate']]],
   ['Optimize', [['Ranked objectives', 'ALICE', 'F90', 'built', 'f90-row-alice-ranked'], ['Fewest crews, trickle down', 'ALICE', 'F90', 'built', 'f90-row-alice-crews'], ['Adjacency fronts in search', 'ALICE', 'F90', 'built', 'f90-row-alice-adjacency'], ['Level a range', 'IS13', '', 'S7'], ['Activities and daily output', 'IS10', '', 'S7']]],
   ['Compare', [['Regenerate', 'IS09', '', 'S4'], ['What If and saturate', 'ALICE', 'F185 whatif', 'built', 'f185-whatif'], ['Scenarios', 'ALICE', 'F185 whatif', 'built', 'f185-scenarios'], ['Solutions scatter', 'ALICE', 'F185 whatif', 'built', 'f185-scatter'],
-    ['Cost report', 'ALICE', 'F90', 'built', 'f90-row-alice-cost'], ['Apply (re-plans work left)', 'ALICE', 'F185', 'built', 'f185-apply'], ['Update scope', 'IS16', '', 'S7'], ['Cost versions and snapshots', 'IS17', '', 'S7']]],
-  ['4D / Dashboard', [['Period map (4D)', 'IS18', '', 'S6'], ['Line of balance by zone', 'IS11', '', 'S5'], ['Look-ahead', 'IS12', '', 'S5'], ['Custom fields, bulk set', 'IS14', '', 'S5'], ['Export codes and BI', 'IS19', '', 'S5']]],
+    ['Cost report', 'ALICE', 'F90', 'built', 'f90-row-alice-cost'], ['Apply (re-plans work left)', 'ALICE', 'F185 recipes', 'built', 'f185-apply'], ['Update scope', 'IS16', '', 'S7'], ['Cost versions and snapshots', 'IS17', '', 'S7']]],
+  ['4D / Dashboard', [['4D in the IFC window', 'IFC', 'F12 ifc', 'built', 'f12-ifc'], ['Period map (4D)', 'IS18', '', 'S6'], ['Line of balance by zone', 'IS11', '', 'S5'], ['Look-ahead', 'IS12', '', 'S5'], ['Custom fields, bulk set', 'IS14', '', 'S5'], ['Export codes and BI', 'IS19', '', 'S5']]],
 ];
 const STEP_FULL = ['Scope', 'Zones', 'Methods', 'Generate', 'Optimize', 'Compare and Regenerate', '4D / Dashboard'];
 // Tools beside the strip: screens used at any step
 export const GTOOLS = [['Generator options', 'IS06', '', 'S3'], ['Library', 'IS15', '', 'S7'], ['Skedy', 'IS20', '', 'S3']];
 // The screen each step lands on today (a real screenshot from capture.mjs)
-const LAND = [['b-f186', 'BoQ to zones (F186)'], ['b-f185-zones-light', 'Recipes, Zones tab (F185)'], ['b-f185-recipes', 'Recipes, Recipes tab (F185)'], ['b-f185-whatif', 'Recipes, What if tab (F185)'], ['b-f90', 'PlanLab parity (F90), ALICE rows'], ['b-f185-whatif', 'Recipes, What if tab (F185)'], ['b-gantt', 'Gantt (no 4D view yet)']];
+const ALICE_B = ['A01, A02, A06', 'A08', 'A03, A04, A05, A07, A09', '', 'A10, A11', 'A10, A11', ''];
+const LAND = [['b-f186', 'BoQ to zones (F186)'], ['b-f185-zones-light', 'Recipes, Zones tab (F185)'], ['b-f185-recipes', 'Recipes, Recipes tab (F185)'], ['b-f185-whatif', 'Recipes, What if tab (F185)'], ['b-f90', 'PlanLab parity (F90), ALICE rows'], ['b-f185-whatif', 'Recipes, What if tab (F185)'], ['b-f12-ifc', 'Export and 4D binding, IFC 4D tab (F12)']];
 
 export const GCSS = String.raw`
 .gt{position:relative;width:1528px;height:200px;background:url(img/b-ribbon-assure.png) 0 0/1528px 200px no-repeat;font-family:Inter,system-ui,sans-serif}
@@ -58,7 +61,9 @@ export function drawGen({ board, K }) {
 ${nw(body, 'position:absolute;left:192px;top:78px;width:1004px;height:98px')}
 <div class="gmore">More › 5</div>${tip ? `<div class="gtip" style="left:${tip[0]}px;top:${tip[1]}px">${tip[2]}</div>` : ''}</div></div></div>`;
   };
-  const rows = (list) => tbl(['Entry', 'From', 'Opens', 'Stage', 'Testid'], list.map(e => [e[0], e[1], e[2] || '—', pill(e[3]), e[4] ? `<code>${e[4]}</code>` : '—']), [300, 80, 160, 80, 260]);
+  const slug = (l) => 'rb-model-' + l.toLowerCase().replace(/\(.*?\)/g, '').split(/[^a-z0-9]+/).filter(w => w && !['and', 'the', 'a', 'in', 'of', 'from', 'as'].includes(w)).slice(0, 3).join('-');
+  const opens = (e) => !e[2] ? '—' : e[2].startsWith('F90') ? 'F90 (row link not built)' : e[2].replace(' ', ' · tab ');
+  const rows = (list) => tbl(['Entry (from)', 'Opens', 'Stage', 'Ribbon id', 'Lands on'], list.map(e => [`${e[0]} <span style="color:#737373">· ${e[1]}</span>`, opens(e), pill(e[3]), `<code style="font-size:11px">${slug(e[0])}</code>`, e[4] ? `<code style="font-size:11px">${e[4]}</code>` : '—']), [260, 150, 60, 300, 230]);
   const view = (inner) => `<div class="v" style="background:#fff;position:relative;display:flex;flex-direction:column;gap:12px;padding-bottom:16px">${inner}</div>`;
   const pad = (h) => `<div style="padding:0 16px;display:flex;flex-direction:column;gap:10px">${h}</div>`;
 
@@ -91,6 +96,6 @@ ${nw(body, 'position:absolute;left:192px;top:78px;width:1004px;height:98px')}
       side: { must: [`Step ${i + 1} lit, steps before it outlined`, `${list.length} entries in the views group, one per screen`, 'Built entries open their screen; grey ones show the stage', `Lands on ${where}`],
         motion: [['Step click', 'at once'], ['Reduce Motion', 'same']],
         stories: [['MOD-S' + (i + 1), 'new', `Model step ${i + 1} ${STEP_FULL[i]} and its views`]],
-        where: `<span><b>Entries from:</b> ${[...new Set(list.map(e => e[1]))].join(', ')}.</span>` } });
+        where: `<span><b>Entries from:</b> ${[...new Set(list.map(e => e[1]))].join(', ')}.</span>${ALICE_B[i] ? `<span><b>ALICE boards:</b> ${ALICE_B[i]} on the ALICE canvas (claude.ai/artifact/JAaMKWfTBe1xbVh4yFhTon).</span>` : ''}${list.some(e => (e[2] || '').startsWith('F90')) ? '<span><b>Open:</b> F90 entries open F90 only; landing on the row needs props.row in F90Window.</span>' : ''}` } });
   });
 }
