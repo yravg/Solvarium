@@ -25,6 +25,15 @@ export function normalizeStyle(x) {
   return { name: STYLE_IDS.includes(o.name) ? o.name : DEFAULT_STYLE.name, skin: SKIN_IDS.includes(o.skin) ? o.skin : DEFAULT_STYLE.skin, mode: MODES.includes(o.mode) ? o.mode : DEFAULT_STYLE.mode };
 }
 export const styleLabel = (id) => { const s = STYLES.find(x => x.id === id) || STYLES[0]; return s.id === 'classic' ? s.name : s.id + ' ' + s.name; };
+/** untrusted -> the style name it asks for when that name is unknown (so the board can say it fell back to Classic), else null */
+export function unknownStyle(x) {
+  const n = x && typeof x === 'object' && !Array.isArray(x) ? x.name : undefined;
+  return n == null || STYLE_IDS.includes(n) ? null : String(n).replace(/[^\w .-]/g, '').slice(0, 24) || '?';
+}
+// the uiux direction of a style (template-groups.md): each carries one page detail on the board (PageDetails.jsx); group B draws the y axis as an HTML column
+const DIRECTION = { A2: 'ledger', B2: 'ledger', A3: 'editorial', B3: 'editorial', A4: 'console', B4: 'console', A5: 'tactile', B5: 'tactile', A6: 'poster', B6: 'poster' };
+export const directionOf = (name) => DIRECTION[name] || null;
+export const groupB = (name) => /^B[1-6]$/.test(name || '');
 
 const SANS = "Inter, ui-sans-serif, system-ui, sans-serif", JAKARTA = '"Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif';
 // derived tokens: written once, resolved on the element against the colours below
@@ -124,6 +133,14 @@ export function tokensOf(look) {
   const { name, skin, mode } = normalizeStyle(look), dark = mode === 'dark';
   return { ...DERIVED, ...BASE, ...SKIN[skin], ...(dark ? { ...DARK, ...SKIN_DARK[skin] } : {}), ...STYLE[name], ...(dark ? STYLE_DARK[name] || {} : {}),
     ...(name === 'classic' && skin === 'sol' && !dark ? CLASSIC_TODAY : {}) };
+}
+// the web fonts a look draws with that the app does not carry by default (perf.config.mjs uiFonts 'system'): self-hosted in public/fonts, loaded on
+// demand (styleFonts.js). JetBrains Mono (--mono) and the Editorial serif are not shipped: uiux names them, the system stacks draw them (ui-monospace, Georgia)
+export const WEB_FONTS = { 'Plus Jakarta Sans': { file: 'plus-jakarta-sans-latin.woff2', weight: '400 700' } };
+/** look -> the family names of WEB_FONTS its tokens draw with ([] for Classic and the Solvarium skin: no font request) */
+export function fontsOf(look) {
+  const t = tokensOf(look), used = [t['--font'], t['--num-f'], t['--tick-f']].join(' ').replace(/var\(--font\)/g, t['--font']).replace(/var\(--mono\)/g, t['--mono']).replace(/var\(--serif\)/g, t['--serif']);
+  return Object.keys(WEB_FONTS).filter(f => used.includes(f));
 }
 /** the grid pitch of a style in px: { row, gap } (Board.jsx drag and the 375 px tile heights use row + gap) */
 export function densityOf(look) { const t = tokensOf(look); return { row: parseFloat(t['--row']), gap: parseFloat(t['--gap']) }; }

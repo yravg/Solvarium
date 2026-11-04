@@ -8,7 +8,7 @@ import { CATALOGUE } from './catalogue.js';
 import { occupiedDays } from '../workspace/logic/loading.js';
 import { floatHistogram } from '../agent/dcma.js';
 import { evaluateQuery } from './query.js';
-import { normalizeStyle } from './styles.js';
+import { normalizeStyle, unknownStyle } from './styles.js';
 import { passes, paintable } from './format.js';
 
 export const DEFAULT_FILTERS = Object.freeze({ wbs: 'All', phase: 'All', responsible: 'All', period: 'week' });
@@ -248,6 +248,8 @@ function normPage(p) {
   for (const w of Array.isArray(p.widgets) ? p.widgets : []) { const r = normalizeDescription(w); if (r.ok && r.value.layout && !page.widgets.some(x => x.id === r.value.id) && page.widgets.length < MAX_WIDGETS) page.widgets.push(r.value); }
   page = { ...page, widgets: settle(page.widgets) };
   if (p.style != null) page.style = normalizeStyle(p.style); // an unknown style name falls back to Classic
+  const was = unknownStyle(p.style) || (page.style && page.style.name === 'classic' && typeof p.styleWas === 'string' ? unknownStyle({ name: p.styleWas }) : null);
+  if (was) page.styleWas = was; // ... and the page keeps the name it asked for, so the board says so until a style is picked (DFS step 1 notice)
   return page;
 }
 /** ext.DASH -> { pages } (the board pages; ext.DASH.pages / layouts / zoom stay the custom pages of dashboardCompose.js) */
