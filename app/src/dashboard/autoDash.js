@@ -96,7 +96,7 @@ export const draftPasses = (storage, page) => (readPasses(storage)[keyOf(page)] 
 /** the open project's gate result is recorded for this draft (a pass adds the project code once) -> the codes it passed on */
 export function recordPass(storage, page, code, gate) {
   const all = readPasses(storage), k = keyOf(page), list = draftPasses(storage, page);
-  if (gate.pass && code && !list.includes(code)) { all[k] = [...list, String(code).slice(0, 64)]; try { storage.setItem(PASSES_KEY, JSON.stringify(all)); } catch { /* storage full: the count stays */ } return all[k]; }
+  if (gate.pass && code && !list.includes(code)) { all[k] = [...list, String(code).slice(0, 64)]; try { storage.setItem(PASSES_KEY, JSON.stringify(all)); return all[k]; } catch { return list; } } // storage full: the count stays
   return list;
 }
 export const canSave = (passes) => (passes.length >= NEED_PASSES ? { ok: true } : { ok: false, why: 'Passed the gate on ' + passes.length + ' of ' + NEED_PASSES + ' projects' });

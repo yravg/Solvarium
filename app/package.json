@@ -32,6 +32,7 @@
     "test:spider-modes": "node scripts/test-spider-modes.mjs",
     "test:dashboard-ui": "node scripts/test-dashboard-ui.mjs",
     "test:dashboard-agent-ui": "node scripts/test-dashboard-agent-ui.mjs",
+    "test:dash-gallery-ui": "node scripts/test-dash-gallery-ui.mjs",
     "test:dashboard-addins-ui": "node scripts/test-dashboard-addins-ui.mjs",
     "solv": "node ../server/bridge/solv.mjs",
     "dev": "vite",
