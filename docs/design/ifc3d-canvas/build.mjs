@@ -94,6 +94,9 @@ const extraSt = (code, have) => MX.filter(c => c[7].split(/,\s*/).includes(code)
 const fixPart = (code, html) => { const p = MX.filter(c => c[7].split(/,\s*/).includes(code) && c[6] === 'partial').map(c => c[5].match(/Exists: (.*?)\. Missing: (.*)$/)).filter(Boolean);
   const rows = MX.filter(c => c[7].split(/,\s*/).includes(code) && c[6] !== 'out');
   if (rows.length && rows.every(c => c[6] === 'built')) html = html.replaceAll('<span class="newtag">NEW</span>', '').replaceAll('class="isnew"', 'class="isbuilt"');
+  // a NEW block on a board that now has partial rows becomes PARTIAL, its note carrying Exists / Missing (anatomy section 2)
+  if (!html.includes('class="note pn" data-pin>') && p.length && html.includes('<span class="newtag">NEW</span>'))
+    html = html.replace(/<div class="isnew" style="([^"]*)"><span class="newtag">NEW<\/span>/, '<div class="part" style="$1"><span class="parttag">PARTIAL</span><div class="note pn" data-pin></div>');
   if (!html.includes('class="note pn" data-pin>')) return html;
   if (!p.length) return html.replace('<div class="part" style="', '<div style="').replace('<span class="parttag">PARTIAL</span>', '').replace(/<div class="note pn" data-pin>.*?<\/div>/, '');
   const more = p.length > 2 ? ` (+${p.length - 2} more rows, see Stories)` : '';
