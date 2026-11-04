@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- AUTO-DASH step 6 lessons read: `profileOf` keeps the stress-run lessons (`dash:<catalogue>:<cause>` rows) whose cause still holds on the project (a baseline, a risk run, 2 versions or a register clears its cause); the auto dashboard names the lesson for a primary tile it had to replace.
 - AUTO-DASH recreate look score (AD-82): the look part compares the source picture with our real board, drawn off screen by the board Grid and rasterised through the page PNG export (`pageSvg`, no new dependency); the schematic raster stays only in Node. The real-screenshot case scores 0.94 (structure 1.00, look 0.79; was 0.84 with look 0.47).
 - AUTO-DASH gate text fit: tile titles are measured with canvas measureText in the look's font (12 px) in the browser; Node keeps the 0.56 em estimate (`gate.js textWidth`).
 - AUTO-DASH R8 shared scale (AD-10, AD-12): the gate fails charts of one form and unit side by side in a row whose value ranges differ (Format axis bounds win, bars from zero) and names the shared range; Fix all sets that range on each, after its relayout.
