@@ -9,7 +9,7 @@ Roadmap: [../roadmap/auto-dash.md](../roadmap/auto-dash.md).
 | 0 Research | done | docs/research/auto-dash-research.md (Drive 102 titles listed, 12 parsed; 15 questions, 12 anti-slop rules; recreate = structure not numbers) |
 | 1 PRD + canvas | done | PRD docs/requirements/auto-dash.prd.md (AD-01..AD-84); canvas https://claude.ai/artifact/Soaw4oWKD24GXgX3pheuZs, source docs/design/autodash-canvas/ (13 boards: cover, index, A00 workflow, A01-A10, each with Before / After + Empty / Error / Locked); lint 10/10, render every view clean; Before captured from an own vite on :33097 (SOLV_API_URL=http://127.0.0.1:9), stopped after |
 | 2 Live data for 6 forms | done | queries were already built in a588b47e2 (C18, C30, C31, C33, C34, C42 on the project; notes when data is missing); step 2 added the network size cap (200, critical path + neighbours, note), the six forms on the Form tab, and tests that values differ from forms/sample.js FIXTURE. test:dash-data 167, dashboard-agent-ui 29, dash/dashboard suites green, build green |
-| 3 New forms | open | |
+| 3 New forms | done | AD-60 bridges (C49 finish, C50 cost to EAC, C51 cash) on the existing waterfall drawing; AD-61 stage bar (F32, C52, source `register`); AD-62 status strip cell (F33, C53); AD-63 MTA (F34, C54, stored versions). Form tab offers all four. test:dash-forms 114, test:dash-data 192, test:dashboard 610, test:dash-forms-ui 32 forms x 26 looks green |
 | 4 Grammar + gate | open | |
 | 5 Generative layer | open | |
 | 6 Stress run | open | |
@@ -28,10 +28,17 @@ Roadmap: [../roadmap/auto-dash.md](../roadmap/auto-dash.md).
 - Step 2: the editor preview keeps its labelled sample drawing (DFS-041, "not your project") under the empty-state note; it is not silent, so it stays (no control removed).
 - Step 2: network size cap 200 nodes; over it the tile shows the critical path, then its direct predecessors / successors in start order, and says "N activities: showing the critical path and its neighbours only".
 
+- Step 3: the finish bridge is relative to the baseline finish (baseline 0 -> change per WBS of the activities critical now -> forecast), in calendar days of the day grid; a "Logic and other" step keeps the sum exact.
+- Step 3: the cost bridge is BAC -> overrun to date (AC - EV at the data date) -> EAC = BAC + AC - EV; no actual cost (F34) = a note. The cash bridge is funding, expense, balance from the cash-flow pane.
+- Step 3: no register exists in the app yet. The stage bar reads `project.ext.REG = { stages?, items: [{ kind, stage, opened }] }` (untrusted: malformed rows skipped); without it the tile says so. Age = days open at the data date, late over 14 d.
+- Step 3: the status strip counts activities per WBS (done = Complete or actual finish; in progress = Active, actual start or progress > 0), not duration-weighted.
+- Step 3: MTA reads the Gantt's stored revisions (not TIA ones), solved once per load; needs 2 stored versions, the current plan is drawn as the last point "Now"; up to 8 milestones (the ones that moved most).
+- Step 3: message titles (R1, e.g. "Finish moved +12 wd") are left to step 4 (grammar); the tiles use the widget title.
+
 ## Known failures
 
 None. (test-dash-format-ui flake fixed: Vite HMR reload from other sessions; HMR socket blocked.)
 
 ## Next step
 
-Step 3: new forms (roadmap step 3).
+Step 4: grammar + gate (roadmap step 4).

@@ -24,6 +24,8 @@
 .dshb-ch.dfs .node { fill: var(--surface); stroke: var(--line-strong); stroke-width: var(--g-w); rx: var(--bar-r); }
 .dshb-ch.dfs .node.crit { stroke: var(--danger); stroke-width: var(--lw); }
 .dshb-ch.dfs .track { fill: var(--track); }
+.dshb-ch.dfs .diag { stroke: var(--ink-dim); stroke-width: var(--g-w); stroke-dasharray: 6 3; }
+.dshb-ch.dfs .dshb-hit[tabindex]:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 .dshb-ch.dfs .bb { fill: var(--ink-dim); } .dshb-ch.dfs .bb.b0 { opacity: .14; } .dshb-ch.dfs .bb.b1 { opacity: .24; } .dshb-ch.dfs .bb.b2 { opacity: .36; }
 .dshb-ch.dfs .tgt { stroke: var(--ink); stroke-width: calc(var(--lw) + .5px); }
 .dshb-ch.dfs .bar.bl { fill: var(--ink-dim); opacity: .55; }

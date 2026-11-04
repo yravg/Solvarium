@@ -120,3 +120,42 @@ export function Bullet({ desc, res, size, onMark }) {
       <More n={more} x={2} y={Math.min(h - 3, T + rows.length * rh + fs.tick)} fs={fs} />
     </Svg>);
 }
+
+const key = (f) => (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } };
+/** AD-61 stage bar: one horizontal bar per stage (register order, not a funnel), the count and the items older than 14 d beside it */
+export function Stagebar({ desc, res, size, onMark }) {
+  const w = Math.max(160, size.w), h = Math.max(60, size.h), fs = fontsOf(size), s = res.series[0], rh = Math.max(fs.bar * 1.9, Math.min(fs.bar * 2.6, h / Math.max(1, s.pts.length)));
+  const rows = s.pts.slice(0, Math.max(1, Math.floor(h / rh))), more = s.pts.length - rows.length, mx = Math.max(1, ...rows.map(r => r.v));
+  const txt = (r) => valOf(desc, r.v) + (r.over ? ' · ' + tr('ws.wc.db_f_over_age', { n: r.over, d: 14 }) : '');
+  const lw = Math.min(w * 0.34, Math.max(...rows.map(r => textW(clip(r.label, 22), fs.bar))) + 8), vw = Math.min(w * 0.4, Math.max(...rows.map(r => textW(txt(r), fs.bar))) + 6), tw = Math.max(10, w - lw - vw), look = lookOf(desc, s, 0, 'column');
+  return (
+    <Svg form="stagebar" w={w} h={h} label={head(desc) + rows.map(r => r.label + ' ' + txt(r)).join(', ')}>
+      {rows.map((r, i) => { const y = i * rh, bw = (tw * r.v) / mx, mark = () => onMark({ label: r.label }); return (
+        <g key={i} className="dshb-hit" tabIndex={0} role="button" aria-label={r.label + ' ' + txt(r)} onClick={mark} onKeyDown={key(mark)}>
+          <text className="lb" x={2} y={y + rh * 0.6}>{clip(r.label, Math.floor((lw - 6) / (fs.bar * 0.6)))}</text>
+          <rect className="bar" x={lw} y={y + rh * 0.22} width={Math.max(0.5, bw)} height={rh * 0.56} style={{ fill: ruleColor(desc.format, r.v, 0, mx) || look.color }}><title>{r.label + ': ' + txt(r)}</title></rect>
+          <text className={'vl' + (r.over ? ' bad' : '')} x={w - 2} y={y + rh * 0.6} textAnchor="end">{clip(txt(r), Math.max(4, Math.floor(vw / (fs.bar * 0.6))))}</text>
+        </g>); })}
+      <More n={more} x={2} y={Math.min(h - 3, rows.length * rh + fs.tick)} fs={fs} />
+    </Svg>);
+}
+
+/** AD-62 status strip cell: a table row per WBS with a percent-stacked bar (done / in progress / not started) and the done share */
+export function Statusstrip({ desc, res, size, onMark }) {
+  const w = Math.max(160, size.w), h = Math.max(60, size.h), fs = fontsOf(size), [dn, ip, ns] = res.series, T = fs.tick + 6;
+  const rh = Math.max(fs.bar * 1.9, Math.min(fs.bar * 2.4, (h - T) / Math.max(1, dn.pts.length))), rows = dn.pts.slice(0, Math.max(1, Math.floor((h - T - fs.tick) / rh))), more = dn.pts.length - rows.length;
+  const lw = Math.min(w * 0.36, Math.max(textW(tr('ws.wc.db_f_ss_wbs'), fs.bar), ...rows.map(r => textW(clip(r.label, 24), fs.bar))) + 8), vw = textW('100 %', fs.bar) + 6, tw = Math.max(10, w - lw - vw);
+  const col = [lookOf(desc, dn, 0, 'column').color, lookOf(desc, ip, 1, 'column').color];
+  const nameOf = (r, i) => tr('ws.wc.db_f_ss_row', { l: r.label, d: valOf(desc, r.v), p: valOf(desc, ip.pts[i].v), n: valOf(desc, ns.pts[i].v) });
+  return (
+    <Svg form="statusstrip" w={w} h={h} label={head(desc) + rows.map(nameOf).join('; ')}>
+      <text className="tk" x={2} y={fs.tick}>{tr('ws.wc.db_f_ss_wbs')}</text><text className="tk" x={lw} y={fs.tick}>{tr('ws.wc.db_f_ss_status')}</text><text className="tk" x={w - 2} y={fs.tick} textAnchor="end">{tr('ws.wc.db_f_ss_done')}</text>
+      {rows.map((r, i) => { const y = T + i * rh, sh = [r.v, ip.pts[i].v, ns.pts[i].v], name = nameOf(r, i), mark = () => onMark({ label: r.label }); let x = lw;
+        return <g key={i} className="dshb-hit" tabIndex={0} role="button" aria-label={name} onClick={mark} onKeyDown={key(mark)}>
+          <text className="lb" x={2} y={y + rh * 0.6}>{clip(r.label, Math.floor((lw - 6) / (fs.bar * 0.6)))}</text>
+          {sh.map((v, k) => { const bw = (tw * v) / 100, el = <rect key={k} className={k === 2 ? 'bar track' : 'bar'} data-share={v} x={x} y={y + rh * 0.25} width={Math.max(0, bw)} height={rh * 0.5} style={k === 2 ? undefined : { fill: col[k] }}><title>{name}</title></rect>; x += bw; return el; })}
+          <text className="vl" x={w - 2} y={y + rh * 0.6} textAnchor="end">{valOf(desc, sh[0])} %</text>
+        </g>; })}
+      <More n={more} x={2} y={Math.min(h - 3, T + rows.length * rh + fs.tick)} fs={fs} />
+    </Svg>);
+}
