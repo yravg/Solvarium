@@ -17,7 +17,8 @@ Rewritten after every finished step. Updated 2026-11-04 (session bim-b1), branch
 | 3a 3D view and toolbar (BM01, BM16) | done, part open | aa2f95f10: File > New from IFC, three.js 0.170.0 view, modes, Fit, 7 views, render mode, opacity, click pick; test:bim-scene, test-f187-ui (WebGL). Open: window select (BIM-151), right-click menu (BIM-153), Set Rotate Type, view cube; production CSP + deploy copy (owner) |
 | 3b Engine in a worker + production policy + deploy copy | done | 8c0eabb08: owner chose "Engine in a worker"; src/bim/ifc.worker.js under IFC_WORKER_CSP, page CSP unchanged, deploy.sh cadcraft_output; checked on dist served by serve.mjs |
 | 4 Building Explorer + Properties (BM13, BM14, BM17, BM18, BM25) | done, part open | 0a90182e8: four explorer tabs, three-state dots, show / hide / isolate / expand / collapse / filter, virtualised tree, tree to 3D selection both ways, Properties tab (attributes, psets, qsets). Step 4 rest (commit after 7fdf3365c): title, Project Information, Rename Project, Find Elements (worker find op), explorer right-click and Shift+F10 menu, Lock, hover tooltip, General / Viewport / Units settings; test:bim-panes, test-f187-ui. Open: the other three property tabs (they come with step 5 and stage B3) |
-| 5 to 9 (B1) | open | roadmap order |
+| 5 Links (BM05) | done, part open | Schedule Editor bottom dock (task table, Selection, Link Selection, Unlink, Link by Rule with preview, Find In), links by GlobalId in ext.F187.links, F12 group binds read through unchanged until the first edit, stale and deleted-activity lists, both-way highlight (task to elements, elements to tasks and the Gantt selection), Gantt Elements column (settings elmCol) and table field bimEl (F24 filter Elements = 0); test:bim-panes, test-f187-ui. Open: link from a selection set (sets come in B2, BM14) |
+| 6 to 9 (B1) | open | roadmap order |
 | B2, B3, B4, B5 | open | each needs its own go |
 
 ## How the canvas was made
@@ -88,8 +89,11 @@ and meaning in our own p6Icons set, never the reference's artwork. Details: PRD 
 
 ## Next step
 
-Step 4 is done. Next: roadmap step 5 (BM05 links: element and set links to activities, link by rule with preview, both-way
-highlight, Elements column in the Gantt, carry the old ext.F12.ifc binds over with no loss), then steps 6 and 7 and the 3a leftovers.
+Steps 4 and 5 are done. Next: roadmap step 6 (BM19 Schedule Editor rest, Schedule Viewer overlay, Schedule Animation; BM06 4D
+playback; BM07 status colours equal to fourD on the same date), then step 7 and the 3a leftovers.
+Step 5 touched shared files on purpose: src/workspace/logic/tableEngine.js (field bimEl only when a project has links), src/state/ganttView.js,
+ganttLayouts.js, analysis/gantt/settings.js and spiderCols.js (the elm column), i18n/ws/first.js (+ bimshell.js, three Gantt strings).
+The suite for links lives in test:bim-panes because package.json and test.yml were claimed by the skedy-agentic session.
 Shared file touched in step 4: src/workspace/quick/QuickCore.jsx (Shift+F10 belongs to the Building Explorer tree, like the f09 grid).
 Known gate failures not from this work (2026-11-04): test:safe (3 empty catches in uncommitted community/client.js),
 test:perf-budget (initial JS 1372 KB of 1300; no BIM code in the initial chunk), test:acumen-risk-golden, test:jsx-literals.

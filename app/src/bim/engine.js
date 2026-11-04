@@ -73,7 +73,7 @@ export function elementIndex({ api, id }, ids) {
     const up = f.type(el), t = (byType.get(el) || []).map(r => ref(r, 'RelatingType')).find(Boolean);
     const systems = (groups.get(el) || []).map(r => ref(r, 'RelatingGroup')).filter(g => g && /SYSTEM$/.test(f.type(g) || ''))
       .map(g => ({ id: g, name: val(f.attr(g, 'Name')) || f.schema.pretty(f.type(g)) }));
-    return { id: el, cls: f.schema.pretty(up) || up, name: val(f.attr(el, 'Name')), family: val(t ? f.attr(t, 'Name') : null) || val(f.attr(el, 'ObjectType')) || '', systems };
+    return { id: el, cls: f.schema.pretty(up) || up, name: val(f.attr(el, 'Name')), guid: val(f.attr(el, 'GlobalId')), family: val(t ? f.attr(t, 'Name') : null) || val(f.attr(el, 'ObjectType')) || '', systems };
   });
 }
 

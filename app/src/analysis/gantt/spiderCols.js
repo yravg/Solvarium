@@ -11,7 +11,7 @@
 // super reserve = ReservSuper, FLEX start / finish, DRAG = f_DRAG); this file only formats and orders them, it calculates nothing.
 // The settings that choose them (visible columns, hours or days, the sort) live in analysis/gantt/settings.js and are saved with a layout.
 import { userPref, spiderOpt } from '../../util/userPrefs.js';
-export const SPIDER_COL_KEYS = ['tf', 'tff', 'ff', 'sup', 'fxs', 'fxf', 'neg', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly', 'why', 'msgs', 'mgr', 'sig']; // 'why' (F53), 'msgs' / 'mgr' (E2) and 'sig' (F52) are drawn by the Gantt itself
+export const SPIDER_COL_KEYS = ['tf', 'tff', 'ff', 'sup', 'fxs', 'fxf', 'neg', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly', 'why', 'msgs', 'mgr', 'elm', 'sig']; // 'why' (F53), 'msgs' / 'mgr' (E2), 'elm' (F187 BIM links) and 'sig' (F52) are drawn by the Gantt itself
 // the table always has the TF column; these are the others the chooser can add (rcf / dly appear with a levelled plan only)
 export const CHOOSABLE_COLS = ['tff', 'ff', 'sup', 'fxs', 'fxf', 'neg', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly', 'sig'];
 export const LEVEL_ONLY_COLS = ['rcf', 'dly'];
@@ -35,6 +35,7 @@ export const SPIDER_COLS = {
   why: { label: 'ws.f53.col_why', title: 'ws.f53.col_why_title', w: 200, num: false }, // F53: the reason of delay (resource / link / constraint), drawn by the Gantt from workspace/logic/whyTrace.js; chosen with gantt.whyCol, not the chooser
   msgs: { label: 'ws.e2.col_msgs', title: 'ws.e2.col_msgs_title', w: 60, num: true }, // E2 (671-672): chat messages of the activity, drawn by the Gantt from workspace/logic/ganttExtraCols.js; chosen with gantt.msgCol
   mgr: { label: 'ws.e2.col_mgr', title: 'ws.e2.col_mgr_title', w: 120, num: false }, // E2 (616): managers of the activity's phase; gantt.mgrCol
+  elm: { label: 'ws.bim.col_elm', title: 'ws.bim.col_elm_title', w: 62, num: true }, // F187 (BIM-042): model elements linked to the activity (bim/links.js countsOf); gantt.elmCol
   sig: { label: 'ws.f52.col_sig', title: 'ws.f52.col_sig_title', w: 64, num: false }, // F52: the signal marker (drawn by the Gantt, which knows the signal)
 };
 

@@ -195,6 +195,7 @@ export const ganttLayoutActions = {
         num('minGap', 'minGap', 0, 240),
         { type: 'toggle', key: 'whyClick', label: tr('ws.f53.gantt_click'), on: s.whyClick !== false, onClick: () => this.gtSet('whyClick', !(s.whyClick !== false)) },
         { type: 'toggle', key: 'whyCol', label: tr('ws.f53.gantt_col'), on: !!s.whyCol, onClick: () => this.gtSet('whyCol', !s.whyCol) },
+        { type: 'toggle', key: 'elmCol', label: tr('ws.bim.gantt_elm'), on: !!s.elmCol, onClick: () => this.gtSet('elmCol', !s.elmCol) },
         { type: 'toggle', key: 'msgCol', label: tr('ws.e2.gantt_msgs'), on: !!s.msgCol, onClick: () => this.gtSet('msgCol', !s.msgCol) },
         { type: 'toggle', key: 'mgrCol', label: tr('ws.e2.gantt_mgr'), on: !!s.mgrCol, onClick: () => this.gtSet('mgrCol', !s.mgrCol) },
         { type: 'note', text: this.gtCpmSourceText() },

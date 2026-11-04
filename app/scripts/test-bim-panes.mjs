@@ -5,6 +5,11 @@
 import * as THREE from 'three';
 import { DEFAULT_SETTINGS, cleanSettings, fmtQty, modelStats, unitOf } from '../src/bim/panes.js';
 import { buildModel, boundsOf, boundsOfIds, elementAt } from '../src/bim/scene3d.js';
+import { levelsOf, linksOf, linkTo, unlink, countsOf, previewRule } from '../src/bim/links.js';
+import { groupKey } from '../src/workspace/logic/ifcBind.js';
+import { DEFAULT_SETTINGS as DEFAULT_GANTT, normalizeSettings } from '../src/analysis/gantt/settings.js';
+import { catalog } from '../src/workspace/logic/tableEngine.js';
+import { evalFilter } from '../src/workspace/logic/filterBuilder.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) fails++; };
@@ -43,6 +48,50 @@ ok(elementAt(m, ray()) === 2, 'a hidden element is not picked');
 ok(Math.abs(boundsOf(m).min.x - 9.5) < 1e-6, 'Fit frames the visible elements only');
 m.group.children[1].visible = false;
 ok(Math.abs(boundsOf(m).min.x + 0.5) < 1e-6, 'all hidden: Fit frames the whole model');
+
+// step 5 (board BM05): links between activities and elements (src/bim/links.js); kept in this suite while package.json is claimed elsewhere
+console.log('links: F12 group binds read through, GlobalId links, stale lists');
+const tree = { id: 1, type: 'IfcProject', children: [{ id: 2, type: 'IfcBuildingStorey', name: 'Level 1', children: [{ id: 11, type: 'IfcColumn' }, { id: 12, type: 'IfcColumn' }, { id: 13, type: 'IfcWall' }] },
+  { id: 3, type: 'IfcBuildingStorey', name: 'Level 2', children: [{ id: 21, type: 'IfcColumn' }, { id: 22, type: 'IfcWallStandardCase' }] }] };
+const els = [{ id: 11, guid: 'g11', cls: 'IfcColumn', name: 'Column L1-1', family: 'C 300' }, { id: 12, guid: 'g12', cls: 'IfcColumn', name: 'Column L1-2', family: 'C 300' },
+  { id: 13, guid: 'g13', cls: 'IfcWall', name: 'Wall 1', family: 'Basic Wall 200' }, { id: 21, guid: 'g21', cls: 'IfcColumn', name: 'Column L2-1', family: 'C 300' },
+  { id: 22, guid: 'g22', cls: 'IfcWallStandardCase', name: 'Wall 2', family: 'Basic Wall 200' }];
+const lv = levelsOf(tree);
+ok(lv.get(11) === 'Level 1' && lv.get(22) === 'Level 2' && !lv.has(2), 'each element gets its storey');
+ok(groupKey('IfcWallStandardCase', 'Wall 2') === 'IfcWall|Wall' && groupKey('IfcColumn', 'Column L1-1') === 'IfcColumn|Column L', 'the F12 group key of an element');
+const acts = [{ id: 'A110', name: 'Columns L1', dur: 10 }, { id: 'A120', name: 'Walls Level 1', dur: 10 }, { id: 'A210', name: 'Columns L2', dur: 10 }, { id: 'A400', name: 'Roof finishes', dur: 5 }];
+const old = { activities: acts, ext: { F12: { ifc: { groups: [{ key: 'IfcWall|Wall', n: 2 }, { key: 'IfcColumn|Column L', n: 3 }], bind: { 'IfcWall|Wall': 'A120', 'IfcColumn|Column L': 'A110' } } } } };
+const r1 = linksOf(old, els);
+ok(r1.fromF12 === 5 && r1.byId.get(13) === 'A120' && r1.byId.get(22) === 'A120' && r1.byId.get(11) === 'A110' && r1.byId.get(21) === 'A110', 'F12 group binds count for every element of the group');
+ok(JSON.stringify(old.ext.F12.ifc.bind) === JSON.stringify({ 'IfcWall|Wall': 'A120', 'IfcColumn|Column L': 'A110' }), 'the F12 binds are not changed');
+ok(countsOf(old).get('A120') === 2 && countsOf(old).get('A110') === 3, 'Gantt counts from the F12 groups without a model');
+const e1 = linkTo(r1.store, ['g21', 'g11'], 'A210');
+ok(e1.moved === 2 && e1.links.g21 === 'A210' && e1.links.g11 === 'A210' && e1.links.g13 === 'A120' && Object.keys(e1.links).length === 5, 'a link edit keeps the read-through binds and counts the moved element');
+const own = { activities: acts, ext: { ...old.ext, F187: { links: e1.links } } };
+ok(linksOf(own, els).fromF12 === 0 && linksOf(own, els).byId.get(11) === 'A210', 'once stored, own links win over the F12 binds');
+ok(countsOf(own).get('A210') === 2 && countsOf(own).get('A110') === 1, 'Gantt counts from own links');
+const u = unlink(e1.links, ['g11', 'nope']);
+ok(u.n === 1 && !u.links.g11 && u.links.g21 === 'A210', 'unlink');
+const changed = linksOf({ activities: acts.filter(a => a.id !== 'A120'), ext: { F187: { links: { ...e1.links, gX: 'A110' } } } }, els);
+ok(JSON.stringify(changed.stale) === '["gX"]' && changed.gone.length === 2 && !changed.byId.has(13), 'a vanished element is stale; a link to a deleted activity is listed, not shown');
+
+console.log('links: by rule with a preview');
+const pv = previewRule(acts, els, lv, [{ field: 'Class word', op: 'contains' }, { field: 'Level', op: 'ends with' }]);
+const row = (id) => (pv.rows.find(x => x.id === id) || { ids: [] }).ids.join(',');
+ok(row('A110') === '11,12' && row('A120') === '13' && row('A210') === '21' && pv.total === 4, 'class word + level (Level 1 or L1), plural activity names; the Level 2 wall has no activity');
+ok(pv.unmatched.map(x => x.id).join() === 'A400', 'an activity with no match is listed, not guessed');
+ok(previewRule([{ id: 'W2', name: 'Walls L2' }], els, lv, [{ field: 'Class word', op: 'contains' }, { field: 'Level', op: 'ends with' }]).rows[0].ids.join() === '22', 'IfcWallStandardCase reads as wall');
+const amb = previewRule([{ id: 'X', name: 'Columns' }, { id: 'Y', name: 'Columns and beams' }], els, lv, [{ field: 'Class word', op: 'contains' }]);
+ok(amb.ambiguous === 3 && amb.total === 0, 'an element matching two activities is left unlinked and counted');
+ok(previewRule(acts, els, lv, []).total === 0 && previewRule(acts, els, lv, [{ field: 'Bogus', op: 'contains' }]).total === 0, 'no valid condition links nothing');
+ok(previewRule([{ id: 'F', name: 'Basic Wall 200 install' }], els, lv, [{ field: 'Family', op: 'starts with' }]).total === 2, 'family, starts with');
+
+console.log('links: Gantt Elements column field and the F24 filter Elements = 0');
+const fld = catalog('activities', own, {}).find(f => f.key === 'bimEl');
+ok(fld && fld.name === 'Elements' && fld.get(acts[2]) === 2 && fld.get(acts[3]) === 0, 'the table field counts linked elements');
+ok(!catalog('activities', { activities: acts, ext: {} }, {}).some(f => f.key === 'bimEl'), 'no field on a project without BIM links');
+ok([...evalFilter(own, { conds: [{ join: 'AND', field: 'bimEl', op: '=', value: '0' }] }, {}).ids].join() === 'A400', 'filter: activities that have no elements');
+ok(DEFAULT_GANTT.elmCol === false && normalizeSettings({ elmCol: 1 }).elmCol === true, 'Gantt setting elmCol: off by default, kept as a boolean');
 
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
 process.exit(fails ? 1 : 0);

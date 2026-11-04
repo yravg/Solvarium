@@ -49,6 +49,8 @@ function attrs(t, i, n) {
   return { out, end: i };
 }
 const groupName = (name) => String(name || '').replace(/[\s:#_-]*\d+$/, '').replace(/[\s:#_-]*\d+$/, '').trim();
+/** the group key of an element (class without StandardCase + name without its trailing number); BIM links (bim/links.js) read these binds through it */
+export const groupKey = (cls, name) => classLabel(String(cls || '').toUpperCase().replace(/STANDARDCASE$/, '')) + '|' + (groupName(name) || '(no name)');
 
 export function readIfc(text) {
   const src = String(text || '');
