@@ -11,6 +11,7 @@ import { statesAt, overlayAt } from '../src/bim/fourd.js';
 import { cleanBreakdowns, groupTree, colourMap, propsOf, nextBreakdownId, PALETTE } from '../src/bim/breakdowns.js';
 import { cleanViews, viewsOf, addView, removeView, renameView, moveView, nextViewName, camAt, LEG_MS } from '../src/bim/views.js';
 import { assignmentOf, baselineOf } from '../src/bim/schemes.js';
+import { cleanSpatial, spatialOf, applySpatial, nextStoreyGuid, setLayout, moveTo, stepStorey } from '../src/bim/spatial.js';
 import { cleanSets, setsOf, addSet, editSet, removeSet, moveSet, copySets, pasteSets, ruleIds, modelSig, setTree } from '../src/bim/sets.js';
 import { DEFAULT_SETTINGS as DEFAULT_GANTT, normalizeSettings } from '../src/analysis/gantt/settings.js';
 import { catalog } from '../src/workspace/logic/tableEngine.js';
@@ -204,6 +205,35 @@ ok(overlayAt(own, cpm4, '2024-07-15', 20).month === 2 && overlayAt(own, cpm4, '2
   ok(at(10) === 'ahead:4,ontime:1,behind:2/3,nobaseline:5,unlinked:9', 'day 10: B runs past its baseline finish, C has not started on its baseline start');
   ok(at(12) === 'ahead:,ontime:1/4,behind:2/3,nobaseline:5,unlinked:9', 'day 12: the milestone is on time again (both done)');
   ok(baselineOf(project, cpm, byId, 0, [1]).map(g => g.key).join() === 'ahead,ontime,behind', 'empty "no baseline" and "not linked" groups are left out');
+}
+
+// Spatial edits (BIM-173): storey layout per building and element moves, applied over the IFC tree; nothing is ever dropped
+{
+  const tree = { id: 1, type: 'IfcProject', children: [{ id: 2, type: 'IfcSite', children: [{ id: 3, type: 'IfcBuilding', guid: 'B', name: 'Block A', children: [
+    { id: 4, type: 'IfcBuildingStorey', guid: 'L1', name: 'Level 1', children: [{ id: 10, type: 'IfcWall', guid: 'W1' }, { id: 11, type: 'IfcSpace', guid: 'SP', children: [{ id: 12, type: 'IfcSlab', guid: 'S1' }] }] },
+    { id: 5, type: 'IfcBuildingStorey', guid: 'L2', name: 'Level 2', children: [{ id: 13, type: 'IfcColumn', guid: 'C1' }] },
+    { id: 6, type: 'IfcBuildingStorey', guid: 'L3', name: 'Roof', children: [] }] }] }] };
+  const index = [10, 12, 13].map(id => ({ id }));
+  const names = (t) => storeysOf(t, index)[0].storeys.map(x => x.name + ':' + x.ids.join('/')).join();
+  ok(applySpatial(tree, cleanSpatial(null)) === tree && names(tree) === 'Level 1:10/12,Level 2:13,Roof:', 'no edits: the IFC tree as it is');
+  ok(cleanSpatial({ layout: { B: [{ guid: 'L1' }, { guid: 'L1' }, { guid: '' }, null], x: 5 }, moves: { W1: 'L2', W2: 7, ['']: 'L1' } }).moves.W1 === 'L2' && cleanSpatial({ layout: { B: [{ guid: 'L1' }, { guid: 'L1' }] } }).layout.B.map(e => e.guid + ':' + e.name).join() === 'L1:L1' && Object.keys(cleanSpatial({ moves: { W2: 7 } }).moves).length === 0, 'cleanSpatial keeps one entry per guid, a name, and string moves only');
+  let e = cleanSpatial({});
+  ok(nextStoreyGuid(e) === 'new-1', 'the first new storey is new-1');
+  e = setLayout(e, 'B', [{ guid: 'L1', name: 'Ground' }, { guid: 'new-1', name: 'Mezzanine' }, { guid: 'L2', name: 'Level 2' }]);
+  const t1 = applySpatial(tree, e);
+  ok(names(t1) === 'Ground:10/12,Mezzanine:,Level 2:13', 'a layout renames, adds and orders storeys; the empty Roof it leaves out is gone, nothing else');
+  ok(nextStoreyGuid(e) === 'new-2' && storeysOf(t1, index)[0].storeys[1].id < 0, 'a new storey gets the next new-n guid and a negative id');
+  const keep = applySpatial(tree, setLayout(cleanSpatial({}), 'B', [{ guid: 'L1', name: 'Level 1' }]));
+  ok(names(keep) === 'Level 1:10/12,Level 2:13', 'a storey left out of the layout that still holds elements stays');
+  e = moveTo(e, ['W1', 'S1'], 'new-1');
+  const t2 = applySpatial(tree, e);
+  ok(names(t2) === 'Ground:,Mezzanine:10/12,Level 2:13', 'Move to Storey re-files elements, also out of a space');
+  ok(names(applySpatial(tree, moveTo(cleanSpatial({}), ['W1'], 'gone'))) === 'Level 1:10/12,Level 2:13,Roof:', 'a move to a storey that does not exist is ignored');
+  const guid = (id) => ({ 10: 'W1', 12: 'S1', 13: 'C1' })[id];
+  const up = stepStorey(storeysOf(t2, index), [10, 13, 99], guid, 1);
+  ok(up.moves.W1 === 'L2' && up.moved === 1 && up.stuck === 2, 'Move Above: next storey up; the top one and an element outside any storey stay');
+  ok(stepStorey(storeysOf(t2, index), [10], guid, -1).moves.W1 === 'L1', 'Move Below: next storey down');
+  ok(spatialOf({ ext: { F187: { spatial: e } } }).moves.W1 === 'new-1', 'spatialOf reads ext.F187.spatial');
 }
 
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
