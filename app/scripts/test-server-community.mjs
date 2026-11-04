@@ -362,6 +362,15 @@ try {
   ok((await post(bo, { channel: 'show', title: 'Bad key', listing: 'Not A Key' })).status === 400, 'a listing that is no extension key: 400');
   ok((await post(bo, { channel: 'show', title: 'Bad kind', attachment: { kind: 'exe', name: 'x', data: 'x' } })).status === 400, 'an attachment that is no layout or .solx: 400');
   ok((await post(bo, { channel: 'show', title: 'Too big', attachment: { kind: 'solx', name: 'x', b64: 'A'.repeat(3 * 1024 * 1024) } })).status === 413, 'an attachment over 2 MB: 413');
+  // DSH-042: a Dashboard template (dashboard/addins.js sharePost: the exportTemplateFile text, no names or values)
+  tick(61);
+  const tpl = { kind: 'dashboard', name: 'Weekly cost', data: JSON.stringify({ kind: 'solvarium.dashboard-template', v: 1, name: 'Weekly cost', widgets: [] }) };
+  const dp = await post(bo, { channel: 'show', type: 'discussion', title: 'Dashboard template: Weekly cost', attachment: tpl });
+  ok(dp.status === 200 && dp.body.attachment && dp.body.attachment.kind === 'dashboard' && dp.body.attachment.name === 'Weekly cost', 'a Dashboard template post is accepted and says it carries a dashboard');
+  const df = (await call('GET', C + '/posts/' + dp.body.id, null, ana)).body.post;
+  ok(df.attachment.data === tpl.data, 'the full post returns the template file as posted');
+  ok((await post(bo, { channel: 'show', title: 'Not a template', attachment: { kind: 'dashboard', name: 'x', data: JSON.stringify({ kind: 'schedmate.gantt.layout' }) } })).status === 400, 'a dashboard attachment that is no template file: 400');
+  ok((await post(bo, { channel: 'show', title: 'Not JSON', attachment: { kind: 'dashboard', name: 'x', data: '{' } })).status === 400, 'a dashboard attachment that is no JSON: 400');
 } catch (e) { console.error(e); fails++; }
 srv.close(); await db.close();
 console.log(fails ? `\n${fails} of ${n} failed` : `\nall ${n} passed`);
