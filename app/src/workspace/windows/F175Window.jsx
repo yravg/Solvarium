@@ -5,7 +5,7 @@
 // { id }, or { listing: key } from a store listing's Discussion tab (the thread whose post names the listing).
 import React from 'react';
 import { useT, useCommunity, errText, Icon, Avatar, StatusChip, ModeBanner } from './CommunityKit.jsx';
-import { PACK_ICON, ck } from '../../community/channels.js';
+import { PACK_ICON, ck, THUMB_ICON, SAME_ICON, hueOf } from '../../community/channels.js';
 import { relAge, statusOf, canAnswer, threadOf, relatedOf, threadForListing, encodeState, sandboxResult } from '../../community/model.js';
 import { readAttachment, attachmentSummary, installAttachment, openSandbox } from '../../community/install.js';
 import { scopeText } from '../../plugins/schema.js';
@@ -61,7 +61,7 @@ function Reply({ c, post, me, t, onHelpful, onReply, onAnswer, children }) {
       <p className="cm-body">{c.body}</p>
       {c.diff ? <p className="cm-diff">{c.diff}</p> : null}
       <div className="cm-row">
-        <button type="button" className="cm-btn ghost" aria-pressed={!!c.mineHelpful} onClick={() => onHelpful(c)} data-testid={'cm-helpful-' + c.id}>{t('helpful', { n: c.helpful || 0 })}</button>
+        <button type="button" className="cm-react" aria-pressed={!!c.mineHelpful} onClick={() => onHelpful(c)} data-testid={'cm-helpful-' + c.id}><Icon d={THUMB_ICON} size={14} />{t('helpful', { n: c.helpful || 0 })}</button>
         <button type="button" className="cm-btn ghost" onClick={() => onReply(c)} disabled={post.locked}>{t('reply')}</button>
         {canAnswer(post, me) && !accepted ? <button type="button" className="cm-btn" onClick={() => onAnswer(c)} data-testid={'cm-answer-' + c.id}>{t('mark_answer')}</button> : null}
       </div>
@@ -137,7 +137,7 @@ export default function F175Window({ api, props }) {
 
   return (
     <div className="cm" data-testid="cm-thread">
-      <div className="cm-post-page">
+      <div className="cm-post-page" style={{ "--hue": hueOf(post.channel) }}>
         <div className="cm-col">
           <nav className="cm-crumb" aria-label={t('crumb')}>
             <button type="button" className="cm-link" onClick={() => toList('all')}>{t('title')}</button><span aria-hidden="true">/</span>
@@ -174,7 +174,7 @@ export default function F175Window({ api, props }) {
           ) : null}
           {post.attachment ? <InstallCard key={post.id} api={api} t={t} att={post.attachment} /> : null}
           <div className="cm-row">
-            <button type="button" className="cm-btn" aria-pressed={!!post.mineSame} onClick={same} data-testid="cm-same">{t('same', { n: post.same || 0 })}</button>
+            <button type="button" className="cm-react" aria-pressed={!!post.mineSame} onClick={same} data-testid="cm-same"><Icon d={SAME_ICON} size={14} />{t('same', { n: post.same || 0 })}</button>
             <button type="button" className="cm-btn" aria-pressed={!!post.following} onClick={follow} data-testid="cm-follow-post">{post.following ? t('following') : t('follow_post')}</button>
             <button type="button" className="cm-btn" onClick={copy} data-testid="cm-copy">{t('copy_link')}</button>
             <button type="button" className="cm-btn ghost" onClick={report} data-testid="cm-report">{t('report')}</button>

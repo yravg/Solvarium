@@ -25,6 +25,15 @@ export const CHANNEL_TI = {
   'feature-requests': 'models', 'bug-reports': 'bug', 'extensions-api': 'addins', showcase: 'reports', training: 'books', excel: 'table',
   'p6-xer': 'gantt', msp: 'mgantt', ifc: 'cube', spider: 'network', 'release-notes': 'rtempl', 'inside-track': 'planlab', docs: 'document', videos: 'scripts',
 };
+// one hue per channel, the left rail's TI families (favs.css --ti-*): the hero band, the row stripe and the active channel
+export const CHANNEL_HUE = {
+  all: 'b', 'cpm-qa': 'g', levelling: 'p', 'cost-evm': 'y', 'risk-mc': 'r', forensics: 'p', parity: 'b', 'feature-requests': 'y', 'bug-reports': 'r',
+  'extensions-api': 'b', showcase: 'o', training: 'g', excel: 'g', 'p6-xer': 'b', msp: 'g', ifc: 'o', spider: 'b', 'release-notes': 'o', 'inside-track': 'p', docs: 'b', videos: 'r',
+};
+export const hueOf = (ch) => 'var(--ti-' + (CHANNEL_HUE[ch] || 'b') + ')';
+export const THUMB_ICON = 'M7 10v12M15 5.9 14 10h5.8a2 2 0 0 1 1.9 2.6l-2.3 7A2 2 0 0 1 17.5 21H7V10l4.3-7.2A1.9 1.9 0 0 1 15 5.9z';
+export const SAME_ICON = 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8';
+export const EYE_ICON = 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z';
 export const BELL = 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0';
 export const REPLY_ICON = 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z';
 export const PACK_ICON = 'M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8';

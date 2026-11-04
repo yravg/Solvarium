@@ -51,6 +51,8 @@ export const RELEASES = [
       s('F171', null, 'Open the Add-ins tab.')),
     e('CPA-ICONS', 'improved', 'One colour icon standard', 'Every toolbar, Quick bar and menu icon now uses the same multi-colour style as the left rail and the ribbon. Community channels draw the rail\'s coloured pictures.',
       t('home', null, 'Look at the ribbon and Quick bar icons.')),
+    e('CPA-LIVE', 'improved', 'Livelier Community page', 'Each channel opens on a coloured banner with its post, open and done counts. Posts carry the channel colour, reply, I see this too and view counts, and status tabs are coloured. On a post, I see this too and Helpful are reaction buttons.',
+      s('F174', 'cm-stats', 'Look at the channel banner and the post counts.')),
   ] },
   { id: 'gantt-11', date: '2026-11-04', title: 'Gantt', entries: [
     e('F07', 'new', 'Two table panes beside the chart', 'Like Spider Project, the table is two panes beside the chart: ID, Activity and Code on the left, the other columns on the right. Drag the divider in the middle or the one beside the chart to size each pane; the columns keep their widths and each pane scrolls on its own. Double-click a divider to show every column of its pane.',
