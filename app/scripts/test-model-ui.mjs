@@ -31,7 +31,7 @@ for (const scheme of ['light', 'dark']) {
     const filt = await pg.evaluate(() => getComputedStyle(document.documentElement).filter);
     ok(scheme === 'dark' ? /invert/.test(filt) : filt === 'none', scheme + ' theme is on (html filter: ' + filt.slice(0, 40) + ')');
     ok((await pg.locator('[data-testid="model-strip"] .as-step').count()) === 7, 'seven steps');
-    ok(await vis('model-subs') && (await pg.locator('[data-testid="model-subs"] .pill').count()) === 7, 'sub-tab strip with the seven Scope views');
+    ok(await vis('model-subs') && (await pg.locator('[data-testid="model-subs"] .pill').count()) === 8, 'sub-tab strip with the eight Scope views (Model viewer added by BIM-100)');
     ok((await pg.locator('[data-testid="model-strip"] .p6i').count()) > 7, 'views carry coloured icons');
     await click('model-s-scope'); ok(await seen('f186'), 'step 1 Scope opens BoQ to zones (F186)');
     await click('model-v-matrix'); ok(await seen('f185'), 'Open Recipe Matrix opens Recipes (F185)');
@@ -41,6 +41,11 @@ for (const scheme of ['light', 'dark']) {
     await click('model-s-methods'); await click('model-v-continuity');
     ok(await seen('f90-detail-alice-continuity'), 'Continuity check opens PlanLab parity (F90) on its row');
     await click('model-s-fourd'); ok(await seen('f12'), 'step 7 opens 4D in the IFC window (F12)');
+    // BIM entries (IFC / BIM 3D board BM11, BIM-100): appended to steps 1, 2 and 7, nothing moved
+    await click('model-v-bim4d'); ok(await seen('f187') && (await pg.getAttribute('[data-testid="bim-view-schedule-viewer"]', 'aria-selected')) === 'true' && (await pg.getAttribute('[data-testid="bim-dock-schedule-animation"]', 'aria-selected')) === 'true', 'Model viewer: 4D opens the BIM window on the Schedule Viewer with Schedule Animation');
+    await click('hdr-group-model'); await click('model-s-fourd'); await click('model-v-bimlink'); ok((await pg.getAttribute('[data-testid="bim-dock-schedule-editor"]', 'aria-selected')) === 'true', 'Link schedule to elements opens the Schedule Editor dock');
+    await click('hdr-group-model'); await click('model-s-zones');
+    ok(await pg.isDisabled('[data-testid="model-v-bimzones"]') && (await pg.getAttribute('[data-testid="model-v-bimzones"]', 'title')) === 'Coming in B2', 'Zones from levels (not built) is disabled with its stage');
     await click('hdr-group-model'); await click('model-s-compare'); await click('model-v-whatif'); ok(await seen('f185'), 'What If opens Recipes again');
     await click('model-s-fourd'); await click('model-v-fourd'); ok(await seen('f12'), 'a second click on the same view reopens its window (token taken at click time)');
     await click('model-s-scope'); await pg.waitForTimeout(800);
