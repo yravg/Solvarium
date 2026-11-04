@@ -1,0 +1,96 @@
+// Generate tab boards (owner change, 4 Nov): one ribbon tab for ALICE and Intelligent Scheduling, built like the Assure tab
+// (numbered workflow strip, the active step's views beside it, Tools, then menu toolbars). Replaces the Schedule-tab Intelligent group.
+// The entry list is the one the app will keep (workspace/logic/ribbon.js); ALICE entries come from the ALICE session (deep link 59a73b001).
+// Before = the real Assure ribbon (img/b-ribbon-assure.png, captured from the app at 1528 px).
+
+// [label, source, opens, stage ('built' or the stage that brings it), testid]
+export const GSTEPS = [
+  ['Scope', [['BoQ to zones', 'IS02', 'F186', 'built', 'rb-f-F186'], ['Scope sets and location check', 'IS05', '', 'S3'], ['IFC model as scope', 'IS05', '', 'S6'],
+    ['Open Recipe Matrix', 'ALICE', 'F185 recipes', 'built', 'f185-open'], ['Import recipes (selective)', 'ALICE', 'F185 recipes', 'built', 'f185-import'], ['Export Recipe Matrix', 'ALICE', 'F185 recipes', 'built', 'f185-export'], ['Recipe library', 'ALICE', 'F185 library', 'built', 'f185-library']]],
+  ['Zones', [['Zone editor', 'IS04', '', 'S3'], ['Placeholder model', 'ALICE', 'F185 zones', 'built', 'f185-zones'], ['Baseline from IFC', 'ALICE', 'F185 zones', 'built', 'f185-ifc'], ['Re-zoning sweep', 'ALICE', 'F185 zones', 'built', 'f185-rezone']]],
+  ['Methods', [['Methodology editor', 'IS03', '', 'S3'], ['Recipes: list, graph, operations', 'ALICE', 'F185 recipes', 'built', 'f185-list'], ['Crew ranges', 'ALICE', 'F185 recipes', 'built', 'f185-autoparam'], ['Durations from rates', 'ALICE', 'F185 recipes', 'built', 'f185-rates'],
+    ['Adjacency groups', 'ALICE', 'F185 adjacency', 'built', 'f185-adjacency'], ['Kept sequences', 'ALICE', 'F185 adjacency', 'built', 'f185-sequences'], ['Continuity check', 'ALICE', 'F90', 'built', 'f90-row-alice-continuity'], ['Reusable materials', 'ALICE', 'F90', 'built', 'f90-row-alice-materials']]],
+  ['Generate', [['Generate from template', 'IS07', '', 'S3'], ['Preview and cycle check', 'IS08', '', 'S3'], ['Generated schedule in the Gantt', 'IS01', '', 'S3'], ['Strategy generator', 'ALICE', 'F185 whatif', 'built', 'f185-generate']]],
+  ['Optimize', [['Ranked objectives', 'ALICE', 'F90', 'built', 'f90-row-alice-ranked'], ['Fewest crews, trickle down', 'ALICE', 'F90', 'built', 'f90-row-alice-crews'], ['Adjacency fronts in search', 'ALICE', 'F90', 'built', 'f90-row-alice-adjacency'], ['Level a range', 'IS13', '', 'S7'], ['Activities and daily output', 'IS10', '', 'S7']]],
+  ['Compare', [['Regenerate', 'IS09', '', 'S4'], ['What If and saturate', 'ALICE', 'F185 whatif', 'built', 'f185-whatif'], ['Scenarios', 'ALICE', 'F185 whatif', 'built', 'f185-scenarios'], ['Solutions scatter', 'ALICE', 'F185 whatif', 'built', 'f185-scatter'],
+    ['Cost report', 'ALICE', 'F90', 'built', 'f90-row-alice-cost'], ['Apply (re-plans work left)', 'ALICE', 'F185', 'built', 'f185-apply'], ['Update scope', 'IS16', '', 'S7'], ['Cost versions and snapshots', 'IS17', '', 'S7']]],
+  ['4D / Dashboard', [['Period map (4D)', 'IS18', '', 'S6'], ['Line of balance by zone', 'IS11', '', 'S5'], ['Look-ahead', 'IS12', '', 'S5'], ['Custom fields, bulk set', 'IS14', '', 'S5'], ['Export codes and BI', 'IS19', '', 'S5']]],
+];
+const STEP_FULL = ['Scope', 'Zones', 'Methods', 'Generate', 'Optimize', 'Compare and Regenerate', '4D / Dashboard'];
+// Tools beside the strip: screens used at any step
+export const GTOOLS = [['Generator options', 'IS06', '', 'S3'], ['Library', 'IS15', '', 'S7'], ['Skedy', 'IS20', '', 'S3']];
+// The screen each step lands on today (a real screenshot from capture.mjs)
+const LAND = [['b-f186', 'BoQ to zones (F186)'], ['b-f185-zones-light', 'Recipes, Zones tab (F185)'], ['b-f185-recipes', 'Recipes, Recipes tab (F185)'], ['b-f185-whatif', 'Recipes, What if tab (F185)'], ['b-f90', 'PlanLab parity (F90), ALICE rows'], ['b-f185-whatif', 'Recipes, What if tab (F185)'], ['b-gantt', 'Gantt (no 4D view yet)']];
+
+export const GCSS = String.raw`
+.gt{position:relative;width:1528px;height:200px;background:url(img/b-ribbon-assure.png) 0 0/1528px 200px no-repeat;font-family:Inter,system-ui,sans-serif}
+.gt-sc{transform:scale(.7198);transform-origin:0 0;width:1528px;height:200px}
+.gt .gtabs{position:absolute;left:128px;top:46px;width:800px;height:30px;background:#fff;display:flex;align-items:center;gap:11px;font-size:14px;white-space:nowrap;color:#262626}
+.gt .gtabs span{height:30px;display:inline-flex;align-items:center}.gt .gtabs .on{font-weight:600;box-shadow:inset 0 -2px #171717}
+.gt .gbody{position:absolute;left:0;top:0;width:1004px;height:98px;background:#fff;display:flex}
+.gt .ggrp{flex:none;display:flex;flex-direction:column;border-right:1px solid #E5E5E5;padding:4px 10px 0}.gt .gcap{margin-top:auto;padding-bottom:4px;text-align:center;font-size:11px;color:#737373}
+.gt .gsteps{display:flex;align-items:flex-start;padding-top:6px}
+.gt .gst{width:57px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:#525252;position:relative}
+.gt .gst b{width:24px;height:24px;border-radius:12px;border:1.5px solid #D4D4D4;background:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:600;color:#525252;z-index:1}
+.gt .gst:not(:last-child)::after{content:'';position:absolute;top:12px;left:41px;width:32px;border-top:1.5px solid #D4D4D4}
+.gt .gst.on b{background:#0A7473;border-color:#0A7473;color:#fff}.gt .gst.on{color:#171717;font-weight:600}.gt .gst.dn b{border-color:#0A7473;color:#0A7473}
+.gt .gvs{display:grid;grid-auto-flow:column;grid-template-rows:repeat(4,17px);gap:1px 12px;padding-top:3px;font-size:12px}
+.gt .gvs span{display:flex;align-items:center;gap:5px;white-space:nowrap}.gt .gvs .off{color:#A3A3A3}.gt .gvs kbd{font:600 9.5px ui-monospace,monospace;border:1px solid #D4D4D4;border-radius:3px;padding:0 3px;color:#737373}
+.gt .gtb{display:grid;grid-template-columns:auto;gap:4px;padding-top:4px;font-size:12.5px;white-space:nowrap}
+.gt .gmore{position:absolute;left:1200px;top:117px;font-size:12.5px;border:1px solid #D4D4D4;border-radius:5px;padding:3px 7px;background:#fff;color:#404040}
+.gt .gtip{position:absolute;background:#171717;color:#fff;font-size:12px;border-radius:5px;padding:5px 8px;white-space:nowrap;z-index:3}
+`;
+
+export function drawGen({ board, K }) {
+  const { nw, sn, flow, shot, tbl } = K;
+  const pill = (s) => s === 'built' ? '<span class="pill ok">built</span>' : `<span class="pill warn">${s}</span>`;
+  const ent = (e) => e[3] === 'built' ? `<span>${e[0]}</span>` : `<span class="off">${e[0]}<kbd>${e[3]}</kbd></span>`;
+  const TABS = ['File', 'Home', 'Assist', 'Plan', 'Schedule', 'Resources', 'Analyse', 'Risk', 'Report', 'PlanLab', 'Assure', 'Generate', 'Add-ins', 'Community', 'New'];
+  // the Generate ribbon at the app's 1528 px, scaled to the board; on = active step (0-based); tip = [x, y, text]
+  const ribbon = (on, tip) => {
+    const body = `<div class="gbody">
+<div class="ggrp"><div class="gsteps">${STEP_FULL.map((n, i) => `<div class="gst${i === on ? ' on' : i < on ? ' dn' : ''}"><b>${i + 1}</b><span>${GSTEPS[i][0]}</span></div>`).join('')}</div><span class="gcap">Workflow</span></div>
+<div class="ggrp" ><div class="gvs">${GSTEPS[on][1].map(ent).join('')}</div><span class="gcap">${GSTEPS[on][0]} views</span></div>
+<div class="ggrp"><div class="gvs">${GTOOLS.map(ent).join('')}</div><span class="gcap">Tools</span></div>
+<div class="ggrp" style="border-right:0"><div class="gtb"><span>BoQ</span><span>IFC model</span><span>Recipe Matrix</span></div><span class="gcap">Import</span></div></div>`;
+    return `<div style="width:1100px;height:144px;overflow:hidden;position:relative"><div class="gt-sc"><div class="gt">
+<div class="gtabs">${TABS.map(t => `<span class="${t === 'Generate' ? 'on' : ''}">${t}</span>`).join('')}</div>
+${nw(body, 'position:absolute;left:192px;top:78px;width:1004px;height:98px')}
+<div class="gmore">More › 5</div>${tip ? `<div class="gtip" style="left:${tip[0]}px;top:${tip[1]}px">${tip[2]}</div>` : ''}</div></div></div>`;
+  };
+  const rows = (list) => tbl(['Entry', 'From', 'Opens', 'Stage', 'Testid'], list.map(e => [e[0], e[1], e[2] || '—', pill(e[3]), e[4] ? `<code>${e[4]}</code>` : '—']), [300, 80, 160, 80, 260]);
+  const view = (inner) => `<div class="v" style="background:#fff;position:relative;display:flex;flex-direction:column;gap:12px;padding-bottom:16px">${inner}</div>`;
+  const pad = (h) => `<div style="padding:0 16px;display:flex;flex-direction:column;gap:10px">${h}</div>`;
+
+  // ---------------------------------------------------------------- IS21 the Generate tab (Before / After of the ribbon)
+  const all = GSTEPS.flatMap(([s, l]) => l.map(e => [s, ...e])).concat(GTOOLS.map(e => ['Tools', ...e]));
+  const notes = flow(sn('<b>Click a step</b>: its views show beside the strip and its first built screen opens; the step stays lit while you work there.'), sn('<b>Hover a grey entry</b>: tooltip "Coming in S3" (its stage); a click does nothing, the entry never hides.'), sn('<b>Click More › 5</b>: Model, Methods, Generate, Optimize and Export toolbars, the same menu as on Assure.'));
+  board({ file: 'IS21-generate-tab', code: 'IS21', tier: 'S2', name: 'Generate tab: one workflow tab for ALICE and Intelligent Scheduling, built like Assure',
+    ext: 'Assure tab (shell/Ribbon.jsx AssureFlow, logic/ribbon.js assureFlow): numbered workflow strip, Diagnose views, Tools, Application Menu and Get External Data toolbars',
+    lives: 'A new <b>Generate</b> tab after Assure (tooltip "Generative scheduling: ALICE and Intelligent Scheduling"). The Assure strip becomes a template: one descriptor per workflow tab, so Assure and Generate share the code. The Schedule tab stays as it is.',
+    views: [
+      { id: 'before', label: 'Before', html: shot('b-ribbon-assure', 'Assure tab today', 'Today: Assure is the only workflow tab (5 steps, Diagnose views, Tools, Application Menu, Get External Data). ALICE screens open from PlanLab and the Recipes window; Intelligent Scheduling has only BoQ to zones, reached through Features or search. No tab walks the generative workflow.') },
+      { id: 'after', label: 'Generate tab', html: view(ribbon(0) + pad(notes + tbl(['Step', 'Entry', 'From', 'Stage'], all.map(e => [e[0], e[1], e[2], pill(e[4])]), [140, 320, 80, 90]))) },
+      { id: 'tip', label: 'Grey entry', html: view(ribbon(0, [560, 150, 'Scope sets and location check · Coming in S3']) + pad(notes)) },
+    ],
+    side: { must: ['Generate tab after Assure; its tooltip names ALICE and Intelligent Scheduling', 'Seven numbered steps: Scope, Zones, Methods, Generate, Optimize, Compare and Regenerate, 4D / Dashboard', 'Active step lit, done steps outlined, as on Assure', 'The active step\'s views beside the strip', 'Tools: Generator options, Library, Skedy', 'Import toolbar; Model, Methods, Generate, Optimize, Export behind More', 'Every IS01..IS20 screen and every ALICE screen has exactly one entry', 'Not-built entries visible, greyed, stage tag and "Coming in S<n>" tooltip', 'Assure looks and tests the same (shared template)'],
+      motion: [['Step click', 'views swap at once'], ['Reduce Motion', 'same']],
+      stories: [['GEN-TAB', 'new', 'Generate workflow tab for ALICE and Intelligent Scheduling']],
+      where: '<span><b>Code:</b> logic/ribbon.js (one workflow descriptor each for Assure and Generate), shell/Ribbon.jsx (AssureFlow becomes a shared strip).</span><span><b>Test:</b> Assure ribbon suites unchanged; new test: every Generate entry opens its window or shows its stage.</span>' } });
+
+  // ---------------------------------------------------------------- IS22..IS28 one board per step
+  GSTEPS.forEach(([s, list], i) => {
+    const code = 'IS' + (22 + i), [img, where] = LAND[i], open = list.find(e => e[3] === 'built'), grey = list.filter(e => e[3] !== 'built');
+    board({ file: code + '-gen-' + s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, ''), code, tier: 'S2', name: `Generate step ${i + 1}: ${STEP_FULL[i]}`,
+      ext: `Generate tab (IS21); lands on ${where}`,
+      lives: `<b>Generate</b> tab, step ${i + 1}. ${list.length - grey.length} of ${list.length} entries open a screen today; the rest show their stage.`,
+      views: [
+        { id: 'before', label: 'Before', html: shot(img, where + ' today', `Today: ${where} opens from its own menu or window, not from a workflow step.${grey.length ? ' Not built yet: ' + grey.map(e => e[0]).join(', ') + '.' : ''}`) },
+        { id: 'after', label: `Step ${i + 1} on`, html: view(ribbon(i) + pad(flow(sn(`<b>Click ${s}</b>: step ${i + 1} lights and its views show beside the strip; ${open ? '"' + open[0] + '" opens' : 'nothing opens yet (no screen built)'}.`), sn('<b>Click a view</b>: its screen opens; ALICE views open Recipes on their tab (deep link) or the PlanLab row.')) + rows(list))) },
+      ],
+      side: { must: [`Step ${i + 1} lit, steps before it outlined`, `${list.length} entries in the views group, one per screen`, 'Built entries open their screen; grey ones show the stage', `Lands on ${where}`],
+        motion: [['Step click', 'at once'], ['Reduce Motion', 'same']],
+        stories: [['GEN-S' + (i + 1), 'new', `Generate step ${i + 1} ${STEP_FULL[i]} and its views`]],
+        where: `<span><b>Entries from:</b> ${[...new Set(list.map(e => e[1]))].join(', ')}.</span>` } });
+  });
+}
