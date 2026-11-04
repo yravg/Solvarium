@@ -15,9 +15,7 @@ const R = process.argv[2] || HERE('project');
 // the kit labels its header and stories for the Dashboard; this canvas is SOLIS
 // REFS=1 (publish build, output in the scratchpad only): under every board, stacked, the webinar frame (ref/<code>.jpg, never in git)
 // and today's build (the board's own Before screenshot of the running app). Owner, 4 Nov: "Both, stacked".
-const REF_AT = { IS01: '0:24:55', IS02: '0:09:30', IS03: '0:11:14', IS04: '0:11:52', IS05: '0:13:02', IS06: '0:14:41', IS07: '0:15:14', IS08: '0:15:48', IS09: '1:03:20', IS10: '0:35:36',
-  IS11: '0:27:49', IS12: '0:55:45', IS13: '0:45:35', IS14: '0:53:55', IS15: '0:29:00', IS16: '0:58:33', IS17: '1:01:30', IS18: '0:16:20', IS19: '0:52:00', IS21: '0:14:07',
-  IS22: '0:10:05', IS23: '0:11:52', IS24: '0:17:30', IS25: '0:23:35', IS26: '0:45:35', IS27: '1:03:20', IS28: '1:04:25' };
+const REF_AT = { IS01: '0:24:55', IS02: '0:09:30', IS03: '0:11:14', IS04: '0:11:52', IS05: '0:13:02', IS06: '0:15:14', IS07: '0:15:50', IS08: '0:16:15', IS09: '1:03:50', IS10: '0:46:50', IS11: '0:27:49', IS12: '0:56:15', IS13: '0:45:35', IS14: '0:54:50', IS15: '0:29:00', IS16: '1:02:20', IS17: '1:05:20', IS18: '0:16:40', IS19: '0:57:00', IS21: '0:10:10', IS22: '0:14:41', IS23: '0:11:52', IS24: '0:17:30', IS25: '0:23:35', IS26: '0:45:35', IS27: '1:03:50', IS28: '0:35:36' }; // the times of the frames actually used (checked on screen)
 const REFS = !!process.env.REFS, RH = 1420, SHA = REFS ? execSync('git rev-parse --short HEAD').toString().trim() : '';
 const refStrip = (code, s) => {
   const today = (s.match(/img\/(b-[a-z0-9-]+)\.png/) || [])[1], at = REF_AT[code], have = at && existsSync(R + '/ref/' + code + '.jpg');
