@@ -108,6 +108,8 @@ console.log('normalizeDashArgs: the trust boundary for every door');
 {
   eq(normalizeDashArgs(P, 'set_query', { widget: 'w5', period: 'monthly', form: 'doughnut', cumulative: 'yes' }).args, { widget: 'w5', period: 'month', form: 'pie', cumulative: true }, 'period, form and boolean coercions');
   eq(normalizeDashArgs(P, 'move_widget', { widget: 'w5', x: 99, y: -3 }).args, { widget: 'w5', x: 11, y: 0 }, 'numbers clamped to the grid');
+  for (const [w, f] of [['bridge', 'waterfall'], ['waterfall', 'waterfall'], ['finish bridge', 'waterfall'], ['stage bar', 'stagebar'], ['status strip', 'statusstrip'], ['milestone trend', 'mta'], ['MTA', 'mta'], ['milestone trend analysis', 'mta']])
+    eq(normalizeDashArgs(P, 'set_query', { widget: 'w5', form: w }).args.form, f, 'AUTO-DASH form alias "' + w + '" -> ' + f);
   ok(normalizeDashArgs(P, 'drop_table', {}) === null, 'an unknown tool is dropped');
   ok(!normalizeDashArgs(P, 'add_widget', { owner: { type: 'wbs', id: 'Nowhere' } }).args.owner, 'an unknown WBS owner is dropped');
   ok(normalizeDashArgs(P, 'add_widget', { catalogue: 'C99' }).args.catalogue === undefined, 'an unknown catalogue row is dropped');
