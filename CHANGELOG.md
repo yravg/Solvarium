@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- AUTO-DASH recreate look score (AD-82): the look part compares the source picture with our real board, drawn off screen by the board Grid and rasterised through the page PNG export (`pageSvg`, no new dependency); the schematic raster stays only in Node. The real-screenshot case scores 0.94 (structure 1.00, look 0.79; was 0.84 with look 0.47).
 - AUTO-DASH gate text fit: tile titles are measured with canvas measureText in the look's font (12 px) in the browser; Node keeps the 0.56 em estimate (`gate.js textWidth`).
 - AUTO-DASH R8 shared scale (AD-10, AD-12): the gate fails charts of one form and unit side by side in a row whose value ranges differ (Format axis bounds win, bars from zero) and names the shared range; Fix all sets that range on each, after its relayout.
 - AUTO-DASH A04 (AD-05): "make me a dashboard" with no audience named or remembered gets "Who reads it?" with Planner (default), PM, Client and Executive chips (a new `say` ref chip sends the answer); the answer is remembered as a dash lesson. A form removed or switched away from on a saved board page is a lesson row (`formsDropped`, state/dashboard.js save); twice = autoDash leaves it out and says so.

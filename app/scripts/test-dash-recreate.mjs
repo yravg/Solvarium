@@ -100,6 +100,8 @@ const wrong = R.matchScore(R.checkSpec(specOf(BOARDS[0])).spec, { ...BOARDS[5], 
 ok(wrong.score < 0.6 && wrong.diffs.length > 3, 'a different board is rejected: ' + wrong.score.toFixed(2));
 ok(R.matchScore(c0.spec, b0.page).look === null, 'no picture (a link read as text): structure alone, look not invented');
 console.log('  wrong board ' + wrong.score.toFixed(2));
+const blank = { width: 96, height: 64, data: new Uint8ClampedArray(96 * 64 * 4).fill(255) };
+ok(R.matchScore(c0.spec, b0.page, blank, blank).look.score > 0.99 && R.matchScore(c0.spec, b0.page, blank).look.score < 0.99, 'a raster of our real board (the browser render) is used for look when given, the schematic otherwise');
 const r0 = R.rasterOf(BOARDS[0]); ok(R.lookScore(r0, r0).score > 0.99, 'the same raster looks the same');
 
 console.log('vision gate and wire format');

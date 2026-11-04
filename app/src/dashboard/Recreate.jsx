@@ -37,7 +37,18 @@ async function fromVideo(file) {
   } finally { URL.revokeObjectURL(url); }
 }
 
-export default function Recreate({ b, ro, onPage }) {
+// our board as the look score sees it: the page drawn by the real Grid off screen, turned into one SVG by Board's PNG export (pageSvg),
+// then to an RW x RH raster without its 30 px header band. -> Promise<raster | null> (null: the schematic of recreate.js stays)
+const HEAD = 30;
+const boardRaster = (grid, pageSvg) => new Promise((ok) => {
+  const p = pageSvg(grid, ''), img = new Image();
+  img.onload = () => { const c = document.createElement('canvas'); c.width = RW; c.height = RH; const g = c.getContext('2d'); g.drawImage(img, 0, HEAD, p.w, p.h - HEAD, 0, 0, RW, RH); try { ok({ width: RW, height: RH, data: g.getImageData(0, 0, RW, RH).data }); } catch { ok(null); } };
+  img.onerror = () => ok(null);
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(p.text);
+});
+
+export default function Recreate({ b, ro, onPage, Grid, pageSvg }) {
+  const shotRef = React.useRef(null), [ours, setOurs] = React.useState(null);
   const [st, setSt] = React.useState({ busy: false, err: '', src: null, res: null, answers: {} });
   const [link, setLink] = React.useState(''), [pending, setPending] = React.useState(null);
   const mdl = b.modelChat ? b.modelChat() : null, vision = !!(mdl && mdl.vision);
@@ -66,7 +77,15 @@ export default function Recreate({ b, ro, onPage }) {
     setSt({ busy: false, err: '', src, res, answers: {} });
   };
   const answer = (i, id) => { const answers = { ...st.answers, [i]: id }; setSt({ ...st, answers, res: { ...st.res, ...R.buildPage(env, st.res.spec, answers) } }); };
-  const res = st.res, m = res && res.page ? R.matchScore(res.spec, res.page, st.src && st.src.raster) : null;
+  const res = st.res, raster = st.src && st.src.raster;
+  React.useEffect(() => { // re-rendered for every answered binding; charts lay out in the next frames
+    setOurs(null);
+    if (!res || !res.page || !raster || !Grid || !pageSvg) return undefined;
+    let live = true;
+    const t = setTimeout(() => { const g = shotRef.current && shotRef.current.querySelector('[data-testid=dash-rec-shot]'); if (g) boardRaster(g, pageSvg).then(r => { if (live) setOurs(r && { page: res.page, r }); }); }, 300);
+    return () => { live = false; clearTimeout(t); };
+  }, [res && res.page, raster]);
+  const m = res && res.page ? R.matchScore(res.spec, res.page, raster, ours && ours.page === res.page ? ours.r : null) : null;
   const pct = (v) => (v == null ? '—' : v.toFixed(2));
   return (
     <section className="dshb-gen dshb-rec" aria-label={tr('ws.wc.rec_title')} data-testid="dash-rec">
@@ -92,13 +111,14 @@ export default function Recreate({ b, ro, onPage }) {
       {st.err ? <p className="dshb-warn" role="alert" data-testid="dash-rec-err">{st.err}</p> : null}
       {res && !res.page ? <p className="dshb-warn" role="alert" data-testid="dash-rec-fail">{res.empty ? <><b>{tr('ws.wc.rec_empty_t')}</b> {tr('ws.wc.rec_empty')}</> : res.reasons.join('; ')}</p> : null}
       {res && res.page ? <>
+        {raster && Grid ? <div ref={shotRef} aria-hidden="true" inert="" style={{ position: 'fixed', left: -10000, top: 0, width: 1200, pointerEvents: 'none' }}><Grid page={res.page} b={b} edit={false} onPage={() => {}} testid="dash-rec-shot" /></div> : null}
         <table className="tbl" data-testid="dash-rec-spec"><thead><tr><th>{tr('ws.wc.rec_slot')}</th><th>{tr('ws.wc.rec_form')}</th><th>{tr('ws.wc.rec_binding')}</th><th>{tr('ws.wc.rec_conf')}</th></tr></thead>
           <tbody>{res.spec.tiles.map((t, i) => { const c = res.conf[i], v = Math.min(c.form, c.source, c.period), ask = res.asks.find(a => a.i === i), w = res.page.widgets[i]; return (
             <tr key={i} data-testid={'dash-rec-row-' + i}><td>{(i + 1) + ' · ' + t.title}</td><td>{t.seen === (w && w.form) ? t.seen : t.seen + ' → ' + (w ? w.form : '?')}</td>
               <td>{ask ? <select aria-label={tr('ws.wc.rec_ask', { n: i + 1 })} data-testid={'dash-rec-ask-' + i} value="" onChange={e => answer(i, e.target.value)}>
                 <option value="" disabled>{tr('ws.wc.rec_ask', { n: i + 1 })}</option>{ask.options.map(o => <option key={o.id} value={o.id}>{o.id + ' ' + o.title}</option>)}</select> : (w ? w.title : '')}</td>
               <td><span className="conf" aria-hidden="true"><i style={{ width: v * 100 + '%', background: v < R.ASK ? 'var(--amber, #B45309)' : 'var(--accent)' }} /></span> {v.toFixed(2)}{v < R.ASK && ask ? ' · ' + tr('ws.wc.rec_asks') : ''}</td></tr>); })}</tbody></table>
-        <div className="dshb-row" data-testid="dash-rec-score">
+        <div className="dshb-row" data-testid="dash-rec-score" data-look={m.look ? (ours && ours.page === res.page ? 'board' : 'schematic') : 'none'}>
           <b className="rec-score">{pct(m.score)}</b>
           <span className="dim">{m.look ? tr('ws.wc.rec_parts', { s: pct(m.structure.score), l: pct(m.look.score) }) : tr('ws.wc.rec_parts_nolook', { s: pct(m.structure.score) })}</span>
           <span className="sp" />
