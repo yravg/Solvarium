@@ -313,6 +313,21 @@ for (const scheme of ['light', 'dark']) {
       await pg.keyboard.press('Escape');
       ok(await pg.locator(D('bim-vp-menu')).count() === 0 && await pg.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-testid') === 'bim-canvas'), 'Escape closes it and focus returns to the view');
 
+      // B2 Selection tab (BIM-137): Previous / Next, Invert, By Type, By Color, Entire Family / Category, Copy GUIDs / Source IDs
+      await pg.click(T('bim-tab-selection')); await pg.click(T('bim-be-row-wall-b'));
+      await pg.click(T('bim-cmd-invert-selection'));
+      ok(await at('bim-be-row-wall-b', 'aria-selected', 'false') && await pg.getAttribute(T('bim-be-row-wall-a'), 'aria-selected') === 'true', 'Selection > Invert Selection swaps what is selected');
+      await pg.click(T('bim-cmd-select-previous'));
+      ok(await at('bim-be-row-wall-b', 'aria-selected', 'true'), 'Selection > Select Previous goes back');
+      await pg.click(T('bim-cmd-by-type'));
+      ok(await at('bim-be-row-wall-b', 'aria-selected', 'true') && /selected/.test(await pg.textContent(T('bim-msg'))), 'Selection > By Type keeps the element and adds its type');
+      await pg.click(T('bim-cmd-entire-category'));
+      ok(/^2 elements selected/.test(await pg.textContent(T('bim-msg'))), 'Selection > Entire Category selects every wall');
+      await pg.click(T('bim-cmd-by-color'));
+      ok(/selected/.test(await pg.textContent(T('bim-msg'))), 'Selection > By Color selects by the first element colour');
+      await pg.click(T('bim-be-row-wall-b')); await pg.click(T('bim-cmd-copy-guids'));
+      ok(await pg.waitForFunction(() => /Copied to the clipboard: 1|did not accept/.test((document.querySelector('[data-testid="bim-msg"]') || {}).textContent || ''), null, { timeout: 5000 }).then(() => true, () => false), 'Selection > Copy GUIDs copies, or says the clipboard refused');
+
       // B1 rows BIM-111 (File menu), BIM-115 (unsaved mark), BIM-116 (keys), BIM-003 (cancel an open)
       ok(await pg.isVisible(T('bim-dirty')) && /Unsaved changes: \d+/.test(await pg.getAttribute(T('bim-dirty'), 'title')), 'the title carries the unsaved mark after the link edits');
       await pg.focus(T('bim-tab-view')); await pg.keyboard.press('ArrowRight');
