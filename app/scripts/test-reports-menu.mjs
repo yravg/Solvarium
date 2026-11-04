@@ -80,7 +80,7 @@ ok(menusDropdown([], null, () => {}).length === 0, 'and leaves the 3-argument ca
 console.log('Part 3: wiring');
 const rb = src('workspace/shell/Ribbon.jsx');
 ok(rb.includes('reportsGroup') && rb.includes('menusDropdown(m.bar, feat'), 'the ☰ Menus button builds the group');
-ok(runActSrc.includes('app.wsOpen(act.id, act.props)'), 'runAct passes props of an open act');
+ok(/app\.wsOpen\(act\.id, [^;]*act\.props/.test(runActSrc), 'runAct passes props of an open act (a fresh act adds a token)');
 
 console.log(fails ? fails + ' FAILED' : 'all passed');
 process.exit(fails ? 1 : 0);
