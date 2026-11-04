@@ -120,6 +120,14 @@ export function messageTitle(d, res, label, o = {}) {
   return d.query.source === 'dcma' && !/guidance/.test(t) ? t + ' vs guidance' : t; // R10
 }
 
+/** one described tile + its label (and target / vs) on this project -> { w, title, failures }: w carries the R1 title from the value
+ *  (the label alone when there is none, title = null); shared by fillTemplate and draftGen.fillDraft */
+export function fillTile(d, label, o, project, schedule, ctx = {}) {
+  const res = evaluateQuery(project, schedule, d.query, ctx), title = messageTitle(d, res, label, o);
+  const { key, ...w } = { ...d, title: title || label };
+  return { w, title, failures: gateTile(w, res, ctx) };
+}
+
 /** spec + project -> { page, dropped: [{ slot, why }], gate } (gate = gatePage on the filled page) */
 export function fillTemplate(spec, project, schedule, ctx = {}) {
   const used = new Set(), widgets = [], dropped = [];
@@ -127,8 +135,7 @@ export function fillTemplate(spec, project, schedule, ctx = {}) {
     let why = 'no candidate';
     for (const c of cands) {
       const k = c.form + JSON.stringify(c.query); if (used.has(k)) continue;
-      const res = evaluateQuery(project, schedule, c.query, ctx), title = messageTitle(c, res, T[c.key][1], T[c.key][2]);
-      const { key, ...w } = { ...c, title: title || T[c.key][1] }, f = gateTile(w, res, ctx);
+      const { w, title, failures: f } = fillTile(c, T[c.key][1], T[c.key][2], project, schedule, ctx);
       if (title && !f.length) { used.add(k); widgets.push(w); return; }
       why = (f[0] && f[0].why) || 'no value to state';
     }
