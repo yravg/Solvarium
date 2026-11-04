@@ -99,6 +99,7 @@ try {
   await pg.click('[data-testid="dash-menu-' + first + '"]'); await pg.click('[data-testid="dash-editw-' + first + '"]');
   await pg.waitForSelector('[data-testid="dash-editor"]');
   ok(new RegExp('"id": "' + first + '"').test(await pg.textContent('[data-testid="dash-ed-json"]')), 'Edit widget… opens the editor on that tile');
+  await pg.click('[data-testid="dash-ed-tab-options"]'); // DFS-001: Data, Form, Options and Format are tabs
   await pg.fill('[data-testid="dash-ed-title"]', 'Edited in D04');
   await pg.check('[data-testid="dash-ed-gantt"]');
   await shot('after-tile-editor');
@@ -221,7 +222,7 @@ try {
   await pg.waitForSelector('[data-testid="dash-board"] [data-testid="dash-el-ov-float"]');
   ok(await pg.locator('[data-testid="dash-overview"]').count() === 0, 'Edit turns the overview into the editable Project overview page');
   await pg.click('[data-testid="dash-menu-ov-float"]'); await pg.click('[data-testid="dash-values-ov-float"]');
-  await pg.click('[data-testid="dash-table-ov-float"] button:text-is("0d (critical)")');
+  await pg.click('[data-testid="dash-table-ov-float"] button:text-is("0d (critical)")', { modifiers: ['Shift'] }); // DFS: a click cross-filters, Shift+click drills
   await pg.waitForSelector('[data-testid="dash-board"]', { state: 'detached' });
   ok(await pg.locator('[data-testid="dashboard"]').count() === 0, 'clicking the critical float bar opens the Gantt on those activities');
   await openTab(pg, 'Dashboard');

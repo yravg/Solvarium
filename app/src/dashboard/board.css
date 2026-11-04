@@ -200,6 +200,35 @@
 .dshb-ed-prev { height: 340px; }
 .dshb-ed-desc pre { margin: 0; padding: 10px; background: var(--well); border-radius: 6px; font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .dshb-ed-err { margin: 0; padding: 8px 12px; border: 1px solid var(--danger-line); border-radius: 6px; background: var(--danger-soft); color: var(--danger-ink); font-size: 12.5px; }
+/* DFS F01-F04: the Format tab (section pane, series rows, swatches, toggles), the change toast with Undo, warnings that do not block Done */
+.dshb-fp { display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; }
+.dshb-fp .row, .dshb-ser .row { display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; }
+.dshb-fp .lab, .dshb-fseg .lab { font: 600 var(--xs)/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.dshb-fseg { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.dshb-ser { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; display: flex; flex-direction: column; gap: 6px; }
+.dshb-ser.sel { border-color: var(--acc); background: var(--sel); }
+.dshb-ser .row > b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dshb-ed .sq { width: 20px; height: 20px; border-radius: 4px; border: 1px solid var(--line-strong); padding: 0; cursor: pointer; flex: none; }
+.dshb-ed .sq.on, .dshb-ed .sq[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 1px; }
+.dshb-ed .sq:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.dshb-ed input[type=color] { width: 32px; height: 24px; padding: 0 2px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface); }
+.dshb-grad { flex: 1; min-width: 80px; height: 10px; border-radius: 99px; }
+.dshb-ed-warn { margin: 0; padding: 6px 10px; border: 1px solid var(--warn-line, var(--warn)); border-radius: 6px; background: var(--warn-soft); color: var(--warn-ink); font-size: 12px; }
+.dshb-toast { display: flex; align-items: center; gap: 10px; align-self: flex-start; padding: 6px 10px; border-radius: 6px; background: var(--ink); color: var(--surface); font-size: 12.5px; }
+.dshb-toast .btn { background: transparent; color: inherit; border-color: color-mix(in srgb, var(--surface) 40%, transparent); }
+@media (prefers-reduced-motion: no-preference) { .dshb-toast { animation: dshb-up 160ms ease-out; } }
+@keyframes dshb-up { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+/* DFS F05 / F06: the cross-filter bar, the painter bar and the paint buttons on each tile (real buttons, keyboard reachable) */
+.dshb-xbar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.dshb-xbar .fchip { min-height: 26px; padding: 0 8px; display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line-strong); border-radius: 99px; font-size: 12px; background: var(--surface); }
+.dshb-xbar .fchip.on { border-color: var(--acc); background: var(--sel); } .dshb-xbar .fchip.hint { color: var(--muted); border-style: dashed; }
+.dshb-xbar .x { border: 0; background: none; color: inherit; font-size: 14px; cursor: pointer; border-radius: 99px; width: 20px; height: 20px; }
+.dshb-xbar .x:focus-visible, .dshb-paintbtn:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+.dshb-paintbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; padding: 6px 10px; border: 1px dashed var(--acc); border-radius: 6px; background: var(--sel); font-size: 12.5px; }
+.dshb-paintbtn { position: absolute; inset: auto 8px 8px auto; z-index: 4; border: 1px solid var(--acc); background: var(--surface); color: var(--acc); border-radius: 6px; padding: 4px 8px; font: inherit; font-size: 12px; cursor: copy; }
+.dshb-paintbtn.src { cursor: default; color: var(--ink-2); border-style: dashed; }
+.dshb-tile.painted { outline: 2px solid var(--ok); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) { .dshb-tile.painted { transition: outline-color 1s; } }
 
 .dshb-print { display: none; }
 @page dshb { size: A3 landscape; margin: 10mm; }
