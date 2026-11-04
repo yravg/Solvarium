@@ -165,6 +165,47 @@ export function RuleDialog({ activities, index, levels, onApply, onClose }) {
   );
 }
 
+// Screenshot (BIM-154): PNG or JPG of the view at 1, 2 or 4 times its size, over the view's background, white, dark or none (PNG)
+export const SHOT_BGS = ['Current', 'White', 'Dark', 'Transparent'];
+export function ShotDialog({ onShot, onClose }) {
+  const [v, setV] = React.useState({ type: 'png', scale: 2, bg: 'Current' });
+  const bgs = SHOT_BGS.filter(b => b !== 'Transparent' || v.type === 'png');
+  return (
+    <Dialog title="Screenshot" onClose={onClose} width={400} testid="bim-shot">
+      <form className="bim-form" onSubmit={(e) => { e.preventDefault(); onShot({ ...v, bg: bgs.includes(v.bg) ? v.bg : 'Current' }); onClose(); }}>
+        <Row label="Format"><select value={v.type} onChange={e => setV(x => ({ ...x, type: e.target.value }))} data-testid="bim-shot-type"><option value="png">PNG</option><option value="jpeg">JPG</option></select></Row>
+        <Row label="Resolution"><select value={v.scale} onChange={e => setV(x => ({ ...x, scale: Number(e.target.value) }))} data-testid="bim-shot-scale">{[1, 2, 4].map(n => <option key={n} value={n}>{tr('ws.bim.shot_scale', { n })}</option>)}</select></Row>
+        <Row label="Background"><select value={bgs.includes(v.bg) ? v.bg : 'Current'} onChange={e => setV(x => ({ ...x, bg: e.target.value }))} data-testid="bim-shot-bg">{bgs.map(b => <option key={b}>{b}</option>)}</select></Row>
+        <p className="bim-note">{tr('ws.bim.shot_note')}</p>
+        <Btns><button type="submit" className="bim-btn primary" data-testid="bim-shot-ok">Save</button><button type="button" className="bim-btn" onClick={onClose}>Cancel</button></Btns>
+      </form>
+    </Dialog>
+  );
+}
+
+// Element Colors (BIM-171): a colour for the selected elements, the default grey, or back to the source (IFC) colour; Reset All drops every one
+export const DEFAULT_COLOUR = '#BFBFBF';
+export function ColoursDialog({ count, total, onApply, onClose }) {
+  const [c, setC] = React.useState('#2563EB');
+  const off = !count ? tr('ws.bim.need_sel', { c: 'Element Colors' }) : '';
+  const btn = (id, label, run, why) => <button type="button" className="bim-btn" data-testid={'bim-col-' + id} aria-disabled={why ? 'true' : undefined} title={why || label} onClick={why ? undefined : () => { run(); onClose(); }}>{label}</button>;
+  return (
+    <Dialog title="Element Colors" onClose={onClose} width={420} testid="bim-col">
+      <div className="bim-form">
+        <p className="bim-note" role="status">{tr('ws.bim.col_sel', { n: count })}</p>
+        <Row label="Colour"><input type="color" value={c} onChange={e => setC(e.target.value)} data-testid="bim-col-pick" /></Row>
+        <Btns>
+          {btn('apply', tr('ws.bim.col_apply'), () => onApply('set', c), off)}
+          {btn('default', tr('ws.bim.col_default'), () => onApply('set', DEFAULT_COLOUR), off)}
+          {btn('source', tr('ws.bim.col_source'), () => onApply('source'), off)}
+          {btn('reset', tr('ws.bim.col_reset', { n: total }), () => onApply('reset'), total ? '' : tr('ws.bim.col_none'))}
+          <button type="button" className="bim-btn" onClick={onClose}>Cancel</button>
+        </Btns>
+      </div>
+    </Dialog>
+  );
+}
+
 // Keyboard Shortcuts (BIM-116): every key the BIM workspace answers, by area. Names of keys stay as printed on the keyboard.
 const KEYS = [
   ['k_ribbon', [['← → Home End', 'k_tabs'], ['Tab, Enter', 'k_cmds']]],

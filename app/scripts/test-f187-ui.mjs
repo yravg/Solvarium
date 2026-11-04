@@ -28,7 +28,7 @@ for (const scheme of ['light', 'dark']) {
     await pg.waitForSelector(T('f187'), { timeout: 60000 });
     ok(await pg.locator(W + '.bim-rtabs [role="tab"]').count() === 10, 'ten ribbon tabs');
     ok(await pg.isVisible(T('bim-ribbon-manage')) && await pg.locator(W + '[data-testid="bim-ribbon-manage"] .bim-cmd').count() === 18, 'Manage tab first, 18 commands');
-    const pi = pg.locator(T('bim-cmd-element-colors'));
+    const pi = pg.locator(T('bim-cmd-texture-editor'));
     ok(await pi.getAttribute('aria-disabled') === 'true' && /stage B2 \(row BIM-171\)/.test(await pi.getAttribute('title')), 'a command not built is disabled with its stage and row');
     await pg.click(T('bim-tab-cost'));
     ok(await pg.isVisible(T('bim-ribbon-cost')) && await pg.isVisible(W + '.bim-rq'), 'Cost tab with the "our best fit" mark');
@@ -292,7 +292,7 @@ for (const scheme of ['light', 'dark']) {
       ok(await pg.getAttribute(T('bim-3d'), 'data-rotate') === 'Around Model Centre', 'Set Rotate Type: around the model centre');
       await pg.click(T('bim-cmd-navigation-mode'));
       await pg.mouse.click(cv.x + 6, cv.y + 6, { button: 'right' });
-      ok(await pg.isVisible(D('bim-vp-menu')) && await pg.getAttribute(D('bim-vp-m-element-colour'), 'aria-disabled') === 'true', 'right-click opens the view menu; Element Colour waits for B2');
+      ok(await pg.isVisible(D('bim-vp-menu')) && await pg.getAttribute(D('bim-vp-m-element-colour'), 'aria-disabled') === 'true', 'right-click opens the view menu; Element Colour needs a selection');
       await pg.click(D('bim-vp-m-select-visible'));
       ok(/^2 elements selected/.test(await pg.textContent(T('bim-msg'))), 'Select Visible');
       await pg.mouse.click(cv.x + 6, cv.y + 6, { button: 'right' }); await pg.click(D('bim-vp-m-isolate-with-dim'));
@@ -414,6 +414,33 @@ for (const scheme of ['light', 'dark']) {
         && /^Distance: \d+\.\d+ m$/.test(await pg.textContent(T('bim-msg'))) && await pg.isVisible(T('bim-mlab')), 'two clicks measure a distance in metres, shown in the view and the status line');
       await pg.focus(T('bim-canvas')); await pg.keyboard.press('Escape');
       ok(await at('bim-3d', 'data-tool', '') && await at('bim-3d', 'data-measure', ''), 'Escape ends measuring');
+      // B2 view tools (BM16: BIM-150 Field of View, Background, Grid Options, Set Aspect Ratio; BIM-154 Screenshot) and BIM-171 Element Colors
+      await pg.click(T('bim-cmd-field-of-view')); await pg.focus(T('bim-fov')); await pg.keyboard.press('End');
+      ok(await at('bim-3d', 'data-fov', '90'), 'Field of View: 90 degrees by keyboard');
+      await pg.keyboard.press('Home'); for (let i = 0; i < 5; i++) await pg.keyboard.press('ArrowRight');
+      ok(await at('bim-3d', 'data-fov', '45'), 'and back to 45');
+      await pg.click(T('bim-cmd-background')); await pg.click(T('bim-bg-dark'));
+      ok(/bg-dark/.test(await pg.getAttribute(T('bim-3d'), 'class')), 'Background: Dark (saved in Viewport Settings)');
+      await pg.click(T('bim-cmd-background')); await pg.click(T('bim-bg-gradient'));
+      await pg.click(T('bim-cmd-grid-options')); await pg.click(T('bim-grid-on'));
+      ok(await at('bim-3d', 'data-grid', '1'), 'Grid Options: a 1 m ground grid');
+      await pg.selectOption(T('bim-grid-step'), '2');
+      ok(await at('bim-3d', 'data-grid', '2'), 'grid spacing 2 m'); await pg.click(T('bim-grid-on'));
+      await pg.click(T('bim-cmd-set-aspect-ratio')); await pg.click(T('bim-aspect-1-1'));
+      const sq = await pg.locator(T('bim-canvas')).boundingBox();
+      ok(await at('bim-3d', 'data-aspect', '1:1') && Math.abs(sq.width - sq.height) < 2, 'Set Aspect Ratio 1:1 letterboxes the view');
+      await pg.click(T('bim-cmd-set-aspect-ratio')); await pg.click(T('bim-aspect-free'));
+      await pg.click(T('bim-cmd-screenshot')); await pg.selectOption(D('bim-shot-type'), 'jpeg');
+      ok(await pg.locator(D('bim-shot-bg') + ' option').count() === 3, 'Screenshot: a JPG offers no transparent background');
+      const [shotDl] = await Promise.all([pg.waitForEvent('download'), pg.click(D('bim-shot-ok'))]);
+      const shotBytes = fs.readFileSync(await shotDl.path());
+      ok(/\.jpg$/.test(shotDl.suggestedFilename()) && shotBytes[0] === 0xFF && shotBytes[1] === 0xD8 && shotBytes.length > 1000, 'Screenshot saves a real JPG (FF D8 header) of the view');
+      await pg.fill(T('bim-be-filter'), 'Wall B'); await pg.click(T('bim-be-row-wall-b')); await pg.fill(T('bim-be-filter'), '');
+      await pg.click(T('bim-tab-manage')); await pg.click(T('bim-cmd-element-colors'));
+      await pg.fill(D('bim-col-pick'), '#00ff00'); await pg.click(D('bim-col-apply'));
+      ok(await at('bim-3d', 'data-own', '1'), 'Element Colors: the selected element takes the colour (kept on the project)');
+      await pg.click(T('bim-cmd-element-colors')); await pg.click(D('bim-col-reset'));
+      ok(await at('bim-3d', 'data-own', ''), 'Reset all returns every element to its source colour');
       // B1 rows BIM-111 (File menu), BIM-115 (unsaved mark), BIM-116 (keys), BIM-003 (cancel an open)
       ok(await pg.isVisible(T('bim-dirty')) && /Unsaved changes: \d+/.test(await pg.getAttribute(T('bim-dirty'), 'title')), 'the title carries the unsaved mark after the link edits');
       await pg.focus(T('bim-tab-view')); await pg.keyboard.press('ArrowRight');
