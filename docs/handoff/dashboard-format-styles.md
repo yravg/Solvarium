@@ -1,0 +1,30 @@
+# Handoff: Dashboard Format pane, chart styles and uiux charts (DFS)
+
+Roadmap: [../roadmap/dashboard-format-styles.md](../roadmap/dashboard-format-styles.md). PRD: [../requirements/dashboard-format-styles.prd.md](../requirements/dashboard-format-styles.prd.md). Base feature: [dashboard.md](dashboard.md).
+
+## Status (2026-11-04)
+
+| Step | State | Evidence |
+|---|---|---|
+| PRD, roadmap, handoff | done | this commit |
+| 0 Canvas | open | |
+| 1 Style tokens | open | |
+| 2-5 Format pane | open | |
+| 6-7 Chart forms | open | |
+| 8-9 uiux items + fixture | open | |
+| 10 Painter, agent, templates | open | |
+
+## Open questions (owner)
+
+1. Default page style: A1 (proposed) or B1?
+2. Cross-filter on by default (proposed) or off?
+3. uiux items as a standalone port with a shared fixture (proposed), or import later?
+4. Offer the 4 uiux skins in the picker (proposed)?
+
+## Known failures
+
+None.
+
+## Next step
+
+Owner chooses canvas first (step 0) or build from step 1. Step 1 lands alone, because it touches `Chart.jsx` and `board.css`.
