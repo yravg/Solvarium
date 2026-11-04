@@ -52,8 +52,8 @@ Missing in the row); **missing** = nothing; **out** = out of scope, with the rea
 
 | ID | Capability | Src | CadCraft (BimCraft) | Solvarium today | Status | Board | Stage |
 |---|---|---|---|---|---|---|---|
-| BIM-020 | Smart selection sets by property rules | W V13 0:21:26, B040 | yes (saved search sets) | missing | missing | BM03 | B2 |
-| BIM-021 | Manual selection sets | W B040 | unverified | missing | missing | BM03 | B2 |
+| BIM-020 | Smart selection sets by property rules | W V13 0:21:26, B040 | yes (saved search sets) | Built: smart sets by rule (src/bim/sets.js, BimSets.jsx), test:bim-panes, test-f187-ui (f74c28e69) | built | BM03 | B2 |
+| BIM-021 | Manual selection sets | W B040 | unverified | Built: manual sets by GlobalId (src/bim/sets.js), test:bim-panes (f74c28e69) | built | BM03 | B2 |
 | BIM-022 | Isolate, hide, x-ray (ghost), show all | P | yes (`vis.isolate(keys, {ghost})`, see-through) | missing | missing | BM03 | B2 |
 | BIM-023 | Auto distribute mis-levelled elements to the right storey | W V04 0:13:02 | unverified | missing | missing | BM03 | B3 |
 
@@ -71,7 +71,7 @@ Missing in the row); **missing** = nothing; **out** = out of scope, with the rea
 |---|---|---|---|---|---|---|---|
 | BIM-060 | Colour elements by schedule status | W V09 0:16:20 | yes as a mechanism (`setColors(Map key → hex)`); the status itself comes from our schedule | Exists: done / in progress / not started / unbound looks with non-colour cues (`F12Ifc3d.jsx`). Missing: legend with counts, click to select | partial | BM07 | B1 |
 | BIM-061 | Colour by float, zone or any property | P | yes (colour by property) | missing | missing | BM07 | B2 |
-| BIM-063 | Legend in the view | W V09 | unverified | missing (counts are chips outside the view) | missing | BM07 | B2 |
+| BIM-063 | Legend in the view | W V09 | unverified | Built: view legend of the colour-coded views (BimBreakdowns.jsx) | built | BM07 | B2 |
 
 ## F. 4D: link to activities, playback
 
@@ -135,8 +135,8 @@ Missing in the row); **missing** = nothing; **out** = out of scope, with the rea
 
 | ID | Capability | Src | CadCraft (BimCraft) | Solvarium today | Status | Board | Stage |
 |---|---|---|---|---|---|---|---|
-| BIM-120 | Building Explorer with four tabs: Elements (category > family (count) > element), Spatial Structure (building > storey), Systems, Workset Structure | W 0:16:40; H quick-review | partial (spatial tree) | missing (F12 has a flat group table only) | missing | BM13 | B1 |
-| BIM-121 | Three-state visibility dot per node: hidden, visible, partly visible; click toggles | W 0:16:40; H quick-review | partial (visibility) | missing | missing | BM13 | B1 |
+| BIM-120 | Building Explorer with four tabs: Elements (category > family (count) > element), Spatial Structure (building > storey), Systems, Workset Structure | W 0:16:40; H quick-review | partial (spatial tree) | Built: four Building Explorer tabs, virtualised tree (BimExplorer.jsx, 0a90182e8) | built | BM13 | B1 |
+| BIM-121 | Three-state visibility dot per node: hidden, visible, partly visible; click toggles | W 0:16:40; H quick-review | partial (visibility) | Built: three-state dots, show / hide / isolate (BimExplorer.jsx, 0a90182e8) | built | BM13 | B1 |
 | BIM-122 | Toolbar: show, hide, lock, isolate, expand all, collapse all, filter | W 0:16:40 | partial | missing | missing | BM13 | B1 |
 | BIM-123 | Select a node: selects in every view; root selects all; right-click Select, Add to Selection, Isolate, Hide, Show, Zoom To | H quick-review | partial | missing | missing | BM13 | B1 |
 
@@ -144,30 +144,30 @@ Missing in the row); **missing** = nothing; **out** = out of scope, with the rea
 
 | ID | Capability | Src | CadCraft (BimCraft) | Solvarium today | Status | Board | Stage |
 |---|---|---|---|---|---|---|---|
-| BIM-130 | Selection Sets pane: tree Structure > folders > sets with counts, visibility dot, lock, status dot; toolbar New Set, New Smart Set, New Folder, Templates, Filter, Manage, selection mode, Settings | W 0:35:36, 0:10:10; H selection-sets | partial (saved search sets) | missing | missing | BM14 | B2 |
-| BIM-131 | Smart set rule dialog: path, name, description, rules (Inclusive / Intersect / Exclude; Buildings, Category, property query with condition) | H selection-sets | partial | missing | missing | BM14 | B2 |
-| BIM-132 | Manage Selection Sets window: New Set, New Folder, Edit, Delete, Copy, Paste, search, allow moving, element count | H selection-sets | no | missing | missing | BM14 | B2 |
+| BIM-130 | Selection Sets pane: tree Structure > folders > sets with counts, visibility dot, lock, status dot; toolbar New Set, New Smart Set, New Folder, Templates, Filter, Manage, selection mode, Settings | W 0:35:36, 0:10:10; H selection-sets | partial (saved search sets) | Exists: Selection Sets pane, folders, counts, lock, status dot, toolbar (BimSets.jsx, f74c28e69). Missing: Templates, Excel import / export (B3) | partial | BM14 | B2 |
+| BIM-131 | Smart set rule dialog: path, name, description, rules (Inclusive / Intersect / Exclude; Buildings, Category, property query with condition) | H selection-sets | partial | Built: set dialog with Inclusive / Intersect / Exclude rules and live count (BimSets.jsx, f74c28e69) | built | BM14 | B2 |
+| BIM-132 | Manage Selection Sets window: New Set, New Folder, Edit, Delete, Copy, Paste, search, allow moving, element count | H selection-sets | no | Built: Manage window (BimSets.jsx, f74c28e69) | built | BM14 | B2 |
 | BIM-133 | Find Elements dialog: source, category, property conditions; Find; Create Selection Set | H selection-sets | yes (rule-based Find) | missing | missing | BM14 | B1 |
-| BIM-134 | Update All / Update Selected smart sets (by hand; auto refresh off by default) | H selection-sets; W 2025-08 | unverified | missing | missing | BM14 | B2 |
+| BIM-134 | Update All / Update Selected smart sets (by hand; auto refresh off by default) | H selection-sets; W 2025-08 | unverified | Built: Update All / Update Selected (src/bim/sets.js sig, f74c28e69) | built | BM14 | B2 |
 | BIM-135 | App-made set folders: model update (added / missing / changed), clash groups, check results, assistant selections | W 0:35:36 | no | missing | missing | BM14 | B3 |
 | BIM-136 | Selection Sets import / export Excel; set templates | H selection-sets | no | missing | missing | BM14 | B3 |
-| BIM-137 | Selection tab: Copy GUIDs, Copy Source IDs, Select Previous / Next, Invert, by Type, by Colour, Entire Family / Category, assistant selection | H release notes; context-menu | unverified | missing | missing | BM14 | B2 |
+| BIM-137 | Selection tab: Copy GUIDs, Copy Source IDs, Select Previous / Next, Invert, by Type, by Colour, Entire Family / Category, assistant selection | H release notes; context-menu | unverified | Built: Selection tab commands (bimRibbon.js, 0fe00d370), test:bim-ribbon, test-f187-ui | built | BM14 | B2 |
 
 ## N. Custom Breakdowns and colour-coded views
 
 | ID | Capability | Src | CadCraft (BimCraft) | Solvarium today | Status | Board | Stage |
 |---|---|---|---|---|---|---|---|
-| BIM-140 | Custom Breakdowns pane: New, Edit, Edit Legend, Templates; rules group by source, property (substring), level, property range | W 0:16:40; H custom-breakdown | unverified | missing | missing | BM15 | B2 |
-| BIM-141 | Colour-coded views (perspective, ortho) by breakdown, takeoff or classification; legend; show only coloured elements | W 0:35:36; H custom-breakdown | yes (colour by property) | missing | missing | BM15 | B2 |
+| BIM-140 | Custom Breakdowns pane: New, Edit, Edit Legend, Templates; rules group by source, property (substring), level, property range | W 0:16:40; H custom-breakdown | unverified | Exists: Custom Breakdowns pane, breakdown dialog, Edit Legend (BimBreakdowns.jsx, src/bim/breakdowns.js). Missing: Templates (B3) | partial | BM15 | B2 |
+| BIM-141 | Colour-coded views (perspective, ortho) by breakdown, takeoff or classification; legend; show only coloured elements | W 0:35:36; H custom-breakdown | yes (colour by property) | Exists: 3D / Orthographic Color Coded view tabs with legend (scene3d setColours). Missing: Viewer Mode Quantity Takeoffs / Classification (B3) | partial | BM15 | B2 |
 
 ## O. 3D view toolbar and viewport menu
 
 | ID | Capability | Src | CadCraft (BimCraft) | Solvarium today | Status | Board | Stage |
 |---|---|---|---|---|---|---|---|
 | BIM-150 | 3D toolbar in reference order: Navigation, Selection (window), Selection modes, Pan, Zoom, Fit, Rotate, Rotate type, Walk, Aspect ratio, Render mode, Predefined views, Opacity, Field of view, Measure, Background, Grid, Screenshot, Animation viewpoint, Animation scene, Spot elevation, Rotate model, Translate model | W 0:13:02; H 3d-view-tools | partial (orbit, fit, views, measure, walk) | Exists: orbit, zoom (F12). Missing: the rest | partial | BM16 | B1 |
-| BIM-151 | Window select: left-to-right inside, right-to-left touching; new / add / intersect / subtract | H 3d-view-tools | unverified | missing | missing | BM16 | B1 |
+| BIM-151 | Window select: left-to-right inside, right-to-left touching; new / add / intersect / subtract | H 3d-view-tools | unverified | Built: window select and Selection Modes (Bim3dView.jsx), test:bim-scene, test-f187-ui | built | BM16 | B1 |
 | BIM-152 | Render mode wireframe / shaded / shaded with edges; opacity 10 to 100 % | H 3d-view-tools | yes (see-through) | missing | missing | BM16 | B1 |
-| BIM-153 | Viewport right-click: Select (family, category, previous, next, visible, invisible, type, colour, invert), Visibility (show, hide, isolate, isolate with dim, undo), Appearance (colour, opacity, render type), Viewport options (background, grid, tooltip) | H context-menu | partial (isolate, ghost) | missing | missing | BM16 | B1 |
+| BIM-153 | Viewport right-click: Select (family, category, previous, next, visible, invisible, type, colour, invert), Visibility (show, hide, isolate, isolate with dim, undo), Appearance (colour, opacity, render type), Viewport options (background, grid, tooltip) | H context-menu | partial (isolate, ghost) | Built: viewport right-click and Shift+F10 menu (Bim3dView.jsx), test-f187-ui | built | BM16 | B1 |
 | BIM-154 | Screenshot to PNG / JPG with resolution, background, level-map overlay | H 3d-view-tools | yes (snapshot) | Exists: F12 PNG of the box view. Missing: options | partial | BM16 | B2 |
 | BIM-155 | Spot elevation; rotate / translate a source model | H 3d-view-tools | partial (measure) | missing | missing | BM16 | B3 |
 
