@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import { chromium } from 'playwright';
 import { frame } from './lib/ifc-frame.mjs';
+import { IFC_WORKER_CSP } from '../../deploy/serve.mjs';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 let fails = 0;
@@ -20,7 +21,8 @@ for (const scheme of ['light', 'dark']) {
   await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); if (!sessionStorage.getItem('f187-run')) { sessionStorage.setItem('f187-run', '1'); localStorage.removeItem('airl.ws.F187.layout'); } } catch { /* storage off */ } });
   const pg = await ctx.newPage(), errors = [];
   pg.on('pageerror', e => errors.push(e.message));
-  pg.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  // dev only: under the worker policy the Vite live-reload socket inside the IFC worker is refused; production serves no Vite client
+  pg.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|^\[vite\] failed to connect to websocket/.test(m.text())) errors.push(m.text()); });
   try {
     await pg.goto(BASE + '/ws-harness.html?f=F187');
     await pg.waitForSelector(T('f187'), { timeout: 60000 });
@@ -60,6 +62,8 @@ for (const scheme of ['light', 'dark']) {
 
     // step 3a: File > New from IFC opens the synthetic frame (scripts/lib/ifc-frame.mjs) through the real chooser and draws it
     if (fs.existsSync(new URL('../public/cadcraft/ifc/api.js', import.meta.url))) {
+      // the engine worker answers with the production worker policy (deploy/serve.mjs), so wasm runs under it as it will live
+      await pg.route(/\/ifc\.worker(-[\w-]+)?\.js/, async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, headers: { ...r.headers(), 'content-security-policy': IFC_WORKER_CSP } }); });
       ok(await pg.getAttribute(T('bim-cmd-fit-to-bounds'), 'aria-disabled') === 'true', 'view tools wait for a model');
       await pg.click(T('bim-file'));
       const [c3] = await Promise.all([pg.waitForEvent('filechooser'), pg.click(T('bim-menu-new-from-ifc'))]);
@@ -71,6 +75,7 @@ for (const scheme of ['light', 'dark']) {
       await pg.waitForFunction((s) => Number(document.querySelector(s)?.dataset.tris) > 0, W + '[data-testid="bim-3d"]', { timeout: 60000 });
       ok(await pg.locator(T('bim-err')).count() === 0 && /frame\.ifc, 1 elements/.test(await pg.getAttribute(T('bim-canvas'), 'aria-label')), 'the wall is drawn with WebGL, error cleared');
       ok(/Apache-2\.0/.test(await pg.textContent(T('bim-credit'))), 'the engine licence credit shows with the model');
+      ok(pg.workers().some(x => /ifc\.worker/.test(x.url())) && !(await pg.evaluate(() => performance.getEntriesByType('resource').some(e => /cadcraft\/ifc\/api\.js/.test(e.name)))), 'the engine runs in its worker (under the worker policy), never on the page');
       const v3 = T('bim-3d');
       await pg.click(T('bim-cmd-predefined-views')); await pg.click(T('bim-view3d-top'));
       ok(await pg.getAttribute(v3, 'data-view') === 'Top', 'Predefined Views > Top');
