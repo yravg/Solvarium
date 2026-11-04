@@ -111,6 +111,9 @@ try {
   await pg.keyboard.press('Control+z'); await pg.waitForTimeout(300);
   ok((await wOf(first)).title !== 'Edited in D04', 'one undo step takes the edit back');
   await pg.keyboard.press('Control+y'); await pg.waitForTimeout(300);
+  await pg.click('[data-testid="dash-menu-' + first + '"]'); await pg.click('[data-testid="dash-editw-' + first + '"]'); await pg.waitForSelector('[data-testid="dash-editor"]');
+  await pg.click('[data-testid="dash-edit"]'); await pg.click('[data-testid="dash-edit"]');
+  ok(await pg.locator('[data-testid="dash-editor"]').count() === 0, 'leaving Edit closes the widget editor; Edit again does not reopen it');
   await pg.click('[data-testid="dash-edit"]');
 
   console.log('export XLSX (DSH-007)');
