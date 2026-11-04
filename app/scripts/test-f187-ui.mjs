@@ -28,8 +28,8 @@ for (const scheme of ['light', 'dark']) {
     await pg.waitForSelector(T('f187'), { timeout: 60000 });
     ok(await pg.locator(W + '.bim-rtabs [role="tab"]').count() === 10, 'ten ribbon tabs');
     ok(await pg.isVisible(T('bim-ribbon-manage')) && await pg.locator(W + '[data-testid="bim-ribbon-manage"] .bim-cmd').count() === 18, 'Manage tab first, 18 commands');
-    const pi = pg.locator(T('bim-cmd-texture-editor'));
-    ok(await pi.getAttribute('aria-disabled') === 'true' && /stage B2 \(row BIM-171\)/.test(await pi.getAttribute('title')), 'a command not built is disabled with its stage and row');
+    const pi = pg.locator(T('bim-cmd-delete-elements'));
+    ok(await pi.getAttribute('aria-disabled') === 'true' && /stage B3 \(row BIM-172\)/.test(await pi.getAttribute('title')), 'a command not built is disabled with its stage and row');
     await pg.click(T('bim-tab-cost'));
     ok(await pg.isVisible(T('bim-ribbon-cost')) && await pg.isVisible(W + '.bim-rq'), 'Cost tab with the "our best fit" mark');
     await pg.click(T('bim-file'));
@@ -442,13 +442,19 @@ for (const scheme of ['light', 'dark']) {
       await pg.click(T('bim-cmd-screenshot')); await pg.selectOption(D('bim-shot-scale'), '1'); await pg.selectOption(D('bim-shot-bg'), 'Dark'); await pg.check(D('bim-shot-map'));
       const [mapDl] = await Promise.all([pg.waitForEvent('download'), pg.click(D('bim-shot-ok'))]);
       const mapPx = await pg.evaluate(async (b64) => { const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const at = (x, y) => [...g.getImageData(x, y, 1, 1).data]; return { br: at(im.width - 12, im.height - 12), tl: at(4, 4) }; }, fs.readFileSync(await mapDl.path()).toString('base64'));
-      ok(/.png$/.test(mapDl.suggestedFilename()) && mapPx.br[0] + mapPx.br[1] + mapPx.br[2] > 300 && mapPx.tl[0] + mapPx.tl[1] + mapPx.tl[2] < 200, 'Screenshot with Level Map overlay: the plan inset sits in the bottom-right corner of the image');
+      ok(/\.png$/.test(mapDl.suggestedFilename()) && mapPx.br[0] + mapPx.br[1] + mapPx.br[2] > 300 && mapPx.tl[0] + mapPx.tl[1] + mapPx.tl[2] < 200, 'Screenshot with Level Map overlay: the plan inset sits in the bottom-right corner of the image');
       await pg.fill(T('bim-be-filter'), 'Wall B'); await pg.click(T('bim-be-row-wall-b')); await pg.fill(T('bim-be-filter'), '');
       await pg.click(T('bim-tab-manage')); await pg.click(T('bim-cmd-element-colors'));
       await pg.fill(D('bim-col-pick'), '#00ff00'); await pg.click(D('bim-col-apply'));
       ok(await at('bim-3d', 'data-own', '1'), 'Element Colors: the selected element takes the colour (kept on the project)');
       await pg.click(T('bim-cmd-element-colors')); await pg.click(D('bim-col-reset'));
       ok(await at('bim-3d', 'data-own', ''), 'Reset all returns every element to its source colour');
+      await pg.click(T('bim-cmd-texture-editor')); await pg.selectOption(D('bim-tex-pattern'), 'Wood'); await pg.selectOption(D('bim-tex-size'), '2');
+      ok(await pg.locator(D('bim-tex-swatch')).getAttribute('aria-label') === 'Wood', 'Texture Editor: the swatch shows the chosen pattern');
+      await pg.click(D('bim-tex-apply'));
+      ok(await at('bim-3d', 'data-tex', '1'), 'Texture Editor: the selected element takes the texture (kept on the project)');
+      await pg.click(T('bim-cmd-texture-editor')); await pg.click(D('bim-tex-reset'));
+      ok(await at('bim-3d', 'data-tex', ''), 'Remove all takes every texture off');
       // B2 right dock: property right-click and Favorite Properties (BIM-161), Selection Info (BIM-163)
       await pg.fill(T('bim-be-filter'), 'Wall A'); await pg.click(T('bim-be-row-wall-a')); await pg.fill(T('bim-be-filter'), '');
       await pg.waitForSelector(T('bim-prop-firerating'));

@@ -162,6 +162,16 @@ console.log('Element Colors (BIM-171)');
   ok(mo.group.children[0].material.opacity < 0.2, 'Isolate With Dim stays on top of an own colour');
   setDim(mo, null); setOwnColours(mo, null);
   ok(mo.group.children[0].material === src0, 'Source colour returns the IFC material');
+  // Texture Editor (BIM-171): a textured element gets box UVs and a mapped material, tinted by its own colour; null returns the source
+  setOwnColours(mo, new Map([[40, '#00FF00']]), new Map([[40, { p: 'Brick', s: 1 }]]));
+  const tm = mo.group.children[0].material, g0 = mo.group.children[0].geometry;
+  ok(tm.map && tm.map.image.width === 64 && tm.color.getHexString() === '00ff00' && g0.attributes.uv && g0.attributes.uv.count === g0.attributes.position.count, 'a texture maps the element (box UVs on every vertex), tinted by its own colour');
+  setOwnColours(mo, null, new Map([[40, { p: 'Brick', s: 1 }]]));
+  ok(mo.group.children[0].material.color.getHexString() === 'ffffff' && mo.group.children[0].material.map === tm.map, 'without an own colour the texture shows untinted; one map per pattern');
+  setOpacity(mo, 50);
+  ok(mo.group.children[0].material.opacity === 0.5, 'opacity reaches a textured element');
+  setOpacity(mo, 100); setOwnColours(mo, null, null);
+  ok(mo.group.children[0].material === src0 && !mo.tex, 'no texture returns the IFC material');
 }
 
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');

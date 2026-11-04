@@ -8,6 +8,7 @@ import { buildModel, boundsOf, boundsOfIds, elementAt } from '../src/bim/scene3d
 import { levelsOf, linksOf, linkTo, unlink, countsOf, previewRule } from '../src/bim/links.js';
 import { groupKey, fourD } from '../src/workspace/logic/ifcBind.js';
 import { statesAt, overlayAt } from '../src/bim/fourd.js';
+import { TEXTURES, TEX_SIZES, TEX_PX, texturePixels, cleanTextures, boxUVs } from '../src/bim/textures.js';
 import { cleanBreakdowns, groupTree, colourMap, propsOf, nextBreakdownId, PALETTE, FLOAT } from '../src/bim/breakdowns.js';
 import { cleanViews, viewsOf, addView, removeView, renameView, moveView, nextViewName, camAt, LEG_MS } from '../src/bim/views.js';
 import { assignmentOf, baselineOf } from '../src/bim/schemes.js';
@@ -242,6 +243,22 @@ ok(overlayAt(own, cpm4, '2024-07-15', 20).month === 2 && overlayAt(own, cpm4, '2
   const tree = groupTree(bd, [1, 2, 3, 4, 5].map(id => ({ id })), new Map(), { [FLOAT]: { 1: -2, 2: 0, 3: 4, 4: 30 } });
   ok(bd.rules[0].by === 'Total Float' && propsOf(bd).length === 0, 'Total Float is a group-by rule that loads no worker property');
   ok(tree.leaves.map(l => l.label + ':' + l.ids.join('/')).join() === '0 or less (critical):1/2,1 – 5 days:3,21 days or more:4,(no value):5', 'float bands in order, critical first; an element without a linked activity has no value');
+}
+
+// Texture Editor (BIM-171): procedural tiles, deterministic and seamless; user data cleaned; box UVs in world metres
+{
+  const px = Object.fromEntries(TEXTURES.map(p => [p, texturePixels(p)]));
+  ok(TEXTURES.every(p => px[p].length === TEX_PX * TEX_PX * 4 && px[p].every((v, i) => i % 4 !== 3 || v === 255)), 'every pattern is one opaque RGBA tile');
+  ok(TEXTURES.every(p => texturePixels(p).every((v, i) => v === px[p][i])), 'the same pattern always gives the same pixels');
+  ok(new Set(TEXTURES.map(p => px[p].slice(0, 4096).join())).size === TEXTURES.length, 'every pattern looks different');
+  const at = (p, x, y) => [...px[p].slice((y * TEX_PX + x) * 4, (y * TEX_PX + x) * 4 + 3)];
+  ok(at('Brick', 0, 0)[0] > 180 && at('Brick', 8, 8)[0] > at('Brick', 8, 8)[2] + 60, 'Brick: light mortar at the joint, red brick inside');
+  const c = cleanTextures({ g1: { p: 'Wood', s: 2 }, g2: { p: 'Gold', s: 1 }, g3: { p: 'Brick', s: 3 }, g4: null });
+  ok(JSON.stringify(c) === '{"g1":{"p":"Wood","s":2}}' && JSON.stringify(cleanTextures([1])) === '{}' && TEX_SIZES.includes(1), 'cleanTextures keeps known patterns and sizes only');
+  // a wall face looking along +x at x = 3 m and a floor face looking up; the matrix moves the element 10 m along x
+  const m = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 10, 0, 0, 1];
+  const uv = boxUVs(new Float32Array([3, 1, 2, 4, 0, 6]), new Float32Array([1, 0, 0, 0, 1, 0]), m, 2);
+  ok([...uv].join() === [2 / 2, 1 / 2, 14 / 2, 6 / 2].join(), 'box UVs: a wall maps (z, y), a floor (x, z), in world metres over the tile size');
 }
 
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');

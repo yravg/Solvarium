@@ -6,7 +6,7 @@
 export const BIM_RIBBON = [
   ['Manage', [
     ['Information', [['Project Information', 'details', 'BIM-170', 'built'], ['Rename Project', 'layout-saveas', 'BIM-170', 'built']]],
-    ['Appearance', [['Element Colors', 'chart-view', 'BIM-171', 'built'], ['Texture Editor', 'stored-image', 'BIM-171', 'B2']]],
+    ['Appearance', [['Element Colors', 'chart-view', 'BIM-171', 'built'], ['Texture Editor', 'stored-image', 'BIM-171', 'built']]],
     ['Modify', [['Sources', 'layout-open', 'BIM-172', 'B3'], ['Families', 'group', 'BIM-172', 'B3'], ['Properties', 'udf', 'BIM-172', 'B3'], ['Tools', 'user-prefs', 'BIM-172', 'B3'], ['Delete Elements', 'delete', 'BIM-172', 'B3'], ['Set Relation', 'link', 'BIM-172', 'B3'], ['Systems', 'trace-logic', 'BIM-172', 'B3']]],
     ['Spatial', [['Edit Spatial Structure', 'wbs', 'BIM-173', 'built'], ['Move to Building/Storey', 'move-right', 'BIM-173', 'built'], ['Move Above/Below Storey', 'move-up', 'BIM-173', 'built'], ['Auto Distribute Elements', 'reorganize', 'BIM-023', 'B3']]],
     ['Review', [['BCF Manager', 'issues', 'BIM-202', 'B4']]],
