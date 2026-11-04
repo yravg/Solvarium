@@ -224,6 +224,48 @@ for (const scheme of ['light', 'dark']) {
       await pg.fill(T('bim-se-find'), actId);
       ok(await pg.locator(W + '[data-testid^="bim-se-row-"]').count() >= 1 && await first.isVisible(), 'Find In narrows the task list');
       await pg.fill(T('bim-se-find'), '');
+
+      // step 6 (BM06, BM07, BM19): Schedule Animation on the app's playback clock, 4D colours in 3D, Schedule Viewer overlay, Schedule Settings
+      const seRows = pg.locator(W + '[data-testid^="bim-se-row-"]'), aDone = await seRows.nth(0).getAttribute('data-act'), aLate = await seRows.nth(2).getAttribute('data-act');
+      await seRows.nth(0).click(); await pg.click(T('bim-be-row-wall-a')); await pg.click(T('bim-se-link'));
+      await seRows.nth(2).click(); await pg.click(T('bim-be-row-wall-b')); await pg.click(T('bim-se-link'));
+      ok(/2 of 2 elements linked/.test(await pg.textContent(T('bim-se-sum'))), 'both walls linked, to an early and a later task');
+      await pg.click(T('bim-dock-schedule-animation'));
+      ok(await pg.isVisible(T('bim-an')) && await pg.textContent(T('bim-an-n-unlinked')) === '0' && await pg.getAttribute(T('bim-3d'), 'data-4d') === '', 'Schedule Animation: legend, no 4D colours before playing');
+      ok(await pg.isVisible(T('bim-an-row-' + aDone)) && await pg.isVisible(T('bim-an-row-' + aLate)), 'Display Tasks lists the linked tasks');
+      const at = (id, attr, v) => pg.waitForSelector(T(id) + '[' + attr + '="' + v + '"]', { timeout: 5000 }).then(() => true, () => false); // the harness redraws every 300 ms
+      await pg.click(T('bim-an-step-day'));
+      ok(await at('bim-an-step-day', 'aria-pressed', 'true'), 'step: Day');
+      const d0 = Number(await pg.getAttribute(T('bim-an'), 'data-day'));
+      await pg.click(T('bim-an-fwd'));
+      await pg.waitForFunction((s) => document.querySelector(s).getAttribute('data-4d') !== '', T('bim-3d'));
+      const d1 = Number(await pg.getAttribute(T('bim-an'), 'data-day'));
+      ok(d1 === d0 + 1, 'step forward moves the 4D date by one day (' + d0 + ' to ' + d1 + ')');
+      const sum = async () => (await Promise.all(['done', 'progress', 'notstarted', 'unlinked'].map(k => pg.textContent(T('bim-an-n-' + k))))).map(Number);
+      const c1 = await sum();
+      ok(c1.reduce((x, y) => x + y, 0) === 2 && c1[3] === 0, 'legend counts add up to the two elements (' + c1.join('/') + ')');
+      ok(await pg.textContent(T('bim-an-st-' + aDone)) === 'Done' || await pg.textContent(T('bim-an-st-' + aDone)) === 'In progress', 'the early task has started on that day');
+      await pg.locator(T('bim-an-scrub')).fill(await pg.getAttribute(T('bim-an-scrub'), 'max'));
+      await pg.waitForFunction((s) => document.querySelector(s).textContent === '2', T('bim-an-n-done'));
+      ok(await pg.getAttribute(T('bim-3d'), 'data-4d') === 'done,done', 'scrub to the finish: everything done in 3D');
+      const mx = Number(await pg.getAttribute(T('bim-an-scrub'), 'max'));
+      await pg.focus(T('bim-an')); await pg.keyboard.press('ArrowLeft');
+      ok(await at('bim-an', 'data-day', String(mx - 1)), 'ArrowLeft steps back');
+      await pg.keyboard.press(' ');
+      ok(await at('bim-an-play', 'aria-pressed', 'true'), 'Space plays');
+      await pg.keyboard.press(' ');
+      ok(await at('bim-an-play', 'aria-pressed', 'false'), 'Space pauses');
+      await pg.click(T('bim-be-row-wall-a')); await pg.selectOption(T('bim-an-display'), 'Selection');
+      ok(await pg.locator(W + '[data-testid^="bim-an-row-"]').count() === 1 && await pg.isVisible(T('bim-an-row-' + aDone)), 'Display Selection: only the task of the selected element');
+      await pg.selectOption(T('bim-an-display'), 'Tasks');
+      await pg.click(T('bim-tab-view')); await pg.click(T('bim-cmd-schedule'));
+      ok(await pg.getAttribute(T('bim-view-schedule-viewer'), 'aria-selected') === 'true' && /Week \d+, Month \d+ · Completed Percentage: [\d.]+ %/.test(await pg.textContent(T('bim-sv'))), 'View > Schedule opens the Schedule Viewer with week, month and completed %');
+      await pg.click(T('bim-an-settings'));
+      await pg.selectOption(D('bim-set-animFuture'), 'Hidden'); await pg.click(D('bim-set-animDoneOn')); await pg.click(D('bim-set-ok'));
+      ok(/Settings saved/.test(await pg.textContent(T('bim-msg'))), 'Schedule Settings: colours and not-started display saved');
+      await pg.click(T('bim-view-3d-view')); await pg.click(T('bim-an-reset'));
+      ok(await at('bim-3d', 'data-4d', '') && await at('bim-an-reset', 'aria-disabled', 'true'), 'Reset clears the 4D date and the colours');
+      await pg.click(T('bim-dock-schedule-editor'));
     } else console.log('  skip 3D: no app/public/cadcraft (node scripts/build-cadcraft.mjs)');
   } catch (e) { ok(false, 'crashed: ' + (e.stack || e)); }
   ok(errors.length === 0, 'no page or console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));

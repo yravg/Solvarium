@@ -17,6 +17,9 @@ import Bim3dView from './Bim3dView.jsx';
 import BimExplorer from './BimExplorer.jsx';
 import BimProps from './BimProps.jsx';
 import BimSchedule from './BimSchedule.jsx';
+import BimAnimation from './BimAnimation.jsx';
+import { playState } from '../../views/GanttPlay.jsx';
+import { statesAt, overlayAt } from '../../bim/fourd.js';
 import { FindDialog, InfoDialog, RenameDialog, SettingsDialog, RuleDialog } from './BimDialogs.jsx';
 import { levelsOf, linksOf, linkTo } from '../../bim/links.js';
 import { cleanSettings } from '../../bim/panes.js';
@@ -26,6 +29,8 @@ const MENU_BUILT = ['Exchange', 'New from IFC'];
 const MODES = { 'Navigation Mode': 'nav', 'Selection Mode': 'select', Pan: 'pan', Zoom: 'zoom', 'Rotate Mode': 'rotate' };
 const POPS = ['Render Mode', 'Predefined Views', 'Opacity'];
 const DIALOGS = ['Find Elements', 'Project Information', 'Rename Project', 'General Settings', 'Viewport Settings', 'Units'];
+const SETTINGS = ['General Settings', 'Viewport Settings', 'Units', 'Schedule Settings'];
+const SV = 'Schedule Viewer';
 const NEED_MODEL = ['Find Elements', 'Project Information', 'Rename Project'];
 const ERR = { engine: 'ws.bim.err_engine', schema: 'ws.bim.err_schema', broken: 'ws.bim.err_broken', size: 'ws.bim.err_size' };
 
@@ -107,7 +112,17 @@ export default function F187Window({ api }) {
     : name === 'Building Explorer' ? <BimExplorer key={model.opened + model.name} data={model.data} hidden={hidden} onHidden={setHidden} selected={sel} onSelect={selectFromTree} locked={locked} onLocked={setLocked} onZoom={zoom} />
     : name === 'Properties' ? <BimProps selected={sel} read={model.props} units={model.units} settings={settings} /> : null);
   // the bottom dock works without a model too (it lists the activities and their stored element counts)
-  const bottomFor = (name) => (name === 'Schedule Editor' && (model || p) ? <BimSchedule api={api} data={model && model.data} selected={sel} onSelect={selectFromTree} onOpenRule={() => setDlg('Link by Rule')} onMsg={setMsg} /> : dockFor(name));
+  // 4D (step 6): the app's one playback clock (an.timecost, as the Gantt date line); states from the CPM dates of the linked activities
+  const app = api.app, startIso = (app && app.state && app.state.startDate) || '', cpm = p ? api.cpm() : null;
+  const play = p && cpm && app && app.state ? playState({ project: p, cpm, an: app.state.an || {}, startDate: startIso, setAn: (area, patch) => app.setState(s => ({ an: { ...s.an, [area]: { ...(s.an[area] || {}), ...patch } } })) }) : null;
+  const links4 = React.useMemo(() => (model && p ? linksOf(p, model.data.index) : null), [model, p]);
+  const elIds = React.useMemo(() => (model ? model.meshes.map(m => m.id) : []), [model]);
+  const day4 = play ? play.t : null;
+  const fd = React.useMemo(() => (links4 && day4 != null ? statesAt(p, cpm, links4.byId, day4, elIds) : null), [links4, day4, cpm, elIds, p]);
+  const fourOn = !!(fd && (play.on || lay.view === SV));
+  const colours = React.useMemo(() => ({ progress: settings.animProgress, done: settings.animDone, future: settings.animFuture, unlinked: settings.animUnlinked }), [settings]);
+  const bottomFor = (name) => (name === 'Schedule Animation' ? <BimAnimation project={p} cpm={cpm} start={startIso} play={play} byId={links4 && links4.byId} counts={fd && fd.counts} colours={colours} selected={sel} onSelect={selectFromTree} onSettings={() => setDlg('Schedule Settings')} />
+    : name === 'Schedule Editor' && (model || p) ? <BimSchedule api={api} data={model && model.data} selected={sel} onSelect={selectFromTree} onOpenRule={() => setDlg('Link by Rule')} onMsg={setMsg} /> : dockFor(name));
   const levels = React.useMemo(() => (model ? levelsOf(model.data.spatial) : new Map()), [model]);
   const applyRule = (pv) => {
     const L = linksOf(api.project(), model.data.index), guid = new Map(model.data.index.map(e => [e.id, e.guid]));
@@ -134,13 +149,15 @@ export default function F187Window({ api }) {
     else if (label === 'Fit to Bounds') { setPop(''); view3d.current && view3d.current.view('Fit'); }
     else if (POPS.includes(label)) setPop(x => (x === label ? '' : label));
     else if (DIALOGS.includes(label)) { setPop(''); setDlg(label); }
+    else if (label === 'Schedule') put({ view: SV });
   };
   const centre = () => {
     if (busy) return <p className="bim-busy" role="status" data-testid="bim-busy">{tr('ws.bim.opening', { f: busy })}</p>;
     if (!model) return <div className="bim-empty"><b>{tr('ws.bim.no_model_t')}</b><span>{tr('ws.bim.no_model')}</span><button type="button" className="bim-btn" data-testid="bim-open-ifc" onClick={() => ifcRef.current && ifcRef.current.click()}>{tr('ws.bim.open_ifc')}</button></div>;
-    if (lay.view !== VIEW_TABS[0]) return <p className="bim-note">{tr('ws.bim.view_later', { v: lay.view })}</p>;
-    return <Bim3dView ref={view3d} meshes={model.meshes} label={tr('ws.bim.canvas', { f: model.name, n: model.meshes.length })} mode={mode} render={render} opacity={opacity} selected={sel} hidden={hidden} locked={locked} settings={settings} labelOf={labelOf} onPick={pick}
-      onError={(x) => { setModel(null); setErr(tr('ws.bim.err_webgl', { m: (x && x.message) || String(x) })); }} />;
+    if (lay.view !== VIEW_TABS[0] && lay.view !== SV) return <p className="bim-note">{tr('ws.bim.view_later', { v: lay.view })}</p>;
+    const ov = lay.view === SV && p && cpm && day4 != null ? overlayAt(p, cpm, startIso, day4) : null;
+    return <>{ov ? <p className="bim-sv" data-testid="bim-sv" role="status">{tr('ws.bim.sv_line', { w: ov.week, m: ov.month, p: ov.pct })} · <span title={tr('ws.bim.stage', { c: 'Completed Cost', s: 'B3', r: 'BIM-190' })}>Completed Cost: —</span> · {play.date}</p> : lay.view === SV ? <p className="bim-sv" data-testid="bim-sv">{tr('ws.bim.sv_noproj')}</p> : null}<Bim3dView ref={view3d} states={fourOn ? fd.states : null} colours={colours} meshes={model.meshes} label={tr('ws.bim.canvas', { f: model.name, n: model.meshes.length })} mode={mode} render={render} opacity={opacity} selected={sel} hidden={hidden} locked={locked} settings={settings} labelOf={labelOf} onPick={pick}
+      onError={(x) => { setModel(null); setErr(tr('ws.bim.err_webgl', { m: (x && x.message) || String(x) })); }} /></>;
   };
   const tab = BIM_RIBBON.find(t => t[0] === lay.tab);
   const cols = [lay.show.left ? '240px' : '', 'minmax(0,1fr)', lay.show.right ? '250px' : ''].filter(Boolean).join(' ');
@@ -202,7 +219,7 @@ export default function F187Window({ api }) {
       {dlg === 'Project Information' && model ? <InfoDialog name={bimName} model={model} project={p} onClose={() => setDlg('')} /> : null}
       {dlg === 'Rename Project' && model ? <RenameDialog name={bimName} onSave={rename} onClose={() => setDlg('')} /> : null}
       {dlg === 'Link by Rule' && model && p ? <RuleDialog activities={p.activities || []} index={model.data.index} levels={levels} onApply={applyRule} onClose={() => setDlg('')} /> : null}
-      {['General Settings', 'Viewport Settings', 'Units'].includes(dlg) ? <SettingsDialog kind={dlg} settings={settings} onSave={saveSettings} onClose={() => setDlg('')} /> : null}
+      {SETTINGS.includes(dlg) ? <SettingsDialog kind={dlg} settings={settings} onSave={saveSettings} onClose={() => setDlg('')} /> : null}
     </div>
   );
 }

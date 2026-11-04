@@ -1,11 +1,11 @@
 // F187 3D view (IFC / BIM 3D step 3a, boards BM01 / BM16): three.js WebGL render of the opened model (src/bim/scene3d.js).
 // Renders on demand (no animation loop): orbit, pan, zoom at the cursor (OrbitControls), a click picks an element, keys: arrows pan,
-// Home = Isometric, F = Fit. The parent drives it through a ref: view(name). Test hooks: data-view, data-render, data-opacity, data-tris.
+// Home = Isometric, F = Fit. The parent drives it through a ref: view(name). Test hooks: data-view, data-render, data-opacity, data-tris, data-4d (the element states shown).
 import React from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { tr } from '../../i18n/index.js';
-import { buildModel, boundsOf, boundsOfIds, viewPose, setRenderMode, setOpacity, select, setHidden, elementAt, disposeModel } from '../../bim/scene3d.js';
+import { buildModel, boundsOf, boundsOfIds, viewPose, setRenderMode, setOpacity, select, setHidden, setStates, elementAt, disposeModel } from '../../bim/scene3d.js';
 
 const BUTTONS = {
   nav: { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN },
@@ -15,7 +15,7 @@ const BUTTONS = {
   select: { LEFT: null, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }, // left drag stays free for window select (BIM-151)
 };
 
-const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, render, opacity, selected, hidden, locked, settings, labelOf, onPick, onError }, ref) {
+const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, render, opacity, selected, hidden, locked, settings, labelOf, onPick, onError, states, colours }, ref) {
   const wrap = React.useRef(null), cv = React.useRef(null), s = React.useRef(null);
   const [view, setView] = React.useState('Isometric'), [tris, setTris] = React.useState(0), [tip, setTip] = React.useState(null);
 
@@ -83,12 +83,13 @@ const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, ren
   React.useEffect(() => { const c = s.current; if (c) { setOpacity(c.model, opacity); c.draw(); } }, [opacity, meshes]);
   React.useEffect(() => { const c = s.current; if (c) { select(c.model, selected); c.draw(); } }, [selected, meshes]);
   React.useEffect(() => { const c = s.current; if (c && hidden) { setHidden(c.model, hidden); c.draw(); } }, [hidden, meshes]);
+  React.useEffect(() => { const c = s.current; if (c && (states || c.model.states)) { setStates(c.model, states || null, colours); c.draw(); } }, [states, colours, meshes]);
   React.useEffect(() => { if (s.current) { s.current.locked = locked || new Set(); s.current.tooltip = !!(settings && settings.tooltip); if (!s.current.tooltip) setTip(null); } }, [locked, settings, meshes]);
   React.useEffect(() => { const c = s.current; if (c && settings) { c.model.highlight.color.set(settings.selection); c.draw(); } }, [settings, meshes]);
   React.useImperativeHandle(ref, () => ({ view: (name) => s.current && s.current.go(name), zoomTo: (ids) => s.current && ids.length && s.current.go('Fit', ids) }), []);
 
   return (
-    <div ref={wrap} className={'bim-3d bg-' + ((settings && settings.background) || 'Gradient').toLowerCase()} data-testid="bim-3d" data-view={view} data-render={render} data-opacity={opacity} data-tris={tris} data-mode={mode}>
+    <div ref={wrap} className={'bim-3d bg-' + ((settings && settings.background) || 'Gradient').toLowerCase()} data-testid="bim-3d" data-view={view} data-render={render} data-opacity={opacity} data-tris={tris} data-mode={mode} data-4d={states ? [...states.values()].sort().join() : ''}>
       <canvas ref={cv} tabIndex={0} role="img" aria-label={label} aria-describedby="bim-3d-keys" data-testid="bim-canvas" />
       <span id="bim-3d-keys" hidden>{tr('ws.bim.keys')}</span>
       {tip ? <div className="bim-tip" role="tooltip" style={{ left: tip.x + 12, top: tip.y + 12 }} data-testid="bim-tip">{labelOf ? labelOf(tip.id) : '#' + tip.id}</div> : null}

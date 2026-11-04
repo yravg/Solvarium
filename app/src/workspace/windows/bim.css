@@ -131,4 +131,23 @@
 .bim-se-t tr.hl td { background: #FEF3C7; color: #171717; }
 .bim-rule-l { align-self: center; font-weight: 600; flex: 0 0 auto; }
 .bim-nomatch th, .bim-nomatch td { color: var(--text-3, #737373); }
+.bim-an { display: flex; flex-direction: column; flex: 1; min-height: 0; outline: none; }
+.bim-an:focus-visible { box-shadow: inset 0 0 0 2px var(--accent, #0A7473); }
+.bim-an .bim-be-tools { flex-wrap: wrap; gap: 4px; }
+.bim-an-disp { display: inline-flex; gap: 4px; align-items: center; font-size: 11px; }
+.bim-an-disp select { font: inherit; font-size: 11px; padding: 1px 4px; border: 1px solid var(--line-2, #D4D4D4); border-radius: 3px; background: var(--panel, #fff); color: var(--text, #171717); }
+.bim-an input[type=range] { flex: 0 1 220px; min-width: 80px; accent-color: var(--accent, #0A7473); }
+.bim-an-date { font-size: 11.5px; font-variant-numeric: tabular-nums; min-width: 78px; }
+.bim-an-steps { display: inline-flex; border: 1px solid var(--line-2, #D4D4D4); border-radius: 4px; overflow: hidden; }
+.bim-an-steps button { border: 0; background: var(--panel, #fff); color: var(--text, #171717); font: inherit; font-size: 11px; padding: 2px 8px; cursor: pointer; }
+.bim-an-steps button[aria-pressed="true"] { background: var(--accent, #0A7473); color: #fff; }
+.bim-an-legend { margin: 0; padding: 3px 8px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: 11px; border-bottom: 1px solid var(--line, #E5E5E5); color: var(--text-2, #525252); }
+.bim-an-legend span { display: inline-flex; gap: 5px; align-items: center; }
+.bim-an-legend b { color: var(--text, #171717); font-variant-numeric: tabular-nums; }
+.bim-an-legend em { font-style: normal; color: var(--text-3, #737373); }
+.bim-sw { width: 10px; height: 10px; border-radius: 2px; border: 1px solid rgba(0,0,0,.25); display: inline-block; }
+.bim-se-t tr.st-progress td:last-child { color: #B45309; font-weight: 600; }
+.bim-se-t tr.st-done td:last-child { color: var(--text-2, #525252); }
+.bim-cv { position: relative; }
+.bim-sv { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 2; margin: 0; padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; background: var(--panel, #fff); color: var(--text, #171717); border: 1px solid var(--line-2, #D4D4D4); box-shadow: 0 2px 8px rgba(0,0,0,.12); white-space: nowrap; max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; }
 @media (prefers-reduced-motion: reduce) { .bim-ws * { transition: none !important; } }
