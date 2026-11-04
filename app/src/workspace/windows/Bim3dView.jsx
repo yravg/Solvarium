@@ -5,7 +5,7 @@ import React from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { tr } from '../../i18n/index.js';
-import { buildModel, boundsOf, viewPose, setRenderMode, setOpacity, select, elementAt, disposeModel } from '../../bim/scene3d.js';
+import { buildModel, boundsOf, viewPose, setRenderMode, setOpacity, select, setHidden, elementAt, disposeModel } from '../../bim/scene3d.js';
 
 const BUTTONS = {
   nav: { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN },
@@ -15,7 +15,7 @@ const BUTTONS = {
   select: { LEFT: null, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }, // left drag stays free for window select (BIM-151)
 };
 
-const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, render, opacity, selected, onPick, onError }, ref) {
+const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, render, opacity, selected, hidden, onPick, onError }, ref) {
   const wrap = React.useRef(null), cv = React.useRef(null), s = React.useRef(null);
   const [view, setView] = React.useState('Isometric'), [tris, setTris] = React.useState(0);
 
@@ -72,6 +72,7 @@ const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, ren
   React.useEffect(() => { const c = s.current; if (c) { setRenderMode(c.model, render); c.draw(); } }, [render, meshes]);
   React.useEffect(() => { const c = s.current; if (c) { setOpacity(c.model, opacity); c.draw(); } }, [opacity, meshes]);
   React.useEffect(() => { const c = s.current; if (c) { select(c.model, selected); c.draw(); } }, [selected, meshes]);
+  React.useEffect(() => { const c = s.current; if (c && hidden) { setHidden(c.model, hidden); c.draw(); } }, [hidden, meshes]);
   React.useImperativeHandle(ref, () => ({ view: (name) => s.current && s.current.go(name) }), []);
 
   return (

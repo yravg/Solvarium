@@ -14,6 +14,8 @@ import { MAX_BYTES } from '../logic/ifcBind.js';
 import { openIfc as openInWorker, LICENCE } from '../../bim/ifcClient.js';
 import { VIEWS, RENDER_MODES } from '../../bim/scene3d.js';
 import Bim3dView from './Bim3dView.jsx';
+import BimExplorer from './BimExplorer.jsx';
+import BimProps from './BimProps.jsx';
 import './bim.css';
 
 const MENU_BUILT = ['Exchange', 'New from IFC'];
@@ -45,9 +47,10 @@ function DockTabs({ side, value, onChange }) {
   );
 }
 
-function DockBody({ side, name }) {
+function DockBody({ side, name, children }) {
   const d = DOCKS.find(x => x[0] === name);
-  return <div className="bim-dbody" data-testid={'bim-' + side + '-body'}><p className="bim-note">{tr('ws.bim.dock_empty', { d: name, s: d[3] })}</p></div>;
+  const body = d[3] !== 'built' ? <p className="bim-note">{tr('ws.bim.dock_empty', { d: name, s: d[3] })}</p> : children || <p className="bim-note">{tr('ws.bim.dock_wait', { d: name })}</p>;
+  return <div className={'bim-dbody' + (d[3] === 'built' && children ? ' fill' : '')} data-testid={'bim-' + side + '-body'}>{body}</div>;
 }
 
 export default function F187Window({ api }) {
@@ -71,17 +74,22 @@ export default function F187Window({ api }) {
       if (f.size > MAX_BYTES) throw Object.assign(new Error('too large'), { code: 'size' });
       setBusy(f.name);
       const m = await openInWorker(await f.arrayBuffer()); // the engine runs in its own worker (bim/ifc.worker.js)
-      setSel([]); setPop('');
-      setModel({ name: f.name, schema: m.schema, meshes: m.meshes, close: m.close });
+      setSel([]); setPop(''); setHidden(new Set());
+      setModel({ name: f.name, schema: m.schema, meshes: m.meshes, data: { spatial: m.spatial, index: m.index }, props: m.props, close: m.close });
       put({ view: VIEW_TABS[0] });
     } catch (x) {
       setErr(tr(ERR[x && x.code] || 'ws.bim.err_other', { f: f.name, m: (x && x.message) || String(x) }));
     } finally { setBusy(''); }
   };
+  const [hidden, setHidden] = React.useState(() => new Set());
   const pick = React.useCallback((id) => {
     setSel(id == null ? [] : [id]);
     setMsg(id == null ? '' : tr('ws.bim.picked', { id }));
   }, []);
+  const selectIds = React.useCallback((ids) => { setSel(ids); setMsg(ids.length === 1 ? tr('ws.bim.picked', { id: ids[0] }) : tr('ws.bim.selected_n', { n: ids.length })); }, []);
+  const dockFor = (name) => (!model ? null
+    : name === 'Building Explorer' ? <BimExplorer key={model.name + model.meshes.length} data={model.data} hidden={hidden} onHidden={setHidden} selected={sel} onSelect={selectIds} />
+    : name === 'Properties' ? <BimProps selected={sel} read={model.props} /> : null);
 
   const importLayout = async (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = '';
@@ -104,7 +112,7 @@ export default function F187Window({ api }) {
     if (busy) return <p className="bim-busy" role="status" data-testid="bim-busy">{tr('ws.bim.opening', { f: busy })}</p>;
     if (!model) return <div className="bim-empty"><b>{tr('ws.bim.no_model_t')}</b><span>{tr('ws.bim.no_model')}</span><button type="button" className="bim-btn" data-testid="bim-open-ifc" onClick={() => ifcRef.current && ifcRef.current.click()}>{tr('ws.bim.open_ifc')}</button></div>;
     if (lay.view !== VIEW_TABS[0]) return <p className="bim-note">{tr('ws.bim.view_later', { v: lay.view })}</p>;
-    return <Bim3dView ref={view3d} meshes={model.meshes} label={tr('ws.bim.canvas', { f: model.name, n: model.meshes.length })} mode={mode} render={render} opacity={opacity} selected={sel} onPick={pick}
+    return <Bim3dView ref={view3d} meshes={model.meshes} label={tr('ws.bim.canvas', { f: model.name, n: model.meshes.length })} mode={mode} render={render} opacity={opacity} selected={sel} hidden={hidden} onPick={pick}
       onError={(x) => { setModel(null); setErr(tr('ws.bim.err_webgl', { m: (x && x.message) || String(x) })); }} />;
   };
   const tab = BIM_RIBBON.find(t => t[0] === lay.tab);
@@ -141,7 +149,7 @@ export default function F187Window({ api }) {
         {msg ? <p className="bim-msg" role="status" data-testid="bim-msg">{msg}</p> : null}
         {!p ? <p className="bim-msg" data-testid="bim-no-project">{tr('ws.bim.no_project')}</p> : null}
         <div className="bim-body" style={{ gridTemplateColumns: cols }}>
-          {lay.show.left ? <div className="bim-dock l" data-testid="bim-left"><DockBody side="left" name={lay.left} /><DockTabs side="left" value={lay.left} onChange={v => put({ left: v })} /></div> : null}
+          {lay.show.left ? <div className="bim-dock l" data-testid="bim-left"><DockBody side="left" name={lay.left}>{dockFor(lay.left)}</DockBody><DockTabs side="left" value={lay.left} onChange={v => put({ left: v })} /></div> : null}
           <div className="bim-center">
             <div className="bim-vtabs" role="tablist" aria-label={tr('ws.bim.views')}>{VIEW_TABS.map(v => <button type="button" key={v} role="tab" aria-selected={v === lay.view} data-testid={'bim-view-' + slug(v)} onClick={() => put({ view: v })}>{v}</button>)}</div>
             <div className="bim-vtl" role="toolbar" aria-label={tr('ws.bim.tools')}>
@@ -158,7 +166,7 @@ export default function F187Window({ api }) {
             <div className="bim-cv" data-testid="bim-center">{centre()}</div>
             {model ? <p className="bim-credit" data-testid="bim-credit">{model.name} ({model.schema}) · {tr('ws.bim.credit')} <a href={LICENCE.licence} target="_blank" rel="noopener noreferrer">{tr('ws.bim.licence')}</a> · <a href={LICENCE.notice} target="_blank" rel="noopener noreferrer">NOTICE</a></p> : null}
           </div>
-          {lay.show.right ? <div className="bim-dock r" data-testid="bim-right"><DockTabs side="right" value={lay.right} onChange={v => put({ right: v })} /><DockBody side="right" name={lay.right} /></div> : null}
+          {lay.show.right ? <div className="bim-dock r" data-testid="bim-right"><DockTabs side="right" value={lay.right} onChange={v => put({ right: v })} /><DockBody side="right" name={lay.right}>{dockFor(lay.right)}</DockBody></div> : null}
         </div>
         {lay.show.bottom ? <div className="bim-dock b" data-testid="bim-bottom"><DockTabs side="bottom" value={lay.bottom} onChange={v => put({ bottom: v })} /><DockBody side="bottom" name={lay.bottom} /></div> : null}
       </>}

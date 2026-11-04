@@ -140,6 +140,7 @@
     "test:bim-engine": "node scripts/test-bim-engine.mjs",
     "test:bim-ribbon": "node scripts/test-bim-ribbon.mjs",
     "test:bim-scene": "node scripts/test-bim-scene.mjs",
+    "test:bim-explorer": "node scripts/test-bim-explorer.mjs",
     "test:f187-ui": "node scripts/test-f187-ui.mjs",
     "test:tracker": "node scripts/test-tracker.mjs",
     "test:signin-ticket": "node --no-warnings scripts/test-signin-ticket.mjs",
