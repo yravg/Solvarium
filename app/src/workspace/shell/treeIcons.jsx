@@ -95,6 +95,9 @@ const ICONS = {
   project: projectB, folder: folder(Y), document: book(P), failed: `<circle cx="12" cy="12" r="9" fill="${R}" ${sk}/><path d="M8 8l8 8M16 8l-8 8" fill="none" stroke="${W}" stroke-width="2" stroke-linecap="round"/>`,
   // the generic table of a launcher without a picture of its own
   table: table(Y),
+  // community channels
+  bug: `<path d="M7 9h10v6a5 5 0 0 1-10 0z" fill="${R}" ${sk}/><circle cx="12" cy="6.5" r="3" fill="${K}"/>` + ln('M12 9v11M7 12H3M21 12h-4M7 17H4M20 17h-3M9 4L7 2M15 4l2-2'),
+  cube: `<path d="M12 2l9 5-9 5-9-5z" fill="${O}" ${sk}/><path d="M3 7v10l9 5V12z" fill="${Y}" ${sk}/><path d="M21 7v10l-9 5V12z" fill="${B}" ${sk}/>`,
 };
 
 /** <TI n="gantt" s={22} /> : the coloured picture of a launcher or tree row; an unknown name draws the generic table */
