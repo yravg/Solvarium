@@ -1,15 +1,25 @@
 // F187 BIM workspace (IFC / BIM 3D, docs/roadmap/ifc-bim-3d.md step 3; board BM12 in docs/design/ifc3d-canvas; matrix BIM-110 to BIM-116):
 // the reference product's ten-tab ribbon (logic/bimRibbon.js, one source with the canvas), File menu with the Exchange page, left / right /
 // bottom docks with their tabs, and the centre view tabs and 3D toolbar. A command whose stage is not 'built' stays visible and focusable,
-// aria-disabled, with its stage and matrix row in the tooltip. Built here: View > Workspace (Windows, Export / Import / Reset Layout); the
-// layout lives in this browser (api.prefs). The 3D view, Building Explorer and properties fill in steps 3a and 4 (bim/engine.js).
+// aria-disabled, with its stage and matrix row in the tooltip. Built: View > Workspace (Windows, Export / Import / Reset Layout; the layout
+// lives in this browser, api.prefs) and, step 3a, File > New from IFC with the 3D view (Bim3dView.jsx) and its toolbar modes, fit, views,
+// render mode and opacity. Building Explorer and properties fill in step 4 (bim/engine.js spatialTree / properties).
 import React from 'react';
 import { tr, addStrings, useLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/bim.js';
 import { G } from '../shell/glyphs.jsx';
 import { downloadFile } from '../../util/download.js';
 import { BIM_RIBBON, APP_MENU, DOCKS, VIEW_TABS, VIEW_TOOLS, cleanLayout, DEFAULT_LAYOUT, LAYOUT_KIND } from '../logic/bimRibbon.js';
+import { MAX_BYTES } from '../logic/ifcBind.js';
+import { loadEngine, openModel, meshes as meshesOf, LICENCE } from '../../bim/engine.js';
+import { VIEWS, RENDER_MODES } from '../../bim/scene3d.js';
+import Bim3dView from './Bim3dView.jsx';
 import './bim.css';
+
+const MENU_BUILT = ['Exchange', 'New from IFC'];
+const MODES = { 'Navigation Mode': 'nav', 'Selection Mode': 'select', Pan: 'pan', Zoom: 'zoom', 'Rotate Mode': 'rotate' };
+const POPS = ['Render Mode', 'Predefined Views', 'Opacity'];
+const ERR = { engine: 'ws.bim.err_engine', schema: 'ws.bim.err_schema', broken: 'ws.bim.err_broken', size: 'ws.bim.err_size' };
 
 addStrings(strings);
 
@@ -17,11 +27,11 @@ const SIDES = ['left', 'right', 'bottom'];
 const docksOf = (side) => DOCKS.filter(d => d[1] === side);
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-function Cmd({ c, onRun, size = 22 }) {
-  const [label, icon, row, stage] = c, live = stage === 'built';
+function Cmd({ c, onRun, size = 22, off = false, pressed }) {
+  const [label, icon, row, stage] = c, live = stage === 'built' && !off;
   return (
-    <button type="button" className="bim-cmd" data-testid={'bim-cmd-' + slug(label)} aria-disabled={live ? undefined : 'true'}
-      title={live ? label : tr('ws.bim.stage', { c: label, s: stage, r: row })} onClick={live ? () => onRun(label) : undefined}>
+    <button type="button" className="bim-cmd" data-testid={'bim-cmd-' + slug(label)} aria-disabled={live ? undefined : 'true'} aria-pressed={pressed}
+      title={live ? label : stage === 'built' ? tr('ws.bim.need_model', { c: label }) : tr('ws.bim.stage', { c: label, s: stage, r: row })} onClick={live ? () => onRun(label) : undefined}>
       <G n={'p6:' + icon} s={size} /><span>{label.split('/').join('/' + String.fromCharCode(0x200b))}</span>
     </button>
   );
@@ -48,6 +58,31 @@ export default function F187Window({ api }) {
   const fileRef = React.useRef(null);
   const put = (patch) => setLay(l => { const n = cleanLayout({ ...l, ...patch }); prefs.set('layout', n); return n; });
   const p = api.project();
+  // the opened model: geometry lives in memory only (engine.js); a new file or closing the window frees it
+  const [model, setModel] = React.useState(null), [busy, setBusy] = React.useState(''), [err, setErr] = React.useState('');
+  const [mode, setMode] = React.useState('nav'), [render, setRender] = React.useState(RENDER_MODES[0]), [opacity, setOpacity] = React.useState(100);
+  const [sel, setSel] = React.useState([]), [pop, setPop] = React.useState(''), ifcRef = React.useRef(null), view3d = React.useRef(null);
+  React.useEffect(() => () => { if (model) model.close(); }, [model]);
+  const openIfc = async (e) => {
+    const f = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    setErr(''); setMsg('');
+    try {
+      if (f.size > MAX_BYTES) throw Object.assign(new Error('too large'), { code: 'size' });
+      setBusy(f.name);
+      const [eng, buf] = await Promise.all([loadEngine(), f.arrayBuffer()]);
+      const m = openModel(eng, buf), parts = meshesOf(m);
+      setSel([]); setPop('');
+      setModel({ name: f.name, schema: m.schema, meshes: parts, close: m.close });
+      put({ view: VIEW_TABS[0] });
+    } catch (x) {
+      setErr(tr(ERR[x && x.code] || 'ws.bim.err_other', { f: f.name, m: (x && x.message) || String(x) }));
+    } finally { setBusy(''); }
+  };
+  const pick = React.useCallback((id) => {
+    setSel(id == null ? [] : [id]);
+    setMsg(id == null ? '' : tr('ws.bim.picked', { id }));
+  }, []);
 
   const importLayout = async (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = '';
@@ -62,6 +97,16 @@ export default function F187Window({ api }) {
     else if (label === 'Reset Layout') { put({ ...DEFAULT_LAYOUT, tab: lay.tab }); setMsg(tr('ws.bim.layout_reset')); } // docks and views; the ribbon stays on its tab
     else if (label === 'Export Layout') { const f = 'bim-layout.json'; downloadFile(f, JSON.stringify({ kind: LAYOUT_KIND, v: 1, layout: lay }, null, 2), 'application/json', { stamp: false }); setMsg(tr('ws.bim.layout_saved', { f })); }
     else if (label === 'Import Layout') fileRef.current && fileRef.current.click();
+    else if (MODES[label]) { setMode(MODES[label]); setPop(''); }
+    else if (label === 'Fit to Bounds') { setPop(''); view3d.current && view3d.current.view('Fit'); }
+    else if (POPS.includes(label)) setPop(x => (x === label ? '' : label));
+  };
+  const centre = () => {
+    if (busy) return <p className="bim-busy" role="status" data-testid="bim-busy">{tr('ws.bim.opening', { f: busy })}</p>;
+    if (!model) return <div className="bim-empty"><b>{tr('ws.bim.no_model_t')}</b><span>{tr('ws.bim.no_model')}</span><button type="button" className="bim-btn" data-testid="bim-open-ifc" onClick={() => ifcRef.current && ifcRef.current.click()}>{tr('ws.bim.open_ifc')}</button></div>;
+    if (lay.view !== VIEW_TABS[0]) return <p className="bim-note">{tr('ws.bim.view_later', { v: lay.view })}</p>;
+    return <Bim3dView ref={view3d} meshes={model.meshes} label={tr('ws.bim.canvas', { f: model.name, n: model.meshes.length })} mode={mode} render={render} opacity={opacity} selected={sel} onPick={pick}
+      onError={(x) => { setModel(null); setErr(tr('ws.bim.err_webgl', { m: (x && x.message) || String(x) })); }} />;
   };
   const tab = BIM_RIBBON.find(t => t[0] === lay.tab);
   const cols = [lay.show.left ? '240px' : '', 'minmax(0,1fr)', lay.show.right ? '250px' : ''].filter(Boolean).join(' ');
@@ -69,13 +114,15 @@ export default function F187Window({ api }) {
   return (
     <div className="bim-ws" data-testid="f187">
       <input ref={fileRef} type="file" hidden accept=".json,application/json" onChange={importLayout} data-testid="bim-layout-file" />
+      <input ref={ifcRef} type="file" hidden accept=".ifc" onChange={openIfc} data-testid="bim-ifc-file" />
       <div className="bim-rtabs" role="tablist" aria-label={tr('ws.bim.ribbon')}>
         <button type="button" className="bim-appb" aria-expanded={menu} data-testid="bim-file" onClick={() => setMenu(m => !m)}><G n="p6:projects" s={14} />{tr('ws.bim.file')}</button>
         {BIM_RIBBON.map(([n]) => <button type="button" key={n} role="tab" aria-selected={n === lay.tab} data-testid={'bim-tab-' + slug(n)} onClick={() => { put({ tab: n }); setMenu(false); }}>{n}</button>)}
       </div>
       {menu ? (
         <div className="bim-menu" data-testid="bim-menu">
-          <ul>{APP_MENU.map(m => <li key={m}><button type="button" aria-disabled={m === 'Exchange' ? undefined : 'true'} aria-current={m === 'Exchange' ? 'page' : undefined} title={m === 'Exchange' ? m : tr('ws.bim.stage', { c: m, s: 'B1', r: 'BIM-111' })}>{m}</button></li>)}</ul>
+          <ul>{APP_MENU.map(m => <li key={m}><button type="button" data-testid={'bim-menu-' + slug(m)} aria-disabled={MENU_BUILT.includes(m) ? undefined : 'true'} aria-current={m === 'Exchange' ? 'page' : undefined} title={MENU_BUILT.includes(m) ? m : tr('ws.bim.stage', { c: m, s: 'B1', r: 'BIM-111' })}
+            onClick={m === 'New from IFC' ? () => { setMenu(false); ifcRef.current && ifcRef.current.click(); } : undefined}>{m}</button></li>)}</ul>
           <div className="bim-exch" data-testid="bim-exchange">
             <h3>{tr('ws.bim.exchange_t')}</h3>
             <div className="bim-cards">{['exchange_p', 'exchange_i'].map(k => <section key={k}><b>{tr('ws.bim.' + k)}</b>{['export', 'import'].map(a => <button type="button" key={a} className="bim-btn" aria-disabled="true" title={tr('ws.bim.stage', { c: tr('ws.bim.' + a), s: 'B3', r: 'BIM-209' })}>{tr('ws.bim.' + a)}</button>)}</section>)}</div>
@@ -98,8 +145,19 @@ export default function F187Window({ api }) {
           {lay.show.left ? <div className="bim-dock l" data-testid="bim-left"><DockBody side="left" name={lay.left} /><DockTabs side="left" value={lay.left} onChange={v => put({ left: v })} /></div> : null}
           <div className="bim-center">
             <div className="bim-vtabs" role="tablist" aria-label={tr('ws.bim.views')}>{VIEW_TABS.map(v => <button type="button" key={v} role="tab" aria-selected={v === lay.view} data-testid={'bim-view-' + slug(v)} onClick={() => put({ view: v })}>{v}</button>)}</div>
-            <div className="bim-vtl" role="toolbar" aria-label={tr('ws.bim.tools')}>{VIEW_TOOLS.map(([l, i, s]) => <Cmd key={l} c={[l, i, 'BIM-150', s]} onRun={run} size={16} />)}</div>
-            <div className="bim-cv" data-testid="bim-center"><div className="bim-empty"><b>{tr('ws.bim.no_model_t')}</b><span>{tr('ws.bim.no_model')}</span></div></div>
+            <div className="bim-vtl" role="toolbar" aria-label={tr('ws.bim.tools')}>
+              {VIEW_TOOLS.map(([l, i, s]) => <Cmd key={l} c={[l, i, 'BIM-150', s]} onRun={run} size={16} off={!model} pressed={MODES[l] ? MODES[l] === mode : POPS.includes(l) ? pop === l : undefined} />)}
+              {model && pop ? (
+                <div className="bim-pop" data-testid="bim-pop" role="group" aria-label={pop}>
+                  {pop === 'Render Mode' ? RENDER_MODES.map(r => <button type="button" key={r} aria-pressed={r === render} data-testid={'bim-render-' + slug(r)} onClick={() => setRender(r)}>{r}</button>) : null}
+                  {pop === 'Predefined Views' ? VIEWS.map(v => <button type="button" key={v} data-testid={'bim-view3d-' + slug(v)} onClick={() => view3d.current && view3d.current.view(v)}>{v}</button>) : null}
+                  {pop === 'Opacity' ? <label>{tr('ws.bim.opacity', { p: opacity })}<input type="range" min="10" max="100" step="10" value={opacity} data-testid="bim-opacity" onChange={e => setOpacity(Number(e.target.value))} /></label> : null}
+                </div>
+              ) : null}
+            </div>
+            {err ? <p className="bim-err" role="alert" data-testid="bim-err">{err}</p> : null}
+            <div className="bim-cv" data-testid="bim-center">{centre()}</div>
+            {model ? <p className="bim-credit" data-testid="bim-credit">{model.name} ({model.schema}) · {tr('ws.bim.credit')} <a href={LICENCE.licence} target="_blank" rel="noopener noreferrer">{tr('ws.bim.licence')}</a> · <a href={LICENCE.notice} target="_blank" rel="noopener noreferrer">NOTICE</a></p> : null}
           </div>
           {lay.show.right ? <div className="bim-dock r" data-testid="bim-right"><DockTabs side="right" value={lay.right} onChange={v => put({ right: v })} /><DockBody side="right" name={lay.right} /></div> : null}
         </div>

@@ -1,0 +1,80 @@
+// IFC / BIM 3D step 3a (docs/roadmap/ifc-bim-3d.md, boards BM01 / BM16): the three.js scene of src/bim/scene3d.js, without a GPU.
+// Meshes in the shape engine.js meshes() returns become one three.js mesh per part, keyed by element; the bounds, fit and the
+// predefined views put the whole model in the frustum; render mode, opacity and the selection change the materials and undo cleanly.
+// Node only (fast gate).
+import * as THREE from 'three';
+import { buildModel, boundsOf, viewPose, VIEWS, RENDER_MODES, setRenderMode, setOpacity, select, elementAt, disposeModel } from '../src/bim/scene3d.js';
+
+let fails = 0;
+const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) fails++; };
+
+// two unit cubes: element 40 at the origin, element 41 moved 10 m along x by its matrix; 41 is half transparent red
+const cube = () => {
+  const g = new THREE.BoxGeometry(1, 1, 1).toNonIndexed();
+  const positions = g.attributes.position.array, normals = g.attributes.normal.array;
+  return { positions, normals, indices: Uint32Array.from({ length: positions.length / 3 }, (_, i) => i) };
+};
+const I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], T = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 10, 0, 0, 1];
+const meshes = [
+  { id: 40, parts: [{ ...cube(), matrix: I, color: { x: 0.8, y: 0.8, z: 0.8, w: 1 } }] },
+  { id: 41, parts: [{ ...cube(), matrix: T, color: { x: 1, y: 0, z: 0, w: 0.5 } }] },
+];
+
+console.log('model from engine meshes');
+const m = buildModel(meshes);
+ok(m.group.children.length === 2 && m.count === 2, 'one three.js mesh per part, two elements');
+ok(m.group.children.every(c => c.isMesh && typeof c.userData.id === 'number'), 'each mesh carries its element id');
+const b = boundsOf(m);
+ok(Math.abs(b.min.x + 0.5) < 1e-6 && Math.abs(b.max.x - 10.5) < 1e-6, 'bounds use the part matrix: x from -0.5 to 10.5');
+ok(m.group.children[1].material.transparent && Math.abs(m.group.children[1].material.opacity - 0.5) < 1e-6, 'the IFC colour alpha is kept');
+
+console.log('fit and predefined views');
+ok(VIEWS.join() === 'Top,Bottom,Front,Back,Left,Right,Isometric', 'seven predefined views');
+const cam = new THREE.PerspectiveCamera(45, 1.5, 0.01, 1e5);
+const inFrustum = (pose) => {
+  cam.position.copy(pose.position); cam.up.set(0, 1, 0); cam.lookAt(pose.target); cam.near = pose.near; cam.far = pose.far; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  const f = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+  return [b.min, b.max, new THREE.Vector3(b.min.x, b.max.y, b.max.z), new THREE.Vector3(b.max.x, b.min.y, b.min.z)].every(p => f.containsPoint(p));
+};
+for (const v of VIEWS) ok(inFrustum(viewPose(b, v, cam)), v + ': the whole model in view');
+const top = viewPose(b, 'Top', cam), center = b.getCenter(new THREE.Vector3());
+ok(top.target.distanceTo(center) < 1e-6 && top.position.y > center.y + 1 && Math.abs(top.position.x - center.x) < 1e-3, 'Top looks down on the centre');
+const front = viewPose(b, 'Front', cam);
+ok(front.position.z > center.z + 1 && Math.abs(front.position.y - center.y) < 1e-3, 'Front looks along -z');
+cam.position.set(30, 5, -2);
+const fit = viewPose(b, 'Fit', cam, center);
+const d0 = new THREE.Vector3(30, 5, -2).sub(center).normalize(), d1 = fit.position.clone().sub(center).normalize();
+ok(d0.distanceTo(d1) < 1e-6 && inFrustum(fit), 'Fit keeps the viewing direction and frames the model');
+ok(viewPose(new THREE.Box3(), 'Fit', cam) === null, 'an empty model has no pose');
+
+console.log('render mode, opacity, selection');
+ok(RENDER_MODES.join() === 'Shaded,Wireframe,Shaded with edges', 'three render modes');
+setRenderMode(m, 'Wireframe');
+ok(m.group.children.every(c => c.material.wireframe), 'Wireframe');
+setRenderMode(m, 'Shaded with edges');
+ok(m.group.children.every(c => !c.material.wireframe && c.children.some(k => k.isLineSegments && k.visible)), 'Shaded with edges adds edge lines');
+setRenderMode(m, 'Shaded');
+ok(m.group.children.every(c => !c.material.wireframe && c.children.every(k => !k.visible)), 'Shaded hides the edges again');
+setOpacity(m, 40);
+ok(Math.abs(m.group.children[0].material.opacity - 0.4) < 1e-6 && Math.abs(m.group.children[1].material.opacity - 0.2) < 1e-6 && m.group.children[0].material.transparent, 'opacity 40 % times the IFC alpha');
+setOpacity(m, 100);
+ok(m.group.children[0].material.opacity === 1 && !m.group.children[0].material.transparent, 'opacity 100 % is opaque again');
+setOpacity(m, 3);
+ok(Math.abs(m.group.children[0].material.opacity - 0.1) < 1e-6, 'opacity is never below 10 %');
+setOpacity(m, 100);
+const before = m.group.children[0].material;
+select(m, [40]);
+ok(m.group.children[0].material !== before && m.group.children[0].material === m.highlight && m.group.children[1].material !== m.highlight, 'selected element drawn with the highlight');
+select(m, []);
+ok(m.group.children[0].material === before, 'clearing the selection restores the material');
+setRenderMode(m, 'Wireframe'); select(m, [41]);
+ok(m.highlight.wireframe, 'the highlight follows the render mode');
+setRenderMode(m, 'Shaded'); select(m, []);
+const ray = new THREE.Raycaster(new THREE.Vector3(10, 0, 20), new THREE.Vector3(0, 0, -1));
+ok(elementAt(m, ray) === 41, 'a ray finds the element id');
+ok(elementAt(m, new THREE.Raycaster(new THREE.Vector3(5, 50, 20), new THREE.Vector3(0, 0, -1))) === null, 'a ray that misses gives null');
+disposeModel(m);
+ok(m.group.children.length === 0, 'dispose empties the group');
+
+console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
+process.exit(fails ? 1 : 0);
