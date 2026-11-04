@@ -34,6 +34,13 @@ ok(sc.passRate === 100, 'construction: every template passes the gate (' + sc.pa
 ok(R.slice(1).every(r => r.profile.tier === 0 && r.profile.baseline === 'none'), 'PSPLIB files: no baseline, D0');
 ok(R.slice(1).every(r => r.templates.every(t => t.pass || t.rules.length)), 'a failing template names its rule');
 
+console.log('D1 (baseline, no resources or cost): no page fails the gate (R12 kept: fallbacks switch to D0/D1 KPIs)');
+const D1 = { ...P, resources: [], activities: P.activities.map(a => ({ ...a, req: {} })) }, r1 = stressOne({ label: 'd1', project: D1, meta: {} }, T), s1 = summarise([r1]);
+ok(r1.profile.tier === 1 && r1.crashes.length === 0, 'construction without resources = D1, zero crashes');
+ok(s1.passRate === 100, 'D1: every template passes the gate (' + s1.passRate + ' %, failing ' + r1.templates.filter(t => !t.pass).length + ')');
+const D0 = { ...D1, activities: D1.activities.map(({ blStart, blFinish, ...a }) => a) }, s0 = summarise([stressOne({ label: 'd0', project: D0, meta: {} }, T)]);
+ok(s0.crashes === 0, 'D0 (logic only): zero crashes, pass ' + s0.passRate + ' %');
+
 console.log('report helpers');
 ok(/^[0-9a-f]{10}$/.test(hashOf('any name.xer')) && hashOf('a') !== hashOf('b'), 'file names become 10-hex hashes');
 const L = lessonsOf(R);
