@@ -33,8 +33,9 @@ const T = {
   riskT: ['C32', 'Risk list', { form: 'table' }], look: ['C40', 'Look-ahead', {}], stageT: ['C52', 'Stuck items', { form: 'table' }],
   diffT: ['C22', 'Version changes', { form: 'table' }],
 };
-// D0 fallbacks every scheduled project has, appended to each slot
-const FALL = { status: ['dcma', 'prog', 'over'], cause: ['floatR', 'heat', 'net', 'spark', 'dur', 'scat'], action: ['dcmaT', 'progT', 'floatT'] };
+// fallbacks appended to each slot (D0, plus the D1 KPIs fin / slip)
+const FALL = { status: ['dcma', 'prog', 'over', 'fin', 'slip'], // fin / slip: so a project without resources still fills 3 status slots (R12)
+  cause: ['floatR', 'heat', 'net', 'spark', 'dur', 'scat'], action: ['dcmaT', 'progT', 'floatT'] };
 
 // id, question, [status x2], [cause x2], action
 export const QUESTIONS = [
