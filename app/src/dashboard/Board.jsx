@@ -45,8 +45,21 @@ function pngOf(text, w, h, name) {
 }
 const savePng = (svg, name) => pngOf(svgText(svg), +svg.getAttribute('width'), +svg.getAttribute('height'), name);
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-/** D13 page PNG: the whole page as one SVG, laid out as on screen: the header line, then every tile (frame, its chart SVG, each word of
- *  its text where the browser laid it out, in its style, clipped to the tile). shortcut: HTML borders and fills inside a tile (KPI cells, table rules) are not drawn; draw them when the image needs them */
+const inked = (c) => !!c && c !== 'transparent' && !/^rgba\(.*,\s*0\)$/.test(c);
+const SIDES = [['Top', (k, w) => [k.left, k.top + w / 2, k.right, k.top + w / 2]], ['Right', (k, w) => [k.right - w / 2, k.top, k.right - w / 2, k.bottom]],
+  ['Bottom', (k, w) => [k.left, k.bottom - w / 2, k.right, k.bottom - w / 2]], ['Left', (k, w) => [k.left + w / 2, k.top, k.left + w / 2, k.bottom]]];
+/** the fill and borders of one HTML element inside a tile (KPI cells, table rules, milestone dots, card frames) as SVG; X, Y map screen to page */
+function boxSvg(e, X, Y) {
+  const k = e.getBoundingClientRect(); if (!k.width || !k.height) return '';
+  const cs = getComputedStyle(e), rx = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, k.width / 2, k.height / 2), out = [];
+  if (inked(cs.backgroundColor)) out.push(`<rect x="${X(k.left)}" y="${Y(k.top)}" width="${k.width}" height="${k.height}" rx="${rx}" fill="${cs.backgroundColor}"/>`);
+  const side = SIDES.map(([s, f]) => { const w = cs['border' + s + 'Style'] === 'none' ? 0 : parseFloat(cs['border' + s + 'Width']) || 0, c = cs['border' + s + 'Color']; return w && inked(c) ? { w, c, f } : null; });
+  if (side.every(s => s && s.w === side[0].w && s.c === side[0].c)) { const w = side[0].w; out.push(`<rect x="${X(k.left + w / 2)}" y="${Y(k.top + w / 2)}" width="${k.width - w}" height="${k.height - w}" rx="${Math.max(0, rx - w / 2)}" fill="none" stroke="${side[0].c}" stroke-width="${w}"/>`); } // one frame, rounded as on screen
+  else for (const s of side) if (s) { const [x1, y1, x2, y2] = s.f(k, s.w); out.push(`<line x1="${X(x1)}" y1="${Y(y1)}" x2="${X(x2)}" y2="${Y(y2)}" stroke="${s.c}" stroke-width="${s.w}"/>`); }
+  return out.join('');
+}
+/** D13 page PNG: the whole page as one SVG, laid out as on screen: the header line, then every tile (frame, the fills and borders of its
+ *  HTML parts, its chart SVG, each word of its text where the browser laid it out, in its style, clipped to the tile) */
 function pageSvg(grid, head) {
   const g = grid.getBoundingClientRect(), H = 30, w = Math.ceil(g.width), h = Math.ceil(g.height) + H;
   const rg = document.createRange();
@@ -54,6 +67,7 @@ function pageSvg(grid, head) {
   [...grid.querySelectorAll('section.dshb-tile')].forEach((s, i) => {
     const r = s.getBoundingClientRect(), X = (v) => (v - g.left).toFixed(1), Y = (v) => (v - g.top + H).toFixed(1);
     out.push(`<clipPath id="t${i}"><rect x="${X(r.left)}" y="${Y(r.top)}" width="${r.width}" height="${r.height}" rx="6"/></clipPath><g clip-path="url(#t${i})"><rect x="${X(r.left)}" y="${Y(r.top)}" width="${r.width}" height="${r.height}" rx="6" fill="#fff" stroke="#D4D4D4"/>`);
+    for (const e of s.querySelectorAll('*')) if (!e.closest('svg, .tm, .dshb-grip, .dshb-menu, .dshb-ghost, .dshb-corner')) out.push(boxSvg(e, X, Y));
     for (const c of s.querySelectorAll('svg.dshb-ch')) { const k = c.getBoundingClientRect(), n = c.cloneNode(true); n.setAttribute('x', X(k.left)); n.setAttribute('y', Y(k.top)); out.push(new XMLSerializer().serializeToString(n)); }
     for (let tw = document.createTreeWalker(s, NodeFilter.SHOW_TEXT), n = tw.nextNode(); n; n = tw.nextNode()) {
       const e = n.parentElement; if (e.closest('svg, .tm, .dshb-grip, .dshb-menu, .dshb-ghost')) continue;

@@ -137,6 +137,21 @@ try {
     const buf = readFileSync(pf), gw = await pg.$eval('[data-testid="dash-grid"]', el => el.getBoundingClientRect().width), gh = await pg.$eval('[data-testid="dash-grid"]', el => el.getBoundingClientRect().height);
     const [pw, ph] = [buf.readUInt32BE(16), buf.readUInt32BE(20)];
     ok(buf.toString('latin1', 1, 4) === 'PNG' && Math.abs(pw - 2 * Math.ceil(gw)) <= 2 && ph >= 2 * Math.ceil(gh), 'the PNG is the whole grid at 2x (' + pw + ' x ' + ph + ')');
+    // borders and fills inside a tile as on screen: a KPI cell's coloured left border and a tile's header rule (no text at either point)
+    const pts = await pg.evaluate(() => {
+      const g = document.querySelector('[data-testid="dash-grid"]').getBoundingClientRect(), at = (x, y) => [Math.round((x - g.left) * 2), Math.round((y - g.top + 30) * 2)];
+      const kp = document.querySelector('[data-testid="dash-grid"] .dshb-kstrip .kp'), th = document.querySelector('[data-testid="dash-grid"] section.dshb-tile .th');
+      const k = kp && kp.getBoundingClientRect(), h = th.getBoundingClientRect();
+      return { kp: k ? at(k.left + 2, k.top + k.height / 2) : null, th: at(h.left + h.width * 0.6, h.bottom - 0.5) };
+    });
+    const px = await pg.evaluate(async ([src, list]) => {
+      const img = new Image(); img.src = src; await img.decode();
+      const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const c = cv.getContext('2d'); c.drawImage(img, 0, 0);
+      return list.map(p => (p ? [...c.getImageData(p[0], p[1], 1, 1).data].slice(0, 3) : null));
+    }, ['data:image/png;base64,' + buf.toString('base64'), [pts.kp, pts.th]]);
+    const inked = (c) => !!c && c.some(v => v < 245);
+    ok(pts.kp && inked(px[0]), 'the page PNG draws the KPI cell border, as the screen (' + JSON.stringify(px[0]) + ')');
+    ok(inked(px[1]), 'the page PNG draws the tile header rule (' + JSON.stringify(px[1]) + ')');
   }
   ok(await pg.locator('[data-testid="dash-x-svg"]').count() === 1, 'SVG stays one file per tile; each tile menu keeps its own PNG and SVG');
   await pg.click('[data-testid="dash-export-btn"]');
