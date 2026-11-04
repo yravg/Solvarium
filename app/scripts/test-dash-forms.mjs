@@ -46,7 +46,7 @@ const FLOORED = new Set(['tk', 'tx', 'ddt', 'lg', 'lb', 'vl', 'dl', 'cv']);
 console.log('every form key has its own drawing; Chart.jsx dispatches to it');
 {
   eq(FORM_KEYS.filter(f => !NATIVE.includes(f)).sort(), [...DRAWN].sort(), 'forms/index.js draws exactly the forms Chart.jsx does not draw itself');
-  ok(DRAWN.length === 19 && FORM_KEYS.length === 30, '19 drawings in forms/, 30 form keys (25 + 5 dense)');
+  ok(DRAWN.length === 22 && FORM_KEYS.length === 33, '22 drawings in forms/, 33 form keys (25 + 5 dense + 3 AUTO-DASH)');
   const chart = src('../src/dashboard/Chart.jsx');
   ok(/else if \(FORM_DRAW\[desc\.form\]\)/.test(chart) && chart.indexOf('FORM_DRAW[desc.form]') < chart.indexOf("desc.form === 'pie'"), 'Chart.jsx draws a forms/ form before any of its own renderers');
   ok(/else if \(desc\.form === 'ranked'\) body = <HBars/.test(chart) && !/'tornado'|'progress'|'chips'/.test(chart.split('function Chart(')[1] || chart.slice(chart.indexOf('export default function Chart'))), 'HBars only draws ranked (tornado, progress, chips have their own)');
@@ -109,8 +109,8 @@ console.log('the Format block (DFS-032): series colour, legend, sort / top N, ru
 
 console.log('DFS-031: the dense forms are catalogue rows C44-C48 with a query each, values checked on the construction demo');
 {
-  eq(CATALOGUE.slice(43).map(c => [c.id, c.description.form]), [['C44', 'heatmap'], ['C45', 'smallmultiples'], ['C46', 'sparktable'], ['C47', 'bullet'], ['C48', 'kpispark']], 'C44-C48');
-  eq(FORMS.slice(26).map(f => f.form), ['heatmap', 'smallmultiples', 'sparktable', 'bullet', 'kpispark'], 'forms F27-F31');
+  eq(CATALOGUE.slice(43, 48).map(c => [c.id, c.description.form]), [['C44', 'heatmap'], ['C45', 'smallmultiples'], ['C46', 'sparktable'], ['C47', 'bullet'], ['C48', 'kpispark']], 'C44-C48');
+  eq(FORMS.slice(26, 31).map(f => f.form), ['heatmap', 'smallmultiples', 'sparktable', 'bullet', 'kpispark'], 'forms F27-F31');
   const B0 = E.buildConstruction(), s = E.solveCPM(B0), P = { ...B0, dataDate: 30 }, // the plan solved from day 0, read at a data date of day 30
     row = (id) => CATALOGUE.find(c => c.id === id).description.query;
   const rate = Object.fromEntries(P.resources.map(r => [r.id, r.rate || 0]));
@@ -138,6 +138,25 @@ console.log('DFS-031: the dense forms are catalogue rows C44-C48 with a query ea
   // C48: the cumulative cost, weekly; the last value is the budget at completion
   const k = evaluateQuery(P, s, row('C48'), ctx), BAC = Object.values(priced).reduce((t, x) => t + (x.td || 0) + (x.fixed || 0), 0);
   ok(Math.abs(k.series[0].pts.at(-1).v - BAC) < 1e-6, 'C48 cumulative cost ends at BAC ' + BAC.toFixed(1));
+}
+
+console.log('AD-60..63: the AUTO-DASH forms are catalogue rows C49-C54 and draw their own marks');
+{
+  const H = (form, res = sampleResult(form)) => draw(form, { desc: descOf(form), res, size: boxOf({ name: 'A1' }), dataDay: 35 });
+  eq(CATALOGUE.slice(48).map(c => [c.id, c.description.form, c.description.query.source]), [['C49', 'waterfall', 'bridge'], ['C50', 'waterfall', 'bridge'], ['C51', 'waterfall', 'bridge'], ['C52', 'stagebar', 'register'], ['C53', 'statusstrip', 'activities'], ['C54', 'mta', 'milestones']], 'C49-C54');
+  eq(FORMS.slice(31).map(f => f.form), ['stagebar', 'statusstrip', 'mta'], 'forms F32-F34');
+  const sb = H('stagebar');
+  ok(/data-form="stagebar"/.test(sb) && (sb.match(/class="bar"/g) || []).length >= 3 && !/<polygon/.test(sb), 'stage bar: horizontal bars, one per stage, not a funnel');
+  ok(/over \d+ d/.test(sb), 'stage bar: the age written beside the bar');
+  const ss = H('statusstrip'), shares = [...ss.matchAll(/data-share="([\d.]+)"/g)].map(m => +m[1]), rows = [];
+  for (let i = 0; i < shares.length; i += 3) rows.push(shares.slice(i, i + 3).reduce((t, x) => t + x, 0));
+  ok(/data-form="statusstrip"/.test(ss) && rows.length >= 2, 'status strip: one stacked bar per row');
+  ok(rows.every(t => Math.abs(t - 100) < 1e-6), 'status strip: each row sums to 100 % (' + rows.join(', ') + ')');
+  ok(/tabindex="0"[^>]*aria-label="[^"]+"|aria-label="[^"]+"[^>]*tabindex="0"/.test(ss), 'status strip: a row is a keyboard target with a name');
+  const mt = H('mta');
+  ok(/data-form="mta"/.test(mt) && /class="diag"/.test(mt), 'MTA: the 45 degree done line');
+  ok((mt.match(/class="ln"/g) || []).length >= 2, 'MTA: one line per milestone');
+  for (const f of ['stagebar', 'statusstrip', 'mta']) ok(/tabindex="0"/.test(H(f)), f + ': marks reachable by keyboard');
 }
 
 console.log('\n' + n + ' checks passed');

@@ -11,8 +11,9 @@ import { normalizeFormat } from './format.js';
 
 export const FORM_KEYS = ['histogram', 'stacked', 'line', 'scurve', 'banana', 'flow', 'availability', 'probtrend', 'distribution', 'scatter', 'tornado', 'pie',
   'trigger', 'timeloc', 'network', 'ganttstrip', 'kpi', 'progress', 'ranked', 'stepper', 'table', 'chips', 'notes', 'waterfall', 'picture',
-  'heatmap', 'smallmultiples', 'sparktable', 'bullet', 'kpispark']; // DFS-031 dense forms
-export const SOURCE_KEYS = ['cost', 'resource', 'material', 'cash', 'eva', 'risk', 'trend', 'dcma', 'milestones', 'float', 'activities', 'userfield', 'scenario', 'structure'];
+  'heatmap', 'smallmultiples', 'sparktable', 'bullet', 'kpispark', // DFS-031 dense forms
+  'stagebar', 'statusstrip', 'mta']; // AUTO-DASH AD-61..63
+export const SOURCE_KEYS = ['cost', 'resource', 'material', 'cash', 'eva', 'risk', 'trend', 'dcma', 'milestones', 'float', 'activities', 'userfield', 'scenario', 'structure', 'bridge', 'register'];
 export const PERIODS = ['day', 'week', 'month', 'project'];
 const SPLITS = ['costCentre', 'component', 'member'], OWNERS = ['project', 'phase', 'wbs', 'obs', 'activity'], SPENDS = ['income', 'expense', 'balance'], RAG = ['red', 'amber', 'green'];
 export const GRID_COLS = 12;
@@ -80,7 +81,7 @@ export function normalizeDescription(input) {
   if (input.v != null && input.v !== 1) return fail('unsupported description version ' + str(input.v, MAX.str));
   if (input.id == null || String(input.id).trim() === '') return fail('description id missing');
   const form = pick(input.form, [...FORM_KEYS, ADDIN], 'form'); if (form.err || !form.v) return fail(form.err || 'form missing');
-  const cat = input.catalogue == null ? { v: null } : typeof input.catalogue === 'string' && /^C(0[1-9]|[1-3]\d|4[0-8])$/.test(input.catalogue) ? { v: input.catalogue } : { err: "unknown catalogue row '" + str(input.catalogue, MAX.str) + "'" };
+  const cat = input.catalogue == null ? { v: null } : typeof input.catalogue === 'string' && /^C(0[1-9]|[1-4]\d|5[0-4])$/.test(input.catalogue) ? { v: input.catalogue } : { err: "unknown catalogue row '" + str(input.catalogue, MAX.str) + "'" };
   if (cat.err) return fail(cat.err);
   const q = normalizeQuery(input.query); if (!q.ok) return q;
   if ((form.v === ADDIN) !== (q.value.source === ADDIN)) return fail('form addin and query.source addin only come together');

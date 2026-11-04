@@ -9,6 +9,7 @@
 //     baseline   a schedule for query.baseline (overlay, milestone slip); alap: an ALAP schedule { S, F } (default: the engine's ALAP solve)
 //     usage, win the workload arrays and window of the Gantt (default schedule.usage, ceil(makespan)); uf: user field values (computeTable)
 //     revisions  [{ label, finishDay }] for the trend; findings: DCMA findings (default runHealth); tornado: [{ name, value }]
+//     versions   [{ label, report, S }] stored versions on this day grid (AD-63 MTA); none = a note, no invented history
 //     dash       the custom-page element context (dashboardCompose.js elementData) for the 'activities' counts
 //     shown      the plan on screen when it is not the CPM (levelled): C12 Possible x Feasible draws the CPM against it
 // Values are unrounded: options.decimals is applied by the renderer. Rows that cannot be evaluated yet return { series: [], note }.
@@ -39,7 +40,7 @@ const NOT_YET = {
   indices: 'The SPI / CPI trend needs stored EVA history (not kept yet)',
   structure: 'The 2D model draws in the Time x Location chart (F72), not on a tile',
 };
-const OWNER_OK = new Set(['cost', 'eva', 'userfield', 'milestones', 'float', 'activities', 'structure']); // sources whose builders read project.activities
+const OWNER_OK = new Set(['cost', 'eva', 'userfield', 'milestones', 'float', 'activities', 'structure', 'bridge']); // sources whose builders read project.activities
 const out = (series, unit = '', note) => (note ? { series, unit, note } : { series, unit });
 const noteOf = (r) => NOTE[r.note] || r.note || 'Nothing to show';
 const tag = (r, agg) => ({ ...r, series: r.series.map(s => ({ ...s, agg: s.agg || agg })) });
@@ -151,6 +152,7 @@ function dcma(p, s, q, env) {
   return indexed([one('Pass share', all ? (100 * c.pass) / all : 0), one('Pass', c.pass), one('Warn', c.warn), one('Fail', c.fail)], '%');
 }
 function milestones(p, s, q, env) {
+  if (q.measure === 'trend') return mta(p, s, env);
   const ms = p.activities.filter(a => a.dur === 0 && s.S[a.id] !== undefined).sort((a, b) => s.S[a.id] - s.S[b.id] || (a.id < b.id ? -1 : 1));
   const line = (name, f) => ({ name, pts: ms.map((a, i) => ({ t: i, v: f(a), label: a.name })) });
   const series = [line('Forecast', a => s.S[a.id])];
@@ -172,6 +174,7 @@ function activities(p, s, q, env) {
   const m = q.measure || 'status', dash = { TF: s.TF, usage: null, tornado: null, ...(env.dash || {}), project: p };
   if (NOT_YET[m]) return { note: NOT_YET[m] };
   if (m === 'location') return timeloc(p, s);
+  if (m === 'strip') return strips(p, s);
   if (m === 'gantt') return strip(p, s, q, env);
   if (m === 'compare') { // C12 Possible x Feasible: the CPM (unlimited resources) against the levelled plan on screen, per WBS or chosen activity
     const shown = env.shown && env.shown !== s && env.shown.S ? env.shown : null, rows = stripRows(p, s, q.ids), lv = shown ? stripRows(p, shown, q.ids) : rows;
@@ -294,7 +297,65 @@ function scenario(p) {
   const v = scenarioPoints(p); if (!v) return { note: 'no scenarios' };
   return indexed([{ name: 'Finish (working days)', pts: v.map((x, i) => ({ t: i, v: x.wd, label: x.name })) }, { name: 'Cost', pts: v.map((x, i) => ({ t: i, v: x.cost, label: x.name })) }], 'wd');
 }
-const SOURCES = { cost, resource, material, cash, eva, risk, trend, dcma, milestones, float, activities, userfield, scenario, structure };
+// ---------------------------------------------------------------- AUTO-DASH AD-60..63: bridges, register stages, status strip, MTA
+const at = (pts, t) => { let v = null; for (const x of pts || []) if (x.t <= t) v = x.v; return v; };
+const step = (label, v) => ({ label, v }), total = (label, v) => ({ label, v, total: true });
+const bridgeOut = (rows, unit) => indexed([{ name: 'Bridge', pts: rows.map((r, t) => ({ t, ...r })) }], unit);
+/** AD-60 waterfall steps. finish: baseline finish (0) -> the change of each WBS's critical activities -> forecast, in days from the baseline
+ *  finish (a residual "Logic and other" step keeps the sum exact); cost: BAC -> AC - EV at the data date -> EAC = BAC + AC - EV; cash: funding, expense, balance */
+function bridge(p, s, q, env) {
+  const m = q.measure || 'finish';
+  if (m === 'finish') {
+    const b = env.baseline; if (!b || !b.F) return { note: 'No baseline schedule given' };
+    const end = (F) => Math.max(0, ...Object.values(F).filter(Number.isFinite)), moved = s.makespan - end(b.F), by = new Map();
+    for (const a of placed(p, s)) if ((s.TF || {})[a.id] <= 0) {
+      const d = (s.F[a.id] - s.S[a.id]) - (b.F[a.id] != null && b.S[a.id] != null ? b.F[a.id] - b.S[a.id] : 0), k = a.wbs || '—';
+      if (d) by.set(k, (by.get(k) || 0) + d);
+    }
+    const rows = [...by].map(([k, v]) => step(k, v)), rest = moved - rows.reduce((t, r) => t + r.v, 0);
+    if (Math.abs(rest) > 1e-9) rows.push(step('Logic and other', rest));
+    return bridgeOut([total('Baseline finish', 0), ...rows, total('Forecast finish', moved)], 'd');
+  }
+  if (m === 'cost') {
+    const r = evaPane(p, s, env.priced, { startIso: env.startIso, day0: env.day0 }); if (!r.series) return r;
+    const dd = p.dataDate | 0, of = (n) => at((r.series.find(x => x.name === n) || {}).pts, dd), ac = of('AC'), ev = of('EV') || 0;
+    if (ac == null) return { note: 'No actual cost entered (F34)' };
+    const bac = Object.values(env.priced).reduce((t, c) => t + (c.td || 0) + (c.fixed || 0), 0);
+    return bridgeOut([total('Budget (BAC)', bac), step('Overrun to date (AC − EV)', ac - ev), total('Forecast (EAC)', bac + ac - ev)], '');
+  }
+  const r = cashFlowPanel(p, s, env.priced, env.startIso); if (!r.series) return r;
+  const last = (n) => { const x = r.series.find(y => y.name === n); return x && x.pts.length ? x.pts[x.pts.length - 1].v : 0; };
+  return bridgeOut([step('Funding', last('Funding')), step('Expense', -Math.abs(last('Expense'))), total('Balance', last('Funding') - Math.abs(last('Expense')))], '');
+}
+const AGE = 14; // AD-61: the age the stage bar counts as late, in days at the data date
+/** AD-61 the register (project.ext.REG = { stages?, items: [{ kind, stage, opened }] }, untrusted import data): items per stage, and how many
+ *  of them are older than AGE days at the data date. measure = one kind (RFI, Submittal, Permit, NCR). */
+function register(p, s, q) {
+  const reg = (p.ext && p.ext.REG) || {}, txt = (x) => (typeof x === 'string' && x.trim() ? x.trim().slice(0, 64) : null);
+  const items = (Array.isArray(reg.items) ? reg.items : []).filter(x => x && txt(x.stage) && Number.isFinite(x.opened) && (!q.measure || txt(x.kind) === q.measure));
+  if (!items.length) return { note: 'No register with stages (RFIs, submittals, permits) in this project' };
+  const stages = [...new Set([...(Array.isArray(reg.stages) ? reg.stages.map(txt).filter(Boolean) : []), ...items.map(x => txt(x.stage))])], dd = p.dataDate | 0;
+  return indexed([{ name: 'Items', pts: stages.map((label, t) => { const xs = items.filter(x => txt(x.stage) === label); return { t, v: xs.length, label, over: xs.filter(x => dd - x.opened > AGE).length }; }) }]);
+}
+/** AD-62: per WBS the share (%) of activities done / in progress / not started */
+function strips(p, s) {
+  const acts = placed(p, s).filter(a => a.kind !== 'LOE'); if (!acts.length) return { note: 'Nothing to show' };
+  const of = (a) => (a.status === 'Complete' || a.actFinish != null ? 0 : a.status === 'Active' || a.actStart != null || (progressPct(a) || 0) > 0 ? 1 : 2);
+  const wbs = [...new Set(acts.sort(byStart(s)).map(a => a.wbs || '—'))], n = wbs.map(w => [0, 0, 0]);
+  for (const a of acts) n[wbs.indexOf(a.wbs || '—')][of(a)]++;
+  return indexed(['Done', 'In progress', 'Not started'].map((name, k) => ({ name, pts: wbs.map((label, i) => ({ t: i, v: (100 * n[i][k]) / (n[i][0] + n[i][1] + n[i][2]), label })) })), '%');
+}
+const MTA_CAP = 8; // a tile reads up to 8 milestone lines: the ones that moved most
+/** AD-63: per milestone its forecast in each stored version (env.versions [{ label, report, S }], days on this grid), the current plan last */
+function mta(p, s, env) {
+  const vs = (env.versions || []).filter(v => v && v.S); if (vs.length < 2) return { note: 'needs at least two stored revisions' };
+  const ms = placed(p, s).filter(a => a.dur === 0).sort(byStart(s)), now = { label: 'Now', report: p.dataDate | 0, S: s.S };
+  const lines = ms.map(a => ({ name: a.name || a.id, pts: [...vs, now].filter(v => v.S[a.id] != null).map(v => ({ t: v.report, v: v.S[a.id], label: v.label })) })).filter(x => x.pts.length > 1);
+  if (!lines.length) return { note: 'No milestone in two stored versions' };
+  const span = (x) => Math.max(...x.pts.map(q => q.v)) - Math.min(...x.pts.map(q => q.v)), keep = new Set(lines.slice().sort((x, y) => span(y) - span(x)).slice(0, MTA_CAP));
+  return indexed(lines.filter(x => keep.has(x)), 'd');
+}
+const SOURCES = { cost, resource, material, cash, eva, risk, trend, dcma, milestones, float, activities, userfield, scenario, structure, bridge, register };
 
 // ---------------------------------------------------------------- periods and cumulative
 /** one series cut into [t0, t1) buckets (bucketize's day / week / calendar-month edges, or the whole span) and added up */

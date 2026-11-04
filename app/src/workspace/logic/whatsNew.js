@@ -39,6 +39,8 @@ export const RELEASES = [
       t('dash', 'dash-style', 'Pick Console or Poster under Style.')),
     e('AD-70', 'improved', 'Six chart forms on your project', 'Scatter, time-location, network, Gantt strip, durations and scenario comparison can be picked on the Form tab of a tile and draw from the open project. A large network keeps the critical path and its neighbours and says so; a project without the data says what is missing.',
       t('dash', 'dash-add-page', 'Add a tile, open Form and pick one of the six forms.')),
+    e('AD-60', 'new', 'Bridges, stage bars, status strips and milestone trends', 'Four more forms on the Form tab of a tile: a waterfall bridge (finish date against the baseline, cost to EAC, cash), a stage bar for permits, RFIs and submittals, a status strip per WBS row and milestone trend analysis from your stored versions. When the project lacks the data, the tile says what is missing.',
+      t('dash', 'dash-add-page', 'Add a tile, open Form and pick Waterfall, Stage bar, Status strip or Milestone trend.')),
   ] },
   { id: 'cpa-11', date: '2026-11-04', title: 'Community add-ins', entries: [
     e('CPA-5', 'new', 'Fragnet and EOT kit, Field progress capture', 'Install them from the Store; each opens from the Add-ins ribbon. Fragnet: a delay event becomes one fragnet activity before or after the activity it holds up, with the finish shift and a draft EOT notice for review; Accept inserts it as one undo step. Field progress: pick a CSV sheet, preview matched and refused rows, set the data date, then propose progress.',

@@ -65,6 +65,11 @@ const BUILD = {
   smallmultiples: () => ({ series: CREW.map((name, i) => { const v = FIXTURE.labour.hours.map((h, k) => Math.round(h * (0.25 + ((i * 7 + k) % 5) / 10)) / 8); return { ...weekly(name, v), cap: Math.round(0.85 * Math.max(...v)) }; }), unit: '' }),
   sparktable: () => ({ series: WBS.map(w => weekly(w.name, w.costPerWeek)), unit: '£k' }),
   bullet: () => idx([labelled('Actual %', WBS, w => w.percentDone), labelled('Planned %', WBS, (w) => Math.min(100, w.percentDone + (w.late ? 14 : w.percentDone ? 4 : 0)))], '%'),
+  // SYNTH: canvas A07-A09 numbers (AUTO-DASH)
+  stagebar: () => idx([{ name: 'Items', pts: [['Raised', 42, 0], ['With designer', 18, 9], ['Answered', 15, 0], ['Closed', 9, 0]].map(([label, v, over], t) => ({ t, v, label, over })) }]),
+  statusstrip: () => { const D = WBS.map(w => w.percentDone), P = D.map(d => (d >= 100 ? 0 : Math.min(100 - d, 20)));
+    return idx([labelled('Done', WBS, w => w.percentDone), { name: 'In progress', pts: WBS.map((w, i) => ({ t: i, v: P[i], label: w.name })) }, { name: 'Not started', pts: WBS.map((w, i) => ({ t: i, v: 100 - D[i] - P[i], label: w.name })) }], '%'); },
+  mta: () => idx([['Piling', [70, 72, 75, 76, 78]], ['Slab A', [90, 90, 91, 93, 93]], ['Roof on', [120, 120, 119, 121, 122]]].map(([name, f]) => ({ name, pts: f.map((v, i) => ({ t: i * 14, v, label: 'upd ' + (i + 1) })) })), 'd'),
   kpispark: () => ({ series: FIXTURE.kpis.filter(k => k.trend).map(k => ({ name: k.label, pts: k.trend.map((v, i) => ({ t: W[i], v })) })), unit: '' }),
 };
 
