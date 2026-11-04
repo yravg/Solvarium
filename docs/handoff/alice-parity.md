@@ -24,7 +24,7 @@ Owner request (2026-11-03): cover every gap, including the sources not read yet,
 | 8 | G16 kept sequences; gate and smoke | done | 8b3fa0332 (setSequences, F185 Adjacency tab, test-alice-sequence 13/13); gate `test:alice` 4e9d81c50 + 5f75f7f7d; browser smoke `test:f185-ui` 60a645996 + 6f1735be9 (18/18 light + dark) |
 | 9 | G11 auto crew ranges, G5 rate-driven durations on any schedule | done | G11 d8a3d5ddf (autoParam.js 8/8); G5 rateDur.js (test-alice-rates 8/8), F185 empty-state buttons, smoke green |
 
-Tests: `npm run test:alice` (14 suites, fast gate and CI); `UI_URL=http://localhost:33033 npm run test:f185-ui` (browser, not in CI). Real ALICE sample books: set `ALICE_RECIPE_DIR` (thesis folder, never copied into the repo).
+Tests: `npm run test:alice` (16 suites, fast gate and CI); `UI_URL=http://localhost:33033 npm run test:f185-ui` (browser, not in CI). Real ALICE sample books: set `ALICE_RECIPE_DIR` (thesis folder, never copied into the repo).
 
 ## Open questions
 
@@ -38,7 +38,7 @@ Tests: `npm run test:alice` (14 suites, fast gate and CI); `UI_URL=http://localh
 
 ## Close-out (2026-11-04)
 
-ALICE parity is built in the ALICE layer (`app/src/analysis/alice/`, F90 rows, F185 Recipes window); `engine.js` was not changed. Gate: `npm run test:alice` (14 suites), in the fast gate and CI (5f75f7f7d).
+ALICE parity is built in the ALICE layer (`app/src/analysis/alice/`, F90 rows, F185 Recipes window); `engine.js` was not changed. Gate: `npm run test:alice` (16 suites), in the fast gate and CI (5f75f7f7d).
 
 | Rows | Commit |
 |---|---|
@@ -51,13 +51,21 @@ ALICE parity is built in the ALICE layer (`app/src/analysis/alice/`, F90 rows, F
 | G15 baseline from an IFC model (4D playback was F12) | b3d317f72 |
 | G16 kept sequences: every search keeps them, best order replays through `airl` | 8b3fa0332 |
 | G29 generated schedules keep their own snapshot | existing (scenarios are copies) |
+| G11 auto crew ranges (half to double crew per task) | d8a3d5ddf |
+| G5 durations from production rates on any schedule | 7b3e3851f |
 | runner, gate, smoke | 4e9d81c50, 5f75f7f7d, 60a645996, 6f1735be9; csv check 230e9d61e |
 
 Not built, with reasons:
 - G17 binary .mpp: parked for the owner (above): needs a compound-file reader plus the undocumented MPP streams, or a dependency / server converter (GEN-001). MS Project XML is read.
 - G28 exact ties FaS / SaS / FaF / SaF: read as FS / SS / FF / SF flagged `exact`; the integer day grid cannot force a zero gap, and forcing it needs an engine change (engine.js is trusted math, change only with a failing test and owner reason).
+- G20 pooled subcontractor capacity: parked; crews of one subcontractor sharing one "# Available" needs pooled capacity in levelling (engine change).
+- G21 crane rules: partial; fields kept on the resource, no behaviour, because no source shows how they act.
 - G30 "Elastic Min" / "Elastic Max": no source explains them (blocked, no source).
+
+## App gap list status (session end, 2026-11-04)
+
+G1-G30: 25 done, G21 partial (no source), G17 G20 G28 parked for the owner (dependency or engine change), G30 blocked (no source). All built rows are on origin/main; `npm run test:alice` 16/16 suites green, `test:f185-ui` green light and dark. A reuse map for the Intelligent Scheduling generator (docs/roadmap/intelligent-scheduling.md) was sent to its session: S1 reuses `findCycle`, `setSequences` validation, `rateDurations`, `autoParametrize`; S4 reuses the `rebuild` progress carry; S6 reuses `ifcElements`; methodology expansion, template rules, % DUR lag and gen_key are new.
 
 ## Next step
 
-Nothing open for ALICE parity until the owner answers the two open questions. Resume a session from `.checkpoints/resume-alice.md` (untracked) or from this file: read the close-out table, run `npm run test:alice` from app/, then act on the owner's G17 / G28 answer.
+Nothing open for ALICE parity until the owner answers the two open questions. Resume a session from `.checkpoints/resume-alice.md` (untracked) or from this file: read the close-out table, run `npm run test:alice` from app/, then act on the owner's G17 / G20 / G28 answer.
