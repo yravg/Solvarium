@@ -22,12 +22,14 @@ Owner request (2026-11-03): cover every gap, including the sources not read yet,
 | 6 | G2 + G3 + G22 + G23 recipe library and editor window (draws adjacency groups too) | done | F185 Recipes window (`windows/F185Window.jsx`, logic `recipeEdit.js`): status, Copy / Delete / library, op edits incl. G9 continuity and G19 calendar, hours per op, recipe graph, Apply via `api.commit`, export, selective import, adjacency groups typed + solved; checked in the browser on :33033 (edit, Apply, export 2.5 KB xlsx, library, solve F1>F2>F3 fronts) |
 | 7 | G15 4D / IFC, G17 .mpp, G26, G27 | done except G17 (parked) | G15 done: IFC reading and 4D playback already existed (F12, `workspace/logic/ifcBind.js`, no dependency); added the baseline generated from the model, `ifcModel.js` (recipe per IFC class, L / W / H / volume / level from the element box, supports from what each element stands on) and "From a BIM model (IFC)" in the F185 Zones tab (`test-alice-ifc.mjs` 5/5, checked on :33033). G26 done: `zones.js` placeholder model (levels x sections x recipes, quantities split, level on level) + re-zoning sweep, F185 Zones tab (`test-alice-zones.mjs` 10/10, checked on :33033). G27 done: `rebuild` keeps status, actual dates, remaining days and the data date (`test-alice-update.mjs` 5/5; What If and the generator already keep them) |
 | 8 | G16 kept sequences; gate and smoke | done | 8b3fa0332 (setSequences, F185 Adjacency tab, test-alice-sequence 13/13); gate `test:alice` 4e9d81c50 + 5f75f7f7d; browser smoke `test:f185-ui` 60a645996 + 6f1735be9 (18/18 light + dark) |
+| 9 | G11 auto crew ranges, G5 rate-driven durations on any schedule | done | G11 d8a3d5ddf (autoParam.js 8/8); G5 rateDur.js (test-alice-rates 8/8), F185 empty-state buttons, smoke green |
 
 Tests: `npm run test:alice` (14 suites, fast gate and CI); `UI_URL=http://localhost:33033 npm run test:f185-ui` (browser, not in CI). Real ALICE sample books: set `ALICE_RECIPE_DIR` (thesis folder, never copied into the repo).
 
 ## Open questions
 
 - Owner: G17 binary .mpp import: add a dependency or a server converter (MPXJ), or keep the MS Project XML route (GEN-001). See "Parked for the owner".
+- Owner: G20 subcontractors: crews of one subcontractor sharing its "# Available" is a pooled capacity across resources; the AIRL levelling checks each resource on its own, so it needs an engine change (parked; crews keep `subcontractor` from the pool today).
 - Owner: G28 exact ties (FaS / SaS / FaF / SaF) need an engine change to force a zero gap; today they read as FS / SS / FF / SF flagged `exact`.
 
 ## Parked for the owner

@@ -32,6 +32,10 @@ for (const scheme of ['light', 'dark']) {
     await pg.click(W + '[data-testid="f185-autoparam"]'); await pg.waitForTimeout(500);
     const nModes = await pg.evaluate(() => Object.keys(((window.__wsApi.project().ext || {}).OPT || {}).cfg?.modes || {}).length);
     ok(nModes > 0 || /No task/.test(await pg.textContent(W + '[data-testid="f185-msg"]')), 'Give every task a crew range: ' + nModes + ' tasks with modes on the demo');
+    const rate = pg.locator(W + '[data-testid^="f185-rate-"]').first();
+    ok(await rate.count() === 1, 'production-rate inputs list the crews');
+    await rate.fill('50'); await pg.click(W + '[data-testid="f185-rates-apply"]'); await pg.waitForTimeout(500);
+    ok(/durations set from production rates|No duration changed/.test(await pg.textContent(W + '[data-testid="f185-msg"]')), 'Set durations from rates answers: ' + await pg.textContent(W + '[data-testid="f185-msg"]'));
     await pg.evaluate(async () => {
       const M = await import('/src/analysis/alice/recipeMatrix.js');
       const H = ['Recipe Name', 'Number', 'Operation name', 'Precedence', 'Crew Type', 'Min. Crews Required', 'Max. Crews Required', 'ALICE duration (hours)'];
