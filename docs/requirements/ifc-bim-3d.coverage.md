@@ -168,7 +168,7 @@ Missing in the row); **missing** = nothing; **out** = out of scope, with the rea
 | BIM-151 | Window select: left-to-right inside, right-to-left touching; new / add / intersect / subtract | H 3d-view-tools | unverified | Built: window select and Selection Modes (Bim3dView.jsx), test:bim-scene, test-f187-ui | built | BM16 | B1 |
 | BIM-152 | Render mode wireframe / shaded / shaded with edges; opacity 10 to 100 % | H 3d-view-tools | yes (see-through) | Built: render modes and opacity (scene3d.js, Bim3dView.jsx), test:bim-scene | built | BM16 | B1 |
 | BIM-153 | Viewport right-click: Select (family, category, previous, next, visible, invisible, type, colour, invert), Visibility (show, hide, isolate, isolate with dim, undo), Appearance (colour, opacity, render type), Viewport options (background, grid, tooltip) | H context-menu | partial (isolate, ghost) | Built: viewport right-click and Shift+F10 menu (Bim3dView.jsx), test-f187-ui | built | BM16 | B1 |
-| BIM-154 | Screenshot to PNG / JPG with resolution, background, level-map overlay | H 3d-view-tools | yes (snapshot) | Exists: Screenshot PNG / JPG at 1, 2 or 4 times, background choice (3ea3590e7). Missing: level-map overlay | partial | BM16 | B2 |
+| BIM-154 | Screenshot to PNG / JPG with resolution, background, level-map overlay | H 3d-view-tools | yes (snapshot) | Built: Screenshot PNG / JPG at 1, 2 or 4 times, background choice, Level Map overlay inset (3ea3590e7, 728c76c38) | built | BM16 | B2 |
 | BIM-155 | Spot elevation; rotate / translate a source model | H 3d-view-tools | partial (measure) | missing | missing | BM16 | B3 |
 
 ## P. Right dock: properties, selection info, materials, documents, level map
