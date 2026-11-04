@@ -17,6 +17,7 @@
     "test:dashboard-addins": "node scripts/test-dashboard-addins.mjs",
     "test:dashboard-doors": "node scripts/test-dashboard-doors.mjs",
     "test:dash-styles": "node scripts/test-dash-styles.mjs",
+    "test:dash-format": "node scripts/test-dash-format.mjs",
     "test:dash-styles-ui": "node scripts/test-dash-styles-ui.mjs",
     "test:spider-modes": "node scripts/test-spider-modes.mjs",
     "test:dashboard-ui": "node scripts/test-dashboard-ui.mjs",

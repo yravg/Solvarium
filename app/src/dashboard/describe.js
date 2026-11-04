@@ -4,9 +4,10 @@
 // unknown keys dropped. query.raw is kept as-is (the importer's untouched Spider data); nothing here ever evaluates it.
 //
 //   { v: 1, id, title, catalogue?, form, query: { source, measure?, split?, owner?, ids?, period, cumulative, baseline?, alap?,
-//     withPlan?, withFact?, spend?, raw? }, options: { units?, decimals?, colors?, thresholds?, followFilters, height?, style? }, layout?: { x, y, w, h } }
+//     withPlan?, withFact?, spend?, raw? }, options: { units?, decimals?, colors?, thresholds?, followFilters, height?, style? }, format? (format.js), layout?: { x, y, w, h } }
 import { isKey } from '../plugins/manifest.js';
 import { STYLE_IDS } from './styles.js';
+import { normalizeFormat } from './format.js';
 
 export const FORM_KEYS = ['histogram', 'stacked', 'line', 'scurve', 'banana', 'flow', 'availability', 'probtrend', 'distribution', 'scatter', 'tornado', 'pie',
   'trigger', 'timeloc', 'network', 'ganttstrip', 'kpi', 'progress', 'ranked', 'stepper', 'table', 'chips', 'notes', 'waterfall', 'picture'];
@@ -85,6 +86,7 @@ export function normalizeDescription(input) {
   const value = { v: 1, id: str(input.id, MAX.id), title: input.title == null ? '' : str(input.title, MAX.title) };
   if (cat.v) value.catalogue = cat.v;
   Object.assign(value, { form: form.v, query: q.value, options: normalizeOptions(input.options) });
+  const fmt = normalizeFormat(input.format); if (Object.keys(fmt).length) value.format = fmt; // DFS-001: the Format block (format.js)
   if (isObj(input.layout)) {
     const L = input.layout, w = clamp(L.w, 1, GRID_COLS, 3);
     value.layout = { x: Math.min(clamp(L.x, 0, GRID_COLS - 1, 0), GRID_COLS - w), y: clamp(L.y, 0, 9999, 0), w, h: clamp(L.h, 1, 48, 4) };
