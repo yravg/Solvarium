@@ -18,6 +18,7 @@ Status of a requirement lives in the PRD's own table (done / partial / missing).
 | Home tab and Assist lab (drop a schedule, ask Skedy, B1 components) | Enrico | steps 2 to 6 built (PR 17), first look and New tab rule added | [home-tab.prd.md](home-tab.prd.md) |
 | Dashboard: one board, every Spider chart, templates, agent and add-in widgets (DSH) | Enrico | DRAFT 2026-11-04, approach A by default; canvas next | [dashboard.prd.md](dashboard.prd.md) |
 | Dashboard Format pane, uiux chart styles A1-A6 / B1-B6, more chart forms, charts on uiux (DFS) | Enrico | DRAFT 2026-11-04, approach A proposed; canvas or build next | [dashboard-format-styles.prd.md](dashboard-format-styles.prd.md) |
+| Auto dashboards: 300 gated templates, Skedy auto proposal, new forms, recreate (AUTO-DASH) | Enrico | DRAFT 2026-11-05; canvas https://claude.ai/artifact/Soaw4oWKD24GXgX3pheuZs; step 2 next | [auto-dash.prd.md](auto-dash.prd.md) |
 | IFC / BIM 3D: Model viewer on CadCraft's IFC engine, element links, 4D | Enrico | DRAFT 2026-11-04; roadmap [../roadmap/ifc-bim-3d.md](../roadmap/ifc-bim-3d.md), handoff [../handoff/ifc-bim-3d.md](../handoff/ifc-bim-3d.md), canvas https://claude.ai/artifact/PKGSYTJazLbpz5T6dFNpBy | [ifc-bim-3d.prd.md](ifc-bim-3d.prd.md) |
 | Home as hub: work pane, Skedy that knows every feature, Session rail, SolvaMods | Enrico | approved 2026-11-02 (canvas v5 HM16 to HM18, Q1 to Q6 recommended defaults); phases 1 to 4 (P0 and P1) built on claude/home-hub (PR 18); P2 designed only | [home-hub.prd.md](home-hub.prd.md) |
 
