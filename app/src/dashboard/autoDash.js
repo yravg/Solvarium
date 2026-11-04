@@ -51,12 +51,20 @@ export function fixAll(page, project, schedule, ctx = {}) {
   return { page: p, fixed: [...fixed], gate: gatePage(p, project, schedule, ctx) };
 }
 
-/** lessons: the agent memory rows; kind 'dash' rows carry { project?, record: { audience?, avoid?: [form] } } */
+export const AVOID_AFTER = 2; // A04: a form removed or switched away from twice is avoided
+/** a board save -> the forms the user removed or switched away from on a page kept in both (a removed page or a new board says nothing) */
+export function formsDropped(before, after) {
+  const now = new Map(((after && after.boards && after.boards.pages) || []).map(p => [p.id, new Map((p.widgets || []).map(w => [w.id, w.form]))]));
+  return ((before && before.boards && before.boards.pages) || []).flatMap(p => (now.has(p.id) ? (p.widgets || []).filter(w => now.get(p.id).get(w.id) !== w.form).map(w => w.form) : []));
+}
+
+/** lessons: the agent memory rows; kind 'dash' rows carry { project?, record: { audience?, avoid?: [form], dropped?: form } } */
 export function profileOf(project, ctx = {}, lessons = []) {
   const kind = KINDS.some(k => k.id === project.kind) ? project.kind : (project.ext && project.ext.SPMODES ? 'plant' : 'building');
   const mine = (lessons || []).filter(l => l && l.kind === 'dash' && l.record && (!l.project || !project.code || l.project === project.code));
   const aud = [...mine].reverse().map(l => l.record.audience).find(a => AUDIENCES.some(x => x.id === a));
-  const avoid = [...new Set(mine.flatMap(l => (Array.isArray(l.record.avoid) ? l.record.avoid : [])).map(String))];
+  const n = {}; for (const l of mine) if (typeof l.record.dropped === 'string') n[l.record.dropped] = (n[l.record.dropped] || 0) + 1;
+  const avoid = [...new Set([...mine.flatMap(l => (Array.isArray(l.record.avoid) ? l.record.avoid : [])), ...Object.keys(n).filter(f => n[f] >= AVOID_AFTER)].map(String))];
   return { kind, tier: tierOf(project, ctx), baseline: !!ctx.baseline, audience: aud || null, avoid };
 }
 
@@ -64,12 +72,15 @@ export function profileOf(project, ctx = {}, lessons = []) {
 const WHY = { milestones: 'milestones on the plan', trend: 'baseline present', bridge: 'baseline present', cost: 'cost loaded', cash: 'cost loaded', eva: 'progress and cost entered',
   resource: 'resources loaded', risk: 'risk run stored', scenario: 'scenarios stored', register: 'register present', dcma: 'logic quality, every project', float: 'logic present', activities: 'progress entered',
   structure: 'WBS present', material: 'materials loaded', userfield: 'user fields present' };
+const AUD_LABEL = { planner: 'Planner', pm: 'PM', client: 'Client', executive: 'Executive' };
 const reasonOf = (w, aud) => (ACTION.has(w.form) ? aud + ' audience: next steps' : WHY[w.query.source] || 'data present');
 
 /** step 7: profile -> the first passing template for the audience and kind (question order = research priority), no remembered-avoid form */
 export function autoDash(env, opt = {}) {
   const pr = profileOf(env.project, env.ctx || {}, opt.lessons), audience = opt.audience || pr.audience || 'planner';
-  if (!opt.audience && !pr.audience && opt.ask) return { ok: false, ask: true, reply: { role: 'agent', mode: 'rules', chips: [], text: 'Who reads it? Planner, PM, client or executive.', choices: AUDIENCES.map(a => 'Make me a dashboard for the ' + a.id) } };
+  // A04: no audience named or remembered -> one question; planner stays the preselected first choice, each chip sends the answer
+  if (!opt.audience && !pr.audience && opt.ask) return { ok: false, ask: true, reply: { role: 'agent', mode: 'rules', chips: [], text: 'Who reads it?\nNo remembered audience for this project yet.',
+    refs: AUDIENCES.map(a => ({ kind: 'say', label: AUD_LABEL[a.id] + (a.id === 'planner' ? ' (default)' : ''), text: 'Make me a dashboard for the ' + a.id })) } };
   let pick = null, best = null;
   for (const q of QUESTIONS) {
     const spec = specs().find(s => s.question === q.id && s.audience === audience && s.kind === pr.kind), f = fillTemplate(spec, env.project, env.schedule, env.ctx || {});
@@ -84,7 +95,7 @@ export function autoDash(env, opt = {}) {
   if (!r.proposal) return { ok: false, reply: r };
   const lines = page.widgets.map(w => w.title + ' - ' + reasonOf(w, audience));
   const head = [(pr.audience && !opt.audience ? 'For the ' + audience + ', as last time (memory).' : 'For the ' + audience + '.') + ' Tier D' + pr.tier + (pr.baseline ? ', baseline present.' : ', no baseline.'),
-    ...(pr.avoid.length ? ['Lesson: no ' + pr.avoid.join(', ') + ' (you removed it before).'] : []), 'Gate: pass, ' + page.widgets.length + ' tiles (' + pick.spec.id + ').'];
+    ...(pr.avoid.length ? ['Lesson: no ' + pr.avoid.join(', ') + ' (you removed it twice).'] : []), 'Gate: pass, ' + page.widgets.length + ' tiles (' + pick.spec.id + ').'];
   return { ok: true, profile: pr, reply: { ...r, text: [...head, ...lines.map(l => '- ' + l), r.text].join('\n'), proposal: { ...r.proposal, dash: { ...r.proposal.dash, reasons: lines, auto: { audience } } } } };
 }
 

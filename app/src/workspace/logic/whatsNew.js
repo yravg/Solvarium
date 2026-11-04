@@ -47,6 +47,8 @@ export const RELEASES = [
       t('dash', 'dash-add-page', 'Add a page, then pick a question, audience and kind under Generator.')),
     e('AD-20', 'new', 'Skedy drafts new dashboard pages', 'Ask a question the 300 templates do not cover and Skedy drafts a page for it. Every draft is checked against the same 12 design rules and your data; a draft that fails gets one fix try, and nothing reaches your board before you press Accept.',
       t('dash', 'dash-add-page', 'Ask Skedy for a dashboard on your question; a drafted page that passed on 3 projects can be saved to the gallery.')),
+    e('AD-05', 'improved', 'Skedy asks who reads the dashboard', 'Ask Skedy for a dashboard without naming the reader and it asks Who reads it? with Planner, PM, Client and Executive to click (Planner first). It remembers your answer for the project, and a chart form you remove or switch away from twice is left out of its next proposal.',
+      t('agent', null, 'Ask: make me a dashboard, then pick who reads it.')),
   ] },
   { id: 'cpa-11', date: '2026-11-04', title: 'Community add-ins', entries: [
     e('CPA-5', 'new', 'Fragnet and EOT kit, Field progress capture', 'Install them from the Store; each opens from the Add-ins ribbon. Fragnet: a delay event becomes one fragnet activity before or after the activity it holds up, with the finish shift and a draft EOT notice for review; Accept inserts it as one undo step. Field progress: pick a CSV sheet, preview matched and refused rows, set the data date, then propose progress.',

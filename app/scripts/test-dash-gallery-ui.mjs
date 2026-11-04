@@ -52,12 +52,17 @@ ok(JSON.stringify(await titles()) === JSON.stringify(before), 'one Undo restores
 console.log('auto dashboard from chat');
 await toAgent();
 const input = page.locator('[data-testid="agent-composer"] textarea, [data-testid="agent-composer"] [contenteditable="true"]').first();
-await input.fill('make me a dashboard for the client'); await input.press('Enter');
+await input.fill('make me a dashboard'); await input.press('Enter');
+const say = page.locator('.ref-chip.say');
+await say.first().waitFor({ timeout: 30000 });
+ok(await say.count() === 4 && /Planner \(default\)/.test(await say.first().innerText()), 'A04: no audience known = "Who reads it?" with four choices, planner first');
+await say.filter({ hasText: 'Client' }).last().click();
 const pc = page.locator('[data-testid=agent-proposal][data-dash]').last();
 await pc.waitFor({ timeout: 30000 });
 const msgs = await page.evaluate(() => window.__wsApp.state.agent.msgs.filter(m => m.proposal && m.proposal.dash).map(m => m.text).pop() || '');
 ok(/For the client/.test(msgs) && (msgs.match(/^- .+ - .+$/gm) || []).length >= 5, 'the reply gives a reason per tile');
 ok(JSON.stringify(await titles()) === JSON.stringify(before), 'nothing changes before Accept');
+ok(await page.evaluate(() => window.__wsApp.lessons.list().some(l => l.kind === 'dash' && l.record && l.record.audience === 'client')), 'the answer is remembered');
 await pc.locator('[data-testid=agent-accept]').click();
 await page.waitForSelector('text=One undo step', { timeout: 15000 });
 ok((await titles()).length === before.length + 1, 'Accept adds the page');
