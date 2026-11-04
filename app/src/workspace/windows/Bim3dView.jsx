@@ -7,7 +7,10 @@
 // tool 'plane' cuts along a clicked face, tool 'measure' measures between two clicks (snapping to face corners; Escape ends).
 // View tools (B2, BM16): fov (Field of View, degrees), grid { on, step } (a ground grid under the model), aspect ('Free' | '16:9' | '4:3' |
 // '1:1': the view is letterboxed), own (Element Colors, Map id -> colour); ref.shot({ type, scale, bg }) -> a data URL of the view.
-// Test hooks: data-fov, data-grid, data-aspect, data-own (coloured elements), data-view, data-clip (clip planes), data-measure (last distance in metres), data-render, data-opacity, data-tris, data-4d (the element states shown), data-paint (coloured elements), data-proj, data-rotate.
+// Camera (B2): onCamera({ pos, target }) after every move (one per frame), ref.cam() / ref.setCam(pos, target) / ref.plan(ids) (element
+// footprints on the ground, for the Level Map, BIM-166). Walk Mode (BIM-005, mode 'walk'): W A S D or the arrows walk, Q / E go down / up,
+// Shift is faster, a drag looks around.
+// Test hooks: data-cam (camera x,z), data-fov, data-grid, data-aspect, data-own (coloured elements), data-view, data-clip (clip planes), data-measure (last distance in metres), data-render, data-opacity, data-tris, data-4d (the element states shown), data-paint (coloured elements), data-proj, data-rotate.
 import React from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -21,12 +24,13 @@ const BUTTONS = {
   pan: { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE },
   zoom: { LEFT: THREE.MOUSE.DOLLY, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN },
   select: { LEFT: null, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }, // left drag stays free for window select (BIM-151)
+  walk: { LEFT: null, MIDDLE: null, RIGHT: null }, // Walk Mode moves the camera itself
 };
 export const ROTATE_TYPES = ['Around Target', 'Around Model Centre', 'Around Selection'];
 
-const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, render, opacity, selected, hidden, locked, settings, labelOf, onPick, onWindow, onContext, onError, states, colours, paint, dim, projection = 'Perspective', rotateType = ROTATE_TYPES[0], section = null, tool = '', onSection, onMeasure, fmtLen = (d) => d.toFixed(2) + ' m', fov = 45, grid = null, aspect = 'Free', own = null }, ref) {
+const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, render, opacity, selected, hidden, locked, settings, labelOf, onPick, onWindow, onContext, onError, states, colours, paint, dim, projection = 'Perspective', rotateType = ROTATE_TYPES[0], section = null, tool = '', onSection, onMeasure, fmtLen = (d) => d.toFixed(2) + ' m', fov = 45, grid = null, aspect = 'Free', own = null, onCamera }, ref) {
   const wrap = React.useRef(null), cv = React.useRef(null), s = React.useRef(null);
-  const [view, setView] = React.useState('Isometric'), [tris, setTris] = React.useState(0), [tip, setTip] = React.useState(null), [rect, setRect] = React.useState(null), [mlab, setMlab] = React.useState(null), [mlen, setMlen] = React.useState('');
+  const [view, setView] = React.useState('Isometric'), [tris, setTris] = React.useState(0), [tip, setTip] = React.useState(null), [rect, setRect] = React.useState(null), [mlab, setMlab] = React.useState(null), [mlen, setMlen] = React.useState(''), [camAt, setCamAt] = React.useState('');
 
   React.useEffect(() => {
     const el = cv.current, box = wrap.current;
@@ -103,8 +107,29 @@ const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, ren
     };
     const ro = new ResizeObserver(size); ro.observe(box);
     controls.addEventListener('change', draw);
+    let camReq = 0;
+    const camOut = () => { cancelAnimationFrame(camReq); camReq = requestAnimationFrame(() => { const c = s.current; if (!c) return; const v = { pos: camera.position.toArray(), target: controls.target.toArray() }; setCamAt(v.pos[0].toFixed(2) + ',' + v.pos[2].toFixed(2)); c.onCamera(v); }); };
+    controls.addEventListener('change', camOut);
+    const setCam = (pos, target) => { const d = new THREE.Vector3(...target).sub(new THREE.Vector3(...pos)); camera.position.set(...pos); controls.target.set(...target); if (d.lengthSq() > 0) camera.lookAt(controls.target); if (camera === ortho) persp.position.copy(camera.position); controls.update(); draw(); camOut(); };
+    // Walk Mode: a step is 1 % of the model size (Shift: 4 times), the target moves with the camera
+    const walkStep = () => { const b = boundsOf(model); return b.isEmpty() ? 0.5 : Math.max(0.05, b.getSize(new THREE.Vector3()).length() * 0.01); };
+    const walk = (fwd, side, up, fast) => {
+      const dir = controls.target.clone().sub(camera.position); dir.y = 0;
+      if (dir.lengthSq() < 1e-9) dir.set(0, 0, -1);
+      dir.normalize();
+      const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)), k = walkStep() * (fast ? 4 : 1);
+      const mv = dir.multiplyScalar(fwd * k).add(right.multiplyScalar(side * k)).add(new THREE.Vector3(0, up * k, 0));
+      setCam(camera.position.clone().add(mv).toArray(), controls.target.clone().add(mv).toArray());
+    };
+    const look = (dx, dy) => { // yaw and pitch around the camera
+      const off = controls.target.clone().sub(camera.position), sph = new THREE.Spherical().setFromVector3(off);
+      sph.theta -= dx * 0.005; sph.phi = Math.min(Math.PI - 0.05, Math.max(0.05, sph.phi + dy * 0.005));
+      setCam(camera.position.toArray(), camera.position.clone().add(new THREE.Vector3().setFromSpherical(sph)).toArray());
+    };
+    // the ground footprint of each element (x / z box), for the Level Map
+    const plan = (ids) => { const want = ids ? new Set(ids) : null, by = new Map(); for (const m of model.group.children) { const id = m.userData.id; if (want && !want.has(id)) continue; const b = by.get(id) || new THREE.Box3(); b.expandByObject(m); by.set(id, b); } return [...by].map(([id, b]) => ({ id, x0: b.min.x, z0: b.min.z, x1: b.max.x, z1: b.max.z, y0: b.min.y, y1: b.max.y })); };
     controls.addEventListener('start', () => setView(''));
-    let down = null, win = null, hoverReq = 0, drag = null;
+    let down = null, win = null, hoverReq = 0, drag = null, walkLook = null;
     const ndc = (x, y) => { const r = el.getBoundingClientRect(); return [((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1]; };
     const rayAt = (e) => {
       const r = el.getBoundingClientRect(), ray = new THREE.Raycaster();
@@ -113,6 +138,7 @@ const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, ren
     };
     const pd = (e) => {
       down = [e.clientX, e.clientY]; setTip(null);
+      if (s.current.mode === 'walk' && e.button === 0) { walkLook = [e.clientX, e.clientY]; el.setPointerCapture && el.setPointerCapture(e.pointerId); return; }
       // a section box handle: drag along its axis, the cut follows the pointer
       if (e.button === 0 && handles.children.length) {
         const hh = rayAt(e)[0].intersectObjects(handles.children, false)[0];
@@ -132,6 +158,7 @@ const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, ren
     };
     // hover tooltip (General Settings): one ray per animation frame, never while a button is held
     const pm = (e) => {
+      if (walkLook && e.buttons & 1) { look(e.clientX - walkLook[0], e.clientY - walkLook[1]); walkLook = [e.clientX, e.clientY]; return; }
       if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y, t = (dx * drag.sv[0] + dy * drag.sv[1]) / drag.len2; s.current.onSection({ ...s.current.section, box: withFace(drag.box, drag.f, drag.start + t) }); return; }
       if (win && e.buttons & 1) { const r = el.getBoundingClientRect(); setRect({ x: Math.min(win[0], e.clientX) - r.left, y: Math.min(win[1], e.clientY) - r.top, w: Math.abs(e.clientX - win[0]), h: Math.abs(e.clientY - win[1]), touching: e.clientX < win[0] }); return; }
       if (!s.current.tooltip || e.buttons) return;
@@ -140,6 +167,7 @@ const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, ren
     };
     const pl = () => { cancelAnimationFrame(hoverReq); setTip(null); };
     const pu = (e) => {
+      if (walkLook) { const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4; walkLook = null; if (moved) return; }
       if (drag) { drag = null; controls.enabled = true; return; }
       if (win && e.button === 0) {
         const start = win; win = null; setRect(null);
@@ -171,6 +199,10 @@ const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, ren
       s.current.onContext({ id: (hitAt(model, rayAt(e)[0], s.current.locked, s.current.planes) || {}).id ?? null, x: e.clientX, y: e.clientY, left: e.clientX - r.left, top: e.clientY - r.top });
     };
     const key = (e) => {
+      if (s.current.mode === 'walk') {
+        const k = e.key.toLowerCase(), m = { w: [1, 0, 0], arrowup: [1, 0, 0], s: [-1, 0, 0], arrowdown: [-1, 0, 0], a: [0, -1, 0], arrowleft: [0, -1, 0], d: [0, 1, 0], arrowright: [0, 1, 0], q: [0, 0, -1], e: [0, 0, 1] }[k];
+        if (m) { e.preventDefault(); e.stopPropagation(); walk(...m, e.shiftKey); return; }
+      }
       if (e.key === 'Escape' && (measure.a || s.current.tool === 'measure')) { measure = { a: null, b: null }; setLine(); draw(); setMlen(''); s.current.onMeasure(null, true); return; }
       if (e.key === 'Home') { e.preventDefault(); go('Isometric'); } else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); go('Fit'); }
       else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) { e.preventDefault(); const r = el.getBoundingClientRect(); s.current.onContext({ id: null, x: r.left + r.width / 2, y: r.top + r.height / 2, keyboard: true }); }
@@ -200,12 +232,12 @@ const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, ren
       renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); size();
       return out.toDataURL(type === 'jpeg' ? 'image/jpeg' : 'image/png', 0.92);
     };
-    s.current = { model, controls, draw, go, project, setHandles, setGrid, shot, size, persp, aspect: 'Free', background: 'Gradient', clearMeasure: () => { measure = { a: null, b: null }; setLine(); setMlen(''); }, pick: () => {}, onWindow: () => {}, onContext: () => {}, onSection: () => {}, onMeasure: () => {}, locked: new Set(), tooltip: false, mode: 'nav', rotateType: ROTATE_TYPES[0], selected: [], planes: [], section: null, tool: '' };
+    s.current = { model, controls, draw, go, project, setCam, plan, onCamera: () => {}, setHandles, setGrid, shot, size, persp, aspect: 'Free', background: 'Gradient', clearMeasure: () => { measure = { a: null, b: null }; setLine(); setMlen(''); }, pick: () => {}, onWindow: () => {}, onContext: () => {}, onSection: () => {}, onMeasure: () => {}, locked: new Set(), tooltip: false, mode: 'nav', rotateType: ROTATE_TYPES[0], selected: [], planes: [], section: null, tool: '' };
     size(); go('Isometric');
     return () => {
       ro.disconnect(); controls.dispose();
       el.removeEventListener('pointerdown', pd); el.removeEventListener('pointerup', pu); el.removeEventListener('keydown', key); el.removeEventListener('pointermove', pm); el.removeEventListener('pointerleave', pl); el.removeEventListener('contextmenu', cm); cancelAnimationFrame(hoverReq);
-      setGrid(null); setHandles(null); measure = { a: null, b: null }; setLine(); [handleMat, dotMat, lineMat].forEach(m => m.dispose());
+      cancelAnimationFrame(camReq); setGrid(null); setHandles(null); measure = { a: null, b: null }; setLine(); [handleMat, dotMat, lineMat].forEach(m => m.dispose());
       disposeModel(model); renderer.dispose(); s.current = null;
     };
   }, [meshes]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -213,7 +245,8 @@ const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, ren
   React.useEffect(() => { if (s.current) Object.assign(s.current, { pick: onPick, onWindow: onWindow || (() => {}), onContext: onContext || (() => {}), onSection: onSection || (() => {}), onMeasure: onMeasure || (() => {}) }); }, [onPick, onWindow, onContext, onSection, onMeasure, meshes]);
   React.useEffect(() => { const c = s.current; if (c) { c.section = section; c.planes = clipPlanes(section); c.setHandles(section && section.box); c.draw(); } }, [section, meshes]);
   React.useEffect(() => { const c = s.current; if (c) { c.tool = tool; if (tool !== 'measure') { c.clearMeasure(); c.draw(); } } }, [tool, meshes]);
-  React.useEffect(() => { const c = s.current; if (c) { c.mode = mode; c.controls.mouseButtons = BUTTONS[mode] || BUTTONS.nav; } }, [mode, meshes]);
+  React.useEffect(() => { const c = s.current; if (c) { c.mode = mode; c.controls.mouseButtons = BUTTONS[mode] || BUTTONS.nav; c.controls.enabled = mode !== 'walk'; } }, [mode, meshes]);
+  React.useEffect(() => { if (s.current) s.current.onCamera = onCamera || (() => {}); }, [onCamera, meshes]);
   React.useEffect(() => { if (s.current) s.current.rotateType = rotateType; }, [rotateType, meshes]);
   React.useEffect(() => { const c = s.current; if (c) c.project(projection); }, [projection, meshes]);
   React.useEffect(() => { const c = s.current; if (c) { setRenderMode(c.model, render); c.draw(); } }, [render, meshes]);
@@ -231,11 +264,11 @@ const Bim3dView = React.forwardRef(function Bim3dView({ meshes, label, mode, ren
   React.useEffect(() => { const c = s.current; if (c && (dim || c.model.dim)) { setDim(c.model, dim || null); c.draw(); } }, [dim, meshes]);
   React.useEffect(() => { if (s.current) { s.current.locked = locked || new Set(); s.current.tooltip = !!(settings && settings.tooltip); if (!s.current.tooltip) setTip(null); } }, [locked, settings, meshes]);
   React.useEffect(() => { const c = s.current; if (c && settings) { c.model.highlight.color.set(settings.selection); c.draw(); } }, [settings, meshes]);
-  React.useImperativeHandle(ref, () => ({ view: (name) => s.current && s.current.go(name), zoomTo: (ids) => s.current && ids.length && s.current.go('Fit', ids), shot: (o) => (s.current ? s.current.shot(o || {}) : null), box: (ids) => (s.current ? boxOf(ids && ids.length ? boundsOfIds(s.current.model, ids) : boundsOf(s.current.model)) : null) }), []);
+  React.useImperativeHandle(ref, () => ({ view: (name) => s.current && s.current.go(name), zoomTo: (ids) => s.current && ids.length && s.current.go('Fit', ids), cam: () => (s.current ? { pos: s.current.controls.object.position.toArray(), target: s.current.controls.target.toArray() } : null), setCam: (pos, target) => s.current && s.current.setCam(pos, target), plan: (ids) => (s.current ? s.current.plan(ids) : []), shot: (o) => (s.current ? s.current.shot(o || {}) : null), box: (ids) => (s.current ? boxOf(ids && ids.length ? boundsOfIds(s.current.model, ids) : boundsOf(s.current.model)) : null) }), []);
 
   return (
     <div ref={wrap} className={'bim-3d bg-' + ((settings && settings.background) || 'Gradient').toLowerCase()} data-testid="bim-3d" data-view={view} data-render={render} data-opacity={opacity} data-tris={tris} data-mode={mode}
-      data-4d={states ? [...states.values()].sort().join() : ''} data-proj={projection} data-rotate={rotateType} data-dim={dim ? dim.size : ''} data-paint={paint ? paint.colours.size + (paint.only ? ' only' : '') : ''} data-clip={clipPlanes(section).length} data-tool={tool} data-measure={mlen} data-fov={fov} data-grid={grid && grid.on ? grid.step : ''} data-aspect={aspect} data-own={own ? own.size : ''}>
+      data-4d={states ? [...states.values()].sort().join() : ''} data-proj={projection} data-rotate={rotateType} data-dim={dim ? dim.size : ''} data-paint={paint ? paint.colours.size + (paint.only ? ' only' : '') : ''} data-clip={clipPlanes(section).length} data-tool={tool} data-measure={mlen} data-fov={fov} data-grid={grid && grid.on ? grid.step : ''} data-aspect={aspect} data-own={own ? own.size : ''} data-cam={camAt}>
       <canvas ref={cv} tabIndex={0} role="img" aria-label={label} aria-describedby="bim-3d-keys" data-testid="bim-canvas" />
       <span id="bim-3d-keys" hidden>{tr('ws.bim.keys')}</span>
       {rect ? <div className={'bim-rect' + (rect.touching ? ' touch' : '')} data-testid="bim-rect" style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }} /> : null}

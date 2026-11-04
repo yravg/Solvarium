@@ -18,6 +18,7 @@ import BimMenu from './BimMenu.jsx';
 import BimExplorer from './BimExplorer.jsx';
 import BimProps from './BimProps.jsx';
 import BimSelInfo from './BimSelInfo.jsx';
+import BimLevelMap from './BimLevelMap.jsx';
 import BimSchedule from './BimSchedule.jsx';
 import BimAnimation from './BimAnimation.jsx';
 import { playState } from '../../views/GanttPlay.jsx';
@@ -34,7 +35,7 @@ import './bim.css';
 
 // BIM-111: these need the BIM model store or an IFC writer (owner question Q3), so stage B3
 const MENU_LATER = { New: 'BIM-111', 'Projects and Versions': 'BIM-209', 'Online Projects': 'BIM-209', 'Save As': 'BIM-111', 'Export to IFC': 'BIM-111' };
-const MODES = { 'Navigation Mode': 'nav', 'Selection Mode': 'select', Pan: 'pan', Zoom: 'zoom', 'Rotate Mode': 'rotate' };
+const MODES = { 'Navigation Mode': 'nav', 'Selection Mode': 'select', Pan: 'pan', Zoom: 'zoom', 'Rotate Mode': 'rotate', 'Walk Mode': 'walk' };
 const POPS = ['Selection Modes', 'Set Rotate Type', 'Render Mode', 'Predefined Views', 'Opacity', 'Field of View', 'Background', 'Grid Options', 'Set Aspect Ratio'];
 const ASPECTS = ['Free', '16:9', '4:3', '1:1'], GRID_STEPS = [0.5, 1, 2, 5, 10];
 const HEXC = /^#[0-9a-f]{6}$/i;
@@ -96,6 +97,7 @@ export default function F187Window({ api }) {
   // sections and measure (B2, BM04): the cut lives in the view only; tool '' | 'plane' | 'measure'
   const [section, setSection] = React.useState(null), [tool, setTool] = React.useState(''), [secAll, setSecAll] = React.useState(null);
   // view tools (B2, BM16): Field of View, Grid Options, Set Aspect Ratio live in this browser session; Element Colors on the project
+  const [cam, setCam] = React.useState(null); // the 3D camera, for the Level Map
   const [fov, setFov] = React.useState(45), [grid, setGrid] = React.useState({ on: false, step: 1 }), [aspect, setAspect] = React.useState('Free');
   const [mode, setMode] = React.useState('nav'), [render, setRender] = React.useState(RENDER_MODES[0]), [opacity, setOpacity] = React.useState(100);
   const [sel, setSel] = React.useState([]), [pop, setPop] = React.useState(''), ifcRef = React.useRef(null), view3d = React.useRef(null);
@@ -237,6 +239,7 @@ export default function F187Window({ api }) {
     : name === 'Selection Sets' ? <BimSets sets={sets} index={model.data.index} sig={sig} hidden={hidden} onHidden={setHidden} selected={sel} onSelect={selectFromTree} active={ssActive} onActive={setSsActive} canEdit={ssEdit} offWhy={ssWhy} onRun={runSets} onSave={saveSets} />
     : name === 'Building Explorer' ? <BimExplorer key={model.opened + model.name} data={model.data} hidden={hidden} onHidden={setHidden} selected={sel} onSelect={selectFromTree} locked={locked} onLocked={setLocked} onZoom={zoom} />
     : name === 'Properties' ? <BimProps selected={sel} read={model.props} units={model.units} settings={settings} model={model} favs={favs} onFavs={saveFavs} onSelect={selectFromTree} onMsg={setMsg} onCreateSet={createSetFrom} />
+    : name === 'Level Map' ? <BimLevelMap data={model.data} view3d={view3d} cam={cam} />
     : name === 'Selection Info' ? <BimSelInfo data={model.data} sets={sets} selected={sel} onSelect={selectFromTree} /> : null);
   // the bottom dock works without a model too (it lists the activities and their stored element counts)
   // 4D (step 6): the app's one playback clock (an.timecost, as the Gantt date line); states from the CPM dates of the linked activities
@@ -272,7 +275,8 @@ export default function F187Window({ api }) {
     else if (label === 'Reset Layout') { put({ ...DEFAULT_LAYOUT, tab: lay.tab }); setMsg(tr('ws.bim.layout_reset')); } // docks and views; the ribbon stays on its tab
     else if (label === 'Export Layout') { const f = 'bim-layout.json'; downloadFile(f, JSON.stringify({ kind: LAYOUT_KIND, v: 1, layout: lay }, null, 2), 'application/json', { stamp: false }); setMsg(tr('ws.bim.layout_saved', { f })); }
     else if (label === 'Import Layout') fileRef.current && fileRef.current.click();
-    else if (MODES[label]) { setMode(MODES[label]); setPop(''); }
+    else if (MODES[label]) { setMode(MODES[label]); setPop(''); if (label === 'Walk Mode') { setMsg(tr('ws.bim.walk_help')); const c = document.querySelector('[data-testid="bim-canvas"]'); if (c) c.focus(); } }
+    else if (label === 'Level Map') put({ right: 'Level Map', show: { ...lay.show, right: true } });
     else if (label === 'Fit to Bounds') { setPop(''); view3d.current && view3d.current.view('Fit'); }
     else if (POPS.includes(label)) setPop(x => (x === label ? '' : label));
     else if (DIALOGS.includes(label)) { setPop(''); setDlg(label); }
@@ -336,14 +340,14 @@ export default function F187Window({ api }) {
     if (!model) return <div className="bim-empty"><b>{tr('ws.bim.no_model_t')}</b><span>{tr('ws.bim.no_model')}</span><button type="button" className="bim-btn" data-testid="bim-open-ifc" onClick={() => ifcRef.current && ifcRef.current.click()}>{tr('ws.bim.open_ifc')}</button></div>;
     if (lay.view !== VIEW_TABS[0] && lay.view !== SV && lay.view !== ORTHO && !ccView) return <p className="bim-note">{tr('ws.bim.view_later', { v: lay.view })}</p>;
     const ov = lay.view === SV && p && cpm && day4 != null ? overlayAt(p, cpm, startIso, day4) : null;
-    return <>{ov ? <p className="bim-sv" data-testid="bim-sv" role="status">{tr('ws.bim.sv_line', { w: ov.week, m: ov.month, p: ov.pct })} · <span title={tr('ws.bim.stage', { c: 'Completed Cost', s: 'B3', r: 'BIM-190' })}>Completed Cost: —</span> · {play.date}</p> : lay.view === SV ? <p className="bim-sv" data-testid="bim-sv">{tr('ws.bim.sv_noproj')}</p> : null}
+    return <>{ov ? <p className="bim-sv" data-testid="bim-sv" role="status">{tr('ws.bim.sv_line', { w: ov.week, m: ov.month, p: ov.pct })} · <span title={tr('ws.bim.stage', { c: tr('ws.bim.t_completed_cost'), s: 'B3', r: 'BIM-190' })}>{tr('ws.bim.t_completed_cost_none')}</span> · {play.date}</p> : lay.view === SV ? <p className="bim-sv" data-testid="bim-sv">{tr('ws.bim.sv_noproj')}</p> : null}
       {ccView ? <div className="bim-sv bim-cc" data-testid="bim-cc">
         <label>{tr('ws.bim.cc_mode')}: <select value={ccMode} onChange={e => setCcMode(e.target.value)} data-testid="bim-cc-mode">{CC_MODES.map(([m, row]) => <option key={m} disabled={!!row} title={row ? tr('ws.bim.stage', { c: m, s: 'B3', r: row }) : undefined}>{m}</option>)}</select></label>
         <label className="bim-ck"><input type="checkbox" checked={ccOnly} onChange={e => setCcOnly(e.target.checked)} data-testid="bim-cc-only" />{tr('ws.bim.cc_only')}</label>
         {!bd ? <span data-testid="bim-cc-none">{tr('ws.bim.cc_none')}</span> : null}
       </div> : null}
       {secPanel()}
-      {paint ? <ViewLegend title={bdTree.root.label} leaves={bdTree.leaves} /> : null}<Bim3dView ref={view3d} states={fourOn && !ccView ? fd.states : null} paint={paint} own={own} fov={fov} grid={grid} aspect={aspect} section={section} tool={tool} onSection={onSection} onMeasure={onMeasure} fmtLen={fmtLen} colours={colours} dim={dim} projection={lay.view === ORTHO || lay.view === CCO ? 'Ortho' : 'Perspective'} rotateType={rotateType} onWindow={windowSel} onContext={openVp} meshes={model.meshes} label={tr('ws.bim.canvas', { f: model.name, n: model.meshes.length })} mode={mode} render={render} opacity={opacity} selected={sel} hidden={hidden} locked={locked} settings={settings} labelOf={labelOf} onPick={pick}
+      {paint ? <ViewLegend title={bdTree.root.label} leaves={bdTree.leaves} /> : null}<Bim3dView ref={view3d} states={fourOn && !ccView ? fd.states : null} paint={paint} onCamera={setCam} own={own} fov={fov} grid={grid} aspect={aspect} section={section} tool={tool} onSection={onSection} onMeasure={onMeasure} fmtLen={fmtLen} colours={colours} dim={dim} projection={lay.view === ORTHO || lay.view === CCO ? 'Ortho' : 'Perspective'} rotateType={rotateType} onWindow={windowSel} onContext={openVp} meshes={model.meshes} label={tr('ws.bim.canvas', { f: model.name, n: model.meshes.length })} mode={mode} render={render} opacity={opacity} selected={sel} hidden={hidden} locked={locked} settings={settings} labelOf={labelOf} onPick={pick}
       onError={(x) => { setModel(null); setErr(tr('ws.bim.err_webgl', { m: (x && x.message) || String(x) })); }} /></>;
   };
   // Enable Sectioning (BIM-030): the section box starts around the whole model; off ends the box (planes stay)
@@ -362,13 +366,13 @@ export default function F187Window({ api }) {
     return (
       <div className="bim-sec" data-testid="bim-sec" role="group" aria-label={tr('ws.bim.sec_t')}>
         {section.box ? <>
-          <b>Section box</b> <span className="bim-note">{tr('ws.bim.sec_drag')}</span>
+          <b>{tr('ws.bim.t_section_box')}</b> <span className="bim-note">{tr('ws.bim.sec_drag')}</span>
           <div className="bim-sec-faces">{FACES.map(f => { const [lo, hi] = lim(f); return (
             <label key={f}><span>{f}</span><input type="range" min={lo} max={hi} step={step} value={faceOf(section.box, f)} data-testid={'bim-sec-' + f.toLowerCase()} aria-valuetext={fmtLen(faceOf(section.box, f))}
               onChange={e => { const v = Number(e.target.value); setSection(x => ({ ...x, box: withFace(x.box, f, v) })); }} /></label>); })}</div>
           <div className="bim-acts start">
-            <button type="button" className="bim-btn" data-testid="bim-sec-reset" onClick={() => setSection(x => ({ ...x, box: secAll }))}>Reset</button>
-            <button type="button" className="bim-btn" data-testid="bim-sec-fit" aria-disabled={sel.length ? undefined : 'true'} title={sel.length ? 'Fit to selection' : tr('ws.bim.need_sel', { c: 'Fit to selection' })} onClick={sel.length ? () => { const b = view3d.current.box(sel); if (b) setSection(x => ({ ...x, box: b })); } : undefined}>Fit to selection</button>
+            <button type="button" className="bim-btn" data-testid="bim-sec-reset" onClick={() => setSection(x => ({ ...x, box: secAll }))}>{tr('ws.bim.t_reset')}</button>
+            <button type="button" className="bim-btn" data-testid="bim-sec-fit" aria-disabled={sel.length ? undefined : 'true'} title={sel.length ? tr('ws.bim.t_fit_to_selection') : tr('ws.bim.need_sel', { c: tr('ws.bim.t_fit_to_selection') })} onClick={sel.length ? () => { const b = view3d.current.box(sel); if (b) setSection(x => ({ ...x, box: b })); } : undefined}>{tr('ws.bim.t_fit_to_selection')}</button>
           </div>
         </> : null}
         {section.planes.map((pl, i) => (

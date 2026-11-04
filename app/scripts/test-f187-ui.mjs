@@ -464,6 +464,20 @@ for (const scheme of ['light', 'dark']) {
       ok(/^1 elements selected/.test(await pg.textContent(T('bim-si-n'))) && /Level 1/.test(await pg.textContent(T('bim-si-spatial'))), 'Selection Info counts the selection and splits it by storey');
       await pg.focus(T('bim-si-spatial') + ' button'); await pg.keyboard.press('Enter');
       ok(await pg.waitForFunction(() => /^2 elements selected/.test((document.querySelector('[data-testid="bim-si-n"]') || {}).textContent || ''), null, { timeout: 5000 }).then(() => true, () => false), 'Select Structure selects the whole storey');
+      // B2 Level Map (BIM-166) and Walk Mode (BIM-005); the right dock is outside the viewport, so keys
+      await pg.focus(T('bim-dock-level-map')); await pg.keyboard.press('Enter');
+      await pg.waitForSelector(T('bim-lm-svg'));
+      ok(/Level 1/.test(await pg.textContent(T('bim-lm-storey'))) && /elements on this storey/.test(await pg.textContent(T('bim-lm-count'))), 'Level Map lists the storeys and counts the elements on one');
+      const camA = await pg.getAttribute(T('bim-3d'), 'data-cam');
+      await pg.focus(T('bim-lm-svg')); await pg.keyboard.press('Shift+ArrowRight');
+      ok(await pg.waitForFunction((a) => { const c = document.querySelector('[data-testid="bim-3d"]').getAttribute('data-cam'); return c && c !== a; }, camA, { timeout: 5000 }).then(() => true, () => false), 'an arrow key on the Level Map moves the 3D camera');
+      ok(await pg.locator(T('bim-lm-dot')).count() === 1, 'the camera dot is on the plan');
+      await pg.click(T('bim-cmd-walk-mode'));
+      ok(await at('bim-3d', 'data-mode', 'walk') && /Walk Mode: W A S D/.test(await pg.textContent(T('bim-msg'))), 'Walk Mode is on and says how to walk');
+      const camB = await pg.getAttribute(T('bim-3d'), 'data-cam');
+      await pg.focus(T('bim-canvas')); await pg.keyboard.press('w'); await pg.keyboard.press('Shift+d');
+      ok(await pg.waitForFunction((a) => { const c = document.querySelector('[data-testid="bim-3d"]').getAttribute('data-cam'); return c && c !== a; }, camB, { timeout: 5000 }).then(() => true, () => false), 'W and D walk the camera');
+      await pg.click(T('bim-cmd-navigation-mode'));
       await pg.focus(T('bim-dock-properties')); await pg.keyboard.press('Enter');
       // B1 rows BIM-111 (File menu), BIM-115 (unsaved mark), BIM-116 (keys), BIM-003 (cancel an open)
       ok(await pg.isVisible(T('bim-dirty')) && /Unsaved changes: \d+/.test(await pg.getAttribute(T('bim-dirty'), 'title')), 'the title carries the unsaved mark after the link edits');

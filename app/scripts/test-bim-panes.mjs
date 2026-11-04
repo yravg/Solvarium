@@ -3,7 +3,7 @@
 // the model. Also the scene helpers the explorer menu and Lock use (zoom to a set of elements, picks that skip locked elements).
 // Node only (fast gate).
 import * as THREE from 'three';
-import { DEFAULT_SETTINGS, cleanSettings, fmtQty, modelStats, unitOf } from '../src/bim/panes.js';
+import { DEFAULT_SETTINGS, cleanSettings, fmtQty, modelStats, unitOf, storeysOf } from '../src/bim/panes.js';
 import { buildModel, boundsOf, boundsOfIds, elementAt } from '../src/bim/scene3d.js';
 import { levelsOf, linksOf, linkTo, unlink, countsOf, previewRule } from '../src/bim/links.js';
 import { groupKey, fourD } from '../src/workspace/logic/ifcBind.js';
@@ -158,6 +158,17 @@ ok(overlayAt(own, cpm4, '2024-07-15', 20).month === 2 && overlayAt(own, cpm4, '2
   ok(colourMap(sub.leaves).get(2) === '#000000' && colourMap(sub.leaves).size === 4, 'colourMap: every element of a leaf gets its colour');
   ok(cleanBreakdowns([{ id: 'x', rules: [{ by: 'Property' }] }, { id: 'y', rules: [{ by: 'Family' }], legend: { a: 'nope' } }]).map(b => b.id + Object.keys(b.legend).length).join() === 'y0', 'clean: a property rule needs a name, a breakdown needs a rule, bad colours dropped');
   ok(propsOf(cleanBreakdowns([{ id: 'z', rules: [{ by: 'Property', prop: 'Mark' }, { by: 'Property Range', prop: 'NetVolume' }, { by: 'Category' }] }])[0]).join() === 'Mark,NetVolume' && nextBreakdownId([{ id: 'b4' }]) === 'b5', 'propsOf lists the properties to load; ids b1..');
+}
+
+// Level Map (BIM-166): buildings and storeys from the spatial tree, elements under each storey that have geometry
+{
+  const spatial = { id: 1, type: 'IfcProject', children: [{ id: 2, type: 'IfcSite', children: [{ id: 3, type: 'IfcBuilding', name: 'Block A', children: [
+    { id: 4, type: 'IfcBuildingStorey', name: 'Ground', children: [{ id: 10, type: 'IfcWall' }, { id: 11, type: 'IfcSpace', children: [{ id: 12, type: 'IfcSlab' }] }] },
+    { id: 5, type: 'IfcBuildingStorey', name: 'Roof', children: [] }] }, { id: 6, type: 'IfcBuilding', children: [] }] }] };
+  const b = storeysOf(spatial, [{ id: 10 }, { id: 12 }]);
+  ok(b.length === 2 && b[0].name === 'Block A' && b[1].name === 'Building', 'storeysOf finds every building (unnamed gets a default name)');
+  ok(b[0].storeys.map(s => s.name + ':' + s.ids.join('/')).join() === 'Ground:10/12,Roof:', 'storeysOf lists each storey with the elements under it, also nested ones');
+  ok(storeysOf(null, []).length === 0, 'storeysOf on a model without a spatial tree is empty');
 }
 
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
