@@ -368,6 +368,7 @@ const S = {
   'ws.bim.sp_below_l': ['Move {n} elements one storey down', 'Pindahkan {n} elemen satu lantai ke bawah'],
   'ws.bim.sp_stepped': ['Moved {n} elements; {k} stayed (no storey there).', '{n} elemen dipindah; {k} tetap (tidak ada lantai di sana).'],
   'ws.bim.open_alice': ['{c} opens in Recipes (ALICE), the same zones and methods as the Model tab.', '{c} terbuka di Recipes (ALICE), zona dan metode yang sama dengan tab Model.'],
+  'ws.bim.shot_map': ['Level Map overlay (plan from above with the camera, bottom right)', 'Lapisan Peta Lantai (denah dari atas dengan kamera, kanan bawah)'],
   'ws.bim.need_sel': ['{c}: select an element first.', '{c}: pilih elemen dulu.'],
   'ws.bim.copied': ['Copied to the clipboard: {n}.', 'Disalin ke papan klip: {n}.'],
   'ws.bim.copy_bad': ['The clipboard did not accept the text.', 'Papan klip tidak menerima teks.'],

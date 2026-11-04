@@ -168,7 +168,7 @@ export function RuleDialog({ activities, index, levels, onApply, onClose }) {
 // Screenshot (BIM-154): PNG or JPG of the view at 1, 2 or 4 times its size, over the view's background, white, dark or none (PNG)
 export const SHOT_BGS = ['Current', 'White', 'Dark', 'Transparent'];
 export function ShotDialog({ onShot, onClose }) {
-  const [v, setV] = React.useState({ type: 'png', scale: 2, bg: 'Current' });
+  const [v, setV] = React.useState({ type: 'png', scale: 2, bg: 'Current', map: false });
   const bgs = SHOT_BGS.filter(b => b !== 'Transparent' || v.type === 'png');
   return (
     <Dialog title={tr('ws.bim.t_screenshot')} onClose={onClose} width={400} testid="bim-shot">
@@ -176,6 +176,7 @@ export function ShotDialog({ onShot, onClose }) {
         <Row label={tr('ws.bim.t_format')}><select value={v.type} onChange={e => setV(x => ({ ...x, type: e.target.value }))} data-testid="bim-shot-type"><option value="png">PNG</option><option value="jpeg">JPG</option></select></Row>
         <Row label={tr('ws.bim.t_resolution')}><select value={v.scale} onChange={e => setV(x => ({ ...x, scale: Number(e.target.value) }))} data-testid="bim-shot-scale">{[1, 2, 4].map(n => <option key={n} value={n}>{tr('ws.bim.shot_scale', { n })}</option>)}</select></Row>
         <Row label={tr('ws.bim.t_background')}><select value={bgs.includes(v.bg) ? v.bg : 'Current'} onChange={e => setV(x => ({ ...x, bg: e.target.value }))} data-testid="bim-shot-bg">{bgs.map(b => <option key={b}>{b}</option>)}</select></Row>
+        <label className="bim-ck"><input type="checkbox" checked={v.map} onChange={e => setV(x => ({ ...x, map: e.target.checked }))} data-testid="bim-shot-map" />{tr('ws.bim.shot_map')}</label>
         <p className="bim-note">{tr('ws.bim.shot_note')}</p>
         <Btns><button type="submit" className="bim-btn primary" data-testid="bim-shot-ok">{tr('ws.bim.t_save')}</button><button type="button" className="bim-btn" onClick={onClose}>{tr('ws.bim.t_cancel')}</button></Btns>
       </form>
