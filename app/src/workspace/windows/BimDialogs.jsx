@@ -1,17 +1,18 @@
 // F187 dialogs (IFC / BIM 3D step 4): Find Elements (BM14, BIM-133), Project Information and Rename Project (BM18, BIM-170), General
-// Settings, Viewport Settings and Units (BM25, BIM-207), Link by Rule (BM05, BIM-041). All on the shared modal (imexKit Dialog: Escape closes, focus returns).
+// Settings, Viewport Settings and Units (BM25, BIM-207), Link by Rule (BM05, BIM-041). Find > Create Selection Set opens the set dialog (B2). All on the shared modal (imexKit Dialog: Escape closes, focus returns).
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { Dialog } from './imexKit.jsx';
 import { BACKGROUNDS, UNIT_SYSTEMS, QTY_KINDS, SHOW_AS, cleanSettings, modelStats, unitOf } from '../../bim/panes.js';
 import { RULE_FIELDS, RULE_OPS, previewRule } from '../../bim/links.js';
+import { setsOf } from '../../bim/sets.js';
 
 const FIELDS = ['Name', 'GlobalId', 'Family', 'Property'];
 const OPS = [['contains', 'Contains'], ['equals', 'Equals'], ['starts', 'Starts With'], ['exists', 'Has Value']];
 const Row = ({ label, children }) => <label className="bim-fr"><span>{label}</span>{children}</label>;
 const Btns = ({ children }) => <div className="bim-acts">{children}</div>;
 
-export function FindDialog({ index, selected, onFind, onSelect, onClose }) {
+export function FindDialog({ index, selected, onFind, onSelect, onCreate, createWhy, onClose }) {
   const cats = React.useMemo(() => [...new Set(index.map(e => e.cls))].sort(), [index]);
   const byId = React.useMemo(() => new Map(index.map(e => [e.id, e])), [index]);
   const blank = { source: 'all', cls: '', field: 'Name', prop: '', op: 'contains', value: '' };
@@ -42,7 +43,7 @@ export function FindDialog({ index, selected, onFind, onSelect, onClose }) {
         <Btns>
           <button type="button" className="bim-btn" onClick={() => { setQ(blank); setRes(null); setErr(''); }} data-testid="bim-find-new">New Search</button>
           <button type="submit" className="bim-btn primary" aria-disabled={need || needProp || busy ? 'true' : undefined} data-testid="bim-find-go">Find</button>
-          <button type="button" className="bim-btn" aria-disabled="true" title={tr('ws.bim.stage', { c: 'Create Selection Set', s: 'B2', r: 'BIM-130' })}>Create Selection Set</button>
+          <button type="button" className="bim-btn" data-testid="bim-find-create" aria-disabled={onCreate && res && res.length ? undefined : 'true'} title={!onCreate ? createWhy : !res || !res.length ? tr('ws.bim.find_first') : 'Create Selection Set'} onClick={onCreate && res && res.length ? () => onCreate(res) : undefined}>Create Selection Set</button>
         </Btns>
       </form>
       {err ? <p className="bim-err" role="alert">{err}</p> : null}
@@ -69,7 +70,7 @@ export function InfoDialog({ name, model, project, onClose }) {
     General: [['Name', name], ['Source', model.name], ['Schema', model.schema], ['IFC project', (model.data.spatial && model.data.spatial.name) || ''], ['Opened', model.opened]],
     'Project Information': project ? [['Schedule', project.name || ''], ['Activities', acts]] : null,
     Statistics: [['Sources', '1 (' + model.name + ', ' + model.schema + ')'], ['Elements', st.elements], ['Buildings / storeys', st.buildings + ' / ' + st.storeys], ['Categories / families', st.categories + ' / ' + st.families], ['Systems', st.systems],
-      ['Selection sets', tr('ws.bim.stage', { c: 'Selection sets', s: 'B2', r: 'BIM-130' })], ['Schedules', project ? tr('ws.bim.info_sched', { n: acts }) : '0']],
+      ['Selection sets', setsOf(project).filter(s => s.kind !== 'folder').length], ['Schedules', project ? tr('ws.bim.info_sched', { n: acts }) : '0']],
   };
   return (
     <Dialog title="Project Information" onClose={onClose} width={460} testid="bim-info">
