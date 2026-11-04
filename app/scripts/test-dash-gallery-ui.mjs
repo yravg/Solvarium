@@ -49,6 +49,29 @@ ok(JSON.stringify(after) !== JSON.stringify(before), (pass ? 'Apply' : 'Fix all'
 await page.keyboard.press('Control+z'); await page.waitForTimeout(800);
 ok(JSON.stringify(await titles()) === JSON.stringify(before), 'one Undo restores the page set');
 
+console.log('Fix all on a template that fails the gate');
+// every one of the 300 templates passes on the demos (a slot falls back until its tile passes), so the failing page is made here: a gallery
+// template on Riverside, broken (order, shadow, side-by-side scales, a duplicate), gated and fixed by the modules the app runs, in this browser
+// (canvas measureText for fit), then saved through the board (one undo step)
+const fx = await page.evaluate(async () => {
+  const A = await import('/src/dashboard/autoDash.js'), G = await import('/src/dashboard/gate.js'), app = window.__wsApp;
+  const b = app.dashBoard(app.displayData(), app.baseline, [], app.state.dcma), card = A.galleryOf(b.project, b.schedule, b.ctx, { question: 'Q07', audience: 'planner', kind: 'building' })[0];
+  const ws = card.page.widgets, ch = ws.filter(w => !['kpi', 'kpispark', 'bullet', 'table', 'chips', 'notes'].includes(w.form)).pop();
+  const broken = { ...card.page, widgets: ws.map((w, i) => (i === 0 ? { ...w, layout: { ...w.layout, y: 99 } } : w.id === ch.id ? { ...w, format: { tile: { shadow: 'lg' }, axes: { y: { min: 0, max: 1e6 } } } } : w))
+    .concat({ ...ch, id: 'side', query: { ...ch.query, top: 3 }, layout: { ...ch.layout, x: (ch.layout.x + 6) % 12 } }, { ...ws[1], id: 'dup' }) };
+  const g0 = G.gatePage(broken, b.project, b.schedule, b.ctx), x = A.fixAll(broken, b.project, b.schedule, b.ctx);
+  return { card: card.gate.pass, before: [...new Set(g0.failures.map(f => f.rule))], fixed: x.fixed, pass: x.gate.pass, left: x.gate.failures.map(f => f.rule + ' ' + f.why), page: x.page };
+});
+ok(fx.card, 'the gallery template itself passes in the browser (measured fit)');
+ok(['R7', 'R8', 'R12', 'duplicate'].every(r => fx.before.includes(r)), 'the broken page fails the gate: ' + fx.before.join(', '));
+ok(fx.pass && ['R7', 'R8', 'R12', 'duplicate'].every(r => fx.fixed.includes(r)), 'Fix all makes it pass (' + fx.fixed.join(', ') + ')' + (fx.left.length ? ': ' + fx.left.join(' | ') : ''));
+const t0 = await titles();
+await page.evaluate((pg) => { const app = window.__wsApp, raw = (app.project.ext || {}).DASH || {}, pages = ((raw.boards || {}).pages || []); app.wsApi().setExt('DASH', { ...raw, boards: { pages: [...pages, { ...pg, id: 'fixed-' + Date.now(), title: 'Fixed page' }] } }, 'Dashboard: fixed page'); }, fx.page);
+await page.waitForTimeout(500);
+ok((await titles()).length === t0.length + 1, 'the fixed page saves');
+await page.keyboard.press('Control+z'); await page.waitForTimeout(800);
+ok(JSON.stringify(await titles()) === JSON.stringify(t0), 'one Undo removes it');
+
 console.log('auto dashboard from chat');
 await toAgent();
 const input = page.locator('[data-testid="agent-composer"] textarea, [data-testid="agent-composer"] [contenteditable="true"]').first();
