@@ -31,7 +31,6 @@ export const KEEP = {
   'src/views/analysis/areas.eager.js': 'eager twin of areas.lazy.js (perf.config.mjs alias)',
   'src/views/tabs.eager.js': 'eager twin of tabs.lazy.js (perf.config.mjs alias)',
   'src/design/ui/segmented.eager.js': 'eager twin of segmented.lazy.js (perf.config.mjs alias)',
-  'src/bim/engine.js': 'IFC / BIM 3D step 2 engine adapter on the pinned CadCraft engine; landed before the viewer window (step 3) wires it (test-bim-engine)',
   'src/workspace/logic/opc.js':'IMP-005 OPC connector contract + stub; partial until an OPC tenant exists (test-ws-pls)',
 };
 // Dead exports kept on purpose ('<file>:<name>').
