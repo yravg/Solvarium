@@ -4,7 +4,7 @@
 import React from 'react';
 import { useT, useCommunity, errText, Icon, Avatar, StatusChip, ModeBanner } from './CommunityKit.jsx';
 import { TI } from '../shell/treeIcons.jsx';
-import { GROUPS, BELL, REPLY_ICON, PACK_ICON, TABS, ck, CHANNEL_TI } from '../../community/channels.js';
+import { GROUPS, BELL, REPLY_ICON, PACK_ICON, TABS, ck, CHANNEL_TI, hueOf, THUMB_ICON, EYE_ICON } from '../../community/channels.js';
 import { decodeState, encodeState, rowOf } from '../../community/model.js';
 import { useWsStrings } from '../strings.js';
 
@@ -85,7 +85,7 @@ export default function F174Window({ api, props }) {
               aria-label={t('search_channels')}
             />
             {chFilter ? (
-              <button type="button" className="cm-side-clear" onClick={() => setChFilter('')} aria-label="Clear filter">×</button>
+              <button type="button" className="cm-side-clear" onClick={() => setChFilter('')} aria-label={t('clear_filter')}>×</button>
             ) : null}
           </div>
           {GROUPS.map(g => {
@@ -99,7 +99,7 @@ export default function F174Window({ api, props }) {
                   className="cm-grp-head"
                   onClick={() => toggleGroup(g.id)}
                   aria-expanded={!isCol}
-                  title={isCol ? 'Expand group' : 'Collapse group'}
+                  title={isCol ? t('grp_expand') : t('grp_collapse')}
                 >
                   <span className="cm-grp-title">{t('grp_' + g.id)}</span>
                   {g.badge ? <span className="cm-badge">{t('badge_' + g.badge)}</span> : null}
@@ -152,13 +152,18 @@ export default function F174Window({ api, props }) {
           })}
         </nav>
         <div className="cm-main">
-          <header className="cm-head">
+          <header className="cm-head cm-hero" style={{ '--hue': hueOf(st.ch) }}>
             <span className="cm-tile">
-              <TI n={CHANNEL_TI[st.ch]} s={28} />
+              <TI n={CHANNEL_TI[st.ch]} s={30} />
             </span>
             <div className="cm-headt">
               <h1 data-testid="cm-title">{t('ch_' + ck(st.ch))}</h1>
               <p className="cm-muted">{t('chd_' + ck(st.ch))}</p>
+              <span className="cm-stats" data-testid="cm-stats">
+                <span><b>{counts.all ?? 0}</b> {t('hero_posts')}</span>
+                <span><b>{(counts.under_review || 0) + (counts.planned || 0) + (counts.in_progress || 0)}</b> {t('hero_open')}</span>
+                <span><b>{(counts.completed || 0) + (counts.ready_to_test || 0)}</b> {t('hero_done')}</span>
+              </span>
             </div>
             <div className="cm-row">
               {me && me.admin ? <button type="button" className="cm-btn" onClick={() => api.open('F177')} data-testid="cm-mod">{t('moderation')}</button> : null}
@@ -181,7 +186,7 @@ export default function F174Window({ api, props }) {
           <div className="cm-tabs">
             <div role="tablist" aria-label={t('status_tabs')} className="cm-row" style={{ gap: 2 }}>
               {TABS.map((k, i) => (
-                <button key={k} type="button" role="tab" className="cm-tab" aria-selected={st.tab === k} tabIndex={st.tab === k ? 0 : -1} ref={el => { tabRefs.current[k] = el; }}
+                <button key={k} type="button" role="tab" className={'cm-tab' + (k === 'all' ? '' : ' cm-st-' + k)} aria-selected={st.tab === k} tabIndex={st.tab === k ? 0 : -1} ref={el => { tabRefs.current[k] = el; }}
                   onClick={() => set({ tab: k })} onKeyDown={e => tabKey(e, i)} data-testid={'cm-tab-' + k}>
                   {k === 'all' ? t('tab_all') : t('st_' + k)}<small>{counts[k] ?? 0}</small>
                 </button>
@@ -198,7 +203,7 @@ export default function F174Window({ api, props }) {
                 const itemCh = postItem?.channel || st.ch;
                 return (
                   <li key={r.id}>
-                    <button type="button" className="cm-post" onClick={() => api.open('F175', { id: r.id })} aria-label={t('open_post', { title: r.title })} data-testid={'cm-post-' + r.id}>
+                    <button type="button" className="cm-post" style={{ '--hue': hueOf(itemCh) }} onClick={() => api.open('F175', { id: r.id })} aria-label={t('open_post', { title: r.title })} data-testid={'cm-post-' + r.id}>
                       <span className="cm-post-t">
                         <span className="cm-post-icon" title={t('ch_' + ck(itemCh))}>
                           <TI n={CHANNEL_TI[itemCh]} s={16} />
@@ -209,7 +214,10 @@ export default function F174Window({ api, props }) {
                       </span>
                       <span className="cm-ex">{r.excerpt}</span>
                       <span className="cm-meta">
-                        <span className="cm-row" style={{ gap: 4 }}><Icon d={REPLY_ICON} size={14} />{r.replies}</span>
+                        <span className="cm-pill reply"><Icon d={REPLY_ICON} size={13} />{r.replies}</span>
+                        {r.same ? <span className="cm-pill react" title={t('react_tip')}><Icon d={THUMB_ICON} size={13} />{r.same}</span> : null}
+                        {r.views ? <span className="cm-pill" title={t('views_tip')}><Icon d={EYE_ICON} size={13} />{r.views}</span> : null}
+                        <span className="cm-chip chan" title={t('ch_' + ck(itemCh))}>{t('ch_' + ck(itemCh))}</span>
                         <StatusChip status={r.status} t={t} />
                         <span className="cm-chip type">{r.type}</span>
                         {r.repro ? <span className="cm-chip pack"><Icon d={PACK_ICON} size={12} />{t('pack_chip', { x: r.repro })}</span> : null}

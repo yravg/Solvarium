@@ -66,7 +66,7 @@
 .cm-nav:hover { background: var(--card-2, #EDF2F7); color: var(--text, #0F172A); transform: translateX(2px); }
 .cm-nav:active { transform: scale(0.98); }
 .cm-nav[aria-current="page"] { background: #E5E7EB; color: #0F172A; font-weight: 600; box-shadow: inset 3px 0 0 var(--accent, #0A7473); }
-.cm-page { --ti-b: #3a7bd5; --ti-p: #8a4fb8; --ti-o: #d9822b; --ti-g: #3f9b5f; --ti-r: #cf4a3a; --ti-y: #e3b934; } /* same hues as the left rail (favs.css) */
+.cm { --ti-b: #3a7bd5; --ti-p: #8a4fb8; --ti-o: #d9822b; --ti-g: #3f9b5f; --ti-r: #cf4a3a; --ti-y: #e3b934; } /* same hues as the left rail (favs.css) */
 .cm-nav-icon { width: 22px; height: 22px; display: inline-grid; place-items: center; flex-shrink: 0; transition: transform .18s ease, background-color .18s ease; }
 .cm-nav:hover .cm-nav-icon { transform: scale(1.08); }
 .cm-nav .cm-navt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -159,3 +159,36 @@
   .cm-pair { grid-template-columns: 1fr; }
   .cm-sort { margin-left: 0; }
 }
+
+/* livelier look (owner 2026-11-04, zzTakeoff depth): B1 neutral base, B6 poster hero band, B2 ledger-dense pills; --hue = the channel's rail colour */
+.cm-hero { position: relative; padding: 18px 20px; border-radius: 14px; background: linear-gradient(120deg, color-mix(in srgb, var(--hue) 16%, #fff), color-mix(in srgb, var(--hue) 4%, #fff) 70%); border: 1px solid color-mix(in srgb, var(--hue) 28%, transparent); box-shadow: inset 4px 0 0 var(--hue); }
+.cm-hero .cm-tile { width: 54px; height: 54px; border-radius: 14px; border: 0; background: #fff; box-shadow: 0 2px 8px color-mix(in srgb, var(--hue) 30%, transparent); }
+.cm-hero h1 { font-size: 24px; font-weight: 800; }
+.cm-stats { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 4px; font-size: 12px; color: var(--muted, #636363); }
+.cm-stats b { font-size: 15px; color: var(--hue); font-weight: 800; margin-right: 2px; }
+.cm-post { border-left: 4px solid var(--hue, var(--accent)); transition: transform .12s ease, box-shadow .12s ease; }
+.cm-post:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(15, 23, 42, .08); border-color: color-mix(in srgb, var(--hue) 40%, var(--line-2, #D4D4D4)); border-left-color: var(--hue); }
+.cm-post-t b { font-size: 14.5px; font-weight: 700; }
+.cm-pill { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: var(--card-2, #F0F0F0); color: var(--muted, #636363); font-variant-numeric: tabular-nums; }
+.cm-pill.reply { background: #E3EEFB; color: #1F4E8C; }
+.cm-pill.react { background: #FDF0D5; color: #8A5A00; }
+.cm-chip.chan { background: color-mix(in srgb, var(--hue) 14%, #fff); color: color-mix(in srgb, var(--hue) 70%, #000); }
+.cm-tab { border-radius: 8px 8px 0 0; }
+.cm-tab small { display: inline-block; min-width: 18px; padding: 0 6px; border-radius: 999px; background: var(--card-2, #F0F0F0); text-align: center; font-weight: 700; }
+.cm-tab[class*="cm-st-"] { background: transparent; color: var(--muted, #636363); }
+.cm-tab[class*="cm-st-"] small { background: var(--card-2, #F0F0F0); color: var(--text, #171717); }
+.cm-tab.cm-st-under_review small { background: #FDF0D5; color: #8A5A00; }
+.cm-tab.cm-st-planned small { background: #DCE8F7; color: #1F4E8C; }
+.cm-tab.cm-st-in_progress small { background: #EDE3F7; color: #5B2E8C; }
+.cm-tab.cm-st-ready_to_test small { background: #D8EFE9; color: #0B5F4A; }
+.cm-tab.cm-st-completed small { background: #DDF3E4; color: #1E6B3A; }
+.cm-st-under_review { background: #FDF0D5; color: #8A5A00; }
+.cm-st-in_progress { background: #EDE3F7; color: #5B2E8C; }
+.cm-st-completed { background: #2F9E5B; color: #fff; }
+.cm-react { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 3px 12px; border-radius: 999px; border: 1px solid var(--line-2, #D4D4D4); background: #fff; cursor: pointer; font-weight: 600; font-size: 12.5px; transition: background .12s, border-color .12s, transform .12s; }
+.cm-react:hover { border-color: var(--hue, var(--accent)); background: color-mix(in srgb, var(--hue, #0A7473) 8%, #fff); }
+.cm-react:active { transform: scale(.96); }
+.cm-react[aria-pressed="true"] { background: color-mix(in srgb, var(--hue, #0A7473) 16%, #fff); border-color: var(--hue, var(--accent)); color: color-mix(in srgb, var(--hue, #0A7473) 75%, #000); }
+.cm-post-page h1 { font-size: 22px; font-weight: 800; }
+.cm-post-page .cm-reply { border-left: 3px solid color-mix(in srgb, var(--hue, #0A7473) 45%, transparent); }
+@media (prefers-reduced-motion: reduce) { .cm-post, .cm-react, .cm-nav { transition: none; } .cm-post:hover { transform: none; } }
