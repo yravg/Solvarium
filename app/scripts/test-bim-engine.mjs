@@ -73,7 +73,7 @@ for (const schema of ['IFC2X3', 'IFC4', 'IFC4X3']) {
   const p = E.properties(m, w.id);
   eq(p.attributes, { Class: 'IfcWall', Name: 'Wall A', GlobalId: '2O2Fr$t4X7Zf8NOew3FLOH' }, 'attributes');
   eq(p.psets, [{ name: 'Pset_WallCommon', props: [{ name: 'FireRating', value: 'REI60' }] }], 'property set');
-  eq(p.qsets, [{ name: 'Qto_WallBaseQuantities', props: [{ name: 'Length', value: 4 }, { name: 'NetVolume', value: 2.4 }] }], 'quantity set');
+  eq(p.qsets, [{ name: 'Qto_WallBaseQuantities', props: [{ name: 'Length', value: 4, kind: 'Length' }, { name: 'NetVolume', value: 2.4, kind: 'Volume' }] }], 'quantity set with the kind of each quantity');
   const meshes = E.meshes(m);
   eq(meshes.map(x => x.id), [w.id], 'one element with geometry');
   const part = meshes[0].parts[0];
@@ -108,6 +108,24 @@ for (const schema of ['IFC2X3', 'IFC4', 'IFC4X3']) {
   const m = E.openModel(eng, enc(frame('IFC4')));
   eq(E.elementIndex(m, [40]), [{ id: 40, cls: 'IfcWall', name: 'Wall A', family: '', systems: [] }], 'no type and no system: empty family, no systems');
   m.close();
+}
+
+console.log('Find Elements and the project units');
+{
+  const m = E.openModel(eng, enc(frame('IFC4', { more: true })));
+  const ids = [40, 45], find = (q) => E.findElements(m, ids, { op: 'contains', value: '', ...q });
+  eq(find({ field: 'Name', value: 'wall b' }), [45], 'Name contains, any case');
+  eq(find({ field: 'Name', op: 'equals', value: 'Wall A' }), [40], 'Name equals');
+  eq(find({ field: 'GlobalId', op: 'starts', value: '3P2F' }), [45], 'GlobalId starts with');
+  eq(find({ field: 'Family', value: '200' }), [40, 45], 'Family contains');
+  eq(find({ field: 'Property', prop: 'FireRating', op: 'equals', value: 'rei60' }), [40], 'property value');
+  eq(find({ field: 'Property', prop: 'NetVolume', op: 'exists' }), [40], 'Has property (a quantity counts)');
+  eq(find({ field: 'Name', value: 'wall', cls: 'IfcSlab' }), [], 'category filter');
+  eq(E.unitScales(m), { Length: 1, Area: 1, Volume: 1, Weight: 1 }, 'SI metres: factor 1');
+  m.close();
+  const mm = E.openModel(eng, enc(frame('IFC4').replace("#1=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);", "#1=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);")));
+  ok(Math.abs(E.unitScales(mm).Length - 0.001) < 1e-12, 'millimetres: length factor 0.001');
+  mm.close();
 }
 
 console.log('a broken file is a broken error');

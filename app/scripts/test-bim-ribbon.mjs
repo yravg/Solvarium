@@ -24,7 +24,7 @@ if (rows.size) { const miss = [...new Set([...cmds.map(c => c[4]), ...DOCKS.map(
 else console.log('  skip matrix rows (docs/ not checked out)');
 ok(BIM_RIBBON.every(([, gs]) => { const l = gs.flatMap(g => g[1].map(c => c[0])); return new Set(l).size === l.length; }), 'no command twice in one tab');
 ok(BIM_RIBBON.find(t => t[0] === 'Schedule')[1].flatMap(g => g[1].map(c => c[0])).join() === 'Zone Editor,Methodology Editor,Creation Template', 'Schedule tab as the frame at 0:09:30');
-ok(cmds.filter(c => c[5] === 'built').map(c => c[2]).join() === 'Windows,Export Layout,Import Layout,Reset Layout', 'built in step 3: View > Workspace only');
+ok(cmds.filter(c => c[5] === 'built').map(c => c[2]).join() === 'Project Information,Rename Project,Find Elements,Windows,Export Layout,Import Layout,Reset Layout,General Settings,Viewport Settings,Units', 'built: Information, Find Elements and Settings (step 4), View > Workspace (step 3)');
 ok(APP_MENU.length === 11 && APP_MENU.includes('Exchange') && VIEW_TABS.length === 5, 'File menu 11 entries, 5 view tabs');
 ok(['left', 'right', 'bottom'].every(s => DOCKS.some(d => d[1] === s)), 'docks on the left, right and bottom');
 

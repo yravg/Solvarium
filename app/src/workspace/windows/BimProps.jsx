@@ -2,6 +2,7 @@
 // and quantity sets of the one selected element, read in the IFC worker), the other three stay disabled with their stage.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
+import { fmtQty } from '../../bim/panes.js';
 
 const TABS = [['Properties', 'built'], ['Favorite Properties', 'B2', 'BIM-161'], ['Relations', 'B1', 'BIM-160'], ['Sub-element Properties', 'B1', 'BIM-160']];
 const show = (v) => (v == null ? '' : typeof v === 'number' ? String(Math.round(v * 1e6) / 1e6) : String(v));
@@ -15,7 +16,7 @@ function Table({ title, rows }) {
   );
 }
 
-export default function BimProps({ selected, read }) {
+export default function BimProps({ selected, read, units, settings }) {
   const [state, setState] = React.useState({ el: null, props: null, err: '' });
   const one = selected.length === 1 ? selected[0] : null;
   React.useEffect(() => {
@@ -36,7 +37,7 @@ export default function BimProps({ selected, read }) {
     body = <>
       <Table title={tr('ws.bim.attributes')} rows={Object.entries(p.attributes)} />
       {p.psets.map((s, i) => <Table key={'p' + i} title={s.name} rows={s.props.map(x => [x.name, x.value])} />)}
-      {p.qsets.map((s, i) => <Table key={'q' + i} title={s.name} rows={s.props.map(x => [x.name, x.value])} />)}
+      {p.qsets.map((s, i) => <Table key={'q' + i} title={s.name} rows={s.props.map(x => [x.name, fmtQty(x.kind, x.value, units ? units[x.kind] : 1, settings)])} />)}
     </>;
   }
   return (

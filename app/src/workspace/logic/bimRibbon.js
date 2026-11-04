@@ -5,7 +5,7 @@
 // A tab marked '?' has contents no public source shows (our best fit). The canvas (docs/design/ifc3d-canvas/ribbon.mjs) reads this file.
 export const BIM_RIBBON = [
   ['Manage', [
-    ['Information', [['Project Information', 'details', 'BIM-170', 'B1'], ['Rename Project', 'layout-saveas', 'BIM-170', 'B1']]],
+    ['Information', [['Project Information', 'details', 'BIM-170', 'built'], ['Rename Project', 'layout-saveas', 'BIM-170', 'built']]],
     ['Appearance', [['Element Colors', 'chart-view', 'BIM-171', 'B2'], ['Texture Editor', 'stored-image', 'BIM-171', 'B2']]],
     ['Modify', [['Sources', 'layout-open', 'BIM-172', 'B3'], ['Families', 'group', 'BIM-172', 'B3'], ['Properties', 'udf', 'BIM-172', 'B3'], ['Tools', 'user-prefs', 'BIM-172', 'B3'], ['Delete Elements', 'delete', 'BIM-172', 'B3'], ['Set Relation', 'link', 'BIM-172', 'B3'], ['Systems', 'trace-logic', 'BIM-172', 'B3']]],
     ['Spatial', [['Edit Spatial Structure', 'wbs', 'BIM-173', 'B2'], ['Move to Building/Storey', 'move-right', 'BIM-173', 'B2'], ['Move Above/Below Storey', 'move-up', 'BIM-173', 'B2'], ['Auto Distribute Elements', 'reorganize', 'BIM-023', 'B3']]],
@@ -14,7 +14,7 @@ export const BIM_RIBBON = [
     ['Scripting', [['API Console', 'job-services', 'BIM-204', 'B3']]],
   ]],
   ['Selection', [
-    ['Selection', [['Find Elements', 'find', 'BIM-133', 'B1'], ['Select Previous', 'cp-back', 'BIM-137', 'B2'], ['Select Next', 'cp-forward', 'BIM-137', 'B2'], ['Invert Selection', 'select-all', 'BIM-137', 'B2'], ['By Type', 'filter', 'BIM-137', 'B2'], ['By Color', 'chart-view', 'BIM-137', 'B2'], ['Entire Family', 'group', 'BIM-137', 'B2'], ['Entire Category', 'code-activity', 'BIM-137', 'B2']]],
+    ['Selection', [['Find Elements', 'find', 'BIM-133', 'built'], ['Select Previous', 'cp-back', 'BIM-137', 'B2'], ['Select Next', 'cp-forward', 'BIM-137', 'B2'], ['Invert Selection', 'select-all', 'BIM-137', 'B2'], ['By Type', 'filter', 'BIM-137', 'B2'], ['By Color', 'chart-view', 'BIM-137', 'B2'], ['Entire Family', 'group', 'BIM-137', 'B2'], ['Entire Category', 'code-activity', 'BIM-137', 'B2']]],
     ['Clipboard', [['Copy GUIDs', 'copy', 'BIM-137', 'B2'], ['Copy Source IDs', 'copy', 'BIM-137', 'B2']]],
     ['Assistant', [['AI Assistant', 'hints', 'BIM-137', 'B2']]],
   ]],
@@ -38,7 +38,7 @@ export const BIM_RIBBON = [
     ['Workspace', [['Windows', 'arrange', 'BIM-113', 'built'], ['Export Layout', 'layout-save', 'BIM-113', 'built'], ['Import Layout', 'layout-open', 'BIM-113', 'built'], ['Reset Layout', 'undo', 'BIM-113', 'built']]],
   ]],
   ['Settings', [
-    ['Settings', [['General Settings', 'user-prefs', 'BIM-207', 'B1'], ['Viewport Settings', 'admin-prefs', 'BIM-207', 'B1'], ['Units', 'timescale', 'BIM-207', 'B1']]],
+    ['Settings', [['General Settings', 'user-prefs', 'BIM-207', 'built'], ['Viewport Settings', 'admin-prefs', 'BIM-207', 'built'], ['Units', 'timescale', 'BIM-207', 'built']]],
   ]],
   ['Online', [
     ['Work', [['Commit Changes', 'commit', 'BIM-208', 'B3'], ['Get Latest', 'refresh', 'BIM-208', 'B3'], ['Local Project Data', 'projects', 'BIM-208', 'B3'], ['Revisions History', 'baselines', 'BIM-208', 'B3']]],
