@@ -37,8 +37,17 @@ const cardText = await card.innerText();
 ok(/Create page "Executive project summary" from a template/.test(cardText) && /\+ page "Executive project summary"/.test(cardText), 'the proposal card: title and diff lines', cardText.slice(0, 120));
 await shot(page, 'proposal');
 
+// a proposal that makes a new page: the "Proposed page · not applied" preview tab with the proposed widgets as ghosts; the board is unchanged
+const sharedPages = () => page.evaluate(() => (((window.__wsApp.project.ext || {}).DASH || {}).boards || { pages: [] }).pages.map(p => p.title));
+const preview = page.locator('[data-testid=dash-compose-bar] [role=tab]', { hasText: 'Proposed page · not applied' });
 await toDash();
-ok(!/Executive project summary/.test(await pageNames()), 'nothing changes before Accept');
+ok(!(await sharedPages()).includes('Executive project summary'), 'nothing changes before Accept');
+ok(await preview.count() === 1 && /Executive project summary/.test(await preview.innerText()), 'the board shows a "Proposed page · not applied" tab');
+await preview.click(); await page.waitForSelector('[data-testid=dash-grid] [data-ghost=add]');
+const nGhost = await page.locator('[data-testid=dash-grid] [data-ghost=add]').count();
+ok(nGhost >= 3 && await page.locator('[data-testid=dash-grid] [data-ghost]:not([data-ghost=add])').count() === 0, 'the preview page draws every proposed widget as a ghost (' + nGhost + ')');
+ok(await page.locator('[data-testid=dash-edit]').count() === 0 && await page.locator('[data-testid=dash-grid] [data-ghost=add] svg.dshb-ch').count() > 0, 'the preview is read only and draws the charts on this project');
+await page.waitForTimeout(600); await shot(page, 'proposed-page');
 await toAgent();
 await page.locator('[data-testid=agent-proposal][data-dash] [data-testid=agent-accept]').last().click();
 await page.waitForSelector('text=One undo step: Dashboard: create page Executive project summary', { timeout: 15000 });
@@ -58,9 +67,17 @@ await page.waitForTimeout(600);
 await toDash();
 ok(!/Executive project summary/.test(await pageNames()), 'Undo removes the page again');
 
+ok(await preview.count() === 0, 'Accept and Undo leave no preview tab');
+
 await toAgent();
 await send('make me an executive dashboard');
 await page.waitForFunction(() => document.querySelectorAll('[data-testid=agent-proposal][data-dash]').length >= 2, null, { timeout: 30000 });
+await page.locator('[data-testid=agent-proposal][data-dash] [data-testid=agent-reject]').last().click();
+await toDash();
+ok(await preview.count() === 0 && !(await sharedPages()).includes('Executive project summary'), 'Discard clears the preview tab, the board unchanged');
+await toAgent();
+await send('make me an executive dashboard');
+await page.waitForFunction(() => document.querySelectorAll('[data-testid=agent-proposal][data-dash]').length >= 3, null, { timeout: 30000 });
 await page.locator('[data-testid=agent-proposal][data-dash] [data-testid=agent-accept]').last().click();
 await page.waitForTimeout(500);
 

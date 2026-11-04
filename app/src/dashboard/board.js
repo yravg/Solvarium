@@ -130,6 +130,12 @@ export function ghostOf(page, after, wid) {
   return Object.values(marks).some(Boolean) ? { page: { ...page, widgets: [...next.widgets, ...gone] }, marks } : null;
 }
 
+/** the page an open proposal makes (create_from_template, the first widget on an empty board): `pageId` of its ext.DASH (`after`) when
+ *  `boards` has no such page yet, else null. The Board shows it as a "Proposed page · not applied" tab, its widgets as ghosts (ghostOf). */
+export function proposedPage(boards, after, pageId) {
+  return pageId == null || boards.pages.some(p => p.id === pageId) ? null : boardsOf(after).pages.find(p => p.id === pageId) || null;
+}
+
 const RANK = { green: 0, amber: 1, red: 2 };
 /** DSH-012: the worst threshold a value crosses ('red' | 'amber' | 'green' | null); the tiles (Chart.jsx) and the agent (tools.js) share it */
 export function ragOf(v, thresholds) {

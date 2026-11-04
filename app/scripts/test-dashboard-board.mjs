@@ -182,6 +182,13 @@ console.log('ghostOf (canvas D11: an open agent proposal drawn on the board)');
   eq(B.ghostOf(p, dashOf(p), 'a'), null, 'nothing changes on this page: no ghost');
   eq(B.ghostOf(p, dashOf({ ...add, id: 'B9' }), 'n'), null, 'a proposal for another page: no ghost here');
   eq(B.ghostOf(p, dashOf(B.setFilters(add, { period: 'month' })), 'n').page.filters, p.filters, 'the page keeps the filters on screen');
+  // a proposal that makes a new page (create_from_template, the first widget on an empty board): the "Proposed page" preview tab
+  const np = { ...add, id: 'B9', title: 'Executive' }, prop = { boards: { pages: [p, np] } };
+  eq(B.proposedPage({ pages: [p] }, prop, 'B9'), np, 'a page the board does not have yet is the proposed page');
+  eq(B.proposedPage({ pages: [p] }, prop, 'B1'), null, 'a proposal on a page the board has: no preview page (the ghost tiles show it)');
+  eq(B.proposedPage({ pages: [p] }, prop, undefined), null, 'no page named: none');
+  const gp = B.ghostOf({ ...np, widgets: [] }, prop, null);
+  ok(gp.page.widgets.length === np.widgets.length && Object.values(gp.marks).every(k => k === 'add'), 'its ghost: every proposed widget marked as an add');
 }
 
 console.log('ragOf (DSH-012, one rule for the tiles and the agent)');
