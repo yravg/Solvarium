@@ -26,13 +26,17 @@ import { levelsOf, linksOf, linkTo } from '../../bim/links.js';
 import { cleanSettings } from '../../bim/panes.js';
 import BimSets, { SetDialog, ManageDialog } from './BimSets.jsx';
 import { setsOf, addSet, editSet, removeSet, moveSet, copySets, pasteSets, ruleIds, modelSig } from '../../bim/sets.js';
+import BimBreakdowns, { BreakdownDialog, LegendDialog, ViewLegend } from './BimBreakdowns.jsx';
+import { breakdownsOf, nextBreakdownId, cleanBreakdowns, propsOf, groupTree, colourMap } from '../../bim/breakdowns.js';
 import './bim.css';
 
 // BIM-111: these need the BIM model store or an IFC writer (owner question Q3), so stage B3
 const MENU_LATER = { New: 'BIM-111', 'Projects and Versions': 'BIM-209', 'Online Projects': 'BIM-209', 'Save As': 'BIM-111', 'Export to IFC': 'BIM-111' };
 const MODES = { 'Navigation Mode': 'nav', 'Selection Mode': 'select', Pan: 'pan', Zoom: 'zoom', 'Rotate Mode': 'rotate' };
 const POPS = ['Selection Modes', 'Set Rotate Type', 'Render Mode', 'Predefined Views', 'Opacity'];
-const ORTHO = VIEW_TABS[1];
+const ORTHO = VIEW_TABS[1], CC3 = VIEW_TABS[3], CCO = VIEW_TABS[4];
+// Viewer Mode of the colour-coded views (BIM-141): takeoffs and classifications come with the cost stage
+const CC_MODES = [['Custom Breakdowns', ''], ['Quantity Takeoffs', 'BIM-190'], ['Classification', 'BIM-191']];
 const DIALOGS = ['Find Elements', 'Project Information', 'Rename Project', 'General Settings', 'Viewport Settings', 'Units'];
 const SETTINGS = ['General Settings', 'Viewport Settings', 'Units', 'Schedule Settings'];
 const SV = 'Schedule Viewer';
@@ -98,7 +102,7 @@ export default function F187Window({ api }) {
       setBusy(f.name);
       const m = await openInWorker(await f.arrayBuffer(), { signal: ac.signal }); // the engine runs in its own worker (bim/ifc.worker.js)
       setSel([]); setPop(''); setHidden(new Set()); setLocked(new Set()); setDim(null); setVpMenu(null); visHist.current = []; selHist.current = { list: [], i: -1, nav: false }; setDlg(''); setRender(settings.edges ? 'Shaded with edges' : RENDER_MODES[0]);
-      setModel({ name: f.name, schema: m.schema, meshes: m.meshes, data: { spatial: m.spatial, index: m.index }, units: m.units, props: m.props, find: m.find, close: m.close, opened: new Date().toLocaleString() });
+      setModel({ name: f.name, schema: m.schema, meshes: m.meshes, data: { spatial: m.spatial, index: m.index }, units: m.units, props: m.props, find: m.find, values: m.values, close: m.close, opened: new Date().toLocaleString() });
       put({ view: VIEW_TABS[0] });
     } catch (x) {
       if (x && x.code === 'cancel') { setModel(null); setMsg(tr('ws.bim.open_cancelled', { f: f.name })); return; } // the worker stopped, with the model before
@@ -183,7 +187,41 @@ export default function F187Window({ api }) {
   };
   const moveTo = (id, parent) => { const s = sets.find(x => x.id === id), next = moveSet(sets, id, parent); if (!next) { setMsg(tr('ws.bim.ss_move_bad')); return; } saveSets(next, tr('ws.bim.ss_move_l', { s: s.name })); };
   const ssCtx = React.useMemo(() => (model ? { index: model.data.index, levels: levelsOf(model.data.spatial), find: model.find } : null), [model]);
+  // Custom Breakdowns and the colour-coded views (B2, BM15): kept on the project (ext.F187.breakdowns); property values read once per model
+  const bds = React.useMemo(() => breakdownsOf(p), [p]);
+  const [bdId, setBdId] = React.useState(''), [bdForm, setBdForm] = React.useState(null), [bdVals, setBdVals] = React.useState({}), [ccOnly, setCcOnly] = React.useState(false), [ccMode, setCcMode] = React.useState(CC_MODES[0][0]);
+  const bd = bds.find(b => b.id === bdId) || bds[0] || null;
+  React.useEffect(() => { setBdVals({}); }, [model]);
+  const bdNeed = model && bd ? propsOf(bd).filter(x => !(x in bdVals)) : [];
+  React.useEffect(() => {
+    if (!bdNeed.length) return undefined;
+    let live = true;
+    const ids = model.data.index.map(e => e.id);
+    Promise.all(bdNeed.map(x => model.values(ids, x).then(v => [x, v]))).then(got => { if (live) setBdVals(v => ({ ...v, ...Object.fromEntries(got) })); },
+      (x) => { if (live) { setMsg(tr('ws.bim.bd_err', { m: (x && x.message) || String(x) })); setBdVals(v => ({ ...v, ...Object.fromEntries(bdNeed.map(k => [k, {}])) })); } });
+    return () => { live = false; };
+  }, [bdNeed.join('|'), model]); // eslint-disable-line react-hooks/exhaustive-deps
+  const bdTree = React.useMemo(() => (model && bd && !bdNeed.length ? groupTree(bd, model.data.index, levelsOf(model.data.spatial), bdVals) : null), [model, bd, bdVals, bdNeed.length]);
+  const ccView = lay.view === CC3 || lay.view === CCO;
+  const paint = React.useMemo(() => (ccView && ccMode === CC_MODES[0][0] && bdTree ? { colours: colourMap(bdTree.leaves), only: ccOnly } : null), [ccView, ccMode, bdTree, ccOnly]);
+  const saveBds = (next, label) => api.setExt('F187', { ...(api.ext('F187') || {}), breakdowns: cleanBreakdowns(next) }, label);
+  const runBd = (t) => {
+    if (ssWhy) { setMsg(ssWhy); return; }
+    if (t === 'New') setBdForm({});
+    else if (!bd) setMsg(tr('ws.bim.bd_pick'));
+    else if (t === 'Edit') setBdForm({ id: bd.id });
+    else if (t === 'Edit Legend') setDlg('Edit Legend');
+    else if (t === 'Delete') { saveBds(bds.filter(b => b.id !== bd.id), tr('ws.bim.bd_del_l', { s: bd.name })); setBdId(''); setMsg(tr('ws.bim.bd_deleted', { s: bd.name })); }
+  };
+  const saveBd = (v) => {
+    const old = bdForm.id ? bds.find(b => b.id === bdForm.id) : null, id = old ? old.id : nextBreakdownId(bds);
+    const item = { id, name: v.name, rules: v.rules, colour: v.colour, legend: old ? old.legend : {} };
+    saveBds(old ? bds.map(b => (b.id === id ? item : b)) : [...bds, item], tr(old ? 'ws.bim.bd_edit_l' : 'ws.bim.bd_new_l', { s: v.name }));
+    setBdId(id); setMsg(tr('ws.bim.bd_saved', { s: v.name }));
+  };
+  const quickBd = (by) => { const rules = [{ by }, ...bd.rules.slice(1)]; saveBds(bds.map(b => (b.id === bd.id ? { ...b, rules, legend: {} } : b)), tr('ws.bim.bd_edit_l', { s: bd.name })); };
   const dockFor = (name) => (!model ? null
+    : name === 'Custom Breakdowns' ? <BimBreakdowns list={bds} active={bd ? bd.id : ''} onActive={setBdId} tree={bdTree} loading={!!bd && !bdTree} hidden={hidden} onHidden={setHidden} onSelect={selectFromTree} canEdit={ssEdit} offWhy={ssWhy} onRun={runBd} onQuick={quickBd} />
     : name === 'Selection Sets' ? <BimSets sets={sets} index={model.data.index} sig={sig} hidden={hidden} onHidden={setHidden} selected={sel} onSelect={selectFromTree} active={ssActive} onActive={setSsActive} canEdit={ssEdit} offWhy={ssWhy} onRun={runSets} onSave={saveSets} />
     : name === 'Building Explorer' ? <BimExplorer key={model.opened + model.name} data={model.data} hidden={hidden} onHidden={setHidden} selected={sel} onSelect={selectFromTree} locked={locked} onLocked={setLocked} onZoom={zoom} />
     : name === 'Properties' ? <BimProps selected={sel} read={model.props} units={model.units} settings={settings} /> : null);
@@ -229,6 +267,7 @@ export default function F187Window({ api }) {
     else if (SET_CMDS.includes(label)) runSets(label);
     else if (label === 'Schedule') put({ view: SV });
     else if (label === 'Perspective' || label === 'Ortho') put({ view: label === 'Ortho' ? ORTHO : VIEW_TABS[0] });
+    else if (label === 'Perspective Color Coded' || label === 'Ortho Color Coded') put({ view: label === 'Ortho Color Coded' ? CCO : CC3 });
   };
   // viewport right-click (BIM-153): a click on an element outside the selection selects it first
   const openVp = React.useCallback((at) => { setPop(''); if (at.id != null) setSel(cur => (cur.includes(at.id) ? cur : [at.id])); setVpMenu(at); }, []);
@@ -275,9 +314,15 @@ export default function F187Window({ api }) {
   const centre = () => {
     if (busy) return <p className="bim-busy" role="status" data-testid="bim-busy">{tr('ws.bim.opening', { f: busy })} <button type="button" className="bim-btn" data-testid="bim-cancel-open" onClick={() => opening.current && opening.current.abort()}>{tr('ws.bim.cancel')}</button></p>;
     if (!model) return <div className="bim-empty"><b>{tr('ws.bim.no_model_t')}</b><span>{tr('ws.bim.no_model')}</span><button type="button" className="bim-btn" data-testid="bim-open-ifc" onClick={() => ifcRef.current && ifcRef.current.click()}>{tr('ws.bim.open_ifc')}</button></div>;
-    if (lay.view !== VIEW_TABS[0] && lay.view !== SV && lay.view !== ORTHO) return <p className="bim-note">{tr('ws.bim.view_later', { v: lay.view })}</p>;
+    if (lay.view !== VIEW_TABS[0] && lay.view !== SV && lay.view !== ORTHO && !ccView) return <p className="bim-note">{tr('ws.bim.view_later', { v: lay.view })}</p>;
     const ov = lay.view === SV && p && cpm && day4 != null ? overlayAt(p, cpm, startIso, day4) : null;
-    return <>{ov ? <p className="bim-sv" data-testid="bim-sv" role="status">{tr('ws.bim.sv_line', { w: ov.week, m: ov.month, p: ov.pct })} · <span title={tr('ws.bim.stage', { c: 'Completed Cost', s: 'B3', r: 'BIM-190' })}>Completed Cost: —</span> · {play.date}</p> : lay.view === SV ? <p className="bim-sv" data-testid="bim-sv">{tr('ws.bim.sv_noproj')}</p> : null}<Bim3dView ref={view3d} states={fourOn ? fd.states : null} colours={colours} dim={dim} projection={lay.view === ORTHO ? 'Ortho' : 'Perspective'} rotateType={rotateType} onWindow={windowSel} onContext={openVp} meshes={model.meshes} label={tr('ws.bim.canvas', { f: model.name, n: model.meshes.length })} mode={mode} render={render} opacity={opacity} selected={sel} hidden={hidden} locked={locked} settings={settings} labelOf={labelOf} onPick={pick}
+    return <>{ov ? <p className="bim-sv" data-testid="bim-sv" role="status">{tr('ws.bim.sv_line', { w: ov.week, m: ov.month, p: ov.pct })} · <span title={tr('ws.bim.stage', { c: 'Completed Cost', s: 'B3', r: 'BIM-190' })}>Completed Cost: —</span> · {play.date}</p> : lay.view === SV ? <p className="bim-sv" data-testid="bim-sv">{tr('ws.bim.sv_noproj')}</p> : null}
+      {ccView ? <div className="bim-sv bim-cc" data-testid="bim-cc">
+        <label>{tr('ws.bim.cc_mode')}: <select value={ccMode} onChange={e => setCcMode(e.target.value)} data-testid="bim-cc-mode">{CC_MODES.map(([m, row]) => <option key={m} disabled={!!row} title={row ? tr('ws.bim.stage', { c: m, s: 'B3', r: row }) : undefined}>{m}</option>)}</select></label>
+        <label className="bim-ck"><input type="checkbox" checked={ccOnly} onChange={e => setCcOnly(e.target.checked)} data-testid="bim-cc-only" />{tr('ws.bim.cc_only')}</label>
+        {!bd ? <span data-testid="bim-cc-none">{tr('ws.bim.cc_none')}</span> : null}
+      </div> : null}
+      {paint ? <ViewLegend title={bdTree.root.label} leaves={bdTree.leaves} /> : null}<Bim3dView ref={view3d} states={fourOn && !ccView ? fd.states : null} paint={paint} colours={colours} dim={dim} projection={lay.view === ORTHO || lay.view === CCO ? 'Ortho' : 'Perspective'} rotateType={rotateType} onWindow={windowSel} onContext={openVp} meshes={model.meshes} label={tr('ws.bim.canvas', { f: model.name, n: model.meshes.length })} mode={mode} render={render} opacity={opacity} selected={sel} hidden={hidden} locked={locked} settings={settings} labelOf={labelOf} onPick={pick}
       onError={(x) => { setModel(null); setErr(tr('ws.bim.err_webgl', { m: (x && x.message) || String(x) })); }} /></>;
   };
   const tab = BIM_RIBBON.find(t => t[0] === lay.tab);
@@ -355,6 +400,8 @@ export default function F187Window({ api }) {
       {dlg === 'Link by Rule' && model && p ? <RuleDialog activities={p.activities || []} index={model.data.index} levels={levels} onApply={applyRule} onClose={() => setDlg('')} /> : null}
       {dlg === 'Manage Selection Sets' && model && !ssForm ? <ManageDialog sets={sets} index={model.data.index} sig={sig} active={ssActive} onActive={setSsActive} canEdit={ssEdit} offWhy={ssWhy} hasSel={sel.length > 0} clip={ssClip} onCmd={runSets} onMove={moveTo} onClose={() => setDlg('')} /> : null}
       {ssForm && model ? <SetDialog form={ssForm} sets={sets} ctx={ssCtx} onSave={saveForm} onClose={() => setSsForm(null)} /> : null}
+      {bdForm && model ? <BreakdownDialog item={bdForm.id ? bds.find(b => b.id === bdForm.id) : null} onSave={saveBd} onClose={() => setBdForm(null)} /> : null}
+      {dlg === 'Edit Legend' && bd && bdTree ? <LegendDialog bd={bd} leaves={bdTree.leaves} onSave={(legend) => saveBds(bds.map(b => (b.id === bd.id ? { ...b, legend } : b)), tr('ws.bim.bd_legend_l', { s: bd.name }))} onClose={() => setDlg('')} /> : null}
       {dlg === 'Keyboard Shortcuts' ? <KeysDialog onClose={() => setDlg('')} /> : null}
       {SETTINGS.includes(dlg) ? <SettingsDialog kind={dlg} settings={settings} onSave={saveSettings} onClose={() => setDlg('')} /> : null}
     </div>

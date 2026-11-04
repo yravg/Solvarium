@@ -39,6 +39,7 @@ export function openIfc(bytes, { signal } = {}) {
     schema: r.schema, meshes: r.meshes, spatial: r.spatial, index: r.index, units: r.units,
     props: (el) => call({ op: 'props', model: id, el })[1].then(x => x.props),
     find: (ids, q) => call({ op: 'find', model: id, ids, q })[1].then(x => x.ids),
+    values: (ids, prop) => call({ op: 'values', model: id, ids, prop })[1].then(x => x.values),
     close: () => { if (w) w.postMessage({ id, op: 'close' }); }, // closes only this model
   }));
 }
