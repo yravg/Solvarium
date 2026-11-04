@@ -78,10 +78,10 @@ export default function BimSets({ sets, index, sig, hidden, onHidden, selected, 
 
 const blankRule = { mode: 'Inclusive', field: 'Category', value: '', prop: '', op: 'equals' };
 
-/** form = { kind, id?, parent, ids? }: a new set from ids (selection or a Find), a new smart set or folder, or an edit of item `id` */
+/** form = { kind, id?, parent, ids?, name?, rules? }: a new set from ids (selection or a Find), a new smart set or folder, or an edit of item `id` */
 export function SetDialog({ form, sets, ctx, onSave, onClose }) {
   const item = form.id ? sets.find(s => s.id === form.id) : null, kind = item ? item.kind : form.kind;
-  const [v, setV] = React.useState(() => ({ name: item ? item.name : '', desc: item ? item.desc : '', parent: item ? item.parent : form.parent || '', rules: item && item.rules.length ? item.rules : [blankRule] }));
+  const [v, setV] = React.useState(() => ({ name: item ? item.name : form.name || '', desc: item ? item.desc : '', parent: item ? item.parent : form.parent || '', rules: item && item.rules.length ? item.rules : form.rules || [blankRule] }));
   const [n, setN] = React.useState(null);
   const cats = React.useMemo(() => [...new Set(ctx.index.map(e => e.cls))].sort(), [ctx.index]), levels = React.useMemo(() => [...new Set(ctx.levels.values())].sort(), [ctx.levels]);
   const paths = folderPaths(sets).filter(([id]) => !item || item.kind !== 'folder' || id !== item.id);

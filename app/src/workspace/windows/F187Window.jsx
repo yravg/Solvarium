@@ -17,6 +17,7 @@ import Bim3dView, { ROTATE_TYPES } from './Bim3dView.jsx';
 import BimMenu from './BimMenu.jsx';
 import BimExplorer from './BimExplorer.jsx';
 import BimProps from './BimProps.jsx';
+import BimSelInfo from './BimSelInfo.jsx';
 import BimSchedule from './BimSchedule.jsx';
 import BimAnimation from './BimAnimation.jsx';
 import { playState } from '../../views/GanttPlay.jsx';
@@ -227,11 +228,16 @@ export default function F187Window({ api }) {
     setBdId(id); setMsg(tr('ws.bim.bd_saved', { s: v.name }));
   };
   const quickBd = (by) => { const rules = [{ by }, ...bd.rules.slice(1)]; saveBds(bds.map(b => (b.id === bd.id ? { ...b, rules, legend: {} } : b)), tr('ws.bim.bd_edit_l', { s: bd.name })); };
+  // Favorite Properties (BIM-161): property names kept in this browser (api.prefs), like the layout
+  const [favs, setFavs] = React.useState(() => (Array.isArray(prefs.get('favs', null)) ? prefs.get('favs', null).filter(x => typeof x === 'string').slice(0, 50) : []));
+  const saveFavs = (next) => { const c = next.filter(x => typeof x === 'string' && x).slice(0, 50); prefs.set('favs', c); setFavs(c); };
+  const createSetFrom = (prop, value) => { if (ssWhy) { setMsg(ssWhy); return; } setSsForm({ kind: 'smart', parent: ssParent, name: prop + ' = ' + value, rules: [{ mode: 'Inclusive', field: 'Property', prop, op: 'equals', value }] }); };
   const dockFor = (name) => (!model ? null
     : name === 'Custom Breakdowns' ? <BimBreakdowns list={bds} active={bd ? bd.id : ''} onActive={setBdId} tree={bdTree} loading={!!bd && !bdTree} hidden={hidden} onHidden={setHidden} onSelect={selectFromTree} canEdit={ssEdit} offWhy={ssWhy} onRun={runBd} onQuick={quickBd} />
     : name === 'Selection Sets' ? <BimSets sets={sets} index={model.data.index} sig={sig} hidden={hidden} onHidden={setHidden} selected={sel} onSelect={selectFromTree} active={ssActive} onActive={setSsActive} canEdit={ssEdit} offWhy={ssWhy} onRun={runSets} onSave={saveSets} />
     : name === 'Building Explorer' ? <BimExplorer key={model.opened + model.name} data={model.data} hidden={hidden} onHidden={setHidden} selected={sel} onSelect={selectFromTree} locked={locked} onLocked={setLocked} onZoom={zoom} />
-    : name === 'Properties' ? <BimProps selected={sel} read={model.props} units={model.units} settings={settings} /> : null);
+    : name === 'Properties' ? <BimProps selected={sel} read={model.props} units={model.units} settings={settings} model={model} favs={favs} onFavs={saveFavs} onSelect={selectFromTree} onMsg={setMsg} onCreateSet={createSetFrom} />
+    : name === 'Selection Info' ? <BimSelInfo data={model.data} sets={sets} selected={sel} onSelect={selectFromTree} /> : null);
   // the bottom dock works without a model too (it lists the activities and their stored element counts)
   // 4D (step 6): the app's one playback clock (an.timecost, as the Gantt date line); states from the CPM dates of the linked activities
   const app = api.app, startIso = (app && app.state && app.state.startDate) || '', cpm = p ? api.cpm() : null;
