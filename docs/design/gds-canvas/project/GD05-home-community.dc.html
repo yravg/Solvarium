@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-skin="neutral">
+<head>
+<meta charset="utf-8">
+<title>GD05 Drive outside the window: Home recent and Community links</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="a2.css">
+<link rel="stylesheet" href="gds.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="board" style="height:1994px"><div class="hd"><div class="hdt"><span class="ey"><span class="tier">MVP</span>GD05 · CORE · GDS</span><h1 class="ttl">Drive outside the window: Home recent and Community links</h1><p class="ext"><b>Extends:</b> Home > File (Recent schedules) and Community post view</p><p class="ext">Lives in: Home page card grid; Community > post > link card</p></div><div class="vw" role="group" aria-label="Compare"><button type="button" aria-pressed="{{is_before}}" onClick="{{go_before}}">Before</button><button type="button" aria-pressed="{{is_home}}" onClick="{{go_home}}">Home</button><button type="button" aria-pressed="{{is_post}}" onClick="{{go_post}}">Community link</button><button type="button" aria-pressed="{{is_empty}}" onClick="{{go_empty}}">Empty</button></div></div><div class="rw"><div class="win">
+<sc-if value="{{is_before}}" hint-placeholder-val="{{ false }}"><div class="v" style="background:#fff;align-items:center"><img src="img/a-home-drive.png" width="1100" height="691" alt="Home today: a "Google Drive" strip of file links under the cards"><div class="cap">Before: real capture of :33033 on main, 2026-11-05. Home today: a "Google Drive" strip of file links under the cards.</div></div></sc-if>
+<sc-if value="{{is_home}}" hint-placeholder-val="{{ true }}"><div class="v"><img src="img/c-top.png" width="1100" height="155" alt="Solvarium title row, ribbon and project tab row"><div class="mid"><div class="rail"><img src="img/c-rail.png" width="18" height="520" alt="Left icon rail"></div><main class="pg"><h3 style="margin:0;font-size:14px">Recent schedules</h3><div class="home">
+<div class="part" style=""><span class="parttag">PARTIAL</span><div class="hcard"><div class="th"></div><span class="dbadge"><span class="gico dr" style="width:14px;height:14px;font-size:8px">D</span>Drive</span><div class="tb"><b>Road update</b><span class="gmut">Road update.xer · opened 2 h ago</span></div></div><div class="note pn" data-pin><b>Exists:</b> Home "Google Drive" strip of file links under the cards · <b>Missing:</b> card with Drive badge and time inside Recent schedules</div></div>
+<div class="hcard"><div class="th"></div><div class="tb"><b>Riverside Depot — new build</b><span class="gmut">DEMO-RIV</span></div></div>
+<div class="isnew" style=""><span class="newtag">NEW</span><div class="hcard"><div class="th"></div><span class="dbadge"><span class="gico dr" style="width:14px;height:14px;font-size:8px">D</span>Drive</span><div class="tb"><b>Depot</b><span class="gmut">Depot.xml · saved yesterday</span></div></div></div>
+</div><div class="nflow"><div class="note" style="position:static;max-width:none"><b>Click a Drive card</b>: opens F188 and re-downloads that file through the import preview (one Google popup if the token expired).</div><div class="note" style="position:static;max-width:none"><b>Disconnect</b> removes the Drive cards; local cards stay.</div><div class="note" style="position:static;max-width:none"><b>Hover the Drive badge</b>: "From Google Drive, opened in this browser".</div></div></main><div class="rail r"><img src="img/c-rrail.png" width="18" height="520" alt="Right icon rail"></div></div><img src="img/c-status.png" width="1100" height="15" alt="Status bar"></div></sc-if>
+<sc-if value="{{is_post}}" hint-placeholder-val="{{ false }}"><div class="v" style="background:#fff;align-items:center"><img src="img/a-post-link.png" width="1100" height="691" alt="Community post with a Google Sheet link card (built)"><div class="cap">Before: real capture of :33033 on main, 2026-11-05. Community post with a Google Sheet link card (built).</div></div></sc-if>
+<sc-if value="{{is_empty}}" hint-placeholder-val="{{ false }}"><div class="v"><img src="img/c-top.png" width="1100" height="155" alt="Solvarium title row, ribbon and project tab row"><div class="mid"><div class="rail"><img src="img/c-rail.png" width="18" height="520" alt="Left icon rail"></div><main class="pg"><h3 style="margin:0;font-size:14px">Recent schedules</h3><div class="home"><div class="hcard"><div class="th"></div><div class="tb"><b>Riverside Depot — new build</b><span class="gmut">DEMO-RIV</span></div></div></div><p class="gmut" style="margin:0">No Drive files yet. Connect Google in Home > Connections to see them here.</p><div class="nflow"><div class="note" style="position:static;max-width:none"><b>Not connected</b>: no Drive cards, one muted line says where to connect.</div><div class="note" style="position:static;max-width:none"><b>Community link to a private file</b>: card says "Opens in Google, in a new tab"; access stays Google's; the file is never copied.</div></div></main><div class="rail r"><img src="img/c-rrail.png" width="18" height="520" alt="Right icon rail"></div></div><img src="img/c-status.png" width="1100" height="15" alt="Status bar"></div></sc-if>
+</div><div class="aside">
+<div class="card"><span class="lbl">What it must show</span><ul class="must"><li>Drive files sit in Recent schedules as cards with a Drive badge (not a separate strip)</li><li>Card shows file name and when it was opened or saved</li><li>Disconnect removes Drive cards only</li><li>Community post shows a Drive / Sheets link as a card, read-only, new tab</li><li>Up to five Drive files, newest first; kept in this browser only (names and ids, no token, no bytes)</li><li>Only https links on drive.google.com / docs.google.com become cards, rebuilt from the file id, no referrer; look-alike hosts stay text; same link twice = one card; the composer names the links it found</li><li>Empty: one line pointing to Home > Connections</li></ul></div>
+<div class="card"><span class="lbl">Motion</span><div class="motion"><div class="m"><span>Card hover</span><span>raise 2 px, 120 ms</span></div><div class="m"><span>Reduce Motion</span><span>no raise, outline only</span></div></div></div>
+<div class="card"><span class="lbl">Stories</span><div class="stories"><div class="sto"><div class="sti"><span class="sid">GDS-004</span><span class="src">GDS</span><span class="stat partial">Partial</span></div><span class="stt">Recent Drive files on Home with the Drive badge</span><span class="gap"><b>Exists:</b> Home "Google Drive" strip of links (pushRecent) · <b>Missing:</b> cards in Recent schedules with the badge and time</span></div><div class="sto"><div class="sti"><span class="sid">GDS-008</span><span class="src">GDS</span><span class="stat built">Built</span></div><span class="stt">Community post: Drive file link card, never the file</span><span class="today">Where today: community/drive.js link cards, test:community-model</span></div></div></div>
+<div class="card"><span class="lbl">Where it lives</span><div class="where">Home page (app/src/home), RECENT_KEY in io/google/drive.js; Community post view, app/src/community/drive.js.</div></div>
+</div></div><section class="refs" style="height:370px"><h3>Reference: the original UI <span>public Google pages captured 2026-11-05, cropped, for parity only (not a skin to copy)</span></h3><div class="refg"><figure><img src="ref/sheet-top.jpg" alt="What a reader lands on after Open in Google: the Sheet in view-only mode" loading="lazy"><figcaption>What a reader lands on after Open in Google: the Sheet in view-only mode</figcaption></figure></div></section></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1994}}'>
+class Component extends DCLogic {
+state = { v: 'home' };
+renderVals() {
+const v = this.state.v;
+return { is_before: v === 'before', go_before: () => this.setState({ v: 'before' }), is_home: v === 'home', go_home: () => this.setState({ v: 'home' }), is_post: v === 'post', go_post: () => this.setState({ v: 'post' }), is_empty: v === 'empty', go_empty: () => this.setState({ v: 'empty' }) };
+}
+}
+</script>
+</body>
+</html>
