@@ -13,6 +13,8 @@
     "test:dashboard-templates": "node scripts/test-dashboard-templates.mjs",
     "test:dash-gen": "node scripts/test-dash-gen.mjs",
     "test:dash-gen-ai": "node scripts/test-dash-gen-ai.mjs",
+    "test:dash-stress": "node scripts/test-dash-stress.mjs",
+    "stress:autodash": "node scripts/stress-dash.mjs",
     "test:dash-auto": "node scripts/test-dash-auto.mjs",
     "test:dash-recreate": "node scripts/test-dash-recreate.mjs",
     "test:dash-recreate-ui": "node scripts/test-dash-recreate-ui.mjs",

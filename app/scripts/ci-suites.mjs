@@ -42,7 +42,7 @@ export const FAST = [
   'test:dashboard',
   'test:dashboard-templates',
   'test:dash-gen',
-  'test:dash-gen-ai', 'test:dash-auto', 'test:dash-recreate',
+  'test:dash-gen-ai', 'test:dash-auto', 'test:dash-recreate', 'test:dash-stress',
   'test:dashboard-board',
   'test:dashboard-panes',
   'test:dashboard-agent',

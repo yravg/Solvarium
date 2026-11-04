@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- AUTO-DASH step 6 stress run (AD-30, AD-31, AD-40): `npm run stress:autodash` (`app/scripts/stress-dash.mjs`) generates, fills and gates all 300 templates on every XER / XML file in `AIRL_P6_DIR` through the app reader; report in `.local/autodash/` (git-ignored, hashes on the console). `test:dash-stress` runs it on the construction demo, j301_1 and j12051_2 (zero crashes, demo 100 %). 12 repeatable lessons (`dashboard/stressLessons.js`, `dash:<catalogue>:<cause>`) go into the lessons store once per browser.
 - AUTO-DASH step 6 lessons read: `profileOf` keeps the stress-run lessons (`dash:<catalogue>:<cause>` rows) whose cause still holds on the project (a baseline, a risk run, 2 versions or a register clears its cause); the auto dashboard names the lesson for a primary tile it had to replace.
 - AUTO-DASH recreate look score (AD-82): the look part compares the source picture with our real board, drawn off screen by the board Grid and rasterised through the page PNG export (`pageSvg`, no new dependency); the schematic raster stays only in Node. The real-screenshot case scores 0.94 (structure 1.00, look 0.79; was 0.84 with look 0.47).
 - AUTO-DASH gate text fit: tile titles are measured with canvas measureText in the look's font (12 px) in the browser; Node keeps the 0.56 em estimate (`gate.js textWidth`).
