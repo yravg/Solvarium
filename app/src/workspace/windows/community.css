@@ -259,3 +259,15 @@
 .cm[data-cdir="poster"] .cm-post-t b { font-weight: 900; }
 /* B1 affectUI: soft ring shadows, no borders */
 .cm[data-cdir="affect"] :is(.cm-post, .cm-reply, .cm-box) { border-color: transparent; }
+
+/* GDS-008 Google Drive link cards */
+.cm-drive { display: flex; flex-wrap: wrap; gap: 8px; }
+.cm-drive-card { display: inline-flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: var(--r, 10px); border: 1px solid var(--line-2, #D4D4D4); background: var(--panel, #fff); color: var(--text, #171717); text-decoration: none; min-width: 220px; }
+.cm-drive-card:hover { border-color: #1A73E8; box-shadow: 0 2px 10px rgba(26, 115, 232, .15); }
+.cm-drive-card span:last-child { display: flex; flex-direction: column; }
+.cm-drive-card small { color: var(--muted, #636363); font-size: 11px; }
+.cm-drive-ic { width: 26px; height: 26px; border-radius: 6px; flex-shrink: 0; background: #1A73E8; }
+.cm-drive-card.sheet .cm-drive-ic { background: #0F9D58; }
+.cm-drive-card.doc .cm-drive-ic { background: #4285F4; }
+.cm-drive-card.slides .cm-drive-ic { background: #F4B400; }
+.cm-drive-card.folder .cm-drive-ic { background: #5F6368; }

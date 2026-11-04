@@ -21,11 +21,11 @@ Updated 2026-11-04 (overnight wave).
 | 4 Save to Drive (new file or new revision) | done | `app.captureFiles` in `state/io.js` reuses the XER / P6 XML / MSP exporters |
 | 5 Sheets push | done | `sheetCreate`, `tableOf` (ID, Name, Duration) |
 | 6 Sheets pull with review | done | `diffSheet` / `applySheet`, tick rows, Apply through `api.commit` (undo, Spider sync) |
-| 7 Recent Drive files on Home, Community Drive link (GDS-004, GDS-008) | open | |
+| 7 Recent Drive files on Home, Community Drive link (GDS-004, GDS-008) | done | GDS-004 recent strip (`pushRecent`, Home), GDS-008 link cards (`community/drive.js`); `test:gds`, `test:community-model`, `test:gds-ui` |
 | 8 Release items | done | What's new GDS-1, CHANGELOG, `test:gds` in CI |
 
 Not verified against real Google (no client id on this machine): the Picker and token popups, real upload / Sheets responses. `test:gds` checks the request shapes on a fake fetch.
 
 Known failures: none from GDS.
 
-Next step: owner registers the Google client id and API key, sets them in `app/.env.local`, tries Open / Save / Send / Read on a real Drive; then step 1 canvas and step 7.
+Next step: owner registers the Google client id and API key, sets them in `app/.env.local`, tries Open / Save / Send / Read on a real Drive; then step 1 canvas.

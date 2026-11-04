@@ -770,6 +770,9 @@ jobs:
       - name: "community: channel page with and without a server (test:community-ui)"
         if: ${{ !cancelled() }}
         run: npm run test:community-ui
+      - name: "google: Drive recent on Home, F188 without a client id, Drive links in posts (test:gds-ui)"
+        if: ${{ !cancelled() }}
+        run: npm run test:gds-ui
       - name: "extensions: QA walk of the seven extension and community boards (test:extensions-ui)"
         if: ${{ !cancelled() }}
         run: npm run test:extensions-ui
