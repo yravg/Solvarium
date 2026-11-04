@@ -160,9 +160,9 @@ function Tile({ w, res, b, edit, onKey, onGrip, onCorner, onRemove, onDrop, onMa
   const act = (f) => () => { setMenu(false); setStyles(false); setForms(false); f(); };
   const fmt = w.format || {}, xfOn = !(fmt.interact && fmt.interact.crossFilter === false);
   const app = b.api && b.api.app, st = w.form === ADDIN ? tileState(w, { recordOf, refused: app && app._xRefused }) : null;
-  const run = !st || st.state === 'run' || st.state === 'loading', dir = directionOf(eff.name);
+  const run = !st || st.state === 'run' || st.state === 'loading', dir = directionOf(eff.name), bare = w.form === 'kpi' && eff.name !== 'classic'; // dense styles draw KPI cards without the header strip
   return (
-    <section ref={ref} className={'dshb-tile' + (edit ? ' edit' : '') + (preview ? ' moving' : '') + (mark ? ' ghost-' + mark : '') + (painted ? ' painted' : '') + (paint && paint.src ? ' paint-' + paint.src : '')} data-testid={'dash-el-' + w.id} data-ghost={mark || undefined}
+    <section ref={ref} className={'dshb-tile' + (edit ? ' edit' : '') + (preview ? ' moving' : '') + (mark ? ' ghost-' + mark : '') + (painted ? ' painted' : '') + (paint && paint.src ? ' paint-' + paint.src : '') + (bare ? ' bare' : '')} data-testid={'dash-el-' + w.id} data-ghost={mark || undefined}
       aria-label={mark ? title + ' · ' + tr('ws.wc.db_ghost_' + mark) : title}
       data-dstyle={eff.name} style={{ ...(own ? tokensOf(eff) : null), ...tileVars(fmt.tile), '--x': L.x + 1, '--y': L.y + 1, '--w': L.w, '--h': L.h, '--hpx': L.h * pitch.rowH - pitch.gap + 'px' }}>
       {edit ? <button type="button" className="dshb-grip" data-testid={'dash-grip-' + w.id} aria-label={tr('ws.wc.db_grip', { t: title })} onKeyDown={onKey} onPointerDown={onGrip}>⠿ {preview ? tr('ws.wc.db_drop', { w: L.w }) : tr('ws.wc.db_drag')}</button> : null}
@@ -190,7 +190,7 @@ function Tile({ w, res, b, edit, onKey, onGrip, onCorner, onRemove, onDrop, onMa
       </div> : null}
       {st ? <CodeTile w={w} b={b} st={st} title={title} onRemove={onDrop} /> : <div className="tb">{values
         ? <ValuesTable res={res} fmtT={b.fmtT} decimals={w.options.decimals} testid={'dash-table-' + w.id} onRow={onMark} />
-        : <Chart desc={w} res={res} fmtT={b.fmtT} fmtD={b.fmtD} dataDay={b.dataDay} onMark={onMark} look={lookKey(eff)} day0={b.ctx && b.ctx.day0} sel={sel} />}</div>}
+        : <Chart desc={w} res={res} fmtT={b.fmtT} fmtD={b.fmtD} dataDay={b.dataDay} onMark={onMark} look={lookKey(eff)} day0={b.ctx && b.ctx.day0} sel={sel} caption={bare ? title : undefined} />}</div>}
       {paint ? <button type="button" className={'dshb-paintbtn' + (paint.src === w.id ? ' src' : '')} disabled={paint.src === w.id} data-testid={'dash-paint-' + w.id} onClick={paint.on}>
         {paint.src === w.id ? tr('ws.wc.dff_painter_src') : paint.src ? tr('ws.wc.dff_paint_this', { t: title }) : tr('ws.wc.dff_copy_from', { t: title })}</button> : null}
       {edit ? <span className="dshb-corner" aria-label={tr('ws.wc.db_resize', { t: title })} role="separator" onPointerDown={onCorner} /> : null}

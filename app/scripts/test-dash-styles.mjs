@@ -16,26 +16,7 @@ const src = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const UIUX = S.STYLE_IDS.filter(id => id !== 'classic');
 const LOOKS = S.STYLE_IDS.flatMap(name => S.SKINS.flatMap(([skin]) => ['light', 'dark'].map(mode => ({ name, skin, mode }))));
 
-// ---------------------------------------------------------------- a small CSS colour resolver (hex, rgb[a], white / black / transparent, var(), color-mix in srgb)
-function colour(v, t, depth = 0) {
-  v = String(v).trim(); if (depth > 12) throw new Error('var loop at ' + v);
-  let m;
-  if ((m = /^var\((--[\w-]+)\)$/.exec(v))) { if (!(m[1] in t)) throw new Error('unset ' + m[1]); return colour(t[m[1]], t, depth + 1); }
-  if ((m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v))) { const h = m[1].length === 3 ? [...m[1]].map(c => c + c).join('') : m[1]; return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)).concat(1); }
-  if ((m = /^rgba?\(([^)]+)\)$/.exec(v))) { const p = m[1].split(',').map(Number); return [p[0], p[1], p[2], p[3] ?? 1]; }
-  if (v === 'white') return [255, 255, 255, 1]; if (v === 'black') return [0, 0, 0, 1]; if (v === 'transparent') return [0, 0, 0, 0];
-  if ((m = /^color-mix\(in srgb,\s*(.+?)\s+([\d.]+)%,\s*(.+)\)$/.exec(v))) {
-    const a = colour(m[1], t, depth + 1), b = colour(m[3], t, depth + 1), p = +m[2] / 100, al = a[3] * p + b[3] * (1 - p);
-    return al ? [0, 1, 2].map(i => (a[i] * a[3] * p + b[i] * b[3] * (1 - p)) / al).concat(al) : [0, 0, 0, 0];
-  }
-  throw new Error('cannot read colour ' + v);
-}
-const over = (fg, bg) => [0, 1, 2].map(i => fg[i] * fg[3] + bg[i] * (1 - fg[3]));
-const lum = (c) => { const [r, g, b] = c.map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-function contrast(fgV, bgV, t) {
-  const page = over(colour(t['--canvas'], t), [255, 255, 255]), bg = over(colour(bgV, t), page), fg = over(colour(fgV, t), bg);
-  const a = lum(fg), b = lum(bg); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-}
+const colour = S.colourOf, contrast = S.contrastOf; // the CSS colour resolver lives in styles.js (the renderer uses it too)
 
 console.log('token table');
 {
@@ -217,6 +198,23 @@ console.log('style fonts: loaded only when a look draws with them (no font reque
     const want = L.name !== 'classic' && ['buds', 'tide'].includes(L.skin) && !['A4', 'B4'].includes(L.name) ? ['Plus Jakarta Sans'] : [];
     eq(S.fontsOf(L), want, L.name + '/' + L.skin + '/' + L.mode + ': fonts ' + (want.join() || 'none'));
   }
+}
+
+console.log('readable colours: a fixed series colour (query, template, user) that fails 3 : 1 on the tile draws as the nearest palette token');
+{
+  const src2 = src('../src/dashboard/query.js') + src('../src/analysis/gantt/resource.js'), fixed = [...new Set(src2.match(/'#[0-9A-Fa-f]{6}'/g).map(x => x.slice(1, -1)))];
+  for (const tp of TEMPLATES) for (const w of tp.widgets) { const o = w.options || {}; Object.values(o.colors || {}).forEach(c => fixed.push(c)); Object.values((w.format && w.format.series) || {}).forEach(s => s.color && fixed.push(s.color)); }
+  ok(fixed.includes('#171717'), 'the cost curve colour of the Gantt panel (#171717, the dark-mode Early line) is in the set (' + fixed.length + ' colours)');
+  ok(fixed.every(c => S.readableColour(c, S.DEFAULT_STYLE) === c), 'Classic today (Solvarium, light): every colour as stored, unchanged');
+  for (const L of S.STYLE_IDS.flatMap(name => ['light', 'dark'].map(mode => ({ name, skin: 'sol', mode }))).filter(L => !(L.name === 'classic' && L.mode === 'light'))) {
+    const t = S.tokensOf(L), bad = fixed.filter(c => contrast(S.readableColour(c, L), '--surface', t) < 3);
+    ok(!bad.length, L.name + '/' + L.mode + ': every fixed series colour reads at 3 : 1 on the tile' + (bad.length ? ' (' + bad.join(', ') + ')' : ''));
+    ok(fixed.filter(c => contrast(c, '--surface', t) >= 3).every(c => S.readableColour(c, L) === c), L.name + '/' + L.mode + ': a colour that reads is kept as stored');
+  }
+  eq(S.readableColour('#171717', { name: 'A4', mode: 'dark' }).slice(0, 7), 'var(--c', 'dark: the near-black cost line becomes a palette token');
+  ok(/^var\(--c[1-8]\)$/.test(S.readableColour('#FFFFFF', { name: 'A1' })), 'light: a white pick becomes a palette token');
+  eq(S.readableColour('var(--c3)', { name: 'A1', mode: 'dark' }), 'var(--c3)', 'a token is the style already: kept');
+  eq(S.readableColour('#171717', { name: 'A1', mode: 'dark' }, '#FFFFFF'), '#171717', 'a light tile background (Format tile) keeps the dark line');
 }
 
 console.log('\n' + n + ' checks passed');

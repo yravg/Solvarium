@@ -47,6 +47,24 @@ const measure = () => pg.evaluate(() => {
   }
   return { min, at, low, lowAt };
 });
+// every KPI number and the Poster hero: cut by an ellipsis, or outside a box that clips it (the plot, the tile body, the tile) -> the list of cut ones
+const clipped = () => pg.evaluate(() => [...document.querySelectorAll('[data-testid="dash-grid"] .dshb-kstrip .kp b, [data-testid="dash-hero"] b')].filter(b => {
+  if (b.scrollWidth > b.clientWidth + 1) return true;
+  const r = b.getBoundingClientRect();
+  for (let e = b.parentElement; e && !e.matches('.dshb-grid'); e = e.parentElement) { const cs = getComputedStyle(e); if (cs.overflow !== 'visible' || cs.overflowY !== 'visible') { const k = e.getBoundingClientRect(); if (r.bottom > k.bottom + 1 || r.top < k.top - 1 || r.right > k.right + 1) return true; } }
+  return false;
+}).map(b => (b.closest('section') || b).getAttribute('aria-label') + ': ' + b.textContent));
+// the lowest contrast of a drawn series line against its tile (3 : 1 for graphics), and which line
+const lines = () => pg.evaluate(() => {
+  const rgb = (c) => { const k = /^color\(/.test(c) ? 255 : 1; return c.match(/[\d.]+/g).slice(0, 3).map(x => +x * k); };
+  const lum = (c) => { const [r, g, b] = rgb(c).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  let low = 99, at = '';
+  for (const l of document.querySelectorAll('[data-testid="dash-grid"] .dshb-ch .ln')) {
+    const a = lum(getComputedStyle(l).stroke), b = lum(getComputedStyle(l.closest('section')).backgroundColor), c = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    if (c < low) { low = c; at = l.closest('section').getAttribute('aria-label') + ' ' + getComputedStyle(l).stroke; }
+  }
+  return { low, at };
+});
 const pitch = () => pg.$$eval(TILE, els => { const t = els.map(e => ({ h: +e.style.getPropertyValue('--h'), px: e.getBoundingClientRect().height })).filter(x => x.h); const a = t.find(x => x.h === 2), b = t.find(x => x.h === 4); return b.px - a.px >= 0 ? (b.px - a.px) / 2 : 0; });
 
 try {
@@ -269,8 +287,15 @@ try {
   console.log('every style: floors over the page and its details (light; dark for A4 and B6), and the F08 shots');
   await pg.emulateMedia({ reducedMotion: 'no-preference' });
   await pg.setViewportSize({ width: 1528, height: 1500 });
-  for (const [s, m] of [...['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'B1', 'B2', 'B3', 'B4', 'B5', 'B6'].map(x => [x, 'light']), ['A4', 'dark'], ['B6', 'dark']]) {
+  for (const [s, m] of [...['classic', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'B1', 'B2', 'B3', 'B4', 'B5', 'B6'].map(x => [x, 'light']), ['A4', 'dark'], ['B6', 'dark']]) {
     await pick('name-' + s); await pick('mode-' + m); await close(); await pg.mouse.move(2, 2); await pg.waitForTimeout(1300); // no hover tooltip; the A1 draw-in ends before the shot
+    const cut = await clipped(); ok(!cut.length, s + ' ' + m + ': no KPI number clipped' + (cut.length ? ' (' + cut.join(' | ') + ')' : ''));
+    const kb = await pg.evaluate(() => { const t = [...document.querySelectorAll('[data-testid="dash-grid"] section.dshb-tile')].find(x => x.querySelector('.dshb-note')), k = t && t.querySelector('.dshb-kstrip'), nt = t && t.querySelector('.dshb-note');
+      return t && { bare: t.classList.contains('bare'), head: getComputedStyle(t.querySelector('.th strong')).display !== 'none', lab: k.querySelector('.kp span').textContent, desc: k.getAttribute('aria-describedby') === nt.id && !!nt.id, tip: nt.title === nt.textContent, one: getComputedStyle(nt).whiteSpace === 'nowrap' }; });
+    ok(kb && (s === 'classic' ? !kb.bare && kb.head && !kb.desc : kb.bare && !kb.head && kb.lab.includes(' · ') && kb.desc && kb.tip && kb.one),
+      s + ' ' + m + (s === 'classic' ? ': the KPI tile keeps its header' : ': a KPI tile has no header strip, its title in the card, the note one line with its full text in a tooltip and aria-describedby') + ' (' + JSON.stringify(kb) + ')');
+    const ln = await lines(); if (s !== 'classic') ok(ln.low >= 3, s + ' ' + m + ': every series line reads at ' + ln.low.toFixed(2) + ' : 1 (>= 3; ' + ln.at + ')');
+    if (s === 'classic') continue; // Classic keeps today's 9.5 px ticks (its floors are DFS-023's uiux floors)
     const f = await measure(); ok(f.min >= 11 && f.low >= 4.5, s + ' ' + m + ': smallest text ' + f.min + ' px, lowest contrast ' + f.low.toFixed(2) + ' : 1' + (f.min < 11 || f.low < 4.5 ? ' (' + f.at + ' / ' + f.lowAt + ')' : ''));
     if (SHOT) await pg.locator('[data-testid="dash-board"]').screenshot({ path: join(SHOT, 'dfs-F08-' + s + (m === 'dark' ? '-dark' : '') + '.png') });
   }
