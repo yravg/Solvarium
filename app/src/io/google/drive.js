@@ -105,3 +105,11 @@ export function applySheet(project, changes) {
   const by = new Map(); for (const c of changes) by.set(c.id, { ...(by.get(c.id) || {}), [c.field]: c.to });
   return { ...project, activities: project.activities.map(a => (by.has(String(a.id)) ? { ...a, ...by.get(String(a.id)) } : a)) };
 }
+
+// GDS-004: the Drive files opened or saved here lately, newest first (kept in this browser, no token, no bytes)
+export const RECENT_KEY = 'airl.ws.F188.gds.recent', RECENT_MAX = 5;
+export function pushRecent(list, { id, name }, at = Date.now()) {
+  const old = Array.isArray(list) ? list.filter(x => x && /^[\w-]+$/.test(String(x.id))) : [];
+  if (!/^[\w-]+$/.test(String(id || ''))) return old.slice(0, RECENT_MAX);
+  return [{ id: String(id), name: String(name || '').slice(0, 120), at }, ...old.filter(x => x.id !== String(id))].slice(0, RECENT_MAX);
+}
