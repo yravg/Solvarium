@@ -43,6 +43,8 @@ export const RELEASES = [
       t('dash', 'dash-add-page', 'Add a tile, open Form and pick Waterfall, Stage bar, Status strip or Milestone trend.')),
     e('AD-04', 'soon', '300 checked dashboard templates', 'Skedy now has 300 dashboard templates, one per planner question, audience and project kind, and every one is checked against 12 design rules and your data before you see it. The gallery that shows them comes next.',
       t('dash', 'dash-add-page', 'Templates will appear under Add page.')),
+    e('AD-20', 'soon', 'Skedy drafts new dashboard pages', 'Ask a question the 300 templates do not cover and Skedy drafts a page for it. Every draft is checked against the same 12 design rules and your data; a draft that fails gets one fix try, and nothing reaches your board before you press Accept.',
+      t('dash', 'dash-add-page', 'Drafted pages will appear as a proposal in the chat.')),
   ] },
   { id: 'cpa-11', date: '2026-11-04', title: 'Community add-ins', entries: [
     e('CPA-5', 'new', 'Fragnet and EOT kit, Field progress capture', 'Install them from the Store; each opens from the Add-ins ribbon. Fragnet: a delay event becomes one fragnet activity before or after the activity it holds up, with the finish shift and a draft EOT notice for review; Accept inserts it as one undo step. Field progress: pick a CSV sheet, preview matched and refused rows, set the data date, then propose progress.',
