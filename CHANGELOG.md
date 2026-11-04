@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Tests: `test-dash-format-ui` no longer flakes. Root cause: other sessions' edits made Vite full-reload the page mid-test on the shared :33033 dev server; the suite now blocks the HMR socket (as `test-gantt-views-ui` does), names the selector on a click timeout and logs page loads on failure. 3 runs green.
 - Community: Style picker on the channel page (Classic, B1 affectUI, B2 Ledger, B3 Editorial, B4 Console, B5 Tactile, B6 Poster; five skins; light / dark) reusing the dashboard style table (`dashboard/styles.js` tokensOf), CSS only, one localStorage key, fonts on demand. Emoji reactions (six faces, picker) on posts and replies: `community/reactions.js`, server accepts the emoji kinds, migration 037 widens the reaction CHECK (SQLite rebuild, PostgreSQL in place). Tests: `test:server-community` 182, `test:community-model` 178, `test:community-ui` (look picker, emoji round trip).
 - Docs: Google Drive and Google Sheets integration (GDS) PRD, roadmap and handoff; waiting on owner decisions D1-D3 (OAuth client, token model, where Sheets sync lives).
 - Community (F174 / F175), livelier look (B1 base, B6 poster band, B2 dense pills): each channel opens on a banner in its rail colour with post, open and done counts; post rows carry a channel-colour stripe and chip, reply, I see this too and view pills; status tabs and chips are coloured; on a post, I see this too and Helpful are reaction pills. Channel filter strings moved to `ws.com.*` (`test:jsx-literals`).

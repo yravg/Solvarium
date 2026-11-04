@@ -13,15 +13,19 @@ const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1528, height: 1000 } });
 await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+// root cause of the F03/F05 flake: other sessions edit src while this runs on the shared :33033 dev server, Vite's HMR socket
+// then full-reloads the page mid-test (state gone, clicks time out). No socket = no reload; same as test-gantt-views-ui.
+await ctx.routeWebSocket(/.*/, () => {});
 const pg = await ctx.newPage();
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
+const loads = []; pg.on('load', () => loads.push(new Date().toISOString().slice(11, 19)));
 const shot = async (name) => { if (SHOT) await pg.screenshot({ path: join(SHOT, name + '.png') }); };
 const GATE = '[data-testid="login-scrim"] button:has-text("Sign in")';
 const signIn = async () => { await pg.waitForSelector(GATE, { timeout: 2000 }).catch(() => {}); if (await pg.locator(GATE).count()) { await pg.locator(GATE).last().click(); await pg.waitForTimeout(400); } };
 const TILE = '[data-testid="dash-grid"] section.dshb-tile', PREV = '[data-testid="dash-ed-preview"]';
 const tid = (id) => '[data-testid="' + id + '"]';
-const click = async (id) => { await pg.click(tid(id)); await pg.waitForTimeout(120); };
+const click = async (id) => { try { await pg.click(tid(id)); } catch (e) { throw new Error('click ' + id + ': ' + e.message.split('\n')[0]); } await pg.waitForTimeout(120); };
 const strokes = (sel) => pg.$$eval(sel + ' .dshb-ch path.ln', els => els.map(e => getComputedStyle(e).stroke));
 const RED = 'rgb(220, 38, 38)';
 
@@ -213,7 +217,7 @@ try {
   ok(JSON.stringify(await wOf(ban)) === n0, 'nothing changes before Accept');
   await openTab(pg, 'Dashboard'); await pg.waitForTimeout(300);
   await shot('F06-skedy-ghost');
-} catch (e) { ok(false, 'threw: ' + e.message.split('\n')[0]); if (SHOT) await pg.screenshot({ path: join(SHOT, 'dfs-format-failed.png') }).catch(() => {}); }
+} catch (e) { ok(false, 'threw: ' + e.message.split('\n')[0]); console.log('  page loads: ' + loads.join(' | ')); if (SHOT) await pg.screenshot({ path: join(SHOT, 'dfs-format-failed.png') }).catch(() => {}); }
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 await browser.close();
 console.log(fails ? fails + ' FAILED' : 'all passed');

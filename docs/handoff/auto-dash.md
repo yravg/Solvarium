@@ -18,7 +18,7 @@ Roadmap: [../roadmap/auto-dash.md](../roadmap/auto-dash.md).
 
 ## Known failures
 
-test-dash-format-ui F03 can time out on a busy machine.
+None. (test-dash-format-ui flake fixed: Vite HMR reload from other sessions; HMR socket blocked.)
 
 ## Next step
 
