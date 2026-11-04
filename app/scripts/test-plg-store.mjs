@@ -5,7 +5,7 @@
 //   node scripts/test-plg-store.mjs
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { listings, view, counts, kindOf, tierOf, CATEGORIES, WORKS_WITH, NAVS, SORTS, MAKERS, COMING } from '../src/plugins/storeModel.js';
+import { listings, view, counts, kindOf, tierOf, CATEGORIES, WORKS_WITH, NAVS, SORTS, MAKERS, COMING, placesOf } from '../src/plugins/storeModel.js';
 import strings from '../src/i18n/ws/plgstore.js';
 
 let pass = 0, fail = 0;
@@ -77,6 +77,20 @@ ok(!/PENDING/.test(read('src/workspace/windows/F172Window.jsx')), 'F172 shows no
   ok(cn.by_solvarium === 4 && cn.by_community === 5 && cn.by_company === 0 && MAKERS.every(m => ('by_' + m) in cn), 'Source counts come from the listing: 4 / 5 / 0');
   ok(listings({ catalogue, coming: [{ ...COMING[0], key: catalogue[0].key }] }).length === catalogue.length, 'a Coming entry never hides a built one with the same key');
   ok(/c\.coming/.test(win) && /f171-follow-/.test(win) && /f171-src-/.test(win), 'the window draws Follow for a Coming row and the Source filter');
+}
+
+// Shows on: an installed add-in says where it appears (a mod band is on Home, a window on its ribbon group, a data pack in its list)
+{
+  const man = (k) => JSON.parse(read('extensions/' + k + '/solvarium-extension.json'));
+  const j = (m) => placesOf(m).map(p => p.k + (p.v ? ':' + p.v : '')).join();
+  ok(j(man('cp-watcher')) === 'home_band', 'Critical path watcher shows on Home as a band: ' + j(man('cp-watcher')));
+  ok(j(man('cpa-fragnet')) === 'ribbon:addins,palette', 'Fragnet shows on the Add-ins ribbon group and the palette: ' + j(man('cpa-fragnet')));
+  ok(j(man('lookahead')) === 'gantt_menu,ribbon:schedule,palette,layouts', 'Look-ahead: row menu, Schedule ribbon, palette, layouts: ' + j(man('lookahead')));
+  ok(j(man('offshore-calendars')) === 'calendars,wiki' && j(man('dcma-strict')) === 'checks', 'data packs name the list they add to');
+  ok(j({ windows: [{ id: 'w' }] }) === 'palette' && j({}) === '', 'a window with no placement is in the palette; nothing gives nothing');
+  ok(/placesOf/.test(win) && /f171-where-/.test(win), 'the window draws Shows on for an installed row');
+  for (const k of ['home_band', 'home_panel', 'status', 'slash', 'home_menu', 'ribbon', 'gantt_menu', 'palette', 'tab', 'dock', 'calendars', 'checks', 'layouts', 'wiki', 'asset'])
+    ok(strings.en['ws.plgstore.place_' + k] && strings.id['ws.plgstore.place_' + k], 'place string ' + k);
 }
 
 // strings: every key used by the window, in en and id, none empty
