@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Dashboard: page styles (DFS step 1): one token table with Classic plus the 12 uiux styles, skins and light / dark; Style picker and per-tile override; the chart renderer and board.css read only tokens; PNG / SVG / PDF exports follow the style and mode; dense Ledger meets DFS-023. New suites test:dash-styles and test:dash-styles-ui. (PRD: DFS)
 - Intelligent Scheduling, full scope recorded (design only, nothing built): a coverage matrix lists every PRD requirement, behaviour rule, workflow, acceptance test and open question, every feature of the reference webinar and every recorded reference command, each with its screen, status (37 built, 78 partial, 55 missing) and stage (docs/requirements/intelligent-scheduling.coverage.md). The canvas now draws every screen in 20 boards (schedule editor, methodology and zone editors, scope sets, settings, wizard and preview, regeneration diff, task activities, line of balance, look-ahead, range levelling, custom fields, library, scope update, cost versions, period map, export codes, Skedy tools), Before / After on the real app. Same canvas link.
 
 - BoQ to zones window (Intelligent Scheduling step 2, Plan): open a .csv or .xlsx bill of quantities, check the columns found by header name, see scope items, cost and rows left out by number, turn location columns into zone sets, chain them with Create relations, and save it all as the generator input (one undo step). The column mapping is found again for a BoQ with the same headers.
