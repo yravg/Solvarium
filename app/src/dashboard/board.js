@@ -9,6 +9,7 @@ import { occupiedDays } from '../workspace/logic/loading.js';
 import { floatHistogram } from '../agent/dcma.js';
 import { evaluateQuery } from './query.js';
 import { normalizeStyle } from './styles.js';
+import { passes, paintable } from './format.js';
 
 export const DEFAULT_FILTERS = Object.freeze({ wbs: 'All', phase: 'All', responsible: 'All', period: 'week' });
 export const FILTER_PERIODS = ['day', 'week', 'month'];
@@ -102,10 +103,10 @@ export function filterOptions(project) {
 
 /** the project cut to the filtered activities and the resource usage of those activities on the shown schedule (null = no filter, use schedule.usage) */
 export function scopeFilters(project, schedule, filters) {
-  const f = filters || DEFAULT_FILTERS;
-  if (f.wbs === 'All' && f.phase === 'All' && f.responsible === 'All') return { project, usage: null };
+  const f = filters || DEFAULT_FILTERS, ids = f.ids ? new Set(f.ids) : null, tile = f.tile && f.tile.length ? f.tile : null;
+  if (f.wbs === 'All' && f.phase === 'All' && f.responsible === 'All' && !ids && !tile) return { project, usage: null };
   const keep = (a) => (f.wbs === 'All' || a.wbs === f.wbs || String(a.wbs || '').startsWith(f.wbs + ' / ')) && (f.phase === 'All' || phaseOf(a) === f.phase)
-    && (f.responsible === 'All' || respOf(a).includes(f.responsible));
+    && (f.responsible === 'All' || respOf(a).includes(f.responsible)) && (!ids || ids.has(a.id)) && (!tile || tileKeep(a, tile));
   const acts = project.activities.filter(keep), len = (Math.max(project.horizon | 0, Math.ceil(schedule.makespan || 0)) + 2);
   const usage = Object.fromEntries((project.resources || []).map(r => [r.id, new Int16Array(len)]));
   // the engine's booking rule (engine.js bookUsage) on the shown start dates. shortcut: in-progress activities book their whole duration, not the remaining window; read res.pieces when a split plan is shown
@@ -120,9 +121,71 @@ export function scopeFilters(project, schedule, filters) {
 /** one widget's values on the page: the filters cut the activities (and the usage of the shown plan), the page period drives the query;
  *  a widget with followFilters off sees the whole project. schedule = the CPM the panes read, shown = the plan on screen (its usage) */
 export function evaluateWidget(desc, filters, { project, schedule, shown = schedule, ctx = {} }) {
-  const f = desc.options.followFilters ? filters : null, sc = scopeFilters(project, shown, f);
+  const f = desc.options.followFilters ? filters : null, sc = scopeFilters(project, shown, effectiveFilters(desc, filters));
   return evaluateQuery(sc.project, schedule, applyFilters(desc.query, f), sc.usage ? { ...ctx, usage: sc.usage } : ctx);
 }
+
+// ---------------------------------------------------------------- DFS-008: tile filters and cross-filter
+const STATUS = (a) => (a.status === 'Complete' ? 'Complete' : a.status === 'Active' ? 'Active' : 'Not started');
+/** an activity against a tile filter (format.filter): fields wbs, phase, status, id, name, or responsible (any crew it books) */
+function tileKeep(a, flt) {
+  const row = { id: a.id, name: a.name, wbs: a.wbs, phase: phaseOf(a), status: STATUS(a) }, resp = respOf(a);
+  const one = (v, r) => passes({ responsible: v }, [r]);
+  return flt.every(r => (r.field !== 'responsible' ? passes(row, [r]) : r.op === 'ne' ? resp.every(v => one(v, r)) : resp.some(v => one(v, r))));
+}
+/** the activity filters one widget sees: the page filters (when it follows them), then the cross-filter of another tile (unless its own
+ *  format.interact.crossFilter is off), then its own tile filter. filters.cross = crossOf(...) of the clicked tile, on screen only. */
+function effectiveFilters(desc, filters) {
+  const fmt = desc.format || {}, cross = filters && filters.cross, useX = cross && cross.from !== desc.id && !(fmt.interact && fmt.interact.crossFilter === false);
+  const base = desc.options.followFilters && filters ? filters : DEFAULT_FILTERS;
+  if (!useX && !(fmt.filter && fmt.filter.length)) return desc.options.followFilters ? filters : null;
+  return { ...base, ...(useX && cross.field ? { [cross.field]: cross.value } : {}), ids: useX && cross.ids ? cross.ids : null, tile: fmt.filter || null };
+}
+/** a clicked mark of `desc` -> the cross-filter of the other tiles: a WBS / phase / responsible value when the label is one (options =
+ *  filterOptions), else the activities behind the mark (idsOf = drillIds on the shown plan); null = nothing to filter by (drill-down instead) */
+export function crossOf(desc, mark, options, idsOf) {
+  if (!mark) return null;
+  const l = mark.label, from = desc.id;
+  if (l != null) {
+    if (options.wbs.includes(l)) return { from, field: 'wbs', value: l, label: l };
+    if (options.phase.includes(l)) return { from, field: 'phase', value: l, label: l };
+    const r = options.responsible.find(x => x.value === l || x.label === l); if (r) return { from, field: 'responsible', value: r.value, label: r.label };
+  }
+  if (desc.query.source === 'milestones' || !idsOf) return null;
+  const ids = idsOf(desc, mark);
+  return ids && ids.length ? { from, ids, label: l != null ? String(l) : mark.text || '' } : null;
+}
+export const sameCross = (a, b) => !!a && !!b && a.from === b.from && a.field === b.field && a.value === b.value && a.label === b.label;
+
+/** Switch chart: the forms that can draw this result (labelled bars / slices, or a time series; banana needs two curves) */
+export function switchForms(res) {
+  if (res.series.some(s => s.pts.some(p => p.label != null))) return ['ranked', 'pie', 'histogram', 'table'];
+  return ['line', 'histogram', 'stacked', 'scurve', ...(res.series.length >= 2 ? ['banana'] : []), 'table', 'kpi'];
+}
+/** the widget drawn as `form`, query, format and cell kept (one undo step for the caller); refused (same page) for an unknown form */
+export const setForm = (page, id, form) => { const w = page.widgets.find(x => x.id === id); return w ? setWidget(page, id, { ...w, form }) : page; };
+
+/** DFS-009: the source tile's look (format without its tile filter) onto `ids` (or 'all' = every other tile). Series colours go by role:
+ *  the source's i-th series to the target's i-th (namesOf(widget) = its series names, from the evaluated tile); data never changes. */
+export function paintFormat(page, srcId, ids, namesOf) {
+  const src = page.widgets.find(w => w.id === srcId); if (!src) return page;
+  const look = paintable(src.format), sNames = namesOf ? namesOf(src) : null;
+  const targets = new Set(ids === 'all' ? page.widgets.filter(w => w.id !== srcId).map(w => w.id) : ids.filter(x => x !== srcId));
+  const byRole = (w) => {
+    if (!sNames) return look;
+    const tNames = namesOf(w), map = (n) => tNames[sNames.indexOf(n)], out = { ...look };
+    if (look.series) out.series = Object.fromEntries(Object.entries(look.series).map(([k, v]) => [map(k), v]).filter(([k]) => k));
+    if (look.axes && look.axes.y2 && look.axes.y2.series) out.axes = { ...look.axes, y2: { ...look.axes.y2, series: look.axes.y2.series.map(map).filter(Boolean) } };
+    return out;
+  };
+  return { ...page, widgets: page.widgets.map(w => {
+    if (!targets.has(w.id)) return w;
+    const own = w.format && w.format.filter, r = normalizeDescription({ ...w, format: { ...byRole(w), ...(own ? { filter: own } : {}) } });
+    return r.ok ? r.value : w;
+  }) };
+}
+/** DFS-007: options.height (px) -> grid rows of the page pitch { rowH, gap } (the tile snaps to whole rows) */
+export const rowsFor = (px, pitch) => Math.max(1, Math.round((px + pitch.gap) / pitch.rowH));
 
 /** canvas D11: `page` as an open agent proposal (`after` = its whole ext.DASH, `wid` = its widget) would leave it, for the ghost on the board:
  *  { page: the proposed widgets at their proposed cells + the removed ones in their old cells, marks: { id: 'add' | 'remove' | 'move' | 'change' } }.
