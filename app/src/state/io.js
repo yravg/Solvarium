@@ -214,7 +214,9 @@ export const ioActions = {
   },
   downloadText(name, text, mime) { this.downloadBlob(name, new Blob([text], { type: mime || 'text/plain' })); },
   // every file the app saves: the shared download, with an audit 'export' row naming this schedule (F159 Export center, F160 Activity log)
-  downloadBlob(name, blob) { downloadFile(name, blob, blob.type, { audit: { project: this.histProjectKey ? this.histProjectKey() : null, version: this.histVersionLabel ? this.histVersionLabel() : null } }); },
+  // GDS: run an export and keep the files it would download (Save to Google Drive reuses every exporter). Synchronous exporters only.
+  captureFiles(run) { const got = []; this._captureTo = got; try { run(); } finally { this._captureTo = null; } return got; },
+  downloadBlob(name, blob) { if (this._captureTo) { this._captureTo.push({ name, blob }); return; } downloadFile(name, blob, blob.type, { audit: { project: this.histProjectKey ? this.histProjectKey() : null, version: this.histVersionLabel ? this.histVersionLabel() : null } }); },
   exportBase() { return this.project.key === 'custom' ? String(this._customName || 'imported').replace(/\.[^.]*$/, '') : this.project.key; },
   exportRes() { return this.state.display === 'airl' && this.leveled && this.leveled.ok ? this.leveled : this.baseline; },
   day0ISO() { return new Date(this.startUTC()).toISOString().slice(0, 10); },

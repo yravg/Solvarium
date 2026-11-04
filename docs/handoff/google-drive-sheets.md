@@ -2,22 +2,30 @@
 
 Roadmap: [docs/roadmap/google-drive-sheets.md](../roadmap/google-drive-sheets.md). PRD: [docs/requirements/google-drive-sheets.prd.md](../requirements/google-drive-sheets.prd.md).
 
-Updated 2026-11-04.
+Updated 2026-11-04 (overnight wave).
+
+## Decisions (decided overnight by lead, owner to confirm)
+
+- D1: the client id and the Picker key come from the build env: `VITE_GOOGLE_CLIENT_ID`, `VITE_GOOGLE_API_KEY` in `app/.env.local` (never committed). Without them F188 says so and every Google button stays off. The owner still has to register the Google Cloud project, consent screen and allowed origins (localhost:33033, live host).
+- D2: browser-only tokens (Google Identity Services token client). No server secret, no stored token; the token lives in the F188 module for the tab session.
+- D3: Sheets sync lives in its own window F188 "Google Drive and Sheets", opened from Home > Connections > Google. No existing control moved or removed.
+
+## Status
 
 | Step | State | Evidence |
 |---|---|---|
-| 0 Owner decisions D1-D3 | blocked | waiting on owner |
-| 1 Canvas | open | |
-| 2 Auth | open | |
-| 3 Open from Drive | open | |
-| 4 Save to Drive | open | |
-| 5 Sheets push | open | |
-| 6 Sheets pull | open | |
-| 7 Recent + Community link | open | |
-| 8 Release items | open | |
+| 0 Owner decisions D1-D3 | decided overnight, owner to confirm | this file |
+| 1 Canvas | open | built straight from the PRD overnight; canvas still owed for the owner's review |
+| 2 Auth (connect, revoke, config gate) | done | `io/google/drive.js`, `test:gds` |
+| 3 Open from Drive (Picker, import preview) | done | F188 Open from Drive, `app.importFile(..., { preview: true })` |
+| 4 Save to Drive (new file or new revision) | done | `app.captureFiles` in `state/io.js` reuses the XER / P6 XML / MSP exporters |
+| 5 Sheets push | done | `sheetCreate`, `tableOf` (ID, Name, Duration) |
+| 6 Sheets pull with review | done | `diffSheet` / `applySheet`, tick rows, Apply through `api.commit` (undo, Spider sync) |
+| 7 Recent Drive files on Home, Community Drive link (GDS-004, GDS-008) | open | |
+| 8 Release items | done | What's new GDS-1, CHANGELOG, `test:gds` in CI |
 
-Open questions (owner): D1 OAuth client ID and domains, D2 browser-only vs server refresh token, D3 where Sheets sync lives.
+Not verified against real Google (no client id on this machine): the Picker and token popups, real upload / Sheets responses. `test:gds` checks the request shapes on a fake fetch.
 
-Known failures: none (no code yet).
+Known failures: none from GDS.
 
-Next step: owner answers D1-D3, then step 1 canvas.
+Next step: owner registers the Google client id and API key, sets them in `app/.env.local`, tries Open / Save / Send / Read on a real Drive; then step 1 canvas and step 7.

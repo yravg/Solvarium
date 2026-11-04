@@ -122,7 +122,7 @@ export function createClient({ fetch: f = (...a) => globalThis.fetch(...a), base
           if (groups.length) {
             return groups.flatMap(g => g.channels.map(c => ({ id: chIn(c.id), unread: 0, following: !!c.following })));
           }
-        } catch (e) {}
+        } catch (e) { bestEffort('community channels: the built-in list')(e); }
       }
       return CHANNEL_IDS.map(id => ({ id, unread: 0, following: false }));
     },
@@ -134,7 +134,7 @@ export function createClient({ fetch: f = (...a) => globalThis.fetch(...a), base
         if (q) u.set('q', q);
         if (listing) u.set('listing', listing);
         let j = null;
-        try { j = await req('GET', '/posts?' + u); } catch (e) {}
+        try { j = await req('GET', '/posts?' + u); } catch (e) { bestEffort('community posts: the seeded copy')(e); }
         const serverPosts = (j && j.posts) || [];
         const hasContent = serverPosts.length > 0 || (j && j.counts && j.counts.all > 0);
         if (hasContent) {
@@ -154,7 +154,7 @@ export function createClient({ fetch: f = (...a) => globalThis.fetch(...a), base
           const j = await req('GET', P(id)), post = postIn(j.post, j.mine), comments = (j.comments || []).map(c => commentIn(c, j.mine));
           remember([post], { [post.id]: comments });
           return { post, comments };
-        } catch (e) {}
+        } catch (e) { bestEffort('community post: the seeded copy')(e); }
       }
       const post = offPosts().find(p => p.id === id);
       if (!post) throw new CommunityError('NOT_FOUND', 'post ' + id);

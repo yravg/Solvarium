@@ -8,7 +8,7 @@ No Google code in the app or server today. Reusable: the import pipeline (io/*),
 
 ## Steps (each with observable acceptance)
 
-0. Owner answers D1-D3 (PRD). Acceptance: answers recorded in the handoff.
+0. Owner answers D1-D3 (PRD). Acceptance: answers recorded in the handoff. (Decided overnight by lead, owner to confirm; see handoff.)
 1. Canvas: Connections card, Drive picker flow, Save to Drive, Sheets push / pull review (canvas-to-app, real app chrome). Acceptance: canvas published and linked in the mockups INDEX.
 2. `src/io/google/auth.js`: load Google Identity Services on Connect only, `drive.file` scope, token in memory, Disconnect revokes. Test with a fake `google` global. Acceptance: `test:gds-auth` green; no Google script on page load (`test:nfr-gates`).
 3. Open from Drive (GDS-002): Picker, download bytes, hand to the existing importer. Acceptance: a Drive .xer opens like a local one; UI test with a stubbed Picker.
