@@ -3,12 +3,13 @@ import { tr } from '../i18n/index.js';
 import { Select, Input } from '../design/ui';
 import Chart from './Chart.jsx';
 import { normalizeDescription, SOURCE_KEYS, PERIODS } from './describe.js';
+import { sampleResult, SAMPLE_DATA_DAY } from './forms/sample.js';
 
 // Canvas D04 (widget editor: Data, Form, Options, live preview, the saved description), opened from the agent's proposal card (canvas D11
 // Change…) on the proposed widget, or from a tile's menu in Edit (Edit widget…). Every field writes the description; normalizeDescription
 // (the trust boundary) checks it, the preview draws it on the open project. Done hands it to onDone (dashApp.dashRevise: the card's proposal
 // changes, the board only on Accept; a tile: the board, one undo step). gantt = { on, set(on, desc) }: the "Show on Gantt as a pane" switch.
-const FORMS = ['histogram', 'stacked', 'line', 'scurve', 'banana', 'flow', 'pie', 'kpi']; // the forms D04 draws; the widget's own form is added when it is another
+const FORMS = ['histogram', 'stacked', 'line', 'scurve', 'banana', 'flow', 'pie', 'kpi', 'heatmap', 'smallmultiples', 'sparktable', 'bullet', 'kpispark']; // the forms D04 draws; the widget's own form is added when it is another
 const SPLITS = ['', 'costCentre', 'component', 'member'], OWNERS = ['', 'project', 'phase', 'wbs'], RAG = ['red', 'amber', 'green'];
 
 export default function WidgetEditor({ b, desc, filters, onDone, onCancel, gantt }) {
@@ -28,6 +29,7 @@ export default function WidgetEditor({ b, desc, filters, onDone, onCancel, gantt
   };
   const field = (label, ctl) => <label className="dshb-field">{label}{ctl}</label>;
   const shown = { ...(norm.ok ? norm.value : d) }; delete shown.layout;
+  const sample = res && !res.series.length && res.text == null ? sampleResult(norm.value.form) : null; // DFS-041: how the form draws, on the shared synthetic fixture
   return (
     <section className="dshb-ed" data-testid="dash-editor" aria-label={tr('ws.wc.db_ed_title', { t: d.title || d.id })}>
       <div className="dshb-ed-bar">
@@ -79,7 +81,8 @@ export default function WidgetEditor({ b, desc, filters, onDone, onCancel, gantt
           {!norm.ok || err ? <p className="dshb-ed-err" role="alert" data-testid="dash-ed-error">{err || tr('ws.wc.db_ed_invalid', { e: norm.error })}</p> : null}
           <section className="dshb-tile dshb-ed-prev" aria-label={tr('ws.wc.db_ed_preview')}>
             <div className="th"><strong>{tr('ws.wc.db_ed_preview')}</strong></div>
-            <div className="tb">{res ? <Chart desc={norm.value} res={res} fmtT={b.fmtT} fmtD={b.fmtD} dataDay={b.dataDay} /> : null}</div>
+            <div className="tb">{res ? <Chart desc={norm.value} res={res} fmtT={b.fmtT} fmtD={b.fmtD} dataDay={b.dataDay} /> : null}
+              {sample ? <><p className="dshb-note" data-testid="dash-ed-sample">{tr('ws.wc.db_ed_sample')}</p><Chart desc={norm.value} res={sample} fmtT={b.fmtT} fmtD={b.fmtD} dataDay={SAMPLE_DATA_DAY} /></> : null}</div>
           </section>
           <section className="dshb-tile dshb-ed-desc" aria-label={tr('ws.wc.db_ed_desc')}>
             <div className="th"><strong>{tr('ws.wc.db_ed_desc')}</strong></div>

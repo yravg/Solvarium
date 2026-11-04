@@ -12,6 +12,9 @@ export const FORMS = [
   ['F18', 'KPI tile and KPI strip', 'kpi', 'partial'], ['F19', 'Progress bar / bullet', 'progress', 'new'], ['F20', 'Ranked horizontal bar', 'ranked', 'new'],
   ['F21', 'Milestone stepper', 'stepper', 'new'], ['F22', 'Table with status colours', 'table', 'new'], ['F23', 'Status count chips', 'chips', 'new'],
   ['F24', 'Notes box with live tokens', 'notes', 'new'], ['F25', 'Waterfall', 'waterfall', 'new'], ['F26', 'Picture', 'picture', 'new'],
+  // DFS-031 (dashboard-format-styles PRD 6.3): the dense forms
+  ['F27', 'Heatmap (WBS x period)', 'heatmap', 'new'], ['F28', 'Small multiples', 'smallmultiples', 'new'], ['F29', 'Sparkline table', 'sparktable', 'new'],
+  ['F30', 'Bullet chart', 'bullet', 'new'], ['F31', 'KPI card with trend sparkline', 'kpispark', 'new'],
 ].map(([id, name, form, status]) => ({ id, name, form, status }));
 
 const W = 'week', M = 'month', PR = 'project';
@@ -60,6 +63,12 @@ const ROWS = [
   ['C41', null, 'Progress by WBS / discipline', 'controls', 'M', 'progress', { source: 'activities', measure: 'progress' }],
   ['C42', null, 'Scenario comparison', 'risk', 'P', 'ranked', { source: 'scenario', period: PR }],
   ['C43', null, 'Delay / constraint analysis', 'controls', 'M', 'chips', { source: 'activities', measure: 'delay' }],
+  // DFS-031 (dashboard-format-styles PRD 6.3, canvas F13): one row per dense form
+  ['C44', null, 'Float heatmap by WBS and week', 'controls', 'M', 'heatmap', { source: 'float', measure: 'wbs', period: W }],
+  ['C45', null, 'Resource load by crew, small multiples', 'resources', 'M', 'smallmultiples', { source: 'resource', measure: 'units', split: 'member', period: W }],
+  ['C46', null, 'Workload sparkline table by WBS', 'controls', 'M', 'sparktable', { source: 'activities', measure: 'wbsload', period: W }],
+  ['C47', null, 'Percent complete vs planned by WBS (bullet)', 'controls', 'M', 'bullet', { source: 'activities', measure: 'progress', period: PR }],
+  ['C48', null, 'Cost to date with trend', 'cost', 'M', 'kpispark', { source: 'cost', cumulative: true, period: W }],
 ];
 
 export const CATALOGUE = ROWS.map(([id, mode, title, family, status, form, query]) => ({

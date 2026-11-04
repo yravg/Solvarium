@@ -24,6 +24,8 @@ export const RELEASES = [
   { id: 'dfs-11', date: '2026-11-04', title: 'Dashboard styles', entries: [
     e('DFS-1', 'new', 'Dashboard styles', 'Pick a page style under Style on the title band: Classic (today) or one of the 12 uiux styles A1-A6 / B1-B6, with a skin (Solvarium, buds, tide, neutral, blu) and Light or Dark. One tile can have its own style. Ledger (A2 / B2) fits about 1.6x more tiles on a screen and keeps text at 11 px or more. Exports, Present and print follow the style; templates keep it.',
       t('dash', 'dash-style', 'Open Style and pick a look for the page.')),
+    gap(e('DFS-2', 'new', 'Every chart form drawn, five dense forms', 'Every dashboard chart form now has its own drawing: S-curve with planned, actual and forecast, cash flow above and below zero, availability against demand, probability trend, distribution with cumulative %, scatter with a target area, trigger, time-location, network, Gantt strip, stepped waterfall and a diverging tornado. Five new dense forms: heatmap, small multiples, sparkline table, bullet chart and KPI with a trend line. All follow the Format block and all 13 styles.',
+      t('dash', 'dash-add-page', 'Add a tile and pick one of the new forms.')), 'scatter, time-location, network, Gantt strip and distribution of durations draw sample data until their project queries are built'),
   ] },
   { id: 'cpa-11', date: '2026-11-04', title: 'Community add-ins', entries: [
     e('CPA-5', 'new', 'Fragnet and EOT kit, Field progress capture', 'Install them from the Store; each opens from the Add-ins ribbon. Fragnet: a delay event becomes one fragnet activity before or after the activity it holds up, with the finish shift and a draft EOT notice for review; Accept inserts it as one undo step. Field progress: pick a CSV sheet, preview matched and refused rows, set the data date, then propose progress.',
@@ -32,6 +34,8 @@ export const RELEASES = [
       s('F173', 'f173-webmcp', 'Turn agent access on for this browser tab.')),
     e('CPA-7', 'new', 'Add-ins Store page, Community tab, Agent access in Settings', 'The Add-ins tab opens the Store as a page with a Source filter (By Solvarium, By Community, By your company) and Coming add-ins you can Follow; Community is its own top tab; Settings > Agent access opens MCP and the WebMCP switch (off by default).',
       s('F171', null, 'Open the Store and filter by Source.')),
+    e('store-shows-on', 'improved', 'Installed add-ins say where they show', 'Every installed add-in in the Add-ins Store has a Shows on line, so one without a window is easy to find: Critical path watcher is a band at the top of Home, Fragnet and EOT kit is on the Add-ins ribbon group.',
+      s('F171', null, 'See where each installed add-in shows.')),
   ] },
   { id: 'gantt-11', date: '2026-11-04', title: 'Gantt', entries: [
     e('F07', 'new', 'Two table panes beside the chart', 'Like Spider Project, the table is two panes beside the chart: ID, Activity and Code on the left, the other columns on the right. Drag the divider in the middle or the one beside the chart to size each pane; the columns keep their widths and each pane scrolls on its own. Double-click a divider to show every column of its pane.',
