@@ -679,6 +679,7 @@ export const agentChatActions = {
           : r.kind === 'mcCrit' ? () => import('../workspace/logic/chatWire.js').then(m => m.showMcCriticality(this, r.id)) // T-04-08: Gantt criticality colouring from the chat's Monte Carlo
           : r.kind === 'undo' ? () => this.undo() // AGT-003: the auto-applied change
           : r.kind === 'apply' ? () => this.agentApplySet('accept')
+          : r.kind === 'say' && r.text ? () => this.agentSend(r.text) // AUTO-DASH A04: a choice chip sends its answer
           : null,
       })),
       onFork: m.role === 'agent' && ag.sessionId ? () => this.agentFork(m.t) : null,

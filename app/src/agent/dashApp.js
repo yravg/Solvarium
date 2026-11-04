@@ -25,7 +25,8 @@ export async function dashDoor(env, msg, opt = {}) {
     const rest = String(msg).replace(FILLER, ' ').replace(/[^a-z0-9 ]/gi, ' ').trim().split(/\s+/).filter(w => w.length > 2);
     if (rest.length >= 2 && opt.model) return { tool: 'dash', reply: (await draftTemplate(env, msg, opt.model)).reply };
     const aud = (AUD.find(([re]) => re.test(msg)) || [])[1];
-    return { tool: 'dash', reply: autoDash(env, { audience: aud, lessons: opt.lessons }).reply };
+    const r = autoDash(env, { audience: aud, lessons: opt.lessons, ask: true });
+    return { tool: 'dash', reply: r.reply, ...(aud && r.ok && !r.profile.audience ? { remember: aud } : {}) }; // A04: the answer to "Who reads it?" is remembered
   }
   return dashTurn(env, msg);
 }
@@ -36,6 +37,7 @@ export async function dashChatTurn(app, msg) {
   const ag = app.state.agent, prov = ag.model && ag.model.on ? activeProvider(ag.model) : null;
   const model = prov && providerReady(prov) && app.modelStore ? (msgs) => app.modelStore.chat(prov.id, prov.model, 'You draft dashboard pages as JSON.', msgs).then(r => r.text).finally(() => app.refreshAiUsage && app.refreshAiUsage()) : null;
   const d = await dashDoor(dashEnv(app), msg, { model, lessons: app.lessons ? app.lessons.list() : [] });
+  if (d && d.remember && app.lessons) app.lessons.add({ kind: 'dash', project: app.project.code, record: { audience: d.remember } });
   return d && d.reply.proposal ? { ...d, reply: { ...d.reply, proposal: { ...d.reply.proposal, id: 'dsh' + Date.now() } } } : d;
 }
 
