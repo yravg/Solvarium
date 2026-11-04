@@ -68,7 +68,7 @@ export const VIEW_TABS = ['3D View', '2D\\3D Orthographic View', 'Schedule Viewe
 export const VIEW_TOOLS = [['Navigation Mode', 'select-all', 'built'], ['Selection Mode', 'box-template', 'built'], ['Selection Modes', 'cp-select', 'built'], ['Pan', 'move-right', 'built'], ['Zoom', 'zoom-in', 'built'], ['Fit to Bounds', 'zoom-fit', 'built'],
   ['Rotate Mode', 'refresh', 'built'], ['Set Rotate Type', 'cp-both', 'built'], ['Walk Mode', 'spotlight', 'built'], ['Set Aspect Ratio', 'page-setup', 'built'], ['Render Mode', 'stored-image', 'built'], ['Predefined Views', 'tabs-h', 'built'],
   ['Opacity', 'hide-left', 'built'], ['Field of View', 'print-preview', 'built'], ['Measure Distance', 'timescale', 'built'], ['Background', 'layout-new', 'built'], ['Grid Options', 'table', 'built'], ['Screenshot', 'print', 'built'],
-  ['Animation Viewpoint', 'baselines', 'B2'], ['Animation Scene', 'layout-save', 'B2'], ['Spot Elevation', 'move-up', 'B3'], ['Rotate', 'cp-forward', 'B3'], ['Translate', 'move-left', 'B3']];
+  ['Animation Viewpoint', 'baselines', 'built'], ['Animation Scene', 'layout-save', 'built'], ['Spot Elevation', 'move-up', 'B3'], ['Rotate', 'cp-forward', 'B3'], ['Translate', 'move-left', 'B3']];
 
 /** every command of every tab, flat: [tab, group, label, icon, row, stage] */
 export const allCommands = () => BIM_RIBBON.flatMap(([tab, groups]) => groups.flatMap(([g, cs]) => cs.map(c => [tab, g, ...c])));
