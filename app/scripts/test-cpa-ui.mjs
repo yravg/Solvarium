@@ -13,6 +13,7 @@ const sel = (id) => '[data-testid="' + id + '"]';
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
+await ctx.route('**/api/auth/me', r => r.fulfill({ status: 404, body: '' })); // local mode: no accounts API, no sign-in page (projects/account.js)
 await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
 const pg = await ctx.newPage();
 const errors = [];
@@ -104,6 +105,18 @@ await pg.waitForTimeout(1500);
 const psum = await pf.locator('#sum').textContent().catch(() => ''), perr = await pf.locator('#msg').textContent().catch(() => '');
 ok(/Proposed/.test(psum), 'progress is proposed: ' + (psum || perr));
 ok(await proj() === before, 'still nothing written');
+
+// ---------- CPA canvas v4 CP01 / CP13: the focused Add-ins page, an installed add-in opens inside it ----------
+await pg.evaluate(() => window.__wsApp.setState({ tab: 'addins' }));
+await pg.waitForSelector('.ws-page [data-page="1"] ' + sel('f171-mine-' + FK), { timeout: 15000 });
+ok(await pg.locator('.rb-row').count() === 0 && await pg.locator('.ws-insp-icons').count() === 0, 'the Add-ins tab is focused: no ribbon row, no right panel');
+ok(await pg.locator('.ws-page ' + sel('f171-mine-' + PK)).count() === 1, 'My add-ins lists both installed add-ins');
+await pg.click('.ws-page ' + sel('f171-mine-' + FK));
+const inl = pg.frameLocator('.ws-page [data-testid="x-frame-' + FW + '"]').frameLocator('iframe');
+ok(await inl.locator('#host').waitFor({ timeout: 30000 }).then(() => true, () => false), 'Fragnet and EOT kit opens inside the Add-ins tab and draws its form');
+ok(await pg.locator('.ws-page ' + sel('f171-popout-' + FK)).isEnabled(), 'Pop out is offered for the floating window of before');
+await pg.click('.ws-page ' + sel('f171-nav-all'));
+ok(await pg.locator('.ws-page ' + sel('f171-open-in-' + FK)).count() === 1 && await pg.locator('.ws-page ' + sel('f171-c-solvarium.lookahead')).count() === 1, 'the table: Open on an installed window add-in, Install on the others');
 
 // ---------- uninstall both: the project is as before ----------
 await pg.evaluate(() => window.__wsApp.wsOpen('F171', { nav: 'installed' }));

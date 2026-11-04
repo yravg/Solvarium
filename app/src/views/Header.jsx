@@ -35,6 +35,7 @@ import ViewerBanner, { EditionBanner, useViewOnly, viewOnlyTitle } from '../work
 import LoginGate from '../workspace/shell/LoginGate.jsx';
 import WinControls from '../workspace/shell/WinControls.jsx';
 import TrialExpired from './TrialBits.jsx';
+import { isFocusTab } from '../workspace/logic/focusTabs.js';
 
 const RULES = [['LST', 'LST — latest start'], ['LFT', 'LFT — latest finish'], ['SLK', 'SLK — min slack'], ['ES', 'ES — earliest start'], ['MTS', 'MTS — most total successors']];
 
@@ -369,7 +370,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
           <DisplayMenu app={app} m={m} tabs={tabMap} tree={tree} />
           {tree ? null : <RibbonFold />}
         </div>
-        {tree || homePage ? null : <div className="rb-row">{app && app.wsOpen && !rp.collapsed ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}<div className="rb-main"><Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} /></div></div>}
+        {tree || homePage || isFocusTab(app && app.state && app.state.tab) ? null : <div className="rb-row">{app && app.wsOpen && !rp.collapsed ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}<div className="rb-main"><Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} /></div></div>}
       </div>
       <ViewerBanner />
       <EditionBanner app={app} />
