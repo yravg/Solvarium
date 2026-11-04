@@ -31,12 +31,14 @@ import BimSets, { SetDialog, ManageDialog } from './BimSets.jsx';
 import { setsOf, addSet, editSet, removeSet, moveSet, copySets, pasteSets, ruleIds, modelSig } from '../../bim/sets.js';
 import BimBreakdowns, { BreakdownDialog, LegendDialog, ViewLegend } from './BimBreakdowns.jsx';
 import { breakdownsOf, nextBreakdownId, cleanBreakdowns, propsOf, groupTree, colourMap } from '../../bim/breakdowns.js';
+import BimViews from './BimViews.jsx';
+import { viewsOf, addView, removeView, renameView, moveView, nextViewName, camAt, LEG_MS } from '../../bim/views.js';
 import './bim.css';
 
 // BIM-111: these need the BIM model store or an IFC writer (owner question Q3), so stage B3
 const MENU_LATER = { New: 'BIM-111', 'Projects and Versions': 'BIM-209', 'Online Projects': 'BIM-209', 'Save As': 'BIM-111', 'Export to IFC': 'BIM-111' };
 const MODES = { 'Navigation Mode': 'nav', 'Selection Mode': 'select', Pan: 'pan', Zoom: 'zoom', 'Rotate Mode': 'rotate', 'Walk Mode': 'walk' };
-const POPS = ['Selection Modes', 'Set Rotate Type', 'Render Mode', 'Predefined Views', 'Opacity', 'Field of View', 'Background', 'Grid Options', 'Set Aspect Ratio'];
+const POPS = ['Selection Modes', 'Set Rotate Type', 'Render Mode', 'Predefined Views', 'Opacity', 'Field of View', 'Background', 'Grid Options', 'Set Aspect Ratio', 'Animation Viewpoint', 'Animation Scene'];
 const ASPECTS = ['Free', '16:9', '4:3', '1:1'], GRID_STEPS = [0.5, 1, 2, 5, 10];
 const HEXC = /^#[0-9a-f]{6}$/i;
 const ORTHO = VIEW_TABS[1], CC3 = VIEW_TABS[3], CCO = VIEW_TABS[4];
@@ -357,6 +359,50 @@ export default function F187Window({ api }) {
     if (!b) return;
     setSecAll(b); setSection(x => ({ planes: [], ...(x || {}), box: b })); setMsg(tr('ws.bim.sec_on'));
   };
+  // Animation Viewpoint / Animation Scene (BIM-062): saved on the project, one undo step each; a scene also restores the view tab,
+  // visibility, section and colour scheme. The camera is set after the view tab has rendered (pendingCam).
+  const views = React.useMemo(() => viewsOf(p), [p]);
+  const saveViews = (next, label) => api.setExt('F187', { ...(api.ext('F187') || {}), views: next }, label);
+  const [pendingCam, setPendingCam] = React.useState(null), [playing, setPlaying] = React.useState(false), playRef = React.useRef(0);
+  React.useEffect(() => { if (pendingCam && view3d.current) { view3d.current.setCam(pendingCam.pos, pendingCam.target); setPendingCam(null); } }, [pendingCam, lay.view]);
+  React.useEffect(() => () => cancelAnimationFrame(playRef.current), []);
+  const viewSave = (kind, name) => {
+    const c = view3d.current && view3d.current.cam();
+    if (!c) return;
+    const v = { kind, name: name || nextViewName(views, kind), cam: c, fov };
+    if (kind === 'scene') Object.assign(v, { view: lay.view, hidden: [...hidden], dim: dim ? [...dim] : null, section, bd: bd ? bd.id : '' });
+    saveViews(addView(views, v), tr('ws.bim.vw_save_l', { s: v.name })); setMsg(tr('ws.bim.vw_saved', { s: v.name }));
+  };
+  const viewGo = (v) => {
+    if (v.kind === 'scene') {
+      if (VIEW_TABS.includes(v.view) && v.view !== lay.view) put({ view: v.view });
+      setVis(new Set(v.hidden), v.dim ? new Set(v.dim) : null);
+      if (v.section && v.section.box && !secAll && view3d.current) setSecAll(view3d.current.box());
+      setSection(v.section); setTool('');
+      if (v.bd && bds.some(b => b.id === v.bd)) setBdId(v.bd);
+    }
+    setFov(v.fov); setPendingCam(v.cam); setMsg(tr(v.kind === 'scene' ? 'ws.bim.vw_applied' : 'ws.bim.vw_went', { s: v.name }));
+  };
+  const stopPlay = () => { cancelAnimationFrame(playRef.current); playRef.current = 0; setPlaying(false); };
+  // the walkthrough: every viewpoint in list order, eased; with reduced motion it jumps from one to the next
+  const playViews = () => {
+    if (playRef.current) { stopPlay(); setMsg(tr('ws.bim.vw_stopped')); return; }
+    const path = views.filter(v => v.kind === 'viewpoint');
+    if (path.length < 2) return;
+    const rm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches), t0 = performance.now();
+    const step = (now) => {
+      const t = now - t0, c = camAt(path, rm ? Math.floor(t / LEG_MS) * LEG_MS : t);
+      if (!c || !view3d.current) { stopPlay(); setMsg(tr('ws.bim.vw_done', { n: path.length })); return; }
+      view3d.current.setCam(c.pos, c.target); setFov(Math.round(c.fov));
+      playRef.current = requestAnimationFrame(step);
+    };
+    setPlaying(true); setMsg(tr('ws.bim.vw_playing', { n: path.length }));
+    playRef.current = requestAnimationFrame(step);
+  };
+  const viewsPop = (kind) => <BimViews kind={kind} list={views} canEdit={ssEdit} offWhy={!p ? tr('ws.bim.vw_noproj') : tr('ws.bim.vw_viewer')} playing={playing}
+    onSave={n => viewSave(kind, n)} onGo={viewGo} onMove={(id, d) => saveViews(moveView(views, id, d), tr('ws.bim.vw_move_l'))}
+    onRename={(id, n) => { if (n.trim()) saveViews(renameView(views, id, n), tr('ws.bim.vw_rename_l', { s: n.trim() })); }}
+    onRemove={v => { saveViews(removeView(views, v.id), tr('ws.bim.vw_del_l', { s: v.name })); setMsg(tr('ws.bim.vw_deleted', { s: v.name })); }} onPlay={playViews} />;
   const fmtLen = React.useCallback((d) => fmtQty('Length', d, 1, settings), [settings]);
   const onMeasure = React.useCallback((d, ended) => { if (ended) { setTool(''); setMsg(''); } else if (d != null) setMsg(tr('ws.bim.measured', { d: fmtQty('Length', d, 1, settings) })); else setMsg(tr('ws.bim.measure_next')); }, [settings]);
   const secPanel = () => {
@@ -472,6 +518,7 @@ export default function F187Window({ api }) {
                   {pop === 'Grid Options' ? <><label className="bim-ck"><input type="checkbox" checked={grid.on} data-testid="bim-grid-on" onChange={e => setGrid(g => ({ ...g, on: e.target.checked }))} />{tr('ws.bim.grid_on')}</label>
                     <label>{tr('ws.bim.grid_step')}<select value={grid.step} data-testid="bim-grid-step" onChange={e => setGrid(g => ({ ...g, on: true, step: Number(e.target.value) }))}>{GRID_STEPS.map(n => <option key={n} value={n}>{fmtQty('Length', n, 1, settings)}</option>)}</select></label></> : null}
                   {pop === 'Set Aspect Ratio' ? ASPECTS.map(a => <button type="button" key={a} aria-pressed={a === aspect} data-testid={'bim-aspect-' + slug(a)} onClick={() => { setAspect(a); setPop(''); }}>{a}</button>) : null}
+                  {pop === 'Animation Viewpoint' ? viewsPop('viewpoint') : pop === 'Animation Scene' ? viewsPop('scene') : null}
                   {pop === 'Opacity' ? <label>{tr('ws.bim.opacity', { p: opacity })}<input type="range" min="10" max="100" step="10" value={opacity} data-testid="bim-opacity" onChange={e => setOpacity(Number(e.target.value))} /></label> : null}
                 </div>
               ) : null}

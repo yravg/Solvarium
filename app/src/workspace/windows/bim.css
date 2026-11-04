@@ -206,3 +206,16 @@
 .bim-lm-look { stroke: #2563EB; stroke-width: 1.5; stroke-dasharray: 3 2; }
 .bim-lm-dot { fill: #2563EB; stroke: #fff; stroke-width: 1.5; cursor: grab; }
 .bim-lm-dot.out { fill: #fff; stroke: #2563EB; stroke-width: 2; }
+/* Animation Viewpoint / Animation Scene (BM07) */
+.bim-vw { display: flex; flex-direction: column; gap: 6px; width: 300px; max-width: calc(100vw - 32px); }
+.bim-vw-new { display: flex; gap: 4px; }
+.bim-vw-new input { flex: 1; min-width: 0; font: inherit; font-size: 11px; padding: 3px 6px; }
+.bim-vw-list { margin: 0; padding: 0; list-style: none; max-height: 180px; overflow: auto; }
+.bim-vw-list li { display: flex; align-items: center; gap: 2px; }
+.bim-pop .bim-vw-go { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-color: transparent; }
+.bim-vw-list input { flex: 1; min-width: 0; font: inherit; font-size: 11px; }
+.bim-vw .bim-note { margin: 0; font-size: 11px; }
+.bim-vw-ren { flex: 1; min-width: 0; display: flex; }
+.bim-pop .bim-vw .bim-ib { padding: 0; width: 22px; height: 22px; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+.bim-vw .bim-ib svg { flex: none; }
+.bim-pop .bim-vw .bim-ib[aria-disabled="true"] { opacity: .4; cursor: default; }

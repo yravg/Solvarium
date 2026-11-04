@@ -9,6 +9,7 @@ import { levelsOf, linksOf, linkTo, unlink, countsOf, previewRule } from '../src
 import { groupKey, fourD } from '../src/workspace/logic/ifcBind.js';
 import { statesAt, overlayAt } from '../src/bim/fourd.js';
 import { cleanBreakdowns, groupTree, colourMap, propsOf, nextBreakdownId, PALETTE } from '../src/bim/breakdowns.js';
+import { cleanViews, viewsOf, addView, removeView, renameView, moveView, nextViewName, camAt, LEG_MS } from '../src/bim/views.js';
 import { cleanSets, setsOf, addSet, editSet, removeSet, moveSet, copySets, pasteSets, ruleIds, modelSig, setTree } from '../src/bim/sets.js';
 import { DEFAULT_SETTINGS as DEFAULT_GANTT, normalizeSettings } from '../src/analysis/gantt/settings.js';
 import { catalog } from '../src/workspace/logic/tableEngine.js';
@@ -169,6 +170,24 @@ ok(overlayAt(own, cpm4, '2024-07-15', 20).month === 2 && overlayAt(own, cpm4, '2
   ok(b.length === 2 && b[0].name === 'Block A' && b[1].name === 'Building', 'storeysOf finds every building (unnamed gets a default name)');
   ok(b[0].storeys.map(s => s.name + ':' + s.ids.join('/')).join() === 'Ground:10/12,Roof:', 'storeysOf lists each storey with the elements under it, also nested ones');
   ok(storeysOf(null, []).length === 0, 'storeysOf on a model without a spatial tree is empty');
+}
+
+// Saved viewpoints and scenes (BIM-062)
+{
+  const cam = (x) => ({ pos: [x, 2, 10], target: [x, 0, 0] });
+  ok(cleanViews(null).length === 0 && cleanViews([{ id: 'v1', cam: { pos: [0, 0], target: [0, 0, 0] } }, { id: 'x', cam: cam(0) }, { id: 'v2', cam: { pos: [NaN, 0, 0], target: [0, 0, 0] } }]).length === 0, 'cleanViews drops a bad id or camera');
+  const c = cleanViews([{ id: 'v1', cam: cam(0), fov: 200, name: '  ' }, { id: 'v1', cam: cam(1) }, { id: 'v3', kind: 'scene', cam: cam(2), hidden: [1, 1, 'a', 2.5, 3], dim: null, section: { box: { min: [0, 0, 0], max: [1, 1, 1] }, planes: [{ n: [0, 1, 0], c: 2 }, { n: [1] }] }, bd: 'b1', view: '3D View' }]);
+  ok(c.length === 2 && c[0].name === 'v1' && c[0].fov === 90 && c[0].kind === 'viewpoint' && !('hidden' in c[0]), 'cleanViews keeps one per id, clamps the field of view, names an unnamed one, a viewpoint has no scene fields');
+  ok(c[1].hidden.join() === '1,3' && c[1].dim === null && c[1].section.planes.length === 1 && c[1].section.planes[0].off === 0 && c[1].bd === 'b1', 'a scene keeps whole-number ids once, valid planes and the breakdown');
+  let l = addView([], { kind: 'viewpoint', name: 'Entry', cam: cam(0) });
+  l = addView(l, { kind: 'scene', name: 'S', cam: cam(5), hidden: [] });
+  l = addView(l, { kind: 'viewpoint', name: nextViewName(l, 'viewpoint'), cam: cam(10) });
+  ok(l.map(v => v.id + ':' + v.name).join() === 'v1:Entry,v2:S,v3:Viewpoint 2', 'addView gives the next id; default names count per kind');
+  ok(moveView(l, 'v3', -1).map(v => v.id).join() === 'v3,v2,v1' && moveView(l, 'v1', -1) === l, 'moveView swaps within its kind and stops at the end');
+  ok(viewsOf({ ext: { F187: { views: l } } }).length === 3 && viewsOf(null).length === 0, 'viewsOf reads ext.F187.views from the project');
+  ok(renameView(l, 'v1', 'Lobby')[0].name === 'Lobby' && removeView(l, 'v2').length === 2, 'rename and remove');
+  const path = l.filter(v => v.kind === 'viewpoint');
+  ok(camAt(path, 0).pos[0] === 0 && Math.abs(camAt(path, LEG_MS / 2).pos[0] - 5) < 1e-9 && camAt(path, LEG_MS).pos[0] === 10 && camAt(path, LEG_MS + 1) === null && camAt([], 0) === null, 'camAt eases from one viewpoint to the next, then ends');
 }
 
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
