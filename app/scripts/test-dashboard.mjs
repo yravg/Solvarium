@@ -227,7 +227,8 @@ console.log('query: DCMA, milestones, float, risk notes');
   ok(evaluateQuery(P, cpm, q({ source: 'float', period: 'project' }), ctx).series[0].pts.reduce((s, p) => s + p.v, 0) === P.activities.length, 'float buckets count every activity');
   eq(evaluateQuery(P, cpm, q({ source: 'risk', measure: 'distribution' }), ctx).note, 'Run a Monte Carlo first', 'no Monte Carlo run: a note');
   eq(evaluateQuery(P, cpm, q({ source: 'trend' }), ctx).note, 'Needs at least two stored revisions', 'no revisions: a note');
-  ok(/./.test(evaluateQuery(P, cpm, q({ source: 'structure' }), ctx).note), 'structure charts: a note (not a series)');
+  ok(evaluateQuery(P, cpm, q({ source: 'structure' }), ctx).series[0].pts.length === P.activities.length, 'structure: the network of the schedule (values in test:dash-data)');
+  ok(/Time x Location/.test(evaluateQuery(P, cpm, q({ source: 'structure', measure: '2d' }), ctx).note), 'the 2D model: a note pointing to F72');
   const mc = { ...P, ext: { ...P.ext, F66: { runs: [{ seed: 1, iterations: 500, p: { 10: 120, 50: 131, 80: 140, 90: 146 } }] } } };
   eq(evaluateQuery(mc, cpm, q({ source: 'risk', measure: 'distribution' }), ctx).series[0].pts.map(p => [p.t, p.v]), [[10, 120], [50, 131], [80, 140], [90, 146]], 'distribution = the P-values of the last run');
 }

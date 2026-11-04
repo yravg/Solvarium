@@ -6,9 +6,10 @@
 //   env = { project, schedule, shown?, ctx? } as board.js evaluateWidget reads it. args have passed agent/dashChat.js normalizeDashArgs.
 // Page ops, templates and suggestions come from board.js / templates.js / suggest.js; this file only finds the page and widget and words the diff.
 import { DASH_TOOLS } from '../agent/intents.js';
-import { boardsOf, newPage, addWidget, removeWidget, moveWidget, resizeWidget, setFilters, evaluateWidget, agentSlot, ragOf, worseRag } from './board.js';
+import { boardsOf, newPage, addWidget, removeWidget, moveWidget, resizeWidget, setFilters, evaluateWidget, agentSlot, ragOf, worseRag, paintFormat } from './board.js';
 import { normalizeDescription } from './describe.js';
-import { mergeFormat } from './format.js';
+import { mergeFormat, paintable } from './format.js';
+import { STYLES, STYLE_IDS, normalizeStyle, styleLabel } from './styles.js';
 import { CATALOGUE } from './catalogue.js';
 import { TEMPLATES, applyTemplate } from './templates.js';
 import { suggestTemplates } from './suggest.js';
@@ -217,7 +218,39 @@ function format_widget(dash, a, env) {
     diff: [...diff, '= data, filters and layout unchanged'] });
 }
 
-const TOOLS = { create_from_template, add_widget, remove_widget, move_widget, resize_widget, set_query, set_filters, explain_widget, format_widget };
+/** DFS-009: the format painter from the chat / doors. a.widget = the source tile (none: the answer asks which), a.to = the target page (none:
+ *  the source's own page); every other tile there gets the source's look (board.js paintFormat: series colours by role, tile filters kept) */
+function paint_format(dash, a, env) {
+  const pages = boardsOf(dash).pages, all = pages.flatMap(p => p.widgets.map(w => q(w.title || w.id) + (pages.length > 1 ? ' on ' + q(p.title) : '')));
+  if (!a.widget) return fail(all.length ? 'Which tile do I paint from? ' + all.join(', ') + '.' : 'The dashboard has no widgets yet.');
+  const f = findWidget(dash, a.widget, a.page); if (!f.ok) return f;
+  const src = f.widget, name = src.title || src.id, target = a.to ? findPage(dash, a.to) : f.page;
+  if (!target) return fail('No page ' + q(a.to) + ' on the dashboard (pages: ' + pages.map(p => q(p.title)).join(', ') + ').');
+  if (!Object.keys(paintable(src.format)).length) return fail(q(name) + ' has no format of its own to paint yet; format it first (series colours, legend, axes ...).');
+  const here = target.id === f.page.id, tmp = here ? target : { ...target, widgets: [src, ...target.widgets] };
+  const names = (w) => { try { return evaluateWidget(w, target.filters, env).series.map(s => s.name); } catch { return []; } };
+  const painted = paintFormat(tmp, src.id, 'all', names), next = here ? painted : { ...painted, widgets: painted.widgets.filter(w => w.id !== src.id) };
+  const diff = next.widgets.flatMap(w => { const o = target.widgets.find(x => x.id === w.id), d = o ? formatLines(o.format, w.format) : []; return d.length ? ['~ paint ' + q(w.title || w.id) + ': ' + d.length + ' format change' + (d.length > 1 ? 's' : ''), ...d.map(x => '  ' + x)] : []; });
+  if (!diff.length) return fail('The tiles on page ' + q(target.title) + ' already look like ' + q(name) + '.');
+  return propose('paint_format', dash, swap(pages, next), { title: 'Paint the look of ' + q(name) + ' onto page ' + q(target.title), label: 'Dashboard: paint ' + name + ' onto ' + target.title, page: target.id,
+    diff: [...diff, '= data, filters and layout unchanged'] });
+}
+/** DFS-020: a page's style (a style id, or a name: Ledger is A2 or B2, the page's own family decides), skin and light / dark */
+function set_page_style(dash, a) {
+  const pages = boardsOf(dash).pages, page = findPage(dash, a.page);
+  if (!page) return fail(a.page ? 'No page ' + q(a.page) + ' on the dashboard.' : 'The dashboard has no pages yet.');
+  const st = isObj(a.style) ? a.style : {}, cur = normalizeStyle(page.style), fam = cur.name.startsWith('B') ? 'B' : 'A';
+  const ids = st.name == null ? [] : STYLE_IDS.includes(st.name) ? [st.name] : STYLES.filter(x => x.name.toLowerCase() === String(st.name).toLowerCase()).map(x => x.id);
+  if (st.name != null && !ids.length) return fail('No style ' + q(st.name) + '. Styles: ' + STYLES.map(x => styleLabel(x.id)).join(', ') + '.');
+  const next = normalizeStyle({ ...cur, ...(ids.length ? { name: ids.find(id => id.startsWith(fam)) || ids[0] } : {}), ...(st.skin ? { skin: st.skin } : {}), ...(st.mode ? { mode: st.mode } : {}) });
+  if (!st.name && !st.skin && !st.mode) return fail('Say which style, skin or light / dark for page ' + q(page.title) + '.');
+  const show = (s) => styleLabel(s.name) + ' · ' + s.skin + ' · ' + s.mode;
+  if (show(next) === show(cur)) return fail('Page ' + q(page.title) + ' already uses ' + show(cur) + '.');
+  return propose('set_page_style', dash, swap(pages, { ...page, style: next }), { title: 'Style page ' + q(page.title) + ': ' + show(next), label: 'Dashboard: style ' + page.title, page: page.id,
+    diff: ['~ style: ' + show(cur) + ' -> ' + show(next), '= tiles, data and layout unchanged'] });
+}
+
+const TOOLS = { create_from_template, add_widget, remove_widget, move_widget, resize_widget, set_query, set_filters, explain_widget, format_widget, paint_format, set_page_style };
 /** the one entry for every door */
 export function runDashTool(tool, dash, args, env) {
   if (!DASH_TOOLS.includes(tool)) return fail('Unknown dashboard tool ' + q(String(tool).slice(0, 40)) + '.');

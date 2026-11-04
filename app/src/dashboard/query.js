@@ -10,6 +10,7 @@
 //     usage, win the workload arrays and window of the Gantt (default schedule.usage, ceil(makespan)); uf: user field values (computeTable)
 //     revisions  [{ label, finishDay }] for the trend; findings: DCMA findings (default runHealth); tornado: [{ name, value }]
 //     dash       the custom-page element context (dashboardCompose.js elementData) for the 'activities' counts
+//     shown      the plan on screen when it is not the CPM (levelled): C12 Possible x Feasible draws the CPM against it
 // Values are unrounded: options.decimals is applied by the renderer. Rows that cannot be evaluated yet return { series: [], note }.
 import { solveCPM } from '../engine/engine.js';
 import { costPanel, workloadPanel, trendPanel, dailySeries, sumSeries, bucketize } from '../analysis/gantt/resource.js';
@@ -33,14 +34,12 @@ const NOTE = {
 };
 const NOT_YET = {
   component: 'Cost components are not in this model yet; the total is shown',
-  gantt: 'Draws as a material Gantt strip (DSH step 3)', compare: 'Draws as a Gantt strip comparing two runs (DSH step 3)',
-  location: 'Draws in the Time x Location chart (F72)', lookahead: 'The look-ahead table comes with the board (DSH step 2)',
+  lookahead: 'The look-ahead table comes with the board (DSH step 2)',
   delay: 'Delay analysis needs a delay builder (not built yet)',
   indices: 'The SPI / CPI trend needs stored EVA history (not kept yet)',
-  samples: 'Needs the per-iteration Monte Carlo samples; stored runs keep only P-values',
-  structure: 'Structure charts draw the network, WBS, OBS or hierarchy, not a time series (DSH step 3)',
+  structure: 'The 2D model draws in the Time x Location chart (F72), not on a tile',
 };
-const OWNER_OK = new Set(['cost', 'eva', 'userfield', 'milestones', 'float', 'activities']); // sources whose builders read project.activities
+const OWNER_OK = new Set(['cost', 'eva', 'userfield', 'milestones', 'float', 'activities', 'structure']); // sources whose builders read project.activities
 const out = (series, unit = '', note) => (note ? { series, unit, note } : { series, unit });
 const noteOf = (r) => NOTE[r.note] || r.note || 'Nothing to show';
 const tag = (r, agg) => ({ ...r, series: r.series.map(s => ({ ...s, agg: s.agg || agg })) });
@@ -106,9 +105,14 @@ function resource(p, s, q, env) {
   return { series: [...series.map(x => ({ ...x, agg })), { name: 'Capacity', color: '#C2410C', dash: '4 3', pts: Array.from({ length: n }, (_, t) => ({ t, v: cap })), agg }], unit: mode === 'hours' ? 'h' : '' };
 }
 function material(p, s, q, env) {
-  if (q.measure === 'gantt') return { note: NOT_YET.gantt };
   const model = normalizeMaterials(p.ext && p.ext.F59); if (!model.materials.length) return { note: 'no materials' };
   const span = Math.max(1, Math.ceil(s.makespan)), ctx = makeCtx(p, s, env.startIso), ids = q.ids || [];
+  if (q.measure === 'gantt') { // C11 materials schedule / arrival: per material the days it is used (the plan) against the days it arrives
+    const rows = model.materials.filter(m => !ids.length || ids.includes(m.id)).map(m => ({ m, ms: materialSeries(model, ctx, m.id, span) }));
+    const win = (a, label) => { const k0 = a.findIndex(v => v > 0); if (k0 < 0) return null; let k1 = a.length - 1; while (a[k1] <= 0) k1--; return { t: k0, v: k1 + 1, label }; };
+    const need = rows.map(r => win(r.ms.cons, r.m.name)).filter(Boolean), got = rows.map(r => win(r.ms.sup, r.m.name)).filter(Boolean);
+    return need.length || got.length ? indexed([{ name: 'Needed', dash: '4 3', pts: need }, { name: 'Arrival', pts: got }].filter(x => x.pts.length), 'd') : { note: 'no materials' };
+  }
   const mats = q.split === 'member' ? model.materials.filter(m => !ids.length || ids.includes(m.id)) : [model.materials.find(m => m.id === ids[0]) || null];
   const series = mats.flatMap(m => {
     if (!q.measure || q.measure === 'balance') return [{ ...materialPanel(p, ctx, m ? m.id : '', span).series[0], agg: 'last' }];
@@ -136,7 +140,8 @@ function risk(p, s, q, env) {
     const line = (name, o) => ({ name, pts: Object.keys(o).map(Number).sort((a, b) => a - b).map(k => ({ t: k, v: o[k], label: 'P' + k })) });
     return indexed([line('Finish (working days)', run.p), ...(run.cost ? [line('Cost', run.cost)] : [])], 'd');
   }
-  if (m === 'scatter' || m === 'd_dur' || m === 'd_res') return { note: NOT_YET.samples };
+  if (m === 'scatter') return scatter(p, s, env);
+  if (m === 'd_dur' || m === 'd_res') return spread(p, m);
   const r = m === 'prob' ? probTrendPanel(p) : m === 'scenarios' ? scenarioTrendPanel(p) : mcTrendPanel(p);
   return r.series ? indexed(r.series, r.unit) : r;
 }
@@ -166,6 +171,14 @@ function float(p, s, q) {
 function activities(p, s, q, env) {
   const m = q.measure || 'status', dash = { TF: s.TF, usage: null, tornado: null, ...(env.dash || {}), project: p };
   if (NOT_YET[m]) return { note: NOT_YET[m] };
+  if (m === 'location') return timeloc(p, s);
+  if (m === 'gantt') return strip(p, s, q, env);
+  if (m === 'compare') { // C12 Possible x Feasible: the CPM (unlimited resources) against the levelled plan on screen, per WBS or chosen activity
+    const shown = env.shown && env.shown !== s && env.shown.S ? env.shown : null, rows = stripRows(p, s, q.ids), lv = shown ? stripRows(p, shown, q.ids) : rows;
+    if (!rows.length) return { note: 'Nothing to show' };
+    const r = indexed([{ name: 'Possible (CPM)', dash: '4 3', pts: rows }, { name: 'Feasible (levelled)', pts: lv }], 'd');
+    return shown ? r : { ...r, note: 'No levelled plan on screen; possible and feasible are the same CPM' };
+  }
   if (m === 'wbsload') return { series: byWbs(p, s, () => 1).map(x => ({ ...x, agg: 'sum' })), unit: 'activity-days' }; // DFS-031: activities at work per WBS and day
   if (m === 'progress') { // C41 / C47: per WBS the duration-weighted physical % (analysis/gantt/progress.js) and the % planned by the data date
     const dd = p.dataDate | 0, wbs = [...new Set(p.activities.map(a => a.wbs || '—'))], acts = (w) => p.activities.filter(a => (a.wbs || '—') === w && a.dur > 0 && s.S[a.id] !== undefined);
@@ -182,8 +195,97 @@ function userfield(p, s, q, env) {
   const r = userFieldPanel(p, s, env.uf || computeTable(p, { cpm: s, day0: env.day0 }).values, q.measure || '');
   return r.series ? tag(r, 'sum') : r;
 }
-function scenario(p) { const r = scenarioTrendPanel(p); return r.series ? indexed(r.series, r.unit) : r; }
-const SOURCES = { cost, resource, material, cash, eva, risk, trend, dcma, milestones, float, activities, userfield, scenario, structure: () => ({ note: NOT_YET.structure }) };
+// ---------------------------------------------------------------- DFS: the structure forms and the risk scatter / spreads on the open project
+const placed = (p, s) => p.activities.filter(a => s.S[a.id] !== undefined && s.F[a.id] !== undefined);
+const byStart = (s) => (a, b) => s.S[a.id] - s.S[b.id] || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+/** Gantt strip rows { t: start, v: finish, label }: the chosen activities, else one summary bar per WBS (earliest start to latest finish) */
+function stripRows(p, s, ids) {
+  const acts = placed(p, s).sort(byStart(s));
+  if (ids && ids.length) return acts.filter(a => ids.includes(a.id)).map(a => ({ t: s.S[a.id], v: s.F[a.id], label: a.id + ' ' + (a.name || '') }));
+  const m = new Map();
+  for (const a of acts) { const k = a.wbs || '—', r = m.get(k); if (r) { r.t = Math.min(r.t, s.S[a.id]); r.v = Math.max(r.v, s.F[a.id]); } else m.set(k, { t: s.S[a.id], v: s.F[a.id], label: k }); }
+  return [...m.values()];
+}
+/** F17 / C34: the current bars, with the baseline bars above them when the query asks for a baseline and one is given */
+function strip(p, s, q, env) {
+  const rows = stripRows(p, s, q.ids); if (!rows.length) return { note: 'Nothing to show' };
+  const cur = { name: 'Current', pts: rows }, b = env.baseline && env.baseline.S && env.baseline.F ? env.baseline : null;
+  if (q.baseline == null) return indexed([cur], 'd');
+  if (!b) return { ...indexed([cur], 'd'), note: 'No baseline schedule given' };
+  return indexed([{ name: 'Baseline', dash: '4 3', pts: stripRows(p, b, q.ids) }, cur], 'd');
+}
+const LOC = /loc|zone|area|level|floor|block|sector|section|chainage/i;
+/** F15 / C18 time x location: y = the activity's location code (a P6 code type named like a location, ext.F16) or else its WBS, locations in
+ *  the order work reaches them; one line per crew (the resource the activity books most, 'Activities' without one) through its start and finish */
+function timeloc(p, s) {
+  const codes = (p.ext && p.ext.F16 && p.ext.F16.codes) || {}, names = new Map((p.resources || []).map(r => [r.id, r.name || r.id]));
+  const locOf = (a) => { const c = codes[a.id] || {}, k = Object.keys(c).find(n => LOC.test(n) && c[n] != null && c[n] !== ''); return k ? { loc: String(c[k]), code: true } : { loc: a.wbs || '—', code: false }; };
+  const acts = placed(p, s).filter(a => a.dur > 0 && a.kind !== 'LOE').sort(byStart(s));
+  if (!acts.length) return { note: 'Nothing to show' };
+  const L = acts.map(a => ({ a, ...locOf(a) })), order = [...new Set(L.map(x => x.loc))], crews = new Map();
+  for (const { a, loc } of L) {
+    const top = Object.entries(a.req || {}).filter(([, u]) => u > 0).sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1))[0], crew = top ? names.get(top[0]) || top[0] : 'Activities';
+    if (!crews.has(crew)) crews.set(crew, []);
+    const v = order.indexOf(loc); crews.get(crew).push({ t: s.S[a.id], v, label: loc }, { t: s.F[a.id], v, label: loc });
+  }
+  const r = indexed([...crews].map(([name, pts]) => ({ name, pts })), 'd');
+  return L.some(x => x.code) ? r : { ...r, note: 'No location code in this schedule; the WBS is the location' };
+}
+/** F16 / C33 network: every placed activity and its logic links, laid out in levels (level = the longest chain of predecessors before it),
+ *  rows in start order within a level; critical = total float 0 or less on the schedule given */
+function network(p, s, q) {
+  const ids = q.ids && q.ids.length ? new Set(q.ids) : null, acts = placed(p, s).filter(a => !ids || ids.has(a.id)).sort(byStart(s));
+  if (!acts.length) return { note: 'Nothing to show' };
+  const by = new Map(acts.map(a => [a.id, a])), lvl = new Map(), succ = new Map(acts.map(a => [a.id, []]));
+  for (const a of acts) for (const x of a.preds || []) if (by.has(x.id) && x.id !== a.id) succ.get(x.id).push(a.id);
+  const level = (id, seen) => { // memoised longest path; a loop (refused by the CPM, but data can hold one) stops at the repeated node
+    if (lvl.has(id)) return lvl.get(id); if (seen.has(id)) return 0; seen.add(id);
+    let v = 0; for (const x of by.get(id).preds || []) if (by.has(x.id) && x.id !== id) v = Math.max(v, level(x.id, seen) + 1);
+    seen.delete(id); lvl.set(id, v); return v;
+  };
+  const row = new Map(), TF = s.TF || {};
+  const pts = acts.map(a => { const t = level(a.id, new Set()), v = row.get(t) || 0; row.set(t, v + 1); return { t, v, label: a.id, to: succ.get(a.id), crit: TF[a.id] != null && TF[a.id] <= 0 }; });
+  return indexed([{ name: 'Activities', pts }]);
+}
+function structure(p, s, q, env) {
+  const m = q.measure || 'network';
+  if (m === 'network') return network(p, s, q);
+  if (m === 'hierarchy' || m === 'wbs') return strip(p, s, q, env);
+  return { note: NOT_YET.structure };
+}
+/** a working-day count of the default calendar -> the day grid (the end of that working day); no calendar = the count itself */
+const dayOfWd = (p, wd) => { const c = p.calendars && p.calendars[p.defaultCal], w = c && c.workList; if (!w || !w.length) return wd; const k = Math.max(1, Math.ceil(wd)); return (k <= w.length ? w[k - 1] : w[w.length - 1] + (k - w.length)) + 1; };
+/** F11 / C31: finish against cost, one dot per stored Monte Carlo run (P50s, F66) and per F60 version when the project has them, else one
+ *  dot per activity (its finish day against its planned cost) */
+function scatter(p, s, env) {
+  const runs = ((p.ext && p.ext.F66 && p.ext.F66.runs) || []).filter(r => r && r.p && r.p[50] != null && r.cost && r.cost[50] != null), series = [];
+  if (runs.length) series.push({ name: 'Monte Carlo runs (P50)', point: true, pts: runs.map(r => ({ t: dayOfWd(p, r.p[50]), v: r.cost[50], label: 'seed ' + r.seed })) });
+  const sc = scenarioPoints(p);
+  if (sc) series.push({ name: 'Scenarios', point: true, pts: sc.map(x => ({ t: dayOfWd(p, x.wd), v: x.cost, label: x.name })) });
+  if (series.length) return { series, unit: '' };
+  if (!env.priced) return { note: 'cost not set up (F42)' };
+  const pts = placed(p, s).sort(byStart(s)).map(a => { const c = env.priced[a.id]; return c ? { t: s.F[a.id], v: (c.td || 0) + (c.fixed || 0), label: a.id } : null; }).filter(x => x && x.v > 0);
+  return pts.length ? { series: [{ name: 'Activities', point: true, pts }], unit: '' } : { note: 'cost not set up (F42)' };
+}
+/** C30: activities by duration (the custom page's duration histogram, 5-day bins) or by the resource units they book */
+function spread(p, m) {
+  if (m === 'd_dur') { const d = elementData({ type: 'histogram', source: 'duration', decimals: 9 }, { project: p }); return d.rows && p.activities.length ? indexed([{ name: 'Activities by duration (d)', pts: d.rows.map((x, i) => ({ t: i, v: x.value, label: x.label })) }]) : { note: 'Nothing to show' }; }
+  const u = p.activities.map(a => Object.values(a.req || {}).reduce((t, x) => t + (+x > 0 ? +x : 0), 0)).filter(x => x > 0);
+  if (!u.length) return { note: 'no resources' };
+  const hi = Math.ceil(Math.max(...u)), n = Array.from({ length: hi }, () => 0); for (const x of u) n[Math.max(0, Math.ceil(x) - 1)]++;
+  return indexed([{ name: 'Activities by resource units booked', pts: n.map((v, i) => ({ t: i, v, label: String(i + 1) })) }]);
+}
+/** the three F60 versions through the engine, as the SP-trend pane computes them (its raw values), or null without optimistic / pessimistic data */
+function scenarioPoints(p) {
+  const r = scenarioTrendPanel(p); if (!r.series) return null;
+  return r.series[0].pts.map((x, i) => ({ name: x.label, wd: x.raw, cost: r.series[1].pts[i].raw }));
+}
+/** C42 scenario comparison: the finish (working days) and the cost of each F60 version, as ranked bars */
+function scenario(p) {
+  const v = scenarioPoints(p); if (!v) return { note: 'no scenarios' };
+  return indexed([{ name: 'Finish (working days)', pts: v.map((x, i) => ({ t: i, v: x.wd, label: x.name })) }, { name: 'Cost', pts: v.map((x, i) => ({ t: i, v: x.cost, label: x.name })) }], 'wd');
+}
+const SOURCES = { cost, resource, material, cash, eva, risk, trend, dcma, milestones, float, activities, userfield, scenario, structure };
 
 // ---------------------------------------------------------------- periods and cumulative
 /** one series cut into [t0, t1) buckets (bucketize's day / week / calendar-month edges, or the whole span) and added up */

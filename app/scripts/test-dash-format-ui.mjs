@@ -67,6 +67,12 @@ try {
   await shot('F01-format-error');
   await pg.fill(tid('dash-fmt-hex-1'), '#DC2626'); await pg.waitForTimeout(150);
   ok(!await pg.isDisabled(tid('dash-ed-done')) && (await strokes(PREV)).includes(RED), 'fixing it clears the alert, the preview updates');
+  await click('dash-fmt-pal-style'); await pg.waitForTimeout(150);
+  ok(!(await strokes(PREV)).includes(RED) && await pg.inputValue(tid('dash-fmt-hex-1')) === '', 'palette From page style: the picked colour goes, the series follow the style');
+  await click('dash-fmt-pal-custom'); await pg.waitForTimeout(150);
+  ok(/^#[0-9A-F]{6}$/.test(await pg.inputValue(tid('dash-fmt-hex-1'))), 'palette Custom: every series keeps a hex of its own, seeded from the style');
+  await pg.fill(tid('dash-fmt-hex-1'), '#DC2626'); await pg.waitForTimeout(150);
+  await shot('F01-palette-custom');
 
   console.log('F02 axes, second axis, legend and title');
   await click('dash-fmt-sec-axes');
@@ -122,6 +128,11 @@ try {
     await click('dash-ed-tab-format'); await click('dash-fmt-sec-colours'); await click('dash-fmt-rule-add');
     ok(await pg.locator('[data-testid="dash-fmt-rule-0"]').count() === 1 && /match/.test(await pg.textContent('[data-testid="dash-fmt-rule-0"]')), 'a rule row with its match count on this project');
     await click('dash-fmt-cc-scale');
+    ok(await pg.inputValue(tid('dash-fmt-s3-at')) === '', '3-colour scale: the middle is half way until a value is given');
+    await click('dash-fmt-s3-median');
+    const at = await pg.inputValue(tid('dash-fmt-s3-at'));
+    ok(at !== '' && Number.isFinite(+at) && (await pg.textContent(tid('dash-fmt-s3-median'))).includes(String(+(+at).toFixed(2))), '3-colour scale: Median puts the median of the tile values in the middle (' + at + ')');
+    ok(await pg.locator(PREV + ' .dshb-ch .sl').count() > 0, 'the preview still draws with the middle value');
     await shot('F03-colours');
     await click('dash-fmt-sec-sort'); await click('dash-fmt-top');
     ok(await pg.locator(tid('dash-fmt-n')).count() === 1, 'top N with Other');
