@@ -1,10 +1,11 @@
 // DSH-020..022: the built-in template set (canvas D02, in its order), applying a template to a project, Spider Mode templates and template files.
-// Pure. A template = { id, name, purpose, source, description, widgets: [description with layout], filters? }; a page = { id, title, filters, widgets }.
+// Pure. A template = { id, name, purpose, source, description, widgets: [description with layout], filters?, style? (DFS-024) }; a page = { id, title, filters, widgets }.
 // Widgets are catalogue default descriptions (catalogue.js) laid out on the study grid: KPI strip on top, 2-3 chart rows, detail table last.
 // Template files are a trust boundary (other workspaces, add-ins): importTemplateFile runs every widget through normalizeDescription.
 import { CATALOGUE } from './catalogue.js';
 import { normalizeDescription, PERIODS, GRID_COLS, ADDIN } from './describe.js';
 import { evaluateQuery } from './query.js';
+import { normalizeStyle } from './styles.js';
 
 const CAT = Object.fromEntries(CATALOGUE.map(c => [c.id, c]));
 const FILTERS = { wbs: 'All', phase: 'All', responsible: 'All', period: 'week' };
@@ -113,7 +114,8 @@ export function applyTemplate(template, project, schedule, ctx = {}) {
     const r = evaluateQuery(project, schedule, w.query, ctx);
     if (!r.series.length && r.text == null) { const why = r.note || 'Nothing to show'; missing.push({ widget: w.id, title: w.title, why, where: whereOf(why) }); }
   }
-  return { page: { id: 'page-' + template.id, title: template.name, filters: { ...FILTERS, ...clone(template.filters || {}) }, widgets }, missing };
+  const style = template.style ? { style: normalizeStyle(template.style) } : {}; // DFS-024: the template keeps its style
+  return { page: { id: 'page-' + template.id, title: template.name, filters: { ...FILTERS, ...clone(template.filters || {}) }, widgets, ...style }, missing };
 }
 
 /** ext.SPMODES (io/spiderModes.js importModes: { modes: [{ code, name, panes: [description] }] }) -> a By Spider Mode template per Mode with panes */
@@ -157,11 +159,11 @@ export function saveAsTemplate(page, meta = {}) {
   const widgets = (page.widgets || []).slice(0, MAX_WIDGETS).map(w => normalizeDescription(w)).filter(r => r.ok).map((r, i) => normalizeDescription(stripWidget(r.value, i)).value);
   const name = text(meta.name, 80) || 'My template';
   return { id: 'my-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), name, purpose: text(meta.purpose, 40) || 'My templates', source: 'By your company',
-    description: text(meta.description, 200), tags: tagsOf(meta.tags), filters: filtersOf(page.filters), widgets };
+    description: text(meta.description, 200), tags: tagsOf(meta.tags), filters: filtersOf(page.filters), widgets, ...(page.style ? { style: normalizeStyle(page.style) } : {}) };
 }
 
 export function exportTemplateFile(t) {
-  return JSON.stringify({ kind: KIND, v: 1, id: t.id, name: t.name, purpose: t.purpose, source: t.source, description: t.description, tags: t.tags || [], filters: t.filters || { ...FILTERS }, widgets: t.widgets }, null, 1);
+  return JSON.stringify({ kind: KIND, v: 1, id: t.id, name: t.name, purpose: t.purpose, source: t.source, description: t.description, tags: t.tags || [], filters: t.filters || { ...FILTERS }, widgets: t.widgets, ...(t.style ? { style: t.style } : {}) }, null, 1);
 }
 
 /** file text (untrusted) -> { ok: true, value: template } | { ok: false, error } */
@@ -182,5 +184,5 @@ export function importTemplateFile(src) {
     widgets.push(r.value);
   }
   return { ok: true, value: { id: text(f.id, 64) || 'file-template', name: f.name.trim().slice(0, 80), purpose: text(f.purpose, 40) || 'My templates', source: FILE_SOURCES.includes(f.source) ? f.source : FILE_SOURCES[0],
-    description: text(f.description, 200), tags: tagsOf(f.tags), filters: filtersOf(f.filters), widgets } };
+    description: text(f.description, 200), tags: tagsOf(f.tags), filters: filtersOf(f.filters), widgets, ...(f.style != null ? { style: normalizeStyle(f.style) } : {}) } };
 }

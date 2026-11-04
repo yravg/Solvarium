@@ -1,5 +1,5 @@
 // DSH step 2: the board pages of ext.DASH.boards (DSH-001..006, PRD 7.1). Pure: every op returns a new page; nothing here touches the DOM.
-//   page = { id, title, filters: { wbs, phase, responsible, period }, widgets: [description with layout { x, y, w, h } on the 12-column grid] }
+//   page = { id, title, filters: { wbs, phase, responsible, period }, style?: { name, skin, mode } (styles.js, DFS-020), widgets: [description with layout { x, y, w, h } on the 12-column grid] }
 // Widgets pass normalizeDescription (describe.js) on the way in, so a board read from a project file, a personal copy, a template or the agent
 // is validated once here. Layout rule: snap to whole cells, no overlap; the widget being placed keeps its cell and the ones it lands on move down.
 import { normalizeDescription, GRID_COLS } from './describe.js';
@@ -8,6 +8,7 @@ import { CATALOGUE } from './catalogue.js';
 import { occupiedDays } from '../workspace/logic/loading.js';
 import { floatHistogram } from '../agent/dcma.js';
 import { evaluateQuery } from './query.js';
+import { normalizeStyle } from './styles.js';
 
 export const DEFAULT_FILTERS = Object.freeze({ wbs: 'All', phase: 'All', responsible: 'All', period: 'week' });
 export const FILTER_PERIODS = ['day', 'week', 'month'];
@@ -183,6 +184,7 @@ function normPage(p) {
   let page = { id: String(p.id).slice(0, 64), title: String(p.title || '').slice(0, MAX_STR), filters: normFilters(p.filters), widgets: [] };
   for (const w of Array.isArray(p.widgets) ? p.widgets : []) { const r = normalizeDescription(w); if (r.ok && r.value.layout && !page.widgets.some(x => x.id === r.value.id) && page.widgets.length < MAX_WIDGETS) page.widgets.push(r.value); }
   page = { ...page, widgets: settle(page.widgets) };
+  if (p.style != null) page.style = normalizeStyle(p.style); // an unknown style name falls back to Classic
   return page;
 }
 /** ext.DASH -> { pages } (the board pages; ext.DASH.pages / layouts / zoom stay the custom pages of dashboardCompose.js) */

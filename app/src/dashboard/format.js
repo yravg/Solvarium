@@ -1,0 +1,134 @@
+// DFS-001..008: a tile's Format block (description.format), the shared contract of the Format pane (WidgetEditor) and every
+// form renderer (Chart.jsx, forms/*). Pure. normalizeFormat is the trust boundary (agent, doors, templates, imports feed it):
+// unknown keys dropped, enums checked, numbers clamped, strings capped, colours #rrggbb only. Absent = the style's default.
+//
+//   format: {
+//     series: { [name]: { color?, type?: line|column|area, width?: 1-6, markers?, labels? } },   DFS-002 (max 16)
+//     labels: { show, position: inside|outside|end },                                            DFS-002
+//     axes: { y: Axis, x: { grid, title, date: dd/mm|mmm|week }, y2: Axis & { series: [names] } }, DFS-003
+//       Axis = { min?, max?, step?, grid, title, number: auto|k|m|pct }
+//     legend: { position: top|bottom|right|hidden },                                             DFS-004
+//     title: { subtitle, footnote, align: left|center },                                         DFS-004
+//     rules: [{ when: above|below|between, at, to?, color }],  scale3: { low, mid, high },        DFS-005 (rules max 8)
+//     sort: { by: value|name, dir: asc|desc },  top: { n: 1-50, from: top|bottom, other },       DFS-006
+//     tile: { bg?, border?, shadow?, radius?: 0-24, density?: compact|normal|roomy },             DFS-007 (height stays options.height)
+//     interact: { crossFilter },  filter: [{ field, op: eq|ne|gt|lt|in, value }]                   DFS-008 (filter max 8)
+//   }
+const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+const HEX = /^#[0-9a-fA-F]{6}$/;
+const cap = (x, n) => String(x).slice(0, n);
+const num = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
+const clamp = (x, lo, hi) => { const k = num(x); return k == null ? null : Math.min(hi, Math.max(lo, k)); };
+const one = (x, list) => (list.includes(x) ? x : null);
+const bool = (x) => (typeof x === 'boolean' ? x : null);
+const MAX = { series: 16, rules: 8, filter: 8, str: 64, text: 160 };
+export const ENUMS = {
+  type: ['line', 'column', 'area'], labelPos: ['inside', 'outside', 'end'], number: ['auto', 'k', 'm', 'pct'], date: ['dd/mm', 'mmm', 'week'],
+  legend: ['top', 'bottom', 'right', 'hidden'], align: ['left', 'center'], when: ['above', 'below', 'between'], by: ['value', 'name'],
+  dir: ['asc', 'desc'], from: ['top', 'bottom'], density: ['compact', 'normal', 'roomy'], op: ['eq', 'ne', 'gt', 'lt', 'in'],
+};
+
+// drop null / undefined / empty objects so a stored format holds only what the user set
+const prune = (o) => { const out = {}; for (const [k, v] of Object.entries(o)) { if (v == null) continue; if (isObj(v) && !Object.keys(v).length) continue; if (Array.isArray(v) && !v.length) continue; out[k] = v; } return out; };
+const axis = (a) => (isObj(a) ? prune({ min: num(a.min), max: num(a.max), step: num(a.step) != null && a.step > 0 ? a.step : null, grid: bool(a.grid), title: a.title == null ? null : cap(a.title, MAX.str), number: one(a.number, ENUMS.number) }) : {});
+
+/** untrusted -> a clean format object ({} when nothing valid) */
+export function normalizeFormat(f) {
+  if (!isObj(f)) return {};
+  const series = isObj(f.series) ? Object.fromEntries(Object.entries(f.series).slice(0, MAX.series).filter(([, s]) => isObj(s)).map(([k, s]) => [cap(k, MAX.str), prune({
+    color: HEX.test(s.color) ? s.color : null, type: one(s.type, ENUMS.type), width: clamp(s.width, 1, 6), markers: bool(s.markers), labels: bool(s.labels),
+  })]).filter(([, s]) => Object.keys(s).length)) : {};
+  const axes = isObj(f.axes) ? prune({
+    y: axis(f.axes.y),
+    x: isObj(f.axes.x) ? prune({ grid: bool(f.axes.x.grid), title: f.axes.x.title == null ? null : cap(f.axes.x.title, MAX.str), date: one(f.axes.x.date, ENUMS.date) }) : {},
+    y2: isObj(f.axes.y2) ? prune({ ...axis(f.axes.y2), series: Array.isArray(f.axes.y2.series) ? f.axes.y2.series.slice(0, MAX.series).map(s => cap(s, MAX.str)) : null }) : {},
+  }) : {};
+  const rules = Array.isArray(f.rules) ? f.rules.filter(isObj).filter(r => one(r.when, ENUMS.when) && num(r.at) != null && HEX.test(r.color) && (r.when !== 'between' || num(r.to) != null))
+    .slice(0, MAX.rules).map(r => prune({ when: r.when, at: r.at, to: r.when === 'between' ? r.to : null, color: r.color })) : [];
+  const s3 = isObj(f.scale3) && ['low', 'mid', 'high'].every(k => HEX.test(f.scale3[k])) ? { low: f.scale3.low, mid: f.scale3.mid, high: f.scale3.high } : null;
+  const filter = Array.isArray(f.filter) ? f.filter.filter(isObj).filter(r => typeof r.field === 'string' && r.field && one(r.op, ENUMS.op) && r.value != null)
+    .slice(0, MAX.filter).map(r => ({ field: cap(r.field, MAX.str), op: r.op, value: Array.isArray(r.value) ? r.value.slice(0, 50).map(v => cap(v, MAX.str)) : typeof r.value === 'number' ? r.value : cap(r.value, MAX.str) })) : [];
+  return prune({
+    series,
+    labels: isObj(f.labels) ? prune({ show: bool(f.labels.show), position: one(f.labels.position, ENUMS.labelPos) }) : null,
+    axes,
+    legend: isObj(f.legend) ? prune({ position: one(f.legend.position, ENUMS.legend) }) : null,
+    title: isObj(f.title) ? prune({ subtitle: f.title.subtitle == null ? null : cap(f.title.subtitle, MAX.text), footnote: f.title.footnote == null ? null : cap(f.title.footnote, MAX.text), align: one(f.title.align, ENUMS.align) }) : null,
+    rules, scale3: s3,
+    sort: isObj(f.sort) && one(f.sort.by, ENUMS.by) ? { by: f.sort.by, dir: one(f.sort.dir, ENUMS.dir) || (f.sort.by === 'value' ? 'desc' : 'asc') } : null,
+    top: isObj(f.top) && clamp(f.top.n, 1, 50) != null ? { n: Math.round(clamp(f.top.n, 1, 50)), from: one(f.top.from, ENUMS.from) || 'top', other: f.top.other !== false } : null,
+    tile: isObj(f.tile) ? prune({ bg: HEX.test(f.tile.bg) ? f.tile.bg : null, border: HEX.test(f.tile.border) ? f.tile.border : null, shadow: bool(f.tile.shadow), radius: clamp(f.tile.radius, 0, 24), density: one(f.tile.density, ENUMS.density) }) : null,
+    interact: isObj(f.interact) ? prune({ crossFilter: bool(f.interact.crossFilter) }) : null,
+    filter,
+  });
+}
+
+/** series i named `name` -> what to draw; colour falls back to the style palette var(--c1..c8) */
+export function seriesLook(fmt, name, i = 0, fallbackType = 'line') {
+  const s = (fmt && fmt.series && fmt.series[name]) || {};
+  const lab = fmt && fmt.labels;
+  return { color: s.color || `var(--c${(i % 8) + 1})`, type: s.type || fallbackType, width: s.width || 2, markers: !!s.markers,
+    labels: s.labels != null ? s.labels : !!(lab && lab.show), labelPos: (lab && lab.position) || 'end', axis: fmt && fmt.axes && fmt.axes.y2 && (fmt.axes.y2.series || []).includes(name) ? 'y2' : 'y' };
+}
+
+/** rows [{ label, value, ... }] -> sorted, cut to top / bottom N with an "Other" row (sum of the rest) when asked. Pure. */
+export function sortTop(rows, fmt, otherLabel = 'Other') {
+  let r = rows.slice();
+  const so = fmt && fmt.sort, tp = fmt && fmt.top;
+  if (so) r.sort((a, b) => { const k = so.by === 'name' ? String(a.label).localeCompare(String(b.label)) : (a.value - b.value); return so.dir === 'desc' ? -k : k; });
+  if (tp && r.length > tp.n) {
+    const byV = r.slice().sort((a, b) => b.value - a.value);
+    const keep = new Set(tp.from === 'bottom' ? byV.slice(-tp.n) : byV.slice(0, tp.n));
+    const rest = r.filter(x => !keep.has(x));
+    r = r.filter(x => keep.has(x));
+    if (tp.other && rest.length) r.push({ label: otherLabel, value: rest.reduce((s, x) => s + (+x.value || 0), 0), other: true });
+  }
+  return r;
+}
+
+/** value -> colour from the rules (first match wins), then the 3-colour scale over [lo, hi]; null = the series colour */
+export function ruleColor(fmt, v, lo, hi) {
+  if (!fmt || num(v) == null) return null;
+  for (const r of fmt.rules || []) {
+    if (r.when === 'above' && v > r.at) return r.color;
+    if (r.when === 'below' && v < r.at) return r.color;
+    if (r.when === 'between' && v >= Math.min(r.at, r.to) && v <= Math.max(r.at, r.to)) return r.color;
+  }
+  if (fmt.scale3 && num(lo) != null && num(hi) != null && hi > lo) {
+    const t = (v - lo) / (hi - lo), mix = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+    return t <= 0.5 ? mix(fmt.scale3.low, fmt.scale3.mid, Math.max(0, t) * 2) : mix(fmt.scale3.mid, fmt.scale3.high, Math.min(1, (t - 0.5) * 2));
+  }
+  return null;
+}
+
+/** a number as the axis says: auto (decimals), k, m, pct (value is a fraction 0-1 or already a percent when > 1.5) */
+export function fmtNumber(v, number = 'auto', decimals = 0) {
+  if (num(v) == null) return '';
+  const d = Math.max(0, Math.min(6, decimals | 0));
+  if (number === 'k') return (v / 1e3).toFixed(d) + 'k';
+  if (number === 'm') return (v / 1e6).toFixed(Math.max(d, 1)) + 'm';
+  if (number === 'pct') return (Math.abs(v) <= 1.5 ? v * 100 : v).toFixed(d) + '%';
+  return v.toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+
+/** data min / max -> the drawn axis range, honouring a fixed min / max / step; nice rounding otherwise */
+export function axisRange(lo, hi, a = {}) {
+  let mn = num(a.min) != null ? a.min : Math.min(0, lo), mx = num(a.max) != null ? a.max : hi;
+  if (!(mx > mn)) mx = mn + 1;
+  const raw = (mx - mn) / 5, p = 10 ** Math.floor(Math.log10(raw)), step = num(a.step) || [1, 2, 2.5, 5, 10].map(k => k * p).find(s => s >= raw);
+  if (num(a.max) == null) mx = Math.ceil(mx / step) * step;
+  if (num(a.min) == null) mn = Math.floor(mn / step) * step;
+  return { min: mn, max: mx, step };
+}
+
+/** cross-filter / tile filter: does a row pass every filter? rows are plain objects keyed by field */
+export function passes(row, filters = []) {
+  return filters.every(f => {
+    const v = row[f.field];
+    if (f.op === 'eq') return String(v) === String(f.value);
+    if (f.op === 'ne') return String(v) !== String(f.value);
+    if (f.op === 'gt') return +v > +f.value;
+    if (f.op === 'lt') return +v < +f.value;
+    return Array.isArray(f.value) && f.value.map(String).includes(String(v));
+  });
+}
