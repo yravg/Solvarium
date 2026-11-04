@@ -27,7 +27,7 @@ None.
 
 ## Next step
 
-DFS is built and on main (90c836d36). All owner questions answered. Known flake: test-dash-format-ui F03 can time out on a busy machine (passes on rerun).
+DFS is built and on main (90c836d36). All owner questions answered. test-dash-format-ui flake fixed: Vite HMR full reloads from other sessions' edits; the suite blocks the HMR socket.
 
 ## Test note (2026-11-04)
 
