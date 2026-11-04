@@ -123,7 +123,7 @@ export function generate(input) {
  *  later switch to Spider converts from the hours, not from the rounded days. */
 export function toDayProject(g, { name = 'Generated schedule' } = {}) {
   const hpd = g.hoursPerDay || 8, id = new Map(g.leaves.map((l, i) => [l.key, 'G' + (i + 1)]));
-  const activities = g.leaves.map(l => ({ id: id.get(l.key), name: l.name, dur: toDays(l.hours, hpd), preds: [], req: {}, cal: 'wd5', crash: null, wbs: l.wbs,
+  const activities = g.leaves.map(l => ({ id: id.get(l.key), name: l.name, dur: toDays(l.hours, hpd), volume: l.qty, preds: [], req: {}, cal: 'wd5', crash: null, wbs: l.wbs,
     gen: { key: l.key, meth: l.meth, path: l.path, qty: l.qty, cost: l.cost, hours: l.hours } }));
   const byId = new Map(activities.map(a => [a.id, a]));
   for (const l of g.links) byId.get(id.get(l.to)).preds.push({ id: id.get(l.from), type: l.type, lag: lagToDays(l.lagH, hpd), gen: { key: l.key, origin: l.origin, lagH: l.lagH, ...(l.lagPct != null ? { lagPct: l.lagPct } : {}) } });
