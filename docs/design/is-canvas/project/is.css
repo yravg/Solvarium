@@ -221,5 +221,9 @@ button{font:inherit;color:inherit;cursor:default}
 .gt .gpop h6{margin:0 0 4px;font:600 10.5px ui-monospace,monospace;letter-spacing:.06em;color:#737373}.gt .gpop div{display:flex;flex-direction:column;gap:5px}.gt .gpop span{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .gt .gmore{position:absolute;left:1200px;top:117px;font-size:12.5px;border:1px solid #D4D4D4;border-radius:5px;padding:3px 7px;background:#fff;color:#404040}
 .gt .gtip{position:absolute;background:#171717;color:#fff;font-size:12px;border-radius:5px;padding:5px 8px;white-space:nowrap;z-index:3}
+/* the sub-tab strip under the ribbon, same look as the app's .an-strip (Projects / Portfolio / Setup, Parity / Fuse / Cleanse ...) */
+.mst{display:flex;align-items:stretch;gap:2px;min-height:33px;padding:0 12px;background:#fff;border-bottom:1px solid #E5E5E5;font:450 12.5px/16px Inter,system-ui,sans-serif;color:#525252}
+.mst span{display:inline-flex;align-items:center;gap:5px;padding:0 10px;height:33px;white-space:nowrap}.mst .on{color:#171717;font-weight:600;box-shadow:inset 0 -2px 0 #0A7473}.mst .off{color:#A3A3A3}.mst .off svg{filter:grayscale(1);opacity:.55}
+.mst kbd{font:600 9.5px ui-monospace,monospace;border:1px solid #D4D4D4;border-radius:3px;padding:0 3px;color:#737373}.mst .dd{margin-left:auto;font:400 10.5px ui-monospace,Consolas,monospace;color:#737373;display:inline-flex;align-items:center}
 
 .empty{border:1px dashed var(--line-strong);border-radius:6px;padding:22px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;font-size:12.5px;color:var(--ink-dim)}
