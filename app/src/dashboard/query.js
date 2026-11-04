@@ -20,6 +20,7 @@ import { makeCtx } from '../workspace/logic/ctx.js';
 import { computeTable } from '../workspace/logic/userFields.js';
 import { runHealth, dcmaSummary, floatHistogram } from '../agent/dcma.js';
 import { lastMcRun } from '../workspace/logic/resultsStats.js';
+import { progressPct } from '../analysis/gantt/progress.js';
 import { elementData } from '../workspace/logic/dashboardCompose.js';
 import { evaColor } from '../util/userPrefs.js';
 import { normalizeQuery } from './describe.js';
@@ -34,7 +35,7 @@ const NOT_YET = {
   component: 'Cost components are not in this model yet; the total is shown',
   gantt: 'Draws as a material Gantt strip (DSH step 3)', compare: 'Draws as a Gantt strip comparing two runs (DSH step 3)',
   location: 'Draws in the Time x Location chart (F72)', lookahead: 'The look-ahead table comes with the board (DSH step 2)',
-  progress: 'Progress by WBS needs a planned-vs-actual builder (not built yet)', delay: 'Delay analysis needs a delay builder (not built yet)',
+  delay: 'Delay analysis needs a delay builder (not built yet)',
   indices: 'The SPI / CPI trend needs stored EVA history (not kept yet)',
   samples: 'Needs the per-iteration Monte Carlo samples; stored runs keep only P-values',
   structure: 'Structure charts draw the network, WBS, OBS or hierarchy, not a time series (DSH step 3)',
@@ -91,7 +92,7 @@ function resource(p, s, q, env) {
   if (!rs.length) return { note: 'no resources' };
   let series, cap;
   if (q.split === 'member') {
-    series = rs.map(r => workloadPanel(p, usage, win, r.id, mode, false).series[0]);
+    series = rs.map(r => ({ ...workloadPanel(p, usage, win, r.id, mode, false).series[0], cap: (r.cap || 0) * (mode === 'hours' ? 8 : 1) })); // cap: each crew's own line (DFS-031 small multiples)
     cap = rs.reduce((a, r) => a + (r.cap || 0), 0) * (mode === 'hours' ? 8 : 1);
   } else if (ids.length > 1) { // a hand-picked group: the pane's own helpers, summed (workloadPanel takes one resource or all)
     series = [{ name: 'Group workload', color: '#3E7CB1', pts: sumSeries(rs.map(r => dailySeries(p, r, usage, win, mode))).map((v, t) => ({ t, v })) }];
@@ -154,10 +155,24 @@ function milestones(p, s, q, env) {
   const b = env.baseline.S;
   return indexed([...series, line('Baseline', a => b[a.id]), line('Slip (days)', a => (b[a.id] == null ? 0 : s.S[a.id] - b[a.id]))], 'd');
 }
-function float(p, s) { return indexed([{ name: 'Activities', pts: floatHistogram(p, s).map((b, i) => ({ t: i, v: b.count, label: b.label })) }]); }
+// DFS-031: per WBS, one series per day of the lowest total float of its activities at work that day (agg 'min'; no activity at work = no value)
+const byWbs = (p, s, f) => [...new Set(p.activities.map(a => a.wbs || '—'))].map(name => {
+  const pts = [{ t: 0, v: null }]; for (const a of p.activities) if ((a.wbs || '—') === name && a.dur > 0 && s.S[a.id] !== undefined) for (let t = Math.floor(s.S[a.id]); t < Math.ceil(s.F[a.id]); t++) pts.push({ t, v: f(a) });
+  return { name, pts };
+}).filter(x => x.pts.length > 1);
+function float(p, s, q) {
+  if (q.measure === 'wbs') return { series: byWbs(p, s, a => s.TF[a.id] ?? 0).map(x => ({ ...x, agg: 'min' })), unit: 'd' };
+  return indexed([{ name: 'Activities', pts: floatHistogram(p, s).map((b, i) => ({ t: i, v: b.count, label: b.label })) }]); }
 function activities(p, s, q, env) {
   const m = q.measure || 'status', dash = { TF: s.TF, usage: null, tornado: null, ...(env.dash || {}), project: p };
   if (NOT_YET[m]) return { note: NOT_YET[m] };
+  if (m === 'wbsload') return { series: byWbs(p, s, () => 1).map(x => ({ ...x, agg: 'sum' })), unit: 'activity-days' }; // DFS-031: activities at work per WBS and day
+  if (m === 'progress') { // C41 / C47: per WBS the duration-weighted physical % (analysis/gantt/progress.js) and the % planned by the data date
+    const dd = p.dataDate | 0, wbs = [...new Set(p.activities.map(a => a.wbs || '—'))], acts = (w) => p.activities.filter(a => (a.wbs || '—') === w && a.dur > 0 && s.S[a.id] !== undefined);
+    const wavg = (w, f) => { const xs = acts(w), d = xs.reduce((t, a) => t + a.dur, 0); return d ? xs.reduce((t, a) => t + a.dur * f(a), 0) / d : 0; };
+    const line = (name, f) => ({ name, pts: wbs.map((w, i) => ({ t: i, v: wavg(w, f), label: w })) });
+    return indexed([line('Actual %', a => progressPct(a) ?? (a.actFinish != null ? 100 : 0)), line('Planned %', a => 100 * Math.max(0, Math.min(1, (dd - s.S[a.id]) / a.dur)))], '%');
+  }
   if (m === 'text') return { series: [], unit: '', text: elementData({ type: 'text', text: String(((q.raw || {}).dash || {}).text || ''), decimals: 0 }, dash).text };
   if (m === 'picture') return { series: [], unit: '', note: 'A picture tile has no values' };
   const type = m === 'duration' || m === 'float' ? 'histogram' : 'diagram', d = elementData({ type, source: m, decimals: 9 }, dash); // decimals 9: unrounded, the renderer rounds
@@ -172,19 +187,20 @@ const SOURCES = { cost, resource, material, cash, eva, risk, trend, dcma, milest
 
 // ---------------------------------------------------------------- periods and cumulative
 /** one series cut into [t0, t1) buckets (bucketize's day / week / calendar-month edges, or the whole span) and added up */
-function bucketSeries(s, period, cumulative, day0) {
+export function bucketSeries(s, period, cumulative, day0) {
   if (s.point || !s.pts.length) return s;
   const T = (t) => Math.max(0, Math.floor(t)); // a point before day 0 (a Spider file that starts earlier) counts on day 0
   let lo = Infinity, len = 0; for (const q of s.pts) { lo = Math.min(lo, T(q.t)); len = Math.max(len, T(q.t) + 1); }
-  const dense = new Array(len).fill(s.agg === 'sum' || s.agg === 'max' ? 0 : null);
+  const dense = new Array(len).fill(s.agg === 'sum' || s.agg === 'max' ? 0 : null), lowest = (x, y) => (y == null ? x : x == null ? y : Math.min(x, y));
   if (s.agg === 'sum') for (const q of s.pts) dense[T(q.t)] += q.v;
   else if (s.agg === 'max') for (const q of s.pts) dense[T(q.t)] = Math.max(dense[T(q.t)], q.v);
+  else if (s.agg === 'min') for (const q of s.pts) dense[T(q.t)] = lowest(dense[T(q.t)], q.v); // a lowest level (float): an empty day stays empty
   else { for (const q of s.pts) dense[T(q.t)] = q.v; for (let t = 1; t < len; t++) if (dense[t] == null) dense[t] = dense[t - 1]; } // a level / curve holds its last value
   const edges = period === 'project' ? [{ t0: lo, t1: len }] : bucketize(dense.map(() => 0), 0, period, day0, 'hours').filter(b => b.t1 > lo);
   let run = 0, prev = 0;
   const pts = edges.map(({ t0, t1 }) => {
     const a = Math.max(t0, lo), part = dense.slice(a, t1);
-    let v = s.agg === 'sum' ? part.reduce((x, y) => x + y, 0) : s.agg === 'max' ? part.reduce((x, y) => Math.max(x, y), 0) : part[part.length - 1] ?? 0;
+    let v = s.agg === 'min' ? part.reduce(lowest, null) : s.agg === 'sum' ? part.reduce((x, y) => x + y, 0) : s.agg === 'max' ? part.reduce((x, y) => Math.max(x, y), 0) : part[part.length - 1] ?? 0;
     if (s.agg === 'sum' && cumulative) v = run += v;
     else if (s.agg === 'cum' && !cumulative) { const end = v; v = end - prev; prev = end; }
     return { t: a, v };

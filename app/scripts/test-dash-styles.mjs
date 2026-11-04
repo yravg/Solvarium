@@ -2,7 +2,7 @@
 // and the token check of Chart.jsx and board.css (DFS-021). Node, no browser.
 // Usage: node scripts/test-dash-styles.mjs
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import * as S from '../src/dashboard/styles.js';
 import { normalizeDescription } from '../src/dashboard/describe.js';
 import { boardsOf } from '../src/dashboard/board.js';
@@ -142,6 +142,16 @@ console.log('DFS-021: Chart.jsx and board.css read variables');
   eq(lines(/stroke-?width\s*[=:]\s*["'{]?\s*[\d.]/i), [], 'no fixed stroke width in Chart.jsx');
   eq(lines(/\brx\s*=\s*["'{]?\s*[\d.]/), [], 'no fixed corner radius in Chart.jsx');
   eq(lines(/\b(fill|stroke)\s*=\s*["'](?!none|transparent)[a-z#]/i), [], 'no fixed fill / stroke colour attribute in Chart.jsx');
+  // DFS-030: the form drawings (src/dashboard/forms/*) follow the same rules
+  for (const f of readdirSync(new URL('../src/dashboard/forms/', import.meta.url)).filter(x => /\.(jsx?|css)$/.test(x))) {
+    const t = src('../src/dashboard/forms/' + f).split('\n'), at = (re) => t.map((l, i) => [i + 1, l]).filter(([, l]) => re.test(l)).map(([i]) => i);
+    eq(at(/#[0-9a-fA-F]{3,8}\b/), [], 'no hex colour in forms/' + f);
+    if (f.endsWith('.css')) { eq(at(/font-size:\s*[\d.]+px/), [], 'forms/' + f + ': every font size reads a token (an 11 px floor only inside max())'); continue; }
+    eq(at(/font-?size\s*[=:]\s*["'{]?\s*[\d.]/i), [], 'no fixed font size in forms/' + f);
+    eq(at(/stroke-?width\s*[=:]\s*["'{]?\s*[\d.]/i), [], 'no fixed stroke width in forms/' + f);
+    eq(at(/\brx\s*=\s*["'{]?\s*[\d.]/), [], 'no fixed corner radius in forms/' + f);
+    eq(at(/\b(fill|stroke)\s*=\s*["'](?!none|transparent)[a-z#]/i), [], 'no fixed fill / stroke colour attribute in forms/' + f);
+  }
   // board.css: every tile, chart, KPI, stepper, table, editor and export rule reads tokens; hex stays only in the template gallery's source badges and
   // mini thumbnails (fixed pictures), the Present overlay (always dark) the viewer lock bar and the More popover (page toolbar chrome, outside the board)
   const css = src('../src/dashboard/board.css').split('\n'), keep = /srcb|\.mini|\.mk\b|\.mk\.|dshb-present|dshb-pband|dshb-lock|dsh-more-pop \{/;
