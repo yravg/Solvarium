@@ -3,7 +3,7 @@
 // when real names would go), Cancel / Save draft / Post, the tips and the calc stamp. Opened with { channel }, { draft } (an extension's
 // sol.community.compose, plugins/host.js), { ask: { from, info } } (Ask the community, COM-004) or { listing } (a store listing's thread).
 import React from 'react';
-import { useT, useCommunity, errText, Icon, ModeBanner, calcContext, packOf } from './CommunityKit.jsx';
+import { useT, useCommunity, errText, Icon, ModeBanner, calcContext, packOf, useCmLook, lookProps } from './CommunityKit.jsx';
 import { COMPOSE_TYPES, PACK_ICON, postableChannels, defaultType, isChannel, ck } from '../../community/channels.js';
 import { maybeAnswered, packLines } from '../../community/model.js';
 import { leaks } from '../../community/repro.js';
@@ -32,6 +32,7 @@ function Switch({ on, onChange, label, sub, testid }) {
 }
 
 export default function F176Window({ api, props, close }) {
+  const [cmLook] = useCmLook();
   const t = useT(api);
   const { client, mode, me, rev } = useCommunity();
   const [f, setF] = React.useState(() => initial(props, api.t));
@@ -81,7 +82,7 @@ export default function F176Window({ api, props, close }) {
   const fromKey = f.from && ['calc', 'error', 'dcma', 'parity', 'extension'].includes(f.from) ? f.from : null;
 
   return (
-    <div className="cm" data-testid="cm-compose">
+    <div className="cm" {...lookProps(cmLook)} data-testid="cm-compose">
       <div className="cm-compose">
         <form className="cm-col" onSubmit={e => { e.preventDefault(); post(); }} aria-labelledby="cm-new-h">
           <div>

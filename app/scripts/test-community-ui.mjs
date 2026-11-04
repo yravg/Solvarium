@@ -47,6 +47,13 @@ async function boot({ who = null, width = 1500, height = 1000 }) {
   await pg.waitForSelector(sel('cm-list'), { timeout: 30000 });
   ok(!(await has('cm-mode')), 'a server: no offline banner');
   ok((await pg.locator(sel('cm-side') + ' .cm-grp-head').count()) === 4, 'four channel groups');
+  await pg.click(sel('cm-look'));
+  await pg.click(sel('cm-look-B6'));
+  ok((await pg.getAttribute(sel('cm-page'), 'data-cdir')) === 'poster' && /--accent/.test(await pg.getAttribute(sel('cm-page'), 'style')), 'the Style picker puts B6 Poster on the page');
+  ok(/B6/.test(await pg.evaluate(() => localStorage.getItem('solvarium.community.look.v1'))), 'the look is kept in this browser');
+  await pg.click(sel('cm-look-classic'));
+  await pg.keyboard.press('Escape');
+  ok(!(await pg.getAttribute(sel('cm-page'), 'data-cstyle')), 'Classic sets nothing on the page');
   ok((await pg.getAttribute(sel('cm-ch-all'), 'aria-current')) === 'page', 'All channels is the current one');
   await pg.click(sel('cm-ch-cpm-qa'));
   await pg.waitForFunction(() => /CPM and scheduling/.test(document.querySelector('[data-testid="cm-title"]').textContent));
@@ -88,6 +95,13 @@ async function boot({ who = null, width = 1500, height = 1000 }) {
   await pg.click(sel('cm-same'));
   await pg.waitForFunction(() => document.querySelector('[data-testid="cm-same"]').getAttribute('aria-pressed') === 'true');
   ok(/· 4/.test(await text('cm-same')), 'I see this too counts me (3 to 4)');
+  await pg.click(sel('cm-emo-add'));
+  await pg.click(sel('cm-emo-pick-party'));
+  await pg.waitForSelector(sel('cm-emo-party') + '[aria-pressed="true"]');
+  ok(/1/.test(await text('cm-emo-party')) && (await get('/posts/' + I.p1)).post.reactions.party === 1, 'an emoji reaction from the picker reaches the server');
+  await pg.click(sel('cm-emo-party'));
+  await pg.waitForFunction(() => !document.querySelector('[data-testid="cm-emo-party"]'));
+  ok(!(await get('/posts/' + I.p1)).post.reactions.party, 'pressing the emoji again takes it back');
   await pg.click(sel('cm-answer-' + I.c1));
   await pg.waitForSelector(sel('cm-reply-' + I.c1) + ' ' + sel('cm-accepted'));
   ok(/S\. Tan/.test(await text('cm-answer-by')), 'Mark as answer: the accepted chip and the Status card name the answer');

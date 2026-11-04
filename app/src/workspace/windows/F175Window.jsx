@@ -4,7 +4,7 @@
 // an extension or a layout shows what it includes and its scopes, and installs after the consent box (community/install.js). Opened with
 // { id }, or { listing: key } from a store listing's Discussion tab (the thread whose post names the listing).
 import React from 'react';
-import { useT, useCommunity, errText, Icon, Avatar, StatusChip, ModeBanner } from './CommunityKit.jsx';
+import { useT, useCommunity, errText, Icon, Avatar, StatusChip, ModeBanner, ReactionBar, useCmLook, lookProps } from './CommunityKit.jsx';
 import { PACK_ICON, ck, THUMB_ICON, SAME_ICON, hueOf } from '../../community/channels.js';
 import { relAge, statusOf, canAnswer, threadOf, relatedOf, threadForListing, encodeState, sandboxResult } from '../../community/model.js';
 import { readAttachment, attachmentSummary, installAttachment, openSandbox } from '../../community/install.js';
@@ -47,7 +47,7 @@ function InstallCard({ api, t, att }) {
   );
 }
 
-function Reply({ c, post, me, t, onHelpful, onReply, onAnswer, children }) {
+function Reply({ c, post, me, t, onHelpful, onEmo, onReply, onAnswer, children }) {
   const accepted = post.answerId === c.id;
   return (
     <article className={'cm-reply' + (accepted ? ' accepted' : '')} aria-label={c.author.name} data-testid={'cm-reply-' + c.id}>
@@ -62,6 +62,7 @@ function Reply({ c, post, me, t, onHelpful, onReply, onAnswer, children }) {
       {c.diff ? <p className="cm-diff">{c.diff}</p> : null}
       <div className="cm-row">
         <button type="button" className="cm-react" aria-pressed={!!c.mineHelpful} onClick={() => onHelpful(c)} data-testid={'cm-helpful-' + c.id}><Icon d={THUMB_ICON} size={14} />{t('helpful', { n: c.helpful || 0 })}</button>
+        {onEmo ? <ReactionBar emoji={c.emoji} mine={c.mineEmoji} onToggle={onEmo(c.id)} t={t} testid={'cm-emo-' + c.id} /> : null}
         <button type="button" className="cm-btn ghost" onClick={() => onReply(c)} disabled={post.locked}>{t('reply')}</button>
         {canAnswer(post, me) && !accepted ? <button type="button" className="cm-btn" onClick={() => onAnswer(c)} data-testid={'cm-answer-' + c.id}>{t('mark_answer')}</button> : null}
       </div>
@@ -71,6 +72,7 @@ function Reply({ c, post, me, t, onHelpful, onReply, onAnswer, children }) {
 }
 
 export default function F175Window({ api, props }) {
+  const [cmLook] = useCmLook();
   const t = useT(api);
   const { client, mode, me, rev } = useCommunity();
   const [id, setId] = React.useState((props && props.id) || null);
@@ -99,14 +101,14 @@ export default function F175Window({ api, props }) {
   const fail = (e) => api.toast(errText(e, t));
   if (listing && none) {
     return (
-      <div className="cm" data-testid="cm-thread">
+      <div className="cm" {...lookProps(cmLook)} data-testid="cm-thread">
         <div className="cm-mod"><p data-testid="cm-listing-none">{t('listing_none')}</p>
           <button type="button" className="cm-btn primary" onClick={() => api.open('F176', { channel: 'showcase', listing, title: (props && props.name) || '' })} data-testid="cm-start-discussion">{t('start_discussion')}</button></div>
       </div>
     );
   }
-  if (err) return <div className="cm" data-testid="cm-thread"><div className="cm-mod"><p className="cm-err" role="alert">{err}</p></div></div>;
-  if (!view) return <div className="cm" data-testid="cm-thread"><div className="cm-mod"><p className="cm-muted" role="status">{t('loading')}</p></div></div>;
+  if (err) return <div className="cm" {...lookProps(cmLook)} data-testid="cm-thread"><div className="cm-mod"><p className="cm-err" role="alert">{err}</p></div></div>;
+  if (!view) return <div className="cm" {...lookProps(cmLook)} data-testid="cm-thread"><div className="cm-mod"><p className="cm-muted" role="status">{t('loading')}</p></div></div>;
 
   const { post, comments } = view, thread = threadOf(comments), status = statusOf(post), pack = post.repro;
   const units = { d: t('u_d'), h: t('u_h'), m: t('u_m'), now: t('u_now') };
@@ -129,6 +131,7 @@ export default function F175Window({ api, props }) {
     if (!text.trim()) { api.toast(t('reply_empty')); return; }
     client.reply(post.id, { body: text.trim(), parentId: parent ? parent.id : null }).then(() => { setText(''); setParent(null); api.toast(t('reply_posted')); }, fail);
   };
+  const emo = (commentId) => (kind, on) => client.react(post.id, { kind, on, commentId }).catch(fail);
   const helpful = (c) => client.react(post.id, { kind: 'helpful', on: !c.mineHelpful, commentId: c.id }).catch(fail);
   const startReply = (c) => { setParent(c); if (box.current) box.current.focus(); };
   const markAnswer = (c) => client.answer(post.id, c.id).catch(fail);
@@ -136,7 +139,7 @@ export default function F175Window({ api, props }) {
   const related = relatedOf(all, post);
 
   return (
-    <div className="cm" data-testid="cm-thread">
+    <div className="cm" {...lookProps(cmLook)} data-testid="cm-thread">
       <div className="cm-post-page" style={{ "--hue": hueOf(post.channel) }}>
         <div className="cm-col">
           <nav className="cm-crumb" aria-label={t('crumb')}>
@@ -175,14 +178,15 @@ export default function F175Window({ api, props }) {
           {post.attachment ? <InstallCard key={post.id} api={api} t={t} att={post.attachment} /> : null}
           <div className="cm-row">
             <button type="button" className="cm-react" aria-pressed={!!post.mineSame} onClick={same} data-testid="cm-same"><Icon d={SAME_ICON} size={14} />{t('same', { n: post.same || 0 })}</button>
+            <ReactionBar emoji={post.emoji} mine={post.mineEmoji} onToggle={emo(null)} t={t} testid="cm-emo" />
             <button type="button" className="cm-btn" aria-pressed={!!post.following} onClick={follow} data-testid="cm-follow-post">{post.following ? t('following') : t('follow_post')}</button>
             <button type="button" className="cm-btn" onClick={copy} data-testid="cm-copy">{t('copy_link')}</button>
             <button type="button" className="cm-btn ghost" onClick={report} data-testid="cm-report">{t('report')}</button>
           </div>
           <h2 data-testid="cm-replies-h">{comments.length === 1 ? t('reply_1_h') : t('replies_h', { n: comments.length })}</h2>
           {thread.map(c => (
-            <Reply key={c.id} c={c} post={post} me={me} t={t} onHelpful={helpful} onReply={startReply} onAnswer={markAnswer}>
-              {c.children.length ? <div className="cm-children">{c.children.map(k => <Reply key={k.id} c={k} post={post} me={me} t={t} onHelpful={helpful} onReply={startReply} onAnswer={markAnswer} />)}</div> : null}
+            <Reply key={c.id} c={c} post={post} me={me} t={t} onHelpful={helpful} onEmo={emo} onReply={startReply} onAnswer={markAnswer}>
+              {c.children.length ? <div className="cm-children">{c.children.map(k => <Reply key={k.id} c={k} post={post} me={me} t={t} onHelpful={helpful} onEmo={emo} onReply={startReply} onAnswer={markAnswer} />)}</div> : null}
             </Reply>
           ))}
           {post.locked ? <p className="cm-banner" role="status">{t('locked_note')}</p> : (
