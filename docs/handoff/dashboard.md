@@ -21,7 +21,7 @@ Canvas: https://claude.ai/artifact/DCPvShGCyb8N57AHjhcbD1 (source `docs/design/d
 | Doors DSH-033 | done | `3484beef0`, `2aa3509ec` (see step 6) |
 | What's new + registry | done | `144e6e7d4`, `13bf32bae`, `b83bce5b4`, `a4964bd0e` (DSH-2/3/3B/6/7/11/33); HT-88, HT-461-462 |
 | D4 decisions (PRD 11) | recorded | `bdfe820fe`: personal + shared, no forced template per kind, no PowerPoint, Possible x Feasible follows the sample |
-| Last gaps + personal copy for every role | in progress (agent dsh-last-gaps, until 10:30 +08:00) | open: Shared / My copy switch for every role, preview for a proposal that makes a new page, widget editor from a tile (+ Show on Gantt), page PNG borders and fills, banana band in the pane SVG export |
+| Last gaps + personal copy for every role | done | `20a19f880`+`11a7cf81c` personal copy for every role (Shared / My copy under More, Reset to shared, per user + project), `1c3f012f6` proposed-page tab, `8fd26b333`+`da56dfaf0` Edit widget… from a tile + Show on Gantt, `ad99f0ef8` page PNG borders and fills, `7172c6c5e` banana band in pane SVG; What's new `f3d9ecd06`, CHANGELOG `2171b7430`; gate at 2171b7430: all 275 suites + build |
 | Showcase Publish (DSH-042) | blocked, owner | `server/community.mjs` claimed by hard-sec (stale); only the owner may release or reassign it |
 
 ## Research behind the PRD (2026-11-03/04)
@@ -117,7 +117,7 @@ export.
 | dsh-gaps-board | D11 ghost tile, Change… button, From your words, row-2 placement, ragOf to board.js, one-image page PNG, one-row toolbar | Agent-tool worktree (removed) | finished: `2be349c83`..`22c69a633` |
 | dsh-gaps-panes | D05 pane bars by form, stacked placement, Mode ScaleUnit, pane strip | Agent-tool worktree (removed) | finished: `db0446873` |
 | dsh-doors | DSH-033 doors (`server/bridge/dash.mjs`, index.mjs, webmcp.js, bridge.manifest.json, `test-dashboard-doors.mjs`) | Agent-tool worktree (removed) | finished |
-| dsh-last-gaps | personal copy for every role + 4 small gaps | Agent-tool worktree under `.claude/worktrees/`, Vite :33098 | `.checkpoints/dsh-last-gaps.md` in its worktree |
+| dsh-last-gaps | personal copy for every role + 4 small gaps | Agent-tool worktree (removed) | finished |
 
 Page shape fixed for wave 2: `ext.DASH.boards = { pages: [{ id, title, filters: { wbs, phase, responsible, period }, widgets: [description with layout {x,y,w,h} on 12 columns] }] }`; old `ext.DASH.pages` / `layouts` stay and convert lazily.
 
@@ -132,6 +132,4 @@ Started 2026-11-04 after the owner was silent 10 minutes on the canvas (standing
 
 ## Next step
 
-1. When dsh-last-gaps reports: cherry-pick its commits onto main (index clean first), run the local gate from a clean detached worktree (`AIRL_P6_DIR=/nonexistent node scripts/run-suites.mjs < /dev/null` + `node node_modules/vite/bin/vite.js build --outDir <scratch>`; GitHub Actions is off), add its What's new entry (`node scripts/whatsnew-add.mjs --release dash-11 ...`) and CHANGELOG line, commit each with `git commit -o <paths>`, check `git show --stat HEAD`, push, remove its worktree (junction first with `cmd /c rmdir`).
-2. Owner (after 11:15): release / reassign the hard-sec claim for Showcase Publish; review the canvas; delete the raw sample copies in the session scratchpad `sp/` folder.
-3. Start nothing new after 10:30 +08:00 (owner rule tonight).
+Dashboard is complete on origin/main (last DSH code `da56dfaf0`, 2026-11-04). Left for the owner: release / reassign the hard-sec claim on `server/community.mjs` so Showcase Publish accepts kind `dashboard`; review the canvas. Small differences still open: the copy switch sits under More, not on the page bar; personal copies live in this browser only, without undo; the page PNG skips CSS pseudo-elements (milestone joining line); the proposed-page tab has no filter rail; the D05 tile menu has no "Show on Gantt" (the D04 editor switch does it). GitHub Actions is off: gate locally (`AIRL_P6_DIR=/nonexistent node scripts/run-suites.mjs < /dev/null` + vite build) before any push; commit with `git commit -o <paths>` in the shared main checkout.
