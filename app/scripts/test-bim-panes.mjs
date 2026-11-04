@@ -8,7 +8,7 @@ import { buildModel, boundsOf, boundsOfIds, elementAt } from '../src/bim/scene3d
 import { levelsOf, linksOf, linkTo, unlink, countsOf, previewRule } from '../src/bim/links.js';
 import { groupKey, fourD } from '../src/workspace/logic/ifcBind.js';
 import { statesAt, overlayAt } from '../src/bim/fourd.js';
-import { cleanBreakdowns, groupTree, colourMap, propsOf, nextBreakdownId, PALETTE } from '../src/bim/breakdowns.js';
+import { cleanBreakdowns, groupTree, colourMap, propsOf, nextBreakdownId, PALETTE, FLOAT } from '../src/bim/breakdowns.js';
 import { cleanViews, viewsOf, addView, removeView, renameView, moveView, nextViewName, camAt, LEG_MS } from '../src/bim/views.js';
 import { assignmentOf, baselineOf } from '../src/bim/schemes.js';
 import { cleanSpatial, spatialOf, applySpatial, nextStoreyGuid, setLayout, moveTo, stepStorey } from '../src/bim/spatial.js';
@@ -234,6 +234,14 @@ ok(overlayAt(own, cpm4, '2024-07-15', 20).month === 2 && overlayAt(own, cpm4, '2
   ok(up.moves.W1 === 'L2' && up.moved === 1 && up.stuck === 2, 'Move Above: next storey up; the top one and an element outside any storey stay');
   ok(stepStorey(storeysOf(t2, index), [10], guid, -1).moves.W1 === 'L1', 'Move Below: next storey down');
   ok(spatialOf({ ext: { F187: { spatial: e } } }).moves.W1 === 'new-1', 'spatialOf reads ext.F187.spatial');
+}
+
+// Custom Breakdowns group by Total Float (BIM-061): bands of the linked activity's float, critical first, not linked = (no value)
+{
+  const bd = cleanBreakdowns([{ id: 'b1', name: 'Float', rules: [{ by: 'Total Float' }] }])[0];
+  const tree = groupTree(bd, [1, 2, 3, 4, 5].map(id => ({ id })), new Map(), { [FLOAT]: { 1: -2, 2: 0, 3: 4, 4: 30 } });
+  ok(bd.rules[0].by === 'Total Float' && propsOf(bd).length === 0, 'Total Float is a group-by rule that loads no worker property');
+  ok(tree.leaves.map(l => l.label + ':' + l.ids.join('/')).join() === '0 or less (critical):1/2,1 – 5 days:3,21 days or more:4,(no value):5', 'float bands in order, critical first; an element without a linked activity has no value');
 }
 
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
