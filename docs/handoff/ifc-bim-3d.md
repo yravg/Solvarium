@@ -13,7 +13,8 @@ Rewritten after every finished step. Updated 2026-11-04 (session bim-b1), branch
 | 0b Reference parity pass (owner: "all features & icons used by BexelManager, 100% same") | done | matrix sections K to T (BIM-110 to BIM-210), PRD parity rule and Q7 to Q9, ribbon list `docs/design/ifc3d-canvas/ribbon.mjs` (10 tabs, 96 commands, palette toolbars), boards BM12 to BM25 |
 | 1 Pin and build CadCraft engine | done | d0efd404a (claim bim-b1, orchestrator session) |
 | 2 Engine adapter `app/src/bim/engine.js` | done | 82b9c8708 (bim-b1) |
-| 3 to 9 (B1) | open | roadmap order; this session (claude-ifc3d) builds from step 3 |
+| 3 BIM workspace shell F187 (BM12) | done | 4e5fbdfd9: ten-tab ribbon (96 commands, stage tooltips), File menu + Exchange, docks, view tabs; View > Workspace built (Windows, Export / Import / Reset Layout); test:bim-ribbon 14/14, test-f187-ui light + dark |
+| 3a to 9 (B1) | open | roadmap order; next 3a (3D view, three.js) |
 | B2, B3, B4, B5 | open | each needs its own go |
 
 ## How the canvas was made
@@ -84,8 +85,8 @@ and meaning in our own p6Icons set, never the reference's artwork. Details: PRD 
 
 ## Next step
 
-PRD and canvas rebuilt for full reference parity (owner: "Please revisit the PRD, rebuilt canvas, then start implementation"):
-canvas v6, matrix sections K to T. Session claude-ifc3d builds from roadmap step 3: the BIM workspace shell F187 (BM12), ten-tab
-ribbon from the ribbon list (moved to `app/src/workspace/logic/bimRibbon.js`), docks and view tabs; every command not built yet
-disabled with its stage. Before the first 3D screen (step 3a): add three.js (Q1), the Apache-2.0 credits, the production CSP and
-the deploy copy listed under step 1 findings.
+Step 3 done (4e5fbdfd9, 2026-11-04). Next: roadmap step 3a, the 3D view (BM01 / BM16) in F187's centre. First add three.js (Q1),
+the Apache-2.0 credits, the production CSP and the deploy copy listed under step 1 findings; then load an IFC through
+`app/src/bim/engine.js` and enable the view toolbar commands one by one (each is aria-disabled with its stage today).
+Known gate failures not from this work (2026-11-04): test:safe (3 empty catches in uncommitted community/client.js),
+test:acumen-risk-golden (evTotal, actRisk), test:jsx-literals (@babel/parser not installed).
