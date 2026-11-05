@@ -322,7 +322,12 @@ export function networkFromSpider(input, { unit = 60000, forced = null, cpmPools
       // re-planned. The finish is FactStart + DurFact working hours on the effective calendar. The recorded actual duration (DurFact > 0)
       // separates it from a synthetic half-done row that stores no actual duration: a completed activity has run, so it has DurFact.
       if (nm(a.VolPlan) > 0 && nm(a.VolFact) === nm(a.VolPlan) && nm(a.DurFact) > 0) {
-        status = 'Complete'; actStart = factS; actEnd = cals[cal].add(factS, Math.round(nm(a.DurFact) * U), false); durU = 0;
+        status = 'Complete'; actStart = factS;
+        // The finish falls at the end of the last working day the activity touched, so DurFact is rounded up to a
+        // whole working day of the effective calendar (drl: 56 h over a 6-day span -> 6 x 10 h = 60 h -> 18:00, not the
+        // 14:00 that the net 56 h gives). A DurFact that is already whole days (the F162 probe, 16 h on 8 h days) is unchanged.
+        const hpd = calMeta[cal].hoursPerDay || 8;
+        actEnd = cals[cal].add(factS, Math.round(Math.ceil(nm(a.DurFact) / hpd) * hpd * U), false); durU = 0;
       } else { status = 'Active'; actStart = factS; } // DurPlan is already the remaining duration (DurSum = DurPlan + DurFact)
     }
     const cstr = [];
