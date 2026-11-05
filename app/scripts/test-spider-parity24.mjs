@@ -7,15 +7,14 @@
 // to Spider's exported *_oper.txt (to the second, the precision of the export). Prints a table per file and totals; --min-rows
 // and --min-finish gate the app-default totals (exit 1 when they fall short), --json writes the full results.
 //
-// The app default is the priority a freshly imported Spider project levels with (state/spider.js NO_LEVEL): start asc today,
-// F163 flips it to alapFinish (least float). Keep APP_DEFAULT in step with that.
+// The app default is the priority a freshly imported Spider project levels with (state/spider.js NO_LEVEL): alapFinish asc (least float) since F163.
 import fs from 'node:fs';
 import path from 'node:path';
 import { sprjToSpiderJSON } from '../src/io/sprj.js';
 import { reduceSpiderSource } from '../src/io/spider.js';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 
-const APP_DEFAULT = { field: 'start', direction: 'asc', variant: 'advance' };
+const APP_DEFAULT = { field: 'alapFinish', direction: 'asc', variant: 'advance' };
 const OPTION_SETS = [
   { name: 'start', o: { field: 'start', direction: 'asc', variant: 'advance' } },
   { name: 'alapStart', o: { field: 'alapStart', direction: 'asc', variant: 'advance' } },

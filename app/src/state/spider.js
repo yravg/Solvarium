@@ -31,7 +31,7 @@ import { usedRules, missingRules, rulesBooted } from '../plugins/engineList.js';
 const uncoveredVarLoad = (src, mode) => { const items = spiderVariableLoad(src, mode).items.filter(x => !x.covered); return { n: items.length, items }; };
 
 const PROFILE_KEY = { day: 'spider.profile_day', spider: 'spider.profile_spider', p6: 'spider.profile_p6' };
-const NO_LEVEL = Object.freeze({ on: false, field: 'start', direction: 'asc', variant: 'advance' });
+const NO_LEVEL = Object.freeze({ on: false, field: 'alapFinish', direction: 'asc', variant: 'advance' });
 // F19 direction backward + a target (the F19 field, else the project DirTime) = Spider DIRFORW N: the levelling runs from the target. Explicit both ways, so a switch back to forward clears the saved option.
 const f19Direction = (project) => { const f = spiderF19Options(project); return f.direction === 'backward' && f.targetFinish != null ? { backward: true, targetFinish: f.targetFinish } : { backward: false, targetFinish: undefined }; };
 // The dates and floats P6 stored in the XER (TASK early / late dates, total_float_hr_cnt), in the analysis row shape cpmForApp reads. Float in days =
