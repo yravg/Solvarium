@@ -84,6 +84,7 @@ export const ROUTES = [
   R('GET', '/api/orgs/:org/audit', 'the audit trail', 'session', 'viewer', 'audit'),
   R('POST', '/api/orgs/:org/audit', 'append audit rows', 'session', 'viewer', 'audit', [200, 401, 404, 413]),
   R('POST', '/api/orgs/:org/reports/pdf', 'report HTML to PDF', 'session', 'viewer', 'reports', [200, 400, 401, 404, 413, 501]),
+  R('POST', '/api/recreate/link', 'read a public dashboard link for recreate (https, public hosts, 2 MB; a login wall asks for a screenshot)', 'session', 'viewer', 'reports', [200, 400, 401, 404]),
   R('GET', '/api/ai/setup', 'model setup', 'session', 'viewer', 'ai'),
   R('PUT', '/api/ai/setup', 'save the model setup', 'session', 'owner', 'ai', [200, 401, 403, 404]),
   R('POST', '/api/ai/setup/test', 'test a provider', 'session', 'owner', 'ai', [200, 401, 403, 404]),
