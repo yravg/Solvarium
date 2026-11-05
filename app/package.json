@@ -296,6 +296,8 @@
     "test:xer-export": "node scripts/test-xer-export.mjs",
     "test:spider-tsv-export": "node scripts/test-spider-tsv-export.mjs",
     "test:spider-parity": "node scripts/test-spider-parity.mjs",
+    "test:spider-parity24": "node scripts/test-spider-parity24.mjs",
+    "test:spider-best": "node scripts/test-spider-best.mjs",
     "test:probe-parity": "node scripts/probe-parity.mjs",
     "test:probe-cpmA": "node scripts/test-probe-cpmA.mjs",
     "test:probe-cpmB": "node scripts/test-probe-cpmB.mjs",

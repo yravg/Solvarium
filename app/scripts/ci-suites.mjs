@@ -6,7 +6,7 @@
 export const FAST = [
   'test:engine', 'test:agent', 'test:system-one', 'test:shell', 'test:proj-format', 'test:agent-sessions', 'test:dcma-strict', 'test:alice', 'test:agent-insights', 'test:agent-memory', 'test:agent-memory-wire', 'test:agent-templates', 'test:agent-apply',
   'test:timeline', 'test:xer', 'test:xer-export', 'test:spider', 'test:xlsx', 'test:progress', 'test:projects', 'test:nav-window', 'test:save-undo', 'test:editions', 'test:edition-gating', 'test:ref005', 'test:data-transfer', 'test:table-objects', 'test:arcl', 'test:airl-split', 'test:engine-guards', 'test:engine-rs', 'test:engine-wasm', 'test:desktop-config', 'test:desktop-server', 'test:desktop-update', 'test:storage-dlg', 'test:sprj-login',
-  'test:cpm-float-calendars', 'test:spider-minute-cpm', 'test:spider-golden', 'test:spider-p6-import', 'test:spider-import-tables', 'test:msp-fields', 'test:spider-tsv-export', 'test:spider-import-portfolio', 'test:spider-floats', 'test:fuse', 'test:fuse-golden', 'test:spider-rsc', 'test:probe-rscA', 'test:spider-avail', 'test:res-skills', 'test:spider-matfund', 'test:prev-version',
+  'test:cpm-float-calendars', 'test:spider-minute-cpm', 'test:spider-golden', 'test:spider-p6-import', 'test:spider-import-tables', 'test:msp-fields', 'test:spider-tsv-export', 'test:spider-import-portfolio', 'test:spider-floats', 'test:fuse', 'test:fuse-golden', 'test:spider-rsc', 'test:spider-best', 'test:probe-rscA', 'test:spider-avail', 'test:res-skills', 'test:spider-matfund', 'test:prev-version',
   'test:spider-app', 'test:spider-server', 'test:sprj', 'test:agent-spider', 'test:p6-wiring', 'test:generative', 'test:gen', 'test:network',
   'test:roles', 'test:plan-api', 'test:remote-store', 'test:server-releases', 'test:ws-planlab', 'test:audit2-rows', 'test:help-e3-books',
   // Spider parity run (waves 1-3): every new deterministic suite of the run; the wall-clock gates (nfr-gates, nfr-capacity, nfr-journal, cpm-incremental, perf-subrows) and the env harness (probe-parity) run in CI only
@@ -238,6 +238,7 @@ export const NOT_IN_CI = {
   'test:bench-psplib-search': 'benchmark (seeded search) on the owner\'s planlabai_dataset; owner machine',
   'test:bench-spider': 'benchmark on the owner\'s Spider exports (AIRL_SPIDER_BENCH_DIR); owner machine',
   'test:spider-parity': 'nightly Spider parity (golden + rsc on the owner\'s exports, AIRL_SPIDER_DIR + AIRL_SPIDER_MAP; SKIP without); scripts/nightly-local.mjs on the owner machine',
+  'test:spider-parity24': 'Spider parity on the 24 road/CS samples (levelled rows vs Spider\'s own exports; needs the owner\'s Spider pack, AIRL_SPIDER_PACK; SKIP without)',
   // CODE-15 / T-08-14: shortcuts over the suites above (scripts/run-tests.mjs runs them in parallel); every suite they run is its own CI step
   'test:fast': RUNNER, 'test:fast-serial': 'alias of npm test (scripts/run-suites.mjs, the FAST gate one by one); its suites are CI steps',
   'test:g:engine': RUNNER, 'test:g:agent': RUNNER, 'test:g:io': RUNNER, 'test:g:workspace': RUNNER, 'test:g:server': RUNNER, 'test:g:analysis': RUNNER, 'test:g:ui-browser': RUNNER, 'test:g:perf': RUNNER,
