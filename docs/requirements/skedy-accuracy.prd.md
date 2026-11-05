@@ -37,7 +37,8 @@ Accuracy in this PRD means: the right operation, value and activities for an edi
 | 13 provider presets; default Ollama `scheduling-agent-3b`; Claude (login) default `sonnet` | `models.js` | done |
 | Schedule builder (scope questions, spec, checks, Accept) and templates | `scheduleBuilder.js`, `templates.js`, `analysis/gen/` | done (GEN-001 to GEN-007) |
 | Generative what-ifs | `agent/generative.js`, `test:generative` | done (GEN-010) |
-| Turn traces, plan and execute, chat entry to the generator, own model | `docs/roadmap/skedy-agentic.md` A1, A2, A4, A6 | open; this PRD depends on A1 and feeds A6 |
+| Turn traces, plan and execute, chat entry to the generator, own model | `docs/roadmap/skedy-agentic.md` A1, A2, A4, A6 | A1, A2 built on `ag/skedy` (not merged); this PRD depends on A1 and feeds A6 |
+| Workflow engine (Mastra-shaped: typed steps, branch, parallel, suspend and resume) on `routines.js` | `docs/roadmap/skedy-agentic.md` A3 | open; decided 2026-11-05, no Mastra dependency (browser-first, single-file build, Accept stays the only way in) |
 
 ## 4. Reference: PlanLab videos (watched 2026-11-05 with /reanimate)
 
