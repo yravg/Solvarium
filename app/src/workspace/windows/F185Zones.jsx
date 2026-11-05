@@ -9,16 +9,17 @@ import { placeholderProject, rezone, zoneSweep } from '../../analysis/alice/zone
 import { ifcElements } from '../../analysis/alice/ifcModel.js';
 import { recipeProject } from '../../analysis/alice/recipeMatrix.js';
 import { readIfc } from '../logic/ifcBind.js';
-import { demoFile, sampleEvent, MODEL_SAMPLES } from '../../projects/demoFiles.js';
+import { sampleEvent } from '../../projects/demoFiles.js';
+import SampleChoice from './SampleChoice.jsx';
 
 const parseQty = (text) => Object.fromEntries(text.split('\n').map(l => l.split('=').map(x => x.trim())).filter(([k, v]) => k && v !== undefined && Number.isFinite(+v)).map(([k, v]) => [k, +v]));
 
-export default function F185Zones({ project, draft, commit }) {
+export default function F185Zones({ api, project, draft, commit }) {
   const ph = project.alice && project.alice.placeholder;
   const [levels, setLevels] = React.useState(ph ? ph.levels : 3), [sections, setSections] = React.useState(ph ? [].concat(ph.sections).join(', ') : 'East, Center, West');
   const [recs, setRecs] = React.useState(ph ? ph.recipes : draft.recipes.map(r => r.name)), [qty, setQty] = React.useState(ph ? Object.entries(ph.quantities || {}).map(([k, v]) => k + ' = ' + v).join('\n') : '');
   const [sweep, setSweep] = React.useState(null), [err, setErr] = React.useState('');
-  const [ifc, setIfc] = React.useState(null), [map, setMap] = React.useState({}), ifcRef = React.useRef(null);
+  const [ifc, setIfc] = React.useState(null), [map, setMap] = React.useState({}), ifcRef = React.useRef(null), [askSample, setAskSample] = React.useState(false);
   const openIfc = async (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = '';
     if (!f) return;
@@ -53,7 +54,8 @@ export default function F185Zones({ project, draft, commit }) {
     <Sec title={tr('ws.alice.ifc_title')} testid="f185-ifc">
       <p>{tr('ws.alice.ifc_note')}</p>
       <Btn data-testid="f185-ifc-open" onClick={() => ifcRef.current && ifcRef.current.click()}>{tr('ws.alice.ifc_open')}</Btn>
-      <Btn data-testid="f185-ifc-sample" onClick={() => demoFile('model', MODEL_SAMPLES.ifc).then(f => openIfc(sampleEvent(f)), x => setErr(x.message))}>{tr('ws.alice.ifc_sample')}</Btn>
+      <Btn data-testid="f185-ifc-sample" onClick={() => setAskSample(true)}>{tr('ws.alice.ifc_sample')}</Btn>
+      {askSample ? <SampleChoice api={api} what="ifc" note="ws.msample.note_baseline" onHere={f => openIfc(sampleEvent(f))} onError={setErr} onClose={() => setAskSample(false)} /> : null}
       <input ref={ifcRef} type="file" hidden accept=".ifc" onChange={openIfc} />
       {ifc ? <>
         <table className="c4-tbl"><thead><tr><th>{tr('ws.alice.ifc_class')}</th><th>{tr('ws.alice.c_name')}</th></tr></thead>
