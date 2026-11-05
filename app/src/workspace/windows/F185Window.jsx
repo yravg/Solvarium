@@ -9,7 +9,8 @@ import { tr, addStrings, useLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/alice.js';
 import { Sec, Btn, Chip, Check, Tabs, useAppRev } from './c04kit.jsx';
 import { readSchedule } from '../../io/readSchedule.js';
-import { demoFile, sampleEvent, MODEL_SAMPLES } from '../../projects/demoFiles.js';
+import { sampleEvent } from '../../projects/demoFiles.js';
+import SampleChoice from './SampleChoice.jsx';
 import { parseRecipeMatrix, recipeWorkbook, csvRows, exportRecipeMatrix } from '../../analysis/alice/recipeMatrix.js';
 import { recipeStatus, copyRecipe, deleteRecipe, updateOp, mergeRecipes, libraryAdd, fromLibrary, recipeGraph, rebuild, setSequences } from '../../analysis/alice/recipeEdit.js';
 import { elementsOf, checkGroups, solveAdjacency } from '../../analysis/alice/adjacency.js';
@@ -62,7 +63,7 @@ export default function F185Window({ api, props }) {
   const [seqText, setSeqText] = React.useState(() => ((a && a.sequences) || []).map(q => q.join(' > ')).join('\n'));
   const [rates, setRates] = React.useState(() => ({ ...((p && p.ext && p.ext.ALICE_RATES) || {}) }));
   React.useEffect(() => { if (!dirty) setDraft((a && a.model) || null); }, [a && a.model]); // eslint-disable-line react-hooks/exhaustive-deps
-  const fileRef = React.useRef(null), impRef = React.useRef(null);
+  const fileRef = React.useRef(null), impRef = React.useRef(null), [askSample, setAskSample] = React.useState(false);
 
   const commit = (project, label) => { const r = api.commit(project, label); setMsg(r && r.ok ? label : tr('ws.alice.not_applied', { e: (r && r.error) || '' })); return r && r.ok; };
   const edit = (m) => { setDraft(m); setDirty(true); };
@@ -78,7 +79,8 @@ export default function F185Window({ api, props }) {
       <div className="c4-body" data-testid="f185">
         <p data-testid="f185-empty">{tr('ws.alice.empty')}</p>
         <Btn kind="primary" data-testid="f185-open" onClick={() => fileRef.current && fileRef.current.click()}>{tr('ws.alice.open')}</Btn>
-        <Btn data-testid="f185-sample" onClick={() => demoFile('model', MODEL_SAMPLES.recipes).then(f => open(sampleEvent(f)), x => setMsg(x.message))}>{tr('ws.alice.sample')}</Btn>
+        <Btn data-testid="f185-sample" onClick={() => setAskSample(true)}>{tr('ws.alice.sample')}</Btn>
+        {askSample ? <SampleChoice api={api} what="recipes" note="ws.msample.note_recipes" onHere={f => open(sampleEvent(f))} onError={setMsg} onClose={() => setAskSample(false)} /> : null}
         <input ref={fileRef} type="file" hidden accept=".csv,.xlsx,.xlsm" onChange={open} />
         {p ? <>
           <p>{tr('ws.alice.auto_note')}</p>
@@ -202,7 +204,7 @@ export default function F185Window({ api, props }) {
         {groups.length ? (errors.length ? <ul data-testid="f185-group-errors">{errors.map(e => <li key={e}>{e}</li>)}</ul> : <Chip kind="good" testid="f185-feasible">{tr('ws.alice.feasible')}</Chip>) : null}
       </Sec> : null}
 
-      {tab === 'zones' ? <F185Zones project={p} draft={draft} commit={commit} /> : null}
+      {tab === 'zones' ? <F185Zones api={api} project={p} draft={draft} commit={commit} /> : null}
       {tab === 'whatif' ? <F185WhatIf project={p} commit={commit} /> : null}
 
       {tab === 'adjacency' ? <Sec title={tr('ws.alice.seq_title')} testid="f185-sequences">
