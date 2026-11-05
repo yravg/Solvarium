@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Skedy accuracy flywheel PRD (SKA, draft): real-world eval corpus (PlanLab sentence shapes, Indonesian, number words, multi-turn), a ratchet so no version loses a case, a model scoreboard with rescue rate, a builder accuracy benchmark, and a harvest loop from thumbs and Reject. Baseline probe: the rule parser passes 2 of 6 PlanLab-style sentences. `docs/requirements/skedy-accuracy.prd.md`, roadmap and handoff.
 - Gate fixes: `bridge.manifest.json` regenerated for the 11 `solv.dashboard.*` tools whose schemas changed in 05363d967 (`test:bridge`), and `POST /api/recreate/link` (AUTO-DASH AD-80) listed in the hosted API route table so the OpenAPI listing matches the server (`test:ws-c11`).
 - AUTO-DASH step 6 stress run (AD-30, AD-31, AD-40): `npm run stress:autodash` (`app/scripts/stress-dash.mjs`) generates, fills and gates all 300 templates on every XER / XML file in `AIRL_P6_DIR` through the app reader; report in `.local/autodash/` (git-ignored, hashes on the console). `test:dash-stress` runs it on the construction demo, j301_1 and j12051_2 (zero crashes, demo 100 %). 12 repeatable lessons (`dashboard/stressLessons.js`, `dash:<catalogue>:<cause>`) go into the lessons store once per browser.
 - AUTO-DASH D0 KPIs: logic-only projects (no baseline, no resources) now fill every template. Two status fallbacks are added, failing DCMA checks and the count of negative float, each compared with guidance (0). A baseline is never invented.
