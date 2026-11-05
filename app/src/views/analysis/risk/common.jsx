@@ -205,8 +205,8 @@ export function startRun(ctx, mode) {
   cfg.weather = weatherCfg(cfg.weather, wxPer);
   if (cfg.weather) cfg.weather = { ...cfg.weather, day0Month: month0 };
   // T-45-07: every iteration also runs the hour-resolution CPM, on the P6 file's own calendars once parity passed
-  const opts = { iterations: st.iterations, seed: st.seed, rc: st.rc, spiderRsc: st.rc && !!ctx.project.spiderSource, hours: true, startDate: ctx.startDate, xer: ctx.parity.state === 'passed' && ctx.source && ctx.source.xer ? ctx.source.xer : null };
-  const stamp = { iterations: st.iterations, seed: st.seed, mode, rc: st.rc, parity: ctx.parity.state, rev: ctx.meta.rev, cid: openCid(ctx), sched: scheduleSig(ctx.project), cost: costSig(st.cost), at: new Date().toISOString(), weatherSource: wxPer && wxPer.source ? { ...wxPer.source, perOperation: Object.keys(wxPer.perAct).length } : null, weatherRefused: cfg.weather ? null : tr('risk.no_hindcast_dataset'), contract: st.contract, costDemo: !!(st.cost && st.cost.demoValue), sampled: { plan: st.rc ? 'levelled' : 'cpm', engine: 'AIRL day grid', dataDate: dayDate(ctx.startDate, ctx.project.dataDate | 0).toISOString().slice(0, 10) } };
+  const opts = { iterations: st.iterations, seed: st.seed, rc: st.rc, spiderRsc: st.rc && !!ctx.project.spiderSource, order: ctx.order, spiderLevel: ctx.spiderLevel, hours: true, startDate: ctx.startDate, xer: ctx.parity.state === 'passed' && ctx.source && ctx.source.xer ? ctx.source.xer : null };
+  const stamp = { iterations: st.iterations, seed: st.seed, mode, rc: st.rc, parity: ctx.parity.state, rev: ctx.meta.rev, cid: openCid(ctx), sched: scheduleSig(ctx.project), cost: costSig(st.cost), at: new Date().toISOString(), weatherSource: wxPer && wxPer.source ? { ...wxPer.source, perOperation: Object.keys(wxPer.perAct).length } : null, weatherRefused: cfg.weather ? null : tr('risk.no_hindcast_dataset'), contract: st.contract, costDemo: !!(st.cost && st.cost.demoValue), sampled: { plan: st.rc ? 'levelled' : 'cpm', engine: 'AIRL day grid', dataDate: dayDate(ctx.startDate, ctx.project.dataDate | 0).toISOString().slice(0, 10), detail: sampledDetail(ctx, st) } };
   const key = mode === 'post' ? 'resultPost' : 'result';
   // keep the analyst data that produced the run, so demo defaults become explicit state
   const keep = { inputs: st.inputs, inputsKey: inputsKey(ctx), register: st.register, weather: st.weather, contract: st.contract, cost: st.cost };
@@ -379,7 +379,16 @@ async function loadScenarioInputs(ctx, scen) {
   } catch { ctx.toast(tr('ws.rk.scen_missing', { files })); }
 }
 // Review F58: which plan the run sampled, from which data date
-export const sampledText = (s) => (s && s.sampled ? tr(s.sampled.plan === 'levelled' ? 'ws.rk.sampled_levelled' : 'ws.rk.sampled_cpm', { engine: s.sampled.engine, date: s.sampled.dataDate }) + (s.sampled.skipped ? ' · ' + tr('ws.rk.spider_skipped_' + s.sampled.skipped, { n: SPIDER_RSC_MAX }) : '') : '');
+// F151: which plan the samples re-level — the Spider levelling options, or the adopted AIRL order (English only; other locales fall back)
+export const sampledDetail = (ctx, st) => {
+  if (!st.rc) return '';
+  if (ctx.project.spiderSource && ctx.spiderLevel) {
+    const l = ctx.spiderLevel;
+    return l.variant === 'best' ? 'Best of variants' : l.variant === 'optimise' ? 'Optimisation' : (l.field || 'start') + ' · ' + (l.direction || 'asc');
+  }
+  return 'AIRL · ' + ((ctx.orderRule && ctx.orderRule !== 'LST') ? ctx.orderRule : 'LST') + ' order';
+};
+export const sampledText = (s) => (s && s.sampled ? tr(s.sampled.plan === 'levelled' ? 'ws.rk.sampled_levelled' : 'ws.rk.sampled_cpm', { engine: s.sampled.engine, date: s.sampled.dataDate }) + (s.sampled.detail ? ' · ' + s.sampled.detail : '') + (s.sampled.skipped ? ' · ' + tr('ws.rk.spider_skipped_' + s.sampled.skipped, { n: SPIDER_RSC_MAX }) : '') : '');
 export function RunStamp({ ctx, res }) {
   if (!res) return <span className="mono rk-fit" style={{ fontSize: 11, color: 'var(--muted)' }}>{ctx.isDemo ? tr('risk.it_seed_parity_demo_value', { v0: DEMO_RUN.iterations.toLocaleString('en-GB'), seed: DEMO_RUN.seed, state: ctx.parity.state, rev: ctx.meta.rev }) : tr('risk.no_run_yet')}</span>;
   const s = res.stamp || {};
