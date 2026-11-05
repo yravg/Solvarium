@@ -9,6 +9,7 @@ import { placeholderProject, rezone, zoneSweep } from '../../analysis/alice/zone
 import { ifcElements } from '../../analysis/alice/ifcModel.js';
 import { recipeProject } from '../../analysis/alice/recipeMatrix.js';
 import { readIfc } from '../logic/ifcBind.js';
+import { demoFile, sampleEvent, MODEL_SAMPLES } from '../../projects/demoFiles.js';
 
 const parseQty = (text) => Object.fromEntries(text.split('\n').map(l => l.split('=').map(x => x.trim())).filter(([k, v]) => k && v !== undefined && Number.isFinite(+v)).map(([k, v]) => [k, +v]));
 
@@ -52,6 +53,7 @@ export default function F185Zones({ project, draft, commit }) {
     <Sec title={tr('ws.alice.ifc_title')} testid="f185-ifc">
       <p>{tr('ws.alice.ifc_note')}</p>
       <Btn data-testid="f185-ifc-open" onClick={() => ifcRef.current && ifcRef.current.click()}>{tr('ws.alice.ifc_open')}</Btn>
+      <Btn data-testid="f185-ifc-sample" onClick={() => demoFile('model', MODEL_SAMPLES.ifc).then(f => openIfc(sampleEvent(f)), x => setErr(x.message))}>{tr('ws.alice.ifc_sample')}</Btn>
       <input ref={ifcRef} type="file" hidden accept=".ifc" onChange={openIfc} />
       {ifc ? <>
         <table className="c4-tbl"><thead><tr><th>{tr('ws.alice.ifc_class')}</th><th>{tr('ws.alice.c_name')}</th></tr></thead>

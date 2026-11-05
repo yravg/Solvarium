@@ -1,7 +1,7 @@
 // Recipes window (F185, ALICE parity, docs/roadmap/alice-parity.md) strings, English and Indonesian, keys ws.alice.*.
 const S = {
   'ws.alice.empty': ['This schedule was not opened from an ALICE Recipe Matrix. Open one here (CSV, or Excel with Recipes and Resource pool sheets).', 'Jadwal ini tidak dibuka dari ALICE Recipe Matrix. Buka di sini (CSV, atau Excel dengan sheet Recipes dan Resource pool).'],
-  'ws.alice.open': ['Open a Recipe Matrix', 'Buka Recipe Matrix'],
+  'ws.alice.open': ['Open a Recipe Matrix', 'Buka Recipe Matrix'], 'ws.alice.sample': ['Open the sample recipes', 'Buka resep contoh'],
   'ws.alice.not_matrix': ['That file is not a Recipe Matrix (no Recipe Name, Operation name and Precedence columns).', 'Berkas itu bukan Recipe Matrix (tidak ada kolom Recipe Name, Operation name dan Precedence).'],
   'ws.alice.opened': ['Recipe Matrix opened', 'Recipe Matrix dibuka'],
   'ws.alice.tab_recipes': ['Recipes', 'Resep'], 'ws.alice.tab_adjacency': ['Adjacency', 'Kedekatan'], 'ws.alice.tab_library': ['Library', 'Pustaka'],
@@ -44,7 +44,7 @@ const S = {
   'ws.alice.rz_applied': ['Re-zoned to {n} sections per level', 'Dizonakan ulang menjadi {n} bagian per lantai'],
   'ws.alice.ifc_title': ['From a BIM model (IFC)', 'Dari model BIM (IFC)'],
   'ws.alice.ifc_note': ['Open an IFC file and pick a recipe for each element class: each element becomes one, with its length, width, height, volume and level from the model, after the elements it stands on. Play it in 4D from the IFC window.', 'Buka berkas IFC dan pilih resep untuk setiap kelas elemen: setiap elemen menjadi satu, dengan panjang, lebar, tinggi, volume dan lantai dari model, setelah elemen tempatnya berdiri. Putar dalam 4D dari jendela IFC.'],
-  'ws.alice.ifc_open': ['Open an IFC file', 'Buka berkas IFC'], 'ws.alice.ifc_class': ['IFC class', 'Kelas IFC'], 'ws.alice.ifc_skip': ['Not scheduled', 'Tidak dijadwalkan'],
+  'ws.alice.ifc_open': ['Open an IFC file', 'Buka berkas IFC'], 'ws.alice.ifc_sample': ['Open the sample building', 'Buka gedung contoh'], 'ws.alice.ifc_class': ['IFC class', 'Kelas IFC'], 'ws.alice.ifc_skip': ['Not scheduled', 'Tidak dijadwalkan'],
   'ws.alice.ifc_build': ['Build baseline from the model', 'Bangun jadwal dasar dari model'], 'ws.alice.ifc_built': ['Baseline from the model: {n} elements ({skipped} without geometry left out)', 'Jadwal dasar dari model: {n} elemen ({skipped} tanpa geometri tidak dipakai)'],
   'ws.alice.ifc_none': ['No element of a chosen class has geometry to measure.', 'Tidak ada elemen dari kelas terpilih yang punya geometri untuk diukur.'],
   'ws.alice.seq_title': ['Kept sequences', 'Urutan tetap'], 'ws.alice.seq_ph': ['L1-East > L1-Center > L1-West', 'L1-East > L1-Center > L1-West'],
