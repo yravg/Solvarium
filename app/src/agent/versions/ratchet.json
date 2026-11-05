@@ -19,5 +19,10 @@
   "pass": 47,
   "total": 76,
   "pending": 29
+ },
+ "BUILDER": {
+  "pass": 217,
+  "total": 300,
+  "pending": 0
  }
 }
