@@ -6,8 +6,8 @@
 //     draw an inverted bar; it collapses to zero length at the end node, in both the minute CPM (ES = EF) and the RSC (S = F).
 //   * F164: the "best" score is the finish of the REAL WORK, not the whole-project finish a Target Finish milestone pins; a tie keeps the
 //     least-float rule (alapFinish), then the fewest resource-days.
-// Part 2 (optional gate) runs the owner's real cost-of-delay samples (1km_CS*.sprj): set AIRL_SPIDER_PACK to the folder holding them and
-// AIRL_SPIDER_REF to the folder holding the exported oper.txt ground truth (ref/<key>/txt/<key>_oper.txt). Missing files are skipped.
+// Part 2 (optional gate) runs the owner's real cost-of-delay samples (1km_CS*.sprj): set AIRL_SPIDER_PACK to the pack root (samples in
+// runs/20261104-1816-useinsched-sweep/data, Spider's exports in ref/<key>/txt/<key>_oper.txt, as test:spider-parity24). Missing files are skipped.
 //
 // Usage: node scripts/test-spider-best.mjs
 import { existsSync, readFileSync } from 'node:fs';
@@ -103,10 +103,10 @@ t('F164: bestDispatchScore exposes the real finish and the tie-break key', () =>
 // ---------------------------------------------------------------- optional gate: the owner's cost-of-delay samples (1km_CS*.sprj)
 t('real samples: the CS .001 Penalties row and the best rule vs Spider (AIRL_SPIDER_PACK)', () => {
   const pack = (process.env.AIRL_SPIDER_PACK || '').replace(/\\/g, '/').replace(/\/?$/, '');
-  const ref = (process.env.AIRL_SPIDER_REF || '').replace(/\\/g, '/').replace(/\/?$/, '');
+  const ref = pack && pack + '/ref'; // same layout as test:spider-parity24
   if (!pack) { ok(true, 'SKIP: no sample pack (set AIRL_SPIDER_PACK)'); return; }
   const f = '1km_CS.001.sprj';
-  const path = pack + '/' + f;
+  const path = pack + '/runs/20261104-1816-useinsched-sweep/data/' + f;
   if (!existsSync(path)) { ok(true, 'SKIP: ' + f + ' not in AIRL_SPIDER_PACK'); return; }
   const sp = sprjToSpiderJSON(new Uint8Array(readFileSync(path)), { name: f });
   const net = NW.networkFromSpider(sp, { unit: 1e3 }), model = RSC.readSpiderResourceModel(sp);
@@ -129,7 +129,7 @@ t('real samples: the CS .001 Penalties row and the best rule vs Spider (AIRL_SPI
         const stored = iso(SP.parseSpiderDate(cols[11])?.getTime()) + ' / ' + iso(SP.parseSpiderDate(cols[12])?.getTime());
         eq(iso(rsc.S[hi]) + ' / ' + iso(rsc.F[hi]), stored, 'Penalties row matches the exported Start / Fin');
       } else ok(false, 'no Penalties row in the exported oper.txt');
-    } else ok(true, 'SKIP: no exported oper.txt under AIRL_SPIDER_REF');
+    } else ok(true, 'SKIP: no exported oper.txt under AIRL_SPIDER_PACK/ref');
   }
 });
 
