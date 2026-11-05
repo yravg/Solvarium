@@ -7,7 +7,7 @@ Roadmap: [../roadmap/skedy-accuracy.md](../roadmap/skedy-accuracy.md). PRD: [../
 | Step | State | Evidence |
 |---|---|---|
 | PRD, roadmap, PlanLab video read, baseline probe | done | this commit; frames in `.reanimate/planlab-skedy/` (git-ignored) |
-| S1 PlanLab pack and robustness cases | open (next) | |
+| S1 PlanLab pack and robustness cases | done | `app/src/agent/evalset.realworld.js` (76 cases, 7 families) + `scripts/test-agent-realworld.mjs`; rules pass 47 / pending 29 / total 76, all 6 PRD §5 probes in. SHAs consolidated below. |
 | S2 Ratchet | open | |
 | S3 Rule fixes per family | open | needs S1 |
 | S4 Scoreboard, rescue rate, default model | open | |
@@ -30,4 +30,4 @@ None from this work (docs only). `docs/requirements/README.md` row not added: th
 
 ## Next step
 
-S1: add `app/src/agent/evalset.realworld.js` with the PlanLab and robustness cases (pending allowed), a suite `test:agent-realworld` in CI, failing first. Claim the files with `node tools/coord.mjs claim` before editing.
+S2: ratchet (`versions/ratchet.json` + `scripts/test-agent-ratchet.mjs`), guard the core / broad / dashboard / real-world pass counts; a drop or a lost case is red. S1 done (see the status table). S3/S4 wait for ag-skedy (agent.js / Models tab).
