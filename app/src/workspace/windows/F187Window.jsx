@@ -13,6 +13,7 @@ import { BIM_RIBBON, APP_MENU, DOCKS, VIEW_TABS, VIEW_TOOLS, cleanLayout, DEFAUL
 import { MAX_BYTES } from '../logic/ifcBind.js';
 import { openIfc as openInWorker, LICENCE } from '../../bim/ifcClient.js';
 import { demoFile, sampleEvent, MODEL_SAMPLES } from '../../projects/demoFiles.js';
+import SampleChoice from './SampleChoice.jsx';
 import { VIEWS, RENDER_MODES, SEL_MODES, combineSel } from '../../bim/scene3d.js';
 import Bim3dView, { ROTATE_TYPES } from './Bim3dView.jsx';
 import BimMenu from './BimMenu.jsx';
@@ -145,7 +146,15 @@ export default function F187Window({ api, props }) {
   const [settings, setSettingsState] = React.useState(() => cleanSettings(prefs.get('settings', null)));
   const saveSettings = (x) => { const c = cleanSettings(x); prefs.set('settings', c); setSettingsState(c); setMsg(tr('ws.bim.settings_saved')); };
   // the BIM project name (Rename Project): kept on the project (undoable) when one is open, else for this session only
-  const ext = (p && api.ext('F187')) || null, [localName, setLocalName] = React.useState('');
+  const ext = (p && api.ext('F187')) || null, [localName, setLocalName] = React.useState(''), [askSample, setAskSample] = React.useState(false);
+  // a project that names a shipped sample model (the Model demo building, ext.F187.sample) opens it by itself; only names on the sample list are fetched
+  const sampleIfc = ext && Object.values(MODEL_SAMPLES).includes(ext.sample) ? ext.sample : '';
+  const autoKey = sampleIfc ? ((active && active.id) || '') + '|' + sampleIfc : '', autoDone = React.useRef('');
+  React.useEffect(() => { // once per project: a model closed by hand stays closed
+    if (!autoKey || autoDone.current === autoKey) return;
+    autoDone.current = autoKey;
+    if (!model) demoFile('model', sampleIfc).then(f => openIfc(sampleEvent(f)), x => setErr(x.message));
+  }, [autoKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const bimName = (ext && ext.name) || localName || (model && model.data.spatial && model.data.spatial.name) || (model ? model.name.replace(/.ifc$/i, '') : '');
   const rename = (n) => { if (p) api.setExt('F187', { ...(ext || {}), name: n }, tr('ws.bim.rename_label', { n })); else setLocalName(n); setMsg(tr('ws.bim.renamed', { n })); };
   const byId = React.useMemo(() => new Map(model ? model.data.index.map(e => [e.id, e]) : []), [model]);
@@ -394,7 +403,7 @@ export default function F187Window({ api, props }) {
   };
   const centre = () => {
     if (busy) return <p className="bim-busy" role="status" data-testid="bim-busy">{tr('ws.bim.opening', { f: busy })} <button type="button" className="bim-btn" data-testid="bim-cancel-open" onClick={() => opening.current && opening.current.abort()}>{tr('ws.bim.cancel')}</button></p>;
-    if (!model) return <div className="bim-empty"><b>{tr('ws.bim.no_model_t')}</b><span>{tr('ws.bim.no_model')}</span><button type="button" className="bim-btn" data-testid="bim-open-ifc" onClick={() => ifcRef.current && ifcRef.current.click()}>{tr('ws.bim.open_ifc')}</button><button type="button" className="bim-btn" data-testid="bim-open-sample" onClick={() => demoFile('model', MODEL_SAMPLES.ifc).then(f => openIfc(sampleEvent(f)), x => setErr(x.message))}>{tr('ws.bim.open_sample')}</button></div>;
+    if (!model) return <div className="bim-empty"><b>{tr('ws.bim.no_model_t')}</b><span>{tr('ws.bim.no_model')}</span><button type="button" className="bim-btn" data-testid="bim-open-ifc" onClick={() => ifcRef.current && ifcRef.current.click()}>{tr('ws.bim.open_ifc')}</button><button type="button" className="bim-btn" data-testid="bim-open-sample" onClick={() => setAskSample(true)}>{tr('ws.bim.open_sample')}</button>{askSample ? <SampleChoice api={api} what="ifc" note="ws.msample.note_ifc" onHere={f => openIfc(sampleEvent(f))} onError={setErr} onClose={() => setAskSample(false)} /> : null}</div>;
     if (lay.view !== VIEW_TABS[0] && lay.view !== SV && lay.view !== ORTHO && !ccView) return <p className="bim-note">{tr('ws.bim.view_later', { v: lay.view })}</p>;
     const ov = lay.view === SV && p && cpm && day4 != null ? overlayAt(p, cpm, startIso, day4) : null;
     return <>{ov ? <p className="bim-sv" data-testid="bim-sv" role="status">{tr('ws.bim.sv_line', { w: ov.week, m: ov.month, p: ov.pct })} · <span title={tr('ws.bim.stage', { c: tr('ws.bim.t_completed_cost'), s: 'B3', r: 'BIM-190' })}>{tr('ws.bim.t_completed_cost_none')}</span> · {play.date}</p> : lay.view === SV ? <p className="bim-sv" data-testid="bim-sv">{tr('ws.bim.sv_noproj')}</p> : null}

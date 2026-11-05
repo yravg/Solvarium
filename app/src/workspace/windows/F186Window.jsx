@@ -6,7 +6,8 @@ import React from 'react';
 import { tr, addStrings, useLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/gen.js';
 import { Sec, Btn, Chip, Check, Kpi, useAppRev } from './c04kit.jsx';
-import { demoFile, sampleEvent, MODEL_SAMPLES } from '../../projects/demoFiles.js';
+import { sampleEvent } from '../../projects/demoFiles.js';
+import SampleChoice from './SampleChoice.jsx';
 import { boqRows, guessMapping, mappingKey, scopeFromRows, zoneSetsFrom, createRelations } from '../../analysis/gen/boq.js';
 
 addStrings(strings);
@@ -20,7 +21,7 @@ export default function F186Window({ api }) {
   const p = api.project(), saved = (p && api.ext('F186')) || null;
   const prefs = React.useMemo(() => api.prefs('F186'), [api]);
   const [book, setBook] = React.useState(null), [map, setMap] = React.useState(null), [found, setFound] = React.useState(false);
-  const [rel, setRel] = React.useState({}), [err, setErr] = React.useState(''), [msg, setMsg] = React.useState('');
+  const [rel, setRel] = React.useState({}), [err, setErr] = React.useState(''), [msg, setMsg] = React.useState(''), [askSample, setAskSample] = React.useState(false);
   const fileRef = React.useRef(null);
 
   const head = book ? book.rows[0] : [];
@@ -56,7 +57,8 @@ export default function F186Window({ api }) {
         <p>{tr('ws.gen.empty')}</p>
         {saved ? <p data-testid="f186-on-project">{tr('ws.gen.on_project', { n: saved.scope.length, z: saved.zoneSets.length, r: nRel(saved.zoneSets), file: saved.boq.file })}</p> : null}
         <Btn kind="primary" data-testid="f186-open" onClick={() => fileRef.current && fileRef.current.click()}>{tr('ws.gen.open')}</Btn>
-        <Btn data-testid="f186-sample" onClick={() => demoFile('model', MODEL_SAMPLES.boq).then(f => open(sampleEvent(f)), x => setErr(x.message))}>{tr('ws.gen.sample')}</Btn>
+        <Btn data-testid="f186-sample" onClick={() => setAskSample(true)}>{tr('ws.gen.sample')}</Btn>
+        {askSample ? <SampleChoice api={api} what="boq" note="ws.msample.note_boq" onHere={f => open(sampleEvent(f))} onError={setErr} onClose={() => setAskSample(false)} /> : null}
       </Sec> : <>
         <div className="c4-row" data-testid="f186-head">
           <Kpi label={tr('ws.gen.file')} value={book.name} /><Kpi label={tr('ws.gen.sheet')} value={book.sheet} /><Kpi label={tr('ws.gen.rows')} value={book.rows.length} />

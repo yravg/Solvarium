@@ -47,6 +47,8 @@ export const CATALOG = [
   { key: 'sample-datacentre', code: 'SMP-DC', name: 'Data-centre build', shelf: 'demos', industry: 'Industrial · data centre · Spider source', desc: '54 activities, 4 data halls, 5-level commissioning. Opens with a Spider source (Spider RSC).', sample: 'datacentre', location: 'Sample' },
   { key: 'sample-software', code: 'SMP-SW', name: 'Software release', shelf: 'demos', industry: 'Software · release train', desc: '57 activities, 6 epics, QA cycles, go / no-go gate, hypercare.', sample: 'software', location: 'Sample' },
   { key: 'sample-harbour', code: 'SMP-HV', name: 'Harbour Viaduct', shelf: 'demos', industry: 'Construction · bridge refurbishment', desc: '258 activities, 13 zones, 4 crews, two bearing batches, 6-day week.', sample: 'harbour', location: 'Sample' },
+  // Model tab sample (projects/modelSample.js): recipes, IFC baseline, BoQ zones and BIM links on one building; the BIM workspace opens its model by itself
+  { key: 'sample-model', code: 'SMP-MDL', name: 'Model demo building', shelf: 'demos', industry: 'Construction · BIM and ALICE', desc: 'Two-storey frame, 31 IFC elements, 7 ALICE recipes, 98 activities; BoQ zones and every element linked for 4D. Try the Model tab on it.', model: true, location: 'Sample' },
   // XLG-238 synthetic demos of the Solvarium for Excel add-in (projects/xlgDemos.js): every ribbon command of the three ADD-IN tabs shows numbers on one of them
   { key: 'xlg-vessel', code: 'XLG-VSL', name: 'Offshore campaign (vessel workbook)', shelf: 'demos', industry: 'Offshore · Excel vessel Gantt', desc: 'Vessel workbook (.xlsm): HLV, DSV and PLV rows, 40 bars on 6 platforms, Name Manager, NTP sheet, field coordinates. One sequence break, two SIMOPS.', xlg: 'vessel', location: 'Sample' },
   { key: 'xlg-dsv', code: 'XLG-DSV', name: 'DSV tie-in campaign', shelf: 'demos', industry: 'Offshore · DSV book', desc: 'Five sealines and the demob from the DSV book: hourly Gantt, cut-offs, logbook, charter, dashboard, registers. Excel book only: no seeded baseline, scenarios, alerts or risks.', scope: 'excel', xlg: 'dsv', location: 'Sample' },
@@ -202,6 +204,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
     if (entry.key === 'blank') return blankProject(E);
     if (entry.dataset) return E.datasets[entry.dataset]();
     if (entry.sample) return (await import('./samples.js')).buildSample(entry.sample);
+    if (entry.model) return (await import('./modelSample.js')).buildModelDemo();
     if (entry.xlg) return (await import('./xlgDemos.js')).buildXlgDemo(entry.xlg);
     if (entry.spiderJson) {
       const text = await fetchText(entry.spiderJson);
