@@ -12,6 +12,7 @@ import { downloadFile } from '../../util/download.js';
 import { BIM_RIBBON, APP_MENU, DOCKS, VIEW_TABS, VIEW_TOOLS, cleanLayout, DEFAULT_LAYOUT, LAYOUT_KIND } from '../logic/bimRibbon.js';
 import { MAX_BYTES } from '../logic/ifcBind.js';
 import { openIfc as openInWorker, LICENCE } from '../../bim/ifcClient.js';
+import { demoFile, sampleEvent, MODEL_SAMPLES } from '../../projects/demoFiles.js';
 import { VIEWS, RENDER_MODES, SEL_MODES, combineSel } from '../../bim/scene3d.js';
 import Bim3dView, { ROTATE_TYPES } from './Bim3dView.jsx';
 import BimMenu from './BimMenu.jsx';
@@ -393,7 +394,7 @@ export default function F187Window({ api, props }) {
   };
   const centre = () => {
     if (busy) return <p className="bim-busy" role="status" data-testid="bim-busy">{tr('ws.bim.opening', { f: busy })} <button type="button" className="bim-btn" data-testid="bim-cancel-open" onClick={() => opening.current && opening.current.abort()}>{tr('ws.bim.cancel')}</button></p>;
-    if (!model) return <div className="bim-empty"><b>{tr('ws.bim.no_model_t')}</b><span>{tr('ws.bim.no_model')}</span><button type="button" className="bim-btn" data-testid="bim-open-ifc" onClick={() => ifcRef.current && ifcRef.current.click()}>{tr('ws.bim.open_ifc')}</button></div>;
+    if (!model) return <div className="bim-empty"><b>{tr('ws.bim.no_model_t')}</b><span>{tr('ws.bim.no_model')}</span><button type="button" className="bim-btn" data-testid="bim-open-ifc" onClick={() => ifcRef.current && ifcRef.current.click()}>{tr('ws.bim.open_ifc')}</button><button type="button" className="bim-btn" data-testid="bim-open-sample" onClick={() => demoFile('model', MODEL_SAMPLES.ifc).then(f => openIfc(sampleEvent(f)), x => setErr(x.message))}>{tr('ws.bim.open_sample')}</button></div>;
     if (lay.view !== VIEW_TABS[0] && lay.view !== SV && lay.view !== ORTHO && !ccView) return <p className="bim-note">{tr('ws.bim.view_later', { v: lay.view })}</p>;
     const ov = lay.view === SV && p && cpm && day4 != null ? overlayAt(p, cpm, startIso, day4) : null;
     return <>{ov ? <p className="bim-sv" data-testid="bim-sv" role="status">{tr('ws.bim.sv_line', { w: ov.week, m: ov.month, p: ov.pct })} · <span title={tr('ws.bim.stage', { c: tr('ws.bim.t_completed_cost'), s: 'B3', r: 'BIM-190' })}>{tr('ws.bim.t_completed_cost_none')}</span> · {play.date}</p> : lay.view === SV ? <p className="bim-sv" data-testid="bim-sv">{tr('ws.bim.sv_noproj')}</p> : null}

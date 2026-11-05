@@ -3,7 +3,7 @@ const S = {
   'ws.gen.no_project': ['Open a project first: the BoQ becomes the generator input of the open project.', 'Buka proyek dulu: BoQ menjadi masukan generator untuk proyek yang terbuka.'],
   'ws.gen.empty_t': ['No bill of quantities yet', 'Belum ada bill of quantities'],
   'ws.gen.empty': ['Open a .csv or .xlsx bill of quantities. The columns are found by their header names; building, level, zone or section columns become zone sets.', 'Buka bill of quantities .csv atau .xlsx. Kolom dikenali dari nama judulnya; kolom gedung, lantai, zona atau seksi menjadi set zona.'],
-  'ws.gen.open': ['Open a BoQ', 'Buka BoQ'], 'ws.gen.open_other': ['Open another BoQ', 'Buka BoQ lain'],
+  'ws.gen.open': ['Open a BoQ', 'Buka BoQ'], 'ws.gen.open_other': ['Open another BoQ', 'Buka BoQ lain'], 'ws.gen.sample': ['Open the sample BoQ', 'Buka BoQ contoh'],
   'ws.gen.file': ['File', 'Berkas'], 'ws.gen.sheet': ['Sheet', 'Sheet'], 'ws.gen.rows': ['Rows', 'Baris'], 'ws.gen.saved_map': ['Saved mapping', 'Pemetaan tersimpan'], 'ws.gen.found': ['found', 'ditemukan'],
   'ws.gen.cols': ['Columns', 'Kolom'], 'ws.gen.cols_saved': ['Mapping saved for this BoQ layout; it is used again when a BoQ with the same headers is opened.', 'Pemetaan tersimpan untuk tata letak BoQ ini; dipakai lagi saat BoQ dengan judul kolom yang sama dibuka.'],
   'ws.gen.field': ['Field', 'Bidang'], 'ws.gen.column': ['Column in the BoQ', 'Kolom di BoQ'], 'ws.gen.first': ['First value', 'Nilai pertama'], 'ws.gen.none': ['(none)', '(tidak ada)'],

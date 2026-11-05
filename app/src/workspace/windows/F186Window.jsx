@@ -6,6 +6,7 @@ import React from 'react';
 import { tr, addStrings, useLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/gen.js';
 import { Sec, Btn, Chip, Check, Kpi, useAppRev } from './c04kit.jsx';
+import { demoFile, sampleEvent, MODEL_SAMPLES } from '../../projects/demoFiles.js';
 import { boqRows, guessMapping, mappingKey, scopeFromRows, zoneSetsFrom, createRelations } from '../../analysis/gen/boq.js';
 
 addStrings(strings);
@@ -55,6 +56,7 @@ export default function F186Window({ api }) {
         <p>{tr('ws.gen.empty')}</p>
         {saved ? <p data-testid="f186-on-project">{tr('ws.gen.on_project', { n: saved.scope.length, z: saved.zoneSets.length, r: nRel(saved.zoneSets), file: saved.boq.file })}</p> : null}
         <Btn kind="primary" data-testid="f186-open" onClick={() => fileRef.current && fileRef.current.click()}>{tr('ws.gen.open')}</Btn>
+        <Btn data-testid="f186-sample" onClick={() => demoFile('model', MODEL_SAMPLES.boq).then(f => open(sampleEvent(f)), x => setErr(x.message))}>{tr('ws.gen.sample')}</Btn>
       </Sec> : <>
         <div className="c4-row" data-testid="f186-head">
           <Kpi label={tr('ws.gen.file')} value={book.name} /><Kpi label={tr('ws.gen.sheet')} value={book.sheet} /><Kpi label={tr('ws.gen.rows')} value={book.rows.length} />
