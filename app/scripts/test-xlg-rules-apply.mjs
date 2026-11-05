@@ -34,8 +34,8 @@ ok(core0.schemes['Operator B DWTS 2026'].length === 18, 'scheme Operator B DWTS 
 const bad = A.resolveBindings([{ id: 'X-01', rule: null, engine: 'spider-rsc', value: { field: 'nope' } }, { id: 'X-02', rule: null, engine: 'qux', value: {} }, { id: 'X-03', rule: null, engine: 'p6', value: { colour: 'red' } }], rules, core);
 ok(bad.unresolved === 3 && /not allowed/.test(bad.rows[0].reason) && /not in core 2026.10/.test(bad.rows[1].reason) && /no setting colour/.test(bad.rows[2].reason), 'an invalid value, a missing engine and an unknown setting are unresolved');
 const opts = A.optionsOf(A.resolveBindings(binds, rules, core).rows, D.SOURCES);
-ok(opts['p6.critical'] === 'CT_DrivPath' && opts['p6.progress'] === 'Retained logic' && opts['spider-rsc.field'] === 'start' && opts['spider-cpm.profile'] === 'spider',
-  'PFCC sets P6 longest path + retained logic, Spider minute CPM and RSC priority start');
+ok(opts['p6.critical'] === 'CT_DrivPath' && opts['p6.progress'] === 'Retained logic' && opts['spider-rsc.field'] === 'alapFinish' && opts['spider-cpm.profile'] === 'spider',
+  'PFCC sets P6 longest path + retained logic, Spider minute CPM and RSC priority least float');
 ok(opts['register.driver'] === 'P6 R14' && A.resolveDriver(D.SOURCES).file === 'PFCC_DWTS_R14.xer', 'the driver resolves to P6 R14 (latest approved DWTS, not R13)');
 ok(eq(opts['risk.run'], { iterations: 1000, seed: 42, p: 80 }), 'risk run: P80, 1,000 iterations, seed 42');
 

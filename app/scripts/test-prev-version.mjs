@@ -75,14 +75,14 @@ await t('Spider: a chosen version of the project gives the order; the open versi
   eq(['A', 'B', 'C'].map(c => day(sr(), c)).join(' '), '01-01 01-02 01-03', 'without the option: A Mon, B Tue, C Wed');
   const r = await run(h, { method: 'previous', previousVersion: cuts[0].id });
   eq([r.status, r.engineRun], ['ok', 'spider-advance'], 'the run is recorded');
-  eq(['A', 'B', 'C'].map(c => day(sr(), c)).join(' '), '01-01 01-04 01-02', 'with version 1 from the store: A Mon, C Tue-Wed, B Thu');
+  eq(['A', 'B', 'C'].map(c => day(sr(), c)).join(' '), '01-01 01-02 01-03', 'with version 1 from the store: A Mon, B Tue, C Wed (the changed C falls to its least-float slot)');
   ok(plain.status === 'ok', 'baseline ran');
 });
 await t('Spider: the version is levelled with the choice saved with it', async () => {
   const { h, store, cuts } = await openWith([spmk(8), spmk(16)]);
   saveSpiderCalc(store, cuts[0].id, { profile: 'spider', level: { on: true, field: 'alapStart', direction: 'desc', variant: 'advance' } });
   const v1 = (await store.loadVersion(cuts[0].id)).project;
-  const want = runSpiderLevel(spmk(16), { previous: previousVersionOf(runSpiderLevel(v1, { field: 'alapStart', direction: 'desc', variant: 'advance' })) });
+  const want = runSpiderLevel(spmk(16), { field: 'alapFinish', direction: 'asc', previous: previousVersionOf(runSpiderLevel(v1, { field: 'alapStart', direction: 'desc', variant: 'advance' })) });
   await run(h, { method: 'previous', previousVersion: cuts[0].id });
   const got = h.app.spiderRunOf(h.app.leveled);
   eq(['A', 'B', 'C'].map(c => got.rows.get(c).S), ['A', 'B', 'C'].map(c => want.rows.get(c).S), 'same starts as the engine given the version\'s own saved choice (cross-check)');
@@ -159,7 +159,7 @@ await t('file: a Spider project file gives the same order as the same version fr
   ok(rd.ok && rd.project.activities.length === 3, 'the file is read: ' + JSON.stringify(rd.error || rd.project.activities.length));
   const r = await run(h, { method: 'previous', previousFile: 'v1.json' });
   eq([r.status, r.engineRun], ['ok', 'spider-advance'], 'the run is recorded');
-  eq(['A', 'B', 'C'].map(c => day(h.app.spiderRunOf(h.app.leveled), c)).join(' '), '01-01 01-04 01-02', 'with the file: A Mon, C Tue-Wed, B Thu (as with version 1 from the store)');
+  eq(['A', 'B', 'C'].map(c => day(h.app.spiderRunOf(h.app.leveled), c)).join(' '), '01-01 01-02 01-03', 'with the file: A Mon, B Tue, C Wed (as with version 1 from the store)');
 });
 await t('file: a file that was not read, or an unreadable one, aborts the run', async () => {
   const { h } = await openWith([spmk(16)]);

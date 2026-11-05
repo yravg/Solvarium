@@ -3,7 +3,7 @@
 //   export column -> spiderSource (full and reduced) -> priorityModel.relativeValues -> levelRun (always, no option: PRD 6.9 "always observed") -> -> priorityModel.relative -> spiderRsc serial list
 // Hand calculation (synthetic Spider JSON, scripts/spider-synth.mjs: Monday 2024-01-01, CAL = Mon-Fri 08-12 + 13-17, RX capacity 1 shared by A and D):
 //   A 8 h, no predecessor, early start Mon 08:00.  P 4 h -> D 8 h: D logic start Mon 13:00.
-//   Default (field = early start): A Mon 08:00 > 17:00, D waits -> Tue 08:00 > 17:00.
+//   Default (field = least float / AlapFin, F163): D Mon 13:00 > Tue 12:00, A after it (Tue 13:00 > Wed 12:00); with field = early start the old order was A first.
 //   D relative 1 (outranks the field): D first from Mon 13:00, 8 h = 4 h Mon + 4 h Tue -> Mon 13:00 > Tue 12:00; A needs 8 h and cannot run into D, so it starts
 //   at D's finish Tue 12:00 -> rolls to Tue 13:00 -> Tue 13:00 > Wed 12:00.  P stays Mon 08:00 > 12:00 (the value is not propagated to predecessors).
 // ASSUMED (no Spider export in hand carries a non-empty f_PriorRelative; every probe has it empty): the value is a number, higher first, negative allowed, and
@@ -66,7 +66,7 @@ await t('relativeValues: nonzero numbers only, per activity, null when none', ()
 
 await t('levelling: a file with f_PriorRelative levels D first with no option (hand-computed); no value or all-zero = the old plan byte for byte', () => {
   const O = { method: 'standard' }, absent = levelWith(proj({}), O), on = levelWith(proj({ D: '1' }), O);
-  eq(AD(absent.run), DEFAULT, 'default: A first, D Tue');
+  eq(DA(absent.run), D_FIRST, 'default (least float): D first, A after');
   eq(DA(on.run), D_FIRST, 'D outranks the field (Mon 13:00 > Tue 12:00), A after it (Tue 13:00 > Wed 12:00)');
   eq(sfl(on.run, 'P'), '2024-01-01 08:00 > 2024-01-01 12:00', 'P (predecessor of D) is not pulled: it does not propagate');
   eq(allSF(levelWith(proj({ D: '0' }), O).run), allSF(absent.run), 'value 0: unchanged');
