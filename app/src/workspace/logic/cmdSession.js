@@ -393,7 +393,7 @@ export function createSession(env = {}) {
     },
     SM_CREATERESDEPS: () => {
       const P = cur(); if (!P.spiderSource) fail('needs a Spider source: the resource dependencies come from the Spider RSC run');
-      const run = runSpiderLevel(sourceFor(P), { variant: 'advance', field: 'start', direction: 'asc' }); if (!run.ok) fail(run.error);
+      const run = runSpiderLevel(sourceFor(P), { variant: 'advance', field: 'alapFinish', direction: 'asc' }); if (!run.ok) fail(run.error);
       const have = new Set(); for (const a of P.activities) for (const p of a.preds || []) have.add(p.id + '>' + a.id);
       let n = 0;
       edit(Q => { Q.activities = Q.activities.map(a => { const add = run.links.filter(l => (l.succ || l.to) === a.id).map(l => l.pred || l.from).filter(pid => !have.has(pid + '>' + a.id)); if (!add.length) return a; n += add.length; return { ...a, preds: [...(a.preds || []), ...add.map(id => ({ id, type: 'FS', lag: 0 }))] }; }); return Q; });
@@ -433,7 +433,7 @@ export function createSession(env = {}) {
     const given = st.pos[0], level = given === undefined || given === '' ? undefined : Number(given);
     if (level !== undefined && !(Number.isInteger(level) && level >= 0)) fail('level must be a whole number >= 0 (the WBS depth of a phase), not "' + given + '"');
     if (P.spiderSource) { // fix the skills of the levelled plan: one resource per skill within a WBS phase
-      const run = runSpiderLevel(sourceFor(P), { variant: 'advance', field: 'start', direction: 'asc' }); if (!run.ok) fail(run.error);
+      const run = runSpiderLevel(sourceFor(P), { variant: 'advance', field: 'alapFinish', direction: 'asc' }); if (!run.ok) fail(run.error);
       const r = fixSkills(P, new Map(run.net.tasks.map((tk, i) => [tk.code, run.res.assigned[i]])), { level, starts: new Map(run.net.tasks.map(tk => [tk.code, run.rows.get(tk.code).S])) });
       if (r.fixed) edit(() => r.project);
       notes.push(r.fixed ? r.fixed + ' skill demands fixed to resources, ' + r.plan.rows.filter(x => x.changed).length + ' changed' : 'no skill demand to fix');

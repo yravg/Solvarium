@@ -318,7 +318,21 @@ export function networkFromSpider(input, { unit = 60000, forced = null, cpmPools
     if (timed && factS != null && factF != null && factS <= dataDate && factF <= dataDate) {
       status = 'Complete'; actStart = factS; actEnd = factF; durU = 0;
     } else if (timed && factS != null && factF == null && factS <= dataDate) {
-      status = 'Active'; actStart = factS; // DurPlan is already the remaining duration (DurSum = DurPlan + DurFact)
+      // F162: all the volume is done (VolFact == VolPlan > 0) but the scenario export dropped FactFin: Spider shows it finished, not
+      // re-planned. The finish is FactStart + DurFact working hours on the effective calendar. The recorded actual duration (DurFact > 0)
+      // separates it from a synthetic half-done row that stores no actual duration: a completed activity has run, so it has DurFact.
+      // ASSUMED (fit on drl only, the one Spider row that completes without FactFin, seen in the 9 exp/opt/pes .003-.005 copies): VolPlan is
+      // the REMAINING volume (trn road .005: VolPlan 1650 + VolFact 350 = VolSum 2000), so VolFact == VolPlan is not a semantic "done"; the
+      // scenario copy keeps a stale VolPlan / DurPlan for drl while Spider's own export of that copy shows it finished. Both this guard and the
+      // whole-day rounding below reproduce Spider's 01/08 18:00 on those 9 rows; a second sample of this case would confirm or refute them.
+      if (nm(a.VolPlan) > 0 && nm(a.VolFact) === nm(a.VolPlan) && nm(a.DurFact) > 0) {
+        status = 'Complete'; actStart = factS;
+        // The finish falls at the end of the last working day the activity touched, so DurFact is rounded up to a
+        // whole working day of the effective calendar (drl: 56 h over a 6-day span -> 6 x 10 h = 60 h -> 18:00, not the
+        // 14:00 that the net 56 h gives). A DurFact that is already whole days (the F162 probe, 16 h on 8 h days) is unchanged.
+        const hpd = calMeta[cal].hoursPerDay || 8;
+        actEnd = cals[cal].add(factS, Math.round(Math.ceil(nm(a.DurFact) / hpd) * hpd * U), false); durU = 0;
+      } else { status = 'Active'; actStart = factS; } // DurPlan is already the remaining duration (DurSum = DurPlan + DurFact)
     }
     const cstr = [];
     const sd = ms(a.StartDir), fd = ms(a.FinDir);

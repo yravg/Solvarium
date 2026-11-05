@@ -246,7 +246,7 @@ export function makeRunCtx(prep, opts = {}) {
   const nGroups = useCorr ? (cfg.groups || []).length : 0;
   const M = modelled.length;
   // review F58 B: opts.spiderRsc levels every iteration with the Spider RSC kernel (Spider projects of SPIDER_RSC_MAX activities or fewer, no branches); otherwise opts.rc (AIRL) applies
-  const sp = opts.spiderRsc ? (prep.branches.length ? { ok: false, why: 'branches' } : spiderSamplerFor(project, opts.startDate)) : null;
+  const sp = opts.spiderRsc ? (prep.branches.length ? { ok: false, why: 'branches' } : spiderSamplerFor(project, opts.startDate, opts.spiderLevel)) : null;
   if (sp && sp.ok) opts = { ...opts, rc: true, spiderRscOn: sp };
   const kern = sp && sp.ok ? { ok: false, reason: 'Spider RSC per iteration' } : opts.rc ? { ok: false, reason: 'resource-constrained iterations' } : opts.engine === 'solveCPM' ? { ok: false, reason: 'solveCPM requested' } : buildKernel(project);
   const num = kern.ok ? Int32Array : Float64Array;
@@ -309,9 +309,16 @@ export function makeRunCtx(prep, opts = {}) {
 const kernelSolver = (kern, rcx) => ({ ES: kern.ES, EF: kern.EF, S: kern.S, F: kern.F, crit: kern.crit, solve() { kern.solve(rcx.D, rcx.REM); } });
 
 // The reference path: the engine's own per-iteration CPM (or AIRL when opts.rc), exactly as before the kernel.
+// F151: opts.order is the adopted AIRL order (SolvaOpt / a stored best order); it replays through plain airl on the sampled durations, LST without one.
+function adoptOrder(project, order) {
+  if (!Array.isArray(order) || !order.length) return makeOrder(project, 'LST');
+  const seen = new Set(order);
+  const rest = project.activities.filter(a => !seen.has(a.id)).map(a => a.id); // conditional-branch fragnets exist only in the prepared project
+  return rest.length ? order.concat(rest) : order;
+}
 function engineSolver(prep, rcx, opts) {
   const { project, byId } = prep, acts = project.activities, n = acts.length, ids = acts.map(a => a.id);
-  const priority = opts.rc ? makeOrder(project, 'LST') : null;
+  const priority = opts.rc ? adoptOrder(project, opts.order) : null;
   const out = { ES: new Int32Array(n), EF: new Int32Array(n), S: new Int32Array(n), F: new Int32Array(n), crit: new Uint8Array(n) };
   out.solve = () => {
     const ov = {};
