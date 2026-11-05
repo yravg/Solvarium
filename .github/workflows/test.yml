@@ -351,6 +351,7 @@ jobs:
       - run: npm run test:xlg
       # Spider resource-constrained scheduling (RSC Advance) on the minute CPM: synthetic hand-computed levelling (real exports are optional and skip here)
       - run: npm run test:spider-rsc
+      - run: npm run test:spider-best
       - run: npm run test:spider-varload
       # availability periods (F57, W-04): the leveller, its verifier and the day-grid adapter use the Number of the period (5 -> 3 mid-project, repeats, raised Number); synthetic
       - run: npm run test:spider-avail

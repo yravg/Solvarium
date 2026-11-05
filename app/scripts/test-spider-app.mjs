@@ -361,7 +361,7 @@ t('Spider parity of a levelled export: the RSC plan against the exported (levell
   const r = spiderParityRsc(project);
   eq(r.state, 'passed', 'the levelled plan reproduces the exported dates');
   eq(r.activities.join('/') + ' ' + r.fields.ES.join('/') + ' ' + r.fields.EF.join('/'), '4/4 4/4 4/4', 'four activities, start and finish 4/4');
-  eq(r.options.field + ' ' + r.options.direction, 'start asc', 'reproduced with the default priority field');
+  eq(r.options.field + ' ' + r.options.direction, 'alapFinish asc', 'reproduced with the default priority field');
   eq(r.project.map(x => x.f + ':' + x.ok).join(), 'finish:true,duration:true', 'project finish and duration (the levelled plan\'s executing time, 32 h)');
   eq(spiderParity(project).state, 'failed', 'the unlevelled CPM does NOT match this file (A starts Monday there): the CPM card alone would call it a failure');
   const { project: bad } = SP.spiderToProject(lev({ D: { AsapStart: sd(2024, 1, 3, 8), AsapFin: sd(2024, 1, 3, 17) } }));

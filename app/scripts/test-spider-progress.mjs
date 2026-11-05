@@ -78,6 +78,20 @@ t('completed: FactStart and FactFin on or before the data date stay on those act
   eq(iso(net.dataDate), WED, 'data date is CurTime');
 });
 
+t('completed without FactFin (F162): all the volume is done and FactFin is missing, the activity is finished at FactStart + DurFact working hours, not re-planned', () => {
+  const { row } = run(build({
+    cur: unix(2024, 1, 3, 8), asap: sd(2024, 1, 1, 8),
+    acts: [{ Code: 'P', Name: 'P', Calen: 'CAL', DPH: 'Productivity', DurPlan: '0', VolPlan: '100', VolFact: '100', Unit: 'm2', FactStart: sd(2024, 1, 1, 8), DurFact: '16' }, act('Q', 8)],
+    links: [link('P', 'Q')],
+  }));
+  const P = row('P'), Q = row('Q');
+  eq(P.status, 'Complete', 'P is completed (volume done, no FactFin)');
+  eq(P.actStart, MON, 'P actStart is FactStart');
+  eq(P.actEnd, TUE_END, 'P actEnd is FactStart + DurFact (16 h) on the calendar');
+  eq(P.durH, 0, 'P keeps no remaining duration');
+  eq(Q.ES, WED, 'Q starts at the data date, not after a re-planned P');
+});
+
 t('in progress: DurPlan is the remaining duration; the activity runs from the data date; actStart stays FactStart', () => {
   // Data date Wed 08:00, remaining 24 h = Wed + Thu + Fri on this calendar -> Fri 17:00.
   const { row } = run(build({

@@ -61,7 +61,7 @@ export const COMPANY = {
     ]),
     ...R('eng', [
       ['ENG-01', 'CPM profile', 'Spider minute CPM', 'profile', null, 'PLN-001 7.1'],
-      ['ENG-02', 'Levelling', 'priority start · forward · 1 variant', 'Spider RSC', null, 'PLN-001 7.2'],
+      ['ENG-02', 'Levelling', 'priority least float · forward · 1 variant', 'Spider RSC', null, 'PLN-001 7.2'],
       ['ENG-03', 'Critical (Spider)', 'total float ≤ 0 h', 'effective cal.', null, 'PLN-001 7.3'],
       ['ENG-04', 'P6 critical', 'total float ≤ 0', 'P6 option', ['total float ≤ 0', 'longest path'], 'PLN-001 7.4'],
       ['ENG-05', 'P6 out of sequence', 'progress override', 'P6 option', ['progress override', 'retained logic', 'actual dates'], 'PLN-001 7.5'],
@@ -78,7 +78,7 @@ export const COMPANY = {
   ],
   bindings: B([
     ['ENG-01', 'ENG-01', 'spider-cpm', { profile: 'spider', calendar: 'effective' }, 'Spider source'],
-    ['ENG-02', 'ENG-02', 'spider-rsc', { field: 'start', direction: 'asc', variant: 'advance' }, 'Spider source'],
+    ['ENG-02', 'ENG-02', 'spider-rsc', { field: 'alapFinish', direction: 'asc', variant: 'advance' }, 'Spider source'],
     ['ENG-03', 'ENG-03', 'spider-cpm', { critical: 'tf<=0h' }, 'Spider source'],
     ['ENG-04', 'ENG-04', 'p6', { critical: 'CT_TotFloat', progress: 'Progress override' }, 'P6 driver'],
     ['ENG-05', 'ENG-05', 'p6', { floatType: 'FT_FF' }, 'P6 driver'],
