@@ -347,5 +347,23 @@ console.log('review F58: the levelled plan and Spider\'s scenario files (shipped
   ok(r66.ok && r66.engine === 'spiderRsc' && f66.length && f66.every(x => x > target), 'F66: the run is levelled by the Spider kernel and P(finish <= 08 Feb 2020) is 0% (' + (r66.engine || r66.error) + ')');
 }
 
+console.log('F151: the saved Level options (Spider) and adopted order (AIRL) drive the samples');
+{ const { spiderToProject } = await import('../src/io/spider.js');
+  const { runSpiderLevel, levelledForApp } = await import('../src/analysis/parity/spiderLevel.js');
+  const { build, act, link } = await import('./spider-synth.mjs');
+  // A(16h) and B(8h) share crew R2 (capacity 1); C(8h) follows A, M waits on B and C. field 'start' ties A and B, the shorter
+  // duration B goes first (M at day 4); field 'alapStart' puts the critical A first (M at day 3). The saved option must change the sample.
+  const asg = (op) => ({ OperCode: op, ResCode: 'R2', Number: '1', Load: '100' });
+  const base = spiderToProject(build({ acts: [act('A', 16), act('B', 8), act('C', 8), act('M', 0)], links: [link('A', 'C'), link('B', 'M'), link('C', 'M')], over: { assigns: [asg('A'), asg('B')] } }));
+  const p = base.project, day0 = Date.parse(String(base.meta.day0).slice(0, 10));
+  const lev = runSpiderLevel(p, { field: 'alapStart' });
+  ok(lev.ok, 'F151: runSpiderLevel with a non-default field (alapStart) levels');
+  const plan = levelledForApp(p, lev, { day0 });
+  const det = simulate(p, { inputs: {}, events: [], groups: [], branches: [] }, { iterations: 30, seed: 1, spiderRsc: true, startDate: base.meta.day0, spiderLevel: { field: 'alapStart' } });
+  ok(det.ok && det.engine === 'spiderRsc' && det.finish[0].every(x => x === plan.makespan), `F151: the deterministic sample with the saved option equals the adopted plan (day ${plan.makespan}; got ${det.ok ? det.finish[0][0] : det.error})`);
+  const dDef = simulate(p, { inputs: {}, events: [], groups: [], branches: [] }, { iterations: 30, seed: 1, spiderRsc: true, startDate: base.meta.day0 });
+  ok(dDef.finish[0][0] !== plan.makespan, `F151: the default sampler (day ${dDef.finish[0][0]}) differs from the adopted alapStart plan (day ${plan.makespan})`);
+}
+
 console.log(fails ? `\n✗ ${fails} failed` : '\n✓ Monte Carlo suite passed');
 process.exit(fails ? 1 : 0);
