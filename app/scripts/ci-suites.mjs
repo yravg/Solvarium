@@ -238,6 +238,7 @@ export const NOT_IN_CI = {
   'test:bench-psplib-search': 'benchmark (seeded search) on the owner\'s planlabai_dataset; owner machine',
   'test:bench-spider': 'benchmark on the owner\'s Spider exports (AIRL_SPIDER_BENCH_DIR); owner machine',
   'test:spider-parity': 'nightly Spider parity (golden + rsc on the owner\'s exports, AIRL_SPIDER_DIR + AIRL_SPIDER_MAP; SKIP without); scripts/nightly-local.mjs on the owner machine',
+  'test:spider-parity24': 'Spider parity on the 24 road/CS samples (levelled rows vs Spider\'s own exports; needs the owner\'s Spider pack, AIRL_SPIDER_PACK; SKIP without)',
   // CODE-15 / T-08-14: shortcuts over the suites above (scripts/run-tests.mjs runs them in parallel); every suite they run is its own CI step
   'test:fast': RUNNER, 'test:fast-serial': 'alias of npm test (scripts/run-suites.mjs, the FAST gate one by one); its suites are CI steps',
   'test:g:engine': RUNNER, 'test:g:agent': RUNNER, 'test:g:io': RUNNER, 'test:g:workspace': RUNNER, 'test:g:server': RUNNER, 'test:g:analysis': RUNNER, 'test:g:ui-browser': RUNNER, 'test:g:perf': RUNNER,
