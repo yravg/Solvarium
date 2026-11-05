@@ -712,6 +712,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
     }
     S[i] = c.snapStart(s ?? net.dataDate);
     F[i] = f != null ? c.snapFinish(Math.max(f, S[i])) : durOf(i) > 0 ? c.add(S[i], durOf(i), false) : S[i];
+    if (F[i] < S[i]) S[i] = F[i]; // F167: an inverted hammock (end node precedes start node) collapses to zero length at the end, as Spider stores it
     // ACT-005 satellite: it works where its main works inside its own span, so it pauses where the main pauses (ASSUMED; the span stays the links')
     const m = tasks[i].main, mp = m != null && pieces[m];
     if (mp) {
@@ -896,23 +897,40 @@ export function rscDrag(net, model, opts = {}) {
 
 // ---------------------------------------------------------------------------------------------------------------------------
 // "Optimization (dispatch variants)": SchedMate's own, deterministic stand-in for Spider's Optimization / Optimization Plus. It levels
-// with every priority-field variant (field x ascending / descending, the same kernel) and keeps the shortest project; a tie keeps the
-// first variant in this fixed order. NOT Spider's algorithm: Spider's search scheme is in no export.
+// with every priority-field variant (field x ascending / descending, the same kernel) and keeps the earliest REAL WORK finish (see
+// bestDispatchScore); a tie keeps the least-float rule (alapFinish), then the fewest resource-days. NOT Spider's algorithm: Spider's
+// search scheme is in no export.
 // What the exports say (HANDOFF.md): on identical data Advance and Optimization Plus agree on 5 of 6 projects; the one that differs
 // (the road, 332.92 h -> 317.14 h, -4.7 %) is exactly the schedule of the variant 'alapStart' ascending, so the variants reproduce it.
 // The bridge pair (2135 h -> 1823 h, -14.6 %) is not comparable: the Optimization Plus export has another Prep capacity (8, not 4)
 // and a Prior; on that data the plain kernel already reproduces it 36 of 36.
 export const DISPATCH_VARIANTS = ['start', 'alapStart', 'asapStart', 'alapFinish', 'asapFinish'].flatMap(field => ['asc', 'desc'].map(direction => ({ field, direction })));
+
+// F164: the score a dispatch variant is ranked by. The finish is that of the REAL WORK — a positive-duration task that is not a hammock
+// (a milestone has no duration, a hammock spans its links) — so a Target Finish milestone or a cost-of-delay hammock does not pin every
+// variant to the same date. A tie breaks towards the least-float rule (alapFinish), then fewer resource-days. Shared with rscSearch.js.
+export function bestDispatchScore(net, res, field) {
+  const { tasks } = net, pc = net.cals[net.options.projCal];
+  let rf = -Infinity;
+  for (let i = 0; i < tasks.length; i++) { const t = tasks[i]; if (t.type === 'hammock' || t.dur <= 0 || t.status === 'Complete' || res.F[i] == null) continue; if (res.F[i] > rf) rf = res.F[i]; }
+  const realFinish = rf === -Infinity ? res.finish : rf;
+  let resourceDays = 0;
+  for (let i = 0; i < tasks.length; i++) { const t = tasks[i]; if (t.type === 'hammock' || res.S[i] == null || res.F[i] == null || !res.assigned || !res.assigned[i]) continue; const u = res.assigned[i].reduce((s, a) => s + (a.units || 0), 0); resourceDays += u * (pc.idx(res.F[i]) - pc.idx(res.S[i])); }
+  const workingUnits = pc.idx(realFinish) - pc.idx(res.start);
+  return { realFinish, workingUnits, key: [workingUnits, field === 'alapFinish' ? 0 : 1, resourceDays] };
+}
+const cmpKey = (a, b) => { for (let k = 0; k < a.length; k++) { if (a[k] < b[k]) return -1; if (a[k] > b[k]) return 1; } return 0; };
+
 export function bestOfDispatchVariants(net, model, opts = {}) {
   const variants = [];
-  let best = null;
-  const pc = net.cals[net.options.projCal];
+  let best = null, bestKey = null;
   for (const v of DISPATCH_VARIANTS) {
     const res = solveSpiderRsc(net, model, { ...opts, field: v.field, direction: v.direction });
     if (!res.ok) continue;
-    const row = { ...v, name: v.field + (v.direction === 'desc' ? '-' : ''), finish: res.finish, workingUnits: pc.idx(res.finish) - pc.idx(res.start) };
+    const s = bestDispatchScore(net, res, v.field);
+    const row = { ...v, name: v.field + (v.direction === 'desc' ? '-' : ''), finish: res.finish, workingUnits: s.workingUnits, realFinish: s.realFinish };
     variants.push(row);
-    if (!best || row.workingUnits < best.workingUnits) best = { ...row, res };
+    if (!bestKey || cmpKey(s.key, bestKey) < 0) { bestKey = s.key; best = { ...row, res }; }
   }
   return { ok: !!best, best, variants };
 }
