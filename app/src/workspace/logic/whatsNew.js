@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'spider-11', date: '2026-11-06', title: 'Spider parity', entries: [
+    gap(e('F18', 'new', 'Levelling matches Spider by default', 'A Spider project now levels with least float first, as Spider does: on the 24 road and cost samples the levelled finish equals Spider\'s to the second. Best picks the rule by the real work finish, completed work without a recorded finish stays done, and Monte Carlo samples the plan you levelled.',
+      s('F18', 'f18-level', 'Level now uses least float by default; your own saved choice still wins.')), '34 of 424 activity rows still differ from Spider (shared-resource overlap on volume links, resource-feasible late finishes).'),
+  ] },
   { id: 'model-11', date: '2026-11-04', title: 'Model tab', entries: [
     gap(e('SOLIS-MT', 'new', 'Model tab: ALICE and Intelligent Scheduling', 'A new Model tab beside Assure walks the work in seven steps: Scope, Zones, Methods, Generate, Optimize, Compare, 4D / Dashboard. Each step shows its views beside the strip and as sub-tabs under the ribbon; a view opens its window (Recipes on its tab, PlanLab parity on its row, the IFC 4D window). Views not built yet stay greyed with the stage that brings them. The same screens sit on the Import, IFC, Methods, Generate, Optimize and Export toolbars.',
       t('gantt', 'hdr-group-model', 'Open the Model tab.'),
