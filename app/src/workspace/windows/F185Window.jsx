@@ -9,6 +9,7 @@ import { tr, addStrings, useLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/alice.js';
 import { Sec, Btn, Chip, Check, Tabs, useAppRev } from './c04kit.jsx';
 import { readSchedule } from '../../io/readSchedule.js';
+import { demoFile, sampleEvent, MODEL_SAMPLES } from '../../projects/demoFiles.js';
 import { parseRecipeMatrix, recipeWorkbook, csvRows, exportRecipeMatrix } from '../../analysis/alice/recipeMatrix.js';
 import { recipeStatus, copyRecipe, deleteRecipe, updateOp, mergeRecipes, libraryAdd, fromLibrary, recipeGraph, rebuild, setSequences } from '../../analysis/alice/recipeEdit.js';
 import { elementsOf, checkGroups, solveAdjacency } from '../../analysis/alice/adjacency.js';
@@ -77,6 +78,7 @@ export default function F185Window({ api, props }) {
       <div className="c4-body" data-testid="f185">
         <p data-testid="f185-empty">{tr('ws.alice.empty')}</p>
         <Btn kind="primary" data-testid="f185-open" onClick={() => fileRef.current && fileRef.current.click()}>{tr('ws.alice.open')}</Btn>
+        <Btn data-testid="f185-sample" onClick={() => demoFile('model', MODEL_SAMPLES.recipes).then(f => open(sampleEvent(f)), x => setMsg(x.message))}>{tr('ws.alice.sample')}</Btn>
         <input ref={fileRef} type="file" hidden accept=".csv,.xlsx,.xlsm" onChange={open} />
         {p ? <>
           <p>{tr('ws.alice.auto_note')}</p>
