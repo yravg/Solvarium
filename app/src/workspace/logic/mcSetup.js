@@ -56,8 +56,8 @@ export function fixedPathProject(project) {
   return { ok: true, term, path: [...link.keys(), cur.id], project: { ...project, activities: project.activities.map(a => ({ ...a, preds: link.has(a.id) ? [link.get(a.id)] : [] })) } };
 }
 const portable = (p) => ({ name: p.name, activities: p.activities, calendars: p.calendars, defaultCal: p.defaultCal, horizon: p.horizon, dataDate: p.dataDate, resources: p.resources || [], dayCost: p.dayCost, ...(p.spiderSource ? { spiderSource: p.spiderSource } : {}) });
-/** What startSimulation takes: { project, cfg, opts } (or { ok: false, error }). startIso: the project start; with it, mode RCS on a Spider project levels each iteration with the Spider kernel (review F58 B). */
-export function payloadOf(project, setup = setupOf(project), startIso = null) {
+/** What startSimulation takes: { project, cfg, opts } (or { ok: false, error }). startIso: the project start; with it, mode RCS on a Spider project levels each iteration with the Spider kernel (review F58 B). order / spiderLevel: F151, the adopted AIRL order and the saved Spider Level options, so the samples re-level the plan on screen. */
+export function payloadOf(project, setup = setupOf(project), startIso = null, order = null, spiderLevel = null) {
   let p = project, cfg = buildCfg(project, setup);
   // Basic Values (Spider Monte Carlo settings): the installation version is scheduled with the optimistic / pessimistic values of the inputs (most likely = the plan as it is); the draws still come from cfg
   if (setup.basic === 'o' || setup.basic === 'p') p = setProjectValues(project, setup, setup.basic).project;
@@ -68,7 +68,7 @@ export function payloadOf(project, setup = setupOf(project), startIso = null) {
   }
   if (setup.subject) cfg = { ...cfg, alsoTrack: [setup.subject] }; // QSR-003: the milestone chosen as subject is kept by the run
   if (!Object.keys(cfg.inputs).length && !cfg.events.length) return { ok: false, error: 'noinputs' };
-  return { ok: true, project: portable(p), cfg, opts: { iterations: setup.iterations, seed: setup.seed, rc: setup.mode === 'rcs', ...(setup.mode === 'rcs' && p.spiderSource && startIso ? { spiderRsc: true, startDate: startIso } : {}), correlation: !!setup.corr.groups, ...(setup.stop.on ? { stop: { tolWd: Math.max(0, +setup.stop.tolWd || 0) } } : {}) } };
+  return { ok: true, project: portable(p), cfg, opts: { iterations: setup.iterations, seed: setup.seed, rc: setup.mode === 'rcs', ...(setup.mode === 'rcs' && p.spiderSource && startIso ? { spiderRsc: true, startDate: startIso, spiderLevel } : {}), ...(order && order.length ? { order } : {}), correlation: !!setup.corr.groups, ...(setup.stop.on ? { stop: { tolWd: Math.max(0, +setup.stop.tolWd || 0) } } : {}) } };
 }
 /** Run through the worker pool; resolves with the result. */
 export function runPayload(payload, { onProgress, spawn, workers } = {}) {
