@@ -1,0 +1,23 @@
+{
+ "note": "ratchet floor per eval set; --update writes only higher pass / higher total, never lower",
+ "EVAL_CASES": {
+  "pass": 37,
+  "total": 37,
+  "pending": 0
+ },
+ "BROAD_CASES": {
+  "pass": 75,
+  "total": 116,
+  "pending": 41
+ },
+ "DASH_CASES": {
+  "pass": 55,
+  "total": 55,
+  "pending": 0
+ },
+ "REALWORLD_CASES": {
+  "pass": 47,
+  "total": 76,
+  "pending": 29
+ }
+}
