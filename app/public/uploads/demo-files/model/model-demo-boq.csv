@@ -1,0 +1,13 @@
+Item Code,Description,Qty,Unit,Unit Rate,Building,Level
+03.10.0,Concrete pad footings,2,m3,180,Building A,Foundation
+03.20.1,Concrete columns,1.08,m3,210,Building A,Level 1
+03.30.1,Concrete beams,2.26,m3,200,Building A,Level 1
+04.10.1,Blockwork walls,29.64,m2,45,Building A,Level 1
+08.10.1,Doors,1,nr,350,Building A,Level 1
+08.20.1,Windows,2,nr,280,Building A,Level 1
+03.40.1,Concrete floor slab,5.42,m3,190,Building A,Level 1
+03.20.2,Concrete columns,1.08,m3,210,Building A,Level 2
+03.30.2,Concrete beams,2.26,m3,200,Building A,Level 2
+04.10.2,Blockwork walls,29.64,m2,45,Building A,Level 2
+08.20.2,Windows,2,nr,280,Building A,Level 2
+03.40.2,Concrete floor slab,5.42,m3,190,Building A,Level 2

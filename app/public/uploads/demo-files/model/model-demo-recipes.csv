@@ -1,0 +1,15 @@
+Unique recipe identifier,Recipe Name,Recipe Type,Number,Operation name,Precedence,External links,Subcontractor,Crew Type,Min. Crews Required,Max. Crews Required,Equipment type,Qty. Equipment Required,Crane type,Material,Action,Qty. Material Required,Production rate,ALICE duration (hours)
+1,Footing,Construction,1,Excavate,^FS,,Demo Builders,Groundworks Crew,1,2,Excavator,1,,,,,,4
+1,Footing,Construction,2,Rebar and formwork,1FS,,Demo Builders,Formwork Crew,1,2,,,,,,,,8
+1,Footing,Construction,3,Pour concrete,"2FS,$FS",,Demo Builders,Concrete Crew,1,1,Concrete Pump,1,,,,,,4
+2,Column,Construction,1,Rebar cage,^FS,,Demo Builders,Steel Crew,1,2,,,,,,,,4*el.$.Height/3
+2,Column,Construction,2,Formwork,1FS,,Demo Builders,Formwork Crew,1,2,,,,,,,,4
+2,Column,Construction,3,Pour and cure,"2FS,$FS",,Demo Builders,Concrete Crew,1,1,Concrete Pump,1,,,,,,8
+3,Beam,Construction,1,Formwork and rebar,^FS,,Demo Builders,Formwork Crew,1,2,,,,,,,,6
+3,Beam,Construction,2,Pour,"1FS,$FS",,Demo Builders,Concrete Crew,1,1,Concrete Pump,1,,,,,,4
+4,Slab,Construction,1,Deck formwork,^FS,,Demo Builders,Formwork Crew,1,2,,,,,,,,8
+4,Slab,Construction,2,Rebar,1FS,,Demo Builders,Steel Crew,1,2,,,,,,,,8
+4,Slab,Construction,3,Pour slab,"2FS,$FS",,Demo Builders,Concrete Crew,1,1,Concrete Pump,1,,,,,,8
+5,Wall,Construction,1,Blockwork,"^FS,$FS",,Demo Builders,Masonry Crew,1,2,,,,,,,,16
+6,Door,Construction,1,Install door,"^FS,$FS",,Demo Builders,Joinery Crew,1,1,,,,,,,,4
+7,Window,Construction,1,Install window,"^FS,$FS",,Demo Builders,Joinery Crew,1,1,,,,,,,,4
