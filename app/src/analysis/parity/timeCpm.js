@@ -781,8 +781,10 @@ function solveSpiderCpm(net, over, P, inc = null) {
     }
     ES[i] = c.snapStart(s ?? dd);
     EF[i] = f != null ? c.snapFinish(Math.max(f, ES[i])) : durOf(i) > 0 ? c.add(ES[i], durOf(i), false) : ES[i];
+    if (EF[i] < ES[i]) ES[i] = EF[i]; // F167: an inverted hammock (its end node precedes its start node) collapses to zero length at the end, as Spider stores it
     LS[i] = ls != null ? c.snapStart(ls) : ES[i];
     LF[i] = lf != null ? c.snapFinish(Math.max(lf, LS[i])) : EF[i];
+    if (LF[i] < LS[i]) LS[i] = LF[i]; // same collapse for the late dates
     wES[i] = c.idx(ES[i]); wLS[i] = c.idx(LS[i]);
     TF[i] = wLS[i] - wES[i];
   }
