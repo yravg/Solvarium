@@ -318,7 +318,12 @@ export function networkFromSpider(input, { unit = 60000, forced = null, cpmPools
     if (timed && factS != null && factF != null && factS <= dataDate && factF <= dataDate) {
       status = 'Complete'; actStart = factS; actEnd = factF; durU = 0;
     } else if (timed && factS != null && factF == null && factS <= dataDate) {
-      status = 'Active'; actStart = factS; // DurPlan is already the remaining duration (DurSum = DurPlan + DurFact)
+      // F162: all the volume is done (VolFact == VolPlan > 0) but the scenario export dropped FactFin: Spider shows it finished, not
+      // re-planned. The finish is FactStart + DurFact working hours on the effective calendar. (DurFact vs DurPlan is no signal here:
+      // DurPlan is the REMAINING duration, so an in-progress activity routinely has DurFact >= DurPlan.)
+      if (nm(a.VolPlan) > 0 && nm(a.VolFact) === nm(a.VolPlan)) {
+        status = 'Complete'; actStart = factS; actEnd = cals[cal].add(factS, Math.round(nm(a.DurFact) * U), false); durU = 0;
+      } else { status = 'Active'; actStart = factS; } // DurPlan is already the remaining duration (DurSum = DurPlan + DurFact)
     }
     const cstr = [];
     const sd = ms(a.StartDir), fd = ms(a.FinDir);
