@@ -8,7 +8,7 @@ Roadmap: [../roadmap/skedy-accuracy.md](../roadmap/skedy-accuracy.md). PRD: [../
 |---|---|---|
 | PRD, roadmap, PlanLab video read, baseline probe | done | this commit; frames in `.reanimate/planlab-skedy/` (git-ignored) |
 | S1 PlanLab pack and robustness cases | done | `app/src/agent/evalset.realworld.js` (76 cases, 7 families) + `scripts/test-agent-realworld.mjs`; rules pass 47 / pending 29 / total 76, all 6 PRD §5 probes in. SHAs consolidated below. |
-| S2 Ratchet | open | |
+| S2 Ratchet | done | `app/src/agent/versions/ratchet.json` + `scripts/test-agent-ratchet.mjs`; floors: core 37/37, broad 75/116 (41 pending), dash 55/55, realworld 47/76 (29 pending). `--update` raises only; a lost pass or a lost case is red; self-check proves both. SHAs consolidated below. |
 | S3 Rule fixes per family | open | needs S1 |
 | S4 Scoreboard, rescue rate, default model | open | |
 | S5 Builder benchmark | open | |
