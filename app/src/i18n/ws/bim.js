@@ -9,7 +9,7 @@ const S = {
   'ws.bim.best_fit': ['Contents not in any public source: our best fit', 'Isi tidak ada di sumber publik: perkiraan terbaik kami'],
   'ws.bim.no_model_t': ['No model open', 'Belum ada model terbuka'],
   'ws.bim.no_model': ['Open an IFC file (File > New from IFC) to see its model in 3D. Building Explorer and properties come with stage B1.', 'Buka berkas IFC (File > New from IFC) untuk melihat modelnya dalam 3D. Building Explorer dan properti hadir di tahap B1.'],
-  'ws.bim.open_ifc': ['Open IFC file', 'Buka berkas IFC'],
+  'ws.bim.open_ifc': ['Open IFC file', 'Buka berkas IFC'], 'ws.bim.open_sample': ['Open the sample building', 'Buka gedung contoh'],
   'ws.bim.dock_wait': ['{d} fills when an IFC model is open.', '{d} terisi saat model IFC terbuka.'],
   'ws.bim.selected_n': ['{n} elements selected.', '{n} elemen dipilih.'],
   'ws.bim.be': ['Building Explorer tabs', 'Tab Building Explorer'],

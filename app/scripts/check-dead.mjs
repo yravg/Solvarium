@@ -32,6 +32,9 @@ export const KEEP = {
   'src/views/tabs.eager.js': 'eager twin of tabs.lazy.js (perf.config.mjs alias)',
   'src/design/ui/segmented.eager.js': 'eager twin of segmented.lazy.js (perf.config.mjs alias)',
   'src/workspace/logic/opc.js':'IMP-005 OPC connector contract + stub; partial until an OPC tenant exists (test-ws-pls)',
+  'src/agent/evalset.realworld.js': 'SKA S1 real-world eval corpus; run by scripts/test-agent-realworld.mjs and the ratchet (test-agent-ratchet via lib-ska-sets), never the page',
+  'src/agent/builderScore.js': 'SKA S5 builder accuracy scorer; scripts/test-builder-accuracy.mjs and lib-builder-ratchet hold it',
+  'src/agent/samples/builderBriefs.js': 'SKA S5 golden builder briefs (synthetic); scripts/test-builder-accuracy.mjs and lib-builder-ratchet hold it',
 };
 // Dead exports kept on purpose ('<file>:<name>').
 export const KEEP_EXPORTS = new Set([]);
