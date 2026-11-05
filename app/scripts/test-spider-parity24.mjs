@@ -70,7 +70,10 @@ for (const f of files) {
       run.net.tasks.forEach((tk, i) => {
         const s = S[tk.code]; if (!s) return;
         rows++;
-        const a = [iso(run.res.S[i]), iso(run.res.F[i])], sS = sp(s.start), sF = sp(s.fin);
+        // the displayed start: run.rows.get(code).start is the ACTUAL start of an activity in progress, which is what Spider's Start column shows
+        // (its AsapStart is the resume point). Compare like with like, not the resume point res.S[i] against Spider's Start.
+        const row = run.rows.get(tk.code);
+        const a = [iso(row ? row.start : run.res.S[i]), iso(run.res.F[i])], sS = sp(s.start), sF = sp(s.fin);
         if (a[0] === sS && a[1] === sF) match++;
         if (a[1] === sF) finOnly++;
         if (tk.code === 'fin') fin = a[1];
