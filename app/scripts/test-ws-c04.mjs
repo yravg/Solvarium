@@ -533,7 +533,7 @@ await t('F41 synthetic Spider RSC exports: SchedMate reproduces the stored level
   const j = JSON.parse(JSON.stringify(SYNTHETIC_RSC[1].json)); delete j.activities[1].Prior;
   const lv0 = runSpiderLevel(SP.spiderToProject(j).project, { field: 'start', direction: 'asc' });
   eq(lv0.rows.get('A').S, Date.UTC(2024, 0, 1, 8), 'without Prior = 10 on B the default levelling starts A first (the stored dates need the priority)');
-  eq(benchOpenProject(SP.spiderToProject(SYNTHETIC_RSC[1].json).project).note.includes('start asc'), true, 'with it the default option (Start [ALAP] ascending) reproduces the file');
+  eq(benchOpenProject(SP.spiderToProject(SYNTHETIC_RSC[1].json).project).note.includes('alapFinish asc'), true, 'with it the default option (AlapFin ascending, least float) reproduces the file');
 });
 await t('F41 House A rows skip without the file; with a file they are levelled and scored with tolerances', () => {
   const ref = benchHouseA(null, 's2');
@@ -733,8 +733,8 @@ await t('F18 -> Spider RSC: minimize parallel and effective priority reach the l
   eq(sfl(on.run, 'C') + ' | ' + sfl(on.run, 'B'), '2024-01-08 08:00 > 2024-01-08 17:00 | 2024-01-09 08:00 > 2024-01-10 17:00', 'ON: C and B wait behind A (hand calculation of test-spider-rsc 6e)');
   eq(on.h.app.calcState().level.minimizeParallel, true, 'the option is kept with the version record, so an auto re-level and a re-open repeat it');
   eq(allSF(levelWith(MPP(), { ...O, minimizeParallel: false }).run), allSF(off.run), 'minimizeParallel false = absent: identical plan');
-  const d0 = levelWith(PRIP(), { method: 'standard' }), e1 = levelWith(PRIP(), { method: 'standard', effectivePriority: true });
-  eq(sfl(d0.run, 'D') + ' | ' + sfl(d0.run, 'A'), '2024-01-01 08:00 > 2024-01-01 17:00 | 2024-01-02 08:00 > 2024-01-02 17:00', 'default: D (Prior 5) before A (1)');
+  const d0 = levelWith(PRIP(), { method: 'standard', field: 'start' }), e1 = levelWith(PRIP(), { method: 'standard', field: 'start', effectivePriority: true });
+  eq(sfl(d0.run, 'D') + ' | ' + sfl(d0.run, 'A'), '2024-01-01 08:00 > 2024-01-01 17:00 | 2024-01-02 08:00 > 2024-01-02 17:00', 'start asc: D (Prior 5) before A (1)');
   eq(sfl(e1.run, 'A') + ' | ' + sfl(e1.run, 'D'), '2024-01-01 08:00 > 2024-01-01 17:00 | 2024-01-02 08:00 > 2024-01-02 17:00', 'effective priority: A inherits 9 from B and goes first');
   eq(e1.h.app.calcState().level.priorityModel, { effective: true }, 'kept with the version record');
   // a run without the option after a run with it clears it (the record is explicit, not sticky)

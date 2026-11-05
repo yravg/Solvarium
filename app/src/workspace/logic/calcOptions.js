@@ -89,7 +89,7 @@ export const PROFILE_DIFFS = ['calendar', 'float', 'finishLimit', 'lag', 'hammoc
 // ---------------------------------------------------------------- F18
 export const HAMMOCK_MIN = ['off', 'zero', 'quantity', 'workload'];
 export const RCS_METHODS = ['standard', 'advanced', 'optimization', 'optimizationPlus', 'previous'];
-export const RCS_DEFAULTS = Object.freeze({ method: 'standard', previousVersion: null, previousFile: null, field: 'start', direction: 'asc', budgetMs: 0, minimizeParallel: false, hammockMin: 'off', varLoad: 'off', priorFirst: false, ignorePrior: false, effectivePriority: false, phasePriority: false, teams: false, materials: false, funding: false, limits: [], levelRes: {}, showReport: true, showBefore: false, output: { detailed: false, compare: false } });
+export const RCS_DEFAULTS = Object.freeze({ method: 'standard', previousVersion: null, previousFile: null, field: 'alapFinish', direction: 'asc', budgetMs: 0, minimizeParallel: false, hammockMin: 'off', varLoad: 'off', priorFirst: false, ignorePrior: false, effectivePriority: false, phasePriority: false, teams: false, materials: false, funding: false, limits: [], levelRes: {}, showReport: true, showBefore: false, output: { detailed: false, compare: false } });
 export function normalizeRcsOptions(rec) {
   const r = rec && typeof rec === 'object' ? rec : {}, D = RCS_DEFAULTS;
   const levelRes = {};
