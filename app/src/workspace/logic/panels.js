@@ -5,7 +5,7 @@
 //   const P = getPanels();  P.get('nav') -> { open, tab, w }   P.patch('nav', { open: true })   P.view('insp', 'gantt') -> { tab }
 //   P.patchView('insp', 'gantt', { tab: 'why' })   (a panel remembers its tab per main view: SP-UX-04-06 / SP-UX-05-06)
 import { migrateV3Frame } from './v3frame.js';
-import { DEFAULT_DISPLAY, dockIds, dockOf, displayOf } from '../p6bp/tabs.js';
+import { DEFAULT_DISPLAY, displayOf, isP6Tab } from '../p6bp/tabs.js';
 
 export const NAV_TABS = ['wbs', 'obs', 'views', 'recent'];
 export const INSP_TABS = ['props', 'why', 'notes', 'agent', 'loading', 'tags', 'expect'];
@@ -23,7 +23,7 @@ export const paneW = (s, k) => (s.pw && s.pw[k]) || PANE_W[k] || s.w;
 export const DEFAULTS = Object.freeze({
   nav: { open: false, folded: false, pinned: true, tab: 'wbs', w: 240 },
   insp: { open: false, pinned: false, pinId: '', folded: false, tab: 'props', w: 288, byView: {}, panes: ['props'], fold: [], pw: {}, tabbed: true },
-  bottom: { open: false, tab: 'report', h: 250, max: false, hidden: [], byView: {}, follow: { row: true, cursor: true }, display: DEFAULT_DISPLAY.slice() },
+  bottom: { open: false, tab: 'report', h: 250, max: false, hidden: [], byView: {}, follow: { row: true, cursor: true }, display: DEFAULT_DISPLAY.slice(), panelBy: {}, p6: { tab: 'general', display: DEFAULT_DISPLAY.slice() } },
   rail: { hidden: [], order: [], groups: false },
   header: { density: 'comfortable', kpi: 'open', nav: 'groups', navV: 2, max: null, last: {} },
   activity: { dnd: false, clearedAt: 0 },
@@ -36,27 +36,64 @@ const paneWidths = (v) => { const o = {}; if (v && typeof v === 'object') for (c
 const strs = (v) => (Array.isArray(v) ? v.filter(x => typeof x === 'string').slice(0, 64) : []);
 const byView = (v, tabs) => { const o = {}; if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (typeof k === 'string' && x && typeof x === 'object' && tabs.includes(x.tab)) o[k] = { tab: x.tab, ...(x.w ? { w: num(x.w, 0, 9999, 0) } : {}), ...(x.h ? { h: num(x.h, 0, 9999, 0) } : {}) }; return o; };
 
-const DOCK_IDS = dockIds();
-// A per-view tab may be an old id (pred) or a P6 id (preds, codes). Unknown ids are dropped, same as the other panels.
-function bottomViews(v) {
+const PANEL_CAP = 24;
+function panelByOf(v) {
   const o = {};
-  if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) {
-    if (typeof k !== 'string' || !x || typeof x !== 'object') continue;
-    const tab = dockOf(x.tab);
-    if (!DOCK_IDS.includes(tab)) continue;
-    o[k] = { tab, ...(x.w ? { w: num(x.w, 0, 9999, 0) } : {}), ...(x.h ? { h: num(x.h, 0, 9999, 0) } : {}) };
+  if (!v || typeof v !== 'object') return o;
+  for (const k of Object.keys(v)) {
+    if (typeof k !== 'string' || !k || k.length > 80) continue;
+    if (v[k] !== 'p6' && v[k] !== 'classic') continue;
+    o[k] = v[k];
+    if (Object.keys(o).length >= PANEL_CAP) break;
   }
   return o;
 }
+// Remember which panel was showing on `fromKey`, then open the panel last used on `toKey` (or Activity Details).
+export function projectPanel(bottom, fromKey, toKey) {
+  const panelBy = panelByOf(bottom && bottom.panelBy);
+  const from = String(fromKey || '').slice(0, 80);
+  if (from) {
+    panelBy[from] = bottom && bottom.panel === 'classic' ? 'classic' : 'p6';
+    const keys = Object.keys(panelBy);
+    while (keys.length > PANEL_CAP) delete panelBy[keys.shift()];
+  }
+  const to = String(toKey || '').slice(0, 80);
+  const hit = to && panelBy[to];
+  return { panel: hit === 'classic' || hit === 'p6' ? hit : 'p6', panelBy };
+}
+function bottomViews(v) {
+  const o = {};
+  if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) {
+    if (typeof k !== 'string' || !x || typeof x !== 'object' || !BOTTOM_TABS.includes(x.tab)) continue;
+    o[k] = { tab: x.tab, ...(x.w ? { w: num(x.w, 0, 9999, 0) } : {}), ...(x.h ? { h: num(x.h, 0, 9999, 0) } : {}) };
+  }
+  return o;
+}
+function p6State(b, d, panel, rawTab) {
+  const raw = b.p6 && typeof b.p6 === 'object' ? b.p6 : {};
+  let tab = isP6Tab(raw.tab) ? raw.tab : '';
+  const overlap = isP6Tab(rawTab) && BOTTOM_TABS.includes(rawTab);
+  if (!tab && isP6Tab(rawTab) && !BOTTOM_TABS.includes(rawTab)) tab = rawTab;
+  if (!tab && panel === 'p6' && b.panel === 'p6' && overlap) tab = rawTab;
+  if (!tab) tab = d.bottom.p6.tab;
+  return { tab, display: displayOf(raw.display != null ? raw.display : (Array.isArray(b.display) ? b.display : undefined)) };
+}
 const bottomOf = (b, d) => {
-  const hidden = strs(b.hidden).map(dockOf).filter((t, i, a) => BOTTOM_TABS.includes(t) && a.indexOf(t) === i);
+  const hidden = strs(b.hidden).filter((t, i, a) => BOTTOM_TABS.includes(t) && a.indexOf(t) === i);
   const shown = BOTTOM_TABS.filter(t => !hidden.includes(t));
-  const mapped = dockOf(b.tab);
-  const tab0 = DOCK_IDS.includes(mapped) ? mapped : d.bottom.tab;
-  // A hidden shell tab falls back to the first shell tab. A P6-only tab (codes, …) is not one of those, so it stays.
-  const tab = shown.length && BOTTOM_TABS.includes(tab0) && !shown.includes(tab0) ? shown[0] : tab0;
+  const rawTab = typeof b.tab === 'string' ? b.tab : '';
+  const explicit = b.panel === 'p6' || b.panel === 'classic';
+  const classicHit = BOTTOM_TABS.includes(rawTab);
+  // No panel field plus an old tab id is the dock from before Activity Details. Anything else opens Activity Details.
+  const panel = explicit ? b.panel : (classicHit ? 'classic' : 'p6');
+  const overlap = classicHit && isP6Tab(rawTab);
+  let classicTab = d.bottom.tab;
+  if (classicHit && !overlap) classicTab = rawTab;
+  else if (overlap && panel !== 'p6') classicTab = rawTab;
+  const tab = shown.length && BOTTOM_TABS.includes(classicTab) && !shown.includes(classicTab) ? shown[0] : classicTab;
   const f = b.follow && typeof b.follow === 'object' ? b.follow : {};
-  return { open: !!b.open, tab, h: num(b.h, BOTTOM_MIN, 2000, d.bottom.h), max: !!b.max, hidden: shown.length ? hidden : [], display: displayOf(b.display), byView: bottomViews(b.byView), follow: { row: f.row !== false, cursor: f.cursor !== false } };
+  const p6 = p6State(b, d, panel, rawTab);
+  return { open: !!b.open, tab, h: num(b.h, BOTTOM_MIN, 2000, d.bottom.h), max: !!b.max, hidden: shown.length ? hidden : [], display: p6.display, byView: bottomViews(b.byView), follow: { row: f.row !== false, cursor: f.cursor !== false }, panel, panelBy: panelByOf(b.panelBy), p6 };
 };
 
 // F5 "maximise": the panels that were open when the rails and the KPI strip were folded (null = not maximised).

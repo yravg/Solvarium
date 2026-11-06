@@ -352,6 +352,8 @@
     "test:p6bp-5": "node scripts/test-p6bp-5.mjs",
     "test:p6bp-6": "node scripts/test-p6bp-6.mjs",
     "test:p6bp-7": "node scripts/test-p6bp-7.mjs",
+    "test:p6bp-dock2": "node scripts/test-p6bp-dock2.mjs",
+    "test:p6bp-ui": "node scripts/test-p6bp-ui.mjs",
     "test:ws-w2-ui": "node scripts/test-ws-w2-ui.mjs",
     "test:ws-c04": "node scripts/test-ws-c04.mjs",
     "test:dgrid": "node scripts/test-dgrid.mjs",
