@@ -3,6 +3,7 @@
 // Pure: no React; the storage is passed in. Custom templates live per browser in localStorage 'airl.ws.layouts.v1'.
 import { sanitize } from './panels.js';
 import { bestEffort } from '../../util/safe.js';
+import { p6Shell, p6LayoutPatch } from '../p6bp/layouts.js';
 
 export const KEY = 'airl.ws.layouts.v1', MAX_CUSTOM = 12, MAX_NAME = 40;
 
@@ -12,12 +13,15 @@ export const LAYOUTS = [
   { id: 'planner', collapsed: true, nav: true, bottom: true, panes: ['props', 'agent'], tab: 'gantt' },
   { id: 'reviewer', collapsed: true, nav: false, bottom: false, panes: ['props', 'why', 'notes'], tab: 'gantt' },
   { id: 'presenting', collapsed: true, nav: false, bottom: false, panes: [], tab: 'gantt' },
+  ...p6Shell(),
 ];
 
 /** The patch for a built-in id, or for a custom template id found in `custom`; null when unknown. */
 export function layoutPatch(id, custom = []) {
   const c = custom.find(x => x.id === id);
   if (c) return { id: c.id, tab: c.tab, ribbon: { ...c.ribbon }, nav: { ...c.nav }, bottom: { ...c.bottom }, insp: { open: c.insp.open, folded: c.insp.folded, panes: c.insp.panes, fold: c.insp.fold, pw: c.insp.pw, tab: c.insp.tab } };
+  const p6 = p6LayoutPatch(id);
+  if (p6) return p6;
   const p = LAYOUTS.find(x => x.id === id);
   if (!p) return null;
   return {

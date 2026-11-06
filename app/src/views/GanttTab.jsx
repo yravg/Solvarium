@@ -52,6 +52,11 @@ const VIRT_ROWS = 400, HEAD_H = 76; // sticky scale (46) + project summary row (
 const NO_APP = { state: {} }; // the static render of the test suites passes no app
 // Spider-style table pane: clip the columns at the pane width, shift them by --gt-tx (the pane's own scrollbar)
 // Two table panes (Spider Project): the first n cells go in the left pane, the rest in the right pane; each clips and scrolls on its own
+function LaySpans({ v, cells, fs, ink }) {
+  return (v.gtHeadCols || []).map((c, i) => (
+    <span key={c.key} data-testid={'gt-cell-' + c.k} style={{ width: c.w, flex: 'none', padding: '0 6px', textAlign: c.just === 'flex-end' ? 'end' : (c.just === 'center' ? 'center' : 'start'), fontFamily: c.k === 'name' ? undefined : mono, fontSize: fs || 11, fontWeight: c.k === 'id' ? 600 : 400, color: ink || 'var(--text)', boxSizing: 'border-box', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{(cells || [])[i] ?? ''}</span>
+  ));
+}
 function TSplit({ v, n, al = 'center', children }) {
   const two = v.gtTwo;
   if (!two) return children;
@@ -491,6 +496,8 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                 <div role="row" aria-rowindex={2} aria-level={1} style={{ display: 'flex', width: v.gtTotalW, height: 30 }}>
                   <div role="gridcell" dir={td} data-gt-table="1" style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: v.gtRootRow || '#F0F0F0', borderRight: '2px solid #D4D4D4', borderBottom: '1px solid #E5E5E5' }}>
                   <TSplit v={v} n={2}>
+                    {v.gtLayOn ? <LaySpans v={v} cells={v.gtSum.layCells} fs={11} /> : null}
+                    {v.gtLayOn ? null : <>
                     <span style={{ width: v.gtSumNameW, flex: 'none', padding: '0 6px 0 10px', fontSize: 11.5, fontWeight: 700, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={v.gtSum.name}>▾ {v.gtSum.name}</span>
                     <span style={{ width: v.gtCodeW || 48, flex: 'none' }} />
                     <span style={{ width: v.gtDurW || 52, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 10, fontWeight: 600, color: 'var(--text)' }}>{v.gtSum.dur}</span>
@@ -499,6 +506,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                     <span style={{ width: v.gtTfW || 40, flex: 'none' }} />
                     {(v.gtSpCols || []).map(c => <span key={c.key} style={{ width: c.w, flex: 'none' }} />)}{(v.gtP6Cols || []).map(c => <span key={c.key} style={{ width: c.w, flex: 'none' }} />)}
                     <span style={{ width: v.gtChgW || 56, flex: 'none' }} />
+                    </>}
                   </TSplit>
                   </div>
                   <div role="gridcell" style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid var(--line)' }}>
@@ -513,6 +521,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                   <div key={r.key} {...rowA11y(r, k)} data-rowkey={r.key} onClick={r.onClick} data-testid="gantt-group-row" data-gkey={r.gKey} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
                     <div role="gridcell" dir={td} data-gt-table="1" style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: r.band ? r.band.bg : 'var(--card-2)', paddingInlineStart: (r.lvl || 0) * 12, boxSizing: 'border-box', borderRight: '2px solid #D4D4D4', borderBottom: '1px solid #E5E5E5' }}>
                     <TSplit v={v} n={2}>
+                      {v.gtLayOn ? <LaySpans v={v} cells={r.layCells} fs={11} ink={r.band && r.band.ink} /> : <>
                       <span style={{ width: v.gtGrpNameW, flex: 'none', display: 'flex', alignItems: 'baseline', gap: 7, padding: '0 6px 0 10px', minWidth: 0 }}>
                         <span title={typeof r.gName === 'string' ? r.gName : undefined} style={{ fontSize: 11.5, fontWeight: 700, color: r.band ? r.band.ink : v.gtPhaseText || '#171717', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.gName}</span>
                         <span style={{ fontFamily: mono, fontSize: 8.5, color: r.band ? r.band.ink : 'var(--muted)', opacity: r.band ? 0.8 : 1, whiteSpace: 'nowrap' }}>{r.gCount}</span>
@@ -526,6 +535,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                       <span style={{ width: v.gtTfW || 40, flex: 'none' }} />
                       {(v.gtSpCols || []).map(c => <span key={c.key} style={{ width: c.w, flex: 'none' }} />)}{(v.gtP6Cols || []).map(c => <span key={c.key} style={{ width: c.w, flex: 'none' }} />)}
                       <span style={{ width: v.gtChgW || 56, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: aaInk(r.changeColor || 'var(--dim)') }}>{r.change || '—'}</span>
+                      </>}
                     </TSplit>
                     </div>
                     <div role="gridcell" style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid #E5E5E5', background: r.band ? r.band.bg + '2E' : r.tint ? 'rgba(20,51,44,.07)' : undefined }}>
@@ -538,6 +548,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                   <div key={r.key} {...rowA11y(r, k)} data-rowkey={r.key} onClick={r.onClick} onContextMenu={r.onMenu} data-testid="gantt-asg-row" data-kind={r.kind} data-parent={r.parentId} data-res={r.id} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
                     <div role="gridcell" dir={td} data-gt-table="1" style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: asgTint(r.tint), borderRight: '2px solid #D4D4D4', borderBottom: '1px solid rgba(224,214,194,.45)', boxSizing: 'border-box', overflow: 'hidden' }}>
                     <TSplit v={v} n={3}>
+                      {v.gtLayOn ? <LaySpans v={v} cells={(v.gtHeadCols || []).map(c => (c.k === 'name' ? r.name : ''))} fs={r.fs} /> : <>
                       <span style={{ width: v.gtIdW || 40, flex: 'none' }} />
                       <span data-ckey="name" title={r.tip} style={{ width: v.gtNameW, flex: 'none', padding: '0 6px', paddingInlineStart: 6 + (r.lvl || 0) * 12, boxSizing: 'border-box', fontSize: r.fs, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span>
                       <span style={{ width: v.gtCodeW || 48, flex: 'none' }} />
@@ -550,6 +561,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                       ); })}
                       {(v.gtP6Cols || []).map(c => <span key={c.key} style={{ width: c.w, flex: 'none' }} />)}
                       <span style={{ width: v.gtChgW || 56, flex: 'none' }} />
+                      </>}
                     </TSplit>
                     </div>
                     <div role="gridcell" style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid rgba(224,214,194,.45)', background: asgTint(r.tint) }}>
@@ -578,6 +590,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                   <div key={r.key} {...rowA11y(r, k)} data-rowkey={r.key} onClick={r.onClick} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
                     <div role="gridcell" className="hv-rowcell" dir={td} data-gt-table="1" data-testid={r.aid ? 'gt-row-' + r.aid : undefined} data-aid={r.aid || undefined} style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: r.tblBg, borderRight: '2px solid #D4D4D4', borderBottom: '1px solid #F0F0F0' }}>
                     <TSplit v={v} n={3}>
+                      {v.gtLayOn ? <LaySpans v={v} cells={r.layCells} fs={r.fs} /> : <>
                       <span data-ckey="id" style={{ width: v.gtIdW || 40, flex: 'none', textAlign: 'center', fontFamily: mono, fontSize: r.fs, fontWeight: 600, color: aaInk(r.idColor) }}>{r.id}</span>
                       <span data-ckey="name" title={typeof r.name === 'string' ? r.name : undefined} style={{ width: v.gtNameW, flex: 'none', padding: '0 6px', paddingInlineStart: 6 + (r.lvl || 0) * 12, boxSizing: 'border-box', fontSize: r.fs, color: aaInk(r.nameColor || '#404040'), whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {r.hasAsg ? <button type="button" data-testid={'gt-asg-' + r.aid} aria-expanded={r.asgOpen} title={tr('ws.f07.asg_toggle')} aria-label={tr('ws.f07.asg_toggle')} onClick={e => { e.stopPropagation(); r.onAsgToggle(); }}
@@ -598,6 +611,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                         <span key={c.key} data-testid={'gt-cell-' + c.key} data-differs={cell && cell.differs ? '1' : undefined} title={cell ? cell.title || cell.text : ''} style={{ width: c.w, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: aaInk(cell && cell.color ? cell.color : '#404040'), fontWeight: cell && cell.differs ? 700 : 400, background: cell && cell.differs ? 'var(--warn-soft)' : undefined, boxSizing: 'border-box', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cell ? cell.text : ''}</span>
                       ); })}
                       <span style={{ width: v.gtChgW || 56, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, fontWeight: r.change && r.change !== '—' ? 700 : 400, color: aaInk(r.changeColor || '#A3A3A3'), boxSizing: 'border-box' }}>{r.change || '—'}</span>
+                      </>}
                     </TSplit>
                     </div>
                     <div role="gridcell" aria-label={r.tip} data-aid={r.aid || undefined} data-wbs={r.wbs || undefined} style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid rgba(224,214,194,.45)', background: r.chartBg }}>
