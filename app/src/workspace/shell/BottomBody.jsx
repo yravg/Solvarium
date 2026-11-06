@@ -228,7 +228,7 @@ function Notes({ app }) {
 // linked activity; a lag is edited in place through the inspector's edit (logic/inspector.js editActivity) and api.commit.
 function Selected({ app, children }) {
   const ids = selectedIds(app), id = ids.length === 1 && app.project.activities.some(a => a.id === ids[0]) ? ids[0] : null;
-  if (!id) return <Main><div className="p6bp-locked" data-testid="bp-no-sel" aria-disabled="true" /></Main>;
+  if (!id) return <Main><div className="p6bp-locked" data-testid="bp-no-sel" aria-disabled="true">{ids.length > 1 ? tr('ws.bp.sel_many', { n: ids.length }) : tr('ws.bp.sel_none')}</div></Main>;
   return children(id);
 }
 
