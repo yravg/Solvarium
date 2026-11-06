@@ -24,6 +24,11 @@ import { activityState } from '../logic/activityProps.js';
 import { runCommand, COMMANDS } from '../logic/console.js';
 import { bodyOf, isActivityDock } from '../p6bp/tabs.js';
 import Header from '../p6bp/Header.jsx';
+import Codes from '../p6bp/Codes.jsx';
+import Notebook from '../p6bp/Notebook.jsx';
+import Steps from '../p6bp/Steps.jsx';
+import Udf from '../p6bp/Udf.jsx';
+import Summary from '../p6bp/Summary.jsx';
 
 function Report({ app, runs }) {
   const pf = planFacts(app), pc = PB.counts(problemsOf(app));
@@ -375,6 +380,11 @@ export default function BottomBody({ app, tab, runs }) {
   if (body === 'assign') return activity(app, tab, <Assignments app={app} />);
   if (body === 'general') return activity(app, tab, <General app={app} />);
   if (body === 'status') return activity(app, tab, <Status app={app} />);
+  if (body === 'codes') return activity(app, tab, <Codes app={app} />);
+  if (body === 'notebook') return activity(app, tab, <Notebook app={app} />);
+  if (body === 'steps') return activity(app, tab, <Steps app={app} />);
+  if (body === 'summary') return activity(app, tab, <Summary app={app} />);
+  if (body === 'udf') return activity(app, tab, <Udf app={app} />);
   if (body === 'problems') return <Problems app={app} />;
   if (body === 'log') return <Log app={app} />;
   if (body === 'resources') return <Resources app={app} />;

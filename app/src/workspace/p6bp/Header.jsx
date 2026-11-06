@@ -5,13 +5,6 @@ import { selectedIds } from '../shell/adapter.js';
 import { visibleRows } from '../quick/rowDom.js';
 import { editActivity } from '../logic/inspector.js';
 import { headerLocked, neighborActivity, projectShort } from './tabs.js';
-// BottomBody dispatch is held with the W3 claim. These imports keep the tab bodies in the dock chunk until that file can mount them.
-import Codes from './Codes.jsx';
-import Notebook from './Notebook.jsx';
-import Steps from './Steps.jsx';
-import Udf from './Udf.jsx';
-import Summary from './Summary.jsx';
-void Codes; void Notebook; void Steps; void Udf; void Summary;
 
 const ERR = { name: 'ws.p6bp.err_name', id: 'ws.p6bp.err_id', id_dup: 'ws.p6bp.err_id_dup', id_long: 'ws.p6bp.err_id_long' };
 
