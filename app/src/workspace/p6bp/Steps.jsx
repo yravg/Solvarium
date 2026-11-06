@@ -1,0 +1,104 @@
+import React, { useState } from 'react';
+import { tr } from '../../i18n/index.js';
+import { selectedIds } from '../shell/adapter.js';
+import ColumnChooser from './ColumnChooser.jsx';
+import { STEP_CATALOGUE, STEP_DEFAULT } from './columns4.js';
+import { copySteps, moveItem, pasteSteps, p6bpExt, pickedActivity, saveTemplate, setStepDone, templateSteps, weightPercent, withSteps } from './w4.js';
+
+let copied = null;
+const cap = (field) => tr((STEP_CATALOGUE.find(c => c.field === field) || {}).key || field);
+
+function show(step, field, steps, i) {
+  if (field === 'proc_name') return step.name;
+  if (field === 'complete_pct') return step.pct;
+  if (field === 'proc_wt') return step.weight;
+  if (field === 'proc_pct') return weightPercent(steps, i);
+  if (field === 'proc_descr') return step.desc || '';
+  if (field === 'seq_num') return i + 1;
+  if (field === 'proj_id' || field === 'row_count') return '';
+  return '';
+}
+
+export default function Steps({ app }) {
+  const ids = selectedIds(app);
+  const a = pickedActivity(app.project, ids);
+  const api = app.wsApi();
+  const prefs = api && api.prefs ? api.prefs('P6BP') : { get: (_k, d) => d, set: () => {} };
+  const [cols, setCols] = useState(() => prefs.get('stepCols', STEP_DEFAULT));
+  const [sel, setSel] = useState(-1);
+  const [menu, setMenu] = useState(false);
+  const [chooser, setChooser] = useState(false);
+  const [edit, setEdit] = useState(false);
+  const [form, setForm] = useState(null);
+  const [tpl, setTpl] = useState('');
+  const [from, setFrom] = useState('');
+  if (!a) return <div className="p6bp-locked" data-testid="bp-no-sel" aria-disabled="true">{ids.length > 1 ? tr('ws.bp.sel_many', { n: ids.length }) : tr('ws.bp.sel_none')}</div>;
+  const ro = api.role() === 'viewer';
+  const steps = a.steps || [];
+  const shown = (cols && cols.length ? cols : STEP_DEFAULT).filter(f => STEP_CATALOGUE.some(c => c.field === f));
+  const commit = (next, i) => { const res = api.commit(withSteps(app.project, a.id, next), 'Steps'); if (res && res.ok) setSel(i == null ? -1 : i); };
+  const cur = steps[sel] || null;
+  const ext = p6bpExt(app.project);
+  const names = Object.keys(ext.templates || {});
+  const gridText = steps.map(s => s.name).join('\n');
+  return (
+    <div className="p6bp4" data-testid="p6bp4-steps">
+      <div className="p6bp4-split">
+        <div className="p6bp4-main">
+          <table className="ws-bp-table" data-testid="p6bp4-step-grid">
+            <thead><tr>{shown.map(f => <th key={f}>{cap(f)}</th>)}</tr></thead>
+            <tbody>
+              {steps.map((s, i) => (
+                <tr key={i} aria-selected={sel === i ? 'true' : 'false'} data-testid={'p6bp4-step-' + i} onClick={() => { setSel(i); setEdit(false); }}>
+                  {shown.map(f => (
+                    <td key={f}>{f === 'complete_flag'
+                      ? <input type="checkbox" checked={numDone(s)} disabled={ro} aria-label={cap(f)} data-testid={'p6bp4-step-done-' + i} onChange={e => commit(setStepDone(steps, i, e.target.checked), i)} onClick={e => e.stopPropagation()} />
+                      : show(s, f, steps, i)}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!steps.length ? <div className="p6bp4-note">{tr('ws.p6bp4.no_steps')}</div> : null}
+          <div className="p6bp-actions">
+            <button type="button" disabled={ro} data-testid="p6bp4-step-add" onClick={() => commit([...steps, { name: tr('ws.p6bp4.step_new'), weight: 1, pct: 0, desc: '' }], steps.length)}>{tr('ws.p6bp4.add')}</button>
+            <label>{tr('ws.p6bp4.add_tpl')}<select aria-label={tr('ws.p6bp4.add_tpl')} data-testid="p6bp4-step-from" value={from} disabled={ro || !names.length} onChange={e => setFrom(e.target.value)}><option value="" />{names.map(n => <option key={n} value={n}>{n}</option>)}</select></label>
+            <button type="button" disabled={ro || !from} data-testid="p6bp4-step-from-ok" onClick={() => { const add = templateSteps(ext, from); if (add) commit([...steps, ...add], steps.length); }}>{tr('ws.p6bp4.add')}</button>
+            <button type="button" disabled={ro || !cur} data-testid="p6bp4-step-del" onClick={() => commit(steps.filter((_s, i) => i !== sel), -1)}>{tr('ws.p6bp4.delete')}</button>
+            <button type="button" disabled={ro || sel <= 0} data-testid="p6bp4-step-up" onClick={() => commit(moveItem(steps, sel, -1), sel - 1)}>{tr('ws.p6bp4.up')}</button>
+            <button type="button" disabled={ro || sel < 0 || sel >= steps.length - 1} data-testid="p6bp4-step-down" onClick={() => commit(moveItem(steps, sel, 1), sel + 1)}>{tr('ws.p6bp4.down')}</button>
+            <button type="button" disabled={ro || !cur} data-testid="p6bp4-step-mod" onClick={() => { setForm({ ...cur }); setEdit(true); }}>{tr('ws.p6bp4.modify')}</button>
+            <button type="button" data-testid="p6bp4-step-print" onClick={() => { if (typeof window !== 'undefined' && window.print) window.print(); }}>{tr('ws.p6bp4.print')}</button>
+            <button type="button" disabled={!steps.length} data-testid="p6bp4-step-copy" onClick={() => { copied = copySteps(steps); const clip = typeof navigator !== 'undefined' && navigator.clipboard; if (clip && clip.writeText) clip.writeText(gridText); }}>{tr('ws.p6bp4.copy')}</button>
+            <button type="button" aria-expanded={menu ? 'true' : 'false'} aria-haspopup="menu" data-testid="p6bp4-step-menu" onClick={() => setMenu(m => !m)}>{tr('ws.p6bp4.menu')}</button>
+          </div>
+          {menu ? (
+            <div className="p6bp-menu" role="menu" data-testid="p6bp4-step-menu-list">
+              <button type="button" role="menuitem" data-testid="p6bp4-step-cols" onClick={() => { setMenu(false); setChooser(true); }}>{tr('ws.p6bp4.menu_cols')}</button>
+              <button type="button" role="menuitem" data-testid="p6bp4-step-mcopy" onClick={() => { copied = copySteps(steps); setMenu(false); }}>{tr('ws.p6bp4.copy')}</button>
+              <button type="button" role="menuitem" disabled={ro || !copied} data-testid="p6bp4-step-paste" onClick={() => { commit(pasteSteps(steps, copied), steps.length); setMenu(false); }}>{tr('ws.p6bp4.paste')}</button>
+              <label>{tr('ws.p6bp4.tpl_name')}<input aria-label={tr('ws.p6bp4.tpl_name')} data-testid="p6bp4-tpl-name" value={tpl} disabled={ro} onChange={e => setTpl(e.target.value)} /></label>
+              <button type="button" role="menuitem" disabled={ro || !tpl.trim()} data-testid="p6bp4-step-tpl" onClick={() => { api.setExt('P6BP', saveTemplate(ext, tpl, steps), 'Steps template'); setTpl(''); setMenu(false); }}>{tr('ws.p6bp4.menu_tpl')}</button>
+            </div>
+          ) : null}
+          {edit && form ? (
+            <div className="p6bp4-form" role="group" aria-label={tr('ws.p6bp4.modify')}>
+              <label>{cap('proc_name')}<input aria-label={cap('proc_name')} data-testid="p6bp4-step-name" value={form.name} disabled={ro} onChange={e => setForm({ ...form, name: e.target.value })} /></label>
+              <label>{cap('proc_wt')}<input aria-label={cap('proc_wt')} data-testid="p6bp4-step-wt" value={form.weight} disabled={ro} inputMode="decimal" onChange={e => setForm({ ...form, weight: e.target.value })} /></label>
+              <label>{cap('complete_pct')}<input aria-label={cap('complete_pct')} data-testid="p6bp4-step-pct" value={form.pct} disabled={ro} inputMode="decimal" onChange={e => setForm({ ...form, pct: e.target.value })} /></label>
+              <button type="button" disabled={ro} data-testid="p6bp4-step-save" onClick={() => { const next = steps.map((s, i) => i === sel ? { ...s, name: form.name, weight: +form.weight || 0, pct: +form.pct || 0, desc: form.desc || s.desc || '' } : s); commit(next, sel); setEdit(false); }}>{tr('ws.p6bp4.save')}</button>
+            </div>
+          ) : null}
+        </div>
+        <div className="p6bp4-side">
+          <h3>{tr('ws.p6bp4.step_pane')}</h3>
+          <textarea key={a.id + ':' + sel + ':' + (cur ? cur.desc || '' : '')} aria-label={tr('ws.p6bp4.step_pane')} data-testid="p6bp4-step-desc" defaultValue={cur ? (cur.desc || '') : ''} disabled={ro || !cur} onBlur={e => { if (!cur || e.target.value === (cur.desc || '')) return; commit(steps.map((s, i) => i === sel ? { ...s, desc: e.target.value } : s), sel); }} />
+        </div>
+      </div>
+      {chooser ? <ColumnChooser catalogue={STEP_CATALOGUE} selected={shown} defaults={STEP_DEFAULT} onClose={() => setChooser(false)} onApply={(fields) => { setCols(fields); prefs.set('stepCols', fields); setChooser(false); }} /> : null}
+      {ro ? <div className="p6bp4-note">{tr('ws.insp.read_only')}</div> : null}
+    </div>
+  );
+}
+
+function numDone(s) { return (+s.pct || 0) >= 100; }
