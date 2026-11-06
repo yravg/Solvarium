@@ -32,5 +32,6 @@ import fuse from './fuse.js';
 import plgshell from './plgshell.js'; // PLG-031..033 engine rules
 import p6bars from './p6bars.js'; // P6-style toolbars
 import p6bp from './p6bp.js'; // P6 Activity Details
-const ALL = [bimshell, favs, pjhome, w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, v3nav, v3quick, dock, undosave, uiaMenu, edshell, whatsnew, viewback, comshell, p6bars, p6bp, sched, ugg, resmat, panes, wc, dfsfmt, e2, fuse, plgshell];
+import p6bp4 from './p6bp4.js'; // P6 Activity Details wave W4
+const ALL = [bimshell, favs, pjhome, w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, v3nav, v3quick, dock, undosave, uiaMenu, edshell, whatsnew, viewback, comshell, p6bars, p6bp, p6bp4, sched, ugg, resmat, panes, wc, dfsfmt, e2, fuse, plgshell];
 export default { en: Object.assign({}, ...ALL.map(m => m.en)), id: Object.assign({}, ...ALL.map(m => m.id)) };
