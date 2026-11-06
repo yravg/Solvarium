@@ -1,6 +1,8 @@
 // Inspector model (U04): quick edits of one activity (each returns an edited COPY of the project for api.commit: one undo step),
 // the link rows, the Why? trace, date-stamped notes with #mention chips, and the empty-state hints. Pure: no React, no engine call
 // (the CPM facts come in as arguments), so node tests check every number against the engine.
+import { renameActivity } from './activityProps.js';
+
 export const MAX_DUR = 9999, MAX_LAG = 999, MAX_QTY = 9999, MAX_NAME = 200, MAX_NOTE = 2000;
 
 const intOf = (raw) => {
@@ -9,7 +11,7 @@ const intOf = (raw) => {
 };
 const swap = (project, id, fn) => ({ ...project, activities: project.activities.map(a => (a.id === id ? fn(a) : a)) });
 
-// field: 'name' | 'dur' | 'cal' | 'req:<resourceId>' | 'lag:<predIndex>'; raw: what the user typed.
+// field: 'name' | 'id' | 'dur' | 'cal' | 'req:<resourceId>' | 'lag:<predIndex>'; raw: what the user typed.
 // -> { ok: true, project, label, same } (same = nothing changed: do not commit) | { ok: false, error }.
 export function editActivity(project, id, field, raw) {
   const a = project && project.activities.find(x => x.id === id);
@@ -19,6 +21,14 @@ export function editActivity(project, id, field, raw) {
     if (!v) return { ok: false, error: 'name' };
     if (v.length > MAX_NAME) return { ok: false, error: 'name_long' };
     return { ok: true, same: v === a.name, project: swap(project, id, x => ({ ...x, name: v })), label: id + ' name' };
+  }
+  if (field === 'id') {
+    const v = String(raw == null ? '' : raw).trim();
+    if (!v) return { ok: false, error: 'id' };
+    if (v.length > 40) return { ok: false, error: 'id_long' };
+    if (v === id) return { ok: true, same: true, project, label: id + ' id' };
+    if (project.activities.some(x => x.id === v)) return { ok: false, error: 'id_dup' };
+    return { ok: true, same: false, label: id + ' id to ' + v, project: renameActivity(project, id, v) };
   }
   if (field === 'dur') {
     const n = intOf(raw);
