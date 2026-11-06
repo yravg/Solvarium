@@ -14,10 +14,13 @@ import { BOTTOM_KEYS, chordTab } from './keys.js';
 import { BOTTOM_TABS, BOTTOM_MIN, SNAPS, snapBottom, resetBottom, DEFAULTS } from '../logic/panels.js';
 import * as PB from '../logic/problems.js';
 import * as I from '../logic/inspector.js';
+import { dockOfP6, dockStrip, iconOf, isActivityDock, p6OfDock, tabKey } from '../p6bp/tabs.js';
+import { PRED_CATALOGUE, PRED_DEFAULT } from '../p6bp/columns.js';
+import Customize from '../p6bp/Customize.jsx';
+import ColumnChooser from '../p6bp/ColumnChooser.jsx';
+import PanelMenu from '../p6bp/Menu.jsx';
 
 const BottomBody = lazy(() => import('./BottomBody.jsx'));
-const TAB_KEY = { pred: 'ws.bp.tab_pred', succ: 'ws.bp.tab_succ', assign: 'ws.bp.tab_assign', general: 'ws.bp.tab_general', status: 'ws.bp.tab_status', report: 'ws.bp.tab_report', problems: 'ws.bp.tab_problems', log: 'ws.bp.tab_log', resources: 'ws.bp.tab_resources', eva: 'ws.bp.tab_eva', console: 'ws.bp.tab_console', notes: 'ws.bp.tab_notes' };
-const TAB_ICON = { pred: 'predin', succ: 'succout', assign: 'users', general: 'info', status: 'check', problems: 'alert', log: 'history', report: 'doc', resources: 'bars', eva: 'trend', console: 'term', notes: 'note' };
 const MORE = ['eva', 'console', 'notes']; // these tabs open from the More menu
 const KEY_OF = Object.fromEntries(Object.entries(BOTTOM_KEYS).map(([k, t]) => [t, 'Alt+Shift+' + k]));
 const Badge = ({ n, tone, t }) => (n > 0 ? <span className={'bdg' + (tone === 'bad' ? ' b' : tone === 'warn' ? ' w' : '')} data-testid={t}>{n}</span> : null);
@@ -33,8 +36,9 @@ function TabBadges({ id, pc, cnt }) {
 function Dock({ app, P, st, runs }) {
   const view = app.state.tab, mem = P.view('bottom', view);
   const [live, setLive] = useState(null), [clip, setClip] = useState([]), [menu, setMenu] = useState(false), host = useRef(null), popEl = useRef(null), [popMax, setPopMax] = useState(0), [custom, setCustom] = useState(false);
+  const [ctx, setCtx] = useState(null), [tabsDlg, setTabsDlg] = useState(false), [colsDlg, setColsDlg] = useState(false), [colSel, setColSel] = useState(PRED_DEFAULT);
   const tabsEl = useRef(null);
-  const shown = BOTTOM_TABS.filter(t => !st.hidden.includes(t));
+  const shown = dockStrip(st.display).filter(t => !st.hidden.includes(t));
   // never sized by the user: a sixth of the window at most, so the main view (the Gantt rows) keeps the room on a laptop screen
   const tab = shown.includes(mem.tab) ? mem.tab : shown[0], h = Math.max(BOTTOM_MIN, mem.h || (st.h === DEFAULTS.bottom.h ? Math.min(st.h, Math.round(window.innerHeight / 6)) : st.h));
   const pc = PB.counts(problemsOf(app)), over = overloadDays(app);
@@ -45,7 +49,12 @@ function Dock({ app, P, st, runs }) {
   const cnt = a ? { pred: links.preds.length, succ: links.succs.length, assign: Object.keys(a.req || {}).length } : {};
   const badges = (k) => <TabBadges id={k} pc={pc} cnt={cnt} />;
   const counts = { problems: pc.error + pc.warn ? tr('ws.bp.tt_problems', { e: pc.error, w: pc.warn }) : '', resources: over ? tr(over === 1 ? 'ws.bp.tt_over_1' : 'ws.bp.tt_over', { n: over }) : '', log: logN ? tr(logN === 1 ? 'ws.bp.tt_log_1' : 'ws.bp.tt_log', { n: logN }) : '', notes: notesN ? tr(notesN === 1 ? 'ws.bp.tt_notes_1' : 'ws.bp.tt_notes', { n: notesN }) : '' };
-  const tabTitle = (k) => { const d = [...'0123456789'].find(x => chordTab(x) === k); return tr(TAB_KEY[k]) + (counts[k] ? ' (' + counts[k] + ')' : '') + ' · ' + KEY_OF[k] + (d ? ' · Ctrl+J ' + d : ''); };
+  const tabTitle = (k) => { const d = [...'0123456789'].find(x => chordTab(x) === k); return tr(tabKey(k)) + (counts[k] ? ' (' + counts[k] + ')' : '') + ' · ' + (KEY_OF[k] || '') + (d ? ' · Ctrl+J ' + d : ''); };
+  const applyDisplay = (next) => {
+    P.patch('bottom', { display: next.display });
+    const docks = next.display.map(dockOfP6);
+    if (isActivityDock(tab) && !docks.includes(tab)) P.patchView('bottom', view, { tab: docks[0] || 'report' });
+  };
   const strip = shown.filter(k => !MORE.includes(k));
   useEffect(() => { // as the mock: a click outside the strip, or Escape, closes More
     if (!menu) return undefined;
@@ -73,9 +82,11 @@ function Dock({ app, P, st, runs }) {
     const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); setLive(null); P.patchView('bottom', view, { tab, h: cur }); P.patch('bottom', { h: cur }); };
     window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
   };
-  const item = (k, go) => <button type="button" className="mi" role="menuitemradio" aria-checked={tab === k ? 'true' : 'false'} key={k} data-testid={(go ? 'bp-menu-go-' : 'bp-tab-') + k} title={tabTitle(k)} onClick={() => { setMenu(false); P.patchView('bottom', view, { tab: k }); }}><G n={TAB_ICON[k]} s={14} />{tr(TAB_KEY[k])}{badges(k)}</button>;
+  const item = (k, go) => <button type="button" className="mi" role="menuitemradio" aria-checked={tab === k ? 'true' : 'false'} key={k} data-testid={(go ? 'bp-menu-go-' : 'bp-tab-') + k} title={tabTitle(k)} onClick={() => { setMenu(false); P.patchView('bottom', view, { tab: k }); }}><G n={iconOf(k)} s={14} />{tr(tabKey(k))}{badges(k)}</button>;
+  const openCtx = (x, y) => setCtx({ x: Math.max(8, Math.min(x, window.innerWidth - 280)), y: Math.max(8, Math.min(y, window.innerHeight - 120)) });
   return (
-    <section className={'ws-bottom' + (st.max ? ' max' : '')} ref={host} style={st.max ? undefined : { height: live ? live.h : h }} data-testid="bp-panel" data-tab={tab} data-h={Math.round(live ? live.h : h)} aria-label={tr('ws.bp.title')}>
+    <section className={'ws-bottom' + (st.max ? ' max' : '')} ref={host} style={st.max ? undefined : { height: live ? live.h : h }} data-testid="bp-panel" data-tab={tab} data-h={Math.round(live ? live.h : h)} aria-label={tr('ws.bp.title')}
+      onKeyDown={(e) => { if (e.key === 'F10' && e.shiftKey) { e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); openCtx(r.left + 16, r.top + 48); } }}>
       <div className="ws-bp-grip" onPointerDown={drag} role="separator" aria-orientation="horizontal" aria-label={tr('ws.bp.resize')} aria-description={tr('ws.bp.grip_hint')} data-testid="bp-grip" onDoubleClick={() => { const n = Math.abs(h - Math.round(hostH() / 2)) <= 18 && !st.max ? { max: true } : { max: false, h: Math.round(hostH() / 2) }; P.patch('bottom', n); if (n.h) P.patchView('bottom', view, { tab, h: n.h }); }}>{live && live.snap ? <span className="snap" data-testid="bp-snap">{live.snap}%</span> : null}</div>
       <div className="ws-bp-sel" data-testid="bp-sel" title={a ? [a.id, a.name, a.dur + ' ' + I.bpUnit(app, app.unit()), f.start + ' → ' + f.finish, I.pctOf(a) + '% ' + tr('ws.bp.sel_complete'), tr('ws.bp.sel_pred', { n: cnt.pred }), tr('ws.bp.sel_succ', { n: cnt.succ }), tr('ws.bp.sel_res', { n: cnt.assign })].join(' · ') : undefined}>
         {a ? (
@@ -91,11 +102,17 @@ function Dock({ app, P, st, runs }) {
         {app.wsFeature && app.wsFeature('U05') ? <button type="button" className="ibt" title={tr('ws.bp.float')} aria-label={tr('ws.bp.float')} data-testid="bp-float" onClick={() => { P.patch('bottom', { open: false }); app.wsOpen('U05'); }}><G n="float" s={14} /></button> : null}
         <button type="button" className="ibt" title={tr('ws.nav.close') + ' (Ctrl+J)'} aria-label={tr('ws.nav.close') + ' (Ctrl+J)'} data-testid="bp-close" onClick={() => P.patch('bottom', { open: false })}><G n="close" s={14} /></button>
       </div>
-      <div className="ws-bp-tabs" role="tablist" ref={tabsEl} onContextMenu={(e) => { e.preventDefault(); setCustom(false); setMenu(true); }}>
+      <div className="ws-bp-tabs" role="tablist" ref={tabsEl} onContextMenu={(e) => { e.preventDefault(); setCustom(false); setMenu(true); }}
+        onKeyDown={(e) => {
+          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+          const i = shown.indexOf(tab); if (i < 0) return;
+          e.preventDefault();
+          P.patchView('bottom', view, { tab: shown[(i + (e.key === 'ArrowRight' ? 1 : shown.length - 1)) % shown.length] });
+        }}>
         {strip.map((k, i) => (
           <React.Fragment key={k}>
             {k === 'problems' && i ? <span className="dv" role="presentation" /> : null}
-            <button type="button" className="t" role="tab" aria-selected={tab === k ? 'true' : 'false'} data-testid={'bp-tab-' + k} title={tabTitle(k)} onClick={() => P.patchView('bottom', view, { tab: k })}><G n={TAB_ICON[k]} s={15} />{tr(TAB_KEY[k])}{badges(k)}</button>
+            <button type="button" className="t" role="tab" aria-selected={tab === k ? 'true' : 'false'} data-testid={'bp-tab-' + k} title={tabTitle(k)} onClick={() => P.patchView('bottom', view, { tab: k })}><G n={iconOf(k)} s={15} />{tr(tabKey(k))}{badges(k)}</button>
           </React.Fragment>
         ))}
         <button type="button" className={'t' + (MORE.includes(tab) ? ' on' : '')} title={tr('ws.bp.menu')} aria-haspopup="menu" aria-expanded={menu ? 'true' : 'false'} data-testid="bp-menu" onClick={() => { setCustom(false); setMenu(m => !m); }}><G n="more" s={14} />{tr('ws.bp.more')}</button>
@@ -108,7 +125,7 @@ function Dock({ app, P, st, runs }) {
             {custom ? <div className="live">
               {BOTTOM_TABS.map(k => <button type="button" className="mi" role="menuitemcheckbox" aria-checked={!st.hidden.includes(k) ? 'true' : 'false'} key={k} data-testid={'bp-menu-' + k}
                 onClick={() => { const hid = st.hidden.includes(k) ? st.hidden.filter(x => x !== k) : [...st.hidden, k]; P.patch('bottom', { hidden: hid }); }}>
-                <span className="ck">{!st.hidden.includes(k) ? <G n="check" s={12} /> : null}</span>{tr(TAB_KEY[k])}<span className="kb">{KEY_OF[k]}</span></button>)}
+                <span className="ck">{!st.hidden.includes(k) ? <G n="check" s={12} /> : null}</span>{tr(tabKey(k))}<span className="kb">{KEY_OF[k]}</span></button>)}
               <hr />
               {[['row', 'ws.bp.follow_row'], ['cursor', 'ws.bp.follow_cursor']].map(([k, key]) => (
                 <button type="button" className="mi" role="menuitemcheckbox" aria-checked={st.follow[k] ? 'true' : 'false'} key={k} data-testid={'bp-menu-follow-' + k} onClick={() => P.patch('bottom', { follow: { ...st.follow, [k]: !st.follow[k] } })}>
@@ -118,12 +135,16 @@ function Dock({ app, P, st, runs }) {
               <button type="button" className="mi" role="menuitem" data-testid="bp-menu-reset" onClick={() => { setMenu(false); P.patch('bottom', resetBottom()); }}>{tr('ws.bp.reset_dock')}</button>
               <button type="button" className="mi" role="menuitem" data-testid="bp-menu-reset-views" onClick={() => { setMenu(false); P.patch('bottom', { byView: {} }); }}>{tr('ws.bp.reset_views')}</button>
               <hr />
+              <button type="button" className="mi" role="menuitem" data-testid="bp-menu-p6" onClick={() => { setMenu(false); setTabsDlg(true); }}>{tr('ws.p6bp.customize')}</button>
               <button type="button" className="mi" role="menuitem" data-testid="bp-menu-toggle" onClick={() => { setMenu(false); P.patch('bottom', { open: false }); }}>{tr('ws.bp.hide_dock')}<span className="kb">Ctrl+J</span></button>
             </div> : null}
           </div>
         ) : null}
       </div>
-      <div className="ws-bp-body"><LazyBody name={tr('ws.bp.title')}><BottomBody app={app} tab={tab} runs={runs} /></LazyBody></div>
+      <div className="ws-bp-body" onContextMenu={(e) => { e.preventDefault(); openCtx(e.clientX, e.clientY); }}><LazyBody name={tr('ws.bp.title')}><BottomBody app={app} tab={tab} runs={runs} /></LazyBody></div>
+      {ctx ? <PanelMenu dock={tab} x={ctx.x} y={ctx.y} onClose={() => setCtx(null)} onHide={() => { setCtx(null); P.patch('bottom', { open: false }); }} onCustomize={() => { setCtx(null); setTabsDlg(true); }} onColumns={() => { setCtx(null); setColsDlg(true); }} /> : null}
+      {tabsDlg ? <Customize display={st.display} active={isActivityDock(tab) ? p6OfDock(tab) : 'general'} onClose={() => setTabsDlg(false)} onApply={applyDisplay} /> : null}
+      {colsDlg ? <ColumnChooser catalogue={PRED_CATALOGUE} selected={colSel} defaults={PRED_DEFAULT} onClose={() => setColsDlg(false)} onApply={setColSel} /> : null}
     </section>
   );
 }
