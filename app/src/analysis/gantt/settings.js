@@ -14,7 +14,9 @@ export const LABEL_POS = ['beside', 'above', 'inside'];
 export const COLOR_FIELDS = ['none', 'tf', 'wbs', 'res', 'type', 'cal', 'pct'];
 export const COLOR_PRESETS = ['criticality', 'float', 'wbs', 'resource', 'none'];
 export const STRUCTURES = ['wbs', 'code', 'obs'];
-export const OPEN_FILTERS = ['none', 'noPred', 'noSucc', 'danglingStart', 'danglingFinish'];
+export const OPEN_FILTERS = ['none', 'normal', 'noPred', 'noSucc', 'danglingStart', 'danglingFinish'];
+// Activity-table columns a P6 layout may show (workspace/p6bp/layouts.js fills them). Empty = today's table.
+export const LAY_COLS = ['id', 'name', 'sd', 'fd', 'dur', 'remain', 'schedPct', 'tf', 'budgCost', 'actLabor', 'roles', 'resources'];
 export const PANELS = ['cost', 'scurve', 'eva', 'acwp', 'workload', 'overload', 'trend', 'trendscen', 'trendprob', 'trendmc', 'material', 'userfield', 'cashflow'];
 /** Panes that need more than the default pane height (the ACWP readout has three lines and a three-entry legend). */
 export const PANE_H = Object.freeze({ acwp: 120, overload: 44 });
@@ -51,7 +53,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // hierarchy and filters (SPG-22..25)
   expandLevel: null, hideFrom: null, hideUpTo: null, phaseComments: false, structure: 'wbs',
   // Group and sort (P6): band text, to level, alphabetical bands, empty bands, indent, band totals, summaries only, P6 band colours, sort inside bands
-  groupShow: 'name', groupToLevel: null, groupAlpha: false, groupHideEmpty: true, groupIndent: true, groupNoIndent: [], groupTotals: true, summariesOnly: false, bandColors: false,
+  groupShow: 'name', groupToLevel: null, groupAlpha: false, groupHideEmpty: true, groupIndent: true, groupNoIndent: [], groupTotals: true, summariesOnly: false, bandColors: false, bandPalette: 'p6',
   openFilter: 'none', filterRes: '', invertFilter: false, selMode: 'all',
   // diagrams (SPG-27/28/29)
   panels: [], diagrams: null, highlightOver: true, panelH: 84, panelHs: {}, panelColors: {}, histMode: 'units', histBucket: 'day', histAvail: true, histCentre: false, panelRes: '', panelMat: '', panelField: '',
@@ -61,6 +63,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   colW: {}, tableW: null, collapsed: {}, view: 'act', wbs: null,
   // Spider columns (F06): which of them show, the unit of every float / drag cell, and the table sort (a header click)
   spiderCols: ['ff', 'drag', 'crit'], reserveCols: [], floatUnit: 'h', dragCal: 'activity', sortKey: null, sortDir: 'asc',
+  layCols: [],
   // the Select fields window (Columns...): Spider field codes shown after the fixed columns, in order (logic/spiderFieldList.js)
   fieldCols: [],
   // FEAT-04: the dates of the imported P6 file (null = the default: shown whenever the project carries them; false hides them)
@@ -129,6 +132,8 @@ export function normalizeSettings(s) {
   o.floatUnit = oneOf(o.floatUnit, FLOAT_UNITS, D.floatUnit);
   o.dragCal = oneOf(o.dragCal, DRAG_CALS, D.dragCal);
   o.sortKey = SORT_KEYS.includes(o.sortKey) || (typeof o.sortKey === 'string' && o.sortKey.startsWith('f:') && o.fieldCols.includes(o.sortKey.slice(2))) ? o.sortKey : null; // f:<id> = a Select-fields column on screen
+  o.layCols = [...new Set((Array.isArray(o.layCols) ? o.layCols : []).filter(k => LAY_COLS.includes(k)))].slice(0, 24);
+  o.bandPalette = oneOf(o.bandPalette, ['p6', 'pastel'], 'p6');
   o.sortDir = oneOf(o.sortDir, ['asc', 'desc'], 'asc');
   o.resActs = o.resActs !== false;
   o.resFold = mapOf(o.resFold, x => (x ? true : undefined));

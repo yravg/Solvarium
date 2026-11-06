@@ -238,6 +238,8 @@ jobs:
       - run: npm run test:p6bp-5
       # P6 status bar, XML codes and UDFs, responsible manager (P6BP-130..135, 147, 149)
       - run: npm run test:p6bp-6
+      # P6 activity-table layouts (P6BP-150..173)
+      - run: npm run test:p6bp-7
       - run: npm run test:ws-c04
       # F19 Adjust durations / Cancel adjustment (SCH-012) and Select most likely schedule (MC-002) drive the Spider minute CPM and the day grid
       - run: npm run test:adjust-mostlikely
