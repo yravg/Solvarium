@@ -34,6 +34,8 @@ export default function LayoutPresets({ app, tabs }) {
     if (id === 'presenting' && !saved.current) saved.current = { ...remember(), tab: app.state.tab, prev: cur }; // Esc brings back the panels and the layout name from before
     P.patch('nav', patch.nav);
     P.patch('bottom', patch.bottom);
+    // The dock paints byView[screen], which still names the last tab, so the layout tab never showed.
+    if (patch.bottom && patch.bottom.tab) P.patchView('bottom', patch.tab || app.state.tab, { tab: patch.bottom.tab });
     P.patch('insp', patch.insp);
     setRibbon(patch.ribbon);
     if (patch.gantt && app.setState) app.setState(s => ({ gantt: { ...(s.gantt || {}), ...patch.gantt } }));
