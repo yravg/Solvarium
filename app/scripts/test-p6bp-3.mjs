@@ -5,7 +5,7 @@ import * as E from '../src/engine/engine.js';
 import { deriveDemand, ensureAsg, applyDemand, shadowAsg, assignResource, addRole, removeAssignment, replaceResource, assignByRole, setPrimary, setAssignment, assignmentRows, resourceChoices, resourcesForRole } from '../src/workspace/p6bp/resources.js';
 import { linkRows, editRelation, assignRelation, removeRelation, assignGroups, linkFlags, p6Status } from '../src/workspace/p6bp/links.js';
 import fs from 'fs';
-import { GRIDS, GRID_IDS, chosenColumns, loadGridColumns, saveGridColumns, columnGroups, offeredColumns, unavailableColumns, columnById } from '../src/workspace/p6bp/catalogue.js';
+import { GRIDS, GRID_IDS, chosenColumns, loadGridColumns, saveGridColumns, columnGroups, offeredColumns, unavailableColumns, columnById, chooserFor } from '../src/workspace/p6bp/catalogue.js';
 
 let fail = 0;
 const ok = (c, m) => { if (!c) fail++; console.log((c ? 'PASS  ' : 'FAIL  ') + m); };
@@ -35,6 +35,12 @@ ok(GRIDS.predecessors.editColumn === false && GRIDS.successors.editColumn === tr
   saveGridColumns(prefs, 'predecessors', ['actId', 'freeFloat', 'cstrDate', 'nope']);
   eq(loadGridColumns(prefs, 'predecessors'), ['actId', 'freeFloat'], 'saved choice drops unknown and not-available columns, keeps Relationship Free Float');
   eq(chosenColumns([], 'resources')[0], 'rsrcName', 'resources open on Resource ID Name');
+  saveGridColumns(prefs, 'predecessors', ['actId', 'lag']);
+  const menu = chooserFor('pred', prefs);
+  eq(menu.selected, ['actId', 'lag'], 'the column menu opens the stored predecessor selection');
+  ok(menu.catalogue.some(c => c.field === 'type' && c.caption === 'Relationship Type') && !menu.catalogue.some(c => c.field === 'relType'), 'the column menu lists the real predecessor catalogue');
+  eq(chooserFor('assign', null).defaults, GRIDS.resources.defaults, 'Assignments opens on the resource catalogue');
+  ok(chooserFor('relationships', prefs) == null, 'Relationships keeps a column menu on each pane');
 }
 
 console.log('— assignments —');
@@ -181,6 +187,27 @@ console.log('— TASKRSRC —');
   const spare = rows.find(r => r.rsrc_short_name === 'SPARE');
   ok(spare && String(spare.role_id) === '8', 'an unused resource keeps role_id on export (got ' + (spare ? spare.role_id : 'missing') + ')');
   ok(rows.some(r => r.rsrc_short_name === 'LAB' && String(r.role_id) === '7'), 'the assigned resource keeps role_id');
+  const roleRows = px.tables.ROLES ? px.tables.ROLES.rows : [];
+  const pointed = rows.concat(px.tables.TASKRSRC ? px.tables.TASKRSRC.rows : []);
+  ok(roleRows.some(r => String(r.role_id) === '7') && roleRows.some(r => String(r.role_id) === '8'), 'export writes the ROLE rows the ids point to');
+  ok(pointed.every(r => !r.role_id || roleRows.some(role => String(role.role_id) === String(r.role_id))), 'every role_id has a ROLE row');
+}
+{
+  const p = E.buildConstruction();
+  const rid = p.resources[0].id;
+  p.roles = [{ id: '7', code: 'FIT', name: 'Fitter' }];
+  p.resources = p.resources.map((r, i) => ({ ...r, role: i === 0 ? '7' : '99' }));
+  p.activities[0].asg = [{ rsrc: rid, role: '7', unitsPerDay: 1, actual: 0 }, { rsrc: '', role: '99', unitsPerDay: 0, actual: 0 }];
+  const px = parseXER(projectToXER(p, E.solveCPM(p), { start: '2024-07-15' }));
+  const roles = px.tables.ROLES ? px.tables.ROLES.rows : [];
+  const taskRows = px.tables.TASKRSRC ? px.tables.TASKRSRC.rows : [];
+  ok(roles.some(r => String(r.role_id) === '7' && r.role_name === 'Fitter'), 'a project with no source file still writes ROLE');
+  ok((px.tables.RSRC ? px.tables.RSRC.rows : []).some(r => String(r.role_id) === '7'), 'the resource role_id points at that ROLE');
+  ok(!((px.tables.RSRC ? px.tables.RSRC.rows : []).concat(taskRows)).some(r => String(r.role_id) === '99'), 'a role_id with no ROLE row is cleared');
+}
+{
+  const src = fs.readFileSync(new URL('../src/io/xer.js', import.meta.url), 'utf8');
+  ok(!src.includes('workspace/'), 'xer.js does not import workspace');
 }
 
 console.log(fail ? '\n' + fail + ' FAILED' : '\nall passed');

@@ -6,6 +6,7 @@
 // status, actuals, remaining dates and constraints, relationships and resource assignments, so
 // p6xmlToTables(writeP6XML(px)) gives the same schedule back.
 import { P6_TYPE, P6_STATUS, P6_REL, P6_CSTR, P6_LAGCAL, P6_FLOAT, DOW } from './p6xml.js';
+import { durXml, pctXml } from './p6TaskFields.js';
 
 const inv = (m) => Object.fromEntries(Object.entries(m).map(([k, v]) => [v, k]));
 const X_TYPE = inv(P6_TYPE), X_STATUS = inv(P6_STATUS), X_REL = inv(P6_REL), X_CSTR = inv(P6_CSTR), X_LAGCAL = inv(P6_LAGCAL), X_FLOAT = inv(P6_FLOAT), DAY_NAME = inv(DOW);
@@ -65,6 +66,7 @@ const activityXml = (a, root) => '<Activity>' + tag('ObjectId', a.task_id) + tag
   + tag('ActualStartDate', xmlDate(a.act_start_date)) + tag('ActualFinishDate', xmlDate(a.act_end_date)) + tag('PlannedStartDate', xmlDate(a.target_start_date)) + tag('PlannedFinishDate', xmlDate(a.target_end_date))
   + tag('EarlyStartDate', xmlDate(a.early_start_date)) + tag('EarlyFinishDate', xmlDate(a.early_end_date)) + tag('RemainingEarlyStartDate', xmlDate(a.restart_date)) + tag('RemainingEarlyFinishDate', xmlDate(a.reend_date))
   + tag('LateStartDate', xmlDate(a.late_start_date)) + tag('LateFinishDate', xmlDate(a.late_end_date)) + tag('TotalFloat', a.total_float_hr_cnt) + tag('ExpectedFinishDate', xmlDate(a.expect_end_date))
+  + tag('DurationType', durXml(a.duration_type)) + tag('PercentCompleteType', pctXml(a.complete_pct_type)) + tag('SuspendDate', xmlDate(a.suspend_date)) + tag('ResumeDate', xmlDate(a.resume_date))
   + (X_CSTR[a.cstr_type] ? tag('PrimaryConstraintType', X_CSTR[a.cstr_type]) + tag('PrimaryConstraintDate', xmlDate(a.cstr_date)) : '')
   + (X_CSTR[a.cstr_type2] ? tag('SecondaryConstraintType', X_CSTR[a.cstr_type2]) + tag('SecondaryConstraintDate', xmlDate(a.cstr_date2)) : '')
   + tag('ExternalEarlyStartDate', xmlDate(a.external_early_start_date)) + tag('ExternalLateFinishDate', xmlDate(a.external_late_end_date)) + '</Activity>';
