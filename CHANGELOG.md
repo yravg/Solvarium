@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Status bar (P6BP-130 to 135): portfolio, access mode, baseline, user and database, hidden when unknown and when the bar is narrow. P6 XML import fills activity codes and activity user fields (P6BP-147). XER import keeps the WBS responsible manager and export writes its obs id back (P6BP-149). Suite `test:p6bp-6`.
 - Activity details (P6BP W3): resource assignments are one row each (the engine still reads the summed demand), and the Predecessors, Successors and Relationships grids edit relationship type and lag. Driving and critical are computed from the CPM. XER import keeps each TASKRSRC row and its role, and export writes them back.
 - feat(p6bp): Activity Details frame (W1) — P6 tab registry, Customize Activity Details, column-chooser shell, and a header with Previous / Next plus editable activity id and name.
 - P6 Activity Details, General and Status (P6BP-020 to 040, 140, 143): activity type, calendar, WBS, actual dates, constraints and percent edit in one undo. XER and P6 XML keep the task type, duration type, percent type, physical percent, expected finish, suspend and resume on the activity. The day-grid engine does not schedule them. Suite `test:p6bp-2`.
