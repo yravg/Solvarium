@@ -81,6 +81,19 @@ export function chosenColumns(saved, gridId) {
 export function loadGridColumns(prefs, gridId, prefKey) {
   return chosenColumns(prefs ? prefs.get(prefKey || gridId, null) : null, gridId);
 }
+const DOCK_GRID = { pred: 'predecessors', succ: 'successors', assign: 'resources' };
+/** The right-click column menu: the active grid's fillable columns and the selection stored for that grid. */
+export function chooserFor(dock, prefs) {
+  const gridId = DOCK_GRID[dock];
+  const g = gridCatalogue(gridId);
+  if (!g) return null;
+  return {
+    gridId,
+    catalogue: offeredColumns(gridId).map(c => ({ field: c.id, group: c.group, caption: c.caption })),
+    selected: loadGridColumns(prefs, gridId),
+    defaults: g.defaults.slice(),
+  };
+}
 export function saveGridColumns(prefs, gridId, ids, prefKey) {
   prefs.set(prefKey || gridId, chosenColumns(ids, gridId));
 }

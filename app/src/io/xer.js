@@ -20,9 +20,10 @@ import { makeCalendar, toXER, wdBetween, solveCPM } from '../engine/engine.js';
 import { drivingSet } from '../analysis/timecost/crash.js';
 import { buildP6Exact, p6Of, p6Day, p6Stamp as p6ExactStamp } from '../analysis/p6dates/p6dates.js';
 import { projectSelection, readSchedOptions, xerVersionInfo, XER_MIN, XER_MAX } from './schedOptions.js';
+import { fieldsFromRow, taskPatch } from './p6TaskFields.js';
 import { longestPath } from '../analysis/parity/timeCpm.js';
 import { checkDataDate, dataDateWarning } from '../analysis/progress/dataDate.js';
-import { deriveDemand } from '../workspace/p6bp/resources.js';
+import { deriveDemand } from './assignments.js';
 
 // ------------------------------------------------------------ encoding
 export function decodeXERBytes(bytes, encoding) {
@@ -308,6 +309,7 @@ export function xerToProject(textOrParsed, opts = {}) {
     const dur = isMile ? 0 : Math.max(0, Math.round(num(t.target_drtn_hr_cnt, 0) / hpd));
     const remainDays = isMile ? 0 : Math.max(0, Math.round(num(t.remain_drtn_hr_cnt, 0) / hpd));
     const act = { id, name: t.task_name || id, dur, preds: [], req: {}, cal: calId(t.clndr_id), crash: null, wbs: pathOf(t.wbs_id), p6: { taskId: t.task_id, type: t.task_type, status: t.status_code, wbsId: t.wbs_id, phys: t.phys_complete_pct === '' || t.phys_complete_pct == null ? null : num(t.phys_complete_pct, 0), target: isMile ? 0 : num(t.target_drtn_hr_cnt, 0), remain: isMile ? 0 : num(t.remain_drtn_hr_cnt, 0), pctType: t.complete_pct_type || null } };
+    Object.assign(act, fieldsFromRow(t, (raw) => { const d = parseP6Date(raw); return d ? dayIndex(d, day0) : null; })); // kept after the p6 bag is stripped (P6BP-140, 143)
     activities.push(act);
     byStatus[t.status_code || '?'] = (byStatus[t.status_code || '?'] || 0) + 1;
     byType[t.task_type || '?'] = (byType[t.task_type || '?'] || 0) + 1;
@@ -725,11 +727,21 @@ export function writeBackXER(xer, project, opts = {}) {
     row.target_drtn_hr_cnt = s && same(s.target_drtn_hr_cnt, a.dur) ? s.target_drtn_hr_cnt : h * a.dur;
     row.remain_drtn_hr_cnt = s && same(s.remain_drtn_hr_cnt, remDays) ? s.remain_drtn_hr_cnt : h * remDays;
     if (s && s.task_type) row.task_type = s.task_type;
-    for (const f of ['duration_type', 'complete_pct_type', 'priority_type']) if (s && s[f]) { field(task, f); row[f] = s[f]; } // P6 settings the day grid does not change
+    for (const f of ['duration_type', 'complete_pct_type', 'priority_type']) if (s && s[f]) { field(task, f); row[f] = s[f]; } // source copy; taskPatch writes a stored type back
     // P6 inputs the import does not model (weight, locks, auto-compute actuals, the expected finish Use Expected Finish Dates reads, the dates of links to another project)
     for (const f of KEEP_TASK) if (s && s[f]) { field(task, f); row[f] = s[f]; }
     if (s && s.phys_complete_pct != null) row.phys_complete_pct = s.phys_complete_pct;
     else row.phys_complete_pct = st === 'TK_Complete' ? 100 : 0;
+    // Stored activity fields override that copy. An equal code, number or day keeps the source text.
+    const patch = taskPatch(a, s);
+    for (const [f, v] of Object.entries(patch)) {
+      field(task, f);
+      if (v && typeof v === 'object' && v.day != null) {
+        const src = s && s[f], sd = src && parseP6Date(src);
+        const si = sd ? Math.max(0, Math.round((Date.UTC(sd.getUTCFullYear(), sd.getUTCMonth(), sd.getUTCDate()) - day0) / 86400000)) : null;
+        row[f] = si === v.day ? src : p6Stamp(dayMs(v.day), shiftStart(k));
+      } else row[f] = v;
+    }
     // planned (target) dates: the engine export stamps the scheduled dates here, which would read back as a baseline. Write the planned dates the
     // import carried (a.tgtStart / a.tgtFinish; the source stamp when it still names the same day), else leave them blank.
     {
@@ -1053,6 +1065,28 @@ export function writeBackXER(xer, project, opts = {}) {
       sched_float_type: po.floatType || 'FT_FF', sched_open_critical_flag: yn(po.openCritical), sched_outer_depend_type: po.externalLinks || 'SD_None', sched_use_project_end_date_for_float: yn(po.useProjectEnd),
       enable_multiple_longest_path_calc: yn(po.multiPath), sched_lag_early_start_flag: yn(po.lagEarlyStart), sched_use_expect_end_flag: yn(po.useExpectEnd) };
     px.tables.SCHEDOPTIONS = { fields: Object.keys(row), rows: [row] };
+  }
+  // A role_id is written only when the ROLE row is in the file. project.roles fills any row the source did not carry; anything else is cleared.
+  {
+    const roles = (Array.isArray(project.roles) ? project.roles : []).filter(r => r && r.id != null && String(r.id) !== '');
+    const RS = px.tables.RSRC, TR = px.tables.TASKRSRC;
+    const referenced = (RS ? RS.rows : []).concat(TR ? TR.rows : []).some(row => row.role_id);
+    if (roles.length || referenced || px.tables.ROLES) {
+      const table = px.tables.ROLES || (px.tables.ROLES = { fields: ['role_id', 'role_short_name', 'role_name'], rows: [] });
+      for (const f of ['role_id', 'role_short_name', 'role_name']) field(table, f);
+      const have = new Set(table.rows.map(r => String(r.role_id)));
+      for (const r of roles) {
+        const id = String(r.id);
+        if (have.has(id)) continue;
+        const row = {};
+        for (const f of table.fields) row[f] = '';
+        row.role_id = id; row.role_short_name = r.code || id; row.role_name = r.name || r.code || id;
+        table.rows.push(row); have.add(id);
+      }
+      const clear = (row) => { if (row.role_id && !have.has(String(row.role_id))) row.role_id = ''; };
+      if (RS) for (const row of RS.rows) clear(row);
+      if (TR) for (const row of TR.rows) clear(row);
+    }
   }
   return writeXER(px);
 }
