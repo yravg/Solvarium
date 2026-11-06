@@ -2,7 +2,7 @@
 // (TASK.phys_complete_pct), never rebuilt from dates. Duration % = (orig - remain) / orig, clamped 0-100.
 const clamp = v => Math.max(0, Math.min(100, v));
 
-/** a.p6 = { phys, target, remain, pctType, ... } from io/xer.js. Milestones show 0 or 100. → 0-100 or null when unavailable. */
+/** a.phys (kept on the activity, P6BP-140) wins; else a.p6.phys from a file that still carries the bag. Milestones show 0 or 100. */
 export function progressPct(a, field = 'phys', { bac } = {}) {
   const p6 = a.p6 || {};
   const done = a.status === 'Complete' || p6.status === 'TK_Complete';
@@ -11,7 +11,8 @@ export function progressPct(a, field = 'phys', { bac } = {}) {
     if (!(p6.target > 0)) return done ? 100 : null;
     return clamp(Math.round(((p6.target - (p6.remain ?? p6.target)) / p6.target) * 100));
   }
-  const phys = p6.phys == null ? (done ? 100 : null) : clamp(p6.phys);
+  const own = a.phys != null && a.phys !== '' && Number.isFinite(+a.phys) ? clamp(+a.phys) : null;
+  const phys = own != null ? own : (p6.phys == null ? (done ? 100 : null) : clamp(p6.phys));
   if (field === 'eva') return bac > 0 ? phys : null; // BCWP / BAC of an activity is its physical %
   return phys;
 }
@@ -31,7 +32,7 @@ export const evaAvailable = (project) => { const rates = Object.fromEntries((pro
 
 /** Tooltip badge when the activity's P6 % type is not Physical (the client's P6 bar follows its own type). */
 export function pctTypeNote(a) {
-  const t = (a.p6 || {}).pctType;
+  const t = a.pctType || (a.p6 || {}).pctType;
   if (!t || t === 'CP_Phys') return '';
   return 'P6 type: ' + ({ CP_Drtn: 'Duration', CP_Units: 'Units' }[t] || t);
 }

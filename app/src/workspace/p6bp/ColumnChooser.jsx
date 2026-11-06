@@ -6,7 +6,9 @@ import { useDialog } from './dlg.js';
 
 function caption(catalogue, field) {
   const row = catalogue.find(c => c.field === field);
-  return row && row.key ? tr(row.key) : field;
+  if (!row) return field;
+  if (row.caption) return row.caption;
+  return row.key ? tr(row.key) : field;
 }
 
 export default function ColumnChooser({ catalogue, selected, defaults, onApply, onClose }) {

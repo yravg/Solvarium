@@ -29,6 +29,8 @@ export const RELEASES = [
     e('P6BP-W1', 'new', 'P6 Activity Details: Customize tabs, header with Prev / Next', 'The bottom panel lists the P6 Activity Details tabs in the order you choose. Each activity tab has Previous and Next, and the activity id and name save as one undo step.',
       t('gantt', 'bp-panel', 'Open Activity Details from the bottom of the Gantt.'),
       t('gantt', 'p6bp-head', 'Previous and Next move through the activities on screen.')),
+    e('p6bp-w2', 'new', 'General and Status', 'Activity type, calendar, WBS, actual dates, constraints and percent are edited in one undo. The P6 type, percent and suspend dates stay on the activity and are not scheduled.',
+      t('gantt', 'p6bp-type', 'Set the activity type, calendar, WBS, actual dates and constraints.')),
   ] },
   { id: 'spider-11', date: '2026-11-06', title: 'Spider parity', entries: [
     gap(e('F18', 'new', 'Levelling matches Spider by default', 'A Spider project now levels with least float first, as Spider does: on the 24 road and cost samples the levelled finish equals Spider\'s to the second. Best picks the rule by the real work finish, completed work without a recorded finish stays done, and Monte Carlo samples the plan you levelled.',
