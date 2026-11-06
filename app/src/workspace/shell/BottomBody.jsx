@@ -26,6 +26,12 @@ import { bodyOf, isActivityDock } from '../p6bp/tabs.js';
 import Header from '../p6bp/Header.jsx';
 import P6General from '../p6bp/General.jsx';
 import P6Status from '../p6bp/Status.jsx';
+import Discussion from '../p6bp/Discussion.jsx';
+import Feedback from '../p6bp/Feedback.jsx';
+import Expenses from '../p6bp/Expenses.jsx';
+import Risks from '../p6bp/Risks.jsx';
+import WpDocs from '../p6bp/WpDocs.jsx';
+import Hidden from '../p6bp/Hidden.jsx';
 
 function Report({ app, runs }) {
   const pf = planFacts(app), pc = PB.counts(problemsOf(app));
@@ -349,6 +355,13 @@ export default function BottomBody({ app, tab, runs }) {
   if (body === 'assign') return activity(app, tab, <Assignments app={app} />);
   if (body === 'general') return activity(app, tab, <P6General app={app} />);
   if (body === 'status') return activity(app, tab, <P6Status app={app} />);
+  if (body === 'discussion') return activity(app, tab, <Discussion app={app} />);
+  if (body === 'feedback') return activity(app, tab, <Feedback app={app} />);
+  if (body === 'expenses') return activity(app, tab, <Expenses app={app} />);
+  if (body === 'risks') return activity(app, tab, <Risks app={app} />);
+  if (body === 'wpdocs') return activity(app, tab, <WpDocs app={app} />);
+  if (body === 'tasks') return activity(app, tab, <Hidden app={app} kind="tasks" />);
+  if (body === 'cmdocs') return activity(app, tab, <Hidden app={app} kind="cmdocs" />);
   if (body === 'problems') return <Problems app={app} />;
   if (body === 'log') return <Log app={app} />;
   if (body === 'resources') return <Resources app={app} />;

@@ -161,6 +161,21 @@ function wbsPather(rows) {
 }
 
 // ------------------------------------------------------------ importer
+// One PROJCOST row becomes one expense line. Budgeted cost is target_cost when the file has it, otherwise units x price.
+function expenseFromRow(x) {
+  const units = num(x.target_qty, 0), price = num(x.cost_per_qty, 0);
+  const hasBudget = x.target_cost !== '' && x.target_cost != null;
+  const budgeted = hasBudget ? num(x.target_cost, 0) : +((units * price).toFixed(6));
+  const actual = num(x.act_cost, 0);
+  const hasRem = x.remain_cost !== '' && x.remain_cost != null;
+  return {
+    id: String(x.cost_item_id || ''), item: x.cost_name || '', category: x.cost_type_id || '', accrual: x.cost_load_type || 'CL_Uniform',
+    units, price, budgeted, budgetedTyped: hasBudget, actual, remaining: hasRem ? num(x.remain_cost, 0) : +((budgeted - actual).toFixed(6)), remainingTyped: hasRem,
+    vendor: x.vendor_name || '', auto: x.auto_compute_act_flag === 'Y', acct: x.acct_id || '', doc: x.po_number || '', uom: x.qty_name || '',
+    actUnits: num(x.act_units, 0), remainUnits: num(x.remain_units, 0),
+  };
+}
+
 export function xerToProject(textOrParsed, opts = {}) {
   const px = typeof textOrParsed === 'string' ? parseXER(textOrParsed) : textOrParsed;
   const T = (n) => (px.tables[n] && px.tables[n].rows) || [];
@@ -394,7 +409,13 @@ export function xerToProject(textOrParsed, opts = {}) {
     }
     if (acSeen) actCostOf[a.id] = (actCostOf[a.id] || 0) + ac;
   }
-  for (const x of T('PROJCOST')) { const a = actById[idOf[x.task_id]]; const c = num(x.act_cost, 0); if (a && c) actCostOf[a.id] = (actCostOf[a.id] || 0) + c; }
+  for (const x of T('PROJCOST')) {
+    const a = actById[idOf[x.task_id]]; if (!a) continue;
+    const line = expenseFromRow(x);
+    if (!line.id) line.id = 'e' + ((a.exp && a.exp.length) || 0);
+    (a.exp || (a.exp = [])).push(line);
+    const c = num(x.act_cost, 0); if (c) actCostOf[a.id] = (actCostOf[a.id] || 0) + c;
+  }
   let acTotal = 0;
   for (const [id, c] of Object.entries(actCostOf)) if (c > 0) { actById[id].actCost = +c.toFixed(6); acTotal += c; }
   const acCount = Object.values(actCostOf).filter(c => c > 0).length;
@@ -526,6 +547,15 @@ export function xerToProject(textOrParsed, opts = {}) {
     criticalType: so.opts.criticalType, criticalHours: so.opts.criticalHours, openCritical: so.opts.openCritical, externalLinks: so.opts.outer,
     useProjectEnd: so.opts.useProjectEnd, multiPath: so.opts.multiPath, lagEarlyStart: so.opts.lagEarlyStart, useExpectEnd: so.opts.useExpectEnd,
   };
+  const ext = {};
+  if (nMemo) ext.U04 = { notes };
+  const p6bp = {};
+  for (const t of myTasks) {
+    const id = idOf[t.task_id];
+    if (!id || !actById[id]) continue;
+    if (t.rev_fdbk_flag === 'Y' || t.rev_fdbk_flag === 'N') (p6bp[id] || (p6bp[id] = {})).feedbackNew = t.rev_fdbk_flag === 'Y';
+  }
+  if (Object.keys(p6bp).length) ext.P6BP = p6bp;
   const project = {
     key: 'custom', name: proj.proj_short_name || 'XER import', unit: 'd', horizon, defaultCal: calInfo[defaultCalP6].id, calendars, resources,
     dataDate: dataDateIdx,
@@ -536,7 +566,7 @@ export function xerToProject(textOrParsed, opts = {}) {
     ...(wbsOrder.length ? { wbsOrder } : {}),
     ...(baseInfo.source !== 'none' ? { baselineSource: baseInfo.source } : {}),
     ...(extLinks.length ? { extLinks, extStubs } : {}),
-    ...(nMemo ? { ext: { U04: { notes } } } : {}),
+    ...(Object.keys(ext).length ? { ext } : {}),
     ...(acCount ? { actualCostSource: 'import' } : {}),
     ...((p6x) => (p6x ? { p6Exact: p6x } : {}))(opts.p6Exact === false ? null : buildP6Exact(isoDate(day0), p6Raw)), // MS Project XML passes false: those are not P6 dates
     note: 'Imported from XER "' + (proj.proj_short_name || '') + '" — ' + activities.length + ' activities, ' + links + ' relationships, data date ' + (isoDT(dataDate) || 'n/a') + '.',
@@ -634,6 +664,34 @@ const EPOCH_UTC = Date.UTC(1899, 11, 30);
 const hhmmOf = (h) => String(Math.floor(h) % 24).padStart(2, '0') + ':' + String(Math.round((h % 1) * 60)).padStart(2, '0');
 const p6Stamp = (ms, hh) => { const d = new Date(ms); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0') + ' ' + hh; };
 const KEEP_TASK = ['est_wt', 'lock_plan_flag', 'auto_compute_act_flag', 'rev_fdbk_flag', 'expect_end_date', 'external_early_start_date', 'external_late_end_date'];
+// Activities that carry a.exp[] replace their PROJCOST rows. A missing exp leaves the source rows alone.
+function writeProjCost(px, project, codeOfTaskId) {
+  const acts = (project && project.activities) || [];
+  const have = new Set(acts.filter(a => Array.isArray(a.exp)).map(a => a.id));
+  if (!have.size) return;
+  const taskOf = {};
+  for (const [tid, code] of Object.entries(codeOfTaskId || {})) taskOf[code] = tid;
+  const table = px.tables.PROJCOST || (px.tables.PROJCOST = { fields: [], rows: [] });
+  for (const f of ['cost_item_id', 'proj_id', 'task_id', 'cost_name', 'cost_load_type', 'target_qty', 'cost_per_qty', 'target_cost', 'act_cost', 'remain_cost', 'vendor_name', 'auto_compute_act_flag', 'po_number', 'qty_name', 'acct_id', 'cost_type_id', 'act_units', 'remain_units']) if (!table.fields.includes(f)) table.fields.push(f);
+  const projId = (px.tables.PROJECT && px.tables.PROJECT.rows[0] && px.tables.PROJECT.rows[0].proj_id) || '';
+  let next = 1;
+  for (const r of table.rows) { const n = parseInt(r.cost_item_id, 10); if (n >= next) next = n + 1; }
+  const rows = table.rows.filter(r => !have.has(codeOfTaskId[r.task_id]));
+  for (const a of acts) {
+    if (!have.has(a.id) || !taskOf[a.id]) continue;
+    for (const e of a.exp) {
+      rows.push({
+        cost_item_id: e.id && /^\d+$/.test(String(e.id)) ? String(e.id) : String(next++), proj_id: projId, task_id: taskOf[a.id],
+        cost_name: e.item || '', cost_load_type: e.accrual || '', target_qty: e.units == null ? '' : String(e.units), cost_per_qty: e.price == null ? '' : String(e.price),
+        target_cost: e.budgeted == null ? '' : String(e.budgeted), act_cost: e.actual == null ? '' : String(e.actual), remain_cost: e.remaining == null ? '' : String(e.remaining),
+        vendor_name: e.vendor || '', auto_compute_act_flag: e.auto ? 'Y' : 'N', po_number: e.doc || '', qty_name: e.uom || '', acct_id: e.acct || '', cost_type_id: e.category || '',
+        act_units: e.actUnits == null ? '' : String(e.actUnits), remain_units: e.remainUnits == null ? '' : String(e.remainUnits),
+      });
+    }
+  }
+  table.rows = rows;
+}
+
 export function writeBackXER(xer, project, opts = {}) {
   const px = typeof xer === 'string' ? parseXER(xer) : xer;
   const src = opts.source ? (typeof opts.source === 'string' ? parseXER(opts.source) : opts.source) : null;
@@ -711,6 +769,8 @@ export function writeBackXER(xer, project, opts = {}) {
     for (const f of ['duration_type', 'complete_pct_type', 'priority_type']) if (s && s[f]) { field(task, f); row[f] = s[f]; } // source copy; taskPatch writes a stored type back
     // P6 inputs the import does not model (weight, locks, auto-compute actuals, the expected finish Use Expected Finish Dates reads, the dates of links to another project)
     for (const f of KEEP_TASK) if (s && s[f]) { field(task, f); row[f] = s[f]; }
+    const fb = project.ext && project.ext.P6BP && project.ext.P6BP[a.id];
+    if (fb && Object.prototype.hasOwnProperty.call(fb, 'feedbackNew')) { field(task, 'rev_fdbk_flag'); row.rev_fdbk_flag = fb.feedbackNew ? 'Y' : 'N'; }
     if (s && s.phys_complete_pct != null) row.phys_complete_pct = s.phys_complete_pct;
     else row.phys_complete_pct = st === 'TK_Complete' ? 100 : 0;
     // Stored activity fields override that copy. An equal code, number or day keeps the source text.
@@ -748,6 +808,7 @@ export function writeBackXER(xer, project, opts = {}) {
       if (d && p6r[key] != null && p6Day(p6r[key], fin && a.dur > 0) === Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())) row[f] = p6ExactStamp(p6r[key]);
     }
   }
+  writeProjCost(px, project, codeOfTaskId);
 
   // P6 fields the importer reads, written from what it kept: the type and default units of each resource, the actual quantity of each assignment, and the
   // remaining quantity of an assignment that has started (rate x remaining hours, as P6 computes it; 0 when the activity is complete)
