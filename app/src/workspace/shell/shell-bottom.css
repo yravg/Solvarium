@@ -113,3 +113,19 @@
 .p6bp-menu { position: fixed; z-index: 70; min-width: 220px; background: var(--panel); color: var(--text); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: var(--shadow-pop); padding: 4px; }
 .p6bp-menu button { display: block; width: 100%; text-align: start; background: none; border: 0; color: inherit; padding: 6px 8px; font: inherit; cursor: pointer; border-radius: 6px; }
 .p6bp-menu button:hover, .p6bp-menu button:focus { background: var(--card-2); }
+.p6bp4 { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; overflow: auto; font: 12px/1.35 var(--font-sans); color: var(--text); }
+.p6bp4-split { flex: 1; min-height: 0; display: flex; gap: 10px; }
+.p6bp4-side { width: 220px; flex: none; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.p6bp4-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.p6bp4 h3 { margin: 0; font: 600 12px/1.3 var(--font-sans); }
+.p6bp4-list { list-style: none; margin: 0; padding: 0; overflow: auto; border: 1px solid var(--line); background: var(--surface); border-radius: 6px; }
+.p6bp4-list button { display: block; width: 100%; text-align: start; background: none; border: 0; color: var(--text); padding: 3px 6px; font: inherit; cursor: pointer; }
+.p6bp4-list button[aria-selected="true"], .p6bp4 tr[aria-selected="true"] { background: var(--accent-soft); }
+.p6bp4-note { color: var(--muted); }
+.p6bp4-text { white-space: pre-wrap; }
+.p6bp4 textarea, .p6bp4 input, .p6bp4 select { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line-2); border-radius: 6px; padding: 3px 6px; }
+.p6bp4 textarea { width: 100%; min-height: 72px; }
+.p6bp4-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.p6bp4 label { display: flex; flex-direction: column; gap: 2px; color: var(--muted); font: 11px/1.3 var(--font-sans); }
+.p6bp4 button:disabled, .p6bp4 input:disabled, .p6bp4 select:disabled, .p6bp4 textarea:disabled { color: var(--muted); cursor: default; }
+.p6bp4 .p6bp-menu { position: static; }

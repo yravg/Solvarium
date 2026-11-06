@@ -6,6 +6,7 @@
 // source, undo step). Reuses the readers in src/io (no second parser). Pure except loadImport / undoImport, which take the app.
 import { guardUpload, sizeProblem } from '../../io/uploadGuard.js';
 import { decodeXERBytes, parseXER, xerToProject, parseP6Date, writeXER, CSTR_ENGINE } from '../../io/xer.js';
+import { applyW4Import } from '../../io/p6Memo.js';
 import { mspxmlToProject, isMSPXML } from '../../io/mspxml.js';
 import { p6xmlToProject } from '../../io/p6xml.js';
 import { xmlProblem, noActivities } from '../../io/importCheck.js';
@@ -121,6 +122,14 @@ export function xerUserData(px, idOf = {}, pid = null) {
   const ctype = new Map(T('ACTVTYPE').map(t => [t.actv_code_type_id, t.actv_code_type])), code = new Map(T('ACTVCODE').map(c => [c.actv_code_id, c]));
   // the values of each code type (short names), the unassigned ones too: the Codes tab of the inspector picks from them (GNT-013)
   const cvals = (id) => T('ACTVCODE').filter(c => c.actv_code_type_id === id).map(c => c.short_name || c.actv_code_name || '').filter(Boolean);
+  const descOf = {};
+  for (const c of T('ACTVCODE')) {
+    const name = ctype.get(c.actv_code_type_id) || c.actv_code_type_id;
+    const short = c.short_name || c.actv_code_name || '';
+    const desc = String(c.actv_code_name || '').trim();
+    if (!name || !short || !desc) continue;
+    (descOf[name] || (descOf[name] = {}))[short] = desc;
+  }
   const codes = {}; let nc = 0;
   for (const r of T('TASKACTV')) {
     const act = idOf[r.task_id], c = code.get(r.actv_code_id); if (act == null || !c) continue;
@@ -134,7 +143,7 @@ export function xerUserData(px, idOf = {}, pid = null) {
     code: r.risk_code || r.risk_id, name: r.risk_name, type: rtype.get(r.risk_type_id) || '', status: r.status_code || '', response: r.response_text || '',
     text: [r.risk_desc || r.risk_descr, r.risk_cause, r.risk_effect, r.notes].filter(Boolean).join(' '), acts: onRisk[r.risk_id] || [] }));
   if (!nv && !nc && !risks.length) return null;
-  return { v: 1, source: 'XER', userFields: types.map(t => ({ id: t.udf_type_id, label: label.get(t.udf_type_id), type: t.logical_data_type || '' })), values, codeTypes: [...ctype.entries()].map(([id, name]) => ({ id, name, values: cvals(id) })), codes, ...(risks.length ? { risks } : {}), counts: { udfValues: nv, activityCodes: nc, ...(risks.length ? { risks: risks.length } : {}) } };
+  return { v: 1, source: 'XER', userFields: types.map(t => ({ id: t.udf_type_id, label: label.get(t.udf_type_id), type: t.logical_data_type || '' })), values, codeTypes: [...ctype.entries()].map(([id, name]) => ({ id, name, values: cvals(id), ...(descOf[name] ? { desc: descOf[name] } : {}) })), codes, ...(risks.length ? { risks } : {}), counts: { udfValues: nv, activityCodes: nc, ...(risks.length ? { risks: risks.length } : {}) } };
 }
 /** MS Project XML tables -> the XER user data (extended attributes arrive as UDF tables, outline codes as activity codes) plus { uids: { activityId: UID } }, the task UID kept as the alternate key */
 export function mspUserData(px, idOf = {}) {
@@ -231,7 +240,7 @@ function finish(A, project, meta, extra = {}) {
 
 function analyzeXer(A, file, bytes, opts) {
   const text = decodeXERBytes(bytes), px = parseXER(text);
-  const { project, meta } = xerToProject(text, opts.projId != null ? { projId: opts.projId } : {});
+  const { project, meta } = applyW4Import(xerToProject(text, opts.projId != null ? { projId: opts.projId } : {}), px);
   A.kind = 'XER'; A.label = FORMAT_LABEL.XER;
   const pid = meta.projId != null ? String(meta.projId) : null;
   const userData = xerUserData(px, meta.taskIdMap || {}, pid);
