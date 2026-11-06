@@ -3,7 +3,9 @@
 // The DOM is the mock's #bottom: .bsel, .btabs (tabs, divider, More and its menu in one strip), .bbody. As in the mock a narrow strip clips what does not fit (keyboard focus, the Alt+Shift keys and
 // a right click on the strip, which opens More, still reach every tab).
 import React, { lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr, addStrings } from '../../i18n/index.js';
+import p6bp5 from '../../i18n/ws/p6bp5.js';
+import { colsOf } from '../p6bp/w5.js';
 import { G } from './glyphs.jsx';
 import { usePanels, overloadDays, selectedIds } from './adapter.js';
 import { activityFacts } from './inspectorFeed.js';
@@ -19,6 +21,8 @@ import { chooserFor, saveGridColumns } from '../p6bp/catalogue.js';
 import Customize from '../p6bp/Customize.jsx';
 import ColumnChooser from '../p6bp/ColumnChooser.jsx';
 import PanelMenu from '../p6bp/Menu.jsx';
+
+addStrings(p6bp5);
 
 const BottomBody = lazy(() => import('./BottomBody.jsx'));
 const MORE = ['eva', 'console', 'notes']; // these tabs open from the More menu
@@ -142,9 +146,9 @@ function Dock({ app, P, st, runs }) {
         ) : null}
       </div>
       <div className="ws-bp-body" onContextMenu={(e) => { e.preventDefault(); openCtx(e.clientX, e.clientY); }}><LazyBody name={tr('ws.bp.title')}><BottomBody app={app} tab={tab} runs={runs} /></LazyBody></div>
-      {ctx ? <PanelMenu dock={tab} x={ctx.x} y={ctx.y} onClose={() => setCtx(null)} onHide={() => { setCtx(null); P.patch('bottom', { open: false }); }} onCustomize={() => { setCtx(null); setTabsDlg(true); }} onColumns={() => { setCtx(null); let prefs = null; try { prefs = app.wsApi().prefs('P6BP'); } catch { prefs = null; } const spec = chooserFor(tab, prefs); if (spec) setColsDlg(spec); }} /> : null}
+      {ctx ? <PanelMenu dock={tab} x={ctx.x} y={ctx.y} onClose={() => setCtx(null)} onHide={() => { setCtx(null); P.patch('bottom', { open: false }); }} onCustomize={() => { setCtx(null); setTabsDlg(true); }} onColumns={() => { setCtx(null); let prefs = null; try { prefs = app.wsApi().prefs('P6BP'); } catch { prefs = null; } const spec = chooserFor(tab, prefs); if (spec) { setColsDlg(spec); return; } const exp = colsOf(p6OfDock(tab)); if (exp && prefs) setColsDlg({ gridId: 'expenses', pref: exp.pref, catalogue: exp.catalogue, selected: prefs.get(exp.pref, exp.defaults), defaults: exp.defaults }); }} /> : null}
       {tabsDlg ? <Customize display={st.display} active={isActivityDock(tab) ? p6OfDock(tab) : 'general'} onClose={() => setTabsDlg(false)} onApply={applyDisplay} /> : null}
-      {colsDlg ? <ColumnChooser catalogue={colsDlg.catalogue} selected={colsDlg.selected} defaults={colsDlg.defaults} onClose={() => setColsDlg(null)} onApply={(ids) => { try { saveGridColumns(app.wsApi().prefs('P6BP'), colsDlg.gridId, ids); } catch { /* prefs not ready */ } setColsDlg(null); }} /> : null}
+      {colsDlg ? <ColumnChooser catalogue={colsDlg.catalogue} selected={colsDlg.selected} defaults={colsDlg.defaults} onClose={() => setColsDlg(null)} onApply={(ids) => { try { const prefs = app.wsApi().prefs('P6BP'); if (colsDlg.pref) prefs.set(colsDlg.pref, ids); else saveGridColumns(prefs, colsDlg.gridId, ids); } catch { /* prefs not ready */ } setColsDlg(null); }} /> : null}
     </section>
   );
 }

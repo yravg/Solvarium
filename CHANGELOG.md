@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Discussion, feedback, expenses, risks and documents (P6BP-110 to 125, 142, 145): posts, resource notes, expense lines and work products save with the activity. XER PROJCOST rows import and export as lines, and rev_fdbk_flag round-trips the New flag. Tasks and Contract Management Docs stay off by default and say they are not connected. Suite `test:p6bp-5`.
 - Activity details (P6BP W3): resource assignments are one row each (the engine still reads the summed demand), and the Predecessors, Successors and Relationships grids edit relationship type and lag. Driving and critical are computed from the CPM. XER import keeps each TASKRSRC row and its role, and export writes them back.
 - feat(p6bp): Codes, Notebook, Steps, User Defined Fields and Summary on Activity Details (W4). Codes and steps save as one undo step; notebook text and user-field values save without rescheduling. Summary totals labor and nonlabor units from the activity's assignments.
 - feat(p6bp): Activity Details frame (W1) — P6 tab registry, Customize Activity Details, column-chooser shell, and a header with Previous / Next plus editable activity id and name.
