@@ -10,10 +10,10 @@ Driver: solvarium-manager under the owner mandate until 2026-11-07 06:20 +08:00;
 | Roadmap and handoff | done 2026-11-07 | this file and the roadmap |
 | Canvas | done 2026-11-07, waits owner review | 5291f187a; https://claude.ai/artifact/QdzZ7F6qpcVhcFP8N7t67r (private); boards PB01-PB21 Before (real captures of main 29cc0c9b3) / After / states + P6 reference strip; 102 PRD rows on boards, P6BP-150..173 (layouts, W7) out; lint 21/21 |
 | W1 Frame | done 2026-11-07 on local main | merge 860097686 (259a71254 + fix 3e5b2e267). Manager gate: test:p6bp 64, test:ws-w2 362, test:pl5-inspect 55, test:dead, test:jsx-literals, test:ci-suites, test:whatsnew, test:engine (43, 227), build, test:singlefile-size green. Browser suites not run. Note: dock keeps its old internal ids (pred, succ, assign, resources = histogram) and maps P6 ids onto them, so saved layouts and test:ws-w2 hold |
-| W2 General and Status | in progress | branch yravg/p6bp-w2: 718a8b2ee, 59562e1ef, 657f90411 (tabs, TASK-field XER round trip, suite); wiring into the registry next |
+| W2 General and Status | done 2026-11-07 on local main | merge 64814ea36 (718a8b2ee, 59562e1ef, 657f90411, 67234adb3). Manager gate: test:p6bp-2, test:p6bp, test:ws-w2, test:pl5-inspect, test:dead, test:jsx-literals, test:ci-suites, test:whatsnew, test:xer 158, test:xer-export, test:projects, test:progress, test:p6-wiring, test:engine (43, 227), build, singlefile-size green. Engine untouched (D6). Browser suites not run |
 | W3 Grids | in progress | branch yravg/p6bp-w3: 8581cc9af (grids, assignment rows, XER); wiring next; P6 column catalogue received 2026-11-07 |
 | W4 Codes, Notebook, Steps, UDF, Summary | in progress | Orca cursor worker p6bp-w4 (branch yravg/p6bp-w4) |
-| W5 Discussion, Feedback, Expenses, Risks, WPs & Docs | open | — |
+| W5 Discussion, Feedback, Expenses, Risks, WPs & Docs | in progress | Orca cursor worker p6bp-w5 (branch yravg/p6bp-w5) |
 | W6 Status bar and P6 XML | open | — |
 | W7 Layouts | open | — |
 
@@ -35,4 +35,4 @@ None yet.
 
 ## Next step
 
-Verify and merge W2 and W3 when they report wired; start W5 when memory allows (one fewer worker running).
+Verify and merge W3 (wiring + App.jsx import removal), W4 and W5 as they report; then W6 (status bar, P6 XML extras).
