@@ -1,6 +1,6 @@
 // P6BP-020..040, 140, 143: General and Status edits, and the TASK fields the import keeps on the activity.
 import fs from 'node:fs';
-import { CSTR_ENGINE, parseP6Date, parseXER, xerToProject } from '../src/io/xer.js';
+import { CSTR_ENGINE, parseP6Date, parseXER, xerToProject, writeBackXER } from '../src/io/xer.js';
 import { fieldsFromRow, taskPatch, ACTIVITY_TYPES, DUR_TYPES, PCT_TYPES } from '../src/io/p6TaskFields.js';
 import { p6xmlToTables } from '../src/io/p6xml.js';
 import { writeP6XML } from '../src/io/p6xmlWrite.js';
@@ -159,7 +159,14 @@ const xer = [
   const same = taskPatch({ id: 'A', ...fields }, row);
   eq(same.phys_complete_pct, '40', 'an unchanged physical percent keeps the source text');
   const { project } = xerToProject(xer);
-  ok(project.activities[0].p6 == null, 'the p6 bag is still stripped');
+  const got = project.activities[0];
+  ok(got.p6 == null, 'the p6 bag is still stripped');
+  eq([got.p6Type, got.durType, got.pctType, got.phys, got.expFinish, got.suspendDay, got.resumeDay], [fields.p6Type, fields.durType, fields.pctType, fields.phys, fields.expFinish, fields.suspendDay, fields.resumeDay], 'XER import keeps the seven TASK fields on the activity');
+  const again = xerToProject(writeBackXER(xer, project, { source: xer })).project.activities[0];
+  eq([again.p6Type, again.durType, again.pctType, again.phys, again.expFinish, again.suspendDay, again.resumeDay], [got.p6Type, got.durType, got.pctType, got.phys, got.expFinish, got.suspendDay, got.resumeDay], 'XER export then import keeps the seven TASK fields');
+  const edited = { ...project, activities: project.activities.map((x) => ({ ...x, phys: 55, expFinish: x.expFinish + 1 })) };
+  const changed = xerToProject(writeBackXER(xer, edited, { source: xer })).project.activities[0];
+  eq([changed.phys, changed.expFinish], [55, got.expFinish + 1], 'an edited physical percent and expected finish export and come back');
 }
 
 {
