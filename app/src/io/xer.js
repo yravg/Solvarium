@@ -20,6 +20,7 @@ import { makeCalendar, toXER, wdBetween, solveCPM } from '../engine/engine.js';
 import { drivingSet } from '../analysis/timecost/crash.js';
 import { buildP6Exact, p6Of, p6Day, p6Stamp as p6ExactStamp } from '../analysis/p6dates/p6dates.js';
 import { projectSelection, readSchedOptions, xerVersionInfo, XER_MIN, XER_MAX } from './schedOptions.js';
+import { fieldsFromRow, taskPatch } from './p6TaskFields.js';
 import { longestPath } from '../analysis/parity/timeCpm.js';
 import { checkDataDate, dataDateWarning } from '../analysis/progress/dataDate.js';
 
@@ -303,6 +304,7 @@ export function xerToProject(textOrParsed, opts = {}) {
     const dur = isMile ? 0 : Math.max(0, Math.round(num(t.target_drtn_hr_cnt, 0) / hpd));
     const remainDays = isMile ? 0 : Math.max(0, Math.round(num(t.remain_drtn_hr_cnt, 0) / hpd));
     const act = { id, name: t.task_name || id, dur, preds: [], req: {}, cal: calId(t.clndr_id), crash: null, wbs: pathOf(t.wbs_id), p6: { taskId: t.task_id, type: t.task_type, status: t.status_code, wbsId: t.wbs_id, phys: t.phys_complete_pct === '' || t.phys_complete_pct == null ? null : num(t.phys_complete_pct, 0), target: isMile ? 0 : num(t.target_drtn_hr_cnt, 0), remain: isMile ? 0 : num(t.remain_drtn_hr_cnt, 0), pctType: t.complete_pct_type || null } };
+    Object.assign(act, fieldsFromRow(t, (raw) => { const d = parseP6Date(raw); return d ? dayIndex(d, day0) : null; })); // kept after the p6 bag is stripped (P6BP-140, 143)
     activities.push(act);
     byStatus[t.status_code || '?'] = (byStatus[t.status_code || '?'] || 0) + 1;
     byType[t.task_type || '?'] = (byType[t.task_type || '?'] || 0) + 1;
@@ -706,11 +708,21 @@ export function writeBackXER(xer, project, opts = {}) {
     row.target_drtn_hr_cnt = s && same(s.target_drtn_hr_cnt, a.dur) ? s.target_drtn_hr_cnt : h * a.dur;
     row.remain_drtn_hr_cnt = s && same(s.remain_drtn_hr_cnt, remDays) ? s.remain_drtn_hr_cnt : h * remDays;
     if (s && s.task_type) row.task_type = s.task_type;
-    for (const f of ['duration_type', 'complete_pct_type', 'priority_type']) if (s && s[f]) { field(task, f); row[f] = s[f]; } // P6 settings the day grid does not change
+    for (const f of ['duration_type', 'complete_pct_type', 'priority_type']) if (s && s[f]) { field(task, f); row[f] = s[f]; } // source copy; taskPatch writes a stored type back
     // P6 inputs the import does not model (weight, locks, auto-compute actuals, the expected finish Use Expected Finish Dates reads, the dates of links to another project)
     for (const f of KEEP_TASK) if (s && s[f]) { field(task, f); row[f] = s[f]; }
     if (s && s.phys_complete_pct != null) row.phys_complete_pct = s.phys_complete_pct;
     else row.phys_complete_pct = st === 'TK_Complete' ? 100 : 0;
+    // Stored activity fields override that copy. An equal code, number or day keeps the source text.
+    const patch = taskPatch(a, s);
+    for (const [f, v] of Object.entries(patch)) {
+      field(task, f);
+      if (v && typeof v === 'object' && v.day != null) {
+        const src = s && s[f], sd = src && parseP6Date(src);
+        const si = sd ? Math.max(0, Math.round((Date.UTC(sd.getUTCFullYear(), sd.getUTCMonth(), sd.getUTCDate()) - day0) / 86400000)) : null;
+        row[f] = si === v.day ? src : p6Stamp(dayMs(v.day), shiftStart(k));
+      } else row[f] = v;
+    }
     // planned (target) dates: the engine export stamps the scheduled dates here, which would read back as a baseline. Write the planned dates the
     // import carried (a.tgtStart / a.tgtFinish; the source stamp when it still names the same day), else leave them blank.
     {
