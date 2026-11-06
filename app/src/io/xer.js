@@ -22,6 +22,7 @@ import { buildP6Exact, p6Of, p6Day, p6Stamp as p6ExactStamp } from '../analysis/
 import { projectSelection, readSchedOptions, xerVersionInfo, XER_MIN, XER_MAX } from './schedOptions.js';
 import { longestPath } from '../analysis/parity/timeCpm.js';
 import { checkDataDate, dataDateWarning } from '../analysis/progress/dataDate.js';
+import { deriveDemand } from '../workspace/p6bp/resources.js';
 
 // ------------------------------------------------------------ encoding
 export function decodeXERBytes(bytes, encoding) {
@@ -257,7 +258,11 @@ export function xerToProject(textOrParsed, opts = {}) {
   const rateCost = {}; for (const rr of T('RSRCRATE')) { const c = num(rr.cost_per_qty, 0); if (c > 0 && rateCost[rr.rsrc_id] == null) rateCost[rr.rsrc_id] = c; }
   const taskIdSet = new Set(myTasks.map(t => t.task_id));
   const trByTask = {}; const usedRsrc = new Set();
-  for (const x of T('TASKRSRC')) { if (!taskIdSet.has(x.task_id) || !x.rsrc_id) continue; (trByTask[x.task_id] || (trByTask[x.task_id] = [])).push(x); usedRsrc.add(x.rsrc_id); }
+  for (const x of T('TASKRSRC')) {
+    if (!taskIdSet.has(x.task_id) || (!x.rsrc_id && !x.role_id)) continue;
+    (trByTask[x.task_id] || (trByTask[x.task_id] = [])).push(x);
+    if (x.rsrc_id) usedRsrc.add(x.rsrc_id);
+  }
   const PALETTE = ['#3E7CB1', '#2F6B4F', '#C88A2D', '#7D5BA6', '#B5473F', '#2E8B8B', '#8A6D3B', '#5B5BA6'];
   const rsrcIdMap = {}; const usedRids = new Set();
   const resources = [];
@@ -269,7 +274,7 @@ export function xerToProject(textOrParsed, opts = {}) {
     usedRids.add(rid); rsrcIdMap[r.rsrc_id] = rid;
     const cap = rsrcCap(r, rateMax[r.rsrc_id]);
     const hpd = hpdOf(r.clndr_id) || 8;
-    resources.push({ id: rid, name: r.rsrc_name || rid, cap, rate: Math.round((rateCost[r.rsrc_id] || 0) * hpd), color: PALETTE[i % PALETTE.length], p6Id: r.rsrc_id, type: r.rsrc_type || '' });
+    resources.push({ id: rid, name: r.rsrc_name || rid, cap, rate: Math.round((rateCost[r.rsrc_id] || 0) * hpd), color: PALETTE[i % PALETTE.length], p6Id: r.rsrc_id, type: r.rsrc_type || '', ...(r.role_id ? { role: String(r.role_id) } : {}) });
   });
 
   // ---- baseline: another project of the file that is this project's baseline (PROJECT.sum_base_proj_id, else a copy whose
@@ -366,23 +371,35 @@ export function xerToProject(textOrParsed, opts = {}) {
   const offGrid = (h, hpd) => { const d = h / hpd; return Math.abs(d - Math.round(d)) > 1e-6; };
   for (const t of myTasks) if (t.task_type !== 'TT_Mile' && t.task_type !== 'TT_FinMile' && num(t.target_drtn_hr_cnt, 0) > 0 && offGrid(num(t.target_drtn_hr_cnt, 0), hpdOf(t.clndr_id))) subDay.durations++;
 
-  // resource demand: units = target_qty_per_hr, else target_qty / (dur h)
+  // resource demand: one a.asg row per TASKRSRC; a.req is still the summed whole-unit view the engine reads (deriveDemand)
   for (const [tid, list] of Object.entries(trByTask)) {
     const a = actById[idOf[tid]]; if (!a) continue;
-    const hpd = hpdOf(myTasks.find(t => t.task_id === tid)?.clndr_id);
+    const task = myTasks.find(t => t.task_id === tid);
+    const hpd = hpdOf(task?.clndr_id);
+    const asg = [];
     for (const x of list) {
-      const rid = rsrcIdMap[x.rsrc_id]; if (!rid) continue;
+      const rid = x.rsrc_id ? (rsrcIdMap[x.rsrc_id] || '') : '';
+      const role = x.role_id ? String(x.role_id) : '';
+      if (!rid && !role) continue;
       let u = num(x.target_qty_per_hr, 0);
       if (!(u > 0)) { const q = num(x.target_qty, 0); if (q > 0 && a.dur > 0) u = q / (a.dur * hpd); }
-      if (!(u > 0)) continue;
-      a.req[rid] = (a.req[rid] || 0) + u;
+      const s = parseP6Date(x.target_start_date), f = parseP6Date(x.target_end_date);
+      const lagH = num(x.target_lag_drtn_hr_cnt, num(x.lag_drtn_hr_cnt, 0));
+      asg.push({
+        rsrc: rid, role, unitsPerDay: u > 0 ? u : 0, rate0: u > 0 ? u : 0,
+        lag: lagH ? Math.round(lagH / (hpd || 8)) : 0,
+        start: s ? dayIndex(s, day0) : null, finish: f ? finishIndex(f, day0) : null,
+        budgeted: x.target_qty !== '' && x.target_qty != null ? num(x.target_qty) : null,
+        actual: +((num(x.act_reg_qty, 0) + num(x.act_ot_qty, 0)).toFixed(6)),
+        remaining: x.remain_qty !== '' && x.remain_qty != null ? num(x.remain_qty) : null,
+      });
     }
-    // FEAT-05: the engine (AIRL levelling) takes whole units; P6 fractions (0.5 vessel, 1.5 crew) stay on a.reqRaw for cost and export
-    for (const k of Object.keys(a.req)) {
-      const raw = +a.req[k].toFixed(6), u = Math.max(1, Math.round(raw));
-      if (Math.abs(raw - u) > 1e-6) { (a.reqRaw || (a.reqRaw = {}))[k] = raw; fracUnits++; }
-      a.req[k] = u;
-    }
+    if (asg.length) a.asg = asg;
+    const d = deriveDemand(asg);
+    a.req = d.req;
+    if (d.reqRaw) a.reqRaw = d.reqRaw;
+    fracUnits += d.frac;
+    if (task && task.rsrc_id && rsrcIdMap[task.rsrc_id]) a.primary = rsrcIdMap[task.rsrc_id];
     // FEAT-07: actual cost and quantity to the data date (TASKRSRC act_reg / act_ot), read as ACWP (source 'import')
     let ac = 0, acSeen = false;
     for (const x of list) {
@@ -524,6 +541,7 @@ export function xerToProject(textOrParsed, opts = {}) {
     criticalType: so.opts.criticalType, criticalHours: so.opts.criticalHours, openCritical: so.opts.openCritical, externalLinks: so.opts.outer,
     useProjectEnd: so.opts.useProjectEnd, multiPath: so.opts.multiPath, lagEarlyStart: so.opts.lagEarlyStart, useExpectEnd: so.opts.useExpectEnd,
   };
+  const roles = T('ROLES').filter(r => r.role_id).map(r => ({ id: String(r.role_id), code: r.role_short_name || '', name: r.role_name || r.role_short_name || String(r.role_id) }));
   const project = {
     key: 'custom', name: proj.proj_short_name || 'XER import', unit: 'd', horizon, defaultCal: calInfo[defaultCalP6].id, calendars, resources,
     dataDate: dataDateIdx,
@@ -536,6 +554,7 @@ export function xerToProject(textOrParsed, opts = {}) {
     ...(extLinks.length ? { extLinks, extStubs } : {}),
     ...(nMemo ? { ext: { U04: { notes } } } : {}),
     ...(acCount ? { actualCostSource: 'import' } : {}),
+    ...(roles.length ? { roles } : {}),
     ...((p6x) => (p6x ? { p6Exact: p6x } : {}))(opts.p6Exact === false ? null : buildP6Exact(isoDate(day0), p6Raw)), // MS Project XML passes false: those are not P6 dates
     note: 'Imported from XER "' + (proj.proj_short_name || '') + '" — ' + activities.length + ' activities, ' + links + ' relationships, data date ' + (isoDT(dataDate) || 'n/a') + '.',
     refOptimal: null, refCPM: null,
@@ -745,7 +764,13 @@ export function writeBackXER(xer, project, opts = {}) {
     const resOf = {}; for (const r of project.resources || []) resOf[r.id] = r;
     // def_qty_per_hr is the source's own unless the capacity derived from it changed (or the source has none): the day grid rounds it, P6 may hold 0.5
     const srcOf = {}, rateMax = {}; for (const r of S('RSRC')) srcOf[r.rsrc_short_name] = r; for (const rr of S('RSRCRATE')) rateMax[rr.rsrc_id] = Math.max(rateMax[rr.rsrc_id] || 0, num(rr.max_qty_per_hr, 0));
-    for (const row of RSt.rows) { shortOf[row.rsrc_id] = row.rsrc_short_name; const r = resOf[row.rsrc_short_name]; if (r) { if (r.type) row.rsrc_type = r.type; const o = srcOf[row.rsrc_short_name]; row.def_qty_per_hr = o && num(o.def_qty_per_hr, 0) && rsrcCap(o, rateMax[o.rsrc_id]) === r.cap ? o.def_qty_per_hr : r.cap; } }
+    for (const row of RSt.rows) {
+      shortOf[row.rsrc_id] = row.rsrc_short_name; const r = resOf[row.rsrc_short_name]; if (!r) continue;
+      if (r.type) row.rsrc_type = r.type;
+      const o = srcOf[row.rsrc_short_name];
+      row.def_qty_per_hr = o && num(o.def_qty_per_hr, 0) && rsrcCap(o, rateMax[o.rsrc_id]) === r.cap ? o.def_qty_per_hr : r.cap;
+      if (r.role || (o && o.role_id)) { field(RSt, 'role_id'); row.role_id = r.role || o.role_id; }
+    }
   }
   if (TRt) {
     field(TRt, 'act_reg_qty');
@@ -851,7 +876,7 @@ export function writeBackXER(xer, project, opts = {}) {
       for (const r of S('RSRC')) if (M.rsrc[r.rsrc_id] == null && !rsOut.has(r.rsrc_short_name)) {
         M.rsrc[r.rsrc_id] = ++nr; rsOut.add(r.rsrc_short_name);
         const o = add(RS, r, 'rsrc_id', nr); o.clndr_id = M.clndr[r.clndr_id] != null ? M.clndr[r.clndr_id] : defCl; o.parent_rsrc_id = '';
-        for (const k of ['role_id', 'shift_id', 'user_id', 'pobs_id']) if (r[k]) o[k] = '';
+        for (const k of ['shift_id', 'user_id', 'pobs_id']) if (r[k]) o[k] = '';
       }
       const RR = T('RSRCRATE'); let nrr = mx(RR, 'rsrc_rate_id');
       const hasRate = new Set(RR.rows.map(r => r.rsrc_id));
@@ -909,6 +934,53 @@ export function writeBackXER(xer, project, opts = {}) {
       }
       if (TA.rows.length) px.tables.TASKACTV = TA;
     }
+  }
+
+  // P6BP-141 / P6BP-144: one TASKRSRC row per a.asg. A row whose rate still matches is left alone (the engine already wrote the P6 fraction).
+  // Two assignments of one resource are split back off the summed row. role_id is written through.
+  if ((project.activities || []).some(a => Array.isArray(a.asg))) {
+    const TR = T('TASKRSRC');
+    const shortOf = {}, idOfShort = {};
+    const RS = px.tables.RSRC;
+    if (RS) for (const r of RS.rows) { shortOf[r.rsrc_id] = r.rsrc_short_name; if (idOfShort[r.rsrc_short_name] == null) idOfShort[r.rsrc_short_name] = r.rsrc_id; }
+    const taskIdOf = {}; for (const row of task.rows) taskIdOf[row.task_code] = row.task_id;
+    const managed = new Set(project.activities.filter(a => Array.isArray(a.asg)).map(a => a.id));
+    const pool = {}, keep = [];
+    for (const r of TR.rows) {
+      const code = codeOfTaskId[r.task_id];
+      if (!managed.has(code)) { keep.push(r); continue; }
+      (pool[code] || (pool[code] = [])).push(r);
+    }
+    let nx = TR.rows.reduce((m, r) => Math.max(m, num(r.taskrsrc_id, 0)), 6000);
+    const take = (list, pred) => { const i = list.findIndex(pred); if (i < 0) return null; return list.splice(i, 1)[0]; };
+    for (const a of project.activities) {
+      if (!Array.isArray(a.asg) || taskIdOf[a.id] == null) continue;
+      const list = pool[a.id] || [], h = hpd(a.cal);
+      for (const g of a.asg) {
+        const role = String(g.role || '');
+        let row = g.rsrc
+          ? (take(list, r => shortOf[r.rsrc_id] === g.rsrc && String(r.role_id || '') === role) || take(list, r => shortOf[r.rsrc_id] === g.rsrc && !r.role_id))
+          : take(list, r => !r.rsrc_id && String(r.role_id || '') === role);
+        if (!row) {
+          const rid = g.rsrc ? idOfShort[g.rsrc] : '';
+          if (g.rsrc && !rid) continue;
+          row = { taskrsrc_id: ++nx, task_id: taskIdOf[a.id], proj_id: projRow.proj_id, rsrc_id: rid || '' };
+        }
+        if (role) { field(TR, 'role_id'); row.role_id = role; }
+        const u = num(g.unitsPerDay, 0);
+        if (Math.abs(num(row.target_qty_per_hr) - u) > 1e-6) {
+          for (const f of ['target_qty_per_hr', 'remain_qty_per_hr', 'target_qty', 'remain_qty']) field(TR, f);
+          row.target_qty_per_hr = u; row.remain_qty_per_hr = a.status === 'Complete' ? 0 : u;
+          row.target_qty = +(u * h * (a.dur || 0)).toFixed(4);
+          row.remain_qty = +(u * h * (a.status === 'Complete' ? 0 : (a.remain != null ? a.remain : (a.dur || 0)))).toFixed(4);
+        }
+        if (g.actual != null && Math.abs(num(row.act_reg_qty) + num(row.act_ot_qty) - num(g.actual)) > 1e-6) {
+          field(TR, 'act_reg_qty'); row.act_reg_qty = g.actual; if (num(row.act_ot_qty)) row.act_ot_qty = 0;
+        }
+        keep.push(row);
+      }
+    }
+    TR.rows = keep;
   }
 
   // driving_path_flag (Y on the live activities of the longest path, N elsewhere; a completed or level-of-effort activity keeps the source's flag) and the work / equipment
