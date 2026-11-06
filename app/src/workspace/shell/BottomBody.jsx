@@ -22,6 +22,8 @@ import * as I from '../logic/inspector.js';
 import { evaCompute } from '../logic/eva.js';
 import { activityState } from '../logic/activityProps.js';
 import { runCommand, COMMANDS } from '../logic/console.js';
+import { bodyOf, isActivityDock } from '../p6bp/tabs.js';
+import Header from '../p6bp/Header.jsx';
 
 function Report({ app, runs }) {
   const pf = planFacts(app), pc = PB.counts(problemsOf(app));
@@ -226,7 +228,7 @@ function Notes({ app }) {
 // linked activity; a lag is edited in place through the inspector's edit (logic/inspector.js editActivity) and api.commit.
 function Selected({ app, children }) {
   const ids = selectedIds(app), id = ids.length === 1 && app.project.activities.some(a => a.id === ids[0]) ? ids[0] : null;
-  if (!id) return <Main><div className="ws-bp-empty" data-testid="bp-no-sel">{ids.length > 1 ? tr('ws.bp.sel_many', { n: ids.length }) : tr('ws.bp.sel_none')}</div></Main>;
+  if (!id) return <Main><div className="p6bp-locked" data-testid="bp-no-sel" aria-disabled="true" /></Main>;
   return children(id);
 }
 
@@ -357,18 +359,29 @@ function Status({ app }) {
   );
 }
 
+function Later() {
+  return <Main><div className="p6bp-later" data-testid="p6bp-later">{tr('ws.p6bp.later')}</div></Main>;
+}
+function activity(app, tab, node) {
+  if (!isActivityDock(tab)) return node;
+  return <div className="p6bp-act"><Header app={app} /><div className="p6bp-act-body">{node}</div></div>;
+}
+
 export default function BottomBody({ app, tab, runs }) {
   const r = runs || [];
-  if (tab === 'pred') return <Links app={app} kind="preds" />;
-  if (tab === 'succ') return <Links app={app} kind="succs" />;
-  if (tab === 'assign') return <Assignments app={app} />;
-  if (tab === 'general') return <General app={app} />;
-  if (tab === 'status') return <Status app={app} />;
-  if (tab === 'problems') return <Problems app={app} />;
-  if (tab === 'log') return <Log app={app} />;
-  if (tab === 'resources') return <Resources app={app} />;
-  if (tab === 'eva') return <Eva app={app} />;
-  if (tab === 'console') return <Console app={app} />;
-  if (tab === 'notes') return <Notes app={app} />;
+  const body = bodyOf(tab);
+  if (body === 'pred') return activity(app, tab, <Links app={app} kind="preds" />);
+  if (body === 'succ') return activity(app, tab, <Links app={app} kind="succs" />);
+  if (body === 'assign') return activity(app, tab, <Assignments app={app} />);
+  if (body === 'general') return activity(app, tab, <General app={app} />);
+  if (body === 'status') return activity(app, tab, <Status app={app} />);
+  if (body === 'problems') return <Problems app={app} />;
+  if (body === 'log') return <Log app={app} />;
+  if (body === 'resources') return <Resources app={app} />;
+  if (body === 'eva') return <Eva app={app} />;
+  if (body === 'console') return <Console app={app} />;
+  if (body === 'notes') return <Notes app={app} />;
+  if (body === 'report' || tab === 'report') return <Report app={app} runs={r} />;
+  if (isActivityDock(tab)) return activity(app, tab, <Later />);
   return <Report app={app} runs={r} />;
 }

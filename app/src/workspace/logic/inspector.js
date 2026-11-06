@@ -20,6 +20,18 @@ export function editActivity(project, id, field, raw) {
     if (v.length > MAX_NAME) return { ok: false, error: 'name_long' };
     return { ok: true, same: v === a.name, project: swap(project, id, x => ({ ...x, name: v })), label: id + ' name' };
   }
+  if (field === 'id') {
+    const v = String(raw == null ? '' : raw).trim();
+    if (!v) return { ok: false, error: 'id' };
+    if (v.length > 40) return { ok: false, error: 'id_long' };
+    if (v === id) return { ok: true, same: true, project, label: id + ' id' };
+    if (project.activities.some(x => x.id === v)) return { ok: false, error: 'id_dup' };
+    return { ok: true, same: false, label: id + ' id to ' + v, project: { ...project, activities: project.activities.map(x => {
+      const next = { ...x, ...(x.id === id ? { id: v } : {}) };
+      if (x.preds) next.preds = x.preds.map(p => (p.id === id ? { ...p, id: v } : p));
+      return next;
+    }) } };
+  }
   if (field === 'dur') {
     const n = intOf(raw);
     if (n == null || n < 0 || n > MAX_DUR) return { ok: false, error: 'dur' };

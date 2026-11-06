@@ -84,3 +84,32 @@
 .ws-bp-report .over-list .r { display: flex; gap: 10px; align-items: center; }
 /* U05 as a window in the Home work pane (home-hub Q6): the tab strip wraps instead of pushing the window wider than the pane */
 @container wspane (max-width: 700px) { .ws-bp-win .ws-nav-tabs { flex-wrap: wrap; } .ws-bp-win .ws-nav-tabs button { flex: 1 0 auto; } }
+/* Activity Details frame (P6). Tokens only, so light and dark follow the shell. */
+.p6bp-act { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.p6bp-act-body { flex: 1; min-height: 0; display: flex; min-width: 0; }
+.p6bp-head { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--card); border-bottom: 1px solid var(--line); }
+.p6bp-head .btn:disabled, .p6bp-field input:disabled { color: var(--muted); cursor: default; opacity: .65; }
+.p6bp-field { display: flex; flex-direction: column; gap: 2px; min-width: 0; font: 11px/1.2 var(--font-sans); color: var(--muted); }
+.p6bp-field input { height: 24px; padding: 0 6px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--surface); color: var(--text); font: 12px/1.3 var(--font-sans); }
+.p6bp-field input[readonly] { background: var(--card-2); }
+.p6bp-err { color: var(--bad); font: 12px/1.3 var(--font-sans); }
+.p6bp-later { padding: 16px 12px; color: var(--muted); }
+.p6bp-locked { flex: 1; min-height: 48px; background: var(--card); }
+.p6bp-layer { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; }
+.p6bp-back { position: absolute; inset: 0; background: var(--ink); opacity: .35; }
+.p6bp-dlg { position: relative; width: min(640px, 92vw); max-height: 86vh; overflow: auto; background: var(--panel); color: var(--text); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: var(--shadow-pop); padding: 12px 14px; font: 12px/1.35 var(--font-sans); }
+.p6bp-dlg h2 { margin: 0 0 8px; font: 600 14px/1.3 var(--font-sans); }
+.p6bp-cols { display: flex; gap: 8px; align-items: stretch; }
+.p6bp-cap { font: 600 11px/1.3 var(--font-sans); color: var(--muted); margin-bottom: 4px; }
+.p6bp-list { height: 220px; overflow: auto; border: 1px solid var(--line); background: var(--surface); min-width: 160px; border-radius: 6px; }
+.p6bp-list button { display: block; width: 100%; text-align: start; background: none; border: 0; color: var(--text); padding: 3px 8px; font: inherit; cursor: pointer; }
+.p6bp-list button[aria-selected="true"] { background: var(--accent-soft); }
+.p6bp-grp { font-weight: 600; color: var(--muted); }
+.p6bp-moves { display: flex; flex-direction: column; gap: 4px; justify-content: center; }
+.p6bp-moves button, .p6bp-actions button { background: var(--card); color: var(--text); border: 1px solid var(--line-2); border-radius: 6px; padding: 4px 8px; font: inherit; cursor: pointer; }
+.p6bp-moves button:disabled, .p6bp-actions button:disabled { color: var(--muted); cursor: default; }
+.p6bp-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.p6bp-help { margin: 8px 0 0; color: var(--muted); }
+.p6bp-menu { position: fixed; z-index: 70; min-width: 220px; background: var(--panel); color: var(--text); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: var(--shadow-pop); padding: 4px; }
+.p6bp-menu button { display: block; width: 100%; text-align: start; background: none; border: 0; color: inherit; padding: 6px 8px; font: inherit; cursor: pointer; border-radius: 6px; }
+.p6bp-menu button:hover, .p6bp-menu button:focus { background: var(--card-2); }
