@@ -5,7 +5,7 @@
 //   p6xmlToProject(text, o)    -> { project, meta, px }                        same model as XER
 //
 // The XML is mapped onto the XER tables (PROJECT, SCHEDOPTIONS, CALENDAR, PROJWBS, TASK, TASKPRED,
-// RSRC, TASKRSRC) and handed to xerToProject, so both formats give the same project model and the
+// RSRC, TASKRSRC, plus activity codes and activity UDFs) and handed to xerToProject, so both formats give the same project model and the
 // analysis CPM reads either one. Anything not mapped is listed in meta.unmapped and the warnings.
 import { xerToProject } from './xer.js';
 import { durCode, pctCode } from './p6TaskFields.js';
@@ -49,6 +49,41 @@ export function clndrData(week, exc) {
   const ex = (exc || []).map((e, i) => '(0||' + i + '(d|' + serial(e.date) + ')(' + sh(e.shifts || []) + '))').join('');
   return '(0||CalendarData()((0||DaysOfWeek()(' + days + '))(0||Exceptions()(' + ex + '))))';
 }
+// Activity codes and activity UDFs, in the XER table shape xerUserData already reads.
+function p6UserTables(api) {
+  const types = [], codes = [], asg = [], udfTypes = [], udfValues = [];
+  const seenT = new Set(), seenC = new Set(), seenA = new Set(), seenU = new Set(), seenV = new Set();
+  const walk = (el, typeId, fk) => {
+    for (const k of el.kids || []) {
+      if (k.name === 'ActivityCodeType') {
+        const id = txt(k, 'ObjectId');
+        if (id && !seenT.has(id)) { seenT.add(id); types.push({ actv_code_type_id: id, actv_code_type: txt(k, 'Name') || id, actv_short_len: txt(k, 'Length') || '10' }); }
+        walk(k, id || typeId, fk);
+      } else if (k.name === 'ActivityCode') {
+        const id = txt(k, 'ObjectId'), tid = txt(k, 'CodeTypeObjectId') || typeId || '';
+        if (id && !seenC.has(id)) { seenC.add(id); codes.push({ actv_code_id: id, actv_code_type_id: tid, short_name: txt(k, 'CodeValue') || '', actv_code_name: txt(k, 'Description') || txt(k, 'CodeValue') || '' }); }
+        walk(k, tid, fk);
+      } else if (k.name === 'ActivityCodeAssignment') {
+        const key = txt(k, 'ActivityObjectId') + '\t' + txt(k, 'ActivityCodeObjectId');
+        if (!seenA.has(key)) { seenA.add(key); asg.push({ task_id: txt(k, 'ActivityObjectId'), actv_code_type_id: txt(k, 'ActivityCodeTypeObjectId'), actv_code_id: txt(k, 'ActivityCodeObjectId'), proj_id: txt(k, 'ProjectObjectId') }); }
+      } else if (k.name === 'UDFType') {
+        const id = txt(k, 'ObjectId'), area = txt(k, 'SubjectArea');
+        if (id && (!area || /activity/i.test(area)) && !seenU.has(id)) { seenU.add(id); udfTypes.push({ udf_type_id: id, table_name: 'TASK', udf_type_label: txt(k, 'Title') || txt(k, 'Name') || id, logical_data_type: txt(k, 'DataType') }); }
+        walk(k, typeId, fk);
+      } else if (k.name === 'UDFValue') {
+        const tid = txt(k, 'UDFTypeObjectId'), foreign = txt(k, 'ForeignObjectId') || fk || '';
+        const key = tid + '\t' + foreign;
+        if (tid && foreign && !seenV.has(key)) { seenV.add(key); udfValues.push({ udf_type_id: tid, fk_id: foreign, udf_text: txt(k, 'Text') || txt(k, 'Indicator'), udf_number: txt(k, 'Double') || txt(k, 'Integer') || txt(k, 'Cost'), udf_date: xerDate(txt(k, 'StartDate') || txt(k, 'FinishDate')) }); }
+      } else walk(k, typeId, k.name === 'Activity' ? (txt(k, 'ObjectId') || fk) : fk);
+    }
+  };
+  walk(api, '', '');
+  const typeOf = {}; for (const c of codes) typeOf[c.actv_code_id] = c.actv_code_type_id;
+  for (const r of asg) if (!r.actv_code_type_id) r.actv_code_type_id = typeOf[r.actv_code_id] || '';
+  const keepU = new Set(udfTypes.map(t => t.udf_type_id));
+  return { ACTVTYPE: types, ACTVCODE: codes, TASKACTV: asg, UDFTYPE: udfTypes, UDFVALUE: udfValues.filter(v => keepU.has(v.udf_type_id)) };
+}
+
 export function tables(spec) {
   const out = {};
   for (const [name, rows] of Object.entries(spec)) {
@@ -125,9 +160,9 @@ export function p6xmlToTables(text) {
   // relationships may sit at the root (exports of several projects)
   if (!PRED.length) for (const r of kidsOf(api, 'Relationship')) PRED.push({ task_pred_id: txt(r, 'ObjectId'), task_id: txt(r, 'SuccessorActivityObjectId'), pred_task_id: txt(r, 'PredecessorActivityObjectId'), proj_id: txt(r, 'SuccessorProjectObjectId'), pred_proj_id: txt(r, 'PredecessorProjectObjectId'), pred_type: P6_REL[txt(r, 'Type')] || 'PR_FS', lag_hr_cnt: txt(r, 'Lag') || '0' });
   for (const r of kidsOf(api, 'Resource')) RSRC.push({ rsrc_id: txt(r, 'ObjectId'), rsrc_short_name: txt(r, 'Id'), rsrc_name: txt(r, 'Name'), rsrc_type: txt(r, 'ResourceType') === 'Nonlabor' ? 'RT_Equip' : txt(r, 'ResourceType') === 'Material' ? 'RT_Mat' : 'RT_Labor', clndr_id: txt(r, 'CalendarObjectId'), def_qty_per_hr: txt(r, 'DefaultUnitsPerTime') || '1' });
-  for (const k of ['ActivityCode', 'UDFValue', 'ActivityNote', 'Baseline', 'BaselineProject', 'ActivityStep', 'ProjectIssue', 'Risk']) if (findAll(api, k).length) unmapped.add(findAll(api, k).length + ' ' + k + ' element(s)');
+  for (const k of ['ActivityNote', 'Baseline', 'BaselineProject', 'ActivityStep', 'ProjectIssue', 'Risk']) if (findAll(api, k).length) unmapped.add(findAll(api, k).length + ' ' + k + ' element(s)');
   const px = { header: { raw: 'ERMHDR\t' + (api.attrs.version || 'P6 XML') + '\t\tProject\t\t\t\tP6 XML\t', version: 'P6 XML ' + (api.attrs.version || ''), date: '', kind: 'Project', user: '', db: '', dbName: '', product: 'P6 XML', currency: '' },
-    tables: tables({ CALENDAR: CAL, PROJECT, SCHEDOPTIONS: SCHED, PROJWBS: WBS, RSRC, TASK, TASKPRED: PRED, TASKRSRC: TR }) };
+    tables: tables({ CALENDAR: CAL, PROJECT, SCHEDOPTIONS: SCHED, PROJWBS: WBS, RSRC, TASK, TASKPRED: PRED, TASKRSRC: TR, ...p6UserTables(api) }) };
   return { px, unmapped: [...unmapped] };
 }
 

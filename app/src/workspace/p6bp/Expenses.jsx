@@ -1,0 +1,83 @@
+import React, { useState } from 'react';
+import { tr, addStrings } from '../../i18n/index.js';
+import strings from '../../i18n/ws/p6bp5.js';
+import { selectedIds } from '../shell/adapter.js';
+import { panelLocked, selectedActivity } from './generalStatus.js';
+import { projectShort } from './tabs.js';
+import ColumnChooser from './ColumnChooser.jsx';
+import { ACCRUAL, actPct, addExpense, colsOf, commitExpenses, deleteExpense, derived, patchExpense, projectExpenseCount } from './w5.js';
+
+addStrings(strings);
+
+const spec = colsOf('expenses');
+const box = { padding: '2px 4px', border: '1px solid var(--line-2)', borderRadius: 4, background: 'var(--surface)', color: 'var(--text)', font: '12px var(--font-sans)', width: '100%', boxSizing: 'border-box' };
+
+function Cell({ col, line, extra, locked, onCommit }) {
+  const label = tr(col.key);
+  const d = derived(line, extra);
+  if (col.edit === 'ro') {
+    const v = col.field === 'over' ? tr(d.over ? 'ws.p6bp5.yes' : 'ws.p6bp5.no') : d[col.field];
+    return <span>{v}</span>;
+  }
+  if (col.edit === 'check') {
+    return <input type="checkbox" checked={!!line.auto} disabled={locked} aria-label={label} onChange={(e) => onCommit(line.id, 'auto', e.target.checked)} />;
+  }
+  if (col.edit === 'accrual') {
+    return (
+      <select value={line.accrual || 'CL_Uniform'} disabled={locked} aria-label={label} style={box} onChange={(e) => onCommit(line.id, 'accrual', e.target.value)}>
+        {ACCRUAL.map(([code, key]) => <option key={code} value={code}>{tr(key)}</option>)}
+      </select>
+    );
+  }
+  const autoLock = line.auto && (col.field === 'actual' || col.field === 'remaining');
+  if (autoLock) return <span>{line[col.field]}</span>;
+  const val = line[col.field] == null ? '' : line[col.field];
+  return (
+    <input key={line.id + col.field + String(val)} defaultValue={val} disabled={locked} aria-label={label} inputMode={col.edit === 'num' ? 'decimal' : undefined} style={box}
+      onBlur={(e) => onCommit(line.id, col.field, e.target.value)} />
+  );
+}
+
+export default function Expenses({ app }) {
+  const api = app.wsApi();
+  const project = app.project;
+  const act = selectedActivity(project, selectedIds(app));
+  const locked = panelLocked(project, selectedIds(app), api.role());
+  const [pick, setPick] = useState('');
+  const [open, setOpen] = useState(false);
+  const [tick, setTick] = useState(0);
+  const sel = api.prefs('P6BP').get(spec.pref, spec.defaults);
+  const fields = (Array.isArray(sel) && sel.length ? sel : spec.defaults).filter((f) => spec.catalogue.some((c) => c.field === f));
+  const cols = fields.map((f) => spec.catalogue.find((c) => c.field === f));
+  const exp = (act && act.exp) || [];
+  const extra = { actName: act ? act.name : '', projectName: projectShort(project), count: projectExpenseCount(project) };
+  const go = (next) => {
+    if (locked || !act || next === exp) return;
+    const res = commitExpenses(project, act.id, next);
+    if (res.ok) api.commit(res.project, tr(res.label));
+  };
+  const onCommit = (id, field, raw) => go(patchExpense(exp, id, field, raw, actPct(act)));
+  return (
+    <div className="ws-bp-main" data-testid="p6bp-expenses" data-rev={tick} style={{ padding: 8, minHeight: 0 }}>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+        <button type="button" className="btn sm" disabled={locked} data-testid="p6bp-exp-add" onClick={() => go(addExpense(exp))}>{tr('ws.p6bp5.add')}</button>
+        <button type="button" className="btn sm" disabled={locked || !pick} data-testid="p6bp-exp-del" onClick={() => { go(deleteExpense(exp, pick)); setPick(''); }}>{tr('ws.p6bp5.delete')}</button>
+        <button type="button" className="btn sm" disabled={locked} data-testid="p6bp-exp-cols" onClick={() => setOpen(true)}>{tr('ws.p6bp.columns', { grid: tr('ws.p6bp.tab.expenses') })}</button>
+      </div>
+      <div style={{ overflow: 'auto' }}>
+        <table>
+          <thead><tr>{cols.map((c) => <th key={c.field} scope="col">{tr(c.key)}</th>)}</tr></thead>
+          <tbody>
+            {exp.map((line) => (
+              <tr key={line.id} data-testid={'p6bp-exp-' + line.id} aria-selected={pick === line.id ? 'true' : 'false'} style={pick === line.id ? { background: 'var(--accent-soft)' } : undefined}
+                onClick={() => setPick(line.id)}>
+                {cols.map((c) => <td key={c.field}><Cell col={c} line={line} extra={extra} locked={locked} onCommit={onCommit} /></td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {open ? <ColumnChooser catalogue={spec.catalogue} selected={fields} defaults={spec.defaults} onClose={() => setOpen(false)} onApply={(next) => { api.prefs('P6BP').set(spec.pref, next); setTick((n) => n + 1); }} /> : null}
+    </div>
+  );
+}
