@@ -5,6 +5,7 @@
 //   const P = getPanels();  P.get('nav') -> { open, tab, w }   P.patch('nav', { open: true })   P.view('insp', 'gantt') -> { tab }
 //   P.patchView('insp', 'gantt', { tab: 'why' })   (a panel remembers its tab per main view: SP-UX-04-06 / SP-UX-05-06)
 import { migrateV3Frame } from './v3frame.js';
+import { DEFAULT_DISPLAY, dockIds, dockOf, displayOf } from '../p6bp/tabs.js';
 
 export const NAV_TABS = ['wbs', 'obs', 'views', 'recent'];
 export const INSP_TABS = ['props', 'why', 'notes', 'agent', 'loading', 'tags', 'expect'];
@@ -22,7 +23,7 @@ export const paneW = (s, k) => (s.pw && s.pw[k]) || PANE_W[k] || s.w;
 export const DEFAULTS = Object.freeze({
   nav: { open: false, folded: false, pinned: true, tab: 'wbs', w: 240 },
   insp: { open: false, pinned: false, pinId: '', folded: false, tab: 'props', w: 288, byView: {}, panes: ['props'], fold: [], pw: {}, tabbed: true },
-  bottom: { open: false, tab: 'report', h: 250, max: false, hidden: [], byView: {}, follow: { row: true, cursor: true } },
+  bottom: { open: false, tab: 'report', h: 250, max: false, hidden: [], byView: {}, follow: { row: true, cursor: true }, display: DEFAULT_DISPLAY.slice() },
   rail: { hidden: [], order: [], groups: false },
   header: { density: 'comfortable', kpi: 'open', nav: 'groups', navV: 2, max: null, last: {} },
   activity: { dnd: false, clearedAt: 0 },
@@ -35,11 +36,27 @@ const paneWidths = (v) => { const o = {}; if (v && typeof v === 'object') for (c
 const strs = (v) => (Array.isArray(v) ? v.filter(x => typeof x === 'string').slice(0, 64) : []);
 const byView = (v, tabs) => { const o = {}; if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (typeof k === 'string' && x && typeof x === 'object' && tabs.includes(x.tab)) o[k] = { tab: x.tab, ...(x.w ? { w: num(x.w, 0, 9999, 0) } : {}), ...(x.h ? { h: num(x.h, 0, 9999, 0) } : {}) }; return o; };
 
+const DOCK_IDS = dockIds();
+// A per-view tab may be an old id (pred) or a P6 id (preds, codes). Unknown ids are dropped, same as the other panels.
+function bottomViews(v) {
+  const o = {};
+  if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) {
+    if (typeof k !== 'string' || !x || typeof x !== 'object') continue;
+    const tab = dockOf(x.tab);
+    if (!DOCK_IDS.includes(tab)) continue;
+    o[k] = { tab, ...(x.w ? { w: num(x.w, 0, 9999, 0) } : {}), ...(x.h ? { h: num(x.h, 0, 9999, 0) } : {}) };
+  }
+  return o;
+}
 const bottomOf = (b, d) => {
-  const hidden = strs(b.hidden).filter(t => BOTTOM_TABS.includes(t));
-  const shown = BOTTOM_TABS.filter(t => !hidden.includes(t)), tab = oneOf(b.tab, BOTTOM_TABS, d.bottom.tab);
+  const hidden = strs(b.hidden).map(dockOf).filter((t, i, a) => BOTTOM_TABS.includes(t) && a.indexOf(t) === i);
+  const shown = BOTTOM_TABS.filter(t => !hidden.includes(t));
+  const mapped = dockOf(b.tab);
+  const tab0 = DOCK_IDS.includes(mapped) ? mapped : d.bottom.tab;
+  // A hidden shell tab falls back to the first shell tab. A P6-only tab (codes, …) is not one of those, so it stays.
+  const tab = shown.length && BOTTOM_TABS.includes(tab0) && !shown.includes(tab0) ? shown[0] : tab0;
   const f = b.follow && typeof b.follow === 'object' ? b.follow : {};
-  return { open: !!b.open, tab: shown.length && !shown.includes(tab) ? shown[0] : tab, h: num(b.h, BOTTOM_MIN, 2000, d.bottom.h), max: !!b.max, hidden: shown.length ? hidden : [], byView: byView(b.byView, BOTTOM_TABS), follow: { row: f.row !== false, cursor: f.cursor !== false } };
+  return { open: !!b.open, tab, h: num(b.h, BOTTOM_MIN, 2000, d.bottom.h), max: !!b.max, hidden: shown.length ? hidden : [], display: displayOf(b.display), byView: bottomViews(b.byView), follow: { row: f.row !== false, cursor: f.cursor !== false } };
 };
 
 // F5 "maximise": the panels that were open when the rails and the KPI strip were folded (null = not maximised).

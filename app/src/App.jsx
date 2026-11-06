@@ -1,7 +1,5 @@
 import React from 'react';
 import * as Engine from './engine/engine.js';
-import { P6BP_W3 } from './workspace/p6bp/w3.js'; // P6BP W3 grids: the W1 registry loads them when that wave is on main
-void P6BP_W3;
 import { trendSelfTests } from './analysis/forensics/selftest.js';
 import * as ARCL from './engine/arcl.js';
 import { readModelConfig, activeProvider, providerReady, openModelStore, browserStore } from './agent/models.js';

@@ -37,6 +37,7 @@ export const FAST = [
   'test:fld-attrs',
   'test:spider-fld-assign',
   'test:whatsnew',
+  'test:p6bp',
   'test:cpa',
   'test:plg-ext-edits',
   'test:dashboard',

@@ -1,4 +1,4 @@
-// Reachability for the W3 tabs until the W1 registry is on main. App.jsx imports P6BP_W3.
+// W3 tab bodies. BottomBody imports P6BP_W3 so the grids stay reachable.
 import { addStrings } from '../../i18n/index.js';
 import pack from '../../i18n/ws/p6bp3.js';
 import Resources from './Resources.jsx';
