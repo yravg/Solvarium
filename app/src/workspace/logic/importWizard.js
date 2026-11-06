@@ -249,7 +249,7 @@ function analyzeXml(A, file, bytes, opts) {
   A.kind = msp ? 'MSPXML' : 'P6XML'; A.label = FORMAT_LABEL[A.kind];
   const { project, meta, px } = msp ? mspxmlToProject(text, {}) : p6xmlToProject(text, opts.projId != null ? { projId: opts.projId } : {});
   const pid = meta.projId != null ? String(meta.projId) : null;
-  const userData = msp ? mspUserData(px, meta.taskIdMap || {}) : null;
+  const userData = msp ? mspUserData(px, meta.taskIdMap || {}) : xerUserData(px, meta.taskIdMap || {}, pid);
   if (userData) project.ext = { ...(project.ext || {}), F16: userData };
   A.findings = xerFindings(px, pid); A.userData = userData; A.projects = projectList(meta);
   xerLike(A, px, project, meta, userData);
