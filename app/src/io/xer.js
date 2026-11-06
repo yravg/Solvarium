@@ -258,6 +258,15 @@ export function xerToProject(textOrParsed, opts = {}) {
   const wbs = wbsRows.map(w => ({ id: w.wbs_id, parent: w.parent_wbs_id || null, code: w.wbs_short_name || '', name: w.wbs_name || '', path: pathOf(w.wbs_id), isProjectNode: w.proj_node_flag === 'Y', seq: num(w.seq_num) }));
   // code path -> WBS name: a.wbs stays the short-code path, the agent resolves a #mention of the name through this map
   const wbsNames = {}; for (const w of wbs) if (w.path && w.name.trim() && wbsNames[w.path] == null) wbsNames[w.path] = w.name.trim();
+  const obsById = {};
+  for (const o of T('OBS')) if (o.obs_id) obsById[o.obs_id] = pick(o, 'obs_name', 'obs_descr') || o.obs_short_name || '';
+  const wbsObs = {}, wbsObsId = {};
+  for (const w of wbsRows) {
+    if (!w.obs_id) continue;
+    const path = pathOf(w.wbs_id);
+    wbsObsId[path] = String(w.obs_id);
+    if (path && obsById[w.obs_id]) wbsObs[path] = obsById[w.obs_id];
+  }
   // the WBS tree in P6 order (siblings by seq_num, then code): the Gantt, navigator and tables group in this order, not by the TASK rows
   const wbsKids = {}; for (const w of wbs) (wbsKids[w.parent] ??= []).push(w);
   const wbsIds = new Set(wbs.map(w => w.id)), wbsOrder = [], seenWbs = new Set(), seenPath = new Set();
@@ -581,6 +590,8 @@ export function xerToProject(textOrParsed, opts = {}) {
     dayCost: 0, deadlineWd: deadlineInfo.wd, deadlineSource: deadlineInfo.source, penaltyPerDay: 0, currency: currencyOf(px) || 'USD',
     schedOptions,
     ...(Object.keys(wbsNames).length ? { wbsNames } : {}),
+    ...(Object.keys(wbsObs).length ? { wbsObs } : {}),
+    ...(Object.keys(wbsObsId).length ? { wbsObsId } : {}),
     ...(wbsOrder.length ? { wbsOrder } : {}),
     ...(baseInfo.source !== 'none' ? { baselineSource: baseInfo.source } : {}),
     ...(extLinks.length ? { extLinks, extStubs } : {}),
@@ -1007,6 +1018,26 @@ export function writeBackXER(xer, project, opts = {}) {
       }
       if (TA.rows.length) px.tables.TASKACTV = TA;
     }
+  }
+
+  // P6BP-149: PROJWBS.obs_id comes back from the source node, else from the id the import stored.
+  {
+    const WB = T('PROJWBS');
+    const rows = WB.rows.filter(w => !projRow || !w.proj_id || w.proj_id === projRow.proj_id);
+    const pathOf = wbsPather(rows);
+    const fromSrc = {};
+    if (src) {
+      const srcRows = S('PROJWBS').filter(w => !srcProj || !w.proj_id || w.proj_id === srcProj.proj_id);
+      const srcPath = wbsPather(srcRows);
+      for (const w of srcRows) if (w.obs_id) fromSrc[srcPath(w.wbs_id)] = String(w.obs_id);
+    }
+    const stored = project.wbsObsId || {};
+    let touched = false;
+    for (const w of rows) {
+      const id = fromSrc[pathOf(w.wbs_id)] || stored[pathOf(w.wbs_id)];
+      if (id && String(w.obs_id || '') !== String(id)) { w.obs_id = String(id); touched = true; }
+    }
+    if (touched) field(WB, 'obs_id');
   }
 
   // P6BP-141 / P6BP-144: one TASKRSRC row per a.asg. A row whose rate still matches is left alone (the engine already wrote the P6 fraction).
