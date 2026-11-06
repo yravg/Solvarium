@@ -13,7 +13,7 @@ export const ACTIVITY = [
   { id: 'expenses', icon: 'trend', body: 'expenses', grid: true },
   { id: 'feedback', icon: 'alert', body: 'feedback' },
   { id: 'notebook', icon: 'note' },
-  { id: 'relationships', icon: 'route' },
+  { id: 'relationships', icon: 'route', body: 'relationships' },
   { id: 'risks', icon: 'alert', body: 'risks' },
   { id: 'steps', icon: 'check' },
   { id: 'summary', icon: 'doc' },
