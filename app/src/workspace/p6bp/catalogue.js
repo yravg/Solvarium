@@ -1,5 +1,8 @@
-// P6BP-081 column catalogue. A plain table per grid: P6 caption, group, editor, and whether Solvarium can fill it.
-// A later P6 column file can append rows. fill:false columns stay in the table and are not offered in the chooser.
+// P6BP-081. Captions are the trimmed P6 strings from column-catalog.json (TASKRSRC, TASKPRED). The file is not copied in.
+// Only columns Solvarium can fill are rows below. The rest of those two tables are unavailable:
+// TASKRSRC: taskrsrc_id, task_id, proj_id, cost_qty_link_flag, acct_id, pobs_id, skill_level, remain_qty_per_hr, act_ot_qty, relag_drtn_hr_cnt, ot_factor, cost_per_qty, target_cost, act_reg_cost, act_ot_cost, remain_cost, act_start_date, act_end_date, restart_date, reend_date, target_start_date, target_end_date, rem_late_start_date, rem_late_end_date, rollup_dates_flag, target_crv, remain_crv, actual_crv, ts_pend_act_end_flag, guid, rate_type, act_this_per_cost, act_this_per_qty, curv_id, cost_per_qty_source_type, create_user, create_date, act_qty, act_progress_date, total_qty, act_cost, total_cost, cost_type_id, has_rsrchours, total_period_act_qty, total_period_act_cost, taskrsrc_sum_id, row_count, target_drtn_hr_cnt, remain_drtn_hr_cnt, act_drtn_hr_cnt, total_drtn_hr_cnt, staffed_remain_qty, unstaffed_remain_qty, staffed_late_remain_qty, unstaffed_late_remain_qty, late_remain_qty, effort_complete_pct, lag_drtn_hr_cnt, remain_lag_drtn_hr_cnt, live_cost_per_qty, staffed_remain_cost, unstaffed_remain_cost, staffed_late_remain_cost, unstaffed_late_remain_cost, late_remain_cost, sum_rsrc_type, sum_rsrc_id, unit_of_measure, target_work_qty, target_equip_qty, target_mat_qty, remain_work_qty, remain_equip_qty, remain_mat_qty, act_work_reg_qty, act_equip_reg_qty, act_work_ot_qty, act_equip_ot_qty, act_work_qty, act_equip_qty, act_mat_qty, act_this_per_work_qty, act_this_per_equip_qty, act_this_per_mat_qty, total_work_qty, total_equip_qty, total_mat_qty, staffed_remain_work_qty, staffed_remain_equip_qty, unstaffed_remain_work_qty, unstaffed_remain_equip_qty, staffed_late_remain_work_qty, staffed_late_remain_equip_qty, unstaffed_late_remain_work_qty, unstaffed_late_remain_equip_qty, pend_act_reg_work_qty, pend_act_reg_equip_qty, pend_act_ot_work_qty, pend_act_ot_equip_qty, late_remain_work_qty, late_remain_equip_qty, late_remain_mat_qty, staffed_act_qty, unstaffed_act_qty, staffed_act_cost, unstaffed_act_cost, staffed_act_ot_qty, unstaffed_act_ot_qty, staffed_act_ot_cost, unstaffed_act_ot_cost, staffed_act_reg_cost, unstaffed_act_reg_cost, staffed_act_reg_qty, unstaffed_act_reg_qty, staffed_target_qty, unstaffed_target_qty, staffed_target_cost, unstaffed_target_cost, staffed_total_qty, unstaffed_total_qty, staffed_total_cost, unstaffed_total_cost, fin_period_act_qty, fin_period_act_cost, fin_period_total_qty, fin_period_total_cost, pend_remain_qty, pend_complete_pct, status, wbs_path, variance_units, cbs_id, approved_units.
+// TASKPRED: task_pred_id, task_id, pred_task_id, proj_id, pred_proj_id, float_path, row_count, free_float, pred_detail, succ_detail, res, ref, rls, rlf, rtf, rff, rsed, rsff, rstf, aref, arls, comments.
+// Inferred joins that are filled are Project ID, WBS, Activity ID, Activity Name, Activity Status, Primary Resource, Resource Name, Start, Finish, Original Duration, Remaining Duration and Activity % Complete. Other TASK dates and percent completes are unavailable.
 
 const col = (id, caption, group, type, fill = true) => ({ id, caption, group, type, fill });
 
@@ -25,47 +28,38 @@ const LINK_GENERAL = [
   col('projId', 'Project ID', 'General', 'text'),
   col('wbs', 'WBS', 'General', 'text'),
 ];
-const NOT_PRED = [
-  col('cstrDate', 'Constraint Date', 'Dates', 'date', false),
-  col('blLabor', 'Variance - BL Project Labor Units', 'Units', 'number', false),
-];
-
 export const GRIDS = {
   resources: {
     defaults: ['rsrcName', 'type', 'primary', 'units', 'lag', 'start', 'finish', 'budgeted', 'actual', 'remaining', 'role'],
     editColumn: false,
     columns: [
       col('rsrcName', 'Resource ID Name', 'General', 'text'),
-      col('rsrcId', 'Resource ID', 'General', 'text'),
       col('type', 'Resource Type', 'General', 'text'),
       col('primary', 'Primary Resource', 'General', 'checkbox'),
       col('role', 'Role', 'General', 'combo'),
-      col('units', 'Units / Time', 'Units', 'number'),
+      col('units', 'Budgeted Units / Time', 'General', 'number'),
       col('budgeted', 'Budgeted Units', 'Units', 'number'),
       col('actual', 'Actual Regular Units', 'Units', 'number'),
       col('remaining', 'Remaining Early Units', 'Units', 'number'),
-      col('lag', 'Original Lag', 'Dates', 'number'),
+      col('lag', 'Original Lag', 'Durations', 'number'),
       col('start', 'Start', 'Dates', 'date'),
       col('finish', 'Finish', 'Dates', 'date'),
-      col('price', 'Price / Unit', 'Units', 'number', false),
-      col('curve', 'Curve', 'General', 'text', false),
-      col('account', 'Cost Account', 'General', 'text', false),
     ],
   },
   predecessors: {
     defaults: ['actId', 'actName', 'type', 'lag', 'status', 'primaryRes'],
     editColumn: false,
-    columns: [...LINK_GENERAL, ...LINK_OPTIONAL, ...NOT_PRED],
+    columns: [...LINK_GENERAL, ...LINK_OPTIONAL],
   },
   successors: {
     defaults: ['actId', 'actName', 'type', 'lag', 'status', 'resName'],
     editColumn: true,
-    columns: [...LINK_GENERAL, ...LINK_OPTIONAL, col('bac', 'Budget at Completion', 'Units', 'number', false)],
+    columns: [...LINK_GENERAL, ...LINK_OPTIONAL],
   },
   relationships: {
     defaults: ['projId', 'wbs', 'actId', 'actName', 'type', 'lag', 'status', 'primaryRes'],
     editColumn: false,
-    columns: [...LINK_GENERAL, ...LINK_OPTIONAL, ...NOT_PRED],
+    columns: [...LINK_GENERAL, ...LINK_OPTIONAL],
   },
 };
 
