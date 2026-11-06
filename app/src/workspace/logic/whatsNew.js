@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'p6bp-w7', date: '2026-11-07', title: 'P6 layouts', entries: [
+    gap(e('P6BP-W7', 'new', 'Classic WBS, Gantt Chart and Classic Schedule', 'Three built-in layouts set the activity columns, widths, WBS grouping and band colours, and the bottom panel. Filter Normal shows every activity.',
+      t('gantt', 'hdr-preset', 'Pick Classic WBS, Gantt Chart or Classic Schedule.')), 'The remaining-labor date grid and an 18 px row height are not in this pass.'),
+  ] },
   { id: 'p6bp-w3', date: '2026-11-07', title: 'Activity details', entries: [
     gap(e('p6bp-res', 'new', 'Assignments and relationships', 'The activity details list each resource assignment on its own row, and the predecessor, successor and relationship grids edit the link type and lag.',
       t('gantt', 'p6bp-res-grid', 'Each assignment is its own row. Predecessors, successors and relationships sit beside it.')), 'The grids mount in the activity details dock when that frame is on main.'),

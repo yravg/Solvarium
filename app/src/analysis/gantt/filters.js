@@ -57,16 +57,16 @@ export function openEndSets(project, cpm) {
     danglingFinish: new Set(acts.filter(a => !hasSucc.has(a.id)).map(a => a.id)),
   };
 }
-export const OPEN_LABEL = { none: 'All activities', noPred: 'No predecessor', noSucc: 'No successor', danglingStart: 'Dangling start', danglingFinish: 'Dangling finish' };
+export const OPEN_LABEL = { none: 'All activities', normal: 'Normal', noPred: 'No predecessor', noSucc: 'No successor', danglingStart: 'Dangling start', danglingFinish: 'Dangling finish' };
 
 /** Filtered activity list. selected = Set of ids for show-only / hide selected. */
 export function filterActivities(project, cpm, s, selected) {
   let list = project.activities;
   const keep = new Set(list.map(a => a.id));
-  if (s.openFilter !== 'none') { const sets = openEndSets(project, cpm); const m = sets[s.openFilter] || new Set(); for (const id of [...keep]) if (!m.has(id)) keep.delete(id); }
+  if (s.openFilter !== 'none' && s.openFilter !== 'normal') { const sets = openEndSets(project, cpm); const m = sets[s.openFilter] || new Set(); for (const id of [...keep]) if (!m.has(id)) keep.delete(id); }
   if (s.filterRes) for (const a of list) if (!((a.req || {})[s.filterRes] > 0)) keep.delete(a.id);
   if (s.selMode !== 'all' && selected && selected.size) for (const id of [...keep]) { const sel = selected.has(id); if (s.selMode === 'only' ? !sel : sel) keep.delete(id); }
-  const active = s.openFilter !== 'none' || !!s.filterRes || (s.selMode !== 'all' && selected && selected.size > 0);
+  const active = (s.openFilter !== 'none' && s.openFilter !== 'normal') || !!s.filterRes || (s.selMode !== 'all' && selected && selected.size > 0);
   if (active && s.invertFilter) { const all = new Set(list.map(a => a.id)); const inv = new Set([...all].filter(id => !keep.has(id))); return list.filter(a => inv.has(a.id)); }
   return list.filter(a => keep.has(a.id));
 }
