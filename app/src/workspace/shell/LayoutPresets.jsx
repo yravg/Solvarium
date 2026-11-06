@@ -12,7 +12,8 @@ import { bestEffort } from '../../util/safe.js';
 
 const KEY = 'airl.ws.layout';
 const store = () => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch (e) { return null; } };
-const BUILTIN_NAMES = () => LAYOUTS.flatMap(p => [p.id, tr('ws.v3q.lay_' + p.id + '_s')]);
+const layLabel = (p, tip) => tr(p.p6 ? 'ws.p6bp7.' + (tip ? 'tip_' : 'lay_') + p.id.replace(/-/g, '_') : 'ws.v3q.lay_' + p.id + (tip ? '' : '_s'));
+const BUILTIN_NAMES = () => LAYOUTS.flatMap(p => [p.id, layLabel(p)]);
 
 function remember() {
   const P = getPanels();
@@ -35,6 +36,8 @@ export default function LayoutPresets({ app, tabs }) {
     P.patch('bottom', patch.bottom);
     P.patch('insp', patch.insp);
     setRibbon(patch.ribbon);
+    if (patch.gantt && app.setState) app.setState(s => ({ gantt: { ...(s.gantt || {}), ...patch.gantt } }));
+    else if (app.setState && String((app.state.gantt || {}).layoutId || '').startsWith('p6-')) app.setState(s => ({ gantt: { ...(s.gantt || {}), layCols: [], layoutId: null, bandPalette: 'p6' } }));
     try { sessionStorage.setItem(KEY, id); } catch (e) { bestEffort('layout pill: session storage blocked')(e); }
     setCur(id); close();
     if (app.state.tab !== patch.tab && tabs[patch.tab]) tabs[patch.tab].onClick();
@@ -89,7 +92,8 @@ export default function LayoutPresets({ app, tabs }) {
     document.addEventListener('pointerdown', away);
     return () => document.removeEventListener('pointerdown', away);
   }, [open]);
-  const curName = LAYOUTS.some(p => p.id === cur) ? tr('ws.v3q.lay_' + cur + '_s') : (custom.find(t => t.id === cur) || {}).name || '';
+  const curPreset = LAYOUTS.find(p => p.id === cur);
+  const curName = curPreset ? layLabel(curPreset) : (custom.find(t => t.id === cur) || {}).name || '';
   const order = [...LAYOUTS.map(p => p.id), ...custom.map(t => t.id)];
   const next = () => apply(order[(order.indexOf(cur) + 1) % order.length]);
   const row = (id, label, tip) => <button type="button" role="menuitem" className={'export-item' + (cur === id ? ' on' : '')} data-testid={(LAYOUTS.some(p => p.id === id) ? 'hdr-preset-' : 'hdr-layout-') + id} title={tip} onClick={() => apply(id)}>{label}</button>;
@@ -99,7 +103,7 @@ export default function LayoutPresets({ app, tabs }) {
       <button type="button" ref={btn} className="lay-one" data-testid="hdr-layouts-open" aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'} title={tr('ws.v3q.layouts') + (curName ? ' · ' + curName : '')} aria-label={tr('ws.v3q.layouts')} onClick={() => { if (open) { close(); return; } const r = btn.current.parentNode.getBoundingClientRect(); setOpen({ x: r.left, y: r.bottom + 4 }); }}><G n="chevd" s={12} /></button>
       {open ? createPortal(
         <div className="export-menu" role="menu" ref={menu} data-testid="hdr-layouts-menu" style={{ position: 'fixed', left: open.x, top: open.y, zIndex: 80, width: 240 }}>
-          {LAYOUTS.map(p => <React.Fragment key={p.id}>{row(p.id, tr('ws.v3q.lay_' + p.id + '_s'), tr('ws.v3q.lay_' + p.id))}</React.Fragment>)}
+          {LAYOUTS.map(p => <React.Fragment key={p.id}>{row(p.id, layLabel(p), layLabel(p, true))}</React.Fragment>)}
           {custom.length ? <div className="menu-hd">{tr('ws.v3q.lay_custom')}</div> : null}
           {custom.map(t => (
             <div key={t.id} className="lay-row">

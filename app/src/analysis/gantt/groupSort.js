@@ -6,6 +6,8 @@ import { levelOf, pathChain, wbsLabel, sortWbsPaths } from './filters.js';
 /** P6's default "Font & Color" per WBS level: [band background, text]. Level 10 and deeper reuse the last one. */
 export const P6_BANDS = [['#0000FF', '#FFFF00'], ['#80FF80', '#000000'], ['#FFFF00', '#0000FF'], ['#0000FF', '#FFFFFF'], ['#FF0000', '#FFFFFF'],
   ['#80FFFF', '#000000'], ['#FF80FF', '#000000'], ['#FFFF80', '#000000'], ['#000000', '#FFFFFF']];
+/** Classic WBS pastels (P6BP-153). Level 6 and deeper reuse the last one. Ink stays dark so the name reads. */
+export const P6_PASTEL = [['#D0FFD0', '#171717'], ['#D0FFFF', '#171717'], ['#D0D0FF', '#171717'], ['#FFD0FF', '#171717'], ['#FFFFD0', '#171717']];
 
 /** The band text: WBS name, WBS code (the path joined by '.', as P6 shows it) or both; other structures show their key. */
 export function bandLabel(project, key, gs) {
@@ -15,7 +17,12 @@ export function bandLabel(project, key, gs) {
 }
 
 /** { bg, ink } of a band at depth `level` (1 = top) when the P6 colours are on, else null. */
-export const bandColor = (level, gs) => (gs.bandColors ? (([bg, ink]) => ({ bg, ink }))(P6_BANDS[Math.min(P6_BANDS.length, Math.max(1, level)) - 1]) : null);
+export const bandColor = (level, gs) => {
+  if (!gs.bandColors) return null;
+  const pal = gs.bandPalette === 'pastel' ? P6_PASTEL : P6_BANDS;
+  const [bg, ink] = pal[Math.min(pal.length, Math.max(1, level)) - 1];
+  return { bg, ink };
+};
 
 /**
  * The band tree. acts in table order; keyOf(a) = the group key (groupKeyOf); sortIn(list) = the activities of one band in display order (or null).
