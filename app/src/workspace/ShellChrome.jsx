@@ -5,7 +5,10 @@ import { readLicence, statusLine } from './logic/licenceStore.js';
 import { LoginItem, LoginUsers } from './shell/LoginGate.jsx';
 import React, { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { tr, useLocale, setLocale } from '../i18n/index.js';
+import { tr, useLocale, setLocale, addStrings } from '../i18n/index.js';
+import p6s from '../i18n/ws/p6bp6.js';
+import { barContext, p6Segments } from './p6bp/statusBar.js';
+addStrings(p6s);
 import { APP_VERSION, APP_COMMIT } from '../version.js';
 import { buildViewMenu } from './logic/viewMenu.js';
 import './logic/viewGroups.js'; // registers the twelve screen groups in the View menu
@@ -203,6 +206,18 @@ function EditionItem({ app }) {
   return <button type="button" className="it" data-testid="ws-sb-edition" title={near ? tr('ws.cap.hint', near) : tr('ws.ed.sb_t')} onClick={() => app.wsOpen('F97')}>{tr('ws.ed.sb', { ed: tr('ws.ed.tag_' + st.edition) })}{lic}{cap != null ? ' · ' + tr('ws.cap.sb', { n, cap }) + (near ? ' (' + tr('ws.cap.near') + ')' : '') : ''}</button>;
 }
 
+function p6Env(app) {
+  let edition = '', user = '';
+  try {
+    const ed = readEdition(typeof localStorage !== 'undefined' ? localStorage : null).edition;
+    edition = ed ? tr('ws.ed.tag_' + ed) : '';
+  } catch { /* no storage */ }
+  try { const m = app.teamState && app.teamState().me; if (m && m.name) user = m.name; } catch { /* unsigned */ }
+  const store = typeof document !== 'undefined' && document.documentElement.dataset.store === 'remote' ? 'server' : 'local';
+  const width = typeof window !== 'undefined' && window.innerWidth ? window.innerWidth : 1280;
+  return { edition, user, store, width };
+}
+
 export function StatusBar({ app, v }) {
   const [filter] = useBus('filter', null), [navN] = useBus('navcounts', null), dirtyAt = useRef(0); // hooks first: the early return below must not change their number
   const ver = tr('app.version', { version: APP_VERSION, commit: APP_COMMIT });
@@ -220,6 +235,7 @@ export function StatusBar({ app, v }) {
     <div className="ws-status" data-testid="ws-status" aria-label={tr('ws.sb.aria')}>
       <span className="it" data-testid="ws-sb-project" title={i.name}><b>{i.code ? i.code + (i.version ? ' [' + i.version + ']' : '') : i.name}</b>{i.code ? <span>{i.name}</span> : null}</span>
       <span className="it" data-testid="ws-sb-date">{i.dataDate ? tr('ws.sb.data_date', { d: i.dataDate }) : tr('ws.sb.start', { d: i.start })}</span>
+      {p6Segments(barContext(app, p6Env(app)), tr).map(s => <span key={s.id} className="it" data-testid={'ws-sb-p6-' + s.id}>{s.text}</span>)}
       <span className="it" data-testid="ws-sb-sel">{tr('ws.sb.selected', { n: i.selected })}</span>
       {kpis}
       {navN ? <span className="it" data-testid="ws-sb-navcounts">{tr(navN.projects === 1 ? 'ws.tree.sb_p1' : 'ws.tree.sb_pn', { n: navN.projects })} · {tr(navN.portfolios === 1 ? 'ws.tree.sb_f1' : 'ws.tree.sb_fn', { n: navN.portfolios })}</span> : null}
