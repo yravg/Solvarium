@@ -15,7 +15,7 @@ import { BOTTOM_TABS, BOTTOM_MIN, SNAPS, snapBottom, resetBottom, DEFAULTS } fro
 import * as PB from '../logic/problems.js';
 import * as I from '../logic/inspector.js';
 import { dockOfP6, dockStrip, iconOf, isActivityDock, p6OfDock, tabKey } from '../p6bp/tabs.js';
-import { PRED_CATALOGUE, PRED_DEFAULT } from '../p6bp/columns.js';
+import { chooserFor, saveGridColumns } from '../p6bp/catalogue.js';
 import Customize from '../p6bp/Customize.jsx';
 import ColumnChooser from '../p6bp/ColumnChooser.jsx';
 import PanelMenu from '../p6bp/Menu.jsx';
@@ -36,7 +36,7 @@ function TabBadges({ id, pc, cnt }) {
 function Dock({ app, P, st, runs }) {
   const view = app.state.tab, mem = P.view('bottom', view);
   const [live, setLive] = useState(null), [clip, setClip] = useState([]), [menu, setMenu] = useState(false), host = useRef(null), popEl = useRef(null), [popMax, setPopMax] = useState(0), [custom, setCustom] = useState(false);
-  const [ctx, setCtx] = useState(null), [tabsDlg, setTabsDlg] = useState(false), [colsDlg, setColsDlg] = useState(false), [colSel, setColSel] = useState(PRED_DEFAULT);
+  const [ctx, setCtx] = useState(null), [tabsDlg, setTabsDlg] = useState(false), [colsDlg, setColsDlg] = useState(null);
   const tabsEl = useRef(null);
   const shown = dockStrip(st.display).filter(t => !st.hidden.includes(t));
   // never sized by the user: a sixth of the window at most, so the main view (the Gantt rows) keeps the room on a laptop screen
@@ -142,9 +142,9 @@ function Dock({ app, P, st, runs }) {
         ) : null}
       </div>
       <div className="ws-bp-body" onContextMenu={(e) => { e.preventDefault(); openCtx(e.clientX, e.clientY); }}><LazyBody name={tr('ws.bp.title')}><BottomBody app={app} tab={tab} runs={runs} /></LazyBody></div>
-      {ctx ? <PanelMenu dock={tab} x={ctx.x} y={ctx.y} onClose={() => setCtx(null)} onHide={() => { setCtx(null); P.patch('bottom', { open: false }); }} onCustomize={() => { setCtx(null); setTabsDlg(true); }} onColumns={() => { setCtx(null); setColsDlg(true); }} /> : null}
+      {ctx ? <PanelMenu dock={tab} x={ctx.x} y={ctx.y} onClose={() => setCtx(null)} onHide={() => { setCtx(null); P.patch('bottom', { open: false }); }} onCustomize={() => { setCtx(null); setTabsDlg(true); }} onColumns={() => { setCtx(null); let prefs = null; try { prefs = app.wsApi().prefs('P6BP'); } catch { prefs = null; } const spec = chooserFor(tab, prefs); if (spec) setColsDlg(spec); }} /> : null}
       {tabsDlg ? <Customize display={st.display} active={isActivityDock(tab) ? p6OfDock(tab) : 'general'} onClose={() => setTabsDlg(false)} onApply={applyDisplay} /> : null}
-      {colsDlg ? <ColumnChooser catalogue={PRED_CATALOGUE} selected={colSel} defaults={PRED_DEFAULT} onClose={() => setColsDlg(false)} onApply={setColSel} /> : null}
+      {colsDlg ? <ColumnChooser catalogue={colsDlg.catalogue} selected={colsDlg.selected} defaults={colsDlg.defaults} onClose={() => setColsDlg(null)} onApply={(ids) => { try { saveGridColumns(app.wsApi().prefs('P6BP'), colsDlg.gridId, ids); } catch { /* prefs not ready */ } setColsDlg(null); }} /> : null}
     </section>
   );
 }
