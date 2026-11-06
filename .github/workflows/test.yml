@@ -39,6 +39,7 @@ jobs:
       - run: npm run test:agent
       - run: npm run test:timeline
       - run: npm run test:xer
+      - run: npm run test:p6bp-3
       - run: npm run test:xer-tz
       - run: npm run test:xer-fidelity
       - run: npm run test:finish-date
@@ -230,6 +231,8 @@ jobs:
       - run: npm run test:ws-w1
       - run: npm run test:ws-w2
       - run: npm run test:p6bp
+      # P6 Activity Details, General and Status (P6BP-020..040, 140, 143)
+      - run: npm run test:p6bp-2
       - run: npm run test:p6bp-4
       - run: npm run test:ws-c04
       # F19 Adjust durations / Cancel adjustment (SCH-012) and Select most likely schedule (MC-002) drive the Spider minute CPM and the day grid
