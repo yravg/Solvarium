@@ -40,6 +40,18 @@ File split, so parallel workers do not collide:
 - Each later wave adds its own files under `app/src/workspace/p6bp/` (one per tab), its own string file `app/src/i18n/ws/p6bp<n>.js`, its own suite `app/scripts/test-p6bp-<n>.mjs`, and one line per tab in the registry. Data-model changes: W2 the TASK fields in `io/xer.js`, W3 TASKRSRC and TASKPRED, W5 PROJCOST.
 - Shared files (`package.json`, `scripts/ci-suites.mjs`, `.github/workflows/test.yml`, `CHANGELOG.md`, `whatsNew.js`) are edited by the worker in its branch; the manager resolves the merge.
 
+## Added 2026-11-07 05:50 (owner)
+
+| Wave | Rows | Observable acceptance | Depends on |
+|---|---|---|---|
+| W8 Two panels | P6BP-190 to 192 | Old Bottom panel restored as at 1e5d62137 beside Activity Details (default), per-project memory, switch; `test:p6bp-dock2`, `test:ws-w2`, browser `test-ws-w2-ui` + `test-p6bp-ui` | W1-W7 |
+| W9 .plf reader | section M (rows from the spec) | Every sample .plf parses into a layout object with no unknown section left unreported | spec + samples |
+| W10 .plf apply | section M | Applying a sample .plf sets columns, widths, group / sort, filters, bars, timescale and bottom panel as the sample's P6 screenshots show | W9 |
+| W11 .plf writer | section M | Export of an applied layout re-imports to the same object (round trip) and opens in P6 (owner check) | W9, W10 |
+| W12 .plf gaps | section M | Every option of the spec mapped or listed as not supported with the reason | W9-W11 |
+
+Push rule (owner, standing): after a wave passes the manager gate (area suites, engine 43 / 227, build, single-file size, CHANGELOG, What's new) it is pushed to origin main. Never force push.
+
 ## Open questions (owner)
 
 1. When should Duration Type, Expected Finish and Suspend / Resume move dates (engine change, D6)?
