@@ -16,7 +16,7 @@ Driver: solvarium-manager under the owner mandate until 2026-11-07 06:20 +08:00;
 | W5 Discussion, Feedback, Expenses, Risks, WPs & Docs | done 2026-11-07 on local main | merge e5d32a879 (99bdc1ed1, a4d2d67c2, manager merge of main fff99586a). Plain tables, not the W3 Grid (follow-up). Manager gate: test:p6bp-5, -4, -3, -2, p6bp, ws-w2, pl5-inspect, dead, jsx-literals, ci-suites, whatsnew, xer 158, xer-export, parity-robust 57, projects, p6-wiring, engine (43, 227), build, singlefile-size green. Browser suites not run |
 | W6 Status bar and P6 XML | done 2026-11-07 on local main | merge 1ecbdb9bb (4121e04e6, manager merge of main 9bfdafb4a). Manager gate: test:p6bp-6 39, -5, -4, -3, -2, p6bp, ws-w1 262, ws-w2 362, dead, jsx-literals, ci-suites, whatsnew, xer 158, xer-export, parity-robust 57, projects, p6-wiring, engine (43, 227), build, singlefile-size green. Browser suites not run |
 | Browser QA | in progress | Orca cursor worker p6bp-qa (branch yravg/p6bp-qa): test:ws-w2-ui + new test:p6bp-ui on one dev server :33100, fixes per defect |
-| W7 Layouts | in progress | Orca cursor worker p6bp-w7 (branch yravg/p6bp-w7), hard stop 05:20 |
+| W7 Layouts | done 2026-11-07 on local main (two rows open) | merge bb3f2bf36 (f9cbd224d, manager merge 86fd0e871, whatsNew bracket fix 4c2cd163a). P6BP-162 (remaining-labor date grid) and P6BP-172 (18 px rows) not done. Manager gate: test:p6bp-7, -6..-2, p6bp, gantt-views 142, shell, timeline, ws-w1, ws-w2, pl5-gantt, pl5-inspect, dead, jsx-literals, ci-suites, whatsnew, xer, xer-export, projects, p6-wiring, engine (43, 227), build, singlefile-size green |
 
 ## Decisions taken for the owner
 
