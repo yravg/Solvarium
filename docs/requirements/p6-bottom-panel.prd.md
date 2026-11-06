@@ -1,7 +1,7 @@
 # P6 Activity Details bottom panel PRD (P6BP)
 
 Owner: Enrico. Status: DRAFT 2026-11-07, written by solvarium-manager under the owner mandate of 2026-11-07 (`.checkpoints/manager-mandate.md`). Recommended defaults were taken for the open design questions; they are listed under "Decided for owner" and each can be undone.
-Roadmap: [../roadmap/p6-bottom-panel.md](../roadmap/p6-bottom-panel.md). Live state: [../handoff/p6-bottom-panel.md](../handoff/p6-bottom-panel.md). Canvas: [../design/p6bp-canvas/](../design/p6bp-canvas/).
+Roadmap: [../roadmap/p6-bottom-panel.md](../roadmap/p6-bottom-panel.md). Live state: [../handoff/p6-bottom-panel.md](../handoff/p6-bottom-panel.md). Canvas: [../design/p6bp-canvas/](../design/p6bp-canvas/), published https://claude.ai/artifact/QdzZ7F6qpcVhcFP8N7t67r (boards PB01-PB21).
 
 ## Problem
 
