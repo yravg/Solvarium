@@ -33,6 +33,8 @@ export const RELEASES = [
       t('gantt', 'p6bp-type', 'Set the activity type, calendar, WBS, actual dates and constraints.')),
     e('P6BP-W4', 'new', 'Codes, notebook, steps, user fields and summary', 'Activity Details now has Codes, Notebook, Steps, User Defined Fields and Summary. Codes and steps save as one undo step; notebook text and user-field values save without rescheduling.',
       t('gantt', 'p6bp4-codes', 'Codes lists each assigned activity code, with its description.')),
+    e('p6bp-w5', 'new', 'Discussion, expenses and risks', 'Discussion posts, resource notes, expense lines and activity documents save with the project. Risks are linked from the register. Tasks and contract documents stay listed and report that they are not connected.',
+      t('gantt', 'p6bp-discussion', 'Post a discussion note on the activity.')),
   ] },
   { id: 'spider-11', date: '2026-11-06', title: 'Spider parity', entries: [
     gap(e('F18', 'new', 'Levelling matches Spider by default', 'A Spider project now levels with least float first, as Spider does: on the 24 road and cost samples the levelled finish equals Spider\'s to the second. Best picks the rule by the real work finish, completed work without a recorded finish stays done, and Monte Carlo samples the plan you levelled.',
