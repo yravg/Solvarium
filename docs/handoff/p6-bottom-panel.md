@@ -6,7 +6,7 @@ Driver: solvarium-manager under the owner mandate until 2026-11-07 06:20 +08:00;
 
 | Step | State | Evidence |
 |---|---|---|
-| PRD | done 2026-11-07 | 115 rows: done 2, partial 50, missing 63 (P0 45, P1 49, P2 21) |
+| PRD | done 2026-11-07 | 115 rows (P0 45, P1 49, P2 21). Start: done 2, partial 50, missing 63. End of run: done 110, partial 3 (008, 010, 152), missing 2 (162, 172) |
 | Roadmap and handoff | done 2026-11-07 | this file and the roadmap |
 | Canvas | done 2026-11-07, waits owner review | 5291f187a; https://claude.ai/artifact/QdzZ7F6qpcVhcFP8N7t67r (private); boards PB01-PB21 Before (real captures of main 29cc0c9b3) / After / states + P6 reference strip; 102 PRD rows on boards, P6BP-150..173 (layouts, W7) out; lint 21/21 |
 | W1 Frame | done 2026-11-07 on local main | merge 860097686 (259a71254 + fix 3e5b2e267). Manager gate: test:p6bp 64, test:ws-w2 362, test:pl5-inspect 55, test:dead, test:jsx-literals, test:ci-suites, test:whatsnew, test:engine (43, 227), build, test:singlefile-size green. Browser suites not run. Note: dock keeps its old internal ids (pred, succ, assign, resources = histogram) and maps P6 ids onto them, so saved layouts and test:ws-w2 hold |
@@ -15,7 +15,7 @@ Driver: solvarium-manager under the owner mandate until 2026-11-07 06:20 +08:00;
 | W4 Codes, Notebook, Steps, UDF, Summary | done 2026-11-07 on local main | merge 36d45b60e (126dba146, 268a9e246, manager merge of main 7ae113e09, fix 928f63e94 memo import moved to io/p6Memo.js). Manager gate: test:p6bp-4 37, -3, -2, p6bp, ws-w2, pl5-inspect, dead, jsx-literals, ci-suites, whatsnew, xer 158, xer-export, parity-robust 57, projects, p6-wiring, engine (43, 227), build, singlefile-size green. Browser suites not run |
 | W5 Discussion, Feedback, Expenses, Risks, WPs & Docs | done 2026-11-07 on local main | merge e5d32a879 (99bdc1ed1, a4d2d67c2, manager merge of main fff99586a). Plain tables, not the W3 Grid (follow-up). Manager gate: test:p6bp-5, -4, -3, -2, p6bp, ws-w2, pl5-inspect, dead, jsx-literals, ci-suites, whatsnew, xer 158, xer-export, parity-robust 57, projects, p6-wiring, engine (43, 227), build, singlefile-size green. Browser suites not run |
 | W6 Status bar and P6 XML | done 2026-11-07 on local main | merge 1ecbdb9bb (4121e04e6, manager merge of main 9bfdafb4a). Manager gate: test:p6bp-6 39, -5, -4, -3, -2, p6bp, ws-w1 262, ws-w2 362, dead, jsx-literals, ci-suites, whatsnew, xer 158, xer-export, parity-robust 57, projects, p6-wiring, engine (43, 227), build, singlefile-size green. Browser suites not run |
-| Browser QA | in progress | Orca cursor worker p6bp-qa (branch yravg/p6bp-qa): test:ws-w2-ui + new test:p6bp-ui on one dev server :33100, fixes per defect |
+| Browser QA | done 2026-11-07 on local main | merge c742e7f86 (ca191ebe4): app/scripts/test-p6bp-ui.mjs passes all 16 tabs on a dev server; fix: layout bottom tab now shows (Classic Schedule opens on General). Found: WBS band click leaves General enabled (P6BP-008 back to partial); test-ws-w2-ui fails 4 header checks, not compared with base 1e5d62137 yet. test:p6bp-ui is not an npm script yet (needs NOT_IN_CI entry) |
 | W7 Layouts | done 2026-11-07 on local main (two rows open) | merge bb3f2bf36 (f9cbd224d, manager merge 86fd0e871, whatsNew bracket fix 4c2cd163a). P6BP-162 (remaining-labor date grid) and P6BP-172 (18 px rows) not done. Manager gate: test:p6bp-7, -6..-2, p6bp, gantt-views 142, shell, timeline, ws-w1, ws-w2, pl5-gantt, pl5-inspect, dead, jsx-literals, ci-suites, whatsnew, xer, xer-export, projects, p6-wiring, engine (43, 227), build, singlefile-size green |
 
 ## Decisions taken for the owner
@@ -32,8 +32,14 @@ See the roadmap. Who answers: the owner. Added from the canvas:
 
 ## Known failures
 
-None yet.
+- `node scripts/test-ws-w2-ui.mjs` (browser): 4 header checks fail on c742e7f86. Not yet run on the base 1e5d62137, so it is not known whether P6BP W1 (header strip in BottomPanel / BottomBody) caused them. Older notes say 3 checks of that suite already failed on main.
+- P6BP-008: clicking a WBS band leaves the General tab editable (should be greyed). P6BP-010 inner splitters and P6BP-152 band totals not verified. P6BP-162, P6BP-172 not built.
+- W5 tabs use plain tables, not the W3 Grid (no column chooser on Expenses / Risks / WPs & Docs beyond what W5 built).
+- The accounts proxy logs a 502 on a dev server without the :33034 server (environment, not P6BP).
 
 ## Next step
 
-Verify and merge W4, W5 and W6 as they report. W7 (layouts) only if time remains before 05:35.
+1. Run `node scripts/test-ws-w2-ui.mjs` on 1e5d62137 and on c742e7f86 (one dev server, port 33100) to see whether the 4 header failures are new; fix in BottomPanel / Header if they are.
+2. Fix P6BP-008 (WBS band selection must lock General / Status; `headerLocked` in `app/src/workspace/p6bp/tabs.js` and the Gantt band selection).
+3. Register `test:p6bp-ui` in package.json and NOT_IN_CI ("needs a dev server").
+4. Owner: review canvas https://claude.ai/artifact/QdzZ7F6qpcVhcFP8N7t67r and the D1-D8 decisions; decide push (nothing pushed).

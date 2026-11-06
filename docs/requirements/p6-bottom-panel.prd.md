@@ -48,181 +48,181 @@ The sample activity codes in the P6 evidence are Oracle demo data. They do not g
 
 ## Requirements
 
-Priority: P0 = the frame and the five P6 default tabs; P1 = the other eleven tabs and the data they need; P2 = status bar, hidden integration tabs, layouts. Status from the gap audit (2026-11-07); a row moves to `done` only with the commit SHA and suite named in the handoff.
+Priority: P0 = the frame and the five P6 default tabs; P1 = the other eleven tabs and the data they need; P2 = status bar, hidden integration tabs, layouts. Status at the end of the 2026-11-07 mandate run: `done` = built in waves W1-W7, merged on local main (bb3f2bf36) and its acceptance covered by the wave's node suite (`test:p6bp`, `test:p6bp-2` to `-7`), gated by the manager; the browser check is recorded in the handoff. The gap-audit status at the start was done 2, partial 50, missing 63.
 
 ### A. Frame: dock, header, menu, Customize Activity Details
 
 | ID | Gap # | P | Requirement | Status | Acceptance | P6 evidence |
 |---|---|---|---|---|---|---|
-| P6BP-001 | 34, 35 | P0 | The dock's activity tabs are the P6 tabs with their P6 captions and icons: General, Status, Resources, Predecessors, Successors, Codes, Discussion, Expenses, Feedback, Notebook, Relationships, Risks, Steps, Summary, User Defined Fields, WPs & Docs (+ Tasks, Contract Management Docs, off). | partial | A tab registry lists 18 ids in the P6 order of the Customize dialog; each tab has an `ws.p6bp.tab.*` caption in en and id; a unit test checks the list. | static §2; shot bottom-customize-dialog.png |
-| P6BP-002 | 34 | P0 | Customize > Default gives the P6 default: General, Status, Resources, Predecessors, Successors, opening on General. | partial | After Default the strip shows exactly those five in that order and General is active. | live "Tab list"; static §1 `ActivePageDefault = tbsGeneral` |
-| P6BP-003 | 36 | P0 | Customize Activity Details dialog: Available Tabs and Display Tabs lists, buttons > >> < <<, up / down to reorder Display Tabs, OK, Cancel, Apply, Default, Help. | partial | Moving a tab with > puts it in Display Tabs; Apply changes the strip without closing; Cancel after Apply keeps the applied set; Default restores P6BP-002; the order of Display Tabs is the strip order. Keyboard: Enter on a list item moves it; Esc cancels. | shot bottom-customize-dialog.png; live "Tab list" |
-| P6BP-004 | 37 | P0 | All sixteen tabs can be added to the dock. | missing | With every tab in Display Tabs the strip shows sixteen activity tabs, each with a body (not an empty placeholder). | live "All tabs after adding every one" |
-| P6BP-005 | 38 | P0 | Right-click on the panel: Hide Detail Window, Customize Activity Details..., and on a grid tab Customize <Grid> Columns... (Predecessor, Successor, Resource, Expense, Steps, Document Assignment, Risk, Contract Management, Task). | partial | Right-click on Codes shows two items; on Predecessors three, the third opens the column chooser for that grid; Hide Detail Window closes the dock. Shift+F10 opens the same menu. | static §1 `mnuEditTab`, §3 per tab; shot bottom-codes.png |
-| P6BP-006 | 39, 155 | P0 | Header strip on every activity tab: Prev / Next buttons, Activity ID box, Activity Name box (both editable, one undo step each), Project box (read-only). | partial | Prev / Next select the previous / next activity in the table's visible order and the table follows; renaming in the header renames the activity and Ctrl+Z restores it; Project shows the project short name. | static §1 `pnlTitleBack`, `cmdPrev` / `cmdNext`; shot bottom-general.png |
-| P6BP-007 | — | P0 | Stored dock state keeps working: old tab ids `pred`, `succ`, `assign`, `general`, `status` map to the new ids; unknown ids are dropped as today (`bottomOf` validates storage). | partial | A stored state with `tab: 'assign'` opens on Resources; `test:ws-w2` stays green. | Solvarium `panels.js` |
-| P6BP-008 | 41, 163 | P0 | A WBS band selected: header fields blank, every field and button greyed and disabled; no selection: the same, not an empty message. | missing | Click a WBS band: General shows every control disabled and blank; no control writes. | shots bottom-wbs-general.png, bottom-wbs-status.png; static §4 |
-| P6BP-009 | 163 | P0 | Button rule: action buttons are enabled for one selected activity; Remove, Delete, Modify, Details, Print, Copy stay greyed until a grid row is picked; viewer role greys every editor. | partial | On Predecessors with no row picked Remove is disabled; picking a row enables it; as viewer every input is `disabled`. | static §4 |
+| P6BP-001 | 34, 35 | P0 | The dock's activity tabs are the P6 tabs with their P6 captions and icons: General, Status, Resources, Predecessors, Successors, Codes, Discussion, Expenses, Feedback, Notebook, Relationships, Risks, Steps, Summary, User Defined Fields, WPs & Docs (+ Tasks, Contract Management Docs, off). | done | A tab registry lists 18 ids in the P6 order of the Customize dialog; each tab has an `ws.p6bp.tab.*` caption in en and id; a unit test checks the list. | static §2; shot bottom-customize-dialog.png |
+| P6BP-002 | 34 | P0 | Customize > Default gives the P6 default: General, Status, Resources, Predecessors, Successors, opening on General. | done | After Default the strip shows exactly those five in that order and General is active. | live "Tab list"; static §1 `ActivePageDefault = tbsGeneral` |
+| P6BP-003 | 36 | P0 | Customize Activity Details dialog: Available Tabs and Display Tabs lists, buttons > >> < <<, up / down to reorder Display Tabs, OK, Cancel, Apply, Default, Help. | done | Moving a tab with > puts it in Display Tabs; Apply changes the strip without closing; Cancel after Apply keeps the applied set; Default restores P6BP-002; the order of Display Tabs is the strip order. Keyboard: Enter on a list item moves it; Esc cancels. | shot bottom-customize-dialog.png; live "Tab list" |
+| P6BP-004 | 37 | P0 | All sixteen tabs can be added to the dock. | done | With every tab in Display Tabs the strip shows sixteen activity tabs, each with a body (not an empty placeholder). | live "All tabs after adding every one" |
+| P6BP-005 | 38 | P0 | Right-click on the panel: Hide Detail Window, Customize Activity Details..., and on a grid tab Customize <Grid> Columns... (Predecessor, Successor, Resource, Expense, Steps, Document Assignment, Risk, Contract Management, Task). | done | Right-click on Codes shows two items; on Predecessors three, the third opens the column chooser for that grid; Hide Detail Window closes the dock. Shift+F10 opens the same menu. | static §1 `mnuEditTab`, §3 per tab; shot bottom-codes.png |
+| P6BP-006 | 39, 155 | P0 | Header strip on every activity tab: Prev / Next buttons, Activity ID box, Activity Name box (both editable, one undo step each), Project box (read-only). | done | Prev / Next select the previous / next activity in the table's visible order and the table follows; renaming in the header renames the activity and Ctrl+Z restores it; Project shows the project short name. | static §1 `pnlTitleBack`, `cmdPrev` / `cmdNext`; shot bottom-general.png |
+| P6BP-007 | — | P0 | Stored dock state keeps working: old tab ids `pred`, `succ`, `assign`, `general`, `status` map to the new ids; unknown ids are dropped as today (`bottomOf` validates storage). | done | A stored state with `tab: 'assign'` opens on Resources; `test:ws-w2` stays green. | Solvarium `panels.js` |
+| P6BP-008 | 41, 163 | P0 | A WBS band selected: header fields blank, every field and button greyed and disabled; no selection: the same, not an empty message. | partial | Click a WBS band: General shows every control disabled and blank; no control writes. | shots bottom-wbs-general.png, bottom-wbs-status.png; static §4 |
+| P6BP-009 | 163 | P0 | Button rule: action buttons are enabled for one selected activity; Remove, Delete, Modify, Details, Print, Copy stay greyed until a grid row is picked; viewer role greys every editor. | done | On Predecessors with no row picked Remove is disabled; picking a row enables it; as viewer every input is `disabled`. | static §4 |
 | P6BP-010 | 40 | P0 | Splitter between the table and the panel drags and snaps; inner splitters (Relationships, Notebook, Steps, Feedback, Discussion) drag too. | partial | Outer grip: done today. Inner splitter: dragging changes the pane widths and the ratio is kept per user. | live "Panel split"; static §7 |
-| P6BP-011 | — | P0 | Tabs follow the selected activity (as today with follow-row on). Strings in `ws.p6bp.*`, en and id. Keyboard: arrow keys move between tabs; every control reachable by Tab. Tokens only, light and dark. | partial | `test:i18n`-style key check finds every `ws.p6bp.*` key in en and id; arrow keys move the active tab. | — |
+| P6BP-011 | — | P0 | Tabs follow the selected activity (as today with follow-row on). Strings in `ws.p6bp.*`, en and id. Keyboard: arrow keys move between tabs; every control reachable by Tab. Tokens only, light and dark. | done | `test:i18n`-style key check finds every `ws.p6bp.*` key in en and id; arrow keys move the active tab. | — |
 
 ### B. General tab
 
 | ID | Gap # | P | Requirement | Status | Acceptance | P6 evidence |
 |---|---|---|---|---|---|---|
-| P6BP-020 | 43 | P0 | Activity Type dropdown: Task Dependent, Resource Dependent, Level of Effort, Start Milestone, Finish Milestone, WBS Summary. | missing | Picking Finish Milestone sets duration 0 and the milestone kind; Level of Effort sets `kind: 'LOE'`; the value survives XER import and export round trip (P6BP-140). | shot bottom-general.png; live "General" enums |
-| P6BP-021 | 44 | P0 | Duration Type dropdown: Fixed Units/Time, Fixed Duration and Units/Time, Fixed Units, Fixed Duration & Units. Disabled on milestones. | missing | Value stored on the activity and round-trips through XER; disabled when the type is a milestone; shows "stored, not scheduled" (D6). | shots bottom-general.png, bottom-milestone-general.png |
-| P6BP-022 | 45 | P0 | % Complete Type dropdown: Physical, Duration, Units, Scope. | missing | Value stored and round-trips; Status shows the % field named by the type (Physical % / Duration % / Units %). | shot bottom-general.png |
-| P6BP-023 | 46 | P0 | Activity Calendar with a "..." picker listing the project calendars. | partial | Picking a calendar commits one undo step and CPM re-solves; the picker reuses the inspector calendar select. | shot bottom-general.png; static §3 `txbClndrID` |
-| P6BP-024 | 47 | P0 | WBS with a "..." picker of the WBS tree. | partial | Picking a WBS node moves the activity under it in the table; one undo step. | shot bottom-general.png; static §3 `txbWBSID` |
-| P6BP-025 | 48, 165 | P0 | Responsible Manager, read-only, from the activity's OBS (or the phase manager while no OBS is stored). | partial | Box is read-only; shows the OBS name of the WBS node when the import kept one, else the F01 `mgr` value. | static §3 `txtOBSName` ReadOnly = true |
-| P6BP-026 | 49 | P0 | Primary Resource with a "..." picker of the activity's assigned resources. | missing | Picking a resource sets the primary flag (P6BP-047) on that assignment; empty on milestones. | shot bottom-general.png |
-| P6BP-027 | 42 | P0 | Milestone selected: Duration Type disabled, no primary resource. | partial | On a milestone the Duration Type dropdown is disabled and Primary Resource is empty. | shot bottom-milestone-general.png |
+| P6BP-020 | 43 | P0 | Activity Type dropdown: Task Dependent, Resource Dependent, Level of Effort, Start Milestone, Finish Milestone, WBS Summary. | done | Picking Finish Milestone sets duration 0 and the milestone kind; Level of Effort sets `kind: 'LOE'`; the value survives XER import and export round trip (P6BP-140). | shot bottom-general.png; live "General" enums |
+| P6BP-021 | 44 | P0 | Duration Type dropdown: Fixed Units/Time, Fixed Duration and Units/Time, Fixed Units, Fixed Duration & Units. Disabled on milestones. | done | Value stored on the activity and round-trips through XER; disabled when the type is a milestone; shows "stored, not scheduled" (D6). | shots bottom-general.png, bottom-milestone-general.png |
+| P6BP-022 | 45 | P0 | % Complete Type dropdown: Physical, Duration, Units, Scope. | done | Value stored and round-trips; Status shows the % field named by the type (Physical % / Duration % / Units %). | shot bottom-general.png |
+| P6BP-023 | 46 | P0 | Activity Calendar with a "..." picker listing the project calendars. | done | Picking a calendar commits one undo step and CPM re-solves; the picker reuses the inspector calendar select. | shot bottom-general.png; static §3 `txbClndrID` |
+| P6BP-024 | 47 | P0 | WBS with a "..." picker of the WBS tree. | done | Picking a WBS node moves the activity under it in the table; one undo step. | shot bottom-general.png; static §3 `txbWBSID` |
+| P6BP-025 | 48, 165 | P0 | Responsible Manager, read-only, from the activity's OBS (or the phase manager while no OBS is stored). | done | Box is read-only; shows the OBS name of the WBS node when the import kept one, else the F01 `mgr` value. | static §3 `txtOBSName` ReadOnly = true |
+| P6BP-026 | 49 | P0 | Primary Resource with a "..." picker of the activity's assigned resources. | done | Picking a resource sets the primary flag (P6BP-047) on that assignment; empty on milestones. | shot bottom-general.png |
+| P6BP-027 | 42 | P0 | Milestone selected: Duration Type disabled, no primary resource. | done | On a milestone the Duration Type dropdown is disabled and Primary Resource is empty. | shot bottom-milestone-general.png |
 
 ### C. Status tab
 
 | ID | Gap # | P | Requirement | Status | Acceptance | P6 evidence |
 |---|---|---|---|---|---|---|
-| P6BP-030 | 50 | P0 | Duration box: Original, Actual (read-only), Remaining, At Complete; editing Original or Remaining commits. | partial | Original edits `dur`; Remaining edits `remain` on a started activity; At Complete = Actual + Remaining; one undo step each. | shot bottom-status.png; static §3 |
-| P6BP-031 | 51 | P0 | Total Float and Free Float under the Duration box, read-only; blank on a milestone with no float. | partial | Values equal the table's TF and the inspector's free float. | shot bottom-status.png |
-| P6BP-032 | 52 | P0 | Started checkbox + start date ("..." picker). Ticking sets the actual start to the shown date. | partial | Tick Started: `actStart` set, status In Progress, CPM re-solved; untick clears it; one undo step. | shot bottom-status.png |
-| P6BP-033 | 53 | P0 | Finished checkbox + finish date. Ticking sets the actual finish. | partial | Tick Finished: `actFinish` set, status Completed; finish date not before start (validation message shown). | shot bottom-status.png |
-| P6BP-034 | 54, 166 | P1 | Exp Finish date picker. | missing | Stored on the activity (`expFinish`), imported from `expect_end_date`, exported back; "stored, not scheduled" (D6). | shot bottom-status.png; static §3 `calExpectEndDate` |
-| P6BP-035 | 55 | P0 | Physical % editor (or Duration % / Units % per P6BP-022). | partial | Typing 40 stores 40 on the activity (not on the stripped `p6` bag); the Gantt progress bar with field `phys` shows 40 %. | shot bottom-status.png |
-| P6BP-036 | 56 | P1 | Suspend and Resume date pickers, enabled only on a started activity. | missing | On a not-started activity both are disabled; on a started one the dates store on `suspendDay` / `resumeDay` and the state reads "interrupted"; XER `suspend_date` / `resume_date` import and export. | shot bottom-status.png |
-| P6BP-037 | 57 | P0 | Primary constraint dropdown with the ten P6 values (< None >, Start On, Start On or Before, Start On or After, Finish On, Finish On or Before, Finish On or After, As Late As Possible, Mandatory Start, Mandatory Finish) + date; date greyed when None or ALAP. | partial | Each value maps onto `a.cstr` as the importer does; CPM re-solves; date greyed for None / ALAP. | shot bottom-status.png; live "Status" enums |
-| P6BP-038 | 58 | P0 | Secondary constraint dropdown + date, greyed while the primary is None. | partial | Edits `a.cstr2`; disabled when primary is None. | shot bottom-status.png |
-| P6BP-039 | 59, 156 | P1 | Units / cost box whose header is a menu: Labor Units (default), Nonlabor Units, Labor Cost, Nonlabor Cost, Material Cost; Budgeted, Actual (read-only), Remaining, At Complete. | missing | Switching the header switches the four values; values sum the activity's assignments by resource type; the choice is remembered per user. | static §3 `obrUnitCost` / `mnuUnitCost` |
-| P6BP-040 | 42 | P0 | Milestone: durations 0, units 0, float blank. | partial | On a milestone the Duration box shows 0 and float is blank. | shot bottom-milestone-status.png |
+| P6BP-030 | 50 | P0 | Duration box: Original, Actual (read-only), Remaining, At Complete; editing Original or Remaining commits. | done | Original edits `dur`; Remaining edits `remain` on a started activity; At Complete = Actual + Remaining; one undo step each. | shot bottom-status.png; static §3 |
+| P6BP-031 | 51 | P0 | Total Float and Free Float under the Duration box, read-only; blank on a milestone with no float. | done | Values equal the table's TF and the inspector's free float. | shot bottom-status.png |
+| P6BP-032 | 52 | P0 | Started checkbox + start date ("..." picker). Ticking sets the actual start to the shown date. | done | Tick Started: `actStart` set, status In Progress, CPM re-solved; untick clears it; one undo step. | shot bottom-status.png |
+| P6BP-033 | 53 | P0 | Finished checkbox + finish date. Ticking sets the actual finish. | done | Tick Finished: `actFinish` set, status Completed; finish date not before start (validation message shown). | shot bottom-status.png |
+| P6BP-034 | 54, 166 | P1 | Exp Finish date picker. | done | Stored on the activity (`expFinish`), imported from `expect_end_date`, exported back; "stored, not scheduled" (D6). | shot bottom-status.png; static §3 `calExpectEndDate` |
+| P6BP-035 | 55 | P0 | Physical % editor (or Duration % / Units % per P6BP-022). | done | Typing 40 stores 40 on the activity (not on the stripped `p6` bag); the Gantt progress bar with field `phys` shows 40 %. | shot bottom-status.png |
+| P6BP-036 | 56 | P1 | Suspend and Resume date pickers, enabled only on a started activity. | done | On a not-started activity both are disabled; on a started one the dates store on `suspendDay` / `resumeDay` and the state reads "interrupted"; XER `suspend_date` / `resume_date` import and export. | shot bottom-status.png |
+| P6BP-037 | 57 | P0 | Primary constraint dropdown with the ten P6 values (< None >, Start On, Start On or Before, Start On or After, Finish On, Finish On or Before, Finish On or After, As Late As Possible, Mandatory Start, Mandatory Finish) + date; date greyed when None or ALAP. | done | Each value maps onto `a.cstr` as the importer does; CPM re-solves; date greyed for None / ALAP. | shot bottom-status.png; live "Status" enums |
+| P6BP-038 | 58 | P0 | Secondary constraint dropdown + date, greyed while the primary is None. | done | Edits `a.cstr2`; disabled when primary is None. | shot bottom-status.png |
+| P6BP-039 | 59, 156 | P1 | Units / cost box whose header is a menu: Labor Units (default), Nonlabor Units, Labor Cost, Nonlabor Cost, Material Cost; Budgeted, Actual (read-only), Remaining, At Complete. | done | Switching the header switches the four values; values sum the activity's assignments by resource type; the choice is remembered per user. | static §3 `obrUnitCost` / `mnuUnitCost` |
+| P6BP-040 | 42 | P0 | Milestone: durations 0, units 0, float blank. | done | On a milestone the Duration box shows 0 and float is blank. | shot bottom-milestone-status.png |
 
 ### D. Resources tab
 
 | ID | Gap # | P | Requirement | Status | Acceptance | P6 evidence |
 |---|---|---|---|---|---|---|
-| P6BP-045 | 60 | P0 | Assignments grid, one row per assignment (not one summed entry per resource). Column Resource ID Name. | missing | Two assignments of the same resource show as two rows; data model P6BP-141. | live "Resources"; shot bottom-resources-assign-dialog.png |
-| P6BP-046 | 62 | P0 | Column Resource Type (Labor / Nonlabor / Material). | missing | Shows `resources[].type`. | live "Resources" |
-| P6BP-047 | 61 | P0 | Column Primary Resource (checkbox, one per activity). | missing | Ticking one row unticks the others and fills General > Primary Resource. | live "Resources" |
-| P6BP-048 | 63 | P0 | Column Units / Time (e.g. 8/d), editable. | missing | Editing writes the assignment rate; the histogram follows after commit. | live "Resources" |
-| P6BP-049 | 64 | P1 | Column Original Lag. | missing | Stored per assignment, default 0. | live "Resources" |
-| P6BP-050 | 65, 66 | P1 | Columns Start and Finish of the assignment. | missing | Default = activity start / finish + lag. | live "Resources" |
-| P6BP-051 | 67 | P0 | Column Budgeted Units. | missing | = units/time x duration unless set. | live "Resources" |
-| P6BP-052 | 68 | P1 | Column Actual Regular Units. | missing | Shows imported `actQty`. | live "Resources" |
-| P6BP-053 | 69 | P1 | Column Remaining Early Units. | missing | = Budgeted - Actual for a not-finished assignment. | live "Resources" |
-| P6BP-054 | 70, 16 | P1 | Column Role (and a role store on the project). | missing | Role picker lists project roles; XER `role_id` imports and exports instead of being cleared. | live "Resources" |
-| P6BP-055 | 71 | P0 | Add Resource opens an Assign Resources window: Display menu, Search box, Resource ID / Name grid, assign / remove / replace / close. | partial | Assign adds a row at units 1; search filters by ID and name; one undo step per assign. | shot bottom-resources-assign-dialog.png |
-| P6BP-056 | 72 | P1 | Add Role adds a role-only assignment row. | missing | Row with a role and no resource; resource cell shows the role. | static §3 buttons |
-| P6BP-057 | 73 | P1 | Assign by Role: pick a resource that holds the row's role. | missing | List shows only resources with that role; picking fills the resource. | static §3 buttons |
-| P6BP-058 | 74 | P0 | Remove the selected assignment. | partial | Greyed until a row is picked; removes one row, one undo step. | static §3 buttons |
-| P6BP-059 | 75, 164 | P1 | Customize Resource Columns (P6BP-080) and in-grid editors (text, picker, date, combo, checkbox). | missing | Editors per column type as in static §3; column set stored per user. | static §3 Resources editors |
+| P6BP-045 | 60 | P0 | Assignments grid, one row per assignment (not one summed entry per resource). Column Resource ID Name. | done | Two assignments of the same resource show as two rows; data model P6BP-141. | live "Resources"; shot bottom-resources-assign-dialog.png |
+| P6BP-046 | 62 | P0 | Column Resource Type (Labor / Nonlabor / Material). | done | Shows `resources[].type`. | live "Resources" |
+| P6BP-047 | 61 | P0 | Column Primary Resource (checkbox, one per activity). | done | Ticking one row unticks the others and fills General > Primary Resource. | live "Resources" |
+| P6BP-048 | 63 | P0 | Column Units / Time (e.g. 8/d), editable. | done | Editing writes the assignment rate; the histogram follows after commit. | live "Resources" |
+| P6BP-049 | 64 | P1 | Column Original Lag. | done | Stored per assignment, default 0. | live "Resources" |
+| P6BP-050 | 65, 66 | P1 | Columns Start and Finish of the assignment. | done | Default = activity start / finish + lag. | live "Resources" |
+| P6BP-051 | 67 | P0 | Column Budgeted Units. | done | = units/time x duration unless set. | live "Resources" |
+| P6BP-052 | 68 | P1 | Column Actual Regular Units. | done | Shows imported `actQty`. | live "Resources" |
+| P6BP-053 | 69 | P1 | Column Remaining Early Units. | done | = Budgeted - Actual for a not-finished assignment. | live "Resources" |
+| P6BP-054 | 70, 16 | P1 | Column Role (and a role store on the project). | done | Role picker lists project roles; XER `role_id` imports and exports instead of being cleared. | live "Resources" |
+| P6BP-055 | 71 | P0 | Add Resource opens an Assign Resources window: Display menu, Search box, Resource ID / Name grid, assign / remove / replace / close. | done | Assign adds a row at units 1; search filters by ID and name; one undo step per assign. | shot bottom-resources-assign-dialog.png |
+| P6BP-056 | 72 | P1 | Add Role adds a role-only assignment row. | done | Row with a role and no resource; resource cell shows the role. | static §3 buttons |
+| P6BP-057 | 73 | P1 | Assign by Role: pick a resource that holds the row's role. | done | List shows only resources with that role; picking fills the resource. | static §3 buttons |
+| P6BP-058 | 74 | P0 | Remove the selected assignment. | done | Greyed until a row is picked; removes one row, one undo step. | static §3 buttons |
+| P6BP-059 | 75, 164 | P1 | Customize Resource Columns (P6BP-080) and in-grid editors (text, picker, date, combo, checkbox). | done | Editors per column type as in static §3; column set stored per user. | static §3 Resources editors |
 
 ### E. Predecessors, Successors, Relationships tabs
 
 | ID | Gap # | P | Requirement | Status | Acceptance | P6 evidence |
 |---|---|---|---|---|---|---|
-| P6BP-060 | 76-81 | P0 | Predecessors default columns: Activity ID, Activity Name, Relationship Type, Lag, Activity Status (P6 status words), Primary Resource; sorted by Activity ID. | partial | Grid shows exactly those six columns, sorted by ID; Start, Finish, Float leave the default set (still in the chooser). | live "Predecessors"; shot bottom-predecessors-after-goto.png |
-| P6BP-061 | 78, 82, 164 | P0 | Relationship Type edited in the grid (FS, SS, FF, SF combo); Lag edited in the grid. | partial | Changing FS to SS commits one undo step and CPM re-solves; lag stays editable as today. | static §3 Pred editors |
-| P6BP-062 | 83 | P0 | Assign opens an Assign Predecessors window: Display: All Activities, Search, Activity ID / Name grid grouped by WBS bands, assign / remove / close. | missing | Assign adds an FS 0 link; a link that makes a loop is refused with the message the link editor already gives. | shot bottom-predecessors-assign-dialog.png |
-| P6BP-063 | 84 | P0 | Remove the selected link. | missing | Greyed until a row is picked; removes the link; one undo step. | live "Predecessors" |
-| P6BP-064 | 85 | P0 | GoTo selects the linked activity in the table and the panel follows. | partial | GoTo on a predecessor moves the table selection to it and the panel shows its predecessors. | shot bottom-predecessors-after-goto.png |
-| P6BP-065 | 86, 87 | P1 | Driving and Critical as optional Yes/No columns. | partial | Both are in the column chooser; Driving = today's driving dot; Critical = both ends critical and the link on the critical path. | live "Predecessors" Driving/Critical |
-| P6BP-066 | 88, 89 | P1 | Customize Predecessor Columns with the catalogue groups (General, Dates, Durations, Multiple Float Paths, Percent Completes); Edit Column... greyed. | missing | Chooser shows the groups from the catalogue; picking Relationship Free Float adds the column with values. | shot bottom-predecessors-columns-dialog.png |
-| P6BP-067 | 90-94 | P0 | Successors: same grid with Resource Name in place of Primary Resource. | partial | Grid shows Activity ID, Name, Type, Lag, Status, Resource Name. | shot bottom-successors.png |
-| P6BP-068 | 95 | P0 | Successors Resource Name column. | missing | Shows the successor's primary (else first) resource name. | shot bottom-successors.png |
-| P6BP-069 | 96 | P0 | Successors Assign, Remove, GoTo. | partial | As P6BP-062 to P6BP-064 on the successor side. | shot bottom-successors.png |
-| P6BP-070 | 97 | P1 | Customize Successor Columns (groups Dates, Durations, General, Multiple Float Paths, Percent Completes); Edit Column... enabled. | missing | As P6BP-066. | shot bottom-successors-columns-dialog.png |
-| P6BP-071 | 98, 107 | P1 | Relationships tab: two grids side by side (Predecessors left, Successors right), each with Assign, Remove, GoTo and its own column menu; inner splitter. | missing | Both grids render, each button acts on its own grid. | shot bottom-relationships.png; static §3 |
-| P6BP-072 | 99-106 | P1 | Relationships columns: Project ID, WBS, Activity ID, Activity Name, Relationship Type, Lag, Activity Status, Primary Resource. | missing | Eight columns on both grids. | shot bottom-relationships.png |
+| P6BP-060 | 76-81 | P0 | Predecessors default columns: Activity ID, Activity Name, Relationship Type, Lag, Activity Status (P6 status words), Primary Resource; sorted by Activity ID. | done | Grid shows exactly those six columns, sorted by ID; Start, Finish, Float leave the default set (still in the chooser). | live "Predecessors"; shot bottom-predecessors-after-goto.png |
+| P6BP-061 | 78, 82, 164 | P0 | Relationship Type edited in the grid (FS, SS, FF, SF combo); Lag edited in the grid. | done | Changing FS to SS commits one undo step and CPM re-solves; lag stays editable as today. | static §3 Pred editors |
+| P6BP-062 | 83 | P0 | Assign opens an Assign Predecessors window: Display: All Activities, Search, Activity ID / Name grid grouped by WBS bands, assign / remove / close. | done | Assign adds an FS 0 link; a link that makes a loop is refused with the message the link editor already gives. | shot bottom-predecessors-assign-dialog.png |
+| P6BP-063 | 84 | P0 | Remove the selected link. | done | Greyed until a row is picked; removes the link; one undo step. | live "Predecessors" |
+| P6BP-064 | 85 | P0 | GoTo selects the linked activity in the table and the panel follows. | done | GoTo on a predecessor moves the table selection to it and the panel shows its predecessors. | shot bottom-predecessors-after-goto.png |
+| P6BP-065 | 86, 87 | P1 | Driving and Critical as optional Yes/No columns. | done | Both are in the column chooser; Driving = today's driving dot; Critical = both ends critical and the link on the critical path. | live "Predecessors" Driving/Critical |
+| P6BP-066 | 88, 89 | P1 | Customize Predecessor Columns with the catalogue groups (General, Dates, Durations, Multiple Float Paths, Percent Completes); Edit Column... greyed. | done | Chooser shows the groups from the catalogue; picking Relationship Free Float adds the column with values. | shot bottom-predecessors-columns-dialog.png |
+| P6BP-067 | 90-94 | P0 | Successors: same grid with Resource Name in place of Primary Resource. | done | Grid shows Activity ID, Name, Type, Lag, Status, Resource Name. | shot bottom-successors.png |
+| P6BP-068 | 95 | P0 | Successors Resource Name column. | done | Shows the successor's primary (else first) resource name. | shot bottom-successors.png |
+| P6BP-069 | 96 | P0 | Successors Assign, Remove, GoTo. | done | As P6BP-062 to P6BP-064 on the successor side. | shot bottom-successors.png |
+| P6BP-070 | 97 | P1 | Customize Successor Columns (groups Dates, Durations, General, Multiple Float Paths, Percent Completes); Edit Column... enabled. | done | As P6BP-066. | shot bottom-successors-columns-dialog.png |
+| P6BP-071 | 98, 107 | P1 | Relationships tab: two grids side by side (Predecessors left, Successors right), each with Assign, Remove, GoTo and its own column menu; inner splitter. | done | Both grids render, each button acts on its own grid. | shot bottom-relationships.png; static §3 |
+| P6BP-072 | 99-106 | P1 | Relationships columns: Project ID, WBS, Activity ID, Activity Name, Relationship Type, Lag, Activity Status, Primary Resource. | done | Eight columns on both grids. | shot bottom-relationships.png |
 
 ### F. Column chooser (shared)
 
 | ID | Gap # | P | Requirement | Status | Acceptance | P6 evidence |
 |---|---|---|---|---|---|---|
-| P6BP-080 | 75, 88, 97, 127 | P0 | One column-chooser dialog for every grid: Available Options (grouped, collapsible) and Selected Options, > >> < <<, up / down, OK, Cancel, Apply, Default, Edit Column..., Help. | missing | Opening it from any grid lists that grid's catalogue; Default restores the P6 default columns of that grid; choice stored per user and grid. | shots bottom-*-columns-dialog.png |
-| P6BP-081 | — | P1 | Catalogue data per grid from `evidence/column-catalog.json` (field, caption, group); only fields Solvarium can fill are offered, the rest are listed as "not available" in the PRD handoff. | missing | A unit test checks each grid's default columns exist in its catalogue. Waits for the catalogue. | static §5 |
+| P6BP-080 | 75, 88, 97, 127 | P0 | One column-chooser dialog for every grid: Available Options (grouped, collapsible) and Selected Options, > >> < <<, up / down, OK, Cancel, Apply, Default, Edit Column..., Help. | done | Opening it from any grid lists that grid's catalogue; Default restores the P6 default columns of that grid; choice stored per user and grid. | shots bottom-*-columns-dialog.png |
+| P6BP-081 | — | P1 | Catalogue data per grid from `evidence/column-catalog.json` (field, caption, group); only fields Solvarium can fill are offered, the rest are listed as "not available" in the PRD handoff. | done | A unit test checks each grid's default columns exist in its catalogue. Waits for the catalogue. | static §5 |
 
 ### G. Codes, Notebook, Steps, User Defined Fields, Summary
 
 | ID | Gap # | P | Requirement | Status | Acceptance | P6 evidence |
 |---|---|---|---|---|---|---|
-| P6BP-090 | 108, 109 | P1 | Codes grid: Activity Code, Code Value. | partial | One row per assigned code type, from `ext.F16` and the soft code (reuse `codeRows`). | shot bottom-codes.png |
-| P6BP-091 | 110 | P1 | Codes Description column. | missing | Shows the code value's description when the import kept it (XER `actv_code_name`). | shot bottom-codes.png |
-| P6BP-092 | 111 | P1 | Codes Assign (pick type + value) and Remove. | partial | Assign adds one code row; Remove clears it; both through `commitCode` (one undo step). | shot bottom-codes.png |
-| P6BP-093 | 130 | P1 | Notebook: Notebook Topic list with Add (topic picker) and Delete. | partial | Add creates a topic for the activity; Delete greyed until a topic is picked. | shot bottom-notebook.png; static §3 |
-| P6BP-094 | 131, 158 | P1 | Notebook right pane: "Detail" header, text of the picked topic, "(No Notebook Topic selected)" when none; Modify, Print, Copy. | missing | Modify edits the text (one undo step); Copy puts the text on the clipboard; Print opens the print view; imported HTML memo text shows as text (sanitised, no script). | shot bottom-notebook.png |
-| P6BP-095 | 139 | P1 | Steps grid: Step Name, Completed (checkbox); chooser adds Step % Complete, Step Weight, Step Weight Percent. | partial | Ticking Completed sets the step to 100 %; with % Complete Type Physical and steps present, Physical % = weighted step completion. | shot bottom-steps.png |
-| P6BP-096 | 140, 157 | P1 | Steps buttons: Add, Add from Template, Delete, Move up / down, Modify, Print, Copy; menu Customize Steps Columns, Copy, Paste, Create Template...; right pane "Step Description". | missing | Add adds a step; Create Template saves the activity's steps as a template; Add from Template inserts them; Copy / Paste between activities; Move reorders. | shot bottom-steps.png; static §3 Steps |
-| P6BP-097 | 143 | P1 | User Defined Fields grid: User Defined Field, Data Type, Value; reads F49 fields and imported `ext.F16` UDF values. | partial | An XER UDF value shows in the grid; editing writes through `api.setExt`. | shot bottom-udf.png |
-| P6BP-098 | 144 | P1 | Customize User Defined Fields button (opens F49) and Hide empty rows checkbox. | missing | Hide empty rows hides fields with no value; the setting is remembered per user. | shot bottom-udf.png; static §3 UDF |
-| P6BP-099 | 141 | P1 | Summary grid: rows Labor Units, Nonlabor Units, Duration; columns Budgeted, Actual, Remaining, % Complete, At Completion, Complete Variance. | missing | For a test activity with two 192-unit labor assignments the Labor Units row reads 384 / 0 / 384 / 0 % / 384. | shot bottom-summary.png |
-| P6BP-100 | 142, 162 | P1 | Summary radios Display units / Display cost / Display dates. | missing | Display cost shows cost rows; Display dates shows planned / actual / remaining dates. | shot bottom-summary.png |
+| P6BP-090 | 108, 109 | P1 | Codes grid: Activity Code, Code Value. | done | One row per assigned code type, from `ext.F16` and the soft code (reuse `codeRows`). | shot bottom-codes.png |
+| P6BP-091 | 110 | P1 | Codes Description column. | done | Shows the code value's description when the import kept it (XER `actv_code_name`). | shot bottom-codes.png |
+| P6BP-092 | 111 | P1 | Codes Assign (pick type + value) and Remove. | done | Assign adds one code row; Remove clears it; both through `commitCode` (one undo step). | shot bottom-codes.png |
+| P6BP-093 | 130 | P1 | Notebook: Notebook Topic list with Add (topic picker) and Delete. | done | Add creates a topic for the activity; Delete greyed until a topic is picked. | shot bottom-notebook.png; static §3 |
+| P6BP-094 | 131, 158 | P1 | Notebook right pane: "Detail" header, text of the picked topic, "(No Notebook Topic selected)" when none; Modify, Print, Copy. | done | Modify edits the text (one undo step); Copy puts the text on the clipboard; Print opens the print view; imported HTML memo text shows as text (sanitised, no script). | shot bottom-notebook.png |
+| P6BP-095 | 139 | P1 | Steps grid: Step Name, Completed (checkbox); chooser adds Step % Complete, Step Weight, Step Weight Percent. | done | Ticking Completed sets the step to 100 %; with % Complete Type Physical and steps present, Physical % = weighted step completion. | shot bottom-steps.png |
+| P6BP-096 | 140, 157 | P1 | Steps buttons: Add, Add from Template, Delete, Move up / down, Modify, Print, Copy; menu Customize Steps Columns, Copy, Paste, Create Template...; right pane "Step Description". | done | Add adds a step; Create Template saves the activity's steps as a template; Add from Template inserts them; Copy / Paste between activities; Move reorders. | shot bottom-steps.png; static §3 Steps |
+| P6BP-097 | 143 | P1 | User Defined Fields grid: User Defined Field, Data Type, Value; reads F49 fields and imported `ext.F16` UDF values. | done | An XER UDF value shows in the grid; editing writes through `api.setExt`. | shot bottom-udf.png |
+| P6BP-098 | 144 | P1 | Customize User Defined Fields button (opens F49) and Hide empty rows checkbox. | done | Hide empty rows hides fields with no value; the setting is remembered per user. | shot bottom-udf.png; static §3 UDF |
+| P6BP-099 | 141 | P1 | Summary grid: rows Labor Units, Nonlabor Units, Duration; columns Budgeted, Actual, Remaining, % Complete, At Completion, Complete Variance. | done | For a test activity with two 192-unit labor assignments the Labor Units row reads 384 / 0 / 384 / 0 % / 384. | shot bottom-summary.png |
+| P6BP-100 | 142, 162 | P1 | Summary radios Display units / Display cost / Display dates. | done | Display cost shows cost rows; Display dates shows planned / actual / remaining dates. | shot bottom-summary.png |
 
 ### H. Discussion, Feedback, Expenses, Risks, WPs & Docs, Tasks, Contract Management Docs
 
 | ID | Gap # | P | Requirement | Status | Acceptance | P6 evidence |
 |---|---|---|---|---|---|---|
-| P6BP-110 | 112, 160 | P1 | Discussion Show dropdown: All, Sent, Received. | missing | Sent shows only the signed-in author's posts (D7). | shot bottom-discussion.png; static §3 |
-| P6BP-111 | 113, 161 | P1 | Discussion Sort dropdown: Newest to Oldest, Oldest to Newest. | partial | Order switches; default Newest to Oldest. | shot bottom-discussion.png |
-| P6BP-112 | 114 | P1 | Discussion post box with Post button. | partial | Post adds a comment with author and time on `ext.P6BP`; empty text cannot be posted. | shot bottom-discussion.png |
-| P6BP-113 | 128 | P1 | Feedback left pane "Notes to Resources": read area, entry, Add. | missing | Add appends a note; stored per activity. | shot bottom-feedback.png |
-| P6BP-114 | 129, 159 | P1 | Feedback right pane "Feedback from Resources": read area, New checkbox, entry, Add. | missing | Add appends feedback and ticks New; the New flag round-trips XER `rev_fdbk_flag`. | shot bottom-feedback.png; static §3 |
-| P6BP-115 | 115-124 | P1 | Expenses grid: Expense Item, Expense Category, Accrual Type, Budgeted Units, Price / Unit, Budgeted Cost, Actual Cost, Remaining Cost, Vendor, Auto Compute Actuals. | missing | One row per expense line (data model P6BP-142); Budgeted Cost = units x price unless typed. | shot bottom-expenses.png |
-| P6BP-116 | 125 | P1 | Accrual Type values: Start of Activity, End of Activity, Uniform over Activity. | missing | Combo offers the three. | live "Expenses" |
-| P6BP-117 | 126 | P1 | Expenses Add, Delete. | missing | Add creates a row; Delete greyed until a row is picked; one undo step each. | shot bottom-expenses.png |
-| P6BP-118 | 127 | P1 | Customize Expense Columns: Costs At Completion Cost; General Activity Name, Cost Account, Document Number, Expense % Complete, Over Budget, Project, Project Expense Count, Unit of Measure; Units Actual, At Completion, Remaining Units. | missing | Chooser lists these groups (P6BP-080). | shot bottom-expenses-columns-dialog.png |
-| P6BP-119 | 132-137 | P1 | Risks grid: Risk ID, Risk Name, Risk Category, Risk Type, Risk Status, Risk Owner. | missing | Rows from the project risk register entries assigned to this activity. | shot bottom-risks.png |
-| P6BP-121 | 138 | P1 | Risks Assign (pick from the risk register) and Remove. | missing | Assign links an existing register risk to the activity; Remove unlinks; the register itself is not changed. | shot bottom-risks.png |
-| P6BP-122 | 145 | P1 | WPs & Docs grid: Title, Status Code, Work Product. | missing | One row per document assigned (data model P6BP-145). | shot bottom-wpdocs.png |
-| P6BP-123 | 146 | P1 | WPs & Docs Assign, Remove, Details. | missing | Assign adds a document (title, status, work-product flag, optional link); Details opens its fields; Remove / Details greyed until a row is picked. Links open in a new tab with `rel="noopener"`. | shot bottom-wpdocs.png |
-| P6BP-120 | 153 | P2 | Tasks tab (Lean Task): listed in Customize, off by default; empty grid with the P6 columns and a note that the Lean integration is not connected. | missing | Adding it shows the empty grid and the note; no buttons. | static §2, §3 Tasks |
-| P6BP-125 | 154, 167 | P2 | Contract Management Docs tab: listed, off by default; grid document name, Type, BIC, BICINI, Status; View (greyed until a row) and Refresh. | missing | Adding it shows the grid; Refresh is enabled and reports "not connected". | static §2, §3 |
+| P6BP-110 | 112, 160 | P1 | Discussion Show dropdown: All, Sent, Received. | done | Sent shows only the signed-in author's posts (D7). | shot bottom-discussion.png; static §3 |
+| P6BP-111 | 113, 161 | P1 | Discussion Sort dropdown: Newest to Oldest, Oldest to Newest. | done | Order switches; default Newest to Oldest. | shot bottom-discussion.png |
+| P6BP-112 | 114 | P1 | Discussion post box with Post button. | done | Post adds a comment with author and time on `ext.P6BP`; empty text cannot be posted. | shot bottom-discussion.png |
+| P6BP-113 | 128 | P1 | Feedback left pane "Notes to Resources": read area, entry, Add. | done | Add appends a note; stored per activity. | shot bottom-feedback.png |
+| P6BP-114 | 129, 159 | P1 | Feedback right pane "Feedback from Resources": read area, New checkbox, entry, Add. | done | Add appends feedback and ticks New; the New flag round-trips XER `rev_fdbk_flag`. | shot bottom-feedback.png; static §3 |
+| P6BP-115 | 115-124 | P1 | Expenses grid: Expense Item, Expense Category, Accrual Type, Budgeted Units, Price / Unit, Budgeted Cost, Actual Cost, Remaining Cost, Vendor, Auto Compute Actuals. | done | One row per expense line (data model P6BP-142); Budgeted Cost = units x price unless typed. | shot bottom-expenses.png |
+| P6BP-116 | 125 | P1 | Accrual Type values: Start of Activity, End of Activity, Uniform over Activity. | done | Combo offers the three. | live "Expenses" |
+| P6BP-117 | 126 | P1 | Expenses Add, Delete. | done | Add creates a row; Delete greyed until a row is picked; one undo step each. | shot bottom-expenses.png |
+| P6BP-118 | 127 | P1 | Customize Expense Columns: Costs At Completion Cost; General Activity Name, Cost Account, Document Number, Expense % Complete, Over Budget, Project, Project Expense Count, Unit of Measure; Units Actual, At Completion, Remaining Units. | done | Chooser lists these groups (P6BP-080). | shot bottom-expenses-columns-dialog.png |
+| P6BP-119 | 132-137 | P1 | Risks grid: Risk ID, Risk Name, Risk Category, Risk Type, Risk Status, Risk Owner. | done | Rows from the project risk register entries assigned to this activity. | shot bottom-risks.png |
+| P6BP-121 | 138 | P1 | Risks Assign (pick from the risk register) and Remove. | done | Assign links an existing register risk to the activity; Remove unlinks; the register itself is not changed. | shot bottom-risks.png |
+| P6BP-122 | 145 | P1 | WPs & Docs grid: Title, Status Code, Work Product. | done | One row per document assigned (data model P6BP-145). | shot bottom-wpdocs.png |
+| P6BP-123 | 146 | P1 | WPs & Docs Assign, Remove, Details. | done | Assign adds a document (title, status, work-product flag, optional link); Details opens its fields; Remove / Details greyed until a row is picked. Links open in a new tab with `rel="noopener"`. | shot bottom-wpdocs.png |
+| P6BP-120 | 153 | P2 | Tasks tab (Lean Task): listed in Customize, off by default; empty grid with the P6 columns and a note that the Lean integration is not connected. | done | Adding it shows the empty grid and the note; no buttons. | static §2, §3 Tasks |
+| P6BP-125 | 154, 167 | P2 | Contract Management Docs tab: listed, off by default; grid document name, Type, BIC, BICINI, Status; View (greyed until a row) and Refresh. | done | Adding it shows the grid; Refresh is enabled and reports "not connected". | static §2, §3 |
 
 ### I. Data model, import and export
 
 | ID | Gap § d | P | Requirement | Status | Acceptance | P6 evidence |
 |---|---|---|---|---|---|---|
-| P6BP-140 | TASK `task_type`, `duration_type`, `complete_pct_type`, `phys_complete_pct` | P0 | Keep on the activity after XER and P6 XML import (not on the stripped `p6` bag): `p6Type`, `durType`, `pctType`, `phys`. Export writes them back. | partial | XER import then export of a test project keeps all four values; `test:xer` green. | gap §d |
-| P6BP-141 | TASKRSRC | P0 | One assignment row per TASKRSRC: resource, role, units/time, lag, start, finish, budgeted, actual, remaining, primary flag (`a.asg[]`). `a.req` stays the engine's summed view, derived from `a.asg`. | partial | Two assignments of one resource import as two rows; `a.req` equals today's value, so the engine result is unchanged (43 / 227). | gap §d |
-| P6BP-142 | PROJCOST | P1 | Expense lines per activity (`a.exp[]`): item, category, accrual, units, price, budgeted, actual, remaining, vendor, auto-compute. `a.actCost` stays the sum. | partial | XER PROJCOST rows import as lines and export back. | gap §d |
-| P6BP-143 | TASK `expect_end_date`, `suspend_date`, `resume_date` | P1 | Stored on the activity (`expFinish`, `suspendDay`, `resumeDay`) on import; exported back. | missing | Round trip keeps the three dates; engine untouched (D6). | gap §d |
-| P6BP-144 | Roles (`role_id`) | P1 | Project role list and role per assignment; export no longer clears `role_id`. | missing | Round trip keeps roles. | gap §d |
-| P6BP-145 | Documents, discussion, feedback | P1 | `ext.P6BP` per activity: documents, discussion posts, notes to resources, feedback; `rev_fdbk_flag` imported to the feedback New flag. | missing | Saved with the project version and restored on reload. | gap §d |
-| P6BP-146 | TASKMEMO + MEMOTYPE | P1 | Notebook topics kept as topic + text (HTML sanitised to safe text or allow-listed tags) instead of one flattened note. | partial | An XER memo shows under its topic. | gap §d |
-| P6BP-147 | ACTVCODE description, UDFVALUE, risks from P6 XML | P1 | Code descriptions kept; P6 XML import reads codes, UDFs, steps, notebooks, risks, expenses where the XML carries them. | partial | A P6 XML test file with a code and a UDF shows both on the panel. | gap §d `p6xml.js` |
-| P6BP-148 | Relationship driving / critical | P1 | Driving and critical computed from the CPM result for the column (not stored). | partial | Values match the table's critical flag. | gap §d |
-| P6BP-149 | Responsible manager (OBS) | P1 | `obs_id` of the WBS kept on import and shown on General. | missing | Round trip keeps it. | gap §d |
+| P6BP-140 | TASK `task_type`, `duration_type`, `complete_pct_type`, `phys_complete_pct` | P0 | Keep on the activity after XER and P6 XML import (not on the stripped `p6` bag): `p6Type`, `durType`, `pctType`, `phys`. Export writes them back. | done | XER import then export of a test project keeps all four values; `test:xer` green. | gap §d |
+| P6BP-141 | TASKRSRC | P0 | One assignment row per TASKRSRC: resource, role, units/time, lag, start, finish, budgeted, actual, remaining, primary flag (`a.asg[]`). `a.req` stays the engine's summed view, derived from `a.asg`. | done | Two assignments of one resource import as two rows; `a.req` equals today's value, so the engine result is unchanged (43 / 227). | gap §d |
+| P6BP-142 | PROJCOST | P1 | Expense lines per activity (`a.exp[]`): item, category, accrual, units, price, budgeted, actual, remaining, vendor, auto-compute. `a.actCost` stays the sum. | done | XER PROJCOST rows import as lines and export back. | gap §d |
+| P6BP-143 | TASK `expect_end_date`, `suspend_date`, `resume_date` | P1 | Stored on the activity (`expFinish`, `suspendDay`, `resumeDay`) on import; exported back. | done | Round trip keeps the three dates; engine untouched (D6). | gap §d |
+| P6BP-144 | Roles (`role_id`) | P1 | Project role list and role per assignment; export no longer clears `role_id`. | done | Round trip keeps roles. | gap §d |
+| P6BP-145 | Documents, discussion, feedback | P1 | `ext.P6BP` per activity: documents, discussion posts, notes to resources, feedback; `rev_fdbk_flag` imported to the feedback New flag. | done | Saved with the project version and restored on reload. | gap §d |
+| P6BP-146 | TASKMEMO + MEMOTYPE | P1 | Notebook topics kept as topic + text (HTML sanitised to safe text or allow-listed tags) instead of one flattened note. | done | An XER memo shows under its topic. | gap §d |
+| P6BP-147 | ACTVCODE description, UDFVALUE, risks from P6 XML | P1 | Code descriptions kept; P6 XML import reads codes, UDFs, steps, notebooks, risks, expenses where the XML carries them. | done | A P6 XML test file with a code and a UDF shows both on the panel. | gap §d `p6xml.js` |
+| P6BP-148 | Relationship driving / critical | P1 | Driving and critical computed from the CPM result for the column (not stored). | done | Values match the table's critical flag. | gap §d |
+| P6BP-149 | Responsible manager (OBS) | P1 | `obs_id` of the WBS kept on import and shown on General. | done | Round trip keeps it. | gap §d |
 
 ### J. Status bar (P6 reference segments)
 
 | ID | Gap # | P | Requirement | Status | Acceptance | P6 evidence |
 |---|---|---|---|---|---|---|
-| P6BP-130 | 147 | P2 | Segment Portfolio (All Projects or the open portfolio). | missing | Shows in the status bar when the project has a portfolio context. | live "Not checked" status bar line |
-| P6BP-131 | 148 | P2 | Segment Access Mode (Shared / Exclusive) from the project's share state. | missing | Shared project reads Shared. | same |
+| P6BP-130 | 147 | P2 | Segment Portfolio (All Projects or the open portfolio). | done | Shows in the status bar when the project has a portfolio context. | live "Not checked" status bar line |
+| P6BP-131 | 148 | P2 | Segment Access Mode (Shared / Exclusive) from the project's share state. | done | Shared project reads Shared. | same |
 | P6BP-132 | 149 | P2 | Segment Data Date. | done | Today's `ws-sb-date`. | same |
-| P6BP-133 | 150 | P2 | Segment Baseline (name of the active baseline). | missing | Shows the baseline picked for the Gantt compare. | same |
-| P6BP-134 | 151 | P2 | Segment User. | partial | Shows the signed-in name, else "You". | same |
-| P6BP-135 | 152 | P2 | Segment DB (storage name and edition). | missing | Shows the store (local / server) and the edition. | same |
+| P6BP-133 | 150 | P2 | Segment Baseline (name of the active baseline). | done | Shows the baseline picked for the Gantt compare. | same |
+| P6BP-134 | 151 | P2 | Segment User. | done | Shows the signed-in name, else "You". | same |
+| P6BP-135 | 152 | P2 | Segment DB (storage name and edition). | done | Shows the store (local / server) and the edition. | same |
 
 ### K. Activity table layouts (wave 7, D3)
 
 | ID | Gap # | P | Requirement | Status | Acceptance | P6 evidence |
 |---|---|---|---|---|---|---|
-| P6BP-150 | 1-4 | P2 | Classic WBS layout preset: Activity ID (91 px), Activity Name (178), Start (78), Finish (67). | partial | Picking the preset sets these columns and widths. | checklist "Classis WBS Layout" |
-| P6BP-151 | 5, 18 | P2 | Group by WBS, sorted by Activity ID inside a band, in each preset. | partial | Bands sorted by ID with no header click. | checklist |
+| P6BP-150 | 1-4 | P2 | Classic WBS layout preset: Activity ID (91 px), Activity Name (178), Start (78), Finish (67). | done | Picking the preset sets these columns and widths. | checklist "Classis WBS Layout" |
+| P6BP-151 | 5, 18 | P2 | Group by WBS, sorted by Activity ID inside a band, in each preset. | done | Bands sorted by ID with no header click. | checklist |
 | P6BP-152 | 6 | P2 | Group totals roll up every numeric column. | partial | Band row sums budgeted cost and units. | checklist |
-| P6BP-153 | 7, 18 | P2 | Classic WBS pastel band colours (#D0FFD0, #D0FFFF, #D0D0FF, #FFD0FF, #FFFFD0). | missing | Preset turns these on. | checklist |
+| P6BP-153 | 7, 18 | P2 | Classic WBS pastel band colours (#D0FFD0, #D0FFFF, #D0D0FF, #FFD0FF, #FFFFD0). | done | Preset turns these on. | checklist |
 | P6BP-154 | 8 | P2 | Classic WBS saves the bottom panel hidden. | done | Dock hidden by default today. | checklist |
-| P6BP-155 | 9 | P2 | Filter "Normal" (all activities). | missing | Filter list includes Normal. | checklist |
-| P6BP-160 | 10-17 | P2 | Gantt Chart layout preset: Activity ID, Activity Name, Budgeted Total Cost, Actual Labor Units, Start, Finish, Roles, Resources. | partial | Preset adds the four new columns with values. | checklist "Gantt Chart" |
-| P6BP-161 | 19 | P2 | Gantt Chart preset opens the panel on Resources. | missing | Picking the preset opens the dock on Resources. | checklist |
+| P6BP-155 | 9 | P2 | Filter "Normal" (all activities). | done | Filter list includes Normal. | checklist |
+| P6BP-160 | 10-17 | P2 | Gantt Chart layout preset: Activity ID, Activity Name, Budgeted Total Cost, Actual Labor Units, Start, Finish, Roles, Resources. | done | Preset adds the four new columns with values. | checklist "Gantt Chart" |
+| P6BP-161 | 19 | P2 | Gantt Chart preset opens the panel on Resources. | done | Picking the preset opens the dock on Resources. | checklist |
 | P6BP-162 | 20 | P2 | Date grid of Remaining Labor Units. | missing | Spreadsheet pane shows remaining labor units per period. | checklist |
-| P6BP-170 | 21-28 | P2 | Classic Schedule preset: Activity ID (131), Name (143), Original Duration (90), Remaining Duration, Schedule % Complete, Start (65), Finish (62), Total Float (60). | partial | Preset adds Remaining Duration and Schedule % Complete columns with values. | checklist "Classic Schedule" |
-| P6BP-171 | 29-32 | P2 | Classic Schedule band colours on by default in that preset. | partial | Preset sets `bandColors: true`. | checklist |
+| P6BP-170 | 21-28 | P2 | Classic Schedule preset: Activity ID (131), Name (143), Original Duration (90), Remaining Duration, Schedule % Complete, Start (65), Finish (62), Total Float (60). | done | Preset adds Remaining Duration and Schedule % Complete columns with values. | checklist "Classic Schedule" |
+| P6BP-171 | 29-32 | P2 | Classic Schedule band colours on by default in that preset. | done | Preset sets `bandColors: true`. | checklist |
 | P6BP-172 | 33 | P2 | Grid font and 18 px rows in the presets. | missing | Preset row height 18 px. | checklist |
-| P6BP-173 | 34 | P2 | Classic Schedule opens the panel on General with the five default tabs. | partial | Preset applies P6BP-002. | checklist |
+| P6BP-173 | 34 | P2 | Classic Schedule opens the panel on General with the five default tabs. | done | Preset applies P6BP-002. | checklist |
 
 ## Counts
 
-Rows: 115. By status: done 2, partial 50, missing 63. By priority: P0 45, P1 49, P2 21 (as written 2026-11-07; the handoff keeps the live count). Every gap item 1-167 maps to at least one row; data-model rows P6BP-140 to P6BP-149 come from gap section d.
+Rows: 115. By status (end of 2026-11-07 run): done 110, partial 3, missing 2. Open: P6BP-008 (browser QA: a WBS band click leaves General enabled), P6BP-010 (inner splitters not verified), P6BP-152 (band totals of every numeric column not verified), P6BP-162 (remaining-labor date grid), P6BP-172 (18 px rows). Every gap item 1-167 maps to at least one row; data-model rows P6BP-140 to P6BP-149 come from gap section d.
 
 ## Open questions for the owner
 
