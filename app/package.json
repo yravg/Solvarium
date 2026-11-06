@@ -350,6 +350,7 @@
     "test:p6bp-2": "node scripts/test-p6bp-2.mjs",
     "test:p6bp-4": "node scripts/test-p6bp-4.mjs",
     "test:p6bp-5": "node scripts/test-p6bp-5.mjs",
+    "test:p6bp-6": "node scripts/test-p6bp-6.mjs",
     "test:ws-w2-ui": "node scripts/test-ws-w2-ui.mjs",
     "test:ws-c04": "node scripts/test-ws-c04.mjs",
     "test:dgrid": "node scripts/test-dgrid.mjs",
