@@ -1,9 +1,11 @@
 // P6 Activity Details wave W4: codes, notebook, steps, user fields, summary.
 // Schedule edits return a copy for api.commit. Notebook, templates and imported memos sit on ext.P6BP (api.setExt).
-// shortcut: TASKMEMO topic and TASKPROC description are applied after xerToProject, because io/xer.js is held by W3; move the zip into xerToProject when that claim lifts.
-import { parseXER, memoText } from '../../io/xer.js';
+// TASKMEMO topics and TASKPROC descriptions are applied in io/p6Memo.js so the importer does not import this file.
+import { applyW4Import, p6bpExt, safeMemo } from '../../io/p6Memo.js';
 import { stepsPct, unitsOf } from '../../analysis/gantt/progress.js';
 import { extOf, setUserValue, userFieldRows } from '../logic/userFields.js';
+
+export { applyW4Import, p6bpExt, safeMemo };
 
 const num = (v) => { const n = +v; return Number.isFinite(n) ? n : 0; };
 const r6 = (n) => Math.round(n * 1e6) / 1e6;
@@ -19,18 +21,6 @@ export function codeDescription(project, type, value) {
   const t = types.find(x => x.name === type);
   const d = t && t.desc && t.desc[value];
   return d ? String(d) : '';
-}
-
-export function safeMemo(html) {
-  const raw = String(html == null ? '' : html)
-    .replace(/<script\b[^>]*>[\s\S]*?(?:<\/script>|$)/gi, '')
-    .replace(/<style\b[^>]*>[\s\S]*?(?:<\/style>|$)/gi, '');
-  return memoText(raw);
-}
-
-export function p6bpExt(project) {
-  const e = project && project.ext && project.ext.P6BP;
-  return e && typeof e === 'object' ? e : {};
 }
 
 export function notebookOf(project, id) {
@@ -228,57 +218,4 @@ export function summaryTable(project, a, mode = 'units') {
   if (mode === 'dates') return { mode, columns: ['planned', 'actual', 'remaining'], rows: dateRows(act) };
   if (mode === 'cost') return { mode, columns: COLS, rows: [{ id: 'laborCost', cells: bucket(project, act, 'labor', true) }, { id: 'nonlaborCost', cells: bucket(project, act, 'nonlabor', true) }] };
   return { mode, columns: COLS, rows: [{ id: 'labor', cells: bucket(project, act, 'labor', false) }, { id: 'nonlabor', cells: bucket(project, act, 'nonlabor', false) }, durRow(act)] };
-}
-
-function tables(px) {
-  return (px && px.tables) || {};
-}
-const rowsOf = (px, name) => (tables(px)[name] && tables(px)[name].rows) || [];
-
-export function applyW4Import(result, textOrPx) {
-  if (!result || !result.project) return result;
-  const px = textOrPx && textOrPx.tables ? textOrPx : (typeof textOrPx === 'string' ? parseXER(textOrPx) : null);
-  if (!px) return result;
-  const idOf = (result.meta && result.meta.taskIdMap) || {};
-  const project = result.project;
-  const byId = new Map((project.activities || []).map(a => [a.id, a]));
-  let activities = project.activities;
-  let stepped = false;
-  const procBy = {};
-  for (const r of rowsOf(px, 'TASKPROC')) {
-    const id = idOf[r.task_id];
-    if (!id || !byId.has(id)) continue;
-    (procBy[id] || (procBy[id] = [])).push(r);
-  }
-  if (Object.keys(procBy).length) {
-    const next = new Map();
-    for (const [id, rows] of Object.entries(procBy)) {
-      rows.sort((x, y) => num(x.seq_num) - num(y.seq_num) || num(x.proc_id) - num(y.proc_id));
-      const a = byId.get(id);
-      const steps = (a.steps || []).map((s, i) => {
-        const d = safeMemo(rows[i] && rows[i].proc_descr);
-        return d ? { ...s, desc: d } : s;
-      });
-      if (steps.some((s, i) => s !== (a.steps || [])[i])) { next.set(id, { ...a, steps }); stepped = true; }
-    }
-    if (stepped) activities = (project.activities || []).map(a => next.get(a.id) || a);
-  }
-  const topic = {};
-  for (const m of rowsOf(px, 'MEMOTYPE')) topic[m.memo_type_id] = m.memo_type || '';
-  const topics = [];
-  for (const name of Object.values(topic)) if (name && !topics.includes(name)) topics.push(name);
-  const memos = {};
-  let n = 0;
-  for (const m of rowsOf(px, 'TASKMEMO')) {
-    const id = idOf[m.task_id];
-    if (!id || !byId.has(id)) continue;
-    const text = safeMemo(m.task_memo);
-    const head = String(topic[m.memo_type_id] || '').trim();
-    if (!head && !text) continue;
-    (memos[id] || (memos[id] = [])).push({ id: 'p6' + (m.memo_id || n), topic: head, text });
-    n++;
-  }
-  if (!stepped && !n) return result;
-  const ext = n ? { ...(project.ext || {}), P6BP: { ...p6bpExt(project), memos, topics } } : project.ext;
-  return { ...result, project: { ...project, activities, ...(ext !== project.ext ? { ext } : {}) } };
 }

@@ -93,5 +93,6 @@ eq(dates.rows[0].cells[0], 0, 'planned start is the stored day');
 ok(STEP_DEFAULT.includes('proc_name') && STEP_DEFAULT.includes('complete_flag'), 'steps open on Step Name and Completed');
 ok(STEP_CATALOGUE.some(c => c.field === 'proc_pct' && c.key === 'ws.p6bp4.col_wpct'), 'the chooser can add Step Weight Percent');
 ok(CODE_GRID.length === 3 && CODE_CATALOGUE.length >= 3 && UDF_GRID.length === 3 && UDF_CATALOGUE.some(c => c.field === 'udf_type_name'), 'codes and user fields keep their three columns');
+ok(!readFileSync(new URL('../src/io/readSchedule.js', import.meta.url), 'utf8').includes('../workspace/'), 'readSchedule.js does not import workspace');
 
 console.log('test-p6bp-4: ' + n + ' checks');

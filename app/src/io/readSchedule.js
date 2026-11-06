@@ -4,7 +4,7 @@
 // with detail { buf, sheet }, so a caller can map its columns (AI mapping, the wizard's column mapper). Callers branch on the code, never
 // on the message. PSPLIB .sm text is returned as { kind: 'SM', text } for the caller's own loader.
 import { decodeXERBytes, xerToProject, writeXER } from './xer.js';
-import { applyW4Import } from '../workspace/p6bp/w4.js';
+import { applyW4Import } from './p6Memo.js';
 import { p6xmlToProject } from './p6xml.js';
 import { mspxmlToProject, isMSPXML } from './mspxml.js';
 import { xmlProblem, noActivities } from './importCheck.js';
