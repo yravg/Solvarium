@@ -8,6 +8,7 @@
 // RSRC, TASKRSRC) and handed to xerToProject, so both formats give the same project model and the
 // analysis CPM reads either one. Anything not mapped is listed in meta.unmapped and the warnings.
 import { xerToProject } from './xer.js';
+import { durCode, pctCode } from './p6TaskFields.js';
 
 // ------------------------------------------------------------ tiny XML reader
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
@@ -111,6 +112,8 @@ export function p6xmlToTables(text) {
         early_start_date: xerDate(txt(a, 'EarlyStartDate')), early_end_date: xerDate(txt(a, 'EarlyFinishDate')),
         restart_date: xerDate(txt(a, 'RemainingEarlyStartDate')), reend_date: xerDate(txt(a, 'RemainingEarlyFinishDate')), expect_end_date: xerDate(txt(a, 'ExpectedFinishDate')), late_start_date: xerDate(txt(a, 'LateStartDate')), late_end_date: xerDate(txt(a, 'LateFinishDate')), total_float_hr_cnt: txt(a, 'TotalFloat'),
         cstr_type: P6_CSTR[cs] || '', cstr_date: xerDate(txt(a, 'PrimaryConstraintDate')), cstr_type2: P6_CSTR[cs2] || '', cstr_date2: xerDate(txt(a, 'SecondaryConstraintDate')),
+        duration_type: durCode(txt(a, 'DurationType')), complete_pct_type: pctCode(txt(a, 'PercentCompleteType')),
+        suspend_date: xerDate(txt(a, 'SuspendDate')), resume_date: xerDate(txt(a, 'ResumeDate')),
         external_early_start_date: xerDate(txt(a, 'ExternalEarlyStartDate')), external_late_end_date: xerDate(txt(a, 'ExternalLateFinishDate')) });
     }
     for (const r of findAll(p, 'Relationship')) {

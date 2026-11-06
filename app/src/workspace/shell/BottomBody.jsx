@@ -6,7 +6,7 @@ import { G } from './glyphs.jsx';
 import { selectedIds, criticalIds, overloadDays, usePanels } from './adapter.js';
 import { useBus } from '../components/useBus.js';
 import { problemsOf } from './problemsFeed.js';
-import { activityFacts, freeFloatOf } from './inspectorFeed.js';
+import { activityFacts } from './inspectorFeed.js';
 import { planFacts } from './runs.js';
 import { Chips, stamp } from './bits.jsx';
 
@@ -24,6 +24,8 @@ import { activityState } from '../logic/activityProps.js';
 import { runCommand, COMMANDS } from '../logic/console.js';
 import { bodyOf, isActivityDock } from '../p6bp/tabs.js';
 import Header from '../p6bp/Header.jsx';
+import P6General from '../p6bp/General.jsx';
+import P6Status from '../p6bp/Status.jsx';
 
 function Report({ app, runs }) {
   const pf = planFacts(app), pc = PB.counts(problemsOf(app));
@@ -235,8 +237,6 @@ function Selected({ app, children }) {
 // The predecessors that fix the start of `id`: the F53 explanation the inspector's "Driving pred." reads.
 const drivers = (app, id) => { try { const m = app.whyModel ? app.whyModel(id, 'start') : null; return new Set(m ? m.links.filter(l => l.drives).map(l => l.id) : []); } catch { return new Set(); } };
 
-// the state in words, as the mock: Complete / In progress / Not started
-const stateWord = (a, project) => { const k = activityState(a, project).key; return k === 'completed' ? tr('ws.bp.st_complete') : tr('ws.insp.st_' + k.toLowerCase()); };
 function StateTag({ a, project }) {
   const k = activityState(a, project).key;
   return <span className={'ws-bp-tag' + (k === 'completed' ? ' ok' : '')}>{k === 'inProgress' ? I.pctOf(a) + '%' : k === 'completed' ? tr('ws.bp.st_complete') : tr('ws.insp.st_' + k.toLowerCase())}</span>;
@@ -333,32 +333,6 @@ function Assignments({ app }) {
   );
 }
 
-const Kv = ({ rows, testid }) => <Main><dl className="ws-bp-kv" data-testid={testid}>{rows.map(([k, v]) => <React.Fragment key={k}><dt>{k}</dt><dd>{v}</dd></React.Fragment>)}</dl></Main>;
-
-function General({ app }) {
-  return (
-    <Selected app={app}>{(id) => {
-      const p = app.project, a = p.activities.find(x => x.id === id), cal = (p.calendars || {})[a.cal || p.defaultCal];
-      return <Kv testid="bp-general" rows={[[tr('ws.bp.h_act'), a.id + ' ' + a.name], [tr('ws.insp.wbs'), a.wbs || '\u2014'], [tr('ws.insp.duration'), a.dur + ' ' + I.bpUnit(app, app.unit())], [tr('ws.bp.h_type'), a.dur === 0 ? tr('ws.insp.milestone') : tr('ws.bp.type_task')],
-        [tr('ws.insp.calendar'), (cal && cal.name) || '\u2014'], [tr('ws.insp.constraint'), I.constraintLine(a, (d) => app.fmtDate(d)) || tr('ws.bp.c_none')]]} />;
-    }}</Selected>
-  );
-}
-
-// Status: percent complete and state, the dates and floats the Gantt shows. Early / late dates are the day-grid CPM's, so they show on that source only.
-function Status({ app }) {
-  return (
-    <Selected app={app}>{(id) => {
-      const f = activityFacts(app, id);
-      if (!f) return <Main><div className="ws-bp-empty">{tr('ws.bp.no_plan')}</div></Main>;
-      const a = f.a, pct = I.pctOf(a), b = app.baseline, day = (m, fin) => (!m || m[id] === undefined ? '\u2014' : app.fmtDate(fin && a.dur > 0 ? m[id] - 1 : m[id]));
-      const dates = f.source === 'grid' && b ? [[tr('ws.bp.es'), day(b.ES)], [tr('ws.bp.ef'), day(b.EF, true)], [tr('ws.bp.ls'), day(b.LS)], [tr('ws.bp.lf'), day(b.LF, true)]] : [[tr('ws.insp.start'), f.start], [tr('ws.insp.finish'), f.finish]];
-      return <Kv testid="bp-status" rows={[[tr('ws.insp.pct'), <><span className="fbar"><i style={{ width: pct + '%' }} /></span> {pct}%</>], [tr('ws.bp.d_state'), stateWord(a, app.project)], ...dates,
-        [tr('ws.insp.tf'), f.tf], [tr('ws.insp.ff'), freeFloatOf(app, id)]]} />;
-    }}</Selected>
-  );
-}
-
 function Later() {
   return <Main><div className="p6bp-later" data-testid="p6bp-later">{tr('ws.p6bp.later')}</div></Main>;
 }
@@ -373,8 +347,8 @@ export default function BottomBody({ app, tab, runs }) {
   if (body === 'pred') return activity(app, tab, <Links app={app} kind="preds" />);
   if (body === 'succ') return activity(app, tab, <Links app={app} kind="succs" />);
   if (body === 'assign') return activity(app, tab, <Assignments app={app} />);
-  if (body === 'general') return activity(app, tab, <General app={app} />);
-  if (body === 'status') return activity(app, tab, <Status app={app} />);
+  if (body === 'general') return activity(app, tab, <P6General app={app} />);
+  if (body === 'status') return activity(app, tab, <P6Status app={app} />);
   if (body === 'problems') return <Problems app={app} />;
   if (body === 'log') return <Log app={app} />;
   if (body === 'resources') return <Resources app={app} />;
