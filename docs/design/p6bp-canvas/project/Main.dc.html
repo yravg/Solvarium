@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>P6BP canvas</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="p6bp.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="cvr" style="min-height:1100px"><div style="display:flex;flex-direction:column;gap:8px"><span class="ey"><span class="tier">P6BP</span>canvas version 1 · 7 Nov 2026 · Before and After · reference strip</span><h1>P6 Activity Details in the Solvarium dock</h1></div><p class="lead">One board per part of the P6 Activity Details panel: the dock frame, the two dialogs, sixteen tabs, the two integration tabs and the status bar. Before = real capture of the U05 dock on main; After = drawn with the app's own tokens and dock CSS between real chrome slices. PRD docs/requirements/p6-bottom-panel.prd.md; roadmap docs/roadmap/p6-bottom-panel.md. Sample project: Riverside Depot demo (synthetic), activity A7 Piling — zone A.</p>
+<div class="stl"><div><b>21</b><span>boards (PB01-PB21)</span></div><div><b>102</b><span>PRD rows on boards (13 more out: layouts, wave 7)</span></div><div><b>1</b><span>built today</span></div><div><b>101</b><span>new (58) + partial (43)</span></div></div>
+<div class="two"><div class="blk"><h2>Tiers</h2><ul><li><b>P0, frame and the five P6 default tabs:</b> PB01 dock, PB02 Customize, PB03 column chooser, PB04 General, PB05 Status, PB06 Resources, PB07 Predecessors, PB08 Successors</li><li><b>P1, the other tabs:</b> PB09 Relationships, PB10 Codes, PB11 Discussion, PB12 Expenses, PB13 Feedback, PB14 Notebook, PB15 Risks, PB16 Steps, PB17 Summary, PB18 UDF, PB19 WPs & Docs</li><li><b>P2:</b> PB20 Tasks and Contract Management Docs (off by default), PB21 status bar</li><li><b>Not drawn:</b> P6BP-150 to 173, the activity-table layouts (the table above the panel, wave 7, D3)</li></ul></div>
+<div class="blk"><h2>How to read a board</h2><ul><li><span class="isnew" style="display:inline-block;padding:0 6px"><span class="newtag">NEW</span>yellow outline</span> = the app has nothing like it</li><li><span class="part" style="display:inline-block;padding:0 6px"><span class="parttag">PARTIAL</span>amber dashed</span> = part exists; its note says where (Exists) and what is missing</li><li>Dark notes under the window = behaviour a still cannot show: <b>bold trigger</b>, then the result</li><li>Pills: <span class="wst built">Built</span> <span class="wst partial">Partial</span> <span class="wst new">New</span>, read from the PRD status column by build.mjs</li><li>Header buttons: Before (real capture), After, then every state (empty, error, viewer, milestone, WBS row)</li><li>Reference strip: cropped P6 Professional shots of the same screen</li></ul></div></div>
+<div class="blk"><h2>Sources</h2><ul><li>PRD rows P6BP-001 to 173, decisions D1-D8 (docs/requirements/p6-bottom-panel.prd.md)</li><li>P6 evidence: live notes, static form evidence, gap audit, 26 shots (PrimaveraP6 workspace, read-only)</li><li>Before: capture.mjs on :33101, main at 29cc0c9b3, 1600 x 1000</li><li>Tokens: app/src/styles.css :root; dock CSS: app/src/workspace/shell/shell-bottom.css (both read by build.mjs)</li></ul></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
