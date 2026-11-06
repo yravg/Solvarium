@@ -56,6 +56,18 @@ console.log('— synthetic —');
   ok(writePlf(doc) === '(0||L(t|a\\7Cb\\28c\\29)())', 'a set value escapes | ( )');
 }
 {
+  const doc = parsePlf('(0||L(name|x)())');
+  setPair(doc.root, 'name', 'x é\\ a|b (c)');
+  ok(writePlf(doc) === '(0||L(name|x é\\5C a\\7Cb \\28c\\29)())', 'é stays raw and \\\\ | ( ) become \\\\5C \\\\7C \\\\28 \\\\29');
+  doc.encoding = 'cp1252';
+  doc.crlf = true;
+  const bytes = Buffer.from(writePlfBytes(doc));
+  const e9 = bytes.indexOf(0xE9);
+  ok(bytes[bytes.length - 2] === 13 && bytes[bytes.length - 1] === 10 && e9 > 0 && bytes[e9 - 1] !== 0xC3, '.plf is cp1252 (é = E9) and ends with CRLF');
+  const back = parsePlf(bytes);
+  ok(!back.error && getPair(back.root, 'name') === 'x é\\ a|b (c)', 'a cp1252 .plf reads back the same text');
+}
+{
   const odd = '(0||L(onlykey)())';
   const doc = parsePlf(odd);
   ok(writePlf(doc) === odd && getPair(doc.root, 'onlykey') === null, 'odd pair keeps the bare key');
