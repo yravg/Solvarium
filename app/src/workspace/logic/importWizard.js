@@ -6,7 +6,7 @@
 // source, undo step). Reuses the readers in src/io (no second parser). Pure except loadImport / undoImport, which take the app.
 import { guardUpload, sizeProblem } from '../../io/uploadGuard.js';
 import { decodeXERBytes, parseXER, xerToProject, parseP6Date, writeXER, CSTR_ENGINE } from '../../io/xer.js';
-import { applyW4Import } from '../p6bp/w4.js';
+import { applyW4Import } from '../../io/p6Memo.js';
 import { mspxmlToProject, isMSPXML } from '../../io/mspxml.js';
 import { p6xmlToProject } from '../../io/p6xml.js';
 import { xmlProblem, noActivities } from '../../io/importCheck.js';
