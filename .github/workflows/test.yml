@@ -232,6 +232,8 @@ jobs:
       - run: npm run test:p6bp
       # P6 Activity Details, General and Status (P6BP-020..040, 140, 143)
       - run: npm run test:p6bp-2
+      # Discussion, feedback, expenses, risks and documents (P6BP-110..125, 142, 145)
+      - run: npm run test:p6bp-5
       - run: npm run test:ws-c04
       # F19 Adjust durations / Cancel adjustment (SCH-012) and Select most likely schedule (MC-002) drive the Spider minute CPM and the day grid
       - run: npm run test:adjust-mostlikely
