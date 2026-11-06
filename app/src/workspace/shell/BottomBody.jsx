@@ -20,9 +20,9 @@ import * as PB from '../logic/problems.js';
 import * as H from '../logic/histogram.js';
 import * as I from '../logic/inspector.js';
 import { evaCompute } from '../logic/eva.js';
-import { activityState } from '../logic/activityProps.js';
 import { runCommand, COMMANDS } from '../logic/console.js';
 import { bodyOf, isActivityDock } from '../p6bp/tabs.js';
+import { P6BP_W3 } from '../p6bp/w3.js';
 import Header from '../p6bp/Header.jsx';
 import P6General from '../p6bp/General.jsx';
 import P6Status from '../p6bp/Status.jsx';
@@ -226,113 +226,6 @@ function Notes({ app }) {
   );
 }
 
-// Predecessors / Successors / Assignments / General / Status of the one selected activity (the P6 bottom "Activity Details"). A click selects the
-// linked activity; a lag is edited in place through the inspector's edit (logic/inspector.js editActivity) and api.commit.
-function Selected({ app, children }) {
-  const ids = selectedIds(app), id = ids.length === 1 && app.project.activities.some(a => a.id === ids[0]) ? ids[0] : null;
-  if (!id) return <Main><div className="p6bp-locked" data-testid="bp-no-sel" aria-disabled="true">{ids.length > 1 ? tr('ws.bp.sel_many', { n: ids.length }) : tr('ws.bp.sel_none')}</div></Main>;
-  return children(id);
-}
-
-// The predecessors that fix the start of `id`: the F53 explanation the inspector's "Driving pred." reads.
-const drivers = (app, id) => { try { const m = app.whyModel ? app.whyModel(id, 'start') : null; return new Set(m ? m.links.filter(l => l.drives).map(l => l.id) : []); } catch { return new Set(); } };
-
-function StateTag({ a, project }) {
-  const k = activityState(a, project).key;
-  return <span className={'ws-bp-tag' + (k === 'completed' ? ' ok' : '')}>{k === 'inProgress' ? I.pctOf(a) + '%' : k === 'completed' ? tr('ws.bp.st_complete') : tr('ws.insp.st_' + k.toLowerCase())}</span>;
-}
-
-// "Logic around <id>": up to four predecessors on the left, four successors on the right; a driving link is red, a box selects its activity.
-function Logic({ app, id, links, drives, crit }) {
-  const P = links.preds.slice(0, 4), Q = links.succs.slice(0, 4), H = Math.max(P.length, Q.length, 1) * 30 + 10, cy = H / 2, api = app.wsApi();
-  const y0 = (n, i) => 5 + i * 30 + (H - 10 - n * 30) / 2;
-  const box = (x, y, w, text, cls, to) => (
-    <g className={cls} {...(to ? { role: 'button', tabIndex: 0, 'data-testid': 'bp-logic-' + to, onClick: () => api.select([to]), onKeyDown: (e) => { if (e.key === 'Enter') api.select([to]); } } : {})}>
-      <rect x={x} y={y} width={w} height="22" rx="6" /><text x={x + 6} y={y + 14}>{text}</text>
-    </g>
-  );
-  return (
-    <div className="ws-bp-side" data-testid="bp-logic">
-      <h4>{tr('ws.bp.logic_around', { id })}</h4>
-      <svg width="318" height={H}>
-        {P.map((l, i) => { const y = y0(P.length, i); return <React.Fragment key={'p' + l.idx}><path className={drives('preds', l) ? 'drv' : ''} d={`M96 ${y + 11} C118 ${y + 11} 112 ${cy} 130 ${cy}`} />{box(2, y, 94, l.id + ' ' + l.name.slice(0, 9), crit.has(l.id) ? 'bx crit' : 'bx', l.id)}</React.Fragment>; })}
-        {box(130, cy - 11, 66, id, 'bx me')}
-        {Q.map((l, i) => { const y = y0(Q.length, i); return <React.Fragment key={'s' + l.id + l.idx}><path className={drives('succs', l) ? 'drv' : ''} d={`M196 ${cy} C214 ${cy} 208 ${y + 11} 226 ${y + 11}`} />{box(226, y, 90, l.id + ' ' + l.name.slice(0, 8), crit.has(l.id) ? 'bx crit' : 'bx', l.id)}</React.Fragment>; })}
-      </svg>
-      <div className="lg"><span className="ws-bp-dot" /> {tr('ws.bp.logic_legend')}</div>
-    </div>
-  );
-}
-
-function Links({ app, kind }) {
-  const [err, setErr] = useState('');
-  return (
-    <Selected app={app}>{(id) => {
-      const p = app.project, links = I.linkRows(p, id), rows = links[kind], api = app.wsApi(), unit = I.bpUnit(app, app.unit()), ro = api.role() === 'viewer', byId = new Map(p.activities.map(a => [a.id, a]));
-      const mine = drivers(app, id), drv = { preds: mine, succs: new Set(links.succs.filter(l => drivers(app, l.id).has(id)).map(l => l.id)) }, drives = (k, l) => drv[k].has(l.id);
-      const setLag = (l, el) => { // the link lives on its successor: this activity for a predecessor row, the row's activity for a successor row
-        const r = I.editActivity(p, kind === 'preds' ? id : l.id, 'lag:' + l.idx, el.value);
-        const res = !r.ok ? { error: tr('ws.insp.err_' + r.error) } : r.same ? { ok: true } : api.commit(r.project, r.label);
-        if (res.ok) setErr(''); else { setErr(res.error || tr('ws.insp.err_commit')); el.value = l.lag; }
-      };
-      return (
-        <Main side={<Logic app={app} id={id} links={links} drives={drives} crit={criticalIds(app)} />}>
-            {!rows.length ? <div className="ws-bp-empty" data-testid={'bp-' + kind + '-none'}>{tr(kind === 'preds' ? 'ws.insp.no_preds' : 'ws.insp.no_succs')}</div> : (
-              <table className="ws-bp-table" data-testid={'bp-' + kind}>
-                <thead><tr><th /><th>ID</th><th>{tr('ws.bp.h_act')}</th><th>{tr('ws.bp.h_type')}</th><th>{tr('ws.bp.h_lag')}</th><th>{tr('ws.bp.h_start')}</th><th>{tr('ws.bp.h_finish')}</th><th>{tr('ws.bp.h_float')}</th><th>{tr('ws.insp.d_status')}</th></tr></thead>
-                <tbody>{rows.map(l => {
-                  const f = activityFacts(app, l.id), d = drives(kind, l);
-                  return (
-                    <tr className="click" key={kind + l.idx + l.id} data-testid={'bp-' + kind + '-' + l.id} data-driving={d ? '1' : '0'} onClick={() => api.select([l.id])}>
-                      <td title={tr(d ? 'ws.bp.driving' : 'ws.bp.not_driving')}>{d ? <span className="ws-bp-dot" /> : null}</td>
-                      <td><span className="aid">{l.id}</span></td><td>{l.name}</td><td className="m">{l.type}</td>
-                      <td onClick={e => e.stopPropagation()}><input className="lag" key={l.id + ':' + l.lag} defaultValue={l.lag} disabled={ro} inputMode="numeric" aria-label={tr('ws.bp.h_lag') + ' ' + l.id} data-testid={'bp-lag-' + kind + '-' + l.id}
-                        onBlur={e => { if (e.target.value !== String(l.lag)) setLag(l, e.target); }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); else if (e.key === 'Escape') { e.currentTarget.value = l.lag; e.currentTarget.blur(); } }} /> {unit}</td>
-                      <td className="m">{f ? f.start : '\u2014'}</td><td className="m">{f ? f.finish : '\u2014'}</td><td className={'m' + (f && f.critical ? ' bad' : '')}>{f ? f.tf : '\u2014'}</td>
-                      <td>{byId.has(l.id) ? <StateTag a={byId.get(l.id)} project={p} /> : null}</td>
-                    </tr>
-                  );
-                })}</tbody>
-              </table>
-            )}
-            {err ? <div className="ws-bp-err" role="alert">{err}</div> : null}
-        </Main>
-      );
-    }}</Selected>
-  );
-}
-
-function Assignments({ app }) {
-  return (
-    <Selected app={app}>{(id) => {
-      const p = app.project, a = p.activities.find(x => x.id === id), res = p.resources || [], used = Object.keys(a.req || {}), f = activityFacts(app, id);
-      if (!used.length) return <Main><div className="ws-bp-empty" data-testid="bp-assign-none">{tr('ws.insp.no_resources')}</div></Main>;
-      const dd = app.displayData(), load = dd ? H.resourceLoad(p, dd.usage, dd.makespan, app.startUTC && app.startUTC()) : [], cur = load.find(r => used.includes(r.id));
-      return (
-        <Main side={cur ? (
-          <div className="ws-bp-side" data-testid="bp-assign-load">
-            <h4>{tr('ws.bp.usage_limit', { name: cur.name, cap: cur.cap })}</h4>
-            <UsageSvg app={app} series={cur.series} cap={cur.cap} color={cur.color} mark={new Set(app.occupied(a, dd.S[id] === undefined ? 0 : dd.S[id]))} h={110} testid="bp-assign-hist" />
-          </div>
-        ) : null}>
-            <table className="ws-bp-table" data-testid="bp-assign">
-              <thead><tr><th>{tr('ws.bp.res')}</th><th>{tr('ws.bp.h_demand')}</th><th>{tr('ws.bp.limit')}</th><th>{tr('ws.bp.peak_project')}</th><th>{tr('ws.bp.over_cap_days')}</th><th>{tr('ws.bp.h_window')}</th></tr></thead>
-              <tbody>{used.map(rid => {
-                const r = res.find(x => x.id === rid), L = load.find(x => x.id === rid);
-                return (
-                  <tr className="click" key={rid} data-testid={'bp-assign-' + rid}>
-                    <td>{L ? <span className="ws-bp-dot res" style={{ background: L.color }} /> : null}{r ? r.name : rid} <span className="muted">({rid})</span></td><td className={'m' + (r && a.req[rid] > r.cap ? ' bad' : '')}>{a.req[rid]}</td><td className="m">{r ? r.cap : '\u2014'}</td>
-                    <td className={'m' + (L && L.peak > L.cap ? ' bad' : '')}>{L ? L.peak : '\u2014'}</td><td className={'m' + (L && L.over ? ' bad' : '')}>{L ? L.over : '\u2014'}</td><td className="m">{f ? f.start + ' - ' + f.finish : '\u2014'}</td>
-                  </tr>
-                );
-              })}</tbody>
-            </table>
-        </Main>
-      );
-    }}</Selected>
-  );
-}
-
 function Later() {
   return <Main><div className="p6bp-later" data-testid="p6bp-later">{tr('ws.p6bp.later')}</div></Main>;
 }
@@ -344,9 +237,13 @@ function activity(app, tab, node) {
 export default function BottomBody({ app, tab, runs }) {
   const r = runs || [];
   const body = bodyOf(tab);
-  if (body === 'pred') return activity(app, tab, <Links app={app} kind="preds" />);
-  if (body === 'succ') return activity(app, tab, <Links app={app} kind="succs" />);
-  if (body === 'assign') return activity(app, tab, <Assignments app={app} />);
+  if (body === 'pred' || body === 'succ' || body === 'assign' || body === 'relationships') {
+    const api = app.wsApi();
+    if (body === 'pred') return activity(app, tab, <P6BP_W3.Links api={api} side="pred" />);
+    if (body === 'succ') return activity(app, tab, <P6BP_W3.Links api={api} side="succ" />);
+    if (body === 'assign') return activity(app, tab, <P6BP_W3.Resources api={api} />);
+    return activity(app, tab, <P6BP_W3.Relationships api={api} />);
+  }
   if (body === 'general') return activity(app, tab, <P6General app={app} />);
   if (body === 'status') return activity(app, tab, <P6Status app={app} />);
   if (body === 'problems') return <Problems app={app} />;
