@@ -25,6 +25,8 @@ export const RELEASES = [
     e('P6BP-W1', 'new', 'P6 Activity Details: Customize tabs, header with Prev / Next', 'The bottom panel lists the P6 Activity Details tabs in the order you choose. Each activity tab has Previous and Next, and the activity id and name save as one undo step.',
       t('gantt', 'bp-panel', 'Open Activity Details from the bottom of the Gantt.'),
       t('gantt', 'p6bp-head', 'Previous and Next move through the activities on screen.')),
+    e('P6BP-W4', 'new', 'Codes, notebook, steps, user fields and summary', 'Activity Details now has Codes, Notebook, Steps, User Defined Fields and Summary. Codes and steps save as one undo step; notebook text and user-field values save without rescheduling.',
+      t('gantt', 'p6bp4-codes', 'Codes lists each assigned activity code, with its description.')),
   ] },
   { id: 'spider-11', date: '2026-11-06', title: 'Spider parity', entries: [
     gap(e('F18', 'new', 'Levelling matches Spider by default', 'A Spider project now levels with least float first, as Spider does: on the 24 road and cost samples the levelled finish equals Spider\'s to the second. Best picks the rule by the real work finish, completed work without a recorded finish stays done, and Monte Carlo samples the plan you levelled.',
