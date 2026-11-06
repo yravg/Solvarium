@@ -45,10 +45,11 @@ File split, so parallel workers do not collide:
 | Wave | Rows | Observable acceptance | Depends on |
 |---|---|---|---|
 | W8 Two panels | P6BP-190 to 192 | Old Bottom panel restored as at 1e5d62137 beside Activity Details (default), per-project memory, switch; `test:p6bp-dock2`, `test:ws-w2`, browser `test-ws-w2-ui` + `test-p6bp-ui` | W1-W7 |
-| W9 .plf reader | section M (rows from the spec) | Every sample .plf parses into a layout object with no unknown section left unreported | spec + samples |
-| W10 .plf apply | section M | Applying a sample .plf sets columns, widths, group / sort, filters, bars, timescale and bottom panel as the sample's P6 screenshots show | W9 |
-| W11 .plf writer | section M | Export of an applied layout re-imports to the same object (round trip) and opens in P6 (owner check) | W9, W10 |
-| W12 .plf gaps | section M | Every option of the spec mapped or listed as not supported with the reason | W9-W11 |
+| W9 .plf reader / writer | P6BP-300, 301 | JS port of plf_parse.py in `app/src/io/plf.js`; golden test byte-identical over the corpus and samples-live (from AIRL_PLF_DIR, skips when missing) + a synthetic file in CI | spec (arrived 07:00) |
+| W10 .plf import + apply | P6BP-302, 303, 306 | Corpus Classic Schedule / Gantt Chart / Classic WBS import to the same table, grouping, bars, timescale and Activity Details state; W7 presets load them | W9, W8 |
+| W11 .plf export + layout menu | P6BP-304, 305 | Export after import differs only in the keys Solvarium changed; Open / Import / Export / Save As with the save prompt | W10 |
+| W12 .plf coverage | P6BP-307 | Coverage table of all 2,742 keys | W9-W11 |
+| W13 P6 live-session-2 behaviour | P6BP-200 to 212 | Prompts with P6 texts and defaults, Add Role, Assign by Role, Discussion Received rule, formats and defaults per the live2 notes | W8 |
 
 Push rule (owner, standing): after a wave passes the manager gate (area suites, engine 43 / 227, build, single-file size, CHANGELOG, What's new) it is pushed to origin main. Never force push.
 
