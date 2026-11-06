@@ -23,6 +23,7 @@ import { cancelledBar, branchCaption } from '../workspace/logic/ganttBranch.js';
 import { ruleFor, colorOf, legendOf, fieldValue, groupSegments, labelText, tooltipText, rowHeightFor, labelBox } from '../analysis/gantt/colors.js';
 import { filterActivities, groupKeyOf, groupVisibility, openEndSets, OPEN_LABEL } from '../analysis/gantt/filters.js';
 import { bandTree, bandLabel, bandColor } from '../analysis/gantt/groupSort.js';
+import { layColumns, layCellsOf, rollCells } from '../workspace/p6bp/layouts.js';
 import { resourceGanttRows } from '../analysis/gantt/resourceRows.js';
 import { materialGanttRows, matCols, MAT_COL_W } from '../analysis/gantt/materialRows.js';
 import { MG } from '../analysis/gantt/expandRows.js';
@@ -113,6 +114,8 @@ export const ganttViewActions = {
       const cwv = (k, d) => Math.max(28, Math.min(700, (gt.colW || {})[k] ?? d));
       const eW = { id: cwv('id', 40), name: cwv('name', nameW), code: cwv('code', codeW), dur: cwv('dur', durW), sd: cwv('sd', dateW), fd: cwv('fd', dateW), tf: cwv('tf', tfW), chg: cwv('chg', chgW), rname: cwv('rname', resNameW), cap: cwv('cap', 46), peak: cwv('peak', 46), over: cwv('over', 52), util: cwv('util', 166), qty: cwv('qty', 64), rdur: cwv('rdur', 52), cost: cwv('cost', 72) };
       const view = view0;
+      const layDefs = view === 'act' && (gs.layCols || []).length ? layColumns(gs.layCols, gs.colW) : null;
+      const layOn = !!layDefs;
       // the Spider columns the chooser selected (a levelled Spider plan adds RC float and the delay reason)
       const spKeys = sdv && view === 'act' ? [...CHOOSABLE_COLS.filter(k => !LEVEL_ONLY_COLS.includes(k) && gs.spiderCols.includes(k)), ...(sdv.run ? LEVEL_ONLY_COLS : gs.spiderCols.includes('dly') ? ['dly'] : [])] : dgOk && view === 'act' ? CHOOSABLE_COLS.filter(k => !LEVEL_ONLY_COLS.includes(k) && gs.reserveCols.includes(k)) : [];
       const whyOn = view === 'act' && gs.whyCol, whyMap = whyOn ? (this.whyReasons() || {}).byId : null; // F53: the reason-of-delay column follows the plan on screen
@@ -142,11 +145,11 @@ export const ganttViewActions = {
       const p6dw = p6v ? (p6v.disp === 'd' ? 84 : p6v.disp === 'h:mm:ss' ? 140 : 120) : 0, p6W = p6v ? { s: cwv('p6s', p6dw), f: cwv('p6f', p6dw), d: cwv('p6d', p6v.disp === 'd' ? 60 : 86) } : null;
       const spW = spW0 + (p6W ? p6W.s + p6W.f + p6W.d : 0); // the table width counts the P6 columns with the reserve columns
       const mW = matx ? { lvl: cwv('m_lvl', MAT_COL_W.lvl), name: cwv('m_name', MAT_COL_W.name), code: cwv('m_code', MAT_COL_W.code), nums: matCols().map(c => ({ ...c, w: cwv('m_' + c.k, MAT_COL_W.num) })) } : null;
-      const tableW = gt.view === 'tl' ? tableW0 : matx ? mW.lvl + mW.name + mW.code + mW.nums.reduce((t, c) => t + c.w, 0) : gt.view === 'res' ? eW.rname + eW.cap + eW.peak + eW.over + eW.util + eW.qty + eW.rdur + eW.cost : eW.id + eW.name + eW.code + eW.dur + eW.sd + eW.fd + eW.tf + spW + eW.chg;
+      const tableW = layOn ? layDefs.reduce((t, c) => t + c.w, 0) : gt.view === 'tl' ? tableW0 : matx ? mW.lvl + mW.name + mW.code + mW.nums.reduce((t, c) => t + c.w, 0) : gt.view === 'res' ? eW.rname + eW.cap + eW.peak + eW.over + eW.util + eW.qty + eW.rdur + eW.cost : eW.id + eW.name + eW.code + eW.dur + eW.sd + eW.fd + eW.tf + spW + eW.chg;
       const chartW = Math.ceil(win * ppd) + 170;
       // Spider-style split: the table pane has its own width (gantt.paneW, dragged on the divider) and scrolls its columns (gantt.tableX) apart from the chart
       // Activity view: two table panes side by side (ID, Activity, Code | the rest), each with its own width and scroll, as in Spider Project
-      const two = view === 'act' && !matx;
+      const two = view === 'act' && !matx && !layOn;
       const leftCols = two ? eW.id + eW.name + eW.code : 0, rightCols = tableW - leftCols;
       const paneL = two ? (gt.paneL > 0 ? Math.max(40, Math.min(leftCols, Math.round(gt.paneL))) : leftCols) : 0;
       const paneR = two ? (gt.paneW > 0 ? Math.max(0, Math.min(rightCols, Math.round(gt.paneW))) : rightCols) : 0;
@@ -169,7 +172,7 @@ export const ganttViewActions = {
         const focusIds = gt.focus ? new Set(gt.focus.ids) : null;
         const all = focusIds ? p.activities.filter(a => focusIds.has(a.id)) : p.activities;
         const selSet = st.selection ? new Set([st.selection]) : new Set();
-        if (view === 'act' && (gs.openFilter !== 'none' || gs.filterRes || gs.selMode !== 'all') && bl && bl.ok !== false) {
+        if (view === 'act' && ((gs.openFilter !== 'none' && gs.openFilter !== 'normal') || gs.filterRes || gs.selMode !== 'all') && bl && bl.ok !== false) {
           const kept = new Set(filterActivities(p, bl, gs, selSet).map(a => a.id));
           return { all, kept: all.filter(a => kept.has(a.id)), selSet };
         }
@@ -293,7 +296,7 @@ export const ganttViewActions = {
         const cxb = placed ? cancelledBar(p, a, Sv, this.E) : null;
         const tipBase = tooltipText(gs.tipFields, fv);
         rowGeo.set(a.id, { bar: placed && !isMs ? { x, w, color: fill, crit: isCrit ? crk : '' } : null, ms: placed && isMs && gs.showMilestones ? { x, color: isCrit ? '#C2410C' : '#171717' } : null, alap, tail, flex, cmp, pct: pct || 0, label: lblTxt, labelX: lblLeft, labelInside: lb.inside && pos === 'inside', labelY: pos === 'beside' ? undefined : lb.top + fsN, marks: marks.map(m => ({ x: m.x, glyph: m.glyph })), barTop: yPad, barH });
-        return {
+        const arow = {
           key: a.id, aid: a.id, isAct: true, isGroup: false, h: rowH, dayS: Sv, dayF: Fv, placed, isMs, barTop: yPad, barH, wbs: a.wbs || '', canHandle: placed && !isMs, id: a.id, name: a.name, dur: durTxt, sd, fd, minute: !!mr, lvl,
           code: shortCode, codeTitle: (a.codes || []).join(', '),
           change, changeColor,
@@ -321,6 +324,8 @@ export const ganttViewActions = {
           lbl: lblTxt,
           lblStyle: lblTxt ? 'position:absolute; left:' + lblLeft.toFixed(1) + 'px; top:' + lb.top.toFixed(1) + 'px; line-height:' + (fsN + 1) + 'px; font-size:' + (fsN - 1.5) + 'px; color:' + (lb.inside && pos === 'inside' ? '#FFFFFF' : '#6B6B6B') + '; white-space:nowrap; z-index:3; pointer-events:none;' : 'display:none;',
         };
+        if (layOn) arow.layCells = layCellsOf(p, a, layDefs, { sd, fd, dur: durTxt, tf: arow.tf });
+        return arow;
       };
       const mkOnlyRow = (o) => ({
         key: 'only_' + o.id, aid: null, isAct: true, isGroup: false, h: rowH, id: o.id, name: o.name + ' · ' + T('cmpOnly'), dur: '', sd: this.fmtDate(o.S), fd: this.fmtDate(Math.max(o.S, o.F - 1)), code: '', codeTitle: '', change: '—', changeColor: '#A3A3A3', nameColor: '#6B6B6B', tf: '—', tfColor: '#6B6B6B', idColor: '#6B6B6B', fs: fsN, tblBg: '#F7F7F7', chartBg: 'transparent',
@@ -332,7 +337,7 @@ export const ganttViewActions = {
       const { all: gtActs0, kept: gtKept, selSet } = rowsInView();
       let gtActs = gtKept;
       let openSets = null;
-      if (gs.openFilter !== 'none' && bl && bl.ok !== false) openSets = openEndSets(p, bl);
+      if (gs.openFilter !== 'none' && gs.openFilter !== 'normal' && bl && bl.ok !== false) openSets = openEndSets(p, bl);
       const indentTo = (n) => (gs.groupIndent ? n - gs.groupNoIndent.filter(l => l <= n).length : 0); // P6 Indent per WBS level: levels in groupNoIndent add no step
       // the Spider dates the activity rows show (levelled when a run is on screen) and the working time with an activity executing (spiderSummary, as the project row)
       const spGroup = (acts) => {
@@ -352,7 +357,7 @@ export const ganttViewActions = {
         const segs = isCol ? groupSegments(gs.groupInsight, node.all, { crit: geom.crit, S: dd.S, F: dd.F, ppd, groupOf: a => groupKeyOf(gs.structure, a), childColor: (g) => colorOf(rule || { field: 'wbs', kind: 'value', values: {} }, g, resColors) || pal.group }) : [];
         const geo = { bar: placed && gs.showGroupBars && gs.groupTotals ? { x: gx, w: gw2, color: pal.group } : null, segs, barTop: 10, barH: 6 };
         const spg = sdv && placed ? spGroup(node.all) : null; // B4: a WBS row of the Spider view in the activity rows' date look and duration unit
-        return {
+        const grow = {
           key: 'g_' + node.key, isGroup: true, isAct: false, h: Math.round(26 * denseK), lvl: indentTo(node.level - 1), gKey: node.key, gOpen: !isCol, showRow, geo, tint: gs.groupTint, band: bandColor(node.level, gs),
           gName: (isCol ? '▸ ' : '▾ ') + bandLabel(p, node.key, gs), gCount: isCol ? tr('ws.gt.g_hidden', { n: node.all.length }) : tr('ws.gt.g_activities', { n: node.all.length }),
           dur: !gs.groupTotals ? '' : spg ? spg.dur : placed ? gdur + unit : '—', sd: !gs.groupTotals ? '' : spg ? spg.sd : placed ? this.fmtDate(minS) : '—', fd: !gs.groupTotals ? '' : spg ? spg.fd : placed ? this.fmtDate(Math.max(minS, maxF - 1)) : '—',
@@ -365,6 +370,8 @@ export const ganttViewActions = {
           gBarStyle: placed && gs.showGroupBars && gs.groupTotals ? 'position:absolute; left:' + gx.toFixed(1) + 'px; top:10px; width:' + gw2.toFixed(1) + 'px; height:6px; border-radius:1px; background:' + pal.group + '; z-index:2; transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
           gSegs: segs.map((sg, i) => ({ key: 'sg' + i, style: 'position:absolute; left:' + sg.x.toFixed(1) + 'px; top:8px; width:' + sg.w.toFixed(1) + 'px; height:10px; border-radius:1px; background:' + sg.color + '; z-index:3; opacity:.95; pointer-events:none;' })),
         };
+        if (layOn) grow.layCells = rollCells(p, node.all, layDefs, { name: grow.gName, sd: grow.sd, fd: grow.fd, dur: grow.dur });
+        return grow;
       };
       let gtRows = [];
       const actRow = lazy ? (a, lvl = 0) => ({ key: a.id, aid: a.id, isAct: true, isGroup: false, h: rowH, lvl, name: a.name, a }) : mkActRow;
@@ -574,7 +581,7 @@ export const ganttViewActions = {
       }
       // ---- table header, columns and legend ----
       const floatHead = { tf: 'TF', ff: 'FF', tff: 'TF-F' }[gs.floatKind];
-      const headCols = (view === 'act' ? [
+      const headCols = (view === 'act' && layOn ? layDefs.map(c => ({ k: c.key, sortKey: c.sortKey, label: tr(c.label), title: tr(c.label), w: c.w, just: c.just })) : view === 'act' ? [
         { k: 'id', sortKey: 'id', label: 'ID', w: eW.id, just: 'center' }, { k: 'name', sortKey: 'name', label: tr('ws.gt.h_activity'), w: eW.name, just: 'flex-start' },
         { k: 'code', label: tr('ws.gt.h_code'), w: eW.code, just: 'center' },
         { k: 'dur', sortKey: 'dur', label: tr('ws.gt.h_dur'), w: eW.dur, just: 'flex-end' }, { k: 'sd', sortKey: 'sd', label: sdv && sdv.run ? tr('spider.col_lev_start') : tr('ws.gt.h_start'), w: eW.sd, just: 'flex-end' },
@@ -632,6 +639,7 @@ export const ganttViewActions = {
         const cols = headCols.map(c => ({ label: c.label, w: c.w, just: c.just }));
         const rowsM = gtRows.filter(r => !(r.isGroup && r.showRow === false)).map(r => {
           r = rowOf(r);
+          if (layOn) return { kind: r.isGroup ? 'group' : 'act', h: r.h, cells: r.layCells || [], ...(r.isGroup ? { bar: r.geo && r.geo.bar, segs: r.geo && r.geo.segs, barTop: 10, barH: 6 } : (rowGeo.get(r.aid) || {})) };
           const p6E = p6W ? ['', '', ''] : []; // FEAT-04: the P6 columns of the table, in the same place as on screen
           if (r.asgNew) return { kind: 'act', h: r.h, cells: ['', '    '.repeat(r.ind) + r.label, '', r.dur, r.sd, r.fd, '', ...r.spCells.map(c => c.text), ...p6E, ''], ...r.geo };
           if (r.isAsg) return { kind: 'act', h: r.h, cells: ['', '    ' + r.label, '', '', '', '', '', ...spCols.map(() => ''), ...p6E, ''], ...r.geo };
@@ -684,6 +692,7 @@ export const ganttViewActions = {
         gtAsg: view === 'act' ? { on: asgNew, has: !!(AA && AA.byAct.size), all: !!gs.asgRows } : null, // the Assignments switch and the expand / collapse all buttons
         gtAsgAll: (open) => this.setState(s => ({ gantt: { ...(s.gantt || {}), asgRows: !!open, asgOpen: {}, asgShut: {} } })),
         gtAsgShow: (on) => this.gtSet('asgShow', !!on),
+        gtLayOn: layOn,
         gtSpActive: !!sdv || dgOk || dgLater, gtSpCols: spCols, gtSpW: spW, gtSpUnit: spU,
         gtP6Cols: p6W ? [{ key: 'p6s', w: p6W.s }, { key: 'p6f', w: p6W.f }, { key: 'p6d', w: p6W.d }] : null,
         gtP6Toggle: view === 'act' && this.p6DatesHas && this.p6DatesHas() ? { on: !!p6v, onClick: () => this.p6DatesToggle(), label: tr('ws.p6d.toggle'), title: tr('ws.p6d.toggle_t') } : null,
@@ -767,6 +776,7 @@ export const ganttViewActions = {
         gtSum: {
           name: p.name, dur: sdv ? fmtFloatValue(spU === 'd' ? (sdv.run ? sdv.run.summary : sdv.a.project).durPlanD : (sdv.run ? sdv.run.summary : sdv.a.project).durPlanH, spU) : spanShown + unit,
           sd: sdv ? spFmt.date(sdv.run ? sdv.run.start : sdv.a.project.ES) : md && md.a.rows.length ? md.date(Math.min(...md.a.rows.map(r => r.ES))) : this.fmtDate(0), fd: finishText,
+          layCells: layOn ? rollCells(p, p.activities, layDefs, { name: p.name, sd: sdv ? spFmt.date(sdv.run ? sdv.run.start : sdv.a.project.ES) : this.fmtDate(0), fd: finishText, dur: sdv ? '' : spanShown + unit }) : null,
           barStyle: 'position:absolute; left:0; top:11px; width:' + sumW.toFixed(1) + 'px; height:8px; background:' + pal.root + '; border-radius:2px; z-index:2; transition:width .3s;',
           lbl: finishText, lblStyle: 'position:absolute; left:' + (sumW + 8).toFixed(1) + 'px; top:0; line-height:30px; font-family:\'IBM Plex Mono\',monospace; font-size:9px; color:#636363; white-space:nowrap; z-index:3;',
         },

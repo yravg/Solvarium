@@ -237,7 +237,7 @@ export const ganttLayoutActions = {
         choice('sortDir', 'sortDir', [['asc', T('grp.asc')], ['desc', T('grp.desc')]]),
         { type: 'toggle', key: 'phaseComments', label: tr('ws.f07.phase_comments'), on: !!s.phaseComments, onClick: () => this.gtSet('phaseComments', !s.phaseComments) },
         { type: 'note', text: tr('ws.f07.phase_comments_hint') },
-        choice('openFilter', 'openFilter', [['none', T('of.none')], ['noPred', T('of.noPred')], ['noSucc', T('of.noSucc')], ['danglingStart', T('of.danglingStart')], ['danglingFinish', T('of.danglingFinish')]]),
+        choice('openFilter', 'openFilter', [['none', T('of.none')], ['normal', tr('ws.p6bp7.filter_normal')], ['noPred', T('of.noPred')], ['noSucc', T('of.noSucc')], ['danglingStart', T('of.danglingStart')], ['danglingFinish', T('of.danglingFinish')]]),
         { type: 'note', text: T('of.note') },
         { type: 'select', key: 'filterRes', label: T('filterRes'), value: s.filterRes, options: rOpts.map(([v, l]) => ({ value: v, label: l })), onChange: (v) => this.gtSet('filterRes', v) },
         toggle('invertFilter', 'invertFilter'),
