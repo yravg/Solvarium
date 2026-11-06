@@ -233,6 +233,9 @@ jobs:
       - run: npm run test:p6bp
       # P6 Activity Details, General and Status (P6BP-020..040, 140, 143)
       - run: npm run test:p6bp-2
+      - run: npm run test:p6bp-4
+      # Discussion, feedback, expenses, risks and documents (P6BP-110..125, 142, 145)
+      - run: npm run test:p6bp-5
       # P6 status bar, XML codes and UDFs, responsible manager (P6BP-130..135, 147, 149)
       - run: npm run test:p6bp-6
       - run: npm run test:ws-c04
