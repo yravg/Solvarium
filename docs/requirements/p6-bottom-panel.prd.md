@@ -45,6 +45,7 @@ The sample activity codes in the P6 evidence are Oracle demo data. They do not g
 | D6 | New P6 fields that change dates (Duration Type, Expected Finish, Suspend / Resume, Physical % type) | Stored on the activity, imported, exported, shown and edited. `engine.js` does not read them. The panel shows "stored, not scheduled" next to each | `engine.js` is trusted math; changing it needs a failing test and the invariants 43 / 227 | A later PRD wires them into the engine |
 | D7 | Discussion and Feedback without a server user model | Stored on the project (`ext.P6BP`), author = signed-in name or "You"; Show = All / Sent / Received filters by author | Works offline and in the single-file build | Move to the server store later |
 | D8 | Column choosers | One shared column-chooser dialog for every grid (Available / Selected lists, groups, > >> < <<, up / down, OK Cancel Apply Default). Columns per grid from the catalogue. Choice stored per user like the dock state | P6 uses one dialog shape for all grids | none needed |
+| D9 | Name of the P6 panel next to the old dock (owner, 2026-11-07 05:50: keep the old bottom panel, give the new one its own name, suggest it) | "Activity Details" (P6's own caption; id "Detail Aktivitas"); the old dock keeps "Bottom panel". Activity Details opens by default; the panel open when a project was closed is restored for that project | P6 users know the caption; the old dock stays unchanged for current users | Rename the `ws.p6bp.panel` string |
 
 ## Requirements
 
@@ -220,9 +221,21 @@ Priority: P0 = the frame and the five P6 default tabs; P1 = the other eleven tab
 | P6BP-172 | 33 | P2 | Grid font and 18 px rows in the presets. | missing | Preset row height 18 px. | checklist |
 | P6BP-173 | 34 | P2 | Classic Schedule opens the panel on General with the five default tabs. | done | Preset applies P6BP-002. | checklist |
 
+### L. Two panels: Bottom panel kept, Activity Details beside it (owner 2026-11-07 05:50)
+
+| ID | Gap # | P | Requirement | Status | Acceptance | P6 evidence |
+|---|---|---|---|---|---|---|
+| P6BP-190 | — | P0 | The old dock ("Bottom panel", 12 tabs, bodies and test ids of commit 1e5d62137) stays as its own panel, unchanged. | missing | `test:p6bp-dock2` pins its tab list and bodies; `test:ws-w2` 362 green; old stored states open it unchanged; no alias from old ids to P6 ids. | owner words |
+| P6BP-191 | — | P0 | Activity Details is a separate panel and the default one; the panel open when a project was closed is restored for that project, per user. | missing | Fresh user opens Activity Details; close project A on Bottom panel, open B, reopen A: Bottom panel. | owner words |
+| P6BP-192 | — | P0 | A visible, keyboard-reachable switch between the two panels in the dock and in the floating U05 window, en + id. | missing | Tab reaches the switch; Enter / Space switches; strings in en and id. | owner words |
+
+### M. P6 layout files (.plf): planned, waits for the spec
+
+Owner, 2026-11-07: 100% .plf layout support in Solvarium: import, export and apply every layout option (columns, group and sort, filters, bars, timescale, bottom panel). The format spec and sample .plf files come from the coordinator. Rows are written when the spec arrives; planned waves are in the roadmap (W9 to W12). Nothing is built before then.
+
 ## Counts
 
-Rows: 115. By status (end of 2026-11-07 run): done 110, partial 3, missing 2. Open: P6BP-008 (browser QA: a WBS band click leaves General enabled), P6BP-010 (inner splitters not verified), P6BP-152 (band totals of every numeric column not verified), P6BP-162 (remaining-labor date grid), P6BP-172 (18 px rows). Every gap item 1-167 maps to at least one row; data-model rows P6BP-140 to P6BP-149 come from gap section d.
+Rows: 118. By status (2026-11-07 06:20): done 110, partial 3, missing 5 (P6BP-190..192 added by the owner at 05:50). Open: P6BP-008 (browser QA: a WBS band click leaves General enabled), P6BP-010 (inner splitters not verified), P6BP-152 (band totals of every numeric column not verified), P6BP-162 (remaining-labor date grid), P6BP-172 (18 px rows). Every gap item 1-167 maps to at least one row; data-model rows P6BP-140 to P6BP-149 come from gap section d.
 
 ## Open questions for the owner
 
