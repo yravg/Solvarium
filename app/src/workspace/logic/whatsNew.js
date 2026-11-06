@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'p6bp-w3', date: '2026-11-07', title: 'Activity details', entries: [
+    gap(e('p6bp-res', 'new', 'Assignments and relationships', 'The activity details list each resource assignment on its own row, and the predecessor, successor and relationship grids edit the link type and lag.',
+      t('gantt', 'p6bp-res-grid', 'Each assignment is its own row. Predecessors, successors and relationships sit beside it.')), 'The grids mount in the activity details dock when that frame is on main.'),
+  ] },
   { id: 'spider-11', date: '2026-11-06', title: 'Spider parity', entries: [
     gap(e('F18', 'new', 'Levelling matches Spider by default', 'A Spider project now levels with least float first, as Spider does: on the 24 road and cost samples the levelled finish equals Spider\'s to the second. Best picks the rule by the real work finish, completed work without a recorded finish stays done, and Monte Carlo samples the plan you levelled.',
       s('F18', 'f18-level', 'Level now uses least float by default; your own saved choice still wins.')), '34 of 424 activity rows still differ from Spider (shared-resource overlap on volume links, resource-feasible late finishes).'),
