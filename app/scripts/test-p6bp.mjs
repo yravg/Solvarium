@@ -79,8 +79,9 @@ eq([T.headerLocked(proj, []), T.headerLocked(proj, ['A', 'B']), T.headerLocked(p
 eq(T.projectShort(proj), 'PRJ', 'the Project box is the project short name');
 eq(T.menuFor('pred').columns && T.menuFor('succ').columns && T.menuFor('assign').columns && !T.menuFor('general').columns && !T.menuFor('report').columns, true, 'Customize Columns is on the grid tabs only');
 
-const renamed = I.editActivity({ activities: [{ id: 'A', name: 'Old', preds: [] }, { id: 'B', name: 'B', preds: [{ id: 'A', type: 'FS', lag: 1 }] }] }, 'A', 'id', 'A2');
-ok(renamed.ok && !renamed.same && renamed.project.activities[0].id === 'A2' && renamed.project.activities[1].preds[0].id === 'A2', 'an activity id rename keeps the predecessor link, one project copy');
+const src = { activities: [{ id: 'A', name: 'Old', preds: [] }, { id: 'B', name: 'B', preds: [{ id: 'A', type: 'FS', lag: 1 }] }], ext: { F49: { values: { A: { u: 1 } } } } };
+const renamed = I.editActivity(src, 'A', 'id', 'A2');
+ok(renamed.ok && !renamed.same && renamed.project.activities[0].id === 'A2' && renamed.project.activities[1].preds[0].id === 'A2' && renamed.project.ext.F49.values.A2.u === 1 && renamed.project.ext.F49.values.A == null && src.activities[0].id === 'A' && src.ext.F49.values.A.u === 1, 'an activity id rename keeps the link and the user-field value');
 eq(I.editActivity(proj, 'A', 'name', '  ').error, 'name', 'an empty name is refused');
 eq(I.editActivity({ activities: [{ id: 'A', name: 'A', preds: [] }, { id: 'B', name: 'B', preds: [] }] }, 'A', 'id', 'B').error, 'id_dup', 'a duplicate activity id is refused');
 
