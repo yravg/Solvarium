@@ -24,6 +24,8 @@ export const RELEASES = [
   { id: 'mode-tab', date: '2026-11-07', title: 'Mode tab', entries: [
     e('PM-001', 'new', 'Mode tab: pick the app you work in', 'A new Mode tab after Home switches between Solvarium, Primavera P6, Spider Project and PlanLab, remembered per user. P6 and Spider open Open Layout and Scheduling options; PlanLab opens PlanLab parity and sets the PlanLab Gantt timeline.',
       t('planlab', null, 'Mode > PlanLab opens this screen, which still lives in the Analyse group.')),
+    e('PM-002', 'new', 'Primavera P6 menu bar', 'Mode > Primavera P6 swaps the ribbon tabs for the P6 menu bar: File, Edit, View, Project, Enterprise, Tools, Admin and Help with P6\'s own items, icons, shortcuts and Alt keys, plus a Solvarium menu to switch back. Items not in Solvarium yet are greyed with a tooltip; the Menus dropdown now shows an icon on every item.',
+      t('gantt', null, 'Open the Mode tab, pick Primavera P6, then press Alt+F.')),
   ] },
   { id: 'nav-planlab', date: '2026-11-07', title: 'PlanLab parity in Analyse', entries: [
     e('F90', 'improved', 'PlanLab parity moved to Analyse', 'The header has no PlanLab tab any more. PlanLab parity opens from the Analyse tab, next to Validation benchmarks; G then B still opens it.',
