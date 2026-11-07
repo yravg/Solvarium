@@ -177,5 +177,18 @@ const xer = [
   ok(out.includes('>Fixed Units</DurationType>') && out.includes('>Physical</PercentCompleteType>') && out.includes('<SuspendDate>2024-10-18T08:00:00</SuspendDate>'), 'P6 XML export writes duration type, percent type and suspend');
 }
 
+{
+  // writeBackXER without opts.taskIdMap matches source TASK rows by task_code (the else used to bind to the inner if)
+  const src = ['ERMHDR\t19.12\t2024-10-14\tProject\tadmin\tadmin\tdbx\tProject Management\tUSD',
+    '%T\tPROJECT', '%F\tproj_id\tproj_short_name\tplan_start_date\tlast_recalc_date\tclndr_id', '%R\t1\tXP\t2024-10-14 08:00\t2024-10-14 08:00\t7',
+    '%T\tCALENDAR', '%F\tclndr_id\tdefault_flag\tclndr_name\tday_hr_cnt\tclndr_data', '%R\t7\tY\tStd\t8\t',
+    '%T\tPROJWBS', '%F\twbs_id\tproj_id\tparent_wbs_id\twbs_short_name\twbs_name\tproj_node_flag', '%R\t20\t1\t\tXP\tXP\tY',
+    '%T\tTASK', '%F\ttask_id\tproj_id\twbs_id\tclndr_id\ttask_code\ttask_name\ttask_type\tstatus_code\ttarget_drtn_hr_cnt\tremain_drtn_hr_cnt\ttarget_start_date\ttarget_end_date',
+    '%R\t101\t1\t20\t7\tA10\tDig\tTT_Task\tTK_NotStart\t12\t12\t2024-10-14 08:00\t2024-10-15 12:00', '%E', ''].join('\n');
+  const { project: p0 } = xerToProject(src);
+  const back = parseXER(writeBackXER(src, p0, { source: src })).tables.TASK.rows[0];
+  eq(back.target_drtn_hr_cnt, '12', 'write-back without a task id map keeps the source duration hours');
+}
+
 console.log(fail ? fail + ' failed' : 'all passed');
 process.exit(fail ? 1 : 0);

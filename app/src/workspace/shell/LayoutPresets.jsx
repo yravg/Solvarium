@@ -6,6 +6,8 @@ import { createPortal } from 'react-dom';
 import { tr, addStrings } from '../../i18n/index.js';
 import p6bp10 from '../../i18n/ws/p6bp10.js';
 import p6bp11 from '../../i18n/ws/p6bp11.js';
+import p6bp230 from '../../i18n/ws/p6bp230.js';
+import { P6_GLOBAL } from '../p6bp/p6Layouts.generated.js';
 import { parsePlf } from '../../io/plf.js';
 import { layoutFromPlf, layoutPatchFromPlf, plfFromLayout, applyActivityDetails } from '../../io/plfLayout.js';
 import { getPanels, BOTTOM_TABS } from '../logic/panels.js';
@@ -17,12 +19,14 @@ import HelpDot from '../../help/HelpDot.jsx';
 import { bestEffort } from '../../util/safe.js';
 addStrings(p6bp10); // the menu can open before the late string chunk arrives
 addStrings(p6bp11);
+addStrings(p6bp230);
+const OpenLayout = React.lazy(() => import('../p6bp/OpenLayout.jsx')); // P6BP-230 dialog
 
 const KEY = 'airl.ws.layout';
 const store = () => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch (e) { return null; } };
 const layLabel = (p, tip) => tr(p.p6 ? 'ws.p6bp7.' + (tip ? 'tip_' : 'lay_') + p.id.replace(/-/g, '_') : 'ws.v3q.lay_' + p.id + (tip ? '' : '_s'));
 const BUILTIN_NAMES = () => LAYOUTS.flatMap(p => [p.id, layLabel(p)]);
-const GKEYS = ['layCols', 'colW', 'structure', 'wbs', 'sortKey', 'sortDir', 'groupTotals', 'groupShow', 'bandColors', 'bandPalette', 'openFilter', 'view', 'layoutId', 'rowH'];
+const GKEYS = ['layCols', 'colW', 'structure', 'wbs', 'sortKey', 'sortDir', 'groupTotals', 'groupShow', 'bandColors', 'bandPalette', 'openFilter', 'view', 'layoutId', 'rowH', 'remainGrid'];
 const sliceOf = (g, b) => {
   g = g || {}; b = b || {};
   const p6 = b.p6 || {};
@@ -51,7 +55,8 @@ export default function LayoutPresets({ app, tabs }) {
   const savedView = React.useRef({});
   const cleanFp = React.useRef(null);
   const [impErr, setImpErr] = React.useState('');
-  const [ask, setAsk] = React.useState(null); // { id } or { file: true } while the save prompt is open
+  const [ask, setAsk] = React.useState(null); // { id, after } or { file: true } while the save prompt is open
+  const [dlg, setDlg] = React.useState(false); // the Open Layout dialog
   const askRef = useDialog(!!ask, () => answer('cancel'));
   const applyPatch = (id, patch) => {
     if (!patch) return;
@@ -95,6 +100,7 @@ export default function LayoutPresets({ app, tabs }) {
     if (app.state.tab !== patch.tab && tabs[patch.tab]) tabs[patch.tab].onClick();
   };
   const apply = (id) => {
+    if (/^m:/.test(id)) { if (app.gtApplyMode) app.gtApplyMode(id.slice(2)); close(); return; } // a Spider Mode of the file (Open Layout dialog)
     const over = savedView.current[id];
     const patch = layoutPatch(id, custom);
     if (!patch) return;
@@ -102,15 +108,16 @@ export default function LayoutPresets({ app, tabs }) {
     applyPatch(id, use);
   };
   const isDirty = () => cleanFp.current != null && sliceOf(app.state && app.state.gantt, getPanels().get('bottom')) !== cleanFp.current;
-  const requestOpen = (id) => {
-    if (!id || id === cur) { close(); return; }
-    if (isDirty()) { close(); setAsk({ id }); return; }
+  const requestOpen = (id, after) => { // after: the Open Layout dialog closes once the layout is applied
+    if (!id || id === cur) { close(); if (after) after(); return; }
+    if (isDirty()) { close(); setAsk({ id, after }); return; }
     apply(id);
+    if (after) after();
   };
   const showErr = (code) => {
     setImpErr(code);
     const r = btn.current && btn.current.parentNode && btn.current.parentNode.getBoundingClientRect();
-    if (r) setOpen({ x: r.left, y: r.bottom + 4 });
+    if (r && !dlg) setOpen({ x: r.left, y: r.bottom + 4 }); // with the dialog open the error shows there
   };
   const applyBytes = (buf) => {
     const parsed = parsePlf(new Uint8Array(buf));
@@ -141,6 +148,7 @@ export default function LayoutPresets({ app, tabs }) {
     fetch('/samples/p6-layout-sample.plf').then(r => { if (!r.ok) throw new Error('sample'); return r.arrayBuffer(); }).then(applyBytes).catch(() => showErr('err'));
   };
   const startPick = () => { picking.current = true; if (fileRef.current) fileRef.current.click(); };
+  const onImport = () => { setImpErr(''); if (isDirty()) { close(); setAsk({ file: true }); return; } startPick(); };
   const answer = (choice) => {
     const pending = ask;
     const d = layoutOpenDecision(true, choice);
@@ -159,6 +167,7 @@ export default function LayoutPresets({ app, tabs }) {
     if (pending.sample) { onSample(); return; }
     if (pending.file) { startPick(); return; }
     apply(pending.id);
+    if (pending.after) pending.after();
   };
   function captureBottom() {
     const b = getPanels().get('bottom') || {};
@@ -258,7 +267,7 @@ export default function LayoutPresets({ app, tabs }) {
     return () => document.removeEventListener('pointerdown', away);
   }, [open]);
   const curPreset = LAYOUTS.find(p => p.id === cur);
-  const curName = curPreset ? layLabel(curPreset) : (custom.find(t => t.id === cur) || {}).name || '';
+  const curName = curPreset ? layLabel(curPreset) : (custom.find(t => t.id === cur) || P6_GLOBAL.find(t => t.id === cur) || {}).name || '';
   const layWord = tr('ws.p6bp11.word');
   // The word sits in the tab row. Hide it when that row would pass the header edge (tight at 1500 px, and again just above 1600 where group padding grows).
   React.useLayoutEffect(() => {
@@ -302,6 +311,7 @@ export default function LayoutPresets({ app, tabs }) {
       {open ? createPortal(
         <div className="export-menu" role="menu" ref={menu} data-testid="hdr-layouts-menu" style={{ position: 'fixed', left: open.x, top: open.y, zIndex: 80, width: 240 }}>
           <div className="menu-hd">{tr('ws.p6bp11.open')}</div>
+          <button type="button" role="menuitem" className="export-item" data-testid="hdr-layout-open-dlg" onClick={() => { close(); setImpErr(''); setDlg(true); }}>{tr('ws.p6bp230.menu')}</button>
           {LAYOUTS.map(p => <React.Fragment key={p.id}>{row(p.id, layLabel(p), layLabel(p, true))}</React.Fragment>)}
           {custom.length ? <div className="menu-hd">{tr('ws.v3q.lay_custom')}</div> : null}
           {custom.map(t => (
@@ -328,6 +338,8 @@ export default function LayoutPresets({ app, tabs }) {
           <button type="button" role="menuitem" className="export-item" data-testid="hdr-layout-save-as" onClick={() => setForm({ id: '', name: curName || '', error: '' })}>{tr('ws.p6bp11.save_as')}</button>
           {impErr ? <div className="lay-err" role="alert" data-testid="hdr-layout-import-error">{tr('ws.p6bp10.import_' + impErr)}</div> : null}
         </div>, document.body) : null}
+      {dlg ? <React.Suspense fallback={null}><OpenLayout app={app} cur={cur} custom={custom} presets={LAYOUTS.filter(p => !p.p6).map(p => ({ id: p.id, name: layLabel(p) }))} request={requestOpen}
+        onDelete={remove} onImport={onImport} onExport={onExport} impErr={impErr} onClose={() => setDlg(false)} /></React.Suspense> : null}
       {ask ? createPortal(
         <div className="p6bp-layer" data-testid="hdr-layout-save-prompt">
           <div className="p6bp-back" onClick={() => answer('cancel')} />

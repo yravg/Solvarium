@@ -4,6 +4,7 @@ import { editActivity } from '../logic/inspector.js';
 import { isoOfDay, dayOfIso } from '../logic/projectEdit.js';
 import { wbsCodes, wbsPaths } from '../logic/wbsCodes.js';
 import { ACTIVITY_TYPES, DUR_TYPES, PCT_TYPES } from '../../io/p6TaskFields.js';
+import { applyP6Aliases } from '../../io/p6Alias.js';
 
 // Same nine codes as CSTR_ENGINE in io/xer.js. test-p6bp-2 fails when the two maps differ.
 export const CSTR_P6 = {
@@ -234,11 +235,12 @@ export function setStoredDay(project, id, key, day) {
   if (day != null && (day < 0 || !Number.isFinite(day))) return { ok: false, error: 'ws.p6bp2.err_date' };
   if (a[key] === day || (day == null && a[key] == null)) return { ok: true, same: true };
   const label = key === 'expFinish' ? 'ws.p6bp2.did_exp' : key === 'suspendDay' ? 'ws.p6bp2.did_suspend' : 'ws.p6bp2.did_resume';
-  return { ok: true, label, project: swap(project, id, (x) => {
+  const next = swap(project, id, (x) => {
     const n = { ...x };
     if (day == null) delete n[key]; else n[key] = day;
     return n;
-  }) };
+  });
+  return { ok: true, label, project: key === 'expFinish' ? applyP6Aliases(next) : next }; // P6BP-220: the remaining duration follows the expected finish
 }
 
 export function setPhys(project, id, raw) {
