@@ -25,7 +25,7 @@ console.log('trial.js');
   ok(daysLeft(end, T0 + 14 * DAY) === 0 && daysLeft(end, T0 + 20 * DAY) === 0, 'at the end and after it: 0, never negative');
   ok(daysLeft(null, T0) === null && daysLeft('garbage', T0) === null, 'no date or a bad date: null');
   ok(!isExpired(end, T0 + 13 * DAY) && isExpired(end, T0 + 14 * DAY) && !isExpired(null, T0), 'isExpired turns true at the end date; no date never expires');
-  ok(isPaid({ plan: 'pro' }) && isPaid({ plan: 'team' }) && !isPaid({ plan: 'free' }) && !isPaid({}), 'pro and team are paid plans, free and unknown are not');
+  ok(isPaid({ plan: 'plus' }) && isPaid({ plan: 'pro' }) && isPaid({ plan: 'team' }) && !isPaid({ plan: 'free' }) && !isPaid({}), 'plus, pro and team are paid plans, free and unknown are not');
   const live = trialState({ plan: 'free', trialEndsAt: end }, T0 + 2 * DAY);
   ok(live.state === 'trial' && live.daysLeft === 12 && live.endsAt === end, 'a free organisation inside its trial: state trial, 12 days left');
   ok(trialState({ plan: 'free', trialEndsAt: end }, T0 + 15 * DAY).state === 'expired', 'past the end on a free plan: expired');

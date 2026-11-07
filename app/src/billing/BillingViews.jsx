@@ -30,6 +30,7 @@ export function Pricing({ provider = billing(), onBilling, legal = [], onLegal, 
   const [sub, refresh] = useSubscription(provider);
   const [email, setEmail] = useState('');
   const [step, setStep] = useState(null); // null | 'pay' | 'done'
+  const [buy, setBuy] = useState('pro'); // the plan being bought: 'plus' | 'pro'
   const [agreed, setAgreed] = useState(false);
   const [country, setCountry] = useState(() => normCountry(country0) || guessCountry());
   const [hosted, setHosted] = useState(null); // the hosted API when signed in to an organisation; null keeps the local sandbox
@@ -41,12 +42,12 @@ export function Pricing({ provider = billing(), onBilling, legal = [], onLegal, 
   const termsVersion = agreed ? acceptance(legal) : null;
   const pay = async () => {
     if (hosted) {
-      const r = await hosted.checkout({ email, termsVersion, country });
+      const r = await hosted.checkout({ tier: buy, email, termsVersion, country });
       if (!r.ok) return setMsg(tr('billing.hosted_error', { error: r.error }));
       if (r.checkoutUrl) { window.location.assign(r.checkoutUrl); return; }
       return setMsg(tr('billing.hosted_sandbox'));
     }
-    const r = await provider.checkout({ tier: 'pro', email, termsVersion, country }); refresh(); if (r.ok) setStep('done');
+    const r = await provider.checkout({ tier: buy, email, termsVersion, country }); refresh(); if (r.ok) setStep('done');
   };
   const card = (key, price, lines, action) => (
     <div className="card" data-testid={'plan-' + key} style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '12px 14px', borderColor: tier === key ? 'var(--accent)' : undefined }}>
@@ -57,21 +58,23 @@ export function Pricing({ provider = billing(), onBilling, legal = [], onLegal, 
       {action}
     </div>
   );
-  const price = priceFor('pro', quote ? quote.currency : currencyForCountry(country)), priceText = formatMoney(price.amount, price.currency);
+  const cur = quote ? quote.currency : currencyForCountry(country), price = priceFor(buy, cur), priceText = formatMoney(price.amount, cur);
+  const buyCard = (k) => card(k, formatMoney(priceFor(k, cur).amount, cur) + ' / ' + tr('billing.month'), [tr('billing.pro_slots'), tr('billing.draft_price')],
+    tier === k ? <button className="btn sm" type="button" onClick={onBilling}>{tr('billing.manage')}</button>
+      : <button className="btn primary sm" type="button" data-testid={k === 'pro' ? 'pricing-upgrade' : 'pricing-upgrade-' + k} onClick={() => { setBuy(k); setStep('pay'); }}>{tr('projects.upgrade')}</button>);
   return (
     <div data-testid="pricing" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       {!quote || quote.provider === 'sandbox' ? <SandboxNote /> : null}
       <span style={{ fontSize: 12.5 }}>{tr('billing.every_feature')}</span>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 10 }}>
         {card('free', '0', [tr('billing.free_slots', { n: PLANS.free.activeLimit, a: PLANS.free.archivesPerWeek })], null)}
-        {card('pro', priceText + ' / ' + tr('billing.month'), [tr('billing.pro_slots'), tr('billing.draft_price')],
-          tier === 'pro' ? <button className="btn sm" type="button" onClick={onBilling}>{tr('billing.manage')}</button>
-            : <button className="btn primary sm" type="button" data-testid="pricing-upgrade" onClick={() => setStep('pay')}>{tr('projects.upgrade')}</button>)}
+        {buyCard('plus')}
+        {buyCard('pro')}
         {card('team', '—', [tr('billing.team_later')], null)}
       </div>
-      {step === 'pay' && tier !== 'pro' ? (
+      {step === 'pay' && tier !== buy ? (
         <div className="card" data-testid="checkout" style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 14px', maxWidth: 460 }}>
-          <b>{tr('billing.checkout_title', { price: priceText })}</b>
+          <b>{tr('billing.checkout_title', { plan: tr('billing.plan_' + buy), price: priceText })}</b>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 3 }}><span className="lbl">{tr('billing.email')}</span>
             <input type="email" value={email} onChange={e => setEmail(e.target.value)} style={{ font: 'inherit', padding: '6px 9px', border: '1px solid var(--line)', borderRadius: 8 }} /></label>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 3 }}><span className="lbl">{tr('billing.country')}</span>
@@ -88,7 +91,7 @@ export function Pricing({ provider = billing(), onBilling, legal = [], onLegal, 
         </div>
       ) : null}
       {msg ? <div className="card" data-testid="checkout-msg" style={{ fontSize: 12.5 }}>{msg}</div> : null}
-      {step === 'done' && tier === 'pro' ? <div className="card" data-testid="checkout-done" style={{ fontSize: 12.5 }}>{tr('billing.upgraded')}</div> : null}
+      {step === 'done' && tier === buy ? <div className="card" data-testid="checkout-done" style={{ fontSize: 12.5 }}>{tr('billing.upgraded', { plan: tr('billing.plan_' + buy) })}</div> : null}
     </div>
   );
 }
@@ -118,11 +121,11 @@ export function Billing({ provider = billing() }) {
           <span className="cap" data-testid="billing-status">{tier === 'free' ? tr('billing.free_slots', { n: PLANS.free.activeLimit, a: PLANS.free.archivesPerWeek })
             : sub.cancelAtPeriodEnd ? tr('billing.ends_on', { date: day(sub.renewsAt) }) : tr('billing.renews_on', { date: day(sub.renewsAt) })}</span>
         </div>
-        {tier === 'pro' ? (sub.cancelAtPeriodEnd
+        {tier !== 'free' ? (sub.cancelAtPeriodEnd
           ? <button className="btn sm" type="button" data-testid="billing-resume" onClick={hosted ? change('resume') : act(() => provider.resume())}>{tr('billing.resume')}</button>
           : <button className="btn ghost sm" type="button" data-testid="billing-cancel" onClick={hosted ? change('cancel') : act(() => provider.cancel())}>{tr('billing.cancel_period_end')}</button>) : null}
       </div>
-      {tier === 'pro' && sub.cancelAtPeriodEnd ? <span className="cap">{tr('billing.cancel_effect')}</span> : null}
+      {tier !== 'free' && sub.cancelAtPeriodEnd ? <span className="cap">{tr('billing.cancel_effect')}</span> : null}
       {sub && sub.provider ? <span className="cap mono" data-testid="billing-provider">{tr('billing.via', { provider: sub.provider, currency: sub.currency || 'USD' })}</span> : null}
       {sub && sub.termsVersion ? <span className="cap mono" data-testid="billing-accepted">{tr('legal.accepted', { versions: sub.termsVersion })}</span> : null}
       <div className="lbl">{tr('billing.invoices')}</div>

@@ -1,9 +1,9 @@
 // The 14-day trial (T-15-02 / T-15-03), pure: how many days are left, whether it is over, and the one state the
-// header chip and the trial-expired screen read. An organisation row carries `plan` ('free' | 'pro' | 'team') and
+// header chip and the trial-expired screen read. An organisation row carries `plan` ('free' | 'plus' | 'pro' | 'team') and
 // `trialEndsAt` (ISO, null for an organisation made before trials or from the account menu).
 export const TRIAL_DAYS = 14;
 const DAY = 86400000;
-export const PAID_PLANS = ['pro', 'team'];
+export const PAID_PLANS = ['plus', 'pro', 'team'];
 
 const endOf = (org) => (org && (org.trialEndsAt || org.trial_ends_at)) || null;
 const ms = (end) => { const t = Date.parse(end); return Number.isFinite(t) ? t : null; };
