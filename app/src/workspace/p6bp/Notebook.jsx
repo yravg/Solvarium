@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import { selectedIds } from '../shell/adapter.js';
 import { addTopic, deleteTopic, notebookOf, p6bpExt, pickedActivity, safeMemo, setTopicText, withMemos } from './w4.js';
+import Confirm from './Confirm.jsx';
 
 function copyText(text) {
   const clip = typeof navigator !== 'undefined' && navigator.clipboard;
@@ -16,6 +17,7 @@ export default function Notebook({ app }) {
   const [edit, setEdit] = useState(false);
   const [draft, setDraft] = useState('');
   const [topic, setTopic] = useState('');
+  const [ask, setAsk] = useState(false);
   if (!a) return <div className="p6bp-locked" data-testid="bp-no-sel" aria-disabled="true">{ids.length > 1 ? tr('ws.bp.sel_many', { n: ids.length }) : tr('ws.bp.sel_none')}</div>;
   const api = app.wsApi(), ro = api.role() === 'viewer', ext = p6bpExt(app.project);
   const rows = notebookOf(app.project, a.id);
@@ -37,7 +39,7 @@ export default function Notebook({ app }) {
           <datalist id="p6bp4-topic-list">{known.map(t => <option key={t} value={t} />)}</datalist>
           <div className="p6bp-actions">
             <button type="button" disabled={ro || !topic.trim()} data-testid="p6bp4-topic-add" onClick={() => { const id = 'n' + rows.length + '-' + topic.trim(); const next = addTopic(rows, topic, id); if (next !== rows) { save(next); setSel(id); setTopic(''); } }}>{tr('ws.p6bp4.add')}</button>
-            <button type="button" disabled={ro || !cur} data-testid="p6bp4-topic-del" onClick={() => { save(deleteTopic(rows, sel)); setSel(null); setEdit(false); }}>{tr('ws.p6bp4.delete')}</button>
+            <button type="button" disabled={ro || !cur} data-testid="p6bp4-topic-del" onClick={() => setAsk('notebook.delete')}>{tr('ws.p6bp4.delete')}</button>
           </div>
         </div>
         <div className="p6bp4-main">
@@ -50,6 +52,7 @@ export default function Notebook({ app }) {
           </div>
         </div>
       </div>
+      {ask ? <Confirm action={ask} onAnswer={(yes) => { setAsk(false); if (yes) { save(deleteTopic(rows, sel)); setSel(null); setEdit(false); } }} /> : null}
       {ro ? <div className="p6bp4-note">{tr('ws.insp.read_only')}</div> : null}
     </div>
   );
