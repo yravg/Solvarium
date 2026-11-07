@@ -51,7 +51,7 @@ Totals for CH01-CH06: 63 rows, 2 built, 11 partial, 50 new.
 | CHS-024 | New | Model row: vendor mark, name, vendor badge, Premium badge, Vision tag, cost meter 1 to 3 bars (credits mode only) | DM SV-PICK-05, CMP-07 |  |  | design only; vendor marks are letter tiles, no third-party logos |
 | CHS-025 | New | Compare ON: "Choose 2-4 models", counter n/4, checkboxes, first two preselected, 5th blocked with "Up to 4 models", chip "3 models selected" | DM SV-PICK-06, CMP-04 |  |  | design only |
 | CHS-026 | New | Compare OFF restores the last single model (or Auto); Skill and web search come back | DM SV-PICK-06 |  |  | design only |
-| CHS-027 | New | Locked row (Free + Premium, credits mode): lock glyph, click opens "Top up to unlock" | DM 5, CMP-07 |  |  | design only |
+| CHS-027 | New | Locked row (Free + Premium, credits mode): lock glyph, click opens "Upgrade to unlock" (See plans, Use my API key) | DM 5, CMP-07 |  |  | design only |
 | CHS-028 | New | BYOK picker: only models the key can serve, no cost meter, footer "Some models need a different provider key" | DM 6.3, CMP-03 |  |  | design only |
 | CHS-029 | Partial | Attach: schedule files today, images when a vision model is chosen (disabled with a tooltip otherwise; limits by plan, 413 attachment_limit) | DM SV-COMP-04, CMP-13 | Attach for schedule files (home-cmp-attach, ACCEPT list) | image attach, the vision rule, plan limits | checked in app 2026-11-07: the hidden file input accepts .xer .xlsx .xlsm .json .xml .p6xml .sprj .sm .txt .csv, no image types |
 | CHS-030 | New | Skill menu "Choose skill": six rows plus All skills… (14 presets from app/src/agent/presets.js), the selected skill is a preset id, never editable text | DM SV-SKILL-01, 7.1 |  |  | design only |
