@@ -6,6 +6,7 @@ import { panelLocked, selectedActivity } from './generalStatus.js';
 import { projectShort } from './tabs.js';
 import ColumnChooser from './ColumnChooser.jsx';
 import { ACCRUAL, actPct, addExpense, colsOf, commitExpenses, deleteExpense, derived, patchExpense, projectExpenseCount } from './w5.js';
+import Confirm from './Confirm.jsx';
 
 addStrings(strings);
 
@@ -44,6 +45,7 @@ export default function Expenses({ app }) {
   const act = selectedActivity(project, selectedIds(app));
   const locked = panelLocked(project, selectedIds(app), api.role());
   const [pick, setPick] = useState('');
+  const [ask, setAsk] = useState(false);
   const [open, setOpen] = useState(false);
   const [tick, setTick] = useState(0);
   const sel = api.prefs('P6BP').get(spec.pref, spec.defaults);
@@ -61,7 +63,7 @@ export default function Expenses({ app }) {
     <div className="ws-bp-main" data-testid="p6bp-expenses" data-rev={tick} style={{ padding: 8, minHeight: 0 }}>
       <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
         <button type="button" className="btn sm" disabled={locked} data-testid="p6bp-exp-add" onClick={() => go(addExpense(exp))}>{tr('ws.p6bp5.add')}</button>
-        <button type="button" className="btn sm" disabled={locked || !pick} data-testid="p6bp-exp-del" onClick={() => { go(deleteExpense(exp, pick)); setPick(''); }}>{tr('ws.p6bp5.delete')}</button>
+        <button type="button" className="btn sm" disabled={locked || !pick} data-testid="p6bp-exp-del" onClick={() => setAsk('expenses.delete')}>{tr('ws.p6bp5.delete')}</button>
         <button type="button" className="btn sm" disabled={locked} data-testid="p6bp-exp-cols" onClick={() => setOpen(true)}>{tr('ws.p6bp.columns', { grid: tr('ws.p6bp.tab.expenses') })}</button>
       </div>
       <div style={{ overflow: 'auto' }}>
@@ -78,6 +80,7 @@ export default function Expenses({ app }) {
         </table>
       </div>
       {open ? <ColumnChooser catalogue={spec.catalogue} selected={fields} defaults={spec.defaults} onClose={() => setOpen(false)} onApply={(next) => { api.prefs('P6BP').set(spec.pref, next); setTick((n) => n + 1); }} /> : null}
+      {ask ? <Confirm action={ask} onAnswer={(yes) => { setAsk(false); if (yes) { go(deleteExpense(exp, pick)); setPick(''); } }} /> : null}
     </div>
   );
 }

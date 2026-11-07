@@ -241,6 +241,8 @@ jobs:
       - run: npm run test:p6bp-6
       # P6 activity-table layouts (P6BP-150..173)
       - run: npm run test:p6bp-7
+      # Remove prompts, Add Role and Assign by Role (P6BP-200..202)
+      - run: npm run test:p6bp-13a
       # Old bottom panel beside Activity Details (owner item 1)
       - run: npm run test:p6bp-dock2
       # Import a P6 layout file (P6BP-302, 303, 306)
