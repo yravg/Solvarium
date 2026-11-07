@@ -107,12 +107,12 @@ const aside = (id, { must, motion, stories, where, open = [] }) => `<div class="
 <div class="card" style="grid-area:s"><span class="lbl">Stories</span><div class="stories">${stories.map(([sid, st, tx, src, ex, mi]) => `<div class="sto"><div class="sti"><span class="sid">${sid}</span><span class="srcl">${src}</span><span class="stat ${st}">${STAT[st]}</span></div><span class="stt">${tx}</span>${st === 'partial' ? `<span class="gap"><b>Exists:</b> ${ex}. <b>Missing:</b> ${mi}.</span>` : ''}</div>`).join('')}</div></div>
 <div class="card" style="grid-area:c"><span class="lbl">Where it lives</span><div class="where">${where.map(x => `<span>${x}</span>`).join('')}${open.length ? `<span class="lbl" style="margin-top:6px">Open owner decisions</span>${open.map(x => `<span>${x}</span>`).join('')}` : ''}</div></div>
 </div>`;
-function mkBoard({ id, slug, name, title, ext, lives, states, winH = 1330, h, must, motion, stories, where, open }) {
+function mkBoard({ id, slug, name, title, ext, lives, states, winH = 0, h, must, motion, stories, where, open }) {
   stories.forEach(([sid, st, tx, src, ex, mi]) => STORIES.push({ id: sid, st, t: tx, today: ex, miss: mi, src, board: id }));
   const s = states[0].id;
   const hd = `<div class="hd"><div class="hdt"><span class="ey"><span class="tier">Agentic runs</span>${id} · CHS · ${name.toUpperCase()}</span><h1 class="ttl">${title}</h1><p class="ext"><b>Extends:</b> ${ext}</p><p class="ext"><b>Lives in:</b> ${lives}</p></div><div class="vw vs" role="group" aria-label="States">${states.map(v => `<button type="button" aria-pressed="{{is_${v.id}}}" onClick="{{go_${v.id}}}">${v.label}</button>`).join('')}</div></div>`;
   const swaps = states.map(v => `<sc-if value="{{is_${v.id}}}" hint-placeholder-val="{{ ${v.id === s ? 'true' : 'false'} }}">${v.html}</sc-if>`).join('\n');
-  const body = `<div class="board" style="height:${h}px">${hd}<div class="win" style="height:${winH}px">\n${swaps}\n</div>${aside(id, { must, motion, stories, where, open })}</div>`;
+  const body = `<div class="board" style="height:${h}px">${hd}<div class="win" style="height:${winH ? winH + "px" : "auto"}">\n${swaps}\n</div>${aside(id, { must, motion, stories, where, open })}</div>`;
   const logic = `state = { v: '${s}' };\nrenderVals() {\nconst v = this.state.v;\nreturn { ${states.map(x => `is_${x.id}: v === '${x.id}', go_${x.id}: () => this.setState({ v: '${x.id}' })`).join(', ')} };\n}`;
   const html = page(`${id} ${name}`, body, logic, 1640, h).replace('<link rel="stylesheet" href="chat.css">', '<link rel="stylesheet" href="chat.css">\n<link rel="stylesheet" href="agentic.css">');
   return { id, slug, title: `${id} · ${name}`, tier: 'Agentic runs', html, logic, h };
@@ -151,19 +151,19 @@ const ch18 = (() => {
     ext: 'The Home thread reply and the Assist thread (processing steps, steps.js; Stop; Retry line). Keeps Back, Open in Assist, New question and Accept / Reject unchanged.',
     lives: 'Home thread under the question, and the same blocks in the Assist drawer. A run with one tool shows only the step line; the plan, tree and trace open for runs with several.',
     states: [{ id: 'plan', label: 'Plan review', html: plan }, { id: 'run', label: 'Running', html: running }, { id: 'tools', label: 'Tool calls', html: tools }, { id: 'tree', label: 'Agent tree', html: tr }, { id: 'trace', label: 'Trace', html: trace }, { id: 'fail', label: 'Failed step', html: fail }],
-    h: 2360,
+    h: 2340,
     must: ['A plan card before a multi-step run: numbered steps, each with its tool, tier chip (T0 read, T1 propose, T2 commit, T3 export or send), a time estimate and the credits.', 'Run plan, Edit plan, reorder, remove and add step; Stop while it runs.', 'Live state per step: waiting, running, done with time, failed with the error and Retry from here.', 'A thinking block with a timeline and source chips (activities read), foldable.', 'Tool calls grouped in one card; each row opens to input, output, tier and gate result.', 'An agent tree when several agents work: role, state, task, tools, credits, time; Activity, Steer, Stop this agent.', 'A trace waterfall of the run: spans by depth on a time axis, slowest tagged, credits per span.', 'The model never edits the schedule: the last step is a proposal with Accept and Reject (CH19).'],
     motion: [['Step done', 'The ring fills teal and the check draws in 420 ms, ease (.32,.72,.24,1). From agent-plan.'], ['Running step', 'The spinner turns 900 ms linear; the label shimmers every 1.4 s. From thinking-state.'], ['Timeline item', 'Each line rises 6 px and fades in 360 ms, 120 ms apart; the live dot pulses once a second.'], ['Tree node', 'Rises 6 px in 360 ms; the connector draws from the parent in 420 ms. From agent-tree.'], ['Trace bar', 'Grows from its start in 520 ms, 40 ms apart; a running bar carries a light sweep. From trace-waterfall.']],
     stories: [
-      ['CHS-400', 'new', 'Plan card before a multi-step run: edit, reorder, Run plan', SRC + ' · agent-plan', '', ''],
-      ['CHS-401', 'partial', 'Live step list while the agent works', SRC + ' · agent-plan', 'agent/steps.js processing steps with a label and a state', 'tool and tier per step, time per step, done / failed marks in the thread'],
-      ['CHS-402', 'partial', 'Stop a running plan and keep finished steps', SRC, 'agent/turn.js openTurn and the Stop button end the turn', 'steps that stay after Stop; credits used only'],
-      ['CHS-403', 'new', 'Thinking block with a timeline and source chips', SRC + ' · thinking-state', '', ''],
-      ['CHS-404', 'partial', 'Tool call card: name, tier, input, output, gate result', SRC + ' · tool-call-card', 'agent/tiers.js tiers T0 to T3 and toolGate; state/agentChat.js asks the gate', 'a card in the thread, input and output view, Copy'],
-      ['CHS-405', 'new', 'Agent tree: planner and sub-agents with state, credits and time', SRC + ' · agent-tree', '', ''],
-      ['CHS-406', 'new', 'Activity popover on a node with Steer and Stop this agent', SRC + ' · agent-tree', '', ''],
-      ['CHS-407', 'new', 'Trace waterfall of a run with span detail', SRC + ' · trace-waterfall', '', ''],
-      ['CHS-408', 'partial', 'A failed step stops the plan; Retry from here', SRC, 'the Retry line on a failed reply (HomeTab.jsx)', 'retry from the failed step only, keeping earlier steps'],
+      ['CHS-500', 'new', 'Plan card before a multi-step run: edit, reorder, Run plan', SRC + ' · agent-plan', '', ''],
+      ['CHS-501', 'partial', 'Live step list while the agent works', SRC + ' · agent-plan', 'agent/steps.js processing steps with a label and a state', 'tool and tier per step, time per step, done / failed marks in the thread'],
+      ['CHS-502', 'partial', 'Stop a running plan and keep finished steps', SRC, 'agent/turn.js openTurn and the Stop button end the turn', 'steps that stay after Stop; credits used only'],
+      ['CHS-503', 'new', 'Thinking block with a timeline and source chips', SRC + ' · thinking-state', '', ''],
+      ['CHS-504', 'partial', 'Tool call card: name, tier, input, output, gate result', SRC + ' · tool-call-card', 'agent/tiers.js tiers T0 to T3 and toolGate; state/agentChat.js asks the gate', 'a card in the thread, input and output view, Copy'],
+      ['CHS-505', 'new', 'Agent tree: planner and sub-agents with state, credits and time', SRC + ' · agent-tree', '', ''],
+      ['CHS-506', 'new', 'Activity popover on a node with Steer and Stop this agent', SRC + ' · agent-tree', '', ''],
+      ['CHS-507', 'new', 'Trace waterfall of a run with span detail', SRC + ' · trace-waterfall', '', ''],
+      ['CHS-508', 'partial', 'A failed step stops the plan; Retry from here', SRC, 'the Retry line on a failed reply (HomeTab.jsx)', 'retry from the failed step only, keeping earlier steps'],
     ],
     where: ['Home thread: <code>app/src/views/HomeTab.jsx</code>; Assist: the Assist drawer (<code>AgentTab.jsx</code>). Steps: <code>app/src/agent/steps.js</code>. Tiers and gate: <code>app/src/agent/tiers.js</code>.', 'Stop: <code>app/src/agent/turn.js</code> (<code>openTurn</code>).', 'Source components (E:/dev/yravgUIUX/src/own/components): <code>agent-plan</code>, <code>thinking-state</code>, <code>tool-call-card</code>, <code>agent-tree</code>, <code>trace-waterfall</code>.', 'Approval and steering: CH19. Answers and changes: CH20.'],
     open: ['Sub-agent names (Scheduler, Health checker, Reporter) are sample roles; the real roster is <code>agent/roster.js</code>.'],
@@ -222,16 +222,16 @@ const ch19 = (() => {
     ext: 'The Accept / Reject proposal card in the Home thread and the composer. Keeps the composer, Stop and credits chip unchanged.',
     lives: 'Home thread and the Assist drawer. The autonomy dial sits in the composer menu next to the Accept / Auto switch.',
     states: [{ id: 'steer', label: 'Steer a run', html: s1 }, { id: 'applied', label: 'Note applied', html: s2 }, { id: 'approve', label: 'Approval', html: s3 }, { id: 'resolved', label: 'Resolved', html: s4 }, { id: 'perm', label: 'Permission', html: s5 }, { id: 'dial', label: 'Autonomy', html: s6 }],
-    h: 2360,
+    h: 1900,
     must: ['A note box that stays open while the agent runs; queued notes with Apply now and remove; the tag shows when a note landed.', 'Pause and Stop in the run header.', 'An approval card: title, impact rows (from, to, change), the tier, Edit, Reject (Esc), Accept (Enter).', 'A resolved row with the result and Undo, or “nothing changed” with Reopen.', 'A permission card for anything T3: what is sent, to whom, what is left out; scope once or this chat; Always never offered.', 'An autonomy dial with three stops and the tool list by tier, with what asks you.', 'The model never edits the schedule: even Auto-apply only runs proposals through normalizeArgs and resolveEditIntent.'],
     motion: [['Queued note', 'Drops in 14 px and fades, 620 ms; Apply now pulses the chip once.'], ['Approval card', 'Rises 6 px in 360 ms; on Accept it collapses to the resolved row in 240 ms.'], ['Permission list', 'Items rise 40 ms apart.'], ['Dial change', 'The pill slides 180 ms; the tool rows re-label at once.']],
     stories: [
-      ['CHS-409', 'new', 'Queue a note while the agent works; it lands at the next step', SRC + ' · agent-steering', '', ''],
-      ['CHS-410', 'partial', 'Pause or Stop a run from its header', SRC + ' · agent-steering', 'Stop ends the turn (agent/turn.js openTurn)', 'Pause, and finished steps kept after Stop'],
-      ['CHS-411', 'partial', 'Approval card with impact rows, Edit, Reject, Accept', SRC + ' · approval-card', 'Accept and Reject on a proposal; modes accept and auto (agent/autoApply.js)', 'impact rows, tier chip, Edit, keyboard Enter and Esc'],
-      ['CHS-412', 'partial', 'Resolved row with Undo after Accept, Reopen after Reject', SRC + ' · approval-card', 'a version is saved before an applied proposal', 'the one-row result with Undo and Reopen in the thread'],
-      ['CHS-413', 'partial', 'Permission card for anything that leaves the app (T3)', SRC + ' · permission-request', 'tiers.js T3 export or send and toolGate; the model is capped at T1', 'a card that shows what is sent and to whom'],
-      ['CHS-414', 'partial', 'Autonomy dial: ask first, propose and accept, auto-apply small', SRC + ' · autonomy-dial', 'two modes accept and auto, AUTO_APPLY_MAX 50 (agent/autoApply.js)', 'the Ask first stop and the dial with the tier list'],
+      ['CHS-509', 'new', 'Queue a note while the agent works; it lands at the next step', SRC + ' · agent-steering', '', ''],
+      ['CHS-510', 'partial', 'Pause or Stop a run from its header', SRC + ' · agent-steering', 'Stop ends the turn (agent/turn.js openTurn)', 'Pause, and finished steps kept after Stop'],
+      ['CHS-511', 'partial', 'Approval card with impact rows, Edit, Reject, Accept', SRC + ' · approval-card', 'Accept and Reject on a proposal; modes accept and auto (agent/autoApply.js)', 'impact rows, tier chip, Edit, keyboard Enter and Esc'],
+      ['CHS-512', 'partial', 'Resolved row with Undo after Accept, Reopen after Reject', SRC + ' · approval-card', 'a version is saved before an applied proposal', 'the one-row result with Undo and Reopen in the thread'],
+      ['CHS-513', 'partial', 'Permission card for anything that leaves the app (T3)', SRC + ' · permission-request', 'tiers.js T3 export or send and toolGate; the model is capped at T1', 'a card that shows what is sent and to whom'],
+      ['CHS-514', 'partial', 'Autonomy dial: ask first, propose and accept, auto-apply small', SRC + ' · autonomy-dial', 'two modes accept and auto, AUTO_APPLY_MAX 50 (agent/autoApply.js)', 'the Ask first stop and the dial with the tier list'],
     ],
     where: ['Approval: <code>app/src/agent/autoApply.js</code> (modes, <code>AUTO_APPLY_MAX</code>), <code>app/src/agent/tiers.js</code> (<code>toolGate</code>, <code>CALLER_MAX</code>).', 'Edits only through <code>normalizeArgs</code> then <code>agent.resolveEditIntent</code> (agent/CLAUDE.md).', 'Source components: <code>agent-steering</code>, <code>approval-card</code>, <code>permission-request</code>, <code>autonomy-dial</code>.', 'Agent run: CH18. Answers and changes: CH20.'],
     open: ['Should Ask first show the plan card for every run, or only for runs with more than one proposal?'],
@@ -286,17 +286,17 @@ const ch20 = (() => {
     ext: 'The Skedy reply in the Home thread and Assist (reply text, sources.js number links, thumbs, follow-up question cards). Keeps Stop and the composer.',
     lives: 'Home thread and Assist. The change summary and the diff sit above the Accept card of CH19.',
     states: [{ id: 'stream', label: 'Streaming', html: a1 }, { id: 'done', label: 'Answer', html: a2 }, { id: 'cite', label: 'Citation', html: a3 }, { id: 'summary', label: 'Change summary', html: a4 }, { id: 'diff', label: 'Inline diff', html: a5 }, { id: 'applied', label: 'Applied', html: a6 }],
-    h: 2360,
+    h: 2000,
     must: ['A streamed answer with the scope it reads (schedule, check, run) and a Stop button.', 'Numbered citations in the text that match source chips; hover shows the source line.', 'Follow-ups, thumbs, Copy and Retry, and the model, time and credits used.', 'A change summary: what moves, by how much, what checks and credits it affects.', 'An inline diff of the proposed dates with accept or reject per change, and Accept all.', 'After Accept: new values only, a count and one Undo.', 'The model never edits the schedule: the diff is a proposal shown, not a change made.'],
     motion: [['Streaming', 'Text appears as it arrives; the caret pulses 900 ms; scope cards rise 80 ms apart.'], ['Citation', 'Number and chip light up together; the preview rises in 260 ms.'], ['Summary row', 'Rows rise 60 ms apart in 360 ms.'], ['Diff', 'A changed date gets a 2 px teal ring while its Accept / Reject bubble is open.']],
     stories: [
-      ['CHS-415', 'partial', 'Streamed answer with a scope line and Stop', SRC + ' · ai-answer', 'reply with Stop (agent/turn.js openTurn); processing steps (agent/steps.js)', 'scope cards and the sources-read count'],
-      ['CHS-416', 'partial', 'Numbered citations that link to a source line on hover', SRC + ' · cited-answer', 'numbers linked to sources (agent/sources.js)', 'source chips and the hover preview'],
-      ['CHS-417', 'partial', 'Follow-ups, thumbs, Copy, Retry and the cost footer', SRC + ' · ai-answer', 'question cards and thumbs (agent/agentCards.js), Retry line on a failed reply', 'Copy and the model, time and credits footer'],
-      ['CHS-418', 'new', 'Change summary before Accept', SRC + ' · change-summary', '', ''],
-      ['CHS-419', 'new', 'Inline diff of proposed dates', SRC + ' · inline-diff', '', ''],
-      ['CHS-420', 'new', 'Accept or reject one change inside a proposal', SRC + ' · inline-diff', '', ''],
-      ['CHS-421', 'partial', 'Applied state with one Undo for the whole proposal', SRC + ' · inline-diff', 'a version is saved before an applied proposal', 'the Undo button in the thread'],
+      ['CHS-515', 'partial', 'Streamed answer with a scope line and Stop', SRC + ' · ai-answer', 'reply with Stop (agent/turn.js openTurn); processing steps (agent/steps.js)', 'scope cards and the sources-read count'],
+      ['CHS-516', 'partial', 'Numbered citations that link to a source line on hover', SRC + ' · cited-answer', 'numbers linked to sources (agent/sources.js)', 'source chips and the hover preview'],
+      ['CHS-517', 'partial', 'Follow-ups, thumbs, Copy, Retry and the cost footer', SRC + ' · ai-answer', 'question cards and thumbs (agent/agentCards.js), Retry line on a failed reply', 'Copy and the model, time and credits footer'],
+      ['CHS-518', 'new', 'Change summary before Accept', SRC + ' · change-summary', '', ''],
+      ['CHS-519', 'new', 'Inline diff of proposed dates', SRC + ' · inline-diff', '', ''],
+      ['CHS-520', 'new', 'Accept or reject one change inside a proposal', SRC + ' · inline-diff', '', ''],
+      ['CHS-521', 'partial', 'Applied state with one Undo for the whole proposal', SRC + ' · inline-diff', 'a version is saved before an applied proposal', 'the Undo button in the thread'],
     ],
     where: ['Answers: <code>app/src/agent/sources.js</code>, <code>agentCards.js</code>, <code>turn.js</code>. Proposals: <code>app/src/agent/autoApply.js</code>.', 'Source components: <code>ai-answer</code>, <code>cited-answer</code>, <code>change-summary</code>, <code>inline-diff</code>.', 'Agent run: CH18. Approval: CH19.'],
     open: ['Per-change accept needs the proposal split into independent edits; today a proposal is applied whole.'],
