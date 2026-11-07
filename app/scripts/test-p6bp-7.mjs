@@ -19,7 +19,7 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 
 eq(Object.keys(strings.en).sort(), Object.keys(strings.id).sort(), 'English and Indonesian have the same ws.p6bp7 keys');
 ok(OPEN_FILTERS.includes('normal'), 'the filter list includes Normal');
-eq(L.SKIPPED.map(s => s.id), ['P6BP-162'], 'the remaining-labor date grid stays skipped');
+eq(L.SKIPPED.map(s => s.id), [], 'every P6BP-7 row is built (P6BP-162 moved to test:p6bp-162)');
 
 const wbs = L.presetById('p6-wbs'), chart = L.presetById('p6-gantt'), sch = L.presetById('p6-schedule');
 eq(wbs.columns.map(c => [c.key, c.w]), [['id', 91], ['name', 178], ['sd', 78], ['fd', 67]], 'Classic WBS columns and widths');
@@ -107,4 +107,3 @@ ok(view.includes('layCellsOf') && view.includes('gtLayOn'), 'the Gantt view fill
 ok(tab.includes('gtLayOn'), 'the Gantt table paints the preset columns');
 
 console.log('test-p6bp-7: ' + n + ' checks');
-console.log('skipped P6BP-162 (no remaining-labor date grid)');

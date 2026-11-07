@@ -1,4 +1,4 @@
-// P6 TASK fields the day grid stores and the panel edits. engine.js does not read them (D6).
+// P6 TASK fields the day grid stores and the panel edits. engine.js does not read them (D6); the expected finish sets the remaining duration (p6Alias.js, P6BP-220).
 // xer.js applies fieldsFromRow while it builds each activity (before the p6 bag is stripped) and taskPatch
 // in writeBackXER after the source-copy of task_type / duration_type / complete_pct_type / phys / KEEP_TASK.
 // A date patch is { day } (day index). The exporter stamps it, keeping the source text when it is the same day.

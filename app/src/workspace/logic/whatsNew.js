@@ -54,12 +54,16 @@ export const RELEASES = [
       t('gantt', 'ws-status', 'Portfolio, access, baseline, user and database sit on the status bar.')),
   ] },
   { id: 'p6bp-w7', date: '2026-11-07', title: 'P6 layouts', entries: [
-    gap(e('P6BP-W7', 'new', 'Classic WBS, Gantt Chart and Classic Schedule', 'Three built-in layouts set the activity columns, widths, WBS grouping and band colours, and the bottom panel. Filter Normal shows every activity.',
-      t('gantt', 'hdr-preset', 'Pick Classic WBS, Gantt Chart or Classic Schedule.')), 'The remaining-labor date grid is not in this pass.'),
+    e('P6BP-W7', 'new', 'Classic WBS, Gantt Chart and Classic Schedule', 'Three built-in layouts set the activity columns, widths, WBS grouping and band colours, and the bottom panel. Filter Normal shows every activity.',
+      t('gantt', 'hdr-preset', 'Pick Classic WBS, Gantt Chart or Classic Schedule.')),
+    e('P6BP-162', 'new', 'Remaining labor units', 'The Classic Schedule layout shows a date grid of remaining labor units per day, week or month under the Gantt, read from the resource-levelled plan; WBS bands total their children. The Gantt options switch it on in any layout.',
+      t('gantt', 'gt-remain-grid', 'The Remaining Labor Units grid sits under the Gantt rows, aligned to its timescale.')),
   ] },
   { id: 'p6bp-w3', date: '2026-11-07', title: 'Activity details', entries: [
     gap(e('p6bp-res', 'new', 'Assignments and relationships', 'The activity details list each resource assignment on its own row, and the predecessor, successor and relationship grids edit the link type and lag.',
       t('gantt', 'p6bp-res-grid', 'Each assignment is its own row. Predecessors, successors and relationships sit beside it.')), 'The grids mount in the activity details dock when that frame is on main.'),
+    gap(e('P6BP-220', 'new', 'P6 expected finish schedules', 'With Use Expected Finish Dates on, an imported or edited expected finish sets the remaining duration, so the schedule moves like P6. The P6 minute CPM restarts a suspended activity at its resume date. Duration type, percent type and suspend on the day grid stay stored.',
+      t('gantt', 'p6bp-exp', 'Set the expected finish; the remaining duration follows it.')), 'Suspend and resume do not move the day grid yet.'),
   ] },
   { id: 'p6bp', date: '2026-11-07', title: 'P6 Activity Details', entries: [
     e('P6BP-W1', 'new', 'P6 Activity Details: Customize tabs, header with Prev / Next', 'The bottom panel lists the P6 Activity Details tabs in the order you choose. Each activity tab has Previous and Next, and the activity id and name save as one undo step.',

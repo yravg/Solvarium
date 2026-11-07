@@ -25,7 +25,7 @@ const KEY = 'airl.ws.layout';
 const store = () => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch (e) { return null; } };
 const layLabel = (p, tip) => tr(p.p6 ? 'ws.p6bp7.' + (tip ? 'tip_' : 'lay_') + p.id.replace(/-/g, '_') : 'ws.v3q.lay_' + p.id + (tip ? '' : '_s'));
 const BUILTIN_NAMES = () => LAYOUTS.flatMap(p => [p.id, layLabel(p)]);
-const GKEYS = ['layCols', 'colW', 'structure', 'wbs', 'sortKey', 'sortDir', 'groupTotals', 'groupShow', 'bandColors', 'bandPalette', 'openFilter', 'view', 'layoutId', 'rowH'];
+const GKEYS = ['layCols', 'colW', 'structure', 'wbs', 'sortKey', 'sortDir', 'groupTotals', 'groupShow', 'bandColors', 'bandPalette', 'openFilter', 'view', 'layoutId', 'rowH', 'remainGrid'];
 const sliceOf = (g, b) => {
   g = g || {}; b = b || {};
   const p6 = b.p6 || {};
