@@ -22,12 +22,16 @@ export default function Udf({ app }) {
   const a = pickedActivity(app.project, ids);
   const api = app.wsApi();
   const prefs = api && api.prefs ? api.prefs('P6BP') : { get: (_k, d) => d, set: () => {} };
-  const [hide, setHide] = useState(() => !!prefs.get('udfHideEmpty', false));
+  const storedHide = !!prefs.get('udfHideEmpty', false);
+  const [hide, setHide] = useState(storedHide);
+  if (hide !== storedHide) setHide(storedHide);
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [pick, setPick] = useState({ side: '', name: '' });
   const [popup, setPopup] = useState('');
-  const [chosen, setChosen] = useState(() => prefs.get('udfSelected', []) || []);
+  const storedChosen = prefs.get('udfSelected', []) || [];
+  const [chosen, setChosen] = useState(storedChosen);
+  if (chosen.join('\0') !== storedChosen.join('\0')) setChosen(storedChosen.slice());
   if (!a) return <div className="p6bp-locked" data-testid="bp-no-sel" aria-disabled="true">{ids.length > 1 ? tr('ws.bp.sel_many', { n: ids.length }) : tr('ws.bp.sel_none')}</div>;
   const ro = api.role() === 'viewer';
   const all = udfRows(app.project, a.id);
@@ -39,9 +43,11 @@ export default function Udf({ app }) {
     else api.setExt('F16', f16Value((app.project.ext || {}).F16, a.id, r.name, raw), 'User field');
   };
   const keep = (next) => { setChosen(next); prefs.set('udfSelected', next); };
+  const widths = prefs.get('udfWidths', {}) || {};
   return (
     <div className="p6bp4" data-testid="p6bp4-udf">
       <table className="ws-bp-table" data-testid="p6bp4-udf-grid">
+        <colgroup>{UDF_GRID.map((f, i) => <col key={f} style={widths['COL' + i] ? { width: widths['COL' + i] + 'px' } : undefined} />)}</colgroup>
         <thead><tr>{UDF_GRID.map(f => <th key={f}>{cap(f)}</th>)}</tr></thead>
         <tbody>
           {rows.map(r => (
