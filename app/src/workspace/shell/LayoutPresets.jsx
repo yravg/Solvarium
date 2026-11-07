@@ -13,6 +13,7 @@ import { setRibbon, readRibbon } from '../logic/ribbonPref.js';
 import { LAYOUTS, layoutPatch, snapshot, saveCustom, renameCustom, deleteCustom, readCustom, writeCustom, layoutOpenDecision } from '../logic/layoutPresets.js';
 import { useDialog } from '../p6bp/dlg.js';
 import { G } from './glyphs.jsx';
+import HelpDot from '../../help/HelpDot.jsx';
 import { bestEffort } from '../../util/safe.js';
 addStrings(p6bp10); // the menu can open before the late string chunk arrives
 addStrings(p6bp11);
@@ -43,7 +44,7 @@ export default function LayoutPresets({ app, tabs }) {
   const [open, setOpen] = React.useState(null); // { x, y } or null
   const [custom, setCustom] = React.useState(() => readCustom(store()));
   const [form, setForm] = React.useState(null); // { id: '' (new) | template id (rename), name, error } or null
-  const btn = React.useRef(null), menu = React.useRef(null), fileRef = React.useRef(null);
+  const btn = React.useRef(null), menu = React.useRef(null), fileRef = React.useRef(null), box = React.useRef(null);
   const saved = React.useRef(null);
   const picking = React.useRef(false);
   const sources = React.useRef({});
@@ -111,29 +112,33 @@ export default function LayoutPresets({ app, tabs }) {
     const r = btn.current && btn.current.parentNode && btn.current.parentNode.getBoundingClientRect();
     if (r) setOpen({ x: r.left, y: r.bottom + 4 });
   };
+  const applyBytes = (buf) => {
+    const parsed = parsePlf(new Uint8Array(buf));
+    const layout = layoutFromPlf(parsed);
+    if (parsed.error || layout.error) { showErr(parsed.error && /5 MB/.test(parsed.error) ? 'big' : 'err'); return; }
+    const patch = layoutPatchFromPlf(layout);
+    if (!patch) { showErr('err'); return; }
+    setImpErr('');
+    const name = (layout.name || '').trim() || 'Layout';
+    const snap = snapshot({ panels: getPanels().all(), ribbon: readRibbon(), tab: app.state.tab });
+    const r = saveCustom(custom, name, snap, BUILTIN_NAMES());
+    let id = r.id, list = r.list;
+    if (r.error === 'dup') { const hit = custom.find(t => t.name.trim().toLowerCase() === name.toLowerCase()); id = hit ? hit.id : ''; list = custom; }
+    else if (r.error) { id = ''; list = custom; }
+    if (id) { sources.current[id] = layout; if (list !== custom) persist(list); delete savedView.current[id]; }
+    else sources.current[''] = layout;
+    applyPatch(id, patch);
+  };
   const onFile = (e) => {
     const f = e.target.files && e.target.files[0];
     e.target.value = '';
     picking.current = false;
     if (!f) return;
     if (f.size > 5 * 1024 * 1024) { showErr('big'); return; }
-    f.arrayBuffer().then((buf) => {
-      const parsed = parsePlf(new Uint8Array(buf));
-      const layout = layoutFromPlf(parsed);
-      if (parsed.error || layout.error) { showErr(parsed.error && /5 MB/.test(parsed.error) ? 'big' : 'err'); return; }
-      const patch = layoutPatchFromPlf(layout);
-      if (!patch) { showErr('err'); return; }
-      setImpErr('');
-      const name = (layout.name || '').trim() || 'Layout';
-      const snap = snapshot({ panels: getPanels().all(), ribbon: readRibbon(), tab: app.state.tab });
-      const r = saveCustom(custom, name, snap, BUILTIN_NAMES());
-      let id = r.id, list = r.list;
-      if (r.error === 'dup') { const hit = custom.find(t => t.name.trim().toLowerCase() === name.toLowerCase()); id = hit ? hit.id : ''; list = custom; }
-      else if (r.error) { id = ''; list = custom; }
-      if (id) { sources.current[id] = layout; if (list !== custom) persist(list); delete savedView.current[id]; }
-      else sources.current[''] = layout;
-      applyPatch(id, patch);
-    }).catch(() => showErr('err'));
+    f.arrayBuffer().then(applyBytes).catch(() => showErr('err'));
+  };
+  const onSample = () => {
+    fetch('/samples/p6-layout-sample.plf').then(r => { if (!r.ok) throw new Error('sample'); return r.arrayBuffer(); }).then(applyBytes).catch(() => showErr('err'));
   };
   const startPick = () => { picking.current = true; if (fileRef.current) fileRef.current.click(); };
   const answer = (choice) => {
@@ -151,6 +156,7 @@ export default function LayoutPresets({ app, tabs }) {
         persist(custom.map(t => (t.id === cur ? { ...t, ...snap } : t)));
       }
     }
+    if (pending.sample) { onSample(); return; }
     if (pending.file) { startPick(); return; }
     apply(pending.id);
   };
@@ -181,6 +187,12 @@ export default function LayoutPresets({ app, tabs }) {
     a.remove();
     URL.revokeObjectURL(a.href);
     close();
+  };
+  const openPlf = (which) => {
+    if (which === 'export') { onExport(); return; }
+    setImpErr('');
+    if (isDirty()) { close(); setAsk(which === 'sample' ? { sample: true } : { file: true }); return; }
+    if (which === 'sample') onSample(); else startPick();
   };
   const close = () => { setOpen(null); setForm(null); };
   const persist = (list) => { setCustom(list); writeCustom(store(), list); };
@@ -224,8 +236,10 @@ export default function LayoutPresets({ app, tabs }) {
   }, [cur]);
   React.useEffect(() => { // the View menu's "Presenting" row asks for a layout by name
     const f = (e) => requestOpen(e.detail);
+    const plf = (e) => openPlf(e.detail);
     window.addEventListener('ws-apply-layout', f);
-    return () => window.removeEventListener('ws-apply-layout', f);
+    window.addEventListener('ws-plf', plf);
+    return () => { window.removeEventListener('ws-apply-layout', f); window.removeEventListener('ws-plf', plf); };
   });
   React.useEffect(() => {
     const onKey = (e) => {
@@ -245,12 +259,44 @@ export default function LayoutPresets({ app, tabs }) {
   }, [open]);
   const curPreset = LAYOUTS.find(p => p.id === cur);
   const curName = curPreset ? layLabel(curPreset) : (custom.find(t => t.id === cur) || {}).name || '';
+  const layWord = tr('ws.p6bp11.word');
+  // The word sits in the tab row. Hide it when that row would pass the header edge (tight at 1500 px, and again just above 1600 where group padding grows).
+  React.useLayoutEffect(() => {
+    const el = box.current, row = el && el.closest('.gt-tabs'), lab = el && el.querySelector('.lay-word');
+    if (!row || !lab) return undefined;
+    const slack = () => {
+      const edge = row.getBoundingClientRect().right + 1;
+      let s = Infinity;
+      for (const c of row.children) {
+        const b = c.getBoundingClientRect();
+        if (b.width > 0) s = Math.min(s, edge - b.right);
+      }
+      return s;
+    };
+    const free = () => { const sp = row.querySelector(':scope > .spacer'); return sp ? sp.getBoundingClientRect().width : slack(); };
+    const fit = () => {
+      if (!lab.hidden) {
+        lab.dataset.w = String(Math.ceil(lab.getBoundingClientRect().width));
+        if (slack() < 0) lab.hidden = true; // the right cluster is pinned to the edge; only the middle spacer can give the word room
+        return;
+      }
+      if (free() >= (Number(lab.dataset.w) || 0) + 4) lab.hidden = false;
+    };
+    fit();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    let raf = 0;
+    const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fit); });
+    ro.observe(row);
+    for (const c of row.children) ro.observe(c); // the row box stays 100% wide, so a wider group tab only shows up on the child
+    return () => { ro.disconnect(); cancelAnimationFrame(raf); };
+  }, [curName, layWord]);
   const order = [...LAYOUTS.map(p => p.id), ...custom.map(t => t.id)];
   const next = () => requestOpen(order[(order.indexOf(cur) + 1) % order.length]);
   const row = (id, label, tip) => <button type="button" role="menuitem" className={'export-item' + (cur === id ? ' on' : '')} data-testid={(LAYOUTS.some(p => p.id === id) ? 'hdr-preset-' : 'hdr-layout-') + id} title={tip} onClick={() => requestOpen(id)}>{label}</button>;
   return (
-    <div className="hdr-layouts" role="group" aria-label={tr('ws.v3q.layouts')} data-testid="hdr-layouts">
+    <div className="hdr-layouts" ref={box} role="group" aria-label={tr('ws.v3q.layouts')} data-testid="hdr-layouts">
       <input ref={fileRef} type="file" accept=".plf" hidden data-testid="hdr-layout-import-file" aria-label={tr('ws.p6bp10.import')} onChange={onFile} />
+      <span className="lay-word" data-testid="hdr-layout-word">{layWord}</span>
       <button type="button" className="lay-cur" data-testid="hdr-layouts-next" title={tr('ws.v3q.lay_next')} onClick={next}>{curName || tr('ws.v3q.lay_none')}</button>
       <button type="button" ref={btn} className="lay-one" data-testid="hdr-layouts-open" aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'} title={tr('ws.v3q.layouts') + (curName ? ' · ' + curName : '')} aria-label={tr('ws.v3q.layouts')} onClick={() => { if (open) { close(); return; } const r = btn.current.parentNode.getBoundingClientRect(); setOpen({ x: r.left, y: r.bottom + 4 }); }}><G n="chevd" s={12} /></button>
       {open ? createPortal(
@@ -274,8 +320,11 @@ export default function LayoutPresets({ app, tabs }) {
               {form.error ? <div className="lay-err" role="alert" data-testid="hdr-layout-error">{tr('ws.v3q.lay_err_' + form.error)}</div> : null}
             </form>
           ) : <button type="button" role="menuitem" className="export-item" data-testid="hdr-layout-save" onClick={() => setForm({ id: '', name: '', error: '' })}>{tr('ws.v3q.lay_save')}</button>}
-          <button type="button" role="menuitem" className="export-item" data-testid="hdr-layout-import" onClick={() => { setImpErr(''); if (isDirty()) { close(); setAsk({ file: true }); return; } startPick(); }}>{tr('ws.p6bp10.import')}</button>
-          <button type="button" role="menuitem" className="export-item" data-testid="hdr-layout-export" onClick={onExport}>{tr('ws.p6bp11.export')}</button>
+          <div className="menu-hd" data-testid="hdr-layout-plf">{tr('ws.p6bp11.plf_hd')} <HelpDot to="p6-layout#where" /></div>
+          <div className="lay-note" data-testid="hdr-layout-howto">{tr('ws.p6bp11.howto')}</div>
+          <button type="button" role="menuitem" className="export-item" data-testid="hdr-layout-import" onClick={() => openPlf('import')}>{tr('ws.p6bp10.import')}</button>
+          <button type="button" role="menuitem" className="export-item" data-testid="hdr-layout-export" onClick={() => openPlf('export')}>{tr('ws.p6bp11.export')}</button>
+          <button type="button" role="menuitem" className="export-item" data-testid="hdr-layout-sample" onClick={() => openPlf('sample')}>{tr('ws.p6bp11.sample')}</button>
           <button type="button" role="menuitem" className="export-item" data-testid="hdr-layout-save-as" onClick={() => setForm({ id: '', name: curName || '', error: '' })}>{tr('ws.p6bp11.save_as')}</button>
           {impErr ? <div className="lay-err" role="alert" data-testid="hdr-layout-import-error">{tr('ws.p6bp10.import_' + impErr)}</div> : null}
         </div>, document.body) : null}
