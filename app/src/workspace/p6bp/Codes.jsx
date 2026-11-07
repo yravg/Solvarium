@@ -1,9 +1,13 @@
 import React, { useState } from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr, addStrings } from '../../i18n/index.js';
+import extra from '../../i18n/ws/p6bp13b.js';
 import { selectedIds } from '../shell/adapter.js';
 import { codeRows, commitCode } from '../logic/inspectorDetail.js';
 import { CODE_CATALOGUE, CODE_GRID } from './columns4.js';
 import { codeDescription, pickedActivity } from './w4.js';
+import { CODE_SCOPES, addCodeValue, codeBands, codesInScope, currentCode, filterBands } from './w13b.js';
+
+addStrings(extra);
 
 const cap = (field) => tr((CODE_CATALOGUE.find(c => c.field === field) || {}).key || field);
 
@@ -12,18 +16,28 @@ export default function Codes({ app }) {
   const a = pickedActivity(app.project, ids);
   const [sel, setSel] = useState(-1);
   const [open, setOpen] = useState(false);
-  const [type, setType] = useState('');
-  const [val, setVal] = useState('');
+  const [scope, setScope] = useState('global');
+  const [q, setQ] = useState('');
+  const [pick, setPick] = useState(null);
+  const [addType, setAddType] = useState('');
+  const [addVal, setAddVal] = useState('');
   const [err, setErr] = useState('');
   if (!a) return <div className="p6bp-locked" data-testid="bp-no-sel" aria-disabled="true">{ids.length > 1 ? tr('ws.bp.sel_many', { n: ids.length }) : tr('ws.bp.sel_none')}</div>;
   const api = app.wsApi(), ro = api.role() === 'viewer';
   const all = codeRows(app.project, a.id);
   const rows = all.filter(r => r.value);
-  const chosen = all.find(r => r.type === type) || all[0];
+  const f16 = (app.project.ext && app.project.ext.F16) || {};
+  const bands = filterBands(codeBands(codesInScope(f16.codeTypes, scope)), q);
   const apply = (t, v) => {
     const r = commitCode(api, a.id, t, v);
     setErr(r.ok ? '' : (r.detail || tr('ws.insp.err_commit')));
-    if (r.ok) { setOpen(false); setSel(-1); }
+    if (r.ok) { setOpen(false); setSel(-1); setPick(null); }
+  };
+  const addValue = () => {
+    const next = addCodeValue(app.project, addType, addVal);
+    if (next === app.project) return;
+    const res = api.commit(next, tr('ws.p6bp13b.add_value'));
+    if (res && res.ok) { setAddVal(''); setPick({ type: addType, value: addVal.trim() }); }
   };
   return (
     <div className="p6bp4" data-testid="p6bp4-codes">
@@ -41,14 +55,30 @@ export default function Codes({ app }) {
       </table>
       {!rows.length ? <div className="p6bp4-note">{tr('ws.p6bp4.no_codes')}</div> : null}
       <div className="p6bp-actions">
-        <button type="button" disabled={ro || !all.length} data-testid="p6bp4-code-assign" onClick={() => { setOpen(true); setType(all[0] ? all[0].type : ''); setVal(''); }}>{tr('ws.p6bp4.assign')}</button>
+        <button type="button" disabled={ro || !(f16.codeTypes || []).length} data-testid="p6bp4-code-assign" onClick={() => { setOpen(true); setScope('global'); setQ(''); const first = codesInScope(f16.codeTypes, 'global')[0]; setAddType(first ? first.name : ''); setPick(first ? { type: first.name, value: currentCode(f16, a.id, first.name) } : null); }}>{tr('ws.p6bp4.assign')}</button>
         <button type="button" disabled={ro || sel < 0 || !rows[sel]} data-testid="p6bp4-code-remove" onClick={() => apply(rows[sel].type, '')}>{tr('ws.p6bp4.remove')}</button>
       </div>
-      {open && chosen ? (
-        <div className="p6bp4-form" role="group" aria-label={tr('ws.p6bp4.assign')}>
-          <label>{tr('ws.p6bp4.pick_type')}<select aria-label={tr('ws.p6bp4.pick_type')} data-testid="p6bp4-code-type" value={chosen.type} disabled={ro} onChange={e => { setType(e.target.value); setVal(''); }}>{all.map(r => <option key={r.type || 'soft'} value={r.type}>{r.type || tr('ws.p6bp4.soft')}</option>)}</select></label>
-          <label>{tr('ws.p6bp4.pick_value')}<select aria-label={tr('ws.p6bp4.pick_value')} data-testid="p6bp4-code-value" value={val} disabled={ro} onChange={e => setVal(e.target.value)}><option value="" />{chosen.options.map(o => <option key={o} value={o}>{o}</option>)}</select></label>
-          <button type="button" disabled={ro || !val} data-testid="p6bp4-code-ok" onClick={() => apply(chosen.type, val)}>{tr('ws.p6bp4.assign')}</button>
+      {open ? (
+        <div className="p6bp4-form" role="dialog" aria-modal="true" aria-label={tr('ws.p6bp4.assign')} data-testid="p6bp4-code-dlg">
+          <div role="radiogroup" aria-label={tr('ws.p6bp13b.scope_global')}>
+            {CODE_SCOPES.map(s => (
+              <label key={s}><input type="radio" name="p6bp-code-scope" checked={scope === s} disabled={ro} data-testid={'p6bp4-code-scope-' + s} onChange={() => { setScope(s); const first = codesInScope(f16.codeTypes, s)[0]; setAddType(first ? first.name : ''); setPick(first ? { type: first.name, value: currentCode(f16, a.id, first.name) } : null); }} />{tr('ws.p6bp13b.scope_' + s)}</label>
+            ))}
+          </div>
+          <div>{tr('ws.p6bp13b.display_values')}</div>
+          <label>{tr('ws.p6bp13b.search')}<input aria-label={tr('ws.p6bp13b.search')} data-testid="p6bp4-code-search" value={q} onChange={e => setQ(e.target.value)} /></label>
+          {bands.map(b => (
+            <fieldset key={b.type} data-testid={'p6bp4-code-band-' + b.type}>
+              <legend>{tr('ws.p6bp13b.band', { name: b.type })}</legend>
+              {b.values.map(v => (
+                <button type="button" key={v.value} aria-selected={pick && pick.type === b.type && pick.value === v.value ? 'true' : 'false'} data-testid={'p6bp4-code-val-' + v.value} onClick={() => setPick({ type: b.type, value: v.value })}>{v.value} {v.desc}</button>
+              ))}
+            </fieldset>
+          ))}
+          <label>{tr('ws.p6bp13b.value')}<input aria-label={tr('ws.p6bp13b.value')} data-testid="p6bp4-code-new" value={addVal} disabled={ro || !addType} onChange={e => setAddVal(e.target.value)} /></label>
+          <button type="button" disabled={ro || !addType || !addVal.trim()} data-testid="p6bp4-code-add" onClick={addValue}>{tr('ws.p6bp13b.add_value')}</button>
+          <button type="button" disabled={ro || !pick || !pick.value} data-testid="p6bp4-code-ok" onClick={() => apply(pick.type, pick.value)}>{tr('ws.p6bp4.assign')}</button>
+          <button type="button" onClick={() => setOpen(false)}>{tr('ws.p6bp13b.cancel')}</button>
         </div>
       ) : null}
       {err ? <div className="p6bp-err" role="alert">{err}</div> : null}
