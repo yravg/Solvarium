@@ -177,4 +177,11 @@ const p6Entry = MODES.find(m => m.id === 'p6');
 ok(p6Entry, 'MODES has p6');
 ok(p6Entry.menuBar != null, 'MODES p6 entry has menuBar registered');
 
-console.log(`\ntest-p6mode: ${checks} checks passed`);
+// --- M3 ---
+console.log('\\n--- M3: View menu ---');
+const viewActions = (await import('../src/workspace/p6mode/actionsView.js')).default;
+ok(typeof viewActions.dxBarButtonLayoutOpen === 'function', 'M3: Layout Open wired');
+ok(typeof viewActions.mnuStatusBar === 'function', 'M3: Status Bar wired');
+ok(typeof viewActions.dxBarButtonExpandAll === 'function', 'M3: Expand All wired');
+
+console.log(`\\ntest-p6mode: ${checks} checks passed`);
