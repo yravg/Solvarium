@@ -228,8 +228,8 @@ const tabRow = (modeOn) => `<div class="barwrap tabrow"><img src="img/c-tab-left
 const MODES = [
   ['Solvarium', 'The ribbon, panels and Gantt as they are today.', true, false],
   ['Primavera P6', 'P6\'s menu bar replaces the ribbon tab row; every P6 item, greyed where Solvarium has no equivalent.', false, false],
-  ['Spider Project', 'Spider\'s menu bar and columns; the Mode-tab session owns it.', false, true],
-  ['PlanLab', 'PlanLab\'s screens; the Mode-tab session owns it. The PlanLab tab leaves the header.', false, true],
+  ['Spider Project', 'Spider\'s menus: the bar of the active view (Spider Mode, SM-003); Open Layout and F19 shortcuts today.', false, false],
+  ['PlanLab', 'Opens PlanLab parity and sets the PlanLab timeline style. The PlanLab tab leaves the header.', false, false],
 ];
 const modePanel = () => `<div class="modepanel"><div class="mpanel-l"><b>Mode</b><span>One of four, remembered per user. The ribbon body below follows the choice.</span></div><div class="mcards">${MODES.map(([name, desc, on, later]) => `<div class="mcard${on ? ' on' : ''}" role="radio" aria-checked="${on}"><i class="rd"></i><div><b>${name}</b><span>${desc}</span></div>${later ? '<span class="later">later</span>' : ''}</div>`).join('')}</div></div>`;
 // the After window: real title row, the Mode tab, the P6 bar or the ribbon body, the real app body behind a menu
@@ -294,7 +294,7 @@ function menuSheet(menu) {
     notes: [['Click Mode', 'to open the mode body: four one-of buttons, Solvarium selected. The tab keeps an accent underline while its body shows.'], ['The Mode tab', 'sits right after Home, ahead of Assist and Plan; the PlanLab tab leaves the header and PlanLab parity moves into the Analyse group.'], ['Keyboard', 'role=tab in the existing row; ← → move, Enter selects. Only the Mode tab changes; every other tab is today\'s.']] });
   const modeView = windowHtml({ mode: 'mode', bodyH: 430,
     cap: 'After: the Mode tab body. Four one-of buttons — Solvarium, Primavera P6, Spider Project, PlanLab — remembered per user; the choice sets the whole frame, not a switch.',
-    notes: [['Pick Primavera P6', 'and the ribbon tab row is replaced by P6\'s bar (PM02); pick Solvarium again and the ribbon returns exactly as it was.'], ['One choice per user', 'stored with the ribbon preferences; a reload keeps it, and another user on the same machine has their own.'], ['Spider Project and PlanLab', 'are drawn, marked later: the Mode-tab session owns them (docs/handoff/mode-tab.md); this PRD needs the P6 entry only.']] });
+    notes: [['Pick Primavera P6', 'and the ribbon tab row is replaced by P6\'s bar (PM02); pick Solvarium again and the ribbon returns exactly as it was.'], ['One choice per user', 'stored with the ribbon preferences; a reload keeps it, and another user on the same machine has their own.'], ['One plug-in point', 'every mode is one entry in logic/modes.js (owner, 2026-11-07); P6 Mode and Spider Mode fill its menuBar hook in their own waves.']] });
   const p6View = windowHtml({ mode: 'p6', open: null, letter: 'A', bodyH: 430,
     cap: 'After: Primavera P6 picked in the Mode tab. The P6 bar takes the place of the ribbon tab row; the ribbon body, panels and Gantt stay. The bar\'s Solvarium menu leads back to the Mode tab.',
     notes: [['The Solvarium menu', 'at the right end of the P6 bar opens with Mode… first, then the Solvarium commands P6 Mode shadows, each with its key (PM02).'], ['Leave P6 Mode', 'with Mode… in the Solvarium menu: the tab row comes back with the Mode tab still selected, so one more click picks Solvarium.']] });
@@ -303,10 +303,10 @@ function menuSheet(menu) {
     views: [V('before', 'Before', before('b-header', 'Today there is no Mode tab: the tab row runs Views, File, Home, Assist, Plan, More… and PlanLab sits in the More list.')),
       V('solv', 'Solvarium', solvView), V('mode', 'Mode tab', modeView), V('p6', 'Primavera P6', p6View),
       V('dark', 'Dark', windowHtml({ mode: 'mode', bodyH: 430, dark: true, cap: 'Dark: the Mode tab body under the app\'s own dark theme (a root invert(1) hue-rotate(180deg) filter, as a11y.js applies it).' }))],
-    must: ['A Mode tab right after Home in the ribbon tab row', 'Its body holds four one-of buttons: Solvarium, Primavera P6, Spider Project, PlanLab', 'The choice is remembered per user and survives a reload', 'Picking Primavera P6 swaps the ribbon tab row for the P6 bar; nothing else is removed (M2)', 'The PlanLab tab leaves the header; PlanLab parity moves into the Analyse group', 'Spider Project and PlanLab are drawn but owned by the Mode-tab session; only Solvarium and P6 work in this wave'],
+    must: ['A Mode tab right after Home in the ribbon tab row', 'Its body holds four one-of buttons: Solvarium, Primavera P6, Spider Project, PlanLab', 'The choice is remembered per user and survives a reload', 'Picking Primavera P6 swaps the ribbon tab row for the P6 bar; nothing else is removed (M2)', 'The PlanLab tab leaves the header; PlanLab parity moves into the Analyse group', 'All four modes are built once in the Mode tab (owner, 2026-11-07); each mode plugs in through logic/modes.js'],
     motion: motionStd([['Mode change', 'the tab row and ribbon body swap in place, 140 ms cross-fade; nothing else on screen moves']]),
     ids: ['PM-001'],
-    where: '<span><b>Tab:</b> new group tab in shell/Ribbon.jsx GroupTabs (right after Home), body in a new p6mode/ModeBody.jsx; the row renders in views/Header.jsx</span><span><b>State:</b> per-user preference beside the ribbon preferences (logic/ribbon.js), key airl.mode</span><span><b>Owner change 2026-11-07:</b> replaces the earlier left-of-row switch; PlanLab parity moves into the Analyse group (Mode-tab session)</span>',
+    where: '<span><b>Tab:</b> new group tab in shell/Ribbon.jsx GroupTabs (right after Home), body in a new p6mode/ModeBody.jsx; the row renders in views/Header.jsx</span><span><b>State:</b> per-user preference beside the ribbon preferences (logic/ribbon.js), key airl.mode</span><span><b>Owner change 2026-11-07:</b> replaces the earlier left-of-row switch; PlanLab parity moves into the Analyse group; the Mode tab is built once on branch yravg/mode-tab</span>',
     refs: [] });
 }
 
