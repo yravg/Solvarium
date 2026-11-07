@@ -162,6 +162,23 @@ export function FavTabStar({ app }) {
   return tab ? <FavStar app={app} item={'tab:' + tab} name={itemName(app, 'tab:' + tab)} testid="ws-fav-star-tab" className="ws-favstar tabrow" /> : null;
 }
 
+// The suggestion card the left panel shows bottom right (favs.css .ws-favtoast), reused by the layout recommendation
+// (P6BP-233) with its own test ids and buttons. `primary` / `secondary` are { id, label, onClick }; an Undo notice uses secondary.
+export function SugCard({ id, title, text, note, primary, secondary, dismissId, dismissLabel, onDismiss, bar = false, className = '' }) {
+  const b = secondary || primary;
+  return (
+    <div className={'ws-favtoast' + (className ? ' ' + className : '')} role="status" aria-live="polite" data-testid={id}>
+      <div className="bd">
+        <div className="tx"><b>{title}</b><span>{text}</span></div>
+        {b ? <button type="button" className={'btn sm' + (secondary ? '' : ' primary')} data-testid={b.id} onClick={b.onClick}>{b.label}</button> : null}
+        <button type="button" className="ib" aria-label={dismissLabel} title={dismissLabel} data-testid={dismissId} onClick={onDismiss}><G n="x" s={12} /></button>
+      </div>
+      {note ? <p>{note}</p> : null}
+      {bar ? <i className="bar" onAnimationEnd={onDismiss} /> : null}
+    </div>
+  );
+}
+
 // Bottom right: "Suggested left panel" with a 5 second bar, paused on hover; no click changes nothing. After a pick: the Undo notice.
 const listeners = new Set();
 function notify(t) { listeners.forEach(f => f(t)); }
@@ -180,16 +197,15 @@ export function FavToast({ app }) {
   }, [tab, wins]);
   if (!t) return null;
   const close = () => setT(null);
+  const sug = t.kind === 'sug';
   return createPortal(
-    <div className="ws-favtoast" role="status" aria-live="polite" data-testid="ws-fav-toast" key={seq}>
-      <div className="bd">
-        <div className="tx"><b>{tr(t.kind === 'sug' ? 'ws.fav.sug_title' : 'ws.fav.done_title')}</b><span>{t.kind === 'sug' ? tr('ws.fav.sug_for', { name: tplName(s, t.id), why: t.why }) : tplName(s, t.id)}</span></div>
-        {t.kind === 'sug' ? <button type="button" className="btn primary sm" data-testid="ws-fav-use" onClick={() => { pickTpl(t.id, app); }}>{tr('ws.fav.use')}</button> : <button type="button" className="btn sm" data-testid="ws-fav-undo" onClick={() => { F.patchFavs({ left: t.prev }); close(); }}>{tr('ws.fav.undo')}</button>}
-        <button type="button" className="ib" aria-label={tr('ws.fav.dismiss')} title={tr('ws.fav.dismiss')} data-testid="ws-fav-dismiss" onClick={close}><G n="x" s={12} /></button>
-      </div>
-      {t.kind === 'sug' ? <p>{tr('ws.fav.sug_note')}</p> : null}
-      <i className="bar" onAnimationEnd={close} />
-    </div>,
+    <SugCard key={seq} id="ws-fav-toast"
+      title={tr(sug ? 'ws.fav.sug_title' : 'ws.fav.done_title')}
+      text={sug ? tr('ws.fav.sug_for', { name: tplName(s, t.id), why: t.why }) : tplName(s, t.id)}
+      note={sug ? tr('ws.fav.sug_note') : ''}
+      primary={sug ? { id: 'ws-fav-use', label: tr('ws.fav.use'), onClick: () => { pickTpl(t.id, app); } } : null}
+      secondary={sug ? null : { id: 'ws-fav-undo', label: tr('ws.fav.undo'), onClick: () => { F.patchFavs({ left: t.prev }); close(); } }}
+      dismissId="ws-fav-dismiss" dismissLabel={tr('ws.fav.dismiss')} onDismiss={close} bar />,
     document.body,
   );
 }

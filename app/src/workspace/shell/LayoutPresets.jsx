@@ -7,6 +7,7 @@ import { tr, addStrings } from '../../i18n/index.js';
 import p6bp10 from '../../i18n/ws/p6bp10.js';
 import p6bp11 from '../../i18n/ws/p6bp11.js';
 import p6bp230 from '../../i18n/ws/p6bp230.js';
+import p6bp232 from '../../i18n/ws/p6bp232.js';
 import { P6_GLOBAL } from '../p6bp/p6Layouts.generated.js';
 import { parsePlf } from '../../io/plf.js';
 import { layoutFromPlf, layoutPatchFromPlf, plfFromLayout, applyActivityDetails } from '../../io/plfLayout.js';
@@ -15,9 +16,13 @@ import { setRibbon, readRibbon } from '../logic/ribbonPref.js';
 import { LAYOUTS, layoutPatch, snapshot, saveCustom, renameCustom, deleteCustom, readCustom, writeCustom, layoutOpenDecision } from '../logic/layoutPresets.js';
 import { useDialog } from '../p6bp/dlg.js';
 import { G } from './glyphs.jsx';
+import { SugCard } from './Favs.jsx';
+import { readAccount } from '../../projects/account.js';
+import { recommendLayout, importSourceOf, projectKeyOf, recDismissed, writeRecOff, accountName, exportRow, rowPlf, plfFileName } from '../p6bp/openLayout.js';
 import HelpDot from '../../help/HelpDot.jsx';
 import { bestEffort } from '../../util/safe.js';
 addStrings(p6bp10); // the menu can open before the late string chunk arrives
+addStrings(p6bp232);
 addStrings(p6bp11);
 addStrings(p6bp230);
 const OpenLayout = React.lazy(() => import('../p6bp/OpenLayout.jsx')); // P6BP-230 dialog
@@ -57,7 +62,17 @@ export default function LayoutPresets({ app, tabs }) {
   const [impErr, setImpErr] = React.useState('');
   const [ask, setAsk] = React.useState(null); // { id, after } or { file: true } while the save prompt is open
   const [dlg, setDlg] = React.useState(false); // the Open Layout dialog
+  const [userName, setUserName] = React.useState('');
+  const [sug, setSug] = React.useState(null); // the layout recommendation (P6BP-233)
   const askRef = useDialog(!!ask, () => answer('cancel'));
+  const activeId = (() => { try { const a = app.projActive && app.projActive(); return a && a.project && a.project.id; } catch { return null; } })();
+  const pid = projectKeyOf(app.project, activeId);
+  React.useEffect(() => { let live = true; readAccount({}).then(a => { if (live && a && a.me) setUserName(accountName(a.me)); }).catch(() => {}); return () => { live = false; }; }, []);
+  React.useEffect(() => {
+    if (!app.project || !pid || recDismissed(store(), pid)) { setSug(null); return; }
+    setSug({ ...recommendLayout(app.project, importSourceOf(app)), key: pid });
+  }, [pid]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dismissSug = (rec) => { if (rec && rec.key) writeRecOff(store(), rec.key); setSug(null); };
   const applyPatch = (id, patch) => {
     if (!patch) return;
     const P = getPanels();
@@ -175,7 +190,17 @@ export default function LayoutPresets({ app, tabs }) {
     if (b.panel === 'p6') return { open: !!b.open, panel: 'p6', tab: p6.tab || b.tab, display: p6.display, max: !!b.max };
     return { open: !!b.open, tab: b.tab, max: !!b.max };
   }
-  const onExport = () => {
+  const savePlf = (name, bytes) => {
+    const blob = new Blob([bytes], { type: 'application/octet-stream' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = plfFileName(name);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(a.href);
+  };
+  const onExport = () => { // the layout menu's Export: the current layout
     const held = sources.current[cur] || null;
     const g = (app.state && app.state.gantt) || {};
     let details = held && held.details;
@@ -185,17 +210,12 @@ export default function LayoutPresets({ app, tabs }) {
       if (prefs && details && details.udf) details = { ...details, udf: { ...details.udf, hideEmpty: !!prefs.get('udfHideEmpty', details.udf.hideEmpty) } };
     } catch { /* keep the imported details */ }
     const name = (held && held.name) || curName || 'layout';
-    const bytes = plfFromLayout(held || { name }, { name, gantt: g, bottom: captureBottom(), details });
-    const blob = new Blob([bytes], { type: 'application/octet-stream' });
-    const a = document.createElement('a');
-    const safe = String(name).replace(/[<>:"/\\|?*]/g, '').trim() || 'layout';
-    a.href = URL.createObjectURL(blob);
-    a.download = /\.plf$/i.test(safe) ? safe : safe + '.plf';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(a.href);
+    savePlf(name, plfFromLayout(held || { name }, { name, gantt: g, bottom: captureBottom(), details }));
     close();
+  };
+  const exportRowFile = (id) => { // P6BP-236: the Open Layout dialog's Export uses the selected row
+    const r = exportRow(id, { project: app.project, custom, held: sources.current[id] || null });
+    if (r) savePlf(r.state.name, rowPlf(r));
   };
   const openPlf = (which) => {
     if (which === 'export') { onExport(); return; }
@@ -339,7 +359,13 @@ export default function LayoutPresets({ app, tabs }) {
           {impErr ? <div className="lay-err" role="alert" data-testid="hdr-layout-import-error">{tr('ws.p6bp10.import_' + impErr)}</div> : null}
         </div>, document.body) : null}
       {dlg ? <React.Suspense fallback={null}><OpenLayout app={app} cur={cur} custom={custom} presets={LAYOUTS.filter(p => !p.p6).map(p => ({ id: p.id, name: layLabel(p) }))} request={requestOpen}
-        onDelete={remove} onImport={onImport} onExport={onExport} impErr={impErr} onClose={() => setDlg(false)} /></React.Suspense> : null}
+        user={userName} source={importSourceOf(app)} onDismissRec={dismissSug}
+        onDelete={remove} onImport={onImport} onExport={exportRowFile} impErr={impErr} onClose={() => setDlg(false)} /></React.Suspense> : null}
+      {sug && !dlg ? createPortal(
+        <SugCard id="ol-rec" title={tr('ws.p6bp232.rec_title')} text={tr(sug.reason, { n: sug.n })} note={tr('ws.p6bp232.rec_note')}
+          primary={{ id: 'ol-rec-use', label: tr('ws.p6bp232.use'), onClick: () => { setSug(null); requestOpen(sug.id); } }}
+          dismissId="ol-rec-dismiss" dismissLabel={tr('ws.p6bp232.dismiss')} onDismiss={() => dismissSug(sug)} />,
+        document.body) : null}
       {ask ? createPortal(
         <div className="p6bp-layer" data-testid="hdr-layout-save-prompt">
           <div className="p6bp-back" onClick={() => answer('cancel')} />
