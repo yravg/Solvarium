@@ -9,10 +9,10 @@ const R = 'project';
 const W = 1640, gx = 80;
 mkdirSync(R, { recursive: true });
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-const TIER = { CH06: 'Onboarding', CH14: 'Updates', CH15: 'Skill Lab', CH16: 'Skill Lab', CH17: 'Skill Lab' };
+const TIER = { CH06: 'Onboarding', CH14: 'Updates', CH15: 'Skill Lab', CH16: 'Skill Lab', CH17: 'Skill Lab', CH18: 'Agentic runs', CH19: 'Agentic runs', CH20: 'Agentic runs', CH21: 'Agentic runs' };
 const boards = [...aBoards];
 let stories = ROWS.map(([id, board, st, t, src]) => ({ id, board, st, t, src }));
-for (const f of ['./boards-settings.mjs', './boards-settings2.mjs', './boards-skilllab.mjs']) {
+for (const f of ['./boards-settings.mjs', './boards-settings2.mjs', './boards-skilllab.mjs', './boards-agentic.mjs', './boards-quality.mjs']) {
   try {
     const m = await import(f);
     boards.push(...(m.boards || m.default || []));
