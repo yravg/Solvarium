@@ -1,5 +1,6 @@
 // Activity Details (P6 bottom panel), wave W1. Keys ws.p6bp.*; English and Indonesian from the same rows.
 const T = [
+  ['ws.p6bp.panel', 'Activity Details', 'Detail Aktivitas'],
   ['ws.p6bp.tab.general', 'General', 'Umum'],
   ['ws.p6bp.tab.status', 'Status', 'Status'],
   ['ws.p6bp.tab.resources', 'Resources', 'Sumber daya'],

@@ -1,7 +1,7 @@
 // Customize Activity Details. Apply writes the display list and leaves the dialog open; Cancel keeps the last Apply.
 import React, { useState } from 'react';
 import { tr } from '../../i18n/index.js';
-import { ACTIVITY, dockOfP6, tabKey } from './tabs.js';
+import { ACTIVITY, tabKey } from './tabs.js';
 import { applyTabs, defaultTabs, moveAllTabs, moveTabs, reorderTabs, viewOf } from './customize.js';
 import { useDialog } from './dlg.js';
 
@@ -13,7 +13,7 @@ function List({ side, items, pick, setPick, onEnter }) {
       {items.map(id => (
         <button type="button" role="option" key={id} aria-selected={pick.side === side && pick.id === id ? 'true' : 'false'} data-testid={'p6bp-tab-' + id}
           onClick={() => setPick({ side, id })}
-          onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); onEnter(id, side); } }}>{tr(tabKey(dockOfP6(id)))}</button>
+          onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); onEnter(id, side); } }}>{tr(tabKey(id))}</button>
       ))}
     </div>
   );

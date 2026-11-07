@@ -8,7 +8,7 @@ import { layoutPatch } from '../src/workspace/logic/layoutPresets.js';
 import { bandColor, P6_PASTEL, P6_BANDS } from '../src/analysis/gantt/groupSort.js';
 import { OPEN_FILTERS, normalizeSettings, DEFAULT_SETTINGS } from '../src/analysis/gantt/settings.js';
 import { filterActivities } from '../src/analysis/gantt/filters.js';
-import { P6_DEFAULT, canonTab } from '../src/workspace/p6bp/tabs.js';
+import { P6_DEFAULT } from '../src/workspace/p6bp/tabs.js';
 import strings from '../src/i18n/ws/p6bp7.js';
 
 let n = 0;
@@ -35,7 +35,9 @@ eq(bandColor(2, { bandColors: true }).bg, P6_BANDS[1][0], 'the existing palette 
 eq(bandColor(1, { bandColors: false, bandPalette: 'pastel' }), null, 'bands stay off until the preset turns them on');
 
 eq(layoutPatch('p6-wbs').bottom, { open: false }, 'Classic WBS hides the bottom panel');
-eq(canonTab(layoutPatch('p6-gantt').bottom.tab), 'resources', 'Gantt Chart opens the dock on Resources');
+eq(layoutPatch('p6-gantt').bottom.tab, 'resources', 'Gantt Chart opens Activity Details on Resources');
+eq(layoutPatch('p6-gantt').bottom.panel, 'p6', 'Gantt Chart selects Activity Details');
+eq(layoutPatch('p6-schedule').bottom.panel, 'p6', 'Classic Schedule selects Activity Details');
 eq(layoutPatch('p6-gantt').bottom.open, true, 'Gantt Chart opens the dock');
 eq(layoutPatch('p6-schedule').bottom.display, P6_DEFAULT, 'Classic Schedule applies the five P6 default tabs');
 eq(layoutPatch('p6-schedule').bottom.tab, 'general', 'Classic Schedule opens on General');
