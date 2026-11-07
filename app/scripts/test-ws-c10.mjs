@@ -571,7 +571,8 @@ section('about: size meter, file naming, offline table, platforms, privacy, cras
 import * as PV from '../src/workspace/logic/plansView.js';
 import { PLANS as PLANS_FOR_TEST } from '../src/billing/plans.js';
 import { PLANS } from '../src/billing/plans.js';
-import { planStatus as realStatus, FREE_PLAN } from '../src/analysis/reports/plan.js';
+import { planStatus as realStatus, FREE_PLAN as REAL_FREE } from '../src/analysis/reports/plan.js';
+const FREE_PLAN = { ...REAL_FREE, activeLimit: 2 }; // the fixtures below have 3 rows: a small cap shows the downgrade; the real 20 is asserted in the catalogue
 import { canEdit } from '../src/projects/role.js';
 section('plans view: catalogue, cap statement, projects on the plan, downgrade, refusals, cap what-if');
 {
@@ -582,16 +583,16 @@ section('plans view: catalogue, cap statement, projects on the plan, downgrade, 
 
   // catalogue: read from the real PLANS
   const cat = PV.catalogue('free');
-  eq(cat.map(c => c.id), ['free', 'pro', 'team'], 'three plans in the catalogue');
-  eq(cat.map(c => c.current), [true, false, false], 'free is the current plan');
-  eq(cat.map(c => c.priceText), ['0 USD', '29 USD / month', null], 'price text: free 0, pro 29 USD a month, team none');
-  eq(cat.map(c => c.buyable), [false, true, false], 'only pro can be bought (BUYABLE)');
-  eq([cat[0].activeLimit, cat[0].archivesPerWeek, cat[1].unlimited, cat[1].draft, cat[2].available], [2, 2, true, true, false], 'limits and draft and availability come from PLANS');
-  eq(PV.catalogue('pro').map(c => c.current), [false, true, false], 'current follows the tier');
+  eq(cat.map(c => c.id), ['free', 'plus', 'pro', 'team'], 'four plans in the catalogue');
+  eq(cat.map(c => c.current), [true, false, false, false], 'free is the current plan');
+  eq(cat.map(c => c.priceText), ['0 USD', '11 USD / month', '29 USD / month', null], 'price text: free 0, plus 11 USD (draft), pro 29 USD a month, team none');
+  eq(cat.map(c => c.buyable), [false, true, true, false], 'plus and pro can be bought (BUYABLE)');
+  eq([cat[0].activeLimit, cat[0].archivesPerWeek, cat[1].activeLimit, cat[1].draft, cat[2].activeLimit, cat[2].unlimited, cat[2].draft, cat[3].available], [20, 2, 20, true, 20, false, true, false], 'limits (20 online on every plan) and draft and availability come from PLANS');
+  eq(PV.catalogue('pro').map(c => c.current), [false, false, true, false], 'current follows the tier');
   const tt = PV.tierTable('free'), tb = Object.fromEntries(tt.map(r => [r.id, r]));
-  eq(tt.map(r => r.id), ['free', 'pro', 'team', 'academic'], 'tier table: Free, Pro, Team, Academic');
-  eq([tb.free.activeProjects, tb.free.archivesPerWeek, tb.free.activityCap, tb.free.state, tb.free.current], [2, 2, null, 'enforced', true], 'Free: 2 active projects, 2 archives a week, no activity cap, enforced');
-  eq([tb.pro.activeProjects, tb.pro.price, tb.pro.state], [null, '29 USD / month', 'draft'], 'Pro: no project limit (null), 29 USD / month, draft price');
+  eq(tt.map(r => r.id), ['free', 'plus', 'pro', 'team', 'academic'], 'tier table: Free, Plus, Pro, Team, Academic');
+  eq([tb.free.activeProjects, tb.free.archivesPerWeek, tb.free.activityCap, tb.free.state, tb.free.current], [20, 2, null, 'enforced', true], 'Free: 20 active projects, 2 archives a week, no activity cap, enforced');
+  eq([tb.pro.activeProjects, tb.pro.price, tb.pro.state, tb.plus.activeProjects, tb.plus.price, tb.plus.state], [20, '29 USD / month', 'draft', 20, '11 USD / month', 'draft'], 'Pro and Plus: 20 active projects, draft prices');
   eq([tb.team.state, tb.team.activeProjects], ['not-buyable', null], 'Team is not buyable');
   eq([tb.academic.activityCap, tb.academic.activeProjects, tb.academic.state], [200, 12, 'reference'], 'Academic: 200 activities, 12 open projects, reference only (not enforced)');
   ok(!('academic' in PLANS_FOR_TEST), 'Academic is still not in PLANS: nothing enforces it');
@@ -601,7 +602,8 @@ section('plans view: catalogue, cap statement, projects on the plan, downgrade, 
   // cap statement
   eq(PV.capStatement(st(three)), { inUse: 2, limit: 2, blocked: 1, unit: 'projects', unlimited: false, enforced: true }, '3 active on Free: 2 of 2, one blocked');
   eq(PV.capStatement(st(three.slice(0, 1))), { inUse: 1, limit: 2, blocked: 0, unit: 'projects', unlimited: false, enforced: true }, '1 active: 1 of 2');
-  eq(PV.capStatement(st(three, PLANS.pro)), { inUse: 3, limit: null, blocked: 0, unit: 'projects', unlimited: true, enforced: true }, 'pro: unlimited');
+  eq(PV.capStatement(st(three, PLANS.pro)), { inUse: 3, limit: 20, blocked: 0, unit: 'projects', unlimited: false, enforced: true }, 'pro: 3 of 20');
+  eq(PV.capStatement(st(three, { ...PLANS.pro, activeLimit: Infinity })), { inUse: 3, limit: null, blocked: 0, unit: 'projects', unlimited: true, enforced: true }, 'an admin-unlimited plan (blank limit) still reads as unlimited');
   eq(PV.capStatement({ ...st(three), enforced: false }).enforced, false, 'the local build reports not enforced');
 
   // projects on the plan
@@ -634,7 +636,7 @@ section('plans view: catalogue, cap statement, projects on the plan, downgrade, 
   eq([rev.allow, rev.revisionOf, rev.message], [true, 1, 'New revision of Riverside Depot · no slot used'], 'the same identity is a revision: no slot used');
   const back = PV.importCheck([arch], [], NOW, FREE_PLAN, { short: 'OLD-1', db: 'local' }, 'UTC');
   eq([back.allow, back.code, back.http], [false, 'entitlement_project_archived', 402], 'an archived identity cannot take a revision');
-  eq(PV.importCheck(full, [], NOW, PLANS.pro, newId, 'UTC').allow, true, 'pro: unlimited');
+  eq(PV.importCheck(full, [], NOW, PLANS.pro, newId, 'UTC').allow, true, 'pro: 20 online slots, room left');
   eq(PV.archivesFromRows([...three, arch, cat0]), [{ at: '2026-09-20T10:00:00.000Z', id: 4 }], 'the archive events a window can see are the archived rows');
   const thisWeek = row(6, 'WK', 'This week', 5, { archived_at: '2026-10-06T08:00:00.000Z' });
   ok(PV.importCheck([...full, thisWeek], PV.archivesFromRows([...full, thisWeek]), NOW, FREE_PLAN, newId, 'UTC').message.includes('(1 archive left this week)'), 'one archive made this week leaves one: the allowance reads from the rows');
@@ -672,7 +674,7 @@ section('plans view: catalogue, cap statement, projects on the plan, downgrade, 
   const used = [...wsrc.matchAll(/'(ws\.f37\.[a-z0-9_]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('_'));
   eq(used.filter(k => !(c10.en[k] && c10.id[k])), [], used.length + ' literal string keys of the window exist in en and id');
   const dyn = [...wsrc.matchAll(/'(ws\.f37\.[a-z0-9_]+_)' \+/g)].map(m => m[1]);
-  const need = { 'ws.f37.edsel_': ['open', 'free', 'viewer', 'pro', 'standard', 'lite'], 'ws.f37.p_': ['free', 'pro', 'team', 'academic'], 'ws.f37.ts_': PV.tierTable().map(r => r.state.replace(/-/g, '_')), 'ws.f37.ec_': PV.ERROR_CODES, 'ws.f37.e_': PV.EDITION_MATRIX.map(r => r.id), 'ws.f37.ed_': PV.EDITIONS, 'ws.f37.v_': ['open', 'filter', 'reports', 'print', 'edit', 'save'], 'ws.f37.dec_': [...PV.DECISIONS.map(d => d.id), 'decided', 'open'], 'ws.f37.tab_': ['plans', 'downgrade', 'refusals', 'viewer'] };
+  const need = { 'ws.f37.edsel_': ['open', 'free', 'viewer', 'pro', 'standard', 'lite'], 'ws.f37.p_': ['free', 'plus', 'pro', 'team', 'academic'], 'ws.f37.ts_': PV.tierTable().map(r => r.state.replace(/-/g, '_')), 'ws.f37.ec_': PV.ERROR_CODES, 'ws.f37.e_': PV.EDITION_MATRIX.map(r => r.id), 'ws.f37.ed_': PV.EDITIONS, 'ws.f37.v_': ['open', 'filter', 'reports', 'print', 'edit', 'save'], 'ws.f37.dec_': [...PV.DECISIONS.map(d => d.id), 'decided', 'open'], 'ws.f37.tab_': ['plans', 'downgrade', 'refusals', 'viewer'] };
   for (const p of new Set(dyn)) ok(need[p], 'dynamic key prefix ' + p + ' is covered by this test');
   for (const [p, ids] of Object.entries(need)) for (const i of ids) ok(c10.en[p + i] && c10.id[p + i], 'string ' + p + i);
   for (const k of ['tab_plans', 'tab_downgrade', 'tab_refusals', 'tab_viewer', 'tip_win']) ok(c10.en['ws.f37.' + k] && c10.id['ws.f37.' + k], 'f37 string ' + k);

@@ -202,7 +202,7 @@ console.log('parent proposal on import (US-EN01): activity-ID overlap, two conse
 
   console.log('import flow in the app: prompt, attach as Update N (no slot), or a new project');
   const mkApp = () => {
-    const app = { ...projectActions, projApi: createStore({ E, storage: mem(), fetchText: async () => '', plan: 'free', user: 'planner' }), pushUpdate() {}, projErr(e) { app.err = e.message; }, setCustom(kind, name, project, meta) { app._custom = { kind, name, project, meta: meta || {}, raw: null }; }, initDataset() {},
+    const app = { ...projectActions, projApi: createStore({ E, storage: mem(), fetchText: async () => '', plan: { activeLimit: 2, archivesPerWeek: 2 }, user: 'planner' })/* free pinned to 2: the full-plan cases need a small cap */, pushUpdate() {}, projErr(e) { app.err = e.message; }, setCustom(kind, name, project, meta) { app._custom = { kind, name, project, meta: meta || {}, raw: null }; }, initDataset() {},
       state: { projRows: [], projUi: {}, datasetKey: 'custom', tab: 'projects' },
       setState(p) { Object.assign(app.state, typeof p === 'function' ? p(app.state) : p); } };
     return app;

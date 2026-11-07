@@ -1,27 +1,36 @@
 // Plans, billing, legal and webhooks (Phase 3, M13-M14). Usage: node scripts/test-billing.mjs
 import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.js';
-import { PLANS, planFor, isUnlimited, BUYABLE } from '../src/billing/plans.js';
+import { PLANS, planFor, isUnlimited, BUYABLE, priceFor } from '../src/billing/plans.js';
+import { decide } from '../src/analysis/reports/plan.js';
 import { FREE_PLAN } from '../src/analysis/reports/plan.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
-const three = async (api) => { const r = []; for (let i = 0; i < 3; i++) { try { r.push(await api.createProject({ from_template: 'blank' })); } catch (e) { r.push(e); } } return r; };
+const three = async (api, n = 3) => { const r = []; for (let i = 0; i < n; i++) { try { r.push(await api.createProject({ from_template: 'blank' })); } catch (e) { r.push(e); } } return r; };
 
 console.log('plans (T-13-01)');
 {
-  ok(PLANS.free.activeLimit === FREE_PLAN.activeLimit && PLANS.free.archivesPerWeek === FREE_PLAN.archivesPerWeek, 'free plan reuses the F46 rules: 2 active, 2 archives a week');
-  ok(isUnlimited(PLANS.pro) && isUnlimited(null) && !isUnlimited(PLANS.free), 'pro and the local build are unlimited; free is not');
-  ok(planFor('nope') === PLANS.free && BUYABLE.join() === 'pro' && PLANS.team.available === false, 'unknown tier falls back to free; only pro is on sale; team later (D4)');
+  ok(PLANS.free.activeLimit === FREE_PLAN.activeLimit && PLANS.free.archivesPerWeek === FREE_PLAN.archivesPerWeek, 'free plan reuses the F46 rules: 20 active, 2 archives a week');
+  ok(isUnlimited(null) && !isUnlimited(PLANS.free) && !isUnlimited(PLANS.plus) && !isUnlimited(PLANS.pro), 'only the local build (plan null) is unlimited; every online plan is capped');
+  ok([PLANS.free, PLANS.plus, PLANS.pro].every(p => p.activeLimit === 20) && PLANS.free.archivesPerWeek === 2 && PLANS.plus.archivesPerWeek === Infinity && PLANS.pro.archivesPerWeek === Infinity, '20 active projects online on free, plus and pro; archives: free 2 a week, plus and pro none');
+  ok(PLANS.plus.tier === 'plus' && PLANS.plus.draft && priceFor('plus', 'IDR').amount === 149000 && priceFor('plus', 'IDR').draft && priceFor('plus', 'USD').amount === 11 && priceFor('plus', 'USD').draft, 'Plus: IDR 149000 and USD 11 a month, both DRAFT');
+  const rows = (n) => Array.from({ length: n }, (_, i) => ({ id: i + 1, name: 'P' + (i + 1), archived_at: null, identity: { short: 'P' + (i + 1), db: 'x' } }));
+  const NOW = Date.UTC(2026, 8, 28, 9);
+  for (const tier of ['free', 'plus', 'pro']) {
+    const imp = (n, short) => decide('import', { projects: rows(n), archives: [], now: NOW, plan: PLANS[tier], identity: { short, db: 'x' } });
+    ok(imp(19, 'N20').allow && !imp(20, 'N21').allow && imp(20, 'N21').code === 'limit' && imp(20, 'P3').allow, tier + ': the 20th import is allowed, the 21st refused, a revision of an existing project still allowed');
+  }
+  ok(planFor('nope') === PLANS.free && BUYABLE.join() === 'plus,pro' && PLANS.team.available === false, 'unknown tier falls back to free; plus and pro are on sale; team later (D4)');
   const free = createStore({ E, storage: mem(), plan: planFor('free'), fetchText: async () => '' });
-  const rf = await three(free);
-  ok(rf.filter(x => x instanceof Error).length === 1 && /2 active projects/.test(rf[2].message), 'free: third project refused → ' + (rf[2].message || 'allowed'));
-  ok(free.planStatus().limit === 2, 'free account shows 2 active projects');
+  const rf = await three(free, 21);
+  ok(rf.filter(x => x instanceof Error).length === 1 && /20 active projects/.test(rf[20].message), 'free: the 21st project is refused → ' + (rf[20].message || 'allowed'));
+  ok(free.planStatus().limit === 20, 'free account shows 20 active projects');
   const pro = createStore({ E, storage: mem(), plan: planFor('pro'), fetchText: async () => '' });
-  const rp = await three(pro);
+  const rp = await three(pro, 21);
   const s = pro.planStatus();
-  ok(rp.every(x => !(x instanceof Error)) && s.used === 3 && s.limit === Infinity && s.readOnlyIds.length === 0, 'pro: three projects, none read-only, limit unlimited');
+  ok(rp.filter(x => x instanceof Error).length === 1 && /Pro plan: 20 active projects/.test(rp[20].message) && s.used === 20 && s.limit === 20 && s.readOnlyIds.length === 0, 'pro: the 21st project is refused, 20 stay active, none read-only');
 }
 
 console.log('offline single-file build shows no plan UI (T-14-05)');
@@ -39,6 +48,8 @@ console.log('offline single-file build shows no plan UI (T-14-05)');
 
 console.log('sandbox checkout and billing (T-13-02)');
 {
+  // the plan switch is shown with a small free cap (free 2, paid 20); the real 20 / 20 numbers are asserted above
+  const REAL_FREE = PLANS.free.activeLimit; PLANS.free.activeLimit = 2;
   const { sandboxProvider, currentPlan, tierOf, BILLING_KEY } = await import('../src/billing/checkout.js');
   let t = Date.UTC(2026, 8, 30, 9);
   const st = mem(), clock = () => t;
@@ -46,7 +57,10 @@ console.log('sandbox checkout and billing (T-13-02)');
   const store = () => createStore({ E, storage: st, plan: currentPlan(pay), clock, fetchText: async () => '' }); // a fresh store per screen, as the views do
   const rf = await three(store());
   ok(rf[2] instanceof Error && tierOf(pay.subscription()) === 'free', 'free: third project refused before paying');
-  ok(!(await pay.checkout({ tier: 'team' })).ok && !(await pay.checkout({ tier: 'free' })).ok, 'only Pro can be bought (Team later, D4)');
+  ok(!(await pay.checkout({ tier: 'team' })).ok && !(await pay.checkout({ tier: 'free' })).ok, 'only Plus and Pro can be bought (Team later, D4)');
+  const plusPay = sandboxProvider({ storage: mem(), now: clock });
+  const pc = await plusPay.checkout({ tier: 'plus', email: 'a@b.c', termsVersion: 'terms@0.2-draft' });
+  ok(pc.ok && pc.subscription.tier === 'plus' && tierOf(plusPay.subscription()) === 'plus' && plusPay.invoices()[0].amountCents === 1100, 'the checkout of tier plus is accepted: a Plus subscription, 11.00 USD invoiced');
   ok(!(await pay.checkout({ tier: 'pro', email: 'a@b.c' })).ok && !pay.subscription(), 'checkout is refused until the legal versions are accepted (T-13-05)');
   const c = await pay.checkout({ tier: 'pro', email: 'a@b.c', termsVersion: 'terms@0.2-draft privacy@0.2-draft licence@0.2-draft' });
   ok(c.ok && c.subscription.status === 'active' && c.subscription.renewsAt.startsWith('2026-10-30') && c.subscription.termsVersion.startsWith('terms@0.2-draft'), 'sandbox checkout: Pro active, renews in a month, accepted versions recorded');
@@ -61,6 +75,7 @@ console.log('sandbox checkout and billing (T-13-02)');
   const s = store().planStatus();
   ok(pay.subscription().status === 'ended' && currentPlan(pay).tier === 'free' && s.limit === 2 && s.readOnlyIds.length === 1 && pay.invoices().length === 2, 'after the period the account is free, the extra project is read-only, and no new invoice');
   ok(JSON.parse(st.getItem(BILLING_KEY)).sub.status === 'ended', 'subscription state kept under ' + BILLING_KEY);
+  PLANS.free.activeLimit = REAL_FREE;
 }
 
 console.log('multi-currency prices and checkout records (D3, D4 draft)');

@@ -52,9 +52,10 @@ export function handleWebhook(db, provider, raw, signature, { now = Date.now() }
       await tagInvoice(t, e, provider);
     }
     if (!e.subscription) return { status: 200, result: 'applied' };
-    const cur = await t.get('SELECT last_event_at FROM subscriptions WHERE account_id = ?', e.accountId);
+    const cur = await t.get('SELECT last_event_at, tier FROM subscriptions WHERE account_id = ?', e.accountId);
     if (cur && Date.parse(cur.last_event_at) > Date.parse(e.occurredAt)) return { status: 200, result: 'stale' };
-    const s = e.subscription;
+    // a Xendit renewal may carry no metadata: it keeps the tier already stored, else Pro
+    const s = { ...e.subscription, tier: e.subscription.tier || (cur && cur.tier) || 'pro' };
     await t.run(`INSERT INTO subscriptions (account_id, provider, provider_sub_id, tier, status, renews_at, cancel_at_period_end, last_event_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT (account_id) DO UPDATE SET provider_sub_id = excluded.provider_sub_id, tier = excluded.tier, status = excluded.status,
         renews_at = excluded.renews_at, cancel_at_period_end = excluded.cancel_at_period_end, last_event_at = excluded.last_event_at`,

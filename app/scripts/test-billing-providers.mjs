@@ -24,7 +24,8 @@ const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails
 const MON = Date.UTC(2026, 8, 28, 9);            // the clock of every handler call
 const PG = isPgUrl(process.env.DATABASE_URL);
 const dbs = [];
-const fresh = async () => { const db = await openTestDb(); dbs.push(db); return db; }; // :memory: SQLite, or a private PostgreSQL schema when DATABASE_URL is a postgres:// URL
+const fresh = async () => { const db = await openTestDb(); await db.run("UPDATE plans SET active_limit = 2 WHERE tier = 'free'"); dbs.push(db); return db; }; // free pinned to 2: the downgrade cases below need a small cap (the seeded 20 is asserted in test-server)
+// :memory: SQLite, or a private PostgreSQL schema when DATABASE_URL is a postgres:// URL
 const account = async (db) => Number((await db.get('INSERT INTO accounts (name, created_at) VALUES (?, ?) RETURNING id', 'Org', new Date(MON).toISOString())).id);
 console.log(PG ? 'database: PostgreSQL (private schema per suite)' : 'database: SQLite');
 const threeProjects = async (db, acc) => { for (const s of ['A', 'B', 'C']) await importProject(db, { accountId: acc, user: 'ana', identity: { short: s }, now: MON }); };

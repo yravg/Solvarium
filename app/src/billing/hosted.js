@@ -21,8 +21,8 @@ export async function openHostedBilling({ fetchImpl = globalThis.fetch, storage,
     async cancel() { return change('/cancel'); },
     async resume() { return change('/resume'); },
     /** -> { ok: true, provider, mode, checkoutUrl } | { ok: false, error: code } */
-    async checkout({ email, country, termsVersion }) {
-      const { r, j } = await call('/checkout', { method: 'POST', body: JSON.stringify({ email, country: cc(country), termsVersion }) });
+    async checkout({ tier, email, country, termsVersion }) {
+      const { r, j } = await call('/checkout', { method: 'POST', body: JSON.stringify({ tier, email, country: cc(country), termsVersion }) });
       return r.ok ? { ok: true, ...j } : { ok: false, error: j.code || 'provider_error', message: j.error };
     },
   };

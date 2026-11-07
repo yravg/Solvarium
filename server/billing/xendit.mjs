@@ -30,13 +30,15 @@ const accountOf = (o) => {
   return r ? Number(r[1]) : 0;
 };
 // Rupiah are whole numbers; the invoices table keeps hundredths for every currency, so IDR 399000 is 39900000.
+// the plan bought rides in metadata.tier (checkout); null when a callback does not echo it
+const tierOf = (o) => (o && o.metadata && o.metadata.tier) || null;
 const cents = (amount) => Math.round(Number(amount) * 100);
 
 export function xenditProvider({ secretKey, webhookToken, flow = 'recurring', transport, now = () => Date.now() } = {}) {
   if (!webhookToken) throw new Error('xendit provider needs XENDIT_WEBHOOK_TOKEN');
   const auth = () => { if (!secretKey) throw new ProviderError('XENDIT_SECRET_KEY is not set'); return { authorization: 'Basic ' + Buffer.from(secretKey + ':').toString('base64') }; };
   const live = /^xnd_production_/.test(secretKey || '');
-  const sub = (accountId, status, at, { id, ...extra } = {}) => ({ id: id || 'xendit-acct-' + accountId, tier: 'pro', status, currency: 'IDR', cancelAtPeriodEnd: false, renewsAt: null, ...extra });
+  const sub = (accountId, status, at, { id, ...extra } = {}) => ({ id: id || 'xendit-acct-' + accountId, tier: null, status, currency: 'IDR', cancelAtPeriodEnd: false, renewsAt: null, ...extra });
 
   return {
     name: 'xendit', mode: live ? 'live' : 'test', currency: 'IDR',
@@ -51,7 +53,7 @@ export function xenditProvider({ secretKey, webhookToken, flow = 'recurring', tr
         const invoice = (st) => ({ id: e.id, amountCents: cents(e.paid_amount || e.amount), currency: e.currency || 'IDR', status: st, issuedAt: e.paid_at || e.created || base.occurredAt, pdfUrl: null });
         if (status === 'PAID' || status === 'SETTLED') {
           const at = e.paid_at || base.occurredAt;
-          return { ...base, invoice: invoice('paid'), subscription: sub(accountId, 'active', at, { renewsAt: addMonthIso(at) }) };
+          return { ...base, invoice: invoice('paid'), subscription: sub(accountId, 'active', at, { renewsAt: addMonthIso(at), tier: tierOf(e) }) };
         }
         // expired or failed: the payment never happened, so the invoice is recorded as failed and no plan changes
         if (status === 'EXPIRED' || status === 'FAILED') return { ...base, invoice: invoice('failed') };
@@ -64,7 +66,7 @@ export function xenditProvider({ secretKey, webhookToken, flow = 'recurring', tr
         case 'recurring.cycle.succeeded': {
           const at = d.scheduled_timestamp || d.updated || e.created;
           return { ...base, invoice: { id: d.id, amountCents: cents(d.amount), currency: d.currency || 'IDR', status: 'paid', issuedAt: at, pdfUrl: null },
-            subscription: sub(base.accountId, 'active', at, { id: d.plan_id, renewsAt: addMonthIso(at) }) };
+            subscription: sub(base.accountId, 'active', at, { id: d.plan_id, renewsAt: addMonthIso(at), tier: tierOf(d) }) };
         }
         case 'recurring.cycle.failed':
           return { ...base, invoice: { id: d.id, amountCents: cents(d.amount), currency: d.currency || 'IDR', status: 'failed', issuedAt: d.scheduled_timestamp || base.occurredAt, pdfUrl: null },
@@ -82,7 +84,7 @@ export function xenditProvider({ secretKey, webhookToken, flow = 'recurring', tr
       const back = { success: returnUrl ? returnUrl + (returnUrl.includes('?') ? '&' : '?') + 'checkout=ok' : undefined, failure: returnUrl ? returnUrl + (returnUrl.includes('?') ? '&' : '?') + 'checkout=failed' : undefined };
       if (flow === 'invoice') {
         const r = await callJson(transport, XENDIT_HOST + '/v2/invoices', { headers: auth(), body: {
-          external_id: ref, amount: price.amount, currency: 'IDR', payer_email: email, description: 'Solvarium Pro, 1 month',
+          external_id: ref, amount: price.amount, currency: 'IDR', payer_email: email, description: 'Solvarium ' + tier + ', 1 month',
           success_redirect_url: back.success, failure_redirect_url: back.failure, invoice_duration: 86400, metadata: meta } });
         if (!r || !r.id || !r.invoice_url) throw new ProviderError('Xendit answered without an invoice URL');
         return { checkoutUrl: r.invoice_url, providerRef: r.id, currency: 'IDR', amountCents: price.cents };
@@ -93,7 +95,7 @@ export function xenditProvider({ secretKey, webhookToken, flow = 'recurring', tr
       const plan = await callJson(transport, XENDIT_HOST + '/recurring/plans', { headers: auth(), body: {
         reference_id: ref, customer_id: cust.id, recurring_action: 'PAYMENT', currency: 'IDR', amount: price.amount,
         schedule: { reference_id: ref + '-sched', interval: 'MONTH', interval_count: 1 },
-        immediate_action_type: 'FULL_AMOUNT', failed_cycle_action: 'STOP', description: 'Solvarium Pro, monthly',
+        immediate_action_type: 'FULL_AMOUNT', failed_cycle_action: 'STOP', description: 'Solvarium ' + tier + ', monthly',
         success_return_url: back.success, failure_return_url: back.failure, metadata: meta } });
       const url = plan && plan.actions && (plan.actions.find(a => a.action === 'AUTH') || plan.actions[0] || {}).url;
       if (!plan || !plan.id || !url) throw new ProviderError('Xendit answered without a plan authorisation URL');

@@ -81,5 +81,5 @@ export const RIVERSIDE = {
   ],
   // Placeholder money, units "k (demo)". Never real rates.
   money: { unit: 'k', demoValue: true, normal: 546.5, direct: 410.0, indirect: 136.5, ldRate: null, ldCap: null },
-  plan: { tier: 'free', activeLimit: 2, archiveFreesPerWeek: 2, weekResets: 'Monday 00:00' },
+  plan: { tier: 'free', activeLimit: 20, archiveFreesPerWeek: 2, weekResets: 'Monday 00:00' },
 };

@@ -67,9 +67,9 @@ export default function F37Window({ api }) {
           {cat.map(c => (
             <div key={c.id} className="c10-card" data-testid={'f37-plan-' + c.id}>
               <h5>{t('ws.f37.p_' + c.id)} {c.current ? <Chip kind="good">{t('ws.f37.p_current')}</Chip> : null} {c.draft ? <Chip kind="warn">{t('ws.f37.p_draft')}</Chip> : null} {c.buyable ? <Chip kind="good">{t('ws.f37.p_buy')}</Chip> : !c.available ? <Chip kind="na">{t('ws.f37.p_nobuy')}</Chip> : null}</h5>
-              <p><b data-testid={'f37-price-' + c.id}>{c.priceText || t('ws.f37.price_none')}</b>{c.id === 'free' ? ' · ' + t('ws.f37.price_free_period') : c.id === 'pro' ? ' · ' + t('ws.f37.price_pro_period') : ''}</p>
+              <p><b data-testid={'f37-price-' + c.id}>{c.priceText || t('ws.f37.price_none')}</b>{c.id === 'free' ? ' · ' + t('ws.f37.price_free_period') : c.id === 'pro' || c.id === 'plus' ? ' · ' + t('ws.f37.price_pro_period') : ''}</p>
               {c.id === 'free' ? <><p>{t('ws.f37.free_1', { n: c.activeLimit })}</p><p>{t('ws.f37.free_2', { n: c.archivesPerWeek })}</p><p>{t('ws.f37.free_3')}</p><p className="c4-muted">{t('ws.f37.free_t')}</p></> : null}
-              {c.id === 'pro' ? <><p>{t('ws.f37.pro_1')}</p><p>{t('ws.f37.pro_2')}</p><p>{t('ws.f37.pro_3')}</p><p className="c4-muted">{t('ws.f37.pro_t')}</p></> : null}
+              {c.id === 'pro' || c.id === 'plus' ? <><p>{t('ws.f37.pro_1', { n: c.activeLimit })}</p><p>{t('ws.f37.pro_2')}</p><p>{t('ws.f37.pro_3', { plan: t('ws.f37.p_' + c.id) })}</p><p className="c4-muted">{t('ws.f37.pro_t')}</p></> : null}
               {c.id === 'team' ? <><p>{t('ws.f37.team_1')}</p><p>{t('ws.f37.team_2')}</p><p className="c4-muted">{t('ws.f37.team_t')}</p></> : null}
             </div>))}
           <div className="c10-card" data-testid="f37-plan-academic">

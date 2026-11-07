@@ -1,7 +1,7 @@
 // Plan entitlements (T-13-01, re-scoped by spec section 7 and decision D4).
 // No feature is paid-only: every plan runs every screen, menu and agent action.
-// Plans differ in active project slots only. Free = F46 (2 active, 2 archives a week);
-// Pro = one paid plan per user with unlimited active projects. Team comes later (D4).
+// Online every plan holds at most 20 active projects (owner D8 amended, 2026-11-08); the desktop / local build (plan null) is unlimited.
+// Free = F46 (20 active, 2 archives a week); Plus and Pro have no archive allowance (they differ in chat credits, a separate backend). Team comes later (D4).
 // The F46 rules themselves live in analysis/reports/plan.js; this module never copies them.
 import { FREE_PLAN } from '../analysis/reports/plan.js';
 
@@ -12,11 +12,13 @@ import { FREE_PLAN } from '../analysis/reports/plan.js';
 // DRAFT starting pack until seats are sold.
 export const PLANS = {
   free: { ...FREE_PLAN, price: 0, period: null, seats: 1 },
-  pro: { tier: 'pro', activeLimit: Infinity, archivesPerWeek: Infinity, price: 29, currency: 'USD', period: 'month', draft: true, seats: 1,
+  plus: { tier: 'plus', activeLimit: 20, archivesPerWeek: Infinity, price: 11, currency: 'USD', period: 'month', draft: true, seats: 1,
+    prices: { USD: { amount: 11, draft: true }, IDR: { amount: 149000, draft: true } } },
+  pro: { tier: 'pro', activeLimit: 20, archivesPerWeek: Infinity, price: 29, currency: 'USD', period: 'month', draft: true, seats: 1,
     prices: { USD: { amount: 29, draft: true }, IDR: { amount: 399000, draft: true } } },
   team: { tier: 'team', activeLimit: Infinity, archivesPerWeek: Infinity, available: false, seats: 5 },
 };
-export const BUYABLE = ['pro'];
+export const BUYABLE = ['plus', 'pro'];
 
 // Store plan for createStore({ plan }): null (local / single-file build) means no limits at all.
 export const planFor = (tier) => PLANS[tier] || PLANS.free;

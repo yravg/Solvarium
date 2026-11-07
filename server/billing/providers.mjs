@@ -3,7 +3,7 @@
 //   a provider with no keys is not available: its customers get the sandbox (no card, no money moves).
 // Live mode exists only when the keys are in the environment (never in the repo). Variables:
 //   XENDIT_SECRET_KEY, XENDIT_WEBHOOK_TOKEN [, XENDIT_FLOW=recurring|invoice]
-//   PADDLE_API_KEY, PADDLE_WEBHOOK_SECRET, PADDLE_PRICE_ID_PRO [, PADDLE_ENV=sandbox|production]
+//   PADDLE_API_KEY, PADDLE_WEBHOOK_SECRET, PADDLE_PRICE_ID_PRO [, PADDLE_PRICE_ID_PLUS, PADDLE_ENV=sandbox|production]
 //   BILLING_SANDBOX_SECRET   (turns on the sandbox webhook endpoint; unset = that endpoint answers 404)
 // Documented in docs/ops/DEPLOY.md.
 import { normCountry, priceFor, currencyForCountry } from '../../app/src/billing/plans.js';
@@ -37,7 +37,7 @@ export function buildProvider(name, env = process.env, { transport, now } = {}) 
   if (name === 'paddle') {
     const penv = String(env.PADDLE_ENV || 'sandbox').toLowerCase();
     if (penv !== 'sandbox' && penv !== 'production') throw new Error('PADDLE_ENV must be sandbox or production');
-    return paddleProvider({ apiKey: env.PADDLE_API_KEY, webhookSecret: env.PADDLE_WEBHOOK_SECRET, env: penv, priceIdPro: env.PADDLE_PRICE_ID_PRO, transport: t, now });
+    return paddleProvider({ apiKey: env.PADDLE_API_KEY, webhookSecret: env.PADDLE_WEBHOOK_SECRET, env: penv, priceIdPro: env.PADDLE_PRICE_ID_PRO, priceIdPlus: env.PADDLE_PRICE_ID_PLUS, transport: t, now });
   }
   if (name === 'sandbox') {
     if (!has(env, 'BILLING_SANDBOX_SECRET')) throw new Error('sandbox webhooks need BILLING_SANDBOX_SECRET');

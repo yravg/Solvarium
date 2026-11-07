@@ -246,6 +246,7 @@ set the keys below in the environment of the API process; they never go in the r
 | `PADDLE_API_KEY` | Paddle | Paddle Billing API key |
 | `PADDLE_WEBHOOK_SECRET` | Paddle | The notification destination's endpoint secret key (`Paddle-Signature` is checked with it) |
 | `PADDLE_PRICE_ID_PRO` | Paddle | ID (`pri_...`) of the monthly Pro price in USD, created in the Paddle catalogue |
+| `PADDLE_PRICE_ID_PLUS` | Paddle | ID (`pri_...`) of the monthly Plus price in USD (draft USD 11); without it a Plus checkout answers a provider error |
 | `PADDLE_ENV` | optional | `sandbox` (default) or `production`; picks `sandbox-api.paddle.com` or `api.paddle.com` |
 | `BILLING_SANDBOX_SECRET` | optional | Signing secret of the sandbox webhook endpoint; unset = that endpoint answers 404 |
 

@@ -41,7 +41,7 @@ export const paddleSign = (secret, raw, ts) => createHmac('sha256', secret).upda
 // A ready header for tests and the sandbox: `ts=...;h1=...`.
 export const paddleHeader = (secret, raw, ts) => `ts=${ts};h1=${paddleSign(secret, raw, ts)}`;
 
-export function paddleProvider({ apiKey, webhookSecret, env = 'sandbox', priceIdPro, transport, now = () => Date.now(), toleranceSeconds = SIGNATURE_TOLERANCE_S } = {}) {
+export function paddleProvider({ apiKey, webhookSecret, env = 'sandbox', priceIdPro, priceIdPlus, transport, now = () => Date.now(), toleranceSeconds = SIGNATURE_TOLERANCE_S } = {}) {
   if (!webhookSecret) throw new Error('paddle provider needs PADDLE_WEBHOOK_SECRET');
   const host = PADDLE_HOSTS[env];
   if (!host) throw new Error('PADDLE_ENV must be sandbox or production');
@@ -84,11 +84,12 @@ export function paddleProvider({ apiKey, webhookSecret, env = 'sandbox', priceId
         cancelAtPeriodEnd: cancelScheduled } };
     },
     // Hosted checkout: a transaction for the monthly Pro price in USD. Paddle prices live in its catalogue, so the
-    // price ID comes from PADDLE_PRICE_ID_PRO. -> { checkoutUrl, providerRef, currency, amountCents }
+    // price ID comes from PADDLE_PRICE_ID_PRO / PADDLE_PRICE_ID_PLUS. -> { checkoutUrl, providerRef, currency, amountCents }
     async checkout({ accountId, tier = 'pro', termsVersion = null, price }) {
-      if (!priceIdPro) throw new ProviderError('PADDLE_PRICE_ID_PRO is not set');
+      const priceId = tier === 'plus' ? priceIdPlus : priceIdPro;
+      if (!priceId) throw new ProviderError(tier === 'plus' ? 'PADDLE_PRICE_ID_PLUS is not set' : 'PADDLE_PRICE_ID_PRO is not set');
       const r = await callJson(transport, host + '/transactions', { headers: auth(), body: {
-        items: [{ price_id: priceIdPro, quantity: 1 }], collection_mode: 'automatic',
+        items: [{ price_id: priceId, quantity: 1 }], collection_mode: 'automatic',
         custom_data: { account_id: String(accountId), tier, ...(termsVersion ? { terms_version: String(termsVersion) } : {}) } } });
       const data = r && r.data;
       if (!data || !data.id) throw new ProviderError('Paddle answered without a transaction');
