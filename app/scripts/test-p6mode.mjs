@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { MENUS, TOTALS, enabledIn } from '../src/workspace/p6mode/menu.js';
+import { ACTIONS } from '../src/workspace/p6mode/actions.js';
 import { P6_ICONS, NEW_P6_ICON_IDS } from '../src/workspace/logic/p6Icons.js';
 import { MODES } from '../src/workspace/logic/modes.js';
 import p6modeI18n from '../src/i18n/ws/p6mode.js';
@@ -220,3 +221,31 @@ ent.mnuFundingSources(stub); ok(stub._opened === 'F64', 'Funding -> F64');
 }
 
 console.log(`\ntest-p6mode: ${checks} checks passed`);
+
+// --- M5 ---
+console.log('--- M5: Tools & Admin actions ---');
+const toolsMenu = MENUS.find(m => m.name === 'Tools');
+const adminMenu = MENUS.find(m => m.name === 'Admin');
+const toolsIds = [];
+const walkIds = (items) => { for (const it of items) { if (it.id) toolsIds.push(it.id); if (it.kids) walkIds(it.kids); } };
+const wiredTools = ['mnuToolsScheduling','mnuToolsResourceLeveling','mnuToolsApplyActuals','mnuToolsUpdateProgress','mnuGlobalChange','mnuToolsMonitorThresholds','mnuToolsIssueNavigator','mnuReportsReports','mnuReportsReportGroups','mnuReportsBatchReports','ReportWizard1','mnuProjectChecker','mnuReportsPublishWebSite','PublishActivityGrid1','PublishTrackingLayouts1'];
+const wiredAdmin = ['mnuAdminPreferences','mnuAdminCategories','mnuAdminCurrencies'];
+for (const id of [...wiredTools, ...wiredAdmin]) {
+  const inTools = toolsMenu.items.some(x => x.id === id) || toolsMenu.items.some(x => x.kids && x.kids.some(k => k.id === id));
+  const inAdmin = adminMenu.items.some(x => x.id === id);
+  ok(inTools || inAdmin, `M5 wired id ${id} exists in Tools/Admin menu`);
+  ok(typeof ACTIONS[id] === 'function', `M5 action ${id} is a function`);
+}
+const stubApp = { wsOpen: (id) => { stubApp._opened = id; }, setState: (s) => { stubApp._state = s; } };
+for (const id of ['mnuToolsScheduling','mnuToolsResourceLeveling','mnuAdminCurrencies','mnuReportsPublishWebSite','mnuProjectChecker']) {
+  stubApp._opened = null;
+  ACTIONS[id](stubApp);
+  ok(stubApp._opened !== null, `M5 ${id} calls wsOpen`);
+}
+// guard missing app
+for (const id of ['mnuToolsScheduling','mnuAdminPreferences']) {
+  let threw = false;
+  try { ACTIONS[id](null); } catch (e) { threw = true; }
+  ok(!threw, `M5 ${id} guards missing app`);
+}
+console.log('M5 block done');
