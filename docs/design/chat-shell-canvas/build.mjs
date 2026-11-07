@@ -24,7 +24,7 @@ try {
 } catch (e) { console.warn('no settings stories: ' + e.message); }
 boards.splice(0, boards.length, ...new Map(boards.map(x => [x.id, x])).values()); // settings.mjs already folds in CH11-CH14
 boards.sort((a, b) => a.id.localeCompare(b.id));
-boards.forEach(b => { b.tier = TIER[b.id] || (b.id <= 'CH05' ? 'Home chat' : 'Settings'); b.file = `${b.id}-${b.slug}.dc.html`; writeFileSync(`${R}/${b.file}`, b.html); });
+boards.forEach(b => { b.tier = TIER[b.id] || (b.id <= 'CH05' ? 'Home chat' : 'Settings'); b.file = `${b.id}-${b.slug}.dc.html`; if (!b.verbatim) writeFileSync(`${R}/${b.file}`, b.html); }); // verbatim = canvas-edited file kept as is (CH06)
 
 const cnt = (s) => stories.filter(x => x.st === s).length;
 const tiers = [...new Set(boards.map(b => b.tier))];
