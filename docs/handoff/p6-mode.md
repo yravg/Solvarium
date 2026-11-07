@@ -1,7 +1,7 @@
 # Handoff: P6 Mode (PM)
 
 Roadmap: [../roadmap/p6-mode.md](../roadmap/p6-mode.md). PRD: [../requirements/p6-mode.prd.md](../requirements/p6-mode.prd.md). Evidence: PrimaveraP6 workspace `docs/p6-menubar/` (read-only).
-Updated 2026-11-07 by solvarium-manager (Orca task task_e27e7cc948b8).
+Updated 2026-11-07 by p6mode-m1.
 
 ## Status
 
@@ -10,8 +10,8 @@ Updated 2026-11-07 by solvarium-manager (Orca task task_e27e7cc948b8).
 | PRD (21 rows, decisions M1-M10) | done | this commit |
 | Roadmap | done | this commit |
 | M0 Canvas | done | 13 boards, lint 13/13, renders ok; e4f6faf3e + 0331fc50b; https://claude.ai/artifact/TiE8aeESqGjw9rgpjdcV3u |
-| Mode tab (the frame every mode plugs into) | in progress | worker on branch yravg/mode-tab: `logic/modes.js`, Mode tab after Home, PlanLab parity to Analyse |
-| M1 Frame | open | starts when the Mode tab merges: the P6 bar fills the `menuBar` hook of the P6 entry |
+| Mode tab (the frame every mode plugs into) | done | merged to main; `logic/modes.js`, Mode tab after Home, PlanLab parity to Analyse |
+| M1 Frame | done | P6 menubar with 213 live rows, AWPRNX enable pure function, icons in gutter (PM-025, PM-026), 4 wired actions (Open Layout, F19, Help, What's New), greyed tooltips, Solvarium return menu, ARIA & Alt+key shortcuts; 613 unit checks, browser smoke on 33103 green |
 | M2 to M6 | open | — |
 
 ## Inputs (both arrived)
@@ -26,4 +26,4 @@ Updated 2026-11-07 by solvarium-manager (Orca task task_e27e7cc948b8).
 
 ## Next step
 
-Gate and merge the Mode tab branch; then M1: generated `p6mode/menu.js` (213 rows) + `Bar.jsx` in the P6 entry's `menuBar` hook, every row greyed "Not in Solvarium yet" by default, `test:p6mode`.
+Wave M2: wire File and Edit menu actions (`p6mode/actionsFile.js`, `actionsEdit.js`).

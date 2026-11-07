@@ -349,6 +349,7 @@
     "test:ws-w1-ui": "node scripts/test-ws-w1-ui.mjs",
     "test:ws-w2": "node scripts/test-ws-w2.mjs",
     "test:mode-tab": "node scripts/test-mode-tab.mjs",
+    "test:p6mode": "node scripts/test-p6mode.mjs",
     "test:p6bp": "node scripts/test-p6bp.mjs",
     "test:p6bp-2": "node scripts/test-p6bp-2.mjs",
     "test:p6-alias": "node scripts/test-p6-alias.mjs",
