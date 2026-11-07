@@ -121,8 +121,8 @@ const SRC = 'OWN D13';
 
 // ------------------------------------------------------------------ CH18 Agent run in the thread
 const ch18 = (() => {
-  const run = (inner) => `<div class="ag">${by('working')}${inner}</div>`;
-  const plan = thread(nw(run(planCard('review')), 'display:block'))
+  const run = (inner, lab = 'working') => `<div class="ag">${by(lab)}${inner}</div>`;
+  const plan = thread(nw(run(planCard('review'), 'plan ready'), 'display:block'))
     + L(330, '<b>Read the plan before it runs.</b> Each step names its tool and its tier: T0 reads, T1 proposes. A plan with a T2 or T3 step cannot start without your click.')
     + L(520, '<b>Drag the grip</b> to reorder, <b>x</b> to drop a step, <b>Add a step</b> to name your own. Run plan starts step 1.')
     + R(330, '<b>Press Enter</b> to run the plan. The plan is only a list of calls Skedy may make; no step writes to the schedule.');
@@ -138,11 +138,11 @@ const ch18 = (() => {
     + L(330, '<b>Skedy plans, three sub-agents work.</b> Each node shows its role, state, task, tools used, credits and time.')
     + L(520, '<b>Click Activity</b> on a node: its latest steps in a popover, with Steer and Stop this agent. Stopping one agent does not stop the others.')
     + R(330, '<b>Reporter waits</b> (faded) until Scheduler and Health checker finish; it then writes the summary and the Accept card.');
-  const trace = thread(nw(run(waterfall(5)), 'display:block'))
+  const trace = thread(nw(run(waterfall(5), 'done'), 'display:block'))
     + L(330, '<b>Read the run as time.</b> Agents are long pale bars, model calls teal, tools grey. The slowest call is tagged.')
     + L(520, '<b>Click a row</b>: its span opens with start, duration, credits and the input and output summary.')
     + R(330, '<b>Credits per span</b>: cpm shows 0, it runs on your device. Only model calls cost credits.');
-  const fail = thread(pt(run(planCard('fail') + toolGroup(3, '33.5 s', tcRow({ nm: 'read', sm: 'A12 Groundworks and 6 successors', t: 'T0', tm: '1.2 s' }) + tcRow({ nm: 'propose', sm: 'A12 duration 10 d to 15 d', t: 'T1', tm: '0.4 s' }) + tcRow({ nm: 'cpm', sm: 'timed out after 30 s', t: 'T0', tm: '30 s', s: 'bad' }), true)), 'display:block')) + pnote(1250, 640, "the Retry line on a failed reply (HomeTab.jsx)", "retry from the failed step only, keeping earlier steps")
+  const fail = thread(pt(run(planCard('fail') + toolGroup(3, '33.5 s', tcRow({ nm: 'read', sm: 'A12 Groundworks and 6 successors', t: 'T0', tm: '1.2 s' }) + tcRow({ nm: 'propose', sm: 'A12 duration 10 d to 15 d', t: 'T1', tm: '0.4 s' }) + tcRow({ nm: 'cpm', sm: 'timed out after 30 s', t: 'T0', tm: '30 s', s: 'bad' }), true), 'stopped'), 'display:block')) + pnote(1250, 640, "the Retry line on a failed reply (HomeTab.jsx)", "retry from the failed step only, keeping earlier steps")
     + L(330, '<b>A failed call stops the plan</b> at that step. The error sits on the step, the schedule is untouched, the credit hold is released.')
     + L(560, '<b>Retry from here</b> runs step 3 again and keeps steps 1 and 2. It does not re-read or re-propose.')
     + R(330, '<b>Stop</b> ends the plan. Steps 4 and 5 stay unstarted and show “Not started”.');
@@ -151,7 +151,7 @@ const ch18 = (() => {
     ext: 'The Home thread reply and the Assist thread (processing steps, steps.js; Stop; Retry line). Keeps Back, Open in Assist, New question and Accept / Reject unchanged.',
     lives: 'Home thread under the question, and the same blocks in the Assist drawer. A run with one tool shows only the step line; the plan, tree and trace open for runs with several.',
     states: [{ id: 'plan', label: 'Plan review', html: plan }, { id: 'run', label: 'Running', html: running }, { id: 'tools', label: 'Tool calls', html: tools }, { id: 'tree', label: 'Agent tree', html: tr }, { id: 'trace', label: 'Trace', html: trace }, { id: 'fail', label: 'Failed step', html: fail }],
-    h: 2340,
+    h: 2360,
     must: ['A plan card before a multi-step run: numbered steps, each with its tool, tier chip (T0 read, T1 propose, T2 commit, T3 export or send), a time estimate and the credits.', 'Run plan, Edit plan, reorder, remove and add step; Stop while it runs.', 'Live state per step: waiting, running, done with time, failed with the error and Retry from here.', 'A thinking block with a timeline and source chips (activities read), foldable.', 'Tool calls grouped in one card; each row opens to input, output, tier and gate result.', 'An agent tree when several agents work: role, state, task, tools, credits, time; Activity, Steer, Stop this agent.', 'A trace waterfall of the run: spans by depth on a time axis, slowest tagged, credits per span.', 'The model never edits the schedule: the last step is a proposal with Accept and Reject (CH19).'],
     motion: [['Step done', 'The ring fills teal and the check draws in 420 ms, ease (.32,.72,.24,1). From agent-plan.'], ['Running step', 'The spinner turns 900 ms linear; the label shimmers every 1.4 s. From thinking-state.'], ['Timeline item', 'Each line rises 6 px and fades in 360 ms, 120 ms apart; the live dot pulses once a second.'], ['Tree node', 'Rises 6 px in 360 ms; the connector draws from the parent in 420 ms. From agent-tree.'], ['Trace bar', 'Grows from its start in 520 ms, 40 ms apart; a running bar carries a light sweep. From trace-waterfall.']],
     stories: [
@@ -196,7 +196,7 @@ const dialCard = () => `<section class="ag-card ag-ad" aria-label="Autonomy"><di
 <div class="rw"><span class="ag-ic">${g('send', 12)}</span><div class="anm"><b>export_xer, export_report, send_email, share_link ${tier('T3')}</b><span>Leave Solvarium. Every time.</span></div><span class="ag-rk d">Always asks</span></div>
 <div class="rw"><span class="ag-ic">${g('x', 12)}</span><div class="anm"><b>delete_version ${tier('T3')}</b><span>Never offered to a model.</span></div><span class="ag-rk d">Blocked</span></div></section>`;
 const ch19 = (() => {
-  const run = (inner) => `<div class="ag">${by('working')}${inner}</div>`;
+  const run = (inner, lab = 'working') => `<div class="ag">${by(lab)}${inner}</div>`;
   const s1 = thread(nw(run(steerCard(false)), 'display:block'))
     + L(330, '<b>Type while it works.</b> A note is queued and shown above the box with Apply now and a remove x. It joins the plan at the next step.')
     + L(520, '<b>Pause and Stop</b> sit in the header. Stop ends the turn, finished steps stay.')
@@ -204,17 +204,17 @@ const ch19 = (() => {
   const s2 = thread(nw(run(steerCard(true)), 'display:block'))
     + L(330, '<b>The note lands at a step boundary.</b> The tag changes to “Applied at step 4” and Skedy says in one line how the plan changed.')
     + R(330, '<b>The queue is empty again</b>, ready for another note. Notes are kept in the thread.');
-  const s3 = thread(pt(run(approvalCard()), 'display:block')) + pnote(1250, 640, "Accept and Reject on a proposal; modes accept and auto (autoApply.js)", "impact rows, tier chip, Edit, Enter and Esc")
+  const s3 = thread(pt(run(approvalCard(), 'waiting for you'), 'display:block')) + pnote(1250, 640, "Accept and Reject on a proposal; modes accept and auto (autoApply.js)", "impact rows, tier chip, Edit, Enter and Esc")
     + L(330, '<b>Impact before the click.</b> Four rows: what changes, from and to. High float fails is shown, not hidden.')
     + L(520, '<b>Enter accepts, Esc rejects</b>, Edit opens the proposal. The tier chip says Accept is a T2 commit.')
     + R(330, '<b>Auto-apply is a choice</b>, off by default, capped at 50 changes per proposal (autoApply.js).');
-  const s4 = thread(pt(run(resolved(true, '0.4 s ago') + `<div style="height:8px"></div>` + resolved(false, 'earlier')), 'display:block')) + pnote(1250, 640, "a version is saved before an applied proposal", "the one-row result with Undo and Reopen")
+  const s4 = thread(pt(run(resolved(true, '0.4 s ago') + `<div style="height:8px"></div>` + resolved(false, 'earlier'), 'done'), 'display:block')) + pnote(1250, 640, "a version is saved before an applied proposal", "the one-row result with Undo and Reopen")
     + L(330, '<b>After the click the card shrinks to one row</b>: the result, the time and Undo. Undo restores the version saved before the commit.')
     + R(330, '<b>Rejected means nothing changed.</b> Reopen brings the card back with the same preview.');
-  const s5 = thread(pt(run(permCard()), 'display:block')) + pnote(1250, 640, "tiers.js T3 export or send and toolGate", "a card that shows what is sent and to whom")
+  const s5 = thread(pt(run(permCard(), 'waiting for you'), 'display:block')) + pnote(1250, 640, "tiers.js T3 export or send and toolGate", "a card that shows what is sent and to whom")
     + L(330, '<b>Anything that leaves the app asks.</b> The card says what will be sent, to whom, and what is left out.')
     + R(330, '<b>T3 never remembers.</b> This once and this chat are the only scopes; Always is not offered for sends and exports.');
-  const s6 = thread(pt(run(dialCard()), 'display:block')) + pnote(1250, 640, "two modes accept and auto, AUTO_APPLY_MAX 50", "the Ask first stop and the dial with the tier list")
+  const s6 = thread(pt(run(dialCard(), 'ready'), 'display:block')) + pnote(1250, 640, "two modes accept and auto, AUTO_APPLY_MAX 50", "the Ask first stop and the dial with the tier list")
     + L(330, '<b>Three stops.</b> Ask first (plan review every run), Propose and accept (today), Auto-apply small (today’s auto mode, up to 50 changes).')
     + R(330, '<b>The list below is the real tier map</b> from tiers.js. The dial moves what asks you; it never lifts a model above T1.');
   return mkBoard({
@@ -286,7 +286,7 @@ const ch20 = (() => {
     ext: 'The Skedy reply in the Home thread and Assist (reply text, sources.js number links, thumbs, follow-up question cards). Keeps Stop and the composer.',
     lives: 'Home thread and Assist. The change summary and the diff sit above the Accept card of CH19.',
     states: [{ id: 'stream', label: 'Streaming', html: a1 }, { id: 'done', label: 'Answer', html: a2 }, { id: 'cite', label: 'Citation', html: a3 }, { id: 'summary', label: 'Change summary', html: a4 }, { id: 'diff', label: 'Inline diff', html: a5 }, { id: 'applied', label: 'Applied', html: a6 }],
-    h: 2000,
+    h: 2020,
     must: ['A streamed answer with the scope it reads (schedule, check, run) and a Stop button.', 'Numbered citations in the text that match source chips; hover shows the source line.', 'Follow-ups, thumbs, Copy and Retry, and the model, time and credits used.', 'A change summary: what moves, by how much, what checks and credits it affects.', 'An inline diff of the proposed dates with accept or reject per change, and Accept all.', 'After Accept: new values only, a count and one Undo.', 'The model never edits the schedule: the diff is a proposal shown, not a change made.'],
     motion: [['Streaming', 'Text appears as it arrives; the caret pulses 900 ms; scope cards rise 80 ms apart.'], ['Citation', 'Number and chip light up together; the preview rises in 260 ms.'], ['Summary row', 'Rows rise 60 ms apart in 360 ms.'], ['Diff', 'A changed date gets a 2 px teal ring while its Accept / Reject bubble is open.']],
     stories: [
