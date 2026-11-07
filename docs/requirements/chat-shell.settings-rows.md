@@ -17,7 +17,8 @@ Rows CHS-200 to CHS-295, one per story on the Settings boards. Status: built (ex
 | CHS-213 | CH08 | Home “!” setup box shows progress and opens this page | - | - | new |
 | CHS-214 | CH08 | The existing four steps become checklist items | app/src/onboarding/checklist.js: import, level, optimise, ask the agent. | model, compare, invite, integrate steps and Settings page | partial |
 | CHS-215 | CH08 | All set state and Hide checklist | - | - | new |
-| CHS-220 | CH09 | Provider list split into Set up and Add connection | ModelSetupTab.jsx (ProviderRow, models-health). | - | built |
+| CHS-216 | CH08 | Shown to every new account, skippable, once; the “!” box reopens it | - | - | new |
+| CHS-220 | CH09 | Provider list grouped Popular, More providers, Local and login | ModelSetupTab.jsx (ProviderRow, models-health): list grouped Set up and Add connection. | the three groups; same list in the composer key sheet | partial |
 | CHS-221 | CH09 | Provider card fields: Base URL, API key, Model, Custom id | ModelSetupTab.jsx ProviderCard. | scope (Personal / organisation) and the Settings page | partial |
 | CHS-222 | CH09 | API key is write-only; blank keeps it | ProviderCard placeholder “saved · hint — blank keeps it”. | - | built |
 | CHS-223 | CH09 | Key storage line, Keep key select, Forget key (static build) | ProviderCard, keyStore (QA-07). | - | built |
@@ -42,16 +43,16 @@ Rows CHS-200 to CHS-295, one per story on the Settings boards. Status: built (ex
 | CHS-251 | CH10 | Orchestration rows for credits vs key fallback | - | - | new |
 | CHS-260 | CH11 | Default model with Auto | - | - | new |
 | CHS-261 | CH11 | Composer options: chip, cost hint, Compare columns | - | - | new |
-| CHS-262 | CH11 | Skills list with toggles and Add skill | - | - | new |
+| CHS-262 | CH11 | Skills = the existing task presets, with a default skill and All skills… | agent/presets.js (14 presets), task preset cards. | default skill, per-skill toggles and the plan limit | partial |
 | CHS-263 | CH11 | History and retention | agent/sessions.js store, cap 200, SessionRail. | retention select, export and delete all | partial |
 | CHS-264 | CH11 | Web search switch | - | - | new |
 | CHS-265 | CH11 | Attachments: types and size | - | - | new |
 | CHS-266 | CH11 | Skedy Answer with and Model | ModelSetupTab.jsx AgentsPane (ChatDefault). | Auto, and this page as the one place | partial |
-| CHS-270 | CH12 | Plans Free / Pro / Team and current plan | Pricing and Billing screens, billing.* strings. | - | built |
-| CHS-271 | CH12 | Currency and provider: Xendit IDR, Paddle USD | server/billing/meta.mjs billingDetails. | - | built |
+| CHS-270 | CH12 | Plans Free / Pro / Team, current plan and chat limits by plan | Pricing and Billing screens, billing.* strings. | chat limits table (20 credit messages a day on Free) | partial |
+| CHS-271 | CH12 | Currency and provider: Xendit IDR | server/billing/meta.mjs billingDetails. | - | built |
 | CHS-272 | CH12 | Credit wallets: personal and organisation | - | - | new |
 | CHS-273 | CH12 | Per-member caps | - | - | new |
-| CHS-274 | CH12 | Credit packs via Xendit QRIS, VA, e-wallet | - | - | new |
+| CHS-274 | CH12 | Credit packs via Xendit QRIS, VA, e-wallet, card | - | - | new |
 | CHS-275 | CH12 | Usage views | AI requests used / limit / reset (Readiness). | by model, by member, wallet rows | partial |
 | CHS-276 | CH12 | Invoices, cancel at period end, Keep Pro | billing.* strings. | - | built |
 | CHS-280 | CH13 | One Integrations page with status for all | Connections menu, Add-ins tab, F173 window. | the single page | partial |
