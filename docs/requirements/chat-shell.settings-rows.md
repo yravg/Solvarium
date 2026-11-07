@@ -19,8 +19,8 @@ Rows CHS-200 to CHS-296, one per story on the Settings boards. Status: built (ex
 | CHS-215 | CH08 | All set state and Hide checklist | - | - | new |
 | CHS-216 | CH08 | Shown to every new account, skippable, once; the “!” box reopens it | - | - | new |
 | CHS-217 | CH08 | Done flags saved per user on the server, localStorage only as offline cache; server copy wins on another device | app/src/onboarding/checklist.js: flags in localStorage per user. | server copy on the user record and the sign-in sync | partial |
-| CHS-220 | CH09 | Provider list grouped Popular, More providers, Local and login | ModelSetupTab.jsx (ProviderRow, models-health): list grouped Set up and Add connection. | the three groups; same list in the composer key sheet | partial |
-| CHS-221 | CH09 | Provider card fields: Base URL, API key, Model, Custom id | ModelSetupTab.jsx ProviderCard. | scope (Personal / organisation) and the Settings page | partial |
+| CHS-220 | CH09 | One column of provider rows grouped Popular, More providers, Local models, Claude login | ModelSetupTab.jsx (ProviderRow, models-health): list grouped Set up and Add connection, detail on the right. | the single column with status pill and Connect / Manage per row; same list in the composer key sheet | partial |
+| CHS-221 | CH09 | Provider fields under the opened row: Base URL, API key, Model, Custom id | ModelSetupTab.jsx ProviderCard. | opening in place under the row, scope (Personal / organisation) and the Settings page | partial |
 | CHS-222 | CH09 | API key is write-only; blank keeps it | ProviderCard placeholder “saved · hint — blank keeps it”. | - | built |
 | CHS-223 | CH09 | Key storage line, Keep key select, Forget key (static build) | ProviderCard, keyStore (QA-07). | - | built |
 | CHS-224 | CH09 | Model select with Custom id…, Model saved, models available | ProviderCard. | - | built |
@@ -29,7 +29,7 @@ Rows CHS-200 to CHS-296, one per story on the Settings boards. Status: built (ex
 | CHS-227 | CH09 | Claude (login): Connect, no base URL or key | ProviderCard cli branch. | - | built |
 | CHS-228 | CH09 | Local hosts panel (add, remove) | HostsPanel, local server only. | - | built |
 | CHS-229 | CH09 | “How chat is paid” banner linking to Billing & credits | - | - | new |
-| CHS-230 | CH09 | 12 provider presets with their notes | app/src/agent/models.js PROVIDER_PRESETS. | - | built |
+| CHS-230 | CH09 | Provider presets with their notes | app/src/agent/models.js PROVIDER_PRESETS. | - | built |
 | CHS-231 | CH09 | Organisation-shared connections: admins add shared keys, members use but never see or copy them, a personal key wins | server/ai.mjs keeps per-org encrypted keys for hosted calls. | admin UI under the organisation scope, member-side use without key access, personal-over-shared precedence | new |
 | CHS-240 | CH10 | Skedy: Answer with, Model, Agent apply | ModelSetupTab.jsx AgentsPane. | - | built |
 | CHS-241 | CH10 | Detected local agents with Refresh | AgentsPane (local server only). | - | built |
