@@ -14,7 +14,7 @@ const P6_ACTIONS = [
 // Coloured p6: icons only (owner rule, 2026-11-04: never stroke-only), all from the existing icon set.
 export const MODES = [
   { id: 'solvarium', label: 'ws.mode.solvarium', icon: 'p6:gantt', desc: 'ws.mode.d_solvarium', actions: [], menuBar: null, layoutGroup: 'solvarium' },
-  { id: 'p6', label: 'ws.mode.p6', icon: 'p6:schedule', desc: 'ws.mode.d_p6', note: 'ws.mode.note_p6', actions: P6_ACTIONS, menuBar: null, layoutGroup: 'p6' },
+  { id: 'p6', label: 'ws.mode.p6', icon: 'p6:schedule', desc: 'ws.mode.d_p6', note: 'ws.mode.note_p6', actions: P6_ACTIONS, menuBar: 'p6', layoutGroup: 'p6' },
   { id: 'spider', label: 'ws.mode.spider', icon: 'p6:network', desc: 'ws.mode.d_spider', note: 'ws.mode.note_spider', actions: P6_ACTIONS, menuBar: null, layoutGroup: 'spider' },
   { id: 'planlab', label: 'ws.mode.planlab', icon: 'p6:chart-view', desc: 'ws.mode.d_planlab', actions: [
     { key: 'parity', label: 'ws.mode.a_parity', icon: 'p6:whats-new', act: { do: 'tab', tab: 'planlab' } },
@@ -23,6 +23,11 @@ export const MODES = [
 ];
 
 export const MODE_IDS = MODES.map(m => m.id);
+
+export const registerMenuBar = (modeId, comp) => {
+  const m = MODES.find(x => x.id === modeId);
+  if (m) m.menuBar = comp;
+};
 
 let readPanels = null;
 // panels.js calls this once with getPanels; the store stays the one per-user memory of the shell.
