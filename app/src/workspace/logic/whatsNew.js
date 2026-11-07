@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'p6bp-235', date: '2026-11-07', title: 'P6 layout bars and timescale', entries: [
+    e('P6BP-235', 'improved', 'P6 layouts set the Gantt bars and timescale', 'A P6 layout now brings its bar colours and its two timescale rows with it, and export writes them back.',
+      t('gantt', 'hdr-layouts-open', 'Open Layout and pick Classic Schedule or Earned Value Analysis to see its bars and timescale.')),
+  ] },
   { id: 'p6bp-qa2', date: '2026-11-07', title: 'P6 layout file', entries: [
     e('P6BP-PLF', 'new', 'Find P6 layout import and export in File and the layout menu, with a sample', 'Import and Export of a P6 layout file are in the layout menu and in File, under P6 layout file. Try the sample layout sets the Classic Schedule columns and opens Activity Details.',
       t('gantt', 'hdr-layouts-open', 'Import and Export are in this menu, under P6 layout file, and the same two commands are in File.')),

@@ -30,6 +30,13 @@ export const SETTING_SNIPPET = {
   'filter': 'out.filter',
   'bars.shape': 'shape:',
   'bars.pattern': 'pattern:',
+  'bars.color': 'color:',
+  'bars.row': 'row_position',
+  'bars.summary': 'summary:',
+  'bars.percentField': 'percentField',
+  'bars.showCollapsed': 'showCollapsed',
+  'bars.labels': 'labels:',
+  'bars.filter': 'filters',
   'bars.startShape': 'startShape',
   'bars.endShape': 'endShape',
   'bars.startField': 'startField',
@@ -168,12 +175,20 @@ export function classify(path, key, maps) {
     if (parts.length === 1) {
       if (key === 'start_source_field') return mapped('bars.startField');
       if (key === 'end_source_field') return mapped('bars.endField');
+      if (key === 'percent_source_field') return mapped('bars.percentField');
+      if (key === 'summary') return mapped('bars.summary');
       if (key === 'hide') return mapped('bars.hide');
+      if (key === 'show_collapsed') return mapped('bars.showCollapsed');
+      if (key === 'row_position') return mapped('bars.row');
     } else if (parts.length === 2 && parts[1] === 'MidRect') {
       if (key === 'shape') return mapped('bars.shape');
       if (key === 'brush_style') return mapped('bars.pattern');
+      if (key === 'color') return mapped('bars.color');
     } else if (parts.length === 2 && parts[1] === 'StartPoint' && key === 'shape') return mapped('bars.startShape');
     else if (parts.length === 2 && parts[1] === 'EndPoint' && key === 'shape') return mapped('bars.endShape');
+    else if (parts.length === 2 && (parts[1] === 'StartPoint' || parts[1] === 'EndPoint') && key === 'color') return mapped('bars.color');
+    else if (parts[1] === 'Labels') { if (key === 'position') return mapped('bars.labels'); return kept(); }
+    else if (parts[1] === 'FilterList') { if (parts.length > 2 && ['filter_name', 'source_field', 'op', 'arg1'].includes(key)) return mapped('bars.filter'); return kept(); }
   }
 
   if (path === '/DateRange/timescale') {

@@ -11,4 +11,4 @@ Klik tombol tata letak di baris tab pita (tombol ini menyebut tata letak yang ak
 **Hapus** berlaku untuk tata letak Pengguna dan Proyek dan bertanya dulu; tata letak Solvarium, Spider Project dan Primavera P6 hanya bisa dibaca. **Impor...** membaca berkas tata letak P6 (.plf, sampai 5 MB) menjadi tata letak Pengguna baru; berkas yang tidak terbaca tidak mengubah apa pun. **Ekspor...** menulis tata letak aktif sebagai .plf yang bisa dibuka P6.
 
 ## Isi tata letak P6 {#global}
-Setiap tata letak Primavera P6 membawa kolom beserta lebarnya, pengelompokan WBS, warna pita, urutan, tinggi baris dan tab Activity Details yang ditampilkan P6. Kolom yang belum bisa diisi Solvarium dilewati.
+Setiap tata letak Primavera P6 membawa kolom beserta lebarnya, pengelompokan WBS, warna pita, urutan, tinggi baris, warna bar Gantt dan dua baris skala waktu, serta tab Activity Details yang ditampilkan P6. Kolom yang belum bisa diisi Solvarium dilewati.

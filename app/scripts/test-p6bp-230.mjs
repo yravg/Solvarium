@@ -15,7 +15,7 @@ console.log('— generated Global layouts (P6BP-231) —');
 eq(P6_GLOBAL.length, 31, '31 Global entries');
 ok(new Set(P6_GLOBAL.map(e => e.name.toLowerCase())).size === 31 && new Set(P6_GLOBAL.map(e => e.id)).size === 31, 'names and ids are unique');
 const KEYS = new Set(['id', 'name', 'gantt', 'bottom']);
-const GK = new Set(['layCols', 'colW', 'structure', 'wbs', 'sortKey', 'sortDir', 'groupTotals', 'groupShow', 'bandColors', 'bandPalette', 'rowH', 'view', 'layoutId']);
+const GK = new Set(['layCols', 'colW', 'structure', 'wbs', 'sortKey', 'sortDir', 'groupTotals', 'groupShow', 'bandColors', 'bandPalette', 'rowH', 'view', 'layoutId', 'barColors', 'timescale', 'showCompared', 'showMilestones', 'showGroupBars']);
 const BK = new Set(['open', 'panel', 'tab', 'max', 'display']);
 ok(P6_GLOBAL.every(e => Object.keys(e).every(k => KEYS.has(k)) && Object.keys(e.gantt).every(k => GK.has(k)) && Object.keys(e.bottom).every(k => BK.has(k))), 'only layout settings, no raw payload');
 ok(P6_GLOBAL.every(e => e.gantt.layCols.length && e.gantt.layCols.every(k => e.gantt.colW[k] > 0) && e.gantt.layoutId === e.id), 'every entry has columns with widths');
@@ -24,7 +24,9 @@ ok(!/view_name|ORIONVDBENGINE|\(\(|\bpairs\b/.test(readFileSync(new URL('../src/
 const face = (p) => {
   const g = p.gantt, b = p.bottom || {};
   return { columns: g.layCols, widths: g.layCols.map(k => g.colW[k]), structure: g.structure, wbs: g.wbs, sortKey: g.sortKey, sortDir: g.sortDir,
-    groupTotals: g.groupTotals, groupShow: g.groupShow, bandColors: g.bandColors, bandPalette: g.bandPalette, rowH: g.rowH, bottomOpen: !!b.open, bottomTab: b.open ? b.tab : null };
+    groupTotals: g.groupTotals, groupShow: g.groupShow, bandColors: g.bandColors, bandPalette: g.bandPalette, rowH: g.rowH,
+    barColors: g.barColors || null, timescale: g.timescale || null, showCompared: g.showCompared, showMilestones: g.showMilestones, showGroupBars: g.showGroupBars,
+    bottomOpen: !!b.open, bottomTab: b.open ? b.tab : null };
 };
 const SAME = { 'p6-schedule': 'Classic Schedule Layout', 'p6-gantt': 'Gantt Chart', 'p6-wbs': 'Classis WBS Layout' };
 for (const p of PRESETS) {

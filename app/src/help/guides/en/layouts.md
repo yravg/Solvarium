@@ -11,4 +11,4 @@ Click the layout button in the ribbon tab row (it names the current layout, for 
 **Delete** works on User and Project layouts and asks first; the Solvarium, Spider Project and Primavera P6 layouts are read-only. **Import...** reads a P6 layout file (.plf, up to 5 MB) into a new User layout; a file that cannot be read changes nothing. **Export...** writes the current layout as a .plf that P6 opens.
 
 ## What a P6 layout brings {#global}
-Each Primavera P6 layout carries the columns and their widths, the WBS grouping, band colours, the sort, the row height and the Activity Details tabs P6 shows for it. Columns Solvarium cannot fill yet are left out.
+Each Primavera P6 layout carries the columns and their widths, the WBS grouping, band colours, the sort, the row height, the Gantt bar colours and the two timescale rows, and the Activity Details tabs P6 shows for it. Columns Solvarium cannot fill yet are left out.
