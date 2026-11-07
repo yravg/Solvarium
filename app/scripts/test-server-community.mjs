@@ -328,10 +328,11 @@ try {
   ok(rn.created === RELEASES.length, 'one post per What\'s new release: ' + rn.created);
   ok((await call('POST', C + '/release-notes/sync', {}, st)).body.created === 0, 'run again: nothing new');
   const rel = (await call('GET', C + '/posts?channel=rel&limit=50', null, bo)).body.posts.filter(p => p.author === 'Solvarium');
-  ok(rel.length === RELEASES.length && rel.every(p => p.type === 'announcement'), 'the Release notes channel lists them as announcements');
-  const relFull = (await call('GET', C + '/posts/' + rel.find(p => p.title.startsWith(RELEASES[0].title)).id, null, bo)).body.post;
-  ok(RELEASES[0].entries.every(e => relFull.body.includes('(' + e.id + ')')) && sanitise(relFull.body) === relFull.body, 'the newest release lists every entry and is already clean HTML');
-  ok((await call('GET', C + '/notifications', null, vi)).body.notifications.filter(x => /^Release notes/.test(x.text)).length === RELEASES.length, 'followers of Release notes are told');
+  ok(rel.length === Math.min(RELEASES.length, 50) && rel.every(p => p.type === 'announcement'), 'the Release notes channel lists them as announcements');
+  const R0 = RELEASES.find(r => rel.some(p => p.title.startsWith(r.title))); // the page holds at most 50 of them
+  const relFull = (await call('GET', C + '/posts/' + rel.find(p => p.title.startsWith(R0.title)).id, null, bo)).body.post;
+  ok(R0.entries.every(e => relFull.body.includes('(' + e.id + ')')) && sanitise(relFull.body) === relFull.body, 'a listed release lists every entry and is already clean HTML');
+  ok((await call('GET', C + '/notifications', null, vi)).body.notifications.filter(x => /^Release notes/.test(x.text)).length === Math.min(RELEASES.length, 50), 'followers of Release notes are told (the list holds the newest 50)');
 
   console.log('plain-text fields, hidden replies, former members');
   const ent = await post(vi, { title: 'Entity', body: '<p>&lt;img src=x onerror=alert(1)&gt;</p>' });
