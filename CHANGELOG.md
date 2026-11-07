@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A WBS band click in the Gantt clears the activity selection, so every Activity Details control is blank and disabled, the same as no selection (P6BP-008).
 - Activity Details follows the second live P6 session (P6BP-203 to 212): Discussion shows a relative time and lists your own post under Received, Feedback and Notes use the P6 formats, Notebook has a topic picker and a sanitised rich-text editor, Steps and Expenses use the P6 defaults, Codes has the Assign window, WPs & Docs groups by category with read-only Details, User Defined Fields has the picker and indicator, Summary shows variance and date columns, and the Resources grid has its column dialog. Suite `test:p6bp-13b`.
 - Import a P6 layout file (P6BP-302, 303, 306): the layout menu reads a .plf and sets the activity columns, widths, WBS grouping, band colours and Activity Details tabs. Classic WBS, Gantt Chart and Classic Schedule match those three corpus layouts. A bad file shows an error. Suite `test:p6bp-10`.
 - Activity Details asks before Remove and Delete, using the Primavera prompt and its default button (P6BP-200). Add Role opens Assign Roles and adds a role-only row at 8 per day (P6BP-201). Assign by Role keeps the role and the units, and can remember not to ask again (P6BP-202). Suite `test:p6bp-13a`.
