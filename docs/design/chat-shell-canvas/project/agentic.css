@@ -311,3 +311,4 @@
 @media (prefers-reduced-motion:reduce){.ag *{animation:none!important;transition:none!important}.ag-live{-webkit-text-fill-color:currentColor;background:none}}
 .ag-dt.pop th{vertical-align:top;padding-bottom:36px}
 .ag-dt th:not(:first-child){padding-left:12px}
+.win .pgc .col{padding-bottom:16px}
