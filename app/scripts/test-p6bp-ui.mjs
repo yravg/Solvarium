@@ -1,6 +1,9 @@
 // Browser smoke for the P6 Activity Details dock (16 tabs). Not in FAST.
 // Usage: node scripts/test-p6bp-ui.mjs   (dev server on 33100, UI_URL=http://localhost:33100)
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { parsePlf } from '../src/io/plf.js';
 import { openTab } from './nav-lib.mjs';
 
 const BASE = process.env.UI_URL || 'http://localhost:33100';
@@ -30,6 +33,7 @@ const TABS = [
 
 const browser = await chromium.launch();
 const pg = await browser.newPage({ viewport: { width: 1500, height: 900 } });
+await pg.route('**/api/**', r => r.abort());
 const errors = [];
 const noise = [];
 pg.on('pageerror', (e) => errors.push(e.message));
@@ -118,9 +122,84 @@ try {
 
   await pg.click(T('hdr-layouts-open'));
   await pg.click(T('hdr-preset-p6-schedule'));
+  if (await pg.locator(T('hdr-layout-save-prompt')).count()) await pg.click(T('hdr-layout-save-no'));
   await pg.waitForTimeout(300);
   const layTab = await pg.getAttribute(T('bp-panel'), 'data-tab');
   ok(await pg.locator(T('bp-panel')).count() === 1 && layTab === 'general', 'Classic Schedule opens the dock on General (tab ' + layTab + ')');
+
+  ok(!(await pg.locator(T('hdr-layout-word')).isVisible()), 'at 1500 px the Layout label hides so the tab row fits');
+  await pg.setViewportSize({ width: 2100, height: 900 });
+  await pg.waitForTimeout(200);
+  const wideFits = await pg.evaluate(() => { const r = document.querySelector('.gt-tabs'), a = r.getBoundingClientRect(); return [...r.children].every(c => { const b = c.getBoundingClientRect(); return b.width === 0 || b.right <= a.right + 1; }); });
+  ok(await pg.locator(T('hdr-layout-word')).isVisible() && wideFits, 'the Layout label shows once the tab row has room, and the row still fits');
+  await pg.setViewportSize({ width: 1500, height: 900 });
+  const rowH = await pg.evaluate(() => {
+    const n = document.querySelector('[data-testid="gt-row-A7"]');
+    return n ? Math.round(n.parentElement.getBoundingClientRect().height) : 0;
+  });
+  ok(rowH === 18, 'Classic Schedule uses an 18 px row (' + rowH + ')');
+
+  await pg.click(T('hdr-layouts-open'));
+  const menuTxt = (await pg.innerText(T('hdr-layouts-menu'))).replace(/\s+/g, ' ');
+  ok(/p6 layout file/i.test(menuTxt) && menuTxt.includes('Import P6 layout (.plf)...') && menuTxt.includes('Export P6 layout (.plf)...'), 'the layout menu shows both .plf items under P6 layout file');
+  ok(menuTxt.includes('Import and Export are in this menu and in File.'), 'the how-to line says where Import and Export are');
+  await pg.click(T('hdr-layout-sample'));
+  await pg.waitForTimeout(500);
+  if (await pg.locator(T('hdr-layout-save-prompt')).count()) { await pg.click(T('hdr-layout-save-no')); await pg.waitForTimeout(500); }
+  const cols = await pg.evaluate(() => ((window.__wsApp.state.gantt || {}).layCols || []).join(','));
+  const panel = await pg.getAttribute(T('bp-panel'), 'data-panel');
+  const sampleTab = await pg.getAttribute(T('bp-panel'), 'data-tab');
+  ok(cols === 'id,name,dur,remain,schedPct,sd,fd,tf' && panel === 'p6' && sampleTab === 'general', 'the sample sets the Classic Schedule columns and opens Activity Details (' + cols + ', ' + panel + '/' + sampleTab + ')');
+
+  await pg.click(T('hdr-layouts-open'));
+  const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click(T('hdr-layout-export'))]);
+  const exported = parsePlf(readFileSync(await dl.path()));
+  ok(!exported.error && exported.root && exported.root.label === 'ViewSettings', 'Export downloads a file parsePlf reads');
+
+  await pg.click(T('rb-file'));
+  await pg.waitForSelector(T('file-page'));
+  await pg.locator(T('file-plf-export')).scrollIntoViewIfNeeded();
+  const fileTxt = (await pg.innerText(T('file-page'))).replace(/\s+/g, ' ');
+  ok(fileTxt.includes('Import P6 layout (.plf)...') && fileTxt.includes('Export P6 layout (.plf)...') && fileTxt.includes('P6 layout file'), 'the File menu shows the same .plf commands');
+  const [dl2] = await Promise.all([pg.waitForEvent('download'), pg.click(T('file-plf-export'))]);
+  const exported2 = parsePlf(readFileSync(await dl2.path()));
+  ok(!exported2.error && exported2.root && exported2.root.label === 'ViewSettings', 'File Export downloads a file parsePlf reads');
+
+  await pg.click(T('rb-file'));
+  await pg.waitForSelector(T('file-page'));
+  await pg.locator(T('file-plf-import')).scrollIntoViewIfNeeded();
+  const samplePath = fileURLToPath(new URL('../public/samples/p6-layout-sample.plf', import.meta.url));
+  const [chooser] = await Promise.all([pg.waitForEvent('filechooser'), pg.click(T('file-plf-import'))]);
+  await chooser.setFiles(samplePath);
+  await pg.waitForTimeout(500);
+  const cols2 = await pg.evaluate(() => ((window.__wsApp.state.gantt || {}).layCols || []).join(','));
+  ok(cols2 === 'id,name,dur,remain,schedPct,sd,fd,tf', 'File Import opens the same sample (' + cols2 + ')');
+
+  await pg.evaluate(() => window.__wsApp.wsApi().select(['A7']));
+  await pg.waitForTimeout(150);
+  await bpGo('general');
+  await pg.locator(T('gantt-group-row')).first().click();
+  await pg.waitForTimeout(200);
+  ok(await pg.locator(T('p6bp-type')).isDisabled(), 'selecting a WBS band greys General');
+
+  await pg.click(T('bp-menu'));
+  await pg.locator(T('bp-menu-p6')).scrollIntoViewIfNeeded();
+  await pg.click(T('bp-menu-p6'));
+  await pg.waitForSelector(T('p6bp-tabs-dlg'));
+  await pg.click(T('p6bp-add-all'));
+  await pg.click(T('p6bp-tabs-ok'));
+  await bpGo('relationships');
+  await pg.click(T('bp-max'));
+  await pg.waitForSelector(T('p6bp-rel-split'));
+  const bar = pg.locator(T('p6bp-rel-split'));
+  const split0 = await bar.getAttribute('aria-valuenow');
+  const box = await bar.boundingBox();
+  await pg.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await pg.mouse.down();
+  await pg.mouse.move(box.x + 160, box.y + box.height / 2, { steps: 8 });
+  await pg.mouse.up();
+  const split1 = await bar.getAttribute('aria-valuenow');
+  ok(split0 !== split1, 'the inner splitter on Relationships drags (' + split0 + ' -> ' + split1 + ')');
 
   ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors[0] : ''));
   if (noise.length) console.log('  · console: ' + noise[0]);

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Find a P6 layout file: Import and Export are in the layout menu under P6 layout file, and the same two commands are in File. Try the sample layout sets the Classic Schedule columns and opens Activity Details. The layout control shows a Layout label when the window is wide enough.
 - P6 layouts use an 18 px activity row (P6BP-172): Classic WBS, Gantt Chart and Classic Schedule, and an imported layout that sets a row height, use that height instead of the density preference. The preference is left as it is and applies again when you leave the layout.
 - Activity Details panes on Relationships, Notebook, Steps, Feedback and Discussion drag to a width that stays for each user, and a WBS band on a P6 layout totals budgeted cost and labor units (P6BP-010, P6BP-152). Suite `test:p6bp-fix2`.
 - Export a P6 layout file and save layouts (P6BP-303, 304, 305): the layout menu exports the current activity layout as a .plf P6 can read, and Save Layout As keeps a named layout. Opening another layout asks before it drops unsaved changes. UDF hide-empty, columns and widths, and each Activity Details grid's columns and widths, come from the file and export back. Suite `test:p6bp-11`.

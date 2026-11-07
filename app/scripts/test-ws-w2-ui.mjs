@@ -12,6 +12,7 @@ const shot = (pg, n) => (SHOTS ? pg.screenshot({ path: SHOTS + '/ws-w2-' + n + '
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 } });
 const pg = await ctx.newPage();
+await pg.route('**/api/**', r => r.abort());
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
 const T = (id) => '[data-testid="' + id + '"]';
