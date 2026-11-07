@@ -1,6 +1,6 @@
 # Chat shell: Settings coverage rows (CH07-CH14)
 
-Rows CHS-200 to CHS-295, one per story on the Settings boards. Status: built (exists in the app today), partial (exists, part missing), new (not built). Check for every row: the story is drawn in the board window with its NEW / PARTIAL tag, listed in the board's Stories card, and the canvas lint passes (`lint_boards.mjs project --after-only`, CH07-CH14 ok). The Models tab control map is at the end.
+Rows CHS-200 to CHS-296, one per story on the Settings boards. Status: built (exists in the app today), partial (exists, part missing), new (not built). Check for every row: the story is drawn in the board window with its NEW / PARTIAL tag, listed in the board's Stories card, and the canvas lint passes (`lint_boards.mjs project --after-only`, CH07-CH14 ok). The Models tab control map is at the end.
 
 | Code | Board | Requirement | Today in app | Still missing | Status |
 |------|-------|-------------|--------------|---------------|--------|
@@ -9,7 +9,7 @@ Rows CHS-200 to CHS-295, one per story on the Settings boards. Status: built (ex
 | CHS-202 | CH07 | Grouped nav with OPTIONAL / BETA badges and update dot | - | - | new |
 | CHS-203 | CH07 | Scope bar: Personal, organisation or project | - | - | new |
 | CHS-204 | CH07 | General page holds the avatar menu rows (Undo and saving, Sheet ask, Learned export) | SaveSettings.jsx, SheetPick.jsx. | page layout and search | partial |
-| CHS-205 | CH07 | Language and Theme move here from the Home side menu | HomeTab.jsx side menu EN / ID and Theme. | rows in Settings; the side menu keeps shortcuts | partial |
+| CHS-205 | CH07 | Language moves here from the Home side menu; no Theme row (Settings follows the app theme) | HomeTab.jsx side menu EN / ID. | row in Settings; the side menu keeps a shortcut | partial |
 | CHS-206 | CH07 | Account, Agent access (F173), Team settings and Help rows open the existing screens | Header.jsx settings-panel. | - | built |
 | CHS-210 | CH08 | Checklist page with list left and detail right | - | - | new |
 | CHS-211 | CH08 | SETUP and MILESTONES groups with n/N counters | - | - | new |
@@ -60,16 +60,18 @@ Rows CHS-200 to CHS-295, one per story on the Settings boards. Status: built (ex
 | CHS-280 | CH13 | One Integrations page with status for all | Connections menu, Add-ins tab, F173 window. | the single page | partial |
 | CHS-281 | CH13 | P6 XER, MSP XML, Excel import and export | io/ modules. | - | built |
 | CHS-282 | CH13 | Spider Project import | Spider mode. | - | built |
-| CHS-283 | CH13 | Google Drive and Sheets connections | - | - | new |
+| CHS-283 | CH13 | Google Drive and Sheets connections (first provider; OneDrive / SharePoint next, Dropbox later) | io/google/drive.js (Connect, Picker, download, upload, sheetCreate), F188Window.jsx | the Integrations row with account name, folder and Disconnect | partial |
 | CHS-284 | CH13 | Agent access, MCP relay, WebMCP switch | F173Window.jsx. | - | built |
 | CHS-285 | CH13 | Add-ins | Add-ins tab. | - | built |
 | CHS-286 | CH13 | Connect, expired and disconnect states | - | - | new |
+| CHS-287 | CH13 | Microsoft OneDrive / SharePoint connection (second); Dropbox (later) | - (SharePoint is only an adapter name in analysis/progress/pulls.js; no OneDrive, Dropbox, Box or S3 code) | all of it | new |
 | CHS-290 | CH14 | Update available pop-up with Later and Update now | - | - | new |
 | CHS-291 | CH14 | Updates page with check, channel and auto download | - | - | new |
 | CHS-292 | CH14 | Licences and third-party notices | - | - | new |
 | CHS-293 | CH14 | Orca upstream pin card (orca:check, UPSTREAM.json) | - | - | new |
 | CHS-294 | CH14 | Sync branch and gate before merge | - | - | new |
 | CHS-295 | CH14 | What’s new entries linked from Updates | New tab / whatsNew.js. | link from the Updates page | partial |
+| CHS-296 | CH14 | Web build: quiet “New version ready · Reload” banner; Reload disabled while a save is pending; desktop keeps “Restart to update” | - | all of it | new |
 
 ## Models tab control map (today's Models tab, `ModelSetupTab.jsx`)
 
