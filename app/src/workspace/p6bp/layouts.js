@@ -35,19 +35,19 @@ export const PRESETS = [
   {
     id: 'p6-wbs', name: 'Classic WBS',
     columns: spec([['id', 91], ['name', 178], ['sd', 78], ['fd', 67]]),
-    gantt: { ...SHARED, bandColors: true, bandPalette: 'pastel' },
+    gantt: { ...SHARED, bandColors: true, bandPalette: 'pastel', groupShow: 'name' },
     bottom: { open: false },
   },
   {
     id: 'p6-gantt', name: 'Gantt Chart',
-    columns: spec([['id', 91], ['name', 178], ['budgCost', 120], ['actLabor', 110], ['sd', 78], ['fd', 67], ['roles', 100], ['resources', 140]]),
-    gantt: { ...SHARED, bandColors: false, bandPalette: 'p6' },
+    columns: spec([['id', 91], ['name', 178], ['budgCost', 73], ['actLabor', 63], ['sd', 78], ['fd', 67], ['roles', 60], ['resources', 200]]),
+    gantt: { ...SHARED, bandColors: true, bandPalette: 'pastel', groupShow: 'both' },
     bottom: { open: true, panel: 'p6', tab: 'resources', max: false },
   },
   {
     id: 'p6-schedule', name: 'Classic Schedule',
-    columns: spec([['id', 131], ['name', 143], ['dur', 90], ['remain', 90], ['schedPct', 110], ['sd', 65], ['fd', 62], ['tf', 60]]),
-    gantt: { ...SHARED, bandColors: true, bandPalette: 'p6' },
+    columns: spec([['id', 131], ['name', 143], ['dur', 90], ['remain', 90], ['schedPct', 90], ['sd', 65], ['fd', 62], ['tf', 60]]),
+    gantt: { ...SHARED, bandColors: true, bandPalette: 'p6', groupShow: 'both' },
     bottom: { open: true, panel: 'p6', tab: 'general', max: false, display: P6_DEFAULT.slice() },
   },
 ];

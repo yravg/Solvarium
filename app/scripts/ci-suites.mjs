@@ -44,6 +44,7 @@ export const FAST = [
   'test:p6bp-6',
   'test:p6bp-7',
   'test:p6bp-dock2',
+  'test:p6bp-10',
   'test:cpa',
   'test:plg-ext-edits',
   'test:dashboard',
