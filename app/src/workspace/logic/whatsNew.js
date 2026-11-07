@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'p6bp-fix3', date: '2026-11-07', title: 'P6 row height', entries: [
+    e('P6BP-172', 'new', '18 px activity rows', 'Classic WBS, Gantt Chart and Classic Schedule use an 18 px activity row, the same as Primavera. Your density setting stays as it is and applies again when you leave the layout.',
+      t('gantt', 'hdr-preset', 'Pick a P6 layout. Activity rows are 18 px while it is open.')),
+  ] },
   { id: 'p6bp-w11', date: '2026-11-07', title: 'P6 layout export', entries: [
     e('p6bp-w11', 'new', 'Export a P6 layout file and save layouts', 'Export the activity layout as a Primavera layout file, and save a layout under a name. Opening another layout asks before it drops unsaved changes.',
       t('gantt', 'hdr-layout-export', 'Export the current layout as a .plf file.')),
@@ -47,7 +51,7 @@ export const RELEASES = [
   ] },
   { id: 'p6bp-w7', date: '2026-11-07', title: 'P6 layouts', entries: [
     gap(e('P6BP-W7', 'new', 'Classic WBS, Gantt Chart and Classic Schedule', 'Three built-in layouts set the activity columns, widths, WBS grouping and band colours, and the bottom panel. Filter Normal shows every activity.',
-      t('gantt', 'hdr-preset', 'Pick Classic WBS, Gantt Chart or Classic Schedule.')), 'The remaining-labor date grid and an 18 px row height are not in this pass.'),
+      t('gantt', 'hdr-preset', 'Pick Classic WBS, Gantt Chart or Classic Schedule.')), 'The remaining-labor date grid is not in this pass.'),
   ] },
   { id: 'p6bp-w3', date: '2026-11-07', title: 'Activity details', entries: [
     gap(e('p6bp-res', 'new', 'Assignments and relationships', 'The activity details list each resource assignment on its own row, and the predecessor, successor and relationship grids edit the link type and lag.',

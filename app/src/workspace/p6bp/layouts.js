@@ -29,7 +29,7 @@ const spec = (pairs) => pairs.map(([key, w]) => ({
   sortKey: SORT.has(key) ? key : undefined,
 }));
 
-const SHARED = { structure: 'wbs', wbs: true, sortKey: 'id', sortDir: 'asc', groupTotals: true, openFilter: 'normal', view: 'act' };
+const SHARED = { structure: 'wbs', wbs: true, sortKey: 'id', sortDir: 'asc', groupTotals: true, openFilter: 'normal', view: 'act', rowH: 18 };
 
 export const PRESETS = [
   {
@@ -52,11 +52,31 @@ export const PRESETS = [
   },
 ];
 
-// P6BP-162: no pane is a date grid of remaining labor units. P6BP-172: density is auto | 20 | 24, not a pixel.
+// P6BP-162: no pane is a date grid of remaining labor units.
 export const SKIPPED = [
   { id: 'P6BP-162', why: 'No spreadsheet pane shows remaining labor units by period. The Gantt panes are charts.' },
-  { id: 'P6BP-172', why: 'Row density is auto, 20 or 24. It does not take 18 px.' },
 ];
+
+/** Activity-row pixels. A layout rowH wins while that layout is on; otherwise the F40 density pref. Compact scales only auto. This does not write the pref. */
+export function activityRowPx(rowH, mode, nAct, denseK = 1) {
+  const n = +rowH;
+  if (rowH != null && rowH !== '' && Number.isFinite(n) && n > 0) return Math.round(n);
+  const k = Number.isFinite(+denseK) ? +denseK : 1;
+  return mode === '20' ? 20 : mode === '24' ? 24 : Math.round((nAct <= 45 ? 26 : nAct <= 80 ? 22 : 19) * k);
+}
+
+/** Bar, milestone and the largest grid font (11.5 px) inside one activity row. The 9 px diamond is the one ganttView paints. */
+export function rowChrome(base) {
+  const barH = Math.max(7, base - 12);
+  const yPad = Math.floor((base - barH) / 2);
+  const ms = 9;
+  const msTop = yPad + barH / 2 - ms / 2;
+  const fs = 11.5, labelFs = fs - 1.5, labelTop = (base - labelFs) / 2 - 1;
+  const flexTop = yPad + barH + 2, alapTop = yPad - 1, alapH = barH + 2;
+  const fits = yPad >= 0 && yPad + barH <= base && msTop >= 0 && msTop + ms <= base
+    && labelTop >= 0 && labelTop + fs + 1 <= base && flexTop <= base && alapTop >= 0 && alapTop + alapH <= base;
+  return { barH, yPad, ms, msTop, fits };
+}
 
 export const presetById = (id) => PRESETS.find(p => p.id === id) || null;
 
@@ -160,7 +180,7 @@ export function rollCells(project, acts, cols, fmt = {}) {
   });
 }
 
-const GKEYS = ['layCols', 'colW', 'structure', 'wbs', 'sortKey', 'sortDir', 'bandColors', 'bandPalette', 'groupTotals', 'openFilter', 'view', 'layoutId'];
+const GKEYS = ['layCols', 'colW', 'structure', 'wbs', 'sortKey', 'sortDir', 'bandColors', 'bandPalette', 'groupTotals', 'openFilter', 'view', 'layoutId', 'rowH'];
 
 export function shot(state) {
   const g = (state && state.gantt) || {}, b = (state && state.bottom) || {};

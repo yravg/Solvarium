@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- P6 layouts use an 18 px activity row (P6BP-172): Classic WBS, Gantt Chart and Classic Schedule, and an imported layout that sets a row height, use that height instead of the density preference. The preference is left as it is and applies again when you leave the layout.
 - Export a P6 layout file and save layouts (P6BP-303, 304, 305): the layout menu exports the current activity layout as a .plf P6 can read, and Save Layout As keeps a named layout. Opening another layout asks before it drops unsaved changes. UDF hide-empty, columns and widths, and each Activity Details grid's columns and widths, come from the file and export back. Suite `test:p6bp-11`.
 - A WBS band click in the Gantt clears the activity selection, so every Activity Details control is blank and disabled, the same as no selection (P6BP-008).
 - .plf coverage (P6BP-307): every key in plf-keys.csv is listed as mapped to a Solvarium field, kept verbatim, or not supported, with the reason. Suite `test:plf-coverage`.
@@ -12,7 +13,7 @@
 - P6 layout files (P6BP-300, P6BP-301): a lossless .plf reader and writer for the paren format and TSLD XML, including `\XX` escapes, a trailing NUL and a trailing CRLF. Unknown nodes and damaged keys stay verbatim. Suite `test:plf`.
 - Discussion, feedback, expenses, risks and documents (P6BP-110 to 125, 142, 145): posts, resource notes, expense lines and work products save with the activity. XER PROJCOST rows import and export as lines, and rev_fdbk_flag round-trips the New flag. Tasks and Contract Management Docs stay off by default and say they are not connected. Suite `test:p6bp-5`.
 - Status bar (P6BP-130 to 135): portfolio, access mode, baseline, user and database, hidden when unknown and when the bar is narrow. P6 XML import fills activity codes and activity user fields (P6BP-147). XER import keeps the WBS responsible manager and export writes its obs id back (P6BP-149). Suite `test:p6bp-6`.
-- P6 layouts (P6BP-150 to 173): Classic WBS, Gantt Chart and Classic Schedule set the activity-table columns, widths, WBS grouping and band colours, and the bottom panel. Filter Normal shows every activity. The remaining-labor date grid and the 18 px row height are not in this pass.
+- P6 layouts (P6BP-150 to 173): Classic WBS, Gantt Chart and Classic Schedule set the activity-table columns, widths, WBS grouping and band colours, and the bottom panel. Filter Normal shows every activity. The remaining-labor date grid is not in this pass.
 - Activity details (P6BP W3): resource assignments are one row each (the engine still reads the summed demand), and the Predecessors, Successors and Relationships grids edit relationship type and lag. Driving and critical are computed from the CPM. XER import keeps each TASKRSRC row and its role, and export writes them back.
 - feat(p6bp): Codes, Notebook, Steps, User Defined Fields and Summary on Activity Details (W4). Codes and steps save as one undo step; notebook text and user-field values save without rescheduling. Summary totals labor and nonlabor units from the activity's assignments.
 - feat(p6bp): Activity Details frame (W1) — P6 tab registry, Customize Activity Details, column-chooser shell, and a header with Previous / Next plus editable activity id and name.
