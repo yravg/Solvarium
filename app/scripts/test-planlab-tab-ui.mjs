@@ -38,17 +38,13 @@ try {
   await pg.waitForTimeout(400);
   const panel = await pg.$('button[title="Close"]'); if (panel) await panel.click();
 
-  // ---- the eighth group fits the header row at 1280 px
-  ok(await count('[data-testid^="hdr-group-"]') === 11 && await count(T('hdr-group-planlab')) === 1, 'the header shows eleven groups at 1280 px, PlanLab parity among them');
-  const box = await pg.locator(T('hdr-group-planlab')).boundingBox();
-  ok(!!box && box.x >= 0 && box.x + box.width <= 1280, 'the PlanLab parity group sits inside the 1280 px window (' + (box ? Math.round(box.x + box.width) : '-') + ' px)');
+  // ---- no PlanLab group of its own (owner, 2026-11-07): the screen sits in Analyse
+  ok(await count(T('hdr-group-planlab')) === 0 && await count(T('hdr-group-analyse')) === 1, 'the header has no PlanLab group; Analyse is there');
   ok(await pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no horizontal page scroll');
-  const last = await pg.evaluate(() => { const g = [...document.querySelectorAll('[data-testid^="hdr-group-"]')]; return g[g.length - 1].getAttribute('data-testid'); });
-  ok(last === 'hdr-group-addins', 'the Add-ins tab is the last group');
 
   // ---- the tab
   await openTab(pg, 'planlab'); await pg.waitForSelector(T('f90'));
-  ok(await pg.getAttribute(T('hdr-group-planlab'), 'aria-selected') === 'true', 'the group is selected when the tab is open');
+  ok(await pg.getAttribute(T('hdr-group-analyse'), 'aria-selected') === 'true', 'Analyse is selected when PlanLab parity is open');
   ok(await count(T('kpi-strip')) === 0, 'no KPI strip over the tab');
   ok(await text(T('f90-count-total')) === C.total + ' features', 'total count: ' + C.total);
   for (const s of ['existing', 'partial', 'missing', 'added']) ok((await text(T('f90-count-' + s))).endsWith(String(C[s])), s + ' count: ' + C[s]);

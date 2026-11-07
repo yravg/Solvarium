@@ -7,7 +7,7 @@ export const HOME = 'projects';
 export const MAIN_TABS = ['home', 'projects', 'dash', 'gantt', 'data', 'agent', 'models', ...ANALYSIS_TABS, 'planlab', 'addins', 'community'];
 export const LAB_TABS = ['sim', 'how', 'drag', 'valid'];
 
-// Eight ribbon groups (owner choice, Option A; the eighth is the PlanLab parity tab, F90) and the Fuse tab, which holds no screens of its own (it is a mode: the Fuse strip's
+// Seven ribbon groups (owner choice, Option A; PlanLab parity F90 sits in Analyse, owner 2026-11-07: no group for one window) and the Fuse tab, which holds no screens of its own (it is a mode: the Fuse strip's
 // screens belong to their groups, see ribbon.js fuseActive). Every screen is in exactly one group; Projects (the home) sits first in Plan.
 export const GROUPS = [
   { id: 'home', tabs: ['home'] }, // the Home page (docs/requirements/home-tab.prd.md HOM-001): first at every width, its own menu bar instead of the ribbon
@@ -15,10 +15,9 @@ export const GROUPS = [
   { id: 'plan', tabs: ['projects', 'dash', 'data'] },
   { id: 'schedule', tabs: ['gantt', 'sim'] },
   { id: 'resources', tabs: ['timecost'] },
-  { id: 'analyse', tabs: ['assurance', 'forensics', 'drag', 'valid'] },
+  { id: 'analyse', tabs: ['assurance', 'forensics', 'drag', 'valid', 'planlab'] },
   { id: 'risk', tabs: ['risk'] },
   { id: 'report', tabs: ['reports'] },
-  { id: 'planlab', tabs: ['planlab'] },
   { id: 'fuse', tabs: [] },
   { id: 'model', tabs: [] }, // Model (owner, 4 Nov): ALICE and Intelligent Scheduling as one workflow; no screen of its own, its views open windows (ribbon.js MODEL)
   { id: 'addins', tabs: ['addins'] }, // CPA board CP01: the Add-ins page is the Store (F171 as a page); the other add-in windows stay on its ribbon
