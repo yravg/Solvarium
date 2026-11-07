@@ -31,6 +31,7 @@ Driver: solvarium-manager under the owner mandate until 2026-11-07 06:20 +08:00;
 | P6BP-220/221 alias reader | partial, pushed | 381ca4540 (6abc35adf): `io/p6Alias.js` maps Expected Finish to remaining duration; P6 minute CPM restarts suspended work at the resume date; day-grid suspend / resume needs an engine.js remaining-start floor (owner) |
 | P6BP-162 remaining labor grid | done 2026-11-07, pushed | 921e96092 (69c3d91a9, opencode-go deepseek-v4.1-flash): grid under the Gantt from the levelled AIRL plan or the Spider plan shown |
 | test:cpm-minutes fixture | fixed, pushed | f423fc585: P6 XML fixture keeps an unmapped element after W6 |
+| P6BP-230/231 Open Layout | done 2026-11-07, pushed | 91aba6773 (654ebed84): `p6bp/OpenLayout.jsx`, groups Solvarium / Spider Project / Primavera P6 (31, generated settings, D10) / User / Project; `test:p6bp-230`. Gaps: no shipped Spider Project layouts (group lists the project's Spider Modes), Project group hidden (ganttLayouts.js project scope not wired), P6 layouts carry no bars / timescale, File > Layout entry left to qa2 |
 
 ## Decisions taken for the owner
 
