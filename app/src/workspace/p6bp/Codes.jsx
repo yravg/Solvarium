@@ -8,6 +8,7 @@ import { codeDescription, pickedActivity } from './w4.js';
 import { CODE_SCOPES, addCodeValue, codeBands, codesInScope, currentCode, filterBands } from './w13b.js';
 
 addStrings(extra);
+import Confirm from './Confirm.jsx';
 
 const cap = (field) => tr((CODE_CATALOGUE.find(c => c.field === field) || {}).key || field);
 
@@ -22,6 +23,7 @@ export default function Codes({ app }) {
   const [addType, setAddType] = useState('');
   const [addVal, setAddVal] = useState('');
   const [err, setErr] = useState('');
+  const [ask, setAsk] = useState(false);
   if (!a) return <div className="p6bp-locked" data-testid="bp-no-sel" aria-disabled="true">{ids.length > 1 ? tr('ws.bp.sel_many', { n: ids.length }) : tr('ws.bp.sel_none')}</div>;
   const api = app.wsApi(), ro = api.role() === 'viewer';
   const all = codeRows(app.project, a.id);
@@ -56,7 +58,7 @@ export default function Codes({ app }) {
       {!rows.length ? <div className="p6bp4-note">{tr('ws.p6bp4.no_codes')}</div> : null}
       <div className="p6bp-actions">
         <button type="button" disabled={ro || !(f16.codeTypes || []).length} data-testid="p6bp4-code-assign" onClick={() => { setOpen(true); setScope('global'); setQ(''); const first = codesInScope(f16.codeTypes, 'global')[0]; setAddType(first ? first.name : ''); setPick(first ? { type: first.name, value: currentCode(f16, a.id, first.name) } : null); }}>{tr('ws.p6bp4.assign')}</button>
-        <button type="button" disabled={ro || sel < 0 || !rows[sel]} data-testid="p6bp4-code-remove" onClick={() => apply(rows[sel].type, '')}>{tr('ws.p6bp4.remove')}</button>
+        <button type="button" disabled={ro || sel < 0 || !rows[sel]} data-testid="p6bp4-code-remove" onClick={() => setAsk('codes.remove')}>{tr('ws.p6bp4.remove')}</button>
       </div>
       {open ? (
         <div className="p6bp4-form" role="dialog" aria-modal="true" aria-label={tr('ws.p6bp4.assign')} data-testid="p6bp4-code-dlg">
@@ -81,6 +83,7 @@ export default function Codes({ app }) {
           <button type="button" onClick={() => setOpen(false)}>{tr('ws.p6bp13b.cancel')}</button>
         </div>
       ) : null}
+      {ask && rows[sel] ? <Confirm action={ask} onAnswer={(yes) => { setAsk(false); if (yes) apply(rows[sel].type, ''); }} /> : null}
       {err ? <div className="p6bp-err" role="alert">{err}</div> : null}
       {ro ? <div className="p6bp4-note">{tr('ws.insp.read_only')}</div> : null}
     </div>

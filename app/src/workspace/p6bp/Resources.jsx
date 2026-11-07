@@ -5,7 +5,9 @@ import pack from '../../i18n/ws/p6bp3.js';
 import extra from '../../i18n/ws/p6bp13b.js';
 import Grid from './Grid.jsx';
 import AssignColumns from './AssignColumns.jsx';
-import { assignmentRows, assignResource, addRole, removeAssignment, replaceResource, assignByRole, setPrimary, setAssignment, resourceChoices, resourcesForRole, roleName } from './resources.js';
+import { assignmentRows, assignResource, removeAssignment, replaceResource, setPrimary, setAssignment, resourceChoices } from './resources.js';
+import AssignRoles, { AssignByRole } from './RoleAssign.jsx';
+import Confirm from './Confirm.jsx';
 import { resourceGridMenu } from './w13b.js';
 
 addStrings(pack);
@@ -20,7 +22,7 @@ function useAct(api) {
   return { project, act, locked: !act || api.role() === 'viewer' };
 }
 
-function ResDialog({ api, project, act, picked, commit, onClose }) {
+function ResDialog({ api, project, act, picked, commit, onRemove, onClose }) {
   const t = api.t;
   const [display, setDisplay] = useState('all');
   const [q, setQ] = useState('');
@@ -54,47 +56,8 @@ function ResDialog({ api, project, act, picked, commit, onClose }) {
       </table>
       <div style={bar}>
         <button type="button" className="btn sm" disabled={!sel} onClick={() => run(assignResource(project, act.id, sel), t('ws.p6bp3.commit_res'))}>{t('ws.p6bp3.assign')}</button>
-        <button type="button" className="btn sm" disabled={picked == null} onClick={() => run(removeAssignment(project, act.id, picked), t('ws.p6bp3.commit_remove'))}>{t('ws.p6bp3.remove')}</button>
+        <button type="button" className="btn sm" disabled={picked == null} onClick={onRemove}>{t('ws.p6bp3.remove')}</button>
         <button type="button" className="btn sm" disabled={!sel || picked == null} onClick={() => run(replaceResource(project, act.id, picked, sel), t('ws.p6bp3.commit_replace'))}>{t('ws.p6bp3.replace')}</button>
-        <button type="button" className="btn sm" onClick={onClose}>{t('ws.p6bp3.close')}</button>
-      </div>
-    </div>
-  );
-}
-
-function RoleDialog({ api, project, act, commit, onClose }) {
-  const t = api.t;
-  const [sel, setSel] = useState('');
-  const roles = project.roles || [];
-  return (
-    <div role="dialog" aria-modal="true" aria-label={t('ws.p6bp3.add_role')} style={{ border: '1px solid var(--line)', background: 'var(--panel)', color: 'var(--text)', padding: 8, marginTop: 8 }}>
-      <div role="listbox" aria-label={t('ws.p6bp3.pick_role')}>
-        {roles.map(r => (
-          <button key={r.id} type="button" className="btn sm" aria-pressed={sel === String(r.id)} onClick={() => setSel(String(r.id))}>{r.name || r.code || r.id}</button>
-        ))}
-      </div>
-      <div style={bar}>
-        <button type="button" className="btn sm" disabled={!sel} onClick={() => commit(addRole(project, act.id, sel), t('ws.p6bp3.commit_role'))}>{t('ws.p6bp3.assign')}</button>
-        <button type="button" className="btn sm" onClick={onClose}>{t('ws.p6bp3.close')}</button>
-      </div>
-    </div>
-  );
-}
-
-function ByRoleDialog({ api, project, act, row, commit, onClose }) {
-  const t = api.t;
-  const [sel, setSel] = useState('');
-  const list = row ? resourcesForRole(project, row.role) : [];
-  return (
-    <div role="dialog" aria-modal="true" aria-label={t('ws.p6bp3.by_role')} style={{ border: '1px solid var(--line)', background: 'var(--panel)', color: 'var(--text)', padding: 8, marginTop: 8 }}>
-      <div>{row ? roleName(project, row.role) : ''}</div>
-      <div role="listbox" aria-label={t('ws.p6bp3.res_name')}>
-        {list.map(r => (
-          <button key={r.id} type="button" className="btn sm" aria-pressed={sel === r.id} onClick={() => setSel(r.id)}>{r.id} {r.name}</button>
-        ))}
-      </div>
-      <div style={bar}>
-        <button type="button" className="btn sm" disabled={!sel} onClick={() => commit(assignByRole(project, act.id, row.i, sel), t('ws.p6bp3.commit_fill'))}>{t('ws.p6bp3.assign')}</button>
         <button type="button" className="btn sm" onClick={onClose}>{t('ws.p6bp3.close')}</button>
       </div>
     </div>
@@ -108,6 +71,7 @@ export default function Resources({ api }) {
   const [dlg, setDlg] = useState(null);
   const [menu, setMenu] = useState(false);
   const [colsOpen, setColsOpen] = useState(false);
+  const [ask, setAsk] = useState(false);
   const [note, setNote] = useState('');
   const rows = assignmentRows(project, act, api.cpm ? api.cpm() : null).map(r => ({ ...r, key: r.i }));
   const row = rows.find(r => r.key === picked) || null;
@@ -138,9 +102,9 @@ export default function Resources({ api }) {
       {!act ? <p role="status">{t('ws.p6bp3.need_one')}</p> : null}
       <div role="toolbar" aria-label={t('ws.p6bp3.grid_resources')} style={bar}>
         <button type="button" className="btn sm" disabled={locked} onClick={() => setDlg('res')}>{t('ws.p6bp3.add_res')}</button>
-        <button type="button" className="btn sm" disabled={locked} onClick={() => setDlg('role')}>{t('ws.p6bp3.add_role')}</button>
-        <button type="button" className="btn sm" disabled={locked || !row || !row.role} onClick={() => setDlg('byrole')}>{t('ws.p6bp3.by_role')}</button>
-        <button type="button" className="btn sm" disabled={locked || picked == null} onClick={() => commit(removeAssignment(project, act.id, picked), t('ws.p6bp3.commit_remove'))}>{t('ws.p6bp3.remove')}</button>
+        <button type="button" className="btn sm" disabled={locked} data-testid="p6bp-add-role" onClick={() => setDlg('role')}>{t('ws.p6bp3.add_role')}</button>
+        <button type="button" className="btn sm" disabled={locked || !row || !row.role} data-testid="p6bp-by-role-open" onClick={() => setDlg('byrole')}>{t('ws.p6bp3.by_role')}</button>
+        <button type="button" className="btn sm" disabled={locked || picked == null} data-testid="p6bp-res-remove" onClick={() => setAsk('resources.remove')}>{t('ws.p6bp3.remove')}</button>
       </div>
       <Grid api={api} gridId="resources" rows={rows} fields={fields} picked={picked} onPick={setPicked} disabled={locked} testId="p6bp-res-grid" onContext={() => setMenu(true)} />
       {menu ? (
@@ -152,9 +116,10 @@ export default function Resources({ api }) {
       ) : null}
       {colsOpen ? <AssignColumns api={api} onClose={() => setColsOpen(false)} /> : null}
       {note ? <p role="status">{note}</p> : null}
-      {dlg === 'res' && act ? <ResDialog api={api} project={project} act={act} picked={picked} commit={commit} onClose={() => setDlg(null)} /> : null}
-      {dlg === 'role' && act ? <RoleDialog api={api} project={project} act={act} commit={commit} onClose={() => setDlg(null)} /> : null}
-      {dlg === 'byrole' && act && row ? <ByRoleDialog api={api} project={project} act={act} row={row} commit={commit} onClose={() => setDlg(null)} /> : null}
+      {dlg === 'res' && act ? <ResDialog api={api} project={project} act={act} picked={picked} commit={commit} onRemove={() => setAsk('resources.remove')} onClose={() => setDlg(null)} /> : null}
+      {dlg === 'role' && act ? <AssignRoles project={project} act={act} commit={commit} canRemove={picked != null && !locked} onRemove={() => setAsk('resources.remove')} onClose={() => setDlg(null)} /> : null}
+      {dlg === 'byrole' && act && row ? <AssignByRole api={api} project={project} act={act} row={row} commit={commit} onClose={() => setDlg(null)} /> : null}
+      {ask ? <Confirm action={ask} onAnswer={(yes) => { setAsk(false); if (yes && picked != null) { commit(removeAssignment(project, act.id, picked), t('ws.p6bp3.commit_remove')); setPicked(null); } }} /> : null}
     </div>
   );
 }

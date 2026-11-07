@@ -3,6 +3,7 @@ import { tr, addStrings } from '../../i18n/index.js';
 import extra from '../../i18n/ws/p6bp13b.js';
 import { selectedIds } from '../shell/adapter.js';
 import { addTopic, deleteTopic, notebookOf, p6bpExt, pickedActivity, setTopicText, withMemos } from './w4.js';
+import Confirm from './Confirm.jsx';
 import { editorApply, richTree, sanitizeHtml, topicChoices } from './w13b.js';
 
 addStrings(extra);
@@ -54,6 +55,7 @@ export default function Notebook({ app }) {
   const [editor, setEditor] = useState(false);
   const [draft, setDraft] = useState('');
   const [arg, setArg] = useState('');
+  const [ask, setAsk] = useState(false);
   if (!a) return <div className="p6bp-locked" data-testid="bp-no-sel" aria-disabled="true">{ids.length > 1 ? tr('ws.bp.sel_many', { n: ids.length }) : tr('ws.bp.sel_none')}</div>;
   const api = app.wsApi(), ro = api.role() === 'viewer', ext = p6bpExt(app.project);
   const rows = notebookOf(app.project, a.id);
@@ -83,7 +85,7 @@ export default function Notebook({ app }) {
           </ul>
           <div className="p6bp-actions">
             <button type="button" disabled={ro} data-testid="p6bp4-topic-add" onClick={() => setAssign(true)}>{tr('ws.p6bp4.add')}</button>
-            <button type="button" disabled={ro || !cur} data-testid="p6bp4-topic-del" onClick={() => { save(deleteTopic(rows, sel)); setSel(null); setEditor(false); }}>{tr('ws.p6bp4.delete')}</button>
+            <button type="button" disabled={ro || !cur} data-testid="p6bp4-topic-del" onClick={() => setAsk('notebook.delete')}>{tr('ws.p6bp4.delete')}</button>
           </div>
         </div>
         <div className="p6bp4-main">
@@ -124,6 +126,7 @@ export default function Notebook({ app }) {
           <button type="button" onClick={() => setEditor(false)}>{tr('ws.p6bp13b.cancel')}</button>
         </div>
       ) : null}
+      {ask ? <Confirm action={ask} onAnswer={(yes) => { setAsk(false); if (yes) { save(deleteTopic(rows, sel)); setSel(null); setEditor(false); } }} /> : null}
       {ro ? <div className="p6bp4-note">{tr('ws.insp.read_only')}</div> : null}
     </div>
   );
