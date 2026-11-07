@@ -1,6 +1,6 @@
 # P6BP canvas: P6 Activity Details in the Solvarium dock
 
-Design canvas for [docs/requirements/p6-bottom-panel.prd.md](../../requirements/p6-bottom-panel.prd.md) (rows P6BP-001 to 173, decisions D1-D8). Roadmap: [docs/roadmap/p6-bottom-panel.md](../../roadmap/p6-bottom-panel.md). Nothing in this folder is part of the app.
+Design canvas for [docs/requirements/p6-bottom-panel.prd.md](../../requirements/p6-bottom-panel.prd.md) (rows P6BP-001 to 307, decisions D1-D10). Roadmap: [docs/roadmap/p6-bottom-panel.md](../../roadmap/p6-bottom-panel.md). Nothing in this folder is part of the app.
 
 Format: the Milestone feature-windows canvas (canvas-to-app-html skill): header (Extends, Lives in, Before | After | states), window, four aside cards (What it must show, Motion, Stories, Where it lives), reference strip of cropped P6 shots.
 
@@ -34,6 +34,8 @@ Format: the Milestone feature-windows canvas (canvas-to-app-html skill): header 
 | PB19 | WPs & Docs; details, empty | 122, 123 |
 | PB20 | Tasks and Contract Management Docs (off by default); Refresh | 120, 125 |
 | PB21 | Status bar P6 segments; no baseline | 130-135 |
+| PB22 | Open Layout dialog: Global (31 P6 layouts), User, Project, Solvarium presets; Open / Apply / Delete / Import / Export; save prompt, import error, dark | 230, 231, 305 |
+| PB23 | Decisions D1-D10 in plain words, with the owner answers to D6 and D7 (a card page, not a feature board) | 220, 221, 222 |
 
 Not drawn: P6BP-150 to 173 (activity-table layouts, the table above the panel, wave 7, D3). They are listed on the Index board as Out.
 
@@ -41,7 +43,7 @@ Not drawn: P6BP-150 to 173 (activity-table layouts, the table above the panel, w
 
 | Path | What |
 |---|---|
-| `capture.mjs` | Before captures into `project/img/b-*.png` + `c-gantt.png`, `c-status.png` (needs a dev server: `npx vite --port 33101 --strictPort` in `app/`) |
+| `capture.mjs` | `node capture.mjs <base> layout` takes only `b-layout.png` and `c-app.png` (PB22). Before captures into `project/img/b-*.png` + `c-gantt.png`, `c-status.png` (needs a dev server: `npx vite --port 33101 --strictPort` in `app/`) |
 | `crops.py` | Chrome slices `c-ctx`, `c-sel`, `c-sb`, Before JPEGs `b-*.jpg`, and the P6 reference crops into `project/ref/` |
 | `build.mjs` | Writes `project/p6bp.css`, every board, `Main`, `Index`, `canvas.json` |
 | `render.mjs` | Renders every view to `renders/`, fails on page errors, broken images, overflow; writes `renders/sizes.json` (heights for `canvas.json`) |

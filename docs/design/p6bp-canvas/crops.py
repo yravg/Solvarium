@@ -14,6 +14,10 @@ g.crop((X0, 430, X1, DOCK)).save(os.path.join(IMG, 'c-ctx.png'))
 g.crop((X0, DOCK, X1, DOCK + 30)).save(os.path.join(IMG, 'c-sel.png'))
 g.crop((X0, 976, X1, 1000)).save(os.path.join(IMG, 'c-sb.png'))
 Image.open(os.path.join(IMG, 'c-status.png')).convert('RGB').save(os.path.join(IMG, 'c-status.png'))
+# PB22 backdrop: the whole window behind the Open Layout dialog (capture.mjs layout mode), scaled like the Before frames
+if os.path.exists(os.path.join(IMG, 'c-app.png')):
+    a = Image.open(os.path.join(IMG, 'c-app.png')).convert('RGB')
+    a.resize((1015, round(a.height * 1015 / a.width)), Image.LANCZOS).save(os.path.join(IMG, 'c-app.jpg'), quality=86)
 # Before frames shown on the boards: full window, scaled to the 1015 px window (JPEG keeps the folder small)
 for f in os.listdir(IMG):
     if f.startswith('b-') and f.endswith('.png'):
