@@ -299,6 +299,7 @@ export function layoutPatchFromPlf(layout) {
   if (g.show) gantt.groupShow = g.show;
   if (g.bandPalette) { gantt.bandColors = true; gantt.bandPalette = g.bandPalette; }
   else if (g.bandColors === false) gantt.bandColors = false;
+  if (layout.table && layout.table.rowHeight > 0) gantt.rowH = Math.round(layout.table.rowHeight);
   const bottom = d.showBottom
     ? { open: true, panel: 'p6', tab: d.active || ids[0] || 'general', max: false, ...(ids.length ? { display: ids } : {}) }
     : { open: false };
