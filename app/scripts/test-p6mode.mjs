@@ -220,8 +220,6 @@ ent.mnuFundingSources(stub); ok(stub._opened === 'F64', 'Funding -> F64');
   ok(ran === 0, 'PM-021: no greyed action ran');
 }
 
-console.log(`\ntest-p6mode: ${checks} checks passed`);
-
 // --- M5 ---
 console.log('--- M5: Tools & Admin actions ---');
 const toolsMenu = MENUS.find(m => m.name === 'Tools');
@@ -249,3 +247,5 @@ for (const id of ['mnuToolsScheduling','mnuAdminPreferences']) {
   ok(!threw, `M5 ${id} guards missing app`);
 }
 console.log('M5 block done');
+
+console.log(`\ntest-p6mode: ${checks} checks passed`);

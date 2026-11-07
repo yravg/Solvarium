@@ -67,7 +67,8 @@ export const starts = () => `<section class="sec" aria-label="Start from"><div c
 const HINT_TXT = 'AI can make mistakes - check important info · <kbd>Enter</kbd> to send · <kbd>Shift+Enter</kbd> for new line';
 const HINT = `<p class="c-hint" style="margin:0">${HINT_TXT}</p>`;
 // ---- composer. m = markers on or off. Billing row sits inside the card (CMP-09..11), the long hint line under it (CMP-01).
-export function composer({ mode = 'credits', model = 'Auto', modelKind = 'single', skill = '', web = 'off', text = '', ready = false, m = false, bal = '180 credits', status, cost = '', hint = true, locked = false, above = '', ph, sched = 'Riverside Depot — new build', pop = '' } = {}) {
+export function composer({ mode = 'credits', model = 'Auto', modelKind = 'single', skill = '', web = 'off', text = '', ready = false, m = false, bal = '180 credits', status, cost = '', hint = true, locked = false, above = '', ph, sched = 'Riverside Depot — new build', pop = '', pa = false } = {}) {
+  const attach = `<button type="button" class="ib" aria-label="Attach a schedule file">${ic('clip')}</button>`;
   const modelHtml = `<button type="button" class="ch${modelKind === 'multi' ? ' on' : ''}" aria-haspopup="listbox"><span class="c-mk">${modelKind === 'multi' ? '3' : 'A'}</span>${model}${ic('chev', 'cv')}</button>`;
   const model1 = m ? pt(modelHtml, 'display:inline-flex', 'span') : modelHtml;
   const skillHtml = modelKind === 'multi' ? '' : `<button type="button" class="ch${skill ? ' on' : ''}" aria-haspopup="menu">${gl('skill')}${skill || 'Skill'}${ic('chev', 'cv')}</button>`;
@@ -79,7 +80,7 @@ export function composer({ mode = 'credits', model = 'Auto', modelKind = 'single
   const seg1 = m ? nw(seg, 'display:inline-flex', 'span') : seg;
   const stat = status || (mode === 'credits' ? `<button type="button" class="c-chip"><i></i>${bal}</button>` : `<button type="button" class="c-chip ok"><i></i>OpenRouter · sk-or-…a1F9 · Connected</button>`);
   const stat1 = m ? nw(stat, 'display:inline-flex', 'span') : stat;
-  return `${above}<div class="cmp rel"><textarea class="tx" aria-label="Message Skedy" placeholder="${ph || 'Ask Skedy about this schedule, or drop a schedule file here'}">${text}</textarea><div class="cf"><button type="button" class="ib" aria-label="Attach a schedule file">${ic('clip')}</button><button type="button" class="ch" aria-haspopup="listbox">${ic('folder')}${sched}${ic('chev', 'cv')}</button>${model1}${skill1}${web1}<span class="hint"></span>${send}</div><div class="c-bill">${seg1}<span class="grow"></span>${cost ? `<span class="c-mono">${cost}</span>` : ''}${stat1}</div>${pop}</div>${hint ? (m ? pt(HINT, 'display:block;margin:8px auto 0;width:fit-content;padding:9px 8px 2px') : `<p class="c-hint">${HINT_TXT}</p>`) : ''}`;
+  return `${above}<div class="cmp rel"><textarea class="tx" aria-label="Message Skedy" placeholder="${ph || 'Ask Skedy about this schedule, or drop a schedule file here'}">${text}</textarea><div class="cf">${pa ? pt(attach, 'display:inline-flex', 'span') : attach}<button type="button" class="ch" aria-haspopup="listbox">${ic('folder')}${sched}${ic('chev', 'cv')}</button>${model1}${skill1}${web1}<span class="hint"></span>${send}</div><div class="c-bill">${seg1}<span class="grow"></span>${cost ? `<span class="c-mono">${cost}</span>` : ''}${stat1}</div>${pop}</div>${hint ? (m ? pt(HINT, 'display:block;margin:8px auto 0;width:fit-content;padding:9px 8px 2px') : `<p class="c-hint">${HINT_TXT}</p>`) : ''}`;
 }
 
 // ---- aside: four cards, Stories derived from ROWS so the board, the PRD matrix and the Index agree
