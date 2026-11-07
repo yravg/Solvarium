@@ -32,7 +32,9 @@
 //    files the zero-tolerance parity gate is meant to certify, so it is left NOT DONE. A file that uses it is shown as
 //    readSchedOptions().opts.progress === 'Actual dates' in the options table, and parity.js REJECTS it when work is in progress
 //    (precondition row 'opts'). Its out-of-sequence activities are the ones to compare first when a reference file arrives.
-//  * suspend_date / resume_date on unfinished work, likewise rejected by parity.js (no file of the 52 has either). A secondary constraint
+//  * suspend_date / resume_date on unfinished work: the remaining work of a suspended in-progress activity restarts no earlier than its
+//    resume date (P6BP-220, P6's documented rule), but parity.js still rejects such a file: no file of the 52 has either, so the rule is not
+//    certified against a P6 result. A secondary constraint
 //    (cstr_type2 / cstr_date2) is read as a second entry of task.cstr and applied like the first. The percent-complete and duration types
 //    need nothing: P6 stores the remaining duration they imply, and the solver reads that.
 //  * sched_use_expect_end_flag (Use Expected Finish Dates): P6 re-derives an activity's remaining duration from its expected finish
@@ -243,6 +245,7 @@ export function solveTimeCpm(net, over = {}) {
       if (isStart) es = Math.max(es, m); else efMin = efMin == null ? m : Math.max(efMin, m);
     }
     if (extStart && t.extES != null && t.status === 'NotStart') es = Math.max(es, c.snapStart(t.extES));
+    if (t.status === 'Active' && t.resume != null) es = Math.max(es, c.snapStart(t.resume)); // a suspended activity's remaining work restarts at its resume date (P6BP-220)
     for (const k of isDone ? [] : t.cstr || []) {
       if (k.type === 'CS_MSO' && t.status === 'Active') continue; // the actual start replaces a start constraint (P6: 17 / 17 in-progress activities with a later one)
       if (k.type === 'CS_MSOA' || k.type === 'CS_MSO') es = Math.max(es, c.snapStart(k.t));

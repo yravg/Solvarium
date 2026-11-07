@@ -235,6 +235,8 @@ jobs:
       - run: npm run test:p6bp
       # P6 Activity Details, General and Status (P6BP-020..040, 140, 143)
       - run: npm run test:p6bp-2
+      # P6 alias reader: expected finish -> remaining duration, resume date in the P6 minute CPM (P6BP-220)
+      - run: npm run test:p6-alias
       - run: npm run test:p6bp-4
       # Discussion, feedback, expenses, risks and documents (P6BP-110..125, 142, 145)
       - run: npm run test:p6bp-5
