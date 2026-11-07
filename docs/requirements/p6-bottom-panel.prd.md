@@ -64,7 +64,7 @@ Priority: P0 = the frame and the five P6 default tabs; P1 = the other eleven tab
 | P6BP-007 | — | P0 | Stored dock state keeps working: old tab ids `pred`, `succ`, `assign`, `general`, `status` map to the new ids; unknown ids are dropped as today (`bottomOf` validates storage). | done | A stored state with `tab: 'assign'` opens on Resources; `test:ws-w2` stays green. | Solvarium `panels.js` |
 | P6BP-008 | 41, 163 | P0 | A WBS band selected: header fields blank, every field and button greyed and disabled; no selection: the same, not an empty message. | done | Click a WBS band: General shows every control disabled and blank; no control writes. | shots bottom-wbs-general.png, bottom-wbs-status.png; static §4 |
 | P6BP-009 | 163 | P0 | Button rule: action buttons are enabled for one selected activity; Remove, Delete, Modify, Details, Print, Copy stay greyed until a grid row is picked; viewer role greys every editor. | done | On Predecessors with no row picked Remove is disabled; picking a row enables it; as viewer every input is `disabled`. | static §4 |
-| P6BP-010 | 40 | P0 | Splitter between the table and the panel drags and snaps; inner splitters (Relationships, Notebook, Steps, Feedback, Discussion) drag too. | partial | Outer grip: done today. Inner splitter: dragging changes the pane widths and the ratio is kept per user. | live "Panel split"; static §7 |
+| P6BP-010 | 40 | P0 | Splitter between the table and the panel drags and snaps; inner splitters (Relationships, Notebook, Steps, Feedback, Discussion) drag too. | done | Outer grip: done today. Inner splitter: dragging changes the pane widths and the ratio is kept per user. | live "Panel split"; static §7 |
 | P6BP-011 | — | P0 | Tabs follow the selected activity (as today with follow-row on). Strings in `ws.p6bp.*`, en and id. Keyboard: arrow keys move between tabs; every control reachable by Tab. Tokens only, light and dark. | done | `test:i18n`-style key check finds every `ws.p6bp.*` key in en and id; arrow keys move the active tab. | — |
 
 ### B. General tab
@@ -209,7 +209,7 @@ Priority: P0 = the frame and the five P6 default tabs; P1 = the other eleven tab
 |---|---|---|---|---|---|---|
 | P6BP-150 | 1-4 | P2 | Classic WBS layout preset: Activity ID (91 px), Activity Name (178), Start (78), Finish (67). | done | Picking the preset sets these columns and widths. | checklist "Classis WBS Layout" |
 | P6BP-151 | 5, 18 | P2 | Group by WBS, sorted by Activity ID inside a band, in each preset. | done | Bands sorted by ID with no header click. | checklist |
-| P6BP-152 | 6 | P2 | Group totals roll up every numeric column. | partial | Band row sums budgeted cost and units. | checklist |
+| P6BP-152 | 6 | P2 | Group totals roll up every numeric column. | done | Band row sums budgeted cost and units. | checklist |
 | P6BP-153 | 7, 18 | P2 | Classic WBS pastel band colours (#D0FFD0, #D0FFFF, #D0D0FF, #FFD0FF, #FFFFD0). | done | Preset turns these on. | checklist |
 | P6BP-154 | 8 | P2 | Classic WBS saves the bottom panel hidden. | done | Dock hidden by default today. | checklist |
 | P6BP-155 | 9 | P2 | Filter "Normal" (all activities). | done | Filter list includes Normal. | checklist |
@@ -218,7 +218,7 @@ Priority: P0 = the frame and the five P6 default tabs; P1 = the other eleven tab
 | P6BP-162 | 20 | P2 | Date grid of Remaining Labor Units. | missing | Spreadsheet pane shows remaining labor units per period. | checklist |
 | P6BP-170 | 21-28 | P2 | Classic Schedule preset: Activity ID (131), Name (143), Original Duration (90), Remaining Duration, Schedule % Complete, Start (65), Finish (62), Total Float (60). | done | Preset adds Remaining Duration and Schedule % Complete columns with values. | checklist "Classic Schedule" |
 | P6BP-171 | 29-32 | P2 | Classic Schedule band colours on by default in that preset. | done | Preset sets `bandColors: true`. | checklist |
-| P6BP-172 | 33 | P2 | Grid font and 18 px rows in the presets. | missing | Preset row height 18 px. | checklist |
+| P6BP-172 | 33 | P2 | Grid font and 18 px rows in the presets. | done | Preset row height 18 px. | checklist |
 | P6BP-173 | 34 | P2 | Classic Schedule opens the panel on General with the five default tabs. | done | Preset applies P6BP-002. | checklist |
 
 ### L. Two panels: Bottom panel kept, Activity Details beside it (owner 2026-11-07 05:50)
@@ -266,7 +266,7 @@ Source: PrimaveraP6 workspace `docs/p6-bottom-panel/p6-bottom-panel-live2.md` an
 
 ## Counts
 
-Rows: 139. By status (2026-11-07 10:20): done 134, partial 3, missing 2 (P6BP-304 partial: export round-trips 39/39 corpus and samples-live files, the owner still has to open one export in P6; P6BP-307 coverage 454 mapped / 668 kept / 1,620 not supported). Open: P6BP-010 (inner splitters not verified), P6BP-152 (band totals of every numeric column not verified), P6BP-162 (remaining-labor date grid), P6BP-172 (18 px rows). Every gap item 1-167 maps to at least one row; data-model rows P6BP-140 to P6BP-149 come from gap section d.
+Rows: 139. By status (2026-11-07 10:55): done 137, partial 1, missing 1. Open: P6BP-304 (export round-trips 39/39; the owner still has to open one export in P6), P6BP-162 (remaining-labor date grid, not built). P6BP-307 coverage: 454 mapped / 668 kept / 1,620 not supported of 2,742 keys. Every gap item 1-167 maps to at least one row; data-model rows P6BP-140 to P6BP-149 come from gap section d.
 
 ## Open questions for the owner
 
