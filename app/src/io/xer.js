@@ -769,7 +769,7 @@ export function writeBackXER(xer, project, opts = {}) {
   // tasks: status, actuals, remaining, per-calendar hours; untouched source values kept verbatim
   const srcTaskById = {}; for (const t of S('TASK')) srcTaskById[t.task_id] = t;
   const srcByCode = {};
-  if (opts.taskIdMap) for (const [tid, id] of Object.entries(opts.taskIdMap)) if (srcTaskById[tid]) srcByCode[id] = srcTaskById[tid];
+  if (opts.taskIdMap) { for (const [tid, id] of Object.entries(opts.taskIdMap)) if (srcTaskById[tid]) srcByCode[id] = srcTaskById[tid]; }
   else for (const t of S('TASK')) srcByCode[t.task_code] = t;
   const task = T('TASK');
   for (const f of ['act_start_date', 'act_end_date', 'restart_date', 'reend_date', 'cstr_type', 'cstr_date', 'cstr_type2', 'cstr_date2', 'target_start_date', 'target_end_date']) field(task, f);
