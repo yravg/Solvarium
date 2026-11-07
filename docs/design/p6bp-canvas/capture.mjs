@@ -23,6 +23,14 @@ const id = await pg.evaluate(() => { window.__wsApp.wsApi().select(['A7']); retu
 await pg.evaluate(() => document.activeElement && document.activeElement.blur()); await pg.keyboard.press('Alt+Shift+G'); await pg.waitForSelector(T('bp-panel'), { timeout: 10000 });
 // a dock tall enough to show the body (the 50 % snap)
 await pg.click(T('bp-snap-50')).catch(() => {}); await pg.waitForTimeout(400);
+// `node capture.mjs <base> layout`: only the layout shots for PB22 (c-app = the window behind the Open Layout dialog, b-layout = today's layout menu)
+if (process.argv[3] === 'layout') {
+  await pg.click(T('bp-tab-general')).catch(() => {}); await pg.waitForTimeout(400);
+  await pg.screenshot({ path: IMG + 'c-app.png' });
+  await pg.click(T('hdr-layouts-open')); await pg.waitForSelector(T('hdr-layouts-menu')); await pg.waitForTimeout(300);
+  await pg.screenshot({ path: IMG + 'b-layout.png' });
+  console.log(JSON.stringify({ layout: true, errs: errs.slice(0, 3) })); await b.close(); process.exit(0);
+}
 for (const k of ['general', 'status', 'assign', 'pred', 'succ']) {
   const vis = await pg.locator(T('bp-tab-' + k)).isVisible().catch(() => false);
   if (vis) await pg.click(T('bp-tab-' + k)); else { await pg.locator('.ws-bp-tabs').click({ button: 'right', position: { x: 3, y: 3 } }); await pg.click(T('bp-menu-go-' + k)); }
