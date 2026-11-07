@@ -30,8 +30,8 @@ ${logic}
 `;
 
 // D12: real vendor mark in a white tile (img/vendor-*.svg, img/solvarium-mark.svg for Auto); no mark file = the letter tile
-const VM = { auto: ['solvarium-mark', 'Solvarium Auto', ' sv'], anthropic: ['vendor-anthropic', 'Anthropic', ''], openai: ['vendor-openai', 'OpenAI', ''], deepseek: ['vendor-deepseek', 'DeepSeek', ''] };
-export const vkey = (s) => /^auto/i.test(s) ? 'auto' : /^(claude|anthropic)/i.test(s) ? 'anthropic' : /^(gpt|openai$)/i.test(s) ? 'openai' : /^deepseek/i.test(s) ? 'deepseek' : '';
+const VM = { auto: ['solvarium-mark', 'Solvarium Auto', ' sv'], anthropic: ['vendor-anthropic', 'Anthropic', ''], openai: ['vendor-openai', 'OpenAI', ''], deepseek: ['vendor-deepseek', 'DeepSeek', ''], gemini: ['vendor-gemini', 'Google Gemini', ''], openrouter: ['vendor-openrouter', 'OpenRouter', ''], meta: ['vendor-meta', 'Meta', ''] };
+export const vkey = (s) => /^auto/i.test(s) ? 'auto' : /^(claude|anthropic)/i.test(s) ? 'anthropic' : /^(gpt|openai$)/i.test(s) ? 'openai' : /^deepseek/i.test(s) ? 'deepseek' : /^(gemini|google)/i.test(s) ? 'gemini' : /^openrouter/i.test(s) ? 'openrouter' : /^(llama|meta)/i.test(s) ? 'meta' : '';
 export const vmk = (s, letter, big = '') => { const v = VM[vkey(s)]; return v ? `<span class="c-mk${big} v${v[2]}" role="img" aria-label="${v[1]}"><img src="img/${v[0]}.svg" alt=""></span>` : `<span class="c-mk${big}">${letter}</span>`; };
 export const ic = (n, cls = '') => `<img src="img/ic-${n}.svg" width="16" height="16" alt=""${cls ? ` class="${cls}"` : ''}>`;
 const G = { // small stroke glyphs, currentColor
