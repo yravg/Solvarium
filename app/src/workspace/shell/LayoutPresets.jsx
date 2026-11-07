@@ -72,7 +72,7 @@ export default function LayoutPresets({ app, tabs }) {
     if (!app.project || !pid || recDismissed(store(), pid)) { setSug(null); return; }
     setSug({ ...recommendLayout(app.project, importSourceOf(app)), key: pid });
   }, [pid]); // eslint-disable-line react-hooks/exhaustive-deps
-  const dismissSug = (rec) => { if (rec && rec.key) writeRecOff(store(), rec.key); setSug(null); };
+  const dismissSug = (rec) => { const k = (rec && rec.key) || pid; if (k) writeRecOff(store(), k); setSug(null); };
   const applyPatch = (id, patch) => {
     if (!patch) return;
     const P = getPanels();
