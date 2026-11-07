@@ -76,7 +76,7 @@ function recompute(e, pct) {
 
 export function addExpense(exp) {
   return [...(exp || []), recompute({
-    id: nid('e'), item: '', category: '', accrual: 'CL_Uniform', units: 0, price: 0,
+    id: nid('e'), item: '(New Expense Item)', category: '', accrual: 'CL_Uniform', units: 0, price: 0,
     budgeted: 0, budgetedTyped: false, actual: 0, remaining: 0, remainingTyped: false,
     vendor: '', auto: false, acct: '', doc: '', uom: '', actUnits: 0, remainUnits: 0,
   }, 0)];

@@ -1,18 +1,23 @@
 import React, { useState } from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr, addStrings } from '../../i18n/index.js';
+import extra from '../../i18n/ws/p6bp13b.js';
 import { selectedIds } from '../shell/adapter.js';
-import { pickedActivity, summaryTable } from './w4.js';
+import { pickedActivity } from './w4.js';
+import { baselineOf, formatMoney, summaryLive } from './w13b.js';
+
+addStrings(extra);
 
 const UNIT_ROW = { labor: 'ws.p6bp4.row_labor', nonlabor: 'ws.p6bp4.row_non', duration: 'ws.p6bp4.row_dur' };
-const COST_ROW = { laborCost: 'ws.p6bp4.row_labor_c', nonlaborCost: 'ws.p6bp4.row_non_c' };
+const COST_ROW = { laborCost: 'ws.p6bp4.row_labor_c', nonlaborCost: 'ws.p6bp4.row_non_c', materialCost: 'ws.p6bp13b.row_mat', expenses: 'ws.p6bp13b.row_exp', total: 'ws.p6bp13b.row_total' };
 const DATE_ROW = { start: 'ws.p6bp4.row_start', finish: 'ws.p6bp4.row_finish' };
 const UNIT_COL = { budget: 'ws.p6bp4.col_bud', actual: 'ws.p6bp4.col_act', remain: 'ws.p6bp4.col_rem', pct: 'ws.p6bp4.col_pct', at: 'ws.p6bp4.col_at', var: 'ws.p6bp4.col_var' };
-const DATE_COL = { planned: 'ws.p6bp4.col_plan', actual: 'ws.p6bp4.col_act', remaining: 'ws.p6bp4.col_rem' };
+const DATE_COL = { current: 'ws.p6bp13b.col_current', original: 'ws.p6bp13b.col_original', actual: 'ws.p6bp13b.col_actual', remEarly: 'ws.p6bp13b.col_reme', remLate: 'ws.p6bp13b.col_reml', early: 'ws.p6bp13b.col_early', late: 'ws.p6bp13b.col_late', baseline: 'ws.p6bp13b.col_base' };
 
 function text(mode, col, v, fmt) {
   if (v == null || v === '') return '';
   if (mode === 'dates') return fmt ? fmt(v) : String(v);
   if (col === 'pct') return v + ' %';
+  if (mode === 'cost') return formatMoney(v);
   return String(v);
 }
 
@@ -21,7 +26,7 @@ export default function Summary({ app }) {
   const a = pickedActivity(app.project, ids);
   const [mode, setMode] = useState('units');
   if (!a) return <div className="p6bp-locked" data-testid="bp-no-sel" aria-disabled="true">{ids.length > 1 ? tr('ws.bp.sel_many', { n: ids.length }) : tr('ws.bp.sel_none')}</div>;
-  const table = summaryTable(app.project, a, mode);
+  const table = summaryLive(app.project, a, mode, baselineOf(app.project, a.id, app.baseline));
   const rowKey = mode === 'dates' ? DATE_ROW : mode === 'cost' ? COST_ROW : UNIT_ROW;
   const colKey = mode === 'dates' ? DATE_COL : UNIT_COL;
   const fmt = app.fmtDate ? (d) => app.fmtDate(d) : null;

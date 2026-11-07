@@ -2,10 +2,14 @@
 import React, { useState } from 'react';
 import { addStrings } from '../../i18n/index.js';
 import pack from '../../i18n/ws/p6bp3.js';
+import extra from '../../i18n/ws/p6bp13b.js';
 import Grid from './Grid.jsx';
+import AssignColumns from './AssignColumns.jsx';
 import { assignmentRows, assignResource, addRole, removeAssignment, replaceResource, assignByRole, setPrimary, setAssignment, resourceChoices, resourcesForRole, roleName } from './resources.js';
+import { resourceGridMenu } from './w13b.js';
 
 addStrings(pack);
+addStrings(extra);
 
 const bar = { display: 'flex', gap: 6, alignItems: 'center', marginBottom: 6, flexWrap: 'wrap' };
 
@@ -102,6 +106,8 @@ export default function Resources({ api }) {
   const { project, act, locked } = useAct(api);
   const [picked, setPicked] = useState(null);
   const [dlg, setDlg] = useState(null);
+  const [menu, setMenu] = useState(false);
+  const [colsOpen, setColsOpen] = useState(false);
   const [note, setNote] = useState('');
   const rows = assignmentRows(project, act, api.cpm ? api.cpm() : null).map(r => ({ ...r, key: r.i }));
   const row = rows.find(r => r.key === picked) || null;
@@ -136,7 +142,15 @@ export default function Resources({ api }) {
         <button type="button" className="btn sm" disabled={locked || !row || !row.role} onClick={() => setDlg('byrole')}>{t('ws.p6bp3.by_role')}</button>
         <button type="button" className="btn sm" disabled={locked || picked == null} onClick={() => commit(removeAssignment(project, act.id, picked), t('ws.p6bp3.commit_remove'))}>{t('ws.p6bp3.remove')}</button>
       </div>
-      <Grid api={api} gridId="resources" rows={rows} fields={fields} picked={picked} onPick={setPicked} disabled={locked} testId="p6bp-res-grid" />
+      <Grid api={api} gridId="resources" rows={rows} fields={fields} picked={picked} onPick={setPicked} disabled={locked} testId="p6bp-res-grid" onContext={() => setMenu(true)} />
+      {menu ? (
+        <div className="p6bp-menu" role="menu" data-testid="p6bp-res-menu">
+          {resourceGridMenu().map((item) => (
+            <button type="button" role="menuitem" key={item.id} data-testid="p6bp-res-cols" onClick={() => { setMenu(false); setColsOpen(true); }}>{t(item.key)}</button>
+          ))}
+        </div>
+      ) : null}
+      {colsOpen ? <AssignColumns api={api} onClose={() => setColsOpen(false)} /> : null}
       {note ? <p role="status">{note}</p> : null}
       {dlg === 'res' && act ? <ResDialog api={api} project={project} act={act} picked={picked} commit={commit} onClose={() => setDlg(null)} /> : null}
       {dlg === 'role' && act ? <RoleDialog api={api} project={project} act={act} commit={commit} onClose={() => setDlg(null)} /> : null}

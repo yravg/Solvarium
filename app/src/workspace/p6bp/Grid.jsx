@@ -50,7 +50,7 @@ function Editor({ col, field, value, readOnly, label, stored, onCommit }) {
   );
 }
 
-export default function Grid({ api, gridId, prefKey, menuKey, rows, fields, picked, onPick, disabled, testId }) {
+export default function Grid({ api, gridId, prefKey, menuKey, rows, fields, picked, onPick, disabled, testId, onContext }) {
   const t = api.t;
   const cat = gridCatalogue(gridId);
   const key = prefKey || gridId;
@@ -90,7 +90,7 @@ export default function Grid({ api, gridId, prefKey, menuKey, rows, fields, pick
         <button type="button" className="btn sm" onClick={() => { setDraft(ids.slice()); setCapId(ids[0] || ''); setCapText(caps[ids[0]] || ''); setOpen(true); }}>{t('ws.p6bp3.customize', { name })}</button>
       </div>
       <div style={{ overflow: 'auto' }}>
-        <table data-testid={testId} style={{ borderCollapse: 'collapse', width: '100%', ...box }}>
+        <table data-testid={testId} onContextMenu={onContext ? (e) => { e.preventDefault(); onContext(); } : undefined} style={{ borderCollapse: 'collapse', width: '100%', ...box }}>
           <thead>
             <tr>
               {cols.map(c => (
