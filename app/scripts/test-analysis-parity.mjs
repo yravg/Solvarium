@@ -48,7 +48,7 @@ function p6xml() {
 <WBS><ObjectId>20</ObjectId><Code>W1</Code><Name>Works</Name></WBS>
 ${act(101, 'A10', 12)}${act(102, 'A20', 8)}${act(103, 'A30', 4, 'Task Dependent', '<PrimaryConstraintType>Start On or After</PrimaryConstraintType><PrimaryConstraintDate>2024-10-14T08:00:00</PrimaryConstraintDate>')}${act(104, 'M99', 0, 'Finish Milestone')}
 ${rel(1, 101, 102, 'Finish to Start', 4)}${rel(2, 101, 103, 'Start to Start', 0)}${rel(3, 102, 104, 'Finish to Start', 0)}${rel(4, 103, 104, 'Finish to Start', 0)}
-<ActivityCode><ObjectId>9</ObjectId></ActivityCode>
+<ActivityCode><ObjectId>9</ObjectId></ActivityCode><Risk><ObjectId>11</ObjectId></Risk>
 </Project></APIBusinessObjects>`;
 }
 function mspxml() {
