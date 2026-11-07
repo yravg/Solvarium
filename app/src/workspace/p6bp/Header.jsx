@@ -5,6 +5,7 @@ import { selectedIds } from '../shell/adapter.js';
 import { visibleRows } from '../quick/rowDom.js';
 import { editActivity } from '../logic/inspector.js';
 import { headerLocked, neighborActivity, projectShort } from './tabs.js';
+import { bestEffort } from '../../util/safe.js';
 
 const ERR = { name: 'ws.p6bp.err_name', id: 'ws.p6bp.err_id', id_dup: 'ws.p6bp.err_id_dup', id_long: 'ws.p6bp.err_id_long' };
 
@@ -18,7 +19,7 @@ export default function Header({ app }) {
   const ids = selectedIds(app);
   const locked = headerLocked(app.project, ids);
   let viewer = false;
-  try { viewer = app.wsApi().role() === 'viewer'; } catch { /* the shell api is not on every host */ }
+  try { viewer = app.wsApi().role() === 'viewer'; } catch (e) { bestEffort('the shell api is not on every host')(e); }
   const act = locked ? null : app.project.activities.find(a => a.id === ids[0]);
   const [draft, setDraft] = useState(null);
   const [err, setErr] = useState('');

@@ -25,6 +25,7 @@ import { useBus } from './components/useBus.js';
 import { runAct } from './shell/barActions.js';
 import { KpiChips, kpiFive, MetaBar } from './shell/Ribbon.jsx';
 import TourLaunch from '../onboarding/TourLaunch.jsx';
+import { bestEffort } from '../util/safe.js';
 
 // SolvaMods (home-hub MOD-001 statusItem): loaded only once a mod is installed (plugins/boot.js sets app._xModsAny)
 const ModStatus = React.lazy(() => import('../views/mods/ModSlots.jsx').then(m => ({ default: m.ModStatus })));
@@ -211,8 +212,8 @@ function p6Env(app) {
   try {
     const ed = readEdition(typeof localStorage !== 'undefined' ? localStorage : null).edition;
     edition = ed ? tr('ws.ed.tag_' + ed) : '';
-  } catch { /* no storage */ }
-  try { const m = app.teamState && app.teamState().me; if (m && m.name) user = m.name; } catch { /* unsigned */ }
+  } catch (e) { bestEffort('no storage')(e); }
+  try { const m = app.teamState && app.teamState().me; if (m && m.name) user = m.name; } catch (e) { bestEffort('unsigned')(e); }
   const store = typeof document !== 'undefined' && document.documentElement.dataset.store === 'remote' ? 'server' : 'local';
   const width = typeof window !== 'undefined' && window.innerWidth ? window.innerWidth : 1280;
   return { edition, user, store, width };

@@ -69,7 +69,7 @@ export default function Expenses({ app }) {
       <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
         <button type="button" className="btn sm" disabled={locked} data-testid="p6bp-exp-add" onClick={() => { const next = addExpense(exp); const id = next[next.length - 1] && next[next.length - 1].id; setEditId(id || ''); setPick(id || ''); go(next); }}>{tr('ws.p6bp5.add')}</button>
         <button type="button" className="btn sm" disabled={locked || !pick} data-testid="p6bp-exp-del" onClick={() => setAsk('expenses.delete')}>{tr('ws.p6bp5.delete')}</button>
-        <button type="button" className="btn sm" disabled={locked} data-testid="p6bp-exp-cols" onClick={() => setOpen(true)}>{tr('ws.p6bp.columns', { grid: tr('ws.p6bp.tab.expenses') })}</button>
+        <button type="button" className="btn sm" disabled={locked} data-testid="p6bp-exp-cols" onClick={() => setOpen(true)}>{tr('ws.p6bp.columns', { grid: tr('ws.p6bp.tab_expenses') })}</button>
       </div>
       <div style={{ overflow: 'auto' }}>
         <table>

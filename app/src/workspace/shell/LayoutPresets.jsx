@@ -67,7 +67,7 @@ export default function LayoutPresets({ app, tabs }) {
   const askRef = useDialog(!!ask, () => answer('cancel'));
   const activeId = (() => { try { const a = app.projActive && app.projActive(); return a && a.project && a.project.id; } catch { return null; } })();
   const pid = projectKeyOf(app.project, activeId);
-  React.useEffect(() => { let live = true; readAccount({}).then(a => { if (live && a && a.me) setUserName(accountName(a.me)); }).catch(() => {}); return () => { live = false; }; }, []);
+  React.useEffect(() => { let live = true; readAccount({}).then(a => { if (live && a && a.me) setUserName(accountName(a.me)); }).catch(bestEffort('layouts: signed out, the User group keeps its plain label')); return () => { live = false; }; }, []);
   React.useEffect(() => {
     if (!app.project || !pid || recDismissed(store(), pid)) { setSug(null); return; }
     setSug({ ...recommendLayout(app.project, importSourceOf(app)), key: pid });
@@ -92,7 +92,7 @@ export default function LayoutPresets({ app, tabs }) {
     }
     P.patch('insp', patch.insp);
     setRibbon(patch.ribbon);
-    if (patch.details) { try { const api = app.wsApi && app.wsApi(); if (api && api.prefs) applyActivityDetails(api.prefs('P6BP'), patch.details); } catch { /* prefs not ready */ } }
+    if (patch.details) { try { const api = app.wsApi && app.wsApi(); if (api && api.prefs) applyActivityDetails(api.prefs('P6BP'), patch.details); } catch (e) { bestEffort('prefs not ready')(e); } }
     if (patch.gantt && app.setState) app.setState(s => {
       const g = { ...(s.gantt || {}) };
       for (const k of GKEYS) delete g[k];
@@ -208,7 +208,7 @@ export default function LayoutPresets({ app, tabs }) {
       const api = app.wsApi && app.wsApi();
       const prefs = api && api.prefs && api.prefs('P6BP');
       if (prefs && details && details.udf) details = { ...details, udf: { ...details.udf, hideEmpty: !!prefs.get('udfHideEmpty', details.udf.hideEmpty) } };
-    } catch { /* keep the imported details */ }
+    } catch (e) { bestEffort('keep the imported details')(e); }
     const name = (held && held.name) || curName || 'layout';
     savePlf(name, plfFromLayout(held || { name }, { name, gantt: g, bottom: captureBottom(), details }));
     close();
