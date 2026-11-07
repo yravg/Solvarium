@@ -29,7 +29,7 @@ export function toContextMenuItems(items, L, app, onClose) {
       disabled: hasKids ? dis : disabled,
       reason: hasKids ? (dis ? reason : undefined) : reason,
       sub: hasKids ? toContextMenuItems(n.kids, L, app, onClose) : undefined,
-      run: wiredAction ? () => { if (onClose) onClose(); wiredAction(); } : undefined,
+      run: wiredAction && !dis ? () => { if (onClose) onClose(); wiredAction(); } : undefined, // PM-021: a row greyed by its letter never runs
     };
   });
 }
