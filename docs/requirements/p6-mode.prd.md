@@ -31,6 +31,7 @@ PrimaveraP6 workspace `docs/p6-menubar/`:
 | M8 | Menu mechanics | Full menus by default. The P6 "recently used" short menu with the » chevron is an option ("Show recently used commands first", off), because its promotion rule is only Inferred. Toggles show a check; the Show on Top / Show on Bottom one-of groups behave as radios. Split items (Columns, Filter By, Group and Sort by) open the dialog on the caption and the submenu on the arrow. Recent Projects is a numbered list. | Matches P6 without guessing the DevExpress growth rule. |
 | M9 | Keyboard and language | Alt+F/E/V/P/N/T/A/H open the menus. Arrow keys move, Enter runs, Esc closes. Menus use `role="menubar"` / `menu` / `menuitem` (checkbox / radio). Captions stay P6 English in both languages (as P6 users read them); tooltips and the "not in Solvarium yet" reason are en + id. | Owner design point 6. Keeping P6 captions keeps P6 users at home. |
 | M10 | Windows vs dialogs | P6 items that open a window (Activities, WBS, Projects, Resources, Expenses, WPs & Docs, Thresholds, Issues, Risks, Tracking, Reports) open the matching Solvarium tab or screen. Items that open a dialog open the Solvarium dialog, or the greyed reason. Visualizer items are greyed ("separate P6 program"). | P6 behaviour, mapped. |
+| M11 | Menu icons | Owner (2026-11-07): "each menu item have icons just like Primavera P6 does, which are the same icons on the ribbon (so no need to create new one for same feature). However, if it's not on the ribbon menu yet, then create new". Every P6 menu item that shows an icon in P6 (read from the live menu screenshots `live/<context>/*.png`) shows one in the same left gutter. The icon comes from the existing ribbon set (`workspace/logic/p6Icons.js` P6_ICONS, joined through `p6Toolbars.js` P6_BARS / `p6IconOf`). Where the ribbon has no icon for that command, a new one is drawn in the same hand-made multi-colour style and added to P6_ICONS, so the ribbon can reuse it. Items without an icon in P6 have none. Greyed items keep their icon, greyed. | One icon per feature across ribbon and menus; the P6 look of a dropped-down menu. |
 
 ## Requirements
 
@@ -53,10 +54,11 @@ PrimaveraP6 workspace `docs/p6-menubar/`:
 | PM-022 | P1 | Prompts with P6 texts and defaults (M7). | missing | Close All, Reset All Toolbars, Report Wizard cancel, Open Layout save prompt match the notes. |
 | PM-023 | P1 | Menu mechanics: toggles, one-of groups, split items, numbered lists, optional short menus (M8). | missing | Each kind has a test and a canvas board. |
 | PM-024 | P0 | Keyboard and ARIA (M9); i18n en + id for tooltips and reasons. | missing | Alt+letter, arrows, Enter and Esc work; `test:jsx-literals` green. |
+| PM-025 | P0 | Menu icons per M11: icon gutter, ribbon icons reused, new icons only where the ribbon has none, the P6 icon/no-icon pattern per item. | missing | Test: every item P6 draws with an icon has an icon id from P6_ICONS; no two ids for one feature; the new ids are listed. Browser: File, Edit and View dropped down match the P6 screenshots item by item. |
 | PM-030 | P1 | Dialog parity: each dialog item opens a Solvarium dialog whose tabs and controls follow `menu-dialogs.md`, or is greyed. | missing | Input arrived 2026-11-07: `menu-dialogs.md` (228 items: 211 Observed, 15 Inferred, 2 Unknown) + 66 form outlines in `dialogs/`. |
 | PM-031 | P0 | Gap mapping folded in from `solvarium-gap.md` (file:line per item). | missing | Every row of PM-003 carries its gap verdict. |
 
-Rows: 21. By status (2026-11-07): missing 21 (both inputs arrived).
+Rows: 22. By status (2026-11-07): missing 22 (both inputs arrived).
 
 ## Out of scope
 
