@@ -21,7 +21,7 @@ const ch11 = (() => {
       + notes(nt('<b>Change retention</b>: a note says how many chats the new setting would delete before you confirm.'), nt('<b>Drop a 40 MB file in the composer</b>: it is refused with “Largest file is 20 MB”, nothing is sent.'))
   }));
   return mkBoard({
-    id: 'CH11', slug: 'settings-chat', name: 'Chat', title: 'Settings: Chat (models, skills, history, search, attachments)', start: 'models',
+    wh: 200, id: 'CH11', slug: 'settings-chat', name: 'Chat', title: 'Settings: Chat (models, skills, history, search, attachments)', start: 'models',
     ext: 'Home chat settings that live nowhere today; Skedy “Answer with” from the Models tab Agents section.', lives: 'Settings › AI capabilities › Chat. Composer chip and picker link here.',
     views: [{ id: 'models', label: 'Models & skills', html: models }, { id: 'history', label: 'History, search, files', html: history }],
     refs: { note: 'andalai picker and skill menu show the composer behaviour; Orca rows for the page pattern.', shots: [{ n: 'S6-picker', cap: 'andalai: model picker with Compare toggle and Skill menu (behaviour only).' }, { n: 'S3-rows', cap: 'Orca: cards of rows with toggles and selects.' }] },
