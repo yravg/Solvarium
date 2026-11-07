@@ -45,12 +45,13 @@ Rows CHS-200 to CHS-296, one per story on the Settings boards. Status: built (ex
 | CHS-251 | CH10 | Orchestration rows for credits vs key fallback | - | - | new |
 | CHS-260 | CH11 | Default model with Auto | - | - | new |
 | CHS-261 | CH11 | Composer options: chip, cost hint, Compare columns | - | - | new |
-| CHS-262 | CH11 | Skills = the existing task presets, with a default skill and All skills… | agent/presets.js (14 presets), task preset cards. | default skill, per-skill toggles and the plan limit | partial |
+| CHS-262 | CH11 | Skills = the existing task presets, with a default skill and All skills… | agent/presets.js (14 presets), task preset cards. | default skill and per-skill toggles; no plan limit on skills (all 14 on every plan) | partial |
 | CHS-263 | CH11 | History and retention | agent/sessions.js store, cap 200, SessionRail. | retention select, export and delete all | partial |
 | CHS-264 | CH11 | Web search switch | - | - | new |
 | CHS-265 | CH11 | Attachments: types and size | - | - | new |
 | CHS-266 | CH11 | Skedy Answer with and Model | ModelSetupTab.jsx AgentsPane (ChatDefault). | Auto, and this page as the one place | partial |
-| CHS-270 | CH12 | Plans Free / Pro / Team, current plan and chat limits by plan | Pricing and Billing screens, billing.* strings. | chat limits table (20 credit messages a day on Free) | partial |
+| CHS-270 | CH12 | Plans Free / Plus / Pro (Team later), current plan and limits by plan (draft prices: Plus Rp 149.000, Pro Rp 399.000) | plans.js has free and pro (draft) and team; Pricing and Billing screens, billing.* strings. | Missing: plus tier in plans.js and its Xendit recurring plan; limits table; the 20-online project cap (code: free 2 active / 2 archives a week, pro unlimited) | partial |
+| CHS-277 | CH12 | Own key or desktop app: no limits on any plan (No limit column; Projects 20 online, unlimited on desktop) | plans.js isUnlimited (plan null = no limits). | the no-limit column and key-mode rule | new |
 | CHS-271 | CH12 | Currency and provider: Xendit IDR | server/billing/meta.mjs billingDetails. | - | built |
 | CHS-272 | CH12 | Credit wallets: personal and organisation | - | - | new |
 | CHS-273 | CH12 | Per-member caps | - | - | new |
