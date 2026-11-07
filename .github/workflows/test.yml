@@ -241,6 +241,14 @@ jobs:
       - run: npm run test:p6bp-6
       # P6 activity-table layouts (P6BP-150..173)
       - run: npm run test:p6bp-7
+      # Remove prompts, Add Role and Assign by Role (P6BP-200..202)
+      - run: npm run test:p6bp-13a
+      # Live-session-2 tab behaviour (P6BP-203..212)
+      - run: npm run test:p6bp-13b
+      # Old bottom panel beside Activity Details (owner item 1)
+      - run: npm run test:p6bp-dock2
+      # Import a P6 layout file (P6BP-302, 303, 306)
+      - run: npm run test:p6bp-10
       - run: npm run test:ws-c04
       # F19 Adjust durations / Cancel adjustment (SCH-012) and Select most likely schedule (MC-002) drive the Spider minute CPM and the day grid
       - run: npm run test:adjust-mostlikely
