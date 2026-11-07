@@ -4,6 +4,7 @@ import { MENUS } from './menu.js';
 import P6Menu from './Menu.jsx';
 import { currentMode } from '../logic/modes.js';
 import { tr } from '../../i18n/index.js';
+import { runP6Key } from './keys.js';
 import './p6mode.css';
 
 export function contextLetterOf(app) {
@@ -35,36 +36,34 @@ export default function Bar({ app }) {
   const [openMenu, setOpenMenu] = useState(null);
   const [focusIdx, setFocusIdx] = useState(0);
   const btnRefs = useRef([]);
+  const appRef = useRef(app);
+  appRef.current = app;
   const L = contextLetterOf(app);
 
   useEffect(() => {
     const onKeyDown = (e) => {
-      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       if (currentMode() !== 'p6') return;
-      if (e.key === 'Alt') return;
-      const k = e.key.toUpperCase();
-      const map = {
-        F: 0,
-        E: 1,
-        V: 2,
-        P: 3,
-        N: 4,
-        T: 5,
-        A: 6,
-        H: 7,
-      };
-      if (map[k] != null) {
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key !== 'Alt') {
+        const k = e.key.toUpperCase();
+        const map = { F: 0, E: 1, V: 2, P: 3, N: 4, T: 5, A: 6, H: 7 };
+        if (map[k] != null) {
+          e.preventDefault();
+          e.stopPropagation();
+          const idx = map[k];
+          setFocusIdx(idx);
+          setOpenMenu(MENU_NAMES[idx]);
+          const b = btnRefs.current[idx];
+          if (b && typeof b.focus === 'function') b.focus();
+        }
+        return;
+      }
+      if (runP6Key(e, appRef.current)) {
         e.preventDefault();
         e.stopPropagation();
-        const idx = map[k];
-        setFocusIdx(idx);
-        setOpenMenu(MENU_NAMES[idx]);
-        const b = btnRefs.current[idx];
-        if (b && typeof b.focus === 'function') b.focus();
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
   }, []);
 
   const onBarKey = (e) => {
