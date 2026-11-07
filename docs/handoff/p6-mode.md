@@ -9,8 +9,9 @@ Updated 2026-11-07 by solvarium-manager (Orca task task_e27e7cc948b8).
 |---|---|---|
 | PRD (21 rows, decisions M1-M10) | done | this commit |
 | Roadmap | done | this commit |
-| M0 Canvas | in progress | worker p6mode-m0 (OpenCode Go), branch yravg/p6mode-m0 |
-| M1 Frame | open | — |
+| M0 Canvas | done | 13 boards, lint 13/13, renders ok; e4f6faf3e + 0331fc50b; https://claude.ai/artifact/TiE8aeESqGjw9rgpjdcV3u |
+| Mode tab (the frame every mode plugs into) | in progress | worker on branch yravg/mode-tab: `logic/modes.js`, Mode tab after Home, PlanLab parity to Analyse |
+| M1 Frame | open | starts when the Mode tab merges: the P6 bar fills the `menuBar` hook of the P6 entry |
 | M2 to M6 | open | — |
 
 ## Inputs (both arrived)
@@ -25,4 +26,4 @@ Updated 2026-11-07 by solvarium-manager (Orca task task_e27e7cc948b8).
 
 ## Next step
 
-Draw the M0 canvas, send the PRD, roadmap and canvas to the coordinator, then start M1.
+Gate and merge the Mode tab branch; then M1: generated `p6mode/menu.js` (213 rows) + `Bar.jsx` in the P6 entry's `menuBar` hook, every row greyed "Not in Solvarium yet" by default, `test:p6mode`.
