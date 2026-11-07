@@ -42,14 +42,13 @@ export const PRESETS = [
     id: 'p6-gantt', name: 'Gantt Chart',
     columns: spec([['id', 91], ['name', 178], ['budgCost', 120], ['actLabor', 110], ['sd', 78], ['fd', 67], ['roles', 100], ['resources', 140]]),
     gantt: { ...SHARED, bandColors: false, bandPalette: 'p6' },
-    // 'assign' is the shell id of the activity Resources tab (tabs.js dockOf).
-    bottom: { open: true, tab: 'assign', max: false },
+    bottom: { open: true, panel: 'p6', tab: 'resources', max: false },
   },
   {
     id: 'p6-schedule', name: 'Classic Schedule',
     columns: spec([['id', 131], ['name', 143], ['dur', 90], ['remain', 90], ['schedPct', 110], ['sd', 65], ['fd', 62], ['tf', 60]]),
     gantt: { ...SHARED, bandColors: true, bandPalette: 'p6' },
-    bottom: { open: true, tab: 'general', max: false, display: P6_DEFAULT.slice() },
+    bottom: { open: true, panel: 'p6', tab: 'general', max: false, display: P6_DEFAULT.slice() },
   },
 ];
 
@@ -179,7 +178,7 @@ export function applyPreset(id, state) {
   if (!p) return null;
   const prev = shot(state);
   const bottom = p.bottom.open
-    ? { open: true, tab: p.bottom.tab, max: false, display: p.bottom.display ? p.bottom.display.slice() : prev.bottom.display }
+    ? { open: true, panel: 'p6', tab: p.bottom.tab, max: false, display: p.bottom.display ? p.bottom.display.slice() : prev.bottom.display }
     : { open: false, tab: prev.bottom.tab, max: false, display: prev.bottom.display };
   return { id: p.id, gantt: ganttOf(p), bottom, prev };
 }
@@ -193,7 +192,7 @@ export function p6LayoutPatch(id) {
   const p = presetById(id);
   if (!p) return null;
   const bottom = p.bottom.open
-    ? { open: true, tab: p.bottom.tab, max: false, ...(p.bottom.display ? { display: p.bottom.display.slice() } : {}) }
+    ? { open: true, panel: 'p6', tab: p.bottom.tab, max: false, ...(p.bottom.display ? { display: p.bottom.display.slice() } : {}) }
     : { open: false };
   return {
     id: p.id, tab: 'gantt',

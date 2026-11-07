@@ -25,6 +25,10 @@ export const RELEASES = [
     e('p6bp-w13a', 'new', 'Role assign and delete prompts', 'Add Role opens Assign Roles and adds a role row at once. Remove and Delete ask with the Primavera prompt before they change the activity.',
       t('gantt', 'p6bp-add-role', 'Add Role opens Assign Roles. Remove asks before it deletes a row.')),
   ] },
+  { id: 'p6bp-dock2', date: '2026-11-07', title: 'Bottom panel', entries: [
+    e('p6bp-dock2', 'new', 'Bottom panel and Activity Details side by side', 'The dock keeps the old Bottom panel and opens Activity Details beside it. Each project remembers which one was showing when you left it.',
+      t('gantt', 'bp-panel-switch', 'Switch between Activity Details and the Bottom panel.')),
+  ] },
   { id: 'p6bp-w6', date: '2026-11-07', title: 'Status bar', entries: [
     e('p6bp-w6-bar', 'new', 'Status bar', 'The status bar shows the portfolio, access mode, baseline, user and database when they are known and the bar has room.',
       t('gantt', 'ws-status', 'Portfolio, access, baseline, user and database sit on the status bar.')),

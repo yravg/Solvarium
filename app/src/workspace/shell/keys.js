@@ -79,7 +79,7 @@ export function useShellKeys(app) {
       else if (m.do === 'nav') { e.preventDefault(); toggleNav(P); }
       else if (m.do === 'rail') { if (app._wsRailGo && app._wsRailGo(m.n)) e.preventDefault(); }
       else if (m.do === 'inspector') { e.preventDefault(); toggleInspector(P); }
-      else if (m.do === 'bottom-tab') { e.preventDefault(); chordUntil = 0; P.patchView('bottom', app.state.tab, { tab: m.tab }); P.patch('bottom', { open: true }); }
+      else if (m.do === 'bottom-tab') { e.preventDefault(); chordUntil = 0; P.patch('bottom', { open: true, panel: 'classic' }); P.patchView('bottom', app.state.tab, { tab: m.tab }); }
       else if (m.do === 'insp-tab') { e.preventDefault(); P.patchView('insp', app.state.tab, { tab: m.tab }); P.patch('insp', { open: true, folded: false }); }
       else if (m.do === 'bottom-cycle') { e.preventDefault(); bottomHeight(app, P); }
       else if (m.do === 'bottom-max') { if (!P.get('bottom').open) return; e.preventDefault(); P.patch('bottom', { max: !P.get('bottom').max }); }

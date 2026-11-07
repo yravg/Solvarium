@@ -26,7 +26,7 @@ export function migrateV3Frame(storage, width = Infinity) {
     ...cur,
     nav: { ...(cur.nav && typeof cur.nav === 'object' ? cur.nav : {}), open: side, folded: false },
     insp: { ...insp, open: side, folded: false, fold: [], panes: panes.includes('agent') ? (panes.length ? panes : ['props', 'agent']) : [...(panes.length ? panes : ['props']), 'agent'] },
-    bottom: { ...bottom, open: true, ...(bottom.tab ? {} : { tab: 'pred' }) },
+    bottom: { ...bottom, open: true, ...(bottom.tab ? {} : { tab: 'pred', panel: 'p6' }) },
   }));
   storage.setItem(FRAME, '5');
   return true;

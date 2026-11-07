@@ -12,6 +12,9 @@
 .ws-bp-tag { font: 600 10px var(--font-mono); padding: 1px 6px; border-radius: 5px; background: var(--card-2); color: var(--muted); }
 .ws-bp-tag.c { background: var(--bad); color: #fff; } .ws-bp-tag.ok { background: var(--ok); color: #fff; }
 .ws-bp-sel .aid, .ws-bp-body .aid { font: 11px/1.35 var(--font-mono); color: var(--bad); padding: 0; }
+.ws-bp-switch { display: inline-flex; flex: none; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.ws-bp-switch button { background: none; border: 0; padding: 2px 8px; font: inherit; color: var(--muted); cursor: pointer; }
+.ws-bp-switch button[aria-selected="true"] { background: var(--accent-soft); color: var(--text); font-weight: 600; }
 .ws-bp-sel .ibt { background: none; border: 0; border-radius: 6px; width: 26px; height: 26px; display: inline-grid; place-items: center; color: var(--muted); font: inherit; cursor: pointer; }
 .ws-bp-sel .ibt:hover { background: var(--card-2); color: var(--text); } .ws-bp-sel .ibt.on { color: var(--accent-ink); background: var(--accent-soft); }
 .ws-bp-tabs { flex: none; display: flex; align-items: center; gap: 1px; padding: 0 6px; height: 34px; border-bottom: 1px solid var(--line); position: relative; font: 12px/1.35 var(--font-sans); }
