@@ -302,8 +302,10 @@ try {
   await pg.evaluate(() => Object.keys(localStorage).filter(k => /^airl\.ws\.U05\.runs/.test(k)).forEach(k => localStorage.removeItem(k)));
   await openRiverside(); await gotoTab('Gantt');
   ok(await pg.locator(T('bp-panel')).count() === 0, 'the bottom dock starts closed');
-  await pg.keyboard.press('Control+j'); await pg.waitForSelector(T('bp-report'));
-  ok(await pg.getAttribute(T('bp-panel'), 'data-tab') === 'report', 'Ctrl+J opens the dock on the Calculation report');
+  await pg.keyboard.press('Control+j'); await pg.waitForSelector(T('bp-panel-switch'));
+  await pg.click(T('bp-panel-classic'));
+  await pg.waitForSelector(T('bp-report'));
+  ok(await pg.getAttribute(T('bp-panel'), 'data-panel') === 'classic' && await pg.getAttribute(T('bp-panel'), 'data-tab') === 'report', 'Ctrl+J opens the dock; the Bottom panel shows the Calculation report');
   const repV = async (k) => txt(T('bp-rep-' + k) + ' .v');
   ok(await repV('finish') === '20-Nov-24' && await repV('duration') === '93 d' && await repV('activities') === '30' && await repV('critical') === '15' && await repV('overload') === '29', 'report: finish 20-Nov-24, 93 wd, 30 activities, 15 critical, 29 overloaded res-days');
   ok(await pg.locator(T('bp-runs') + ' tbody tr').count() === 1, 'run history starts with the CPM run');
@@ -418,7 +420,7 @@ try {
   // ---------------- U10: header ----------------
   await pg.evaluate(() => localStorage.removeItem('airl.ws.panels.v1:local'));
   await openRiverside(); await gotoTab('Gantt');
-  ok(await pg.locator('[data-testid^="hdr-group-"]').count() === 10 && await pg.locator('.gt-tabs button:text-is("Gantt")').count() === 0 && await pg.locator(T('hdr-layout')).count() === 1 && await pg.locator(T('hdr-search')).count() === 1, 'default header (owner choice 3 Oct): the grouped ribbon, nine groups (Fuse last), with the Layout (sliders) button and the search button; the flat tab row is opt-in');
+  ok(await pg.locator('[data-testid^="hdr-group-"]').count() === 14 && await pg.locator('.gt-tabs button:text-is("Gantt")').count() === 0 && await pg.locator(T('hdr-layout')).count() === 1 && await pg.locator(T('hdr-search')).count() === 1, 'default header: fourteen groups (Home, the Option A ribbon, PlanLab, Assure, Model, Add-ins, Community, New), with the Layout button and the search button; the flat tab row is opt-in');
   // the tab row never overflows the header, even with a stored project (the version picker used to push past the edge)
   const rowFits = async () => pg.evaluate(() => { const r = document.querySelector('.gt-tabs'), a = r.getBoundingClientRect(); return [...r.children].every(c => { const b = c.getBoundingClientRect(); return b.width === 0 || b.right <= a.right + 1; }); });
   await pg.goto(BASE); await pg.waitForSelector(T('home-page'), { timeout: 30000 }); // a reload opens on Home (HOM-003) with the last stored project version open (DEMO-J30 from above)
@@ -430,7 +432,7 @@ try {
   await openRiverside(); await gotoTab('Gantt');
   await pg.click(T('hdr-layout')); await pg.waitForSelector(T('hdr-layout-pop'));
   await pg.click(T('hdr-mapping-d') + ' summary');
-  ok(await pg.locator(T('hdr-mapping') + ' tbody tr').count() === 17 && /Schedule › Gantt/.test(await txt(T('hdr-map-gantt'))) && /Resources › SolvaCost/.test(await txt(T('hdr-map-timecost'))) && /Analyse › Validation/.test(await txt(T('hdr-map-valid'))), 'the mapping table lists all 16 tabs (PlanLab joined) and Lab entries with their group');
+  ok(await pg.locator(T('hdr-mapping') + ' tbody tr').count() === 19 && /Schedule › Gantt/.test(await txt(T('hdr-map-gantt'))) && /Resources › SolvaCost/.test(await txt(T('hdr-map-timecost'))) && /Analyse › Validation/.test(await txt(T('hdr-map-valid'))), 'the mapping table lists all 19 tabs and Lab entries with their group');
   await pg.click(T('hdr-nav-tabs')); await pg.keyboard.press('Escape');
   await pg.waitForSelector('.gt-tabs button:text-is("Gantt")');
   ok(await pg.locator('[data-testid^="hdr-group-"]').count() === 0 && await pg.locator('.ribbon').count() === 0 && await pg.locator(T('hdr-search')).count() === 1 && await pg.locator(T('level-airl')).count() === 1, 'flat navigation stays available as header.nav tabs: the tab row, no ribbon, Search and Level still once');
@@ -500,7 +502,7 @@ try {
   await pg.setViewportSize({ width: 1100, height: 900 }); await pg.waitForTimeout(300);
   ok(await pg.locator('[data-testid^="hdr-group-"]').count() === 4 && await pg.locator(T('hdr-more')).count() === 1, 'at 1100 px: four groups and a More menu');
   await pg.click(T('hdr-more'));
-  ok(await pg.locator(T('hdr-menu-grp-more') + ' .grp-item').count() === 8 && /Reports/.test(await txt(T('hdr-menu-grp-more'))) && /PlanLab/.test(await txt(T('hdr-menu-grp-more'))) && await pg.locator(T('hdr-item-fuse')).count() === 1, 'More holds the other six groups (Risk, Assist, Report, PlanLab: six screens, then Assure and Add-ins)');
+  ok(await pg.locator(T('hdr-menu-grp-more') + ' .grp-item').count() === 13 && /Reports/.test(await txt(T('hdr-menu-grp-more'))) && /PlanLab/.test(await txt(T('hdr-menu-grp-more'))) && await pg.locator(T('hdr-item-fuse')).count() === 1, 'More holds the other ten groups (13 menu rows, including Report, PlanLab and Assure)');
   await pg.click(T('hdr-menu-grp-more') + ' ' + T('hdr-item-reports')); await pg.waitForTimeout(150);
   ok(await app(() => window.__wsApp.state.tab) === 'reports' && await pg.getAttribute(T('hdr-more'), 'aria-selected') === 'true', 'a screen under More opens and More shows as the active group');
   // the shell works down to 1024 px with no page-level sideways scroll; Help, Layout and Undo (Edit toolbar; Save is in the Plan File toolbar) stay on screen
@@ -547,15 +549,18 @@ try {
   ok(/No unsaved edits/.test(await txt(T('act-save'))) && await pg.isDisabled(T('act-save-now')), 'save state strip: clean; Save now is disabled on a demo (nothing stored to save into)');
   await shot(pg, 'u11-centre');
   await pg.click(T('act-open-warnings')); await pg.waitForTimeout(200);
-  ok(await pg.locator(T('act-centre')).count() === 0 && await pg.getAttribute(T('bp-panel'), 'data-tab') === 'problems', 'a notification deep-links: Open shows the Problems tab');
+  if (await pg.getAttribute(T('bp-panel'), 'data-panel') !== 'classic') await pg.click(T('bp-panel-classic'));
+  ok(await pg.locator(T('act-centre')).count() === 0 && await pg.getAttribute(T('bp-panel'), 'data-tab') === 'problems', 'a notification deep-links: Open shows the Problems tab on the Bottom panel');
   await pg.keyboard.press('Control+j');
   // Level: the finished run with Undo and Open report
   await pg.click(T('level-airl')); await pg.click(T('hdr-menu-level-now')); await pg.waitForTimeout(2200);
   await openCentre();
   ok(/Leveled/.test(await txt(T('act-done') + ' >> nth=0')) && await pg.locator(T('act-undo')).count() === 1 && await pg.locator(T('act-report')).count() === 1, 'Done: the Level run with Undo and Open report');
   ok(/1 unsaved edits|unsaved edits/.test(await txt(T('act-save-unsaved'))), 'the save strip counts the unsaved change after Level');
-  await pg.click(T('act-report')); await pg.waitForSelector(T('bp-report'));
-  ok(await pg.getAttribute(T('bp-panel'), 'data-tab') === 'report', 'Open report shows the Calculation report');
+  await pg.click(T('act-report'));
+  if (await pg.getAttribute(T('bp-panel'), 'data-panel') !== 'classic') await pg.click(T('bp-panel-classic'));
+  await pg.waitForSelector(T('bp-report'));
+  ok(await pg.getAttribute(T('bp-panel'), 'data-tab') === 'report', 'Open report shows the Calculation report on the Bottom panel');
   await openCentre(); await pg.click(T('act-undo')); await pg.waitForTimeout(400);
   ok(await app(() => window.__wsApp.leveled) === null && await app(() => window.__wsApp.state.display) === 'cpm', 'Undo from the centre restores the CPM');
   await pg.keyboard.press('Control+j');
@@ -667,8 +672,8 @@ try {
   await pg.keyboard.press('g'); await pg.keyboard.press('d'); await pg.waitForTimeout(150);
   ok(await pg.locator('.gt-tabs [aria-selected="true"]').count() >= 1 && await app(() => window.__wsApp.state.tab) === 'dash', 'U10: G then D opens the Dashboard');
   await app(() => window.__wsApp.setState({ tab: 'gantt' })); await app(() => window.__wsApp.setState({ tab: 'forensics' }));
-  await pg.keyboard.press('Alt+Shift+Digit2'); await pg.waitForTimeout(150);
-  ok(await app(() => window.__wsApp.state.tab) === 'gantt', 'U10: Alt+Shift+2 opens the last used screen of the Schedule group (Gantt)');
+  await pg.keyboard.press('Alt+Shift+Digit4'); await pg.waitForTimeout(150);
+  ok(await app(() => window.__wsApp.state.tab) === 'gantt', 'U10: Alt+Shift+4 opens the last used screen of the Schedule group (Gantt); Home, Assist and Plan are 1 to 3');
   await pg.click(T('hdr-layout')); await pg.click(T('hdr-nav-tabs')); await pg.keyboard.press('Escape');
   await gotoTab('Gantt');
 
