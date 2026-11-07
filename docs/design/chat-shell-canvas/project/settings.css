@@ -141,3 +141,24 @@
 .s-px .s-acts{padding-top:8px}
 .s-pvc .s-px .note{margin-top:8px}
 .s-rt b span.s-pl{display:inline-flex;margin:0 0 0 6px;font-size:11px;vertical-align:1px}.s-rt b span.s-pl.ok{color:var(--okink)}
+
+/* CH08 onboarding checklist (D11): flat list, one detail card, progress bar */
+.s-ovw{display:flex;align-items:center;gap:12px;margin:0 0 18px;font-size:13px}
+.s-seg-b{display:flex;gap:3px;flex:0 0 260px}.s-seg-b i{flex:1;height:6px;border-radius:3px;background:var(--card2)}.s-seg-b i.on{background:var(--acc)}
+.s-ob{display:grid;grid-template-columns:276px 1fr;gap:20px;align-items:start}
+.s-obl{display:flex;flex-direction:column}
+.s-ckg2{margin-top:18px}.s-mus{padding:0 8px 6px;color:var(--muted);font-size:12px}
+.s-obl .s-ckg{padding:2px 8px 6px}
+.s-obl .s-cki.on{background:#fff;box-shadow:0 0 0 1px var(--line2);font-weight:500}
+.s-ms{width:18px;height:18px;flex:none;display:inline-flex;align-items:center;justify-content:center}.s-ms::before{content:"";width:9px;height:9px;transform:rotate(45deg);border:1.5px solid #BDBDBD;border-radius:2px}.s-ms.done::before{background:var(--acc);border-color:var(--acc)}
+.s-obd{padding:20px 22px 18px;margin:0}
+.s-obd h3{margin:0;font-size:17px;font-weight:600;display:flex;align-items:center;gap:12px}
+.s-obd p{margin:8px 0 16px;max-width:62ch;color:var(--text2);font-size:13px;line-height:1.55}
+.s-dn{display:inline-flex;align-items:center;gap:4px;color:var(--okink);font-size:12px;font-weight:500}
+.s-pw{border:1px solid var(--line);border-radius:8px;background:var(--panel);margin:0 0 16px}
+.s-pw-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:9px 12px;border-bottom:1px solid var(--line);font-size:12.5px}
+.s-pw-r{display:grid;grid-template-columns:1fr 120px 90px 56px;align-items:center;gap:8px;padding:7px 12px;font-size:12.5px;border-bottom:1px solid var(--line)}
+.s-pw-r2{display:flex;align-items:center;gap:6px;padding:12px}
+.s-pw-f{padding:8px 12px}
+.s-lk{margin-left:auto;border:0;background:none;padding:0;color:var(--muted);font:12px Inter,sans-serif;text-decoration:underline;text-underline-offset:2px}
+.s-ob-n{margin:12px 0 0}
