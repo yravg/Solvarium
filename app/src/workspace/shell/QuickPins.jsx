@@ -10,6 +10,7 @@ import { DEFAULT_PINS, PIN_LOOK, PIN_COMBOS, pinCatalog, hotkeyOf, togglePin, mo
 import { useBar } from './ShellBar.jsx';
 import { itemClick } from './barActions.js';
 import * as K from '../logic/keys.js';
+import { p6OwnsEvent } from '../p6mode/keys.js';
 import ContextMenu from '../quick/ContextMenu.jsx';
 import { useFavs, patchFavs, quickCur, quickPins, saveQuick, QUICK_MAX, QUICK_TEMPLATES } from '../logic/favs.js';
 import { G } from './glyphs.jsx';
@@ -21,6 +22,7 @@ function usePinKeys() {
   React.useEffect(() => {
     const onKey = (e) => {
       if (e.isComposing || e.defaultPrevented || !e.target || !e.target.closest) return;
+      if (p6OwnsEvent(e)) return; // Ctrl+E is Fill Down in P6 Mode (PM-020)
       const combo = K.fromEvent(e);
       if (!PIN_COMBOS.includes(combo) || K.isTypingTarget(e.target) || (combo === 'Alt+C' && e.target.closest('[data-testid="f24"]'))) return; // the filter window runs Alt+C itself
       const b = document.querySelector('[data-pin-combo="' + combo + '"]');
