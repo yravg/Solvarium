@@ -51,6 +51,7 @@ export const FAST = [
   'test:p6bp-10',
   'test:p6bp-11',
   'test:p6bp-230',
+  'test:p6bp-232',
   'test:p6bp-162',
   'test:p6bp-fix2',
   'test:cpa',
