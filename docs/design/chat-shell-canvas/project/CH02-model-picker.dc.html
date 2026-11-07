@@ -16,7 +16,7 @@ body{margin:0}
 @keyframes pk-row{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .c-pk{border-radius:14px;box-shadow:0 0 0 1px var(--line),0 24px 48px -16px color-mix(in srgb,var(--text) 28%,transparent),0 4px 12px color-mix(in srgb,var(--text) 6%,transparent);animation:pk-in .14s ease-out both}
 .c-pkh{padding:12px 14px;gap:10px}
-.c-pkh .cap{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.c-pkh .cap{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .c-pkh .cnt{height:22px;padding:0 9px;border-radius:11px;font-weight:600;line-height:22px}
 .c-sw{height:30px;gap:7px;padding:0 5px 0 11px;border-radius:15px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line-2);color:var(--text-2);font-weight:600;transition:background .12s,box-shadow .12s}
 .c-sw i{width:32px;height:18px;border-radius:9px;transition:background .12s}
@@ -37,10 +37,10 @@ body{margin:0}
 .c-mk.l.oa{background:var(--ok-soft);color:var(--ok-ink);box-shadow:inset 0 0 0 1px var(--ok-line)}
 .c-mk.l.ds{background:var(--card);color:var(--text-2)}
 .c-mk.l.ai{background:var(--accent);color:var(--on-accent);box-shadow:none}
-.c-vb.vn{background:var(--card);color:var(--text-2);height:18px;padding:0 8px;border-radius:9px;font-size:10.5px;line-height:18px}
+.c-vb.vn{background:var(--card);color:var(--text-2);height:18px;padding:0 8px;border-radius:9px;font-size:12px;line-height:18px}
 .c-pre{height:18px;padding:0 8px;border-radius:9px;background:var(--accent-soft);box-shadow:none;line-height:18px}
-.c-rec{height:18px;padding:0 8px;border-radius:9px;background:var(--accent-soft);color:var(--accent-ink);font-size:10px;line-height:18px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
-.c-vis{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--muted)}
+.c-rec{height:18px;padding:0 8px;border-radius:9px;background:var(--accent-soft);color:var(--accent-ink);font-size:12px;line-height:18px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.c-vis{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--muted)}
 .c-bar{gap:3px}.c-bar i{width:5px;height:11px;border-radius:1.5px}
 .c-r .c-rad,.c-r .c-cb{order:99}
 .c-rad:not(.on){box-shadow:none;opacity:0}
@@ -48,7 +48,7 @@ body{margin:0}
 .c-rad.on:after{content:'';position:absolute;left:7px;top:3px;width:5px;height:9px;border:solid var(--on-accent);border-width:0 2px 2px 0;transform:rotate(45deg)}
 .c-cb{width:20px;height:20px;border-radius:6px}
 .c-pkf{padding:10px 14px}
-@media (prefers-reduced-motion:reduce){.c-pk,.c-r{animation:none!important}.c-sw,.c-sw i,.c-sw i:after{transition:none!important}}
+@media (prefers-reduced-motion:reduce){.c-pk,.c-r{animation:none}.c-sw,.c-sw i,.c-sw i:after{transition:none}}
 </style>
 </helmet>
 <div class="board" style="height:2380px"><div class="hd"><div class="hdt"><span class="ey"><span class="tier">Home chat</span>CH02 · CHS · MODEL PICKER, COMPARE AND SKILL</span><h1 class="ttl">Model picker, Compare and Skill</h1><p class="ext"><b>Extends:</b> The model status chip in the Home composer (CH01), today a read-only chip that opens the Models tab. Keeps Attach and the schedule chip unchanged.</p><p class="ext"><b>Lives in:</b> Home composer › model chip and Skill chip. The same list opens from a docked composer in a thread and from the Assist drawer.</p></div><div class="vw vs" role="group" aria-label="States"><button type="button" aria-pressed="{{is_single}}" onClick="{{go_single}}">Opens above · Chosen (owner 2026-11-07)</button><button type="button" aria-pressed="{{is_below}}" onClick="{{go_below}}">Not chosen: opens below</button><button type="button" aria-pressed="{{is_compare}}" onClick="{{go_compare}}">Compare</button><button type="button" aria-pressed="{{is_locked}}" onClick="{{go_locked}}">Locked</button><button type="button" aria-pressed="{{is_byok}}" onClick="{{go_byok}}">My API key</button><button type="button" aria-pressed="{{is_skill}}" onClick="{{go_skill}}">Skill</button><button type="button" aria-pressed="{{is_allsk}}" onClick="{{go_allsk}}">All skills</button><button type="button" aria-pressed="{{is_empty}}" onClick="{{go_empty}}">No results</button></div></div><div class="win" style="height:950px">
