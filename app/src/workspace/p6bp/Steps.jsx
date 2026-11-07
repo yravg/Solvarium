@@ -5,6 +5,7 @@ import ColumnChooser from './ColumnChooser.jsx';
 import { STEP_CATALOGUE, STEP_DEFAULT } from './columns4.js';
 import { copySteps, moveItem, pasteSteps, p6bpExt, pickedActivity, saveTemplate, setStepDone, templateSteps, weightPercent, withSteps } from './w4.js';
 import { appendTemplate, deleteSteps, insertNewStep, moveAllowed } from './w13b.js';
+import PaneSplit from './PaneSplit.jsx';
 
 let copied = null;
 const cap = (field) => tr((STEP_CATALOGUE.find(c => c.field === field) || {}).key || field);
@@ -46,7 +47,7 @@ export default function Steps({ app }) {
   const gridText = steps.map(s => s.name).join('\n');
   return (
     <div className="p6bp4" data-testid="p6bp4-steps">
-      <div className="p6bp4-split">
+      <PaneSplit id="steps" testId="p6bp-step-split" left={(
         <div className="p6bp4-main">
           <table className="ws-bp-table" data-testid="p6bp4-step-grid">
             <thead><tr>{shown.map(f => <th key={f}>{cap(f)}</th>)}</tr></thead>
@@ -95,11 +96,12 @@ export default function Steps({ app }) {
             </div>
           ) : null}
         </div>
+      )} right={(
         <div className="p6bp4-side">
           <h3>{tr('ws.p6bp4.step_pane')}</h3>
           <textarea key={a.id + ':' + one + ':' + (cur ? cur.desc || '' : '')} aria-label={tr('ws.p6bp4.step_pane')} data-testid="p6bp4-step-desc" defaultValue={cur ? (cur.desc || '') : ''} disabled={ro || !cur} onBlur={e => { if (!cur || e.target.value === (cur.desc || '')) return; commit(steps.map((s, i) => i === one ? { ...s, desc: e.target.value } : s), [one]); }} />
         </div>
-      </div>
+      )} />
       {chooser ? <ColumnChooser catalogue={STEP_CATALOGUE} selected={shown} defaults={STEP_DEFAULT} onClose={() => setChooser(false)} onApply={(fields) => { setCols(fields); prefs.set('stepCols', fields); setChooser(false); }} /> : null}
       {ro ? <div className="p6bp4-note">{tr('ws.insp.read_only')}</div> : null}
     </div>

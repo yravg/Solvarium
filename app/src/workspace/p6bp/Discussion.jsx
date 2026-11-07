@@ -6,6 +6,7 @@ import { selectedIds } from '../shell/adapter.js';
 import { panelLocked, selectedActivity } from './generalStatus.js';
 import { EXT, addPost, authorOf, rowOf } from './w5.js';
 import { discussionList, relativeWhen } from './w13b.js';
+import PaneSplit from './PaneSplit.jsx';
 
 addStrings(strings);
 addStrings(extra);
@@ -50,6 +51,7 @@ export default function Discussion({ app }) {
           <option value="oldest">{tr('ws.p6bp5.oldest')}</option>
         </select>
       </div>
+      <PaneSplit id="discussion" testId="p6bp-disc-split" left={(
       <div data-testid="p6bp-disc-list" style={{ overflow: 'auto', flex: 1 }}>
         {posts.map((p) => {
           const rel = relativeWhen(p.at, now);
@@ -63,9 +65,13 @@ export default function Discussion({ app }) {
           );
         })}
       </div>
+      )} right={(
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
       <label htmlFor={uid + 'text'}>{tr('ws.p6bp5.entry')}</label>
       <textarea id={uid + 'text'} value={text} disabled={locked} data-testid="p6bp-disc-text" aria-label={tr('ws.p6bp5.entry')} style={{ ...box, minHeight: 48 }} onChange={(e) => setText(e.target.value)} />
       <button type="button" className="btn sm" disabled={locked || !String(text).trim()} data-testid="p6bp-disc-post-btn" onClick={post}>{tr('ws.p6bp5.post')}</button>
+      </div>
+      )} />
     </div>
   );
 }
