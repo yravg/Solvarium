@@ -28,6 +28,9 @@ import { useRibbonPref } from '../workspace/logic/ribbonPref.js';
 import { FavTabStar } from '../workspace/shell/Favs.jsx';
 import { ToastStack } from '../workspace/shell/ActivityCentre.jsx';
 import { usePanels } from '../workspace/shell/adapter.js';
+import { MODES, currentMode, registerMenuBar } from '../workspace/logic/modes.js';
+import P6Bar from '../workspace/p6mode/Bar.jsx';
+registerMenuBar('p6', P6Bar);
 import UndoMenu from './UndoMenu.jsx';
 import BackNav from '../workspace/quick/BackNav.jsx';
 import SaveSettings from './SaveSettings.jsx';
@@ -266,6 +269,9 @@ const projPill = (label, app) => {
 };
 
 function GroupedHeader({ v, pv, app, ro, tabMap }) {
+  const P = usePanels();
+  const curMode = MODES.find(mod => mod.id === currentMode());
+  const BarComp = curMode && (typeof curMode.menuBar === 'function' ? curMode.menuBar : (curMode.menuBar === 'p6' ? P6Bar : null));
   const rp = useRibbonPref();
   const homePage = !!(app && app.state && app.state.tab === 'home'); // HOM-002: Home has its own menu bar in the ribbon's place; quick pins sit on the title row
   const m = useBar(app, v), navMode = useNavMode(), tree = navMode === 'tree';
@@ -360,7 +366,10 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
           <AccountMenu app={app} />
           <WinControls />
         </div>
-        <div className="gt-tabs" data-nav="groups">
+        {BarComp ? (
+          <BarComp app={app} v={v} tabs={tabMap} m={m} />
+        ) : (
+          <div className="gt-tabs" data-nav="groups">
           <HeaderButtons app={app} v={v} />
           {tree ? null : <FileTab app={app} m={m} tabs={tabMap} />}
           {tree ? null : <GroupTabs app={app} v={v} tabs={tabMap} />}
@@ -370,6 +379,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
           <DisplayMenu app={app} m={m} tabs={tabMap} tree={tree} />
           {tree ? null : <RibbonFold />}
         </div>
+        )}
         {tree || homePage || isFocusTab(app && app.state && app.state.tab) ? null : <div className="rb-row">{app && app.wsOpen && !rp.collapsed ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}<div className="rb-main"><Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} /></div></div>}
       </div>
       <ViewerBanner />

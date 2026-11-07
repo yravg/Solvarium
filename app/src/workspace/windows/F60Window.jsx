@@ -235,8 +235,8 @@ export default function F60Window({ api }) {
             <Sec title={t('ws.scn.goal_sum')} testid="f60-goalsum">
               <div data-testid="f60-goalsum-line">{t('ws.scn.goal_sum_line', { code: gs.optLabel, date: fmtD(three.opt), wd: gs.optWd })}</div>
               <div className="c4-grid" style={{ marginTop: 6 }}>
-                <div><b>{t('ws.scn.gs_time')}</b><div className="c4-mono" data-testid="f60-gs-time">{gs.time.wd} wd · {fmtD(three.opt)} -> {fmtD(three.exp)}</div></div>
-                <div><b>{t('ws.scn.gs_range')}</b><div className="c4-mono" data-testid="f60-gs-range">{gs.range.wd} wd · {fmtD(three.exp)} -> {fmtD(three.pes)}</div></div>
+                <div><b>{t('ws.scn.gs_time')}</b><div className="c4-mono" data-testid="f60-gs-time">{gs.time.wd} wd · {fmtD(three.opt)} &rarr; {fmtD(three.exp)}</div></div>
+                <div><b>{t('ws.scn.gs_range')}</b><div className="c4-mono" data-testid="f60-gs-range">{gs.range.wd} wd · {fmtD(three.exp)} &rarr; {fmtD(three.pes)}</div></div>
                 <div><b>{t('ws.scn.gs_cost')}</b><div className="c4-mono" data-testid="f60-gs-cost">{money(project.currency, gs.cost.amount)} · {money(project.currency, gs.cost.ml)} - {money(project.currency, gs.cost.opt)}</div></div>
               </div>
             </Sec>) : null}

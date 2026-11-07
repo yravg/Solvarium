@@ -23,6 +23,15 @@ export function runAct(app, act, o = {}) {
       return { tab: 'risk', menu: null, sub: { ...s.sub, risk: 'acumen' }, an: { ...s.an, risk: { ...risk, acumen: ac } } };
     });
     case 'gantt-view': return app.setState(s => ({ tab: 'gantt', menu: null, gantt: { ...(s.gantt || {}), view: act.view } }));
+    case 'gantt-style': return app.setState(s => ({ tab: 'gantt', menu: null, gantt: { ...(s.gantt || {}), style: act.style } })); // the PlanLab timeline style of the Gantt (gtTlStyleChips)
+    case 'layout-open': { // the layout menu's Open Layout... command (P6BP-230); the menu owns the dialog, so open it the way the header menu does
+      const click = () => { const b = document.querySelector('[data-testid="hdr-layout-open-dlg"]'); if (b) { b.click(); return true; } return false; };
+      if (!click()) {
+        const open = document.querySelector('[data-testid="hdr-layouts-open"]');
+        if (open) { open.click(); setTimeout(click, 0); }
+      }
+      return null;
+    }
     case 'gantt-zoom': { // Zoom In / Out one stop of the Gantt's own timescale, Best Fit = the whole project
       const z = (app.state.gantt || {}).zoom || 'week', stops = [...ZOOMS, 'whole'], i = Math.max(0, stops.indexOf(z === 'fromDD' ? 'whole' : z));
       app.setState({ tab: 'gantt', menu: null });
