@@ -4,7 +4,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../../i18n/index.js';
-import { getPanels } from '../logic/panels.js';
+import { getPanels, BOTTOM_TABS } from '../logic/panels.js';
 import { setRibbon, readRibbon } from '../logic/ribbonPref.js';
 import { LAYOUTS, layoutPatch, snapshot, saveCustom, renameCustom, deleteCustom, readCustom, writeCustom } from '../logic/layoutPresets.js';
 import { G } from './glyphs.jsx';
@@ -33,9 +33,18 @@ export default function LayoutPresets({ app, tabs }) {
     const P = getPanels();
     if (id === 'presenting' && !saved.current) saved.current = { ...remember(), tab: app.state.tab, prev: cur }; // Esc brings back the panels and the layout name from before
     P.patch('nav', patch.nav);
-    P.patch('bottom', patch.bottom);
-    // The dock paints byView[screen], which still names the last tab, so the layout tab never showed.
-    if (patch.bottom && patch.bottom.tab) P.patchView('bottom', patch.tab || app.state.tab, { tab: patch.bottom.tab });
+    const b = patch.bottom || {};
+    const view = patch.tab || app.state.tab;
+    if (b.panel === 'p6') {
+      const { tab, display, ...rest } = b;
+      P.patch('bottom', { ...rest, panel: 'p6' });
+      const cur = P.get('bottom');
+      if (tab || display) P.patch('bottom', { p6: { ...cur.p6, ...(tab ? { tab } : {}), ...(display ? { display } : {}) } });
+    } else {
+      const classic = b.tab && BOTTOM_TABS.includes(b.tab);
+      P.patch('bottom', classic ? { ...b, panel: 'classic' } : b);
+      if (b.tab) P.patchView('bottom', view, { tab: b.tab });
+    }
     P.patch('insp', patch.insp);
     setRibbon(patch.ribbon);
     if (patch.gantt && app.setState) app.setState(s => ({ gantt: { ...(s.gantt || {}), ...patch.gantt } }));
