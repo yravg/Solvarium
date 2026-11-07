@@ -43,6 +43,7 @@ export const FAST = [
   'test:p6bp-5',
   'test:p6bp-6',
   'test:p6bp-7',
+  'test:blank-gantt',
   'test:p6bp-13a',
   'test:p6bp-13b',
   'test:p6bp-dock2',

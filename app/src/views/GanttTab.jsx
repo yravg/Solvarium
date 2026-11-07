@@ -60,7 +60,9 @@ function LaySpans({ v, cells, fs, ink }) {
 function TSplit({ v, n, al = 'center', children }) {
   const two = v.gtTwo;
   if (!two) return children;
-  const a = React.Children.toArray(children);
+  // toArray keeps a Fragment as one child: open it, or every cell lands in the left pane
+  const flat = k => React.Children.toArray(k).flatMap(c => (c.type === React.Fragment ? flat(c.props.children) : [c]));
+  const a = flat(children);
   const pane = (w, x, kids, edge) => <div style={{ width: w, flex: 'none', alignSelf: 'stretch', overflow: 'hidden', display: 'flex', boxSizing: 'border-box', borderInlineEnd: edge ? '2px solid #D4D4D4' : undefined }}><div style={{ display: 'flex', alignItems: al, flex: 'none', transform: x ? 'translateX(' + -x + 'px)' : undefined }}>{kids}</div></div>;
   return <>{pane(two.l, two.xl, a.slice(0, n), true)}{pane(two.r, v.gtTableX, a.slice(n), false)}</>;
 }
