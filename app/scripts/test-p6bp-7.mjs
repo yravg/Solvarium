@@ -23,7 +23,7 @@ eq(L.SKIPPED.map(s => s.id), ['P6BP-162', 'P6BP-172'], 'the date grid and the 18
 const wbs = L.presetById('p6-wbs'), chart = L.presetById('p6-gantt'), sch = L.presetById('p6-schedule');
 eq(wbs.columns.map(c => [c.key, c.w]), [['id', 91], ['name', 178], ['sd', 78], ['fd', 67]], 'Classic WBS columns and widths');
 eq(chart.columns.map(c => c.key), ['id', 'name', 'budgCost', 'actLabor', 'sd', 'fd', 'roles', 'resources'], 'Gantt Chart columns');
-eq(sch.columns.map(c => [c.key, c.w]), [['id', 131], ['name', 143], ['dur', 90], ['remain', 90], ['schedPct', 110], ['sd', 65], ['fd', 62], ['tf', 60]], 'Classic Schedule columns and widths');
+eq(sch.columns.map(c => [c.key, c.w]), [['id', 131], ['name', 143], ['dur', 90], ['remain', 90], ['schedPct', 90], ['sd', 65], ['fd', 62], ['tf', 60]], 'Classic Schedule columns and widths');
 
 eq([wbs.gantt.structure, wbs.gantt.sortKey, wbs.gantt.bandColors, wbs.gantt.bandPalette], ['wbs', 'id', true, 'pastel'], 'Classic WBS groups by WBS, sorts by id, pastel bands');
 eq([chart.gantt.structure, chart.gantt.sortKey, sch.gantt.structure, sch.gantt.sortKey], ['wbs', 'id', 'wbs', 'id'], 'every preset groups by WBS sorted by Activity ID');
