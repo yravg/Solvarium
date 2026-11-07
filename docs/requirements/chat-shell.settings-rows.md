@@ -38,10 +38,10 @@ Rows CHS-200 to CHS-296, one per story on the Settings boards. Status: built (ex
 | CHS-244 | CH10 | Task assignment table | OrchPane. | - | built |
 | CHS-245 | CH10 | Fallback order: reorder, remove, add | OrchPane. | - | built |
 | CHS-246 | CH10 | Paused notice and Allow now | OrchPane pause(). | - | built |
-| CHS-247 | CH10 | Accuracy benchmark, scores, misses | ModelSetupTab.jsx tab bench. | - | built |
-| CHS-248 | CH10 | Solvers table | ModelSetupTab.jsx tab solvers. | - | built |
-| CHS-249 | CH10 | Readiness checks | models-readiness block, state/agentChat.js. | - | built |
-| CHS-250 | CH10 | Header model readout opens Settings | Header.jsx model-readout-panel “Model setup…”. | target is Settings › AI Provider Accounts | partial |
+| CHS-247 | CH10 | Accuracy benchmark, scores, misses | Moved to CH22: covered by CHS-400 to CHS-414. | - | built |
+| CHS-248 | CH10 | Solvers table | Moved to CH23: covered by CHS-420 to CHS-431. | - | built |
+| CHS-249 | CH10 | Readiness checks | Moved to CH24: covered by CHS-440 to CHS-452. | - | built |
+Moved to CH24: covered by CHS-452. | target is Settings › AI Provider Accounts | partial |
 | CHS-251 | CH10 | Orchestration rows for credits vs key fallback | - | - | new |
 | CHS-260 | CH11 | Default model with Auto | - | - | new |
 | CHS-261 | CH11 | Composer options: chip, cost hint, Compare columns | - | - | new |
@@ -96,8 +96,8 @@ Rows CHS-200 to CHS-296, one per story on the Settings boards. Status: built (ex
 | Task table | CH10 | CHS-244 |
 | Fallback order | CH10 | CHS-245 |
 | Paused notice and Allow now | CH10 | CHS-246 |
-| Benchmark | CH10 | CHS-247 |
-| Solvers | CH10 | CHS-248 |
-| Readiness | CH10 | CHS-249 |
-| Header readout "Model setup" opens Settings | CH10 | CHS-250 |
+| Benchmark | CH22 | CHS-247 (CHS-400 to 414) |
+| Solvers | CH23 | CHS-248 (CHS-420 to 431) |
+| Readiness | CH24 | CHS-249 (CHS-440 to 452) |
+| Header readout "Model setup" opens Settings | CH24 | CHS-250 (CHS-452) |
 | Billing-mode fallback rows | CH10 | CHS-251 |
