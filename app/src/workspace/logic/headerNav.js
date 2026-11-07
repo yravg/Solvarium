@@ -11,6 +11,7 @@ export const LAB_TABS = ['sim', 'how', 'drag', 'valid'];
 // screens belong to their groups, see ribbon.js fuseActive). Every screen is in exactly one group; Projects (the home) sits first in Plan.
 export const GROUPS = [
   { id: 'home', tabs: ['home'] }, // the Home page (docs/requirements/home-tab.prd.md HOM-001): first at every width, its own menu bar instead of the ribbon
+  { id: 'mode', tabs: [] }, // Mode (owner, 2026-11-07): the app type you work in; no screen of its own, its ribbon body holds the choice (logic/modes.js)
   { id: 'assist', tabs: ['agent', 'models', 'how'] },
   { id: 'plan', tabs: ['projects', 'dash', 'data'] },
   { id: 'schedule', tabs: ['gantt', 'sim'] },
