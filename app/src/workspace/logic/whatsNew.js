@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'p6bp-230', date: '2026-11-07', title: 'Open Layout', entries: [
+    e('P6BP-230', 'new', 'Open Layout dialog with the 31 P6 layouts', 'Open a layout from one list grouped by where it comes from: Solvarium, Spider Project, Primavera P6 (all 31 layouts P6 ships), your own and the project\'s. Open, Apply, Delete, Import, Export and Help work as in P6.',
+      t('gantt', 'hdr-layouts-open', 'Open the layout menu and pick Open Layout...')),
+  ] },
   { id: 'p6bp-fix3', date: '2026-11-07', title: 'P6 row height', entries: [
     e('P6BP-172', 'new', '18 px activity rows', 'Classic WBS, Gantt Chart and Classic Schedule use an 18 px activity row, the same as Primavera. Your density setting stays as it is and applies again when you leave the layout.',
       t('gantt', 'hdr-preset', 'Pick a P6 layout. Activity rows are 18 px while it is open.')),

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Open Layout dialog (P6BP-230, 231, 305): the layout menu's Open Layout... lists every layout grouped by where it comes from, Solvarium (Today, Planner, Reviewer, Presenting), Spider Project (the Spider Modes of an imported file), Primavera P6 (the 31 layouts P6 ships, generated as Solvarium settings by `scripts/gen-p6-layouts.mjs`, no P6 file in the repo), User and Project. Open, Cancel, Apply, Delete (User / Project, asks first), Import..., Export..., Help; arrows, Enter, double-click, Esc; the save prompt runs before Open / Apply. New help guide "Layouts and P6 layouts". Suite `test:p6bp-230`, browser smoke `scripts/test-p6bp-230-ui.mjs`.
 - P6 layouts use an 18 px activity row (P6BP-172): Classic WBS, Gantt Chart and Classic Schedule, and an imported layout that sets a row height, use that height instead of the density preference. The preference is left as it is and applies again when you leave the layout.
 - Activity Details panes on Relationships, Notebook, Steps, Feedback and Discussion drag to a width that stays for each user, and a WBS band on a P6 layout totals budgeted cost and labor units (P6BP-010, P6BP-152). Suite `test:p6bp-fix2`.
 - Export a P6 layout file and save layouts (P6BP-303, 304, 305): the layout menu exports the current activity layout as a .plf P6 can read, and Save Layout As keeps a named layout. Opening another layout asks before it drops unsaved changes. UDF hide-empty, columns and widths, and each Activity Details grid's columns and widths, come from the file and export back. Suite `test:p6bp-11`.

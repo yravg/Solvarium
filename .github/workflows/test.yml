@@ -251,6 +251,8 @@ jobs:
       # Import a P6 layout file (P6BP-302, 303, 306)
       - run: npm run test:p6bp-10
       - run: npm run test:p6bp-11
+      # Open Layout dialog and the 31 P6 Global layouts (P6BP-230, 231)
+      - run: npm run test:p6bp-230
       # Inner splitters and WBS band totals (P6BP-010, P6BP-152)
       - run: npm run test:p6bp-fix2
       - run: npm run test:ws-c04

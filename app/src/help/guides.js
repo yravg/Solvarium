@@ -2,7 +2,7 @@
 // the same shape as Spider Project's per-language resource files: a translator edits text files, not code.
 // Pure: node tests read the files; the app bundles them (guideSources.js), so help works offline.
 
-export const GUIDE_IDS = ['import-xer', 'import-spider', 'import-excel', 'airl-search', 'dcma', 'agent-templates'];
+export const GUIDE_IDS = ['import-xer', 'import-spider', 'import-excel', 'airl-search', 'dcma', 'agent-templates', 'layouts'];
 
 // "# Title" / "keywords: a, b" / "## Section {#id}" / body lines.
 export function parseGuide(id, md) {
