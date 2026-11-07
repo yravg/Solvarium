@@ -2,6 +2,7 @@
 // Pure: applyPreset returns the previous slice so the caller can put it back. The Gantt reads layCols.
 import { progressPct } from '../../analysis/gantt/progress.js';
 import { P6_DEFAULT } from './tabs.js';
+import { P6_GLOBAL } from './p6Layouts.generated.js';
 
 const num = (v) => { const n = +v; return Number.isFinite(n) ? n : 0; };
 const show = (n) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100));
@@ -47,15 +48,13 @@ export const PRESETS = [
   {
     id: 'p6-schedule', name: 'Classic Schedule',
     columns: spec([['id', 131], ['name', 143], ['dur', 90], ['remain', 90], ['schedPct', 90], ['sd', 65], ['fd', 62], ['tf', 60]]),
-    gantt: { ...SHARED, bandColors: true, bandPalette: 'p6', groupShow: 'both' },
+    gantt: { ...SHARED, bandColors: true, bandPalette: 'p6', groupShow: 'both', remainGrid: true },
     bottom: { open: true, panel: 'p6', tab: 'general', max: false, display: P6_DEFAULT.slice() },
   },
 ];
 
-// P6BP-162: no pane is a date grid of remaining labor units.
-export const SKIPPED = [
-  { id: 'P6BP-162', why: 'No spreadsheet pane shows remaining labor units by period. The Gantt panes are charts.' },
-];
+// P6BP-162: the Remaining Labor Units date grid is built (Classic Schedule and the Gantt options switch).
+export const SKIPPED = [];
 
 /** Activity-row pixels. A layout rowH wins while that layout is on; otherwise the F40 density pref. Compact scales only auto. This does not write the pref. */
 export function activityRowPx(rowH, mode, nAct, denseK = 1) {
@@ -180,7 +179,7 @@ export function rollCells(project, acts, cols, fmt = {}) {
   });
 }
 
-const GKEYS = ['layCols', 'colW', 'structure', 'wbs', 'sortKey', 'sortDir', 'bandColors', 'bandPalette', 'groupTotals', 'openFilter', 'view', 'layoutId', 'rowH'];
+const GKEYS = ['layCols', 'colW', 'structure', 'wbs', 'sortKey', 'sortDir', 'bandColors', 'bandPalette', 'groupTotals', 'openFilter', 'view', 'layoutId', 'rowH', 'remainGrid'];
 
 export function shot(state) {
   const g = (state && state.gantt) || {}, b = (state && state.bottom) || {};
@@ -208,17 +207,20 @@ export const restorePreset = (applied) => (applied ? applied.prev : null);
 /** Shell layout list entries. layoutPatch resolves the real patch. */
 export const p6Shell = () => PRESETS.map(p => ({ id: p.id, p6: true, collapsed: true, nav: true, bottom: !!p.bottom.open, panes: ['props'], tab: 'gantt' }));
 
+/** A W7 preset or one of the 31 P6 Global layouts (P6BP-231) as a shell patch; null when unknown. */
 export function p6LayoutPatch(id) {
   const p = presetById(id);
-  if (!p) return null;
-  const bottom = p.bottom.open
-    ? { open: true, panel: 'p6', tab: p.bottom.tab, max: false, ...(p.bottom.display ? { display: p.bottom.display.slice() } : {}) }
+  const g = p ? null : P6_GLOBAL.find(x => x.id === id);
+  if (!p && !g) return null;
+  const pb = p ? p.bottom : g.bottom;
+  const bottom = pb.open
+    ? { open: true, panel: 'p6', tab: pb.tab, max: false, ...(pb.display ? { display: pb.display.slice() } : {}) }
     : { open: false };
   return {
-    id: p.id, tab: 'gantt',
+    id, tab: 'gantt',
     ribbon: { collapsed: true },
     nav: { open: true, folded: false },
     bottom, insp: { open: true, folded: false, fold: [], panes: ['props'] },
-    gantt: ganttOf(p),
+    gantt: p ? ganttOf(p) : { ...g.gantt, layCols: g.gantt.layCols.slice(), colW: { ...g.gantt.colW } },
   };
 }

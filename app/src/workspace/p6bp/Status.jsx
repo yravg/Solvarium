@@ -64,7 +64,7 @@ export default function Status({ app }) {
           <input id={uid + 'fd'} data-testid="p6bp-finish" type="date" aria-label={tr('ws.p6bp2.finished')} style={inp} value={act ? day(act.actFinish) : ''} disabled={locked} onChange={(e) => { const d = from(e.target.value); if (d == null) return; go(G.setFinished(project, act.id, true, d)); }} />
         </dd>
         <dt><label htmlFor={uid + 'exp'}>{tr('ws.p6bp2.exp_finish')}</label></dt>
-        <dd><input id={uid + 'exp'} data-testid="p6bp-exp" type="date" style={inp} value={act ? day(act.expFinish) : ''} disabled={locked} onChange={(e) => go(G.setStoredDay(project, act.id, 'expFinish', e.target.value ? from(e.target.value) : null))} />{note}</dd>
+        <dd><input id={uid + 'exp'} data-testid="p6bp-exp" type="date" style={inp} value={act ? day(act.expFinish) : ''} disabled={locked} onChange={(e) => go(G.setStoredDay(project, act.id, 'expFinish', e.target.value ? from(e.target.value) : null))} />{project.schedOptions && project.schedOptions.useExpectEnd ? null : note}</dd>
         <dt><label htmlFor={uid + 'pct'}>{tr('ws.p6bp2.' + pct.key)}</label></dt>
         <dd><input id={uid + 'pct'} data-testid="p6bp-pct" type="number" min="0" max="100" style={inp} value={act ? pct.value : ''} readOnly={!pct.editable} disabled={locked || !pct.editable} onChange={(e) => go(G.setPhys(project, act.id, e.target.value))} /></dd>
         <dt><label htmlFor={uid + 'sus'}>{tr('ws.p6bp2.suspend')}</label></dt>

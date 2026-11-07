@@ -27,6 +27,11 @@ Driver: solvarium-manager under the owner mandate until 2026-11-07 06:20 +08:00;
 | fix1 P6BP-008 + ws-w2-ui script | done 2026-11-07, pushed | 85582ab8b (db32194d4 + manager 800-line cap fix): a WBS band click clears the activity selection so Activity Details locks; test-ws-w2-ui switches to Bottom panel and expects 14 header groups (deliberate: Home, PlanLab, New, Add-ins, Community, Model). Browser: test-ws-w2-ui 223/0, test-p6bp-ui 24/0 |
 | fix2 P6BP-010 + 152 | done 2026-11-07, pushed | b68c7cec1: `p6bp/PaneSplit.jsx` + `split.js` inner dividers on Relationships, Notebook, Steps, Feedback, Discussion, ratio per user, keyboard; band totals already summed, now pinned by `test:p6bp-fix2` (39) |
 | fix3 P6BP-172 | done 2026-11-07, pushed | merge e0a57bd26 (b685e5596): presets and imported .plf set rowH 18, used over the density pref while the layout is open (pref not written); bar 7 px, milestone 9 px fit. Grid font not switched to Arial 8 |
+| Blank Gantt fix | done 2026-11-07, pushed | 9e8748e5d (4fa19be69): Spider two-pane table split cells inside a Fragment into the left pane since f9cbd224d; `TSplit` opens Fragments; `test:blank-gantt` |
+| P6BP-220/221 alias reader | partial, pushed | 381ca4540 (6abc35adf): `io/p6Alias.js` maps Expected Finish to remaining duration; P6 minute CPM restarts suspended work at the resume date; day-grid suspend / resume needs an engine.js remaining-start floor (owner) |
+| P6BP-162 remaining labor grid | done 2026-11-07, pushed | 921e96092 (69c3d91a9, opencode-go deepseek-v4.1-flash): grid under the Gantt from the levelled AIRL plan or the Spider plan shown |
+| test:cpm-minutes fixture | fixed, pushed | f423fc585: P6 XML fixture keeps an unmapped element after W6 |
+| P6BP-230/231 Open Layout | done 2026-11-07, pushed | 91aba6773 (654ebed84): `p6bp/OpenLayout.jsx`, groups Solvarium / Spider Project / Primavera P6 (31, generated settings, D10) / User / Project; `test:p6bp-230`. Gaps: no shipped Spider Project layouts (group lists the project's Spider Modes), Project group hidden (ganttLayouts.js project scope not wired), P6 layouts carry no bars / timescale, File > Layout entry left to qa2 |
 
 ## Decisions taken for the owner
 

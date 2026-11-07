@@ -21,6 +21,7 @@ import { drivingSet } from '../analysis/timecost/crash.js';
 import { buildP6Exact, p6Of, p6Day, p6Stamp as p6ExactStamp } from '../analysis/p6dates/p6dates.js';
 import { projectSelection, readSchedOptions, xerVersionInfo, XER_MIN, XER_MAX } from './schedOptions.js';
 import { fieldsFromRow, taskPatch } from './p6TaskFields.js';
+import { applyP6Aliases } from './p6Alias.js';
 import { longestPath } from '../analysis/parity/timeCpm.js';
 import { checkDataDate, dataDateWarning } from '../analysis/progress/dataDate.js';
 import { deriveDemand } from './assignments.js';
@@ -616,7 +617,7 @@ export function xerToProject(textOrParsed, opts = {}) {
     subDay, fractionalUnits: fracUnits, notebooks: nMemo, steps: nSteps,
     ...(acCount ? { actualCost: { source: 'import', total: +acTotal.toFixed(6), activities: acCount, dataDate: isoDT(dataDate) } } : {}),
   };
-  return { project, meta };
+  return { project: applyP6Aliases(project), meta }; // P6BP-220: expected finish -> remaining duration
 }
 
 // TASKMEMO bodies are HTML (P6 notebook editor): block ends become line breaks, tags go, entities are decoded, blank lines dropped
@@ -768,7 +769,7 @@ export function writeBackXER(xer, project, opts = {}) {
   // tasks: status, actuals, remaining, per-calendar hours; untouched source values kept verbatim
   const srcTaskById = {}; for (const t of S('TASK')) srcTaskById[t.task_id] = t;
   const srcByCode = {};
-  if (opts.taskIdMap) for (const [tid, id] of Object.entries(opts.taskIdMap)) if (srcTaskById[tid]) srcByCode[id] = srcTaskById[tid];
+  if (opts.taskIdMap) { for (const [tid, id] of Object.entries(opts.taskIdMap)) if (srcTaskById[tid]) srcByCode[id] = srcTaskById[tid]; }
   else for (const t of S('TASK')) srcByCode[t.task_code] = t;
   const task = T('TASK');
   for (const f of ['act_start_date', 'act_end_date', 'restart_date', 'reend_date', 'cstr_type', 'cstr_date', 'cstr_type2', 'cstr_date2', 'target_start_date', 'target_end_date']) field(task, f);
