@@ -58,6 +58,8 @@ export const RELEASES = [
   { id: 'p6bp-w3', date: '2026-11-07', title: 'Activity details', entries: [
     gap(e('p6bp-res', 'new', 'Assignments and relationships', 'The activity details list each resource assignment on its own row, and the predecessor, successor and relationship grids edit the link type and lag.',
       t('gantt', 'p6bp-res-grid', 'Each assignment is its own row. Predecessors, successors and relationships sit beside it.')), 'The grids mount in the activity details dock when that frame is on main.'),
+    gap(e('P6BP-220', 'new', 'P6 expected finish schedules', 'With Use Expected Finish Dates on, an imported or edited expected finish sets the remaining duration, so the schedule moves like P6. The P6 minute CPM restarts a suspended activity at its resume date. Duration type, percent type and suspend on the day grid stay stored.',
+      t('gantt', 'p6bp-exp', 'Set the expected finish; the remaining duration follows it.')), 'Suspend and resume do not move the day grid yet.'),
   ] },
   { id: 'p6bp', date: '2026-11-07', title: 'P6 Activity Details', entries: [
     e('P6BP-W1', 'new', 'P6 Activity Details: Customize tabs, header with Prev / Next', 'The bottom panel lists the P6 Activity Details tabs in the order you choose. Each activity tab has Previous and Next, and the activity id and name save as one undo step.',
