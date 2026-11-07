@@ -18,7 +18,7 @@ export const ROWS = [
   ['CHS-010', 'CH01', 'new', 'Mode status on the right of the composer: balance chip or key chip, never both', 'DM 6.1, CMP-10, CMP-11', '', '', 'design only'],
   ['CHS-011', 'CH01', 'partial', 'Composer hint copy "AI can make mistakes - check important info · Enter to send · Shift+Enter for new line", under the card', 'DM SV-COMP-01, CMP-01', 'hint "Enter sends · Shift+Enter new line" inside the card footer (ws.home.cmp_hint)', 'the longer copy and its place under the card', 'read i18n/ws/home.js'],
   ['CHS-012', 'CH01', 'partial', '"!" setup box in the side menu: progress (2 of 5), five items, Continue opens Settings › Onboarding checklist', 'OWN 4', 'onboarding/checklist.js: four steps (import, level, optimize, agent), stored per user, panel until finished or skipped; B1 setup-guide.tsx vendored but unused', 'the five Solvarium items and three milestones (CH08), the "!" box on Home, the link to Settings', 'read onboarding/checklist.js'],
-  ['CHS-013', 'CH01', 'new', 'Per-reply cost hint under each answer: "≈ 3 credits" or "≈ 1.204 tok"', 'DM 6.2, CMP-21', '', '', 'design only: no cost field on a reply today'],
+  ['CHS-013', 'CH01', 'new', 'Per-reply cost hint under each answer: "≈ 3 credits" or "≈ 1,204 tok"', 'DM 6.2, CMP-21', '', '', 'design only: no cost field on a reply today'],
   // ---- CH02 Model picker
   ['CHS-020', 'CH02', 'new', 'Picker popover above the model chip; Esc or outside click closes; Up, Down, Enter navigate', 'DM SV-PICK-01, CMP-03', '', '', 'design only'],
   ['CHS-021', 'CH02', 'new', 'Header "Choose model" with a Compare switch (default off)', 'DM SV-PICK-02, CMP-04', '', '', 'design only'],
@@ -39,7 +39,7 @@ export const ROWS = [
   ['CHS-044', 'CH03', 'new', 'Free plan: 2 models and 3 compare runs a day; compare_limit shows a gate card with the server text', 'DM 5, 10.4, CMP-22', '', '', 'design only; limits are PRD assumptions'],
   ['CHS-045', 'CH03', 'built', 'Thread keeps Back, Open in Assist, New question, source line and Accept / Reject on proposals', 'HOM-040.., HM05, HM10', '', '', 'read HomeThread.jsx'],
   // ---- CH04 Credits mode
-  ['CHS-050', 'CH04', 'new', 'Balance chip "1.240 credits" opens the wallet sheet', 'DM 6.2, CMP-10', '', '', 'design only: no credits in server/ or app/src'],
+  ['CHS-050', 'CH04', 'new', 'Balance chip "180 credits" opens the wallet sheet', 'DM 6.2, CMP-10', '', '', 'design only: no credits in server/ or app/src'],
   ['CHS-051', 'CH04', 'new', 'Wallet sheet: Personal / Organisation switch, balance, starter vs purchased bar, last 10 rows, Top up', 'OWN 5, CMP-16', '', '', 'design only'],
   ['CHS-052', 'CH04', 'partial', 'Top-up sheet: four placeholder packs (SV-CR-25K to SV-CR-250K, Rp100 a credit), pay by Xendit (QRIS, virtual account, e-wallet)', 'DM 9.2, CMP-17, OWN 5', 'server/billing/xendit.mjs creates IDR invoices for plans; Paddle for USD', 'credit packs, an order table, the verified callback that grants credits', 'read server/billing/*'],
   ['CHS-053', 'CH04', 'new', 'Top-up states: pending, success "+525 credits added", failed "No credits were charged"; draft kept', 'DM 9.2, CMP-17', '', '', 'design only'],
@@ -54,7 +54,7 @@ export const ROWS = [
   ['CHS-063', 'CH05', 'new', 'byok_key_invalid: "Your API key was rejected by {provider}. Update key or use credits." with Fix key; never falls back to credits', 'DM 6.4, CT', '', '', 'design only'],
   ['CHS-064', 'CH05', 'new', 'rate_limited from the provider: "Use credits for this message" (explicit consent, one turn)', 'DM 6.4, CT', '', '', 'design only'],
   ['CHS-065', 'CH05', 'new', 'model_not_in_provider: toast "Switched to Auto - {model} isn\'t available with this key"', 'DM 6.4, CMP-22', '', '', 'design only'],
-  ['CHS-066', 'CH05', 'new', 'Reply hint in key mode "≈ 1.204 tok", never credits or USD', 'DM 6.3, CMP-21', '', '', 'design only'],
+  ['CHS-066', 'CH05', 'new', 'Reply hint in key mode "≈ 1,204 tok", never credits or USD', 'DM 6.3, CMP-21', '', '', 'design only'],
   ['CHS-067', 'CH05', 'new', 'Gate cards from server codes (daily_limit_reached, feature_locked, attachment_limit, concurrent_turn, upstream_error): server text verbatim, one CTA from the cta field', 'CT, CMP-22', '', '', 'design only'],
   // ---- CH06 Onboarding
   ['CHS-070', 'CH06', 'new', 'Welcome screen: Get started, Skip and start chatting (signup to first streamed reply under 60 s)', 'OY, DM goal 4', '', '', 'design only'],
