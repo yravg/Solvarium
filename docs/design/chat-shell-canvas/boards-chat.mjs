@@ -3,7 +3,7 @@
 import { ic, gl, nw, pt, note, pnote, homeV, hello, starts, composer, sideMenu, chatRow, mkBoard } from './chat-ui.mjs';
 
 // Board heights, tuned from the render (node render.mjs prints nothing about them; measure with the .board scrollHeight).
-export const HEIGHTS = { CH01: 2230, CH02: 2160, CH03: 1980, CH04: 1900, CH05: 1900, CH06: 1900 };
+export const HEIGHTS = { CH01: 2230, CH02: 2160, CH03: 1980, CH04: 2150, CH05: 1900, CH06: 1900 };
 const REF = { note: 'Third-party frames, cropped, for parity only. The board above keeps Solvarium\'s own look.' };
 
 // ------------------------------------------------------------------ CH01 Home chat
@@ -165,5 +165,59 @@ const ch03 = (() => {
   });
 })();
 
-export const boards = [ch01, ch02, ch03];
+// ------------------------------------------------------------------ CH04 Credits mode
+const sheet = (title, body, foot, { back = false } = {}) => nw(`<div class="c-sh" style="position:relative;inset:auto;top:auto;right:auto;bottom:auto;width:100%;height:100%" role="dialog" aria-label="${title}"><div class="c-shh">${back ? `<button type="button" class="ib" style="margin-right:8px" aria-label="Back to wallet">${gl('chevr', 14).replace('<svg ', '<svg style="transform:scaleX(-1)" ')}</button>` : ''}<b style="font-size:15px">${title}</b><button type="button" class="x" aria-label="Close">${gl('x', 14)}</button></div><div class="c-shb">${body}</div>${foot ? `<div class="c-shf">${foot}</div>` : ''}</div>`, 'position:absolute;z-index:5;top:12px;right:12px;bottom:12px;width:420px;border-radius:var(--radius-xl);outline-offset:-2px');
+const LED = [['Chat · Delay Groundworks scenarios', 'Today, 14:02', '−3'], ['Compare · 3 models', 'Today, 13:40', '−5'], ['Chat · Why does A23 start so late?', 'Today, 11:15', '−2'], ['Health check explained', 'Yesterday', '−1'], ['Top-up · SV-CR-25K', 'Mon, 09:12', '+250'], ['Chat · Holiday calendar check', 'Mon, 08:50', '−2'], ['Starter credits', 'Mon, 08:31', '+30']];
+const wallet = (org = false) => `<div class="c-seg" role="group" aria-label="Wallet"><button type="button" aria-pressed="${!org}">Personal</button><button type="button" aria-pressed="${org}">Riverside Build Co</button></div>
+<div class="c-bal"><span class="cap">${org ? 'Organisation balance' : 'Balance'}</span><b>${org ? '1,240' : '180'} <small>credits</small></b></div>
+<div class="c-split" role="img" aria-label="Starter 30, purchased 150"><i style="width:17%;background:var(--accent-soft);box-shadow:inset 0 0 0 1px rgba(10,116,115,.4)"></i><i style="width:83%;background:var(--accent)"></i></div>
+<div class="c-leg"><span>Starter 30 · expires in 9 days</span><span>Purchased 150</span></div>
+<div><span class="cap">Last 10 changes</span><div class="c-led">${LED.map(([a, b, c]) => `<div><span>${a}<small>${b}</small></span><em${c[0] === '+' ? ' class="p"' : ''}>${c}</em></div>`).join('')}</div></div>`;
+const PACKS = [['SV-CR-25K', '250', 'Rp25.000', ''], ['SV-CR-50K', '500', 'Rp50.000', '+25 bonus = 525'], ['SV-CR-100K', '1,000', 'Rp100.000', '+75 bonus'], ['SV-CR-250K', '2,500', 'Rp250.000', '+250 bonus']];
+const packs = (sel = 1) => pt(`<div class="c-packs" role="radiogroup" aria-label="Credit packs">${PACKS.map(([k, c, p, o], i) => `<button type="button" class="c-pack${i === sel ? ' on' : ''}" role="radio" aria-checked="${i === sel}">${i === sel ? '<span class="ck">✓</span>' : ''}<span class="k">${k}</span><span class="c">${c}</span><span class="p">${p}</span><span class="o">${o || '&nbsp;'}</span></button>`).join('')}</div>`, 'display:block');
+const homeBase = (comp = {}) => hv(`${hello()}${composer({ mode: 'credits', model: 'Auto', ready: false, ...comp })}${starts()}`, '');
+const SCR = '<div class="c-scr"></div>';
+const ch04 = (() => {
+  const wal = homeBase({ status: '<button type="button" class="c-chip" aria-expanded="true"><i></i>180 credits</button>' }) + SCR
+    + sheet('Credits', wallet(false), '<button type="button" class="bt">Top up</button><span class="sp"></span><small>Credits are added only after payment is confirmed.</small>')
+    + note(40, 300, '<b>Click the balance chip</b> beside the composer: this sheet opens from the right. The draft and the focus in the composer stay.', 262)
+    + note(40, 440, '<b>Switch to Riverside Build Co</b>: the balance and the last 10 changes become the organisation wallet. Only owners and admins can top it up.', 262)
+    + note(40, 600, '<b>Starter credits</b> are used first and expire after 14 days (a PRD assumption); purchased credits do not expire.', 262);
+  const org = homeBase({ status: '<button type="button" class="c-chip" aria-expanded="true"><i></i>1,240 credits</button>' }) + SCR
+    + sheet('Credits', wallet(true), '<button type="button" class="bt">Top up</button><span class="sp"></span><small>Shared by your team.</small>')
+    + note(40, 300, '<b>Organisation wallet</b>: a member with the role Viewer sees the balance but not the Top up button.', 262);
+  const top = homeBase({ status: '<button type="button" class="c-chip"><i></i>180 credits</button>' }) + SCR
+    + sheet('Top up credits', `<div class="c-fld"><label>Choose a pack</label><span>One credit is Rp100. Credits never expire once bought.</span></div>${packs(1)}<div class="c-fld"><label>Pay with</label></div><div class="c-pay"><span>QRIS</span><span>Virtual account</span><span>E-wallet</span></div><p style="margin:0;font-size:12px;color:var(--muted)">You choose the exact bank or wallet on the Xendit payment page.</p>`, '<button type="button" class="bt" style="flex:1">Pay Rp50.000 with Xendit</button>', { back: true })
+    + pnote(40, 300, 'Xendit plan invoices in <code>server/billing/xendit.mjs</code>', 'credit packs, a credit ledger and the callback that grants credits (the packs here are placeholders)', 262)
+    + note(40, 440, '<b>Pick a pack</b>: the button shows the price. Press it and the Xendit payment page opens in a new tab.', 262);
+  const pend = homeBase({}) + SCR
+    + sheet('Top up credits', `<div class="c-mid"><span class="c-ring" role="img" aria-label="Waiting"></span><b>Waiting for your payment</b><span style="color:var(--muted);font-size:12.5px;max-width:280px">Finish paying in the Xendit tab. This sheet updates by itself, you do not need to refresh.</span></div>`, '<button type="button" class="bg">Cancel</button><span class="sp"></span><button type="button" class="lnk">I paid, check again</button>', { back: false })
+    + note(40, 300, '<b>While waiting</b> the composer stays usable with the old balance. Credits arrive only when Xendit confirms, never from the browser return.', 262);
+  const okS = homeBase({ status: '<button type="button" class="c-chip"><i></i>705 credits</button>' }) + SCR
+    + sheet('Top up credits', `<div class="c-mid"><span class="c-ok" role="img" aria-label="Paid">✓</span><span class="big">+525 credits added</span><span style="color:var(--muted);font-size:12.5px">New balance 705 credits. Receipt sent to rina@riverside.example.</span></div>`, '<button type="button" class="bt" style="flex:1">Done</button>')
+    + note(40, 300, '<b>Click Done</b>: the sheet closes, the chip counts up to 705 and the draft is exactly as you left it.', 262);
+  const bad = homeBase({}) + SCR
+    + sheet('Top up credits', `<div class="c-mid"><span class="c-bad2" role="img" aria-label="Failed">!</span><b>Payment failed</b><span style="color:var(--muted);font-size:12.5px;max-width:290px">No credits were charged. Your draft is kept. You can try again or pick another way to pay.</span></div>`, '<button type="button" class="bg">Close</button><span class="sp"></span><button type="button" class="bt">Try again</button>')
+    + note(40, 300, '<b>Click Try again</b>: the pack screen returns with the same pack selected. A payment that expires says so in the same words.', 262);
+  const low = hv(`${hello()}${composer({ mode: 'credits', model: 'Auto', ready: true, text: 'Level resources for Crew B and show what moves', cost: '≈ 3 credits', status: '<button type="button" class="c-chip warn"><i></i>12 credits</button>', above: `<div class="c-ban" role="status" style="margin-bottom:8px">Low balance —<button type="button" class="lnk">Top up</button>·<button type="button" class="lnk">Use my API key</button></div>` })}${starts()}`, '')
+    + note(40, 470, '<b>Under 20 credits</b> the banner appears above the card. It is never shown in API-key mode, and a click on Top up opens the wallet sheet.', 262)
+    + note(40, 600, '<b>Send still works</b> while credits last: each message first holds its cost, then settles to what was used.', 262);
+  const out = hv(`${hello()}${composer({ mode: 'credits', model: 'Auto', ready: false, text: 'Level resources for Crew B and show what moves', status: '<button type="button" class="c-chip bad"><i></i>0 credits</button>', above: `<div class="c-card w" style="margin-bottom:8px" role="alert"><b>Out of credits</b><p>Your message is kept. Top up to send it, or use your own API key.</p><div class="ra"><button type="button" class="bt">Top up</button><button type="button" class="bg">Use my API key</button></div></div>` })}${starts()}`, '')
+    + note(40, 470, '<b>At 0 credits</b> Send is off and the draft stays. Top up opens the wallet sheet; Use my API key switches mode (CH05).', 262)
+    + note(40, 600, '<b>Starter credits</b> run first, so a new account reaches this card only after its first 30 are used.', 262);
+  return mkBoard({
+    id: 'CH04', slug: 'credits-mode', title: 'Credits mode: balance, wallet, top-up, low balance',
+    ext: 'The billing row in the Home composer (CH01) and the Billing area of Settings. The plan invoice flow of <code>server/billing/xendit.mjs</code> stays as it is.',
+    lives: 'Home composer › balance chip (right of the billing switch) opens the wallet sheet; Top up opens from the sheet, the low-balance banner and the out-of-credits card.',
+    states: [{ id: 'wal', label: 'Wallet', html: wal }, { id: 'org', label: 'Organisation', html: org }, { id: 'top', label: 'Top up', html: top }, { id: 'pend', label: 'Pending', html: pend }, { id: 'ok', label: 'Success', html: okS }, { id: 'bad', label: 'Failed', html: bad }, { id: 'low', label: 'Low balance', html: low }, { id: 'out', label: 'Out of credits', html: out }],
+    winH: 950, h: HEIGHTS.CH04,
+    must: ['Balance chip “180 credits” opens the wallet sheet; amounts use whole credits.', 'Wallet sheet: Personal / Organisation switch, balance, a starter vs purchased bar, the last 10 changes, Top up.', 'Top-up sheet: four packs (SV-CR-25K, 50K, 100K, 250K at Rp100 a credit), pay by Xendit with QRIS, virtual account or e-wallet.', 'Top-up states: pending, success “+525 credits added”, failed “No credits were charged”; the draft is kept in all three.', 'Low balance banner under 20 credits: “Low balance — Top up · Use my API key”; never shown with a key.', 'Out of credits: Send off, draft kept, Top up and Use my API key.', 'Credits are granted only by the verified Xendit callback, never from the browser return.'],
+    motion: [['Sheet', 'Slides in from the right 160 ms, the page behind dims to 24 %.'], ['Balance', 'Counts from the old to the new number in 400 ms after a top-up.'], ['Pending ring', 'Turns once a second until the callback arrives.'], ['Banner', 'Fades in 120 ms; it never pushes the card down more than 44 px.']],
+    where: ['Composer billing row: <code>app/src/views/HomeComposer.jsx</code> (new). Plan invoices: <code>server/billing/xendit.mjs</code>.', 'PRD Dual-Mode AI Chat: credits, packs, starter credits, gate codes <code>insufficient_credits</code> and <code>daily_limit_reached</code>.', 'Balance and invoices in Settings › Billing & credits (a board of worker B).'],
+    open: ['Starter credits: the PRD says 30 on signup; the Settings boards show 180 as a sample balance (owner to confirm which).', 'The 20-credit low-balance line, pack sizes and bonuses are placeholders (owner to set).', 'Xendit is used for credits, as for plan invoices, not Midtrans (owner to confirm).'],
+    refs: { ...REF, shots: [{ n: 'CH04-1', cap: 'Reference composer: model chip, Skill, attach and send; the reference shows no billing row.' }, { n: 'CH04-2', cap: 'Settings rows with a title, a description and a toggle (pattern for the wallet rows only).' }] },
+  });
+})();
+
+export const boards = [ch01, ch02, ch03, ch04];
 export default boards;
