@@ -38,5 +38,6 @@ import p6bp162 from './p6bp162.js'; // P6 remaining-labor date grid
 import p6bp13b from './p6bp13b.js'; // P6 live-session-2 tab behaviour
 import p6bpfix2 from './p6bpfix2.js'; // P6 inner splitters
 import modetab from './modetab.js'; // Mode tab (PM-001)
-const ALL = [bimshell, favs, pjhome, w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, v3nav, v3quick, dock, undosave, uiaMenu, edshell, whatsnew, viewback, comshell, p6bars, p6bp, p6bp4, p6bp7, p6bp162, p6bp13b, p6bpfix2, sched, ugg, resmat, panes, wc, dfsfmt, e2, fuse, plgshell, modetab];
+import p6mode from './p6mode.js'; // P6 Mode (PM-002..004)
+const ALL = [bimshell, favs, pjhome, w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, v3nav, v3quick, dock, undosave, uiaMenu, edshell, whatsnew, viewback, comshell, p6bars, p6bp, p6bp4, p6bp7, p6bp162, p6bp13b, p6bpfix2, sched, ugg, resmat, panes, wc, dfsfmt, e2, fuse, plgshell, modetab, p6mode];
 export default { en: Object.assign({}, ...ALL.map(m => m.en)), id: Object.assign({}, ...ALL.map(m => m.id)) };
