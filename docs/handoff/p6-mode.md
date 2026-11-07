@@ -24,6 +24,10 @@ Updated 2026-11-07 by solvarium-manager (Orca task task_e27e7cc948b8).
 - Mode-tab session kickoff: `mode-tab.md` (the Mode switch grows to Spider Project and PlanLab there).
 - Spider evidence for a later Spider Mode: `E:\dev\Spider Project\rea-spider-mode\REPORT.md`.
 
+## Workers
+
+Owner (2026-11-07, this session): Antigravity Gemini 3.8 Flash (medium or high) is allowed, and a task may move to Antigravity or Cursor when OpenCode Go is slow. M1 runs on Antigravity because OpenCode Go returned prefill_cap_refused on the canvas and stalled on p6bp-232. M2+: OpenCode Go first, then Antigravity or Cursor.
+
 ## Next step
 
 Gate and merge M1 (brief `.checkpoints/briefs/p6mode-m1.md`), republish the canvas with the icons, then M2-M5 in parallel.
