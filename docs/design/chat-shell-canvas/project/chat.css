@@ -543,3 +543,30 @@ button{cursor:default}
 .idx .st.built{color:var(--accent-ink)}.idx .st.partial{color:var(--warn-ink)}.idx .st.new{color:var(--text)}
 .c-rows.up{max-height:300px;overflow:hidden}
 .c-prov.s{gap:3px}.c-prov.s .c-pr{height:32px}.c-prov.s .c-gl{height:20px;padding-top:4px}
+
+/* CH03 motion: values copied from E:\dev\yravgUIUX\assets\affect (MIT, adfects), recoloured with Solvarium tokens */
+/* text-reveal (motion/text-reveal): 700 ms, stagger 40 ms, blur 8 px, rise .35em, ease cubic-bezier(.2,.7,.2,1) */
+.rv .w{display:inline-block;opacity:0;filter:blur(8px);transform:translateY(.35em);animation:rv-in 700ms cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i)*40ms)}
+@keyframes rv-in{from{opacity:0;filter:blur(8px);transform:translateY(.35em)}to{opacity:1;filter:blur(0);transform:none}}
+/* blur-crossfade (own/motion/blur-crossfade): layer in 520 ms cubic-bezier(.22,1,.36,1), from blur 10 px, scale .985 */
+.c-cl{animation:cl-in 520ms cubic-bezier(.22,1,.36,1) both}
+@keyframes cl-in{from{opacity:0;filter:blur(10px);transform:scale(.985)}}
+/* thinking-loader (components/thinking-loader, plain small): 8 rays 800 ms linear, label rolls in 460 ms, shine sweep 1.8 s */
+.tl{display:inline-flex;align-items:center;gap:7px;height:28px;font-size:13px;font-weight:450;letter-spacing:-.006em;color:var(--muted)}
+.tl svg{width:13px;height:13px;overflow:visible;flex:none}
+.tl line{stroke:var(--text);stroke-width:1.6;stroke-linecap:round;opacity:.18;animation:tl-ray 800ms linear infinite}
+.tl .lb{position:relative;display:inline-block;animation:tl-in 460ms cubic-bezier(.22,1,.36,1) both}
+.tl .lb:after{content:attr(data-t);position:absolute;inset:0;color:transparent;background:linear-gradient(90deg,transparent 38%,rgba(255,255,255,.82) 50%,transparent 62%) 100% 0/300% 100% no-repeat;-webkit-background-clip:text;background-clip:text;animation:tl-sweep 1.8s linear infinite}
+@keyframes tl-ray{0%{opacity:1}100%{opacity:.18}}
+@keyframes tl-in{from{opacity:0;transform:translateY(70%);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
+@keyframes tl-sweep{from{background-position:100% 0}to{background-position:0 0}}
+/* shimmer-loader (motion/shimmer-loader): 100deg band, 2.2 s linear, base #ececec */
+.shm{display:block;height:10px;border-radius:6px;background-color:var(--track);background-image:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.9) 50%,transparent 70%);background-size:300px 100%;background-repeat:no-repeat;animation:shm-sweep 2.2s linear infinite}
+@keyframes shm-sweep{from{background-position:-300px 0}to{background-position:600px 0}}
+/* number-ticker (motion/number-ticker): digits roll 900 ms (JS easing 1-(1-t)^4, here cubic-bezier(.25,1,.5,1)); a new digit enters 450 ms cubic-bezier(.22,1,.36,1) from -35 % */
+.nt{display:inline-flex;height:1.15em;line-height:1.15em;font-variant-numeric:tabular-nums;vertical-align:bottom}
+.nt .nc{display:inline-block;height:1.15em;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent)}
+.nt .stk{display:flex;flex-direction:column;transform:translateY(var(--to));animation:nt-roll 900ms cubic-bezier(.25,1,.5,1) both}
+.nt .stk i{display:block;height:1.15em;font-style:normal;text-align:center}
+@keyframes nt-roll{from{transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){.rv .w,.c-cl,.tl .lb,.nt .stk{animation:none;opacity:1;filter:none;transform:none}.nt .stk{transform:translateY(var(--to))}.tl line{animation:none;opacity:.6}.tl .lb:after,.shm{display:none}}
