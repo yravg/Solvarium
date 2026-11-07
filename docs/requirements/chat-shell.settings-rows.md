@@ -13,7 +13,7 @@ Rows CHS-200 to CHS-296, one per story on the Settings boards. Status: built (ex
 | CHS-206 | CH07 | Account, Agent access (F173), Team settings and Help rows open the existing screens | Header.jsx settings-panel. | - | built |
 | CHS-210 | CH08 | Checklist page with list left and detail right | - | - | new |
 | CHS-211 | CH08 | SETUP and MILESTONES groups with n/N counters | - | - | new |
-| CHS-212 | CH08 | Detail panel: title, Done state, text, picture, action | - | - | new |
+| CHS-212 | CH08 | Detail panel: title, Done line, text, outcome preview, action | - | - | new |
 | CHS-213 | CH08 | Home “!” setup box shows progress and opens this page | - | - | new |
 | CHS-214 | CH08 | The existing four steps become checklist items | app/src/onboarding/checklist.js: import, level, optimise, ask the agent. | model, compare, invite, integrate steps and Settings page | partial |
 | CHS-215 | CH08 | All set state and Hide checklist | - | - | new |
