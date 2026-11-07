@@ -244,6 +244,8 @@ jobs:
       - run: npm run test:p6bp-6
       # P6 activity-table layouts (P6BP-150..173)
       - run: npm run test:p6bp-7
+      # Spider two-pane Gantt table keeps DUR / START / FINISH in the right pane
+      - run: npm run test:blank-gantt
       # Remove prompts, Add Role and Assign by Role (P6BP-200..202)
       - run: npm run test:p6bp-13a
       # Live-session-2 tab behaviour (P6BP-203..212)
