@@ -1,0 +1,71 @@
+// P6 Remove / Delete prompts (P6BP-200) and the two Assign by Role questions (P6BP-202).
+// Esc is always No. A prompt-free action has no row here.
+import pack from '../../i18n/ws/p6bp13a.js';
+
+const row = (key, def, extra) => ({ key, def, text: pack.en[key], info: false, again: false, ...extra });
+
+export const PROMPTS = {
+  'resources.remove': row('ws.p6bp13a.p_res', 'no'),
+  'byrole.price': row('ws.p6bp13a.p_price', 'yes', { again: true, skip: 'p6bp13a.skipPrice' }),
+  'byrole.units': row('ws.p6bp13a.p_units', 'yes', { again: true, skip: 'p6bp13a.skipUnits' }),
+  'expenses.delete': row('ws.p6bp13a.p_exp', 'no'),
+  'codes.remove': row('ws.p6bp13a.p_code', 'yes'),
+  'notebook.delete': row('ws.p6bp13a.p_note', 'yes', { info: true }),
+  'wpdocs.remove': row('ws.p6bp13a.p_doc', 'yes', { info: true }),
+  'links.remove': row('ws.p6bp13a.p_link', 'yes', { info: true }),
+};
+
+export const PROMPT_FREE = ['steps.delete', 'steps.add', 'expenses.add', 'roles.add', 'codes.assign', 'discussion.post', 'feedback.add'];
+
+export function promptOf(action) {
+  return PROMPTS[action] || null;
+}
+
+/** Yes, No, Enter (the default button) or Escape (always No). Null when the action asks nothing. */
+export function answer(action, key) {
+  const p = PROMPTS[action];
+  if (!p) return null;
+  if (key === 'Escape' || key === 'no') return false;
+  if (key === 'yes') return true;
+  if (key === 'Enter') return p.def === 'yes';
+  return null;
+}
+
+export function memPrefs(seed) {
+  const m = { ...(seed || {}) };
+  return { get: (k, d) => (k in m ? m[k] : d), set: (k, v) => { m[k] = v; } };
+}
+
+export function prefsOf(api) {
+  if (api && typeof api.prefs === 'function') {
+    try {
+      const p = api.prefs('P6BP');
+      if (p && typeof p.get === 'function' && typeof p.set === 'function') return p;
+    } catch { /* prefs not ready: local storage below */ }
+  }
+  return {
+    get(k, d) {
+      try {
+        const raw = globalThis.localStorage && localStorage.getItem(k);
+        if (raw == null) return d;
+        return JSON.parse(raw);
+      } catch { return d; }
+    },
+    set(k, v) {
+      try { if (globalThis.localStorage) localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ }
+    },
+  };
+}
+
+export function shouldAsk(prefs, action) {
+  const p = PROMPTS[action];
+  if (!p) return false;
+  if (!p.again) return true;
+  try { return !(prefs && prefs.get(p.skip, false)); } catch { return true; }
+}
+
+export function suppress(prefs, action) {
+  const p = PROMPTS[action];
+  if (!p || !p.again || !prefs) return;
+  try { prefs.set(p.skip, true); } catch { /* storage blocked */ }
+}
