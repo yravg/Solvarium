@@ -23,7 +23,7 @@ import { cancelledBar, branchCaption } from '../workspace/logic/ganttBranch.js';
 import { ruleFor, colorOf, legendOf, fieldValue, groupSegments, labelText, tooltipText, rowHeightFor, labelBox } from '../analysis/gantt/colors.js';
 import { filterActivities, groupKeyOf, groupVisibility, openEndSets, OPEN_LABEL } from '../analysis/gantt/filters.js';
 import { bandTree, bandLabel, bandColor } from '../analysis/gantt/groupSort.js';
-import { layColumns, layCellsOf, rollCells } from '../workspace/p6bp/layouts.js';
+import { layColumns, layCellsOf, rollCells, activityRowPx, rowChrome } from '../workspace/p6bp/layouts.js';
 import { bandClickPatch } from '../workspace/shell/adapter.js';
 import { resourceGanttRows } from '../analysis/gantt/resourceRows.js';
 import { materialGanttRows, matCols, MAT_COL_W } from '../analysis/gantt/materialRows.js';
@@ -159,8 +159,7 @@ export const ganttViewActions = {
       const tableX = Math.max(0, Math.min(two ? rightCols - paneR : tableW - paneW, Math.round(gt.tableX || 0)));
       const denseK = getPanels().get('header').density === 'compact' ? 0.82 : 1; // U10 density: compact rows
       const crk = critKind(); // F56: hatched / outline on critical bars
-      const dens = userPref('density', 'auto'); // F40: 20 px default / 24 px comfortable; 'auto' keeps the size by activity count (and follows U10 compact)
-      const baseRowH = dens === '20' ? 20 : dens === '24' ? 24 : Math.round((nAct <= 45 ? 26 : nAct <= 80 ? 22 : 19) * denseK);
+      const baseRowH = activityRowPx(gt.rowH, userPref('density', 'auto'), nAct, denseK); // layout rowH wins; the density pref is only read
       const rowH = rowHeightFor(baseRowH, gs.rowsPerCell);
       const fsN = nAct <= 45 ? 11.5 : nAct <= 80 ? 10.5 : 9.5;
       const headerH = 46, sumH = 30;
@@ -184,9 +183,9 @@ export const ganttViewActions = {
       const tiers = buildTiers({ day0, win, ppd, weekNumbering: gs.weekNumbering, monthNumbering: gs.monthNumbering, dayFmt: (ms) => dayMonth(ms), monthName: mon, isWorkDay: gs.shadeNonWork ? isWorkDay : () => true, shade: gs.shadeNonWork });
       const months = tiers.top, t2 = tiers.bottom, vlines = tiers.vlines.slice();
       const bands = gs.shadeNonWork ? nonWorkBands(calShade, win, ppd) : [];
-      const barH = Math.max(7, baseRowH - 12);
+      const chrome = rowChrome(baseRowH), barH = chrome.barH;
       // with more than one row per cell the bar sits in the lower line and labels may sit above it
-      const yPad = Math.floor((baseRowH - barH) / 2) + (gs.rowsPerCell > 1 ? rowH - baseRowH : 0);
+      const yPad = chrome.yPad + (gs.rowsPerCell > 1 ? rowH - baseRowH : 0);
       const showLbl = nAct <= 60 || gs.rowsPerCell > 1 || gs.labelFields.join() !== 'name';
       const hasWbs = p.activities.some(a => a.wbs);
       const useWbs = gs.structure !== 'wbs' ? true : hasWbs && gt.wbs !== false;

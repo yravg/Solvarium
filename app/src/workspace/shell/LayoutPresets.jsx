@@ -21,14 +21,14 @@ const KEY = 'airl.ws.layout';
 const store = () => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch (e) { return null; } };
 const layLabel = (p, tip) => tr(p.p6 ? 'ws.p6bp7.' + (tip ? 'tip_' : 'lay_') + p.id.replace(/-/g, '_') : 'ws.v3q.lay_' + p.id + (tip ? '' : '_s'));
 const BUILTIN_NAMES = () => LAYOUTS.flatMap(p => [p.id, layLabel(p)]);
-const GKEYS = ['layCols', 'colW', 'structure', 'wbs', 'sortKey', 'sortDir', 'groupTotals', 'groupShow', 'bandColors', 'bandPalette', 'openFilter', 'view', 'layoutId'];
+const GKEYS = ['layCols', 'colW', 'structure', 'wbs', 'sortKey', 'sortDir', 'groupTotals', 'groupShow', 'bandColors', 'bandPalette', 'openFilter', 'view', 'layoutId', 'rowH'];
 const sliceOf = (g, b) => {
   g = g || {}; b = b || {};
   const p6 = b.p6 || {};
   return JSON.stringify({
     layCols: g.layCols || null, colW: g.colW || null, sortKey: g.sortKey || null, sortDir: g.sortDir || null,
     structure: g.structure || null, groupTotals: g.groupTotals ?? null, groupShow: g.groupShow || null,
-    bandColors: g.bandColors ?? null, bandPalette: g.bandPalette || null, open: !!b.open,
+    bandColors: g.bandColors ?? null, bandPalette: g.bandPalette || null, rowH: g.rowH > 0 ? g.rowH : null, open: !!b.open,
     tab: b.panel === 'p6' ? (p6.tab || b.tab || null) : (b.tab || null), display: b.display || p6.display || null,
   });
 };
