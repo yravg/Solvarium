@@ -3,7 +3,7 @@
 import { ic, gl, nw, pt, note, pnote, homeV, hello, starts, composer, sideMenu, chatRow, mkBoard } from './chat-ui.mjs';
 
 // Board heights, tuned from the render (node render.mjs prints nothing about them; measure with the .board scrollHeight).
-export const HEIGHTS = { CH01: 2230, CH02: 1900, CH03: 1900, CH04: 1900, CH05: 1900, CH06: 1900 };
+export const HEIGHTS = { CH01: 2230, CH02: 2160, CH03: 1900, CH04: 1900, CH05: 1900, CH06: 1900 };
 const REF = { note: 'Third-party frames, cropped, for parity only. The board above keeps Solvarium\'s own look.' };
 
 // ------------------------------------------------------------------ CH01 Home chat
@@ -58,5 +58,67 @@ const ch01 = (() => {
   });
 })();
 
-export const boards = [ch01];
+// ------------------------------------------------------------------ CH02 Model picker, Compare and Skill
+const bars = (n) => `<span class="c-bar" role="img" aria-label="Cost ${n} of 3">${[1, 2, 3].map(i => `<i${i <= n ? ' class="f"' : ''}></i>`).join('')}</span>`;
+const mrow = ({ l, nm, v, pre, vis, n, lock, sel, ctl, sub }) => `<div class="c-r${sel ? ' sel' : ''}${lock ? ' lock' : ''}" role="option" aria-selected="${!!sel}">${ctl === 'cb' ? `<span class="c-cb${sel ? ' on' : ''}">${sel ? gl('check', 10) : ''}</span>` : ctl === 'rad' ? `<span class="c-rad${sel ? ' on' : ''}"></span>` : ''}<span class="c-mk l">${l}</span><div class="bd"><span class="nm">${nm}${pre ? '<span class="c-pre">Premium</span>' : ''}${lock ? gl('lock', 12) : ''}</span><span class="sub">${sub || `<span class="c-vb">${v}</span>${vis ? '<span class="c-vb">Vision</span>' : ''}`}</span></div>${n ? bars(n) : ''}</div>`;
+const M = {
+  auto: { l: 'A', nm: 'Auto <span style="font-weight:500;color:var(--muted)">(Recommended)</span>', sub: 'Picks a model for your request' },
+  son: { l: 'C', nm: 'Claude Sonnet 5.5', v: 'Anthropic', vis: true, n: 2 },
+  opus: { l: 'C', nm: 'Claude Opus 5.5', v: 'Anthropic', pre: true, vis: true, n: 3 },
+  g55: { l: 'G', nm: 'GPT-5.5', v: 'OpenAI', vis: true, n: 2 },
+  g55m: { l: 'G', nm: 'GPT-5.5 mini', v: 'OpenAI', n: 1 },
+  gfl: { l: 'G', nm: 'Gemini 3.8 Flash', v: 'Google', vis: true, n: 1 },
+  gpro: { l: 'G', nm: 'Gemini 3.8 Pro', v: 'Google', pre: true, vis: true, n: 3 },
+  dsk: { l: 'D', nm: 'DeepSeek V4.1 Flash', v: 'DeepSeek', n: 1 },
+};
+const ALL = ['son', 'opus', 'g55', 'g55m', 'gfl', 'gpro', 'dsk'];
+const picker = ({ compare = false, rows, q = '', foot = '', cnt = '', left = 150 }) => nw(`<div class="c-pk" role="dialog" aria-label="Choose model"><div class="c-pkh"><span class="cap">${compare ? 'Choose 2–4 models' : 'Choose model'}</span>${cnt ? `<span class="cnt">${cnt}</span>` : ''}<button type="button" class="c-sw" role="switch" aria-checked="${compare}"><i></i>Compare</button></div><div class="c-find2">${gl('search')}${q || 'Search models or vendors…'}</div><div class="c-rows" role="listbox" aria-label="Models">${rows}</div>${foot ? `<div class="c-pkf">${foot}</div>` : ''}</div>`, `position:absolute;left:${left}px;top:calc(100% + 6px);z-index:6`);
+const ch02 = (() => {
+  const base = { mode: 'credits', ready: true, text: 'Which activities push the finish date out if Groundworks slips 5 days?', cost: '≈ 3 credits' };
+  const rowsA = [mrow({ ...M.auto, ctl: 'rad', sel: true }), ...ALL.map(k => mrow({ ...M[k], ctl: 'rad' }))].join('');
+  const single = hv(composer({ ...base, model: 'Auto', pa: true, pop: picker({ rows: rowsA }) }) + starts(), '')
+    + pnote(40, 470, 'Attach takes schedule files', 'images only with a vision model (disabled with a tooltip otherwise), limits by plan, 413 attachment_limit', 250)
+    + note(40, 600, '<b>Click the model chip</b>: the list opens below the card on Home and above it when the composer is docked in a thread.', 250)
+    + note(40, 720, '<b>Type in the search box</b>: rows filter by model or vendor. Up and Down move, Enter picks, Esc closes.', 250)
+    + note(1230, 470, '<b>Pick a row</b>: the list closes, the chip shows the name, and the draft stays. Premium rows lock when credits cannot cover them (Locked).', 262)
+    + note(1230, 620, '<b>Read the three bars</b>: cost per request, one bar is cheapest. Bars show in credits mode only.', 262);
+  const rowsC = ALL.map(k => mrow({ ...M[k], ctl: 'cb', sel: ['son', 'g55', 'gfl'].includes(k) })).join('');
+  const compare = hv(composer({ ...base, model: '3 models selected', modelKind: 'multi', cost: '≈ 5 credits', pop: picker({ compare: true, rows: rowsC, cnt: '3/4', foot: 'Up to 4 models' }) }) + starts(), '')
+    + note(40, 470, '<b>Turn on Compare</b>: Auto leaves the list, rows get checkboxes, the header reads “Choose 2–4 models” and the counter shows 3/4.', 250)
+    + note(40, 620, '<b>Tick a 5th model</b>: the box stays off and the footer says “Up to 4 models”. Send is off below 2 models.', 250)
+    + note(1230, 470, '<b>Turn Compare off</b>: the last single model (or Auto) returns, with Skill and web search. Both are hidden while comparing.', 262)
+    + note(1230, 620, '<b>Press Send</b>: one column per model opens in the thread (CH03). The cost hint adds the models up.', 262);
+  const rowsL = [mrow({ ...M.auto, ctl: 'rad' }), mrow({ ...M.son, ctl: 'rad', sel: true }), mrow({ ...M.opus, ctl: 'rad', lock: true }), mrow({ ...M.g55, ctl: 'rad' }), mrow({ ...M.g55m, ctl: 'rad' }), mrow({ ...M.gfl, ctl: 'rad' }), mrow({ ...M.gpro, ctl: 'rad', lock: true }), mrow({ ...M.dsk, ctl: 'rad' })].join('');
+  const locked = hv(composer({ ...base, model: 'Claude Sonnet 5.5', pop: picker({ rows: rowsL }) }) + starts(), '')
+    + `<div class="c-card w" style="position:absolute;left:1190px;top:330px;width:290px;z-index:8" role="dialog" aria-label="Premium model locked"><b>Top up to unlock</b><p>Claude Opus 5.5 is a Premium model. Premium models open with purchased credits.</p><div class="ra"><button type="button" class="bt">Top up</button><button type="button" class="bg">Not now</button></div></div>`
+    + note(40, 470, '<b>Click a locked row</b> (Free plan, credits mode): a card opens with “Top up to unlock” and the Top up button (CH04). The row never selects.', 250)
+    + note(40, 620, '<b>Switch to Use my API key</b>: locked rows open at once if the key can serve them.', 250);
+  const rowsK = [mrow({ ...M.auto, ctl: 'rad', sel: true }), mrow({ ...M.son, ctl: 'rad', n: 0 }), mrow({ ...M.opus, ctl: 'rad', pre: false, n: 0 })].join('');
+  const byok = hv(composer({ ...base, mode: 'key', model: 'Auto', cost: '≈ 1,204 tok', status: '<button type="button" class="c-chip ok"><i></i>Anthropic · sk-ant-…q3Zr · Connected</button>', pop: picker({ rows: rowsK, foot: 'Some models need a different provider key' }) }) + starts(), '')
+    + note(40, 470, '<b>With a key</b>, only models that key can serve are listed. No cost meter and no Premium lock: the provider bills you.', 250)
+    + note(40, 620, '<b>Click the footer line</b> to open the key sheet and add another provider (CH05).', 250);
+  const sk = [['None', 'Plain chat, no extra instructions', 0], ['Delay analysis', 'Find what a slip moves, with the driving path', 1], ['Look-ahead', 'Build a 3-week look-ahead from the data date', 0]];
+  const skills = nw(`<div class="c-menu2" role="menu" aria-label="Choose skill"><div class="c-pkh"><span class="cap">Choose skill</span></div>${sk.map(([a, b, c]) => `<div class="c-r${c ? ' sel' : ''}" role="menuitemradio" aria-checked="${!!c}"><span class="c-rad${c ? ' on' : ''}"></span><div class="bd"><span class="nm">${a}</span><span class="sub">${b}</span></div></div>`).join('')}</div>`, 'position:absolute;left:300px;top:calc(100% + 6px);z-index:6');
+  const skill = hv(composer({ ...base, model: 'Auto', skill: 'Delay analysis', pop: skills }) + starts(), '')
+    + note(40, 470, '<b>Click Skill</b>: three rows. The chosen one is a prompt id kept on the server, never text you can edit in the box.', 250)
+    + note(40, 620, '<b>Pick None</b> to clear it. Skill is hidden while Compare is on.', 250);
+  const none = `<div class="c-mid" style="padding:36px 0"><b>No models match</b><span style="color:var(--muted);font-size:12.5px">Try a vendor name, such as Google or OpenAI.</span></div>`;
+  const empty = hv(composer({ ...base, model: 'Auto', pop: picker({ rows: none, q: 'gemma' }) }) + starts(), '')
+    + note(40, 470, '<b>Type a word with no match</b>: the list says “No models match”. Clear the box to see all rows.', 250)
+    + note(40, 600, '<b>Press Esc</b> to close the list; focus returns to the model chip.', 250);
+  return mkBoard({
+    id: 'CH02', slug: 'model-picker', title: 'Model picker, Compare and Skill',
+    ext: 'The model status chip in the Home composer (CH01), today a read-only chip that opens the Models tab. Keeps Attach and the schedule chip unchanged.',
+    lives: 'Home composer › model chip and Skill chip. The same list opens from a docked composer in a thread and from the Assist drawer.',
+    states: [{ id: 'single', label: 'Single', html: single }, { id: 'compare', label: 'Compare', html: compare }, { id: 'locked', label: 'Locked', html: locked }, { id: 'byok', label: 'My API key', html: byok }, { id: 'skill', label: 'Skill', html: skill }, { id: 'empty', label: 'No results', html: empty }],
+    winH: 950, h: HEIGHTS.CH02,
+    must: ['Header “Choose model” with a Compare switch, default off; search “Search models or vendors…”.', 'Auto (Recommended) is the first row and selected by default: “Picks a model for your request”.', 'Each row: vendor mark, name, vendor badge, Premium badge, Vision tag, cost meter of 1 to 3 bars (credits mode only).', 'Compare on: “Choose 2–4 models”, counter n/4, checkboxes, a 5th is blocked with “Up to 4 models”, the chip reads “3 models selected”.', 'A locked row on the Free plan shows a lock; click opens “Top up to unlock”.', 'With my API key: only models the key can serve, no cost meter, footer “Some models need a different provider key”.', 'Skill menu “Choose skill” lists three rows; Esc or an outside click closes any list.'],
+    motion: [['Open list', 'Fades and rises 6 px in 120 ms.'], ['Compare switch', 'Thumb slides 120 ms; rows swap radio for checkbox without moving.'], ['Row pick', 'Highlight moves at once; the list closes after 80 ms.'], ['Lock card', 'Appears at the row in 120 ms, no bounce.']],
+    where: ['Composer: <code>app/src/views/HomeComposer.jsx</code> (today a status chip). Models and keys: Models tab, <code>server/ai.mjs</code>.', 'Design source: <code>YRAVG-COMPOSER-MODEL-PICKER-SOT-v1.2.1.md</code> and the Dual-Mode AI Chat PRD.', 'Billing switch and chip: CH04, CH05. Compare columns: CH03.'],
+    open: ['The list opens below the card on Home and above it when docked in a thread (owner to confirm).', 'The three skill names are a sample; the owner supplies the final list.'],
+    refs: { ...REF, shots: [{ n: 'CH02-1', cap: 'Model list of a reference chat app: search, vendor rows, Premium badge.' }, { n: 'CH02-2', cap: 'Reference compare picker: tick several models, counter beside the title.' }] },
+  });
+})();
+
+export const boards = [ch01, ch02];
 export default boards;
