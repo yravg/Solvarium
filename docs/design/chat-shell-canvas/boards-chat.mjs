@@ -3,7 +3,7 @@
 import { ic, gl, nw, pt, note, pnote, homeV, hello, starts, composer, sideMenu, chatRow, mkBoard } from './chat-ui.mjs';
 
 // Board heights, tuned from the render (node render.mjs prints nothing about them; measure with the .board scrollHeight).
-export const HEIGHTS = { CH01: 2230, CH02: 2160, CH03: 1900, CH04: 1900, CH05: 1900, CH06: 1900 };
+export const HEIGHTS = { CH01: 2230, CH02: 2160, CH03: 1980, CH04: 1900, CH05: 1900, CH06: 1900 };
 const REF = { note: 'Third-party frames, cropped, for parity only. The board above keeps Solvarium\'s own look.' };
 
 // ------------------------------------------------------------------ CH01 Home chat
@@ -116,9 +116,54 @@ const ch02 = (() => {
     motion: [['Open list', 'Fades and rises 6 px in 120 ms.'], ['Compare switch', 'Thumb slides 120 ms; rows swap radio for checkbox without moving.'], ['Row pick', 'Highlight moves at once; the list closes after 80 ms.'], ['Lock card', 'Appears at the row in 120 ms, no bounce.']],
     where: ['Composer: <code>app/src/views/HomeComposer.jsx</code> (today a status chip). Models and keys: Models tab, <code>server/ai.mjs</code>.', 'Design source: <code>YRAVG-COMPOSER-MODEL-PICKER-SOT-v1.2.1.md</code> and the Dual-Mode AI Chat PRD.', 'Billing switch and chip: CH04, CH05. Compare columns: CH03.'],
     open: ['The list opens below the card on Home and above it when docked in a thread (owner to confirm).', 'The three skill names are a sample; the owner supplies the final list.'],
-    refs: { ...REF, shots: [{ n: 'CH02-1', cap: 'Model list of a reference chat app: search, vendor rows, Premium badge.' }, { n: 'CH02-2', cap: 'Reference compare picker: tick several models, counter beside the title.' }] },
+    refs: { ...REF, shots: [{ n: 'CH02-1', cap: 'Model list of a reference chat app: search, vendor rows, Premium badge.' }, { n: 'CH02-2', cap: 'Reference compare picker: tick several models, counter beside the title.' }, { n: 'CH02-3', cap: 'Reference skill menu next to the model chip.' }] },
   });
 })();
 
-export const boards = [ch01, ch02];
+// ------------------------------------------------------------------ CH03 Compare result columns
+const THR = `<div style="display:flex;align-items:center;gap:12px"><button type="button" class="bg">${ic('arrow').replace('<img ', '<img style="transform:scaleX(-1)" ')}Back</button><b style="font-size:14px">Groundworks slip, 5 days</b><span style="flex:1"></span><button type="button" class="lnk">Open in Assist ${ic('arrow')}</button><button type="button" class="bg">${ic('plus')}New question</button></div>`;
+const QST = '<div class="q">Which activities push the finish date out if Groundworks slips 5 days?</div>';
+const TXT = {
+  son: 'Groundworks (A12) is on the critical path, so a 5 day slip moves Piling by 5 days and the finish from 24-Mar-25 to 31-Mar-25. Site fencing and Temporary power keep their float.',
+  g55: 'Three successors move: Piling, Pile caps and Slab. The finish slips 5 working days to 31-Mar-25. Slab drives the end of the chain, so its float does not absorb the slip.',
+  gfl: 'The finish slips 5 working days. Driving path: Groundworks, Piling, Pile caps, Slab. Crash Piling by 2 days with a second rig to bring the finish back to 29-Mar-25.',
+};
+const colh = (mk, nm, st, cls, pre, menu) => `<div class="c-clh"><span class="c-mk">${mk}</span>${nm}${pre ? '<span class="c-pre">Premium</span>' : ''}<span class="s ${cls}">${st}</span><button type="button" class="ib" style="width:24px;height:24px;box-shadow:none;background:transparent" aria-label="Column menu" aria-haspopup="menu">${gl('more', 14)}</button></div>`;
+const col = ({ mk, nm, pre, st = 'Done', cls = 'ok', body, foot = '≈ 1 credit', err = false, menu = false }) => `<div class="c-cl" role="region" aria-label="${nm}">${colh(mk, nm, st, cls, pre)}<div class="c-clb">${err ? `<div class="c-line bad">${gl('x', 13)}${nm} did not answer: the provider timed out.</div><p style="color:var(--muted);font-size:12.5px;line-height:18px">The credit hold for this column was released. The other columns carry on.</p><div class="ra" style="display:flex;gap:8px"><button type="button" class="bt">Retry</button></div>` : body}</div><div class="c-clf">${foot}</div></div>`;
+const cols = (n, items) => nw(`<div class="c-cols" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${items.join('')}</div><div class="c-tot" style="margin-top:6px">Total ≈ ${n === 3 ? '5' : '4'} credits</div>`, 'display:block');
+const thread = (inner, comp = {}) => hv(`${THR}${QST}${inner}${composer({ mode: 'credits', model: '3 models selected', modelKind: 'multi', ready: false, hint: true, ...comp })}`, '');
+const ch03 = (() => {
+  const A = { mk: 'C', nm: 'Claude Sonnet 5.5', body: `<p>${TXT.son}</p>` }, B = { mk: 'G', nm: 'GPT-5.5', body: `<p>${TXT.g55}</p>` }, C = { mk: 'G', nm: 'Gemini 3.8 Flash', body: `<p>${TXT.gfl}</p>` };
+  const streaming = thread(cols(3, [col({ ...A, foot: '≈ 2 credits' }), col({ ...B, st: 'Streaming…', cls: '', body: `<p>${TXT.g55.slice(0, 110)}<span class="dots">▌</span></p>`, foot: '≈ 2 credits' }), col({ ...C, st: 'Streaming…', cls: '', body: '<p class="dots">▌</p>', foot: '≈ 1 credit' })]))
+    + note(40, 650, '<b>Press Send</b> with 2 to 4 models: one column per model opens at once and each streams on its own. A column done first never waits for the others.', 262)
+    + note(40, 790, '<b>Press Stop</b>: every running column ends; text already shown stays, and only streamed tokens are charged.', 262)
+    + note(1250, 650, '<b>Narrow the window</b> below 880 px: columns stack, one under the other, in the order you ticked them.', 262);
+  const done = thread(cols(3, [col({ ...A, foot: '≈ 2 credits' }), col({ ...B, foot: '≈ 2 credits' }), col({ ...C, foot: '≈ 1 credit' })]))
+    + note(40, 650, '<b>Read the total</b>: each column shows its own cost hint and the line under them adds it up. In key mode the same places read tokens, never credits or USD.', 262)
+    + note(1250, 650, '<b>Click the dots</b> in a column header: Copy answer, Continue with this model (the thread goes on with that model alone).', 262);
+  const err = thread(cols(3, [col({ ...A, foot: '≈ 2 credits' }), col({ ...B, foot: '≈ 2 credits' }), col({ ...C, st: 'Error', cls: 'bad', err: true, foot: 'Not charged' })]))
+    + note(40, 650, '<b>One column fails</b>: the error and Retry stay in that column, its credit hold is released, the other two are untouched.', 262)
+    + note(1250, 650, '<b>Click Retry</b>: only that column restarts and shows Streaming…; the total updates when it is done.', 262);
+  const menu = thread(cols(3, [col({ ...A, foot: '≈ 2 credits' }), col({ ...B, foot: '≈ 2 credits' }), col({ ...C, foot: '≈ 1 credit' })]))
+    + `<div class="c-menu" style="left:700px;top:382px;width:210px" role="menu"><button type="button" class="hl" role="menuitem">Copy answer</button><button type="button" role="menuitem">Continue with this model</button></div>`
+    + note(40, 650, '<b>Pick Continue with this model</b>: the other columns fold into one line “Compared with 2 models” and the thread goes on with GPT-5.5.', 262)
+    + note(1250, 650, '<b>A proposal in a column</b> keeps Accept and Reject as today; accepting one never edits the schedule from the other columns.', 262);
+  const gate = thread(`<div class="c-card w" role="alert"><b>Compare limit reached</b><p>The Free plan includes 3 compare runs a day. You have used 3 of 3. Runs reset at midnight, or use your own API key now.</p><div class="ra"><button type="button" class="bt">Use my API key</button></div></div>`, { ready: false, text: 'Same question with Gemini 3.8 Pro added' })
+    + note(40, 650, '<b>Gate code compare_limit</b>: the server text shows as sent, with one button. Send is off; the draft is kept.', 262)
+    + note(1250, 650, '<b>Free plan</b> allows 2 models and 3 compare runs a day. Paid plans lift both (limits are a PRD assumption).', 262);
+  return mkBoard({
+    id: 'CH03', slug: 'compare-columns', title: 'Compare result columns',
+    ext: 'The Home thread (reply, source line, Accept and Reject on proposals) and Assist thread. Keeps Back, Open in Assist, New question unchanged.',
+    lives: 'Home thread under the composer. Opens when Send is pressed with Compare on (CH02).',
+    states: [{ id: 'streaming', label: 'Streaming', html: streaming }, { id: 'done', label: 'Done', html: done }, { id: 'err', label: 'One fails', html: err }, { id: 'menu', label: 'Column menu', html: menu }, { id: 'gate', label: 'Free limit', html: gate }],
+    winH: 950, h: HEIGHTS.CH03,
+    must: ['2 to 4 columns inside the thread, each streams alone, minimum 260 px wide, stacked on narrow screens.', 'Column header: vendor mark, model, Premium badge, status Streaming / Done / Error, a menu with Copy and Continue with this model.', 'Per-column cost hint and a Total line in credits mode; tokens in API-key mode.', 'A failing column shows its error and Retry alone, its hold is released and the others carry on.', 'Free plan: 2 models and 3 compare runs a day; compare_limit shows a gate card with the server text.', 'Back, Open in Assist, New question, the source line and Accept / Reject on proposals stay as they are.'],
+    motion: [['Columns open', 'All appear together, 120 ms fade; no stagger.'], ['Streaming', 'Text grows in place; the caret blinks once a second.'], ['Retry', 'The error swaps to Streaming… in 120 ms.']],
+    where: ['Home thread: <code>app/src/views/HomeTab.jsx</code>; Assist thread: the Assist drawer. Streaming contract: CONTRACT.md (ticket 05).', 'Gate codes: <code>compare_limit</code> and the CTA <code>use_byok</code> from the PRD gate table.', 'Picker that starts a compare: CH02. Credit hold and balance: CH04.'],
+    open: ['Free plan limits (2 models, 3 runs a day) are PRD assumptions; the owner sets the final numbers.', 'Whether the gate card also offers Top up for a Free user (owner to confirm).'],
+    refs: { ...REF, shots: [{ n: 'CH03-1', cap: 'Reference compare picker: 2 of 4 models ticked (the result columns are not in this frame).' }, { n: 'CH03-2', cap: 'Reference landing: a line under the greeting tells you to turn on compare mode for several answers.' }] },
+  });
+})();
+
+export const boards = [ch01, ch02, ch03];
 export default boards;
