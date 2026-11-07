@@ -1,2 +1,8 @@
-// P6 Mode Admin menu actions: P6 item id -> (app) => void. Filled by its wave (docs/roadmap/p6-mode.md).
-export default {};
+// P6 Mode Admin menu actions: P6 item id -> (app) => void (docs/roadmap/p6-mode.md, wave M5).
+const open = (app, id) => { if (app && app.wsOpen) app.wsOpen(id); };
+
+export default {
+  mnuAdminPreferences: (app) => open(app, 'F40'),
+  mnuAdminCategories: (app) => open(app, 'F49'),
+  mnuAdminCurrencies: (app) => open(app, 'F64'),
+};
