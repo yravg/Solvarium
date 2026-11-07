@@ -73,7 +73,7 @@ Totals for CH01-CH06: 56 rows, 2 built, 9 partial, 45 new.
 |---|---|---|---|---|---|---|
 | CHS-050 | New | Balance chip "240 credits" opens the wallet sheet | DM 6.2, CMP-10 |  |  | design only: no credits in server/ or app/src |
 | CHS-051 | New | Wallet sheet: Personal / Organisation switch, balance, starter vs purchased bar, last 10 rows, Top up | OWN 5, CMP-16 |  |  | design only |
-| CHS-052 | Partial | Top-up sheet: four packs at Rp100 a credit (Rp25.000 = 250, Rp50.000 = 525, Rp100.000 = 1,100, Rp250.000 = 2,875), pay by Xendit only (QRIS, virtual account, e-wallet, cards) | DM 9.2, CMP-17, OWN 5 | server/billing/xendit.mjs creates IDR invoices for plans; Paddle for USD | credit packs, an order table, the verified callback that grants credits | read server/billing/* |
+| CHS-052 | Partial | Top-up sheet: four packs at Rp100 a credit (Rp25.000 = 250, Rp50.000 = 525, Rp100.000 = 1.100, Rp250.000 = 2.875), pay by Xendit only (QRIS, virtual account, e-wallet, cards) | DM 9.2, CMP-17, OWN 5 | server/billing/xendit.mjs creates IDR invoices for plans; Paddle for USD | credit packs, an order table, the verified callback that grants credits | read server/billing/* |
 | CHS-053 | New | Top-up states: pending, success "+525 credits added", failed "No credits were charged"; draft kept | DM 9.2, CMP-17 |  |  | design only |
 | CHS-054 | New | Low balance banner under 10 credits: "Low balance - Top up · Use my API key"; never shown with a key | DM 6.2, CMP-12 |  |  | design only |
 | CHS-055 | New | Out-of-credits card: Send disabled, draft kept, Top up and Use my API key | DM 9.4, CMP-19 |  |  | design only |

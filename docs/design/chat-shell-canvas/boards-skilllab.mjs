@@ -113,7 +113,7 @@ const ch17 = (() => {
       + notes(pn('Jev is the “decision” provider (systemOne.js, jevEdit.js, confidence gate 0.7); ratchet.json floors; liveTrain.rollback(id)', 'Jev as an edit router; floors; rollback in Node', 'Jev as judge, rubric, cost line, gate screen, rollback button'), nt('<b>Promote</b> stays dim until every gate is green; the reason shows on hover.'), nt('<b>Roll back</b> makes a new version that restores the old files, as liveTrain does; history is kept.'))
   });
   return finish(mkBoard({
-    id: 'CH17', slug: 'skilllab-training', name: 'Skill Lab: training, memory, Jev', title: 'Settings: Training, memory, Jev judge, promotion', start: 'train', grow: 120,
+    id: 'CH17', slug: 'skilllab-training', name: 'Skill Lab: training, memory, Jev', title: 'Settings: Training, memory, Jev judge, promotion', start: 'train', grow: 280,
     ext: 'liveTrain.js (versions, rollback), agent/memory, systemOne.js and jevEdit.js (Jev), ratchet.json.', lives: 'Settings › AI capabilities › Skill Lab › Training, Memory, Jev and promotion.',
     views: [{ id: 'train', label: 'Training agent', html: train }, { id: 'mem', label: 'Memory scopes', html: mem }, { id: 'jev', label: 'Jev and promotion', html: jev }], refs: REF,
     side: {
