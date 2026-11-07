@@ -14,6 +14,12 @@ export const selectedIds = (app) => {
   return s == null || s === '' ? [] : Array.isArray(s) ? s : [s];
 };
 
+// A WBS band is not an activity. The Gantt click keeps its gantt patch and clears selection,
+// so Activity Details locks the same way as no selection (P6BP-008).
+export function bandClickPatch(ganttPatch) {
+  return { ...ganttPatch, selection: null };
+}
+
 // The critical activity ids of the plan on screen: the profile's own (Spider CPM, Spider RSC plan, day grid).
 export function criticalIds(app) {
   try { const dd = app.displayData && app.displayData(); return dd ? app.critSet(dd) : new Set(); } catch { return new Set(); }

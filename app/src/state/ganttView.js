@@ -24,6 +24,7 @@ import { ruleFor, colorOf, legendOf, fieldValue, groupSegments, labelText, toolt
 import { filterActivities, groupKeyOf, groupVisibility, openEndSets, OPEN_LABEL } from '../analysis/gantt/filters.js';
 import { bandTree, bandLabel, bandColor } from '../analysis/gantt/groupSort.js';
 import { layColumns, layCellsOf, rollCells } from '../workspace/p6bp/layouts.js';
+import { bandClickPatch } from '../workspace/shell/adapter.js';
 import { resourceGanttRows } from '../analysis/gantt/resourceRows.js';
 import { materialGanttRows, matCols, MAT_COL_W } from '../analysis/gantt/materialRows.js';
 import { MG } from '../analysis/gantt/expandRows.js';
@@ -364,8 +365,8 @@ export const ganttViewActions = {
           change: '—', changeColor: '#A3A3A3', spCells: [],
           onClick: (e) => {
             const g = this.state.gantt || {};
-            if (e && e.shiftKey && gs.structure === 'wbs') this.setState({ gantt: { ...g, selGroup: node.key, expandLevel: null, collapsed: this.gtExpandOne(g.collapsed || {}, node.key, this._gtKeys || []) } });
-            else this.setState({ gantt: { ...g, selGroup: node.key, expandLevel: null, collapsed: { ...(g.collapsed || {}), [node.key]: !isCol } } });
+            const collapsed = e && e.shiftKey && gs.structure === 'wbs' ? this.gtExpandOne(g.collapsed || {}, node.key, this._gtKeys || []) : { ...(g.collapsed || {}), [node.key]: !isCol };
+            this.setState(bandClickPatch({ gantt: { ...g, selGroup: node.key, expandLevel: null, collapsed } }));
           },
           gBarStyle: placed && gs.showGroupBars && gs.groupTotals ? 'position:absolute; left:' + gx.toFixed(1) + 'px; top:10px; width:' + gw2.toFixed(1) + 'px; height:6px; border-radius:1px; background:' + pal.group + '; z-index:2; transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
           gSegs: segs.map((sg, i) => ({ key: 'sg' + i, style: 'position:absolute; left:' + sg.x.toFixed(1) + 'px; top:8px; width:' + sg.w.toFixed(1) + 'px; height:10px; border-radius:1px; background:' + sg.color + '; z-index:3; opacity:.95; pointer-events:none;' })),

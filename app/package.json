@@ -106,6 +106,7 @@
     "test:timeline": "node scripts/test-timeline.mjs",
     "test:xer": "node scripts/test-xer.mjs",
     "test:plf": "node scripts/test-plf.mjs",
+    "test:plf-coverage": "node scripts/test-plf-coverage.mjs",
     "test:p6bp-3": "node scripts/test-p6bp-3.mjs",
     "test:xer-tz": "node scripts/test-xer-tz.mjs",
     "test:xer-fidelity": "node scripts/test-xer-fidelity.mjs",
