@@ -359,6 +359,7 @@
     "test:p6bp-dock2": "node scripts/test-p6bp-dock2.mjs",
     "test:p6bp-10": "node scripts/test-p6bp-10.mjs",
     "test:p6bp-11": "node scripts/test-p6bp-11.mjs",
+    "test:p6bp-fix2": "node scripts/test-p6bp-fix2.mjs",
     "test:p6bp-ui": "node scripts/test-p6bp-ui.mjs",
     "test:ws-w2-ui": "node scripts/test-ws-w2-ui.mjs",
     "test:ws-c04": "node scripts/test-ws-c04.mjs",
