@@ -60,7 +60,7 @@ const ch12 = (() => {
       + notes(nt('<b>Click a row</b> in By model: the table below filters to that model.'), nt('<b>Export usage</b> (CSV) is on the card menu.'))
   }));
   return mkBoard({
-    id: 'CH12', slug: 'settings-billing', name: 'Billing & credits', title: 'Settings: Billing & credits (plan, wallets, usage)', start: 'plan',
+    grow: 260, id: 'CH12', slug: 'settings-billing', name: 'Billing & credits', title: 'Settings: Billing & credits (plan, wallets, usage)', start: 'plan',
     ext: 'Pricing / Billing pages (billing.* strings, server/billing/*: Xendit IDR, invoices).', lives: 'Settings › Account › Billing & credits; composer balance chip and wallet sheet open here.',
     views: [{ id: 'plan', label: 'Plan (Personal)', html: plan }, { id: 'credits', label: 'Wallets (Organisation)', html: credits }, { id: 'usage', label: 'Usage', html: usage }],
     refs: { note: 'No source shows a wallet or usage screen; Orca rows give the page pattern only.', shots: [{ n: 'S3-rows', cap: 'Orca: cards of rows. No reference for wallets or credit packs exists; those are ours.' }] },
