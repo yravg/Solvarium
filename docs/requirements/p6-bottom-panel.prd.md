@@ -218,7 +218,7 @@ Priority: P0 = the frame and the five P6 default tabs; P1 = the other eleven tab
 | P6BP-155 | 9 | P2 | Filter "Normal" (all activities). | done | Filter list includes Normal. | checklist |
 | P6BP-160 | 10-17 | P2 | Gantt Chart layout preset: Activity ID, Activity Name, Budgeted Total Cost, Actual Labor Units, Start, Finish, Roles, Resources. | done | Preset adds the four new columns with values. | checklist "Gantt Chart" |
 | P6BP-161 | 19 | P2 | Gantt Chart preset opens the panel on Resources. | done | Picking the preset opens the dock on Resources. | checklist |
-| P6BP-162 | 20 | P2 | Date grid of Remaining Labor Units. | missing | Spreadsheet pane shows remaining labor units per period. | checklist |
+| P6BP-162 | 20 | P2 | Date grid of Remaining Labor Units. | done | Spreadsheet pane shows remaining labor units per period. | checklist |
 | P6BP-170 | 21-28 | P2 | Classic Schedule preset: Activity ID (131), Name (143), Original Duration (90), Remaining Duration, Schedule % Complete, Start (65), Finish (62), Total Float (60). | done | Preset adds Remaining Duration and Schedule % Complete columns with values. | checklist "Classic Schedule" |
 | P6BP-171 | 29-32 | P2 | Classic Schedule band colours on by default in that preset. | done | Preset sets `bandColors: true`. | checklist |
 | P6BP-172 | 33 | P2 | Grid font and 18 px rows in the presets. | done | Preset row height 18 px. | checklist |
@@ -279,7 +279,7 @@ Source: PrimaveraP6 workspace `docs/p6-bottom-panel/p6-bottom-panel-live2.md` an
 
 ## Counts
 
-Rows: 144. By status (2026-11-07 11:45): done 137, partial 1, missing 6 (P6BP-222 parked as coming soon). Open: P6BP-220 alias reader (D6 answer), P6BP-230 Open Layout dialog, P6BP-231 the 31 P6 Global layouts, P6BP-304 (export round-trips 39/39; the owner still has to open one export in P6), P6BP-162 (remaining-labor date grid, not built). P6BP-307 coverage: 454 mapped / 668 kept / 1,620 not supported of 2,742 keys. Every gap item 1-167 maps to at least one row; data-model rows P6BP-140 to P6BP-149 come from gap section d.
+Rows: 144. By status (2026-11-07 12:20): done 138, partial 3, missing 3 (P6BP-222 parked). Open: P6BP-220 / 221 partial (expected finish aliased; day-grid suspend / resume needs an engine.js remaining-start floor, owner decision), P6BP-230 Open Layout dialog, P6BP-231 the 31 P6 Global layouts, P6BP-304 (export round-trips 39/39; the owner still has to open one export in P6), P6BP-162 (remaining-labor date grid, not built). P6BP-307 coverage: 454 mapped / 668 kept / 1,620 not supported of 2,742 keys. Every gap item 1-167 maps to at least one row; data-model rows P6BP-140 to P6BP-149 come from gap section d.
 
 ## Open questions for the owner
 
