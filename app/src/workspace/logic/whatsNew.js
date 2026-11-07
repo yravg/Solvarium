@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'p6bp-232', date: '2026-11-07', title: 'Layouts in Open Layout', entries: [
+    e('P6BP-232', 'new', 'Copy, recommend and export layouts', 'Open Layout suggests the layout that fits the project, copies Spider layouts from your other projects, and its Export uses the selected row.',
+      t('gantt', 'hdr-layouts-open', 'Open the layout menu, pick Open Layout..., and the suggestion sits in the dialog header and bottom right.')),
+  ] },
   { id: 'p6bp-qa2', date: '2026-11-07', title: 'P6 layout file', entries: [
     e('P6BP-PLF', 'new', 'Find P6 layout import and export in File and the layout menu, with a sample', 'Import and Export of a P6 layout file are in the layout menu and in File, under P6 layout file. Try the sample layout sets the Classic Schedule columns and opens Activity Details.',
       t('gantt', 'hdr-layouts-open', 'Import and Export are in this menu, under P6 layout file, and the same two commands are in File.')),
