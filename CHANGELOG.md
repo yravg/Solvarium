@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- test:cpm-minutes green again: the P6 XML parity fixture lists an unmapped Risk element, since activity codes are now read (P6BP W6).
 - Fixed: on a Spider project the Gantt table showed blank DUR, START and FINISH cells, because every cell sat in the narrow left pane of the two-pane table. The cells split across both panes again. Suite `test:blank-gantt`.
 - P6 layouts use an 18 px activity row (P6BP-172): Classic WBS, Gantt Chart and Classic Schedule, and an imported layout that sets a row height, use that height instead of the density preference. The preference is left as it is and applies again when you leave the layout.
 - Activity Details panes on Relationships, Notebook, Steps, Feedback and Discussion drag to a width that stays for each user, and a WBS band on a P6 layout totals budgeted cost and labor units (P6BP-010, P6BP-152). Suite `test:p6bp-fix2`.
