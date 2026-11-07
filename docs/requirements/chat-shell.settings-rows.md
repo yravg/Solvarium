@@ -52,7 +52,7 @@ Rows CHS-200 to CHS-295, one per story on the Settings boards. Status: built (ex
 | CHS-271 | CH12 | Currency and provider: Xendit IDR | server/billing/meta.mjs billingDetails. | - | built |
 | CHS-272 | CH12 | Credit wallets: personal and organisation | - | - | new |
 | CHS-273 | CH12 | Per-member caps | - | - | new |
-| CHS-274 | CH12 | Credit packs via Xendit QRIS, VA, e-wallet, card | - | - | new |
+| CHS-274 | CH12 | Credit packs via Xendit: QRIS, e-wallet, card; VA from Rp 100.000; bonus capped at +10 % (Rp 250.000 = 2.750). Starter 50 credits once per verified email and per phone or device | - | - | new |
 | CHS-275 | CH12 | Usage views | AI requests used / limit / reset (Readiness). | by model, by member, wallet rows | partial |
 | CHS-276 | CH12 | Invoices, cancel at period end, Keep Pro | billing.* strings. | - | built |
 | CHS-280 | CH13 | One Integrations page with status for all | Connections menu, Add-ins tab, F173 window. | the single page | partial |
