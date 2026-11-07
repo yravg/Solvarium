@@ -89,7 +89,7 @@ export function checkPreconditions(net, res = null) {
   const active = tasks.filter(t => t.status === 'Active'), resumed = tasks.filter(t => t.status !== 'Complete' && t.suspended);
   const unsup = [];
   if (o.progress === 'Actual dates' && active.length) unsup.push('progress option "Actual dates" with ' + active.length + ' in-progress activit' + (active.length === 1 ? 'y' : 'ies') + ' (' + codes(active) + '): P6 places out-of-sequence remaining work from the actual dates, which this solver does not reproduce');
-  if (resumed.length) unsup.push(resumed.length + ' unfinished activit' + (resumed.length === 1 ? 'y has a' : 'ies have a') + ' suspend or resume date (' + codes(resumed) + '): the remaining work restarts at the resume date, which this solver does not apply');
+  if (resumed.length) unsup.push(resumed.length + ' unfinished activit' + (resumed.length === 1 ? 'y has a' : 'ies have a') + ' suspend or resume date (' + codes(resumed) + '): the remaining work restarts at the resume date, which the solver applies but no P6 reference file has certified yet');
   if (unsup.length) items.unshift({ key: 'opts', label: 'Scheduling options supported', ok: false, note: unsup.join(' · ') });
   if (!ns.length) items.push({ key: 'none', label: 'Not-started activities to compare', ok: false, note: 'none in the file' });
   const bad = items.find(i => !i.ok);
