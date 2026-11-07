@@ -32,6 +32,7 @@ Driver: solvarium-manager under the owner mandate until 2026-11-07 06:20 +08:00;
 | P6BP-162 remaining labor grid | done 2026-11-07, pushed | 921e96092 (69c3d91a9, opencode-go deepseek-v4.1-flash): grid under the Gantt from the levelled AIRL plan or the Spider plan shown |
 | test:cpm-minutes fixture | fixed, pushed | f423fc585: P6 XML fixture keeps an unmapped element after W6 |
 | P6BP-230/231 Open Layout | done 2026-11-07, pushed | 91aba6773 (654ebed84): `p6bp/OpenLayout.jsx`, groups Solvarium / Spider Project / Primavera P6 (31, generated settings, D10) / User / Project; `test:p6bp-230`. Gaps: no shipped Spider Project layouts (group lists the project's Spider Modes), Project group hidden (ganttLayouts.js project scope not wired), P6 layouts carry no bars / timescale, File > Layout entry left to qa2 |
+| P6BP-235 bars and timescale | done 2026-11-07 on branch yravg/p6bp-235 | `io/plfLayout.js` reads the bar fields, colours and filters and the DateRange / DateSettings rows; `gantt/settings.js` adds `barColors` and `timescale`; `gantt/timescale.js` lets the layout name its two header rows; 31 generated layouts carry them; `test:p6bp-235`. Not applied (kept in the file): shape, pattern, row, per-bar labels, per-bar filter, 3-line timescale, timescale start / ordinal / date scale |
 
 ## Decisions taken for the owner
 

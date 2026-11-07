@@ -21,7 +21,7 @@ PrimaveraP6 workspace `docs/p6-menubar/`:
 
 | # | Question | Decision | Why |
 |---|---|---|---|
-| M1 | Name and switch | "P6 Mode". Solvarium has no mode switch in the header today. Add a "Mode" switch (Solvarium / P6 Mode) at the left of the ribbon tab row, remembered per user. The Mode-tab session (`mode-tab.md`) later grows it to Spider Project and PlanLab; it owns that work, and this PRD only needs the P6 entry. | Owner approved the name. One switch serves both features. Per user, because a P6 user wants it everywhere. |
+| M1 | Name and switch | "P6 Mode". Solvarium has no mode switch in the header today. Owner (2026-11-07): the switch is a "Mode" ribbon tab right after Home with Solvarium / Primavera P6 / Spider Project / PlanLab, remembered per user (built on branch yravg/mode-tab). The Mode-tab session (`mode-tab.md`) later grows it to Spider Project and PlanLab; it owns that work, and this PRD only needs the P6 entry. | Owner approved the name. One switch serves both features. Per user, because a P6 user wants it everywhere. |
 | M2 | What P6 Mode replaces | Nothing is removed. In P6 Mode, the P6 menu bar (File, Edit, View, Project, Enterprise, Tools, Admin, Help) takes the place of the ribbon tab row. The ribbon body, the panels, the Gantt and every Solvarium window stay reachable: a "Solvarium" menu at the right end of the P6 bar and the Mode switch both return to them. Leaving P6 Mode restores the ribbon exactly. | Additive rule (owner: the old one stays). P6 users see P6's bar first. |
 | M3 | Items with no Solvarium equivalent | Every one of the 213 live items is present, in P6 order, with P6's separators. Each item either (a) runs the Solvarium command, (b) opens the matching Solvarium screen, or (c) stays visible and greyed with the tooltip "Not in Solvarium yet" (en / id). Nothing is silently missing. Dev. Mode and Addins are out (P6 hides them too). | Owner design point 2. The layout matches P6 even where the feature is missing. |
 | M4 | Data source | The menu is data: `app/src/workspace/p6mode/menu.js` holds the 213 rows, generated once from `menu-live.json` + `menu-tree.json`. A script reads `AIRL_P6MENU_DIR`; the generated file is committed. Each row maps to an action id or `null`. It keeps captions, ids, separators, shortcuts, the enable letters and the checked kind, and no P6 screenshots. | One source of truth that the tests and the canvas both read. Same pattern as D10 for layouts. |
@@ -53,10 +53,10 @@ PrimaveraP6 workspace `docs/p6-menubar/`:
 | PM-022 | P1 | Prompts with P6 texts and defaults (M7). | missing | Close All, Reset All Toolbars, Report Wizard cancel, Open Layout save prompt match the notes. |
 | PM-023 | P1 | Menu mechanics: toggles, one-of groups, split items, numbered lists, optional short menus (M8). | missing | Each kind has a test and a canvas board. |
 | PM-024 | P0 | Keyboard and ARIA (M9); i18n en + id for tooltips and reasons. | missing | Alt+letter, arrows, Enter and Esc work; `test:jsx-literals` green. |
-| PM-030 | P1 | Dialog parity: each dialog item opens a Solvarium dialog whose tabs and controls follow `menu-dialogs.md`, or is greyed. | blocked (input) | Folded in when `menu-dialogs.md` arrives. |
-| PM-031 | P0 | Gap mapping folded in from `solvarium-gap.md` (file:line per item). | blocked (input) | Every row of PM-003 carries its gap verdict. |
+| PM-030 | P1 | Dialog parity: each dialog item opens a Solvarium dialog whose tabs and controls follow `menu-dialogs.md`, or is greyed. | missing | Input arrived 2026-11-07: `menu-dialogs.md` (228 items: 211 Observed, 15 Inferred, 2 Unknown) + 66 form outlines in `dialogs/`. |
+| PM-031 | P0 | Gap mapping folded in from `solvarium-gap.md` (file:line per item). | missing | Every row of PM-003 carries its gap verdict. |
 
-Rows: 21. By status (2026-11-07): missing 19, blocked 2.
+Rows: 21. By status (2026-11-07): missing 21 (both inputs arrived).
 
 ## Out of scope
 
