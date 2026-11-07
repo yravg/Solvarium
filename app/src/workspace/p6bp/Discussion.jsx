@@ -1,18 +1,16 @@
-import React, { useId, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { tr, addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/p6bp5.js';
+import extra from '../../i18n/ws/p6bp13b.js';
 import { selectedIds } from '../shell/adapter.js';
 import { panelLocked, selectedActivity } from './generalStatus.js';
-import { EXT, addPost, authorOf, rowOf, visiblePosts } from './w5.js';
+import { EXT, addPost, authorOf, rowOf } from './w5.js';
+import { discussionList, relativeWhen } from './w13b.js';
 
 addStrings(strings);
+addStrings(extra);
 
 const box = { padding: '3px 6px', border: '1px solid var(--line-2)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text)', font: '12px var(--font-sans)' };
-
-function when(at) {
-  const d = new Date(at);
-  return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 16).replace('T', ' ');
-}
 
 export default function Discussion({ app }) {
   const uid = useId();
@@ -24,7 +22,12 @@ export default function Discussion({ app }) {
   const [show, setShow] = useState('all');
   const [sort, setSort] = useState('newest');
   const [text, setText] = useState('');
-  const posts = act ? visiblePosts(rowOf(bag, act.id).posts, show, who, sort) : [];
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(id);
+  }, []);
+  const posts = act ? discussionList(rowOf(bag, act.id).posts, show, who, sort) : [];
   const post = () => {
     if (locked || !act) return;
     const next = addPost(bag, act.id, text, who);
@@ -48,12 +51,17 @@ export default function Discussion({ app }) {
         </select>
       </div>
       <div data-testid="p6bp-disc-list" style={{ overflow: 'auto', flex: 1 }}>
-        {posts.map((p) => (
-          <article key={p.id} data-testid="p6bp-disc-post">
-            <b>{p.author}</b> <time dateTime={when(p.at)}>{when(p.at)}</time>
-            <div>{p.text}</div>
-          </article>
-        ))}
+        {posts.map((p) => {
+          const rel = relativeWhen(p.at, now);
+          const iso = Number.isFinite(+p.at) ? new Date(+p.at).toISOString() : undefined;
+          return (
+            <article key={p.id} data-testid="p6bp-disc-post">
+              <b style={{ color: 'var(--accent)' }}>{p.author}</b>
+              <div>{p.text}</div>
+              <time dateTime={iso}>{tr(rel.key, { n: rel.n })}</time>
+            </article>
+          );
+        })}
       </div>
       <label htmlFor={uid + 'text'}>{tr('ws.p6bp5.entry')}</label>
       <textarea id={uid + 'text'} value={text} disabled={locked} data-testid="p6bp-disc-text" aria-label={tr('ws.p6bp5.entry')} style={{ ...box, minHeight: 48 }} onChange={(e) => setText(e.target.value)} />
