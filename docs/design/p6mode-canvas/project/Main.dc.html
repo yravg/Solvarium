@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>P6 Mode canvas</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="p6mode.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="cvr" style="min-height:1150px"><div style="display:flex;flex-direction:column;gap:8px"><span class="ey"><span class="tier">PM</span>canvas version 1 · 7 Nov 2026 · Before and After · reference strip</span><h1>P6 Mode: the Primavera P6 menu bar in Solvarium</h1></div>
+<p class="lead">One board per M0 item: the Mode tab, the P6 bar over the real app, the eight P6 menus (every item, separator, shortcut, check mark and enable letter from the live 25.12 crawl), the menu mechanics, the shortcuts and the prompts. Before = real capture of the running app on :33103; After = drawn with the app's B1 Neutral tokens between real chrome slices. PRD docs/requirements/p6-mode.prd.md; roadmap docs/roadmap/p6-mode.md.</p>
+<div class="stl"><div><b>13</b><span>boards (PM01-PM13)</span></div><div><b>213</b><span>live P6 menu items drawn (+13 shipped-only)</span></div><div><b>51</b><span>items with a first-class Solvarium screen</span></div><div><b>175</b><span>Partly (132) + No (43)</span></div></div>
+<div class="two"><div class="blk"><h2>Tiers</h2><ul><li><b>P0, the frame:</b> PM01 Mode tab, PM02 the bar, PM03-PM08 File to Tools, PM12 shortcuts</li><li><b>P1, the rest:</b> PM09 Admin, PM10 Help, PM11 mechanics, PM13 prompts</li><li><b>Not drawn:</b> PM-030 dialog parity (the controls are wave M6); the item is on the Index as Out</li></ul></div>
+<div class="blk"><h2>How to read a board</h2><ul><li>Before = a real capture of the app; After = the P6 bar and menus drawn with the app tokens</li><li><span class="pill6 yes">Yes</span> the same job is a first-class Solvarium screen · <span class="pill6 partly">Partly</span> it exists on another surface · <span class="pill6 no">No</span> greyed, tooltip “Not in Solvarium yet”</li><li>In a menu: an amber dot = Partly, a dark-red ring = No · ✓ = checked in P6</li><li>The Menu map under each board lists every item with its letters, shortcut, P6 window and gap verdict</li><li>Reference strip: cropped P6 Professional 25.12 frames, never part of the app</li></ul></div></div>
+<div class="blk"><h2>Sources</h2><ul><li>PRD rows PM-001 to PM-031, decisions M1-M10 (docs/requirements/p6-mode.prd.md)</li><li>Live menu record and notes: p6-menubar-live.md, p6-menubar-notes.md, menu-tree.md, menu-live.json (PrimaveraP6 workspace, read-only)</li><li>Gap verdicts: solvarium-gap.md, 51 Yes / 106 Partly / 45 No over the 202 static items; the 213 live rows are mapped row by row</li><li>Before: capture.mjs on :33103, main at 772c6d397, 2026-11-07; tokens: app/src/styles.css :root</li></ul></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1150}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
