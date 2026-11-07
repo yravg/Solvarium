@@ -38,13 +38,22 @@ function replaceAct(project, id, fn) {
   return { project: { ...project, activities: project.activities.map(x => (x.id === id ? next : x)) } };
 }
 const blank = (rsrc, role, units) => ({ rsrc, role: role || '', unitsPerDay: units, lag: 0, start: null, finish: null, budgeted: null, actual: 0, remaining: null });
+// P6 Add Role: 8 per day, lag 0, dates left empty so the grid shows the activity dates.
+// shortcut: budgeted units are 8 x the activity duration; upgrade when a role has its own rate.
+export const ROLE_RATE = 8;
 
 export function assignResource(project, actId, rsrcId) {
   if (!(project.resources || []).some(r => r.id === rsrcId)) return { error: 'no resource ' + rsrcId };
   return replaceAct(project, actId, a => applyDemand({ ...a, asg: [...ensureAsg(a), blank(rsrcId, '', 1)] }));
 }
 export function addRole(project, actId, roleId) {
-  return replaceAct(project, actId, a => applyDemand({ ...a, asg: [...ensureAsg(a), blank('', roleId || '', 0)] }));
+  return replaceAct(project, actId, a => {
+    const units = ROLE_RATE * (a.dur || 0);
+    return applyDemand({
+      ...a,
+      asg: [...ensureAsg(a), { rsrc: '', role: roleId || '', unitsPerDay: ROLE_RATE, lag: 0, start: null, finish: null, budgeted: units, actual: 0, remaining: units }],
+    });
+  });
 }
 export function removeAssignment(project, actId, index) {
   return replaceAct(project, actId, a => {
@@ -65,7 +74,7 @@ export function replaceResource(project, actId, index, rsrcId) {
     return applyDemand({ ...a, asg });
   });
 }
-/** Fill the resource on a role row. The resource must carry that role. Units become 1 when the row had none. */
+/** Fill the resource on a role row. The resource must carry that role. Role, units and budgeted stay as they are. */
 export function assignByRole(project, actId, index, rsrcId) {
   const res = (project.resources || []).find(r => r.id === rsrcId);
   return replaceAct(project, actId, a => {
@@ -73,7 +82,7 @@ export function assignByRole(project, actId, index, rsrcId) {
     if (!row) return { error: 'no assignment' };
     if (!row.role) return { error: 'this row has no role' };
     if (!res || String(res.role || '') !== String(row.role)) return { error: 'that resource does not hold this role' };
-    asg[index] = { ...row, rsrc: rsrcId, unitsPerDay: num(row.unitsPerDay) > 0 ? row.unitsPerDay : 1 };
+    asg[index] = { ...row, rsrc: rsrcId };
     return applyDemand({ ...a, asg });
   });
 }
@@ -124,6 +133,33 @@ export function resourcesForRole(project, roleId) {
   return (project.resources || []).filter(r => String(r.role || '') === String(roleId || '')).map(r => ({ id: r.id, name: r.name || r.id }));
 }
 
+export const ROLE_SCOPES = ['all', 'current'];
+export const BY_ROLE_FILTERS = ['all_required', 'staffed', 'unstaffed', 'unstaffed_prof'];
+export const BY_ROLE_DEFAULT = { scope: 'current', filter: 'all_required' };
+
+/** Roles for Assign Roles. Current = a resource or an assignment already names the role. */
+export function rolesForAssign(project, { scope = 'current', q = '' } = {}) {
+  const used = new Set();
+  for (const r of project.resources || []) if (r.role) used.add(String(r.role));
+  for (const a of project.activities || []) for (const g of a.asg || []) if (g.role) used.add(String(g.role));
+  const query = String(q || '').trim().toLowerCase();
+  return (project.roles || []).filter(r => {
+    if (scope === 'current' && !used.has(String(r.id))) return false;
+    if (!query) return true;
+    return (String(r.code || '') + ' ' + String(r.name || '') + ' ' + String(r.id)).toLowerCase().includes(query);
+  }).map(r => ({ id: String(r.id), code: r.code || String(r.id), name: r.name || r.code || String(r.id) }));
+}
+
+/** Resources under "Role: …". One resource dictionary, so All and Current Project's Resources match. shortcut: no proficiency is stored, so unstaffed_prof lists nothing. */
+export function byRoleGroup(project, roleId, { scope = 'current', filter = 'all_required' } = {}) {
+  const resources = resourcesForRole(project, roleId).filter(() => scope === 'all' || scope === 'current');
+  const staffed = resources.length > 0;
+  if (filter === 'staffed') return { show: staffed, resources: staffed ? resources : [] };
+  if (filter === 'unstaffed') return { show: !staffed, resources: [] };
+  if (filter === 'unstaffed_prof') return { show: false, resources: [] };
+  return { show: true, resources };
+}
+
 /** Grid rows. Budgeted defaults to units/time x duration; remaining defaults to budgeted - actual (0 when finished). */
 export function assignmentRows(project, a, cpm) {
   if (!a) return [];
@@ -138,7 +174,7 @@ export function assignmentRows(project, a, cpm) {
       i, rsrc: g.rsrc || '', role: g.role || '',
       rsrcName: res ? (res.id + ' ' + (res.name || '')).trim() : roleName(project, g.role),
       rsrcId: g.rsrc || '',
-      type: res ? (typeLabel(res.type) || 'Labor') : '',
+      type: res ? (typeLabel(res.type) || 'Labor') : (g.role ? 'Labor' : ''),
       primary: !!(g.rsrc && a.primary === g.rsrc),
       unitsPerDay: num(g.unitsPerDay), lag: g.lag || 0,
       start: g.start != null ? g.start : es + (g.lag || 0),

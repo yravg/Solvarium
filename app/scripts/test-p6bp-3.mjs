@@ -89,7 +89,7 @@ console.log('— assignments —');
   r = assignByRole(r.project, 'A2', idx, 'LAB');
   ok(r.project.activities.find(a => a.id === 'A2').asg[idx].rsrc === 'LAB', 'Assign by Role fills the resource');
   r = removeAssignment(r.project, 'A2', 1);
-  ok(r.project.activities.find(a => a.id === 'A2').asg.length === 2 && r.project.activities.find(a => a.id === 'A2').req.LAB === 4, 'Remove drops one row (3 + the role row now at 1)');
+  ok(r.project.activities.find(a => a.id === 'A2').asg.length === 2 && r.project.activities.find(a => a.id === 'A2').req.LAB === 11, 'Remove drops one row (3 + the role row kept at 8 per day)');
   eq(resourceChoices(project, { q: 'cr', display: 'nonlabor' }).map(x => x.id), ['CRN'], 'search and the display filter match id and type');
   eq(resourcesForRole(project, '7').map(x => x.id), ['LAB'], 'role picker lists only resources with that role');
   const bad = setAssignment(project, 'A2', 0, { lag: 'x' });
