@@ -11,7 +11,7 @@ import pack232 from '../../i18n/ws/p6bp232.js';
 import { useDialog } from './dlg.js';
 import Confirm from './Confirm.jsx';
 import { SugCard } from '../shell/Favs.jsx';
-import { layoutGroups, canDelete, openStep, visibleIds, moveSel, groupOf, recommendLayout, spiderModesOf, copySpiderModes, readShowProject, writeShowProject, userLabel, projectKeyOf, recDismissed } from './openLayout.js';
+import { layoutGroups, canDelete, openStep, visibleIds, moveSel, groupOf, recommendLayout, spiderModesOf, copySpiderModes, readShowProject, writeShowProject, userLabel, projectKeyOf, recDismissed, writeRecOff } from './openLayout.js';
 import { modesOf } from '../../dashboard/panes.js';
 import { openHelp } from '../../help/open.js';
 import './openLayout.css';
@@ -98,7 +98,7 @@ export default function OpenLayout({ app, cur, custom, presets, request, onDelet
         <div className="dt"><span id="ol-title">{tr('ws.p6bp230.title')}</span><span className="sp" /><button type="button" className="x" data-testid="ol-x" aria-label={tr('ws.p6bp230.close')} title={tr('ws.p6bp230.close')} onClick={onClose}>✕</button></div>
         {rec && !recOff ? <div className="ol-recwrap"><SugCard className="inl" id="ol-rec" title={tr('ws.p6bp232.rec_title')} text={tr(rec.reason, { n: rec.n })}
           note={tr('ws.p6bp232.rec_note')} primary={{ id: 'ol-rec-use', label: tr('ws.p6bp232.use'), onClick: () => request(rec.id, onClose) }}
-          dismissId="ol-rec-dismiss" dismissLabel={tr('ws.p6bp232.dismiss')} onDismiss={() => { setRecOff(true); if (onDismissRec) onDismissRec(rec); }} /></div> : null}
+          dismissId="ol-rec-dismiss" dismissLabel={tr('ws.p6bp232.dismiss')} onDismiss={() => { setRecOff(true); writeRecOff(store(), recKey); if (onDismissRec) onDismissRec({ ...rec, key: recKey }); }} /></div> : null}
         <div className="db">
           <div className="olist">
             <div className="olh" aria-hidden="true">{tr('ws.p6bp230.col')}</div>
