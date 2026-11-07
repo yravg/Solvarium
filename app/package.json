@@ -363,6 +363,7 @@
     "test:p6bp-11": "node scripts/test-p6bp-11.mjs",
     "test:p6bp-230": "node scripts/test-p6bp-230.mjs",
     "test:p6bp-232": "node scripts/test-p6bp-232.mjs",
+    "test:p6bp-235": "node scripts/test-p6bp-235.mjs",
     "test:p6bp-162": "node scripts/test-p6bp-162.mjs",
     "test:p6bp-fix2": "node scripts/test-p6bp-fix2.mjs",
     "test:p6bp-ui": "node scripts/test-p6bp-ui.mjs",

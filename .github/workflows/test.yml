@@ -259,6 +259,8 @@ jobs:
       - run: npm run test:p6bp-230
       # Copy, recommend and export layouts in Open Layout (P6BP-232, 233, 234, 236, 238)
       - run: npm run test:p6bp-232
+      # P6 layouts set the Gantt bars and timescale (P6BP-235)
+      - run: npm run test:p6bp-235
       # Remaining labor units date grid (P6BP-162)
       - run: npm run test:p6bp-162
       # Inner splitters and WBS band totals (P6BP-010, P6BP-152)

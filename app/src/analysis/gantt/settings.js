@@ -17,6 +17,10 @@ export const STRUCTURES = ['wbs', 'code', 'obs'];
 export const OPEN_FILTERS = ['none', 'normal', 'noPred', 'noSucc', 'danglingStart', 'danglingFinish'];
 // Activity-table columns a P6 layout may show (workspace/p6bp/layouts.js fills them). Empty = today's table.
 export const LAY_COLS = ['id', 'name', 'sd', 'fd', 'dur', 'remain', 'schedPct', 'tf', 'budgCost', 'actLabor', 'roles', 'resources'];
+// P6 bar kinds whose colour a layout can set (P6BP-235); the Gantt palette keeps the default look.
+export const BAR_KINDS = ['normal', 'critical', 'actual', 'baseline', 'summary', 'milestone', 'float'];
+// The two timescale rows a P6 layout names (major / minor date unit).
+export const TS_UNITS = ['year', 'quarter', 'month', 'week', 'day'];
 export const PANELS = ['cost', 'scurve', 'eva', 'acwp', 'workload', 'overload', 'trend', 'trendscen', 'trendprob', 'trendmc', 'material', 'userfield', 'cashflow'];
 /** Panes that need more than the default pane height (the ACWP readout has three lines and a three-entry legend). */
 export const PANE_H = Object.freeze({ acwp: 120, overload: 44 });
@@ -48,6 +52,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   showMilestones: true, showConstraints: true, showGroupBars: true, minGap: 0, interruptions: 'bar',
   // colour (SPG-17..19)
   colorPreset: 'none', colorField: 'none', colorRules: null, groupInsight: 'critical', groupTint: false,
+  // P6 layout bars and timescale (P6BP-235): per-kind bar colours (null = the project palette) and the two header rows (null = the zoom picks them)
+  barColors: null, timescale: null,
   // labels (SPG-20/21)
   labelFields: ['name'], labelPos: 'beside', rowsPerCell: 1, tipFields: ['id', 'name', 'code', 'es', 'ls', 'tf', 'ff', 'drv', 'pct', 'res'],
   // hierarchy and filters (SPG-22..25)
@@ -137,6 +143,8 @@ export function normalizeSettings(s) {
   o.layCols = [...new Set((Array.isArray(o.layCols) ? o.layCols : []).filter(k => LAY_COLS.includes(k)))].slice(0, 24);
   o.bandPalette = oneOf(o.bandPalette, ['p6', 'pastel'], 'p6');
   o.sortDir = oneOf(o.sortDir, ['asc', 'desc'], 'asc');
+  o.barColors = (v => { if (!v || typeof v !== 'object') return null; const m = {}; for (const k of BAR_KINDS) if (typeof v[k] === 'string' && /^#[0-9a-f]{6}$/i.test(v[k])) m[k] = v[k].toUpperCase(); return Object.keys(m).length ? m : null; })(o.barColors);
+  o.timescale = (v => { if (!v || typeof v !== 'object') return null; const m = {}; for (const k of ['major', 'minor']) if (TS_UNITS.includes(v[k])) m[k] = v[k]; return Object.keys(m).length ? m : null; })(o.timescale);
   o.resActs = o.resActs !== false;
   o.resFold = mapOf(o.resFold, x => (x ? true : undefined));
   o.wbs = o.wbs == null ? null : !!o.wbs;
