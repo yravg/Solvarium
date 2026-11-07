@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { MENUS, TOTALS, enabledIn } from '../src/workspace/p6mode/menu.js';
 import { ACTIONS } from '../src/workspace/p6mode/actions.js';
 import { P6_ICONS, NEW_P6_ICON_IDS } from '../src/workspace/logic/p6Icons.js';
-import { MODES } from '../src/workspace/logic/modes.js';
+import { MODES, bindModeStore, setMode, currentMode } from '../src/workspace/logic/modes.js';
 import p6modeI18n from '../src/i18n/ws/p6mode.js';
 import { toContextMenuItems, getSolvariumMenuItems } from '../src/workspace/p6mode/menuItems.js';
 
@@ -105,8 +105,8 @@ eq(solvItems.length, 6, 'Solvarium menu has 6 items');
 eq(solvItems[0].key, 'solv-mode', 'Mode… is first item in Solvarium menu');
 ok(typeof solvItems[0].run === 'function', 'Mode… has click handler');
 for (let i = 1; i < solvItems.length; i++) {
-  eq(solvItems[i].disabled, true, `${solvItems[i].label} is disabled in M1`);
-  ok(solvItems[i].reason, `${solvItems[i].label} has disabled reason`);
+  ok(!solvItems[i].disabled, `${solvItems[i].label} is reachable (PM-020)`);
+  ok(typeof solvItems[i].run === 'function', `${solvItems[i].label} runs`);
 }
 
 console.log('--- Step 7: Wired actions in M1 ---');
@@ -247,5 +247,135 @@ for (const id of ['mnuToolsScheduling','mnuAdminPreferences']) {
   ok(!threw, `M5 ${id} guards missing app`);
 }
 console.log('M5 block done');
+
+// --- M2 ---
+console.log('--- M2: File, Edit, Help actions and their keys ---');
+const { ACTIONS: _A } = await import('../src/workspace/p6mode/actions.js');
+const { getQuick } = await import('../src/workspace/logic/quick.js');
+const { runP6Key, p6OwnsEvent } = await import('../src/workspace/p6mode/keys.js');
+
+const mine = new Set(['File', 'Edit', 'Help']);
+const m2rows = [];
+const walkMenu = (items, menu) => {
+  for (const it of items) {
+    if (!it.recent) m2rows.push({ it, menu });
+    if (it.kids && it.kids.length) walkMenu(it.kids, menu);
+  }
+};
+MENUS.forEach(m => { if (mine.has(m.name)) walkMenu(m.items, m.name); });
+for (const { it, menu } of m2rows) {
+  if (!it.id || (it.sub && it.kids && it.kids.length)) continue;
+  const wire = it.gap && (it.gap.s === 'yes' || it.gap.s === 'partly');
+  if (wire) ok(typeof _A[it.id] === 'function', `${menu} > ${it.cap} wired`);
+  else ok(_A[it.id] == null, `${menu} > ${it.cap} stays grey`);
+}
+ok(typeof _A.mnuHelpAbout === 'function', 'About wired (live row has no P6 id)');
+ok(_A.dxBarButtonRedo == null, 'Redo is not a P6 menu row');
+
+const calls = [];
+const app = {
+  project: { activities: [{ id: 'A' }] },
+  state: { ready: true, tab: 'gantt', projRows: [
+    { id: 'p2', name: 'Beta', opened: 1, activities: 1 },
+    { id: 'p1', name: 'Alpha', opened: 5, activities: 3 },
+  ] },
+  wsRole: () => 'planner',
+  wsToast() {},
+  wsOpen: (id, props) => calls.push(['open', id, props && props.tab]),
+  setState: (s) => calls.push(['state', typeof s === 'function' ? 'fn' : (s && s.tab)]),
+  projUiSet: (o) => calls.push(['ui', !!(o && o.new)]),
+  undo: () => calls.push(['undo']),
+  gtFillDown: () => calls.push(['fill']),
+  wsCloseAll: () => calls.push(['close']),
+  projActive: () => ({ cutoff: { id: 7 }, project: { code: 'P' } }),
+  projSaveVersion: (id) => { calls.push(['save', id]); return Promise.resolve({ label: 'v' }); },
+  projGo: (p) => calls.push(['go', p.id]),
+};
+_A.mnuFileNew(app);
+ok(calls.some(c => c[0] === 'ui' && c[1]), 'New opens the new-project step');
+_A.mnuFileImport(app);
+ok(calls.some(c => c[0] === 'open' && c[1] === 'F16'), 'Import opens F16');
+_A.mnuFileExport(app);
+ok(calls.some(c => c[0] === 'open' && c[1] === 'F12'), 'Export opens F12');
+await _A.mnuFilePrint(app);
+ok(calls.some(c => c[0] === 'open' && c[1] === 'F47' && c[2] === 'print'), 'Print opens the F47 print tab');
+_A.dxBarButtonFindReplace(app);
+ok(calls.some(c => c[0] === 'open' && c[1] === 'F26'), 'Replace opens F26');
+_A.mnuHelpAbout(app);
+ok(calls.some(c => c[0] === 'open' && c[1] === 'F29'), 'About opens F29');
+_A.dxBarButtonUndo(app);
+ok(calls.some(c => c[0] === 'undo'), 'Undo calls app.undo');
+_A.dxBarButton3(app);
+ok(calls.some(c => c[0] === 'fill'), 'Fill Down calls gtFillDown');
+_A.mnuCommitChanges(app);
+ok(calls.some(c => c[0] === 'save' && c[1] === 7), 'Commit Changes saves a version');
+let stepped = 0;
+getQuick().hooks.findStep = (d) => { stepped = d; };
+await _A.dxBarButtonFindNext(app);
+eq(stepped, 1, 'Find Next steps forward');
+
+const fileItems = toContextMenuItems(MENUS.find(m => m.name === 'File').items, 'A', app, () => {});
+const recent = fileItems.find(it => it.label.startsWith('Recent'));
+ok(recent && recent.sub && recent.sub[0].label === '1 Alpha', 'Recent Projects is a numbered list, newest first');
+ok(recent.sub.every(s => !/EC\d|MFG/.test(s.label)), 'Recent Projects does not show the crawl names');
+recent.sub[0].run();
+ok(calls.some(c => c[0] === 'go' && c[1] === 'p1'), 'a recent row opens that project');
+const exit = fileItems.find(it => it.label === 'Exit');
+eq(exit.disabled, true, 'Exit stays grey');
+ok(exit.reason, 'Exit shows the grey reason');
+
+const editP = toContextMenuItems(MENUS.find(m => m.name === 'Edit').items, 'P', app, () => {});
+const spell = editP.find(it => it.label === 'Spell Check');
+eq(spell.disabled, true, 'Spell Check stays grey where its letter would allow it');
+const editA = toContextMenuItems(MENUS.find(m => m.name === 'Edit').items, 'A', app, () => {});
+eq(editA.find(it => it.label === 'Fill Down').disabled, true, 'Fill Down stays grey under the crawl letters');
+const res = editA.find(it => it.label === 'Assign').sub.find(it => it.label === 'Resources...');
+eq(res.disabled, false, 'Assign Resources is enabled in Activities');
+res.run();
+ok(calls.some(c => c[0] === 'open' && c[1] === 'F11'), 'Assign Resources opens F11');
+
+const helpM = toContextMenuItems(MENUS.find(m => m.name === 'Help').items, 'A', app, () => {});
+const about = helpM.find(it => it.label.startsWith('About'));
+eq(about.disabled, false, 'About is enabled');
+about.run();
+ok(calls.filter(c => c[0] === 'open' && c[1] === 'F29').length >= 2, 'About menu row opens F29');
+
+const bag = { header: { mode: 'solvarium' } };
+bindModeStore(() => ({ get: (k) => bag[k], patch: (k, p) => { bag[k] = { ...bag[k], ...p }; } }));
+setMode('solvarium');
+const ev = (o) => ({ altKey: false, ctrlKey: false, shiftKey: false, metaKey: false, key: '', ...o });
+calls.length = 0;
+eq(runP6Key(ev({ key: 'e', ctrlKey: true }), app), false, 'Ctrl+E does nothing outside P6 Mode');
+ok(!calls.some(c => c[0] === 'fill'), 'Ctrl+E did not fill down');
+setMode('p6');
+eq(currentMode(), 'p6', 'mode store is P6');
+eq(runP6Key(ev({ key: 'e', ctrlKey: true }), app), true, 'Ctrl+E is claimed in P6 Mode');
+ok(calls.some(c => c[0] === 'fill'), 'Ctrl+E fills down, not the export pin');
+getQuick().close();
+eq(runP6Key(ev({ key: 'F7' }), app), true, 'F7 is claimed in P6 Mode');
+eq(getQuick().get().open, null, 'F7 does not run Solvarium Find');
+calls.length = 0;
+eq(runP6Key(ev({ key: 'F10' }), app), true, 'F10 is claimed in P6 Mode');
+ok(calls.some(c => c[0] === 'save'), 'F10 commits, it does not run the favourite script');
+eq(runP6Key(ev({ key: 'F1', ctrlKey: true }), app), true, 'Ctrl+F1 is claimed');
+eq(runP6Key(ev({ key: 'z', ctrlKey: true, target: { tagName: 'INPUT', type: 'text' } }), app), false, 'Ctrl+Z while typing stays in the field');
+eq(p6OwnsEvent(ev({ key: 'F5' })), false, 'F5 stays with the browser');
+eq(p6OwnsEvent(ev({ key: 'f', altKey: true })), true, 'Alt+F belongs to the P6 menu listener');
+ok(!p6OwnsEvent(ev({ key: 'F9' })), 'F9 is a Tools key, left for its wave');
+
+const solv = getSolvariumMenuItems(app, () => {});
+await solv.find(it => it.hint === 'F7').run();
+eq(getQuick().get().open, 'find', 'Solvarium menu Find still opens on F7');
+const beforeExport = calls.filter(c => c[1] === 'F47').length;
+solv.find(it => it.hint === 'Ctrl+E').run();
+ok(calls.filter(c => c[1] === 'F47').length === beforeExport + 1, 'Solvarium menu keeps Export report');
+solv.find(it => it.hint === 'F10').run();
+ok(calls.some(c => c[0] === 'open' && c[1] === 'F71'), 'Solvarium menu keeps the favourite script');
+const qc = readFileSync(new URL('../src/workspace/quick/QuickCore.jsx', import.meta.url), 'utf8');
+ok(qc.includes('p6OwnsEvent'), 'the existing dispatcher yields these keys');
+eq((barSrc.match(/addEventListener\(\s*'keydown'/g) || []).length, 1, 'Bar keeps one keydown listener');
+ok(/addEventListener\(\s*'keydown',\s*onKeyDown,\s*true\s*\)/.test(barSrc), 'that listener is capture, not a second one');
+ok(barSrc.includes('runP6Key'), 'the listener runs the P6 keys');
+setMode('solvarium');
 
 console.log(`\ntest-p6mode: ${checks} checks passed`);
