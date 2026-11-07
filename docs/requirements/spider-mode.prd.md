@@ -34,14 +34,14 @@ Related:
 
 | # | Question | Decision | Why |
 |---|---|---|---|
-| S1 | Switch | The Mode switch of PM-001 gains "Spider Project". It is per user, and one switch serves every mode. | One control. |
+| S1 | Switch | The Mode tab (ribbon tab after Home: Solvarium / Primavera P6 / Spider Project / PlanLab, per user; built 2026-11-07, branch yravg/mode-tab) holds the Spider Project choice. | One control; owner: "the Mode tab means we can switch between selected App type". |
 | S2 | What Spider Mode replaces | Like P6 Mode (M2): the Spider bar takes the ribbon tab row's place. A "Solvarium" menu at the end returns to every Solvarium screen. Leaving the mode restores the ribbon exactly. Nothing is removed. | Additive rule. |
 | S3 | Bar per view | The bar follows the active Solvarium view: Gantt (activity / resource / material mode) -> Gantt bar; Network -> Network bar; WBS / OBS -> chart bar; tables -> Table bar; Dashboard -> Dashboard bar; Time-Location, 2D, Performance input -> their bars; Home / Projects -> Main window bar. | Spider's own behaviour (fact 1). |
 | S4 | Data | The menu is data: `app/src/workspace/spidermode/menu.js`, generated from `menu-tree.json` + `menu-live.json` (Desktop + Demo runs only, never client project B) by a script reading `AIRL_SPMENU_DIR`. Rows keyed by Spider command id carry caption, window, order, separators, submenus, shortcut, *Demo only*, and an action id or null. | Same pattern as PM-003 and D10. |
 | S5 | Greying | Spider greys nothing, so Spider Mode greys only items with no Solvarium equivalent ("Not in Solvarium yet", en / id). A command that cannot run now (no project, no results) shows a message when run, as Spider does. | Matches Spider and keeps the PM-004 rule. |
 | S6 | Shortcuts | Spider keys are active in Spider Mode only; Solvarium mode is unchanged. Where a Spider key is browser-reserved (F5, Ctrl+W, Ctrl+Shift+W, Ctrl+N, Ctrl+F5, Ctrl+Shift+I), Spider Mode keeps Solvarium's existing alternate and shows it in the menu. Where it clashes with a Solvarium command (Alt+I, Ctrl+Alt+I, Ctrl+D, F2, Alt+R), Spider wins in Spider Mode, and the Solvarium command keeps its key in the "Solvarium" menu. Alt+X = Close project. | A browser cannot take its reserved keys; the gap table gives the alternates. |
 | S7 | Keyboard and ARIA | `role="menubar"` etc. as PM-024. Spider has no mnemonics, so Spider Mode adds none. F10 stays "run favourite script". The bar is reachable by Tab and arrows for accessibility. | Spider behaviour plus accessibility. |
-| S8 | Demo-only items | Show them, marked as in the licensed Desktop build: Desktop items as normal, Demo-only items (39, portfolio windows) included under their windows. | Owner: Desktop is the standard; Demo fills the gaps. |
+| S8 | Demo-only items | Owner answer (2026-11-07): "I want all what is in the demo of SP also there in our app as default". Every Demo item (39 commands; Projects Gantt, PBS chart and Document windows) is in Spider Mode by default, shown like any other item, with no marking. The data keeps a `demoOnly` flag only for evidence. | Owner decision. |
 | S9 | Pop-up menus | The Activity Gantt pop-up (174 items) and the other captured pop-ups follow in a later wave, on the existing context menu. | Bar first; pop-ups are large. |
 
 ## Requirements
