@@ -22,6 +22,7 @@ import { chooserFor, saveGridColumns } from '../p6bp/catalogue.js';
 import Customize from '../p6bp/Customize.jsx';
 import ColumnChooser from '../p6bp/ColumnChooser.jsx';
 import PanelMenu from '../p6bp/Menu.jsx';
+import { bestEffort } from '../../util/safe.js';
 
 addStrings(p6bp5);
 
@@ -66,7 +67,7 @@ function Dock({ app, P, st, runs }) {
   const cap = (k) => tr(panel === 'classic' ? 'ws.bp.tab_' + k : tabKey(k));
   const pc = PB.counts(problemsOf(app)), over = overloadDays(app);
   let logN = 0, notesN = 0;
-  try { logN = app.histInfo ? app.histInfo().count | 0 : 0; notesN = I.notesOf(app.wsApi().ext('U05'), '_project').length; } catch { /* history or notes not ready */ }
+  try { logN = app.histInfo ? app.histInfo().count | 0 : 0; notesN = I.notesOf(app.wsApi().ext('U05'), '_project').length; } catch (e) { bestEffort('history or notes not ready')(e); }
   // the one selected activity: the selection strip and the counts on Predecessors / Successors / Assignments
   const ids = selectedIds(app), f = ids.length === 1 ? activityFacts(app, ids[0]) : null, a = f && f.a, links = a ? I.linkRows(app.project, a.id) : null;
   const cnt = a ? { pred: links.preds.length, succ: links.succs.length, assign: Object.keys(a.req || {}).length } : {};
@@ -169,7 +170,7 @@ function Dock({ app, P, st, runs }) {
       <div className="ws-bp-body" onContextMenu={panel === 'p6' ? (e) => { e.preventDefault(); openCtx(e.clientX, e.clientY); } : undefined}><LazyBody name={tr(panel === 'p6' ? 'ws.p6bp.panel' : 'ws.bp.title')}>{panel === 'classic' ? <ClassicBody app={app} tab={tab} runs={runs} /> : <BottomBody app={app} tab={tab} runs={runs} />}</LazyBody></div>
       {ctx && panel === 'p6' ? <PanelMenu dock={tab} x={ctx.x} y={ctx.y} onClose={() => setCtx(null)} onHide={() => { setCtx(null); P.patch('bottom', { open: false }); }} onCustomize={() => { setCtx(null); setTabsDlg(true); }} onColumns={() => { setCtx(null); let prefs = null; try { prefs = app.wsApi().prefs('P6BP'); } catch { prefs = null; } const spec = chooserFor(tab, prefs); if (spec) { setColsDlg(spec); return; } const exp = colsOf(tab); if (exp && prefs) setColsDlg({ gridId: 'expenses', pref: exp.pref, catalogue: exp.catalogue, selected: prefs.get(exp.pref, exp.defaults), defaults: exp.defaults }); }} /> : null}
       {tabsDlg ? <Customize display={st.p6.display} active={st.p6.display.includes(tab) ? tab : 'general'} onClose={() => setTabsDlg(false)} onApply={applyDisplay} /> : null}
-      {colsDlg ? <ColumnChooser catalogue={colsDlg.catalogue} selected={colsDlg.selected} defaults={colsDlg.defaults} onClose={() => setColsDlg(null)} onApply={(ids) => { try { const prefs = app.wsApi().prefs('P6BP'); if (colsDlg.pref) prefs.set(colsDlg.pref, ids); else saveGridColumns(prefs, colsDlg.gridId, ids); } catch { /* prefs not ready */ } setColsDlg(null); }} /> : null}
+      {colsDlg ? <ColumnChooser catalogue={colsDlg.catalogue} selected={colsDlg.selected} defaults={colsDlg.defaults} onClose={() => setColsDlg(null)} onApply={(ids) => { try { const prefs = app.wsApi().prefs('P6BP'); if (colsDlg.pref) prefs.set(colsDlg.pref, ids); else saveGridColumns(prefs, colsDlg.gridId, ids); } catch (e) { bestEffort('prefs not ready')(e); } setColsDlg(null); }} /> : null}
     </section>
   );
 }

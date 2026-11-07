@@ -15,6 +15,7 @@ import { layoutGroups, canDelete, openStep, visibleIds, moveSel, groupOf, recomm
 import { modesOf } from '../../dashboard/panes.js';
 import { openHelp } from '../../help/open.js';
 import './openLayout.css';
+import { bestEffort } from '../../util/safe.js';
 
 addStrings(pack);
 addStrings(pack232);
@@ -75,7 +76,7 @@ export default function OpenLayout({ app, cur, custom, presets, request, onDelet
           const v = await app.projApi.loadVersion(cutoff.id);
           const modes = spiderModesOf(v && v.project);
           if (modes.length) out.push({ id: p.id, name: String(p.name || p.code || 'Project').slice(0, 80), modes });
-        } catch { /* one unreadable version does not stop the picker */ }
+        } catch (e) { bestEffort('one unreadable version does not stop the picker')(e); }
       }
       setPick({ busy: false, error: false, projects: out, on: {} });
     })().catch(() => setPick({ busy: false, error: true, projects: [], on: {} }));

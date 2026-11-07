@@ -8,6 +8,7 @@ import { migrateV3Frame } from './v3frame.js';
 import { DEFAULT_MODE, MODE_IDS, bindModeStore } from './modes.js';
 import { DEFAULT_DISPLAY, displayOf, isP6Tab } from '../p6bp/tabs.js';
 import { SPLIT_DEF, SPLIT_IDS, clampSplit } from '../p6bp/split.js';
+import { bestEffort } from '../../util/safe.js';
 
 export const NAV_TABS = ['wbs', 'obs', 'views', 'recent'];
 export const INSP_TABS = ['props', 'why', 'notes', 'agent', 'loading', 'tags', 'expect'];
@@ -158,8 +159,8 @@ export function createPanels(storage, user = 'local') {
   try { st = sanitize(JSON.parse(storage && storage.getItem(key))); } catch { st = sanitize(null); }
   let ver = 0;
   const subs = new Set();
-  const save = () => { try { storage && storage.setItem(key, JSON.stringify(st)); } catch { /* storage blocked: the layout stays for this session */ } };
-  const commit = (next) => { st = sanitize(next); save(); ver++; subs.forEach(f => { try { f(); } catch { /* a bad listener never breaks the others */ } }); };
+  const save = () => { try { storage && storage.setItem(key, JSON.stringify(st)); } catch (e) { bestEffort('storage blocked: the layout stays for this session')(e); } };
+  const commit = (next) => { st = sanitize(next); save(); ver++; subs.forEach(f => { try { f(); } catch (e) { bestEffort('a bad listener never breaks the others')(e); } }); };
   return {
     all: () => st,
     get: (sec) => st[sec],

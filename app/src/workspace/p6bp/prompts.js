@@ -2,6 +2,7 @@
 // Esc is always No. A prompt-free action has no row here.
 import pack from '../../i18n/ws/p6bp13a.js';
 import p230 from '../../i18n/ws/p6bp230.js';
+import { bestEffort } from '../../util/safe.js';
 
 const row = (key, def, extra) => ({ key, def, text: pack.en[key], info: false, again: false, ...extra });
 
@@ -43,7 +44,7 @@ export function prefsOf(api) {
     try {
       const p = api.prefs('P6BP');
       if (p && typeof p.get === 'function' && typeof p.set === 'function') return p;
-    } catch { /* prefs not ready: local storage below */ }
+    } catch (e) { bestEffort('prefs not ready: local storage below')(e); }
   }
   return {
     get(k, d) {
@@ -54,7 +55,7 @@ export function prefsOf(api) {
       } catch { return d; }
     },
     set(k, v) {
-      try { if (globalThis.localStorage) localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ }
+      try { if (globalThis.localStorage) localStorage.setItem(k, JSON.stringify(v)); } catch (e) { bestEffort('private mode')(e); }
     },
   };
 }
@@ -69,5 +70,5 @@ export function shouldAsk(prefs, action) {
 export function suppress(prefs, action) {
   const p = PROMPTS[action];
   if (!p || !p.again || !prefs) return;
-  try { prefs.set(p.skip, true); } catch { /* storage blocked */ }
+  try { prefs.set(p.skip, true); } catch (e) { bestEffort('storage blocked')(e); }
 }

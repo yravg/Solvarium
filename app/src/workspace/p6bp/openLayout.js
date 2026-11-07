@@ -6,6 +6,7 @@ import { layoutOpenDecision, layoutPatch } from '../logic/layoutPresets.js';
 import { modesOf, modeSettings } from '../../dashboard/panes.js';
 import { parsePlf, findNode, getPair, setPair, writePlfBytes } from '../../io/plf.js';
 import { plfFromLayout } from '../../io/plfLayout.js';
+import { bestEffort } from '../../util/safe.js';
 
 /** Grouped by the app a layout comes from (owner, 2026-11-07): Solvarium (the presets, `presets` = [{ id, name }]), Spider Project
  *  (the project's Spider Modes, `spider` = [{ code, name }], ids 'm:<code>'; shown empty), Primavera P6 (the 31 Global layouts),
@@ -104,7 +105,7 @@ export function importSourceOf(app) {
     const a = app && app.projActive && app.projActive();
     const kind = sourceKindOf(a && a.project);
     if (kind) return kind;
-  } catch { /* the store may not answer yet */ }
+  } catch (e) { bestEffort('the store may not answer yet')(e); }
   return sourceKindOf({ industry: app && app.state && app.state.customKind });
 }
 const resourceAssigned = (p) => anyAct(p, a => a.req && typeof a.req === 'object' && Object.keys(a.req).length > 0);
@@ -155,7 +156,7 @@ export function writeRecOff(storage, key) {
     const keys = Object.keys(all);
     for (const k of keys.slice(0, Math.max(0, keys.length - 80))) delete all[k];
     storage.setItem(REC_OFF_KEY, JSON.stringify(all));
-  } catch { /* private mode: the card comes back next time */ }
+  } catch (e) { bestEffort('private mode: the card comes back next time')(e); }
 }
 export const recDismissed = (storage, key) => !!(key && readRecOff(storage)[key]);
 
@@ -165,7 +166,7 @@ export function readShowProject(storage) {
   try { const v = storage && storage.getItem(SHOW_PROJECT_KEY); return v == null ? true : v !== '0'; } catch { return true; }
 }
 export function writeShowProject(storage, on) {
-  try { if (storage) storage.setItem(SHOW_PROJECT_KEY, on ? '1' : '0'); } catch { /* private mode */ }
+  try { if (storage) storage.setItem(SHOW_PROJECT_KEY, on ? '1' : '0'); } catch (e) { bestEffort('private mode')(e); }
 }
 
 // ---------- P6BP-236: export the selected row ----------
