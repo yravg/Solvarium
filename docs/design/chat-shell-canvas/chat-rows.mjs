@@ -59,7 +59,7 @@ export const ROWS = [
   ['CHS-066', 'CH05', 'new', 'Reply hint in key mode "≈ 1,204 tok", never credits or USD', 'DM 6.3, CMP-21', '', '', 'design only'],
   ['CHS-067', 'CH05', 'new', 'Gate cards from server codes (daily_limit_reached, feature_locked, attachment_limit, concurrent_turn, upstream_error): server text verbatim, one CTA from the cta field', 'CT, CMP-22', '', '', 'design only'],
   // ---- CH06 Onboarding
-  ['CHS-070', 'CH06', 'new', 'Welcome screen: Get started, Skip and start chatting (signup to first streamed reply under 60 s)', 'OY, DM goal 4', '', '', 'design only'],
+  ['CHS-070', 'CH06', 'new', 'Welcome screen: Set up Skedy, Skip and start chatting (signup to first streamed reply under 60 s)', 'OY, DM goal 4', '', '', 'design only'],
   ['CHS-071', 'CH06', 'new', 'Question 1: your role (planner or scheduler, project manager, site or project engineer, cost or QS, document control, owner or client)', 'OWN 3', '', '', 'design only'],
   ['CHS-072', 'CH06', 'new', 'Question 2 (multi-select): the apps you use today (Primavera P6, Microsoft Project, Excel or Google Sheets, Spider Project, Asta Powerproject, Power BI, none)', 'OWN 3', '', '', 'design only; names are text, no logos'],
   ['CHS-073', 'CH06', 'new', 'Question 3 (multi-select): what you want help with', 'OWN 3', '', '', 'design only'],
