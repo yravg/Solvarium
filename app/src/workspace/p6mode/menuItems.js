@@ -1,7 +1,6 @@
 // P6 Mode menu items logic (PM-002, PM-024, PM-025, PM-026): converts P6 menu items to ContextMenu items.
 import { MENUS, enabledIn } from './menu.js';
-import { runAct } from '../shell/barActions.js';
-import { openHelp } from '../../help/open.js';
+import { ACTIONS } from './actions.js';
 import { setMode } from '../logic/modes.js';
 import { tr } from '../../i18n/index.js';
 
@@ -10,22 +9,8 @@ export function toContextMenuItems(items, L, app, onClose) {
     const dis = !enabledIn(n, L);
     const hasKids = n.kids && n.kids.length > 0;
 
-    // The four one-line calls wired in M1:
-    let wiredAction = null;
-    if (n.id === 'dxBarButtonLayoutOpen') {
-      wiredAction = () => {
-        if (app && app.wsOpen) runAct(app, { do: 'layout-open' });
-      };
-    } else if (n.id === 'mnuToolsScheduling') {
-      wiredAction = () => {
-        if (app && app.wsOpen) app.wsOpen('F19');
-        else runAct(app, { do: 'open', id: 'F19' });
-      };
-    } else if (n.id === 'mnuHelpContents' || n.id === 'mnuHelpContentsOnLine') {
-      wiredAction = () => openHelp('help');
-    } else if (n.id === 'mnuHelpWhatsNew') {
-      wiredAction = () => openHelp('notes');
-    }
+    const act = ACTIONS[n.id];
+    const wiredAction = act ? () => act(app) : null;
 
     const disabled = dis || !wiredAction;
     const reason = dis ? tr('ws.p6mode.not_available') : (!wiredAction ? tr('ws.p6mode.not_yet') : undefined);
