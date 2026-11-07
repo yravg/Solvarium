@@ -10,8 +10,8 @@ Updated 2026-11-07 by solvarium-manager (Orca task task_e27e7cc948b8).
 | PRD (21 rows, decisions M1-M10) | done | this commit |
 | Roadmap | done | this commit |
 | M0 Canvas | done | 13 boards, lint 13/13, renders ok; e4f6faf3e + 0331fc50b; https://claude.ai/artifact/TiE8aeESqGjw9rgpjdcV3u |
-| Mode tab (the frame every mode plugs into) | in progress | worker on branch yravg/mode-tab: `logic/modes.js`, Mode tab after Home, PlanLab parity to Analyse |
-| M1 Frame | open | starts when the Mode tab merges: the P6 bar fills the `menuBar` hook of the P6 entry |
+| Mode tab (the frame every mode plugs into) | done | 9649e8b68, merged dc0fdb8d3: `logic/modes.js` MODES with `menuBar` / `layoutGroup` hooks, Mode tab after Home, test:mode-tab 48 |
+| M1 Frame (+ menu icons PM-025, Menus dropdown icons PM-026) | in progress | Antigravity gemini-3.8-flash high, branch yravg/p6mode-m1 |
 | M2 to M6 | open | — |
 
 ## Inputs (both arrived)
@@ -26,4 +26,4 @@ Updated 2026-11-07 by solvarium-manager (Orca task task_e27e7cc948b8).
 
 ## Next step
 
-Gate and merge the Mode tab branch; then M1: generated `p6mode/menu.js` (213 rows) + `Bar.jsx` in the P6 entry's `menuBar` hook, every row greyed "Not in Solvarium yet" by default, `test:p6mode`.
+Gate and merge M1 (brief `.checkpoints/briefs/p6mode-m1.md`), republish the canvas with the icons, then M2-M5 in parallel.
