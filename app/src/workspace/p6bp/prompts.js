@@ -1,6 +1,7 @@
 // P6 Remove / Delete prompts (P6BP-200) and the two Assign by Role questions (P6BP-202).
 // Esc is always No. A prompt-free action has no row here.
 import pack from '../../i18n/ws/p6bp13a.js';
+import p230 from '../../i18n/ws/p6bp230.js';
 
 const row = (key, def, extra) => ({ key, def, text: pack.en[key], info: false, again: false, ...extra });
 
@@ -13,6 +14,7 @@ export const PROMPTS = {
   'notebook.delete': row('ws.p6bp13a.p_note', 'yes', { info: true }),
   'wpdocs.remove': row('ws.p6bp13a.p_doc', 'yes', { info: true }),
   'links.remove': row('ws.p6bp13a.p_link', 'yes', { info: true }),
+  'layout.delete': row('ws.p6bp230.p_del', 'no', { text: p230.en['ws.p6bp230.p_del'] }),
 };
 
 export const PROMPT_FREE = ['steps.delete', 'steps.add', 'expenses.add', 'roles.add', 'codes.assign', 'discussion.post', 'feedback.add'];
