@@ -34,6 +34,7 @@ import GroupSortDialog from './GroupSortDialog.jsx';
 const GanttSelectFields = React.lazy(() => import('./GanttSelectFields.jsx')); // the Select fields pane loads when it opens (bundle plan step 5)
 import GanttViewLens from './GanttViewLens.jsx';
 import { DiagramsMenu, DiagramPanes, PaneStrip } from './GanttDiagrams.jsx';
+import RemainingGrid from '../workspace/p6bp/RemainingGrid.jsx'; // P6BP-162 date grid
 import { ResTree, RxRow, Expander, ResChildRow, MatGridRow, ResXTools } from './ResMatBits.jsx';
 import { useWsStrings } from '../workspace/strings.js';
 import usePhaseComments from '../workspace/shell/PhaseComments.jsx';
@@ -60,7 +61,9 @@ function LaySpans({ v, cells, fs, ink }) {
 function TSplit({ v, n, al = 'center', children }) {
   const two = v.gtTwo;
   if (!two) return children;
-  const a = React.Children.toArray(children);
+  // toArray keeps a Fragment as one child: open it, or every cell lands in the left pane
+  const flat = k => React.Children.toArray(k).flatMap(c => (c.type === React.Fragment ? flat(c.props.children) : [c]));
+  const a = flat(children);
   const pane = (w, x, kids, edge) => <div style={{ width: w, flex: 'none', alignSelf: 'stretch', overflow: 'hidden', display: 'flex', boxSizing: 'border-box', borderInlineEnd: edge ? '2px solid #D4D4D4' : undefined }}><div style={{ display: 'flex', alignItems: al, flex: 'none', transform: x ? 'translateX(' + -x + 'px)' : undefined }}>{kids}</div></div>;
   return <>{pane(two.l, two.xl, a.slice(0, n), true)}{pane(two.r, v.gtTableX, a.slice(n), false)}</>;
 }
@@ -356,6 +359,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
           {v.gtActMode ? tg('days', gs.floatUnit === 'd', tr('ws.q.tg_days'), tr('ws.q.tg_days_t'), () => app.gtSet('floatUnit', gs.floatUnit === 'd' ? 'h' : 'd')) : null}
           {v.gtTlMode ? <button type="button" className={'btn' + (v.gtLinksOn ? ' on' : '')} onClick={v.gtLinksToggle}>{v.gtLinksLabel}</button> : null}
           {v.gtP6Toggle && v.gtActMode ? <button type="button" className={'btn' + (v.gtP6Toggle.on ? ' on' : '')} data-testid="gantt-p6-toggle" aria-pressed={v.gtP6Toggle.on} onClick={v.gtP6Toggle.onClick} title={v.gtP6Toggle.title}>{v.gtP6Toggle.label}</button> : null}
+          {v.gtActMode ? tg('remgrid', !!gs.remainGrid, tr('ws.p6bp162.toggle'), tr('ws.p6bp162.toggle_t'), () => app.gtSet('remainGrid', !gs.remainGrid)) : null}
           {v.gtActMode && v.gtIntr ? (
             <><span aria-hidden="true" className="gt-opts-lbl">{v.gtIntr.label}</span>
             <div className="seg" role="group" data-testid="gt-intr" aria-label={v.gtIntr.label} title={v.gtIntr.off ? v.gtIntr.reason : v.gtIntr.label}>
@@ -636,6 +640,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                   </div>
                 ))}
                 {win && win.padBottom ? <div data-testid="gantt-row-pad" style={{ height: win.padBottom }} /> : null}
+                {v.gtActMode && gs.remainGrid && !virt ? <RemainingGrid v={v} app={app} rows={drawn} /> : null}
               </>
             ) : null}
 

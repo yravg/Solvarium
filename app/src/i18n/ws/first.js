@@ -34,7 +34,8 @@ import p6bars from './p6bars.js'; // P6-style toolbars
 import p6bp from './p6bp.js'; // P6 Activity Details
 import p6bp4 from './p6bp4.js'; // P6 Activity Details wave W4
 import p6bp7 from './p6bp7.js'; // P6 activity-table layouts wave W7
+import p6bp162 from './p6bp162.js'; // P6 remaining-labor date grid
 import p6bp13b from './p6bp13b.js'; // P6 live-session-2 tab behaviour
 import p6bpfix2 from './p6bpfix2.js'; // P6 inner splitters
-const ALL = [bimshell, favs, pjhome, w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, v3nav, v3quick, dock, undosave, uiaMenu, edshell, whatsnew, viewback, comshell, p6bars, p6bp, p6bp4, p6bp7, p6bp13b, p6bpfix2, sched, ugg, resmat, panes, wc, dfsfmt, e2, fuse, plgshell];
+const ALL = [bimshell, favs, pjhome, w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, v3nav, v3quick, dock, undosave, uiaMenu, edshell, whatsnew, viewback, comshell, p6bars, p6bp, p6bp4, p6bp7, p6bp162, p6bp13b, p6bpfix2, sched, ugg, resmat, panes, wc, dfsfmt, e2, fuse, plgshell];
 export default { en: Object.assign({}, ...ALL.map(m => m.en)), id: Object.assign({}, ...ALL.map(m => m.id)) };
