@@ -44,8 +44,8 @@ PrimaveraP6 workspace `docs/p6-menubar/`:
 | PM-010 | P0 | File menu (New, Open, Close All, Page Setup, Print Setup, Print Preview, Print, Import, Export, Send Project, Select Project Portfolio, Commit Changes, Refresh Data, Recent Projects, Exit). | missing | Each item behaves per M3; Recent Projects lists the user's recent projects numbered. |
 | PM-011 | P0 | Edit menu. | missing | As PM-010 for Edit. |
 | PM-012 | P0 | View menu, including Layout (Open Layout = P6BP-230), Show on Top / Bottom groups, Toolbars, Hint Help, Status Bar, Tab Groups, Activity Network, Activity Critical Path. | missing | One-of groups and toggles work; Bars / Columns / Time Scale grey when the Gantt is not on top. |
-| PM-013 | P0 | Project menu (Activities, Additional Activities View, Resource Assignments, WBS, Expenses, WPs & Docs, Thresholds, Issues, Risks, ...). | missing | Window items open the Solvarium screen (M10). |
-| PM-014 | P0 | Enterprise menu (Projects, Tracking, Resources, codes, calendars, ...). | missing | As above. |
+| PM-013 | P0 | Project menu (Activities, Additional Activities View, Resource Assignments, WBS, Expenses, WPs & Docs, Thresholds, Issues, Risks, ...). | done | Window items open the Solvarium screen (M10). | Window items open the Solvarium screen (M10). |
+| PM-014 | P0 | Enterprise menu (Projects, Tracking, Resources, codes, calendars, ...). | done | As above. | As above. |
 | PM-015 | P0 | Tools menu (Schedule F9, Level Resources Shift+F9, Update Progress, Summarize, Report Wizard, Project Checker, Check Schedule, Disable Auto-Reorganization Shift+F12, Visualizer, Schedule Comparison, ...). | missing | Schedule runs the engine of the version's F19 profile; Visualizer greyed (M10). |
 | PM-016 | P1 | Admin menu (Users, Security Profiles, Admin Preferences, Admin Categories, Currencies, Financial Periods, ...). | missing | Items open Solvarium's access / settings screens or are greyed. |
 | PM-017 | P1 | Help menu (Local Help Ctrl+F1, Online Help Ctrl+Alt+F1, What's New, About). | missing | Help opens Solvarium help; What's New opens the New tab. |
@@ -66,3 +66,4 @@ Rows: 23. By status (2026-11-07): done 9 (PM-001..004, PM-021, PM-024..026, PM-0
 - Dev. Mode and Addins menus (hidden in P6 too).
 - A P6 look for the ribbon body or the panels: B1 Neutral stays.
 - Spider Project and PlanLab modes. They belong to the Mode-tab session. Spider evidence is in `E:\dev\Spider Project\rea-spider-mode\REPORT.md`: Spider's menu bar changes per window, unlike P6.
+

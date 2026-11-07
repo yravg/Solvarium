@@ -12,7 +12,12 @@ Updated 2026-11-07 by p6mode-m1.
 | M0 Canvas | done | 13 boards, lint 13/13, renders ok; e4f6faf3e + 0331fc50b; https://claude.ai/artifact/TiE8aeESqGjw9rgpjdcV3u |
 | Mode tab (the frame every mode plugs into) | done | 9649e8b68, merged dc0fdb8d3: `logic/modes.js` MODES with `menuBar` / `layoutGroup` hooks, Mode tab after Home, test:mode-tab 48 |
 | M1 Frame (+ menu icons PM-025, Menus dropdown icons PM-026) | done | 425e7bb14 (Antigravity); P6 menubar with 213 live rows, AWPRNX enable pure function, icons in gutter (PM-025, PM-026), 4 wired actions (Open Layout, F19, Help, What's New), greyed tooltips, Solvarium return menu, ARIA & Alt+key shortcuts; 613 unit checks, browser smoke on 33103 green |
-| M2 to M6 | open | — |
+| Action registry | done | f62966194: one `p6mode/actions<Menu>.js` per P6 menu, merged by `actions.js` |
+| M2 File + Edit + Help + shortcuts | in progress | Antigravity, wt p6bp-w3, branch yravg/p6mode-m2, port 33103 |
+| M3 View + mechanics | in progress | OpenCode Go, wt p6bp-w2, branch yravg/p6mode-m3, port 33102 |
+| M4 Project + Enterprise | in progress | OpenCode Go, wt p6bp-w4, branch yravg/p6mode-m4, port 33104 |
+| M5 Tools + Admin + prompts | in progress | OpenCode Go, wt p6bp-w5, branch yravg/p6mode-m5, port 33105 |
+| M6 Dialog parity | open | after M2-M5 |
 
 ## Inputs (both arrived)
 
@@ -30,4 +35,4 @@ Owner (2026-11-07, this session): Antigravity Gemini 3.8 Flash (medium or high) 
 
 ## Next step
 
-Republish the canvas with the icons, then waves M2-M5 in parallel (M2: File and Edit actions in `p6mode/actionsFile.js`, `actionsEdit.js`).
+Gate and merge M2-M5 as each sends worker_done (briefs `.checkpoints/briefs/p6mode-m2..m5.md` + `p6mode-waves.md`); the manager writes their CHANGELOG and What's new lines at merge. Then M6. Canvas with icons republished (version 5).

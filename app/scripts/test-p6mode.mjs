@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { MENUS, TOTALS, enabledIn } from '../src/workspace/p6mode/menu.js';
+import { ACTIONS } from '../src/workspace/p6mode/actions.js';
 import { P6_ICONS, NEW_P6_ICON_IDS } from '../src/workspace/logic/p6Icons.js';
 import { MODES } from '../src/workspace/logic/modes.js';
 import p6modeI18n from '../src/i18n/ws/p6mode.js';
@@ -177,4 +178,74 @@ const p6Entry = MODES.find(m => m.id === 'p6');
 ok(p6Entry, 'MODES has p6');
 ok(p6Entry.menuBar != null, 'MODES p6 entry has menuBar registered');
 
+// --- M3 ---
+console.log('\n--- M3: View menu ---');
+const viewActions = (await import('../src/workspace/p6mode/actionsView.js')).default;
+ok(typeof viewActions.dxBarButtonLayoutOpen === 'function', 'M3: Layout Open wired');
+ok(typeof viewActions.mnuStatusBar === 'function', 'M3: Status Bar wired');
+ok(typeof viewActions.dxBarButtonExpandAll === 'function', 'M3: Expand All wired');
+
+// --- M4 ---
+console.log('--- M4: Project and Enterprise menu actions ---');
+const proj = (await import('../src/workspace/p6mode/actionsProject.js')).default;
+const ent = (await import('../src/workspace/p6mode/actionsEnterprise.js')).default;
+for (const id of Object.keys(proj)) ok(typeof proj[id] === 'function', `Project action ${id} is function`);
+for (const id of Object.keys(ent)) ok(typeof ent[id] === 'function', `Enterprise action ${id} is function`);
+
+const MENU_SRC = readFileSync(new URL('../src/workspace/p6mode/menu.js', import.meta.url), 'utf8');
+for (const id of Object.keys(proj)) ok(MENU_SRC.includes(`"${id}"`) || MENU_SRC.includes(`'${id}'`) || MENU_SRC.includes(id), `Project id ${id} in menu.js`);
+for (const id of Object.keys(ent)) ok(MENU_SRC.includes(id), `Enterprise id ${id} in menu.js`);
+
+const stub = { wsOpen: (x) => { stub._opened = x; }, setState: (s) => { stub._state = s; } };
+proj.mnuProjectActivities(stub); ok(stub._opened === 'F07', 'Activities -> F07');
+proj.mnuProjectWBS(stub); ok(stub._opened === 'F21', 'WBS -> F21');
+proj.mnuProjectExpenses(stub); ok(stub._opened === 'F78', 'Expenses -> F78');
+ent.mnuConfigureCalendars(stub); ok(stub._opened === 'F03', 'Calendars -> F03');
+ent.mnuFundingSources(stub); ok(stub._opened === 'F64', 'Funding -> F64');
+
+// PM-021: a row greyed by its letter never runs its action (menuItems sets run=undefined when disabled)
+{
+  const { ACTIONS } = await import('../src/workspace/p6mode/actions.js');
+  const flat = []; const walk = (xs) => xs.forEach(n => { flat.push(n); if (n.kids) walk(n.kids); });
+  MENUS.forEach(m => walk(m.items));
+  const greyed = flat.filter(n => ACTIONS[n.id] && n.en && !(n.kids && n.kids.length) && [...'AWPRNX'].some(L => !enabledIn(n, L)));
+  ok(greyed.length > 0, `PM-021: ${greyed.length} wired rows are greyed in some view`);
+  let ran = 0;
+  const spy = { wsOpen: () => { ran++; }, setState: () => { ran++; } };
+  for (const n of greyed) {
+    const L = [...'AWPRNX'].find(x => !enabledIn(n, x));
+    const [it] = toContextMenuItems([n], L, spy, () => {});
+    ok(it.disabled === true && it.run === undefined, `PM-021: ${n.id} greyed in ${L} has no run`);
+  }
+  ok(ran === 0, 'PM-021: no greyed action ran');
+}
+
 console.log(`\ntest-p6mode: ${checks} checks passed`);
+
+// --- M5 ---
+console.log('--- M5: Tools & Admin actions ---');
+const toolsMenu = MENUS.find(m => m.name === 'Tools');
+const adminMenu = MENUS.find(m => m.name === 'Admin');
+const toolsIds = [];
+const walkIds = (items) => { for (const it of items) { if (it.id) toolsIds.push(it.id); if (it.kids) walkIds(it.kids); } };
+const wiredTools = ['mnuToolsScheduling','mnuToolsResourceLeveling','mnuToolsApplyActuals','mnuToolsUpdateProgress','mnuGlobalChange','mnuToolsMonitorThresholds','mnuToolsIssueNavigator','mnuReportsReports','mnuReportsReportGroups','mnuReportsBatchReports','ReportWizard1','mnuProjectChecker','mnuReportsPublishWebSite','PublishActivityGrid1','PublishTrackingLayouts1'];
+const wiredAdmin = ['mnuAdminPreferences','mnuAdminCategories','mnuAdminCurrencies'];
+for (const id of [...wiredTools, ...wiredAdmin]) {
+  const inTools = toolsMenu.items.some(x => x.id === id) || toolsMenu.items.some(x => x.kids && x.kids.some(k => k.id === id));
+  const inAdmin = adminMenu.items.some(x => x.id === id);
+  ok(inTools || inAdmin, `M5 wired id ${id} exists in Tools/Admin menu`);
+  ok(typeof ACTIONS[id] === 'function', `M5 action ${id} is a function`);
+}
+const stubApp = { wsOpen: (id) => { stubApp._opened = id; }, setState: (s) => { stubApp._state = s; } };
+for (const id of ['mnuToolsScheduling','mnuToolsResourceLeveling','mnuAdminCurrencies','mnuReportsPublishWebSite','mnuProjectChecker']) {
+  stubApp._opened = null;
+  ACTIONS[id](stubApp);
+  ok(stubApp._opened !== null, `M5 ${id} calls wsOpen`);
+}
+// guard missing app
+for (const id of ['mnuToolsScheduling','mnuAdminPreferences']) {
+  let threw = false;
+  try { ACTIONS[id](null); } catch (e) { threw = true; }
+  ok(!threw, `M5 ${id} guards missing app`);
+}
+console.log('M5 block done');
