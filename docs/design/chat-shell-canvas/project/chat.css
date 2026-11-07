@@ -637,3 +637,9 @@ button{cursor:default}
 .c-pl .bt{align-self:stretch;margin-top:var(--sp-1)}
 .c-plf{margin:0;font-size:12.5px;line-height:1.45;color:var(--muted)}
 .c-plf b{color:var(--text);font-weight:600}
+/* D12: real vendor marks in a white rounded tile (the mark is an img, the tile carries the vendor name) */
+.c-mk.v{display:inline-flex;align-items:center;justify-content:center;background:#fff;box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.c-mk.v img{width:62%;height:62%;display:block;object-fit:contain}
+.c-mk.l.v{width:32px;height:32px;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+.c-mk.l.v img{width:19px;height:19px}
+.c-mk.v.sv img,.c-mk.l.v.sv img{width:100%;height:100%}
