@@ -47,15 +47,13 @@ export const PRESETS = [
   {
     id: 'p6-schedule', name: 'Classic Schedule',
     columns: spec([['id', 131], ['name', 143], ['dur', 90], ['remain', 90], ['schedPct', 90], ['sd', 65], ['fd', 62], ['tf', 60]]),
-    gantt: { ...SHARED, bandColors: true, bandPalette: 'p6', groupShow: 'both' },
+    gantt: { ...SHARED, bandColors: true, bandPalette: 'p6', groupShow: 'both', remainGrid: true },
     bottom: { open: true, panel: 'p6', tab: 'general', max: false, display: P6_DEFAULT.slice() },
   },
 ];
 
-// P6BP-162: no pane is a date grid of remaining labor units.
-export const SKIPPED = [
-  { id: 'P6BP-162', why: 'No spreadsheet pane shows remaining labor units by period. The Gantt panes are charts.' },
-];
+// P6BP-162: the Remaining Labor Units date grid is built (Classic Schedule and the Gantt options switch).
+export const SKIPPED = [];
 
 /** Activity-row pixels. A layout rowH wins while that layout is on; otherwise the F40 density pref. Compact scales only auto. This does not write the pref. */
 export function activityRowPx(rowH, mode, nAct, denseK = 1) {
@@ -180,7 +178,7 @@ export function rollCells(project, acts, cols, fmt = {}) {
   });
 }
 
-const GKEYS = ['layCols', 'colW', 'structure', 'wbs', 'sortKey', 'sortDir', 'bandColors', 'bandPalette', 'groupTotals', 'openFilter', 'view', 'layoutId', 'rowH'];
+const GKEYS = ['layCols', 'colW', 'structure', 'wbs', 'sortKey', 'sortDir', 'bandColors', 'bandPalette', 'groupTotals', 'openFilter', 'view', 'layoutId', 'rowH', 'remainGrid'];
 
 export function shot(state) {
   const g = (state && state.gantt) || {}, b = (state && state.bottom) || {};
