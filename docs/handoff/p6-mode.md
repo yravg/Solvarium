@@ -1,7 +1,7 @@
 # Handoff: P6 Mode (PM)
 
 Roadmap: [../roadmap/p6-mode.md](../roadmap/p6-mode.md). PRD: [../requirements/p6-mode.prd.md](../requirements/p6-mode.prd.md). Evidence: PrimaveraP6 workspace `docs/p6-menubar/` (read-only).
-Updated 2026-11-07 by p6mode-m2.
+Updated 2026-11-07 by the lead session after merging M2-M5.
 
 ## Status
 
@@ -13,10 +13,10 @@ Updated 2026-11-07 by p6mode-m2.
 | Mode tab (the frame every mode plugs into) | done | 9649e8b68, merged dc0fdb8d3: `logic/modes.js` MODES with `menuBar` / `layoutGroup` hooks, Mode tab after Home, test:mode-tab 48 |
 | M1 Frame (+ menu icons PM-025, Menus dropdown icons PM-026) | done | 425e7bb14 (Antigravity); P6 menubar with 213 live rows, AWPRNX enable pure function, icons in gutter (PM-025, PM-026), 4 wired actions (Open Layout, F19, Help, What's New), greyed tooltips, Solvarium return menu, ARIA & Alt+key shortcuts; 613 unit checks, browser smoke on 33103 green |
 | Action registry | done | f62966194: one `p6mode/actions<Menu>.js` per P6 menu, merged by `actions.js` |
-| M2 File + Edit + Help + shortcuts | done | File 13 wired / 2 grey, Edit 20 wired / 3 grey, Help 4 wired. PM-020 partly: those menus' keys only, five clashes won by P6, shadowed commands on the Solvarium menu. Redo is not a P6 row. |
-| M3 View + mechanics | in progress | OpenCode Go, wt p6bp-w2, branch yravg/p6mode-m3, port 33102 |
-| M4 Project + Enterprise | in progress | OpenCode Go, wt p6bp-w4, branch yravg/p6mode-m4, port 33104 |
-| M5 Tools + Admin + prompts | in progress | OpenCode Go, wt p6bp-w5, branch yravg/p6mode-m5, port 33105 |
+| M2 File + Edit + Help + shortcuts | done | 02911370f (Cursor, after OpenCode Go froze twice at a prompt). File 13 wired / 2 grey, Edit 20 wired / 3 grey, Help 4 wired. PM-020 partly: those menus' keys only, five clashes won by P6, shadowed commands on the Solvarium menu. Redo is not a P6 row. |
+| M3 View + mechanics | partly | c5abec4a6 merged f30e5e4c3 (OpenCode Go): 43 of 105 View items wired. PM-023 mechanics (one-of groups, split items, numbered lists, short menus) not built. |
+| M4 Project + Enterprise | done | c9d29d13d merged cae525155: Project 9 / 12, Enterprise 18 / 21 wired. PM-021 guard fixed in menuItems.js (5ce4b71db): a row greyed by its letter has no run; test over every such wired row. |
+| M5 Tools + Admin + prompts | partly | d22c9bd66 merged f42ca0cc4: Tools 15 / 24, Admin 3 / 4 wired. Schedule F9 / Level Shift+F9 open the F19 / F18 windows and do not run the engine. PM-022 prompts not built (the worker found no confirmation in the wired screens besides F76 and F47). |
 | M6 Dialog parity | open | after M2-M5 |
 
 ## Inputs (both arrived)
@@ -33,6 +33,12 @@ Updated 2026-11-07 by p6mode-m2.
 
 Owner (2026-11-07, this session): Antigravity Gemini 3.8 Flash (medium or high) is allowed, and a task may move to Antigravity or Cursor when OpenCode Go is slow. M1 runs on Antigravity because OpenCode Go returned prefill_cap_refused on the canvas and stalled on p6bp-232. M2+: OpenCode Go first, then Antigravity or Cursor.
 
+## Known leftovers
+
+- Worktree p6bp-w5 holds uncommitted, untested edits from the manager's stopped duplicate M5 worker (`gen-p6menu.mjs` fills null P6 ids from menu-dialogs.md, rewrites of actionsTools / actionsAdmin and test-p6mode.mjs). Kept as input for M6; review before use.
+- OpenCode Go workers stop at a permission prompt when they read outside their worktree. Wave inputs were copied into each worktree under `.checkpoints/ctx/` (git-excluded). A wider `opencode.json` was refused by the auto-mode classifier.
+- `p6mode/keys.js` runs a P6 key even when the crawl letters grey its row (commented shortcut there).
+
 ## Next step
 
-Gate and merge M2-M5 as each sends worker_done (briefs `.checkpoints/briefs/p6mode-m2..m5.md` + `p6mode-waves.md`); the manager writes their CHANGELOG and What's new lines at merge. Then M6. PM-020's remaining keys (Alt+F1, F9, Shift+F9, Shift+F12) land with View and Tools. Canvas with icons republished (version 5).
+M6 dialog parity (PM-030, PM-031), then PM-022 prompts, PM-023 menu mechanics, the rest of PM-020 (Alt+F1, F9, Shift+F9, Shift+F12) and Schedule / Level running the engine from the Tools menu. Canvas: https://claude.ai/artifact/TiE8aeESqGjw9rgpjdcV3u (version 6, icons in).

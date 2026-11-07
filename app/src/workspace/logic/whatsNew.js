@@ -30,6 +30,8 @@ export const RELEASES = [
       t('planlab', null, 'Mode > PlanLab opens this screen, which still lives in the Analyse group.')),
     e('PM-002', 'new', 'Primavera P6 menu bar', 'Mode > Primavera P6 swaps the ribbon tabs for the P6 menu bar: File, Edit, View, Project, Enterprise, Tools, Admin and Help with P6\'s own items, icons, shortcuts and Alt keys, plus a Solvarium menu to switch back. Items not in Solvarium yet are greyed with a tooltip; the Menus dropdown now shows an icon on every item.',
       t('gantt', null, 'Open the Mode tab, pick Primavera P6, then press Alt+F.')),
+    e('PM-010', 'improved', 'P6 menus run Solvarium commands', 'In P6 Mode the File, Edit, View, Project, Enterprise, Tools, Admin and Help menus now run the matching Solvarium command or screen for 123 of the 211 items; the rest stay greyed with a reason. P6 keys such as Ctrl+N, Ctrl+F, F3, F10 and Ctrl+F1 work only in P6 Mode, and the Solvarium commands they shadow stay in the bar\'s Solvarium menu.',
+      t('gantt', null, 'Open the Mode tab, pick Primavera P6, then open Project > WBS.')),
   ] },
   { id: 'nav-planlab', date: '2026-11-07', title: 'PlanLab parity in Analyse', entries: [
     e('F90', 'improved', 'PlanLab parity moved to Analyse', 'The header has no PlanLab tab any more. PlanLab parity opens from the Analyse tab, next to Validation benchmarks; G then B still opens it.',

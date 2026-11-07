@@ -43,11 +43,11 @@ PrimaveraP6 workspace `docs/p6-menubar/`:
 | PM-004 | P0 | Every item runs a Solvarium action, opens a screen, or is greyed with "Not in Solvarium yet" (M3). | done | Test: no row without one of the three; the coverage table lists the counts. |
 | PM-010 | P0 | File menu (New, Open, Close All, Page Setup, Print Setup, Print Preview, Print, Import, Export, Send Project, Select Project Portfolio, Commit Changes, Refresh Data, Recent Projects, Exit). | done | 13 wired, 2 grey (Refresh Data, Exit). Recent Projects is the user's list, numbered. |
 | PM-011 | P0 | Edit menu. | done | 20 wired, 3 grey (Dissolve, Renumber Activity IDs, Spell Check). |
-| PM-012 | P0 | View menu, including Layout (Open Layout = P6BP-230), Show on Top / Bottom groups, Toolbars, Hint Help, Status Bar, Tab Groups, Activity Network, Activity Critical Path. | missing | One-of groups and toggles work; Bars / Columns / Time Scale grey when the Gantt is not on top. |
+| PM-012 | P0 | View menu, including Layout (Open Layout = P6BP-230), Show on Top / Bottom groups, Toolbars, Hint Help, Status Bar, Tab Groups, Activity Network, Activity Critical Path. | partly | M3: 43 of 105 View items wired (Layout, Show on Top / Bottom, Status Bar, zoom, expand / collapse, filters, group and sort, columns, time scale, toolbars); the rest greyed. One-of groups and toggles work; Bars / Columns / Time Scale grey when the Gantt is not on top. |
 | PM-013 | P0 | Project menu (Activities, Additional Activities View, Resource Assignments, WBS, Expenses, WPs & Docs, Thresholds, Issues, Risks, ...). | done | Window items open the Solvarium screen (M10). | Window items open the Solvarium screen (M10). |
 | PM-014 | P0 | Enterprise menu (Projects, Tracking, Resources, codes, calendars, ...). | done | As above. | As above. |
-| PM-015 | P0 | Tools menu (Schedule F9, Level Resources Shift+F9, Update Progress, Summarize, Report Wizard, Project Checker, Check Schedule, Disable Auto-Reorganization Shift+F12, Visualizer, Schedule Comparison, ...). | missing | Schedule runs the engine of the version's F19 profile; Visualizer greyed (M10). |
-| PM-016 | P1 | Admin menu (Users, Security Profiles, Admin Preferences, Admin Categories, Currencies, Financial Periods, ...). | missing | Items open Solvarium's access / settings screens or are greyed. |
+| PM-015 | P0 | Tools menu (Schedule F9, Level Resources Shift+F9, Update Progress, Summarize, Report Wizard, Project Checker, Check Schedule, Disable Auto-Reorganization Shift+F12, Visualizer, Schedule Comparison, ...). | partly | M5: 15 of 24 Tools items wired; Schedule F9 and Level Shift+F9 open the F19 / F18 windows and do not run the engine from the menu yet. Schedule runs the engine of the version's F19 profile; Visualizer greyed (M10). |
+| PM-016 | P1 | Admin menu (Users, Security Profiles, Admin Preferences, Admin Categories, Currencies, Financial Periods, ...). | done | M5: 3 of 4 Admin items wired; Financial Period Templates greyed (no editor in Solvarium). Items open Solvarium's access / settings screens or are greyed. |
 | PM-017 | P1 | Help menu (Local Help Ctrl+F1, Online Help Ctrl+Alt+F1, What's New, About). | done | 4 wired. Local Help's crawl letters keep the row grey; Ctrl+F1 opens help. About opens F29. |
 | PM-020 | P0 | P6 shortcuts scoped to P6 Mode; clash table resolved (M5). | partly | File, Edit and Help keys only (Ctrl+N/O/W/P, F10, Ctrl+Z/E/A/F/R, F3, F7, Ctrl+F1, Ctrl+Alt+F1). F5 stays with the browser. The five clashes go to P6; the Solvarium command stays on the Solvarium menu. Alt+F1, F9, Shift+F9 and Shift+F12 wait for View and Tools. |
 | PM-021 | P0 | Enable rules per active view (M6). | done | Test over the six letters for a sample of rows; the browser check flips Activities vs Projects. |
@@ -59,7 +59,7 @@ PrimaveraP6 workspace `docs/p6-menubar/`:
 | PM-030 | P1 | Dialog parity: each dialog item opens a Solvarium dialog whose tabs and controls follow `menu-dialogs.md`, or is greyed. | missing | Input arrived 2026-11-07: `menu-dialogs.md` (228 items: 211 Observed, 15 Inferred, 2 Unknown) + 66 form outlines in `dialogs/`. |
 | PM-031 | P0 | Gap mapping folded in from `solvarium-gap.md` (file:line per item). | done | Every row of PM-003 carries its gap verdict. |
 
-Rows: 21. By status (2026-11-07): done 14 (PM-001..004, PM-010, PM-011, PM-013, PM-014, PM-017, PM-021, PM-024..026, PM-031), partly 1 (PM-020), missing 6 (PM-012, PM-015, PM-016, PM-022, PM-023, PM-030).
+Rows: 21. By status (2026-11-07): done 15 (PM-001..004, PM-010, PM-011, PM-013, PM-014, PM-016, PM-017, PM-021, PM-024..026, PM-031), partly 3 (PM-012, PM-015, PM-020), missing 3 (PM-022, PM-023, PM-030).
 
 ## Out of scope
 
