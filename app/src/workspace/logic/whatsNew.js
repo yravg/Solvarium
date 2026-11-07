@@ -50,8 +50,10 @@ export const RELEASES = [
       t('gantt', 'ws-status', 'Portfolio, access, baseline, user and database sit on the status bar.')),
   ] },
   { id: 'p6bp-w7', date: '2026-11-07', title: 'P6 layouts', entries: [
-    gap(e('P6BP-W7', 'new', 'Classic WBS, Gantt Chart and Classic Schedule', 'Three built-in layouts set the activity columns, widths, WBS grouping and band colours, and the bottom panel. Filter Normal shows every activity.',
-      t('gantt', 'hdr-preset', 'Pick Classic WBS, Gantt Chart or Classic Schedule.')), 'The remaining-labor date grid is not in this pass.'),
+    e('P6BP-W7', 'new', 'Classic WBS, Gantt Chart and Classic Schedule', 'Three built-in layouts set the activity columns, widths, WBS grouping and band colours, and the bottom panel. Filter Normal shows every activity.',
+      t('gantt', 'hdr-preset', 'Pick Classic WBS, Gantt Chart or Classic Schedule.')),
+    e('P6BP-162', 'new', 'Remaining labor units', 'The Classic Schedule layout shows a date grid of remaining labor units per day, week or month under the Gantt, read from the resource-levelled plan; WBS bands total their children. The Gantt options switch it on in any layout.',
+      t('gantt', 'gt-remain-grid', 'The Remaining Labor Units grid sits under the Gantt rows, aligned to its timescale.')),
   ] },
   { id: 'p6bp-w3', date: '2026-11-07', title: 'Activity details', entries: [
     gap(e('p6bp-res', 'new', 'Assignments and relationships', 'The activity details list each resource assignment on its own row, and the predecessor, successor and relationship grids edit the link type and lag.',

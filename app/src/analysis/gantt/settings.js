@@ -64,6 +64,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // Spider columns (F06): which of them show, the unit of every float / drag cell, and the table sort (a header click)
   spiderCols: ['ff', 'drag', 'crit'], reserveCols: [], floatUnit: 'h', dragCal: 'activity', sortKey: null, sortDir: 'asc',
   layCols: [],
+  // P6BP-162: the Remaining Labor Units date grid under the Gantt rows (the Classic Schedule preset turns it on)
+  remainGrid: false,
   // the Select fields window (Columns...): Spider field codes shown after the fixed columns, in order (logic/spiderFieldList.js)
   fieldCols: [],
   // FEAT-04: the dates of the imported P6 file (null = the default: shown whenever the project carries them; false hides them)
@@ -142,7 +144,7 @@ export function normalizeSettings(s) {
   o.annotations = (Array.isArray(o.annotations) ? o.annotations : []).filter(a => a && typeof a.text === 'string').slice(0, 200)
     .map(a => ({ id: String(a.id || ''), text: a.text.slice(0, 200), date: a.date == null ? null : String(a.date), row: a.row == null ? null : String(a.row) }));
   for (const k of ['links', 'shiftLags', 'drivingBold', 'longestPath', 'linksCollapsed', 'resDeps', 'rcpHighlight', 'twoTone', 'autoFit', 'shadeNonWork', 'dataDateLine', 'showMarkers', 'showAlap', 'showFlex', 'showCompared',
-    'signalMarkers', 'whyCol', 'msgCol', 'mgrCol', 'elmCol', 'whyClick', 'linkBeam', 'linkDrivingOnly', 'asgRows', 'asgShow', 'showCursor', 'showMaterials', 'chartEdit', 'showOnlyInCompared', 'showMilestones', 'showConstraints', 'showGroupBars', 'groupTint', 'invertFilter', 'groupAlpha', 'groupHideEmpty', 'groupIndent', 'groupTotals', 'summariesOnly', 'bandColors', 'histAvail', 'histCentre', 'highlightOver', 'phaseComments']) {
+    'signalMarkers', 'whyCol', 'msgCol', 'mgrCol', 'elmCol', 'whyClick', 'linkBeam', 'linkDrivingOnly', 'asgRows', 'asgShow', 'showCursor', 'showMaterials', 'chartEdit', 'showOnlyInCompared', 'showMilestones', 'showConstraints', 'showGroupBars', 'groupTint', 'invertFilter', 'groupAlpha', 'groupHideEmpty', 'groupIndent', 'groupTotals', 'summariesOnly', 'bandColors', 'histAvail', 'histCentre', 'highlightOver', 'phaseComments', 'remainGrid']) {
     if (k === 'links' && (o[k] == null)) continue;
     o[k] = !!o[k];
   }
