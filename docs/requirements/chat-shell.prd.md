@@ -20,7 +20,7 @@ Settings rows CHS-200+ (boards CH07-CH14, worker B): [chat-shell.settings-rows.m
 8. Onboarding shows to every new account (oyenza flow plus the Orca-style checklist), is skippable, and returning users never see it again; the "!" box reopens it.
 9. API key providers: the key sheet offers every key-based provider of the Models tab, grouped Popular (Anthropic, OpenAI, Google Gemini, OpenRouter) and More providers (DeepSeek, andalai.com, 9router, TypeSafe Jev, Custom OpenAI-compatible), plus a line to Settings › AI Provider Accounts for local models (Ollama, LM Studio) and Claude login. Same list on CH09. Confirmed by the owner.
 
-Totals for CH01-CH06: 56 rows, 2 built, 9 partial, 45 new.
+Totals for CH01-CH06: 58 rows, 2 built, 9 partial, 47 new.
 
 ## CH01 Home chat: sessions, composer and the "!" setup box (`CH01-home-chat.dc.html`)
 
@@ -79,6 +79,8 @@ Totals for CH01-CH06: 56 rows, 2 built, 9 partial, 45 new.
 | CHS-055 | New | Out-of-credits card: Send disabled, draft kept, Top up and Use my API key | DM 9.4, CMP-19 |  |  | design only |
 | CHS-056 | New | Starter credits: 50 for every new account, used first, expire after 14 days (expiry is still an assumption) | DM 5, 9.1, OWN 3 |  |  | design only; 50 decided 2026-11-07 |
 | CHS-057 | New | Credits are granted only by the verified Xendit callback, never from the browser return | DM 10.2 |  |  | design only (server rule, shown as a note) |
+| CHS-058 | New | Usage view from the wallet sheet: period 7 / 30 days / All, credit tiles, per day, by model, by member, by source | Hub Usage page |  |  | design only; in credits, never USD |
+| CHS-059 | New | Usage runs list: one row per message, trace per row (steps, model, tokens, credits), Export CSV | Hub UsageRuns, api/usage/csv |  |  | design only; needs a per-message usage table |
 
 ## CH05 Use my API key: key chip, key sheet, switch rules, errors (`CH05-use-my-api-key.dc.html`)
 
