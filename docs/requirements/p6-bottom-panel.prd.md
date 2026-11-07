@@ -242,7 +242,7 @@ Spec (read-only, outside the repo): PrimaveraP6 workspace `docs/p6-layout/` (`pl
 | P6BP-304 | — | P0 | Export the current Solvarium layout as a .plf P6 accepts: the shipped root shape, the `ViewSettings` label as P6 25 writes it, every node the import kept, CRLF at end. | missing | Export after import of a corpus file equals the file except for the keys Solvarium changed; the owner opens one export in P6. | plf-live.md §1, §4 |
 | P6BP-305 | — | P1 | Open Layout / Import / Export / Save Layout As in Solvarium's layout menu, with the P6 prompt "Would you like to save the changes to this layout?" Yes / No / Cancel when the current layout has unsaved changes. | missing | Opening another layout with unsaved changes asks the prompt; Cancel keeps the current one. | plf-live.md §5, §6 |
 | P6BP-306 | — | P1 | The W7 presets (Classic WBS, Gantt Chart, Classic Schedule) are the three corpus layouts loaded through P6BP-302, not hand-written settings. | done | Preset columns and widths equal the import of the corpus files. | coordinator plan step 5 |
-| P6BP-307 | — | P1 | Every .plf option is mapped to a Solvarium setting or listed as not supported with the reason (coverage table generated from `plf-keys.csv`). | missing | Coverage table lists all 2,742 keys as mapped, kept verbatim or not supported. | plf-keys.csv |
+| P6BP-307 | — | P1 | Every .plf option is mapped to a Solvarium setting or listed as not supported with the reason (coverage table generated from `plf-keys.csv`). | done | Coverage table lists all 2,742 keys as mapped, kept verbatim or not supported. | plf-keys.csv |
 
 ### N. P6 behaviour from live session 2 (writes, dialogs, prompts)
 
@@ -266,7 +266,7 @@ Source: PrimaveraP6 workspace `docs/p6-bottom-panel/p6-bottom-panel-live2.md` an
 
 ## Counts
 
-Rows: 139. By status (2026-11-07 09:40): done 130, partial 4, missing 5 (open: P6BP-303 partial: tabs and active tab apply, UDF / Summary / grid columns are read but not yet applied, P6BP-304, 305, 307 .plf). Open: P6BP-008 (browser QA: a WBS band click leaves General enabled), P6BP-010 (inner splitters not verified), P6BP-152 (band totals of every numeric column not verified), P6BP-162 (remaining-labor date grid), P6BP-172 (18 px rows). Every gap item 1-167 maps to at least one row; data-model rows P6BP-140 to P6BP-149 come from gap section d.
+Rows: 139. By status (2026-11-07 10:00): done 131, partial 4, missing 4 (open: P6BP-303 partial: tabs and active tab apply, UDF / Summary / grid columns are read but not yet applied, P6BP-304, 305 .plf; P6BP-307 coverage 454 mapped / 668 kept / 1,620 not supported). Open: P6BP-008 (browser QA: a WBS band click leaves General enabled), P6BP-010 (inner splitters not verified), P6BP-152 (band totals of every numeric column not verified), P6BP-162 (remaining-labor date grid), P6BP-172 (18 px rows). Every gap item 1-167 maps to at least one row; data-model rows P6BP-140 to P6BP-149 come from gap section d.
 
 ## Open questions for the owner
 
