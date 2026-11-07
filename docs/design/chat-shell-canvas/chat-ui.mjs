@@ -29,6 +29,10 @@ ${logic}
 </html>
 `;
 
+// D12: real vendor mark in a white tile (img/vendor-*.svg from the AndalAI capture, img/solvarium-mark.svg for Auto); no mark file = the letter tile
+const VM = { auto: ['solvarium-mark', 'Solvarium Auto', ' sv'], anthropic: ['vendor-anthropic', 'Anthropic', ''], openai: ['vendor-openai', 'OpenAI', ''], deepseek: ['vendor-deepseek', 'DeepSeek', ''] };
+export const vkey = (s) => /^auto/i.test(s) ? 'auto' : /^(claude|anthropic)/i.test(s) ? 'anthropic' : /^(gpt|openai$)/i.test(s) ? 'openai' : /^deepseek/i.test(s) ? 'deepseek' : '';
+export const vmk = (s, letter, big = '') => { const v = VM[vkey(s)]; return v ? `<span class="c-mk${big} v${v[2]}" role="img" aria-label="${v[1]}"><img src="img/${v[0]}.svg" alt=""></span>` : `<span class="c-mk${big}">${letter}</span>`; };
 export const ic = (n, cls = '') => `<img src="img/ic-${n}.svg" width="16" height="16" alt=""${cls ? ` class="${cls}"` : ''}>`;
 const G = { // small stroke glyphs, currentColor
   search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>', lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
@@ -69,7 +73,7 @@ const HINT = `<p class="c-hint" style="margin:0">${HINT_TXT}</p>`;
 // ---- composer. m = markers on or off. Billing row sits inside the card (CMP-09..11), the long hint line under it (CMP-01).
 export function composer({ mode = 'credits', model = 'Auto', modelKind = 'single', skill = '', web = 'off', text = '', ready = false, m = false, bal = '240 credits', status, cost = '', hint = true, locked = false, above = '', ph, sched = 'Riverside Depot — new build', pop = '', pa = false } = {}) {
   const attach = `<button type="button" class="ib" aria-label="Attach a schedule file">${ic('clip')}</button>`;
-  const modelHtml = `<button type="button" class="ch${modelKind === 'multi' ? ' on' : ''}" aria-haspopup="listbox"><span class="c-mk">${modelKind === 'multi' ? '3' : 'A'}</span>${model}${ic('chev', 'cv')}</button>`;
+  const modelHtml = `<button type="button" class="ch${modelKind === 'multi' ? ' on' : ''}" aria-haspopup="listbox">${modelKind === 'multi' ? '<span class="c-mk">3</span>' : vmk(model, model[0])}${model}${ic('chev', 'cv')}</button>`;
   const model1 = m ? pt(modelHtml, 'display:inline-flex', 'span') : modelHtml;
   const skillHtml = modelKind === 'multi' ? '' : `<button type="button" class="ch${skill ? ' on' : ''}" aria-haspopup="menu">${gl('skill')}${skill || 'Skill'}${ic('chev', 'cv')}</button>`;
   const skill1 = skillHtml && m ? nw(skillHtml, 'display:inline-flex', 'span') : skillHtml;
