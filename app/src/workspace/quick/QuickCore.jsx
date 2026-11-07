@@ -12,6 +12,7 @@ import '../../i18n/ws/w3reg.js';
 import LazyBoundary from '../../views/LazyBoundary.jsx';
 import { bestEffort } from '../../util/safe.js';
 import { getQuick } from '../logic/quick.js';
+import { p6OwnsEvent } from '../p6mode/keys.js';
 import { buildCommands, stateOf } from '../logic/commands.js';
 import * as K from '../logic/keys.js';
 import { navHistory, Z } from './QuickAccess.jsx';
@@ -83,6 +84,7 @@ export default function QuickAccess({ app, v }) {
     const onKey = (e) => {
       const a = appRef.current;
       if (!a.state.ready || e.isComposing) return;
+      if (p6OwnsEvent(e)) return; // P6 Mode: the menu bar's one listener owns these keys (PM-020)
       if (e.target && e.target.closest && e.target.closest('[data-wq-capture]')) return; // a key-capture field records the key, it does not run it
       const combo = K.fromEvent(e, platform);
       if (!combo) return;
