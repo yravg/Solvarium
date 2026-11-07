@@ -29,7 +29,7 @@ export const mk = (s, q) => (q ? s.replace(new RegExp(`(${q})`, 'ig'), '<mark>$1
 // ---------------------------------------------------------------- page parts
 export const row = (t, d, ctl = '', o = {}) => `<div class="s-r${o.lock ? ' lk' : ''}"><div class="s-rt"><b>${t}</b>${d ? `<span>${d}</span>` : ''}${o.lock ? `<span class="s-why">${ic('lock', 12)} ${o.lock}</span>` : ''}</div><div class="s-rc">${ctl}</div></div>`;
 export const card = (title, desc, rows, o = {}) => `<section class="s-card${o.cls ? ' ' + o.cls : ''}"><div class="s-ch">${title}<span class="s-sp"></span>${o.right || ''}</div>${desc ? `<div class="s-cd">${desc}</div>` : ''}${rows}</section>`;
-export const table = (heads, rows, w = []) => `<table class="s-t"><colgroup>${heads.map((_, i) => `<col${w[i] ? ` style="width:${w[i]}px"` : ''}>`).join('')}</colgroup><thead><tr>${heads.map(h => `<th${/^(Passed|Score|Credits|Balance|Used)$/.test(h) ? ' class="num"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr${r.cls ? ` class="${r.cls}"` : ''}>${(r.c || r).map((c, i) => `<td class="${/^(Passed|Score|Credits|Balance|Used)$/.test(heads[i]) ? 'num' : ''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+export const table = (heads, rows, w = []) => `<table class="s-t"><colgroup>${heads.map((_, i) => `<col${w[i] ? ` style="width:${w[i]}px"` : ''}>`).join('')}</colgroup><thead><tr>${heads.map((h, i) => `<th${/^(Passed|Score|Credits|Balance|Used)$/.test(h) ? ' class="num"' : ''}${w[i] ? ` style="width:${w[i]}px"` : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr${r.cls ? ` class="${r.cls}"` : ''}>${(r.c || r).map((c, i) => `<td class="${/^(Passed|Score|Credits|Balance|Used)$/.test(heads[i]) ? 'num' : ''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 // markers (board-anatomy.md): outline + tag on the element; the Exists / Missing note goes in `pn` where it reads best
 export const nw = (inner, style = '') => `<div class="isnew" style="${style}">${NEW}${inner}</div>`;
 export const pt = (inner, style = '') => `<div class="part" style="${style}">${PART}${inner}</div>`;
@@ -76,13 +76,13 @@ const aside = ({ must, motion, stories, where }) => `<div class="aside">
 </div>`;
 
 /** One board. views: [{ id, label, html }]; refs: { note, shots: [{ n, cap }] } (crops in project/ref/crops). Returns the exported array item. */
-export function mkBoard({ id, slug, title, name, ext, lives, views, side, refs, start, grow = 0 }) {
-  const s = start || views[0].id, shots = refs.shots, rows = Math.ceil(shots.length / 3), h = 1600 + 64 + rows * 330 + grow;
+export function mkBoard({ id, slug, title, name, ext, lives, views, side, refs, start, grow = 0, wh = 0 }) {
+  const s = start || views[0].id, shots = refs.shots, rows = Math.ceil(shots.length / 3), h = 1600 + 64 + rows * 330 + grow + wh;
   side.stories.forEach(([sid, st, tx, today, miss, src]) => STORIES.push({ id: sid, st, t: tx, today, miss, src, board: id }));
   const hd = `<div class="hd"><div class="hdt"><span class="ey"><span class="tier">SETTINGS</span>${id} · CHS · ${name.toUpperCase()}</span><h1 class="ttl">${title}</h1><p class="ext"><b>Extends:</b> ${ext}</p><p class="ext">Lives in: ${lives}</p></div>${views.length < 2 ? '' : `<div class="vw vs" role="group" aria-label="States">${views.map(v => `<button type="button" aria-pressed="{{is_${v.id}}}" onClick="{{go_${v.id}}}">${v.label}</button>`).join('')}</div>`}</div>`;
   const swaps = views.map((v, i) => `<sc-if value="{{is_${v.id}}}" hint-placeholder-val="{{ ${i === views.findIndex(x => x.id === s) ? 'true' : 'false'} }}">${v.html}</sc-if>`).join('\n');
   const refHtml = `<section class="refs" style="height:${rows * 330 + 40}px"><h3>Reference: the original UI <span>${refs.note}</span></h3><div class="refg">${shots.map(r => `<figure><img src="ref/crops/ref-${r.n}.png" alt="${r.cap}" loading="lazy"><figcaption>${r.cap}</figcaption></figure>`).join('')}</div></section>`;
-  const body = `<div class="board" style="height:${h}px">${hd}<div class="rw"><div class="win">\n${swaps}\n</div>${aside(side)}</div>${refHtml}</div>`;
+  const body = `<div class="board" style="height:${h}px">${hd}<div class="rw"><div class="win"${wh ? ` style="height:${1340 + wh}px"` : ''}>\n${swaps}\n</div>${aside(side)}</div>${refHtml}</div>`;
   const logic = `state = { v: '${s}' };\nrenderVals() {\nconst v = this.state.v;\nreturn { ${views.map(x => `is_${x.id}: v === '${x.id}', go_${x.id}: () => this.setState({ v: '${x.id}' })`).join(', ')} };\n}`;
   let html = page(`${id} ${name}`, body, logic, 1640, h);
   html = html.replace('<link rel="stylesheet" href="alice.css">', '<link rel="stylesheet" href="alice.css">\n<link rel="stylesheet" href="settings.css">');
