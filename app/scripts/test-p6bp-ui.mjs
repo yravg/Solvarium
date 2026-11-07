@@ -12,9 +12,9 @@ const T = (id) => '[data-testid="' + id + '"]';
 const TABS = [
   ['general', 'general', 'p6bp-general'],
   ['status', 'status', 'p6bp-status'],
-  ['resources', 'assign', 'p6bp-resources'],
-  ['preds', 'pred', 'p6bp-predecessors'],
-  ['succs', 'succ', 'p6bp-successors'],
+  ['resources', 'resources', 'p6bp-resources'],
+  ['preds', 'preds', 'p6bp-predecessors'],
+  ['succs', 'succs', 'p6bp-successors'],
   ['codes', 'codes', 'p6bp4-codes'],
   ['discussion', 'discussion', 'p6bp-discussion'],
   ['expenses', 'expenses', 'p6bp-expenses'],
@@ -40,7 +40,7 @@ async function bpGo(k) {
     const b = document.querySelector('[data-testid="' + id + '"]');
     if (!b) return false;
     const r = b.getBoundingClientRect();
-    const h = document.elementFromPoint(r.x + Math.min(8, r.width / 2), r.y + r.height / 2);
+    const h = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
     return !!h && b.contains(h);
   }, 'bp-tab-' + k);
   if (seen) { await pg.click(T('bp-tab-' + k)); return; }
@@ -67,8 +67,7 @@ try {
   await pg.waitForTimeout(200);
   ok((await pg.inputValue(T('p6bp-id'))) === 'A7', 'header Activity ID is A7');
 
-  await pg.locator('.ws-bp-tabs').click({ button: 'right', position: { x: 8, y: 8 } });
-  await pg.click(T('bp-menu-custom'));
+  await pg.click(T('bp-menu'));
   await pg.locator(T('bp-menu-p6')).scrollIntoViewIfNeeded();
   await pg.click(T('bp-menu-p6'));
   await pg.waitForSelector(T('p6bp-tabs-dlg'));
@@ -109,7 +108,7 @@ try {
 
   await pg.evaluate(() => window.__wsApp.wsApi().select(['A7']));
   await pg.waitForTimeout(150);
-  await bpGo('pred');
+  await bpGo('preds');
   await pg.locator('.ws-bp-body').click({ button: 'right' });
   await pg.click(T('p6bp-columns'));
   await pg.waitForSelector(T('p6bp-cols-dlg'));

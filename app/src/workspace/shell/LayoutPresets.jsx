@@ -3,12 +3,16 @@
 // "Save current as template" (what is open now, saved under a name) and rename / delete of the user's own.
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { tr } from '../../i18n/index.js';
-import { getPanels } from '../logic/panels.js';
+import { tr, addStrings } from '../../i18n/index.js';
+import p6bp10 from '../../i18n/ws/p6bp10.js';
+import { parsePlf } from '../../io/plf.js';
+import { layoutFromPlf, layoutPatchFromPlf } from '../../io/plfLayout.js';
+import { getPanels, BOTTOM_TABS } from '../logic/panels.js';
 import { setRibbon, readRibbon } from '../logic/ribbonPref.js';
 import { LAYOUTS, layoutPatch, snapshot, saveCustom, renameCustom, deleteCustom, readCustom, writeCustom } from '../logic/layoutPresets.js';
 import { G } from './glyphs.jsx';
 import { bestEffort } from '../../util/safe.js';
+addStrings(p6bp10); // the menu can open before the late string chunk arrives
 
 const KEY = 'airl.ws.layout';
 const store = () => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch (e) { return null; } };
@@ -25,24 +29,59 @@ export default function LayoutPresets({ app, tabs }) {
   const [open, setOpen] = React.useState(null); // { x, y } or null
   const [custom, setCustom] = React.useState(() => readCustom(store()));
   const [form, setForm] = React.useState(null); // { id: '' (new) | template id (rename), name, error } or null
-  const btn = React.useRef(null), menu = React.useRef(null);
+  const btn = React.useRef(null), menu = React.useRef(null), fileRef = React.useRef(null);
   const saved = React.useRef(null);
-  const apply = (id) => {
-    const patch = layoutPatch(id, custom);
+  const picking = React.useRef(false);
+  const [impErr, setImpErr] = React.useState('');
+  const applyPatch = (id, patch) => {
     if (!patch) return;
     const P = getPanels();
     if (id === 'presenting' && !saved.current) saved.current = { ...remember(), tab: app.state.tab, prev: cur }; // Esc brings back the panels and the layout name from before
     P.patch('nav', patch.nav);
-    P.patch('bottom', patch.bottom);
-    // The dock paints byView[screen], which still names the last tab, so the layout tab never showed.
-    if (patch.bottom && patch.bottom.tab) P.patchView('bottom', patch.tab || app.state.tab, { tab: patch.bottom.tab });
+    const b = patch.bottom || {};
+    const view = patch.tab || app.state.tab;
+    if (b.panel === 'p6') {
+      const { tab, display, ...rest } = b;
+      P.patch('bottom', { ...rest, panel: 'p6' });
+      const curB = P.get('bottom');
+      if (tab || display) P.patch('bottom', { p6: { ...curB.p6, ...(tab ? { tab } : {}), ...(display ? { display } : {}) } });
+    } else {
+      const classic = b.tab && BOTTOM_TABS.includes(b.tab);
+      P.patch('bottom', classic ? { ...b, panel: 'classic' } : b);
+      if (b.tab) P.patchView('bottom', view, { tab: b.tab });
+    }
     P.patch('insp', patch.insp);
     setRibbon(patch.ribbon);
     if (patch.gantt && app.setState) app.setState(s => ({ gantt: { ...(s.gantt || {}), ...patch.gantt } }));
-    else if (app.setState && String((app.state.gantt || {}).layoutId || '').startsWith('p6-')) app.setState(s => ({ gantt: { ...(s.gantt || {}), layCols: [], layoutId: null, bandPalette: 'p6' } }));
-    try { sessionStorage.setItem(KEY, id); } catch (e) { bestEffort('layout pill: session storage blocked')(e); }
-    setCur(id); close();
+    else if (id && app.setState && String((app.state.gantt || {}).layoutId || '').startsWith('p6-')) app.setState(s => ({ gantt: { ...(s.gantt || {}), layCols: [], layoutId: null, bandPalette: 'p6' } }));
+    if (id) {
+      try { sessionStorage.setItem(KEY, id); } catch (e) { bestEffort('layout pill: session storage blocked')(e); }
+      setCur(id);
+    }
+    close();
     if (app.state.tab !== patch.tab && tabs[patch.tab]) tabs[patch.tab].onClick();
+  };
+  const apply = (id) => applyPatch(id, layoutPatch(id, custom));
+  const showErr = (code) => {
+    setImpErr(code);
+    const r = btn.current && btn.current.parentNode && btn.current.parentNode.getBoundingClientRect();
+    if (r) setOpen({ x: r.left, y: r.bottom + 4 });
+  };
+  const onFile = (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    picking.current = false;
+    if (!f) return;
+    if (f.size > 5 * 1024 * 1024) { showErr('big'); return; }
+    f.arrayBuffer().then((buf) => {
+      const parsed = parsePlf(new Uint8Array(buf));
+      const layout = layoutFromPlf(parsed);
+      if (parsed.error || layout.error) { showErr(parsed.error && /5 MB/.test(parsed.error) ? 'big' : 'err'); return; }
+      const patch = layoutPatchFromPlf(layout);
+      if (!patch) { showErr('err'); return; }
+      setImpErr('');
+      applyPatch('', patch);
+    }).catch(() => showErr('err'));
   };
   const close = () => { setOpen(null); setForm(null); };
   const persist = (list) => { setCustom(list); writeCustom(store(), list); };
@@ -69,6 +108,11 @@ export default function LayoutPresets({ app, tabs }) {
     setCur(s.prev);
     if (s.tab && s.tab !== app.state.tab && tabs[s.tab]) tabs[s.tab].onClick();
   };
+  React.useEffect(() => { // a cancelled file dialog never fires change; drop the guard once the window is back
+    const up = () => { if (picking.current) setTimeout(() => { picking.current = false; }, 400); };
+    window.addEventListener('focus', up);
+    return () => window.removeEventListener('focus', up);
+  }, []);
   React.useEffect(() => { // Presenting also hides the 48 px rail and the folded inspector strip (shell-common.css [data-presenting])
     document.documentElement.toggleAttribute('data-presenting', cur === 'presenting');
     return () => document.documentElement.removeAttribute('data-presenting');
@@ -90,7 +134,7 @@ export default function LayoutPresets({ app, tabs }) {
   }, [cur, app.state.tab]);
   React.useEffect(() => {
     if (!open) return undefined;
-    const away = (e) => { if (!(menu.current && menu.current.contains(e.target)) && !(btn.current && btn.current.contains(e.target))) close(); };
+    const away = (e) => { if (picking.current) return; if (!(menu.current && menu.current.contains(e.target)) && !(btn.current && btn.current.contains(e.target))) close(); };
     document.addEventListener('pointerdown', away);
     return () => document.removeEventListener('pointerdown', away);
   }, [open]);
@@ -101,6 +145,7 @@ export default function LayoutPresets({ app, tabs }) {
   const row = (id, label, tip) => <button type="button" role="menuitem" className={'export-item' + (cur === id ? ' on' : '')} data-testid={(LAYOUTS.some(p => p.id === id) ? 'hdr-preset-' : 'hdr-layout-') + id} title={tip} onClick={() => apply(id)}>{label}</button>;
   return (
     <div className="hdr-layouts" role="group" aria-label={tr('ws.v3q.layouts')} data-testid="hdr-layouts">
+      <input ref={fileRef} type="file" accept=".plf" hidden data-testid="hdr-layout-import-file" aria-label={tr('ws.p6bp10.import')} onChange={onFile} />
       <button type="button" className="lay-cur" data-testid="hdr-layouts-next" title={tr('ws.v3q.lay_next')} onClick={next}>{curName || tr('ws.v3q.lay_none')}</button>
       <button type="button" ref={btn} className="lay-one" data-testid="hdr-layouts-open" aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'} title={tr('ws.v3q.layouts') + (curName ? ' · ' + curName : '')} aria-label={tr('ws.v3q.layouts')} onClick={() => { if (open) { close(); return; } const r = btn.current.parentNode.getBoundingClientRect(); setOpen({ x: r.left, y: r.bottom + 4 }); }}><G n="chevd" s={12} /></button>
       {open ? createPortal(
@@ -123,6 +168,8 @@ export default function LayoutPresets({ app, tabs }) {
               {form.error ? <div className="lay-err" role="alert" data-testid="hdr-layout-error">{tr('ws.v3q.lay_err_' + form.error)}</div> : null}
             </form>
           ) : <button type="button" role="menuitem" className="export-item" data-testid="hdr-layout-save" onClick={() => setForm({ id: '', name: '', error: '' })}>{tr('ws.v3q.lay_save')}</button>}
+          <button type="button" role="menuitem" className="export-item" data-testid="hdr-layout-import" onClick={() => { setImpErr(''); picking.current = true; if (fileRef.current) fileRef.current.click(); }}>{tr('ws.p6bp10.import')}</button>
+          {impErr ? <div className="lay-err" role="alert" data-testid="hdr-layout-import-error">{tr('ws.p6bp10.import_' + impErr)}</div> : null}
         </div>, document.body) : null}
     </div>
   );

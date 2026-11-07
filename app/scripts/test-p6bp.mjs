@@ -19,19 +19,18 @@ const ORDER = ['general', 'status', 'resources', 'preds', 'succs', 'codes', 'dis
 eq(T.ACTIVITY.map(t => t.id), ORDER, 'eighteen tabs in the P6 Customize order');
 eq(T.ACTIVITY.filter(t => t.hidden).map(t => t.id), ['tasks', 'cmdocs'], 'Tasks and Contract Management Docs are off by default');
 ok(T.ACTIVITY.every(t => t.icon && t.id), 'each tab has an icon');
-eq(T.dockStrip(T.DEFAULT_DISPLAY), P.BOTTOM_TABS, 'the untouched dock still lists the twelve shell tabs, histogram last among the old set');
-
-eq([T.canonTab('pred'), T.canonTab('succ'), T.canonTab('assign'), T.canonTab('general'), T.canonTab('status'), T.canonTab('resources')],
-  ['preds', 'succs', 'resources', 'general', 'status', 'histogram'], 'stored ids: pred/succ/assign/general/status map forward, resources is the histogram');
-eq(P.sanitize({ bottom: { tab: 'assign', open: true } }).bottom.tab, 'assign', 'a stored assign opens the activity Resources tab (the shell id the body already paints)');
-eq(T.canonTab(P.sanitize({ bottom: { tab: 'assign' } }).bottom.tab), 'resources', 'that shell id is the P6 Resources tab');
-eq(P.sanitize({ bottom: { tab: 'preds' } }).bottom.tab, 'pred', 'the new predecessors id is accepted and opens the existing body');
-eq(P.sanitize({ bottom: { tab: 'succs' } }).bottom.tab, 'succ', 'the new successors id is accepted');
-eq(P.sanitize({ bottom: { tab: 'histogram' } }).bottom.tab, 'resources', 'histogram is the internal id; the shell still calls the tab resources');
-eq(P.sanitize({ bottom: { tab: 'resources' } }).bottom.tab, 'resources', 'an old stored resources tab still opens the histogram');
-eq(T.canonTab(P.sanitize({ bottom: { tab: 'resources' } }).bottom.tab), 'histogram', 'and that shell id means the histogram, not the activity Resources tab');
+eq(T.dockStrip(T.DEFAULT_DISPLAY), T.DEFAULT_DISPLAY, 'Activity Details lists its own tabs; the twelve shell tabs stay on the old panel');
+ok(!T.dockStrip(T.DEFAULT_DISPLAY).some(id => id === 'pred' || id === 'assign'), 'old dock ids are not rewritten onto the Activity Details strip');
+{
+  const stored = P.sanitize({ bottom: { tab: 'assign', open: true } }).bottom;
+  eq([stored.panel, stored.tab], ['classic', 'assign'], 'a stored assign opens the old Bottom panel on Assignments');
+}
+eq(P.sanitize({ bottom: { tab: 'preds' } }).bottom.p6.tab, 'preds', 'a P6 predecessors id is stored on Activity Details');
+eq(P.sanitize({ bottom: { tab: 'preds' } }).bottom.panel, 'p6', 'a P6-only id opens Activity Details');
+eq(P.sanitize({ bottom: { tab: 'succs' } }).bottom.p6.tab, 'succs', 'a P6 successors id is stored on Activity Details');
+eq([P.sanitize({ bottom: { tab: 'resources' } }).bottom.panel, P.sanitize({ bottom: { tab: 'resources' } }).bottom.tab], ['classic', 'resources'], 'an old stored resources tab opens the histogram on the old panel');
 const fresh = P.sanitize(null).bottom;
-eq([fresh.open, fresh.tab], [false, 'report'], 'first open is unchanged: closed, on Report');
+eq([fresh.open, fresh.tab, fresh.panel], [false, 'report', 'p6'], 'first open is closed, the old tab memory is Report, and Activity Details is the panel');
 eq(fresh.display, T.DEFAULT_DISPLAY, 'the display list starts as the five tabs the dock already shows, in that order');
 eq(T.DEFAULT_DISPLAY, ['preds', 'succs', 'resources', 'general', 'status'], 'not the P6 default; that set is the Customize Default button');
 
@@ -77,7 +76,7 @@ eq([T.neighborActivity(rows, 'B', -1), T.neighborActivity(rows, 'B', 1), T.neigh
 const proj = { activities: [{ id: 'A', name: 'A' }], code: 'PRJ', name: 'Long name' };
 eq([T.headerLocked(proj, []), T.headerLocked(proj, ['A', 'B']), T.headerLocked(proj, ['W']), T.headerLocked(proj, ['A'])], [true, true, true, false], 'no selection, several rows, or a WBS band locks the header; one activity does not');
 eq(T.projectShort(proj), 'PRJ', 'the Project box is the project short name');
-eq(T.menuFor('pred').columns && T.menuFor('succ').columns && T.menuFor('assign').columns && !T.menuFor('general').columns && !T.menuFor('report').columns, true, 'Customize Columns is on the grid tabs only');
+eq(T.menuFor('preds').columns && T.menuFor('succs').columns && T.menuFor('resources').columns && !T.menuFor('general').columns && !T.menuFor('report').columns, true, 'Customize Columns is on the Activity Details grid tabs only');
 
 const src = { activities: [{ id: 'A', name: 'Old', preds: [] }, { id: 'B', name: 'B', preds: [{ id: 'A', type: 'FS', lag: 1 }] }], ext: { F49: { values: { A: { u: 1 } } } } };
 const renamed = I.editActivity(src, 'A', 'id', 'A2');

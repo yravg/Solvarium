@@ -13,5 +13,6 @@ import e4 from './e4.js'; // help-wave-E4
 import acurisk from './acurisk.js';
 import aicap from './aicap.js'; // AI Capabilities on the Models page
 import gds from './gds.js'; // Google Drive and Sheets (F188)
-const ALL = [rpt, srisk, sscript, sproject, a11yAudit, asst, datatransfer, props, hwd, e4, acurisk, aicap, gds];
+import p6bp10 from './p6bp10.js'; // Import a P6 layout file
+const ALL = [rpt, srisk, sscript, sproject, a11yAudit, asst, datatransfer, props, hwd, e4, acurisk, aicap, gds, p6bp10];
 export default { en: Object.assign({}, ...ALL.map(m => m.en)), id: Object.assign({}, ...ALL.map(m => m.id)) };

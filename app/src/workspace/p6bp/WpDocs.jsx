@@ -7,6 +7,7 @@ import { panelLocked, selectedActivity } from './generalStatus.js';
 import { projectShort } from './tabs.js';
 import { DOC_COLS, EXT, removeDoc, rowOf } from './w5.js';
 import { addDocFields, detailFields, docGroups, launchUrl, projectBand } from './w13b.js';
+import Confirm from './Confirm.jsx';
 
 addStrings(strings);
 addStrings(extra);
@@ -39,6 +40,7 @@ export default function WpDocs({ app }) {
   const [err, setErr] = useState('');
   const [details, setDetails] = useState(false);
   const [win, setWin] = useState(false);
+  const [ask, setAsk] = useState(false);
   const cur = docs.find((d) => d.id === pick) || null;
   const view = cur ? detailFields(cur) : null;
   const band = projectBand(projectShort(app.project), docs);
@@ -55,10 +57,11 @@ export default function WpDocs({ app }) {
     <div className="ws-bp-main" data-testid="p6bp-wpdocs" style={{ padding: 8 }}>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8, alignItems: 'end' }}>
         <button type="button" className="btn sm" disabled={locked} data-testid="p6bp-doc-assign-open" onClick={() => setWin(true)}>{tr('ws.p6bp5.assign')}</button>
-        <button type="button" className="btn sm" disabled={locked || !pick} data-testid="p6bp-doc-remove" onClick={() => { if (act) { const next = removeDoc(bag, act.id, pick); if (next) api.setExt(EXT, next, tr('ws.p6bp5.remove')); setPick(''); setDetails(false); } }}>{tr('ws.p6bp5.remove')}</button>
+        <button type="button" className="btn sm" disabled={locked || !pick} data-testid="p6bp-doc-remove" onClick={() => setAsk('wpdocs.remove')}>{tr('ws.p6bp5.remove')}</button>
         <button type="button" className="btn sm" disabled={locked || !pick} data-testid="p6bp-doc-details-btn" onClick={() => setDetails(true)}>{tr('ws.p6bp5.details')}</button>
       </div>
       {err ? <p role="alert" data-testid="p6bp-doc-err">{tr(err)}</p> : null}
+      {ask ? <Confirm action={ask} onAnswer={(yes) => { setAsk(false); if (yes && act) { const next = removeDoc(bag, act.id, pick); if (next) api.setExt(EXT, next, tr('ws.p6bp5.remove')); setPick(''); setDetails(false); } }} /> : null}
       <table>
         <thead><tr>{DOC_COLS.map((c) => <th key={c.field} scope="col">{tr(c.key)}</th>)}</tr></thead>
         {docGroups(docs).map((g) => (

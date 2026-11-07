@@ -4,6 +4,7 @@ import { addStrings } from '../../i18n/index.js';
 import pack from '../../i18n/ws/p6bp3.js';
 import Grid from './Grid.jsx';
 import { linkRows, editRelation, assignRelation, removeRelation, assignGroups } from './links.js';
+import Confirm from './Confirm.jsx';
 
 addStrings(pack);
 
@@ -71,6 +72,7 @@ export default function Links({ api, side = 'pred', gridId, prefKey, testId }) {
   const { project, act, locked } = useAct(api);
   const [picked, setPicked] = useState(null);
   const [dlg, setDlg] = useState(false);
+  const [ask, setAsk] = useState(false);
   const [note, setNote] = useState('');
   const raw = act ? linkRows(project, act.id, side === 'succ' ? 'succ' : 'pred', api.cpm ? api.cpm() : null) : [];
   const rows = raw.map(r => ({ ...r, key: r.pred + '>' + r.succ + ':' + r.type }));
@@ -112,12 +114,13 @@ export default function Links({ api, side = 'pred', gridId, prefKey, testId }) {
       {!act ? <p role="status">{t('ws.p6bp3.need_one')}</p> : null}
       <div role="toolbar" aria-label={t('ws.p6bp3.grid_' + which)} style={bar}>
         <button type="button" className="btn sm" disabled={locked} onClick={() => setDlg(true)}>{t('ws.p6bp3.assign')}</button>
-        <button type="button" className="btn sm" disabled={locked || !row} onClick={() => { if (commit(removeRelation(project, row.pred, row.succ, row.type), t('ws.p6bp3.commit_unlink'))) setPicked(null); }}>{t('ws.p6bp3.remove')}</button>
+        <button type="button" className="btn sm" disabled={locked || !row} data-testid="p6bp-link-remove" onClick={() => setAsk('links.remove')}>{t('ws.p6bp3.remove')}</button>
         <button type="button" className="btn sm" disabled={!row} onClick={() => api.select([row.actId])}>{t('ws.p6bp3.goto')}</button>
       </div>
       <Grid api={api} gridId={catalogue} prefKey={prefKey || catalogue} menuKey={'ws.p6bp3.grid_' + which} rows={rows} fields={fields} picked={picked} onPick={setPicked} disabled={locked} testId={(testId || ('p6bp-' + which)) + '-grid'} />
       {note ? <p role="status">{note}</p> : null}
       {dlg && act ? <AssignDialog api={api} project={project} act={act} side={side === 'succ' ? 'succ' : 'pred'} commit={commit} onClose={() => setDlg(false)} /> : null}
+      {ask && row ? <Confirm action={ask} onAnswer={(yes) => { setAsk(false); if (yes && commit(removeRelation(project, row.pred, row.succ, row.type), t('ws.p6bp3.commit_unlink'))) setPicked(null); }} /> : null}
     </div>
   );
 }
