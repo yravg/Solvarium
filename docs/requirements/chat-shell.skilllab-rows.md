@@ -1,8 +1,8 @@
 # Chat shell: Skill Lab coverage rows (CH15-CH17)
 
-Rows CHS-300 to CHS-331, one per story on the Skill Lab boards (owner decision 10, 2026-11-07). Generated from `docs/design/chat-shell-canvas/boards-skilllab.mjs`; do not edit by hand. Source for every row: OWN (owner direction) with the code area named under Exists. Sample: project Riverside Depot, user Rina, org Riverside Build Co. Per-skill pass rates, versions and costs on the boards are samples; the agent-wide eval counts come from `app/src/agent/versions/ratchet.json`.
+Rows CHS-300 to CHS-333, one per story on the Skill Lab boards (owner decision 10, 2026-11-07). Generated from `docs/design/chat-shell-canvas/boards-skilllab.mjs`; do not edit by hand. Source for every row: OWN (owner direction) with the code area named under Exists. Sample: project Riverside Depot, user Rina, org Riverside Build Co. Per-skill pass rates, versions and costs on the boards are samples; the agent-wide eval counts come from `app/src/agent/versions/ratchet.json`.
 
-Totals: 26 rows, 3 built, 14 partial, 9 new.
+Totals: 30 rows, 3 built, 14 partial, 13 new.
 
 Decided 2026-11-07 (Round 3): skills never auto-apply after training, a person promotes; promotion gate = not below the current Production version and at or above the ratchet floor (both numbers shown, no fixed 90 %); organisation memory is edited by admins, read and suggested by members; Jev sees text only when the organisation turns on Share text with Jev (names removed), default off, cost per run shown.
 
@@ -24,6 +24,8 @@ Rule kept on every board: the model never edits the schedule directly; every edi
 | CHS-315 | CH16 | Partial | Eval run: pass rate and misses | Accuracy benchmark per model. | per-skill run | Read in code (Accuracy benchmark per model.); the missing part drawn with the PARTIAL tag. |
 | CHS-316 | CH16 | New | Side by side: two versions or two models | - | - | Not in code: grep of app/src/agent finds no equivalent; drawn with the NEW tag. |
 | CHS-317 | CH16 | Partial | Versions with a diff | versions/ snapshots of the agent pack with log.json. | per-skill versions and a diff view | Read in code (versions/ snapshots of the agent pack with log.json.); the missing part drawn with the PARTIAL tag. |
+| CHS-318 | CH16 | New | Case trace: steps on a timeline with each step input and output | - | - | Not in code: grep of app/src/agent finds no equivalent; drawn with the NEW tag. |
+| CHS-319 | CH16 | New | Expected against actual, checks with reasons and evidence, suggested edit | - | - | Not in code: grep of app/src/agent finds no equivalent; drawn with the NEW tag. |
 | CHS-320 | CH17 | Partial | Training agent: plan, runs, cost | train-apply.mjs, liveTrain.js proposeAndMaybeApply. | in-app plan and runs list | Read in code (train-apply.mjs, liveTrain.js proposeAndMaybeApply.); the missing part drawn with the PARTIAL tag. |
 | CHS-321 | CH17 | Partial | Lessons from accepted proposals | airl.agent.lessons.v1, agent/memory. | a lessons list with source | Read in code (airl.agent.lessons.v1, agent/memory.); the missing part drawn with the PARTIAL tag. |
 | CHS-322 | CH17 | New | Consent before a chat is used as an example | - | - | Not in code: grep of app/src/agent finds no equivalent; drawn with the NEW tag. |
@@ -36,3 +38,5 @@ Rule kept on every board: the model never edits the schedule directly; every edi
 | CHS-329 | CH17 | Partial | Promotion gate: not below Production and at or above the ratchet floor | ratchet.json never lowers a floor. | gate screen showing both numbers | Read in code (ratchet.json never lowers a floor.); the missing part drawn with the PARTIAL tag. |
 | CHS-330 | CH17 | Partial | Rollback to an earlier version | liveTrain.rollback(id) in Node. | a button and per-skill rollback | Read in code (liveTrain.rollback(id) in Node.); the missing part drawn with the PARTIAL tag. |
 | CHS-331 | CH17 | New | Jev text sharing: organisation setting, off by default, names removed, cost per run | - | - | Not in code: grep of app/src/agent finds no equivalent; drawn with the NEW tag. |
+| CHS-332 | CH16 | New | Score change from the last version: before, after, delta, per-case strip, per-check chart | - | - | Not in code: grep of app/src/agent finds no equivalent; drawn with the NEW tag. |
+| CHS-333 | CH16 | New | Edit view: each change with its reason, target case and re-run movement | - | - | Not in code: grep of app/src/agent finds no equivalent; drawn with the NEW tag. |
