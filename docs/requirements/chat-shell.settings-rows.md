@@ -1,0 +1,96 @@
+# Chat shell: Settings coverage rows (CH07-CH14)
+
+Rows CHS-200 to CHS-295, one per story on the Settings boards. Status: built (exists in the app today), partial (exists, part missing), new (not built). Check for every row: the story is drawn in the board window with its NEW / PARTIAL tag, listed in the board's Stories card, and the canvas lint passes (`lint_boards.mjs project --after-only`, CH07-CH14 ok). The Models tab control map is at the end.
+
+| Code | Board | Requirement | Today in app | Still missing | Status |
+|------|-------|-------------|--------------|---------------|--------|
+| CHS-200 | CH07 | Settings as a full page with Back to app | avatar SettingsMenu in app/src/views/Header.jsx (popover). | full page and route #tab=settings | partial |
+| CHS-201 | CH07 | Search box with Ctrl + F that searches every row | - | - | new |
+| CHS-202 | CH07 | Grouped nav with OPTIONAL / BETA badges and update dot | - | - | new |
+| CHS-203 | CH07 | Scope bar: Personal, organisation or project | - | - | new |
+| CHS-204 | CH07 | General page holds the avatar menu rows (Undo and saving, Sheet ask, Learned export) | SaveSettings.jsx, SheetPick.jsx. | page layout and search | partial |
+| CHS-205 | CH07 | Language and Theme move here from the Home side menu | HomeTab.jsx side menu EN / ID and Theme. | rows in Settings; the side menu keeps shortcuts | partial |
+| CHS-206 | CH07 | Account, Agent access (F173), Team settings and Help rows open the existing screens | Header.jsx settings-panel. | - | built |
+| CHS-210 | CH08 | Checklist page with list left and detail right | - | - | new |
+| CHS-211 | CH08 | SETUP and MILESTONES groups with n/N counters | - | - | new |
+| CHS-212 | CH08 | Detail panel: title, Done state, text, picture, action | - | - | new |
+| CHS-213 | CH08 | Home “!” setup box shows progress and opens this page | - | - | new |
+| CHS-214 | CH08 | The existing four steps become checklist items | app/src/onboarding/checklist.js: import, level, optimise, ask the agent. | model, compare, invite, integrate steps and Settings page | partial |
+| CHS-215 | CH08 | All set state and Hide checklist | - | - | new |
+| CHS-220 | CH09 | Provider list split into Set up and Add connection | ModelSetupTab.jsx (ProviderRow, models-health). | - | built |
+| CHS-221 | CH09 | Provider card fields: Base URL, API key, Model, Custom id | ModelSetupTab.jsx ProviderCard. | scope (Personal / organisation) and the Settings page | partial |
+| CHS-222 | CH09 | API key is write-only; blank keeps it | ProviderCard placeholder “saved · hint — blank keeps it”. | - | built |
+| CHS-223 | CH09 | Key storage line, Keep key select, Forget key (static build) | ProviderCard, keyStore (QA-07). | - | built |
+| CHS-224 | CH09 | Model select with Custom id…, Model saved, models available | ProviderCard. | - | built |
+| CHS-225 | CH09 | Test result, Test chat answer and error alerts | ProviderCard t / ping. | - | built |
+| CHS-226 | CH09 | Save & test, Save, Use for chat, Disconnect | ProviderCard acts. | - | built |
+| CHS-227 | CH09 | Claude (login): Connect, no base URL or key | ProviderCard cli branch. | - | built |
+| CHS-228 | CH09 | Local hosts panel (add, remove) | HostsPanel, local server only. | - | built |
+| CHS-229 | CH09 | “How chat is paid” banner linking to Billing & credits | - | - | new |
+| CHS-230 | CH09 | 12 provider presets with their notes | app/src/agent/models.js PROVIDER_PRESETS. | - | built |
+| CHS-240 | CH10 | Skedy: Answer with, Model, Agent apply | ModelSetupTab.jsx AgentsPane. | - | built |
+| CHS-241 | CH10 | Detected local agents with Refresh | AgentsPane (local server only). | - | built |
+| CHS-242 | CH10 | Claude Code switch and model | AgentsPane cc row. | - | built |
+| CHS-243 | CH10 | Skedy’s team: Memory and Mention | AgentRow, roster.js (26 agents). | - | built |
+| CHS-244 | CH10 | Task assignment table | OrchPane. | - | built |
+| CHS-245 | CH10 | Fallback order: reorder, remove, add | OrchPane. | - | built |
+| CHS-246 | CH10 | Paused notice and Allow now | OrchPane pause(). | - | built |
+| CHS-247 | CH10 | Accuracy benchmark, scores, misses | ModelSetupTab.jsx tab bench. | - | built |
+| CHS-248 | CH10 | Solvers table | ModelSetupTab.jsx tab solvers. | - | built |
+| CHS-249 | CH10 | Readiness checks | models-readiness block, state/agentChat.js. | - | built |
+| CHS-250 | CH10 | Header model readout opens Settings | Header.jsx model-readout-panel “Model setup…”. | target is Settings › AI Provider Accounts | partial |
+| CHS-251 | CH10 | Orchestration rows for credits vs key fallback | - | - | new |
+| CHS-260 | CH11 | Default model with Auto | - | - | new |
+| CHS-261 | CH11 | Composer options: chip, cost hint, Compare columns | - | - | new |
+| CHS-262 | CH11 | Skills list with toggles and Add skill | - | - | new |
+| CHS-263 | CH11 | History and retention | agent/sessions.js store, cap 200, SessionRail. | retention select, export and delete all | partial |
+| CHS-264 | CH11 | Web search switch | - | - | new |
+| CHS-265 | CH11 | Attachments: types and size | - | - | new |
+| CHS-266 | CH11 | Skedy Answer with and Model | ModelSetupTab.jsx AgentsPane (ChatDefault). | Auto, and this page as the one place | partial |
+| CHS-270 | CH12 | Plans Free / Pro / Team and current plan | Pricing and Billing screens, billing.* strings. | - | built |
+| CHS-271 | CH12 | Currency and provider: Xendit IDR, Paddle USD | server/billing/meta.mjs billingDetails. | - | built |
+| CHS-272 | CH12 | Credit wallets: personal and organisation | - | - | new |
+| CHS-273 | CH12 | Per-member caps | - | - | new |
+| CHS-274 | CH12 | Credit packs via Xendit QRIS, VA, e-wallet | - | - | new |
+| CHS-275 | CH12 | Usage views | AI requests used / limit / reset (Readiness). | by model, by member, wallet rows | partial |
+| CHS-276 | CH12 | Invoices, cancel at period end, Keep Pro | billing.* strings. | - | built |
+| CHS-280 | CH13 | One Integrations page with status for all | Connections menu, Add-ins tab, F173 window. | the single page | partial |
+| CHS-281 | CH13 | P6 XER, MSP XML, Excel import and export | io/ modules. | - | built |
+| CHS-282 | CH13 | Spider Project import | Spider mode. | - | built |
+| CHS-283 | CH13 | Google Drive and Sheets connections | - | - | new |
+| CHS-284 | CH13 | Agent access, MCP relay, WebMCP switch | F173Window.jsx. | - | built |
+| CHS-285 | CH13 | Add-ins | Add-ins tab. | - | built |
+| CHS-286 | CH13 | Connect, expired and disconnect states | - | - | new |
+| CHS-290 | CH14 | Update available pop-up with Later and Update now | - | - | new |
+| CHS-291 | CH14 | Updates page with check, channel and auto download | - | - | new |
+| CHS-292 | CH14 | Licences and third-party notices | - | - | new |
+| CHS-293 | CH14 | Orca upstream pin card (orca:check, UPSTREAM.json) | - | - | new |
+| CHS-294 | CH14 | Sync branch and gate before merge | - | - | new |
+| CHS-295 | CH14 | What’s new entries linked from Updates | New tab / whatsNew.js. | link from the Updates page | partial |
+
+## Models tab control map (today's Models tab, `ModelSetupTab.jsx`)
+
+| Control | Board | Row |
+|---------|-------|-----|
+| Provider list and presets | CH09 | CHS-220, CHS-230 |
+| Card fields (name, base URL, protocol) | CH09 | CHS-221 |
+| API key (write-only) | CH09 | CHS-222 |
+| Key storage line, Keep key, Forget key | CH09 | CHS-223 |
+| Model select, Custom id, Model saved, N models | CH09 | CHS-224 |
+| Test result and Test chat | CH09 | CHS-225 |
+| Save & test, Save, Use for chat, Disconnect | CH09 | CHS-226 |
+| Claude login Connect | CH09 | CHS-227 |
+| Local hosts panel (host list, Add host, rules) | CH09 | CHS-228 |
+| How chat is paid banner | CH09 | CHS-229 |
+| Skedy Answer with, Model, Agent apply | CH10 | CHS-240 |
+| Detected agents and Refresh | CH10 | CHS-241 |
+| Claude Code switch and model | CH10 | CHS-242 |
+| Skedy's team: Memory and Mention | CH10 | CHS-243 |
+| Task table | CH10 | CHS-244 |
+| Fallback order | CH10 | CHS-245 |
+| Paused notice and Allow now | CH10 | CHS-246 |
+| Benchmark | CH10 | CHS-247 |
+| Solvers | CH10 | CHS-248 |
+| Readiness | CH10 | CHS-249 |
+| Header readout "Model setup" opens Settings | CH10 | CHS-250 |
+| Billing-mode fallback rows | CH10 | CHS-251 |
