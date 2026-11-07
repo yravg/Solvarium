@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- XER write-back without a task id map keeps the source TASK values again (duration hours, constraint and type codes): an `else` in `writeBackXER` bound to the wrong `if`.
 - Remaining Labor Units date grid (P6BP-162): the Classic Schedule layout shows the remaining labor units of every activity per day, week or month under the Gantt, aligned to its rows and timescale. The numbers are read from the resource-levelled plan on screen (AIRL, or the Spider project plan when the Spider profile is active), never from plain CPM dates; an in-progress activity books only its remaining part from the data date, a completed one books nothing, and every WBS band totals its children. The Gantt options switch the grid on in any layout. Suite `test:p6bp-162`.
 - P6 alias reader (P6BP-220, D6 answer): with Use Expected Finish Dates on, an imported or edited expected finish sets the day-grid remaining duration (in progress) or duration (not started), so the schedule moves as P6's does; the Status tab drops "stored, not scheduled" on it. The P6 minute CPM now restarts a suspended activity's remaining work at its resume date (parity still refuses such a file until a P6 reference result exists). Duration type, % complete type, physical % and day-grid suspend / resume stay stored. Suite `test:p6-alias`.
 - test:cpm-minutes green again: the P6 XML parity fixture lists an unmapped Risk element, since activity codes are now read (P6BP W6).
