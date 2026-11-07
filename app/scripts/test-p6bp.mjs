@@ -5,6 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as P from '../src/workspace/logic/panels.js';
 import * as I from '../src/workspace/logic/inspector.js';
+import { bandClickPatch, selectedIds } from '../src/workspace/shell/adapter.js';
 import * as T from '../src/workspace/p6bp/tabs.js';
 import * as C from '../src/workspace/p6bp/customize.js';
 import * as K from '../src/workspace/p6bp/columns.js';
@@ -75,6 +76,11 @@ const rows = [{ id: 'W', isGroup: true }, { aid: 'A', isAct: true }, { aid: 'B',
 eq([T.neighborActivity(rows, 'B', -1), T.neighborActivity(rows, 'B', 1), T.neighborActivity(rows, 'A', -1), T.neighborActivity(rows, 'C', 1)], ['A', 'C', null, null], 'Prev / Next walks activities in visible order and skips a WBS band and an assignment row');
 const proj = { activities: [{ id: 'A', name: 'A' }], code: 'PRJ', name: 'Long name' };
 eq([T.headerLocked(proj, []), T.headerLocked(proj, ['A', 'B']), T.headerLocked(proj, ['W']), T.headerLocked(proj, ['A'])], [true, true, true, false], 'no selection, several rows, or a WBS band locks the header; one activity does not');
+const band = bandClickPatch({ gantt: { selGroup: 'W', expandLevel: null, collapsed: { W: true } } });
+eq(band.selection, null, 'a WBS band click drops the activity selection');
+eq(T.headerLocked(proj, selectedIds({ state: { selection: 'A' } })), false, 'one activity still leaves the header editable');
+eq(T.headerLocked(proj, selectedIds({ state: band })), true, 'after the band click the selection adapter locks Activity Details the same way as no selection');
+ok(readFileSync(fileURLToPath(new URL('../src/state/ganttView.js', import.meta.url)), 'utf8').includes('bandClickPatch('), 'the Gantt band click goes through that adapter patch');
 eq(T.projectShort(proj), 'PRJ', 'the Project box is the project short name');
 eq(T.menuFor('preds').columns && T.menuFor('succs').columns && T.menuFor('resources').columns && !T.menuFor('general').columns && !T.menuFor('report').columns, true, 'Customize Columns is on the Activity Details grid tabs only');
 
