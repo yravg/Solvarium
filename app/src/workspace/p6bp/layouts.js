@@ -2,6 +2,7 @@
 // Pure: applyPreset returns the previous slice so the caller can put it back. The Gantt reads layCols.
 import { progressPct } from '../../analysis/gantt/progress.js';
 import { P6_DEFAULT } from './tabs.js';
+import { P6_GLOBAL } from './p6Layouts.generated.js';
 
 const num = (v) => { const n = +v; return Number.isFinite(n) ? n : 0; };
 const show = (n) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100));
@@ -208,17 +209,20 @@ export const restorePreset = (applied) => (applied ? applied.prev : null);
 /** Shell layout list entries. layoutPatch resolves the real patch. */
 export const p6Shell = () => PRESETS.map(p => ({ id: p.id, p6: true, collapsed: true, nav: true, bottom: !!p.bottom.open, panes: ['props'], tab: 'gantt' }));
 
+/** A W7 preset or one of the 31 P6 Global layouts (P6BP-231) as a shell patch; null when unknown. */
 export function p6LayoutPatch(id) {
   const p = presetById(id);
-  if (!p) return null;
-  const bottom = p.bottom.open
-    ? { open: true, panel: 'p6', tab: p.bottom.tab, max: false, ...(p.bottom.display ? { display: p.bottom.display.slice() } : {}) }
+  const g = p ? null : P6_GLOBAL.find(x => x.id === id);
+  if (!p && !g) return null;
+  const pb = p ? p.bottom : g.bottom;
+  const bottom = pb.open
+    ? { open: true, panel: 'p6', tab: pb.tab, max: false, ...(pb.display ? { display: pb.display.slice() } : {}) }
     : { open: false };
   return {
-    id: p.id, tab: 'gantt',
+    id, tab: 'gantt',
     ribbon: { collapsed: true },
     nav: { open: true, folded: false },
     bottom, insp: { open: true, folded: false, fold: [], panes: ['props'] },
-    gantt: ganttOf(p),
+    gantt: p ? ganttOf(p) : { ...g.gantt, layCols: g.gantt.layCols.slice(), colW: { ...g.gantt.colW } },
   };
 }
