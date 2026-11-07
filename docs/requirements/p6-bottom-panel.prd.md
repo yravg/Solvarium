@@ -225,9 +225,9 @@ Priority: P0 = the frame and the five P6 default tabs; P1 = the other eleven tab
 
 | ID | Gap # | P | Requirement | Status | Acceptance | P6 evidence |
 |---|---|---|---|---|---|---|
-| P6BP-190 | — | P0 | The old dock ("Bottom panel", 12 tabs, bodies and test ids of commit 1e5d62137) stays as its own panel, unchanged. | missing | `test:p6bp-dock2` pins its tab list and bodies; `test:ws-w2` 362 green; old stored states open it unchanged; no alias from old ids to P6 ids. | owner words |
-| P6BP-191 | — | P0 | Activity Details is a separate panel and the default one; the panel open when a project was closed is restored for that project, per user. | missing | Fresh user opens Activity Details; close project A on Bottom panel, open B, reopen A: Bottom panel. | owner words |
-| P6BP-192 | — | P0 | A visible, keyboard-reachable switch between the two panels in the dock and in the floating U05 window, en + id. | missing | Tab reaches the switch; Enter / Space switches; strings in en and id. | owner words |
+| P6BP-190 | — | P0 | The old dock ("Bottom panel", 12 tabs, bodies and test ids of commit 1e5d62137) stays as its own panel, unchanged. | done | `test:p6bp-dock2` pins its tab list and bodies; `test:ws-w2` 362 green; old stored states open it unchanged; no alias from old ids to P6 ids. | owner words |
+| P6BP-191 | — | P0 | Activity Details is a separate panel and the default one; the panel open when a project was closed is restored for that project, per user. | done | Fresh user opens Activity Details; close project A on Bottom panel, open B, reopen A: Bottom panel. | owner words |
+| P6BP-192 | — | P0 | A visible, keyboard-reachable switch between the two panels in the dock and in the floating U05 window, en + id. | done | Tab reaches the switch; Enter / Space switches; strings in en and id. | owner words |
 
 ### M. P6 layout files (.plf) (owner 2026-11-07: 100% support)
 
@@ -235,8 +235,8 @@ Spec (read-only, outside the repo): PrimaveraP6 workspace `docs/p6-layout/` (`pl
 
 | ID | Gap # | P | Requirement | Status | Acceptance | P6 evidence |
 |---|---|---|---|---|---|---|
-| P6BP-300 | — | P0 | Lossless .plf reader and writer (paren format and TSLD XML, `\XX` escapes, trailing NUL, CRLF at end), a JS port of `plf_parse.py`. | missing | Every corpus and samples-live file re-emits byte-identically (golden test, 54/54 + P6-written files); a synthetic file round-trips in CI. | plf-grammar.md, plf_parse.py |
-| P6BP-301 | — | P0 | Unknown nodes, damaged keys and unsettled keys are kept verbatim through import, apply and export. | missing | A file with an unknown node and a damaged key exports with both unchanged. | plf-live.md §3, "Still not settled" |
+| P6BP-300 | — | P0 | Lossless .plf reader and writer (paren format and TSLD XML, `\XX` escapes, trailing NUL, CRLF at end), a JS port of `plf_parse.py`. | done | Every corpus and samples-live file re-emits byte-identically (golden test, 54/54 + P6-written files); a synthetic file round-trips in CI. | plf-grammar.md, plf_parse.py |
+| P6BP-301 | — | P0 | Unknown nodes, damaged keys and unsettled keys are kept verbatim through import, apply and export. | done | A file with an unknown node and a damaged key exports with both unchanged. | plf-live.md §3, "Still not settled" |
 | P6BP-302 | — | P0 | Import .plf into a Solvarium layout: activity-table columns and widths, group and sort (bands, colours, indent, totals), filters, Gantt bars (shape and pattern enums), timescale (line count, start, intervals, ordinal), table font and row. | missing | Importing the corpus Classic Schedule / Gantt Chart / Classic WBS files sets the same columns, widths, grouping and bars as the W7 presets and the P6 shots. | plf-semantics.md, plf-dialog-key-map.csv |
 | P6BP-303 | — | P0 | Bottom panel state from the layout: `TaskTabs` (shown tabs and order), `Settings active_tab`, `show_bottom`, position, every `*Columns` grid, `UDFTAB` (hide empty, columns, widths), `SummaryTab`. | missing | Importing a layout with all 16 tabs and 3 UDFs opens Activity Details with those tabs, that active tab and those UDF rows. | plf-live.md bottom-panel table |
 | P6BP-304 | — | P0 | Export the current Solvarium layout as a .plf P6 accepts: the shipped root shape, the `ViewSettings` label as P6 25 writes it, every node the import kept, CRLF at end. | missing | Export after import of a corpus file equals the file except for the keys Solvarium changed; the owner opens one export in P6. | plf-live.md §1, §4 |
@@ -266,7 +266,7 @@ Source: PrimaveraP6 workspace `docs/p6-bottom-panel/p6-bottom-panel-live2.md` an
 
 ## Counts
 
-Rows: 139. By status (2026-11-07 07:15): done 110, partial 13, missing 16 (P6BP-190..192 two panels, P6BP-200..212 live session 2, P6BP-300..307 .plf added on 2026-11-07). Open: P6BP-008 (browser QA: a WBS band click leaves General enabled), P6BP-010 (inner splitters not verified), P6BP-152 (band totals of every numeric column not verified), P6BP-162 (remaining-labor date grid), P6BP-172 (18 px rows). Every gap item 1-167 maps to at least one row; data-model rows P6BP-140 to P6BP-149 come from gap section d.
+Rows: 139. By status (2026-11-07 08:20): done 115, partial 13, missing 11 (P6BP-200..212 live session 2 and P6BP-302..307 .plf open; P6BP-190..192 two panels and P6BP-300..301 .plf reader done). Open: P6BP-008 (browser QA: a WBS band click leaves General enabled), P6BP-010 (inner splitters not verified), P6BP-152 (band totals of every numeric column not verified), P6BP-162 (remaining-labor date grid), P6BP-172 (18 px rows). Every gap item 1-167 maps to at least one row; data-model rows P6BP-140 to P6BP-149 come from gap section d.
 
 ## Open questions for the owner
 
