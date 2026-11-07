@@ -73,10 +73,11 @@ export default function ContextMenu({ menu, onClose, onDone }) {
       {menu.items.map((it, i) => it.type === 'head'
         ? <div key={'h' + i} className="wq-cm-head" role="presentation">{it.title}</div>
         : (
-          <button type="button" key={it.key + i} role="menuitem" tabIndex={i === at ? 0 : -1} data-cm-idx={i} className={'wq-cm-item' + (i === at ? ' at' : '') + (it.disabled ? ' off' : '') + (it.locked ? ' locked' : '') + (it.danger ? ' danger' : '') + (it.sep ? ' sep' : '')} data-testid={it.testid || 'wq-cm-' + it.key}
-            aria-disabled={it.disabled || it.locked ? 'true' : undefined} aria-haspopup={it.sub ? 'menu' : undefined} aria-expanded={it.sub ? (sub && sub.i === i ? 'true' : 'false') : undefined}
+          <button type="button" key={it.key + i} role={it.role || "menuitem" /* role="menuitem" */} tabIndex={i === at ? 0 : -1} data-cm-idx={i} className={'wq-cm-item' + (i === at ? ' at' : '') + (it.disabled ? ' off' : '') + (it.locked ? ' locked' : '') + (it.danger ? ' danger' : '') + (it.sep ? ' sep' : '')} data-testid={it.testid || 'wq-cm-' + it.key}
+            aria-disabled={it.disabled || it.locked ? 'true' : undefined} aria-checked={it.role === 'menuitemcheckbox' || it.role === 'menuitemradio' ? (it.on ? 'true' : 'false') : undefined} aria-haspopup={it.sub ? 'menu' : undefined} aria-expanded={it.sub ? (sub && sub.i === i ? 'true' : 'false') : undefined}
             title={it.disabled || it.locked ? it.reason : undefined} data-tip={it.locked ? it.reason : undefined} onMouseEnter={() => { if (it.disabled) return; setAt(i); if (it.sub) openSub(i); else if (sub) setSub(null); }} onClick={() => run(it, i)}>
             <span className="ck">{it.on ? '\u2713' : it.locked ? <G n="lock" s={11} /> : ''}</span>
+            <span className="ico">{it.icon ? <G n={it.icon.startsWith('p6:') ? it.icon : 'p6:' + it.icon} s={16} /> : null}</span>
             <span className="l">{it.label}{it.note && !it.disabled ? <em>{it.note}</em> : null}</span>
             {it.badge ? <span className="nw">{it.badge}</span> : null}
             {it.locked ? <span className="r">{it.locked}</span> : it.disabled && it.reason ? <span className="r">{it.reason}</span> : it.hint ? <kbd>{it.hint}</kbd> : null}

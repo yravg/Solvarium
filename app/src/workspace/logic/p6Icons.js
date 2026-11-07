@@ -293,7 +293,17 @@ export const P6_ICONS = {
   'g-succout': R(2, 8, 8, 8, b, bd, 2) + arrowR(11, 12, 11, g, gd),
   'g-restore': R(3, 7, 14, 14, w, bd) + R(3, 7, 14, 3.5, b, bd) + L('M8 4h12v12', bd, 1.4),
   'g-sort': arrowU(8, 3, 17, b, bd) + arrowD(16, 4, 17, o, od),
+  // PM-025 / M11: new hand-drawn icons for P6 menu items where ribbon had none
+  'add-curtain': win(2, 4, 20, 16, b, bd) + R(9, 8, 6, 12, yl, yd) + plus(17.5, 17.5, g, gd),
+  'curtains': win(2, 4, 20, 16, b, bd) + R(6, 8, 4, 12, yl, yd) + R(14, 8, 4, 12, yl, yd),
+  'text-attach': doc(3, 2, 14, 18, w, bd) + L('M6 7h8M6 11h8M6 15h5', bd, 1.4) + L('M19 12l-4 4a2.5 2.5 0 0 1-3.5-3.5l4.5-4.5a1.5 1.5 0 0 1 2.1 2.1l-4.5 4.5', n, 1.4),
+  'ext-apps': win(2, 4, 16, 16, b, bd) + P('M13 3h8v8h-2.5V7.2l-6.8 6.8-1.7-1.7 6.8-6.8H13z', g, gd),
+  'sched-compare': win(2, 4, 9, 14, b, bd) + win(13, 4, 9, 14, o, od) + L('M7 19h10', k, 1.4) + P('M15 17l3 2-3 2zM9 17l-3 2 3 2z', k),
+  'reset-toolbars': R(2, 6, 20, 12, nl, n, 1.5) + R(4, 9, 3, 6, b, bd, .5) + R(9, 9, 3, 6, g, gd, .5) + L('M19 12a4 4 0 1 1-1.2-2.8', r, 1.6) + P('M18 6.5v3h3z', r, rd),
+  'lock-toolbars': R(2, 6, 16, 12, nl, n, 1.5) + R(4, 9, 3, 6, b, bd, .5) + R(9, 9, 3, 6, g, gd, .5) + R(14, 12, 8, 8, y, yd, 1.5) + L('M16 12V9.5a2 2 0 0 1 4 0V12', n, 1.5),
 };
+
+export const NEW_P6_ICON_IDS = ['add-curtain', 'curtains', 'text-attach', 'ext-apps', 'sched-compare', 'reset-toolbars', 'lock-toolbars'];
 
 // spec key -> the icon of the first P6 command doing that job, so a command looks the same on every toolbar
 const BY_SPEC = new Map();
