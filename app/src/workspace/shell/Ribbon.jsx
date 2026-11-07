@@ -473,6 +473,17 @@ export function FileTab({ app, m, tabs }) {
   if (!m.ready) return null;
   const feat = () => ribbonModel(ribbonGroup(app), { ...m.ctx, tab: app.state.tab, sub: app.state.sub }, tabs).featItem;
   const groups = open ? allMenus(m, feat, () => { const c = app.cpmForView ? app.cpmForView() : app.baseline; return !!(c && c.S); }) : [];
+  if (open) {
+    const proj = groups.find(g => g.key === 'bar:project');
+    if (proj) {
+      const at = proj.sub.findIndex(it => it.key === 'f:F12');
+      const fire = (detail) => () => window.dispatchEvent(new CustomEvent('ws-plf', { detail }));
+      proj.sub.splice(at < 0 ? proj.sub.length : at + 1, 0,
+        { type: 'head', title: tr('ws.p6bp11.plf_hd') },
+        { type: 'item', key: 'plf-import', label: tr('ws.p6bp10.import'), testid: 'plf-import', run: fire('import') },
+        { type: 'item', key: 'plf-export', label: tr('ws.p6bp11.export'), testid: 'plf-export', run: fire('export') });
+    }
+  }
   const g = groups[sec] || groups[0];
   const row = (it, i) => {
     if (it.type === 'head') return <div className="fb-hd" key={'h' + i}>{it.title}</div>;

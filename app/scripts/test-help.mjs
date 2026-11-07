@@ -51,7 +51,7 @@ console.log('help centre guides (T-16-01)');
   const read = (loc) => Object.fromEntries(GUIDE_IDS.map(id => [id, readFileSync(join(here, '../src/help/guides', loc, id + '.md'), 'utf8')]));
   const sources = { en: read('en'), id: read('id') };
   const en = loadGuides(sources, 'en'), idg = loadGuides(sources, 'id');
-  ok(en.length === 6 && en.every(g => g.title !== g.id && g.sections.length >= 3 && g.sections.every(s => s.body)), 'six English guides, each with a title and at least three sections');
+  ok(en.length === 7 && en.every(g => g.title !== g.id && g.sections.length >= 3 && g.sections.every(s => s.body)), 'seven English guides, each with a title and at least three sections');
   ok(idg.every((g, i) => g.sections.map(s => s.id).join() === en[i].sections.map(s => s.id).join()), 'every Indonesian guide has the same section anchors as the English one');
   const gl = idg.map((g, i) => [g.id, glossaryGuard(readFileSync(join(here, '../src/help/guides/en', g.id + '.md'), 'utf8'), readFileSync(join(here, '../src/help/guides/id', g.id + '.md'), 'utf8'), [])]).filter(([, r]) => !r.ok);
   ok(!gl.length, 'Indonesian guides keep every glossary term' + (gl.length ? ' · ' + gl.map(([id, r]) => id + ': ' + r.missing.join('/')).join(' | ') : ''));
@@ -60,11 +60,11 @@ console.log('help centre guides (T-16-01)');
   const want = { 'xer': 'import-xer', 'spider': 'import-spider', 'excel': 'import-excel', 'leveling': 'airl-search', 'priority rule': 'airl-search', 'dcma': 'dcma', 'health score': 'dcma', 'templates': 'agent-templates' };
   const bad = Object.entries(want).filter(([q, id]) => top(q) !== id);
   ok(!bad.length, 'each topic finds its guide first: ' + Object.keys(want).join(', ') + (bad.length ? ' · wrong: ' + bad.map(([q]) => q + '→' + top(q)).join(', ') : ''));
-  ok(searchGuides(en, 'zzz nothing').length === 0 && searchGuides(en, '').length === 6, 'no match lists nothing; an empty search lists all six');
+  ok(searchGuides(en, 'zzz nothing').length === 0 && searchGuides(en, '').length === 7, 'no match lists nothing; an empty search lists all seven');
   ok(top('leveling') === 'airl-search' && searchGuides(idg, 'kesehatan')[0].guide.id === 'dcma', 'Indonesian search works on Indonesian text');
   ok(guideForTab('valid') === 'dcma' && guideForTab('agent') === 'agent-templates' && guideForTab('projects') === 'import-xer' && guideForTab('reports') === null, 'a tab opens its matching guide');
   const html = await render('src/help/HelpTab.jsx', { guides: en, guide: 'airl-search', section: 'search' });
-  ok(html.includes('data-testid="help-open-airl-search"') && html.includes('data-section="search"') && (html.match(/data-testid="help-guide-/g) || []).length === 6, 'the help centre opens a guide directly and lists all six in its index');
+  ok(html.includes('data-testid="help-open-airl-search"') && html.includes('data-section="search"') && (html.match(/data-testid="help-guide-/g) || []).length === 7, 'the help centre opens a guide directly and lists all seven in its index');
 }
 
 console.log('help links (T-16-02)');
