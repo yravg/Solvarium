@@ -55,10 +55,11 @@ PrimaveraP6 workspace `docs/p6-menubar/`:
 | PM-023 | P1 | Menu mechanics: toggles, one-of groups, split items, numbered lists, optional short menus (M8). | missing | Each kind has a test and a canvas board. |
 | PM-024 | P0 | Keyboard and ARIA (M9); i18n en + id for tooltips and reasons. | missing | Alt+letter, arrows, Enter and Esc work; `test:jsx-literals` green. |
 | PM-025 | P0 | Menu icons per M11: icon gutter, ribbon icons reused, new icons only where the ribbon has none, the P6 icon/no-icon pattern per item. | missing | Test: every item P6 draws with an icon has an icon id from P6_ICONS; no two ids for one feature; the new ids are listed. Browser: File, Edit and View dropped down match the P6 screenshots item by item. |
+| PM-026 | P1 | Owner (2026-11-07, "yes, add icons to the Menus dropdown too"): Solvarium's Menus dropdown (logic/ribbonMenus.js, the shared keyboard menu quick/ContextMenu.jsx) shows an icon on every item. An item whose command or feature is on the ribbon reuses the ribbon icon; an item with none gets a new icon in the same set (P6_ICONS / ribbon ICONS), added once so the ribbon can use it too. | missing | Test: every Menus row has an icon id that resolves; no feature has two ids; the new ids are listed. Browser: the dropdown shows the icon gutter at 1440 / 1280 / 1024 with no overflow (test:ribbon-menus green). |
 | PM-030 | P1 | Dialog parity: each dialog item opens a Solvarium dialog whose tabs and controls follow `menu-dialogs.md`, or is greyed. | missing | Input arrived 2026-11-07: `menu-dialogs.md` (228 items: 211 Observed, 15 Inferred, 2 Unknown) + 66 form outlines in `dialogs/`. |
 | PM-031 | P0 | Gap mapping folded in from `solvarium-gap.md` (file:line per item). | missing | Every row of PM-003 carries its gap verdict. |
 
-Rows: 22. By status (2026-11-07): missing 22 (both inputs arrived).
+Rows: 23. By status (2026-11-07): missing 23 (both inputs arrived).
 
 ## Out of scope
 
