@@ -64,7 +64,7 @@ Totals for CH01-CH06: 58 rows, 2 built, 9 partial, 47 new.
 | CHS-041 | New | Column header: vendor mark, model, Premium, status Streaming / Done / Error, menu (Copy, Continue with this model) | CMP-20 |  |  | design only |
 | CHS-042 | New | Per-column cost hint and a Total line (credits mode); tokens in API-key mode | CMP-20, CMP-21 |  |  | design only |
 | CHS-043 | New | One column fails: error and Retry in that column only, hold released, others continue | DM 9.5, CT |  |  | design only |
-| CHS-044 | New | Free plan: Compare 2 models and 3 compare runs a day (Paid: 2 to 4 models, no daily cap, fair use 60 messages in 10 minutes); compare_limit shows a gate card with the server text | DM 5, 10.4, CMP-22, OWN 4 |  |  | design only; numbers decided 2026-11-07 |
+| CHS-044 | New | Free plan: Compare 2 models and 3 compare runs a day (Paid: 2 to 4 models, no daily cap, fair use 60 messages in 10 minutes); compare_limit shows a gate card with the server text and two buttons (Use my API key, See plans; no Top up) | DM 5, 10.4, CMP-22, OWN 4 |  |  | design only; numbers decided 2026-11-07 |
 | CHS-045 | Built | Thread keeps Back, Open in Assist, New question, source line and Accept / Reject on proposals | HOM-040.., HM05, HM10 |  |  | read HomeThread.jsx |
 
 ## CH04 Credits mode: balance, wallet, top-up, low balance (`CH04-credits-mode.dc.html`)
