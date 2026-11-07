@@ -19,8 +19,11 @@ Driver: solvarium-manager under the owner mandate until 2026-11-07 06:20 +08:00;
 | W7 Layouts | done 2026-11-07 on local main (two rows open) | merge bb3f2bf36 (f9cbd224d, manager merge 86fd0e871, whatsNew bracket fix 4c2cd163a). P6BP-162 (remaining-labor date grid) and P6BP-172 (18 px rows) not done. Manager gate: test:p6bp-7, -6..-2, p6bp, gantt-views 142, shell, timeline, ws-w1, ws-w2, pl5-gantt, pl5-inspect, dead, jsx-literals, ci-suites, whatsnew, xer, xer-export, projects, p6-wiring, engine (43, 227), build, singlefile-size green |
 | W8 Two panels | done 2026-11-07, pushed | merge 53bd29de6 (f54318899): old Bottom panel byte-identical to 1e5d62137 in `shell/ClassicBody.jsx`, Activity Details default, `PanelSwitch.jsx`, per-project memory `bottom.panelBy`, ALIAS removed. Manager gate: test:p6bp-dock2 30, p6bp 62, p6bp-2..7, plf, ws-w1 262, ws-w2 362, pl5-inspect, shell, gantt-views, dead, jsx-literals, ci-suites, whatsnew, engine (43, 227), build, singlefile-size green. Browser: test-p6bp-ui 24/0 |
 | W9 .plf reader / writer | done 2026-11-07, pushed | merge 22c2a68c9 (72ccd23d9, b48592587): `app/src/io/plf.js`, `test:plf` golden round trip 62/62 when AIRL_PLF_DIR is present, synthetic cases in CI |
-| W10 .plf import + apply | in progress | cursor worker p6bp-w10, worktree p6bp-w1, brief `.checkpoints/briefs/p6bp-w10.md` |
-| W13 live session 2 | in progress | W13a (P6BP-200..202) worktree p6bp-w3, W13b (203..212) worktree p6bp-w2 |
+| W10 .plf import + apply | done 2026-11-07, pushed | merge 3239c3582 (9de32c60e): `app/src/io/plfLayout.js`, Import P6 layout (.plf) in the layout menu (5 MB cap, error shown). Corpus import 31/31; presets now equal the corpus (Schedule % width 110 to 90, Gantt widths 73/63/60/200, Gantt bands pastel, group show-name). 22407 keys unmapped but kept. P6BP-303 partial. Gate green incl. test:p6bp-10 30, engine (43, 227), build, size |
+| W13a prompts and roles | done 2026-11-07, pushed | merge a2ab82cd4 (97baf26cb): `p6bp/Confirm.jsx`, `prompts.js`, `RoleAssign.jsx`; gate green incl. test:p6bp-13a |
+| W13b live session 2 tabs | in progress | worktree p6bp-w2 (P6BP-203..212) |
+| W11 .plf export + menu | in progress | worktree p6bp-w1, brief `.checkpoints/briefs/p6bp-w11.md` |
+| fix1 P6BP-008 + ws-w2-ui script | in progress | worktree p6bp-w3, port 33101 |
 
 ## Decisions taken for the owner
 
