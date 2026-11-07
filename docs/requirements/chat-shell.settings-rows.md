@@ -18,6 +18,7 @@ Rows CHS-200 to CHS-295, one per story on the Settings boards. Status: built (ex
 | CHS-214 | CH08 | The existing four steps become checklist items | app/src/onboarding/checklist.js: import, level, optimise, ask the agent. | model, compare, invite, integrate steps and Settings page | partial |
 | CHS-215 | CH08 | All set state and Hide checklist | - | - | new |
 | CHS-216 | CH08 | Shown to every new account, skippable, once; the “!” box reopens it | - | - | new |
+| CHS-217 | CH08 | Done flags saved per user on the server, localStorage only as offline cache; server copy wins on another device | app/src/onboarding/checklist.js: flags in localStorage per user. | server copy on the user record and the sign-in sync | partial |
 | CHS-220 | CH09 | Provider list grouped Popular, More providers, Local and login | ModelSetupTab.jsx (ProviderRow, models-health): list grouped Set up and Add connection. | the three groups; same list in the composer key sheet | partial |
 | CHS-221 | CH09 | Provider card fields: Base URL, API key, Model, Custom id | ModelSetupTab.jsx ProviderCard. | scope (Personal / organisation) and the Settings page | partial |
 | CHS-222 | CH09 | API key is write-only; blank keeps it | ProviderCard placeholder “saved · hint — blank keeps it”. | - | built |
@@ -29,6 +30,7 @@ Rows CHS-200 to CHS-295, one per story on the Settings boards. Status: built (ex
 | CHS-228 | CH09 | Local hosts panel (add, remove) | HostsPanel, local server only. | - | built |
 | CHS-229 | CH09 | “How chat is paid” banner linking to Billing & credits | - | - | new |
 | CHS-230 | CH09 | 12 provider presets with their notes | app/src/agent/models.js PROVIDER_PRESETS. | - | built |
+| CHS-231 | CH09 | Organisation-shared connections: admins add shared keys, members use but never see or copy them, a personal key wins | server/ai.mjs keeps per-org encrypted keys for hosted calls. | admin UI under the organisation scope, member-side use without key access, personal-over-shared precedence | new |
 | CHS-240 | CH10 | Skedy: Answer with, Model, Agent apply | ModelSetupTab.jsx AgentsPane. | - | built |
 | CHS-241 | CH10 | Detected local agents with Refresh | AgentsPane (local server only). | - | built |
 | CHS-242 | CH10 | Claude Code switch and model | AgentsPane cc row. | - | built |
@@ -83,6 +85,7 @@ Rows CHS-200 to CHS-295, one per story on the Settings boards. Status: built (ex
 | Claude login Connect | CH09 | CHS-227 |
 | Local hosts panel (host list, Add host, rules) | CH09 | CHS-228 |
 | How chat is paid banner | CH09 | CHS-229 |
+| Organisation-shared connections (admin keys, member use) | CH09 | CHS-231 |
 | Skedy Answer with, Model, Agent apply | CH10 | CHS-240 |
 | Detected agents and Refresh | CH10 | CHS-241 |
 | Claude Code switch and model | CH10 | CHS-242 |
