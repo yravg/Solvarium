@@ -32,6 +32,11 @@ const SHOW = { V: 'name', B: 'both', C: 'code' };
 // Same colours as analysis/gantt/groupSort.js (P6 default and Classic WBS pastels).
 const PASTEL = ['#D0FFD0', '#D0FFFF', '#D0D0FF', '#FFD0FF', '#FFFFD0'];
 const P6BAND = ['#0000FF', '#80FF80', '#FFFF00', '#0000FF', '#FF0000', '#80FFFF', '#FF80FF', '#FFFF80', '#000000'];
+// P6 DateRange major / minor unit codes → the Gantt's two header rows (P6BP-235).
+const TS_UNIT = { Y: 'year', Q: 'quarter', M: 'month', W: 'week', D: 'day' };
+const TS_CODE = { year: 'Y', quarter: 'Q', month: 'M', week: 'W', day: 'D' };
+// P6 bars whose colour the Gantt can draw per kind (P6BP-235).
+const BAR_COLOR = new Set(['normal', 'critical', 'actual', 'baseline', 'summary', 'milestone', 'float']);
 
 const num = (v) => {
   if (v == null || v === '') return null;
@@ -67,6 +72,21 @@ function blank() {
   };
 }
 
+// The bar a P6 node draws: fields, not names (the names are free text; the corpus has "Float bar" and "Float Bar").
+function barKind(b) {
+  const s = b.startField, e = b.endField;
+  const has = (field, arg, op) => (b.filters || []).some(f => f.field === field && (!arg || f.arg === arg) && (!op || f.op === op));
+  if (b.summary) return 'summary';
+  if (has('task_type', 'TT_LOE')) return 'loe';
+  if (s === 'act_start_date') return 'actual';
+  if (s === 'restart_date' || s === 'reend_date') return has('critical_flag', 'Y', '=') ? 'critical' : 'remaining';
+  if (/^(target|base)_/.test(s) || /_base_start_date$/.test(s)) return 'baseline';
+  if (s === 'late_end_date' || e === 'late_end_date') return 'float';
+  if (b.shape == null && b.startShape === 4 && b.endShape === 4) return 'milestone';
+  if (b.percentField) return 'percent';
+  return '';
+}
+
 /** A parsed .plf as a layout description. `source` is the doc. Unmapped pairs are { path, key }. */
 export function layoutFromPlf(doc) {
   if (!doc || typeof doc !== 'object') return { error: 'expected a layout', offset: 0, source: null, unmapped: [] };
@@ -94,6 +114,7 @@ export function layoutFromPlf(doc) {
     else if (path === 'Settings') found.settings = { node, path };
     else if (path === 'TaskTabs') found.tabs = { node, path };
     else if (path === 'DateRange') found.range = { node, path };
+    else if (path === 'DateSettings' && !found.dateSettings) found.dateSettings = { node, path };
     else if (label === 'UDFTAB' && !found.udf && !path.includes('PageSetup')) found.udf = { node, path };
     else if (label === 'SummaryTab' && !found.summary && !path.includes('PageSetup')) found.summary = { node, path };
     else if (GRID[label] && !path.includes('PageSetup') && !grids.some(g => g.id === GRID[label])) grids.push({ id: GRID[label], node, path });
@@ -176,24 +197,45 @@ export function layoutFromPlf(doc) {
   if (found.bars) {
     for (const bar of found.bars.node.children || []) {
       const p = found.bars.path + '/' + bar.label;
-      const mid = (bar.children || []).find(c => c.label === 'MidRect');
-      const st = (bar.children || []).find(c => c.label === 'StartPoint');
-      const en = (bar.children || []).find(c => c.label === 'EndPoint');
-      out.bars.push({
-        name: bar.label,
-        shape: num(mid && take(mid, p + '/MidRect', 'shape')),
-        pattern: num(mid && take(mid, p + '/MidRect', 'brush_style')),
-        startShape: num(st && take(st, p + '/StartPoint', 'shape')),
-        endShape: num(en && take(en, p + '/EndPoint', 'shape')),
+      const kid = (l) => (bar.children || []).find(c => c.label === l);
+      const mid = kid('MidRect'), st = kid('StartPoint'), en = kid('EndPoint'), labels = kid('Labels'), list = kid('FilterList');
+      const filters = [];
+      const items = (node, path) => {
+        for (const c of node.children || []) {
+          const cp = path + '/' + c.label;
+          const field = take(c, cp, 'source_field');
+          if (field !== undefined && field !== 'bool_or' && field !== 'bool_and') filters.push({ filter: take(c, cp, 'filter_name') || '', field, op: take(c, cp, 'op') || '', arg: take(c, cp, 'arg1') || '' });
+          items(c, cp);
+        }
+      };
+      if (list) items(list, p + '/FilterList');
+      const rec = {
+        name: bar.label, path: p,
         startField: take(bar, p, 'start_source_field') || '',
         endField: take(bar, p, 'end_source_field') || '',
+        percentField: take(bar, p, 'percent_source_field') || '',
+        summary: take(bar, p, 'summary') === 'Y',
         hide: take(bar, p, 'hide') === 'Y',
-      });
+        showCollapsed: take(bar, p, 'show_collapsed') === 'Y',
+        row: num(take(bar, p, 'row_position')),
+        shape: mid ? num(take(mid, p + '/MidRect', 'shape')) : null,
+        pattern: mid ? num(take(mid, p + '/MidRect', 'brush_style')) : null,
+        color: (mid && colorHex(take(mid, p + '/MidRect', 'color'))) || '',
+        startShape: st ? num(take(st, p + '/StartPoint', 'shape')) : null,
+        endShape: en ? num(take(en, p + '/EndPoint', 'shape')) : null,
+        startColor: (st && colorHex(take(st, p + '/StartPoint', 'color'))) || '',
+        endColor: (en && colorHex(take(en, p + '/EndPoint', 'color'))) || '',
+        labels: (labels && labels.children || []).map(c => ({ field: c.label, position: take(c, p + '/Labels/' + c.label, 'position') || '' })),
+        filters,
+      };
+      rec.kind = barKind(rec);
+      out.bars.push(rec);
     }
   }
 
-  if (found.range) {
-    const d = found.range.node, dp = found.range.path;
+  const range = found.range || found.dateSettings;
+  if (range) {
+    const d = range.node, dp = range.path;
     const ts = (d.children || []).find(c => c.label === 'timescale');
     const tp = dp + '/timescale';
     out.timescale = {
@@ -282,6 +324,31 @@ export function layoutFromPlf(doc) {
   return out;
 }
 
+/** The Gantt bar settings a layout carries (P6BP-235): the per-kind colours of the shown bars and the bar layers they switch. */
+export function barSettingsFromPlf(layout) {
+  const bars = (layout && layout.bars) || [];
+  const colors = {};
+  for (const b of bars) {
+    const kind = b.kind === 'remaining' ? 'normal' : b.kind;
+    if (!kind || b.hide || !BAR_COLOR.has(kind) || colors[kind]) continue;
+    const c = kind === 'milestone' ? (b.startColor || b.endColor) : b.color;
+    if (c) colors[kind] = c;
+  }
+  const has = (k) => bars.some(b => b.kind === k), shown = (k) => bars.some(b => b.kind === k && !b.hide);
+  const out = { barColors: Object.keys(colors).length ? colors : null };
+  if (has('baseline')) out.showCompared = shown('baseline');
+  if (has('milestone')) out.showMilestones = shown('milestone');
+  if (has('summary')) out.showGroupBars = shown('summary');
+  return out;
+}
+
+/** The two timescale rows a layout names (P6BP-235); null when the file has none. */
+export function timescaleSettingsFromPlf(layout) {
+  const t = (layout && layout.timescale) || {};
+  const major = TS_UNIT[t.major], minor = TS_UNIT[t.minor];
+  return major || minor ? { ...(major ? { major } : {}), ...(minor ? { minor } : {}) } : null;
+}
+
 /** The same patch shape p6LayoutPatch returns: columns, widths, grouping, bands, sort, Activity Details. */
 export function layoutPatchFromPlf(layout) {
   if (!layout || layout.error) return null;
@@ -300,6 +367,12 @@ export function layoutPatchFromPlf(layout) {
   if (g.bandPalette) { gantt.bandColors = true; gantt.bandPalette = g.bandPalette; }
   else if (g.bandColors === false) gantt.bandColors = false;
   if (layout.table && layout.table.rowHeight > 0) gantt.rowH = Math.round(layout.table.rowHeight);
+  const bs = barSettingsFromPlf(layout);
+  gantt.barColors = bs.barColors;
+  if (bs.showCompared !== undefined) gantt.showCompared = bs.showCompared;
+  if (bs.showMilestones !== undefined) gantt.showMilestones = bs.showMilestones;
+  if (bs.showGroupBars !== undefined) gantt.showGroupBars = bs.showGroupBars;
+  gantt.timescale = timescaleSettingsFromPlf(layout);
   const bottom = d.showBottom
     ? { open: true, panel: 'p6', tab: d.active || ids[0] || 'general', max: false, ...(ids.length ? { display: ids } : {}) }
     : { open: false };
@@ -524,12 +597,62 @@ function applySummary(doc, cur, next) {
   putBag('DateColumnWidths', next.dates, cur && cur.dates);
 }
 
+function barNode(doc, b) {
+  const segs = String(b.path || '').split('/');
+  const parent = segs.length > 1 && findNode(doc.root, segs.slice(0, -1));
+  return parent && (parent.children || []).find(c => c.label === b.name) || null;
+}
+
+// P6BP-235: write only the bar keys the Gantt changed (colour of a shown bar, the three bar layers it switches).
+function applyBars(doc, layout, gantt) {
+  if (!gantt) return;
+  const bars = layout.bars || [], cur = barSettingsFromPlf(layout), next = gantt.barColors || null;
+  for (const b of bars) {
+    const kind = b.kind === 'remaining' ? 'normal' : b.kind;
+    if (!kind || b.hide || !BAR_COLOR.has(kind)) continue;
+    const had = cur.barColors && cur.barColors[kind], want = next && next[kind];
+    if (!had || !want || want === had) continue;
+    const n = barNode(doc, b), hex = hexToP6(want);
+    if (!n || !hex) continue;
+    const mid = (n.children || []).find(c => c.label === 'MidRect');
+    if (mid) { put(mid, 'color', hex); continue; }
+    for (const l of ['StartPoint', 'EndPoint']) { const p = (n.children || []).find(c => c.label === l); if (p) put(p, 'color', hex); }
+  }
+  const setHide = (kind, visible) => {
+    const b = bars.find(x => x.kind === kind && (visible ? x.hide : !x.hide)) || bars.find(x => x.kind === kind);
+    if (!b) return;
+    const n = barNode(doc, b);
+    if (n) put(n, 'hide', visible ? 'N' : 'Y');
+  };
+  if (typeof gantt.showCompared === 'boolean' && cur.showCompared !== undefined && gantt.showCompared !== cur.showCompared) setHide('baseline', gantt.showCompared);
+  if (typeof gantt.showMilestones === 'boolean' && cur.showMilestones !== undefined && gantt.showMilestones !== cur.showMilestones) setHide('milestone', gantt.showMilestones);
+  if (typeof gantt.showGroupBars === 'boolean' && cur.showGroupBars !== undefined && gantt.showGroupBars !== cur.showGroupBars) setHide('summary', gantt.showGroupBars);
+}
+
+// P6BP-235: write the two timescale rows into DateRange (the `timescale` child and the flat copy P6 keeps beside it).
+function applyTimescale(doc, layout, gantt) {
+  if (!gantt) return;
+  const cur = timescaleSettingsFromPlf(layout), next = gantt.timescale && typeof gantt.timescale === 'object' ? gantt.timescale : null;
+  if (!next) return;
+  const range = findNode(doc.root, 'DateRange');
+  if (!range) return;
+  const ts = (range.children || []).find(c => c.label === 'timescale');
+  for (const k of ['major', 'minor']) {
+    const code = TS_CODE[next[k]];
+    if (!code || (cur && cur[k] === next[k])) continue;
+    if (ts) put(ts, k + '_date_unit', code);
+    put(range, k + '_date_unit', code);
+  }
+}
+
 function applyState(doc, layout, state) {
   if (state.name != null && state.name !== (layout.name || '')) put(doc.root, 'view_name', state.name);
   const g = state.gantt || {};
   applyWidths(doc, layout, g.colW);
   applyColumnOrder(doc, layout, g.layCols);
   applyGroup(doc, layout, g);
+  applyBars(doc, layout, g);
+  applyTimescale(doc, layout, g);
   applyTabs(doc, layout, state.bottom);
   const det = layout.details || {};
   applyUdf(doc, det.udf, state.details && state.details.udf);
