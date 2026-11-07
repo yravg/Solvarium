@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Chat shell canvas rounds 4-6 (docs only, CHS): plans Free / Plus / Pro (Plus Rp149.000 and Pro Rp399.000 drafts, included monthly credits, all skills and Skill Lab on every plan, 20 projects online and unlimited on the desktop app, no limits with your own API key or the desktop app) on CH03-CH05, CH11 and CH12; CH04 Plans state; CH06 onboarding left panel redone after a tastemaker audit (score 49 to 91, 0 errors); CH03 limit card without Top up; CH07 no dark theme row; CH08 server-side checklist flags; CH09 shared organisation keys; CH13 cloud connectors ordered from the code; CH14 web Reload banner. 17 boards, 158 stories.
 
 - P6 Mode menus wired (M2-M5; PM-010 to 017, PM-020, PM-021): 123 of the 211 P6 menu items now run the matching Solvarium command or screen (File 12/18, Edit 20/23, View 43/105, Project 9/12, Enterprise 18/21, Tools 15/24, Admin 3/4, Help 3/4); the rest stay greyed with "Not in Solvarium yet". One action file per menu in `workspace/p6mode/actions<Menu>.js`. P6 keys of File, Edit and Help (Ctrl+N/O/W/P, F10, Ctrl+Z/E/A/F/R, F3, F7, Ctrl+F1, Ctrl+Alt+F1) work only in P6 Mode through `p6mode/keys.js`; the Solvarium commands they shadow stay in the bar's Solvarium menu. A row greyed by its view letter never runs its action. Tools > Schedule and Level open the F19 / F18 windows; they do not run the engine from the menu yet. Suite `test:p6mode` (919 checks).
 
