@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'plus-tier', date: '2026-11-08', title: 'Plus plan and 20 projects online', entries: [
+    e('PLUS-01', 'new', 'Plus plan and 20 projects online', 'Billing now offers Free, Plus and Pro. Online, every plan holds up to 20 active projects; the desktop app has no limit. Plus and Pro have no archive limit. Prices are drafts.',
+      s('F37', 'f37-plan-plus', 'Plus sits between Free and Pro: 20 active projects, billed monthly (draft price).')),
+  ] },
   { id: 'p6bp-232', date: '2026-11-07', title: 'Layouts in Open Layout', entries: [
     e('P6BP-232', 'new', 'Copy, recommend and export layouts', 'Open Layout suggests the layout that fits the project, copies Spider layouts from your other projects, and its Export uses the selected row.',
       t('gantt', 'hdr-layouts-open', 'Open the layout menu, pick Open Layout..., and the suggestion sits in the dialog header and bottom right.')),

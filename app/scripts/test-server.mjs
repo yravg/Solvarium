@@ -19,18 +19,19 @@ const throws = async (fn, re) => { try { await fn(); return false; } catch (e) {
 const tmp = mkdtempSync(join(tmpdir(), 'schedmate-server-'));
 const dbs = [];
 // SQLite: a file (the race below opens it from two threads). PostgreSQL: a private schema, dropped on close.
-const fresh = async (name = 'a.db', opts = {}) => { const db = PG ? await openTestDb(opts) : await openDb(join(tmp, name)); dbs.push(db); return db; };
+// seeded = true keeps the migrated limits (20 on every plan); otherwise free is pinned to 2 so the archive / pending / downgrade cases stay small.
+const fresh = async (name = 'a.db', opts = {}, seeded = false) => { const db = PG ? await openTestDb(opts) : await openDb(join(tmp, name)); dbs.push(db); if (!seeded) await db.run("UPDATE plans SET active_limit = 2 WHERE tier = 'free'"); return db; };
 const count = async (db, sql, ...p) => (await db.get(sql, ...p)).n;
 console.log(PG ? 'database: PostgreSQL (private schema per suite)' : 'database: SQLite');
 
 console.log('schema (T-14-06)');
 {
-  const db = await fresh();
+  const db = await fresh('a.db', {}, true);
   const tables = await db.tables();
   ok(['accounts', 'archive_events', 'plan_audit', 'plans', 'projects'].every(t => tables.includes(t)), 'plans, accounts, projects, archive_events and plan_audit exist');
   ok((await migrate(db)).length === 0, 'migrating again applies nothing');
   const plans = Object.fromEntries((await db.all('SELECT * FROM plans')).map(r => [r.tier, r]));
-  ok(plans.free.active_limit === 2 && plans.free.archives_per_week === 2 && plans.pro.active_limit === null, 'free = 2 active, 2 archives a week; pro unlimited');
+  ok(plans.free.active_limit === 20 && plans.free.archives_per_week === 2 && plans.pro.active_limit === 20 && plans.pro.archives_per_week === null && plans.plus.active_limit === 20 && plans.plus.archives_per_week === null && plans.team.active_limit === null, 'migration 038: free, plus and pro hold 20 active projects, free keeps 2 archives a week, plus and pro have no archive limit, team unchanged');
   const now = new Date().toISOString();
   const acc = (await db.get('INSERT INTO accounts (name, created_at) VALUES (?, ?) RETURNING id', 'Org', now)).id;
   const a0 = await db.get('SELECT plan_tier, time_zone FROM accounts WHERE id = ?', acc);
@@ -43,8 +44,21 @@ console.log('schema (T-14-06)');
   ok(await throws(() => db.exec('UPDATE plan_audit SET result = \'refuse\''), /append-only/) && await throws(() => db.exec('DELETE FROM plan_audit'), /append-only/), 'the plan audit refuses update and delete');
 }
 
-console.log('limit check at import and un-archive (T-14-07)');
 const MON = Date.UTC(2026, 8, 28, 9); // Mon 28/09/2026 09:00
+console.log('Plus tier and the 20-project cap online (migration 038)');
+{
+  const db = await fresh('plus.db', {}, true);
+  for (const tier of ['free', 'plus', 'pro']) {
+    const acc = Number((await db.get('INSERT INTO accounts (name, created_at) VALUES (?, ?) RETURNING id', 'Cap ' + tier, new Date(MON).toISOString())).id);
+    if (tier !== 'free') await setPlan(db, { accountId: acc, user: 'ana', tier, now: MON });
+    let allowed = 0;
+    for (let i = 1; i <= 20; i++) if ((await importProject(db, { accountId: acc, user: 'ana', identity: { short: 'P' + i, db: 'x' }, name: 'P' + i, now: MON })).allow) allowed++;
+    const over = await importProject(db, { accountId: acc, user: 'ana', identity: { short: 'P21', db: 'x' }, name: 'P21', now: MON });
+    ok(allowed === 20 && !over.allow && over.code === 'limit' && /20 active projects/.test(over.message), tier + ': 20 imports allowed, the 21st refused (limit)');
+  }
+}
+
+console.log('limit check at import and un-archive (T-14-07)');
 const account = async (db, name = 'Org') => Number((await db.get('INSERT INTO accounts (name, created_at) VALUES (?, ?) RETURNING id', name, new Date(MON).toISOString())).id);
 {
   const db = await fresh('b.db');

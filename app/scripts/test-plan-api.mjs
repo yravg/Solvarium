@@ -18,6 +18,7 @@ const memory = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m
 
 const mailer = memoryMailer();
 const db = await openTestDb();
+await db.run("UPDATE plans SET active_limit = 2 WHERE tier = 'free'"); // a small free cap keeps the slot / pending / read-only cases short (the seeded 20 is asserted in test-server)
 const srv = createServer(createApp({ db, mailer, admins: ['admin@example.com'] }));
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${srv.address().port}`;
@@ -180,7 +181,7 @@ try {
     const shared = memory();
     const pro = createStore({ E, storage: shared, fetchText: async () => '', plan: { activeLimit: 5, archivesPerWeek: 2 } });
     for (const c of ['L1', 'L2', 'L3']) await imp(pro, c);
-    const free = createStore({ E, storage: shared, fetchText: async () => '', plan: 'free' });
+    const free = createStore({ E, storage: shared, fetchText: async () => '', plan: { activeLimit: 2, archivesPerWeek: 2 } }); // free pinned to 2 here: the downgrade needs a small cap
     const l3 = (await free.projects()).find(p => p.code === 'L3'), l1 = (await free.projects()).find(p => p.code === 'L1');
     const eL = await refusal(free.saveVersion(l3.cutoffs[0].id, {}));
     ok(eL && /read-only/.test(eL.message) && (await free.saveVersion(l1.cutoffs[0].id, {})).ver === 2, 'local plan rules: after a downgrade the newest project is read-only and the first still saves');
@@ -192,7 +193,7 @@ try {
   ok((await call('PUT', '/api/admin/plans/free', { activeLimit: 1, archivesPerWeek: 1 }, ana)).status === 404, 'a non-admin cannot write it either, even as the owner of an organisation');
   const admin = await signIn('admin@example.com'); // ADMIN_APP's admins: ['admin@example.com'] below
   const list0 = await call('GET', '/api/admin/plans', null, admin);
-  ok(list0.status === 200 && list0.body.plans.length === 3 && list0.body.plans.find(p => p.tier === 'free').activeLimit === 2, 'an admin reads the seeded tiers: free starts at active_limit 2');
+  ok(list0.status === 200 && list0.body.plans.length === 4 && list0.body.plans.some(p => p.tier === 'plus' && p.activeLimit === 20 && p.archivesPerWeek === null) && list0.body.plans.find(p => p.tier === 'free').activeLimit === 2, 'an admin reads the tiers: free is at active_limit 2 (pinned by this suite; the migration seeds 20), plus is listed');
   const put1 = await call('PUT', '/api/admin/plans/free', { activeLimit: 3, archivesPerWeek: 4 }, admin);
   ok(put1.status === 200 && put1.body.activeLimit === 3 && put1.body.archivesPerWeek === 4, 'an admin raises the free tier to 3 active / 4 archives per week');
   ok((await call('GET', `/api/orgs/${org}/plan`, null, ana)).body.limit === 3, 'every account already on that tier reads the new limit immediately (Org A is still free)');

@@ -1,8 +1,8 @@
-// F46 free plan rules: 2 active projects, archive frees a slot at most twice per calendar week
+// F46 plan rules: 20 active projects online on every plan (owner D8 amended 2026-11-08; the local build, plan null, is unlimited). Free: archive frees a slot at most twice per calendar week
 // (reset Monday 00:00 in the account time zone). A 3rd archive in the week is allowed but frees no slot until the reset
 // (PRD US-EN01). Pure functions; the projects store enforces them in one
 // synchronous read-check-write, so two imports racing for one slot create exactly one project.
-export const FREE_PLAN = { tier: 'free', activeLimit: 2, archivesPerWeek: 2 };
+export const FREE_PLAN = { tier: 'free', activeLimit: 20, archivesPerWeek: 2 };
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -103,7 +103,7 @@ export function decide(action, { projects, archives, now, plan = FREE_PLAN, iden
     if (same && same.archived_at) return { allow: false, code: 'project_archived', message: same.name + ' is archived and read-only. Un-archive it to import a new revision.' };
     if (same) return { allow: true, revisionOf: same.id, message: 'New revision of ' + same.name + ' · no slot used' };
     if (s.free > 0) return { allow: true, message: 'slot ' + (s.used + s.pending + 1) + ' of ' + s.limit };
-    return { allow: false, code: 'limit', message: `Free plan: ${s.limit} active projects. Archive one (${left}) or upgrade.` + (s.pending ? ` ${s.pending} archived project${s.pending === 1 ? '' : 's'} hold${s.pending === 1 ? 's' : ''} a slot until ${resetTxt}.` : '') };
+    return { allow: false, code: 'limit', message: `${plan.tier === 'plus' ? 'Plus' : plan.tier === 'pro' ? 'Pro' : 'Free'} plan: ${s.limit} active projects. Archive one (${left}) or upgrade.` + (s.pending ? ` ${s.pending} archived project${s.pending === 1 ? '' : 's'} hold${s.pending === 1 ? 's' : ''} a slot until ${resetTxt}.` : '') };
   }
   const p = projects.find(x => x.id === projectId);
   if (!p) return { allow: false, code: 'not_found', message: 'Project not found' };

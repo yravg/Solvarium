@@ -47,7 +47,7 @@ function realModel(store) {
   const lastRefused = [...audit].reverse().find(a => a.action === 'import' && a.result === 'refuse');
   const now = Date.now();
   return {
-    caption: tr(s.plan.tier === 'pro' ? 'billing.pro_plan_checked' : 'projects.free_plan_checked', { v0: s.enforced ? 'enforced' : 'local build, limits not enforced', v1: fmtDmyHm(now) }),
+    caption: tr(s.plan.tier === 'pro' ? 'billing.pro_plan_checked' : s.plan.tier === 'plus' ? 'billing.plus_plan_checked' : 'projects.free_plan_checked', { v0: s.enforced ? 'enforced' : 'local build, limits not enforced', v1: fmtDmyHm(now) }),
     used: s.used, limit: s.limit, free: s.free, unlimited: isUnlimited(s.plan),
     slots: s.active.map(p0 => {
       const p = byId.get(p0.id) || p0; const c = latestCutoff(p);
