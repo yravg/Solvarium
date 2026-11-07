@@ -64,6 +64,7 @@ export default function Grid({ api, gridId, prefKey, menuKey, rows, fields, pick
   void rev;
   const ids = loadGridColumns(prefs, gridId, key);
   const caps = prefs.get(key + ':cap', {}) || {};
+  const widths = prefs.get(key + ':w', {}) || {};
   const titleOf = (c) => (caps[c.id] || c.caption);
   const cols = ids.map(id => columnById(gridId, id)).filter(Boolean);
   const valueOf = (row, c) => {
@@ -94,7 +95,7 @@ export default function Grid({ api, gridId, prefKey, menuKey, rows, fields, pick
           <thead>
             <tr>
               {cols.map(c => (
-                <th key={c.id} scope="col" aria-sort={sort && sort.id === c.id ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} style={cell}>
+                <th key={c.id} scope="col" aria-sort={sort && sort.id === c.id ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} style={{ ...cell, ...(widths[c.id] != null ? { width: widths[c.id] } : {}) }}>
                   <button type="button" className="btn sm" aria-label={t('ws.p6bp3.sort', { name: titleOf(c) })} onClick={() => setSort(s => (s && s.id === c.id && s.dir === 'asc' ? { id: c.id, dir: 'desc' } : { id: c.id, dir: 'asc' }))}>{titleOf(c)}</button>
                 </th>
               ))}

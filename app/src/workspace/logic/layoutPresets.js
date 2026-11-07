@@ -87,3 +87,12 @@ export function parseCustom(raw) {
 }
 export function readCustom(st) { try { return st ? parseCustom(st.getItem(KEY)) : []; } catch { return []; } }
 export function writeCustom(st, list) { try { if (st) st.setItem(KEY, JSON.stringify(list)); } catch (e) { bestEffort('layout templates: storage blocked, kept for this session')(e); } }
+
+/** Opening another layout. No answer yet while dirty → 'prompt'. Cancel → 'keep'. No → 'discard'. Yes → 'save'. A clean layout → 'open'. */
+export function layoutOpenDecision(dirty, answer) {
+  if (!dirty) return 'open';
+  if (answer === 'cancel') return 'keep';
+  if (answer === 'no') return 'discard';
+  if (answer === 'yes') return 'save';
+  return 'prompt';
+}

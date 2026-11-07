@@ -30,6 +30,9 @@ export default function Summary({ app }) {
   const rowKey = mode === 'dates' ? DATE_ROW : mode === 'cost' ? COST_ROW : UNIT_ROW;
   const colKey = mode === 'dates' ? DATE_COL : UNIT_COL;
   const fmt = app.fmtDate ? (d) => app.fmtDate(d) : null;
+  const prefs = app.wsApi && app.wsApi().prefs ? app.wsApi().prefs('P6BP') : null;
+  const sumW = prefs ? prefs.get('plfSummary', null) : null;
+  const bag = mode === 'dates' ? (sumW && sumW.dates) : mode === 'cost' ? (sumW && sumW.cost) : null;
   return (
     <div className="p6bp4" data-testid="p6bp4-summary">
       <div className="p6bp-actions" role="radiogroup" aria-label={tr('ws.p6bp4.mode_units')}>
@@ -38,7 +41,7 @@ export default function Summary({ app }) {
         ))}
       </div>
       <table className="ws-bp-table" data-testid="p6bp4-sum-grid">
-        <thead><tr><th />{table.columns.map(c => <th key={c}>{tr(colKey[c])}</th>)}</tr></thead>
+        <thead><tr><th />{table.columns.map((c, i) => <th key={c} style={bag && bag['COL' + i] ? { width: bag['COL' + i] + 'px' } : undefined}>{tr(colKey[c])}</th>)}</tr></thead>
         <tbody>
           {table.rows.map(r => (
             <tr key={r.id} data-testid={'p6bp4-sum-' + r.id}>

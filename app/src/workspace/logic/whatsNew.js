@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'p6bp-w11', date: '2026-11-07', title: 'P6 layout export', entries: [
+    e('p6bp-w11', 'new', 'Export a P6 layout file and save layouts', 'Export the activity layout as a Primavera layout file, and save a layout under a name. Opening another layout asks before it drops unsaved changes.',
+      t('gantt', 'hdr-layout-export', 'Export the current layout as a .plf file.')),
+  ] },
   { id: 'p6bp-w13b', date: '2026-11-07', title: 'Activity details', entries: [
     e('p6bp-w13b', 'new', 'Activity Details as in P6', 'Discussion, Feedback, Notebook, Steps, Expenses, Codes, WPs & Docs, User Defined Fields and Summary follow the live P6 behaviour.',
       t('gantt', 'p6bp-res-menu', 'Right-click the Resources grid to customize its columns.')),
