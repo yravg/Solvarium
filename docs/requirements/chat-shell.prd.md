@@ -15,12 +15,12 @@ Settings rows CHS-200+ (boards CH07-CH14, worker B): [chat-shell.settings-rows.m
 3. Starter credits: 50 for every new account, everywhere (chips, wallet, onboarding, cover).
 4. Credit numbers: 1 credit = Rp100. Packs Rp25.000 = 250, Rp50.000 = 525 (+5%), Rp100.000 = 1.100 (+10%), Rp250.000 = 2.750 (+10%; bonus capped at +10%, default model margin 35%, owner round 3). Low-balance banner below 10 credits. Free plan: 20 credit messages a day, Standard models only, Compare 2 models, 3 compare runs a day. Paid: 2 to 4 models, no daily cap, fair use 60 messages in 10 minutes. Plan prices (CH12) come from the real billing code.
 5. Payments: Xendit only (QRIS, e-wallet GoPay / ShopeePay / OVO / DANA and cards for every pack; virtual account only from the Rp100.000 pack), the layer Solvarium already has. Starter 50 credits once per verified email and once per phone or device. No other payment provider.
-6. Skills are the existing agent task presets (app/src/agent/presets.js). Menu: No skill (default), Schedule health (DCMA), Delay impact, Critical path review, Next-month lookahead, Schedule summary, All skills… (14 presets). Free plan: No skill and Schedule health; Paid: all.
+6. Skills are the existing agent task presets (app/src/agent/presets.js). Menu: No skill (default), Schedule health (DCMA), Delay impact, Critical path review, Next-month lookahead, Schedule summary, All skills… (14 presets). All 14 skills and Skill Lab on every plan, Free included.
 7. Model picker: the owner chose "opens above the composer", everywhere (Home and docked), so the Start-from cards are never covered. CH02 keeps "Opens below" only as the state "Not chosen".
 8. Onboarding shows to every new account (oyenza flow plus the Orca-style checklist), is skippable, and returning users never see it again; the "!" box reopens it.
 9. API key providers: the key sheet offers every key-based provider of the Models tab, grouped Popular (Anthropic, OpenAI, Google Gemini, OpenRouter) and More providers (DeepSeek, andalai.com, 9router, TypeSafe Jev, Custom OpenAI-compatible), plus a line to Settings › AI Provider Accounts for local models (Ollama, LM Studio) and Claude login. Same list on CH09. Confirmed by the owner.
 
-Totals for CH01-CH06: 58 rows, 2 built, 9 partial, 47 new.
+Totals for CH01-CH06: 63 rows, 2 built, 11 partial, 50 new.
 
 ## CH01 Home chat: sessions, composer and the "!" setup box (`CH01-home-chat.dc.html`)
 
@@ -32,7 +32,7 @@ Totals for CH01-CH06: 58 rows, 2 built, 9 partial, 47 new.
 | CHS-004 | New | A running dot on a session while Skedy works in it | OWN 1, OR |  |  | design only: only the open session knows agBusy |
 | CHS-005 | Built | Composer keeps today's controls: Attach, schedule chip, Skedy status chip, Send / Stop, slash list, Retry line | HOM-010..014 |  |  | checked in app 2026-11-07: Attach, schedule chip, status chip, Send and the note line render on Home; read HomeComposer.jsx |
 | CHS-006 | Partial | Model chip: shows Auto, a model name or "{n} models selected"; click opens the picker | DM SV-COMP-02, CMP-02 | read-only status chip "Skedy · {model}" that opens Models (homeComposer.statusChip) | Auto, the picker, the compare label | checked in app 2026-11-07: the chip reads “Skedy · sonnet”, is a button, and a click opens #tab=models; nothing else in the chip |
-| CHS-007 | New | Skill chip with menu: No skill (default), Schedule health (DCMA), Delay impact, Critical path review, Next-month lookahead, Schedule summary, All skills… (the 14 agent task presets); Free plan: No skill and Schedule health; hidden in Compare | DM SV-COMP-03, CMP-08 |  |  | design only: the 14 presets exist in agent/presets.js (Assist Task presets tab, checked in app 2026-11-07), not as a composer menu |
+| CHS-007 | New | Skill chip with menu: No skill (default), Schedule health (DCMA), Delay impact, Critical path review, Next-month lookahead, Schedule summary, All skills… (the 14 agent task presets); all 14 skills and Skill Lab on every plan, Free included; hidden in Compare | DM SV-COMP-03, CMP-08 |  |  | design only: the 14 presets exist in agent/presets.js (Assist Task presets tab, checked in app 2026-11-07), not as a composer menu |
 | CHS-008 | New | Web search toggle (locked glyph on the Free plan; hidden in Compare) | DM SV-COMP-05, CMP-14 |  |  | design only |
 | CHS-009 | New | Billing switch "Use Solvarium credits / Use my API key" in the composer, no remount, draft kept | DM 6.1, CMP-09 |  |  | design only |
 | CHS-010 | New | Mode status on the right of the composer: balance chip or key chip, never both | DM 6.1, CMP-10, CMP-11 |  |  | design only |
@@ -64,7 +64,7 @@ Totals for CH01-CH06: 58 rows, 2 built, 9 partial, 47 new.
 | CHS-041 | New | Column header: vendor mark, model, Premium, status Streaming / Done / Error, menu (Copy, Continue with this model) | CMP-20 |  |  | design only |
 | CHS-042 | New | Per-column cost hint and a Total line (credits mode); tokens in API-key mode | CMP-20, CMP-21 |  |  | design only |
 | CHS-043 | New | One column fails: error and Retry in that column only, hold released, others continue | DM 9.5, CT |  |  | design only |
-| CHS-044 | New | Free plan: Compare 2 models and 3 compare runs a day (Paid: 2 to 4 models, no daily cap, fair use 60 messages in 10 minutes); compare_limit shows a gate card with the server text and two buttons (Use my API key, See plans; no Top up) | DM 5, 10.4, CMP-22, OWN 4 |  |  | design only; numbers decided 2026-11-07 |
+| CHS-044 | New | Free plan: Compare 2 models and 3 compare runs a day (Plus 2 to 3 models, Pro 2 to 4, no daily cap, fair use 60 messages in 10 minutes; own key or desktop app: no limit, up to 4 columns); compare_limit shows a gate card with the server text and two buttons (Use my API key, See plans, which opens the Plans state of CH04; no Top up) | DM 5, 10.4, CMP-22, OWN 4 |  |  | design only; numbers decided 2026-11-07 |
 | CHS-045 | Built | Thread keeps Back, Open in Assist, New question, source line and Accept / Reject on proposals | HOM-040.., HM05, HM10 |  |  | read HomeThread.jsx |
 
 ## CH04 Credits mode: balance, wallet, top-up, low balance (`CH04-credits-mode.dc.html`)
@@ -81,6 +81,10 @@ Totals for CH01-CH06: 58 rows, 2 built, 9 partial, 47 new.
 | CHS-057 | New | Credits are granted only by the verified Xendit callback, never from the browser return | DM 10.2 |  |  | design only (server rule, shown as a note) |
 | CHS-058 | New | Usage view from the wallet sheet: period 7 / 30 days / All, credit tiles, per day, by model, by member, by source | Hub Usage page |  |  | design only; in credits, never USD |
 | CHS-059 | New | Usage runs list: one row per message, trace per row (steps, model, tokens, credits), Export CSV | Hub UsageRuns, api/usage/csv |  |  | design only; needs a per-message usage table |
+| CHS-080 | Partial | Plans state from the wallet sheet (See plans) and the compare_limit gate: Free, Plus and Pro cards, current plan marked, limits per plan, upgrade paid through Xendit | OWN D8 | app/src/billing/plans.js has free, pro (draft Rp399.000) and team; server/billing/xendit.mjs creates plan invoices | a plus tier in plans.js and a Xendit recurring plan for it | read app/src/billing/plans.js and server/billing/*; prices are drafts until the owner sets them |
+| CHS-081 | New | Plan limits: Free = 50 starter credits once, 20 credit messages a day, Standard models, Compare 2 models and 3 runs a day; Plus = 1.000 credits a month, all models, no daily cap, Compare 2 to 3; Pro = 3.000 credits a month, Premium first, Compare 2 to 4; monthly credits do not roll over and are used before purchased ones; top-up packs on every plan | OWN D8 |  |  | design only |
+| CHS-082 | Partial | Skills and Skill Lab are open on every plan, Free included; projects: up to 20 online on every plan, unlimited on the owned desktop app | OWN D8 | plans.js isUnlimited is true when plan is null (desktop); free plan F46 caps 2 active projects and 2 archives a week | the 20-project online cap; removing the Free skill limits and the F46 caps | read app/src/billing/plans.js |
+| CHS-083 | New | One line wherever limits show: Own key or desktop app: no limits (no daily cap, no compare-run cap, up to 4 compare columns, all skills); only the provider own rate limits apply | OWN D8 |  |  | design only; plans.js already treats a null plan as unlimited |
 
 ## CH05 Use my API key: key chip, key sheet, switch rules, errors (`CH05-use-my-api-key.dc.html`)
 
@@ -94,12 +98,13 @@ Totals for CH01-CH06: 58 rows, 2 built, 9 partial, 47 new.
 | CHS-065 | New | model_not_in_provider: toast "Switched to Auto - {model} isn't available with this key" | DM 6.4, CMP-22 |  |  | design only |
 | CHS-066 | New | Reply hint in key mode "≈ 1,204 tok", never credits or USD | DM 6.3, CMP-21 |  |  | design only |
 | CHS-067 | New | Gate cards from server codes (daily_limit_reached, feature_locked, attachment_limit, concurrent_turn, upstream_error): server text verbatim, one CTA from the cta field | CT, CMP-22 |  |  | design only |
+| CHS-084 | New | Key mode has no Solvarium limits on any plan, Free included: no daily cap, no compare-run cap, up to 4 compare columns, all skills; the notice says so | OWN D8 |  |  | design only |
 
 ## CH06 Onboarding: one question per screen (`CH06-onboarding.dc.html`)
 
 | Row | Status | Story | Source | Exists | Missing | How checked |
 |---|---|---|---|---|---|---|
-| CHS-070 | New | Welcome screen: Get started, Skip and start chatting (signup to first streamed reply under 60 s) | OY, DM goal 4 |  |  | design only |
+| CHS-070 | New | Welcome screen: Set up Skedy, Skip and start chatting (signup to first streamed reply under 60 s) | OY, DM goal 4 |  |  | design only |
 | CHS-071 | New | Question 1: your role (planner or scheduler, project manager, site or project engineer, cost or QS, document control, owner or client) | OWN 3 |  |  | design only |
 | CHS-072 | New | Question 2 (multi-select): the apps you use today (Primavera P6, Microsoft Project, Excel or Google Sheets, Spider Project, Asta Powerproject, Power BI, none) | OWN 3 |  |  | design only; names are text, no logos |
 | CHS-073 | New | Question 3 (multi-select): what you want help with | OWN 3 |  |  | design only |
