@@ -13,8 +13,8 @@ const base = process.env.AIRL_PLF_DIR || DEFAULT;
 const dir = existsSync(join(base, 'corpus')) ? join(base, 'corpus') : base;
 if (!existsSync(dir)) { console.log('SKIP  P6 corpus missing (' + dir + '). Set AIRL_PLF_DIR.'); process.exit(0); }
 
-// Layout settings only: columns, widths, grouping, bands, sort, row height. Nothing else from the file.
-const GANTT = ['layCols', 'colW', 'structure', 'wbs', 'sortKey', 'sortDir', 'groupTotals', 'groupShow', 'bandColors', 'bandPalette', 'rowH', 'view'];
+// Layout settings only: columns, widths, grouping, bands, sort, row height, bars and timescale. Nothing else from the file.
+const GANTT = ['layCols', 'colW', 'structure', 'wbs', 'sortKey', 'sortDir', 'groupTotals', 'groupShow', 'bandColors', 'bandPalette', 'rowH', 'view', 'barColors', 'timescale', 'showCompared', 'showMilestones', 'showGroupBars'];
 const BOTTOM = ['open', 'panel', 'tab', 'max', 'display'];
 const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
 

@@ -257,6 +257,8 @@ jobs:
       - run: npm run test:p6bp-11
       # Open Layout dialog and the 31 P6 Global layouts (P6BP-230, 231)
       - run: npm run test:p6bp-230
+      # P6 layouts set the Gantt bars and timescale (P6BP-235)
+      - run: npm run test:p6bp-235
       # Remaining labor units date grid (P6BP-162)
       - run: npm run test:p6bp-162
       # Inner splitters and WBS band totals (P6BP-010, P6BP-152)
