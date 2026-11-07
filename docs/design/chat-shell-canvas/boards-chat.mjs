@@ -3,7 +3,7 @@
 import { ic, gl, nw, pt, note, pnote, homeV, hello, starts, composer, sideMenu, chatRow, mkBoard } from './chat-ui.mjs';
 
 // Board heights, tuned from the render (node render.mjs prints nothing about them; measure with the .board scrollHeight).
-export const HEIGHTS = { CH01: 2230, CH02: 2160, CH03: 1980, CH04: 2150, CH05: 1900, CH06: 1900 };
+export const HEIGHTS = { CH01: 2230, CH02: 2160, CH03: 1980, CH04: 2150, CH05: 2210, CH06: 1900 };
 const REF = { note: 'Third-party frames, cropped, for parity only. The board above keeps Solvarium\'s own look.' };
 
 // ------------------------------------------------------------------ CH01 Home chat
@@ -219,5 +219,61 @@ const ch04 = (() => {
   });
 })();
 
-export const boards = [ch01, ch02, ch03, ch04];
+// ------------------------------------------------------------------ CH05 Use my API key
+const KNOTE = 'Usage is billed to your provider account. Solvarium doesn\'t charge credits in this mode.';
+const HT = 'AI can make mistakes - check important info · <kbd>Enter</kbd> to send · <kbd>Shift+Enter</kbd> for new line';
+const keyHome = (comp = {}, extra = '') => hv(`${hello()}${composer({ mode: 'key', model: 'Auto', ready: true, text: 'Level resources for Crew B and show what moves', cost: '≈ 1,204 tok', hint: false, ...comp })}${nw(`<p class="c-hint" style="margin:0">${KNOTE}</p>`, 'margin-top:8px;padding:4px 8px')}<p class="c-hint" style="margin:-16px 0 0">${HT}</p>${extra}${starts()}`, '');
+const provs = (on = 0) => pt(`<div class="c-prov" role="radiogroup" aria-label="Provider">${[['O', 'OpenRouter', 'One key, many models'], ['O', 'OpenAI', 'GPT models'], ['A', 'Anthropic', 'Claude models'], ['G', 'Google', 'Gemini models']].map(([l, n, d], i) => `<div class="c-pr${i === on ? ' on' : ''}" role="radio" aria-checked="${i === on}"><span class="c-rad${i === on ? ' on' : ''}"></span><span class="c-mk">${l}</span>${n}<small>${d}</small></div>`).join('')}</div>`, 'display:block');
+const keySheet = (body, foot) => sheet('Use my API key', body, foot);
+const field = (v, er = false) => `<div class="c-fld"><label>API key</label><div class="c-in${er ? ' er' : ''}"><span>${v}</span><em>Paste</em></div><span>Stored encrypted on the server. After saving, only the last 4 characters show.</span></div>`;
+const gateCard = (code, title, txt, cta, w = true) => `<div class="c-card${w ? ' w' : ''}" role="alert"><div style="display:flex;align-items:center;gap:8px"><b>${title}</b><span class="c-mono" style="color:var(--muted)">${code}</span></div><p>${txt}</p>${cta ? `<div class="ra"><button type="button" class="bt">${cta}</button></div>` : ''}</div>`;
+const thr5 = (inner, comp = {}) => hv(`${QST}${inner}${composer({ mode: 'key', model: 'Auto', ready: false, text: '', hint: true, ...comp })}`, '');
+const ch05 = (() => {
+  const conn = keyHome({ m: false })
+    + note(40, 330, '<b>Switch to Use my API key</b> with a saved key: the composer stays, the chip reads “OpenRouter · sk-or-…a1F9 · Connected” and the hint shows tokens.', 262)
+    + note(40, 480, '<b>Switch while Skedy is streaming</b>: the switch is locked until the reply ends, so one message never mixes two billing modes.', 262)
+    + note(40, 630, '<b>Switch with no key saved</b>: the key sheet opens and the mode stays on credits until the test passes.', 262)
+    + note(1250, 330, '<b>Click the chip</b> to open the key sheet. A key that was rejected turns the chip red (“Invalid key”) and Send is off; the chat is never moved to credits for you.', 270);
+  const sh = homeBase({ mode: 'credits', status: '<button type="button" class="c-chip off"><i></i>No key set</button>' }) + SCR
+    + keySheet(`<div class="c-fld"><label>Provider</label></div>${provs(0)}${field('sk-or-v1-••••••••••••••••••••••')}<button type="button" class="bg" style="align-self:flex-start">Test connection</button>`, '<button type="button" class="bg">Cancel</button><span class="sp"></span><button type="button" class="bt" disabled>Save key</button>')
+    + pnote(40, 300, 'Models tab provider card: write-only key, Save &amp; test, Forget key; per-org encrypted keys in <code>server/ai.mjs</code>', 'this sheet in the composer, the four-provider list, “Connected · n models”, Replace and Remove', 262)
+    + note(40, 470, '<b>Paste a key and press Test connection</b>: Save key stays off until the test passes. The key is never shown again after saving.', 262);
+  const okS = homeBase({ mode: 'key', status: '<button type="button" class="c-chip ok"><i></i>OpenRouter · sk-or-…a1F9 · Connected</button>' }) + SCR
+    + keySheet(`<div class="c-fld"><label>Provider</label></div>${provs(0)}${field('sk-or-v1-••••••••••••••••••••••')}<div class="c-line ok">${gl('check', 13)}Connected · 38 models available</div><div class="c-saved"><div class="r"><span class="c-mk">O</span><b>OpenRouter</b><span class="c-chip ok" style="margin-left:auto"><i></i>Connected</span></div><span class="c-mono">sk-or-…a1F9</span><span style="font-size:12px;color:var(--muted)">Added 12-Jul-24 · last used today</span><div style="display:flex;gap:14px"><button type="button" class="lnk">Replace key</button><button type="button" class="lnk dg">Remove key</button></div></div>`, '<button type="button" class="bg">Cancel</button><span class="sp"></span><button type="button" class="bt">Save key</button>')
+    + note(40, 300, '<b>Press Save key</b>: the sheet closes, the mode switches to Use my API key and the chip shows the masked hint.', 262)
+    + note(40, 440, '<b>Replace key</b> clears the field for a new paste; the old key stays until the new one passes its test.', 262);
+  const fail = homeBase({ mode: 'credits', status: '<button type="button" class="c-chip off"><i></i>No key set</button>' }) + SCR
+    + keySheet(`<div class="c-fld"><label>Provider</label></div>${provs(2)}${field('sk-ant-••••••••••••••••••••••', true)}<div class="c-line bad">${gl('x', 13)}Anthropic rejected this key. Check it and try again.</div><button type="button" class="bg" style="align-self:flex-start">Test connection</button>`, '<button type="button" class="bg">Cancel</button><span class="sp"></span><button type="button" class="bt" disabled>Save key</button>')
+    + note(40, 300, '<b>A failed test</b> names the provider and says what to do. Nothing is saved; the mode stays on credits.', 262);
+  const rem = homeBase({ mode: 'key', status: '<button type="button" class="c-chip ok"><i></i>OpenRouter · sk-or-…a1F9 · Connected</button>' }) + SCR
+    + keySheet(`<div class="c-saved"><div class="r"><span class="c-mk">O</span><b>OpenRouter</b><span class="c-chip ok" style="margin-left:auto"><i></i>Connected</span></div><span class="c-mono">sk-or-…a1F9</span></div><div class="c-conf" role="alertdialog"><b>Remove this key?</b><span>Your chats keep their history. New messages then need credits or another key.</span><div style="display:flex;gap:8px"><button type="button" class="bt dg">Remove key</button><button type="button" class="bg">Keep key</button></div></div>`, '')
+    + note(40, 300, '<b>Press Remove key</b>: the key is deleted on the server at once and the composer returns to credits mode.', 262);
+  const inv = thr5(gateCard('byok_key_invalid', 'Your key was rejected', 'Your API key was rejected by OpenRouter. Update key or use credits.', 'Fix key', false), { status: '<button type="button" class="c-chip bad"><i></i>OpenRouter · sk-or-…a1F9 · Invalid key</button>' })
+    + note(40, 470, '<b>Click Fix key</b>: the key sheet opens on the provider with the field empty. Solvarium never switches you to credits by itself.', 262)
+    + note(1250, 470, '<b>Send stays off</b> until a key passes its test or you switch to credits yourself.', 262);
+  const rate = thr5(gateCard('rate_limited', 'Provider limit reached', 'OpenRouter is rate limiting your key. Wait a minute, or send this one message with credits.', 'Use Solvarium credits for this message'), {})
+    + note(40, 470, '<b>Click the button</b>: this one message is sent with credits, with your consent shown right on the button. The next message goes back to your key.', 262)
+    + note(1250, 470, '<b>No other button</b>: the card never switches the mode for the rest of the chat.', 262);
+  const swt = keyHome({ status: '<button type="button" class="c-chip ok"><i></i>Anthropic · sk-ant-…q3Zr · Connected</button>' }, '')
+    + `<div class="c-toast" style="left:50%;top:560px" role="status">Switched to Auto — Gemini 3.8 Pro isn't available with this key<button type="button">Change key</button></div>`
+    + note(40, 330, '<b>Open a chat that used Gemini 3.8 Pro</b> with an Anthropic key: the model drops to Auto and the toast says why. The chat itself is untouched.', 262)
+    + note(1250, 330, '<b>Click Change key</b> to open the key sheet; the toast goes by itself after 8 s.', 262);
+  const gates = thr5([['daily_limit_reached', 'Daily limit reached', 'You reached today\'s limit of 20 messages on the Free plan. It resets at midnight.', 'Use my API key'], ['feature_locked', 'Web search is locked', 'Web search is not part of the Free plan.', 'Top up'], ['attachment_limit', 'File too large', 'This file is larger than your plan allows (10 MB).', ''], ['concurrent_turn', 'Skedy is still answering', 'Wait for the last reply to end, or press Stop.', ''], ['upstream_error', 'The model did not answer', 'The provider had a problem. Nothing was charged.', '']].map(([a, b, c, d]) => gateCard(a, b, c, d)).join(''))
+    + note(40, 330, '<b>Server text is shown as sent</b>; the single button comes from the code’s cta field (top_up, use_byok, fix_key, use_credits_once or none).', 262)
+    + note(1250, 330, '<b>Cards stack under the question</b> they answer and stay when you scroll; the draft is never cleared.', 262);
+  return mkBoard({
+    id: 'CH05', slug: 'use-my-api-key', title: 'Use my API key: key chip, key sheet, switch rules, errors',
+    ext: 'The Models tab provider card (write-only key, Save and test, Forget key) and the billing row of the Home composer (CH01, CH04).',
+    lives: 'Home composer › Use my API key and the key chip; the sheet opens from the chip, Fix key and the picker footer (CH02).',
+    states: [{ id: 'conn', label: 'Connected', html: conn }, { id: 'sh', label: 'Key sheet', html: sh }, { id: 'ok', label: 'Test passed', html: okS }, { id: 'fail', label: 'Test failed', html: fail }, { id: 'rem', label: 'Remove', html: rem }, { id: 'inv', label: 'Invalid key', html: inv }, { id: 'rate', label: 'Provider limit', html: rate }, { id: 'swt', label: 'Model switched', html: swt }, { id: 'gates', label: 'Gate cards', html: gates }],
+    winH: 950, h: HEIGHTS.CH05,
+    must: ['Key chip: “OpenRouter · sk-or-…a1F9 · Connected”, or Invalid key, or No key set; the notice says the provider bills the usage.', 'Key sheet: four providers (OpenRouter, OpenAI, Anthropic, Google), paste, Test connection, Save key, masked hint, Replace and Remove with a confirm.', 'No key: switching opens the sheet and the mode stays on credits until the test passes; the switch is locked while streaming.', 'byok_key_invalid: “Your API key was rejected by {provider}. Update key or use credits.” with Fix key; it never falls back to credits.', 'rate_limited: one explicit button “Use Solvarium credits for this message”.', 'model_not_in_provider: toast “Switched to Auto — {model} isn’t available with this key”.', 'Reply hint in key mode reads “≈ 1,204 tok”, never credits or USD; gate cards show server text with one button.'],
+    motion: [['Sheet', 'Slides in from the right 160 ms over a 24 % dim.'], ['Test connection', 'Button shows a ring while the test runs; the result line fades in 120 ms.'], ['Toast', 'Rises 140 ms, leaves after 8 s.'], ['Chip colour', 'Changes at once, no fade.']],
+    where: ['Today: <code>app/src/views/ModelSetupTab.jsx</code> and <code>server/ai.mjs</code> (encrypted per-org keys, model-setup server).', 'Gate codes and CTAs: Dual-Mode AI Chat PRD, streaming CONTRACT.md. Billing switch design: CMP rows 11, 18, 21, 22.', 'The moved Models tab: Settings › AI Provider Accounts (a board of worker B).'],
+    open: ['Four providers only in the sheet; further providers come through OpenRouter (owner to confirm).', 'Gate card texts are samples; the server supplies the final words.'],
+    refs: { ...REF, shots: [{ n: 'CH05-1', cap: 'Settings rows with a title, a description and a toggle (pattern for the key sheet rows only).' }, { n: 'CH05-2', cap: 'Reference model list with Auto recommended; a key narrows which rows show.' }] },
+  });
+})();
+
+export const boards = [ch01, ch02, ch03, ch04, ch05];
 export default boards;
