@@ -162,3 +162,4 @@
 .s-pw-f{padding:8px 12px}
 .s-lk{margin-left:auto;border:0;background:none;padding:0;color:var(--muted);font:12px Inter,sans-serif;text-decoration:underline;text-underline-offset:2px}
 .s-ob-n{margin:12px 0 0}
+.s-tile.v{background:#fff;box-shadow:inset 0 0 0 1px var(--line2)}.s-tile.v img{width:19px;height:19px;display:block}.s-pvr .s-tile.v{width:32px;height:32px;border-radius:10px}
