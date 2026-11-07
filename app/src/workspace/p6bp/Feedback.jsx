@@ -6,6 +6,7 @@ import { selectedIds } from '../shell/adapter.js';
 import { panelLocked, selectedActivity } from './generalStatus.js';
 import { EXT, addFeedback, addNote, authorOf, rowOf, setFeedbackNew } from './w5.js';
 import { feedbackLine, newFeedbackEnabled, noteHeading, stampLast } from './w13b.js';
+import PaneSplit from './PaneSplit.jsx';
 
 addStrings(strings);
 addStrings(extra);
@@ -39,7 +40,7 @@ export default function Feedback({ app }) {
     setFb('');
   };
   return (
-    <div className="ws-bp-main" data-testid="p6bp-feedback" style={{ display: 'flex', gap: 12, padding: 8, minHeight: 0 }}>
+    <PaneSplit id="feedback" testId="p6bp-fb-split" rootTestId="p6bp-feedback" className="ws-bp-main" style={{ gap: 12, padding: 8 }} left={(
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
         <div data-testid="p6bp-notes" style={pane}>
           <div style={{ fontWeight: 600, marginBottom: 4, fontFamily: 'var(--font-sans)' }}>{tr('ws.p6bp5.notes_to')}</div>
@@ -54,6 +55,7 @@ export default function Feedback({ app }) {
         <textarea id={uid + 'note'} value={note} disabled={locked} data-testid="p6bp-note-text" aria-label={tr('ws.p6bp5.notes_to')} style={box} onChange={(e) => setNote(e.target.value)} />
         <button type="button" className="btn sm" disabled={locked || !String(note).trim()} data-testid="p6bp-note-add" onClick={addN}>{tr('ws.p6bp5.add')}</button>
       </div>
+    )} right={(
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
         <div data-testid="p6bp-fb" style={pane}>
           <div style={{ fontWeight: 600, marginBottom: 4, fontFamily: 'var(--font-sans)' }}>{tr('ws.p6bp5.feedback_from')}</div>
@@ -64,6 +66,6 @@ export default function Feedback({ app }) {
         <textarea id={uid + 'fb'} value={fb} disabled={locked} data-testid="p6bp-fb-text" aria-label={tr('ws.p6bp5.feedback_from')} style={box} onChange={(e) => setFb(e.target.value)} />
         <button type="button" className="btn sm" disabled={locked || !String(fb).trim()} data-testid="p6bp-fb-add" onClick={addF}>{tr('ws.p6bp5.add')}</button>
       </div>
-    </div>
+    )} />
   );
 }
