@@ -52,8 +52,9 @@ const dayLab = (d, fmt) => (fmt ? fmt(d.getTime()) : d.getUTCDate() + ' ' + MON[
  * Header tiers and vertical lines for a window of `win` days.
  * → { top:[{key,x,w,label}], bottom:[{key,x,w,label,bg}], vlines:[{key,x,color}] }
  * The two tiers follow the zoom: hour → day/hour, day → month/day, week → month/week, month → year/month, coarser → year/quarter.
+ * A P6 layout names its two rows (major / minor, P6BP-235): those units win over the zoom.
  */
-export function buildTiers({ day0, win, ppd, weekNumbering = 'date', monthNumbering = 'calendar', dayFmt, monthName: mname, isWorkDay, shade = true }) {
+export function buildTiers({ day0, win, ppd, weekNumbering = 'date', monthNumbering = 'calendar', dayFmt, monthName: mname, isWorkDay, shade = true, major = null, minor = null }) {
   const top = [], bottom = [], vlines = [];
   const DT = t => new Date(day0 + t * DAY);
   const mkUnits = (unit) => {
@@ -81,8 +82,10 @@ export function buildTiers({ day0, win, ppd, weekNumbering = 'date', monthNumber
   const monthLabel = (u, w) => (monthNumbering === 'project' ? fit(w, 'M' + projectMonth(day0, u.t0), 'M' + projectMonth(day0, u.t0)) : fit(w, monthName(u.m, mname) + ' ' + u.y, monthName(u.m, mname)));
   let topUnit, botUnit;
   if (ppd >= 80) { topUnit = 'day'; botUnit = 'hour'; } else if (ppd >= 14) { topUnit = 'month'; botUnit = 'day'; } else if (ppd >= 4) { topUnit = 'month'; botUnit = 'week'; } else if (ppd >= 1.5) { topUnit = 'year'; botUnit = 'month'; } else { topUnit = 'year'; botUnit = 'quarter'; }
+  if (['day', 'week', 'month', 'quarter', 'year'].includes(major)) topUnit = major; // P6 DateRange major_date_unit
+  if (['hour', 'day', 'week', 'month', 'quarter', 'year'].includes(minor)) botUnit = minor; // P6 DateRange minor_date_unit
 
-  if (topUnit === 'day') {
+  if (topUnit === 'day' && botUnit === 'hour') {
     for (const u of mkUnits('day')) {
       push(top, u, 'd', dayLab(u.d, dayFmt), null);
       for (let h = 0; h < 24; h += ppd >= 160 ? 1 : 3) push(bottom, { t0: u.t0 + h / 24, t1: u.t0 + (h + (ppd >= 160 ? 1 : 3)) / 24 }, 'h', String(h).padStart(2, '0'), { bg: shade && (h < 7 || h >= 19 || (isWorkDay && !isWorkDay(u.t0))) ? '#EDE3D0' : 'transparent' });
@@ -91,8 +94,12 @@ export function buildTiers({ day0, win, ppd, weekNumbering = 'date', monthNumber
     return { top, bottom, vlines };
   }
   for (const u of mkUnits(topUnit)) {
-    if (topUnit === 'year') push(top, u, 'y', fit(u.t1 - u.t0 > 0 ? (u.t1 - u.t0) * ppd : 0, String(u.y), String(u.y)), null);
-    else push(top, u, 'm', monthLabel(u, (u.t1 - u.t0) * ppd), null);
+    const w = u.t1 - u.t0 > 0 ? (u.t1 - u.t0) * ppd : 0;
+    if (topUnit === 'year') push(top, u, 'y', fit(w, String(u.y), String(u.y)), null);
+    else if (topUnit === 'quarter') push(top, u, 'q', fit(w, 'Q' + (Math.floor(u.m / 3) + 1) + ' ' + u.y, 'Q' + (Math.floor(u.m / 3) + 1)), null);
+    else if (topUnit === 'week') push(top, u, 'w', fit(w, 'W' + projectWeek(u.t0), 'W' + projectWeek(u.t0)), null);
+    else if (topUnit === 'day') push(top, u, 'd', dayLab(u.d, dayFmt), null);
+    else push(top, u, 'm', monthLabel(u, w), null);
     if (u.t0 > 0) vlines.push({ key: 'vt' + u.t0, x: +(u.t0 * ppd).toFixed(1), color: '#D4D4D4' });
   }
   for (const u of mkUnits(botUnit)) {

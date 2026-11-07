@@ -12,7 +12,8 @@ Related owner decision the same day (P6 session): layouts are grouped by app of 
 
 ## Where things are today
 
-- Ribbon tabs: `app/src/workspace/shell/Ribbon.jsx` (File tab button `rb-file` at about line 509, `FileTab`; PlanLab tab item `hdr-item-planlab` at about line 242, opens only the "PlanLab parity" window).
+- Ribbon tabs: `app/src/workspace/shell/Ribbon.jsx` (File tab button `rb-file` at about line 509, `FileTab`).
+- Done 2026-11-07 (owner feedback): the PlanLab header tab is gone; PlanLab parity (F90) is a screen of the Analyse group (`headerNav.js` GROUPS). Question 4 below now only asks whether it also shows under the PlanLab mode.
 - Scheduling engines already selectable in Scheduling options (F19): Solvarium day-grid CPM, Spider minute CPM, P6 minute CPM (needs an XER in the version). A Mode switch should reuse that choice, not add an engine.
 - Layout presets and the coming Open Layout dialog: `app/src/workspace/shell/LayoutPresets.jsx`, `app/src/workspace/p6bp/layouts.js`, P6BP-230 (in progress on 2026-11-07).
 - Spider parity work: `docs/architecture/spider-engine.md`, Spider help-file audits (see CLAUDE.md "Missing-feature audits").
@@ -28,3 +29,7 @@ Related owner decision the same day (P6 session): layouts are grouped by app of 
 ## Start of the new session
 
 Read `CLAUDE.md`, `STATE.md`, this file, then run the brainstorming skill with the owner. Record decisions in a PRD under `docs/requirements/`, then the roadmap and this handoff.
+
+## Spider Mode evidence (2026-11-07)
+
+Owner: keep every Spider Project menu in the Mode bar so Spider users find the same menus and behaviour. The Spider Project session (E:\dev\Spider Project, /rea-mode) is producing `docs/spider-menubar/` there: menu tree per window, live states, notes, a sample `.scnf`, and `solvarium-gap.md` (same format as the P6 one). Orca task task_98f5c7b91dea. A Spider Mode PRD follows from it, like `p6-mode.prd.md`.
