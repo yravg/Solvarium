@@ -2,7 +2,7 @@
 // Reads a parsePlf doc. Every pair this module does not use is listed in unmapped
 // ({ path, key }) and stays on source, which is the same doc so a later export can
 // change only the keys it understands.
-import { getPair } from './plf.js';
+import { findNode, getPair, setPair, writePlfBytes } from './plf.js';
 
 // Activity-table fields the Gantt can fill. Anything else is an unknown column.
 const FIELD = {
@@ -309,5 +309,337 @@ export function layoutPatchFromPlf(layout) {
     bottom,
     insp: { open: true, folded: false, fold: [], panes: ['props'] },
     gantt,
+    details: { udf: d.udf || null, grids: d.grids || {}, summary: d.summary || null },
   };
+}
+
+const REV_FIELD = Object.fromEntries(Object.entries(FIELD).map(([k, v]) => [v, k]));
+const REV_SORT = Object.fromEntries(Object.entries(SORT_KEY).map(([k, v]) => [v, k]));
+const REV_TAB = Object.fromEntries(Object.entries(TABS).map(([k, v]) => [v, k]));
+const GRID_LABEL = Object.fromEntries(Object.entries(GRID).map(([k, v]) => [v, k]));
+const SHOW_REV = { name: 'V', both: 'B', code: 'C' };
+const TITLES = {
+  task_code: 'Activity ID', task_name: 'Activity Name', start_date: 'Start', end_date: 'Finish',
+  target_drtn_hr_cnt: 'Planned Duration', remain_drtn_hr_cnt: 'Remaining Duration',
+};
+// Solvarium grid id for a P6 column field. Unmapped fields stay in the file and are not shown.
+const GRID_APPLY = {
+  resources: { pref: 'resources', catalogue: 'resources' },
+  preds: { pref: 'predecessors', catalogue: 'predecessors' },
+  succs: { pref: 'successors', catalogue: 'successors' },
+  relPred: { pref: 'rel-pred', catalogue: 'relationships' },
+  relSucc: { pref: 'rel-succ', catalogue: 'relationships' },
+};
+const GRID_FIELD = {
+  resources: { rsrc_id: 'rsrcName', rsrc_name: 'rsrcName', role_id: 'role' },
+  predecessors: { task_code: 'actId', task_name: 'actName', pred_type: 'type', lag_hr_cnt: 'lag' },
+  successors: { task_code: 'actId', task_name: 'actName', pred_type: 'type', lag_hr_cnt: 'lag' },
+  relationships: { task_code: 'actId', task_name: 'actName', pred_type: 'type', lag_hr_cnt: 'lag' },
+};
+
+function sameNum(a, b) {
+  const x = Number(a), y = Number(b);
+  if (Number.isFinite(x) && Number.isFinite(y)) return x === y;
+  return String(a ?? '') === String(b ?? '');
+}
+
+function node(label, pairs, children, num = '0') {
+  return { num, label, pairs: (pairs || []).map(([k, v]) => [k, v == null ? '' : String(v)]), children: children || [] };
+}
+
+function cloneNode(n) {
+  return {
+    num: n.num, label: n.label, labelRaw: n.labelRaw,
+    pairs: (n.pairs || []).map(p => p.slice()),
+    rawKeys: n.rawKeys && n.rawKeys.slice(),
+    rawVals: n.rawVals && n.rawVals.slice(),
+    children: (n.children || []).map(cloneNode),
+  };
+}
+
+function cloneDoc(doc) {
+  return { kind: doc.kind, nul: doc.nul, crlf: doc.crlf, encoding: doc.encoding, text: doc.text, root: doc.root ? cloneNode(doc.root) : null };
+}
+
+function findLabel(root, label) {
+  let hit = null;
+  const walk = (n, inPage) => {
+    if (hit || !n) return;
+    const page = inPage || n.label === 'PageSetup';
+    if (!page && n !== root && n.label === label) { hit = n; return; }
+    for (const c of n.children || []) walk(c, page);
+  };
+  walk(root, false);
+  return hit;
+}
+
+function hexToP6(hex) {
+  const h = String(hex || '').replace('#', '');
+  if (h.length < 6) return '';
+  const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+  if (![r, g, b].every(n => Number.isFinite(n))) return '';
+  return String((r | (g << 8) | (b << 16)) >>> 0);
+}
+
+function put(n, key, value) {
+  if (!n) return;
+  const next = value == null ? '' : String(value);
+  if (getPair(n, key) === next) return;
+  setPair(n, key, next);
+}
+
+function applyWidths(doc, layout, colW) {
+  if (!colW) return;
+  for (const [key, width] of Object.entries(colW)) {
+    if (width == null || width === '') continue;
+    const col = (layout.columns || []).find(c => c.key === key);
+    const field = (col && col.field) || REV_FIELD[key];
+    if (!field) continue;
+    const child = findNode(doc.root, 'TaskView/Columns/' + field) || findNode(doc.root, 'Columns/' + field);
+    if (!child || sameNum(getPair(child, 'width'), width)) continue;
+    setPair(child, 'width', String(width));
+  }
+}
+
+function applyColumnOrder(doc, layout, layCols) {
+  if (!Array.isArray(layCols)) return;
+  const known = (layout.columns || []).filter(c => c.key).map(c => c.key);
+  if (known.length === layCols.length && known.every((k, i) => k === layCols[i])) return;
+  const parent = findNode(doc.root, 'TaskView/Columns') || findLabel(doc.root, 'Columns');
+  if (!parent) return;
+  const want = new Set(layCols.map(k => REV_FIELD[k]).filter(Boolean));
+  const by = new Map((parent.children || []).map(c => [c.label, c]));
+  const ordered = [];
+  for (const key of layCols) {
+    const field = REV_FIELD[key];
+    if (!field) continue;
+    ordered.push(by.get(field) || node(field, [['width', ''], ['column_title', TITLES[field] || '']]));
+  }
+  for (const c of parent.children || []) if (!want.has(c.label)) ordered.push(c);
+  parent.children = ordered;
+}
+
+function applyGroup(doc, layout, gantt) {
+  if (!gantt) return;
+  const g = layout.group || {};
+  const gs = findNode(doc.root, 'TaskView/GroupSortBy');
+  if (gs && typeof gantt.groupTotals === 'boolean' && gantt.groupTotals !== g.totals) put(gs, 'show_group_totals', gantt.groupTotals ? 'Y' : 'N');
+  if (gantt.groupShow && gantt.groupShow !== g.show) {
+    const code = SHOW_REV[gantt.groupShow];
+    if (code) put(findNode(doc.root, 'TaskView/GroupSortBy/GroupBys/Item1'), 'show_code_value', code);
+  }
+  if (gantt.structure === 'wbs' && g.structure !== 'wbs') put(findNode(doc.root, 'TaskView/GroupSortBy/GroupBys/Item1'), 'join_path', 'PROJWBS');
+  if (gantt.sortKey && REV_SORT[gantt.sortKey]) {
+    const cur = (g.sort && g.sort[0]) || {};
+    const item = findNode(doc.root, 'TaskView/GroupSortBy/SortBys/Item1');
+    if (item) {
+      if (cur.key !== gantt.sortKey) put(item, 'source_field', REV_SORT[gantt.sortKey]);
+      const dir = (gantt.sortDir || 'asc').toLowerCase() === 'desc' ? 'DESC' : 'ASC';
+      if (String(getPair(item, 'sort_type') || 'ASC').toLowerCase() !== dir.toLowerCase()) put(item, 'sort_type', dir);
+    }
+  }
+  if (gantt.bandPalette && gantt.bandPalette !== g.bandPalette) {
+    const pal = gantt.bandPalette === 'pastel' ? PASTEL : gantt.bandPalette === 'p6' ? P6BAND : null;
+    const levels = findNode(doc.root, 'TaskView/GroupSortBy/Levels');
+    if (pal && levels) (levels.children || []).forEach((item, i) => put(item, 'back_color', hexToP6(pal[Math.min(i, pal.length - 1)])));
+  }
+}
+
+function applyTabs(doc, layout, bottom) {
+  if (!bottom) return;
+  const d = layout.details || {};
+  const settings = findLabel(doc.root, 'Settings');
+  if (typeof bottom.open === 'boolean' && bottom.open !== !!d.showBottom) put(settings, 'show_bottom', bottom.open ? 'Y' : 'N');
+  if (bottom.tab && REV_TAB[bottom.tab] && d.active !== bottom.tab) put(settings, 'active_tab', REV_TAB[bottom.tab]);
+  if (!Array.isArray(bottom.display)) return;
+  const curIds = (d.tabs || []).map(t => t.id).filter(Boolean);
+  if (curIds.length === bottom.display.length && curIds.every((id, i) => id === bottom.display[i])) return;
+  const tabs = findLabel(doc.root, 'TaskTabs');
+  if (!tabs) return;
+  const by = new Map((tabs.children || []).map(c => [c.label, c]));
+  const next = [];
+  const used = new Set();
+  for (const id of bottom.display) {
+    const p6 = REV_TAB[id];
+    if (!p6) continue;
+    used.add(p6);
+    next.push(by.get(p6) || node(p6, [['width', '']]));
+  }
+  for (const c of tabs.children || []) if (!used.has(c.label)) next.push(c);
+  tabs.children = next;
+}
+
+function applyUdf(doc, cur, next) {
+  if (!next) return;
+  const n = findLabel(doc.root, 'UDFTAB');
+  if (!n) return;
+  const prev = cur || { hideEmpty: null, columns: [], widths: {} };
+  if (typeof next.hideEmpty === 'boolean' && next.hideEmpty !== prev.hideEmpty) put(n, 'HIDEEMPTY', next.hideEmpty ? 'Y' : 'N');
+  const widths = (n.children || []).find(c => c.label === 'COLUMNWIDTH');
+  if (widths && next.widths) for (const [k, v] of Object.entries(next.widths)) {
+    if (prev.widths && String(prev.widths[k]) === String(v)) continue;
+    put(widths, k, v);
+  }
+  const cols = (n.children || []).find(c => c.label === 'COLUMNS');
+  if (cols && Array.isArray(next.columns)) for (const c of next.columns) {
+    if (!c.title) continue;
+    const old = (prev.columns || []).find(x => x.title === c.title);
+    if (old && old.field === c.field) continue;
+    put(cols, c.title, c.field || '');
+  }
+}
+
+function applyGrids(doc, cur, next) {
+  if (!next) return;
+  for (const [id, cols] of Object.entries(next)) {
+    if (!Array.isArray(cols)) continue;
+    const label = GRID_LABEL[id];
+    const n = label && findLabel(doc.root, label);
+    if (!n) continue;
+    const prev = (cur && cur[id]) || [];
+    for (const c of cols) {
+      const old = prev.find(p => p.field === c.field);
+      const child = (n.children || []).find(x => x.label === c.field);
+      if (!child) continue;
+      if (c.width != null && !(old && sameNum(old.width, c.width))) put(child, 'width', c.width);
+      if (c.title && !(old && old.title === c.title)) put(child, 'column_title', c.title);
+    }
+  }
+}
+
+function applySummary(doc, cur, next) {
+  if (!next) return;
+  const n = findLabel(doc.root, 'SummaryTab');
+  if (!n) return;
+  const putBag = (label, bag, prev) => {
+    const child = (n.children || []).find(c => c.label === label);
+    if (!child || !bag) return;
+    for (const [k, v] of Object.entries(bag)) {
+      if (prev && String(prev[k]) === String(v)) continue;
+      put(child, k, v);
+    }
+  };
+  putBag('CostColumnWidths', next.cost, cur && cur.cost);
+  putBag('DateColumnWidths', next.dates, cur && cur.dates);
+}
+
+function applyState(doc, layout, state) {
+  if (state.name != null && state.name !== (layout.name || '')) put(doc.root, 'view_name', state.name);
+  const g = state.gantt || {};
+  applyWidths(doc, layout, g.colW);
+  applyColumnOrder(doc, layout, g.layCols);
+  applyGroup(doc, layout, g);
+  applyTabs(doc, layout, state.bottom);
+  const det = layout.details || {};
+  applyUdf(doc, det.udf, state.details && state.details.udf);
+  applyGrids(doc, det.grids, state.details && state.details.grids);
+  applySummary(doc, det.summary, state.details && state.details.summary);
+}
+
+function groupNode(gantt, layout) {
+  const g = (layout && layout.group) || {};
+  const totals = typeof (gantt && gantt.groupTotals) === 'boolean' ? gantt.groupTotals : g.totals;
+  const sortKey = (gantt && gantt.sortKey) || ((g.sort || [])[0] && g.sort[0].key) || '';
+  const palette = (gantt && gantt.bandPalette) || g.bandPalette || '';
+  if (totals == null && !sortKey && !palette && !(gantt && gantt.groupShow)) return null;
+  const kids = [];
+  if (gantt && gantt.groupShow) kids.push(node('GroupBys', [], [node('Item1', [['show_code_value', SHOW_REV[gantt.groupShow] || 'V']])]));
+  if (sortKey && REV_SORT[sortKey]) {
+    const dir = ((gantt && gantt.sortDir) || 'asc').toLowerCase() === 'desc' ? 'DESC' : 'ASC';
+    kids.push(node('SortBys', [], [node('Item1', [['source_field', REV_SORT[sortKey]], ['sort_type', dir]])]));
+  }
+  if (palette === 'pastel' || palette === 'p6') {
+    const pal = palette === 'pastel' ? PASTEL : P6BAND;
+    kids.push(node('Levels', [], pal.slice(0, 3).map((hex, i) => node('Item' + (i + 1), [['back_color', hexToP6(hex)]]))));
+  }
+  return node('GroupSortBy', [['show_group_totals', totals ? 'Y' : 'N']], kids);
+}
+
+function minimalDoc(layout, state) {
+  const g = (state && state.gantt) || {};
+  const b = (state && state.bottom) || {};
+  const det = (state && state.details) || (layout && layout.details) || {};
+  const name = (state && state.name) || (layout && layout.name) || 'Layout';
+  const layCols = g.layCols || ((layout && layout.columns) || []).filter(c => c.key).map(c => c.key);
+  const colW = g.colW || {};
+  const cols = layCols.map(key => {
+    const field = REV_FIELD[key];
+    if (!field) return null;
+    const from = ((layout && layout.columns) || []).find(c => c.key === key);
+    const width = colW[key] != null ? colW[key] : (from && from.width);
+    return node(field, [['width', width == null ? '' : String(width)], ['column_title', (from && from.title) || TITLES[field] || '']]);
+  }).filter(Boolean);
+  const taskKids = [node('Columns', [], cols)];
+  const group = groupNode(g, layout);
+  if (group) taskKids.push(group);
+  const display = Array.isArray(b.display) ? b.display : (((layout && layout.details && layout.details.tabs) || []).map(t => t.id).filter(Boolean));
+  const tab = b.tab || (layout && layout.details && layout.details.active) || (display[0] || '');
+  const open = typeof b.open === 'boolean' ? b.open : !!(layout && layout.details && layout.details.showBottom);
+  const children = [
+    node('TaskView', [], taskKids),
+    node('Settings', [['active_tab', REV_TAB[tab] || ''], ['show_bottom', open ? 'Y' : 'N']]),
+    node('TaskTabs', [], display.map(id => REV_TAB[id] ? node(REV_TAB[id], [['width', '']]) : null).filter(Boolean)),
+  ];
+  for (const [id, list] of Object.entries(det.grids || {})) {
+    const label = GRID_LABEL[id];
+    if (!label || !Array.isArray(list)) continue;
+    children.push(node(label, [], list.map(c => node(c.field || 'col', [['width', c.width == null ? '' : String(c.width)], ['column_title', c.title || '']]))));
+  }
+  if (det.udf) {
+    children.push(node('UDFTAB', [['HIDEEMPTY', det.udf.hideEmpty ? 'Y' : 'N']], [
+      node('COLUMNWIDTH', Object.entries(det.udf.widths || {})),
+      node('COLUMNS', (det.udf.columns || []).filter(c => c.title).map(c => [c.title, c.field || ''])),
+    ]));
+  }
+  if (det.summary) {
+    children.push(node('SummaryTab', [], [
+      node('CostColumnWidths', Object.entries(det.summary.cost || {})),
+      node('DateColumnWidths', Object.entries(det.summary.dates || {})),
+    ]));
+  }
+  return {
+    kind: 'paren', nul: false, crlf: true, encoding: 'cp1252',
+    root: node('ViewSettings', [
+      ['view_name', name], ['view_type', 'VP_ACT'], ['app_name', 'ORIONVDBENGINE'], ['product_id', 'orion'],
+    ], children, '50000000'),
+  };
+}
+
+/** Bytes of the layout. With a source, only keys Solvarium changed are written. Without one, a ViewSettings root P6 can read. */
+export function plfFromLayout(layout, state) {
+  const src = layout && layout.source;
+  if (src && !src.error && src.kind === 'xml') return writePlfBytes(src);
+  if (!src || src.error || !src.root) return writePlfBytes(minimalDoc(layout, state));
+  const doc = state ? cloneDoc(src) : src;
+  if (state) applyState(doc, layout || {}, state);
+  return writePlfBytes(doc);
+}
+
+/** Write UDF hide-empty, columns and widths, and each grid's columns and widths, into Activity Details prefs. */
+export function applyActivityDetails(prefs, details) {
+  if (!prefs || !details) return;
+  if (details.udf) {
+    prefs.set('udfHideEmpty', !!details.udf.hideEmpty);
+    prefs.set('udfColumns', details.udf.columns || []);
+    prefs.set('udfWidths', details.udf.widths || {});
+    const names = (details.udf.columns || []).map(c => c.title || c.field).filter(Boolean);
+    if (names.length) prefs.set('udfSelected', names);
+  }
+  if (details.summary) prefs.set('plfSummary', details.summary);
+  for (const [id, cols] of Object.entries(details.grids || {})) {
+    if (!Array.isArray(cols)) continue;
+    prefs.set('plfGrid:' + id, cols);
+    const spec = GRID_APPLY[id];
+    if (!spec) continue;
+    const map = GRID_FIELD[spec.catalogue] || {};
+    const ids = [], widths = {};
+    for (const c of cols) {
+      const sid = map[c.field];
+      if (!sid || ids.includes(sid)) continue;
+      ids.push(sid);
+      if (c.width != null) widths[sid] = c.width;
+    }
+    if (ids.length) prefs.set(spec.pref, ids);
+    if (Object.keys(widths).length) prefs.set(spec.pref + ':w', widths);
+  }
 }
