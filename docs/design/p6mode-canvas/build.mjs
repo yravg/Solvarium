@@ -8,6 +8,7 @@
 import { writeFileSync, readFileSync, existsSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { MENUS, TOTALS, CLASH, CONTEXT } from './project/menu.js';
+import { P6_ICONS } from '../../../app/src/workspace/logic/p6Icons.js';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 const R = HERE + 'project';
@@ -22,7 +23,7 @@ const ST = { missing: 'new', partial: 'partial', done: 'built', 'blocked (input)
 const short = (s, n = 150) => { const t = String(s).replace(/`/g, ''); return t.length > n ? t.slice(0, t.lastIndexOf(' ', n)) + ' …' : t; };
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const OUT = ['PM-030']; // blocked: menu-dialogs.md; dialog parity is M6 and has no board
-if (Object.keys(ROWS).length !== 19) throw new Error('PRD parse: ' + Object.keys(ROWS).length + ' rows, expected 19');
+if (Object.keys(ROWS).length !== 21) throw new Error('PRD parse: ' + Object.keys(ROWS).length + ' rows, expected 21');
 
 // ---------------------------------------------------------------- CSS: board frame + app tokens (styles.css :root) + the canvas rules
 const styles = readFileSync(APP + 'styles.css', 'utf8');
@@ -74,6 +75,8 @@ const CSS = String.raw`
 .mn .rw{position:relative}
 .mn .r{display:flex;align-items:center;height:20px;padding:0 20px 0 4px;white-space:nowrap;gap:4px}
 .mn .r .ck{width:14px;flex:none;color:var(--accent-ink);font-size:11px;text-align:center}
+.mn .r .ico{width:16px;height:16px;flex:none;display:inline-flex;align-items:center;justify-content:center}
+.mn .r.dis .ico{opacity:.5}
 .mn .r .lb{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .mn .r .k{margin-left:20px;color:var(--muted);font-size:10.5px;white-space:nowrap}
 .mn .r .ar{position:absolute;right:5px;color:var(--muted);font-size:9px}
@@ -204,7 +207,7 @@ function rowHtml(n, L, o = {}) {
   const fly = o.fly && n.kids && n.kids.length && n.cap.replace(/\.\.\.$/, '') === o.fly
     ? `<div class="mn fly" style="${o.flyW ? `min-width:${o.flyW}px` : ''}">${n.kids.map(k => rowHtml(k, L)).join('')}</div>` : '';
   return `<div class="rw"><div class="r${dis ? ' dis' : ''}${o.hv === n.cap ? ' hv' : ''}${o.sel === n.cap ? ' sel' : ''}"${reason ? ` title="${esc(reason)}"` : ''}>`
-    + `<span class="ck">${n.ck === true ? '✓' : ''}</span><span class="lb">${esc(n.cap)}</span>${n.sc ? `<span class="k">${esc(n.sc)}</span>` : ''}${n.sub || (n.kids && n.kids.length) ? '<span class="ar">▸</span>' : ''}${dot}</div>${fly}</div>`;
+    + `<span class="ck">${n.ck === true ? '✓' : ''}</span>${n.icon && P6_ICONS[n.icon] ? `<span class="ico"><svg viewBox="0 0 16 16" width="16" height="16">${P6_ICONS[n.icon]}</svg></span>` : '<span class="ico"></span>'}<span class="lb">${esc(n.cap)}</span>${n.sc ? `<span class="k">${esc(n.sc)}</span>` : ''}${n.sub || (n.kids && n.kids.length) ? '<span class="ar">▸</span>' : ''}${dot}</div>${fly}</div>`;
 }
 const menuPanel = (menu, L, o = {}) => `<div class="mn${o.hover ? ' hover' : ''}"${o.w ? ` style="min-width:${o.w}px"` : ''} role="menu" aria-label="${menu.name}">${menu.items.map(n => rowHtml(n, L, o)).join('')}</div>`;
 const menuByName = (name) => MENUS.find(m => m.name === name);
@@ -212,11 +215,11 @@ const menuRowsH = (menu) => menu.items.reduce((h, n) => h + (n.sep ? 5 : 0) + 20
 const flyH = (menu, fly) => { const n = menu.items.find(x => x.cap.replace(/\.\.\.$/, '') === fly); return n && n.kids ? (n.kids.length + 1) * 20 + 14 : 0; };
 
 const SOLV_ITEMS = [
-  { cap: 'Mode…', note: 'back to the Mode tab' }, { sep: true },
-  { cap: 'Fill Down', sc: 'Ctrl+E' }, { cap: 'Replace', sc: 'Ctrl+R' }, { cap: 'Find', sc: 'F7' },
-  { cap: 'Local Help', sc: 'Ctrl+F1' }, { cap: 'Run favourite script', sc: 'F10' },
+  { cap: 'Mode…', note: 'back to the Mode tab', icon: 'checker' }, { sep: true },
+  { cap: 'Fill Down', sc: 'Ctrl+E', icon: 'fill-down' }, { cap: 'Replace', sc: 'Ctrl+R', icon: 'replace' }, { cap: 'Find', sc: 'F7', icon: 'find' },
+  { cap: 'Local Help', sc: 'Ctrl+F1', icon: 'hints' }, { cap: 'Run favourite script', sc: 'F10', icon: 'commit' },
 ];
-const solvMenu = () => `<div class="mn right" style="min-width:238px" role="menu" aria-label="Solvarium">${SOLV_ITEMS.map(it => it.sep ? '<div class="sep"></div>' : `<div class="r"><span class="ck"></span><span class="lb">${it.cap}</span>${it.sc ? `<span class="k">${it.sc}</span>` : ''}${it.note ? `<span class="k">${it.note}</span>` : ''}</div>`).join('')}</div>`;
+const solvMenu = () => `<div class="mn right" style="min-width:238px" role="menu" aria-label="Solvarium">${SOLV_ITEMS.map(it => it.sep ? '<div class="sep"></div>' : `<div class="r"><span class="ck"></span>${it.icon && P6_ICONS[it.icon] ? `<span class="ico"><svg viewBox="0 0 16 16" width="16" height="16">${P6_ICONS[it.icon]}</svg></span>` : '<span class="ico"></span>'}<span class="lb">${it.cap}</span>${it.sc ? `<span class="k">${it.sc}</span>` : ''}${it.note ? `<span class="k">${it.note}</span>` : ''}</div>`).join('')}</div>`;
 function p6Bar(open, L, o = {}) {
   return `<div class="p6bar" role="menubar" aria-label="P6 menu bar">${MENUS.map(m => {
     const isOpen = open === m.name;
@@ -328,7 +331,7 @@ function menuSheet(menu) {
       V('a', 'Activities', after('A')), V('p', 'Projects', after('P', { open: 'File' })), V('n', 'No project', after('N')), V('solv', 'Solvarium menu', solvView), V('dark', 'Dark', (() => { const m = menuByName('View'); return windowHtml({ mode: 'p6', open: 'View', letter: 'A', bodyH: Math.max(420, menuRowsH(m) + 26), dark: true, cap: 'Dark: the bar and its menu under the app\'s own dark theme filter.', notes: [['Light and dark', 'use the B1 Neutral tokens only; the bar is --panel with --line borders, the open item --card-2 with an accent underline.'], ['A narrow window', 'drops the menu titles into a “More ▾” overflow at the right of the bar, never a horizontal scroll.']] }); })())],
     must: ['Eight P6 menus in P6 order: File, Edit, View, Project, Enterprise, Tools, Admin, Help', 'A Solvarium menu at the right end: Mode… leads back to the Mode tab, then the commands P6 Mode shadows', 'Every ribbon command stays reachable; the ribbon body is untouched', 'Alt+letter opens each menu; arrows move, Enter runs, Esc closes', 'role=menubar / menu / menuitem with checkbox and radio states', 'Greyed = no Solvarium equivalent, tooltip “Not in Solvarium yet” (en + id), never a silent omission'],
     motion: motionStd(),
-    ids: ['PM-002', 'PM-003', 'PM-004', 'PM-021', 'PM-024', 'PM-031'],
+    ids: ['PM-002', 'PM-003', 'PM-004', 'PM-021', 'PM-024', 'PM-025', 'PM-026', 'PM-031'],
     where: '<span><b>Bar:</b> new app/src/workspace/p6mode/Bar.jsx, rendered in place of the tab row when the Mode tab holds Primavera P6; the Solvarium menu is the same component plus Mode…</span><span><b>Data:</b> app/src/workspace/p6mode/menu.js, generated once by scripts/gen-p6menu.mjs from menu-live.json + menu-tree.json (M4); what each item opens: menu-dialogs.md</span><span><b>Enable rules:</b> the active view maps to P6\'s letter (Gantt A, WBS W, Projects/Home P, Resources R, none N, Network X) — M6</span><span><b>Gap verdicts:</b> every row carries Yes / Partly / No from solvarium-gap.md (PM-031).</span>',
     sheet: `<section class="sheet"><h3>The bar in numbers <span>from the live P6 25.12 crawl, menu-tree.md and solvarium-gap.md</span></h3><div class="leg"><span><b>${TOTALS.rows}</b> live rows</span><span><b>13</b> shipped-only submenu children</span><span><b>4</b> recent-project entries</span><span><b>${TOTALS.yes}</b> Yes</span><span><b>${TOTALS.partly}</b> Partly</span><span><b>${TOTALS.no}</b> No</span><span>8 menus, 2 hidden (Dev. Mode, Addins — hidden in P6 too)</span></div><table class="mt"><thead><tr><th style="width:130px">Menu</th><th style="width:80px">Items</th><th style="width:90px">Submenu</th><th>Board</th></tr></thead><tbody>${MENUS.map((m, i) => `<tr><td><b>${m.name}</b></td><td>${m.items.length}</td><td>${m.items.reduce((s, n) => s + (n.kids ? n.kids.length : 0), 0)}</td><td>PM${String(i + 3).padStart(2, '0')}</td></tr>`).join('')}</tbody></table></section>`,
     refs: [['PM02-1', 'P6 25.12 menu bar: File Edit View Project Enterprise Tools Admin Help, above the toolbars']] });

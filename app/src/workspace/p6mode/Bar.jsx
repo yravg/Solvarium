@@ -1,0 +1,173 @@
+// P6 Mode menubar (PM-002, PM-024, PM-025, PM-026).
+import React, { useEffect, useRef, useState } from 'react';
+import { MENUS } from './menu.js';
+import P6Menu from './Menu.jsx';
+import { currentMode } from '../logic/modes.js';
+import { tr } from '../../i18n/index.js';
+import './p6mode.css';
+
+export function contextLetterOf(app) {
+  if (!app || !app.project) return 'N';
+  const tab = (app.state && app.state.tab) || 'gantt';
+  if (tab === 'projects') return 'P';
+  if (tab === 'resources') return 'R';
+  if (tab === 'wbs') return 'W';
+  if (tab === 'network') return 'X';
+  return 'A';
+}
+
+function renderAccel(name, accel) {
+  if (!accel) return name;
+  const idx = name.toLowerCase().indexOf(accel.toLowerCase());
+  if (idx < 0) return <><u>{accel}</u>{name}</>;
+  return (
+    <>
+      {name.slice(0, idx)}
+      <u>{name[idx]}</u>
+      {name.slice(idx + 1)}
+    </>
+  );
+}
+
+const MENU_NAMES = [...MENUS.map(m => m.name), 'Solvarium'];
+
+export default function Bar({ app }) {
+  const [openMenu, setOpenMenu] = useState(null);
+  const [focusIdx, setFocusIdx] = useState(0);
+  const btnRefs = useRef([]);
+  const L = contextLetterOf(app);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (currentMode() !== 'p6') return;
+      if (e.key === 'Alt') return;
+      const k = e.key.toUpperCase();
+      const map = {
+        F: 0,
+        E: 1,
+        V: 2,
+        P: 3,
+        N: 4,
+        T: 5,
+        A: 6,
+        H: 7,
+      };
+      if (map[k] != null) {
+        e.preventDefault();
+        e.stopPropagation();
+        const idx = map[k];
+        setFocusIdx(idx);
+        setOpenMenu(MENU_NAMES[idx]);
+        const b = btnRefs.current[idx];
+        if (b && typeof b.focus === 'function') b.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const onBarKey = (e) => {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      const next = (focusIdx + 1) % MENU_NAMES.length;
+      setFocusIdx(next);
+      if (openMenu) setOpenMenu(MENU_NAMES[next]);
+      const b = btnRefs.current[next];
+      if (b && typeof b.focus === 'function') b.focus();
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const prev = (focusIdx - 1 + MENU_NAMES.length) % MENU_NAMES.length;
+      setFocusIdx(prev);
+      if (openMenu) setOpenMenu(MENU_NAMES[prev]);
+      const b = btnRefs.current[prev];
+      if (b && typeof b.focus === 'function') b.focus();
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setOpenMenu(MENU_NAMES[focusIdx]);
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      setOpenMenu(o => o === MENU_NAMES[focusIdx] ? null : MENU_NAMES[focusIdx]);
+    } else if (e.key === 'Escape') {
+      if (openMenu) {
+        e.preventDefault();
+        setOpenMenu(null);
+      }
+    }
+  };
+
+  const openIdx = openMenu ? MENU_NAMES.indexOf(openMenu) : -1;
+  const anchor = openIdx >= 0 ? btnRefs.current[openIdx] : null;
+
+  return (
+    <div
+      className="p6bar"
+      role="menubar"
+      aria-label={tr('ws.p6mode.aria_bar')}
+      onKeyDown={onBarKey}
+      data-testid="p6-bar"
+    >
+      {MENUS.map((m, i) => {
+        const isOpen = openMenu === m.name;
+        return (
+          <button
+            type="button"
+            key={m.name}
+            ref={el => { btnRefs.current[i] = el; }}
+            role="menuitem"
+            className={'mi' + (isOpen ? ' open' : '')}
+            aria-haspopup="menu"
+            aria-expanded={isOpen ? 'true' : 'false'}
+            data-testid={'p6-menu-btn-' + m.name.toLowerCase()}
+            tabIndex={focusIdx === i ? 0 : -1}
+            onClick={() => {
+              setFocusIdx(i);
+              setOpenMenu(o => o === m.name ? null : m.name);
+            }}
+            onMouseEnter={() => {
+              if (openMenu) {
+                setFocusIdx(i);
+                setOpenMenu(m.name);
+              }
+            }}
+          >
+            {renderAccel(m.name, m.accel)}
+          </button>
+        );
+      })}
+      <span className="sp" aria-hidden="true" />
+      <button
+        type="button"
+        ref={el => { btnRefs.current[8] = el; }}
+        role="menuitem"
+        className={'mi solv' + (openMenu === 'Solvarium' ? ' open' : '')}
+        aria-haspopup="menu"
+        aria-expanded={openMenu === 'Solvarium' ? 'true' : 'false'}
+        data-testid="p6-menu-btn-solvarium"
+        tabIndex={focusIdx === 8 ? 0 : -1}
+        onClick={() => {
+          setFocusIdx(8);
+          setOpenMenu(o => o === 'Solvarium' ? null : 'Solvarium');
+        }}
+        onMouseEnter={() => {
+          if (openMenu) {
+            setFocusIdx(8);
+            setOpenMenu('Solvarium');
+          }
+        }}
+      >
+        <i className="dot" aria-hidden="true" />
+        {tr('ws.p6mode.m_solvarium')}{' \u25BE'}
+      </button>
+      {openMenu && anchor ? (
+        <P6Menu
+          menuName={openMenu}
+          anchor={anchor}
+          L={L}
+          onClose={() => setOpenMenu(null)}
+          app={app}
+        />
+      ) : null}
+    </div>
+  );
+}

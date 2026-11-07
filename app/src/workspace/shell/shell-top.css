@@ -113,3 +113,20 @@
 
 /* P6-style colour icons go grey with their disabled button */
 .ribbon .cmd:disabled .p6i { filter: grayscale(1); }
+
+/* Mode tab (PM-001): the four app types, then the mode's note and its own actions. Auto height so the note fits under the buttons. */
+.ribbon:not(.icons)[data-group="mode"] { height: auto; min-height: 98px; align-items: center; }
+.mode-bar { display: flex; flex-direction: column; gap: 4px; padding: 2px 6px; width: 100%; }
+.mode-opts { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; }
+.mode-opt { position: relative; display: grid; grid-template: 'ic lbl' auto 'ic desc' auto / 34px 1fr; align-items: center; column-gap: 8px; min-width: 190px; max-width: 260px; padding: 7px 12px 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); text-align: left; cursor: pointer; }
+.mode-opt > svg { grid-area: ic; }
+.mode-opt b { grid-area: lbl; font: 600 12.5px/16px var(--font-sans); }
+.mode-opt small { grid-area: desc; font: 400 10.5px/13px var(--font-sans); color: var(--muted); }
+.mode-opt:hover { background: var(--card-2); }
+.mode-opt.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 0 4px var(--accent-soft); background: var(--accent-soft); }
+.mode-ck { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; }
+.mode-note { font: 400 11px/15px var(--font-sans); color: var(--muted); }
+.mode-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.mode-act { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--panel); color: var(--text-2); font: 450 12px/16px var(--font-sans); cursor: pointer; }
+.mode-act:hover { background: rgba(0,0,0,.055); color: var(--text); }
+.mode-chip { display: inline-flex; align-items: center; gap: 4px; margin: 0 4px 0 2px; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-ink); font: 600 10.5px/14px var(--font-sans); white-space: nowrap; }

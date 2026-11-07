@@ -54,6 +54,21 @@ ok(stepMenu(dd.find(x => x.key === 'bar:action').sub, 0, 1) === 2, 'arrows skip 
 const fsub = dd[11].sub;
 ok(fsub.filter(r => r.type === 'item').length === featItem.rows.length && fsub.some(r => r.type === 'head'), 'the Features submenu keeps every feature with its category headings');
 
+const { P6_ICONS } = await import('../src/workspace/logic/p6Icons.js');
+const allDdRows = [];
+const walkDd = (items) => items.forEach(it => { if (it.type === 'item') { allDdRows.push(it); if (it.sub) walkDd(it.sub); } });
+walkDd(dd);
+ok(allDdRows.length > 0 && allDdRows.every(r => r.icon && typeof r.icon === 'string' && P6_ICONS[r.icon.replace(/^p6:/, '')]), 'PM-026: every Menus row resolves an icon id in P6_ICONS');
+const featIcons = new Map();
+for (const r of allDdRows) {
+  if (r.key && r.key.startsWith('f:')) {
+    const fid = r.key.slice(2).split(':')[0];
+    if (!featIcons.has(fid)) featIcons.set(fid, new Set());
+    featIcons.get(fid).add(r.icon);
+  }
+}
+ok([...featIcons.values()].every(set => set.size === 1), 'PM-026: no feature maps to two different icon ids');
+
 const w2 = src('i18n/ws/w2.js');
 for (const k of ['ws.rb.menus_aria', 'ws.rb.menus_tip', 'ws.rb.c_menus']) {
   const line = w2.split('\n').find(l => l.includes("['" + k + "'"));

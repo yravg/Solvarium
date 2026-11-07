@@ -60,7 +60,7 @@ const AN = { crit: ['flag', { do: 'cmd', id: 'critical-path' }], drag: ['trend',
   dcma: ['check', { do: 'tab', tab: 'valid' }], float: ['clock', { do: 'tab', tab: 'dash' }] };
 const PANEL_ITEM = { rows: ['tree', 'group'], show: ['display', 'bars'], time: ['trend', 'timescale'], layouts: ['eye', 'layouts'] };
 const PANE_ICON = { props: 'sliders', why: 'route', notes: 'note', loading: 'bars', tags: 'tag', expect: 'check' };
-const FEATURE_ICON = { F183: 'tree', F182: 'data', F170: 'spark', F171: 'layers', F172: 'shield', F173: 'route', F174: 'users', F176: 'note', F177: 'flag', F178: 'trend', F179: 'calc', F180: 'share', U01: 'all', F05: 'restore', F03: 'cal', F59: 'layers', F36: 'exchange', F62: 'peaks', F54: 'flag', F43: 'alert', F66: 'play', F60: 'layers', F63: 'peaks', F61: 'route', F47: 'note', F55: 'org', F72: 'clock', F53: 'search', F46: 'dollar', U02: 'views' };
+export const FEATURE_ICON = { F183: 'tree', F182: 'data', F170: 'spark', F171: 'layers', F172: 'shield', F173: 'route', F174: 'users', F176: 'note', F177: 'flag', F178: 'trend', F179: 'calc', F180: 'share', U01: 'all', F05: 'restore', F03: 'cal', F59: 'layers', F36: 'exchange', F62: 'peaks', F54: 'flag', F43: 'alert', F66: 'play', F60: 'layers', F63: 'peaks', F61: 'route', F47: 'note', F55: 'org', F72: 'clock', F53: 'search', F46: 'dollar', U02: 'views' };
 
 // The contextual tab: it shows after the groups only while activities are selected, and is not one of the GROUPS (no screen, no slot, no Alt+Shift number).
 export const CONTEXT_GROUP = 'activity';
@@ -182,6 +182,7 @@ export function ribbonModel(gid, ctx, tabs) {
   const NAME = { 'cmd:insert-row': 'add', 'cmd:link-selected': 'link', 'cmd:unlink-selected': 'unlink', 'calc:cpm': 'cpm', 'calc:level': 'level', 'm:calc': 'options', reset: 'back', 'gp:rows': 'group', 'gp:show': 'bars', 'sub:logic': 'logic', 'f:F03': 'calendar', 'f:F59': 'materials' };
   const item = (spec) => { const r = item0(spec), n = NAME[spec]; return n ? { ...r, tip: t('ws.rb.n_' + n) + (r.hint ? ' (' + r.hint + ')' : '') } : r; };
   const featItem = { key: 'feat', label: t('ws.rb.features'), tip: t('ws.rb.features_tip'), rows: featureRows(), testid: 'rb-feat' };
+  if (gid === 'mode') return Object.assign([], { featItem }); // the Mode tab draws its own body from logic/modes.js (Ribbon.jsx)
   const screens = g.tabs.filter(k => tabs[k]).map(k => ({
     key: 'tab:' + k, label: tabs[k].label, icon: SCREEN_ICON[k] || 'fx', tip: tabs[k].label + ' · ' + t('ws.hdr.h_' + k) + (GO_KEYS[k] ? ' (G ' + GO_KEYS[k] + ')' : ''),
     onClick: tabs[k].onClick, testid: k === 'projects' ? 'hdr-home' : 'hdr-item-' + k, on: ctx.tab === k,

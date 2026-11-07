@@ -301,6 +301,8 @@ button{font:inherit;color:inherit;cursor:default}
 .mn .rw{position:relative}
 .mn .r{display:flex;align-items:center;height:20px;padding:0 20px 0 4px;white-space:nowrap;gap:4px}
 .mn .r .ck{width:14px;flex:none;color:var(--accent-ink);font-size:11px;text-align:center}
+.mn .r .ico{width:16px;height:16px;flex:none;display:inline-flex;align-items:center;justify-content:center}
+.mn .r.dis .ico{opacity:.5}
 .mn .r .lb{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .mn .r .k{margin-left:20px;color:var(--muted);font-size:10.5px;white-space:nowrap}
 .mn .r .ar{position:absolute;right:5px;color:var(--muted);font-size:9px}
