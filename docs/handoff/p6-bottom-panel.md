@@ -21,7 +21,8 @@ Driver: solvarium-manager under the owner mandate until 2026-11-07 06:20 +08:00;
 | W9 .plf reader / writer | done 2026-11-07, pushed | merge 22c2a68c9 (72ccd23d9, b48592587): `app/src/io/plf.js`, `test:plf` golden round trip 62/62 when AIRL_PLF_DIR is present, synthetic cases in CI |
 | W10 .plf import + apply | done 2026-11-07, pushed | merge 3239c3582 (9de32c60e): `app/src/io/plfLayout.js`, Import P6 layout (.plf) in the layout menu (5 MB cap, error shown). Corpus import 31/31; presets now equal the corpus (Schedule % width 110 to 90, Gantt widths 73/63/60/200, Gantt bands pastel, group show-name). 22407 keys unmapped but kept. P6BP-303 partial. Gate green incl. test:p6bp-10 30, engine (43, 227), build, size |
 | W13a prompts and roles | done 2026-11-07, pushed | merge a2ab82cd4 (97baf26cb): `p6bp/Confirm.jsx`, `prompts.js`, `RoleAssign.jsx`; gate green incl. test:p6bp-13a |
-| W13b live session 2 tabs | in progress | worktree p6bp-w2 (P6BP-203..212) |
+| W13b live session 2 tabs | done 2026-11-07, pushed | merge c403d29e4 (5e44bec37): `p6bp/w13b.js`, `AssignColumns.jsx`; rich text rendered as React elements (no innerHTML), links http/https only. Manager resolved the overlap with W13a in five tab files and registered test:p6bp-13b (66). Gate green incl. xer 158, engine (43, 227), build, size |
+| W12 .plf coverage | in progress | worktree p6bp-w2, brief `.checkpoints/briefs/p6bp-w12.md` |
 | W11 .plf export + menu | in progress | worktree p6bp-w1, brief `.checkpoints/briefs/p6bp-w11.md` |
 | fix1 P6BP-008 + ws-w2-ui script | in progress | worktree p6bp-w3, port 33101 |
 
