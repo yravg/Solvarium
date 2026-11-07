@@ -28,5 +28,4 @@ OpenCode Go first, then Cursor, then Sonnet 5.5 (owner, 2026-11-07). The manager
 
 ## Open questions (owner)
 
-1. Should Spider Mode and P6 Mode share one "Mode" switch built by the Mode-tab session, or should P6 Mode M1 build it now and the Mode-tab session take it over? Default: P6 Mode M1 builds it.
-2. Show Demo-only items (portfolio windows) or hide them until a licence covers them? Default: show them (S8).
+Both answered 2026-11-07: the Mode tab is built now in this session (branch yravg/mode-tab) and serves P6 and Spider Mode; every Spider Demo item is in by default (S8).
