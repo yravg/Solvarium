@@ -365,9 +365,7 @@ export const ganttViewActions = {
           change: '—', changeColor: '#A3A3A3', spCells: [],
           onClick: (e) => {
             const g = this.state.gantt || {};
-            const collapsed = e && e.shiftKey && gs.structure === 'wbs'
-              ? this.gtExpandOne(g.collapsed || {}, node.key, this._gtKeys || [])
-              : { ...(g.collapsed || {}), [node.key]: !isCol };
+            const collapsed = e && e.shiftKey && gs.structure === 'wbs' ? this.gtExpandOne(g.collapsed || {}, node.key, this._gtKeys || []) : { ...(g.collapsed || {}), [node.key]: !isCol };
             this.setState(bandClickPatch({ gantt: { ...g, selGroup: node.key, expandLevel: null, collapsed } }));
           },
           gBarStyle: placed && gs.showGroupBars && gs.groupTotals ? 'position:absolute; left:' + gx.toFixed(1) + 'px; top:10px; width:' + gw2.toFixed(1) + 'px; height:6px; border-radius:1px; background:' + pal.group + '; z-index:2; transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
