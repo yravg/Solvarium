@@ -235,6 +235,8 @@ jobs:
       - run: npm run test:p6bp
       # P6 Activity Details, General and Status (P6BP-020..040, 140, 143)
       - run: npm run test:p6bp-2
+      # P6 alias reader: expected finish -> remaining duration, resume date in the P6 minute CPM (P6BP-220)
+      - run: npm run test:p6-alias
       - run: npm run test:p6bp-4
       # Discussion, feedback, expenses, risks and documents (P6BP-110..125, 142, 145)
       - run: npm run test:p6bp-5
@@ -242,6 +244,8 @@ jobs:
       - run: npm run test:p6bp-6
       # P6 activity-table layouts (P6BP-150..173)
       - run: npm run test:p6bp-7
+      # Spider two-pane Gantt table keeps DUR / START / FINISH in the right pane
+      - run: npm run test:blank-gantt
       # Remove prompts, Add Role and Assign by Role (P6BP-200..202)
       - run: npm run test:p6bp-13a
       # Live-session-2 tab behaviour (P6BP-203..212)
@@ -251,6 +255,10 @@ jobs:
       # Import a P6 layout file (P6BP-302, 303, 306)
       - run: npm run test:p6bp-10
       - run: npm run test:p6bp-11
+      # Open Layout dialog and the 31 P6 Global layouts (P6BP-230, 231)
+      - run: npm run test:p6bp-230
+      # Remaining labor units date grid (P6BP-162)
+      - run: npm run test:p6bp-162
       # Inner splitters and WBS band totals (P6BP-010, P6BP-152)
       - run: npm run test:p6bp-fix2
       - run: npm run test:ws-c04
