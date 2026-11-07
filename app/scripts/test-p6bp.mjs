@@ -91,7 +91,7 @@ eq(I.editActivity(proj, 'A', 'name', '  ').error, 'name', 'an empty name is refu
 eq(I.editActivity({ activities: [{ id: 'A', name: 'A', preds: [] }, { id: 'B', name: 'B', preds: [] }] }, 'A', 'id', 'B').error, 'id_dup', 'a duplicate activity id is refused');
 
 eq(Object.keys(strings.en).sort(), Object.keys(strings.id).sort(), 'English and Indonesian have the same ws.p6bp keys');
-for (const id of ORDER) ok(strings.en['ws.p6bp.tab.' + id] && strings.id['ws.p6bp.tab.' + id], 'caption ws.p6bp.tab.' + id);
+for (const id of ORDER) ok(strings.en['ws.p6bp.tab_' + id] && strings.id['ws.p6bp.tab_' + id], 'caption ws.p6bp.tab_' + id);
 const dir = fileURLToPath(new URL('../src/workspace/p6bp/', import.meta.url));
 const used = new Set();
 for (const f of readdirSync(dir)) if (f.endsWith('.jsx') || f.endsWith('.js')) for (const m of readFileSync(dir + f, 'utf8').matchAll(/['"]ws\.p6bp\.[a-z0-9_.]+['"]/g)) {
@@ -100,6 +100,6 @@ for (const f of readdirSync(dir)) if (f.endsWith('.jsx') || f.endsWith('.js')) f
 }
 const missing = [...used].filter(k => !strings.en[k] || !strings.id[k]);
 eq(missing, [], 'every ws.p6bp key used under p6bp/ exists in en and id');
-ok([...used].some(k => k.startsWith('ws.p6bp.tab.')), 'the tab captions are among the keys the panel uses');
+ok([...used].some(k => k.startsWith('ws.p6bp.tab_')), 'the tab captions are among the keys the panel uses');
 
 console.log('test-p6bp: ' + n + ' checks');

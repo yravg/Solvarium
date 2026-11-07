@@ -52,10 +52,10 @@ export function iconOf(id) {
 }
 
 const TAB_KEYS = {
-  general: 'ws.p6bp.tab.general', status: 'ws.p6bp.tab.status', resources: 'ws.p6bp.tab.resources', preds: 'ws.p6bp.tab.preds', succs: 'ws.p6bp.tab.succs',
-  codes: 'ws.p6bp.tab.codes', discussion: 'ws.p6bp.tab.discussion', expenses: 'ws.p6bp.tab.expenses', feedback: 'ws.p6bp.tab.feedback', notebook: 'ws.p6bp.tab.notebook',
-  relationships: 'ws.p6bp.tab.relationships', risks: 'ws.p6bp.tab.risks', steps: 'ws.p6bp.tab.steps', summary: 'ws.p6bp.tab.summary', udf: 'ws.p6bp.tab.udf',
-  wpdocs: 'ws.p6bp.tab.wpdocs', tasks: 'ws.p6bp.tab.tasks', cmdocs: 'ws.p6bp.tab.cmdocs',
+  general: 'ws.p6bp.tab_general', status: 'ws.p6bp.tab_status', resources: 'ws.p6bp.tab_resources', preds: 'ws.p6bp.tab_preds', succs: 'ws.p6bp.tab_succs',
+  codes: 'ws.p6bp.tab_codes', discussion: 'ws.p6bp.tab_discussion', expenses: 'ws.p6bp.tab_expenses', feedback: 'ws.p6bp.tab_feedback', notebook: 'ws.p6bp.tab_notebook',
+  relationships: 'ws.p6bp.tab_relationships', risks: 'ws.p6bp.tab_risks', steps: 'ws.p6bp.tab_steps', summary: 'ws.p6bp.tab_summary', udf: 'ws.p6bp.tab_udf',
+  wpdocs: 'ws.p6bp.tab_wpdocs', tasks: 'ws.p6bp.tab_tasks', cmdocs: 'ws.p6bp.tab_cmdocs',
 };
 export function tabKey(id) {
   return TAB_KEYS[id] || ('ws.bp.tab_' + id);
