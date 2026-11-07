@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'p6bp-w13', date: '2026-11-07', title: 'Activity details', entries: [
+    e('p6bp-w13a', 'new', 'Role assign and delete prompts', 'Add Role opens Assign Roles and adds a role row at once. Remove and Delete ask with the Primavera prompt before they change the activity.',
+      t('gantt', 'p6bp-add-role', 'Add Role opens Assign Roles. Remove asks before it deletes a row.')),
+  ] },
   { id: 'p6bp-w6', date: '2026-11-07', title: 'Status bar', entries: [
     e('p6bp-w6-bar', 'new', 'Status bar', 'The status bar shows the portfolio, access mode, baseline, user and database when they are known and the bar has room.',
       t('gantt', 'ws-status', 'Portfolio, access, baseline, user and database sit on the status bar.')),
