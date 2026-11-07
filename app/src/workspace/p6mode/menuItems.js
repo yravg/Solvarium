@@ -3,13 +3,49 @@ import { MENUS, enabledIn } from './menu.js';
 import { ACTIONS } from './actions.js';
 import { setMode } from '../logic/modes.js';
 import { tr } from '../../i18n/index.js';
+import { runAct } from '../shell/barActions.js';
+import { sideSchedules } from '../logic/homeMenu.js';
+import { readRibbon, setRibbon } from '../logic/ribbonPref.js';
+
+function recentItem(n, L, app, onClose) {
+  const dis = !enabledIn(n, L);
+  const rows = sideSchedules(app && app.state && app.state.projRows, 9);
+  const sub = rows.map((r, i) => ({
+    type: 'item',
+    key: 'p6-recent-' + r.id,
+    testid: 'p6-item-recent-' + i,
+    label: (i + 1) + ' ' + r.name,
+    run: () => {
+      if (onClose) onClose();
+      const p = ((app.state && app.state.projRows) || []).find(x => x.id === r.id);
+      if (p && app.projGo) app.projGo(p);
+      else if (p && app.projOpen) app.projOpen(p);
+    },
+  }));
+  return {
+    type: 'item',
+    key: n.id,
+    testid: 'p6-item-' + n.id,
+    label: n.cap,
+    hint: n.sc || '',
+    sep: !!n.sep,
+    icon: null,
+    role: 'menuitem',
+    disabled: dis,
+    reason: dis ? tr('ws.p6mode.not_available') : undefined,
+    sub: sub.length ? sub : undefined,
+    run: sub.length ? undefined : () => { if (onClose) onClose(); runAct(app, { do: 'home' }); },
+  };
+}
 
 export function toContextMenuItems(items, L, app, onClose) {
   return items.map((n, i) => {
+    if (n.id === 'dxBarSubItemRecentProjects') return recentItem(n, L, app, onClose);
     const dis = !enabledIn(n, L);
     const hasKids = n.kids && n.kids.length > 0;
 
-    const act = ACTIONS[n.id];
+    const id = n.id || (n.cap === 'About Primavera P6 Professional' ? 'mnuHelpAbout' : null);
+    const act = id ? ACTIONS[id] : null;
     const wiredAction = act ? () => act(app) : null;
 
     const disabled = dis || !wiredAction;
@@ -56,9 +92,8 @@ export function getSolvariumMenuItems(app, onClose) {
       label: tr('ws.p6mode.m_fill_down'),
       hint: 'Ctrl+E',
       sep: true,
-      icon: 'p6:fill-down',
-      disabled: true,
-      reason: tr('ws.p6mode.not_yet'),
+      icon: 'p6:export',
+      run: () => { if (onClose) onClose(); runAct(app, { do: 'open', id: 'F47' }); },
     },
     {
       type: 'item',
@@ -66,9 +101,8 @@ export function getSolvariumMenuItems(app, onClose) {
       testid: 'p6-solv-replace',
       label: tr('ws.p6mode.m_replace'),
       hint: 'Ctrl+R',
-      icon: 'p6:replace',
-      disabled: true,
-      reason: tr('ws.p6mode.not_yet'),
+      icon: 'p6:risks',
+      run: () => { if (onClose) onClose(); runAct(app, { do: 'open', id: 'F43', props: { tab: 'targets' } }); },
     },
     {
       type: 'item',
@@ -77,8 +111,7 @@ export function getSolvariumMenuItems(app, onClose) {
       label: tr('ws.p6mode.m_find'),
       hint: 'F7',
       icon: 'p6:find',
-      disabled: true,
-      reason: tr('ws.p6mode.not_yet'),
+      run: () => { if (onClose) onClose(); return runAct(app, { do: 'cmd', id: 'find' }); },
     },
     {
       type: 'item',
@@ -87,8 +120,7 @@ export function getSolvariumMenuItems(app, onClose) {
       label: tr('ws.p6mode.m_local_help'),
       hint: 'Ctrl+F1',
       icon: 'p6:hints',
-      disabled: true,
-      reason: tr('ws.p6mode.not_yet'),
+      run: () => { if (onClose) onClose(); setRibbon({ collapsed: !readRibbon().collapsed }); },
     },
     {
       type: 'item',
@@ -97,8 +129,7 @@ export function getSolvariumMenuItems(app, onClose) {
       label: tr('ws.p6mode.m_fav_script'),
       hint: 'F10',
       icon: 'p6:commit',
-      disabled: true,
-      reason: tr('ws.p6mode.not_yet'),
+      run: () => { if (onClose) onClose(); runAct(app, { do: 'script', what: 'fav' }); },
     },
   ];
 }

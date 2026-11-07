@@ -6,10 +6,11 @@ const T = [
   ['ws.p6mode.m_solvarium', 'Solvarium', 'Solvarium'],
   ['ws.p6mode.m_mode', 'Mode…', 'Mode…'],
   ['ws.p6mode.back_mode', 'back to the Mode tab', 'kembali ke tab Mode'],
-  ['ws.p6mode.m_fill_down', 'Fill Down', 'Isi ke Bawah'],
-  ['ws.p6mode.m_replace', 'Replace', 'Ganti'],
+  // M2: Solvarium commands a P6 key shadows (PM-020). Captions stay the command, the hint is the key.
+  ['ws.p6mode.m_fill_down', 'Export report', 'Ekspor laporan'],
+  ['ws.p6mode.m_replace', 'Analyze risks', 'Analisis risiko'],
   ['ws.p6mode.m_find', 'Find', 'Cari'],
-  ['ws.p6mode.m_local_help', 'Local Help', 'Bantuan Lokal'],
+  ['ws.p6mode.m_local_help', 'Fold the ribbon', 'Lipat pita'],
   ['ws.p6mode.m_fav_script', 'Run favourite script', 'Jalankan skrip favorit'],
 ];
 
