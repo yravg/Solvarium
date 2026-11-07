@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Import a P6 layout file (P6BP-302, 303, 306): the layout menu reads a .plf and sets the activity columns, widths, WBS grouping, band colours and Activity Details tabs. Classic WBS, Gantt Chart and Classic Schedule match those three corpus layouts. A bad file shows an error. Suite `test:p6bp-10`.
+- Activity Details asks before Remove and Delete, using the Primavera prompt and its default button (P6BP-200). Add Role opens Assign Roles and adds a role-only row at 8 per day (P6BP-201). Assign by Role keeps the role and the units, and can remember not to ask again (P6BP-202). Suite `test:p6bp-13a`.
 - Bottom panel and Activity Details sit side by side in the one dock. The old Bottom panel (Predecessors through Notes) is unchanged. Activity Details keeps the P6 tabs. The dock remembers which one was open for each project.
 - P6 layout files (P6BP-300, P6BP-301): a lossless .plf reader and writer for the paren format and TSLD XML, including `\XX` escapes, a trailing NUL and a trailing CRLF. Unknown nodes and damaged keys stay verbatim. Suite `test:plf`.
 - Discussion, feedback, expenses, risks and documents (P6BP-110 to 125, 142, 145): posts, resource notes, expense lines and work products save with the activity. XER PROJCOST rows import and export as lines, and rev_fdbk_flag round-trips the New flag. Tasks and Contract Management Docs stay off by default and say they are not connected. Suite `test:p6bp-5`.

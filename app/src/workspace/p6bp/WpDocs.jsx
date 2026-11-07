@@ -4,6 +4,7 @@ import strings from '../../i18n/ws/p6bp5.js';
 import { selectedIds } from '../shell/adapter.js';
 import { panelLocked, selectedActivity } from './generalStatus.js';
 import { DOC_COLS, EXT, addDoc, patchDoc, removeDoc, rowOf } from './w5.js';
+import Confirm from './Confirm.jsx';
 
 addStrings(strings);
 
@@ -22,6 +23,7 @@ export default function WpDocs({ app }) {
   const [draft, setDraft] = useState(blank);
   const [err, setErr] = useState('');
   const [details, setDetails] = useState(false);
+  const [ask, setAsk] = useState(false);
   const cur = docs.find((d) => d.id === pick) || null;
   const save = (res) => {
     if (!res) return;
@@ -45,10 +47,11 @@ export default function WpDocs({ app }) {
         <label><input type="checkbox" checked={!!draft.wp} disabled={locked} data-testid="p6bp-doc-wp" aria-label={tr('ws.p6bp5.col_wp')} onChange={(e) => setDraft({ ...draft, wp: e.target.checked })} /> {tr('ws.p6bp5.col_wp')}</label>
         <label>{tr('ws.p6bp5.link')}<br /><input value={draft.url} disabled={locked} data-testid="p6bp-doc-url" aria-label={tr('ws.p6bp5.link')} style={box} onChange={(e) => setDraft({ ...draft, url: e.target.value })} /></label>
         <button type="button" className="btn sm" disabled={locked} data-testid="p6bp-doc-assign" onClick={assign}>{tr('ws.p6bp5.assign')}</button>
-        <button type="button" className="btn sm" disabled={locked || !pick} data-testid="p6bp-doc-remove" onClick={() => { if (act) { const next = removeDoc(bag, act.id, pick); if (next) api.setExt(EXT, next, tr('ws.p6bp5.remove')); setPick(''); setDetails(false); } }}>{tr('ws.p6bp5.remove')}</button>
+        <button type="button" className="btn sm" disabled={locked || !pick} data-testid="p6bp-doc-remove" onClick={() => setAsk('wpdocs.remove')}>{tr('ws.p6bp5.remove')}</button>
         <button type="button" className="btn sm" disabled={locked || !pick} data-testid="p6bp-doc-details-btn" onClick={() => setDetails(true)}>{tr('ws.p6bp5.details')}</button>
       </div>
       {err ? <p role="alert" data-testid="p6bp-doc-err">{tr(err)}</p> : null}
+      {ask ? <Confirm action={ask} onAnswer={(yes) => { setAsk(false); if (yes && act) { const next = removeDoc(bag, act.id, pick); if (next) api.setExt(EXT, next, tr('ws.p6bp5.remove')); setPick(''); setDetails(false); } }} /> : null}
       <table>
         <thead><tr>{DOC_COLS.map((c) => <th key={c.field} scope="col">{tr(c.key)}</th>)}</tr></thead>
         <tbody>

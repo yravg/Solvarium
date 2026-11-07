@@ -12,7 +12,8 @@ export function useDialog(open, onClose) {
     const prev = document.activeElement;
     const root = ref.current;
     const items = () => (root ? [...root.querySelectorAll(FOCUSABLE)].filter(el => !el.disabled) : []);
-    const first = items()[0];
+    const marked = root ? root.querySelector('[data-default="true"]') : null;
+    const first = marked && !marked.disabled ? marked : items()[0];
     if (first) first.focus();
     const onKey = (e) => {
       if (!root || !root.contains(e.target)) return;
