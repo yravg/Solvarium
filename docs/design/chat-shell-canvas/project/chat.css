@@ -208,7 +208,6 @@ button{cursor:default}
 .scrim{position:absolute;inset:0;background:rgba(0,0,0,.18)}
 .ovl{position:absolute;top:0;bottom:0;right:0;z-index:2;box-shadow:var(--shadow-win)}
 .stw{position:relative;flex:none}
-.sti{position:absolute;right:250px;top:2px;height:20px;padding:0 8px;border-radius:var(--radius-s);background:var(--accent-soft);color:var(--accent-ink);font-size:11.5px;font-weight:600;line-height:20px;outline:1.5px dashed var(--accent);outline-offset:1px}
 .band{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:var(--radius-l);background:var(--warn-soft);box-shadow:inset 0 0 0 1px var(--warn-line);font-size:13px;line-height:19px}
 .band p{margin:0;flex:1;min-width:0}
 .mt{height:18px;padding:0 6px;border-radius:var(--radius-s);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line-2);font-size:11px;line-height:18px;font-weight:600;color:var(--text-2);flex:none}
@@ -541,3 +540,5 @@ button{cursor:default}
 .idx a{color:var(--accent-ink);font-weight:600;text-decoration:none}
 .idx .st{font-weight:600}
 .idx .st.built{color:var(--accent-ink)}.idx .st.partial{color:var(--warn-ink)}.idx .st.new{color:var(--text)}
+.c-rows.up{max-height:300px;overflow:hidden}
+.c-prov.s{gap:3px}.c-prov.s .c-pr{height:32px}.c-prov.s .c-gl{height:20px;padding-top:4px}
