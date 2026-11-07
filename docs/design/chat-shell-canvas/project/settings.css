@@ -163,3 +163,9 @@
 .s-lk{margin-left:auto;border:0;background:none;padding:0;color:var(--muted);font:12px Inter,sans-serif;text-decoration:underline;text-underline-offset:2px}
 .s-ob-n{margin:12px 0 0}
 .s-tile.v{background:#fff;box-shadow:inset 0 0 0 1px var(--line2)}.s-tile.v img{width:19px;height:19px;display:block}.s-pvr .s-tile.v{width:32px;height:32px;border-radius:10px}
+
+/* audit-b: window height follows the state's content; board height comes from the render (H in mkBoard) */
+.win .s-win{height:auto;min-height:0}
+.win .s-scroll{overflow:visible;padding-bottom:36px}
+.win .s-win:has(.s-toast) .s-scroll{padding-bottom:230px}
+.win .s-body{min-height:840px}

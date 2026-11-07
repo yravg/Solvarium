@@ -17,7 +17,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div class="board" style="height:3274px"><div class="hd"><div class="hdt"><span class="ey"><span class="tier">SETTINGS</span>CH16 · CHS · SKILL LAB: EDITOR AND EVAL</span><h1 class="ttl">Settings: Skill editor, Try it, eval run (versions side by side)</h1><p class="ext"><b>Extends:</b> Task presets (presets.js) and the Accuracy benchmark in ModelSetupTab.jsx.</p><p class="ext">Lives in: Settings › AI capabilities › Skill Lab › a skill.</p></div><div class="vw vs" role="group" aria-label="States"><button type="button" aria-pressed="{{is_edit}}" onClick="{{go_edit}}">Edit and try</button><button type="button" aria-pressed="{{is_eval}}" onClick="{{go_eval}}">Eval: v2 vs v3</button><button type="button" aria-pressed="{{is_trace}}" onClick="{{go_trace}}">Case trace</button><button type="button" aria-pressed="{{is_rerun}}" onClick="{{go_rerun}}">Edit and re-run</button></div></div><div class="rw"><div class="win" style="height:2260px">
+<div class="board" style="height:2927px"><div class="hd"><div class="hdt"><span class="ey"><span class="tier">SETTINGS</span>CH16 · CHS · SKILL LAB: EDITOR AND EVAL</span><h1 class="ttl">Settings: Skill editor, Try it, eval run (versions side by side)</h1><p class="ext"><b>Extends:</b> Task presets (presets.js) and the Accuracy benchmark in ModelSetupTab.jsx.</p><p class="ext">Lives in: Settings › AI capabilities › Skill Lab › a skill.</p></div><div class="vw vs" role="group" aria-label="States"><button type="button" aria-pressed="{{is_edit}}" onClick="{{go_edit}}">Edit and try</button><button type="button" aria-pressed="{{is_eval}}" onClick="{{go_eval}}">Eval: v2 vs v3</button><button type="button" aria-pressed="{{is_trace}}" onClick="{{go_trace}}">Case trace</button><button type="button" aria-pressed="{{is_rerun}}" onClick="{{go_rerun}}">Edit and re-run</button></div></div><div class="rw"><div class="win" style="height:auto">
 <sc-if value="{{is_edit}}" hint-placeholder-val="{{ true }}"><div class="s-win">
 <div class="s-top"><img src="img/c-top.png" width="1100" height="155" alt="Solvarium title row"></div>
 <div class="s-body"><aside class="s-nav" aria-label="Settings sections"><div class="s-back"><svg class="ni" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5M5 8h8"/></svg> Back to app</div>
@@ -59,7 +59,7 @@ body{margin:0}
 <div class="card"><span class="lbl">Where it lives</span><div class="where">Settings › AI capabilities › Skill Lab › a skill. Code now: agent/presets.js, tiers.js, evalset*.js, views/ModelSetupTab.jsx (benchmark), liveTrain.js and versions/. Numbers on this board are samples.</div></div>
 </div></div><section class="refs" style="height:370px"><h3>Reference: the original UI <span>No third-party product shows a skill lab; Orca rows give the page pattern only.</span></h3><div class="refg"><figure><img src="ref/crops/ref-S3-rows.png" alt="Orca: cards of rows. No reference exists for skill versions, eval runs or training; those are ours." loading="lazy"><figcaption>Orca: cards of rows. No reference exists for skill versions, eval runs or training; those are ours.</figcaption></figure></div></section></div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":3274}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":2927}}'>
 class Component extends DCLogic {
 state = { v: 'edit' };
 renderVals() {

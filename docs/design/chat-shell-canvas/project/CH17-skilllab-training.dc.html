@@ -17,7 +17,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div class="board" style="height:2274px"><div class="hd"><div class="hdt"><span class="ey"><span class="tier">SETTINGS</span>CH17 · CHS · SKILL LAB: TRAINING, MEMORY, JEV</span><h1 class="ttl">Settings: Training, memory, Jev judge, promotion</h1><p class="ext"><b>Extends:</b> liveTrain.js (versions, rollback), agent/memory, systemOne.js and jevEdit.js (Jev), ratchet.json.</p><p class="ext">Lives in: Settings › AI capabilities › Skill Lab › Training, Memory, Jev and promotion.</p></div><div class="vw vs" role="group" aria-label="States"><button type="button" aria-pressed="{{is_train}}" onClick="{{go_train}}">Training agent</button><button type="button" aria-pressed="{{is_mem}}" onClick="{{go_mem}}">Memory scopes</button><button type="button" aria-pressed="{{is_jev}}" onClick="{{go_jev}}">Jev and promotion</button></div></div><div class="rw"><div class="win">
+<div class="board" style="height:2295px"><div class="hd"><div class="hdt"><span class="ey"><span class="tier">SETTINGS</span>CH17 · CHS · SKILL LAB: TRAINING, MEMORY, JEV</span><h1 class="ttl">Settings: Training, memory, Jev judge, promotion</h1><p class="ext"><b>Extends:</b> liveTrain.js (versions, rollback), agent/memory, systemOne.js and jevEdit.js (Jev), ratchet.json.</p><p class="ext">Lives in: Settings › AI capabilities › Skill Lab › Training, Memory, Jev and promotion.</p></div><div class="vw vs" role="group" aria-label="States"><button type="button" aria-pressed="{{is_train}}" onClick="{{go_train}}">Training agent</button><button type="button" aria-pressed="{{is_mem}}" onClick="{{go_mem}}">Memory scopes</button><button type="button" aria-pressed="{{is_jev}}" onClick="{{go_jev}}">Jev and promotion</button></div></div><div class="rw"><div class="win" style="height:auto">
 <sc-if value="{{is_train}}" hint-placeholder-val="{{ true }}"><div class="s-win">
 <div class="s-top"><img src="img/c-top.png" width="1100" height="155" alt="Solvarium title row"></div>
 <div class="s-body"><aside class="s-nav" aria-label="Settings sections"><div class="s-back"><svg class="ni" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5M5 8h8"/></svg> Back to app</div>
@@ -49,7 +49,7 @@ body{margin:0}
 <div class="card"><span class="lbl">Where it lives</span><div class="where">Settings › AI capabilities › Skill Lab. Code now: liveTrain.js, trainMeta.js, training/, versions/, memory/, knowledge/, systemOne.js, jevEdit.js. Decided 2026-11-07: see the four Skill Lab rules in the rows file.</div></div>
 </div></div><section class="refs" style="height:370px"><h3>Reference: the original UI <span>No third-party product shows a skill lab; Orca rows give the page pattern only.</span></h3><div class="refg"><figure><img src="ref/crops/ref-S3-rows.png" alt="Orca: cards of rows. No reference exists for skill versions, eval runs or training; those are ours." loading="lazy"><figcaption>Orca: cards of rows. No reference exists for skill versions, eval runs or training; those are ours.</figcaption></figure></div></section></div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":2274}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":2295}}'>
 class Component extends DCLogic {
 state = { v: 'train' };
 renderVals() {
