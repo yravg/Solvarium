@@ -178,10 +178,45 @@ ok(p6Entry, 'MODES has p6');
 ok(p6Entry.menuBar != null, 'MODES p6 entry has menuBar registered');
 
 // --- M3 ---
-console.log('\\n--- M3: View menu ---');
+console.log('\n--- M3: View menu ---');
 const viewActions = (await import('../src/workspace/p6mode/actionsView.js')).default;
 ok(typeof viewActions.dxBarButtonLayoutOpen === 'function', 'M3: Layout Open wired');
 ok(typeof viewActions.mnuStatusBar === 'function', 'M3: Status Bar wired');
 ok(typeof viewActions.dxBarButtonExpandAll === 'function', 'M3: Expand All wired');
 
-console.log(`\\ntest-p6mode: ${checks} checks passed`);
+// --- M4 ---
+console.log('--- M4: Project and Enterprise menu actions ---');
+const proj = (await import('../src/workspace/p6mode/actionsProject.js')).default;
+const ent = (await import('../src/workspace/p6mode/actionsEnterprise.js')).default;
+for (const id of Object.keys(proj)) ok(typeof proj[id] === 'function', `Project action ${id} is function`);
+for (const id of Object.keys(ent)) ok(typeof ent[id] === 'function', `Enterprise action ${id} is function`);
+
+const MENU_SRC = readFileSync(new URL('../src/workspace/p6mode/menu.js', import.meta.url), 'utf8');
+for (const id of Object.keys(proj)) ok(MENU_SRC.includes(`"${id}"`) || MENU_SRC.includes(`'${id}'`) || MENU_SRC.includes(id), `Project id ${id} in menu.js`);
+for (const id of Object.keys(ent)) ok(MENU_SRC.includes(id), `Enterprise id ${id} in menu.js`);
+
+const stub = { wsOpen: (x) => { stub._opened = x; }, setState: (s) => { stub._state = s; } };
+proj.mnuProjectActivities(stub); ok(stub._opened === 'F07', 'Activities -> F07');
+proj.mnuProjectWBS(stub); ok(stub._opened === 'F21', 'WBS -> F21');
+proj.mnuProjectExpenses(stub); ok(stub._opened === 'F78', 'Expenses -> F78');
+ent.mnuConfigureCalendars(stub); ok(stub._opened === 'F03', 'Calendars -> F03');
+ent.mnuFundingSources(stub); ok(stub._opened === 'F64', 'Funding -> F64');
+
+// PM-021: a row greyed by its letter never runs its action (menuItems sets run=undefined when disabled)
+{
+  const { ACTIONS } = await import('../src/workspace/p6mode/actions.js');
+  const flat = []; const walk = (xs) => xs.forEach(n => { flat.push(n); if (n.kids) walk(n.kids); });
+  MENUS.forEach(m => walk(m.items));
+  const greyed = flat.filter(n => ACTIONS[n.id] && n.en && !(n.kids && n.kids.length) && [...'AWPRNX'].some(L => !enabledIn(n, L)));
+  ok(greyed.length > 0, `PM-021: ${greyed.length} wired rows are greyed in some view`);
+  let ran = 0;
+  const spy = { wsOpen: () => { ran++; }, setState: () => { ran++; } };
+  for (const n of greyed) {
+    const L = [...'AWPRNX'].find(x => !enabledIn(n, x));
+    const [it] = toContextMenuItems([n], L, spy, () => {});
+    ok(it.disabled === true && it.run === undefined, `PM-021: ${n.id} greyed in ${L} has no run`);
+  }
+  ok(ran === 0, 'PM-021: no greyed action ran');
+}
+
+console.log(`\ntest-p6mode: ${checks} checks passed`);
