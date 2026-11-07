@@ -24,6 +24,7 @@ import { StartDate } from '../../views/KpiStrip.jsx';
 import { useFuse } from '../logic/fusePref.js';
 import { useRibbonPref, setRibbon, setPeek } from '../logic/ribbonPref.js';
 import { getPanels } from '../logic/panels.js';
+import { MODES, DEFAULT_MODE, currentMode, setMode, modeOptions } from '../logic/modes.js';
 import { menusDropdown } from '../logic/ribbonMenus.js';
 import { reportsGroup } from '../logic/reportsMenu.js';
 import ContextMenu from '../quick/ContextMenu.jsx';
@@ -109,7 +110,10 @@ export function GroupTabs({ app, v, tabs }) {
   return (
     <div className="hdr-groups" role="tablist" aria-label={tr('ws.hdr.groups')}>
       {shown.map(gid => (
-        <button type="button" key={gid} data-gid={gid} role="tab" className={'gtab grp' + (gid === 'fuse' ? ' fuse-tab' : '')} aria-selected={cur === gid ? 'true' : 'false'} title={gid === 'model' ? tr('ws.model.tip') : undefined} data-testid={'hdr-group-' + gid} onClick={() => pick(gid)} onKeyDown={key}>{tr('ws.hdr.g_' + gid)}</button>
+        <React.Fragment key={gid}>
+          <button type="button" data-gid={gid} role="tab" className={'gtab grp' + (gid === 'fuse' ? ' fuse-tab' : '')} aria-selected={cur === gid ? 'true' : 'false'} title={gid === 'model' ? tr('ws.model.tip') : undefined} data-testid={'hdr-group-' + gid} onClick={() => pick(gid)} onKeyDown={key}>{tr('ws.hdr.g_' + gid)}</button>
+          {gid === 'mode' ? <ModeChip /> : null}
+        </React.Fragment>
       ))}
       {hasSelection(app.state) && app.project ? <button type="button" data-gid={CONTEXT_GROUP} role="tab" className="gtab grp ctx" aria-selected={cur === CONTEXT_GROUP ? 'true' : 'false'} data-testid={'hdr-group-' + CONTEXT_GROUP} onClick={() => pick(CONTEXT_GROUP)} onKeyDown={key}>{tr('ws.hdr.g_' + CONTEXT_GROUP)}</button> : null}
       {more.length ? (
@@ -459,6 +463,50 @@ function ModelSubs({ app, m, tabs, ctx }) {
   );
 }
 
+// Mode (owner, 2026-11-07): one chip beside the Mode tab while a mode other than Solvarium is in force.
+export function ModeChip() {
+  const P = getPanels();
+  React.useSyncExternalStore(P.subscribe, P.version, P.version);
+  const m = currentMode();
+  if (m === DEFAULT_MODE) return null;
+  const label = (MODES.find(x => x.id === m) || {}).label;
+  return <span className="mode-chip" data-testid="hdr-mode-chip" title={tr('ws.mode.chip_tip')}><G n="p6:checker" s={12} />{label ? tr(label) : m}</span>;
+}
+
+// Mode: the body of the Mode tab, drawn only from modeOptions() (a fifth mode needs no change here).
+function ModeBar({ app, tabs }) {
+  const P = getPanels();
+  React.useSyncExternalStore(P.subscribe, P.version, P.version);
+  const opts = modeOptions(), cur = opts.find(o => o.on) || opts[0];
+  const key = (e, i) => {
+    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const list = [...e.currentTarget.parentNode.querySelectorAll('[role="radio"]')], next = list[(i + step + list.length) % list.length];
+    setMode(next.dataset.mode); next.focus();
+  };
+  return (
+    <div className="mode-bar" data-testid="mode-bar">
+      <div className="mode-opts" role="radiogroup" aria-label={tr('ws.mode.aria')}>
+        {opts.map((o, i) => (
+          <button type="button" key={o.id} role="radio" data-mode={o.id} data-testid={'mode-' + o.id} aria-checked={o.on ? 'true' : 'false'} className={'mode-opt' + (o.on ? ' on' : '')} onClick={() => setMode(o.id)} onKeyDown={e => key(e, i)}>
+            <G n={o.icon} s={26} />
+            <b>{tr(o.label)}</b>
+            <small>{tr(o.desc)}</small>
+            {o.on ? <i className="mode-ck"><G n="p6:checker" s={12} /></i> : null}
+          </button>
+        ))}
+      </div>
+      {cur && cur.note ? <div className="mode-note" data-testid="mode-note">{tr(cur.note)}</div> : null}
+      {cur && cur.actions.length ? (
+        <div className="mode-acts">
+          {cur.actions.map(a => <button type="button" key={a.key} className="mode-act" data-testid={'mode-act-' + a.key} onClick={() => runAct(app, a.act, { tabs })}><G n={a.icon} s={16} />{tr(a.label)}</button>)}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 // File: the first tab. Opens over the app and lists every classic menu on one page: left the menu, right its commands. Same `act`s as the Menus button.
 export function FileTab({ app, m, tabs }) {
   const open = m.open === 'rb:file', btn = React.useRef(null), panel = React.useRef(null), [sec, setSec] = React.useState(0);
@@ -537,8 +585,8 @@ export function Ribbon({ app, v, tabs, extra, m }) {
       </React.Fragment>
     );
   };
-  const model = gid === 'model' && ready;
-  const flow = fuse ? <AssureFlow app={app} m={m} tabs={tabs} ctx={ctx} /> : model ? <ModelFlow app={app} m={m} tabs={tabs} ctx={ctx} /> : null;
+  const model = gid === 'model' && ready, mode = gid === 'mode' && ready;
+  const flow = fuse ? <AssureFlow app={app} m={m} tabs={tabs} ctx={ctx} /> : model ? <ModelFlow app={app} m={m} tabs={tabs} ctx={ctx} /> : mode ? <ModeBar app={app} tabs={tabs} /> : null;
   return (
     <>
     {pinMenu}

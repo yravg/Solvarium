@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'mode-tab', date: '2026-11-07', title: 'Mode tab', entries: [
+    e('PM-001', 'new', 'Mode tab: pick the app you work in', 'A new Mode tab after Home switches between Solvarium, Primavera P6, Spider Project and PlanLab, remembered per user. P6 and Spider open Open Layout and Scheduling options; PlanLab opens PlanLab parity and sets the PlanLab Gantt timeline.',
+      t('planlab', null, 'Mode > PlanLab opens this screen, which still lives in the Analyse group.')),
+  ] },
   { id: 'nav-planlab', date: '2026-11-07', title: 'PlanLab parity in Analyse', entries: [
     e('F90', 'improved', 'PlanLab parity moved to Analyse', 'The header has no PlanLab tab any more. PlanLab parity opens from the Analyse tab, next to Validation benchmarks; G then B still opens it.',
       t('planlab', null, 'Open Analyse, then PlanLab parity.')),

@@ -182,6 +182,7 @@ export function ribbonModel(gid, ctx, tabs) {
   const NAME = { 'cmd:insert-row': 'add', 'cmd:link-selected': 'link', 'cmd:unlink-selected': 'unlink', 'calc:cpm': 'cpm', 'calc:level': 'level', 'm:calc': 'options', reset: 'back', 'gp:rows': 'group', 'gp:show': 'bars', 'sub:logic': 'logic', 'f:F03': 'calendar', 'f:F59': 'materials' };
   const item = (spec) => { const r = item0(spec), n = NAME[spec]; return n ? { ...r, tip: t('ws.rb.n_' + n) + (r.hint ? ' (' + r.hint + ')' : '') } : r; };
   const featItem = { key: 'feat', label: t('ws.rb.features'), tip: t('ws.rb.features_tip'), rows: featureRows(), testid: 'rb-feat' };
+  if (gid === 'mode') return Object.assign([], { featItem }); // the Mode tab draws its own body from logic/modes.js (Ribbon.jsx)
   const screens = g.tabs.filter(k => tabs[k]).map(k => ({
     key: 'tab:' + k, label: tabs[k].label, icon: SCREEN_ICON[k] || 'fx', tip: tabs[k].label + ' · ' + t('ws.hdr.h_' + k) + (GO_KEYS[k] ? ' (G ' + GO_KEYS[k] + ')' : ''),
     onClick: tabs[k].onClick, testid: k === 'projects' ? 'hdr-home' : 'hdr-item-' + k, on: ctx.tab === k,

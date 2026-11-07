@@ -421,7 +421,7 @@ try {
   // ---------------- U10: header ----------------
   await pg.evaluate(() => localStorage.removeItem('airl.ws.panels.v1:local'));
   await openRiverside(); await gotoTab('Gantt');
-  ok(await pg.locator('[data-testid^="hdr-group-"]').count() === 14 && await pg.locator('.gt-tabs button:text-is("Gantt")').count() === 0 && await pg.locator(T('hdr-layout')).count() === 1 && await pg.locator(T('hdr-search')).count() === 1, 'default header: fourteen groups (Home, the Option A ribbon, PlanLab, Assure, Model, Add-ins, Community, New), with the Layout button and the search button; the flat tab row is opt-in');
+  ok(await pg.locator('[data-testid^="hdr-group-"]').count() === 14 && await pg.locator('.gt-tabs button:text-is("Gantt")').count() === 0 && await pg.locator(T('hdr-layout')).count() === 1 && await pg.locator(T('hdr-search')).count() === 1, 'default header: fourteen groups (Home, Mode, the Option A ribbon, Assure, Model, Add-ins, Community, New), with the Layout button and the search button; the flat tab row is opt-in');
   // the tab row never overflows the header, even with a stored project (the version picker used to push past the edge)
   const rowFits = async () => pg.evaluate(() => { const r = document.querySelector('.gt-tabs'), a = r.getBoundingClientRect(); return [...r.children].every(c => { const b = c.getBoundingClientRect(); return b.width === 0 || b.right <= a.right + 1; }); });
   await pg.goto(BASE); await pg.waitForSelector(T('home-page'), { timeout: 30000 }); // a reload opens on Home (HOM-003) with the last stored project version open (DEMO-J30 from above)
@@ -483,13 +483,13 @@ try {
   await pg.setViewportSize({ width: 1500, height: 900 }); await pg.waitForTimeout(250);
   await pg.click(T('hdr-group-schedule'));
   // every screen is reachable through the groups
-  const reach = [['dash', 'plan'], ['data', 'plan'], ['gantt', 'schedule'], ['sim', 'schedule'], ['timecost', 'resources'], ['assurance', 'analyse'], ['forensics', 'analyse'], ['drag', 'analyse'], ['valid', 'analyse'], ['risk', 'risk'], ['agent', 'assist'], ['models', 'assist'], ['how', 'assist'], ['reports', 'report']];
+  const reach = [['dash', 'plan'], ['data', 'plan'], ['gantt', 'schedule'], ['sim', 'schedule'], ['timecost', 'resources'], ['assurance', 'analyse'], ['forensics', 'analyse'], ['drag', 'analyse'], ['valid', 'analyse'], ['planlab', 'analyse'], ['risk', 'risk'], ['agent', 'assist'], ['models', 'assist'], ['how', 'assist'], ['reports', 'report']];
   let reached = 0;
   for (const [tab, g] of reach) {
     await pg.click(T('hdr-group-' + g)); await pg.click(T('hdr-item-' + tab)); await pg.waitForTimeout(120);
     if (await app(() => window.__wsApp.state.tab) === tab) reached++;
   }
-  ok(reached === 14, 'all 14 screens open from their group (' + reached + ' of 14)');
+  ok(reached === 15, 'all 15 screens open from their group (' + reached + ' of 15)');
   await pg.click(T('hdr-group-plan')); await pg.click(T('hdr-home')); await pg.waitForTimeout(150);
   ok(await app(() => window.__wsApp.state.tab) === 'projects' && await pg.getAttribute(T('hdr-home'), 'aria-selected') === 'true', 'Projects is the first button of Plan; opening it marks it');
   await pg.click(T('hdr-group-schedule')); await pg.click(T('hdr-item-gantt'));

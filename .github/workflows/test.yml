@@ -232,6 +232,7 @@ jobs:
       - run: npm run test:key-storage
       - run: npm run test:ws-w1
       - run: npm run test:ws-w2
+      - run: npm run test:mode-tab
       - run: npm run test:p6bp
       # P6 Activity Details, General and Status (P6BP-020..040, 140, 143)
       - run: npm run test:p6bp-2
