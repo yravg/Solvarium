@@ -5,6 +5,7 @@ import { selectedIds } from '../shell/adapter.js';
 import { addTopic, deleteTopic, notebookOf, p6bpExt, pickedActivity, setTopicText, withMemos } from './w4.js';
 import Confirm from './Confirm.jsx';
 import { editorApply, richTree, sanitizeHtml, topicChoices } from './w13b.js';
+import PaneSplit from './PaneSplit.jsx';
 
 addStrings(extra);
 
@@ -75,7 +76,7 @@ export default function Notebook({ app }) {
   };
   return (
     <div className="p6bp4" data-testid="p6bp4-notebook">
-      <div className="p6bp4-split">
+      <PaneSplit id="notebook" testId="p6bp-note-split" left={(
         <div className="p6bp4-side">
           <h3>{tr('ws.p6bp4.topic')}</h3>
           <ul className="p6bp4-list" data-testid="p6bp4-topics">
@@ -88,6 +89,7 @@ export default function Notebook({ app }) {
             <button type="button" disabled={ro || !cur} data-testid="p6bp4-topic-del" onClick={() => setAsk('notebook.delete')}>{tr('ws.p6bp4.delete')}</button>
           </div>
         </div>
+      )} right={(
         <div className="p6bp4-main">
           <h3>{cur ? cur.topic : tr('ws.p6bp4.detail')}</h3>
           {cur ? <div className="p6bp4-text" data-testid="p6bp4-note-text" style={{ fontFamily: 'serif' }}>{draw(richTree(cur.text))}</div> : <div className="p6bp4-note" data-testid="p6bp4-note-empty">{tr('ws.p6bp4.no_topic')}</div>}
@@ -97,7 +99,7 @@ export default function Notebook({ app }) {
             <button type="button" disabled={!cur} data-testid="p6bp4-note-copy" onClick={() => copyText(html)}>{tr('ws.p6bp4.copy')}</button>
           </div>
         </div>
-      </div>
+      )} />
       {assign ? (
         <div role="dialog" aria-modal="true" aria-label={tr('ws.p6bp13b.assign_topic')} data-testid="p6bp4-topic-dlg">
           <div>{tr('ws.p6bp13b.assign_topic')}</div>

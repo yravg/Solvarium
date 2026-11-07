@@ -6,6 +6,7 @@
 //   P.patchView('insp', 'gantt', { tab: 'why' })   (a panel remembers its tab per main view: SP-UX-04-06 / SP-UX-05-06)
 import { migrateV3Frame } from './v3frame.js';
 import { DEFAULT_DISPLAY, displayOf, isP6Tab } from '../p6bp/tabs.js';
+import { SPLIT_DEF, SPLIT_IDS, clampSplit } from '../p6bp/split.js';
 
 export const NAV_TABS = ['wbs', 'obs', 'views', 'recent'];
 export const INSP_TABS = ['props', 'why', 'notes', 'agent', 'loading', 'tags', 'expect'];
@@ -27,6 +28,7 @@ export const DEFAULTS = Object.freeze({
   rail: { hidden: [], order: [], groups: false },
   header: { density: 'comfortable', kpi: 'open', nav: 'groups', navV: 2, max: null, last: {} },
   activity: { dnd: false, clearedAt: 0 },
+  splits: { ...SPLIT_DEF },
 });
 
 const num = (v, lo, hi, d) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.max(lo, Math.min(hi, Math.round(+v))) : d);
@@ -127,6 +129,13 @@ export function fitPanes(s, avail) {
   return fold;
 }
 
+function splitsOf(v) {
+  const src = v && typeof v === 'object' ? v : {};
+  const o = {};
+  for (const id of SPLIT_IDS) o[id] = clampSplit(src[id], SPLIT_DEF[id]);
+  return o;
+}
+
 // Validate a stored blob into a full state (unknown fields dropped, bad values replaced by the defaults).
 export function sanitize(raw) {
   const r = raw && typeof raw === 'object' ? raw : {}, d = DEFAULTS;
@@ -138,6 +147,7 @@ export function sanitize(raw) {
     rail: { hidden: strs(rl.hidden), order: strs(rl.order), groups: !!rl.groups },
     header: { density: oneOf(h.density, DENSITIES, d.header.density), kpi: oneOf(h.kpi, ['open', 'line'], d.header.kpi), nav: h.navV === 2 ? oneOf(h.nav, NAV_MODES, d.header.nav) : d.header.nav, navV: 2, max: maxOf(h.max), last: lastOf(h.last) },
     activity: { dnd: !!a.dnd, clearedAt: num(a.clearedAt, 0, 8.64e15, 0) },
+    splits: splitsOf(r.splits),
   };
 }
 
