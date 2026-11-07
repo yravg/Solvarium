@@ -16,7 +16,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div class="board" style="height:1994px"><div class="hd"><div class="hdt"><span class="ey"><span class="tier">SETTINGS</span>CH13 · CHS · INTEGRATIONS</span><h1 class="ttl">Settings: Integrations (BETA)</h1><p class="ext"><b>Extends:</b> The Connections menu, Agent access (F173) and the Add-ins tab, each its own screen today.</p><p class="ext">Lives in: Settings › Set up › Integrations; Home menu Connections opens here.</p></div><div class="vw vs" role="group" aria-label="States"><button type="button" aria-pressed="{{is_list}}" onClick="{{go_list}}">All integrations</button><button type="button" aria-pressed="{{is_connect}}" onClick="{{go_connect}}">Connected / expired</button></div></div><div class="rw"><div class="win">
+<div class="board" style="height:1985px"><div class="hd"><div class="hdt"><span class="ey"><span class="tier">SETTINGS</span>CH13 · CHS · INTEGRATIONS</span><h1 class="ttl">Settings: Integrations (BETA)</h1><p class="ext"><b>Extends:</b> The Connections menu, Agent access (F173) and the Add-ins tab, each its own screen today.</p><p class="ext">Lives in: Settings › Set up › Integrations; Home menu Connections opens here.</p></div><div class="vw vs" role="group" aria-label="States"><button type="button" aria-pressed="{{is_list}}" onClick="{{go_list}}">All integrations</button><button type="button" aria-pressed="{{is_connect}}" onClick="{{go_connect}}">Connected / expired</button></div></div><div class="rw"><div class="win" style="height:auto">
 <sc-if value="{{is_list}}" hint-placeholder-val="{{ true }}"><div class="s-win">
 <div class="s-top"><img src="img/c-top.png" width="1100" height="155" alt="Solvarium title row"></div>
 <div class="s-body"><aside class="s-nav" aria-label="Settings sections"><div class="s-back"><svg class="ni" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5M5 8h8"/></svg> Back to app</div>
@@ -40,7 +40,7 @@ body{margin:0}
 <div class="card"><span class="lbl">Where it lives</span><div class="where">Settings › Set up › Integrations (BETA). Code now: views/AccountMenu.jsx not involved; workspace/windows/F173Window.jsx, io/*. Decided (D6): ship first what the code has. Exists: Google Drive and Sheets (app/src/io/google/drive.js, browser-only tokens, F188Window.jsx). Missing: OneDrive, SharePoint (only an adapter name in analysis/progress/pulls.js), Dropbox, Box, S3. Order: Google Drive and Sheets, then Microsoft OneDrive / SharePoint (contractors’ P6 and Excel files live there), Dropbox later.</div></div>
 </div></div><section class="refs" style="height:370px"><h3>Reference: the original UI <span>Orca Settings, for the pattern only.</span></h3><div class="refg"><figure><img src="ref/crops/ref-S1-nav.png" alt="Orca: Integrations in the Set up group." loading="lazy"><figcaption>Orca: Integrations in the Set up group.</figcaption></figure></div></section></div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1994}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1985}}'>
 class Component extends DCLogic {
 state = { v: 'list' };
 renderVals() {

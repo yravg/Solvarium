@@ -18,7 +18,7 @@ export const ic = (n, s = 16) => `<svg class="ni" width="${s}" height="${s}" vie
 export const tg = (on, dis) => `<span class="s-tg${on ? ' on' : ''}${dis ? ' dis' : ''}" role="switch" aria-checked="${!!on}"><i></i></span>`;
 export const sl = (t, w) => `<span class="s-sl"${w ? ` style="min-width:${w}px"` : ''}>${t}<span class="cv">${ic('chev', 14)}</span></span>`;
 export const inp = (t, o = {}) => `<span class="s-in${o.ph ? ' ph' : ''}${o.mono ? ' mono' : ''}${o.w ? ' w' : ''}"${o.min ? ` style="min-width:${o.min}px"` : ''}>${t}</span>`;
-export const bt = (t, k = '') => `<button type="button" class="s-bt ${k}"${k.includes('dis') ? ' aria-disabled="true"' : ''}>${t}</button>`;
+export const bt = (t, k = '', al = '') => `<button type="button" class="s-bt ${k}"${al ? ` aria-label="${al}"` : ''}${k.includes('dis') ? ' aria-disabled="true"' : ''}>${t}</button>`;
 export const sg = (items, on, dis = []) => `<span class="s-sg" role="group">${items.map((x, i) => `<span class="${i === on ? 'on' : ''}${dis.includes(i) ? ' dis' : ''}">${x}</span>`).join('')}</span>`;
 export const pl = (t, k = '') => `<span class="s-pl ${k}">${t}</span>`;
 export const dot = (k = '') => `<span class="s-dot ${k}"></span>`;
@@ -76,13 +76,13 @@ const aside = ({ must, motion, stories, where }) => `<div class="aside">
 </div>`;
 
 /** One board. views: [{ id, label, html }]; refs: { note, shots: [{ n, cap }] } (crops in project/ref/crops). Returns the exported array item. */
-export function mkBoard({ id, slug, title, name, ext, lives, views, side, refs, start, grow = 0, wh = 0 }) {
-  const s = start || views[0].id, shots = refs.shots, rows = Math.ceil(shots.length / 3), h = 1600 + 64 + rows * 330 + grow + wh;
+export function mkBoard({ id, slug, title, name, ext, lives, views, side, refs, start, grow = 0, wh = 0, H }) {
+  const s = start || views[0].id, shots = refs.shots, rows = Math.ceil(shots.length / 3), h = H || 1600 + 64 + rows * 330 + grow + wh;
   side.stories.forEach(([sid, st, tx, today, miss, src]) => STORIES.push({ id: sid, st, t: tx, today, miss, src, board: id }));
   const hd = `<div class="hd"><div class="hdt"><span class="ey"><span class="tier">SETTINGS</span>${id} · CHS · ${name.toUpperCase()}</span><h1 class="ttl">${title}</h1><p class="ext"><b>Extends:</b> ${ext}</p><p class="ext">Lives in: ${lives}</p></div>${views.length < 2 ? '' : `<div class="vw vs" role="group" aria-label="States">${views.map(v => `<button type="button" aria-pressed="{{is_${v.id}}}" onClick="{{go_${v.id}}}">${v.label}</button>`).join('')}</div>`}</div>`;
   const swaps = views.map((v, i) => `<sc-if value="{{is_${v.id}}}" hint-placeholder-val="{{ ${i === views.findIndex(x => x.id === s) ? 'true' : 'false'} }}">${v.html}</sc-if>`).join('\n');
   const refHtml = `<section class="refs" style="height:${rows * 330 + 40}px"><h3>Reference: the original UI <span>${refs.note}</span></h3><div class="refg">${shots.map(r => `<figure><img src="ref/crops/ref-${r.n}.png" alt="${r.cap}" loading="lazy"><figcaption>${r.cap}</figcaption></figure>`).join('')}</div></section>`;
-  const body = `<div class="board" style="height:${h}px">${hd}<div class="rw"><div class="win"${wh ? ` style="height:${1340 + wh}px"` : ''}>\n${swaps}\n</div>${aside(side)}</div>${refHtml}</div>`;
+  const body = `<div class="board" style="height:${h}px">${hd}<div class="rw"><div class="win" style="height:auto">\n${swaps}\n</div>${aside(side)}</div>${refHtml}</div>`;
   const logic = `state = { v: '${s}' };\nrenderVals() {\nconst v = this.state.v;\nreturn { ${views.map(x => `is_${x.id}: v === '${x.id}', go_${x.id}: () => this.setState({ v: '${x.id}' })`).join(', ')} };\n}`;
   let html = page(`${id} ${name}`, body, logic, 1640, h);
   html = html.replace('<link rel="stylesheet" href="alice.css">', '<link rel="stylesheet" href="alice.css">\n<link rel="stylesheet" href="settings.css">');

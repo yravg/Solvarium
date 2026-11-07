@@ -38,7 +38,7 @@ const ch15 = (() => {
       + notes(nt('<b>Create draft</b>: the editor opens at draft v1, status Needs eval.'), nt('<b>From a chat</b>: a dialog lists exactly which messages and schedule fields would be copied; Riverside Depot names stay in your project.'))
   });
   return finish(mkBoard({
-    id: 'CH15', slug: 'skilllab-home', name: 'Skill Lab: home', title: 'Settings: Skill Lab (skill list, new skill)', start: 'list',
+    H: 1737, id: 'CH15', slug: 'skilllab-home', name: 'Skill Lab: home', title: 'Settings: Skill Lab (skill list, new skill)', start: 'list',
     ext: 'The 14 task presets (app/src/agent/presets.js) and the Accuracy benchmark’s eval sets.', lives: 'Settings › AI capabilities › Skill Lab (new nav item, NEW badge); the composer Skill menu › “Manage skills…” opens it.',
     views: [{ id: 'list', label: 'Skill list', html: home }, { id: 'new', label: 'New skill', html: nu }], refs: REF,
     side: {
@@ -113,7 +113,7 @@ const ch16 = (() => {
       + notes(pn('versions/ snapshots and log.json of the agent pack; the benchmark', 'files per version, no per-case movement', 'a change list with reasons, tied to the failing case, and the movement of each case'), nt('<b>Why</b> is written by the training agent from the failed check, and you can edit it before you save the draft.'), nt('<b>Re-run eval</b> repeats the same 17 cases on v4. A case that was passing and now fails shows as a new miss and blocks Promote.'))
   });
   return finish(mkBoard({
-    id: 'CH16', slug: 'skilllab-editor', name: 'Skill Lab: editor and eval', title: 'Settings: Skill editor, Try it, eval run (versions side by side)', start: 'edit',
+    H: 2927, id: 'CH16', slug: 'skilllab-editor', name: 'Skill Lab: editor and eval', title: 'Settings: Skill editor, Try it, eval run (versions side by side)', start: 'edit',
     ext: 'Task presets (presets.js) and the Accuracy benchmark in ModelSetupTab.jsx.', lives: 'Settings › AI capabilities › Skill Lab › a skill.',
     views: [{ id: 'edit', label: 'Edit and try', html: edit }, { id: 'eval', label: 'Eval: v2 vs v3', html: ev }, { id: 'trace', label: 'Case trace', html: trace }, { id: 'rerun', label: 'Edit and re-run', html: reu }], refs: REF, grow: 360, wh: 920,
     side: {
@@ -154,7 +154,7 @@ const ch17 = (() => {
       + notes(pn('Jev is the “decision” provider (systemOne.js, jevEdit.js, confidence gate 0.7); ratchet.json floors; liveTrain.rollback(id)', 'Jev as an edit router; floors; rollback in Node', 'Jev as judge, rubric, cost line, gate screen, rollback button'), nt('<b>Promote</b> stays dim until every gate is green; the reason shows on hover.'), nt('<b>Roll back</b> makes a new version that restores the old files, as liveTrain does; history is kept.'))
   });
   return finish(mkBoard({
-    id: 'CH17', slug: 'skilllab-training', name: 'Skill Lab: training, memory, Jev', title: 'Settings: Training, memory, Jev judge, promotion', start: 'train', grow: 280,
+    H: 2295, id: 'CH17', slug: 'skilllab-training', name: 'Skill Lab: training, memory, Jev', title: 'Settings: Training, memory, Jev judge, promotion', start: 'train', grow: 280,
     ext: 'liveTrain.js (versions, rollback), agent/memory, systemOne.js and jevEdit.js (Jev), ratchet.json.', lives: 'Settings › AI capabilities › Skill Lab › Training, Memory, Jev and promotion.',
     views: [{ id: 'train', label: 'Training agent', html: train }, { id: 'mem', label: 'Memory scopes', html: mem }, { id: 'jev', label: 'Jev and promotion', html: jev }], refs: REF,
     side: {

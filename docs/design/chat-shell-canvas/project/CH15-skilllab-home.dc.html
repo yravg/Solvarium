@@ -17,7 +17,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div class="board" style="height:1994px"><div class="hd"><div class="hdt"><span class="ey"><span class="tier">SETTINGS</span>CH15 · CHS · SKILL LAB: HOME</span><h1 class="ttl">Settings: Skill Lab (skill list, new skill)</h1><p class="ext"><b>Extends:</b> The 14 task presets (app/src/agent/presets.js) and the Accuracy benchmark’s eval sets.</p><p class="ext">Lives in: Settings › AI capabilities › Skill Lab (new nav item, NEW badge); the composer Skill menu › “Manage skills…” opens it.</p></div><div class="vw vs" role="group" aria-label="States"><button type="button" aria-pressed="{{is_list}}" onClick="{{go_list}}">Skill list</button><button type="button" aria-pressed="{{is_new}}" onClick="{{go_new}}">New skill</button></div></div><div class="rw"><div class="win">
+<div class="board" style="height:1737px"><div class="hd"><div class="hdt"><span class="ey"><span class="tier">SETTINGS</span>CH15 · CHS · SKILL LAB: HOME</span><h1 class="ttl">Settings: Skill Lab (skill list, new skill)</h1><p class="ext"><b>Extends:</b> The 14 task presets (app/src/agent/presets.js) and the Accuracy benchmark’s eval sets.</p><p class="ext">Lives in: Settings › AI capabilities › Skill Lab (new nav item, NEW badge); the composer Skill menu › “Manage skills…” opens it.</p></div><div class="vw vs" role="group" aria-label="States"><button type="button" aria-pressed="{{is_list}}" onClick="{{go_list}}">Skill list</button><button type="button" aria-pressed="{{is_new}}" onClick="{{go_new}}">New skill</button></div></div><div class="rw"><div class="win" style="height:auto">
 <sc-if value="{{is_list}}" hint-placeholder-val="{{ true }}"><div class="s-win">
 <div class="s-top"><img src="img/c-top.png" width="1100" height="155" alt="Solvarium title row"></div>
 <div class="s-body"><aside class="s-nav" aria-label="Settings sections"><div class="s-back"><svg class="ni" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5M5 8h8"/></svg> Back to app</div>
@@ -41,7 +41,7 @@ body{margin:0}
 <div class="card"><span class="lbl">Where it lives</span><div class="where">Settings › AI capabilities › Skill Lab. Code now: agent/presets.js, versions/ratchet.json, evalset.js, evalset.broad.js, evalset.realworld.js. Per-skill pass rates on this board are samples; the agent-wide numbers are from ratchet.json.</div></div>
 </div></div><section class="refs" style="height:370px"><h3>Reference: the original UI <span>No third-party product shows a skill lab; Orca rows give the page pattern only.</span></h3><div class="refg"><figure><img src="ref/crops/ref-S3-rows.png" alt="Orca: cards of rows. No reference exists for skill versions, eval runs or training; those are ours." loading="lazy"><figcaption>Orca: cards of rows. No reference exists for skill versions, eval runs or training; those are ours.</figcaption></figure></div></section></div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1994}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1737}}'>
 class Component extends DCLogic {
 state = { v: 'list' };
 renderVals() {
