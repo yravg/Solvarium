@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'nav-planlab', date: '2026-11-07', title: 'PlanLab parity in Analyse', entries: [
+    e('F90', 'improved', 'PlanLab parity moved to Analyse', 'The header has no PlanLab tab any more. PlanLab parity opens from the Analyse tab, next to Validation benchmarks; G then B still opens it.',
+      t('planlab', null, 'Open Analyse, then PlanLab parity.')),
+  ] },
   { id: 'p6bp-235', date: '2026-11-07', title: 'P6 layout bars and timescale', entries: [
     e('P6BP-235', 'improved', 'P6 layouts set the Gantt bars and timescale', 'A P6 layout now brings its bar colours and its two timescale rows with it, and export writes them back.',
       t('gantt', 'hdr-layouts-open', 'Open Layout and pick Classic Schedule or Earned Value Analysis to see its bars and timescale.')),
