@@ -8,31 +8,43 @@ Sources: DM = PRD Dual-Mode AI Chat; CMP = composer and model picker spec; CT = 
 
 Settings rows CHS-200+ (boards CH07-CH14, worker B): [chat-shell.settings-rows.md](chat-shell.settings-rows.md).
 
+## Decisions 2026-11-07
+
+1. Side menu: Places, Add-ins and Alerts fold into collapsed groups so the chat list fits (approved).
+2. Pinned chats: no separate Pinned header. A pinned chat shows a small pin icon and sorts to the top of its date group; pin or unpin from the row menu.
+3. Starter credits: 50 for every new account, everywhere (chips, wallet, onboarding, cover).
+4. Credit numbers: 1 credit = Rp100. Packs Rp25.000 = 250, Rp50.000 = 525 (+5%), Rp100.000 = 1,100 (+10%), Rp250.000 = 2,875 (+15%). Low-balance banner below 10 credits. Free plan: 20 credit messages a day, Standard models only, Compare 2 models, 3 compare runs a day. Paid: 2 to 4 models, no daily cap, fair use 60 messages in 10 minutes. Plan prices (CH12) come from the real billing code.
+5. Payments: Xendit only (QRIS, virtual account, e-wallet, cards), the layer Solvarium already has. No other payment provider.
+6. Skills are the existing agent task presets (app/src/agent/presets.js). Menu: No skill (default), Schedule health (DCMA), Delay impact, Critical path review, Next-month lookahead, Schedule summary, All skills… (14 presets). Free plan: No skill and Schedule health; Paid: all.
+7. Model picker: the owner chose "opens above the composer", everywhere (Home and docked), so the Start-from cards are never covered. CH02 keeps "Opens below" only as the state "Not chosen".
+8. Onboarding shows to every new account (oyenza flow plus the Orca-style checklist), is skippable, and returning users never see it again; the "!" box reopens it.
+9. API key providers: the key sheet offers every key-based provider of the Models tab, grouped Popular (Anthropic, OpenAI, Google Gemini, OpenRouter) and More providers (DeepSeek, andalai.com, 9router, TypeSafe Jev, Custom OpenAI-compatible), plus a line to Settings › AI Provider Accounts for local models (Ollama, LM Studio) and Claude login. Same list on CH09. Confirmed by the owner.
+
 Totals for CH01-CH06: 56 rows, 2 built, 9 partial, 45 new.
 
 ## CH01 Home chat: sessions, composer and the "!" setup box (`CH01-home-chat.dc.html`)
 
 | Row | Status | Story | Source | Exists | Missing | How checked |
 |---|---|---|---|---|---|---|
-| CHS-001 | Partial | Chat sessions listed in the Home side menu: Today / Yesterday / Last 7 days / Older, pinned first, search | OWN 1, OR | agent/sessions.js store (cap 200, pinned, bucketSessions with search) and the Assist SessionRail switcher | the list in the Home SideMenu, which lists schedules only | read app/src/views/HomeTab.jsx SideMenu, agent/sessions.js |
-| CHS-002 | Partial | New chat starts a fresh session and stays on Home | OWN 1 | New chat button (home-side-new-chat) opens a new Assist session | it goes to the Assist tab; Home should keep the thread in place | read HomeTab.jsx line of home-new |
-| CHS-003 | New | Session row menu: Rename, Pin, Archive, Delete (Delete is undoable for 8 s) | OWN 1, OR |  |  | design only: no row menu in the app |
+| CHS-001 | Partial | Chat sessions listed in the Home side menu: Today / Yesterday / Last 7 days / Older, a pinned chat sorts to the top of its group with a pin icon (no Pinned header), search | OWN 1, OR | agent/sessions.js store (cap 200, pinned, bucketSessions with search) and the Assist SessionRail switcher | the list in the Home SideMenu, which lists schedules only | checked in app 2026-11-07: the Home side menu lists schedules, Places, Add-ins, Alerts and no chats, no search (Playwright on :33033); read HomeTab.jsx SideMenu, agent/sessions.js |
+| CHS-002 | Partial | New chat starts a fresh session and stays on Home | OWN 1 | New chat button (home-side-new-chat) opens a new Assist session | it goes to the Assist tab; Home should keep the thread in place | checked in app 2026-11-07: clicking New chat opens #tab=agent (Assist), not a chat on Home |
+| CHS-003 | New | Session row menu: Rename, Pin or Unpin, Archive, Delete (Delete is undoable for 8 s) | OWN 1, OR |  |  | design only: no chat rows in the Home side menu (checked in app 2026-11-07) |
 | CHS-004 | New | A running dot on a session while Skedy works in it | OWN 1, OR |  |  | design only: only the open session knows agBusy |
-| CHS-005 | Built | Composer keeps today's controls: Attach, schedule chip, Skedy status chip, Send / Stop, slash list, Retry line | HOM-010..014 |  |  | read HomeComposer.jsx; suites test:shell |
-| CHS-006 | Partial | Model chip: shows Auto, a model name or "{n} models selected"; click opens the picker | DM SV-COMP-02, CMP-02 | read-only status chip "Skedy · {model}" that opens Models (homeComposer.statusChip) | Auto, the picker, the compare label | read HomeComposer.jsx home-cmp-status |
-| CHS-007 | New | Skill chip with menu: No skill, Checklist builder, PRD generator (hidden in Compare) | DM SV-COMP-03, CMP-08 |  |  | design only |
+| CHS-005 | Built | Composer keeps today's controls: Attach, schedule chip, Skedy status chip, Send / Stop, slash list, Retry line | HOM-010..014 |  |  | checked in app 2026-11-07: Attach, schedule chip, status chip, Send and the note line render on Home; read HomeComposer.jsx |
+| CHS-006 | Partial | Model chip: shows Auto, a model name or "{n} models selected"; click opens the picker | DM SV-COMP-02, CMP-02 | read-only status chip "Skedy · {model}" that opens Models (homeComposer.statusChip) | Auto, the picker, the compare label | checked in app 2026-11-07: the chip reads “Skedy · sonnet”, is a button, and a click opens #tab=models; nothing else in the chip |
+| CHS-007 | New | Skill chip with menu: No skill (default), Schedule health (DCMA), Delay impact, Critical path review, Next-month lookahead, Schedule summary, All skills… (the 14 agent task presets); Free plan: No skill and Schedule health; hidden in Compare | DM SV-COMP-03, CMP-08 |  |  | design only: the 14 presets exist in agent/presets.js (Assist Task presets tab, checked in app 2026-11-07), not as a composer menu |
 | CHS-008 | New | Web search toggle (locked glyph on the Free plan; hidden in Compare) | DM SV-COMP-05, CMP-14 |  |  | design only |
 | CHS-009 | New | Billing switch "Use Solvarium credits / Use my API key" in the composer, no remount, draft kept | DM 6.1, CMP-09 |  |  | design only |
 | CHS-010 | New | Mode status on the right of the composer: balance chip or key chip, never both | DM 6.1, CMP-10, CMP-11 |  |  | design only |
 | CHS-011 | Partial | Composer hint copy "AI can make mistakes - check important info · Enter to send · Shift+Enter for new line", under the card | DM SV-COMP-01, CMP-01 | hint "Enter sends · Shift+Enter new line" inside the card footer (ws.home.cmp_hint) | the longer copy and its place under the card | read i18n/ws/home.js |
-| CHS-012 | Partial | "!" setup box in the side menu: progress (2 of 5), five items, Continue opens Settings › Onboarding checklist | OWN 4 | onboarding/checklist.js: four steps (import, level, optimize, agent), stored per user, panel until finished or skipped; B1 setup-guide.tsx vendored but unused | the five Solvarium items and three milestones (CH08), the "!" box on Home, the link to Settings | read onboarding/checklist.js |
+| CHS-012 | Partial | "!" setup box in the side menu: progress (2 of 5), five items, Continue opens Settings › Onboarding checklist | OWN 4 | onboarding/checklist.js: four steps (import, level, optimize, agent) ticked by app events, stored per user; the tick calls are wired in state/io.js, schedule.js, agentChat.js | any visible panel or pill (none renders in the app: the string ws.rvux.onb_pill is unused), the five Solvarium items and three milestones (CH08), the "!" box on Home, the link to Settings | checked in app 2026-11-07: no checklist on Home (fresh profile, nothing in localStorage); read onboarding/checklist.js, grep of its callers |
 | CHS-013 | New | Per-reply cost hint under each answer: "≈ 3 credits" or "≈ 1,204 tok" | DM 6.2, CMP-21 |  |  | design only: no cost field on a reply today |
 
 ## CH02 Model picker, Compare and Skill (`CH02-model-picker.dc.html`)
 
 | Row | Status | Story | Source | Exists | Missing | How checked |
 |---|---|---|---|---|---|---|
-| CHS-020 | New | Picker popover above the model chip; Esc or outside click closes; Up, Down, Enter navigate | DM SV-PICK-01, CMP-03 |  |  | design only |
+| CHS-020 | New | Picker popover above the model chip (owner chose above, on Home and docked); Esc or outside click closes; Up, Down, Enter navigate | DM SV-PICK-01, CMP-03 |  |  | design only |
 | CHS-021 | New | Header "Choose model" with a Compare switch (default off) | DM SV-PICK-02, CMP-04 |  |  | design only |
 | CHS-022 | New | Search "Search models or vendors…", autofocus; empty result "No models match" | DM SV-PICK-03, CMP-05 |  |  | design only |
 | CHS-023 | New | Auto (Recommended) first row, "Picks a model for your request", default selected, hidden in Compare | DM SV-PICK-04, CMP-06 |  |  | design only |
@@ -41,8 +53,8 @@ Totals for CH01-CH06: 56 rows, 2 built, 9 partial, 45 new.
 | CHS-026 | New | Compare OFF restores the last single model (or Auto); Skill and web search come back | DM SV-PICK-06 |  |  | design only |
 | CHS-027 | New | Locked row (Free + Premium, credits mode): lock glyph, click opens "Top up to unlock" | DM 5, CMP-07 |  |  | design only |
 | CHS-028 | New | BYOK picker: only models the key can serve, no cost meter, footer "Some models need a different provider key" | DM 6.3, CMP-03 |  |  | design only |
-| CHS-029 | Partial | Attach: schedule files today, images when a vision model is chosen (disabled with a tooltip otherwise; limits by plan, 413 attachment_limit) | DM SV-COMP-04, CMP-13 | Attach for schedule files (home-cmp-attach, ACCEPT list) | image attach, the vision rule, plan limits | read HomeComposer.jsx |
-| CHS-030 | New | Skill menu "Choose skill": three rows, selected skill is a server prompt id, never editable text | DM SV-SKILL-01, 7.1 |  |  | design only |
+| CHS-029 | Partial | Attach: schedule files today, images when a vision model is chosen (disabled with a tooltip otherwise; limits by plan, 413 attachment_limit) | DM SV-COMP-04, CMP-13 | Attach for schedule files (home-cmp-attach, ACCEPT list) | image attach, the vision rule, plan limits | checked in app 2026-11-07: the hidden file input accepts .xer .xlsx .xlsm .json .xml .p6xml .sprj .sm .txt .csv, no image types |
+| CHS-030 | New | Skill menu "Choose skill": six rows plus All skills… (14 presets from app/src/agent/presets.js), the selected skill is a preset id, never editable text | DM SV-SKILL-01, 7.1 |  |  | design only |
 
 ## CH03 Compare result columns (`CH03-compare-columns.dc.html`)
 
@@ -52,20 +64,20 @@ Totals for CH01-CH06: 56 rows, 2 built, 9 partial, 45 new.
 | CHS-041 | New | Column header: vendor mark, model, Premium, status Streaming / Done / Error, menu (Copy, Continue with this model) | CMP-20 |  |  | design only |
 | CHS-042 | New | Per-column cost hint and a Total line (credits mode); tokens in API-key mode | CMP-20, CMP-21 |  |  | design only |
 | CHS-043 | New | One column fails: error and Retry in that column only, hold released, others continue | DM 9.5, CT |  |  | design only |
-| CHS-044 | New | Free plan: 2 models and 3 compare runs a day; compare_limit shows a gate card with the server text | DM 5, 10.4, CMP-22 |  |  | design only; limits are PRD assumptions |
+| CHS-044 | New | Free plan: Compare 2 models and 3 compare runs a day (Paid: 2 to 4 models, no daily cap, fair use 60 messages in 10 minutes); compare_limit shows a gate card with the server text | DM 5, 10.4, CMP-22, OWN 4 |  |  | design only; numbers decided 2026-11-07 |
 | CHS-045 | Built | Thread keeps Back, Open in Assist, New question, source line and Accept / Reject on proposals | HOM-040.., HM05, HM10 |  |  | read HomeThread.jsx |
 
 ## CH04 Credits mode: balance, wallet, top-up, low balance (`CH04-credits-mode.dc.html`)
 
 | Row | Status | Story | Source | Exists | Missing | How checked |
 |---|---|---|---|---|---|---|
-| CHS-050 | New | Balance chip "180 credits" opens the wallet sheet | DM 6.2, CMP-10 |  |  | design only: no credits in server/ or app/src |
+| CHS-050 | New | Balance chip "240 credits" opens the wallet sheet | DM 6.2, CMP-10 |  |  | design only: no credits in server/ or app/src |
 | CHS-051 | New | Wallet sheet: Personal / Organisation switch, balance, starter vs purchased bar, last 10 rows, Top up | OWN 5, CMP-16 |  |  | design only |
-| CHS-052 | Partial | Top-up sheet: four placeholder packs (SV-CR-25K to SV-CR-250K, Rp100 a credit), pay by Xendit (QRIS, virtual account, e-wallet) | DM 9.2, CMP-17, OWN 5 | server/billing/xendit.mjs creates IDR invoices for plans; Paddle for USD | credit packs, an order table, the verified callback that grants credits | read server/billing/* |
+| CHS-052 | Partial | Top-up sheet: four packs at Rp100 a credit (Rp25.000 = 250, Rp50.000 = 525, Rp100.000 = 1,100, Rp250.000 = 2,875), pay by Xendit only (QRIS, virtual account, e-wallet, cards) | DM 9.2, CMP-17, OWN 5 | server/billing/xendit.mjs creates IDR invoices for plans; Paddle for USD | credit packs, an order table, the verified callback that grants credits | read server/billing/* |
 | CHS-053 | New | Top-up states: pending, success "+525 credits added", failed "No credits were charged"; draft kept | DM 9.2, CMP-17 |  |  | design only |
-| CHS-054 | New | Low balance banner under 20 credits: "Low balance - Top up · Use my API key"; never shown with a key | DM 6.2, CMP-12 |  |  | design only |
+| CHS-054 | New | Low balance banner under 10 credits: "Low balance - Top up · Use my API key"; never shown with a key | DM 6.2, CMP-12 |  |  | design only |
 | CHS-055 | New | Out-of-credits card: Send disabled, draft kept, Top up and Use my API key | DM 9.4, CMP-19 |  |  | design only |
-| CHS-056 | New | Starter credits: 30 on a verified signup, used first, expire after 14 days (assumption) | DM 5, 9.1 |  |  | design only; numbers are PRD assumptions |
+| CHS-056 | New | Starter credits: 50 for every new account, used first, expire after 14 days (expiry is still an assumption) | DM 5, 9.1, OWN 3 |  |  | design only; 50 decided 2026-11-07 |
 | CHS-057 | New | Credits are granted only by the verified Xendit callback, never from the browser return | DM 10.2 |  |  | design only (server rule, shown as a note) |
 
 ## CH05 Use my API key: key chip, key sheet, switch rules, errors (`CH05-use-my-api-key.dc.html`)
@@ -73,7 +85,7 @@ Totals for CH01-CH06: 56 rows, 2 built, 9 partial, 45 new.
 | Row | Status | Story | Source | Exists | Missing | How checked |
 |---|---|---|---|---|---|---|
 | CHS-060 | New | Key chip: "OpenRouter · sk-or-…a1F9 · Connected" / Invalid / Not set; notice that usage is billed by the provider | DM 6.3, CMP-11 |  |  | design only |
-| CHS-061 | Partial | Key sheet: provider (OpenRouter, OpenAI, Anthropic, Google), paste, Test connection, Save, masked hint, Replace, Remove | DM 9.3, CMP-18 | Models tab provider card: write-only key, Save & test, Forget key; server/ai.mjs keeps per-org encrypted keys (views/ModelSetupTab.jsx) | the sheet in the composer, the four-provider radio list, "Connected · n models", Replace and Remove confirm | read ModelSetupTab.jsx, server/ai.mjs |
+| CHS-061 | Partial | Key sheet: provider list (Popular: Anthropic, OpenAI, Google Gemini, OpenRouter; More providers: DeepSeek, andalai.com, 9router, TypeSafe Jev, Custom OpenAI-compatible; line to Settings for local models and Claude login), paste, Test connection, Save, masked hint, Replace, Remove | DM 9.3, CMP-18 | Models tab provider card with Base URL, write-only API key, Model, Save & test, Save and Forget key; twelve provider presets (agent/models.js); server/ai.mjs keeps per-org encrypted keys | the sheet in the composer, the grouped provider list, "Connected · n models", Replace and Remove confirm | checked in app 2026-11-07: #tab=models, card model-card-openrouter shows those controls; read ModelSetupTab.jsx, server/ai.mjs |
 | CHS-062 | New | Mode switch rules: no key opens the sheet and the mode stays until the test passes; invalid key allowed with Send disabled; locked while streaming | DM 6.4 |  |  | design only |
 | CHS-063 | New | byok_key_invalid: "Your API key was rejected by {provider}. Update key or use credits." with Fix key; never falls back to credits | DM 6.4, CT |  |  | design only |
 | CHS-064 | New | rate_limited from the provider: "Use credits for this message" (explicit consent, one turn) | DM 6.4, CT |  |  | design only |
@@ -90,8 +102,8 @@ Totals for CH01-CH06: 56 rows, 2 built, 9 partial, 45 new.
 | CHS-072 | New | Question 2 (multi-select): the apps you use today (Primavera P6, Microsoft Project, Excel or Google Sheets, Spider Project, Asta Powerproject, Power BI, none) | OWN 3 |  |  | design only; names are text, no logos |
 | CHS-073 | New | Question 3 (multi-select): what you want help with | OWN 3 |  |  | design only |
 | CHS-074 | New | Question 4: team (just me, my team, my company) decides personal or organisation wallet | OWN 3, 5 |  |  | design only |
-| CHS-075 | New | Question 5: how you will pay for AI (credits or your own key; key opens the key sheet) | OWN 3, DM 6.4 |  |  | design only |
+| CHS-075 | New | Question 5: how you will pay for AI (credits, 50 starter, or your own key; key opens the key sheet) | OWN 3, DM 6.4 |  |  | design only |
 | CHS-076 | New | Question 6: default model (Auto recommended) | OWN 3 |  |  | design only |
 | CHS-077 | New | Finish: personalised Home (greeting, starts that match the answers, setup box at 2 of 5) | OWN 3 |  |  | design only |
 | CHS-078 | New | One question per screen: round Back, big heading, one-line subtitle, tappable rows (tap advances), note "You can also do this later in Settings › …", stage illustration reacts to the answer | OY |  |  | design only |
-| CHS-079 | Partial | Answers are saved per user, can be skipped at any step, and are editable later in Settings › Onboarding checklist | OWN 3, 4 | onboarding/checklist.js stores progress per user (skipped, finishedAt) | answers, the question screens, the Settings page (board CH08) | read onboarding/checklist.js |
+| CHS-079 | Partial | Answers are saved per user, can be skipped at any step, and are editable later in Settings › Onboarding checklist | OWN 3, 4 | onboarding/checklist.js stores progress per user (done, skipped, finishedAt) and skipOnboarding / restartOnboarding exist | answers, the question screens, the Settings page (board CH08); shown to every new account once, returning users never see it, the "!" box reopens it | checked in app 2026-11-07: no onboarding UI renders; read onboarding/checklist.js |
