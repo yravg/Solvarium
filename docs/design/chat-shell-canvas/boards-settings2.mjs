@@ -21,7 +21,7 @@ const ch11 = (() => {
       + notes(nt('<b>Change retention</b>: a note says how many chats the new setting would delete before you confirm.'), nt('<b>Drop a 40 MB file in the composer</b>: it is refused with “Largest file is 20 MB”, nothing is sent.'))
   }));
   return mkBoard({
-    wh: 200, id: 'CH11', slug: 'settings-chat', name: 'Chat', title: 'Settings: Chat (models, skills, history, search, attachments)', start: 'models',
+    wh: 200, H: 2124, id: 'CH11', slug: 'settings-chat', name: 'Chat', title: 'Settings: Chat (models, skills, history, search, attachments)', start: 'models',
     ext: 'Home chat settings that live nowhere today; Skedy “Answer with” from the Models tab Agents section.', lives: 'Settings › AI capabilities › Chat. Composer chip and picker link here.',
     views: [{ id: 'models', label: 'Models & skills', html: models }, { id: 'history', label: 'History, search, files', html: history }],
     refs: { note: 'andalai picker and skill menu show the composer behaviour; Orca rows for the page pattern.', shots: [{ n: 'S6-picker', cap: 'andalai: model picker with Compare toggle and Skill menu (behaviour only).' }, { n: 'S3-rows', cap: 'Orca: cards of rows with toggles and selects.' }] },
@@ -60,14 +60,14 @@ const ch12 = (() => {
       + notes(nt('<b>Click a row</b> in By model: the table below filters to that model.'), nt('<b>Export usage</b> (CSV) is on the card menu.'))
   }));
   return mkBoard({
-    grow: 260, id: 'CH12', slug: 'settings-billing', name: 'Billing & credits', title: 'Settings: Billing & credits (plan, wallets, usage)', start: 'plan',
+    grow: 260, H: 2229, id: 'CH12', slug: 'settings-billing', name: 'Billing & credits', title: 'Settings: Billing & credits (plan, wallets, usage)', start: 'plan',
     ext: 'Pricing / Billing pages (billing.* strings, server/billing/*: Xendit IDR, invoices).', lives: 'Settings › Account › Billing & credits; composer balance chip and wallet sheet open here.',
     views: [{ id: 'plan', label: 'Plan (Personal)', html: plan }, { id: 'credits', label: 'Wallets (Organisation)', html: credits }, { id: 'usage', label: 'Usage', html: usage }],
     refs: { note: 'No source shows a wallet or usage screen; Orca rows give the page pattern only.', shots: [{ n: 'S3-rows', cap: 'Orca: cards of rows. No reference for wallets or credit packs exists; those are ours.' }] },
     side: {
       must: ['Plan cards Free, Plus (Rp 149.000 a month), Pro (Rp 399.000 a month), the current plan marked, Team later and Xendit named; a table of limits by plan with an “Own key or desktop app” column reading No limit, and a Projects row: 20 online, unlimited on desktop.', 'Manage billing, Cancel at period end and its effect text, Keep Pro when cancelling, invoices with provider and paid pill.', 'Sandbox banner while no payment provider is live.', 'Wallet with purchased credits (starter is 50 once per verified email and per phone or device), Top up, low-balance threshold, Personal | Organisation switch.', 'Members and caps table with used and “reached” state; admin-only edit.', 'Credit packs Rp 25.000 = 250, Rp 50.000 = 525, Rp 100.000 = 1.100, Rp 250.000 = 2.750 credits (bonus capped at +10 %), paid through Xendit: QRIS, e-wallet and card for every pack, virtual account only from Rp 100.000.', 'Usage by model and by member, AI requests used / limit / reset, and the last 10 wallet rows.'],
       motion: [['Pick a pack', 'Outline moves 120 ms'], ['Balance changes', 'Number counts to the new value in 400 ms'], ['Reduce Motion', 'Number changes at once']],
-      stories: [['CHS-270', 'partial', 'Plans Free / Plus / Pro (Team later), current plan and limits by plan', 'plans.js has free and pro (Rp 399.000, draft) and team; Pricing and Billing screens, billing.* strings.', 'Missing: plus tier in plans.js and its Xendit recurring plan; limits table; the 20-online project cap (plans.js free = 2 active, 2 archives a week; pro = unlimited)'], ['CHS-277', 'new', 'Own key or desktop app: no limits on any plan (No limit column)', 'plans.js isUnlimited (plan null = no limits).', 'the key-mode no-limit rule and the column'], ['CHS-271', 'built', 'Currency and provider: Xendit IDR', 'server/billing/meta.mjs billingDetails.'], ['CHS-272', 'new', 'Credit wallets: personal and organisation', ''], ['CHS-273', 'new', 'Per-member caps', ''], ['CHS-274', 'new', 'Credit packs via Xendit: QRIS, e-wallet, card; VA from Rp 100.000; bonus capped at +10 %', ''], ['CHS-275', 'partial', 'Usage views', 'AI requests used / limit / reset (Readiness).', 'by model, by member, wallet rows'], ['CHS-276', 'built', 'Invoices, cancel at period end, Keep Pro', 'billing.* strings.']],
+      stories: [['CHS-270', 'partial', 'Plans Free / Plus / Pro (Team later), current plan and limits by plan', 'plans.js has free and pro (Rp 399.000, draft) and team; Pricing and Billing screens, billing.* strings.', 'plus tier in plans.js and its Xendit recurring plan; limits table; the 20-online project cap (plans.js free = 2 active, 2 archives a week; pro = unlimited)'], ['CHS-277', 'new', 'Own key or desktop app: no limits on any plan (No limit column)', 'plans.js isUnlimited (plan null = no limits).', 'the key-mode no-limit rule and the column'], ['CHS-271', 'built', 'Currency and provider: Xendit IDR', 'server/billing/meta.mjs billingDetails.'], ['CHS-272', 'new', 'Credit wallets: personal and organisation', ''], ['CHS-273', 'new', 'Per-member caps', ''], ['CHS-274', 'new', 'Credit packs via Xendit: QRIS, e-wallet, card; VA from Rp 100.000; bonus capped at +10 %', ''], ['CHS-275', 'partial', 'Usage views', 'AI requests used / limit / reset (Readiness).', 'by model, by member, wallet rows'], ['CHS-276', 'built', 'Invoices, cancel at period end, Keep Pro', 'billing.* strings.']],
       where: 'Settings › Account › Billing & credits. Code now: server/billing/*, billing.* i18n. New: wallet tables and packs (PRD-Dual-Mode-AI-Chat §6). Prices (all DRAFT until the owner sets them): Pro Rp 399.000 a month and Team later come from app/src/billing/plans.js (marked draft there); Plus Rp 149.000 a month is new and Missing in plans.js (no plus tier, no Xendit recurring plan); the 20-online project cap is Missing too (code: free 2 active / 2 archives a week, pro unlimited); D8: own key or desktop app has no limits, all skills and Skill Lab on every plan; packs and limits are the PRD section 11 SKUs. The code also has a Paddle USD path; this canvas draws Xendit only (owner decision).'
     }
   });
@@ -91,7 +91,7 @@ const ch13 = (() => {
       + notes(nt('<b>Disconnect</b>: confirm in a dialog; the row returns to “Not connected”.'), nt('<b>Turn WebMCP on</b>: a warning lists the tools it exposes before the switch changes.'))
   }));
   return mkBoard({
-    id: 'CH13', slug: 'settings-integrations', name: 'Integrations', title: 'Settings: Integrations (BETA)', start: 'list',
+    H: 1985, id: 'CH13', slug: 'settings-integrations', name: 'Integrations', title: 'Settings: Integrations (BETA)', start: 'list',
     ext: 'The Connections menu, Agent access (F173) and the Add-ins tab, each its own screen today.', lives: 'Settings › Set up › Integrations; Home menu Connections opens here.',
     views: [{ id: 'list', label: 'All integrations', html: list }, { id: 'connect', label: 'Connected / expired', html: connect }],
     refs: { note: 'Orca Settings, for the pattern only.', shots: [{ n: 'S1-nav', cap: 'Orca: Integrations in the Set up group.' }] },
@@ -125,7 +125,7 @@ const ch14 = (() => {
       + notes(nt('<b>Run orca:check</b>: the list of upstream commits appears with the files they touch; nothing changes on disk.'), nt('<b>A failed gate</b> shows the failing step in red and keeps Merge disabled.'))
   }));
   return mkBoard({
-    id: 'CH14', slug: 'settings-updates', name: 'Updates & licences', title: 'Update available pop-up and Settings: Updates & licences', start: 'popup',
+    H: 1814, id: 'CH14', slug: 'settings-updates', name: 'Updates & licences', title: 'Update available pop-up and Settings: Updates & licences', start: 'popup',
     ext: 'Nothing today (no update prompt); the pin pattern is the GridCraft pin in docs/roadmap/gridcraft-link.md.', lives: 'Pop-up anywhere in the app; Settings › Account › Updates & licences. Pin view: admins.',
     views: [{ id: 'popup', label: 'Update available', html: pop }, { id: 'page', label: 'Updates page', html: page }, { id: 'pin', label: 'Orca upstream pin', html: pin }],
     refs: { note: 'No source shows an update pop-up; Orca rows give the page pattern only.', shots: [{ n: 'S3-rows', cap: 'Orca: cards of rows. No reference frame shows an update prompt, so the pop-up is ours.' }] },

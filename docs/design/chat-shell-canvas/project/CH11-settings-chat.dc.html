@@ -16,7 +16,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div class="board" style="height:2194px"><div class="hd"><div class="hdt"><span class="ey"><span class="tier">SETTINGS</span>CH11 · CHS · CHAT</span><h1 class="ttl">Settings: Chat (models, skills, history, search, attachments)</h1><p class="ext"><b>Extends:</b> Home chat settings that live nowhere today; Skedy “Answer with” from the Models tab Agents section.</p><p class="ext">Lives in: Settings › AI capabilities › Chat. Composer chip and picker link here.</p></div><div class="vw vs" role="group" aria-label="States"><button type="button" aria-pressed="{{is_models}}" onClick="{{go_models}}">Models & skills</button><button type="button" aria-pressed="{{is_history}}" onClick="{{go_history}}">History, search, files</button></div></div><div class="rw"><div class="win" style="height:1540px">
+<div class="board" style="height:2124px"><div class="hd"><div class="hdt"><span class="ey"><span class="tier">SETTINGS</span>CH11 · CHS · CHAT</span><h1 class="ttl">Settings: Chat (models, skills, history, search, attachments)</h1><p class="ext"><b>Extends:</b> Home chat settings that live nowhere today; Skedy “Answer with” from the Models tab Agents section.</p><p class="ext">Lives in: Settings › AI capabilities › Chat. Composer chip and picker link here.</p></div><div class="vw vs" role="group" aria-label="States"><button type="button" aria-pressed="{{is_models}}" onClick="{{go_models}}">Models & skills</button><button type="button" aria-pressed="{{is_history}}" onClick="{{go_history}}">History, search, files</button></div></div><div class="rw"><div class="win" style="height:auto">
 <sc-if value="{{is_models}}" hint-placeholder-val="{{ true }}"><div class="s-win">
 <div class="s-top"><img src="img/c-top.png" width="1100" height="155" alt="Solvarium title row"></div>
 <div class="s-body"><aside class="s-nav" aria-label="Settings sections"><div class="s-back"><svg class="ni" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5M5 8h8"/></svg> Back to app</div>
@@ -40,7 +40,7 @@ body{margin:0}
 <div class="card"><span class="lbl">Where it lives</span><div class="where">Settings › AI capabilities › Chat. Code now: app/src/agent/sessions.js, views/HomeComposer.jsx, ModelSetupTab.jsx (ChatDefault). Behaviour source: PRD-Dual-Mode-AI-Chat §5–§7. Skills come from app/src/agent/presets.js; no custom skills are drawn.</div></div>
 </div></div><section class="refs" style="height:370px"><h3>Reference: the original UI <span>andalai picker and skill menu show the composer behaviour; Orca rows for the page pattern.</span></h3><div class="refg"><figure><img src="ref/crops/ref-S6-picker.png" alt="andalai: model picker with Compare toggle and Skill menu (behaviour only)." loading="lazy"><figcaption>andalai: model picker with Compare toggle and Skill menu (behaviour only).</figcaption></figure><figure><img src="ref/crops/ref-S3-rows.png" alt="Orca: cards of rows with toggles and selects." loading="lazy"><figcaption>Orca: cards of rows with toggles and selects.</figcaption></figure></div></section></div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":2194}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":2124}}'>
 class Component extends DCLogic {
 state = { v: 'models' };
 renderVals() {
