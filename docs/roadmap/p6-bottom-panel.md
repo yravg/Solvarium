@@ -55,7 +55,7 @@ Push rule (owner, standing): after a wave passes the manager gate (area suites, 
 
 ## Open questions (owner)
 
-1. When should Duration Type, Expected Finish and Suspend / Resume move dates (engine change, D6)?
-2. Should Discussion sync between users through the server (D7)?
+1. Answered 2026-11-07 (D6): alias P6 fields onto the Spider / AIRL fields the engine reads (P6BP-220, build now); a P6-style CPM engine for parity is coming soon (P6BP-221).
+2. Answered 2026-11-07 (D7): sync through the project only; server sync coming soon (P6BP-222).
 3. Is a contract-management link wanted at all (P6BP-125)?
-4. Approve the canvas boards before the look of W4 to W7 is final.
+4. Canvas approved by the owner 2026-11-07; add a decisions board D1-D9.
