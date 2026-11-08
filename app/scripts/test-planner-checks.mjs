@@ -69,8 +69,25 @@ for (const [target, what, mutate] of MUTATIONS) {
     rev.checks.filter(c => !c.pass).map(c => c.id).join(', ') || 'all full');
 }
 
-// ---------- 3. groupBy is load-bearing for a two-platform campaign ----------
 const two = OFFSHORE_SCENARIOS.find(s => s.id === 'two-platforms');
+// ---------- 2b. the two remaining mutations of the P2 brief ----------
+console.log('\nmutations (named in the P2 brief)');
+const dropped = (rev) => rev.checks.filter(c => !c.pass).map(c => c.id);
+{
+  const m = clone(OFFSHORE_SCENARIOS[0].reference);
+  act(m, 'V10').preds = ['M0']; // vessel mobilises from NTP only: it would idle for months
+  const d = dropped(review(m));
+  check('justInTime: "Mobilise heavy lift vessel starts from NTP only" drops exactly justInTime', d.length === 1 && d[0] === 'justInTime', d.join(', ') || 'nothing dropped');
+}
+{
+  const m = clone(two.reference);
+  const o = act(m, 'O20B'); o.preds = o.preds.filter(p => (p.id || p) !== 'I50A');
+  delete m.caps;
+  const d = dropped(review(m, two.answers, two.planner));
+  check('exclusive: "no vessel link O20B <- I50A, no caps" drops exactly exclusive', d.length === 1 && d[0] === 'exclusive', d.join(', ') || 'nothing dropped');
+}
+
+// ---------- 3. groupBy is load-bearing for a two-platform campaign ----------
 {
   const global = review(two.reference, two.answers, { ...two.planner, groupBy: undefined });
   check('two-platforms without groupBy fails sequences (the pair order is per platform)', !global.checks.find(c => c.id === 'sequences').pass,
