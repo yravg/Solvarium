@@ -4,20 +4,23 @@
     "review": 18,
     "event": 10,
     "impact": 10,
-    "recover": 3
+    "recover": 3,
+    "explore": 3
   },
   "reuse-topside": {
     "build": 1,
     "review": 17,
     "event": 2,
     "impact": 2,
-    "recover": 1
+    "recover": 1,
+    "explore": 3
   },
   "two-platforms": {
     "build": 1,
     "review": 18,
     "event": 1,
     "impact": 1,
-    "recover": 1
+    "recover": 1,
+    "explore": 3
   }
 }
