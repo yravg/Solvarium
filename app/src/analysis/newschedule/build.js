@@ -60,9 +60,12 @@ export function buildProject(state, { schedule, file = null, mergeOpts = {}, tod
     for (const w of plan.warnings) { if (w.kind === 'loop') problems.push({ kind: 'loop', id: w.id }); else warnings.push(w); }
     // resources, cost and materials of file rows: merge.js carries links and durations only
     const res = proj.resources = proj.resources.map(r => ({ ...r })), rid = new Map(res.map(r => [r.name, r.id]));
+    const made = new Set();
     const resId = (n, q) => {
-      if (!rid.has(n)) { rid.set(n, 'R' + (res.length + 1)); res.push({ id: rid.get(n), name: n, cap: Math.max(1, Math.ceil(q)), rate: 0, color: '#3E7CB1' }); }
-      return rid.get(n);
+      if (!rid.has(n)) { rid.set(n, 'R' + (res.length + 1)); made.add(rid.get(n)); res.push({ id: rid.get(n), name: n, cap: 1, rate: 0, color: '#3E7CB1' }); }
+      const r = res.find(x => x.id === rid.get(n));
+      if (made.has(r.id)) r.cap = Math.max(r.cap, Math.ceil(q)); // a resource the file introduced is sized to its largest requirement
+      return r.id;
     };
     const toResult = new Map([...plan.matched.map(m => [m.fileId, m.id]), ...plan.added.map(x => [x.id, x.id])]);
     const byId = new Map(proj.activities.map(x => [x.id, x]));

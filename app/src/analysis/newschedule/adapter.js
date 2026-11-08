@@ -180,7 +180,9 @@ function fromProject(read, o, cites, partial) {
     const ms = acts.filter(a => a.dur === 0 && a.cstr && Number.isFinite(a.cstr.day)).map(a => ({ id: String(a.name || a.id), date: addDays(start, a.cstr.day - (/^M?F/.test(a.cstr.type) ? 1 : 0)) }));
     if (ms.length) { partial.contract = { milestones: ms, form: null }; cites.contract = src + ' milestone constraints'; }
   }
-  return { project: p, unmapped: [] };
+  const nm = new Map((p.resources || []).map(r => [r.id, String(r.name)])); // a schedule file keys requirements by resource id; the wizard merges by name
+  const named = acts.map(x => (x.req ? { ...x, req: Object.fromEntries(Object.entries(x.req).map(([k, q]) => [nm.get(k) || k, q])) } : x));
+  return { project: { ...p, activities: named }, unmapped: [] };
 }
 
 export function fileToAnswers(read, opts = {}) {
