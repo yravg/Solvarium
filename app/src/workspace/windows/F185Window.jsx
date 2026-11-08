@@ -11,7 +11,9 @@ import { Sec, Btn, Chip, Check, Tabs, useAppRev } from './c04kit.jsx';
 import { readSchedule } from '../../io/readSchedule.js';
 import { sampleEvent } from '../../projects/demoFiles.js';
 import SampleChoice from './SampleChoice.jsx';
-import { parseRecipeMatrix, recipeWorkbook, csvRows, exportRecipeMatrix } from '../../analysis/alice/recipeMatrix.js';
+import { parseRecipeMatrix, recipeWorkbook, csvRows, exportRecipeMatrix, slug } from '../../analysis/alice/recipeMatrix.js';
+import { amountProblems } from '../../analysis/alice/formula.js';
+import { roundInterval } from '../../analysis/alice/roundUp.js';
 import { recipeStatus, copyRecipe, deleteRecipe, updateOp, mergeRecipes, libraryAdd, fromLibrary, recipeGraph, rebuild, setSequences } from '../../analysis/alice/recipeEdit.js';
 import { elementsOf, checkGroups, solveAdjacency } from '../../analysis/alice/adjacency.js';
 import { WORKWEEKS } from '../../analysis/alice/operations.js';
@@ -62,6 +64,7 @@ export default function F185Window({ api, props }) {
   const [groups, setGroups] = React.useState(() => (a && a.adjacency) || []);
   const [seqText, setSeqText] = React.useState(() => ((a && a.sequences) || []).map(q => q.join(' > ')).join('\n'));
   const [rates, setRates] = React.useState(() => ({ ...((p && p.ext && p.ext.ALICE_RATES) || {}) }));
+  const [round, setRound] = React.useState(() => roundInterval(p && p.ext && p.ext.ALICE_ROUND));
   React.useEffect(() => { if (!dirty) setDraft((a && a.model) || null); }, [a && a.model]); // eslint-disable-line react-hooks/exhaustive-deps
   const fileRef = React.useRef(null), impRef = React.useRef(null), [askSample, setAskSample] = React.useState(false);
 
@@ -89,7 +92,8 @@ export default function F185Window({ api, props }) {
             <p>{tr('ws.alice.rates_note')}</p>
             <div className="c4-row">{p.resources.filter(crewLike).map(r => <label key={r.id} className="c4-field">{r.name || r.id} <input type="number" min={0} step="any" value={rates[r.id] ?? ''}
               onChange={e => setRates(x => ({ ...x, [r.id]: e.target.value }))} style={{ width: 80 }} data-testid={'f185-rate-' + r.id} /></label>)}</div>
-            <Btn data-testid="f185-rates-apply" onClick={() => { const r = rateDurations(p, rates); if (r.changed.length) commit(r.project, tr('ws.alice.rates_done', { n: r.changed.length })); else setMsg(tr('ws.alice.rates_none')); }}>{tr('ws.alice.rates_apply')}</Btn>
+            <label className="c4-field">{tr('ws.alice.round_label')} <select aria-label={tr('ws.alice.round_label')} data-testid="f185-round" disabled={!p.resources.some(r => crewLike(r) && +rates[r.id] > 0)} value={round} onChange={e => setRound(+e.target.value)}>{[1, 5, 10].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
+            <Btn data-testid="f185-rates-apply" onClick={() => { const rateOn = p.resources.some(r => crewLike(r) && +rates[r.id] > 0); const r = rateDurations(p, rates, rateOn ? round : 1); if (r.changed.length) commit(r.project, tr('ws.alice.rates_done', { n: r.changed.length })); else setMsg(tr('ws.alice.rates_none')); }}>{tr('ws.alice.rates_apply')}</Btn>
           </Sec>
         </> : null}
         {msg ? <p role="status" data-testid="f185-msg">{msg}</p> : null}
@@ -99,7 +103,12 @@ export default function F185Window({ api, props }) {
 
   const recipe = draft.recipes.find(r => r.uid === sel) || draft.recipes[0];
   const hoursOf = (uid, num) => p.activities.filter(x => x.alice && x.alice.recipe === uid && x.alice.num === num).map(x => x.alice.hours);
-  const apply = () => { if (commit(rebuild(p, draft).project, tr('ws.alice.applied'))) setDirty(false); };
+  const poolRate = !!(draft.pool && Object.values(draft.pool.rates || {}).some(v => +v > 0));
+  const apply = () => {
+    const step = poolRate ? round : roundInterval(p.ext && p.ext.ALICE_ROUND);
+    const base = step === 1 ? p : { ...p, ext: { ...(p.ext || {}), ALICE_ROUND: step } };
+    if (commit(rebuild(base, draft).project, tr('ws.alice.applied'))) setDirty(false);
+  };
   const exportBook = () => { const m = exportRecipeMatrix(draft); download('recipe-matrix.xlsx', writeXlsx([{ name: 'Recipes', rows: m.recipes }, { name: 'Resource pool', rows: m.pool }]), XLSX_MIME); };
   const importFile = async (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = '';
@@ -128,6 +137,7 @@ export default function F185Window({ api, props }) {
       {tab === 'recipes' ? <>
         <div className="c4-row">
           <Btn kind="primary" data-testid="f185-apply" disabled={!dirty} onClick={apply}>{tr('ws.alice.apply')}</Btn>
+          <label className="c4-field">{tr('ws.alice.round_label')} <select aria-label={tr('ws.alice.round_label')} data-testid="f185-round" disabled={!poolRate} value={round} onChange={e => setRound(+e.target.value)}>{[1, 5, 10].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
           <Btn data-testid="f185-export" onClick={exportBook}>{tr('ws.alice.export')}</Btn>
           <Btn data-testid="f185-import" onClick={() => impRef.current && impRef.current.click()}>{tr('ws.alice.import_sel')}</Btn>
           <input ref={impRef} type="file" hidden accept=".csv,.xlsx,.xlsm" onChange={importFile} />
@@ -166,7 +176,8 @@ export default function F185Window({ api, props }) {
                 <tr key={o.num} data-testid={'f185-op-' + o.num}>
                   <td>{o.num}</td><td>{o.name}</td>
                   <td><input aria-label={lbl('c_prec')} value={o.precedence || ''} onChange={e => up({ precedence: e.target.value })} size={10} /></td>
-                  <td><input aria-label={lbl('c_crew')} value={o.crew || ''} onChange={e => up({ crew: e.target.value })} size={12} /></td>
+                  <td><input aria-label={lbl('c_crew')} value={o.crew || ''} onChange={e => up({ crew: e.target.value })} size={12} />
+                    {amountProblems([...(o.equipment || []), ...(o.amounts || [])], { num_crews: o.min || 0, ['res.' + slug(o.crew || '')]: o.min || 0 }).length ? <div data-testid={'f185-amt-' + o.num}>{tr('ws.alice.amount_value')}</div> : null}</td>
                   <td><input aria-label={lbl('c_min')} type="number" min={0} value={o.min ?? ''} onChange={e => up({ min: Math.max(0, +e.target.value || 0) })} style={{ width: 52 }} /></td>
                   <td><input aria-label={lbl('c_max')} type="number" min={0} value={o.max ?? ''} onChange={e => up({ max: Math.max(0, +e.target.value || 0) })} style={{ width: 52 }} /></td>
                   <td><input aria-label={lbl('c_dur')} value={o.duration || ''} onChange={e => up({ duration: e.target.value })} size={14} data-testid={'f185-dur-' + o.num} /></td>

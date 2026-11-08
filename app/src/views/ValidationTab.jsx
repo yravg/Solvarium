@@ -10,6 +10,7 @@ import AskButton from '../community/AskButton.jsx';
 import RailRow from './RailRow.jsx';
 import { KpiBand, KpiTile, Meter, Select, Skeleton, StatusPill, Table, Th } from '../design/ui';
 import './validation.css';
+import './analysis/quality/resourceLevelStrings.js';
 
 const TONE = { PASS: 'ok', WARN: 'warn', FAIL: 'bad' };
 const word = mark => (mark === 'N/A' ? mark : mark[0] + mark.slice(1).toLowerCase());
@@ -95,6 +96,14 @@ export default function ValidationTab({ v, ctx }) {
           <div data-testid="valid-lead">{tr('ws.rvux.valid_dcma')}</div>
         </div>
       </div>
+
+      {v.vResLevel ? (
+        <div className="vld-note" data-testid="resource-level">
+          <b>{tr('quality.res_level_title')}</b>{' '}
+          <span data-testid="resource-level-value">{tr('quality.res_level_value', { level: v.vResLevel.level, l1: v.vResLevel.counts.L1, l2: v.vResLevel.counts.L2, l3: v.vResLevel.counts.L3, l4: v.vResLevel.counts.L4 })}</span>
+          <div data-testid="resource-level-hint">{tr('quality.res_level_hint_' + v.vResLevel.level)}</div>
+        </div>
+      ) : null}
 
       <div className="vld-body">
         <div className="vld-main">

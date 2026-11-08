@@ -38,8 +38,8 @@ function Editor({ col, field, value, readOnly, label, stored, onCommit }) {
   return (
     <input
       aria-label={label}
-      title={date ? stored : undefined}
-      type={date && /^\d{4}-\d{2}-\d{2}$/.test(shown) ? 'date' : type === 'number' || date ? 'number' : 'text'}
+      title={shown === '#VALUE' ? shown : date ? stored : undefined}
+      type={date && /^\d{4}-\d{2}-\d{2}$/.test(shown) ? 'date' : (type === 'number' || date) && shown !== '#VALUE' ? 'number' : 'text'}
       step={type === 'number' || date ? 'any' : undefined}
       disabled={readOnly}
       defaultValue={shown}

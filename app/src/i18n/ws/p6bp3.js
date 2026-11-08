@@ -11,6 +11,7 @@ const S = {
   'ws.p6bp3.col_title': ['Column title', 'Judul kolom'],
   'ws.p6bp3.apply': ['Apply', 'Terapkan'],
   'ws.p6bp3.close': ['Close', 'Tutup'],
+  'ws.p6bp3.formula_value': ['This amount is not a usable number (#VALUE). The previous amount stays.', 'Jumlah ini bukan angka yang dapat dipakai (#VALUE). Jumlah sebelumnya tetap.'],
   'ws.p6bp3.add_res': ['Add Resource', 'Tambah sumber daya'],
   'ws.p6bp3.add_role': ['Add Role', 'Tambah peran'],
   'ws.p6bp3.by_role': ['Assign by Role', 'Tugaskan menurut peran'],
