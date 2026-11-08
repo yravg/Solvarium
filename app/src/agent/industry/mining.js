@@ -60,6 +60,8 @@ const SEQUENCES = [
   ['rampUp', 'commercial'],
 ];
 
+const MILESTONES = ['approval', 'mechCompletion', 'firstOre', 'commercial'];
+
 const ACTS = [
   { id: 'M0', name: 'Project approval and notice to proceed', wbs: 'Project milestones', dur: 0, preds: [] },
   { id: 'E10', name: 'Detailed design and permitting', wbs: 'Engineering and permitting', dur: 120, preds: ['M0'] },
@@ -100,7 +102,7 @@ export default {
   calendar: { workdays: 7, hoursPerDay: 12, note: 'mines run seven days on 12-hour shifts, often on a fly-in fly-out roster; weather seasons such as wet or winter seasons are held as calendar exceptions or as float in earthworks, not as separate activities' },
   concepts: CONCEPTS,
   sequences: SEQUENCES,
-  milestones: ['approval', 'mechCompletion', 'firstOre', 'commercial'],
+  milestones: MILESTONES,
   resources: [
     { name: 'Heavy lift crane', kind: 'equipment', exclusive: true },
     { name: 'Mining fleet', kind: 'equipment', exclusive: false },
@@ -122,7 +124,7 @@ export default {
     planner: {
       concepts: CONCEPTS,
       sequences: SEQUENCES,
-      milestones: ['approval', 'mechCompletion', 'firstOre', 'commercial'],
+      milestones: MILESTONES,
       vessels: [],
       exclusive: ['Heavy lift crane'],
       critical: ['millProcurement', 'millInstall', 'steelPiping', 'mechCompletion', 'dryComm', 'wetComm', 'firstOre', 'rampUp', 'commercial'],

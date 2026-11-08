@@ -55,6 +55,8 @@ const SEQUENCES = [
   ['reliabilityRun', 'cod'],
 ];
 
+const MILESTONES = ['ntp', 'mechCompletion', 'cod'];
+
 const ACTS = [
   { id: 'M0', name: 'Notice to proceed', wbs: 'Project milestones', dur: 0, preds: [] },
   { id: 'E10', name: 'Detailed design and permits', wbs: 'Engineering', dur: 50, preds: ['M0'] },
@@ -97,7 +99,7 @@ export default {
   calendar: { workdays: 6, hoursPerDay: 10, note: 'power plant construction runs six days of ten-hour shifts; night work is reserved for critical lifts and for commissioning once the plant is energised' },
   concepts: CONCEPTS,
   sequences: SEQUENCES,
-  milestones: ['ntp', 'mechCompletion', 'cod'],
+  milestones: MILESTONES,
   resources: [
     { name: 'Heavy lift crane', kind: 'equipment', exclusive: true },
     { name: 'Commissioning team', kind: 'labour', exclusive: false },
@@ -119,7 +121,7 @@ export default {
     planner: {
       concepts: CONCEPTS,
       sequences: SEQUENCES,
-      milestones: ['ntp', 'mechCompletion', 'cod'],
+      milestones: MILESTONES,
       vessels: [],
       exclusive: ['Heavy lift crane'],
       critical: ['hrsgErection', 'bopErection', 'pressureTest', 'loopChecking', 'mechCompletion', 'coldCommissioning', 'firstFire', 'synchronisation', 'reliabilityRun'],

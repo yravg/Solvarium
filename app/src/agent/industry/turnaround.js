@@ -35,7 +35,6 @@ const CONCEPTS = {
   startup: /start-up: purge/i,
   onStream: /unit back on stream/i,
   strike: /scaffold strike/i,
-  closeOut: /close-out/i,
 };
 const SEQUENCES = [
   ['scopeFreeze', 'planning'],
@@ -61,6 +60,8 @@ const SEQUENCES = [
   ['boxUp', 'strike'],
 ];
 
+const MILESTONES = ['scopeFreeze', 'sdStart', 'onStream'];
+
 const ACTS = [
   { id: 'M0', name: 'Scope freeze', wbs: 'Project milestones', dur: 0, preds: [] },
   { id: 'E10', name: 'Work package preparation and planning', wbs: 'Planning and scope', dur: 75, preds: ['M0'] },
@@ -84,7 +85,6 @@ const ACTS = [
   { id: 'R30', name: 'Scaffold strike and demobilisation', wbs: 'Shutdown: reinstatement', dur: 7, preds: ['R10'] },
   { id: 'T10', name: 'Start-up: purge, heat-up and feed in', wbs: 'Start-up and close-out', dur: 4, preds: ['R20'] },
   { id: 'M20', name: 'Unit back on stream', wbs: 'Project milestones', dur: 0, preds: ['T10', 'R30'] },
-  { id: 'T20', name: 'Turnaround close-out report and lessons learned', wbs: 'Start-up and close-out', dur: 21, preds: ['M20'] },
 ];
 
 export default {
@@ -101,7 +101,7 @@ export default {
   calendar: { workdays: 7, hoursPerDay: 24, note: 'the shutdown runs 24 hours a day, seven days a week on two 12-hour shifts, because every shutdown day is lost production; pre-shutdown planning and procurement durations are read as calendar days on the same grid' },
   concepts: CONCEPTS,
   sequences: SEQUENCES,
-  milestones: ['scopeFreeze', 'sdStart', 'onStream'],
+  milestones: MILESTONES,
   resources: [
     { name: 'Mobile crane', kind: 'equipment', exclusive: true },
     { name: 'Hydroblasting crew', kind: 'labour', exclusive: false },
@@ -116,13 +116,13 @@ export default {
   cadence: 'weekly',
   kpis: ['SPI', 'shutdown duration versus plan', 'discovery work percentage', 'lost-time injury rate'],
   reference: {
-    brief: 'Plan a five-week turnaround of a refinery process unit: scope freeze, work packages and material ordered months ahead, then a round-the-clock shutdown to decontaminate, open, clean, inspect, repair, tie in, box up, pressure test and start the unit up.',
-    answers: answers('Plan a refinery process unit turnaround with scope freeze, pre-fabrication, a round-the-clock shutdown for inspection and repair, box-up and start-up'),
+    brief: 'Plan a five-week turnaround of a gas treating unit: scope freeze, work packages and material ordered months ahead, then a round-the-clock shutdown to decontaminate, open, clean, inspect, repair, tie in, box up, pressure test and start the unit up.',
+    answers: answers('Plan a gas treating unit turnaround with scope freeze, pre-fabrication, a round-the-clock shutdown for inspection and repair, box-up and start-up'),
     spec: { name: 'Process unit turnaround', workdays: 7, wbs: WBS, activities: ACTS, caps: { 'Mobile crane': 1 } },
     planner: {
       concepts: CONCEPTS,
       sequences: SEQUENCES,
-      milestones: ['scopeFreeze', 'sdStart', 'onStream'],
+      milestones: MILESTONES,
       vessels: [],
       exclusive: ['Mobile crane'],
       critical: ['shutdownDown', 'decontam', 'isolation', 'openUp', 'cleaning', 'inspection', 'repair', 'boxUp', 'leakTest', 'startup', 'onStream'],

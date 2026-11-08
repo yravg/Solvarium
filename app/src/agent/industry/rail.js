@@ -53,6 +53,8 @@ const SEQUENCES = [
   ['authorisation', 'handover'],
 ];
 
+const MILESTONES = ['ntp', 'trackReady', 'handover'];
+
 const ACTS = [
   { id: 'M0', name: 'Notice to proceed', wbs: 'Project milestones', dur: 0, preds: [] },
   { id: 'E10', name: 'Scheme design and approvals', wbs: 'Design and approvals', dur: 40, preds: ['M0'] },
@@ -93,7 +95,7 @@ export default {
   calendar: { workdays: 7, hoursPerDay: 8, note: 'possession work runs at night and at weekends; the 7-day grid reflects the availability of the railway, not a normal five-day office week, and durations stand in for shifts inside each possession' },
   concepts: CONCEPTS,
   sequences: SEQUENCES,
-  milestones: ['ntp', 'trackReady', 'handover'],
+  milestones: MILESTONES,
   resources: [
     { name: 'Track possession', kind: 'window', exclusive: true },
     { name: 'Tamping machine', kind: 'equipment', exclusive: true },
@@ -115,7 +117,7 @@ export default {
     planner: {
       concepts: CONCEPTS,
       sequences: SEQUENCES,
-      milestones: ['ntp', 'trackReady', 'handover'],
+      milestones: MILESTONES,
       vessels: [],
       exclusive: ['Track possession'],
       critical: ['sigDesign', 'sigInstall', 'sigTest', 'testing', 'authorisation'],

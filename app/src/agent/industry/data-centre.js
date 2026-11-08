@@ -63,6 +63,8 @@ const SEQUENCES = [
   ['tier', 'ready'],
 ];
 
+const MILESTONES = ['ntp', 'watertight', 'powerOn', 'ready'];
+
 const ACTS = [
   { id: 'M0', name: 'Notice to proceed', wbs: 'Project milestones', dur: 0, preds: [] },
   { id: 'E10', name: 'Design development and permits', wbs: 'Design and permits', dur: 90, preds: ['M0'] },
@@ -107,7 +109,7 @@ export default {
   calendar: { workdays: 6, hoursPerDay: 10, note: 'construction runs six days of ten-hour shifts; commissioning levels 4 and 5 run extended hours with load banks and can run through weekends when the permanent power is on' },
   concepts: CONCEPTS,
   sequences: SEQUENCES,
-  milestones: ['ntp', 'watertight', 'powerOn', 'ready'],
+  milestones: MILESTONES,
   resources: [
     { name: 'Tower crane', kind: 'equipment', exclusive: true },
     { name: 'Load bank set', kind: 'equipment', exclusive: true },
@@ -130,7 +132,7 @@ export default {
     planner: {
       concepts: CONCEPTS,
       sequences: SEQUENCES,
-      milestones: ['ntp', 'watertight', 'powerOn', 'ready'],
+      milestones: MILESTONES,
       vessels: [],
       exclusive: ['Tower crane', 'Load bank set'],
       critical: ['generatorProcurement', 'level1', 'switchgearInstall', 'level2', 'powerOn', 'level3', 'level4', 'level5', 'tier', 'ready'],
