@@ -72,6 +72,27 @@ for (const p of INDUSTRY_PACKS) {
   c('reference text has no URL or e-mail', !/https?:|@\w+\./i.test(JSON.stringify({ b: ref.brief, n: names })));
 }
 
+// Real planner wording (synthetic names in the style of real schedules): each name must hit its concept and none of its sequence partners.
+console.log('\nreal wording');
+const WORDING = {
+  'offshore-oil-gas': [
+    ['Towing of jacket to field', 'jacketTow'], ['Topside transportation to field', 'topsideTow'],
+    ['Jacket transit', 'jacketTow'], ['Mechanical completion - topside', 'handover'],
+    ['Punch list clearance', 'handover'], ['Final acceptance', 'handover'],
+    ['Ready for start-up', 'rfsu'], ['Topside installed', 'topsideInstalled'],
+    ['Topside hook-up', 'hookUp'], ['Pre-commissioning', 'commissioning'],
+    ['Topside prefab and integration', 'topsideFab'], ['Jacket prefabrication', 'jacketFab'],
+    ['Transportation and installation engineering', 'tiEngineering'], ['Metrology and tie-in spool', 'tieIn'],
+    ['MTO and procurement of line pipe', 'procurement'],
+  ],
+  building: [['Pav 3 slab and columns', 'frame'], ['Pavimento 12 structure', 'frame'], ['Frame level 4', 'frame']],
+};
+for (const p of INDUSTRY_PACKS) for (const [name, want] of WORDING[p.id] || []) {
+  const hits = Object.keys(p.concepts).filter(k => p.concepts[k].test(name));
+  const partners = p.sequences.flatMap(([a, b]) => a === want ? [b] : b === want ? [a] : []);
+  check(`${p.id}: "${name}" -> ${want}`, hits.includes(want) && !partners.some(x => hits.includes(x)), hits.join(','));
+}
+
 console.log('\nregistry');
 check('four or more packs, ids unique', INDUSTRY_PACKS.length >= 4 && unique(INDUSTRY_PACKS.map(p => p.id)), INDUSTRY_PACKS.map(p => p.id).join(', '));
 check('unknown text gives null', detectIndustry('organise a birthday party for twelve guests') === null);
