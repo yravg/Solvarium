@@ -30,12 +30,20 @@ What the planner does with each standard. Our words, not the standards' text.
 - EN 1993 (Eurocode 3) - Design of steel structures: General reference for steel design; erection sequence and temporary works follow the design assumptions.
 - EN 1992-2 (Eurocode 2, part 2) - Design of concrete bridges: Reference for concrete bridge design; strength gain before prestressing and the construction stages drive the girder and deck sequence.
 - AASHTO LRFD Bridge Construction Specifications - Bridge construction: Take the construction hold points, curing and erection rules from the specification; they set minimum durations and sequence in the programme.
-- EN 50126 - Railway applications: specification and demonstration of reliability, availability, maintainability and safety (RAMS): Plan the safety case and RAMS demonstration activities that must finish before entry into service.
-- ASME B31.1 - Power piping: Plan pressure testing and inspection of steam and boiler piping as gates before mechanical completion and steam blow.
-- ASME B31.3 - Process piping: Plan piping examination, hydrotest and leak test as gates before pre-commissioning and shutdown reinstatement.
+- EN 50126 - Railway applications: the specification and demonstration of reliability, availability, maintainability and safety (RAMS): Plan the RAMS lifecycle and the demonstration evidence that feeds the authorisation to place into service.
+- EN 50129 - Railway applications: communication, signalling and processing systems, safety related electronic systems for signalling: Plan the safety case for signalling and interlocking equipment, which must be approved before dynamic testing and authorisation.
+- EN 50128 - Railway applications: software for railway control and protection systems: Plan software assurance and the interlocking data checks that precede signalling testing.
+- ASME B31.1 - Power piping: Plan pressure test and inspection of power and boiler external piping as gates inside the mechanical completion dossier.
+- ASME B31.3 - Process piping: Plan piping examination and pressure tests inside the mechanical completion test packs, before pre-commissioning and before shutdown box-up closes.
 - ASME B31.8 - Gas transmission and distribution piping systems: Plan weld NDT, hydrotest and tie-in testing on gas pipelines before gas-in.
+- API 1104 - Welding of pipelines and related facilities: Plan welding procedure and welder qualification before welding starts, and weld NDT acceptance during the spread.
 - ISO 13623 - Petroleum and natural gas industries: pipeline transportation systems: Plan design, testing and commissioning gates of transmission pipelines.
-- IEC 61400-1 - Wind energy generation systems: design requirements: Allow for turbine type certification and site design assessment before foundation and turbine orders.
-- IEC 61400-3-1 - Wind energy generation systems: design requirements for offshore wind turbines: Allow for offshore design basis and certification ahead of foundation fabrication and installation.
-- Global Industry Standard on Tailings Management (2020) - Global Industry Standard on Tailings Management: Plan tailings facility design review, construction stages and readiness before wet commissioning of a mine.
-- Uptime Institute Tier Standard - Tier Standard: Topology (data centre infrastructure): Plan the Tier certification demonstration after the integrated systems test and before ready for service.
+- IEC 61400-1 - Wind energy generation systems: design requirements: Allow for turbine design assessment and certification before foundation and turbine orders.
+- IEC 61400-3-1 - Wind energy generation systems: design requirements for fixed offshore wind turbines: Allow for the offshore design basis and certification ahead of foundation fabrication and installation.
+- IEC 62446-1 - Photovoltaic systems: requirements for testing, documentation and maintenance, grid-connected systems: Plan the documentation, commissioning tests and inspection of a solar plant before energisation.
+- Global Industry Standard on Tailings Management (2020) - Global Industry Standard on Tailings Management: Plan the independent design review, construction stages and readiness of a tailings facility before ore is processed.
+- Uptime Institute Tier Standard - Tier Standard: Topology (data centre infrastructure): Plan the Tier certification demonstration alongside the integrated systems test; certification of the constructed facility is a separate engagement.
+- ASHRAE Guideline 0 - The Commissioning Process: Plan the commissioning levels and their gates from design review through functional and integrated systems testing.
+- API 510 - Pressure vessel inspection code: Drive the inspection scope and repair rules for vessels in a turnaround.
+- API 570 - Piping inspection code: Drive the inspection scope and repair rules for process piping in a turnaround.
+- API 580 - Risk-based inspection: Justify which equipment is opened in a turnaround and which stays closed.
