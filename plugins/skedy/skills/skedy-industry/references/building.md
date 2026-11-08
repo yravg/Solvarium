@@ -23,10 +23,10 @@ A planner schedules substructure, the repeating frame cycle, the envelope, servi
 - CSI MasterFormat - Work results classification (divisions): Group building activities by work result and division so the schedule lines up with specifications and the schedule of values.
 - Uniformat II (ASTM E1557) - Elements classification: Group early-stage activities by building element (substructure, shell, interiors, services).
 - ISO 19650 - Information management using building information modelling: Align the schedule with the information delivery plan and the model, so 4D links stay valid.
-- AACE RP 37R-06 - Schedule Levels of Detail: Pick the schedule level (summary to detailed) that matches who reads the schedule and what it is for.
+- AACE RP 37R-06 - Schedule Levels of Detail As Applied in Engineering, Procurement and Construction: Pick the schedule level (summary to detailed) that matches who reads the schedule and what it is for.
 - AACE RP 27R-03 - Schedule Classification System: Classify the schedule by maturity and purpose (estimate to as-built) so reviewers know what to expect from it.
 - AACE RP 29R-03 - Forensic Schedule Analysis: Choose and name the delay-analysis method (as-planned vs as-built, windows, time impact) and keep the update files that method needs.
-- DCMA 14-Point Assessment - Schedule quality assessment: Run the 14 checks (logic, leads, lags, constraints, float, duration, resources, missed tasks, critical path test, CPLI, BEI) on every update.
+- DCMA 14-Point Assessment - Schedule quality assessment: Run the 14 checks (missing logic, leads, lags, relationship types, hard constraints, high float, negative float, high duration, invalid dates, resources, missed tasks, critical path test, CPLI, BEI) on every update.
 - GAO-16-89G - Schedule Assessment Guide: Check the schedule against the guide's best practices (logic, resources, critical path, risk, control).
 - SCL Delay and Disruption Protocol (2nd edition, 2017) - Delay and Disruption Protocol: Keep the records and the programme versions the protocol asks for, so delay can be shown later.
 
@@ -68,7 +68,7 @@ A planner schedules substructure, the repeating frame cycle, the envelope, servi
 - frame then roofWaterproofing
 - frame then liftInstall
 - curtainWall then watertight
-- watertight then secondFix
+- curtainWall then secondFix
 - mepFirstFix then partitions
 - partitions then secondFix
 - secondFix then floorFinish
@@ -103,7 +103,7 @@ start, toppedOut, watertight, handover
 ## DCMA profile
 
 - longDurationDays: 150
-- note: Procurement and approval packages (curtain wall, lifts) run 100 days or more by nature; judge the 44 day rule on site activities only.
+- note: Long-duration limit adjusted from 44 wd to 150 wd. Procurement and approval packages (curtain wall, lifts) run 100 days or more by nature; judge the 44 day rule on site activities only.
 
 ## KPIs
 

@@ -8,7 +8,7 @@ A planner schedules a river crossing by support (piling, cap, shaft), the deck i
 
 - Calendar: 6 days a week, 10 h a day. Bridge sites usually work six days; river works also follow the low-water season, which no calendar shows. Concrete curing and strength gain are activities, not calendar days.
 - Update cadence: monthly
-- Detected by: `/\b(bridges?|viaducts?|piers?|abutments?|girders?|bearings?|pile caps?|segmental|deck|spans?|stressing|post-tensioning)\b/i`
+- Detected by: `/\b(bridges?|viaducts?|piers?|abutments?|girders?|segmental|post-tensioning)\b/i`
 
 ## Contracts
 
@@ -19,12 +19,12 @@ A planner schedules a river crossing by support (piling, cap, shaft), the deck i
 
 ## Standards
 
+- EN 1992-2 (Eurocode 2, part 2) - Design of concrete bridges: Reference for concrete bridge design; strength gain before prestressing and the construction stages drive the girder and deck sequence.
 - EN 1992 (Eurocode 2) - Design of concrete structures: General reference for concrete design; concrete strength gain before stressing or loading drives the sequence.
-- EN 1993 (Eurocode 3) - Design of steel structures: General reference for steel design; erection sequence and temporary works follow the design assumptions.
-- AASHTO LRFD Bridge Design Specifications - Bridge design (load and resistance factor design): General reference for bridge design in the AASHTO system; construction stages must match the design assumptions.
+- AASHTO LRFD Bridge Construction Specifications - Bridge construction: Take the construction hold points, curing and erection rules from the specification; they set minimum durations and sequence in the programme.
 - AACE RP 52R-06 - Time Impact Analysis, As Applied in Construction: Insert a delay event into the accepted programme and measure the effect on completion before it is claimed.
-- AACE RP 57R-09 - Integrated Cost and Schedule Risk Analysis using Monte Carlo Simulation of a CPM Model: Run a Monte Carlo on the logic-driven schedule with cost, to give confidence levels for date and cost.
-- DCMA 14-Point Assessment - Schedule quality assessment: Run the 14 checks (logic, leads, lags, constraints, float, duration, resources, missed tasks, critical path test, CPLI, BEI) on every update.
+- AACE RP 57R-09 - Integrated Cost and Schedule Risk Analysis Using Risk Drivers and Monte Carlo Simulation of a CPM Model: Run a Monte Carlo on the logic-driven schedule with cost, to give confidence levels for date and cost.
+- DCMA 14-Point Assessment - Schedule quality assessment: Run the 14 checks (missing logic, leads, lags, relationship types, hard constraints, high float, negative float, high duration, invalid dates, resources, missed tasks, critical path test, CPLI, BEI) on every update.
 - SCL Delay and Disruption Protocol (2nd edition, 2017) - Delay and Disruption Protocol: Keep the records and the programme versions the protocol asks for, so delay can be shown later.
 
 ## Scopes
@@ -46,6 +46,14 @@ A planner schedules a river crossing by support (piling, cap, shaft), the deck i
 - girderCasting: `/girder casting/i`
 - stressing: `/post-tensioning/i`
 - girderErection: `/girder erection/i`
+- casting1: `/girder casting, batch 1/i`
+- casting2: `/girder casting, batch 2/i`
+- stress1: `/post-tensioning and grouting, batch 1/i`
+- stress2: `/post-tensioning and grouting, batch 2/i`
+- bearings12: `/bearing installation, spans 1 and 2/i`
+- bearings34: `/bearing installation, spans 3 and 4/i`
+- erect12: `/girder erection, spans 1 and 2/i`
+- erect34: `/girder erection, spans 3 and 4/i`
 - diaphragms: `/diaphragms/i`
 - deckSlab: `/deck slab/i`
 - deckConcrete: `/deck slab concreting/i`
@@ -61,10 +69,12 @@ A planner schedules a river crossing by support (piling, cap, shaft), the deck i
 - tempWorks then piling
 - piling then pileCap
 - pileCap then supportStem
-- supportStem then bearings
-- bearings then girderErection
-- girderCasting then stressing
-- stressing then girderErection
+- bearings12 then erect12
+- bearings34 then erect34
+- casting1 then stress1
+- casting2 then stress2
+- stress1 then erect12
+- stress2 then erect34
 - girderErection then diaphragms
 - diaphragms then deckConcrete
 - deckConcrete then waterproofing
@@ -95,7 +105,7 @@ start, handover
 ## DCMA profile
 
 - longDurationDays: 90
-- note: Girder casting and bearing procurement are single long activities by nature; the sub-44 day rule fits the substructure cycle, not the precast yard.
+- note: Long-duration limit adjusted from 44 wd to 90 wd: bearing procurement and the precast girder batches are single long activities by nature; the 44 wd rule fits the substructure cycle, not the precast yard.
 
 ## KPIs
 
