@@ -38,7 +38,7 @@ export function expandShorthand(message) {
 // Rows that only a request naming them may hit (a mobilisation is not "the pile work").
 const SUPPORT = /\b(?:de)?mobilis|\btransit\b|\bload-?out\b|\bfabricat/i;
 const SUPPORT_ASKED = /\b(?:de)?mob(?:ilis\w*)?\b|\btransit\b|\bload-?out\b|\bfabricat/i;
-const STOP = new Set('the and for with will that this from are was has have need needs take takes more less than days day week weeks late later longer shorter slower faster slip slips allow percent add duration reduce increase extend delay every each all any activity activities by to of on in at'.split(' '));
+const STOP = new Set('the and for with will that this from are was has have need needs take takes more less than days day week weeks late later longer shorter slower faster slip slips allow percent make makes let have get put move shift push bring change set add duration reduce increase extend delay every each all any activity activities by to of on in at'.split(' '));
 const stem = (w) => { const x = w.replace(/s$/, ''); return x.length > 7 ? x.slice(0, 7) : x; };
 
 /**
@@ -55,10 +55,12 @@ export function phraseScope(project, message) {
   const runs = [];
   let run = [];
   for (const w of text.toLowerCase().split(/[^a-z-]+|\d+/)) {
-    if (w.length >= 3 && !STOP.has(w) && names.includes(stem(w))) run.push(w);
+    if (w.length >= 3 && !STOP.has(w) ) run.push(w);
     else { if (run.length > 1) runs.push(run); run = []; }
   }
   if (run.length > 1) runs.push(run);
+  // a multi-word subject with a word no activity name holds ("pile" on a plant, "HLV" on a turnaround) names something the project lacks
+  if (runs.some(r => r.some(w => !names.includes(stem(w))))) return null;
   for (const words of runs) {
     const stems = words.map(stem);
     const hits = project.activities.filter(a => { const n = a.name.toLowerCase(); return stems.every(s => n.includes(s)) && (asked || !SUPPORT.test(a.name)); });
