@@ -51,6 +51,8 @@ const S = {
   [A + 'v.required']: ['Required', 'Wajib diisi'], [A + 'v.date']: ['Use a date as YYYY-MM-DD', 'Gunakan tanggal YYYY-MM-DD'], [A + 'v.number']: ['Enter a number, zero or more', 'Isi angka, nol atau lebih'], [A + 'v.enum']: ['Not a known value', 'Nilai tidak dikenal'],
 
   [M + 'intro']: ['LD rate, cap and references are saved in Project setup (existing LD rows). Revised dates come from the EoT register.', 'Tarif denda, batas dan acuan disimpan di Pengaturan proyek (baris denda yang ada). Tanggal revisi berasal dari register EoT.'],
+  [M + 'export']: ['Export LD sheet', 'Ekspor lembar denda'],
+  [M + 'export_tip']: ['Agreement, LD terms and milestones as a CSV file', 'Perjanjian, ketentuan denda dan tonggak sebagai berkas CSV'],
   [M + 'add']: ['Add milestone', 'Tambah tonggak'],
   [M + 'table']: ['Milestones and liquidated damages', 'Tonggak dan denda keterlambatan'],
   [M + 'empty_title']: ['No milestones yet', 'Belum ada tonggak'],
