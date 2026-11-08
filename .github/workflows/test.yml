@@ -164,6 +164,10 @@ jobs:
       - run: npm run test:contract-agreement
       - run: npm run test:contract-exhibits
       - run: npm run test:contract-exposure
+      - run: npm run test:skedy-b4
+      - run: npm run test:skedy-p5
+      - run: npm run test:skedy-plugin
+      - run: npm run test:skedy-explore
       - run: npm run test:dcma-strict
       - run: npm run test:alice
       - run: npm run test:agent-insights
@@ -833,6 +837,9 @@ jobs:
       - name: "e2e: projects UI (test-projects-ui.mjs)"
         if: ${{ !cancelled() }}
         run: node scripts/test-projects-ui.mjs
+      - name: "e2e: Development folder, scenario runs, explore and update cycle (test:devfolder-ui)"
+        if: ${{ !cancelled() }}
+        run: npm run test:devfolder-ui
       - name: "e2e: IO UI (test-io-ui.mjs)"
         if: ${{ !cancelled() }}
         run: node scripts/test-io-ui.mjs

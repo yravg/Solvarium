@@ -87,8 +87,11 @@ export const linkPopulation = s => s.links.filter(l => { const b = s.byId.get(l.
  * working days of the delayed activity's calendar (`unitCal`), so the three compare in one unit (AUD2-C5). */
 export function criticalPathTest(s, delay = 10) {
   if (!s.cpm) return null;
-  const cand = s.acts.filter(a => a.crit && a.dur > 0 && a.status === 'NotStart' && !a.loe)
-    .sort((x, y) => x.es - y.es || x.tf - y.tf || (x.id < y.id ? -1 : 1))[0];
+  const pool = s.acts.filter(a => a.crit && a.dur > 0 && a.status === 'NotStart' && !a.loe)
+    .sort((x, y) => x.es - y.es || x.tf - y.tf || (x.id < y.id ? -1 : 1));
+  // A critical activity whose critical successors all hang off its start (SS / SF) is not moved by a later finish: test the earliest one whose finish drives.
+  const startDriven = a => { const out = s.links.filter(l => l.from === a.id && (s.byId.get(l.to) || {}).crit); return out.length > 0 && out.every(l => l.type === 'SS' || l.type === 'SF'); };
+  const cand = pool.find(a => !startDriven(a)) || pool[0];
   if (!cand) return { id: null, delay, finishShift: 0, actShift: 0, pass: false };
   const re = cpmWithCalc(s.project, solveCPM, { durOverride: { [cand.id]: cand.dur + delay } }); // with the calculation options of the CPM it is compared with (audit v2 D1)
   if (!re.ok) return { id: cand.id, delay, finishShift: 0, actShift: 0, pass: false, unitCal: cand.calId };

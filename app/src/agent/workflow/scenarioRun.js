@@ -15,14 +15,18 @@
 //   recover  the recover-stage turns, parsed like event turns, plus the crash / recovery advice the
 //            agent already has on the delayed project: at least one proposal on a critical activity.
 //            Proposals only, never applied.
+//   explore  (C5, workflow/explore.js) planWhatIfs + exploreScenarios on the reference: every what-if returns at least 5 distinct
+//            solutions; the best of the main exclusive resource +1 is not later than the base; saturate is not later than any
+//            other resource what-if (overtime shortens durations, so it is left out of that bound).
 //
 // Floors are the test's business (scripts/test-skedy-offshore.mjs): a stage's `passes` may only go up.
 import * as E from '../../engine/engine.js';
 import { scheduleApi } from '../scheduleApi.js';
-import { checkSpec, generate } from '../scheduleBuilder.js';
+import { checkSpec, generate, packOf } from '../scheduleBuilder.js';
 import { plannerReview } from '../plannerChecks.js';
 import { resolveEditIntent, applyEdits, crashAdvice, compressionCandidates } from '../agent.js';
-import { runHealth, dcmaSummary } from '../dcma.js';
+import { runHealth, dcmaSummary, industryScheme } from '../dcma.js';
+import { planWhatIfs, exploreScenarios } from './explore.js';
 
 const schedule = scheduleApi({ E });
 const near = (a, b) => Math.abs(Number(a) - Number(b)) < 1e-6;
@@ -83,7 +87,8 @@ export async function runScenario(scenario, opts = {}) {
     `sample builder ${sample.score}/100 (recorded, not a pass/fail: ${sample.checks.filter(c => !c.pass).map(c => c.id).join(', ') || 'all pass'})`);
 
   // ---- review: DCMA on the reference, each failing check with its detail
-  const findings = cpm ? runHealth(project, cpm) : [];
+  const pack = packOf(scenario.answers || {}); // G5: the thresholds of the scenario's industry
+  const findings = cpm ? runHealth(project, cpm, industryScheme(pack && pack.id)) : [];
   const fails = findings.filter(f => f.status === 'fail');
   const warns = findings.filter(f => f.status === 'warn');
   addStage('review', findings.length - fails.length, findings.length,
@@ -143,6 +148,23 @@ export async function runScenario(scenario, opts = {}) {
   addStage('recover', recover.filter(r => r.pass).length + (recoverAdvice ? 1 : 0), recover.length + 1,
     `${recover.filter(r => r.pass).length} of ${recover.length} recover turns parsed; ${advice}`,
     recover);
+
+  // ---- explore: the what-ifs a principal planner would try, each as a cloud of solutions
+  const wis = planWhatIfs(project);
+  const ex = exploreScenarios(project, wis, { n: 10, budget: 60 });
+  const thin = ex.scenarios.filter(sc => sc.solutions.length < 5);
+  const mainName = scenario.planner && scenario.planner.exclusive && scenario.planner.exclusive[0]; // the planner's one-unit resource (the HLV)
+  const mainRes = project.resources.find(r => r.name === mainName) || project.resources[0];
+  const plus = mainRes && ex.scenarios.find(sc => sc.id === `plus-${mainRes.id}`);
+  const sat = ex.scenarios.find(sc => sc.id === 'saturate');
+  const rivals = ex.scenarios.filter(sc => sc.id !== 'saturate' && sc.id !== 'overtime' && sc.best);
+  const checks = [
+    { ok: thin.length === 0, text: thin.length ? `${thin.map(sc => sc.name).join(', ')} under 5 solutions` : `${ex.scenarios.length} what-ifs, 5+ solutions each` },
+    { ok: !plus || !plus.best || plus.best.finish <= ex.base.best.finish, text: plus && plus.best ? `${plus.name} ${plus.best.finish} d vs base ${ex.base.best.finish} d` : 'no exclusive resource' },
+    { ok: !sat || !sat.best || rivals.every(sc => sat.best.finish <= sc.best.finish), text: sat && sat.best ? `saturate ${sat.best.finish} d` : 'no saturate' },
+  ];
+  addStage('explore', checks.filter(c => c.ok).length, checks.length, checks.map(c => (c.ok ? 'ok: ' : 'FAIL: ') + c.text).join('; '),
+    ex.scenarios.map(sc => ({ q: sc.name, pass: sc.solutions.length >= 5, detail: `${sc.solutions.length} solutions, ${sc.range ? sc.range.days.join('-') : '-'} calendar days, best ${sc.best ? sc.best.finish : '-'} wd` })));
 
   // any turn on a stage this runner does not run
   for (const t of scenario.turns || []) {
