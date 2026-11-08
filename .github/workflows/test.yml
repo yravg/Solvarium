@@ -832,6 +832,9 @@ jobs:
       - name: "e2e: projects UI (test-projects-ui.mjs)"
         if: ${{ !cancelled() }}
         run: node scripts/test-projects-ui.mjs
+      - name: "e2e: Development folder, scenario runs, explore and update cycle (test:devfolder-ui)"
+        if: ${{ !cancelled() }}
+        run: npm run test:devfolder-ui
       - name: "e2e: IO UI (test-io-ui.mjs)"
         if: ${{ !cancelled() }}
         run: node scripts/test-io-ui.mjs
