@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import './forensics.css';
 import { useRevisions, useOtherProject } from './useRevisions.js';
 import { CATS, CAT_LABEL, CHIPS, FIELDS, MIP_DIFF, chipOf, defaultFieldSettings, diffRevisions, registerRows, registerHtml, changeListMd, changeListCsv } from '../../../analysis/forensics/diff.js';
@@ -7,7 +7,9 @@ import { milestoneGrid, finishMovements, snapshotMatrix, SNAP_FIELDS, gridRows, 
 import { prep, dataDateIso, dmy, dm, dmyShort, sgn, revisionFromRead } from '../../../analysis/forensics/rev.js';
 import { COMPARE, HISTORY, MOVEMENTS } from '../../../analysis/forensics/demo.js';
 import { writeXlsx, download, rowsCsv } from '../../../analysis/forensics/xlsx.js';
-import { tr } from '../../../i18n/index.js';
+import { getLocale, tr } from '../../../i18n/index.js';
+import { diffReport } from '../../../analysis/forensics/diffReport.js';
+import { DiffReportPanel } from './DiffReportPanel.jsx';
 import { Field, FilterChips, Select, StatusPill, Table, Th } from '../../../design/ui';
 import { createStore } from '../../../projects/store.js';
 
@@ -74,6 +76,7 @@ export default function Compare({ ctx }) {
   const [chip, setChip] = useState('all'); // US-FC01 change-type chip: all | added | deleted | duration | logic | constraint | resource
   const [files, setFiles] = useState(null); // two schedule files read directly: [baseRev, compareRev], replaces the saved versions
   const [fileErr, setFileErr] = useState('');
+  const [report, setReport] = useState(null);
   const own = useRevisions(ctx), other = useOtherProject(ctx, pid);
   const foreign = pid != null && pid !== other.open;
   const raw = files || (foreign ? other.revs : own.revs), loading = files ? false : foreign ? other.loading || !other.revs : own.loading;
@@ -88,6 +91,7 @@ export default function Compare({ ctx }) {
   const n = revs.length;
   const pair = sel || [Math.max(0, n - 2), n - 1];
   const dr = draft || pair;
+  useEffect(() => { setReport(null); }, [pair[0], pair[1], settings, files, pid, ctx.isDemo]);
   // a saved version has a cutoff id and is not the working state standing in for the open version
   const saved = (r) => r && r.cid != null && r.project !== ctx.project;
   const runCompare = async () => {
@@ -110,6 +114,16 @@ export default function Compare({ ctx }) {
     const hist = milestoneGrid(revs, null, msVs != null && msVs < n ? msVs : msMode === 'first' ? 0 : Math.max(0, n - 2));
     return { A, B, d, hist, mv: finishMovements(A, B, top), snap: msMode === 'snap' ? snapshotMatrix(revs, snapField, 0) : null };
   }, [ctx.isDemo, revs, pair[0], pair[1], settings, msMode, msVs, top, snapField, stored]);
+
+  const openReport = () => {
+    const locale = getLocale();
+    try {
+      if (!real || n < 2) { setReport(diffReport(n === 1 ? revs[0] : null, null, { locale })); return; }
+      setReport(diffReport(real.A, real.B, { locale, settings, diff: real.d }));
+    } catch (err) {
+      setReport({ summary: { error: err.message, identical: false, missing: null }, metrics: [], changes: {}, markdown: tr('diffreport.failed', { error: err.message }) });
+    }
+  };
 
   const demo = ctx.isDemo;
   const base = demo ? COMPARE.base : { label: real ? real.A.label : '—', dd: real ? dmy(real.A.ddIso) : '—' };
@@ -182,8 +196,10 @@ export default function Compare({ ctx }) {
             <button className="btn ghost sm" type="button" title={tr('forensics.print_pdf_title')} onClick={printRegister} data-testid="fx-compare-print">{tr('forensics.print_pdf')}</button>
           </div>
         </details>
+        <button className="btn ghost sm" type="button" disabled={demo} onClick={openReport} data-testid="fx-diff-report">{tr('diffreport.report')}</button>
         <button className="btn ink sm" type="button" disabled={demo || !draft} onClick={runCompare} data-testid="fx-compare-run">{tr('forensics.compare')}</button>
       </div>
+      {report ? <DiffReportPanel report={report} onClose={() => setReport(null)} fileName={'difference-' + base.label + '-' + cmp.label + '.md'} /> : null}
       {fields ? <Fields settings={settings} set={setS} close={() => setFields(false)} /> : null}
       <div className="fx-split">
         <aside className="fx-rail" aria-label={tr('forensics.revisions_2')} data-testid="fx-compare-rail">
