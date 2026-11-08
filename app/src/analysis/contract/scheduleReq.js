@@ -20,6 +20,7 @@ const PROFILES = {
   epc: {},
   reimbursable: { updateInterval: 'weekly', floatOwner: 'employer' },
   alliance: { updateInterval: 'weekly', floatOwner: 'shared' },
+  ipd: { updateInterval: 'weekly', floatOwner: 'shared' },
   charter: { baselineName: 'Vessel booking schedule', baselineLevel: 4, updateInterval: 'daily', progressMethod: 'days on hire' },
 };
 const profileOf = (id) => /^fidic-/.test(id) ? 'fidic' : /^nec4-/.test(id) ? 'nec' : id === 'jct-sbc-2016' ? 'jct' : id === 'aia-a201-2017' ? 'aia'

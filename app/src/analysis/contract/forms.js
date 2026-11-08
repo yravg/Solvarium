@@ -61,6 +61,8 @@ export const FORMS = {
     { ref: null }, { owner: 'silent', note: 'Check the contract; if silent, state the position in the programme basis.' }, ['ld.capUsual']),
   alliance: row('market practice', NO_LD, { ...NO_NOTICE, note: 'Claims are replaced by joint decisions under the alliance rules.' },
     { ref: null }, { owner: 'visible', note: 'Shared across the team.' }),
+  ipd: row('market practice', NO_LD, { ...NO_NOTICE, note: 'Claims are replaced by a joint steering group and agreed escalation steps.' },
+    { ref: null }, { owner: 'visible', note: 'Shared across the team.' }),
   'marine-charter': row('market practice', { ...NO_LD, where: 'Charter off-hire terms, not delay damages' }, { ...NO_NOTICE, note: 'Notice of on-hire, off-hire and redelivery as the charter states.' },
     { ref: null }, { owner: 'silent', note: 'Idle days cost the day rate.' }),
 };
