@@ -94,6 +94,7 @@ export default function F12Window({ api, props }) {
         </nav>
         <div className="c7-main">
           <Sec title={t('f12_options')} testid="f12-options">
+            <Check checked={(fmt === 'xer' || fmt === 'p6xml') && !!o.keepDates} onChange={v => setO({ keepDates: v })} off={!(fmt === 'xer' || fmt === 'p6xml')} label={t('f12_xer_keep')} sub={(fmt === 'xer' || fmt === 'p6xml') ? t('f12_xer_keep_sub') : t('f12_xer_keep_off')} testid="f12-xer-keep" />
             {fmt === 'msp' ? (
               <>
                 <Check checked={o.links} onChange={v => setO({ links: v })} label={t('f12_msp_links')} testid="f12-msp-links" />
