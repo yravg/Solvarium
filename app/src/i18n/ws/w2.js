@@ -269,6 +269,7 @@ const T = [
   ['ws.hdr.h_risk', "Schedule risk analysis: Monte Carlo, inputs first", "Analisis risiko jadwal: Monte Carlo, input lebih dulu"],
   ['ws.hdr.h_forensics', "Delay analysis: compare, windows, trend", "Analisis keterlambatan: banding, jendela, tren"],
   ['ws.hdr.h_reports', "SolvaReport (report packs and exports): reports and monthly pack", "SolvaReport (paket laporan dan ekspor): laporan dan paket bulanan"],
+  ['ws.hdr.h_contract', 'The agreement, liquidated damages, Exhibit A and C, exposure and notices', 'Perjanjian, denda keterlambatan, Lampiran A dan C, eksposur dan pemberitahuan'],
   ['ws.hdr.h_planlab', 'What PlanLab does and where Solvarium stands: existing, partial, missing and added features', 'Apa yang dilakukan PlanLab dan posisi Solvarium: fitur yang ada, sebagian, belum ada dan baru ditambahkan'],
   ['ws.hdr.h_sim', 'Tour and animated placement', 'Tur dan penempatan beranimasi'],
   ['ws.hdr.h_how', 'The seven-stage walkthrough', 'Penjelasan tujuh tahap'],
