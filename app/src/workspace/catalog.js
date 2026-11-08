@@ -1550,6 +1550,15 @@ export const CATALOG = [
   "cluster": "mods"
  },
  {
+  "id": "F189",
+  "name": "Contract: the agreement, milestones with liquidated damages, Exhibit A scope, Exhibit C schedule requirements, LD exposure and notices",
+  "short": "Contract",
+  "category": "control",
+  "tier": 3,
+  "stories": 8,
+  "cluster": "ct"
+ },
+ {
   "id": "F188",
   "name": "Google Drive and Sheets: open from Drive, save to Drive, the activity table to a Google Sheet and back with a review",
   "short": "Google Drive and Sheets",
