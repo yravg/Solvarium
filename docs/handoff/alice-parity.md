@@ -109,14 +109,15 @@ Owner request: check the two Drive folders and list what ALICE does that Solvari
 | G37 logic tools | done | 4f9f51b7c (`logicReview.js`, F191 window, soft flag, driving path), `test:logic-review`; M06 "suggest soft links" not built |
 | G38 resource details | done | 72e1f32b5 (`resourceLevel.js`, default units, amount formulas, `roundUp.js`); level rules ASSUMED, owner check |
 | G40 difference report | done | f7f8da9b8 (`forensics/diffReport.js`, Report on Compare and Explore), `test:diff-report` |
-| G43 admin and platform | in progress | Cursor worker |
-| G44 export keeps levelled dates | in progress | e570605ac (CS_MSOA option, XER + P6 XML); TILOS guide written, registration waits for G43 to release `guides.js` |
-| G39, G41, G42 | open | see roadmap |
+| G43 admin and platform | done | a61a0907f, cbcf2d9b5 (last sign-in, resend, deactivate, OIDC setup, password rule ASSUMED, IT guide) |
+| G44 export keeps levelled dates | done | e570605ac (CS_MSOA option, XER + P6 XML); TILOS guide registered |
+| G39 cash constraint, scenario description | in progress | Cursor worker |
+| G41, G42 | open | see roadmap |
 | G46 | open | owner keeps P-07, P-15, I-13 (2026-11-08) |
 
 Cross-check with the New schedule wizard (F190, answered by the Skedy principal session from main 89bdc0e36, confirmed by grep): D-04 start date + currency is built (`questions.js:32,35,53`); Schedule Sync is not on the F190 roadmap; W02 has a DCMA card only on the wizard path (`Panels.jsx:135` `ns-dcma-card`), a plain Home drop shows none.
 
 Owner answers (2026-11-08): Q4 keep all of G46; Q5 build in the proposed order with Cursor workers. Not checked: no app run, no browser, no tests; help-article depth judged from text only.
-Build run (2026-11-09): Cursor workers through Orca, coordinator checkpoint `.checkpoints/coord-alice-build.md` (gitignored). What's new entries for G31, G33, G34, G35, G37, G38, G40, G45 are not recorded yet: whatsNew.js is claimed by a closed session (claude-principal-wn) and the takeover needs the owner.
+Build run (2026-11-09): Cursor workers through Orca, coordinator checkpoint `.checkpoints/coord-alice-build.md` (gitignored). What's new entries ALI-31..ALI-45 recorded (owner approved the whatsNew.js takeover 2026-11-09).
 Next step: owner reviews the G32 canvas and the G34 assumed rules; owner reviews the G36 canvas; then G38-G44, G46.
 
