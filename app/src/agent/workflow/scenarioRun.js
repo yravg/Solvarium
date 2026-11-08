@@ -19,10 +19,10 @@
 // Floors are the test's business (scripts/test-skedy-offshore.mjs): a stage's `passes` may only go up.
 import * as E from '../../engine/engine.js';
 import { scheduleApi } from '../scheduleApi.js';
-import { checkSpec, generate } from '../scheduleBuilder.js';
+import { checkSpec, generate, packOf } from '../scheduleBuilder.js';
 import { plannerReview } from '../plannerChecks.js';
 import { resolveEditIntent, applyEdits, crashAdvice, compressionCandidates } from '../agent.js';
-import { runHealth, dcmaSummary } from '../dcma.js';
+import { runHealth, dcmaSummary, industryScheme } from '../dcma.js';
 
 const schedule = scheduleApi({ E });
 const near = (a, b) => Math.abs(Number(a) - Number(b)) < 1e-6;
@@ -83,7 +83,8 @@ export async function runScenario(scenario, opts = {}) {
     `sample builder ${sample.score}/100 (recorded, not a pass/fail: ${sample.checks.filter(c => !c.pass).map(c => c.id).join(', ') || 'all pass'})`);
 
   // ---- review: DCMA on the reference, each failing check with its detail
-  const findings = cpm ? runHealth(project, cpm) : [];
+  const pack = packOf(scenario.answers || {}); // G5: the thresholds of the scenario's industry
+  const findings = cpm ? runHealth(project, cpm, industryScheme(pack && pack.id)) : [];
   const fails = findings.filter(f => f.status === 'fail');
   const warns = findings.filter(f => f.status === 'warn');
   addStage('review', findings.length - fails.length, findings.length,
