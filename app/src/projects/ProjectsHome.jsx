@@ -1,6 +1,6 @@
 // Projects home: the uiux Files screen, template A1, on real data. Markup follows vendor/yravg-a1/screens/files.tsx; the pieces are vendored, not rebuilt.
 // Start row = catalog templates; project, demo and launcher rows share one table or card grid, so the view switch reaches all of them. List is the default.
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useCss } from '../../vendor/yravg-a1/_shared';
 import { Icon, Menu, Tabs, k, tint, useShellCss } from '../../vendor/yravg-a1/screens/app-shell';
 import { FOLDER_CSS, Thumb, gridKeys } from '../../vendor/yravg-a1/screens/folder';
@@ -14,7 +14,7 @@ import { FolderLibrary } from './FolderLibrary.jsx';
 import { DemoFolders } from './DemoFolders.jsx';
 import { Btn, Tagged, attrs, stop } from './a1.jsx';
 import { DevPanel, UpdateCycle } from './DevFolder.jsx';
-import { devRows, devItems } from './devFolder.js';
+import { devRows, devItems, isDev, seedDev, DEV_NOTE } from './devFolder.js';
 import { openFeature } from '../workspace/open.js';
 import { FEATURES } from '../workspace/features.js';
 import { tr } from '../i18n/index.js';
@@ -63,7 +63,7 @@ const catalogItem = (c, pv) => ({
   chips: isChosenDemo(c) ? <span className="project-chip" data-testid="demo-badge">{tr('projects.demo_badge')}</span> : null,
 });
 const devItem = (d, dev) => ({
-  key: d.key, testid: 'dev-row-' + d.key, name: d.name, code: d.code, details: d.details, edited: d.edited, badge: d.run ? 'run' : 'scen', thumb: { kind: 'sheet' },
+  key: d.key, testid: 'dev-row-' + d.key, name: d.name, code: d.code, details: d.details, edited: d.edited, badge: 'scen', thumb: { kind: 'sheet' }, chips: <span className="project-chip" data-testid="dev-badge">{tr('ws.dv.chip')}</span>,
   title: d.name + '\n' + d.details, selected: dev.key === d.key, select: () => dev.set(d.key), open: () => dev.set(d.key),
 });
 const launcherItem = (l) => ({
@@ -169,7 +169,7 @@ function Detail({ p, pv }) {
           {versions.map(c => <li key={c.id}><button type="button" className="linkish" onClick={() => pv.open(p, c.id)}>{c.label}</button><span>{fmtDate(c.cutoff_date)}</span></li>)}
         </ol>
         {last ? <Btn data-testid="detail-save-version" onClick={() => pv.saveVersion(last.id)}>{tr('ws.pj.save_version')}</Btn> : null}
-        <UpdateCycle p={p} pv={pv} />
+        <UpdateCycle key={p.id} p={p} pv={pv} />
       </> : null}
     </aside>
   );
@@ -196,6 +196,7 @@ export default function ProjectsHome({ pv }) {
   useCss('folder', FOLDER_CSS);
   useCss('files', FILES_CSS);
   const [choice, setChoice] = useState(demoChoice);
+  const [seed, setSeed] = useState({ busy: false, done: 0, total: 0, error: '' });
   const [picked, setPicked] = useState(null), [devKey, setDevKey] = useState(null), [, bumpDev] = useState(0); // bumpDev: a saved run refreshes the shelf rows
   const [shelf, setShelf] = useState('all'), [q, setQ] = useState(''), [sort, setSort] = useState('code'), [dir, setDir] = useState('asc'), [view, setView] = useState('list'), [type, setType] = useState('');
   const needle = q.trim().toLowerCase();
@@ -203,8 +204,9 @@ export default function ProjectsHome({ pv }) {
   const typed = (c) => !type || catKind(c) === type;
   const order = (a, b) => (dir === 'asc' ? 1 : -1) * (sort === 'edited' ? String(b.updated_at || '').localeCompare(String(a.updated_at || '')) : String(a[sort] || '').localeCompare(String(b[sort] || '')));
   const sorted = (l) => (sort === 'code' && dir === 'asc' ? l : [...l].sort(order)); // the catalog keeps its own order until the user sorts
-  const allMine = pv.rows.filter(p => !isDemoGalleryProject(p)), allDemos = pv.rows.filter(isDemoGalleryProject);
-  const demos = allDemos.filter(hit).sort(order), mine = (shelf === 'all' ? pv.rows : allMine).filter(hit).sort(order); // on All, copies of demos sit in the projects list too
+  const real = pv.rows.filter(p => !isDev(p)); // development projects live on their own shelf, never in My projects or its counts
+  const allMine = real.filter(p => !isDemoGalleryProject(p)), allDemos = real.filter(isDemoGalleryProject);
+  const demos = allDemos.filter(hit).sort(order), mine = (shelf === 'all' ? real : allMine).filter(hit).sort(order); // on All, copies of demos sit in the projects list too
   const allTemplates = CATALOG.filter(c => c.shelf === 'templates' && shelfCatalog(c, choice));
   const templates = sorted(allTemplates.filter(hit).filter(typed)), demoCat = sorted(demoFirst(CATALOG.filter(c => c.shelf === 'demos'), choice).filter(hit).filter(typed));
   const open = pv.rows.find(p => p.id === pv.activeId);
@@ -222,6 +224,10 @@ export default function ProjectsHome({ pv }) {
   const pick = { id: selectedId, set: setPicked };
   const selectedP = pv.rows.find(p => p.id === selectedId) || null;
   const devAll = shelf === 'development' ? devRows(pv) : [], devList = devAll.filter(hit), devSel = devAll.find(d => d.key === devKey) || null;
+  const seedNow = () => { setSeed({ busy: true, done: 0, total: 0, error: '' }); seedDev(pv, (done, total) => setSeed({ busy: true, done, total, error: '' })).then(() => setSeed(x => ({ ...x, busy: false })), (e) => setSeed({ busy: false, done: 0, total: 0, error: e.message })); };
+  const seeded = devItems().every(it => pv.rows.some(r => r.notes === DEV_NOTE + it.key));
+  const tried = useRef(false);
+  useEffect(() => { if (shelf === 'development' && !seeded && !tried.current && pv.store) { tried.current = true; seedNow(); } }, [shelf, seeded]); // first open of the shelf creates the missing projects, once
   const tagTools = (el) => {
     attrs(el.querySelector('[aria-haspopup="menu"]'), { 'data-testid': 'home-sort' });
   };
@@ -315,6 +321,9 @@ export default function ProjectsHome({ pv }) {
             <section aria-label={tr('ws.dv.title')}>
               <h2>{tr('ws.dv.title')}</h2>
               <p className="projects-lead">{tr('ws.dv.lead')}</p>
+              <div role="status" aria-live="polite">{seed.busy ? <span data-testid="dev-seeding">{tr('ws.dv.seeding', { done: seed.done, total: seed.total })}</span> : null}</div>
+              {seed.error ? <div className="error" role="alert">{tr('ws.dv.seed_failed', { error: seed.error })}</div> : null}
+              {!seeded && !seed.busy ? <Btn data-testid="dev-seed" onClick={seedNow}>{tr('ws.dv.seed')}</Btn> : null}
               {devList.length ? <Items items={devList.map(d => devItem(d, { key: devKey, set: setDevKey }))} label={tr('ws.dv.title')} data-testid="home-dev" {...list} /> : <div className="yr-files__none"><b>{tr('ws.pj.none_hd')}</b><span>{tr('ws.dv.none')}</span></div>}
             </section>
           ) : null}
