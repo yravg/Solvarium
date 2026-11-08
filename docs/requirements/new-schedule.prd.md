@@ -54,7 +54,7 @@ Planner: start a new project to the company standard without remembering setting
 
 - D8 **Spider-quality target (owner brief).** Questions reach WBS/phases, project and per-resource calendars, resources and crews with counts and rates, materials, cost (rates, fixed cost), activity codes, milestones and contract dates (from the Contract tab form, F189), baseline (v1 = baseline candidate), data date. Each question: pack default, skippable, a line saying what it changes. Reference data: `app/public/uploads/spider-demo/1km_road_*.json`, Spider help files.
 - D9 **Motion (owner follow-up).** Question cards enter, thinking state, drop zone receives a file, schedule assembles (bars draw in), summary. Uses `app/src/motion.css` + `util/motion.js`; off under reduced motion; design pass and QA gate through tastestack-mode. B1 Neutral, real chrome, fonts as the mock.
-- D10 **PDF scope document: not in v1** (owner decision pending, default no; `io/pdfText.js` exists, so v2 may reuse it).
+- D10 **PDF scope document: not in v1 by default (owner answer pending via the Skedy lead).** `io/pdfText.js` already reads PDF text for the builder (GEN-001, unpdf on demand, 60 pages / 24000 chars): no new dependency. The drop step is designed with a PDF slot that plugs in through `pdfText.js`.
 - D11 **Dropped file goes into the wizard, not the Home importer.** Home drop keeps importing as is; the wizard has its own drop step and a "Use as base for a new schedule" action on the Home import check.
 
 ## 6. Acceptance (observable)
@@ -66,7 +66,7 @@ Planner: start a new project to the company standard without remembering setting
 - A6 Keyboard-only run through all screens; 3 widths; dark mode; en + id strings.
 
 ## 7. Out of scope (v1)
-PDF reading (needs a new dependency, owner decision GEN-001); .mpp binary; multi-file portfolio merge; server-side wizard state.
+PDF scope reading (slot designed, off in v1, see D10); .mpp binary; multi-file portfolio merge; server-side wizard state.
 
 ## 8. Open questions (owner)
 - Q1 Which Spider fields are the "standard" for your company (card fields, default calendar, code mask)? Default: the Spider project card as in the help files.
