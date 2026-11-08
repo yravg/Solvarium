@@ -15,7 +15,7 @@ console.log('plans (T-13-01)');
   ok(PLANS.free.activeLimit === FREE_PLAN.activeLimit && PLANS.free.archivesPerWeek === FREE_PLAN.archivesPerWeek, 'free plan reuses the F46 rules: 20 active, 2 archives a week');
   ok(isUnlimited(null) && !isUnlimited(PLANS.free) && !isUnlimited(PLANS.plus) && !isUnlimited(PLANS.pro), 'only the local build (plan null) is unlimited; every online plan is capped');
   ok([PLANS.free, PLANS.plus, PLANS.pro].every(p => p.activeLimit === 20) && PLANS.free.archivesPerWeek === 2 && PLANS.plus.archivesPerWeek === Infinity && PLANS.pro.archivesPerWeek === Infinity, '20 active projects online on free, plus and pro; archives: free 2 a week, plus and pro none');
-  ok(PLANS.plus.tier === 'plus' && !PLANS.plus.draft && priceFor('plus', 'IDR').amount === 149000 && !priceFor('plus', 'IDR').draft && priceFor('plus', 'USD').amount === 11 && priceFor('plus', 'USD').draft, 'Plus: IDR 149000 and USD 11 a month, both DRAFT');
+  ok(PLANS.plus.tier === 'plus' && !PLANS.plus.draft && priceFor('plus', 'IDR').amount === 149000 && !priceFor('plus', 'IDR').draft && priceFor('plus', 'USD').amount === 11 && !priceFor('plus', 'USD').draft, 'Plus: IDR 149000 and USD 11 a month, final');
   const rows = (n) => Array.from({ length: n }, (_, i) => ({ id: i + 1, name: 'P' + (i + 1), archived_at: null, identity: { short: 'P' + (i + 1), db: 'x' } }));
   const NOW = Date.UTC(2026, 8, 28, 9);
   for (const tier of ['free', 'plus', 'pro']) {
@@ -82,7 +82,7 @@ console.log('multi-currency prices and checkout records (D3, D4 draft)');
 {
   const { sandboxProvider } = await import('../src/billing/checkout.js');
   const { priceFor, currencyForCountry } = await import('../src/billing/plans.js');
-  ok(priceFor('pro', 'USD').amount === 29 && priceFor('pro', 'IDR').amount === 399000 && !PLANS.pro.draft && !PLANS.pro.prices.USD.draft && !PLANS.pro.prices.IDR.draft, 'Pro is USD 29 and IDR 399000 a month, both DRAFT');
+  ok(priceFor('pro', 'USD').amount === 29 && priceFor('pro', 'IDR').amount === 399000 && !PLANS.pro.draft && !PLANS.pro.prices.USD.draft && !PLANS.pro.prices.IDR.draft, 'Pro is USD 29 and IDR 399000 a month, final');
   const terms = 'terms@0.2-draft';
   const usd = sandboxProvider({ storage: mem(), now: () => Date.UTC(2026, 8, 30, 9) });
   await usd.checkout({ tier: 'pro', email: 'a@b.c', termsVersion: terms, country: 'US' });
