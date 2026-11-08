@@ -6,9 +6,9 @@ Roadmap: `docs/roadmap/contract-tab.md`. PRD: `docs/requirements/contract-tab.pr
 |---|---|---|
 | CT-01 research, audit, PRD, roadmap | done | committed 2026-11-08 |
 | CT-02 canvas | open | |
-| CT-03 pure core | open | |
-| CT-04 data | open | |
-| CT-05 Exhibit C per form | open | |
+| CT-03 pure core | done | 3437bd9b3; test:contract-core 31 cases pass (lead re-ran) |
+| CT-04 data | done | bcef71062; test:contract-data 143 pass (lead re-ran); test was written first but not run failing first |
+| CT-05 Exhibit C per form | done as data (scheduleReq.js exhibitCFor, 9 auto + 5 manual + 2 submissions per form); screen in CT-07 | bcef71062 |
 | CT-06 tab shell | open | |
 | CT-07 screens | open | |
 | CT-08 scenario links | open | |
@@ -18,4 +18,5 @@ Roadmap: `docs/roadmap/contract-tab.md`. PRD: `docs/requirements/contract-tab.pr
 
 Open questions for the owner: PRD section 8 (Q1 to Q4).
 Known: most clause numbers are "verify" (research read commentary, not form text). FIDIC numbering (Skedy lead review): 1999 = 8.4 EoT, 8.6 rate of progress, 8.7 Delay Damages; 2017 = 8.4 Advance Warning, 8.5 EoT, 8.7 rate of progress, 8.8 Delay Damages. The first research draft mixed editions and is fixed. Q1-Q4 have lead defaults (PRD s8). sk-packs-a is editing `contracts.js`; send patches to the Skedy lead, read main after it lands. The marine charter weather standby correction is unconfirmed.
-Next step: send the Skedy lead the `contracts.js` patch list; start the CT-02 canvas and the CT-03 / CT-04 workers.
+Open technical points: exposureByPeriod prices only the whole-works milestone (updateCycle reports project finish only); view.js swallows a malformed XLG contract; forms.js is not imported by notices.js (caller passes forms[id].notice); test:dead needs KEEP entries until the tab imports the modules (added in check-dead.mjs). contracts.js patch list sent to the Skedy lead 2026-11-08.
+Next step: CT-02 canvas (ct-canvas running), then CT-06 tab shell (ids.js, headerNav.js, App.jsx; claims are stale ag-skedy: Skedy lead says ask the owner), CT-07 screens.
