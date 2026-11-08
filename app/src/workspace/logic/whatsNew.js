@@ -34,6 +34,8 @@ export const RELEASES = [
       t('projects', 'home-shelf-development', 'Open a Development project such as DEV-TOPSIDE and press Find solutions.')),
     e('SKI-04', 'new', 'Explore scenarios at ALICE depth', 'Each what-if now finds 24 solutions with their own crew allocations, so the time against cost clouds spread like ALICE. Edit a scenario by labour, equipment, materials and rates (crews available, rate per crew-hour, workforce limit), plot or hide scenarios, compare two solutions side by side, and apply one as a new version.',
       t('projects', 'home-shelf-development', 'Open a Development project, press Find solutions, then edit a scenario on the right and press Compare Solutions.')),
+    e('NS-01', 'new', 'New schedule', 'Answer a short set of standard questions or drop an Excel, CSV, P6, Spider or PDF file; it asks only what is missing, shows what merges, builds a checked schedule with a DCMA card and opens it as a new project, version 1.',
+      s('F190', 'f190', 'Start a new schedule here: answer the questions or drop a file you already have.')),
   ] },
   { id: 'research', date: '2026-11-08', title: 'Research add-in', entries: [
     e('R-01', 'soon', 'Research add-in (coming soon)', 'A new Research add-in in the Add-ins store lists the research engines on their way: multi-objective scheduling, a nature-inspired search and a hybrid of the two. Nothing runs yet. The old algorithm names are gone from the Models tab.',
