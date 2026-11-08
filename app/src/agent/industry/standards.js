@@ -33,16 +33,24 @@ export const STANDARDS = [
   { id: 'eurocode-3', code: 'EN 1993 (Eurocode 3)', title: 'Design of steel structures', use: 'General reference for steel design; erection sequence and temporary works follow the design assumptions.' },
   { id: 'en-1992-2', code: 'EN 1992-2 (Eurocode 2, part 2)', title: 'Design of concrete bridges', use: 'Reference for concrete bridge design; strength gain before prestressing and the construction stages drive the girder and deck sequence.' },
   { id: 'aashto-lrfd-cs', code: 'AASHTO LRFD Bridge Construction Specifications', title: 'Bridge construction', use: 'Take the construction hold points, curing and erection rules from the specification; they set minimum durations and sequence in the programme.' },
-  // ---- rail, power, wind, pipelines, mining, data centres ----
-  { id: 'en-50126', code: 'EN 50126', title: 'Railway applications: specification and demonstration of reliability, availability, maintainability and safety (RAMS)', use: 'Plan the safety case and RAMS demonstration activities that must finish before entry into service.' },
-  { id: 'asme-b31-1', code: 'ASME B31.1', title: 'Power piping', use: 'Plan pressure testing and inspection of steam and boiler piping as gates before mechanical completion and steam blow.' },
-  { id: 'asme-b31-3', code: 'ASME B31.3', title: 'Process piping', use: 'Plan piping examination, hydrotest and leak test as gates before pre-commissioning and shutdown reinstatement.' },
+  // ---- rail, power, wind, solar, pipelines, mining, turnaround, data centres ----
+  { id: 'en-50126', code: 'EN 50126', title: 'Railway applications: the specification and demonstration of reliability, availability, maintainability and safety (RAMS)', use: 'Plan the RAMS lifecycle and the demonstration evidence that feeds the authorisation to place into service.' },
+  { id: 'en-50129', code: 'EN 50129', title: 'Railway applications: communication, signalling and processing systems, safety related electronic systems for signalling', use: 'Plan the safety case for signalling and interlocking equipment, which must be approved before dynamic testing and authorisation.' },
+  { id: 'en-50128', code: 'EN 50128', title: 'Railway applications: software for railway control and protection systems', use: 'Plan software assurance and the interlocking data checks that precede signalling testing.' },
+  { id: 'asme-b31-1', code: 'ASME B31.1', title: 'Power piping', use: 'Plan pressure test and inspection of power and boiler external piping as gates inside the mechanical completion dossier.' },
+  { id: 'asme-b31-3', code: 'ASME B31.3', title: 'Process piping', use: 'Plan piping examination and pressure tests inside the mechanical completion test packs, before pre-commissioning and before shutdown box-up closes.' },
   { id: 'asme-b31-8', code: 'ASME B31.8', title: 'Gas transmission and distribution piping systems', use: 'Plan weld NDT, hydrotest and tie-in testing on gas pipelines before gas-in.' },
+  { id: 'api-1104', code: 'API 1104', title: 'Welding of pipelines and related facilities', use: 'Plan welding procedure and welder qualification before welding starts, and weld NDT acceptance during the spread.' },
   { id: 'iso-13623', code: 'ISO 13623', title: 'Petroleum and natural gas industries: pipeline transportation systems', use: 'Plan design, testing and commissioning gates of transmission pipelines.' },
-  { id: 'iec-61400-1', code: 'IEC 61400-1', title: 'Wind energy generation systems: design requirements', use: 'Allow for turbine type certification and site design assessment before foundation and turbine orders.' },
-  { id: 'iec-61400-3-1', code: 'IEC 61400-3-1', title: 'Wind energy generation systems: design requirements for offshore wind turbines', use: 'Allow for offshore design basis and certification ahead of foundation fabrication and installation.' },
-  { id: 'gistm', code: 'Global Industry Standard on Tailings Management (2020)', title: 'Global Industry Standard on Tailings Management', use: 'Plan tailings facility design review, construction stages and readiness before wet commissioning of a mine.' },
-  { id: 'uptime-tier', code: 'Uptime Institute Tier Standard', title: 'Tier Standard: Topology (data centre infrastructure)', use: 'Plan the Tier certification demonstration after the integrated systems test and before ready for service.' },
+  { id: 'iec-61400-1', code: 'IEC 61400-1', title: 'Wind energy generation systems: design requirements', use: 'Allow for turbine design assessment and certification before foundation and turbine orders.' },
+  { id: 'iec-61400-3-1', code: 'IEC 61400-3-1', title: 'Wind energy generation systems: design requirements for fixed offshore wind turbines', use: 'Allow for the offshore design basis and certification ahead of foundation fabrication and installation.' },
+  { id: 'iec-62446-1', code: 'IEC 62446-1', title: 'Photovoltaic systems: requirements for testing, documentation and maintenance, grid-connected systems', use: 'Plan the documentation, commissioning tests and inspection of a solar plant before energisation.' },
+  { id: 'gistm', code: 'Global Industry Standard on Tailings Management (2020)', title: 'Global Industry Standard on Tailings Management', use: 'Plan the independent design review, construction stages and readiness of a tailings facility before ore is processed.' },
+  { id: 'uptime-tier', code: 'Uptime Institute Tier Standard', title: 'Tier Standard: Topology (data centre infrastructure)', use: 'Plan the Tier certification demonstration alongside the integrated systems test; certification of the constructed facility is a separate engagement.' },
+  { id: 'ashrae-guideline-0', code: 'ASHRAE Guideline 0', title: 'The Commissioning Process', use: 'Plan the commissioning levels and their gates from design review through functional and integrated systems testing.' },
+  { id: 'api-510', code: 'API 510', title: 'Pressure vessel inspection code', use: 'Drive the inspection scope and repair rules for vessels in a turnaround.' },
+  { id: 'api-570', code: 'API 570', title: 'Piping inspection code', use: 'Drive the inspection scope and repair rules for process piping in a turnaround.' },
+  { id: 'api-580', code: 'API 580', title: 'Risk-based inspection', use: 'Justify which equipment is opened in a turnaround and which stays closed.' },
 ];
 
 export const standardById = (id) => STANDARDS.find(s => s.id === id) || null;
