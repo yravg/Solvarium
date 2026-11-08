@@ -15,7 +15,8 @@ export default function F16Xer({ api, A, st, setSt, onImport, onCancel, importOf
   if (!cur || view.state === 'no-project') return null;
   if (A && !A.ok && A.error) return <div data-testid="f16-xer-card"><Callout kind="bad" testid="xs-error">{A.error}</Callout></div>;
   const plan = view.plan, rows = (plan && plan.rows) || [], shown = rows.slice(0, more ? 200 : 4);
-  const off = importOff || viewer || view.state === 'empty' || view.state === 'conflicts';
+  const syncOn = X.chosenSync(st.sync, plan);
+  const off = importOff || viewer || (syncOn && (view.state === 'empty' || view.state === 'conflicts'));
   const nAct = (A && A.counts && A.counts.activities) || rows.length;
   const chip = (r) => r.state === 'matched'
     ? <Chip kind="good">{t('xs_matched') + ' · ' + t(r.by === 'wbsname' ? 'xs_by_wbs' : 'xs_by_id')}</Chip>
@@ -29,9 +30,10 @@ export default function F16Xer({ api, A, st, setSt, onImport, onCancel, importOf
         <>
           <Sec title={t('xs_h')} testid="xs-s1">
             <div className="c7-note">{t('xs_note')}</div>
-            <Check checked={st.keep !== false} onChange={v => setSt(s => ({ ...s, keep: v }))} label={t('xs_keep')} sub={t('xs_keep_s')} testid="xs-keep" />
-            <div className="c7-note" data-testid="xs-kept">{t('xs_kept')}</div>
-            {st.keep === false ? <div className="c7-note" data-testid="xs-absent-note">{t('xs_drop')}</div> : null}
+            <Check checked={syncOn} onChange={v => setSt(s => ({ ...s, sync: v }))} label={t('xs_sync')} testid="xs-sync" />
+            {syncOn ? <Check checked={st.keep !== false} onChange={v => setSt(s => ({ ...s, keep: v }))} label={t('xs_keep')} sub={t('xs_keep_s')} testid="xs-keep" /> : null}
+            {syncOn ? <div className="c7-note" data-testid="xs-kept">{t('xs_kept')}</div> : null}
+            {syncOn && st.keep === false ? <div className="c7-note" data-testid="xs-absent-note">{t('xs_drop')}</div> : null}
             {rows.length ? (
               <div className="imx-box c7-scroll"><div className="c4-muted imx-box-h">{t('mm_cap', { a: shown.length, b: rows.length })}</div>
                 <table className="c7-tbl" data-testid="xs-preview">
