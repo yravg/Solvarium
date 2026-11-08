@@ -1,0 +1,49 @@
+// F190 New schedule: the only file of the window that touches the readers and the builder (analysis/newschedule/*, io/*), loaded on demand.
+// readDrop(file) -> { ok, error?, kind, name, rows, project, partial, cites, unmapped, warnings, source }   source 'file' | 'pdf'; nothing is opened or written.
+// buildNow(api, st, drop, mergeOpts) -> buildProject result plus { crit, dcma }.
+// shortcut: a workbook is read as one table (first sheet with data, first row = headers); a Gantt-style layout falls back to the importer's project reader.
+export const isPdfName = (n) => /\.pdf$/i.test(n || '');
+const isSheet = (n) => /\.(xlsx|xlsm|csv|txt)$/i.test(n || '');
+
+export async function readDrop(file) {
+  const name = file.name || 'file';
+  try {
+    const { MAX_UPLOAD_BYTES } = await import('../../../io/uploadGuard.js');
+    if (file.size > MAX_UPLOAD_BYTES) return { ok: false, error: 'too_large', name };
+    const buf = await file.arrayBuffer(), bytes = new Uint8Array(buf);
+    const A = await import('../../../analysis/newschedule/adapter.js');
+    if (isPdfName(name) || (bytes[0] === 0x25 && bytes[1] === 0x50)) {
+      const [{ pdfToText }, { pdfToAnswers }] = await Promise.all([import('../../../io/pdfText.js'), import('../../../analysis/newschedule/pdf.js')]);
+      const r = pdfToAnswers((await pdfToText(bytes)).text, { name });
+      if (r.status === 'unreadable') return { ok: false, error: 'pdf_unreadable', name };
+      return { ok: true, kind: 'PDF', name, source: 'pdf', rows: 0, project: null, partial: r.partial, cites: r.cites, unmapped: [], warnings: r.warnings || [], items: r.items || [] };
+    }
+    if (isSheet(name)) {
+      const { grids } = await import('../../../io/importTemplates.js'), { csvToWorkbook } = await import('../../../io/xlsxGantt.js');
+      const sheets = grids(/\.(csv|txt)$/i.test(name) ? csvToWorkbook(buf) : buf), sh = sheets.find(s => s.grid.length > 1);
+      if (sh) {
+        const r = A.fileToAnswers({ kind: 'rows', headers: sh.grid[0].map(String), rows: sh.grid.slice(1), sheet: sh.name, name });
+        if (r.ok && r.project && r.project.activities.length) return { ok: true, kind: /\.csv$/i.test(name) ? 'CSV' : 'XLSX', name, source: 'file', rows: r.project.activities.length, ...pick(r) };
+      }
+    }
+    const { readSchedule } = await import('../../../io/readSchedule.js');
+    const rd = readSchedule(buf, name);
+    if (rd.kind === 'SM') return { ok: false, error: 'unsupported', name };
+    const r = A.fileToAnswers({ kind: 'project', project: rd.project, startDate: rd.meta && rd.meta.day0 ? String(rd.meta.day0).slice(0, 10) : undefined });
+    return { ok: !!r.ok, error: r.ok ? undefined : 'no_activities', kind: rd.kind, name, source: 'file', rows: r.project ? r.project.activities.length : 0, ...pick(r) };
+  } catch (e) { return { ok: false, error: 'read_failed', detail: String((e && e.message) || e), name }; }
+}
+const pick = (r) => ({ project: r.project, partial: r.partial, cites: r.cites, unmapped: r.unmapped || [], warnings: r.warnings || [] });
+
+export async function buildNow(api, st, drop, mergeOpts = {}) {
+  const [{ buildProject }, { scheduleApi }, { preExportDcma }] = await Promise.all([import('../../../analysis/newschedule/build.js'), import('../../../agent/scheduleApi.js'), import('../../../analysis/quality/preExport.js')]);
+  const E = api.engine(), res = buildProject(st, { schedule: scheduleApi({ E }), file: drop && drop.project ? { project: drop.project } : null, mergeOpts, today: new Date().toISOString().slice(0, 10) });
+  if (!res.ok) return { ...res, crit: null, dcma: null };
+  let crit = null, dcma = null;
+  try { const cpm = E.solveCPM(res.project); crit = cpm.critical; dcma = preExportDcma(res.project, cpm); } catch (e) { dcma = null; res.warnings = [...(res.warnings || []), { kind: 'check_failed', detail: String(e && e.message || e) }]; }
+  return { ...res, crit, dcma };
+}
+
+export async function accept(api, res, code) {
+  await api.app.builderOpen({ project: res.project, problems: [], startDate: res.project.ext.ns.startDate, code }, 'new');
+}

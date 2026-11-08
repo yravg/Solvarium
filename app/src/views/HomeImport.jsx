@@ -41,7 +41,7 @@ function FailPanel({ app, f }) {
   );
 }
 
-function Check({ v }) {
+function Check({ app, v }) {
   const c = I.checkModel(v.importPreview);
   if (!c) return null;
   const kv = [['ws.home.imp_activities', c.activities], ['ws.home.imp_links', c.links], ['ws.home.imp_dd', c.dataDate], ['ws.home.imp_warn', c.warnings || tr('ws.home.imp_warn_none')]];
@@ -62,6 +62,7 @@ function Check({ v }) {
       {c.lines.length ? <ul className="home-imp-wl">{c.lines.map((w, i) => <li key={i}>{w}</li>)}{c.more ? <li>{tr('ws.home.imp_more', { n: c.more })}</li> : null}</ul> : null}
       <div className="home-imp-fa">
         <p>{tr('import.preview_keep')}</p>
+        {app.wsOpen && v.importPreview && v.importPreview.file ? <button type="button" className="home-imp-bg" data-testid="home-imp-base" onClick={() => { const file = v.importPreview.file; v.onPreviewCancel(); app.wsOpen('F190', { file }); }}>{tr('ws.home.imp_base')}</button> : null}
         <button type="button" className="home-imp-bg" data-testid="home-imp-cancel" onClick={v.onPreviewCancel}>{tr('import.preview_cancel')}</button>
         <button type="button" className="home-imp-bt" data-testid="home-imp-confirm" onClick={v.onPreviewConfirm}>{tr('import.preview_confirm')}</button>
       </div>
@@ -72,7 +73,7 @@ function Check({ v }) {
 export default function HomeImport({ app, v, slot }) {
   const f = app.state.homeImport;
   if (slot === 'fail' && f) return <FailPanel key={f.name + f.message} app={app} f={f} />;
-  if (slot === 'check') return <Check v={v} />;
+  if (slot === 'check') return <Check app={app} v={v} />;
   if (slot === 'reading' && f) return (
     <div className="home-imp-fb" role="status" data-testid="home-imp-reading">
       <div className="home-imp-fr"><G n="doc" s={16} /><b>{f.name}</b><span className="home-imp-sz">{say(I.sizeText(f.size))}</span></div>

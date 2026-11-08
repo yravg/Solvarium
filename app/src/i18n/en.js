@@ -4445,6 +4445,8 @@ export default {
   "projects.start_import_t": "Import a schedule file: P6 .xer (or P6 / MS Project .xml, Spider .json, Excel .xlsx, PSPLIB .sm)",
   "projects.start_demo_t": "Open the demo project: a copy you can edit, the catalog stays as it is",
   "projects.start_blank": "Blank project",
+  "projects.start_schedule": "New schedule",
+  "projects.start_schedule_t": "Answer a few standard questions or drop a file and get a checked schedule",
   "projects.start_blank_t": "A new project with a start and a finish milestone, one crew and a 5-day calendar",
   "projects.sub_mine0": "No projects of your own yet",
   "projects.sub_mine": "Your projects: {n}",

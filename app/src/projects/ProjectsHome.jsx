@@ -182,6 +182,7 @@ function StartWizard({ pv }) {
       <div className="home-strip-text"><div className="project-name" id="projects-start-hd">{tr('projects.start_hd')}</div><div className="project-meta">{tr('projects.start_lead')}</div></div>
       <Btn primary data-testid="projects-start-import" title={tr('projects.start_import_t')} onClick={pv.importClick}>{tr('projects.start_import')}</Btn>
       <Btn data-testid="projects-start-demo" title={tr('projects.start_demo_t')} onClick={pv.openDemo}>{tr('projects.demo_open')}</Btn>
+      <Btn data-testid="projects-start-schedule" title={tr('projects.start_schedule_t')} onClick={pv.newSchedule}>{tr('projects.start_schedule')}</Btn>
       <Btn data-testid="projects-start-blank" title={tr('projects.start_blank_t')} onClick={() => pv.createFrom('blank')}>{tr('projects.start_blank')}</Btn>
     </div>
   );

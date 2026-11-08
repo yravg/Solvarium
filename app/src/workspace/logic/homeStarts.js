@@ -2,7 +2,7 @@
 // the Recent schedules rows, the columns by width and the schedule thumbnail, as plain data. Pure: no React, no DOM, no storage, no clock.
 //
 // Contract
-//   STARTS                    -> [{ id, label, icon, needs?, preset? }]   six, in the HM01 order
+//   STARTS                    -> [{ id, label, icon, needs?, preset? }]   seven: the HM01 six with New schedule (F190 wizard) after New project, in order
 //       label: i18n key ws.home.s_<id>; icon: a name of the vendored A1 Icon set; needs: 'schedule' when it does nothing without
 //       an open schedule (HOM-041); preset: the id of agent/presets.js the start sends through Assist (HOM-030: dcma, critical, summary)
 //   startList(hasProject)     -> [{ ...start, disabled: bool, reason: i18n key | '' }]   reason ws.home.needs_a_schedule ("Needs a schedule")
@@ -50,6 +50,7 @@ const NEED = { needs: 'schedule' };
 export const STARTS = [
   st('import', 'upload'),
   st('new', 'plus'),
+  st('schedule', 'file'),
   st('build', 'spark'),
   st('health', 'check', { ...NEED, preset: 'dcma' }),
   st('critical', 'chart', { ...NEED, preset: 'critical' }),
