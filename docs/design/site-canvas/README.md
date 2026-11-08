@@ -1,5 +1,7 @@
 # Site canvas design canvas (G36)
 
+Published: https://claude.ai/artifact/Abq7UdJZYjofiujW6DoRmG (owner review before any build).
+
 A whiteboard on a site plan, beside the Gantt. Draft for the owner to look at before any app code. Roadmap row: `docs/roadmap/alice-parity.md` (G36). The drawing is a synthetic yard (SVG in the boards). Colours and type are the app tokens (Inter, accent `#0A7473`, the neutral and status ramps), copied from `docs/design/optimize-canvas`.
 
 | Path | What |
