@@ -4,7 +4,7 @@ import { crashModel, optionsFor } from '../src/analysis/timecost/crash.js';
 import { priceProject, applyTemplate, emptyInputs } from '../src/analysis/timecost/costs.js';
 import { DEMO, demoInputs } from '../src/analysis/timecost/demo.js';
 import { parseXER, xerToProject, projectToXER, diffProjects } from '../src/io/xer.js';
-import { accelCandidates, seedPicks, rulePicks, cutsAtStep, leastCostCuts, priceCuts, crashSideTable, patchXER, accXerName, accelPlan, planCuts, ACCEL_MEMO_TYPE, stepSizes, snapPicks, editorCuts, accelSequence, changeLog, withRowOptions, noteLine } from '../src/analysis/timecost/accel.js';
+import { accelCandidates, seedPicks, rulePicks, cutsAtStep, leastCostCuts, priceCuts, crashSideTable, patchXER, accXerName, accelPlan, planCuts, ACCEL_MEMO_TYPE, stepSizes, snapPicks, editorCuts, accelSequence, changeLog, withRowOptions, noteLine, targetedOptimize, goalRows, accelGroups } from '../src/analysis/timecost/accel.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -192,6 +192,64 @@ console.log('Candidates board: step sizes, sequence, change log, row edits');
   ok(a0.daysSaved === 1 && a0.totalCost === 3 && e0.crashOptions.length === 3 && inp.crashOptions[0].daysSaved === 2, 'a row edit changes its own option and leaves the setup input untouched');
   const e1 = withRowOptions(inp, { Z: { measure: 'Overtime', days: '2', cost: '', mode: 'STEP', risk: 'permit' } }), z = e1.crashOptions.find(o => o.act === 'Z');
   ok(z && z.measure === 'Overtime' && z.daysSaved === 2 && z.totalCost == null && z.mode === 'STEP' && z.risk === 'permit', 'a row without an option starts one; a blank cost stays unpriced, not free');
+}
+
+console.log('G33 targeted optimization: milestone, group cap, unreachable, no cost');
+{
+  const opt = (act, daysSaved, perDay) => ({ optionId: act, act, mode: 'LINEAR', daysSaved, totalCost: daysSaved * perDay });
+  const mileP = mk([
+    ['S', 0, []],
+    ['A', 10, ['S'], { name: 'Pour deck', wbs: 'Civil' }],
+    ['M', 0, ['A'], { name: 'Deck done', wbs: 'Civil' }],
+    ['B', 20, ['S'], { name: 'Steel', wbs: 'Mech' }],
+    ['E', 0, ['M', 'B'], { name: 'Finish' }],
+  ]);
+  const mileIn = { money: { indirectRateWeek: 7 }, indirectEndMilestone: 'E', activities: {}, crashOptions: [opt('A', 6, 10), opt('B', 10, 1)] };
+  const mileM = crashModel(mileP, mileIn, { normalDirect: 100, coverage: 'full' });
+  const mileCal = mileP.calendars.D7, mileBase = mileM.measure({}, false);
+  const mileRows = goalRows(mileP, solveCPM(mileP), 'M', mileIn);
+  ok(mileRows.some(r => r.id === 'A' && r.name === 'Pour deck') && !mileRows.some(r => r.id === 'B'), 'goal rows are the activities that drive the milestone, not the project finish');
+  ok(mileBase.res.EF.M === 10 && mileBase.end === 20, 'hand check: milestone M finishes on day 10, project finish on day 20');
+  const mile = targetedOptimize(mileM, mileP, mileRows, { step: '1', cal: mileCal, goal: { kind: 'milestone', id: 'M', target: 7 } });
+  const mileAfter = mileM.measure(mile.cuts, false);
+  ok(mile.reached && mile.status === 'reached' && mile.daysGained === 3 && mile.activities.length === 1 && mile.activities[0].id === 'A' && mile.activities[0].name === 'Pour deck' && mile.activities[0].cut === 3 && mile.activities[0].cost === 30, 'milestone goal cuts only Pour deck, 3 days, cost 30');
+  ok(mileAfter.res.EF.M === 7 && mileAfter.end === 20, 'the milestone is on its target while the project finish has not moved');
+
+  const capP = mk([
+    ['S', 0, []],
+    ['A', 10, ['S'], { name: 'Civil work', wbs: 'Civil' }],
+    ['B', 10, ['A'], { name: 'Mech work', wbs: 'Mech' }],
+    ['E', 0, ['B'], { name: 'Finish' }],
+  ]);
+  const capIn = { money: { indirectRateWeek: 7 }, indirectEndMilestone: 'E', activities: {}, crashOptions: [opt('A', 8, 1), opt('B', 8, 5)] };
+  const capM = crashModel(capP, capIn, { normalDirect: 100, coverage: 'full' });
+  const capBase = capM.measure({}, false);
+  const cap = targetedOptimize(capM, capP, [{ id: 'A', name: 'Civil work', rem: 10, cap: 8 }, { id: 'B', name: 'Mech work', rem: 10, cap: 8 }], { step: '1', cal: capP.calendars.D7, goal: { kind: 'finish', id: 'E', target: capBase.end - 10 }, caps: { Civil: 20 } });
+  const cutOf = (id) => (cap.activities.find(a => a.id === id) || {}).cut || 0;
+  ok(capBase.end === 20 && cutOf('A') === 2 && cutOf('A') <= Math.floor(10 * 20 / 100) && cutOf('B') === 8 && cap.addedCost === 42, 'a 20% Civil cap cuts A by 2 days, not by its 8-day row cap; Mech is uncapped');
+
+  const missP = mk([['S', 0, []], ['A', 5, ['S'], { name: 'Only' }], ['E', 0, ['A']]]);
+  const missIn = { money: { indirectRateWeek: 7 }, indirectEndMilestone: 'E', activities: {}, crashOptions: [opt('A', 1, 4)] };
+  const missM = crashModel(missP, missIn, { normalDirect: 100, coverage: 'full' });
+  const missBase = missM.measure({}, false);
+  const miss = targetedOptimize(missM, missP, [{ id: 'A', name: 'Only', rem: 5, cap: 1 }], { step: '1', cal: missP.calendars.D7, goal: { kind: 'finish', id: 'E', target: missBase.end - 4 } });
+  ok(!miss.reached && miss.status === 'not reached' && miss.daysGained === 1 && miss.activities[0].cut === 1 && miss.addedCost === 4, 'an unreachable target reports not reached and the best gain (1 day)');
+
+  const dayP = mk([['S', 0, []], ['A', 4, ['S'], { name: 'Short' }], ['B', 8, ['A'], { name: 'Long' }], ['E', 0, ['B']]]);
+  const dayIn = { money: { indirectRateWeek: 7 }, indirectEndMilestone: 'E', activities: {}, crashOptions: [] };
+  const dayM = crashModel(dayP, dayIn, { normalDirect: null, coverage: 'none' });
+  const dayBase = dayM.measure({}, false);
+  const days = targetedOptimize(dayM, dayP, [{ id: 'A', name: 'Short', rem: 4, cap: 3 }, { id: 'B', name: 'Long', rem: 8, cap: 3 }], { step: '1', cal: dayP.calendars.D7, goal: { kind: 'finish', id: 'E', target: dayBase.end - 2 } });
+  ok(days.note === 'no cost data, ranked by days' && days.addedCost == null && days.reached && days.activities.length === 1 && days.activities[0].id === 'B' && days.activities[0].cut === 2 && days.activities[0].cost == null, 'with no crash cost the longer activity is cut first and the note says no cost data, ranked by days');
+
+  const coded = mk([['S', 0, []], ['A', 10, ['S']], ['B', 10, ['A']], ['E', 0, ['B']]]);
+  coded.ext = { F16: { codes: { A: { Zone: 'North' }, B: { Zone: 'South' } } } };
+  const cg = accelGroups(coded);
+  ok(cg.by === 'code' && cg.of.A === 'North' && cg.of.B === 'South', 'a schedule with no WBS groups by activity code value');
+  const codeM = crashModel(coded, { money: { indirectRateWeek: 7 }, indirectEndMilestone: 'E', activities: {}, crashOptions: [opt('A', 8, 1), opt('B', 8, 5)] }, { normalDirect: 100, coverage: 'full' });
+  const codeBase = codeM.measure({}, false);
+  const codedRun = targetedOptimize(codeM, coded, [{ id: 'A', rem: 10, cap: 8 }, { id: 'B', rem: 10, cap: 8 }], { step: '1', cal: coded.calendars.D7, goal: { kind: 'finish', id: 'E', target: codeBase.end - 10 }, caps: { North: 20 } });
+  ok((codedRun.cuts.A || 0) === 2 && (codedRun.cuts.B || 0) === 8, 'a 20% cap on the code value North limits A the same way a WBS cap does');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');

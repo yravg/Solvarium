@@ -143,12 +143,29 @@ export function crashSideTable(inputs) {
 /** The least-cost sequence over the ticked candidates (AccelCandidates, Sequence panel): every step takes the cheapest cost per day
  *  of finish actually gained, measured on the crash model; it stops when the finish reaches `target` (an exclusive day index), or
  *  when every remaining candidate gains no time (a lock: float, or a parallel path holds the finish).
+ *  goal = { kind: 'finish' | 'milestone', id, target } watches that activity's early finish instead of the model end. Same exclusive day index.
+ *  rank 'days' prefers the larger gain, then the longer remaining duration (used only when nothing has a crash cost).
  *  → { steps: [{ n, id, cut, total, cost, gain, wd, end }], stop: 'target' | 'lock' | 'exhausted', locked: [{ id, from, to }], cuts, price, from, to }
  *  ponytail: single-activity steps; parallel driving paths only give in together, so use the crash log's least-cost start for those. */
-export function accelSequence(model, rows, { step = '1', target = null, cal = null } = {}) {
+export function accelSequence(model, rows, { step = '1', target = null, cal = null, goal = null, rank = 'cost' } = {}) {
   const used = {}, steps = [], locked = new Map(), base = model.measure({}, false);
   if (!base.ok) return { steps, stop: 'exhausted', locked: [], cuts: {}, price: 0, from: null, to: null };
-  const met = (m) => target != null && cal != null && signedWd(cal, target, m.end) <= 0;
+  const watch = (m) => (goal && goal.kind === 'milestone' ? m.res.EF[goal.id] : m.end);
+  const tgt = goal && goal.target != null ? goal.target : target;
+  const met = (m) => {
+    if (tgt == null || !m.ok) return false;
+    const at = watch(m);
+    if (at == null) return false;
+    if (goal) return cal != null ? signedWd(cal, tgt, at) <= 0 : at <= tgt;
+    return cal != null && signedWd(cal, tgt, at) <= 0;
+  };
+  const gainOf = (prev, next) => {
+    if (!next.ok) return 0;
+    if (!(goal && goal.kind === 'milestone')) return prev.wd - next.wd;
+    const a = prev.res.EF[goal.id], b = next.res.EF[goal.id];
+    if (a == null || b == null) return 0;
+    return cal != null ? signedWd(cal, b, a) : a - b;
+  };
   const costOf = (id, n) => (n > 0 ? priceCuts(model.options, { [id]: n }).per[id].cost : 0);
   let cur = base, stop = null, price = 0;
   while (!stop) {
@@ -159,16 +176,87 @@ export function accelSequence(model, rows, { step = '1', target = null, cal = nu
       if (locked.has(r.id)) continue;
       const u = used[r.id] || 0, inc = stepSizes(model.options[r.id], r.cap, step).find(x => x > u);
       if (inc == null) continue;
-      const m = model.measure({ ...used, [r.id]: inc }, false), gain = m.ok ? cur.wd - m.wd : 0;
+      const m = model.measure({ ...used, [r.id]: inc }, false), gain = gainOf(cur, m);
       if (gain <= 0) { locked.set(r.id, { id: r.id, from: u + 1, to: r.cap }); continue; }
-      const a = costOf(r.id, u), b = costOf(r.id, inc), cost = a == null || b == null ? null : b - a, score = cost == null ? Infinity : cost / gain;
-      if (!best || score < best.score) best = { r, inc, m, gain, cost, score, u };
+      const a = costOf(r.id, u), b = costOf(r.id, inc), cost = a == null || b == null ? null : b - a;
+      const score = rank === 'days' ? -gain : (cost == null ? Infinity : cost / gain);
+      const longer = rank === 'days' && best && score === best.score && (r.rem || 0) > (best.r.rem || 0);
+      if (!best || score < best.score || longer) best = { r, inc, m, gain, cost, score, u };
     }
     if (!best) { stop = locked.size ? 'lock' : 'exhausted'; break; }
     used[best.r.id] = best.inc; cur = best.m; price = price == null || best.cost == null ? null : price + best.cost;
     steps.push({ n: steps.length + 1, id: best.r.id, cut: best.inc - best.u, total: best.inc, cost: best.cost, gain: best.gain, wd: cur.wd, end: cur.end });
   }
   return { steps, stop, locked: [...locked.values()], cuts: used, price, from: base.end, to: cur.end };
+}
+
+/** Group of each activity: its WBS when the schedule has any, otherwise its first activity-code value (ext.F16.codes).
+ *  → { by: 'wbs' | 'code' | null, of: { activityId: groupKey } } */
+export function accelGroups(project) {
+  const acts = (project && project.activities) || [];
+  if (acts.some(a => a.wbs)) return { by: 'wbs', of: Object.fromEntries(acts.filter(a => a.wbs).map(a => [a.id, String(a.wbs)])) };
+  const codes = project && project.ext && project.ext.F16 && project.ext.F16.codes;
+  const of = {};
+  if (codes) for (const a of acts) {
+    const c = codes[a.id];
+    if (!c || typeof c !== 'object') continue;
+    const v = Object.values(c).find(x => x != null && String(x) !== '');
+    if (v != null) of[a.id] = String(v);
+  }
+  return { by: Object.keys(of).length ? 'code' : null, of };
+}
+const groupCap = (rem, pct) => Math.floor(rem * Number(pct) / 100 + 1e-9);
+/** Row caps after caps = { groupKey: maxPct }. A blank caps object leaves every row cap alone. */
+function applyGroupCaps(project, rows, caps) {
+  if (!caps || !Object.keys(caps).length) return rows.map(r => ({ ...r }));
+  const g = accelGroups(project), map = new Map((project.activities || []).map(a => [a.id, a]));
+  return rows.map(r => {
+    const pct = caps[g.of[r.id]];
+    if (pct == null || !(Number(pct) >= 0)) return { ...r };
+    const a = map.get(r.id), rem = a ? remOf(a) : (r.rem || 0);
+    return { ...r, rem: r.rem ?? rem, cap: Math.min(r.cap, Math.max(0, groupCap(rem, pct))) };
+  });
+}
+/** Activities whose duration drives endId. Cap is the crash-option days, or rem − 1 when the activity has none.
+ *  Hard constraints and completed work stay out. Activities with no crash cost stay in. */
+export function goalRows(project, cpm, endId, inputs) {
+  const net = drivingNet(project, cpm, endId), opts = optionsFor(project, inputs || {}), rows = [];
+  for (const a of project.activities) {
+    if (a.status === 'Complete' || a.kind === 'LOE' || a.kind === 'WBS' || pinned(a) || !net.durOn.has(a.id)) continue;
+    const rem = remOf(a);
+    if (!(rem > 0)) continue;
+    const own = opts[a.id];
+    const cap = own && own.length ? Math.max(0, Math.min(own.reduce((t, o) => t + o.cap, 0), rem - 1)) : Math.max(0, rem - 1);
+    if (cap > 0) rows.push({ id: a.id, name: a.name, rem, cap });
+  }
+  return rows;
+}
+const rowPriced = (model, id) => (model.options[id] || []).some(o => o.slope > 0 || (o.total != null && o.total >= 0));
+/** Targeted optimization (G33, ALICE TO-01 to TO-04).
+ *  goal = { kind: 'finish' | 'milestone', id, target } — target is an exclusive day index.
+ *  caps = { groupKey: maxPct } — largest share of remaining duration a group may lose. Omit for no limit.
+ *  → { reached, status: 'reached' | 'not reached', daysGained, addedCost, note, activities: [{ id, name, cut, cost }], steps, stop, cuts, from, to }
+ *  note is 'no cost data, ranked by days' when no activity has a crash cost. */
+export function targetedOptimize(model, project, rows, { goal, caps = null, step = '1', cal = null } = {}) {
+  const byId = new Map((project.activities || []).map(a => [a.id, a]));
+  const capped = applyGroupCaps(project, rows, caps).map(r => {
+    const a = byId.get(r.id);
+    return { ...r, name: r.name || (a && a.name) || r.id, rem: r.rem ?? (a ? remOf(a) : 0) };
+  });
+  const priced = capped.some(r => rowPriced(model, r.id));
+  const seq = accelSequence(model, capped, { step, cal, goal, rank: priced ? 'cost' : 'days' });
+  const order = [];
+  for (const s of seq.steps) if (!order.includes(s.id)) order.push(s.id);
+  const activities = order.map(id => {
+    const pr = priceCuts(model.options, { [id]: seq.cuts[id] }).per[id];
+    return { id, name: (capped.find(r => r.id === id) || {}).name || id, cut: seq.cuts[id], cost: pr ? pr.cost : null };
+  });
+  const reached = seq.stop === 'target';
+  return {
+    reached, status: reached ? 'reached' : 'not reached', daysGained: seq.steps.reduce((t, s) => t + s.gain, 0),
+    addedCost: priced ? seq.price : null, note: priced ? null : 'no cost data, ranked by days',
+    activities, steps: seq.steps, stop: seq.stop, cuts: seq.cuts, from: seq.from, to: seq.to,
+  };
 }
 
 /** Change-log preview rows for a plan: remaining duration before and after, the measure and its price. */
