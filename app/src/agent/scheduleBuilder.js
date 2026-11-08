@@ -7,6 +7,7 @@ import en from '../i18n/en.js';
 import id from '../i18n/id.js';
 import { fmt } from '../i18n/index.js';
 import { isoAddDays as addDays } from '../util/dates.js'; // CODE-17
+import { packById, detectIndustry } from './industry/index.js';
 
 const TABLES = { en, id };
 /** String in the builder's own language (the language the planner writes in), English per missing key. */
@@ -94,9 +95,12 @@ const SAMPLE = [
   ['A110', ['Testing and commissioning', 'Uji dan komisioning'], 4, 3, ['A100'], ['mep', 2], null, 5000],
   ['A120', ['Handover', 'Serah terima'], 4, 0, ['A110'], null, null, 0],
 ];
-/** Sample schedule spec for the answers (no model): same shape a model must return. */
+/** The industry pack the answers describe (description, type, location, milestones), or null. */
+export const packOf = (answers) => packById(detectIndustry(['describe', 'type', 'location', 'milestones'].map(k => answers[k] || '').join(' . ')));
+/** Sample schedule spec for the answers (no model): same shape a model must return. A matching industry pack gives its reference schedule and calendar. */
 export function mockSpec(answers, lang = 'en') {
-  const L = lang === 'id' ? 1 : 0;
+  const L = lang === 'id' ? 1 : 0, pack = packOf(answers);
+  if (pack) return trimToDetail({ ...structuredClone(pack.reference.spec), name: projectName(answers, lang), workdays: pack.calendar.workdays }, answers.detail);
   return trimToDetail({
     name: projectName(answers, lang),
     workdays: workdaysOf(answers),
