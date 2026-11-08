@@ -57,6 +57,8 @@ const SEQUENCES = [
   ['gasIn', 'inService'],
 ];
 
+const MILESTONES = ['ntp', 'mechCompletion', 'inService'];
+
 const ACTS = [
   { id: 'M0', name: 'Notice to proceed', wbs: 'Project milestones', dur: 0, preds: [] },
   { id: 'E10', name: 'Route survey, permits and land access', wbs: 'Engineering and permits', dur: 90, preds: ['M0'] },
@@ -98,7 +100,7 @@ export default {
   calendar: { workdays: 6, hoursPerDay: 10, note: 'pipeline spreads work six days of ten-hour shifts; wet season and landowner restrictions are held as calendar exceptions, and the spread rate in kilometres per day sets the durations of the linear crews' },
   concepts: CONCEPTS,
   sequences: SEQUENCES,
-  milestones: ['ntp', 'mechCompletion', 'inService'],
+  milestones: MILESTONES,
   resources: [
     { name: 'Drilling rig', kind: 'equipment', exclusive: true },
     { name: 'Hydrotest pump spread', kind: 'equipment', exclusive: true },
@@ -120,7 +122,7 @@ export default {
     planner: {
       concepts: CONCEPTS,
       sequences: SEQUENCES,
-      milestones: ['ntp', 'mechCompletion', 'inService'],
+      milestones: MILESTONES,
       vessels: [],
       exclusive: ['Drilling rig'],
       critical: ['pipeProcurement', 'stringing', 'welding', 'ndt', 'coating', 'lowering', 'backfill', 'hydrotest', 'tieIns', 'mechCompletion', 'gasIn', 'inService'],
