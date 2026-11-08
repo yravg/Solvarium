@@ -26,6 +26,8 @@ export const RELEASES = [
       t('agent', 'agent-build', 'Click Build a schedule and describe an offshore jacket or a 12-storey tower.')),
     e('SKI-02', 'new', 'Development projects', 'The Development shelf on Projects holds a real project for every Skedy scenario: run it and see each planning step, save the run, open it in the Gantt, and run a weekly or monthly update with its narrative. The update cycle also works on your own projects.',
       t('projects', 'home-shelf-development', 'Open the Development shelf and pick a scenario project.')),
+    e('SKI-03', 'new', 'Explore scenarios', 'Find solutions for a project\'s what-ifs (second vessel, overtime, saturate all resources), see them as time against cost, click a point to compare it with the base plan, or describe your own scenario in a sentence.',
+      t('projects', 'home-shelf-development', 'Open a Development project such as DEV-TOPSIDE and press Find solutions.')),
   ] },
   { id: 'research', date: '2026-11-08', title: 'Research add-in', entries: [
     e('R-01', 'soon', 'Research add-in (coming soon)', 'A new Research add-in in the Add-ins store lists the research engines on their way: multi-objective scheduling, a nature-inspired search and a hybrid of the two. Nothing runs yet. The old algorithm names are gone from the Models tab.',
