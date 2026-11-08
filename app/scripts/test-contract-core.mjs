@@ -34,8 +34,8 @@ eq('iso: same day = 0', row(exposureFor({ milestones: [iso], forecast: { W: '202
 
 // ---- period + scenario
 const cyc = () => [{ label: 'P1', finish: { current: '2024-07-17' } }, { label: 'P2', finish: { current: '2024-07-22' } }];
-const per = exposureByPeriod([], iso, undefined, cyc);
-eq('by period', per.map((p) => [p.label, p.row.daysLate, p.row.exposure]), [['P1', 2, 200], ['P2', 5, 500]]);
+const per = exposureByPeriod([], { ...iso, whole: true }, undefined, cyc);
+eq('by period', per.map((p) => [p.label, p.rows[0].daysLate, p.rows[0].exposure]), [['P1', 2, 200], ['P2', 5, 500]]);
 const sc = exposureByScenario([{ name: 'Base', forecast: { M1: 100 } }, { name: 'Slip', forecast: { M1: 104 } }], [M()]);
 eq('by scenario', sc.map((s) => [s.name, s.total]), [['Base', 0], ['Slip', 4000]]);
 
