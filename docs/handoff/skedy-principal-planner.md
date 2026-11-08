@@ -10,16 +10,17 @@ Roadmap: [../roadmap/skedy-principal-planner.md](../roadmap/skedy-principal-plan
 | P2 Planner checks | done | b495ae014, 15fd14ed7: all three references 100, sample builder 44, 8 mutations each drop exactly one check |
 | P3 Workflow runner | done | `app/src/agent/workflow/scenarioRun.js`, `node scripts/test-skedy-offshore.mjs` (floors in `skedy-offshore.floors.json`) |
 | P4 Live-model probe | done | `app/scripts/probe-skedy-offshore-model.mjs` (local, not CI; worker commit 0fa0df4c2). Results below |
-| P5 Gap fixes | in progress | worker sk-p5 (branch sk/p5): rule parser G2 shorthand + G3 head-word scope; agent.js / models.js taken over from ag-skedy with owner OK 2026-11-08 (ag/skedy must rebase onto main before merging) |
-| P6 Report | open | after B4 / C2 |
+| P5 Gap fixes | done | a2ece13b4, 42f78f9cf, e1f572d4c (merge 4a0d0f4d6): shorthand expands on the edit path only; `test:skedy-p5`; BUILDER ratchet 64 |
+| P6 Report | done | scorecard https://claude.ai/artifact/NB58nGArNZhb8TWKMwphp1 (stage table, 12 packs, explore, gap table) |
 | B1 Packs core + 4 packs | done | 258b1d3ff, merge 0468d4d40; `test:industry-packs` in CI; follow-up: concepts widened to real planner wording (sk-packs-a) |
-| B2 8 more packs | in progress | a00387ee3 on sk/packs-b, wiring into index.js after B1 |
-| B3 Plugin + CLI | in progress | worker sk-plugin (branch sk/plugin): `plugins/skedy/`, `app/scripts/skedy.mjs`, `build-skedy-plugin.mjs` |
-| B4 App uses packs | in progress | worker sk-b4 (branch sk/b4): builder industry template (G1), prompt (G9), DCMA industry scheme (G5), CP test (G4) |
+| B2 8 more packs | done | a00387ee3; second planner review fixes d1a262263 (merge 34bbcb252): every reference 100, ≤ 35 acts |
+| B3 Plugin + CLI | done | 6e37fd6c6, cacebb057; `node scripts/build-skedy-plugin.mjs --check` (15 files from 12 packs); zip `E:/dev/yra-plugins/skedy.zip` |
+| B4 App uses packs | done | 3ce0f9734, a10890b88; builder sample 89-100 per pack (`test:skedy-b4`); BUILDER ratchet re-baselined 217 -> 49 by owner, now 64 |
 | C1 Update cycle | done | 004ecb76f; `test:skedy-updates` on the five 1 km road versions |
-| C2 Development folder | in progress | worker sk-devfolder (branch sk/devfolder) |
+| C2 Development folder | done | cc61ee0ce, 20c55c169, d0e6ac433: 16 projects on Projects home, run panel, saved runs, update cycle; `test:devfolder-ui` (CI e2e) |
 | C3 Jev judge | done | 3bb742ce0; `test:jev-scope` in CI; live offshore 1 right / 0 wrong / 3 abstain |
 | C4 Real-data probe | done | 64f391a19 `probe-skedy-real.mjs` (local, gitignored paths). Findings: real offshore wording leaves half the pack concepts unmatched; DCMA #12 fails on the real schedule too |
+| C5 Explore scenarios | done | 019fe54ff, 358d6846b, fe5c2ea2a: what-ifs, 10-12 solutions each, time vs cost scatter in the Development run panel; `test:skedy-explore` |
 
 Worker rules learned 2026-11-08: worktrees on E (`E:/devSchedule/wt-sk-*`) with their own `npm ci --cache /e/npm-cache`; never junction node_modules (a `git worktree remove --force` deleted through it); no OpenCode workers for now (its DB filled C:); workers never `git stash` (the stash list is shared).
 
@@ -45,11 +46,19 @@ See roadmap: Phase B shape, use of the real schedule as a local fixture, industr
 
 ## Known failures
 
-None from this work yet.
+None from this work. Pre-existing fast-gate failures owned elsewhere: analysis-reports, analysis-i18n, help, ws-c10, engine-rs, acumen-risk-golden (uncommitted edit of another session).
+
+## Open gaps (2026-11-08)
+
+- DCMA #12 fails on the real P6 export (C4 probe): print the picked activity's float, links and constraints locally before judging.
+- reuse-topside review 17/18: high float 13.5 % (engineering and procurement chains not tied to need dates).
+- Clause numbers flagged verify in `contracts.js` (NEC4 63.5, A201 15.1.3, JCT master programme): confirm before the Contract tab shows them.
+- Plugin pressure scenarios (`plugins/skedy/tests/pressure-scenarios.md`) not run yet.
+- Standards deferred until titles are confirmed: ASME PTC 46, IEC 61400-22, EN 50600, TIA-942.
 
 ## Next step
 
-P2 and P4 by workers (briefs in the session that started this file; checkpoint `.checkpoints/<worker>.md` in each worktree), then P3.
+Run the plugin pressure scenarios with a fresh session; then the DCMA #12 local probe print. Contract tab work is its own feature: `docs/handoff/contract-tab.md` (lead session on branch `ct/contract-tab`).
 
 ## P3 stage table (passes / total, 2026-11-08)
 
