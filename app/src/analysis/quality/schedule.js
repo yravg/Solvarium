@@ -89,20 +89,15 @@ export function criticalPathTest(s, delay = 10) {
   if (!s.cpm) return null;
   const pool = s.acts.filter(a => a.crit && a.dur > 0 && a.status === 'NotStart' && !a.loe)
     .sort((x, y) => x.es - y.es || x.tf - y.tf || (x.id < y.id ? -1 : 1));
-  if (!pool.length) return { id: null, delay, finishShift: 0, actShift: 0, pass: false };
-  // A critical activity can be held by something else (an SS link, a fixed date on a successor): delaying it moves nothing and says nothing about the path.
-  // Try the critical activities in order and report the first whose delay moves the finish; none does = the first one's result.
-  // shortcut: at most 8 tries, one CPM each; raise it if a schedule needs more than eight held critical activities before a driving one.
-  const run = (cand) => {
-    const re = cpmWithCalc(s.project, solveCPM, { durOverride: { [cand.id]: cand.dur + delay } }); // with the calculation options of the CPM it is compared with (audit v2 D1)
-    if (!re.ok) return { id: cand.id, delay, finishShift: 0, actShift: 0, pass: false, unitCal: cand.calId };
-    const finishShift = signedWd(cand.cal, s.makespan, re.makespan);
-    const actShift = signedWd(cand.cal, s.cpm.EF[cand.id], re.EF[cand.id]);
-    return { id: cand.id, name: cand.name, delay, finishShift, actShift, unitCal: cand.calId, pass: finishShift > 0 && finishShift === actShift };
-  };
-  const first = run(pool[0]);
-  for (const cand of first.pass ? [] : pool.slice(1, 8)) { const t = run(cand); if (t.pass) return t; }
-  return first;
+  // A critical activity whose critical successors all hang off its start (SS / SF) is not moved by a later finish: test the earliest one whose finish drives.
+  const startDriven = a => { const out = s.links.filter(l => l.from === a.id && (s.byId.get(l.to) || {}).crit); return out.length > 0 && out.every(l => l.type === 'SS' || l.type === 'SF'); };
+  const cand = pool.find(a => !startDriven(a)) || pool[0];
+  if (!cand) return { id: null, delay, finishShift: 0, actShift: 0, pass: false };
+  const re = cpmWithCalc(s.project, solveCPM, { durOverride: { [cand.id]: cand.dur + delay } }); // with the calculation options of the CPM it is compared with (audit v2 D1)
+  if (!re.ok) return { id: cand.id, delay, finishShift: 0, actShift: 0, pass: false, unitCal: cand.calId };
+  const finishShift = signedWd(cand.cal, s.makespan, re.makespan);
+  const actShift = signedWd(cand.cal, s.cpm.EF[cand.id], re.EF[cand.id]);
+  return { id: cand.id, name: cand.name, delay, finishShift, actShift, unitCal: cand.calId, pass: finishShift > 0 && finishShift === actShift };
 }
 
 /** Critical path test on the minute-resolution analysis CPM (parity/api analysisDates output), gated on P6 parity:
