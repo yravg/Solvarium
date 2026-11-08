@@ -17,5 +17,5 @@ Roadmap: `docs/roadmap/contract-tab.md`. PRD: `docs/requirements/contract-tab.pr
 | CT-11 merge, deploy | open (deploy needs owner go) | |
 
 Open questions for the owner: PRD section 8 (Q1 to Q4).
-Known: most clause numbers are "verify" (research read commentary, not form text). Research corrected the brief: FIDIC Delay Damages is 8.7 (2017 and 1999), EoT 8.4, rate of progress 8.6; `contracts.js` has 8.8 / 8.5 / 8.7 for 2017. The marine charter weather standby correction is unconfirmed.
+Known: most clause numbers are "verify" (research read commentary, not form text). FIDIC numbering (Skedy lead review): 1999 = 8.4 EoT, 8.6 rate of progress, 8.7 Delay Damages; 2017 = 8.4 Advance Warning, 8.5 EoT, 8.7 rate of progress, 8.8 Delay Damages. The first research draft mixed editions and is fixed. Q1-Q4 have lead defaults (PRD s8). sk-packs-a is editing `contracts.js`; send patches to the Skedy lead, read main after it lands. The marine charter weather standby correction is unconfirmed.
 Next step: send the Skedy lead the `contracts.js` patch list; start the CT-02 canvas and the CT-03 / CT-04 workers.
