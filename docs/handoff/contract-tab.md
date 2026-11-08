@@ -5,7 +5,7 @@ Roadmap: `docs/roadmap/contract-tab.md`. PRD: `docs/requirements/contract-tab.pr
 | Step | State | Evidence |
 |---|---|---|
 | CT-01 research, audit, PRD, roadmap | done | committed 2026-11-08 |
-| CT-02 canvas | open | |
+| CT-02 canvas | done | https://claude.ai/artifact/DtX5tgDsSAEFih8JSYKAWh (13 boards, 20 states, private); docs/design/contract-canvas/. Not viewed: boards CT04, CT05, CT06, CT08; live artifact asset loading. Ribbon, rail icon, dark theme are approximations. |
 | CT-03 pure core | done | 3437bd9b3; test:contract-core 31 cases pass (lead re-ran) |
 | CT-04 data | done | bcef71062; test:contract-data 143 pass (lead re-ran); test was written first but not run failing first |
 | CT-05 Exhibit C per form | done as data (scheduleReq.js exhibitCFor, 9 auto + 5 manual + 2 submissions per form); screen in CT-07 | bcef71062 |
