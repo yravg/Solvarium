@@ -1,0 +1,66 @@
+// G31: XER re-import into the open schedule. Same preview shape as the MSP card (F16Msp). Nothing is written here.
+import React from 'react';
+import * as X from '../logic/xerSync.js';
+import { Chip, Btn, Sec, Check, Kpi, Callout } from './c07kit.jsx';
+import { tipProps } from './c10kit.jsx';
+import './imex.css';
+
+const WHY = { 'dup-file': 'xs_why_dup_file', 'dup-open': 'xs_why_dup_open' };
+
+export default function F16Xer({ api, A, st, setSt, onImport, onCancel, importOff, viewer }) {
+  const t = (k, v) => api.t('ws.imx.' + k, v);
+  const cur = api.project && api.project();
+  const [more, setMore] = React.useState(false);
+  const view = React.useMemo(() => X.preview(cur, (A && A.project) || { activities: [] }), [cur, A]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!cur || view.state === 'no-project') return null;
+  if (A && !A.ok && A.error) return <div data-testid="f16-xer-card"><Callout kind="bad" testid="xs-error">{A.error}</Callout></div>;
+  const plan = view.plan, rows = (plan && plan.rows) || [], shown = rows.slice(0, more ? 200 : 4);
+  const off = importOff || viewer || view.state === 'empty' || view.state === 'conflicts';
+  const nAct = (A && A.counts && A.counts.activities) || rows.length;
+  const chip = (r) => r.state === 'matched'
+    ? <Chip kind="good">{t('xs_matched') + ' · ' + t(r.by === 'wbsname' ? 'xs_by_wbs' : 'xs_by_id')}</Chip>
+    : <Chip kind={r.state === 'conflict' ? 'warn' : 'info'}>{(r.state === 'conflict' ? t('xs_row_conflict') : t('xs_row_new')) + (r.reason && WHY[r.reason] ? ': ' + t(WHY[r.reason]) : '')}</Chip>;
+  return (
+    <div data-testid="f16-xer-card">
+      <div className="imx-mm-head"><span className="imx-ell">{t('xs_head', { file: A.name || '', n: nAct, p: cur.name || '' })}</span><Chip kind="info" testid="xs-chip">{t('mm_chip')}</Chip></div>
+      {view.state === 'empty' ? <Callout kind="bad" testid="xs-empty">{t('xs_empty')}</Callout> : null}
+      {view.state === 'conflicts' ? <Callout kind="bad" testid="xs-all">{t('xs_all')}</Callout> : null}
+      {view.state === 'ready' || view.state === 'conflicts' ? (
+        <>
+          <Sec title={t('xs_h')} testid="xs-s1">
+            <div className="c7-note">{t('xs_note')}</div>
+            <Check checked={st.keep !== false} onChange={v => setSt(s => ({ ...s, keep: v }))} label={t('xs_keep')} sub={t('xs_keep_s')} testid="xs-keep" />
+            <div className="c7-note" data-testid="xs-kept">{t('xs_kept')}</div>
+            {st.keep === false ? <div className="c7-note" data-testid="xs-absent-note">{t('xs_drop')}</div> : null}
+            {rows.length ? (
+              <div className="imx-box c7-scroll"><div className="c4-muted imx-box-h">{t('mm_cap', { a: shown.length, b: rows.length })}</div>
+                <table className="c7-tbl" data-testid="xs-preview">
+                  <thead><tr><th>{t('xs_c_id')}</th><th>{t('xs_c_wbs')}</th><th>{t('xs_c_task')}</th><th>{t('xs_c_match')}</th><th>{t('xs_c_open')}</th></tr></thead>
+                  <tbody>{shown.map((r, i) => (
+                    <tr key={i + ':' + r.act} data-testid={'xs-row-' + r.act + '-' + r.state}>
+                      <td className="c7-mono">{r.act}</td><td className="c7-mono">{r.wbs}</td><td>{r.name}</td><td>{chip(r)}</td><td className="c7-mono">{r.state === 'conflict' ? '' : r.target}</td>
+                    </tr>))}</tbody>
+                </table></div>
+            ) : null}
+          </Sec>
+          <Sec title={t('mm_h3')} kind={plan.counts.conflicts ? 'warn' : ''} testid="xs-s3">
+            <div className="c7-kpis imx-mm-tiles">
+              <Kpi label={t('xs_matched')} value={plan.counts.matched} testid="xs-n-matched" />
+              <Kpi label={t('mm_new')} value={plan.counts.new} testid="xs-n-new" />
+              <Kpi label={t('mm_absent')} value={plan.counts.absent} sub={t('mm_absent_sub')} testid="xs-n-absent" />
+              <Kpi label={t('mm_conflicts')} value={plan.counts.conflicts} testid="xs-n-conflicts" />
+            </div>
+          </Sec>
+        </>
+      ) : null}
+      <div className="imx-foot3" data-testid="xs-foot">
+        <div className="imx-acts">
+          <Btn kind="primary" onClick={onImport} disabled={off} title={viewer ? t('mm_viewer') : undefined} data-testid="xs-import">{t('mm_import', { n: nAct })}</Btn>
+          <Btn onClick={() => setMore(m => !m)} disabled={rows.length <= 4} data-testid="xs-more" {...tipProps('ws.imx.tip_mm_more')}>{more ? t('mm_fewer') : t('mm_preview')}</Btn>
+          <Btn onClick={onCancel} data-testid="xs-cancel">{t('cancel')}</Btn>
+        </div>
+        {viewer ? <Callout kind="warn lock" testid="xs-viewer">{t('mm_viewer')}</Callout> : null}
+      </div>
+    </div>
+  );
+}
