@@ -133,10 +133,11 @@ export function builderPrompt(answers, lang, seed = 1) {
     cols.includes('materials') ? '"materials":[{"name":"Concrete","qty":40,"unit":"m3"}]' : null,
     cols.includes('cost') ? '"cost":28000' : null,
   ].filter(Boolean);
+  const pack = packOf(answers);
   const system = [
-    'You build construction project schedules. Reply with ONE JSON object and nothing else: no prose, no code fence, no tool call.',
-    'Shape: {"name":"...","workdays":5,"wbs":["..."],"activities":[{"id":"A10","name":"...","wbs":"...","dur":5,"preds":["A5"]' + (extra.length ? ',' + extra.join(',') : '') + '}]}',
-    'Rules: ids are unique; dur is a whole number of working days (0 for milestones); preds lists ids of this schedule (finish-to-start).',
+    'You build ' + (pack ? pack.label.split(' (')[0].toLowerCase() : 'construction') + ' project schedules. Reply with ONE JSON object and nothing else: no prose, no code fence, no tool call.',
+    'Shape: {"name":"...","workdays":' + (pack ? pack.calendar.workdays : workdaysOf(answers)) + ',"wbs":["..."],"activities":[{"id":"A10","name":"...","wbs":"...","dur":5,"preds":["A5"]' + (extra.length ? ',' + extra.join(',') : '') + '}]}',
+    'Rules: ids are unique; dur is a whole number of working days (0 for milestones); preds lists ids of this schedule (finish-to-start), or {"id":"A5","type":"SS"|"FF","lag":0} for a start-to-start or finish-to-finish link (lag in working days).',
     'Exactly one activity has no preds (the start milestone) and exactly one has no successor (the finish milestone); every other activity has at least one predecessor and one successor. No loops.',
     'Keep what the description states: "start" / "finish" (YYYY-MM-DD) when it dates an activity, "constraint":{"type":"SNET","date":"YYYY-MM-DD"} (SNET SNLT FNET FNLT MSO MFO) for a fixed date, top-level "caps":{"Concrete crew":4} for a limit on a resource, "source":{"doc":"...","page":3,"table":"2"} when it comes from a document.',
     'Use the key milestones and leave out what the planner excludes. 8 to 40 activities.',

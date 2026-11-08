@@ -4,7 +4,7 @@
 // Run: node scripts/test-skedy-b4.mjs
 import * as E from '../src/engine/engine.js';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
-import { generate } from '../src/agent/scheduleBuilder.js';
+import { generate, builderPrompt, parseReply } from '../src/agent/scheduleBuilder.js';
 import { plannerReview } from '../src/agent/plannerChecks.js';
 import { INDUSTRY_PACKS } from '../src/agent/industry/index.js';
 import { OFFSHORE_SCENARIOS } from '../src/agent/samples/offshoreScenarios.js';
@@ -31,6 +31,22 @@ for (const s of OFFSHORE_SCENARIOS) {
 {
   const got = await generate({ schedule, answers: { describe: 'Warehouse for a logistics firm', detail: 'resources' }, lang: 'en', today: TODAY });
   check('no pack matches: the warehouse sample, unchanged', got.spec.activities.length === 12 && got.spec.workdays === 5);
+}
+
+// ---------- G9: the builder prompt is industry-aware ----------
+console.log('\nG9 builder prompt');
+for (const p of INDUSTRY_PACKS) {
+  const { system } = builderPrompt(p.reference.answers, 'en');
+  check(`${p.id}: prompt names "${p.label.split(' (')[0]}" and workdays ${p.calendar.workdays}`, system.includes(p.label.split(' (')[0].toLowerCase()) && system.includes('"workdays":' + p.calendar.workdays));
+}
+{
+  const { system } = builderPrompt({ describe: 'Warehouse', detail: 'activities' }, 'en');
+  check('no pack: construction, workdays 5', system.includes('construction project schedules') && system.includes('"workdays":5'));
+  check('prompt allows SS and FF links with a lag, reply format stays strict', /"type":"SS"|"FF"/.test(system) && /ONE JSON object/.test(system));
+  const spec = parseReply({ text: JSON.stringify({ name: 'x', activities: [{ id: 'A', name: 'a', dur: 1, preds: [] }, { id: 'B', name: 'b', dur: 1, preds: [{ id: 'A', type: 'SS', lag: 2 }] }] }) });
+  const r = (await generate({ schedule, answers: { describe: 'Warehouse', start: TODAY, detail: 'activities' }, lang: 'en', chat: async () => ({ toolArgs: spec }), modelId: 'ss', today: TODAY }));
+  const b = r.project.activities.find(a => a.id === 'B');
+  check('parseReply and checkSpec accept an SS pred with a lag', !r.problems.length && JSON.stringify(b.preds).includes('SS'), JSON.stringify(b.preds));
 }
 
 if (fail) { console.log(`\nFAILED ${fail} check(s)`); process.exit(1); }
