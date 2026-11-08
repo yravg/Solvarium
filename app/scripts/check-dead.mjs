@@ -34,6 +34,21 @@ export const KEEP = {
   'src/workspace/logic/opc.js':'IMP-005 OPC connector contract + stub; partial until an OPC tenant exists (test-ws-pls)',
   'src/agent/evalset.realworld.js': 'SKA S1 real-world eval corpus; run by scripts/test-agent-realworld.mjs and the ratchet (test-agent-ratchet via lib-ska-sets), never the page',
   'src/agent/samples/builderBriefs.js': 'SKA S5 golden builder briefs (synthetic); scripts/test-builder-accuracy.mjs and lib-builder-ratchet hold it',
+  'src/agent/industry/index.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
+  'src/agent/industry/contracts.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
+  'src/agent/industry/standards.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
+  'src/agent/industry/offshore-oil-gas.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
+  'src/agent/industry/building.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
+  'src/agent/industry/road.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
+  'src/agent/industry/bridge.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
+  'src/agent/industry/rail.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
+  'src/agent/industry/power-plant.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
+  'src/agent/industry/renewables.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
+  'src/agent/industry/process-plant.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
+  'src/agent/industry/turnaround.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
+  'src/agent/industry/mining.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
+  'src/agent/industry/pipeline.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
+  'src/agent/industry/data-centre.js': 'industry packs, wired in B4 (docs/roadmap/skedy-principal-planner.md); scripts/test-industry-packs.mjs holds it',
 };
 // Dead exports kept on purpose ('<file>:<name>').
 export const KEEP_EXPORTS = new Set([]);
