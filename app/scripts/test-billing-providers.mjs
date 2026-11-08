@@ -33,10 +33,10 @@ const tmpKeys = { XENDIT_SECRET_KEY: 'test-xendit-secret', XENDIT_WEBHOOK_TOKEN:
 // A transport that records every call and answers from a table keyed by "METHOD /path".
 const recorder = (answers) => { const calls = []; const t = async (url, o) => { const u = new URL(url); calls.push({ method: o.method, host: u.origin, path: u.pathname, headers: o.headers, body: o.body ? JSON.parse(o.body) : null }); const a = answers[o.method + ' ' + u.pathname]; return typeof a === 'function' ? a(o) : a || { status: 404, json: { error: 'unexpected' } }; }; t.calls = calls; return t; };
 
-console.log('plans: one price per currency, both DRAFT (D4 open)');
+console.log('plans: one price per currency, both final (D4 closed 2026-11-08)');
 {
   ok(priceFor('pro', 'USD').amount === 29 && priceFor('pro', 'IDR').amount === 399000, 'Pro: USD 29 and IDR 399,000 a month');
-  ok(priceFor('pro', 'USD').draft && priceFor('pro', 'IDR').draft && PLANS.pro.draft, 'both prices are flagged draft');
+  ok(!priceFor('pro', 'USD').draft && !priceFor('pro', 'IDR').draft && !PLANS.pro.draft, 'neither price is flagged draft');
   ok(PLANS.pro.price === 29 && PLANS.pro.currency === 'USD', 'the single-price fields keep the USD default for older callers');
   ok(priceFor('pro', 'EUR') === null && priceFor('team', 'USD') === null, 'no price for an unlisted currency or a tier that is not on sale');
   ok(currencyForCountry('ID') === 'IDR' && currencyForCountry('id') === 'IDR' && ['US', 'SG', 'DE', '', null, 'XX'].every(c => currencyForCountry(c) === 'USD'), 'country ID bills in IDR, every other country (or none) in USD');
@@ -239,8 +239,8 @@ console.log('startCheckout: provider chosen per checkout');
   const args = { accountId: 1, email: 'a@b.co', termsVersion: 'terms@1' };
   const id = await startCheckout(tmpKeys, { ...args, country: 'ID' }, { transport: t });
   const us = await startCheckout(tmpKeys, { ...args, country: 'US' }, { transport: t });
-  ok(id.provider === 'xendit' && id.currency === 'IDR' && id.amountCents === 39900000 && id.draft && id.mode === 'test', 'Indonesia: Xendit, IDR 399,000, draft');
-  ok(us.provider === 'paddle' && us.currency === 'USD' && us.amountCents === 2900 && us.draft && us.mode === 'test', 'elsewhere: Paddle, USD 29, draft, test mode (PADDLE_ENV unset = sandbox)');
+  ok(id.provider === 'xendit' && id.currency === 'IDR' && id.amountCents === 39900000 && !id.draft && id.mode === 'test', 'Indonesia: Xendit, IDR 399,000, draft');
+  ok(us.provider === 'paddle' && us.currency === 'USD' && us.amountCents === 2900 && !us.draft && us.mode === 'test', 'elsewhere: Paddle, USD 29, draft, test mode (PADDLE_ENV unset = sandbox)');
   const sb = await startCheckout({}, { ...args, country: 'ID' }, { transport: t });
   const sbUs = await startCheckout({}, { ...args, country: 'US' }, { transport: t });
   ok(sb.provider === 'sandbox' && sb.currency === 'IDR' && sb.checkoutUrl === null && sbUs.provider === 'sandbox' && sbUs.currency === 'USD' && t.calls.length === 3, 'no keys: sandbox, the price still in the buyer\'s currency, and no request leaves the server');
@@ -282,7 +282,7 @@ console.log('HTTP: quote, checkout and webhook routes');
     const stranger = await signIn('eve@example.com');
 
     const q = await call(P, 'GET', `/api/orgs/${org}/billing/quote?country=ID`, null, ana);
-    ok(q.status === 200 && q.body.provider === 'xendit' && q.body.currency === 'IDR' && q.body.amountCents === 39900000 && q.body.draft, 'quote for ID: Xendit, IDR, draft');
+    ok(q.status === 200 && q.body.provider === 'xendit' && q.body.currency === 'IDR' && q.body.amountCents === 39900000 && !q.body.draft, 'quote for ID: Xendit, IDR, draft');
     const q2 = await call(P, 'GET', `/api/orgs/${org}/billing/quote?country=GB`, null, vi);
     ok(q2.body.provider === 'paddle' && q2.body.currency === 'USD' && q2.body.amountCents === 2900, 'quote for GB (any member): Paddle, USD');
     ok((await call(P, 'GET', `/api/orgs/${org}/billing/quote`, null, stranger)).status === 404 && (await call(P, 'GET', `/api/orgs/${org}/billing`, null)).status === 401, 'a stranger gets 404, no session 401');
