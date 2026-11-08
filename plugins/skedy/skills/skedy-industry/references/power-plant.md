@@ -21,7 +21,7 @@ A power plant planner runs engineering, long-lead procurement, civil works, mech
 - AACE RP 29R-03 - Forensic Schedule Analysis: Choose and name the delay-analysis method (as-planned vs as-built, windows, time impact) and keep the update files that method needs.
 - AACE RP 49R-06 - Identifying the Critical Path: Agree what "critical" means (longest path, total float) before reporting it.
 - DCMA 14-Point Assessment - Schedule quality assessment: Run the 14 checks (missing logic, leads, lags, relationship types, hard constraints, high float, negative float, high duration, invalid dates, resources, missed tasks, critical path test, CPLI, BEI) on every update.
-- ASME B31.1 - Power piping: Plan pressure testing and inspection of steam and boiler piping as gates before mechanical completion and steam blow.
+- ASME B31.1 - Power piping: Plan pressure test and inspection of power and boiler external piping as gates inside the mechanical completion dossier.
 
 ## Scopes
 
@@ -37,20 +37,24 @@ A power plant planner runs engineering, long-lead procurement, civil works, mech
 - procurement: `/procurement/i`
 - gtProcurement: `/gas turbine and generator procurement/i`
 - hrsgProcurement: `/hrsg procurement/i`
+- stProcurement: `/steam turbine and condenser procurement/i`
 - civil: `/site preparation|piling|foundations and civil|intake works/i`
+- stFoundation: `/steam turbine pedestal/i`
 - gtErection: `/gas turbine and generator erection/i`
 - hrsgErection: `/hrsg erection/i`
 - stErection: `/steam turbine and condenser erection/i`
-- stProcurement: `/steam turbine and condenser procurement/i`
 - bopErection: `/balance of plant/i`
 - pressureTest: `/pressure testing/i`
 - electricalInstall: `/electrical and control system installation/i`
 - loopChecking: `/instrumentation and loop checking/i`
+- gasSupply: `/gas supply connection/i`
+- gridConnection: `/grid connection works/i`
 - mechCompletion: `/mechanical completion/i`
-- coldCommissioning: `/cold commissioning|flushing|hydrotest/i`
+- coldCommissioning: `/cold commissioning|flushing/i`
 - firstFire: `/first fire/i`
+- openSync: `/open-cycle gas turbine synchronisation/i`
 - steamBlow: `/steam blow/i`
-- synchronisation: `/synchronisation/i`
+- synchronisation: `/combined-cycle synchronisation/i`
 - reliabilityRun: `/reliability run|performance test/i`
 - cod: `/commercial operation/i`
 
@@ -61,16 +65,20 @@ A power plant planner runs engineering, long-lead procurement, civil works, mech
 - civil then hrsgErection
 - hrsgProcurement then hrsgErection
 - stProcurement then stErection
-- firstFire then steamBlow
-- hrsgErection then bopErection
-- stErection then bopErection
+- stFoundation then stErection
+- bopErection then pressureTest
 - pressureTest then mechCompletion
 - gtErection then mechCompletion
+- stErection then mechCompletion
 - electricalInstall then loopChecking
+- loopChecking then mechCompletion
 - mechCompletion then coldCommissioning
 - coldCommissioning then firstFire
+- gasSupply then firstFire
+- gridConnection then firstFire
+- firstFire then openSync
+- openSync then steamBlow
 - steamBlow then synchronisation
-- firstFire then synchronisation
 - synchronisation then reliabilityRun
 - reliabilityRun then cod
 
@@ -95,7 +103,7 @@ ntp, mechCompletion, cod
 
 - criticalDensityMax: 0.65
 - highFloatDays: 60
-- note: erection and commissioning form one linear chain, so a principal planner expects well over half the activities driving; switchgear and electrical installation are deliberately early and carry two to three months of float before they threaten the sequence
+- note: pack heuristic, adjusted from DCMA default: erection and commissioning form one linear chain, so a principal planner expects well over half the activities driving; switchgear and electrical installation are deliberately early and carry two to three months of float before they threaten the sequence
 
 ## KPIs
 

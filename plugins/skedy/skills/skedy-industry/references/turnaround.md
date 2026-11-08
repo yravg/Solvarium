@@ -21,7 +21,10 @@ A turnaround planner freezes the scope, plans the work packages and orders mater
 - AACE RP 29R-03 - Forensic Schedule Analysis: Choose and name the delay-analysis method (as-planned vs as-built, windows, time impact) and keep the update files that method needs.
 - AACE RP 49R-06 - Identifying the Critical Path: Agree what "critical" means (longest path, total float) before reporting it.
 - DCMA 14-Point Assessment - Schedule quality assessment: Run the 14 checks (missing logic, leads, lags, relationship types, hard constraints, high float, negative float, high duration, invalid dates, resources, missed tasks, critical path test, CPLI, BEI) on every update.
-- ASME B31.3 - Process piping: Plan piping examination, hydrotest and leak test as gates before pre-commissioning and shutdown reinstatement.
+- ASME B31.3 - Process piping: Plan piping examination and pressure tests inside the mechanical completion test packs, before pre-commissioning and before shutdown box-up closes.
+- API 510 - Pressure vessel inspection code: Drive the inspection scope and repair rules for vessels in a turnaround.
+- API 570 - Piping inspection code: Drive the inspection scope and repair rules for process piping in a turnaround.
+- API 580 - Risk-based inspection: Justify which equipment is opened in a turnaround and which stays closed.
 
 ## Scopes
 
@@ -45,7 +48,10 @@ A turnaround planner freezes the scope, plans the work packages and orders mater
 - openUp: `/open vessels|bundle pull/i`
 - cleaning: `/hydroblasting/i`
 - inspection: `/inspection of vessels/i`
-- repair: `/vessel repairs|retube/i`
+- exchangerInspection: `/inspection of exchanger bundles/i`
+- discovery: `/discovery work allowance/i`
+- exchangerRework: `/exchanger bundle rework/i`
+- repair: `/vessel repairs/i`
 - valves: `/valve overhaul/i`
 - tieIns: `/piping replacement and tie-ins/i`
 - ndt: `/ndt/i`
@@ -68,10 +74,14 @@ A turnaround planner freezes the scope, plans the work packages and orders mater
 - isolation then openUp
 - openUp then cleaning
 - cleaning then inspection
-- inspection then repair
+- inspection then discovery
+- exchangerInspection then discovery
+- discovery then repair
+- discovery then exchangerRework
 - isolation then tieIns
 - tieIns then ndt
 - repair then boxUp
+- exchangerRework then boxUp
 - ndt then boxUp
 - valves then boxUp
 - boxUp then leakTest
@@ -99,7 +109,7 @@ scopeFreeze, sdStart, onStream
 
 - criticalDensityMax: 0.65
 - highFloatDays: 90
-- note: the shutdown is one tight chain so well over half the shutdown activities drive; procurement and pre-fabrication are allowed high float because they finish long before the shutdown start
+- note: pack heuristic, adjusted from DCMA default: the shutdown is one tight chain so well over half the shutdown activities drive; procurement and pre-fabrication are allowed high float because they finish long before the shutdown start
 
 ## KPIs
 
