@@ -11,11 +11,11 @@ let fails = 0;
 const ok = (c, m) => { if (!c) fails++; console.log((c ? 'PASS  ' : 'FAIL  ') + m); };
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + (JSON.stringify(a) === JSON.stringify(b) ? '' : ' :: got ' + JSON.stringify(a) + ' want ' + JSON.stringify(b)));
 
-// ---- starts (HOM-030, HOM-041): six, in the HM01 order; the last three need a schedule
-eq(S.STARTS.map(s => s.id), ['import', 'new', 'build', 'health', 'critical', 'summary'], 'six starts in the HM01 order');
-eq(S.startList(false).map(s => s.disabled), [false, false, false, true, true, true], 'no schedule: health, critical path and summary are disabled');
+// ---- starts (HOM-030, HOM-041): seven, in the HM01 order plus New schedule; the last three need a schedule
+eq(S.STARTS.map(s => s.id), ['import', 'new', 'schedule', 'build', 'health', 'critical', 'summary'], 'seven starts: the HM01 order with New schedule after New project');
+eq(S.startList(false).map(s => s.disabled), [false, false, false, false, true, true, true], 'no schedule: health, critical path and summary are disabled');
 eq(S.startList(false).filter(s => s.disabled).map(s => s.reason), ['ws.home.needs_a_schedule', 'ws.home.needs_a_schedule', 'ws.home.needs_a_schedule'], 'each disabled start says why');
-eq(S.startList(true).map(s => s.disabled), [false, false, false, false, false, false], 'with a schedule every start is live');
+eq(S.startList(true).map(s => s.disabled), [false, false, false, false, false, false, false], 'with a schedule every start is live');
 eq(S.startList(true)[0].reason, '', 'a live start has no reason');
 eq(S.STARTS.filter(s => s.preset).map(s => s.preset), ['dcma', 'critical', 'summary'], 'health, critical path and summary send the dcma, critical and summary presets');
 ok(S.STARTS.filter(s => s.preset).every(s => PRESETS.some(p => p.id === s.preset)), 'every preset a start names exists in agent/presets.js');

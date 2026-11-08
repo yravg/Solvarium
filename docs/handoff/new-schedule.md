@@ -9,8 +9,8 @@ Roadmap: `docs/roadmap/new-schedule.md`. PRD: `docs/requirements/new-schedule.pr
 | NS-03 canvas | done | https://claude.ai/artifact/5NMQ2BkUSazoooyArnnz5q (14 boards NS01-NS14, motion table per board, Replay), docs/design/new-schedule-canvas/ (build.mjs, README with link row), OS ring "New Schedule Canvas"; slop scan 100, min contrast 5.13:1. Not viewed: every board at every width; live animation timing not frame-checked; dark uses proposed tokens |
 | NS-04 pure core | in progress | merge.js 0b1ea0534, questions.js efc71373b (test:new-schedule-core). Open: build.js (answers -> project via scheduleBuilder.checkSpec/templateLib), file adapter (rows -> partial answers; predecessor/resource/qty/cost columns), PDF fill via io/pdfText.js, duplicate file ids suffix -2 (research E4; merge.js now skips + warns) |
 | NS-05 templates | open | |
-| NS-06 shell | open | |
-| NS-07 screens | open | |
+| NS-06 shell | done | F190 window (workspace/features/F190.js, windows/F190Window.jsx, windows/newschedule/*), entries: Home start card, Projects Start row, File menu, Home import check "Use as base"; test:new-schedule-ui (local) |
+| NS-07 screens | done | 11 question forms (Screens.jsx), summary, drop-in with mapping preview, thinking, merge review, result with bars and DCMA card (Panels.jsx); accept through app.builderOpen; i18n en + id; viewed at 1440 / 1024 / 390 |
 | NS-08 chain | open | |
 | NS-09 agent door | open | |
 | NS-10 samples, docs | open | |
@@ -25,3 +25,11 @@ Note: the dispatch brief was cut off after "Foll" (owner request line); scope ta
 
 Owner decisions: 2026-11-08 scope PDF in v1 (text only via io/pdfText.js, shows source of each read value). Dropped file goes into the wizard (PRD D11).
 Workers running (2026-11-08): ns-canvas (NS-03). Next: after canvas, screen workers (NS-07) in wt-ns-* worktrees.
+
+## NS-06/07 notes (ns-ui, 2026-11-08)
+- What's new entry text (whatsNew.js belongs to another session, not edited): "New schedule: answer a short set of standard questions or drop an Excel, CSV, P6, Spider or PDF file; it asks only what is missing, shows what merges, builds a checked schedule with a DCMA card and opens it as a new project, version 1." Indonesian: "Jadwal baru: jawab pertanyaan standar atau letakkan berkas Excel, CSV, P6, Spider atau PDF; hanya yang kurang ditanyakan, perubahan ditampilkan, jadwal dibangun dengan kartu DCMA dan dibuka sebagai proyek baru, versi 1."
+- Registry row F190 pending: docs/registry/features.json is claimed by claude-dashboard (stale), not taken over. Lead or owner adds the row.
+- CHANGELOG entry pending: CHANGELOG.md is claimed by solvarium-ff (stale). Lead adds it.
+- Home now shows seven starts (New schedule after New project); test-home-starts and test-home-tab-ui updated.
+- openBuilt (agent/scheduleBuilder.js) takes res.code and skips ai_built when the wizard passes its own project code.
+- Known host issues, not fixed here: the Skedy floating button covers the bottom right of a docked pane (footer padded to clear it); at 390 px the docked pane is wider than the viewport.

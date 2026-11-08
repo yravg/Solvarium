@@ -99,6 +99,7 @@
     "test:contract-dev": "node scripts/test-contract-dev.mjs",
     "test:contract-agreement": "node scripts/test-contract-agreement.mjs",
     "test:contract-agreement-ui": "node scripts/test-contract-agreement-ui.mjs",
+    "test:new-schedule-ui": "node scripts/test-new-schedule-ui.mjs",
     "test:skedy-b4": "node scripts/test-skedy-b4.mjs",
     "test:skedy-p5": "node scripts/test-skedy-p5.mjs",
     "test:skedy-plugin": "node scripts/test-skedy-plugin.mjs",
