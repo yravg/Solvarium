@@ -167,10 +167,29 @@ async function problems() {
   ok(await nProjects(pg) === before, 'loop: nothing is written');
   await ctx.close();
 }
+// NS-09: a chat sentence opens the wizard prefilled (rules path, no model); nothing is written
+async function agentDoor() {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' }), pg = await ctx.newPage();
+  await pg.goto(BASE); await pg.waitForSelector(T('ws-status'), { timeout: 30000 });
+  const before = await nProjects(pg);
+  await pg.evaluate(() => window.__wsApp.agentSend('new schedule for a 12 km pipeline starting 5 Jan 2027'));
+  await pg.waitForSelector(T('f190'), { timeout: 15000 });
+  await pg.evaluate(() => document.querySelectorAll('[data-testid=ol-rec]').forEach(e => e.remove()));
+  ok(await pg.locator(T('ns-q-identity')).count() === 1, 'chat: the wizard opens on the identity question (name and code are still asked)');
+  ok(/pipeline/i.test(await pg.locator(T('ns-pack')).evaluate(e => e.value + ' ' + e.selectedOptions[0].text).catch(() => '')), 'chat: the pipeline pack is chosen');
+  await pg.fill(T('ns-name'), 'Chat pipeline'); await pg.fill(T('ns-code'), 'NS-CHAT'); await pg.click(T('ns-next'));
+  ok(await pg.locator(T('ns-km')).count() === 1 && await pg.inputValue(T('ns-km')) === '12', 'chat: the scope question shows the 12 km read from the sentence');
+  await toSummary(pg, 'chat');
+  ok(/2027-01-05/.test(await pg.locator(T('ns-sum-dates')).innerText()) && /12 km/.test(await pg.locator(T('ns-sum-scope')).innerText()), 'chat: the summary shows start 2027-01-05 and 12 km');
+  ok(/chat/.test(await pg.locator(T('ns-sum-dates')).innerText()), 'chat: the answer cites the sentence');
+  ok(await nProjects(pg) === before, 'chat: nothing is written before Accept');
+  await ctx.close();
+}
 try {
   await run(1440, true);
   await sources();
   await problems();
+  await agentDoor();
   await run(1024, false);
   await run(390, false);
 } finally { await browser.close(); }
