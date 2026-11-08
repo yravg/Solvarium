@@ -1604,6 +1604,15 @@ export const CATALOG = [
   "cluster": "alice"
  },
  {
+  "id": "F191",
+  "name": "Logic review: links inside a selection, soft or hard logic, and the driving path on the Gantt",
+  "short": "Logic review",
+  "category": "plan",
+  "tier": 3,
+  "stories": 3,
+  "cluster": "alice"
+ },
+ {
   "id": "F182",
   "name": "GridCraft spreadsheet: open a workbook, edit it in the full grid, review the save as a pending change",
   "short": "GridCraft spreadsheet",
