@@ -202,6 +202,7 @@ export const FAST = [
   'test:contract-exposure', // CT-07 Exposure + Notices: per-period/milestone exposure, summary, notice periods, malformed contract warning
   'test:contract-data', // CT-04 Contract tab data: forms numbers, Exhibit C defaults pack, Exhibit A per industry pack
   'test:contract-dev', // CT-08 Development folder projects carry a synthetic agreement
+  'test:logic-review', // G37 contained / uncontained links, soft flag, driving path
 ];
 
 const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs test-analysis-*.mjs) in the e2e job';

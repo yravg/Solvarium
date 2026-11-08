@@ -135,6 +135,7 @@
     "test:tia": "node scripts/test-tia.mjs",
     "test:aud2-forensic": "node scripts/test-aud2-forensic.mjs",
     "test:logic-gen": "node scripts/test-logic-gen.mjs",
+    "test:logic-review": "node scripts/test-logic-review.mjs",
     "test:network": "node scripts/test-network.mjs",
     "test:trial": "node --no-warnings scripts/test-trial.mjs",
     "test:gantt-parity": "node scripts/test-gantt-parity.mjs",

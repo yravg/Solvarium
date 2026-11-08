@@ -4,6 +4,8 @@
 import React, { useMemo, useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import * as LK from '../logic/links.js';
+import '../logic/logicStrings.js';
+import { setSoft } from '../logic/logicReview.js';
 import * as X from '../logic/linkExtras.js';
 import F15Pair from './F15Pair.jsx';
 import { solve, fmtWhen } from '../logic/c02common.js';
@@ -111,6 +113,7 @@ export default function F15Window({ api, props }) {
         </Field>
         <Check testid="f15-strict" checked={d.strict} onChange={v => edit({ strict: v })}>{T('strict_l')}</Check>
         <Check testid="f15-use" checked={d.use} onChange={v => edit({ use: v })}>{T('use_l')}</Check>
+        <Check testid="f15-soft" checked={!!((project.activities.find(a => a.id === cur.succ) || {}).preds || []).find(p => p.id === cur.pred && (p.type || 'FS') === cur.type && p.soft)} disabled={api.role() === 'viewer'} onChange={v => { const r = setSoft(project, [{ pred: cur.pred, succ: cur.succ, type: cur.type }], v); if (r.changed) commit(r, api.t(v ? 'ws.lr.make_soft' : 'ws.lr.make_hard')); }}>{api.t('ws.lr.soft')}</Check>
         <Field label={T2('notes_l')}><input style={{ ...inp, width: 200 }} data-testid="f15-notes" value={d.notes || ''} onChange={e => edit({ notes: e.target.value })} /></Field>
       </div>
       <div style={{ border: '1px solid var(--line)', borderRadius: 8, padding: 8, marginTop: 8 }}>

@@ -42,7 +42,7 @@ export function rowMenuGroups(t, extra = {}) {
       extra.duration ? { key: 'duration', label: t('ws.cm.duration'), hint: '', onClick: extra.duration } : null,
       extra.delay ? { key: 'delay', label: t('ws.cm.delay'), hint: '', onClick: extra.delay } : null,
     ].filter(Boolean) },
-    { id: 'view', title: t('ws.cm.view'), items: ['filter-selection', 'goto', 'edit-cell'] },
+    { id: 'view', title: t('ws.cm.view'), items: ['driving-path', 'filter-selection', 'goto', 'edit-cell'] },
   ];
 }
 
