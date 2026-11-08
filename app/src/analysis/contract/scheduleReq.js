@@ -3,6 +3,7 @@
 // project's own exhibit); each is tagged 'common' or 'form-specific'. A machine check maps to an existing excChecks KIND;
 // a requirement the schedule file cannot show is kind 'manual' (evidence attached by hand).
 // scheduleReqFor(contractId) -> { key: { value, tag } } | null; exhibitCFor(contractId) -> { auto, manual, submissions } | null
+// exhibitCFor(contractId, over = {}) -> same, with the values in `over` (key -> value) replacing the defaults in the check texts and submission rules
 // (the caller adds dataDate, anchors { ED } and facts, then runs autoChecks / manualChecks / submissionCalendar).
 
 const COMMON = {
@@ -34,10 +35,10 @@ export function scheduleReqFor(contractId) {
 
 const INTERVAL_DAYS = { daily: 1, weekly: 7, monthly: 30 };
 
-export function exhibitCFor(contractId) {
+export function exhibitCFor(contractId, over = {}) {
   const r = scheduleReqFor(contractId);
   if (!r) return null;
-  const v = (k) => r[k].value;
+  const v = (k) => (over[k] != null && over[k] !== '' ? over[k] : r[k].value); // the project's own values (Contract tab form) win over the defaults
   const rule = (id, clause, req, kind, extra = {}) => ({ id, clause, req, kind, severity: 'fail', ...extra });
   const man = (id, clause, req) => ({ id, clause, req, kind: 'manual', evidence: [] });
   const all = [
@@ -60,8 +61,8 @@ export function exhibitCFor(contractId) {
     auto: all.filter((x) => x.kind !== 'manual'),
     manual: all.filter((x) => x.kind === 'manual').map(({ kind, ...m }) => m),
     submissions: [
-      { id: 'S-01', label: v('baselineName'), basis: 'ED', offset: v('baselineDueDays') },
-      { id: 'S-02', label: `${v('updateInterval')} update`, basis: 'ED', every: INTERVAL_DAYS[v('updateInterval')] },
+      { id: 'S-01', label: v('baselineName'), basis: 'ED', offset: Number(v('baselineDueDays')) },
+      { id: 'S-02', label: `${v('updateInterval')} update`, basis: 'ED', every: INTERVAL_DAYS[v('updateInterval')] || 30 },
     ],
   };
 }
