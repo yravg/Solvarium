@@ -110,7 +110,8 @@ Owner request: check the two Drive folders and list what ALICE does that Solvari
 | G38 resource details | done | 72e1f32b5 (`resourceLevel.js`, default units, amount formulas, `roundUp.js`); level rules ASSUMED, owner check |
 | G40 difference report | done | f7f8da9b8 (`forensics/diffReport.js`, Report on Compare and Explore), `test:diff-report` |
 | G43 admin and platform | in progress | Cursor worker |
-| G39, G41, G42, G44 | open | see roadmap |
+| G44 export keeps levelled dates | in progress | e570605ac (CS_MSOA option, XER + P6 XML); TILOS guide written, registration waits for G43 to release `guides.js` |
+| G39, G41, G42 | open | see roadmap |
 | G46 | open | owner keeps P-07, P-15, I-13 (2026-11-08) |
 
 Cross-check with the New schedule wizard (F190, answered by the Skedy principal session from main 89bdc0e36, confirmed by grep): D-04 start date + currency is built (`questions.js:32,35,53`); Schedule Sync is not on the F190 roadmap; W02 has a DCMA card only on the wizard path (`Panels.jsx:135` `ns-dcma-card`), a plain Home drop shows none.
