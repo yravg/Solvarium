@@ -5,7 +5,7 @@
 // API (stable; the Development folder UI draws the scatter from it):
 //   planWhatIfs(project, pack?)            -> [{ id, name, describe, levers }]  what a principal planner would try on this project
 //   whatIfFromText(project, text)          -> { levers, name, describe } or { levers: null, reason }   one sentence, rules (no model)
-//   findSolutions(project, levers, { seed = 1, n = 20, budget = 150 })
+//   findSolutions(project, levers, { seed = 1, n = 24, budget = 150 })
 //                                          -> [{ finish (working days), calendarDays, cost, order, holds }]  n distinct schedules; every
 //                                             order replays identically through airl(solutionProject(project, levers, sol), sol.order)
 //   exploreScenarios(project, whatIfs, opts) -> { base, scenarios: [{ id, name, describe, solutions, best, range: { days, cost } }] }
@@ -14,7 +14,7 @@
 //   applyLevers(project, levers)           -> { project, warnings }   the what-if project the solutions were scored on
 //
 // levers = alice whatIf levers { caps: { resId: n }, materials, rates, saturate } plus
-//   workforceLimit: N        every crew resource capped at N (shortcut: per crew, not a total of people)
+//   workforceLimit: N        at most N labour crews working at once (exploreDeep.js pool); every crew resource capped at N too
 //   overtime: { factor, res? } durations x factor (ceil, min 1) on the activities using res (all work when res is absent), at
 //                              OT_PREMIUM x the cost of that work. factor = workdays / (workdays + 1) on a 5 or 6 day calendar (a
 //                              Saturday or Sunday is worked); a 7-day calendar has no day to add, so no overtime what-if is offered
@@ -25,6 +25,7 @@
 import { airl, makeOrder, computeCosts, createOptimizer, mulberry32, solveCPM } from '../../engine/engine.js';
 import { whatIf } from '../../analysis/alice/whatIf.js';
 import { costReport } from '../../analysis/alice/costReport.js';
+import { LAB, MAX_CREW, NOMINAL, GANG_RATE_DAY, addGangs, withCrews, crewHist, peakCrews } from './exploreDeep.js';
 
 // shortcut: synthetic day rates by kind (currency units / day), not real prices; replace with the project's own rates when it has them.
 export const SYNTHETIC = { hlv: 150000, vessel: 60000, crane: 2500, equipment: 1500, crew: 1200, labourDay: 1500, overheadDay: 5000 };
@@ -43,17 +44,27 @@ export function kindOf(r, pack) {
   return 'equipment';
 }
 
-const hasOwnRates = (p) => (p.dayCost || 0) > 0 || p.resources.some(r => (r.rate || 0) > 0);
+export const hasOwnRates = (p) => (p.dayCost || 0) > 0 || p.resources.some(r => (r.rate || 0) > 0);
 const workdaysOf = (p) => { const c = p.calendars[p.defaultCal]; let n = 0; for (let t = 0; t < 7; t++) n += c.isWork[t] ? 1 : 0; return n; };
-const otFactor = (p) => { const w = workdaysOf(p); return w >= 7 ? null : w / (w + 1); };
+export const otFactor = (p) => { const w = workdaysOf(p); return w >= 7 ? null : w / (w + 1); };
 
-/** the what-if project: alice levers (caps, materials, rates, saturate) + workforceLimit + overtime. */
+/** the project's labour-gang day rate when it has its own rates: the mean of its crew rates, else the synthetic gang rate. */
+export const HOURS = 8; // working hours per day: the editor shows $ per crew-hour
+export const gangRate = (p) => (hasOwnRates(p) ? ownGangRate(p) : GANG_RATE_DAY);
+const ownGangRate = (p) => { const rs = p.resources.filter(r => (r.rate || 0) > 0 && kindOf(r) === 'crew').map(r => r.rate); return rs.length ? r2(rs.reduce((a, b) => a + b, 0) / rs.length) : GANG_RATE_DAY; };
+
+/**
+ * the what-if project: alice levers (caps, materials, rates, saturate) + workforceLimit (crews working at once, and every crew resource
+ * capped) + overtime + resRate ({ resId: rate per day }) + lead ({ materialName: days a task needing it cannot start before }) + the
+ * labour-gang pool of crew allocation (exploreDeep.js).
+ */
 export function applyLevers(project, levers = {}) {
-  const { overtime, workforceLimit, ...alice } = levers;
+  const { overtime, workforceLimit, resRate, lead, ...alice } = levers;
+  const own = hasOwnRates(project);
   const w = whatIf(project, alice);
   let p = w.project, warnings = [...w.warnings];
+  const N = workforceLimit != null ? Math.floor(+workforceLimit) : null;
   if (workforceLimit != null) {
-    const N = Math.floor(+workforceLimit);
     if (!(N >= 1)) warnings.push(`workforce limit ${workforceLimit} is not a whole count of 1 or more`);
     else p = { ...p, resources: p.resources.map(r => (kindOf(r) === 'crew' ? { ...r, cap: Math.max(N, ...p.activities.map(a => (a.req || {})[r.id] || 0)) } : r)) }; // never below the largest single demand
   }
@@ -70,16 +81,31 @@ export function applyLevers(project, levers = {}) {
       }), explore: { ot } };
     }
   }
+  const rate = {};
+  for (const [id, v] of Object.entries(resRate || {})) {
+    if (id !== LAB && !p.resources.some(r => r.id === id)) warnings.push(`no resource ${id}`);
+    else if (!(+v >= 0)) warnings.push(`${id}: rate ${v} is not a number of 0 or more`);
+    else rate[id] = +v;
+  }
+  if (own) p = { ...p, resources: p.resources.map(r => (rate[r.id] != null ? { ...r, rate: rate[r.id] } : r)) };
+  for (const [name, days] of Object.entries(lead || {})) { // a material that arrives late: its tasks cannot start before
+    const d = Math.floor(+days), hit = p.activities.filter(a => ((a.alice && a.alice.materials) || []).some(m => m.name === name && m.action === 'Requires'));
+    if (!(d >= 0) || !hit.length) { warnings.push(`no task needs material ${name}`); continue; }
+    p = { ...p, activities: p.activities.map(a => (hit.includes(a) ? { ...a, cstr: { type: 'SNET', day: Math.max(d, (a.cstr && a.cstr.day) || 0) } } : a)) };
+  }
+  const asset = new Set(p.resources.filter(r => /^(hlv|vessel)$/.test(kindOf(r))).map(r => r.id));
+  p = addGangs(p, { bound: (id) => asset.has(id), limit: N >= 1 ? N : null, rate: own ? (rate[LAB] ?? ownGangRate(project)) : 0 });
+  p.explore = { ...p.explore, own, ...(own ? {} : { rate }) };
   return { project: p, warnings };
 }
 
 /** cost of one levelled result: the project's own rates when it has them, else the synthetic table. */
 function costOf(p, res) {
-  if (hasOwnRates(p)) return r2(costReport(p, res).total.direct + computeCosts(p, res).total);
-  const ot = (p.explore && p.explore.ot) || {}, cal = p.calendars[p.defaultCal];
+  if (p.explore.own) return r2(costReport(p, res).total.direct + computeCosts(p, res).total);
+  const ot = p.explore.ot || {}, rates = p.explore.rate || {}, cal = p.calendars[p.defaultCal];
   let c = SYNTHETIC.overheadDay * res.makespanWd;
   for (const r of p.resources) {
-    const k = kindOf(r), rate = SYNTHETIC[k], u = res.usage[r.id] || [];
+    const k = kindOf(r), rate = rates[r.id] ?? (r.id === LAB ? GANG_RATE_DAY : SYNTHETIC[k]), u = res.usage[r.id] || [];
     let busy = 0, peak = 0, first = -1, last = -1, span = 0;
     for (let t = 0; t <= res.makespan; t++) if (u[t] > 0) { busy += u[t]; peak = Math.max(peak, u[t]); if (first < 0) first = t; last = t; }
     if (first >= 0) for (let t = first; t <= last; t++) if (cal.isWork[t]) span++;
@@ -92,49 +118,70 @@ function costOf(p, res) {
   return r2(c);
 }
 
-const sig = (p, res) => p.activities.map(a => res.S[a.id]).join(',');
+/** crew counts and held-back starts of one solution laid on the what-if project. */
+const shape = (p, sol) => {
+  const q = withCrews(p, sol && sol.crews), h = (sol && sol.holds) || {};
+  return Object.keys(h).length ? { ...q, activities: q.activities.map(a => (h[a.id] != null ? { ...a, cstr: { type: 'SNET', day: h[a.id] } } : a)) } : q;
+};
 
-/** the what-if project with a solution's held-back starts (start-no-earlier-than day per activity) set; replay: airl(solutionProject(...), sol.order). */
-export function solutionProject(project, levers, sol) {
+/** the what-if project with a solution's crews and held-back starts (start-no-earlier-than day per activity) set; replay: airl(solutionProject(...), sol.order). */
+export const solutionProject = (project, levers, sol) => shape(applyLevers(project, levers).project, sol);
+
+const RULES = ['LST', 'LFT', 'SLK', 'ES', 'MTS'];
+/**
+ * Solutions of the what-if project, one at a time as they are found (the UI draws them as they come). Each gives every activity a crew
+ * count (1..MAX_CREW gangs, within the workforce limit) and a sequence: a priority rule or a seeded optimizer run on THAT crew plan,
+ * every other one also holding back some activities. Distinct by (calendar days, cost). Anchors first: the nominal plan under every rule,
+ * the optimizer's best, all crews at the minimum, all at the maximum; then seeded random crew biases from lean to heavy.
+ */
+export function* solutionStream(project, levers = {}, { seed = 1, budget = 150 } = {}) {
   const { project: p } = applyLevers(project, levers);
-  const h = (sol && sol.holds) || {};
-  return Object.keys(h).length ? { ...p, activities: p.activities.map(a => (h[a.id] != null ? { ...a, cstr: { type: 'SNET', day: h[a.id] } } : a)) } : p;
+  if (!solveCPM(p).ok) return;
+  const rnd = mulberry32(seed), cids = p.explore.crewIds || [], cap = Math.min(MAX_CREW, p.explore.gangCap || 1), nom = Math.min(NOMINAL, cap), seen = new Set();
+  const iters = Math.max(10, Math.min(budget, 40));
+  const make = (crews, how, amp = 0) => { try { return build(crews, how, amp); } catch { return null; } }; // an optimizer that finds no plan inside the horizon is no solution
+  const build = (crews, how, amp) => {
+    const q0 = withCrews(p, crews), cq = solveCPM(q0);
+    if (!cq.ok) return null;
+    let order;
+    if (how === 'opt') { const opt = createOptimizer(q0, { objective: 'time', seed, iters }); for (let i = 0; i < iters && i < (opt.total ?? iters); i++) opt.step(); order = opt.best.order; }
+    else order = makeOrder(q0, how, seed, cq);
+    let holds = {}, q = q0;
+    if (amp) {
+      const f = airl(q0, order), a = amp * cq.makespan;
+      if (f.ok) { for (const x of q0.activities) if (x.dur > 0 && rnd() < 0.3) holds[x.id] = Math.floor(f.S[x.id] + rnd() * a); q = shape(p, { crews, holds }); }
+    }
+    const res = airl(q, order);
+    if (!res.ok) return null;
+    const cost = costOf(q, res), key = res.makespan + '|' + cost;
+    if (seen.has(key)) return null;
+    seen.add(key);
+    return { finish: res.makespanWd, calendarDays: res.makespan, cost, order: res.order || order, holds, crews, peak: peakCrews(res) };
+  };
+  const all = (k) => Object.fromEntries(cids.map(id => [id, k]));
+  for (const [c, how] of [...RULES.map(r => [{}, r]), [{}, 'opt'], [all(1), 'LST'], [all(cap), 'LST']]) { const s = make(c, how); if (s) yield s; }
+  for (let i = 0; i < 600; i++) {
+    const bias = 1 + (cap - 1) * rnd(), crews = {};
+    for (const id of cids) { const k = Math.max(1, Math.min(cap, Math.round(bias + (rnd() - 0.5) * 2.4))); if (k !== nom) crews[id] = k; }
+    const s = make(crews, i % 7 === 6 ? 'opt' : RULES[i % RULES.length], i % 2 ? [0.02, 0.05, 0.1, 0.2][i % 4] : 0);
+    if (s) yield s;
+  }
 }
 
 /**
- * n distinct levelled schedules of the what-if project: priority rules, the optimizer's best, then seeded jitters of the LST order, every
- * other one also holding back some activities (a vessel mobilised later, a crew started later: float used for cost, or time given up).
- * -> [{ finish (working days), calendarDays, cost, order, holds: { actId: SNET day } }]
+ * n distinct solutions of the what-if project (default 24).
+ * -> [{ finish (working days), calendarDays, cost, order, holds: { actId: SNET day }, crews: { actId: gangs }, peak (gangs at once) }]
  */
-export function findSolutions(project, levers = {}, { seed = 1, n = 20, budget = 150 } = {}) {
-  const { project: p } = applyLevers(project, levers);
-  const cpm = solveCPM(p);
-  if (!cpm.ok) return [];
-  const out = [], seen = new Set();
-  const take = (order, holds = {}) => {
-    const q = Object.keys(holds).length ? solutionProject(project, levers, { holds }) : p;
-    const res = airl(q, order);
-    if (!res.ok) return null;
-    const s = sig(p, res);
-    if (seen.has(s)) return res;
-    seen.add(s);
-    out.push({ finish: res.makespanWd, calendarDays: res.makespan, cost: costOf(q, res), order: res.order || order, holds });
-    return res;
-  };
-  let first = null;
-  for (const rule of ['LST', 'LFT', 'SLK', 'ES', 'MTS']) { const r = take(makeOrder(p, rule, seed, cpm)); first = first || r; }
-  const opt = createOptimizer(p, { objective: 'time', seed, iters: budget });
-  for (let i = 0; i < budget && i < (opt.total ?? budget); i++) opt.step();
-  take(opt.best.order);
-  const rnd = mulberry32(seed), amp = [0.02, 0.05, 0.1, 0.2, 0.4], ids = p.activities.map(x => x.id);
-  for (let k = 0; out.length < n && k < n * 12; k++) {
-    const a = amp[k % amp.length] * cpm.makespan;
-    const key = Object.fromEntries(ids.map(id => [id, cpm.LS[id] + rnd() * a]));
-    const holds = {};
-    if (k % 2) for (const x of p.activities) if (x.dur > 0 && rnd() < 0.3) holds[x.id] = Math.floor(first.S[x.id] + rnd() * a);
-    take(ids.slice().sort((x, y) => key[x] - key[y] || (x > y ? 1 : -1)), holds);
-  }
-  return out.slice(0, n);
+export function findSolutions(project, levers = {}, { seed = 1, n = 24, budget = 150 } = {}) {
+  const out = [];
+  for (const s of solutionStream(project, levers, { seed, budget })) { out.push(s); if (out.length >= n) break; }
+  return out;
+}
+
+/** one solution replayed: start day per activity, peak gangs and a crew histogram over `span` days (for Compare Solutions). */
+export function solutionDetail(project, levers, sol, buckets = 12, span) {
+  const res = airl(solutionProject(project, levers, sol), sol.order);
+  return { S: res.S, makespan: res.makespan, peak: peakCrews(res), hist: crewHist(res, buckets, span ?? res.makespan) };
 }
 
 /** earliest finish, then cheapest. */
@@ -159,15 +206,24 @@ export function planWhatIfs(project, pack = null) {
   const total = (id) => project.activities.reduce((s, a) => s + ((a.req || {})[id] || 0) * a.dur, 0);
   const used = project.resources.filter(r => total(r.id) > 0).sort((a, b) => total(b.id) - total(a.id)).slice(0, 4);
   const list = [];
+  const plan = (lv) => { const q = applyLevers(project, lv).project, res = airl(q, makeOrder(q, 'LST')); return { res, sig: res.ok ? q.activities.map(a => res.S[a.id]).join(',') : '' }; };
+  const base = plan({}), binds = (lv) => plan(lv).sig !== base.sig; // a lever that never constrains changes nothing: not offered
   for (const r of used) {
     const k = kindOf(r, pack), name = r.name || r.id;
+    if (!binds({ caps: { [r.id]: r.cap + 1 } })) continue;
     list.push({ id: `plus-${r.id}`, name: r.cap === 1 ? `Second ${lc(name)}` : `${name} ${r.cap} to ${r.cap + 1}`,
       describe: `${name} available ${r.cap} -> ${r.cap + 1}${HIRE.has(k) ? ' (extra unit on hire only while it works)' : ''}`, levers: { caps: { [r.id]: r.cap + 1 } } });
   }
   const f = otFactor(project), crew = used.find(r => kindOf(r, pack) === 'crew');
   if (f) list.push({ id: 'overtime', name: crew ? `${crew.name} works overtime` : 'Work Saturdays',
     describe: `durations x ${r2(f)} (a ${workdaysOf(project) + 1}-day week) at ${OT_PREMIUM}x cost` + (crew ? `, on ${crew.name} work only` : ', on all work'), levers: { overtime: { factor: f, res: crew ? crew.id : undefined } } });
-  list.push({ id: 'saturate', name: 'Saturate all resources', describe: 'every resource has as many units as every activity could ever ask for: nothing waits', levers: { saturate: true } });
+  const peak = base.res.ok ? peakCrews(base.res) : 0;
+  for (const [id, share] of [['workforce', 0.6], ['workforce-tight', 0.35]]) { // a limit below the nominal plan's peak: crews queue, the plan stretches
+    const lim = Math.max(2, Math.round(peak * share));
+    if (peak >= 4 && !list.some(w => w.levers.workforceLimit === lim) && binds({ workforceLimit: lim })) list.push({ id, name: `Workforce limit ${lim}`, describe: `no more than ${lim} crews working at once (the nominal plan peaks at ${peak})`, levers: { workforceLimit: lim } });
+  }
+  if (peak >= 1) list.push({ id: 'crew-rate', name: 'Crew rate +25%', describe: `labour crews cost 25% more per crew-hour (${r2(gangRate(project) / HOURS)} -> ${r2(gangRate(project) * 1.25 / HOURS)})`, levers: { resRate: { [LAB]: r2(gangRate(project) * 1.25) } } });
+  if (binds({ saturate: true })) list.push({ id: 'saturate', name: 'Saturate all resources', describe: 'every resource has as many units as every activity could ever ask for: nothing waits', levers: { saturate: true } });
   const cut = project.resources.find(r => r.cap > 1 && total(r.id) > 0);
   if (cut) list.push({ id: `cut-${cut.id}`, name: `${cut.name || cut.id} ${cut.cap} to ${cut.cap - 1}`, describe: `${cut.name || cut.id} available ${cut.cap} -> ${cut.cap - 1}`, levers: { caps: { [cut.id]: cut.cap - 1 } } });
   return list;
@@ -182,17 +238,25 @@ function findRes(project, phrase) {
   const ph = words(phrase).filter(w => !STOP.has(w)), key = ph.join(' ');
   if (!key) return null;
   return project.resources.find(r => { const nm = words(r.name || r.id), n = nm.join(' ');
-    return n === key || initials(r.name || r.id) === key.replace(/ /g, '') || nm.join('') === initials(phrase.replace(/(a|an|the|second|third|another|extra|additional|one more)/gi, '')) || nm.join('') === key.replace(/ /g, '')
+    return n === key || initials(r.name || r.id) === key.replace(/ /g, '') || nm.join('') === initials(phrase.replace(/b(a|an|the|second|third|another|extra|additional|one more)b/gi, '')) || nm.join('') === key.replace(/ /g, '')
       || (ph.length && ph.every(w => nm.includes(w))) || (nm.filter(w => !STOP.has(w)).length && nm.filter(w => !STOP.has(w)).every(w => ph.includes(w))); }) || null;
 }
+/** a resource, or the labour-crew pool for "crews" / "labour" / "gang". */
+const crewOrRes = (project, phrase) => (/^\s*(?:the\s+)?(?:labou?r(?:\s+crews?)?|crews?|gangs?)\s*$/i.test(phrase) ? { id: LAB, name: 'Labour crew' } : findRes(project, phrase));
 const refuse = (reason) => ({ levers: null, reason });
 
 export function whatIfFromText(project, text) {
   const t = String(text || '').trim();
   if (!t) return refuse('empty sentence');
-  if (/saturate (all )?resources?/i.test(t)) return { levers: { saturate: true }, name: 'Saturate all resources', describe: 'nothing waits for a resource' };
+  if (/^saturate\b|saturate (all )?resources?/i.test(t)) return { levers: { saturate: true }, name: 'Saturate all resources', describe: 'nothing waits for a resource' };
   let m = t.match(/workforce limit(?: of| to| at)?\s*(\d+)/i);
-  if (m) return { levers: { workforceLimit: +m[1] }, name: `Workforce limit ${m[1]}`, describe: `every crew capped at ${m[1]}` };
+  if (m) return +m[1] >= 1 ? { levers: { workforceLimit: +m[1] }, name: `Workforce limit ${m[1]}`, describe: `no more than ${m[1]} crews working at once` } : refuse("a workforce limit is 1 crew or more");
+  m = t.match(/(?:rate|price|cost)\s+(?:of|for)\s+(.+?)\s*(?:to|at|is|=)?\s*\$?(\d+(?:\.\d+)?)\s*(?:\/|per)?\s*(?:crew[- ]?)?(?:hr|hour)?\s*$/i);
+  if (m) {
+    const r = crewOrRes(project, m[1]);
+    if (!r) return refuse(`no resource called "${m[1].trim()}" in this schedule`);
+    return { levers: { resRate: { [r.id]: r2(+m[2] * HOURS) } }, name: `${r.name || r.id} rate ${m[2]}`, describe: `${r.name || r.id} costs ${m[2]} per crew-hour` };
+  }
   m = t.match(/(?:add|get|hire|bring in|need)\s+(?:a |an |one )?(second|third|another|extra|additional|one more)\s+(.+?)\s*$/i);
   if (m) {
     const r = findRes(project, m[2]);
