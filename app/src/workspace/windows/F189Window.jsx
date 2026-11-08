@@ -5,6 +5,7 @@ import { Tabs } from '../../design/ui';
 import { addStrings } from '../../i18n/index.js';
 import S from '../../i18n/ws/contract.js';
 import { makeCtx } from './contract/useCt01.js';
+import './contract/contract.css';
 addStrings(S);
 
 export const SECTIONS = ['agreement', 'milestones', 'exhibitA', 'exhibitC', 'exposure', 'notices'];
@@ -22,10 +23,10 @@ export default function F189Window({ api, props }) {
   const pick = (v) => { setSec(v); try { localStorage.setItem('ct.sec', v); } catch { /* per-viewer convenience only */ } };
   const ctx = makeCtx(api), Sec = LOAD[sec] || LOAD.agreement;
   return (
-    <div data-testid="f189" data-help="F189" style={{ display: 'grid', gap: 12, padding: props && props.page ? 16 : 12 }}>
+    <div data-testid="f189" data-help="F189" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12, padding: props && props.page ? 16 : 12 }}>
       <div><h2 style={{ margin: 0 }}>{t('ws.ct.title')}</h2><div className="c4-note">{t('ws.ct.intro')}</div></div>
-      <Tabs label={t('ws.ct.sections')} testid="f189-sections" value={sec} onChange={pick} items={SECTIONS.map(k => ({ value: k, label: t('ws.ct.s.' + k) }))} />
-      <React.Suspense fallback={<div className="ws-loading">{t('shell.tab_loading')}</div>}><Sec ctx={ctx} /></React.Suspense>
+      <div style={{ overflowX: "auto", minWidth: 0 }}><Tabs label={t('ws.ct.sections')} testid="f189-sections" value={sec} onChange={pick} items={SECTIONS.map(k => ({ value: k, label: t('ws.ct.s.' + k) }))} /></div>
+      <div style={{ minWidth: 0 }}><React.Suspense fallback={<div className="ws-loading">{t('shell.tab_loading')}</div>}><Sec ctx={ctx} /></React.Suspense></div>
     </div>
   );
 }

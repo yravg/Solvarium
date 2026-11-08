@@ -3,7 +3,7 @@
 //   { agreement:{ form, edition, title, parties:{employer,contractor}, currency, contractPrice, signedDate, commencementDate, governingLaw },
 //     exhibits:[{ letter, role:'scope'|'price'|'schedule'|'other', title, fileRef, revision, date }],
 //     milestones:[{ id, name, type, contractDate, revisedDate, activityId, bonusRate, ldApplies }],   // NO LD rates: those stay in the setup LD rows (analysis/timecost/costs.js)
-//     ld:{ delayRate, rateUnit:'day'|'week' (default 'day'), cap, capBasis, soleRemedy, startsAfter, perSection, ldClauseRef },
+//     ld:{ delayRate, rateUnit:'day'|'week' (default 'day'), cap, capBasis, soleRemedy, startsAfter, perfSeparate (bool), perSection, ldClauseRef },
 //     noticePeriods:{ delayNoticeDays, detailedClaimDays, timeBar, exceptions },
 //     noticeEvents:[{ id, label, date }] (events typed on the Notices screen), noticeServed:{ <eventId>: 'YYYY-MM-DD' } (date the notice was served),
 //     scheduleReq:{ baselineLevel, baselineDueDays, ownerReviewDays, updateInterval, dataDateRule, floatOwner, progressMethod, recoveryTriggerDays, delayNoticeDays, software, nativeFormat, wbsRequired, codeDictionaryRef } }

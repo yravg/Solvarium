@@ -1,0 +1,4 @@
+/* F189 Contract: narrow-width rules. Sections shrink to the window; tables scroll in their own wrap; the KPI band wraps. */
+[data-testid="f189"] section, [data-testid="f189"] .ui-table-wrap { min-width: 0; max-width: 100%; }
+[data-testid="f189"] .ui-kpis { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+[data-testid="f189"] .ui-pill { white-space: normal; max-width: 100%; }
