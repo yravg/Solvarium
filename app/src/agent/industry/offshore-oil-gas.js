@@ -117,7 +117,7 @@ export default {
     { re: /\brfsu\b/i, concept: 'rfsu', note: 'ready for start-up' },
     { re: /\bfirst oil\b/i, concept: 'rfsu', note: 'first production follows ready for start-up by the start-up duration' },
   ],
-  dcma: { longDurationDays: 90, note: 'Fabrication, procurement and commissioning packages are single long activities by nature; vessel work stays short. Judge long-duration findings by the yard activities only.' },
+  dcma: { criticalDensityMax: 0.6, longDurationDays: 90, note: 'Fabrication, procurement and commissioning packages are single long activities by nature; vessel work stays short. Judge long-duration findings by the yard activities only. A campaign on one vessel spread is a serial chain: up to 60% of the open work is critical.' },
   cadence: 'weekly',
   kpis: ['SPI', 'fabrication percent complete', 'weather standby days', 'vessel days against plan'],
   reference: {
