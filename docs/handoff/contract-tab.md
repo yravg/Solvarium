@@ -9,8 +9,8 @@ Roadmap: `docs/roadmap/contract-tab.md`. PRD: `docs/requirements/contract-tab.pr
 | CT-03 pure core | done | 3437bd9b3; test:contract-core 31 cases pass (lead re-ran) |
 | CT-04 data | done | bcef71062; test:contract-data 143 pass (lead re-ran); test was written first but not run failing first |
 | CT-05 Exhibit C per form | done as data (scheduleReq.js exhibitCFor, 9 auto + 5 manual + 2 submissions per form); screen in CT-07 | bcef71062 |
-| CT-06 tab shell | open | |
-| CT-07 screens | open | |
+| CT-06 tab shell | done | f2af38655; tab id contract, F189, group Plan after Data, Go key N (owner: next free, after Plan); test-ws-w2, nav-mode, ids, workspace, ws-w3, registry-check, build green (lead ran) |
+| CT-07 screens | in progress | workers ct-ui-a (Agreement, Milestones; seed.js), ct-ui-b (Exhibit A, C), ct-ui-c (Exposure, Notices) |
 | CT-08 scenario links | open | |
 | CT-09 export, docs | open | |
 | CT-10 gate | open | |
