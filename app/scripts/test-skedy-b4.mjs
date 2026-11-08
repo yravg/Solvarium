@@ -76,5 +76,17 @@ console.log('\nG4 critical path test through SS links');
   check('reuse-total: CP1 tests an activity whose finish drives the project and passes', cp1.status === 'pass' && !/at E10 /.test(cp1.text), cp1.text);
 }
 
+{
+  // critical by float, but C is held by a fixed start date: delaying A or B moves nothing, so the test must move on to C
+  const spec = { name: 'held', workdays: 5, wbs: ['W'], activities: [
+    { id: 'S', name: 'Start', wbs: 'W', dur: 0, preds: [] },
+    { id: 'A', name: 'Prepare', wbs: 'W', dur: 5, preds: ['S'] },
+    { id: 'B', name: 'Procure', wbs: 'W', dur: 5, preds: ['S'] },
+    { id: 'C', name: 'Install', wbs: 'W', dur: 5, preds: ['A', 'B'], constraint: { type: 'MSO', date: '2026-11-09' } },
+    { id: 'F', name: 'Finish', wbs: 'W', dur: 0, preds: ['C'] }] };
+  const r = checkSpec(schedule, spec, { start: TODAY }, TODAY), cpm = E.solveCPM(r.project);
+  const cp1 = runHealth(r.project, cpm).find(x => x.code === 'CP1');
+  check('held critical activities are skipped: CP1 tests C and passes', !r.problems.length && /at C /.test(cp1.text) && cp1.status === 'pass', r.problems.length ? JSON.stringify(r.problems) : cp1.text);
+}
 if (fail) { console.log(`\nFAILED ${fail} check(s)`); process.exit(1); }
 console.log('\nB4: all pass.');
