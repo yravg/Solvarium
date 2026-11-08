@@ -28,7 +28,7 @@ const bad = (field) => ({ code: 'invalid', field });
 
 const CHECK = {
   identity: (v) => (!obj(v) ? bad('value') : !/^[A-Za-z0-9._-]{1,20}$/.test(String(v.code ?? '')) ? bad('code') : !String(v.name ?? '').trim() ? bad('name') : v.pack && v.pack !== 'none' && !packById(v.pack) ? bad('pack') : null),
-  scope: (v) => (!obj(v) || (v.scope != null && typeof v.scope !== 'string') ? bad('scope') : null),
+  scope: (v) => (!obj(v) || (v.scope != null && typeof v.scope !== 'string') ? bad('scope') : v.km != null && !(typeof v.km === 'number' && v.km > 0 && v.km <= 100000) ? bad('km') : null),
   dates: (v) => (!obj(v) || !isIso(v.start) ? bad('start') : !isIso(v.dataDate) || v.dataDate < v.start ? bad('dataDate') : v.target != null && (!isIso(v.target) || v.target < v.start) ? bad('target') : null),
   week: (v) => (!obj(v) || ![5, 6, 7].includes(v.workdays) ? bad('workdays') : !(v.hoursPerDay >= 1 && v.hoursPerDay <= 24) ? bad('hoursPerDay') : null),
   holidays: (v) => (!obj(v) || !Array.isArray(v.holidays) || !v.holidays.every(isIso) ? bad('holidays') : !Array.isArray(v.extra) || v.extra.length > 3 || !v.extra.every(c => obj(c) && c.id && [5, 6, 7].includes(c.workdays)) || new Set(v.extra.map(c => c.id)).size !== v.extra.length ? bad('extra') : null),

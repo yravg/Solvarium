@@ -5,6 +5,7 @@ import React from 'react';
 import { addStrings } from '../../i18n/index.js';
 import S from '../../i18n/ws/newschedule.js';
 import { QUESTIONS, startWizard, setAnswer, skipQuestion, fillFrom, nextKey, summaryRows } from '../../analysis/newschedule/questions.js';
+import { prefillWizard } from '../../analysis/newschedule/intent.js';
 import { railItems, stepAfter, sourceBadge, mapNote } from '../logic/newScheduleUi.js';
 import { FORMS } from './newschedule/Screens.jsx';
 import { Badge, Summary, DropIn, Thinking, Review, Result } from './newschedule/Panels.jsx';
@@ -15,7 +16,7 @@ const seam = () => import('./newschedule/seam.js');
 
 export default function F190Window({ api, props }) {
   const t = api.t;
-  const [st, setSt] = React.useState(() => startWizard('none'));
+  const [st, setSt] = React.useState(() => (props && props.prefill ? prefillWizard(props.prefill) : startWizard('none'))); // prefill: the chat sentence (agent door)
   const [cur, setCur] = React.useState('identity');
   const [draft, setDraft] = React.useState(() => st.answers.identity);
   const [err, setErr] = React.useState(null);

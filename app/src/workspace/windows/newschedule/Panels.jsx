@@ -17,7 +17,7 @@ const fmt = (k, v, t) => {
   if (k === 'materials') return String(v.materials.length);
   if (k === 'contract') return (v.form || '-') + ', ' + v.milestones.length;
   if (k === 'quality') return 'DCMA ' + (v.dcma ? 'on' : 'off') + ', >' + v.highFloat + ' d';
-  if (k === 'scope') return v.scope || '-';
+  if (k === 'scope') return (v.scope || '-') + (v.km ? ', ' + v.km + ' km' : '');
   return t ? JSON.stringify(v) : '';
 };
 
