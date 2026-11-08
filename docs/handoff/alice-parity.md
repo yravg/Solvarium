@@ -99,13 +99,20 @@ Owner request: check the two Drive folders and list what ALICE does that Solvari
 | Rows | State | Evidence |
 |---|---|---|
 | G31-G46 recorded | done | this commit |
-| G45 example pack | open | first in the proposed order |
-| G31 Schedule Sync | open | `mspMatch.js` MSP only; `newschedule/merge.js:37` `mergePlan` is a reuse candidate (no caller on an existing project, no rule that keeps added parameters) |
-| G32-G44 | open / partial | see roadmap |
+| G45 example pack | done | 391df24f2: 7 Help guides en + id, overtime sample; W04 and W19 have no UI path yet |
+| G31 Schedule Sync | done | 8d5de603a + e67936d44 (`xerSync.js`, F16 card, opt-in when >= half matches), `test:xer-sync` |
+| G32 one Optimize screen | in progress | canvas 4580166bc, 6c35d4725, published https://claude.ai/artifact/3jAqPx3BsDqn5P7KyYLHxf; owner review before build |
+| G33 Targeted Optimization | done | dc19bef53 (`accel.js` goal + group caps, Acceleration panel), `test:accel` |
+| G34 quality preset | done, owner check | 5ab009379; ASSUMED: M06 rule, M11 rule, severity x2 on M09 / M13 |
+| G35 Saturate with locks | done | c76a806bc (Explore), d7172f984 (What If card), `analysis/saturateLock.js` |
+| G36 canvas | in progress | design canvas `docs/design/site-canvas/` (Cursor worker) |
+| G37 logic tools | in progress | Cursor worker |
+| G38-G44 | open | see roadmap |
 | G46 | open | owner keeps P-07, P-15, I-13 (2026-11-08) |
 
 Cross-check with the New schedule wizard (F190, answered by the Skedy principal session from main 89bdc0e36, confirmed by grep): D-04 start date + currency is built (`questions.js:32,35,53`); Schedule Sync is not on the F190 roadmap; W02 has a DCMA card only on the wizard path (`Panels.jsx:135` `ns-dcma-card`), a plain Home drop shows none.
 
 Owner answers (2026-11-08): Q4 keep all of G46; Q5 build in the proposed order with Cursor workers. Not checked: no app run, no browser, no tests; help-article depth judged from text only.
-Next step: owner answers Q4 / Q5, then G45 example pack (samples + demo + in-app how-to per row), failing test first where a row adds logic.
+Build run (2026-11-09): Cursor workers through Orca, coordinator checkpoint `.checkpoints/coord-alice-build.md` (gitignored). What's new entries for G31, G33, G34, G35, G45 are not recorded yet: whatsNew.js is claimed by a closed session (claude-principal-wn) and the takeover needs the owner.
+Next step: owner reviews the G32 canvas and the G34 assumed rules; G36 canvas and G37 finish; then G38-G44, G46.
 
