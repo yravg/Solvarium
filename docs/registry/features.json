@@ -10021,7 +10021,8 @@
     "app/src/workspace/logic/newScheduleUi.js"
    ],
    "tests": [
-    "test:new-schedule-core"
+    "test:new-schedule-core",
+    "test:new-schedule-ui"
    ],
    "windowId": "F190",
    "gaps": [
