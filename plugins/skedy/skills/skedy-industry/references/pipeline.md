@@ -22,6 +22,7 @@ A pipeline planner builds the line as an overlapping spread down the right-of-wa
 - AACE RP 49R-06 - Identifying the Critical Path: Agree what "critical" means (longest path, total float) before reporting it.
 - DCMA 14-Point Assessment - Schedule quality assessment: Run the 14 checks (missing logic, leads, lags, relationship types, hard constraints, high float, negative float, high duration, invalid dates, resources, missed tasks, critical path test, CPLI, BEI) on every update.
 - ASME B31.8 - Gas transmission and distribution piping systems: Plan weld NDT, hydrotest and tie-in testing on gas pipelines before gas-in.
+- API 1104 - Welding of pipelines and related facilities: Plan welding procedure and welder qualification before welding starts, and weld NDT acceptance during the spread.
 - ISO 13623 - Petroleum and natural gas industries: pipeline transportation systems: Plan design, testing and commissioning gates of transmission pipelines.
 
 ## Scopes
@@ -34,9 +35,11 @@ A pipeline planner builds the line as an overlapping spread down the right-of-wa
 ### Concepts (activity names the review looks for)
 
 - ntp: `/notice to proceed/i`
-- permitting: `/route survey, permits and land access/i`
+- permitting: `/regulatory permits and environmental approvals/i`
+- qualification: `/welder qualification/i`
 - pipeProcurement: `/line pipe procurement/i`
 - fittingsProcurement: `/valves, fittings and pig trap procurement/i`
+- scadaProcurement: `/scada, telecoms and leak detection procurement/i`
 - clearing: `/right-of-way clearing/i`
 - grading: `/topsoil strip and grading/i`
 - stringing: `/stringing/i`
@@ -47,13 +50,17 @@ A pipeline planner builds the line as an overlapping spread down the right-of-wa
 - lowering: `/lowering-in/i`
 - backfill: `/backfill/i`
 - hddRoad: `/road and rail crossings/i`
+- pullString: `/pull-string/i`
 - hddRiver: `/river crossing/i`
 - station: `/launcher and receiver station/i`
 - hydrotest: `/hydrostatic test/i`
 - dewatering: `/dewatering/i`
 - tieIns: `/tie-ins to existing network/i`
 - tieInNdt: `/ndt of tie-in/i`
+- cp: `/cathodic protection/i`
+- scada: `/scada, telecoms and leak detection commissioning/i`
 - mechCompletion: `/^mechanical completion/i`
+- ili: `/in-line inspection/i`
 - reinstatement: `/reinstatement/i`
 - gasIn: `/drying, nitrogen purge and gas-in/i`
 - inService: `/pipeline in service/i`
@@ -61,16 +68,19 @@ A pipeline planner builds the line as an overlapping spread down the right-of-wa
 ### Sequences (before, then after)
 
 - permitting then clearing
+- qualification then welding
 - pipeProcurement then stringing
-- backfill then hydrotest
-- hddRiver then hydrotest
+- pullString then hddRiver
 - hydrotest then dewatering
 - hydrotest then tieIns
 - tieIns then tieInNdt
 - station then tieIns
 - dewatering then mechCompletion
 - tieInNdt then mechCompletion
-- mechCompletion then gasIn
+- cp then mechCompletion
+- mechCompletion then ili
+- ili then gasIn
+- scada then gasIn
 - gasIn then inService
 
 ### Milestones (zero duration)
@@ -94,7 +104,7 @@ ntp, mechCompletion, inService
 
 - criticalDensityMax: 0.6
 - highFloatDays: 90
-- note: a linear spread is driven by start-to-start and finish-to-finish links with lags, so a low finish-to-start share and many positive lags are normal here and not a logic defect; stations and fittings procurement carry months of float
+- note: pack heuristic, adjusted from DCMA default: a linear spread is driven by start-to-start and finish-to-finish links with lags, so a low finish-to-start share and many positive lags are normal here and not a logic defect; stations and fittings procurement carry months of float
 
 ## KPIs
 

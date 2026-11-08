@@ -2,7 +2,7 @@
 
 # Mining (greenfield mine, pit, plant and tailings) (mining)
 
-A mining planner sequences engineering and permitting, long-lead mill and fleet procurement, haul roads, pre-strip, the tailings facility and the processing plant to first ore, then plans the ramp-up to nameplate. The mill supply and the plant erection usually drive; the tailings embankment and pre-strip are the common late surprises.
+Mines are usually procured as EPCM (engineering, procurement and construction management, a reimbursable management contract), with the owner holding the interfaces. A mining planner sequences engineering and permitting, long-lead mill and fleet procurement, haul roads, pre-strip, the tailings facility and the processing plant to first ore, then plans the ramp-up to nameplate. The mill supply and the plant erection usually drive; the tailings embankment and pre-strip are the common late surprises.
 
 ## Calendar and cadence
 
@@ -12,8 +12,8 @@ A mining planner sequences engineering and permitting, long-lead mill and fleet 
 
 ## Contracts
 
-- epc-lstk: EPC lump sum turnkey
 - reimbursable: Cost reimbursable
+- epc-lstk: EPC lump sum turnkey
 - unit-rate: Unit rate / bill of quantities
 
 ## Standards
@@ -21,7 +21,7 @@ A mining planner sequences engineering and permitting, long-lead mill and fleet 
 - AACE RP 29R-03 - Forensic Schedule Analysis: Choose and name the delay-analysis method (as-planned vs as-built, windows, time impact) and keep the update files that method needs.
 - AACE RP 49R-06 - Identifying the Critical Path: Agree what "critical" means (longest path, total float) before reporting it.
 - DCMA 14-Point Assessment - Schedule quality assessment: Run the 14 checks (missing logic, leads, lags, relationship types, hard constraints, high float, negative float, high duration, invalid dates, resources, missed tasks, critical path test, CPLI, BEI) on every update.
-- Global Industry Standard on Tailings Management (2020) - Global Industry Standard on Tailings Management: Plan tailings facility design review, construction stages and readiness before wet commissioning of a mine.
+- Global Industry Standard on Tailings Management (2020) - Global Industry Standard on Tailings Management: Plan the independent design review, construction stages and readiness of a tailings facility before ore is processed.
 
 ## Scopes
 
@@ -32,8 +32,9 @@ A mining planner sequences engineering and permitting, long-lead mill and fleet 
 
 ### Concepts (activity names the review looks for)
 
+- permits: `/permits granted/i`
 - approval: `/project approval/i`
-- design: `/detailed design and permitting/i`
+- design: `/detailed design and construction-level permits/i`
 - millProcurement: `/mill procurement/i`
 - fleetProcurement: `/mining fleet procurement/i`
 - plantProcurement: `/process plant equipment procurement/i`
@@ -42,7 +43,9 @@ A mining planner sequences engineering and permitting, long-lead mill and fleet 
 - power: `/power supply and substation/i`
 - preStrip: `/pre-strip/i`
 - stockpile: `/run-of-mine stockpile/i`
+- tailingsReview: `/independent tailings design review/i`
 - tsf: `/tailings storage facility/i`
+- tailingsPipeline: `/tailings pipeline and process water/i`
 - water: `/water management/i`
 - foundations: `/plant earthworks and foundations/i`
 - crusher: `/crushing circuit/i`
@@ -58,29 +61,31 @@ A mining planner sequences engineering and permitting, long-lead mill and fleet 
 
 ### Sequences (before, then after)
 
+- permits then approval
 - clearing then haulRoad
 - clearing then foundations
 - haulRoad then preStrip
 - fleetProcurement then preStrip
 - preStrip then stockpile
+- tailingsReview then tsf
 - foundations then millInstall
 - millProcurement then millInstall
 - foundations then steelPiping
-- millInstall then steelPiping
 - steelPiping then mechCompletion
 - electrical then mechCompletion
 - mechCompletion then dryComm
 - dryComm then wetComm
-- tsf then wetComm
 - water then wetComm
 - wetComm then firstOre
 - stockpile then firstOre
+- tsf then firstOre
+- tailingsPipeline then firstOre
 - firstOre then rampUp
 - rampUp then commercial
 
 ### Milestones (zero duration)
 
-approval, mechCompletion, firstOre, commercial
+permits, approval, mechCompletion, firstOre, commercial
 
 ### Resources
 
@@ -99,7 +104,7 @@ approval, mechCompletion, firstOre, commercial
 
 - criticalDensityMax: 0.5
 - highFloatDays: 120
-- note: a mine is a set of parallel streams (pit, plant, tailings, power) that join at wet commissioning, so only the longest stream is critical; pre-production and infrastructure streams are expected to carry months of float
+- note: pack heuristic, adjusted from DCMA default: a mine is a set of parallel streams (pit, plant, tailings, power) that join at wet commissioning, so only the longest stream is critical; pre-production and infrastructure streams are expected to carry months of float
 
 ## KPIs
 

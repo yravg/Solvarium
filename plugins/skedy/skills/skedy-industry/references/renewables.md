@@ -21,8 +21,10 @@ A renewables planner works back from the commercial operation date through turbi
 - AACE RP 29R-03 - Forensic Schedule Analysis: Choose and name the delay-analysis method (as-planned vs as-built, windows, time impact) and keep the update files that method needs.
 - AACE RP 49R-06 - Identifying the Critical Path: Agree what "critical" means (longest path, total float) before reporting it.
 - DCMA 14-Point Assessment - Schedule quality assessment: Run the 14 checks (missing logic, leads, lags, relationship types, hard constraints, high float, negative float, high duration, invalid dates, resources, missed tasks, critical path test, CPLI, BEI) on every update.
-- IEC 61400-1 - Wind energy generation systems: design requirements: Allow for turbine type certification and site design assessment before foundation and turbine orders.
-- IEC 61400-3-1 - Wind energy generation systems: design requirements for offshore wind turbines: Allow for offshore design basis and certification ahead of foundation fabrication and installation.
+- IEC 61400-1 - Wind energy generation systems: design requirements: Allow for turbine design assessment and certification before foundation and turbine orders.
+- IEC 61400-3-1 - Wind energy generation systems: design requirements for fixed offshore wind turbines: Allow for the offshore design basis and certification ahead of foundation fabrication and installation.
+- DNV-ST-N001 - Marine operations and marine warranty: Plan weather-restricted operations: an operation reference period, a forecast limit lowered by an alpha factor, and the marine warranty surveyor's approval of procedures before the operation.
+- IEC 62446-1 - Photovoltaic systems: requirements for testing, documentation and maintenance, grid-connected systems: Plan the documentation, commissioning tests and inspection of a solar plant before energisation.
 
 ## Scopes
 
@@ -39,37 +41,43 @@ A renewables planner works back from the commercial operation date through turbi
 - wtgProcurement: `/wind turbine generator procurement/i`
 - monopileFab: `/monopile and transition piece fabrication/i`
 - cableProcurement: `/cable procurement/i`
-- ossFab: `/offshore substation fabrication/i`
+- ossFab: `/offshore substation topside fabrication/i`
 - onshoreCivils: `/onshore substation civils/i`
 - onshoreElectrical: `/onshore substation electrical/i`
 - seabed: `/seabed preparation|scour/i`
+- foundationMob: `/foundation installation vessel mobilisation/i`
 - jackUpMob: `/jack-up vessel mobilisation/i`
+- cableMob: `/cable lay vessel mobilisation/i`
 - monopile: `/monopile installation/i`
 - transitionPiece: `/transition piece installation/i`
+- ossFoundation: `/offshore substation foundation/i`
+- ossInstall: `/offshore substation topside installation/i`
 - wtgInstall: `/wind turbine installation/i`
 - turbineCommissioning: `/turbine commissioning/i`
-- ossInstall: `/offshore substation installation/i`
+- landfall: `/landfall/i`
 - arrayCable: `/inter-array cable installation/i`
 - exportCable: `/export cable installation/i`
 - cableTest: `/cable termination/i`
 - onshoreEnergisation: `/onshore substation energisation/i`
 - energisation: `/wind farm energisation/i`
 - reliability: `/reliability run|performance test/i`
-- jackUpDemob: `/jack-up vessel demobilisation/i`
 - cod: `/commercial operation/i`
 
 ### Sequences (before, then after)
 
 - seabed then monopile
 - monopileFab then monopile
-- monopile then transitionPiece
-- monopile then wtgInstall
+- foundationMob then monopile
 - jackUpMob then wtgInstall
-- wtgInstall then turbineCommissioning
-- wtgInstall then jackUpDemob
+- wtgProcurement then wtgInstall
+- cableProcurement then arrayCable
+- cableMob then arrayCable
+- landfall then exportCable
+- ossFoundation then ossInstall
+- ossFab then ossInstall
+- ossInstall then cableTest
 - arrayCable then cableTest
 - exportCable then cableTest
-- ossInstall then cableTest
 - turbineCommissioning then energisation
 - cableTest then energisation
 - onshoreEnergisation then energisation
@@ -82,7 +90,9 @@ ntp, cod
 
 ### Resources
 
-- Jack-up installation vessel (vessel), exclusive: one place at a time
+- Foundation installation vessel (vessel), exclusive: one place at a time
+- Turbine jack-up vessel (vessel), exclusive: one place at a time
+- Cable lay vessel (vessel), exclusive: one place at a time
 - Heavy lift vessel (vessel), exclusive: one place at a time
 
 ### Planner shorthand
@@ -95,7 +105,7 @@ ntp, cod
 ## DCMA profile
 
 - criticalDensityMax: 0.65
-- note: the installation campaign plus commissioning is one linear chain offshore and a principal planner expects most of it driving; turbine supply is ordered early and can carry high float, so the default high-float threshold is kept
+- note: pack heuristic, adjusted from DCMA default: the installation campaign plus commissioning is one linear chain offshore and a principal planner expects most of it driving; turbine supply is ordered early and can carry high float, so the default high-float threshold is kept
 
 ## KPIs
 

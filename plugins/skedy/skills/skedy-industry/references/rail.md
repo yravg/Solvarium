@@ -6,7 +6,7 @@ A rail planner sequences design, civil works, permanent way, overhead line and s
 
 ## Calendar and cadence
 
-- Calendar: 7 days a week, 8 h a day. possession work runs at night and at weekends; the 7-day grid reflects the availability of the railway, not a normal five-day office week, and durations stand in for shifts inside each possession
+- Calendar: 7 days a week, 8 h a day. the 7-day grid reflects the availability of the railway, not an office week; track and overhead line work is carried by extended blockades plus weekend and night possessions, and each duration is the elapsed window including possession booking, not shifts of work
 - Update cadence: weekly
 - Detected by: `/\b(rail|railway|rail line|track renewal|resignalling|signalling|overhead line|\bole\b|metro|tram|possession|blockade)\b/i`
 
@@ -21,7 +21,9 @@ A rail planner sequences design, civil works, permanent way, overhead line and s
 - AACE RP 29R-03 - Forensic Schedule Analysis: Choose and name the delay-analysis method (as-planned vs as-built, windows, time impact) and keep the update files that method needs.
 - AACE RP 49R-06 - Identifying the Critical Path: Agree what "critical" means (longest path, total float) before reporting it.
 - DCMA 14-Point Assessment - Schedule quality assessment: Run the 14 checks (missing logic, leads, lags, relationship types, hard constraints, high float, negative float, high duration, invalid dates, resources, missed tasks, critical path test, CPLI, BEI) on every update.
-- EN 50126 - Railway applications: specification and demonstration of reliability, availability, maintainability and safety (RAMS): Plan the safety case and RAMS demonstration activities that must finish before entry into service.
+- EN 50126 - Railway applications: the specification and demonstration of reliability, availability, maintainability and safety (RAMS): Plan the RAMS lifecycle and the demonstration evidence that feeds the authorisation to place into service.
+- EN 50129 - Railway applications: communication, signalling and processing systems, safety related electronic systems for signalling: Plan the safety case for signalling and interlocking equipment, which must be approved before dynamic testing and authorisation.
+- EN 50128 - Railway applications: software for railway control and protection systems: Plan software assurance and the interlocking data checks that precede signalling testing.
 
 ## Scopes
 
@@ -46,9 +48,11 @@ A rail planner sequences design, civil works, permanent way, overhead line and s
 - oleWiring: `/overhead line wiring/i`
 - oleEnergisation: `/overhead line energisation/i`
 - sigDesign: `/signalling design|interlocking data/i`
-- sigInstall: `/signalling equipment|signalling cable/i`
+- sigCables: `/signalling cable routes/i`
+- sigEquipment: `/signalling equipment installation/i`
 - sigPower: `/signalling power supply/i`
 - sigTest: `/signalling static testing/i`
+- cutover: `/commissioning cutover/i`
 - trackReady: `/track ready for testing/i`
 - testing: `/dynamic testing|trial running/i`
 - authorisation: `/safety verification|authoris/i`
@@ -59,15 +63,20 @@ A rail planner sequences design, civil works, permanent way, overhead line and s
 - possession then trackLaying
 - earthworks then trackbed
 - trackbed then trackLaying
+- bridge then trackLaying
 - trackLaying then points
 - points then tamping
+- tamping then oleWiring
 - tamping then trackReady
 - oleMast then oleWiring
 - oleWiring then oleEnergisation
-- sigDesign then sigInstall
-- sigInstall then sigTest
+- sigDesign then sigEquipment
+- sigCables then sigEquipment
+- points then sigEquipment
+- sigEquipment then sigTest
+- sigTest then cutover
+- cutover then testing
 - trackReady then testing
-- sigTest then testing
 - oleEnergisation then testing
 - testing then authorisation
 - authorisation then handover
@@ -92,7 +101,7 @@ ntp, trackReady, handover
 ## DCMA profile
 
 - highFloatDays: 60
-- note: off-path civil works such as the underbridge refurbishment can carry months of float before they threaten the possession sequence; critical density on a possession programme is read against the 0.5 default
+- note: pack heuristic, adjusted from DCMA default: off-path civil works such as the underbridge refurbishment can carry months of float before they threaten the possession sequence; critical density on a possession programme is read against the 0.5 default
 
 ## KPIs
 
