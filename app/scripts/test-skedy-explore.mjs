@@ -8,7 +8,7 @@ import { OFFSHORE_SCENARIOS } from '../src/agent/samples/offshoreScenarios.js';
 import { packById } from '../src/agent/industry/index.js';
 import { planWhatIfs, whatIfFromText, findSolutions, solutionStream, exploreScenarios, compareSolutions, solutionProject, solutionDetail, applyLevers, savedPlan } from '../src/agent/workflow/explore.js';
 import { LAB, crewDur, NOMINAL } from '../src/agent/workflow/exploreDeep.js';
-import { editorFor, editorReduce, leversOf, rowsOf, isBase } from '../src/agent/workflow/scenarioEditor.js';
+import { editorFor, editorReduce, leversOf, rowsOf, isBase, scenarioTitle } from '../src/agent/workflow/scenarioEditor.js';
 
 const schedule = scheduleApi({ E });
 let n = 0, fails = 0;
@@ -162,6 +162,27 @@ const sentences = [
 for (const [p, text, check] of sentences) { const w = whatIfFromText(p, text); ok(w.levers && check(w), 'parses "' + text + '" -> ' + w.name); }
 ok(whatIfFromText(tower, 'workforce limit 0').levers === null, 'workforce limit 0 is refused');
 ok(whatIfFromText(tower, 'rate of the moon 300').levers === null, 'a rate for a resource that does not exist is refused');
+
+// G35: Saturate raises every cap to total demand, except resources the planner locked at their current count.
+function bore() {
+  const H = 80, act = (id) => ({ id, name: id, dur: 3, preds: [], req: { TBM: 1, crew: 2 }, cal: 'wd5', crash: null, wbs: id });
+  return { key: 'custom', name: 'bore', unit: 'd', horizon: H, defaultCal: 'wd5',
+    calendars: { wd5: E.makeCalendar('wd5', 'Mon-Fri', [1, 1, 1, 1, 1, 0, 0], 0, H) },
+    resources: [{ id: 'TBM', name: 'TBM', cap: 1, rate: 0 }, { id: 'crew', name: 'Crew', cap: 2, rate: 0 }],
+    activities: [act('A'), act('B')], dayCost: 0, deadlineWd: null, penaltyPerDay: 0 };
+}
+const boreP = bore();
+const boreCap = (lv, id) => applyLevers(boreP, lv).project.resources.find(r => r.id === id).cap;
+const boreFin = (lv) => { const q = applyLevers(boreP, lv).project; return E.airl(q, E.makeOrder(q, 'LST')).makespanWd; };
+ok(boreCap({ saturate: true, locked: ['TBM'] }, 'TBM') === 1, 'a locked resource keeps its cap');
+ok(boreCap({ saturate: true, locked: ['TBM'] }, 'crew') === 4, 'the other resources rise to total demand');
+ok(boreCap({ saturate: true }, 'TBM') === 2 && boreCap({ saturate: true }, 'crew') === 4, 'saturate with no locks still raises every cap');
+ok(applyLevers(boreP, { saturate: true, locked: ['ghost'] }).warnings.some(w => /no resource ghost/.test(w)), 'a locked id that is not a resource warns');
+ok(boreFin({ saturate: true, locked: ['TBM', 'crew'] }) === boreFin({}), 'all locked equals the base finish (' + boreFin({}) + ')');
+let lockEd = editorReduce(boreP, editorFor(boreP), { type: 'saturate', value: true });
+lockEd = editorReduce(boreP, lockEd, { type: 'lock', id: 'TBM' });
+ok(leversOf(boreP, lockEd).locked.join() === 'TBM' && scenarioTitle(boreP, lockEd) === 'Saturate all resources except TBM', 'the scenario names the locked resource');
+ok(!('locked' in leversOf(boreP, editorReduce(boreP, lockEd, { type: 'saturate', value: false }))), 'locks stay off the lever while Saturate is off');
 
 console.log(`\n${n - fails}/${n} passed`);
 if (fails) process.exit(1);

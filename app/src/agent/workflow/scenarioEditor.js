@@ -7,13 +7,23 @@
 //   leversOf(project, ed)                             -> levers for findSolutions / applyLevers (only what differs from the base)
 //   editorFromLevers(project, levers, name, describe) -> the state a preset or a sentence stands for
 //   rowsOf(project, pack)                             -> { labor, equipment, materials, rates } rows with base values, for the four tabs
-// actions: { type: 'name' | 'describe', value } { type: 'limit', value } ('' = no limit) { type: 'saturate', value } { type: 'overtime', value } (res id | '*' | null)
+// actions: { type: 'name' | 'describe', value } { type: 'limit', value } ('' = no limit) { type: 'saturate', value } { type: 'lock', id }
+//          { type: 'overtime', value } (res id | '*' | null)
 //          { type: 'avail' | 'rate' | 'mat' | 'lead' | 'prod', id, value } (value '' = back to the base) { type: 'text', value } (one sentence) { type: 'reset' }
 import { LAB } from './exploreDeep.js';
 import { kindOf, otFactor, gangRate, whatIfFromText, SYNTHETIC, HOURS } from './explore.js';
+import { lockedNames } from '../../analysis/saturateLock.js';
+
+export { lockedNames };
+/** English scenario name when Saturate holds some resources back. The screen translates the same sentence. */
+export function scenarioTitle(project, ed) {
+  if (!ed || !ed.saturate) return '';
+  const names = lockedNames(project.resources || [], ed.locked);
+  return names.length ? `Saturate all resources except ${names.join(', ')}` : '';
+}
 
 const r2 = (x) => Math.round(x * 100) / 100;
-export const editorFor = (project, { name = '', describe = '' } = {}) => ({ name, describe, limit: null, saturate: false, overtime: null, avail: {}, rate: {}, mat: {}, lead: {}, prod: {}, error: '' });
+export const editorFor = (project, { name = '', describe = '' } = {}) => ({ name, describe, limit: null, saturate: false, locked: [], overtime: null, avail: {}, rate: {}, mat: {}, lead: {}, prod: {}, error: '' });
 
 /** one crew / asset row of the project: base # available and base $ per crew-hour. */
 const rateHr = (project, r) => r2(((r.rate || 0) > 0 ? r.rate : SYNTHETIC[kindOf(r)]) / HOURS);
@@ -39,7 +49,7 @@ export function leversOf(project, ed) {
   for (const [id, v] of Object.entries(ed.avail)) if (base.has(id) && v !== base.get(id).cap) caps[id] = v;
   if (Object.keys(caps).length) lv.caps = caps;
   if (ed.limit != null) lv.workforceLimit = ed.limit;
-  if (ed.saturate) lv.saturate = true;
+  if (ed.saturate) { lv.saturate = true; if (ed.locked && ed.locked.length) lv.locked = [...ed.locked]; }
   if (ed.overtime) { const f = otFactor(project); if (f) lv.overtime = { factor: f, res: ed.overtime === '*' ? undefined : ed.overtime }; }
   const rr = {};
   for (const [id, v] of Object.entries(ed.rate)) { const r = base.get(id), b = id === LAB ? gangRate(project) / HOURS : r && rateHr(project, r); if (b != null && r2(v) !== r2(b)) rr[id] = r2(v * HOURS); }
@@ -55,6 +65,7 @@ export function editorFromLevers(project, levers = {}, name = '', describe = '')
   ed.avail = { ...(levers.caps || {}) };
   ed.limit = levers.workforceLimit ?? null;
   ed.saturate = !!levers.saturate;
+  ed.locked = Array.isArray(levers.locked) ? [...levers.locked] : [];
   ed.overtime = levers.overtime ? (levers.overtime.res || '*') : null;
   for (const [id, v] of Object.entries(levers.resRate || {})) ed.rate[id] = r2(v / HOURS);
   ed.mat = { ...(levers.materials || {}) }; ed.lead = { ...(levers.lead || {}) }; ed.prod = { ...(levers.rates || {}) };
@@ -69,6 +80,7 @@ export function editorReduce(project, ed, a) {
     case 'describe': return ok({ describe: String(a.value) });
     case 'reset': return editorFor(project, { name: ed.name });
     case 'saturate': return ok({ saturate: !!a.value });
+    case 'lock': { const cur = ed.locked || [], id = a.id; return ok({ locked: cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id] }); }
     case 'overtime': return otFactor(project) || !a.value ? ok({ overtime: a.value || null }) : bad('this calendar already works every day: no overtime day to add');
     case 'limit': { const v = num(a.value); return v == null ? ok({ limit: null }) : Number.isInteger(v) && v >= 1 ? ok({ limit: v }) : bad('a workforce limit is a whole number of crews, 1 or more'); }
     case 'avail': { const v = num(a.value); return v == null ? put('avail', a.id, null) : Number.isInteger(v) && v >= 1 ? put('avail', a.id, v) : bad('# available is a whole number, 1 or more'); }

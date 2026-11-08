@@ -13,7 +13,7 @@
 //   solutionProject(project, levers, sol) -> the project one solution was scored on (what-if + its held-back starts)
 //   applyLevers(project, levers)           -> { project, warnings }   the what-if project the solutions were scored on
 //
-// levers = alice whatIf levers { caps: { resId: n }, materials, rates, saturate } plus
+// levers = alice whatIf levers { caps: { resId: n }, materials, rates, saturate, locked: [resId] } plus
 //   workforceLimit: N        at most N labour crews working at once (exploreDeep.js pool); every crew resource capped at N too
 //   overtime: { factor, res? } durations x factor (ceil, min 1) on the activities using res (all work when res is absent), at
 //                              OT_PREMIUM x the cost of that work. factor = workdays / (workdays + 1) on a 5 or 6 day calendar (a
@@ -24,6 +24,7 @@
 // A project with none gets the synthetic table below, applied the same way to every scenario so the comparison is fair.
 import { airl, makeOrder, computeCosts, createOptimizer, mulberry32, solveCPM } from '../../engine/engine.js';
 import { whatIf } from '../../analysis/alice/whatIf.js';
+import { saturateCaps } from '../../analysis/saturateLock.js';
 import { costReport } from '../../analysis/alice/costReport.js';
 import { LAB, MAX_CREW, NOMINAL, GANG_RATE_DAY, addGangs, withCrews, crewHist, peakCrews } from './exploreDeep.js';
 
@@ -59,10 +60,16 @@ const ownGangRate = (p) => { const rs = p.resources.filter(r => (r.rate || 0) > 
  * labour-gang pool of crew allocation (exploreDeep.js).
  */
 export function applyLevers(project, levers = {}) {
-  const { overtime, workforceLimit, resRate, lead, ...alice } = levers;
+  const { overtime, workforceLimit, resRate, lead, saturate, locked, ...alice } = levers;
   const own = hasOwnRates(project);
-  const w = whatIf(project, alice);
+  const held = Array.isArray(locked) && locked.length > 0;
+  const w = whatIf(project, saturate && !held ? { ...alice, saturate: true } : alice); // no locks: whatIf's own saturate, so that path stays as it is
   let p = w.project, warnings = [...w.warnings];
+  if (saturate && held) {
+    const sat = saturateCaps(p.resources, p.activities, locked);
+    warnings.push(...sat.warnings);
+    if (!sat.noop) p = { ...p, resources: p.resources.map(r => (sat.caps[r.id] != null && sat.caps[r.id] !== r.cap ? { ...r, cap: sat.caps[r.id] } : r)) };
+  }
   const N = workforceLimit != null ? Math.floor(+workforceLimit) : null;
   if (workforceLimit != null) {
     if (!(N >= 1)) warnings.push(`workforce limit ${workforceLimit} is not a whole count of 1 or more`);
