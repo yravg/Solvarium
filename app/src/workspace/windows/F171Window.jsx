@@ -10,6 +10,7 @@
 import React from 'react';
 import { getLocale, addStrings, tr } from '../../i18n/index.js';
 import strings from '../../i18n/ws/plgstore.js';
+import researchStrings from '../../i18n/ws/research.js';
 import modStrings from '../../i18n/ws/mods.js';
 import { sharedRegistry } from '../../plugins/extBoot.js';
 import { listings, view, counts, CATEGORIES, WORKS_WITH, NAVS, SORTS, MAKERS, COMING, placesOf, goTarget } from '../../plugins/storeModel.js';
@@ -27,7 +28,7 @@ import { inspectPackage, consentModel, installPackage, uninstallPackage, appCtx 
 import { Btn, Sec, Callout, Chip, Check, Tabs, Row, copyText } from './c11kit.jsx';
 import { Dialog } from './imexKit.jsx';
 import { useWsStrings } from '../strings.js';
-addStrings(strings); addStrings(modStrings);
+addStrings(strings); addStrings(modStrings); addStrings(researchStrings);
 
 const ADD_KEYS = new Set(['windows', 'commands', 'templates', 'calendars', 'layouts', 'checks', 'wiki', 'fields', 'codes', 'wbs', 'reports', 'scripts', 'dashboards']);
 const CATALOGUE = '/extensions/';
@@ -143,6 +144,7 @@ export default function F171Window({ api, props }) {
     try { localStorage.setItem(FOLLOW_KEY, JSON.stringify([...next])); } catch (e) { bestEffort('store follow: storage blocked, kept for this visit')(e); }
     return next;
   });
+  const comingText = (c) => (c.coming === 'soon' ? s('coming_soon') : s('coming', { m: c.coming }));
   const action = (c) => {
     if (c.coming) return <Btn aria-pressed={follow.has(c.key)} onClick={() => toggleFollow(c.key)} testid={'f171-follow-' + c.key} title={s('follow_tip')}>{follow.has(c.key) ? s('following') : s('follow')}</Btn>;
     if (c.installed && !c.update) {
@@ -165,7 +167,7 @@ export default function F171Window({ api, props }) {
       <span aria-hidden="true" style={{ width: 36, height: 36, flex: '0 0 36px', border: '1.5px solid currentColor', borderRadius: 8, display: 'grid', placeItems: 'center', fontFamily: 'var(--font-mono, monospace)', fontWeight: 600, opacity: 0.8 }}>{initials(c.name)}</span>
       <div style={{ flex: 1, minWidth: 0 }}>
         <button type="button" onClick={() => showDetail(c)} data-testid={'f171-open-' + c.key} title={s('open')} style={{ fontWeight: 600, background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit', font: 'inherit' }}>{c.name}</button>{' '}
-        {c.coming ? <span className="c11-note">{s('coming', { m: c.coming })}</span> : <span className="c11-note">{t('st_by', { author: c.author || s('src_file') })} · {c.version}</span>}{' '}
+        {c.coming ? <span className="c11-note">{comingText(c)}</span> : <span className="c11-note">{t('st_by', { author: c.author || s('src_file') })} · {c.version}</span>}{' '}
         {c.verified ? <Chip kind="ok">{t('st_verified')}</Chip> : null}
         {c.description ? <div className="c11-note" style={{ whiteSpace: 'normal' }}>{c.description}</div> : null}
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginTop: 4 }}>
@@ -201,7 +203,7 @@ export default function F171Window({ api, props }) {
         {c.installed ? where(c) : null}
       </div>
       <span className="adp-cat">{c.categories && c.categories[0] ? s('cat_' + c.categories[0]) : ''}</span>
-      <span className="adp-st" data-s={statusOf(c)} data-testid={'f171-st-' + c.key}>{c.coming ? s('coming', { m: c.coming }) : c.installed ? t('st_is_installed', { version: c.installed }) : s('st_not')}</span>
+      <span className="adp-st" data-s={statusOf(c)} data-testid={'f171-st-' + c.key}>{c.coming ? comingText(c) : c.installed ? t('st_is_installed', { version: c.installed }) : s('st_not')}</span>
       <span className="adp-acts">{c.installed && !c.update ? <>{rowOpen(c)}
         <Check checked={c.enabled} off={viewer || busy} label={t('st_on')} onChange={(on) => reg.setEnabled(c.key, on)} testid={'f171-on-' + c.key} />
         <Btn kind="danger" disabled={viewer || busy} onClick={() => doUninstall(c)} testid={'f171-un-' + c.key}>{t('st_uninstall')}</Btn></> : action(c)}</span>
@@ -246,6 +248,8 @@ export default function F171Window({ api, props }) {
               <Row><Btn onClick={() => setDetail(null)} testid="f171-back">{s('back')}</Btn><b>{d.name}</b><span className="c11-note">{d.version}</span><span className="c11-grow" />{action(d)}</Row>
               <Tabs tabs={DETAIL.map(k => [k, s('tab_' + k)])} value={dtab} onChange={(k) => { setDtab(k); if (k === 'discussion') discuss(d); }} testid="f171-dtab" />
               {dtab === 'overview' ? <Sec title={s('tab_overview')} testid="f171-d-overview"><p style={{ whiteSpace: 'normal' }}>{d.description}</p>
+                {d.engines ? <div data-testid="f171-research">{d.engines.map(k => <div key={k} className="c11-sec" data-testid={'f171-engine-' + k}><b>{api.t('ws.research.' + k + '_name')}</b> <Chip>{s('coming_soon')}</Chip><div className="c11-note" style={{ whiteSpace: 'normal' }}>{api.t('ws.research.' + k + '_desc')}</div></div>)}
+                  <p className="c11-note" style={{ whiteSpace: 'normal' }}>{api.t('ws.research.plug')}</p></div> : null}
                 <div className="c11-note">{d.key} · {[...d.sources].map(x => s('src_' + x)).join(', ')}{d.worksWith.length ? ' · ' + s('works') + ': ' + d.worksWith.map(w => s('works_' + w)).join(', ') : ''}</div>
                 {d.publicKey && writer ? <div className="c11-row" data-testid="f171-pub">
                   <Btn disabled={busy} onClick={() => companyInstall(d)} testid="f171-pub-install" title={s('pub_install_hint')}>{s('pub_install')}</Btn>

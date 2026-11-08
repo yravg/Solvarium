@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'research', date: '2026-11-08', title: 'Research add-in', entries: [
+    e('R-01', 'soon', 'Research add-in (coming soon)', 'A new Research add-in in the Add-ins store lists the research engines on their way: multi-objective scheduling, a nature-inspired search and a hybrid of the two. Nothing runs yet. The old algorithm names are gone from the Models tab.',
+      t('addins', null, 'Open the Add-ins tab and click Research to see the three coming-soon engines.')),
+  ] },
   { id: 'plus-tier', date: '2026-11-08', title: 'Plus plan and 20 projects online', entries: [
     e('PLUS-01', 'new', 'Plus plan and 20 projects online', 'Billing now offers Free, Plus and Pro. Online, every plan holds up to 20 active projects; the desktop app has no limit. Plus and Pro have no archive limit. Prices are drafts.',
       s('F37', 'f37-plan-plus', 'Plus sits between Free and Pro: 20 active projects, billed monthly (draft price).')),

@@ -84,6 +84,7 @@ const S = {
   'ws.plgstore.by_community': ['By Community', 'Oleh Komunitas'],
   'ws.plgstore.by_company': ['By your company', 'Oleh perusahaan Anda'],
   'ws.plgstore.coming': ['Coming in {m}', 'Hadir di {m}'],
+  'ws.plgstore.coming_soon': ['Coming soon', 'Segera hadir'],
   'ws.plgstore.follow': ['Follow', 'Ikuti'],
   'ws.plgstore.following': ['Following', 'Diikuti'],
   'ws.plgstore.follow_tip': ['Not built yet. Follow marks it for you on this computer.', 'Belum dibuat. Ikuti menandainya untuk Anda di komputer ini.'],

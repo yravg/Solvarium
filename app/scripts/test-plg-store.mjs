@@ -3,10 +3,11 @@
 // update notice when the company deployed a newer version, "From a file" only for a key offered nowhere. Plus the window wiring the Playwright
 // smoke relies on (testids, Discussion -> F175 with { listing, name }, Request install, public store switch) and the en + id strings.
 //   node scripts/test-plg-store.mjs
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { listings, view, counts, kindOf, tierOf, CATEGORIES, WORKS_WITH, NAVS, SORTS, MAKERS, COMING, placesOf } from '../src/plugins/storeModel.js';
 import strings from '../src/i18n/ws/plgstore.js';
+import rs from '../src/i18n/ws/research.js';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };
@@ -72,9 +73,9 @@ ok(!/PENDING/.test(read('src/workspace/windows/F172Window.jsx')), 'F172 shows no
 // CPA CP01: the Source filter (who made it) and the Coming rows (Follow, never Install)
 {
   const cl = listings({ catalogue, coming: COMING }), cn = counts(cl);
-  ok(cl.length === catalogue.length + 3 && cl.filter(e => e.coming).every(e => !e.file && e.maker === 'community'), 'the three later add-ins are listed as Coming, by Community, with no file');
+  ok(cl.length === catalogue.length + 4 && cl.filter(e => e.coming).every(e => !e.file) && cl.filter(e => e.coming && e.maker === 'community').length === 3, 'the three later add-ins and Research are listed as Coming, with no file');
   ok(view(cl, { maker: 'community' }).map(e => e.key).sort().join() === ['community.monthly', 'community.productivity', 'community.weather', 'solvarium.cpa-fragnet', 'solvarium.cpa-progress'].join(), 'Source By Community: the five CPA add-ins');
-  ok(cn.by_solvarium === 4 && cn.by_community === 5 && cn.by_company === 0 && MAKERS.every(m => ('by_' + m) in cn), 'Source counts come from the listing: 4 / 5 / 0');
+  ok(cn.by_solvarium === 5 && cn.by_community === 5 && cn.by_company === 0 && MAKERS.every(m => ('by_' + m) in cn), 'Source counts come from the listing: 5 / 5 / 0');
   ok(listings({ catalogue, coming: [{ ...COMING[0], key: catalogue[0].key }] }).length === catalogue.length, 'a Coming entry never hides a built one with the same key');
   ok(/c\.coming/.test(win) && /f171-follow-/.test(win) && /f171-src-/.test(win), 'the window draws Follow for a Coming row and the Source filter');
 }
@@ -112,6 +113,19 @@ const dyn = [...CATEGORIES.map(x => 'cat_' + x), ...NAVS.map(x => 'nav_' + x), .
 const miss = [...used.filter(k => !k.endsWith('_')), ...dyn].filter(k => !strings.en['ws.plgstore.' + k] || !strings.id['ws.plgstore.' + k]);
 ok(!miss.length, 'every Store string in en and id: missing ' + miss.join(', '));
 ok(Object.keys(strings.en).join() === Object.keys(strings.id).join(), 'en and id have the same keys');
+
+// Research add-in: a Coming row with three engine cards (nothing runs), and no NSGA / DFPA wording left anywhere else in src
+{
+  const res = listings({ coming: COMING }).find(e => e.key === 'solvarium.research');
+  ok(res && res.name === 'Research' && res.coming === 'soon' && res.maker === 'solvarium' && !res.file, 'Research is listed as Coming soon, by Solvarium, with nothing to install');
+  ok(res && res.engines.length === 3 && res.engines.every(k => ['en', 'id'].every(l => rs[l]['ws.research.' + k + '_name'] && rs[l]['ws.research.' + k + '_desc'])), 'Research: three engine cards with a name and a description in en and id');
+  ok(rs.en['ws.research.plug'] && rs.id['ws.research.plug'], 'Research: the plug-in line in en and id');
+  const win = read('src/workspace/windows/F171Window.jsx');
+  ok(/f171-research/.test(win) && /f171-engine-/.test(win) && /coming_soon/.test(win), 'the Store detail draws the Research engine cards');
+  const hits = [], walk = (d) => { for (const f of readdirSync(d, { withFileTypes: true })) { const q = d + f.name; if (f.isDirectory()) walk(q + '/'); else if (/\.(jsx?|md)$/.test(f.name) && !/fonts\.gen/.test(f.name) && /nsga|dfpa|flower pollination/i.test(readFileSync(q, 'utf8'))) hits.push(q); } };
+  walk(APP + 'src/');
+  ok(hits.length === 1 && /research\.js$/.test(hits[0]), 'NSGA and DFPA appear only in the Research strings: ' + hits.join(', '));
+}
 
 console.log(pass + ' pass, ' + fail + ' fail');
 process.exit(fail ? 1 : 0);
