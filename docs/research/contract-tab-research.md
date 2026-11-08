@@ -8,28 +8,25 @@ The sources are mostly secondary commentary (law-firm notes, NEC guidance, plann
 
 ## 1. Where LD rate, cap and sectional LDs live, by form
 
-### 1.1 FIDIC (1999 and 2017): numbering correction first
+### 1.1 FIDIC (1999 and 2017): clause 8 differs by edition
 
-Clause 8 of both editions runs in the same order **[C]** ([Fenwick Elliott on 2017 time](https://www.fenwickelliott.com/sites/default/files/jg_-_how_the_2017_fidic_contract_deals_with_time.pdf), [Scribd clause 8 summary](https://www.scribd.com/document/630135585/Clause-8), [Mondaq on delay damages](https://www.mondaq.com/Article/865736)):
+CORRECTED 2026-11-08 on the Skedy lead's review (an earlier draft of this note mixed the editions). The 2017 Red / Yellow / Silver inserted 8.4 Advance Warning, which shifts every later number by one. The sub-clause titles below are the Skedy lead's reading, agreed by an independent review; confirm against the published form **[V]**.
 
-| Sub-clause | Subject (same in 1999 and 2017) |
-|---|---|
-| 8.1 | Commencement of Work |
-| 8.2 | Time for Completion |
-| 8.3 | Programme |
-| 8.4 | Extension of Time for Completion |
-| 8.5 | Delays Caused by Authorities |
-| 8.6 | Rate of Progress |
-| **8.7** | **Delay Damages** (1999 title: "Delay Damages"; the old "liquidated damages" wording is the 4th edition) |
-| 8.8 | Employer's Suspension (2017) / Suspension of Work (1999) |
-| 8.9-8.12 | 2017: Consequences of Employer's Suspension, Payment for Plant and Materials after it, Prolonged Suspension, Resumption **[V]** (1999 runs 8.8-8.12 differently) |
+| Sub-clause | 1999 edition | 2017 edition |
+|---|---|---|
+| 8.3 | Programme | Programme |
+| 8.4 | Extension of Time for Completion | Advance Warning |
+| 8.5 | Delays Caused by Authorities | Extension of Time for Completion |
+| 8.6 | Rate of Progress | Delays Caused by Authorities |
+| 8.7 | **Delay Damages** | Rate of Progress |
+| 8.8 | Suspension of Work | **Delay Damages** |
 
-Conclusions: Delay Damages is **8.7 in both editions, not 8.8**. EoT is **8.4**, not 8.5. Rate of Progress is **8.6**, not 8.7. The brief's "8.9 suspension" is wrong: 2017 suspension is 8.8, consequences 8.9 **[V]** for 8.9-8.12.
+Conclusions: Delay Damages is **8.7 in 1999 and 8.8 in 2017**; EoT is 8.4 (1999) and 8.5 (2017); Rate of Progress is 8.6 (1999) and 8.7 (2017). The app's 2017 text (8.5 EoT, 8.7 Rate of Progress, 8.8 Delay Damages) was right; the first draft of this note was wrong. Suspension clauses after 8.8 **[V]**.
 
 Where the numbers live **[C]** for the cap and daily rate wording, **[V]** for exact entry headings:
-- Daily rate: Contract Data (2017 Red, Yellow) / Appendix to Tender (1999 Red, Yellow) ([Mondaq](https://www.mondaq.com/Article/865736), [Clyde & Co 2017 guide](https://www.clydeco.com/uploads/Blogs/brexit/FIDIC_guide_final_050218.pdf)). A law-firm summary says the daily rate is "specified in the Contract Data" under 8.7.
+- Daily rate: Contract Data (2017 Red, Yellow) / Appendix to Tender (1999 Red, Yellow) ([Mondaq](https://www.mondaq.com/Article/865736), [Clyde & Co 2017 guide](https://www.clydeco.com/uploads/Blogs/brexit/FIDIC_guide_final_050218.pdf)). A law-firm summary says the daily rate is "specified in the Contract Data" under the Delay Damages clause.
 - Cap: a maximum amount stated in the Particular Conditions (Silver) or Contract Data (2017 Red/Yellow) **[V]**. Mondaq (Silver, 2010/2017 era) says the cap sits in the Particular Conditions; Clyde & Co says the 2017 Delay Damages cap is carved out of the overall liability cap, and the Employer may terminate once the cap is reached **[V]**.
-- Sectional: Time for Completion and Delay Damages can be stated per Section in the Contract Data; 8.2 and 8.7 apply to Sections where so stated **[V]**.
+- Sectional: Time for Completion and Delay Damages can be stated per Section in the Contract Data; 8.2 and the Delay Damages clause apply to Sections where so stated **[V]**.
 - Sole remedy: Delay Damages are the only damages for the delay, except on termination for default before completion (15.2) ([Mondaq](https://www.mondaq.com/Article/865736)) **[C]**.
 - 8.7 and 2.5 (Employer's claims): in 1999 commentary the Employer must claim under 2.5; a bespoke amendment case (J Murphy v Beckton, [2016] EWHC 607 TCC) shows amended wording can detach them ([King & Spalding note](https://www.kslaw.com/blog-posts/amending-fidic-provisions-delay-liquidated-damages-case-note-j-murphy-sons-ltd-v-beckton-energy-ltd-2016-ewhc-607-tcc)) **[C]** for the case, **[V]** for 2017 cross-reference to 2.5.
 - Claims clause: 2017 is 20.2: Notice of Claim within 28 days of awareness, fully detailed claim (20.2.4) within 84 days, interim claims monthly and final within 28 days after effects end (20.2.6) ([Fenwick Elliott](https://www.fenwickelliott.com/knowledge-hub/international-quarterlies/issue-25/changes-to-the-claims-provisions-in-the-2017-fidic-red-book/), [CMS](https://www.cms-lawnow.com/ealerts/2017/12/new-fidic-second-editions-revamped-claims-and-dispute-resolution-provisions)) **[C]**. 1999 is 20.1: 28 days notice, 42 days detailed claim **[C]** (same CMS/Fenwick pair). After the detailed claim the Engineer proceeds under 3.7 (agree or determine) **[C]**. 2017 time-bar notice mechanics (Engineer notice, 14 days) **[V]**.
@@ -74,9 +71,9 @@ Where the numbers live **[C]** for the cap and daily rate wording, **[V]** for e
 
 | Form | LD rate | Cap | Sectional / milestone LD | Bonus-malus | Performance damages |
 |---|---|---|---|---|---|
-| FIDIC 2017 Red/Yellow | Contract Data, cl 8.7 [V heading] | Contract Data (max amount) [V] | Per Section in Contract Data [V] | Not in standard text; Particular Conditions [V] | Yellow/Silver: cl 9 (Tests after Completion) and Performance Damages [V] |
-| FIDIC 2017 Silver | Contract Data / Particular Conditions, cl 8.7 [V] | Particular Conditions [C] | Per Section [V] | Particular Conditions [V] | cl 9, rate in Particular Conditions [V] |
-| FIDIC 1999 Red/Yellow/Silver | Appendix to Tender (Red/Yellow) / Particular Conditions (Silver), cl 8.7 | Particular Conditions [C] (Silver) | Per Section [V] | Particular Conditions [V] | cl 12 and 9 / Particular Conditions [V] |
+| FIDIC 2017 Red/Yellow | Contract Data, cl 8.8 [V heading] | Contract Data (max amount) [V] | Per Section in Contract Data [V] | Not in standard text; Particular Conditions [V] | Yellow/Silver: cl 9 (Tests after Completion) and Performance Damages [V] |
+| FIDIC 2017 Silver | Contract Data / Particular Conditions, cl 8.8 [V] | Particular Conditions [C] | Per Section [V] | Particular Conditions [V] | cl 9, rate in Particular Conditions [V] |
+| FIDIC 1999 Red/Yellow/Silver | Appendix to Tender (Red/Yellow) / Particular Conditions (Silver), cl 8.7 (1999) | Particular Conditions [C] (Silver) | Per Section [V] | Particular Conditions [V] | cl 12 and 9 / Particular Conditions [V] |
 | NEC4 ECC | Contract Data part one, X7 [C] | None in standard; Z clause [V] | X5 section dates, X7 rate per section [C]; Key Dates no LD [C] | None; Z clause [V] | None; Z clause or X-option [V] |
 | JCT SBC 2016 | Contract Particulars, cl 2.32 [V] | None in standard [V] | Sections in Contract Particulars [V] | Not in form [V] | Not in form [V] |
 | AIA A101 / A201 | A101 4.5 (not A201) [C/V] | Agreement only if stated [V] | A101 3.3 per portion [C] | Agreement only [V] | Agreement only [V] |
@@ -109,7 +106,7 @@ Common practice unless noted. All **[V]** because the exhibit is project-specifi
 | Update interval | Monthly, weekly look-ahead; data date fixed at month end | Common practice |
 | Float | Often silent in the form; EPC exhibits usually say float belongs to the project, or to the party first to use it, or to the Contractor (NEC4 terminal float) | Form-specific; must be recorded per contract |
 | Progress measurement | Weighted physical % by discipline (engineering, procurement, construction), earned-value method named | Common practice |
-| Recovery plan | Required when forecast completion slips against a contract date by more than a stated number of days | Common practice (FIDIC 8.6 rate of progress, JCT/NEC reprogramming in other words) |
+| Recovery plan | Required when forecast completion slips against a contract date by more than a stated number of days | Common practice (FIDIC rate of progress (8.6 in 1999, 8.7 in 2017), JCT/NEC reprogramming in other words) |
 | Delay notice | Written notice with number of days; short strict periods | Form-specific (FIDIC 28 days, NEC 8 weeks, AIA 21 days) |
 | EoT | Request with time impact analysis to the accepted programme | Form-specific mechanics |
 | Software and format | Primavera P6 (XER) or MS Project; native file plus PDF | Common practice [V] |
@@ -128,7 +125,7 @@ Common practice unless noted. All **[V]** because the exhibit is project-specifi
 
 | Form | Notice / claim | EoT assessment | Source status |
 |---|---|---|---|
-| FIDIC 2017 | 20.2: 28 days notice, 84 days detailed claim; EoT 8.4 | Engineer determination under 3.7; Contractor must show delay to completion | [C] |
+| FIDIC 2017 | 20.2: 28 days notice, 84 days detailed claim; EoT 8.5 | Engineer determination under 3.7; Contractor must show delay to completion | [C] |
 | FIDIC 1999 | 20.1: 28 + 42 days; EoT 8.4 | Engineer determination | [C] |
 | NEC4 | 61.3: 8 weeks for the Contractor; PM notifies own events (61.1); quotation 3 weeks (62.3); PM replies 2 weeks | 63.5 (see below) | [C] |
 | JCT SBC | 2.27 notice as soon as delay is reasonably apparent; PM fixes revised date within 12 weeks (2.28); Relevant Events 2.29 | 2.28 | [C/V] |
@@ -148,15 +145,15 @@ NEC4 delay test **[C]**: clause **63.5** (NEC3 was 63.3) assesses delay to the C
 - England and Wales: Cavendish v Makdessi, [2015] UKSC 67: a clause is a penalty only if it imposes a detriment out of all proportion to any legitimate interest of the innocent party; the old genuine pre-estimate test is replaced **[C]** ([SCL note](https://www.scl.org/3493-the-penalty-spot-the-parkingeye-and-cavendish-square-holding-bv-decisions/), [RPC](https://www.rpclegal.com/perspectives/built-environment/cavendish-win-on-penalties--supreme-court-makes-finger-tip-save-of-ageing-doctrine)).
 - US: LDs enforceable if damages were hard to forecast and the amount is a reasonable forecast of the harm, otherwise a penalty (Restatement (Second) of Contracts 356) **[V]** (not found in these searches; from general knowledge).
 - Civil-law countries: courts may reduce a manifestly excessive penalty (France Civil Code 1231-5; Germany BGB 343) **[V]** (not found in these searches). Gulf codes also allow court adjustment **[V]**.
-- LD as sole remedy for delay: FIDIC 8.7 yes, except termination before completion **[C]**; JCT/NEC depend on whether an LD clause is in force **[C/V]**; once the cap is reached the Employer may still terminate **[C]** (FIDIC; also Sino-foreign guidance).
+- LD as sole remedy for delay: FIDIC Delay Damages (8.7 in 1999, 8.8 in 2017) yes, except termination before completion **[C]**; JCT/NEC depend on whether an LD clause is in force **[C/V]**; once the cap is reached the Employer may still terminate **[C]** (FIDIC; also Sino-foreign guidance).
 - Cap: typically 5-15% of contract price, most often 10% **[C]**.
 
 ## 4. Corrections to apply to `app/src/agent/industry/contracts.js`
 
 | # | Item | Verdict | Fix | Source / tag |
 |---|---|---|---|---|
-| 1 | FIDIC 2017 `damages: 'Clause 8.8 Delay Damages.'` (line 14) | **Wrong** | 8.7 | [C] (Fenwick Elliott, Scribd cl. 8) |
-| 2 | FIDIC 2017 `eot: 'Clause 8.5 Extension of Time; clause 8.7 Rate of Progress'` (line 13) | **Wrong** | 8.4 EoT; 8.6 Rate of Progress; 8.5 is Delays Caused by Authorities | [C] |
+| 1 | FIDIC 2017 `damages: 'Clause 8.8 Delay Damages.'` | **Right** | Keep (2017 = 8.8; 1999 = 8.7) | [V] Skedy lead review |
+| 2 | FIDIC 2017 `eot` 8.5, rate of progress 8.7 | **Right** | Keep; 8.4 is Advance Warning in 2017 | [V] |
 | 3 | FIDIC 2017 `updates: 'clause 4.20: monthly progress reports'` | Uncertain | 1999 is 4.21; 2017 4.20 or 4.21 | [V] |
 | 4 | FIDIC 2017 `programme`: 28 days after commencement notice | Likely right (8.3) | Keep; add "Engineer reviews, no consent concept" only after reading text | [V] |
 | 5 | FIDIC 2017 `notices` (28 / 84 days) | **Right** | Keep | [C] |
