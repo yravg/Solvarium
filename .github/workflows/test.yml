@@ -154,6 +154,8 @@ jobs:
       - run: npm run test:spider-modes
       - run: npm run test:reports-menu
       - run: npm run test:agent-sessions
+      - run: npm run test:planner-checks
+      - run: npm run test:skedy-offshore
       - run: npm run test:dcma-strict
       - run: npm run test:alice
       - run: npm run test:agent-insights
