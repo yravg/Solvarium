@@ -1,0 +1,93 @@
+/* F190 New schedule wizard. Tokens from styles.css; motion tokens from motion.css; reduced motion shows the final state. */
+.ns-box { container: nsbox / inline-size; height: 100%; }
+.ns { height: 100%; display: grid; grid-template-columns: 232px minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; min-height: 0; font: 400 13px/1.4 var(--font-sans); color: var(--text); background: var(--surface); }
+.ns-head { grid-column: 1 / -1; display: grid; gap: 2px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.ns-head h2 { margin: 0; font: 600 15px/20px var(--font-sans); }
+.ns-head small { color: var(--muted); font-size: 12px; }
+.ns-howto { margin: 0; padding: 6px 16px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 11px; grid-column: 1 / -1; }
+.ns-howto summary { cursor: pointer; }
+.ns-rail { border-right: 1px solid var(--line); padding: 10px; overflow: auto; background: var(--panel); }
+.ns-rail ol { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
+.ns-drop-btn { width: 100%; height: auto; min-height: 30px; justify-content: space-between; flex-wrap: wrap; gap: 0 8px; text-align: left; white-space: normal; }
+.ns-step { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: none; text-align: left; font: inherit; padding: 6px 8px; border-radius: 8px; cursor: pointer; color: var(--text-2); }
+.ns-step:hover { background: var(--card-2); }
+.ns-step[aria-current="step"] { background: var(--accent-soft); color: var(--text); font-weight: 600; }
+.ns-dot { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line-2); display: grid; place-items: center; font: 600 10px/1 var(--font-sans); color: var(--muted); background: var(--surface); transition: background var(--dur-base), border-color var(--dur-base), color var(--dur-base); }
+.ns-step[data-state="done"] .ns-dot { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.ns-step[data-state="skipped"] .ns-dot { border-style: dashed; }
+.ns-step[aria-current="step"] .ns-dot { border-color: var(--accent); color: var(--accent-ink); }
+.ns-main:focus { outline: none; } /* programmatic focus on a step change, a container not a control */
+.ns-main { min-width: 0; overflow: auto; padding: 16px 20px; position: relative; }
+.ns-card { display: grid; gap: 12px; max-width: 760px; }
+.ns-eyebrow { font: 500 11px/14px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.ns-card h3 { margin: 0; font: 600 18px/24px var(--font-sans); }
+.ns-what { margin: 0; color: var(--text-2); }
+.ns-what b { color: var(--accent-ink); font-weight: 600; margin-right: 6px; }
+.ns-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.ns-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.ns-chip { display: inline-flex; border: 1px solid var(--line-2); border-radius: 99px; padding: 2px 10px; font: 500 11px/16px var(--font-sans); color: var(--muted); background: var(--card); }
+.ns-chip.src-file, .ns-chip.src-pdf { color: var(--accent-ink); border-color: var(--accent); background: var(--accent-soft); }
+.ns-chip.src-you { color: var(--text); }
+.ns-cite { color: var(--muted); font-size: 11px; }
+.ns-err { color: var(--bad-ink); font-size: 12px; }
+.ns-foot { grid-column: 2; display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line); }
+.ns-foot .sp { flex: 1; }
+.ns-tbl { width: 100%; border-collapse: collapse; }
+.ns-tbl th { text-align: left; font: 500 11px/14px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.ns-tbl td { padding: 4px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.ns-tbl input, .ns-tbl select { width: 100%; min-width: 0; }
+.ns-seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 9px; overflow: hidden; }
+.ns-seg button { border: 0; background: var(--surface); padding: 5px 12px; font: 600 12px/16px var(--font-sans); cursor: pointer; color: var(--text-2); }
+.ns-seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.ns-check { display: flex; align-items: center; gap: 8px; }
+.ns-zone { border: 1.5px dashed var(--line-2); border-radius: 12px; padding: 28px 16px; text-align: center; display: grid; gap: 8px; justify-items: center; background: var(--panel); transition: border-color var(--dur-base), background var(--dur-base), scale var(--dur-base) var(--ease); }
+.ns-zone[data-over="1"] { border-color: var(--accent); background: var(--accent-soft); scale: 1.01; }
+.ns-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.ns-tile { background: var(--card); border-radius: 10px; padding: 10px 12px; }
+.ns-tile b { display: block; font: 600 24px/28px var(--font-sans); color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+.ns-tile span { color: var(--muted); font-size: 12px; }
+.ns-pill { display: inline-block; padding: 0 8px; border-radius: 6px; font-size: 11px; background: var(--accent-soft); color: var(--accent-ink); }
+.ns-pill.kept, .ns-pill.dropped { background: #FEF3C7; color: var(--warn-ink); }
+.ns-pill.added { background: var(--card-2); color: var(--text-2); }
+.ns-result { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 14px; align-items: start; }
+.ns-bars { display: grid; gap: 4px; }
+.ns-bar { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 8px; align-items: center; font-size: 12px; }
+.ns-bar > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ns-track { position: relative; height: 10px; background: var(--track); border-radius: 3px; }
+.ns-track i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--accent); transform-origin: left center; }
+.ns-track i.crit { background: var(--text-2); }
+.ns-dcma { background: var(--card); border-radius: 10px; padding: 12px; display: grid; gap: 8px; }
+.ns-ring { width: 84px; height: 84px; justify-self: start; }
+.ns-ring circle { fill: none; stroke-width: 8; }
+.ns-ring .tr { stroke: var(--track); }
+.ns-ring .fg { stroke: var(--accent); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
+.ns-ring text { font: 600 14px/1 var(--font-sans); fill: var(--text); }
+.ns-warn { color: var(--warn-ink); font-size: 12px; }
+.ns-list { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
+.ns-think { display: grid; gap: 10px; justify-items: start; }
+.ns-think ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+@container nsbox (max-width: 720px) {
+  .ns { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto; }
+  .ns-rail { border-right: 0; border-bottom: 1px solid var(--line); }
+  .ns-rail ol { grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; }
+  .ns-step span.lbl { display: none; }
+  .ns-step[aria-current="step"] span.lbl { display: inline; }
+  .ns-foot { grid-column: 1; }
+  .ns-result { grid-template-columns: minmax(0, 1fr); }
+  .ns-bar { grid-template-columns: 80px minmax(0, 1fr); }
+}
+@container nsbox (max-width: 1000px) { .ns-foot { padding-right: 140px; } } /* the Skedy button floats over the bottom right of a pane */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes ns-in { from { opacity: 0; translate: 12px 0; } }
+  @keyframes ns-grow { from { scale: 0 1; } }
+  @keyframes ns-ring { from { stroke-dashoffset: var(--ns-len); } }
+  @keyframes ns-pulse { 50% { opacity: .35; } }
+  .ns-card { animation: ns-in var(--dur-slow) var(--ease); }
+  .ns-track i { animation: ns-grow .5s var(--ease-std) backwards; animation-delay: calc(var(--i, 0) * 60ms); }
+  .ns-ring .fg { animation: ns-ring .6s var(--ease-std); }
+  .ns-think li { animation: ns-pulse 1.4s ease-in-out infinite; }
+  .ns-think li:nth-child(2) { animation-delay: .25s; }
+  .ns-think li:nth-child(3) { animation-delay: .5s; }
+  .ns-tbl tbody tr { animation: mo-fade .2s ease-in-out backwards; animation-delay: calc(var(--i, 0) * 30ms); }
+  .ns-step[data-state="done"] .ns-dot { animation: mo-pop .2s var(--ease); }
+}

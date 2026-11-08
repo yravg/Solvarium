@@ -107,7 +107,7 @@ const count = (pg, sel) => pg.locator(sel).count();
 {
   const { ctx, pg, errs } = await fresh(1600, 1000);
   await pg.waitForSelector('[data-testid=home-starts]', { timeout: 20000 }).catch(() => {});
-  ok(await count(pg, '[data-testid^=home-start-]') === 6, 'HOM-030: six starts show');
+  ok(await count(pg, '[data-testid^=home-start-]') === 7, 'HOM-030: seven starts show (with New schedule)');
   const off = async (id) => pg.locator('[data-testid=home-start-' + id + ']').getAttribute('aria-disabled');
   ok((await off('health')) === 'true' && (await off('critical')) === 'true' && (await off('summary')) === 'true', 'HOM-041: health, critical path and summary are disabled without a project');
   ok(/needs a schedule/i.test(await pg.locator('[data-testid=home-start-health]').innerText()) && /needs a schedule/i.test(await pg.locator('[data-testid=home-start-health]').getAttribute('title') || ''), 'the reason shows as text and in the title');
@@ -251,6 +251,7 @@ const snap = (pg) => pg.evaluate(() => JSON.stringify(window.__wsApp.project));
   ok(await count(pg, '[data-testid=home-cmp-stop]') === 1 && await count(pg, '[data-testid=home-cmp-send]') === 0, 'HOM-014: while Skedy works, Send is Stop');
   ok(/working/i.test(await pg.locator('[data-testid=home-cmp-note]').innerText()), 'and the line says Skedy is working');
   const n0 = await pg.evaluate(() => window.__wsApp.state.agent.msgs.length);
+  await pg.evaluate(() => document.querySelectorAll('[data-testid=ol-rec]').forEach(e => e.remove())); // the onboarding toast floats over Stop
   await pg.locator('[data-testid=home-cmp-stop]').click();
   await pg.waitForSelector('[data-testid=home-cmp-send]', { timeout: 5000 }).catch(() => {});
   ok(await pg.evaluate(() => !window.__wsApp.state.agent.busy) && await count(pg, '[data-testid=home-cmp-send]') === 1, 'Stop returns Skedy to idle and Stop to Send');

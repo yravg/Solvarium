@@ -282,6 +282,7 @@ export const projectActions = {
       open: this.projGo, requestOpen: this.projRequestOpen, createFrom: this.projCreateFrom, openLibraryFile: this.projOpenLibraryFile, onTour: this.projOnTour,
       duplicate: this.projDuplicate, askDelete: (p) => this.projUiSet({ deleteFor: p }), cancelDelete: () => this.projUiSet({ deleteFor: null }),
       confirmDelete: this.projConfirmDelete, saveVersion: this.projSaveVersion, exportXer: (cid, projectId) => this.openXerDialog(cid, projectId), patchCutoff: this.projPatchCutoff, saveNavMeta: this.projSaveNavMeta,
+      newSchedule: () => this.wsOpen && this.wsOpen('F190'),
       importClick: () => { this._projTarget = null; if (this.projFileRef.current) this.projFileRef.current.click(); }, projFileRef: this.projFileRef,
       importVersionClick: (cid) => { this._projTarget = cid; if (this.projFileRef.current) this.projFileRef.current.click(); },
       onProjFile: (e) => { const f = e.target.files && e.target.files[0], cid = this._projTarget; this._projTarget = null; if (f) this.importFile(f, cid ? { toVersion: cid } : { toProject: true }); e.target.value = ''; },

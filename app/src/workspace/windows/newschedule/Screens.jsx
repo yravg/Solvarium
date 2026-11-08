@@ -1,0 +1,133 @@
+// F190 New schedule: the eleven question forms (analysis/newschedule/questions.js). Each form edits a draft value of its question; the window
+// validates and commits it with setAnswer on Next. Text keys ws.ns.f.* (fields), ws.ns.q.* / ws.ns.w.* (title, what this changes).
+import React from 'react';
+import { Field, Input, Select } from '../../../design/ui';
+import { INDUSTRY_PACKS, CONTRACTS, packById } from '../../../agent/industry/index.js';
+import { CONTRACT_FAMILIES } from '../../../agent/industry/contracts.js';
+
+const packName = (p) => p.label.split(' (')[0];
+const num = (s) => (s === '' ? '' : Number(s));
+
+function Rows({ t, head, rows, empty, onAdd, onRemove, cell, testid }) {
+  return (
+    <div>
+      {rows.length ? (
+        <table className="ns-tbl" data-testid={testid}>
+          <thead><tr>{head.map(h => <th key={h}>{t('ws.ns.f.' + h)}</th>)}<th /></tr></thead>
+          <tbody>{rows.map((r, i) => (
+            <tr key={i} style={{ '--i': i }}>{cell(r, i)}<td><button type="button" className="btn" aria-label={t('ws.ns.remove') + ' ' + (i + 1)} onClick={() => onRemove(i)}>{t('ws.ns.remove')}</button></td></tr>))}
+          </tbody>
+        </table>) : <div className="ns-cite">{empty}</div>}
+      <div style={{ marginTop: 8 }}><button type="button" className="btn" data-testid={testid + '-add'} onClick={onAdd}>{t('ws.ns.add')}</button></div>
+    </div>
+  );
+}
+
+export const FORMS = {
+  identity: ({ t, v, set }) => (
+    <div className="ns-grid">
+      <Field label={t('ws.ns.f.name')}><Input value={v.name} data-testid="ns-name" onChange={e => set({ ...v, name: e.target.value })} /></Field>
+      <Field label={t('ws.ns.f.code')}><Input value={v.code} data-testid="ns-code" maxLength={20} onChange={e => set({ ...v, code: e.target.value })} /></Field>
+      <Field label={t('ws.ns.f.pack')}>
+        <Select value={v.pack || 'none'} data-testid="ns-pack" aria-label={t('ws.ns.f.pack')} onChange={e => set({ ...v, pack: e.target.value })}
+          options={[{ value: 'none', label: t('ws.ns.f.none') }, ...INDUSTRY_PACKS.map(p => ({ value: p.id, label: packName(p) }))]} />
+      </Field>
+    </div>),
+  scope: ({ t, v, set, answers }) => {
+    const p = packById(answers.identity.pack), list = ((p && p.scopes) || []).map(s => (Array.isArray(s) ? { id: s[0], label: s[1] || s[0] } : { id: s.id, label: s.label || s.id }));
+    return (
+      <div className="ns-grid">
+        <Field label={t('ws.ns.f.scope')}>
+          <Select value={v.scope || ''} data-testid="ns-scope" aria-label={t('ws.ns.f.scope')} onChange={e => set({ ...v, scope: e.target.value || null })}
+            options={[{ value: '', label: t('ws.ns.f.no_form') }, ...list.map(s => ({ value: s.id, label: s.label }))]} />
+        </Field>
+        {v.km != null ? <Field label={t('ws.ns.f.km')}><Input type="number" min="0" value={v.km} data-testid="ns-km" onChange={e => set({ ...v, km: e.target.value === '' ? null : Number(e.target.value) })} /></Field> : null}
+      </div>);
+  },
+  dates: ({ t, v, set }) => (
+    <div className="ns-grid">
+      <Field label={t('ws.ns.f.start')}><Input type="date" value={v.start || ''} data-testid="ns-start" onChange={e => set({ ...v, start: e.target.value, dataDate: v.dataDate && v.dataDate >= e.target.value ? v.dataDate : e.target.value })} /></Field>
+      <Field label={t('ws.ns.f.dataDate')}><Input type="date" value={v.dataDate || ''} data-testid="ns-datadate" onChange={e => set({ ...v, dataDate: e.target.value })} /></Field>
+      <Field label={t('ws.ns.f.target')}><Input type="date" value={v.target || ''} data-testid="ns-target" onChange={e => { const { target, ...rest } = v; set(e.target.value ? { ...rest, target: e.target.value } : rest); }} /></Field>
+    </div>),
+  week: ({ t, v, set }) => (
+    <div className="ns-grid">
+      <div role="group" aria-label={t('ws.ns.f.workdays')} style={{ display: 'grid', gap: 4 }}>
+        <span className="ns-cite">{t('ws.ns.f.workdays')}</span>
+        <div className="ns-seg">{[5, 6, 7].map(n => <button key={n} type="button" aria-pressed={v.workdays === n} data-testid={'ns-wd-' + n} onClick={() => set({ ...v, workdays: n })}>{t('ws.ns.d_' + n)}</button>)}</div>
+      </div>
+      <Field label={t('ws.ns.f.hoursPerDay')}><Input type="number" min="1" max="24" value={v.hoursPerDay} data-testid="ns-hours" onChange={e => set({ ...v, hoursPerDay: num(e.target.value) })} /></Field>
+    </div>),
+  holidays: ({ t, v, set }) => (
+    <div style={{ display: 'grid', gap: 10 }}>
+      <Field label={t('ws.ns.f.holidays')}>
+        <textarea className="ui-input" rows={4} data-testid="ns-holidays" defaultValue={v.holidays.join('\n')} onChange={e => set({ ...v, holidays: e.target.value.split(/[\s,;]+/).filter(Boolean) })} />
+      </Field>
+      <div>
+        <div className="ns-cite">{t('ws.ns.f.extra')}</div>
+        <Rows t={t} testid="ns-extra" head={['calid', 'workdays']} rows={v.extra} empty={t('ws.ns.none_rows')}
+          onAdd={() => v.extra.length < 3 && set({ ...v, extra: [...v.extra, { id: 'CAL' + (v.extra.length + 1), workdays: 5 }] })}
+          onRemove={i => set({ ...v, extra: v.extra.filter((_, j) => j !== i) })}
+          cell={(r, i) => (<>
+            <td><Input value={r.id} aria-label={t('ws.ns.f.calid')} onChange={e => set({ ...v, extra: v.extra.map((c, j) => (j === i ? { ...c, id: e.target.value } : c)) })} /></td>
+            <td><Select value={r.workdays} aria-label={t('ws.ns.f.workdays')} onChange={e => set({ ...v, extra: v.extra.map((c, j) => (j === i ? { ...c, workdays: Number(e.target.value) } : c)) })} options={[5, 6, 7].map(n => ({ value: n, label: t('ws.ns.d_' + n) }))} /></td></>)} />
+      </div>
+    </div>),
+  units: ({ t, v, set }) => (
+    <div className="ns-grid">
+      <Field label={t('ws.ns.f.currency')}><Input value={v.currency} maxLength={4} data-testid="ns-currency" onChange={e => set({ ...v, currency: e.target.value })} /></Field>
+      <Field label={t('ws.ns.f.dateFormat')}><Select value={v.dateFormat} aria-label={t('ws.ns.f.dateFormat')} data-testid="ns-dateformat" onChange={e => set({ ...v, dateFormat: e.target.value })} options={['dd/mm/yyyy', 'mm/dd/yyyy', 'yyyy-mm-dd', 'dd-Mon-yy']} /></Field>
+    </div>),
+  structure: ({ t, v, set }) => (
+    <div className="ns-grid">
+      <Field label={t('ws.ns.f.levels')}><Input type="number" min="1" max="5" value={v.levels} data-testid="ns-levels" onChange={e => set({ ...v, levels: num(e.target.value) })} /></Field>
+      <Field label={t('ws.ns.f.prefix')}><Input value={v.prefix} maxLength={4} data-testid="ns-prefix" onChange={e => set({ ...v, prefix: e.target.value.toUpperCase() })} /></Field>
+      <Field label={t('ws.ns.f.step')}><Input type="number" min="1" value={v.step} data-testid="ns-step" onChange={e => set({ ...v, step: num(e.target.value) })} /></Field>
+    </div>),
+  resources: ({ t, v, set }) => {
+    const up = (i, patch) => set({ resources: v.resources.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
+    return (
+      <div style={{ display: 'grid', gap: 8 }}>
+        <Rows t={t} testid="ns-res" head={['res_name', 'cap', 'rate']} rows={v.resources} empty={t('ws.ns.none_rows')}
+          onAdd={() => set({ resources: [...v.resources, { name: '', cap: 1, rate: 0 }] })} onRemove={i => set({ resources: v.resources.filter((_, j) => j !== i) })}
+          cell={(r, i) => (<>
+            <td><Input value={r.name} aria-label={t('ws.ns.f.res_name')} onChange={e => up(i, { name: e.target.value })} /></td>
+            <td><Input type="number" min="0" value={r.cap} aria-label={t('ws.ns.f.cap')} onChange={e => up(i, { cap: num(e.target.value) })} /></td>
+            <td><Input type="number" min="0" value={r.rate ?? 0} aria-label={t('ws.ns.f.rate')} onChange={e => up(i, { rate: num(e.target.value) })} /></td></>)} />
+        <div className="ns-cite">{t('ws.ns.res_note')}</div>
+      </div>);
+  },
+  materials: ({ t, v, set }) => {
+    const up = (i, patch) => set({ materials: v.materials.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
+    return (
+      <Rows t={t} testid="ns-mat" head={['mat_name', 'unit', 'qty']} rows={v.materials} empty={t('ws.ns.none_rows')}
+        onAdd={() => set({ materials: [...v.materials, { name: '', unit: '', qty: 0 }] })} onRemove={i => set({ materials: v.materials.filter((_, j) => j !== i) })}
+        cell={(r, i) => (<>
+          <td><Input value={r.name} aria-label={t('ws.ns.f.mat_name')} onChange={e => up(i, { name: e.target.value })} /></td>
+          <td><Input value={r.unit || ''} maxLength={8} aria-label={t('ws.ns.f.unit')} onChange={e => up(i, { unit: e.target.value })} /></td>
+          <td><Input type="number" min="0" value={r.qty ?? 0} aria-label={t('ws.ns.f.qty')} onChange={e => up(i, { qty: num(e.target.value) })} /></td></>)} />);
+  },
+  contract: ({ t, v, set }) => {
+    const up = (i, patch) => set({ ...v, milestones: v.milestones.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
+    return (
+      <div style={{ display: 'grid', gap: 10 }}>
+        <Field label={t('ws.ns.f.form')}>
+          <Select value={v.form || ''} data-testid="ns-form" aria-label={t('ws.ns.f.form')} onChange={e => set({ ...v, form: e.target.value || null })}>
+            <option value="">{t('ws.ns.f.no_form')}</option>
+            {CONTRACT_FAMILIES.map(f => <optgroup key={f} label={f}>{CONTRACTS.filter(c => c.family === f).map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</optgroup>)}
+          </Select>
+        </Field>
+        <Rows t={t} testid="ns-ms" head={['ms_id', 'ms_date']} rows={v.milestones} empty={t('ws.ns.none_rows')}
+          onAdd={() => set({ ...v, milestones: [...v.milestones, { id: '', date: null }] })} onRemove={i => set({ ...v, milestones: v.milestones.filter((_, j) => j !== i) })}
+          cell={(r, i) => (<>
+            <td><Input value={r.id} aria-label={t('ws.ns.f.ms_id')} onChange={e => up(i, { id: e.target.value })} /></td>
+            <td><Input type="date" value={r.date || ''} aria-label={t('ws.ns.f.ms_date')} onChange={e => up(i, { date: e.target.value || null })} /></td></>)} />
+      </div>);
+  },
+  quality: ({ t, v, set }) => (
+    <div style={{ display: 'grid', gap: 10 }}>
+      <label className="ns-check"><input type="checkbox" checked={v.dcma} data-testid="ns-dcma" onChange={e => set({ ...v, dcma: e.target.checked })} />{t('ws.ns.f.dcma')}</label>
+      <label className="ns-check"><input type="checkbox" checked={v.baseline} data-testid="ns-baseline" onChange={e => set({ ...v, baseline: e.target.checked })} />{t('ws.ns.f.baseline')}</label>
+      <Field label={t('ws.ns.f.highFloat')}><Input type="number" min="1" max="365" value={v.highFloat} data-testid="ns-highfloat" style={{ maxWidth: 160 }} onChange={e => set({ ...v, highFloat: num(e.target.value) })} /></Field>
+    </div>),
+};

@@ -29,6 +29,7 @@ export default function HomeStarts({ app, v }) {
   const run = (s) => {
     if (s.id === 'import') { if (file.current) file.current.click(); return; }
     if (s.id === 'new') { runAct(app, { do: 'new-project' }); return; }
+    if (s.id === 'schedule') { app.wsOpen('F190'); return; }
     if (s.id === 'build') { setBuilding(true); return; }
     if (s.preset) sendPreset(app, s.preset);
   };

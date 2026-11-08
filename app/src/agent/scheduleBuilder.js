@@ -291,6 +291,6 @@ export async function openBuilt(store, res, mode, { cutoffId = null, today } = {
     const c = await store.saveVersion(cutoffId, { project: res.project, startDate: res.startDate, notes: 'Built with AI' });
     return { projectId: c.project_id, cutoffId: c.id, undo: () => store.deleteCutoff(c.id) };
   }
-  const p = await store.createProject({ project: res.project, code: 'AI', name: res.project.name, startDate: res.startDate, ai_built: today });
+  const p = await store.createProject({ project: res.project, code: res.code || 'AI', name: res.project.name, startDate: res.startDate, ...(res.code ? {} : { ai_built: today }) }); // the New schedule wizard passes its own code and is not ai_built
   return { projectId: p.id, cutoffId: p.cutoffs[0].id, undo: () => store.deleteProject(p.id, p.code, { allowLast: true }) };
 }

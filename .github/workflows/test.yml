@@ -48,6 +48,7 @@ jobs:
       - run: npm run test:spider
       - run: npm run test:xlsx
       - run: npm run test:contract-core
+      - run: npm run test:new-schedule-core
       - run: npm run test:xlg-tracks
       - run: npm run test:xlg-book
       - run: npm run test:xlg-vessels
